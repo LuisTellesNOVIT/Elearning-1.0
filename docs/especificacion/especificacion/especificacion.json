@@ -49,7 +49,9 @@
   "tarea_par, rubrica, entrega_par, revision_par (evaluación entre pares)",
   "meta_semanal, plan personal («Mi plan») y calendario",
   "transcripción/tutor con IA, generación de preguntas con IA",
-  "sincronización con Odoo"
+  "sincronización con Odoo",
+  "«Entrar como soporte», planes, renovaciones y pagos en la consola de clientes (decisión #45)",
+  "sesiones en vivo (leccion_tipo sesion_vivo) (decisión #18) y portal público de FeSeguros (solo el formulario insertable, decisión #46)"
  ],
  "modelo": [
   {
@@ -116,6 +118,13 @@
        "llave": "",
        "nulo": "S",
        "notas": "Número de ayuda que se muestra en el login."
+      },
+      {
+       "campo": "curso_base_id",
+       "tipo": "UUID",
+       "llave": "FK",
+       "nulo": "S",
+       "notas": "→ curso del catálogo general en el que se matricula a todo trabajador que llega de Emifast o por solicitud (RN-ACT-01, RN-ACT-10). En el piloto, «Seguridad y Salud en el Trabajo (SST)» (decisión #16)."
       },
       {
        "campo": "estado",
@@ -193,6 +202,13 @@
        "llave": "",
        "nulo": "S",
        "notas": "Logo propio (Personalización)."
+      },
+      {
+       "campo": "nombre_portal",
+       "tipo": "VARCHAR(60)",
+       "llave": "",
+       "nulo": "S",
+       "notas": "Nombre visible del portal de la empresa; se muestra como texto secundario bajo «Escuela de Prevención». Vacío = razón social (RN-ORG-07, decisión #42)."
       },
       {
        "campo": "nota_minima",
@@ -426,6 +442,13 @@
        "notas": ""
       },
       {
+       "campo": "whatsapp_registrado_por",
+       "tipo": "UUID",
+       "llave": "FK",
+       "nulo": "S",
+       "notas": "→ usuario que registró el consentimiento: el admin en el alta o en el Excel, o el propio trabajador en su perfil (RN-NOT-05, decisión #12)."
+      },
+      {
        "campo": "password_hash",
        "tipo": "TEXT",
        "llave": "",
@@ -486,7 +509,7 @@
        "tipo": "enum idioma",
        "llave": "",
        "nulo": "N",
-       "notas": "es · qu. Default es."
+       "notas": "es · qu. Default es. La interfaz queda solo en español; qu se usa para subtítulos (decisión #47)."
       }
      ]
     },
@@ -577,7 +600,7 @@
     {
      "nombre": "usuario_rol",
      "titulo": "Rol de usuario",
-     "descripcion": "Roles asignados a un usuario, con alcance opcional por sede.",
+     "descripcion": "Roles asignados a un usuario, con alcance opcional por sede. Un supervisor o admin que también se capacita lleva además el rol trabajador; los permisos se suman (decisión #58).",
      "columnas": [
       {
        "campo": "usuario_id",
@@ -598,7 +621,14 @@
        "tipo": "UUID",
        "llave": "FK",
        "nulo": "S",
-       "notas": "Nulo = toda la empresa (RN-SEG-08)."
+       "notas": "Nulo = toda la empresa (RN-SEG-08). Obligatorio para el rol supervisor (decisión #58)."
+      },
+      {
+       "campo": "aprueba_activacion",
+       "tipo": "BOOLEAN",
+       "llave": "",
+       "nulo": "N",
+       "notas": "Default false. Solo para el rol supervisor: el admin_empresa lo habilita a cada supervisor por separado para aprobar solicitudes de acceso (activacion.aprobar); cada cambio queda auditado (RN-ACT-10, decisión #58)."
       }
      ]
     },
@@ -782,6 +812,13 @@
        "notas": ""
       },
       {
+       "campo": "codigo",
+       "tipo": "VARCHAR(6)",
+       "llave": "UQ",
+       "nulo": "N",
+       "notas": "2 a 6 caracteres A-Z0-9 en mayúsculas (SST, EPP, ALT, LOTO, INC, RCP). Único entre el catálogo general y los cursos de cada empresa. No cambia una vez publicado (RN-CUR-08, decisión #15)."
+      },
+      {
        "campo": "titulo",
        "tipo": "VARCHAR(120)",
        "llave": "",
@@ -842,7 +879,7 @@
        "tipo": "SMALLINT",
        "llave": "",
        "nulo": "N",
-       "notas": "Se incrementa al republicar con cambios de contenido."
+       "notas": "Se incrementa al republicar con cambios de contenido. Cada matrícula guarda la suya en matricula.version_curso (RN-CUR-05, decisión #23)."
       },
       {
        "campo": "publicado_en",
@@ -905,7 +942,7 @@
        "tipo": "enum leccion_tipo",
        "llave": "",
        "nulo": "N",
-       "notas": "video · pdf · presentacion · texto · scorm · enlace · sesion_vivo."
+       "notas": "video · pdf · presentacion · texto · scorm · enlace · sesion_vivo. sesion_vivo queda fuera de esta versión y no aparece en el editor (decisión #18)."
       },
       {
        "campo": "duracion_min",
@@ -926,7 +963,21 @@
        "tipo": "UUID",
        "llave": "FK",
        "nulo": "S",
-       "notas": "→ recurso principal."
+       "notas": "→ recurso principal (video, pdf, presentacion, scorm)."
+      },
+      {
+       "campo": "contenido_texto",
+       "tipo": "TEXT",
+       "llave": "",
+       "nulo": "S",
+       "notas": "Solo tipo texto: HTML saneado con lista blanca de etiquetas, hasta 50,000 caracteres (RN-CUR-09, decisión #17)."
+      },
+      {
+       "campo": "url",
+       "tipo": "TEXT",
+       "llave": "",
+       "nulo": "S",
+       "notas": "Solo tipo enlace: https obligatorio (RN-CUR-09, decisión #17)."
       },
       {
        "campo": "permite_offline",
@@ -934,6 +985,48 @@
        "llave": "",
        "nulo": "N",
        "notas": "Descargable en la PWA (RN-PRO-07)."
+      },
+      {
+       "campo": "hash_contenido",
+       "tipo": "CHAR(64)",
+       "llave": "",
+       "nulo": "N",
+       "notas": "Huella del contenido de la lección. Al publicar una versión nueva, si no cambió se conserva el avance (RN-CUR-05, decisión #23)."
+      }
+     ]
+    },
+    {
+     "nombre": "leccion_material",
+     "titulo": "Material de la lección",
+     "descripcion": "Imágenes, archivos y PDF de apoyo de una lección; se muestran en «Materiales» del reproductor (RN-CUR-09, decisión #17).",
+     "columnas": [
+      {
+       "campo": "leccion_id",
+       "tipo": "UUID",
+       "llave": "FK",
+       "nulo": "N",
+       "notas": "→ leccion."
+      },
+      {
+       "campo": "recurso_id",
+       "tipo": "UUID",
+       "llave": "FK",
+       "nulo": "N",
+       "notas": "→ recurso."
+      },
+      {
+       "campo": "orden",
+       "tipo": "SMALLINT",
+       "llave": "",
+       "nulo": "N",
+       "notas": "Único dentro de la lección."
+      },
+      {
+       "campo": "nombre",
+       "tipo": "VARCHAR(200)",
+       "llave": "",
+       "nulo": "N",
+       "notas": "Nombre visible del material."
       }
      ]
     },
@@ -1045,7 +1138,7 @@
        "tipo": "enum scorm_version",
        "llave": "",
        "nulo": "N",
-       "notas": "1.2 · 2004."
+       "notas": "1.2 · 2004 (3.ª y 4.ª edición). Sin xAPI ni cmi5 (RN-CUR-10, decisión #19)."
       },
       {
        "campo": "punto_entrada",
@@ -1218,7 +1311,7 @@
        "tipo": "enum matricula_origen",
        "llave": "",
        "nulo": "N",
-       "notas": "ruta · admin · autoinscripcion · emifast · recertificacion."
+       "notas": "ruta · admin · autoinscripcion · emifast · recertificacion. autoinscripcion: el trabajador se inscribe solo con POST /me/matriculas (RN-PRO-10, decisión #20)."
       },
       {
        "campo": "estado",
@@ -1240,6 +1333,20 @@
        "llave": "",
        "nulo": "S",
        "notas": ""
+      },
+      {
+       "campo": "nota_minima",
+       "tipo": "NUMERIC(4,1)",
+       "llave": "",
+       "nulo": "N",
+       "notas": "Copia al crear la matrícula: empresa.nota_minima en cursos del catálogo general y evaluacion.nota_minima en cursos propios. Un cambio posterior no afecta a quien ya está cursando (RN-EVA-04, decisión #21)."
+      },
+      {
+       "campo": "version_curso",
+       "tipo": "SMALLINT",
+       "llave": "",
+       "nulo": "N",
+       "notas": "Versión del curso con la que cursa (RN-CUR-05, decisión #23)."
       },
       {
        "campo": "iniciado_en",
@@ -1316,7 +1423,77 @@
        "tipo": "TIMESTAMPTZ",
        "llave": "",
        "nulo": "S",
-       "notas": ""
+       "notas": "En lecciones de tipo enlace registra cuándo lo abrió (RN-PRO-02, decisión #18)."
+      }
+     ]
+    },
+    {
+     "nombre": "scorm_ejecucion",
+     "titulo": "Estado de ejecución SCORM",
+     "descripcion": "Datos del paquete SCORM de una lección para retomarlo donde quedó. UQ (matricula_id, leccion_id). El puntaje interno se guarda solo como dato: no cuenta para la nota ni para aprobar (RN-CUR-10, decisión #19).",
+     "columnas": [
+      {
+       "campo": "matricula_id",
+       "tipo": "UUID",
+       "llave": "FK",
+       "nulo": "N",
+       "notas": "→ matricula."
+      },
+      {
+       "campo": "leccion_id",
+       "tipo": "UUID",
+       "llave": "FK",
+       "nulo": "N",
+       "notas": "→ leccion."
+      },
+      {
+       "campo": "lesson_location",
+       "tipo": "TEXT",
+       "llave": "",
+       "nulo": "S",
+       "notas": "cmi.core.lesson_location (1.2) o cmi.location (2004)."
+      },
+      {
+       "campo": "suspend_data",
+       "tipo": "TEXT",
+       "llave": "",
+       "nulo": "S",
+       "notas": "cmi.suspend_data."
+      },
+      {
+       "campo": "completion_status",
+       "tipo": "VARCHAR(20)",
+       "llave": "",
+       "nulo": "S",
+       "notas": "cmi.completion_status (en 1.2, cmi.core.lesson_status). Decide si la lección se completa (RN-PRO-02)."
+      },
+      {
+       "campo": "success_status",
+       "tipo": "VARCHAR(20)",
+       "llave": "",
+       "nulo": "S",
+       "notas": "cmi.success_status. Solo informativo."
+      },
+      {
+       "campo": "score_raw",
+       "tipo": "NUMERIC(7,2)",
+       "llave": "",
+       "nulo": "S",
+       "notas": "Puntaje interno del paquete. Solo informativo."
+      },
+      {
+       "campo": "total_time",
+       "tipo": "VARCHAR(30)",
+       "llave": "",
+       "nulo": "S",
+       "notas": "Tiempo acumulado que informa el paquete."
+      },
+      {
+       "campo": "actualizado_en",
+       "tipo": "TIMESTAMPTZ",
+       "llave": "",
+       "nulo": "N",
+       "notas": "Último guardado del paquete."
       }
      ]
     },
@@ -1637,7 +1814,7 @@
     {
      "nombre": "evaluacion",
      "titulo": "Evaluación final",
-     "descripcion": "Configuración del examen final de un curso.",
+     "descripcion": "Configuración del examen final de un curso. La de un curso del catálogo general es de NOVIT y solo la edita el superadmin (decisión #21).",
      "columnas": [
       {
        "campo": "curso_id",
@@ -1665,7 +1842,7 @@
        "tipo": "NUMERIC(4,1)",
        "llave": "",
        "nulo": "N",
-       "notas": "Default empresa.nota_minima (14)."
+       "notas": "Default empresa.nota_minima (14). Solo se usa en cursos propios de la empresa; se copia en matricula.nota_minima (decisión #21)."
       },
       {
        "campo": "intentos_max",
@@ -1735,7 +1912,7 @@
        "tipo": "enum intento_estado",
        "llave": "",
        "nulo": "N",
-       "notas": "en_curso · enviado · expirado · anulado."
+       "notas": "en_curso · enviado · expirado · anulado. enviado y expirado consumen intento; anulado no (RN-EVA-05, decisión #22)."
       },
       {
        "campo": "iniciado_en",
@@ -1836,10 +2013,10 @@
       },
       {
        "campo": "codigo",
-       "tipo": "VARCHAR(24)",
+       "tipo": "VARCHAR(32)",
        "llave": "UQ",
        "nulo": "N",
-       "notas": "Formato FS-<CURSO>-<AÑO>-<4 dígitos> (RN-CER-03)."
+       "notas": "Formato FS-<CÓDIGO CURSO>-<AÑO>-<8 caracteres aleatorios>, p. ej. FS-SST-2026-7KQ2M9XA (RN-CER-03, decisiones #15 y #27)."
       },
       {
        "campo": "nota",
@@ -1860,7 +2037,7 @@
        "tipo": "DATE",
        "llave": "IX",
        "nulo": "N",
-       "notas": "emitido_en + vigencia (12 meses) (RN-CER-02)."
+       "notas": "emitido_en + vigencia (12 meses) (RN-CER-02). En una recertificación, el nuevo vale desde su propia emisión (decisión #25)."
       },
       {
        "campo": "estado",
@@ -2250,7 +2427,7 @@
     {
      "nombre": "comunidad",
      "titulo": "Comunidad",
-     "descripcion": "Grupo temático o por sede.",
+     "descripcion": "Grupo temático, por sede o por curso. La crea, edita y archiva el admin_empresa (RN-COM-09, decisión #44).",
      "columnas": [
       {
        "campo": "empresa_id",
@@ -2299,7 +2476,7 @@
        "tipo": "BOOLEAN",
        "llave": "",
        "nulo": "N",
-       "notas": "Si false, solo miembros asignados."
+       "notas": "true = incluye a todos los usuarios activos de la empresa. Las de tipo sede y curso agregan y quitan solas a sus integrantes; las cerradas de tipo tema tienen miembros asignados por el admin (RN-COM-09, decisión #44)."
       }
      ]
     },
@@ -2327,7 +2504,7 @@
        "tipo": "enum miembro_rol",
        "llave": "",
        "nulo": "N",
-       "notas": "miembro · moderador."
+       "notas": "miembro · moderador. Los moderadores los nombra el admin_empresa (decisión #44)."
       }
      ]
     },
@@ -2384,6 +2561,13 @@
        "llave": "",
        "nulo": "S",
        "notas": "2–4 opciones (solo tipo encuesta) (RN-COM-04)."
+      },
+      {
+       "campo": "cierra_en",
+       "tipo": "TIMESTAMPTZ",
+       "llave": "",
+       "nulo": "S",
+       "notas": "Solo tipo encuesta: cierre de la votación, de 1 a 30 días desde la publicación; 7 por defecto (RN-COM-04, decisión #44)."
       },
       {
        "campo": "evento_fecha",
@@ -3200,6 +3384,13 @@
        "notas": ""
       },
       {
+       "campo": "emitida_en",
+       "tipo": "DATE",
+       "llave": "",
+       "nulo": "S",
+       "notas": "Fecha de emisión que envía Emifast. Si no llega, se usa vigencia_desde (RN-ACT-15, decisión #41)."
+      },
+      {
        "campo": "vigencia_desde",
        "tipo": "DATE",
        "llave": "",
@@ -3225,7 +3416,7 @@
        "tipo": "INTEGER",
        "llave": "",
        "nulo": "N",
-       "notas": "Denominador del % de activación (RN-ACT-13)."
+       "notas": "Denominador del % de activación (RN-ACT-13): número de planilla_trabajador con baja_en nulo (decisión #34)."
       }
      ]
     },
@@ -3274,21 +3465,21 @@
     {
      "nombre": "enlace_activacion",
      "titulo": "Enlace y QR de activación",
-     "descripcion": "Uno por empresa y póliza. Va en la constancia SCTR, el afiche y el mensaje de WhatsApp.",
+     "descripcion": "Uno permanente por empresa, que apunta a la póliza vigente. Va en la constancia SCTR, el afiche y el mensaje para compartir (RN-ACT-02, decisión #35).",
      "columnas": [
       {
        "campo": "empresa_id",
        "tipo": "UUID",
-       "llave": "FK",
+       "llave": "FK, UQ",
        "nulo": "N",
-       "notas": ""
+       "notas": "Un enlace por empresa (decisión #35)."
       },
       {
        "campo": "poliza_id",
        "tipo": "UUID",
        "llave": "FK",
        "nulo": "N",
-       "notas": ""
+       "notas": "→ poliza_sctr vigente. Con dos pólizas vigentes, la de vigencia_desde más reciente. Se actualiza al renovar (decisión #35)."
       },
       {
        "campo": "codigo",
@@ -3316,7 +3507,7 @@
        "tipo": "BOOLEAN",
        "llave": "",
        "nulo": "N",
-       "notas": "false si la póliza vence."
+       "notas": "false mientras la empresa no tiene póliza vigente (hueco entre pólizas) (RN-ACT-02, decisión #35)."
       },
       {
        "campo": "escaneos",
@@ -3452,11 +3643,18 @@
        "notas": ""
       },
       {
+       "campo": "tipo_documento",
+       "tipo": "enum tipo_documento",
+       "llave": "",
+       "nulo": "N",
+       "notas": "dni · ce · pasaporte. DNI por defecto (decisión #39)."
+      },
+      {
        "campo": "nro_documento",
-       "tipo": "CHAR(8)",
+       "tipo": "VARCHAR(12)",
        "llave": "IX",
        "nulo": "N",
-       "notas": "DNI. Una sola pendiente por empresa y DNI (RN-ACT-09)."
+       "notas": "Una sola pendiente por empresa y documento (RN-ACT-09). Validación de RN-USR-01 (decisión #39)."
       },
       {
        "campo": "nombres",
@@ -3487,6 +3685,13 @@
        "notas": ""
       },
       {
+       "campo": "sede_id",
+       "tipo": "UUID",
+       "llave": "FK",
+       "nulo": "N",
+       "notas": "→ sede. La elige el trabajador en el formulario; permite que un supervisor habilitado vea las solicitudes de su sede (decisión #58)."
+      },
+      {
        "campo": "correo",
        "tipo": "VARCHAR(120)",
        "llave": "",
@@ -3505,7 +3710,7 @@
        "tipo": "UUID",
        "llave": "FK",
        "nulo": "S",
-       "notas": "→ usuario (admin_empresa)."
+       "notas": "→ usuario (admin_empresa o supervisor habilitado, RN-ACT-10)."
       },
       {
        "campo": "resuelto_en",
@@ -3652,7 +3857,7 @@
        "tipo": "UUID",
        "llave": "FK",
        "nulo": "N",
-       "notas": ""
+       "notas": "Póliza vigente. En una renovación continua el sello pasa a la póliza nueva (RN-ACT-02, decisión #35)."
       },
       {
        "campo": "estado",
@@ -4132,6 +4337,18 @@
   },
   {
    "origen": "curso",
+   "cardinalidad": "1—N",
+   "destino": "aseguradora",
+   "significado": "Curso base de cada aseguradora (aseguradora.curso_base_id, decisión #16)."
+  },
+  {
+   "origen": "leccion",
+   "cardinalidad": "1—N",
+   "destino": "leccion_material",
+   "significado": "Materiales de apoyo de la lección (decisión #17)."
+  },
+  {
+   "origen": "curso",
    "cardinalidad": "1—1",
    "destino": "banco_preguntas",
    "significado": "Un banco por curso y empresa."
@@ -4203,10 +4420,10 @@
    "significado": "La planilla de cada póliza es la lista de matrícula."
   },
   {
-   "origen": "poliza_sctr",
+   "origen": "empresa",
    "cardinalidad": "1—1",
    "destino": "enlace_activacion",
-   "significado": "Un QR y enlace por póliza."
+   "significado": "Un enlace y QR permanentes por empresa, que apuntan a la póliza vigente (decisión #35)."
   },
   {
    "origen": "usuario",
@@ -4293,7 +4510,8 @@
   },
   "tipo_documento": {
    "usos": [
-    "usuario.tipo_documento"
+    "usuario.tipo_documento",
+    "solicitud_acceso.tipo_documento"
    ],
    "valores": [
     "dni",
@@ -4314,7 +4532,7 @@
     "inactivo"
    ],
    "significados": {
-    "pre_matriculado": "Llegó en la planilla de Emifast; aún no se autoactiva",
+    "pre_matriculado": "Llegó en la planilla de Emifast sin correo, o fue aprobado por solicitud; aún no se autoactiva (decisiones #36 y #37)",
     "invitado": "Creado, aún no activa su cuenta",
     "activo": "Puede ingresar",
     "bloqueado": "Bloqueo temporal por intentos",
@@ -4343,7 +4561,9 @@
     "es",
     "qu"
    ],
-   "significados": {}
+   "significados": {
+    "qu": "Solo subtítulos; la interfaz queda en español (decisión #47)"
+   }
   },
   "canal_2fa": {
    "usos": [
@@ -4391,7 +4611,10 @@
     "enlace",
     "sesion_vivo"
    ],
-   "significados": {}
+   "significados": {
+    "sesion_vivo": "Fuera de esta versión: no aparece en el editor (decisión #18)",
+    "enlace": "Se completa al abrirlo; único tipo con «Marcar como completada» (decisión #18)"
+   }
   },
   "recurso_tipo": {
    "usos": [
@@ -4411,9 +4634,13 @@
     "paquete_scorm.version_scorm"
    ],
    "valores": [
-    "1"
+    "1.2",
+    "2004"
    ],
-   "significados": {}
+   "significados": {
+    "1.2": "SCORM 1.2 (decisión #19)",
+    "2004": "SCORM 2004, 3.ª y 4.ª edición (decisión #19)"
+   }
   },
   "scorm_estado": {
    "usos": [
@@ -4460,7 +4687,10 @@
     "emifast",
     "recertificacion"
    ],
-   "significados": {}
+   "significados": {
+    "autoinscripcion": "El trabajador se inscribe solo (POST /me/matriculas, decisión #20)",
+    "recertificacion": "Creada al pasar el certificado a por_vencer; no aplica RN-RUT-03 (decisión #25)"
+   }
   },
   "matricula_estado": {
    "usos": [
@@ -4584,7 +4814,10 @@
     "expirado",
     "anulado"
    ],
-   "significados": {}
+   "significados": {
+    "expirado": "Cerrado por tiempo límite o a las 24 h sin límite; consume intento (decisión #22)",
+    "anulado": "Anulado por un admin con motivo; no consume intento (decisión #22)"
+   }
   },
   "certificado_estado": {
    "usos": [
@@ -5039,10 +5272,10 @@
     },
     {
      "codigo": "RN-ORG-02",
-     "regla": "Toda empresa pertenece a una aseguradora. Un admin_aseguradora solo ve empresas de su aseguradora.",
+     "regla": "Toda empresa pertenece a una aseguradora. Un admin_aseguradora solo ve empresas de su aseguradora. Una empresa fuera de su alcance responde 404 NO_ENCONTRADO, sin revelar que existe (decisión #9).",
      "mensaje": "Guard de alcance + RLS por aseguradora_id.",
      "capa": "API+BD",
-     "http": "403"
+     "http": "404"
     },
     {
      "codigo": "RN-ORG-03",
@@ -5060,8 +5293,8 @@
     },
     {
      "codigo": "RN-ORG-05",
-     "regla": "No se puede eliminar una sede, área o puesto con usuarios activos asignados; primero se reasignan.",
-     "mensaje": "Mensaje: «Hay N trabajadores en esta sede. Reasígnalos antes de eliminarla.»",
+     "regla": "No se puede eliminar una sede, área o puesto con usuarios asignados en cualquier estado salvo «inactivo» (pre_matriculado, invitado, activo o bloqueado); primero se reasignan (decisión #103).",
+     "mensaje": "Mensaje: «Hay N trabajadores en esta sede. Reasígnalos antes de eliminarla.» N cuenta a los usuarios en esos 4 estados (decisión #103).",
      "capa": "API",
      "http": "409"
     },
@@ -5074,10 +5307,17 @@
     },
     {
      "codigo": "RN-ORG-07",
-     "regla": "La marca del portal (logo, colores, nombre) la define la aseguradora; la empresa solo puede subir su logo, que se muestra junto al de la aseguradora.",
-     "mensaje": "Personalización de empresa no edita colores.",
+     "regla": "La marca del portal (logo, colores y nombre «Escuela de Prevención») la define la aseguradora. La empresa puede subir su logo, que se muestra junto al de la aseguradora, y definir el nombre visible de su portal (empresa.nombre_portal, hasta 60 caracteres, opcional; vacío = razón social), que se muestra como texto secundario bajo «Escuela de Prevención» (decisión #42).",
+     "mensaje": "Personalización de empresa no edita los colores ni el logo de la aseguradora.",
      "capa": "UI+API",
      "http": ""
+    },
+    {
+     "codigo": "RN-ORG-08",
+     "regla": "El alta manual de una empresa (formulario y POST /empresas) pide los datos de su admin inicial, que queda «invitado» y recibe el enlace de activación por correo (RN-USR-05), igual que en Emifast y en leads (decisión #101).",
+     "mensaje": "",
+     "capa": "API",
+     "http": "422"
     }
    ]
   },
@@ -5101,7 +5341,7 @@
     },
     {
      "codigo": "RN-USR-03",
-     "regla": "El correo es opcional para trabajadores de nivel operativo (ingresan con documento) y obligatorio para supervisión, jefatura, gerencia y administradores. Formato RFC 5322, se guarda en minúscula, único en la plataforma.",
+     "regla": "El correo es opcional para trabajadores de nivel operativo (ingresan con documento) y obligatorio para supervisión, jefatura, gerencia y administradores. Formato RFC 5322, se guarda en minúscula, único en la plataforma. Excepción: los trabajadores que llegan de Emifast sin correo se aceptan aunque su nivel no sea operativo y registran y verifican su correo al activarse (RN-ACT-05); el rol supervisor solo se asigna a quien tiene correo verificado (decisión #38).",
      "mensaje": "Mensaje: «Ingresa un correo válido.»",
      "capa": "API+BD",
      "http": "422 / 409"
@@ -5115,7 +5355,7 @@
     },
     {
      "codigo": "RN-USR-05",
-     "regla": "Un usuario creado manualmente o por Excel con correo o celular queda «invitado» y recibe el enlace de activación; el enlace vence en 7 días. Los que llegan de Emifast sin contacto quedan «pre_matriculado» y no reciben invitación: se activan solos con el enlace de su empresa (RN-ACT-01).",
+     "regla": "Un usuario creado manualmente o por Excel con correo o celular queda «invitado». El enlace de activación se envía por correo y vence en 7 días; si no tiene correo, el admin copia el enlace y se lo entrega. Hasta la etapa 2 no se envía ningún WhatsApp (decisiones #3 y #12). Los que llegan de Emifast sin correo, tengan o no celular, quedan «pre_matriculado» y no reciben invitación: se activan solos con el enlace de su empresa (RN-ACT-01, decisión #37).",
      "mensaje": "Job de invitación; reenvío manual permitido 1 vez por hora.",
      "capa": "API+JOB",
      "http": "429"
@@ -5129,14 +5369,14 @@
     },
     {
      "codigo": "RN-USR-07",
-     "regla": "Importación masiva de usuarios por Excel: hasta 5,000 filas; mismas validaciones que el alta individual; las filas con error no se importan y se descargan en un Excel de errores.",
+     "regla": "Importación masiva de usuarios: solo .xlsx con la plantilla oficial (hojas Instrucciones, Usuarios y Ejemplo), hasta 5,000 filas. Columnas: tipo de documento (DNI/CE/Pasaporte), número, nombres, apellido paterno, apellido materno, celular, correo, sede, área (opcional), puesto y acepta WhatsApp (Sí/No). La sede, el área y el puesto deben existir; si no, es error de fila. El nivel del puesto decide si el correo es obligatorio (RN-USR-03) y el celular es obligatorio si no hay correo (RN-USR-04). Todos entran con rol trabajador. «Acepta WhatsApp» se guarda desde la etapa 0 con quién lo registró (RN-NOT-05). Mismas validaciones que el alta individual; las filas con error no se importan y se descargan en un Excel de errores (decisión #11).",
      "mensaje": "Proceso en cola; resultado por fila.",
      "capa": "JOB",
      "http": ""
     },
     {
      "codigo": "RN-USR-08",
-     "regla": "Un usuario no puede cambiar su propio rol ni desactivarse a sí mismo.",
+     "regla": "Un usuario no puede cambiar su propio rol ni desactivarse a sí mismo. Un admin_empresa puede asignar y quitar los roles trabajador, supervisor y admin_empresa, solo dentro de su empresa y sin dejarla sin un admin_empresa activo (decisión #100). Solo el superadmin asigna los roles admin_aseguradora y superadmin (decisiones #7 y #58). Cada cambio de rol queda auditado (RN-SEG-12).",
      "mensaje": "Mensaje: «No puedes cambiar tu propio acceso.»",
      "capa": "API",
      "http": "403"
@@ -5170,7 +5410,7 @@
     },
     {
      "codigo": "RN-SEG-04",
-     "regla": "2FA obligatorio para superadmin (app autenticadora), admin_aseguradora, admin_empresa y supervisor (correo o WhatsApp). Opcional para trabajador, solo en dispositivo nuevo, si la empresa lo activa.",
+     "regla": "2FA obligatorio para superadmin (app autenticadora), admin_aseguradora, admin_empresa y supervisor (correo o WhatsApp). También se pide a quien ingresa con SSO Microsoft o Google, con la opción de recordar el dispositivo 30 días (RN-SEG-07) (decisión #99). Opcional para trabajador, solo en dispositivo nuevo, si la empresa lo activa.",
      "mensaje": "Configuración en integración token_2fa.",
      "capa": "API",
      "http": ""
@@ -5198,10 +5438,10 @@
     },
     {
      "codigo": "RN-SEG-08",
-     "regla": "El alcance de datos se determina por rol: trabajador (lo propio), supervisor (su sede/área), admin_empresa (su empresa), admin_aseguradora (sus empresas), superadmin (todo).",
+     "regla": "El alcance de datos se determina por rol: trabajador (lo propio), supervisor (su sede; el rol supervisor exige usuario_rol.sede_id), admin_empresa (su empresa), admin_aseguradora (sus empresas), superadmin (todo) (decisión #58). Un registro que existe pero está fuera del alcance responde 404 NO_ENCONTRADO, sin revelar que existe; un rol sin permiso para la función o el endpoint responde 403 SIN_PERMISO (decisión #9). Los permisos de cada rol siguen la matriz de «Enums y catálogos», sección 4 (decisión #58).",
      "mensaje": "Guard NestJS + Row Level Security.",
      "capa": "API+BD",
-     "http": "403"
+     "http": "404 / 403"
     },
     {
      "codigo": "RN-SEG-09",
@@ -5212,7 +5452,7 @@
     },
     {
      "codigo": "RN-SEG-10",
-     "regla": "SSO Microsoft/Google solo si el dominio del correo está en conexion_sso.dominio_permitido y el usuario ya existe en la empresa (no crea usuarios).",
+     "regla": "SSO Microsoft/Google solo si el dominio del correo está en conexion_sso.dominio_permitido y el usuario ya existe en la empresa (no crea usuarios). Después del SSO se pide el 2FA según RN-SEG-04 (decisión #99).",
      "mensaje": "Mensaje: «Tu cuenta no está registrada en esta empresa.»",
      "capa": "API",
      "http": "403"
@@ -5267,7 +5507,7 @@
     },
     {
      "codigo": "RN-CUR-05",
-     "regla": "Editar el contenido de un curso publicado crea una nueva versión; los trabajadores en curso conservan su avance en las lecciones que no cambiaron.",
+     "regla": "Editar el contenido de un curso publicado crea una nueva versión. Las matrículas no_iniciado y en_curso pasan a la versión nueva y conservan el avance en las lecciones cuyo hash_contenido no cambió; las lecciones nuevas o cambiadas quedan pendientes y avance_pct se recalcula. Las matrículas completado, aprobado y desaprobado no se modifican: no baja su avance ni se reabre la evaluación, y toman la versión nueva al recertificarse. matricula.version_curso registra la versión de cada una (decisión #23).",
      "mensaje": "",
      "capa": "API",
      "http": ""
@@ -5284,6 +5524,27 @@
      "regla": "Los videos se transcodifican a HLS (360p/720p) para conexiones lentas de obra y mina.",
      "mensaje": "Job de transcodificación.",
      "capa": "JOB",
+     "http": ""
+    },
+    {
+     "codigo": "RN-CUR-08",
+     "regla": "Código del curso: obligatorio, de 2 a 6 caracteres A-Z0-9 en mayúsculas. Es único entre el catálogo general y los cursos de cada empresa: una empresa no puede usar un código del catálogo general ni repetir uno propio. Lo define quien crea el curso (superadmin en el catálogo general, admin_empresa en los propios). Se puede editar en borrador; publicado ya no cambia, porque está en los certificados y en Emifast (RN-CER-03, RN-INT-19) (decisión #15).",
+     "mensaje": "",
+     "capa": "API+BD",
+     "http": "422 / 409"
+    },
+    {
+     "codigo": "RN-CUR-09",
+     "regla": "Una lección tiene un solo contenido principal según su tipo: texto en contenido_texto (HTML saneado con lista blanca de etiquetas, hasta 50,000 caracteres), enlace en url (https obligatorio) y los demás tipos en recurso_id. Las imágenes, archivos y PDF de apoyo van en leccion_material y se muestran en «Materiales» del reproductor. Los «bloques» del editor son los tipos de lección; la evaluación final y la encuesta no son bloques: se configuran por curso (decisión #17). El tipo sesion_vivo queda fuera de esta versión y no aparece en el selector del editor (decisión #18).",
+     "mensaje": "",
+     "capa": "API+UI",
+     "http": "422"
+    },
+    {
+     "codigo": "RN-CUR-10",
+     "regla": "SCORM: se soportan SCORM 1.2 y 2004 (3.ª y 4.ª edición), sin xAPI ni cmi5. El estado del paquete se guarda en scorm_ejecucion para retomarlo. El puntaje interno del SCORM se guarda solo como dato y no cuenta para la nota ni para aprobar: solo cuenta la evaluación final (RN-EVA-08) (decisión #19).",
+     "mensaje": "",
+     "capa": "API",
      "http": ""
     }
    ]
@@ -5308,7 +5569,7 @@
     },
     {
      "codigo": "RN-RUT-03",
-     "regla": "Si un trabajador ya tiene el curso aprobado y vigente, no se crea una matrícula nueva.",
+     "regla": "Si un trabajador ya tiene el curso aprobado y vigente, no se crea una matrícula nueva. Esta regla no se aplica a las matrículas de origen recertificacion (RN-CER-05) (decisión #25).",
      "mensaje": "",
      "capa": "API",
      "http": ""
@@ -5328,14 +5589,14 @@
    "reglas": [
     {
      "codigo": "RN-PRO-01",
-     "regla": "Un trabajador tiene como máximo una matrícula activa por curso (no vencida ni cerrada).",
-     "mensaje": "Índice único parcial (usuario_id, curso_id) WHERE estado NOT IN ('vencido').",
+     "regla": "Un trabajador tiene como máximo una matrícula abierta por curso. Quedan fuera del límite las matrículas aprobado y vencido, para que convivan la matrícula aprobada y la de recertificación (decisión #25). En un lote (POST /matriculas, hasta 1,000) se matricula al resto: la respuesta indica cuántas se crearon y a quiénes se omitió, con el motivo; el 409 aplica al envío de una sola persona (decisión #104).",
+     "mensaje": "Índice único parcial (usuario_id, curso_id) WHERE estado IN ('no_iniciado','en_curso','completado','desaprobado') (decisión #25; el estado cerrado de la decisión #10 también queda fuera).",
      "capa": "BD",
      "http": "409"
     },
     {
      "codigo": "RN-PRO-02",
-     "regla": "Un video se marca completado al ver el 90 %; PDF y texto al abrirlos y llegar al final; SCORM según cmi.completion_status.",
+     "regla": "Un video se marca completado al ver el 90 %; PDF y texto al abrirlos y llegar al final; presentación al mostrar la última diapositiva; enlace al abrirlo (el clic queda en progreso_leccion); SCORM según cmi.completion_status. «Marcar como completada» aparece solo en lecciones de tipo enlace y está deshabilitado hasta que el enlace se abre; en los demás tipos la lección se completa sola al cumplir la condición y el botón se reemplaza por la marca «Completada» (decisión #18).",
      "mensaje": "",
      "capa": "API",
      "http": ""
@@ -5388,6 +5649,13 @@
      "mensaje": "Mensaje: «Elige de 1 a 5 estrellas.»",
      "capa": "API",
      "http": "422 / 409"
+    },
+    {
+     "codigo": "RN-PRO-10",
+     "regla": "Autoinscripción: el trabajador se inscribe solo, sin aprobación, en cursos publicados y visibles para su empresa (catálogo general + propios) que no le sean obligatorios, con POST /me/matriculas (origen autoinscripcion). Se aplican RN-PRO-01, RN-RUT-03 y los prerrequisitos de RN-RUT-04 (decisión #20).",
+     "mensaje": "",
+     "capa": "API",
+     "http": "409"
     }
    ]
   },
@@ -5397,10 +5665,10 @@
    "reglas": [
     {
      "codigo": "RN-BAN-01",
-     "regla": "Cada curso tiene un solo banco por empresa. La evaluación final del curso solo puede usar su propio banco.",
+     "regla": "Cada curso tiene un solo banco por empresa. La evaluación final del curso solo puede usar su propio banco. El banco y la evaluación de un curso del catálogo general son de NOVIT y solo los edita el superadmin: la empresa puede ver el curso, pero si intenta editar su banco o su evaluación la API responde 403 (decisión #21).",
      "mensaje": "",
-     "capa": "BD",
-     "http": "409"
+     "capa": "API+BD",
+     "http": "409 / 403"
     },
     {
      "codigo": "RN-BAN-02",
@@ -5501,21 +5769,21 @@
     },
     {
      "codigo": "RN-EVA-04",
-     "regla": "Aprueba con nota ≥ nota_minima (por defecto 14.0).",
+     "regla": "Aprueba con nota ≥ matricula.nota_minima (por defecto 14.0). Al crear la matrícula se copia la nota mínima vigente: empresa.nota_minima (11.0–20.0, RN-ORG-06) en cursos del catálogo general y evaluacion.nota_minima en cursos propios. Un cambio posterior no afecta a quien ya está cursando (decisión #21).",
      "mensaje": "",
      "capa": "API",
      "http": ""
     },
     {
      "codigo": "RN-EVA-05",
-     "regla": "Máximo 3 intentos por matrícula; entre intentos se espera 24 horas. Agotados los intentos sin aprobar, la matrícula queda «desaprobado» y solo un admin puede habilitar un intento extra (queda auditado).",
+     "regla": "Máximo 3 intentos por matrícula; consumen intento los enviado y los expirado, no los anulado. Entre intentos se espera 24 horas; después de un intento anulado se puede volver a intentar sin esperar. Agotados los intentos sin aprobar, la matrícula queda «desaprobado» y solo un admin puede habilitar un intento extra: de uno en uno, sin tope, se puede rendir de inmediato sin la espera de 24 horas y cada uno queda auditado con motivo (decisión #22).",
      "mensaje": "Mensaje: «Podrás volver a intentarlo el {fecha} a las {hora}.»",
      "capa": "API",
      "http": "409"
     },
     {
      "codigo": "RN-EVA-06",
-     "regla": "Si hay tiempo límite, al vencer se envía automáticamente con lo respondido; preguntas sin responder cuentan como incorrectas.",
+     "regla": "Si hay tiempo límite, al vencer se envía automáticamente con lo respondido; preguntas sin responder cuentan como incorrectas. Si no hay tiempo límite, un intento que siga en_curso a las 24 horas de iniciado lo cierra un job: pasa a expirado y se califica igual (decisión #22).",
      "mensaje": "",
      "capa": "API+JOB",
      "http": ""
@@ -5540,6 +5808,13 @@
      "mensaje": "",
      "capa": "API",
      "http": ""
+    },
+    {
+     "codigo": "RN-EVA-10",
+     "regla": "Anular un intento: admin_empresa o superadmin anulan un intento en_curso con POST /intentos/{id}/anular; el motivo es obligatorio y queda auditado. El intento anulado no consume intento (decisión #22).",
+     "mensaje": "",
+     "capa": "API",
+     "http": "422 / 409"
     }
    ]
   },
@@ -5549,35 +5824,35 @@
    "reglas": [
     {
      "codigo": "RN-CER-01",
-     "regla": "Al aprobar se emite el certificado en PDF con código único y QR de verificación pública (muestra nombre, curso, fecha y vigencia; no muestra documento completo).",
+     "regla": "Al aprobar se emite el certificado en PDF con código único y QR de verificación pública (muestra nombre, curso, fecha y vigencia; no muestra documento completo). Diseño: A4 horizontal con la marca FeSeguros (#287DA1, Roboto) y el logo de la empresa; nombre completo, documento parcialmente oculto, curso, horas (duracion_min), nota, emisión, vencimiento y código; QR a /verificar/{codigo} en el dominio del portal; firma escaneada y cargo del firmante que define FeSeguros (decisión #28; firmante y logos pendientes de FeSeguros).",
      "mensaje": "",
      "capa": "JOB",
      "http": ""
     },
     {
      "codigo": "RN-CER-02",
-     "regla": "Vigencia del certificado: 12 meses desde la emisión (configurable por empresa, RN-ORG-06).",
+     "regla": "Vigencia del certificado: 12 meses desde la emisión (configurable por empresa, RN-ORG-06). En una recertificación, el certificado nuevo vale desde su propia emisión y el anterior sigue hasta su vence_en (decisión #25).",
      "mensaje": "",
      "capa": "API",
      "http": ""
     },
     {
      "codigo": "RN-CER-03",
-     "regla": "Código del certificado: FS-<CÓDIGO CURSO>-<AÑO>-<4 dígitos>, único.",
-     "mensaje": "",
-     "capa": "BD",
-     "http": ""
+     "regla": "Código del certificado: FS-<CÓDIGO CURSO>-<AÑO>-<8 caracteres aleatorios>, único. El sufijo usa el alfabeto Crockford base32 (sin I, L, O ni U); p. ej. FS-SST-2026-7KQ2M9XA. GET /verificar/{codigo} admite 30 consultas por minuto por IP (decisión #27).",
+     "mensaje": "Exceso → LIMITE.",
+     "capa": "BD+API",
+     "http": "429"
     },
     {
      "codigo": "RN-CER-04",
-     "regla": "Estados: vigente; por_vencer cuando faltan ≤ 30 días; vencido al pasar vence_en (job diario 00:05 hora de Lima).",
+     "regla": "Estados: vigente; por_vencer cuando faltan ≤ N días, con N = empresa.alerta_vencimiento_dias (7–90, 30 por defecto); vencido al pasar vence_en (job diario 00:05 hora de Lima). El mismo N rige la recertificación (RN-CER-05) y el aviso (decisión #26).",
      "mensaje": "",
      "capa": "JOB",
      "http": ""
     },
     {
      "codigo": "RN-CER-05",
-     "regla": "Al pasar a por_vencer se crea la matrícula de recertificación y se avisa al trabajador y al admin.",
+     "regla": "Al pasar a por_vencer se crea la matrícula de recertificación y se avisa al trabajador y al admin. Mientras conviven la matrícula aprobada y la de recertificación, el cumplimiento cuenta una sola vez por trabajador y curso (RN-REP-04) (decisiones #25 y #30).",
      "mensaje": "",
      "capa": "JOB",
      "http": ""
@@ -5591,7 +5866,7 @@
     },
     {
      "codigo": "RN-CER-07",
-     "regla": "Estado de la calificación (pantalla Calificaciones): Aprobado, Por vencer, Vencido, Desaprobado, En curso, No iniciado. «Requieren acción» = Vencido + Desaprobado + Por vencer.",
+     "regla": "Estado de la calificación (pantalla Calificaciones): Aprobado, Por vencer, Vencido, Desaprobado, En curso, No iniciado. «Desaprobado» se muestra también cuando la matrícula está en completado, tiene al menos un intento calificado y la mejor nota está por debajo de la mínima; la matrícula no cambia de estado. En Calificaciones y en el Excel se agrega «Puede volver a rendir el {fecha}». «En curso» queda para en_curso y para completado sin intentos (decisión #29). «Requieren acción» = Vencido + Desaprobado + Por vencer.",
      "mensaje": "",
      "capa": "API",
      "http": ""
@@ -5729,7 +6004,7 @@
     },
     {
      "codigo": "RN-COM-04",
-     "regla": "Encuesta rápida: 2 a 4 opciones de 1–60 caracteres; un voto por usuario, modificable hasta su cierre.",
+     "regla": "Encuesta rápida: 2 a 4 opciones de 1–60 caracteres; un voto por usuario, modificable hasta su cierre. El cierre (publicacion.cierra_en) se configura de 1 a 30 días, 7 por defecto (decisión #44).",
      "mensaje": "",
      "capa": "API",
      "http": "422"
@@ -5750,7 +6025,7 @@
     },
     {
      "codigo": "RN-COM-07",
-     "regla": "Un contenido con 3 reportes abiertos se oculta automáticamente hasta revisión del moderador.",
+     "regla": "Un contenido con 3 reportes abiertos se oculta automáticamente hasta revisión del moderador. Si se descartan los reportes de una publicación oculta, vuelve a mostrarse (decisión #44).",
      "mensaje": "",
      "capa": "API+JOB",
      "http": ""
@@ -5761,6 +6036,20 @@
      "mensaje": "",
      "capa": "API",
      "http": "422"
+    },
+    {
+     "codigo": "RN-COM-09",
+     "regla": "Administración de comunidades: el admin_empresa crea, edita y archiva comunidades, asigna miembros y nombra moderadores. Membresía: una comunidad abierta incluye a todos los usuarios activos de la empresa; las de tipo sede y curso agregan y quitan solas a los trabajadores de esa sede o con matrícula en ese curso; las cerradas de tipo tema tienen miembros asignados por el admin. El supervisor modera (comunidad.moderar) solo en el alcance de su sede (decisiones #44 y #58).",
+     "mensaje": "",
+     "capa": "API",
+     "http": "403"
+    },
+    {
+     "codigo": "RN-COM-10",
+     "regla": "El ranking de colaboradores suma los puntos de motivo comunidad de los últimos 30 días (decisión #44).",
+     "mensaje": "",
+     "capa": "API",
+     "http": ""
     }
    ]
   },
@@ -5777,7 +6066,7 @@
     },
     {
      "codigo": "RN-NOT-02",
-     "regla": "No se envían mensajes de 21:00 a 07:00 (hora de Lima), salvo códigos 2FA.",
+     "regla": "No se envían mensajes de 21:00 a 07:00 (hora de Lima), salvo los códigos y enlaces que pide la propia persona en ese momento: 2FA, código de activación, recuperación de PIN o contraseña, verificación de correo y reenvío del enlace de activación. Todo lo demás (recordatorios, automatizaciones, reportes, encuestas) espera a las 07:00 (decisión #32).",
      "mensaje": "",
      "capa": "JOB",
      "http": ""
@@ -5798,9 +6087,16 @@
     },
     {
      "codigo": "RN-NOT-05",
-     "regla": "El consentimiento de WhatsApp se registra con fecha; el trabajador puede retirarlo respondiendo «BAJA» o desde su perfil.",
+     "regla": "El consentimiento de WhatsApp se registra con fecha y con quién lo registró (usuario.whatsapp_registrado_por). El admin puede declararlo en el alta («El trabajador aceptó recibir WhatsApp») o en la columna «Acepta WhatsApp» del Excel; el trabajador lo confirma o lo retira desde su perfil o respondiendo «BAJA» (decisión #12).",
      "mensaje": "",
      "capa": "API",
+     "http": ""
+    },
+    {
+     "codigo": "RN-NOT-06",
+     "regla": "Remitentes de correo: no-responder@ del dominio del portal para todo lo que recibe el trabajador (RN-ACT-06) y notificaciones@novitlearning.pe para los avisos a administradores y los avisos internos (decisión #31).",
+     "mensaje": "",
+     "capa": "JOB",
      "http": ""
     }
    ]
@@ -5811,7 +6107,7 @@
    "reglas": [
     {
      "codigo": "RN-REP-01",
-     "regla": "El reporte de avance y el informe de encuesta los ven admin_empresa (su empresa), admin_aseguradora (sus empresas) y superadmin. El trabajador no.",
+     "regla": "El reporte de avance y el informe de encuesta los ven admin_empresa (su empresa), admin_aseguradora (sus empresas) y superadmin. El trabajador no. De las encuestas, el admin_aseguradora ve promedios, NPS e informe, sin comentarios ni respuestas individuales (RN-ENC-11, decisión #58).",
      "mensaje": "",
      "capa": "API",
      "http": "403"
@@ -5829,6 +6125,13 @@
      "mensaje": "",
      "capa": "JOB",
      "http": ""
+    },
+    {
+     "codigo": "RN-REP-04",
+     "regla": "Indicadores de cumplimiento: una sola función que usan el tablero (GET /tablero), el reporte de avance, la consola de clientes y el retorno a Emifast (RN-INT-13). Universo: cursos obligatorios asignados a usuarios activos, sin contar matrículas cerradas. Se cuenta una vez por trabajador y curso obligatorio, no por matrícula: cumple mientras tenga un certificado vigente o por vencer de ese curso, aunque ya exista la matrícula de recertificación (decisiones #25 y #30). Cumplimiento % = trabajador–curso obligatorio que cumplen ÷ trabajador–curso obligatorio asignados × 100, redondeado a entero. Trabajador al día: ningún curso obligatorio en Vencido o Desaprobado y ninguno con fecha_limite pasada sin aprobar. Vencidos y por vencer: conteo de certificados en esos estados (RN-CER-04). Avance por sede: el mismo cumplimiento agrupado por usuario.sede_id. Cursos críticos: los 5 cursos obligatorios con menor cumplimiento; ante empate, primero los de alto_riesgo (decisión #30).",
+     "mensaje": "",
+     "capa": "API",
+     "http": ""
     }
    ]
   },
@@ -5838,7 +6141,7 @@
    "reglas": [
     {
      "codigo": "RN-LEA-01",
-     "regla": "Formulario público: empresa, contacto, correo, celular, rango de trabajadores y aceptación de privacidad obligatorios. Protegido con captcha y límite de 5 envíos por IP por hora.",
+     "regla": "Formulario público: empresa, contacto, correo, celular, rango de trabajadores y aceptación de privacidad obligatorios. Protegido con captcha y límite de 5 envíos por IP por hora. No se construye el portal público: se entrega POST /public/leads y un formulario para insertar en el sitio de FeSeguros, con la casilla de privacidad obligatoria (decisión #46; proveedor de captcha pendiente de NOVIT, sugerido Cloudflare Turnstile).",
      "mensaje": "Mensaje: «Acepta la política de privacidad para continuar.»",
      "capa": "API",
      "http": "422 / 429"
@@ -5866,7 +6169,7 @@
     },
     {
      "codigo": "RN-LEA-05",
-     "regla": "El asesor recibe aviso por correo y WhatsApp al llegar un lead nuevo. El botón WhatsApp abre wa.me con el celular del lead.",
+     "regla": "El aviso de lead nuevo llega por correo y WhatsApp a todos los admin_aseguradora de la aseguradora. Quien lo pasa a en_seguimiento queda como asesor (lead.asesor_id) y se puede reasignar con PATCH /leads/{id} (decisión #46). El botón WhatsApp abre wa.me con el celular del lead.",
      "mensaje": "",
      "capa": "JOB",
      "http": ""
@@ -5879,21 +6182,21 @@
    "reglas": [
     {
      "codigo": "RN-ACT-01",
-     "regla": "Pre-matrícula: todo trabajador que llega en la planilla de Emifast sin correo ni celular se crea con estado «pre_matriculado» (origen emifast), queda en planilla_trabajador y se matricula en el curso base «Inducción SST» más sus cursos o ruta (RN-INT-19). No se le envía nada. Requiere DNI, nombres y apellido paterno; el apellido materno se pide a Emifast siempre que exista.",
+     "regla": "Pre-matrícula: todo trabajador que llega en la planilla de Emifast sin correo (tenga o no celular, decisión #37) se crea con estado «pre_matriculado» (origen emifast), queda en planilla_trabajador y se matricula en el curso base de la aseguradora (aseguradora.curso_base_id; en el piloto, «Seguridad y Salud en el Trabajo (SST)», decisión #16) más sus cursos o ruta (RN-INT-19). No se le envía nada. Requiere documento (DNI, CE o pasaporte, decisión #39), nombres y apellido paterno; el apellido materno se pide a Emifast siempre que exista.",
      "mensaje": "Fila sin apellido paterno → error APELLIDO_REQUERIDO en el lote.",
      "capa": "JOB",
      "http": ""
     },
     {
      "codigo": "RN-ACT-02",
-     "regla": "Enlace de activación: al crear o renovar una póliza se genera un enlace y QR únicos por empresa y póliza (código corto A-Z0-9-, 3–20 caracteres, sin repetir). Emifast lo pide para imprimirlo en la constancia SCTR. Si la póliza vence, el enlace deja de activar cuentas pero sigue llevando al login.",
+     "regla": "Enlace de activación: cada empresa tiene un enlace y QR permanentes (código corto A-Z0-9-, 3–20 caracteres, sin repetir) que apuntan a su póliza vigente; con dos pólizas vigentes cuenta la de vigencia_desde más reciente. Emifast lo pide para imprimirlo en la constancia SCTR. Una renovación es continua si empieza a más tardar al día siguiente del fin de la anterior: se conservan el código, el QR, las activaciones y el sello, que pasa a la póliza nueva. Si hay un hueco entre pólizas, durante el hueco el enlace deja de activar cuentas pero sigue llevando al login, y el sello se recalcula (decisión #35).",
      "mensaje": "Mensaje con póliza vencida: «La póliza de tu empresa no está vigente. Consulta con tu empresa.»",
      "capa": "API",
      "http": "410"
     },
     {
      "codigo": "RN-ACT-03",
-     "regla": "Búsqueda por DNI: solo dentro de la planilla vigente de la empresa del enlace. Antes de verificar se muestra únicamente el primer nombre y las iniciales («JUAN A. Q. M.»). Respuestas con tiempo constante. Máximo 10 búsquedas cada 10 minutos por IP y dispositivo. Si el DNI ya está activo se indica que ingrese con DNI + PIN; si no está en la planilla, se ofrece pedir acceso.",
+     "regla": "Búsqueda por documento: el paso 1 tiene un selector de tipo de documento (DNI por defecto, CE o pasaporte) con las validaciones de RN-USR-01 (decisión #39). Se busca solo dentro de la planilla vigente de la empresa del enlace y entre los aprobados por solicitud de esa empresa (decisión #36). Antes de verificar se muestra únicamente el primer nombre y las iniciales («JUAN A. Q. M.»). Respuestas con tiempo constante. Máximo 10 búsquedas cada 10 minutos por IP y dispositivo. Si el documento ya está activo se indica que ingrese con documento + PIN; si fue aprobado por solicitud se le ofrece «Reenviar enlace a mi correo», como máximo 3 veces por hora (decisión #36); si no está en la planilla, se ofrece pedir acceso.",
      "mensaje": "Exceso → «Demasiados intentos. Espera unos minutos.»",
      "capa": "API",
      "http": "429"
@@ -5935,14 +6238,14 @@
     },
     {
      "codigo": "RN-ACT-09",
-     "regla": "Solicitud de acceso: si el DNI no está en la planilla, el trabajador envía nombres, apellidos, cargo y correo (verificado con código, RN-ACT-06). Solo una solicitud pendiente por empresa y DNI. El admin de la empresa recibe un correo con enlace para aprobar o rechazar. Recordatorio a las 48 h; vence a los 7 días.",
+     "regla": "Solicitud de acceso: si el documento no está en la planilla, el trabajador envía tipo y número de documento (decisión #39), nombres, apellidos, cargo, sede (decisión #58) y correo (verificado con código, RN-ACT-06). Solo una solicitud pendiente por empresa y documento. El admin de la empresa recibe un correo con enlace para aprobar o rechazar. Recordatorio a las 48 h; vence a los 7 días.",
      "mensaje": "Duplicada → «Ya tienes una solicitud en revisión.»",
      "capa": "API+JOB",
      "http": "409"
     },
     {
      "codigo": "RN-ACT-10",
-     "regla": "Aprobar o rechazar una solicitud: admin_empresa (o supervisor con permiso activacion.aprobar). Al aprobar se crea el usuario (origen solicitud), se matricula en el curso base, se avisa al trabajador por correo y la solicitud queda con inclusion_sctr = pendiente. Al rechazar se avisa al trabajador; el motivo es opcional.",
+     "regla": "Aprobar o rechazar una solicitud: admin_empresa, o el supervisor de esa sede si el admin le habilitó activacion.aprobar (usuario_rol.aprueba_activacion, por supervisor y con registro en auditoría, decisión #58). Al aprobar se crea el usuario «pre_matriculado» (origen solicitud) con el correo ya verificado, se matricula en el curso base y la solicitud queda con inclusion_sctr = pendiente. El correo de aprobación lleva un enlace personal de un solo uso que vence en 7 días y lleva directo a crear el PIN; al crearlo la cuenta pasa a «activo» (RN-ACT-08) (decisión #36). Al rechazar se avisa al trabajador; el motivo es opcional.",
      "mensaje": "",
      "capa": "API",
      "http": "403"
@@ -5956,14 +6259,14 @@
     },
     {
      "codigo": "RN-ACT-12",
-     "regla": "Modo charla: supervisor o admin_empresa crea una charla (curso, sede, fecha, duración 5–240 min) y registra asistentes por DNI de la planilla; un DNI fuera de planilla se rechaza. Al cerrar la charla, la asistencia queda en el registro de capacitaciones. No emite certificado: el certificado exige aprobar la evaluación.",
+     "regla": "Modo charla: supervisor o admin_empresa crea una charla (curso, sede, fecha, duración 5–240 min) y registra asistentes por documento (DNI, CE o pasaporte, decisión #39) de la planilla; un documento fuera de planilla se rechaza. Al cerrar la charla, la asistencia queda en el registro de capacitaciones. No emite certificado: el certificado exige aprobar la evaluación.",
      "mensaje": "Mensaje: «No está en tu planilla SCTR. Pídele que solicite acceso desde el QR.»",
      "capa": "API",
      "http": "422"
     },
     {
      "codigo": "RN-ACT-13",
-     "regla": "% de activación = (trabajadores de la planilla vigente activados + registrados en una charla en los últimos 12 meses) ÷ trabajadores en la planilla vigente × 100, redondeado a entero. Se recalcula al instante en el panel y en el job diario de las 02:00.",
+     "regla": "% de activación = (trabajadores de la planilla vigente activados + registrados en una charla en los últimos 12 meses) ÷ trabajadores en la planilla vigente × 100, redondeado a entero. El denominador es poliza_sctr.trabajadores_planilla: los planilla_trabajador con baja_en nulo (decisión #34). Se recalcula al instante en el panel y en el job diario de las 02:00.",
      "mensaje": "",
      "capa": "API+JOB",
      "http": ""
@@ -5977,7 +6280,7 @@
     },
     {
      "codigo": "RN-ACT-15",
-     "regla": "Seguimiento: cada lunes a las 08:00 el admin de la empresa recibe por correo su avance y el mensaje listo para reenviar a los pendientes. Si a los 7 días de emitida la póliza la activación es menor al 15 %, la empresa queda «sin arranque» y se crea una tarea para el ejecutivo de la aseguradora.",
+     "regla": "Seguimiento: cada lunes a las 08:00 el admin de la empresa recibe por correo su avance y el mensaje listo para reenviar a los pendientes. Si a los 7 días de emitida la póliza (poliza_sctr.emitida_en o, si no llegó, vigencia_desde) la activación es menor al 15 %, la empresa queda «sin arranque»: todos los admin_aseguradora de la aseguradora reciben un aviso en la app y un correo, y la empresa aparece en el filtro «Sin arranque». No se crea una tabla de tareas (decisión #41).",
      "mensaje": "",
      "capa": "JOB",
      "http": ""
@@ -6004,7 +6307,7 @@
     },
     {
      "codigo": "RN-INT-02",
-     "regla": "Los secretos se guardan cifrados; «Rotar» genera uno nuevo y el anterior deja de funcionar a las 24 horas.",
+     "regla": "Los secretos se guardan cifrados. En Emifast, «Rotar» genera uno nuevo y el anterior deja de funcionar a las 24 horas. En correo y WhatsApp, cuyas claves emite el proveedor, «Rotar» pide la clave nueva, la prueba y reemplaza la anterior en el momento. Todo queda auditado (decisión #105).",
      "mensaje": "",
      "capa": "API",
      "http": ""
@@ -6053,28 +6356,28 @@
     },
     {
      "codigo": "RN-INT-11",
-     "regla": "Emifast → Learning: trabajadores declarados en planilla SCTR; crea o actualiza el usuario (clave: empresa + DNI) y lo matricula en la ruta de su puesto. Llegan solo con DNI y nombres: quedan pre-matriculados (RN-ACT-01).",
-     "mensaje": "",
-     "capa": "JOB",
-     "http": ""
+     "regla": "Emifast → Learning: trabajadores declarados en planilla SCTR; crea o actualiza el usuario (clave: empresa + documento, decisión #39) y lo matricula en la ruta de su puesto. Llegan solo con documento y nombres: quedan pre-matriculados (RN-ACT-01). Cada lote corresponde a una póliza (poliza_numero obligatorio en la cabecera) y solo agrega o actualiza: un trabajador que deja de venir no se da de baja (decisión #34). Siempre entran con rol trabajador (decisión #38).",
+     "mensaje": "Póliza inexistente → POLIZA_NO_EXISTE (decisión #34).",
+     "capa": "API+JOB",
+     "http": "404"
     },
     {
      "codigo": "RN-INT-12",
-     "regla": "Emifast → Learning: bajas de planilla desactivan al usuario (RN-USR-06).",
+     "regla": "Emifast → Learning: bajas de planilla desactivan al usuario (RN-USR-06). Las bajas son siempre explícitas, por su endpoint (decisión #34).",
      "mensaje": "",
      "capa": "JOB",
      "http": ""
     },
     {
      "codigo": "RN-INT-13",
-     "regla": "Learning → Emifast: certificados emitidos (código, nota, fecha, vence) y % de cumplimiento SST por empresa, diario 23:59.",
+     "regla": "Learning → Emifast: certificados emitidos (código, nota, fecha, vence) y % de cumplimiento SST por empresa (calculado según RN-REP-04, decisión #30), diario 23:59.",
      "mensaje": "",
      "capa": "JOB",
      "http": ""
     },
     {
      "codigo": "RN-INT-14",
-     "regla": "Sincronización programada cada 6 horas + webhook en tiempo real; manual con «Sincronizar ahora» (máx. 1 cada 10 min).",
+     "regla": "Se construye solo la API de entrada (Emifast envía). La tarea cada 6 horas y «Sincronizar ahora» (máx. 1 cada 10 min) reprocesan los registros de sincronizacion_error y reenvían a Emifast los retornos pendientes (RN-INT-13). El webhook de Emifast y la cotización de inclusiones (RN-ACT-11) quedan detrás de una interfaz hasta que NOVIT entregue la documentación, el contacto técnico y un ambiente de pruebas de Emifast (decisión #33).",
      "mensaje": "",
      "capa": "JOB",
      "http": "429"
@@ -6095,14 +6398,14 @@
     },
     {
      "codigo": "RN-INT-18",
-     "regla": "Emifast envía primero el cliente (empresa, upsert por RUC) y luego sus trabajadores en lotes de hasta 1,000 (upsert por empresa + DNI). Si la sede o el puesto no existen se crean.",
+     "regla": "Emifast envía primero el cliente (empresa, upsert por RUC) y luego sus trabajadores en lotes de hasta 1,000 (upsert por empresa + documento, decisión #39). Si la sede o el puesto no existen se crean; un puesto creado sin nivel queda operativo (decisión #38).",
      "mensaje": "Lote > 1,000 → 413.",
      "capa": "API+JOB",
      "http": "413"
     },
     {
      "codigo": "RN-INT-19",
-     "regla": "Matrícula desde Emifast: si el trabajador trae «cursos», se matricula en esos (códigos de curso); si no, en la ruta asignada a su puesto. No se duplican matrículas ni se matricula en cursos aprobados vigentes (RN-PRO-01, RN-RUT-03). Si el trabajador trae correo o celular recibe su invitación (RN-USR-05); si no, queda pre-matriculado y se activa con el enlace de su empresa (RN-ACT-01).",
+     "regla": "Matrícula desde Emifast: si el trabajador trae «cursos», se matricula en esos (curso.codigo, RN-CUR-08); si no, en la ruta asignada a su puesto. No se duplican matrículas ni se matricula en cursos aprobados vigentes (RN-PRO-01, RN-RUT-03). Si trae correo recibe la invitación por correo y queda «invitado», y además puede activarse con el QR: vale el primer camino que complete y el otro enlace queda invalidado. Si no trae correo, tenga o no celular, no se le envía nada (tampoco por WhatsApp): queda pre-matriculado y se activa con el enlace de su empresa (RN-ACT-01, RN-ACT-16) (decisión #37).",
      "mensaje": "",
      "capa": "JOB",
      "http": ""
@@ -6131,7 +6434,7 @@
     {
      "metodo": "POST",
      "ruta": "/auth/login",
-     "descripcion": "Login con correo o DNI + contraseña. Responde tokens o {requiere_2fa:true, canal, desafio_id}.",
+     "descripcion": "Login con correo o documento (DNI, CE o pasaporte, decisión #39) + contraseña o PIN. Responde tokens o {requiere_2fa:true, canal, desafio_id}.",
      "roles": "PUB",
      "reglas": "RN-SEG-01..03"
     },
@@ -6180,9 +6483,9 @@
     {
      "metodo": "GET",
      "ruta": "/auth/sso/{proveedor}",
-     "descripcion": "Inicia SSO Microsoft/Google.",
+     "descripcion": "Inicia SSO Microsoft/Google. Después pide el 2FA según RN-SEG-04 (decisión #99).",
      "roles": "PUB",
-     "reglas": "RN-SEG-10"
+     "reglas": "RN-SEG-10, RN-SEG-04"
     },
     {
      "metodo": "GET",
@@ -6213,9 +6516,9 @@
     {
      "metodo": "POST",
      "ruta": "/empresas",
-     "descripcion": "Crea empresa (manual).",
+     "descripcion": "Crea empresa (manual) con los datos de su admin inicial, que queda invitado y recibe el enlace por correo (decisión #101).",
      "roles": "AA SA",
-     "reglas": "RN-ORG-01"
+     "reglas": "RN-ORG-01, RN-ORG-08"
     },
     {
      "metodo": "GET",
@@ -6227,9 +6530,9 @@
     {
      "metodo": "PATCH",
      "ruta": "/empresas/{id}",
-     "descripcion": "Edita datos, nota mínima, vigencia, logo.",
+     "descripcion": "Edita datos, nota mínima, vigencia, días de alerta, logo y nombre visible del portal (decisión #42).",
      "roles": "AE AA SA",
-     "reglas": "RN-ORG-06"
+     "reglas": "RN-ORG-06, RN-ORG-07"
     },
     {
      "metodo": "POST",
@@ -6239,9 +6542,16 @@
      "reglas": "RN-ORG-03"
     },
     {
-     "metodo": "GET · POST · PATCH · DELETE",
+     "metodo": "GET",
      "ruta": "/sedes · /areas · /puestos",
-     "descripcion": "CRUD de estructura de la empresa.",
+     "descripcion": "Lista la estructura de la empresa. El supervisor ve las sedes de su alcance y la lista completa de áreas y puestos de su empresa; el admin_aseguradora, las de sus empresas (decisión #58).",
+     "roles": "SU AE AA SA",
+     "reglas": "RN-SEG-08"
+    },
+    {
+     "metodo": "POST · PATCH · DELETE",
+     "ruta": "/sedes · /areas · /puestos",
+     "descripcion": "Alta, edición y eliminación de la estructura de la empresa.",
      "roles": "AE SA",
      "reglas": "RN-ORG-04, RN-ORG-05"
     }
@@ -6260,16 +6570,16 @@
     {
      "metodo": "POST",
      "ruta": "/usuarios",
-     "descripcion": "Alta individual; envía invitación.",
+     "descripcion": "Alta individual; la invitación sale por correo o, sin correo, el admin copia el enlace (decisión #12). Casilla «El trabajador aceptó recibir WhatsApp».",
      "roles": "AE SA",
-     "reglas": "RN-USR-01..05"
+     "reglas": "RN-USR-01..05, RN-NOT-05"
     },
     {
      "metodo": "PATCH",
      "ruta": "/usuarios/{id}",
-     "descripcion": "Edita datos, puesto, sede, rol.",
+     "descripcion": "Edita datos, puesto, sede y rol. El admin_empresa asigna o quita trabajador, supervisor y admin_empresa dentro de su empresa (decisión #100); habilita activacion.aprobar a un supervisor (decisión #58).",
      "roles": "AE SA",
-     "reglas": "RN-USR-08"
+     "reglas": "RN-USR-08, RN-SEG-08"
     },
     {
      "metodo": "POST",
@@ -6288,7 +6598,7 @@
     {
      "metodo": "POST",
      "ruta": "/usuarios/importaciones",
-     "descripcion": "Sube Excel de usuarios (multipart); valida en cola.",
+     "descripcion": "Sube el .xlsx de usuarios con la plantilla oficial (multipart); valida en cola (decisión #11).",
      "roles": "AE SA",
      "reglas": "RN-USR-07"
     },
@@ -6321,9 +6631,9 @@
     {
      "metodo": "POST",
      "ruta": "/cursos",
-     "descripcion": "Crea curso en borrador.",
+     "descripcion": "Crea curso en borrador con su código (decisión #15).",
      "roles": "AE SA",
-     "reglas": "RN-CUR-01"
+     "reglas": "RN-CUR-01, RN-CUR-08"
     },
     {
      "metodo": "GET",
@@ -6337,7 +6647,7 @@
      "ruta": "/cursos/{id}",
      "descripcion": "Edita; si está publicado crea nueva versión.",
      "roles": "AE SA",
-     "reglas": "RN-CUR-05"
+     "reglas": "RN-CUR-05, RN-CUR-08, RN-BAN-01"
     },
     {
      "metodo": "POST",
@@ -6356,9 +6666,9 @@
     {
      "metodo": "POST · PATCH · DELETE",
      "ruta": "/cursos/{id}/modulos · /modulos/{id}/lecciones",
-     "descripcion": "Estructura y orden.",
+     "descripcion": "Estructura y orden. Cada lección con su contenido principal y sus materiales (leccion_material) (decisión #17).",
      "roles": "AE SA",
-     "reglas": ""
+     "reglas": "RN-CUR-09"
     },
     {
      "metodo": "POST",
@@ -6370,9 +6680,9 @@
     {
      "metodo": "POST",
      "ruta": "/scorm",
-     "descripcion": "Registra un ZIP SCORM subido y lo procesa en cola.",
+     "descripcion": "Registra un ZIP SCORM 1.2 o 2004 subido y lo procesa en cola (decisión #19).",
      "roles": "AE SA",
-     "reglas": "RN-CUR-06"
+     "reglas": "RN-CUR-06, RN-CUR-10"
     },
     {
      "metodo": "GET",
@@ -6421,17 +6731,24 @@
     },
     {
      "metodo": "POST",
+     "ruta": "/me/matriculas",
+     "descripcion": "Autoinscripción del trabajador en un curso publicado y visible para su empresa que no le sea obligatorio; origen autoinscripcion (decisión #20).",
+     "roles": "TR",
+     "reglas": "RN-PRO-10, RN-PRO-01, RN-RUT-03, RN-RUT-04"
+    },
+    {
+     "metodo": "POST",
      "ruta": "/matriculas",
-     "descripcion": "Matricula usuarios en un curso (lote hasta 1,000).",
+     "descripcion": "Matricula usuarios en un curso (lote hasta 1,000). Matricula al resto y responde cuántas se crearon y a quiénes se omitió, con el motivo; 409 solo si es una persona (decisión #104).",
      "roles": "AE SA",
      "reglas": "RN-PRO-01, RN-RUT-03"
     },
     {
      "metodo": "PUT",
      "ruta": "/matriculas/{id}/lecciones/{leccionId}/progreso",
-     "descripcion": "Guarda posición y % visto; idempotente.",
+     "descripcion": "Guarda posición y % visto, apertura de enlaces y estado SCORM (scorm_ejecucion); idempotente (decisiones #18 y #19).",
      "roles": "TR",
-     "reglas": "RN-PRO-02..06"
+     "reglas": "RN-PRO-02..06, RN-CUR-10"
     },
     {
      "metodo": "GET · POST · DELETE",
@@ -6478,14 +6795,14 @@
      "ruta": "/bancos/{id}/preguntas",
      "descripcion": "Crea pregunta manual.",
      "roles": "AE SA",
-     "reglas": "RN-BAN-02..05"
+     "reglas": "RN-BAN-02..05, RN-BAN-01"
     },
     {
      "metodo": "PATCH · DELETE",
      "ruta": "/preguntas/{id}",
      "descripcion": "Edita o elimina (borrado lógico).",
      "roles": "AE SA",
-     "reglas": "RN-BAN-06"
+     "reglas": "RN-BAN-06, RN-BAN-01"
     },
     {
      "metodo": "GET",
@@ -6499,7 +6816,7 @@
      "ruta": "/bancos/{id}/importaciones",
      "descripcion": "Sube el .xlsx; devuelve importación en estado validando.",
      "roles": "AE SA",
-     "reglas": "RN-BAN-08"
+     "reglas": "RN-BAN-08, RN-BAN-01"
     },
     {
      "metodo": "GET",
@@ -6530,9 +6847,9 @@
     {
      "metodo": "GET · PUT",
      "ruta": "/cursos/{id}/evaluacion",
-     "descripcion": "Configura sorteo, nota mínima, intentos, espera y tiempo.",
+     "descripcion": "Configura sorteo, nota mínima, intentos, espera y tiempo. En cursos del catálogo general solo el superadmin (decisión #21).",
      "roles": "AE SA",
-     "reglas": "RN-EVA-01"
+     "reglas": "RN-EVA-01, RN-BAN-01"
     },
     {
      "metodo": "POST",
@@ -6558,9 +6875,16 @@
     {
      "metodo": "POST",
      "ruta": "/matriculas/{id}/intento-extra",
-     "descripcion": "Habilita un intento adicional.",
+     "descripcion": "Habilita un intento adicional, de uno en uno y sin tope, con motivo; se rinde sin esperar 24 horas (decisión #22).",
      "roles": "AE SA",
      "reglas": "RN-EVA-05"
+    },
+    {
+     "metodo": "POST",
+     "ruta": "/intentos/{id}/anular",
+     "descripcion": "Anula un intento en_curso con motivo obligatorio; no consume intento y queda auditado (decisión #22).",
+     "roles": "AE SA",
+     "reglas": "RN-EVA-10, RN-EVA-05"
     }
    ]
   },
@@ -6612,9 +6936,9 @@
     {
      "metodo": "GET",
      "ruta": "/verificar/{codigo}",
-     "descripcion": "Verificación pública (QR).",
+     "descripcion": "Verificación pública (QR). Máximo 30 consultas por minuto por IP (decisión #27).",
      "roles": "PUB",
-     "reglas": "RN-CER-01"
+     "reglas": "RN-CER-01, RN-CER-03"
     },
     {
      "metodo": "POST",
@@ -6645,9 +6969,9 @@
     {
      "metodo": "GET",
      "ruta": "/encuestas/resultados",
-     "descripcion": "NPS, satisfacción, tasa de respuesta, promedio por categoría, cursos y comentarios.",
+     "descripcion": "NPS, satisfacción, tasa de respuesta, promedio por categoría, cursos y comentarios. El admin_aseguradora no ve comentarios ni respuestas individuales (decisión #58).",
      "roles": "AE AA SA",
-     "reglas": "RN-ENC-09..11"
+     "reglas": "RN-ENC-09..11, RN-REP-01"
     },
     {
      "metodo": "GET",
@@ -6681,6 +7005,27 @@
      "descripcion": "Comunidades del usuario.",
      "roles": "TR SU AE",
      "reglas": ""
+    },
+    {
+     "metodo": "POST · PATCH · DELETE",
+     "ruta": "/comunidades",
+     "descripcion": "Crea, edita y archiva comunidades: tipo, sede o curso y abierta (decisión #44).",
+     "roles": "AE",
+     "reglas": "RN-COM-09"
+    },
+    {
+     "metodo": "GET · POST · DELETE",
+     "ruta": "/comunidades/{id}/miembros",
+     "descripcion": "Lista, asigna y quita miembros de una comunidad cerrada de tipo tema; las demás se arman solas (decisión #44).",
+     "roles": "AE",
+     "reglas": "RN-COM-09"
+    },
+    {
+     "metodo": "GET · POST · DELETE",
+     "ruta": "/comunidades/{id}/moderadores",
+     "descripcion": "Lista, nombra y quita moderadores (decisión #44).",
+     "roles": "AE",
+     "reglas": "RN-COM-09"
     },
     {
      "metodo": "GET · POST",
@@ -6723,6 +7068,13 @@
      "descripcion": "Reportar contenido.",
      "roles": "TR SU AE",
      "reglas": "RN-COM-07"
+    },
+    {
+     "metodo": "GET · PATCH",
+     "ruta": "/reportes-contenido",
+     "descripcion": "Revisa los reportes: los marca revisado o descartado. Si se descartan los reportes de una publicación oculta, vuelve a mostrarse. El supervisor solo en su sede (decisión #44).",
+     "roles": "SU AE",
+     "reglas": "RN-COM-07, RN-COM-09"
     }
    ]
   },
@@ -6739,9 +7091,9 @@
     {
      "metodo": "PATCH",
      "ruta": "/me/preferencias",
-     "descripcion": "Consentimiento WhatsApp e idioma.",
+     "descripcion": "Consentimiento WhatsApp (queda quién lo registró, decisión #12). El idioma de la interfaz es solo español (decisión #47).",
      "roles": "TR SU AE",
-     "reglas": ""
+     "reglas": "RN-NOT-05"
     },
     {
      "metodo": "GET · POST · PATCH",
@@ -6782,6 +7134,13 @@
      "descripcion": "Envíos programados.",
      "roles": "AE SA",
      "reglas": "RN-REP-02"
+    },
+    {
+     "metodo": "GET",
+     "ruta": "/tablero",
+     "descripcion": "Indicadores del tablero: cumplimiento, trabajadores al día, vencidos y por vencer, avance por sede y cursos críticos, según el alcance (decisión #30).",
+     "roles": "SU AE AA SA",
+     "reglas": "RN-REP-04, RN-SEG-08"
     }
    ]
   },
@@ -6791,14 +7150,14 @@
     {
      "metodo": "GET",
      "ruta": "/public/activacion/{codigo}",
-     "descripcion": "Datos del enlace: empresa, póliza vigente y marca del portal. Sin token.",
+     "descripcion": "Datos del enlace: empresa, póliza vigente y marca del portal. Sin token. El enlace es permanente por empresa (decisión #35).",
      "roles": "PUB",
      "reglas": "RN-ACT-02"
     },
     {
      "metodo": "POST",
      "ruta": "/public/activacion/{codigo}/buscar",
-     "descripcion": "{dni} → {resultado: encontrado | ya_activo | no_en_planilla, desafio_id, nombre_enmascarado}.",
+     "descripcion": "{tipo_documento, nro_documento} → {resultado: encontrado | ya_activo | no_en_planilla, desafio_id, nombre_enmascarado}. Reconoce también a los aprobados por solicitud (decisiones #36 y #39).",
      "roles": "PUB",
      "reglas": "RN-ACT-03"
     },
@@ -6847,7 +7206,7 @@
     {
      "metodo": "POST",
      "ruta": "/public/activacion/{codigo}/solicitudes",
-     "descripcion": "Pide acceso si el DNI no está en la planilla (correo verificado).",
+     "descripcion": "Pide acceso si el documento no está en la planilla: tipo y número de documento, nombres, apellidos, cargo, sede y correo verificado (decisiones #39 y #58).",
      "roles": "PUB",
      "reglas": "RN-ACT-09"
     },
@@ -6889,7 +7248,7 @@
     {
      "metodo": "POST",
      "ruta": "/activacion/solicitudes/{id}/aprobar · /rechazar",
-     "descripcion": "Resuelve la solicitud.",
+     "descripcion": "Resuelve la solicitud. El supervisor solo si el admin le habilitó activacion.aprobar, y en su sede (decisión #58). Al aprobar, el correo lleva un enlace personal de 7 días para crear el PIN (decisión #36).",
      "roles": "SU AE",
      "reglas": "RN-ACT-10"
     },
@@ -6903,7 +7262,7 @@
     {
      "metodo": "POST",
      "ruta": "/charlas",
-     "descripcion": "Crea una charla (curso, sede, fecha, duración).",
+     "descripcion": "Crea una charla (curso, sede, fecha, duración). Asistentes por documento (decisión #39).",
      "roles": "SU AE",
      "reglas": "RN-ACT-12"
     },
@@ -6931,7 +7290,7 @@
     {
      "metodo": "GET",
      "ruta": "/aseguradora/activacion",
-     "descripcion": "Activación por empresa: %, sello, fuera de planilla, sin arranque.",
+     "descripcion": "Activación por empresa: %, sello, fuera de planilla, sin arranque. «Sin arranque» avisa a los admin_aseguradora en la app y por correo (decisión #41).",
      "roles": "AA SA",
      "reglas": "RN-ACT-13, RN-ACT-15"
     },
@@ -6950,7 +7309,7 @@
     {
      "metodo": "POST",
      "ruta": "/public/leads",
-     "descripcion": "Formulario del portal (captcha).",
+     "descripcion": "Formulario para insertar en el sitio de FeSeguros (captcha y casilla de privacidad). No se construye el portal (decisión #46).",
      "roles": "PUB",
      "reglas": "RN-LEA-01, RN-LEA-02"
     },
@@ -6964,9 +7323,9 @@
     {
      "metodo": "PATCH",
      "ruta": "/leads/{id}",
-     "descripcion": "Cambia estado o asesor.",
+     "descripcion": "Cambia estado o asesor. Quien lo pasa a en_seguimiento queda como asesor (decisión #46).",
      "roles": "AA SA",
-     "reglas": "RN-LEA-03"
+     "reglas": "RN-LEA-03, RN-LEA-05"
     },
     {
      "metodo": "POST",
@@ -7018,7 +7377,7 @@
     {
      "metodo": "POST",
      "ruta": "/integraciones/{tipo}/rotar",
-     "descripcion": "Rota el secreto.",
+     "descripcion": "Rota el secreto. Emifast: genera uno nuevo y el anterior vale 24 horas. Correo y WhatsApp: recibe la clave nueva del proveedor, la prueba y reemplaza la anterior en el momento (decisión #105).",
      "roles": "SA",
      "reglas": "RN-INT-02"
     },
@@ -7032,7 +7391,7 @@
     {
      "metodo": "POST",
      "ruta": "/integraciones/emifast/sincronizar",
-     "descripcion": "Sincronización manual.",
+     "descripcion": "Sincronización manual: reprocesa sincronizacion_error y reenvía los retornos pendientes a Emifast (decisión #33).",
      "roles": "SA",
      "reglas": "RN-INT-14"
     },
@@ -7065,14 +7424,14 @@
     {
      "metodo": "POST",
      "ruta": "/emifast/empresas/{ruc}/trabajadores",
-     "descripcion": "Envía la planilla (lote hasta 1,000) con DNI, nombres y apellidos: crea o actualiza usuarios como pre-matriculados y los matricula en el curso base y en la ruta de su puesto o en los cursos indicados.",
+     "descripcion": "Envía la planilla de una póliza (poliza_numero obligatorio en la cabecera, decisión #34; lote hasta 1,000) con documento, nombres y apellidos: crea o actualiza usuarios como pre-matriculados y los matricula en el curso base y en la ruta de su puesto o en los cursos indicados. Solo agrega o actualiza; las bajas van por su endpoint.",
      "roles": "EF",
      "reglas": "RN-INT-11, RN-ACT-01, RN-RUT-02"
     },
     {
      "metodo": "POST",
      "ruta": "/emifast/polizas/{numero}/activacion",
-     "descripcion": "Devuelve el enlace corto y el QR (PNG base64 y SVG) de la empresa para imprimirlo en la constancia SCTR. Idempotente: siempre el mismo enlace para la póliza.",
+     "descripcion": "Devuelve el enlace corto y el QR (PNG base64 y SVG) de la empresa para imprimirlo en la constancia SCTR. Idempotente: siempre el mismo enlace de la empresa, también al renovar la póliza (decisión #35).",
      "roles": "EF",
      "reglas": "RN-ACT-02"
     },
@@ -7104,20 +7463,20 @@
   "flujo": [
    "Emifast pide un token: POST /v1/oauth/token (client_credentials). Todas las llamadas llevan Authorization: Bearer, Idempotency-Key (UUID por lote) y X-Firma: HMAC-SHA256 del cuerpo con el secreto compartido.",
    "1. Cliente: PUT /v1/emifast/empresas/{ruc} con los datos de la empresa y su póliza. Si no existe se crea (origen = emifast) con su admin inicial; si existe se actualiza.",
-   "2. Usuarios: POST /v1/emifast/empresas/{ruc}/trabajadores con la planilla (basta DNI, nombres, apellido paterno y materno; correo y celular son opcionales: si no vienen, el trabajador queda pre-matriculado y se activa solo). Cada trabajador se crea o actualiza por DNI, se le asigna sede y puesto (se crean si no existen) y se matricula: en los cursos enviados en «cursos», o si no vienen, en la ruta asignada a su puesto.",
+   "2. Usuarios: POST /v1/emifast/empresas/{ruc}/trabajadores con la planilla de una póliza (poliza_numero en la cabecera; el lote solo agrega o actualiza, decisión #34) (basta DNI, nombres, apellido paterno y materno; correo y celular son opcionales: si no viene correo, el trabajador queda pre-matriculado y se activa solo, decisión #37). Cada trabajador se crea o actualiza por DNI, se le asigna sede y puesto (se crean si no existen; un puesto sin nivel queda operativo, decisión #38) y se matricula: en los cursos enviados en «cursos», o si no vienen, en la ruta asignada a su puesto.",
    "3. La respuesta es 202 con lote_id; el proceso corre en cola. Emifast consulta GET /v1/emifast/lotes/{lote_id} o recibe el webhook lote.procesado.",
-   "4. Enlace de activación: POST /v1/emifast/polizas/{numero}/activacion devuelve el enlace corto y el QR; Emifast los imprime en la constancia SCTR que entrega a la empresa.",
+   "4. Enlace de activación: POST /v1/emifast/polizas/{numero}/activacion devuelve el enlace corto y el QR permanentes de la empresa (decisión #35); Emifast los imprime en la constancia SCTR que entrega a la empresa.",
    "5. Bajas: POST /v1/emifast/empresas/{ruc}/bajas con la lista de DNI.",
    "6. Retorno: webhook diario certificados.emitidos y cumplimiento.actualizado hacia la URL configurada en Emifast (firmado con HMAC)."
   ],
   "ejemplos": [
    {
-    "llamada": "PUT /v1/emifast/empresas/20512345678",
+    "llamada": "PUT /v1/emifast/empresas/20512345671",
     "cuerpo": "{\n  \"razon_social\": \"Empresa Andina S.A.C.\",\n  \"rubro\": \"mineria\",\n  \"poliza_sctr\": { \"numero\": \"SCTR-2026-004512\", \"vigencia_desde\": \"2026-01-01\", \"vigencia_hasta\": \"2026-12-31\" },\n  \"emifast_id\": \"EMP-88412\",\n  \"admin\": { \"nombres\": \"María\", \"apellido_paterno\": \"Fuentes\", \"apellido_materno\": \"Ríos\", \"email\": \"maria.fuentes@andina.pe\", \"celular\": \"+51987654321\" },\n  \"sedes\": [\"Planta Lima\", \"Unidad Minera Sur\"]\n}\n→ 200 { \"empresa_id\": \"5b0c…\", \"creada\": false }"
    },
    {
-    "llamada": "POST /v1/emifast/empresas/20512345678/trabajadores",
-    "cuerpo": "{\n  \"trabajadores\": [\n    { \"tipo_documento\": \"dni\", \"nro_documento\": \"45392423\", \"nombres\": \"Norma\", \"apellido_paterno\": \"Quispe\", \"apellido_materno\": \"Huamán\",\n      \"celular\": null, \"email\": null, \"sede\": \"Unidad Minera Sur\", \"puesto\": \"Supervisor SST\",\n      \"nivel\": \"supervision\", \"fecha_alta\": \"2026-12-01\", \"cursos\": [\"SST\", \"ALT\"] },\n    { \"tipo_documento\": \"dni\", \"nro_documento\": \"4282888A\", \"nombres\": \"Juan\", \"apellido_paterno\": \"Apaza\", \"apellido_materno\": \"Cruz\",\n      \"sede\": \"Unidad Minera Sur\", \"puesto\": \"Electricista\" }\n  ]\n}\n→ 202 { \"lote_id\": \"lt_7f3a…\", \"recibidos\": 2 }"
+    "llamada": "POST /v1/emifast/empresas/20512345671/trabajadores",
+    "cuerpo": "{\n  \"poliza_numero\": \"SCTR-2026-004512\",\n  \"trabajadores\": [\n    { \"tipo_documento\": \"dni\", \"nro_documento\": \"45392423\", \"nombres\": \"Norma\", \"apellido_paterno\": \"Quispe\", \"apellido_materno\": \"Huamán\",\n      \"celular\": null, \"email\": null, \"sede\": \"Unidad Minera Sur\", \"puesto\": \"Supervisor SST\",\n      \"nivel\": \"supervision\", \"fecha_alta\": \"2026-12-01\", \"cursos\": [\"SST\", \"ALT\"] },\n    { \"tipo_documento\": \"dni\", \"nro_documento\": \"4282888A\", \"nombres\": \"Juan\", \"apellido_paterno\": \"Apaza\", \"apellido_materno\": \"Cruz\",\n      \"sede\": \"Unidad Minera Sur\", \"puesto\": \"Electricista\" }\n  ]\n}\n→ 202 { \"lote_id\": \"lt_7f3a…\", \"recibidos\": 2 }"
    },
    {
     "llamada": "POST /v1/emifast/polizas/SCTR-2026-004512/activacion",
@@ -7153,12 +7512,17 @@
   {
    "codigo": "SIN_PERMISO",
    "http": "403",
-   "uso": "Fuera del alcance del rol o empresa."
+   "uso": "El rol no tiene permiso para la función o el endpoint (decisión #9)."
   },
   {
    "codigo": "NO_ENCONTRADO",
    "http": "404",
-   "uso": ""
+   "uso": "Registro inexistente o fuera del alcance del usuario; no revela que existe (decisión #9)."
+  },
+  {
+   "codigo": "POLIZA_NO_EXISTE",
+   "http": "404",
+   "uso": "El lote de Emifast trae un poliza_numero que no existe (RN-INT-11, decisión #34)."
   },
   {
    "codigo": "CONFLICTO",
@@ -7236,12 +7600,12 @@
     {
      "de": "completado",
      "a": "aprobado",
-     "cuando": "nota ≥ 14"
+     "cuando": "nota ≥ matricula.nota_minima (decisión #21)"
     },
     {
      "de": "completado",
      "a": "desaprobado",
-     "cuando": "3 intentos < 14"
+     "cuando": "3 intentos (enviado o expirado) < nota mínima (decisión #22)"
     },
     {
      "de": "desaprobado",
@@ -7286,12 +7650,12 @@
     {
      "de": "en_curso",
      "a": "expirado",
-     "cuando": "vence tiempo límite → se califica"
+     "cuando": "vence el tiempo límite, o 24 h sin límite → se califica (decisión #22)"
     },
     {
      "de": "en_curso",
      "a": "anulado",
-     "cuando": "admin anula"
+     "cuando": "admin anula con motivo (POST /intentos/{id}/anular, decisión #22)"
     }
    ]
   },
@@ -7321,7 +7685,7 @@
     {
      "de": "vigente",
      "a": "por_vencer",
-     "cuando": "faltan ≤ 30 días"
+     "cuando": "faltan ≤ alerta_vencimiento_dias de la empresa (decisión #26)"
     },
     {
      "de": "por_vencer",
@@ -7518,7 +7882,7 @@
     {
      "de": "pre_matriculado",
      "a": "activo",
-     "cuando": "se autoactiva con DNI + apellido + correo + PIN (RN-ACT-08)"
+     "cuando": "se autoactiva con documento + apellido + correo + PIN (RN-ACT-08), o crea el PIN con el enlace de aprobación de su solicitud (decisión #36)"
     },
     {
      "de": "pre_matriculado",
@@ -7528,7 +7892,7 @@
     {
      "de": "invitado",
      "a": "activo",
-     "cuando": "activa su cuenta"
+     "cuando": "activa su cuenta con la invitación o con el QR, lo que ocurra primero (decisión #37)"
     },
     {
      "de": "activo",
@@ -7590,7 +7954,7 @@
     {
      "de": "dni",
      "a": "identidad",
-     "cuando": "DNI encontrado en planilla"
+     "cuando": "documento encontrado en planilla (decisión #39)"
     },
     {
      "de": "identidad",
@@ -7655,7 +8019,7 @@
     {
      "de": "pendiente",
      "a": "aprobada",
-     "cuando": "admin aprueba → crea usuario e inclusión SCTR pendiente"
+     "cuando": "admin o supervisor habilitado aprueba → crea usuario pre_matriculado e inclusión SCTR pendiente (decisiones #36 y #58)"
     },
     {
      "de": "pendiente",
@@ -7822,7 +8186,7 @@
     {
      "de": "recibido",
      "a": "rechazado",
-     "cuando": "empresa no existe o firma inválida"
+     "cuando": "empresa o póliza no existe, o firma inválida (decisión #34)"
     }
    ]
   }
@@ -8006,16 +8370,16 @@
      "id": "CP-USR-01",
      "titulo": "Alta de operario sin correo",
      "actor": "Admin empresa",
-     "reglas": "RN-USR-01, RN-USR-03, RN-USR-04",
+     "reglas": "RN-USR-01, RN-USR-03, RN-USR-04, RN-USR-05, RN-NOT-05",
      "prioridad": "Alta",
      "dado": "el formulario «Nuevo usuario»",
      "pasos": [
-      "Completa DNI 41671945, nombres, apellidos, puesto Soldador (operativo), celular 987001001, sin correo",
+      "Completa DNI 41671945, nombres, apellidos, puesto Soldador (operativo), celular 987001001, sin correo, y marca «El trabajador aceptó recibir WhatsApp»",
       "Guarda"
      ],
      "esperado": [
-      "Se crea en estado invitado",
-      "Recibe la invitación por WhatsApp (aceptó) con enlace que vence en 7 días"
+      "Se crea en estado invitado, con acepta_whatsapp y whatsapp_registrado_por = el admin (decisión #12)",
+      "Como no tiene correo, no se envía la invitación: el admin copia el enlace de activación, que vence en 7 días, y se lo entrega (decisión #12)"
      ],
      "datos": "DNI 41671945 · 987001001"
     },
@@ -8088,7 +8452,7 @@
      "actor": "Admin empresa",
      "reglas": "RN-USR-07",
      "prioridad": "Media",
-     "dado": "un Excel con 100 filas, 3 con DNI inválido",
+     "dado": "un .xlsx con la plantilla oficial, 100 filas y 3 con DNI inválido (decisión #11)",
      "pasos": [
       "Sube el archivo",
       "Revisa el resultado"
@@ -8475,8 +8839,8 @@
       "Pulsa «Habilitar intento extra»"
      ],
      "esperado": [
-      "El trabajador puede rendir 1 vez más",
-      "Queda registro de auditoría"
+      "El trabajador puede rendir 1 vez más de inmediato, sin esperar 24 horas (decisión #22)",
+      "Queda registro de auditoría con el motivo"
      ],
      "datos": ""
     },
@@ -8526,7 +8890,7 @@
       "Corre el job diario el 05/11/2026"
      ],
      "esperado": [
-      "Pasa a por_vencer (≤ 30 días)",
+      "Pasa a por_vencer (faltan ≤ alerta_vencimiento_dias de la empresa: 30 por defecto, decisión #26)",
       "Se crea la matrícula de recertificación y se avisa al trabajador"
      ],
      "datos": ""
@@ -8553,9 +8917,9 @@
      "actor": "Público",
      "reglas": "RN-CER-01",
      "prioridad": "Media",
-     "dado": "un código FS-SST-2026-8564",
+     "dado": "un código FS-SST-2026-7KQ2M9XA (decisión #27)",
      "pasos": [
-      "Abre /verificar/FS-SST-2026-8564"
+      "Abre /verificar/FS-SST-2026-7KQ2M9XA"
      ],
      "esperado": [
       "Muestra nombre, curso, fecha y vigencia",
@@ -8890,7 +9254,7 @@
      ],
      "esperado": [
       "El usuario queda pre_matriculado (origen emifast) y en planilla_trabajador",
-      "Tiene matrícula en Inducción SST",
+      "Tiene matrícula en el curso base de la aseguradora (SST en el piloto, decisión #16)",
       "No se envía correo ni WhatsApp"
      ],
      "datos": "DNI 45781236"
@@ -8930,7 +9294,7 @@
       "Antes de verificar solo ve «JUAN A. Q. M.»",
       "Acepta el apellido sin importar tildes ni mayúsculas",
       "La cuenta pasa a activo con correo_verificado_en y canal_origen qr_constancia",
-      "Entra a Inducción SST",
+      "Entra al curso base (SST en el piloto, decisión #16)",
       "Puede volver a ingresar con DNI + PIN"
      ],
      "datos": "DNI 45781236 · Mamani · juan.quispe@gmail.com · código 482913 · PIN 274915"
@@ -9039,7 +9403,7 @@
      "dado": "el DNI 70123456 no está en la planilla",
      "pasos": [
       "Escribe su DNI",
-      "Completa nombres, cargo y correo y verifica el código",
+      "Completa nombres, cargo, sede y correo y verifica el código (decisión #58)",
       "Envía la solicitud",
       "Intenta enviar otra"
      ],
@@ -9060,8 +9424,8 @@
       "María Fuentes aprueba en Activación → Solicitudes"
      ],
      "esperado": [
-      "Se crea el usuario (origen solicitud) con Inducción SST",
-      "El trabajador recibe un correo",
+      "Se crea el usuario pre_matriculado (origen solicitud) con matrícula en el curso base (decisiones #16 y #36)",
+      "El trabajador recibe un correo con un enlace personal de un solo uso, que vence en 7 días, para crear su PIN (decisión #36)",
       "inclusion_sctr = pendiente y aparece en la bandeja de la aseguradora",
       "No suma al % de activación hasta ser incluido"
      ],
@@ -9091,7 +9455,7 @@
      "prioridad": "Alta",
      "dado": "Juan pre_matriculado sin correo ni celular",
      "pasos": [
-      "Rosa Díaz crea una charla de Inducción SST",
+      "Rosa Díaz crea una charla del curso base (SST en el piloto, decisión #16)",
       "Agrega el DNI 45781236 y el DNI 11111111",
       "Cierra la charla"
      ],
@@ -9124,13 +9488,13 @@
      "actor": "Aseguradora",
      "reglas": "RN-ACT-15",
      "prioridad": "Media",
-     "dado": "póliza emitida hace 7 días con 6 % de activación",
+     "dado": "póliza con emitida_en hace 7 días y 6 % de activación (decisión #41)",
      "pasos": [
       "Corre el job diario"
      ],
      "esperado": [
       "La empresa aparece «Sin arranque» en Activación por empresa",
-      "Se crea una tarea para el ejecutivo"
+      "Todos los admin_aseguradora de la aseguradora reciben un aviso en la app y un correo; no se crea una tarea (decisión #41)"
      ],
      "datos": ""
     },
@@ -9227,13 +9591,13 @@
      "prioridad": "Crítica",
      "dado": "token client_credentials válido",
      "pasos": [
-      "PUT /v1/emifast/empresas/20512345678 con razón social, póliza y admin"
+      "PUT /v1/emifast/empresas/20512345671 con razón social, póliza y admin"
      ],
      "esperado": [
       "200 con empresa_id y creada = true",
       "Empresa origen = emifast; admin invitado"
      ],
-     "datos": "RUC 20512345678"
+     "datos": "RUC 20512345671 (decisión #13)"
     },
     {
      "id": "CP-EMI-02",
@@ -9243,7 +9607,7 @@
      "prioridad": "Crítica",
      "dado": "la empresa ya existe y el puesto Electricista tiene ruta asignada",
      "pasos": [
-      "POST /trabajadores con 2 trabajadores sin correo ni celular: uno con cursos [SST, ALT] y otro sin cursos"
+      "POST /trabajadores con poliza_numero SCTR-2026-004512 (decisión #34) y 2 trabajadores sin correo ni celular: uno con cursos [SST, ALT] y otro sin cursos"
      ],
      "esperado": [
       "202 con lote_id",
@@ -9305,9 +9669,9 @@
      "actor": "Emifast",
      "reglas": "RN-INT-20",
      "prioridad": "Alta",
-     "dado": "RUC no registrado",
+     "dado": "RUC 20999999990, válido pero no registrado (decisión #13)",
      "pasos": [
-      "POST /emifast/empresas/20999999991/trabajadores"
+      "POST /emifast/empresas/20999999990/trabajadores"
      ],
      "esperado": [
       "404 EMPRESA_NO_EXISTE; no se crea nada"
@@ -9345,6 +9709,388 @@
      "datos": ""
     }
    ]
+  }
+ ],
+ "permisos": [
+  {
+   "clave": "usuario.gestionar",
+   "TR": "—",
+   "SU": "—",
+   "AE": "empresa",
+   "AA": "—",
+   "SA": "todo",
+   "endpoints": "POST /usuarios, PATCH /usuarios/{id}, POST /usuarios/{id}/desactivar, POST /usuarios/{id}/reenviar-invitacion, GET /roles · /permisos",
+   "notas": "Solo el superadmin asigna admin_aseguradora y superadmin. El admin_empresa asigna trabajador, supervisor y admin_empresa (decisión #100)."
+  },
+  {
+   "clave": "usuario.importar",
+   "TR": "—",
+   "SU": "—",
+   "AE": "empresa",
+   "AA": "—",
+   "SA": "todo",
+   "endpoints": "POST /usuarios/importaciones, GET /usuarios/importaciones/{id}",
+   "notas": ""
+  },
+  {
+   "clave": "curso.gestionar",
+   "TR": "—",
+   "SU": "—",
+   "AE": "empresa",
+   "AA": "—",
+   "SA": "todo",
+   "endpoints": "POST /cursos, PATCH /cursos/{id}, POST /cursos/{id}/archivar, POST · PATCH · DELETE /cursos/{id}/modulos · /modulos/{id}/lecciones, POST /recursos/subidas, POST /scorm",
+   "notas": "El admin_empresa, solo en los cursos propios de su empresa."
+  },
+  {
+   "clave": "curso.publicar",
+   "TR": "—",
+   "SU": "—",
+   "AE": "empresa",
+   "AA": "—",
+   "SA": "todo",
+   "endpoints": "POST /cursos/{id}/publicar",
+   "notas": "Igual que curso.gestionar."
+  },
+  {
+   "clave": "banco.gestionar",
+   "TR": "—",
+   "SU": "—",
+   "AE": "empresa",
+   "AA": "—",
+   "SA": "todo",
+   "endpoints": "GET /bancos, GET /bancos/{id}/preguntas, POST /bancos/{id}/preguntas, PATCH · DELETE /preguntas/{id}",
+   "notas": "En cursos del catálogo general solo el superadmin (decisión #21)."
+  },
+  {
+   "clave": "banco.importar",
+   "TR": "—",
+   "SU": "—",
+   "AE": "empresa",
+   "AA": "—",
+   "SA": "todo",
+   "endpoints": "GET /bancos/plantilla.xlsx, POST /bancos/{id}/importaciones, GET /importaciones/{id}, POST /importaciones/{id}/confirmar, GET /importaciones/{id}/errores.xlsx",
+   "notas": "Igual que banco.gestionar."
+  },
+  {
+   "clave": "evaluacion.configurar",
+   "TR": "—",
+   "SU": "—",
+   "AE": "empresa",
+   "AA": "—",
+   "SA": "todo",
+   "endpoints": "GET · PUT /cursos/{id}/evaluacion",
+   "notas": "Igual que banco.gestionar."
+  },
+  {
+   "clave": "evaluacion.intento_extra",
+   "TR": "—",
+   "SU": "—",
+   "AE": "empresa",
+   "AA": "—",
+   "SA": "todo",
+   "endpoints": "POST /matriculas/{id}/intento-extra",
+   "notas": ""
+  },
+  {
+   "clave": "calificacion.ver",
+   "TR": "—",
+   "SU": "sede",
+   "AE": "empresa",
+   "AA": "aseguradora",
+   "SA": "todo",
+   "endpoints": "GET /calificaciones/resumen, GET /calificaciones",
+   "notas": ""
+  },
+  {
+   "clave": "calificacion.exportar",
+   "TR": "—",
+   "SU": "—",
+   "AE": "empresa",
+   "AA": "aseguradora",
+   "SA": "todo",
+   "endpoints": "POST /calificaciones/exportaciones, GET /exportaciones/{id}",
+   "notas": ""
+  },
+  {
+   "clave": "encuesta.configurar",
+   "TR": "—",
+   "SU": "—",
+   "AE": "empresa",
+   "AA": "—",
+   "SA": "todo",
+   "endpoints": "GET · PUT /encuestas/actual, GET · POST · PATCH · DELETE /encuestas/categorias",
+   "notas": ""
+  },
+  {
+   "clave": "encuesta.ver_resultados",
+   "TR": "—",
+   "SU": "—",
+   "AE": "empresa",
+   "AA": "aseguradora (solo promedios, NPS e informe)",
+   "SA": "todo",
+   "endpoints": "GET /encuestas/resultados, POST /encuestas/informe",
+   "notas": "Sin comentarios ni respuestas individuales para la aseguradora."
+  },
+  {
+   "clave": "comunidad.moderar",
+   "TR": "—",
+   "SU": "sede",
+   "AE": "empresa",
+   "AA": "—",
+   "SA": "—",
+   "endpoints": "GET · PATCH /reportes-contenido",
+   "notas": "El supervisor modera solo en su sede (decisión #44)."
+  },
+  {
+   "clave": "reporte.ver",
+   "TR": "—",
+   "SU": "sede",
+   "AE": "empresa",
+   "AA": "aseguradora",
+   "SA": "todo",
+   "endpoints": "GET /reportes/avance",
+   "notas": ""
+  },
+  {
+   "clave": "reporte.programar",
+   "TR": "—",
+   "SU": "—",
+   "AE": "empresa",
+   "AA": "—",
+   "SA": "todo",
+   "endpoints": "GET · POST · DELETE /reportes/programados",
+   "notas": ""
+  },
+  {
+   "clave": "lead.gestionar",
+   "TR": "—",
+   "SU": "—",
+   "AE": "—",
+   "AA": "aseguradora",
+   "SA": "todo",
+   "endpoints": "GET /leads, PATCH /leads/{id}, POST /leads/{id}/notas, POST /leads/{id}/convertir, GET /leads/exportar.csv",
+   "notas": ""
+  },
+  {
+   "clave": "integracion.gestionar",
+   "TR": "—",
+   "SU": "—",
+   "AE": "—",
+   "AA": "—",
+   "SA": "todo",
+   "endpoints": "GET /integraciones, PATCH /integraciones/{tipo}, POST /integraciones/{tipo}/probar · /rotar · /revelar, POST /integraciones/emifast/sincronizar, GET /integraciones/emifast/sincronizaciones",
+   "notas": "«Mostrar» exige además 2FA de menos de 10 minutos (RN-SEG-11)."
+  },
+  {
+   "clave": "certificado.revocar",
+   "TR": "—",
+   "SU": "—",
+   "AE": "—",
+   "AA": "—",
+   "SA": "todo",
+   "endpoints": "POST /certificados/{id}/revocar",
+   "notas": ""
+  },
+  {
+   "clave": "activacion.aprobar",
+   "TR": "—",
+   "SU": "sede, solo si el admin lo habilita",
+   "AE": "empresa",
+   "AA": "—",
+   "SA": "—",
+   "endpoints": "POST /activacion/solicitudes/{id}/aprobar · /rechazar",
+   "notas": "Empieza desactivado; el admin lo habilita a cada supervisor (usuario_rol.aprueba_activacion) y queda auditado."
+  },
+  {
+   "clave": "empresa.listar",
+   "TR": "—",
+   "SU": "—",
+   "AE": "—",
+   "AA": "aseguradora",
+   "SA": "todo",
+   "endpoints": "GET /empresas",
+   "notas": ""
+  },
+  {
+   "clave": "empresa.crear",
+   "TR": "—",
+   "SU": "—",
+   "AE": "—",
+   "AA": "aseguradora",
+   "SA": "todo",
+   "endpoints": "POST /empresas",
+   "notas": ""
+  },
+  {
+   "clave": "empresa.ver",
+   "TR": "—",
+   "SU": "—",
+   "AE": "empresa",
+   "AA": "aseguradora",
+   "SA": "todo",
+   "endpoints": "GET /empresas/{id}",
+   "notas": ""
+  },
+  {
+   "clave": "empresa.configurar",
+   "TR": "—",
+   "SU": "—",
+   "AE": "empresa",
+   "AA": "aseguradora",
+   "SA": "todo",
+   "endpoints": "PATCH /empresas/{id}",
+   "notas": "No edita los colores ni la marca de la aseguradora (RN-ORG-07)."
+  },
+  {
+   "clave": "empresa.suspender",
+   "TR": "—",
+   "SU": "—",
+   "AE": "—",
+   "AA": "—",
+   "SA": "todo",
+   "endpoints": "POST /empresas/{id}/suspender",
+   "notas": "Solo el superadmin suspende o reactiva empresas."
+  },
+  {
+   "clave": "organizacion.gestionar",
+   "TR": "—",
+   "SU": "—",
+   "AE": "empresa",
+   "AA": "—",
+   "SA": "todo",
+   "endpoints": "POST · PATCH · DELETE /sedes · /areas · /puestos",
+   "notas": "La lectura (GET) la tienen también el supervisor y el admin_aseguradora según su alcance; el supervisor ve todas las áreas y puestos de su empresa."
+  },
+  {
+   "clave": "usuario.ver",
+   "TR": "—",
+   "SU": "sede",
+   "AE": "empresa",
+   "AA": "aseguradora",
+   "SA": "todo",
+   "endpoints": "GET /usuarios",
+   "notas": ""
+  },
+  {
+   "clave": "ruta.gestionar",
+   "TR": "—",
+   "SU": "—",
+   "AE": "empresa",
+   "AA": "—",
+   "SA": "todo",
+   "endpoints": "GET · POST · PATCH /rutas, POST /rutas/{id}/asignaciones",
+   "notas": ""
+  },
+  {
+   "clave": "matricula.gestionar",
+   "TR": "—",
+   "SU": "—",
+   "AE": "empresa",
+   "AA": "—",
+   "SA": "todo",
+   "endpoints": "POST /matriculas",
+   "notas": ""
+  },
+  {
+   "clave": "certificado.ver",
+   "TR": "propio",
+   "SU": "—",
+   "AE": "empresa",
+   "AA": "—",
+   "SA": "todo",
+   "endpoints": "GET /certificados/{id}/pdf",
+   "notas": ""
+  },
+  {
+   "clave": "automatizacion.gestionar",
+   "TR": "—",
+   "SU": "—",
+   "AE": "empresa",
+   "AA": "—",
+   "SA": "todo",
+   "endpoints": "GET · POST · PATCH /automatizaciones, GET /envios",
+   "notas": ""
+  },
+  {
+   "clave": "reporte.exportar",
+   "TR": "—",
+   "SU": "—",
+   "AE": "empresa",
+   "AA": "aseguradora",
+   "SA": "todo",
+   "endpoints": "POST /reportes/avance/pdf, GET /reportes/cumplimiento-sunafil",
+   "notas": ""
+  },
+  {
+   "clave": "activacion.ver",
+   "TR": "—",
+   "SU": "sede",
+   "AE": "empresa",
+   "AA": "aseguradora",
+   "SA": "todo",
+   "endpoints": "GET /activacion/resumen, GET /activacion/trabajadores, GET /activacion/solicitudes",
+   "notas": ""
+  },
+  {
+   "clave": "activacion.desbloquear",
+   "TR": "—",
+   "SU": "—",
+   "AE": "empresa",
+   "AA": "—",
+   "SA": "todo",
+   "endpoints": "POST /activacion/trabajadores/{usuario_id}/desbloquear",
+   "notas": ""
+  },
+  {
+   "clave": "activacion.reenviar_enlace",
+   "TR": "—",
+   "SU": "sede",
+   "AE": "empresa",
+   "AA": "—",
+   "SA": "—",
+   "endpoints": "POST /activacion/trabajadores/{usuario_id}/reenviar-enlace",
+   "notas": ""
+  },
+  {
+   "clave": "activacion.kit",
+   "TR": "—",
+   "SU": "—",
+   "AE": "empresa",
+   "AA": "aseguradora",
+   "SA": "todo",
+   "endpoints": "GET /activacion/kit",
+   "notas": ""
+  },
+  {
+   "clave": "charla.gestionar",
+   "TR": "—",
+   "SU": "sede",
+   "AE": "empresa",
+   "AA": "—",
+   "SA": "—",
+   "endpoints": "POST /charlas, POST · DELETE /charlas/{id}/asistentes, POST /charlas/{id}/cerrar",
+   "notas": ""
+  },
+  {
+   "clave": "activacion.aseguradora",
+   "TR": "—",
+   "SU": "—",
+   "AE": "—",
+   "AA": "aseguradora",
+   "SA": "todo",
+   "endpoints": "GET /aseguradora/activacion, POST /aseguradora/inclusiones/enviar-emifast",
+   "notas": ""
+  },
+  {
+   "clave": "sso.gestionar",
+   "TR": "—",
+   "SU": "—",
+   "AE": "empresa",
+   "AA": "—",
+   "SA": "todo",
+   "endpoints": "CRUD /sso (decisión #8)",
+   "notas": ""
   }
  ]
 }

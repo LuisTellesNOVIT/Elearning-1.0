@@ -5,7 +5,7 @@ Característica: Calificaciones y certificados
   Escenario: Vigencia de 1 año
     Dado certificado emitido el 05/12/2025
     Cuando Corre el job diario el 05/11/2026
-    Entonces Pasa a por_vencer (≤ 30 días)
+    Entonces Pasa a por_vencer (faltan ≤ alerta_vencimiento_dias de la empresa: 30 por defecto, decisión #26)
     Y Se crea la matrícula de recertificación y se avisa al trabajador
 
   @CP-CER-02 @alta
@@ -17,8 +17,8 @@ Característica: Calificaciones y certificados
 
   @CP-CER-03 @media
   Escenario: Verificación pública por QR
-    Dado un código FS-SST-2026-8564
-    Cuando Abre /verificar/FS-SST-2026-8564
+    Dado un código FS-SST-2026-7KQ2M9XA (decisión #27)
+    Cuando Abre /verificar/FS-SST-2026-7KQ2M9XA
     Entonces Muestra nombre, curso, fecha y vigencia
     Y No muestra el DNI completo
 

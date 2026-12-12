@@ -2,6 +2,8 @@
 
 Versión 2.2 · 10 de diciembre de 2026 · NOVIT
 
+> **Decisiones de NOVIT aplicadas (12/12/2026, #48).** Los `.md`, los `.feature` y `especificacion.json` incluyen las decisiones de las preguntas funcionales, con el issue de origen junto a cada cambio. El `.docx` y el `.pdf` del documento funcional no se regeneraron y quedan desactualizados: manda el `.md`.
+
 Plataforma de capacitación SST «Escuela de Prevención» que FeSeguros ofrece a las empresas que asegura. Este paquete tiene todo lo que PAX necesita para construirla.
 
 ## Cómo usarlo
@@ -15,11 +17,11 @@ Plataforma de capacitación SST «Escuela de Prevención» que FeSeguros ofrece 
 | Orden | Archivo | Qué es |
 | --- | --- | --- |
 | 1 | `documento-funcional/01-documento-funcional.md` (también `.docx` y `.pdf`) | **Fuente de verdad.** Alcance, roles, historias de usuario con criterios de aceptación, flujos, stack, fases y no funcionales |
-| 2 | `especificacion/03-modelo-de-datos.md` | Stack, convenciones, 15 módulos y 79 tablas con campos, tipos y llaves |
+| 2 | `especificacion/03-modelo-de-datos.md` | Stack, convenciones, 15 módulos y 81 tablas con campos, tipos y llaves |
 | 3 | `especificacion/04-diagrama-er.md` | Diagrama entidad-relación por módulo (Mermaid) |
-| 4 | `especificacion/05-enums-y-catalogos.md` | Roles y 64 enums con el significado de cada valor |
-| 5 | `especificacion/06-reglas-de-negocio-y-validacion.md` | 143 reglas RN-MÓDULO-NN con mensaje, capa y código HTTP |
-| 6 | `especificacion/07-api-rest.md` | 127 endpoints en 17 dominios, integración Emifast con ejemplos y códigos de error |
+| 4 | `especificacion/05-enums-y-catalogos.md` | Roles, 64 enums con el significado de cada valor y la matriz de permisos por rol (decisión #58) |
+| 5 | `especificacion/06-reglas-de-negocio-y-validacion.md` | 153 reglas RN-MÓDULO-NN con mensaje, capa y código HTTP |
+| 6 | `especificacion/07-api-rest.md` | 135 endpoints en 17 dominios, integración Emifast con ejemplos y códigos de error |
 | 7 | `especificacion/08-maquinas-de-estado.md` | 13 entidades con estados y transiciones permitidas (Mermaid) |
 | 8 | `especificacion/09-casos-de-prueba.md` | 91 casos de aceptación con pasos, resultado esperado y Gherkin |
 | — | `especificacion/gherkin/*.feature` | Los mismos casos en Gherkin, uno por módulo, para Playwright o Jest |

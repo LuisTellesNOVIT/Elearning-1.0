@@ -72,7 +72,7 @@ Usado en: `puesto.nivel`
 
 ### `tipo_documento`
 
-Usado en: `usuario.tipo_documento`
+Usado en: `usuario.tipo_documento`, `solicitud_acceso.tipo_documento`
 
 | Valor | Significado |
 | --- | --- |
@@ -86,7 +86,7 @@ Usado en: `usuario.estado`
 
 | Valor | Significado |
 | --- | --- |
-| `pre_matriculado` | Llegó en la planilla de Emifast; aún no se autoactiva |
+| `pre_matriculado` | Llegó en la planilla de Emifast sin correo, o fue aprobado por solicitud; aún no se autoactiva (decisiones #36 y #37) |
 | `invitado` | Creado, aún no activa su cuenta |
 | `activo` | Puede ingresar |
 | `bloqueado` | Bloqueo temporal por intentos |
@@ -111,7 +111,7 @@ Usado en: `usuario.idioma`, `subtitulo.idioma`
 | Valor | Significado |
 | --- | --- |
 | `es` |  |
-| `qu` |  |
+| `qu` | Solo subtítulos; la interfaz queda en español (decisión #47) |
 
 ### `canal_2fa`
 
@@ -154,8 +154,8 @@ Usado en: `leccion.tipo`
 | `presentacion` |  |
 | `texto` |  |
 | `scorm` |  |
-| `enlace` |  |
-| `sesion_vivo` |  |
+| `enlace` | Se completa al abrirlo; único tipo con «Marcar como completada» (decisión #18) |
+| `sesion_vivo` | Fuera de esta versión: no aparece en el editor (decisión #18) |
 
 ### `recurso_tipo`
 
@@ -175,7 +175,8 @@ Usado en: `paquete_scorm.version_scorm`
 
 | Valor | Significado |
 | --- | --- |
-| `1` |  |
+| `1.2` | SCORM 1.2 (decisión #19) |
+| `2004` | SCORM 2004, 3.ª y 4.ª edición (decisión #19) |
 
 ### `scorm_estado`
 
@@ -216,9 +217,9 @@ Usado en: `matricula.origen`
 | --- | --- |
 | `ruta` |  |
 | `admin` |  |
-| `autoinscripcion` |  |
+| `autoinscripcion` | El trabajador se inscribe solo (POST /me/matriculas, decisión #20) |
 | `emifast` |  |
-| `recertificacion` |  |
+| `recertificacion` | Creada al pasar el certificado a por_vencer; no aplica RN-RUT-03 (decisión #25) |
 
 ### `matricula_estado`
 
@@ -320,8 +321,8 @@ Usado en: `intento.estado`
 | --- | --- |
 | `en_curso` |  |
 | `enviado` |  |
-| `expirado` |  |
-| `anulado` |  |
+| `expirado` | Cerrado por tiempo límite o a las 24 h sin límite; consume intento (decisión #22) |
+| `anulado` | Anulado por un admin con motivo; no consume intento (decisión #22) |
 
 ### `certificado_estado`
 
@@ -704,6 +705,55 @@ Usado en: `conexion_sso.proveedor`
 | Aprobado | aprobado + certificado vigente |
 | Por vencer | certificado por_vencer |
 | Vencido | certificado vencido |
-| Desaprobado | matrícula desaprobado |
-| En curso | en_curso o completado |
+| Desaprobado | matrícula desaprobado, o completado con al menos un intento calificado y mejor nota < nota mínima; agrega «Puede volver a rendir el {fecha}» (decisión #29) |
+| En curso | en_curso, o completado sin intentos (decisión #29) |
 | No iniciado | no_iniciado |
+
+## 4. Permisos por rol
+
+Matriz aprobada por NOVIT (decisión #58). Sin roles personalizados (decisión #6). Alcance: propio = sus datos · sede = la sede asignada al supervisor · empresa = su empresa · aseguradora = las empresas de su aseguradora · todo = toda la plataforma · — = sin permiso. Un registro fuera del alcance responde 404 y una función sin permiso, 403 (decisión #9). Un supervisor o admin que también se capacita lleva además el rol trabajador; los permisos se suman.
+
+| Permiso | TR | SU | AE | AA | SA | Endpoints | Notas |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `usuario.gestionar` | — | — | empresa | — | todo | POST /usuarios, PATCH /usuarios/{id}, POST /usuarios/{id}/desactivar, POST /usuarios/{id}/reenviar-invitacion, GET /roles · /permisos | Solo el superadmin asigna admin_aseguradora y superadmin. El admin_empresa asigna trabajador, supervisor y admin_empresa (decisión #100). |
+| `usuario.importar` | — | — | empresa | — | todo | POST /usuarios/importaciones, GET /usuarios/importaciones/{id} |  |
+| `curso.gestionar` | — | — | empresa | — | todo | POST /cursos, PATCH /cursos/{id}, POST /cursos/{id}/archivar, POST · PATCH · DELETE /cursos/{id}/modulos · /modulos/{id}/lecciones, POST /recursos/subidas, POST /scorm | El admin_empresa, solo en los cursos propios de su empresa. |
+| `curso.publicar` | — | — | empresa | — | todo | POST /cursos/{id}/publicar | Igual que curso.gestionar. |
+| `banco.gestionar` | — | — | empresa | — | todo | GET /bancos, GET /bancos/{id}/preguntas, POST /bancos/{id}/preguntas, PATCH · DELETE /preguntas/{id} | En cursos del catálogo general solo el superadmin (decisión #21). |
+| `banco.importar` | — | — | empresa | — | todo | GET /bancos/plantilla.xlsx, POST /bancos/{id}/importaciones, GET /importaciones/{id}, POST /importaciones/{id}/confirmar, GET /importaciones/{id}/errores.xlsx | Igual que banco.gestionar. |
+| `evaluacion.configurar` | — | — | empresa | — | todo | GET · PUT /cursos/{id}/evaluacion | Igual que banco.gestionar. |
+| `evaluacion.intento_extra` | — | — | empresa | — | todo | POST /matriculas/{id}/intento-extra |  |
+| `calificacion.ver` | — | sede | empresa | aseguradora | todo | GET /calificaciones/resumen, GET /calificaciones |  |
+| `calificacion.exportar` | — | — | empresa | aseguradora | todo | POST /calificaciones/exportaciones, GET /exportaciones/{id} |  |
+| `encuesta.configurar` | — | — | empresa | — | todo | GET · PUT /encuestas/actual, GET · POST · PATCH · DELETE /encuestas/categorias |  |
+| `encuesta.ver_resultados` | — | — | empresa | aseguradora (solo promedios, NPS e informe) | todo | GET /encuestas/resultados, POST /encuestas/informe | Sin comentarios ni respuestas individuales para la aseguradora. |
+| `comunidad.moderar` | — | sede | empresa | — | — | GET · PATCH /reportes-contenido | El supervisor modera solo en su sede (decisión #44). |
+| `reporte.ver` | — | sede | empresa | aseguradora | todo | GET /reportes/avance |  |
+| `reporte.programar` | — | — | empresa | — | todo | GET · POST · DELETE /reportes/programados |  |
+| `lead.gestionar` | — | — | — | aseguradora | todo | GET /leads, PATCH /leads/{id}, POST /leads/{id}/notas, POST /leads/{id}/convertir, GET /leads/exportar.csv |  |
+| `integracion.gestionar` | — | — | — | — | todo | GET /integraciones, PATCH /integraciones/{tipo}, POST /integraciones/{tipo}/probar · /rotar · /revelar, POST /integraciones/emifast/sincronizar, GET /integraciones/emifast/sincronizaciones | «Mostrar» exige además 2FA de menos de 10 minutos (RN-SEG-11). |
+| `certificado.revocar` | — | — | — | — | todo | POST /certificados/{id}/revocar |  |
+| `activacion.aprobar` | — | sede, solo si el admin lo habilita | empresa | — | — | POST /activacion/solicitudes/{id}/aprobar · /rechazar | Empieza desactivado; el admin lo habilita a cada supervisor (usuario_rol.aprueba_activacion) y queda auditado. |
+| `empresa.listar` | — | — | — | aseguradora | todo | GET /empresas |  |
+| `empresa.crear` | — | — | — | aseguradora | todo | POST /empresas |  |
+| `empresa.ver` | — | — | empresa | aseguradora | todo | GET /empresas/{id} |  |
+| `empresa.configurar` | — | — | empresa | aseguradora | todo | PATCH /empresas/{id} | No edita los colores ni la marca de la aseguradora (RN-ORG-07). |
+| `empresa.suspender` | — | — | — | — | todo | POST /empresas/{id}/suspender | Solo el superadmin suspende o reactiva empresas. |
+| `organizacion.gestionar` | — | — | empresa | — | todo | POST · PATCH · DELETE /sedes · /areas · /puestos | La lectura (GET) la tienen también el supervisor y el admin_aseguradora según su alcance; el supervisor ve todas las áreas y puestos de su empresa. |
+| `usuario.ver` | — | sede | empresa | aseguradora | todo | GET /usuarios |  |
+| `ruta.gestionar` | — | — | empresa | — | todo | GET · POST · PATCH /rutas, POST /rutas/{id}/asignaciones |  |
+| `matricula.gestionar` | — | — | empresa | — | todo | POST /matriculas |  |
+| `certificado.ver` | propio | — | empresa | — | todo | GET /certificados/{id}/pdf |  |
+| `automatizacion.gestionar` | — | — | empresa | — | todo | GET · POST · PATCH /automatizaciones, GET /envios |  |
+| `reporte.exportar` | — | — | empresa | aseguradora | todo | POST /reportes/avance/pdf, GET /reportes/cumplimiento-sunafil |  |
+| `activacion.ver` | — | sede | empresa | aseguradora | todo | GET /activacion/resumen, GET /activacion/trabajadores, GET /activacion/solicitudes |  |
+| `activacion.desbloquear` | — | — | empresa | — | todo | POST /activacion/trabajadores/{usuario_id}/desbloquear |  |
+| `activacion.reenviar_enlace` | — | sede | empresa | — | — | POST /activacion/trabajadores/{usuario_id}/reenviar-enlace |  |
+| `activacion.kit` | — | — | empresa | aseguradora | todo | GET /activacion/kit |  |
+| `charla.gestionar` | — | sede | empresa | — | — | POST /charlas, POST · DELETE /charlas/{id}/asistentes, POST /charlas/{id}/cerrar |  |
+| `activacion.aseguradora` | — | — | — | aseguradora | todo | GET /aseguradora/activacion, POST /aseguradora/inclusiones/enviar-emifast |  |
+| `sso.gestionar` | — | — | empresa | — | todo | CRUD /sso (decisión #8) |  |
+
+Funciones sin clave de permiso (se controlan por rol y alcance): sesión, `GET /me`, notificaciones y el catálogo de cursos (los 5 roles); cambiar contraseña y editar perfil (los 5 roles); reproducir lecciones y leer reseñas (TR, SU, AE, SA); mis matrículas, autoinscripción, rutas, progreso, notas, reseña, intentos y certificados (TR); participar en comunidades y `PATCH /me/preferencias` (TR, SU, AE); endpoints públicos (PUB) y API de entrada de Emifast (token `emifast:write`).
+
+Pendiente: las claves de `POST /intentos/{id}/anular`, `GET /tablero` y la administración de comunidades (`/comunidades`, miembros y moderadores), endpoints que la matriz de #58 dejó fuera porque venían de preguntas abiertas en ese momento.

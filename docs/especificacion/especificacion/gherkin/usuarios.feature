@@ -4,10 +4,10 @@ Característica: Usuarios
   @CP-USR-01 @alta
   Escenario: Alta de operario sin correo
     Dado el formulario «Nuevo usuario»
-    Cuando Completa DNI 41671945, nombres, apellidos, puesto Soldador (operativo), celular 987001001, sin correo
+    Cuando Completa DNI 41671945, nombres, apellidos, puesto Soldador (operativo), celular 987001001, sin correo, y marca «El trabajador aceptó recibir WhatsApp»
     Y Guarda
-    Entonces Se crea en estado invitado
-    Y Recibe la invitación por WhatsApp (aceptó) con enlace que vence en 7 días
+    Entonces Se crea en estado invitado, con acepta_whatsapp y whatsapp_registrado_por = el admin (decisión #12)
+    Y Como no tiene correo, no se envía la invitación: el admin copia el enlace de activación, que vence en 7 días, y se lo entrega (decisión #12)
 
   @CP-USR-02 @media
   Escenario: Gerente sin correo
@@ -38,7 +38,7 @@ Característica: Usuarios
 
   @CP-USR-06 @media
   Escenario: Importación masiva con errores
-    Dado un Excel con 100 filas, 3 con DNI inválido
+    Dado un .xlsx con la plantilla oficial, 100 filas y 3 con DNI inválido (decisión #11)
     Cuando Sube el archivo
     Y Revisa el resultado
     Entonces 97 usuarios creados

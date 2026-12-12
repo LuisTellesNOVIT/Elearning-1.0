@@ -263,28 +263,28 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.2 · 10 de dici
 
 ### CP-USR-01 · Alta de operario sin correo
 
-**Actor:** Admin empresa · **Reglas:** RN-USR-01, RN-USR-03, RN-USR-04 · **Prioridad:** Alta · **Datos:** DNI 41671945 · 987001001
+**Actor:** Admin empresa · **Reglas:** RN-USR-01, RN-USR-03, RN-USR-04, RN-USR-05, RN-NOT-05 · **Prioridad:** Alta · **Datos:** DNI 41671945 · 987001001
 
 **Dado** el formulario «Nuevo usuario»
 
 **Pasos**
 
-1. Completa DNI 41671945, nombres, apellidos, puesto Soldador (operativo), celular 987001001, sin correo
+1. Completa DNI 41671945, nombres, apellidos, puesto Soldador (operativo), celular 987001001, sin correo, y marca «El trabajador aceptó recibir WhatsApp»
 2. Guarda
 
 **Resultado esperado**
 
-- Se crea en estado invitado
-- Recibe la invitación por WhatsApp (aceptó) con enlace que vence en 7 días
+- Se crea en estado invitado, con acepta_whatsapp y whatsapp_registrado_por = el admin (decisión #12)
+- Como no tiene correo, no se envía la invitación: el admin copia el enlace de activación, que vence en 7 días, y se lo entrega (decisión #12)
 
 ```gherkin
   @CP-USR-01 @alta
   Escenario: Alta de operario sin correo
     Dado el formulario «Nuevo usuario»
-    Cuando Completa DNI 41671945, nombres, apellidos, puesto Soldador (operativo), celular 987001001, sin correo
+    Cuando Completa DNI 41671945, nombres, apellidos, puesto Soldador (operativo), celular 987001001, sin correo, y marca «El trabajador aceptó recibir WhatsApp»
     Y Guarda
-    Entonces Se crea en estado invitado
-    Y Recibe la invitación por WhatsApp (aceptó) con enlace que vence en 7 días
+    Entonces Se crea en estado invitado, con acepta_whatsapp y whatsapp_registrado_por = el admin (decisión #12)
+    Y Como no tiene correo, no se envía la invitación: el admin copia el enlace de activación, que vence en 7 días, y se lo entrega (decisión #12)
 ```
 
 ### CP-USR-02 · Gerente sin correo
@@ -385,7 +385,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.2 · 10 de dici
 
 **Actor:** Admin empresa · **Reglas:** RN-USR-07 · **Prioridad:** Media
 
-**Dado** un Excel con 100 filas, 3 con DNI inválido
+**Dado** un .xlsx con la plantilla oficial, 100 filas y 3 con DNI inválido (decisión #11)
 
 **Pasos**
 
@@ -400,7 +400,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.2 · 10 de dici
 ```gherkin
   @CP-USR-06 @media
   Escenario: Importación masiva con errores
-    Dado un Excel con 100 filas, 3 con DNI inválido
+    Dado un .xlsx con la plantilla oficial, 100 filas y 3 con DNI inválido (decisión #11)
     Cuando Sube el archivo
     Y Revisa el resultado
     Entonces 97 usuarios creados
@@ -949,16 +949,16 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.2 · 10 de dici
 
 **Resultado esperado**
 
-- El trabajador puede rendir 1 vez más
-- Queda registro de auditoría
+- El trabajador puede rendir 1 vez más de inmediato, sin esperar 24 horas (decisión #22)
+- Queda registro de auditoría con el motivo
 
 ```gherkin
   @CP-EVA-06 @media
   Escenario: Intento extra por admin
     Dado una matrícula desaprobada
     Cuando Pulsa «Habilitar intento extra»
-    Entonces El trabajador puede rendir 1 vez más
-    Y Queda registro de auditoría
+    Entonces El trabajador puede rendir 1 vez más de inmediato, sin esperar 24 horas (decisión #22)
+    Y Queda registro de auditoría con el motivo
 ```
 
 ### CP-EVA-07 · Tiempo límite vence
@@ -1019,7 +1019,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.2 · 10 de dici
 
 **Resultado esperado**
 
-- Pasa a por_vencer (≤ 30 días)
+- Pasa a por_vencer (faltan ≤ alerta_vencimiento_dias de la empresa: 30 por defecto, decisión #26)
 - Se crea la matrícula de recertificación y se avisa al trabajador
 
 ```gherkin
@@ -1027,7 +1027,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.2 · 10 de dici
   Escenario: Vigencia de 1 año
     Dado certificado emitido el 05/12/2025
     Cuando Corre el job diario el 05/11/2026
-    Entonces Pasa a por_vencer (≤ 30 días)
+    Entonces Pasa a por_vencer (faltan ≤ alerta_vencimiento_dias de la empresa: 30 por defecto, decisión #26)
     Y Se crea la matrícula de recertificación y se avisa al trabajador
 ```
 
@@ -1059,11 +1059,11 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.2 · 10 de dici
 
 **Actor:** Público · **Reglas:** RN-CER-01 · **Prioridad:** Media
 
-**Dado** un código FS-SST-2026-8564
+**Dado** un código FS-SST-2026-7KQ2M9XA (decisión #27)
 
 **Pasos**
 
-1. Abre /verificar/FS-SST-2026-8564
+1. Abre /verificar/FS-SST-2026-7KQ2M9XA
 
 **Resultado esperado**
 
@@ -1073,8 +1073,8 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.2 · 10 de dici
 ```gherkin
   @CP-CER-03 @media
   Escenario: Verificación pública por QR
-    Dado un código FS-SST-2026-8564
-    Cuando Abre /verificar/FS-SST-2026-8564
+    Dado un código FS-SST-2026-7KQ2M9XA (decisión #27)
+    Cuando Abre /verificar/FS-SST-2026-7KQ2M9XA
     Entonces Muestra nombre, curso, fecha y vigencia
     Y No muestra el DNI completo
 ```
@@ -1546,7 +1546,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.2 · 10 de dici
 **Resultado esperado**
 
 - El usuario queda pre_matriculado (origen emifast) y en planilla_trabajador
-- Tiene matrícula en Inducción SST
+- Tiene matrícula en el curso base de la aseguradora (SST en el piloto, decisión #16)
 - No se envía correo ni WhatsApp
 
 ```gherkin
@@ -1555,7 +1555,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.2 · 10 de dici
     Dado la póliza SCTR-2026-004512 de Empresa Andina vigente
     Cuando Emifast envía la planilla con DNI 45781236, Juan Alberto, Quispe, Mamani, sin correo ni celular
     Entonces El usuario queda pre_matriculado (origen emifast) y en planilla_trabajador
-    Y Tiene matrícula en Inducción SST
+    Y Tiene matrícula en el curso base de la aseguradora (SST en el piloto, decisión #16)
     Y No se envía correo ni WhatsApp
 ```
 
@@ -1603,7 +1603,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.2 · 10 de dici
 - Antes de verificar solo ve «JUAN A. Q. M.»
 - Acepta el apellido sin importar tildes ni mayúsculas
 - La cuenta pasa a activo con correo_verificado_en y canal_origen qr_constancia
-- Entra a Inducción SST
+- Entra al curso base (SST en el piloto, decisión #16)
 - Puede volver a ingresar con DNI + PIN
 
 ```gherkin
@@ -1619,7 +1619,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.2 · 10 de dici
     Entonces Antes de verificar solo ve «JUAN A. Q. M.»
     Y Acepta el apellido sin importar tildes ni mayúsculas
     Y La cuenta pasa a activo con correo_verificado_en y canal_origen qr_constancia
-    Y Entra a Inducción SST
+    Y Entra al curso base (SST en el piloto, decisión #16)
     Y Puede volver a ingresar con DNI + PIN
 ```
 
@@ -1774,7 +1774,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.2 · 10 de dici
 **Pasos**
 
 1. Escribe su DNI
-2. Completa nombres, cargo y correo y verifica el código
+2. Completa nombres, cargo, sede y correo y verifica el código (decisión #58)
 3. Envía la solicitud
 4. Intenta enviar otra
 
@@ -1788,7 +1788,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.2 · 10 de dici
   Escenario: Solicitud de acceso fuera de planilla
     Dado el DNI 70123456 no está en la planilla
     Cuando Escribe su DNI
-    Y Completa nombres, cargo y correo y verifica el código
+    Y Completa nombres, cargo, sede y correo y verifica el código (decisión #58)
     Y Envía la solicitud
     Y Intenta enviar otra
     Entonces Se crea una solicitud pendiente y el admin recibe un correo con aprobar/rechazar
@@ -1807,8 +1807,8 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.2 · 10 de dici
 
 **Resultado esperado**
 
-- Se crea el usuario (origen solicitud) con Inducción SST
-- El trabajador recibe un correo
+- Se crea el usuario pre_matriculado (origen solicitud) con matrícula en el curso base (decisiones #16 y #36)
+- El trabajador recibe un correo con un enlace personal de un solo uso, que vence en 7 días, para crear su PIN (decisión #36)
 - inclusion_sctr = pendiente y aparece en la bandeja de la aseguradora
 - No suma al % de activación hasta ser incluido
 
@@ -1817,8 +1817,8 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.2 · 10 de dici
   Escenario: Aprobación y alerta de inclusión SCTR
     Dado una solicitud pendiente
     Cuando María Fuentes aprueba en Activación → Solicitudes
-    Entonces Se crea el usuario (origen solicitud) con Inducción SST
-    Y El trabajador recibe un correo
+    Entonces Se crea el usuario pre_matriculado (origen solicitud) con matrícula en el curso base (decisiones #16 y #36)
+    Y El trabajador recibe un correo con un enlace personal de un solo uso, que vence en 7 días, para crear su PIN (decisión #36)
     Y inclusion_sctr = pendiente y aparece en la bandeja de la aseguradora
     Y No suma al % de activación hasta ser incluido
 ```
@@ -1855,7 +1855,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.2 · 10 de dici
 
 **Pasos**
 
-1. Rosa Díaz crea una charla de Inducción SST
+1. Rosa Díaz crea una charla del curso base (SST en el piloto, decisión #16)
 2. Agrega el DNI 45781236 y el DNI 11111111
 3. Cierra la charla
 
@@ -1869,7 +1869,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.2 · 10 de dici
   @CP-ACT-13 @alta
   Escenario: Modo charla
     Dado Juan pre_matriculado sin correo ni celular
-    Cuando Rosa Díaz crea una charla de Inducción SST
+    Cuando Rosa Díaz crea una charla del curso base (SST en el piloto, decisión #16)
     Y Agrega el DNI 45781236 y el DNI 11111111
     Y Cierra la charla
     Entonces 11111111 se rechaza: no está en la planilla
@@ -1905,7 +1905,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.2 · 10 de dici
 
 **Actor:** Aseguradora · **Reglas:** RN-ACT-15 · **Prioridad:** Media
 
-**Dado** póliza emitida hace 7 días con 6 % de activación
+**Dado** póliza con emitida_en hace 7 días y 6 % de activación (decisión #41)
 
 **Pasos**
 
@@ -1914,15 +1914,15 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.2 · 10 de dici
 **Resultado esperado**
 
 - La empresa aparece «Sin arranque» en Activación por empresa
-- Se crea una tarea para el ejecutivo
+- Todos los admin_aseguradora de la aseguradora reciben un aviso en la app y un correo; no se crea una tarea (decisión #41)
 
 ```gherkin
   @CP-ACT-15 @media
   Escenario: Empresa sin arranque
-    Dado póliza emitida hace 7 días con 6 % de activación
+    Dado póliza con emitida_en hace 7 días y 6 % de activación (decisión #41)
     Cuando Corre el job diario
     Entonces La empresa aparece «Sin arranque» en Activación por empresa
-    Y Se crea una tarea para el ejecutivo
+    Y Todos los admin_aseguradora de la aseguradora reciben un aviso en la app y un correo; no se crea una tarea (decisión #41)
 ```
 
 ### CP-ACT-16 · La activación no usa WhatsApp
@@ -2049,13 +2049,13 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.2 · 10 de dici
 
 ### CP-EMI-01 · Emifast crea el cliente
 
-**Actor:** Emifast · **Reglas:** RN-INT-10, RN-INT-18 · **Prioridad:** Crítica · **Datos:** RUC 20512345678
+**Actor:** Emifast · **Reglas:** RN-INT-10, RN-INT-18 · **Prioridad:** Crítica · **Datos:** RUC 20512345671 (decisión #13)
 
 **Dado** token client_credentials válido
 
 **Pasos**
 
-1. PUT /v1/emifast/empresas/20512345678 con razón social, póliza y admin
+1. PUT /v1/emifast/empresas/20512345671 con razón social, póliza y admin
 
 **Resultado esperado**
 
@@ -2066,7 +2066,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.2 · 10 de dici
   @CP-EMI-01 @crítica
   Escenario: Emifast crea el cliente
     Dado token client_credentials válido
-    Cuando PUT /v1/emifast/empresas/20512345678 con razón social, póliza y admin
+    Cuando PUT /v1/emifast/empresas/20512345671 con razón social, póliza y admin
     Entonces 200 con empresa_id y creada = true
     Y Empresa origen = emifast; admin invitado
 ```
@@ -2079,7 +2079,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.2 · 10 de dici
 
 **Pasos**
 
-1. POST /trabajadores con 2 trabajadores sin correo ni celular: uno con cursos [SST, ALT] y otro sin cursos
+1. POST /trabajadores con poliza_numero SCTR-2026-004512 (decisión #34) y 2 trabajadores sin correo ni celular: uno con cursos [SST, ALT] y otro sin cursos
 
 **Resultado esperado**
 
@@ -2092,7 +2092,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.2 · 10 de dici
   @CP-EMI-02 @crítica
   Escenario: Emifast envía trabajadores y se matriculan
     Dado la empresa ya existe y el puesto Electricista tiene ruta asignada
-    Cuando POST /trabajadores con 2 trabajadores sin correo ni celular: uno con cursos [SST, ALT] y otro sin cursos
+    Cuando POST /trabajadores con poliza_numero SCTR-2026-004512 (decisión #34) y 2 trabajadores sin correo ni celular: uno con cursos [SST, ALT] y otro sin cursos
     Entonces 202 con lote_id
     Y Ambos quedan pre_matriculado y en planilla_trabajador
     Y El 1.º queda matriculado en SST y ALT; el 2.º en la ruta de su puesto, ambos además en el curso base
@@ -2171,11 +2171,11 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.2 · 10 de dici
 
 **Actor:** Emifast · **Reglas:** RN-INT-20 · **Prioridad:** Alta
 
-**Dado** RUC no registrado
+**Dado** RUC 20999999990, válido pero no registrado (decisión #13)
 
 **Pasos**
 
-1. POST /emifast/empresas/20999999991/trabajadores
+1. POST /emifast/empresas/20999999990/trabajadores
 
 **Resultado esperado**
 
@@ -2184,8 +2184,8 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.2 · 10 de dici
 ```gherkin
   @CP-EMI-06 @alta
   Escenario: Trabajadores de empresa inexistente
-    Dado RUC no registrado
-    Cuando POST /emifast/empresas/20999999991/trabajadores
+    Dado RUC 20999999990, válido pero no registrado (decisión #13)
+    Cuando POST /emifast/empresas/20999999990/trabajadores
     Entonces 404 EMPRESA_NO_EXISTE; no se crea nada
 ```
 

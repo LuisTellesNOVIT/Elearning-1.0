@@ -40,8 +40,8 @@ Característica: Evaluación final
   Escenario: Intento extra por admin
     Dado una matrícula desaprobada
     Cuando Pulsa «Habilitar intento extra»
-    Entonces El trabajador puede rendir 1 vez más
-    Y Queda registro de auditoría
+    Entonces El trabajador puede rendir 1 vez más de inmediato, sin esperar 24 horas (decisión #22)
+    Y Queda registro de auditoría con el motivo
 
   @CP-EVA-07 @media
   Escenario: Tiempo límite vence

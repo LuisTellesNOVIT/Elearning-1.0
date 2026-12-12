@@ -6,7 +6,7 @@ Característica: Activación por DNI
     Dado la póliza SCTR-2026-004512 de Empresa Andina vigente
     Cuando Emifast envía la planilla con DNI 45781236, Juan Alberto, Quispe, Mamani, sin correo ni celular
     Entonces El usuario queda pre_matriculado (origen emifast) y en planilla_trabajador
-    Y Tiene matrícula en Inducción SST
+    Y Tiene matrícula en el curso base de la aseguradora (SST en el piloto, decisión #16)
     Y No se envía correo ni WhatsApp
 
   @CP-ACT-02 @crítica
@@ -28,7 +28,7 @@ Característica: Activación por DNI
     Entonces Antes de verificar solo ve «JUAN A. Q. M.»
     Y Acepta el apellido sin importar tildes ni mayúsculas
     Y La cuenta pasa a activo con correo_verificado_en y canal_origen qr_constancia
-    Y Entra a Inducción SST
+    Y Entra al curso base (SST en el piloto, decisión #16)
     Y Puede volver a ingresar con DNI + PIN
 
   @CP-ACT-04 @crítica
@@ -76,7 +76,7 @@ Característica: Activación por DNI
   Escenario: Solicitud de acceso fuera de planilla
     Dado el DNI 70123456 no está en la planilla
     Cuando Escribe su DNI
-    Y Completa nombres, cargo y correo y verifica el código
+    Y Completa nombres, cargo, sede y correo y verifica el código (decisión #58)
     Y Envía la solicitud
     Y Intenta enviar otra
     Entonces Se crea una solicitud pendiente y el admin recibe un correo con aprobar/rechazar
@@ -86,8 +86,8 @@ Característica: Activación por DNI
   Escenario: Aprobación y alerta de inclusión SCTR
     Dado una solicitud pendiente
     Cuando María Fuentes aprueba en Activación → Solicitudes
-    Entonces Se crea el usuario (origen solicitud) con Inducción SST
-    Y El trabajador recibe un correo
+    Entonces Se crea el usuario pre_matriculado (origen solicitud) con matrícula en el curso base (decisiones #16 y #36)
+    Y El trabajador recibe un correo con un enlace personal de un solo uso, que vence en 7 días, para crear su PIN (decisión #36)
     Y inclusion_sctr = pendiente y aparece en la bandeja de la aseguradora
     Y No suma al % de activación hasta ser incluido
 
@@ -101,7 +101,7 @@ Característica: Activación por DNI
   @CP-ACT-13 @alta
   Escenario: Modo charla
     Dado Juan pre_matriculado sin correo ni celular
-    Cuando Rosa Díaz crea una charla de Inducción SST
+    Cuando Rosa Díaz crea una charla del curso base (SST en el piloto, decisión #16)
     Y Agrega el DNI 45781236 y el DNI 11111111
     Y Cierra la charla
     Entonces 11111111 se rechaza: no está en la planilla
@@ -117,10 +117,10 @@ Característica: Activación por DNI
 
   @CP-ACT-15 @media
   Escenario: Empresa sin arranque
-    Dado póliza emitida hace 7 días con 6 % de activación
+    Dado póliza con emitida_en hace 7 días y 6 % de activación (decisión #41)
     Cuando Corre el job diario
     Entonces La empresa aparece «Sin arranque» en Activación por empresa
-    Y Se crea una tarea para el ejecutivo
+    Y Todos los admin_aseguradora de la aseguradora reciben un aviso en la app y un correo; no se crea una tarea (decisión #41)
 
   @CP-ACT-16 @alta
   Escenario: La activación no usa WhatsApp

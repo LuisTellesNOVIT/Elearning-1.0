@@ -16,8 +16,8 @@ stateDiagram-v2
     [*] --> no_iniciado
     no_iniciado --> en_curso : abre 1.ª lección
     en_curso --> completado : avance 100 %
-    completado --> aprobado : nota ≥ 14
-    completado --> desaprobado : 3 intentos < 14
+    completado --> aprobado : nota ≥ matricula.nota_minima (decisión #21)
+    completado --> desaprobado : 3 intentos (enviado o expirado) < nota mínima (decisión #22)
     desaprobado --> completado : admin da intento extra
     aprobado --> vencido : certificado vence
 ```
@@ -26,8 +26,8 @@ stateDiagram-v2
 | --- | --- | --- |
 | `no_iniciado` | `en_curso` | abre 1.ª lección |
 | `en_curso` | `completado` | avance 100 % |
-| `completado` | `aprobado` | nota ≥ 14 |
-| `completado` | `desaprobado` | 3 intentos < 14 |
+| `completado` | `aprobado` | nota ≥ matricula.nota_minima (decisión #21) |
+| `completado` | `desaprobado` | 3 intentos (enviado o expirado) < nota mínima (decisión #22) |
 | `desaprobado` | `completado` | admin da intento extra |
 | `aprobado` | `vencido` | certificado vence |
 
@@ -41,15 +41,15 @@ Estados: `en_curso` (inicial), `enviado` (ok), `expirado` (alerta), `anulado` (b
 stateDiagram-v2
     [*] --> en_curso
     en_curso --> enviado : trabajador envía
-    en_curso --> expirado : vence tiempo límite → se califica
-    en_curso --> anulado : admin anula
+    en_curso --> expirado : vence el tiempo límite, o 24 h sin límite → se califica (decisión #22)
+    en_curso --> anulado : admin anula con motivo (POST /intentos/{id}/anular, decisión #22)
 ```
 
 | De | A | Cuándo |
 | --- | --- | --- |
 | `en_curso` | `enviado` | trabajador envía |
-| `en_curso` | `expirado` | vence tiempo límite → se califica |
-| `en_curso` | `anulado` | admin anula |
+| `en_curso` | `expirado` | vence el tiempo límite, o 24 h sin límite → se califica (decisión #22) |
+| `en_curso` | `anulado` | admin anula con motivo (POST /intentos/{id}/anular, decisión #22) |
 
 ## Certificado · `certificado.estado`
 
@@ -60,7 +60,7 @@ Estados: `vigente` (inicial), `por_vencer` (alerta), `vencido` (bad), `revocado`
 ```mermaid
 stateDiagram-v2
     [*] --> vigente
-    vigente --> por_vencer : faltan ≤ 30 días
+    vigente --> por_vencer : faltan ≤ alerta_vencimiento_dias de la empresa (decisión #26)
     por_vencer --> vencido : pasa vence_en
     vigente --> revocado : superadmin revoca
     por_vencer --> revocado : superadmin revoca
@@ -68,7 +68,7 @@ stateDiagram-v2
 
 | De | A | Cuándo |
 | --- | --- | --- |
-| `vigente` | `por_vencer` | faltan ≤ 30 días |
+| `vigente` | `por_vencer` | faltan ≤ alerta_vencimiento_dias de la empresa (decisión #26) |
 | `por_vencer` | `vencido` | pasa vence_en |
 | `vigente` | `revocado` | superadmin revoca |
 | `por_vencer` | `revocado` | superadmin revoca |
@@ -150,9 +150,9 @@ Estados: `pre_matriculado` (inicial), `invitado` (inicial), `activo` (ok), `bloq
 ```mermaid
 stateDiagram-v2
     [*] --> pre_matriculado
-    pre_matriculado --> activo : se autoactiva con DNI + apellido + correo + PIN (RN-ACT-08)
+    pre_matriculado --> activo : se autoactiva con documento + apellido + correo + PIN (RN-ACT-08), o crea el PIN con el enlace de aprobación de su solicitud (decisión #36)
     pre_matriculado --> inactivo : baja en planilla Emifast
-    invitado --> activo : activa su cuenta
+    invitado --> activo : activa su cuenta con la invitación o con el QR, lo que ocurra primero (decisión #37)
     activo --> bloqueado : 5 intentos fallidos
     bloqueado --> activo : pasan 15 min
     activo --> inactivo : baja manual o Emifast
@@ -161,9 +161,9 @@ stateDiagram-v2
 
 | De | A | Cuándo |
 | --- | --- | --- |
-| `pre_matriculado` | `activo` | se autoactiva con DNI + apellido + correo + PIN (RN-ACT-08) |
+| `pre_matriculado` | `activo` | se autoactiva con documento + apellido + correo + PIN (RN-ACT-08), o crea el PIN con el enlace de aprobación de su solicitud (decisión #36) |
 | `pre_matriculado` | `inactivo` | baja en planilla Emifast |
-| `invitado` | `activo` | activa su cuenta |
+| `invitado` | `activo` | activa su cuenta con la invitación o con el QR, lo que ocurra primero (decisión #37) |
 | `activo` | `bloqueado` | 5 intentos fallidos |
 | `bloqueado` | `activo` | pasan 15 min |
 | `activo` | `inactivo` | baja manual o Emifast |
@@ -178,7 +178,7 @@ Estados: `dni` (inicial), `identidad` (proceso), `correo` (proceso), `codigo` (p
 ```mermaid
 stateDiagram-v2
     [*] --> dni
-    dni --> identidad : DNI encontrado en planilla
+    dni --> identidad : documento encontrado en planilla (decisión #39)
     identidad --> correo : segundo apellido correcto
     identidad --> bloqueada : 3 errores o «No soy yo»
     bloqueada --> identidad : pasan 30 min o admin desbloquea
@@ -190,7 +190,7 @@ stateDiagram-v2
 
 | De | A | Cuándo |
 | --- | --- | --- |
-| `dni` | `identidad` | DNI encontrado en planilla |
+| `dni` | `identidad` | documento encontrado en planilla (decisión #39) |
 | `identidad` | `correo` | segundo apellido correcto |
 | `identidad` | `bloqueada` | 3 errores o «No soy yo» |
 | `bloqueada` | `identidad` | pasan 30 min o admin desbloquea |
@@ -208,14 +208,14 @@ Estados: `pendiente` (inicial), `aprobada` (ok), `rechazada` (bad), `vencida` (a
 ```mermaid
 stateDiagram-v2
     [*] --> pendiente
-    pendiente --> aprobada : admin aprueba → crea usuario e inclusión SCTR pendiente
+    pendiente --> aprobada : admin o supervisor habilitado aprueba → crea usuario pre_matriculado e inclusión SCTR pendiente (decisiones #36 y #58)
     pendiente --> rechazada : admin rechaza
     pendiente --> vencida : 7 días sin respuesta
 ```
 
 | De | A | Cuándo |
 | --- | --- | --- |
-| `pendiente` | `aprobada` | admin aprueba → crea usuario e inclusión SCTR pendiente |
+| `pendiente` | `aprobada` | admin o supervisor habilitado aprueba → crea usuario pre_matriculado e inclusión SCTR pendiente (decisiones #36 y #58) |
 | `pendiente` | `rechazada` | admin rechaza |
 | `pendiente` | `vencida` | 7 días sin respuesta |
 
@@ -291,7 +291,7 @@ stateDiagram-v2
     recibido --> procesando : entra a la cola
     procesando --> procesado : todas las filas OK
     procesando --> procesado_con_errores : alguna fila inválida
-    recibido --> rechazado : empresa no existe o firma inválida
+    recibido --> rechazado : empresa o póliza no existe, o firma inválida (decisión #34)
 ```
 
 | De | A | Cuándo |
@@ -299,4 +299,4 @@ stateDiagram-v2
 | `recibido` | `procesando` | entra a la cola |
 | `procesando` | `procesado` | todas las filas OK |
 | `procesando` | `procesado_con_errores` | alguna fila inválida |
-| `recibido` | `rechazado` | empresa no existe o firma inválida |
+| `recibido` | `rechazado` | empresa o póliza no existe, o firma inválida (decisión #34) |

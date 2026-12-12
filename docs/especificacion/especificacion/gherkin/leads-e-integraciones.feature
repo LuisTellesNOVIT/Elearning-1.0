@@ -30,14 +30,14 @@ Característica: Leads e integraciones
   @CP-EMI-01 @crítica
   Escenario: Emifast crea el cliente
     Dado token client_credentials válido
-    Cuando PUT /v1/emifast/empresas/20512345678 con razón social, póliza y admin
+    Cuando PUT /v1/emifast/empresas/20512345671 con razón social, póliza y admin
     Entonces 200 con empresa_id y creada = true
     Y Empresa origen = emifast; admin invitado
 
   @CP-EMI-02 @crítica
   Escenario: Emifast envía trabajadores y se matriculan
     Dado la empresa ya existe y el puesto Electricista tiene ruta asignada
-    Cuando POST /trabajadores con 2 trabajadores sin correo ni celular: uno con cursos [SST, ALT] y otro sin cursos
+    Cuando POST /trabajadores con poliza_numero SCTR-2026-004512 (decisión #34) y 2 trabajadores sin correo ni celular: uno con cursos [SST, ALT] y otro sin cursos
     Entonces 202 con lote_id
     Y Ambos quedan pre_matriculado y en planilla_trabajador
     Y El 1.º queda matriculado en SST y ALT; el 2.º en la ruta de su puesto, ambos además en el curso base
@@ -64,8 +64,8 @@ Característica: Leads e integraciones
 
   @CP-EMI-06 @alta
   Escenario: Trabajadores de empresa inexistente
-    Dado RUC no registrado
-    Cuando POST /emifast/empresas/20999999991/trabajadores
+    Dado RUC 20999999990, válido pero no registrado (decisión #13)
+    Cuando POST /emifast/empresas/20999999990/trabajadores
     Entonces 404 EMPRESA_NO_EXISTE; no se crea nada
 
   @CP-EMI-07 @alta
