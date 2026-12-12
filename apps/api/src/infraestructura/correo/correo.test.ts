@@ -4,7 +4,7 @@ import { Logger } from '@nestjs/common';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { configuracionDePrueba, directorioTemporal } from '../../../test/utilidades.js';
 import { crearServicioCorreo } from '../fabricas.js';
-import { CorreoDestinoPruebas } from './correo-destino-pruebas.js';
+import { CorreoDestinoPruebas, enmascararCorreo } from './correo-destino-pruebas.js';
 import { CorreoLocal } from './correo-local.js';
 import { CorreoResend } from './correo-resend.js';
 
@@ -44,14 +44,32 @@ describe('Correo', () => {
     await expect(correo.enviar({ para: mensaje.para, asunto: 'x' })).rejects.toThrow(/contenido/);
   });
 
-  it('CorreoDestinoPruebas redirige todo al buzón de pruebas', async () => {
+  it('CorreoDestinoPruebas redirige todo al buzón de pruebas con el destinatario enmascarado', async () => {
     const interno = new CorreoLocal(directorioTemporal('correo'));
     const correo = new CorreoDestinoPruebas(interno, 'pruebas@novit.test');
     await correo.enviar(mensaje);
     expect(interno.enviados[0]?.para).toEqual(['pruebas@novit.test']);
     expect(interno.enviados[0]?.asunto).toBe(
-      '[PRUEBAS → trabajador@andina.test] Tu código de verificación',
+      '[PRUEBAS → t***@andina.test] Tu código de verificación',
     );
+    expect(interno.enviados[0]?.asunto).not.toContain('trabajador@');
+  });
+
+  it('CorreoDestinoPruebas enmascara cada destinatario del asunto', async () => {
+    const interno = new CorreoLocal(directorioTemporal('correo'));
+    const correo = new CorreoDestinoPruebas(interno, 'pruebas@novit.test');
+    await correo.enviar({ ...mensaje, para: ['juan.quispe@empresa.pe', 'r@andina.test'] });
+    expect(interno.enviados[0]?.asunto).toBe(
+      '[PRUEBAS → j***@empresa.pe, r***@andina.test] Tu código de verificación',
+    );
+  });
+
+  it.each([
+    ['juan.quispe@empresa.pe', 'j***@empresa.pe'],
+    ['a@b.pe', 'a***@b.pe'],
+    ['maria@correo.sub.empresa.com.pe', 'm***@correo.sub.empresa.com.pe'],
+  ])('enmascararCorreo(%s) = %s', (correo, esperado) => {
+    expect(enmascararCorreo(correo)).toBe(esperado);
   });
 
   it('CorreoResend arma la petición según la referencia de la API', async () => {

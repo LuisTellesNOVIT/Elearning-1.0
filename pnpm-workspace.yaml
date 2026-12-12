@@ -10,3 +10,16 @@ allowBuilds:
   '@swc/core': true
   # Telemetría de un paquete transitivo: no se ejecuta.
   '@scarf/scarf': false
+
+# Parches de seguridad de dependencias transitivas (pnpm audit, #49).
+# Cada uno sube solo el paquete que trae el problema y sin salir de su versión mayor, salvo
+# minimatch en @vercel/queue (10 → 11), que solo usa la función minimatch(ruta, patrón).
+overrides:
+  # GHSA-mrhx-c7xc-m3w5 (alta): @vercel/oidc → @vercel/cli-config fija zod 4.1.11.
+  '@vercel/cli-config>zod': 4.6.7
+  # GHSA-7589-6fvf-x4pw (alta): prisma → @prisma/config fija effect 3.20.0.
+  '@prisma/config>effect': 3.22.6
+  # GHSA-g3hv-75wg-m249 y GHSA-c859-jr93-m5j4 (moderadas): @vercel/queue pide minimatch ^10.2.4.
+  '@vercel/queue>minimatch': 11.0.12
+  # GHSA-3924-r96c-gp9w (baja): @nestjs/cli fija minimatch 11.0.9.
+  '@nestjs/cli>minimatch': 11.0.12
