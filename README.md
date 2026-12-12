@@ -10,7 +10,7 @@ apps/
   web/        Next.js (App Router): portales del trabajador, admin y superadmin
   api/        NestJS: API REST /v1 con OpenAPI
 packages/
-  db/         Prisma: conexión a PostgreSQL 18 (las tablas llegan con el issue #51)
+  db/         Prisma: esquema, migraciones por etapa y conexión a PostgreSQL 18
   reglas/     Reglas de negocio RN-… como funciones puras, con sus pruebas
   ui/         Marca FeSeguros y componentes compartidos (componentes: issue #56)
 e2e/          Casos CP-… en Playwright
@@ -64,6 +64,23 @@ en `DATABASE_URL`. `pnpm test` no la necesita.
 | `pnpm test:integracion`             | Pruebas contra PostgreSQL real (ver «CI»)              |
 | `pnpm format` / `pnpm format:check` | Prettier                                               |
 
+## Base de datos
+
+El esquema está en `packages/db/prisma/schema.prisma` y sigue los nombres exactos de
+`03-modelo-de-datos.md` y `05-enums-y-catalogos.md`. Cada etapa agrega sus tablas en su propia
+migración (`packages/db/prisma/migrations/`); la primera crea las de la etapa 0 y carga los roles del
+sistema y el catálogo de permisos (decisión #58).
+
+```bash
+pnpm --filter @novit/db migrate:dev --name etapa_1_aprender   # crea una migración nueva contra tu rama de Neon
+pnpm --filter @novit/db migrate:deploy                        # aplica las migraciones pendientes
+pnpm --filter @novit/db migrate:verificar                     # falla si el esquema no coincide con la base
+```
+
+Lo que Prisma no expresa (índices sobre expresiones, `NULLS NOT DISTINCT`, `CHECK`) se escribe a mano
+en la migración y lo cubre `packages/db/src/esquema.integracion.test.ts`. `src/esquema.test.ts`
+compara el esquema con la especificación sin base de datos.
+
 ## Colas, archivos y correo
 
 La lógica de negocio usa interfaces propias (`apps/api/src/infraestructura`) y la
@@ -88,8 +105,9 @@ Si a una implementación le falta configuración, la API no arranca y dice qué 
 `.github/workflows/ci.yml` corre en cada pull request y en cada push a `main`, sin secretos y con
 permiso de solo lectura. Tiene un trabajo:
 
-- **Verificar:** instalación con el archivo de bloqueo, formato, lint, tipos, pruebas, conexión real
-  a PostgreSQL 18 (un contenedor que corre en GitHub, no en tu máquina), build, e2e y casos CP.
+- **Verificar:** instalación con el archivo de bloqueo, formato, lint, tipos, pruebas, migraciones,
+  conexión y esquema en PostgreSQL 18 (un contenedor que corre en GitHub, no en tu máquina), build,
+  e2e y casos CP.
 
 Para repetirla en local:
 

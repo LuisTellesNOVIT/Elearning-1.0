@@ -56,7 +56,17 @@ jobs:
         run: pnpm typecheck
       - name: Pruebas
         run: pnpm test
-      - name: Conexión real a PostgreSQL 18
+      # Aplica las migraciones a la base vacía de la CI, igual que en cada despliegue.
+      - name: Migraciones en PostgreSQL 18
+        run: pnpm --filter @novit/db migrate:deploy
+        env:
+          DATABASE_URL: postgresql://ci:solo_ci@localhost:55432/ci
+      # Falla si schema.prisma pide algo que las migraciones no crean (falta una migración).
+      - name: Esquema y migraciones coinciden
+        run: pnpm --filter @novit/db migrate:verificar
+        env:
+          DATABASE_URL: postgresql://ci:solo_ci@localhost:55432/ci
+      - name: Conexión y esquema en PostgreSQL 18
         run: pnpm test:integracion --filter=@novit/db
         env:
           DATABASE_URL_PRUEBAS: postgresql://ci:solo_ci@localhost:55432/ci
