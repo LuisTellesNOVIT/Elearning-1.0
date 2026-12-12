@@ -8,7 +8,18 @@ Plataforma de capacitación SST «Escuela de Prevención» de FeSeguros, operada
 
 ## Stack
 
-Next.js 14 (App Router) + TypeScript en el frontend; NestJS 10 + TypeScript en el backend; PostgreSQL 16 con Prisma; Redis y BullMQ para colas; S3 para archivos; Amazon SES para correo y Meta WhatsApp Cloud API para las notificaciones que lo permiten (nunca en la activación); JWT con refresh, 2FA y RLS por empresa. El detalle está en `especificacion/03-modelo-de-datos.md`, sección 1.
+Next.js (App Router) + TypeScript en el frontend y NestJS + TypeScript en el backend, en sus últimas versiones estables; PostgreSQL 18 con Prisma; JWT con refresh, 2FA y RLS por empresa; Meta WhatsApp Cloud API para las notificaciones que lo permiten (nunca en la activación). Las versiones exactas están en el README.
+
+Se aloja primero en Vercel y luego migra a AWS (decisiones #1, #2 y #98). Colas, archivos y correo van detrás de interfaces propias:
+
+| Pieza | Local | CI | Vercel | AWS |
+| --- | --- | --- | --- | --- |
+| Base de datos | Neon (rama `desarrollo`) | PostgreSQL 18 en contenedor de GitHub | Neon (rama por PR) | RDS |
+| Colas | En memoria | En memoria | Vercel Queues | BullMQ + Redis |
+| Archivos | Disco | Disco | Vercel Blob privado | S3 |
+| Correo | JSON local, sin envío | JSON local | Resend | Amazon SES |
+
+**Sin Docker en local.** No agregues docker-compose ni servicios locales. El detalle está en `docs/especificacion/especificacion/03-modelo-de-datos.md`, sección 1.
 
 ## Cómo trabajar
 
