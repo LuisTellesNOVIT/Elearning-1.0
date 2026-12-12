@@ -2,7 +2,7 @@
   "name": "@novit/db",
   "version": "0.0.0",
   "private": true,
-  "description": "Prisma: conexión y configuración de PostgreSQL 16. Las tablas llegan con el issue #51.",
+  "description": "Prisma: conexión y configuración de PostgreSQL 18. Las tablas llegan con el issue #51.",
   "type": "module",
   "exports": {
     ".": {

@@ -10,7 +10,7 @@ apps/
   web/        Next.js (App Router): portales del trabajador, admin y superadmin
   api/        NestJS: API REST /v1 con OpenAPI
 packages/
-  db/         Prisma: conexión a PostgreSQL 16 (las tablas llegan con el issue #51)
+  db/         Prisma: conexión a PostgreSQL 18 (las tablas llegan con el issue #51)
   reglas/     Reglas de negocio RN-… como funciones puras, con sus pruebas
   ui/         Marca FeSeguros y componentes compartidos (componentes: issue #56)
 e2e/          Casos CP-… en Playwright
@@ -21,7 +21,7 @@ La especificación funcional está en `docs/especificacion/`.
 ## Requisitos
 
 - Node.js 24, desde la 24.7 (`.nvmrc`), y pnpm 11.4 o superior.
-- Una rama de desarrollo en [Neon](https://neon.tech) (PostgreSQL 16), solo para lo que use la base
+- Una rama de desarrollo en [Neon](https://neon.tech) (PostgreSQL 18), solo para lo que use la base
   de datos. No se usa Docker.
 - Google Chrome instalado para las pruebas e2e (Playwright usa el Chrome del sistema).
 
@@ -43,7 +43,7 @@ En la máquina solo corre Node. Decisión de NOVIT del 12/12/2026 (#2, #49).
 
 | Pieza         | Local                    | CI (GitHub Actions)         | Vercel (pruebas y producción) | AWS (#98)      |
 | ------------- | ------------------------ | --------------------------- | ----------------------------- | -------------- |
-| Base de datos | Neon, rama de desarrollo | PostgreSQL 16 en contenedor | Neon, una rama por PR         | RDS PostgreSQL |
+| Base de datos | Neon, rama de desarrollo | PostgreSQL 18 en contenedor | Neon, una rama por PR         | RDS PostgreSQL |
 | Colas         | En memoria               | En memoria                  | Vercel Queues                 | BullMQ + Redis |
 | Archivos      | Disco, URL firmadas      | Disco                       | Vercel Blob privado           | Amazon S3      |
 | Correo        | JSON local, sin envío    | JSON local                  | Resend                        | Amazon SES     |
@@ -98,7 +98,7 @@ exactas están en cada `package.json`. Al 12/12/2026:
 | Turborepo / Prettier         | 2.11.14 / 3.10.2          |
 | Vitest / Playwright          | 5.1.2 / 1.66.0            |
 | @vercel/queue / @vercel/blob | 0.12.0 / 2.9.0            |
-| PostgreSQL                   | 16 (Neon y CI)            |
+| PostgreSQL                   | 18 (Neon) / 18.7 (CI)     |
 
 Excepciones y decisiones:
 
@@ -112,7 +112,7 @@ Excepciones y decisiones:
   que trae `eslint-config-next`, declaran soporte solo hasta ESLint 9. Se probaron reglas de react
   y jsx-a11y y funcionan; si alguna falla, la alternativa es ESLint 9.39.5.
 - **Redis y BullMQ, solo en AWS.** Mientras estemos en Vercel no se usan (#98).
-- **PostgreSQL 16.** Lo fija la especificación.
+- **PostgreSQL 18, no 16.** La especificación dice 16; NOVIT eligió la 18 al crear el proyecto en Neon (#1).
 
 **NestJS en Vercel.** La [documentación de Vercel](https://vercel.com/docs/frameworks/backend/nestjs)
 (consultada el 12/12/2026) confirma que admite NestJS sin configuración, que detecta `src/main.ts`

@@ -1,4 +1,4 @@
-// Esquema de NOVIT Learning (PostgreSQL 16).
+// Esquema de NOVIT Learning (PostgreSQL 18).
 // Este archivo solo define la conexión y el generador. Las tablas, con los nombres
 // exactos de `03-modelo-de-datos.md` y los enums de `05-enums-y-catalogos.md`,
 // se agregan en el issue #51. La URL de conexión está en `prisma.config.ts`.
