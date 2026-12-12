@@ -14,6 +14,9 @@ describe('Casos CP', () => {
       '  @CP-EVA-01 @alta\n  Escenario: Uno\n    Dado algo\n  @CP-EVA-02\n  Escenario: Dos';
     expect(leerCasos('evaluacion-final', feature)).toEqual(casos);
     expect(() => leerCasos('x', '@alta\nEscenario: Sin código')).toThrow(/una sola etiqueta/);
+    expect(() => leerCasos('x', '@CP-EVA-01 @CP-EVA-02\nEscenario: Dos códigos')).toThrow(
+      /una sola etiqueta/,
+    );
   });
 
   it('un caso sin pasos queda pendiente, sin problemas ni aprobados', () => {
@@ -26,6 +29,19 @@ describe('Casos CP', () => {
     const r = correr(['CP-EVA-01'], { 'CP-EVA-01': ['aprobado'], 'CP-EVA-02': ['pendiente'] });
     expect(r.estados.get('CP-EVA-01')).toBe('aprobado');
     expect(r.problemas).toEqual([]);
+  });
+
+  it('un caso activo con una prueba fallida cuenta como fallido, aunque otras pasen', () => {
+    const r = correr(['CP-EVA-01'], {
+      'CP-EVA-01': ['aprobado', 'fallido'],
+      'CP-EVA-02': ['pendiente'],
+    });
+    expect(r.estados.get('CP-EVA-01')).toBe('fallido');
+  });
+
+  it('un caso que falla sin estar activo se muestra como fallido, no como pendiente', () => {
+    const r = correr([], { 'CP-EVA-01': ['fallido'], 'CP-EVA-02': ['pendiente'] });
+    expect(r.estados.get('CP-EVA-01')).toBe('fallido');
   });
 
   it('un caso activo al que le faltan pasos es un problema', () => {

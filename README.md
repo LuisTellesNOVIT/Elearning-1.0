@@ -59,7 +59,7 @@ en `DATABASE_URL`. `pnpm test` no la necesita.
 | `pnpm build`                        | Compila todos los paquetes                             |
 | `pnpm lint`                         | ESLint compartido (`eslint.config.mjs`)                |
 | `pnpm typecheck`                    | TypeScript estricto (`tsconfig.base.json`)             |
-| `pnpm test`                         | Pruebas unitarias y de integración (Vitest)            |
+| `pnpm test`                         | Pruebas unitarias, sin servicios externos (Vitest)     |
 | `pnpm e2e`                          | Compila web y API y corre las pruebas e2e (Playwright) |
 | `pnpm test:integracion`             | Pruebas contra PostgreSQL real (ver «CI»)              |
 | `pnpm format` / `pnpm format:check` | Prettier                                               |
