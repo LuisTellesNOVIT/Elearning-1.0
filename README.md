@@ -59,8 +59,9 @@ en `DATABASE_URL`. `pnpm test` no la necesita.
 | `pnpm build`                        | Compila todos los paquetes                             |
 | `pnpm lint`                         | ESLint compartido (`eslint.config.mjs`)                |
 | `pnpm typecheck`                    | TypeScript estricto (`tsconfig.base.json`)             |
-| `pnpm test`                         | Pruebas unitarias y de integración (Vitest)            |
+| `pnpm test`                         | Pruebas unitarias, sin servicios externos (Vitest)     |
 | `pnpm e2e`                          | Compila web y API y corre las pruebas e2e (Playwright) |
+| `pnpm test:integracion`             | Pruebas contra PostgreSQL real (ver «CI»)              |
 | `pnpm format` / `pnpm format:check` | Prettier                                               |
 
 ## Colas, archivos y correo
@@ -81,6 +82,47 @@ Si a una implementación le falta configuración, la API no arranca y dice qué 
 - En Vercel ningún servicio puede ser `local`, y `APP_ENTORNO` debe ser `pruebas` o `produccion`:
   si falta o no es válido, la API no arranca. Fuera de Vercel, por defecto es `local`.
 - Fuera de producción, todo correo real se redirige al buzón de `CORREO_PRUEBAS`.
+
+## CI
+
+`.github/workflows/ci.yml` corre en cada pull request y en cada push a `main`, sin secretos y con
+permiso de solo lectura. Tiene un trabajo:
+
+- **Verificar:** instalación con el archivo de bloqueo, formato, lint, tipos, pruebas, conexión real
+  a PostgreSQL 18 (un contenedor que corre en GitHub, no en tu máquina), build, e2e y casos CP.
+
+Para repetirla en local:
+
+```bash
+pnpm install --frozen-lockfile
+pnpm format:check && pnpm lint && pnpm typecheck && pnpm test
+CI=1 pnpm e2e        # compila antes; necesita libres los puertos 3000 y 4000
+DATABASE_URL_PRUEBAS=<URL de una rama de pruebas en Neon> pnpm test:integracion
+```
+
+Con `CI=1` la e2e exige todos los casos, como en GitHub. La diferencia es el navegador: en local se
+usa el Chrome instalado, y en la CI, el Chromium que trae la versión de Playwright. Si los puertos
+están ocupados, define `E2E_URL_WEB` y `E2E_URL_API` (por ejemplo, `http://localhost:3100` y
+`http://localhost:4100`).
+
+Las acciones están fijadas por SHA. Al actualizar una, cambia el SHA y la versión del comentario.
+
+### Casos CP
+
+Los `.feature` de `docs/especificacion/especificacion/gherkin/` se ejecutan con Playwright
+(playwright-bdd) sin copiarlos ni editarlos. Un caso sin pasos figura como **pendiente**, nunca como
+aprobado. El resumen sale en la consola y en la página de la ejecución.
+
+Para activar un caso, en la rama de su historia:
+
+1. Escribe sus pasos en `e2e/casos/pasos/`, en un archivo con el nombre del `.feature`, e importa
+   `Dado`, `Cuando` y `Entonces` desde `./bdd.js`. Si el texto del paso es genérico, limítalo a su
+   caso con `{ tags: '@CP-EVA-03' }`. Los textos con `{}`, `()` o `/` necesitan una expresión regular.
+2. Agrega su código a `e2e/casos/activos.ts`.
+
+La CI falla si un caso activo no pasa o le falta un paso, si un caso con todos sus pasos no se
+agregó a la lista, o si algún caso no llega a ejecutarse. Un caso que depende de otra etapa, como el
+certificado de CP-EVA-02, sigue pendiente hasta que todos sus pasos existan.
 
 ## Versiones
 

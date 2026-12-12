@@ -10,6 +10,7 @@ dist/
 .turbo/
 coverage/
 playwright-report/
+.features-gen/
 test-results/
 .local/
 **/src/generado/

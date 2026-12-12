@@ -2,14 +2,17 @@
   "name": "@novit/e2e",
   "version": "0.0.0",
   "private": true,
-  "description": "Casos CP-… en Playwright. Por ahora, la prueba de humo de la base técnica (#49).",
+  "description": "Casos CP-… de la especificación y pruebas de humo en Playwright.",
   "type": "module",
   "scripts": {
-    "e2e": "playwright test",
+    "e2e": "bddgen && playwright test",
+    "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "lint": "eslint ."
   },
   "devDependencies": {
-    "@playwright/test": "1.66.0"
+    "@playwright/test": "1.66.0",
+    "playwright-bdd": "9.2.1",
+    "vitest": "5.1.2"
   }
 }

@@ -14,6 +14,7 @@ export default tseslint.config(
       '**/.turbo/**',
       '**/coverage/**',
       '**/playwright-report/**',
+      '**/.features-gen/**',
       '**/test-results/**',
       '**/src/generado/**',
       '**/next-env.d.ts',

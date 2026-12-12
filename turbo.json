@@ -33,6 +33,11 @@
     },
     "generate": {
       "outputs": ["src/generado/**"]
+    },
+    "test:integracion": {
+      "dependsOn": ["^build", "generate"],
+      "cache": false,
+      "passThroughEnv": ["DATABASE_URL_PRUEBAS"]
     }
   }
 }

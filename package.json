@@ -14,6 +14,7 @@
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
+    "test:integracion": "turbo run test:integracion",
     "e2e": "turbo run build --filter=@novit/web --filter=@novit/api && pnpm --filter @novit/e2e run e2e",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
