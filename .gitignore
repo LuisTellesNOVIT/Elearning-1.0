@@ -36,6 +36,7 @@ Thumbs.db
 
 # Configuración local de Claude Code (puede contener datos de la máquina)
 .claude/settings.local.json
+.claude/worktrees/
 
 # Contrato OpenAPI generado (pnpm --filter @novit/api openapi)
 apps/api/openapi.json

@@ -6,7 +6,7 @@ import { ColasVercel } from './colas/colas-vercel.js';
 import { CorreoResend } from './correo/correo-resend.js';
 import { crearAlmacenArchivos, crearServicioColas } from './fabricas.js';
 
-// Las implementaciones de Vercel, S3 y Resend no se pueden probar sin cuenta o sin Docker.
+// Las implementaciones de Vercel, S3 y Resend no se pueden probar sin cuenta.
 // Estas pruebas aseguran que, mal configuradas, fallan al arrancar con un mensaje claro.
 describe('Implementaciones remotas: fallan de forma explícita sin credenciales', () => {
   it('Vercel Queues sin OIDC ni entorno Vercel', () => {

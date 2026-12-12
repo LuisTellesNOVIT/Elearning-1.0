@@ -16,10 +16,7 @@
     "test": "turbo run test",
     "e2e": "turbo run build --filter=@novit/web --filter=@novit/api && pnpm --filter @novit/e2e run e2e",
     "format": "prettier --write .",
-    "format:check": "prettier --check .",
-    "servicios:levantar": "docker compose up -d",
-    "servicios:detener": "docker compose down",
-    "servicios:validar": "docker compose config --quiet"
+    "format:check": "prettier --check ."
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

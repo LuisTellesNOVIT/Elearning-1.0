@@ -21,7 +21,8 @@ La especificación funcional está en `docs/especificacion/`.
 ## Requisitos
 
 - Node.js 24, desde la 24.7 (`.nvmrc`), y pnpm 11.4 o superior.
-- Docker, solo si vas a usar PostgreSQL, Redis o S3 locales.
+- Una rama de desarrollo en [Neon](https://neon.tech) (PostgreSQL 16), solo para lo que use la base
+  de datos. No se usa Docker.
 - Google Chrome instalado para las pruebas e2e (Playwright usa el Chrome del sistema).
 
 ## Primeros pasos
@@ -32,19 +33,23 @@ cp .env.example .env      # revisa y ajusta los valores
 pnpm dev                  # levanta la web (http://localhost:3000) y la API (http://localhost:4000/v1)
 ```
 
-La API funciona sin Docker: por defecto usa colas en memoria, archivos en disco y correo local
-(que no envía nada). Su estado está en `GET /v1/salud` y el contrato OpenAPI en
+La API no necesita servicios locales: por defecto usa colas en memoria, archivos en disco y correo
+local (que no envía nada). Su estado está en `GET /v1/salud` y el contrato OpenAPI en
 `/v1/openapi` (interfaz) y `/v1/openapi.json`, salvo en producción, donde no se publica.
 
-## Servicios locales con Docker
+## Sin Docker: dónde corre cada pieza
 
-```bash
-pnpm servicios:levantar   # PostgreSQL 16 (55432), Redis (56379) y S3 compatible (58333)
-pnpm servicios:detener
-```
+En la máquina solo corre Node. Decisión de NOVIT del 12/12/2026 (#2, #49).
 
-Usan puertos no estándar y escuchan solo en `127.0.0.1`, para no chocar con servicios ya
-instalados en la máquina. Las credenciales salen del `.env`.
+| Pieza         | Local                    | CI (GitHub Actions)         | Vercel (pruebas y producción) | AWS (#98)      |
+| ------------- | ------------------------ | --------------------------- | ----------------------------- | -------------- |
+| Base de datos | Neon, rama de desarrollo | PostgreSQL 16 en contenedor | Neon, una rama por PR         | RDS PostgreSQL |
+| Colas         | En memoria               | En memoria                  | Vercel Queues                 | BullMQ + Redis |
+| Archivos      | Disco, URL firmadas      | Disco                       | Vercel Blob privado           | Amazon S3      |
+| Correo        | JSON local, sin envío    | JSON local                  | Resend                        | Amazon SES     |
+
+Para la base de datos, crea una rama de desarrollo en Neon y pon su URL directa (sin `-pooler`)
+en `DATABASE_URL`. `pnpm test` no la necesita.
 
 ## Comandos
 
@@ -82,18 +87,18 @@ Si a una implementación le falta configuración, la API no arranca y dice qué 
 NOVIT pidió la última versión estable de todo (#1), sin rc, beta ni canary. Las versiones
 exactas están en cada `package.json`. Al 12/12/2026:
 
-| Componente                     | Versión                   |
-| ------------------------------ | ------------------------- |
-| Next.js / React                | 16.5.1 / 19.3.1           |
-| NestJS / Swagger / CLI         | 12.6.3 / 12.1.3 / 12.0.15 |
-| Prisma                         | 7.10.1                    |
-| TypeScript                     | 6.0.3                     |
-| Node.js / @types/node          | 24 / 24.19.5              |
-| ESLint / typescript-eslint     | 10.17.0 / 8.75.0          |
-| Turborepo / Prettier           | 2.11.14 / 3.10.2          |
-| Vitest / Playwright            | 5.1.2 / 1.66.0            |
-| @vercel/queue / @vercel/blob   | 0.12.0 / 2.9.0            |
-| PostgreSQL / Redis / SeaweedFS | 16.16 / 8.12.2 / 4.57     |
+| Componente                   | Versión                   |
+| ---------------------------- | ------------------------- |
+| Next.js / React              | 16.5.1 / 19.3.1           |
+| NestJS / Swagger / CLI       | 12.6.3 / 12.1.3 / 12.0.15 |
+| Prisma                       | 7.10.1                    |
+| TypeScript                   | 6.0.3                     |
+| Node.js / @types/node        | 24 / 24.19.5              |
+| ESLint / typescript-eslint   | 10.17.0 / 8.75.0          |
+| Turborepo / Prettier         | 2.11.14 / 3.10.2          |
+| Vitest / Playwright          | 5.1.2 / 1.66.0            |
+| @vercel/queue / @vercel/blob | 0.12.0 / 2.9.0            |
+| PostgreSQL                   | 16 (Neon y CI)            |
 
 Excepciones y decisiones:
 
@@ -106,9 +111,8 @@ Excepciones y decisiones:
 - **ESLint 10 con aviso.** `eslint-plugin-react`, `eslint-plugin-import` y `eslint-plugin-jsx-a11y`,
   que trae `eslint-config-next`, declaran soporte solo hasta ESLint 9. Se probaron reglas de react
   y jsx-a11y y funcionan; si alguna falla, la alternativa es ESLint 9.39.5.
-- **Redis 8, no 7.** La especificación dice 7; se usa la última estable. Por confirmar con NOVIT.
+- **Redis y BullMQ, solo en AWS.** Mientras estemos en Vercel no se usan (#98).
 - **PostgreSQL 16.** Lo fija la especificación.
-- **SeaweedFS en lugar de MinIO.** El repositorio `minio/minio` ya no está en Docker Hub.
 
 **NestJS en Vercel.** La [documentación de Vercel](https://vercel.com/docs/frameworks/backend/nestjs)
 (consultada el 12/12/2026) confirma que admite NestJS sin configuración, que detecta `src/main.ts`
@@ -119,9 +123,9 @@ módulos ESM o monorepos: NestJS 12 queda por confirmar en el primer despliegue.
 
 - Vercel Queues, Vercel Blob, Amazon S3 y Resend contra el servicio real.
 - El despliegue en Vercel.
+- La conexión a Neon, hasta que NOVIT cree la cuenta.
 
-El 12/12/2026 se probaron con Docker los contenedores de `docker-compose.yml`, la creación del
-bucket, la conexión de Prisma a PostgreSQL y `AlmacenS3` contra SeaweedFS.
+`AlmacenS3` se probó el 12/12/2026 contra un S3 compatible (SeaweedFS) antes de quitar Docker.
 
 ## Forma de trabajo
 

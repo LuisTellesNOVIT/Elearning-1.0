@@ -8,7 +8,7 @@ import { PrismaClient } from './generado/client.js';
 export function validarUrlBaseDatos(url: string | undefined): string {
   if (url === undefined || url.trim() === '') {
     throw new Error(
-      'Falta la variable DATABASE_URL. Cópiala de .env.example a .env (PostgreSQL local del docker-compose en el puerto 55432).',
+      'Falta la variable DATABASE_URL. Cópiala de .env.example a .env y pon la URL de tu rama de desarrollo en Neon.',
     );
   }
   let analizada: URL;

@@ -39,7 +39,7 @@ const esquema = z
     S3_SECRET_ACCESS_KEY: textoOpcional,
     S3_FORZAR_RUTA: z
       .enum(['true', 'false'])
-      .default('true')
+      .default('false')
       .transform((v) => v === 'true'),
     BLOB_READ_WRITE_TOKEN: textoOpcional,
 

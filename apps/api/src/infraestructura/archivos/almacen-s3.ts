@@ -20,11 +20,11 @@ export interface OpcionesAlmacenS3 {
 }
 
 /**
- * Almacenamiento compatible con S3: el SeaweedFS del docker-compose en local
- * y Amazon S3 tras la migración a AWS (#98).
+ * Almacenamiento compatible con S3, para Amazon S3 tras la migración a AWS (#98).
+ * Mientras estemos en Vercel se usa Vercel Blob; en local, el disco.
  *
- * Probado el 12/12/2026 contra el SeaweedFS del docker-compose (#49): guardar, existe, leer,
- * URL firmada y eliminar. Falta probarlo contra Amazon S3.
+ * Probado el 12/12/2026 contra un S3 compatible (SeaweedFS): guardar, existe, leer, URL firmada
+ * y eliminar. Falta probarlo contra Amazon S3.
  */
 export class AlmacenS3 implements AlmacenArchivos {
   private readonly cliente: S3Client;
