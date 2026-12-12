@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Un commit nuevo en el PR cancela la ejecución anterior. En main cada commit se verifica completo.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+env:
+  TURBO_TELEMETRY_DISABLED: '1'
+  NEXT_TELEMETRY_DISABLED: '1'
+
+jobs:
+  verificar:
+    name: Verificar
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    # PostgreSQL 16 corre en GitHub, no en la máquina de nadie. La clave solo existe en esta ejecución.
+    services:
+      postgres:
+        image: postgres:16.16-alpine
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: solo_ci
+          POSTGRES_DB: ci
+        ports: ['55432:5432']
+        options: >-
+          --health-cmd "pg_isready -U ci -d ci"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Sin «version»: usa la de packageManager en package.json.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Instalar dependencias
+        run: pnpm install --frozen-lockfile
+      - name: Formato
+        run: pnpm format:check
+      - name: Lint
+        run: pnpm lint
+      - name: Tipos
+        run: pnpm typecheck
+      - name: Pruebas
+        run: pnpm test
+      - name: Conexión real a PostgreSQL 16
+        run: pnpm test:integracion --filter=@novit/db
+        env:
+          DATABASE_URL_PRUEBAS: postgresql://ci:solo_ci@localhost:55432/ci
+      - name: Build
+        run: pnpm build
+      # Chromium de la versión exacta que trae Playwright, sin depender del Chrome del runner.
+      - name: Navegador de Playwright
+        run: pnpm --filter @novit/e2e exec playwright install --with-deps --only-shell chromium
+      - name: Pruebas e2e y casos CP
+        run: pnpm e2e
+        env:
+          E2E_NAVEGADOR: chromium
+      - name: Guardar trazas si falla
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: trazas-e2e
+          path: e2e/test-results/
+          if-no-files-found: ignore
+          retention-days: 7

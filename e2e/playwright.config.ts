@@ -1,16 +1,34 @@
 import { defineConfig, devices } from '@playwright/test';
+import { defineBddConfig } from 'playwright-bdd';
+import { CARPETA_FEATURES } from './casos/rutas.js';
 
 const URL_WEB = process.env.E2E_URL_WEB ?? 'http://localhost:3000';
 const URL_API = process.env.E2E_URL_API ?? 'http://localhost:4000';
 
-// Usa el Google Chrome instalado (channel «chrome»): no descarga navegadores.
-// Levanta la web y la API ya compiladas (ejecuta `pnpm build` antes).
+// En local usa el Google Chrome instalado y no descarga nada. La CI define
+// E2E_NAVEGADOR=chromium para usar el Chromium de la versión exacta de Playwright.
+const navegador = {
+  ...devices['Desktop Chrome'],
+  channel: process.env.E2E_NAVEGADOR === 'chromium' ? undefined : 'chrome',
+};
+
+// `bddgen` convierte los .feature en pruebas. Los escenarios con pasos sin escribir se
+// marcan como omitidos, y `casos/reporte.ts` los cuenta como pendientes.
+const casosCp = defineBddConfig({
+  featuresRoot: CARPETA_FEATURES,
+  features: `${CARPETA_FEATURES}/*.feature`,
+  steps: 'casos/pasos/*.ts',
+  outputDir: '.features-gen',
+  language: 'es',
+  missingSteps: 'skip-scenario',
+});
+
+// Levanta la web y la API ya compiladas (`pnpm e2e` en la raíz compila antes).
 export default defineConfig({
-  testDir: './pruebas',
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
-  reporter: [['list']],
+  reporter: [['list'], ['./casos/reporte.ts']],
   use: {
     baseURL: URL_WEB,
     locale: 'es-PE',
@@ -18,15 +36,13 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   projects: [
-    { name: 'escritorio', use: { ...devices['Desktop Chrome'], channel: 'chrome' } },
+    { name: 'escritorio', testDir: './pruebas', use: navegador },
     {
       name: 'movil-360',
-      use: {
-        ...devices['Desktop Chrome'],
-        channel: 'chrome',
-        viewport: { width: 360, height: 740 },
-      },
+      testDir: './pruebas',
+      use: { ...navegador, viewport: { width: 360, height: 740 } },
     },
+    { name: 'casos-cp', testDir: casosCp, use: navegador },
   ],
   webServer: [
     {
@@ -36,13 +52,14 @@ export default defineConfig({
       timeout: 60_000,
       env: {
         APP_ENTORNO: 'local',
+        API_PUERTO: new URL(URL_API).port,
         COLAS_DRIVER: 'local',
         ARCHIVOS_DRIVER: 'local',
         CORREO_DRIVER: 'local',
       },
     },
     {
-      command: 'pnpm --filter @novit/web start',
+      command: `pnpm --filter @novit/web exec next start --port ${new URL(URL_WEB).port}`,
       url: URL_WEB,
       reuseExistingServer: !process.env.CI,
       timeout: 60_000,

@@ -5,5 +5,5 @@
     "noEmit": true,
     "lib": ["DOM", "ES2024"]
   },
-  "include": ["pruebas", "*.config.ts"]
+  "include": ["pruebas", "casos", "*.config.ts"]
 }
