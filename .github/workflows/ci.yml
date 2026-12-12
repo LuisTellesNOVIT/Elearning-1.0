@@ -22,10 +22,10 @@ jobs:
     name: Verificar
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    # PostgreSQL 16 corre en GitHub, no en la máquina de nadie. La clave solo existe en esta ejecución.
+    # PostgreSQL 18 corre en GitHub, no en la máquina de nadie. La clave solo existe en esta ejecución.
     services:
       postgres:
-        image: postgres:16.16-alpine
+        image: postgres:18.7-alpine
         env:
           POSTGRES_USER: ci
           POSTGRES_PASSWORD: solo_ci
@@ -56,7 +56,7 @@ jobs:
         run: pnpm typecheck
       - name: Pruebas
         run: pnpm test
-      - name: Conexión real a PostgreSQL 16
+      - name: Conexión real a PostgreSQL 18
         run: pnpm test:integracion --filter=@novit/db
         env:
           DATABASE_URL_PRUEBAS: postgresql://ci:solo_ci@localhost:55432/ci

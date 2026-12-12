@@ -89,7 +89,7 @@ Si a una implementación le falta configuración, la API no arranca y dice qué 
 permiso de solo lectura. Tiene un trabajo:
 
 - **Verificar:** instalación con el archivo de bloqueo, formato, lint, tipos, pruebas, conexión real
-  a PostgreSQL 16 (un contenedor que corre en GitHub, no en tu máquina), build, e2e y casos CP.
+  a PostgreSQL 18 (un contenedor que corre en GitHub, no en tu máquina), build, e2e y casos CP.
 
 Para repetirla en local:
 

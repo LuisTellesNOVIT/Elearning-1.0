@@ -3,13 +3,13 @@ import { crearClientePrisma, type PrismaClient } from './index.js';
 
 // Variable propia, distinta de DATABASE_URL, para no usar por error la base de desarrollo.
 // Si falta, la prueba falla: nunca se omite en silencio.
-describe('Conexión real a PostgreSQL 16', () => {
+describe('Conexión real a PostgreSQL 18', () => {
   let url: string;
   let cliente: PrismaClient;
 
   beforeAll(() => {
     url = process.env.DATABASE_URL_PRUEBAS ?? '';
-    if (url === '') throw new Error('Falta DATABASE_URL_PRUEBAS con un PostgreSQL 16 de prueba.');
+    if (url === '') throw new Error('Falta DATABASE_URL_PRUEBAS con un PostgreSQL 18 de prueba.');
     cliente = crearClientePrisma(url);
   });
 
@@ -17,12 +17,12 @@ describe('Conexión real a PostgreSQL 16', () => {
     await cliente.$disconnect();
   });
 
-  it('el servidor es PostgreSQL 16, en UTC y con UTF-8', async () => {
+  it('el servidor es PostgreSQL 18, en UTC y con UTF-8', async () => {
     const [fila] = await cliente.$queryRaw<{ version: number; desfase: number; codigo: string }[]>`
       SELECT current_setting('server_version_num')::int / 10000 AS version,
              extract(timezone FROM now())::int AS desfase,
              current_setting('server_encoding') AS codigo`;
-    expect(fila).toEqual({ version: 16, desfase: 0, codigo: 'UTF8' });
+    expect(fila).toEqual({ version: 18, desfase: 0, codigo: 'UTF8' });
   });
 
   it('escribe y lee dentro de una transacción', async () => {
