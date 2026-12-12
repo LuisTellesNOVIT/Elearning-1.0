@@ -38,19 +38,36 @@ describe('Implementaciones remotas: fallan de forma explícita sin credenciales'
     ).toThrow(/van juntos/);
   });
 
-  it('S3 configurado firma URLs sin conectarse', async () => {
-    const almacen = crearAlmacenArchivos(
+  const almacenS3 = (extra: Record<string, string>) =>
+    crearAlmacenArchivos(
       configuracionDePrueba({
         ARCHIVOS_DRIVER: 's3',
         S3_BUCKET: 'novit-local',
-        S3_ENDPOINT: 'http://127.0.0.1:58333',
         S3_ACCESS_KEY_ID: 'id-prueba',
         S3_SECRET_ACCESS_KEY: 'secreto-prueba',
+        ...extra,
       }),
     );
-    const url = new URL(await almacen.urlFirmada('pruebas/a.txt'));
-    expect(url.pathname).toBe('/novit-local/pruebas/a.txt');
+
+  it('S3 configurado firma URLs de 15 minutos sin conectarse', async () => {
+    const url = new URL(await almacenS3({}).urlFirmada('pruebas/a.txt'));
     expect(url.searchParams.get('X-Amz-Expires')).toBe('900');
+  });
+
+  it('S3 usa el estilo de Amazon por defecto y rutas solo con S3_FORZAR_RUTA=true', async () => {
+    const amazon = new URL(await almacenS3({}).urlFirmada('pruebas/a.txt'));
+    expect(amazon.host).toBe('novit-local.s3.us-east-1.amazonaws.com');
+    expect(amazon.pathname).toBe('/pruebas/a.txt');
+
+    const endpoint = { S3_ENDPOINT: 'https://s3.ejemplo.test' };
+    const virtual = new URL(await almacenS3(endpoint).urlFirmada('pruebas/a.txt'));
+    expect(virtual.host).toBe('novit-local.s3.ejemplo.test');
+
+    const ruta = new URL(
+      await almacenS3({ ...endpoint, S3_FORZAR_RUTA: 'true' }).urlFirmada('pruebas/a.txt'),
+    );
+    expect(ruta.host).toBe('s3.ejemplo.test');
+    expect(ruta.pathname).toBe('/novit-local/pruebas/a.txt');
   });
 
   it('Resend sin API key o sin remitente', () => {
