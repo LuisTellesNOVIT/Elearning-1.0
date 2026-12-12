@@ -12,8 +12,13 @@ PAX debe construir **NOVIT Learning**, la plataforma de capacitación en segurid
 
 - Se aplican las decisiones de NOVIT en las preguntas funcionales (#48); cada cambio cita su issue.
 - **Stack actualizado:** Node.js 24, Next.js 16, NestJS 12, Prisma 7 y PostgreSQL 18; se aloja en Vercel con Neon, Vercel Queues, Vercel Blob y Resend, y luego migra a AWS (decisiones #1 y #2, #98; sección 12).
-- **Matrícula y usuarios:** estado `cerrado` en la matrícula, documento único por empresa, verificación en dos pasos y estados del usuario ajustados (decisiones #4, #7 y #10).
+- **Autoactivación:** acepta CE y pasaporte además del DNI (#39); el QR de cada empresa es permanente y apunta a la póliza vigente (#35); la solicitud de acceso pide la sede (#58), y quien es aprobado recibe un enlace personal de 7 días para crear su PIN (#36).
+- **Acceso:** una persona puede tener una cuenta separada en cada empresa y, si el documento y la clave coinciden en más de una, elige la empresa después de validar la clave (RN-SEG-01, #4). El primer superadmin se crea por comando y registra la app autenticadora con un QR, con 10 códigos de recuperación (#7). En la etapa 0 el código 2FA sale solo por correo (#3). El correo es único en las cuentas que ingresan con contraseña (#5). Se agrega restablecer la contraseña (#8).
+- **Matrícula y usuarios:** estado `cerrado` en la matrícula y estados del usuario ajustados (#10).
+- **Roles y auditoría:** el supervisor ve solo su sede (#58). La auditoría no tiene pantalla ni retención de 2 años: no se borra ningún registro hasta que el área legal de NOVIT confirme el plazo (#102).
+- **Evaluación y certificados:** la nota mínima se copia en la matrícula (#21), el intento anulado no cuenta (#22), «por vencer» usa los días de alerta de cada empresa (#26) y el código del certificado pasa a `FS-<CÓDIGO CURSO>-<AÑO>-<8 caracteres aleatorios>` (#27).
 - **Fuera de alcance ampliado:** sesiones en vivo, «Entrar como soporte», planes y pagos en la consola, portal público de FeSeguros e interfaz en quechua (decisiones #18, #45, #46 y #47).
+- **Totales:** 154 reglas (antes 143), 140 endpoints (antes 127), 81 tablas (antes 79) y 91 casos de prueba (antes 90).
 - El `.docx`, el `.pdf` y las páginas de `prototipo/` no se regeneraron y quedan desactualizados.
 
 **Versión 2.2 (10 de diciembre de 2026).** Reemplaza a la versión anterior. Cambios principales:
