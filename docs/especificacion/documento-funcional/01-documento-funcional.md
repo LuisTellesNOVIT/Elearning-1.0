@@ -316,7 +316,7 @@ Los estados y transiciones permitidas de matrícula, intento, certificado, impor
 
 ## 9. Modelo de datos
 
-Documento **Modelo de datos**: 15 módulos y 81 tablas en PostgreSQL 16 con Prisma. Todas las tablas de negocio llevan empresa\_id y la empresa cuelga de la aseguradora. Tablas nuevas de esta versión: aseguradora, banco\_preguntas por curso, importacion\_banco e importacion\_fila, categoria\_evaluacion, envio\_encuesta, integracion, integracion\_flujo, sincronizacion\_emifast, sincronizacion\_error, lote\_emifast, codigo\_verificacion, dispositivo\_confiable, exportacion y resena\_curso. Se eliminaron las tablas de licencias, planes, pagos, evaluación entre pares, metas y calendario.
+Documento **Modelo de datos**: 15 módulos y 81 tablas en PostgreSQL 18 con Prisma. Todas las tablas de negocio llevan empresa\_id y la empresa cuelga de la aseguradora. Tablas nuevas de esta versión: aseguradora, banco\_preguntas por curso, importacion\_banco e importacion\_fila, categoria\_evaluacion, envio\_encuesta, integracion, integracion\_flujo, sincronizacion\_emifast, sincronizacion\_error, lote\_emifast, codigo\_verificacion, dispositivo\_confiable, exportacion y resena\_curso. Se eliminaron las tablas de licencias, planes, pagos, evaluación entre pares, metas y calendario.
 
 ## 10. API REST
 
@@ -343,18 +343,18 @@ La plataforma debe funcionar bien en un celular de gama media con señal débil,
 
 ## 12. Stack técnico y repositorio en GitHub
 
-Stack definido: monorepo TypeScript con **Next.js 14** (PWA), API **NestJS 10** y **PostgreSQL 16** con Prisma. PAX no lo cambia sin aprobación en un issue. Detalle por capa en «Modelo de datos», sección 0.
+Stack definido: monorepo TypeScript con **Next.js** (PWA), API **NestJS** y **PostgreSQL 18** con Prisma, en sus últimas versiones estables (decisión #1). Se aloja primero en Vercel, con la base en Neon y sin Docker en local, y luego migra a AWS (decisión #2, #98). PAX no lo cambia sin aprobación en un issue. Detalle por capa en «Modelo de datos», sección 0.
 
 | Capa | Tecnología | Para qué |
 | --- | --- | --- |
 | Frontend | Next.js + React + TypeScript, PWA con service worker | Web responsive instalable con modo offline |
 | API | NestJS + TypeScript, OpenAPI 3 desde los DTO | Un módulo por dominio de la API |
-| Base de datos | PostgreSQL 16 + Prisma, seguridad por fila | Multiempresa aseguradora → empresa → sede |
-| Tareas en segundo plano | BullMQ + Redis | Correo, WhatsApp, importaciones, exportaciones, Emifast, recordatorios y reportes |
-| Archivos y video | Almacenamiento S3 + streaming HLS | Videos, PDF, SCORM, certificados y exportaciones |
+| Base de datos | PostgreSQL 18 + Prisma, seguridad por fila (Neon en Vercel, RDS en AWS) | Multiempresa aseguradora → empresa → sede |
+| Tareas en segundo plano | Vercel Queues; BullMQ + Redis al migrar a AWS | Correo, WhatsApp, importaciones, exportaciones, Emifast, recordatorios y reportes |
+| Archivos y video | Vercel Blob; Amazon S3 al migrar a AWS + streaming HLS | Videos, PDF, SCORM, certificados y exportaciones |
 | Excel | Lectura y escritura .xlsx en servidor | Plantilla e importación de bancos, exportación de calificaciones |
 | Certificados | PDF en servidor + QR de verificación pública | RN-CER-01 |
-| Mensajería | Amazon SES + Meta WhatsApp Cloud API | RN-NOT-01 a RN-NOT-05 |
+| Mensajería | Resend (en Vercel) o Amazon SES (en AWS) + Meta WhatsApp Cloud API | RN-NOT-01 a RN-NOT-05 |
 | Integración | API de entrada para Emifast + webhooks firmados | RN-INT-10 a RN-INT-20 |
 | CI/CD | GitHub Actions: lint, pruebas, build y despliegue | Ningún cambio entra sin pruebas en verde |
 

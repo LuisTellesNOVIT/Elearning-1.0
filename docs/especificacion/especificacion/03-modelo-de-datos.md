@@ -2,18 +2,18 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.2 · 10 de diciembre de 2026
 
-15 módulos y 81 tablas en PostgreSQL 16 (Prisma). Cada módulo corresponde a un módulo de NestJS.
+15 módulos y 81 tablas en PostgreSQL 18 (Prisma). Cada módulo corresponde a un módulo de NestJS.
 
 ## 1. Stack
 
 | Capa | Decisión |
 | --- | --- |
-| Frontend | Next.js 14 (App Router) + React 18 + TypeScript. PWA instalable con service worker para descarga offline de lecciones. UI en español (es-PE). |
-| Backend | NestJS 10 + TypeScript. API REST /v1 con OpenAPI 3 generado desde los DTO (class-validator). Módulos Nest = módulos de este documento. |
-| Base de datos | PostgreSQL 16. ORM Prisma. Migraciones versionadas. Zona horaria del servidor UTC; fechas en TIMESTAMPTZ; la UI muestra hora de Lima (America/Lima). |
-| Colas y tareas | Redis 7 + BullMQ: envíos de correo/WhatsApp, importaciones de Excel, exportaciones, sincronización Emifast, recordatorios y reportes programados. |
-| Archivos | Almacenamiento S3 compatible (videos, PDF, SCORM, certificados, exportaciones). URLs firmadas de 15 minutos; nunca públicas. |
-| Correo y WhatsApp | Amazon SES (correo) y Meta WhatsApp Cloud API (plantillas aprobadas). Ambos detrás de un servicio Notificaciones con reintentos. |
+| Frontend | Next.js en su última versión estable (decisión #1) + React + TypeScript. PWA instalable con service worker para descarga offline de lecciones. UI en español (es-PE). |
+| Backend | NestJS en su última versión estable (decisión #1) + TypeScript. API REST /v1 con OpenAPI 3 generado desde los DTO (class-validator). Módulos Nest = módulos de este documento. |
+| Base de datos | PostgreSQL 18 (decisión #1). ORM Prisma. Migraciones versionadas. Zona horaria del servidor UTC; fechas en TIMESTAMPTZ; la UI muestra hora de Lima (America/Lima). Mientras se aloja en Vercel, la base está en Neon (una rama por ambiente y por PR); la CI usa PostgreSQL 18 en un contenedor de GitHub; sin Docker en local (decisión #2). |
+| Colas y tareas | Envíos de correo/WhatsApp, importaciones de Excel, exportaciones, sincronización Emifast, recordatorios y reportes programados, detrás de una interfaz propia de colas. En Vercel, Vercel Queues; al migrar a AWS, Redis + BullMQ (decisión #2, #98). |
+| Archivos | Almacenamiento privado (videos, PDF, SCORM, certificados, exportaciones). URLs firmadas de 15 minutos; nunca públicas. En Vercel, Vercel Blob privado; al migrar a AWS, Amazon S3 (decisión #2, #98). |
+| Correo y WhatsApp | Correo por un proveedor con API: Resend mientras se aloja en Vercel y Amazon SES al migrar a AWS (decisión #2, #98). Meta WhatsApp Cloud API (plantillas aprobadas). Ambos detrás de un servicio Notificaciones con reintentos. |
 | Autenticación | JWT de acceso (15 min) + refresh token rotativo (30 días) en cookie httpOnly. Contraseñas con argon2id. Verificación en dos pasos (2FA) por código de 6 dígitos o app autenticadora (TOTP). |
 | Multiempresa | Jerarquía aseguradora → empresa → sede. Toda tabla de negocio lleva empresa_id; un guard de NestJS filtra por el alcance del token y PostgreSQL aplica Row Level Security como segunda barrera. |
 
