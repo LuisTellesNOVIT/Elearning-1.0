@@ -1,0 +1,237 @@
+'use client';
+/**
+ * Marco común de los tres portales (T-09, #56): enlace para saltar al contenido, menú lateral
+ * con la marca (RN-ORG-07), barra superior con el título y, en el celular, el menú desplegable
+ * y el menú inferior del trabajador (como en el prototipo).
+ *
+ * En pantallas de menos de 768 px el menú lateral se oculta y lo abre el botón «Menú». Al abrirlo,
+ * el foco entra al menú y Tab no sale de él; se cierra con Escape, con el velo o al elegir una
+ * opción, y con Escape o el velo el foco vuelve al botón.
+ */
+import { useEffect, useId, useRef, useState } from 'react';
+import type { ComponentType, ReactNode } from 'react';
+import { Icono } from '../iconos.js';
+import type { EmpresaMarca, MarcaAseguradora } from '../marca.js';
+import { esRutaActiva, opcionesMenuInferior, type OpcionMenu, type Portal } from '../menus.js';
+import { Avatar, EnlaceSaltar } from './basicos.js';
+import { LogoAseguradora, MarcaPortal, PieOperador } from './marca-portal.js';
+
+/** Propiedades mínimas que recibe el componente de enlace (por defecto, `<a>`; en la web, `next/link`). */
+export interface PropsEnlace {
+  href: string;
+  className?: string;
+  'aria-current'?: 'page';
+  onClick?: () => void;
+  children: ReactNode;
+}
+
+export type ComponenteEnlace = ComponentType<PropsEnlace>;
+
+function EnlaceNativo({ children, ...resto }: PropsEnlace) {
+  return <a {...resto}>{children}</a>;
+}
+
+export interface UsuarioMarco {
+  nombre: string;
+  /** Rol o cargo que se muestra bajo el nombre, p. ej. «Operario de planta». */
+  detalle: string;
+}
+
+export interface MenuLateralProps {
+  opciones: readonly OpcionMenu[];
+  rutaActual: string;
+  Enlace?: ComponenteEnlace;
+  alElegir?: () => void;
+  etiqueta?: string;
+}
+
+export function MenuLateral({
+  opciones,
+  rutaActual,
+  Enlace = EnlaceNativo,
+  alElegir,
+  etiqueta = 'Menú principal',
+}: MenuLateralProps) {
+  return (
+    <nav aria-label={etiqueta} className="fs-menu">
+      <ul className="fs-menu__lista">
+        {opciones.map((opcion) => {
+          const activa = esRutaActiva(opcion.ruta, rutaActual);
+          return (
+            <li key={opcion.ruta}>
+              <Enlace
+                href={opcion.ruta}
+                className="fs-menu__opcion"
+                aria-current={activa ? 'page' : undefined}
+                onClick={alElegir}
+              >
+                <Icono nombre={opcion.icono} />
+                <span>{opcion.etiqueta}</span>
+              </Enlace>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}
+
+export interface MarcoPortalProps {
+  portal: Portal;
+  /** Opciones ya filtradas por permisos (`filtrarMenu`). */
+  opciones: readonly OpcionMenu[];
+  rutaActual: string;
+  /** Título de la pantalla; se muestra como encabezado principal (h1). */
+  titulo: string;
+  usuario: UsuarioMarco;
+  empresa?: EmpresaMarca | null;
+  aseguradora?: MarcaAseguradora;
+  Enlace?: ComponenteEnlace;
+  /** Acciones de la barra superior (buscador, notificaciones…). */
+  acciones?: ReactNode;
+  children: ReactNode;
+}
+
+export function MarcoPortal({
+  portal,
+  opciones,
+  rutaActual,
+  titulo,
+  usuario,
+  empresa,
+  aseguradora,
+  Enlace = EnlaceNativo,
+  acciones,
+  children,
+}: MarcoPortalProps) {
+  const [abierto, setAbierto] = useState(false);
+  const idMenu = useId();
+  const boton = useRef<HTMLButtonElement>(null);
+  const lateral = useRef<HTMLElement>(null);
+
+  function cerrar(devolverFoco: boolean) {
+    setAbierto(false);
+    if (devolverFoco) boton.current?.focus();
+  }
+
+  useEffect(() => {
+    if (!abierto) return;
+    const panel = lateral.current;
+    const enfocables = () =>
+      panel
+        ? Array.from(panel.querySelectorAll<HTMLElement>('a[href], button:not([disabled])'))
+        : [];
+    // Al abrir, el foco entra al menú; mientras está abierto, Tab no sale de él.
+    enfocables()[0]?.focus();
+
+    function alPresionarTecla(evento: globalThis.KeyboardEvent) {
+      if (evento.key === 'Escape') {
+        setAbierto(false);
+        boton.current?.focus();
+        return;
+      }
+      if (evento.key !== 'Tab') return;
+      const lista = enfocables();
+      const primero = lista[0];
+      const ultimo = lista[lista.length - 1];
+      if (!primero || !ultimo) return;
+      const activo = document.activeElement;
+      if (evento.shiftKey && (activo === primero || !panel?.contains(activo))) {
+        evento.preventDefault();
+        ultimo.focus();
+      } else if (!evento.shiftKey && (activo === ultimo || !panel?.contains(activo))) {
+        evento.preventDefault();
+        primero.focus();
+      }
+    }
+    document.addEventListener('keydown', alPresionarTecla);
+    return () => {
+      document.removeEventListener('keydown', alPresionarTecla);
+    };
+  }, [abierto]);
+
+  const inferior = portal === 'trabajador' ? opcionesMenuInferior(opciones) : [];
+
+  return (
+    <div className={`fs-marco fs-marco--${portal}`}>
+      <EnlaceSaltar />
+      <aside
+        ref={lateral}
+        id={idMenu}
+        className="fs-marco__lateral"
+        data-abierto={abierto}
+        aria-label="Menú del portal"
+      >
+        <MarcaPortal portal={portal} empresa={empresa} aseguradora={aseguradora} />
+        <MenuLateral
+          opciones={opciones}
+          rutaActual={rutaActual}
+          Enlace={Enlace}
+          alElegir={() => {
+            cerrar(false);
+          }}
+        />
+        <div className="fs-marco__usuario">
+          <Avatar nombre={usuario.nombre} />
+          <div>
+            <p className="fs-marco__usuario-nombre">{usuario.nombre}</p>
+            <p className="fs-marco__usuario-detalle">{usuario.detalle}</p>
+          </div>
+        </div>
+        <PieOperador />
+      </aside>
+      {abierto ? (
+        <div
+          className="fs-marco__velo"
+          aria-hidden="true"
+          onClick={() => {
+            cerrar(true);
+          }}
+        />
+      ) : null}
+      <div className="fs-marco__principal">
+        <header className="fs-marco__cabecera">
+          <button
+            ref={boton}
+            type="button"
+            className="fs-marco__boton-menu"
+            aria-expanded={abierto}
+            aria-controls={idMenu}
+            onClick={() => {
+              setAbierto((valor) => !valor);
+            }}
+          >
+            <Icono nombre={abierto ? 'cerrar' : 'menu'} tamano={20} />
+            <span>{abierto ? 'Cerrar menú' : 'Menú'}</span>
+          </button>
+          <span className="fs-marco__logo-movil">
+            <LogoAseguradora aseguradora={aseguradora} alto={24} />
+          </span>
+          <h1 className="fs-marco__titulo">{titulo}</h1>
+          {acciones ? <div className="fs-marco__acciones">{acciones}</div> : null}
+        </header>
+        <main id="contenido" tabIndex={-1} className="fs-marco__contenido">
+          {children}
+        </main>
+        {inferior.length > 0 ? (
+          <nav aria-label="Menú inferior" className="fs-menu-inferior">
+            <ul className="fs-menu-inferior__lista">
+              {inferior.map((opcion) => (
+                <li key={opcion.ruta}>
+                  <Enlace
+                    href={opcion.ruta}
+                    className="fs-menu-inferior__opcion"
+                    aria-current={esRutaActiva(opcion.ruta, rutaActual) ? 'page' : undefined}
+                  >
+                    <Icono nombre={opcion.icono} tamano={20} />
+                    <span>{opcion.etiquetaCorta}</span>
+                  </Enlace>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ) : null}
+      </div>
+    </div>
+  );
+}

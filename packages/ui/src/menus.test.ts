@@ -1,0 +1,179 @@
+import { describe, expect, it } from 'vitest';
+import {
+  esRutaActiva,
+  filtrarMenu,
+  menuAdmin,
+  menuConsola,
+  menuTrabajador,
+  nombresIconos,
+  opcionesMenuInferior,
+  type OpcionMenu,
+} from './index.js';
+
+/**
+ * Permisos de cada rol que usan los menús, según «Enums y catálogos» §4 (decisión #58).
+ * El supervisor no tiene `activacion.aprobar` por defecto, pero sí `activacion.ver`.
+ */
+const permisosPorRol = {
+  supervisor: ['tablero.ver', 'activacion.ver', 'usuario.ver', 'calificacion.ver', 'reporte.ver'],
+  admin_empresa: [
+    'tablero.ver',
+    'activacion.ver',
+    'usuario.ver',
+    'curso.gestionar',
+    'banco.gestionar',
+    'calificacion.ver',
+    'ruta.gestionar',
+    'automatizacion.gestionar',
+    'certificado.ver',
+    'reporte.ver',
+    'encuesta.ver_resultados',
+    'sso.gestionar',
+    'empresa.configurar',
+  ],
+  admin_aseguradora: [
+    'tablero.ver',
+    'activacion.ver',
+    'activacion.aseguradora',
+    'lead.gestionar',
+    'usuario.ver',
+    'calificacion.ver',
+    'reporte.ver',
+    'encuesta.ver_resultados',
+    'empresa.listar',
+    'empresa.configurar',
+  ],
+  superadmin: [
+    'tablero.ver',
+    'activacion.ver',
+    'activacion.aseguradora',
+    'lead.gestionar',
+    'usuario.ver',
+    'curso.gestionar',
+    'banco.gestionar',
+    'calificacion.ver',
+    'ruta.gestionar',
+    'automatizacion.gestionar',
+    'certificado.ver',
+    'reporte.ver',
+    'encuesta.ver_resultados',
+    'sso.gestionar',
+    'empresa.configurar',
+    'empresa.listar',
+    'integracion.gestionar',
+  ],
+};
+
+const etiquetas = (opciones: readonly OpcionMenu[]) => opciones.map((o) => o.etiqueta);
+
+describe('Menús de los tres portales (T-09 #56)', () => {
+  it('portal del trabajador: las opciones del prototipo, sin «Mi plan» (fuera de alcance)', () => {
+    expect(etiquetas(menuTrabajador)).toEqual([
+      'Inicio',
+      'Mis cursos',
+      'Catálogo',
+      'Comunidades',
+      'Certificados',
+      'Logros',
+      'Rutas',
+      'Mi rendimiento',
+      'Perfil',
+    ]);
+    expect(etiquetas(filtrarMenu('trabajador', []))).toEqual(etiquetas(menuTrabajador));
+  });
+
+  it('portal del admin: el menú de la sección 5 con «Activación» bajo Tablero (5.14)', () => {
+    expect(etiquetas(menuAdmin)).toEqual([
+      'Tablero',
+      'Activación',
+      'Leads',
+      'Usuarios',
+      'Cursos',
+      'Contenido SCORM',
+      'Banco de preguntas',
+      'Calificaciones',
+      'Rutas',
+      'Automatizaciones',
+      'Certificados',
+      'Reportes',
+      'Encuestas',
+      'Integraciones',
+      'Personalización',
+    ]);
+  });
+
+  it('consola: Clientes, Activación (6.6), Leads e Integraciones', () => {
+    expect(etiquetas(menuConsola)).toEqual(['Clientes', 'Activación', 'Leads', 'Integraciones']);
+  });
+
+  it('las rutas no se repiten y cada ícono existe', () => {
+    for (const menu of [menuTrabajador, menuAdmin, menuConsola]) {
+      const rutas = menu.map((o) => o.ruta);
+      expect(new Set(rutas).size).toBe(rutas.length);
+      for (const opcion of menu) expect(nombresIconos).toContain(opcion.icono);
+    }
+  });
+
+  it('nada de lo que está fuera de alcance aparece en los menús', () => {
+    const todas = [...menuTrabajador, ...menuAdmin, ...menuConsola].map((o) =>
+      o.etiqueta.toLowerCase(),
+    );
+    for (const prohibida of ['mi plan', 'licencias', 'pagos', 'planes', 'odoo', 'calendario']) {
+      expect(todas.some((e) => e.includes(prohibida))).toBe(false);
+    }
+  });
+});
+
+describe('Permisos por rol en los menús (Enums y catálogos §4)', () => {
+  it('admin_empresa: todo su menú salvo Leads, que es de la aseguradora', () => {
+    expect(etiquetas(filtrarMenu('admin', permisosPorRol.admin_empresa))).toEqual(
+      etiquetas(menuAdmin).filter((e) => e !== 'Leads'),
+    );
+  });
+
+  it('supervisor: solo lo que su sede le permite ver', () => {
+    expect(etiquetas(filtrarMenu('admin', permisosPorRol.supervisor))).toEqual([
+      'Tablero',
+      'Activación',
+      'Usuarios',
+      'Calificaciones',
+      'Reportes',
+    ]);
+  });
+
+  it('admin_aseguradora: consola sin Integraciones (solo el superadmin)', () => {
+    expect(etiquetas(filtrarMenu('consola', permisosPorRol.admin_aseguradora))).toEqual([
+      'Clientes',
+      'Activación',
+      'Leads',
+    ]);
+  });
+
+  it('superadmin: la consola completa', () => {
+    expect(etiquetas(filtrarMenu('consola', permisosPorRol.superadmin))).toEqual(
+      etiquetas(menuConsola),
+    );
+  });
+
+  it('sin permisos no hay opciones en el admin ni en la consola', () => {
+    expect(filtrarMenu('admin', [])).toEqual([]);
+    expect(filtrarMenu('consola', [])).toEqual([]);
+  });
+});
+
+describe('Menú inferior y opción activa', () => {
+  it('el menú inferior del trabajador tiene Inicio, Cursos, Comunidad y Perfil', () => {
+    expect(opcionesMenuInferior(menuTrabajador).map((o) => o.etiquetaCorta)).toEqual([
+      'Inicio',
+      'Cursos',
+      'Comunidad',
+      'Perfil',
+    ]);
+  });
+
+  it('marca activa la ruta exacta y sus subrutas, no las que solo empiezan igual', () => {
+    expect(esRutaActiva('/rutas', '/rutas')).toBe(true);
+    expect(esRutaActiva('/mis-cursos', '/mis-cursos/123')).toBe(true);
+    expect(esRutaActiva('/admin/rutas', '/admin/rutas-extra')).toBe(false);
+  });
+});

@@ -2,21 +2,41 @@
   "name": "@novit/ui",
   "version": "0.0.0",
   "private": true,
-  "description": "Marca FeSeguros y componentes de interfaz compartidos (los componentes llegan con el issue #56).",
+  "description": "Marca FeSeguros (color, Roboto y logos) y componentes de interfaz de los tres portales (#56).",
   "type": "module",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
-    }
+    },
+    "./estilos.css": "./src/estilos.css"
   },
+  "sideEffects": [
+    "*.css"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint .",
     "test": "vitest run"
   },
+  "dependencies": {
+    "@fontsource/roboto": "5.3.1"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
   "devDependencies": {
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.15",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "axe-core": "4.14.1",
+    "jsdom": "29.1.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "vitest": "5.1.2"
   }
 }
