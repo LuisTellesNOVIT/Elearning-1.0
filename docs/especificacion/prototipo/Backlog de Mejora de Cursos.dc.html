@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>window.__resources={};</script><script src="./lib/react.production.min.js"></script><script src="./lib/react-dom.production.min.js"></script><script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+doc-page:not(:defined){visibility:hidden}
+body{font-family:'Inter',system-ui,sans-serif;color:#102A43}
+h1,h2,h3{color:#102A43}
+a{color:#0081EB}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left}
+</style>
+<script src="./doc-page.js"></script>
+</helmet>
+<doc-page margin="0.7in" size="a4">
+  <div style="display:flex;align-items:center;gap:10px;padding:8px 0 10px;border-bottom:2px solid #0081EB;font-size:10px;color:#5A7184;margin-bottom:14px">
+    <div style="width:22px;height:22px;border-radius:6px;background:#102A43;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:9px">N</div>
+    <span style="font-weight:800;color:#102A43">NOVIT LEARNING</span>
+    <span style="margin-left:auto">Producto · Backlog de mejora de cursos</span>
+  </div>
+
+  <div style="font-size:11px;font-weight:800;letter-spacing:1.5px;color:#0081EB">BACKLOG DE PRODUCTO</div>
+  <h1 style="font-size:26px;font-weight:800;margin:6px 0 4px">Mejora de la experiencia de cursos</h1>
+  <div style="font-size:12px;color:#5A7184;margin-bottom:4px">Enfocado en trabajadores de todos los niveles: operarios, jefes y gerentes · sector industrial y minero · v1 · 24 jul 2026</div>
+  <p style="font-size:12.5px;color:#5A7184;line-height:1.6;text-wrap:pretty">Priorización sugerida por impacto en el alumno y en el cliente (empresa). Escala <strong>MoSCoW</strong>: Must (imprescindible), Should (importante), Could (deseable). Esfuerzo en puntos de historia (1 = bajo, 8 = alto).</p>
+
+  <h2 style="font-size:15px;font-weight:800;margin:20px 0 6px">Épica 1 · Contenido y aprendizaje</h2>
+  <table style="font-size:11px;break-inside:avoid">
+    <thead><tr style="border-bottom:2px solid #E4EAF2;color:#5A7184;font-size:9.5px;letter-spacing:.4px"><th style="padding:7px 8px">HISTORIA</th><th style="padding:7px 8px;width:70px">PRIOR.</th><th style="padding:7px 8px;width:52px">EST.</th></tr></thead>
+    <tbody>
+      <tr style="border-bottom:1px solid #F0F4F8"><td style="padding:8px">Video real por módulo (locución + subtítulos) reemplazando animaciones genéricas</td><td style="padding:8px;color:#C03840;font-weight:700">Must</td><td style="padding:8px">8</td></tr>
+      <tr style="border-bottom:1px solid #F0F4F8"><td style="padding:8px">Microlecciones de 3–5 min para consumo en obra desde el celular</td><td style="padding:8px;color:#C03840;font-weight:700">Must</td><td style="padding:8px">5</td></tr>
+      <tr style="border-bottom:1px solid #F0F4F8"><td style="padding:8px">Contenido descargable offline (zonas sin señal en unidad minera)</td><td style="padding:8px;color:#B45309;font-weight:700">Should</td><td style="padding:8px">5</td></tr>
+      <tr style="border-bottom:1px solid #F0F4F8"><td style="padding:8px">Versión de audio / lectura fácil para baja alfabetización digital</td><td style="padding:8px;color:#B45309;font-weight:700">Should</td><td style="padding:8px">3</td></tr>
+      <tr style="border-bottom:1px solid #F0F4F8"><td style="padding:8px">Casos y fotos reales del cliente en cada curso (contextualización)</td><td style="padding:8px;color:#0081EB;font-weight:700">Could</td><td style="padding:8px">3</td></tr>
+    </tbody>
+  </table>
+
+  <h2 style="font-size:15px;font-weight:800;margin:20px 0 6px">Épica 2 · Evaluación y certificación</h2>
+  <table style="font-size:11px;break-inside:avoid">
+    <thead><tr style="border-bottom:2px solid #E4EAF2;color:#5A7184;font-size:9.5px;letter-spacing:.4px"><th style="padding:7px 8px">HISTORIA</th><th style="padding:7px 8px;width:70px">PRIOR.</th><th style="padding:7px 8px;width:52px">EST.</th></tr></thead>
+    <tbody>
+      <tr style="border-bottom:1px solid #F0F4F8"><td style="padding:8px">Recertificación anual automática con recordatorio 30/15/7 días por WhatsApp</td><td style="padding:8px;color:#C03840;font-weight:700">Must</td><td style="padding:8px">5</td></tr>
+      <tr style="border-bottom:1px solid #F0F4F8"><td style="padding:8px">Banco de preguntas aleatorizado por curso (evita copia entre trabajadores)</td><td style="padding:8px;color:#C03840;font-weight:700">Must</td><td style="padding:8px">5</td></tr>
+      <tr style="border-bottom:1px solid #F0F4F8"><td style="padding:8px">Evaluación práctica con evidencia fotográfica (checklist de EPP en campo)</td><td style="padding:8px;color:#B45309;font-weight:700">Should</td><td style="padding:8px">8</td></tr>
+      <tr style="border-bottom:1px solid #F0F4F8"><td style="padding:8px">Reintentos con retroalimentación por pregunta fallada</td><td style="padding:8px;color:#B45309;font-weight:700">Should</td><td style="padding:8px">3</td></tr>
+      <tr style="border-bottom:1px solid #F0F4F8"><td style="padding:8px">Certificado con QR verificable y firma del responsable SST del cliente</td><td style="padding:8px;color:#0081EB;font-weight:700">Could</td><td style="padding:8px">3</td></tr>
+    </tbody>
+  </table>
+
+  <h2 style="font-size:15px;font-weight:800;margin:20px 0 6px">Épica 3 · Engagement y experiencia del alumno</h2>
+  <table style="font-size:11px;break-inside:avoid">
+    <thead><tr style="border-bottom:2px solid #E4EAF2;color:#5A7184;font-size:9.5px;letter-spacing:.4px"><th style="padding:7px 8px">HISTORIA</th><th style="padding:7px 8px;width:70px">PRIOR.</th><th style="padding:7px 8px;width:52px">EST.</th></tr></thead>
+    <tbody>
+      <tr style="border-bottom:1px solid #F0F4F8"><td style="padding:8px">Rutas con candados reales (curso se desbloquea al aprobar el previo)</td><td style="padding:8px;color:#C03840;font-weight:700">Must</td><td style="padding:8px">5</td></tr>
+      <tr style="border-bottom:1px solid #F0F4F8"><td style="padding:8px">Recordatorios de curso pendiente por WhatsApp y push</td><td style="padding:8px;color:#C03840;font-weight:700">Must</td><td style="padding:8px">3</td></tr>
+      <tr style="border-bottom:1px solid #F0F4F8"><td style="padding:8px">Gamificación: puntos, niveles e insignias por ruta completada</td><td style="padding:8px;color:#B45309;font-weight:700">Should</td><td style="padding:8px">5</td></tr>
+      <tr style="border-bottom:1px solid #F0F4F8"><td style="padding:8px">Foro / comunidad de dudas por curso moderado por el instructor</td><td style="padding:8px;color:#B45309;font-weight:700">Should</td><td style="padding:8px">5</td></tr>
+      <tr style="border-bottom:1px solid #F0F4F8"><td style="padding:8px">Cursos en vivo con inscripción, recordatorio y grabación posterior</td><td style="padding:8px;color:#0081EB;font-weight:700">Could</td><td style="padding:8px">8</td></tr>
+    </tbody>
+  </table>
+
+  <h2 style="font-size:15px;font-weight:800;margin:20px 0 6px">Épica 4 · Gestión y valor para el cliente</h2>
+  <table style="font-size:11px;break-inside:avoid">
+    <thead><tr style="border-bottom:2px solid #E4EAF2;color:#5A7184;font-size:9.5px;letter-spacing:.4px"><th style="padding:7px 8px">HISTORIA</th><th style="padding:7px 8px;width:70px">PRIOR.</th><th style="padding:7px 8px;width:52px">EST.</th></tr></thead>
+    <tbody>
+      <tr style="border-bottom:1px solid #F0F4F8"><td style="padding:8px">Constructor de cursos propio del cliente (subir PDF/PPT y armar evaluación)</td><td style="padding:8px;color:#C03840;font-weight:700">Must</td><td style="padding:8px">8</td></tr>
+      <tr style="border-bottom:1px solid #F0F4F8"><td style="padding:8px">Asignación masiva de cursos por cargo/área con fecha límite</td><td style="padding:8px;color:#C03840;font-weight:700">Must</td><td style="padding:8px">5</td></tr>
+      <tr style="border-bottom:1px solid #F0F4F8"><td style="padding:8px">Recomendador IA de cursos según rol y brechas de cumplimiento</td><td style="padding:8px;color:#B45309;font-weight:700">Should</td><td style="padding:8px">8</td></tr>
+      <tr style="border-bottom:1px solid #F0F4F8"><td style="padding:8px">Reportes SUNAFIL exportables (PDF/Excel) por sede, área y trabajador</td><td style="padding:8px;color:#B45309;font-weight:700">Should</td><td style="padding:8px">5</td></tr>
+      <tr style="border-bottom:1px solid #F0F4F8"><td style="padding:8px">Integración con planilla/RRHH para altas y bajas automáticas</td><td style="padding:8px;color:#0081EB;font-weight:700">Could</td><td style="padding:8px">8</td></tr>
+    </tbody>
+  </table>
+
+  <h2 style="font-size:15px;font-weight:800;margin:22px 0 8px;break-before:page">Roadmap sugerido por trimestre</h2>
+  <table style="font-size:11.5px;break-inside:avoid">
+    <thead><tr style="border-bottom:2px solid #E4EAF2;color:#5A7184;font-size:9.5px;letter-spacing:.4px"><th style="padding:8px">TRIMESTRE</th><th style="padding:8px">FOCO</th></tr></thead>
+    <tbody>
+      <tr style="border-bottom:1px solid #F0F4F8"><td style="padding:10px 8px;font-weight:800;color:#0081EB;white-space:nowrap">Q3 2026</td><td style="padding:10px 8px">Video real por módulo · microlecciones · recertificación anual con WhatsApp · candados de ruta</td></tr>
+      <tr style="border-bottom:1px solid #F0F4F8"><td style="padding:10px 8px;font-weight:800;color:#0081EB;white-space:nowrap">Q4 2026</td><td style="padding:10px 8px">Banco de preguntas aleatorizado · constructor de cursos del cliente · asignación masiva · reportes SUNAFIL</td></tr>
+      <tr style="border-bottom:1px solid #F0F4F8"><td style="padding:10px 8px;font-weight:800;color:#0081EB;white-space:nowrap">Q1 2027</td><td style="padding:10px 8px">Contenido offline · gamificación · foro por curso · recomendador IA</td></tr>
+      <tr style="border-bottom:1px solid #F0F4F8"><td style="padding:10px 8px;font-weight:800;color:#0081EB;white-space:nowrap">Q2 2027</td><td style="padding:10px 8px">Evaluación práctica con evidencia · cursos en vivo · integración con planilla/RRHH</td></tr>
+    </tbody>
+  </table>
+
+  <div style="margin-top:22px;padding:14px 16px;background:#F6F8FB;border-radius:10px;font-size:11px;color:#5A7184;break-inside:avoid">
+    <strong style="color:#102A43">Criterios de aceptación transversales.</strong> Cada historia debe: (1) funcionar en móvil y escritorio, (2) registrar avance por trabajador para el reporte del cliente, (3) considerar la <strong>recertificación anual</strong> de las evaluaciones de seguridad, y (4) generar evidencia exportable para auditoría SUNAFIL.
+  </div>
+
+  <div style="display:flex;padding:12px 0 0;margin-top:20px;border-top:1px solid #E4EAF2;font-size:9px;color:#8FA6BC">
+    <span>NOVIT Learning · Backlog de mejora de cursos</span>
+    <span style="margin-left:auto">Documento de trabajo · sujeto a priorización con el cliente</span>
+  </div>
+</doc-page>
+</x-dc>
+</body>
+</html>

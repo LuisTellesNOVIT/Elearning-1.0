@@ -1,0 +1,1214 @@
+# Modelo de datos
+
+NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
+
+15 módulos y 81 tablas en PostgreSQL 18 (Prisma). Cada módulo corresponde a un módulo de NestJS.
+
+## 1. Stack
+
+| Capa | Decisión |
+| --- | --- |
+| Frontend | Next.js 16.5.1 (App Router) + React 19.3.1 + TypeScript, la última versión estable (decisión #1). PWA instalable con service worker para descarga offline de lecciones. UI en español (es-PE). |
+| Backend | NestJS 12.6.3 + TypeScript sobre Node.js 24, la última versión estable (decisión #1). API REST /v1 con OpenAPI 3 generado desde los DTO (class-validator). Módulos Nest = módulos de este documento. |
+| Base de datos | PostgreSQL 18 (decisión #1). ORM Prisma 7. Migraciones versionadas. Zona horaria del servidor UTC; fechas en TIMESTAMPTZ; la UI muestra hora de Lima (America/Lima). Mientras se aloja en Vercel, la base está en Neon (una rama por ambiente y por PR); la CI usa PostgreSQL 18 en un contenedor de GitHub; sin Docker en local (decisión #2). |
+| Colas y tareas | Envíos de correo/WhatsApp, importaciones de Excel, exportaciones, sincronización Emifast, recordatorios y reportes programados, detrás de una interfaz propia de colas. En Vercel, Vercel Queues; al migrar a AWS, Redis 7 + BullMQ (decisión #2, #98). |
+| Archivos | Almacenamiento privado (videos, PDF, SCORM, certificados, exportaciones). URLs firmadas de 15 minutos; nunca públicas. En Vercel, Vercel Blob privado; al migrar a AWS, Amazon S3 (decisión #2, #98). |
+| Correo y WhatsApp | Correo por un proveedor con API: Resend mientras se aloja en Vercel y Amazon SES al migrar a AWS (decisión #2, #98). Meta WhatsApp Cloud API (plantillas aprobadas). Ambos detrás de un servicio Notificaciones con reintentos. |
+| Autenticación | JWT de acceso (15 min) + refresh token rotativo (30 días) en cookie httpOnly. Contraseñas con argon2id. Verificación en dos pasos (2FA) por código de 6 dígitos o app autenticadora (TOTP). |
+| Multiempresa | Jerarquía aseguradora → empresa → sede. Toda tabla de negocio lleva empresa_id; un guard de NestJS filtra por el alcance del token y PostgreSQL aplica Row Level Security como segunda barrera. |
+
+## 2. Convenciones
+
+- Toda tabla tiene id UUID (PK, gen_random_uuid()), creado_en y actualizado_en TIMESTAMPTZ NOT NULL DEFAULT now(); se omiten abajo salvo cuando aportan significado.
+- Borrado lógico con eliminado_en TIMESTAMPTZ NULL en las tablas marcadas «borrado lógico»; las consultas por defecto excluyen eliminados.
+- Nombres en snake_case, en español, en singular. Las claves foráneas se llaman <tabla>_id y tienen índice.
+- Los enum se crean como tipos ENUM de PostgreSQL con los valores del documento «Enums y catálogos».
+- Notas de 0 a 20 en NUMERIC(4,1). Porcentajes en NUMERIC(5,2) de 0 a 100. Montos no aplican en esta versión.
+- Textos visibles al usuario en VARCHAR con largo máximo; textos largos en TEXT. Correos siempre en minúscula.
+- Credenciales y tokens de integración se guardan cifrados (AES-256-GCM, clave en KMS); nunca se devuelven completos por la API.
+
+## 3. Fuera de alcance (no construir)
+
+- licencia, plan, suscripcion, pago, comprobante (licencias y planes personales B2C)
+- tarea_par, rubrica, entrega_par, revision_par (evaluación entre pares)
+- meta_semanal, plan personal («Mi plan») y calendario
+- transcripción/tutor con IA, generación de preguntas con IA
+- sincronización con Odoo
+- «Entrar como soporte», planes, renovaciones y pagos en la consola de clientes (decisión #45)
+- sesiones en vivo (leccion_tipo sesion_vivo) (decisión #18) y portal público de FeSeguros (solo el formulario insertable, decisión #46)
+
+## 4. Módulos y tablas
+
+Columnas: campo · tipo · llave (PK, FK, UQ, IX) · nulo (S/N) · notas.
+
+### 4.1 Organización e identidad
+
+Estructura multiempresa: la aseguradora (FeSeguros) agrupa a sus empresas cliente; cada empresa tiene sedes, áreas, puestos y usuarios. Incluye roles, permisos y acceso.
+
+#### `aseguradora` — Aseguradora partner
+
+Partner que distribuye la plataforma a sus asegurados. Hoy: FeSeguros. Define la marca del portal y recibe los leads.
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `id` | UUID | PK | N |  |
+| `razon_social` | VARCHAR(150) |  | N | p. ej. FeSeguros S.A. |
+| `ruc` | CHAR(11) | UQ | N | RUC de 11 dígitos (RN-ORG-01). |
+| `nombre_portal` | VARCHAR(80) |  | N | Nombre visible: «Escuela de Prevención». |
+| `dominio` | VARCHAR(120) | UQ | N | Subdominio del portal, p. ej. escuela.fesegurosperu.com. |
+| `logo_url` | TEXT |  | N | Logo a color; también logo_blanco_url. |
+| `color_primario` | CHAR(7) |  | N | Hex, p. ej. #287DA1. |
+| `whatsapp_soporte` | VARCHAR(15) |  | S | Número de ayuda que se muestra en el login. |
+| `curso_base_id` | UUID | FK | S | → curso del catálogo general en el que se matricula a todo trabajador que llega de Emifast o por solicitud (RN-ACT-01, RN-ACT-10). En el piloto, «Seguridad y Salud en el Trabajo (SST)» (decisión #16). |
+| `estado` | enum aseguradora_estado |  | N | activa · suspendida. |
+
+#### `empresa` — Empresa cliente
+
+Empresa asegurada que capacita a sus trabajadores. Unidad de aislamiento de datos (multi-tenant). · borrado lógico
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `aseguradora_id` | UUID | FK | N | → aseguradora. |
+| `razon_social` | VARCHAR(150) |  | N |  |
+| `ruc` | CHAR(11) | UQ | N | Único en toda la plataforma (RN-ORG-01). |
+| `rubro` | enum empresa_rubro |  | N | mineria · construccion · industria · servicios · otro. |
+| `nro_poliza_sctr` | VARCHAR(30) | IX | S | Póliza SCTR vigente traída de Emifast. |
+| `origen` | enum empresa_origen |  | N | manual · emifast · lead (RN-INT-12). |
+| `emifast_id` | VARCHAR(40) | UQ | S | Id de la empresa en Emifast. |
+| `estado` | enum empresa_estado | IX | N | activa · suspendida · baja. |
+| `logo_url` | TEXT |  | S | Logo propio (Personalización). |
+| `nombre_portal` | VARCHAR(60) |  | S | Nombre visible del portal de la empresa; se muestra como texto secundario bajo «Escuela de Prevención». Vacío = razón social (RN-ORG-07, decisión #42). |
+| `nota_minima` | NUMERIC(4,1) |  | N | Default 14.0 (RN-EVA-04). |
+| `vigencia_certificado_meses` | SMALLINT |  | N | Default 12 (RN-CER-02). |
+| `alerta_vencimiento_dias` | SMALLINT |  | N | Default 30. |
+
+#### `sede` — Sede / centro de trabajo
+
+Obra, planta, mina u oficina de la empresa. · borrado lógico
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `empresa_id` | UUID | FK | N | → empresa. |
+| `nombre` | VARCHAR(80) |  | N | Único dentro de la empresa (RN-ORG-04). |
+| `region` | VARCHAR(40) |  | S | Departamento del Perú. |
+| `direccion` | VARCHAR(200) |  | S |  |
+| `activa` | BOOLEAN |  | N | Default true. |
+
+#### `area` — Área
+
+Unidad organizativa: Operaciones, Mantenimiento, Administración.
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `empresa_id` | UUID | FK | N |  |
+| `nombre` | VARCHAR(80) |  | N | Único dentro de la empresa. |
+
+#### `puesto` — Puesto / cargo
+
+Cargo del trabajador. Determina rutas y cursos obligatorios (RN-RUT-02).
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `empresa_id` | UUID | FK | N |  |
+| `nombre` | VARCHAR(80) |  | N | p. ej. Operario de planta, Jefe de obra, Gerente. |
+| `nivel` | enum puesto_nivel |  | N | operativo · supervision · jefatura · gerencia. |
+| `alto_riesgo` | BOOLEAN |  | N | Si true, exige cursos de alto riesgo. |
+
+#### `usuario` — Usuario
+
+Toda persona con acceso: trabajador de cualquier nivel (operario, jefe, gerente) o administrador. · borrado lógico
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `empresa_id` | UUID | FK | S | → empresa. Nulo solo para superadmin y admin_aseguradora. |
+| `aseguradora_id` | UUID | FK | S | Para admin_aseguradora. |
+| `sede_id` | UUID | FK | S | → sede. |
+| `area_id` | UUID | FK | S | → area. |
+| `puesto_id` | UUID | FK | S | → puesto. |
+| `tipo_documento` | enum tipo_documento |  | N | dni · ce · pasaporte. |
+| `nro_documento` | VARCHAR(12) | UQ | N | UQ (empresa_id, tipo_documento, nro_documento): único por empresa y tipo de documento, no en toda la plataforma; la misma persona puede tener una cuenta separada en cada empresa (RN-USR-01, decisión #4). DNI = 8 dígitos. |
+| `nombres` | VARCHAR(80) |  | N |  |
+| `apellido_paterno` | VARCHAR(40) |  | N | Primer apellido. |
+| `apellido_materno` | VARCHAR(40) |  | S | Segundo apellido. Se usa para verificar la identidad en la autoactivación (RN-ACT-04). |
+| `email` | VARCHAR(120) | UQ | S | Minúscula; opcional para operarios (ingresan con documento) (RN-USR-03). Índice único parcial: único en la plataforma solo para las cuentas que ingresan con correo y contraseña (pin_hash nulo); las cuentas autoactivadas con DNI + PIN, aunque luego reciban el rol supervisor o admin_empresa, pueden compartir el correo hasta en 2 cuentas (RN-ACT-05) (decisiones #5 y #110). |
+| `celular` | VARCHAR(15) | IX | S | Formato E.164 +519XXXXXXXX (RN-USR-04). |
+| `correo_verificado_en` | TIMESTAMPTZ |  | S | Fecha en que validó el código enviado a su correo en la autoactivación (RN-ACT-06). |
+| `acepta_whatsapp` | BOOLEAN |  | N | Consentimiento para recibir WhatsApp (RN-NOT-05). |
+| `fecha_aceptacion_whatsapp` | TIMESTAMPTZ |  | S |  |
+| `whatsapp_registrado_por` | UUID | FK | S | → usuario que registró el consentimiento: el admin en el alta o en el Excel, o el propio trabajador en su perfil (RN-NOT-05, decisión #12). |
+| `password_hash` | TEXT |  | S | argon2id. Nulo si solo entra con SSO o con PIN. |
+| `pin_hash` | TEXT |  | S | PIN de 6 dígitos con argon2id; para trabajadores autoactivados (RN-ACT-07). |
+| `totp_secreto` | TEXT |  | S | Secreto de la app autenticadora, cifrado. El superadmin lo registra con un QR en su primer ingreso (RN-SEG-04, decisión #7). |
+| `codigos_recuperacion` | JSONB |  | S | 10 códigos de recuperación de un solo uso, guardados con hash (argon2id); se entregan al registrar la app autenticadora y el código usado deja de valer (RN-SEG-04, decisión #7). |
+| `debe_cambiar_password` | BOOLEAN |  | N | true en el primer ingreso. |
+| `estado` | enum usuario_estado | IX | N | pre_matriculado · invitado · activo · bloqueado · inactivo. |
+| `origen` | enum usuario_origen |  | N | manual · importacion · emifast · sso · solicitud. |
+| `intentos_fallidos` | SMALLINT |  | N | Bloqueo temporal al llegar a 5 (RN-SEG-03). |
+| `bloqueado_hasta` | TIMESTAMPTZ |  | S |  |
+| `ultimo_acceso` | TIMESTAMPTZ |  | S |  |
+| `idioma` | enum idioma |  | N | es · qu. Default es. La interfaz queda solo en español; qu se usa para subtítulos (decisión #47). |
+
+#### `rol` — Rol
+
+Roles del sistema (no editables) y roles personalizados por empresa.
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `empresa_id` | UUID | FK | S | Nulo = rol del sistema. |
+| `clave` | VARCHAR(40) | UQ | N | trabajador · supervisor · admin_empresa · admin_aseguradora · superadmin. |
+| `nombre` | VARCHAR(60) |  | N |  |
+| `es_sistema` | BOOLEAN |  | N |  |
+
+#### `permiso` — Permiso
+
+Acción concreta (catálogo cerrado del sistema).
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `clave` | VARCHAR(60) | UQ | N | p. ej. banco.importar, calificacion.exportar. |
+| `modulo` | VARCHAR(30) |  | N |  |
+| `descripcion` | VARCHAR(200) |  | N |  |
+
+#### `rol_permiso` — Permiso de rol
+
+Relación N:M rol–permiso.
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `rol_id` | UUID | FK | N |  |
+| `permiso_id` | UUID | FK | N | PK compuesta (rol_id, permiso_id). |
+
+#### `usuario_rol` — Rol de usuario
+
+Roles asignados a un usuario, con alcance opcional por sede. Un supervisor o admin que también se capacita lleva además el rol trabajador; los permisos se suman (decisión #58).
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `usuario_id` | UUID | FK | N |  |
+| `rol_id` | UUID | FK | N |  |
+| `sede_id` | UUID | FK | S | Nulo = toda la empresa (RN-SEG-08). Obligatorio para el rol supervisor (decisión #58). |
+| `aprueba_activacion` | BOOLEAN |  | N | Default false. Solo para el rol supervisor: el admin_empresa lo habilita a cada supervisor por separado para aprobar solicitudes de acceso (activacion.aprobar); cada cambio queda auditado (RN-ACT-10, decisión #58). |
+
+#### `codigo_verificacion` — Código de verificación (2FA)
+
+Código de un solo uso enviado por correo o WhatsApp al iniciar sesión.
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `usuario_id` | UUID | FK | N |  |
+| `canal` | enum canal_2fa |  | N | correo · whatsapp · app. |
+| `codigo_hash` | TEXT |  | N | Hash del código de 6 dígitos; nunca en claro. |
+| `expira_en` | TIMESTAMPTZ |  | N | creado_en + 5 min (RN-SEG-05). |
+| `intentos` | SMALLINT |  | N | Máx. 3 (RN-SEG-06). |
+| `usado_en` | TIMESTAMPTZ |  | S |  |
+
+#### `dispositivo_confiable` — Dispositivo recordado
+
+Dispositivo que no pide 2FA por 30 días.
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `usuario_id` | UUID | FK | N |  |
+| `huella` | VARCHAR(128) | IX | N | Hash de user-agent + id de dispositivo. |
+| `expira_en` | TIMESTAMPTZ |  | N | +30 días (RN-SEG-07). |
+| `ultimo_uso` | TIMESTAMPTZ |  | S |  |
+
+#### `sesion_acceso` — Sesión
+
+Refresh tokens emitidos; permite cerrar sesión en todos los dispositivos.
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `usuario_id` | UUID | FK | N |  |
+| `refresh_hash` | TEXT | UQ | N |  |
+| `ip` | INET |  | S |  |
+| `user_agent` | VARCHAR(300) |  | S |  |
+| `expira_en` | TIMESTAMPTZ |  | N |  |
+| `revocada_en` | TIMESTAMPTZ |  | S |  |
+
+### 4.2 Catálogo y contenido
+
+Cursos → módulos → lecciones, con recursos, videos con subtítulos y paquetes SCORM. Los cursos pueden ser del catálogo general NOVIT o propios de la empresa.
+
+#### `categoria` — Categoría
+
+Temática del curso: Seguridad, Salud, Emergencias, Cumplimiento.
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `nombre` | VARCHAR(60) | UQ | N |  |
+| `orden` | SMALLINT |  | N |  |
+
+#### `curso` — Curso
+
+Unidad de capacitación con evaluación final y certificado. · borrado lógico
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `empresa_id` | UUID | FK | S | Nulo = curso del catálogo general (visible para todas las empresas). |
+| `categoria_id` | UUID | FK | N |  |
+| `codigo` | VARCHAR(6) | UQ | N | 2 a 6 caracteres A-Z0-9 en mayúsculas (SST, EPP, ALT, LOTO, INC, RCP). Único entre el catálogo general y los cursos de cada empresa: índice único parcial (codigo) WHERE empresa_id IS NULL, índice único (empresa_id, codigo) y la API rechaza en una empresa un código del catálogo general. No cambia una vez publicado (RN-CUR-08, decisión #15). |
+| `titulo` | VARCHAR(120) |  | N | Único por empresa (RN-CUR-01). |
+| `descripcion` | TEXT |  | N |  |
+| `portada_url` | TEXT |  | N | Foto real 16:9 (RN-CUR-03). |
+| `duracion_min` | SMALLINT |  | N | Suma de lecciones; recalculada al publicar. |
+| `nivel` | enum curso_nivel |  | N | basico · intermedio · avanzado. |
+| `obligatorio` | BOOLEAN |  | N | Obligatorio para los puestos asignados. |
+| `alto_riesgo` | BOOLEAN |  | N | Trabajos en altura, LOTO, espacios confinados… |
+| `estado` | enum curso_estado | IX | N | borrador · publicado · archivado. |
+| `version` | SMALLINT |  | N | Se incrementa al republicar con cambios de contenido. Cada matrícula guarda la suya en matricula.version_curso (RN-CUR-05, decisión #23). |
+| `publicado_en` | TIMESTAMPTZ |  | S |  |
+
+#### `modulo` — Módulo
+
+Agrupa lecciones dentro de un curso.
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `curso_id` | UUID | FK | N |  |
+| `titulo` | VARCHAR(120) |  | N |  |
+| `orden` | SMALLINT |  | N | Único dentro del curso. |
+
+#### `leccion` — Lección
+
+Unidad mínima de contenido.
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `modulo_id` | UUID | FK | N |  |
+| `titulo` | VARCHAR(120) |  | N |  |
+| `tipo` | enum leccion_tipo |  | N | video · pdf · presentacion · texto · scorm · enlace · sesion_vivo. sesion_vivo queda fuera de esta versión y no aparece en el editor (decisión #18). |
+| `duracion_min` | SMALLINT |  | N |  |
+| `orden` | SMALLINT |  | N |  |
+| `recurso_id` | UUID | FK | S | → recurso principal (video, pdf, presentacion, scorm). |
+| `contenido_texto` | TEXT |  | S | Solo tipo texto: HTML saneado con lista blanca de etiquetas, hasta 50,000 caracteres (RN-CUR-09, decisión #17). |
+| `url` | TEXT |  | S | Solo tipo enlace: https obligatorio (RN-CUR-09, decisión #17). |
+| `permite_offline` | BOOLEAN |  | N | Descargable en la PWA (RN-PRO-07). |
+| `hash_contenido` | CHAR(64) |  | N | Huella del contenido de la lección. Al publicar una versión nueva, si no cambió se conserva el avance (RN-CUR-05, decisión #23). |
+
+#### `leccion_material` — Material de la lección
+
+Imágenes, archivos y PDF de apoyo de una lección; se muestran en «Materiales» del reproductor (RN-CUR-09, decisión #17).
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `leccion_id` | UUID | FK | N | → leccion. |
+| `recurso_id` | UUID | FK | N | → recurso. |
+| `orden` | SMALLINT |  | N | Único dentro de la lección. |
+| `nombre` | VARCHAR(200) |  | N | Nombre visible del material. |
+
+#### `recurso` — Recurso / archivo
+
+Archivo almacenado en S3.
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `empresa_id` | UUID | FK | S |  |
+| `tipo` | enum recurso_tipo |  | N | video · pdf · imagen · scorm · otro. |
+| `s3_key` | TEXT | UQ | N |  |
+| `nombre` | VARCHAR(200) |  | N |  |
+| `mime` | VARCHAR(100) |  | N |  |
+| `bytes` | BIGINT |  | N | Límite por tipo (RN-CUR-06). |
+| `duracion_seg` | INTEGER |  | S | Solo video. |
+
+#### `subtitulo` — Subtítulos
+
+Pista de subtítulos (WebVTT) y transcripción de un video.
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `recurso_id` | UUID | FK | N |  |
+| `idioma` | enum idioma |  | N |  |
+| `vtt_key` | TEXT |  | N |  |
+| `transcripcion` | TEXT |  | S | Texto plano para «Ver transcripción». |
+
+#### `paquete_scorm` — Paquete SCORM
+
+Curso externo SCORM 1.2 / 2004 subido como ZIP.
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `recurso_id` | UUID | FK | N |  |
+| `version_scorm` | enum scorm_version |  | N | 1.2 · 2004 (3.ª y 4.ª edición). Sin xAPI ni cmi5 (RN-CUR-10, decisión #19). |
+| `punto_entrada` | TEXT |  | N | Del imsmanifest.xml. |
+| `estado` | enum scorm_estado |  | N | procesando · listo · error. |
+| `error` | TEXT |  | S |  |
+
+### 4.3 Rutas de aprendizaje
+
+Secuencias de cursos asignadas por puesto, con prerrequisitos.
+
+#### `ruta` — Ruta
+
+Conjunto ordenado de cursos para un perfil.
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `empresa_id` | UUID | FK | N |  |
+| `nombre` | VARCHAR(100) |  | N |  |
+| `descripcion` | TEXT |  | S |  |
+| `estado` | enum ruta_estado |  | N | borrador · activa · archivada. |
+
+#### `ruta_curso` — Curso de la ruta
+
+Curso dentro de la ruta.
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `ruta_id` | UUID | FK | N |  |
+| `curso_id` | UUID | FK | N |  |
+| `orden` | SMALLINT |  | N |  |
+| `prerrequisito_curso_id` | UUID | FK | S | Debe estar aprobado antes (RN-RUT-04). |
+
+#### `ruta_asignacion` — Asignación de ruta
+
+Quién debe seguir la ruta: por puesto, área, sede o persona.
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `ruta_id` | UUID | FK | N |  |
+| `tipo` | enum asignacion_tipo |  | N | puesto · area · sede · usuario. |
+| `objetivo_id` | UUID |  | N | Id del puesto/área/sede/usuario. |
+| `plazo_dias` | SMALLINT |  | S | Días para completar desde la asignación. |
+
+### 4.4 Matrícula y progreso
+
+Inscripción del trabajador a un curso, avance por lección, notas personales y reseñas.
+
+#### `matricula` — Matrícula
+
+Relación trabajador–curso. Una sola matrícula activa por trabajador y curso (RN-PRO-01).
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `empresa_id` | UUID | FK | N |  |
+| `usuario_id` | UUID | FK | N |  |
+| `curso_id` | UUID | FK | N |  |
+| `origen` | enum matricula_origen |  | N | ruta · admin · autoinscripcion · emifast · recertificacion. autoinscripcion: el trabajador se inscribe solo con POST /me/matriculas (RN-PRO-10, decisión #20). |
+| `estado` | enum matricula_estado | IX | N | no_iniciado · en_curso · completado · aprobado · desaprobado · vencido · cerrado. cerrado: baja del trabajador (RN-USR-06, decisión #10). |
+| `avance_pct` | NUMERIC(5,2) |  | N | 0–100 (RN-PRO-03). |
+| `fecha_limite` | DATE |  | S |  |
+| `nota_minima` | NUMERIC(4,1) |  | N | Copia al crear la matrícula: empresa.nota_minima en cursos del catálogo general y evaluacion.nota_minima en cursos propios. Un cambio posterior no afecta a quien ya está cursando (RN-EVA-04, decisión #21). |
+| `version_curso` | SMALLINT |  | N | Versión del curso con la que cursa (RN-CUR-05, decisión #23). |
+| `iniciado_en` | TIMESTAMPTZ |  | S |  |
+| `completado_en` | TIMESTAMPTZ |  | S | Todas las lecciones vistas. |
+| `nota_final` | NUMERIC(4,1) |  | S | Nota de la evaluación final (RN-EVA-08). |
+| `intentos_usados` | SMALLINT |  | N |  |
+
+#### `progreso_leccion` — Progreso de lección
+
+Avance granular por lección; UQ (matricula_id, leccion_id).
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `matricula_id` | UUID | FK | N |  |
+| `leccion_id` | UUID | FK | N |  |
+| `estado` | enum progreso_estado |  | N | pendiente · en_curso · completada. |
+| `posicion_seg` | INTEGER |  | N | Último segundo visto del video (reanudar). |
+| `pct_visto` | NUMERIC(5,2) |  | N | Se completa al 90 % (RN-PRO-02). |
+| `completada_en` | TIMESTAMPTZ |  | S | En lecciones de tipo enlace registra cuándo lo abrió (RN-PRO-02, decisión #18). |
+
+#### `scorm_ejecucion` — Estado de ejecución SCORM
+
+Datos del paquete SCORM de una lección para retomarlo donde quedó. UQ (matricula_id, leccion_id). El puntaje interno se guarda solo como dato: no cuenta para la nota ni para aprobar (RN-CUR-10, decisión #19).
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `matricula_id` | UUID | FK | N | → matricula. |
+| `leccion_id` | UUID | FK | N | → leccion. |
+| `lesson_location` | TEXT |  | S | cmi.core.lesson_location (1.2) o cmi.location (2004). |
+| `suspend_data` | TEXT |  | S | cmi.suspend_data. |
+| `completion_status` | VARCHAR(20) |  | S | cmi.completion_status (en 1.2, cmi.core.lesson_status). Decide si la lección se completa (RN-PRO-02). |
+| `success_status` | VARCHAR(20) |  | S | cmi.success_status. Solo informativo. |
+| `score_raw` | NUMERIC(7,2) |  | S | Puntaje interno del paquete. Solo informativo. |
+| `total_time` | VARCHAR(30) |  | S | Tiempo acumulado que informa el paquete. |
+| `actualizado_en` | TIMESTAMPTZ |  | N | Último guardado del paquete. |
+
+#### `nota_personal` — Nota del trabajador
+
+Apuntes privados; pueden anclarse a un minuto del video.
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `usuario_id` | UUID | FK | N |  |
+| `leccion_id` | UUID | FK | N |  |
+| `segundo` | INTEGER |  | S | Nulo = nota general de la lección. |
+| `texto` | VARCHAR(1000) |  | N |  |
+
+#### `resena_curso` — Reseña
+
+Valoración pública del curso (estrellas + comentario).
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `usuario_id` | UUID | FK | N |  |
+| `curso_id` | UUID | FK | N | UQ (usuario_id, curso_id) (RN-PRO-09). |
+| `estrellas` | SMALLINT |  | N | 1–5. |
+| `comentario` | VARCHAR(600) |  | S |  |
+| `estado` | enum resena_estado |  | N | publicada · oculta (moderación). |
+
+### 4.5 Banco de preguntas y evaluación
+
+Cada curso tiene su banco de preguntas. La evaluación final sortea N preguntas del banco en cada intento. Los bancos se crean a mano o se importan desde Excel.
+
+#### `banco_preguntas` — Banco de preguntas
+
+Banco asociado a un curso: cada curso tiene un solo banco. El del curso propio es de su empresa y el del curso del catálogo general es el banco único de NOVIT; ninguna empresa crea un banco propio para un curso general (RN-BAN-01, decisión #21).
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `empresa_id` | UUID | FK | S | Nulo = banco del catálogo general. |
+| `curso_id` | UUID | FK | N | UQ (curso_id): un solo banco por curso. empresa_id es el de su curso: nulo en un curso del catálogo general, cuya empresa no tiene banco propio (RN-BAN-01, decisión #21). |
+| `nombre` | VARCHAR(120) |  | N | Por defecto el título del curso. |
+
+#### `pregunta` — Pregunta
+
+Pregunta reutilizable del banco. · borrado lógico
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `banco_id` | UUID | FK | N |  |
+| `tipo` | enum pregunta_tipo |  | N | unica · multiple · verdadero_falso. |
+| `dificultad` | enum dificultad |  | N | facil · media · dificil. |
+| `enunciado` | VARCHAR(500) |  | N | Único dentro del banco, sin distinguir mayúsculas (RN-BAN-05). |
+| `retroalimentacion` | VARCHAR(500) |  | S | Se muestra al trabajador al terminar el intento. |
+| `origen` | enum pregunta_origen |  | N | manual · importacion. |
+| `importacion_id` | UUID | FK | S | → importacion_banco. |
+
+#### `alternativa` — Alternativa
+
+Opción de respuesta. 3–4 por pregunta; 2 fijas en V/F (RN-BAN-03).
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `pregunta_id` | UUID | FK | N |  |
+| `letra` | CHAR(1) |  | N | A · B · C · D. |
+| `texto` | VARCHAR(250) |  | N |  |
+| `es_correcta` | BOOLEAN |  | N |  |
+
+#### `importacion_banco` — Importación desde Excel
+
+Carga de preguntas con la plantilla .xlsx oficial.
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `banco_id` | UUID | FK | N |  |
+| `usuario_id` | UUID | FK | N | Quién importó. |
+| `archivo_key` | TEXT |  | N | Archivo original en S3. |
+| `estado` | enum importacion_estado |  | N | validando · lista · importada · fallida · cancelada. |
+| `filas_total` | INTEGER |  | N |  |
+| `filas_validas` | INTEGER |  | N |  |
+| `filas_error` | INTEGER |  | N |  |
+| `filas_repetidas` | INTEGER |  | N |  |
+| `politica_repetidas` | enum politica_repetidas |  | N | omitir · reemplazar. |
+
+#### `importacion_fila` — Fila de importación
+
+Resultado de validar cada fila del Excel.
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `importacion_id` | UUID | FK | N |  |
+| `nro_fila` | INTEGER |  | N | Fila del Excel (desde 2). |
+| `datos` | JSONB |  | N | Valores leídos. |
+| `estado` | enum fila_estado |  | N | valida · repetida · error. |
+| `errores` | JSONB |  | S | [{columna, codigo, mensaje}] (RN-BAN-10). |
+
+#### `evaluacion` — Evaluación final
+
+Configuración del examen final de un curso. La de un curso del catálogo general es de NOVIT y solo la edita el superadmin (decisión #21).
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `curso_id` | UUID | FK | N | UQ: una evaluación final por curso. |
+| `banco_id` | UUID | FK | N | → banco_preguntas. |
+| `cantidad_sorteo` | SMALLINT |  | N | Preguntas por intento; ≤ preguntas del banco (RN-EVA-01). |
+| `nota_minima` | NUMERIC(4,1) |  | N | Default empresa.nota_minima (14). Solo se usa en cursos propios de la empresa; se copia en matricula.nota_minima (decisión #21). |
+| `intentos_max` | SMALLINT |  | N | Default 3 (RN-EVA-05). |
+| `espera_horas` | SMALLINT |  | N | Entre intentos; default 24. |
+| `tiempo_limite_min` | SMALLINT |  | S | Nulo = sin límite. |
+| `mostrar_respuestas` | BOOLEAN |  | N | Muestra correctas al terminar. |
+
+#### `intento` — Intento
+
+Rendición de la evaluación por un trabajador.
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `evaluacion_id` | UUID | FK | N |  |
+| `matricula_id` | UUID | FK | N |  |
+| `nro` | SMALLINT |  | N | 1..intentos_max. |
+| `preguntas_sorteadas` | JSONB |  | N | Ids y orden de preguntas y alternativas (RN-EVA-02). |
+| `estado` | enum intento_estado |  | N | en_curso · enviado · expirado · anulado. enviado y expirado consumen intento; anulado no (RN-EVA-05, decisión #22). |
+| `iniciado_en` | TIMESTAMPTZ |  | N |  |
+| `enviado_en` | TIMESTAMPTZ |  | S |  |
+| `nota` | NUMERIC(4,1) |  | S | 0–20 (RN-EVA-03). |
+| `aprobado` | BOOLEAN |  | S |  |
+
+#### `respuesta_intento` — Respuesta
+
+Respuesta a una pregunta del intento.
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `intento_id` | UUID | FK | N |  |
+| `pregunta_id` | UUID | FK | N |  |
+| `alternativas_marcadas` | UUID[] |  | N |  |
+| `correcta` | BOOLEAN |  | N | Múltiple: correcta solo si marca exactamente las correctas (RN-EVA-03). |
+
+### 4.6 Calificaciones y certificación
+
+Certificado al aprobar, con vigencia de 1 año y recertificación. La vista de calificaciones y su exportación a Excel se arman sobre matrícula + intento + certificado.
+
+#### `certificado` — Certificado
+
+Constancia verificable por código y QR.
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `matricula_id` | UUID | FK | N | UQ por emisión. |
+| `usuario_id` | UUID | FK | N |  |
+| `curso_id` | UUID | FK | N |  |
+| `codigo` | VARCHAR(32) | UQ | N | Formato FS-<CÓDIGO CURSO>-<AÑO>-<8 caracteres aleatorios>, p. ej. FS-SST-2026-7KQ2M9XA (RN-CER-03, decisiones #15 y #27). |
+| `nota` | NUMERIC(4,1) |  | N |  |
+| `emitido_en` | DATE |  | N |  |
+| `vence_en` | DATE | IX | N | emitido_en + vigencia (12 meses) (RN-CER-02). En una recertificación, el nuevo vale desde su propia emisión (decisión #25). |
+| `estado` | enum certificado_estado | IX | N | vigente · por_vencer · vencido · revocado. |
+| `pdf_key` | TEXT |  | N |  |
+| `hash_verificacion` | CHAR(64) |  | N | SHA-256 para validar autenticidad. |
+
+#### `recertificacion` — Recertificación
+
+Nueva matrícula generada al acercarse el vencimiento.
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `certificado_anterior_id` | UUID | FK | N |  |
+| `matricula_nueva_id` | UUID | FK | N |  |
+| `generada_en` | TIMESTAMPTZ |  | N | Al entrar en «por vencer» (RN-CER-05). |
+
+#### `exportacion` — Exportación
+
+Archivo generado a pedido (Excel de calificaciones, CSV filtrado, PDF de reportes).
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `empresa_id` | UUID | FK | N |  |
+| `usuario_id` | UUID | FK | N |  |
+| `tipo` | enum exportacion_tipo |  | N | calificaciones_xlsx · calificaciones_csv · reporte_avance_pdf · informe_encuesta_pdf. |
+| `filtros` | JSONB |  | S | Filtros aplicados (null = todo). |
+| `estado` | enum trabajo_estado |  | N | pendiente · procesando · lista · fallida. |
+| `archivo_key` | TEXT |  | S |  |
+| `filas` | INTEGER |  | S |  |
+| `expira_en` | TIMESTAMPTZ |  | N | +24 h. |
+
+### 4.7 Encuestas de satisfacción
+
+Encuesta configurable por empresa: preguntas con categoría de evaluación obligatoria, disparadores automáticos y envío por correo/WhatsApp con enlace personal.
+
+#### `categoria_evaluacion` — Categoría de evaluación
+
+Agrupa preguntas para promediar resultados.
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `empresa_id` | UUID | FK | N |  |
+| `nombre` | VARCHAR(50) |  | N | Único por empresa (RN-ENC-02). Semillas: Contenido, Instructor, Plataforma, Aplicación en el trabajo, Satisfacción general. |
+| `orden` | SMALLINT |  | N |  |
+
+#### `encuesta` — Encuesta
+
+Plantilla de encuesta de satisfacción de la empresa.
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `empresa_id` | UUID | FK | N |  |
+| `nombre` | VARCHAR(100) |  | N |  |
+| `activa` | BOOLEAN |  | N |  |
+| `disparadores` | enum disparador_encuesta[] |  | N | al_terminar_curso · al_aprobar_examen · al_emitir_certificado. |
+| `canales` | enum canal_envio[] |  | N | correo · whatsapp. |
+| `recordatorio_dias` | SMALLINT |  | S | 2, 3, 5 o nulo (sin recordatorio). |
+| `vigencia_enlace_dias` | SMALLINT |  | N | Default 15. |
+
+#### `pregunta_encuesta` — Pregunta de encuesta
+
+Pregunta con su categoría y tipo de respuesta.
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `encuesta_id` | UUID | FK | N |  |
+| `categoria_id` | UUID | FK | N | Obligatoria (RN-ENC-01). |
+| `texto` | VARCHAR(200) |  | N |  |
+| `tipo_respuesta` | enum tipo_respuesta_encuesta |  | N | estrellas · caritas · nps. |
+| `orden` | SMALLINT |  | N |  |
+
+#### `envio_encuesta` — Envío de encuesta
+
+Invitación personal a responder; una por trabajador y curso (RN-ENC-05).
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `encuesta_id` | UUID | FK | N |  |
+| `usuario_id` | UUID | FK | N |  |
+| `curso_id` | UUID | FK | N | UQ (encuesta_id, usuario_id, curso_id). |
+| `token` | CHAR(43) | UQ | N | Aleatorio 256 bits, base64url (RN-ENC-06). |
+| `disparador` | enum disparador_encuesta |  | N |  |
+| `estado` | enum envio_encuesta_estado |  | N | programado · enviado · abierto · respondido · vencido. |
+| `enviado_en` | TIMESTAMPTZ |  | S |  |
+| `recordado_en` | TIMESTAMPTZ |  | S | Máx. 1 recordatorio. |
+| `expira_en` | TIMESTAMPTZ |  | N |  |
+
+#### `respuesta_encuesta` — Respuesta de encuesta
+
+Respuesta enviada (privada: solo admin de la empresa y NOVIT).
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `envio_id` | UUID | FK | N | UQ: una respuesta por envío. |
+| `comentario` | VARCHAR(1000) |  | S |  |
+| `respondido_en` | TIMESTAMPTZ |  | N |  |
+| `canal_respuesta` | enum canal_respuesta |  | N | enlace · plataforma. |
+
+#### `respuesta_item` — Valor por pregunta
+
+Valor numérico de cada pregunta.
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `respuesta_id` | UUID | FK | N |  |
+| `pregunta_id` | UUID | FK | N |  |
+| `valor` | SMALLINT |  | N | estrellas 1–5 · caritas 1–3 · nps 0–10 (RN-ENC-08). |
+
+### 4.8 Comunidades
+
+Espacios de conversación por tema o sede: preguntas, anuncios, encuestas rápidas, eventos y prácticas, con moderación.
+
+#### `comunidad` — Comunidad
+
+Grupo temático, por sede o por curso. La crea, edita y archiva el admin_empresa (RN-COM-09, decisión #44).
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `empresa_id` | UUID | FK | N |  |
+| `nombre` | VARCHAR(80) |  | N |  |
+| `descripcion` | VARCHAR(300) |  | S |  |
+| `tipo` | enum comunidad_tipo |  | N | tema · sede · curso. |
+| `sede_id` | UUID | FK | S |  |
+| `curso_id` | UUID | FK | S |  |
+| `abierta` | BOOLEAN |  | N | true = incluye a todos los usuarios activos de la empresa. Las de tipo sede y curso agregan y quitan solas a sus integrantes; las cerradas de tipo tema tienen miembros asignados por el admin (RN-COM-09, decisión #44). |
+
+#### `miembro_comunidad` — Miembro
+
+Usuario en la comunidad.
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `comunidad_id` | UUID | FK | N |  |
+| `usuario_id` | UUID | FK | N |  |
+| `rol` | enum miembro_rol |  | N | miembro · moderador. Los moderadores los nombra el admin_empresa (decisión #44). |
+
+#### `publicacion` — Publicación
+
+Entrada del feed. · borrado lógico
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `comunidad_id` | UUID | FK | N |  |
+| `autor_id` | UUID | FK | N |  |
+| `tipo` | enum publicacion_tipo |  | N | pregunta · anuncio · encuesta · evento · practica. |
+| `texto` | VARCHAR(2000) |  | N |  |
+| `imagen_key` | TEXT |  | S |  |
+| `curso_id` | UUID | FK | S | Curso relacionado. |
+| `opciones_encuesta` | JSONB |  | S | 2–4 opciones (solo tipo encuesta) (RN-COM-04). |
+| `cierra_en` | TIMESTAMPTZ |  | S | Solo tipo encuesta: cierre de la votación, de 1 a 30 días desde la publicación; 7 por defecto (RN-COM-04, decisión #44). |
+| `evento_fecha` | TIMESTAMPTZ |  | S |  |
+| `evento_lugar` | VARCHAR(120) |  | S |  |
+| `evento_cupos` | INTEGER |  | S |  |
+| `requiere_confirmacion` | BOOLEAN |  | N | Anuncio con «Leído» (RN-COM-06). |
+| `resuelta` | BOOLEAN |  | N | Pregunta resuelta. |
+| `mejor_respuesta_id` | UUID | FK | S | → comentario. |
+| `estado` | enum publicacion_estado |  | N | publicada · oculta · eliminada. |
+
+#### `comentario` — Comentario
+
+Respuesta a una publicación (un nivel de anidación). · borrado lógico
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `publicacion_id` | UUID | FK | N |  |
+| `autor_id` | UUID | FK | N |  |
+| `padre_id` | UUID | FK | S | Respuesta a otro comentario. |
+| `texto` | VARCHAR(1000) |  | N |  |
+
+#### `reaccion` — Reacción «útil»
+
+Me gusta / útil; UQ (usuario_id, publicacion_id).
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `publicacion_id` | UUID | FK | N |  |
+| `usuario_id` | UUID | FK | N |  |
+
+#### `voto_encuesta` — Voto
+
+Voto en encuesta rápida; UQ (publicacion_id, usuario_id).
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `publicacion_id` | UUID | FK | N |  |
+| `usuario_id` | UUID | FK | N |  |
+| `opcion` | SMALLINT |  | N | Índice de la opción. |
+
+#### `asistencia_evento` — Asistencia a evento
+
+Confirmación «Asistiré».
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `publicacion_id` | UUID | FK | N |  |
+| `usuario_id` | UUID | FK | N |  |
+
+#### `lectura_anuncio` — Lectura de anuncio
+
+Confirmación de lectura de anuncios obligatorios.
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `publicacion_id` | UUID | FK | N |  |
+| `usuario_id` | UUID | FK | N |  |
+| `leido_en` | TIMESTAMPTZ |  | N |  |
+
+#### `reporte_contenido` — Reporte de contenido
+
+Denuncia de una publicación o comentario.
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `publicacion_id` | UUID | FK | S |  |
+| `comentario_id` | UUID | FK | S |  |
+| `usuario_id` | UUID | FK | N |  |
+| `motivo` | enum motivo_reporte |  | N | ofensivo · informacion_falsa · spam · otro. |
+| `estado` | enum reporte_estado |  | N | abierto · revisado · descartado. |
+
+### 4.9 Logros
+
+Insignias y puntos que motivan el avance.
+
+#### `insignia` — Insignia
+
+Logro desbloqueable.
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `clave` | VARCHAR(40) | UQ | N |  |
+| `nombre` | VARCHAR(60) |  | N |  |
+| `descripcion` | VARCHAR(200) |  | N |  |
+| `regla` | JSONB |  | N | Condición, p. ej. {"cursos_aprobados":5}. |
+
+#### `insignia_usuario` — Insignia obtenida
+
+UQ (usuario_id, insignia_id).
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `usuario_id` | UUID | FK | N |  |
+| `insignia_id` | UUID | FK | N |  |
+| `obtenida_en` | TIMESTAMPTZ |  | N |  |
+
+#### `registro_puntos` — Movimiento de puntos
+
+Libro mayor de puntos (solo inserción).
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `usuario_id` | UUID | FK | N |  |
+| `puntos` | SMALLINT |  | N | Positivo. |
+| `motivo` | enum motivo_puntos |  | N | leccion · curso_aprobado · racha · comunidad. |
+| `referencia_id` | UUID |  | S |  |
+
+### 4.10 Notificaciones y automatizaciones
+
+Mensajes por correo, WhatsApp y dentro de la app; reglas automáticas de recordatorio.
+
+#### `plantilla_mensaje` — Plantilla de mensaje
+
+Texto de cada mensaje por canal. Las de WhatsApp deben estar aprobadas por Meta.
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `clave` | VARCHAR(50) | UQ | N | p. ej. recordatorio_curso, codigo_acceso, encuesta_satisfaccion. |
+| `canal` | enum canal_envio |  | N |  |
+| `asunto` | VARCHAR(150) |  | S | Solo correo. |
+| `cuerpo` | TEXT |  | N | Variables {{nombre}}, {{curso}}… |
+| `meta_template` | VARCHAR(80) |  | S | Nombre aprobado en Meta. |
+| `activa` | BOOLEAN |  | N |  |
+
+#### `notificacion` — Notificación en la app
+
+Campana del usuario.
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `usuario_id` | UUID | FK | N |  |
+| `tipo` | VARCHAR(40) |  | N |  |
+| `titulo` | VARCHAR(120) |  | N |  |
+| `enlace` | VARCHAR(200) |  | S | Ruta interna. |
+| `leida_en` | TIMESTAMPTZ |  | S |  |
+
+#### `envio_mensaje` — Envío de mensaje
+
+Cada correo o WhatsApp enviado, con su estado de entrega.
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `empresa_id` | UUID | FK | S |  |
+| `usuario_id` | UUID | FK | S |  |
+| `plantilla_id` | UUID | FK | N |  |
+| `canal` | enum canal_envio |  | N |  |
+| `destino` | VARCHAR(120) |  | N | Correo o celular. |
+| `estado` | enum envio_estado | IX | N | en_cola · enviado · entregado · leido · rebotado · fallido. |
+| `proveedor_id` | VARCHAR(120) |  | S | Id SES / Meta. |
+| `error` | TEXT |  | S |  |
+| `intentos` | SMALLINT |  | N | Máx. 3 reintentos (RN-NOT-03). |
+
+#### `automatizacion` — Automatización
+
+Regla «cuando pasa X, enviar Y».
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `empresa_id` | UUID | FK | N |  |
+| `nombre` | VARCHAR(100) |  | N |  |
+| `evento` | enum evento_automatizacion |  | N | matricula_creada · curso_por_vencer · certificado_por_vencer · inactividad · curso_desaprobado. |
+| `dias` | SMALLINT |  | S | Desfase en días. |
+| `plantilla_id` | UUID | FK | N |  |
+| `activa` | BOOLEAN |  | N |  |
+
+### 4.11 Reportes
+
+Reportes de avance para la empresa, programables por correo/WhatsApp.
+
+#### `reporte_programado` — Reporte programado
+
+Envío periódico del reporte de avance.
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `empresa_id` | UUID | FK | N |  |
+| `tipo` | enum reporte_tipo |  | N | avance · encuesta · calificaciones. |
+| `frecuencia` | enum frecuencia |  | N | semanal · mensual. |
+| `formato` | enum formato_reporte |  | N | pdf · excel · pdf_excel. |
+| `destinatarios` | VARCHAR(120)[] |  | N | Correos o celulares. |
+| `canal` | enum canal_envio |  | N |  |
+| `proxima_ejecucion` | TIMESTAMPTZ |  | N |  |
+
+#### `ejecucion_reporte` — Ejecución
+
+Cada generación de un reporte programado.
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `reporte_id` | UUID | FK | N |  |
+| `estado` | enum trabajo_estado |  | N |  |
+| `archivo_key` | TEXT |  | S |  |
+| `error` | TEXT |  | S |  |
+
+### 4.12 Leads FeSeguros
+
+Solicitudes que llegan desde el portal público de FeSeguros (empresas interesadas en SCTR + capacitación).
+
+#### `lead` — Lead
+
+Contacto comercial recibido por el formulario.
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `aseguradora_id` | UUID | FK | N |  |
+| `empresa_nombre` | VARCHAR(150) |  | N |  |
+| `ruc` | CHAR(11) |  | S | Opcional; validado si viene (RN-LEA-02). |
+| `contacto_nombre` | VARCHAR(100) |  | N |  |
+| `cargo` | VARCHAR(80) |  | S |  |
+| `email` | VARCHAR(120) |  | N |  |
+| `celular` | VARCHAR(15) |  | N |  |
+| `rango_trabajadores` | enum rango_trabajadores |  | N | 1_10 · 11_50 · 51_200 · 201_500 · mas_500. |
+| `mensaje` | VARCHAR(1000) |  | S |  |
+| `acepta_privacidad` | BOOLEAN |  | N | Obligatorio true (Ley 29733) (RN-LEA-01). |
+| `estado` | enum lead_estado | IX | N | nuevo · en_seguimiento · convertido · descartado. |
+| `asesor_id` | UUID | FK | S | → usuario. |
+| `empresa_id` | UUID | FK | S | Empresa creada al convertir. |
+| `utm` | JSONB |  | S |  |
+
+#### `lead_nota` — Seguimiento
+
+Nota o cambio de estado del lead.
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `lead_id` | UUID | FK | N |  |
+| `usuario_id` | UUID | FK | N |  |
+| `texto` | VARCHAR(1000) |  | N |  |
+
+### 4.13 Activación de trabajadores
+
+Autoservicio por DNI: la planilla SCTR que envía Emifast es la lista de matrícula. El trabajador se activa solo desde el QR o enlace de su empresa; los que no están en planilla piden acceso; el supervisor registra charlas; la empresa gana el sello de cumplimiento.
+
+#### `poliza_sctr` — Póliza SCTR
+
+Póliza emitida en Emifast. Define la planilla vigente y el enlace de activación.
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `empresa_id` | UUID | FK | N | → empresa. |
+| `numero` | VARCHAR(30) | UQ | N | Número de póliza en Emifast. |
+| `emifast_id` | VARCHAR(40) | UQ | S |  |
+| `emitida_en` | DATE |  | S | Fecha de emisión que envía Emifast. Si no llega, se usa vigencia_desde (RN-ACT-15, decisión #41). |
+| `vigencia_desde` | DATE |  | N |  |
+| `vigencia_hasta` | DATE |  | N |  |
+| `estado` | enum poliza_estado | IX | N | vigente · vencida · anulada. |
+| `trabajadores_planilla` | INTEGER |  | N | Denominador del % de activación (RN-ACT-13): número de planilla_trabajador con baja_en nulo (decisión #34). |
+
+#### `planilla_trabajador` — Trabajador en planilla
+
+Relación póliza–trabajador recibida de Emifast. Permite conciliar inclusiones y calcular la activación.
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `poliza_id` | UUID | FK | N | → poliza_sctr. |
+| `usuario_id` | UUID | FK | N | → usuario. UQ (poliza_id, usuario_id). |
+| `alta_en` | DATE |  | N |  |
+| `baja_en` | DATE |  | S | Nulo = sigue en planilla. |
+| `lote_id` | UUID | FK | S | → lote_emifast que lo trajo. |
+
+#### `enlace_activacion` — Enlace y QR de activación
+
+Uno permanente por empresa, que apunta a la póliza vigente. Va en la constancia SCTR, el afiche y el mensaje para compartir (RN-ACT-02, decisión #35).
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `empresa_id` | UUID | FK, UQ | N | Un enlace por empresa (decisión #35). |
+| `poliza_id` | UUID | FK | N | → poliza_sctr vigente. Con dos pólizas vigentes, la de vigencia_desde más reciente. Se actualiza al renovar (decisión #35). |
+| `codigo` | VARCHAR(20) | UQ | N | Código corto A-Z0-9-, p. ej. ANDINA (RN-ACT-02). |
+| `url` | TEXT |  | N | https://escuela.fesegurosperu.com/a/{codigo}. |
+| `qr_png_key` | TEXT |  | N | QR en S3 (PNG 600 px y SVG). |
+| `activo` | BOOLEAN |  | N | false mientras la empresa no tiene póliza vigente (hueco entre pólizas) (RN-ACT-02, decisión #35). |
+| `escaneos` | INTEGER |  | N | Contador de aperturas. |
+
+#### `activacion` — Proceso de activación
+
+Estado de la autoactivación de un trabajador. Guarda intentos, código y origen.
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `usuario_id` | UUID | FK | N | → usuario. UQ. |
+| `enlace_id` | UUID | FK | N | → enlace_activacion. |
+| `canal_origen` | enum canal_activacion |  | N | qr_constancia · enlace_empresa · afiche · directo · solicitud. |
+| `paso` | enum activacion_paso | IX | N | dni · identidad · correo · codigo · pin · completada · bloqueada. |
+| `intentos_identidad` | SMALLINT |  | N | Máx. 3 (RN-ACT-04). |
+| `bloqueado_hasta` | TIMESTAMPTZ |  | S | +30 min al fallar 3 veces. |
+| `correo` | VARCHAR(120) | IX | S | Correo en verificación (minúsculas). Máx. 2 cuentas por correo (RN-ACT-05). |
+| `otp_hash` | TEXT |  | S | Código de 6 dígitos, nunca en claro. |
+| `otp_expira_en` | TIMESTAMPTZ |  | S | +10 min (RN-ACT-06). |
+| `otp_intentos` | SMALLINT |  | N | Máx. 3 por código. |
+| `otp_reenvios` | SMALLINT |  | N | Máx. 3 por hora. |
+| `completada_en` | TIMESTAMPTZ |  | S |  |
+| `ip` | INET |  | S |  |
+| `user_agent` | VARCHAR(300) |  | S |  |
+
+#### `solicitud_acceso` — Solicitud de acceso
+
+Pedido de quien escaneó el QR pero no está en la planilla SCTR. La aprueba el admin de la empresa.
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `empresa_id` | UUID | FK | N |  |
+| `enlace_id` | UUID | FK | N |  |
+| `tipo_documento` | enum tipo_documento |  | N | dni · ce · pasaporte. DNI por defecto (decisión #39). |
+| `nro_documento` | VARCHAR(12) | IX | N | Una sola pendiente por empresa y documento (RN-ACT-09). Validación de RN-USR-01 (decisión #39). |
+| `nombres` | VARCHAR(80) |  | N |  |
+| `apellido_paterno` | VARCHAR(40) |  | N |  |
+| `apellido_materno` | VARCHAR(40) |  | S |  |
+| `cargo` | VARCHAR(60) |  | N |  |
+| `sede_id` | UUID | FK | N | → sede. La elige el trabajador en el formulario; permite que un supervisor habilitado vea las solicitudes de su sede (decisión #58). |
+| `correo` | VARCHAR(120) |  | N | Verificado con código antes de enviar. |
+| `estado` | enum solicitud_estado | IX | N | pendiente · aprobada · rechazada · vencida. |
+| `resuelto_por` | UUID | FK | S | → usuario (admin_empresa o supervisor habilitado, RN-ACT-10). |
+| `resuelto_en` | TIMESTAMPTZ |  | S |  |
+| `motivo_rechazo` | VARCHAR(200) |  | S |  |
+| `usuario_id` | UUID | FK | S | Usuario creado al aprobar. |
+| `inclusion_sctr` | enum inclusion_estado | IX | N | no_aplica · pendiente · enviada_emifast · incluido · descartado (RN-ACT-11). |
+
+#### `charla` — Sesión de charla
+
+Capacitación grupal registrada por un supervisor para trabajadores sin celular o sin señal (modo charla).
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `empresa_id` | UUID | FK | N |  |
+| `sede_id` | UUID | FK | S |  |
+| `curso_id` | UUID | FK | N | Curso proyectado. |
+| `responsable_id` | UUID | FK | N | → usuario supervisor o admin_empresa. |
+| `fecha` | TIMESTAMPTZ |  | N |  |
+| `duracion_min` | SMALLINT |  | N | 5 a 240. |
+| `estado` | enum charla_estado | IX | N | abierta · cerrada · anulada. |
+| `cerrada_en` | TIMESTAMPTZ |  | S |  |
+
+#### `charla_asistente` — Asistente de charla
+
+Trabajador de la planilla registrado por DNI en una charla.
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `charla_id` | UUID | FK | N |  |
+| `usuario_id` | UUID | FK | N | UQ (charla_id, usuario_id). |
+| `registrado_por` | UUID | FK | N |  |
+| `registrado_en` | TIMESTAMPTZ |  | N |  |
+
+#### `sello_cumplimiento` — Sello de cumplimiento
+
+Reconocimiento «Capacitación SST al día» por empresa y póliza (RN-ACT-14).
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `empresa_id` | UUID | FK | N |  |
+| `poliza_id` | UUID | FK | N | Póliza vigente. En una renovación continua el sello pasa a la póliza nueva (RN-ACT-02, decisión #35). |
+| `estado` | enum sello_estado | IX | N | en_progreso · otorgado · perdido. |
+| `pct_activacion` | NUMERIC(5,2) |  | N | Último cálculo. |
+| `otorgado_en` | TIMESTAMPTZ |  | S |  |
+| `perdido_en` | TIMESTAMPTZ |  | S |  |
+| `dias_bajo_umbral` | SMALLINT |  | N | Días seguidos < 80 %. |
+| `ultimo_calculo` | TIMESTAMPTZ |  | N | Job diario 02:00. |
+
+### 4.14 Integraciones
+
+Servicios externos configurados por el superadmin: correo, WhatsApp, Emifast (SCTR) y token de seguridad (2FA). También SSO Microsoft/Google.
+
+#### `integracion` — Integración
+
+Configuración de cada servicio externo (una fila por tipo y alcance).
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `tipo` | enum integracion_tipo | UQ | N | correo · whatsapp · emifast · token_2fa. |
+| `aseguradora_id` | UUID | FK | S | Emifast se configura por aseguradora. |
+| `activa` | BOOLEAN |  | N |  |
+| `config` | JSONB |  | N | Parámetros no secretos (remitente, número, URL, vigencia del código…). |
+| `secretos_cifrados` | BYTEA |  | N | Claves y tokens cifrados (RN-INT-02). |
+| `estado` | enum integracion_estado |  | N | conectada · requiere_revision · desactivada. |
+| `ultima_prueba_en` | TIMESTAMPTZ |  | S |  |
+| `ultima_prueba_ok` | BOOLEAN |  | S |  |
+
+#### `integracion_flujo` — Flujo de integración
+
+Qué se envía o recibe por la integración (interruptores).
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `integracion_id` | UUID | FK | N |  |
+| `clave` | VARCHAR(60) |  | N | p. ej. emifast.trabajadores_entrada, whatsapp.encuesta_satisfaccion. |
+| `activo` | BOOLEAN |  | N |  |
+
+#### `sincronizacion_emifast` — Sincronización Emifast
+
+Cada corrida de sincronización (programada o webhook).
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `integracion_id` | UUID | FK | N |  |
+| `origen` | enum sync_origen |  | N | programada · manual · webhook. |
+| `estado` | enum trabajo_estado |  | N |  |
+| `empresas` | INTEGER |  | N |  |
+| `altas` | INTEGER |  | N |  |
+| `bajas` | INTEGER |  | N |  |
+| `certificados_enviados` | INTEGER |  | N |  |
+| `errores` | INTEGER |  | N |  |
+| `inicio` | TIMESTAMPTZ |  | N |  |
+| `fin` | TIMESTAMPTZ |  | S |  |
+
+#### `sincronizacion_error` — Error de sincronización
+
+Registro que no se pudo procesar.
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `sincronizacion_id` | UUID | FK | N |  |
+| `entidad` | VARCHAR(30) |  | N | empresa · trabajador · certificado. |
+| `referencia` | VARCHAR(80) |  | N | RUC, DNI o código. |
+| `mensaje` | VARCHAR(300) |  | N | p. ej. «DNI inválido en planilla». |
+| `resuelto` | BOOLEAN |  | N |  |
+
+#### `lote_emifast` — Lote recibido de Emifast
+
+Cada llamada de Emifast a la API de entrada (cliente, trabajadores o bajas).
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `integracion_id` | UUID | FK | N |  |
+| `empresa_id` | UUID | FK | S | Nulo si la empresa no existía y se rechazó. |
+| `poliza_id` | UUID | FK | S | → poliza_sctr. Póliza del poliza_numero de la cabecera en los lotes de trabajadores, para trazabilidad (RN-INT-11, decisión #34). Nulo en los demás lotes. |
+| `idempotency_key` | UUID | UQ | N | Reenvío del mismo lote devuelve el resultado original (RN-INT-17). |
+| `tipo` | enum lote_tipo |  | N | empresa · trabajadores · bajas. |
+| `estado` | enum lote_estado | IX | N | recibido · procesando · procesado · procesado_con_errores · rechazado. |
+| `recibidos` | INTEGER |  | N | Máx. 1,000 (RN-INT-18). |
+| `creados` | INTEGER |  | N |  |
+| `actualizados` | INTEGER |  | N |  |
+| `matriculas` | INTEGER |  | N |  |
+| `errores` | JSONB |  | S | [{fila, nro_documento, codigo, mensaje}]. |
+| `payload_key` | TEXT |  | N | Cuerpo original en S3 (auditoría). |
+
+#### `conexion_sso` — Conexión SSO
+
+Inicio de sesión con Microsoft o Google por empresa.
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `empresa_id` | UUID | FK | N |  |
+| `proveedor` | enum sso_proveedor |  | N | microsoft · google. |
+| `dominio_permitido` | VARCHAR(120) |  | N | p. ej. andina.pe. |
+| `activa` | BOOLEAN |  | N |  |
+
+### 4.15 Auditoría
+
+Rastro inmutable de acciones sensibles.
+
+#### `registro_auditoria` — Registro de auditoría
+
+Solo inserción. No se borra ningún registro hasta que el área legal de NOVIT confirme el plazo de conservación (RN-SEG-12, decisión #102).
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `empresa_id` | UUID | FK | S |  |
+| `usuario_id` | UUID | FK | S |  |
+| `accion` | VARCHAR(60) | IX | N | p. ej. banco.importar, integracion.rotar_secreto, calificacion.exportar. |
+| `entidad` | VARCHAR(40) |  | N |  |
+| `entidad_id` | UUID |  | S |  |
+| `antes` | JSONB |  | S |  |
+| `despues` | JSONB |  | S |  |
+| `ip` | INET |  | S |  |
+
+## 5. Relaciones principales
+
+| Origen | Cardinalidad | Destino | Significado |
+| --- | --- | --- | --- |
+| aseguradora | 1—N | empresa | FeSeguros agrupa a sus empresas aseguradas. |
+| empresa | 1—N | sede · area · puesto · usuario | Toda la data de negocio cuelga de la empresa. |
+| usuario | N—M | rol | Vía usuario_rol, con alcance por sede. |
+| curso | 1—N | modulo → leccion | Jerarquía de contenido. |
+| curso | 1—N | aseguradora | Curso base de cada aseguradora (aseguradora.curso_base_id, decisión #16). |
+| leccion | 1—N | leccion_material | Materiales de apoyo de la lección (decisión #17). |
+| curso | 1—1 | banco_preguntas | Un banco por curso; el de un curso general es de NOVIT (decisión #21). |
+| banco_preguntas | 1—N | pregunta → alternativa | Preguntas reutilizables. |
+| curso | 1—1 | evaluacion | Evaluación final que sortea del banco. |
+| usuario | N—M | curso | Vía matricula. |
+| matricula | 1—N | progreso_leccion · intento | Avance y rendiciones. |
+| matricula | 1—0..1 | certificado | Al aprobar. |
+| encuesta | 1—N | pregunta_encuesta | Cada pregunta con categoria_evaluacion. |
+| envio_encuesta | 1—0..1 | respuesta_encuesta | Un envío, una respuesta. |
+| comunidad | 1—N | publicacion → comentario | Feed y conversación. |
+| aseguradora | 1—N | lead | Leads del portal público. |
+| integracion | 1—N | sincronizacion_emifast | Historial de corridas. |
+| empresa | 1—N | poliza_sctr → planilla_trabajador | La planilla de cada póliza es la lista de matrícula. |
+| empresa | 1—1 | enlace_activacion | Un enlace y QR permanentes por empresa, que apuntan a la póliza vigente (decisión #35). |
+| usuario | 1—0..1 | activacion | Autoactivación por DNI. |
+| empresa | 1—N | solicitud_acceso | Pedidos de personas fuera de planilla. |
+| charla | 1—N | charla_asistente | Asistencia registrada por DNI. |
+| empresa | 1—N | sello_cumplimiento | Uno por póliza. |

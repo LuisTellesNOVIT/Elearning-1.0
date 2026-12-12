@@ -1,0 +1,46 @@
+# NOVIT Learning — Paquete de desarrollo para PAX
+
+Versión 2.3 · 12 de diciembre de 2026 · NOVIT
+
+> **Decisiones de NOVIT aplicadas (12/12/2026, #48).** Los `.md`, los `.feature` y `especificacion.json` incluyen las decisiones de las preguntas funcionales, con el issue de origen junto a cada cambio. El `.docx` y el `.pdf` del documento funcional y las páginas de `prototipo/` (por ejemplo, `Modelo de Datos.dc.html` y `API Endpoints.dc.html`) no se regeneraron y quedan desactualizados: manda el `.md`.
+
+Plataforma de capacitación SST «Escuela de Prevención» que FeSeguros ofrece a las empresas que asegura. Este paquete tiene todo lo que PAX necesita para construirla.
+
+## Cómo usarlo
+
+1. Copia la carpeta completa en `docs/especificacion/` del repositorio.
+2. Copia `CLAUDE.md` en la raíz del repositorio.
+3. Lee los documentos en el orden de la tabla.
+
+## Contenido
+
+| Orden | Archivo | Qué es |
+| --- | --- | --- |
+| 1 | `documento-funcional/01-documento-funcional.md` (también `.docx` y `.pdf`) | **Fuente de verdad.** Alcance, roles, historias de usuario con criterios de aceptación, flujos, stack, fases y no funcionales |
+| 2 | `especificacion/03-modelo-de-datos.md` | Stack, convenciones, 15 módulos y 81 tablas con campos, tipos y llaves |
+| 3 | `especificacion/04-diagrama-er.md` | Diagrama entidad-relación por módulo (Mermaid) |
+| 4 | `especificacion/05-enums-y-catalogos.md` | Roles, 64 enums con el significado de cada valor y la matriz de permisos por rol (decisión #58) |
+| 5 | `especificacion/06-reglas-de-negocio-y-validacion.md` | 154 reglas RN-MÓDULO-NN con mensaje, capa y código HTTP |
+| 6 | `especificacion/07-api-rest.md` | 140 endpoints en 17 dominios, integración Emifast con ejemplos y códigos de error |
+| 7 | `especificacion/08-maquinas-de-estado.md` | 13 entidades con estados y transiciones permitidas (Mermaid) |
+| 8 | `especificacion/09-casos-de-prueba.md` | 91 casos de aceptación con pasos, resultado esperado y Gherkin |
+| — | `especificacion/gherkin/*.feature` | Los mismos casos en Gherkin, uno por módulo, para Playwright o Jest |
+| — | `especificacion/especificacion.json` | Todo lo anterior en JSON, para leerlo por programa |
+| — | `prototipo/Índice.dc.html` | Prototipos navegables. Abrir con doble clic en Chrome o Edge; funcionan sin internet, salvo las fuentes |
+| — | `plantillas/` | Plantilla Excel de importación del banco de preguntas y ejemplo del Excel de calificaciones |
+
+## Prototipos incluidos
+
+- **NOVIT Learning:** la aplicación con tres roles: Alumno, Admin corporativo y Superadmin NOVIT. Se elige el rol en la barra superior.
+- **Activación por DNI:** el flujo móvil del trabajador. El caso feliz es DNI 45781236, apellido Mamani, correo juan.quispe@gmail.com, código 482913 y PIN 274915.
+- **Kit de arranque, Constancia SCTR con QR y Reporte de cumplimiento SUNAFIL.**
+- **Reporte de avance e Informe de encuesta:** los informes que descarga el cliente.
+- **FeSeguros:** el portal público.
+- Las páginas de documentación técnica, en versión navegable.
+
+## Reglas para PAX
+
+- Ante una diferencia entre documentos, manda el **documento funcional**; después, las reglas de negocio; el prototipo es solo referencia visual.
+- Una regla o un caso de prueba se cita siempre por su código (RN-ACT-05, CP-ACT-03) en commits, PR y pruebas.
+- Las dudas se abren como issue con la etiqueta `pregunta-funcional`; no se inventa comportamiento.
+- Fuera de alcance: IA, licencias y pagos, «Mi plan», evaluación entre pares e integración con Odoo.

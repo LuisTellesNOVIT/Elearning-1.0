@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>window.__resources={};</script><script src="./lib/react.production.min.js"></script><script src="./lib/react-dom.production.min.js"></script><script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Roboto','Helvetica Neue',Arial,sans-serif;color:#333333;background:#fff;}
+h1,h2,h3,.dp{font-family:Verdana,'DejaVu Sans',Geneva,sans-serif;letter-spacing:-.3px;}
+*{box-sizing:border-box;}
+a{color:#287DA1;text-decoration:none;}a:hover{color:#1F6283;}
+::-webkit-scrollbar{width:10px;}::-webkit-scrollbar-thumb{background:#C9DCE5;border-radius:8px;}
+@keyframes gFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@keyframes gSpin{to{transform:rotate(360deg)}}
+</style>
+<script src="image-slot.js"></script>
+</helmet>
+<div style="min-height:100vh;background:#fff;overflow-x:hidden">
+  <div style="position:sticky;top:0;z-index:40;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border-bottom:1px solid #E3EEF3">
+    <div style="max-width:1200px;margin:0 auto;height:74px;display:flex;align-items:center;gap:32px;padding:0 28px">
+      <img src="feseguros-logo.png" alt="FeSeguros" style="height:42px">
+      <div style="display:flex;gap:26px;margin-left:14px">
+        <sc-for list="{{ nav }}" as="n" hint-placeholder-count="5"><a href="{{ n.href }}" style="font-size:14.5px;font-weight:600;color:#4A5A63" style-hover="color:#3F6C7D">{{ n.label }}</a></sc-for>
+      </div>
+      <div style="margin-left:auto;display:flex;align-items:center;gap:14px">
+        <a href="https://wa.me/51949153262" target="_blank" rel="noopener" style="background:#25D366;color:#173B2A;border-radius:20px;padding:9px 16px;font-size:14px;font-weight:700;display:flex;align-items:center;gap:7px" style-hover="background:#1EBE5A;color:#173B2A" aria-label="Escríbenos por WhatsApp al 949 153 262"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 1.9c.1.2.1.3 0 .5l-.3.5-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.8-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.4z"/></svg>949 153 262</a>
+        <a href="NOVIT%20Learning.dc.html" style="background:#287DA1;color:#fff;border-radius:6px;padding:11px 22px;font-size:14px;font-weight:700;display:flex;align-items:center;gap:8px" style-hover="background:#1F6283;color:#fff">Ingresar a la plataforma <span style="font-size:15px">→</span></a>
+      </div>
+    </div>
+  </div>
+
+  <div style="position:relative;background:linear-gradient(135deg,#287DA1 0%,#1F6283 55%,#174E69 100%);overflow:hidden">
+    <div style="position:absolute;top:-90px;right:-60px;width:360px;height:360px;opacity:.16;animation:gSpin 90s linear infinite"><svg viewBox="0 0 100 100" width="360" height="360" fill="#3AA5D5"><sc-for list="{{ rays }}" as="r" hint-placeholder-count="8"><rect x="47" y="4" width="6" height="22" rx="3" transform="{{ r.t }}"></rect></sc-for></svg></div>
+    <div style="position:absolute;bottom:-120px;left:-80px;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,#3AA5D5,transparent 70%);opacity:.5"></div>
+    <div style="max-width:1200px;margin:0 auto;padding:76px 28px 88px;display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center;position:relative">
+      <div>
+        <div style="display:inline-flex;align-items:center;gap:9px;background:rgba(58,165,213,.22);border:1px solid rgba(143,211,242,.5);color:#D3EAF5;border-radius:30px;padding:7px 16px;font-size:13px;font-weight:700;margin-bottom:22px">🎓 Escuela de Prevención FeSeguros</div>
+        <h1 style="font-size:52px;line-height:1.08;font-weight:800;color:#fff;margin:0;text-wrap:balance">Capacitación que te protege a ti y a tu familia</h1>
+        <p style="font-size:19px;line-height:1.6;color:#FFFFFF;margin:22px 0 0;max-width:520px">Cursos de prevención, seguridad y salud ocupacional para los trabajadores y empresas clientes de FeSeguros. Certifícate en línea, desde donde estés.</p>
+        <div style="display:flex;gap:14px;margin-top:34px;flex-wrap:wrap">
+          <a href="NOVIT%20Learning.dc.html" style="background:#FFFFFF;color:#1F6283;border-radius:6px;padding:15px 30px;font-size:16px;font-weight:800;display:inline-flex;align-items:center;gap:9px" style-hover="background:#E6F3FB;color:#174E69">Ingresar a la plataforma →</a>
+          <a href="#cursos" style="background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.28);color:#fff;border-radius:30px;padding:15px 28px;font-size:16px;font-weight:700" style-hover="background:rgba(255,255,255,.18);color:#fff">Ver cursos</a>
+        </div>
+        <div style="display:flex;gap:12px;margin-top:30px;align-items:center;color:#A7C9DA;font-size:13.5px"><span style="display:flex;align-items:center;gap:7px">✓ Certificados válidos</span><span style="opacity:.4">·</span><span>✓ 100% en línea</span><span style="opacity:.4">·</span><span>✓ Respaldo de FeSeguros</span></div>
+      </div>
+      <div style="position:relative">
+        <div style="position:relative;border-radius:22px;overflow:hidden;height:400px;box-shadow:0 30px 70px rgba(0,10,40,.5);border:1px solid rgba(255,255,255,.14);animation:gFloat 7s ease-in-out infinite">
+          <img src="fe-img/1504307651254-35680f356dfd.jpg" alt="Trabajadores capacitándose" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">
+          <div style="position:absolute;inset:0;background:linear-gradient(to top,rgba(0,27,71,.55),transparent 55%);pointer-events:none"></div>
+          <div style="position:absolute;left:0;right:0;bottom:0;padding:22px;display:flex;align-items:center;gap:14px;pointer-events:none">
+            <div style="width:52px;height:52px;border-radius:14px;background:#3AA5D5;display:flex;align-items:center;justify-content:center;font-size:24px">🦺</div>
+            <div><div style="color:#fff;font-weight:700;font-size:16px">Seguridad en obra</div><div style="color:#FFFFFF;font-size:13px">12 cursos certificados</div></div>
+          </div>
+        </div>
+        <div style="position:absolute;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);top:-22px;left:-26px;background:#fff;border-radius:16px;padding:16px 20px;box-shadow:0 16px 40px rgba(0,10,40,.28);display:flex;align-items:center;gap:12px">
+          <div style="width:44px;height:44px;border-radius:12px;background:#E9F7EF;display:flex;align-items:center;justify-content:center;font-size:20px">📈</div>
+          <div><div style="font-size:22px;font-weight:800;color:#3F6C7D" class="dp">92%</div><div style="font-size:12px;color:#5F6B72">de aprobación</div></div>
+        </div>
+      </div>
+    </div>
+    <div style="position:relative;background:#fff;height:0"><svg viewBox="0 0 1440 60" preserveAspectRatio="none" style="position:absolute;bottom:0;width:100%;height:60px;display:block" fill="#fff"><path d="M0,60 L1440,60 L1440,20 C1080,55 360,55 0,20 Z"></path></svg></div>
+  </div>
+
+  <div style="max-width:1200px;margin:0 auto;padding:8px 28px 0;position:relative;z-index:2">
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:-42px">
+      <sc-for list="{{ stats }}" as="s" hint-placeholder-count="4">
+        <div style="background:#fff;border:1px solid #E3EEF3;border-radius:18px;padding:24px;box-shadow:0 10px 30px rgba(23,78,105,.06);text-align:center">
+          <div style="font-size:34px;font-weight:800;color:#3F6C7D" class="dp">{{ s.n }}</div>
+          <div style="font-size:13.5px;color:#5F6B72;margin-top:6px;line-height:1.4">{{ s.l }}</div>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="max-width:1200px;margin:0 auto;padding:82px 28px" id="nosotros">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center">
+      <div style="position:relative;height:420px;border-radius:22px;overflow:hidden;box-shadow:0 24px 60px rgba(23,78,105,.14)">
+        <img src="fe-img/1581578731548-c64695cc6952.jpg" alt="Trabajadores de construcción" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">
+        <div style="position:absolute;bottom:20px;left:20px;background:#FFFFFF;color:#1F6283;border-radius:10px;padding:14px 18px;font-weight:800;font-size:15px" class="dp">Tranquilidad accesible</div>
+      </div>
+      <div>
+        <div style="color:#287DA1;font-weight:800;font-size:14px;letter-spacing:1.5px">QUIÉNES SOMOS</div>
+        <h2 style="font-size:38px;font-weight:800;color:#3F6C7D;line-height:1.14;margin:12px 0 0">Apoyo y protección cuando más lo necesitas</h2>
+        <p style="font-size:16.5px;line-height:1.7;color:#4A5A63;margin:20px 0 0">Somos una solución integral y confiable en seguros de sepelio, comprometidos con brindar apoyo y protección a nuestros clientes en los momentos más difíciles — y ahora también con capacitación para sus trabajadores.</p>
+        <div style="display:flex;flex-direction:column;gap:14px;margin-top:26px">
+          <sc-for list="{{ pilares }}" as="p" hint-placeholder-count="3">
+            <div style="display:flex;gap:14px;align-items:flex-start">
+              <div style="width:38px;height:38px;border-radius:11px;background:#E3EEF3;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0">{{ p.icon }}</div>
+              <div><div style="font-weight:700;font-size:15.5px;color:#3F6C7D">{{ p.t }}</div><div style="font-size:14px;color:#5F6B72;margin-top:2px;line-height:1.5">{{ p.d }}</div></div>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div style="background:#F6F9FB;padding:82px 0" id="cursos">
+    <div style="max-width:1200px;margin:0 auto;padding:0 28px">
+      <div style="text-align:center;max-width:640px;margin:0 auto 44px">
+        <div style="color:#287DA1;font-weight:800;font-size:14px;letter-spacing:1.5px">ESCUELA DE PREVENCIÓN</div>
+        <h2 style="font-size:38px;font-weight:800;color:#3F6C7D;margin:12px 0 0">Cursos que salvan vidas</h2>
+        <p style="font-size:16.5px;color:#5F6B72;margin:14px 0 0;line-height:1.6">Programas alineados a la normativa peruana de seguridad y salud en el trabajo, dictados en la plataforma NOVIT Learning.</p>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:22px">
+        <sc-for list="{{ cursos }}" as="c" hint-placeholder-count="6">
+          <a href="NOVIT%20Learning.dc.html" style="background:#fff;border:1px solid #E3EEF3;border-radius:18px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 6px 20px rgba(23,78,105,.05)" style-hover="box-shadow:0 16px 40px rgba(23,78,105,.14);color:inherit">
+            <div style="position:relative;height:150px;overflow:hidden;{{ c.cov }}">
+              <img src="{{ c.photo }}" alt="{{ c.t }}" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">
+              <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,27,71,.28),rgba(0,27,71,.05) 45%,rgba(0,27,71,.4));pointer-events:none"></div>
+              <svg width="120" height="120" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" style="position:absolute;right:-14px;bottom:-28px;opacity:.2;pointer-events:none"><path d="{{ c.iconD }}"></path></svg>
+              <span style="position:absolute;top:12px;left:12px;background:rgba(0,46,110,.62);color:#fff;font-size:11.5px;font-weight:700;padding:5px 12px;border-radius:20px;backdrop-filter:blur(2px);pointer-events:none">{{ c.cat }}</span>
+            </div>
+            <div style="padding:18px 20px;display:flex;flex-direction:column;gap:8px;flex:1">
+              <div style="font-size:16.5px;font-weight:700;color:#3F6C7D;line-height:1.3" class="dp">{{ c.t }}</div>
+              <div style="font-size:13.5px;color:#5F6B72">{{ c.meta }}</div>
+              <div style="margin-top:auto;padding-top:10px;font-size:14px;font-weight:700;color:#287DA1">Empezar curso →</div>
+            </div>
+          </a>
+        </sc-for>
+      </div>
+    </div>
+  </div>
+
+  <div style="max-width:1200px;margin:0 auto;padding:82px 28px" id="beneficios">
+    <div style="text-align:center;max-width:620px;margin:0 auto 46px">
+      <div style="color:#287DA1;font-weight:800;font-size:14px;letter-spacing:1.5px">POR QUÉ CAPACITARTE CON FESEGUROS</div>
+      <h2 style="font-size:38px;font-weight:800;color:#3F6C7D;margin:12px 0 0">Beneficios para el trabajador y la empresa</h2>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:22px">
+      <sc-for list="{{ beneficios }}" as="b" hint-placeholder-count="6">
+        <div style="border:1px solid #E3EEF3;border-radius:18px;padding:28px 26px;background:#fff" style-hover="border-color:#C7E2EF;box-shadow:0 12px 30px rgba(23,78,105,.08)">
+          <div style="width:52px;height:52px;border-radius:14px;background:{{ b.bg }};display:flex;align-items:center;justify-content:center;font-size:24px;margin-bottom:16px">{{ b.icon }}</div>
+          <div style="font-size:18px;font-weight:700;color:#3F6C7D" class="dp">{{ b.t }}</div>
+          <div style="font-size:14.5px;color:#5F6B72;margin-top:8px;line-height:1.6">{{ b.d }}</div>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="background:#287DA1;padding:70px 0;position:relative;overflow:hidden">
+    <div style="position:absolute;top:-70px;left:-40px;width:260px;height:260px;opacity:.1;animation:gSpin 70s linear infinite"><svg viewBox="0 0 100 100" width="260" height="260" fill="#3AA5D5"><sc-for list="{{ rays }}" as="r" hint-placeholder-count="8"><rect x="47" y="4" width="6" height="22" rx="3" transform="{{ r.t }}"></rect></sc-for></svg></div>
+    <div style="max-width:1200px;margin:0 auto;padding:0 28px;position:relative">
+      <div style="text-align:center;margin-bottom:40px"><div style="color:#8FD3F2;font-weight:800;font-size:13.5px;letter-spacing:1.5px">NUESTRO RESPALDO</div><h2 style="color:#fff;font-size:32px;font-weight:800;margin:10px 0 0">Con el respaldo de Campo Fe y Grupo Fe</h2></div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:20px">
+        <sc-for list="{{ accionistas }}" as="a" hint-placeholder-count="3">
+          <div style="background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:26px">
+            <div style="font-size:15px;font-weight:800;color:#8FD3F2" class="dp">{{ a.sigla }}</div>
+            <div style="font-size:14.5px;color:#fff;font-weight:600;margin-top:8px;line-height:1.4">{{ a.nombre }}</div>
+            <div style="font-size:13.5px;color:#B5D8E9;margin-top:10px;line-height:1.55">{{ a.desc }}</div>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </div>
+
+  <div style="background:#F6F9FB;padding:82px 0" id="contacto">
+    <div style="max-width:1200px;margin:0 auto;padding:0 28px;display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:start">
+      <div>
+        <div style="color:#287DA1;font-weight:800;font-size:14px;letter-spacing:1.5px">SOLICITUD DE AFILIACIÓN</div>
+        <h2 style="font-size:38px;font-weight:800;color:#3F6C7D;line-height:1.14;margin:12px 0 0" class="dp">¿Quieres proteger a tus trabajadores y a sus familias?</h2>
+        <p style="font-size:16.5px;line-height:1.7;color:#4A5A63;margin:20px 0 0">Déjanos tus datos y un asesor de FeSeguros se comunicará contigo en menos de 24 horas para explicarte los planes disponibles y el proceso de afiliación.</p>
+        <div style="display:flex;flex-direction:column;gap:16px;margin-top:32px">
+          <div style="display:flex;gap:14px;align-items:flex-start">
+            <div style="width:42px;height:42px;border-radius:12px;background:#E6F3FB;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0">⚡</div>
+            <div><div style="font-weight:700;font-size:15px;color:#3F6C7D">Respuesta en 24 horas</div><div style="font-size:14px;color:#5F6B72;margin-top:2px">Un asesor te contacta por WhatsApp o correo.</div></div>
+          </div>
+          <div style="display:flex;gap:14px;align-items:flex-start">
+            <div style="width:42px;height:42px;border-radius:12px;background:#E6F3FB;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0">👨‍👩‍👧‍👦</div>
+            <div><div style="font-weight:700;font-size:15px;color:#3F6C7D">Planes para ti y tu familia</div><div style="font-size:14px;color:#5F6B72;margin-top:2px">FeSeguro Familia: titular y 4 familiares desde S/60 al mes.</div></div>
+          </div>
+          <div style="display:flex;gap:14px;align-items:flex-start">
+            <div style="width:42px;height:42px;border-radius:12px;background:#E9F7EF;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0">💊</div>
+            <div><div style="font-weight:700;font-size:15px;color:#3F6C7D">Incluye capacitación</div><div style="font-size:14px;color:#5F6B72;margin-top:2px">Acceso a la plataforma NOVIT Learning sin costo adicional.</div></div>
+          </div>
+        </div>
+      </div>
+      <div style="background:#fff;border:1px solid #E3EEF3;border-radius:22px;padding:36px;box-shadow:0 12px 40px rgba(23,78,105,.07)">
+        <sc-if value="{{ formSent }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;align-items:center;gap:16px;padding:24px 0;text-align:center">
+            <div style="width:70px;height:70px;border-radius:50%;background:#E9F7EF;display:flex;align-items:center;justify-content:center;font-size:32px">✅</div>
+            <div style="font-size:22px;font-weight:800;color:#3F6C7D" class="dp">¡Solicitud enviada!</div>
+            <div style="font-size:15px;color:#5F6B72;line-height:1.6;max-width:320px">Un asesor de FeSeguros se comunicará contigo en las próximas <strong>24 horas</strong>.</div>
+            <button onClick="{{ resetForm }}" style="margin-top:8px;border:1px solid #E3EEF3;background:#F6F9FB;color:#3F6C7D;border-radius:10px;padding:10px 22px;font-size:13.5px;font-weight:700;cursor:pointer">Enviar otra solicitud</button>
+          </div>
+        </sc-if>
+        <sc-if value="{{ formNotSent }}" hint-placeholder-val="{{ true }}">
+          <div style="font-size:18px;font-weight:800;color:#3F6C7D;margin-bottom:6px" class="dp">Solicitar información</div>
+          <div style="font-size:13.5px;color:#5F6B72;margin-bottom:22px">Completa el formulario y te contactamos a la brevedad.</div>
+          <div style="display:flex;flex-direction:column;gap:14px">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+              <div><label style="font-size:12.5px;font-weight:700;color:#3F6C7D">Nombre *</label><input value="{{ fNombre }}" onChange="{{ setFNombre }}" placeholder="Tu nombre" style="{{ fInputStyle }}"></div>
+              <div><label style="font-size:12.5px;font-weight:700;color:#3F6C7D">Cargo *</label><input value="{{ fCargo }}" onChange="{{ setFCargo }}" placeholder="Gerente de RR.HH." style="{{ fInputStyle }}"></div>
+            </div>
+            <div><label style="font-size:12.5px;font-weight:700;color:#3F6C7D">Empresa *</label><input value="{{ fEmpresa }}" onChange="{{ setFEmpresa }}" placeholder="Nombre de tu empresa" style="{{ fInputStyle }}"></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+              <div><label style="font-size:12.5px;font-weight:700;color:#3F6C7D">RUC</label><input value="{{ fRuc }}" onChange="{{ setFRuc }}" placeholder="20123456789" style="{{ fInputStyle }}"></div>
+              <div><label style="font-size:12.5px;font-weight:700;color:#3F6C7D">N.º trabajadores *</label><select value="{{ fTrab }}" onChange="{{ setFTrab }}" style="{{ fInputStyle }}"><option value="">Seleccionar</option><option>1 – 10</option><option>11 – 50</option><option>51 – 200</option><option>201 – 500</option><option>Más de 500</option></select></div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+              <div><label style="font-size:12.5px;font-weight:700;color:#3F6C7D">Correo *</label><input value="{{ fCorreo }}" onChange="{{ setFCorreo }}" placeholder="tu@empresa.pe" type="email" style="{{ fInputStyle }}"></div>
+              <div><label style="font-size:12.5px;font-weight:700;color:#3F6C7D">WhatsApp *</label><input value="{{ fWa }}" onChange="{{ setFWa }}" placeholder="+51 999 000 111" style="{{ fInputStyle }}"></div>
+            </div>
+            <div><label style="font-size:12.5px;font-weight:700;color:#3F6C7D">Mensaje (opcional)</label><textarea value="{{ fMsg }}" onChange="{{ setFMsg }}" placeholder="Cuéntanos sobre tu empresa y qué necesitas…" style="{{ fTextaStyle }}"></textarea></div>
+            <sc-if value="{{ fError }}" hint-placeholder-val="{{ false }}"><div style="font-size:12.5px;color:#C03840;font-weight:600">{{ fError }}</div></sc-if>
+            <button onClick="{{ submitForm }}" style="{{ fBtnStyle }}" style-hover="background:#226E90">{{ fBtnLabel }}</button>
+            <div style="font-size:11.5px;color:#8FA6BC;text-align:center">Al enviar aceptas nuestra <a href="#">Política de privacidad</a>. No spam.</div>
+          </div>
+        </sc-if>
+      </div>
+    </div>
+  </div>
+
+  <div style="max-width:1120px;margin:72px auto;padding:0 28px">
+    <div style="background:linear-gradient(135deg,#287DA1,#1F6283);border-radius:26px;padding:52px 56px;display:flex;align-items:center;gap:44px;position:relative;overflow:hidden">
+      <div style="position:absolute;bottom:-90px;right:-50px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(58,165,213,.45),transparent 70%)"></div>
+      <div style="position:relative;flex:1">
+        <h2 style="color:#fff;font-size:32px;font-weight:800;margin:0;line-height:1.15">¿Ya eres afiliado? Ingresa a la plataforma</h2>
+        <p style="color:#FFFFFF;font-size:15px;margin:14px 0 0;line-height:1.6">Accede a tus cursos de prevención, certificados y comunidades.</p>
+      </div>
+      <a href="NOVIT%20Learning.dc.html" style="flex-shrink:0;background:#FFFFFF;color:#1F6283;border-radius:6px;padding:15px 30px;font-size:15px;font-weight:800;white-space:nowrap" style-hover="background:#E6F3FB;color:#174E69">Ingresar a la plataforma →</a>
+    </div>
+  </div>
+
+  <div style="background:#174E69;color:#B5D8E9;padding:44px 0">
+    <div style="max-width:1200px;margin:0 auto;padding:0 28px;display:flex;align-items:center;gap:24px;flex-wrap:wrap">
+      <img src="feseguros-logo-blanco.png" alt="FeSeguros" style="height:36px">
+      <div style="font-size:13px;line-height:1.5;max-width:420px">FeSeguros · Escuela de Prevención. Capacitación en alianza con NOVIT Learning.</div>
+      <div style="margin-left:auto;font-size:12.5px;color:#9CC3D6">© 2026 FeSeguros · Todos los derechos reservados</div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:900}}">
+class Component extends DCLogic {
+  IC = {
+    shield: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z',
+    helmet: 'M3 14a9 9 0 0 1 18 0 M2 14h20v3H2z M8 14V7a2 2 0 0 1 2-2h1V3',
+    mountain: 'm8 3 4 8 5-5 5 15H2L8 3z',
+    zap: 'M13 2 3 14h7l-1 8 11-14h-7l1-8z',
+    heart: 'M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 1 0-7.8 7.8l8.8 8.8 8.8-8.8a5.5 5.5 0 0 0 0-7.8z',
+    flame: 'M12 2s5 4 5 10a5 5 0 0 1-10 0c0-2 .8-3 .8-3S11 8 12 2z',
+  };
+  state = {
+    fNombre:'', fCargo:'', fEmpresa:'', fRuc:'', fTrab:'', fCorreo:'', fWa:'', fMsg:'',
+    fError: null, fSending: false, formSent: false,
+  };
+  renderVals() {
+    const rays = Array.from({ length: 8 }, (_, i) => ({ t: `rotate(${i * 45} 50 50)` }));
+    const cov = c => 'background:' + c + ';';
+    const COURSE_PHOTOS = {
+      mountain: 'fe-img/1504307651254-35680f356dfd.jpg',
+      helmet:   'fe-img/1581578731548-c64695cc6952.jpg',
+      shield:   'fe-img/1504328345606-18bbc8c9d7d1.jpg',
+      zap:      'fe-img/1558618666-fcd25c85cd64.jpg',
+      heart:    'fe-img/1576091160550-2173dba999ef.jpg',
+      flame:    'fe-img/1542601906990-b4d3fb778b09.jpg',
+    };
+    const cursos = [
+      ['Trabajos en altura', 'Alto riesgo', '4 h · certificado', 'mountain', 'linear-gradient(150deg,#3AA5D5,#287DA1)'],
+      ['Uso correcto de EPP', 'Seguridad', '2 h 30 min · certificado', 'helmet', 'linear-gradient(150deg,#287DA1,#1F6283)'],
+      ['Seguridad y Salud (SST)', 'Obligatorio', '6 h · certificado', 'shield', 'linear-gradient(150deg,#3F6C7D,#2C4F5C)'],
+      ['Riesgo eléctrico y LOTO', 'Alto riesgo', '3 h · certificado', 'zap', 'linear-gradient(150deg,#F59E0B,#B45309)'],
+      ['Primeros auxilios y RCP', 'Emergencias', '2 h · certificado', 'heart', 'linear-gradient(150deg,#E5484D,#A81F24)'],
+      ['Prevención de incendios', 'Emergencias', '2 h 45 min · certificado', 'flame', 'linear-gradient(150deg,#C2410C,#8A2D08)'],
+    ].map(([t, cat, meta, ic, g], i) => ({ t, cat, meta, iconD: this.IC[ic], cov: cov(g), slotId: 'gc-' + ic, photo: COURSE_PHOTOS[ic] }));
+    return {
+      rays,
+      imgFail: e => { e.target.style.display = 'none'; },
+      nav: [['Inicio', '#'], ['Nosotros', '#nosotros'], ['Cursos', '#cursos'], ['Beneficios', '#beneficios'], ['Solicitar seguro', '#contacto']].map(([label, href]) => ({ label, href })),
+      stats: [['S/60', 'al mes por el plan FeSeguro Familia'], ['5', 'personas protegidas: titular y 4 familiares'], ['18 a 60', 'años de edad para afiliarse'], ['100%', 'capacitación en línea']].map(([n, l]) => ({ n, l })),
+      pilares: [
+        ['💙', 'Precio accesible', 'Planes al alcance de cada familia, desde S/60 al mes.'],
+        ['🛡️', 'Servicio integral de sepelio', 'Cobertura de sepelio al 100% en Campo Fe.'],
+        ['⚡', 'Afiliación rápida y segura', 'Sin validación de preexistencias y con planes flexibles.'],
+      ].map(([icon, t, d]) => ({ icon, t, d })),
+      cursos,
+      beneficios: [
+        ['🎓', 'Certificados válidos', 'Constancias descargables y verificables por código QR.', '#E3EEF3'],
+        ['📱', 'Aprende desde el celular', 'Contenido optimizado para el trabajador en campo, con avisos por WhatsApp.', '#E6F3FB'],
+        ['📊', 'Control para la empresa', 'Tableros de avance y cumplimiento de cada trabajador asegurado.', '#E9F7EF'],
+        ['⚖️', 'Alineado a la normativa', 'Cursos según la Ley 29783 y el reglamento de SST peruano.', '#E3EEF3'],
+        ['👷', 'Hecho para el trabajador', 'Casos y ejemplos reales: altura, EPP, LOTO, MATPEL.', '#E6F3FB'],
+        ['🏅', 'Motivación y logros', 'Ranking, insignias y niveles que impulsan a completar los cursos.', '#E9F7EF'],
+      ].map(([icon, t, d, bg]) => ({ icon, t, d, bg })),
+      accionistas: [
+        ['CAMPO FE', 'Cobertura de sepelio al 100%', 'Todos los servicios de sepelio cubiertos en Campo Fe.'],
+        ['FESEGURO FAMILIA', 'Para ti y 4 familiares', 'Espacio de sepultura perpetuo o cremación, servicio funerario, indemnización por sepelio y mantenimiento.'],
+        ['PARA SIEMPRE', 'Permanencia vitalicia', 'Mantén tu seguro activo sin límite de edad.'],
+      ].map(([sigla, nombre, desc]) => ({ sigla, nombre, desc })),
+      // Form
+      formSent: this.state.formSent, formNotSent: !this.state.formSent,
+      fNombre: this.state.fNombre, setFNombre: e => this.setState({ fNombre: e.target.value, fError: null }),
+      fCargo: this.state.fCargo, setFCargo: e => this.setState({ fCargo: e.target.value }),
+      fEmpresa: this.state.fEmpresa, setFEmpresa: e => this.setState({ fEmpresa: e.target.value, fError: null }),
+      fRuc: this.state.fRuc, setFRuc: e => this.setState({ fRuc: e.target.value }),
+      fTrab: this.state.fTrab, setFTrab: e => this.setState({ fTrab: e.target.value }),
+      fCorreo: this.state.fCorreo, setFCorreo: e => this.setState({ fCorreo: e.target.value, fError: null }),
+      fWa: this.state.fWa, setFWa: e => this.setState({ fWa: e.target.value, fError: null }),
+      fMsg: this.state.fMsg, setFMsg: e => this.setState({ fMsg: e.target.value }),
+      fError: this.state.fError,
+      fInputStyle: 'width:100%;margin-top:5px;padding:10px 13px;border:1px solid #D4E8F2;border-radius:10px;font-size:13.5px;font-family:Roboto,Arial,sans-serif;color:#3F6C7D;background:#fff',
+      fTextaStyle: 'width:100%;margin-top:5px;padding:10px 13px;border:1px solid #D4E8F2;border-radius:10px;font-size:13.5px;font-family:Roboto,Arial,sans-serif;resize:vertical;min-height:80px;color:#3F6C7D;background:#F6F9FB',
+      fBtnLabel: this.state.fSending ? 'Enviando…' : 'Solicitar información ahora →',
+      fBtnStyle: { background: this.state.fSending ? '#7FC6E6' : '#3F6C7D', color: '#fff', border: 'none', borderRadius: '12px', padding: '14px', fontSize: '15px', fontWeight: 800, cursor: this.state.fSending ? 'wait' : 'pointer', width: '100%', fontFamily: 'Inter,sans-serif' },
+      submitForm: () => {
+        const s = this.state;
+        if (!s.fNombre.trim()) { this.setState({ fError: 'Ingresa tu nombre.' }); return; }
+        if (!s.fEmpresa.trim()) { this.setState({ fError: 'Ingresa el nombre de tu empresa.' }); return; }
+        if (!s.fTrab) { this.setState({ fError: 'Selecciona el número de trabajadores.' }); return; }
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s.fCorreo)) { this.setState({ fError: 'Ingresa un correo válido.' }); return; }
+        if (!s.fWa.trim()) { this.setState({ fError: 'Ingresa tu número de WhatsApp.' }); return; }
+        this.setState({ fSending: true, fError: null });
+        clearTimeout(this._ft);
+        this._ft = setTimeout(() => {
+          const lead = { nombre: s.fNombre, cargo: s.fCargo, empresa: s.fEmpresa, ruc: s.fRuc, trab: s.fTrab, correo: s.fCorreo, wa: s.fWa, msg: s.fMsg, fecha: new Date().toLocaleString('es-PE') };
+          try { const leads = JSON.parse(localStorage.getItem('novit_leads') || '[]'); leads.unshift(lead); localStorage.setItem('novit_leads', JSON.stringify(leads)); } catch(e) {}
+          this.setState({ fSending: false, formSent: true });
+        }, 1100);
+      },
+      resetForm: () => this.setState({ formSent: false, fNombre:'', fCargo:'', fEmpresa:'', fRuc:'', fTrab:'', fCorreo:'', fWa:'', fMsg:'', fError: null }),
+    };
+  }
+}
+</script>
+</body>
+</html>

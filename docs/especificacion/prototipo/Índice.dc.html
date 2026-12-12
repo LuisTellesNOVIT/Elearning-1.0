@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>window.__resources={};</script><script src="./lib/react.production.min.js"></script><script src="./lib/react-dom.production.min.js"></script><script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;font-family:'Inter',system-ui,sans-serif;color:#102A43;background:#F6F8FB}
+    h1,h2,h3,p{margin:0}
+    a{color:inherit;text-decoration:none}
+  </style>
+</helmet>
+<div style="max-width:1080px;margin:0 auto;padding:48px 36px 72px">
+  <div style="display:flex;align-items:center;gap:10px;font-size:11px;font-weight:800;letter-spacing:2px;color:#0081EB">
+    <span style="display:inline-block;width:26px;height:26px;border-radius:7px;background:#102A43;color:#fff;text-align:center;line-height:26px;font-size:13px">N</span>
+    NOVIT LEARNING
+  </div>
+  <h1 style="font-size:34px;font-weight:800;margin-top:14px;line-height:1.1">Documentación de desarrollo</h1>
+  <p style="font-size:15px;color:#5A7184;margin-top:8px;max-width:620px;line-height:1.55">Especificación técnica de la plataforma de capacitación. Abre cada documento desde aquí.</p>
+
+  <div style="font-size:12px;font-weight:800;letter-spacing:1px;color:#5A7184;margin:36px 0 14px">ARQUITECTURA Y DATOS</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+    <sc-for list="{{ arquitectura }}" as="d" hint-placeholder-count="5">
+      <a href="{{ d.href }}" target="{{ d.target }}" rel="noopener" style="{{ d.style }}" style-hover="box-shadow:0 8px 22px rgba(16,42,67,.12);transform:translateY(-2px)">
+        <div style="display:flex;align-items:center;gap:12px">
+          <span style="{{ d.iconStyle }}">{{ d.icon }}</span>
+          <div style="flex:1;min-width:0">
+            <div style="font-size:16px;font-weight:800">{{ d.titulo }}</div>
+            <div style="font-size:11.5px;color:#8FA6BC;font-family:'JetBrains Mono',monospace;margin-top:2px">{{ d.meta }}</div>
+          </div>
+        </div>
+        <p style="font-size:12.5px;color:#5A7184;line-height:1.5;margin-top:12px">{{ d.desc }}</p>
+      </a>
+    </sc-for>
+  </div>
+
+  <div style="font-size:12px;font-weight:800;letter-spacing:1px;color:#5A7184;margin:38px 0 14px">PROTOTIPOS Y ENTREGABLES</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+    <sc-for list="{{ prototipos }}" as="d" hint-placeholder-count="4">
+      <a href="{{ d.href }}" style="{{ d.style }}" style-hover="box-shadow:0 8px 22px rgba(16,42,67,.12);transform:translateY(-2px)">
+        <div style="display:flex;align-items:center;gap:12px">
+          <span style="{{ d.iconStyle }}">{{ d.icon }}</span>
+          <div style="flex:1;min-width:0">
+            <div style="font-size:16px;font-weight:800">{{ d.titulo }}</div>
+            <div style="font-size:11.5px;color:#8FA6BC;font-family:'JetBrains Mono',monospace;margin-top:2px">{{ d.meta }}</div>
+          </div>
+        </div>
+        <p style="font-size:12.5px;color:#5A7184;line-height:1.5;margin-top:12px">{{ d.desc }}</p>
+      </a>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  card(color, icon) {
+    return {
+      style: "display:block;background:#fff;border:1px solid #E4EAF2;border-radius:16px;padding:20px 22px;box-shadow:0 2px 8px rgba(16,42,67,.05);cursor:pointer;transition:box-shadow .15s,transform .15s",
+      iconStyle: `width:44px;height:44px;border-radius:12px;background:${color}1A;color:${color};display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0`,
+      icon
+    };
+  }
+  renderVals() {
+    const arquitectura = [
+      { href:"https://claude.ai/artifact/J1xZBPEB46hahjNvBBfBDx", target:"_blank", titulo:"Documento funcional para PAX", meta:"v2.0 · 14 secciones · HU y criterios", color:"#287DA1", icon:"📘",
+        desc:"Qué hace cada pantalla y por qué, roles, flujos, stack, plan por fases y definición de terminado. Empieza aquí." },
+      { href:"Modelo de Datos.dc.html", titulo:"Modelo de datos", meta:"15 módulos · 79 tablas · PostgreSQL", color:"#0081EB", icon:"🗂",
+        desc:"Arquitectura técnica, tablas, campos, tipos, claves, nulos y reglas por campo." },
+      { href:"Diagrama ER.dc.html", titulo:"Diagrama ER", meta:"esquema núcleo · visual", color:"#16A673", icon:"🔗",
+        desc:"Entidades centrales y sus relaciones con cardinalidad." },
+      { href:"Enums y Catálogos.dc.html", titulo:"Enums y catálogos", meta:"64 enums · roles · semillas", color:"#7C3AED", icon:"📋",
+        desc:"Valores válidos de cada campo enumerado, roles, datos semilla y códigos de error." },
+      { href:"Reglas de Negocio y Validación.dc.html", titulo:"Reglas de negocio y validación", meta:"143 reglas · 16 módulos", color:"#0E7A56", icon:"✅",
+        desc:"Qué debe cumplir el sistema, cómo se valida cada dato y el mensaje exacto al usuario." },
+      { href:"API Endpoints.dc.html", titulo:"API REST · endpoints", meta:"v1 · 127 endpoints · Emifast y activación", color:"#F59E0B", icon:"🔌",
+        desc:"Contrato por dominio con roles y reglas, y la API para que Emifast envíe clientes y trabajadores." },
+      { href:"Máquinas de Estado.dc.html", titulo:"Máquinas de estado", meta:"13 entidades", color:"#E11D48", icon:"🔄",
+        desc:"Estados y transiciones de matrícula, intento, certificado, importación, encuesta, lead y Emifast." },
+      { href:"Casos de Prueba.dc.html", titulo:"Casos de prueba", meta:"91 casos · pasos + Gherkin", color:"#1F6283", icon:"🧪",
+        desc:"Casos funcionales trazados a las reglas, listos para QA y para automatizar." }
+    ].map(d => ({ target:"_self", ...d, ...this.card(d.color, d.icon) }));
+
+    const prototipos = [
+      { href:"NOVIT Learning.dc.html", titulo:"NOVIT Learning", meta:"app · 3 roles", color:"#0081EB", icon:"💻",
+        desc:"Prototipo navegable: trabajador, admin y superadmin." },
+      { href:"Activación por DNI.dc.html", titulo:"Activación por DNI", meta:"móvil · autoservicio del trabajador", color:"#16A673", icon:"📱",
+        desc:"El trabajador escanea el QR, valida DNI, segundo apellido y correo, y crea su PIN." },
+      { href:"Kit de Arranque.dc.html", titulo:"Kit de arranque", meta:"afiche A4 + mensaje para el equipo", color:"#25A05A", icon:"📦",
+        desc:"Lo que recibe la empresa al emitir el SCTR para que sus trabajadores se activen." },
+      { href:"Constancia SCTR con QR.dc.html", titulo:"Constancia SCTR con QR", meta:"ejemplo Emifast", color:"#174E69", icon:"📄",
+        desc:"Dónde va el QR de capacitación en la constancia que emite Emifast." },
+      { href:"Reporte de Cumplimiento SUNAFIL.dc.html", titulo:"Reporte de cumplimiento SUNAFIL", meta:"informe cliente · sello 80 %", color:"#0E7A56", icon:"🏅",
+        desc:"Registro de capacitaciones (Ley 29783) y sello «Capacitación SST al día»." },
+      { href:"FeSeguros.dc.html", titulo:"FeSeguros", meta:"landing · aseguradora partner", color:"#287DA1", icon:"🌐",
+        desc:"Landing con formulario de leads y bandeja del administrador." },
+      { href:"Reporte de Avance - Cliente.dc.html", titulo:"Reporte de avance", meta:"informe cliente", color:"#0B4C8C", icon:"📊",
+        desc:"Reporte de avance de capacitación para el cliente." },
+      { href:"Informe de Encuesta - Cliente.dc.html", titulo:"Informe de encuesta", meta:"informe cliente", color:"#7C3AED", icon:"📈",
+        desc:"Resultados de encuesta de satisfacción y NPS." }
+    ].map(d => ({ ...d, ...this.card(d.color, d.icon) }));
+
+    return { arquitectura, prototipos };
+  }
+}
+</script>
+</body>
+</html>
