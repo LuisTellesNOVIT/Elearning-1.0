@@ -8,14 +8,14 @@ Plataforma de capacitación SST «Escuela de Prevención» de FeSeguros, operada
 
 ## Stack
 
-Next.js (App Router) + TypeScript en el frontend y NestJS + TypeScript en el backend, en sus últimas versiones estables; PostgreSQL 18 con Prisma; JWT con refresh, 2FA y RLS por empresa; Meta WhatsApp Cloud API para las notificaciones que lo permiten (nunca en la activación). Las versiones exactas están en el README.
+Node.js 24; Next.js 16.5.1 (App Router) + React 19.3.1 + TypeScript en el frontend y NestJS 12.6.3 + TypeScript en el backend, la última versión estable de cada uno; PostgreSQL 18 con Prisma 7; JWT con refresh, 2FA y RLS por empresa; Meta WhatsApp Cloud API para las notificaciones que lo permiten (nunca en la activación). Las versiones exactas se fijan en los `package.json` del monorepo (#49).
 
 Se aloja primero en Vercel y luego migra a AWS (decisiones #1, #2 y #98). Colas, archivos y correo van detrás de interfaces propias:
 
 | Pieza | Local | CI | Vercel | AWS |
 | --- | --- | --- | --- | --- |
 | Base de datos | Neon (rama `desarrollo`) | PostgreSQL 18 en contenedor de GitHub | Neon (rama por PR) | RDS |
-| Colas | En memoria | En memoria | Vercel Queues | BullMQ + Redis |
+| Colas | En memoria | En memoria | Vercel Queues | BullMQ + Redis 7 |
 | Archivos | Disco | Disco | Vercel Blob privado | S3 |
 | Correo | JSON local, sin envío | JSON local | Resend | Amazon SES |
 

@@ -1,8 +1,8 @@
 # NOVIT Learning — Documento funcional para PAX
 
-Versión 2.2 · 10 de diciembre de 2026 · Luis Telles
+Versión 2.3 · 12 de diciembre de 2026 · Luis Telles
 
-> **Decisiones de NOVIT aplicadas (12/12/2026, #48).** Este .md y la especificación incluyen las decisiones de las preguntas funcionales; cada cambio cita su issue. El `.docx` y el `.pdf` de esta carpeta no se regeneraron y quedan desactualizados.
+> **Decisiones de NOVIT aplicadas (12/12/2026, #48).** Este .md y la especificación incluyen las decisiones de las preguntas funcionales; cada cambio cita su issue. Con ellas el paquete pasa a la versión 2.3. El `.docx` y el `.pdf` de esta carpeta y las páginas de `prototipo/` no se regeneraron y quedan desactualizados.
 
 ## 1. Propósito y alcance
 
@@ -283,7 +283,7 @@ flowchart LR
     D -- "sí" --> E["Certificado QR<br/>vigencia 1 año"]
     E --> F["Matriz SST<br/>cumple o vencido"]
     F --> G["Evidencia SUNAFIL<br/>PDF o Excel fechado"]
-    E -- "por vencer (≤ 30 días): recertificación" --> B
+    E -- "por vencer (≤ N días por empresa): recertificación" --> B
 ```
 
 Si el trabajador no aprueba, reintenta hasta 3 veces con 24 horas de espera; luego un admin puede habilitar un intento extra (RN-EVA-05).
@@ -304,10 +304,10 @@ Las 154 reglas están en el documento **Reglas de negocio y validación**, con c
 
 | Tema | Regla |
 | --- | --- |
-| Nota y aprobación | Nota = correctas / total × 20, un decimal; aprueba con 14; la nota final del curso es la de la evaluación final (RN-EVA-03, RN-EVA-04, RN-EVA-08) |
+| Nota y aprobación | Nota = correctas / total × 20, un decimal; aprueba con la nota mínima copiada en la matrícula (14 por defecto; la de la empresa en cursos generales y la de la evaluación en cursos propios, decisión #21); la nota final del curso es la de la evaluación final (RN-EVA-03, RN-EVA-04, RN-EVA-08) |
 | Intentos | 3 intentos con 24 horas de espera; intento extra solo por admin (RN-EVA-05) |
 | Banco | Un banco por curso; el banco debe tener al menos las preguntas que se sortean (RN-BAN-01, RN-BAN-07) |
-| Certificado | Vigencia de 12 meses; por vencer a 30 días; recertificación automática (RN-CER-02 a RN-CER-05) |
+| Certificado | Vigencia de 12 meses; por vencer a N días configurables por empresa (30 por defecto, decisión #26); recertificación automática (RN-CER-02 a RN-CER-05) |
 | Encuesta | Categoría obligatoria; un envío por trabajador y curso; enlace de 15 días (RN-ENC-01, RN-ENC-05, RN-ENC-06) |
 | Acceso | Correo o DNI; 2FA para administradores; aislamiento por empresa (RN-SEG-01, RN-SEG-04, RN-SEG-08) |
 | Emifast | Upsert por RUC y por empresa + DNI; lotes de 1,000; idempotente; sin duplicar matrículas (RN-INT-17 a RN-INT-20) |
@@ -343,14 +343,14 @@ La plataforma debe funcionar bien en un celular de gama media con señal débil,
 
 ## 12. Stack técnico y repositorio en GitHub
 
-Stack definido: monorepo TypeScript con **Next.js** (PWA), API **NestJS** y **PostgreSQL 18** con Prisma, en sus últimas versiones estables (decisión #1). Se aloja primero en Vercel, con la base en Neon y sin Docker en local, y luego migra a AWS (decisión #2, #98). PAX no lo cambia sin aprobación en un issue. Detalle por capa en «Modelo de datos», sección 0.
+Stack definido: monorepo TypeScript sobre **Node.js 24** con **Next.js 16.5.1** y **React 19.3.1** (PWA), API **NestJS 12.6.3** y **PostgreSQL 18** con **Prisma 7**: la última versión estable de cada uno (decisión #1). Las versiones exactas se fijan en los `package.json` del monorepo (#49). Se aloja primero en Vercel, con la base en Neon y sin Docker en local, y luego migra a AWS (decisión #2, #98). PAX no lo cambia sin aprobación en un issue. Detalle por capa en «Modelo de datos», sección 1.
 
 | Capa | Tecnología | Para qué |
 | --- | --- | --- |
-| Frontend | Next.js + React + TypeScript, PWA con service worker | Web responsive instalable con modo offline |
-| API | NestJS + TypeScript, OpenAPI 3 desde los DTO | Un módulo por dominio de la API |
-| Base de datos | PostgreSQL 18 + Prisma, seguridad por fila (Neon en Vercel, RDS en AWS) | Multiempresa aseguradora → empresa → sede |
-| Tareas en segundo plano | Vercel Queues; BullMQ + Redis al migrar a AWS | Correo, WhatsApp, importaciones, exportaciones, Emifast, recordatorios y reportes |
+| Frontend | Next.js 16.5.1 + React 19.3.1 + TypeScript, PWA con service worker | Web responsive instalable con modo offline |
+| API | NestJS 12.6.3 + TypeScript sobre Node.js 24, OpenAPI 3 desde los DTO | Un módulo por dominio de la API |
+| Base de datos | PostgreSQL 18 + Prisma 7, seguridad por fila (Neon en Vercel, RDS en AWS) | Multiempresa aseguradora → empresa → sede |
+| Tareas en segundo plano | Vercel Queues; BullMQ + Redis 7 al migrar a AWS | Correo, WhatsApp, importaciones, exportaciones, Emifast, recordatorios y reportes |
 | Archivos y video | Vercel Blob; Amazon S3 al migrar a AWS + streaming HLS | Videos, PDF, SCORM, certificados y exportaciones |
 | Excel | Lectura y escritura .xlsx en servidor | Plantilla e importación de bancos, exportación de calificaciones |
 | Certificados | PDF en servidor + QR de verificación pública | RN-CER-01 |

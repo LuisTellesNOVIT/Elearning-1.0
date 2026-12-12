@@ -1,6 +1,6 @@
 # Enums y catálogos
 
-NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.2 · 10 de diciembre de 2026
+NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
 64 enums de PostgreSQL derivados del modelo, con la descripción de cada valor.
 
@@ -332,7 +332,7 @@ Usado en: `certificado.estado`
 | Valor | Significado |
 | --- | --- |
 | `vigente` | Dentro de vigencia |
-| `por_vencer` | Faltan ≤ 30 días |
+| `por_vencer` | Faltan ≤ N días, con N = empresa.alerta_vencimiento_dias (30 por defecto) (RN-CER-04, decisión #26) |
 | `vencido` | Pasó vence_en |
 | `revocado` | Anulado por superadmin |
 

@@ -1,6 +1,6 @@
 # Modelo de datos
 
-NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.2 · 10 de diciembre de 2026
+NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
 15 módulos y 81 tablas en PostgreSQL 18 (Prisma). Cada módulo corresponde a un módulo de NestJS.
 
@@ -8,10 +8,10 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.2 · 10 de dici
 
 | Capa | Decisión |
 | --- | --- |
-| Frontend | Next.js en su última versión estable (decisión #1) + React + TypeScript. PWA instalable con service worker para descarga offline de lecciones. UI en español (es-PE). |
-| Backend | NestJS en su última versión estable (decisión #1) + TypeScript. API REST /v1 con OpenAPI 3 generado desde los DTO (class-validator). Módulos Nest = módulos de este documento. |
-| Base de datos | PostgreSQL 18 (decisión #1). ORM Prisma. Migraciones versionadas. Zona horaria del servidor UTC; fechas en TIMESTAMPTZ; la UI muestra hora de Lima (America/Lima). Mientras se aloja en Vercel, la base está en Neon (una rama por ambiente y por PR); la CI usa PostgreSQL 18 en un contenedor de GitHub; sin Docker en local (decisión #2). |
-| Colas y tareas | Envíos de correo/WhatsApp, importaciones de Excel, exportaciones, sincronización Emifast, recordatorios y reportes programados, detrás de una interfaz propia de colas. En Vercel, Vercel Queues; al migrar a AWS, Redis + BullMQ (decisión #2, #98). |
+| Frontend | Next.js 16.5.1 (App Router) + React 19.3.1 + TypeScript, la última versión estable (decisión #1). PWA instalable con service worker para descarga offline de lecciones. UI en español (es-PE). |
+| Backend | NestJS 12.6.3 + TypeScript sobre Node.js 24, la última versión estable (decisión #1). API REST /v1 con OpenAPI 3 generado desde los DTO (class-validator). Módulos Nest = módulos de este documento. |
+| Base de datos | PostgreSQL 18 (decisión #1). ORM Prisma 7. Migraciones versionadas. Zona horaria del servidor UTC; fechas en TIMESTAMPTZ; la UI muestra hora de Lima (America/Lima). Mientras se aloja en Vercel, la base está en Neon (una rama por ambiente y por PR); la CI usa PostgreSQL 18 en un contenedor de GitHub; sin Docker en local (decisión #2). |
+| Colas y tareas | Envíos de correo/WhatsApp, importaciones de Excel, exportaciones, sincronización Emifast, recordatorios y reportes programados, detrás de una interfaz propia de colas. En Vercel, Vercel Queues; al migrar a AWS, Redis 7 + BullMQ (decisión #2, #98). |
 | Archivos | Almacenamiento privado (videos, PDF, SCORM, certificados, exportaciones). URLs firmadas de 15 minutos; nunca públicas. En Vercel, Vercel Blob privado; al migrar a AWS, Amazon S3 (decisión #2, #98). |
 | Correo y WhatsApp | Correo por un proveedor con API: Resend mientras se aloja en Vercel y Amazon SES al migrar a AWS (decisión #2, #98). Meta WhatsApp Cloud API (plantillas aprobadas). Ambos detrás de un servicio Notificaciones con reintentos. |
 | Autenticación | JWT de acceso (15 min) + refresh token rotativo (30 días) en cookie httpOnly. Contraseñas con argon2id. Verificación en dos pasos (2FA) por código de 6 dígitos o app autenticadora (TOTP). |
@@ -247,7 +247,7 @@ Unidad de capacitación con evaluación final y certificado. · borrado lógico
 | --- | --- | --- | --- | --- |
 | `empresa_id` | UUID | FK | S | Nulo = curso del catálogo general (visible para todas las empresas). |
 | `categoria_id` | UUID | FK | N |  |
-| `codigo` | VARCHAR(6) | UQ | N | 2 a 6 caracteres A-Z0-9 en mayúsculas (SST, EPP, ALT, LOTO, INC, RCP). Único entre el catálogo general y los cursos de cada empresa. No cambia una vez publicado (RN-CUR-08, decisión #15). |
+| `codigo` | VARCHAR(6) | UQ | N | 2 a 6 caracteres A-Z0-9 en mayúsculas (SST, EPP, ALT, LOTO, INC, RCP). Único entre el catálogo general y los cursos de cada empresa: índice único parcial (codigo) WHERE empresa_id IS NULL, índice único (empresa_id, codigo) y la API rechaza en una empresa un código del catálogo general. No cambia una vez publicado (RN-CUR-08, decisión #15). |
 | `titulo` | VARCHAR(120) |  | N | Único por empresa (RN-CUR-01). |
 | `descripcion` | TEXT |  | N |  |
 | `portada_url` | TEXT |  | N | Foto real 16:9 (RN-CUR-03). |
@@ -453,12 +453,12 @@ Cada curso tiene su banco de preguntas. La evaluación final sortea N preguntas 
 
 #### `banco_preguntas` — Banco de preguntas
 
-Banco asociado a un curso: el curso propio tiene un banco por empresa y el curso del catálogo general usa el banco único de NOVIT (RN-BAN-01, decisión #21).
+Banco asociado a un curso: cada curso tiene un solo banco. El del curso propio es de su empresa y el del curso del catálogo general es el banco único de NOVIT; ninguna empresa crea un banco propio para un curso general (RN-BAN-01, decisión #21).
 
 | Campo | Tipo | Llave | Nulo | Notas |
 | --- | --- | --- | --- | --- |
 | `empresa_id` | UUID | FK | S | Nulo = banco del catálogo general. |
-| `curso_id` | UUID | FK | N | UQ (empresa_id, curso_id) (RN-BAN-01). |
+| `curso_id` | UUID | FK | N | UQ (curso_id): un solo banco por curso. empresa_id es el de su curso: nulo en un curso del catálogo general, cuya empresa no tiene banco propio (RN-BAN-01, decisión #21). |
 | `nombre` | VARCHAR(120) |  | N | Por defecto el título del curso. |
 
 #### `pregunta` — Pregunta
@@ -1195,7 +1195,7 @@ Solo inserción. No se borra ningún registro hasta que el área legal de NOVIT 
 | curso | 1—N | modulo → leccion | Jerarquía de contenido. |
 | curso | 1—N | aseguradora | Curso base de cada aseguradora (aseguradora.curso_base_id, decisión #16). |
 | leccion | 1—N | leccion_material | Materiales de apoyo de la lección (decisión #17). |
-| curso | 1—1 | banco_preguntas | Un banco por curso y empresa. |
+| curso | 1—1 | banco_preguntas | Un banco por curso; el de un curso general es de NOVIT (decisión #21). |
 | banco_preguntas | 1—N | pregunta → alternativa | Preguntas reutilizables. |
 | curso | 1—1 | evaluacion | Evaluación final que sortea del banco. |
 | usuario | N—M | curso | Vía matricula. |

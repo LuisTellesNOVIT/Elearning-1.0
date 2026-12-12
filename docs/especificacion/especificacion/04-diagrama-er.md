@@ -1,6 +1,6 @@
 # Diagrama entidad-relación
 
-NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.2 · 10 de diciembre de 2026
+NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
 Generado desde las llaves foráneas del modelo de datos. Se ve como diagrama en GitHub (Mermaid).
 

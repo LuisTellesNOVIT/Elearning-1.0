@@ -1,6 +1,6 @@
 # Máquinas de estado
 
-NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.2 · 10 de diciembre de 2026
+NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
 13 entidades. Cualquier transición no listada se rechaza con 409 TRANSICION_INVALIDA.
 

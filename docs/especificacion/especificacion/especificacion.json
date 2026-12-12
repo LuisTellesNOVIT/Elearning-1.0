@@ -1,22 +1,22 @@
 {
- "version": "2.2",
- "fecha": "10 de diciembre de 2026",
+ "version": "2.3",
+ "fecha": "12 de diciembre de 2026",
  "stack": [
   [
    "Frontend",
-   "Next.js en su última versión estable (decisión #1) + React + TypeScript. PWA instalable con service worker para descarga offline de lecciones. UI en español (es-PE)."
+   "Next.js 16.5.1 (App Router) + React 19.3.1 + TypeScript, la última versión estable (decisión #1). PWA instalable con service worker para descarga offline de lecciones. UI en español (es-PE)."
   ],
   [
    "Backend",
-   "NestJS en su última versión estable (decisión #1) + TypeScript. API REST /v1 con OpenAPI 3 generado desde los DTO (class-validator). Módulos Nest = módulos de este documento."
+   "NestJS 12.6.3 + TypeScript sobre Node.js 24, la última versión estable (decisión #1). API REST /v1 con OpenAPI 3 generado desde los DTO (class-validator). Módulos Nest = módulos de este documento."
   ],
   [
    "Base de datos",
-   "PostgreSQL 18 (decisión #1). ORM Prisma. Migraciones versionadas. Zona horaria del servidor UTC; fechas en TIMESTAMPTZ; la UI muestra hora de Lima (America/Lima). Mientras se aloja en Vercel, la base está en Neon (una rama por ambiente y por PR); la CI usa PostgreSQL 18 en un contenedor de GitHub; sin Docker en local (decisión #2)."
+   "PostgreSQL 18 (decisión #1). ORM Prisma 7. Migraciones versionadas. Zona horaria del servidor UTC; fechas en TIMESTAMPTZ; la UI muestra hora de Lima (America/Lima). Mientras se aloja en Vercel, la base está en Neon (una rama por ambiente y por PR); la CI usa PostgreSQL 18 en un contenedor de GitHub; sin Docker en local (decisión #2)."
   ],
   [
    "Colas y tareas",
-   "Envíos de correo/WhatsApp, importaciones de Excel, exportaciones, sincronización Emifast, recordatorios y reportes programados, detrás de una interfaz propia de colas. En Vercel, Vercel Queues; al migrar a AWS, Redis + BullMQ (decisión #2, #98)."
+   "Envíos de correo/WhatsApp, importaciones de Excel, exportaciones, sincronización Emifast, recordatorios y reportes programados, detrás de una interfaz propia de colas. En Vercel, Vercel Queues; al migrar a AWS, Redis 7 + BullMQ (decisión #2, #98)."
   ],
   [
    "Archivos",
@@ -830,7 +830,7 @@
        "tipo": "VARCHAR(6)",
        "llave": "UQ",
        "nulo": "N",
-       "notas": "2 a 6 caracteres A-Z0-9 en mayúsculas (SST, EPP, ALT, LOTO, INC, RCP). Único entre el catálogo general y los cursos de cada empresa. No cambia una vez publicado (RN-CUR-08, decisión #15)."
+       "notas": "2 a 6 caracteres A-Z0-9 en mayúsculas (SST, EPP, ALT, LOTO, INC, RCP). Único entre el catálogo general y los cursos de cada empresa: índice único parcial (codigo) WHERE empresa_id IS NULL, índice único (empresa_id, codigo) y la API rechaza en una empresa un código del catálogo general. No cambia una vez publicado (RN-CUR-08, decisión #15)."
       },
       {
        "campo": "titulo",
@@ -1597,7 +1597,7 @@
     {
      "nombre": "banco_preguntas",
      "titulo": "Banco de preguntas",
-     "descripcion": "Banco asociado a un curso: el curso propio tiene un banco por empresa y el curso del catálogo general usa el banco único de NOVIT (RN-BAN-01, decisión #21).",
+     "descripcion": "Banco asociado a un curso: cada curso tiene un solo banco. El del curso propio es de su empresa y el del curso del catálogo general es el banco único de NOVIT; ninguna empresa crea un banco propio para un curso general (RN-BAN-01, decisión #21).",
      "columnas": [
       {
        "campo": "empresa_id",
@@ -1611,7 +1611,7 @@
        "tipo": "UUID",
        "llave": "FK",
        "nulo": "N",
-       "notas": "UQ (empresa_id, curso_id) (RN-BAN-01)."
+       "notas": "UQ (curso_id): un solo banco por curso. empresa_id es el de su curso: nulo en un curso del catálogo general, cuya empresa no tiene banco propio (RN-BAN-01, decisión #21)."
       },
       {
        "campo": "nombre",
@@ -4372,7 +4372,7 @@
    "origen": "curso",
    "cardinalidad": "1—1",
    "destino": "banco_preguntas",
-   "significado": "Un banco por curso y empresa."
+   "significado": "Un banco por curso; el de un curso general es de NOVIT (decisión #21)."
   },
   {
    "origen": "banco_preguntas",
@@ -4854,7 +4854,7 @@
    ],
    "significados": {
     "vigente": "Dentro de vigencia",
-    "por_vencer": "Faltan ≤ 30 días",
+    "por_vencer": "Faltan ≤ N días, con N = empresa.alerta_vencimiento_dias (30 por defecto) (RN-CER-04, decisión #26)",
     "vencido": "Pasó vence_en",
     "revocado": "Anulado por superadmin"
    }
@@ -5695,7 +5695,7 @@
    "reglas": [
     {
      "codigo": "RN-BAN-01",
-     "regla": "Cada curso propio tiene un solo banco por empresa. Cada curso del catálogo general usa el banco único de NOVIT (banco_preguntas.empresa_id nulo), que la empresa no edita. La evaluación final del curso solo puede usar su propio banco. El banco y la evaluación de un curso del catálogo general son de NOVIT y solo los edita el superadmin: la empresa puede ver el curso, pero si intenta editar su banco o su evaluación la API responde 403 (decisión #21).",
+     "regla": "Cada curso tiene un solo banco. El del curso propio es de su empresa; cada curso del catálogo general usa el banco único de NOVIT (banco_preguntas.empresa_id nulo), que la empresa no edita, y ninguna empresa crea un banco propio para un curso general. La evaluación final del curso solo puede usar su propio banco. El banco y la evaluación de un curso del catálogo general son de NOVIT y solo los edita el superadmin: la empresa puede ver el curso, pero si intenta editar su banco o su evaluación la API responde 403 (decisión #21).",
      "mensaje": "",
      "capa": "API+BD",
      "http": "409 / 403"

@@ -1,6 +1,6 @@
 # Reglas de negocio y validación
 
-NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.2 · 10 de diciembre de 2026
+NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
 154 reglas en 16 módulos. Código RN-MÓDULO-NN; cada endpoint, prueba e historia de usuario las cita.
 
@@ -104,7 +104,7 @@ Capa: dónde se valida (UI, API, BD, JOB). HTTP: código de respuesta cuando se 
 
 | Código | Regla | Mensaje / error | Capa | HTTP |
 | --- | --- | --- | --- | --- |
-| **RN-BAN-01** | Cada curso propio tiene un solo banco por empresa. Cada curso del catálogo general usa el banco único de NOVIT (banco_preguntas.empresa_id nulo), que la empresa no edita. La evaluación final del curso solo puede usar su propio banco. El banco y la evaluación de un curso del catálogo general son de NOVIT y solo los edita el superadmin: la empresa puede ver el curso, pero si intenta editar su banco o su evaluación la API responde 403 (decisión #21). |  | API+BD | 409 / 403 |
+| **RN-BAN-01** | Cada curso tiene un solo banco. El del curso propio es de su empresa; cada curso del catálogo general usa el banco único de NOVIT (banco_preguntas.empresa_id nulo), que la empresa no edita, y ninguna empresa crea un banco propio para un curso general. La evaluación final del curso solo puede usar su propio banco. El banco y la evaluación de un curso del catálogo general son de NOVIT y solo los edita el superadmin: la empresa puede ver el curso, pero si intenta editar su banco o su evaluación la API responde 403 (decisión #21). |  | API+BD | 409 / 403 |
 | **RN-BAN-02** | Enunciado: 10 a 500 caracteres. Alternativa: 1 a 250 caracteres. Retroalimentación: hasta 500. |  | API | 422 |
 | **RN-BAN-03** | Opción única: 3–4 alternativas y exactamente 1 correcta. Opción múltiple: 3–4 alternativas y al menos 2 correctas. Verdadero/Falso: 2 alternativas fijas (Verdadero, Falso) y 1 correcta. | Mensajes: «Marca la respuesta correcta.» / «Marca al menos 2 respuestas correctas.» | API+UI | 422 |
 | **RN-BAN-04** | Dificultad obligatoria: fácil, media o difícil. |  | API | 422 |
