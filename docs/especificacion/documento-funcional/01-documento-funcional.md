@@ -8,6 +8,14 @@ Versión 2.3 · 12 de diciembre de 2026 · Luis Telles
 
 PAX debe construir **NOVIT Learning**, la plataforma de capacitación en seguridad y salud en el trabajo (SST) que **FeSeguros** ofrece a las empresas que asegura. La usan **trabajadores de todos los niveles** (operarios, jefes y gerentes), los administradores de cada empresa, el equipo de FeSeguros y el equipo de NOVIT. El portal lleva la marca de FeSeguros («Escuela de Prevención») y al pie dice «Plataforma operada por NOVIT Learning».
 
+**Versión 2.3 (12 de diciembre de 2026).** Reemplaza a la versión 2.2. Cambios principales:
+
+- Se aplican las decisiones de NOVIT en las preguntas funcionales (#48); cada cambio cita su issue.
+- **Stack actualizado:** Node.js 24, Next.js 16, NestJS 12, Prisma 7 y PostgreSQL 18; se aloja en Vercel con Neon, Vercel Queues, Vercel Blob y Resend, y luego migra a AWS (decisiones #1 y #2, #98; sección 12).
+- **Matrícula y usuarios:** estado `cerrado` en la matrícula, documento único por empresa, verificación en dos pasos y estados del usuario ajustados (decisiones #4, #7 y #10).
+- **Fuera de alcance ampliado:** sesiones en vivo, «Entrar como soporte», planes y pagos en la consola, portal público de FeSeguros e interfaz en quechua (decisiones #18, #45, #46 y #47).
+- El `.docx`, el `.pdf` y las páginas de `prototipo/` no se regeneraron y quedan desactualizados.
+
 **Versión 2.2 (10 de diciembre de 2026).** Reemplaza a la versión anterior. Cambios principales:
 
 - El portal es de **FeSeguros** (antes GRANDIA), con su logo, colores y letra Roboto en toda la aplicación.
@@ -239,7 +247,7 @@ Bandeja de leads del portal público de FeSeguros: indicadores (recibidos, sin a
 
 Cuatro integraciones, cada una con estado, interruptor, indicadores de 30 días, configuración con claves ocultas (Mostrar y Rotar), «Probar conexión», flujos con interruptores y actividad reciente:
 
-- **Correo electrónico:** Amazon SES, remitente notificaciones@novitlearning.pe, verificación SPF/DKIM/DMARC.
+- **Correo electrónico:** proveedor de correo con API (Resend mientras se aloja en Vercel; Amazon SES al migrar a AWS, decisión #2, #98; ver sección 12), remitente notificaciones@novitlearning.pe, verificación SPF/DKIM/DMARC.
 - **WhatsApp Business:** número verificado de Meta y solo plantillas aprobadas; solo a quien aceptó recibir mensajes.
 - **Emifast:** sincroniza clientes y trabajadores asegurados con SCTR y devuelve certificados y cumplimiento; botón «Sincronizar ahora» y errores por registro.
 - **Token de seguridad:** verificación en dos pasos con código de 6 dígitos que vence en 5 minutos, 3 intentos y dispositivo recordado 30 días.

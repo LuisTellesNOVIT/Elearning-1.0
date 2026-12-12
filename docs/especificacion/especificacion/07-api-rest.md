@@ -64,7 +64,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 | POST | `/cursos/{id}/publicar` | Publica si cumple requisitos; responde la lista de faltantes si no. | AE SA | RN-CUR-02, RN-BAN-07 |
 | POST | `/cursos/{id}/archivar` | Archiva. | AE SA | RN-CUR-04 |
 | POST · PATCH · DELETE | `/cursos/{id}/modulos · /modulos/{id}/lecciones` | Estructura y orden. Cada lección con su contenido principal y sus materiales (leccion_material) (decisión #17). | AE SA | RN-CUR-09 |
-| POST | `/recursos/subidas` | Pide URL firmada S3 para subir archivo; luego POST /recursos/{id}/confirmar. | AE SA | RN-CUR-06 |
+| POST | `/recursos/subidas` | Pide URL firmada del almacenamiento de archivos para subir archivo; luego POST /recursos/{id}/confirmar. | AE SA | RN-CUR-06 |
 | POST | `/scorm` | Registra un ZIP SCORM 1.2 o 2004 subido y lo procesa en cola (decisión #19). | AE SA | RN-CUR-06, RN-CUR-10 |
 | GET | `/lecciones/{id}/reproducir` | URL firmada del video (HLS) y subtítulos. | TR SU AE SA | RN-CUR-07 |
 

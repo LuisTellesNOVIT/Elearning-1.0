@@ -1047,7 +1047,7 @@
     {
      "nombre": "recurso",
      "titulo": "Recurso / archivo",
-     "descripcion": "Archivo almacenado en S3.",
+     "descripcion": "Archivo guardado en el almacenamiento privado de archivos (ver §1).",
      "columnas": [
       {
        "campo": "empresa_id",
@@ -1737,7 +1737,7 @@
        "tipo": "TEXT",
        "llave": "",
        "nulo": "N",
-       "notas": "Archivo original en S3."
+       "notas": "Archivo original en el almacenamiento de archivos."
       },
       {
        "campo": "estado",
@@ -3062,7 +3062,7 @@
        "tipo": "VARCHAR(120)",
        "llave": "",
        "nulo": "S",
-       "notas": "Id SES / Meta."
+       "notas": "Id del proveedor de correo o de Meta."
       },
       {
        "campo": "error",
@@ -3514,7 +3514,7 @@
        "tipo": "TEXT",
        "llave": "",
        "nulo": "N",
-       "notas": "QR en S3 (PNG 600 px y SVG)."
+       "notas": "QR en el almacenamiento de archivos (PNG 600 px y SVG)."
       },
       {
        "campo": "activo",
@@ -4220,7 +4220,7 @@
        "tipo": "TEXT",
        "llave": "",
        "nulo": "N",
-       "notas": "Cuerpo original en S3 (auditoría)."
+       "notas": "Cuerpo original en el almacenamiento de archivos (auditoría)."
       }
      ]
     },
@@ -6247,7 +6247,7 @@
     },
     {
      "codigo": "RN-ACT-06",
-     "regla": "Código de verificación: 6 dígitos enviado por correo (SES), desde no-responder@ del dominio del portal, con SPF, DKIM y DMARC configurados para no caer en spam. No se usa WhatsApp ni SMS en la activación por costo. Vence a los 10 minutos; solo vale el último; 3 intentos por código; máximo 3 reenvíos por hora por DNI. La pantalla recuerda revisar Spam o Correo no deseado.",
+     "regla": "Código de verificación: 6 dígitos enviado por correo (proveedor de correo, ver «Modelo de datos» §1), desde no-responder@ del dominio del portal, con SPF, DKIM y DMARC configurados para no caer en spam. No se usa WhatsApp ni SMS en la activación por costo. Vence a los 10 minutos; solo vale el último; 3 intentos por código; máximo 3 reenvíos por hora por DNI. La pantalla recuerda revisar Spam o Correo no deseado.",
      "mensaje": "Mensaje: «Código incorrecto. Revisa tu correo (también Spam).» / «Ya pediste 3 códigos. Espera una hora.»",
      "capa": "API",
      "http": "401 / 429"
@@ -6738,7 +6738,7 @@
     {
      "metodo": "POST",
      "ruta": "/recursos/subidas",
-     "descripcion": "Pide URL firmada S3 para subir archivo; luego POST /recursos/{id}/confirmar.",
+     "descripcion": "Pide URL firmada del almacenamiento de archivos para subir archivo; luego POST /recursos/{id}/confirmar.",
      "roles": "AE SA",
      "reglas": "RN-CUR-06"
     },

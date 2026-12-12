@@ -299,7 +299,7 @@ Imágenes, archivos y PDF de apoyo de una lección; se muestran en «Materiales�
 
 #### `recurso` — Recurso / archivo
 
-Archivo almacenado en S3.
+Archivo guardado en el almacenamiento privado de archivos (ver §1).
 
 | Campo | Tipo | Llave | Nulo | Notas |
 | --- | --- | --- | --- | --- |
@@ -494,7 +494,7 @@ Carga de preguntas con la plantilla .xlsx oficial.
 | --- | --- | --- | --- | --- |
 | `banco_id` | UUID | FK | N |  |
 | `usuario_id` | UUID | FK | N | Quién importó. |
-| `archivo_key` | TEXT |  | N | Archivo original en S3. |
+| `archivo_key` | TEXT |  | N | Archivo original en el almacenamiento de archivos. |
 | `estado` | enum importacion_estado |  | N | validando · lista · importada · fallida · cancelada. |
 | `filas_total` | INTEGER |  | N |  |
 | `filas_validas` | INTEGER |  | N |  |
@@ -867,7 +867,7 @@ Cada correo o WhatsApp enviado, con su estado de entrega.
 | `canal` | enum canal_envio |  | N |  |
 | `destino` | VARCHAR(120) |  | N | Correo o celular. |
 | `estado` | enum envio_estado | IX | N | en_cola · enviado · entregado · leido · rebotado · fallido. |
-| `proveedor_id` | VARCHAR(120) |  | S | Id SES / Meta. |
+| `proveedor_id` | VARCHAR(120) |  | S | Id del proveedor de correo o de Meta. |
 | `error` | TEXT |  | S |  |
 | `intentos` | SMALLINT |  | N | Máx. 3 reintentos (RN-NOT-03). |
 
@@ -989,7 +989,7 @@ Uno permanente por empresa, que apunta a la póliza vigente. Va en la constancia
 | `poliza_id` | UUID | FK | N | → poliza_sctr vigente. Con dos pólizas vigentes, la de vigencia_desde más reciente. Se actualiza al renovar (decisión #35). |
 | `codigo` | VARCHAR(20) | UQ | N | Código corto A-Z0-9-, p. ej. ANDINA (RN-ACT-02). |
 | `url` | TEXT |  | N | https://escuela.fesegurosperu.com/a/{codigo}. |
-| `qr_png_key` | TEXT |  | N | QR en S3 (PNG 600 px y SVG). |
+| `qr_png_key` | TEXT |  | N | QR en el almacenamiento de archivos (PNG 600 px y SVG). |
 | `activo` | BOOLEAN |  | N | false mientras la empresa no tiene póliza vigente (hueco entre pólizas) (RN-ACT-02, decisión #35). |
 | `escaneos` | INTEGER |  | N | Contador de aperturas. |
 
@@ -1153,7 +1153,7 @@ Cada llamada de Emifast a la API de entrada (cliente, trabajadores o bajas).
 | `actualizados` | INTEGER |  | N |  |
 | `matriculas` | INTEGER |  | N |  |
 | `errores` | JSONB |  | S | [{fila, nro_documento, codigo, mensaje}]. |
-| `payload_key` | TEXT |  | N | Cuerpo original en S3 (auditoría). |
+| `payload_key` | TEXT |  | N | Cuerpo original en el almacenamiento de archivos (auditoría). |
 
 #### `conexion_sso` — Conexión SSO
 
