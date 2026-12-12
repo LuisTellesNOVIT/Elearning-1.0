@@ -117,10 +117,11 @@ módulos ESM o monorepos: NestJS 12 queda por confirmar en el primer despliegue.
 
 ## Sin probar
 
-- Los contenedores de `docker-compose.yml`, la creación del bucket y la conexión real de Prisma:
-  solo se validó la configuración, con Docker apagado.
-- Vercel Queues, Vercel Blob, S3 y Resend contra el servicio real.
+- Vercel Queues, Vercel Blob, Amazon S3 y Resend contra el servicio real.
 - El despliegue en Vercel.
+
+El 12/12/2026 se probaron con Docker los contenedores de `docker-compose.yml`, la creación del
+bucket, la conexión de Prisma a PostgreSQL y `AlmacenS3` contra SeaweedFS.
 
 ## Forma de trabajo
 
