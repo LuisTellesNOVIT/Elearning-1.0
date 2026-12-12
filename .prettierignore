@@ -1,0 +1,16 @@
+# Especificación e instrucciones: no se reformatean.
+docs/especificacion/
+CLAUDE.md
+*.zip
+.claude/
+pnpm-lock.yaml
+node_modules/
+dist/
+.next/
+.turbo/
+coverage/
+playwright-report/
+test-results/
+.local/
+**/src/generado/
+next-env.d.ts

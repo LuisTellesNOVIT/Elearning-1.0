@@ -1,0 +1,93 @@
+import { z } from 'zod';
+
+/**
+ * Variables de entorno de la API. Todas están documentadas en `.env.example`.
+ * Se validan al arrancar: si algo falta o es inválido, la API no inicia y dice qué corregir.
+ */
+const textoOpcional = z
+  .string()
+  .optional()
+  .transform((v) => (v === undefined || v.trim() === '' ? undefined : v.trim()));
+
+/** Por qué cada servicio local no sirve en un despliegue y qué usar en su lugar. */
+const SERVICIOS_LOCALES = {
+  COLAS_DRIVER: 'los trabajos en memoria se pierden al terminar el proceso. Usa «vercel».',
+  ARCHIVOS_DRIVER: 'el disco del despliegue es temporal. Usa «vercel» o «s3».',
+  CORREO_DRIVER: 'los correos no se enviarían a nadie. Usa «resend».',
+} as const;
+
+const esquema = z
+  .object({
+    /** Vercel define VERCEL=1 en el build y en la ejecución. */
+    VERCEL: textoOpcional,
+    /** Por defecto «local», salvo en Vercel, donde es obligatorio. */
+    APP_ENTORNO: z.enum(['local', 'pruebas', 'produccion']).optional(),
+    PORT: z.coerce.number().int().positive().optional(),
+    API_PUERTO: z.coerce.number().int().positive().default(4000),
+    API_URL_PUBLICA: z.url().default('http://localhost:4000'),
+    WEB_ORIGEN: z.url().default('http://localhost:3000'),
+
+    COLAS_DRIVER: z.enum(['local', 'vercel']).default('local'),
+
+    ARCHIVOS_DRIVER: z.enum(['local', 's3', 'vercel']).default('local'),
+    ARCHIVOS_LOCAL_DIRECTORIO: z.string().default('.local/archivos'),
+    ARCHIVOS_LOCAL_SECRETO: textoOpcional,
+    S3_ENDPOINT: textoOpcional,
+    S3_REGION: z.string().default('us-east-1'),
+    S3_BUCKET: textoOpcional,
+    S3_ACCESS_KEY_ID: textoOpcional,
+    S3_SECRET_ACCESS_KEY: textoOpcional,
+    S3_FORZAR_RUTA: z
+      .enum(['true', 'false'])
+      .default('true')
+      .transform((v) => v === 'true'),
+    BLOB_READ_WRITE_TOKEN: textoOpcional,
+
+    CORREO_DRIVER: z.enum(['local', 'resend']).default('local'),
+    CORREO_REMITENTE: textoOpcional,
+    CORREO_PRUEBAS: z
+      .string()
+      .optional()
+      .transform((v) => (v === undefined || v.trim() === '' ? undefined : v.trim().toLowerCase()))
+      .pipe(z.email('CORREO_PRUEBAS debe ser un correo válido.').optional()),
+    CORREO_LOCAL_DIRECTORIO: z.string().default('.local/correos'),
+    RESEND_API_KEY: textoOpcional,
+  })
+  .superRefine((c, ctx) => {
+    const enVercel = c.VERCEL !== undefined;
+    if (enVercel && (c.APP_ENTORNO === undefined || c.APP_ENTORNO === 'local')) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['APP_ENTORNO'],
+        message: 'En Vercel define APP_ENTORNO como «pruebas» o «produccion».',
+      });
+    }
+    if (!enVercel && c.APP_ENTORNO !== 'produccion') return;
+    const donde = enVercel ? 'En Vercel' : 'En producción';
+    for (const variable of ['COLAS_DRIVER', 'ARCHIVOS_DRIVER', 'CORREO_DRIVER'] as const) {
+      if (c[variable] === 'local') {
+        ctx.addIssue({
+          code: 'custom',
+          path: [variable],
+          message: `${donde} ${variable} no puede ser «local»: ${SERVICIOS_LOCALES[variable]}`,
+        });
+      }
+    }
+  })
+  .transform((c) => ({ ...c, APP_ENTORNO: c.APP_ENTORNO ?? ('local' as const) }));
+
+export type Configuracion = z.output<typeof esquema> & { puerto: number };
+
+export const CONFIGURACION = Symbol('CONFIGURACION');
+
+export function cargarConfiguracion(entorno: NodeJS.ProcessEnv = process.env): Configuracion {
+  const resultado = esquema.safeParse(entorno);
+  if (!resultado.success) {
+    const detalle = resultado.error.issues
+      .map((i) => `- ${i.path.join('.') || 'configuración'}: ${i.message}`)
+      .join('\n');
+    throw new Error(`La configuración de la API es inválida. Revisa tu .env:\n${detalle}`);
+  }
+  // Vercel y otros proveedores inyectan PORT; en local se usa API_PUERTO.
+  return { ...resultado.data, puerto: resultado.data.PORT ?? resultado.data.API_PUERTO };
+}

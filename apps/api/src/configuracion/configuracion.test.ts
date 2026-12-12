@@ -1,0 +1,68 @@
+import { describe, expect, it } from 'vitest';
+import { cargarConfiguracion } from './configuracion.js';
+
+describe('Configuración de la API', () => {
+  it('usa valores locales por defecto', () => {
+    const c = cargarConfiguracion({});
+    expect(c.APP_ENTORNO).toBe('local');
+    expect(c.puerto).toBe(4000);
+    expect(c.COLAS_DRIVER).toBe('local');
+    expect(c.ARCHIVOS_DRIVER).toBe('local');
+    expect(c.CORREO_DRIVER).toBe('local');
+    expect(c.CORREO_PRUEBAS).toBeUndefined();
+  });
+
+  it('PORT (Vercel) tiene prioridad sobre API_PUERTO', () => {
+    expect(cargarConfiguracion({ PORT: '8080', API_PUERTO: '4000' }).puerto).toBe(8080);
+  });
+
+  it('CORREO_PRUEBAS vacío equivale a no definido y se normaliza a minúsculas', () => {
+    expect(cargarConfiguracion({ CORREO_PRUEBAS: '' }).CORREO_PRUEBAS).toBeUndefined();
+    expect(cargarConfiguracion({ CORREO_PRUEBAS: 'Buzon@Novit.test' }).CORREO_PRUEBAS).toBe(
+      'buzon@novit.test',
+    );
+  });
+
+  it('rechaza un CORREO_PRUEBAS inválido con mensaje en español', () => {
+    expect(() => cargarConfiguracion({ CORREO_PRUEBAS: 'no-es-correo' })).toThrow(
+      /CORREO_PRUEBAS debe ser un correo válido/,
+    );
+  });
+
+  it('en producción no permite drivers locales', () => {
+    expect(() => cargarConfiguracion({ APP_ENTORNO: 'produccion' })).toThrow(
+      /En producción COLAS_DRIVER no puede ser «local»/,
+    );
+  });
+
+  describe('en Vercel', () => {
+    const remotos = { COLAS_DRIVER: 'vercel', ARCHIVOS_DRIVER: 'vercel', CORREO_DRIVER: 'resend' };
+
+    it('exige APP_ENTORNO explícito', () => {
+      expect(() => cargarConfiguracion({ VERCEL: '1', ...remotos })).toThrow(
+        /APP_ENTORNO: En Vercel define APP_ENTORNO como «pruebas» o «produccion»/,
+      );
+    });
+
+    it('rechaza APP_ENTORNO=local', () => {
+      expect(() => cargarConfiguracion({ VERCEL: '1', APP_ENTORNO: 'local', ...remotos })).toThrow(
+        /APP_ENTORNO: En Vercel define APP_ENTORNO/,
+      );
+    });
+
+    it.each(['COLAS_DRIVER', 'ARCHIVOS_DRIVER', 'CORREO_DRIVER'])(
+      'rechaza %s local en pruebas, por valor o por omisión',
+      (variable) => {
+        const base = { VERCEL: '1', APP_ENTORNO: 'pruebas', ...remotos };
+        const mensaje = new RegExp(`- ${variable}: En Vercel ${variable} no puede ser «local»`);
+        expect(() => cargarConfiguracion({ ...base, [variable]: 'local' })).toThrow(mensaje);
+        expect(() => cargarConfiguracion({ ...base, [variable]: undefined })).toThrow(mensaje);
+      },
+    );
+
+    it.each(['pruebas', 'produccion'])('acepta %s con servicios remotos', (entorno) => {
+      const c = cargarConfiguracion({ VERCEL: '1', APP_ENTORNO: entorno, ...remotos });
+      expect(c.APP_ENTORNO).toBe(entorno);
+    });
+  });
+});

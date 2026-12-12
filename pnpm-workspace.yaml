@@ -1,0 +1,12 @@
+packages:
+  - apps/*
+  - packages/*
+  - e2e
+
+# Scripts de instalación permitidos (pnpm 11 los bloquea por defecto).
+allowBuilds:
+  '@prisma/engines': true
+  prisma: true
+  '@swc/core': true
+  # Telemetría de un paquete transitivo: no se ejecuta.
+  '@scarf/scarf': false
