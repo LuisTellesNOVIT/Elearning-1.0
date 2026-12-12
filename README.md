@@ -41,12 +41,12 @@ local (que no envía nada). Su estado está en `GET /v1/salud` y el contrato Ope
 
 En la máquina solo corre Node. Decisión de NOVIT del 12/12/2026 (#2, #49).
 
-| Pieza         | Local                    | CI (GitHub Actions)         | Vercel (pruebas y producción) | AWS (#98)      |
-| ------------- | ------------------------ | --------------------------- | ----------------------------- | -------------- |
-| Base de datos | Neon, rama de desarrollo | PostgreSQL 18 en contenedor | Neon, una rama por PR         | RDS PostgreSQL |
-| Colas         | En memoria               | En memoria                  | Vercel Queues                 | BullMQ + Redis |
-| Archivos      | Disco, URL firmadas      | Disco                       | Vercel Blob privado           | Amazon S3      |
-| Correo        | JSON local, sin envío    | JSON local                  | Resend                        | Amazon SES     |
+| Pieza         | Local                    | CI (GitHub Actions)         | Vercel (pruebas y producción) | AWS (#98)        |
+| ------------- | ------------------------ | --------------------------- | ----------------------------- | ---------------- |
+| Base de datos | Neon, rama de desarrollo | PostgreSQL 18 en contenedor | Neon, una rama por PR         | RDS PostgreSQL   |
+| Colas         | En memoria               | En memoria                  | Vercel Queues                 | BullMQ + Redis 7 |
+| Archivos      | Disco, URL firmadas      | Disco                       | Vercel Blob privado           | Amazon S3        |
+| Correo        | JSON local, sin envío    | JSON local                  | Resend                        | Amazon SES       |
 
 Para la base de datos, crea una rama de desarrollo en Neon y pon su URL directa (sin `-pooler`)
 en `DATABASE_URL`. `pnpm test` no la necesita.
@@ -111,21 +111,39 @@ Excepciones y decisiones:
 - **ESLint 10 con aviso.** `eslint-plugin-react`, `eslint-plugin-import` y `eslint-plugin-jsx-a11y`,
   que trae `eslint-config-next`, declaran soporte solo hasta ESLint 9. Se probaron reglas de react
   y jsx-a11y y funcionan; si alguna falla, la alternativa es ESLint 9.39.5.
-- **Redis y BullMQ, solo en AWS.** Mientras estemos en Vercel no se usan (#98).
+- **Redis 7 y BullMQ, solo en AWS.** Mientras estemos en Vercel no se usan (#98). Al migrar se usará
+  Redis 7, como dice la especificación, no la 8 (decisión de NOVIT en #49).
 - **PostgreSQL 18, no 16.** La especificación dice 16; NOVIT eligió la 18 al crear el proyecto en Neon (#1).
 
 **NestJS en Vercel.** La [documentación de Vercel](https://vercel.com/docs/frameworks/backend/nestjs)
 (consultada el 12/12/2026) confirma que admite NestJS sin configuración, que detecta `src/main.ts`
 y que la API se ejecuta como una sola función. No dice qué versiones de NestJS admite, ni menciona
-módulos ESM o monorepos: NestJS 12 queda por confirmar en el primer despliegue.
+módulos ESM o monorepos: NestJS 12 queda por confirmar en el primer despliegue, que se prueba en #55.
 
 ## Sin probar
 
 - Vercel Queues, Vercel Blob, Amazon S3 y Resend contra el servicio real.
-- El despliegue en Vercel.
+- El despliegue en Vercel: pasa al issue #55 (decisión de NOVIT en #49).
 - La conexión a Neon, hasta que NOVIT cree la cuenta.
 
 `AlmacenS3` se probó el 12/12/2026 contra un S3 compatible (SeaweedFS) antes de quitar Docker.
+
+## Riesgos conocidos
+
+`pnpm audit` no informa vulnerabilidades. Cuatro dependencias transitivas se corrigieron con
+`overrides` en `pnpm-workspace.yaml` (12/12/2026, #49), porque sus paquetes padre fijan una versión
+vulnerable:
+
+| Paquete   | Ruta                                                            | Versión          | Aviso                                                |
+| --------- | --------------------------------------------------------------- | ---------------- | ---------------------------------------------------- |
+| zod       | @vercel/blob, @vercel/queue → @vercel/oidc → @vercel/cli-config | 4.1.11 → 4.6.7   | GHSA-mrhx-c7xc-m3w5 (alta)                           |
+| effect    | prisma → @prisma/config                                         | 3.20.0 → 3.22.6  | GHSA-7589-6fvf-x4pw (alta)                           |
+| minimatch | @vercel/queue                                                   | 10.2.6 → 11.0.12 | GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4 (moderadas) |
+| minimatch | @nestjs/cli                                                     | 11.0.9 → 11.0.12 | GHSA-3924-r96c-gp9w (baja)                           |
+
+minimatch sube de versión mayor en `@vercel/queue`, que solo usa `minimatch(ruta, patrón)`; esa
+función no cambia en la 11. Cuando los paquetes padre publiquen versiones corregidas, quita el
+override correspondiente.
 
 ## Forma de trabajo
 
