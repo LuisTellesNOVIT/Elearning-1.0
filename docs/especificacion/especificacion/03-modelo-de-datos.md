@@ -126,11 +126,11 @@ Toda persona con acceso: trabajador de cualquier nivel (operario, jefe, gerente)
 | `area_id` | UUID | FK | S | → area. |
 | `puesto_id` | UUID | FK | S | → puesto. |
 | `tipo_documento` | enum tipo_documento |  | N | dni · ce · pasaporte. |
-| `nro_documento` | VARCHAR(12) | UQ | N | Único por empresa (RN-USR-01). DNI = 8 dígitos. |
+| `nro_documento` | VARCHAR(12) | UQ | N | UQ (empresa_id, tipo_documento, nro_documento): único por empresa y tipo de documento, no en toda la plataforma; la misma persona puede tener una cuenta separada en cada empresa (RN-USR-01, decisión #4). DNI = 8 dígitos. |
 | `nombres` | VARCHAR(80) |  | N |  |
 | `apellido_paterno` | VARCHAR(40) |  | N | Primer apellido. |
 | `apellido_materno` | VARCHAR(40) |  | S | Segundo apellido. Se usa para verificar la identidad en la autoactivación (RN-ACT-04). |
-| `email` | VARCHAR(120) | UQ | S | Minúscula; opcional para operarios (ingresan con documento) (RN-USR-03). |
+| `email` | VARCHAR(120) | UQ | S | Minúscula; opcional para operarios (ingresan con documento) (RN-USR-03). Índice único parcial: único en la plataforma solo para las cuentas que ingresan con correo y contraseña (pin_hash nulo); las cuentas autoactivadas con DNI + PIN, aunque luego reciban el rol supervisor o admin_empresa, pueden compartir el correo hasta en 2 cuentas (RN-ACT-05) (decisiones #5 y #110). |
 | `celular` | VARCHAR(15) | IX | S | Formato E.164 +519XXXXXXXX (RN-USR-04). |
 | `correo_verificado_en` | TIMESTAMPTZ |  | S | Fecha en que validó el código enviado a su correo en la autoactivación (RN-ACT-06). |
 | `acepta_whatsapp` | BOOLEAN |  | N | Consentimiento para recibir WhatsApp (RN-NOT-05). |
@@ -138,6 +138,8 @@ Toda persona con acceso: trabajador de cualquier nivel (operario, jefe, gerente)
 | `whatsapp_registrado_por` | UUID | FK | S | → usuario que registró el consentimiento: el admin en el alta o en el Excel, o el propio trabajador en su perfil (RN-NOT-05, decisión #12). |
 | `password_hash` | TEXT |  | S | argon2id. Nulo si solo entra con SSO o con PIN. |
 | `pin_hash` | TEXT |  | S | PIN de 6 dígitos con argon2id; para trabajadores autoactivados (RN-ACT-07). |
+| `totp_secreto` | TEXT |  | S | Secreto de la app autenticadora, cifrado. El superadmin lo registra con un QR en su primer ingreso (RN-SEG-04, decisión #7). |
+| `codigos_recuperacion` | JSONB |  | S | 10 códigos de recuperación de un solo uso, guardados con hash (argon2id); se entregan al registrar la app autenticadora y el código usado deja de valer (RN-SEG-04, decisión #7). |
 | `debe_cambiar_password` | BOOLEAN |  | N | true en el primer ingreso. |
 | `estado` | enum usuario_estado | IX | N | pre_matriculado · invitado · activo · bloqueado · inactivo. |
 | `origen` | enum usuario_origen |  | N | manual · importacion · emifast · sso · solicitud. |
@@ -383,7 +385,7 @@ Relación trabajador–curso. Una sola matrícula activa por trabajador y curso 
 | `usuario_id` | UUID | FK | N |  |
 | `curso_id` | UUID | FK | N |  |
 | `origen` | enum matricula_origen |  | N | ruta · admin · autoinscripcion · emifast · recertificacion. autoinscripcion: el trabajador se inscribe solo con POST /me/matriculas (RN-PRO-10, decisión #20). |
-| `estado` | enum matricula_estado | IX | N | no_iniciado · en_curso · completado · aprobado · desaprobado · vencido. |
+| `estado` | enum matricula_estado | IX | N | no_iniciado · en_curso · completado · aprobado · desaprobado · vencido · cerrado. cerrado: baja del trabajador (RN-USR-06, decisión #10). |
 | `avance_pct` | NUMERIC(5,2) |  | N | 0–100 (RN-PRO-03). |
 | `fecha_limite` | DATE |  | S |  |
 | `nota_minima` | NUMERIC(4,1) |  | N | Copia al crear la matrícula: empresa.nota_minima en cursos del catálogo general y evaluacion.nota_minima en cursos propios. Un cambio posterior no afecta a quien ya está cursando (RN-EVA-04, decisión #21). |
@@ -451,7 +453,7 @@ Cada curso tiene su banco de preguntas. La evaluación final sortea N preguntas 
 
 #### `banco_preguntas` — Banco de preguntas
 
-Banco asociado a un curso (1 banco por curso por empresa).
+Banco asociado a un curso: el curso propio tiene un banco por empresa y el curso del catálogo general usa el banco único de NOVIT (RN-BAN-01, decisión #21).
 
 | Campo | Tipo | Llave | Nulo | Notas |
 | --- | --- | --- | --- | --- |
@@ -1142,6 +1144,7 @@ Cada llamada de Emifast a la API de entrada (cliente, trabajadores o bajas).
 | --- | --- | --- | --- | --- |
 | `integracion_id` | UUID | FK | N |  |
 | `empresa_id` | UUID | FK | S | Nulo si la empresa no existía y se rechazó. |
+| `poliza_id` | UUID | FK | S | → poliza_sctr. Póliza del poliza_numero de la cabecera en los lotes de trabajadores, para trazabilidad (RN-INT-11, decisión #34). Nulo en los demás lotes. |
 | `idempotency_key` | UUID | UQ | N | Reenvío del mismo lote devuelve el resultado original (RN-INT-17). |
 | `tipo` | enum lote_tipo |  | N | empresa · trabajadores · bajas. |
 | `estado` | enum lote_estado | IX | N | recibido · procesando · procesado · procesado_con_errores · rechazado. |
@@ -1169,7 +1172,7 @@ Rastro inmutable de acciones sensibles.
 
 #### `registro_auditoria` — Registro de auditoría
 
-Solo inserción; retención 2 años (RN-SEG-12).
+Solo inserción. No se borra ningún registro hasta que el área legal de NOVIT confirme el plazo de conservación (RN-SEG-12, decisión #102).
 
 | Campo | Tipo | Llave | Nulo | Notas |
 | --- | --- | --- | --- | --- |

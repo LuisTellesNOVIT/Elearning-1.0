@@ -2,7 +2,7 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.2 · 10 de diciembre de 2026
 
-135 endpoints en 17 dominios. Base `/v1`, JSON, JWT con refresh; OpenAPI 3 generado desde los DTO.
+140 endpoints en 17 dominios. Base `/v1`, JSON, JWT con refresh; OpenAPI 3 generado desde los DTO.
 
 ## Roles
 
@@ -12,15 +12,20 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.2 · 10 de dici
 
 | Método | Ruta | Qué hace | Roles | Reglas |
 | --- | --- | --- | --- | --- |
-| POST | `/auth/login` | Login con correo o documento (DNI, CE o pasaporte, decisión #39) + contraseña o PIN. Responde tokens o {requiere_2fa:true, canal, desafio_id}. | PUB | RN-SEG-01..03 |
+| POST | `/auth/login` | Login con correo o documento (DNI, CE o pasaporte, decisión #39) + contraseña o PIN. Responde tokens o {requiere_2fa:true, canal, desafio_id}. Si el documento y la clave coinciden en más de una empresa, pide elegir la empresa después de validar la clave (decisión #4). | PUB | RN-SEG-01..03 |
 | POST | `/auth/2fa/verificar` | Valida el código de 6 dígitos del desafío; opción recordar_dispositivo. | PUB | RN-SEG-05..07 |
 | POST | `/auth/2fa/reenviar` | Reenvía el código (1 cada 60 s). | PUB | RN-SEG-06 |
 | POST | `/auth/refresh` | Rota el refresh token (cookie httpOnly). | PUB | RN-SEG-09 |
 | POST | `/auth/logout` | Revoca la sesión actual (o todas con ?todas=true). | TR SU AE AA SA |  |
 | POST | `/auth/activar` | Activa la cuenta invitada y define contraseña. | PUB | RN-USR-05, RN-SEG-02 |
-| POST | `/auth/recuperar` | Envía enlace de recuperación por correo o WhatsApp. | PUB |  |
+| POST | `/auth/recuperar` | Envía el enlace de recuperación por correo o WhatsApp. En la etapa 0 solo por correo; WhatsApp desde la etapa 2 (decisión #3). | PUB |  |
+| POST | `/auth/restablecer` | Define la nueva contraseña con el enlace de recuperación; revoca los dispositivos recordados (decisión #8). | PUB | RN-SEG-02, RN-SEG-07 |
 | GET | `/auth/sso/{proveedor}` | Inicia SSO Microsoft/Google. Después pide el 2FA según RN-SEG-04 (decisión #99). | PUB | RN-SEG-10, RN-SEG-04 |
+| GET | `/auth/sso/{proveedor}/retorno` | Retorno del proveedor SSO: valida el dominio permitido y que el usuario exista en la empresa; luego pide el 2FA según RN-SEG-04 (decisión #8). | PUB | RN-SEG-10, RN-SEG-04 |
+| GET · POST · PATCH · DELETE | `/sso` | Administra las conexiones SSO de la empresa (conexion_sso): proveedor, dominio permitido y activa (decisión #8). | AE SA | RN-SEG-10, RN-SEG-08 |
 | GET | `/me` | Perfil, roles, alcance y marca del portal. | TR SU AE AA SA |  |
+| PATCH | `/me` | Edita los datos del propio perfil (decisión #8). | TR SU AE AA SA |  |
+| POST | `/me/password` | Cambia la propia contraseña; obligatorio en el primer ingreso (debe_cambiar_password). Revoca los dispositivos recordados (decisión #8). | TR SU AE AA SA | RN-SEG-02, RN-SEG-07 |
 
 ## 2. Aseguradoras y empresas
 
@@ -41,8 +46,8 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.2 · 10 de dici
 | --- | --- | --- | --- | --- |
 | GET | `/usuarios` | Lista con búsqueda (nombre, DNI), filtros sede, área, puesto, estado, rol. | SU AE AA SA | RN-SEG-08 |
 | POST | `/usuarios` | Alta individual; la invitación sale por correo o, sin correo, el admin copia el enlace (decisión #12). Casilla «El trabajador aceptó recibir WhatsApp». | AE SA | RN-USR-01..05, RN-NOT-05 |
-| PATCH | `/usuarios/{id}` | Edita datos, puesto, sede y rol. El admin_empresa asigna o quita trabajador, supervisor y admin_empresa dentro de su empresa (decisión #100); habilita activacion.aprobar a un supervisor (decisión #58). | AE SA | RN-USR-08, RN-SEG-08 |
-| POST | `/usuarios/{id}/desactivar` | Baja lógica. | AE SA | RN-USR-06 |
+| PATCH | `/usuarios/{id}` | Edita datos, puesto, sede y rol. El admin_empresa asigna o quita trabajador, supervisor y admin_empresa dentro de su empresa (decisión #100); habilita activacion.aprobar a un supervisor (decisión #58). | AE SA | RN-USR-08, RN-SEG-08, RN-USR-09 |
+| POST | `/usuarios/{id}/desactivar` | Baja lógica. | AE SA | RN-USR-06, RN-USR-09 |
 | POST | `/usuarios/{id}/reenviar-invitacion` | Reenvía activación. | AE SA | RN-USR-05 |
 | POST | `/usuarios/importaciones` | Sube el .xlsx de usuarios con la plantilla oficial (multipart); valida en cola (decisión #11). | AE SA | RN-USR-07 |
 | GET | `/usuarios/importaciones/{id}` | Resultado por fila. | AE SA |  |
@@ -224,7 +229,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.2 · 10 de dici
 | PUT | `/emifast/empresas/{ruc}` | Crea o actualiza la empresa cliente con su póliza SCTR (upsert por RUC). | EF | RN-INT-10, RN-ORG-01 |
 | POST | `/emifast/empresas/{ruc}/trabajadores` | Envía la planilla de una póliza (poliza_numero obligatorio en la cabecera, decisión #34; lote hasta 1,000) con documento, nombres y apellidos: crea o actualiza usuarios como pre-matriculados y los matricula en el curso base y en la ruta de su puesto o en los cursos indicados. Solo agrega o actualiza; las bajas van por su endpoint. | EF | RN-INT-11, RN-ACT-01, RN-RUT-02 |
 | POST | `/emifast/polizas/{numero}/activacion` | Devuelve el enlace corto y el QR (PNG base64 y SVG) de la empresa para imprimirlo en la constancia SCTR. Idempotente: siempre el mismo enlace de la empresa, también al renovar la póliza (decisión #35). | EF | RN-ACT-02 |
-| POST | `/emifast/empresas/{ruc}/bajas` | Da de baja trabajadores por DNI. | EF | RN-INT-12 |
+| POST | `/emifast/empresas/{ruc}/bajas` | Da de baja trabajadores por DNI. | EF | RN-INT-12, RN-USR-09 |
 | GET | `/emifast/lotes/{lote_id}` | Resultado del lote: creados, actualizados, matriculados y errores por fila. | EF | RN-INT-15 |
 | GET | `/emifast/empresas/{ruc}/cumplimiento` | % de cumplimiento SST y certificados (también se envía por webhook diario). | EF | RN-INT-13 |
 
@@ -304,6 +309,7 @@ Cuerpo: `{ "error": { "codigo", "mensaje", "fields"? } }`.
 | `NO_ENCONTRADO` | 404 | Registro inexistente o fuera del alcance del usuario; no revela que existe (decisión #9). |
 | `POLIZA_NO_EXISTE` | 404 | El lote de Emifast trae un poliza_numero que no existe (RN-INT-11, decisión #34). |
 | `CONFLICTO` | 409 | Duplicado o estado no permite la acción. |
+| `TRANSICION_INVALIDA` | 409 | Cambio de estado no listado en «Máquinas de estado» (08-maquinas-de-estado.md). |
 | `BLOQUEADO` | 423 | Cuenta bloqueada temporalmente. |
 | `ENLACE_VENCIDO` | 410 | Encuesta o invitación vencida. |
 | `ARCHIVO_GRANDE` | 413 |  |

@@ -233,6 +233,7 @@ Usado en: `matricula.estado`
 | `aprobado` | Nota ≥ mínima |
 | `desaprobado` | Intentos agotados sin aprobar |
 | `vencido` | Certificado vencido |
+| `cerrado` | Cerrada sin nota por la baja del trabajador; no se reabre (RN-USR-06, decisión #10) |
 
 ### `progreso_estado`
 
@@ -723,12 +724,15 @@ Matriz aprobada por NOVIT (decisión #58). Sin roles personalizados (decisión #
 | `banco.importar` | — | — | empresa | — | todo | GET /bancos/plantilla.xlsx, POST /bancos/{id}/importaciones, GET /importaciones/{id}, POST /importaciones/{id}/confirmar, GET /importaciones/{id}/errores.xlsx | Igual que banco.gestionar. |
 | `evaluacion.configurar` | — | — | empresa | — | todo | GET · PUT /cursos/{id}/evaluacion | Igual que banco.gestionar. |
 | `evaluacion.intento_extra` | — | — | empresa | — | todo | POST /matriculas/{id}/intento-extra |  |
+| `evaluacion.anular_intento` | — | — | empresa | — | todo | POST /intentos/{id}/anular | Derivada de la columna Roles de la API (método de la decisión #6). |
 | `calificacion.ver` | — | sede | empresa | aseguradora | todo | GET /calificaciones/resumen, GET /calificaciones |  |
 | `calificacion.exportar` | — | — | empresa | aseguradora | todo | POST /calificaciones/exportaciones, GET /exportaciones/{id} |  |
 | `encuesta.configurar` | — | — | empresa | — | todo | GET · PUT /encuestas/actual, GET · POST · PATCH · DELETE /encuestas/categorias |  |
 | `encuesta.ver_resultados` | — | — | empresa | aseguradora (solo promedios, NPS e informe) | todo | GET /encuestas/resultados, POST /encuestas/informe | Sin comentarios ni respuestas individuales para la aseguradora. |
 | `comunidad.moderar` | — | sede | empresa | — | — | GET · PATCH /reportes-contenido | El supervisor modera solo en su sede (decisión #44). |
+| `comunidad.gestionar` | — | — | empresa | — | — | POST · PATCH · DELETE /comunidades, GET · POST · DELETE /comunidades/{id}/miembros, GET · POST · DELETE /comunidades/{id}/moderadores | Derivada de la columna Roles de la API (método de la decisión #6); la API no da este permiso al superadmin. |
 | `reporte.ver` | — | sede | empresa | aseguradora | todo | GET /reportes/avance |  |
+| `tablero.ver` | — | sede | empresa | aseguradora | todo | GET /tablero | Derivada de la columna Roles de la API (método de la decisión #6). |
 | `reporte.programar` | — | — | empresa | — | todo | GET · POST · DELETE /reportes/programados |  |
 | `lead.gestionar` | — | — | — | aseguradora | todo | GET /leads, PATCH /leads/{id}, POST /leads/{id}/notas, POST /leads/{id}/convertir, GET /leads/exportar.csv |  |
 | `integracion.gestionar` | — | — | — | — | todo | GET /integraciones, PATCH /integraciones/{tipo}, POST /integraciones/{tipo}/probar · /rotar · /revelar, POST /integraciones/emifast/sincronizar, GET /integraciones/emifast/sincronizaciones | «Mostrar» exige además 2FA de menos de 10 minutos (RN-SEG-11). |
@@ -752,8 +756,8 @@ Matriz aprobada por NOVIT (decisión #58). Sin roles personalizados (decisión #
 | `activacion.kit` | — | — | empresa | aseguradora | todo | GET /activacion/kit |  |
 | `charla.gestionar` | — | sede | empresa | — | — | POST /charlas, POST · DELETE /charlas/{id}/asistentes, POST /charlas/{id}/cerrar |  |
 | `activacion.aseguradora` | — | — | — | aseguradora | todo | GET /aseguradora/activacion, POST /aseguradora/inclusiones/enviar-emifast |  |
-| `sso.gestionar` | — | — | empresa | — | todo | CRUD /sso (decisión #8) |  |
+| `sso.gestionar` | — | — | empresa | — | todo | GET · POST · PATCH · DELETE /sso (decisión #8) |  |
 
 Funciones sin clave de permiso (se controlan por rol y alcance): sesión, `GET /me`, notificaciones y el catálogo de cursos (los 5 roles); cambiar contraseña y editar perfil (los 5 roles); reproducir lecciones y leer reseñas (TR, SU, AE, SA); mis matrículas, autoinscripción, rutas, progreso, notas, reseña, intentos y certificados (TR); participar en comunidades y `PATCH /me/preferencias` (TR, SU, AE); endpoints públicos (PUB) y API de entrada de Emifast (token `emifast:write`).
 
-Pendiente: las claves de `POST /intentos/{id}/anular`, `GET /tablero` y la administración de comunidades (`/comunidades`, miembros y moderadores), endpoints que la matriz de #58 dejó fuera porque venían de preguntas abiertas en ese momento.
+Las claves `evaluacion.anular_intento`, `tablero.ver` y `comunidad.gestionar` se derivaron de la columna Roles de la API, con el método de la decisión #6.

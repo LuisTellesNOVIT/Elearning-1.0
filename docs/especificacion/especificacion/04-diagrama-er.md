@@ -214,6 +214,7 @@ erDiagram
     integracion ||--o{ integracion_flujo : "integracion_id"
     integracion ||--o{ lote_emifast : "integracion_id"
     integracion ||--o{ sincronizacion_emifast : "integracion_id"
+    poliza_sctr ||--o{ lote_emifast : "poliza_id"
 ```
 
 ## 15. Auditoría

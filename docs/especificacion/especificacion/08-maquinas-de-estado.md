@@ -7,9 +7,9 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.2 · 10 de dici
 
 ## Matrícula · `matricula.estado`
 
-Inscripción de un trabajador a un curso (RN-PRO-01..05, RN-EVA-05, RN-CER-04).
+Inscripción de un trabajador a un curso (RN-PRO-01..05, RN-EVA-05, RN-CER-04, RN-USR-06).
 
-Estados: `no_iniciado` (inicial), `en_curso` (proceso), `completado` (proceso), `aprobado` (ok), `desaprobado` (bad), `vencido` (alerta)
+Estados: `no_iniciado` (inicial), `en_curso` (proceso), `completado` (proceso), `aprobado` (ok), `desaprobado` (bad), `vencido` (alerta), `cerrado` (bad)
 
 ```mermaid
 stateDiagram-v2
@@ -20,6 +20,10 @@ stateDiagram-v2
     completado --> desaprobado : 3 intentos (enviado o expirado) < nota mínima (decisión #22)
     desaprobado --> completado : admin da intento extra
     aprobado --> vencido : certificado vence
+    no_iniciado --> cerrado : baja del trabajador (RN-USR-06, decisión #10)
+    en_curso --> cerrado : baja del trabajador (RN-USR-06, decisión #10)
+    completado --> cerrado : baja del trabajador (RN-USR-06, decisión #10)
+    desaprobado --> cerrado : baja del trabajador (RN-USR-06, decisión #10)
 ```
 
 | De | A | Cuándo |
@@ -30,6 +34,10 @@ stateDiagram-v2
 | `completado` | `desaprobado` | 3 intentos (enviado o expirado) < nota mínima (decisión #22) |
 | `desaprobado` | `completado` | admin da intento extra |
 | `aprobado` | `vencido` | certificado vence |
+| `no_iniciado` | `cerrado` | baja del trabajador (RN-USR-06, decisión #10) |
+| `en_curso` | `cerrado` | baja del trabajador (RN-USR-06, decisión #10) |
+| `completado` | `cerrado` | baja del trabajador (RN-USR-06, decisión #10) |
+| `desaprobado` | `cerrado` | baja del trabajador (RN-USR-06, decisión #10) |
 
 ## Intento de evaluación · `intento.estado`
 
@@ -150,24 +158,29 @@ Estados: `pre_matriculado` (inicial), `invitado` (inicial), `activo` (ok), `bloq
 ```mermaid
 stateDiagram-v2
     [*] --> pre_matriculado
+    [*] --> invitado
     pre_matriculado --> activo : se autoactiva con documento + apellido + correo + PIN (RN-ACT-08), o crea el PIN con el enlace de aprobación de su solicitud (decisión #36)
-    pre_matriculado --> inactivo : baja en planilla Emifast
+    pre_matriculado --> inactivo : baja en planilla Emifast o manual (decisión #10)
     invitado --> activo : activa su cuenta con la invitación o con el QR, lo que ocurra primero (decisión #37)
+    invitado --> inactivo : baja manual o Emifast (decisión #10)
     activo --> bloqueado : 5 intentos fallidos
     bloqueado --> activo : pasan 15 min
+    bloqueado --> inactivo : baja manual o Emifast (decisión #10)
     activo --> inactivo : baja manual o Emifast
-    inactivo --> activo : admin reactiva
+    inactivo --> activo : admin reactiva; se crean matrículas nuevas, las cerradas no se reabren (decisión #10)
 ```
 
 | De | A | Cuándo |
 | --- | --- | --- |
 | `pre_matriculado` | `activo` | se autoactiva con documento + apellido + correo + PIN (RN-ACT-08), o crea el PIN con el enlace de aprobación de su solicitud (decisión #36) |
-| `pre_matriculado` | `inactivo` | baja en planilla Emifast |
+| `pre_matriculado` | `inactivo` | baja en planilla Emifast o manual (decisión #10) |
 | `invitado` | `activo` | activa su cuenta con la invitación o con el QR, lo que ocurra primero (decisión #37) |
+| `invitado` | `inactivo` | baja manual o Emifast (decisión #10) |
 | `activo` | `bloqueado` | 5 intentos fallidos |
 | `bloqueado` | `activo` | pasan 15 min |
+| `bloqueado` | `inactivo` | baja manual o Emifast (decisión #10) |
 | `activo` | `inactivo` | baja manual o Emifast |
-| `inactivo` | `activo` | admin reactiva |
+| `inactivo` | `activo` | admin reactiva; se crean matrículas nuevas, las cerradas no se reabren (decisión #10) |
 
 ## Activación por DNI · `activacion.paso`
 

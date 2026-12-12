@@ -37,10 +37,11 @@ Característica: Acceso y seguridad
   Escenario: 2FA obligatorio para admin
     Dado María Fuentes (admin_empresa) sin dispositivo recordado
     Cuando Ingresa correo y contraseña
-    Y Recibe código por WhatsApp
+    Y Recibe el código por correo
     Y Escribe el código
     Entonces Antes del código no recibe tokens (requiere_2fa = true)
     Y Con el código correcto entra al Tablero
+    Y En la etapa 0 el código llega solo por correo; la variante por WhatsApp se prueba desde la etapa 2 (decisión #3)
 
   @CP-SEG-06 @alta
   Escenario: Código 2FA vencido

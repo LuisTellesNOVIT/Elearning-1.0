@@ -383,7 +383,7 @@
        "tipo": "VARCHAR(12)",
        "llave": "UQ",
        "nulo": "N",
-       "notas": "Único por empresa (RN-USR-01). DNI = 8 dígitos."
+       "notas": "UQ (empresa_id, tipo_documento, nro_documento): único por empresa y tipo de documento, no en toda la plataforma; la misma persona puede tener una cuenta separada en cada empresa (RN-USR-01, decisión #4). DNI = 8 dígitos."
       },
       {
        "campo": "nombres",
@@ -411,7 +411,7 @@
        "tipo": "VARCHAR(120)",
        "llave": "UQ",
        "nulo": "S",
-       "notas": "Minúscula; opcional para operarios (ingresan con documento) (RN-USR-03)."
+       "notas": "Minúscula; opcional para operarios (ingresan con documento) (RN-USR-03). Índice único parcial: único en la plataforma solo para las cuentas que ingresan con correo y contraseña (pin_hash nulo); las cuentas autoactivadas con DNI + PIN, aunque luego reciban el rol supervisor o admin_empresa, pueden compartir el correo hasta en 2 cuentas (RN-ACT-05) (decisiones #5 y #110)."
       },
       {
        "campo": "celular",
@@ -461,6 +461,20 @@
        "llave": "",
        "nulo": "S",
        "notas": "PIN de 6 dígitos con argon2id; para trabajadores autoactivados (RN-ACT-07)."
+      },
+      {
+       "campo": "totp_secreto",
+       "tipo": "TEXT",
+       "llave": "",
+       "nulo": "S",
+       "notas": "Secreto de la app autenticadora, cifrado. El superadmin lo registra con un QR en su primer ingreso (RN-SEG-04, decisión #7)."
+      },
+      {
+       "campo": "codigos_recuperacion",
+       "tipo": "JSONB",
+       "llave": "",
+       "nulo": "S",
+       "notas": "10 códigos de recuperación de un solo uso, guardados con hash (argon2id); se entregan al registrar la app autenticadora y el código usado deja de valer (RN-SEG-04, decisión #7)."
       },
       {
        "campo": "debe_cambiar_password",
@@ -1318,7 +1332,7 @@
        "tipo": "enum matricula_estado",
        "llave": "IX",
        "nulo": "N",
-       "notas": "no_iniciado · en_curso · completado · aprobado · desaprobado · vencido."
+       "notas": "no_iniciado · en_curso · completado · aprobado · desaprobado · vencido · cerrado. cerrado: baja del trabajador (RN-USR-06, decisión #10)."
       },
       {
        "campo": "avance_pct",
@@ -1583,7 +1597,7 @@
     {
      "nombre": "banco_preguntas",
      "titulo": "Banco de preguntas",
-     "descripcion": "Banco asociado a un curso (1 banco por curso por empresa).",
+     "descripcion": "Banco asociado a un curso: el curso propio tiene un banco por empresa y el curso del catálogo general usa el banco único de NOVIT (RN-BAN-01, decisión #21).",
      "columnas": [
       {
        "campo": "empresa_id",
@@ -4139,6 +4153,13 @@
        "notas": "Nulo si la empresa no existía y se rechazó."
       },
       {
+       "campo": "poliza_id",
+       "tipo": "UUID",
+       "llave": "FK",
+       "nulo": "S",
+       "notas": "→ poliza_sctr. Póliza del poliza_numero de la cabecera en los lotes de trabajadores, para trazabilidad (RN-INT-11, decisión #34). Nulo en los demás lotes."
+      },
+      {
        "campo": "idempotency_key",
        "tipo": "UUID",
        "llave": "UQ",
@@ -4247,7 +4268,7 @@
     {
      "nombre": "registro_auditoria",
      "titulo": "Registro de auditoría",
-     "descripcion": "Solo inserción; retención 2 años (RN-SEG-12).",
+     "descripcion": "Solo inserción. No se borra ningún registro hasta que el área legal de NOVIT confirme el plazo de conservación (RN-SEG-12, decisión #102).",
      "columnas": [
       {
        "campo": "empresa_id",
@@ -4702,7 +4723,8 @@
     "completado",
     "aprobado",
     "desaprobado",
-    "vencido"
+    "vencido",
+    "cerrado"
    ],
    "significados": {
     "no_iniciado": "Sin abrir lecciones",
@@ -4710,7 +4732,8 @@
     "completado": "Avance 100 %, falta aprobar",
     "aprobado": "Nota ≥ mínima",
     "desaprobado": "Intentos agotados sin aprobar",
-    "vencido": "Certificado vencido"
+    "vencido": "Certificado vencido",
+    "cerrado": "Cerrada sin nota por la baja del trabajador; no se reabre (RN-USR-06, decisión #10)"
    }
   },
   "progreso_estado": {
@@ -5327,7 +5350,7 @@
    "reglas": [
     {
      "codigo": "RN-USR-01",
-     "regla": "Documento: DNI = exactamente 8 dígitos; CE = 9 a 12 alfanuméricos; pasaporte = 6 a 12 alfanuméricos. Único por empresa y tipo.",
+     "regla": "Documento: DNI = exactamente 8 dígitos; CE = 9 a 12 alfanuméricos; pasaporte = 6 a 12 alfanuméricos. Único por empresa y tipo de documento, no en toda la plataforma: la misma persona puede tener una cuenta separada en cada empresa (decisión #4).",
      "mensaje": "Mensaje: «Ingresa un DNI de 8 dígitos.» / «Ya existe un trabajador con ese documento.»",
      "capa": "API+BD",
      "http": "422 / 409"
@@ -5341,7 +5364,7 @@
     },
     {
      "codigo": "RN-USR-03",
-     "regla": "El correo es opcional para trabajadores de nivel operativo (ingresan con documento) y obligatorio para supervisión, jefatura, gerencia y administradores. Formato RFC 5322, se guarda en minúscula, único en la plataforma. Excepción: los trabajadores que llegan de Emifast sin correo se aceptan aunque su nivel no sea operativo y registran y verifican su correo al activarse (RN-ACT-05); el rol supervisor solo se asigna a quien tiene correo verificado (decisión #38).",
+     "regla": "El correo es opcional para trabajadores de nivel operativo (ingresan con documento) y obligatorio para supervisión, jefatura, gerencia y administradores. Formato RFC 5322, se guarda en minúscula. Es único en la plataforma para las cuentas que ingresan con correo y contraseña; en las cuentas de trabajadores autoactivados, que ingresan con DNI + PIN, un mismo correo puede estar hasta en 2 cuentas (RN-ACT-05) (decisión #5). El autoactivado al que se nombra supervisor o admin_empresa sigue ingresando con DNI + PIN y su correo puede seguir en hasta 2 cuentas: el correo único solo aplica a las cuentas con correo y contraseña (decisión #110). Excepción: los trabajadores que llegan de Emifast sin correo se aceptan aunque su nivel no sea operativo y registran y verifican su correo al activarse (RN-ACT-05); el rol supervisor solo se asigna a quien tiene correo verificado (decisión #38).",
      "mensaje": "Mensaje: «Ingresa un correo válido.»",
      "capa": "API+BD",
      "http": "422 / 409"
@@ -5362,7 +5385,7 @@
     },
     {
      "codigo": "RN-USR-06",
-     "regla": "La baja de un trabajador (manual o por Emifast) lo pasa a «inactivo»: no puede ingresar, sus matrículas abiertas se cierran sin nota y sus certificados se conservan.",
+     "regla": "La baja de un trabajador (manual o por Emifast) lo pasa a «inactivo» desde cualquier estado: no puede ingresar, sus matrículas abiertas pasan a cerrado sin nota y sus certificados se conservan. Si se le reactiva, se le crea una matrícula nueva: las cerradas no se reabren ni se retoma su avance (decisión #10).",
      "mensaje": "Nunca se borra físicamente un usuario con historial.",
      "capa": "API",
      "http": ""
@@ -5376,10 +5399,17 @@
     },
     {
      "codigo": "RN-USR-08",
-     "regla": "Un usuario no puede cambiar su propio rol ni desactivarse a sí mismo. Un admin_empresa puede asignar y quitar los roles trabajador, supervisor y admin_empresa, solo dentro de su empresa y sin dejarla sin un admin_empresa activo (decisión #100). Solo el superadmin asigna los roles admin_aseguradora y superadmin (decisiones #7 y #58). Cada cambio de rol queda auditado (RN-SEG-12).",
+     "regla": "Un usuario no puede cambiar su propio rol ni desactivarse a sí mismo. Un admin_empresa puede asignar y quitar los roles trabajador, supervisor y admin_empresa, solo dentro de su empresa y sin dejarla sin un admin_empresa activo (decisión #100). Solo el superadmin asigna los roles admin_aseguradora y superadmin (decisiones #7 y #58). El primer superadmin se crea por comando en el despliegue; el superadmin crea a los demás (decisión #7). Quitar o desactivar al último admin_empresa activo sigue RN-USR-09 (decisión #109). Cada cambio de rol queda auditado (RN-SEG-12).",
      "mensaje": "Mensaje: «No puedes cambiar tu propio acceso.»",
      "capa": "API",
      "http": "403"
+    },
+    {
+     "codigo": "RN-USR-09",
+     "regla": "Una empresa debe tener al menos un admin_empresa activo. Un cambio manual que la dejaría sin admin activo (PATCH /usuarios/{id} o POST /usuarios/{id}/desactivar, del admin_empresa o del superadmin) se rechaza. Vale también con cambios simultáneos: se aplica el primero y el siguiente se rechaza. La baja por Emifast se aplica igual (Emifast no recibe rechazo por esto) y se avisa por correo al admin_aseguradora y a NOVIT para que nombren un admin nuevo; la empresa sigue funcionando para los trabajadores (decisión #109).",
+     "mensaje": "Mensaje: «La empresa debe tener al menos un admin activo. Nombra a otro admin antes de quitar este.» → CONFLICTO",
+     "capa": "API+BD",
+     "http": "409"
     }
    ]
   },
@@ -5389,7 +5419,7 @@
    "reglas": [
     {
      "codigo": "RN-SEG-01",
-     "regla": "Login con correo o número de documento + contraseña, o con DNI + PIN para trabajadores autoactivados (RN-ACT-07). Si el identificador tiene solo dígitos (8), se busca por DNI dentro del dominio del portal.",
+     "regla": "Login con correo o número de documento + contraseña, o con DNI + PIN para trabajadores autoactivados (RN-ACT-07). Si el identificador tiene solo dígitos (8), se busca por DNI dentro del dominio del portal. Si el documento y la clave coinciden en cuentas de más de una empresa, después de validar la clave se muestra un selector de empresa; cada cuenta es separada (decisión #4). El trabajador autoactivado al que se nombra supervisor o admin_empresa sigue ingresando con DNI + PIN y, por su rol, se le pide el código 2FA por correo (RN-SEG-04, decisión #110).",
      "mensaje": "Mensaje genérico ante error: «Usuario o contraseña incorrectos.» (no revelar cuál falló).",
      "capa": "API",
      "http": "401"
@@ -5410,7 +5440,7 @@
     },
     {
      "codigo": "RN-SEG-04",
-     "regla": "2FA obligatorio para superadmin (app autenticadora), admin_aseguradora, admin_empresa y supervisor (correo o WhatsApp). También se pide a quien ingresa con SSO Microsoft o Google, con la opción de recordar el dispositivo 30 días (RN-SEG-07) (decisión #99). Opcional para trabajador, solo en dispositivo nuevo, si la empresa lo activa.",
+     "regla": "2FA obligatorio para superadmin (app autenticadora), admin_aseguradora, admin_empresa y supervisor (correo o WhatsApp; en la etapa 0 solo por correo y WhatsApp desde la etapa 2, decisión #3). El superadmin registra la app autenticadora con un QR en su primer ingreso y recibe 10 códigos de recuperación de un solo uso (usuario.totp_secreto y usuario.codigos_recuperacion, decisión #7). El trabajador autoactivado nombrado supervisor o admin_empresa recibe el código por correo (decisión #110). También se pide a quien ingresa con SSO Microsoft o Google, con la opción de recordar el dispositivo 30 días (RN-SEG-07) (decisión #99). Opcional para trabajador, solo en dispositivo nuevo, si la empresa lo activa.",
      "mensaje": "Configuración en integración token_2fa.",
      "capa": "API",
      "http": ""
@@ -5466,7 +5496,7 @@
     },
     {
      "codigo": "RN-SEG-12",
-     "regla": "Se auditan: inicios de sesión, cambios de rol, importaciones, exportaciones, cambios en integraciones y eliminaciones. Retención 2 años.",
+     "regla": "Se auditan: inicios de sesión, cambios de rol, importaciones, exportaciones, cambios en integraciones y eliminaciones. No se borra ningún registro hasta que el área legal de NOVIT confirme el plazo de conservación. Sin pantalla de auditoría en esta versión: el equipo NOVIT la consulta en la base de datos (decisión #102).",
      "mensaje": "",
      "capa": "API",
      "http": ""
@@ -5665,7 +5695,7 @@
    "reglas": [
     {
      "codigo": "RN-BAN-01",
-     "regla": "Cada curso tiene un solo banco por empresa. La evaluación final del curso solo puede usar su propio banco. El banco y la evaluación de un curso del catálogo general son de NOVIT y solo los edita el superadmin: la empresa puede ver el curso, pero si intenta editar su banco o su evaluación la API responde 403 (decisión #21).",
+     "regla": "Cada curso propio tiene un solo banco por empresa. Cada curso del catálogo general usa el banco único de NOVIT (banco_preguntas.empresa_id nulo), que la empresa no edita. La evaluación final del curso solo puede usar su propio banco. El banco y la evaluación de un curso del catálogo general son de NOVIT y solo los edita el superadmin: la empresa puede ver el curso, pero si intenta editar su banco o su evaluación la API responde 403 (decisión #21).",
      "mensaje": "",
      "capa": "API+BD",
      "http": "409 / 403"
@@ -6210,7 +6240,7 @@
     },
     {
      "codigo": "RN-ACT-05",
-     "regla": "Correo propio: formato válido (texto@dominio.ext), se guarda en minúsculas. Un mismo correo puede estar verificado como máximo en 2 cuentas de toda la plataforma; al intentar la tercera se rechaza y se avisa al admin de la empresa (evita que un supervisor active a toda la cuadrilla con su correo). Si el trabajador no tiene correo, la pantalla le sugiere crear uno gratis o pedir el modo charla.",
+     "regla": "Correo propio: formato válido (texto@dominio.ext), se guarda en minúsculas. Un mismo correo puede estar verificado como máximo en 2 cuentas de toda la plataforma; al intentar la tercera se rechaza y se avisa al admin de la empresa (evita que un supervisor active a toda la cuadrilla con su correo). El límite se mantiene si la cuenta autoactivada recibe después el rol supervisor o admin_empresa (decisión #110). Las cuentas que ingresan con correo y contraseña llevan correo único (RN-USR-03, decisión #5). Si el trabajador no tiene correo, la pantalla le sugiere crear uno gratis o pedir el modo charla.",
      "mensaje": "Mensaje: «Este correo ya activó 2 cuentas. Usa tu propio correo o pide a tu supervisor el modo charla.» → CORREO_LIMITE",
      "capa": "API",
      "http": "409"
@@ -6363,7 +6393,7 @@
     },
     {
      "codigo": "RN-INT-12",
-     "regla": "Emifast → Learning: bajas de planilla desactivan al usuario (RN-USR-06). Las bajas son siempre explícitas, por su endpoint (decisión #34).",
+     "regla": "Emifast → Learning: bajas de planilla desactivan al usuario (RN-USR-06). Las bajas son siempre explícitas, por su endpoint (decisión #34). Si la baja deja a la empresa sin admin_empresa activo, se aplica igual y se avisa por correo al admin_aseguradora y a NOVIT (RN-USR-09, decisión #109).",
      "mensaje": "",
      "capa": "JOB",
      "http": ""
@@ -6434,7 +6464,7 @@
     {
      "metodo": "POST",
      "ruta": "/auth/login",
-     "descripcion": "Login con correo o documento (DNI, CE o pasaporte, decisión #39) + contraseña o PIN. Responde tokens o {requiere_2fa:true, canal, desafio_id}.",
+     "descripcion": "Login con correo o documento (DNI, CE o pasaporte, decisión #39) + contraseña o PIN. Responde tokens o {requiere_2fa:true, canal, desafio_id}. Si el documento y la clave coinciden en más de una empresa, pide elegir la empresa después de validar la clave (decisión #4).",
      "roles": "PUB",
      "reglas": "RN-SEG-01..03"
     },
@@ -6476,9 +6506,16 @@
     {
      "metodo": "POST",
      "ruta": "/auth/recuperar",
-     "descripcion": "Envía enlace de recuperación por correo o WhatsApp.",
+     "descripcion": "Envía el enlace de recuperación por correo o WhatsApp. En la etapa 0 solo por correo; WhatsApp desde la etapa 2 (decisión #3).",
      "roles": "PUB",
      "reglas": ""
+    },
+    {
+     "metodo": "POST",
+     "ruta": "/auth/restablecer",
+     "descripcion": "Define la nueva contraseña con el enlace de recuperación; revoca los dispositivos recordados (decisión #8).",
+     "roles": "PUB",
+     "reglas": "RN-SEG-02, RN-SEG-07"
     },
     {
      "metodo": "GET",
@@ -6489,10 +6526,38 @@
     },
     {
      "metodo": "GET",
+     "ruta": "/auth/sso/{proveedor}/retorno",
+     "descripcion": "Retorno del proveedor SSO: valida el dominio permitido y que el usuario exista en la empresa; luego pide el 2FA según RN-SEG-04 (decisión #8).",
+     "roles": "PUB",
+     "reglas": "RN-SEG-10, RN-SEG-04"
+    },
+    {
+     "metodo": "GET · POST · PATCH · DELETE",
+     "ruta": "/sso",
+     "descripcion": "Administra las conexiones SSO de la empresa (conexion_sso): proveedor, dominio permitido y activa (decisión #8).",
+     "roles": "AE SA",
+     "reglas": "RN-SEG-10, RN-SEG-08"
+    },
+    {
+     "metodo": "GET",
      "ruta": "/me",
      "descripcion": "Perfil, roles, alcance y marca del portal.",
      "roles": "TR SU AE AA SA",
      "reglas": ""
+    },
+    {
+     "metodo": "PATCH",
+     "ruta": "/me",
+     "descripcion": "Edita los datos del propio perfil (decisión #8).",
+     "roles": "TR SU AE AA SA",
+     "reglas": ""
+    },
+    {
+     "metodo": "POST",
+     "ruta": "/me/password",
+     "descripcion": "Cambia la propia contraseña; obligatorio en el primer ingreso (debe_cambiar_password). Revoca los dispositivos recordados (decisión #8).",
+     "roles": "TR SU AE AA SA",
+     "reglas": "RN-SEG-02, RN-SEG-07"
     }
    ]
   },
@@ -6579,14 +6644,14 @@
      "ruta": "/usuarios/{id}",
      "descripcion": "Edita datos, puesto, sede y rol. El admin_empresa asigna o quita trabajador, supervisor y admin_empresa dentro de su empresa (decisión #100); habilita activacion.aprobar a un supervisor (decisión #58).",
      "roles": "AE SA",
-     "reglas": "RN-USR-08, RN-SEG-08"
+     "reglas": "RN-USR-08, RN-SEG-08, RN-USR-09"
     },
     {
      "metodo": "POST",
      "ruta": "/usuarios/{id}/desactivar",
      "descripcion": "Baja lógica.",
      "roles": "AE SA",
-     "reglas": "RN-USR-06"
+     "reglas": "RN-USR-06, RN-USR-09"
     },
     {
      "metodo": "POST",
@@ -7440,7 +7505,7 @@
      "ruta": "/emifast/empresas/{ruc}/bajas",
      "descripcion": "Da de baja trabajadores por DNI.",
      "roles": "EF",
-     "reglas": "RN-INT-12"
+     "reglas": "RN-INT-12, RN-USR-09"
     },
     {
      "metodo": "GET",
@@ -7530,6 +7595,11 @@
    "uso": "Duplicado o estado no permite la acción."
   },
   {
+   "codigo": "TRANSICION_INVALIDA",
+   "http": "409",
+   "uso": "Cambio de estado no listado en «Máquinas de estado» (08-maquinas-de-estado.md)."
+  },
+  {
    "codigo": "BLOQUEADO",
    "http": "423",
    "uso": "Cuenta bloqueada temporalmente."
@@ -7559,7 +7629,7 @@
   {
    "entidad": "Matrícula",
    "campo": "matricula.estado",
-   "descripcion": "Inscripción de un trabajador a un curso (RN-PRO-01..05, RN-EVA-05, RN-CER-04).",
+   "descripcion": "Inscripción de un trabajador a un curso (RN-PRO-01..05, RN-EVA-05, RN-CER-04, RN-USR-06).",
    "estados": [
     {
      "estado": "no_iniciado",
@@ -7584,6 +7654,10 @@
     {
      "estado": "vencido",
      "tipo": "alerta"
+    },
+    {
+     "estado": "cerrado",
+     "tipo": "bad"
     }
    ],
    "transiciones": [
@@ -7616,6 +7690,26 @@
      "de": "aprobado",
      "a": "vencido",
      "cuando": "certificado vence"
+    },
+    {
+     "de": "no_iniciado",
+     "a": "cerrado",
+     "cuando": "baja del trabajador (RN-USR-06, decisión #10)"
+    },
+    {
+     "de": "en_curso",
+     "a": "cerrado",
+     "cuando": "baja del trabajador (RN-USR-06, decisión #10)"
+    },
+    {
+     "de": "completado",
+     "a": "cerrado",
+     "cuando": "baja del trabajador (RN-USR-06, decisión #10)"
+    },
+    {
+     "de": "desaprobado",
+     "a": "cerrado",
+     "cuando": "baja del trabajador (RN-USR-06, decisión #10)"
     }
    ]
   },
@@ -7887,12 +7981,17 @@
     {
      "de": "pre_matriculado",
      "a": "inactivo",
-     "cuando": "baja en planilla Emifast"
+     "cuando": "baja en planilla Emifast o manual (decisión #10)"
     },
     {
      "de": "invitado",
      "a": "activo",
      "cuando": "activa su cuenta con la invitación o con el QR, lo que ocurra primero (decisión #37)"
+    },
+    {
+     "de": "invitado",
+     "a": "inactivo",
+     "cuando": "baja manual o Emifast (decisión #10)"
     },
     {
      "de": "activo",
@@ -7905,6 +8004,11 @@
      "cuando": "pasan 15 min"
     },
     {
+     "de": "bloqueado",
+     "a": "inactivo",
+     "cuando": "baja manual o Emifast (decisión #10)"
+    },
+    {
      "de": "activo",
      "a": "inactivo",
      "cuando": "baja manual o Emifast"
@@ -7912,7 +8016,7 @@
     {
      "de": "inactivo",
      "a": "activo",
-     "cuando": "admin reactiva"
+     "cuando": "admin reactiva; se crean matrículas nuevas, las cerradas no se reabren (decisión #10)"
     }
    ]
   },
@@ -8272,12 +8376,13 @@
      "dado": "María Fuentes (admin_empresa) sin dispositivo recordado",
      "pasos": [
       "Ingresa correo y contraseña",
-      "Recibe código por WhatsApp",
+      "Recibe el código por correo",
       "Escribe el código"
      ],
      "esperado": [
       "Antes del código no recibe tokens (requiere_2fa = true)",
-      "Con el código correcto entra al Tablero"
+      "Con el código correcto entra al Tablero",
+      "En la etapa 0 el código llega solo por correo; la variante por WhatsApp se prueba desde la etapa 2 (decisión #3)"
      ],
      "datos": "maria.fuentes@andina.pe"
     },
@@ -9793,6 +9898,16 @@
    "notas": ""
   },
   {
+   "clave": "evaluacion.anular_intento",
+   "TR": "—",
+   "SU": "—",
+   "AE": "empresa",
+   "AA": "—",
+   "SA": "todo",
+   "endpoints": "POST /intentos/{id}/anular",
+   "notas": "Derivada de la columna Roles de la API (método de la decisión #6)."
+  },
+  {
    "clave": "calificacion.ver",
    "TR": "—",
    "SU": "sede",
@@ -9843,6 +9958,16 @@
    "notas": "El supervisor modera solo en su sede (decisión #44)."
   },
   {
+   "clave": "comunidad.gestionar",
+   "TR": "—",
+   "SU": "—",
+   "AE": "empresa",
+   "AA": "—",
+   "SA": "—",
+   "endpoints": "POST · PATCH · DELETE /comunidades, GET · POST · DELETE /comunidades/{id}/miembros, GET · POST · DELETE /comunidades/{id}/moderadores",
+   "notas": "Derivada de la columna Roles de la API (método de la decisión #6); la API no da este permiso al superadmin."
+  },
+  {
    "clave": "reporte.ver",
    "TR": "—",
    "SU": "sede",
@@ -9851,6 +9976,16 @@
    "SA": "todo",
    "endpoints": "GET /reportes/avance",
    "notas": ""
+  },
+  {
+   "clave": "tablero.ver",
+   "TR": "—",
+   "SU": "sede",
+   "AE": "empresa",
+   "AA": "aseguradora",
+   "SA": "todo",
+   "endpoints": "GET /tablero",
+   "notas": "Derivada de la columna Roles de la API (método de la decisión #6)."
   },
   {
    "clave": "reporte.programar",
@@ -10089,7 +10224,7 @@
    "AE": "empresa",
    "AA": "—",
    "SA": "todo",
-   "endpoints": "CRUD /sso (decisión #8)",
+   "endpoints": "GET · POST · PATCH · DELETE /sso (decisión #8)",
    "notas": ""
   }
  ]

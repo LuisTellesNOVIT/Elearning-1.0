@@ -120,23 +120,25 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.2 · 10 de dici
 **Pasos**
 
 1. Ingresa correo y contraseña
-2. Recibe código por WhatsApp
+2. Recibe el código por correo
 3. Escribe el código
 
 **Resultado esperado**
 
 - Antes del código no recibe tokens (requiere_2fa = true)
 - Con el código correcto entra al Tablero
+- En la etapa 0 el código llega solo por correo; la variante por WhatsApp se prueba desde la etapa 2 (decisión #3)
 
 ```gherkin
   @CP-SEG-05 @alta
   Escenario: 2FA obligatorio para admin
     Dado María Fuentes (admin_empresa) sin dispositivo recordado
     Cuando Ingresa correo y contraseña
-    Y Recibe código por WhatsApp
+    Y Recibe el código por correo
     Y Escribe el código
     Entonces Antes del código no recibe tokens (requiere_2fa = true)
     Y Con el código correcto entra al Tablero
+    Y En la etapa 0 el código llega solo por correo; la variante por WhatsApp se prueba desde la etapa 2 (decisión #3)
 ```
 
 ### CP-SEG-06 · Código 2FA vencido

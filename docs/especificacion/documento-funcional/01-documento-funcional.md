@@ -30,10 +30,10 @@ La especificación técnica vive en el proyecto de diseño «Plataforma de curso
 | Modelo de datos | Arquitectura técnica, 15 módulos, 81 tablas con tipos PostgreSQL, claves, nulos y regla de cada campo | Esquema Prisma y migraciones |
 | Diagrama ER | Esquema núcleo con cardinalidades | Revisar llaves foráneas |
 | Enums y catálogos | Valores de cada enum, roles, estados de pantalla, datos semilla y códigos de error | Tipos ENUM, semillas y errores de la API |
-| Reglas de negocio y validación | 153 reglas RN-MÓDULO-NN con validación, mensaje exacto, capa y código HTTP | Validaciones de la API y de la UI; cada regla con su prueba |
-| API REST · endpoints | 135 endpoints en 17 dominios con roles y reglas; API de entrada para Emifast y de activación por DNI con ejemplos | Contrato de la API (OpenAPI) |
+| Reglas de negocio y validación | 154 reglas RN-MÓDULO-NN con validación, mensaje exacto, capa y código HTTP | Validaciones de la API y de la UI; cada regla con su prueba |
+| API REST · endpoints | 140 endpoints en 17 dominios con roles y reglas; API de entrada para Emifast y de activación por DNI con ejemplos | Contrato de la API (OpenAPI) |
 | Máquinas de estado | 13 entidades con sus transiciones permitidas | Validar cambios de estado (409 si no está permitido) |
-| Casos de prueba | 90 casos con pasos, resultado esperado y Gherkin | Pruebas de aceptación automatizadas |
+| Casos de prueba | 91 casos con pasos, resultado esperado y Gherkin | Pruebas de aceptación automatizadas |
 | NOVIT Learning (prototipo) | Prototipo navegable con 3 vistas | Referencia de pantallas, textos y flujos |
 
 ## 3. Roles y permisos
@@ -54,9 +54,9 @@ Los permisos finos están en «Enums y catálogos» §4. El alcance lo aplica la
 
 Pantalla con la marca de FeSeguros: foto de obra a la izquierda con «Capacitación que te protege a ti y a tu familia» y el formulario a la derecha.
 
-- Ingresa con **correo o DNI** y contraseña, o con DNI + PIN si se autoactivó (RN-SEG-01, RN-ACT-07). Los operarios suelen no tener correo. El botón «¿Primera vez? Activa tu cuenta solo con tu DNI» lleva a la autoactivación (4.14).
+- Ingresa con **correo o DNI** y contraseña, o con DNI + PIN si se autoactivó (RN-SEG-01, RN-ACT-07). Los operarios suelen no tener correo. El botón «¿Primera vez? Activa tu cuenta solo con tu DNI» lleva a la autoactivación (4.14). Si el documento y la clave coinciden en más de una empresa, después de validar la clave se elige la empresa; cada cuenta es separada (decisión #4).
 - Botones Microsoft y Google para empresas con SSO (RN-SEG-10).
-- Si el rol lo exige, pide un **código de 6 dígitos** por correo o WhatsApp, con opción de recordar el dispositivo 30 días (RN-SEG-04 a RN-SEG-07).
+- Si el rol lo exige, pide un **código de 6 dígitos** por correo o WhatsApp, con opción de recordar el dispositivo 30 días (RN-SEG-04 a RN-SEG-07). En la etapa 0 el código y la recuperación salen solo por correo; WhatsApp desde la etapa 2 (decisión #3). El trabajador autoactivado al que se nombra supervisor o admin de empresa sigue ingresando con DNI + PIN y recibe el código por correo (decisión #110). El superadmin usa app autenticadora: la registra con un QR en su primer ingreso y recibe 10 códigos de recuperación de un solo uso (decisión #7).
 - «¿Problemas para ingresar?» muestra el WhatsApp de ayuda de FeSeguros.
 
 **Criterios de aceptación:** DNI de 8 dígitos o correo válido; mensaje genérico ante error; bloqueo de 15 minutos tras 5 intentos; el primer ingreso obliga a cambiar la contraseña.
@@ -141,7 +141,7 @@ Indicadores de cumplimiento, trabajadores al día, vencidos y por vencer, avance
 
 ### 5.2 Usuarios, sedes y puestos (HU-A02)
 
-Alta individual con documento, nombres, puesto, sede, celular y correo (opcional para operarios, obligatorio para jefatura y gerencia: RN-USR-03). Importación masiva por Excel (.xlsx con la plantilla oficial, decisión #11) con errores por fila (RN-USR-07). Desactivar conserva el historial (RN-USR-06). Los trabajadores que llegan desde Emifast muestran su origen.
+Alta individual con documento, nombres, puesto, sede, celular y correo (opcional para operarios, obligatorio para jefatura y gerencia: RN-USR-03). Importación masiva por Excel (.xlsx con la plantilla oficial, decisión #11) con errores por fila (RN-USR-07). Desactivar conserva el historial y cierra sin nota las matrículas abiertas; al reactivar se crean matrículas nuevas (RN-USR-06, decisión #10). El correo es único para las cuentas que ingresan con correo y contraseña; las cuentas autoactivadas con DNI + PIN pueden compartirlo hasta en 2 cuentas (RN-USR-03, decisiones #5 y #110). La empresa siempre conserva al menos un admin activo: quitar o desactivar al último se rechaza con «La empresa debe tener al menos un admin activo. Nombra a otro admin antes de quitar este.»; si la baja llega de Emifast, se aplica y se avisa al admin de aseguradora y a NOVIT (RN-USR-09, decisión #109). Los trabajadores que llegan desde Emifast muestran su origen.
 
 ### 5.3 Cursos, editor y SCORM (HU-A03)
 
@@ -300,7 +300,7 @@ Si el trabajador no aprueba, reintenta hasta 3 veces con 24 horas de espera; lue
 
 ## 8. Reglas de negocio y estados
 
-Las 153 reglas están en el documento **Reglas de negocio y validación**, con código RN-MÓDULO-NN, validación, mensaje exacto al usuario, capa que la hace cumplir y código HTTP. Las más importantes para empezar:
+Las 154 reglas están en el documento **Reglas de negocio y validación**, con código RN-MÓDULO-NN, validación, mensaje exacto al usuario, capa que la hace cumplir y código HTTP. Las más importantes para empezar:
 
 | Tema | Regla |
 | --- | --- |
@@ -320,7 +320,7 @@ Documento **Modelo de datos**: 15 módulos y 81 tablas en PostgreSQL 18 con Pris
 
 ## 10. API REST
 
-Documento **API REST · endpoints**: 135 endpoints en 17 dominios, con roles y reglas por endpoint. Convenciones: JWT de 15 minutos con refresh, JSON en snake\_case, paginación hasta 100, errores con código y mensaje en español, Idempotency-Key en importaciones, exportaciones y en toda la API de Emifast. La sección 14 es la activación por DNI y la sección 17 la **API de entrada para Emifast**, con ejemplos completos de petición y respuesta.
+Documento **API REST · endpoints**: 140 endpoints en 17 dominios, con roles y reglas por endpoint. Convenciones: JWT de 15 minutos con refresh, JSON en snake\_case, paginación hasta 100, errores con código y mensaje en español, Idempotency-Key en importaciones, exportaciones y en toda la API de Emifast. La sección 14 es la activación por DNI y la sección 17 la **API de entrada para Emifast**, con ejemplos completos de petición y respuesta.
 
 ## 11. Requisitos no funcionales
 
@@ -334,7 +334,7 @@ La plataforma debe funcionar bien en un celular de gama media con señal débil,
 | Offline | PWA instalable; lecciones descargables y sincronización al reconectar | RN-PRO-06, RN-PRO-07 |
 | Seguridad | HTTPS; argon2id; JWT corto con refresh rotativo; 2FA para administradores; OWASP Top 10; secretos cifrados | RN-SEG-01 a RN-SEG-12 |
 | Privacidad | Ley 29733 de protección de datos; consentimiento de WhatsApp registrado; encuestas privadas | RN-NOT-05, RN-ENC-11, RN-LEA-01 |
-| Auditoría | Bitácora inmutable con actor, antes/después e IP, retención 2 años; certificados conservados siempre | RN-SEG-12 |
+| Auditoría | Bitácora inmutable con actor, antes/después e IP; no se borra ningún registro hasta que el área legal de NOVIT confirme el plazo de conservación. Sin pantalla de auditoría en esta versión: NOVIT la consulta en la base de datos (decisión #102); certificados conservados siempre | RN-SEG-12 |
 | Accesibilidad | WCAG 2.1 AA: contraste 4.5:1, navegación por teclado, subtítulos | Confirmado (#14) |
 | Marca | Logo, colores (#287DA1) y letra Roboto de FeSeguros; «Plataforma operada por NOVIT Learning» | RN-ORG-07, RN-REP-03 |
 | Navegadores | Chrome, Edge, Safari y Firefox en sus dos últimas versiones; Android 9+ e iOS 15+ | Confirmado (#14) |
