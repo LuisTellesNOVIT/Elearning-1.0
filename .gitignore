@@ -1,0 +1,44 @@
+# Dependencias
+node_modules/
+.pnpm-store/
+
+# Variables de entorno: nunca se suben. Solo el ejemplo documentado.
+.env
+.env*
+!.env.example
+
+# Artefactos de build y caché
+dist/
+.next/
+out/
+.turbo/
+*.tsbuildinfo
+next-env.d.ts
+coverage/
+packages/db/src/generado/
+
+# Playwright
+playwright-report/
+test-results/
+blob-report/
+playwright/.cache/
+
+# Datos locales (archivos, correos de prueba)
+.local/
+
+# Sistema y editores
+.DS_Store
+Thumbs.db
+*.log
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Configuración local de Claude Code (puede contener datos de la máquina)
+.claude/settings.local.json
+
+# Contrato OpenAPI generado (pnpm --filter @novit/api openapi)
+apps/api/openapi.json
+
+# Paquete original de la especificación: ya está descomprimido en NOVIT-Learning-PAX/
+/NOVIT-Learning-PAX-v2.2.zip

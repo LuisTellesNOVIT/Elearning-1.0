@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>window.__resources={};</script><script src="./lib/react.production.min.js"></script><script src="./lib/react-dom.production.min.js"></script><script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Roboto','Helvetica Neue',Arial,sans-serif;color:#1B3A4B;background:#EEF3F8;}
+*{box-sizing:border-box;}
+input,select,button{font-family:'Roboto','Helvetica Neue',Arial,sans-serif;}
+button{transition:background .15s ease,transform .08s ease;}button:active{transform:translateY(1px);}
+@keyframes acIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes acDrop{from{opacity:0;transform:translateY(-16px)}to{opacity:1;transform:none}}
+</style>
+</helmet>
+<div style="min-height:100vh;display:flex;flex-direction:column">
+  <div style="background:#174E69;color:#fff;display:flex;align-items:center;gap:14px;padding:12px 28px">
+    <img src="feseguros-logo-blanco.png" alt="FeSeguros" style="height:26px">
+    <span style="font-size:13px;color:#D3EAF5;border-left:1px solid rgba(255,255,255,.25);padding-left:14px">Escuela de Prevención · Autoactivación por DNI</span>
+    <a href="NOVIT Learning.dc.html" style="margin-left:auto;color:#fff;font-size:12.5px;font-weight:700;text-decoration:none;border:1px solid rgba(255,255,255,.3);border-radius:8px;padding:6px 12px">Ir al login de la plataforma</a>
+  </div>
+
+  <div style="flex:1;display:flex;gap:40px;justify-content:center;align-items:flex-start;padding:28px 24px;flex-wrap:wrap">
+
+    <!-- TELÉFONO -->
+    <div style="width:372px;height:760px;background:#0F2430;border-radius:46px;padding:12px;box-shadow:0 24px 60px rgba(15,36,48,.35);flex-shrink:0">
+      <div style="width:100%;height:100%;background:#fff;border-radius:36px;overflow:hidden;display:flex;flex-direction:column;position:relative">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 22px 4px;font-size:12px;font-weight:700;color:#1B3A4B"><span>9:41</span><span style="width:90px;height:22px;background:#0F2430;border-radius:12px"></span><span>📶 🔋</span></div>
+
+        <sc-if value="{{ showNotif }}" hint-placeholder-val="{{ false }}">
+        <div style="position:absolute;top:40px;left:10px;right:10px;z-index:5;background:rgba(255,255,255,.97);border:1px solid #E4EAF2;border-radius:16px;padding:10px 12px;box-shadow:0 10px 30px rgba(0,0,0,.18);display:flex;gap:10px;animation:acDrop .3s ease">
+          <span style="{{ notifIco }}">✉</span>
+          <div style="flex:1;min-width:0"><div style="font-size:12px;font-weight:800">{{ notifTitle }}</div><div style="font-size:12.5px;color:#42546B;line-height:1.4"><b style="color:#1B3A4B">Tu código de activación: {{ codigoDemo }}</b><br>Vence en 10 minutos. No lo compartas con nadie.</div></div>
+        </div>
+        </sc-if>
+
+        <div style="display:flex;align-items:center;gap:8px;padding:8px 18px 10px;border-bottom:1px solid #EEF3F8">
+          <img src="feseguros-logo.png" alt="FeSeguros" style="height:24px">
+          <span style="margin-left:auto;font-size:10.5px;color:#5A7184;text-align:right;line-height:1.25">Empresa Andina S.A.C.<br>Póliza SCTR 7004512</span>
+        </div>
+
+        <sc-if value="{{ showProg }}" hint-placeholder-val="{{ true }}">
+        <div style="display:flex;gap:5px;padding:12px 18px 0">
+          <sc-for list="{{ prog }}" as="p" hint-placeholder-count="5"><span style="{{ p.style }}"></span></sc-for>
+        </div>
+        <div style="font-size:11px;color:#5A7184;padding:6px 18px 0;font-weight:600">{{ progLabel }}</div>
+        </sc-if>
+
+        <sc-if value="{{ hint }}" hint-placeholder-val="{{ true }}">
+        <div style="margin:10px 16px 0;background:#FFF7E0;border:1px dashed #E8B84A;border-radius:10px;padding:7px 10px;display:flex;align-items:center;gap:8px;font-size:11.5px;color:#7A5212">
+          <span style="flex:1;line-height:1.35"><b>Demo · caso feliz:</b> {{ hintTxt }}</span>
+          <sc-if value="{{ hintFill }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ hintGo }}" style="border:none;background:#B45309;color:#fff;border-radius:7px;padding:5px 9px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap">Rellenar</button></sc-if>
+        </div>
+        </sc-if>
+        <div style="flex:1;overflow:auto;padding:16px 20px 20px;display:flex;flex-direction:column">
+
+          <sc-if value="{{ is.dni }}" hint-placeholder-val="{{ true }}">
+          <div style="display:flex;flex-direction:column;gap:12px;animation:acIn .25s ease;flex:1">
+            <div style="background:linear-gradient(135deg,#174E69,#287DA1);color:#fff;border-radius:16px;padding:16px">
+              <div style="font-size:11px;font-weight:700;letter-spacing:1.2px;color:#D3EAF5">BIENVENIDO</div>
+              <div style="font-size:19px;font-weight:700;line-height:1.25;margin-top:4px;font-family:Verdana,'DejaVu Sans',sans-serif">Activa tu cuenta y lleva tus cursos de seguridad</div>
+              <div style="font-size:12.5px;color:#E6F3FB;margin-top:6px;line-height:1.45">Tu empresa ya te inscribió con tu SCTR. Solo necesitas tu DNI y un correo electrónico. Toma menos de un minuto.</div>
+            </div>
+            <label style="font-size:13px;font-weight:700;margin-top:4px">Número de DNI</label>
+            <input value="{{ dni }}" onChange="{{ setDni }}" inputmode="numeric" maxlength="8" placeholder="8 dígitos" style="{{ dniStyle }}">
+            <sc-if value="{{ err }}" hint-placeholder-val="{{ false }}"><div style="font-size:12.5px;color:#C03840;font-weight:600">{{ err }}</div></sc-if>
+            <button type="button" onClick="{{ buscar }}" style="{{ btnPri }}">{{ buscarLbl }}</button>
+            <div style="margin-top:auto;font-size:11.5px;color:#5A7184;line-height:1.5;text-align:center">¿Ya activaste tu cuenta? <a href="NOVIT Learning.dc.html" style="color:#1F6283;font-weight:700">Ingresa con DNI + PIN</a><br>¿Ayuda? <b>ayuda.escuela@fesegurosperu.com</b></div>
+          </div>
+          </sc-if>
+
+          <sc-if value="{{ is.confirma }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;gap:12px;animation:acIn .25s ease;flex:1">
+            <div style="font-size:20px;font-weight:700;font-family:Verdana,'DejaVu Sans',sans-serif;color:#1F6283;margin-top:6px">¿Eres tú?</div>
+            <div style="font-size:13px;color:#42546B">Encontramos este DNI en la planilla SCTR de Empresa Andina.</div>
+            <div style="border:1px solid #E4EAF2;border-radius:14px;padding:16px;display:flex;align-items:center;gap:12px;background:#F6F8FB">
+              <span style="width:46px;height:46px;border-radius:50%;background:#287DA1;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px">{{ iniciales }}</span>
+              <div><div style="font-size:17px;font-weight:800;letter-spacing:.5px">{{ nombreMask }}</div><div style="font-size:12px;color:#5A7184">DNI {{ dniMask }}</div></div>
+            </div>
+            <button type="button" onClick="{{ siSoyYo }}" style="{{ btnPri }}">Sí, soy yo</button>
+            <button type="button" onClick="{{ noSoyYo }}" style="{{ btnSec }}">No soy yo</button>
+            <div style="font-size:11.5px;color:#5A7184;line-height:1.5">Mostramos solo tus iniciales para proteger tus datos.</div>
+          </div>
+          </sc-if>
+
+          <sc-if value="{{ is.apellido }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;gap:12px;animation:acIn .25s ease;flex:1">
+            <div style="font-size:20px;font-weight:700;font-family:Verdana,'DejaVu Sans',sans-serif;color:#1F6283;margin-top:6px">Confirma tu identidad</div>
+            <div style="font-size:13px;color:#42546B;line-height:1.5">Escribe tu <b>segundo apellido</b> (el de tu mamá), tal como figura en tu DNI.</div>
+            <div style="border:1px dashed #CBD6E2;border-radius:12px;padding:10px 12px;font-size:12px;color:#5A7184;display:flex;gap:8px;align-items:center"><span style="font-size:18px">🪪</span><span>{{ pistaApellido }}</span></div>
+            <label style="font-size:13px;font-weight:700">Segundo apellido</label>
+            <input value="{{ ape }}" onChange="{{ setApe }}" placeholder="Ej. Mamani" style="{{ apeStyle }}">
+            <sc-if value="{{ err }}" hint-placeholder-val="{{ false }}"><div style="font-size:12.5px;color:#C03840;font-weight:600">{{ err }}</div></sc-if>
+            <button type="button" onClick="{{ validarApe }}" style="{{ btnPri }}">Continuar</button>
+            <div style="margin-top:auto;font-size:11.5px;color:#5A7184;line-height:1.5">No importan las tildes ni las mayúsculas. Tienes {{ intentosLbl }}.</div>
+          </div>
+          </sc-if>
+
+          <sc-if value="{{ is.cel }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;gap:12px;animation:acIn .25s ease;flex:1">
+            <div style="font-size:20px;font-weight:700;font-family:Verdana,'DejaVu Sans',sans-serif;color:#1F6283;margin-top:6px">Tu correo</div>
+            <div style="font-size:13px;color:#42546B;line-height:1.5">Te enviaremos un código a tu correo. Usa <b>tu propio correo</b>: con él recuperas tu PIN y recibes avisos de tus cursos.</div>
+            <label style="font-size:13px;font-weight:700">Correo electrónico</label>
+            <input value="{{ correo }}" onChange="{{ setCorreo }}" type="email" inputmode="email" autocomplete="email" placeholder="nombre@gmail.com" style="{{ celStyle }}">
+            <sc-if value="{{ err }}" hint-placeholder-val="{{ false }}"><div style="font-size:12.5px;color:#C03840;font-weight:600;line-height:1.45">{{ err }}</div></sc-if>
+            <button type="button" onClick="{{ enviarCodigo }}" style="{{ btnPri }}">{{ enviarLbl }}</button>
+            <div style="margin-top:auto;background:#FEFAF2;border:1px solid #F5DDAA;border-radius:12px;padding:10px 12px;font-size:11.5px;color:#7A5212;line-height:1.5">¿No tienes correo? Puedes crear uno gratis en Gmail u Outlook desde tu celular, o pedir a tu supervisor que registre tu capacitación en <b>modo charla</b>.</div>
+          </div>
+          </sc-if>
+
+          <sc-if value="{{ is.codigo }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;gap:12px;animation:acIn .25s ease;flex:1">
+            <div style="font-size:20px;font-weight:700;font-family:Verdana,'DejaVu Sans',sans-serif;color:#1F6283;margin-top:6px">Ingresa el código</div>
+            <div style="font-size:13px;color:#42546B;line-height:1.5">Lo enviamos a <b>{{ celMask }}</b>. Si no lo ves en unos segundos, revisa la carpeta de <b>Spam</b> o <b>Correo no deseado</b>.</div>
+            <input value="{{ cod }}" onChange="{{ setCod }}" inputmode="numeric" maxlength="6" placeholder="• • • • • •" style="{{ codStyle }}">
+            <sc-if value="{{ err }}" hint-placeholder-val="{{ false }}"><div style="font-size:12.5px;color:#C03840;font-weight:600">{{ err }}</div></sc-if>
+            <button type="button" onClick="{{ validarCod }}" style="{{ btnPri }}">Verificar</button>
+            <div style="display:flex;justify-content:space-between;font-size:12px"><button type="button" onClick="{{ reenviar }}" style="{{ btnLink }}">{{ reenviarLbl }}</button><button type="button" onClick="{{ cambiarCel }}" style="{{ btnLink }}">Cambiar correo</button></div>
+          </div>
+          </sc-if>
+
+          <sc-if value="{{ is.pin }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;gap:12px;animation:acIn .25s ease;flex:1">
+            <div style="font-size:20px;font-weight:700;font-family:Verdana,'DejaVu Sans',sans-serif;color:#1F6283;margin-top:6px">Crea tu PIN</div>
+            <div style="font-size:13px;color:#42546B;line-height:1.5">Desde ahora entrarás con tu <b>DNI + PIN</b>. Elige 6 números fáciles de recordar para ti, pero difíciles de adivinar.</div>
+            <label style="font-size:13px;font-weight:700">PIN de 6 dígitos</label>
+            <input type="password" value="{{ pin }}" onChange="{{ setPin }}" inputmode="numeric" maxlength="6" style="{{ pinStyle }}">
+            <label style="font-size:13px;font-weight:700">Repite tu PIN</label>
+            <input type="password" value="{{ pin2 }}" onChange="{{ setPin2 }}" inputmode="numeric" maxlength="6" style="{{ pinStyle }}">
+            <sc-if value="{{ err }}" hint-placeholder-val="{{ false }}"><div style="font-size:12.5px;color:#C03840;font-weight:600">{{ err }}</div></sc-if>
+            <button type="button" onClick="{{ guardarPin }}" style="{{ btnPri }}">Activar mi cuenta</button>
+            <div style="margin-top:auto;font-size:11.5px;color:#5A7184;line-height:1.5">No uses 123456, números repetidos ni parte de tu DNI.</div>
+          </div>
+          </sc-if>
+
+          <sc-if value="{{ is.listo }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;gap:12px;animation:acIn .25s ease;flex:1">
+            <div style="width:64px;height:64px;border-radius:50%;background:#E3F6EE;color:#16A673;display:flex;align-items:center;justify-content:center;font-size:32px;margin-top:6px">✓</div>
+            <div style="font-size:21px;font-weight:700;font-family:Verdana,'DejaVu Sans',sans-serif;color:#1F6283">¡Listo, {{ primerNombre }}!</div>
+            <div style="font-size:13px;color:#42546B;line-height:1.5">Tu cuenta está activa. Estos son tus cursos asignados por tu SCTR:</div>
+            <sc-for list="{{ cursos }}" as="c" hint-placeholder-count="3">
+              <div style="display:flex;align-items:center;gap:10px;border:1px solid #E4EAF2;border-radius:12px;padding:10px 12px">
+                <span style="font-size:20px">{{ c.ico }}</span>
+                <div style="flex:1"><div style="font-size:13.5px;font-weight:700">{{ c.t }}</div><div style="font-size:11.5px;color:#5A7184">{{ c.d }}</div></div>
+                <span style="{{ c.tagStyle }}">{{ c.tag }}</span>
+              </div>
+            </sc-for>
+            <button type="button" onClick="{{ empezar }}" style="{{ btnPri }}">Empezar mi primer curso</button>
+            <div style="margin-top:auto;background:#EAF4FA;border-radius:12px;padding:10px 12px;font-size:11.5px;color:#1F6283;line-height:1.5">Guarda este acceso en tu pantalla de inicio. Para volver a entrar: <b>DNI {{ dniMask }} + tu PIN</b>.</div>
+          </div>
+          </sc-if>
+
+          <sc-if value="{{ is.ya }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;gap:12px;animation:acIn .25s ease;flex:1">
+            <div style="font-size:20px;font-weight:700;font-family:Verdana,'DejaVu Sans',sans-serif;color:#1F6283;margin-top:6px">Ya tienes tu cuenta</div>
+            <div style="font-size:13px;color:#42546B;line-height:1.5">El DNI {{ dniMask }} ya fue activado. Ingresa con tu DNI y tu PIN.</div>
+            <button type="button" onClick="{{ irLogin }}" style="{{ btnPri }}">Ingresar con DNI + PIN</button>
+            <button type="button" onClick="{{ olvidePin }}" style="{{ btnSec }}">Olvidé mi PIN</button>
+            <div style="font-size:11.5px;color:#5A7184;line-height:1.5">Si olvidaste tu PIN te enviamos un código al correo que registraste (r•••@gmail.com).</div>
+          </div>
+          </sc-if>
+
+          <sc-if value="{{ is.fuera }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;gap:10px;animation:acIn .25s ease;flex:1">
+            <div style="font-size:19px;font-weight:700;font-family:Verdana,'DejaVu Sans',sans-serif;color:#1F6283;margin-top:4px">No te encontramos en la planilla</div>
+            <div style="font-size:12.5px;color:#42546B;line-height:1.5">El DNI <b>{{ dni }}</b> no está en la planilla SCTR de Empresa Andina. Pide acceso: tu empresa lo revisa y te avisamos por correo.</div>
+            <label style="font-size:12.5px;font-weight:700">Nombres y apellidos</label>
+            <input value="{{ solNom }}" onChange="{{ setSolNom }}" placeholder="Como figura en tu DNI" style="{{ inpStyle }}">
+            <label style="font-size:12.5px;font-weight:700">Cargo</label>
+            <select value="{{ solCargo }}" onChange="{{ setSolCargo }}" style="{{ inpStyle }}">
+              <option value="">Selecciona…</option><option>Operario</option><option>Ayudante</option><option>Oficial</option><option>Capataz</option><option>Supervisor</option><option>Jefe / gerente</option>
+            </select>
+            <label style="font-size:12.5px;font-weight:700">Correo electrónico</label>
+            <input value="{{ solCel }}" onChange="{{ setSolCel }}" type="email" inputmode="email" placeholder="nombre@gmail.com" style="{{ inpStyle }}">
+            <sc-if value="{{ err }}" hint-placeholder-val="{{ false }}"><div style="font-size:12.5px;color:#C03840;font-weight:600">{{ err }}</div></sc-if>
+            <button type="button" onClick="{{ enviarSol }}" style="{{ btnPri }}">Pedir acceso</button>
+            <button type="button" onClick="{{ reiniciar }}" style="{{ btnLink }}">Revisar mi DNI</button>
+          </div>
+          </sc-if>
+
+          <sc-if value="{{ is.enviada }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;gap:12px;animation:acIn .25s ease;flex:1">
+            <div style="width:64px;height:64px;border-radius:50%;background:#FEF3DC;color:#B45309;display:flex;align-items:center;justify-content:center;font-size:30px;margin-top:6px">⏳</div>
+            <div style="font-size:20px;font-weight:700;font-family:Verdana,'DejaVu Sans',sans-serif;color:#1F6283">Solicitud enviada</div>
+            <div style="font-size:13px;color:#42546B;line-height:1.55">Tu pedido llegó a <b>María Fuentes</b>, responsable de Empresa Andina. Cuando te apruebe, te enviaremos un correo para que termines de activar tu cuenta.</div>
+            <div style="border:1px solid #E4EAF2;border-radius:12px;padding:12px;font-size:12px;color:#42546B;line-height:1.6"><b>Solicitud N.° SOL-2026-0418</b><br>{{ solNom }} · {{ solCargo }}<br>DNI {{ dni }} · {{ solCel }}</div>
+            <div style="margin-top:auto;font-size:11.5px;color:#5A7184;line-height:1.5">Si no recibes respuesta en 48 horas, te avisaremos y recordaremos a tu empresa.</div>
+          </div>
+          </sc-if>
+
+          <sc-if value="{{ is.bloq }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;gap:12px;animation:acIn .25s ease;flex:1">
+            <div style="width:64px;height:64px;border-radius:50%;background:#FDECEC;color:#C03840;display:flex;align-items:center;justify-content:center;font-size:30px;margin-top:6px">🔒</div>
+            <div style="font-size:20px;font-weight:700;font-family:Verdana,'DejaVu Sans',sans-serif;color:#C03840">Activación bloqueada</div>
+            <div style="font-size:13px;color:#42546B;line-height:1.55">{{ bloqMsg }}</div>
+            <div style="border:1px solid #E4EAF2;border-radius:12px;padding:12px;font-size:12px;color:#42546B;line-height:1.55">Avisamos a la responsable de tu empresa. Si eres tú, pídele ayuda a tu supervisor o escríbenos a <b>ayuda.escuela@fesegurosperu.com</b>.</div>
+            <button type="button" onClick="{{ reiniciar }}" style="{{ btnSec }}">Volver al inicio (demo)</button>
+          </div>
+          </sc-if>
+        </div>
+      </div>
+    </div>
+
+    <!-- PANEL EXPLICATIVO -->
+    <div style="width:520px;max-width:100%;display:flex;flex-direction:column;gap:16px">
+      <div>
+        <div style="font-size:11.5px;font-weight:800;letter-spacing:1.4px;color:#287DA1">PROTOTIPO · FLUJO DEL TRABAJADOR</div>
+        <div style="font-size:26px;font-weight:700;font-family:Verdana,'DejaVu Sans',sans-serif;color:#1B3A4B;margin-top:6px;line-height:1.2">Activación por DNI: la planilla SCTR es la lista de matrícula</div>
+        <div style="font-size:13.5px;color:#42546B;line-height:1.6;margin-top:8px">Emifast emite la póliza y nos envía DNI y nombres. Cada trabajador queda <b>pre-matriculado</b>. Él mismo completa su acceso escaneando el QR de la constancia SCTR, del afiche o del enlace que su empresa comparte con su equipo.</div>
+      </div>
+
+      <div style="background:#F2FBF6;border:2px solid #16A673;border-radius:16px;padding:16px 18px;display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;align-items:center;gap:10px"><span style="font-size:22px">✅</span><div style="flex:1"><div style="font-size:14.5px;font-weight:800;color:#0E7A56">Caso feliz: activa a Juan en 5 pasos</div><div style="font-size:12px;color:#42546B">Escribe estos datos en el teléfono o usa «Rellenar» en la franja amarilla de cada paso.</div></div><button type="button" onClick="{{ cargarFeliz }}" style="border:none;background:#16A673;color:#fff;border-radius:10px;padding:9px 14px;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap">Empezar caso feliz</button></div>
+        <div style="display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;font-size:12.5px;align-items:center">
+          <sc-for list="{{ feliz }}" as="f" hint-placeholder-count="5"><span style="{{ f.numStyle }}">{{ f.n }}</span><span style="color:#42546B">{{ f.t }}</span><b style="font-family:'JetBrains Mono',monospace;color:#1B3A4B;letter-spacing:.5px">{{ f.v }}</b></sc-for>
+        </div>
+      </div>
+
+      <div style="background:#fff;border:1px solid #E4EAF2;border-radius:16px;padding:16px 18px;display:flex;flex-direction:column;gap:4px">
+        <div style="font-size:13.5px;font-weight:800;margin-bottom:6px">Pasos y reglas</div>
+        <sc-for list="{{ pasos }}" as="p" hint-placeholder-count="6">
+          <div style="{{ p.style }}">
+            <span style="{{ p.numStyle }}">{{ p.n }}</span>
+            <div style="flex:1"><div style="font-size:13px;font-weight:700">{{ p.t }}</div><div style="font-size:11.5px;color:#5A7184;line-height:1.45">{{ p.d }}</div></div>
+            <span style="font-size:10.5px;font-weight:700;color:#287DA1;white-space:nowrap">{{ p.rn }}</span>
+          </div>
+        </sc-for>
+      </div>
+
+      <div style="background:#fff;border:1px solid #E4EAF2;border-radius:16px;padding:16px 18px;display:flex;flex-direction:column;gap:10px">
+        <div style="font-size:13.5px;font-weight:800">Prueba los casos (datos de ejemplo)</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <sc-for list="{{ demos }}" as="d" hint-placeholder-count="4">
+            <button type="button" onClick="{{ d.go }}" style="text-align:left;border:1px solid #E4EAF2;background:#F9FBFD;border-radius:12px;padding:10px 12px;cursor:pointer;display:flex;flex-direction:column;gap:3px">
+              <span style="font-size:12.5px;font-weight:800;color:#1B3A4B">{{ d.t }}</span>
+              <span style="font-size:11.5px;color:#5A7184;line-height:1.4">{{ d.d }}</span>
+            </button>
+          </sc-for>
+        </div>
+        <div style="font-size:11.5px;color:#5A7184;line-height:1.5">Segundo apellido de Juan: <b>Mamani</b>. Correo libre: <b>juan.quispe@gmail.com</b>. Correo que ya activó 2 cuentas: <b>cuadrilla.andina@gmail.com</b>. El código llega en la notificación de correo, arriba del teléfono.</div>
+      </div>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <a href="Kit de Arranque.dc.html" style="flex:1;min-width:150px;text-decoration:none;background:#287DA1;color:#fff;border-radius:12px;padding:12px 14px;font-size:13px;font-weight:700;text-align:center">📦 Kit de arranque (afiche + mensaje)</a>
+        <a href="Constancia SCTR con QR.dc.html" style="flex:1;min-width:150px;text-decoration:none;background:#fff;color:#1F6283;border:1px solid #287DA1;border-radius:12px;padding:12px 14px;font-size:13px;font-weight:700;text-align:center">📄 Constancia SCTR con QR</a>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:1280,&quot;height&quot;:900}}">
+class Component extends DCLogic {
+  state = { step: 'dni', dni: '', ape: '', cel: '', cod: '', pin: '', pin2: '', err: null, intentos: 3, canal: 'correo', notif: false, buscando: false, enviando: false, reenvios: 0, solNom: '', solCargo: '', solCel: '', bloqMsg: '' };
+
+  PLANILLA = {
+    '45781236': { nom: 'Juan Alberto', ap1: 'Quispe', ap2: 'Mamani', activo: false, cursos: 'altura' },
+    '41234567': { nom: 'Rosa Elena', ap1: 'Díaz', ap2: 'Torres', activo: true, cursos: 'sst' },
+    '46021987': { nom: 'Pedro Luis', ap1: 'Ñahui', ap2: 'Gutiérrez', activo: false, cursos: 'electrico' },
+  };
+  CORREO_USADO = { 'cuadrilla.andina@gmail.com': 2 };
+  CODIGO = '482913';
+
+  okCorreo(c) { return /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(c || ''); }
+  norm(s) { return (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-ZÑ ]/g, '').replace(/\s+/g, ' ').trim(); }
+  set(p) { this.setState({ ...p, err: null }); }
+  fail(msg) { this.setState({ err: msg }); }
+  reset(dni) { this.setState({ step: 'dni', dni: dni || '', ape: '', cel: '', cod: '', pin: '', pin2: '', err: null, intentos: 3, notif: false, reenvios: 0, solNom: '', solCargo: '', solCel: '' }); }
+
+  renderVals() {
+    const st = this.state;
+    const w = this.PLANILLA[st.dni];
+    const is = {}; ['dni', 'confirma', 'apellido', 'cel', 'codigo', 'pin', 'listo', 'ya', 'fuera', 'enviada', 'bloq'].forEach(k => is[k] = st.step === k);
+    const FLOW = ['dni', 'confirma', 'apellido', 'cel', 'codigo', 'pin'];
+    const LBL = ['Paso 1 de 5 · Tu DNI', 'Paso 2 de 5 · Confirma tu nombre', 'Paso 2 de 5 · Confirma tu identidad', 'Paso 3 de 5 · Tu correo', 'Paso 4 de 5 · Código de verificación', 'Paso 5 de 5 · Tu PIN'];
+    const idx = FLOW.indexOf(st.step);
+    const progIdx = [0, 1, 1, 2, 3, 4][idx];
+    const inp = (bad, extra) => ({ padding: '12px 14px', border: '1px solid ' + (bad ? '#E5484D' : '#CBD6E2'), borderRadius: '10px', fontSize: '15px', color: '#1B3A4B', width: '100%', ...(extra || {}) });
+    const btnPri = { background: '#287DA1', color: '#fff', border: 'none', borderRadius: '12px', padding: '14px', fontSize: '15px', fontWeight: 700, cursor: 'pointer', width: '100%' };
+    const btnSec = { background: '#fff', color: '#1F6283', border: '1px solid #CBD6E2', borderRadius: '12px', padding: '13px', fontSize: '14px', fontWeight: 700, cursor: 'pointer', width: '100%' };
+    const btnLink = { background: 'none', border: 'none', color: '#1F6283', fontSize: '12.5px', fontWeight: 700, cursor: 'pointer', padding: '4px 0' };
+    const nombreMask = w ? (w.nom.split(' ')[0].toUpperCase() + ' ' + w.nom.split(' ').slice(1).map(x => x[0] + '.').join(' ') + ' ' + w.ap1[0] + '. ' + w.ap2[0] + '.').replace(/\s+/g, ' ') : '';
+    const celMask = st.cel.includes('@') ? st.cel[0] + '•••' + st.cel.slice(st.cel.indexOf('@')) : '';
+    const CURSOS = {
+      altura: [['🦺', 'Inducción SST', 'Obligatorio · 45 min', 'Obligatorio'], ['⛑️', 'Uso correcto de EPP', '6 lecciones · 1 h', 'Riesgo'], ['🧗', 'Trabajos en altura', '8 lecciones · 2 h', 'Riesgo']],
+      electrico: [['🦺', 'Inducción SST', 'Obligatorio · 45 min', 'Obligatorio'], ['⚡', 'Riesgo eléctrico / LOTO', '7 lecciones · 1.5 h', 'Riesgo']],
+      sst: [['🦺', 'Inducción SST', 'Obligatorio · 45 min', 'Obligatorio']],
+    };
+    const PASOS = [
+      ['1', 'Escanea el QR y escribe tu DNI', 'Se busca en la planilla SCTR vigente de la empresa del QR.', 'RN-ACT-01', ['dni']],
+      ['2', 'Confirma tu nombre y segundo apellido', 'Se muestran solo iniciales. 3 intentos; luego bloqueo de 30 min y aviso al contacto.', 'RN-ACT-03/04', ['confirma', 'apellido']],
+      ['3', 'Registra tu propio correo', 'Un correo puede activar como máximo 2 DNI.', 'RN-ACT-05', ['cel']],
+      ['4', 'Código por correo', '6 dígitos, vence en 10 min, máx. 3 reenvíos por hora.', 'RN-ACT-06', ['codigo']],
+      ['5', 'Crea tu PIN y empieza', 'Desde ahí ingresa con DNI + PIN. PIN no trivial.', 'RN-ACT-07', ['pin', 'listo']],
+      ['↪', 'No estás en planilla: pide acceso', 'Lo aprueba el contacto de la empresa y genera alerta de inclusión SCTR.', 'RN-ACT-09/10', ['fuera', 'enviada']],
+    ];
+    return {
+      is, err: st.err, dni: st.dni, ape: st.ape, correo: st.cel, cod: st.cod, pin: st.pin, pin2: st.pin2,
+      showNotif: st.notif && is.codigo, notifTitle: 'Correo · Escuela de Prevención FeSeguros', notifIco: { width: '34px', height: '34px', borderRadius: '9px', background: '#287DA1', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '18px', flexShrink: 0 }, codigoDemo: this.CODIGO,
+      showProg: idx >= 0,
+      prog: [0, 1, 2, 3, 4].map(i => ({ style: { flex: 1, height: '5px', borderRadius: '3px', background: i <= progIdx ? '#287DA1' : '#E4EAF2' } })),
+      progLabel: idx >= 0 ? LBL[idx] : '',
+      btnPri, btnSec, btnLink,
+      dniStyle: inp(!!st.err && is.dni, { fontSize: '20px', letterSpacing: '3px', fontWeight: 700 }),
+      apeStyle: inp(!!st.err && is.apellido), celStyle: inp(!!st.err && is.cel),
+      codStyle: inp(!!st.err && is.codigo, { fontSize: '24px', letterSpacing: '10px', textAlign: 'center', fontWeight: 700 }),
+      pinStyle: inp(!!st.err && is.pin, { fontSize: '20px', letterSpacing: '8px', textAlign: 'center' }),
+      inpStyle: inp(false, { padding: '10px 12px', fontSize: '14px' }),
+      setDni: e => this.set({ dni: e.target.value.replace(/\D/g, '').slice(0, 8) }),
+      setApe: e => this.set({ ape: e.target.value }),
+      setCorreo: e => this.set({ cel: e.target.value.trim().toLowerCase().slice(0, 120) }),
+      setCod: e => this.set({ cod: e.target.value.replace(/\D/g, '').slice(0, 6) }),
+      setPin: e => this.set({ pin: e.target.value.replace(/\D/g, '').slice(0, 6) }),
+      setPin2: e => this.set({ pin2: e.target.value.replace(/\D/g, '').slice(0, 6) }),
+      buscarLbl: st.buscando ? 'Buscando…' : 'Continuar',
+      buscar: () => { const st = this.state;
+        if (!/^\d{8}$/.test(st.dni)) return this.fail('El DNI debe tener 8 dígitos.');
+        this.setState({ buscando: true, err: null });
+        setTimeout(() => { const x = this.PLANILLA[st.dni]; this.setState({ buscando: false, step: !x ? 'fuera' : x.activo ? 'ya' : 'confirma' }); }, 500);
+      },
+      iniciales: w ? w.nom[0] + w.ap1[0] : '', nombreMask, dniMask: st.dni ? st.dni.slice(0, 2) + '••••' + st.dni.slice(6) : '',
+      primerNombre: w ? w.nom.split(' ')[0] : '',
+      siSoyYo: () => this.set({ step: 'apellido' }),
+      noSoyYo: () => this.setState({ step: 'bloq', bloqMsg: 'Indicaste que el DNI ' + st.dni + ' no es tuyo. Por seguridad no continuamos con esta activación.' }),
+      pistaApellido: 'En tu DNI aparece después de tu primer apellido. No te lo mostramos para proteger tu cuenta.',
+      intentosLbl: st.intentos === 1 ? '1 intento' : st.intentos + ' intentos',
+      validarApe: () => { const st = this.state, w = this.PLANILLA[st.dni] || { ap2: '' };
+        if (!st.ape.trim()) return this.fail('Escribe tu segundo apellido.');
+        if (this.norm(st.ape) === this.norm(w.ap2)) return this.set({ step: 'cel', intentos: 3 });
+        const n = st.intentos - 1;
+        if (n <= 0) return this.setState({ step: 'bloq', bloqMsg: 'Superaste los 3 intentos para confirmar tu segundo apellido. Podrás intentarlo de nuevo en 30 minutos.' });
+        this.setState({ intentos: n, err: 'El apellido no coincide. Te ' + (n === 1 ? 'queda 1 intento' : 'quedan ' + n + ' intentos') + '.' });
+      },
+      enviarLbl: st.enviando ? 'Enviando…' : 'Enviar código a mi correo',
+      enviarCodigo: () => this.enviar('correo'),
+      canalLbl: st.canal, celMask,
+      reenviarLbl: st.reenvios >= 3 ? 'Límite de reenvíos alcanzado' : 'Reenviar código',
+      reenviar: () => { const st = this.state; if (st.reenvios >= 3) return this.fail('Ya pediste 3 códigos. Espera una hora o pide ayuda.'); this.setState({ reenvios: st.reenvios + 1, notif: true, err: null, cod: '' }); },
+      cambiarCel: () => this.set({ step: 'cel', notif: false, cod: '' }),
+      validarCod: () => { const st = this.state;
+        if (st.cod.length !== 6) return this.fail('El código tiene 6 dígitos.');
+        if (st.cod !== this.CODIGO) return this.fail('Código incorrecto. Revisa tu correo (también Spam).');
+        this.set({ step: 'pin', notif: false });
+      },
+      guardarPin: () => { const st = this.state;
+        const p = st.pin;
+        if (!/^\d{6}$/.test(p)) return this.fail('El PIN debe tener 6 dígitos.');
+        if (/^(\d)\1{5}$/.test(p) || '0123456789'.includes(p) || '9876543210'.includes(p)) return this.fail('Ese PIN es muy fácil de adivinar. Elige otro.');
+        if (st.dni.includes(p.slice(0, 4)) || st.dni.includes(p.slice(2))) return this.fail('No uses parte de tu DNI en el PIN.');
+        if (p !== st.pin2) return this.fail('Los PIN no coinciden.');
+        this.set({ step: 'listo' });
+      },
+      cursos: (CURSOS[w ? w.cursos : 'sst'] || []).map(([ico, t, d, tag]) => ({ ico, t, d, tag, tagStyle: { fontSize: '10.5px', fontWeight: 700, borderRadius: '999px', padding: '3px 8px', background: tag === 'Obligatorio' ? '#FDECEC' : '#EAF4FA', color: tag === 'Obligatorio' ? '#C03840' : '#1F6283' } })),
+      empezar: () => window.open('NOVIT Learning.dc.html', '_self'),
+      irLogin: () => window.open('NOVIT Learning.dc.html', '_self'),
+      olvidePin: () => this.setState({ step: 'codigo', cel: 'rosa.diaz@gmail.com', canal: 'correo', notif: true, cod: '', err: null }),
+      solNom: st.solNom, solCargo: st.solCargo, solCel: st.solCel,
+      setSolNom: e => this.set({ solNom: e.target.value }), setSolCargo: e => this.set({ solCargo: e.target.value }), setSolCel: e => this.set({ solCel: e.target.value.trim().toLowerCase().slice(0, 120) }),
+      enviarSol: () => { const st = this.state;
+        if (st.solNom.trim().split(/\s+/).length < 3) return this.fail('Escribe tus nombres y tus dos apellidos.');
+        if (!st.solCargo) return this.fail('Selecciona tu cargo.');
+        if (!this.okCorreo(st.solCel)) return this.fail('Escribe un correo válido, por ejemplo nombre@gmail.com.');
+        this.set({ step: 'enviada' });
+      },
+      reiniciar: () => this.reset(''),
+      bloqMsg: st.bloqMsg,
+      pasos: PASOS.map(([n, t, d, rn, steps]) => { const on = steps.includes(st.step); return { n, t, d, rn,
+        style: { display: 'flex', gap: '10px', alignItems: 'flex-start', padding: '9px 10px', borderRadius: '10px', background: on ? '#EAF4FA' : 'transparent', border: '1px solid ' + (on ? '#BFDDEB' : 'transparent') },
+        numStyle: { width: '24px', height: '24px', borderRadius: '50%', background: on ? '#287DA1' : '#EEF3F8', color: on ? '#fff' : '#5A7184', fontSize: '12px', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 } }; }),
+      cargarFeliz: () => this.reset('45781236'),
+      feliz: [['1', 'DNI', '45781236', ['dni']], ['2', 'Confirma «JUAN A. Q. M.» → Sí, soy yo', '—', ['confirma']], ['3', 'Segundo apellido', 'Mamani', ['apellido']], ['4', 'Correo · luego el código', 'juan.quispe@gmail.com · 482913', ['cel', 'codigo']], ['5', 'PIN (dos veces)', '274915', ['pin']]].map(([n, t, v, steps]) => { const on = steps.includes(st.step) || (st.step === 'listo'); return { n, t, v, numStyle: { width: '22px', height: '22px', borderRadius: '50%', background: on ? '#16A673' : '#DDEFE5', color: on ? '#fff' : '#0E7A56', fontSize: '11.5px', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center' } }; }),
+      ...this.hintVals(),
+      demos: [
+        ['Trabajador en planilla', 'DNI 45781236 · Juan Quispe Mamani', () => this.reset('45781236')],
+        ['Ya activado', 'DNI 41234567 · ingresa con PIN', () => this.reset('41234567')],
+        ['Fuera de planilla', 'DNI 70123456 · pide acceso', () => this.reset('70123456')],
+        ['Otro en planilla', 'DNI 46021987 · apellido Gutiérrez', () => this.reset('46021987')],
+      ].map(([t, d, go]) => ({ t, d, go })),
+    };
+  }
+
+  hintVals() {
+    const st = this.state;
+    const H = {
+      dni: ['escribe el DNI 45781236 y pulsa Continuar.', () => this.set({ dni: '45781236' })],
+      confirma: ['pulsa «Sí, soy yo».', null],
+      apellido: ['el segundo apellido de Juan es Mamani.', () => this.set({ ape: 'Mamani' })],
+      cel: ['usa el correo juan.quispe@gmail.com y pulsa «Enviar código».', () => this.set({ cel: 'juan.quispe@gmail.com' })],
+      codigo: ['el código llega arriba, en la notificación de correo: 482913.', () => this.set({ cod: this.CODIGO })],
+      pin: ['crea el PIN 274915 y repítelo.', () => this.set({ pin: '274915', pin2: '274915' })],
+    };
+    const h = H[st.step];
+    return { hint: !!h, hintTxt: h ? h[0] : '', hintFill: !!(h && h[1]), hintGo: () => { const x = H[this.state.step]; if (x && x[1]) x[1](); } };
+  }
+
+  enviar(canal) {
+    const st = this.state;
+    if (!this.okCorreo(st.cel)) return this.fail('Escribe un correo válido, por ejemplo nombre@gmail.com.');
+    if ((this.CORREO_USADO[st.cel] || 0) >= 2) return this.fail('Este correo ya activó 2 cuentas. Usa tu propio correo. Si no tienes, pide a tu supervisor que te registre en modo charla.');
+    this.setState({ enviando: true, err: null });
+    setTimeout(() => this.setState({ enviando: false, step: 'codigo', canal, notif: true, cod: '' }), 600);
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,424 @@
+# NOVIT Learning — Documento funcional para PAX
+
+Versión 2.2 · 10 de diciembre de 2026 · Luis Telles
+
+## 1. Propósito y alcance
+
+PAX debe construir **NOVIT Learning**, la plataforma de capacitación en seguridad y salud en el trabajo (SST) que **FeSeguros** ofrece a las empresas que asegura. La usan **trabajadores de todos los niveles** (operarios, jefes y gerentes), los administradores de cada empresa, el equipo de FeSeguros y el equipo de NOVIT. El portal lleva la marca de FeSeguros («Escuela de Prevención») y al pie dice «Plataforma operada por NOVIT Learning».
+
+**Versión 2.2 (10 de diciembre de 2026).** Reemplaza a la versión anterior. Cambios principales:
+
+- El portal es de **FeSeguros** (antes GRANDIA), con su logo, colores y letra Roboto en toda la aplicación.
+- Jerarquía **aseguradora → empresa cliente → sede**. FeSeguros ve a todas sus empresas; cada empresa ve solo lo suyo.
+- **Integración con Emifast**: Emifast envía a NOVIT Learning el cliente (empresa) y sus trabajadores para que se matriculen, y recibe los certificados y el cumplimiento.
+- **Banco de preguntas por curso**, con importación desde Excel (plantilla oficial).
+- **Calificaciones tipo dashboard** con exportación a Excel de todas las calificaciones con detalle.
+- **Encuestas** con categoría de evaluación obligatoria por pregunta y envío por correo o WhatsApp con enlace personal.
+- **Integraciones** de la plataforma: correo, WhatsApp, Emifast y token de seguridad (verificación en dos pasos).
+- Ingreso con **correo o DNI** y contraseña, o con **DNI + PIN**. **Autoactivación por DNI**: la planilla SCTR de Emifast es la lista de matrícula y cada trabajador se activa solo con el QR de su empresa, sin que nadie cargue correos ni celulares (secciones 4.14, 5.14 y 6.6).
+
+**Fuera de alcance en esta versión (no construir):** funciones de inteligencia artificial, licencias y asientos, planes personales y «Mi plan», calendario, evaluación entre pares e integración con Odoo.
+
+## 2. Mapa de la documentación de desarrollo
+
+La especificación técnica vive en el proyecto de diseño «Plataforma de cursos para trabajadores», en el índice **Documentación de desarrollo**. Este documento explica qué hace cada pantalla y por qué; ante una diferencia de detalle manda el documento técnico.
+
+| Documento | Contenido | Cómo lo usa PAX |
+| --- | --- | --- |
+| Modelo de datos | Arquitectura técnica, 15 módulos, 79 tablas con tipos PostgreSQL, claves, nulos y regla de cada campo | Esquema Prisma y migraciones |
+| Diagrama ER | Esquema núcleo con cardinalidades | Revisar llaves foráneas |
+| Enums y catálogos | Valores de cada enum, roles, estados de pantalla, datos semilla y códigos de error | Tipos ENUM, semillas y errores de la API |
+| Reglas de negocio y validación | 143 reglas RN-MÓDULO-NN con validación, mensaje exacto, capa y código HTTP | Validaciones de la API y de la UI; cada regla con su prueba |
+| API REST · endpoints | 127 endpoints en 17 dominios con roles y reglas; API de entrada para Emifast y de activación por DNI con ejemplos | Contrato de la API (OpenAPI) |
+| Máquinas de estado | 13 entidades con sus transiciones permitidas | Validar cambios de estado (409 si no está permitido) |
+| Casos de prueba | 90 casos con pasos, resultado esperado y Gherkin | Pruebas de aceptación automatizadas |
+| NOVIT Learning (prototipo) | Prototipo navegable con 3 vistas | Referencia de pantallas, textos y flujos |
+
+## 3. Roles y permisos
+
+| Rol | Quién es | Vista del prototipo | Qué ve |
+| --- | --- | --- | --- |
+| trabajador | Cualquier trabajador que se capacita: operario, jefe o gerente | Alumno | Sus cursos, notas, certificados y comunidades |
+| supervisor | Jefe de una sede o área | Admin corporativo (limitado) | Avance y calificaciones de su sede o área |
+| admin\_empresa | Responsable SST o RR.HH. de la empresa cliente | Admin corporativo | Toda su empresa |
+| admin\_aseguradora | Equipo FeSeguros | Superadmin (limitado a FeSeguros) | Sus empresas, leads y reportes consolidados |
+| superadmin | Equipo NOVIT | Superadmin NOVIT | Toda la plataforma e integraciones |
+
+Los permisos finos están en «Enums y catálogos» §4. El alcance lo aplica la API y, como segunda barrera, la base de datos con seguridad por fila (RN-SEG-08).
+
+## 4. Portal del trabajador
+
+### 4.1 Acceso e inicio de sesión (HU-T01)
+
+Pantalla con la marca de FeSeguros: foto de obra a la izquierda con «Capacitación que te protege a ti y a tu familia» y el formulario a la derecha.
+
+- Ingresa con **correo o DNI** y contraseña, o con DNI + PIN si se autoactivó (RN-SEG-01, RN-ACT-07). Los operarios suelen no tener correo. El botón «¿Primera vez? Activa tu cuenta solo con tu DNI» lleva a la autoactivación (4.14).
+- Botones Microsoft y Google para empresas con SSO (RN-SEG-10).
+- Si el rol lo exige, pide un **código de 6 dígitos** por correo o WhatsApp, con opción de recordar el dispositivo 30 días (RN-SEG-04 a RN-SEG-07).
+- «¿Problemas para ingresar?» muestra el WhatsApp de ayuda de FeSeguros.
+
+**Criterios de aceptación:** DNI de 8 dígitos o correo válido; mensaje genérico ante error; bloqueo de 15 minutos tras 5 intentos; el primer ingreso obliga a cambiar la contraseña.
+
+### 4.2 Inicio (HU-T02)
+
+Saludo, cursos obligatorios pendientes con su fecha límite, curso en progreso para continuar, certificados por vencer y novedades de sus comunidades.
+
+### 4.3 Mis cursos y catálogo (HU-T03)
+
+Lista de cursos matriculados con avance y estado; catálogo con búsqueda y filtros por categoría. Los cursos con prerrequisito aparecen bloqueados con «Primero aprueba X» (RN-RUT-04).
+
+### 4.4 Detalle del curso y reseña (HU-T04)
+
+Portada (foto real), descripción, módulos y lecciones, duración, reseñas y botón continuar. **«Dejar reseña»** abre una ventana con estrellas y comentario; la reseña es pública con nombre y cargo, una por trabajador y curso (RN-PRO-09).
+
+### 4.5 Reproductor de lecciones (HU-T05)
+
+Video con velocidades 0.75× a 2×, subtítulos y transcripción; PDF y presentaciones; SCORM. Barra lateral con el temario, «Marcar como completada», anterior y siguiente, materiales y notas personales ancladas a un minuto del video.
+
+**Criterios:** el video se completa al 90 % (RN-PRO-02); no se puede adelantar más allá de lo visto la primera vez (RN-PRO-04); el avance se guarda cada 10 segundos y funciona offline (RN-PRO-06).
+
+### 4.6 Evaluación final (HU-T06)
+
+Se habilita con avance 100 % (RN-PRO-05). Cada intento sortea N preguntas del banco del curso y baraja el orden (RN-EVA-02). La **nota final del curso es la de la evaluación final**, de 0 a 20; aprueba con 14 (RN-EVA-03, RN-EVA-04). Tres intentos con 24 horas de espera (RN-EVA-05). Al aprobar se emite el certificado y aparece **«Responder encuesta del curso (1 min)»** junto a «Ver mi certificado».
+
+### 4.7 Encuesta de satisfacción (HU-T07)
+
+Llega por correo o WhatsApp con un **enlace personal que no pide contraseña** y vence en 15 días; también aparece dentro de la plataforma al aprobar y como aviso en Certificados. Preguntas con estrellas, caritas o escala 0–10 y un comentario final. Es **privada**: solo la ven el admin de su empresa y NOVIT (RN-ENC-06, RN-ENC-11). Al terminar ofrece, opcionalmente, publicar una reseña pública.
+
+### 4.8 Certificados (HU-T08)
+
+Lista con estado (vigente, por vencer, vencido), descarga en PDF y código QR de verificación pública. Vigencia de 1 año; al faltar 30 días se crea la matrícula de recertificación (RN-CER-02 a RN-CER-05).
+
+### 4.9 Comunidades (HU-T09)
+
+Comunidades por tema o sede. Tipos de publicación: pregunta (con mejor respuesta y «resuelta»), anuncio con confirmación de lectura, encuesta rápida, evento con «Asistiré» y cupos, y práctica con foto. Pestañas Todo, Preguntas, Sin responder, Anuncios y Eventos; reportar contenido; ranking de colaboradores (RN-COM-01 a RN-COM-08).
+
+### 4.10 Logros y mi rendimiento (HU-T10)
+
+Insignias, puntos y racha; gráfico de avance personal y notas por curso.
+
+### 4.11 Rutas (HU-T11)
+
+Rutas asignadas a su puesto con sus cursos en orden y avance de cada uno.
+
+### 4.12 Perfil y preferencias (HU-T12)
+
+Datos personales, contraseña, consentimiento para recibir WhatsApp (RN-NOT-05) e idioma.
+
+### 4.13 Móvil y modo offline (HU-T13)
+
+PWA instalable; lecciones descargables para obra o mina sin señal; el avance se sincroniza al reconectar (RN-PRO-06, RN-PRO-07). Todas las pantallas del trabajador funcionan en 360 px de ancho.
+
+### 4.14 Autoactivación por DNI (HU-T14)
+
+Como trabajador que llegó en la planilla SCTR, quiero activar mi cuenta solo con mi DNI desde el celular, para empezar mis cursos sin que mi empresa cargue mis datos. La empresa no registra correos ni celulares: así la venta del SCTR no se detiene.
+
+El trabajador llega por el QR impreso en la constancia SCTR, el afiche de la obra o el enlace que su empresa comparte con su equipo (`escuela.fesegurosperu.com/andina`). Pantalla móvil en 5 pasos con barra de avance:
+
+1. **DNI.** Se busca solo en la planilla vigente de la empresa del enlace (RN-ACT-03).
+2. **¿Eres tú?** Muestra solo primer nombre e iniciales («JUAN A. Q. M.»). «No soy yo» detiene el proceso y alerta a la empresa (RN-ACT-04).
+3. **Segundo apellido.** Lo escribe sin que se le muestre; sin importar tildes ni mayúsculas. 3 errores bloquean 30 minutos (RN-ACT-04).
+4. **Correo propio y código.** Código de 6 dígitos enviado por correo, vence en 10 minutos; la pantalla recuerda revisar Spam. Un correo sirve para máximo 2 cuentas. La activación no usa WhatsApp ni SMS, por costo (RN-ACT-05, RN-ACT-06).
+5. **PIN de 6 dígitos.** No trivial ni parte del DNI. Al crearlo, entra directo a su primer curso y desde ahí ingresa con DNI + PIN (RN-ACT-07, RN-ACT-08).
+
+Casos alternos:
+
+- **DNI ya activo:** indica que ingrese con DNI + PIN y ofrece «Olvidé mi PIN» (código al correo verificado).
+- **DNI fuera de planilla:** formulario «Pedir acceso» con nombres y apellidos, cargo y correo verificado. La solicitud llega al admin de la empresa (RN-ACT-09).
+- **Sin correo propio:** la pantalla le sugiere crear uno gratis (Gmail u Outlook) o pedir a su supervisor el modo charla (5.14).
+
+Criterios de aceptación: nada del nombre completo se muestra antes de verificar; el apellido no se revela ni se insinúa; activación completa en menos de un minuto en un celular de gama media; queda registrado el canal de origen (constancia, enlace de la empresa o afiche) y la aceptación de privacidad (Ley 29733). Prototipo: «Activación por DNI» (CP-ACT-03 a CP-ACT-10).
+
+## 5. Portal del admin corporativo
+
+Menú: Tablero, Leads, Usuarios, Cursos, Contenido SCORM, Banco de preguntas, Calificaciones, Rutas, Automatizaciones, Certificados, Reportes, Encuestas, Integraciones y Personalización. El menú lateral muestra el logo de FeSeguros, «Escuela de Prevención» y el nombre de la empresa.
+
+### 5.1 Tablero (HU-A01)
+
+Indicadores de cumplimiento, trabajadores al día, vencidos y por vencer, avance por sede y cursos críticos. Botón **⬇ PDF** que abre el reporte de avance.
+
+### 5.2 Usuarios, sedes y puestos (HU-A02)
+
+Alta individual con documento, nombres, puesto, sede, celular y correo (opcional para operarios, obligatorio para jefatura y gerencia: RN-USR-03). Importación masiva por Excel con errores por fila (RN-USR-07). Desactivar conserva el historial (RN-USR-06). Los trabajadores que llegan desde Emifast muestran su origen.
+
+### 5.3 Cursos, editor y SCORM (HU-A03)
+
+Editor por módulos y lecciones con bloques de texto, video, imagen, PDF, presentación, archivo, enlace, evaluación y encuesta. Publicar exige portada, descripción, una lección y la evaluación final configurada; si falta algo, se lista (RN-CUR-02). Carga de paquetes SCORM.
+
+### 5.4 Banco de preguntas (HU-A04)
+
+- **Un banco por curso.** A la izquierda, los bancos con número de preguntas y en cuántas evaluaciones se usan; a la derecha, las preguntas del banco elegido con filtros por tipo y dificultad y buscador.
+- Al hacer clic, la pregunta muestra sus alternativas con la correcta en verde, la retroalimentación y los botones Editar y Eliminar.
+- Aviso del sorteo: «Cada intento sortea 5 de estas 7 preguntas», o alerta si el banco tiene menos preguntas de las que se sortean (RN-BAN-07).
+- **«+ Nueva pregunta»**: opción única, opción múltiple o verdadero/falso, con validaciones (RN-BAN-02 a RN-BAN-05).
+- **«⬆ Importar desde Excel»** en dos pasos: descargar la plantilla oficial y subir el archivo; vista previa con filas listas, repetidas y con error (con motivo); elegir omitir o reemplazar repetidas; importar solo las válidas y descargar las filas con error (RN-BAN-08 a RN-BAN-11).
+
+**Plantilla .xlsx:** hojas Instrucciones, Preguntas (columnas Tipo, Dificultad, Enunciado, Alternativas A–D, Respuesta correcta con letras y Retroalimentación, con listas desplegables) y Ejemplo (no se importa).
+
+### 5.5 Evaluación final (HU-A05)
+
+Por curso: banco, cantidad de preguntas a sortear, nota mínima (14), intentos (3), espera (24 h), tiempo límite opcional y si se muestran las respuestas al terminar (RN-EVA-01 a RN-EVA-09).
+
+### 5.6 Calificaciones (HU-A06)
+
+Dashboard de las notas de todos los trabajadores en todos los cursos:
+
+- **Indicadores:** promedio general, % de aprobación, desaprobados que deben volver a rendir, recertificación (vencidos y por vencer) y pendientes.
+- **Gráficos:** distribución de notas (0–10, 11–13, 14–16, 17–20), aprobación por curso y por sede. Clic en un curso o sede filtra la pantalla.
+- **Filtros:** buscar por nombre o DNI, curso, sede y estado (Todos, Requieren acción, Aprobado, Por vencer, Vencido, Desaprobado, En curso, No iniciado).
+- **Dos vistas:** por trabajador (expandible con el detalle de cada curso) y detalle plano.
+- **«⬇ Exportar Excel · todas las calificaciones»:** siempre exporta todo, una fila por trabajador y curso, con DNI, trabajador, cargo, sede, curso, obligatorio, avance, nota final, intentos, estado, fecha de evaluación, vence, días para vencer y certificado (RN-CER-08). Con filtros activos aparece además «Exportar solo lo filtrado» (CSV).
+
+### 5.7 Rutas de aprendizaje (HU-A07)
+
+Crear rutas con cursos ordenados y prerrequisitos; asignarlas a puesto, área, sede o persona; la asignación matricula automáticamente (RN-RUT-01 a RN-RUT-04).
+
+### 5.8 Automatizaciones (HU-A08)
+
+Reglas «cuando pasa X, enviar Y»: matrícula creada, curso por vencer, certificado por vencer, inactividad, curso desaprobado; con canal y plantilla.
+
+### 5.9 Certificados (HU-A09)
+
+Lista por estado con descarga y reenvío; verificación por código.
+
+### 5.10 Reportes (HU-A10)
+
+Reporte de avance de capacitación con **⬇ PDF** (abre el documento con marca FeSeguros; se guarda con Imprimir → Guardar como PDF) y **⬇ Excel**. **🗓 Programar envío** semanal o mensual por correo o WhatsApp en PDF, Excel o ambos (RN-REP-01 a RN-REP-03).
+
+### 5.11 Encuestas (HU-A11)
+
+- **Dashboard:** NPS, satisfacción, tasa de respuesta, **promedio por categoría de evaluación**, cursos mejor y peor evaluados y comentarios. Botones **⬇ Informe PDF**, **💬 Enviar por WhatsApp** y **👁 Previsualizar**.
+- **Configuración → 1. Preguntas:** cada pregunta es una tarjeta que se ve como en la encuesta real. «✏️ Editar» pregunta «¿Qué quieres preguntar?», «¿Cómo responde el trabajador?» (estrellas, caritas o 0 a 10) y la **categoría de evaluación obligatoria** (elegir o crear). Botones ↑ ↓ y 🗑, «+ Agregar pregunta», ideas para agregar con un clic y aviso si hay más de 6 preguntas. A la derecha, vista en el celular del trabajador.
+- **Configuración → 2. Cuándo y cómo se envía:** disparadores (al terminar el curso, al aprobar el examen, al emitir el certificado; se envía una sola vez por trabajador y curso), canales (correo, WhatsApp), recordatorio (2, 3, 5 días o ninguno) y vista previa del correo y del WhatsApp.
+
+Reglas: RN-ENC-01 a RN-ENC-12.
+
+### 5.12 Integraciones de la empresa (HU-A12)
+
+Inicio de sesión con Microsoft o Google por dominio y sistema de RR.HH. de referencia. Las integraciones de plataforma (correo, WhatsApp, Emifast, token) las configura el superadmin (6.4).
+
+### 5.13 Personalización (HU-A13)
+
+Logo de la empresa (se muestra junto al de FeSeguros), nombre visible del portal de la empresa y parámetros: nota mínima, vigencia del certificado y días de alerta (RN-ORG-06, RN-ORG-07).
+
+### 5.14 Activación de trabajadores (HU-A14)
+
+Como admin de la empresa, quiero ver quién se activó y ayudar a los que faltan, para llegar al 80 % y obtener el sello «Capacitación SST al día». Menú «Activación», justo debajo de Tablero, con cinco pestañas:
+
+| Pestaña | Qué hace | Reglas |
+| --- | --- | --- |
+| Resumen | Activados de la planilla («31 de 40», 78 %), barra con la marca del 80 %, estado del sello, embudo pre-matriculados → activados → Inducción aprobada → certificados, canales de origen y botón «Copiar recordatorio» para que la empresa lo comparta con su equipo | RN-ACT-13, RN-ACT-14, RN-ACT-15 |
+| Trabajadores | Planilla con buscador por nombre o DNI y filtros: sin activar, en curso, aprobados, charla. Acciones «Reenviar enlace» y «Desbloquear» | RN-ACT-04 |
+| Solicitudes de acceso | Personas fuera de planilla que pidieron acceso. «Aprobar» crea al usuario, le avisa por correo y marca la inclusión SCTR pendiente; «Rechazar» le avisa | RN-ACT-09, RN-ACT-10 |
+| Modo charla | Curso, DNI de cada asistente y «Cerrar charla y guardar asistencia». Un DNI fuera de planilla se rechaza. No emite certificado | RN-ACT-12 |
+| Kit de arranque | Mensaje listo para compartir con el equipo (la empresa puede reenviarlo desde su propio WhatsApp, sin costo para la plataforma), QR de la empresa, afiche A4 y constancia SCTR de ejemplo | RN-ACT-16 |
+
+El botón «Reporte SUNAFIL» abre el reporte de cumplimiento con el registro de capacitaciones de la Ley 29783 y el sello si está otorgado; aclara que es un reconocimiento de FeSeguros, no una certificación de SUNAFIL.
+
+Criterios de aceptación: el % se recalcula al guardar una charla o aprobar una solicitud; al cruzar el 80 % el panel muestra el sello en el momento; el admin recibe cada lunes su avance por correo; ninguna notificación automática de la activación sale por WhatsApp (CP-ACT-16); el supervisor ve solo su sede. Prototipo: NOVIT Learning → Admin corporativo → Activación, «Kit de arranque» y «Reporte de cumplimiento SUNAFIL» (CP-ACT-11, CP-ACT-13, CP-ACT-14).
+
+## 6. Consola del superadmin NOVIT
+
+Menú: Clientes, Leads e Integraciones. El admin de FeSeguros (admin\_aseguradora) usa esta misma consola limitada a sus empresas.
+
+### 6.1 Consola de clientes (HU-S01)
+
+Empresas con indicadores de uso y cumplimiento, origen (manual, Emifast, lead), estado y acciones de suspender o reactivar.
+
+### 6.2 Catálogo global de cursos (HU-S02)
+
+Cursos del catálogo general disponibles para todas las empresas, con sus bancos de preguntas base.
+
+### 6.3 Leads (HU-S03)
+
+Bandeja de leads del portal público de FeSeguros: indicadores (recibidos, sin atender, en seguimiento, convertidos), filtros, contacto directo por WhatsApp, notas de seguimiento, convertir en empresa y exportar CSV (RN-LEA-01 a RN-LEA-05). En el menú se llama solo «Leads».
+
+### 6.4 Integraciones de la plataforma (HU-S04)
+
+Cuatro integraciones, cada una con estado, interruptor, indicadores de 30 días, configuración con claves ocultas (Mostrar y Rotar), «Probar conexión», flujos con interruptores y actividad reciente:
+
+- **Correo electrónico:** Amazon SES, remitente notificaciones@novitlearning.pe, verificación SPF/DKIM/DMARC.
+- **WhatsApp Business:** número verificado de Meta y solo plantillas aprobadas; solo a quien aceptó recibir mensajes.
+- **Emifast:** sincroniza clientes y trabajadores asegurados con SCTR y devuelve certificados y cumplimiento; botón «Sincronizar ahora» y errores por registro.
+- **Token de seguridad:** verificación en dos pasos con código de 6 dígitos que vence en 5 minutos, 3 intentos y dispositivo recordado 30 días.
+
+Reglas: RN-INT-01 a RN-INT-07 y RN-SEG-11.
+
+### 6.5 API de entrada para Emifast (HU-E01)
+
+Emifast **envía el cliente y sus usuarios para que se matriculen**, servidor a servidor:
+
+1. Se autentica con usuario y clave de servidor (OAuth 2.0 client\_credentials) y firma cada envío (HMAC); cada lote lleva una clave para no duplicar si se reenvía (RN-INT-17).
+2. **Cliente:** envía la empresa con su RUC, póliza SCTR y administrador; si no existe se crea, si existe se actualiza (RN-INT-10).
+3. **Usuarios:** envía los trabajadores en lotes de hasta 1,000; cada uno se crea o actualiza por DNI y se matricula en los cursos indicados o, si no vienen, en la ruta de su puesto (RN-INT-11, RN-INT-18, RN-INT-19). Basta DNI, nombres y apellidos: sin correo ni celular el trabajador queda pre-matriculado y se activa solo (RN-ACT-01).
+4. Consulta el resultado del lote con los errores por fila (p. ej. DNI inválido), que no detienen al resto (RN-INT-15).
+5. Pide el enlace corto y el QR de activación de la empresa para imprimirlos en la constancia SCTR (RN-ACT-02). Envía bajas por DNI y recibe cada día certificados y cumplimiento (RN-INT-12, RN-INT-13).
+
+Endpoints, ejemplos de JSON y correspondencia de campos: documento «API REST», sección 17.
+
+### 6.6 Activación por empresa (HU-S05)
+
+Como FeSeguros, quiero ver qué empresas arrancan y cuáles no, para llamar a tiempo y cotizar la inclusión de quienes se capacitan sin estar en la planilla. Menú «Activación» de la consola:
+
+- Indicadores: empresas con póliza activa, trabajadores pre-matriculados, % activado y empresas con sello.
+- Alerta de inclusiones SCTR: trabajadores aprobados fuera de planilla. «Enviar a Emifast para cotizar inclusión» los manda a Emifast; cuando vuelven en una planilla, se concilian solos (RN-ACT-11).
+- Tabla por empresa: póliza, trabajadores en planilla, % activado, fuera de planilla y estado (Con sello, En curso, Sin arranque). Filtros «Sin arranque» y «Con sello». Acción «Llamar al contacto» o «Reenviar kit» (RN-ACT-15).
+
+Criterios de aceptación: una empresa con menos de 15 % a los 7 días de emitida la póliza aparece «Sin arranque» y genera una tarea para el ejecutivo; el admin\_aseguradora ve solo sus empresas. Prototipo: NOVIT Learning → Superadmin NOVIT → Activación (CP-ACT-12, CP-ACT-15).
+
+## 7. Flujos principales
+
+El flujo central convierte cada alta de trabajador en evidencia verificable de cumplimiento SST y vuelve a empezar cuando el certificado está por vencer.
+
+**Diagrama: cada capacitación termina en evidencia SST verificable**
+
+```mermaid
+flowchart LR
+    A["Alta del usuario<br/>Emifast, Excel o manual"] --> B["Matrícula<br/>por ruta del puesto"]
+    B --> C["Estudia lecciones<br/>web, móvil u offline"]
+    C --> D{"Evaluación<br/>¿aprueba?"}
+    D -- "no: reintento (admin reabre si se bloquea)" --> C
+    D -- "sí" --> E["Certificado QR<br/>vigencia 1 año"]
+    E --> F["Matriz SST<br/>cumple o vencido"]
+    F --> G["Evidencia SUNAFIL<br/>PDF o Excel fechado"]
+    E -- "por vencer (≤ 30 días): recertificación" --> B
+```
+
+Si el trabajador no aprueba, reintenta hasta 3 veces con 24 horas de espera; luego un admin puede habilitar un intento extra (RN-EVA-05).
+
+**Otros flujos de punta a punta que PAX debe probar**
+
+- **Emifast a matrícula:** Emifast envía el cliente → se crea la empresa y su admin → envía la planilla → se crean los trabajadores y se matriculan en la ruta de su puesto → quedan pre-matriculados y se activan solos con el QR de su empresa, con código por correo → al aprobar, el certificado vuelve a Emifast (CP-EMI-01, CP-EMI-02).
+- **Lead a cliente:** formulario del portal FeSeguros → lead nuevo → aviso al asesor → contacto por WhatsApp → convertir → se crea la empresa y su admin (CP-LEA-02).
+- **Banco desde Excel:** descargar la plantilla → llenarla → subirla → revisar la vista previa → importar las válidas → la evaluación sortea del banco (CP-BAN-05).
+- **Encuesta:** el trabajador aprueba → se crea un único envío → recibe el enlace → responde sin contraseña → el admin ve el promedio por categoría y descarga el informe PDF (CP-ENC-03, CP-ENC-04, CP-ENC-07).
+- **Calificaciones:** el admin filtra «Requieren acción» → revisa por trabajador → exporta el Excel completo (CP-CAL-01, CP-CAL-04).
+- **Offline:** el trabajador descarga lecciones con señal → estudia en obra → al reconectar se sincroniza el avance (CP-PRO-04).
+- **Verificación pública:** un inspector escanea el QR del certificado → ve nombre, curso, fecha y estado, sin datos sensibles (CP-CER-03).
+
+## 8. Reglas de negocio y estados
+
+Las 143 reglas están en el documento **Reglas de negocio y validación**, con código RN-MÓDULO-NN, validación, mensaje exacto al usuario, capa que la hace cumplir y código HTTP. Las más importantes para empezar:
+
+| Tema | Regla |
+| --- | --- |
+| Nota y aprobación | Nota = correctas / total × 20, un decimal; aprueba con 14; la nota final del curso es la de la evaluación final (RN-EVA-03, RN-EVA-04, RN-EVA-08) |
+| Intentos | 3 intentos con 24 horas de espera; intento extra solo por admin (RN-EVA-05) |
+| Banco | Un banco por curso; el banco debe tener al menos las preguntas que se sortean (RN-BAN-01, RN-BAN-07) |
+| Certificado | Vigencia de 12 meses; por vencer a 30 días; recertificación automática (RN-CER-02 a RN-CER-05) |
+| Encuesta | Categoría obligatoria; un envío por trabajador y curso; enlace de 15 días (RN-ENC-01, RN-ENC-05, RN-ENC-06) |
+| Acceso | Correo o DNI; 2FA para administradores; aislamiento por empresa (RN-SEG-01, RN-SEG-04, RN-SEG-08) |
+| Emifast | Upsert por RUC y por empresa + DNI; lotes de 1,000; idempotente; sin duplicar matrículas (RN-INT-17 a RN-INT-20) |
+
+Los estados y transiciones permitidas de matrícula, intento, certificado, importación de banco, envío de encuesta, lead, usuario, integración y lote de Emifast están en **Máquinas de estado**. Toda transición no listada se rechaza con 409.
+
+## 9. Modelo de datos
+
+Documento **Modelo de datos**: 15 módulos y 79 tablas en PostgreSQL 16 con Prisma. Todas las tablas de negocio llevan empresa\_id y la empresa cuelga de la aseguradora. Tablas nuevas de esta versión: aseguradora, banco\_preguntas por curso, importacion\_banco e importacion\_fila, categoria\_evaluacion, envio\_encuesta, integracion, integracion\_flujo, sincronizacion\_emifast, sincronizacion\_error, lote\_emifast, codigo\_verificacion, dispositivo\_confiable, exportacion y resena\_curso. Se eliminaron las tablas de licencias, planes, pagos, evaluación entre pares, metas y calendario.
+
+## 10. API REST
+
+Documento **API REST · endpoints**: 127 endpoints en 17 dominios, con roles y reglas por endpoint. Convenciones: JWT de 15 minutos con refresh, JSON en snake\_case, paginación hasta 100, errores con código y mensaje en español, Idempotency-Key en importaciones, exportaciones y en toda la API de Emifast. La sección 14 es la activación por DNI y la sección 17 la **API de entrada para Emifast**, con ejemplos completos de petición y respuesta.
+
+## 11. Requisitos no funcionales
+
+La plataforma debe funcionar bien en un celular de gama media con señal débil, porque gran parte de los usuarios está en obra, mina o planta. Los valores marcados como «propuesto» son metas que NOVIT debe confirmar.
+
+| Atributo | Requisito | Origen |
+| --- | --- | --- |
+| Rendimiento móvil | Pantallas del trabajador en menos de 3 s en 3G; JavaScript inicial menor a 250 KB comprimido | Propuesto |
+| Disponibilidad | 99.5 % mensual; mantenimiento de 00:00 a 05:00 hora de Lima | Propuesto |
+| Escala inicial | 50 empresas y 10,000 usuarios activos; lotes de Emifast de 1,000 trabajadores en menos de 2 minutos | Propuesto |
+| Offline | PWA instalable; lecciones descargables y sincronización al reconectar | RN-PRO-06, RN-PRO-07 |
+| Seguridad | HTTPS; argon2id; JWT corto con refresh rotativo; 2FA para administradores; OWASP Top 10; secretos cifrados | RN-SEG-01 a RN-SEG-12 |
+| Privacidad | Ley 29733 de protección de datos; consentimiento de WhatsApp registrado; encuestas privadas | RN-NOT-05, RN-ENC-11, RN-LEA-01 |
+| Auditoría | Bitácora inmutable con actor, antes/después e IP, retención 2 años; certificados conservados siempre | RN-SEG-12 |
+| Accesibilidad | WCAG 2.1 AA: contraste 4.5:1, navegación por teclado, subtítulos | Propuesto |
+| Marca | Logo, colores (#287DA1) y letra Roboto de FeSeguros; «Plataforma operada por NOVIT Learning» | RN-ORG-07, RN-REP-03 |
+| Navegadores | Chrome, Edge, Safari y Firefox en sus dos últimas versiones; Android 9+ e iOS 15+ | Propuesto |
+| Respaldo | Copia diaria, retención de 30 días y prueba de restauración mensual | Propuesto |
+| Observabilidad | Logs estructurados con request\_id, métricas de errores y alertas al equipo NOVIT | Propuesto |
+
+## 12. Stack técnico y repositorio en GitHub
+
+Stack definido: monorepo TypeScript con **Next.js 14** (PWA), API **NestJS 10** y **PostgreSQL 16** con Prisma. PAX no lo cambia sin aprobación en un issue. Detalle por capa en «Modelo de datos», sección 0.
+
+| Capa | Tecnología | Para qué |
+| --- | --- | --- |
+| Frontend | Next.js + React + TypeScript, PWA con service worker | Web responsive instalable con modo offline |
+| API | NestJS + TypeScript, OpenAPI 3 desde los DTO | Un módulo por dominio de la API |
+| Base de datos | PostgreSQL 16 + Prisma, seguridad por fila | Multiempresa aseguradora → empresa → sede |
+| Tareas en segundo plano | BullMQ + Redis | Correo, WhatsApp, importaciones, exportaciones, Emifast, recordatorios y reportes |
+| Archivos y video | Almacenamiento S3 + streaming HLS | Videos, PDF, SCORM, certificados y exportaciones |
+| Excel | Lectura y escritura .xlsx en servidor | Plantilla e importación de bancos, exportación de calificaciones |
+| Certificados | PDF en servidor + QR de verificación pública | RN-CER-01 |
+| Mensajería | Amazon SES + Meta WhatsApp Cloud API | RN-NOT-01 a RN-NOT-05 |
+| Integración | API de entrada para Emifast + webhooks firmados | RN-INT-10 a RN-INT-20 |
+| CI/CD | GitHub Actions: lint, pruebas, build y despliegue | Ningún cambio entra sin pruebas en verde |
+
+**Estructura del repositorio**
+
+```
+novit-learning/
+├─ apps/
+│  ├─ web/            # Next.js: trabajador, admin, superadmin, encuesta pública y verificación
+│  └─ api/            # NestJS: un módulo por dominio (incluye emifast/)
+├─ packages/
+│  ├─ db/             # esquema Prisma, migraciones y datos semilla (Empresa Andina)
+│  ├─ reglas/         # reglas RN como funciones puras + sus pruebas
+│  └─ ui/             # componentes con la marca FeSeguros
+├─ e2e/               # casos de prueba CP-… en Playwright (Gherkin)
+└─ docs/especificacion/
+```
+
+**Forma de trabajo en GitHub**
+
+- Una rama y un pull request por historia de usuario (hu/A04-banco-preguntas), con la HU y sus criterios en la descripción.
+- Commits con formato convencional (feat:, fix:, test:).
+- Cada PR incluye las pruebas de sus criterios, de las RN que toca (con el código en el nombre) y de los casos CP relacionados.
+- Datos semilla: aseguradora FeSeguros, Empresa Andina con 4 sedes, 48 trabajadores, 6 cursos con sus bancos y 247 calificaciones, igual que el prototipo.
+- Las dudas funcionales se abren como issue con la etiqueta pregunta-funcional y no se resuelven por suposición.
+
+## 13. Plan de construcción y definición de terminado
+
+PAX construye en cinco fases y no empieza una fase hasta que NOVIT aprueba la anterior. Las fases 0 a 2 forman el piloto: una empresa real puede capacitar, evaluar, certificar y exportar sus calificaciones.
+
+**Diagrama: cinco fases; las tres primeras forman el piloto.** Cada fase cierra con una puerta: demo a NOVIT y todas las pruebas de la fase en verde.
+
+| Fase | Nombre | Alcance | Historias de usuario |
+| --- | --- | --- | --- |
+| 0 (piloto) | Cimientos | Monorepo, CI/CD, base multiempresa FeSeguros → empresa → sede, login con correo o DNI, SSO y 2FA, usuarios, roles, auditoría | HU-T01, A02, A12 |
+| 1 (piloto) | Aprender | Cursos, reproductor video/PDF/SCORM, matrícula, progreso, banco por curso con importación Excel y evaluación final | HU-T02 a T06, HU-A03 a A05 |
+| 2 (piloto) | Certificar y cumplir | Certificados QR, recertificación anual, calificaciones con Excel, reportes, correo y WhatsApp | HU-T08, HU-A01, A06, A09, A10, HU-S04 |
+| 3 | Integrar y operar | Emifast, autoactivación por DNI + QR, encuestas, rutas, automatizaciones, offline y personalización | HU-E01, T14, A14, S05, A07, A08, A11, A13, T07, T11, T13 |
+| 4 | Comunidad y consola | Comunidades, logros, consola de clientes, catálogo global y leads FeSeguros | HU-T09, T10, T12, HU-S01 a S03 |
+
+No se fijan fechas: NOVIT las define con PAX al iniciar cada fase.
+
+**Una historia de usuario está terminada cuando:**
+
+- Cumple todos sus criterios de aceptación y cada criterio tiene una prueba automática en verde.
+- Las reglas RN que toca tienen su prueba con el código en el nombre, y los casos CP relacionados pasan.
+- Sus endpoints aparecen en la especificación OpenAPI y respetan los roles del documento «API REST».
+- La pantalla coincide con el prototipo en estructura, marca FeSeguros y textos, y funciona en un celular de 360 px de ancho.
+- El PR fue revisado y fusionado a la rama principal con la CI en verde.
+
+**Una fase está terminada cuando** todas sus HU están terminadas, está desplegada en un ambiente de pruebas con los datos semilla de «Empresa Andina» y NOVIT la aprueba tras una demo. Todos los casos de prueba de prioridad Crítica y Alta deben pasar antes de salir a producción.
+
+## 14. Prototipos y entregables de referencia
+
+| Entregable | Dónde | Para qué |
+| --- | --- | --- |
+| NOVIT Learning | Proyecto de diseño → NOVIT Learning | Prototipo navegable: Alumno, Admin corporativo y Superadmin NOVIT |
+| FeSeguros | Proyecto de diseño → FeSeguros | Portal público con formulario de leads |
+| Reporte de avance | Proyecto de diseño → Reporte de avance | Formato del PDF que abre «⬇ PDF» en Reportes y Tablero |
+| Informe de encuesta | Proyecto de diseño → Informe de encuesta | Formato del PDF que abre «⬇ Informe PDF» en Encuestas |
+| Plantilla del banco de preguntas | Botón «Importar desde Excel» del prototipo | Formato oficial de importación (plantilla-banco-preguntas.xlsx) |
+| Excel de calificaciones | Botón «Exportar Excel» del prototipo | Formato oficial de exportación (calificaciones-empresa-andina.xlsx) |
+| Documentación de desarrollo | Proyecto de diseño → Índice | Modelo, ER, enums, reglas, API, estados y casos de prueba |
+| Activación por DNI | Proyecto de diseño → Activación por DNI | Flujo móvil del trabajador, con casos de ejemplo para probar |
+| Kit de arranque | Proyecto de diseño → Kit de arranque | Afiche A4 con QR y guía con el mensaje para que la empresa lo comparta |
+| Constancia SCTR con QR | Proyecto de diseño → Constancia SCTR con QR | Dónde imprime Emifast el QR de capacitación |
+| Reporte de cumplimiento SUNAFIL | Proyecto de diseño → Reporte de cumplimiento SUNAFIL | Formato del reporte con registro de capacitaciones y sello |
+
+Ante cualquier duda entre el prototipo y la documentación, manda la documentación de desarrollo; ante una duda entre documentos, se abre un issue.
