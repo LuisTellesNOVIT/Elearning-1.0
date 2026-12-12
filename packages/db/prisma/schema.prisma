@@ -1,15 +1,555 @@
-// Esquema de NOVIT Learning (PostgreSQL 18).
-// Este archivo solo define la conexión y el generador. Las tablas, con los nombres
-// exactos de `03-modelo-de-datos.md` y los enums de `05-enums-y-catalogos.md`,
-// se agregan en el issue #51. La URL de conexión está en `prisma.config.ts`.
+// Esquema de NOVIT Learning (PostgreSQL 18, Prisma 7). Issue #51.
+//
+// Nombres: las tablas, los campos y los enums de la base son exactamente los de
+// `docs/especificacion/especificacion/03-modelo-de-datos.md` y `05-enums-y-catalogos.md`.
+// Los modelos y enums de Prisma van en PascalCase con @@map al nombre de la especificación;
+// los campos quedan en snake_case, igual que en la base y en la API.
+//
+// Migraciones por etapa: cada etapa agrega sus tablas y sus enums en su propia migración.
+// La primera migración (`20261212000000_etapa_0_cimientos`) crea solo las tablas de la etapa 0:
+// organización e identidad (4.1), integraciones de plataforma y SSO (4.14) y auditoría (4.15).
+//
+// Lo que Prisma no expresa va como SQL en la migración y lo verifica
+// `src/esquema.integracion.test.ts`:
+// - RN-ORG-04: índice único (empresa_id, lower(sin_tildes(nombre))) en sede, area y puesto.
+// - RN-USR-01: el índice único de documento usa NULLS NOT DISTINCT: las cuentas sin empresa tampoco
+//   repiten documento (opción más estricta mientras NOVIT responde P-63, #118).
+// - Correos siempre en minúscula (convenciones, sección 2): CHECK en usuario.email.
+//
+// Pendiente para la migración de la etapa 1 (no se crea aquí porque sus tablas no existen aún):
+// - curso.codigo (RN-CUR-08): índice único parcial (codigo) WHERE empresa_id IS NULL
+//   y único (empresa_id, codigo).
+// - banco_preguntas (RN-BAN-01): único (curso_id).
+// - FK aseguradora.curso_base_id → curso (decisión #16): la columna ya existe sin FK.
+// - Enums corregidos de etapas posteriores (resena_estado, scorm_version, inclusion_estado):
+//   sus valores corregidos están fijados en ENUMS_CORREGIDOS (`src/pruebas/especificacion.ts`).
+//
+// Pendiente de la pregunta P-60: enlace de invitación (RN-USR-05), token de /auth/activar,
+// reenvíos por hora y enlace de /auth/recuperar y /auth/restablecer. No hay tabla de tokens.
 
 generator client {
   provider            = "prisma-client"
   output              = "../src/generado"
   moduleFormat        = "esm"
   importFileExtension = "js"
+  previewFeatures     = ["partialIndexes"]
 }
 
 datasource db {
   provider = "postgresql"
+}
+
+// ---------------------------------------------------------------------------
+// Enums de la etapa 0 (05-enums-y-catalogos.md)
+// ---------------------------------------------------------------------------
+
+enum AseguradoraEstado {
+  activa
+  suspendida
+
+  @@map("aseguradora_estado")
+}
+
+enum EmpresaRubro {
+  mineria
+  construccion
+  industria
+  servicios
+  otro
+
+  @@map("empresa_rubro")
+}
+
+// Corregido (#51): el documento trae «lead (RN-INT-12)»; el valor es `lead`.
+enum EmpresaOrigen {
+  manual
+  emifast
+  lead
+
+  @@map("empresa_origen")
+}
+
+enum EmpresaEstado {
+  activa
+  suspendida
+  baja
+
+  @@map("empresa_estado")
+}
+
+enum PuestoNivel {
+  operativo
+  supervision
+  jefatura
+  gerencia
+
+  @@map("puesto_nivel")
+}
+
+enum TipoDocumento {
+  dni
+  ce
+  pasaporte
+
+  @@map("tipo_documento")
+}
+
+enum UsuarioEstado {
+  pre_matriculado
+  invitado
+  activo
+  bloqueado
+  inactivo
+
+  @@map("usuario_estado")
+}
+
+enum UsuarioOrigen {
+  manual
+  importacion
+  emifast
+  sso
+  solicitud
+
+  @@map("usuario_origen")
+}
+
+enum Idioma {
+  es
+  qu
+
+  @@map("idioma")
+}
+
+enum Canal2fa {
+  correo
+  whatsapp
+  app
+
+  @@map("canal_2fa")
+}
+
+enum IntegracionTipo {
+  correo
+  whatsapp
+  emifast
+  token_2fa
+
+  @@map("integracion_tipo")
+}
+
+enum IntegracionEstado {
+  conectada
+  requiere_revision
+  desactivada
+
+  @@map("integracion_estado")
+}
+
+enum SsoProveedor {
+  microsoft
+  google
+
+  @@map("sso_proveedor")
+}
+
+// ---------------------------------------------------------------------------
+// 4.1 Organización e identidad
+// ---------------------------------------------------------------------------
+
+model Aseguradora {
+  id               String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  razon_social     String            @db.VarChar(150)
+  /// RN-ORG-01
+  ruc              String            @unique @db.Char(11)
+  nombre_portal    String            @db.VarChar(80)
+  dominio          String            @unique @db.VarChar(120)
+  logo_url         String
+  /// La especificación lo nombra junto a logo_url («también logo_blanco_url») sin fijar si es obligatorio.
+  logo_blanco_url  String?
+  color_primario   String            @db.Char(7)
+  whatsapp_soporte String?           @db.VarChar(15)
+  /// → curso (decisión #16). La FK se agrega en la migración que crea `curso`.
+  curso_base_id    String?           @db.Uuid
+  estado           AseguradoraEstado
+  creado_en        DateTime          @default(now()) @db.Timestamptz(6)
+  actualizado_en   DateTime          @default(now()) @updatedAt @db.Timestamptz(6)
+
+  empresas      Empresa[]
+  usuarios      Usuario[]
+  integraciones Integracion[]
+
+  @@map("aseguradora")
+}
+
+/// Unidad de aislamiento de datos (multi-tenant). Borrado lógico.
+model Empresa {
+  id                         String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  aseguradora_id             String        @db.Uuid
+  razon_social               String        @db.VarChar(150)
+  /// RN-ORG-01: único en toda la plataforma.
+  ruc                        String        @unique @db.Char(11)
+  rubro                      EmpresaRubro
+  nro_poliza_sctr            String?       @db.VarChar(30)
+  origen                     EmpresaOrigen
+  emifast_id                 String?       @unique @db.VarChar(40)
+  estado                     EmpresaEstado
+  logo_url                   String?
+  /// RN-ORG-07, decisión #42.
+  nombre_portal              String?       @db.VarChar(60)
+  /// RN-EVA-04
+  nota_minima                Decimal       @default(14.0) @db.Decimal(4, 1)
+  /// RN-CER-02
+  vigencia_certificado_meses Int           @default(12) @db.SmallInt
+  alerta_vencimiento_dias    Int           @default(30) @db.SmallInt
+  creado_en                  DateTime      @default(now()) @db.Timestamptz(6)
+  actualizado_en             DateTime      @default(now()) @updatedAt @db.Timestamptz(6)
+  eliminado_en               DateTime?     @db.Timestamptz(6)
+
+  aseguradora    Aseguradora         @relation(fields: [aseguradora_id], references: [id], onDelete: Restrict)
+  sedes          Sede[]
+  areas          Area[]
+  puestos        Puesto[]
+  usuarios       Usuario[]
+  roles          Rol[]
+  conexiones_sso ConexionSso[]
+  auditoria      RegistroAuditoria[]
+
+  @@index([aseguradora_id])
+  @@index([nro_poliza_sctr])
+  @@index([estado])
+  @@map("empresa")
+}
+
+/// Borrado lógico. Nombre único por empresa sin mayúsculas ni tildes (RN-ORG-04, índice en SQL).
+model Sede {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  empresa_id     String    @db.Uuid
+  nombre         String    @db.VarChar(80)
+  region         String?   @db.VarChar(40)
+  direccion      String?   @db.VarChar(200)
+  activa         Boolean   @default(true)
+  creado_en      DateTime  @default(now()) @db.Timestamptz(6)
+  actualizado_en DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
+  eliminado_en   DateTime? @db.Timestamptz(6)
+
+  empresa       Empresa      @relation(fields: [empresa_id], references: [id], onDelete: Restrict)
+  usuarios      Usuario[]
+  roles_usuario UsuarioRol[]
+
+  @@index([empresa_id])
+  @@map("sede")
+}
+
+/// Nombre único por empresa sin mayúsculas ni tildes (RN-ORG-04, índice en SQL).
+model Area {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  empresa_id     String   @db.Uuid
+  nombre         String   @db.VarChar(80)
+  creado_en      DateTime @default(now()) @db.Timestamptz(6)
+  actualizado_en DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  empresa  Empresa   @relation(fields: [empresa_id], references: [id], onDelete: Restrict)
+  usuarios Usuario[]
+
+  @@index([empresa_id])
+  @@map("area")
+}
+
+/// Nombre único por empresa sin mayúsculas ni tildes (RN-ORG-04, índice en SQL).
+model Puesto {
+  id             String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  empresa_id     String      @db.Uuid
+  nombre         String      @db.VarChar(80)
+  nivel          PuestoNivel
+  alto_riesgo    Boolean
+  creado_en      DateTime    @default(now()) @db.Timestamptz(6)
+  actualizado_en DateTime    @default(now()) @updatedAt @db.Timestamptz(6)
+
+  empresa  Empresa   @relation(fields: [empresa_id], references: [id], onDelete: Restrict)
+  usuarios Usuario[]
+
+  @@index([empresa_id])
+  @@map("puesto")
+}
+
+/// Toda persona con acceso. Borrado lógico.
+model Usuario {
+  id                        String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// Nulo solo para superadmin y admin_aseguradora.
+  empresa_id                String?       @db.Uuid
+  aseguradora_id            String?       @db.Uuid
+  sede_id                   String?       @db.Uuid
+  area_id                   String?       @db.Uuid
+  puesto_id                 String?       @db.Uuid
+  tipo_documento            TipoDocumento
+  /// RN-USR-01, decisión #4: único por (empresa_id, tipo_documento, nro_documento).
+  nro_documento             String        @db.VarChar(12)
+  nombres                   String        @db.VarChar(80)
+  apellido_paterno          String        @db.VarChar(40)
+  /// RN-ACT-04
+  apellido_materno          String?       @db.VarChar(40)
+  /// Minúscula (CHECK en SQL). Único solo para cuentas sin PIN (decisiones #5 y #110, RN-ACT-05).
+  email                     String?       @db.VarChar(120)
+  /// E.164 +519XXXXXXXX (RN-USR-04).
+  celular                   String?       @db.VarChar(15)
+  /// RN-ACT-06
+  correo_verificado_en      DateTime?     @db.Timestamptz(6)
+  /// RN-NOT-05. Sin consentimiento por defecto.
+  acepta_whatsapp           Boolean       @default(false)
+  fecha_aceptacion_whatsapp DateTime?     @db.Timestamptz(6)
+  /// RN-NOT-05, decisión #12.
+  whatsapp_registrado_por   String?       @db.Uuid
+  /// argon2id
+  password_hash             String?
+  /// argon2id (RN-ACT-07)
+  pin_hash                  String?
+  /// Cifrado (RN-SEG-04, decisión #7).
+  totp_secreto              String?
+  /// 10 códigos con hash argon2id, de un solo uso (RN-SEG-04, decisión #7).
+  codigos_recuperacion      Json?         @db.JsonB
+  debe_cambiar_password     Boolean
+  estado                    UsuarioEstado
+  origen                    UsuarioOrigen
+  /// RN-SEG-03
+  intentos_fallidos         Int           @default(0) @db.SmallInt
+  bloqueado_hasta           DateTime?     @db.Timestamptz(6)
+  ultimo_acceso             DateTime?     @db.Timestamptz(6)
+  /// Decisión #47.
+  idioma                    Idioma        @default(es)
+  creado_en                 DateTime      @default(now()) @db.Timestamptz(6)
+  actualizado_en            DateTime      @default(now()) @updatedAt @db.Timestamptz(6)
+  eliminado_en              DateTime?     @db.Timestamptz(6)
+
+  empresa      Empresa?     @relation(fields: [empresa_id], references: [id], onDelete: Restrict)
+  aseguradora  Aseguradora? @relation(fields: [aseguradora_id], references: [id], onDelete: Restrict)
+  sede         Sede?        @relation(fields: [sede_id], references: [id], onDelete: Restrict)
+  area         Area?        @relation(fields: [area_id], references: [id], onDelete: Restrict)
+  puesto       Puesto?      @relation(fields: [puesto_id], references: [id], onDelete: Restrict)
+  whatsapp_por Usuario?     @relation("ConsentimientoWhatsapp", fields: [whatsapp_registrado_por], references: [id], onDelete: Restrict)
+  whatsapp_de  Usuario[]    @relation("ConsentimientoWhatsapp")
+
+  roles                UsuarioRol[]
+  codigos_verificacion CodigoVerificacion[]
+  dispositivos         DispositivoConfiable[]
+  sesiones             SesionAcceso[]
+  auditoria            RegistroAuditoria[]
+
+  // RN-USR-01: en SQL se crea con NULLS NOT DISTINCT.
+  @@unique([empresa_id, tipo_documento, nro_documento])
+  @@unique([email], map: "usuario_email_key", where: raw("pin_hash IS NULL"))
+  @@index([aseguradora_id])
+  @@index([sede_id])
+  @@index([area_id])
+  @@index([puesto_id])
+  @@index([whatsapp_registrado_por])
+  @@index([celular])
+  @@index([estado])
+  @@map("usuario")
+}
+
+/// Roles del sistema (empresa_id nulo). Sin roles personalizados (decisión #6).
+model Rol {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  empresa_id     String?  @db.Uuid
+  clave          String   @unique @db.VarChar(40)
+  nombre         String   @db.VarChar(60)
+  es_sistema     Boolean
+  creado_en      DateTime @default(now()) @db.Timestamptz(6)
+  actualizado_en DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  empresa  Empresa?     @relation(fields: [empresa_id], references: [id], onDelete: Restrict)
+  permisos RolPermiso[]
+  usuarios UsuarioRol[]
+
+  @@index([empresa_id])
+  @@map("rol")
+}
+
+/// Catálogo cerrado (decisión #58). Se carga en la migración de la etapa 0.
+model Permiso {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  clave          String   @unique @db.VarChar(60)
+  modulo         String   @db.VarChar(30)
+  descripcion    String   @db.VarChar(200)
+  creado_en      DateTime @default(now()) @db.Timestamptz(6)
+  actualizado_en DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  roles RolPermiso[]
+
+  @@map("permiso")
+}
+
+model RolPermiso {
+  rol_id         String   @db.Uuid
+  permiso_id     String   @db.Uuid
+  creado_en      DateTime @default(now()) @db.Timestamptz(6)
+  actualizado_en DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  rol     Rol     @relation(fields: [rol_id], references: [id], onDelete: Restrict)
+  permiso Permiso @relation(fields: [permiso_id], references: [id], onDelete: Restrict)
+
+  @@id([rol_id, permiso_id])
+  @@index([permiso_id])
+  @@map("rol_permiso")
+}
+
+/// sede_id obligatorio para supervisor y aprueba_activacion solo para supervisor: se validan en la API
+/// (decisión #58), porque dependen de rol.clave.
+model UsuarioRol {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  usuario_id         String   @db.Uuid
+  rol_id             String   @db.Uuid
+  /// Nulo = toda la empresa (RN-SEG-08).
+  sede_id            String?  @db.Uuid
+  /// RN-ACT-10, decisión #58.
+  aprueba_activacion Boolean  @default(false)
+  creado_en          DateTime @default(now()) @db.Timestamptz(6)
+  actualizado_en     DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  usuario Usuario @relation(fields: [usuario_id], references: [id], onDelete: Restrict)
+  rol     Rol     @relation(fields: [rol_id], references: [id], onDelete: Restrict)
+  sede    Sede?   @relation(fields: [sede_id], references: [id], onDelete: Restrict)
+
+  @@index([usuario_id])
+  @@index([rol_id])
+  @@index([sede_id])
+  @@map("usuario_rol")
+}
+
+/// Código 2FA de un solo uso (RN-SEG-05, RN-SEG-06).
+model CodigoVerificacion {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  usuario_id     String    @db.Uuid
+  canal          Canal2fa
+  codigo_hash    String
+  expira_en      DateTime  @db.Timestamptz(6)
+  intentos       Int       @default(0) @db.SmallInt
+  usado_en       DateTime? @db.Timestamptz(6)
+  creado_en      DateTime  @default(now()) @db.Timestamptz(6)
+  actualizado_en DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
+
+  usuario Usuario @relation(fields: [usuario_id], references: [id], onDelete: Restrict)
+
+  @@index([usuario_id])
+  @@map("codigo_verificacion")
+}
+
+/// RN-SEG-07
+model DispositivoConfiable {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  usuario_id     String    @db.Uuid
+  huella         String    @db.VarChar(128)
+  expira_en      DateTime  @db.Timestamptz(6)
+  ultimo_uso     DateTime? @db.Timestamptz(6)
+  creado_en      DateTime  @default(now()) @db.Timestamptz(6)
+  actualizado_en DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
+
+  usuario Usuario @relation(fields: [usuario_id], references: [id], onDelete: Restrict)
+
+  @@index([usuario_id])
+  @@index([huella])
+  @@map("dispositivo_confiable")
+}
+
+/// Refresh tokens (RN-SEG-09).
+model SesionAcceso {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  usuario_id     String    @db.Uuid
+  refresh_hash   String    @unique
+  ip             String?   @db.Inet
+  user_agent     String?   @db.VarChar(300)
+  expira_en      DateTime  @db.Timestamptz(6)
+  revocada_en    DateTime? @db.Timestamptz(6)
+  creado_en      DateTime  @default(now()) @db.Timestamptz(6)
+  actualizado_en DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
+
+  usuario Usuario @relation(fields: [usuario_id], references: [id], onDelete: Restrict)
+
+  @@index([usuario_id])
+  @@map("sesion_acceso")
+}
+
+// ---------------------------------------------------------------------------
+// 4.14 Integraciones (las de plataforma y SSO; las tablas de Emifast llegan en la etapa 3)
+// ---------------------------------------------------------------------------
+
+/// La especificación marca UQ en `tipo` (una fila por tipo). Ver el PR de #51.
+model Integracion {
+  id                String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tipo              IntegracionTipo   @unique
+  aseguradora_id    String?           @db.Uuid
+  activa            Boolean
+  /// Parámetros no secretos.
+  config            Json              @db.JsonB
+  /// RN-INT-02
+  secretos_cifrados Bytes
+  estado            IntegracionEstado
+  ultima_prueba_en  DateTime?         @db.Timestamptz(6)
+  ultima_prueba_ok  Boolean?
+  creado_en         DateTime          @default(now()) @db.Timestamptz(6)
+  actualizado_en    DateTime          @default(now()) @updatedAt @db.Timestamptz(6)
+
+  aseguradora Aseguradora?       @relation(fields: [aseguradora_id], references: [id], onDelete: Restrict)
+  flujos      IntegracionFlujo[]
+
+  @@index([aseguradora_id])
+  @@map("integracion")
+}
+
+model IntegracionFlujo {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  integracion_id String   @db.Uuid
+  clave          String   @db.VarChar(60)
+  activo         Boolean
+  creado_en      DateTime @default(now()) @db.Timestamptz(6)
+  actualizado_en DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  integracion Integracion @relation(fields: [integracion_id], references: [id], onDelete: Restrict)
+
+  @@index([integracion_id])
+  @@map("integracion_flujo")
+}
+
+/// RN-SEG-10
+model ConexionSso {
+  id                String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  empresa_id        String       @db.Uuid
+  proveedor         SsoProveedor
+  dominio_permitido String       @db.VarChar(120)
+  activa            Boolean
+  creado_en         DateTime     @default(now()) @db.Timestamptz(6)
+  actualizado_en    DateTime     @default(now()) @updatedAt @db.Timestamptz(6)
+
+  empresa Empresa @relation(fields: [empresa_id], references: [id], onDelete: Restrict)
+
+  @@index([empresa_id])
+  @@map("conexion_sso")
+}
+
+// ---------------------------------------------------------------------------
+// 4.15 Auditoría
+// ---------------------------------------------------------------------------
+
+/// Solo inserción (RN-SEG-12, decisión #102). El bloqueo de UPDATE y DELETE es parte de #53.
+model RegistroAuditoria {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  empresa_id     String?  @db.Uuid
+  usuario_id     String?  @db.Uuid
+  accion         String   @db.VarChar(60)
+  entidad        String   @db.VarChar(40)
+  entidad_id     String?  @db.Uuid
+  antes          Json?    @db.JsonB
+  despues        Json?    @db.JsonB
+  ip             String?  @db.Inet
+  creado_en      DateTime @default(now()) @db.Timestamptz(6)
+  actualizado_en DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  empresa Empresa? @relation(fields: [empresa_id], references: [id], onDelete: Restrict)
+  usuario Usuario? @relation(fields: [usuario_id], references: [id], onDelete: Restrict)
+
+  @@index([empresa_id])
+  @@index([usuario_id])
+  @@index([accion])
+  @@map("registro_auditoria")
 }
