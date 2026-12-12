@@ -1,0 +1,9 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "noEmit": true,
+    "lib": ["DOM", "ES2024"]
+  },
+  "include": ["pruebas", "*.config.ts"]
+}

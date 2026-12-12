@@ -36,9 +36,10 @@ Thumbs.db
 
 # Configuración local de Claude Code (puede contener datos de la máquina)
 .claude/settings.local.json
+.claude/worktrees/
 
 # Contrato OpenAPI generado (pnpm --filter @novit/api openapi)
 apps/api/openapi.json
 
-# Paquete original de la especificación: ya está descomprimido en NOVIT-Learning-PAX/
+# Paquete original de la especificación: ya está descomprimido en docs/especificacion/
 /NOVIT-Learning-PAX-v2.2.zip

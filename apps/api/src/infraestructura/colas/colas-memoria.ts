@@ -1,0 +1,127 @@
+import { randomUUID } from 'node:crypto';
+import { Logger } from '@nestjs/common';
+import {
+  type MetadatosTrabajo,
+  type OpcionesEncolado,
+  type Procesador,
+  type ServicioColas,
+  validarTema,
+} from './servicio-colas.js';
+
+export interface OpcionesColasMemoria {
+  /** Entregas máximas por trabajo antes de descartarlo. */
+  intentosMaximos?: number;
+  /** Espera base entre reintentos (se duplica en cada intento). */
+  esperaBaseMs?: number;
+}
+
+interface Trabajo {
+  id: string;
+  tema: string;
+  carga: unknown;
+  intento: number;
+}
+
+/**
+ * Cola en memoria para desarrollo local y pruebas. Procesa en el mismo proceso,
+ * reintenta con espera exponencial y respeta la clave de idempotencia.
+ * No persiste: si la API se reinicia, los trabajos pendientes se pierden.
+ */
+export class ColasMemoria implements ServicioColas {
+  private readonly logger = new Logger('ColasMemoria');
+  private readonly procesadores = new Map<string, Procesador<unknown>>();
+  private readonly pendientes = new Map<string, Trabajo[]>();
+  private readonly clavesVistas = new Set<string>();
+  private readonly enCurso = new Set<Promise<void>>();
+  private readonly temporizadores = new Set<NodeJS.Timeout>();
+  private readonly intentosMaximos: number;
+  private readonly esperaBaseMs: number;
+  /** Trabajos que agotaron sus intentos (para diagnóstico y pruebas). */
+  readonly fallidos: { trabajo: Trabajo; error: unknown }[] = [];
+
+  constructor(opciones: OpcionesColasMemoria = {}) {
+    this.intentosMaximos = opciones.intentosMaximos ?? 3;
+    this.esperaBaseMs = opciones.esperaBaseMs ?? 1000;
+  }
+
+  encolar(
+    tema: string,
+    carga: unknown,
+    opciones: OpcionesEncolado = {},
+  ): Promise<{ id: string | null }> {
+    validarTema(tema);
+    if (opciones.claveIdempotencia !== undefined) {
+      const clave = `${tema}:${opciones.claveIdempotencia}`;
+      if (this.clavesVistas.has(clave)) {
+        return Promise.resolve({ id: null });
+      }
+      this.clavesVistas.add(clave);
+    }
+    const trabajo: Trabajo = { id: randomUUID(), tema, carga: structuredClone(carga), intento: 0 };
+    this.programar(trabajo, (opciones.retrasoSegundos ?? 0) * 1000);
+    return Promise.resolve({ id: trabajo.id });
+  }
+
+  registrarProcesador<T>(tema: string, procesador: Procesador<T>): void {
+    validarTema(tema);
+    if (this.procesadores.has(tema)) {
+      throw new Error(`Ya hay un procesador registrado para el tema «${tema}».`);
+    }
+    this.procesadores.set(tema, procesador as Procesador<unknown>);
+    const espera = this.pendientes.get(tema) ?? [];
+    this.pendientes.delete(tema);
+    for (const t of espera) this.programar(t, 0);
+  }
+
+  /** Espera a que no queden trabajos en curso ni programados. */
+  async esperarVacia(): Promise<void> {
+    while (this.enCurso.size > 0 || this.temporizadores.size > 0) {
+      await Promise.all([...this.enCurso]);
+      await new Promise((r) => setImmediate(r));
+    }
+  }
+
+  /** Cancela los reintentos programados (al apagar la API). */
+  detener(): void {
+    for (const t of this.temporizadores) clearTimeout(t);
+    this.temporizadores.clear();
+  }
+
+  private programar(trabajo: Trabajo, esperaMs: number): void {
+    const temporizador = setTimeout(() => {
+      this.temporizadores.delete(temporizador);
+      const ejecucion = this.ejecutar(trabajo).finally(() => this.enCurso.delete(ejecucion));
+      this.enCurso.add(ejecucion);
+    }, esperaMs);
+    this.temporizadores.add(temporizador);
+  }
+
+  private async ejecutar(trabajo: Trabajo): Promise<void> {
+    const procesador = this.procesadores.get(trabajo.tema);
+    if (!procesador) {
+      // Se entrega cuando alguien registre el procesador del tema.
+      const lista = this.pendientes.get(trabajo.tema) ?? [];
+      lista.push(trabajo);
+      this.pendientes.set(trabajo.tema, lista);
+      return;
+    }
+    trabajo.intento += 1;
+    const metadatos: MetadatosTrabajo = {
+      id: trabajo.id,
+      tema: trabajo.tema,
+      intento: trabajo.intento,
+    };
+    try {
+      await procesador(trabajo.carga, metadatos);
+    } catch (error) {
+      if (trabajo.intento >= this.intentosMaximos) {
+        this.fallidos.push({ trabajo, error });
+        this.logger.error(
+          `Trabajo ${trabajo.id} del tema «${trabajo.tema}» falló ${trabajo.intento} veces y se descarta.`,
+        );
+        return;
+      }
+      this.programar(trabajo, this.esperaBaseMs * 2 ** (trabajo.intento - 1));
+    }
+  }
+}

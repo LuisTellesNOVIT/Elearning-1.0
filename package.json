@@ -1,0 +1,33 @@
+{
+  "name": "novit-learning",
+  "private": true,
+  "description": "NOVIT Learning · Escuela de Prevención FeSeguros (monorepo)",
+  "packageManager": "pnpm@11.4.0",
+  "engines": {
+    "node": "24.x",
+    "pnpm": ">=11.4.0"
+  },
+  "type": "module",
+  "scripts": {
+    "dev": "turbo run dev --filter=@novit/web --filter=@novit/api",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "e2e": "turbo run build --filter=@novit/web --filter=@novit/api && pnpm --filter @novit/e2e run e2e",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "24.19.5",
+    "eslint": "10.17.0",
+    "eslint-config-next": "16.5.1",
+    "eslint-config-prettier": "10.2.0",
+    "globals": "17.15.0",
+    "prettier": "3.10.2",
+    "turbo": "2.11.14",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.75.0"
+  }
+}
