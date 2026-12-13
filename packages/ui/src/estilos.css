@@ -1,0 +1,630 @@
+/*
+ * Estilos de la marca FeSeguros y de los componentes de @novit/ui (T-09, #56).
+ * Usa las variables de `variablesCss()` (--color-…, --fuente-base), que la web inyecta en :root.
+ * Roboto se sirve desde el propio sitio (sin pedir nada a Google).
+ */
+@import '@fontsource/roboto/latin-400.css';
+@import '@fontsource/roboto/latin-500.css';
+@import '@fontsource/roboto/latin-700.css';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-width: 360px;
+  font-family: var(--fuente-base);
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--color-texto);
+  background: var(--color-fondo);
+}
+
+a {
+  color: var(--color-primario-oscuro);
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+/* Foco visible en todo lo interactivo (WCAG 2.4.7). */
+:focus-visible {
+  outline: 3px solid var(--color-foco);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+.fs-icono {
+  flex-shrink: 0;
+}
+
+/* ── Saltar al contenido ─────────────────────────────────────────────── */
+.fs-saltar {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 100;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: var(--color-superficie);
+  color: var(--color-primario-oscuro);
+  font-weight: 700;
+  transform: translateY(-200%);
+}
+
+.fs-saltar:focus {
+  transform: none;
+}
+
+/* ── Botón ───────────────────────────────────────────────────────────── */
+.fs-boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px; /* objetivo táctil cómodo en el celular */
+  padding: 10px 20px;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.fs-boton:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.fs-boton--primario {
+  background: var(--color-primario);
+  color: var(--color-superficie);
+}
+
+.fs-boton--primario:hover:not(:disabled) {
+  background: var(--color-primario-oscuro);
+}
+
+.fs-boton--secundario {
+  background: var(--color-superficie);
+  border-color: var(--color-primario-oscuro);
+  color: var(--color-primario-oscuro);
+}
+
+.fs-boton--secundario:hover:not(:disabled) {
+  background: var(--color-fondo-resaltado);
+}
+
+.fs-boton--peligro {
+  background: var(--color-error-texto);
+  color: var(--color-superficie);
+}
+
+.fs-boton--texto {
+  background: transparent;
+  color: var(--color-primario-oscuro);
+  padding-inline: 8px;
+}
+
+.fs-boton--texto:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+.fs-boton--bloque {
+  display: flex;
+  width: 100%;
+}
+
+/* ── Campos ──────────────────────────────────────────────────────────── */
+.fs-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fs-campo__etiqueta {
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.fs-campo__control {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-borde-control);
+  border-radius: 10px;
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  font: inherit;
+}
+
+.fs-campo__control[aria-invalid='true'] {
+  border: 2px solid var(--color-error-texto);
+}
+
+.fs-campo__ayuda,
+.fs-campo__error {
+  margin: 0;
+  font-size: 0.8125rem;
+}
+
+.fs-campo__ayuda {
+  color: var(--color-texto-secundario);
+}
+
+.fs-campo__error {
+  color: var(--color-error-texto);
+  font-weight: 500;
+}
+
+.fs-casilla {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 10px;
+}
+
+.fs-casilla__control {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--color-primario);
+}
+
+.fs-casilla .fs-campo__ayuda,
+.fs-casilla .fs-campo__error {
+  grid-column: 2;
+}
+
+/* ── Alertas y etiquetas ─────────────────────────────────────────────── */
+.fs-alerta {
+  padding: 12px 16px;
+  border-left: 4px solid currentColor;
+  border-radius: 10px;
+}
+
+.fs-alerta__titulo {
+  margin: 0 0 4px;
+  font-weight: 700;
+}
+
+.fs-alerta--info,
+.fs-etiqueta--info {
+  background: var(--color-fondo-resaltado);
+  color: var(--color-primario-oscuro);
+}
+
+.fs-alerta--exito,
+.fs-etiqueta--exito {
+  background: var(--color-exito-fondo);
+  color: var(--color-exito-texto);
+}
+
+.fs-alerta--advertencia,
+.fs-etiqueta--advertencia {
+  background: var(--color-advertencia-fondo);
+  color: var(--color-advertencia-texto);
+}
+
+.fs-alerta--error,
+.fs-etiqueta--error {
+  background: var(--color-error-fondo);
+  color: var(--color-error-texto);
+}
+
+.fs-etiqueta {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.fs-etiqueta--neutro {
+  background: var(--color-fondo);
+  color: var(--color-texto-secundario);
+}
+
+/* ── Progreso ────────────────────────────────────────────────────────── */
+.fs-progreso {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.fs-progreso__pista {
+  flex: 1;
+  height: 8px;
+  border-radius: 8px;
+  background: var(--color-borde);
+  overflow: hidden;
+}
+
+.fs-progreso__barra {
+  height: 100%;
+  border-radius: 8px;
+  background: var(--color-primario);
+}
+
+.fs-progreso__barra--completa {
+  background: var(--color-exito);
+}
+
+.fs-progreso__valor {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--color-texto-secundario);
+}
+
+/* ── Tarjeta y avatar ────────────────────────────────────────────────── */
+.fs-tarjeta {
+  padding: 18px 20px;
+  border: 1px solid var(--color-borde);
+  border-radius: 14px;
+  background: var(--color-superficie);
+}
+
+.fs-tarjeta__titulo {
+  margin: 0 0 12px;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.fs-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--color-texto);
+  color: var(--color-superficie);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+/* ── Pestañas ────────────────────────────────────────────────────────── */
+.fs-pestanas__lista {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.fs-pestanas__pestana {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: none;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--color-texto-secundario);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.fs-pestanas__pestana[aria-selected='true'] {
+  border-bottom-color: var(--color-primario);
+  color: var(--color-primario-oscuro);
+}
+
+.fs-pestanas__panel {
+  padding-top: 16px;
+}
+
+/* ── Marca del portal ────────────────────────────────────────────────── */
+.fs-logo,
+.fs-marca__logo-empresa {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.fs-marca {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 6px 10px 16px;
+}
+
+.fs-marca__logos {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.fs-marca__logos .fs-logo {
+  height: 34px;
+  width: auto;
+}
+
+.fs-marca__logo-empresa {
+  max-height: 34px;
+  width: auto;
+}
+
+.fs-marca__titulo,
+.fs-marca__subtitulo {
+  margin: 0;
+}
+
+.fs-marca__titulo {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--color-primario-oscuro);
+}
+
+.fs-marca__subtitulo {
+  font-size: 0.75rem;
+  color: var(--color-texto-secundario);
+  overflow-wrap: anywhere;
+}
+
+.fs-pie-operador {
+  margin: 12px 10px 0;
+  font-size: 0.75rem;
+  color: var(--color-texto-secundario);
+}
+
+/* ── Menú lateral ────────────────────────────────────────────────────── */
+.fs-menu__lista,
+.fs-menu-inferior__lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fs-menu__lista {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fs-menu__opcion {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  color: var(--color-texto);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.fs-menu__opcion:hover {
+  background: var(--color-fondo-resaltado);
+}
+
+.fs-menu__opcion[aria-current='page'] {
+  background: var(--color-fondo-resaltado);
+  color: var(--color-primario-oscuro);
+  font-weight: 700;
+}
+
+/* ── Marco del portal ────────────────────────────────────────────────── */
+.fs-marco {
+  display: flex;
+  min-height: 100vh;
+}
+
+.fs-marco__lateral {
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  width: 240px;
+  flex-shrink: 0;
+  padding: 16px 12px;
+  border-right: 1px solid var(--color-borde);
+  background: var(--color-superficie);
+  overflow-y: auto;
+}
+
+.fs-marco__usuario {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: auto;
+  padding: 12px 10px 0;
+  border-top: 1px solid var(--color-borde);
+}
+
+.fs-marco__usuario p {
+  margin: 0;
+}
+
+.fs-marco__usuario-nombre {
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.fs-marco__usuario-detalle {
+  font-size: 0.75rem;
+  color: var(--color-texto-secundario);
+}
+
+.fs-marco__principal {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.fs-marco__cabecera {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 58px;
+  padding: 8px 24px;
+  border-bottom: 1px solid var(--color-borde);
+  background: var(--color-superficie);
+}
+
+.fs-marco__titulo {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.fs-marco__acciones {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
+
+.fs-marco__boton-menu,
+.fs-marco__cerrar-menu {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-borde-control);
+  border-radius: 10px;
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.fs-marco__contenido {
+  flex: 1;
+  padding: 24px;
+  min-width: 0;
+}
+
+.fs-marco__contenido:focus {
+  outline: none;
+}
+
+.fs-marco__velo,
+.fs-marco__logo-movil {
+  display: none;
+}
+
+.fs-menu-inferior {
+  display: none;
+}
+
+/* Celular y tableta vertical: menú desplegable y menú inferior del trabajador. */
+@media (max-width: 767px) {
+  .fs-marco__lateral {
+    display: none;
+  }
+
+  .fs-marco__lateral[data-abierto='true'] {
+    display: flex;
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 40;
+    width: min(300px, 85vw);
+    box-shadow: 0 12px 36px rgb(16 42 67 / 25%);
+  }
+
+  .fs-marco__velo {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    background: rgb(16 42 67 / 40%);
+  }
+
+  .fs-marco__boton-menu,
+  .fs-marco__cerrar-menu {
+    display: inline-flex;
+  }
+
+  .fs-marco__cerrar-menu {
+    align-self: flex-end;
+    margin-bottom: 4px;
+  }
+
+  /* Sin el menú lateral a la vista, la barra superior conserva el logo de la aseguradora. */
+  .fs-marco__logo-movil {
+    display: block;
+  }
+
+  .fs-marco__logo-movil .fs-logo {
+    height: 24px;
+    width: auto;
+  }
+
+  .fs-marco__cabecera {
+    padding: 8px 16px;
+  }
+
+  .fs-marco__contenido {
+    padding: 16px;
+  }
+
+  .fs-marco--trabajador .fs-marco__contenido {
+    padding-bottom: 88px;
+  }
+
+  .fs-menu-inferior {
+    display: block;
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 20;
+    border-top: 1px solid var(--color-borde);
+    background: var(--color-superficie);
+  }
+
+  .fs-menu-inferior__lista {
+    display: flex;
+  }
+
+  .fs-menu-inferior__lista li {
+    flex: 1;
+  }
+
+  .fs-menu-inferior__opcion {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    min-height: 56px;
+    padding: 8px 4px;
+    color: var(--color-texto-secundario);
+    font-size: 0.75rem;
+    font-weight: 500;
+    text-decoration: none;
+  }
+
+  .fs-menu-inferior__opcion[aria-current='page'] {
+    color: var(--color-primario-oscuro);
+    font-weight: 700;
+  }
+}

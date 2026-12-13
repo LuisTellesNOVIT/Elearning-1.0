@@ -12,11 +12,21 @@ apps/
 packages/
   db/         Prisma: esquema, migraciones por etapa y conexión a PostgreSQL 18
   reglas/     Reglas de negocio RN-… como funciones puras, con sus pruebas
-  ui/         Marca FeSeguros y componentes compartidos (componentes: issue #56)
+  ui/         Marca FeSeguros (#287DA1, Roboto, logos) y componentes de los tres portales
 e2e/          Casos CP-… en Playwright
 ```
 
 La especificación funcional está en `docs/especificacion/`.
+
+### Componentes y marca (`packages/ui`)
+
+- La web importa `@novit/ui/estilos.css` en `app/layout.tsx` e inyecta `variablesCss()` en `:root`.
+  Roboto se sirve desde el sitio (`@fontsource/roboto`); los logos están en `apps/web/public/marca/`.
+- Los menús de cada portal están en `menus.ts`; `filtrarMenu(portal, permisos)` oculta lo que el
+  rol no puede usar (matriz de «Enums y catálogos» §4). La API sigue siendo la que controla el acceso.
+- `/vitrina/trabajador`, `/vitrina/admin` y `/vitrina/consola` muestran los componentes con el marco
+  de cada portal para revisar la marca, el teclado y los 360 px. Responden 404 si el servidor corre
+  con `APP_ENTORNO=produccion` (se decide en cada petición, no al compilar).
 
 ## Requisitos
 

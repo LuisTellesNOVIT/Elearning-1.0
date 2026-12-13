@@ -1,6 +1,7 @@
 import { variablesCss } from '@novit/ui';
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
+import '@novit/ui/estilos.css';
 import './globals.css';
 
 export const metadata: Metadata = {

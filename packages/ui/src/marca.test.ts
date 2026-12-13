@@ -1,14 +1,68 @@
 import { describe, expect, it } from 'vitest';
-import { marca, variablesCss } from './index.js';
+import {
+  combinacionesDeTexto,
+  combinacionesNoTextuales,
+  contraste,
+  marca,
+  nombreVisibleEmpresa,
+  variablesCss,
+} from './index.js';
 
-describe('Marca FeSeguros', () => {
-  it('usa el azul primario del prototipo', () => {
+describe('Marca FeSeguros (T-09 #56)', () => {
+  it('usa el azul FeSeguros #287DA1 y la letra Roboto', () => {
     expect(marca.colores.primario).toBe('#287DA1');
+    expect(marca.tipografia.familia.startsWith("'Roboto'")).toBe(true);
+    expect(marca.nombrePortal).toBe('Escuela de Prevención');
   });
 
   it('genera una variable CSS por cada color y la fuente', () => {
     const css = variablesCss();
     expect(css).toContain('--color-primario: #287DA1;');
+    expect(css).toContain('--color-primario-oscuro: #1F6283;');
+    expect(css).toContain("--fuente-base: 'Roboto'");
     expect(css.split('\n')).toHaveLength(Object.keys(marca.colores).length + 1);
   });
+});
+
+describe('Contraste WCAG 2.1 AA', () => {
+  it('calcula la relación de contraste de WCAG', () => {
+    expect(contraste('#000000', '#FFFFFF')).toBeCloseTo(21, 5);
+    expect(contraste('#FFFFFF', '#FFFFFF')).toBeCloseTo(1, 5);
+    expect(contraste('#287DA1', '#FFFFFF')).toBeCloseTo(4.63, 2);
+  });
+
+  it('rechaza un color que no es hexadecimal de 6 dígitos', () => {
+    expect(() => contraste('azul', '#FFFFFF')).toThrow('Color no válido');
+  });
+
+  it.each(combinacionesDeTexto)('texto %s sobre %s llega a 4.5:1 (%s)', (texto, fondo) => {
+    expect(contraste(marca.colores[texto], marca.colores[fondo])).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(combinacionesNoTextuales)('%s sobre %s llega a 3:1 (%s)', (primerPlano, fondo) => {
+    expect(contraste(marca.colores[primerPlano], marca.colores[fondo])).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('RN-ORG-07 · Nombre visible del portal de la empresa', () => {
+  it('RN-ORG-07: usa empresa.nombre_portal cuando está definido', () => {
+    expect(
+      nombreVisibleEmpresa({
+        razon_social: 'Empresa Andina S.A.C.',
+        nombre_portal: 'Andina Segura',
+      }),
+    ).toBe('Andina Segura');
+  });
+
+  it.each([null, undefined, '', '   '])(
+    'RN-ORG-07: si nombre_portal es %j, muestra la razón social',
+    (nombrePortal) => {
+      expect(
+        nombreVisibleEmpresa({
+          razon_social: 'Empresa Andina S.A.C.',
+          nombre_portal: nombrePortal,
+        }),
+      ).toBe('Empresa Andina S.A.C.');
+    },
+  );
 });
