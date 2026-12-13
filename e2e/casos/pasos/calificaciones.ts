@@ -130,7 +130,10 @@ async function resumenApi(usuario: string, consulta = ''): Promise<Resumen> {
 async function abrir(page: Page, usuario: string): Promise<void> {
   await iniciarSesionEnNavegador(page, usuario);
   await page.goto(RUTA);
-  await expect(page.getByRole('heading', { name: 'Distribución de notas' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Distribución de notas' })).toBeVisible({
+    // Con la CI cargada, el primer resumen puede tardar unos segundos.
+    timeout: 20_000,
+  });
 }
 
 /** Pide la exportación con el botón, espera el enlace «Descargar» y baja el archivo. */

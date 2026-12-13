@@ -157,7 +157,9 @@ test.describe('Calificaciones (HU-A06 #72)', () => {
     await expect(
       page.getByText(/^Notas de todos tus trabajadores en todos los cursos/),
     ).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Distribución de notas' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Distribución de notas' })).toBeVisible({
+      timeout: 20_000,
+    });
     await expect(page.getByText('2 trabajadores · primero los que requieren acción')).toBeVisible();
     expect(await sinDesborde(page)).toBe(true);
 
@@ -188,6 +190,9 @@ test.describe('Calificaciones (HU-A06 #72)', () => {
       const { andina } = await escenario();
       await iniciarSesionEnNavegador(page, andina.maria);
       await page.goto('/admin/calificaciones');
+      await expect(page.getByRole('heading', { name: 'Distribución de notas' })).toBeVisible({
+        timeout: 20_000,
+      });
       // CP-CAL-09: una sola fila con la recertificación en curso.
       await page.getByRole('button', { name: 'Detalle' }).click();
       const filaDavid = page.getByRole('row').filter({ hasText: 'David Pari' });
@@ -208,7 +213,9 @@ test.describe('Calificaciones (HU-A06 #72)', () => {
     await page.context().clearCookies();
     await iniciarSesionEnNavegador(page, supervisora);
     await page.goto('/admin/calificaciones');
-    await expect(page.getByText('1 trabajador · primero los que requieren acción')).toBeVisible();
+    await expect(page.getByText('1 trabajador · primero los que requieren acción')).toBeVisible({
+      timeout: 20_000,
+    });
     await expect(
       page.getByRole('list', { name: 'Trabajadores' }).getByRole('button', { expanded: false }),
     ).toContainText(['David Pari']);
