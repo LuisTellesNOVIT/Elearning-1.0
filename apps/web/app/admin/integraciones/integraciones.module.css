@@ -1,0 +1,131 @@
+/* Integraciones de la empresa (HU-A12, #61). Colores de la marca en variables (@novit/ui). */
+.pantalla {
+  display: grid;
+  gap: 18px;
+  max-width: 1080px;
+  width: 100%;
+}
+
+.introduccion,
+.subtitulo {
+  margin: 0;
+  max-width: 680px;
+  color: var(--color-texto-secundario);
+  font-size: 0.875rem;
+}
+
+.subtitulo {
+  margin-bottom: 16px;
+}
+
+.aviso > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.proveedores {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.proveedor {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--color-borde);
+  border-radius: 12px;
+  background: var(--color-superficie);
+}
+
+.conectado {
+  border-color: #b7d4f5;
+  background: #f5faff;
+}
+
+.cabecera {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.logo {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.microsoft {
+  background: #2f6fed;
+}
+
+.google {
+  background: #ea4335;
+}
+
+.nombre {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.estado,
+.estadoConectado {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--color-texto-secundario);
+}
+
+.estadoConectado {
+  color: var(--color-exito-texto);
+}
+
+.dominios {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dominio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-borde);
+}
+
+.textoDominio {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.formulario {
+  display: grid;
+  gap: 10px;
+}
