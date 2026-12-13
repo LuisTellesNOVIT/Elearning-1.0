@@ -91,6 +91,19 @@ Lo que Prisma no expresa (índices sobre expresiones, `NULLS NOT DISTINCT`, `CHE
 en la migración y lo cubre `packages/db/src/esquema.integracion.test.ts`. `src/esquema.test.ts`
 compara el esquema con la especificación sin base de datos.
 
+### Datos semilla (Empresa Andina)
+
+`pnpm --filter @novit/db semilla` carga los datos de prueba de la etapa 0 (#54): FeSeguros, Empresa
+Andina con sus 4 sedes y 14 puestos, los 48 trabajadores del Excel de ejemplo de calificaciones y
+una cuenta por rol de gestión (admin de empresa, supervisor de Planta Lima, admin de aseguradora y
+superadmin). Los cursos, bancos y calificaciones los agregan las etapas 1 y 2.
+
+- Se puede correr las veces que quieras: busca cada fila por su clave natural y no duplica nada.
+- Solo corre con `APP_ENTORNO=local` o `pruebas`, y nunca en el despliegue de producción de Vercel.
+- Las contraseñas se guardan solo como hash argon2id. La clave de prueba está en `.env.example`.
+- Los datos están en `packages/db/src/semilla/datos-etapa-0.ts`. Lo que la especificación no
+  trae sigue la propuesta de las preguntas #122 y #123 hasta que NOVIT responda.
+
 ## Colas, archivos y correo
 
 La lógica de negocio usa interfaces propias (`apps/api/src/infraestructura`) y la
