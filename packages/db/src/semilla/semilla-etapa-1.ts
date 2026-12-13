@@ -82,7 +82,11 @@ export async function cargarSemillaEtapa1(tx: Tx): Promise<ResumenSemillaEtapa1>
     where: { recurso_id: recursos.video, idioma: 'es' },
     select: { id: true },
   });
-  const datosSubtitulo = { recurso_id: recursos.video, idioma: 'es', ...SUBTITULO_MUESTRA } as const;
+  const datosSubtitulo = {
+    recurso_id: recursos.video,
+    idioma: 'es',
+    ...SUBTITULO_MUESTRA,
+  } as const;
   if (subtitulo === null) await tx.subtitulo.create({ data: datosSubtitulo });
   else await tx.subtitulo.update({ where: { id: subtitulo.id }, data: datosSubtitulo });
 
@@ -96,7 +100,10 @@ export async function cargarSemillaEtapa1(tx: Tx): Promise<ResumenSemillaEtapa1>
   // Decisión #16: el curso base de FeSeguros es SST.
   const base = cursos.get(CODIGO_CURSO_BASE);
   if (base === undefined) throw new Error('Falta el curso base en la semilla.');
-  await tx.aseguradora.update({ where: { ruc: ASEGURADORA.ruc }, data: { curso_base_id: base.id } });
+  await tx.aseguradora.update({
+    where: { ruc: ASEGURADORA.ruc },
+    data: { curso_base_id: base.id },
+  });
 
   const { matriculas, intentos } = await cargarMatriculas(tx, cursos);
 
@@ -174,7 +181,11 @@ async function cargarCurso(
           data: { ...datosCurso, empresa_id: null, codigo: curso.codigo },
           select: { id: true },
         })
-      : await tx.curso.update({ where: { id: existente.id }, data: datosCurso, select: { id: true } });
+      : await tx.curso.update({
+          where: { id: existente.id },
+          data: datosCurso,
+          select: { id: true },
+        });
 
   if (curso.modulos.length * LECCIONES_POR_MODULO !== LECCIONES_POR_CURSO) {
     throw new Error(`El curso ${curso.codigo} debe tener ${LECCIONES_POR_CURSO} lecciones.`);
@@ -202,7 +213,12 @@ async function cargarCurso(
       };
       const hash_contenido = huellaLeccion({
         ...datos,
-        recurso: leccion.tipo === 'video' ? RECURSOS_MUESTRA.video.s3_key : leccion.tipo === 'pdf' ? RECURSOS_MUESTRA.pdf.s3_key : null,
+        recurso:
+          leccion.tipo === 'video'
+            ? RECURSOS_MUESTRA.video.s3_key
+            : leccion.tipo === 'pdf'
+              ? RECURSOS_MUESTRA.pdf.s3_key
+              : null,
         recurso_id: undefined,
       });
       const fila = await tx.leccion.findFirst({
@@ -225,7 +241,12 @@ async function cargarCurso(
       if (leccion.tipo === 'pdf') {
         await tx.leccionMaterial.upsert({
           where: { leccion_id_orden: { leccion_id: id, orden: 1 } },
-          create: { leccion_id: id, orden: 1, recurso_id: recursos.pdf, nombre: RECURSOS_MUESTRA.pdf.nombre },
+          create: {
+            leccion_id: id,
+            orden: 1,
+            recurso_id: recursos.pdf,
+            nombre: RECURSOS_MUESTRA.pdf.nombre,
+          },
           update: { recurso_id: recursos.pdf, nombre: RECURSOS_MUESTRA.pdf.nombre },
         });
       }
@@ -256,7 +277,11 @@ async function cargarCurso(
     const { id } =
       repetida === undefined
         ? await tx.pregunta.create({ data: { ...datos, banco_id: banco.id }, select: { id: true } })
-        : await tx.pregunta.update({ where: { id: repetida.id }, data: datos, select: { id: true } });
+        : await tx.pregunta.update({
+            where: { id: repetida.id },
+            data: datos,
+            select: { id: true },
+          });
     const alternativas: string[] = [];
     const correctas: string[] = [];
     for (const [k, texto] of p.alternativas.entries()) {
@@ -351,7 +376,11 @@ async function cargarMatriculas(
   const usuarioPorDni = new Map(usuarios.map((u) => [u.nro_documento, u.id]));
   const idsCursos = [...cursos.values()].map((c) => c.id);
   const existentes = await tx.matricula.findMany({
-    where: { empresa_id: empresa.id, usuario_id: { in: usuarios.map((u) => u.id) }, curso_id: { in: idsCursos } },
+    where: {
+      empresa_id: empresa.id,
+      usuario_id: { in: usuarios.map((u) => u.id) },
+      curso_id: { in: idsCursos },
+    },
     select: { id: true, usuario_id: true, curso_id: true },
     orderBy: { creado_en: 'asc' },
   });
@@ -378,7 +407,8 @@ async function cargarMatriculas(
     // Fechas: la evaluación del Excel es la del último intento; los anteriores, cada 3 días antes.
     const n = nroIntentos ?? 0;
     const evaluado = fecha === null ? null : new Date(`${fecha}T15:00:00Z`);
-    const primerIntento = evaluado === null ? null : new Date(evaluado.getTime() - (n - 1) * 3 * DIA);
+    const primerIntento =
+      evaluado === null ? null : new Date(evaluado.getTime() - (n - 1) * 3 * DIA);
     const completado_en =
       avance === 100 && primerIntento !== null ? new Date(primerIntento.getTime() - DIA) : null;
     const iniciado_en =
@@ -414,7 +444,11 @@ async function cargarMatriculas(
             data: { ...datos, empresa_id: empresa.id, usuario_id: usuarioId, curso_id: curso.id },
             select: { id: true },
           })
-        : await tx.matricula.update({ where: { id: existente }, data: datos, select: { id: true } });
+        : await tx.matricula.update({
+            where: { id: existente },
+            data: datos,
+            select: { id: true },
+          });
     matriculaPorClave.set(clave, matriculaId);
     ids.push(matriculaId);
 
@@ -426,7 +460,8 @@ async function cargarMatriculas(
     for (const [i, leccion] of curso.lecciones.entries()) {
       if (i < completadas) {
         const momento = new Date(
-          inicio.getTime() + ((fin.getTime() - inicio.getTime()) * (i + 1)) / Math.max(completadas, 1),
+          inicio.getTime() +
+            ((fin.getTime() - inicio.getTime()) * (i + 1)) / Math.max(completadas, 1),
         );
         progresos.push({
           matricula_id: matriculaId,
@@ -461,7 +496,8 @@ async function cargarMatriculas(
         const iniciado = new Date(enviado_en.getTime() - HORA / 3);
         const sorteadas = barajar(curso.preguntas, azar).map((p) => ({
           pregunta: p,
-          alternativas: p.tipo === 'verdadero_falso' ? p.alternativas : barajar(p.alternativas, azar),
+          alternativas:
+            p.tipo === 'verdadero_falso' ? p.alternativas : barajar(p.alternativas, azar),
         }));
         const intentoId = randomUUID();
         intentos.push({
@@ -483,7 +519,9 @@ async function cargarMatriculas(
         });
         for (const [posicion, s] of sorteadas.entries()) {
           const correcta = posicion < notaIntento;
-          const incorrectas = s.pregunta.alternativas.filter((a) => !s.pregunta.correctas.includes(a));
+          const incorrectas = s.pregunta.alternativas.filter(
+            (a) => !s.pregunta.correctas.includes(a),
+          );
           const marcadas = correcta
             ? s.pregunta.correctas
             : s.pregunta.tipo === 'multiple'

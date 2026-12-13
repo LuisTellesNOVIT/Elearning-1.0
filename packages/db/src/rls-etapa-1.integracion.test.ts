@@ -126,9 +126,9 @@ async function cursada(
   usuario: string,
   b: ReturnType<typeof bloque>,
 ): Promise<void> {
-  const [matricula, progreso, ejecucion, intento, respuesta, nota, resena] = [0, 1, 2, 3, 4, 5, 6].map(
-    (n) => id(base + n),
-  );
+  const [matricula, progreso, ejecucion, intento, respuesta, nota, resena] = [
+    0, 1, 2, 3, 4, 5, 6,
+  ].map((n) => id(base + n));
   await tx.$executeRawUnsafe(`
     INSERT INTO matricula (id, empresa_id, usuario_id, curso_id, origen, estado, nota_minima, version_curso)
     VALUES ('${matricula}', '${empresa}', '${usuario}', '${b.curso}', 'admin', 'completado', 14.0, 1)`);
@@ -294,12 +294,16 @@ describe('Row Level Security de la etapa 1 (#164)', () => {
   it('CP-SEG-09: Empresa Andina ve el catálogo general y lo suyo, nunca lo de otra empresa', async () => {
     await enTransaccion(async (tx) => {
       await como(tx, ctxAndina, async () => {
-        expect(await ids(tx, `SELECT id::text FROM curso WHERE id::text LIKE '${PREFIJO}%'`)).toEqual(
-          [GENERAL.curso, DE_ANDINA.curso].sort(),
-        );
+        expect(
+          await ids(tx, `SELECT id::text FROM curso WHERE id::text LIKE '${PREFIJO}%'`),
+        ).toEqual([GENERAL.curso, DE_ANDINA.curso].sort());
         // Ni buscándolo por su id aparece el curso de Arequipa ni su contenido.
-        expect(await ids(tx, `SELECT id::text FROM curso WHERE id = '${DE_AREQUIPA.curso}'`)).toEqual([]);
-        expect(await ids(tx, `SELECT id::text FROM pregunta WHERE id = '${DE_AREQUIPA.pregunta}'`)).toEqual([]);
+        expect(
+          await ids(tx, `SELECT id::text FROM curso WHERE id = '${DE_AREQUIPA.curso}'`),
+        ).toEqual([]);
+        expect(
+          await ids(tx, `SELECT id::text FROM pregunta WHERE id = '${DE_AREQUIPA.pregunta}'`),
+        ).toEqual([]);
         expect(await conteos(tx)).toEqual({
           categoria: 1,
           // Catálogo general + lo propio de Andina.
@@ -330,9 +334,9 @@ describe('Row Level Security de la etapa 1 (#164)', () => {
       });
       // Rosa sí ve sus propias notas.
       await como(tx, ctxRosa, async () => {
-        expect(await ids(tx, `SELECT id::text FROM nota_personal WHERE id::text LIKE '${PREFIJO}%'`)).toEqual(
-          [id(505), id(515)].sort(),
-        );
+        expect(
+          await ids(tx, `SELECT id::text FROM nota_personal WHERE id::text LIKE '${PREFIJO}%'`),
+        ).toEqual([id(505), id(515)].sort());
       });
     });
   });
@@ -351,17 +355,18 @@ describe('Row Level Security de la etapa 1 (#164)', () => {
             ['alternativa', GENERAL.alternativa],
             ['evaluacion', GENERAL.evaluacion],
           ] as const) {
-            expect(await ids(tx, `SELECT id::text FROM ${tabla} WHERE id = '${fila}'`), tabla).toEqual([
-              fila,
-            ]);
+            expect(
+              await ids(tx, `SELECT id::text FROM ${tabla} WHERE id = '${fila}'`),
+              tabla,
+            ).toEqual([fila]);
           }
         });
       }
       // La aseguradora ve los cursos y matrículas de sus empresas, no los de otra aseguradora.
       await como(tx, ctxFeSeguros, async () => {
-        expect(await ids(tx, `SELECT id::text FROM curso WHERE id::text LIKE '${PREFIJO}%'`)).toEqual(
-          [GENERAL.curso, DE_ANDINA.curso, DE_AREQUIPA.curso].sort(),
-        );
+        expect(
+          await ids(tx, `SELECT id::text FROM curso WHERE id::text LIKE '${PREFIJO}%'`),
+        ).toEqual([GENERAL.curso, DE_ANDINA.curso, DE_AREQUIPA.curso].sort());
         expect(
           await ids(tx, `SELECT id::text FROM matricula WHERE id::text LIKE '${PREFIJO}%'`),
         ).toEqual([id(500), id(510), id(520), id(530)].sort());
@@ -417,7 +422,10 @@ describe('Row Level Security de la etapa 1 (#164)', () => {
           `INSERT INTO nota_personal (usuario_id, leccion_id, texto) VALUES ('${CARLOS}', '${DE_AREQUIPA.leccion}', 'x')`,
         );
         // Lo ajeno no se modifica ni se borra: la RLS no lo encuentra.
-        await noAfecta(tx, `UPDATE curso SET titulo = 'Cambiado' WHERE id = '${DE_AREQUIPA.curso}'`);
+        await noAfecta(
+          tx,
+          `UPDATE curso SET titulo = 'Cambiado' WHERE id = '${DE_AREQUIPA.curso}'`,
+        );
         await noAfecta(tx, `UPDATE matricula SET avance_pct = 100 WHERE id = '${id(520)}'`);
         await noAfecta(tx, `UPDATE intento SET nota = 20 WHERE id = '${id(523)}'`);
         await noAfecta(tx, `DELETE FROM respuesta_intento WHERE id = '${id(524)}'`);
@@ -425,10 +433,14 @@ describe('Row Level Security de la etapa 1 (#164)', () => {
         await noAfecta(tx, `UPDATE nota_personal SET texto = 'x' WHERE id = '${id(505)}'`);
         // Lo propio sí.
         expect(
-          await tx.$executeRawUnsafe(`UPDATE curso SET titulo = 'Curso RQA actualizado' WHERE id = '${DE_ANDINA.curso}'`),
+          await tx.$executeRawUnsafe(
+            `UPDATE curso SET titulo = 'Curso RQA actualizado' WHERE id = '${DE_ANDINA.curso}'`,
+          ),
         ).toBe(1);
         expect(
-          await tx.$executeRawUnsafe(`UPDATE matricula SET avance_pct = 100 WHERE id = '${id(510)}'`),
+          await tx.$executeRawUnsafe(
+            `UPDATE matricula SET avance_pct = 100 WHERE id = '${id(510)}'`,
+          ),
         ).toBe(1);
       });
       // Arequipa sigue intacta.
@@ -486,7 +498,9 @@ describe('Row Level Security de la etapa 1 (#164)', () => {
       });
       await como(tx, { ...CONTEXTO_SISTEMA, usuarioId: id(5) }, async () => {
         expect(
-          await tx.$executeRawUnsafe(`UPDATE evaluacion SET cantidad_sorteo = 6 WHERE id = '${GENERAL.evaluacion}'`),
+          await tx.$executeRawUnsafe(
+            `UPDATE evaluacion SET cantidad_sorteo = 6 WHERE id = '${GENERAL.evaluacion}'`,
+          ),
         ).toBe(1);
         await tx.$executeRawUnsafe(`
           INSERT INTO pregunta (banco_id, tipo, dificultad, enunciado, origen)

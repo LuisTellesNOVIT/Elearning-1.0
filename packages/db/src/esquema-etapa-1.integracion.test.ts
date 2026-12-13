@@ -181,11 +181,7 @@ describe('Esquema de la etapa 1 en PostgreSQL (#164)', () => {
       // Empresa distinta de la del usuario: la FK compuesta la rechaza.
       await esperaRechazo(tx, matricula('no_iniciado', ROSA, AREQUIPA), '23503');
       // Curso propio de otra empresa: el trigger lo rechaza.
-      await esperaRechazo(
-        tx,
-        matricula('no_iniciado', ROSA, ANDINA, PROPIO_AREQUIPA),
-        '23503',
-      );
+      await esperaRechazo(tx, matricula('no_iniciado', ROSA, ANDINA, PROPIO_AREQUIPA), '23503');
       await tx.$executeRawUnsafe(matricula('no_iniciado', ROSA, ANDINA, PROPIO_ANDINA));
       await esperaRechazo(
         tx,
@@ -335,7 +331,11 @@ describe('Esquema de la etapa 1 en PostgreSQL (#164)', () => {
         INSERT INTO ${tabla} (matricula_id, leccion_id${columnas})
         SELECT id, '00000000-0000-4000-8000-000000164f02'${valores} FROM matricula WHERE usuario_id = '${ROSA}'`;
       await tx.$executeRawUnsafe(porMatricula('progreso_leccion', ', estado', ", 'en_curso'"));
-      await esperaRechazo(tx, porMatricula('progreso_leccion', ', estado', ", 'en_curso'"), '23505');
+      await esperaRechazo(
+        tx,
+        porMatricula('progreso_leccion', ', estado', ", 'en_curso'"),
+        '23505',
+      );
       await tx.$executeRawUnsafe(porMatricula('scorm_ejecucion', '', ''));
       await esperaRechazo(tx, porMatricula('scorm_ejecucion', '', ''), '23505');
 
@@ -353,11 +353,7 @@ describe('Esquema de la etapa 1 en PostgreSQL (#164)', () => {
   it('notas de 0 a 20, porcentajes de 0 a 100 y letras A–D (convenciones, sección 2)', async () => {
     await enTransaccion(async (tx) => {
       await datos(tx);
-      await esperaRechazo(
-        tx,
-        matricula('en_curso').replace('14.0, 1)', '20.5, 1)'),
-        '23514',
-      );
+      await esperaRechazo(tx, matricula('en_curso').replace('14.0, 1)', '20.5, 1)'), '23514');
       await tx.$executeRawUnsafe(matricula('en_curso'));
       await esperaRechazo(tx, `UPDATE matricula SET avance_pct = 100.01`, '23514');
       await esperaRechazo(tx, `UPDATE matricula SET nota_final = -1`, '23514');

@@ -1,4 +1,4 @@
-// Comando de la semilla de la etapa 0 (issue #54): `pnpm --filter @novit/db semilla`.
+// Comando de la semilla (etapa 0, #54, y etapa 1, #164): `pnpm --filter @novit/db semilla`.
 // Usa DATABASE_URL y exige APP_ENTORNO=local o pruebas. Nunca se corre en producción.
 // Corre como el usuario de DATABASE_URL, dueño de las tablas, que no está sujeto a la RLS (#52).
 // También funciona dentro de `aplicarAlcance(tx, CONTEXTO_SISTEMA)` (semilla.integracion.test.ts).
@@ -6,7 +6,9 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { crearClientePrisma } from '../conexion.js';
+import { contenidoMuestraPermitido } from '../contenido-muestra.js';
 import { avisoSuperadminSemilla, cargarSemillaEtapa0, verificarEntornoSemilla } from './semilla.js';
+import { cargarSemillaEtapa1 } from './semilla-etapa-1.js';
 
 // Igual que prisma.config.ts: el .env de la raíz si existe. Las variables ya definidas en el entorno
 // tienen prioridad sobre las del archivo.
@@ -15,15 +17,28 @@ if (existsSync(envRaiz)) process.loadEnvFile(envRaiz);
 
 async function principal(): Promise<void> {
   verificarEntornoSemilla(process.env);
+  // Los cursos de la etapa 1 llevan contenido «[MUESTRA]» (decisión #24).
+  if (!contenidoMuestraPermitido(process.env)) {
+    throw new Error('La semilla carga contenido de muestra y CONTENIDO_MUESTRA_PERMITIDO=false.');
+  }
   const cliente = crearClientePrisma();
   try {
-    const resumen = await cliente.$transaction((tx) => cargarSemillaEtapa0(tx), {
-      timeout: 120_000,
-    });
+    const { resumen, etapa1 } = await cliente.$transaction(
+      async (tx) => ({
+        resumen: await cargarSemillaEtapa0(tx),
+        etapa1: await cargarSemillaEtapa1(tx),
+      }),
+      { timeout: 300_000 },
+    );
     console.log(
       `Semilla de la etapa 0 cargada: ${resumen.aseguradoras} aseguradora, ${resumen.empresas} empresa, ` +
         `${resumen.sedes} sedes, ${resumen.puestos} puestos, ${resumen.trabajadores} trabajadores y ` +
         `${resumen.cuentas_de_gestion} cuentas de gestión.`,
+    );
+    console.log(
+      `Semilla de la etapa 1 cargada: ${etapa1.categorias} categorías, ${etapa1.cursos} cursos «[MUESTRA]» ` +
+        `con ${etapa1.lecciones} lecciones y ${etapa1.preguntas} preguntas, ${etapa1.matriculas} matrículas ` +
+        `y ${etapa1.intentos} intentos de Empresa Andina.`,
     );
     // Riesgo documentado de la cuenta superadmin de prueba (#143, B4).
     console.warn(avisoSuperadminSemilla());

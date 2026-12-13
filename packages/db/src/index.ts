@@ -9,6 +9,15 @@ export {
 export type { ContextoRls, NivelRls, TransaccionPrisma } from './alcance.js';
 export { crearClientePrisma, validarUrlBaseDatos } from './conexion.js';
 export {
+  ContenidoMuestraNoPermitido,
+  contenidoMuestraPermitido,
+  esProduccion,
+  MARCA_MUESTRA,
+  MENSAJE_CONTENIDO_MUESTRA,
+  textosDeMuestra,
+  verificarPublicacionSinMuestra,
+} from './contenido-muestra.js';
+export {
   ACCION_DEPURAR_AUDITORIA,
   type ClienteAuditoria,
   type ClienteDepuracion,
