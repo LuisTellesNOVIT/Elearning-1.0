@@ -11,6 +11,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
+    "test:integracion": "vitest run --config vitest.integracion.config.ts",
     "openapi": "node dist/exportar-openapi.js"
   },
   "dependencies": {
@@ -26,6 +27,7 @@
     "@vercel/queue": "0.12.0",
     "class-transformer": "0.5.1",
     "class-validator": "0.15.1",
+    "jose": "6.3.1",
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2",
     "zod": "4.6.7"

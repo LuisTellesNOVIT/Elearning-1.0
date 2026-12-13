@@ -1,9 +1,12 @@
 import { type DynamicModule, Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { CONFIGURACION, type Configuracion } from './configuracion/configuracion.js';
+import { BaseDatosModule } from './base-datos/base-datos.module.js';
 import { InfraestructuraModule } from './infraestructura/infraestructura.module.js';
 import { SaludController } from './salud/salud.controller.js';
+import { CifradoModule } from './seguridad/cifrado.module.js';
 import { GuardAlcance } from './seguridad/guard-alcance.js';
+import { SsoModule } from './sso/sso.module.js';
 
 @Module({})
 export class AppModule {
@@ -11,7 +14,12 @@ export class AppModule {
     return {
       module: AppModule,
       global: true,
-      imports: [InfraestructuraModule.registrar(config)],
+      imports: [
+        InfraestructuraModule.registrar(config),
+        BaseDatosModule.registrar(config),
+        CifradoModule.registrar(config),
+        SsoModule,
+      ],
       controllers: [SaludController],
       providers: [
         { provide: CONFIGURACION, useValue: config },
