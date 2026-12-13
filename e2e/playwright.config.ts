@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 import { defineBddConfig } from 'playwright-bdd';
-import { CARPETA_FEATURES } from './casos/rutas.js';
+import { CARPETA_CORREOS, CARPETA_FEATURES } from './casos/rutas.js';
 
 const URL_WEB = process.env.E2E_URL_WEB ?? 'http://localhost:3000';
 const URL_API = process.env.E2E_URL_API ?? 'http://localhost:4000';
@@ -56,6 +56,10 @@ export default defineConfig({
         COLAS_DRIVER: 'local',
         ARCHIVOS_DRIVER: 'local',
         CORREO_DRIVER: 'local',
+        // Los pasos leen aquí los correos (códigos 2FA, enlaces) que la API guarda sin enviar (#59).
+        CORREO_LOCAL_DIRECTORIO: CARPETA_CORREOS,
+        // Base de los casos de acceso: la de la CI o la temporal local, nunca la de Neon del .env.
+        DATABASE_URL: process.env.DATABASE_URL ?? '',
       },
     },
     {
