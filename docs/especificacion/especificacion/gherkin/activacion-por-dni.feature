@@ -211,3 +211,17 @@ Característica: Activación por DNI
     Entonces Las dos aparecen en el filtro «Sin arranque»
     Y Los 2 admin de aseguradora reciben un aviso en la app y un correo por cada empresa
     Y No se crea ninguna tarea
+
+  @CP-ACT-25 @alta
+  Escenario: Enlace personal del aprobado por solicitud
+    Dado la solicitud del DNI 70123456 aprobada, con su correo ya verificado y el enlace del correo de aprobación sin usar
+    Cuando Escribe su DNI en el QR de la empresa
+    Y Pide «Reenviar enlace a mi correo»
+    Y Pide el reenvío con un DNI que no está en la planilla ni fue aprobado
+    Y Abre el enlace del correo de aprobación
+    Y Abre el enlace reenviado
+    Entonces La búsqueda responde aprobado_por_solicitud, con el nombre enmascarado y sin desafio_id
+    Y Los dos reenvíos responden 202 «Si tus datos son correctos, te enviamos el enlace a tu correo. Revisa también Spam.», en tiempo constante
+    Y Solo el DNI aprobado recibe un correo, con un enlace nuevo de 7 días
+    Y El enlace de la aprobación quedó anulado: responde 410 ENLACE_VENCIDO «Este enlace venció. Pide uno nuevo desde el QR de tu empresa.»
+    Y El enlace reenviado devuelve desafio_id y el nombre enmascarado, y lleva al paso del PIN

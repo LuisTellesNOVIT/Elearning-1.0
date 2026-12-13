@@ -2,7 +2,7 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
-220 casos de aceptación con pasos, resultado esperado y Gherkin listo para Playwright / Jest.
+223 casos de aceptación con pasos, resultado esperado y Gherkin listo para Playwright / Jest.
 
 
 ## Organización y empresas
@@ -4269,6 +4269,92 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
     Y La otra responde 404 NO_ENCONTRADO y sigue oculta
 ```
 
+### CP-COM-14 · Archivar y reactivar una comunidad
+
+**Actor:** Admin empresa · **Reglas:** RN-COM-09 · **Prioridad:** Media · **Datos:** Planta Lima
+
+**Dado** la comunidad de la sede Planta Lima, activa y con publicaciones, y un trabajador de Planta Lima con puntos de comunidad
+
+**Pasos**
+
+1. Un supervisor de Planta Lima intenta archivarla
+2. El admin la archiva
+3. El trabajador y el supervisor listan sus comunidades
+4. El admin lista las comunidades con el filtro estado = archivada
+5. El trabajador intenta publicar, comentar y reportar en ella
+6. Llega un trabajador nuevo a Planta Lima
+7. El admin la reactiva
+
+**Resultado esperado**
+
+- El supervisor recibe 403 SIN_PERMISO
+- La comunidad queda con estado archivada y archivada_en
+- No aparece para el trabajador ni para el supervisor
+- El admin la ve con su contenido, solo de lectura
+- Publicar, comentar y reportar responden 409 CONFLICTO «Esta comunidad está archivada.»
+- El trabajador nuevo no se agrega mientras está archivada
+- El trabajador conserva sus puntos
+- Al reactivarla vuelve a aparecer para el trabajador y puede publicar
+
+**Nota:** propuesto por PAX, pendiente de aprobación de NOVIT. Decisiones #44 y #112.
+
+```gherkin
+  @CP-COM-14 @media
+  Escenario: Archivar y reactivar una comunidad
+    Dado la comunidad de la sede Planta Lima, activa y con publicaciones, y un trabajador de Planta Lima con puntos de comunidad
+    Cuando Un supervisor de Planta Lima intenta archivarla
+    Y El admin la archiva
+    Y El trabajador y el supervisor listan sus comunidades
+    Y El admin lista las comunidades con el filtro estado = archivada
+    Y El trabajador intenta publicar, comentar y reportar en ella
+    Y Llega un trabajador nuevo a Planta Lima
+    Y El admin la reactiva
+    Entonces El supervisor recibe 403 SIN_PERMISO
+    Y La comunidad queda con estado archivada y archivada_en
+    Y No aparece para el trabajador ni para el supervisor
+    Y El admin la ve con su contenido, solo de lectura
+    Y Publicar, comentar y reportar responden 409 CONFLICTO «Esta comunidad está archivada.»
+    Y El trabajador nuevo no se agrega mientras está archivada
+    Y El trabajador conserva sus puntos
+    Y Al reactivarla vuelve a aparecer para el trabajador y puede publicar
+```
+
+### CP-COM-15 · El trabajador moderador revisa reportes solo donde modera
+
+**Actor:** Trabajador · **Reglas:** RN-COM-07, RN-COM-09 · **Prioridad:** Alta · **Datos:** 3 reportes
+
+**Dado** Norma, trabajadora nombrada moderadora de una comunidad de tema; en ella, una publicación de otro trabajador y una de Norma, ocultas por 3 reportes cada una; y una publicación oculta por 3 reportes en otra comunidad que Norma no modera
+
+**Pasos**
+
+1. Norma abre la lista de contenido reportado
+2. Descarta los reportes de la publicación del otro trabajador
+3. Intenta descartar los de la otra comunidad por su id
+4. Intenta descartar los reportes de su propia publicación
+
+**Resultado esperado**
+
+- No ve la publicación de la comunidad que no modera
+- La publicación del otro trabajador vuelve a mostrarse
+- La de la otra comunidad responde 404 NO_ENCONTRADO y sigue oculta
+- Su propia publicación responde 403 SIN_PERMISO y sigue oculta
+
+**Nota:** propuesto por PAX, pendiente de aprobación de NOVIT. Decisiones #9, #44 y #113. La moderación del supervisor está en CP-COM-13.
+
+```gherkin
+  @CP-COM-15 @alta
+  Escenario: El trabajador moderador revisa reportes solo donde modera
+    Dado Norma, trabajadora nombrada moderadora de una comunidad de tema; en ella, una publicación de otro trabajador y una de Norma, ocultas por 3 reportes cada una; y una publicación oculta por 3 reportes en otra comunidad que Norma no modera
+    Cuando Norma abre la lista de contenido reportado
+    Y Descarta los reportes de la publicación del otro trabajador
+    Y Intenta descartar los de la otra comunidad por su id
+    Y Intenta descartar los reportes de su propia publicación
+    Entonces No ve la publicación de la comunidad que no modera
+    Y La publicación del otro trabajador vuelve a mostrarse
+    Y La de la otra comunidad responde 404 NO_ENCONTRADO y sigue oculta
+    Y Su propia publicación responde 403 SIN_PERMISO y sigue oculta
+```
+
 ## Notificaciones
 
 ### CP-NOT-01 · Qué mensajes salen de noche
@@ -5309,6 +5395,46 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
     Y No se crea ninguna tarea
 ```
 
+### CP-ACT-25 · Enlace personal del aprobado por solicitud
+
+**Actor:** Trabajador · **Reglas:** RN-ACT-03, RN-ACT-10, RN-SEG-13 · **Prioridad:** Alta · **Datos:** DNI 70123456 · 7 días
+
+**Dado** la solicitud del DNI 70123456 aprobada, con su correo ya verificado y el enlace del correo de aprobación sin usar
+
+**Pasos**
+
+1. Escribe su DNI en el QR de la empresa
+2. Pide «Reenviar enlace a mi correo»
+3. Pide el reenvío con un DNI que no está en la planilla ni fue aprobado
+4. Abre el enlace del correo de aprobación
+5. Abre el enlace reenviado
+
+**Resultado esperado**
+
+- La búsqueda responde aprobado_por_solicitud, con el nombre enmascarado y sin desafio_id
+- Los dos reenvíos responden 202 «Si tus datos son correctos, te enviamos el enlace a tu correo. Revisa también Spam.», en tiempo constante
+- Solo el DNI aprobado recibe un correo, con un enlace nuevo de 7 días
+- El enlace de la aprobación quedó anulado: responde 410 ENLACE_VENCIDO «Este enlace venció. Pide uno nuevo desde el QR de tu empresa.»
+- El enlace reenviado devuelve desafio_id y el nombre enmascarado, y lleva al paso del PIN
+
+**Nota:** propuesto por PAX, pendiente de aprobación de NOVIT. Decisiones #36, #111 y #115. El cuarto reenvío en una hora y el enlace ya usado están en CP-ACT-20.
+
+```gherkin
+  @CP-ACT-25 @alta
+  Escenario: Enlace personal del aprobado por solicitud
+    Dado la solicitud del DNI 70123456 aprobada, con su correo ya verificado y el enlace del correo de aprobación sin usar
+    Cuando Escribe su DNI en el QR de la empresa
+    Y Pide «Reenviar enlace a mi correo»
+    Y Pide el reenvío con un DNI que no está en la planilla ni fue aprobado
+    Y Abre el enlace del correo de aprobación
+    Y Abre el enlace reenviado
+    Entonces La búsqueda responde aprobado_por_solicitud, con el nombre enmascarado y sin desafio_id
+    Y Los dos reenvíos responden 202 «Si tus datos son correctos, te enviamos el enlace a tu correo. Revisa también Spam.», en tiempo constante
+    Y Solo el DNI aprobado recibe un correo, con un enlace nuevo de 7 días
+    Y El enlace de la aprobación quedó anulado: responde 410 ENLACE_VENCIDO «Este enlace venció. Pide uno nuevo desde el QR de tu empresa.»
+    Y El enlace reenviado devuelve desafio_id y el nombre enmascarado, y lleva al paso del PIN
+```
+
 ## Leads e integraciones
 
 ### CP-LEA-01 · Lead sin aceptar privacidad
@@ -6225,13 +6351,15 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 
 ## Cobertura de reglas
 
-156 reglas; 143 aparecen en al menos un caso (campo «Reglas») y 13 todavía no tienen caso.
+156 reglas; 145 aparecen en al menos un caso (campo «Reglas») y 11 todavía no tienen caso.
+
+El conteo incluye CP-COM-14, CP-COM-15 y CP-ACT-25, propuestos por PAX y pendientes de aprobación de NOVIT.
 
 | Módulo | Reglas | Con caso | Sin caso |
 | --- | --- | --- | --- |
 | ORG · Organización y empresas | 8 | 7 | RN-ORG-08 |
 | USR · Usuarios | 9 | 8 | RN-USR-09 |
-| SEG · Acceso y seguridad | 14 | 12 | RN-SEG-13, RN-SEG-14 |
+| SEG · Acceso y seguridad | 14 | 13 | RN-SEG-14 |
 | CUR · Cursos y contenido | 10 | 7 | RN-CUR-08, RN-CUR-09, RN-CUR-10 |
 | RUT · Rutas de aprendizaje | 4 | 4 | — |
 | PRO · Matrícula y progreso | 10 | 9 | RN-PRO-10 |
@@ -6239,10 +6367,10 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 | EVA · Evaluación final | 10 | 9 | RN-EVA-10 |
 | CER · Calificaciones y certificación | 9 | 9 | — |
 | ENC · Encuestas de satisfacción | 12 | 12 | — |
-| COM · Comunidades | 10 | 8 | RN-COM-09, RN-COM-10 |
+| COM · Comunidades | 10 | 9 | RN-COM-10 |
 | NOT · Notificaciones | 6 | 5 | RN-NOT-06 |
 | REP · Reportes | 4 | 3 | RN-REP-04 |
 | LEA · Leads FeSeguros | 5 | 5 | — |
 | ACT · Activación de trabajadores (autoservicio por DNI) | 16 | 16 | — |
 | INT · Integraciones | 18 | 18 | — |
-| **Total** | **156** | **143** | **13** |
+| **Total** | **156** | **145** | **11** |

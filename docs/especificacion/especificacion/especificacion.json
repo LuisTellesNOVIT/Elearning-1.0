@@ -11237,6 +11237,57 @@
      ],
      "datos": "",
      "nota": "decisiones #44, #58 y #9. Las comunidades de tema y de curso no se prueban: no está definido si entran en el alcance de una sede."
+    },
+    {
+     "id": "CP-COM-14",
+     "titulo": "Archivar y reactivar una comunidad",
+     "actor": "Admin empresa",
+     "reglas": "RN-COM-09",
+     "prioridad": "Media",
+     "dado": "la comunidad de la sede Planta Lima, activa y con publicaciones, y un trabajador de Planta Lima con puntos de comunidad",
+     "pasos": [
+      "Un supervisor de Planta Lima intenta archivarla",
+      "El admin la archiva",
+      "El trabajador y el supervisor listan sus comunidades",
+      "El admin lista las comunidades con el filtro estado = archivada",
+      "El trabajador intenta publicar, comentar y reportar en ella",
+      "Llega un trabajador nuevo a Planta Lima",
+      "El admin la reactiva"
+     ],
+     "esperado": [
+      "El supervisor recibe 403 SIN_PERMISO",
+      "La comunidad queda con estado archivada y archivada_en",
+      "No aparece para el trabajador ni para el supervisor",
+      "El admin la ve con su contenido, solo de lectura",
+      "Publicar, comentar y reportar responden 409 CONFLICTO «Esta comunidad está archivada.»",
+      "El trabajador nuevo no se agrega mientras está archivada",
+      "El trabajador conserva sus puntos",
+      "Al reactivarla vuelve a aparecer para el trabajador y puede publicar"
+     ],
+     "datos": "Planta Lima",
+     "nota": "propuesto por PAX, pendiente de aprobación de NOVIT. Decisiones #44 y #112."
+    },
+    {
+     "id": "CP-COM-15",
+     "titulo": "El trabajador moderador revisa reportes solo donde modera",
+     "actor": "Trabajador",
+     "reglas": "RN-COM-07, RN-COM-09",
+     "prioridad": "Alta",
+     "dado": "Norma, trabajadora nombrada moderadora de una comunidad de tema; en ella, una publicación de otro trabajador y una de Norma, ocultas por 3 reportes cada una; y una publicación oculta por 3 reportes en otra comunidad que Norma no modera",
+     "pasos": [
+      "Norma abre la lista de contenido reportado",
+      "Descarta los reportes de la publicación del otro trabajador",
+      "Intenta descartar los de la otra comunidad por su id",
+      "Intenta descartar los reportes de su propia publicación"
+     ],
+     "esperado": [
+      "No ve la publicación de la comunidad que no modera",
+      "La publicación del otro trabajador vuelve a mostrarse",
+      "La de la otra comunidad responde 404 NO_ENCONTRADO y sigue oculta",
+      "Su propia publicación responde 403 SIN_PERMISO y sigue oculta"
+     ],
+     "datos": "3 reportes",
+     "nota": "propuesto por PAX, pendiente de aprobación de NOVIT. Decisiones #9, #44 y #113. La moderación del supervisor está en CP-COM-13."
     }
    ]
   },
@@ -11913,6 +11964,30 @@
      ],
      "datos": "7 días · menos de 15 %",
      "nota": "decisión #41, que reemplaza la tarea para el ejecutivo de CP-ACT-15."
+    },
+    {
+     "id": "CP-ACT-25",
+     "titulo": "Enlace personal del aprobado por solicitud",
+     "actor": "Trabajador",
+     "reglas": "RN-ACT-03, RN-ACT-10, RN-SEG-13",
+     "prioridad": "Alta",
+     "dado": "la solicitud del DNI 70123456 aprobada, con su correo ya verificado y el enlace del correo de aprobación sin usar",
+     "pasos": [
+      "Escribe su DNI en el QR de la empresa",
+      "Pide «Reenviar enlace a mi correo»",
+      "Pide el reenvío con un DNI que no está en la planilla ni fue aprobado",
+      "Abre el enlace del correo de aprobación",
+      "Abre el enlace reenviado"
+     ],
+     "esperado": [
+      "La búsqueda responde aprobado_por_solicitud, con el nombre enmascarado y sin desafio_id",
+      "Los dos reenvíos responden 202 «Si tus datos son correctos, te enviamos el enlace a tu correo. Revisa también Spam.», en tiempo constante",
+      "Solo el DNI aprobado recibe un correo, con un enlace nuevo de 7 días",
+      "El enlace de la aprobación quedó anulado: responde 410 ENLACE_VENCIDO «Este enlace venció. Pide uno nuevo desde el QR de tu empresa.»",
+      "El enlace reenviado devuelve desafio_id y el nombre enmascarado, y lleva al paso del PIN"
+     ],
+     "datos": "DNI 70123456 · 7 días",
+     "nota": "propuesto por PAX, pendiente de aprobación de NOVIT. Decisiones #36, #111 y #115. El cuarto reenvío en una hora y el enlace ya usado están en CP-ACT-20."
     }
    ]
   },

@@ -120,3 +120,34 @@ Característica: Comunidades
     Entonces Solo ve la de Planta Lima
     Y Esa publicación vuelve a mostrarse
     Y La otra responde 404 NO_ENCONTRADO y sigue oculta
+
+  @CP-COM-14 @media
+  Escenario: Archivar y reactivar una comunidad
+    Dado la comunidad de la sede Planta Lima, activa y con publicaciones, y un trabajador de Planta Lima con puntos de comunidad
+    Cuando Un supervisor de Planta Lima intenta archivarla
+    Y El admin la archiva
+    Y El trabajador y el supervisor listan sus comunidades
+    Y El admin lista las comunidades con el filtro estado = archivada
+    Y El trabajador intenta publicar, comentar y reportar en ella
+    Y Llega un trabajador nuevo a Planta Lima
+    Y El admin la reactiva
+    Entonces El supervisor recibe 403 SIN_PERMISO
+    Y La comunidad queda con estado archivada y archivada_en
+    Y No aparece para el trabajador ni para el supervisor
+    Y El admin la ve con su contenido, solo de lectura
+    Y Publicar, comentar y reportar responden 409 CONFLICTO «Esta comunidad está archivada.»
+    Y El trabajador nuevo no se agrega mientras está archivada
+    Y El trabajador conserva sus puntos
+    Y Al reactivarla vuelve a aparecer para el trabajador y puede publicar
+
+  @CP-COM-15 @alta
+  Escenario: El trabajador moderador revisa reportes solo donde modera
+    Dado Norma, trabajadora nombrada moderadora de una comunidad de tema; en ella, una publicación de otro trabajador y una de Norma, ocultas por 3 reportes cada una; y una publicación oculta por 3 reportes en otra comunidad que Norma no modera
+    Cuando Norma abre la lista de contenido reportado
+    Y Descarta los reportes de la publicación del otro trabajador
+    Y Intenta descartar los de la otra comunidad por su id
+    Y Intenta descartar los reportes de su propia publicación
+    Entonces No ve la publicación de la comunidad que no modera
+    Y La publicación del otro trabajador vuelve a mostrarse
+    Y La de la otra comunidad responde 404 NO_ENCONTRADO y sigue oculta
+    Y Su propia publicación responde 403 SIN_PERMISO y sigue oculta
