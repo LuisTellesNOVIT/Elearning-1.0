@@ -17,8 +17,8 @@ import { Cuando, Dado, Entonces, type Mundo } from './bdd.js';
 
 // Casos CP-BAN de HU-A04 (#68): banco-de-preguntas.feature. María Fuentes (admin de Empresa Andina)
 // ingresa con el login real (#139). Cada escenario crea su propia empresa y sus cursos.
-// Pendientes por depender de otras historias: CP-BAN-03 («El curso no se puede publicar», HU-A03) y
-// CP-BAN-13 (HU-T06). CP-BAN-10 y la parte de la evaluación de CP-BAN-14 llegaron con HU-A05 (#69).
+// CP-BAN-03 se completó en T-20 (#185) con «Publicar» de HU-A03 (#67); CP-BAN-13 llegó con HU-T06
+// (#66) y CP-BAN-10 y la parte de la evaluación de CP-BAN-14 con HU-A05 (#69).
 
 const URL_API = process.env.E2E_URL_API ?? 'http://localhost:4000';
 const LOTO = 'Riesgo eléctrico y bloqueo LOTO';
@@ -437,7 +437,33 @@ Entonces(
     await expect(page.getByText('⚠ Faltan preguntas para el sorteo')).toBeVisible();
   },
 );
-// «El curso no se puede publicar» es de POST /cursos/{id}/publicar (HU-A03, #67).
+Entonces('El curso no se puede publicar', async ({ request, mundo }) => {
+  // El curso cumple todo lo demás de RN-CUR-02 (portada, descripción y una lección): solo falta
+  // completar el banco (RN-BAN-07).
+  const a = await andina(mundo);
+  const b = exigir(estado(mundo).banco, 'el banco');
+  const llamar = await api(request, a.maria);
+  const modulo = await llamar.post(`/cursos/${b.curso}/modulos`, {
+    titulo: 'Equipos de protección',
+  });
+  expect(modulo.status()).toBe(201);
+  const moduloId = ((await modulo.json()) as { modulo: { id: string } }).modulo.id;
+  const leccion = await llamar.post(`/modulos/${moduloId}/lecciones`, {
+    titulo: 'Uso del arnés',
+    tipo: 'texto',
+    duracion_min: 5,
+    contenido_texto: '<p>Revisa el arnés antes de cada uso.</p>',
+  });
+  expect(leccion.status()).toBe(201);
+
+  const publicar = await llamar.post(`/cursos/${b.curso}/publicar`, {});
+  expect(publicar.status()).toBe(422);
+  expect(((await publicar.json()) as { error: { mensaje: string } }).error.mensaje).toBe(
+    'La evaluación sortea 10 preguntas, pero el banco solo tiene 7.',
+  );
+  const curso = await bd().curso.findUniqueOrThrow({ where: { id: b.curso } });
+  expect(curso.estado).toBe('borrador');
+});
 
 // ── Plantilla e importación (CP-BAN-04 a CP-BAN-09) ─────────────────────────────
 

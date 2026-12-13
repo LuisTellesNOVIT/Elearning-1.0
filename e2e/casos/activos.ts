@@ -34,8 +34,8 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-SEG-21',
   // T-14 · Ajustes del acceso (#143): empresa suspendida (RN-ORG-03).
   'CP-ORG-03',
-  // HU-A04 · Banco de preguntas (#68). CP-BAN-03 espera a HU-A03 (publicar el curso); CP-BAN-13 se
-  // cierra con HU-T06 (#66) y CP-BAN-10 y CP-BAN-14 con HU-A05 (#69), más abajo.
+  // HU-A04 · Banco de preguntas (#68). CP-BAN-13 se cierra con HU-T06 (#66) y CP-BAN-10 y CP-BAN-14
+  // con HU-A05 (#69), más abajo.
   'CP-BAN-01',
   'CP-BAN-02',
   'CP-BAN-04',
@@ -55,8 +55,8 @@ export const CASOS_ACTIVOS: readonly string[] = [
   // se prueban en pruebas/detalle-curso.spec.ts hasta que NOVIT los apruebe y lleguen al .feature.
   'CP-PRO-05',
   'CP-PRO-06',
-  // HU-A03 · Cursos, editor y SCORM (#67). Pendientes: CP-CUR-05 (matrícula, HU-T03/T05),
-  // CP-CUR-07 (HLS, #161) y CP-CUR-10 (evaluación y certificado, HU-T06/T07).
+  // HU-A03 · Cursos, editor y SCORM (#67). Pendientes: CP-CUR-07 (HLS, #161) y CP-CUR-10
+  // (evaluación y certificado, HU-T06/T07).
   'CP-CUR-01',
   'CP-CUR-02',
   'CP-CUR-03',
@@ -95,4 +95,8 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-EVA-15',
   'CP-EVA-16',
   'CP-BAN-13',
+  // T-20 · Hallazgos M3 de la revisión de la etapa 1 (#185, #94). CP-CUR-05 prueba la matrícula
+  // nueva con la autoinscripción; la del admin (POST /matriculas) espera a P-82 (#160).
+  'CP-CUR-05',
+  'CP-BAN-03',
 ];

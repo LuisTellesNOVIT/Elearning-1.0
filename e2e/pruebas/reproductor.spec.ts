@@ -2,6 +2,7 @@ import { expect, type Page, test } from '@playwright/test';
 import { CLAVE_E2E, correoUnico, crearAndina, crearUsuario } from '../casos/datos.js';
 import { api, bd, iniciarSesionEnNavegador, tokenDe } from '../casos/datos-acceso.js';
 import { crearCategoria, crearCurso, crearMatricula } from '../casos/datos-cursos.js';
+import { contrasteMinimo } from '../casos/contraste.js';
 import { convertirLeccion, crearRecurso, crearVideo, pdf } from '../casos/datos-reproductor.js';
 
 // HU-T05 (#65): reproductor de lecciones en escritorio y en 360 px. Cubre los casos propuestos
@@ -228,6 +229,16 @@ test.describe('Reproductor de lecciones (HU-T05 #65)', () => {
     await iniciarSesionEnNavegador(page, e.norma);
     await page.goto(rutaDe(e, 0));
     await expect(page.getByText('Página 1 de 12', { exact: true })).toBeVisible();
+    // WCAG 1.4.3 (#185, B1): el ítem activo del temario llega a 4.5:1, también al pasar el mouse.
+    const activo = page
+      .getByRole('navigation', { name: 'Temario del curso' })
+      .locator('[aria-current="page"]');
+    await expect.poll(() => contrasteMinimo(activo)).toBeGreaterThanOrEqual(4.5);
+    const otra = page
+      .getByRole('navigation', { name: 'Temario del curso' })
+      .getByRole('link', { name: /Las 5S en planta/ });
+    await otra.hover();
+    await expect.poll(() => contrasteMinimo(otra)).toBeGreaterThanOrEqual(4.5);
     const siguiente = page.getByRole('button', { name: 'Página siguiente →' });
     for (let n = 2; n <= 11; n += 1) {
       await siguiente.click();

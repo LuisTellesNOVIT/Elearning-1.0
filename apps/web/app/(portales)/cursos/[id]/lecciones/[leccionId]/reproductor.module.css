@@ -104,6 +104,15 @@
   font-size: 0.75rem;
 }
 
+/* Sobre el fondo resaltado el texto secundario da 4.49:1; el azul oscuro llega a 4.5:1 o más
+   (WCAG 1.4.3, #185 B1). */
+.temarioLeccion:hover .temarioTipo,
+.temarioLeccion[aria-current='page'] .temarioTipo,
+.temarioLeccion:hover .punto:not(.puntoCompletado),
+.temarioLeccion[aria-current='page'] .punto:not(.puntoCompletado) {
+  color: var(--color-primario-oscuro);
+}
+
 .cabecera h1,
 .cabecera h2 {
   margin: 0;
