@@ -1,4 +1,4 @@
-// Comando de la semilla (etapa 0, #54, y etapa 1, #164): `pnpm --filter @novit/db semilla`.
+// Comando de la semilla (etapa 0, #54; etapa 1, #164; etapa 2, #192): `pnpm --filter @novit/db semilla`.
 // Usa DATABASE_URL y exige APP_ENTORNO=local o pruebas. Nunca se corre en producción.
 // Corre como el usuario de DATABASE_URL, dueño de las tablas, que no está sujeto a la RLS (#52).
 // También funciona dentro de `aplicarAlcance(tx, CONTEXTO_SISTEMA)` (semilla.integracion.test.ts).
@@ -9,6 +9,7 @@ import { crearClientePrisma } from '../conexion.js';
 import { contenidoMuestraPermitido } from '../contenido-muestra.js';
 import { avisoSuperadminSemilla, cargarSemillaEtapa0, verificarEntornoSemilla } from './semilla.js';
 import { cargarSemillaEtapa1 } from './semilla-etapa-1.js';
+import { cargarSemillaEtapa2 } from './semilla-etapa-2.js';
 
 // Igual que prisma.config.ts: el .env de la raíz si existe. Las variables ya definidas en el entorno
 // tienen prioridad sobre las del archivo.
@@ -23,10 +24,11 @@ async function principal(): Promise<void> {
   }
   const cliente = crearClientePrisma();
   try {
-    const { resumen, etapa1 } = await cliente.$transaction(
+    const { resumen, etapa1, etapa2 } = await cliente.$transaction(
       async (tx) => ({
         resumen: await cargarSemillaEtapa0(tx),
         etapa1: await cargarSemillaEtapa1(tx),
+        etapa2: await cargarSemillaEtapa2(tx),
       }),
       { timeout: 300_000 },
     );
@@ -39,6 +41,11 @@ async function principal(): Promise<void> {
       `Semilla de la etapa 1 cargada: ${etapa1.categorias} categorías, ${etapa1.cursos} cursos «[MUESTRA]» ` +
         `con ${etapa1.lecciones} lecciones y ${etapa1.preguntas} preguntas, ${etapa1.matriculas} matrículas ` +
         `y ${etapa1.intentos} intentos de Empresa Andina.`,
+    );
+    console.log(
+      `Semilla de la etapa 2 cargada: ${etapa2.certificados} certificados, ` +
+        `${etapa2.recertificaciones} recertificaciones, ${etapa2.plantillas} plantillas y ` +
+        `${etapa2.integraciones} integraciones (estados a la fecha de corte 04/12/2026).`,
     );
     // Riesgo documentado de la cuenta superadmin de prueba (#143, B4).
     console.warn(avisoSuperadminSemilla());

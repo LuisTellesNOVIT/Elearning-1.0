@@ -116,7 +116,7 @@ async function datos(tx: Tx): Promise<void> {
   await tx.$executeRawUnsafe(`
     INSERT INTO integracion (tipo, aseguradora_id, activa, config, secretos_cifrados, estado)
     VALUES ('token_2fa', NULL, true, '{}', '\\x00'::bytea, 'conectada')
-    ON CONFLICT (tipo) DO NOTHING`);
+    ON CONFLICT (tipo, aseguradora_id) DO NOTHING`);
 }
 
 describe('Row Level Security por empresa en PostgreSQL 18 (#52)', () => {

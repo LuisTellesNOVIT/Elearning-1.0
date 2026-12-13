@@ -98,6 +98,13 @@ Andina con sus 4 sedes y 14 puestos, los 48 trabajadores del Excel de ejemplo de
 una cuenta por rol de gestión (admin de empresa, supervisor de Planta Lima, admin de aseguradora y
 superadmin). Los cursos, bancos y calificaciones los agregan las etapas 1 y 2.
 
+La etapa 2 (#192) agrega los 168 certificados del Excel (140 vigentes, 14 por vencer y 14 vencidos),
+con códigos fijos en el formato de #27, las 28 matrículas de recertificación sin iniciar, las
+plantillas de mensajes y las filas de integración (desactivadas y sin secretos). Los estados son los
+del Excel a la fecha de corte 04/12/2026; si después corre el job diario de certificados en un
+ambiente, avanzan con la fecha real (RN-CER-04); una nueva carga de la semilla los vuelve a los del
+Excel.
+
 - Se puede correr las veces que quieras: busca cada fila por su clave natural y no duplica nada.
 - Solo corre con `APP_ENTORNO=local` o `pruebas`, y nunca en el despliegue de producción de Vercel.
 - Las contraseñas se guardan solo como hash argon2id. La clave de prueba está en `.env.example`.

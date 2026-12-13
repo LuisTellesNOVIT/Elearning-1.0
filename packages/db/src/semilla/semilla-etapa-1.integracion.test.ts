@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { serializarSemilla } from '../pruebas/semilla.js';
 import {
   aplicarAlcance,
   CONTEXTO_SISTEMA,
@@ -74,6 +75,7 @@ describe('Carga de la semilla de la etapa 1 en PostgreSQL (#164)', () => {
     await expect(
       cliente.$transaction(
         async (tx) => {
+          await serializarSemilla(tx);
           await cargarSemillaEtapa0(tx);
           const antes = await contar(tx);
           const resumen = await cargarSemillaEtapa1(tx);

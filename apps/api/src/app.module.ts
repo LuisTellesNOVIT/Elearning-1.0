@@ -4,14 +4,18 @@ import { AccesoModule } from './acceso/acceso.module.js';
 import { AuditoriaModule } from './auditoria/auditoria.module.js';
 import { BaseDatosModule } from './base-datos/base-datos.module.js';
 import { CatalogoModule } from './cursos/catalogo/catalogo.module.js';
+import { CertificacionModule } from './certificacion/certificacion.module.js';
 import { CONFIGURACION, type Configuracion } from './configuracion/configuracion.js';
 import { EvaluacionModule } from './evaluacion/evaluacion.module.js';
 import { GestionCursosModule } from './cursos/gestion/gestion-cursos.module.js';
 import { InicioModule } from './inicio/inicio.module.js';
 import { InfraestructuraModule } from './infraestructura/infraestructura.module.js';
+import { IntegracionesModule } from './integraciones/integraciones.module.js';
 import { MatriculaModule } from './matricula/matricula.module.js';
+import { NotificacionesModule } from './notificaciones/notificaciones.module.js';
 import { OrganizacionModule } from './organizacion/organizacion.module.js';
 import { ProgresoModule } from './progreso/progreso.module.js';
+import { ReportesModule } from './reportes/reportes.module.js';
 import { ResenasModule } from './resenas/resenas.module.js';
 import { SaludController } from './salud/salud.controller.js';
 import { CifradoModule } from './seguridad/cifrado.module.js';
@@ -47,6 +51,11 @@ export class AppModule {
         InicioModule,
         // HU-A03 (#67): escrituras de cursos, archivos y SCORM.
         GestionCursosModule.registrar(config),
+        // Etapa 2 · Certificar (T-23, #192): módulos del modelo de datos, vacíos hasta sus historias.
+        CertificacionModule,
+        ReportesModule,
+        NotificacionesModule,
+        IntegracionesModule,
       ],
       controllers: [SaludController],
       providers: [

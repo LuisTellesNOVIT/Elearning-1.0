@@ -33,3 +33,5 @@ export * from './cursos-gestion/index.js';
 export * from './evaluacion/evaluacion.js';
 export * from './evaluacion/intento.js';
 export * from './progreso/index.js';
+export * from './certificacion/index.js';
+export * from './reportes/index.js';
