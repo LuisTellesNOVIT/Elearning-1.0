@@ -34,4 +34,16 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-SEG-21',
   // T-14 · Ajustes del acceso (#143): empresa suspendida (RN-ORG-03).
   'CP-ORG-03',
+  // HU-A04 · Banco de preguntas (#68). CP-BAN-03 y CP-BAN-14 esperan a HU-A03 y HU-A05 (publicar el
+  // curso y cambiar la evaluación); CP-BAN-10 a HU-A05 y CP-BAN-13 a HU-T06.
+  'CP-BAN-01',
+  'CP-BAN-02',
+  'CP-BAN-04',
+  'CP-BAN-05',
+  'CP-BAN-06',
+  'CP-BAN-07',
+  'CP-BAN-08',
+  'CP-BAN-09',
+  'CP-BAN-11',
+  'CP-BAN-12',
 ];

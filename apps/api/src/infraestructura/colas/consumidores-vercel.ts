@@ -27,6 +27,9 @@ export const CONSUMIDORES_VERCEL: readonly ConsumidorVercel[] = [
   { tema: 'acceso-recuperacion', reintentarTrasSegundos: 60, entregasMaximas: 5 },
   // RN-SEG-12, decisión #102: depuración diaria de la auditoría, disparada por la programación.
   { tema: 'auditoria-depuracion', reintentarTrasSegundos: 300, entregasMaximas: 5 },
+  // RN-BAN-10 (HU-A04, #68): valida las filas del Excel del banco. En la última entrega fallida la
+  // importación pasa a «fallida» (ENTREGAS_IMPORTACION_BANCO).
+  { tema: 'banco-importacion', reintentarTrasSegundos: 60, entregasMaximas: 3 },
 ];
 
 /**
