@@ -37,7 +37,11 @@ describe('Esquema de la etapa 0 en PostgreSQL 18 (#51)', () => {
   }
 
   /** Comprueba que la sentencia falla con el código de PostgreSQL esperado, sin abortar la transacción. */
-  async function esperaRechazo(tx: Tx, sql: string, codigo: '23505' | '23514'): Promise<void> {
+  async function esperaRechazo(
+    tx: Tx,
+    sql: string,
+    codigo: '23503' | '23505' | '23514',
+  ): Promise<void> {
     await tx.$executeRawUnsafe('SAVEPOINT intento');
     let error: unknown;
     try {
@@ -48,8 +52,11 @@ describe('Esquema de la etapa 0 en PostgreSQL 18 (#51)', () => {
     await tx.$executeRawUnsafe('ROLLBACK TO SAVEPOINT intento');
     expect(error, `debió fallar: ${sql}`).toBeDefined();
     const detalle = JSON.stringify(error, Object.getOwnPropertyNames(error)) + String(error);
-    const patron =
-      codigo === '23505' ? /23505|unique constraint/i : /23514|check constraint|violates check/i;
+    const patron = {
+      '23503': /23503|foreign key|no coincide con la empresa/i,
+      '23505': /23505|unique constraint/i,
+      '23514': /23514|check constraint|violates check/i,
+    }[codigo];
     expect(detalle).toMatch(patron);
   }
 
@@ -82,6 +89,7 @@ describe('Esquema de la etapa 0 en PostgreSQL 18 (#51)', () => {
         /UNIQUE INDEX .* \(empresa_id, tipo_documento, nro_documento\) NULLS NOT DISTINCT$/,
       usuario_empresa_id_email_key:
         /UNIQUE INDEX .* \(empresa_id, email\) NULLS NOT DISTINCT WHERE \(\(pin_hash IS NULL\) AND \(email IS NOT NULL\)\)$/,
+      usuario_id_empresa_id_key: /UNIQUE INDEX .* \(id, empresa_id\)$/,
       token_acceso_token_hash_key: /UNIQUE INDEX .* \(token_hash\)$/,
       token_acceso_usuario_id_tipo_creado_en_idx: /INDEX .* \(usuario_id, tipo, creado_en\)$/,
       sede_empresa_id_nombre_key: /UNIQUE INDEX .* \(empresa_id, lower\(sin_tildes\(/,
@@ -183,7 +191,7 @@ describe('Esquema de la etapa 0 en PostgreSQL 18 (#51)', () => {
       });
     });
 
-    it('RN-USR-01: dos cuentas sin empresa no repiten documento (opción más estricta, P-63 #118)', async () => {
+    it('RN-USR-01: dos cuentas sin empresa no repiten documento (decisión #118)', async () => {
       await enTransaccion(async (tx) => {
         await tx.$executeRawUnsafe(usuario(null, '40123456'));
         await esperaRechazo(tx, usuario(null, '40123456'), '23505');
@@ -254,6 +262,30 @@ describe('Esquema de la etapa 0 en PostgreSQL 18 (#51)', () => {
           WHERE u.nro_documento = '45555555' AND t.tipo = 'invitacion'
             AND t.creado_en > now() - interval '1 hour'`);
         expect(conteo?.total).toBe(2);
+      });
+    });
+
+    it('decisión #115: token_acceso.empresa_id es siempre la empresa de su usuario (FK compuesta y trigger)', async () => {
+      await enTransaccion(async (tx) => {
+        await datosBase(tx);
+        await tx.$executeRawUnsafe(usuario(ANDINA, '46666666'));
+        await tx.$executeRawUnsafe(usuario(null, '46666667'));
+        const token = (documento: string, empresa: string | null, hash: string) => `
+          INSERT INTO token_acceso (usuario_id, empresa_id, tipo, token_hash, expira_en)
+          SELECT id, ${empresa === null ? 'NULL' : `'${empresa}'`}, 'invitacion', '${hash}',
+                 now() + interval '7 days'
+          FROM usuario WHERE nro_documento = '${documento}'`;
+        await tx.$executeRawUnsafe(token('46666666', ANDINA, 'hash-andina'));
+        await tx.$executeRawUnsafe(token('46666667', null, 'hash-sin-empresa'));
+        // Otra empresa, empresa nula para un usuario con empresa y empresa para uno sin empresa.
+        await esperaRechazo(tx, token('46666666', AREQUIPA, 'hash-x1'), '23503');
+        await esperaRechazo(tx, token('46666666', null, 'hash-x2'), '23503');
+        await esperaRechazo(tx, token('46666667', ANDINA, 'hash-x3'), '23503');
+        await esperaRechazo(
+          tx,
+          `UPDATE token_acceso SET empresa_id = NULL WHERE token_hash = 'hash-andina'`,
+          '23503',
+        );
       });
     });
 

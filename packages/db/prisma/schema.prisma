@@ -13,7 +13,7 @@
 // `src/esquema.integracion.test.ts`:
 // - RN-ORG-04: índice único (empresa_id, lower(sin_tildes(nombre))) en sede, area y puesto.
 // - RN-USR-01: el índice único de documento usa NULLS NOT DISTINCT: las cuentas sin empresa tampoco
-//   repiten documento (opción más estricta mientras NOVIT responde P-63, #118).
+//   repiten documento (decisión #118).
 // - Decisión #116: correo único por (empresa_id, email) entre cuentas con contraseña, con
 //   NULLS NOT DISTINCT para las cuentas sin empresa.
 // - Correos siempre en minúscula (convenciones, sección 2): CHECK en usuario.email.
@@ -155,11 +155,11 @@ enum SsoProveedor {
   @@map("sso_proveedor")
 }
 
-/// Decisión #115 (aún no está en 05-enums-y-catalogos.md).
+/// Decisión #115 (aún no está en 05-enums-y-catalogos.md). `solicitud_aprobada` se agrega en otra
+/// migración solo si NOVIT adopta este patrón al cerrar #111 (P-57).
 enum TokenAccesoTipo {
   invitacion
   recuperacion
-  solicitud_aprobada
 
   @@map("token_acceso_tipo")
 }
@@ -349,9 +349,12 @@ model Usuario {
   auditoria            RegistroAuditoria[]
   tokens_acceso        TokenAcceso[]          @relation("TokenDelUsuario")
   tokens_emitidos      TokenAcceso[]          @relation("TokenEmitidoPor")
+  tokens_por_empresa   TokenAcceso[]          @relation("TokenEmpresaDelUsuario")
 
   // RN-USR-01: en SQL se crea con NULLS NOT DISTINCT.
   @@unique([empresa_id, tipo_documento, nro_documento])
+  // Destino de la FK compuesta de token_acceso (decisión #115, revisión de calidad B2).
+  @@unique([id, empresa_id])
   // Decisión #116: en SQL se crea con NULLS NOT DISTINCT.
   @@unique([empresa_id, email], map: "usuario_empresa_id_email_key", where: raw("pin_hash IS NULL AND email IS NOT NULL"))
   @@index([aseguradora_id])
@@ -486,13 +489,15 @@ model SesionAcceso {
   @@map("sesion_acceso")
 }
 
-/// Enlaces de un solo uso: invitación (7 días, RN-USR-05), recuperación de contraseña (1 hora) y
-/// solicitud aprobada (#111). Solo se guarda el hash; emitir uno nuevo anula los anteriores del mismo
+/// Enlaces de un solo uso: invitación (7 días, RN-USR-05) y recuperación de contraseña (1 hora); la
+/// solicitud aprobada depende de #111. Solo se guarda el hash; emitir uno nuevo anula los anteriores del mismo
 /// tipo y usuario, y los reenvíos se cuentan por filas (decisión #115).
 model TokenAcceso {
   id             String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   usuario_id     String          @db.Uuid
-  /// Copia de usuario.empresa_id, para la RLS (#52). Nulo para superadmin y admin_aseguradora.
+  /// Copia de usuario.empresa_id, para la RLS (#52). Nulo para superadmin y admin_aseguradora. La FK
+  /// compuesta (usuario_id, empresa_id) y el trigger `token_acceso_empresa_del_usuario` (SQL) garantizan
+  /// que coincida con la del usuario.
   empresa_id     String?         @db.Uuid
   tipo           TokenAccesoTipo
   /// SHA-256 de un token aleatorio de 256 bits. El token en claro nunca se guarda.
@@ -505,9 +510,11 @@ model TokenAcceso {
   creado_en      DateTime        @default(now()) @db.Timestamptz(6)
   actualizado_en DateTime        @default(now()) @updatedAt @db.Timestamptz(6)
 
-  usuario Usuario  @relation("TokenDelUsuario", fields: [usuario_id], references: [id], onDelete: Restrict)
-  empresa Empresa? @relation(fields: [empresa_id], references: [id], onDelete: Restrict)
-  emisor  Usuario? @relation("TokenEmitidoPor", fields: [emitido_por], references: [id], onDelete: Restrict)
+  usuario               Usuario  @relation("TokenDelUsuario", fields: [usuario_id], references: [id], onDelete: Restrict)
+  /// FK compuesta: si empresa_id no es nulo, es la del usuario. El caso nulo lo cubre el trigger.
+  usuario_de_la_empresa Usuario? @relation("TokenEmpresaDelUsuario", fields: [usuario_id, empresa_id], references: [id, empresa_id], onDelete: Restrict, onUpdate: Cascade, map: "token_acceso_usuario_id_empresa_id_fkey")
+  empresa               Empresa? @relation(fields: [empresa_id], references: [id], onDelete: Restrict)
+  emisor                Usuario? @relation("TokenEmitidoPor", fields: [emitido_por], references: [id], onDelete: Restrict)
 
   /// Contar los reenvíos de la última hora por usuario y tipo (decisión #115).
   @@index([usuario_id, tipo, creado_en])

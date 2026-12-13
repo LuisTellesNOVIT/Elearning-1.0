@@ -58,8 +58,8 @@ export const TABLAS_DE_DECISIONES: Readonly<Record<string, TablaEspecificada>> =
 };
 
 export const ENUMS_DE_DECISIONES: Readonly<Record<string, readonly string[]>> = {
-  // Decisión #115.
-  token_acceso_tipo: ['invitacion', 'recuperacion', 'solicitud_aprobada'],
+  // Decisión #115. `solicitud_aprobada` llega en otra migración solo si NOVIT lo adopta al cerrar #111.
+  token_acceso_tipo: ['invitacion', 'recuperacion'],
 };
 
 /**

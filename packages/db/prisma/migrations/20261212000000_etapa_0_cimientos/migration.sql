@@ -55,7 +55,7 @@ CREATE TYPE "integracion_estado" AS ENUM ('conectada', 'requiere_revision', 'des
 CREATE TYPE "sso_proveedor" AS ENUM ('microsoft', 'google');
 
 -- CreateEnum
-CREATE TYPE "token_acceso_tipo" AS ENUM ('invitacion', 'recuperacion', 'solicitud_aprobada');
+CREATE TYPE "token_acceso_tipo" AS ENUM ('invitacion', 'recuperacion');
 
 -- CreateTable
 CREATE TABLE "aseguradora" (
@@ -394,10 +394,13 @@ CREATE INDEX "usuario_celular_idx" ON "usuario"("celular");
 CREATE INDEX "usuario_estado_idx" ON "usuario"("estado");
 
 -- CreateIndex
--- RN-USR-01, decisión #4: único por empresa y tipo de documento. NULLS NOT DISTINCT hace que las
--- cuentas sin empresa (superadmin, admin_aseguradora) tampoco repitan documento: es la opción más
--- estricta mientras NOVIT responde P-63 (#118).
+-- RN-USR-01, decisiones #4 y #118: único por empresa y tipo de documento. NULLS NOT DISTINCT hace que
+-- las cuentas sin empresa (superadmin, admin_aseguradora) tampoco repitan documento entre ellas.
 CREATE UNIQUE INDEX "usuario_empresa_id_tipo_documento_nro_documento_key" ON "usuario"("empresa_id", "tipo_documento", "nro_documento") NULLS NOT DISTINCT;
+
+-- CreateIndex
+-- Destino de la FK compuesta de token_acceso (usuario_id, empresa_id).
+CREATE UNIQUE INDEX "usuario_id_empresa_id_key" ON "usuario"("id", "empresa_id");
 
 -- CreateIndex
 -- Decisiones #5, #110 y #116: el correo es único dentro de cada empresa entre las cuentas que ingresan
@@ -539,6 +542,9 @@ ALTER TABLE "sesion_acceso" ADD CONSTRAINT "sesion_acceso_usuario_id_fkey" FOREI
 ALTER TABLE "token_acceso" ADD CONSTRAINT "token_acceso_usuario_id_fkey" FOREIGN KEY ("usuario_id") REFERENCES "usuario"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
+ALTER TABLE "token_acceso" ADD CONSTRAINT "token_acceso_usuario_id_empresa_id_fkey" FOREIGN KEY ("usuario_id", "empresa_id") REFERENCES "usuario"("id", "empresa_id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "token_acceso" ADD CONSTRAINT "token_acceso_empresa_id_fkey" FOREIGN KEY ("empresa_id") REFERENCES "empresa"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
@@ -571,6 +577,29 @@ CREATE UNIQUE INDEX "puesto_empresa_id_nombre_key" ON "puesto"("empresa_id", low
 
 -- Convenciones (sección 2): los correos se guardan siempre en minúscula.
 ALTER TABLE "usuario" ADD CONSTRAINT "usuario_email_minuscula" CHECK ("email" = lower("email"));
+
+-- Decisión #115: token_acceso.empresa_id es una copia de usuario.empresa_id para la RLS (#52). La FK
+-- compuesta (usuario_id, empresa_id) la valida cuando no es nula; este trigger cubre el caso nulo
+-- (un token sin empresa para un usuario que sí la tiene, o al revés). Si la RLS de #52 oculta el
+-- usuario, la consulta no lo encuentra y el trigger rechaza el token: falla cerrado.
+CREATE FUNCTION "public"."token_acceso_empresa_del_usuario"() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM "public"."usuario" u
+        WHERE u."id" = NEW."usuario_id" AND u."empresa_id" IS NOT DISTINCT FROM NEW."empresa_id"
+    ) THEN
+        RAISE EXCEPTION 'token_acceso.empresa_id no coincide con la empresa del usuario %', NEW."usuario_id"
+            USING ERRCODE = '23503';
+    END IF;
+    RETURN NEW;
+END
+$$;
+
+CREATE TRIGGER "token_acceso_empresa_del_usuario"
+    BEFORE INSERT OR UPDATE OF "usuario_id", "empresa_id" ON "token_acceso"
+    FOR EACH ROW EXECUTE FUNCTION "public"."token_acceso_empresa_del_usuario"();
 
 -- Roles del sistema (05-enums-y-catalogos.md, sección 1). Sin roles personalizados (decisión #6).
 INSERT INTO "rol" ("clave", "nombre", "es_sistema") VALUES
