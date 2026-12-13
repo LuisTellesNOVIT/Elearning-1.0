@@ -1,0 +1,8 @@
+/* Marco del contenido SCORM aislado (HU-T05 #65, T-19 #184). */
+.scorm {
+  width: 100%;
+  min-height: 70vh;
+  background: #fff;
+  border: 1px solid var(--color-borde);
+  border-radius: 14px;
+}

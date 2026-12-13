@@ -12,7 +12,7 @@ import { LeccionEnlace, LeccionTexto, MaterialesLeccion } from './contenidos';
 import { NotasLeccion } from './notas-leccion';
 import { type ControlVideo, ReproductorVideo } from './reproductor-video';
 import { VisorPdf } from './visor-pdf';
-import { VisorScorm } from './visor-scorm';
+import { VisorScorm } from '../../../../../../components/visor-scorm';
 import { type Perfil, PortalConSesion } from '../../../../../../components/portal-con-sesion';
 import {
   type CursoDetalle,

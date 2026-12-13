@@ -5,11 +5,22 @@ import { Test } from '@nestjs/testing';
 import { crearClientePrisma, MENSAJE_CONTENIDO_MUESTRA, type PrismaClient } from '@novit/db';
 import JSZip from 'jszip';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { configurarAplicacion } from '../src/aplicacion.js';
 import { AppModule } from '../src/app.module.js';
 import { ENTORNO_MUESTRA } from '../src/cursos/gestion/cursos-gestion.service.js';
 import { MENSAJES_ESTRUCTURA } from '../src/cursos/gestion/estructura.service.js';
+import {
+  ENTREGAS_SCORM,
+  MENSAJES_RECURSOS,
+  RecursosService,
+  TEMA_TRANSCODIFICACION,
+} from '../src/cursos/gestion/recursos.service.js';
+import {
+  ALMACEN_ARCHIVOS,
+  type AlmacenArchivos,
+} from '../src/infraestructura/archivos/almacen-archivos.js';
+import { SERVICIO_COLAS, type ServicioColas } from '../src/infraestructura/colas/servicio-colas.js';
 import { crearEscenario, type Escenario } from './escenario.js';
 import { CABECERA_USUARIO_PRUEBA, configuracionDePrueba, tokenDesdeBase } from './utilidades.js';
 
@@ -77,10 +88,30 @@ const MANIFIESTO_12 = `<?xml version="1.0"?>
   <resources><resource identifier="r1" type="webcontent" adlcp:scormtype="sco" href="contenido/index.html"/></resources>
 </manifest>`;
 
-async function zip(archivos: Record<string, string>): Promise<Buffer> {
+async function zip(archivos: Record<string, string | Buffer>): Promise<Buffer> {
   const z = new JSZip();
   for (const [nombre, texto] of Object.entries(archivos)) z.file(nombre, texto);
-  return z.generateAsync({ type: 'nodebuffer' });
+  return z.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
+}
+
+/**
+ * Daña los datos comprimidos de `nombre` dentro del ZIP: el primer byte del flujo DEFLATE pasa a
+ * 0xFF (bloque de tipo reservado), así el ZIP abre pero ese archivo no se puede descomprimir.
+ */
+function danarEntrada(z: Buffer, nombre: string): Buffer {
+  const copia = Buffer.from(z);
+  const firma = Buffer.from('PK\x03\x04', 'latin1');
+  let i = copia.indexOf(firma);
+  while (i !== -1) {
+    const largoNombre = copia.readUInt16LE(i + 26);
+    const largoExtra = copia.readUInt16LE(i + 28);
+    if (copia.toString('utf8', i + 30, i + 30 + largoNombre) === nombre) {
+      copia[i + 30 + largoNombre + largoExtra] = 0xff;
+      return copia;
+    }
+    i = copia.indexOf(firma, i + 4);
+  }
+  throw new Error(`El ZIP no tiene «${nombre}».`);
 }
 
 const codigoAleatorio = (prefijo: string) =>
@@ -114,6 +145,10 @@ describe('HU-A03 · Cursos, editor y SCORM (#67)', () => {
   afterAll(async () => {
     await app.close();
     await bd.$disconnect();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   const como = (usuarioId: string, s: Servidor = servidor) => {
@@ -862,15 +897,159 @@ describe('HU-A03 · Cursos, editor y SCORM (#67)', () => {
       punto_entrada: 'contenido/index.html',
     });
 
-    // El contenido se sirve desde el mismo origen con la firma en la ruta.
+    // El contenido se sirve con la firma en la ruta, aislado (T-19 #184, A1 de #94): CSP sandbox
+    // sin allow-same-origin y el entorno SCORM al inicio de la página.
     const contenido = await request(servidor).get(paquete.url_vista_previa as string);
     expect(contenido.status).toBe(200);
-    expect(contenido.text).toBe('<h1>Altura</h1>');
+    expect(contenido.text).toMatch(
+      /^<script src="\/v1\/scorm-contenido\/entorno\.js\?v=[0-9a-f]{12}"><\/script><h1>Altura<\/h1>$/,
+    );
+    expect(contenido.headers['content-security-policy']).toMatch(
+      /^sandbox allow-scripts allow-forms; frame-ancestors 'self' /,
+    );
+    expect(contenido.headers['content-security-policy']).not.toContain('allow-same-origin');
+    expect(contenido.headers['access-control-allow-origin']).toBe('*');
+    expect(contenido.headers['access-control-allow-credentials']).toBeUndefined();
+    const entorno = await request(servidor).get('/v1/scorm-contenido/entorno.js');
+    expect(entorno.status).toBe(200);
+    expect(entorno.headers['content-type']).toBe('text/javascript; charset=utf-8');
+    expect(entorno.text).toContain('API_1484_11');
     const alterada = (paquete.url_vista_previa as string).replace(
       /\/[^/]+\/contenido\//,
       '/firma-falsa/contenido/',
     );
     expect((await request(servidor).get(alterada)).status).toBe(410);
+  });
+
+  // ── T-19 (#184): procesamiento SCORM endurecido (M1, M2 y B5 de #94) ──────
+
+  /** Sube el ZIP, lo registra como SCORM y espera a que la cola en memoria lo procese. */
+  const registrarScorm = async (cursoId: string, nombre: string, contenido: Buffer) => {
+    const s = await subir(
+      e.usuarios.adminAndina,
+      cursoId,
+      'scorm',
+      nombre,
+      'application/zip',
+      contenido,
+    );
+    expect(s.confirmado?.status).toBe(200);
+    const recursoId = s.pedido.body.recurso.id as string;
+    const r = await como(e.usuarios.adminAndina).post('/scorm', { recurso_id: recursoId });
+    expect(r.status).toBe(201);
+    const leer = () => bd.paqueteScorm.findFirstOrThrow({ where: { recurso_id: recursoId } });
+    await expect
+      .poll(async () => (await leer()).estado, { timeout: 20_000 })
+      .not.toBe('procesando');
+    return leer();
+  };
+
+  it('M1 (#94): un ZIP «bomba» se corta al descomprimir por partes, sin inflarlo en memoria (RN-CUR-06, CP-CUR-14)', async () => {
+    const curso = await crearCurso(e.usuarios.adminAndina);
+    // 300 MB de ceros comprimidos en unos 300 KB: pasa la razón de compresión (100 veces el ZIP).
+    const bomba = await zip({
+      'imsmanifest.xml': MANIFIESTO_12,
+      'contenido/index.html': '<h1>Altura</h1>',
+      'contenido/relleno.bin': Buffer.alloc(300 * MB),
+    });
+    expect(bomba.length).toBeLessThan(2 * MB);
+    let pico = 0;
+    const medir = setInterval(() => {
+      pico = Math.max(pico, process.memoryUsage().rss);
+    }, 5);
+    const antes = process.memoryUsage().rss;
+    const paquete = await registrarScorm(curso.id, 'bomba.zip', bomba);
+    clearInterval(medir);
+    expect(paquete).toMatchObject({ estado: 'error', error: MENSAJES_RECURSOS.scormDescomprimido });
+    // Antes se inflaba el archivo entero (300 MB más); ahora se corta pasados ~20 MB.
+    expect((pico - antes) / MB).toBeLessThan(150);
+
+    // Más de 10,000 archivos: también se rechaza.
+    const muchos: Record<string, string> = { 'imsmanifest.xml': MANIFIESTO_12 };
+    muchos['contenido/index.html'] = '<h1>Altura</h1>';
+    for (let i = 0; i < 10_000; i++) muchos[`contenido/p${String(i)}.txt`] = '';
+    const muchosArchivos = await registrarScorm(curso.id, 'muchos.zip', await zip(muchos));
+    expect(muchosArchivos).toMatchObject({
+      estado: 'error',
+      error: MENSAJES_RECURSOS.scormDescomprimido,
+    });
+  }, 120_000);
+
+  it('M2 (#94): un archivo dañado dentro del ZIP deja el paquete en «error» con el motivo (CP-CUR-14)', async () => {
+    const curso = await crearCurso(e.usuarios.adminAndina);
+    const sano = await zip({
+      'imsmanifest.xml': MANIFIESTO_12,
+      'contenido/index.html': '<h1>Trabajos en altura</h1>'.repeat(50),
+    });
+    const paquete = await registrarScorm(
+      curso.id,
+      'danado.zip',
+      danarEntrada(sano, 'contenido/index.html'),
+    );
+    expect(paquete).toMatchObject({ estado: 'error', error: 'El archivo no es un ZIP válido.' });
+  });
+
+  it('M2 (#94): si el almacenamiento falla, se reintenta y en la última entrega queda en «error»', async () => {
+    const curso = await crearCurso(e.usuarios.adminAndina);
+    const s = await subir(
+      e.usuarios.adminAndina,
+      curso.id,
+      'scorm',
+      'altura.zip',
+      'application/zip',
+      await zip({ 'imsmanifest.xml': MANIFIESTO_12, 'contenido/index.html': '<h1>Altura</h1>' }),
+    );
+    const recurso = s.pedido.body.recurso.id as string;
+    // Paquete en «procesando» sin pasar por la cola, para entregar a mano.
+    const paquete = await bd.paqueteScorm.create({
+      data: { recurso_id: recurso, version_scorm: 'v1_2', punto_entrada: '', estado: 'procesando' },
+    });
+    const almacen = app.get<AlmacenArchivos>(ALMACEN_ARCHIVOS);
+    vi.spyOn(almacen, 'guardar').mockRejectedValue(new Error('Almacenamiento no disponible'));
+    const servicio = app.get(RecursosService);
+    const estado = async () => bd.paqueteScorm.findUniqueOrThrow({ where: { id: paquete.id } });
+
+    await expect(servicio.procesarScorm(paquete.id, { intento: 1 })).rejects.toThrow(
+      'Almacenamiento no disponible',
+    );
+    expect(await estado()).toMatchObject({ estado: 'procesando', error: null });
+    await expect(
+      servicio.procesarScorm(paquete.id, { intento: ENTREGAS_SCORM }),
+    ).resolves.toBeUndefined();
+    expect(await estado()).toMatchObject({
+      estado: 'error',
+      error: MENSAJES_RECURSOS.scormEncolar,
+    });
+  });
+
+  it('B5 (#94): si no se puede encolar la transcodificación, la confirmación del video se deshace (#149)', async () => {
+    const curso = await crearCurso(e.usuarios.adminAndina);
+    const colas = app.get<ServicioColas>(SERVICIO_COLAS);
+    const encolar = colas.encolar.bind(colas);
+    vi.spyOn(colas, 'encolar').mockImplementation((tema, carga, opciones) =>
+      tema === TEMA_TRANSCODIFICACION
+        ? Promise.reject(new Error('Cola no disponible'))
+        : encolar(tema, carga, opciones),
+    );
+    const admin = como(e.usuarios.adminAndina);
+    const contenido = Buffer.from('video de prueba');
+    const pedido = await admin.post('/recursos/subidas', {
+      curso_id: curso.id,
+      tipo: 'video',
+      nombre: 'charla.mp4',
+      mime: 'video/mp4',
+      bytes: contenido.length,
+    });
+    expect(pedido.status).toBe(201);
+    const id = pedido.body.recurso.id as string;
+    const { s3_key: clave } = await bd.recurso.findUniqueOrThrow({ where: { id } });
+    const subida = pedido.body.subida as { url: string; encabezados: Record<string, string> };
+    await request(servidor).put(subida.url).set(subida.encabezados).send(contenido).expect(204);
+    const confirmado = await admin.post(`/recursos/${id}/confirmar`);
+    expect(confirmado.status).toBe(500);
+    // Se deshizo: ni el recurso ni su archivo quedan (antes quedaba confirmado y sin transcodificar).
+    expect(await bd.recurso.findUnique({ where: { id } })).toBeNull();
+    expect(await app.get<AlmacenArchivos>(ALMACEN_ARCHIVOS).leer(clave)).toBeNull();
   });
 
   // ── Subtítulos (P-81) ─────────────────────────────────────────────────────

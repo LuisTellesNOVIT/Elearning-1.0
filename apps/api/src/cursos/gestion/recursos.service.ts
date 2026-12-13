@@ -19,7 +19,12 @@ import {
   ALMACEN_ARCHIVOS,
   type AlmacenArchivos,
 } from '../../infraestructura/archivos/almacen-archivos.js';
-import { SERVICIO_COLAS, type ServicioColas } from '../../infraestructura/colas/servicio-colas.js';
+import { CONSUMIDORES_VERCEL } from '../../infraestructura/colas/consumidores-vercel.js';
+import {
+  type MetadatosTrabajo,
+  SERVICIO_COLAS,
+  type ServicioColas,
+} from '../../infraestructura/colas/servicio-colas.js';
 import { noEncontrado } from '../../seguridad/alcance.js';
 import type { AlcanceSolicitud } from '../../seguridad/sesion.js';
 import { cursoParaEditar, INCLUIR_RECURSO, recursoParaEditar, respuestaRecurso } from './apoyo.js';
@@ -51,9 +56,72 @@ interface CargaTranscodificacion {
 }
 
 const MB = 1024 * 1024;
-/** Protección contra ZIP «bomba»: archivos y bytes descomprimidos como máximo. */
-const MAXIMO_ARCHIVOS_ZIP = 10_000;
-const MAXIMO_DESCOMPRIMIDO = 2 * 1024 * MB;
+/**
+ * Protección contra ZIP «bomba» (M1 de #94, T-19 #184). Cada archivo se descomprime por partes y se
+ * corta en cuanto pasa de un límite, sin inflarlo entero en memoria:
+ * - cantidad de archivos;
+ * - bytes de un archivo (el ZIP pesa hasta 500 MB, RN-CUR-06) y del manifiesto;
+ * - bytes de todo el paquete: 2 GB, y no más de 100 veces lo que pesa el ZIP (razón de compresión),
+ *   con un mínimo de 10 MB para los paquetes pequeños.
+ */
+export const LIMITES_ZIP_SCORM = {
+  archivos: 10_000,
+  porArchivo: 500 * MB,
+  manifiesto: 5 * MB,
+  total: 2 * 1024 * MB,
+  razon: 100,
+  minimoTotal: 10 * MB,
+} as const;
+
+/** Entregas del procesamiento SCORM; en la última, el paquete pasa a «error» (M2 de #94). */
+export const ENTREGAS_SCORM =
+  CONSUMIDORES_VERCEL.find((c) => c.tema === TEMA_SCORM)?.entregasMaximas ?? 3;
+
+/** El ZIP no se pudo leer o descomprimir: no sirve reintentarlo. */
+class ZipDanado extends Error {}
+
+/** `internalStream` de JSZip: existe en su API pública, pero sus tipos no lo declaran. */
+type EntradaConFlujo = JSZip.JSZipObject & {
+  internalStream(tipo: 'uint8array'): JSZip.JSZipStreamHelper<Uint8Array>;
+};
+
+/**
+ * Lee una entrada del ZIP por partes (stream de JSZip). Devuelve `null` si pasa de `maximo` bytes:
+ * detiene la descompresión y descarta lo leído. Si el contenido está dañado, rechaza con
+ * `ZipDanado`.
+ */
+function leerEntrada(f: JSZip.JSZipObject, maximo: number): Promise<Buffer | null> {
+  return new Promise((resolver, rechazar) => {
+    const partes: Uint8Array[] = [];
+    let bytes = 0;
+    let terminado = false;
+    const flujo = (f as EntradaConFlujo).internalStream('uint8array');
+    flujo
+      .on('data', (parte) => {
+        if (terminado) return;
+        bytes += parte.length;
+        if (bytes > maximo) {
+          terminado = true;
+          flujo.pause();
+          partes.length = 0;
+          resolver(null);
+          return;
+        }
+        partes.push(parte);
+      })
+      .on('error', () => {
+        if (terminado) return;
+        terminado = true;
+        rechazar(new ZipDanado());
+      })
+      .on('end', () => {
+        if (terminado) return;
+        terminado = true;
+        resolver(Buffer.concat(partes, bytes));
+      })
+      .resume();
+  });
+}
 
 /** Propuestos en la pregunta de HU-A03. */
 export const MENSAJES_RECURSOS = {
@@ -109,7 +177,9 @@ export class RecursosService implements OnModuleInit {
   ) {}
 
   onModuleInit(): void {
-    this.colas.registrarProcesador<CargaScorm>(TEMA_SCORM, (c) => this.procesarScorm(c.paquete_id));
+    this.colas.registrarProcesador<CargaScorm>(TEMA_SCORM, (c, meta) =>
+      this.procesarScorm(c.paquete_id, meta),
+    );
     this.colas.registrarProcesador<CargaTranscodificacion>(TEMA_TRANSCODIFICACION, (c) =>
       this.transcodificar(c.recurso_id),
     );
@@ -185,12 +255,21 @@ export class RecursosService implements OnModuleInit {
       }),
     );
     if (recurso.tipo === 'video') {
-      await this.colas.encolar(
-        TEMA_TRANSCODIFICACION,
-        { recurso_id: id } satisfies CargaTranscodificacion,
-        {
-          claveIdempotencia: `transcodificar-${id}`,
+      // B5 de #94: si no se puede encolar, se deshace la confirmación (el recurso y su archivo, si
+      // nada lo usa todavía) para que no quede un video que nunca se transcodifica (#149).
+      await encolarTrasConfirmar(
+        () =>
+          this.colas.encolar(
+            TEMA_TRANSCODIFICACION,
+            { recurso_id: id } satisfies CargaTranscodificacion,
+            { claveIdempotencia: `transcodificar-${id}` },
+          ),
+        async () => {
+          await this.bd.conAlcance(alcance, (tx) => tx.recurso.delete({ where: { id } }));
+          await this.almacen.eliminar(recurso.s3_key);
         },
+        this.logger,
+        `la transcodificación del video ${id}`,
       );
     }
     return respuestaRecurso(actualizado, this.vista);
@@ -273,16 +352,30 @@ export class RecursosService implements OnModuleInit {
 
   /**
    * Procesa el paquete (cola): lee el ZIP, valida imsmanifest.xml (versión y punto de entrada) y
-   * deja los archivos en `scorm/<paquete>/…` para servirlos desde el mismo origen. Sin manifiesto,
-   * xAPI o ZIP dañado: estado «error» con el motivo (CP-CUR-14). Idempotente: si ya no está
-   * «procesando», no hace nada.
+   * deja los archivos en `scorm/<paquete>/…`. Sin manifiesto, xAPI, ZIP dañado o demasiado grande al
+   * descomprimirlo: estado «error» con el motivo (CP-CUR-14). Si falla otra cosa (el almacenamiento,
+   * la base), la cola lo reintenta; en la última entrega queda en «error» y no en «procesando» para
+   * siempre (M2 de #94). Idempotente: si ya no está «procesando», no hace nada.
    */
-  async procesarScorm(paqueteId: string): Promise<void> {
+  async procesarScorm(
+    paqueteId: string,
+    meta: Pick<MetadatosTrabajo, 'intento'> = { intento: ENTREGAS_SCORM },
+  ): Promise<void> {
     const paquete = await this.bd.conSistema((tx) =>
       tx.paqueteScorm.findUnique({ where: { id: paqueteId }, include: { recurso: true } }),
     );
     if (paquete?.estado !== 'procesando') return;
-    const resultado = await this.leerZip(paquete.recurso.s3_key, paqueteId);
+    let resultado: Awaited<ReturnType<RecursosService['leerZip']>>;
+    try {
+      resultado = await this.leerZip(paquete.recurso.s3_key, paqueteId);
+    } catch (error) {
+      this.logger.error(
+        `No se pudo procesar el paquete SCORM ${paqueteId} (entrega ${String(meta.intento)} de ${String(ENTREGAS_SCORM)}).`,
+        error instanceof Error ? error.stack : String(error),
+      );
+      if (meta.intento < ENTREGAS_SCORM) throw error;
+      resultado = { ok: false, error: MENSAJES_RECURSOS.scormEncolar };
+    }
     await this.bd.conSistema((tx) =>
       tx.paqueteScorm.update({
         where: { id: paqueteId },
@@ -306,32 +399,48 @@ export class RecursosService implements OnModuleInit {
   > {
     const contenido = await this.almacen.leer(clave);
     if (contenido === null) return { ok: false, error: MENSAJES_RECURSOS.sinSubir };
+    const grande = { ok: false, error: MENSAJES_RECURSOS.scormDescomprimido } as const;
+    const danado = { ok: false, error: MENSAJES_SCORM.zipInvalido } as const;
     let zip: JSZip;
     try {
       zip = await JSZip.loadAsync(contenido);
     } catch {
-      return { ok: false, error: MENSAJES_SCORM.zipInvalido };
+      return danado;
     }
     const archivos = Object.values(zip.files).filter((f) => !f.dir);
-    if (archivos.length > MAXIMO_ARCHIVOS_ZIP)
-      return { ok: false, error: MENSAJES_RECURSOS.scormDescomprimido };
-    const manifiesto = archivos.find((f) => f.name.toLowerCase() === 'imsmanifest.xml');
-    const leido = leerPaqueteScorm(
-      archivos.map((f) => f.name),
-      manifiesto === undefined ? null : await manifiesto.async('string'),
-    );
-    if (!leido.ok) return { ok: false, error: leido.error.mensaje };
-    let total = 0;
-    for (const f of archivos) {
-      const ruta = normalizarRuta(f.name);
-      if (ruta === '') continue;
-      const datos = await f.async('uint8array');
-      total += datos.length;
-      if (total > MAXIMO_DESCOMPRIMIDO)
-        return { ok: false, error: MENSAJES_RECURSOS.scormDescomprimido };
-      await this.almacen.guardar(claveArchivoPaquete(paqueteId, ruta), datos, tipoDeArchivo(ruta));
+    const L = LIMITES_ZIP_SCORM;
+    if (archivos.length > L.archivos) return grande;
+    const limiteTotal = Math.min(L.total, Math.max(L.minimoTotal, contenido.length * L.razon));
+    try {
+      const manifiesto = archivos.find((f) => f.name.toLowerCase() === 'imsmanifest.xml');
+      const xml =
+        manifiesto === undefined
+          ? null
+          : await leerEntrada(manifiesto, Math.min(L.manifiesto, limiteTotal));
+      if (manifiesto !== undefined && xml === null) return grande;
+      const leido = leerPaqueteScorm(
+        archivos.map((f) => f.name),
+        xml === null ? null : xml.toString('utf8'),
+      );
+      if (!leido.ok) return { ok: false, error: leido.error.mensaje };
+      let total = 0;
+      for (const f of archivos) {
+        const ruta = normalizarRuta(f.name);
+        if (ruta === '') continue;
+        const datos = await leerEntrada(f, Math.min(L.porArchivo, limiteTotal - total));
+        if (datos === null) return grande;
+        total += datos.length;
+        await this.almacen.guardar(
+          claveArchivoPaquete(paqueteId, ruta),
+          datos,
+          tipoDeArchivo(ruta),
+        );
+      }
+      return { ok: true, ...leido.valor };
+    } catch (error) {
+      if (error instanceof ZipDanado) return danado;
+      throw error;
     }
-    return { ok: true, ...leido.valor };
   }
 
   // ── Transcodificación (RN-CUR-07, #161) ───────────────────────────────────
