@@ -341,7 +341,7 @@ describe('RN-CUR-05 · versión nueva', () => {
 
   it('CP-CUR-06: 3 de 10 lecciones completadas = 30 %', () => {
     expect(avanceRecalculado(10, 3)).toBe(30);
-    expect(avanceRecalculado(7, 3)).toBe(42.86);
+    expect(avanceRecalculado(7, 3)).toBe(43);
     expect(avanceRecalculado(0, 0)).toBe(0);
   });
 });

@@ -1,3 +1,4 @@
+import type { EstadoCurso } from '../matricula/matricula.js';
 import { exito, fallo, type Resultado } from '../resultado.js';
 
 /**
@@ -7,8 +8,6 @@ import { exito, fallo, type Resultado } from '../resultado.js';
  * Los mensajes que la especificación no fija están marcados «propuesto»: los recoge la pregunta
  * funcional de HU-A03 y se ajustan si NOVIT elige otro texto.
  */
-
-export type EstadoCurso = 'borrador' | 'publicado' | 'archivado';
 
 // ── RN-CUR-01 · Título ──────────────────────────────────────────────────────
 

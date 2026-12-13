@@ -1,0 +1,236 @@
+'use client';
+/**
+ * Mis cursos (HU-T03, #63; DF §4): las matrículas del trabajador con su avance entero (RN-PRO-03),
+ * el estado visible de RN-CER-07 (decisión #29) y la marca «Obligatorio» (#154). No muestra las
+ * cerradas (#10). Búsqueda, categoría, obligatoriedad y pestañas por estado filtran en el navegador.
+ */
+import { Alerta, BarraProgreso, Etiqueta } from '@novit/ui';
+import Link from 'next/link';
+import { useEffect, useId, useMemo, useState } from 'react';
+import estilos from '../../../components/cursos.module.css';
+import { PortalConSesion } from '../../../components/portal-con-sesion';
+import { IconoBuscar, TarjetaCurso } from '../../../components/tarjeta-curso';
+import {
+  accionMatricula,
+  type CodigoEstadoVisible,
+  duracion,
+  fechaCorta,
+  fechaLima,
+  type MiMatricula,
+  misMatriculas,
+  tonoEstado,
+} from '../../../lib/cursos';
+
+const PESTANAS: { id: 'todos' | CodigoEstadoVisible; etiqueta: string }[] = [
+  { id: 'todos', etiqueta: 'Todos' },
+  { id: 'en_curso', etiqueta: 'En curso' },
+  { id: 'no_iniciado', etiqueta: 'No iniciado' },
+  { id: 'desaprobado', etiqueta: 'Desaprobado' },
+  { id: 'aprobado', etiqueta: 'Aprobado' },
+  { id: 'vencido', etiqueta: 'Vencido' },
+];
+
+const sinTildes = (t: string) =>
+  t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
+
+export function PantallaMisCursos() {
+  return (
+    <PortalConSesion portal="trabajador" titulo="Mis cursos">
+      {() => <MisCursos />}
+    </PortalConSesion>
+  );
+}
+
+function MisCursos() {
+  const [datos, setDatos] = useState<MiMatricula[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busqueda, setBusqueda] = useState('');
+  const [categoria, setCategoria] = useState('');
+  const [soloObligatorios, setSoloObligatorios] = useState(false);
+  const [pestana, setPestana] = useState<(typeof PESTANAS)[number]['id']>('todos');
+  const idBusqueda = useId();
+  const idCategoria = useId();
+  const idObligatorios = useId();
+
+  useEffect(() => {
+    let vigente = true;
+    void misMatriculas().then((r) => {
+      if (!vigente) return;
+      if (r.ok) setDatos(r.datos.datos);
+      else setError(r.error.mensaje);
+    });
+    return () => {
+      vigente = false;
+    };
+  }, []);
+
+  const categorias = useMemo(() => {
+    const mapa = new Map((datos ?? []).map((m) => [m.curso.categoria.id, m.curso.categoria]));
+    return [...mapa.values()].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+  }, [datos]);
+
+  // Búsqueda, categoría y obligatoriedad; las pestañas cuentan sobre este resultado.
+  const filtrados = useMemo(() => {
+    const q = sinTildes(busqueda);
+    return (datos ?? []).filter(
+      (m) =>
+        (q === '' || sinTildes(`${m.curso.titulo} ${m.curso.codigo}`).includes(q)) &&
+        (categoria === '' || m.curso.categoria.id === categoria) &&
+        (!soloObligatorios || m.obligatorio),
+    );
+  }, [datos, busqueda, categoria, soloObligatorios]);
+
+  const visibles = filtrados.filter(
+    (m) => pestana === 'todos' || m.estado_visible.codigo === pestana,
+  );
+
+  if (error) return <Alerta tono="error">{error}</Alerta>;
+  if (datos === null) {
+    return (
+      <p role="status" aria-busy="true">
+        Cargando tus cursos…
+      </p>
+    );
+  }
+  if (datos.length === 0) {
+    return (
+      <div className={estilos.vacio}>
+        <p className={estilos.vacioTitulo}>Aún no tienes cursos.</p>
+        <p>
+          Revisa el <Link href="/catalogo">catálogo</Link> para inscribirte.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className={estilos.pantalla}>
+      <div className={estilos.filtrosFila}>
+        <div className={estilos.busqueda}>
+          <IconoBuscar />
+          <label htmlFor={idBusqueda} className={estilos.oculto}>
+            Buscar en mis cursos
+          </label>
+          <input
+            id={idBusqueda}
+            type="search"
+            value={busqueda}
+            onChange={(e) => {
+              setBusqueda(e.target.value);
+            }}
+            placeholder="Buscar en mis cursos…"
+          />
+        </div>
+        <label htmlFor={idCategoria} className={estilos.oculto}>
+          Categoría
+        </label>
+        <select
+          id={idCategoria}
+          className={estilos.selector}
+          value={categoria}
+          onChange={(e) => {
+            setCategoria(e.target.value);
+          }}
+        >
+          <option value="">Todas las categorías</option>
+          {categorias.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.nombre}
+            </option>
+          ))}
+        </select>
+        <label htmlFor={idObligatorios} className={estilos.oculto}>
+          Obligatoriedad
+        </label>
+        <select
+          id={idObligatorios}
+          className={estilos.selector}
+          value={soloObligatorios ? 'si' : ''}
+          onChange={(e) => {
+            setSoloObligatorios(e.target.value === 'si');
+          }}
+        >
+          <option value="">Obligatorios y opcionales</option>
+          <option value="si">Solo obligatorios</option>
+        </select>
+      </div>
+
+      <ul className={estilos.pestanas} aria-label="Estado de los cursos">
+        {PESTANAS.map((p) => {
+          const n =
+            p.id === 'todos'
+              ? filtrados.length
+              : filtrados.filter((m) => m.estado_visible.codigo === p.id).length;
+          return (
+            <li key={p.id}>
+              <button
+                type="button"
+                className={estilos.pestana}
+                aria-pressed={pestana === p.id}
+                onClick={() => {
+                  setPestana(p.id);
+                }}
+              >
+                {p.etiqueta} · {n}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+
+      <p className={estilos.oculto} role="status">
+        {visibles.length === 1 ? '1 curso' : `${visibles.length} cursos`}
+      </p>
+
+      {visibles.length === 0 ? (
+        <div className={estilos.vacio}>
+          <p className={estilos.vacioTitulo}>Sin resultados</p>
+          <p>Prueba con otra palabra o quita filtros.</p>
+        </div>
+      ) : (
+        <ul className={estilos.grilla} aria-label="Mis cursos">
+          {visibles.map((m) => (
+            <li key={m.id}>
+              <TarjetaCurso
+                id={m.curso.id}
+                titulo={m.curso.titulo}
+                portada={m.curso.portada_url}
+                categoria={m.curso.categoria.nombre}
+                obligatorio={m.obligatorio}
+                meta={metaDe(m)}
+              >
+                <BarraProgreso valor={m.avance_pct} etiqueta={`Avance de ${m.curso.titulo}`} />
+                <div className={estilos.pieFila}>
+                  <Etiqueta tono={tonoEstado(m.estado_visible.codigo)}>
+                    {m.estado_visible.etiqueta}
+                    {m.estado_visible.codigo === 'aprobado' && m.nota_final !== null
+                      ? ` · Nota ${m.nota_final.toFixed(1)}`
+                      : ''}
+                  </Etiqueta>
+                  <Link
+                    className={estilos.accion}
+                    href={`/cursos/${m.curso.id}`}
+                    aria-label={`${accionMatricula(m)}: ${m.curso.titulo}`}
+                  >
+                    {accionMatricula(m)} →
+                  </Link>
+                </div>
+                {m.puede_rendir_desde ? (
+                  <p className={estilos.aviso}>
+                    Puede volver a rendir el {fechaLima(m.puede_rendir_desde)}
+                  </p>
+                ) : null}
+              </TarjetaCurso>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function metaDe(m: MiMatricula): string {
+  const partes = [duracion(m.curso.duracion_min)];
+  if (m.fecha_limite) partes.push(`fecha límite ${fechaCorta(m.fecha_limite)}`);
+  return partes.join(' · ');
+}
