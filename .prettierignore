@@ -16,3 +16,4 @@ test-results/
 **/src/generado/
 next-env.d.ts
 apps/api/salida-vercel
+apps/api/.despliegue-vercel
