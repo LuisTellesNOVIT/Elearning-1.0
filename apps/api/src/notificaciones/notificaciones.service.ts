@@ -239,7 +239,7 @@ export class Notificaciones implements OnModuleInit {
 
       // HU-S04 (#75): con la integración de correo o el flujo del mensaje desactivados no salen
       // avisos por correo (RN-INT-04). Los códigos y enlaces que pide la propia persona salen igual,
-      // para que nadie pierda el acceso (P-129).
+      // para que nadie pierda el acceso (P-130 #239).
       const correo = await this.canales.correo(tx);
       const correoPermitido =
         solicitud.origen === 'solicitud' ||
@@ -506,7 +506,7 @@ export class Notificaciones implements OnModuleInit {
         return null;
       }
       // RN-INT-04 (P-104 #202): la integración se desactivó con el envío en cola. En el correo
-      // siguen los códigos y enlaces que pide la propia persona (P-129).
+      // siguen los códigos y enlaces que pide la propia persona (P-130 #239).
       const correo = envio.canal === 'correo' ? await this.canales.correo(tx) : null;
       const whatsapp = envio.canal === 'whatsapp' ? await this.canales.whatsapp(tx) : null;
       const desactivada =

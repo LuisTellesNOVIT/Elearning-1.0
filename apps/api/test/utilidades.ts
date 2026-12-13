@@ -76,7 +76,8 @@ export function tokenDesdeBase(app: INestApplication, bd: PrismaClient): void {
     const id = req.headers[CABECERA_USUARIO_PRUEBA];
     if (typeof id === 'string') {
       const usuario = await bd.usuario.findFirst({
-        where: { id, estado: 'activo', eliminado_en: null },
+        // Como sesionVigente: un bloqueo temporal no cierra las sesiones abiertas (#143, B1).
+        where: { id, estado: { in: ['activo', 'bloqueado'] }, eliminado_en: null },
         include: { roles: { include: { rol: { select: { clave: true } } } } },
       });
       if (usuario !== null) {

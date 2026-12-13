@@ -10,7 +10,9 @@ import {
   estadoTrasPrueba,
   faltantesDns,
   FLUJOS_EMIFAST,
+  MENSAJES_ACCESO,
   MENSAJES_INTEGRACION,
+  mensajeCodigoIncorrecto,
   secretoVigente,
   type TipoIntegracion,
   transicionIntegracionValida,
@@ -704,7 +706,7 @@ export class IntegracionesService {
   /**
    * RN-INT-04 (P-104 #202): al desactivar, los mensajes en cola de ese canal quedan `cancelado` y
    * no se reintentan. En el correo no se cancelan los códigos y enlaces que pide la propia persona:
-   * siguen saliendo para que nadie pierda el acceso (P-129).
+   * siguen saliendo para que nadie pierda el acceso (P-130 #239).
    */
   private async cancelarEnCola(tx: TransaccionPrisma, tipo: TipoIntegracion): Promise<number> {
     if (tipo !== 'correo' && tipo !== 'whatsapp') return 0;
@@ -1070,8 +1072,16 @@ export class IntegracionesService {
     const ahora = this.reloj.ahora();
     let reciente = await this.dosPasos.esReciente(alcance.usuario_id, ahora);
     if (!reciente && dto.codigo !== undefined) {
-      reciente = await this.dosPasos.confirmar(alcance.usuario_id, dto.codigo, ahora, ip ?? null);
-      if (!reciente) throw sinPermisoCon(MENSAJES_INTEGRACION.codigoIncorrecto);
+      // Mismo límite que el 2FA del login: el tercer código incorrecto bloquea 15 minutos
+      // (RN-SEG-06, decisión #130; T-29 #244).
+      const c = await this.dosPasos.confirmar(alcance.usuario_id, dto.codigo, ahora, ip ?? null);
+      if (c.resultado === 'bloqueado') {
+        throw new ErrorApi('BLOQUEADO', MENSAJES_ACCESO.bloqueado, HttpStatus.LOCKED);
+      }
+      if (c.resultado === 'incorrecto') {
+        throw sinPermisoCon(mensajeCodigoIncorrecto(Math.max(c.restantes, 0)));
+      }
+      reciente = true;
     }
     if (!reciente) throw sinPermisoCon(MENSAJES_INTEGRACION.dosPasosRequerido);
 

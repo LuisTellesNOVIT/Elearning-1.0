@@ -187,7 +187,7 @@ export interface IntegracionSemilla {
   tipo: IntegracionTipo;
   /** true: fila de Emifast de FeSeguros; false: fila de plataforma (aseguradora_id nulo). */
   de_aseguradora: boolean;
-  /** Estado inicial (HU-S04 #75, P-129): el mismo que crea la migración en todo ambiente. */
+  /** Estado inicial (HU-S04 #75, P-130 #239): el mismo que crea la migración en todo ambiente. */
   activa: boolean;
   config: Record<string, unknown>;
 }
