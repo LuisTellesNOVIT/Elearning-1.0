@@ -23,10 +23,16 @@ import {
 import { MatricularTrabajadores, textoResultado } from './matricular-trabajadores';
 import estilos from './matriculados.module.css';
 
-export function PantallaMatriculados({ cursoId }: { cursoId: string }) {
+export function PantallaMatriculados({
+  cursoId,
+  busquedaInicial = '',
+}: {
+  cursoId: string;
+  busquedaInicial?: string;
+}) {
   return (
     <PortalConSesion portal="admin" titulo="Matriculados">
-      {() => <ContenidoMatriculados cursoId={cursoId} />}
+      {() => <ContenidoMatriculados cursoId={cursoId} busquedaInicial={busquedaInicial} />}
     </PortalConSesion>
   );
 }
@@ -44,9 +50,15 @@ const TONO: Record<string, 'exito' | 'advertencia' | 'error' | 'info' | 'neutro'
 
 const nota = (n: number | null) => (n === null ? '—' : n.toFixed(1));
 
-function ContenidoMatriculados({ cursoId }: { cursoId: string }) {
+function ContenidoMatriculados({
+  cursoId,
+  busquedaInicial,
+}: {
+  cursoId: string;
+  busquedaInicial: string;
+}) {
   const [lista, setLista] = useState<ListaMatriculados | null>(null);
-  const [busqueda, setBusqueda] = useState('');
+  const [busqueda, setBusqueda] = useState(busquedaInicial);
   const [pagina, setPagina] = useState(1);
   const [error, setError] = useState<string | null>(null);
   const [exito, setExito] = useState<string | null>(null);
