@@ -82,11 +82,10 @@ describe('Menús de los tres portales (T-09 #56)', () => {
     expect(etiquetas(filtrarMenu('trabajador', []))).toEqual(etiquetas(menuTrabajador));
   });
 
-  it('portal del admin: el menú de la sección 5 con «Activación» bajo Tablero (5.14)', () => {
+  it('portal del admin: el menú de la sección 5 con «Activación» bajo Tablero (5.14) y sin «Leads» (#120)', () => {
     expect(etiquetas(menuAdmin)).toEqual([
       'Tablero',
       'Activación',
-      'Leads',
       'Usuarios',
       'Cursos',
       'Contenido SCORM',
@@ -102,8 +101,17 @@ describe('Menús de los tres portales (T-09 #56)', () => {
     ]);
   });
 
-  it('consola: Clientes, Activación (6.6), Leads e Integraciones', () => {
-    expect(etiquetas(menuConsola)).toEqual(['Clientes', 'Activación', 'Leads', 'Integraciones']);
+  it('consola: Clientes, Activación (6.6), Catálogo global (#120), Leads e Integraciones', () => {
+    expect(etiquetas(menuConsola)).toEqual([
+      'Clientes',
+      'Activación',
+      'Catálogo global',
+      'Leads',
+      'Integraciones',
+    ]);
+    expect(menuConsola.find((o) => o.etiqueta === 'Catálogo global')?.permiso).toBe(
+      'curso.gestionar',
+    );
   });
 
   it('las rutas no se repiten y cada ícono existe', () => {
@@ -125,10 +133,16 @@ describe('Menús de los tres portales (T-09 #56)', () => {
 });
 
 describe('Permisos por rol en los menús (Enums y catálogos §4)', () => {
-  it('admin_empresa: todo su menú salvo Leads, que es de la aseguradora', () => {
+  it('admin_empresa: todo su menú', () => {
     expect(etiquetas(filtrarMenu('admin', permisosPorRol.admin_empresa))).toEqual(
-      etiquetas(menuAdmin).filter((e) => e !== 'Leads'),
+      etiquetas(menuAdmin),
     );
+  });
+
+  it('#120: ningún rol ve «Leads» en el portal del admin', () => {
+    for (const permisos of Object.values(permisosPorRol)) {
+      expect(etiquetas(filtrarMenu('admin', permisos))).not.toContain('Leads');
+    }
   });
 
   it('supervisor: solo lo que su sede le permite ver', () => {
@@ -141,7 +155,7 @@ describe('Permisos por rol en los menús (Enums y catálogos §4)', () => {
     ]);
   });
 
-  it('admin_aseguradora: consola sin Integraciones (solo el superadmin)', () => {
+  it('admin_aseguradora: consola sin Catálogo global ni Integraciones (solo el superadmin, #120)', () => {
     expect(etiquetas(filtrarMenu('consola', permisosPorRol.admin_aseguradora))).toEqual([
       'Clientes',
       'Activación',
@@ -149,10 +163,10 @@ describe('Permisos por rol en los menús (Enums y catálogos §4)', () => {
     ]);
   });
 
-  it('superadmin: la consola completa', () => {
-    expect(etiquetas(filtrarMenu('consola', permisosPorRol.superadmin))).toEqual(
-      etiquetas(menuConsola),
-    );
+  it('superadmin: la consola completa, con Catálogo global', () => {
+    const consola = etiquetas(filtrarMenu('consola', permisosPorRol.superadmin));
+    expect(consola).toEqual(etiquetas(menuConsola));
+    expect(consola).toContain('Catálogo global');
   });
 
   it('sin permisos no hay opciones en el admin ni en la consola', () => {

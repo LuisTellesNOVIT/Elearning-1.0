@@ -502,7 +502,8 @@ a:hover {
   margin-left: auto;
 }
 
-.fs-marco__boton-menu {
+.fs-marco__boton-menu,
+.fs-marco__cerrar-menu {
   display: none;
   align-items: center;
   gap: 6px;
@@ -560,8 +561,14 @@ a:hover {
     background: rgb(16 42 67 / 40%);
   }
 
-  .fs-marco__boton-menu {
+  .fs-marco__boton-menu,
+  .fs-marco__cerrar-menu {
     display: inline-flex;
+  }
+
+  .fs-marco__cerrar-menu {
+    align-self: flex-end;
+    margin-bottom: 4px;
   }
 
   /* Sin el menú lateral a la vista, la barra superior conserva el logo de la aseguradora. */

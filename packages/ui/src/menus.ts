@@ -68,7 +68,8 @@ export const menuTrabajador: readonly OpcionMenu[] = [
 
 /**
  * Portal del admin corporativo (sección 5): admin_empresa y supervisor (este último, limitado
- * por sus permisos). «Activación» va justo debajo de Tablero (5.14).
+ * por sus permisos). «Activación» va justo debajo de Tablero (5.14). Sin «Leads»: los leads son
+ * de la aseguradora y se ven en la consola (decisión de NOVIT en #120).
  */
 export const menuAdmin: readonly OpcionMenu[] = [
   { etiqueta: 'Tablero', ruta: '/admin/tablero', icono: 'tablero', permiso: 'tablero.ver' },
@@ -78,7 +79,6 @@ export const menuAdmin: readonly OpcionMenu[] = [
     icono: 'activacion',
     permiso: 'activacion.ver',
   },
-  { etiqueta: 'Leads', ruta: '/admin/leads', icono: 'leads', permiso: 'lead.gestionar' },
   { etiqueta: 'Usuarios', ruta: '/admin/usuarios', icono: 'comunidades', permiso: 'usuario.ver' },
   { etiqueta: 'Cursos', ruta: '/admin/cursos', icono: 'cursos', permiso: 'curso.gestionar' },
   {
@@ -136,6 +136,11 @@ export const menuAdmin: readonly OpcionMenu[] = [
 /**
  * Consola del superadmin NOVIT (sección 6). El admin_aseguradora usa la misma consola,
  * limitada a sus empresas. «Activación» es la vista por empresa de la sección 6.6.
+ *
+ * «Catálogo global» (HU-S02, decisión de NOVIT en #120) es solo del superadmin. §4 no tiene una
+ * clave propia para el catálogo general; se usa `curso.gestionar`, que en la consola solo tiene
+ * el superadmin (el admin_aseguradora no la tiene y el admin_empresa no entra a la consola), y
+ * §4 ya reserva al superadmin los bancos del catálogo general (decisión #21).
  */
 export const menuConsola: readonly OpcionMenu[] = [
   { etiqueta: 'Clientes', ruta: '/consola/clientes', icono: 'clientes', permiso: 'empresa.listar' },
@@ -144,6 +149,12 @@ export const menuConsola: readonly OpcionMenu[] = [
     ruta: '/consola/activacion',
     icono: 'activacion',
     permiso: 'activacion.aseguradora',
+  },
+  {
+    etiqueta: 'Catálogo global',
+    ruta: '/consola/catalogo-global',
+    icono: 'catalogo',
+    permiso: 'curso.gestionar',
   },
   { etiqueta: 'Leads', ruta: '/consola/leads', icono: 'leads', permiso: 'lead.gestionar' },
   {

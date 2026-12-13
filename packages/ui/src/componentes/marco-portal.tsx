@@ -5,10 +5,11 @@
  * y el menú inferior del trabajador (como en el prototipo).
  *
  * En pantallas de menos de 768 px el menú lateral se oculta y lo abre el botón «Menú». Al abrirlo,
- * el foco entra al menú y Tab no sale de él; se cierra con Escape, con el velo o al elegir una
- * opción, y con Escape o el velo el foco vuelve al botón.
+ * el foco entra al menú, Tab no sale de él y el resto de la página queda `inert`. Se cierra con
+ * Escape, «Cerrar menú», el velo o al elegir una opción (en los tres primeros casos el foco
+ * vuelve al botón), y también al pasar a escritorio.
  */
-import { useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { ComponentType, ReactNode } from 'react';
 import { Icono } from '../iconos.js';
 import type { EmpresaMarca, MarcaAseguradora } from '../marca.js';
@@ -30,6 +31,9 @@ export type ComponenteEnlace = ComponentType<PropsEnlace>;
 function EnlaceNativo({ children, ...resto }: PropsEnlace) {
   return <a {...resto}>{children}</a>;
 }
+
+/** Ancho desde el que se muestra el menú lateral fijo (igual que en `estilos.css`). */
+export const CONSULTA_ESCRITORIO = '(min-width: 768px)';
 
 export interface UsuarioMarco {
   nombre: string;
@@ -108,11 +112,19 @@ export function MarcoPortal({
   const idMenu = useId();
   const boton = useRef<HTMLButtonElement>(null);
   const lateral = useRef<HTMLElement>(null);
+  const devolverFoco = useRef(false);
 
-  function cerrar(devolverFoco: boolean) {
+  // El foco vuelve al botón después del render que quita `inert` del contenido.
+  const cerrar = useCallback((conFoco: boolean) => {
+    devolverFoco.current = conFoco;
     setAbierto(false);
-    if (devolverFoco) boton.current?.focus();
-  }
+  }, []);
+
+  useEffect(() => {
+    if (abierto || !devolverFoco.current) return;
+    devolverFoco.current = false;
+    boton.current?.focus();
+  }, [abierto]);
 
   useEffect(() => {
     if (!abierto) return;
@@ -121,13 +133,12 @@ export function MarcoPortal({
       panel
         ? Array.from(panel.querySelectorAll<HTMLElement>('a[href], button:not([disabled])'))
         : [];
-    // Al abrir, el foco entra al menú; mientras está abierto, Tab no sale de él.
-    enfocables()[0]?.focus();
+    // Al abrir, el foco entra a la primera opción del menú; mientras está abierto, Tab no sale.
+    panel?.querySelector<HTMLElement>('nav a[href]')?.focus();
 
     function alPresionarTecla(evento: globalThis.KeyboardEvent) {
       if (evento.key === 'Escape') {
-        setAbierto(false);
-        boton.current?.focus();
+        cerrar(true);
         return;
       }
       if (evento.key !== 'Tab') return;
@@ -144,11 +155,23 @@ export function MarcoPortal({
         primero.focus();
       }
     }
+
+    // Si la pantalla pasa a escritorio (p. ej. al girar una tableta), el menú desplegable deja
+    // de existir: se cierra y se libera el foco, que queda en el menú lateral ya visible.
+    const escritorio =
+      typeof window.matchMedia === 'function' ? window.matchMedia(CONSULTA_ESCRITORIO) : null;
+    function alCambiarAncho() {
+      if (escritorio?.matches) cerrar(false);
+    }
+    alCambiarAncho();
+
     document.addEventListener('keydown', alPresionarTecla);
+    escritorio?.addEventListener('change', alCambiarAncho);
     return () => {
       document.removeEventListener('keydown', alPresionarTecla);
+      escritorio?.removeEventListener('change', alCambiarAncho);
     };
-  }, [abierto]);
+  }, [abierto, cerrar]);
 
   const inferior = portal === 'trabajador' ? opcionesMenuInferior(opciones) : [];
 
@@ -162,6 +185,16 @@ export function MarcoPortal({
         data-abierto={abierto}
         aria-label="Menú del portal"
       >
+        <button
+          type="button"
+          className="fs-marco__cerrar-menu"
+          onClick={() => {
+            cerrar(true);
+          }}
+        >
+          <Icono nombre="cerrar" tamano={20} />
+          <span>Cerrar menú</span>
+        </button>
         <MarcaPortal portal={portal} empresa={empresa} aseguradora={aseguradora} />
         <MenuLateral
           opciones={opciones}
@@ -189,7 +222,8 @@ export function MarcoPortal({
           }}
         />
       ) : null}
-      <div className="fs-marco__principal">
+      {/* Con el menú del celular abierto, el fondo no se puede usar ni recorrer. */}
+      <div className="fs-marco__principal" inert={abierto}>
         <header className="fs-marco__cabecera">
           <button
             ref={boton}
@@ -201,8 +235,8 @@ export function MarcoPortal({
               setAbierto((valor) => !valor);
             }}
           >
-            <Icono nombre={abierto ? 'cerrar' : 'menu'} tamano={20} />
-            <span>{abierto ? 'Cerrar menú' : 'Menú'}</span>
+            <Icono nombre="menu" tamano={20} />
+            <span>Menú</span>
           </button>
           <span className="fs-marco__logo-movil">
             <LogoAseguradora aseguradora={aseguradora} alto={24} />

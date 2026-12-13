@@ -25,7 +25,8 @@ La especificación funcional está en `docs/especificacion/`.
 - Los menús de cada portal están en `menus.ts`; `filtrarMenu(portal, permisos)` oculta lo que el
   rol no puede usar (matriz de «Enums y catálogos» §4). La API sigue siendo la que controla el acceso.
 - `/vitrina/trabajador`, `/vitrina/admin` y `/vitrina/consola` muestran los componentes con el marco
-  de cada portal para revisar la marca, el teclado y los 360 px. No existen con `APP_ENTORNO=produccion`.
+  de cada portal para revisar la marca, el teclado y los 360 px. Responden 404 si el servidor corre
+  con `APP_ENTORNO=produccion` (se decide en cada petición, no al compilar).
 
 ## Requisitos
 

@@ -1,10 +1,10 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { menuConsola, menuTrabajador, filtrarMenu } from '../menus.js';
 import { violacionesAccesibilidad } from '../pruebas/axe.js';
 import { LogoAseguradora, MarcaPortal, PieOperador } from './marca-portal.js';
-import { MarcoPortal, MenuLateral, type PropsEnlace } from './marco-portal.js';
+import { CONSULTA_ESCRITORIO, MarcoPortal, MenuLateral, type PropsEnlace } from './marco-portal.js';
 
 const andina = { razon_social: 'Empresa Andina S.A.C.', nombre_portal: null, logo_url: null };
 
@@ -153,12 +153,12 @@ describe('MarcoPortal', () => {
 
     boton.focus();
     await usuario.keyboard('{Enter}');
-    const cerrar = screen.getByRole('button', { name: 'Cerrar menú' });
-    expect(cerrar.getAttribute('aria-expanded')).toBe('true');
+    expect(boton.getAttribute('aria-expanded')).toBe('true');
     expect(lateral.getAttribute('data-abierto')).toBe('true');
     expect(await violacionesAccesibilidad(container)).toEqual([]);
 
     // Al abrir, el foco entra al menú; Tab no sale de él y Escape lo cierra.
+    const cerrar = within(lateral).getByRole('button', { name: 'Cerrar menú' });
     const inicio = within(lateral).getByRole('link', { name: 'Inicio' });
     const perfil = within(lateral).getByRole('link', { name: 'Perfil' });
     expect(document.activeElement).toBe(inicio);
@@ -166,12 +166,64 @@ describe('MarcoPortal', () => {
     expect(document.activeElement).toBe(within(lateral).getByRole('link', { name: 'Mis cursos' }));
     await usuario.tab({ shift: true });
     await usuario.tab({ shift: true });
+    expect(document.activeElement).toBe(cerrar);
+    await usuario.tab({ shift: true });
     expect(document.activeElement).toBe(perfil);
     await usuario.tab();
-    expect(document.activeElement).toBe(inicio);
+    expect(document.activeElement).toBe(cerrar);
     await usuario.keyboard('{Escape}');
     expect(lateral.getAttribute('data-abierto')).toBe('false');
+    expect(document.activeElement).toBe(boton);
+  });
+
+  it('con el menú abierto, el contenido de fondo queda inert', async () => {
+    const usuario = userEvent.setup();
+    renderMarco();
+    const principal = screen.getByRole('main').parentElement;
+    expect(principal?.hasAttribute('inert')).toBe(false);
+    await usuario.click(screen.getByRole('button', { name: 'Menú' }));
+    expect(principal?.hasAttribute('inert')).toBe(true);
+    const lateral = screen.getByRole('complementary', { name: 'Menú del portal' });
+    expect(lateral.closest('[inert]')).toBeNull();
+    await usuario.click(within(lateral).getByRole('button', { name: 'Cerrar menú' }));
+    expect(principal?.hasAttribute('inert')).toBe(false);
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Menú' }));
+  });
+
+  it('B2: al pasar a escritorio con el menú abierto, se cierra y libera el foco', async () => {
+    const oyentes = new Set<() => void>();
+    const consulta = {
+      matches: false,
+      addEventListener: (_: string, oyente: () => void) => oyentes.add(oyente),
+      removeEventListener: (_: string, oyente: () => void) => oyentes.delete(oyente),
+    };
+    const matchMedia = vi.fn((texto: string) => {
+      expect(texto).toBe(CONSULTA_ESCRITORIO);
+      return consulta;
+    });
+    vi.stubGlobal('matchMedia', matchMedia);
+    try {
+      const usuario = userEvent.setup();
+      renderMarco();
+      const lateral = screen.getByRole('complementary', { name: 'Menú del portal' });
+      await usuario.click(screen.getByRole('button', { name: 'Menú' }));
+      expect(lateral.getAttribute('data-abierto')).toBe('true');
+      expect(oyentes.size).toBe(1);
+
+      consulta.matches = true;
+      act(() => {
+        for (const oyente of oyentes) oyente();
+      });
+      expect(lateral.getAttribute('data-abierto')).toBe('false');
+      expect(screen.getByRole('main').parentElement?.hasAttribute('inert')).toBe(false);
+      expect(oyentes.size).toBe(0);
+      // Sin atrapado: Tab sale del menú lateral.
+      within(lateral).getByRole('link', { name: 'Perfil' }).focus();
+      await usuario.tab();
+      expect(lateral.contains(document.activeElement)).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('elegir una opción cierra el menú del celular', async () => {

@@ -60,13 +60,17 @@ for (const { portal, titulo, marca, sub } of portales) {
         await botonMenu.focus();
         await page.keyboard.press('Enter');
         await expect(lateral).toBeVisible();
-        await expect(page.getByRole('button', { name: 'Cerrar menú' })).toHaveAttribute(
+        // Mientras el menú está abierto, el fondo (con el botón Menú) queda inert.
+        await expect(page.locator('.fs-marco__boton-menu')).toHaveAttribute(
           'aria-expanded',
           'true',
         );
-        // El foco entra al menú y Shift+Tab desde la primera opción va a la última.
+        await expect(page.locator('.fs-marco__principal')).toHaveAttribute('inert', '');
+        // El foco entra al menú; Shift+Tab va a «Cerrar menú» y luego a la última opción.
         const enlaces = lateral.getByRole('link');
         await expect(enlaces.first()).toBeFocused();
+        await page.keyboard.press('Shift+Tab');
+        await expect(lateral.getByRole('button', { name: 'Cerrar menú' })).toBeFocused();
         await page.keyboard.press('Shift+Tab');
         await expect(enlaces.last()).toBeFocused();
       } else {
@@ -103,6 +107,24 @@ for (const { portal, titulo, marca, sub } of portales) {
     });
   });
 }
+
+test('B2: al pasar a escritorio con el menú abierto, se cierra y libera el foco', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'movil-360', 'Parte del ancho del celular');
+  await page.goto('/vitrina/admin');
+  const lateral = page.getByRole('complementary', { name: 'Menú del portal' });
+  await page.getByRole('button', { name: 'Menú' }).click();
+  await expect(lateral).toHaveAttribute('data-abierto', 'true');
+
+  await page.setViewportSize({ width: 1024, height: 740 });
+  await expect(lateral).toHaveAttribute('data-abierto', 'false');
+  await expect(page.locator('.fs-marco__principal')).not.toHaveAttribute('inert', '');
+  // Sin atrapado: desde la última opción, Tab sale del menú lateral.
+  await lateral.getByRole('link').last().focus();
+  await page.keyboard.press('Tab');
+  expect(await lateral.evaluate((nodo) => nodo.contains(document.activeElement))).toBe(false);
+});
 
 test('el trabajador tiene menú inferior solo en el celular', async ({ page }, info) => {
   await page.goto('/vitrina/trabajador');

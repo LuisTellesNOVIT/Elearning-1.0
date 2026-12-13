@@ -136,6 +136,7 @@ export const combinacionesDeTexto: readonly (readonly [ColorMarca, ColorMarca, s
   ['textoSecundario', 'fondo', 'Texto secundario sobre el fondo de página'],
   ['superficie', 'primario', 'Botón primario'],
   ['superficie', 'primarioOscuro', 'Botón primario en hover'],
+  ['superficie', 'errorTexto', 'Botón de peligro'],
   ['primarioOscuro', 'superficie', 'Enlaces y botón secundario'],
   ['primarioOscuro', 'fondo', 'Enlaces sobre el fondo de página'],
   ['primarioOscuro', 'fondoResaltado', 'Opción activa del menú'],

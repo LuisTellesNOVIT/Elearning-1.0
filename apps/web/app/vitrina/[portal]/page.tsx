@@ -14,10 +14,12 @@ import {
 } from '@novit/ui';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { connection } from 'next/server';
 
 /**
  * Vitrina de los componentes de @novit/ui con el marco de cada portal (T-09, #56).
- * Sirve para revisar la marca, el teclado y los 360 px; no existe en producción.
+ * Sirve para revisar la marca, el teclado y los 360 px. Responde 404 cuando el servidor corre con
+ * APP_ENTORNO=produccion (se evalúa en cada petición).
  * Muestra el menú completo de cada portal: el filtro por permisos llega con GET /me.
  */
 const portales: Record<Portal, { titulo: string; usuario: { nombre: string; detalle: string } }> = {
@@ -42,17 +44,14 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export function generateStaticParams() {
-  return Object.keys(portales).map((portal) => ({ portal }));
-}
-
-export const dynamicParams = false;
-
 function esPortal(valor: string): valor is Portal {
   return Object.hasOwn(portales, valor);
 }
 
 export default async function Vitrina({ params }: { params: Promise<{ portal: string }> }) {
+  // Se decide en cada petición, no al compilar: un build hecho sin APP_ENTORNO y arrancado
+  // con APP_ENTORNO=produccion también responde 404.
+  await connection();
   const { portal } = await params;
   if (process.env.APP_ENTORNO === 'produccion' || !esPortal(portal)) notFound();
   const { titulo, usuario } = portales[portal];
