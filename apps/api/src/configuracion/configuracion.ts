@@ -72,9 +72,22 @@ const esquema = z
     JWT_SECRETO: textoOpcional,
     /** Cifrado AES-256-GCM de usuario.totp_secreto (RN-SEG-04, decisión #7). Mínimo 32 caracteres. */
     TOTP_CLAVE_CIFRADO: textoOpcional,
+    /**
+     * «habilitada»: la cabecera `x-sesion-prueba: <usuario_id>` inicia sesión como ese usuario activo.
+     * Solo para las pruebas e2e y el desarrollo local mientras no exista el inicio de sesión (#59);
+     * nunca en producción ni en Vercel.
+     */
+    SESION_PRUEBAS: z.enum(['habilitada', 'deshabilitada']).default('deshabilitada'),
   })
   .superRefine((c, ctx) => {
     const enVercel = c.VERCEL !== undefined;
+    if (c.SESION_PRUEBAS === 'habilitada' && (enVercel || c.APP_ENTORNO === 'produccion')) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['SESION_PRUEBAS'],
+        message: 'La sesión de pruebas solo se permite en local, nunca en Vercel ni en producción.',
+      });
+    }
     if (enVercel && (c.APP_ENTORNO === undefined || c.APP_ENTORNO === 'local')) {
       ctx.addIssue({
         code: 'custom',

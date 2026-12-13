@@ -2,7 +2,7 @@
  * Pasos de acceso-y-seguridad.feature (HU-T01, #59): CP-SEG-01 a CP-SEG-08 por la pantalla, y
  * CP-SEG-11, 12, 13, 19, 20 y 21 contra la API (con la pantalla donde el caso la usa).
  *
- * Siguen pendientes: CP-SEG-09 y 10 (necesitan /usuarios y Calificaciones), 14, 15 y 18 (SSO,
+ * CP-SEG-09 es de HU-A02 (#60). Siguen pendientes: CP-SEG-10 (Calificaciones), 14, 15 y 18 (SSO,
  * RN-SEG-10), 16 (auditoría de acciones de otros módulos) y 22 (GET /me/matriculas).
  *
  * Cada escenario crea sus datos en la base (DATABASE_URL), con una empresa propia, y lee los
@@ -10,6 +10,7 @@
  * se turnan con un bloqueo.
  */
 import { readFile } from 'node:fs/promises';
+import { ejecutarConAlcance } from '@novit/db';
 import { expect, type Page, type Response } from '@playwright/test';
 import {
   api,
@@ -28,7 +29,9 @@ import {
   tokenEmitidoHace,
   ultimoCodigo,
   ultimoEnlace,
+  URL_API,
 } from '../datos-acceso.js';
+import { crearAndina } from '../datos.js';
 import { ARCHIVO_LOG_API } from '../rutas.js';
 import { Cuando, Dado, Entonces } from './bdd.js';
 
@@ -992,3 +995,65 @@ Entonces(exacto('El dispositivo recordado queda revocado con cada cambio'), ({ c
   expect(dispositivos.reingreso).toBe(1);
   expect(dispositivos.cambio).toBe(0);
 });
+
+// ── CP-SEG-09 ────────────────────────────────────────────────────────────────
+
+// Decisión #9, #52): aislamiento entre empresas en GET /v1/usuarios/{id} (HU-A02, #60).
+
+interface EstadoSeg {
+  admin: string;
+  empresa: string;
+  ajeno: string;
+  estado: number;
+  cuerpo: unknown;
+  cuerpoInexistente: unknown;
+}
+
+Dado('admin de Empresa Andina con token válido', async ({ mundo }) => {
+  const andina = await crearAndina();
+  const otra = await crearAndina();
+  Object.assign(mundo, { admin: andina.maria, empresa: andina.empresa, ajeno: otra.maria });
+});
+
+Cuando(
+  /^Llama GET \/v1\/usuarios\/\{id\} con el id de un usuario de otra empresa$/,
+  async ({ request, mundo }) => {
+    const e = mundo as unknown as EstadoSeg;
+    const headers = { 'x-sesion-prueba': e.admin };
+    const r = await request.get(`${URL_API}/v1/usuarios/${e.ajeno}`, { headers });
+    const inexistente = await request.get(
+      `${URL_API}/v1/usuarios/00000000-0000-4000-8000-000000000000`,
+      { headers },
+    );
+    Object.assign(mundo, {
+      estado: r.status(),
+      cuerpo: (await r.json()) as unknown,
+      cuerpoInexistente: (await inexistente.json()) as unknown,
+    });
+  },
+);
+
+Entonces(/^Responde 404 \(no revela que existe\)$/, ({ mundo }) => {
+  const e = mundo as unknown as EstadoSeg;
+  expect(e.estado).toBe(404);
+  expect(e.cuerpo).toEqual({
+    error: { codigo: 'NO_ENCONTRADO', mensaje: 'El recurso no existe.' },
+  });
+  expect(e.cuerpo).toEqual(e.cuerpoInexistente);
+});
+
+Entonces(
+  /^La consulta directa en BD con el rol de la app tampoco lo devuelve \(RLS\)$/,
+  async ({ mundo }) => {
+    const e = mundo as unknown as EstadoSeg;
+    const contexto = { nivel: 'empresa', empresaId: e.empresa, usuarioId: e.admin } as const;
+    const ajeno = await ejecutarConAlcance(bd(), contexto, (tx) =>
+      tx.usuario.findFirst({ where: { id: e.ajeno } }),
+    );
+    expect(ajeno).toBeNull();
+    const propio = await ejecutarConAlcance(bd(), contexto, (tx) =>
+      tx.usuario.findFirst({ where: { id: e.admin } }),
+    );
+    expect(propio?.id).toBe(e.admin);
+  },
+);

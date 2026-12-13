@@ -176,7 +176,7 @@ export class AccesoService {
     }
 
     const porEmpresa = dto.empresa_id !== undefined;
-    const candidatos = await this.bd.conAlcance(CONTEXTO_SISTEMA, (tx) =>
+    const candidatos = await this.bd.conContexto(CONTEXTO_SISTEMA, (tx) =>
       tx.usuario.findMany({
         where: {
           eliminado_en: null,
@@ -221,7 +221,7 @@ export class AccesoService {
 
     if (coinciden.length === 0) {
       // RN-SEG-03: suma un intento a cada cuenta que falló; la 5.ª vez la bloquea 15 minutos.
-      const bloqueadas = await this.bd.conAlcance(CONTEXTO_SISTEMA, async (tx) => {
+      const bloqueadas = await this.bd.conContexto(CONTEXTO_SISTEMA, async (tx) => {
         let alguna = false;
         for (const c of fallan) {
           const previos = c.estado === 'bloqueado' ? 0 : c.intentos_fallidos;
@@ -264,7 +264,7 @@ export class AccesoService {
         : false;
 
     if (canal === null || recordado) {
-      return this.bd.conAlcance(CONTEXTO_SISTEMA, async (tx) => {
+      return this.bd.conContexto(CONTEXTO_SISTEMA, async (tx) => {
         await this.marcarIngresoCorrecto(tx, cuenta.id);
         return this.emitirSesion(tx, cuenta, contexto, ahora);
       });
@@ -285,7 +285,7 @@ export class AccesoService {
     token: string,
     ahora: Date,
   ): Promise<boolean> {
-    return this.bd.conAlcance(CONTEXTO_SISTEMA, async (tx) => {
+    return this.bd.conContexto(CONTEXTO_SISTEMA, async (tx) => {
       const d = await tx.dispositivoConfiable.findFirst({
         where: { usuario_id: usuarioId, huella: sha256(token), expira_en: { gt: ahora } },
       });
@@ -308,7 +308,7 @@ export class AccesoService {
       this.logger.warn(`Cuenta con 2FA por correo y sin correo (usuario=${cuenta.id}).`);
       throw credencialesInvalidas();
     }
-    const desafio = await this.bd.conAlcance(CONTEXTO_SISTEMA, async (tx) => {
+    const desafio = await this.bd.conContexto(CONTEXTO_SISTEMA, async (tx) => {
       // RN-SEG-05: solo vale el último código; los desafíos abiertos anteriores se cierran.
       await tx.codigoVerificacion.updateMany({
         where: { usuario_id: cuenta.id, usado_en: null },
@@ -331,7 +331,7 @@ export class AccesoService {
   private async crearDesafioApp(cuenta: Cuenta, ahora: Date): Promise<LoginRespuesta> {
     const registrado = cuenta.totp_secreto !== null;
     const secreto = registrado ? null : secretoTotp();
-    const desafio = await this.bd.conAlcance(CONTEXTO_SISTEMA, async (tx) => {
+    const desafio = await this.bd.conContexto(CONTEXTO_SISTEMA, async (tx) => {
       await tx.codigoVerificacion.updateMany({
         where: { usuario_id: cuenta.id, usado_en: null },
         data: { usado_en: ahora },
@@ -363,7 +363,7 @@ export class AccesoService {
   /** Emite un código nuevo en el desafío (el anterior deja de valer) y lo envía por correo. */
   private async enviarCodigo(desafioId: string, email: string, ahora: Date): Promise<void> {
     const codigo = codigoSeisDigitos();
-    await this.bd.conAlcance(CONTEXTO_SISTEMA, (tx) =>
+    await this.bd.conContexto(CONTEXTO_SISTEMA, (tx) =>
       tx.codigoVerificacion.update({
         where: { id: desafioId },
         data: {
@@ -384,7 +384,7 @@ export class AccesoService {
   }
 
   private async desafioAbierto(desafioId: string) {
-    const d = await this.bd.conAlcance(CONTEXTO_SISTEMA, async (tx) => {
+    const d = await this.bd.conContexto(CONTEXTO_SISTEMA, async (tx) => {
       const desafio = await tx.codigoVerificacion.findFirst({
         where: { id: desafioId, usado_en: null },
       });
@@ -447,7 +447,7 @@ export class AccesoService {
       // RN-SEG-06: 3 códigos incorrectos bloquean el ingreso 15 minutos (CP-SEG-07).
       const intentos = desafio.intentos + 1;
       const restantes = LIMITES_ACCESO.intentosCodigo - intentos;
-      await this.bd.conAlcance(CONTEXTO_SISTEMA, async (tx) => {
+      await this.bd.conContexto(CONTEXTO_SISTEMA, async (tx) => {
         await tx.codigoVerificacion.update({
           where: { id: desafio.id },
           data: { intentos, ...(restantes <= 0 ? { usado_en: ahora } : {}) },
@@ -470,7 +470,7 @@ export class AccesoService {
     const hashesNuevos = codigosNuevos ? await Promise.all(codigosNuevos.map(hashArgon2)) : null;
 
     const dispositivo = dto.recordar_dispositivo === true ? tokenAleatorio() : undefined;
-    const resultado = await this.bd.conAlcance(CONTEXTO_SISTEMA, async (tx) => {
+    const resultado = await this.bd.conContexto(CONTEXTO_SISTEMA, async (tx) => {
       // Se marca usado solo si nadie lo usó antes (dos envíos a la vez).
       const marcado = await tx.codigoVerificacion.updateMany({
         where: { id: desafio.id, usado_en: null },
@@ -603,7 +603,7 @@ export class AccesoService {
     if (token === null || token === '') throw noAutenticado();
     const ahora = new Date();
     return this.bd
-      .conAlcance(CONTEXTO_SISTEMA, async (tx) => {
+      .conContexto(CONTEXTO_SISTEMA, async (tx) => {
         const sesion = await tx.sesionAcceso.findUnique({ where: { refresh_hash: sha256(token) } });
         if (sesion === null) throw noAutenticado();
         if (sesion.revocada_en !== null) {
@@ -646,7 +646,7 @@ export class AccesoService {
   /** POST /auth/logout: revoca la sesión actual o todas (RN-SEG-09). */
   async logout(sesion: SesionUsuario, todas: boolean): Promise<void> {
     const ahora = new Date();
-    await this.bd.conAlcance(CONTEXTO_SISTEMA, (tx) =>
+    await this.bd.conContexto(CONTEXTO_SISTEMA, (tx) =>
       tx.sesionAcceso.updateMany({
         where: {
           usuario_id: sesion.usuario_id,
@@ -683,7 +683,7 @@ export class AccesoService {
   async enviarRecuperacion(correo: string): Promise<void> {
     const ahora = new Date();
     const haceUnaHora = new Date(ahora.getTime() - 60 * 60_000);
-    const enlaces = await this.bd.conAlcance(CONTEXTO_SISTEMA, async (tx) => {
+    const enlaces = await this.bd.conContexto(CONTEXTO_SISTEMA, async (tx) => {
       const cuentas = await tx.usuario.findMany({
         where: {
           email: correo,
@@ -757,7 +757,7 @@ export class AccesoService {
       MENSAJES_ACCESO.enlaceRecuperacionVencido,
       HttpStatus.GONE,
     );
-    const registro = await this.bd.conAlcance(CONTEXTO_SISTEMA, async (tx) => {
+    const registro = await this.bd.conContexto(CONTEXTO_SISTEMA, async (tx) => {
       const t = await tx.tokenAcceso.findUnique({ where: { token_hash: sha256(dto.token) } });
       if (t === null || t.tipo !== 'recuperacion') return null;
       const cuenta = await buscarCuenta(tx, t.usuario_id);
@@ -776,7 +776,7 @@ export class AccesoService {
     if (!valida.ok) throw errorPassword('password', valida.error.mensaje);
     const hash = await hashArgon2(dto.password);
 
-    const usado = await this.bd.conAlcance(CONTEXTO_SISTEMA, async (tx) => {
+    const usado = await this.bd.conContexto(CONTEXTO_SISTEMA, async (tx) => {
       const marcado = await tx.tokenAcceso.updateMany({
         where: { id: t.id, usado_en: null, anulado_en: null },
         data: { usado_en: ahora },
@@ -825,7 +825,7 @@ export class AccesoService {
   /** POST /me/password (RN-SEG-02, RN-SEG-07). */
   async cambiarPassword(sesion: SesionUsuario, dto: CambiarPasswordDto): Promise<void> {
     const ahora = new Date();
-    const cuenta = await this.bd.conAlcance(this.contextoPropio(sesion), (tx) =>
+    const cuenta = await this.bd.conContexto(this.contextoPropio(sesion), (tx) =>
       buscarCuenta(tx, sesion.usuario_id),
     );
     if (cuenta === null || cuenta.password_hash === null) throw noAutenticado();
@@ -841,7 +841,7 @@ export class AccesoService {
     const valida = validarPassword(dto.password_nueva, cuenta.nro_documento);
     if (!valida.ok) throw errorPassword('password_nueva', valida.error.mensaje);
     const hash = await hashArgon2(dto.password_nueva);
-    await this.bd.conAlcance(this.contextoPropio(sesion), async (tx) => {
+    await this.bd.conContexto(this.contextoPropio(sesion), async (tx) => {
       await tx.usuario.update({
         where: { id: cuenta.id },
         data: { password_hash: hash, debe_cambiar_password: false },
@@ -852,7 +852,7 @@ export class AccesoService {
 
   /** GET /me: perfil, roles, alcance y marca del portal. */
   async perfil(sesion: SesionUsuario, alcance: string): Promise<PerfilRespuesta> {
-    const cuenta = await this.bd.conAlcance(this.contextoPropio(sesion), (tx) =>
+    const cuenta = await this.bd.conContexto(this.contextoPropio(sesion), (tx) =>
       tx.usuario.findFirst({
         where: { id: sesion.usuario_id, eliminado_en: null },
         include: {

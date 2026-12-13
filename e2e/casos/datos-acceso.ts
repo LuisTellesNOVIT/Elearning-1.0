@@ -6,8 +6,8 @@ import { createHmac, randomInt } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { hash } from '@node-rs/argon2';
-import { crearClientePrisma, type PrismaClient } from '@novit/db';
 import { expect } from '@playwright/test';
+import { bd } from './datos.js';
 import { CARPETA_CORREOS } from './rutas.js';
 
 export const URL_API = process.env.E2E_URL_API ?? 'http://localhost:4000';
@@ -15,12 +15,8 @@ export const URL_API = process.env.E2E_URL_API ?? 'http://localhost:4000';
 /** Mismo valor que recibe la API en playwright.config.ts (solo para pruebas). */
 export const JWT_SECRETO_E2E = 'secreto-jwt-solo-para-las-pruebas-e2e-de-novit';
 
-let cliente: PrismaClient | null = null;
-/** Cliente con el rol dueño de la base: los pasos preparan datos sin RLS. */
-export function bd(): PrismaClient {
-  cliente ??= crearClientePrisma(process.env.DATABASE_URL);
-  return cliente;
-}
+/** Cliente con el rol dueño de la base (el mismo de datos.ts): los pasos preparan datos sin RLS. */
+export { bd };
 
 export const digitos = (n: number): string =>
   Array.from({ length: n }, () => randomInt(0, 10)).join('');

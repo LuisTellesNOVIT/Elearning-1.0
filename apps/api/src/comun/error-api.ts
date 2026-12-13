@@ -27,6 +27,8 @@ export class ErrorApi extends HttpException {
     mensaje: string,
     estadoHttp: number,
     readonly campos?: ErrorDeCampo[],
+    /** Cabeceras de la respuesta, p. ej. Retry-After en 429 LIMITE. */
+    readonly encabezados?: Readonly<Record<string, string>>,
   ) {
     super(mensaje, estadoHttp);
   }

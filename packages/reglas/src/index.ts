@@ -25,3 +25,4 @@ export {
   validarPassword,
 } from './acceso.js';
 export type { Canal2fa, Identificador } from './acceso.js';
+export * from './usuarios/index.js';

@@ -10,7 +10,7 @@ export const CARPETA_FEATURES = resolve(
 export const CARPETA_LOCAL = resolve(import.meta.dirname, '../.local');
 
 /** Correos que la API guarda como JSON durante las pruebas e2e (CORREO_DRIVER=local). */
-export const CARPETA_CORREOS = resolve(CARPETA_LOCAL, 'correos');
+export const CARPETA_CORREOS = resolve(CARPETA_LOCAL, 'correos-e2e');
 
 /** Salida de la API durante la e2e: CP-SEG-11 comprueba que no registre contraseñas. */
 export const ARCHIVO_LOG_API = resolve(CARPETA_LOCAL, 'api.log');

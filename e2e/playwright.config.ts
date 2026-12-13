@@ -60,13 +60,16 @@ export default defineConfig({
       env: {
         APP_ENTORNO: 'local',
         API_PUERTO: new URL(URL_API).port,
+        // Las URL firmadas del Excel de errores (#60) apuntan a esta API.
+        API_URL_PUBLICA: URL_API,
         COLAS_DRIVER: 'local',
         ARCHIVOS_DRIVER: 'local',
         CORREO_DRIVER: 'local',
-        // Los pasos leen aquí los correos (códigos 2FA, enlaces) que la API guarda sin enviar (#59).
+        // Casos CP: la base de pruebas (la de la CI o una temporal local, nunca la de Neon del .env),
+        // la sesión por cabecera de #60 y la carpeta de correos (códigos 2FA, enlaces) que leen los pasos.
+        ...(process.env.DATABASE_URL ? { DATABASE_URL: process.env.DATABASE_URL } : {}),
+        SESION_PRUEBAS: 'habilitada',
         CORREO_LOCAL_DIRECTORIO: CARPETA_CORREOS,
-        // Base de los casos de acceso: la de la CI o la temporal local, nunca la de Neon del .env.
-        DATABASE_URL: process.env.DATABASE_URL ?? '',
         // Los pasos firman tokens vencidos con el mismo secreto (CP-SEG-12). Solo para pruebas.
         JWT_SECRETO: JWT_SECRETO_E2E,
         // Los enlaces de recuperación apuntan a la web de la e2e (CP-SEG-21).

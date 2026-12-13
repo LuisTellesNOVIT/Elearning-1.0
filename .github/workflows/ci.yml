@@ -93,7 +93,7 @@ jobs:
         run: pnpm e2e
         env:
           E2E_NAVEGADOR: chromium
-          # Los casos de acceso (#59) crean sus datos en la base de la CI.
+          # Los casos CP (#59, #60) crean sus datos en la base de la CI.
           DATABASE_URL: postgresql://ci:solo_ci@localhost:55432/ci
       - name: Guardar trazas si falla
         if: failure()
