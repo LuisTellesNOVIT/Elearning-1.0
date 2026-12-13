@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { Injectable, Logger } from '@nestjs/common';
 import { registrarAuditoria, type TransaccionPrisma } from '@novit/db';
 import {
@@ -30,6 +31,11 @@ import {
   venceIntento,
 } from '@novit/reglas';
 import { BaseDatos } from '../base-datos/base-datos.js';
+import { CertificadosService } from '../certificacion/certificados/certificados.service.js';
+import {
+  type CertificadoEmitido,
+  emitirCertificado,
+} from '../certificacion/certificados/emision.js';
 import {
   conflicto,
   errorDeRegla,
@@ -50,6 +56,12 @@ import type {
 } from './intentos.dto.js';
 
 const numero = (d: { toString(): string }): number => Number(d.toString());
+
+/**
+ * Certificados emitidos en la transacción en curso (HU-T08 #70). calificarYCerrar los anota y
+ * IntentosService termina su emisión al confirmar (conEmision).
+ */
+const EMISIONES = new AsyncLocalStorage<CertificadoEmitido[]>();
 const POR_PAGINA = 50;
 
 const SELECCION_MATRICULA = {
@@ -120,7 +132,30 @@ type Vista = 'trabajador' | 'admin';
 export class IntentosService {
   private readonly logger = new Logger('IntentosEvaluacion');
 
-  constructor(private readonly bd: BaseDatos) {}
+  constructor(
+    private readonly bd: BaseDatos,
+    private readonly certificados: CertificadosService,
+  ) {}
+
+  /**
+   * Transacción con la RLS del alcance que, al confirmar, termina la emisión de los certificados que
+   * emitió (campana y PDF en cola, HU-T08 #70). Toda operación que califica un intento pasa por aquí:
+   * cualquiera puede cerrar un intento vencido y aprobar la matrícula (RN-EVA-06).
+   */
+  private conAlcance<T>(
+    alcance: AlcanceSolicitud,
+    trabajo: (tx: TransaccionPrisma) => Promise<T>,
+  ): Promise<T> {
+    return this.conEmision(() => this.bd.conAlcance(alcance, trabajo));
+  }
+
+  private async conEmision<T>(transaccion: () => Promise<T>): Promise<T> {
+    if (EMISIONES.getStore() !== undefined) return transaccion();
+    const emitidos: CertificadoEmitido[] = [];
+    const resultado = await EMISIONES.run(emitidos, transaccion);
+    await this.certificados.trasEmitir(emitidos);
+    return resultado;
+  }
 
   // ── Trabajador ────────────────────────────────────────────────────────────
 
@@ -129,7 +164,7 @@ export class IntentosService {
     alcance: AlcanceSolicitud,
     matriculaId: string,
   ): Promise<EvaluacionDeMatriculaRespuesta> {
-    return this.bd.conAlcance(alcance, async (tx) => {
+    return this.conAlcance(alcance, async (tx) => {
       const m = await matriculaPropia(tx, alcance, matriculaId);
       const ahora = new Date();
       await cerrarVencidos(tx, m, ahora);
@@ -193,7 +228,7 @@ export class IntentosService {
    */
   async iniciar(alcance: AlcanceSolicitud, matriculaId: string): Promise<IntentoRespuesta> {
     try {
-      return await this.bd.conAlcance(alcance, async (tx) => {
+      return await this.conAlcance(alcance, async (tx) => {
         const m = await matriculaPropia(tx, alcance, matriculaId);
         const ahora = new Date();
         await cerrarVencidos(tx, m, ahora);
@@ -240,7 +275,7 @@ export class IntentosService {
    * empresa y el superadmin lo consultan con las correctas tal como se rindió (RN-BAN-06, CP-BAN-13).
    */
   async ver(alcance: AlcanceSolicitud, intentoId: string): Promise<IntentoRespuesta> {
-    return this.bd.conAlcance(alcance, async (tx) => {
+    return this.conAlcance(alcance, async (tx) => {
       const { intento, matricula, vista } = await intentoVisible(tx, alcance, intentoId);
       const ahora = new Date();
       await bloquear(tx, matricula.id);
@@ -263,12 +298,12 @@ export class IntentosService {
   ): Promise<GuardarRespuestasRespuesta> {
     // Primero se cierra el intento si ya venció (RN-EVA-06), en su propia transacción: así el
     // cierre queda confirmado aunque luego se rechacen las respuestas tardías con 409.
-    await this.bd.conAlcance(alcance, async (tx) => {
+    await this.conAlcance(alcance, async (tx) => {
       const { matricula } = await intentoPropio(tx, alcance, intentoId);
       await bloquear(tx, matricula.id);
       await cerrarVencidos(tx, await releerMatricula(tx, matricula.id), new Date());
     });
-    return this.bd.conAlcance(alcance, async (tx) => {
+    return this.conAlcance(alcance, async (tx) => {
       const { matricula } = await intentoPropio(tx, alcance, intentoId);
       await bloquear(tx, matricula.id);
       const intento = await releerIntento(tx, intentoId);
@@ -341,7 +376,7 @@ export class IntentosService {
    * su resultado: la pantalla lo envía sola al llegar a 0 (RN-EVA-06, CP-EVA-07).
    */
   async enviar(alcance: AlcanceSolicitud, intentoId: string): Promise<IntentoRespuesta> {
-    return this.bd.conAlcance(alcance, async (tx) => {
+    return this.conAlcance(alcance, async (tx) => {
       const { matricula } = await intentoPropio(tx, alcance, intentoId);
       await bloquear(tx, matricula.id);
       const intento = await releerIntento(tx, intentoId);
@@ -388,7 +423,7 @@ export class IntentosService {
     ip: string | null,
   ): Promise<EstadoEvaluacionMatricula> {
     const texto = exigirMotivo(motivo);
-    return this.bd.conAlcance(alcance, async (tx) => {
+    return this.conAlcance(alcance, async (tx) => {
       await bloquear(tx, matriculaId);
       const m = await matriculaEnAlcance(tx, alcance, matriculaId);
       const paso = transicionMatricula(m.estado, 'completado');
@@ -421,7 +456,7 @@ export class IntentosService {
   ): Promise<IntentoAnuladoRespuesta> {
     const texto = exigirMotivo(motivo);
     // Un intento ya vencido se califica primero (y queda confirmado): ya no se puede anular (409).
-    await this.bd.conAlcance(alcance, async (tx) => {
+    await this.conAlcance(alcance, async (tx) => {
       const intento = await tx.intento.findFirst({
         where: { id: intentoId },
         select: { matricula_id: true },
@@ -431,7 +466,7 @@ export class IntentosService {
       const m = await matriculaEnAlcance(tx, alcance, intento.matricula_id);
       await cerrarVencidos(tx, m, new Date());
     });
-    return this.bd.conAlcance(alcance, async (tx) => {
+    return this.conAlcance(alcance, async (tx) => {
       const previo = await tx.intento.findFirst({
         where: { id: intentoId },
         select: { matricula_id: true },
@@ -476,7 +511,7 @@ export class IntentosService {
     q: string | undefined,
     page: number,
   ): Promise<ListaMatriculadosRespuesta> {
-    return this.bd.conAlcance(alcance, async (tx) => {
+    return this.conAlcance(alcance, async (tx) => {
       const curso = await tx.curso.findFirst({
         where: { id: cursoId, eliminado_en: null },
         select: {
@@ -608,14 +643,16 @@ export class IntentosService {
     let cerrados = 0;
     for (const { matricula_id } of candidatas) {
       try {
-        cerrados += await this.bd.conSistema(async (tx) => {
-          await bloquear(tx, matricula_id);
-          const m = await tx.matricula.findUniqueOrThrow({
-            where: { id: matricula_id },
-            select: SELECCION_MATRICULA,
-          });
-          return cerrarVencidos(tx, m, ahora);
-        });
+        cerrados += await this.conEmision(() =>
+          this.bd.conSistema(async (tx) => {
+            await bloquear(tx, matricula_id);
+            const m = await tx.matricula.findUniqueOrThrow({
+              where: { id: matricula_id },
+              select: SELECCION_MATRICULA,
+            });
+            return cerrarVencidos(tx, m, ahora);
+          }),
+        );
       } catch (error) {
         // Una matrícula que falla no detiene a las demás; el siguiente ciclo la reintenta.
         this.logger.error(`No se pudo cerrar el intento de la matrícula ${matricula_id}.`, error);
@@ -899,6 +936,12 @@ async function calificarYCerrar(
     datos.estado = t.valor;
   }
   await tx.matricula.update({ where: { id: m.id }, data: datos });
+  // RN-CER-01 (P-103 #201, punto 1): el certificado se emite en la misma transacción que deja la
+  // matrícula en aprobado (CP-EVA-02, CP-CER-12). emitido_en es el día de Lima de la aprobación.
+  if (datos.estado === 'aprobado') {
+    const emitido = await emitirCertificado(tx, m.id, { aprobado_en: momento });
+    if (emitido !== null) EMISIONES.getStore()?.push(emitido);
+  }
   return calificacion;
 }
 

@@ -6,7 +6,7 @@
  * hacia atrás las fechas de los intentos.
  *
  * «El admin ve al trabajador en «Requieren acción»» (CP-EVA-05) se prueba en Calificaciones
- * (HU-A06, #72). Pendiente: «Se emite certificado» (CP-EVA-02) es de la etapa 2 (HU-T08).
+ * (HU-A06, #72) y «Se emite certificado» (CP-EVA-02) lo agrega HU-T08 (#70).
  */
 import { expect, type Page } from '@playwright/test';
 import { type Andina, bd, crearAndina } from '../datos.js';
@@ -226,6 +226,16 @@ Entonces(exacto('Nota 14.0 → Aprobado'), async ({ page, mundo }) => {
   const m = await matriculaDe(rendicion(mundo).matricula);
   expect(m.estado).toBe('aprobado');
   expect(Number(m.nota_final)).toBe(14);
+});
+
+Entonces(exacto('Se emite certificado'), async ({ page, mundo }) => {
+  // HU-T08 (#70, P-103 #201): en la misma transacción que aprueba la matrícula.
+  const c = await bd().certificado.findUniqueOrThrow({
+    where: { matricula_id: rendicion(mundo).matricula },
+  });
+  expect(c.estado).toBe('vigente');
+  expect(Number(c.nota)).toBe(14);
+  await expect(page.getByRole('link', { name: 'Ver mi certificado' }).last()).toBeVisible();
 });
 
 // ── CP-EVA-03 · Múltiple sin puntaje parcial (RN-EVA-03) ─────────────────────

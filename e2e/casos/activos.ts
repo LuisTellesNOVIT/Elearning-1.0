@@ -55,8 +55,8 @@ export const CASOS_ACTIVOS: readonly string[] = [
   // se prueban en pruebas/detalle-curso.spec.ts hasta que NOVIT los apruebe y lleguen al .feature.
   'CP-PRO-05',
   'CP-PRO-06',
-  // HU-A03 · Cursos, editor y SCORM (#67). Pendientes: CP-CUR-07 (HLS, #161) y CP-CUR-10
-  // (evaluación y certificado, HU-T06/T07).
+  // HU-A03 · Cursos, editor y SCORM (#67). Pendiente: CP-CUR-07 (HLS, #161). CP-CUR-10 se activa
+  // con HU-T08 (#70), más abajo.
   'CP-CUR-01',
   'CP-CUR-02',
   'CP-CUR-03',
@@ -77,9 +77,8 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-PRO-09',
   'CP-PRO-10',
   'CP-PRO-13',
-  // HU-T06 · Evaluación final (rendir) (#66). Pendiente: CP-EVA-02 («Se emite certificado» es de
-  // la etapa 2, HU-T08; la nota se prueba aquí y en la integración). CP-EVA-05 se cierra con HU-A06
-  // (#72), más abajo.
+  // HU-T06 · Evaluación final (rendir) (#66). CP-EVA-05 se cierra con HU-A06 (#72) y CP-EVA-02 con
+  // HU-T08 (#70), más abajo.
   'CP-PRO-03',
   'CP-EVA-01',
   'CP-EVA-03',
@@ -123,6 +122,23 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-CAL-08',
   'CP-CAL-10',
   'CP-EVA-05',
+  // HU-T08 · Certificados (trabajador) (#70). CP-CER-11 a 14 los aprobó NOVIT en P-108 (#206).
+  // CP-CER-06 (revocar) es de la consola del superadmin.
+  'CP-EVA-02',
+  'CP-CUR-10',
+  'CP-CER-01',
+  'CP-CER-02',
+  'CP-CER-03',
+  'CP-CER-04',
+  'CP-CER-05',
+  'CP-CER-07',
+  'CP-CER-08',
+  'CP-CER-09',
+  'CP-CER-10',
+  'CP-CER-11',
+  'CP-CER-12',
+  'CP-CER-13',
+  'CP-CER-14',
   // HU-S04 · Integraciones de la plataforma (#75). Pendientes: CP-INT-05, CP-INT-10 y CP-NOT-04,
   // 05, 06, 08 y 09 (en la etapa 2 ninguna acción genera todavía un aviso; los cubren las pruebas
   // de integración de la API, apps/api/test/integraciones.integracion.test.ts) y CP-INT-09 (leads,

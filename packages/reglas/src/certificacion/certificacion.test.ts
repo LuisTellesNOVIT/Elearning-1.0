@@ -210,3 +210,55 @@ describe('RN-CER-07 · estado por trabajador y curso (decisión #29, P-96 y P-97
     ).toBe('no_iniciado');
   });
 });
+
+describe('HU-T08 · presentación del certificado (#70)', () => {
+  it('RN-CER-01: el documento va parcialmente oculto', async () => {
+    const { documentoOculto } = await import('./certificado.js');
+    expect(documentoOculto('45392423')).toBe('*****423');
+    expect(documentoOculto('AB1')).toBe('***');
+    expect(documentoOculto('X1234567890')).not.toContain('1234567890');
+  });
+
+  it('P-103: textos de la campana, recortados a 120 caracteres', async () => {
+    const { tituloCertificadoEmitido, tituloCertificadoPorVencer } =
+      await import('./certificado.js');
+    expect(tituloCertificadoEmitido('Uso correcto de EPP')).toBe(
+      'Ya tienes tu certificado de Uso correcto de EPP',
+    );
+    expect(tituloCertificadoPorVencer('SST', dia('2026-12-05'))).toBe(
+      'Tu certificado de SST vence el 05/12/2026. Ya puedes hacer la recertificación.',
+    );
+    expect(tituloCertificadoPorVencer('x'.repeat(200), dia('2026-12-05'))).toHaveLength(120);
+  });
+
+  it('P-97: el revocado no se descarga', async () => {
+    const { esDescargable, ETIQUETA_ESTADO_CERTIFICADO } = await import('./certificado.js');
+    expect(esDescargable('revocado')).toBe(false);
+    expect(esDescargable('vencido')).toBe(true);
+    expect(ETIQUETA_ESTADO_CERTIFICADO.por_vencer).toBe('Por vencer');
+  });
+
+  it('P-103: el hash firma código, documento, curso, nota, emisión y vencimiento', async () => {
+    const { textoHashVerificacion } = await import('./certificado.js');
+    expect(
+      textoHashVerificacion({
+        codigo: 'FS-SST-2026-7KQ2M9XA',
+        documento: 'dni:45392423',
+        curso_id: 'c1',
+        nota: 14,
+        emitido_en: dia('2026-12-10'),
+        vence_en: dia('2027-12-10'),
+      }),
+    ).toBe('FS-SST-2026-7KQ2M9XA|dni:45392423|c1|14.0|2026-12-10|2027-12-10');
+  });
+
+  it('RN-CER-04: el job diario corre a las 00:05 de Lima (05:05 UTC)', async () => {
+    const { siguienteCorridaDiaria } = await import('./certificado.js');
+    expect(siguienteCorridaDiaria(new Date('2026-12-13T04:00:00Z')).toISOString()).toBe(
+      '2026-12-13T05:05:00.000Z',
+    );
+    expect(siguienteCorridaDiaria(new Date('2026-12-13T05:05:00Z')).toISOString()).toBe(
+      '2026-12-14T05:05:00.000Z',
+    );
+  });
+});

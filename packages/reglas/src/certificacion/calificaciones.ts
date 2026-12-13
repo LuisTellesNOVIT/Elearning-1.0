@@ -5,6 +5,7 @@ import {
 } from '../matricula/matricula.js';
 import { exito, fallo, type Resultado } from '../resultado.js';
 import { requiereAccion } from './calificacion.js';
+import { fechaCorta } from './certificado.js';
 
 /**
  * Pantalla Calificaciones y sus exportaciones (HU-A06, #72): filtros, indicadores, gráficos, orden,
@@ -378,10 +379,6 @@ export const COLUMNAS_CALIFICACIONES = [
   'Días para vencer',
   'Certificado',
 ] as const;
-
-/** dd/mm/aaaa de una fecha DATE (medianoche UTC). */
-export const fechaCorta = (fecha: Date): string =>
-  `${String(fecha.getUTCDate()).padStart(2, '0')}/${String(fecha.getUTCMonth() + 1).padStart(2, '0')}/${fecha.getUTCFullYear()}`;
 
 /** dd/mm/aaaa del día de Lima de un instante (UTC−5, sin horario de verano). */
 export const fechaCortaLima = (instante: Date): string =>

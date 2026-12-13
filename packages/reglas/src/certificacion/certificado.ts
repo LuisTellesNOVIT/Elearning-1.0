@@ -161,3 +161,81 @@ export function transicionesDelDia(
   if (actual === 'por_vencer' && destino === 'vencido') return ['vencido'];
   return [];
 }
+
+// ── Presentación (HU-T08 #70; P-97 #195 y P-103 #201) ─────────────────────────
+
+/** Etiqueta del estado del certificado en Mis certificados y en la verificación pública. */
+export const ETIQUETA_ESTADO_CERTIFICADO: Readonly<Record<EstadoCertificado, string>> = {
+  vigente: 'Vigente',
+  por_vencer: 'Por vencer',
+  vencido: 'Vencido',
+  revocado: 'Revocado',
+};
+
+/** Mensajes de HU-T08 que la especificación fija en las respuestas de P-97 y P-103. */
+export const MENSAJES_CERTIFICADO = {
+  /** P-97 (#195), punto 6: GET /certificados/{id}/pdf de un revocado → 409 CONFLICTO. */
+  revocado: 'El certificado fue revocado.',
+} as const;
+
+/** P-97 (#195), punto 6: un certificado revocado no se descarga. */
+export const esDescargable = (estado: EstadoCertificado): boolean => estado !== 'revocado';
+
+/** Campana al aprobar (P-103 #201, punto 5). */
+export const tituloCertificadoEmitido = (curso: string): string =>
+  recortar(`Ya tienes tu certificado de ${curso}`, 120);
+
+/** Campana del aviso de por vencer al trabajador (P-103 #201, punto 4). */
+export const tituloCertificadoPorVencer = (curso: string, venceEn: Date): string =>
+  recortar(
+    `Tu certificado de ${curso} vence el ${fechaCorta(venceEn)}. Ya puedes hacer la recertificación.`,
+    120,
+  );
+
+/** dd/mm/aaaa de una fecha DATE (medianoche UTC). */
+export const fechaCorta = (fecha: Date): string =>
+  `${String(fecha.getUTCDate()).padStart(2, '0')}/${String(fecha.getUTCMonth() + 1).padStart(2, '0')}/${fecha.getUTCFullYear()}`;
+
+/** Recorta a `largo` caracteres con «…» (las columnas de la campana son VARCHAR(120)). */
+function recortar(texto: string, largo: number): string {
+  return texto.length <= largo ? texto : `${texto.slice(0, largo - 1).trimEnd()}…`;
+}
+
+/**
+ * RN-CER-01: el documento va parcialmente oculto en el PDF (nunca completo). Se ven solo los 3
+ * últimos caracteres, p. ej. 45392423 → *****423. Con 3 caracteres o menos se oculta todo.
+ */
+export function documentoOculto(numero: string): string {
+  const limpio = numero.trim();
+  if (limpio.length <= 3) return '*'.repeat(limpio.length);
+  return `${'*'.repeat(limpio.length - 3)}${limpio.slice(-3)}`;
+}
+
+/**
+ * Texto que firma hash_verificacion (P-103 #201, punto 1): código, documento, curso, nota, emisión
+ * y vencimiento, separados por «|». La API le aplica SHA-256.
+ */
+export function textoHashVerificacion(d: {
+  codigo: string;
+  documento: string;
+  curso_id: string;
+  nota: number;
+  emitido_en: Date;
+  vence_en: Date;
+}): string {
+  const dia = (f: Date) => f.toISOString().slice(0, 10);
+  return [
+    d.codigo,
+    d.documento,
+    d.curso_id,
+    d.nota.toFixed(1),
+    dia(d.emitido_en),
+    dia(d.vence_en),
+  ].join('|');
+}
+
+/** Siguiente corrida del job diario: 00:05 de Lima (05:05 UTC) estrictamente después de `desde`. */
+export function siguienteCorridaDiaria(desde: Date): Date {
+  const hoy = Date.UTC(desde.getUTCFullYear(), desde.getUTCMonth(), desde.getUTCDate(), 5, 5);
+  return new Date(hoy > desde.getTime() ? hoy : hoy + DIA_MS);
+}
