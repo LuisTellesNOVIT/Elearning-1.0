@@ -46,9 +46,13 @@ const HORA = 60 * 60 * 1000;
 interface PreguntaCargada {
   id: string;
   tipo: 'unica' | 'multiple' | 'verdadero_falso';
+  enunciado: string;
+  retroalimentacion: string | null;
   /** Ids de las alternativas en orden A, B, C, D. */
   alternativas: string[];
   correctas: string[];
+  /** Copia de las alternativas para el intento (RN-BAN-06, HU-T06 #66). */
+  copia: { id: string; letra: string; texto: string; es_correcta: boolean }[];
 }
 
 interface CursoCargado {
@@ -284,6 +288,7 @@ async function cargarCurso(
           });
     const alternativas: string[] = [];
     const correctas: string[] = [];
+    const copia: PreguntaCargada['copia'] = [];
     for (const [k, texto] of p.alternativas.entries()) {
       const letra = 'ABCD'[k] ?? 'D';
       const es_correcta = p.correctas.includes(k);
@@ -294,9 +299,18 @@ async function cargarCurso(
         select: { id: true },
       });
       alternativas.push(alternativa.id);
+      copia.push({ id: alternativa.id, letra, texto, es_correcta });
       if (es_correcta) correctas.push(alternativa.id);
     }
-    preguntas.push({ id, tipo: p.tipo, alternativas, correctas });
+    preguntas.push({
+      id,
+      tipo: p.tipo,
+      enunciado: p.enunciado,
+      retroalimentacion: p.retroalimentacion,
+      alternativas,
+      correctas,
+      copia,
+    });
   }
 
   const evaluacion = await tx.evaluacion.upsert({
@@ -505,9 +519,17 @@ async function cargarMatriculas(
           evaluacion_id: curso.evaluacion_id,
           matricula_id: matriculaId,
           nro: k + 1,
+          // Copia de lo sorteado (RN-BAN-06): el formato que escribe la API al iniciar (HU-T06, #66).
           preguntas_sorteadas: sorteadas.map((s) => ({
             pregunta_id: s.pregunta.id,
-            alternativas: s.alternativas,
+            tipo: s.pregunta.tipo,
+            enunciado: s.pregunta.enunciado,
+            retroalimentacion: s.pregunta.retroalimentacion,
+            alternativas: s.alternativas.map((id) => {
+              const a = s.pregunta.copia.find((c) => c.id === id);
+              if (a === undefined) throw new Error(`Alternativa ${id} sin copia.`);
+              return a;
+            }),
           })),
           estado: 'enviado',
           iniciado_en: iniciado,

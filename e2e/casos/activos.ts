@@ -34,8 +34,8 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-SEG-21',
   // T-14 · Ajustes del acceso (#143): empresa suspendida (RN-ORG-03).
   'CP-ORG-03',
-  // HU-A04 · Banco de preguntas (#68). CP-BAN-03 espera a HU-A03 (publicar el curso) y CP-BAN-13 a
-  // HU-T06. CP-BAN-10 y CP-BAN-14 se cierran con HU-A05 (#69), más abajo.
+  // HU-A04 · Banco de preguntas (#68). CP-BAN-03 espera a HU-A03 (publicar el curso); CP-BAN-13 se
+  // cierra con HU-T06 (#66) y CP-BAN-10 y CP-BAN-14 con HU-A05 (#69), más abajo.
   'CP-BAN-01',
   'CP-BAN-02',
   'CP-BAN-04',
@@ -64,8 +64,7 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-CUR-06',
   'CP-CUR-08',
   'CP-CUR-09',
-  // HU-A05 · Evaluación final (configurar) (#69). CP-EVA-13 espera a HU-T06 (#66): su copia de la
-  // nota mínima ya tiene pasos, pero «obtienen 15.0» y «aprueba» necesitan la calificación.
+  // HU-A05 · Evaluación final (configurar) (#69).
   'CP-EVA-09',
   'CP-BAN-10',
   'CP-BAN-14',
@@ -78,4 +77,22 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-PRO-09',
   'CP-PRO-10',
   'CP-PRO-13',
+  // HU-T06 · Evaluación final (rendir) (#66). Pendientes: CP-EVA-02 («Se emite certificado» es de
+  // la etapa 2, HU-T08; la nota se prueba aquí y en la integración) y CP-EVA-05 («Requieren acción»
+  // es del panel de HU-A06).
+  'CP-PRO-03',
+  'CP-EVA-01',
+  'CP-EVA-03',
+  'CP-EVA-04',
+  'CP-EVA-06',
+  'CP-EVA-07',
+  'CP-EVA-08',
+  'CP-EVA-10',
+  'CP-EVA-11',
+  'CP-EVA-12',
+  'CP-EVA-13',
+  'CP-EVA-14',
+  'CP-EVA-15',
+  'CP-EVA-16',
+  'CP-BAN-13',
 ];

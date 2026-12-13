@@ -1267,7 +1267,9 @@ model Intento {
   matricula_id        String        @db.Uuid
   /// 1..intentos_max.
   nro                 Int           @db.SmallInt
-  /// Ids y orden de preguntas y alternativas (RN-EVA-02).
+  /// Ids y orden de preguntas y alternativas (RN-EVA-02), con copia del enunciado, las alternativas y
+  /// las correctas al sortear (RN-BAN-06, CP-BAN-13): [{pregunta_id, tipo, enunciado,
+  /// retroalimentacion, alternativas: [{id, letra, texto, es_correcta}]}] (HU-T06, #66).
   preguntas_sorteadas Json          @db.JsonB
   estado              IntentoEstado
   iniciado_en         DateTime      @db.Timestamptz(6)
@@ -1283,6 +1285,9 @@ model Intento {
 
   respuestas RespuestaIntento[]
 
+  // RN-EVA-07 (HU-T06, #66): un solo intento en_curso por matrícula. Escrito como lo guarda
+  // PostgreSQL, para que `migrate:verificar` no vea diferencias.
+  @@unique([matricula_id], map: "intento_matricula_id_en_curso_key", where: raw("(estado = 'en_curso'::intento_estado)"))
   @@index([matricula_id, nro])
   @@index([evaluacion_id])
   @@map("intento")

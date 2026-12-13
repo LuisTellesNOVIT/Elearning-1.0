@@ -35,6 +35,8 @@ export class ColasMemoria implements ServicioColas {
   private readonly enCurso = new Set<Promise<void>>();
   /** Temporizadores pendientes y el momento (ms) en que vencen. */
   private readonly temporizadores = new Map<NodeJS.Timeout, number>();
+  /** Temporizadores de tareas periódicas: `esperarVacia` no los espera (#66). */
+  private readonly periodicos = new Set<NodeJS.Timeout>();
   private readonly intentosMaximos: number;
   private readonly esperaBaseMs: number;
   /** Trabajos que agotaron sus intentos (para diagnóstico y pruebas). */
@@ -61,7 +63,7 @@ export class ColasMemoria implements ServicioColas {
       this.clavesVistas.add(clave);
     }
     const trabajo: Trabajo = { id: randomUUID(), tema, carga: structuredClone(carga), intento: 0 };
-    this.programar(trabajo, (opciones.retrasoSegundos ?? 0) * 1000);
+    this.programar(trabajo, (opciones.retrasoSegundos ?? 0) * 1000, opciones.periodica === true);
     return Promise.resolve({ id: trabajo.id });
   }
 
@@ -78,11 +80,13 @@ export class ColasMemoria implements ServicioColas {
 
   /**
    * Espera a que no queden trabajos en curso ni programados para los próximos 5 minutos. Los trabajos
-   * con un retraso mayor (p. ej. la depuración diaria de la auditoría, #141) no se esperan.
+   * con un retraso mayor (p. ej. la depuración diaria de la auditoría, #141) ni las tareas
+   * periódicas que se reprograman solas (el cierre de intentos, #66) no se esperan.
    */
   async esperarVacia(horizonteMs = 300_000): Promise<void> {
     const limite = Date.now() + horizonteMs;
-    const pendientes = () => [...this.temporizadores.values()].some((vence) => vence < limite);
+    const pendientes = () =>
+      [...this.temporizadores].some(([t, vence]) => !this.periodicos.has(t) && vence < limite);
     while (this.enCurso.size > 0 || pendientes()) {
       await Promise.all([...this.enCurso]);
       await new Promise((r) => setImmediate(r));
@@ -93,15 +97,18 @@ export class ColasMemoria implements ServicioColas {
   detener(): void {
     for (const t of this.temporizadores.keys()) clearTimeout(t);
     this.temporizadores.clear();
+    this.periodicos.clear();
   }
 
-  private programar(trabajo: Trabajo, esperaMs: number): void {
+  private programar(trabajo: Trabajo, esperaMs: number, periodica = false): void {
     const temporizador = setTimeout(() => {
       this.temporizadores.delete(temporizador);
+      this.periodicos.delete(temporizador);
       const ejecucion = this.ejecutar(trabajo).finally(() => this.enCurso.delete(ejecucion));
       this.enCurso.add(ejecucion);
     }, esperaMs);
     this.temporizadores.set(temporizador, Date.now() + esperaMs);
+    if (periodica) this.periodicos.add(temporizador);
   }
 
   private async ejecutar(trabajo: Trabajo): Promise<void> {

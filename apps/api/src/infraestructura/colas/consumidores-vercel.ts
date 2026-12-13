@@ -34,6 +34,9 @@ export const CONSUMIDORES_VERCEL: readonly ConsumidorVercel[] = [
   { tema: 'cursos-scorm', reintentarTrasSegundos: 120, entregasMaximas: 3 },
   // RN-CUR-07 (HU-A03, #67): transcodificación a HLS; pendiente del servicio de video (#161).
   { tema: 'cursos-transcodificacion', reintentarTrasSegundos: 300, entregasMaximas: 3 },
+  // RN-EVA-06 (HU-T06, #66): cierra y califica los intentos vencidos, disparado por la programación.
+  // Idempotente: el siguiente ciclo retoma lo que quedó.
+  { tema: 'evaluacion-cierre', reintentarTrasSegundos: 120, entregasMaximas: 3 },
 ];
 
 /**
@@ -53,6 +56,12 @@ export const PROGRAMACIONES_VERCEL: readonly ProgramacionVercel[] = [
     nombre: 'auditoria-depuracion',
     tema: 'auditoria-depuracion',
     cron: '0 3 * * *',
+    zonaHoraria: 'America/Lima',
+  },
+  {
+    nombre: 'evaluacion-cierre',
+    tema: 'evaluacion-cierre',
+    cron: '*/15 * * * *',
     zonaHoraria: 'America/Lima',
   },
 ];
