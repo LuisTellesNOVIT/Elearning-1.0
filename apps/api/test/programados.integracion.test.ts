@@ -229,7 +229,11 @@ describe('A1 · RN-REP-02 y RN-NOT-04: el reporte programado por WhatsApp lleva 
     expect(documentos.map((d) => d?.nombre.split('.').at(-1)).sort()).toEqual(['pdf', 'xlsx']);
     const pdf = documentos.find((d) => d?.nombre.endsWith('.pdf'));
     expect(pdf?.tipoContenido).toBe('application/pdf');
-    expect(Buffer.from(pdf?.contenido ?? []).subarray(0, 5).toString()).toBe('%PDF-');
+    expect(
+      Buffer.from(pdf?.contenido ?? [])
+        .subarray(0, 5)
+        .toString(),
+    ).toBe('%PDF-');
 
     const envios = await bd.envioMensaje.findMany({
       where: { usuario_id: e.usuarios.rosaLima, plantilla: { clave: PLANTILLA_WA } },
@@ -331,8 +335,9 @@ describe('M2 · #149: el barrido encola tras confirmar y compensa', () => {
     const deLaSegunda = await bd.ejecucionReporte.findMany({ where: { reporte_id: segunda.id } });
     expect(deLaSegunda.map((x) => x.id)).toEqual(resumen.ejecuciones);
     expect(
-      (await bd.reporteProgramado.findUniqueOrThrow({ where: { id: segunda.id } }))
-        .proxima_ejecucion.getTime(),
+      (
+        await bd.reporteProgramado.findUniqueOrThrow({ where: { id: segunda.id } })
+      ).proxima_ejecucion.getTime(),
     ).toBeGreaterThan(Date.now());
 
     // El barrido siguiente, con la cola de vuelta, retoma la que quedó.

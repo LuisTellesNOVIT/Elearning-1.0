@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { Inject, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 import { registrarAuditoria } from '@novit/db';
 import {
@@ -95,6 +96,18 @@ export interface SolicitudEnvio {
   audiencia?: AudienciaEnvio;
   /** Si se indica y hay usuario, crea la notificación en la campana (aunque no salga correo). */
   campana?: AvisoCampana;
+  /**
+   * Idempotencia del pedido (T-28 #243, M1 de #95: «un envío nunca sale dos veces», #193). Con la
+   * misma clave el envío se crea una sola vez: el id del envio_mensaje sale de la clave, y un
+   * segundo pedido devuelve el envío que ya existe sin duplicarlo ni repetir la campana. P. ej.
+   * «reporte:<ejecución>:<destino>».
+   */
+  clave_idempotencia?: string;
+  /**
+   * Si sale por WhatsApp, el único adjunto va como documento en la cabecera de la plantilla aprobada
+   * (RN-REP-02, RN-NOT-04; A1 de #95). Por correo va adjunto como siempre.
+   */
+  documento_whatsapp?: boolean;
 }
 
 /**
@@ -126,6 +139,8 @@ export interface CargaEnvio {
   audiencia: AudienciaEnvio;
   /** HU-S04 (#75). Sin él, correo (trabajos encolados antes de WhatsApp). */
   canal?: 'correo' | 'whatsapp';
+  /** T-28 (#243): en WhatsApp, el adjunto va como documento de la plantilla. */
+  documento?: boolean;
 }
 
 /** Reloj del servicio. Las pruebas lo reemplazan para fijar la hora de Lima (CP-NOT-01). */
@@ -142,6 +157,8 @@ interface Preparado {
   canal: 'correo' | 'whatsapp';
   motivo?: MotivoSinCorreo;
   respaldo?: MotivoSinWhatsapp;
+  /** El envío de la clave de idempotencia ya existía: si nunca se tomó, se vuelve a encolar. */
+  existente?: { reencolar: boolean };
 }
 
 const EMPRESA_SUSPENDIDA = 'La empresa está suspendida.';
@@ -194,7 +211,34 @@ export class Notificaciones implements OnModuleInit {
    */
   async enviar(solicitud: SolicitudEnvio): Promise<ResultadoEnvio> {
     validarSolicitud(solicitud);
+    const idFijo =
+      solicitud.clave_idempotencia === undefined ? null : idDeClave(solicitud.clave_idempotencia);
     const preparado = await this.bd.conSistema(async (tx): Promise<Preparado> => {
+      if (idFijo !== null) {
+        // T-28 (#243): el pedido ya se hizo. Si el envío quedó en cola sin tomarse (se cayó el
+        // proceso antes de encolarlo), se encola otra vez: procesar lo toma una sola vez.
+        const previo = await tx.envioMensaje.findUnique({
+          where: { id: idFijo },
+          select: { canal: true, estado: true, intentos: true, usuario_id: true },
+        });
+        if (previo !== null) {
+          let audiencia: AudienciaEnvio = solicitud.audiencia ?? 'administracion';
+          if (solicitud.audiencia === undefined && previo.usuario_id !== null) {
+            const roles = await tx.usuarioRol.findMany({
+              where: { usuario_id: previo.usuario_id },
+              select: { rol: { select: { clave: true } } },
+            });
+            audiencia = audienciaDeRoles(roles.map((r) => r.rol.clave));
+          }
+          return {
+            envioId: idFijo,
+            notificacionId: null,
+            audiencia,
+            canal: previo.canal,
+            existente: { reencolar: previo.estado === 'en_cola' && previo.intentos === 0 },
+          };
+        }
+      }
       const plantilla = await tx.plantillaMensaje.findUnique({
         where: { clave: solicitud.plantilla },
         select: { id: true, canal: true, activa: true, asunto: true, cuerpo: true },
@@ -339,6 +383,7 @@ export class Notificaciones implements OnModuleInit {
       }
       const envio = await tx.envioMensaje.create({
         data: {
+          ...(idFijo !== null ? { id: idFijo } : {}),
           empresa_id: solicitud.empresa_id,
           usuario_id: solicitud.usuario_id ?? null,
           plantilla_id: plantillaId,
@@ -376,7 +421,15 @@ export class Notificaciones implements OnModuleInit {
       origen: solicitud.origen,
       audiencia: preparado.audiencia,
       canal: preparado.canal,
+      ...(solicitud.documento_whatsapp === true ? { documento: true } : {}),
     };
+    if (preparado.existente !== undefined) {
+      // No se compensa: el envío es del primer pedido.
+      if (preparado.existente.reencolar) {
+        await this.encolarIntento(carga, this.esperaInicial(solicitud.origen));
+      }
+      return { envio_id: envioId, notificacion_id: null, canal: preparado.canal };
+    }
     try {
       await this.encolarIntento(carga, this.esperaInicial(solicitud.origen));
     } catch (error) {
@@ -542,7 +595,8 @@ export class Notificaciones implements OnModuleInit {
     try {
       let id: string;
       if (envio.canal === 'whatsapp') {
-        id = (await this.enviarWhatsapp(envio, whatsapp, carga.variables)).id;
+        const documento = carga.documento === true ? carga.adjuntos[0] : undefined;
+        id = (await this.enviarWhatsapp(envio, whatsapp, carga.variables, documento)).id;
       } else {
         const mensaje = armarMensaje(envio.plantilla, carga.variables);
         const adjuntos = await this.leerAdjuntos(carga.adjuntos);
@@ -628,6 +682,7 @@ export class Notificaciones implements OnModuleInit {
     },
     whatsapp: EstadoWhatsapp | null,
     variables: Readonly<Record<string, string>>,
+    documento?: AdjuntoEnvio,
   ): Promise<{ id: string }> {
     const para = celularParaMeta(envio.destino);
     if (whatsapp?.numeroId == null || whatsapp.token === undefined) {
@@ -637,6 +692,8 @@ export class Notificaciones implements OnModuleInit {
     if (envio.plantilla.meta_template === null) {
       throw new ErrorProveedorWhatsapp('La plantilla de WhatsApp no está aprobada en Meta.', false);
     }
+    // RN-REP-02 (T-28 #243): el archivo va como documento de la cabecera de la plantilla.
+    const [leido] = documento === undefined ? [] : await this.leerAdjuntos([documento]);
     return this.whatsapp.enviarPlantilla(
       { numeroId: whatsapp.numeroId, token: whatsapp.token },
       {
@@ -644,6 +701,15 @@ export class Notificaciones implements OnModuleInit {
         plantilla: envio.plantilla.meta_template,
         idioma: IDIOMA_WHATSAPP,
         parametros: variablesDe(envio.plantilla.cuerpo).map((v) => variables[v] ?? ''),
+        ...(leido === undefined
+          ? {}
+          : {
+              documento: {
+                nombre: leido.nombre,
+                contenido: leido.contenido,
+                tipoContenido: leido.tipoContenido,
+              },
+            }),
       },
     );
   }
@@ -668,6 +734,15 @@ function validarSolicitud(s: SolicitudEnvio): void {
     // RN-NOT-02: solo los códigos y enlaces de la decisión #32 salen de noche.
     throw new Error(`La plantilla «${s.plantilla}» no sale de noche: usa origen «aviso».`);
   }
+  if (
+    s.clave_idempotencia !== undefined &&
+    (s.clave_idempotencia.trim() === '' || s.clave_idempotencia.length > 300)
+  ) {
+    throw new Error('La clave de idempotencia tiene de 1 a 300 caracteres.');
+  }
+  if (s.documento_whatsapp === true && s.adjuntos?.length !== 1) {
+    throw new Error('El documento de WhatsApp necesita exactamente un adjunto.');
+  }
   if (s.campana !== undefined) {
     if (s.usuario_id === undefined) throw new Error('La campana necesita un usuario_id.');
     if (s.campana.tipo.length > 40 || s.campana.titulo.length > 120) {
@@ -677,4 +752,16 @@ function validarSolicitud(s: SolicitudEnvio): void {
       throw new Error('El enlace de la campana es una ruta interna («/…»).');
     }
   }
+}
+
+/**
+ * Id del envio_mensaje de una clave de idempotencia (T-28 #243): un UUID que sale del SHA-256 de la
+ * clave (versión 8, RFC 9562). La llave primaria hace el resto: la misma clave no crea dos envíos.
+ */
+export function idDeClave(clave: string): string {
+  const b = createHash('sha256').update(`envio_mensaje:${clave}`).digest().subarray(0, 16);
+  b.writeUInt8((b.readUInt8(6) & 0x0f) | 0x80, 6);
+  b.writeUInt8((b.readUInt8(8) & 0x3f) | 0x80, 8);
+  const h = b.toString('hex');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }
