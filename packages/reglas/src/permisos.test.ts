@@ -45,9 +45,27 @@ function matrizDelDocumento(): Map<string, (string | null)[]> {
   return matriz;
 }
 
+/**
+ * Alcances del documento que el código aún no implementa. Lista mínima: cualquier otra diferencia
+ * hace fallar la prueba.
+ * - Decisión #113: el trabajador modera con alcance «comunidades que modera». Ese alcance llega
+ *   con las comunidades (HU-T09, #87); la etapa 0 no tiene comunidades.
+ */
+const PENDIENTES: Record<string, (typeof ROLES)[number][]> = {
+  'comunidad.moderar': ['trabajador'],
+};
+
 describe('Matriz de permisos por rol (RN-SEG-08, decisión #58)', () => {
   it('RN-SEG-08: la matriz del código es la de «Enums y catálogos», sección 4', () => {
     const documento = matrizDelDocumento();
+    for (const [clave, roles] of Object.entries(PENDIENTES)) {
+      const fila = documento.get(clave);
+      expect(fila, `${clave} debe estar en el documento`).toBeDefined();
+      for (const r of roles) {
+        expect(fila?.[ROLES.indexOf(r)], `${clave}/${r} ya no está pendiente`).not.toBeNull();
+        if (fila) fila[ROLES.indexOf(r)] = null;
+      }
+    }
     expect(documento.size).toBe(41);
     const codigo = new Map(
       Object.entries(MATRIZ_PERMISOS).map(([clave, fila]) => [
