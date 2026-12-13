@@ -23,6 +23,7 @@ PAX debe construir **NOVIT Learning**, la plataforma de capacitación en segurid
 - **Totales:** 156 reglas (antes 143), 142 endpoints (antes 127), 82 tablas (antes 79), 66 enums, 14 máquinas de estado y 91 casos de prueba. La versión 2.2 indicaba 90 casos por error: ya tenía 91.
 - **Casos de prueba (#57):** se agregan los 129 casos que NOVIT aprobó para las etapas 0 a 4, con los datos de prueba de #122: CP-USR-01 usa el DNI 41671946, CP-ACT-09 usa a Rosa Díaz con DNI 49242600 y los correos de los casos pasan a dominios reservados (`@andina.test`, `@example.com`). También se agregan CP-ACT-25, CP-COM-14 y CP-COM-15 para #111, #112 y #113, propuestos por PAX y aprobados por NOVIT (#128). El total pasa a 223 casos; la cobertura de reglas está al final de `09-casos-de-prueba.md`.
 - **Respuestas de P-67 a P-74 (#151):** los casos que ya ejercían las reglas nuevas citan su código y solo RN-USR-09 queda sin caso (#128); se fijan los detalles del acceso (#130), de usuarios, sedes y puestos (#136), del SSO con Microsoft y Google (#132 y #140) y de la empresa suspendida (#146), con el campo `sesion_acceso.familia_id`; la sincronización con RR.HH., la API de la empresa y el SSO por SAML o LDAP quedan fuera de alcance (#131), y `integracion` es única por tipo y aseguradora (#133).
+- **Respuestas de P-75 a P-94 (#191):** NOVIT aprobó las 17 propuestas de la etapa 1 (#153 a #159, #162, #166, #168, #169, #171, #174, #176, #178, #180 y #182). Intentos (3) y espera (24 h) fijos, tiempo límite de 5 a 180 minutos y respuestas ocultas por defecto (#153); cuándo un curso es obligatorio para un trabajador (#154); qué muestra Inicio y qué ve el trabajador al aprobar en la etapa 1 (#155, #156 y #180); ciclo de vida del curso con su máquina de estados y eliminación (#157); cuándo se crea la versión nueva (#158); los endpoints que faltaban (#159, #171, #178, #180 y #182); el modo sin conexión de HU-T05 (#162); las matrículas «Vencido» de la semilla (#166), y los mensajes y límites del catálogo, el banco, el editor, las reseñas, la evaluación y el reproductor (#168, #169, #171, #174, #176, #178 y #182). `intento.preguntas_sorteadas` guarda la copia completa de cada pregunta y un índice único parcial deja un solo intento en curso por matrícula (#182). Totales: 154 endpoints (antes 142) y 15 máquinas de estado (antes 14).
 - El `.docx`, el `.pdf` y las páginas de `prototipo/` no se regeneraron y quedan desactualizados.
 
 **Versión 2.2 (10 de diciembre de 2026).** Reemplaza a la versión anterior. Cambios principales:
@@ -48,8 +49,8 @@ La especificación técnica vive en el proyecto de diseño «Plataforma de curso
 | Diagrama ER | Esquema núcleo con cardinalidades | Revisar llaves foráneas |
 | Enums y catálogos | Valores de cada enum, roles, estados de pantalla, datos semilla y códigos de error | Tipos ENUM, semillas y errores de la API |
 | Reglas de negocio y validación | 156 reglas RN-MÓDULO-NN con validación, mensaje exacto, capa y código HTTP | Validaciones de la API y de la UI; cada regla con su prueba |
-| API REST · endpoints | 142 endpoints en 17 dominios con roles y reglas; API de entrada para Emifast y de activación por DNI con ejemplos | Contrato de la API (OpenAPI) |
-| Máquinas de estado | 14 entidades con sus transiciones permitidas | Validar cambios de estado (409 si no está permitido) |
+| API REST · endpoints | 154 endpoints en 17 dominios con roles y reglas; API de entrada para Emifast y de activación por DNI con ejemplos | Contrato de la API (OpenAPI) |
+| Máquinas de estado | 15 entidades con sus transiciones permitidas | Validar cambios de estado (409 si no está permitido) |
 | Casos de prueba | 223 casos con pasos, resultado esperado y Gherkin | Pruebas de aceptación automatizadas |
 | NOVIT Learning (prototipo) | Prototipo navegable con 3 vistas | Referencia de pantallas, textos y flujos |
 
@@ -83,13 +84,20 @@ Pantalla con la marca de FeSeguros: foto de obra a la izquierda con «Capacitaci
 
 Saludo, cursos obligatorios pendientes con su fecha límite, curso en progreso para continuar, certificados por vencer y novedades de sus comunidades.
 
+**Por etapa (decisión #155):** en la etapa 1, el saludo, «Cursos obligatorios pendientes» y «Continúa donde lo dejaste» con «▶ Reanudar»; «Certificados por vencer» llega en la etapa 2 con HU-T08, y las novedades y eventos de sus comunidades y los logros, en la etapa 4 con HU-T09 y HU-T10. No se muestran «avance general» ni «meta del trimestre»: dependen de «Mi plan», que está fuera de alcance.
+
+- **Pendientes:** sus matrículas obligatorias (curso obligatorio asignado por la empresa, decisión #154) en cualquier estado salvo aprobado y cerrado: no iniciado, en curso, completado, desaprobado y vencido, cada una con su estado visible, su avance y «Fecha límite: dd/mm/aaaa» o «Sin fecha límite»; ordenadas por fecha límite (sin fecha al final) y luego por título, con el enlace «Ver mis cursos» (decisión #180).
+- **Continúa donde lo dejaste:** la matrícula en curso con la actividad más reciente en sus lecciones (o la fecha en que la inició, si no tiene avance), con el título del curso, «{módulo} · {lección}», la barra de avance y «▶ Reanudar», que abre esa lección (decisión #180).
+- **Textos (decisión #180):** «Hola, {nombres}» y «Te damos la bienvenida a la Escuela de Prevención. Aquí ves lo que tienes pendiente.»; vacíos: «No tienes cursos obligatorios pendientes.» y «Aún no empiezas ningún curso.» con «Ver catálogo».
+- Lo entrega `GET /me/inicio`, solo lectura y solo lo propio (decisión #180). En pantallas de menos de 768 px la cabecera de los portales queda en dos líneas: «Menú» y el logo arriba; el título y «Cerrar sesión» abajo (decisión #180).
+
 ### 4.3 Mis cursos y catálogo (HU-T03)
 
-Lista de cursos matriculados con avance y estado; catálogo con búsqueda y filtros por categoría. Los cursos con prerrequisito aparecen bloqueados con «Primero aprueba X» (RN-RUT-04). El trabajador puede inscribirse solo, sin aprobación, en los cursos publicados de su empresa que no le son obligatorios (RN-PRO-10, decisión #20).
+Lista de cursos matriculados con avance y estado; catálogo con búsqueda y filtros por categoría. Los cursos con prerrequisito aparecen bloqueados con «Primero aprueba X» (RN-RUT-04). El trabajador puede inscribirse solo, sin aprobación, en los cursos publicados de su empresa que no le son obligatorios (RN-PRO-10, decisión #20). Un curso es obligatorio para un trabajador cuando el curso está marcado obligatorio y la empresa le asignó la matrícula (ruta, admin, Emifast o recertificación); la marca «Obligatorio» se muestra solo en esas matrículas y un curso obligatorio que la empresa no le asignó aparece en el catálogo sin «Inscribirme», para no cambiar el cálculo de cumplimiento (decisión #154). Los rechazos de la autoinscripción tienen su mensaje (RN-PRO-01, RN-RUT-03, RN-PRO-10, RN-CUR-04, decisión #168). En la etapa 1 Mis cursos no muestra «Por vencer»: llega en la etapa 2 con los certificados (decisión #168).
 
 ### 4.4 Detalle del curso y reseña (HU-T04)
 
-Portada (foto real), descripción, módulos y lecciones, duración, reseñas y botón continuar. **«Dejar reseña»** abre una ventana con estrellas y comentario; la reseña es pública con nombre y cargo, una por trabajador y curso (RN-PRO-09).
+Portada (foto real), descripción, módulos y lecciones, duración, reseñas y botón continuar. **«Dejar reseña»** abre una ventana con estrellas y comentario; la reseña es pública con nombre y cargo, una por trabajador y curso (RN-PRO-09). Cada empresa ve solo las reseñas de sus trabajadores, con su promedio; una reseña oculta por moderación sigue oculta al editarla y su autor ve que «no se muestra a tus compañeros porque fue ocultada por moderación»; con avance 0 % se muestra «Podrás dejar tu reseña cuando avances en el curso.» en lugar de «Dejar reseña». Con todas las lecciones completadas, «Continuar curso» abre la primera lección (decisión #174).
 
 ### 4.5 Reproductor de lecciones (HU-T05)
 
@@ -97,9 +105,24 @@ Video con velocidades 0.75× a 2×, subtítulos y transcripción; PDF y presenta
 
 **Criterios:** el video se completa al 90 %, la presentación al mostrar la última diapositiva y el enlace al abrirlo (RN-PRO-02, decisión #18); no se puede adelantar más allá de lo visto la primera vez (RN-PRO-04); el avance se guarda cada 10 segundos y funciona offline (RN-PRO-06).
 
+**Detalles (decisiones #162 y #178):**
+
+- **Sin conexión:** si se corta la señal con la lección abierta, el avance queda en el navegador y se envía al volver la conexión; gana el valor mayor (RN-PRO-06). Se avisa «Sin conexión: guardaremos tu avance cuando vuelva la señal.» y, con conexión, «Avance guardado». La descarga de lecciones es de HU-T13 (decisión #162).
+- **Presentaciones:** una en PDF se muestra diapositiva por diapositiva y se completa en la última; una PPTX o PPT se ofrece para descargar y se completa al descargarla.
+- **Enlace:** abrirlo deja la lección en curso y habilita «Marcar como completada», que la completa.
+- **SCORM:** completan la lección `completed` o `passed`; `failed` e `incomplete` no, y una lección completada no vuelve atrás.
+- **Vista previa:** el supervisor, el admin de empresa y el superadmin ven la lección sin guardar avance ni notas.
+- **Notas:** el trabajador borra sus notas; la de otra persona no la encuentra (404).
+- **Matrícula cerrada:** la lección responde 404, como si no estuviera matriculado; una matrícula aprobada, vencida o desaprobada sí repasa sus lecciones.
+- **Adelantar el video:** la primera vez se avisa «Puedes adelantar solo hasta donde ya viste. Después de completarla, podrás ir a cualquier punto.».
+
 ### 4.6 Evaluación final (HU-T06)
 
 Se habilita con avance 100 % (RN-PRO-05). Cada intento sortea N preguntas del banco del curso y baraja el orden (RN-EVA-02). La **nota final del curso es la de la evaluación final**, de 0 a 20; aprueba con la nota mínima guardada en su matrícula, 14 por defecto (RN-EVA-03, RN-EVA-04, decisión #21). Tres intentos con 24 horas de espera; un intento anulado no cuenta (RN-EVA-05, decisión #22). Al aprobar se emite el certificado y aparece **«Responder encuesta del curso (1 min)»** junto a «Ver mi certificado».
+
+**Por etapa (decisión #156):** en la etapa 1, la pantalla de resultado muestra la nota, «Aprobado» o «Desaprobado», la retroalimentación si la evaluación muestra las respuestas (RN-EVA-09), «Nuevo intento (N restantes)» cuando corresponde y «Volver al curso»; la matrícula pasa a aprobado y guarda su nota final. «Ver mi certificado» llega en la etapa 2 (HU-T08) y «Responder encuesta del curso (1 min)», en la etapa 3 (HU-T07).
+
+**Detalles (decisiones #159 y #182):** un intento abierto se retoma en otro dispositivo con las mismas preguntas, en el mismo orden y con las respuestas guardadas. El servidor mide el tiempo: el intento vence con el tiempo límite o a las 24 horas sin límite, acepta el envío hasta 30 segundos después y, vencido, se cierra como expirado y se califica con lo respondido (al consultarlo o con un job cada 15 minutos). El intento guarda una copia completa de las preguntas sorteadas, así editar el banco no cambia lo rendido (RN-BAN-06). Los mensajes de cada rechazo están en RN-EVA-02, RN-EVA-05 y RN-EVA-07.
 
 ### 4.7 Encuesta de satisfacción (HU-T07)
 
@@ -127,7 +150,7 @@ Datos personales, contraseña y consentimiento para recibir WhatsApp (RN-NOT-05)
 
 ### 4.13 Móvil y modo offline (HU-T13)
 
-PWA instalable; lecciones descargables para obra o mina sin señal; el avance se sincroniza al reconectar (RN-PRO-06, RN-PRO-07). Todas las pantallas del trabajador funcionan en 360 px de ancho.
+PWA instalable; lecciones descargables para obra o mina sin señal; el avance se sincroniza al reconectar (RN-PRO-06, RN-PRO-07). La descarga de lecciones con `permite_offline`, su vencimiento a los 30 días y CP-PRO-04 son de esta historia (etapa 3); HU-T05 solo guarda el avance en el navegador cuando se corta la señal con la lección abierta (decisión #162). Todas las pantallas del trabajador funcionan en 360 px de ancho.
 
 ### 4.14 Autoactivación por DNI (HU-T14)
 
@@ -166,6 +189,11 @@ Alta individual con documento, nombres, puesto, sede, celular y correo (opcional
 
 Editor por módulos y lecciones. Cada lección tiene un contenido principal según su tipo (texto, video, PDF, presentación, enlace o SCORM) y materiales de apoyo (imágenes, archivos y PDF); la evaluación final y la encuesta se configuran por curso (RN-CUR-09, decisión #17). Cada curso lleva un código de 2 a 6 caracteres (RN-CUR-08, decisión #15). Publicar exige portada, descripción, una lección y la evaluación final configurada; si falta algo, se lista (RN-CUR-02). Carga de paquetes SCORM 1.2 y 2004; su puntaje interno no cuenta (RN-CUR-10, decisión #19).
 
+- **Ciclo de vida (decisión #157):** borrador → publicado → archivado, y un archivado se puede volver a publicar (vuelve a validar los requisitos); no vuelve a borrador. «Eliminar» hace borrado lógico y solo se permite en borrador o sin matrículas activas; si no, se archiva. Máquina de estados en «Máquinas de estado».
+- **Versiones (decisión #158):** en un curso publicado, cada guardado que cambia el contenido de una lección crea la versión siguiente en ese momento; cambiar el título, la descripción, la portada o los materiales no la crea. Antes de guardar, el editor avisa: «Este curso está publicado. Guardar crea la versión N+1 y los trabajadores en curso deberán ver de nuevo las lecciones que cambien.». Una lección con avance de quien ya terminó o con notas no se elimina (decisión #171).
+- **Lista y editor (decisión #171):** la lista muestra CURSO, CATEGORÍA, MATRICULADOS (matrículas del curso en la empresa del admin), FINALIZACIÓN (porcentaje de esas matrículas aprobadas; «—» sin matrículas) y ESTADO, con búsqueda y filtro por estado; el admin ve también los cursos del catálogo general publicados o archivados, solo de lectura. El editor muestra lo que falta para publicar y el estado y el motivo de cada paquete SCORM. Límites: imágenes 5 MB, materiales de apoyo 50 MB; el código del curso no se libera al archivarlo o eliminarlo.
+- **Subtítulos (decisión #159):** un archivo .vtt por idioma y video, con transcripción opcional.
+
 ### 5.4 Banco de preguntas (HU-A04)
 
 - **Un banco por curso.** A la izquierda, los bancos con número de preguntas y en cuántas evaluaciones se usan; a la derecha, las preguntas del banco elegido con filtros por tipo y dificultad y buscador.
@@ -176,9 +204,13 @@ Editor por módulos y lecciones. Cada lección tiene un contenido principal seg�
 
 **Plantilla .xlsx:** hojas Instrucciones, Preguntas (columnas Tipo, Dificultad, Enunciado, Alternativas A–D, Respuesta correcta con letras y Retroalimentación, con listas desplegables) y Ejemplo (no se importa).
 
+**Detalles (decisiones #159 y #169):** el banco se crea solo al crear el curso, con su título como nombre, y el «+ Nuevo banco» del prototipo no se construye. La pantalla es `/admin/banco-de-preguntas`; la del superadmin para los bancos del catálogo general llega con «Catálogo global» (HU-S02). En Verdadero/Falso las alternativas son siempre «Verdadero» y «Falso». Reemplazar una repetida deja la original en borrado lógico. El motivo de cada fila va en minúscula con la columna al final, como «falta la respuesta correcta (columna H)». Mensajes y límites en RN-BAN-02 a RN-BAN-11.
+
 ### 5.5 Evaluación final (HU-A05)
 
 Por curso: banco, cantidad de preguntas a sortear, nota mínima (14; en los cursos del catálogo general el banco y la evaluación son de NOVIT y se aplica la nota mínima de la empresa, decisión #21), intentos (3), espera (24 h), tiempo límite opcional y si se muestran las respuestas al terminar (RN-EVA-01 a RN-EVA-09).
+
+**Detalles (decisiones #153, #176 y #182):** intentos (3) y espera (24 h) son fijos y se muestran sin editar; el tiempo límite queda vacío (sin límite) o de 5 a 180 minutos; «mostrar respuestas» empieza en no; la nota mínima va de 11.0 a 20.0 con un decimal y, si no se indica, toma la de la empresa. La pantalla es el «Editor de evaluación» en `/admin/cursos/{id}/evaluacion`, con el enlace «Configurar evaluación →» desde el banco de preguntas. La configuración se puede cambiar en cualquier estado del curso y no crea versión: un cambio de sorteo vale para los intentos nuevos y uno de nota mínima, para las matrículas nuevas. En los cursos del catálogo general la configura solo el superadmin; su pantalla llega con «Catálogo global» (HU-S02). En **Admin › Cursos › Matriculados** el admin ve el estado, el avance, los intentos y la nota de cada matrícula, habilita un intento extra y anula un intento en curso, siempre con motivo (decisión #182).
 
 ### 5.6 Calificaciones (HU-A06)
 
@@ -324,14 +356,14 @@ Las 156 reglas están en el documento **Reglas de negocio y validación**, con c
 | Tema | Regla |
 | --- | --- |
 | Nota y aprobación | Nota = correctas / total × 20, un decimal; aprueba con la nota mínima copiada en la matrícula (14 por defecto; la de la empresa en cursos generales y la de la evaluación en cursos propios, decisión #21); la nota final del curso es la de la evaluación final (RN-EVA-03, RN-EVA-04, RN-EVA-08) |
-| Intentos | 3 intentos con 24 horas de espera; intento extra solo por admin (RN-EVA-05) |
+| Intentos | 3 intentos con 24 horas de espera, fijos (decisión #153); intento extra solo por admin (RN-EVA-05) |
 | Banco | Un banco por curso; el banco debe tener al menos las preguntas que se sortean (RN-BAN-01, RN-BAN-07) |
 | Certificado | Vigencia de 12 meses; por vencer a N días configurables por empresa (30 por defecto, decisión #26); recertificación automática (RN-CER-02 a RN-CER-05) |
 | Encuesta | Categoría obligatoria; un envío por trabajador y curso; enlace de 15 días (RN-ENC-01, RN-ENC-05, RN-ENC-06) |
 | Acceso | Correo o DNI; 2FA para administradores; aislamiento por empresa (RN-SEG-01, RN-SEG-04, RN-SEG-08) |
 | Emifast | Upsert por RUC y por empresa + DNI; lotes de 1,000; idempotente; sin duplicar matrículas (RN-INT-17 a RN-INT-20) |
 
-Los estados y transiciones permitidas de matrícula, intento, certificado, importación de banco, envío de encuesta, lead, usuario, integración y lote de Emifast están en **Máquinas de estado**. Toda transición no listada se rechaza con 409.
+Los estados y transiciones permitidas de curso (decisión #157), matrícula, intento, certificado, importación de banco, envío de encuesta, lead, usuario, integración y lote de Emifast están en **Máquinas de estado**. Toda transición no listada se rechaza con 409.
 
 ## 9. Modelo de datos
 
@@ -339,7 +371,7 @@ Documento **Modelo de datos**: 15 módulos y 82 tablas en PostgreSQL 18 con Pris
 
 ## 10. API REST
 
-Documento **API REST · endpoints**: 142 endpoints en 17 dominios, con roles y reglas por endpoint. Convenciones: JWT de 15 minutos con refresh, JSON en snake\_case, paginación hasta 100, errores con código y mensaje en español, Idempotency-Key en importaciones, exportaciones y en toda la API de Emifast. La sección 14 es la activación por DNI y la sección 17 la **API de entrada para Emifast**, con ejemplos completos de petición y respuesta.
+Documento **API REST · endpoints**: 154 endpoints en 17 dominios, con roles y reglas por endpoint. Convenciones: JWT de 15 minutos con refresh, JSON en snake\_case, paginación hasta 100, errores con código y mensaje en español, Idempotency-Key en importaciones, exportaciones y en toda la API de Emifast. La sección 14 es la activación por DNI y la sección 17 la **API de entrada para Emifast**, con ejemplos completos de petición y respuesta.
 
 ## 11. Requisitos no funcionales
 
@@ -397,7 +429,7 @@ novit-learning/
 - Una rama y un pull request por historia de usuario (hu/A04-banco-preguntas), con la HU y sus criterios en la descripción.
 - Commits con formato convencional (feat:, fix:, test:).
 - Cada PR incluye las pruebas de sus criterios, de las RN que toca (con el código en el nombre) y de los casos CP relacionados.
-- Datos semilla: aseguradora FeSeguros, Empresa Andina con 4 sedes, 48 trabajadores, 6 cursos con sus bancos y 247 calificaciones, igual que el prototipo.
+- Datos semilla: aseguradora FeSeguros, Empresa Andina con 4 sedes, 48 trabajadores, 6 cursos con sus bancos y 247 calificaciones, igual que el prototipo. En la semilla de la etapa 1, las 14 matrículas «Vencido» del Excel se cargan como vencido y las 14 «Por vencer», como aprobado; la semilla de la etapa 2 crea sus certificados con las fechas del Excel (decisión #166).
 - Las dudas funcionales se abren como issue con la etiqueta pregunta-funcional y no se resuelven por suposición.
 
 ## 13. Plan de construcción y definición de terminado

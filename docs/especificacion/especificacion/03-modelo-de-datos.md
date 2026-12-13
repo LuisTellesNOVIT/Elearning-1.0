@@ -265,16 +265,16 @@ Unidad de capacitación con evaluación final y certificado. · borrado lógico
 | --- | --- | --- | --- | --- |
 | `empresa_id` | UUID | FK | S | Nulo = curso del catálogo general (visible para todas las empresas). |
 | `categoria_id` | UUID | FK | N |  |
-| `codigo` | VARCHAR(6) | UQ | N | 2 a 6 caracteres A-Z0-9 en mayúsculas (SST, EPP, ALT, LOTO, INC, RCP). Único entre el catálogo general y los cursos de cada empresa: índice único parcial (codigo) WHERE empresa_id IS NULL, índice único (empresa_id, codigo) y la API rechaza en una empresa un código del catálogo general. No cambia una vez publicado (RN-CUR-08, decisión #15). |
+| `codigo` | VARCHAR(6) | UQ | N | 2 a 6 caracteres A-Z0-9 en mayúsculas (SST, EPP, ALT, LOTO, INC, RCP). Único entre el catálogo general y los cursos de cada empresa: índice único parcial (codigo) WHERE empresa_id IS NULL, índice único (empresa_id, codigo) y la API rechaza en una empresa un código del catálogo general. No cambia una vez publicado (RN-CUR-08, decisión #15). No se libera: un curso archivado o eliminado lo conserva (decisión #171). |
 | `titulo` | VARCHAR(120) |  | N | Único por empresa (RN-CUR-01). |
 | `descripcion` | TEXT |  | N |  |
-| `portada_url` | TEXT |  | N | Foto real 16:9 (RN-CUR-03). |
+| `portada_url` | TEXT |  | N | Foto real 16:9 (RN-CUR-03). El archivo original se guarda tal cual y se recorta a 16:9 solo al mostrarlo (decisión #171). |
 | `duracion_min` | SMALLINT |  | N | Suma de lecciones; recalculada al publicar. |
 | `nivel` | enum curso_nivel |  | N | basico · intermedio · avanzado. |
-| `obligatorio` | BOOLEAN |  | N | Obligatorio para los puestos asignados. |
+| `obligatorio` | BOOLEAN |  | N | Obligatorio para un trabajador cuando además su matrícula la asignó la empresa (origen ruta, admin, emifast o recertificacion); la autoinscripción solo se ofrece en cursos con obligatorio = false (RN-PRO-10, decisión #154). |
 | `alto_riesgo` | BOOLEAN |  | N | Trabajos en altura, LOTO, espacios confinados… |
-| `estado` | enum curso_estado | IX | N | borrador · publicado · archivado. |
-| `version` | SMALLINT |  | N | Se incrementa al republicar con cambios de contenido. Cada matrícula guarda la suya en matricula.version_curso (RN-CUR-05, decisión #23). |
+| `estado` | enum curso_estado | IX | N | borrador · publicado · archivado. Transiciones en 08-maquinas-de-estado.md; no vuelve a borrador (decisión #157). |
+| `version` | SMALLINT |  | N | Se incrementa en cada operación que cambia el contenido de una lección de un curso publicado; título, descripción, portada y materiales no la cambian (decisión #158). Cada matrícula guarda la suya en matricula.version_curso (RN-CUR-05, decisión #23). |
 | `publicado_en` | TIMESTAMPTZ |  | S |  |
 
 #### `modulo` — Módulo
@@ -326,7 +326,7 @@ Archivo guardado en el almacenamiento privado de archivos (ver §1).
 | `s3_key` | TEXT | UQ | N |  |
 | `nombre` | VARCHAR(200) |  | N |  |
 | `mime` | VARCHAR(100) |  | N |  |
-| `bytes` | BIGINT |  | N | Límite por tipo (RN-CUR-06). |
+| `bytes` | BIGINT |  | N | Límite por tipo (RN-CUR-06). Imágenes 5 MB y materiales de apoyo 50 MB (decisión #171). |
 | `duracion_seg` | INTEGER |  | S | Solo video. |
 
 #### `subtitulo` — Subtítulos
@@ -336,7 +336,7 @@ Pista de subtítulos (WebVTT) y transcripción de un video.
 | Campo | Tipo | Llave | Nulo | Notas |
 | --- | --- | --- | --- | --- |
 | `recurso_id` | UUID | FK | N |  |
-| `idioma` | enum idioma |  | N |  |
+| `idioma` | enum idioma |  | N | Uno por idioma y video: un idioma repetido responde 409 CONFLICTO (decisión #159). |
 | `vtt_key` | TEXT |  | N |  |
 | `transcripcion` | TEXT |  | S | Texto plano para «Ver transcripción». |
 
@@ -350,7 +350,7 @@ Curso externo SCORM 1.2 / 2004 subido como ZIP.
 | `version_scorm` | enum scorm_version |  | N | 1.2 · 2004 (3.ª y 4.ª edición). Sin xAPI ni cmi5 (RN-CUR-10, decisión #19). |
 | `punto_entrada` | TEXT |  | N | Del imsmanifest.xml. |
 | `estado` | enum scorm_estado |  | N | procesando · listo · error. |
-| `error` | TEXT |  | S |  |
+| `error` | TEXT |  | S | Motivo que muestra el editor (decisión #171). |
 
 ### 4.3 Rutas de aprendizaje
 
@@ -424,7 +424,7 @@ Avance granular por lección; UQ (matricula_id, leccion_id).
 | `estado` | enum progreso_estado |  | N | pendiente · en_curso · completada. |
 | `posicion_seg` | INTEGER |  | N | Último segundo visto del video (reanudar). |
 | `pct_visto` | NUMERIC(5,2) |  | N | Se completa al 90 % (RN-PRO-02). |
-| `completada_en` | TIMESTAMPTZ |  | S | En lecciones de tipo enlace registra cuándo lo abrió (RN-PRO-02, decisión #18). |
+| `completada_en` | TIMESTAMPTZ |  | S | En lecciones de tipo enlace registra cuándo lo abrió (RN-PRO-02, decisión #18); al abrirlo se guarda también pct_visto = 100 y la lección pasa a completada al pulsar «Marcar como completada» (decisión #178). |
 
 #### `scorm_ejecucion` — Estado de ejecución SCORM
 
@@ -436,8 +436,8 @@ Datos del paquete SCORM de una lección para retomarlo donde quedó. UQ (matricu
 | `leccion_id` | UUID | FK | N | → leccion. |
 | `lesson_location` | TEXT |  | S | cmi.core.lesson_location (1.2) o cmi.location (2004). |
 | `suspend_data` | TEXT |  | S | cmi.suspend_data. |
-| `completion_status` | VARCHAR(20) |  | S | cmi.completion_status (en 1.2, cmi.core.lesson_status). Decide si la lección se completa (RN-PRO-02). |
-| `success_status` | VARCHAR(20) |  | S | cmi.success_status. Solo informativo. |
+| `completion_status` | VARCHAR(20) |  | S | cmi.completion_status (en 1.2, cmi.core.lesson_status). completed o passed completan la lección; failed e incomplete no (RN-PRO-02, decisión #178). |
+| `success_status` | VARCHAR(20) |  | S | cmi.success_status. En 2004, passed también completa la lección (decisión #178). |
 | `score_raw` | NUMERIC(7,2) |  | S | Puntaje interno del paquete. Solo informativo. |
 | `total_time` | VARCHAR(30) |  | S | Tiempo acumulado que informa el paquete. |
 | `actualizado_en` | TIMESTAMPTZ |  | N | Último guardado del paquete. |
@@ -455,15 +455,15 @@ Apuntes privados; pueden anclarse a un minuto del video.
 
 #### `resena_curso` — Reseña
 
-Valoración pública del curso (estrellas + comentario).
+Valoración pública del curso (estrellas + comentario). Cada empresa ve solo las de sus trabajadores (decisión #174).
 
 | Campo | Tipo | Llave | Nulo | Notas |
 | --- | --- | --- | --- | --- |
 | `usuario_id` | UUID | FK | N |  |
 | `curso_id` | UUID | FK | N | UQ (usuario_id, curso_id) (RN-PRO-09). |
 | `estrellas` | SMALLINT |  | N | 1–5. |
-| `comentario` | VARCHAR(600) |  | S |  |
-| `estado` | enum resena_estado |  | N | publicada · oculta (moderación). |
+| `comentario` | VARCHAR(600) |  | S | Se cuenta sin los espacios de los lados; vacío se guarda como nulo (decisión #174). |
+| `estado` | enum resena_estado |  | N | publicada · oculta (moderación). Editar la reseña conserva su estado (decisión #174). |
 
 ### 4.5 Banco de preguntas y evaluación
 
@@ -477,7 +477,7 @@ Banco asociado a un curso: cada curso tiene un solo banco. El del curso propio e
 | --- | --- | --- | --- | --- |
 | `empresa_id` | UUID | FK | S | Nulo = banco del catálogo general. |
 | `curso_id` | UUID | FK | N | UQ (curso_id): un solo banco por curso. empresa_id es el de su curso: nulo en un curso del catálogo general, cuya empresa no tiene banco propio (RN-BAN-01, decisión #21). |
-| `nombre` | VARCHAR(120) |  | N | Por defecto el título del curso. |
+| `nombre` | VARCHAR(120) |  | N | Por defecto el título del curso: el banco se crea solo al crear el curso (decisión #159). |
 
 #### `pregunta` — Pregunta
 
@@ -490,7 +490,7 @@ Pregunta reutilizable del banco. · borrado lógico
 | `dificultad` | enum dificultad |  | N | facil · media · dificil. |
 | `enunciado` | VARCHAR(500) |  | N | Único dentro del banco, sin distinguir mayúsculas (RN-BAN-05). |
 | `retroalimentacion` | VARCHAR(500) |  | S | Se muestra al trabajador al terminar el intento. |
-| `origen` | enum pregunta_origen |  | N | manual · importacion. |
+| `origen` | enum pregunta_origen |  | N | manual · importacion. Al reemplazar una repetida en la importación, la original pasa a borrado lógico y la nueva queda con origen importacion (decisión #169). |
 | `importacion_id` | UUID | FK | S | → importacion_banco. |
 
 #### `alternativa` — Alternativa
@@ -506,14 +506,14 @@ Opción de respuesta. 3–4 por pregunta; 2 fijas en V/F (RN-BAN-03).
 
 #### `importacion_banco` — Importación desde Excel
 
-Carga de preguntas con la plantilla .xlsx oficial.
+Carga de preguntas con la plantilla .xlsx oficial. Su id es la Idempotency-Key cuando llega (decisión #169).
 
 | Campo | Tipo | Llave | Nulo | Notas |
 | --- | --- | --- | --- | --- |
 | `banco_id` | UUID | FK | N |  |
 | `usuario_id` | UUID | FK | N | Quién importó. |
 | `archivo_key` | TEXT |  | N | Archivo original en el almacenamiento de archivos. |
-| `estado` | enum importacion_estado |  | N | validando · lista · importada · fallida · cancelada. |
+| `estado` | enum importacion_estado |  | N | validando · lista · importada · fallida · cancelada. Un archivo que no es la plantilla queda en fallida (decisión #169). |
 | `filas_total` | INTEGER |  | N |  |
 | `filas_validas` | INTEGER |  | N |  |
 | `filas_error` | INTEGER |  | N |  |
@@ -530,33 +530,33 @@ Resultado de validar cada fila del Excel.
 | `nro_fila` | INTEGER |  | N | Fila del Excel (desde 2). |
 | `datos` | JSONB |  | N | Valores leídos. |
 | `estado` | enum fila_estado |  | N | valida · repetida · error. |
-| `errores` | JSONB |  | S | [{columna, codigo, mensaje}] (RN-BAN-10). |
+| `errores` | JSONB |  | S | [{columna, codigo, mensaje}] (RN-BAN-10). mensaje en minúscula con la columna al final: «falta la respuesta correcta (columna H)» (decisión #169). |
 
 #### `evaluacion` — Evaluación final
 
-Configuración del examen final de un curso. La de un curso del catálogo general es de NOVIT y solo la edita el superadmin (decisión #21).
+Configuración del examen final de un curso. La de un curso del catálogo general es de NOVIT y solo la edita el superadmin (decisión #21). Cambiarla no crea versión del curso (decisión #176).
 
 | Campo | Tipo | Llave | Nulo | Notas |
 | --- | --- | --- | --- | --- |
 | `curso_id` | UUID | FK | N | UQ: una evaluación final por curso. |
-| `banco_id` | UUID | FK | N | → banco_preguntas. |
+| `banco_id` | UUID | FK | N | → banco_preguntas. Solo el banco de su curso; otro responde 409 CONFLICTO (RN-BAN-01, decisión #176). |
 | `cantidad_sorteo` | SMALLINT |  | N | Preguntas por intento; ≤ preguntas del banco (RN-EVA-01). |
-| `nota_minima` | NUMERIC(4,1) |  | N | Default empresa.nota_minima (14). Solo se usa en cursos propios de la empresa; se copia en matricula.nota_minima (decisión #21). |
-| `intentos_max` | SMALLINT |  | N | Default 3 (RN-EVA-05). |
-| `espera_horas` | SMALLINT |  | N | Entre intentos; default 24. |
-| `tiempo_limite_min` | SMALLINT |  | S | Nulo = sin límite. |
-| `mostrar_respuestas` | BOOLEAN |  | N | Muestra correctas al terminar. |
+| `nota_minima` | NUMERIC(4,1) |  | N | Default empresa.nota_minima (14). Solo se usa en cursos propios de la empresa; se copia en matricula.nota_minima (decisión #21). 11.0 a 20.0 con un decimal; un cambio vale para las matrículas nuevas (decisión #176). |
+| `intentos_max` | SMALLINT |  | N | Fijo en 3: otro valor responde 422 (RN-EVA-05, decisión #153). |
+| `espera_horas` | SMALLINT |  | N | Entre intentos; fijo en 24: otro valor responde 422 (decisión #153). |
+| `tiempo_limite_min` | SMALLINT |  | S | Nulo = sin límite; si no, de 5 a 180 minutos (RN-EVA-06, decisión #153). |
+| `mostrar_respuestas` | BOOLEAN |  | N | Muestra correctas al terminar. Default false (RN-EVA-09, decisión #153). |
 
 #### `intento` — Intento
 
-Rendición de la evaluación por un trabajador.
+Rendición de la evaluación por un trabajador. Índice único parcial (matricula_id) WHERE estado = 'en_curso': un solo intento en curso por matrícula (RN-EVA-07, decisión #182).
 
 | Campo | Tipo | Llave | Nulo | Notas |
 | --- | --- | --- | --- | --- |
 | `evaluacion_id` | UUID | FK | N |  |
 | `matricula_id` | UUID | FK | N |  |
-| `nro` | SMALLINT |  | N | 1..intentos_max. |
-| `preguntas_sorteadas` | JSONB |  | N | Ids y orden de preguntas y alternativas (RN-EVA-02). |
+| `nro` | SMALLINT |  | N | 1..intentos_max; cuenta solo los intentos no anulados (decisión #182). |
+| `preguntas_sorteadas` | JSONB |  | N | Copia completa de lo sorteado, en el orden barajado: por pregunta, pregunta_id, tipo, enunciado, retroalimentacion y alternativas [{id, letra, texto, es_correcta}]. Editar o borrar el banco no cambia lo rendido (RN-EVA-02, RN-BAN-06, decisión #182). Los intentos con el formato anterior (solo ids y orden) se siguen leyendo. |
 | `estado` | enum intento_estado |  | N | en_curso · enviado · expirado · anulado. enviado y expirado consumen intento; anulado no (RN-EVA-05, decisión #22). |
 | `iniciado_en` | TIMESTAMPTZ |  | N |  |
 | `enviado_en` | TIMESTAMPTZ |  | S |  |

@@ -1615,7 +1615,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - La matrícula nueva se rechaza con 409
 - Las 2 matrículas siguen activas y guardan avance
 
-**Nota:** la API no define un endpoint para eliminar cursos; hay que agregarlo o probar solo el archivado.
+**Nota:** eliminar es DELETE /cursos/{id}, que con matrículas activas responde 409 CONFLICTO «El curso tiene matrículas activas. Archívalo en lugar de eliminarlo.» (decisión #157).
 
 ```gherkin
   @CP-CUR-05 @alta
@@ -1649,7 +1649,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - La lección 4 queda pendiente
 - avance_pct se recalcula a 30
 
-**Nota:** el cambio se detecta con leccion.hash_contenido (#23). Quien ya completó o aprobó está en CP-CUR-10.
+**Nota:** el cambio se detecta con leccion.hash_contenido (#23). Quien ya completó o aprobó está en CP-CUR-10. «Publica el cambio» es guardar la lección: cada guardado que cambia el contenido crea la versión (decisión #158).
 
 ```gherkin
   @CP-CUR-06 @alta
@@ -1991,6 +1991,8 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 **Resultado esperado**
 
 - Al reconectar, la lección queda completada en el servidor
+
+**Nota:** es de HU-T13 (etapa 3): la descarga de lecciones no entra en HU-T05, que solo guarda el avance en el navegador si se corta la señal con la lección abierta (decisión #162).
 
 ```gherkin
   @CP-PRO-04 @media
@@ -2507,7 +2509,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - La base rechaza el segundo banco (conflicto, 409)
 - La evaluación no se guarda: responde 409
 
-**Nota:** la API no define un endpoint para crear bancos, así que el primer paso se prueba en la base. Los bancos de cursos generales están en CP-BAN-14 (#21).
+**Nota:** no hay endpoint para crear bancos (el banco se crea con el curso), así que el primer paso se prueba en la base con su índice único (decisiones #159 y #176). Los bancos de cursos generales están en CP-BAN-14 (#21).
 
 ```gherkin
   @CP-BAN-10 @alta
@@ -2877,7 +2879,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - Ve las mismas 10 preguntas, en el mismo orden y con sus 4 respuestas
 - El segundo inicio responde 409 y no se crea otro intento
 
-**Nota:** la API no define cómo leer un intento abierto (falta un GET). El intento abandonado está en CP-EVA-15 (#22).
+**Nota:** el intento abierto se lee con GET /matriculas/{id}/evaluacion y GET /intentos/{id} (decisión #159). El intento abandonado está en CP-EVA-15 (#22).
 
 ```gherkin
   @CP-EVA-10 @alta
@@ -2957,7 +2959,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - Juan aprueba
 - Norma no aprueba
 
-**Nota:** decisión #21: matricula.nota_minima se copia al crearla. En cursos propios se copia evaluacion.nota_minima.
+**Nota:** decisión #21: matricula.nota_minima se copia al crearla. En cursos propios se copia evaluacion.nota_minima. En la etapa 1 la nota mínima de la empresa no tiene endpoint (PATCH /empresas/{id} llega con HU-A13): el paso 1 la cambia en los datos de prueba (decisión #176).
 
 ```gherkin
   @CP-EVA-13 @crítica

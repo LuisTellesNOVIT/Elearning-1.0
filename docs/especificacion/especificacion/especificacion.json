@@ -908,7 +908,7 @@
        "tipo": "VARCHAR(6)",
        "llave": "UQ",
        "nulo": "N",
-       "notas": "2 a 6 caracteres A-Z0-9 en mayúsculas (SST, EPP, ALT, LOTO, INC, RCP). Único entre el catálogo general y los cursos de cada empresa: índice único parcial (codigo) WHERE empresa_id IS NULL, índice único (empresa_id, codigo) y la API rechaza en una empresa un código del catálogo general. No cambia una vez publicado (RN-CUR-08, decisión #15)."
+       "notas": "2 a 6 caracteres A-Z0-9 en mayúsculas (SST, EPP, ALT, LOTO, INC, RCP). Único entre el catálogo general y los cursos de cada empresa: índice único parcial (codigo) WHERE empresa_id IS NULL, índice único (empresa_id, codigo) y la API rechaza en una empresa un código del catálogo general. No cambia una vez publicado (RN-CUR-08, decisión #15). No se libera: un curso archivado o eliminado lo conserva (decisión #171)."
       },
       {
        "campo": "titulo",
@@ -929,7 +929,7 @@
        "tipo": "TEXT",
        "llave": "",
        "nulo": "N",
-       "notas": "Foto real 16:9 (RN-CUR-03)."
+       "notas": "Foto real 16:9 (RN-CUR-03). El archivo original se guarda tal cual y se recorta a 16:9 solo al mostrarlo (decisión #171)."
       },
       {
        "campo": "duracion_min",
@@ -950,7 +950,7 @@
        "tipo": "BOOLEAN",
        "llave": "",
        "nulo": "N",
-       "notas": "Obligatorio para los puestos asignados."
+       "notas": "Obligatorio para un trabajador cuando además su matrícula la asignó la empresa (origen ruta, admin, emifast o recertificacion); la autoinscripción solo se ofrece en cursos con obligatorio = false (RN-PRO-10, decisión #154)."
       },
       {
        "campo": "alto_riesgo",
@@ -964,14 +964,14 @@
        "tipo": "enum curso_estado",
        "llave": "IX",
        "nulo": "N",
-       "notas": "borrador · publicado · archivado."
+       "notas": "borrador · publicado · archivado. Transiciones en 08-maquinas-de-estado.md; no vuelve a borrador (decisión #157)."
       },
       {
        "campo": "version",
        "tipo": "SMALLINT",
        "llave": "",
        "nulo": "N",
-       "notas": "Se incrementa al republicar con cambios de contenido. Cada matrícula guarda la suya en matricula.version_curso (RN-CUR-05, decisión #23)."
+       "notas": "Se incrementa en cada operación que cambia el contenido de una lección de un curso publicado; título, descripción, portada y materiales no la cambian (decisión #158). Cada matrícula guarda la suya en matricula.version_curso (RN-CUR-05, decisión #23)."
       },
       {
        "campo": "publicado_en",
@@ -1167,7 +1167,7 @@
        "tipo": "BIGINT",
        "llave": "",
        "nulo": "N",
-       "notas": "Límite por tipo (RN-CUR-06)."
+       "notas": "Límite por tipo (RN-CUR-06). Imágenes 5 MB y materiales de apoyo 50 MB (decisión #171)."
       },
       {
        "campo": "duracion_seg",
@@ -1195,7 +1195,7 @@
        "tipo": "enum idioma",
        "llave": "",
        "nulo": "N",
-       "notas": ""
+       "notas": "Uno por idioma y video: un idioma repetido responde 409 CONFLICTO (decisión #159)."
       },
       {
        "campo": "vtt_key",
@@ -1251,7 +1251,7 @@
        "tipo": "TEXT",
        "llave": "",
        "nulo": "S",
-       "notas": ""
+       "notas": "Motivo que muestra el editor (decisión #171)."
       }
      ]
     }
@@ -1515,7 +1515,7 @@
        "tipo": "TIMESTAMPTZ",
        "llave": "",
        "nulo": "S",
-       "notas": "En lecciones de tipo enlace registra cuándo lo abrió (RN-PRO-02, decisión #18)."
+       "notas": "En lecciones de tipo enlace registra cuándo lo abrió (RN-PRO-02, decisión #18); al abrirlo se guarda también pct_visto = 100 y la lección pasa a completada al pulsar «Marcar como completada» (decisión #178)."
       }
      ]
     },
@@ -1557,14 +1557,14 @@
        "tipo": "VARCHAR(20)",
        "llave": "",
        "nulo": "S",
-       "notas": "cmi.completion_status (en 1.2, cmi.core.lesson_status). Decide si la lección se completa (RN-PRO-02)."
+       "notas": "cmi.completion_status (en 1.2, cmi.core.lesson_status). completed o passed completan la lección; failed e incomplete no (RN-PRO-02, decisión #178)."
       },
       {
        "campo": "success_status",
        "tipo": "VARCHAR(20)",
        "llave": "",
        "nulo": "S",
-       "notas": "cmi.success_status. Solo informativo."
+       "notas": "cmi.success_status. En 2004, passed también completa la lección (decisión #178)."
       },
       {
        "campo": "score_raw",
@@ -1627,7 +1627,7 @@
     {
      "nombre": "resena_curso",
      "titulo": "Reseña",
-     "descripcion": "Valoración pública del curso (estrellas + comentario).",
+     "descripcion": "Valoración pública del curso (estrellas + comentario). Cada empresa ve solo las de sus trabajadores (decisión #174).",
      "columnas": [
       {
        "campo": "usuario_id",
@@ -1655,14 +1655,14 @@
        "tipo": "VARCHAR(600)",
        "llave": "",
        "nulo": "S",
-       "notas": ""
+       "notas": "Se cuenta sin los espacios de los lados; vacío se guarda como nulo (decisión #174)."
       },
       {
        "campo": "estado",
        "tipo": "enum resena_estado",
        "llave": "",
        "nulo": "N",
-       "notas": "publicada · oculta (moderación)."
+       "notas": "publicada · oculta (moderación). Editar la reseña conserva su estado (decisión #174)."
       }
      ]
     }
@@ -1696,7 +1696,7 @@
        "tipo": "VARCHAR(120)",
        "llave": "",
        "nulo": "N",
-       "notas": "Por defecto el título del curso."
+       "notas": "Por defecto el título del curso: el banco se crea solo al crear el curso (decisión #159)."
       }
      ]
     },
@@ -1745,7 +1745,7 @@
        "tipo": "enum pregunta_origen",
        "llave": "",
        "nulo": "N",
-       "notas": "manual · importacion."
+       "notas": "manual · importacion. Al reemplazar una repetida en la importación, la original pasa a borrado lógico y la nueva queda con origen importacion (decisión #169)."
       },
       {
        "campo": "importacion_id",
@@ -1794,7 +1794,7 @@
     {
      "nombre": "importacion_banco",
      "titulo": "Importación desde Excel",
-     "descripcion": "Carga de preguntas con la plantilla .xlsx oficial.",
+     "descripcion": "Carga de preguntas con la plantilla .xlsx oficial. Su id es la Idempotency-Key cuando llega (decisión #169).",
      "columnas": [
       {
        "campo": "banco_id",
@@ -1822,7 +1822,7 @@
        "tipo": "enum importacion_estado",
        "llave": "",
        "nulo": "N",
-       "notas": "validando · lista · importada · fallida · cancelada."
+       "notas": "validando · lista · importada · fallida · cancelada. Un archivo que no es la plantilla queda en fallida (decisión #169)."
       },
       {
        "campo": "filas_total",
@@ -1899,14 +1899,14 @@
        "tipo": "JSONB",
        "llave": "",
        "nulo": "S",
-       "notas": "[{columna, codigo, mensaje}] (RN-BAN-10)."
+       "notas": "[{columna, codigo, mensaje}] (RN-BAN-10). mensaje en minúscula con la columna al final: «falta la respuesta correcta (columna H)» (decisión #169)."
       }
      ]
     },
     {
      "nombre": "evaluacion",
      "titulo": "Evaluación final",
-     "descripcion": "Configuración del examen final de un curso. La de un curso del catálogo general es de NOVIT y solo la edita el superadmin (decisión #21).",
+     "descripcion": "Configuración del examen final de un curso. La de un curso del catálogo general es de NOVIT y solo la edita el superadmin (decisión #21). Cambiarla no crea versión del curso (decisión #176).",
      "columnas": [
       {
        "campo": "curso_id",
@@ -1920,7 +1920,7 @@
        "tipo": "UUID",
        "llave": "FK",
        "nulo": "N",
-       "notas": "→ banco_preguntas."
+       "notas": "→ banco_preguntas. Solo el banco de su curso; otro responde 409 CONFLICTO (RN-BAN-01, decisión #176)."
       },
       {
        "campo": "cantidad_sorteo",
@@ -1934,42 +1934,42 @@
        "tipo": "NUMERIC(4,1)",
        "llave": "",
        "nulo": "N",
-       "notas": "Default empresa.nota_minima (14). Solo se usa en cursos propios de la empresa; se copia en matricula.nota_minima (decisión #21)."
+       "notas": "Default empresa.nota_minima (14). Solo se usa en cursos propios de la empresa; se copia en matricula.nota_minima (decisión #21). 11.0 a 20.0 con un decimal; un cambio vale para las matrículas nuevas (decisión #176)."
       },
       {
        "campo": "intentos_max",
        "tipo": "SMALLINT",
        "llave": "",
        "nulo": "N",
-       "notas": "Default 3 (RN-EVA-05)."
+       "notas": "Fijo en 3: otro valor responde 422 (RN-EVA-05, decisión #153)."
       },
       {
        "campo": "espera_horas",
        "tipo": "SMALLINT",
        "llave": "",
        "nulo": "N",
-       "notas": "Entre intentos; default 24."
+       "notas": "Entre intentos; fijo en 24: otro valor responde 422 (decisión #153)."
       },
       {
        "campo": "tiempo_limite_min",
        "tipo": "SMALLINT",
        "llave": "",
        "nulo": "S",
-       "notas": "Nulo = sin límite."
+       "notas": "Nulo = sin límite; si no, de 5 a 180 minutos (RN-EVA-06, decisión #153)."
       },
       {
        "campo": "mostrar_respuestas",
        "tipo": "BOOLEAN",
        "llave": "",
        "nulo": "N",
-       "notas": "Muestra correctas al terminar."
+       "notas": "Muestra correctas al terminar. Default false (RN-EVA-09, decisión #153)."
       }
      ]
     },
     {
      "nombre": "intento",
      "titulo": "Intento",
-     "descripcion": "Rendición de la evaluación por un trabajador.",
+     "descripcion": "Rendición de la evaluación por un trabajador. Índice único parcial (matricula_id) WHERE estado = 'en_curso': un solo intento en curso por matrícula (RN-EVA-07, decisión #182).",
      "columnas": [
       {
        "campo": "evaluacion_id",
@@ -1990,14 +1990,14 @@
        "tipo": "SMALLINT",
        "llave": "",
        "nulo": "N",
-       "notas": "1..intentos_max."
+       "notas": "1..intentos_max; cuenta solo los intentos no anulados (decisión #182)."
       },
       {
        "campo": "preguntas_sorteadas",
        "tipo": "JSONB",
        "llave": "",
        "nulo": "N",
-       "notas": "Ids y orden de preguntas y alternativas (RN-EVA-02)."
+       "notas": "Copia completa de lo sorteado, en el orden barajado: por pregunta, pregunta_id, tipo, enunciado, retroalimentacion y alternativas [{id, letra, texto, es_correcta}]. Editar o borrar el banco no cambia lo rendido (RN-EVA-02, RN-BAN-06, decisión #182). Los intentos con el formato anterior (solo ids y orden) se siguen leyendo."
       },
       {
        "campo": "estado",
@@ -4724,7 +4724,11 @@
     "publicado",
     "archivado"
    ],
-   "significados": {}
+   "significados": {
+    "borrador": "En edición; no aparece en el catálogo y se puede eliminar (decisión #157)",
+    "publicado": "En el catálogo y admite matrículas; los cambios de contenido de sus lecciones crean versión (decisiones #157 y #158)",
+    "archivado": "No admite matrículas nuevas y mantiene las existentes; se puede volver a publicar (RN-CUR-04, decisión #157)"
+   }
   },
   "leccion_tipo": {
    "usos": [
@@ -4740,8 +4744,8 @@
     "sesion_vivo"
    ],
    "significados": {
-    "sesion_vivo": "Fuera de esta versión: no aparece en el editor (decisión #18)",
-    "enlace": "Se completa al abrirlo; único tipo con «Marcar como completada» (decisión #18)"
+    "enlace": "Se completa al abrirlo; único tipo con «Marcar como completada» (decisión #18)",
+    "sesion_vivo": "Fuera de esta versión: no aparece en el editor (decisión #18)"
    }
   },
   "recurso_tipo": {
@@ -4945,6 +4949,7 @@
     "anulado"
    ],
    "significados": {
+    "en_curso": "Abierto; uno solo por matrícula, garantizado por un índice único parcial (RN-EVA-07, decisión #182)",
     "expirado": "Cerrado por tiempo límite o a las 24 h sin límite; consume intento (decisión #22)",
     "anulado": "Anulado por un admin con motivo; no consume intento (decisión #22)"
    }
@@ -5646,42 +5651,42 @@
    "reglas": [
     {
      "codigo": "RN-CUR-01",
-     "regla": "Título del curso: 5 a 120 caracteres, único por empresa.",
-     "mensaje": "Mensaje: «Ya existe un curso con ese título.»",
+     "regla": "Título del curso: 5 a 120 caracteres, único por empresa. El título repetido se compara sin distinguir mayúsculas ni tildes, igual que RN-ORG-04 (decisión #171).",
+     "mensaje": "Mensajes: «Ingresa un título de 5 a 120 caracteres.» (422, campo titulo) / «Ya existe un curso con ese título.» (409) (decisión #171).",
      "capa": "API+BD",
-     "http": "409"
+     "http": "422 / 409"
     },
     {
      "codigo": "RN-CUR-02",
-     "regla": "Para publicar, el curso necesita: portada, descripción ≥ 30 caracteres, al menos 1 módulo con 1 lección y una evaluación final configurada.",
+     "regla": "Para publicar, el curso necesita: portada, descripción ≥ 30 caracteres, al menos 1 módulo con 1 lección y una evaluación final configurada. Se vuelve a validar al publicar de nuevo un curso archivado (decisión #157).",
      "mensaje": "Mensaje lista lo que falta: «Para publicar falta: portada, evaluación final.»",
      "capa": "API",
      "http": "422"
     },
     {
      "codigo": "RN-CUR-03",
-     "regla": "Portada: JPG/PNG/WebP, mínimo 1280×720, máx. 5 MB, proporción 16:9 (se recorta).",
-     "mensaje": "",
+     "regla": "Portada: JPG/PNG/WebP, mínimo 1280×720, máx. 5 MB, proporción 16:9 (se recorta). La portada solo se recorta a 16:9 al mostrarla; el archivo original se guarda tal cual (decisión #171).",
+     "mensaje": "Mensajes: «La portada debe ser una imagen JPG, PNG o WebP.» / «La portada debe medir al menos 1280×720 píxeles.» / «La portada no puede pesar más de 5 MB.» (decisión #171).",
      "capa": "API",
      "http": "422"
     },
     {
      "codigo": "RN-CUR-04",
-     "regla": "Un curso publicado con matrículas activas no puede eliminarse; solo archivarse. Archivar impide nuevas matrículas y mantiene las existentes.",
-     "mensaje": "",
+     "regla": "Un curso publicado con matrículas activas no puede eliminarse; solo archivarse. Archivar impide nuevas matrículas y mantiene las existentes. DELETE /cursos/{id} hace borrado lógico y se permite en borrador y en cualquier curso sin matrículas activas (no_iniciado, en_curso, completado o desaprobado). Un curso archivado se puede publicar de nuevo con POST /cursos/{id}/publicar; no vuelve a borrador (decisión #157). El detalle de un curso archivado lo ven quienes tienen una matrícula de ese curso que no está cerrada y quien lo gestiona; para los demás responde 404 (decisión #168).",
+     "mensaje": "Mensajes: «El curso tiene matrículas activas. Archívalo en lugar de eliminarlo.» (409 CONFLICTO, decisión #157) / «Este curso está archivado y no admite matrículas nuevas.» (409 CONFLICTO, autoinscripción, decisión #168).",
      "capa": "API",
      "http": "409"
     },
     {
      "codigo": "RN-CUR-05",
-     "regla": "Editar el contenido de un curso publicado crea una nueva versión. Las matrículas no_iniciado y en_curso pasan a la versión nueva y conservan el avance en las lecciones cuyo hash_contenido no cambió; las lecciones nuevas o cambiadas quedan pendientes y avance_pct se recalcula. Las matrículas completado, aprobado y desaprobado no se modifican: no baja su avance ni se reabre la evaluación, y toman la versión nueva al recertificarse. matricula.version_curso registra la versión de cada una (decisión #23).",
-     "mensaje": "",
+     "regla": "Editar el contenido de un curso publicado crea una nueva versión. Las matrículas no_iniciado y en_curso pasan a la versión nueva y conservan el avance en las lecciones cuyo hash_contenido no cambió; las lecciones nuevas o cambiadas quedan pendientes y avance_pct se recalcula. Las matrículas completado, aprobado y desaprobado no se modifican: no baja su avance ni se reabre la evaluación, y toman la versión nueva al recertificarse. matricula.version_curso registra la versión de cada una (decisión #23). Cada operación que cambia el contenido de un curso publicado (crear, editar o eliminar una lección, también al eliminar un módulo con sus lecciones, o cambiar su contenido principal) incrementa curso.version en esa misma operación y recalcula las matrículas no_iniciado y en_curso; cambiar el título, la descripción, la portada o los materiales de apoyo (leccion_material) no crea versión, y no hay un borrador de cambios aparte (decisión #158). La configuración de la evaluación final tampoco crea versión (decisión #176). En un curso publicado no se elimina una lección con avance de una matrícula terminada (completado, aprobado, desaprobado, vencido o cerrado) o con notas personales; el avance de las matrículas abiertas en esa lección se borra y la versión sube (decisión #171).",
+     "mensaje": "Aviso del editor antes de guardar: «Este curso está publicado. Guardar crea la versión N+1 y los trabajadores en curso deberán ver de nuevo las lecciones que cambien.» (decisión #158) / «La lección tiene avance o notas de trabajadores que ya terminaron el curso: edítala en lugar de eliminarla.» (409, decisión #171).",
      "capa": "API",
-     "http": ""
+     "http": "409"
     },
     {
      "codigo": "RN-CUR-06",
-     "regla": "Tamaños máximos: video 2 GB (MP4/H.264), PDF 50 MB, presentación 100 MB, SCORM 500 MB (ZIP con imsmanifest.xml válido).",
+     "regla": "Tamaños máximos: video 2 GB (MP4/H.264), PDF 50 MB, presentación 100 MB, SCORM 500 MB (ZIP con imsmanifest.xml válido). Imágenes (portada y materiales): 5 MB. Materiales de apoyo (PDF, Word, Excel, PPTX, TXT, ZIP e imágenes): 50 MB. El ZIP SCORM se rechaza si al descomprimirlo pasa de 2 GB o de 10,000 archivos (decisión #171).",
      "mensaje": "Mensaje: «El archivo supera el máximo de N MB.»",
      "capa": "API",
      "http": "413 / 422"
@@ -5695,22 +5700,22 @@
     },
     {
      "codigo": "RN-CUR-08",
-     "regla": "Código del curso: obligatorio, de 2 a 6 caracteres A-Z0-9 en mayúsculas. Es único entre el catálogo general y los cursos de cada empresa: una empresa no puede usar un código del catálogo general ni repetir uno propio. Lo define quien crea el curso (superadmin en el catálogo general, admin_empresa en los propios). Se puede editar en borrador; publicado ya no cambia, porque está en los certificados y en Emifast (RN-CER-03, RN-INT-19) (decisión #15).",
-     "mensaje": "",
+     "regla": "Código del curso: obligatorio, de 2 a 6 caracteres A-Z0-9 en mayúsculas. Es único entre el catálogo general y los cursos de cada empresa: una empresa no puede usar un código del catálogo general ni repetir uno propio. Lo define quien crea el curso (superadmin en el catálogo general, admin_empresa en los propios). Se puede editar en borrador; publicado ya no cambia, porque está en los certificados y en Emifast (RN-CER-03, RN-INT-19) (decisión #15). El código no se libera: un curso archivado o eliminado lo conserva, para que un certificado no comparta el código con otro curso (decisión #171).",
+     "mensaje": "Mensajes: «El código debe tener de 2 a 6 caracteres, solo letras mayúsculas (A-Z) y números.» (422) / «Ya existe un curso con ese código.» (409) / «El código no se puede cambiar en un curso publicado.» (409) (decisión #171).",
      "capa": "API+BD",
      "http": "422 / 409"
     },
     {
      "codigo": "RN-CUR-09",
      "regla": "Una lección tiene un solo contenido principal según su tipo: texto en contenido_texto (HTML saneado con lista blanca de etiquetas, hasta 50,000 caracteres), enlace en url (https obligatorio) y los demás tipos en recurso_id. Las imágenes, archivos y PDF de apoyo van en leccion_material y se muestran en «Materiales» del reproductor. Los «bloques» del editor son los tipos de lección; la evaluación final y la encuesta no son bloques: se configuran por curso (decisión #17). El tipo sesion_vivo queda fuera de esta versión y no aparece en el selector del editor (decisión #18).",
-     "mensaje": "",
+     "mensaje": "Mensajes: «El texto de la lección no puede superar 50,000 caracteres.» / «El enlace debe empezar con https://.» / «Sube el archivo de la lección.» / «El archivo no corresponde al tipo de lección.» / «El paquete SCORM no está listo: revisa su estado en el editor.» (decisión #171).",
      "capa": "API+UI",
      "http": "422"
     },
     {
      "codigo": "RN-CUR-10",
-     "regla": "SCORM: se soportan SCORM 1.2 y 2004 (3.ª y 4.ª edición), sin xAPI ni cmi5. El estado del paquete se guarda en scorm_ejecucion para retomarlo. El puntaje interno del SCORM se guarda solo como dato y no cuenta para la nota ni para aprobar: solo cuenta la evaluación final (RN-EVA-08) (decisión #19).",
-     "mensaje": "",
+     "regla": "SCORM: se soportan SCORM 1.2 y 2004 (3.ª y 4.ª edición), sin xAPI ni cmi5. El estado del paquete se guarda en scorm_ejecucion para retomarlo. El puntaje interno del SCORM se guarda solo como dato y no cuenta para la nota ni para aprobar: solo cuenta la evaluación final (RN-EVA-08) (decisión #19). Completan la lección completed o passed (en 1.2, cmi.core.lesson_status; en 2004, cmi.completion_status o cmi.success_status); failed e incomplete no la completan y una lección completada no vuelve atrás. El puntaje se guarda en scorm_ejecucion.score_raw (decisión #178). El motivo de un paquete con error se ve en el editor (decisión #171).",
+     "mensaje": "Mensajes del paquete: «El paquete no tiene imsmanifest.xml en la raíz del ZIP.» / «El paquete es xAPI (Tin Can) o cmi5: solo se admiten SCORM 1.2 y 2004.» (decisión #171).",
      "capa": "API",
      "http": ""
     }
@@ -5737,14 +5742,14 @@
     {
      "codigo": "RN-RUT-03",
      "regla": "Si un trabajador ya tiene el curso aprobado y vigente, no se crea una matrícula nueva. Esta regla no se aplica a las matrículas de origen recertificacion (RN-CER-05) (decisión #25).",
-     "mensaje": "",
+     "mensaje": "Mensaje: «Ya aprobaste este curso y sigue vigente.» (409 CONFLICTO, autoinscripción, decisión #168).",
      "capa": "API",
-     "http": ""
+     "http": "409"
     },
     {
      "codigo": "RN-RUT-04",
      "regla": "Un curso con prerrequisito aparece bloqueado hasta aprobar el curso previo.",
-     "mensaje": "UI: candado y texto «Primero aprueba X».",
+     "mensaje": "UI: candado y texto «Primero aprueba X». API: «Primero aprueba {título del curso previo}.» (409 CONFLICTO, etapa 3, decisión #168).",
      "capa": "API+UI",
      "http": "409"
     }
@@ -5757,16 +5762,16 @@
     {
      "codigo": "RN-PRO-01",
      "regla": "Un trabajador tiene como máximo una matrícula abierta por curso. Quedan fuera del límite las matrículas aprobado y vencido, para que convivan la matrícula aprobada y la de recertificación (decisión #25). En un lote (POST /matriculas, hasta 1,000) se matricula al resto: la respuesta indica cuántas se crearon y a quiénes se omitió, con el motivo; el 409 aplica al envío de una sola persona (decisión #104).",
-     "mensaje": "Índice único parcial (usuario_id, curso_id) WHERE estado IN ('no_iniciado','en_curso','completado','desaprobado') (decisión #25; el estado cerrado de la decisión #10 también queda fuera).",
+     "mensaje": "Índice único parcial (usuario_id, curso_id) WHERE estado IN ('no_iniciado','en_curso','completado','desaprobado') (decisión #25; el estado cerrado de la decisión #10 también queda fuera). Mensaje: «Ya estás matriculado en este curso.» (409 CONFLICTO, decisión #168).",
      "capa": "BD",
      "http": "409"
     },
     {
      "codigo": "RN-PRO-02",
-     "regla": "Un video se marca completado al ver el 90 %; PDF y texto al abrirlos y llegar al final; presentación al mostrar la última diapositiva; enlace al abrirlo (el clic queda en progreso_leccion); SCORM según cmi.completion_status. «Marcar como completada» aparece solo en lecciones de tipo enlace y está deshabilitado hasta que el enlace se abre; en los demás tipos la lección se completa sola al cumplir la condición y el botón se reemplaza por la marca «Completada» (decisión #18).",
-     "mensaje": "",
+     "regla": "Un video se marca completado al ver el 90 %; PDF y texto al abrirlos y llegar al final; presentación al mostrar la última diapositiva: una presentación en PDF se muestra diapositiva por diapositiva y se completa en la última, y una PPTX o PPT se ofrece para descargar y se completa al descargarla (se recomienda subir las presentaciones en PDF) (decisión #178); enlace al abrirlo (el clic queda en progreso_leccion): al abrirlo se guardan completada_en y pct_visto = 100, la lección queda en_curso y pasa a completada al pulsar «Marcar como completada» (decisión #178); SCORM según RN-CUR-10. «Marcar como completada» aparece solo en lecciones de tipo enlace y está deshabilitado hasta que el enlace se abre; en los demás tipos la lección se completa sola al cumplir la condición y el botón se reemplaza por la marca «Completada» (decisión #18).",
+     "mensaje": "Mensajes: «Abre el enlace antes de marcar la lección como completada.» / ««Marcar como completada» es solo para lecciones de enlace.» (409 CONFLICTO, decisión #178).",
      "capa": "API",
-     "http": ""
+     "http": "409"
     },
     {
      "codigo": "RN-PRO-03",
@@ -5778,7 +5783,7 @@
     {
      "codigo": "RN-PRO-04",
      "regla": "No se puede adelantar el video más allá del punto máximo visto en la primera visualización (sí retroceder). Velocidades 0.75× a 2×.",
-     "mensaje": "",
+     "mensaje": "UI, al intentar adelantar la primera vez: «Puedes adelantar solo hasta donde ya viste. Después de completarla, podrás ir a cualquier punto.» (decisión #178).",
      "capa": "UI",
      "http": ""
     },
@@ -5791,38 +5796,38 @@
     },
     {
      "codigo": "RN-PRO-06",
-     "regla": "El progreso se guarda cada 10 s de video y al salir; funciona offline y se sincroniza al recuperar conexión (último valor mayor gana).",
-     "mensaje": "",
+     "regla": "El progreso se guarda cada 10 s de video y al salir; funciona offline y se sincroniza al recuperar conexión (último valor mayor gana). En HU-T05 (etapa 1), «offline» es el corte de señal con la lección ya abierta: el reproductor guarda el avance en el navegador y lo envía al volver la conexión; la descarga de lecciones es de HU-T13 (RN-PRO-07, decisión #162).",
+     "mensaje": "UI: «Sin conexión: guardaremos tu avance cuando vuelva la señal.» / «Avance guardado» (decisión #178).",
      "capa": "UI+API",
      "http": ""
     },
     {
      "codigo": "RN-PRO-07",
-     "regla": "Lecciones con permite_offline se pueden descargar a la PWA; la descarga vence a los 30 días o al vencer la matrícula.",
+     "regla": "Lecciones con permite_offline se pueden descargar a la PWA; la descarga vence a los 30 días o al vencer la matrícula. Se construye con HU-T13 en la etapa 3 (decisión #162).",
      "mensaje": "",
      "capa": "UI",
      "http": ""
     },
     {
      "codigo": "RN-PRO-08",
-     "regla": "Notas personales: máx. 1,000 caracteres; privadas, solo las ve su autor.",
-     "mensaje": "",
+     "regla": "Notas personales: máx. 1,000 caracteres; privadas, solo las ve su autor. El texto se cuenta sin los espacios de los lados. La nota se borra con DELETE /lecciones/{id}/notas/{notaId}; la nota de otra persona responde 404 (decisión #178).",
+     "mensaje": "Mensajes: «Escribe tu nota.» / «La nota admite hasta 1,000 caracteres.» (campo texto) / «El minuto de la nota no es válido.» (campo segundo) (decisión #178).",
      "capa": "API",
-     "http": "422"
+     "http": "422 / 404"
     },
     {
      "codigo": "RN-PRO-09",
-     "regla": "Reseña: 1 por trabajador y curso; estrellas 1–5 obligatorias, comentario opcional hasta 600 caracteres. Es pública con nombre y cargo. Se puede editar; no se puede reseñar con avance 0 %.",
-     "mensaje": "Mensaje: «Elige de 1 a 5 estrellas.»",
+     "regla": "Reseña: 1 por trabajador y curso; estrellas 1–5 obligatorias, comentario opcional hasta 600 caracteres. Es pública con nombre y cargo. Se puede editar; no se puede reseñar con avance 0 %. Tampoco sin matrícula o con la matrícula cerrada. El comentario se cuenta sin los espacios de los lados y uno vacío se guarda como nulo. Cada empresa ve solo las reseñas de sus propios trabajadores, y el promedio y el total se calculan sobre ellas; el superadmin ve todas. Al editarla, la reseña conserva su estado: una oculta sigue oculta (decisión #174).",
+     "mensaje": "Mensajes: «Elige de 1 a 5 estrellas.» (422) / «El comentario admite hasta 600 caracteres.» (422, campo comentario) / «Podrás dejar tu reseña cuando avances en el curso.» (409 CONFLICTO) (decisión #174).",
      "capa": "API",
      "http": "422 / 409"
     },
     {
      "codigo": "RN-PRO-10",
-     "regla": "Autoinscripción: el trabajador se inscribe solo, sin aprobación, en cursos publicados y visibles para su empresa (catálogo general + propios) que no le sean obligatorios, con POST /me/matriculas (origen autoinscripcion). Se aplican RN-PRO-01, RN-RUT-03 y los prerrequisitos de RN-RUT-04 (decisión #20).",
-     "mensaje": "",
+     "regla": "Autoinscripción: el trabajador se inscribe solo, sin aprobación, en cursos publicados y visibles para su empresa (catálogo general + propios) que no le sean obligatorios, con POST /me/matriculas (origen autoinscripcion). Se aplican RN-PRO-01, RN-RUT-03 y los prerrequisitos de RN-RUT-04 (decisión #20). Un curso es obligatorio para un trabajador cuando curso.obligatorio = true y su matrícula de ese curso la asignó la empresa (origen ruta, admin, emifast o recertificacion); la autoinscripción solo se ofrece en cursos con curso.obligatorio = false (decisión #154). Un curso en borrador, eliminado o de otra empresa responde 404 NO_ENCONTRADO (decisión #168).",
+     "mensaje": "Mensaje: «Este curso es obligatorio: lo asigna tu empresa.» (409 CONFLICTO, decisión #168).",
      "capa": "API",
-     "http": "409"
+     "http": "409 / 404"
     }
    ]
   },
@@ -5832,42 +5837,42 @@
    "reglas": [
     {
      "codigo": "RN-BAN-01",
-     "regla": "Cada curso tiene un solo banco. El del curso propio es de su empresa; cada curso del catálogo general usa el banco único de NOVIT (banco_preguntas.empresa_id nulo), que la empresa no edita, y ninguna empresa crea un banco propio para un curso general. La evaluación final del curso solo puede usar su propio banco. El banco y la evaluación de un curso del catálogo general son de NOVIT y solo los edita el superadmin: la empresa puede ver el curso, pero si intenta editar su banco o su evaluación la API responde 403 (decisión #21).",
-     "mensaje": "",
+     "regla": "Cada curso tiene un solo banco. El del curso propio es de su empresa; cada curso del catálogo general usa el banco único de NOVIT (banco_preguntas.empresa_id nulo), que la empresa no edita, y ninguna empresa crea un banco propio para un curso general. La evaluación final del curso solo puede usar su propio banco. El banco y la evaluación de un curso del catálogo general son de NOVIT y solo los edita el superadmin: la empresa puede ver el curso, pero si intenta editar su banco o su evaluación la API responde 403 (decisión #21). El banco se crea solo al crear el curso, con el título del curso como nombre; no hay endpoint para crear bancos y un segundo banco lo rechaza la base (decisiones #159 y #176). Un banco_id que no es el del curso, aunque sea de otra empresa, responde 409 sin revelar que existe (decisión #176).",
+     "mensaje": "Mensajes: «La evaluación solo puede usar el banco de preguntas de su curso.» / «El curso todavía no tiene banco de preguntas.» (409 CONFLICTO, decisión #176).",
      "capa": "API+BD",
      "http": "409 / 403"
     },
     {
      "codigo": "RN-BAN-02",
      "regla": "Enunciado: 10 a 500 caracteres. Alternativa: 1 a 250 caracteres. Retroalimentación: hasta 500.",
-     "mensaje": "",
+     "mensaje": "Mensajes: «El enunciado debe tener de 10 a 500 caracteres.» / «Cada alternativa debe tener de 1 a 250 caracteres.» / «La retroalimentación admite hasta 500 caracteres.» (decisión #169).",
      "capa": "API",
      "http": "422"
     },
     {
      "codigo": "RN-BAN-03",
-     "regla": "Opción única: 3–4 alternativas y exactamente 1 correcta. Opción múltiple: 3–4 alternativas y al menos 2 correctas. Verdadero/Falso: 2 alternativas fijas (Verdadero, Falso) y 1 correcta.",
-     "mensaje": "Mensajes: «Marca la respuesta correcta.» / «Marca al menos 2 respuestas correctas.»",
+     "regla": "Opción única: 3–4 alternativas y exactamente 1 correcta. Opción múltiple: 3–4 alternativas y al menos 2 correctas. Verdadero/Falso: 2 alternativas fijas (Verdadero, Falso) y 1 correcta. En Verdadero/Falso las alternativas son siempre «Verdadero» (A) y «Falso» (B): la API guarda esos textos aunque el formulario envíe otros, y en el Excel A y B dicen Verdadero y Falso y C y D quedan vacías (decisión #169).",
+     "mensaje": "Mensajes: «Marca la respuesta correcta.» / «Marca al menos 2 respuestas correctas.» / «Marca solo una respuesta correcta.» / «Usa de 3 a 4 alternativas.» / «Verdadero/Falso lleva solo las alternativas Verdadero y Falso.» (decisión #169).",
      "capa": "API+UI",
      "http": "422"
     },
     {
      "codigo": "RN-BAN-04",
-     "regla": "Dificultad obligatoria: fácil, media o difícil.",
-     "mensaje": "",
+     "regla": "Dificultad obligatoria: fácil, media o difícil. El tipo también es obligatorio (decisión #169).",
+     "mensaje": "Mensajes: «Elige la dificultad: fácil, media o difícil.» / «Elige el tipo: opción única, opción múltiple o verdadero/falso.» (decisión #169).",
      "capa": "API",
      "http": "422"
     },
     {
      "codigo": "RN-BAN-05",
-     "regla": "No se permiten enunciados repetidos en el mismo banco (comparación sin mayúsculas, tildes ni espacios dobles).",
+     "regla": "No se permiten enunciados repetidos en el mismo banco (comparación sin mayúsculas, tildes ni espacios dobles). Dentro de un mismo archivo de importación, la segunda fila con el mismo enunciado es error de fila; «repetida» queda para las que ya están en el banco (decisión #169).",
      "mensaje": "Mensaje: «Esta pregunta ya existe en el banco.»",
      "capa": "API",
      "http": "409"
     },
     {
      "codigo": "RN-BAN-06",
-     "regla": "Eliminar o editar una pregunta no altera intentos ya rendidos (el intento guarda una copia de lo sorteado).",
+     "regla": "Eliminar o editar una pregunta no altera intentos ya rendidos (el intento guarda una copia de lo sorteado). El intento guarda la copia completa de cada pregunta: enunciado, tipo, retroalimentación y alternativas con su correcta (decisión #182). Al reemplazar una repetida en la importación, la pregunta original pasa a borrado lógico y se crea la nueva con origen importacion (decisión #169).",
      "mensaje": "",
      "capa": "API",
      "http": ""
@@ -5881,10 +5886,10 @@
     },
     {
      "codigo": "RN-BAN-08",
-     "regla": "Importación: solo .xlsx con la plantilla oficial (hojas Instrucciones, Preguntas, Ejemplo; encabezados exactos A–I). Máx. 500 filas y 5 MB. La hoja Ejemplo no se importa.",
-     "mensaje": "Mensaje: «El archivo no usa la plantilla oficial. Descárgala de nuevo.»",
+     "regla": "Importación: solo .xlsx con la plantilla oficial (hojas Instrucciones, Preguntas, Ejemplo; encabezados exactos A–I). Máx. 500 filas y 5 MB. La hoja Ejemplo no se importa. Un archivo que no es la plantilla responde 422 y la importación queda registrada en fallida. Más de 500 filas, la hoja Preguntas vacía o más de 5 MB responden 422 sin registrar la importación; más de 10 MB lo corta antes el límite de subida (413). Las columnas a la derecha de la I (p. ej. «Error» del Excel de errores) se ignoran. Idempotency-Key opcional: si llega, es un UUID y es el id de la importación; repetirla devuelve la misma importación (202) sin volver a procesar, y un valor que no es UUID responde 422 (decisión #169).",
+     "mensaje": "Mensajes: «El archivo no usa la plantilla oficial. Descárgala de nuevo.» / «La plantilla admite hasta 500 preguntas por archivo.» / «La hoja Preguntas no tiene filas para importar.» / «El archivo pasa de 5 MB.» (decisión #169).",
      "capa": "API",
-     "http": "422"
+     "http": "422 / 413"
     },
     {
      "codigo": "RN-BAN-09",
@@ -5895,14 +5900,14 @@
     },
     {
      "codigo": "RN-BAN-10",
-     "regla": "Validación por fila: tipo y dificultad dentro de la lista; enunciado obligatorio; mín. 3 alternativas (salvo V/F); respuesta correcta = letras A–D separadas por coma que existan; múltiple con ≥ 2 letras; única y V/F con 1 letra. Cada error indica columna y motivo.",
-     "mensaje": "Ej.: «Fila 7 · columna H: falta la respuesta correcta.»",
+     "regla": "Validación por fila: tipo y dificultad dentro de la lista; enunciado obligatorio; mín. 3 alternativas (salvo V/F); respuesta correcta = letras A–D separadas por coma que existan; múltiple con ≥ 2 letras; única y V/F con 1 letra. Cada error indica columna y motivo. El motivo va en minúscula con la columna al final, y varios motivos de una fila se unen con « · ». Alternativas con huecos (p. ej. A, B y D llenas y C vacía) y un enunciado repetido dentro del archivo son error de fila (decisión #169).",
+     "mensaje": "Ej.: «falta la respuesta correcta (columna H)» · «deja las alternativas seguidas, sin celdas vacías entre ellas (columna F)» · «el enunciado se repite en la fila N (columna C)» (decisión #169).",
      "capa": "JOB",
      "http": ""
     },
     {
      "codigo": "RN-BAN-11",
-     "regla": "Las filas con error se pueden descargar en Excel con una columna «Error» para corregir y volver a importar.",
+     "regla": "Las filas con error se pueden descargar en Excel con una columna «Error» para corregir y volver a importar. La columna «Error» lleva el mismo texto del motivo por fila (RN-BAN-10, decisión #169).",
      "mensaje": "",
      "capa": "API",
      "http": ""
@@ -5916,16 +5921,16 @@
     {
      "codigo": "RN-EVA-01",
      "regla": "cantidad_sorteo entre 5 y 50 y menor o igual a las preguntas del banco.",
-     "mensaje": "",
+     "mensaje": "Mensajes: «La cantidad de preguntas a sortear debe ser un número entero de 5 a 50.»; si pasa de las preguntas vigentes del banco, el de RN-BAN-07: «La evaluación sortea 33 preguntas, pero el banco solo tiene 32.» (decisión #176).",
      "capa": "API",
      "http": "422"
     },
     {
      "codigo": "RN-EVA-02",
-     "regla": "Cada intento sortea al azar cantidad_sorteo preguntas del banco y baraja el orden de preguntas y alternativas (salvo V/F). Lo sorteado se congela en el intento.",
-     "mensaje": "",
+     "regla": "Cada intento sortea al azar cantidad_sorteo preguntas del banco y baraja el orden de preguntas y alternativas (salvo V/F). Lo sorteado se congela en el intento. Sin evaluación configurada, o con menos preguntas vigentes en el banco que cantidad_sorteo, el intento no se inicia (decisión #182).",
+     "mensaje": "Mensajes: «Este curso todavía no tiene evaluación final.» / «La evaluación no está disponible por ahora. Avisa a tu administrador.» (409 CONFLICTO, decisión #182).",
      "capa": "API",
-     "http": ""
+     "http": "409"
     },
     {
      "codigo": "RN-EVA-03",
@@ -5936,31 +5941,31 @@
     },
     {
      "codigo": "RN-EVA-04",
-     "regla": "Aprueba con nota ≥ matricula.nota_minima (por defecto 14.0). Al crear la matrícula se copia la nota mínima vigente: empresa.nota_minima (11.0–20.0, RN-ORG-06) en cursos del catálogo general y evaluacion.nota_minima en cursos propios. Un cambio posterior no afecta a quien ya está cursando (decisión #21).",
-     "mensaje": "",
+     "regla": "Aprueba con nota ≥ matricula.nota_minima (por defecto 14.0). Al crear la matrícula se copia la nota mínima vigente: empresa.nota_minima (11.0–20.0, RN-ORG-06) en cursos del catálogo general y evaluacion.nota_minima en cursos propios. Un cambio posterior no afecta a quien ya está cursando (decisión #21). evaluacion.nota_minima va de 11.0 a 20.0 con un decimal, igual que la de la empresa; si no llega, toma la nota mínima de la empresa del curso. En cursos del catálogo general no se usa: manda la de cada empresa. Un cambio de nota mínima vale para las matrículas nuevas (decisión #176).",
+     "mensaje": "Mensaje: «La nota mínima debe estar entre 11.0 y 20.0, con un decimal como máximo.» (422, decisión #176).",
      "capa": "API",
-     "http": ""
+     "http": "422"
     },
     {
      "codigo": "RN-EVA-05",
-     "regla": "Máximo 3 intentos por matrícula; consumen intento los enviado y los expirado, no los anulado. Entre intentos se espera 24 horas; después de un intento anulado se puede volver a intentar sin esperar. Agotados los intentos sin aprobar, la matrícula queda «desaprobado» y solo un admin puede habilitar un intento extra: de uno en uno, sin tope, se puede rendir de inmediato sin la espera de 24 horas y cada uno queda auditado con motivo (decisión #22).",
-     "mensaje": "Mensaje: «Podrás volver a intentarlo el {fecha} a las {hora}.»",
+     "regla": "Máximo 3 intentos por matrícula; consumen intento los enviado y los expirado, no los anulado. Entre intentos se espera 24 horas; después de un intento anulado se puede volver a intentar sin esperar. Agotados los intentos sin aprobar, la matrícula queda «desaprobado» y solo un admin puede habilitar un intento extra: de uno en uno, sin tope, se puede rendir de inmediato sin la espera de 24 horas y cada uno queda auditado con motivo (decisión #22). intentos_max = 3 y espera_horas = 24 son fijos: la pantalla los muestra sin editar y la API rechaza otro valor con 422 VALIDACION (decisión #153). El intento extra se registra sin columna nueva: la matrícula desaprobada vuelve a completado con un intento disponible y sin espera. Dar un intento extra a una matrícula que no está desaprobada, o que ya tiene uno pendiente, responde 409 TRANSICION_INVALIDA. El número del intento cuenta solo los no anulados (decisión #182).",
+     "mensaje": "Mensajes: «Podrás volver a intentarlo el {fecha} a las {hora}.» / «Ya aprobaste esta evaluación.» / «Ya usaste tus 3 intentos. Tu administrador puede habilitarte un intento extra.» (409 CONFLICTO, decisión #182) / «Cada trabajador tiene 3 intentos; este valor no se puede cambiar.» / «La espera entre intentos es de 24 horas; este valor no se puede cambiar.» (422, decisión #176) / motivo del intento extra: «Escribe el motivo.» / «El motivo admite hasta 500 caracteres.» (422, decisión #182).",
      "capa": "API",
-     "http": "409"
+     "http": "409 / 422"
     },
     {
      "codigo": "RN-EVA-06",
-     "regla": "Si hay tiempo límite, al vencer se envía automáticamente con lo respondido; preguntas sin responder cuentan como incorrectas. Si no hay tiempo límite, un intento que siga en_curso a las 24 horas de iniciado lo cierra un job: pasa a expirado y se califica igual (decisión #22).",
-     "mensaje": "",
+     "regla": "Si hay tiempo límite, al vencer se envía automáticamente con lo respondido; preguntas sin responder cuentan como incorrectas. Si no hay tiempo límite, un intento que siga en_curso a las 24 horas de iniciado lo cierra un job: pasa a expirado y se califica igual (decisión #22). tiempo_limite_min es nulo (sin límite) o un entero de 5 a 180 minutos (decisión #153). El servidor mide el tiempo: el intento vence a iniciado_en + tiempo_limite_min, o a las 24 horas sin límite, y se acepta el envío hasta 30 segundos después. Un intento vencido se cierra como expirado, se califica con lo respondido y consume intento; se cierra al consultarlo o actuar sobre él y con el job evaluacion-cierre cada 15 minutos. Enviar después del vencimiento responde 200 con el intento expirado (decisión #182).",
+     "mensaje": "Mensaje: «El tiempo límite debe ser de 5 a 180 minutos. Déjalo vacío para no poner límite.» (422, decisión #176).",
      "capa": "API+JOB",
-     "http": ""
+     "http": "422"
     },
     {
      "codigo": "RN-EVA-07",
-     "regla": "Un intento abierto se puede retomar en otro dispositivo; solo puede haber un intento en_curso por matrícula.",
-     "mensaje": "",
-     "capa": "API",
-     "http": "409"
+     "regla": "Un intento abierto se puede retomar en otro dispositivo; solo puede haber un intento en_curso por matrícula. Lo garantiza el índice único parcial (matricula_id) WHERE estado = 'en_curso'. El intento abierto se retoma con GET /matriculas/{id}/evaluacion y GET /intentos/{id} (decisiones #159 y #182). Las respuestas solo se guardan en preguntas y alternativas del intento, y solo mientras está en_curso (decisión #182).",
+     "mensaje": "Mensajes: «Ya tienes un intento en curso. Continúalo desde la evaluación.» / «Este intento ya terminó; no se pueden cambiar sus respuestas.» (409 CONFLICTO) / «La respuesta no corresponde a una pregunta de este intento.» / «La alternativa marcada no corresponde a esta pregunta.» / «Marca una sola alternativa en esta pregunta.» (422 VALIDACION) (decisión #182).",
+     "capa": "API+BD",
+     "http": "409 / 422"
     },
     {
      "codigo": "RN-EVA-08",
@@ -5971,15 +5976,15 @@
     },
     {
      "codigo": "RN-EVA-09",
-     "regla": "La retroalimentación y las respuestas correctas se muestran al enviar el intento solo si mostrar_respuestas = true.",
+     "regla": "La retroalimentación y las respuestas correctas se muestran al enviar el intento solo si mostrar_respuestas = true. mostrar_respuestas es false por defecto (decisión #153). El trabajador ve su intento sin las correctas hasta cerrarlo, y después solo si mostrar_respuestas = true; el admin de la empresa y el superadmin lo ven siempre con las correctas tal como se rindió (decisión #182).",
      "mensaje": "",
      "capa": "API",
      "http": ""
     },
     {
      "codigo": "RN-EVA-10",
-     "regla": "Anular un intento: admin_empresa o superadmin anulan un intento en_curso con POST /intentos/{id}/anular; el motivo es obligatorio y queda auditado. El intento anulado no consume intento (decisión #22).",
-     "mensaje": "",
+     "regla": "Anular un intento: admin_empresa o superadmin anulan un intento en_curso con POST /intentos/{id}/anular; el motivo es obligatorio y queda auditado. El intento anulado no consume intento (decisión #22). Anular un intento ya cerrado responde 409 TRANSICION_INVALIDA (decisión #182).",
+     "mensaje": "Mensajes: «Escribe el motivo.» / «El motivo admite hasta 500 caracteres.» (422, decisión #182).",
      "capa": "API",
      "http": "422 / 409"
     }
@@ -6033,7 +6038,7 @@
     },
     {
      "codigo": "RN-CER-07",
-     "regla": "Estado de la calificación (pantalla Calificaciones): Aprobado, Por vencer, Vencido, Desaprobado, En curso, No iniciado. «Desaprobado» se muestra también cuando la matrícula está en completado, tiene al menos un intento calificado y la mejor nota está por debajo de la mínima; la matrícula no cambia de estado. En Calificaciones y en el Excel se agrega «Puede volver a rendir el {fecha}». «En curso» queda para en_curso y para completado sin intentos (decisión #29). «Requieren acción» = Vencido + Desaprobado + Por vencer.",
+     "regla": "Estado de la calificación (pantalla Calificaciones): Aprobado, Por vencer, Vencido, Desaprobado, En curso, No iniciado. «Desaprobado» se muestra también cuando la matrícula está en completado, tiene al menos un intento calificado y la mejor nota está por debajo de la mínima; la matrícula no cambia de estado. En Calificaciones y en el Excel se agrega «Puede volver a rendir el {fecha}». «En curso» queda para en_curso y para completado sin intentos (decisión #29). «Requieren acción» = Vencido + Desaprobado + Por vencer. En la etapa 1, sin certificados, Mis cursos no muestra «Por vencer»: una matrícula aprobado se ve «Aprobado» y una vencido, «Vencido» (decisión #168).",
      "mensaje": "",
      "capa": "API",
      "http": ""
@@ -6826,9 +6831,9 @@
     {
      "metodo": "GET",
      "ruta": "/cursos",
-     "descripcion": "Catálogo visible para el usuario (general + propios de la empresa).",
+     "descripcion": "Catálogo visible para el usuario (general + propios de la empresa). Por defecto solo los publicados, para los 5 roles; búsqueda q (título y código, sin mayúsculas ni tildes) y filtro categoria_id, sin paginar. Quien tiene curso.gestionar (AE, SA) puede pedir ?estado=borrador|archivado: el admin_empresa ve así solo los propios de su empresa y el superadmin todos; para los demás roles ese filtro responde 403 SIN_PERMISO (decisión #168).",
      "roles": "TR SU AE AA SA",
-     "reglas": ""
+     "reglas": "RN-SEG-08, RN-PRO-10, RN-CUR-04"
     },
     {
      "metodo": "POST",
@@ -6840,44 +6845,51 @@
     {
      "metodo": "GET",
      "ruta": "/cursos/{id}",
-     "descripcion": "Detalle con módulos, lecciones y estado del usuario.",
+     "descripcion": "Detalle con módulos, lecciones y estado del usuario. Un curso en borrador, eliminado o de otra empresa responde 404 NO_ENCONTRADO sin revelar que existe; uno archivado lo ven quienes tienen una matrícula de ese curso que no está cerrada y quien lo gestiona (decisión #168). Trae el avance por lección y la lección de «Continuar curso»: con todas completadas abre la primera (repaso) (decisión #174).",
      "roles": "TR SU AE AA SA",
-     "reglas": "RN-RUT-04"
+     "reglas": "RN-RUT-04, RN-CUR-04, RN-SEG-08"
     },
     {
      "metodo": "PATCH",
      "ruta": "/cursos/{id}",
-     "descripcion": "Edita; si está publicado crea nueva versión.",
+     "descripcion": "Edita los datos del curso. Cambiar el título, la descripción o la portada no crea versión: la versión la crean los cambios de contenido de las lecciones (decisión #158).",
      "roles": "AE SA",
-     "reglas": "RN-CUR-05, RN-CUR-08, RN-BAN-01"
+     "reglas": "RN-CUR-01, RN-CUR-03, RN-CUR-05, RN-CUR-08, RN-BAN-01"
+    },
+    {
+     "metodo": "DELETE",
+     "ruta": "/cursos/{id}",
+     "descripcion": "Borrado lógico. Se permite en borrador y en cualquier curso sin matrículas activas (no_iniciado, en_curso, completado o desaprobado); con matrículas activas responde 409 CONFLICTO «El curso tiene matrículas activas. Archívalo en lugar de eliminarlo.». El curso conserva su código (decisiones #157 y #171).",
+     "roles": "AE SA",
+     "reglas": "RN-CUR-04, RN-CUR-08"
     },
     {
      "metodo": "POST",
      "ruta": "/cursos/{id}/publicar",
-     "descripcion": "Publica si cumple requisitos; responde la lista de faltantes si no.",
+     "descripcion": "Publica si cumple requisitos; responde la lista de faltantes si no. Publica un borrador o vuelve a publicar un curso archivado, validando de nuevo los requisitos; en otro estado responde 409 TRANSICION_INVALIDA (decisión #157).",
      "roles": "AE SA",
      "reglas": "RN-CUR-02, RN-BAN-07"
     },
     {
      "metodo": "POST",
      "ruta": "/cursos/{id}/archivar",
-     "descripcion": "Archiva.",
+     "descripcion": "Archiva un curso publicado; en otro estado responde 409 TRANSICION_INVALIDA (decisión #157).",
      "roles": "AE SA",
      "reglas": "RN-CUR-04"
     },
     {
      "metodo": "POST · PATCH · DELETE",
      "ruta": "/cursos/{id}/modulos · /modulos/{id}/lecciones",
-     "descripcion": "Estructura y orden. Cada lección con su contenido principal y sus materiales (leccion_material) (decisión #17).",
+     "descripcion": "Estructura y orden. Cada lección con su contenido principal y sus materiales (leccion_material) (decisión #17). En un curso publicado, cada operación que cambia el contenido de una lección crea la versión nueva en esa misma operación (decisión #158). Eliminar una lección con avance de quien ya terminó el curso o con notas personales responde 409 CONFLICTO (decisión #171).",
      "roles": "AE SA",
-     "reglas": "RN-CUR-09"
+     "reglas": "RN-CUR-09, RN-CUR-05"
     },
     {
      "metodo": "POST",
      "ruta": "/recursos/subidas",
-     "descripcion": "Pide URL firmada del almacenamiento de archivos para subir archivo; luego POST /recursos/{id}/confirmar.",
+     "descripcion": "Pide URL firmada del almacenamiento de archivos para subir archivo; luego POST /recursos/{id}/confirmar. Portada e imágenes hasta 5 MB y materiales de apoyo hasta 50 MB (decisión #171).",
      "roles": "AE SA",
-     "reglas": "RN-CUR-06"
+     "reglas": "RN-CUR-06, RN-CUR-03"
     },
     {
      "metodo": "POST",
@@ -6888,10 +6900,52 @@
     },
     {
      "metodo": "GET",
+     "ruta": "/recursos/{id}",
+     "descripcion": "Archivo del curso con el estado de su paquete SCORM (procesando, listo o error) y el motivo del error, para el editor (decisión #171).",
+     "roles": "AE SA",
+     "reglas": "RN-CUR-10"
+    },
+    {
+     "metodo": "POST",
+     "ruta": "/recursos/{id}/subtitulos",
+     "descripcion": "Sube los subtítulos de un video: un archivo .vtt por idioma, con transcripción opcional en texto plano. Un idioma repetido en el mismo video responde 409 CONFLICTO (decisión #159).",
+     "roles": "AE SA",
+     "reglas": ""
+    },
+    {
+     "metodo": "DELETE",
+     "ruta": "/subtitulos/{id}",
+     "descripcion": "Elimina una pista de subtítulos (decisión #159).",
+     "roles": "AE SA",
+     "reglas": ""
+    },
+    {
+     "metodo": "GET",
+     "ruta": "/gestion/cursos",
+     "descripcion": "Lista del editor con q y estado: el admin_empresa ve los cursos de su empresa en todo estado y los del catálogo general publicados o archivados, solo de lectura; el superadmin, todos. Columnas MATRICULADOS (matrículas del curso en la empresa del admin) y FINALIZACIÓN (porcentaje de esas matrículas en aprobado; «—» sin matrículas) (decisión #171).",
+     "roles": "AE SA",
+     "reglas": "RN-SEG-08"
+    },
+    {
+     "metodo": "GET",
+     "ruta": "/gestion/cursos/{id}",
+     "descripcion": "Curso en cualquier estado con módulos, lecciones, materiales y lo que falta para publicar (decisión #171).",
+     "roles": "AE SA",
+     "reglas": "RN-CUR-02, RN-SEG-08"
+    },
+    {
+     "metodo": "GET",
+     "ruta": "/gestion/categorias",
+     "descripcion": "Categorías para el selector del editor (decisión #171).",
+     "roles": "AE SA",
+     "reglas": ""
+    },
+    {
+     "metodo": "GET",
      "ruta": "/lecciones/{id}/reproducir",
-     "descripcion": "URL firmada del video (HLS) y subtítulos.",
+     "descripcion": "Devuelve, según el tipo, la URL firmada del video (HLS) y sus subtítulos, del archivo (PDF y presentación) o del punto de entrada del paquete (SCORM), y el texto o el enlace (decisión #159), con los materiales y el avance. SU, AE y SA la ven como vista previa, sin guardar avance ni notas; con la matrícula cerrada responde 404 NO_ENCONTRADO como si no estuviera matriculado (decisión #178).",
      "roles": "TR SU AE SA",
-     "reglas": "RN-CUR-07"
+     "reglas": "RN-CUR-07, RN-SEG-08"
     }
    ]
   },
@@ -6927,16 +6981,23 @@
     {
      "metodo": "GET",
      "ruta": "/me/matriculas",
-     "descripcion": "Mis cursos con avance y estado.",
+     "descripcion": "Mis cursos con avance y estado. En la etapa 1 no muestra «Por vencer»: aprobado se ve «Aprobado» y vencido, «Vencido» (decisión #168).",
      "roles": "TR",
-     "reglas": ""
+     "reglas": "RN-PRO-03, RN-CER-07"
     },
     {
      "metodo": "POST",
      "ruta": "/me/matriculas",
-     "descripcion": "Autoinscripción del trabajador en un curso publicado y visible para su empresa que no le sea obligatorio; origen autoinscripcion (decisión #20).",
+     "descripcion": "Autoinscripción del trabajador en un curso publicado y visible para su empresa que no le sea obligatorio; origen autoinscripcion (decisión #20). Mensajes del 409: RN-PRO-01, RN-RUT-03, RN-PRO-10 y RN-CUR-04; un curso en borrador, eliminado o de otra empresa responde 404 (decisión #168).",
      "roles": "TR",
-     "reglas": "RN-PRO-10, RN-PRO-01, RN-RUT-03, RN-RUT-04"
+     "reglas": "RN-PRO-10, RN-PRO-01, RN-RUT-03, RN-RUT-04, RN-CUR-04"
+    },
+    {
+     "metodo": "GET",
+     "ruta": "/me/inicio",
+     "descripcion": "Inicio del trabajador, solo lectura y solo lo propio: pendientes (sus matrículas obligatorias en cualquier estado salvo aprobado y cerrado, con avance y estado visible, por fecha_limite ascendente, sin fecha al final, y luego por título) y continuar (la matrícula en_curso con la actividad más reciente en progreso_leccion, o su iniciado_en si no tiene avance, con la lección de esa fila y actividad_en; null si no tiene matrículas en curso). Sin el rol trabajador responde 403 SIN_PERMISO (decisiones #154, #155 y #180).",
+     "roles": "TR",
+     "reglas": "RN-PRO-03, RN-CER-07, RN-SEG-08"
     },
     {
      "metodo": "POST",
@@ -6948,30 +7009,30 @@
     {
      "metodo": "PUT",
      "ruta": "/matriculas/{id}/lecciones/{leccionId}/progreso",
-     "descripcion": "Guarda posición y % visto, apertura de enlaces y estado SCORM (scorm_ejecucion); idempotente (decisiones #18 y #19).",
+     "descripcion": "Guarda posición y % visto, apertura de enlaces y estado SCORM (scorm_ejecucion); idempotente (decisiones #18 y #19). Gana el valor mayor; abrir la primera lección pasa la matrícula a en_curso y el avance 100 %, a completado. El enlace se completa con «Marcar como completada» después de abrirlo (decisión #178). Solo el trabajador matriculado (decisión #178).",
      "roles": "TR",
      "reglas": "RN-PRO-02..06, RN-CUR-10"
     },
     {
      "metodo": "GET · POST · DELETE",
      "ruta": "/lecciones/{id}/notas",
-     "descripcion": "Notas personales (ancladas a segundo o generales).",
+     "descripcion": "Notas personales (ancladas a segundo o generales). Se borra con DELETE /lecciones/{id}/notas/{notaId} (204); la nota de otra persona responde 404 NO_ENCONTRADO (decisión #178).",
      "roles": "TR",
      "reglas": "RN-PRO-08"
     },
     {
      "metodo": "PUT",
      "ruta": "/cursos/{id}/resena",
-     "descripcion": "Crea o edita mi reseña.",
+     "descripcion": "Crea o edita mi reseña. Responde 200 al crear y al editar, con creada: true|false; al editar conserva su estado (decisión #174).",
      "roles": "TR",
      "reglas": "RN-PRO-09"
     },
     {
      "metodo": "GET",
      "ruta": "/cursos/{id}/resenas",
-     "descripcion": "Reseñas públicas paginadas y promedio.",
+     "descripcion": "Reseñas públicas paginadas y promedio. Cada empresa ve solo las reseñas de sus trabajadores, y el promedio y el total se calculan sobre ellas; el superadmin ve todas; las ocultas no se muestran (decisión #174).",
      "roles": "TR SU AE SA",
-     "reglas": ""
+     "reglas": "RN-PRO-09, RN-SEG-08"
     }
    ]
   },
@@ -6981,9 +7042,9 @@
     {
      "metodo": "GET",
      "ruta": "/bancos",
-     "descripcion": "Bancos por curso con número de preguntas y evaluaciones que los usan.",
+     "descripcion": "Bancos por curso con número de preguntas y evaluaciones que los usan. No hay POST /bancos: el banco se crea solo al crear el curso, con el título del curso como nombre (decisión #159).",
      "roles": "AE SA",
-     "reglas": ""
+     "reglas": "RN-BAN-01, RN-BAN-07"
     },
     {
      "metodo": "GET",
@@ -7016,7 +7077,7 @@
     {
      "metodo": "POST",
      "ruta": "/bancos/{id}/importaciones",
-     "descripcion": "Sube el .xlsx; devuelve importación en estado validando.",
+     "descripcion": "Sube el .xlsx; devuelve importación en estado validando. Responde 202. Idempotency-Key opcional (UUID, es el id de la importación; repetirla devuelve la misma importación sin procesar de nuevo). Un archivo que no es la plantilla responde 422 y la importación queda fallida (decisión #169).",
      "roles": "AE SA",
      "reglas": "RN-BAN-08, RN-BAN-01"
     },
@@ -7030,7 +7091,14 @@
     {
      "metodo": "POST",
      "ruta": "/importaciones/{id}/confirmar",
-     "descripcion": "Importa filas válidas; body {politica_repetidas: omitir|reemplazar}.",
+     "descripcion": "Importa filas válidas; body {politica_repetidas: omitir\\ Reemplazar deja la original en borrado lógico y crea la nueva con origen importacion (decisión #169).",
+     "roles": "reemplazar}.",
+     "reglas": "RN-BAN-09, RN-BAN-06"
+    },
+    {
+     "metodo": "POST",
+     "ruta": "/importaciones/{id}/cancelar",
+     "descripcion": "Cancela la vista previa: lista → cancelada; en otro estado responde 409 TRANSICION_INVALIDA (decisión #159).",
      "roles": "AE SA",
      "reglas": "RN-BAN-09"
     },
@@ -7049,44 +7117,65 @@
     {
      "metodo": "GET · PUT",
      "ruta": "/cursos/{id}/evaluacion",
-     "descripcion": "Configura sorteo, nota mínima, intentos, espera y tiempo. En cursos del catálogo general solo el superadmin (decisión #21).",
+     "descripcion": "Configura sorteo, nota mínima, intentos, espera y tiempo. En cursos del catálogo general solo el superadmin (decisión #21): GET y PUT responden 403 SIN_PERMISO al admin_empresa (decisión #176). Intentos (3) y espera (24 h) son fijos: otro valor responde 422; tiempo límite vacío o de 5 a 180 minutos y mostrar_respuestas false por defecto (decisión #153). banco_id opcional: si no es el banco del curso responde 409 CONFLICTO. GET sin evaluación responde 200 con configurada: false y los valores por defecto; PUT crea o reemplaza la configuración (200) en cualquier estado del curso, sin crear versión (decisión #176).",
      "roles": "AE SA",
-     "reglas": "RN-EVA-01, RN-BAN-01"
+     "reglas": "RN-EVA-01, RN-EVA-04..06, RN-EVA-09, RN-BAN-01, RN-BAN-07"
+    },
+    {
+     "metodo": "GET",
+     "ruta": "/matriculas/{id}/evaluacion",
+     "descripcion": "Estado de mi evaluación final: habilitada, motivo si no lo está (RN-PRO-05 o RN-EVA-05, con fecha y hora), intentos_usados, intentos_restantes, puede_rendir_desde, intento_en_curso_id y mejor_nota. Cierra antes el intento vencido (decisiones #159 y #182).",
+     "roles": "TR",
+     "reglas": "RN-PRO-05, RN-EVA-05, RN-EVA-07, RN-EVA-08"
     },
     {
      "metodo": "POST",
      "ruta": "/matriculas/{id}/intentos",
-     "descripcion": "Inicia intento: sortea preguntas (sin revelar correctas).",
+     "descripcion": "Inicia intento: sortea preguntas (sin revelar correctas). Guarda en intento.preguntas_sorteadas la copia completa de cada pregunta (decisión #182). Con un intento en curso responde 409: se retoma con GET /intentos/{id} (decisión #159).",
      "roles": "TR",
-     "reglas": "RN-PRO-05, RN-EVA-02, RN-EVA-05, RN-EVA-07"
+     "reglas": "RN-PRO-05, RN-EVA-02, RN-EVA-05, RN-EVA-07, RN-BAN-06"
+    },
+    {
+     "metodo": "GET",
+     "ruta": "/intentos/{id}",
+     "descripcion": "Intento con sus preguntas en el orden sorteado y las respuestas guardadas, para retomarlo en otro dispositivo. El trabajador lo ve sin las correctas hasta cerrarlo; después, la nota, aprobado y, solo si mostrar_respuestas = true, las correctas y la retroalimentación (decisión #159). El admin_empresa y el superadmin lo ven siempre con las correctas tal como se rindió (decisión #182).",
+     "roles": "TR AE SA",
+     "reglas": "RN-EVA-07, RN-EVA-09, RN-BAN-06"
     },
     {
      "metodo": "PUT",
      "ruta": "/intentos/{id}/respuestas",
-     "descripcion": "Guarda respuestas parciales (autoguardado).",
+     "descripcion": "Guarda respuestas parciales (autoguardado). Solo mientras el intento está en_curso; vencido, se cierra como expirado y responde 409 (decisión #182).",
      "roles": "TR",
-     "reglas": ""
+     "reglas": "RN-EVA-06, RN-EVA-07"
     },
     {
      "metodo": "POST",
      "ruta": "/intentos/{id}/enviar",
-     "descripcion": "Califica y devuelve nota, aprobado y retroalimentación.",
+     "descripcion": "Califica y devuelve nota, aprobado y retroalimentación. El servidor mide el tiempo y acepta el envío hasta 30 segundos después del vencimiento; después responde 200 con el intento expirado, calificado con lo respondido (decisión #182).",
      "roles": "TR",
-     "reglas": "RN-EVA-03, RN-EVA-04, RN-EVA-09"
+     "reglas": "RN-EVA-03, RN-EVA-04, RN-EVA-06, RN-EVA-09"
     },
     {
      "metodo": "POST",
      "ruta": "/matriculas/{id}/intento-extra",
-     "descripcion": "Habilita un intento adicional, de uno en uno y sin tope, con motivo; se rinde sin esperar 24 horas (decisión #22).",
+     "descripcion": "Habilita un intento adicional, de uno en uno y sin tope, con motivo; se rinde sin esperar 24 horas (decisión #22). La matrícula pasa de desaprobado a completado con un intento disponible; si no está desaprobada o ya tiene uno pendiente responde 409 TRANSICION_INVALIDA (decisión #182).",
      "roles": "AE SA",
      "reglas": "RN-EVA-05"
     },
     {
      "metodo": "POST",
      "ruta": "/intentos/{id}/anular",
-     "descripcion": "Anula un intento en_curso con motivo obligatorio; no consume intento y queda auditado (decisión #22).",
+     "descripcion": "Anula un intento en_curso con motivo obligatorio; no consume intento y queda auditado (decisión #22). Un intento ya cerrado responde 409 TRANSICION_INVALIDA (decisión #182).",
      "roles": "AE SA",
      "reglas": "RN-EVA-10, RN-EVA-05"
+    },
+    {
+     "metodo": "GET",
+     "ruta": "/cursos/{id}/matriculas",
+     "descripcion": "Matriculados del curso para la pantalla Admin › Cursos › Matriculados, desde donde se habilita el intento extra y se anula un intento en curso: estado, avance, intentos, nota y el intento en curso. 50 por página, búsqueda por nombre o DNI; el admin_empresa ve solo los de su empresa (decisión #182).",
+     "roles": "AE SA",
+     "reglas": "RN-SEG-08, RN-EVA-05, RN-EVA-10"
     }
    ]
   },
@@ -7778,6 +7867,42 @@
  ],
  "maquinas_de_estado": [
   {
+   "entidad": "Curso",
+   "campo": "curso.estado",
+   "descripcion": "Ciclo de vida del curso (RN-CUR-02, RN-CUR-04, RN-BAN-07, decisión #157). No vuelve a borrador: las ediciones de un curso publicado crean una versión nueva (RN-CUR-05, decisión #158). DELETE /cursos/{id} hace borrado lógico (eliminado_en) sin cambiar el estado, en borrador o sin matrículas activas; con matrículas activas responde 409 CONFLICTO (decisión #157).",
+   "estados": [
+    {
+     "estado": "borrador",
+     "tipo": "inicial"
+    },
+    {
+     "estado": "publicado",
+     "tipo": "ok"
+    },
+    {
+     "estado": "archivado",
+     "tipo": "alerta"
+    }
+   ],
+   "transiciones": [
+    {
+     "de": "borrador",
+     "a": "publicado",
+     "cuando": "POST /cursos/{id}/publicar, si cumple RN-CUR-02 y RN-BAN-07 (decisión #157)"
+    },
+    {
+     "de": "publicado",
+     "a": "archivado",
+     "cuando": "POST /cursos/{id}/archivar (RN-CUR-04, decisión #157)"
+    },
+    {
+     "de": "archivado",
+     "a": "publicado",
+     "cuando": "POST /cursos/{id}/publicar otra vez; vuelve a validar RN-CUR-02 y RN-BAN-07 (decisión #157)"
+    }
+   ]
+  },
+  {
    "entidad": "Matrícula",
    "campo": "matricula.estado",
    "descripcion": "Inscripción de un trabajador a un curso (RN-PRO-01..05, RN-EVA-05, RN-CER-04, RN-USR-06).",
@@ -7835,7 +7960,7 @@
     {
      "de": "desaprobado",
      "a": "completado",
-     "cuando": "admin da intento extra"
+     "cuando": "admin da intento extra, con un intento disponible y sin espera (decisión #182)"
     },
     {
      "de": "aprobado",
@@ -7895,7 +8020,7 @@
     {
      "de": "en_curso",
      "a": "expirado",
-     "cuando": "vence el tiempo límite, o 24 h sin límite → se califica (decisión #22)"
+     "cuando": "vence el tiempo límite, o 24 h sin límite → se califica (decisión #22); se cierra al consultarlo o actuar sobre él y con el job evaluacion-cierre cada 15 min, y el envío se acepta hasta 30 s después del vencimiento (decisión #182)"
     },
     {
      "de": "en_curso",
@@ -7984,7 +8109,7 @@
     {
      "de": "validando",
      "a": "fallida",
-     "cuando": "archivo no es la plantilla"
+     "cuando": "archivo no es la plantilla; la API la registra así al recibirlo (decisión #169)"
     },
     {
      "de": "lista",
@@ -7994,7 +8119,7 @@
     {
      "de": "lista",
      "a": "cancelada",
-     "cuando": "admin cancela"
+     "cuando": "admin cancela (POST /importaciones/{id}/cancelar, decisión #159)"
     }
    ]
   },
@@ -9528,7 +9653,7 @@
       "Las 2 matrículas siguen activas y guardan avance"
      ],
      "datos": "",
-     "nota": "la API no define un endpoint para eliminar cursos; hay que agregarlo o probar solo el archivado."
+     "nota": "eliminar es DELETE /cursos/{id}, que con matrículas activas responde 409 CONFLICTO «El curso tiene matrículas activas. Archívalo en lugar de eliminarlo.» (decisión #157)."
     },
     {
      "id": "CP-CUR-06",
@@ -9548,7 +9673,7 @@
       "avance_pct se recalcula a 30"
      ],
      "datos": "versión 1 → 2",
-     "nota": "el cambio se detecta con leccion.hash_contenido (#23). Quien ya completó o aprobó está en CP-CUR-10."
+     "nota": "el cambio se detecta con leccion.hash_contenido (#23). Quien ya completó o aprobó está en CP-CUR-10. «Publica el cambio» es guardar la lección: cada guardado que cambia el contenido crea la versión (decisión #158)."
     },
     {
      "id": "CP-CUR-07",
@@ -9765,7 +9890,8 @@
      "esperado": [
       "Al reconectar, la lección queda completada en el servidor"
      ],
-     "datos": ""
+     "datos": "",
+     "nota": "es de HU-T13 (etapa 3): la descarga de lecciones no entra en HU-T05, que solo guarda el avance en el navegador si se corta la señal con la lección abierta (decisión #162)."
     },
     {
      "id": "CP-PRO-05",
@@ -10104,7 +10230,7 @@
       "La evaluación no se guarda: responde 409"
      ],
      "datos": "",
-     "nota": "la API no define un endpoint para crear bancos, así que el primer paso se prueba en la base. Los bancos de cursos generales están en CP-BAN-14 (#21)."
+     "nota": "no hay endpoint para crear bancos (el banco se crea con el curso), así que el primer paso se prueba en la base con su índice único (decisiones #159 y #176). Los bancos de cursos generales están en CP-BAN-14 (#21)."
     },
     {
      "id": "CP-BAN-11",
@@ -10349,7 +10475,7 @@
       "El segundo inicio responde 409 y no se crea otro intento"
      ],
      "datos": "4 de 10 respondidas",
-     "nota": "la API no define cómo leer un intento abierto (falta un GET). El intento abandonado está en CP-EVA-15 (#22)."
+     "nota": "el intento abierto se lee con GET /matriculas/{id}/evaluacion y GET /intentos/{id} (decisión #159). El intento abandonado está en CP-EVA-15 (#22)."
     },
     {
      "id": "CP-EVA-11",
@@ -10402,7 +10528,7 @@
       "Norma no aprueba"
      ],
      "datos": "nota mínima 14.0 → 16.0",
-     "nota": "decisión #21: matricula.nota_minima se copia al crearla. En cursos propios se copia evaluacion.nota_minima."
+     "nota": "decisión #21: matricula.nota_minima se copia al crearla. En cursos propios se copia evaluacion.nota_minima. En la etapa 1 la nota mínima de la empresa no tiene endpoint (PATCH /empresas/{id} llega con HU-A13): el paso 1 la cambia en los datos de prueba (decisión #176)."
     },
     {
      "id": "CP-EVA-14",
@@ -12624,8 +12750,8 @@
    "AE": "empresa",
    "AA": "—",
    "SA": "todo",
-   "endpoints": "POST /cursos, PATCH /cursos/{id}, POST /cursos/{id}/archivar, POST · PATCH · DELETE /cursos/{id}/modulos · /modulos/{id}/lecciones, POST /recursos/subidas, POST /scorm",
-   "notas": "El admin_empresa, solo en los cursos propios de su empresa."
+   "endpoints": "POST /cursos, PATCH · DELETE /cursos/{id}, POST /cursos/{id}/archivar, POST · PATCH · DELETE /cursos/{id}/modulos · /modulos/{id}/lecciones, POST /recursos/subidas, GET /recursos/{id}, POST /scorm, POST /recursos/{id}/subtitulos, DELETE /subtitulos/{id}, GET /gestion/cursos, GET /gestion/cursos/{id}, GET /gestion/categorias, GET /cursos con ?estado (borrador o archivado)",
+   "notas": "El admin_empresa, solo en los cursos propios de su empresa; en la lista del editor ve también los del catálogo general publicados o archivados, solo de lectura (decisiones #157, #159, #168 y #171)."
   },
   {
    "clave": "curso.publicar",
@@ -12654,8 +12780,8 @@
    "AE": "empresa",
    "AA": "—",
    "SA": "todo",
-   "endpoints": "GET /bancos/plantilla.xlsx, POST /bancos/{id}/importaciones, GET /importaciones/{id}, POST /importaciones/{id}/confirmar, GET /importaciones/{id}/errores.xlsx",
-   "notas": "Igual que banco.gestionar."
+   "endpoints": "GET /bancos/plantilla.xlsx, POST /bancos/{id}/importaciones, GET /importaciones/{id}, POST /importaciones/{id}/confirmar, POST /importaciones/{id}/cancelar, GET /importaciones/{id}/errores.xlsx",
+   "notas": "Igual que banco.gestionar. POST /importaciones/{id}/cancelar, decisión #159."
   },
   {
    "clave": "evaluacion.configurar",
@@ -12665,7 +12791,7 @@
    "AA": "—",
    "SA": "todo",
    "endpoints": "GET · PUT /cursos/{id}/evaluacion",
-   "notas": "Igual que banco.gestionar."
+   "notas": "Igual que banco.gestionar: en cursos del catálogo general, 403 SIN_PERMISO al admin_empresa (decisión #176)."
   },
   {
    "clave": "evaluacion.intento_extra",
@@ -12904,8 +13030,8 @@
    "AE": "empresa",
    "AA": "—",
    "SA": "todo",
-   "endpoints": "POST /matriculas",
-   "notas": ""
+   "endpoints": "POST /matriculas, GET /cursos/{id}/matriculas",
+   "notas": "GET /cursos/{id}/matriculas, decisión #182."
   },
   {
    "clave": "certificado.ver",
