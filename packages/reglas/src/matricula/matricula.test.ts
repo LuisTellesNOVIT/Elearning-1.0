@@ -237,6 +237,19 @@ describe('T-26 (#233) · matrícula por la empresa (P-82 #160)', () => {
     });
   });
 
+  it('CP-CER-17 / RN-CER-06: con el certificado revocado se puede matricular otra vez', () => {
+    expect(
+      validarMatriculaPorEmpresa(publicado, activo, [
+        { estado: 'aprobado', certificado_revocado: true },
+      ]),
+    ).toEqual({ ok: true, valor: true });
+    expect(
+      validarMatriculaPorEmpresa(publicado, activo, [
+        { estado: 'aprobado', certificado_revocado: false },
+      ]).ok,
+    ).toBe(false);
+  });
+
   it('RN-USR-06: un trabajador dado de baja no se matricula', () => {
     const r = validarMatriculaPorEmpresa(publicado, { ...activo, estado: 'inactivo' }, []);
     expect(!r.ok && [r.error.regla, r.error.mensaje]).toEqual(['RN-USR-06', 'Está dado de baja.']);
