@@ -240,6 +240,46 @@ describe('HU-A02 · Usuarios, sedes y puestos (#60)', () => {
     });
   });
 
+  it('B7 (#143): tres altas simultáneas con el mismo correo en tres empresas: dos se crean y la tercera responde CORREO_LIMITE', async () => {
+    const email = e.correo('simultaneo');
+    const sedeSur = await bd.sede.create({
+      data: { empresa_id: e.mineraSur, nombre: 'Mina Sur B7' },
+    });
+    const puestoSur = await bd.puesto.create({
+      data: {
+        empresa_id: e.mineraSur,
+        nombre: 'Operador B7',
+        nivel: 'operativo',
+        alto_riesgo: true,
+      },
+    });
+    const respuestas = await Promise.all([
+      como(e.usuarios.adminAndina).post(
+        '/usuarios',
+        alta({ email, celular: null, puesto_id: e.puestos.jefe }),
+      ),
+      como(e.usuarios.adminArequipa).post(
+        '/usuarios',
+        alta({
+          email,
+          celular: null,
+          puesto_id: e.puestos.soldadorArequipa,
+          sede_id: e.sedes.cayma,
+        }),
+      ),
+      como(e.usuarios.superadmin).post('/usuarios', {
+        ...alta({ email, celular: null }),
+        empresa_id: e.mineraSur,
+        sede_id: sedeSur.id,
+        puesto_id: puestoSur.id,
+      }),
+    ]);
+    expect(respuestas.map((r) => r.status).sort()).toEqual([201, 201, 409]);
+    const rechazo = respuestas.find((r) => r.status === 409);
+    expect(rechazo?.body.error.codigo).toBe('CORREO_LIMITE');
+    expect(await bd.usuario.count({ where: { email, eliminado_en: null } })).toBe(2);
+  });
+
   it('RN-SEG-08: el supervisor y el admin_aseguradora no crean usuarios (403); el superadmin indica la empresa', async () => {
     expect((await como(e.usuarios.supervisorLima).post('/usuarios', alta())).status).toBe(403);
     expect((await como(e.usuarios.adminFeSeguros).post('/usuarios', alta())).status).toBe(403);

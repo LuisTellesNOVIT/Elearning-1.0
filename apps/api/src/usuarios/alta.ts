@@ -1,5 +1,10 @@
 import { randomBytes, createHash } from 'node:crypto';
-import type { TransaccionPrisma } from '@novit/db';
+import {
+  aplicarAlcance,
+  CONTEXTO_SISTEMA,
+  type ContextoRls,
+  type TransaccionPrisma,
+} from '@novit/db';
 import {
   MAXIMO_CUENTAS_POR_CORREO,
   MENSAJE_CORREO_DUPLICADO,
@@ -163,6 +168,28 @@ export async function conflictoEnEmpresa(
  * RN-ACT-05 y RN-USR-03 (decisión #117): un correo puede estar como máximo en 2 cuentas de toda la
  * plataforma, con contraseña o con PIN. Se cuenta con el contexto del sistema (todas las empresas).
  */
+/**
+ * Decisión #117 dentro de la transacción del alta o de la edición (#143, B7). Un candado por correo
+ * (pg_advisory_xact_lock) pone en fila a las altas simultáneas con el mismo correo hasta que la
+ * primera confirme; el conteo se hace con el contexto del sistema, porque abarca toda la
+ * plataforma, y después la transacción vuelve al contexto de quien la abrió. true si ya hay 2.
+ */
+export async function correoEnLimiteEnTransaccion(
+  tx: TransaccionPrisma,
+  contexto: ContextoRls,
+  email: string | null,
+  excepto?: string,
+): Promise<boolean> {
+  if (email === null) return false;
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`correo-limite:${email}`}))`;
+  await aplicarAlcance(tx, CONTEXTO_SISTEMA);
+  try {
+    return await correoEnLimite(tx, email, excepto);
+  } finally {
+    await aplicarAlcance(tx, contexto);
+  }
+}
+
 export async function correoEnLimite(
   txSistema: TransaccionPrisma,
   email: string | null,

@@ -475,10 +475,13 @@ model DispositivoConfiable {
   @@map("dispositivo_confiable")
 }
 
-/// Refresh tokens (RN-SEG-09).
+/// Refresh tokens (RN-SEG-09). Cada rotación crea una fila nueva de la misma familia (el inicio de
+/// sesión): el token de acceso lleva la familia y vale mientras ella tenga una fila vigente (#143).
 model SesionAcceso {
   id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   usuario_id     String    @db.Uuid
+  /// Id de la primera sesión del inicio de sesión; se hereda al rotar el refresh (#143, B1 y B3).
+  familia_id     String    @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   refresh_hash   String    @unique
   ip             String?   @db.Inet
   user_agent     String?   @db.VarChar(300)
@@ -490,6 +493,7 @@ model SesionAcceso {
   usuario Usuario @relation(fields: [usuario_id], references: [id], onDelete: Restrict)
 
   @@index([usuario_id])
+  @@index([familia_id])
   @@map("sesion_acceso")
 }
 

@@ -12,11 +12,13 @@ import {
 } from '@nestjs/common';
 import {
   ApiAcceptedResponse,
+  ApiForbiddenResponse,
   ApiGoneResponse,
   ApiNoContentResponse,
   ApiOkResponse,
   ApiOperation,
   ApiQuery,
+  ApiResponse,
   ApiTags,
   ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
@@ -105,6 +107,15 @@ export class AccesoController {
   @ApiUnauthorizedResponse({
     description: `NO_AUTENTICADO: «${MENSAJES_ACCESO.credencialesInvalidas}»`,
   })
+  @ApiForbiddenResponse({
+    description:
+      `SIN_PERMISO: «${MENSAJES_ACCESO.empresaSuspendida}» (RN-ORG-03). La clave es correcta, ` +
+      'pero solo coincide en cuentas de empresas suspendidas (#143, pregunta #146).',
+  })
+  @ApiResponse({
+    status: HttpStatus.LOCKED,
+    description: `BLOQUEADO: «${MENSAJES_ACCESO.bloqueado}»`,
+  })
   @ApiUnprocessableEntityResponse({ description: 'VALIDACION' })
   async login(
     @Body() dto: LoginDto,
@@ -161,7 +172,9 @@ export class AccesoController {
   @ApiOperation({ summary: 'Rota el refresh token de la cookie httpOnly (RN-SEG-09).' })
   @ApiOkResponse({ type: TokensRespuesta })
   @ApiUnauthorizedResponse({
-    description: 'NO_AUTENTICADO: el refresh no existe, venció o se revocó.',
+    description:
+      'NO_AUTENTICADO: el refresh no existe, venció o se revocó. Reusar uno ya rotado revoca ' +
+      'todas las sesiones, salvo dentro del margen de gracia de 30 s (#143, B3).',
   })
   async refresh(
     @Req() req: Request,

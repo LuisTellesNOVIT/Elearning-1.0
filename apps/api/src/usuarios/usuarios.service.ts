@@ -41,7 +41,7 @@ import type { AlcanceSolicitud } from '../seguridad/sesion.js';
 import {
   type AltaValidada,
   conflictoEnEmpresa,
-  correoEnLimite,
+  correoEnLimiteEnTransaccion,
   emitirInvitacion,
   type EntradaAlta,
   esRolSinPermiso,
@@ -218,11 +218,12 @@ export class UsuariosService {
     origen: 'manual' | 'importacion',
     ip: string | null,
   ): Promise<{ usuarioId: string; invitacion: { token: string; expira_en: Date } }> {
-    if (await this.bd.conSistema((tx) => correoEnLimite(tx, p.datos.email))) {
-      throw conflicto(MENSAJE_CORREO_LIMITE, 'CORREO_LIMITE');
-    }
     try {
       return await this.bd.conContexto(contexto, async (tx) => {
+        // Decisión #117, contada en la misma transacción que el alta (#143, B7).
+        if (await correoEnLimiteEnTransaccion(tx, contexto, p.datos.email)) {
+          throw conflicto(MENSAJE_CORREO_LIMITE, 'CORREO_LIMITE');
+        }
         const choque = await conflictoEnEmpresa(tx, empresaId, p.datos);
         if (choque !== null) throw conflicto(choque.mensaje);
         const ahora = new Date();
@@ -324,17 +325,18 @@ export class UsuariosService {
   ): Promise<UsuarioRespuesta> {
     // 1. Valida sin escribir; 2. límite de 2 cuentas por correo en toda la plataforma (#117);
     // 3. aplica con el bloqueo de admins de la empresa (RN-USR-09, cambios simultáneos).
-    const plan = await this.bd.conAlcance(alcance, (tx) => this.planEditar(tx, alcance, id, dto));
-    if (
-      plan.emailCambia &&
-      (await this.bd.conSistema((tx) => correoEnLimite(tx, plan.email, id)))
-    ) {
-      throw conflicto(MENSAJE_CORREO_LIMITE, 'CORREO_LIMITE');
-    }
+    await this.bd.conAlcance(alcance, (tx) => this.planEditar(tx, alcance, id, dto));
     try {
       await this.bd.conAlcance(alcance, async (tx) => {
         await bloquearAdmins(tx, await empresaDe(tx, id));
         const p = await this.planEditar(tx, alcance, id, dto);
+        // Decisión #117, contada en la misma transacción que el cambio de correo (#143, B7).
+        if (
+          p.emailCambia &&
+          (await correoEnLimiteEnTransaccion(tx, contextoRls(alcance), p.email, id))
+        ) {
+          throw conflicto(MENSAJE_CORREO_LIMITE, 'CORREO_LIMITE');
+        }
         const actual = p.actual;
         if (p.rolesNuevos !== null) {
           const quedaAdmin = p.rolesNuevos.some((r) => r.clave === 'admin_empresa');

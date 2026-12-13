@@ -69,9 +69,27 @@ export function guardarTokens(tokens: Tokens): void {
   };
 }
 
-/** Rota el refresh. Una sola llamada a la vez: dos en paralelo revocarían la sesión. */
+/** Candado del navegador que comparten las pestañas del portal para rotar el refresh (#143, B3). */
+const CANDADO_REFRESH = 'novit-refresh';
+
+/**
+ * POST /auth/refresh, de a una pestaña por vez (Web Locks): la que espera envía la cookie que dejó
+ * la anterior. Si igual perdió la carrera (navegador sin Web Locks), la API responde 401 sin cerrar
+ * la sesión durante su margen de gracia, y se reintenta una vez con la cookie nueva.
+ */
+async function pedirRefresh(): Promise<Respuesta<Tokens>> {
+  const pedir = () => llamarApi<Tokens>('/auth/refresh');
+  const candados = typeof navigator !== 'undefined' ? navigator.locks : undefined;
+  if (candados) return candados.request(CANDADO_REFRESH, pedir);
+  const r = await pedir();
+  if (r.ok || r.estado !== 401) return r;
+  await new Promise((listo) => setTimeout(listo, 300));
+  return pedir();
+}
+
+/** Rota el refresh. Una sola llamada a la vez, también entre pestañas (#143, B3). */
 export function refrescar(): Promise<Tokens | null> {
-  refrescando ??= llamarApi<Tokens>('/auth/refresh').then((r) => {
+  refrescando ??= pedirRefresh().then((r) => {
     refrescando = null;
     if (!r.ok) {
       acceso = null;

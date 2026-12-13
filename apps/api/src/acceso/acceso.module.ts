@@ -2,7 +2,7 @@ import { type MiddlewareConsumer, Module, type NestModule, RequestMethod } from 
 import { CONFIGURACION, type Configuracion } from '../configuracion/configuracion.js';
 import { AccesoController, PerfilController } from './acceso.controller.js';
 import { AccesoService } from './acceso.service.js';
-import { MiddlewareSesion } from './middleware-sesion.js';
+import { MiddlewareSesion, VIGENCIA_SESION } from './middleware-sesion.js';
 import { crearSecretosAcceso, SECRETOS_ACCESO } from './secretos.js';
 
 /**
@@ -14,6 +14,8 @@ import { crearSecretosAcceso, SECRETOS_ACCESO } from './secretos.js';
   providers: [
     AccesoService,
     MiddlewareSesion,
+    // Vigencia del token en cada solicitud (#143, B1). Las pruebas sin base la reemplazan.
+    { provide: VIGENCIA_SESION, useExisting: AccesoService },
     {
       provide: SECRETOS_ACCESO,
       inject: [CONFIGURACION],

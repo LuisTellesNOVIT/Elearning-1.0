@@ -8,7 +8,7 @@ import {
   TRABAJADORES,
   correoDePrueba,
 } from './datos-etapa-0.js';
-import { verificarEntornoSemilla } from './semilla.js';
+import { avisoSuperadminSemilla, verificarEntornoSemilla } from './semilla.js';
 
 // Datos semilla de la etapa 0 (#54): conformidad con el Excel de ejemplo, las reglas y los casos CP.
 // La carga real contra PostgreSQL está en semilla.integracion.test.ts.
@@ -183,5 +183,29 @@ describe('La semilla no se carga en producción (#54)', () => {
     expect(() => {
       verificarEntornoSemilla({ APP_ENTORNO: 'pruebas', VERCEL_ENV: 'production' });
     }).toThrow(/producción de Vercel/);
+  });
+});
+
+describe('B4 (#143): riesgo del superadmin de la semilla', () => {
+  it('el superadmin de la semilla no trae app autenticadora: la carga avisa quién es y qué hacer', () => {
+    const superadmin = CUENTAS.find((c) => c.rol === 'superadmin');
+    expect(superadmin).toBeDefined();
+    expect(superadmin).not.toHaveProperty('totp_secreto');
+    const aviso = avisoSuperadminSemilla();
+    expect(aviso).toContain(superadmin?.nro_documento);
+    expect(aviso).toContain(superadmin?.email);
+    expect(aviso).toMatch(/sin app autenticadora/);
+    expect(aviso).toMatch(/registra la app, o cambia esa clave/);
+  });
+
+  it('sigue negándose fuera de local y pruebas, que es lo que acota el riesgo', () => {
+    for (const entorno of [
+      { APP_ENTORNO: 'produccion' },
+      { APP_ENTORNO: 'pruebas', VERCEL_ENV: 'production' },
+    ]) {
+      expect(() => {
+        verificarEntornoSemilla(entorno);
+      }).toThrow();
+    }
   });
 });

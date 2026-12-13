@@ -39,6 +39,24 @@ export function verificarEntornoSemilla(entorno: NodeJS.ProcessEnv): void {
 }
 
 /**
+ * Riesgo conocido de la semilla (#143, hallazgo B4 de la revisión de calidad de la etapa 0): el
+ * superadmin queda con la clave de prueba, que está en `.env.example`, y sin app autenticadora. En
+ * su primer ingreso la API le muestra el QR para registrarla (decisión #7): quien ingrese primero
+ * con esa clave registra su propia app y entra a la consola. Por eso la semilla solo corre con
+ * APP_ENTORNO local o pruebas y nunca en producción (verificarEntornoSemilla). Volver a cargarla no
+ * borra la app ya registrada. La carga imprime este aviso.
+ */
+export function avisoSuperadminSemilla(): string {
+  const superadmin = CUENTAS.find((c) => c.rol === 'superadmin');
+  return (
+    `Aviso: el superadmin de la semilla (${superadmin?.nro_documento ?? ''}, ${superadmin?.email ?? ''}) ` +
+    'queda con la clave de prueba y sin app autenticadora; quien ingrese primero registra la suya. ' +
+    'Si una API publicada (por ejemplo, una vista previa de Vercel) usa esta base, ingresa tú primero ' +
+    'como superadmin y registra la app, o cambia esa clave.'
+  );
+}
+
+/**
  * Hash argon2id (RN-SEG-02). Usa los valores por defecto de la librería: argon2id, 19 MiB y 2 pasadas
  * (mínimo de OWASP). La prueba de integración comprueba que el hash empiece por `$argon2id$`.
  */

@@ -21,6 +21,8 @@ const esquema = esquemaPrisma();
 const CAMPOS_ADICIONALES: Readonly<Record<string, readonly string[]>> = {
   // «Logo a color; también logo_blanco_url» (notas de aseguradora.logo_url).
   aseguradora: ['logo_blanco_url'],
+  // Familia del inicio de sesión: el token de acceso deja de valer al cerrar sesión (#143, B1 y B3).
+  sesion_acceso: ['familia_id'],
 };
 
 /** rol_permiso tiene PK compuesta (rol_id, permiso_id) y no lleva id. */

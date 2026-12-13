@@ -31,6 +31,12 @@ export const LIMITES_ACCESO = Object.freeze({
   recuperacionMs: 60 * MINUTO,
   /** RN-SEG-14: enlaces de recuperación por hora y cuenta (decisión #115). */
   recuperacionesPorHora: 3,
+  /**
+   * RN-SEG-09 (#143, B3): durante este tiempo, reusar un refresh recién rotado responde 401 sin
+   * revocar las sesiones: son dos pestañas que refrescaron a la vez, no un refresh copiado. Pasado
+   * el margen, reusarlo revoca todas las sesiones de la cuenta.
+   */
+  graciaRefreshMs: 30_000,
 });
 
 // ── Mensajes exactos de la especificación ────────────────────────────────────
@@ -55,6 +61,8 @@ export const MENSAJES_ACCESO = Object.freeze({
   debeCambiarPassword: 'Debes cambiar tu contraseña para continuar.',
   /** Pregunta #130, punto 2 (422). */
   passwordActualIncorrecta: 'La contraseña actual no es correcta.',
+  /** RN-ORG-03 (403): la empresa de la cuenta está suspendida. */
+  empresaSuspendida: 'Tu empresa no tiene acceso activo. Contacta a tu administrador.',
 });
 
 /** RN-SEG-06: «Código incorrecto. Te quedan N intentos.», tal cual la especificación. */

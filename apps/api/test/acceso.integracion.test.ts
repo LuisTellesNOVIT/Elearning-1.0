@@ -196,18 +196,16 @@ describe('Login con documento o correo (RN-SEG-01 a RN-SEG-03)', () => {
     ]);
   });
 
-  it('RN-SEG-01: las cuentas invitadas, inactivas o de una empresa suspendida no ingresan', async () => {
+  it('RN-SEG-01: las cuentas invitadas, inactivas o de una empresa dada de baja no ingresan', async () => {
     const ana = await crearCuenta(bd, { empresaId: andina.empresaId, rol: 'trabajador' });
     for (const estado of ['invitado', 'inactivo', 'pre_matriculado'] as const) {
       await bd.usuario.update({ where: { id: ana.id }, data: { estado } });
       await login(ana.dni, ana.password).expect(401);
     }
-    const suspendida = await crearEmpresa(bd, 'Empresa Suspendida S.A.');
-    const luis = await crearCuenta(bd, { empresaId: suspendida.empresaId, rol: 'trabajador' });
-    await bd.empresa.update({
-      where: { id: suspendida.empresaId },
-      data: { estado: 'suspendida' },
-    });
+    // La empresa suspendida responde 403 RN-ORG-03 (acceso-ajustes.integracion.test.ts, #143).
+    const deBaja = await crearEmpresa(bd, 'Empresa de Baja S.A.');
+    const luis = await crearCuenta(bd, { empresaId: deBaja.empresaId, rol: 'trabajador' });
+    await bd.empresa.update({ where: { id: deBaja.empresaId }, data: { estado: 'baja' } });
     await login(luis.dni, luis.password).expect(401);
   });
 });
@@ -492,6 +490,11 @@ describe('Sesiones (RN-SEG-09)', () => {
     const segundo = cookieDe(rotado, 'novit_refresh') ?? '';
     expect(segundo).not.toBe(primero);
     expect(rotado.body).toHaveProperty('access_token');
+    // Pasado el margen de gracia (#143, B3), reusar el refresh rotado revoca todo.
+    await bd.sesionAcceso.updateMany({
+      where: { usuario_id: pepe.id, revocada_en: { not: null } },
+      data: { revocada_en: new Date(Date.now() - 31_000) },
+    });
     await request(servidor).post('/v1/auth/refresh').set('Cookie', primero).expect(401);
     await request(servidor).post('/v1/auth/refresh').set('Cookie', segundo).expect(401);
     const vivas = await bd.sesionAcceso.count({

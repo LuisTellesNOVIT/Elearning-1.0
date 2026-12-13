@@ -22,7 +22,8 @@ import {
   PROVEEDORES_IDENTIDAD,
   type ProveedorIdentidad,
 } from '../src/sso/proveedores/proveedor-identidad.js';
-import { autorizacion, configuracionDePrueba } from './utilidades.js';
+import { VIGENCIA_SESION } from '../src/acceso/middleware-sesion.js';
+import { autorizacion, configuracionDePrueba, vigenciaDelToken } from './utilidades.js';
 
 export type Servidor = Parameters<typeof request>[0];
 
@@ -93,8 +94,12 @@ export async function crearAppSso(
         ['google', new ProveedorFalso('google')],
       ]),
     );
-  if (!inicioReal)
+  if (!inicioReal) {
     constructor = constructor.overrideProvider(INICIADOR_SESION_SSO).useValue(iniciador);
+    // Las sesiones de estas pruebas son tokens firmados sin fila en sesion_acceso: la vigencia por
+    // solicitud (#143, B1) se prueba en acceso.integracion y sso-login.integracion.
+    constructor = constructor.overrideProvider(VIGENCIA_SESION).useValue(vigenciaDelToken);
+  }
   const modulo = await constructor.compile();
   const app = modulo.createNestApplication<NestExpressApplication>();
   configurarAplicacion(app, config);

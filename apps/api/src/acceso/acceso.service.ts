@@ -22,11 +22,13 @@ import {
   registrarIntentoFallido,
   validarPassword,
 } from '@novit/reglas';
+import { randomUUID } from 'node:crypto';
 import QRCode from 'qrcode';
 import { ErrorApi } from '../comun/error-api.js';
 import { CONFIGURACION, type Configuracion } from '../configuracion/configuracion.js';
 import { BaseDatos } from '../base-datos/base-datos.js';
 import { enmascararCorreo } from '../infraestructura/correo/correo-destino-pruebas.js';
+import { SERVICIO_COLAS, type ServicioColas } from '../infraestructura/colas/servicio-colas.js';
 import { SERVICIO_CORREO, type ServicioCorreo } from '../infraestructura/correo/servicio-correo.js';
 import type { SesionUsuario } from '../seguridad/sesion.js';
 import type {
@@ -77,9 +79,22 @@ export interface ResultadoConCookies<T> {
 
 export type Portal = 'trabajador' | 'admin' | 'consola';
 
+/** Cola del correo de recuperación de contraseña (RN-SEG-14; #143, B6). */
+export const TEMA_RECUPERACION = 'acceso-recuperacion';
+
+interface EnlaceRecuperacion {
+  empresa: string;
+  token: string;
+}
+
+export interface CargaRecuperacion {
+  correo: string;
+  enlaces: EnlaceRecuperacion[];
+}
+
 /**
  * RN-SEG-14: POST /auth/recuperar responde siempre después de este tiempo, exista o no la cuenta.
- * Cubre las consultas y el envío del correo; si el proveedor tarda más, la respuesta también.
+ * Cubre las consultas y encolar el correo (#143, B6); el envío ya no cuenta.
  */
 export const DURACION_RECUPERACION_MS = 1_000;
 
@@ -102,6 +117,16 @@ const noAutenticado = (mensaje = 'Debes iniciar sesión.'): ErrorApi =>
 
 /** RN-SEG-01: el mismo 401 para cuenta inexistente y clave errada (CP-SEG-04). */
 const credencialesInvalidas = (): ErrorApi => noAutenticado(MENSAJES_ACCESO.credencialesInvalidas);
+
+/** RN-ORG-03 y CP-ORG-03: la clave es correcta, pero la empresa de la cuenta está suspendida. */
+const empresaSuspendida = (): ErrorApi =>
+  new ErrorApi('SIN_PERMISO', MENSAJES_ACCESO.empresaSuspendida, HttpStatus.FORBIDDEN);
+
+/** Estados de la cuenta que pueden ingresar o que el login actualiza (08 · Usuario). */
+const ESTADOS_CON_ACCESO = ['activo', 'bloqueado'] as const;
+
+const deEmpresaSuspendida = (c: { empresa: { estado: string } | null }): boolean =>
+  c.empresa !== null && c.empresa.estado === 'suspendida';
 
 /** RN-SEG-03 y RN-SEG-06: 423 BLOQUEADO. */
 const bloqueado = (): ErrorApi =>
@@ -148,28 +173,21 @@ function rolesAsignados(cuenta: Cuenta): RolAsignado[] {
 @Injectable()
 export class AccesoService {
   private readonly logger = new Logger(AccesoService.name);
+  private procesadorRecuperacion = false;
 
   constructor(
     private readonly bd: BaseDatos,
     @Inject(CONFIGURACION) private readonly config: Configuracion,
     @Inject(SECRETOS_ACCESO) private readonly secretos: SecretosAcceso,
     @Inject(SERVICIO_CORREO) private readonly correo: ServicioCorreo,
+    @Inject(SERVICIO_COLAS) private readonly colas: ServicioColas,
   ) {}
 
   // ── Sesión del token de acceso ─────────────────────────────────────────────
 
-  /** Sesión del encabezado Authorization (RN-SEG-09). Null si falta, es inválido o venció. */
-  sesionDeToken(token: string, ahora = new Date()): SesionUsuario | null {
-    const r = verificarJwt(this.secretos.jwt, token, ahora);
-    if (r === null) return null;
-    return {
-      usuario_id: r.sub,
-      empresa_id: r.empresa_id,
-      aseguradora_id: r.aseguradora_id,
-      roles: r.roles,
-      sesion_id: r.sid,
-      debe_cambiar_password: r.debe_cambiar_password,
-    };
+  /** Reclamos del token del encabezado Authorization (RN-SEG-09). Null si es inválido o venció. */
+  reclamosDeToken(token: string, ahora = new Date()): ReclamosAcceso | null {
+    return verificarJwt(this.secretos.jwt, token, ahora);
   }
 
   // ── POST /auth/login (RN-SEG-01 a RN-SEG-04) ────────────────────────────────
@@ -190,9 +208,13 @@ export class AccesoService {
       tx.usuario.findMany({
         where: {
           eliminado_en: null,
-          estado: { in: ['activo', 'bloqueado'] },
-          // La empresa suspendida o dada de baja no ingresa; las cuentas sin empresa sí.
-          OR: [{ empresa_id: null }, { empresa: { estado: 'activa', eliminado_en: null } }],
+          estado: { in: [...ESTADOS_CON_ACCESO] },
+          // Las cuentas sin empresa ingresan. La empresa suspendida se busca para responder
+          // RN-ORG-03 si la clave coincide (#143, A3); la dada de baja no se busca.
+          OR: [
+            { empresa_id: null },
+            { empresa: { estado: { in: ['activa', 'suspendida'] }, eliminado_en: null } },
+          ],
           ...(porEmpresa ? { empresa_id: dto.empresa_id ?? null } : {}),
           ...(identificador.tipo === 'correo'
             ? // El correo solo sirve a las cuentas con contraseña (decisiones #5 y #116).
@@ -236,15 +258,17 @@ export class AccesoService {
         for (const c of fallan) {
           const previos = c.estado === 'bloqueado' ? 0 : c.intentos_fallidos;
           const r = registrarIntentoFallido(previos, ahora);
-          await tx.usuario.update({
-            where: { id: c.id },
+          // 08 · Usuario (#143, B2): solo activo ↔ bloqueado. Si otra solicitud la dio de baja
+          // mientras se verificaba la clave, la cuenta queda como esté.
+          const escrito = await tx.usuario.updateMany({
+            where: { id: c.id, estado: { in: [...ESTADOS_CON_ACCESO] } },
             data: {
               intentos_fallidos: r.intentos,
               bloqueado_hasta: r.bloqueadoHasta,
               estado: r.bloqueadoHasta !== null ? 'bloqueado' : 'activo',
             },
           });
-          if (r.bloqueadoHasta !== null) alguna = true;
+          if (escrito.count > 0 && r.bloqueadoHasta !== null) alguna = true;
         }
         return alguna;
       });
@@ -252,12 +276,17 @@ export class AccesoService {
       throw credencialesInvalidas();
     }
 
-    if (coinciden.length > 1) {
+    // RN-ORG-03 (#143, A3): la empresa suspendida no ingresa. Si la clave también coincide en una
+    // cuenta de empresa activa, entra a esa sin revelar la suspendida (pregunta #146).
+    const conAcceso = coinciden.filter((c) => !deEmpresaSuspendida(c));
+    if (conAcceso.length === 0) throw empresaSuspendida();
+
+    if (conAcceso.length > 1) {
       // Decisiones #4 y #116: la clave ya se validó; la persona elige la empresa.
-      return { cuerpo: { requiere_empresa: true, empresas: opcionesDeEmpresa(coinciden) } };
+      return { cuerpo: { requiere_empresa: true, empresas: opcionesDeEmpresa(conAcceso) } };
     }
 
-    return this.continuarIngreso(coinciden[0] as Cuenta, contexto, ahora);
+    return this.continuarIngreso(conAcceso[0] as Cuenta, contexto, ahora);
   }
 
   /**
@@ -329,11 +358,17 @@ export class AccesoService {
     });
   }
 
+  /**
+   * Ingreso correcto: reinicia los intentos y vuelve a activo (08 · Usuario: bloqueado → activo).
+   * Solo si la cuenta sigue activa o bloqueada (#143, B2): si otra solicitud la desactivó mientras
+   * se verificaba la clave o el código, no la reactiva y el ingreso falla con el 401 genérico.
+   */
   private async marcarIngresoCorrecto(tx: TransaccionPrisma, usuarioId: string): Promise<void> {
-    await tx.usuario.update({
-      where: { id: usuarioId },
+    const escrito = await tx.usuario.updateMany({
+      where: { id: usuarioId, eliminado_en: null, estado: { in: [...ESTADOS_CON_ACCESO] } },
       data: { intentos_fallidos: 0, bloqueado_hasta: null, estado: 'activo' },
     });
+    if (escrito.count === 0) throw credencialesInvalidas();
   }
 
   private async dispositivoVigente(
@@ -423,7 +458,7 @@ export class AccesoService {
       tx.codigoVerificacion.update({
         where: { id: desafioId },
         data: {
-          codigo_hash: hashCodigo(this.secretos.jwt, desafioId, codigo),
+          codigo_hash: hashCodigo(this.secretos.codigos, desafioId, codigo),
           expira_en: new Date(ahora.getTime() + LIMITES_ACCESO.codigo2faMs),
         },
       }),
@@ -495,7 +530,7 @@ export class AccesoService {
         /^\d{6}$/.test(dto.codigo) &&
         igualesEnTiempoConstante(
           desafio.codigo_hash,
-          hashCodigo(this.secretos.jwt, desafio.id, dto.codigo),
+          hashCodigo(this.secretos.codigos, desafio.id, dto.codigo),
         );
     }
 
@@ -509,8 +544,9 @@ export class AccesoService {
           data: { intentos, ...(restantes <= 0 ? { usado_en: ahora } : {}) },
         });
         if (restantes <= 0) {
-          await tx.usuario.update({
-            where: { id: cuenta.id },
+          // 08 · Usuario (#143, B2): activo → bloqueado, nunca desde otro estado.
+          await tx.usuario.updateMany({
+            where: { id: cuenta.id, estado: { in: [...ESTADOS_CON_ACCESO] } },
             data: {
               estado: 'bloqueado',
               bloqueado_hasta: new Date(ahora.getTime() + LIMITES_ACCESO.bloqueoMs),
@@ -604,16 +640,9 @@ export class AccesoService {
     ahora: Date,
     detalleAuditoria?: Record<string, string>,
   ): Promise<ResultadoConCookies<TokensRespuesta>> {
-    const refresh = tokenAleatorio();
-    const sesion = await tx.sesionAcceso.create({
-      data: {
-        usuario_id: cuenta.id,
-        refresh_hash: sha256(refresh),
-        ip: normalizarIp(contexto.ip),
-        user_agent: contexto.userAgent?.slice(0, 300) ?? null,
-        expira_en: new Date(ahora.getTime() + LIMITES_ACCESO.refreshMs),
-      },
-    });
+    // Un inicio de sesión abre una familia nueva: su id es el de la primera sesión (#143).
+    const familia = randomUUID();
+    const { refresh } = await this.crearSesion(tx, cuenta.id, familia, contexto, ahora, familia);
     await tx.usuario.update({ where: { id: cuenta.id }, data: { ultimo_acceso: ahora } });
     // RN-SEG-12 y CP-SEG-01: el inicio de sesión queda auditado con la sesión (#53).
     await registrarAuditoria(tx, {
@@ -625,15 +654,40 @@ export class AccesoService {
       ...(detalleAuditoria !== undefined ? { despues: detalleAuditoria } : {}),
       ip: normalizarIp(contexto.ip),
     });
-    return { cuerpo: this.tokensDe(cuenta, sesion.id, ahora), refresh };
+    return { cuerpo: this.tokensDe(cuenta, familia, ahora), refresh };
   }
 
-  private tokensDe(cuenta: Cuenta, sesionId: string, ahora: Date): TokensRespuesta {
+  /** Fila de sesion_acceso con un refresh nuevo de la familia (RN-SEG-09). */
+  private async crearSesion(
+    tx: TransaccionPrisma,
+    usuarioId: string,
+    familia: string,
+    contexto: ContextoSolicitud,
+    ahora: Date,
+    id?: string,
+  ): Promise<{ refresh: string }> {
+    const refresh = tokenAleatorio();
+    await tx.sesionAcceso.create({
+      data: {
+        ...(id !== undefined ? { id } : {}),
+        usuario_id: usuarioId,
+        familia_id: familia,
+        refresh_hash: sha256(refresh),
+        ip: normalizarIp(contexto.ip),
+        user_agent: contexto.userAgent?.slice(0, 300) ?? null,
+        expira_en: new Date(ahora.getTime() + LIMITES_ACCESO.refreshMs),
+      },
+    });
+    return { refresh };
+  }
+
+  /** El token de acceso lleva la familia de la sesión en «sid» (#143, B1). */
+  private tokensDe(cuenta: Cuenta, familia: string, ahora: Date): TokensRespuesta {
     const roles = rolesAsignados(cuenta);
     const iat = Math.floor(ahora.getTime() / 1000);
     const reclamos: ReclamosAcceso = {
       sub: cuenta.id,
-      sid: sesionId,
+      sid: familia,
       empresa_id: cuenta.empresa_id,
       aseguradora_id: cuenta.aseguradora_id,
       roles,
@@ -651,8 +705,11 @@ export class AccesoService {
   }
 
   /**
-   * POST /auth/refresh: rota el refresh (RN-SEG-09). Un refresh ya rotado o revocado que vuelve a
-   * usarse revoca todas las sesiones de la cuenta: alguien pudo copiarlo.
+   * POST /auth/refresh: rota el refresh (RN-SEG-09) dentro de su familia. Un refresh ya rotado o
+   * revocado responde 401 (CP-SEG-12) y, como alguien pudo copiarlo, revoca todas las sesiones de la
+   * cuenta. Margen de gracia (#143, B3): si se rotó hace menos de LIMITES_ACCESO.graciaRefreshMs y
+   * su familia sigue vigente, es otra pestaña del mismo navegador que perdió la carrera; responde
+   * 401 sin revocar nada, y la web vuelve a pedirlo con la cookie nueva (apps/web/lib/sesion.ts).
    */
   async refresh(
     token: string | null,
@@ -662,9 +719,18 @@ export class AccesoService {
     const ahora = new Date();
     return this.bd
       .conContexto(CONTEXTO_SISTEMA, async (tx) => {
-        const sesion = await tx.sesionAcceso.findUnique({ where: { refresh_hash: sha256(token) } });
-        if (sesion === null) throw noAutenticado();
+        const encontrada = await tx.sesionAcceso.findUnique({
+          where: { refresh_hash: sha256(token) },
+        });
+        if (encontrada === null) throw noAutenticado();
+        // Dos refresh de la misma familia a la vez: el segundo espera al primero (#143, B3).
+        await tx.$queryRaw`SELECT id FROM sesion_acceso WHERE familia_id = ${encontrada.familia_id}::uuid FOR UPDATE`;
+        const sesion = await tx.sesionAcceso.findUniqueOrThrow({ where: { id: encontrada.id } });
         if (sesion.revocada_en !== null) {
+          const carrera =
+            ahora.getTime() - sesion.revocada_en.getTime() <= LIMITES_ACCESO.graciaRefreshMs &&
+            (await this.familiaVigente(tx, sesion.familia_id, ahora));
+          if (carrera) return null;
           await tx.sesionAcceso.updateMany({
             where: { usuario_id: sesion.usuario_id, revocada_en: null },
             data: { revocada_en: ahora },
@@ -682,23 +748,68 @@ export class AccesoService {
           (cuenta.empresa === null || cuenta.empresa.estado === 'activa');
         await tx.sesionAcceso.update({ where: { id: sesion.id }, data: { revocada_en: ahora } });
         if (!vigente) return null;
-        const refresh = tokenAleatorio();
-        const nueva = await tx.sesionAcceso.create({
-          data: {
-            usuario_id: cuenta.id,
-            refresh_hash: sha256(refresh),
-            ip: normalizarIp(contexto.ip),
-            user_agent: contexto.userAgent?.slice(0, 300) ?? null,
-            expira_en: new Date(ahora.getTime() + LIMITES_ACCESO.refreshMs),
-          },
-        });
-        return { cuerpo: this.tokensDe(cuenta, nueva.id, ahora), refresh };
+        const { refresh } = await this.crearSesion(
+          tx,
+          cuenta.id,
+          sesion.familia_id,
+          contexto,
+          ahora,
+        );
+        return { cuerpo: this.tokensDe(cuenta, sesion.familia_id, ahora), refresh };
       })
       .then((r) => {
         // El 401 se lanza fuera de la transacción para que la revocación quede guardada.
         if (r === null) throw noAutenticado();
         return r;
       });
+  }
+
+  /** La familia tiene al menos un refresh sin revocar ni vencer (#143). */
+  private async familiaVigente(
+    tx: TransaccionPrisma,
+    familia: string,
+    ahora: Date,
+  ): Promise<boolean> {
+    const viva = await tx.sesionAcceso.findFirst({
+      where: { familia_id: familia, revocada_en: null, expira_en: { gt: ahora } },
+      select: { id: true },
+    });
+    return viva !== null;
+  }
+
+  /**
+   * Sesión de un token de acceso ya verificado (RN-SEG-09; #143, B1). Se consulta en cada solicitud:
+   * la cuenta sigue activa (o con un bloqueo temporal, que no cierra las sesiones abiertas), su
+   * empresa sigue activa (RN-ORG-03) y la familia de la sesión no se cerró. Los roles, la empresa y
+   * el cambio de contraseña pendiente salen de la base, así quitar un rol vale desde la siguiente
+   * solicitud. Null si el token ya no vale.
+   */
+  async sesionVigente(reclamos: ReclamosAcceso, ahora = new Date()): Promise<SesionUsuario | null> {
+    return this.bd.conContexto(CONTEXTO_SISTEMA, async (tx) => {
+      const cuenta = await buscarCuenta(tx, reclamos.sub);
+      if (cuenta === null || !(ESTADOS_CON_ACCESO as readonly string[]).includes(cuenta.estado)) {
+        return null;
+      }
+      if (cuenta.empresa !== null && cuenta.empresa.estado !== 'activa') return null;
+      const familia = await tx.sesionAcceso.findFirst({
+        where: {
+          familia_id: reclamos.sid,
+          usuario_id: cuenta.id,
+          revocada_en: null,
+          expira_en: { gt: ahora },
+        },
+        select: { id: true },
+      });
+      if (familia === null) return null;
+      return {
+        usuario_id: cuenta.id,
+        empresa_id: cuenta.empresa_id,
+        aseguradora_id: cuenta.aseguradora_id,
+        roles: rolesAsignados(cuenta),
+        sesion_id: reclamos.sid,
+        debe_cambiar_password: cuenta.debe_cambiar_password,
+      };
+    });
   }
 
   /** POST /auth/logout: revoca la sesión actual o todas (RN-SEG-09). */
@@ -709,7 +820,10 @@ export class AccesoService {
         where: {
           usuario_id: sesion.usuario_id,
           revocada_en: null,
-          ...(todas ? {} : { id: sesion.sesion_id ?? '00000000-0000-0000-0000-000000000000' }),
+          // La sesión actual es la familia del token (#143, B1): se cierra con todas sus rotaciones.
+          ...(todas
+            ? {}
+            : { familia_id: sesion.sesion_id ?? '00000000-0000-0000-0000-000000000000' }),
         },
         data: { revocada_en: ahora },
       }),
@@ -721,6 +835,7 @@ export class AccesoService {
   /**
    * POST /auth/recuperar: hace el trabajo y espera hasta completar DURACION_RECUPERACION_MS, así la
    * respuesta tarda lo mismo exista o no la cuenta. Un error se registra y no cambia la respuesta.
+   * El correo se encola (#143, B6): la respuesta ya no depende de lo que tarde el proveedor.
    * En la etapa 0 el enlace sale solo por correo (decisión #3).
    */
   async recuperar(correo: string): Promise<void> {
@@ -737,7 +852,10 @@ export class AccesoService {
     if (resta > 0) await new Promise((r) => setTimeout(r, resta));
   }
 
-  /** Emite un enlace por cuenta con contraseña de ese correo, hasta 3 por hora cada una. */
+  /**
+   * Emite un enlace por cuenta con contraseña de ese correo, hasta 3 por hora cada una, y encola el
+   * correo con los enlaces (TEMA_RECUPERACION).
+   */
   async enviarRecuperacion(correo: string): Promise<void> {
     const ahora = new Date();
     const haceUnaHora = new Date(ahora.getTime() - 60 * 60_000);
@@ -748,13 +866,13 @@ export class AccesoService {
           pin_hash: null,
           password_hash: { not: null },
           eliminado_en: null,
-          estado: { in: ['activo', 'bloqueado'] },
+          estado: { in: [...ESTADOS_CON_ACCESO] },
           OR: [{ empresa_id: null }, { empresa: { estado: 'activa', eliminado_en: null } }],
         },
         include: INCLUIR_CUENTA,
         orderBy: { creado_en: 'asc' },
       });
-      const lista: { empresa: string; token: string }[] = [];
+      const lista: EnlaceRecuperacion[] = [];
       for (const c of cuentas) {
         // Bloquea la fila de la cuenta: dos pedidos a la vez no pasan juntos el límite por hora.
         await tx.$queryRaw`SELECT id FROM usuario WHERE id = ${c.id}::uuid FOR UPDATE`;
@@ -788,7 +906,24 @@ export class AccesoService {
       return lista;
     });
     if (enlaces.length === 0) return;
+    this.registrarProcesadorRecuperacion();
+    await this.colas.encolar(TEMA_RECUPERACION, {
+      correo,
+      enlaces,
+    } satisfies CargaRecuperacion);
+  }
 
+  /** Se registra al primer uso, como las invitaciones (usuarios/invitaciones.ts). */
+  private registrarProcesadorRecuperacion(): void {
+    if (this.procesadorRecuperacion) return;
+    this.colas.registrarProcesador<CargaRecuperacion>(TEMA_RECUPERACION, (carga) =>
+      this.correoRecuperacion(carga),
+    );
+    this.procesadorRecuperacion = true;
+  }
+
+  /** Job TEMA_RECUPERACION: el correo con un enlace por empresa (decisión #116). */
+  private async correoRecuperacion({ correo, enlaces }: CargaRecuperacion): Promise<void> {
     const base = this.config.WEB_ORIGEN.replace(/\/$/, '');
     const lineas = enlaces.map(
       (e) => `${enlaces.length > 1 ? `${e.empresa}: ` : ''}${base}/restablecer?token=${e.token}`,
@@ -872,7 +1007,7 @@ export class AccesoService {
       where: {
         usuario_id: usuarioId,
         revocada_en: null,
-        ...(sesionActual !== null ? { id: { not: sesionActual } } : {}),
+        ...(sesionActual !== null ? { familia_id: { not: sesionActual } } : {}),
       },
       data: { revocada_en: ahora },
     });
