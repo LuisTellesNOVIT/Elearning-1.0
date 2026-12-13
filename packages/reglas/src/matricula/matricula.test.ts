@@ -9,9 +9,12 @@ import {
   ETIQUETA_ESTADO_VISIBLE,
   type IntentoResumen,
   MENSAJES_MATRICULA,
+  MENSAJES_MATRICULA_EMPRESA,
   mensajePrerrequisito,
   normalizarBusqueda,
   validarAutoinscripcion,
+  validarCursoParaMatricular,
+  validarMatriculaPorEmpresa,
   validarNuevaMatricula,
 } from './matricula.js';
 
@@ -192,5 +195,63 @@ describe('RN-PRO-10, RN-PRO-01, RN-RUT-03 y RN-CUR-04 · autoinscripción', () =
     expect(mensajePrerrequisito('Seguridad y Salud en el Trabajo (SST)')).toBe(
       'Primero aprueba Seguridad y Salud en el Trabajo (SST).',
     );
+  });
+});
+
+describe('T-26 (#233) · matrícula por la empresa (P-82 #160)', () => {
+  const publicado = { estado: 'publicado' as const, obligatorio: true };
+  const activo = { estado: 'activo' as const, es_trabajador: true };
+
+  it('RN-PRO-01: matricula en un curso obligatorio publicado a un trabajador sin matrículas', () => {
+    expect(validarMatriculaPorEmpresa(publicado, activo, [])).toEqual({ ok: true, valor: true });
+    // Pre-matriculados e invitados también: llegan de Emifast o aún no activan su cuenta.
+    for (const estado of ['pre_matriculado', 'invitado', 'bloqueado'] as const) {
+      expect(validarMatriculaPorEmpresa(publicado, { ...activo, estado }, []).ok).toBe(true);
+    }
+  });
+
+  it('CP-PRO-07 y CP-PRO-12: con una matrícula abierta se omite por RN-PRO-01; la cerrada convive', () => {
+    for (const estado of ['no_iniciado', 'en_curso', 'completado', 'desaprobado'] as const) {
+      expect(validarMatriculaPorEmpresa(publicado, activo, [{ estado }])).toEqual({
+        ok: false,
+        error: {
+          regla: 'RN-PRO-01',
+          codigo: 'CONFLICTO',
+          mensaje: MENSAJES_MATRICULA_EMPRESA.yaMatriculado,
+        },
+      });
+    }
+    expect(validarMatriculaPorEmpresa(publicado, activo, [{ estado: 'cerrado' }]).ok).toBe(true);
+    expect(validarMatriculaPorEmpresa(publicado, activo, [{ estado: 'vencido' }]).ok).toBe(true);
+  });
+
+  it('CP-PRO-12: aprobado y vigente se omite por RN-RUT-03', () => {
+    const r = validarMatriculaPorEmpresa(publicado, activo, [{ estado: 'aprobado' }]);
+    expect(r).toEqual({
+      ok: false,
+      error: {
+        regla: 'RN-RUT-03',
+        codigo: 'CONFLICTO',
+        mensaje: MENSAJES_MATRICULA_EMPRESA.yaAprobado,
+      },
+    });
+  });
+
+  it('RN-USR-06: un trabajador dado de baja no se matricula', () => {
+    const r = validarMatriculaPorEmpresa(publicado, { ...activo, estado: 'inactivo' }, []);
+    expect(!r.ok && [r.error.regla, r.error.mensaje]).toEqual(['RN-USR-06', 'Está dado de baja.']);
+  });
+
+  it('sin el rol trabajador no se matricula', () => {
+    const r = validarMatriculaPorEmpresa(publicado, { ...activo, es_trabajador: false }, []);
+    expect(!r.ok && r.error.mensaje).toBe('No tiene el rol de trabajador.');
+  });
+
+  it('RN-CUR-04: solo un curso publicado admite matrículas de la empresa', () => {
+    expect(validarCursoParaMatricular({ estado: 'publicado' }).ok).toBe(true);
+    const archivado = validarCursoParaMatricular({ estado: 'archivado' });
+    expect(!archivado.ok && archivado.error.mensaje).toBe(MENSAJES_MATRICULA.archivado);
+    const borrador = validarCursoParaMatricular({ estado: 'borrador' });
+    expect(!borrador.ok && borrador.error.mensaje).toBe('Publica el curso antes de matricular.');
   });
 });

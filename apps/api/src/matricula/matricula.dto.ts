@@ -1,5 +1,21 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsUUID } from 'class-validator';
+import { MAXIMO_LOTE_MATRICULA, MENSAJES_MATRICULA_EMPRESA } from '@novit/reglas';
+import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
+  IsOptional,
+  IsUUID,
+  ValidateBy,
+  ValidateIf,
+} from 'class-validator';
+
+/** Fecha de calendario AAAA-MM-DD que existe (2027-02-30 no). */
+const esFechaCalendario = (v: unknown): boolean => {
+  if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+  const d = new Date(`${v}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(v);
+};
 
 const ESTADOS_MATRICULA = [
   'no_iniciado',
@@ -88,4 +104,71 @@ export class MatriculaRespuesta extends MatriculaResumenRespuesta {
 export class ListaMatriculasRespuesta {
   @ApiProperty({ type: [MatriculaRespuesta] }) datos: MatriculaRespuesta[];
   @ApiProperty() total: number;
+}
+
+// ── POST /matriculas: matrícula por la empresa (T-26, #233; propuesta de P-82, #160) ──
+
+export class MatricularDto {
+  @ApiProperty({ format: 'uuid', description: 'Curso publicado, propio o del catálogo general.' })
+  @IsUUID('all', { message: 'Debe ser un identificador válido.' })
+  curso_id: string;
+
+  @ApiProperty({
+    type: [String],
+    format: 'uuid',
+    minItems: 1,
+    maxItems: MAXIMO_LOTE_MATRICULA,
+    description:
+      'Trabajadores a matricular, de 1 a 1,000 (decisión #104). Los repetidos cuentan una vez.',
+  })
+  @IsArray({ message: MENSAJES_MATRICULA_EMPRESA.sinTrabajadores })
+  @ArrayMinSize(1, { message: MENSAJES_MATRICULA_EMPRESA.sinTrabajadores })
+  @ArrayMaxSize(MAXIMO_LOTE_MATRICULA, { message: MENSAJES_MATRICULA_EMPRESA.maximoLote })
+  @IsUUID('all', { each: true, message: 'Debe ser un identificador válido.' })
+  usuario_ids: string[];
+
+  @ApiPropertyOptional({
+    nullable: true,
+    type: String,
+    format: 'date',
+    example: '2027-01-31',
+    description: 'Fecha límite opcional de las matrículas creadas (propuesta de P-82).',
+  })
+  @IsOptional()
+  @ValidateIf((_o, v) => v !== null)
+  @ValidateBy({
+    name: 'esFechaCalendario',
+    validator: {
+      validate: esFechaCalendario,
+      defaultMessage: () => 'Escribe una fecha válida (AAAA-MM-DD).',
+    },
+  })
+  fecha_limite?: string | null;
+}
+
+export class MatriculaCreadaRespuesta {
+  @ApiProperty({ format: 'uuid' }) id: string;
+  @ApiProperty({ format: 'uuid' }) usuario_id: string;
+}
+
+export class MatriculaOmitidaRespuesta {
+  @ApiProperty({ format: 'uuid' }) usuario_id: string;
+  @ApiProperty({ example: 'Juan Pérez Quispe' }) nombre: string;
+  @ApiProperty({
+    example: 'RN-PRO-01',
+    description: 'RN-PRO-01, RN-RUT-03, RN-USR-06 o ROL_TRABAJADOR.',
+  })
+  regla: string;
+  @ApiProperty({ example: 'Ya está matriculado en este curso.' }) motivo: string;
+}
+
+export class ResultadoMatriculaRespuesta {
+  @ApiProperty({ example: 198, description: 'Matrículas creadas (origen admin).' })
+  creadas: number;
+  @ApiProperty({ type: [MatriculaCreadaRespuesta] }) matriculas: MatriculaCreadaRespuesta[];
+  @ApiProperty({
+    type: [MatriculaOmitidaRespuesta],
+    description: 'A quiénes se omitió, con el nombre y el motivo (decisión #104, CP-PRO-12).',
+  })
+  omitidas: MatriculaOmitidaRespuesta[];
 }

@@ -224,7 +224,17 @@ export class MatriculadoRespuesta {
 }
 
 export class ListaMatriculadosRespuesta {
-  @ApiProperty() curso!: { id: string; titulo: string; codigo: string };
+  @ApiProperty({
+    description:
+      'empresa_id nulo en un curso del catálogo general; estado decide si se puede matricular (T-26, #233).',
+  })
+  curso!: {
+    id: string;
+    titulo: string;
+    codigo: string;
+    estado: string;
+    empresa_id: string | null;
+  };
   @ApiProperty({ type: [MatriculadoRespuesta] }) datos!: MatriculadoRespuesta[];
   @ApiProperty() total!: number;
   @ApiProperty() page!: number;
