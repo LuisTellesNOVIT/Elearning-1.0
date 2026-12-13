@@ -82,3 +82,25 @@ describe('Configuración de la API', () => {
     });
   });
 });
+
+describe('Configuración del SSO y del cifrado (#61)', () => {
+  it('RN-INT-02: SECRETOS_CLAVE_CIFRADO debe ser una clave de 32 bytes en base64', () => {
+    const clave = Buffer.alloc(32, 7).toString('base64');
+    expect(cargarConfiguracion({ SECRETOS_CLAVE_CIFRADO: clave }).SECRETOS_CLAVE_CIFRADO).toBe(
+      clave,
+    );
+    expect(cargarConfiguracion({ SECRETOS_CLAVE_CIFRADO: '' }).SECRETOS_CLAVE_CIFRADO).toBe(
+      undefined,
+    );
+    expect(() => cargarConfiguracion({ SECRETOS_CLAVE_CIFRADO: 'corta' })).toThrow(
+      /SECRETOS_CLAVE_CIFRADO debe ser una clave de 32 bytes en base64/,
+    );
+  });
+
+  it('las credenciales del SSO y la base de datos son opcionales', () => {
+    const c = cargarConfiguracion({});
+    expect(c.DATABASE_URL).toBeUndefined();
+    expect(c.SSO_MICROSOFT_CLIENT_ID).toBeUndefined();
+    expect(c.SSO_GOOGLE_CLIENT_SECRET).toBeUndefined();
+  });
+});

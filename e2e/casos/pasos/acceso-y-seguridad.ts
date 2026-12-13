@@ -44,7 +44,7 @@ const exacto = (texto: string): RegExp =>
 interface Estado {
   cuenta: Cuenta;
   otra: Cuenta;
-  inicio: Date;
+  antes: { ultimo_acceso: number | null; logins: number };
   llamadas: string[];
   estados: number[];
   estado: number;
@@ -129,6 +129,11 @@ const contarDispositivos = (usuarioId: string) =>
     where: { usuario_id: usuarioId, expira_en: { gt: new Date() } },
   });
 
+const contarLogins = (usuarioId: string) =>
+  bd().registroAuditoria.count({
+    where: { usuario_id: usuarioId, accion: 'login', entidad: 'usuario' },
+  });
+
 /** Login por la API de una cuenta sin 2FA (trabajador): deja token y cookies en el contexto. */
 async function sesionPorApi(contexto: Contexto, cuenta: Cuenta): Promise<void> {
   const galleta: Galleta = {};
@@ -152,7 +157,13 @@ Dado(
     // CP-SEG-19 crea una segunda cuenta con este DNI: los dos casos se turnan.
     await bloquear(`dni-${DNI_NORMA}`);
     contexto.set('cuenta', await prepararNorma(password));
-    contexto.set('inicio', new Date());
+    // Lo de antes del ingreso: la cuenta de la semilla puede traer accesos de otras ejecuciones.
+    const cuenta = leer(contexto, 'cuenta');
+    const usuario = await bd().usuario.findUniqueOrThrow({ where: { id: cuenta.id } });
+    contexto.set('antes', {
+      ultimo_acceso: usuario.ultimo_acceso?.getTime() ?? null,
+      logins: await contarLogins(cuenta.id),
+    });
   },
 );
 
@@ -181,16 +192,10 @@ Entonces(
   async ({ contexto }) => {
     const cuenta = leer(contexto, 'cuenta');
     const usuario = await bd().usuario.findUniqueOrThrow({ where: { id: cuenta.id } });
+    const antes = leer(contexto, 'antes');
     expect(usuario.ultimo_acceso).not.toBeNull();
-    const auditoria = await bd().registroAuditoria.count({
-      where: {
-        usuario_id: cuenta.id,
-        accion: 'login',
-        entidad: 'usuario',
-        creado_en: { gte: leer(contexto, 'inicio') },
-      },
-    });
-    expect(auditoria).toBe(1);
+    expect(usuario.ultimo_acceso?.getTime()).not.toBe(antes.ultimo_acceso);
+    expect(await contarLogins(cuenta.id)).toBe(antes.logins + 1);
   },
 );
 

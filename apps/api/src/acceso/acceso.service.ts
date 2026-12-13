@@ -25,7 +25,7 @@ import {
 import QRCode from 'qrcode';
 import { ErrorApi } from '../comun/error-api.js';
 import { CONFIGURACION, type Configuracion } from '../configuracion/configuracion.js';
-import { BaseDatos } from '../infraestructura/base-datos/base-datos.js';
+import { BaseDatos } from '../base-datos/base-datos.js';
 import { enmascararCorreo } from '../infraestructura/correo/correo-destino-pruebas.js';
 import { SERVICIO_CORREO, type ServicioCorreo } from '../infraestructura/correo/servicio-correo.js';
 import type { SesionUsuario } from '../seguridad/sesion.js';

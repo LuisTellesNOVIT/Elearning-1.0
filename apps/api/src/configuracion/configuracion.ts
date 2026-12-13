@@ -16,6 +16,12 @@ const SERVICIOS_LOCALES = {
   CORREO_DRIVER: 'los correos no se enviarían a nadie. Usa «resend».',
 } as const;
 
+/** Clave de 32 bytes en base64 (AES-256-GCM). */
+const claveCifrado = textoOpcional.refine(
+  (v) => v === undefined || Buffer.from(v, 'base64').length === 32,
+  'SECRETOS_CLAVE_CIFRADO debe ser una clave de 32 bytes en base64.',
+);
+
 const esquema = z
   .object({
     /** Vercel define VERCEL=1 en el build y en la ejecución. */
@@ -53,8 +59,15 @@ const esquema = z
     CORREO_LOCAL_DIRECTORIO: z.string().default('.local/correos'),
     RESEND_API_KEY: textoOpcional,
 
-    /** PostgreSQL (packages/db). Sin ella la API arranca, pero las rutas con datos fallan. */
+    /** PostgreSQL de la API (packages/db). Sin ella la API arranca, pero no consulta datos. */
     DATABASE_URL: textoOpcional,
+    /** Clave con la que se cifran los secretos en reposo y el estado del SSO (RN-INT-02, #61). */
+    SECRETOS_CLAVE_CIFRADO: claveCifrado,
+    /** Aplicaciones OAuth de NOVIT para el SSO (RN-SEG-10, #61, P-70 #132). */
+    SSO_MICROSOFT_CLIENT_ID: textoOpcional,
+    SSO_MICROSOFT_CLIENT_SECRET: textoOpcional,
+    SSO_GOOGLE_CLIENT_ID: textoOpcional,
+    SSO_GOOGLE_CLIENT_SECRET: textoOpcional,
     /** Firma HS256 de los tokens de acceso (RN-SEG-09, #59). Mínimo 32 caracteres. */
     JWT_SECRETO: textoOpcional,
     /** Cifrado AES-256-GCM de usuario.totp_secreto (RN-SEG-04, decisión #7). Mínimo 32 caracteres. */

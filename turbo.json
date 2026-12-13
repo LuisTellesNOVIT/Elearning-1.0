@@ -35,7 +35,7 @@
       "outputs": ["src/generado/**"]
     },
     "test:integracion": {
-      "dependsOn": ["^build", "generate"],
+      "dependsOn": ["^build", "generate", "^test:integracion"],
       "cache": false,
       "passThroughEnv": ["DATABASE_URL_PRUEBAS"]
     }
