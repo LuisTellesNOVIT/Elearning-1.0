@@ -116,4 +116,15 @@ describe('ColasMemoria (cola local)', () => {
       vi.useRealTimers();
     }
   });
+
+  it('esperarVacia no espera trabajos programados para más adelante (#141)', async () => {
+    const colas = new ColasMemoria();
+    const procesador = vi.fn(() => Promise.resolve());
+    colas.registrarProcesador('diaria', procesador);
+    await colas.encolar('diaria', {}, { retrasoSegundos: 24 * 3600 });
+    await colas.encolar('diaria', {});
+    await colas.esperarVacia();
+    expect(procesador).toHaveBeenCalledTimes(1);
+    colas.detener();
+  });
 });

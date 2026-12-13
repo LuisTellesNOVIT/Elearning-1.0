@@ -19,6 +19,67 @@
       "framework": "nestjs",
       "buildCommand": "pnpm --workspace-root exec turbo run build --filter=@novit/api --filter=@novit/db && pnpm --filter @novit/db run migrate:despliegue && pnpm --filter @novit/api run empaquetar:vercel",
       "outputDirectory": "salida-vercel"
+    },
+    "cola-usuarios-invitacion": {
+      "root": "apps/api/",
+      "framework": "nestjs",
+      "buildCommand": "pnpm --workspace-root exec turbo run build --filter=@novit/api --filter=@novit/db && pnpm --filter @novit/api run empaquetar:vercel --si-falta",
+      "outputDirectory": "salida-colas/usuarios-invitacion",
+      "functions": {
+        "**/index.js": {
+          "experimentalTriggers": [
+            {
+              "type": "queue/v2beta",
+              "topic": "usuarios-invitacion",
+              "retryAfterSeconds": 60,
+              "maxDeliveries": 10
+            }
+          ]
+        }
+      }
+    },
+    "cola-usuarios-importacion": {
+      "root": "apps/api/",
+      "framework": "nestjs",
+      "buildCommand": "pnpm --workspace-root exec turbo run build --filter=@novit/api --filter=@novit/db && pnpm --filter @novit/api run empaquetar:vercel --si-falta",
+      "outputDirectory": "salida-colas/usuarios-importacion",
+      "functions": {
+        "**/index.js": {
+          "experimentalTriggers": [
+            {
+              "type": "queue/v2beta",
+              "topic": "usuarios-importacion",
+              "retryAfterSeconds": 120,
+              "maxDeliveries": 3
+            }
+          ]
+        }
+      }
+    },
+    "cola-auditoria-depuracion": {
+      "root": "apps/api/",
+      "framework": "nestjs",
+      "buildCommand": "pnpm --workspace-root exec turbo run build --filter=@novit/api --filter=@novit/db && pnpm --filter @novit/api run empaquetar:vercel --si-falta",
+      "outputDirectory": "salida-colas/auditoria-depuracion",
+      "functions": {
+        "**/index.js": {
+          "experimentalTriggers": [
+            {
+              "type": "queue/v2beta",
+              "topic": "auditoria-depuracion",
+              "retryAfterSeconds": 300,
+              "maxDeliveries": 5
+            }
+          ]
+        }
+      }
+    }
+  },
+  "schedules": {
+    "auditoria-depuracion": {
+      "schedule": "0 3 * * *",
+      "timezone": "America/Lima",
+      "topic": "auditoria-depuracion"
     }
   },
   "rewrites": [

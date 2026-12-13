@@ -26,6 +26,12 @@ export interface ServicioColas {
     opciones?: OpcionesEncolado,
   ): Promise<{ id: string | null }>;
   registrarProcesador<T>(tema: string, procesador: Procesador<T>): void;
+  /**
+   * Si es la plataforma la que dispara las tareas periódicas (en Vercel, `schedules` de
+   * vercel.json publica en el tema a la hora indicada). Si es `false`, cada tarea periódica se
+   * reprograma sola con un trabajo retrasado.
+   */
+  readonly tareasPeriodicasEnPlataforma: boolean;
 }
 
 export const SERVICIO_COLAS = Symbol('SERVICIO_COLAS');

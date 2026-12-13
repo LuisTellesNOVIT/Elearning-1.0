@@ -2,6 +2,12 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { PREFIJO_API } from '../src/aplicacion.js';
+import {
+  CONSUMIDORES_VERCEL,
+  PROGRAMACIONES_VERCEL,
+  salidaConsumidor,
+  servicioConsumidor,
+} from '../src/infraestructura/colas/consumidores-vercel.js';
 
 const RAIZ = resolve(import.meta.dirname, '../../..');
 
@@ -11,9 +17,11 @@ interface Servicio {
   buildCommand?: string;
   outputDirectory?: string;
   bindings?: { type: string; service: string; format: string; env: string }[];
+  functions?: Record<string, { experimentalTriggers?: Record<string, unknown>[] }>;
 }
 interface ConfigVercel {
   services: Record<string, Servicio>;
+  schedules?: Record<string, Record<string, unknown>>;
   rewrites: { source: string; destination: { service: string } }[];
   [clave: string]: unknown;
 }
@@ -73,6 +81,80 @@ describe('Despliegue en Vercel con Services (#55)', () => {
       'ignoreCommand',
     ]) {
       expect(vercel).not.toHaveProperty(clave);
+    }
+  });
+});
+
+describe('Vercel Queues: cada tema tiene su consumidor (#141, RN-USR-05, RN-USR-07)', () => {
+  const consumidores = Object.entries(vercel.services).filter(([nombre]) =>
+    nombre.startsWith('cola-'),
+  );
+
+  it('hay un servicio consumidor por tema de CONSUMIDORES_VERCEL, y ninguno más', () => {
+    expect(consumidores.map(([nombre]) => nombre).sort()).toEqual(
+      CONSUMIDORES_VERCEL.map((c) => servicioConsumidor(c.tema)).sort(),
+    );
+  });
+
+  it.each(CONSUMIDORES_VERCEL)(
+    'el tema «$tema» se entrega a su servicio con un único disparador queue/v2beta',
+    ({ tema, reintentarTrasSegundos, entregasMaximas }) => {
+      const servicio = vercel.services[servicioConsumidor(tema)];
+      expect(servicio).toMatchObject({
+        root: 'apps/api/',
+        framework: 'nestjs',
+        outputDirectory: salidaConsumidor(tema),
+      });
+      // Vercel admite un solo disparador queue/v2beta por función, y el servicio tiene una sola
+      // función: el index.js de su outputDirectory. El patrón la cubre sea cual sea la ruta con
+      // que el builder la nombre (index.js o salida-colas/<tema>/index.js).
+      expect(servicio?.functions).toEqual({
+        '**/index.js': {
+          experimentalTriggers: [
+            {
+              type: 'queue/v2beta',
+              topic: tema,
+              retryAfterSeconds: reintentarTrasSegundos,
+              maxDeliveries: entregasMaximas,
+            },
+          ],
+        },
+      });
+      // Arma las salidas (la de la API y las de los consumidores) solo si faltan, sin migrar.
+      expect(servicio?.buildCommand).toMatch(/empaquetar:vercel --si-falta$/);
+      expect(servicio?.buildCommand).toContain('--filter=@novit/api');
+      expect(servicio?.buildCommand).not.toMatch(/migrate|seed|semilla/);
+    },
+  );
+
+  it('los consumidores no tienen ruta pública: ninguna reescritura ni enlace apunta a ellos', () => {
+    const nombres = new Set(consumidores.map(([nombre]) => nombre));
+    expect(vercel.rewrites.some((r) => nombres.has(r.destination.service))).toBe(false);
+    for (const servicio of Object.values(vercel.services)) {
+      expect((servicio.bindings ?? []).some((b) => nombres.has(b.service))).toBe(false);
+    }
+  });
+
+  it('la API no lleva disparadores: uno en su función la volvería privada', () => {
+    expect(vercel.services.api?.functions).toBeUndefined();
+  });
+
+  it('RN-SEG-12 (decisión #102): la depuración de la auditoría se programa a las 03:00 de Lima', () => {
+    expect(vercel.schedules).toEqual(
+      Object.fromEntries(
+        PROGRAMACIONES_VERCEL.map((p) => [
+          p.nombre,
+          { schedule: p.cron, timezone: p.zonaHoraria, topic: p.tema },
+        ]),
+      ),
+    );
+    expect(vercel.schedules?.['auditoria-depuracion']).toEqual({
+      schedule: '0 3 * * *',
+      timezone: 'America/Lima',
+      topic: 'auditoria-depuracion',
+    });
+    for (const p of PROGRAMACIONES_VERCEL) {
+      expect(CONSUMIDORES_VERCEL.map((c) => c.tema)).toContain(p.tema);
     }
   });
 });

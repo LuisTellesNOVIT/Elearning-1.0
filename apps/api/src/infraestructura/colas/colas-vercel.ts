@@ -1,31 +1,34 @@
 import { QueueClient } from '@vercel/queue';
+import { TEMAS_CON_RUTA_DE_ENTREGA } from './consumidores-vercel.js';
 import {
+  type MetadatosTrabajo,
   type OpcionesEncolado,
   type Procesador,
   type ServicioColas,
   validarTema,
 } from './servicio-colas.js';
 
-/**
- * Temas con una ruta HTTP que usa `manejadorHttp(tema)` y un disparador `queue/v2beta`
- * en vercel.json. Vercel solo entrega los mensajes por esa vía. Agrega aquí el tema
- * al crear ambas cosas; hasta entonces la cola lo rechaza para no perder trabajos.
- */
-export const TEMAS_CON_RUTA_DE_ENTREGA: ReadonlySet<string> = new Set();
+export { TEMAS_CON_RUTA_DE_ENTREGA } from './consumidores-vercel.js';
 
-type ClienteColas = Pick<QueueClient, 'send' | 'handleNodeCallback'>;
+type ClienteColas = Pick<QueueClient, 'send'>;
 
 /**
- * Colas con Vercel Queues (@vercel/queue), escrita contra la documentación oficial del SDK.
+ * Colas con Vercel Queues (@vercel/queue 0.12), escrita contra el SDK y la documentación oficial.
  *
- * NO PROBADA CONTRA EL SERVICIO REAL: el proyecto aún no tiene cuenta de Vercel.
- * - Encolar usa `QueueClient.send`, que se autentica con OIDC (VERCEL_OIDC_TOKEN).
- * - La entrega es por empuje y todavía no hay ninguna ruta (ver TEMAS_CON_RUTA_DE_ENTREGA),
- *   así que por ahora encolar y registrar procesadores fallan con un mensaje explícito.
+ * - Encolar usa `QueueClient.send` (OIDC con VERCEL_OIDC_TOKEN). El mensaje queda fijado al
+ *   despliegue que lo envió, así lo procesa el mismo código.
+ * - La entrega es por empuje: Vercel invoca el servicio consumidor del tema (consumidores-vercel.ts
+ *   y consumidor-vercel.ts), que levanta la API sin HTTP y llama a `procesar`.
+ * - Un tema sin consumidor se rechaza al encolar y al registrar su procesador: sus trabajos nunca
+ *   se entregarían.
+ *
+ * NO PROBADA CONTRA EL SERVICIO REAL: el proyecto aún no tiene cuenta de Vercel (#141).
  */
 export class ColasVercel implements ServicioColas {
   private readonly cliente: ClienteColas;
   private readonly procesadores = new Map<string, Procesador<unknown>>();
+  /** La depuración diaria la dispara `schedules` de vercel.json (PROGRAMACIONES_VERCEL). */
+  readonly tareasPeriodicasEnPlataforma = true;
 
   constructor(
     entorno: NodeJS.ProcessEnv = process.env,
@@ -68,27 +71,29 @@ export class ColasVercel implements ServicioColas {
     this.procesadores.set(tema, procesador as Procesador<unknown>);
   }
 
+  /** Temas con procesador registrado (para comprobar que todos tienen consumidor). */
+  temasRegistrados(): string[] {
+    return [...this.procesadores.keys()];
+  }
+
+  /**
+   * Entrega un mensaje al procesador de su tema. Lo llama el consumidor de Vercel; si lanza, el
+   * mensaje no se confirma y Vercel lo reintenta (`retryAfterSeconds`, hasta `maxDeliveries`).
+   */
+  async procesar(tema: string, carga: unknown, metadatos: MetadatosTrabajo): Promise<void> {
+    const procesador = this.procesadores.get(tema);
+    if (!procesador) {
+      throw new Error(`No hay procesador registrado para el tema «${tema}».`);
+    }
+    await procesador(carga, metadatos);
+  }
+
   private exigirRuta(tema: string): void {
     if (!this.temasConRuta.has(tema)) {
       throw new Error(
         `El tema «${tema}» no tiene ruta de entrega en Vercel: sus trabajos nunca se procesarían. ` +
-          'Crea la ruta con manejadorHttp, su disparador en vercel.json y agrégalo a TEMAS_CON_RUTA_DE_ENTREGA.',
+          'Agrégalo a CONSUMIDORES_VERCEL (consumidores-vercel.ts) y su servicio consumidor a vercel.json.',
       );
     }
-  }
-
-  /** Manejador (req, res) que Vercel invoca con los mensajes del tema. */
-  manejadorHttp(tema: string): ReturnType<QueueClient['handleNodeCallback']> {
-    return this.cliente.handleNodeCallback(async (mensaje, metadatos) => {
-      const procesador = this.procesadores.get(tema);
-      if (!procesador) {
-        throw new Error(`No hay procesador registrado para el tema «${tema}».`);
-      }
-      await procesador(mensaje, {
-        id: metadatos.messageId,
-        tema: metadatos.topicName,
-        intento: metadatos.deliveryCount,
-      });
-    });
   }
 }

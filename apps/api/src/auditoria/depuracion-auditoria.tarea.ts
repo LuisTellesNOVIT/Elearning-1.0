@@ -1,13 +1,8 @@
 import { Inject, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
-import {
-  CONTEXTO_SISTEMA,
-  depurarRegistroAuditoria,
-  ejecutarConAlcance,
-  PLAZO_CONSERVACION_AUDITORIA_ANOS,
-  type PrismaClient,
-} from '@novit/db';
+import { depurarRegistroAuditoria, PLAZO_CONSERVACION_AUDITORIA_ANOS } from '@novit/db';
 import { SERVICIO_COLAS, type ServicioColas } from '../infraestructura/colas/servicio-colas.js';
-import { CLIENTE_AUDITORIA } from './auditoria.service.js';
+import { BaseDatos } from '../base-datos/base-datos.js';
+import type { BaseAuditoria } from './auditoria.service.js';
 
 /** Tema de la cola del job diario de depuración de la auditoría (RN-SEG-12, #102). */
 export const TEMA_DEPURACION_AUDITORIA = 'auditoria-depuracion';
@@ -20,8 +15,11 @@ export const HORA_DEPURACION_LIMA = 3;
 const DESFASE_LIMA_HORAS = -5;
 
 export interface CargaDepuracionAuditoria {
-  /** Momento programado, en ISO 8601 (UTC). */
-  programada_para: string;
+  /**
+   * Momento programado, en ISO 8601 (UTC), cuando la tarea se reprograma sola (cola en memoria).
+   * En Vercel el mensaje lo publica la programación de vercel.json y trae otros campos.
+   */
+  programada_para?: string;
 }
 
 /** Siguiente ejecución a las HORA_DEPURACION_LIMA de Lima estrictamente después de `desde`. */
@@ -36,9 +34,12 @@ export function siguienteDepuracion(desde: Date): Date {
 
 /**
  * Job diario que borra los registros de auditoría con más de 2 años (RN-SEG-12, plazo confirmado
- * por NOVIT en #102). Va detrás de la interfaz de colas propia: cada ejecución programa la del día
- * siguiente con retraso y clave de idempotencia (la fecha), así un reintento o un reinicio no la
- * duplica. Si la depuración falla, la cola la reintenta y la del día siguiente igual se programa.
+ * por NOVIT en #102), a las 03:00 de Lima. Va detrás de la interfaz de colas propia:
+ * - En Vercel lo dispara la plataforma: `schedules` de vercel.json publica a esa hora en el tema y
+ *   el servicio `cola-auditoria-depuracion` lo procesa (#141). La tarea no se reprograma.
+ * - En la cola en memoria cada ejecución programa la del día siguiente con retraso y clave de
+ *   idempotencia (la fecha), así un reintento o un reinicio no la duplica. Si la depuración falla,
+ *   la cola la reintenta y la del día siguiente igual se programa.
  * Corre con CONTEXTO_SISTEMA (RLS de #52).
  */
 @Injectable()
@@ -47,7 +48,7 @@ export class DepuracionAuditoriaTarea implements OnModuleInit {
 
   constructor(
     @Inject(SERVICIO_COLAS) private readonly colas: ServicioColas,
-    @Inject(CLIENTE_AUDITORIA) private readonly cliente: PrismaClient,
+    @Inject(BaseDatos) private readonly bd: BaseAuditoria,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -57,26 +58,29 @@ export class DepuracionAuditoriaTarea implements OnModuleInit {
         await this.procesar(carga);
       },
     );
-    await this.programarSiguiente(new Date());
+    if (!this.colas.tareasPeriodicasEnPlataforma) await this.programarSiguiente(new Date());
   }
 
-  /** Depura y programa la ejecución del día siguiente. */
+  /** Depura y, si la tarea se reprograma sola, programa la ejecución del día siguiente. */
   async procesar(carga: CargaDepuracionAuditoria): Promise<number> {
-    const programada = new Date(carga.programada_para);
+    if (this.colas.tareasPeriodicasEnPlataforma) return this.depurar();
+    const programada = new Date(carga.programada_para ?? Date.now());
     const ahora = new Date();
     try {
-      // Contexto de sistema (#52): novit_app no puede borrar en registro_auditoria; la función
-      // depurar_registro_auditoria() lo hace con los permisos del dueño y solo en este contexto.
-      const eliminados = await ejecutarConAlcance(this.cliente, CONTEXTO_SISTEMA, (tx) =>
-        depurarRegistroAuditoria(tx),
-      );
-      this.logger.log(
-        `Depuración de auditoría: ${eliminados} registros con más de ${PLAZO_CONSERVACION_AUDITORIA_ANOS} años eliminados.`,
-      );
-      return eliminados;
+      return await this.depurar();
     } finally {
       await this.programarSiguiente(programada > ahora ? programada : ahora);
     }
+  }
+
+  private async depurar(): Promise<number> {
+    // Contexto de sistema (#52): novit_app no puede borrar en registro_auditoria; la función
+    // depurar_registro_auditoria() lo hace con los permisos del dueño y solo en este contexto.
+    const eliminados = await this.bd.conSistema((tx) => depurarRegistroAuditoria(tx));
+    this.logger.log(
+      `Depuración de auditoría: ${eliminados} registros con más de ${PLAZO_CONSERVACION_AUDITORIA_ANOS} años eliminados.`,
+    );
+    return eliminados;
   }
 
   private async programarSiguiente(desde: Date): Promise<void> {

@@ -47,4 +47,5 @@ apps/api/openapi.json
 
 # Salida de la API para Vercel (apps/api/scripts/empaquetar-vercel.mjs)
 apps/api/salida-vercel/
+apps/api/salida-colas/
 apps/api/.despliegue-vercel/

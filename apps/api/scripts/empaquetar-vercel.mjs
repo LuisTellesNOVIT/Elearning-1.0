@@ -1,4 +1,4 @@
-// Arma la salida de la API para Vercel (#55).
+// Arma la salida de la API para Vercel (#55) y la de cada consumidor de Vercel Queues (#141).
 //
 // El preset NestJS de Vercel, con un buildCommand propio, publica el contenido del
 // outputDirectory tal cual como raíz de la función (/var/task): sin node_modules y sin el
@@ -10,16 +10,37 @@
 //   2. Traza con @vercel/nft los archivos que dist/main.js usa al ejecutarse.
 //   3. Copia solo esos archivos a `salida-vercel/`, más los estáticos de Swagger UI y un
 //      package.json con "type": "module".
+//   4. Hace lo mismo para cada tema de CONSUMIDORES_VERCEL, con un index.js que exporta su
+//      consumidor, en `salida-colas/<tema>/` (outputDirectory del servicio `cola-<tema>`).
+//
+// Con `--si-falta` no hace nada si todas las salidas ya existen: lo usan los servicios
+// consumidores, que Vercel construye uno tras otro en la misma copia del repositorio que la API.
 import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { cp, lstat, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { nodeFileTrace } from '@vercel/nft';
 
 const api = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const raiz = path.resolve(api, '../..');
 const salida = path.join(api, 'salida-vercel');
 const temporal = path.join(api, '.despliegue-vercel');
+
+const { CONSUMIDORES_VERCEL: consumidores, salidaConsumidor } = await import(
+  pathToFileURL(path.join(api, 'dist/infraestructura/colas/consumidores-vercel.js')).href
+);
+
+if (process.argv.includes('--si-falta')) {
+  const salidas = [
+    path.join(salida, 'main.js'),
+    ...consumidores.map(({ tema }) => path.join(api, salidaConsumidor(tema), 'index.js')),
+  ];
+  if (salidas.every((archivo) => existsSync(archivo))) {
+    console.log('[empaquetar-vercel] Las salidas ya existen: no se vuelven a armar.');
+    process.exit(0);
+  }
+}
 
 await rm(temporal, { recursive: true, force: true });
 // `pnpm deploy --prod` reescribe el estado de instalación del workspace y luego pnpm pide
@@ -41,49 +62,81 @@ execFileSync(
 );
 if (estadoPrevio) await writeFile(estadoWorkspace, estadoPrevio);
 
-const { fileList, warnings } = await nodeFileTrace([path.join(temporal, 'dist/main.js')], {
-  base: temporal,
-});
-for (const aviso of warnings) {
-  const texto = String(aviso?.message ?? aviso);
-  if (texto.includes('Failed to resolve dependency')) console.warn(`[empaquetar-vercel] ${texto}`);
-}
-
-/** Ruta dentro de la salida: dist/ va a la raíz y node_modules/ queda igual. */
-function destino(relativa) {
-  const partes = relativa.split(path.sep);
-  if (partes[0] === 'dist') return path.join(salida, ...partes.slice(1));
-  if (partes[0] === 'node_modules') return path.join(salida, relativa);
-  return undefined;
-}
-
-await rm(salida, { recursive: true, force: true });
-await mkdir(salida, { recursive: true });
-
-let archivos = 0;
-for (const relativa of [...fileList].sort()) {
-  const final = destino(relativa);
-  if (!final) continue;
-  const origen = path.join(temporal, relativa);
-  const info = await lstat(origen);
-  if (info.isSymbolicLink()) {
-    throw new Error(`Quedó un enlace simbólico en la salida de Vercel: ${relativa}`);
+/**
+ * Traza con nft los archivos que usa `entrada` (relativa a la copia desplegada) y los copia a
+ * `destinoSalida`: dist/ va a la raíz y node_modules/ queda igual. Devuelve los archivos copiados.
+ */
+async function empaquetar(entrada, destinoSalida) {
+  const { fileList, warnings } = await nodeFileTrace([path.join(temporal, entrada)], {
+    base: temporal,
+  });
+  for (const aviso of warnings) {
+    const texto = String(aviso?.message ?? aviso);
+    if (texto.includes('Failed to resolve dependency'))
+      console.warn(`[empaquetar-vercel] ${texto}`);
   }
-  if (!info.isFile()) continue;
-  await mkdir(path.dirname(final), { recursive: true });
-  await cp(origen, final);
-  archivos += 1;
+
+  await rm(destinoSalida, { recursive: true, force: true });
+  await mkdir(destinoSalida, { recursive: true });
+
+  const archivos = [];
+  for (const relativa of [...fileList].sort()) {
+    const partes = relativa.split(path.sep);
+    let final;
+    if (partes[0] === 'dist') final = path.join(destinoSalida, ...partes.slice(1));
+    else if (partes[0] === 'node_modules') final = path.join(destinoSalida, relativa);
+    else continue;
+    const origen = path.join(temporal, relativa);
+    const info = await lstat(origen);
+    if (info.isSymbolicLink()) {
+      throw new Error(`Quedó un enlace simbólico en la salida de Vercel: ${relativa}`);
+    }
+    if (!info.isFile()) continue;
+    await mkdir(path.dirname(final), { recursive: true });
+    await cp(origen, final);
+    archivos.push(path.relative(destinoSalida, final));
+  }
+  await writeFile(
+    path.join(destinoSalida, 'package.json'),
+    `${JSON.stringify({ type: 'module' }, null, 2)}\n`,
+  );
+  return archivos;
 }
 
+// 1. La API (servicio «api»): main.js y lo que usa, más Swagger UI.
+const archivosApi = await empaquetar('dist/main.js', salida);
 // Swagger UI sirve sus archivos estáticos desde disco; nft no los ve.
 await cp(
   path.join(temporal, 'node_modules/swagger-ui-dist'),
   path.join(salida, 'node_modules/swagger-ui-dist'),
   { recursive: true },
 );
-await writeFile(
-  path.join(salida, 'package.json'),
-  `${JSON.stringify({ type: 'module' }, null, 2)}\n`,
-);
+console.log(`[empaquetar-vercel] ${archivosApi.length} archivos en ${path.relative(raiz, salida)}`);
+
+// 2. Un consumidor de Vercel Queues por tema (servicios «cola-<tema>», #141). Vercel toma el
+//    index.js de la raíz de su outputDirectory y solo lo acepta si importa @nestjs/core; main.js no
+//    debe estar, porque el builder lo preferiría a index.js.
+for (const { tema } of consumidores) {
+  const entrada = 'dist/index.js';
+  await writeFile(
+    path.join(temporal, entrada),
+    [
+      '// Generado por scripts/empaquetar-vercel.mjs: consumidor de Vercel Queues (#141).',
+      "import '@nestjs/core';",
+      "import { crearConsumidorVercel } from './consumidor-colas.js';",
+      '',
+      `export default crearConsumidorVercel(${JSON.stringify(tema)});`,
+      '',
+    ].join('\n'),
+  );
+  const destinoConsumidor = path.join(api, salidaConsumidor(tema));
+  const archivos = await empaquetar(entrada, destinoConsumidor);
+  if (!archivos.includes('index.js') || archivos.includes('main.js')) {
+    throw new Error(`La salida del consumidor «${tema}» debe tener index.js y no main.js.`);
+  }
+  console.log(
+    `[empaquetar-vercel] ${archivos.length} archivos en ${path.relative(raiz, destinoConsumidor)}`,
+  );
+}
+
 await rm(temporal, { recursive: true, force: true });
-console.log(`[empaquetar-vercel] ${archivos} archivos en ${path.relative(raiz, salida)}`);

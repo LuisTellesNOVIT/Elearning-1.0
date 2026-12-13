@@ -79,6 +79,10 @@ jobs:
           APP_ENTORNO: pruebas
       - name: Build
         run: pnpm build
+      # Salidas que Vercel publica: la de la API y la de cada consumidor de colas (#55, #141).
+      # Falla si queda un enlace simbólico o si un consumidor no tiene su index.js.
+      - name: Salidas de Vercel (API y consumidores de colas)
+        run: pnpm --filter @novit/api run empaquetar:vercel
       # Lo mismo que corre el build del servicio «api» en Vercel (#55), como vista previa de un PR.
       - name: Migraciones del despliegue de Vercel (vista previa simulada)
         run: pnpm --filter @novit/db run migrate:despliegue

@@ -203,12 +203,14 @@ export class UsuariosService {
       ip,
     );
     const usuario = await this.obtener(alcance, usuarioId);
-    return { usuario, invitacion: await this.entregar(usuario, invitacion, preparada.datos.email) };
+    return { usuario, invitacion: this.entregar(invitacion, preparada.datos.email) };
   }
 
   /**
    * Guarda el alta: CORREO_LIMITE (decisión #117, conteo en toda la plataforma), usuario «invitado»
    * (RN-USR-05), roles e invitación de 7 días. Lo usa también la importación (RN-USR-07).
+   * Con correo, el job de invitación se encola dentro de la misma transacción (#141): si encolar
+   * falla, no queda el usuario creado sin su correo.
    */
   async insertarAlta(
     contexto: ContextoRls,
@@ -252,6 +254,7 @@ export class UsuariosService {
         });
         await guardarRoles(tx, usuario.id, d.roles);
         const invitacion = await emitirInvitacion(tx, usuario, null, ahora);
+        if (d.email !== null) await this.enviarInvitacion(d.email, d.nombres, invitacion);
         if (origen === 'manual') {
           await registrarAuditoria(tx, {
             usuario_id: adminId,
@@ -284,8 +287,11 @@ export class UsuariosService {
     return choque?.mensaje ?? 'Ya existe un usuario con esos datos.';
   }
 
-  /** Job de invitación (RN-USR-05): encola el correo con el enlace. */
-  async enviarInvitacion(
+  /**
+   * Job de invitación (RN-USR-05): encola el correo con el enlace. Se llama dentro de la
+   * transacción que emite el enlace, al final, para que un fallo al encolar la deshaga (#141).
+   */
+  private async enviarInvitacion(
     email: string,
     nombres: string,
     invitacion: { token: string; expira_en: Date },
@@ -298,14 +304,15 @@ export class UsuariosService {
     });
   }
 
-  /** RN-USR-05 y decisión #12: con correo, la invitación sale por correo; sin correo, el admin copia el enlace. */
-  private async entregar(
-    usuario: UsuarioRespuesta,
+  /**
+   * RN-USR-05 y decisión #12: con correo, la invitación sale por correo (ya encolada en
+   * `insertarAlta`); sin correo, el admin copia el enlace.
+   */
+  private entregar(
     invitacion: { token: string; expira_en: Date },
     email: string | null,
-  ): Promise<InvitacionRespuesta> {
+  ): InvitacionRespuesta {
     if (email !== null) {
-      await this.enviarInvitacion(email, usuario.nombres, invitacion);
       return { expira_en: invitacion.expira_en.toISOString(), enviada_por_correo: true };
     }
     return {
@@ -626,10 +633,14 @@ export class UsuariosService {
         );
       }
       const invitacion = await emitirInvitacion(tx, actual, alcance.usuario_id, ahora);
-      return { invitacion, canal, email: actual.email, nombres: actual.nombres };
+      // #141: en la misma transacción que anula el enlace anterior. Si encolar falla, el enlace
+      // anterior sigue vigente y no se gasta el reenvío de la hora.
+      if (canal === 'correo' && actual.email !== null) {
+        await this.enviarInvitacion(actual.email, actual.nombres, invitacion);
+      }
+      return { invitacion, canal, email: actual.email };
     });
     if (r.canal === 'correo' && r.email !== null) {
-      await this.enviarInvitacion(r.email, r.nombres, r.invitacion);
       return { expira_en: r.invitacion.expira_en.toISOString(), enviada_por_correo: true };
     }
     return {

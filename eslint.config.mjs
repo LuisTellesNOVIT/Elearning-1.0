@@ -11,6 +11,7 @@ export default tseslint.config(
       '**/node_modules/**',
       '**/dist/**',
       '**/salida-vercel/**',
+      '**/salida-colas/**',
       '**/.despliegue-vercel/**',
       '**/.next/**',
       '**/.turbo/**',
