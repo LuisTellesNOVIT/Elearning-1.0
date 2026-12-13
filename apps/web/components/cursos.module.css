@@ -360,3 +360,282 @@
   color: var(--color-texto-secundario);
   font-size: 0.85rem;
 }
+
+/* ── Detalle del curso: avance, «Continuar curso» y reseñas (HU-T04 #64) ── */
+.accionesCurso {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.accionesCurso > * {
+  text-decoration: none;
+}
+
+.leccionCompletada {
+  color: var(--color-texto);
+}
+
+.marcaCompletada,
+.marcaEnCurso {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.marcaCompletada {
+  background: var(--color-exito-fondo);
+  color: var(--color-exito-texto);
+}
+
+.marcaEnCurso {
+  background: var(--color-fondo-resaltado);
+  color: var(--color-primario-oscuro);
+}
+
+.resumenResenas {
+  justify-self: start;
+  color: var(--color-texto);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.resumenResenas > span[aria-hidden] {
+  color: var(--color-advertencia-texto);
+}
+
+.resumenResenas:hover {
+  text-decoration: underline;
+}
+
+.seccionResenas {
+  display: grid;
+  gap: 16px;
+}
+
+.estrellas {
+  color: var(--color-advertencia-texto);
+  letter-spacing: 2px;
+  white-space: nowrap;
+}
+
+.estrellasVacias {
+  color: var(--color-borde-control);
+}
+
+.valoracion {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  gap: 24px;
+  align-items: center;
+}
+
+.promedio {
+  text-align: center;
+}
+
+.promedio p {
+  margin: 0;
+}
+
+.promedioNumero {
+  color: var(--color-texto);
+  font-size: 2.75rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.distribucion {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-texto-secundario);
+  font-size: 0.8rem;
+}
+
+.distribucion li {
+  display: grid;
+  grid-template-columns: 5.5em 1fr 3.5em;
+  gap: 10px;
+  align-items: center;
+}
+
+.barraDistribucion {
+  height: 8px;
+  overflow: hidden;
+  background: var(--color-borde);
+  border-radius: 8px;
+}
+
+.barraDistribucion span {
+  display: block;
+  height: 100%;
+  background: var(--color-advertencia-texto);
+}
+
+.listaResenas {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 16px 0 0;
+  list-style: none;
+  border-top: 1px solid var(--color-borde);
+}
+
+.resena {
+  display: flex;
+  gap: 12px;
+  min-width: 0;
+}
+
+.resena > div {
+  min-width: 0;
+}
+
+.resena p {
+  margin: 0;
+}
+
+.resenaAutor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.resenaTexto {
+  margin-top: 6px !important;
+  color: var(--color-texto);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.dialogo {
+  width: min(480px, calc(100vw - 24px));
+  max-height: calc(100vh - 24px);
+  padding: 24px;
+  border: none;
+  border-radius: 16px;
+  box-shadow: 0 20px 50px rgb(0 0 0 / 25%);
+  color: var(--color-texto);
+}
+
+.dialogo::backdrop {
+  background: rgb(16 42 67 / 45%);
+}
+
+.dialogo form {
+  display: grid;
+  gap: 14px;
+}
+
+.dialogo p {
+  margin: 0;
+}
+
+.dialogoCabecera {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.dialogoCabecera h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.cerrar {
+  min-width: 44px;
+  min-height: 44px;
+  margin-left: auto;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  color: var(--color-texto-secundario);
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.cerrar:focus-visible {
+  outline: 3px solid var(--color-foco);
+  outline-offset: 2px;
+}
+
+.selectorEstrellas {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.selectorEstrellas legend {
+  margin-bottom: 6px;
+  font-weight: 700;
+}
+
+.opcionesEstrellas {
+  display: flex;
+  gap: 4px;
+}
+
+.opcionesEstrellas label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 10px;
+  color: var(--color-borde-control);
+  font-size: 1.9rem;
+  cursor: pointer;
+}
+
+.opcionesEstrellas input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.opcionesEstrellas label:has(input:focus-visible) {
+  outline: 3px solid var(--color-foco);
+  outline-offset: 1px;
+}
+
+.opcionesEstrellas .estrellaElegida {
+  color: var(--color-advertencia-texto);
+}
+
+.comentario {
+  min-height: 96px;
+  resize: vertical;
+  font: inherit;
+}
+
+.dialogoAcciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+@media (max-width: 560px) {
+  .valoracion {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .dialogo {
+    padding: 18px;
+  }
+
+  .dialogoAcciones > * {
+    flex: 1 1 auto;
+  }
+}
