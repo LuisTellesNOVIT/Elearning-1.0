@@ -79,8 +79,14 @@ test.describe('Evaluación final y Matriculados (HU-T06 #66)', () => {
     await expect(page.getByText('Intento 1 en curso')).toBeVisible();
     expect(await sinDesborde(page)).toBe(true);
 
+    // WCAG 2.5.3 (#185, B2): el nombre accesible empieza con el texto visible del botón.
+    const anular = page.getByRole('button', { name: 'Anular intento en curso de Rosa Huamán' });
+    await expect(anular).toHaveText('Anular intento');
+    const extraJuan = page.getByRole('button', { name: /^Habilitar intento extra a Juan/ });
+    await expect(extraJuan).toHaveText('Habilitar intento extra');
+
     // Anular: pide motivo y el intento no cuenta (RN-EVA-10).
-    await page.getByRole('button', { name: 'Anular el intento en curso de Rosa Huamán' }).click();
+    await anular.click();
     const dialogo = page.getByRole('dialog', { name: 'Anular intento' });
     await dialogo.getByLabel('Motivo').fill('Se cortó la conexión en el comedor.');
     expect(await sinDesborde(page)).toBe(true);

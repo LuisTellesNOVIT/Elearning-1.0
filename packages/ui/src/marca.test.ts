@@ -35,6 +35,15 @@ describe('Contraste WCAG 2.1 AA', () => {
     expect(() => contraste('azul', '#FFFFFF')).toThrow('Color no válido');
   });
 
+  it('B1 (#185): el texto secundario no llega a 4.5:1 sobre el fondo resaltado; el ítem activo usa el azul oscuro', () => {
+    expect(contraste(marca.colores.textoSecundario, marca.colores.fondoResaltado)).toBeLessThan(
+      4.5,
+    );
+    expect(
+      contraste(marca.colores.primarioOscuro, marca.colores.fondoResaltado),
+    ).toBeGreaterThanOrEqual(4.5);
+  });
+
   it.each(combinacionesDeTexto)('texto %s sobre %s llega a 4.5:1 (%s)', (texto, fondo) => {
     expect(contraste(marca.colores[texto], marca.colores[fondo])).toBeGreaterThanOrEqual(4.5);
   });

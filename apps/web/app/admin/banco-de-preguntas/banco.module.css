@@ -95,10 +95,21 @@
   color: var(--color-texto-secundario);
 }
 
+/* Sobre el fondo resaltado el texto secundario da 4.49:1 (WCAG 1.4.3, #185 B1). */
+.bancoActivo .bancoDetalle {
+  color: var(--color-primario-oscuro);
+}
+
 .bancoFalta {
   font-size: 0.75rem;
   font-weight: 700;
   color: var(--color-advertencia-texto);
+}
+
+/* El ámbar de advertencia da 4.44:1 sobre el fondo resaltado; el del prototipo (#8A4B06) llega a
+   6.0:1 (WCAG 1.4.3, #185 B1). */
+.bancoActivo .bancoFalta {
+  color: #8a4b06;
 }
 
 .detalle {

@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { crearAndina } from '../casos/datos.js';
+import { contrasteMinimo } from '../casos/contraste.js';
 import { iniciarSesionEnNavegador } from '../casos/datos-acceso.js';
 import {
   crearCursoConBanco,
@@ -37,6 +38,16 @@ test.describe('Banco de preguntas (HU-A04 #68)', () => {
     const bancos = page.getByRole('navigation', { name: 'Bancos por curso' });
     await expect(bancos.getByText('7 preguntas · usado en 1 evaluación')).toHaveCount(2);
     await expect(bancos.getByText('⚠ Faltan preguntas para el sorteo')).toHaveCount(1);
+    await bancos.getByRole('button', { name: /Riesgo eléctrico/ }).click();
+    // WCAG 1.4.3 (#185, B1): el detalle del banco activo llega a 4.5:1 sobre el fondo resaltado.
+    await expect
+      .poll(() => contrasteMinimo(bancos.getByRole('button', { name: /Riesgo eléctrico/ })))
+      .toBeGreaterThanOrEqual(4.5);
+    // También con el aviso «⚠ Faltan preguntas para el sorteo» en el banco activo.
+    await bancos.getByRole('button', { name: /Trabajos en altura/ }).click();
+    await expect
+      .poll(() => contrasteMinimo(bancos.getByRole('button', { name: /Trabajos en altura/ })))
+      .toBeGreaterThanOrEqual(4.5);
     await bancos.getByRole('button', { name: /Riesgo eléctrico/ }).click();
     await expect(page.getByText('Cada intento sortea 5 de estas 7 preguntas')).toBeVisible();
     await page.getByRole('button', { name: '¿Qué significa LOTO?' }).click();

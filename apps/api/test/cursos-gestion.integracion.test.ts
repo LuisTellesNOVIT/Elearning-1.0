@@ -157,6 +157,7 @@ describe('HU-A03 · Cursos, editor y SCORM (#67)', () => {
       get: (ruta: string) => conSesion(request(s).get(`/v1${ruta}`)),
       post: (ruta: string, cuerpo?: object) =>
         conSesion(request(s).post(`/v1${ruta}`)).send(cuerpo),
+      put: (ruta: string, cuerpo: object) => conSesion(request(s).put(`/v1${ruta}`)).send(cuerpo),
       patch: (ruta: string, cuerpo: object) =>
         conSesion(request(s).patch(`/v1${ruta}`)).send(cuerpo),
       delete: (ruta: string) => conSesion(request(s).delete(`/v1${ruta}`)),
@@ -280,6 +281,9 @@ describe('HU-A03 · Cursos, editor y SCORM (#67)', () => {
         origen: 'manual',
       },
     });
+    // Con el rol trabajador, para que pueda seguir sus lecciones por la API (CP-CUR-05).
+    const trabajador = await bd.rol.findUniqueOrThrow({ where: { clave: 'trabajador' } });
+    await bd.usuarioRol.create({ data: { usuario_id: u.id, rol_id: trabajador.id } });
     return bd.matricula.create({
       data: {
         empresa_id: empresaId,
@@ -496,7 +500,7 @@ describe('HU-A03 · Cursos, editor y SCORM (#67)', () => {
 
   // ── Ciclo de vida y RN-CUR-04 (CP-CUR-05, P-79) ───────────────────────────
 
-  it('CP-CUR-05: con 2 matrículas en curso no se elimina (409); se archiva y las matrículas siguen', async () => {
+  it('CP-CUR-05: con 2 matrículas en curso no se elimina (409); se archiva, la matrícula nueva responde 409 y las matrículas siguen guardando avance', async () => {
     const curso = await cursoPublicado(e.usuarios.adminAndina, 2);
     const m1 = await matricular(e.andina, curso.id, 'en_curso', 50);
     const m2 = await matricular(e.andina, curso.id, 'en_curso', 0);
@@ -512,11 +516,41 @@ describe('HU-A03 · Cursos, editor y SCORM (#67)', () => {
     const archivar = await admin.post(`/cursos/${curso.id}/archivar`);
     expect(archivar.status).toBe(200);
     expect(archivar.body.estado).toBe('archivado');
+    expect((await bd.curso.findUniqueOrThrow({ where: { id: curso.id } })).estado).toBe(
+      'archivado',
+    );
     for (const m of [m1, m2]) {
       const despues = await bd.matricula.findUniqueOrThrow({ where: { id: m.id } });
       expect(despues.estado).toBe('en_curso');
       expect(Number(despues.avance_pct)).toBe(Number(m.avance_pct));
     }
+
+    // La matrícula nueva se rechaza con 409 (RN-CUR-04). En la etapa 1 solo existe la
+    // autoinscripción (POST /me/matriculas); la matrícula por el admin espera a P-82 (#160).
+    const nueva = await como(e.usuarios.rosaLima).post('/me/matriculas', { curso_id: curso.id });
+    expect(nueva.status).toBe(409);
+    expect(nueva.body.error).toMatchObject({
+      codigo: 'CONFLICTO',
+      mensaje: 'Este curso está archivado y no admite matrículas nuevas.',
+    });
+    expect(
+      await bd.matricula.count({ where: { curso_id: curso.id, usuario_id: e.usuarios.rosaLima } }),
+    ).toBe(0);
+
+    // Un trabajador ya matriculado continúa sus lecciones y guarda avance.
+    const avance = await como(m2.usuario_id).put(
+      `/matriculas/${m2.id}/lecciones/${curso.lecciones[0]}/progreso`,
+      { al_final: true },
+    );
+    expect(avance.status, JSON.stringify(avance.body)).toBe(200);
+    expect(avance.body).toMatchObject({ estado: 'completada', matricula: { avance_pct: 50 } });
+    const m2Despues = await bd.matricula.findUniqueOrThrow({ where: { id: m2.id } });
+    expect(m2Despues.estado).toBe('en_curso');
+    expect(Number(m2Despues.avance_pct)).toBe(50);
+    expect(
+      (await como(m1.usuario_id).get(`/lecciones/${curso.lecciones[1]}/reproducir`)).status,
+    ).toBe(200);
+    expect(await bd.matricula.count({ where: { curso_id: curso.id, estado: 'en_curso' } })).toBe(2);
 
     // Toda otra transición: 409 TRANSICION_INVALIDA (P-79).
     const otraVez = await admin.post(`/cursos/${curso.id}/archivar`);

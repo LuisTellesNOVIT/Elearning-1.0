@@ -1,12 +1,13 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { expect, type Locator, type Page, type Response } from '@playwright/test';
-import { type Andina, bd, crearAndina, crearUsuario } from '../datos.js';
+import { type Andina, bd, CLAVE_E2E, correoUnico, crearAndina, crearUsuario } from '../datos.js';
 import { iniciarSesionEnNavegador, tokenDe, URL_API } from '../datos-acceso.js';
 import { Cuando, Dado, Entonces, type Mundo } from './bdd.js';
 
 // Casos CP-CUR de HU-A03 (#67): la parte del administrador de cursos-y-progreso.feature.
-// CP-CUR-05 (matricular y continuar: HU-T03/T05), CP-CUR-07 (HLS, #161) y CP-CUR-10 (rendir la
-// evaluación y el certificado: HU-T06/T07) quedan pendientes: sus pasos no se escriben aquí.
+// CP-CUR-05 se activó en T-20 (#185) con la autoinscripción (HU-T03) y el reproductor (HU-T05); la
+// matrícula por el admin (POST /matriculas) espera a P-82 (#160). Quedan pendientes CP-CUR-07 (HLS,
+// #161) y CP-CUR-10 (el certificado es de HU-T07, etapa 2): sus pasos no se escriben aquí.
 
 /** Paso con el texto exacto del .feature (trae «/», «(», «.» y «»»). */
 const exacto = (texto: string): RegExp =>
@@ -30,6 +31,7 @@ interface Estado {
   respuestas: Record<string, Respuesta[]>;
   portadaAntes?: string;
   codigo?: string;
+  matriculas?: { id: string; usuario: string; avance: number }[];
 }
 
 function estado(mundo: Mundo): Estado {
@@ -57,7 +59,7 @@ function guardar(mundo: Mundo, clave: string, r: Respuesta): void {
 /** Llamada a la API con el token del login real (#139). */
 async function llamar(
   usuarioId: string,
-  metodo: 'GET' | 'POST' | 'PATCH' | 'DELETE',
+  metodo: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   ruta: string,
   cuerpo?: unknown,
 ): Promise<Respuesta> {
@@ -821,3 +823,171 @@ Entonces(
     expect(await bd().progresoLeccion.count({ where: { leccion_id: video?.id ?? '' } })).toBe(0);
   },
 );
+
+// ── CP-CUR-05 · Curso publicado con matrículas activas (RN-CUR-04, P-79) ─────
+
+/** Trabajador de Empresa Andina que ingresa con el login real (#139). */
+const trabajadorAndina = (a: Andina, nombres: string, paterno: string) =>
+  crearUsuario(a.empresa, {
+    nombres,
+    paterno,
+    sede: a.sedes.lima,
+    puesto: a.puestos.soldador,
+    email: correoUnico(`${nombres}.${paterno}`.toLowerCase()),
+    verificado: true,
+    clave: CLAVE_E2E,
+  });
+
+Dado(exacto('un curso publicado con 2 matrículas en curso'), async ({ mundo }) => {
+  const e = estado(mundo);
+  const a = await andina(mundo);
+  const curso = await cursoConLecciones(mundo, 2);
+  await completarParaPublicar(curso);
+  expect((await llamar(a.maria, 'POST', `/cursos/${curso}/publicar`)).estado).toBe(200);
+  e.matriculas = [];
+  for (const [nombres, paterno, avance] of [
+    ['Carlos', 'Ramos', 50],
+    ['Rosa', 'Huamán', 0],
+  ] as const) {
+    const usuario = await trabajadorAndina(a, nombres, paterno);
+    const m = await bd().matricula.create({
+      data: {
+        empresa_id: a.empresa,
+        usuario_id: usuario,
+        curso_id: curso,
+        origen: 'admin',
+        estado: 'en_curso',
+        avance_pct: avance,
+        nota_minima: 14,
+        version_curso: 1,
+        iniciado_en: new Date(),
+      },
+    });
+    if (avance > 0) {
+      await bd().progresoLeccion.create({
+        data: {
+          matricula_id: m.id,
+          leccion_id: exigir(e.lecciones[0], 'la lección 1'),
+          estado: 'completada',
+          pct_visto: 100,
+          completada_en: new Date(),
+        },
+      });
+    }
+    e.matriculas.push({ id: m.id, usuario, avance });
+  }
+});
+
+Cuando(exacto('Intenta eliminarlo'), async ({ page, mundo }) => {
+  const e = estado(mundo);
+  const a = await andina(mundo);
+  // La pantalla no ofrece «Eliminar» en un curso publicado: solo «Archivar» (P-79, #157).
+  await abrirEditor(page, mundo);
+  await expect(page.getByText('PUBLICADO', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Archivar' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Eliminar', exact: true })).toHaveCount(0);
+  guardar(
+    mundo,
+    'eliminar',
+    await llamar(a.maria, 'DELETE', `/cursos/${exigir(e.curso, 'el curso')}`),
+  );
+});
+
+Cuando(exacto('Lo archiva'), async ({ page, mundo }) => {
+  page.once('dialog', (d) => {
+    expect(d.message()).toContain('No admitirá matrículas nuevas');
+    void d.accept();
+  });
+  const respuesta = page.waitForResponse(
+    (r) => r.request().method() === 'POST' && r.url().endsWith('/archivar'),
+  );
+  await page.getByRole('button', { name: 'Archivar' }).click();
+  const r = await respuesta;
+  guardar(mundo, 'archivar', {
+    estado: r.status(),
+    cuerpo: (await r.json()) as Respuesta['cuerpo'],
+  });
+  await expect(page.getByText('El curso quedó archivado.')).toBeVisible();
+});
+
+Cuando(exacto('Intenta matricular a otro trabajador'), async ({ mundo }) => {
+  // En la etapa 1 la única matrícula nueva es la autoinscripción (POST /me/matriculas, HU-T03);
+  // POST /matriculas del admin espera a P-82 (#160). RN-CUR-04 vale para las dos.
+  const a = await andina(mundo);
+  const otro = await trabajadorAndina(a, 'Elena', 'Ccori');
+  guardar(
+    mundo,
+    'matricula',
+    await llamar(otro, 'POST', '/me/matriculas', {
+      curso_id: exigir(estado(mundo).curso, 'el curso'),
+    }),
+  );
+  expect(
+    await bd().matricula.count({
+      where: { usuario_id: otro, curso_id: exigir(estado(mundo).curso, 'el curso') },
+    }),
+  ).toBe(0);
+});
+
+Cuando(exacto('Un trabajador ya matriculado continúa sus lecciones'), async ({ mundo }) => {
+  const e = estado(mundo);
+  const rosa = exigir(e.matriculas?.[1], 'la matrícula de Rosa');
+  const leccion = exigir(e.lecciones[0], 'la lección 1');
+  const abre = await llamar(rosa.usuario, 'GET', `/lecciones/${leccion}/reproducir`);
+  expect(abre.estado, JSON.stringify(abre.cuerpo)).toBe(200);
+  guardar(
+    mundo,
+    'progreso',
+    await llamar(rosa.usuario, 'PUT', `/matriculas/${rosa.id}/lecciones/${leccion}/progreso`, {
+      al_final: true,
+    }),
+  );
+});
+
+Entonces(exacto('Eliminar responde 409 y el curso se conserva'), async ({ mundo }) => {
+  const e = estado(mundo);
+  const [r] = exigir(e.respuestas.eliminar, 'la respuesta de eliminar');
+  expect(r?.estado).toBe(409);
+  expect(r?.cuerpo.error).toMatchObject({
+    codigo: 'CONFLICTO',
+    mensaje: 'El curso tiene matrículas activas. Archívalo en lugar de eliminarlo.',
+  });
+  const curso = await bd().curso.findUniqueOrThrow({ where: { id: exigir(e.curso, 'el curso') } });
+  expect(curso.eliminado_en).toBeNull();
+});
+
+Entonces(exacto('Archivar lo deja en estado archivado'), async ({ page, mundo }) => {
+  const e = estado(mundo);
+  const [r] = exigir(e.respuestas.archivar, 'la respuesta de archivar');
+  expect(r?.estado).toBe(200);
+  expect(r?.cuerpo.estado).toBe('archivado');
+  const curso = await bd().curso.findUniqueOrThrow({ where: { id: exigir(e.curso, 'el curso') } });
+  expect(curso.estado).toBe('archivado');
+  await expect(page.getByText('ARCHIVADO', { exact: true })).toBeVisible();
+  // Con matrículas activas tampoco se ofrece «Eliminar» en el curso archivado.
+  await expect(page.getByRole('button', { name: 'Eliminar', exact: true })).toHaveCount(0);
+});
+
+Entonces(exacto('La matrícula nueva se rechaza con 409'), ({ mundo }) => {
+  const [r] = exigir(estado(mundo).respuestas.matricula, 'la respuesta de la matrícula');
+  expect(r?.estado).toBe(409);
+  expect(r?.cuerpo.error).toMatchObject({
+    codigo: 'CONFLICTO',
+    mensaje: 'Este curso está archivado y no admite matrículas nuevas.',
+  });
+});
+
+Entonces(exacto('Las 2 matrículas siguen activas y guardan avance'), async ({ mundo }) => {
+  const e = estado(mundo);
+  const [progreso] = exigir(e.respuestas.progreso, 'la respuesta del avance');
+  expect(progreso?.estado, JSON.stringify(progreso?.cuerpo)).toBe(200);
+  expect(progreso?.cuerpo).toMatchObject({ estado: 'completada', matricula: { avance_pct: 50 } });
+  const filas = await bd().matricula.findMany({
+    where: { id: { in: exigir(e.matriculas, 'las matrículas').map((m) => m.id) } },
+    select: { estado: true, avance_pct: true },
+  });
+  expect(filas.map((m) => [m.estado, Number(m.avance_pct)]).sort()).toEqual([
+    ['en_curso', 50],
+    ['en_curso', 50],
+  ]);
+});
