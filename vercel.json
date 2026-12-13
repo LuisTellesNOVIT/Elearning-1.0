@@ -16,7 +16,8 @@
     },
     "api": {
       "root": "apps/api/",
-      "framework": "nestjs"
+      "framework": "nestjs",
+      "installCommand": "pnpm install --frozen-lockfile && pnpm --workspace-root exec turbo run build --filter=@novit/api^... && pnpm --filter @novit/db run migrate:despliegue"
     }
   },
   "rewrites": [
