@@ -26,6 +26,7 @@ import {
   prepararNorma,
   reclamosDe,
   type RespuestaApi,
+  tokenDe,
   tokenEmitidoHace,
   ultimoCodigo,
   ultimoEnlace,
@@ -1019,7 +1020,7 @@ Cuando(
   /^Llama GET \/v1\/usuarios\/\{id\} con el id de un usuario de otra empresa$/,
   async ({ request, mundo }) => {
     const e = mundo as unknown as EstadoSeg;
-    const headers = { 'x-sesion-prueba': e.admin };
+    const headers = { authorization: `Bearer ${await tokenDe(e.admin)}` };
     const r = await request.get(`${URL_API}/v1/usuarios/${e.ajeno}`, { headers });
     const inexistente = await request.get(
       `${URL_API}/v1/usuarios/00000000-0000-4000-8000-000000000000`,

@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { crearAndina } from '../casos/datos.js';
+import { iniciarSesionEnNavegador } from '../casos/datos-acceso.js';
 
 // HU-A02 (#60): la pantalla Usuarios del portal de administración, en escritorio y en 360 px.
 test.describe('Administración de usuarios (HU-A02 #60)', () => {
@@ -9,9 +10,7 @@ test.describe('Administración de usuarios (HU-A02 #60)', () => {
     page,
   }) => {
     const andina = await crearAndina();
-    await page.addInitScript((id) => {
-      window.localStorage.setItem('novit.sesion-prueba', id);
-    }, andina.maria);
+    await iniciarSesionEnNavegador(page, andina.maria);
     await page.goto('/admin/usuarios');
 
     await expect(page.getByRole('heading', { name: 'Usuarios', level: 1 })).toBeVisible();

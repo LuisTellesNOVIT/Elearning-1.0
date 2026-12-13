@@ -10,7 +10,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, useEffect, useState } from 'react';
 import { cerrarSesion, destinoDe, llamarApi, tokenVigente } from '../lib/sesion';
 
-interface Perfil {
+export interface Perfil {
   nombres: string;
   apellido_paterno: string;
   roles: string[];

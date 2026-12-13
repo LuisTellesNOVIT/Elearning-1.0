@@ -2,11 +2,12 @@ import 'reflect-metadata';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import type { RolAsignado } from '@novit/reglas';
-import type { NextFunction, Response } from 'express';
+import type { Response } from 'express';
 import request from 'supertest';
 import { AppModule } from '../src/app.module.js';
 import { configurarAplicacion } from '../src/aplicacion.js';
-import type { SesionUsuario, SolicitudConSesion } from '../src/seguridad/index.js';
+import type { Configuracion } from '../src/configuracion/configuracion.js';
+import type { SesionUsuario } from '../src/seguridad/index.js';
 import type { ProveedorSso } from '../src/sso/dominio.js';
 import {
   INICIADOR_SESION_SSO,
@@ -21,7 +22,7 @@ import {
   PROVEEDORES_IDENTIDAD,
   type ProveedorIdentidad,
 } from '../src/sso/proveedores/proveedor-identidad.js';
-import { configuracionDePrueba } from './utilidades.js';
+import { autorizacion, configuracionDePrueba } from './utilidades.js';
 
 export type Servidor = Parameters<typeof request>[0];
 
@@ -53,13 +54,17 @@ export class ProveedorFalso implements ProveedorIdentidad {
   }
 }
 
-/** Hace las veces del inicio de sesión de #59: registra lo que le llega y responde 200. */
+/**
+ * Reemplaza al inicio de sesión (#59) en las pruebas que solo miran RN-SEG-10: registra lo que le
+ * llega y responde 200. Las pruebas de #139 usan el inicio de sesión real.
+ */
 export class IniciadorDePrueba implements IniciadorSesionSso {
   readonly ingresos: IngresoSsoValidado[] = [];
 
-  continuar(ingreso: IngresoSsoValidado): Promise<unknown> {
+  continuar(ingreso: IngresoSsoValidado, res: Response): Promise<void> {
     this.ingresos.push(ingreso);
-    return Promise.resolve({ requiere_2fa: true, cuentas: ingreso.cuentas.length });
+    res.status(200).json({ requiere_2fa: true, cuentas: ingreso.cuentas.length });
+    return Promise.resolve();
   }
 }
 
@@ -67,32 +72,34 @@ export interface AppSso {
   app: NestExpressApplication;
   servidor: Servidor;
   iniciador: IniciadorDePrueba;
+  config: Configuracion;
 }
 
-export async function crearAppSso(extra: Record<string, string> = {}): Promise<AppSso> {
+/**
+ * App con proveedores de identidad falsos. Con `inicioReal`, el retorno del SSO sigue con el
+ * inicio de sesión real (#139); si no, con IniciadorDePrueba.
+ */
+export async function crearAppSso(
+  extra: Record<string, string> = {},
+  { inicioReal = false }: { inicioReal?: boolean } = {},
+): Promise<AppSso> {
   const config = configuracionDePrueba(extra);
   const iniciador = new IniciadorDePrueba();
-  const modulo = await Test.createTestingModule({ imports: [AppModule.registrar(config)] })
+  let constructor = Test.createTestingModule({ imports: [AppModule.registrar(config)] })
     .overrideProvider(PROVEEDORES_IDENTIDAD)
     .useValue(
       new Map<ProveedorSso, ProveedorIdentidad>([
         ['microsoft', new ProveedorFalso('microsoft')],
         ['google', new ProveedorFalso('google')],
       ]),
-    )
-    .overrideProvider(INICIADOR_SESION_SSO)
-    .useValue(iniciador)
-    .compile();
+    );
+  if (!inicioReal)
+    constructor = constructor.overrideProvider(INICIADOR_SESION_SSO).useValue(iniciador);
+  const modulo = await constructor.compile();
   const app = modulo.createNestApplication<NestExpressApplication>();
-  // Hace las veces de la autenticación (#59): deja la sesión en la solicitud.
-  app.use((req: SolicitudConSesion, _res: Response, next: NextFunction) => {
-    const cabecera = req.headers['x-sesion-prueba'];
-    if (typeof cabecera === 'string') req.sesion = JSON.parse(cabecera) as SesionUsuario;
-    next();
-  });
   configurarAplicacion(app, config);
   await app.init();
-  return { app, servidor: app.getHttpServer() as Servidor, iniciador };
+  return { app, servidor: app.getHttpServer() as Servidor, iniciador, config };
 }
 
 export const rol = (
@@ -105,22 +112,37 @@ export const rol = (
   ...extra,
 });
 
-export const cabeceraSesion = (sesion: SesionUsuario) => ({
-  'x-sesion-prueba': JSON.stringify(sesion),
-});
+/** Token de acceso firmado como el del login (#59), en el encabezado Authorization (#139). */
+export const cabeceraSesion = (sesion: SesionUsuario) => autorizacion(sesion);
+
+export interface OpcionesIngresoSso {
+  /** Cookies del navegador que viajan al retorno (p. ej. el dispositivo recordado). */
+  cookies?: string;
+  /** Empresa elegida en el selector (decisiones #4 y #116). */
+  empresa_id?: string;
+  /** Simula la navegación del navegador (Accept: text/html). */
+  navegador?: boolean;
+}
 
 /** Ida y vuelta del SSO: inicia, toma el state y la cookie, y vuelve con el «código». */
 export async function ingresarConSso(
   servidor: Servidor,
   proveedor: ProveedorSso,
   codigo: string,
+  opciones: OpcionesIngresoSso = {},
 ): Promise<request.Response> {
-  const ida = await request(servidor).get(`/v1/auth/sso/${proveedor}`).expect(302);
+  const ida = await request(servidor)
+    .get(`/v1/auth/sso/${proveedor}`)
+    .query(opciones.empresa_id !== undefined ? { empresa_id: opciones.empresa_id } : {})
+    .expect(302);
   const destino = new URL(String(ida.headers.location));
   const cookies = ([] as string[]).concat(ida.headers['set-cookie'] ?? []);
-  const cookie = cookies.map((c) => c.split(';')[0]).join('; ');
-  return request(servidor)
+  const cookie = [...cookies.map((c) => c.split(';')[0]), opciones.cookies]
+    .filter((c) => c !== undefined && c !== '')
+    .join('; ');
+  const vuelta = request(servidor)
     .get(`/v1/auth/sso/${proveedor}/retorno`)
     .query({ code: codigo, state: destino.searchParams.get('state') ?? '' })
     .set('cookie', cookie);
+  return opciones.navegador === true ? vuelta.set('accept', 'text/html,*/*;q=0.8') : vuelta;
 }

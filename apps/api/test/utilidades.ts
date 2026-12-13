@@ -1,11 +1,21 @@
+import { randomUUID } from 'node:crypto';
 import { mkdtempSync } from 'node:fs';
+import type { INestApplication } from '@nestjs/common';
+import type { PrismaClient } from '@novit/db';
+import type { RolSistema } from '@novit/reglas';
+import type { NextFunction, Request, Response } from 'express';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { firmarJwt } from '../src/acceso/criptografia.js';
 import { cargarConfiguracion, type Configuracion } from '../src/configuracion/configuracion.js';
+import type { SesionUsuario } from '../src/seguridad/sesion.js';
 
 export function directorioTemporal(prefijo: string): string {
   return mkdtempSync(join(tmpdir(), `novit-${prefijo}-`));
 }
+
+/** Secreto de los JWT en las pruebas: los tokens se firman igual que en el login real (#59). */
+export const JWT_SECRETO_PRUEBAS = 'secreto-jwt-de-prueba-con-32-caracteres-o-mas';
 
 /** Configuración local aislada: solo lo que se pasa, sin leer el .env de la máquina. */
 export function configuracionDePrueba(extra: Record<string, string> = {}): Configuracion {
@@ -14,8 +24,62 @@ export function configuracionDePrueba(extra: Record<string, string> = {}): Confi
     ARCHIVOS_LOCAL_DIRECTORIO: directorioTemporal('archivos'),
     ARCHIVOS_LOCAL_SECRETO: 'secreto-de-prueba',
     CORREO_LOCAL_DIRECTORIO: directorioTemporal('correos'),
-    JWT_SECRETO: 'secreto-jwt-de-prueba-con-32-caracteres-o-mas',
+    JWT_SECRETO: JWT_SECRETO_PRUEBAS,
     TOTP_CLAVE_CIFRADO: 'clave-totp-de-prueba-con-32-caracteres-o-mas',
     ...extra,
+  });
+}
+
+/**
+ * Encabezado Authorization con un token de acceso firmado como lo firma el login (#59). Lo lee el
+ * middleware de sesión real: sin cabeceras de prueba (#139).
+ */
+export function autorizacion(sesion: SesionUsuario, ahora = Date.now()): { authorization: string } {
+  const iat = Math.floor(ahora / 1000);
+  const token = firmarJwt(JWT_SECRETO_PRUEBAS, {
+    sub: sesion.usuario_id,
+    sid: sesion.sesion_id ?? randomUUID(),
+    empresa_id: sesion.empresa_id,
+    aseguradora_id: sesion.aseguradora_id,
+    roles: sesion.roles,
+    debe_cambiar_password: sesion.debe_cambiar_password ?? false,
+    iat,
+    exp: iat + 15 * 60,
+  });
+  return { authorization: `Bearer ${token}` };
+}
+
+/** Cabecera de las pruebas de integración con el id del usuario que hace la solicitud. */
+export const CABECERA_USUARIO_PRUEBA = 'x-usuario-prueba';
+
+/**
+ * Solo en las pruebas de integración (#139): convierte la cabecera `x-usuario-prueba: <id>` en el
+ * token de acceso que el login (#59) emitiría en ese momento para ese usuario activo (empresa y
+ * roles leídos de la base). La sesión la deja el middleware real al verificar el token. Así cada
+ * solicitud ve los roles y la empresa vigentes sin repetir el 2FA. La API no tiene esta cabecera.
+ */
+export function tokenDesdeBase(app: INestApplication, bd: PrismaClient): void {
+  app.use(async (req: Request, _res: Response, siguiente: NextFunction) => {
+    const id = req.headers[CABECERA_USUARIO_PRUEBA];
+    if (typeof id === 'string') {
+      const usuario = await bd.usuario.findFirst({
+        where: { id, estado: 'activo', eliminado_en: null },
+        include: { roles: { include: { rol: { select: { clave: true } } } } },
+      });
+      if (usuario !== null) {
+        req.headers.authorization = autorizacion({
+          usuario_id: usuario.id,
+          empresa_id: usuario.empresa_id,
+          aseguradora_id: usuario.aseguradora_id,
+          roles: usuario.roles.map((r) => ({
+            clave: r.rol.clave as RolSistema,
+            sede_id: r.sede_id,
+            aprueba_activacion: r.aprueba_activacion,
+          })),
+          debe_cambiar_password: usuario.debe_cambiar_password,
+        }).authorization;
+      }
+    }
+    siguiente();
   });
 }

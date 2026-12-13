@@ -4,10 +4,11 @@
  *
  * Solo el inicio de sesión único con Microsoft y Google (`sso_proveedor`). La sincronización con
  * RR.HH. y «API y Webhooks» del prototipo no están en la especificación (P-69, #131).
- * Usuario y menú: hasta GET /me (#59) se muestran el rol y el menú completo del admin.
+ * Sesión, usuario y menú: los del inicio de sesión (PortalConSesion, #59; #139).
  */
-import { Alerta, Boton, CampoTexto, Etiqueta, MarcoPortal, menuAdmin, Tarjeta } from '@novit/ui';
+import { Alerta, Boton, CampoTexto, Etiqueta, Tarjeta } from '@novit/ui';
 import { useCallback, useEffect, useState } from 'react';
+import { PortalConSesion } from '../../../components/portal-con-sesion';
 import {
   apiSso,
   type ConexionSso,
@@ -31,6 +32,14 @@ interface Formulario {
 }
 
 export function PantallaIntegraciones() {
+  return (
+    <PortalConSesion portal="admin" titulo="Integraciones">
+      {() => <ContenidoIntegraciones />}
+    </PortalConSesion>
+  );
+}
+
+function ContenidoIntegraciones() {
   const [conexiones, setConexiones] = useState<ConexionSso[] | null>(null);
   const [errorCarga, setErrorCarga] = useState<ErrorDeApi | null>(null);
   const [aviso, setAviso] = useState<Aviso | null>(null);
@@ -118,13 +127,7 @@ export function PantallaIntegraciones() {
   }
 
   return (
-    <MarcoPortal
-      portal="admin"
-      opciones={menuAdmin}
-      rutaActual="/admin/integraciones"
-      titulo="Integraciones"
-      usuario={{ nombre: 'Administrador', detalle: 'Admin de empresa' }}
-    >
+    <>
       <div className={estilos.pantalla}>
         <p className={estilos.introduccion}>
           Conecta NOVIT con los sistemas de tu empresa: inicio de sesión único (SSO). Menos
@@ -296,7 +299,7 @@ export function PantallaIntegraciones() {
           )}
         </Tarjeta>
       </div>
-    </MarcoPortal>
+    </>
   );
 }
 

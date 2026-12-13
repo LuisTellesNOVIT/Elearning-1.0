@@ -1,13 +1,9 @@
 /**
  * Cliente de la API para la administración de usuarios (HU-A02, #60). El navegador llama a `/v1`
- * en el mismo dominio (next.config.ts y vercel.json).
- *
- * Sesión: mientras no exista el inicio de sesión (#59), la sesión de pruebas se toma del
- * almacenamiento local (`novit.sesion-prueba`, el id del usuario) y viaja en la cabecera
- * `x-sesion-prueba`. La API solo la acepta con SESION_PRUEBAS=habilitada, nunca en producción.
+ * en el mismo dominio (next.config.ts y vercel.json), con el token de acceso del inicio de sesión
+ * (HU-T01, #59; #139). Sin sesión, la API responde 401.
  */
-
-export const CLAVE_SESION_PRUEBA = 'novit.sesion-prueba';
+import { tokenVigente } from '../../../lib/sesion';
 
 export interface CampoConError {
   campo: string;
@@ -30,25 +26,24 @@ export class ErrorApi extends Error {
   }
 }
 
-export function sesionPrueba(): string | null {
-  if (typeof window === 'undefined') return null;
-  return window.localStorage.getItem(CLAVE_SESION_PRUEBA);
-}
-
 interface CuerpoError {
   error?: { codigo?: string; mensaje?: string; fields?: CampoConError[] };
 }
 
 export async function pedir<T>(ruta: string, opciones: RequestInit = {}): Promise<T> {
   const encabezados = new Headers(opciones.headers);
-  const sesion = sesionPrueba();
-  if (sesion !== null) encabezados.set('x-sesion-prueba', sesion);
+  const sesion = await tokenVigente();
+  if (sesion !== null) encabezados.set('authorization', `Bearer ${sesion.token}`);
   if (opciones.body !== undefined && !(opciones.body instanceof FormData)) {
     encabezados.set('content-type', 'application/json');
   }
   let respuesta: Response;
   try {
-    respuesta = await fetch(`/v1${ruta}`, { ...opciones, headers: encabezados });
+    respuesta = await fetch(`/v1${ruta}`, {
+      ...opciones,
+      headers: encabezados,
+      credentials: 'same-origin',
+    });
   } catch {
     throw new ErrorApi(
       0,

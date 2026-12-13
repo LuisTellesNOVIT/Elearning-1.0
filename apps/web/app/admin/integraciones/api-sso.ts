@@ -1,8 +1,10 @@
 /**
  * Cliente de `/v1/sso` (HU-A12, #61). La web llama a la API en el mismo dominio con rutas
- * relativas (next.config.ts y vercel.json). La sesión la pone el inicio de sesión (HU-T01, #59):
- * por ahora van las cookies del sitio; #59 agrega el token si lo usa.
+ * relativas (next.config.ts y vercel.json), con el token de acceso del inicio de sesión (HU-T01,
+ * #59; #139).
  */
+import { tokenVigente } from '../../../lib/sesion';
+
 export type ProveedorSso = 'microsoft' | 'google';
 
 export interface ConexionSso {
@@ -31,11 +33,16 @@ const SIN_CONEXION: ErrorDeApi = {
 
 async function pedir<T>(ruta: string, init: RequestInit = {}): Promise<Respuesta<T>> {
   let respuesta: Response;
+  const sesion = await tokenVigente();
   try {
     respuesta = await fetch(`/v1${ruta}`, {
       ...init,
       credentials: 'same-origin',
-      headers: { accept: 'application/json', 'content-type': 'application/json' },
+      headers: {
+        accept: 'application/json',
+        'content-type': 'application/json',
+        ...(sesion !== null ? { authorization: `Bearer ${sesion.token}` } : {}),
+      },
     });
   } catch {
     return { ok: false, error: SIN_CONEXION };

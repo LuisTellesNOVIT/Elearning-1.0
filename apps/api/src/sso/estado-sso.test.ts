@@ -15,7 +15,7 @@ const cifrado = CifradoSecretos.desdeClave(Buffer.alloc(32, 9).toString('base64'
 describe('Estado del ingreso con SSO (RN-SEG-10)', () => {
   it('el estado viaja cifrado y se abre solo para el mismo proveedor y antes de 10 minutos', () => {
     const ahora = Date.UTC(2026, 11, 12, 15);
-    const estado = nuevoEstado('microsoft', ahora);
+    const estado = nuevoEstado('microsoft', null, ahora);
     const sello = sellarEstado(cifrado, estado);
     expect(sello).not.toContain(estado.state);
     expect(abrirEstado(cifrado, sello, 'microsoft', ahora + 1000)).toEqual(estado);
@@ -32,6 +32,19 @@ describe('Estado del ingreso con SSO (RN-SEG-10)', () => {
     expect(abrirEstado(cifrado, undefined, 'google')).toBeNull();
     const incompleto = cifrado.cifrarJson({ proveedor: 'google' }, 'sso:estado');
     expect(abrirEstado(cifrado, incompleto.toString('base64url'), 'google')).toBeNull();
+  });
+
+  it('#139 · decisiones #4 y #116: la empresa elegida en el selector viaja en el estado sellado', () => {
+    const empresa = '7d1c1f0e-1b2a-4c3d-8e9f-0a1b2c3d4e5f';
+    const estado = nuevoEstado('google', empresa);
+    const sello = sellarEstado(cifrado, estado);
+    expect(sello).not.toContain(empresa);
+    expect(abrirEstado(cifrado, sello, 'google')?.empresa_id).toBe(empresa);
+    expect(
+      abrirEstado(cifrado, sellarEstado(cifrado, nuevoEstado('google')), 'google'),
+    ).toMatchObject({ empresa_id: null });
+    const alterado = cifrado.cifrarJson({ ...estado, empresa_id: 7 }, 'sso:estado');
+    expect(abrirEstado(cifrado, alterado.toString('base64url'), 'google')).toBeNull();
   });
 
   it('cada estado es distinto y el desafío PKCE es S256', () => {

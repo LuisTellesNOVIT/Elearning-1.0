@@ -66,9 +66,8 @@ export default defineConfig({
         ARCHIVOS_DRIVER: 'local',
         CORREO_DRIVER: 'local',
         // Casos CP: la base de pruebas (la de la CI o una temporal local, nunca la de Neon del .env),
-        // la sesión por cabecera de #60 y la carpeta de correos (códigos 2FA, enlaces) que leen los pasos.
+        // y la carpeta de correos (códigos 2FA, enlaces) que leen los pasos para iniciar sesión (#139).
         ...(process.env.DATABASE_URL ? { DATABASE_URL: process.env.DATABASE_URL } : {}),
-        SESION_PRUEBAS: 'habilitada',
         CORREO_LOCAL_DIRECTORIO: CARPETA_CORREOS,
         // Los pasos firman tokens vencidos con el mismo secreto (CP-SEG-12). Solo para pruebas.
         JWT_SECRETO: JWT_SECRETO_E2E,
