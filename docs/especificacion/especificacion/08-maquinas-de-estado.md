@@ -181,11 +181,11 @@ stateDiagram-v2
     pre_matriculado --> inactivo : baja en planilla Emifast o manual (decisión #10)
     invitado --> activo : activa su cuenta con la invitación o con el QR, lo que ocurra primero; si es con el QR, la invitación pendiente se anula (decisiones #37 y #115)
     invitado --> inactivo : baja manual o Emifast; la invitación pendiente se anula (decisiones #10 y #115)
-    activo --> bloqueado : 5 intentos fallidos
+    activo --> bloqueado : 5 intentos fallidos (RN-SEG-03) o 3 códigos 2FA incorrectos (RN-SEG-06, decisión #130)
     bloqueado --> activo : pasan 15 min
     bloqueado --> inactivo : baja manual o Emifast (decisión #10)
     activo --> inactivo : baja manual o Emifast
-    inactivo --> activo : admin reactiva; se crean matrículas nuevas, las cerradas no se reabren (decisión #10)
+    inactivo --> activo : admin reactiva; se crean matrículas nuevas, las cerradas no se reabren (decisión #10). En esta versión la API no tiene una ruta para reactivar a un usuario y la reactivación manual no se construye (decisión #136)
 ```
 
 | De | A | Cuándo |
@@ -194,11 +194,11 @@ stateDiagram-v2
 | `pre_matriculado` | `inactivo` | baja en planilla Emifast o manual (decisión #10) |
 | `invitado` | `activo` | activa su cuenta con la invitación o con el QR, lo que ocurra primero; si es con el QR, la invitación pendiente se anula (decisiones #37 y #115) |
 | `invitado` | `inactivo` | baja manual o Emifast; la invitación pendiente se anula (decisiones #10 y #115) |
-| `activo` | `bloqueado` | 5 intentos fallidos |
+| `activo` | `bloqueado` | 5 intentos fallidos (RN-SEG-03) o 3 códigos 2FA incorrectos (RN-SEG-06, decisión #130) |
 | `bloqueado` | `activo` | pasan 15 min |
 | `bloqueado` | `inactivo` | baja manual o Emifast (decisión #10) |
 | `activo` | `inactivo` | baja manual o Emifast |
-| `inactivo` | `activo` | admin reactiva; se crean matrículas nuevas, las cerradas no se reabren (decisión #10) |
+| `inactivo` | `activo` | admin reactiva; se crean matrículas nuevas, las cerradas no se reabren (decisión #10). En esta versión la API no tiene una ruta para reactivar a un usuario y la reactivación manual no se construye (decisión #136) |
 
 ## Activación por DNI · `activacion.paso`
 
