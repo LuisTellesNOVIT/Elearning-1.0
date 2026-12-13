@@ -1,0 +1,161 @@
+'use client';
+/**
+ * Inicio del trabajador (HU-T02, #62; DF §4.2) en la etapa 1, según la propuesta de #155: saludo,
+ * «Continúa donde lo dejaste» con «Reanudar» (la última lección que abrió; el reproductor la
+ * retoma donde quedó, RN-PRO-06) y «Cursos obligatorios pendientes» con su fecha límite (#154).
+ * Avance entero (RN-PRO-03) y estado visible (RN-CER-07) como en Mis cursos. Certificados,
+ * comunidades y logros llegan en las etapas 2 y 4; «avance general» y «meta del trimestre» no se
+ * muestran («Mi plan» está fuera de alcance).
+ */
+import { Alerta, BarraProgreso, Etiqueta } from '@novit/ui';
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import { type Perfil, PortalConSesion } from '../../../components/portal-con-sesion';
+import { fechaCorta, type MiMatricula, rutaLeccion, tonoEstado } from '../../../lib/cursos';
+import { type DatosInicio, datosInicio } from '../../../lib/inicio';
+import estilos from './inicio.module.css';
+
+export function PantallaInicio() {
+  return (
+    <PortalConSesion portal="trabajador" titulo="Inicio">
+      {(perfil) => <Inicio perfil={perfil} />}
+    </PortalConSesion>
+  );
+}
+
+function Inicio({ perfil }: { perfil: Perfil }) {
+  const [datos, setDatos] = useState<DatosInicio | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let vigente = true;
+    void datosInicio().then((r) => {
+      if (!vigente) return;
+      if (r.ok) setDatos(r.datos);
+      else setError(r.error.mensaje);
+    });
+    return () => {
+      vigente = false;
+    };
+  }, []);
+
+  return (
+    <div className={estilos.pantalla}>
+      <section className={estilos.saludo} aria-labelledby="saludo-inicio">
+        <h2 id="saludo-inicio" className={estilos.saludoTitulo}>
+          Hola, {perfil.nombres}
+        </h2>
+        <p className={estilos.saludoTexto}>
+          Te damos la bienvenida a la Escuela de Prevención. Aquí ves lo que tienes pendiente.
+        </p>
+      </section>
+
+      {error ? <Alerta tono="error">{error}</Alerta> : null}
+      {datos === null && error === null ? (
+        <p role="status" aria-busy="true">
+          Cargando tu inicio…
+        </p>
+      ) : null}
+
+      {datos ? (
+        <>
+          <Continuar continuar={datos.continuar} />
+          <Pendientes pendientes={datos.pendientes} />
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+function Continuar({ continuar }: { continuar: DatosInicio['continuar'] }) {
+  if (continuar === null) {
+    return (
+      <section className={estilos.bloque} aria-labelledby="titulo-continuar">
+        <h2 id="titulo-continuar" className={estilos.bloqueTitulo}>
+          Continúa donde lo dejaste
+        </h2>
+        <div className={estilos.vacio}>
+          <p>Aún no empiezas ningún curso.</p>
+          <Link href="/catalogo" className="fs-boton fs-boton--primario">
+            Ver catálogo
+          </Link>
+        </div>
+      </section>
+    );
+  }
+  const { matricula: m, leccion } = continuar;
+  const destino = leccion ? rutaLeccion(m.curso.id, leccion.id) : `/cursos/${m.curso.id}`;
+  return (
+    <section className={estilos.continuar} aria-labelledby="titulo-continuar">
+      <div className={estilos.miniatura}>
+        {/* La portada es decorativa: el título ya nombra el curso. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={m.curso.portada_url} alt="" />
+      </div>
+      <div className={estilos.continuarCuerpo}>
+        <h2 id="titulo-continuar" className={estilos.antetitulo}>
+          Continúa donde lo dejaste
+        </h2>
+        <p className={estilos.continuarCurso}>
+          <Link href={`/cursos/${m.curso.id}`}>{m.curso.titulo}</Link>
+        </p>
+        {leccion ? (
+          <p className={estilos.continuarLeccion}>
+            {leccion.modulo.titulo} · {leccion.titulo}
+          </p>
+        ) : null}
+        <BarraProgreso valor={m.avance_pct} etiqueta={`Avance de ${m.curso.titulo}`} />
+      </div>
+      <Link
+        href={destino}
+        className={`fs-boton fs-boton--primario ${estilos.reanudar}`}
+        aria-label={`Reanudar ${leccion ? leccion.titulo : m.curso.titulo}`}
+      >
+        <span aria-hidden="true">▶</span> Reanudar
+      </Link>
+    </section>
+  );
+}
+
+function Pendientes({ pendientes }: { pendientes: MiMatricula[] }) {
+  return (
+    <section className={estilos.bloque} aria-labelledby="titulo-pendientes">
+      <div className={estilos.bloqueCabecera}>
+        <h2 id="titulo-pendientes" className={estilos.bloqueTitulo}>
+          Cursos obligatorios pendientes
+        </h2>
+        <Link href="/mis-cursos" className={estilos.verTodo}>
+          Ver mis cursos
+        </Link>
+      </div>
+      {pendientes.length === 0 ? (
+        <div className={estilos.vacio}>
+          <p>No tienes cursos obligatorios pendientes.</p>
+        </div>
+      ) : (
+        <ul className={estilos.lista} aria-labelledby="titulo-pendientes">
+          {pendientes.map((m) => (
+            <li key={m.id} className={estilos.pendiente}>
+              <div className={estilos.pendienteDatos}>
+                <h3 className={estilos.pendienteTitulo}>
+                  <Link href={`/cursos/${m.curso.id}`}>{m.curso.titulo}</Link>
+                </h3>
+                <p className={estilos.pendienteFecha}>
+                  {m.fecha_limite
+                    ? `Fecha límite: ${fechaCorta(m.fecha_limite)}`
+                    : 'Sin fecha límite'}
+                </p>
+              </div>
+              <div className={estilos.pendienteEstado}>
+                <Etiqueta tono={tonoEstado(m.estado_visible.codigo)}>
+                  {m.estado_visible.etiqueta}
+                </Etiqueta>
+                <BarraProgreso valor={m.avance_pct} etiqueta={`Avance de ${m.curso.titulo}`} />
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
