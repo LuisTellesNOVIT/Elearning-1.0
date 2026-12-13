@@ -1,0 +1,454 @@
+import { Inject, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
+import { BaseDatos } from '../base-datos/base-datos.js';
+import {
+  ALMACEN_ARCHIVOS,
+  type AlmacenArchivos,
+} from '../infraestructura/archivos/almacen-archivos.js';
+import {
+  type MetadatosTrabajo,
+  SERVICIO_COLAS,
+  type ServicioColas,
+} from '../infraestructura/colas/servicio-colas.js';
+import {
+  type AdjuntoCorreo,
+  ErrorProveedorCorreo,
+  SERVICIO_CORREO,
+  type ServicioCorreo,
+} from '../infraestructura/correo/servicio-correo.js';
+import {
+  armarMensaje,
+  type AudienciaEnvio,
+  audienciaDeRoles,
+  ESPERAS_REINTENTO_SEGUNDOS,
+  esHorarioNocturno,
+  esperaHastaApertura,
+  PLANTILLAS_DE_SOLICITUD,
+  remitente,
+  textoDeError,
+  variablesDe,
+} from './reglas-envio.js';
+
+/** Tema de la cola de envíos (consumidores-vercel.ts y el servicio `cola-notificaciones-envio`). */
+export const TEMA_ENVIO = 'notificaciones-envio';
+
+/**
+ * Cuándo puede salir el mensaje (RN-NOT-02):
+ * - `solicitud`: un código o enlace de la excepción de #32 (PLANTILLAS_DE_SOLICITUD); sale también
+ *   de noche.
+ * - `aviso`: todo lo demás (recordatorios, vencimientos, reportes, exportaciones…); de 21:00 a 07:00
+ *   de Lima espera a las 07:00.
+ */
+export type OrigenEnvio = 'solicitud' | 'aviso';
+
+/** Archivo ya guardado en el almacenamiento privado que va adjunto al correo. */
+export interface AdjuntoEnvio {
+  nombre: string;
+  /** Clave en ALMACEN_ARCHIVOS, p. ej. «empresas/<id>/certificados/FS-….pdf». */
+  clave_archivo: string;
+  tipo_contenido: string;
+}
+
+/** Notificación en la app (campana, 07 §12) que acompaña al envío. */
+export interface AvisoCampana {
+  /** Tipo corto, p. ej. «vencimiento», «certificado», «reporte» (VARCHAR(40)). */
+  tipo: string;
+  /** Texto de la campana (VARCHAR(120)). */
+  titulo: string;
+  /** Ruta interna de la web, p. ej. «/mis-certificados» (VARCHAR(200)). */
+  enlace?: string;
+}
+
+/**
+ * Pedido de envío con plantilla. Quien llama ya autorizó al destinatario (RN-SEG-08): el servicio
+ * escribe con el contexto del sistema. Llámalo después de confirmar tu transacción
+ * (`encolarTrasConfirmar`, #149).
+ */
+export interface SolicitudEnvio {
+  /** plantilla_mensaje.clave, de canal correo y activa. */
+  plantilla: string;
+  /** Destinatario con cuenta: el correo sale a usuario.email. */
+  usuario_id?: string;
+  /** O un correo sin cuenta (p. ej. destinatarios de un reporte programado). */
+  destino?: string;
+  /** Empresa del destinatario; `null` para avisos internos o cuentas sin empresa. */
+  empresa_id: string | null;
+  /** Valores de cada {{variable}} del asunto y del cuerpo. */
+  variables: Readonly<Record<string, string>>;
+  adjuntos?: readonly AdjuntoEnvio[];
+  origen: OrigenEnvio;
+  /** Remitente de RN-NOT-06. Por defecto, según los roles del usuario; sin usuario, administración. */
+  audiencia?: AudienciaEnvio;
+  /** Si se indica y hay usuario, crea la notificación en la campana (aunque no salga correo). */
+  campana?: AvisoCampana;
+}
+
+/** Por qué no salió un correo (RN-NOT-01, RN-ORG-03, P-104 #202). */
+export type MotivoSinCorreo = 'empresa_suspendida' | 'sin_correo' | 'correo_invalido';
+
+export interface ResultadoEnvio {
+  /** envio_mensaje.id del correo, o `null` si no sale correo. */
+  envio_id: string | null;
+  notificacion_id: string | null;
+  motivo?: MotivoSinCorreo;
+}
+
+/** Carga de TEMA_ENVIO. Las variables (pueden traer un código o un enlace) solo viajan en la cola. */
+export interface CargaEnvio {
+  envio_id: string;
+  /** Intentos ya hechos antes de esta entrega (0 en la primera). */
+  intento: number;
+  variables: Record<string, string>;
+  adjuntos: AdjuntoEnvio[];
+  origen: OrigenEnvio;
+  audiencia: AudienciaEnvio;
+}
+
+/** Reloj del servicio. Las pruebas lo reemplazan para fijar la hora de Lima (CP-NOT-01). */
+export interface RelojNotificaciones {
+  ahora(): Date;
+}
+
+export const RELOJ_NOTIFICACIONES = Symbol('RELOJ_NOTIFICACIONES');
+
+interface Preparado {
+  envioId: string | null;
+  notificacionId: string | null;
+  audiencia: AudienciaEnvio;
+  motivo?: MotivoSinCorreo;
+}
+
+const EMPRESA_SUSPENDIDA = 'La empresa está suspendida.';
+const CORREO_NO_VALIDO = 'El correo de la persona está marcado como no válido.';
+
+/**
+ * Servicio de notificaciones (03 §4.10, T-24 #193). Lo usan la invitación, el 2FA y la recuperación
+ * (etapa 0) y las historias de la etapa 2 (HU-T08, HU-A06, HU-A09, HU-A10); HU-S04 le suma WhatsApp.
+ *
+ * - `enviar` crea la notificación de la campana y el envio_mensaje `en_cola`, y lo encola.
+ * - El job de TEMA_ENVIO arma el correo con plantilla_mensaje y lo envía con SERVICIO_CORREO.
+ * - RN-NOT-01 (sin WhatsApp, que es de HU-S04): correo si la persona tiene un correo válido; si no,
+ *   solo la notificación en la app.
+ * - RN-NOT-02: los avisos de noche esperan a las 07:00 con el retraso de la cola, sin schedules
+ *   (#94, B3).
+ * - RN-NOT-03: 3 reintentos (1, 5 y 30 min) ante un fallo temporal, también con el retraso de la
+ *   cola; después, `fallido` con el error. El rebote permanente llega por el webhook.
+ * - RN-NOT-06: remitente según para quién es el mensaje.
+ * - RN-ORG-03 (decisión #146): una empresa suspendida no recibe nada.
+ * - Idempotente por envio_mensaje.id: aunque la cola entregue dos veces, el correo sale una vez.
+ */
+@Injectable()
+export class Notificaciones implements OnModuleInit {
+  private readonly logger = new Logger(Notificaciones.name);
+
+  constructor(
+    private readonly bd: BaseDatos,
+    @Inject(SERVICIO_COLAS) private readonly colas: ServicioColas,
+    @Inject(SERVICIO_CORREO) private readonly correo: ServicioCorreo,
+    @Inject(ALMACEN_ARCHIVOS) private readonly archivos: AlmacenArchivos,
+    @Inject(RELOJ_NOTIFICACIONES) private readonly reloj: RelojNotificaciones,
+  ) {}
+
+  /** En Vercel lo llama el consumidor del tema (servicio `cola-notificaciones-envio`). */
+  onModuleInit(): void {
+    this.colas.registrarProcesador<CargaEnvio>(TEMA_ENVIO, (carga, metadatos) =>
+      this.procesar(carga, metadatos),
+    );
+  }
+
+  /**
+   * Crea la notificación y el envío y lo encola. Si encolar falla, borra lo que creó y lanza: quien
+   * llama deshace lo suyo (#149) sin que quede un envío huérfano.
+   */
+  async enviar(solicitud: SolicitudEnvio): Promise<ResultadoEnvio> {
+    validarSolicitud(solicitud);
+    const preparado = await this.bd.conSistema(async (tx): Promise<Preparado> => {
+      const plantilla = await tx.plantillaMensaje.findUnique({
+        where: { clave: solicitud.plantilla },
+        select: { id: true, canal: true, activa: true, asunto: true, cuerpo: true },
+      });
+      if (plantilla === null || plantilla.canal !== 'correo' || !plantilla.activa) {
+        throw new Error(`No hay una plantilla de correo activa «${solicitud.plantilla}».`);
+      }
+      const faltantes = variablesDe(`${plantilla.asunto ?? ''}\n${plantilla.cuerpo}`).filter(
+        (v) => solicitud.variables[v] === undefined,
+      );
+      if (faltantes.length > 0) {
+        throw new Error(
+          `Faltan variables de la plantilla «${solicitud.plantilla}»: ${faltantes.join(', ')}.`,
+        );
+      }
+
+      if (solicitud.empresa_id !== null) {
+        const empresa = await tx.empresa.findUnique({
+          where: { id: solicitud.empresa_id },
+          select: { estado: true, eliminado_en: true },
+        });
+        if (empresa === null) throw new Error('La empresa del envío no existe.');
+        // RN-ORG-03 (decisión #146): ni correo ni campana para una empresa suspendida.
+        if (empresa.estado !== 'activa' || empresa.eliminado_en !== null) {
+          return {
+            envioId: null,
+            notificacionId: null,
+            audiencia: 'administracion',
+            motivo: 'empresa_suspendida',
+          };
+        }
+      }
+
+      let destino = solicitud.destino?.trim().toLowerCase() ?? null;
+      let audiencia: AudienciaEnvio = solicitud.audiencia ?? 'administracion';
+      let motivo: MotivoSinCorreo | undefined;
+      let notificacionId: string | null = null;
+      if (solicitud.usuario_id !== undefined) {
+        const usuario = await tx.usuario.findFirst({
+          where: { id: solicitud.usuario_id, eliminado_en: null },
+          select: {
+            empresa_id: true,
+            email: true,
+            correo_invalido_en: true,
+            roles: { select: { rol: { select: { clave: true } } } },
+          },
+        });
+        if (usuario === null) throw new Error('El destinatario del envío no existe.');
+        if (usuario.empresa_id !== solicitud.empresa_id) {
+          // Aislamiento entre empresas: el envío lleva la empresa del destinatario.
+          throw new Error('El destinatario no pertenece a la empresa del envío.');
+        }
+        audiencia = solicitud.audiencia ?? audienciaDeRoles(usuario.roles.map((r) => r.rol.clave));
+        if (usuario.email === null) {
+          motivo = 'sin_correo';
+        } else if (usuario.correo_invalido_en !== null) {
+          motivo = 'correo_invalido';
+        } else {
+          destino = usuario.email;
+        }
+        if (solicitud.campana !== undefined) {
+          const n = await tx.notificacion.create({
+            data: {
+              usuario_id: solicitud.usuario_id,
+              tipo: solicitud.campana.tipo,
+              titulo: solicitud.campana.titulo,
+              enlace: solicitud.campana.enlace ?? null,
+            },
+            select: { id: true },
+          });
+          notificacionId = n.id;
+        }
+      }
+      if (motivo !== undefined) {
+        return { motivo, notificacionId, envioId: null, audiencia };
+      }
+      const envio = await tx.envioMensaje.create({
+        data: {
+          empresa_id: solicitud.empresa_id,
+          usuario_id: solicitud.usuario_id ?? null,
+          plantilla_id: plantilla.id,
+          canal: 'correo',
+          destino: destino ?? '',
+          estado: 'en_cola',
+          intentos: 0,
+        },
+        select: { id: true },
+      });
+      return { envioId: envio.id, notificacionId, audiencia };
+    });
+
+    const { envioId, notificacionId } = preparado;
+    if (envioId === null) {
+      return {
+        envio_id: null,
+        notificacion_id: notificacionId,
+        ...(preparado.motivo !== undefined ? { motivo: preparado.motivo } : {}),
+      };
+    }
+
+    const carga: CargaEnvio = {
+      envio_id: envioId,
+      intento: 0,
+      variables: { ...solicitud.variables },
+      adjuntos: [...(solicitud.adjuntos ?? [])],
+      origen: solicitud.origen,
+      audiencia: preparado.audiencia,
+    };
+    try {
+      await this.encolarIntento(carga, this.esperaInicial(solicitud.origen));
+    } catch (error) {
+      await this.bd.conSistema(async (tx) => {
+        await tx.envioMensaje.deleteMany({ where: { id: envioId } });
+        if (notificacionId !== null) {
+          await tx.notificacion.deleteMany({ where: { id: notificacionId } });
+        }
+      });
+      throw error;
+    }
+    return { envio_id: envioId, notificacion_id: notificacionId };
+  }
+
+  /** RN-NOT-02: un aviso de noche se encola con el retraso hasta las 07:00 de Lima. */
+  private esperaInicial(origen: OrigenEnvio): number {
+    return origen === 'aviso' ? esperaHastaApertura(this.reloj.ahora()) : 0;
+  }
+
+  /**
+   * Encola un intento. La clave de idempotencia es la del envío y su intento; la espera de la noche
+   * lleva además la hora a la que sale, para no chocar con la entrega que la originó.
+   */
+  private async encolarIntento(carga: CargaEnvio, esperaSegundos: number): Promise<void> {
+    const sufijo =
+      carga.origen === 'aviso' && esperaSegundos > 0
+        ? `:${Math.floor(this.reloj.ahora().getTime() / 1000) + esperaSegundos}`
+        : '';
+    await this.colas.encolar(TEMA_ENVIO, carga, {
+      claveIdempotencia: `${carga.envio_id}:${carga.intento}${sufijo}`,
+      ...(esperaSegundos > 0 ? { retrasoSegundos: esperaSegundos } : {}),
+    });
+  }
+
+  /**
+   * Job de TEMA_ENVIO. Toma el envío solo si sigue `en_cola` y en el intento de la carga: una
+   * segunda entrega del mismo mensaje no lo vuelve a enviar. Si el proceso se cae después de tomarlo,
+   * la cola lo reentrega (metadatos.intento > 1) y se reenvía con la misma clave de idempotencia
+   * del proveedor, que no lo duplica.
+   */
+  async procesar(carga: CargaEnvio, metadatos: MetadatosTrabajo): Promise<void> {
+    const ahora = this.reloj.ahora();
+    const tomado = await this.bd.conSistema(async (tx) => {
+      const envio = await tx.envioMensaje.findUnique({
+        where: { id: carga.envio_id },
+        select: {
+          id: true,
+          estado: true,
+          intentos: true,
+          destino: true,
+          plantilla: { select: { asunto: true, cuerpo: true } },
+          empresa: {
+            select: {
+              estado: true,
+              eliminado_en: true,
+              aseguradora: { select: { dominio: true, nombre_portal: true } },
+            },
+          },
+          usuario: { select: { correo_invalido_en: true } },
+        },
+      });
+      if (envio === null || envio.estado !== 'en_cola') return null;
+      const reentrega = envio.intentos === carga.intento + 1 && metadatos.intento > 1;
+      if (envio.intentos !== carga.intento && !reentrega) return null;
+
+      // RN-ORG-03: la empresa se suspendió con el envío en cola (P-126 #227, punto 4).
+      if (
+        envio.empresa !== null &&
+        (envio.empresa.estado !== 'activa' || envio.empresa.eliminado_en !== null)
+      ) {
+        await tx.envioMensaje.update({
+          where: { id: envio.id },
+          data: { estado: 'cancelado', error: EMPRESA_SUSPENDIDA },
+        });
+        return null;
+      }
+      // P-104 (#202): llegó un rebote permanente con el envío en cola.
+      if (envio.usuario?.correo_invalido_en != null) {
+        await tx.envioMensaje.update({
+          where: { id: envio.id },
+          data: { estado: 'cancelado', error: CORREO_NO_VALIDO },
+        });
+        return null;
+      }
+      // RN-NOT-02: un reintento o un aviso que cae de noche espera a las 07:00.
+      if (carga.origen === 'aviso' && esHorarioNocturno(ahora)) return { esperar: true } as const;
+
+      if (!reentrega) {
+        const r = await tx.envioMensaje.updateMany({
+          where: { id: envio.id, estado: 'en_cola', intentos: carga.intento },
+          data: { intentos: carga.intento + 1 },
+        });
+        if (r.count === 0) return null;
+      }
+      return { envio } as const;
+    });
+    if (tomado === null) return;
+    if ('esperar' in tomado) {
+      await this.encolarIntento(carga, esperaHastaApertura(ahora));
+      return;
+    }
+
+    const { envio } = tomado;
+    const intento = carga.intento + 1;
+    try {
+      const mensaje = armarMensaje(envio.plantilla, carga.variables);
+      const adjuntos = await this.leerAdjuntos(carga.adjuntos);
+      const { id } = await this.correo.enviar({
+        para: [envio.destino],
+        de: remitente(carga.audiencia, envio.empresa?.aseguradora ?? null),
+        ...mensaje,
+        ...(adjuntos.length > 0 ? { adjuntos } : {}),
+        claveIdempotencia: `envio-${envio.id}-${intento}`,
+      });
+      await this.bd.conSistema((tx) =>
+        tx.envioMensaje.updateMany({
+          where: { id: envio.id, estado: 'en_cola' },
+          data: { estado: 'enviado', proveedor_id: id.slice(0, 120), error: null },
+        }),
+      );
+    } catch (error) {
+      await this.registrarFallo(carga, intento, error);
+    }
+  }
+
+  /**
+   * RN-NOT-03: ante un fallo temporal, guarda el error y encola el reintento (1, 5 y 30 min); sin
+   * reintentos o ante un fallo que no se arregla reintentando, el envío queda `fallido`.
+   */
+  private async registrarFallo(carga: CargaEnvio, intento: number, error: unknown): Promise<void> {
+    const texto = textoDeError(error);
+    const temporal = error instanceof ErrorProveedorCorreo && error.temporal;
+    const espera = ESPERAS_REINTENTO_SEGUNDOS[intento - 1];
+    if (temporal && espera !== undefined) {
+      await this.bd.conSistema((tx) =>
+        tx.envioMensaje.updateMany({
+          where: { id: carga.envio_id, estado: 'en_cola' },
+          data: { error: texto },
+        }),
+      );
+      await this.encolarIntento({ ...carga, intento }, espera);
+      return;
+    }
+    this.logger.warn(`El envío ${carga.envio_id} quedó fallido tras ${intento} intento(s).`);
+    await this.bd.conSistema((tx) =>
+      tx.envioMensaje.updateMany({
+        where: { id: carga.envio_id, estado: 'en_cola' },
+        data: { estado: 'fallido', error: texto },
+      }),
+    );
+  }
+
+  private async leerAdjuntos(adjuntos: readonly AdjuntoEnvio[]): Promise<AdjuntoCorreo[]> {
+    const leidos: AdjuntoCorreo[] = [];
+    for (const a of adjuntos) {
+      const contenido = await this.archivos.leer(a.clave_archivo);
+      if (contenido === null) throw new Error(`No existe el adjunto «${a.nombre}».`);
+      leidos.push({ nombre: a.nombre, contenido, tipoContenido: a.tipo_contenido });
+    }
+    return leidos;
+  }
+}
+
+/** Errores de programación de quien envía: se detectan antes de escribir nada. */
+function validarSolicitud(s: SolicitudEnvio): void {
+  if ((s.usuario_id === undefined) === (s.destino === undefined)) {
+    throw new Error('El envío necesita usuario_id o destino, y solo uno de los dos.');
+  }
+  if (s.origen === 'solicitud' && !PLANTILLAS_DE_SOLICITUD.has(s.plantilla)) {
+    // RN-NOT-02: solo los códigos y enlaces de la decisión #32 salen de noche.
+    throw new Error(`La plantilla «${s.plantilla}» no sale de noche: usa origen «aviso».`);
+  }
+  if (s.campana !== undefined) {
+    if (s.usuario_id === undefined) throw new Error('La campana necesita un usuario_id.');
+    if (s.campana.tipo.length > 40 || s.campana.titulo.length > 120) {
+      throw new Error('El tipo admite 40 caracteres y el título 120.');
+    }
+    if (s.campana.enlace !== undefined && !/^\/(?!\/)\S{0,199}$/.test(s.campana.enlace)) {
+      throw new Error('El enlace de la campana es una ruta interna («/…»).');
+    }
+  }
+}

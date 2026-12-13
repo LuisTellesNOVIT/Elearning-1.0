@@ -27,7 +27,9 @@ const PIE = 'Escuela de Prevención FeSeguros · Plataforma operada por NOVIT Le
 
 /**
  * Una plantilla por aviso de la etapa 2, en correo, y las de la etapa 0 que pasan por el servicio de
- * T-24 (#193) con sus textos de hoy. `plantilla_mensaje.clave` es única (03 §4.10): mientras P-113
+ * T-24 (#193) con sus textos de hoy. Son el catálogo de NOVIT: la migración
+ * 20261218000000_plantillas_notificaciones las crea en todo ambiente (la semilla no corre en los
+ * despliegues) y esquema-etapa-2.integracion.test.ts comprueba que coinciden con esta lista. `plantilla_mensaje.clave` es única (03 §4.10): mientras P-113
  * (#212) no la cambie a (clave, canal), la variante de WhatsApp lleva el sufijo `_whatsapp`. Las de
  * WhatsApp quedan inactivas y sin meta_template hasta que NOVIT las apruebe en Meta (#31, RN-NOT-04).
  */
@@ -142,8 +144,10 @@ export const PLANTILLAS: readonly PlantillaSemilla[] = [
     cuerpo: [
       'Recibimos un pedido para restablecer tu contraseña.',
       '',
-      'Usa este enlace para crear una contraseña nueva:',
+      // «Usa este enlace…» o, con cuentas en más de una empresa, «Tienes cuentas…» (decisión #116).
+      '{{indicacion}}',
       '',
+      // Un enlace por línea; con más de una empresa, «Empresa: enlace» (decisión #116).
       '{{enlace}}',
       '',
       'El enlace vence en 1 hora y sirve una sola vez. Si no lo pediste, ignora este correo.',
