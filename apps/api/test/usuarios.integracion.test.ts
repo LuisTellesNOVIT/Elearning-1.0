@@ -926,4 +926,376 @@ describe('HU-A02 · Usuarios, sedes y puestos (#60)', () => {
       ).status,
     ).toBe(403);
   });
+
+  // ── Casos aprobados en #57 (09-casos-de-prueba.md) ─────────────────────────
+
+  const usuarioActivo = async (d: {
+    empresa?: string;
+    email?: string | null;
+    verificado?: boolean;
+    contrasena?: boolean;
+    admin?: boolean;
+  }) => {
+    const u = await bd.usuario.create({
+      data: {
+        empresa_id: d.empresa ?? e.andina,
+        sede_id: d.empresa === undefined || d.empresa === e.andina ? e.sedes.lima : e.sedes.cayma,
+        puesto_id: d.empresa === undefined || d.empresa === e.andina ? e.puestos.soldador : null,
+        tipo_documento: 'dni',
+        nro_documento: nuevoDni(),
+        nombres: 'Juan',
+        apellido_paterno: 'Ramos',
+        email: d.email ?? null,
+        correo_verificado_en: d.verificado === true ? new Date() : null,
+        password_hash:
+          d.contrasena === true ? '$argon2id$v=19$m=65536,t=3,p=4$prueba$prueba' : null,
+        debe_cambiar_password: false,
+        estado: 'activo',
+        origen: 'manual',
+      },
+    });
+    const claves = d.admin === true ? ['admin_empresa', 'trabajador'] : ['trabajador'];
+    for (const clave of claves) {
+      const rol = await bd.rol.findUniqueOrThrow({ where: { clave } });
+      await bd.usuarioRol.create({ data: { usuario_id: u.id, rol_id: rol.id } });
+    }
+    return u.id;
+  };
+
+  it("CP-USR-07: nombres «J», «Juan2», «Juan@» y de 81 letras → 422; «María-José» «D'Angelo» se guarda", async () => {
+    for (const nombres of ['J', 'Juan2', 'Juan@', 'a'.repeat(81)]) {
+      const nro = nuevoDni();
+      const r = await como(e.usuarios.adminAndina).post(
+        '/usuarios',
+        alta({ nro_documento: nro, nombres }),
+      );
+      expect(r.status).toBe(422);
+      expect(campo(r.body, 'nombres')).toBeDefined();
+      expect(await bd.usuario.count({ where: { empresa_id: e.andina, nro_documento: nro } })).toBe(
+        0,
+      );
+    }
+    const ok = await como(e.usuarios.adminAndina).post(
+      '/usuarios',
+      alta({ nombres: 'María-José', apellido_paterno: "D'Angelo" }),
+    );
+    expect(ok.status).toBe(201);
+    expect(ok.body.usuario).toMatchObject({ nombres: 'María-José', apellido_paterno: "D'Angelo" });
+  });
+
+  it('CP-USR-09: reenvío a los 10 minutos → 429 sin correo; pasada la hora sale el correo con enlace de 7 días', async () => {
+    const email = e.correo('reenvio');
+    const creado = await como(e.usuarios.adminAndina).post(
+      '/usuarios',
+      alta({ puesto_id: e.puestos.jefe, email, celular: null }),
+    );
+    const id = creado.body.usuario.id as string;
+    expect(
+      (await como(e.usuarios.adminAndina).post(`/usuarios/${id}/reenviar-invitacion`, {})).status,
+    ).toBe(200);
+    // El reenvío fue hace 10 minutos.
+    await bd.tokenAcceso.updateMany({
+      where: { usuario_id: id, emitido_por: { not: null } },
+      data: { creado_en: new Date(Date.now() - 10 * 60_000) },
+    });
+    await colas.esperarVacia();
+    const correosAntes = correo.enviados.filter((m) => m.para.includes(email)).length;
+    const primera = await como(e.usuarios.adminAndina).post(
+      `/usuarios/${id}/reenviar-invitacion`,
+      {},
+    );
+    expect(primera.status).toBe(429);
+    expect(Number(primera.headers['retry-after'])).toBeGreaterThan(49 * 60);
+    expect(Number(primera.headers['retry-after'])).toBeLessThanOrEqual(50 * 60);
+    await colas.esperarVacia();
+    expect(correo.enviados.filter((m) => m.para.includes(email))).toHaveLength(correosAntes);
+
+    // Ya pasó una hora del último reenvío.
+    await bd.tokenAcceso.updateMany({
+      where: { usuario_id: id, emitido_por: { not: null } },
+      data: { creado_en: new Date(Date.now() - 61 * 60_000) },
+    });
+    const segunda = await como(e.usuarios.adminAndina).post(
+      `/usuarios/${id}/reenviar-invitacion`,
+      {},
+    );
+    expect(segunda.status).toBe(200);
+    expect(segunda.body.enviada_por_correo).toBe(true);
+    const dias = (new Date(segunda.body.expira_en).getTime() - Date.now()) / 86_400_000;
+    expect(dias).toBeGreaterThan(6.99);
+    await colas.esperarVacia();
+    expect(correo.enviados.filter((m) => m.para.includes(email))).toHaveLength(correosAntes + 1);
+  });
+
+  it('CP-USR-10: María no cambia su propio rol ni se desactiva (403) y conserva su rol y su estado', async () => {
+    const rol = await como(e.usuarios.adminAndina).patch(`/usuarios/${e.usuarios.adminAndina}`, {
+      roles: [{ clave: 'trabajador' }],
+    });
+    const baja = await como(e.usuarios.adminAndina).post(
+      `/usuarios/${e.usuarios.adminAndina}/desactivar`,
+    );
+    for (const r of [rol, baja]) {
+      expect(r.status).toBe(403);
+      expect(r.body.error.mensaje).toBe('No puedes cambiar tu propio acceso.');
+    }
+    const maria = await bd.usuario.findUniqueOrThrow({
+      where: { id: e.usuarios.adminAndina },
+      include: { roles: { include: { rol: true } } },
+    });
+    expect(maria.estado).toBe('activo');
+    expect(maria.roles.map((r) => r.rol.clave).sort()).toEqual(['admin_empresa', 'trabajador']);
+  });
+
+  it('CP-USR-11: CSV rechazado; de 5 filas solo se crea la correcta, 4 van al Excel de errores y no se crean sedes ni puestos', async () => {
+    const csv = await como(e.usuarios.adminAndina).subir(
+      '/usuarios/importaciones',
+      Buffer.from('Tipo de documento,Número de documento\nDNI,41671946\n'),
+      'usuarios.csv',
+    );
+    expect(csv.status).toBe(422);
+    const sedesAntes = await bd.sede.count({ where: { empresa_id: e.andina } });
+    const puestosAntes = await bd.puesto.count({ where: { empresa_id: e.andina } });
+    const correcto = nuevoDni();
+    const filas = [
+      [
+        'DNI',
+        correcto,
+        'Lucía',
+        'Huamán',
+        '',
+        '987001001',
+        '',
+        'Planta Lima',
+        '',
+        'Soldador',
+        'No',
+      ],
+      [
+        'DNI',
+        nuevoDni(),
+        'Mario',
+        'Chávez',
+        '',
+        '987001002',
+        '',
+        'Planta Trujillo',
+        '',
+        'Soldador',
+        'No',
+      ],
+      [
+        'DNI',
+        nuevoDni(),
+        'Nora',
+        'Vilca',
+        '',
+        '987001003',
+        '',
+        'Planta Lima',
+        '',
+        'Electricista',
+        'No',
+      ],
+      [
+        'DNI',
+        nuevoDni(),
+        'Óscar',
+        'Pérez',
+        '',
+        '987001004',
+        '',
+        'Planta Lima',
+        '',
+        'Gerente General',
+        'No',
+      ],
+      ['DNI', nuevoDni(), 'Pilar', 'Rojas', '', '', '', 'Planta Lima', '', 'Soldador', 'No'],
+    ];
+    const subida = await como(e.usuarios.adminAndina).subir(
+      '/usuarios/importaciones',
+      await generarLibroUsuarios(filas),
+      'usuarios.xlsx',
+    );
+    expect(subida.status).toBe(202);
+    const r = await esperarImportacion(e.usuarios.adminAndina, subida.body.id);
+    expect(r).toMatchObject({ creados: 1, con_error: 4 });
+    expect(r.filas.filter((f) => f.estado === 'error').map((f) => f.fila)).toEqual([3, 4, 5, 6]);
+    expect(r.filas.find((f) => f.fila === 6)?.errores).toEqual([
+      { campo: 'celular', mensaje: 'Ingresa un celular de 9 dígitos que empiece con 9.' },
+    ]);
+    const creado = await bd.usuario.findFirstOrThrow({
+      where: { empresa_id: e.andina, nro_documento: correcto },
+      include: { roles: { include: { rol: true } } },
+    });
+    expect(creado.roles.map((x) => x.rol.clave)).toEqual(['trabajador']);
+    expect(creado).toMatchObject({ estado: 'invitado', origen: 'importacion' });
+    expect(await bd.sede.count({ where: { empresa_id: e.andina } })).toBe(sedesAntes);
+    expect(await bd.puesto.count({ where: { empresa_id: e.andina } })).toBe(puestosAntes);
+    expect(r.url_errores).not.toBeNull();
+  });
+
+  it('CP-USR-13: el admin asigna supervisor y admin (auditado), no roles de aseguradora; otra empresa 404; siempre queda un admin', async () => {
+    const pedro = await usuarioActivo({
+      email: e.correo('pedro.admin'),
+      verificado: true,
+      admin: true,
+    });
+    const maria = await usuarioActivo({
+      email: e.correo('maria.admin'),
+      verificado: true,
+      admin: true,
+    });
+    const usuario = await usuarioActivo({
+      email: e.correo('usuario.verificado'),
+      verificado: true,
+    });
+    const supervisor = await como(maria).patch(`/usuarios/${usuario}`, {
+      roles: [{ clave: 'trabajador' }, { clave: 'supervisor', sede_id: e.sedes.lima }],
+    });
+    expect(supervisor.status).toBe(200);
+    const admin = await como(maria).patch(`/usuarios/${usuario}`, {
+      roles: [{ clave: 'trabajador' }, { clave: 'admin_empresa' }],
+    });
+    expect(admin.status).toBe(200);
+    expect(
+      await bd.registroAuditoria.count({
+        where: { entidad_id: usuario, accion: 'usuario.cambiar_rol' },
+      }),
+    ).toBe(2);
+    for (const clave of ['admin_aseguradora', 'superadmin']) {
+      const r = await como(maria).patch(`/usuarios/${usuario}`, { roles: [{ clave }] });
+      expect(r.status).toBe(403);
+    }
+    const ajeno = await como(maria).patch(`/usuarios/${e.usuarios.joseArequipa}`, {
+      roles: [{ clave: 'trabajador' }, { clave: 'admin_empresa' }],
+    });
+    expect(ajeno.status).toBe(404);
+    expect(ajeno.body.error.codigo).toBe('NO_ENCONTRADO');
+
+    // Deja solo a María y Pedro como admins activos de una empresa nueva para la carrera.
+    const empresa = (
+      await bd.empresa.create({
+        data: {
+          aseguradora_id: e.feseguros,
+          razon_social: 'Transportes Andinos S.A.C.',
+          ruc: `20${String(Math.floor(Math.random() * 1e9)).padStart(9, '0')}`,
+          rubro: 'mineria',
+          origen: 'manual',
+          estado: 'activa',
+        },
+      })
+    ).id;
+    await bd.usuario.updateMany({
+      where: { id: { in: [maria, pedro] } },
+      data: { empresa_id: empresa, sede_id: null, puesto_id: null },
+    });
+    const [a, b] = await Promise.all([
+      como(maria).patch(`/usuarios/${pedro}`, { roles: [{ clave: 'trabajador' }] }),
+      como(pedro).patch(`/usuarios/${maria}`, { roles: [{ clave: 'trabajador' }] }),
+    ]);
+    expect([a.status, b.status].sort()).toEqual([200, 409]);
+    expect(
+      await bd.usuario.count({
+        where: {
+          empresa_id: empresa,
+          estado: 'activo',
+          roles: { some: { rol: { clave: 'admin_empresa' } } },
+        },
+      }),
+    ).toBe(1);
+  });
+
+  it('CP-USR-14: el rol supervisor exige correo verificado y sede', async () => {
+    const id = await usuarioActivo({});
+    const sinCorreo = await como(e.usuarios.adminAndina).patch(`/usuarios/${id}`, {
+      roles: [{ clave: 'trabajador' }, { clave: 'supervisor', sede_id: e.sedes.lima }],
+    });
+    expect(sinCorreo.status).toBe(422);
+    await bd.usuario.update({
+      where: { id },
+      data: { email: e.correo('juan.ramos'), correo_verificado_en: new Date() },
+    });
+    const sinSede = await como(e.usuarios.adminAndina).patch(`/usuarios/${id}`, {
+      roles: [{ clave: 'trabajador' }, { clave: 'supervisor' }],
+    });
+    expect(sinSede.status).toBe(422);
+    expect(campo(sinSede.body, 'roles')).toBe('Elige la sede del supervisor.');
+    const ok = await como(e.usuarios.adminAndina).patch(`/usuarios/${id}`, {
+      roles: [{ clave: 'trabajador' }, { clave: 'supervisor', sede_id: e.sedes.lima }],
+    });
+    expect(ok.status).toBe(200);
+    expect(ok.body.roles).toEqual(
+      expect.arrayContaining([
+        { clave: 'supervisor', sede_id: e.sedes.lima, aprueba_activacion: false },
+      ]),
+    );
+  });
+
+  it('CP-USR-15: con un usuario con contraseña y correo jose.ramos, otro con JOSE.RAMOS responde 409 y no se crea', async () => {
+    const email = e.correo('jose.ramos');
+    await usuarioActivo({ email, verificado: true, contrasena: true });
+    const nro = nuevoDni();
+    const r = await como(e.usuarios.adminAndina).post(
+      '/usuarios',
+      alta({ nro_documento: nro, puesto_id: e.puestos.jefe, email: email.toUpperCase() }),
+    );
+    expect(r.status).toBe(409);
+    expect(await bd.usuario.count({ where: { empresa_id: e.andina, nro_documento: nro } })).toBe(0);
+  });
+
+  it('CP-USR-17: la importación guarda el consentimiento de WhatsApp y solo envía la invitación por correo', async () => {
+    const si = nuevoDni();
+    const no = nuevoDni();
+    const filas = [
+      [
+        'DNI',
+        si,
+        'Raquel',
+        'Soto',
+        '',
+        '987001005',
+        e.correo('raquel.soto'),
+        'Planta Lima',
+        '',
+        'Soldador',
+        'Sí',
+      ],
+      [
+        'DNI',
+        no,
+        'Samuel',
+        'Tello',
+        '',
+        '987001006',
+        e.correo('samuel.tello'),
+        'Planta Lima',
+        '',
+        'Soldador',
+        'No',
+      ],
+    ];
+    const subida = await como(e.usuarios.adminAndina).subir(
+      '/usuarios/importaciones',
+      await generarLibroUsuarios(filas),
+      'whatsapp.xlsx',
+    );
+    const r = await esperarImportacion(e.usuarios.adminAndina, subida.body.id);
+    expect(r.creados).toBe(2);
+    const conSi = await bd.usuario.findFirstOrThrow({
+      where: { empresa_id: e.andina, nro_documento: si },
+    });
+    const conNo = await bd.usuario.findFirstOrThrow({
+      where: { empresa_id: e.andina, nro_documento: no },
+    });
+    expect(conSi.acepta_whatsapp).toBe(true);
+    expect(conSi.fecha_aceptacion_whatsapp).not.toBeNull();
+    expect(conSi.whatsapp_registrado_por).toBe(e.usuarios.adminAndina);
+    expect(conNo.acepta_whatsapp).toBe(false);
+    expect(conNo.fecha_aceptacion_whatsapp).toBeNull();
+    for (const email of [e.correo('raquel.soto'), e.correo('samuel.tello')]) {
+      expect(correo.enviados.filter((m) => m.para.includes(email))).toHaveLength(1);
+    }
+    // No sale ningún WhatsApp: la etapa 0 no tiene canal de WhatsApp (decisiones #3 y #12); la
+    // bitácora de envíos (notificacion) llega con el módulo de notificaciones.
+  });
 });
