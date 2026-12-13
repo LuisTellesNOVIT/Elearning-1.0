@@ -138,6 +138,37 @@ describe('Configuración HTTP global', () => {
     expect(JSON.stringify(error.mock.calls)).toContain(cuerpo.error.request_id);
   });
 
+  it('cada respuesta lleva X-Request-Id y el 500 usa el mismo request_id (#55)', async () => {
+    vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+    const salud = await request(servidor).get('/v1/salud').expect(200);
+    expect(salud.headers['x-request-id']).toMatch(/^[0-9a-f-]{36}$/);
+
+    const r = await request(servidor)
+      .get('/v1/sonda/falla')
+      .set('X-Request-Id', 'web-prueba-55')
+      .expect(500);
+    expect(r.headers['x-request-id']).toBe('web-prueba-55');
+    expect(r.body).toMatchObject({ error: { request_id: 'web-prueba-55' } });
+  });
+
+  it('registra cada solicitud con su request_id y sin la consulta (#55)', async () => {
+    const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+    await request(servidor)
+      .get('/v1/salud?token=secreto-123')
+      .set('X-Request-Id', 'acceso-55')
+      .expect(200);
+    // La línea se escribe al terminar la respuesta.
+    await vi.waitFor(() => {
+      expect(log).toHaveBeenCalledWith(expect.stringMatching(/^GET \/v1\/salud 200 \d+ ms$/));
+    });
+    expect(JSON.stringify(log.mock.calls)).not.toContain('secreto-123');
+  });
+
+  it('CORS deja leer X-Request-Id a la web (#55)', async () => {
+    const r = await request(servidor).get('/v1/salud').set('Origin', 'https://web.novit.test');
+    expect(String(r.headers['access-control-expose-headers'])).toContain('X-Request-Id');
+  });
+
   it('un charset desconocido responde 415 sin registrar un error', async () => {
     const error = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
     const r = await request(servidor)
