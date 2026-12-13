@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 import { defineBddConfig } from 'playwright-bdd';
-import { CARPETA_FEATURES } from './casos/rutas.js';
+import { CARPETA_CORREOS, CARPETA_FEATURES } from './casos/rutas.js';
 
 const URL_WEB = process.env.E2E_URL_WEB ?? 'http://localhost:3000';
 const URL_API = process.env.E2E_URL_API ?? 'http://localhost:4000';
@@ -53,9 +53,16 @@ export default defineConfig({
       env: {
         APP_ENTORNO: 'local',
         API_PUERTO: new URL(URL_API).port,
+        // Las URL firmadas del Excel de errores (#60) apuntan a esta API.
+        API_URL_PUBLICA: URL_API,
         COLAS_DRIVER: 'local',
         ARCHIVOS_DRIVER: 'local',
         CORREO_DRIVER: 'local',
+        // Casos de HU-A02 (#60): la base de pruebas, la sesión por cabecera mientras no exista el
+        // inicio de sesión (#59) y una carpeta de correos que leen los pasos.
+        ...(process.env.DATABASE_URL ? { DATABASE_URL: process.env.DATABASE_URL } : {}),
+        SESION_PRUEBAS: 'habilitada',
+        CORREO_LOCAL_DIRECTORIO: CARPETA_CORREOS,
       },
     },
     {
