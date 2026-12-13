@@ -38,7 +38,7 @@ describe('Consumidor de Vercel Queues (#141)', () => {
     const { cliente, manejador } = clienteFalso();
     const procesar = vi.fn(() => Promise.resolve());
     crearConsumidorVercel('usuarios-invitacion', {
-      cliente,
+      clienteColas: cliente,
       obtenerColas: () => Promise.resolve({ procesar }),
     });
     const carga = { email: 'rosa.quispe@andina.pe', nombres: 'Rosa' };
@@ -54,7 +54,7 @@ describe('Consumidor de Vercel Queues (#141)', () => {
     const { cliente, manejador } = clienteFalso();
     const procesar = vi.fn(() => Promise.resolve());
     crearConsumidorVercel('usuarios-invitacion', {
-      cliente,
+      clienteColas: cliente,
       obtenerColas: () => Promise.resolve({ procesar }),
     });
     await expect(
@@ -66,7 +66,7 @@ describe('Consumidor de Vercel Queues (#141)', () => {
   it('si el procesador falla, el error sube para que Vercel reintente', async () => {
     const { cliente, manejador } = clienteFalso();
     crearConsumidorVercel('usuarios-importacion', {
-      cliente,
+      clienteColas: cliente,
       obtenerColas: () => Promise.resolve({ procesar: () => Promise.reject(new Error('caído')) }),
     });
     await expect(
@@ -75,9 +75,9 @@ describe('Consumidor de Vercel Queues (#141)', () => {
   });
 
   it('no crea consumidores para temas sin ruta de entrega', () => {
-    expect(() => crearConsumidorVercel('certificados-emision', clienteFalso())).toThrow(
-      /no está en CONSUMIDORES_VERCEL/,
-    );
+    expect(() =>
+      crearConsumidorVercel('certificados-emision', { clienteColas: clienteFalso().cliente }),
+    ).toThrow(/no está en CONSUMIDORES_VERCEL/);
   });
 
   it('adaptarANode pasa método, encabezados y cuerpo crudo, y devuelve estado y cuerpo', async () => {
@@ -106,7 +106,7 @@ describe('Consumidor de Vercel Queues (#141)', () => {
   it('con el SDK real, una entrega mal formada responde 400 sin llamar al procesador', async () => {
     const procesar = vi.fn(() => Promise.resolve());
     const manejador = crearConsumidorVercel('usuarios-invitacion', {
-      cliente: new QueueClient({ token: 'token-de-prueba', region: 'iad1' }),
+      clienteColas: new QueueClient({ token: 'token-de-prueba', region: 'iad1' }),
       obtenerColas: () => Promise.resolve({ procesar }),
     });
     const servidor = createServer((req, res) => {

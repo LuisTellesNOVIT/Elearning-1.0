@@ -28,7 +28,7 @@ export type ManejadorWeb = (solicitud: Request) => Promise<Response>;
 export type ManejadorNode = (req: IncomingMessage, res: ServerResponse) => Promise<void>;
 
 export interface DependenciasConsumidor {
-  cliente?: Pick<QueueClient, 'handleCallback'>;
+  clienteColas?: Pick<QueueClient, 'handleCallback'>;
   obtenerColas?: () => Promise<Pick<ColasVercel, 'procesar'>>;
 }
 
@@ -39,7 +39,7 @@ export function crearConsumidorVercel(
   if (!TEMAS_CON_RUTA_DE_ENTREGA.has(tema)) {
     throw new Error(`El tema «${tema}» no está en CONSUMIDORES_VERCEL.`);
   }
-  const cliente = dependencias.cliente ?? new QueueClient();
+  const clienteColas = dependencias.clienteColas ?? new QueueClient();
   const obtenerColas = dependencias.obtenerColas ?? colasDeLaApi();
   const manejador: MessageHandler = async (mensaje, metadatos) => {
     if (metadatos.topicName !== tema) {
@@ -56,7 +56,7 @@ export function crearConsumidorVercel(
   };
   // La versión Web del SDK lee el cuerpo crudo y lo deserializa; la de Node espera el cuerpo ya
   // interpretado y `res.status().json()` de Express, que la función de Vercel no trae.
-  return adaptarANode(cliente.handleCallback(manejador));
+  return adaptarANode(clienteColas.handleCallback(manejador));
 }
 
 /** Contexto de la API, creado al primer mensaje y reutilizado por la instancia. */

@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ColasMemoria } from '../infraestructura/colas/colas-memoria.js';
 import type { Procesador, ServicioColas } from '../infraestructura/colas/servicio-colas.js';
-import type { PrismaClient } from '@novit/db';
+import { CONTEXTO_SISTEMA, ejecutarConAlcance, type PrismaClient } from '@novit/db';
+import type { BaseAuditoria } from './auditoria.service.js';
 import {
   DepuracionAuditoriaTarea,
   siguienteDepuracion,
@@ -13,6 +14,14 @@ import {
 // packages/db/src/auditoria.integracion.test.ts.
 
 const HORA = 3600 * 1000;
+
+/** `BaseDatos` sobre el cliente falso, con el mismo `ejecutarConAlcance` que la real. */
+function baseFalsa(cliente: PrismaClient): BaseAuditoria {
+  return {
+    conContexto: (contexto, trabajo) => ejecutarConAlcance(cliente, contexto, trabajo),
+    conSistema: (trabajo) => ejecutarConAlcance(cliente, CONTEXTO_SISTEMA, trabajo),
+  };
+}
 const DIA = 24 * HORA;
 
 describe('RN-SEG-12 · hora de la depuración', () => {
@@ -71,7 +80,7 @@ describe('RN-SEG-12 · job diario de depuración en la cola en memoria', () => {
       Promise.resolve([{ eliminados: 4 }]),
     );
     const encolar = vi.spyOn(colas, 'encolar');
-    const tarea = new DepuracionAuditoriaTarea(colas, { cliente });
+    const tarea = new DepuracionAuditoriaTarea(colas, baseFalsa(cliente));
     await tarea.onModuleInit();
 
     expect(encolar).toHaveBeenLastCalledWith(
@@ -109,7 +118,7 @@ describe('RN-SEG-12 · job diario de depuración en la cola en memoria', () => {
         ? Promise.reject(new Error('sin conexión'))
         : Promise.resolve([{ eliminados: 1 }]);
     });
-    const tarea = new DepuracionAuditoriaTarea(colas, { cliente });
+    const tarea = new DepuracionAuditoriaTarea(colas, baseFalsa(cliente));
     await tarea.onModuleInit();
 
     await vi.advanceTimersByTimeAsync(HORA);
@@ -152,7 +161,7 @@ describe('RN-SEG-12 · en Vercel la depuración la dispara la programación de v
         procesadores.set(tema, p as Procesador<unknown>);
       },
     };
-    const tarea = new DepuracionAuditoriaTarea(colas, { cliente });
+    const tarea = new DepuracionAuditoriaTarea(colas, baseFalsa(cliente));
     await tarea.onModuleInit();
     expect(encolar).not.toHaveBeenCalled();
 

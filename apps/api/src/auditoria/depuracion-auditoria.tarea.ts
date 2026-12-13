@@ -1,12 +1,8 @@
 import { Inject, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
-import {
-  CONTEXTO_SISTEMA,
-  depurarRegistroAuditoria,
-  ejecutarConAlcance,
-  PLAZO_CONSERVACION_AUDITORIA_ANOS,
-} from '@novit/db';
+import { depurarRegistroAuditoria, PLAZO_CONSERVACION_AUDITORIA_ANOS } from '@novit/db';
 import { SERVICIO_COLAS, type ServicioColas } from '../infraestructura/colas/servicio-colas.js';
-import { CLIENTE_AUDITORIA, type FuenteClienteAuditoria } from './auditoria.service.js';
+import { BaseDatos } from '../base-datos/base-datos.js';
+import type { BaseAuditoria } from './auditoria.service.js';
 
 /** Tema de la cola del job diario de depuración de la auditoría (RN-SEG-12, #102). */
 export const TEMA_DEPURACION_AUDITORIA = 'auditoria-depuracion';
@@ -52,7 +48,7 @@ export class DepuracionAuditoriaTarea implements OnModuleInit {
 
   constructor(
     @Inject(SERVICIO_COLAS) private readonly colas: ServicioColas,
-    @Inject(CLIENTE_AUDITORIA) private readonly fuente: FuenteClienteAuditoria,
+    @Inject(BaseDatos) private readonly bd: BaseAuditoria,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -80,9 +76,7 @@ export class DepuracionAuditoriaTarea implements OnModuleInit {
   private async depurar(): Promise<number> {
     // Contexto de sistema (#52): novit_app no puede borrar en registro_auditoria; la función
     // depurar_registro_auditoria() lo hace con los permisos del dueño y solo en este contexto.
-    const eliminados = await ejecutarConAlcance(this.fuente.cliente, CONTEXTO_SISTEMA, (tx) =>
-      depurarRegistroAuditoria(tx),
-    );
+    const eliminados = await this.bd.conSistema((tx) => depurarRegistroAuditoria(tx));
     this.logger.log(
       `Depuración de auditoría: ${eliminados} registros con más de ${PLAZO_CONSERVACION_AUDITORIA_ANOS} años eliminados.`,
     );
