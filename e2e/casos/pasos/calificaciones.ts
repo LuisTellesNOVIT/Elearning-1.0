@@ -19,6 +19,7 @@ import {
   credencialesDe,
 } from '../datos.js';
 import { api, iniciarSesionEnNavegador, type RespuestaApi, tokenDe } from '../datos-acceso.js';
+import { certificarEn, sumarMeses } from '../datos-certificados.js';
 import { crearCategoria, crearCurso } from '../datos-cursos.js';
 import {
   enviar,
@@ -28,6 +29,7 @@ import {
   matricularCompleto,
   prepararRendicion,
   type Rendicion,
+  rendir,
   responder,
   trabajadorDe,
 } from '../datos-evaluacion.js';
@@ -89,6 +91,7 @@ interface Estado {
   nombre?: string;
   alcances?: Alcances;
   cursoId?: string;
+  recertificacion?: EstadoRecertificacion;
 }
 
 const estado = (mundo: Mundo): Estado => mundo;
@@ -859,3 +862,216 @@ Entonces(exacto('El promedio general es 14.1'), async ({ page }) => {
   await expect(kpi(page, 'Promedio general').locator('strong')).toHaveText('14.1');
   await expect(kpi(page, 'Promedio general')).toContainText('de 20 · 5 evaluaciones');
 });
+
+// ── CP-CAL-09 · Una fila por trabajador y curso con recertificación (P-96) ────
+//
+// Con datos propios (#95 B7): el escenario cambia la recertificación de David y CP-CAL-01 a 05 leen
+// la semilla en paralelo. La empresa del escenario reproduce lo que importa de la semilla: David
+// Pari con RCP por vencer y su recertificación al 40 %, y 247 calificaciones en total.
+
+interface EstadoRecertificacion {
+  andina: Andina;
+  david: Rendicion;
+  dni: string;
+  anterior: string;
+  recert: string;
+  antes?: { excel: Map<string, string[][]>; filas: number; vista: string };
+  despues?: { excel: Map<string, string[][]>; filas: number };
+}
+
+const recertificacion = (mundo: Mundo): EstadoRecertificacion =>
+  exigir(estado(mundo).recertificacion, 'el escenario de David');
+
+/** Abre Calificaciones como la admin y baja el Excel completo. */
+async function abrirYExportar(page: Page, e: EstadoRecertificacion) {
+  await abrir(page, e.andina.maria);
+  const { archivo } = await descargar(page, /^⬇ Exportar Excel · todas las calificaciones/);
+  const hoja = await hojaDe(archivo);
+  return { excel: await filasExcel(archivo), filas: hoja.rowCount - 5 };
+}
+
+Dado(
+  exacto(
+    'David Pari con RCP por vencer (nota 15.0, 1 intento) y su matrícula de recertificación en_curso al 40 %',
+  ),
+  async ({ mundo }) => {
+    const andina = await crearAndina();
+    const david = await prepararRendicion(andina, {
+      titulo: 'Primeros auxilios y RCP',
+      nombres: 'David',
+      paterno: 'Pari',
+    });
+    await bd().matricula.update({
+      where: { id: david.matricula },
+      data: { estado: 'aprobado', avance_pct: 100, nota_final: 15, intentos_usados: 1 },
+    });
+    const hoy = new Date(`${new Date(Date.now() - 5 * HORA).toISOString().slice(0, 10)}T00:00:00Z`);
+    const vence = new Date(hoy.getTime() + 10 * 24 * HORA);
+    const anterior = await certificarEn(david.matricula, {
+      estado: 'por_vencer',
+      emitido: sumarMeses(vence, -12),
+      vence,
+      nota: 15,
+    });
+    const recert = await bd().matricula.create({
+      data: {
+        empresa_id: andina.empresa,
+        usuario_id: david.usuario,
+        curso_id: david.curso,
+        origen: 'recertificacion',
+        estado: 'en_curso',
+        avance_pct: 40,
+        nota_minima: 14,
+        version_curso: 1,
+      },
+    });
+    await bd().recertificacion.create({
+      data: {
+        certificado_anterior_id: anterior.id,
+        matricula_nueva_id: recert.id,
+        generada_en: new Date(),
+      },
+    });
+    // 246 calificaciones más (82 trabajadores × 3 cursos): 247 con la de David, como la semilla.
+    const cursos: string[] = [];
+    const categoria = await crearCategoria(`Recertificación ${correoUnico('c').slice(0, 8)}`);
+    for (const titulo of ['Uso correcto de EPP', 'Trabajos en altura', 'Prevención de incendios']) {
+      cursos.push(
+        (
+          await crearCurso({
+            titulo,
+            categoria: categoria.id,
+            empresa: andina.empresa,
+            lecciones: 1,
+          })
+        ).id,
+      );
+    }
+    const base = 50_000_000 + Math.floor(Math.random() * 40_000_000);
+    const usuarios = Array.from({ length: 82 }, (_, k) => ({
+      id: randomUUID(),
+      empresa_id: andina.empresa,
+      sede_id: andina.sedes.lima,
+      tipo_documento: 'dni' as const,
+      nro_documento: String(base + k),
+      nombres: 'Trabajador',
+      apellido_paterno: `Número ${k + 1}`,
+      estado: 'activo' as const,
+      origen: 'manual' as const,
+      debe_cambiar_password: false,
+    }));
+    await bd().usuario.createMany({ data: usuarios });
+    await bd().matricula.createMany({
+      data: usuarios.flatMap((u) =>
+        cursos.map((curso) => ({
+          empresa_id: andina.empresa,
+          usuario_id: u.id,
+          curso_id: curso,
+          origen: 'admin' as const,
+          estado: 'no_iniciado' as const,
+          nota_minima: 14,
+          version_curso: 1,
+        })),
+      ),
+    });
+    const { nro_documento } = await bd().usuario.findUniqueOrThrow({
+      where: { id: david.usuario },
+    });
+    estado(mundo).recertificacion = {
+      andina,
+      david,
+      dni: nro_documento,
+      anterior: anterior.codigo,
+      recert: recert.id,
+    };
+  },
+);
+
+Cuando(exacto('La admin abre Calificaciones y exporta el Excel'), async ({ page, mundo }) => {
+  const e = recertificacion(mundo);
+  const { excel, filas } = await abrirYExportar(page, e);
+  // La vista por trabajador, con la fila de David expandida.
+  const fila = page
+    .getByRole('list', { name: 'Trabajadores' })
+    .getByRole('button', { expanded: false })
+    .filter({ hasText: 'David Pari' });
+  await fila.click();
+  const vista = page.getByText(/^Recertificación: /);
+  await expect(vista).toBeVisible();
+  e.antes = { excel, filas, vista: (await vista.textContent()) ?? '' };
+});
+
+Cuando(exacto('David aprueba la recertificación con 18.0'), async ({ mundo }) => {
+  const e = recertificacion(mundo);
+  // Termina las lecciones (RN-PRO-05) y aprueba con 9 de 10: nota 18.0.
+  await bd().matricula.update({
+    where: { id: e.recert },
+    data: { estado: 'completado', avance_pct: 100 },
+  });
+  const r = await rendir({ ...e.david, matricula: e.recert }, 9);
+  expect(r.resultado).toMatchObject({ aprobado: true, nota: 18 });
+});
+
+Cuando(exacto('La admin vuelve a abrir Calificaciones'), async ({ page, mundo }) => {
+  const e = recertificacion(mundo);
+  await page.context().clearCookies();
+  e.despues = await abrirYExportar(page, e);
+});
+
+Entonces(
+  exacto(
+    'Hay una sola fila de David en RCP: «Por vencer», avance 100 %, nota 15.0, 1 intento y el certificado anterior',
+  ),
+  ({ mundo }) => {
+    const e = recertificacion(mundo);
+    const filas = exigir(e.antes, 'la primera apertura').excel.get(e.dni) ?? [];
+    expect(filas).toHaveLength(1);
+    const [fila] = filas;
+    const col = (nombre: string) => fila?.[COLUMNAS.indexOf(nombre)];
+    expect(col('Curso')).toMatch(/^Primeros auxilios y RCP/);
+    expect(col('Estado')).toBe('Por vencer');
+    // El Excel guarda el avance como fracción con formato de porcentaje: 1 = 100 %.
+    expect(Number(col('Avance %'))).toBe(1);
+    // Número con formato «0.0» en el Excel.
+    expect(Number(col('Nota final (0-20)'))).toBe(15);
+    expect(Number(col('Intentos'))).toBe(1);
+    expect(col('Certificado')).toBe(e.anterior);
+  },
+);
+
+Entonces(
+  exacto('La vista por trabajador muestra «Recertificación: En curso · 40 %»'),
+  ({ mundo }) => {
+    expect(exigir(recertificacion(mundo).antes, 'la primera apertura').vista.trim()).toBe(
+      'Recertificación: En curso · 40 %',
+    );
+  },
+);
+
+Entonces(exacto('El Excel sigue con 247 filas'), ({ mundo }) => {
+  const e = recertificacion(mundo);
+  expect(exigir(e.antes, 'la primera apertura').filas).toBe(247);
+  expect(exigir(e.despues, 'la segunda apertura').filas).toBe(247);
+});
+
+Entonces(
+  exacto('Después de aprobar, la fila muestra «Aprobado», nota 18.0 y el certificado nuevo'),
+  async ({ mundo }) => {
+    const e = recertificacion(mundo);
+    const nuevo = await bd().certificado.findUniqueOrThrow({ where: { matricula_id: e.recert } });
+    const filas = exigir(e.despues, 'la segunda apertura').excel.get(e.dni) ?? [];
+    expect(filas).toHaveLength(1);
+    const [fila] = filas;
+    const col = (nombre: string) => fila?.[COLUMNAS.indexOf(nombre)];
+    expect(col('Estado')).toBe('Aprobado');
+    expect(Number(col('Nota final (0-20)'))).toBe(18);
+    expect(col('Certificado')).toBe(nuevo.codigo);
+    expect(nuevo.codigo).not.toBe(e.anterior);
+    // Las 246 calificaciones de relleno no se quedan en la base: los consolidados de otros
+    // escenarios las leerían (como CP-CAL-06).
+    await bd().matricula.deleteMany({
+      where: { empresa_id: e.andina.empresa, usuario: { email: null } },
+    });
+    await bd().usuario.deleteMany({ where: { empresa_id: e.andina.empresa, email: null } });
+  },
+);

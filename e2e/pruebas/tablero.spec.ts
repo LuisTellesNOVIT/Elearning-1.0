@@ -14,8 +14,8 @@ import {
   valorIndicador,
 } from '../casos/datos-reportes.js';
 
-// HU-A01 (#71): Tablero en escritorio y en 360 px. Cubre el caso propuesto CP-REP-06 (P-108 #206,
-// pendiente de aprobación de NOVIT; al aprobarse pasa a reportes.feature) con la propuesta de P-99
+// HU-A01 (#71): Tablero en escritorio y en 360 px. CP-REP-06 (aprobado en P-108 #206) está en la
+// suite CP (casos/pasos/reportes.ts, T-30 #245); aquí se prueba su pantalla, con la propuesta de P-99
 // (#197): el admin de aseguradora y el superadmin usan la API; la pantalla es del admin de empresa y
 // del supervisor. WCAG 2.1 AA: los gráficos son barras con nombre y valor accesibles y texto visible.
 
@@ -42,7 +42,7 @@ interface TableroApi {
 test.describe('Tablero (HU-A01 #71)', () => {
   test.skip(!process.env.DATABASE_URL, 'Necesita DATABASE_URL con la base de pruebas.');
 
-  test('CP-REP-06 (propuesto): cada rol ve el Tablero de su alcance', async ({ page }) => {
+  test('CP-REP-06: cada rol ve el Tablero de su alcance', async ({ page }) => {
     const andina = await crearAndina();
     const empresa = andina.empresa;
     const lima = andina.sedes.lima;
@@ -158,9 +158,7 @@ test.describe('Tablero (HU-A01 #71)', () => {
     expect((otra.cuerpo.error as { codigo: string }).codigo).toBe('NO_ENCONTRADO');
   });
 
-  test('CP-REP-06 (propuesto): con la semilla, la admin de Empresa Andina ve sus 4 sedes', async ({
-    page,
-  }) => {
+  test('CP-REP-06: con la semilla, la admin de Empresa Andina ve sus 4 sedes', async ({ page }) => {
     const semilla = await bd().empresa.findUnique({ where: { ruc: '20512345671' } });
     test.skip(semilla === null, 'La base no tiene la semilla de Empresa Andina (#54).');
     const admin = await cuenta(semilla?.id ?? '', 'Lucía', [{ clave: 'admin_empresa' }]);

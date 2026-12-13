@@ -914,8 +914,10 @@ Entonces('Al retirarlo, acepta_whatsapp = false', async ({ mundo }) => {
     fecha_aceptacion_whatsapp: null,
     whatsapp_registrado_por: id,
   });
+  // El último cambio de consentimiento (en CP-NOT-05 antes lo aceptó en el perfil).
   const registro = await bd().registroAuditoria.findFirst({
     where: { entidad_id: id, accion: 'usuario.consentimiento_whatsapp' },
+    orderBy: { creado_en: 'desc' },
   });
   expect(registro?.despues).toMatchObject({ acepta_whatsapp: false, origen: 'perfil' });
 });
