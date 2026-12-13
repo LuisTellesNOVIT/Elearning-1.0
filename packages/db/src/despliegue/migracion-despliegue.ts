@@ -1,5 +1,6 @@
 import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
 import { resolve } from 'node:path';
+import { ROL_API } from '../alcance.js';
 import { validarUrlBaseDatos } from '../conexion.js';
 
 /**
@@ -9,6 +10,8 @@ import { validarUrlBaseDatos } from '../conexion.js';
  *   no hace nada: ahí se usa `pnpm --filter @novit/db migrate:deploy`.
  * - Usa la conexión directa de la rama de Neon del despliegue: `DATABASE_URL_UNPOOLED` (la pone
  *   la integración de Neon) o, si no existe, `DATABASE_URL`. Nunca una URL con «-pooler».
+ * - Nunca migra con el rol de la API (`novit_api`, #142): las migraciones las corre el dueño de las
+ *   tablas. Si `DATABASE_URL` ya es la de la API, falta `DATABASE_URL_UNPOOLED` con la del dueño.
  * - En una vista previa se niega a migrar la rama principal de Neon (`BASE_DATOS_HOST_PRINCIPAL`):
  *   cada PR debe tener su propia rama. En producción exige esa rama.
  * - Solo ejecuta `prisma migrate deploy`. Nunca carga la semilla.
@@ -64,11 +67,20 @@ export function planificarMigracion(entorno: NodeJS.ProcessEnv): PlanMigracion {
     );
   }
   let host: string;
+  let usuario: string;
   try {
-    host = new URL(validarUrlBaseDatos(url)).hostname.toLowerCase();
+    const analizada = new URL(validarUrlBaseDatos(url));
+    host = analizada.hostname.toLowerCase();
+    usuario = decodeURIComponent(analizada.username).toLowerCase();
   } catch (error) {
     // El mensaje de validarUrlBaseDatos habla de DATABASE_URL y nunca incluye la URL.
     throw new ErrorMigracion(`${origen}: ${(error as Error).message}`);
+  }
+  if (usuario === ROL_API) {
+    throw new ErrorMigracion(
+      `${origen} usa el rol de la API (${ROL_API}), que no es dueño de las tablas y no puede ` +
+        'migrar. Define DATABASE_URL_UNPOOLED con la URL directa del dueño de la rama (#142).',
+    );
   }
   if (host.includes('-pooler.')) {
     throw new ErrorMigracion(

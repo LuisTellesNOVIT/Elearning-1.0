@@ -25,32 +25,36 @@ export class BaseDatos {
     return new BaseDatos(config.DATABASE_URL);
   }
 
-  get cliente(): PrismaClient {
+  /**
+   * Privado (#142): fuera de esta clase nadie consulta sin pasar por `ejecutarConAlcance`. La regla
+   * de lint de eslint.config.mjs prohíbe además `.cliente` y el SQL armado con texto en la API.
+   */
+  private get cliente(): PrismaClient {
     this.instancia ??= crearClientePrisma(this.url);
     return this.instancia;
   }
 
   /** Transacción con la RLS del alcance de la solicitud (RN-SEG-08). */
-  conAlcance<T>(
+  async conAlcance<T>(
     alcance: AlcanceSolicitud,
     trabajo: (tx: TransaccionPrisma) => Promise<T>,
     opciones?: { timeout?: number },
   ): Promise<T> {
-    return ejecutarConAlcance(this.cliente, contextoRls(alcance), trabajo, opciones);
+    return await ejecutarConAlcance(this.cliente, contextoRls(alcance), trabajo, opciones);
   }
 
   /** Transacción con un contexto explícito (procesos en cola). */
-  conContexto<T>(
+  async conContexto<T>(
     contexto: ContextoRls,
     trabajo: (tx: TransaccionPrisma) => Promise<T>,
     opciones?: { timeout?: number },
   ): Promise<T> {
-    return ejecutarConAlcance(this.cliente, contexto, trabajo, opciones);
+    return await ejecutarConAlcance(this.cliente, contexto, trabajo, opciones);
   }
 
   /** Contexto del sistema (nivel «todo»): solo para lo que la API ya autorizó. */
-  conSistema<T>(trabajo: (tx: TransaccionPrisma) => Promise<T>): Promise<T> {
-    return ejecutarConAlcance(this.cliente, CONTEXTO_SISTEMA, trabajo);
+  async conSistema<T>(trabajo: (tx: TransaccionPrisma) => Promise<T>): Promise<T> {
+    return await ejecutarConAlcance(this.cliente, CONTEXTO_SISTEMA, trabajo);
   }
 
   async cerrar(): Promise<void> {

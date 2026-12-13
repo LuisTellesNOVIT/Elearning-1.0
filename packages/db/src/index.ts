@@ -2,6 +2,7 @@ export {
   aplicarAlcance,
   CONTEXTO_SISTEMA,
   ejecutarConAlcance,
+  ROL_API,
   ROL_APP,
   valoresDelContexto,
 } from './alcance.js';

@@ -60,6 +60,34 @@ describe('Migraciones en el despliegue de Vercel (#55)', () => {
     ).toThrow(/conexión directa/);
   });
 
+  it('nunca migra con el rol de la API: necesita la URL del dueño (#142)', () => {
+    const delApi = (host: string) => `postgresql://NOVIT_API:clave-secreta@${host}/novit`;
+    // Sin DATABASE_URL_UNPOOLED se caería en DATABASE_URL, que ya es la de la API.
+    for (const entorno of [
+      { DATABASE_URL: delApi(PRINCIPAL) },
+      { DATABASE_URL: url(PRINCIPAL), DATABASE_URL_UNPOOLED: delApi(PRINCIPAL) },
+    ]) {
+      let error: unknown;
+      try {
+        planificarMigracion({ ...base, VERCEL_ENV: 'production', ...entorno });
+      } catch (e) {
+        error = e;
+      }
+      expect(error).toBeInstanceOf(ErrorMigracion);
+      expect((error as Error).message).toMatch(/rol de la API \(novit_api\)/);
+      expect((error as Error).message).not.toContain('clave-secreta');
+    }
+    // Con la URL directa del dueño en DATABASE_URL_UNPOOLED migra aunque la API use novit_api.
+    expect(
+      planificarMigracion({
+        ...base,
+        VERCEL_ENV: 'production',
+        DATABASE_URL: delApi('ep-principal-123-pooler.us-east-1.aws.neon.tech'),
+        DATABASE_URL_UNPOOLED: url(PRINCIPAL),
+      }),
+    ).toMatchObject({ accion: 'aplicar', origen: 'DATABASE_URL_UNPOOLED', host: PRINCIPAL });
+  });
+
   it('una vista previa no puede migrar la rama principal (sin ramas por PR)', () => {
     expect(() =>
       planificarMigracion({

@@ -48,6 +48,44 @@ export default tseslint.config(
     rules: { '@typescript-eslint/no-unsafe-class-instance-assignment': 'off' },
   },
   {
+    // #142 (calidad M1): la API solo consulta la base con la RLS del alcance. El cliente de Prisma
+    // vive en BaseDatos (privado) y todo pasa por conAlcance / conContexto / conSistema. Fuera de
+    // apps/api/src/base-datos no se crea otro cliente, no se lee `.cliente` de nadie y no se arma
+    // SQL con texto ($queryRawUnsafe / $executeRawUnsafe): se usa $queryRaw con plantilla.
+    files: ['apps/api/src/**/*.ts'],
+    ignores: ['apps/api/src/base-datos/**', 'apps/api/src/**/*.test.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            'MemberExpression[property.name=/^\\$(queryRawUnsafe|executeRawUnsafe)$/], MemberExpression[computed=true][property.value=/^\\$(queryRawUnsafe|executeRawUnsafe)$/]',
+          message:
+            'SQL armado con texto prohibido fuera de base-datos (#142): usa tx.$queryRaw`…` con parámetros.',
+        },
+        {
+          selector:
+            "MemberExpression[property.name='cliente'][object.type!='ThisExpression'], MemberExpression[computed=true][property.value='cliente']",
+          message:
+            'No uses el cliente de Prisma directo (#142): consulta con BaseDatos.conAlcance, conContexto o conSistema.',
+        },
+      ],
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: '@novit/db',
+              importNames: ['crearClientePrisma'],
+              message:
+                'La API crea su único cliente de Prisma en base-datos (#142): inyecta BaseDatos.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // Pruebas de integración HTTP: supertest tipa `body` como any y cada aserción lo recorre.
     files: ['apps/api/test/**/*.integracion.test.ts'],
     rules: {
