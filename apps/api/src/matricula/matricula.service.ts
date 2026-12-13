@@ -245,10 +245,17 @@ export class MatriculaService {
         });
         if (usuarios.length !== ids.length) throw noEncontrado();
 
-        const existentes = await tx.matricula.findMany({
-          where: { curso_id: curso.id, usuario_id: { in: ids } },
-          select: { usuario_id: true, estado: true },
-        });
+        const existentes = (
+          await tx.matricula.findMany({
+            where: { curso_id: curso.id, usuario_id: { in: ids } },
+            select: { usuario_id: true, estado: true, certificados: { select: { estado: true } } },
+          })
+        ).map((m) => ({
+          usuario_id: m.usuario_id,
+          estado: m.estado,
+          // RN-CER-06 (P-97): con el certificado revocado se puede matricular otra vez.
+          certificado_revocado: m.certificados.some((c) => c.estado === 'revocado'),
+        }));
         const nombre = (u: (typeof usuarios)[number]) =>
           [u.nombres, u.apellido_paterno, u.apellido_materno].filter(Boolean).join(' ');
 
@@ -376,10 +383,15 @@ export class MatriculaService {
         if (curso === null || (curso.empresa_id !== null && curso.empresa_id !== empresaId)) {
           throw noEncontrado();
         }
-        const existentes = await tx.matricula.findMany({
-          where: { usuario_id: alcance.usuario_id, curso_id: curso.id },
-          select: { estado: true },
-        });
+        const existentes = (
+          await tx.matricula.findMany({
+            where: { usuario_id: alcance.usuario_id, curso_id: curso.id },
+            select: { estado: true, certificados: { select: { estado: true } } },
+          })
+        ).map((m) => ({
+          estado: m.estado,
+          certificado_revocado: m.certificados.some((c) => c.estado === 'revocado'),
+        }));
         const regla = validarAutoinscripcion(curso, existentes);
         if (!regla.ok) throw errorDeRegla(regla.error);
 

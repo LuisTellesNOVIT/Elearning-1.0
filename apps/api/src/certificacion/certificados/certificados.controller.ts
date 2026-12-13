@@ -1,5 +1,18 @@
-import { Controller, Get, HttpStatus, Param, Req, Res, StreamableFile } from '@nestjs/common';
 import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+  Query,
+  Req,
+  Res,
+  StreamableFile,
+} from '@nestjs/common';
+import {
+  ApiAcceptedResponse,
   ApiConflictResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
@@ -7,8 +20,10 @@ import {
   ApiProduces,
   ApiTags,
   ApiTooManyRequestsResponse,
+  ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
+import { ipDeSolicitud } from '../../auditoria/auditoria.service.js';
 import { ErrorApi } from '../../comun/error-api.js';
 import { IdPipe } from '../../comun/id-pipe.js';
 import {
@@ -18,6 +33,14 @@ import {
   RequiereRol,
 } from '../../seguridad/decoradores.js';
 import type { AlcanceSolicitud } from '../../seguridad/sesion.js';
+import {
+  ConsultaCertificadosDto,
+  ListaCertificadosAdminRespuesta,
+  ReenvioCertificadoRespuesta,
+  RevocacionCertificadoRespuesta,
+  RevocarCertificadoDto,
+} from './certificados-admin.dto.js';
+import { CertificadosAdminService } from './certificados-admin.service.js';
 import { ListaCertificadosPropiosRespuesta, VerificacionRespuesta } from './certificados.dto.js';
 import { CertificadosService } from './certificados.service.js';
 import { LimiteVerificacion } from './limite-verificacion.js';
@@ -40,11 +63,78 @@ export class MisCertificadosController {
   }
 }
 
-/** PDF del certificado (07 §9): TR lo propio, AE su empresa y SA todo (permiso certificado.ver). */
+/**
+ * Certificados (07 §9): PDF (TR lo propio, AE su empresa y SA todo, permiso certificado.ver; HU-T08
+ * #70) y, del admin (HU-A09 #73, P-98 #196), lista y reenvío para AE y SA, y revocación solo para
+ * SA (certificado.revocar, RN-CER-06).
+ */
 @ApiTags('certificados')
 @Controller('certificados')
 export class CertificadosController {
-  constructor(private readonly servicio: CertificadosService) {}
+  constructor(
+    private readonly servicio: CertificadosService,
+    private readonly admin: CertificadosAdminService,
+  ) {}
+
+  @Get()
+  @RequierePermiso('certificado.ver')
+  @ApiOperation({
+    summary:
+      'Certificados del alcance (AE su empresa, SA todo), por vence_en ascendente y de a 50; filtros estado, curso_id, sede_id y q (nombre, documento o código, sin mayúsculas ni tildes), con el conteo por estado para los chips (P-98, #196; RN-CER-04, RN-SEG-08). El trabajador, el supervisor y el admin de aseguradora reciben 403.',
+  })
+  @ApiOkResponse({ type: ListaCertificadosAdminRespuesta })
+  listar(
+    @AlcanceActual() alcance: AlcanceSolicitud,
+    @Query() consulta: ConsultaCertificadosDto,
+  ): Promise<ListaCertificadosAdminRespuesta> {
+    return this.admin.listar(alcance, consulta);
+  }
+
+  @Post(':id/reenviar')
+  @HttpCode(HttpStatus.ACCEPTED)
+  @RequierePermiso('certificado.ver')
+  @ApiOperation({
+    summary:
+      'Reenvía al trabajador «Tu certificado de {curso}» con el PDF adjunto y el enlace de verificación, por el canal de RN-NOT-01; queda en la bitácora de envíos (RN-CER-01, P-98 #196). AE y SA.',
+  })
+  @ApiAcceptedResponse({ type: ReenvioCertificadoRespuesta })
+  @ApiConflictResponse({
+    description:
+      'CONFLICTO: «El trabajador no tiene correo ni WhatsApp registrado.» o «El certificado fue revocado.».',
+  })
+  @ApiTooManyRequestsResponse({
+    description: 'LIMITE: más de 3 reenvíos del mismo certificado en un día; con Retry-After.',
+  })
+  reenviar(
+    @AlcanceActual() alcance: AlcanceSolicitud,
+    @Param('id', IdPipe) id: string,
+    @Req() req: Request,
+  ): Promise<ReenvioCertificadoRespuesta> {
+    return this.admin.reenviar(alcance, id, ipDeSolicitud(req));
+  }
+
+  @Post(':id/revocar')
+  @HttpCode(HttpStatus.OK)
+  @RequierePermiso('certificado.revocar')
+  @ApiOperation({
+    summary:
+      'Revoca el certificado con motivo (RN-CER-06, P-97 #195). Solo el superadmin. vigente o por_vencer pasan a revocado; la matrícula sigue en aprobado. Queda auditado con el actor, el motivo y el antes y después (RN-SEG-12).',
+  })
+  @ApiOkResponse({ type: RevocacionCertificadoRespuesta })
+  @ApiUnprocessableEntityResponse({
+    description: 'VALIDACION: «Escribe el motivo de la revocación.» (de 10 a 500 caracteres).',
+  })
+  @ApiConflictResponse({
+    description: 'TRANSICION_INVALIDA: el certificado está vencido o revocado.',
+  })
+  revocar(
+    @AlcanceActual() alcance: AlcanceSolicitud,
+    @Param('id', IdPipe) id: string,
+    @Body() dto: RevocarCertificadoDto,
+    @Req() req: Request,
+  ): Promise<RevocacionCertificadoRespuesta> {
+    return this.admin.revocar(alcance, id, dto.motivo, ipDeSolicitud(req));
+  }
 
   @Get(':id/pdf')
   @RequierePermiso('certificado.ver')

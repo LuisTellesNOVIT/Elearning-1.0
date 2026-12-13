@@ -1,0 +1,273 @@
+/* Certificados del admin (HU-A09, #73). Misma base visual que Calificaciones (HU-A06): colores de
+   la marca en variables de @novit/ui. A 360 px la tabla pasa a una tarjeta por certificado. */
+.pantalla {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  max-width: 1240px;
+  min-width: 0;
+}
+
+.pantalla p {
+  margin: 0;
+}
+
+.cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.intro {
+  flex: 1;
+  min-width: min(280px, 100%);
+  color: var(--color-texto-secundario);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.intro strong {
+  color: var(--color-texto);
+}
+
+.verificar {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.etiquetaVerificar {
+  color: var(--color-texto);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.filaVerificar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.campoVerificar {
+  flex: 1;
+  width: auto;
+  min-width: min(220px, 100%);
+  text-transform: uppercase;
+}
+
+.secundario {
+  display: block;
+  color: var(--color-texto-secundario);
+  font-size: 0.75rem;
+}
+
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.tarjeta {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-borde);
+  border-radius: 14px;
+  background: var(--color-superficie);
+}
+
+.filtros {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.filaFiltros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.buscar {
+  flex: 1;
+  width: auto;
+  min-width: min(220px, 100%);
+}
+
+.seleccion {
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.chip {
+  min-height: 32px;
+  padding: 5px 11px;
+  border: 1px solid var(--color-borde-control);
+  border-radius: 20px;
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.chip[aria-pressed='true'] {
+  border-color: var(--color-primario-oscuro);
+  background: var(--color-primario-oscuro);
+  color: #fff;
+}
+
+.enlaceBoton {
+  min-height: 32px;
+  padding: 4px;
+  border: none;
+  background: none;
+  color: var(--color-primario-oscuro);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.vacio {
+  padding: 30px;
+  color: var(--color-texto-secundario);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.tablaContenedor {
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+}
+
+.tabla th {
+  padding: 8px 12px;
+  background: var(--color-fondo);
+  color: var(--color-texto-secundario);
+  font-size: 0.6875rem;
+  font-weight: 800;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.tabla td {
+  padding: 10px 12px;
+  border-top: 1px solid var(--color-borde);
+  vertical-align: top;
+}
+
+.tabla th:first-child,
+.tabla td:first-child {
+  padding-left: 18px;
+}
+
+.acciones {
+  white-space: nowrap;
+}
+
+.acciones .accion + .accion {
+  margin-left: 6px;
+}
+
+.accion {
+  min-height: 36px;
+  padding: 6px 10px;
+  font-size: 0.75rem;
+}
+
+.verMas {
+  width: 100%;
+  min-height: 44px;
+  padding: 12px;
+  border: none;
+  border-top: 1px solid var(--color-borde);
+  background: var(--color-superficie);
+  color: var(--color-primario-oscuro);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+@media (max-width: 720px) {
+  .buscar,
+  .seleccion {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .tabla thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .tabla,
+  .tabla tbody,
+  .tabla tr,
+  .tabla td {
+    display: block;
+  }
+
+  .tabla tr {
+    padding: 6px 0;
+    border-top: 1px solid var(--color-borde);
+  }
+
+  .tabla td,
+  .tabla td:first-child {
+    padding: 4px 14px;
+    border: none;
+  }
+
+  .tabla td[data-etiqueta]::before {
+    display: block;
+    color: var(--color-texto-secundario);
+    font-size: 0.6875rem;
+    content: attr(data-etiqueta);
+  }
+
+  .acciones {
+    display: flex !important;
+    flex-wrap: wrap;
+    gap: 6px;
+    white-space: normal;
+  }
+
+  .acciones .accion + .accion {
+    margin-left: 0;
+  }
+
+  .accion {
+    flex: 1;
+    min-height: 44px;
+  }
+}
