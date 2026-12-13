@@ -40,10 +40,14 @@ export class PreferenciasRespuesta {
 export class PreferenciasService {
   constructor(private readonly bd: BaseDatos) {}
 
-  async leer(usuarioId: string): Promise<PreferenciasRespuesta> {
-    const u = await this.bd.conSistema((tx) =>
+  /**
+   * Con la RLS de la empresa de la persona (T-29 #244, B13 de #95): la ruta es de la propia persona
+   * y solo la usan roles con empresa (TR, SU y AE), así que no hace falta el contexto del sistema.
+   */
+  async leer(alcance: AlcanceSolicitud): Promise<PreferenciasRespuesta> {
+    const u = await this.bd.conAlcance(alcance, (tx) =>
       tx.usuario.findFirst({
-        where: { id: usuarioId, eliminado_en: null },
+        where: { id: alcance.usuario_id, eliminado_en: null },
         select: { acepta_whatsapp: true, fecha_aceptacion_whatsapp: true, celular: true },
       }),
     );
@@ -56,12 +60,13 @@ export class PreferenciasService {
   }
 
   async cambiar(
-    usuarioId: string,
+    alcance: AlcanceSolicitud,
     dto: PreferenciasDto,
     ip: string | undefined,
   ): Promise<PreferenciasRespuesta> {
+    const usuarioId = alcance.usuario_id;
     const ahora = new Date();
-    await this.bd.conSistema(async (tx) => {
+    await this.bd.conAlcance(alcance, async (tx) => {
       const u = await tx.usuario.findFirst({
         where: { id: usuarioId, eliminado_en: null },
         select: { acepta_whatsapp: true, celular: true, empresa_id: true },
@@ -92,7 +97,7 @@ export class PreferenciasService {
         ip: ip ?? null,
       });
     });
-    return this.leer(usuarioId);
+    return this.leer(alcance);
   }
 }
 
@@ -110,7 +115,7 @@ export class PreferenciasController {
   })
   @ApiOkResponse({ type: PreferenciasRespuesta })
   leer(@AlcanceActual() alcance: AlcanceSolicitud): Promise<PreferenciasRespuesta> {
-    return this.servicio.leer(alcance.usuario_id);
+    return this.servicio.leer(alcance);
   }
 
   @Patch()
@@ -125,6 +130,6 @@ export class PreferenciasController {
     @Body() dto: PreferenciasDto,
     @Req() req: Request,
   ): Promise<PreferenciasRespuesta> {
-    return this.servicio.cambiar(alcance.usuario_id, dto, req.ip);
+    return this.servicio.cambiar(alcance, dto, req.ip);
   }
 }

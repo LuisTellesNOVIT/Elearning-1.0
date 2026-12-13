@@ -64,7 +64,6 @@ export const MENSAJES_INTEGRACION = Object.freeze({
   claveRechazada: 'El proveedor rechazó la clave nueva. Sigue en uso la anterior.',
   sinClave: 'No hay una clave guardada en ese campo.',
   dosPasosRequerido: 'Confirma tu código de verificación para ver la clave.',
-  codigoIncorrecto: 'El código de verificación no es correcto.',
   numeroSinVerificar: 'El número no está verificado en Meta.',
   sinCredenciales: 'Completa la configuración y la clave antes de probar la conexión.',
   sinCorreoPrueba: 'Tu cuenta no tiene un correo para recibir el correo de prueba.',
