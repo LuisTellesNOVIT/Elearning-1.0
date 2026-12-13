@@ -213,6 +213,11 @@ export class PerfilRespuesta {
   @ApiProperty() nro_documento: string;
   @ApiProperty({ type: [String] }) roles: string[];
   @ApiProperty({ enum: ['propio', 'sede', 'empresa', 'aseguradora', 'todo'] }) alcance: string;
+  @ApiProperty({
+    type: [String],
+    description: 'Claves de permiso que conceden sus roles (RN-SEG-08).',
+  })
+  permisos: string[];
   @ApiProperty({ enum: ['trabajador', 'admin', 'consola'] }) portal: string;
   @ApiProperty({ type: EmpresaPerfil, nullable: true }) empresa: EmpresaPerfil | null;
   @ApiProperty() debe_cambiar_password: boolean;

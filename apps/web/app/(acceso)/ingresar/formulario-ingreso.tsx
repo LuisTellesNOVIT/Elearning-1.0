@@ -1,0 +1,342 @@
+'use client';
+/**
+ * Login con correo o DNI y contraseña o PIN, selector de empresa, código 2FA y registro de la app
+ * autenticadora (HU-T01, #59; RN-SEG-01 a RN-SEG-07; decisiones #4, #7 y #116).
+ */
+import { MENSAJES_ACCESO, validarIdentificadorWeb } from '@novit/reglas';
+import { Alerta, Boton, CampoTexto, Casilla } from '@novit/ui';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { type SubmitEvent, useEffect, useState } from 'react';
+import { destinoDe, guardarTokens, llamarApi, mensajeDe, type Tokens } from '../../../lib/sesion';
+
+interface EmpresaOpcion {
+  id: string | null;
+  nombre: string;
+}
+
+interface RespuestaLogin extends Partial<Tokens> {
+  requiere_2fa?: boolean;
+  canal?: 'correo' | 'whatsapp' | 'app';
+  desafio_id?: string;
+  destino?: string;
+  registro_app?: { secreto: string; otpauth_url: string; qr_svg: string };
+  requiere_empresa?: boolean;
+  empresas?: EmpresaOpcion[];
+}
+
+type Paso =
+  | { tipo: 'credenciales' }
+  | { tipo: 'empresa'; empresas: EmpresaOpcion[] }
+  | {
+      tipo: 'codigo';
+      canal: 'correo' | 'whatsapp' | 'app';
+      desafio: string;
+      destino?: string;
+      registro?: RespuestaLogin['registro_app'];
+    }
+  | { tipo: 'codigos-recuperacion'; codigos: string[]; tokens: Tokens };
+
+const ESPERA_REENVIO = 60;
+
+export function FormularioIngreso() {
+  const router = useRouter();
+  const [paso, setPaso] = useState<Paso>({ tipo: 'credenciales' });
+  const [identificador, setIdentificador] = useState('');
+  const [clave, setClave] = useState('');
+  const [errorIdentificador, setErrorIdentificador] = useState<string | null>(null);
+  const [errorClave, setErrorClave] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const [cargando, setCargando] = useState(false);
+  const [codigo, setCodigo] = useState('');
+  const [recordar, setRecordar] = useState(false);
+  const [espera, setEspera] = useState(0);
+
+  useEffect(() => {
+    if (espera <= 0) return;
+    const t = setTimeout(() => {
+      setEspera((s) => s - 1);
+    }, 1000);
+    return () => {
+      clearTimeout(t);
+    };
+  }, [espera]);
+
+  function entrar(tokens: Tokens) {
+    guardarTokens(tokens);
+    router.push(destinoDe(tokens));
+  }
+
+  function procesar(r: RespuestaLogin) {
+    if (r.requiere_empresa && r.empresas) {
+      setPaso({ tipo: 'empresa', empresas: r.empresas });
+    } else if (r.requiere_2fa && r.desafio_id && r.canal) {
+      setCodigo('');
+      setEspera(r.canal === 'app' ? 0 : ESPERA_REENVIO);
+      setPaso({
+        tipo: 'codigo',
+        canal: r.canal,
+        desafio: r.desafio_id,
+        destino: r.destino,
+        registro: r.registro_app,
+      });
+    } else if (r.access_token) {
+      entrar(r as Tokens);
+    }
+  }
+
+  async function ingresar(evento: SubmitEvent<HTMLFormElement>) {
+    evento.preventDefault();
+    setError(null);
+    // CP-SEG-02: se valida antes de llamar a la API.
+    const valido = validarIdentificadorWeb(identificador);
+    const errId = valido.ok ? null : valido.error.mensaje;
+    const errClave = clave.length < 6 ? 'La contraseña debe tener al menos 6 caracteres.' : null;
+    setErrorIdentificador(errId);
+    setErrorClave(errClave);
+    if (errId || errClave) return;
+    await enviarLogin();
+  }
+
+  async function enviarLogin(empresaId?: string | null) {
+    setCargando(true);
+    const r = await llamarApi<RespuestaLogin>('/auth/login', {
+      cuerpo: {
+        identificador: identificador.trim(),
+        clave,
+        ...(empresaId !== undefined ? { empresa_id: empresaId } : {}),
+      },
+    });
+    setCargando(false);
+    if (r.ok) procesar(r.datos);
+    else {
+      setPaso({ tipo: 'credenciales' });
+      setError(mensajeDe(r.error));
+    }
+  }
+
+  async function verificar(evento: SubmitEvent<HTMLFormElement>) {
+    evento.preventDefault();
+    if (paso.tipo !== 'codigo') return;
+    setError(null);
+    setAviso(null);
+    const limpio = codigo.trim();
+    if (!/^(\d{6}|[A-Za-z0-9]{4}-?[A-Za-z0-9]{4})$/.test(limpio)) {
+      setError('Ingresa el código de 6 dígitos.');
+      return;
+    }
+    setCargando(true);
+    const r = await llamarApi<Tokens & { codigos_recuperacion?: string[] }>('/auth/2fa/verificar', {
+      cuerpo: { desafio_id: paso.desafio, codigo: limpio, recordar_dispositivo: recordar },
+    });
+    setCargando(false);
+    if (r.ok) {
+      if (r.datos.codigos_recuperacion) {
+        guardarTokens(r.datos);
+        setPaso({
+          tipo: 'codigos-recuperacion',
+          codigos: r.datos.codigos_recuperacion,
+          tokens: r.datos,
+        });
+      } else entrar(r.datos);
+      return;
+    }
+    setCodigo('');
+    if (r.estado === 423) {
+      setPaso({ tipo: 'credenciales' });
+      setClave('');
+    }
+    if (r.error.mensaje === MENSAJES_ACCESO.codigoVencido) setEspera(ESPERA_REENVIO);
+    setError(r.error.mensaje);
+  }
+
+  async function reenviar() {
+    if (paso.tipo !== 'codigo') return;
+    setError(null);
+    const r = await llamarApi<{ desafio_id: string }>('/auth/2fa/reenviar', {
+      cuerpo: { desafio_id: paso.desafio },
+    });
+    if (r.ok) {
+      setEspera(ESPERA_REENVIO);
+      setAviso('Te enviamos un código nuevo.');
+    } else setError(r.error.mensaje);
+  }
+
+  if (paso.tipo === 'empresa') {
+    return (
+      <>
+        <h1 className="acceso__titulo">Elige la empresa</h1>
+        <p className="acceso__subtitulo">
+          Tus datos están registrados en más de una empresa. ¿A cuál quieres ingresar?
+        </p>
+        {error ? <Alerta tono="error">{error}</Alerta> : null}
+        <ul className="acceso__empresas">
+          {paso.empresas.map((e) => (
+            <li key={e.id ?? 'sin-empresa'}>
+              <Boton
+                variante="secundario"
+                bloque
+                cargando={cargando}
+                onClick={() => void enviarLogin(e.id)}
+              >
+                {e.nombre}
+              </Boton>
+            </li>
+          ))}
+        </ul>
+        <Boton
+          variante="texto"
+          onClick={() => {
+            setPaso({ tipo: 'credenciales' });
+          }}
+        >
+          Volver
+        </Boton>
+      </>
+    );
+  }
+
+  if (paso.tipo === 'codigos-recuperacion') {
+    return (
+      <>
+        <h1 className="acceso__titulo">Guarda tus códigos de recuperación</h1>
+        <p className="acceso__subtitulo">
+          Si pierdes el celular con la app autenticadora, ingresa con uno de estos códigos. Cada uno
+          sirve una sola vez y no los volveremos a mostrar.
+        </p>
+        <ul className="acceso__codigos" aria-label="Códigos de recuperación">
+          {paso.codigos.map((c) => (
+            <li key={c}>{c}</li>
+          ))}
+        </ul>
+        <Boton
+          bloque
+          onClick={() => {
+            entrar(paso.tokens);
+          }}
+        >
+          Ya los guardé, continuar
+        </Boton>
+      </>
+    );
+  }
+
+  if (paso.tipo === 'codigo') {
+    const app = paso.canal === 'app';
+    return (
+      <>
+        <h1 className="acceso__titulo">Verificación en dos pasos</h1>
+        {paso.registro ? (
+          <>
+            <p className="acceso__subtitulo">
+              Es tu primer ingreso. Escanea este código QR con tu app autenticadora (Google
+              Authenticator, Microsoft Authenticator u otra) y escribe el código que te muestra.
+            </p>
+            <div
+              className="acceso__qr"
+              role="img"
+              aria-label="Código QR para registrar la app autenticadora"
+              // SVG generado por la API con la librería qrcode a partir del secreto: no trae datos del usuario.
+              dangerouslySetInnerHTML={{ __html: paso.registro.qr_svg }}
+            />
+            <p className="acceso__subtitulo">
+              Si no puedes escanearlo, escribe esta clave en la app:{' '}
+              <span className="acceso__secreto">{paso.registro.secreto}</span>
+            </p>
+          </>
+        ) : (
+          <p className="acceso__subtitulo">
+            {app
+              ? 'Escribe el código de 6 dígitos de tu app autenticadora o uno de tus códigos de recuperación.'
+              : `Te enviamos un código de 6 dígitos a ${paso.destino ?? 'tu correo'}. Vence en 5 minutos.`}
+          </p>
+        )}
+        {error ? <Alerta tono="error">{error}</Alerta> : null}
+        {aviso ? <Alerta tono="exito">{aviso}</Alerta> : null}
+        <form className="acceso__form" onSubmit={(e) => void verificar(e)} noValidate>
+          <CampoTexto
+            etiqueta="Código de verificación"
+            inputMode={app ? 'text' : 'numeric'}
+            autoComplete="one-time-code"
+            maxLength={app ? 9 : 6}
+            value={codigo}
+            onChange={(e) => {
+              setCodigo(e.target.value);
+            }}
+            required
+          />
+          <Casilla
+            etiqueta="Recordar este dispositivo por 30 días"
+            checked={recordar}
+            onChange={(e) => {
+              setRecordar(e.target.checked);
+            }}
+          />
+          <Boton type="submit" bloque cargando={cargando}>
+            {cargando ? 'Verificando…' : 'Verificar'}
+          </Boton>
+        </form>
+        <div className="acceso__fila">
+          {app ? (
+            <span />
+          ) : (
+            <Boton variante="texto" disabled={espera > 0} onClick={() => void reenviar()}>
+              {espera > 0 ? `Reenviar código en ${espera} s` : 'Reenviar código'}
+            </Boton>
+          )}
+          <Boton
+            variante="texto"
+            onClick={() => {
+              setError(null);
+              setAviso(null);
+              setPaso({ tipo: 'credenciales' });
+            }}
+          >
+            Volver
+          </Boton>
+        </div>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <h1 className="acceso__titulo">Bienvenido de nuevo</h1>
+      <p className="acceso__subtitulo">Ingresa con tu correo o con tu DNI.</p>
+      {error ? <Alerta tono="error">{error}</Alerta> : null}
+      <form className="acceso__form" onSubmit={(e) => void ingresar(e)} noValidate>
+        <CampoTexto
+          etiqueta="Correo o DNI"
+          autoComplete="username"
+          value={identificador}
+          error={errorIdentificador}
+          onChange={(e) => {
+            setIdentificador(e.target.value);
+            setErrorIdentificador(null);
+          }}
+          required
+        />
+        <CampoTexto
+          etiqueta="Contraseña o PIN"
+          type="password"
+          autoComplete="current-password"
+          value={clave}
+          error={errorClave}
+          onChange={(e) => {
+            setClave(e.target.value);
+            setErrorClave(null);
+          }}
+          required
+        />
+        <div className="acceso__fila">
+          <span />
+          <Link href="/recuperar">¿Olvidaste tu contraseña?</Link>
+        </div>
+        <Boton type="submit" bloque cargando={cargando}>
+          {cargando ? 'Ingresando…' : 'Ingresar'}
+        </Boton>
+      </form>
+    </>
+  );
+}

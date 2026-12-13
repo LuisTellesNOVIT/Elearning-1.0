@@ -2,11 +2,14 @@ import { isIP } from 'node:net';
 import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import { CONTEXTO_SISTEMA, type ContextoRls, type TransaccionPrisma } from '@novit/db';
 import {
+  alcanceParaPermiso,
   type Canal2fa,
   canal2faRequerido,
   clasificarIdentificador,
+  esClavePermiso,
   estaBloqueada,
   LIMITES_ACCESO,
+  MATRIZ_PERMISOS,
   mensajeCodigoIncorrecto,
   MENSAJES_ACCESO,
   type RolAsignado,
@@ -876,6 +879,10 @@ export class AccesoService {
       nro_documento: cuenta.nro_documento,
       roles,
       alcance,
+      // Claves de la matriz que los roles de la sesión conceden: la web filtra el menú con ellas.
+      permisos: Object.keys(MATRIZ_PERMISOS).filter(
+        (clave) => esClavePermiso(clave) && alcanceParaPermiso(sesion.roles, clave) !== null,
+      ),
       portal: portalDeRoles(roles),
       empresa: cuenta.empresa,
       debe_cambiar_password: cuenta.debe_cambiar_password,
