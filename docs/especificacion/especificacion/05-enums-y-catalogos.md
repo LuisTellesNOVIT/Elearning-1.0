@@ -715,8 +715,8 @@ Usado en: `conexion_sso.proveedor`
 
 | Valor | Significado |
 | --- | --- |
-| `microsoft` |  |
-| `google` |  |
+| `microsoft` | Microsoft Entra ID, con la aplicación de NOVIT; exige xms_edov = true (RN-SEG-10, decisión #132). |
+| `google` | Google, con la aplicación de NOVIT; exige email_verified = true (RN-SEG-10, decisión #132). |
 
 ## 3. Estados en la exportación de calificaciones
 

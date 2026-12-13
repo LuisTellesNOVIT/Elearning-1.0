@@ -2,7 +2,7 @@
 
 Versión 2.3 · 12 de diciembre de 2026 · NOVIT
 
-> **Decisiones de NOVIT aplicadas (12/12/2026, #48).** Los `.md`, los `.feature` y `especificacion.json` incluyen las decisiones de las preguntas funcionales, con el issue de origen junto a cada cambio. El `.docx` y el `.pdf` del documento funcional y las páginas de `prototipo/` (por ejemplo, `Modelo de Datos.dc.html` y `API Endpoints.dc.html`) no se regeneraron y quedan desactualizados: manda el `.md`.
+> **Decisiones de NOVIT aplicadas (12/12/2026, #48).** Los `.md`, los `.feature` y `especificacion.json` incluyen las decisiones de las preguntas funcionales, con el issue de origen junto a cada cambio. El `.docx` y el `.pdf` del documento funcional y las páginas de `prototipo/` (por ejemplo, `Modelo de Datos.dc.html` y `API Endpoints.dc.html`) no se regeneraron y quedan desactualizados: manda el `.md`. Las respuestas de NOVIT de P-67 a P-74 (#128, #130 a #133, #136, #140 y #146) se incorporaron con #151.
 
 Plataforma de capacitación SST «Escuela de Prevención» que FeSeguros ofrece a las empresas que asegura. Este paquete tiene todo lo que PAX necesita para construirla.
 

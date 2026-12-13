@@ -83,7 +83,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - No sale ningún mensaje a los usuarios de la empresa
 - Al reactivarla, el trabajador ingresa y sus datos siguen completos
 
-**Nota:** en la etapa 0 el estado se fija con datos de prueba; la pantalla para suspender es de HU-S01 (etapa 4, CP-ORG-11).
+**Nota:** en la etapa 0 el estado se fija con datos de prueba; la pantalla para suspender es de HU-S01 (etapa 4, CP-ORG-11). Mientras no haya envíos masivos, el «envío de mensajes» se prueba pidiendo la recuperación para el trabajador y la admin de la empresa suspendida, sin que salga ningún correo; cuando existan las notificaciones, sus jobs excluyen a las empresas suspendidas (decisión #146).
 
 ```gherkin
   @CP-ORG-03 @crítica
@@ -117,7 +117,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - Las tres primeras responden 409 y no se guardan
 - La sede de la otra empresa sí se crea
 
-**Nota:** la regla no fija el texto del mensaje.
+**Nota:** los textos de los mensajes los fija la decisión #136 (RN-ORG-04).
 
 ```gherkin
   @CP-ORG-04 @media
@@ -180,7 +180,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - Tras reasignarlos, la sede se elimina aunque siga el trabajador inactivo
 - El área y el puesto también responden 409
 
-**Nota:** cuentan todos los estados menos inactivo (#103). La regla solo da el texto para sede.
+**Nota:** cuentan todos los estados menos inactivo (#103). Los textos de área, puesto y singular los fija la decisión #136.
 
 ```gherkin
   @CP-ORG-06 @alta
@@ -293,7 +293,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 
 ### CP-ORG-10 · Alta manual de empresa con su admin
 
-**Actor:** Admin aseguradora · **Reglas:** RN-ORG-01, RN-USR-05 · **Prioridad:** Alta · **Datos:** 20512345671
+**Actor:** Admin aseguradora · **Reglas:** RN-ORG-01, RN-USR-05, RN-ORG-08 · **Prioridad:** Alta · **Datos:** 20512345671
 
 **Dado** el formulario de alta manual de empresa
 
@@ -939,7 +939,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 
 ### CP-SEG-21 · Recuperar y cambiar la contraseña
 
-**Actor:** Cualquiera · **Reglas:** RN-SEG-02, RN-SEG-07 · **Prioridad:** Alta
+**Actor:** Cualquiera · **Reglas:** RN-SEG-02, RN-SEG-07, RN-SEG-14 · **Prioridad:** Alta
 
 **Dado** un usuario activo con correo, contraseña y un dispositivo recordado
 
@@ -1169,7 +1169,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - Los cuatro primeros valores responden 422 y no se guardan
 - «María-José» «D'Angelo» se guarda
 
-**Nota:** la regla admite apellidos de 80 caracteres, pero `usuario.apellido_paterno` y `apellido_materno` son VARCHAR(40). Los apellidos de 41 a 80 quedan sin probar hasta aclararlo.
+**Nota:** los apellidos admiten de 2 a 40 caracteres, el largo de `usuario.apellido_paterno` y `apellido_materno` (RN-USR-02, decisión #136).
 
 ```gherkin
   @CP-USR-07 @media
@@ -1695,7 +1695,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 
 ### CP-CUR-08 · Código del curso
 
-**Actor:** Admin empresa · **Reglas:** RN-CER-03 · **Prioridad:** Alta · **Datos:** «S» · «SEGURID» · «SST» · «AND1»
+**Actor:** Admin empresa · **Reglas:** RN-CER-03, RN-CUR-08 · **Prioridad:** Alta · **Datos:** «S» · «SEGURID» · «SST» · «AND1»
 
 **Dado** el catálogo general con el curso SST y Empresa Andina con el curso propio AND1
 
@@ -1731,7 +1731,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 
 ### CP-CUR-09 · Lecciones de texto, de enlace y materiales
 
-**Actor:** Admin empresa · **Reglas:** RN-PRO-02 · **Prioridad:** Alta · **Datos:** 50,000 caracteres · http:// · https://
+**Actor:** Admin empresa · **Reglas:** RN-PRO-02, RN-CUR-09 · **Prioridad:** Alta · **Datos:** 50,000 caracteres · http:// · https://
 
 **Dado** el editor de un curso en borrador
 
@@ -2121,7 +2121,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 
 ### CP-PRO-09 · Completar presentaciones y enlaces
 
-**Actor:** Trabajador · **Reglas:** RN-PRO-02, RN-PRO-04 · **Prioridad:** Media
+**Actor:** Trabajador · **Reglas:** RN-PRO-02, RN-PRO-04, RN-CUR-09 · **Prioridad:** Media
 
 **Dado** un curso con una lección de presentación, una de enlace y una de video
 
@@ -2157,7 +2157,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 
 ### CP-PRO-10 · Retomar un SCORM y no contar su puntaje
 
-**Actor:** Trabajador · **Reglas:** RN-PRO-02, RN-EVA-08 · **Prioridad:** Alta · **Datos:** SCORM 1.2 y 2004
+**Actor:** Trabajador · **Reglas:** RN-PRO-02, RN-EVA-08, RN-CUR-10 · **Prioridad:** Alta · **Datos:** SCORM 1.2 y 2004
 
 **Dado** una lección con un paquete SCORM 1.2 y otra con uno 2004
 
@@ -2189,7 +2189,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 
 ### CP-PRO-11 · Inscribirse solo en un curso
 
-**Actor:** Trabajador · **Reglas:** RN-PRO-01, RN-RUT-03 · **Prioridad:** Alta
+**Actor:** Trabajador · **Reglas:** RN-PRO-01, RN-RUT-03, RN-PRO-10 · **Prioridad:** Alta
 
 **Dado** un trabajador, un curso general publicado no obligatorio, un curso en borrador y un curso publicado de otra empresa
 
@@ -2973,7 +2973,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 
 ### CP-EVA-14 · Anular un intento y volver a rendir sin esperar
 
-**Actor:** Admin empresa · **Reglas:** RN-EVA-05, RN-SEG-12 · **Prioridad:** Alta
+**Actor:** Admin empresa · **Reglas:** RN-EVA-05, RN-SEG-12, RN-EVA-10 · **Prioridad:** Alta
 
 **Dado** un trabajador con el intento 1 desaprobado hace 25 horas y el intento 2 en_curso
 
@@ -4107,7 +4107,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 
 ### CP-COM-09 · Crear comunidades y nombrar moderadores
 
-**Actor:** Admin empresa · **Reglas:** RN-COM-02 · **Prioridad:** Alta
+**Actor:** Admin empresa · **Reglas:** RN-COM-09 · **Prioridad:** Alta
 
 **Dado** Empresa Andina sin comunidades
 
@@ -4126,7 +4126,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - El trabajador recibe 403
 - La comunidad queda archivada
 
-**Nota:** decisión #44. `comunidad` no tiene un campo de estado para archivarla.
+**Nota:** decisión #44. Archivar y reactivar una comunidad (comunidad.estado, decisión #112) está en CP-COM-14 (#128).
 
 ```gherkin
   @CP-COM-09 @alta
@@ -4145,7 +4145,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 
 ### CP-COM-10 · Quién pertenece a cada comunidad
 
-**Actor:** Sistema · **Reglas:** RN-COM-02 · **Prioridad:** Alta
+**Actor:** Sistema · **Reglas:** RN-COM-09 · **Prioridad:** Alta
 
 **Dado** una comunidad abierta, una de la sede Planta Lima, una del curso ALT y una cerrada de tema
 
@@ -4213,7 +4213,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 
 ### CP-COM-12 · Ranking de colaboradores
 
-**Actor:** Trabajador · **Reglas:** RN-COM-03 · **Prioridad:** Baja · **Datos:** 30 días
+**Actor:** Trabajador · **Reglas:** RN-COM-10 · **Prioridad:** Baja · **Datos:** 30 días
 
 **Dado** Norma con 45 puntos de comunidad de hace 10 días y 100 de hace 40, y Juan con 60 de hace 5 días y 200 por cursos
 
@@ -4296,7 +4296,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - El trabajador conserva sus puntos
 - Al reactivarla vuelve a aparecer para el trabajador y puede publicar
 
-**Nota:** propuesto por PAX, pendiente de aprobación de NOVIT. Decisiones #44 y #112.
+**Nota:** propuesto por PAX y aprobado por NOVIT (#128). Decisiones #44 y #112.
 
 ```gherkin
   @CP-COM-14 @media
@@ -4339,7 +4339,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - La de la otra comunidad responde 404 NO_ENCONTRADO y sigue oculta
 - Su propia publicación responde 403 SIN_PERMISO y sigue oculta
 
-**Nota:** propuesto por PAX, pendiente de aprobación de NOVIT. Decisiones #9, #44 y #113. La moderación del supervisor está en CP-COM-13.
+**Nota:** propuesto por PAX y aprobado por NOVIT (#128). Decisiones #9, #44 y #113. La moderación del supervisor está en CP-COM-13.
 
 ```gherkin
   @CP-COM-15 @alta
@@ -4623,7 +4623,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 
 ### CP-REP-03 · Cálculo del cumplimiento
 
-**Actor:** Admin empresa · **Reglas:** RN-CER-07 · **Prioridad:** Crítica · **Datos:** 7 de 10 = 70 %
+**Actor:** Admin empresa · **Reglas:** RN-CER-07, RN-REP-04 · **Prioridad:** Crítica · **Datos:** 7 de 10 = 70 %
 
 **Dado** 10 pares de trabajador activo y curso obligatorio (6 Aprobado, 1 Por vencer, 1 Vencido, 1 En curso y 1 No iniciado); y además 1 matrícula cerrada, 1 de un usuario inactivo y 1 de un curso no obligatorio
 
@@ -4653,7 +4653,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 
 ### CP-REP-04 · Trabajadores al día y cursos críticos
 
-**Actor:** Admin empresa · **Reglas:** RN-CER-07 · **Prioridad:** Alta
+**Actor:** Admin empresa · **Reglas:** RN-CER-07, RN-REP-04 · **Prioridad:** Alta
 
 **Dado** 4 trabajadores con un curso obligatorio: uno aprobado, uno vencido, uno sin aprobar con fecha límite de ayer y uno en curso con fecha límite de mañana; y 7 cursos obligatorios con distinto cumplimiento
 
@@ -4681,7 +4681,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 
 ### CP-REP-05 · Cumplimiento con dos matrículas del mismo curso
 
-**Actor:** Admin empresa · **Reglas:** RN-CER-05, RN-CER-07 · **Prioridad:** Crítica · **Datos:** 2 de 2 = 100 % · 1 de 2 = 50 %
+**Actor:** Admin empresa · **Reglas:** RN-CER-05, RN-CER-07, RN-REP-04 · **Prioridad:** Crítica · **Datos:** 2 de 2 = 100 % · 1 de 2 = 50 %
 
 **Dado** dos trabajadores con el curso obligatorio SST: Norma con el certificado vigente, y Juan con el certificado por vencer y su matrícula de recertificación en no_iniciado
 
@@ -5417,7 +5417,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - El enlace de la aprobación quedó anulado: responde 410 ENLACE_VENCIDO «Este enlace venció. Pide uno nuevo desde el QR de tu empresa.»
 - El enlace reenviado devuelve desafio_id y el nombre enmascarado, y lleva al paso del PIN
 
-**Nota:** propuesto por PAX, pendiente de aprobación de NOVIT. Decisiones #36, #111 y #115. El cuarto reenvío en una hora y el enlace ya usado están en CP-ACT-20.
+**Nota:** propuesto por PAX y aprobado por NOVIT (#128). Decisiones #36, #111 y #115. El cuarto reenvío en una hora y el enlace ya usado están en CP-ACT-20.
 
 ```gherkin
   @CP-ACT-25 @alta
@@ -5893,7 +5893,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 
 ### CP-INT-10 · Remitente según quién recibe
 
-**Actor:** Sistema · **Reglas:** RN-ACT-06 · **Prioridad:** Media · **Datos:** no-responder@ · notificaciones@novitlearning.pe
+**Actor:** Sistema · **Reglas:** RN-ACT-06, RN-NOT-06 · **Prioridad:** Media · **Datos:** no-responder@ · notificaciones@novitlearning.pe
 
 **Dado** la integración de correo conectada en producción
 
@@ -6351,26 +6351,26 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 
 ## Cobertura de reglas
 
-156 reglas; 145 aparecen en al menos un caso (campo «Reglas») y 11 todavía no tienen caso.
+156 reglas; 155 aparecen en al menos un caso (campo «Reglas») y 1 todavía no tiene caso: RN-USR-09.
 
-El conteo incluye CP-COM-14, CP-COM-15 y CP-ACT-25, propuestos por PAX y pendientes de aprobación de NOVIT.
+CP-COM-14, CP-COM-15 y CP-ACT-25 están aprobados por NOVIT, y los casos que ya ejercían las reglas de la versión 2.3 citan su código (#128).
 
 | Módulo | Reglas | Con caso | Sin caso |
 | --- | --- | --- | --- |
-| ORG · Organización y empresas | 8 | 7 | RN-ORG-08 |
+| ORG · Organización y empresas | 8 | 8 | — |
 | USR · Usuarios | 9 | 8 | RN-USR-09 |
-| SEG · Acceso y seguridad | 14 | 13 | RN-SEG-14 |
-| CUR · Cursos y contenido | 10 | 7 | RN-CUR-08, RN-CUR-09, RN-CUR-10 |
+| SEG · Acceso y seguridad | 14 | 14 | — |
+| CUR · Cursos y contenido | 10 | 10 | — |
 | RUT · Rutas de aprendizaje | 4 | 4 | — |
-| PRO · Matrícula y progreso | 10 | 9 | RN-PRO-10 |
+| PRO · Matrícula y progreso | 10 | 10 | — |
 | BAN · Banco de preguntas | 11 | 11 | — |
-| EVA · Evaluación final | 10 | 9 | RN-EVA-10 |
+| EVA · Evaluación final | 10 | 10 | — |
 | CER · Calificaciones y certificación | 9 | 9 | — |
 | ENC · Encuestas de satisfacción | 12 | 12 | — |
-| COM · Comunidades | 10 | 9 | RN-COM-10 |
-| NOT · Notificaciones | 6 | 5 | RN-NOT-06 |
-| REP · Reportes | 4 | 3 | RN-REP-04 |
+| COM · Comunidades | 10 | 10 | — |
+| NOT · Notificaciones | 6 | 6 | — |
+| REP · Reportes | 4 | 4 | — |
 | LEA · Leads FeSeguros | 5 | 5 | — |
 | ACT · Activación de trabajadores (autoservicio por DNI) | 16 | 16 | — |
 | INT · Integraciones | 18 | 18 | — |
-| **Total** | **156** | **145** | **11** |
+| **Total** | **156** | **155** | **1** |

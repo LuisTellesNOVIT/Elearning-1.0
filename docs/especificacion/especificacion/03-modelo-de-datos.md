@@ -36,6 +36,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - sincronización con Odoo
 - «Entrar como soporte», planes, renovaciones y pagos en la consola de clientes (decisión #45)
 - sesiones en vivo (leccion_tipo sesion_vivo) (decisión #18) y portal público de FeSeguros (solo el formulario insertable, decisión #46)
+- sincronización con un sistema de RR.HH. o de planilla, API y webhooks de la empresa, y SSO por SAML 2.0 o LDAP/AD (decisión #131)
 
 ## 4. Módulos y tablas
 
@@ -43,7 +44,7 @@ Columnas: campo · tipo · llave (PK, FK, UQ, IX) · nulo (S/N) · notas.
 
 ### 4.1 Organización e identidad
 
-Estructura multiempresa: la aseguradora (FeSeguros) agrupa a sus empresas cliente; cada empresa tiene sedes, áreas, puestos y usuarios. Incluye roles, permisos y acceso, con los enlaces de un solo uso (decisión #115).
+Estructura multiempresa: la aseguradora (FeSeguros) agrupa a sus empresas cliente; cada empresa tiene sedes, áreas, puestos y usuarios. Incluye roles, permisos y acceso, con los enlaces de un solo uso (decisión #115). Las importaciones de usuarios no tienen tabla: el archivo, el resultado por fila y el Excel de errores se guardan en el almacenamiento privado (importaciones-usuarios/{id}/) (RN-USR-07, decisión #136).
 
 #### `aseguradora` — Aseguradora partner
 
@@ -89,14 +90,14 @@ Obra, planta, mina u oficina de la empresa. · borrado lógico
 | Campo | Tipo | Llave | Nulo | Notas |
 | --- | --- | --- | --- | --- |
 | `empresa_id` | UUID | FK | N | → empresa. |
-| `nombre` | VARCHAR(80) |  | N | Único dentro de la empresa (RN-ORG-04). |
+| `nombre` | VARCHAR(80) |  | N | Único dentro de la empresa (RN-ORG-04). Una sede eliminada (baja lógica) sigue ocupando su nombre (RN-ORG-05, decisión #136). |
 | `region` | VARCHAR(40) |  | S | Departamento del Perú. |
 | `direccion` | VARCHAR(200) |  | S |  |
 | `activa` | BOOLEAN |  | N | Default true. |
 
 #### `area` — Área
 
-Unidad organizativa: Operaciones, Mantenimiento, Administración.
+Unidad organizativa: Operaciones, Mantenimiento, Administración. Sin borrado lógico: eliminar un área la borra y sus usuarios inactivos quedan sin área (RN-ORG-05, decisión #136).
 
 | Campo | Tipo | Llave | Nulo | Notas |
 | --- | --- | --- | --- | --- |
@@ -105,7 +106,7 @@ Unidad organizativa: Operaciones, Mantenimiento, Administración.
 
 #### `puesto` — Puesto / cargo
 
-Cargo del trabajador. Determina rutas y cursos obligatorios (RN-RUT-02).
+Cargo del trabajador. Determina rutas y cursos obligatorios (RN-RUT-02). Sin borrado lógico: eliminar un puesto lo borra y sus usuarios inactivos quedan sin puesto (RN-ORG-05, decisión #136).
 
 | Campo | Tipo | Llave | Nulo | Notas |
 | --- | --- | --- | --- | --- |
@@ -128,8 +129,8 @@ Toda persona con acceso: trabajador de cualquier nivel (operario, jefe, gerente)
 | `tipo_documento` | enum tipo_documento |  | N | dni · ce · pasaporte. |
 | `nro_documento` | VARCHAR(12) | UQ | N | UQ (empresa_id, tipo_documento, nro_documento): único por empresa y tipo de documento, no en toda la plataforma; la misma persona puede tener una cuenta separada en cada empresa (RN-USR-01, decisión #4). NULLS NOT DISTINCT: entre las cuentas sin empresa (superadmin y admin_aseguradora) cada documento es único (decisión #118). DNI = 8 dígitos. |
 | `nombres` | VARCHAR(80) |  | N |  |
-| `apellido_paterno` | VARCHAR(40) |  | N | Primer apellido. |
-| `apellido_materno` | VARCHAR(40) |  | S | Segundo apellido. Se usa para verificar la identidad en la autoactivación (RN-ACT-04). |
+| `apellido_paterno` | VARCHAR(40) |  | N | Primer apellido. 2 a 40 caracteres (RN-USR-02, decisión #136). |
+| `apellido_materno` | VARCHAR(40) |  | S | Segundo apellido. Se usa para verificar la identidad en la autoactivación (RN-ACT-04). 2 a 40 caracteres (RN-USR-02, decisión #136). |
 | `email` | VARCHAR(120) | UQ | S | Minúscula; opcional para operarios (ingresan con documento) (RN-USR-03). Índice: `UNIQUE (empresa_id, email) NULLS NOT DISTINCT WHERE pin_hash IS NULL AND email IS NOT NULL`. Entre las cuentas que ingresan con correo y contraseña el correo es único dentro de cada empresa y, por NULLS NOT DISTINCT, también entre las cuentas sin empresa (superadmin y admin_aseguradora) (decisión #116). La condición email IS NOT NULL es necesaria porque NULLS NOT DISTINCT también trataría como iguales los correos nulos: sin ella, una empresa no podría tener más de una cuenta con contraseña y sin correo. Las cuentas autoactivadas con DNI + PIN, aunque luego reciban el rol supervisor o admin_empresa, quedan fuera del índice (decisiones #5 y #110). Un mismo correo puede estar como máximo en 2 cuentas en total, con contraseña o con PIN; ese límite lo controla la API (RN-ACT-05, decisión #117). |
 | `celular` | VARCHAR(15) | IX | S | Formato E.164 +519XXXXXXXX (RN-USR-04). |
 | `correo_verificado_en` | TIMESTAMPTZ |  | S | Fecha en que validó el código enviado a su correo en la autoactivación (RN-ACT-06). |
@@ -140,11 +141,11 @@ Toda persona con acceso: trabajador de cualquier nivel (operario, jefe, gerente)
 | `pin_hash` | TEXT |  | S | PIN de 6 dígitos con argon2id; para trabajadores autoactivados (RN-ACT-07). |
 | `totp_secreto` | TEXT |  | S | Secreto de la app autenticadora, cifrado. El superadmin lo registra con un QR en su primer ingreso (RN-SEG-04, decisión #7). |
 | `codigos_recuperacion` | JSONB |  | S | 10 códigos de recuperación de un solo uso, guardados con hash (argon2id); se entregan al registrar la app autenticadora y el código usado deja de valer (RN-SEG-04, decisión #7). |
-| `debe_cambiar_password` | BOOLEAN |  | N | true en el primer ingreso. |
+| `debe_cambiar_password` | BOOLEAN |  | N | true en el primer ingreso. Mientras sea true, la API solo atiende GET /me, POST /me/password y POST /auth/logout (RN-SEG-02, decisión #130). |
 | `estado` | enum usuario_estado | IX | N | pre_matriculado · invitado · activo · bloqueado · inactivo. |
 | `origen` | enum usuario_origen |  | N | manual · importacion · emifast · sso · solicitud. |
 | `intentos_fallidos` | SMALLINT |  | N | Bloqueo temporal al llegar a 5 (RN-SEG-03). |
-| `bloqueado_hasta` | TIMESTAMPTZ |  | S |  |
+| `bloqueado_hasta` | TIMESTAMPTZ |  | S | Ahora + 15 min al llegar a 5 intentos fallidos (RN-SEG-03) o al tercer código 2FA incorrecto (RN-SEG-06, decisión #130). |
 | `ultimo_acceso` | TIMESTAMPTZ |  | S |  |
 | `idioma` | enum idioma |  | N | es · qu. Default es. La interfaz queda solo en español; qu se usa para subtítulos (decisión #47). |
 
@@ -215,11 +216,12 @@ Dispositivo que no pide 2FA por 30 días.
 
 #### `sesion_acceso` — Sesión
 
-Refresh tokens emitidos; permite cerrar sesión en todos los dispositivos.
+Refresh tokens emitidos; permite cerrar sesión en todos los dispositivos. Cada rotación del refresh crea una fila nueva de la misma familia (decisión #146).
 
 | Campo | Tipo | Llave | Nulo | Notas |
 | --- | --- | --- | --- | --- |
 | `usuario_id` | UUID | FK | N |  |
+| `familia_id` | UUID | IX | N | Familia del inicio de sesión: el id de su primera sesión, que heredan las rotaciones del refresh. El token de acceso la lleva y vale mientras la familia tenga un refresh sin revocar ni vencer; cerrar sesión revoca la familia completa (RN-SEG-09, decisión #146). |
 | `refresh_hash` | TEXT | UQ | N |  |
 | `ip` | INET |  | S |  |
 | `user_agent` | VARCHAR(300) |  | S |  |
@@ -1102,12 +1104,12 @@ Servicios externos configurados por el superadmin: correo, WhatsApp, Emifast (SC
 
 #### `integracion` — Integración
 
-Configuración de cada servicio externo (una fila por tipo y alcance).
+Configuración de cada servicio externo (una fila por tipo y alcance): único (tipo, aseguradora_id) con NULLS NOT DISTINCT, de modo que correo, WhatsApp y token de seguridad tienen una sola fila de plataforma (aseguradora_id nulo) y Emifast una por aseguradora (decisión #133). La migración que reemplaza el único en tipo va en una tarea aparte, antes de HU-E01 (#152).
 
 | Campo | Tipo | Llave | Nulo | Notas |
 | --- | --- | --- | --- | --- |
-| `tipo` | enum integracion_tipo | UQ | N | correo · whatsapp · emifast · token_2fa. |
-| `aseguradora_id` | UUID | FK | S | Emifast se configura por aseguradora. |
+| `tipo` | enum integracion_tipo | UQ | N | correo · whatsapp · emifast · token_2fa. UQ (tipo, aseguradora_id) NULLS NOT DISTINCT (decisión #133). |
+| `aseguradora_id` | UUID | FK | S | Emifast se configura por aseguradora. Nulo = fila de plataforma (correo, WhatsApp y token de seguridad); entra en el único con tipo (decisión #133). |
 | `activa` | BOOLEAN |  | N |  |
 | `config` | JSONB |  | N | Parámetros no secretos (remitente, número, URL, vigencia del código…). |
 | `secretos_cifrados` | BYTEA |  | N | Claves y tokens cifrados (RN-INT-02). |
@@ -1175,13 +1177,13 @@ Cada llamada de Emifast a la API de entrada (cliente, trabajadores o bajas).
 
 #### `conexion_sso` — Conexión SSO
 
-Inicio de sesión con Microsoft o Google por empresa.
+Inicio de sesión con Microsoft o Google por empresa. Una aplicación de NOVIT por proveedor: su identificador y su clave van en variables de entorno, nunca en esta tabla ni en el repositorio (RN-SEG-10, decisión #132). Microsoft y Google son los únicos proveedores; SAML 2.0 y LDAP/AD están fuera de alcance (decisión #131).
 
 | Campo | Tipo | Llave | Nulo | Notas |
 | --- | --- | --- | --- | --- |
 | `empresa_id` | UUID | FK | N |  |
 | `proveedor` | enum sso_proveedor |  | N | microsoft · google. |
-| `dominio_permitido` | VARCHAR(120) |  | N | p. ej. andina.pe. |
+| `dominio_permitido` | VARCHAR(120) |  | N | p. ej. andina.pe. Se guarda en minúscula y se compara exacto: andina.pe no acepta planta.andina.pe. La API rechaza una conexión repetida (misma empresa, proveedor y dominio) con 409 CONFLICTO; el mismo dominio puede estar en dos empresas (decisión #132). |
 | `activa` | BOOLEAN |  | N |  |
 
 ### 4.15 Auditoría
