@@ -1,5 +1,7 @@
 // Comando de la semilla de la etapa 0 (issue #54): `pnpm --filter @novit/db semilla`.
 // Usa DATABASE_URL y exige APP_ENTORNO=local o pruebas. Nunca se corre en producción.
+// Corre como el usuario de DATABASE_URL, dueño de las tablas, que no está sujeto a la RLS (#52).
+// También funciona dentro de `aplicarAlcance(tx, CONTEXTO_SISTEMA)` (semilla.integracion.test.ts).
 
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';

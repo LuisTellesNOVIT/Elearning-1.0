@@ -2,10 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   corregirValor,
   ENUMS_CORREGIDOS,
-  ENUMS_DE_DECISIONES,
+  ENUMS_PENDIENTES_DE_MIGRACION,
   enumsDelDocumento,
   esquemaPrisma,
-  TABLAS_DE_DECISIONES,
   TABLAS_ETAPA_0,
   tablasDelModelo,
 } from './pruebas/especificacion.js';
@@ -33,9 +32,7 @@ describe('Esquema de la etapa 0 frente a 03-modelo-de-datos.md (#51)', () => {
   });
 
   it.each(TABLAS_ETAPA_0)('%s tiene los campos, tipos y nulos de la especificación', (tabla) => {
-    // token_acceso (decisión #115) aún no está en 03-modelo-de-datos.md: se compara con la propuesta
-    // aprobada en #115 hasta que la especificación la incluya.
-    const especificada = modelo.get(tabla) ?? TABLAS_DE_DECISIONES[tabla];
+    const especificada = modelo.get(tabla);
     expect(especificada, `${tabla} no está en 03-modelo-de-datos.md`).toBeDefined();
     if (especificada === undefined) return;
 
@@ -71,10 +68,13 @@ describe('Esquema de la etapa 0 frente a 03-modelo-de-datos.md (#51)', () => {
 describe('Enums frente a 05-enums-y-catalogos.md (#51)', () => {
   it('todo enum del esquema existe en el documento con los mismos valores, ya corregidos', () => {
     for (const [nombre, valores] of esquema.enums) {
-      // token_acceso_tipo (decisión #115) aún no está en 05-enums-y-catalogos.md.
-      const delDocumento = documento.get(nombre) ?? ENUMS_DE_DECISIONES[nombre]?.slice();
+      const delDocumento = documento.get(nombre);
       expect(delDocumento, `${nombre} no está en 05-enums-y-catalogos.md`).toBeDefined();
-      expect(valores, nombre).toEqual((delDocumento ?? []).map(corregirValor));
+      // Solo se descuentan los valores que llegan con una migración posterior (decisión #111).
+      const pendientes = ENUMS_PENDIENTES_DE_MIGRACION[nombre] ?? [];
+      expect(valores, nombre).toEqual(
+        (delDocumento ?? []).map(corregirValor).filter((v) => !pendientes.includes(v)),
+      );
     }
   });
 
@@ -98,8 +98,9 @@ describe('Enums frente a 05-enums-y-catalogos.md (#51)', () => {
     },
   );
 
-  it('después de corregir, ningún valor de los 64 enums lleva espacios ni paréntesis', () => {
-    expect(documento.size).toBe(64);
+  it('después de corregir, ningún valor de los 66 enums lleva espacios ni paréntesis', () => {
+    // 64 de #51, más token_acceso_tipo (decisión #115) y comunidad_estado (decisión #112).
+    expect(documento.size).toBe(66);
     for (const [nombre, valores] of documento) {
       for (const valor of valores.map(corregirValor)) {
         expect(valor, nombre).toMatch(/^[a-z0-9_.]+$/);

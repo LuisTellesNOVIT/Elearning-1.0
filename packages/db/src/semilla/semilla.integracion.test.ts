@@ -1,6 +1,11 @@
 import { verify } from '@node-rs/argon2';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { crearClientePrisma, type PrismaClient } from '../index.js';
+import {
+  aplicarAlcance,
+  CONTEXTO_SISTEMA,
+  crearClientePrisma,
+  type PrismaClient,
+} from '../index.js';
 import { CLAVE_PRUEBAS, EMPRESA } from './datos-etapa-0.js';
 import { cargarSemillaEtapa0, type ClienteTransaccion } from './semilla.js';
 
@@ -205,6 +210,33 @@ describe('Carga de la semilla de la etapa 0 en PostgreSQL (#54)', () => {
           expect(await verify(norma.password_hash ?? '', CLAVE_PRUEBAS)).toBe(true);
           // RN-ORG-04: la sede renombrada en mayúsculas se reconoce y no se duplica.
           expect(await tx.sede.count({ where: { empresa_id: empresa.id } })).toBe(4);
+
+          throw new Deshacer();
+        },
+        { timeout: 120_000 },
+      ),
+    ).rejects.toBeInstanceOf(Deshacer);
+  }, 180_000);
+  it('RLS (#52): con el contexto de sistema también carga, sin duplicar, y otra empresa no la ve', async () => {
+    await expect(
+      cliente.$transaction(
+        async (tx) => {
+          // Como dueño de las tablas (así corre `pnpm semilla`) y luego como novit_app con nivel «todo».
+          await cargarSemillaEtapa0(tx);
+          const comoDueno = await contar(tx);
+          await aplicarAlcance(tx, CONTEXTO_SISTEMA);
+          await cargarSemillaEtapa0(tx);
+          expect(await contar(tx)).toEqual(comoDueno);
+
+          const empresa = await tx.empresa.findUniqueOrThrow({ where: { ruc: EMPRESA.ruc } });
+          // CP-SEG-09: con el alcance de otra empresa no se ve ningún usuario de Empresa Andina.
+          await aplicarAlcance(tx, {
+            nivel: 'empresa',
+            empresaId: '00000000-0000-4000-8000-00000000ffff',
+          });
+          expect(await tx.usuario.count({ where: { empresa_id: empresa.id } })).toBe(0);
+          await aplicarAlcance(tx, { nivel: 'empresa', empresaId: empresa.id });
+          expect(await tx.usuario.count({ where: { empresa_id: empresa.id } })).toBe(50);
 
           throw new Deshacer();
         },

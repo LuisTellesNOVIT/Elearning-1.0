@@ -103,6 +103,22 @@ superadmin). Los cursos, bancos y calificaciones los agregan las etapas 1 y 2.
 - Las contraseñas se guardan solo como hash argon2id. La clave de prueba está en `.env.example`.
 - Los datos están en `packages/db/src/semilla/datos-etapa-0.ts`. Lo que la especificación no
   trae sigue las decisiones #122 y #123.
+- Corre como dueño de las tablas (el usuario de `DATABASE_URL`), que no está sujeto a la RLS.
+
+### Aislamiento por empresa (RLS, #52)
+
+La migración `20261213010000_rls_alcance` activa Row Level Security en todas las tablas y crea el rol
+`novit_app` (sin login ni clave). El usuario que corre las migraciones queda como miembro; la API
+debe conectarse con ese mismo usuario (o con otro que sea miembro de `novit_app`).
+
+- Toda consulta hecha en nombre de un usuario va dentro de `ejecutarConAlcance(cliente, contexto, …)`
+  de `@novit/db`: la transacción hace `SET LOCAL ROLE novit_app` y fija `app.nivel`,
+  `app.empresa_id`, `app.aseguradora_id` y `app.usuario_id`. Sin contexto, no se ve ninguna fila.
+- La base aísla por empresa y por aseguradora. La sede del supervisor y «lo propio» del trabajador
+  los filtra la API con el guard de alcance (`apps/api/src/seguridad`).
+- Una tabla nueva necesita su `ENABLE ROW LEVEL SECURITY` y su política en la misma migración;
+  `rls.integracion.test.ts` falla si alguna tabla queda sin RLS.
+- El dueño de las tablas no está sujeto a la RLS: las migraciones y las semillas corren como dueño.
 
 ## Colas, archivos y correo
 
