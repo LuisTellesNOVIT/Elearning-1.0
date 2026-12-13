@@ -1,0 +1,218 @@
+/* Inicio del trabajador (HU-T02, #62). Colores de la marca en variables (@novit/ui). */
+.pantalla {
+  display: grid;
+  gap: 20px;
+  max-width: 1200px;
+  width: 100%;
+}
+
+/* ── Saludo (banda oscura del prototipo) ── */
+.saludo {
+  padding: 26px 28px;
+  border-radius: 14px;
+  background: var(--color-texto);
+  color: #fff;
+}
+
+.saludoTitulo {
+  margin: 0;
+  font-size: 1.375rem;
+  font-weight: 800;
+  overflow-wrap: break-word;
+}
+
+.saludoTexto {
+  margin: 6px 0 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  /* #DCE6EF sobre #1B3A4B: 9.6:1. */
+  color: #dce6ef;
+}
+
+/* ── Continúa donde lo dejaste ── */
+.continuar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 18px;
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: 14px;
+}
+
+.miniatura {
+  position: relative;
+  flex: none;
+  width: 88px;
+  height: 66px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--color-primario), var(--color-texto));
+}
+
+.miniatura img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.continuarCuerpo {
+  display: grid;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+}
+
+.antetitulo {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--color-primario-oscuro);
+}
+
+.continuarCurso {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 800;
+  overflow-wrap: break-word;
+}
+
+.continuarCurso a,
+.pendienteTitulo a {
+  color: var(--color-texto);
+  text-decoration: none;
+}
+
+.continuarCurso a:hover,
+.pendienteTitulo a:hover {
+  text-decoration: underline;
+}
+
+.continuarLeccion {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--color-texto-secundario);
+  overflow-wrap: break-word;
+}
+
+.reanudar {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* ── Bloques ── */
+.bloque {
+  display: grid;
+  gap: 12px;
+}
+
+.bloqueCabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bloqueTitulo {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.verTodo {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--color-primario-oscuro);
+}
+
+.vacio {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 28px 20px;
+  border: 1px dashed var(--color-borde-control);
+  border-radius: 14px;
+  background: var(--color-superficie);
+  text-align: center;
+  color: var(--color-texto-secundario);
+}
+
+.vacio p {
+  margin: 0;
+}
+
+.lista {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pendiente {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  padding: 14px 16px;
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-left: 4px solid var(--color-advertencia-texto);
+  border-radius: 10px;
+}
+
+.pendienteDatos {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.pendienteTitulo {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  overflow-wrap: break-word;
+}
+
+.pendienteFecha {
+  margin: 4px 0 0;
+  font-size: 0.8rem;
+  color: var(--color-texto-secundario);
+}
+
+.pendienteEstado {
+  display: grid;
+  flex: 0 1 220px;
+  gap: 6px;
+  justify-items: start;
+  min-width: 0;
+}
+
+.pendienteEstado > :last-child {
+  width: 100%;
+}
+
+@media (width <= 640px) {
+  .saludo {
+    padding: 20px;
+  }
+
+  .continuar {
+    flex-wrap: wrap;
+  }
+
+  .continuarCuerpo {
+    flex-basis: calc(100% - 104px);
+  }
+
+  .reanudar {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .pendienteEstado {
+    flex-basis: 100%;
+  }
+}

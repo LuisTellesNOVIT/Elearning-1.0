@@ -581,8 +581,31 @@ a:hover {
     width: auto;
   }
 
+  /* En 360 px «Menú», el logo, el título y las acciones no caben en una línea y el título se cortaba
+     a mitad de palabra («Lecci ón», #65): el título baja a una segunda línea junto a las acciones. */
   .fs-marco__cabecera {
+    flex-wrap: wrap;
+    row-gap: 0;
     padding: 8px 16px;
+  }
+
+  .fs-marco__cabecera::after {
+    content: '';
+    flex-basis: 100%;
+    order: 1;
+    height: 4px;
+  }
+
+  .fs-marco__titulo {
+    flex: 1 1 auto;
+    order: 2;
+    min-width: auto;
+    max-width: 100%;
+    overflow-wrap: break-word;
+  }
+
+  .fs-marco__acciones {
+    order: 3;
   }
 
   .fs-marco__contenido {
