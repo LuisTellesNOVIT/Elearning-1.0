@@ -5,9 +5,9 @@ import { iniciarSesionEnNavegador, tokenDe, URL_API } from '../datos-acceso.js';
 import { Cuando, Dado, Entonces, type Mundo } from './bdd.js';
 
 // Casos CP-CUR de HU-A03 (#67): la parte del administrador de cursos-y-progreso.feature.
-// CP-CUR-05 se activó en T-20 (#185) con la autoinscripción (HU-T03) y el reproductor (HU-T05); la
-// matrícula por el admin (POST /matriculas) espera a P-82 (#160). Quedan pendientes CP-CUR-07 (HLS,
-// #161) y CP-CUR-10 (el certificado es de HU-T07, etapa 2): sus pasos no se escriben aquí.
+// CP-CUR-05 se activó en T-20 (#185) con la autoinscripción (HU-T03) y el reproductor (HU-T05); T-26
+// (#233) agrega la matrícula por la admin (POST /matriculas, P-82 #160). Quedan pendientes CP-CUR-07
+// (HLS, #161) y CP-CUR-10 (el certificado es de HU-T07, etapa 2): sus pasos no se escriben aquí.
 
 /** Paso con el texto exacto del .feature (trae «/», «(», «.» y «»»). */
 const exacto = (texto: string): RegExp =>
@@ -910,23 +910,26 @@ Cuando(exacto('Lo archiva'), async ({ page, mundo }) => {
   await expect(page.getByText('El curso quedó archivado.')).toBeVisible();
 });
 
-Cuando(exacto('Intenta matricular a otro trabajador'), async ({ mundo }) => {
-  // En la etapa 1 la única matrícula nueva es la autoinscripción (POST /me/matriculas, HU-T03);
-  // POST /matriculas del admin espera a P-82 (#160). RN-CUR-04 vale para las dos.
+Cuando(exacto('Intenta matricular a otro trabajador'), async ({ page, mundo }) => {
+  // La admin matricula con POST /matriculas (T-26, #233; propuesta de P-82, #160): en un curso
+  // archivado la pestaña Matriculados ya no ofrece «Matricular trabajadores» y la API responde 409
+  // (RN-CUR-04). La autoinscripción (POST /me/matriculas, HU-T03) también se rechaza.
   const a = await andina(mundo);
+  const curso = exigir(estado(mundo).curso, 'el curso');
   const otro = await trabajadorAndina(a, 'Elena', 'Ccori');
+  await page.goto(`/admin/cursos/${curso}/matriculados`);
+  await expect(page.getByRole('heading', { name: /^Matriculados: / })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Matricular trabajadores' })).toHaveCount(0);
+  // De vuelta al editor, donde el «Entonces» comprueba el estado archivado.
+  await page.goto(`/admin/cursos/${curso}`);
+  await expect(page.getByRole('heading', { name: 'Módulos y lecciones' })).toBeVisible();
   guardar(
     mundo,
     'matricula',
-    await llamar(otro, 'POST', '/me/matriculas', {
-      curso_id: exigir(estado(mundo).curso, 'el curso'),
-    }),
+    await llamar(a.maria, 'POST', '/matriculas', { curso_id: curso, usuario_ids: [otro] }),
   );
-  expect(
-    await bd().matricula.count({
-      where: { usuario_id: otro, curso_id: exigir(estado(mundo).curso, 'el curso') },
-    }),
-  ).toBe(0);
+  guardar(mundo, 'matricula', await llamar(otro, 'POST', '/me/matriculas', { curso_id: curso }));
+  expect(await bd().matricula.count({ where: { usuario_id: otro, curso_id: curso } })).toBe(0);
 });
 
 Cuando(exacto('Un trabajador ya matriculado continúa sus lecciones'), async ({ mundo }) => {
@@ -969,12 +972,16 @@ Entonces(exacto('Archivar lo deja en estado archivado'), async ({ page, mundo })
 });
 
 Entonces(exacto('La matrícula nueva se rechaza con 409'), ({ mundo }) => {
-  const [r] = exigir(estado(mundo).respuestas.matricula, 'la respuesta de la matrícula');
-  expect(r?.estado).toBe(409);
-  expect(r?.cuerpo.error).toMatchObject({
-    codigo: 'CONFLICTO',
-    mensaje: 'Este curso está archivado y no admite matrículas nuevas.',
-  });
+  const respuestas = exigir(estado(mundo).respuestas.matricula, 'las respuestas de la matrícula');
+  // La de la admin (POST /matriculas) y la autoinscripción (POST /me/matriculas).
+  expect(respuestas).toHaveLength(2);
+  for (const r of respuestas) {
+    expect(r.estado).toBe(409);
+    expect(r.cuerpo.error).toMatchObject({
+      codigo: 'CONFLICTO',
+      mensaje: 'Este curso está archivado y no admite matrículas nuevas.',
+    });
+  }
 });
 
 Entonces(exacto('Las 2 matrículas siguen activas y guardan avance'), async ({ mundo }) => {

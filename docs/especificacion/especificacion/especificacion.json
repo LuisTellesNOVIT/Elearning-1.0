@@ -7002,9 +7002,9 @@
     {
      "metodo": "POST",
      "ruta": "/matriculas",
-     "descripcion": "Matricula usuarios en un curso (lote hasta 1,000). Matricula al resto y responde cuántas se crearon y a quiénes se omitió, con el motivo; 409 solo si es una persona (decisión #104).",
+     "descripcion": "Matricula usuarios en un curso (lote hasta 1,000). Matricula al resto y responde cuántas se crearon y a quiénes se omitió, con el motivo; 409 solo si es una persona (decisión #104). Cuerpo: curso_id, usuario_ids (1 a 1,000; los repetidos cuentan una vez) y fecha_limite opcional (AAAA-MM-DD). Solo en un curso publicado (borrador o archivado: 409, RN-CUR-04). Crea en no_iniciado con origen admin, la nota mínima copiada (RN-EVA-04) y la versión del curso (RN-CUR-05). Respuesta 201: creadas, matriculas (id y usuario_id) y omitidas (usuario_id, nombre, regla y motivo); se omite a quien tiene una matrícula abierta (RN-PRO-01), lo aprobó y sigue vigente (RN-RUT-03), está de baja (RN-USR-06) o no tiene el rol trabajador. El admin_empresa matricula solo a los trabajadores de su empresa, en cursos propios o del catálogo general; en un curso propio, solo a los de esa empresa. Un curso o un trabajador fuera del alcance responde 404 y no se crea nada (RN-SEG-08). Se usa desde «Matricular trabajadores» en Admin › Cursos › Matriculados (decisión #160).",
      "roles": "AE SA",
-     "reglas": "RN-PRO-01, RN-RUT-03"
+     "reglas": "RN-PRO-01, RN-RUT-03, RN-EVA-04, RN-CUR-04, RN-USR-06, RN-SEG-08"
     },
     {
      "metodo": "PUT",
@@ -7173,7 +7173,7 @@
     {
      "metodo": "GET",
      "ruta": "/cursos/{id}/matriculas",
-     "descripcion": "Matriculados del curso para la pantalla Admin › Cursos › Matriculados, desde donde se habilita el intento extra y se anula un intento en curso: estado, avance, intentos, nota y el intento en curso. 50 por página, búsqueda por nombre o DNI; el admin_empresa ve solo los de su empresa (decisión #182).",
+     "descripcion": "Matriculados del curso para la pantalla Admin › Cursos › Matriculados, desde donde se habilita el intento extra y se anula un intento en curso: estado, avance, intentos, nota y el intento en curso. 50 por página, búsqueda por nombre o DNI; el admin_empresa ve solo los de su empresa (decisión #182). Devuelve también el estado del curso y su empresa (nula en el catálogo general): en un curso publicado la pantalla ofrece «Matricular trabajadores» (decisión #160).",
      "roles": "AE SA",
      "reglas": "RN-SEG-08, RN-EVA-05, RN-EVA-10"
     }

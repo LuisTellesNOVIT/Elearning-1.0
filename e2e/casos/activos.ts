@@ -96,7 +96,7 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-EVA-16',
   'CP-BAN-13',
   // T-20 · Hallazgos M3 de la revisión de la etapa 1 (#185, #94). CP-CUR-05 prueba la matrícula
-  // nueva con la autoinscripción; la del admin (POST /matriculas) espera a P-82 (#160).
+  // nueva con la autoinscripción y con la del admin (POST /matriculas, T-26 #233).
   'CP-CUR-05',
   'CP-BAN-03',
   // HU-A01 · Tablero (#71): la parte del Tablero de CP-REP-03 y CP-REP-05 (la del reporte de avance
@@ -105,4 +105,7 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-REP-03',
   'CP-REP-04',
   'CP-REP-05',
+  // T-26 · Matrícula por la empresa: POST /matriculas y «Matricular trabajadores» (#233, P-82 #160).
+  // CP-PRO-07 (arriba) matricula ahora con POST /matriculas.
+  'CP-PRO-12',
 ];
