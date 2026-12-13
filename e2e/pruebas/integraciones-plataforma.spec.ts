@@ -27,7 +27,7 @@ test.describe('Integraciones de la plataforma (HU-S04 #75)', () => {
       /Emifast/,
       /Token de seguridad/,
     ]) {
-      await lista.getByRole('button', { name: nombre }).click();
+      await lista.getByRole('button', { name: nombre }).first().click();
       const titulo = page.getByRole('heading', { level: 2, name: nombre });
       await expect(titulo).toBeVisible();
       expect(await sinDesborde(page)).toBe(true);

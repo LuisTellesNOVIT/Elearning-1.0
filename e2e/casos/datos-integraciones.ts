@@ -131,7 +131,7 @@ export async function integracion(
 export async function emifastSemilla(): Promise<FilaIntegracion> {
   return bd().integracion.findFirstOrThrow({
     where: { tipo: 'emifast' },
-    orderBy: { creado_en: 'asc' },
+    orderBy: [{ creado_en: 'asc' }, { id: 'asc' }],
   });
 }
 

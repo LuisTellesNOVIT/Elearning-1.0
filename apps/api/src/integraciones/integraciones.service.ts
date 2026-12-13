@@ -211,8 +211,10 @@ export class IntegracionesService {
   async listar(alcance: AlcanceSolicitud): Promise<IntegracionDto[]> {
     const ahora = this.reloj.ahora();
     return this.bd.conAlcance(alcance, async (tx) => {
+      // Orden estable: por tipo y, dentro de Emifast, de la aseguradora más antigua a la más nueva.
       const filas = (await tx.integracion.findMany({
         select: CAMPOS_FILA,
+        orderBy: [{ creado_en: 'asc' }, { id: 'asc' }],
       })) as Fila[];
       const orden: TipoIntegracion[] = ['correo', 'whatsapp', 'emifast', 'token_2fa'];
       filas.sort((a, b) => orden.indexOf(a.tipo) - orden.indexOf(b.tipo));

@@ -60,8 +60,9 @@ const NO_DISPONIBLE = 'Disponible cuando se conecte la API de Emifast.';
 async function abrirIntegracion(page: Page, nombre: RegExp): Promise<void> {
   await page.goto('/consola/integraciones');
   const lista = page.getByRole('navigation', { name: 'Integraciones' });
-  await lista.getByRole('button', { name: nombre }).click();
-  await expect(page.getByRole('heading', { level: 2, name: nombre })).toBeVisible();
+  // Con varias aseguradoras hay una Emifast por cada una: la primera es la de la semilla.
+  await lista.getByRole('button', { name: nombre }).first().click();
+  await expect(page.getByRole('heading', { level: 2, name: nombre }).first()).toBeVisible();
 }
 
 /** Ingreso por la API con el código 2FA que llega por correo. Devuelve el token. */
