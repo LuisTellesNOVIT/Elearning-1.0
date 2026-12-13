@@ -2,8 +2,382 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
-91 casos de aceptación con pasos, resultado esperado y Gherkin listo para Playwright / Jest.
+220 casos de aceptación con pasos, resultado esperado y Gherkin listo para Playwright / Jest.
 
+
+## Organización y empresas
+
+### CP-ORG-01 · RUC inválido
+
+**Actor:** Admin aseguradora · **Reglas:** RN-ORG-01 · **Prioridad:** Alta · **Datos:** 2051234567 · 15512345678 · 20512345678
+
+**Dado** el formulario de alta manual de empresa
+
+**Pasos**
+
+1. Guarda una empresa con RUC 2051234567 (10 dígitos)
+2. Repite con 15512345678 (no empieza con 10 ni 20)
+3. Repite con 20512345678 (dígito verificador incorrecto)
+
+**Resultado esperado**
+
+- Las tres veces responde 422 «El RUC no es válido.»
+- No se crea ninguna empresa
+
+**Nota:** 20512345678 ya no se usa como RUC válido en los datos de prueba (#13).
+
+```gherkin
+  @CP-ORG-01 @alta
+  Escenario: RUC inválido
+    Dado el formulario de alta manual de empresa
+    Cuando Guarda una empresa con RUC 2051234567 (10 dígitos)
+    Y Repite con 15512345678 (no empieza con 10 ni 20)
+    Y Repite con 20512345678 (dígito verificador incorrecto)
+    Entonces Las tres veces responde 422 «El RUC no es válido.»
+    Y No se crea ninguna empresa
+```
+
+### CP-ORG-02 · RUC repetido en la plataforma
+
+**Actor:** Admin aseguradora · **Reglas:** RN-ORG-01 · **Prioridad:** Alta · **Datos:** 20512345671
+
+**Dado** existe una empresa con RUC 20512345671 en otra aseguradora
+
+**Pasos**
+
+1. Crea una empresa con RUC 20512345671
+
+**Resultado esperado**
+
+- Responde 409 «Ya existe una empresa con ese RUC.»
+- No se crea la empresa
+
+**Nota:** 20512345671 es el RUC de prueba de Empresa Andina (#13).
+
+```gherkin
+  @CP-ORG-02 @alta
+  Escenario: RUC repetido en la plataforma
+    Dado existe una empresa con RUC 20512345671 en otra aseguradora
+    Cuando Crea una empresa con RUC 20512345671
+    Entonces Responde 409 «Ya existe una empresa con ese RUC.»
+    Y No se crea la empresa
+```
+
+### CP-ORG-03 · Empresa suspendida no permite ingresar
+
+**Actor:** Trabajador y superadmin · **Reglas:** RN-ORG-03 · **Prioridad:** Crítica · **Datos:** DNI 45392423
+
+**Dado** Empresa Andina con empresa.estado = suspendida y un trabajador activo
+
+**Pasos**
+
+1. El trabajador ingresa con sus credenciales correctas
+2. Un superadmin ingresa con sus credenciales y su 2FA
+3. Se ejecuta un envío de mensajes para usuarios de Empresa Andina
+4. Se reactiva la empresa y el trabajador vuelve a ingresar
+
+**Resultado esperado**
+
+- El trabajador recibe 403 «Tu empresa no tiene acceso activo. Contacta a tu administrador.»
+- El superadmin ingresa
+- No sale ningún mensaje a los usuarios de la empresa
+- Al reactivarla, el trabajador ingresa y sus datos siguen completos
+
+**Nota:** en la etapa 0 el estado se fija con datos de prueba; la pantalla para suspender es de HU-S01 (etapa 4, CP-ORG-11).
+
+```gherkin
+  @CP-ORG-03 @crítica
+  Escenario: Empresa suspendida no permite ingresar
+    Dado Empresa Andina con empresa.estado = suspendida y un trabajador activo
+    Cuando El trabajador ingresa con sus credenciales correctas
+    Y Un superadmin ingresa con sus credenciales y su 2FA
+    Y Se ejecuta un envío de mensajes para usuarios de Empresa Andina
+    Y Se reactiva la empresa y el trabajador vuelve a ingresar
+    Entonces El trabajador recibe 403 «Tu empresa no tiene acceso activo. Contacta a tu administrador.»
+    Y El superadmin ingresa
+    Y No sale ningún mensaje a los usuarios de la empresa
+    Y Al reactivarla, el trabajador ingresa y sus datos siguen completos
+```
+
+### CP-ORG-04 · Nombre repetido de sede, área o puesto
+
+**Actor:** Admin empresa · **Reglas:** RN-ORG-04 · **Prioridad:** Media · **Datos:** «Planta Lima» · «PLANTA LÍMA»
+
+**Dado** Empresa Andina tiene la sede «Planta Lima», el área «Operaciones» y el puesto «Soldador»
+
+**Pasos**
+
+1. Crea la sede «PLANTA LÍMA»
+2. Crea el área «operaciones»
+3. Crea el puesto «SOLDADOR»
+4. El admin de otra empresa crea la sede «Planta Lima»
+
+**Resultado esperado**
+
+- Las tres primeras responden 409 y no se guardan
+- La sede de la otra empresa sí se crea
+
+**Nota:** la regla no fija el texto del mensaje.
+
+```gherkin
+  @CP-ORG-04 @media
+  Escenario: Nombre repetido de sede, área o puesto
+    Dado Empresa Andina tiene la sede «Planta Lima», el área «Operaciones» y el puesto «Soldador»
+    Cuando Crea la sede «PLANTA LÍMA»
+    Y Crea el área «operaciones»
+    Y Crea el puesto «SOLDADOR»
+    Y El admin de otra empresa crea la sede «Planta Lima»
+    Entonces Las tres primeras responden 409 y no se guardan
+    Y La sede de la otra empresa sí se crea
+```
+
+### CP-ORG-05 · Largo del nombre de sede, área o puesto
+
+**Actor:** Admin empresa · **Reglas:** RN-ORG-04 · **Prioridad:** Baja · **Datos:** 1, 2, 80 y 81 caracteres
+
+**Dado** el formulario de una sede nueva
+
+**Pasos**
+
+1. Guarda nombres de 1 y de 81 caracteres
+2. Guarda nombres de 2 y de 80 caracteres
+3. Repite en áreas y en puestos
+
+**Resultado esperado**
+
+- Con 1 y 81 responde 422 VALIDACION y no guarda
+- Con 2 y 80 guarda
+
+**Nota:** RN-ORG-04 solo indica 409 (duplicado); el 422 sale de «Códigos de error» de la API.
+
+```gherkin
+  @CP-ORG-05 @baja
+  Escenario: Largo del nombre de sede, área o puesto
+    Dado el formulario de una sede nueva
+    Cuando Guarda nombres de 1 y de 81 caracteres
+    Y Guarda nombres de 2 y de 80 caracteres
+    Y Repite en áreas y en puestos
+    Entonces Con 1 y 81 responde 422 VALIDACION y no guarda
+    Y Con 2 y 80 guarda
+```
+
+### CP-ORG-06 · Eliminar una sede con trabajadores asignados
+
+**Actor:** Admin empresa · **Reglas:** RN-ORG-05 · **Prioridad:** Alta · **Datos:** activo, invitado, pre_matriculado, bloqueado e inactivo
+
+**Dado** la sede «Planta Lima» con 5 trabajadores asignados: uno activo, uno invitado, uno pre_matriculado, uno bloqueado y uno inactivo
+
+**Pasos**
+
+1. Elimina la sede
+2. Reasigna a los 4 trabajadores que no están inactivos
+3. Vuelve a eliminar la sede
+4. Repite con un área y con un puesto que tengan un trabajador invitado
+
+**Resultado esperado**
+
+- La primera vez responde 409 «Hay 4 trabajadores en esta sede. Reasígnalos antes de eliminarla.»
+- Tras reasignarlos, la sede se elimina aunque siga el trabajador inactivo
+- El área y el puesto también responden 409
+
+**Nota:** cuentan todos los estados menos inactivo (#103). La regla solo da el texto para sede.
+
+```gherkin
+  @CP-ORG-06 @alta
+  Escenario: Eliminar una sede con trabajadores asignados
+    Dado la sede «Planta Lima» con 5 trabajadores asignados: uno activo, uno invitado, uno pre_matriculado, uno bloqueado y uno inactivo
+    Cuando Elimina la sede
+    Y Reasigna a los 4 trabajadores que no están inactivos
+    Y Vuelve a eliminar la sede
+    Y Repite con un área y con un puesto que tengan un trabajador invitado
+    Entonces La primera vez responde 409 «Hay 4 trabajadores en esta sede. Reasígnalos antes de eliminarla.»
+    Y Tras reasignarlos, la sede se elimina aunque siga el trabajador inactivo
+    Y El área y el puesto también responden 409
+```
+
+### CP-ORG-07 · Parámetros de la empresa fuera de rango
+
+**Actor:** Admin empresa · **Reglas:** RN-ORG-06 · **Prioridad:** Alta · **Datos:** nota 10.9/11.0/20.0/20.1 · vigencia 5/6/36/37 · alerta 6/7/90/91
+
+**Dado** la pantalla Personalización de Empresa Andina
+
+**Pasos**
+
+1. Guarda una nota mínima de 10.9 y luego de 20.1
+2. Guarda una vigencia de 5 y luego de 37 meses
+3. Guarda una alerta de 6 y luego de 91 días
+4. Guarda los límites: 11.0 y 20.0, 6 y 36, 7 y 90
+
+**Resultado esperado**
+
+- Los valores fuera de rango responden 422 y no cambian nada
+- Los valores límite se guardan
+
+**Nota:** el efecto de la nota mínima está en CP-EVA-13 (#21) y el de los días de alerta, en CP-CER-08 (#26).
+
+```gherkin
+  @CP-ORG-07 @alta
+  Escenario: Parámetros de la empresa fuera de rango
+    Dado la pantalla Personalización de Empresa Andina
+    Cuando Guarda una nota mínima de 10.9 y luego de 20.1
+    Y Guarda una vigencia de 5 y luego de 37 meses
+    Y Guarda una alerta de 6 y luego de 91 días
+    Y Guarda los límites: 11.0 y 20.0, 6 y 36, 7 y 90
+    Entonces Los valores fuera de rango responden 422 y no cambian nada
+    Y Los valores límite se guardan
+```
+
+### CP-ORG-08 · La empresa no cambia la marca del portal
+
+**Actor:** Admin empresa · **Reglas:** RN-ORG-07 · **Prioridad:** Media
+
+**Dado** Empresa Andina en el portal de FeSeguros
+
+**Pasos**
+
+1. Sube el logo de la empresa
+2. Busca en Personalización dónde cambiar colores o el logo de FeSeguros
+3. Envía a PATCH /v1/empresas/{id} un color distinto
+
+**Resultado esperado**
+
+- El logo de la empresa aparece junto al de FeSeguros
+- La pantalla no ofrece esos cambios
+- El color y el logo de FeSeguros no cambian
+
+**Nota:** el nombre propio del portal de la empresa está en CP-ORG-09 (#42).
+
+```gherkin
+  @CP-ORG-08 @media
+  Escenario: La empresa no cambia la marca del portal
+    Dado Empresa Andina en el portal de FeSeguros
+    Cuando Sube el logo de la empresa
+    Y Busca en Personalización dónde cambiar colores o el logo de FeSeguros
+    Y Envía a PATCH /v1/empresas/{id} un color distinto
+    Entonces El logo de la empresa aparece junto al de FeSeguros
+    Y La pantalla no ofrece esos cambios
+    Y El color y el logo de FeSeguros no cambian
+```
+
+### CP-ORG-09 · Nombre del portal de la empresa
+
+**Actor:** Admin empresa · **Reglas:** RN-ORG-07 · **Prioridad:** Media · **Datos:** 60 y 61 caracteres
+
+**Dado** la pantalla Personalización de Empresa Andina, sin nombre de portal
+
+**Pasos**
+
+1. Abre el portal
+2. Guarda un nombre de 60 caracteres
+3. Intenta guardar uno de 61
+
+**Resultado esperado**
+
+- Sin nombre se ve la razón social
+- El de 60 se muestra como texto secundario, bajo «Escuela de Prevención»
+- El de 61 responde 422
+
+**Nota:** decisión #42. El 422 sale de «Códigos de error» de la API.
+
+```gherkin
+  @CP-ORG-09 @media
+  Escenario: Nombre del portal de la empresa
+    Dado la pantalla Personalización de Empresa Andina, sin nombre de portal
+    Cuando Abre el portal
+    Y Guarda un nombre de 60 caracteres
+    Y Intenta guardar uno de 61
+    Entonces Sin nombre se ve la razón social
+    Y El de 60 se muestra como texto secundario, bajo «Escuela de Prevención»
+    Y El de 61 responde 422
+```
+
+### CP-ORG-10 · Alta manual de empresa con su admin
+
+**Actor:** Admin aseguradora · **Reglas:** RN-ORG-01, RN-USR-05 · **Prioridad:** Alta · **Datos:** 20512345671
+
+**Dado** el formulario de alta manual de empresa
+
+**Pasos**
+
+1. Guarda sin los datos del admin inicial
+2. Guarda con los datos completos
+
+**Resultado esperado**
+
+- Sin admin responde 422 VALIDACION y no se crea la empresa
+- Con los datos se crea la empresa, con origen manual
+- Su admin queda invitado y recibe el enlace por correo
+
+**Nota:** decisión #101. El 422 sale de «Códigos de error» de la API.
+
+```gherkin
+  @CP-ORG-10 @alta
+  Escenario: Alta manual de empresa con su admin
+    Dado el formulario de alta manual de empresa
+    Cuando Guarda sin los datos del admin inicial
+    Y Guarda con los datos completos
+    Entonces Sin admin responde 422 VALIDACION y no se crea la empresa
+    Y Con los datos se crea la empresa, con origen manual
+    Y Su admin queda invitado y recibe el enlace por correo
+```
+
+### CP-ORG-11 · Solo el superadmin suspende empresas
+
+**Actor:** Superadmin y admin aseguradora · **Reglas:** RN-ORG-03 · **Prioridad:** Alta
+
+**Dado** una empresa activa de FeSeguros
+
+**Pasos**
+
+1. El admin de aseguradora intenta suspenderla
+2. El superadmin la suspende y luego la reactiva
+
+**Resultado esperado**
+
+- El admin de aseguradora recibe 403
+- El superadmin puede suspenderla y reactivarla
+
+**Nota:** decisión #58.
+
+```gherkin
+  @CP-ORG-11 @alta
+  Escenario: Solo el superadmin suspende empresas
+    Dado una empresa activa de FeSeguros
+    Cuando El admin de aseguradora intenta suspenderla
+    Y El superadmin la suspende y luego la reactiva
+    Entonces El admin de aseguradora recibe 403
+    Y El superadmin puede suspenderla y reactivarla
+```
+
+### CP-ORG-12 · Leer sedes, áreas y puestos según el alcance
+
+**Actor:** Supervisor y admin aseguradora · **Reglas:** RN-SEG-08 · **Prioridad:** Media
+
+**Dado** un supervisor de Planta Lima y un admin de FeSeguros con sesión iniciada
+
+**Pasos**
+
+1. Cada uno consulta /v1/sedes, /v1/areas y /v1/puestos
+2. Cada uno intenta crear una sede
+
+**Resultado esperado**
+
+- El supervisor ve solo su sede, y todas las áreas y puestos de su empresa
+- El admin de aseguradora ve las de sus empresas y ninguna de otra aseguradora
+- Crear responde 403 a los dos
+
+**Nota:** decisión #58: las áreas y los puestos no pertenecen a una sede, por eso el supervisor lee la lista completa de su empresa.
+
+```gherkin
+  @CP-ORG-12 @media
+  Escenario: Leer sedes, áreas y puestos según el alcance
+    Dado un supervisor de Planta Lima y un admin de FeSeguros con sesión iniciada
+    Cuando Cada uno consulta /v1/sedes, /v1/areas y /v1/puestos
+    Y Cada uno intenta crear una sede
+    Entonces El supervisor ve solo su sede, y todas las áreas y puestos de su empresa
+    Y El admin de aseguradora ve las de sus empresas y ninguna de otra aseguradora
+    Y Crear responde 403 a los dos
+```
 
 ## Acceso y seguridad
 
@@ -89,7 +463,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 
 ### CP-SEG-04 · Mensaje genérico ante credenciales erradas
 
-**Actor:** Cualquiera · **Reglas:** RN-SEG-01 · **Prioridad:** Alta · **Datos:** noexiste@andina.pe
+**Actor:** Cualquiera · **Reglas:** RN-SEG-01 · **Prioridad:** Alta · **Datos:** noexiste@andina.test
 
 **Dado** un correo que no existe
 
@@ -113,7 +487,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 
 ### CP-SEG-05 · 2FA obligatorio para admin
 
-**Actor:** Admin empresa · **Reglas:** RN-SEG-04, RN-SEG-05 · **Prioridad:** Alta · **Datos:** maria.fuentes@andina.pe
+**Actor:** Admin empresa · **Reglas:** RN-SEG-04, RN-SEG-05 · **Prioridad:** Alta · **Datos:** maria.fuentes@andina.test
 
 **Dado** María Fuentes (admin_empresa) sin dispositivo recordado
 
@@ -261,17 +635,385 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
     Y El filtro de sede muestra solo su sede
 ```
 
+### CP-SEG-11 · Contraseña que no cumple la regla
+
+**Actor:** Trabajador · **Reglas:** RN-SEG-02 · **Prioridad:** Alta · **Datos:** «Plan1» · «solamenteletras» · «1234567890» · «AB1234567» · «Planta2026»
+
+**Dado** un trabajador con CE AB1234567 que define su contraseña
+
+**Pasos**
+
+1. Prueba «Plan1» (5 caracteres)
+2. Prueba «solamenteletras» y «1234567890»
+3. Prueba «AB1234567», igual a su documento
+4. Prueba «Planta2026»
+
+**Resultado esperado**
+
+- Las cuatro primeras responden 422 «La contraseña debe tener al menos 8 caracteres, con letras y números.»
+- «Planta2026» se acepta
+- password_hash empieza con «$argon2id$» y la contraseña no aparece en claro en la base ni en los logs
+
+**Nota:** la regla trae un único mensaje, también para la contraseña igual al documento.
+
+```gherkin
+  @CP-SEG-11 @alta
+  Escenario: Contraseña que no cumple la regla
+    Dado un trabajador con CE AB1234567 que define su contraseña
+    Cuando Prueba «Plan1» (5 caracteres)
+    Y Prueba «solamenteletras» y «1234567890»
+    Y Prueba «AB1234567», igual a su documento
+    Y Prueba «Planta2026»
+    Entonces Las cuatro primeras responden 422 «La contraseña debe tener al menos 8 caracteres, con letras y números.»
+    Y «Planta2026» se acepta
+    Y password_hash empieza con «$argon2id$» y la contraseña no aparece en claro en la base ni en los logs
+```
+
+### CP-SEG-12 · Vencimiento y rotación de la sesión
+
+**Actor:** Cualquiera · **Reglas:** RN-SEG-09 · **Prioridad:** Crítica · **Datos:** 15 min · 30 días
+
+**Dado** un usuario con sesión iniciada
+
+**Pasos**
+
+1. Llama a GET /v1/me con un token de acceso emitido hace 16 minutos
+2. Llama a POST /v1/auth/refresh
+3. Vuelve a usar el refresh anterior
+4. Usa un refresh emitido hace 31 días
+
+**Resultado esperado**
+
+- El token vencido responde 401
+- El refresh entrega un token de acceso y un refresh nuevos
+- El refresh anterior responde 401
+- El refresh de 31 días responde 401
+
+```gherkin
+  @CP-SEG-12 @crítica
+  Escenario: Vencimiento y rotación de la sesión
+    Dado un usuario con sesión iniciada
+    Cuando Llama a GET /v1/me con un token de acceso emitido hace 16 minutos
+    Y Llama a POST /v1/auth/refresh
+    Y Vuelve a usar el refresh anterior
+    Y Usa un refresh emitido hace 31 días
+    Entonces El token vencido responde 401
+    Y El refresh entrega un token de acceso y un refresh nuevos
+    Y El refresh anterior responde 401
+    Y El refresh de 31 días responde 401
+```
+
+### CP-SEG-13 · Cerrar sesión revoca el refresh
+
+**Actor:** Cualquiera · **Reglas:** RN-SEG-09 · **Prioridad:** Alta
+
+**Dado** un usuario con sesión iniciada
+
+**Pasos**
+
+1. Cierra sesión
+2. Usa el refresh de esa sesión en POST /v1/auth/refresh
+
+**Resultado esperado**
+
+- sesion_acceso.revocada_en queda con fecha
+- El refresh responde 401
+
+```gherkin
+  @CP-SEG-13 @alta
+  Escenario: Cerrar sesión revoca el refresh
+    Dado un usuario con sesión iniciada
+    Cuando Cierra sesión
+    Y Usa el refresh de esa sesión en POST /v1/auth/refresh
+    Entonces sesion_acceso.revocada_en queda con fecha
+    Y El refresh responde 401
+```
+
+### CP-SEG-14 · SSO rechazado por dominio o usuario inexistente
+
+**Actor:** Cualquiera · **Reglas:** RN-SEG-10 · **Prioridad:** Alta · **Datos:** andina.test
+
+**Dado** Empresa Andina con conexión Microsoft activa y dominio_permitido = andina.test
+
+**Pasos**
+
+1. Ingresa con Microsoft usando una cuenta @otraempresa.pe
+2. Ingresa con Microsoft usando nuevo@andina.test, que no existe en la empresa
+
+**Resultado esperado**
+
+- Las dos veces responde 403 «Tu cuenta no está registrada en esta empresa.»
+- No se crea ningún usuario
+
+```gherkin
+  @CP-SEG-14 @alta
+  Escenario: SSO rechazado por dominio o usuario inexistente
+    Dado Empresa Andina con conexión Microsoft activa y dominio_permitido = andina.test
+    Cuando Ingresa con Microsoft usando una cuenta @otraempresa.pe
+    Y Ingresa con Microsoft usando nuevo@andina.test, que no existe en la empresa
+    Entonces Las dos veces responde 403 «Tu cuenta no está registrada en esta empresa.»
+    Y No se crea ningún usuario
+```
+
+### CP-SEG-15 · SSO con dominio permitido y usuario existente
+
+**Actor:** Trabajador · **Reglas:** RN-SEG-10 · **Prioridad:** Alta · **Datos:** andina.test
+
+**Dado** un trabajador activo con correo @andina.test y la conexión Google de su empresa activa para ese dominio
+
+**Pasos**
+
+1. Pulsa «Google» e inicia sesión con ese correo
+
+**Resultado esperado**
+
+- Entra a su Inicio con su cuenta existente
+- No se crea otro usuario
+
+**Nota:** el SSO de supervisores y administradores, que además pide el código, está en CP-SEG-18 (#99).
+
+```gherkin
+  @CP-SEG-15 @alta
+  Escenario: SSO con dominio permitido y usuario existente
+    Dado un trabajador activo con correo @andina.test y la conexión Google de su empresa activa para ese dominio
+    Cuando Pulsa «Google» e inicia sesión con ese correo
+    Entonces Entra a su Inicio con su cuenta existente
+    Y No se crea otro usuario
+```
+
+### CP-SEG-16 · Auditoría de acciones sensibles
+
+**Actor:** Admin empresa y superadmin · **Reglas:** RN-SEG-12 · **Prioridad:** Crítica
+
+**Dado** un admin de empresa y un superadmin con sesión iniciada
+
+**Pasos**
+
+1. El admin inicia sesión, cambia el rol de un usuario, importa usuarios, exporta calificaciones y elimina una sede sin trabajadores
+2. El superadmin cambia una integración
+
+**Resultado esperado**
+
+- Hay un registro_auditoria por cada acción, con usuario_id, accion, entidad, ip y fecha
+- Los cambios guardan los valores antes y después
+
+**Nota:** inicio de sesión, rol, importación de usuarios y eliminación se prueban en la etapa 0; exportación e integraciones, en la etapa 2.
+
+```gherkin
+  @CP-SEG-16 @crítica
+  Escenario: Auditoría de acciones sensibles
+    Dado un admin de empresa y un superadmin con sesión iniciada
+    Cuando El admin inicia sesión, cambia el rol de un usuario, importa usuarios, exporta calificaciones y elimina una sede sin trabajadores
+    Y El superadmin cambia una integración
+    Entonces Hay un registro_auditoria por cada acción, con usuario_id, accion, entidad, ip y fecha
+    Y Los cambios guardan los valores antes y después
+```
+
+### CP-SEG-17 · La auditoría no se altera y se conserva 2 años
+
+**Actor:** Sistema · **Reglas:** RN-SEG-12 · **Prioridad:** Alta · **Datos:** registro de hace 23 meses
+
+**Dado** un registro de auditoría creado hace 23 meses
+
+**Pasos**
+
+1. Intenta modificarlo y borrarlo en la base con el rol de la aplicación
+2. Corren los procesos automáticos de limpieza
+
+**Resultado esperado**
+
+- La base rechaza la modificación y el borrado
+- El registro sigue disponible
+
+**Nota:** si los registros se borran al pasar los 2 años sigue pendiente en #102 (abierta); eso no se prueba.
+
+```gherkin
+  @CP-SEG-17 @alta
+  Escenario: La auditoría no se altera y se conserva 2 años
+    Dado un registro de auditoría creado hace 23 meses
+    Cuando Intenta modificarlo y borrarlo en la base con el rol de la aplicación
+    Y Corren los procesos automáticos de limpieza
+    Entonces La base rechaza la modificación y el borrado
+    Y El registro sigue disponible
+```
+
+### CP-SEG-18 · SSO de un administrador también pide el código
+
+**Actor:** Admin empresa · **Reglas:** RN-SEG-04, RN-SEG-07, RN-SEG-10 · **Prioridad:** Crítica · **Datos:** maria.fuentes@andina.test
+
+**Dado** María Fuentes (admin_empresa) con la conexión Microsoft de su empresa activa y sin dispositivo recordado
+
+**Pasos**
+
+1. Ingresa con Microsoft
+2. Escribe el código de 6 dígitos que recibe por correo y marca «Recordar dispositivo»
+3. Cierra sesión e ingresa otra vez con Microsoft desde el mismo navegador
+
+**Resultado esperado**
+
+- Después de Microsoft no recibe tokens hasta escribir el código
+- Con el código correcto entra al Tablero
+- La segunda vez no pide código
+
+**Nota:** decisión #99. Se repite con un supervisor.
+
+```gherkin
+  @CP-SEG-18 @crítica
+  Escenario: SSO de un administrador también pide el código
+    Dado María Fuentes (admin_empresa) con la conexión Microsoft de su empresa activa y sin dispositivo recordado
+    Cuando Ingresa con Microsoft
+    Y Escribe el código de 6 dígitos que recibe por correo y marca «Recordar dispositivo»
+    Y Cierra sesión e ingresa otra vez con Microsoft desde el mismo navegador
+    Entonces Después de Microsoft no recibe tokens hasta escribir el código
+    Y Con el código correcto entra al Tablero
+    Y La segunda vez no pide código
+```
+
+### CP-SEG-19 · Un DNI en dos empresas
+
+**Actor:** Trabajador · **Reglas:** RN-SEG-01, RN-USR-01 · **Prioridad:** Crítica · **Datos:** DNI 45392423
+
+**Dado** el DNI 45392423 con una cuenta activa en Empresa Andina y otra en otra empresa de FeSeguros, las dos con la misma contraseña
+
+**Pasos**
+
+1. Ingresa con el DNI y una contraseña incorrecta
+2. Ingresa con el DNI y la contraseña correcta
+3. Elige Empresa Andina
+
+**Resultado esperado**
+
+- Con la contraseña incorrecta ve «Usuario o contraseña incorrectos.» y ninguna empresa
+- Con la correcta aparece el selector con las 2 empresas
+- Entra a Empresa Andina y solo ve los datos de esa cuenta
+
+**Nota:** decisión #4. Con PIN se prueba en la etapa 3.
+
+```gherkin
+  @CP-SEG-19 @crítica
+  Escenario: Un DNI en dos empresas
+    Dado el DNI 45392423 con una cuenta activa en Empresa Andina y otra en otra empresa de FeSeguros, las dos con la misma contraseña
+    Cuando Ingresa con el DNI y una contraseña incorrecta
+    Y Ingresa con el DNI y la contraseña correcta
+    Y Elige Empresa Andina
+    Entonces Con la contraseña incorrecta ve «Usuario o contraseña incorrectos.» y ninguna empresa
+    Y Con la correcta aparece el selector con las 2 empresas
+    Y Entra a Empresa Andina y solo ve los datos de esa cuenta
+```
+
+### CP-SEG-20 · Primer ingreso del superadmin con app autenticadora
+
+**Actor:** Superadmin · **Reglas:** RN-SEG-04 · **Prioridad:** Crítica · **Datos:** 10 códigos de recuperación
+
+**Dado** un superadmin recién creado que nunca ingresó
+
+**Pasos**
+
+1. Ingresa su correo y contraseña
+2. Escanea el QR con su app y escribe el código
+3. En otro ingreso usa un código de recuperación
+4. Vuelve a usar ese mismo código de recuperación
+
+**Resultado esperado**
+
+- No recibe tokens hasta registrar la app
+- Recibe 10 códigos de recuperación
+- El código de recuperación funciona una vez
+- La segunda vez se rechaza
+
+**Nota:** decisión #7.
+
+```gherkin
+  @CP-SEG-20 @crítica
+  Escenario: Primer ingreso del superadmin con app autenticadora
+    Dado un superadmin recién creado que nunca ingresó
+    Cuando Ingresa su correo y contraseña
+    Y Escanea el QR con su app y escribe el código
+    Y En otro ingreso usa un código de recuperación
+    Y Vuelve a usar ese mismo código de recuperación
+    Entonces No recibe tokens hasta registrar la app
+    Y Recibe 10 códigos de recuperación
+    Y El código de recuperación funciona una vez
+    Y La segunda vez se rechaza
+```
+
+### CP-SEG-21 · Recuperar y cambiar la contraseña
+
+**Actor:** Cualquiera · **Reglas:** RN-SEG-02, RN-SEG-07 · **Prioridad:** Alta
+
+**Dado** un usuario activo con correo, contraseña y un dispositivo recordado
+
+**Pasos**
+
+1. Pide recuperar su contraseña
+2. Abre el enlace del correo y define una nueva con POST /v1/auth/restablecer
+3. Ingresa con la nueva
+4. La cambia con POST /v1/me/password
+
+**Resultado esperado**
+
+- El enlace llega por correo
+- La contraseña anterior deja de funcionar
+- El dispositivo recordado queda revocado con cada cambio
+
+**Nota:** endpoints de #8. La vigencia del enlace de recuperación no está definida, así que no se prueba.
+
+```gherkin
+  @CP-SEG-21 @alta
+  Escenario: Recuperar y cambiar la contraseña
+    Dado un usuario activo con correo, contraseña y un dispositivo recordado
+    Cuando Pide recuperar su contraseña
+    Y Abre el enlace del correo y define una nueva con POST /v1/auth/restablecer
+    Y Ingresa con la nueva
+    Y La cambia con POST /v1/me/password
+    Entonces El enlace llega por correo
+    Y La contraseña anterior deja de funcionar
+    Y El dispositivo recordado queda revocado con cada cambio
+```
+
+### CP-SEG-22 · Dos roles en una misma cuenta
+
+**Actor:** Supervisor y trabajador · **Reglas:** RN-SEG-08 · **Prioridad:** Alta
+
+**Dado** Rosa Díaz con los roles supervisor (Planta Lima) y trabajador
+
+**Pasos**
+
+1. Consulta los usuarios de su sede
+2. Consulta GET /v1/me/matriculas
+3. Un supervisor sin el rol trabajador consulta GET /v1/me/matriculas
+
+**Resultado esperado**
+
+- Rosa ve a los trabajadores de Planta Lima
+- Rosa ve sus propios cursos
+- El supervisor sin rol trabajador recibe 403
+
+**Nota:** decisión #58: los permisos se suman.
+
+```gherkin
+  @CP-SEG-22 @alta
+  Escenario: Dos roles en una misma cuenta
+    Dado Rosa Díaz con los roles supervisor (Planta Lima) y trabajador
+    Cuando Consulta los usuarios de su sede
+    Y Consulta GET /v1/me/matriculas
+    Y Un supervisor sin el rol trabajador consulta GET /v1/me/matriculas
+    Entonces Rosa ve a los trabajadores de Planta Lima
+    Y Rosa ve sus propios cursos
+    Y El supervisor sin rol trabajador recibe 403
+```
+
 ## Usuarios
 
 ### CP-USR-01 · Alta de operario sin correo
 
-**Actor:** Admin empresa · **Reglas:** RN-USR-01, RN-USR-03, RN-USR-04, RN-USR-05, RN-NOT-05 · **Prioridad:** Alta · **Datos:** DNI 41671945 · 987001001
+**Actor:** Admin empresa · **Reglas:** RN-USR-01, RN-USR-03, RN-USR-04, RN-USR-05, RN-NOT-05 · **Prioridad:** Alta · **Datos:** DNI 41671946 · 987001001
 
 **Dado** el formulario «Nuevo usuario»
 
 **Pasos**
 
-1. Completa DNI 41671945, nombres, apellidos, puesto Soldador (operativo), celular 987001001, sin correo, y marca «El trabajador aceptó recibir WhatsApp»
+1. Completa DNI 41671946, nombres, apellidos, puesto Soldador (operativo), celular 987001001, sin correo, y marca «El trabajador aceptó recibir WhatsApp»
 2. Guarda
 
 **Resultado esperado**
@@ -283,7 +1025,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
   @CP-USR-01 @alta
   Escenario: Alta de operario sin correo
     Dado el formulario «Nuevo usuario»
-    Cuando Completa DNI 41671945, nombres, apellidos, puesto Soldador (operativo), celular 987001001, sin correo, y marca «El trabajador aceptó recibir WhatsApp»
+    Cuando Completa DNI 41671946, nombres, apellidos, puesto Soldador (operativo), celular 987001001, sin correo, y marca «El trabajador aceptó recibir WhatsApp»
     Y Guarda
     Entonces Se crea en estado invitado, con acepta_whatsapp y whatsapp_registrado_por = el admin (decisión #12)
     Y Como no tiene correo, no se envía la invitación: el admin copia el enlace de activación, que vence en 7 días, y se lo entrega (decisión #12)
@@ -409,6 +1151,334 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
     Y Descarga Excel con las 3 filas y el motivo de cada error
 ```
 
+### CP-USR-07 · Nombres y apellidos inválidos
+
+**Actor:** Admin empresa · **Reglas:** RN-USR-02 · **Prioridad:** Media · **Datos:** «J» · «Juan2» · «Juan@» · «María-José» · «D'Angelo»
+
+**Dado** el formulario «Nuevo usuario» con los demás datos correctos
+
+**Pasos**
+
+1. Guarda con nombres «J»
+2. Guarda con «Juan2» y luego con «Juan@»
+3. Guarda con un nombre de 81 letras
+4. Guarda con nombres «María-José» y apellido paterno «D'Angelo»
+
+**Resultado esperado**
+
+- Los cuatro primeros valores responden 422 y no se guardan
+- «María-José» «D'Angelo» se guarda
+
+**Nota:** la regla admite apellidos de 80 caracteres, pero `usuario.apellido_paterno` y `apellido_materno` son VARCHAR(40). Los apellidos de 41 a 80 quedan sin probar hasta aclararlo.
+
+```gherkin
+  @CP-USR-07 @media
+  Escenario: Nombres y apellidos inválidos
+    Dado el formulario «Nuevo usuario» con los demás datos correctos
+    Cuando Guarda con nombres «J»
+    Y Guarda con «Juan2» y luego con «Juan@»
+    Y Guarda con un nombre de 81 letras
+    Y Guarda con nombres «María-José» y apellido paterno «D'Angelo»
+    Entonces Los cuatro primeros valores responden 422 y no se guardan
+    Y «María-José» «D'Angelo» se guarda
+```
+
+### CP-USR-08 · Enlace de activación vencido
+
+**Actor:** Trabajador · **Reglas:** RN-USR-05 · **Prioridad:** Alta · **Datos:** invitación de hace 8 días
+
+**Dado** un usuario creado a mano con correo, en estado invitado, con enlace emitido hace 8 días
+
+**Pasos**
+
+1. Abre el enlace e intenta definir su contraseña
+
+**Resultado esperado**
+
+- Responde 410 ENLACE_VENCIDO
+- El usuario sigue invitado y no puede ingresar
+
+**Nota:** en la etapa 0 la invitación sale solo por correo (#3). El caso de Emifast sin contacto ya está en CP-ACT-01.
+
+```gherkin
+  @CP-USR-08 @alta
+  Escenario: Enlace de activación vencido
+    Dado un usuario creado a mano con correo, en estado invitado, con enlace emitido hace 8 días
+    Cuando Abre el enlace e intenta definir su contraseña
+    Entonces Responde 410 ENLACE_VENCIDO
+    Y El usuario sigue invitado y no puede ingresar
+```
+
+### CP-USR-09 · Reenvío de invitación una vez por hora
+
+**Actor:** Admin empresa · **Reglas:** RN-USR-05 · **Prioridad:** Media
+
+**Dado** un usuario invitado con correo, cuya invitación se reenvió hace 10 minutos
+
+**Pasos**
+
+1. Pulsa «Reenviar invitación»
+2. Vuelve a pulsarlo cuando ya pasó una hora del último reenvío
+
+**Resultado esperado**
+
+- La primera vez responde 429 y no sale ningún correo
+- La segunda vez sale el correo con un enlace que vence en 7 días
+
+```gherkin
+  @CP-USR-09 @media
+  Escenario: Reenvío de invitación una vez por hora
+    Dado un usuario invitado con correo, cuya invitación se reenvió hace 10 minutos
+    Cuando Pulsa «Reenviar invitación»
+    Y Vuelve a pulsarlo cuando ya pasó una hora del último reenvío
+    Entonces La primera vez responde 429 y no sale ningún correo
+    Y La segunda vez sale el correo con un enlace que vence en 7 días
+```
+
+### CP-USR-10 · No cambiar el propio acceso
+
+**Actor:** Admin empresa · **Reglas:** RN-USR-08 · **Prioridad:** Alta · **Datos:** maria.fuentes@andina.test
+
+**Dado** María Fuentes (admin_empresa) con sesión iniciada
+
+**Pasos**
+
+1. Intenta cambiar su propio rol
+2. Intenta desactivarse a sí misma
+
+**Resultado esperado**
+
+- Las dos veces responde 403 «No puedes cambiar tu propio acceso.»
+- Conserva su rol y su estado activo
+
+```gherkin
+  @CP-USR-10 @alta
+  Escenario: No cambiar el propio acceso
+    Dado María Fuentes (admin_empresa) con sesión iniciada
+    Cuando Intenta cambiar su propio rol
+    Y Intenta desactivarse a sí misma
+    Entonces Las dos veces responde 403 «No puedes cambiar tu propio acceso.»
+    Y Conserva su rol y su estado activo
+```
+
+### CP-USR-11 · Plantilla de importación de usuarios
+
+**Actor:** Admin empresa · **Reglas:** RN-USR-07, RN-USR-03, RN-USR-04 · **Prioridad:** Alta · **Datos:** hojas Instrucciones, Usuarios y Ejemplo
+
+**Dado** Empresa Andina con la sede «Planta Lima» y los puestos Soldador (operativo) y Gerente (gerencia)
+
+**Pasos**
+
+1. Sube un archivo CSV
+2. Sube la plantilla .xlsx con 5 filas: una correcta, una con una sede que no existe, una con un puesto que no existe, una de Gerente sin correo y una de Soldador sin correo ni celular
+
+**Resultado esperado**
+
+- El CSV se rechaza
+- Solo se crea el usuario de la fila correcta, con rol trabajador
+- Las otras 4 filas van al Excel de errores con su motivo
+- No se crean sedes ni puestos nuevos
+
+**Nota:** plantilla definida en #11; la decisión no fija el código para el CSV.
+
+```gherkin
+  @CP-USR-11 @alta
+  Escenario: Plantilla de importación de usuarios
+    Dado Empresa Andina con la sede «Planta Lima» y los puestos Soldador (operativo) y Gerente (gerencia)
+    Cuando Sube un archivo CSV
+    Y Sube la plantilla .xlsx con 5 filas: una correcta, una con una sede que no existe, una con un puesto que no existe, una de Gerente sin correo y una de Soldador sin correo ni celular
+    Entonces El CSV se rechaza
+    Y Solo se crea el usuario de la fila correcta, con rol trabajador
+    Y Las otras 4 filas van al Excel de errores con su motivo
+    Y No se crean sedes ni puestos nuevos
+```
+
+### CP-USR-12 · Invitar a un trabajador sin correo
+
+**Actor:** Admin empresa · **Reglas:** RN-USR-05, RN-USR-04 · **Prioridad:** Alta · **Datos:** 987001001
+
+**Dado** el alta de un Soldador (operativo) con celular 987001001 y sin correo
+
+**Pasos**
+
+1. Guarda el usuario
+2. Copia el enlace de activación
+3. El trabajador abre el enlace y define su contraseña
+
+**Resultado esperado**
+
+- El usuario queda invitado
+- No sale ningún WhatsApp
+- El admin puede copiar el enlace para entregarlo
+- El trabajador queda activo
+
+**Nota:** en la etapa 0 no hay envíos por WhatsApp (#3 y #12).
+
+```gherkin
+  @CP-USR-12 @alta
+  Escenario: Invitar a un trabajador sin correo
+    Dado el alta de un Soldador (operativo) con celular 987001001 y sin correo
+    Cuando Guarda el usuario
+    Y Copia el enlace de activación
+    Y El trabajador abre el enlace y define su contraseña
+    Entonces El usuario queda invitado
+    Y No sale ningún WhatsApp
+    Y El admin puede copiar el enlace para entregarlo
+    Y El trabajador queda activo
+```
+
+### CP-USR-13 · Roles que puede asignar un admin de empresa
+
+**Actor:** Admin empresa · **Reglas:** RN-SEG-12, RN-SEG-08 · **Prioridad:** Crítica
+
+**Dado** María y Pedro, admin de Empresa Andina, y un usuario con correo verificado
+
+**Pasos**
+
+1. María le asigna supervisor con sede Planta Lima y luego admin de empresa
+2. María intenta asignarle admin_aseguradora y superadmin
+3. María intenta cambiar el rol de un usuario de otra empresa
+4. María y Pedro se quitan el rol de admin el uno al otro al mismo tiempo
+
+**Resultado esperado**
+
+- Los dos primeros cambios se guardan y quedan auditados
+- Los roles de aseguradora y superadmin se rechazan
+- El de la otra empresa responde 404 NO_ENCONTRADO
+- Empresa Andina conserva al menos un admin activo
+
+**Nota:** decisiones #100 y #9. La decisión no fija el código del rechazo. Como nadie cambia su propio rol (RN-USR-08), la empresa solo puede quedar sin admin por cambios simultáneos.
+
+```gherkin
+  @CP-USR-13 @crítica
+  Escenario: Roles que puede asignar un admin de empresa
+    Dado María y Pedro, admin de Empresa Andina, y un usuario con correo verificado
+    Cuando María le asigna supervisor con sede Planta Lima y luego admin de empresa
+    Y María intenta asignarle admin_aseguradora y superadmin
+    Y María intenta cambiar el rol de un usuario de otra empresa
+    Y María y Pedro se quitan el rol de admin el uno al otro al mismo tiempo
+    Entonces Los dos primeros cambios se guardan y quedan auditados
+    Y Los roles de aseguradora y superadmin se rechazan
+    Y El de la otra empresa responde 404 NO_ENCONTRADO
+    Y Empresa Andina conserva al menos un admin activo
+```
+
+### CP-USR-14 · El rol supervisor exige sede y correo verificado
+
+**Actor:** Admin empresa · **Reglas:** RN-SEG-08, RN-USR-03 · **Prioridad:** Alta
+
+**Dado** un trabajador activo sin correo
+
+**Pasos**
+
+1. Intenta asignarle el rol supervisor con una sede
+2. El trabajador queda con un correo verificado
+3. Asigna el rol supervisor sin elegir sede
+4. Asigna el rol supervisor con la sede Planta Lima
+
+**Resultado esperado**
+
+- Sin correo verificado no se asigna
+- Sin sede tampoco se asigna
+- Con los dos datos queda como supervisor de Planta Lima
+
+**Nota:** decisiones #38 y #58 (C8). Ninguna fija el código del rechazo.
+
+```gherkin
+  @CP-USR-14 @alta
+  Escenario: El rol supervisor exige sede y correo verificado
+    Dado un trabajador activo sin correo
+    Cuando Intenta asignarle el rol supervisor con una sede
+    Y El trabajador queda con un correo verificado
+    Y Asigna el rol supervisor sin elegir sede
+    Y Asigna el rol supervisor con la sede Planta Lima
+    Entonces Sin correo verificado no se asigna
+    Y Sin sede tampoco se asigna
+    Y Con los dos datos queda como supervisor de Planta Lima
+```
+
+### CP-USR-15 · Correo único para quien ingresa con contraseña
+
+**Actor:** Admin empresa · **Reglas:** RN-USR-03 · **Prioridad:** Alta · **Datos:** jose.ramos@andina.test
+
+**Dado** un usuario con contraseña y correo jose.ramos@andina.test
+
+**Pasos**
+
+1. Crea otro usuario con el correo JOSE.RAMOS@andina.test
+
+**Resultado esperado**
+
+- Responde 409 y no se crea el usuario
+
+**Nota:** decisión #5. Las 2 cuentas por correo solo valen para trabajadores autoactivados (CP-ACT-06).
+
+```gherkin
+  @CP-USR-15 @alta
+  Escenario: Correo único para quien ingresa con contraseña
+    Dado un usuario con contraseña y correo jose.ramos@andina.test
+    Cuando Crea otro usuario con el correo JOSE.RAMOS@andina.test
+    Entonces Responde 409 y no se crea el usuario
+```
+
+### CP-USR-16 · Selector de idioma oculto
+
+**Actor:** Trabajador · **Reglas:** RN-NOT-05 · **Prioridad:** Baja
+
+**Dado** un trabajador en su perfil
+
+**Pasos**
+
+1. Abre sus preferencias
+
+**Resultado esperado**
+
+- No aparece el selector de idioma
+- Sí aparece el consentimiento de WhatsApp
+
+**Nota:** decisión #47: se oculta mientras la interfaz tenga un solo idioma.
+
+```gherkin
+  @CP-USR-16 @baja
+  Escenario: Selector de idioma oculto
+    Dado un trabajador en su perfil
+    Cuando Abre sus preferencias
+    Entonces No aparece el selector de idioma
+    Y Sí aparece el consentimiento de WhatsApp
+```
+
+### CP-USR-17 · El consentimiento se guarda sin enviar WhatsApp
+
+**Actor:** Admin empresa · **Reglas:** RN-NOT-05, RN-USR-07 · **Prioridad:** Alta · **Datos:** acepta WhatsApp: Sí y No
+
+**Dado** la plantilla de importación con dos trabajadores con correo y celular: uno con «acepta WhatsApp» en Sí y otro en No
+
+**Pasos**
+
+1. Importa el archivo
+2. Revisa los dos usuarios y la bitácora de envíos
+
+**Resultado esperado**
+
+- El primero queda con acepta_whatsapp = true, la fecha y quién lo registró
+- El segundo queda con acepta_whatsapp = false
+- Los dos reciben la invitación por correo
+- No sale ningún WhatsApp
+
+**Nota:** decisiones #3, #11 y #12: el dato se guarda desde la etapa 0 y los envíos empiezan en la etapa 2.
+
+```gherkin
+  @CP-USR-17 @alta
+  Escenario: El consentimiento se guarda sin enviar WhatsApp
+    Dado la plantilla de importación con dos trabajadores con correo y celular: uno con «acepta WhatsApp» en Sí y otro en No
+    Cuando Importa el archivo
+    Y Revisa los dos usuarios y la bitácora de envíos
+    Entonces El primero queda con acepta_whatsapp = true, la fecha y quién lo registró
+    Y El segundo queda con acepta_whatsapp = false
+    Y Los dos reciben la invitación por correo
+    Y No sale ningún WhatsApp
+```
+
 ## Cursos y progreso
 
 ### CP-CUR-01 · Publicar curso incompleto
@@ -455,6 +1525,386 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
     Dado el editor de lección de video
     Cuando Sube un MP4 de 2.5 GB
     Entonces Rechaza con «El archivo supera el máximo de 2048 MB.»
+```
+
+### CP-CUR-03 · Título de curso repetido o fuera de rango
+
+**Actor:** Admin empresa · **Reglas:** RN-CUR-01 · **Prioridad:** Media · **Datos:** «Trabajos en altura»
+
+**Dado** Empresa Andina tiene el curso «Trabajos en altura»
+
+**Pasos**
+
+1. Crea otro curso propio con el título «Trabajos en altura»
+2. Crea cursos con títulos de 4 y de 121 caracteres
+3. Crea cursos con títulos de 5 y de 120 caracteres
+4. El admin de otra empresa crea «Trabajos en altura»
+
+**Resultado esperado**
+
+- El repetido responde 409 «Ya existe un curso con ese título.»
+- Con 4 y 121 responde 422 VALIDACION
+- Con 5 y 120 se crean
+- La otra empresa sí puede crearlo
+
+**Nota:** RN-CUR-01 solo indica 409; el 422 del largo sale de «Códigos de error» de la API.
+
+```gherkin
+  @CP-CUR-03 @media
+  Escenario: Título de curso repetido o fuera de rango
+    Dado Empresa Andina tiene el curso «Trabajos en altura»
+    Cuando Crea otro curso propio con el título «Trabajos en altura»
+    Y Crea cursos con títulos de 4 y de 121 caracteres
+    Y Crea cursos con títulos de 5 y de 120 caracteres
+    Y El admin de otra empresa crea «Trabajos en altura»
+    Entonces El repetido responde 409 «Ya existe un curso con ese título.»
+    Y Con 4 y 121 responde 422 VALIDACION
+    Y Con 5 y 120 se crean
+    Y La otra empresa sí puede crearlo
+```
+
+### CP-CUR-04 · Portada que no cumple los requisitos
+
+**Actor:** Admin empresa · **Reglas:** RN-CUR-03 · **Prioridad:** Media · **Datos:** GIF · 1279×720 · 5.1 MB · WebP 1600×1200
+
+**Dado** un curso en borrador
+
+**Pasos**
+
+1. Sube una portada GIF
+2. Sube un JPG de 1279×720
+3. Sube un PNG de 5.1 MB
+4. Sube un WebP de 1600×1200 y 2 MB
+
+**Resultado esperado**
+
+- Las tres primeras responden 422 y el curso no cambia de portada
+- La cuarta se acepta y queda recortada a 16:9
+
+**Nota:** por tamaño, la API prevé 413 ARCHIVO_GRANDE, pero RN-CUR-03 indica 422 y manda la regla.
+
+```gherkin
+  @CP-CUR-04 @media
+  Escenario: Portada que no cumple los requisitos
+    Dado un curso en borrador
+    Cuando Sube una portada GIF
+    Y Sube un JPG de 1279×720
+    Y Sube un PNG de 5.1 MB
+    Y Sube un WebP de 1600×1200 y 2 MB
+    Entonces Las tres primeras responden 422 y el curso no cambia de portada
+    Y La cuarta se acepta y queda recortada a 16:9
+```
+
+### CP-CUR-05 · Curso publicado con matrículas activas
+
+**Actor:** Admin empresa · **Reglas:** RN-CUR-04 · **Prioridad:** Alta
+
+**Dado** un curso publicado con 2 matrículas en curso
+
+**Pasos**
+
+1. Intenta eliminarlo
+2. Lo archiva
+3. Intenta matricular a otro trabajador
+4. Un trabajador ya matriculado continúa sus lecciones
+
+**Resultado esperado**
+
+- Eliminar responde 409 y el curso se conserva
+- Archivar lo deja en estado archivado
+- La matrícula nueva se rechaza con 409
+- Las 2 matrículas siguen activas y guardan avance
+
+**Nota:** la API no define un endpoint para eliminar cursos; hay que agregarlo o probar solo el archivado.
+
+```gherkin
+  @CP-CUR-05 @alta
+  Escenario: Curso publicado con matrículas activas
+    Dado un curso publicado con 2 matrículas en curso
+    Cuando Intenta eliminarlo
+    Y Lo archiva
+    Y Intenta matricular a otro trabajador
+    Y Un trabajador ya matriculado continúa sus lecciones
+    Entonces Eliminar responde 409 y el curso se conserva
+    Y Archivar lo deja en estado archivado
+    Y La matrícula nueva se rechaza con 409
+    Y Las 2 matrículas siguen activas y guardan avance
+```
+
+### CP-CUR-06 · Nueva versión conserva el avance
+
+**Actor:** Admin empresa y trabajador · **Reglas:** RN-CUR-05 · **Prioridad:** Alta · **Datos:** versión 1 → 2
+
+**Dado** un curso publicado en versión 1 con 10 lecciones y un trabajador en_curso con las lecciones 1 a 4 completadas (40 %)
+
+**Pasos**
+
+1. El admin cambia el contenido de la lección 4 y publica el cambio
+2. El trabajador abre el curso
+
+**Resultado esperado**
+
+- curso.version y matricula.version_curso pasan a 2
+- Las lecciones 1 a 3 siguen completadas
+- La lección 4 queda pendiente
+- avance_pct se recalcula a 30
+
+**Nota:** el cambio se detecta con leccion.hash_contenido (#23). Quien ya completó o aprobó está en CP-CUR-10.
+
+```gherkin
+  @CP-CUR-06 @alta
+  Escenario: Nueva versión conserva el avance
+    Dado un curso publicado en versión 1 con 10 lecciones y un trabajador en_curso con las lecciones 1 a 4 completadas (40 %)
+    Cuando El admin cambia el contenido de la lección 4 y publica el cambio
+    Y El trabajador abre el curso
+    Entonces curso.version y matricula.version_curso pasan a 2
+    Y Las lecciones 1 a 3 siguen completadas
+    Y La lección 4 queda pendiente
+    Y avance_pct se recalcula a 30
+```
+
+### CP-CUR-07 · Video en HLS para conexión lenta
+
+**Actor:** Sistema · **Reglas:** RN-CUR-07 · **Prioridad:** Alta · **Datos:** MP4 1080p
+
+**Dado** un admin confirmó la subida de un MP4 de 1080p en una lección
+
+**Pasos**
+
+1. Termina el proceso de transcodificación
+2. Un trabajador matriculado llama a GET /v1/lecciones/{id}/reproducir
+3. Reproduce con la red limitada a 3G
+
+**Resultado esperado**
+
+- Existen las versiones HLS de 360p y 720p
+- La respuesta trae la URL firmada de la lista HLS
+- El reproductor usa 360p con la red lenta
+
+```gherkin
+  @CP-CUR-07 @alta
+  Escenario: Video en HLS para conexión lenta
+    Dado un admin confirmó la subida de un MP4 de 1080p en una lección
+    Cuando Termina el proceso de transcodificación
+    Y Un trabajador matriculado llama a GET /v1/lecciones/{id}/reproducir
+    Y Reproduce con la red limitada a 3G
+    Entonces Existen las versiones HLS de 360p y 720p
+    Y La respuesta trae la URL firmada de la lista HLS
+    Y El reproductor usa 360p con la red lenta
+```
+
+### CP-CUR-08 · Código del curso
+
+**Actor:** Admin empresa · **Reglas:** RN-CER-03 · **Prioridad:** Alta · **Datos:** «S» · «SEGURID» · «SST» · «AND1»
+
+**Dado** el catálogo general con el curso SST y Empresa Andina con el curso propio AND1
+
+**Pasos**
+
+1. Crea cursos con los códigos «S» y «SEGURID»
+2. Crea un curso con el código «SST» y otro con «AND1»
+3. Crea un curso con el código «AND2», lo cambia a «AND3» en borrador y lo publica
+4. Intenta cambiar el código del curso publicado
+
+**Resultado esperado**
+
+- «S» y «SEGURID» responden 422 VALIDACION
+- «SST» y «AND1» responden 409 CONFLICTO
+- En borrador el código se puede cambiar
+- Publicado, el código no cambia
+
+**Nota:** decisión #15: de 2 a 6 caracteres A-Z0-9. Los códigos HTTP salen de «Códigos de error» de la API.
+
+```gherkin
+  @CP-CUR-08 @alta
+  Escenario: Código del curso
+    Dado el catálogo general con el curso SST y Empresa Andina con el curso propio AND1
+    Cuando Crea cursos con los códigos «S» y «SEGURID»
+    Y Crea un curso con el código «SST» y otro con «AND1»
+    Y Crea un curso con el código «AND2», lo cambia a «AND3» en borrador y lo publica
+    Y Intenta cambiar el código del curso publicado
+    Entonces «S» y «SEGURID» responden 422 VALIDACION
+    Y «SST» y «AND1» responden 409 CONFLICTO
+    Y En borrador el código se puede cambiar
+    Y Publicado, el código no cambia
+```
+
+### CP-CUR-09 · Lecciones de texto, de enlace y materiales
+
+**Actor:** Admin empresa · **Reglas:** RN-PRO-02 · **Prioridad:** Alta · **Datos:** 50,000 caracteres · http:// · https://
+
+**Dado** el editor de un curso en borrador
+
+**Pasos**
+
+1. Guarda una lección de texto con un script incrustado
+2. Guarda una lección de texto de 50,001 caracteres
+3. Guarda una lección de enlace con una dirección http:// y otra con https://
+4. Adjunta un PDF como material a una lección de video
+
+**Resultado esperado**
+
+- El texto se guarda sin el script
+- La de 50,001 caracteres responde 422
+- La de http:// responde 422 y la de https:// se guarda
+- El PDF aparece en «Materiales» del reproductor y no cambia el avance
+
+**Nota:** decisión #17. El 422 sale de «Códigos de error» de la API.
+
+```gherkin
+  @CP-CUR-09 @alta
+  Escenario: Lecciones de texto, de enlace y materiales
+    Dado el editor de un curso en borrador
+    Cuando Guarda una lección de texto con un script incrustado
+    Y Guarda una lección de texto de 50,001 caracteres
+    Y Guarda una lección de enlace con una dirección http:// y otra con https://
+    Y Adjunta un PDF como material a una lección de video
+    Entonces El texto se guarda sin el script
+    Y La de 50,001 caracteres responde 422
+    Y La de http:// responde 422 y la de https:// se guarda
+    Y El PDF aparece en «Materiales» del reproductor y no cambia el avance
+```
+
+### CP-CUR-10 · Una nueva versión no afecta a quien ya terminó
+
+**Actor:** Admin empresa · **Reglas:** RN-CUR-05 · **Prioridad:** Alta
+
+**Dado** un curso en versión 1 con una matrícula completado, una aprobado y una desaprobado
+
+**Pasos**
+
+1. Cambia una lección, agrega otra y publica la versión 2
+
+**Resultado esperado**
+
+- Las 3 matrículas conservan su estado, su avance y la versión 1
+- La completada puede rendir su evaluación
+- El certificado del aprobado no cambia
+
+**Nota:** decisión #23.
+
+```gherkin
+  @CP-CUR-10 @alta
+  Escenario: Una nueva versión no afecta a quien ya terminó
+    Dado un curso en versión 1 con una matrícula completado, una aprobado y una desaprobado
+    Cuando Cambia una lección, agrega otra y publica la versión 2
+    Entonces Las 3 matrículas conservan su estado, su avance y la versión 1
+    Y La completada puede rendir su evaluación
+    Y El certificado del aprobado no cambia
+```
+
+### CP-RUT-01 · Cantidad de cursos de una ruta
+
+**Actor:** Admin empresa · **Reglas:** RN-RUT-01 · **Prioridad:** Media · **Datos:** 0 · 1 · 30 · 31
+
+**Dado** el editor de rutas
+
+**Pasos**
+
+1. Guarda una ruta sin cursos
+2. Guarda una ruta con 31 cursos
+3. Guarda una ruta con el curso SST dos veces
+4. Guarda una ruta con 1 curso y otra con 30
+
+**Resultado esperado**
+
+- Las tres primeras responden 422 y no se guardan
+- Las dos últimas se guardan
+
+```gherkin
+  @CP-RUT-01 @media
+  Escenario: Cantidad de cursos de una ruta
+    Dado el editor de rutas
+    Cuando Guarda una ruta sin cursos
+    Y Guarda una ruta con 31 cursos
+    Y Guarda una ruta con el curso SST dos veces
+    Y Guarda una ruta con 1 curso y otra con 30
+    Entonces Las tres primeras responden 422 y no se guardan
+    Y Las dos últimas se guardan
+```
+
+### CP-RUT-02 · Asignar una ruta a un puesto matricula a su gente
+
+**Actor:** Admin empresa · **Reglas:** RN-RUT-02 · **Prioridad:** Crítica · **Datos:** puesto Electricista
+
+**Dado** el puesto Electricista con 3 trabajadores activos y 1 inactivo, y una ruta activa con 2 cursos que ninguno ha llevado
+
+**Pasos**
+
+1. Asigna la ruta al puesto Electricista
+2. Termina el proceso en cola
+
+**Resultado esperado**
+
+- Los 3 activos quedan matriculados en los 2 cursos, con origen ruta
+- El inactivo no se matricula
+
+```gherkin
+  @CP-RUT-02 @crítica
+  Escenario: Asignar una ruta a un puesto matricula a su gente
+    Dado el puesto Electricista con 3 trabajadores activos y 1 inactivo, y una ruta activa con 2 cursos que ninguno ha llevado
+    Cuando Asigna la ruta al puesto Electricista
+    Y Termina el proceso en cola
+    Entonces Los 3 activos quedan matriculados en los 2 cursos, con origen ruta
+    Y El inactivo no se matricula
+```
+
+### CP-RUT-03 · Quien llega después al puesto también se matricula
+
+**Actor:** Admin empresa · **Reglas:** RN-RUT-02 · **Prioridad:** Alta
+
+**Dado** la ruta ya asignada al puesto Electricista
+
+**Pasos**
+
+1. Cambia a un trabajador activo del puesto Soldador a Electricista
+2. Crea un trabajador nuevo con el puesto Electricista y este activa su cuenta
+
+**Resultado esperado**
+
+- El evento usuario.puesto_cambiado matricula al primero en los cursos de la ruta
+- El segundo también queda matriculado
+
+```gherkin
+  @CP-RUT-03 @alta
+  Escenario: Quien llega después al puesto también se matricula
+    Dado la ruta ya asignada al puesto Electricista
+    Cuando Cambia a un trabajador activo del puesto Soldador a Electricista
+    Y Crea un trabajador nuevo con el puesto Electricista y este activa su cuenta
+    Entonces El evento usuario.puesto_cambiado matricula al primero en los cursos de la ruta
+    Y El segundo también queda matriculado
+```
+
+### CP-RUT-04 · Curso bloqueado por prerrequisito
+
+**Actor:** Trabajador · **Reglas:** RN-RUT-04 · **Prioridad:** Alta · **Datos:** SST → ALT
+
+**Dado** una ruta donde ALT exige aprobar SST, y un trabajador que no aprobó SST
+
+**Pasos**
+
+1. Abre Mis cursos
+2. Intenta abrir ALT por enlace directo
+3. Aprueba SST y vuelve a abrir ALT
+
+**Resultado esperado**
+
+- ALT aparece con candado y un texto con el formato «Primero aprueba X», donde X es el curso SST
+- El acceso directo responde 409
+- Después de aprobar SST, ALT se abre
+
+**Nota:** por la decisión de #3 se prueba en la etapa 3, aunque HU-T03 sea de la etapa 1.
+
+```gherkin
+  @CP-RUT-04 @alta
+  Escenario: Curso bloqueado por prerrequisito
+    Dado una ruta donde ALT exige aprobar SST, y un trabajador que no aprobó SST
+    Cuando Abre Mis cursos
+    Y Intenta abrir ALT por enlace directo
+    Y Aprueba SST y vuelve a abrir ALT
+    Entonces ALT aparece con candado y un texto con el formato «Primero aprueba X», donde X es el curso SST
+    Y El acceso directo responde 409
+    Y Después de aprobar SST, ALT se abre
 ```
 
 ### CP-PRO-01 · Lección de video se completa al 90 %
@@ -599,6 +2049,230 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
     Dado la ventana de reseña abierta
     Cuando Pulsa «Publicar reseña» sin elegir estrellas
     Entonces Muestra «Elige de 1 a 5 estrellas.»
+```
+
+### CP-PRO-07 · Una sola matrícula activa por curso
+
+**Actor:** Admin empresa · **Reglas:** RN-PRO-01 · **Prioridad:** Alta
+
+**Dado** un trabajador con matrícula en curso en SST
+
+**Pasos**
+
+1. Matricula otra vez al trabajador en SST
+2. Otro trabajador con su matrícula de SST en estado cerrado es reactivado y se matricula en SST
+
+**Resultado esperado**
+
+- La primera responde 409 y sigue habiendo una sola matrícula
+- La segunda crea una matrícula nueva y conserva la cerrada
+
+**Nota:** el estado cerrado viene de #10. El 409 es para el envío de una sola persona; el lote está en CP-PRO-12 (#104). La convivencia con la recertificación está en CP-CER-07 (#25).
+
+```gherkin
+  @CP-PRO-07 @alta
+  Escenario: Una sola matrícula activa por curso
+    Dado un trabajador con matrícula en curso en SST
+    Cuando Matricula otra vez al trabajador en SST
+    Y Otro trabajador con su matrícula de SST en estado cerrado es reactivado y se matricula en SST
+    Entonces La primera responde 409 y sigue habiendo una sola matrícula
+    Y La segunda crea una matrícula nueva y conserva la cerrada
+```
+
+### CP-PRO-08 · Notas personales: largo y privacidad
+
+**Actor:** Trabajador · **Reglas:** RN-PRO-08 · **Prioridad:** Alta · **Datos:** 1,000 y 1,001 caracteres
+
+**Dado** Norma y Juan matriculados en el mismo curso
+
+**Pasos**
+
+1. Norma guarda una nota de 1,000 caracteres en la lección 1
+2. Norma intenta guardar otra de 1,001
+3. Juan pide las notas de la lección 1
+4. Juan intenta borrar la nota de Norma
+5. El admin de la empresa pide las notas de la lección 1
+
+**Resultado esperado**
+
+- La de 1,000 se guarda
+- La de 1,001 responde 422
+- Juan no ve la nota de Norma
+- El borrado responde 404 NO_ENCONTRADO y la nota se conserva
+- El admin recibe 403
+
+**Nota:** 404 para un registro fuera de su alcance y 403 para un rol sin acceso a la función (#9).
+
+```gherkin
+  @CP-PRO-08 @alta
+  Escenario: Notas personales: largo y privacidad
+    Dado Norma y Juan matriculados en el mismo curso
+    Cuando Norma guarda una nota de 1,000 caracteres en la lección 1
+    Y Norma intenta guardar otra de 1,001
+    Y Juan pide las notas de la lección 1
+    Y Juan intenta borrar la nota de Norma
+    Y El admin de la empresa pide las notas de la lección 1
+    Entonces La de 1,000 se guarda
+    Y La de 1,001 responde 422
+    Y Juan no ve la nota de Norma
+    Y El borrado responde 404 NO_ENCONTRADO y la nota se conserva
+    Y El admin recibe 403
+```
+
+### CP-PRO-09 · Completar presentaciones y enlaces
+
+**Actor:** Trabajador · **Reglas:** RN-PRO-02, RN-PRO-04 · **Prioridad:** Media
+
+**Dado** un curso con una lección de presentación, una de enlace y una de video
+
+**Pasos**
+
+1. Avanza la presentación hasta la penúltima diapositiva y luego hasta la última
+2. Abre la lección de enlace sin abrir el enlace
+3. Abre el enlace y pulsa «Marcar como completada»
+4. Abre la lección de video
+
+**Resultado esperado**
+
+- La presentación se completa al mostrar la última diapositiva
+- El botón está deshabilitado hasta abrir el enlace
+- Al pulsarlo, la lección de enlace queda completada
+- La lección de video no muestra ese botón
+
+**Nota:** decisión #18. Las sesiones en vivo no están en esta versión.
+
+```gherkin
+  @CP-PRO-09 @media
+  Escenario: Completar presentaciones y enlaces
+    Dado un curso con una lección de presentación, una de enlace y una de video
+    Cuando Avanza la presentación hasta la penúltima diapositiva y luego hasta la última
+    Y Abre la lección de enlace sin abrir el enlace
+    Y Abre el enlace y pulsa «Marcar como completada»
+    Y Abre la lección de video
+    Entonces La presentación se completa al mostrar la última diapositiva
+    Y El botón está deshabilitado hasta abrir el enlace
+    Y Al pulsarlo, la lección de enlace queda completada
+    Y La lección de video no muestra ese botón
+```
+
+### CP-PRO-10 · Retomar un SCORM y no contar su puntaje
+
+**Actor:** Trabajador · **Reglas:** RN-PRO-02, RN-EVA-08 · **Prioridad:** Alta · **Datos:** SCORM 1.2 y 2004
+
+**Dado** una lección con un paquete SCORM 1.2 y otra con uno 2004
+
+**Pasos**
+
+1. Avanza a la mitad del paquete y cierra
+2. Lo abre otra vez
+3. Lo termina con un puntaje interno de 100
+
+**Resultado esperado**
+
+- Continúa donde lo dejó
+- La lección se completa según cmi.completion_status
+- El puntaje queda guardado y no cambia la nota del curso
+
+**Nota:** decisión #19. Se repite con los dos paquetes.
+
+```gherkin
+  @CP-PRO-10 @alta
+  Escenario: Retomar un SCORM y no contar su puntaje
+    Dado una lección con un paquete SCORM 1.2 y otra con uno 2004
+    Cuando Avanza a la mitad del paquete y cierra
+    Y Lo abre otra vez
+    Y Lo termina con un puntaje interno de 100
+    Entonces Continúa donde lo dejó
+    Y La lección se completa según cmi.completion_status
+    Y El puntaje queda guardado y no cambia la nota del curso
+```
+
+### CP-PRO-11 · Inscribirse solo en un curso
+
+**Actor:** Trabajador · **Reglas:** RN-PRO-01, RN-RUT-03 · **Prioridad:** Alta
+
+**Dado** un trabajador, un curso general publicado no obligatorio, un curso en borrador y un curso publicado de otra empresa
+
+**Pasos**
+
+1. Se inscribe en el curso general con POST /v1/me/matriculas
+2. Se inscribe otra vez en el mismo curso
+3. Intenta inscribirse en el borrador y en el de la otra empresa
+
+**Resultado esperado**
+
+- La matrícula se crea en el momento, sin aprobación y con origen autoinscripcion
+- La segunda responde 409
+- Las dos últimas se rechazan y no crean matrícula
+
+**Nota:** decisión #20. El curso con prerrequisito se prueba en la etapa 3 (#3).
+
+```gherkin
+  @CP-PRO-11 @alta
+  Escenario: Inscribirse solo en un curso
+    Dado un trabajador, un curso general publicado no obligatorio, un curso en borrador y un curso publicado de otra empresa
+    Cuando Se inscribe en el curso general con POST /v1/me/matriculas
+    Y Se inscribe otra vez en el mismo curso
+    Y Intenta inscribirse en el borrador y en el de la otra empresa
+    Entonces La matrícula se crea en el momento, sin aprobación y con origen autoinscripcion
+    Y La segunda responde 409
+    Y Las dos últimas se rechazan y no crean matrícula
+```
+
+### CP-PRO-12 · Lote de matrículas con repetidos
+
+**Actor:** Admin empresa · **Reglas:** RN-PRO-01, RN-RUT-03 · **Prioridad:** Alta · **Datos:** 200 trabajadores
+
+**Dado** 200 trabajadores, de los que 1 tiene matrícula en curso en EPP y 1 lo tiene aprobado y vigente
+
+**Pasos**
+
+1. Matricula a los 200 en EPP en un solo envío
+
+**Resultado esperado**
+
+- Se crean 198 matrículas
+- La respuesta indica 198 creadas y 2 omitidas, con el nombre y el motivo de cada una
+- Los 2 omitidos conservan su matrícula
+
+**Nota:** decisión #104.
+
+```gherkin
+  @CP-PRO-12 @alta
+  Escenario: Lote de matrículas con repetidos
+    Dado 200 trabajadores, de los que 1 tiene matrícula en curso en EPP y 1 lo tiene aprobado y vigente
+    Cuando Matricula a los 200 en EPP en un solo envío
+    Entonces Se crean 198 matrículas
+    Y La respuesta indica 198 creadas y 2 omitidas, con el nombre y el motivo de cada una
+    Y Los 2 omitidos conservan su matrícula
+```
+
+### CP-PRO-13 · Subtítulos en quechua
+
+**Actor:** Trabajador · **Reglas:**  · **Prioridad:** Baja · **Datos:** idioma qu
+
+**Dado** una lección de video con subtítulos en español y quechua, y otra solo en español
+
+**Pasos**
+
+1. Abre el menú de subtítulos en las dos lecciones
+
+**Resultado esperado**
+
+- La primera ofrece español y quechua
+- La segunda ofrece solo español
+- Los textos de la pantalla siguen en español
+
+**Nota:** decisión #47.
+
+```gherkin
+  @CP-PRO-13 @baja
+  Escenario: Subtítulos en quechua
+    Dado una lección de video con subtítulos en español y quechua, y otra solo en español
+    Cuando Abre el menú de subtítulos en las dos lecciones
+    Entonces La primera ofrece español y quechua
+    Y La segunda ofrece solo español
+    Y Los textos de la pantalla siguen en español
 ```
 
 ## Banco de preguntas
@@ -817,6 +2491,156 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
     Entonces Se leen 2 filas, no 5
 ```
 
+### CP-BAN-10 · Un solo banco por curso y empresa
+
+**Actor:** Admin empresa · **Reglas:** RN-BAN-01 · **Prioridad:** Alta
+
+**Dado** Empresa Andina con el curso propio ALT y su banco, y el curso propio LOTO con el suyo
+
+**Pasos**
+
+1. Se intenta crear un segundo banco para ALT en la misma empresa
+2. Configura la evaluación final de ALT con el banco de LOTO
+
+**Resultado esperado**
+
+- La base rechaza el segundo banco (conflicto, 409)
+- La evaluación no se guarda: responde 409
+
+**Nota:** la API no define un endpoint para crear bancos, así que el primer paso se prueba en la base. Los bancos de cursos generales están en CP-BAN-14 (#21).
+
+```gherkin
+  @CP-BAN-10 @alta
+  Escenario: Un solo banco por curso y empresa
+    Dado Empresa Andina con el curso propio ALT y su banco, y el curso propio LOTO con el suyo
+    Cuando Se intenta crear un segundo banco para ALT en la misma empresa
+    Y Configura la evaluación final de ALT con el banco de LOTO
+    Entonces La base rechaza el segundo banco (conflicto, 409)
+    Y La evaluación no se guarda: responde 409
+```
+
+### CP-BAN-11 · Largo de enunciado, alternativas y retroalimentación
+
+**Actor:** Admin empresa · **Reglas:** RN-BAN-02 · **Prioridad:** Media · **Datos:** enunciado 9/10/500/501 · alternativa 0/1/250/251 · retroalimentación 500/501
+
+**Dado** el formulario «+ Nueva pregunta» con los demás datos correctos
+
+**Pasos**
+
+1. Guarda con un enunciado de 9 y luego de 501 caracteres
+2. Guarda con una alternativa vacía y luego de 251 caracteres
+3. Guarda con una retroalimentación de 501 caracteres
+4. Guarda con los límites: enunciado de 10 y de 500, alternativas de 1 y de 250, y retroalimentación de 500
+
+**Resultado esperado**
+
+- Los valores fuera de rango responden 422 y no se guardan
+- Los valores límite se guardan
+
+```gherkin
+  @CP-BAN-11 @media
+  Escenario: Largo de enunciado, alternativas y retroalimentación
+    Dado el formulario «+ Nueva pregunta» con los demás datos correctos
+    Cuando Guarda con un enunciado de 9 y luego de 501 caracteres
+    Y Guarda con una alternativa vacía y luego de 251 caracteres
+    Y Guarda con una retroalimentación de 501 caracteres
+    Y Guarda con los límites: enunciado de 10 y de 500, alternativas de 1 y de 250, y retroalimentación de 500
+    Entonces Los valores fuera de rango responden 422 y no se guardan
+    Y Los valores límite se guardan
+```
+
+### CP-BAN-12 · Dificultad obligatoria
+
+**Actor:** Admin empresa · **Reglas:** RN-BAN-04 · **Prioridad:** Media · **Datos:** vacía · «extrema»
+
+**Dado** el formulario «+ Nueva pregunta» con los demás datos correctos
+
+**Pasos**
+
+1. Guarda sin elegir dificultad
+2. Envía a la API la dificultad «extrema»
+3. Guarda con fácil, media y difícil
+
+**Resultado esperado**
+
+- Las dos primeras responden 422 y no se guardan
+- Las tres últimas se guardan
+
+```gherkin
+  @CP-BAN-12 @media
+  Escenario: Dificultad obligatoria
+    Dado el formulario «+ Nueva pregunta» con los demás datos correctos
+    Cuando Guarda sin elegir dificultad
+    Y Envía a la API la dificultad «extrema»
+    Y Guarda con fácil, media y difícil
+    Entonces Las dos primeras responden 422 y no se guardan
+    Y Las tres últimas se guardan
+```
+
+### CP-BAN-13 · Cambiar el banco no altera intentos rendidos
+
+**Actor:** Admin empresa · **Reglas:** RN-BAN-06 · **Prioridad:** Crítica · **Datos:** nota 16.0
+
+**Dado** un intento enviado con nota 16.0 que incluyó las preguntas P1 y P2
+
+**Pasos**
+
+1. Edita el enunciado y la respuesta correcta de P1
+2. Elimina P2
+3. Consulta el intento ya rendido
+
+**Resultado esperado**
+
+- El intento conserva la nota 16.0
+- Conserva P1 y P2 con el texto, las alternativas y las correctas que tenían al rendirlo
+- Los intentos nuevos usan P1 corregida y no sortean P2
+
+**Nota:** `intento.preguntas_sorteadas` solo guarda «ids y orden». Para cumplir la regla debe guardar también los textos y las correctas.
+
+```gherkin
+  @CP-BAN-13 @crítica
+  Escenario: Cambiar el banco no altera intentos rendidos
+    Dado un intento enviado con nota 16.0 que incluyó las preguntas P1 y P2
+    Cuando Edita el enunciado y la respuesta correcta de P1
+    Y Elimina P2
+    Y Consulta el intento ya rendido
+    Entonces El intento conserva la nota 16.0
+    Y Conserva P1 y P2 con el texto, las alternativas y las correctas que tenían al rendirlo
+    Y Los intentos nuevos usan P1 corregida y no sortean P2
+```
+
+### CP-BAN-14 · La empresa no cambia el banco de un curso general
+
+**Actor:** Admin empresa y superadmin · **Reglas:** RN-BAN-01 · **Prioridad:** Alta · **Datos:** SST
+
+**Dado** el curso SST del catálogo general con su banco y su evaluación
+
+**Pasos**
+
+1. El admin de empresa intenta crear, editar y borrar preguntas de ese banco
+2. El admin de empresa intenta cambiar su evaluación
+3. El superadmin edita una pregunta
+
+**Resultado esperado**
+
+- Los intentos del admin responden 403 SIN_PERMISO y nada cambia
+- El admin sigue viendo el curso
+- El cambio del superadmin se guarda
+
+**Nota:** decisiones #21 y #9: puede ver el curso, pero no tiene permiso para editar su banco. El 403 se aprobó para el banco; para la evaluación se aplica el mismo criterio de #9.
+
+```gherkin
+  @CP-BAN-14 @alta
+  Escenario: La empresa no cambia el banco de un curso general
+    Dado el curso SST del catálogo general con su banco y su evaluación
+    Cuando El admin de empresa intenta crear, editar y borrar preguntas de ese banco
+    Y El admin de empresa intenta cambiar su evaluación
+    Y El superadmin edita una pregunta
+    Entonces Los intentos del admin responden 403 SIN_PERMISO y nada cambia
+    Y El admin sigue viendo el curso
+    Y El cambio del superadmin se guarda
+```
+
 ## Evaluación final
 
 ### CP-EVA-01 · Sorteo distinto por intento
@@ -1007,6 +2831,240 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
     Entonces Nota final 15
 ```
 
+### CP-EVA-09 · Cantidad de preguntas a sortear
+
+**Actor:** Admin empresa · **Reglas:** RN-EVA-01 · **Prioridad:** Alta · **Datos:** 4 · 5 · 50 · 51 · 33 de 32
+
+**Dado** un curso con un banco de 60 preguntas y otro con un banco de 32
+
+**Pasos**
+
+1. En el de 60, configura el sorteo en 4 y luego en 51
+2. En el de 60, configura 5 y luego 50
+3. En el de 32, configura 33 y luego 32
+
+**Resultado esperado**
+
+- 4, 51 y 33 de 32 responden 422 y no se guardan
+- 5, 50 y 32 de 32 se guardan
+
+**Nota:** la regla no fija el texto del mensaje.
+
+```gherkin
+  @CP-EVA-09 @alta
+  Escenario: Cantidad de preguntas a sortear
+    Dado un curso con un banco de 60 preguntas y otro con un banco de 32
+    Cuando En el de 60, configura el sorteo en 4 y luego en 51
+    Y En el de 60, configura 5 y luego 50
+    Y En el de 32, configura 33 y luego 32
+    Entonces 4, 51 y 33 de 32 responden 422 y no se guardan
+    Y 5, 50 y 32 de 32 se guardan
+```
+
+### CP-EVA-10 · Retomar el intento en otro dispositivo
+
+**Actor:** Trabajador · **Reglas:** RN-EVA-07 · **Prioridad:** Alta · **Datos:** 4 de 10 respondidas
+
+**Dado** un intento en_curso con 4 de 10 preguntas respondidas en el celular
+
+**Pasos**
+
+1. Abre la evaluación en una computadora
+2. Llama a POST /v1/matriculas/{id}/intentos con ese intento todavía abierto
+
+**Resultado esperado**
+
+- Ve las mismas 10 preguntas, en el mismo orden y con sus 4 respuestas
+- El segundo inicio responde 409 y no se crea otro intento
+
+**Nota:** la API no define cómo leer un intento abierto (falta un GET). El intento abandonado está en CP-EVA-15 (#22).
+
+```gherkin
+  @CP-EVA-10 @alta
+  Escenario: Retomar el intento en otro dispositivo
+    Dado un intento en_curso con 4 de 10 preguntas respondidas en el celular
+    Cuando Abre la evaluación en una computadora
+    Y Llama a POST /v1/matriculas/{id}/intentos con ese intento todavía abierto
+    Entonces Ve las mismas 10 preguntas, en el mismo orden y con sus 4 respuestas
+    Y El segundo inicio responde 409 y no se crea otro intento
+```
+
+### CP-EVA-11 · Respuestas ocultas al enviar
+
+**Actor:** Trabajador · **Reglas:** RN-EVA-09 · **Prioridad:** Alta · **Datos:** mostrar_respuestas = false
+
+**Dado** una evaluación con mostrar_respuestas = false
+
+**Pasos**
+
+1. Envía el intento
+
+**Resultado esperado**
+
+- Ve su nota y si aprobó
+- Ni la pantalla ni la respuesta de la API traen las correctas o la retroalimentación
+
+```gherkin
+  @CP-EVA-11 @alta
+  Escenario: Respuestas ocultas al enviar
+    Dado una evaluación con mostrar_respuestas = false
+    Cuando Envía el intento
+    Entonces Ve su nota y si aprobó
+    Y Ni la pantalla ni la respuesta de la API traen las correctas o la retroalimentación
+```
+
+### CP-EVA-12 · Respuestas visibles al enviar
+
+**Actor:** Trabajador · **Reglas:** RN-EVA-09 · **Prioridad:** Media · **Datos:** mostrar_respuestas = true
+
+**Dado** una evaluación con mostrar_respuestas = true
+
+**Pasos**
+
+1. Inicia el intento
+2. Responde y lo envía
+
+**Resultado esperado**
+
+- Antes de enviar, la API no revela las correctas
+- Al enviar ve las respuestas correctas y la retroalimentación de cada pregunta
+
+```gherkin
+  @CP-EVA-12 @media
+  Escenario: Respuestas visibles al enviar
+    Dado una evaluación con mostrar_respuestas = true
+    Cuando Inicia el intento
+    Y Responde y lo envía
+    Entonces Antes de enviar, la API no revela las correctas
+    Y Al enviar ve las respuestas correctas y la retroalimentación de cada pregunta
+```
+
+### CP-EVA-13 · Nota mínima de la empresa, fija en la matrícula
+
+**Actor:** Trabajador · **Reglas:** RN-EVA-04, RN-ORG-06 · **Prioridad:** Crítica · **Datos:** nota mínima 14.0 → 16.0
+
+**Dado** Empresa Andina con nota mínima 14.0 y Juan matriculado en el curso general SST
+
+**Pasos**
+
+1. La empresa cambia su nota mínima a 16.0
+2. Norma se matricula en SST
+3. Juan y Norma obtienen 15.0
+
+**Resultado esperado**
+
+- La matrícula de Juan guarda 14.0 y la de Norma 16.0
+- Juan aprueba
+- Norma no aprueba
+
+**Nota:** decisión #21: matricula.nota_minima se copia al crearla. En cursos propios se copia evaluacion.nota_minima.
+
+```gherkin
+  @CP-EVA-13 @crítica
+  Escenario: Nota mínima de la empresa, fija en la matrícula
+    Dado Empresa Andina con nota mínima 14.0 y Juan matriculado en el curso general SST
+    Cuando La empresa cambia su nota mínima a 16.0
+    Y Norma se matricula en SST
+    Y Juan y Norma obtienen 15.0
+    Entonces La matrícula de Juan guarda 14.0 y la de Norma 16.0
+    Y Juan aprueba
+    Y Norma no aprueba
+```
+
+### CP-EVA-14 · Anular un intento y volver a rendir sin esperar
+
+**Actor:** Admin empresa · **Reglas:** RN-EVA-05, RN-SEG-12 · **Prioridad:** Alta
+
+**Dado** un trabajador con el intento 1 desaprobado hace 25 horas y el intento 2 en_curso
+
+**Pasos**
+
+1. Llama a POST /v1/intentos/{id}/anular sin motivo
+2. Lo llama con motivo
+3. El trabajador inicia un intento
+
+**Resultado esperado**
+
+- Sin motivo no se anula
+- Con motivo el intento queda anulado y auditado
+- El trabajador inicia otro intento de inmediato, sin esperar 24 horas
+- El anulado no cuenta: lleva usado 1 intento y el nuevo es el segundo
+
+**Nota:** decisión #22. El código de respuesta sin motivo no está fijado.
+
+```gherkin
+  @CP-EVA-14 @alta
+  Escenario: Anular un intento y volver a rendir sin esperar
+    Dado un trabajador con el intento 1 desaprobado hace 25 horas y el intento 2 en_curso
+    Cuando Llama a POST /v1/intentos/{id}/anular sin motivo
+    Y Lo llama con motivo
+    Y El trabajador inicia un intento
+    Entonces Sin motivo no se anula
+    Y Con motivo el intento queda anulado y auditado
+    Y El trabajador inicia otro intento de inmediato, sin esperar 24 horas
+    Y El anulado no cuenta: lleva usado 1 intento y el nuevo es el segundo
+```
+
+### CP-EVA-15 · Intento sin tiempo límite abandonado
+
+**Actor:** Sistema · **Reglas:** RN-EVA-03, RN-EVA-06 · **Prioridad:** Alta · **Datos:** 24 horas · 6 de 10
+
+**Dado** una evaluación sin tiempo límite y un intento en_curso iniciado hace 24 horas, con 6 de 10 respondidas, las 6 correctas
+
+**Pasos**
+
+1. Corre el proceso de cierre
+
+**Resultado esperado**
+
+- El intento pasa a expirado
+- Se califica con 12.0
+- Cuenta como uno de los 3 intentos
+
+**Nota:** decisión #22.
+
+```gherkin
+  @CP-EVA-15 @alta
+  Escenario: Intento sin tiempo límite abandonado
+    Dado una evaluación sin tiempo límite y un intento en_curso iniciado hace 24 horas, con 6 de 10 respondidas, las 6 correctas
+    Cuando Corre el proceso de cierre
+    Entonces El intento pasa a expirado
+    Y Se califica con 12.0
+    Y Cuenta como uno de los 3 intentos
+```
+
+### CP-EVA-16 · El intento extra no espera 24 horas
+
+**Actor:** Admin empresa y trabajador · **Reglas:** RN-EVA-05, RN-SEG-12 · **Prioridad:** Alta
+
+**Dado** una matrícula desaprobada cuyo tercer intento se envió hace 1 hora
+
+**Pasos**
+
+1. El admin habilita un intento extra con motivo
+2. El trabajador lo inicia de inmediato y desaprueba
+3. El admin habilita otro
+
+**Resultado esperado**
+
+- El trabajador puede rendir sin esperar
+- Se habilitan de uno en uno y sin tope
+- Cada uno queda auditado con su motivo
+
+**Nota:** decisión #22; amplía CP-EVA-06.
+
+```gherkin
+  @CP-EVA-16 @alta
+  Escenario: El intento extra no espera 24 horas
+    Dado una matrícula desaprobada cuyo tercer intento se envió hace 1 hora
+    Cuando El admin habilita un intento extra con motivo
+    Y El trabajador lo inicia de inmediato y desaprueba
+    Y El admin habilita otro
+    Entonces El trabajador puede rendir sin esperar
+    Y Se habilitan de uno en uno y sin tope
+    Y Cada uno queda auditado con su motivo
+```
+
 ## Calificaciones y certificados
 
 ### CP-CER-01 · Vigencia de 1 año
@@ -1079,6 +3137,224 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
     Cuando Abre /verificar/FS-SST-2026-7KQ2M9XA
     Entonces Muestra nombre, curso, fecha y vigencia
     Y No muestra el DNI completo
+```
+
+### CP-CER-04 · Formato y unicidad del código del certificado
+
+**Actor:** Sistema · **Reglas:** RN-CER-03 · **Prioridad:** Alta · **Datos:** SST · 2026 · FS-SST-2026-7KQ2M9XA
+
+**Dado** un trabajador aprueba SST en 2026
+
+**Pasos**
+
+1. Se emite su certificado
+2. Otro trabajador aprueba SST y se emite el suyo
+3. Se intenta guardar en la base un certificado con un código ya usado
+
+**Resultado esperado**
+
+- El código cumple FS-SST-2026-<8 caracteres aleatorios>, sin I, L, O ni U
+- Los dos códigos son distintos y no son consecutivos
+- La base rechaza el código repetido
+
+**Nota:** formato de #27, que reemplaza los 4 dígitos de RN-CER-03. El código del curso tiene de 2 a 6 caracteres (#15) y certificado.codigo pasa a VARCHAR(32).
+
+```gherkin
+  @CP-CER-04 @alta
+  Escenario: Formato y unicidad del código del certificado
+    Dado un trabajador aprueba SST en 2026
+    Cuando Se emite su certificado
+    Y Otro trabajador aprueba SST y se emite el suyo
+    Y Se intenta guardar en la base un certificado con un código ya usado
+    Entonces El código cumple FS-SST-2026-<8 caracteres aleatorios>, sin I, L, O ni U
+    Y Los dos códigos son distintos y no son consecutivos
+    Y La base rechaza el código repetido
+```
+
+### CP-CER-05 · Recertificación al pasar a por vencer
+
+**Actor:** Sistema · **Reglas:** RN-CER-05 · **Prioridad:** Crítica · **Datos:** faltan 30 días
+
+**Dado** un certificado vigente de SST que vence en 30 días, en una empresa con la alerta en 30 días
+
+**Pasos**
+
+1. Corre el job diario de las 00:05
+2. Corre otra vez al día siguiente
+
+**Resultado esperado**
+
+- El certificado pasa a por_vencer
+- La matrícula anterior sigue en aprobado
+- Se crea una matrícula de SST en no_iniciado, con origen recertificacion, y su registro en recertificacion
+- El trabajador y el admin de la empresa reciben el aviso
+- La segunda corrida no crea otra matrícula
+
+**Nota:** amplía CP-CER-01 con el aviso al admin. Las dos matrículas conviven (#25). Otro valor de alerta está en CP-CER-08 (#26).
+
+```gherkin
+  @CP-CER-05 @crítica
+  Escenario: Recertificación al pasar a por vencer
+    Dado un certificado vigente de SST que vence en 30 días, en una empresa con la alerta en 30 días
+    Cuando Corre el job diario de las 00:05
+    Y Corre otra vez al día siguiente
+    Entonces El certificado pasa a por_vencer
+    Y La matrícula anterior sigue en aprobado
+    Y Se crea una matrícula de SST en no_iniciado, con origen recertificacion, y su registro en recertificacion
+    Y El trabajador y el admin de la empresa reciben el aviso
+    Y La segunda corrida no crea otra matrícula
+```
+
+### CP-CER-06 · Revocar un certificado
+
+**Actor:** Superadmin · **Reglas:** RN-CER-06 · **Prioridad:** Alta · **Datos:** FS-SST-2026-7KQ2M9XA
+
+**Dado** un certificado vigente
+
+**Pasos**
+
+1. Un admin de empresa intenta revocarlo
+2. El superadmin lo revoca sin escribir el motivo
+3. El superadmin lo revoca con motivo
+4. Se abre /verificar/FS-SST-2026-7KQ2M9XA
+
+**Resultado esperado**
+
+- El admin de empresa recibe 403 SIN_PERMISO
+- Sin motivo no se revoca
+- Con motivo queda revocado y auditado, con actor y motivo
+- La verificación pública muestra «Revocado»
+
+```gherkin
+  @CP-CER-06 @alta
+  Escenario: Revocar un certificado
+    Dado un certificado vigente
+    Cuando Un admin de empresa intenta revocarlo
+    Y El superadmin lo revoca sin escribir el motivo
+    Y El superadmin lo revoca con motivo
+    Y Se abre /verificar/FS-SST-2026-7KQ2M9XA
+    Entonces El admin de empresa recibe 403 SIN_PERMISO
+    Y Sin motivo no se revoca
+    Y Con motivo queda revocado y auditado, con actor y motivo
+    Y La verificación pública muestra «Revocado»
+```
+
+### CP-CER-07 · Aprobar la recertificación
+
+**Actor:** Trabajador · **Reglas:** RN-CER-02, RN-CER-05, RN-RUT-03 · **Prioridad:** Crítica · **Datos:** emitido 05/12/2025 · recertifica 20/11/2026
+
+**Dado** un certificado de SST por vencer el 05/12/2026 y su matrícula de recertificación
+
+**Pasos**
+
+1. Aprueba la recertificación el 20/11/2026
+2. Corre el job diario el 06/12/2026
+
+**Resultado esperado**
+
+- El certificado nuevo vence el 20/11/2027, 12 meses desde su emisión
+- El anterior sigue hasta el 05/12/2026 y después queda vencido
+- RN-RUT-03 no impide la matrícula de recertificación
+
+**Nota:** decisión #25.
+
+```gherkin
+  @CP-CER-07 @crítica
+  Escenario: Aprobar la recertificación
+    Dado un certificado de SST por vencer el 05/12/2026 y su matrícula de recertificación
+    Cuando Aprueba la recertificación el 20/11/2026
+    Y Corre el job diario el 06/12/2026
+    Entonces El certificado nuevo vence el 20/11/2027, 12 meses desde su emisión
+    Y El anterior sigue hasta el 05/12/2026 y después queda vencido
+    Y RN-RUT-03 no impide la matrícula de recertificación
+```
+
+### CP-CER-08 · Días de alerta propios de la empresa
+
+**Actor:** Sistema · **Reglas:** RN-CER-04, RN-CER-05, RN-ORG-06 · **Prioridad:** Alta · **Datos:** 60 días
+
+**Dado** una empresa con alerta_vencimiento_dias = 60 y otra con 30, cada una con un certificado que vence en 60 días
+
+**Pasos**
+
+1. Corre el job diario
+
+**Resultado esperado**
+
+- El de la primera pasa a por_vencer, se crea la recertificación y sale el aviso
+- El de la segunda sigue vigente
+
+**Nota:** decisión #26.
+
+```gherkin
+  @CP-CER-08 @alta
+  Escenario: Días de alerta propios de la empresa
+    Dado una empresa con alerta_vencimiento_dias = 60 y otra con 30, cada una con un certificado que vence en 60 días
+    Cuando Corre el job diario
+    Entonces El de la primera pasa a por_vencer, se crea la recertificación y sale el aviso
+    Y El de la segunda sigue vigente
+```
+
+### CP-CER-09 · Límite de consultas de verificación
+
+**Actor:** Público · **Reglas:** RN-CER-01 · **Prioridad:** Media · **Datos:** 30 por minuto
+
+**Dado** un certificado vigente
+
+**Pasos**
+
+1. Consulta /verificar/{codigo} 31 veces en un minuto desde la misma IP
+2. Consulta desde otra IP
+
+**Resultado esperado**
+
+- Las primeras 30 responden
+- La 31 responde 429
+- La otra IP recibe respuesta
+
+**Nota:** decisión #27.
+
+```gherkin
+  @CP-CER-09 @media
+  Escenario: Límite de consultas de verificación
+    Dado un certificado vigente
+    Cuando Consulta /verificar/{codigo} 31 veces en un minuto desde la misma IP
+    Y Consulta desde otra IP
+    Entonces Las primeras 30 responden
+    Y La 31 responde 429
+    Y La otra IP recibe respuesta
+```
+
+### CP-CER-10 · Contenido del certificado en PDF
+
+**Actor:** Sistema · **Reglas:** RN-CER-01, RN-REP-03 · **Prioridad:** Alta
+
+**Dado** un trabajador aprobado de Empresa Andina, que tiene logo propio
+
+**Pasos**
+
+1. Se emite el certificado
+2. Se escanea su QR
+
+**Resultado esperado**
+
+- Es A4 horizontal, con la marca FeSeguros y el logo de la empresa
+- Muestra nombre, documento parcialmente oculto, curso, horas, nota, emisión, vencimiento y código
+- Al pie dice «Plataforma operada por NOVIT Learning»
+- El QR abre /verificar/{codigo} en el dominio del portal
+
+**Nota:** decisión #28. La firma, el cargo y los logos finales los entrega FeSeguros; se agregan al caso cuando lleguen.
+
+```gherkin
+  @CP-CER-10 @alta
+  Escenario: Contenido del certificado en PDF
+    Dado un trabajador aprobado de Empresa Andina, que tiene logo propio
+    Cuando Se emite el certificado
+    Y Se escanea su QR
+    Entonces Es A4 horizontal, con la marca FeSeguros y el logo de la empresa
+    Y Muestra nombre, documento parcialmente oculto, curso, horas, nota, emisión, vencimiento y código
+    Y Al pie dice «Plataforma operada por NOVIT Learning»
+    Y El QR abre /verificar/{codigo} en el dominio del portal
 ```
 
 ### CP-CAL-01 · Dashboard de calificaciones
@@ -1227,6 +3503,38 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
     Cuando Exporta
     Entonces Mensaje «Te enviaremos el archivo por correo»
     Y Correo con enlace que vence en 24 h
+```
+
+### CP-CAL-07 · «Desaprobado» con intentos disponibles
+
+**Actor:** Admin empresa · **Reglas:** RN-CER-07, RN-CER-08 · **Prioridad:** Alta · **Datos:** nota 12.0
+
+**Dado** un trabajador con avance 100 %, un intento con nota 12.0 y 2 intentos disponibles, y otro con avance 100 % sin intentos
+
+**Pasos**
+
+1. Abre Calificaciones y filtra «Requieren acción»
+2. Exporta el Excel
+
+**Resultado esperado**
+
+- El primero aparece como Desaprobado, con «Puede volver a rendir el {fecha}»
+- El segundo figura En curso y no está en «Requieren acción»
+- El Excel muestra lo mismo
+- La matrícula del primero sigue en completado
+
+**Nota:** decisión #29.
+
+```gherkin
+  @CP-CAL-07 @alta
+  Escenario: «Desaprobado» con intentos disponibles
+    Dado un trabajador con avance 100 %, un intento con nota 12.0 y 2 intentos disponibles, y otro con avance 100 % sin intentos
+    Cuando Abre Calificaciones y filtra «Requieren acción»
+    Y Exporta el Excel
+    Entonces El primero aparece como Desaprobado, con «Puede volver a rendir el {fecha}»
+    Y El segundo figura En curso y no está en «Requieren acción»
+    Y El Excel muestra lo mismo
+    Y La matrícula del primero sigue en completado
 ```
 
 ## Encuestas
@@ -1443,6 +3751,136 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
     Y Sección 3 con promedio por categoría de evaluación
 ```
 
+### CP-ENC-10 · Cantidad de preguntas de la encuesta
+
+**Actor:** Admin empresa · **Reglas:** RN-ENC-03 · **Prioridad:** Media · **Datos:** 0 · 7 · 10 · 11
+
+**Dado** Encuestas → Configuración → Preguntas
+
+**Pasos**
+
+1. Guarda la encuesta sin preguntas
+2. Guarda la encuesta con 11 preguntas
+3. Agrega la pregunta 7 y guarda
+4. Guarda con 10 preguntas
+5. Abre la vista previa
+
+**Resultado esperado**
+
+- Con 0 y 11 responde 422
+- Con 7 la pantalla avisa que se recomiendan 6 como máximo y permite guardar
+- Con 10 se guarda
+- El comentario libre aparece siempre al final
+
+```gherkin
+  @CP-ENC-10 @media
+  Escenario: Cantidad de preguntas de la encuesta
+    Dado Encuestas → Configuración → Preguntas
+    Cuando Guarda la encuesta sin preguntas
+    Y Guarda la encuesta con 11 preguntas
+    Y Agrega la pregunta 7 y guarda
+    Y Guarda con 10 preguntas
+    Y Abre la vista previa
+    Entonces Con 0 y 11 responde 422
+    Y Con 7 la pantalla avisa que se recomiendan 6 como máximo y permite guardar
+    Y Con 10 se guarda
+    Y El comentario libre aparece siempre al final
+```
+
+### CP-ENC-11 · Cada disparador crea el envío
+
+**Actor:** Sistema · **Reglas:** RN-ENC-04 · **Prioridad:** Alta · **Datos:** al_terminar_curso · al_aprobar_examen · al_emitir_certificado
+
+**Dado** tres empresas, cada una con un solo disparador activo y distinto
+
+**Pasos**
+
+1. En cada empresa, un trabajador llega al 100 % de avance
+2. Aprueba el examen
+3. Se emite su certificado
+
+**Resultado esperado**
+
+- En la primera, el envío se crea al llegar al 100 %
+- En la segunda, al aprobar
+- En la tercera, al emitirse el certificado
+- envio_encuesta.disparador guarda el que corresponde
+
+**Nota:** varios disparadores activos a la vez ya están en CP-ENC-03.
+
+```gherkin
+  @CP-ENC-11 @alta
+  Escenario: Cada disparador crea el envío
+    Dado tres empresas, cada una con un solo disparador activo y distinto
+    Cuando En cada empresa, un trabajador llega al 100 % de avance
+    Y Aprueba el examen
+    Y Se emite su certificado
+    Entonces En la primera, el envío se crea al llegar al 100 %
+    Y En la segunda, al aprobar
+    Y En la tercera, al emitirse el certificado
+    Y envio_encuesta.disparador guarda el que corresponde
+```
+
+### CP-ENC-12 · Cálculo del NPS
+
+**Actor:** Admin empresa · **Reglas:** RN-ENC-10 · **Prioridad:** Alta · **Datos:** 10, 10, 9, 9, 9, 8, 8, 7, 6, 0
+
+**Dado** una pregunta NPS con 10 respuestas: 10, 10, 9, 9, 9, 8, 8, 7, 6 y 0
+
+**Pasos**
+
+1. Abre el dashboard de encuestas
+
+**Resultado esperado**
+
+- NPS = 50 % promotores − 20 % detractores = 30
+- Las respuestas de estrellas y caritas no cambian el NPS
+
+```gherkin
+  @CP-ENC-12 @alta
+  Escenario: Cálculo del NPS
+    Dado una pregunta NPS con 10 respuestas: 10, 10, 9, 9, 9, 8, 8, 7, 6 y 0
+    Cuando Abre el dashboard de encuestas
+    Entonces NPS = 50 % promotores − 20 % detractores = 30
+    Y Las respuestas de estrellas y caritas no cambian el NPS
+```
+
+### CP-ENC-13 · Privacidad de las respuestas
+
+**Actor:** Trabajador, admin empresa y admin aseguradora · **Reglas:** RN-ENC-11 · **Prioridad:** Crítica · **Datos:** Juan Quispe
+
+**Dado** Juan Quispe respondió una encuesta con un comentario
+
+**Pasos**
+
+1. Otro trabajador llama a GET /v1/encuestas/resultados
+2. El admin de Empresa Andina abre los resultados
+3. El admin de otra empresa abre los suyos
+4. El admin de aseguradora abre los resultados y genera el informe
+
+**Resultado esperado**
+
+- El trabajador recibe 403
+- El admin de Empresa Andina ve el comentario firmado «Juan Q.»
+- El admin de la otra empresa no ve nada de Empresa Andina
+- El admin de aseguradora ve promedios, NPS e informe, sin comentarios ni respuestas individuales, tampoco en la respuesta de la API
+
+**Nota:** el alcance del admin de aseguradora se decidió en #58.
+
+```gherkin
+  @CP-ENC-13 @crítica
+  Escenario: Privacidad de las respuestas
+    Dado Juan Quispe respondió una encuesta con un comentario
+    Cuando Otro trabajador llama a GET /v1/encuestas/resultados
+    Y El admin de Empresa Andina abre los resultados
+    Y El admin de otra empresa abre los suyos
+    Y El admin de aseguradora abre los resultados y genera el informe
+    Entonces El trabajador recibe 403
+    Y El admin de Empresa Andina ve el comentario firmado «Juan Q.»
+    Y El admin de la otra empresa no ve nada de Empresa Andina
+    Y El admin de aseguradora ve promedios, NPS e informe, sin comentarios ni respuestas individuales, tampoco en la respuesta de la API
+```
+
 ## Comunidades
 
 ### CP-COM-01 · Trabajador no publica anuncios
@@ -1533,6 +3971,664 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
     Entonces La publicación se oculta hasta revisión
 ```
 
+### CP-COM-05 · Límites de una publicación
+
+**Actor:** Trabajador · **Reglas:** RN-COM-01 · **Prioridad:** Media · **Datos:** 0 · 1 · 2,000 · 2,001 caracteres · 5 MB
+
+**Dado** el compositor de una comunidad de la que es miembro
+
+**Pasos**
+
+1. Publica una práctica sin texto y otra con 2,001 caracteres
+2. Publica con una imagen GIF y con un JPG de 5.1 MB
+3. Publica con 1 carácter, y con 2,000 y un PNG de 5 MB
+
+**Resultado esperado**
+
+- Las cuatro primeras responden 422 y no se publican
+- Las dos últimas se publican
+
+**Nota:** por tamaño, la API prevé 413 ARCHIVO_GRANDE, pero RN-COM-01 indica 422 y manda la regla.
+
+```gherkin
+  @CP-COM-05 @media
+  Escenario: Límites de una publicación
+    Dado el compositor de una comunidad de la que es miembro
+    Cuando Publica una práctica sin texto y otra con 2,001 caracteres
+    Y Publica con una imagen GIF y con un JPG de 5.1 MB
+    Y Publica con 1 carácter, y con 2,000 y un PNG de 5 MB
+    Entonces Las cuatro primeras responden 422 y no se publican
+    Y Las dos últimas se publican
+```
+
+### CP-COM-06 · Encuesta rápida: opciones y voto
+
+**Actor:** Trabajador · **Reglas:** RN-COM-04 · **Prioridad:** Media · **Datos:** 1, 2, 4 y 5 opciones · 60 y 61 caracteres
+
+**Dado** el compositor con el tipo «Encuesta»
+
+**Pasos**
+
+1. Publica con 1 opción, con 5 opciones y con una opción de 61 caracteres
+2. Publica con 4 opciones de hasta 60 caracteres, sin cambiar el plazo
+3. Otro miembro vota la opción 1 y luego cambia a la 3
+4. Pasan 7 días y el miembro intenta cambiar a la opción 2
+5. Intenta publicar encuestas con plazo de 0 y de 31 días
+
+**Resultado esperado**
+
+- Las tres primeras responden 422
+- La de 4 opciones se publica y cierra a los 7 días
+- El miembro tiene un solo voto, en la opción 3
+- Después del cierre responde 409 CONFLICTO y su voto sigue en la 3
+- Los plazos de 0 y 31 días responden 422
+
+**Nota:** plazo de 1 a 30 días, 7 por defecto (#44). Los códigos 409 del cierre y 422 del plazo salen de «Códigos de error» de la API.
+
+```gherkin
+  @CP-COM-06 @media
+  Escenario: Encuesta rápida: opciones y voto
+    Dado el compositor con el tipo «Encuesta»
+    Cuando Publica con 1 opción, con 5 opciones y con una opción de 61 caracteres
+    Y Publica con 4 opciones de hasta 60 caracteres, sin cambiar el plazo
+    Y Otro miembro vota la opción 1 y luego cambia a la 3
+    Y Pasan 7 días y el miembro intenta cambiar a la opción 2
+    Y Intenta publicar encuestas con plazo de 0 y de 31 días
+    Entonces Las tres primeras responden 422
+    Y La de 4 opciones se publica y cierra a los 7 días
+    Y El miembro tiene un solo voto, en la opción 3
+    Y Después del cierre responde 409 CONFLICTO y su voto sigue en la 3
+    Y Los plazos de 0 y 31 días responden 422
+```
+
+### CP-COM-07 · Porcentaje de lectura de un anuncio
+
+**Actor:** Admin empresa · **Reglas:** RN-COM-06 · **Prioridad:** Media · **Datos:** 4 de 10
+
+**Dado** un anuncio con confirmación en una comunidad de 10 miembros
+
+**Pasos**
+
+1. 4 miembros pulsan «Leído»
+2. Uno de ellos lo pulsa otra vez
+3. El admin abre el anuncio
+
+**Resultado esperado**
+
+- Se guardan 4 lecturas, con su fecha
+- El admin ve 40 % de lectura
+
+**Nota:** la regla no dice si el autor cuenta en el total; en este caso el autor no es miembro.
+
+```gherkin
+  @CP-COM-07 @media
+  Escenario: Porcentaje de lectura de un anuncio
+    Dado un anuncio con confirmación en una comunidad de 10 miembros
+    Cuando 4 miembros pulsan «Leído»
+    Y Uno de ellos lo pulsa otra vez
+    Y El admin abre el anuncio
+    Entonces Se guardan 4 lecturas, con su fecha
+    Y El admin ve 40 % de lectura
+```
+
+### CP-COM-08 · Límites y niveles de los comentarios
+
+**Actor:** Trabajador · **Reglas:** RN-COM-08 · **Prioridad:** Media · **Datos:** 0 · 1 · 1,000 · 1,001 caracteres
+
+**Dado** una publicación con un comentario y una respuesta a ese comentario
+
+**Pasos**
+
+1. Comenta sin texto y con 1,001 caracteres
+2. Comenta con 1 y con 1,000 caracteres
+3. Responde al comentario
+4. Intenta responder a la respuesta
+
+**Resultado esperado**
+
+- Sin texto y con 1,001 responde 422
+- Con 1 y 1,000 se publica
+- La respuesta al comentario se publica
+- La respuesta de segundo nivel responde 422
+
+```gherkin
+  @CP-COM-08 @media
+  Escenario: Límites y niveles de los comentarios
+    Dado una publicación con un comentario y una respuesta a ese comentario
+    Cuando Comenta sin texto y con 1,001 caracteres
+    Y Comenta con 1 y con 1,000 caracteres
+    Y Responde al comentario
+    Y Intenta responder a la respuesta
+    Entonces Sin texto y con 1,001 responde 422
+    Y Con 1 y 1,000 se publica
+    Y La respuesta al comentario se publica
+    Y La respuesta de segundo nivel responde 422
+```
+
+### CP-COM-09 · Crear comunidades y nombrar moderadores
+
+**Actor:** Admin empresa · **Reglas:** RN-COM-02 · **Prioridad:** Alta
+
+**Dado** Empresa Andina sin comunidades
+
+**Pasos**
+
+1. Crea una comunidad de tema
+2. Nombra moderador a un miembro
+3. El moderador publica un anuncio
+4. Un trabajador intenta crear una comunidad
+5. El admin la archiva
+
+**Resultado esperado**
+
+- La comunidad se crea
+- El moderador puede publicar el anuncio
+- El trabajador recibe 403
+- La comunidad queda archivada
+
+**Nota:** decisión #44. `comunidad` no tiene un campo de estado para archivarla.
+
+```gherkin
+  @CP-COM-09 @alta
+  Escenario: Crear comunidades y nombrar moderadores
+    Dado Empresa Andina sin comunidades
+    Cuando Crea una comunidad de tema
+    Y Nombra moderador a un miembro
+    Y El moderador publica un anuncio
+    Y Un trabajador intenta crear una comunidad
+    Y El admin la archiva
+    Entonces La comunidad se crea
+    Y El moderador puede publicar el anuncio
+    Y El trabajador recibe 403
+    Y La comunidad queda archivada
+```
+
+### CP-COM-10 · Quién pertenece a cada comunidad
+
+**Actor:** Sistema · **Reglas:** RN-COM-02 · **Prioridad:** Alta
+
+**Dado** una comunidad abierta, una de la sede Planta Lima, una del curso ALT y una cerrada de tema
+
+**Pasos**
+
+1. Un trabajador pasa de Planta Lima a otra sede
+2. Otro se matricula en ALT
+3. El admin agrega a un tercero a la cerrada
+
+**Resultado esperado**
+
+- La abierta incluye a todos los usuarios activos de la empresa
+- El primero sale de la comunidad de Planta Lima
+- El segundo entra a la de ALT
+- La cerrada solo tiene a quien agregó el admin
+
+**Nota:** decisión #44.
+
+```gherkin
+  @CP-COM-10 @alta
+  Escenario: Quién pertenece a cada comunidad
+    Dado una comunidad abierta, una de la sede Planta Lima, una del curso ALT y una cerrada de tema
+    Cuando Un trabajador pasa de Planta Lima a otra sede
+    Y Otro se matricula en ALT
+    Y El admin agrega a un tercero a la cerrada
+    Entonces La abierta incluye a todos los usuarios activos de la empresa
+    Y El primero sale de la comunidad de Planta Lima
+    Y El segundo entra a la de ALT
+    Y La cerrada solo tiene a quien agregó el admin
+```
+
+### CP-COM-11 · Revisar contenido reportado
+
+**Actor:** Admin empresa · **Reglas:** RN-COM-07 · **Prioridad:** Media
+
+**Dado** dos publicaciones ocultas, cada una por 3 reportes
+
+**Pasos**
+
+1. Abre la lista de contenido reportado
+2. Descarta los reportes de la primera
+3. Un trabajador que no es moderador intenta abrir esa lista
+
+**Resultado esperado**
+
+- Ve las dos publicaciones y sus motivos
+- Los reportes de la primera quedan descartados y la publicación vuelve a mostrarse
+- La segunda sigue oculta
+- El trabajador recibe 403
+
+**Nota:** decisión #44. La moderación del supervisor está en CP-COM-13.
+
+```gherkin
+  @CP-COM-11 @media
+  Escenario: Revisar contenido reportado
+    Dado dos publicaciones ocultas, cada una por 3 reportes
+    Cuando Abre la lista de contenido reportado
+    Y Descarta los reportes de la primera
+    Y Un trabajador que no es moderador intenta abrir esa lista
+    Entonces Ve las dos publicaciones y sus motivos
+    Y Los reportes de la primera quedan descartados y la publicación vuelve a mostrarse
+    Y La segunda sigue oculta
+    Y El trabajador recibe 403
+```
+
+### CP-COM-12 · Ranking de colaboradores
+
+**Actor:** Trabajador · **Reglas:** RN-COM-03 · **Prioridad:** Baja · **Datos:** 30 días
+
+**Dado** Norma con 45 puntos de comunidad de hace 10 días y 100 de hace 40, y Juan con 60 de hace 5 días y 200 por cursos
+
+**Pasos**
+
+1. Abre el ranking
+
+**Resultado esperado**
+
+- Juan va primero con 60 y Norma después con 45
+- No cuentan los puntos de hace más de 30 días ni los de otros motivos
+
+**Nota:** decisión #44.
+
+```gherkin
+  @CP-COM-12 @baja
+  Escenario: Ranking de colaboradores
+    Dado Norma con 45 puntos de comunidad de hace 10 días y 100 de hace 40, y Juan con 60 de hace 5 días y 200 por cursos
+    Cuando Abre el ranking
+    Entonces Juan va primero con 60 y Norma después con 45
+    Y No cuentan los puntos de hace más de 30 días ni los de otros motivos
+```
+
+### CP-COM-13 · El supervisor modera solo en su sede
+
+**Actor:** Supervisor · **Reglas:** RN-COM-07, RN-SEG-08 · **Prioridad:** Alta
+
+**Dado** un supervisor de Planta Lima, y una publicación oculta por 3 reportes en la comunidad de Planta Lima y otra en la de Unidad Minera Sur
+
+**Pasos**
+
+1. Abre la lista de contenido reportado
+2. Descarta los reportes de la de Planta Lima
+3. Intenta descartar los de la de Unidad Minera Sur por su id
+
+**Resultado esperado**
+
+- Solo ve la de Planta Lima
+- Esa publicación vuelve a mostrarse
+- La otra responde 404 NO_ENCONTRADO y sigue oculta
+
+**Nota:** decisiones #44, #58 y #9. Las comunidades de tema y de curso no se prueban: no está definido si entran en el alcance de una sede.
+
+```gherkin
+  @CP-COM-13 @alta
+  Escenario: El supervisor modera solo en su sede
+    Dado un supervisor de Planta Lima, y una publicación oculta por 3 reportes en la comunidad de Planta Lima y otra en la de Unidad Minera Sur
+    Cuando Abre la lista de contenido reportado
+    Y Descarta los reportes de la de Planta Lima
+    Y Intenta descartar los de la de Unidad Minera Sur por su id
+    Entonces Solo ve la de Planta Lima
+    Y Esa publicación vuelve a mostrarse
+    Y La otra responde 404 NO_ENCONTRADO y sigue oculta
+```
+
+## Notificaciones
+
+### CP-NOT-01 · Qué mensajes salen de noche
+
+**Actor:** Sistema · **Reglas:** RN-NOT-02 · **Prioridad:** Alta · **Datos:** 20:59 · 21:00 · 22:30 · 06:59 (hora de Lima)
+
+**Dado** el servicio de mensajes activo
+
+**Pasos**
+
+1. Se genera un recordatorio de curso a las 20:59
+2. Se generan recordatorios a las 21:00, 22:30 y 06:59
+3. A las 22:30, distintas personas piden su código 2FA, su código de activación, recuperar su PIN, recuperar su contraseña, verificar su correo y el reenvío de su enlace de activación
+
+**Resultado esperado**
+
+- El recordatorio de las 20:59 sale
+- Los otros tres recordatorios no salen de noche y salen a las 07:00
+- Los seis códigos y enlaces que pidió la propia persona salen a las 22:30
+
+**Nota:** excepciones de #32. Activación y PIN se prueban en la etapa 3.
+
+```gherkin
+  @CP-NOT-01 @alta
+  Escenario: Qué mensajes salen de noche
+    Dado el servicio de mensajes activo
+    Cuando Se genera un recordatorio de curso a las 20:59
+    Y Se generan recordatorios a las 21:00, 22:30 y 06:59
+    Y A las 22:30, distintas personas piden su código 2FA, su código de activación, recuperar su PIN, recuperar su contraseña, verificar su correo y el reenvío de su enlace de activación
+    Entonces El recordatorio de las 20:59 sale
+    Y Los otros tres recordatorios no salen de noche y salen a las 07:00
+    Y Los seis códigos y enlaces que pidió la propia persona salen a las 22:30
+```
+
+### CP-NOT-02 · Reintentos ante fallo del proveedor
+
+**Actor:** Sistema · **Reglas:** RN-NOT-03 · **Prioridad:** Alta · **Datos:** 1, 5 y 30 min
+
+**Dado** un correo en cola y el proveedor respondiendo con error temporal
+
+**Pasos**
+
+1. El primer envío falla
+2. Fallan también los reintentos
+
+**Resultado esperado**
+
+- Se reintenta 3 veces: al minuto, a los 5 y a los 30
+- No hay un cuarto reintento
+- El envío queda fallido, con el error guardado, y se ve en la bitácora
+
+```gherkin
+  @CP-NOT-02 @alta
+  Escenario: Reintentos ante fallo del proveedor
+    Dado un correo en cola y el proveedor respondiendo con error temporal
+    Cuando El primer envío falla
+    Y Fallan también los reintentos
+    Entonces Se reintenta 3 veces: al minuto, a los 5 y a los 30
+    Y No hay un cuarto reintento
+    Y El envío queda fallido, con el error guardado, y se ve en la bitácora
+```
+
+### CP-NOT-03 · Rebote permanente del correo
+
+**Actor:** Sistema · **Reglas:** RN-NOT-03 · **Prioridad:** Media
+
+**Dado** un correo enviado a una dirección que no existe
+
+**Pasos**
+
+1. El proveedor informa un rebote permanente
+
+**Resultado esperado**
+
+- El envío queda rebotado
+- El correo del usuario queda marcado como no válido
+
+**Nota:** el modelo no tiene un campo para marcar el correo como no válido; hay que agregarlo.
+
+```gherkin
+  @CP-NOT-03 @media
+  Escenario: Rebote permanente del correo
+    Dado un correo enviado a una dirección que no existe
+    Cuando El proveedor informa un rebote permanente
+    Entonces El envío queda rebotado
+    Y El correo del usuario queda marcado como no válido
+```
+
+### CP-NOT-04 · WhatsApp solo con plantilla aprobada
+
+**Actor:** Sistema · **Reglas:** RN-NOT-04 · **Prioridad:** Alta
+
+**Dado** un trabajador con acepta_whatsapp = true y sin conversación en las últimas 24 horas
+
+**Pasos**
+
+1. Se genera un WhatsApp con una plantilla sin aprobar en Meta
+2. Se genera un WhatsApp con una plantilla aprobada
+
+**Resultado esperado**
+
+- El primero no se envía
+- El segundo se envía con la plantilla aprobada
+
+**Nota:** la regla no dice si el primero debe salir por correo.
+
+```gherkin
+  @CP-NOT-04 @alta
+  Escenario: WhatsApp solo con plantilla aprobada
+    Dado un trabajador con acepta_whatsapp = true y sin conversación en las últimas 24 horas
+    Cuando Se genera un WhatsApp con una plantilla sin aprobar en Meta
+    Y Se genera un WhatsApp con una plantilla aprobada
+    Entonces El primero no se envía
+    Y El segundo se envía con la plantilla aprobada
+```
+
+### CP-NOT-05 · Dar y retirar el consentimiento desde el perfil
+
+**Actor:** Trabajador · **Reglas:** RN-NOT-05 · **Prioridad:** Alta
+
+**Dado** un trabajador con celular, correo y acepta_whatsapp = false
+
+**Pasos**
+
+1. Acepta WhatsApp en su perfil
+2. Se genera una notificación
+3. Retira el consentimiento en su perfil
+4. Se genera otra notificación
+
+**Resultado esperado**
+
+- Al aceptar, acepta_whatsapp = true y fecha_aceptacion_whatsapp guarda la fecha
+- La primera sale por WhatsApp
+- Al retirarlo, acepta_whatsapp = false
+- La segunda sale por correo
+
+**Nota:** #3 adelantó el consentimiento a la etapa 2. El que declara el admin en el alta está en CP-NOT-07 (#12).
+
+```gherkin
+  @CP-NOT-05 @alta
+  Escenario: Dar y retirar el consentimiento desde el perfil
+    Dado un trabajador con celular, correo y acepta_whatsapp = false
+    Cuando Acepta WhatsApp en su perfil
+    Y Se genera una notificación
+    Y Retira el consentimiento en su perfil
+    Y Se genera otra notificación
+    Entonces Al aceptar, acepta_whatsapp = true y fecha_aceptacion_whatsapp guarda la fecha
+    Y La primera sale por WhatsApp
+    Y Al retirarlo, acepta_whatsapp = false
+    Y La segunda sale por correo
+```
+
+### CP-NOT-06 · Respuesta «BAJA» por WhatsApp
+
+**Actor:** Trabajador · **Reglas:** RN-NOT-05, RN-INT-06 · **Prioridad:** Alta · **Datos:** «BAJA»
+
+**Dado** un trabajador con acepta_whatsapp = true
+
+**Pasos**
+
+1. Responde «BAJA» a un mensaje
+2. El webhook de Meta entrega la respuesta
+3. Se genera una notificación
+
+**Resultado esperado**
+
+- acepta_whatsapp = false
+- La notificación no sale por WhatsApp
+
+```gherkin
+  @CP-NOT-06 @alta
+  Escenario: Respuesta «BAJA» por WhatsApp
+    Dado un trabajador con acepta_whatsapp = true
+    Cuando Responde «BAJA» a un mensaje
+    Y El webhook de Meta entrega la respuesta
+    Y Se genera una notificación
+    Entonces acepta_whatsapp = false
+    Y La notificación no sale por WhatsApp
+```
+
+### CP-NOT-07 · Consentimiento declarado por el admin
+
+**Actor:** Admin empresa · **Reglas:** RN-NOT-05 · **Prioridad:** Alta
+
+**Dado** el alta de un trabajador con celular
+
+**Pasos**
+
+1. Marca «El trabajador aceptó recibir WhatsApp» y guarda
+2. Importa otro trabajador con «acepta WhatsApp» en Sí
+3. El trabajador retira el consentimiento en su perfil
+
+**Resultado esperado**
+
+- En los dos casos se guardan acepta_whatsapp, la fecha y quién lo registró
+- Al retirarlo, acepta_whatsapp = false
+
+**Nota:** decisión #12.
+
+```gherkin
+  @CP-NOT-07 @alta
+  Escenario: Consentimiento declarado por el admin
+    Dado el alta de un trabajador con celular
+    Cuando Marca «El trabajador aceptó recibir WhatsApp» y guarda
+    Y Importa otro trabajador con «acepta WhatsApp» en Sí
+    Y El trabajador retira el consentimiento en su perfil
+    Entonces En los dos casos se guardan acepta_whatsapp, la fecha y quién lo registró
+    Y Al retirarlo, acepta_whatsapp = false
+```
+
+## Reportes
+
+### CP-REP-01 · Programación semanal y mensual
+
+**Actor:** Admin empresa · **Reglas:** RN-REP-02 · **Prioridad:** Alta · **Datos:** sábado 12/12/2026
+
+**Dado** hoy es sábado 12/12/2026
+
+**Pasos**
+
+1. Programa el reporte de avance semanal a 1 destinatario
+2. Programa otro mensual a 10 destinatarios
+
+**Resultado esperado**
+
+- El semanal queda para el lunes 14/12/2026 a las 08:00, hora de Lima
+- El mensual queda para el 01/01/2027 a las 08:00, hora de Lima
+- Al llegar la hora se genera y se envía a todos los destinatarios
+
+```gherkin
+  @CP-REP-01 @alta
+  Escenario: Programación semanal y mensual
+    Dado hoy es sábado 12/12/2026
+    Cuando Programa el reporte de avance semanal a 1 destinatario
+    Y Programa otro mensual a 10 destinatarios
+    Entonces El semanal queda para el lunes 14/12/2026 a las 08:00, hora de Lima
+    Y El mensual queda para el 01/01/2027 a las 08:00, hora de Lima
+    Y Al llegar la hora se genera y se envía a todos los destinatarios
+```
+
+### CP-REP-02 · Destinatarios inválidos
+
+**Actor:** Admin empresa · **Reglas:** RN-REP-02 · **Prioridad:** Media · **Datos:** 0 · 11 · «maria@»
+
+**Dado** el formulario «Programar envío» por correo
+
+**Pasos**
+
+1. Guarda sin destinatarios
+2. Guarda con 11 destinatarios
+3. Guarda con el destinatario «maria@»
+
+**Resultado esperado**
+
+- Las tres veces responde 422 y no se programa nada
+
+```gherkin
+  @CP-REP-02 @media
+  Escenario: Destinatarios inválidos
+    Dado el formulario «Programar envío» por correo
+    Cuando Guarda sin destinatarios
+    Y Guarda con 11 destinatarios
+    Y Guarda con el destinatario «maria@»
+    Entonces Las tres veces responde 422 y no se programa nada
+```
+
+### CP-REP-03 · Cálculo del cumplimiento
+
+**Actor:** Admin empresa · **Reglas:** RN-CER-07 · **Prioridad:** Crítica · **Datos:** 7 de 10 = 70 %
+
+**Dado** 10 pares de trabajador activo y curso obligatorio (6 Aprobado, 1 Por vencer, 1 Vencido, 1 En curso y 1 No iniciado); y además 1 matrícula cerrada, 1 de un usuario inactivo y 1 de un curso no obligatorio
+
+**Pasos**
+
+1. Abre el Tablero y el reporte de avance
+2. Revisa el avance por sede
+
+**Resultado esperado**
+
+- Los dos muestran 70 %
+- Las 3 últimas matrículas no cuentan
+- Cada sede usa la misma fórmula con sus trabajadores
+
+**Nota:** decisión #30: se cuenta una vez por trabajador y curso obligatorio. Con recertificación en curso, ver CP-REP-05.
+
+```gherkin
+  @CP-REP-03 @crítica
+  Escenario: Cálculo del cumplimiento
+    Dado 10 pares de trabajador activo y curso obligatorio (6 Aprobado, 1 Por vencer, 1 Vencido, 1 En curso y 1 No iniciado); y además 1 matrícula cerrada, 1 de un usuario inactivo y 1 de un curso no obligatorio
+    Cuando Abre el Tablero y el reporte de avance
+    Y Revisa el avance por sede
+    Entonces Los dos muestran 70 %
+    Y Las 3 últimas matrículas no cuentan
+    Y Cada sede usa la misma fórmula con sus trabajadores
+```
+
+### CP-REP-04 · Trabajadores al día y cursos críticos
+
+**Actor:** Admin empresa · **Reglas:** RN-CER-07 · **Prioridad:** Alta
+
+**Dado** 4 trabajadores con un curso obligatorio: uno aprobado, uno vencido, uno sin aprobar con fecha límite de ayer y uno en curso con fecha límite de mañana; y 7 cursos obligatorios con distinto cumplimiento
+
+**Pasos**
+
+1. Abre el Tablero
+
+**Resultado esperado**
+
+- Hay 2 al día: el aprobado y el que aún está en plazo
+- Muestra los 5 cursos con menor cumplimiento
+- Si dos empatan, primero va el de alto riesgo
+
+**Nota:** decisión #30.
+
+```gherkin
+  @CP-REP-04 @alta
+  Escenario: Trabajadores al día y cursos críticos
+    Dado 4 trabajadores con un curso obligatorio: uno aprobado, uno vencido, uno sin aprobar con fecha límite de ayer y uno en curso con fecha límite de mañana; y 7 cursos obligatorios con distinto cumplimiento
+    Cuando Abre el Tablero
+    Entonces Hay 2 al día: el aprobado y el que aún está en plazo
+    Y Muestra los 5 cursos con menor cumplimiento
+    Y Si dos empatan, primero va el de alto riesgo
+```
+
+### CP-REP-05 · Cumplimiento con dos matrículas del mismo curso
+
+**Actor:** Admin empresa · **Reglas:** RN-CER-05, RN-CER-07 · **Prioridad:** Crítica · **Datos:** 2 de 2 = 100 % · 1 de 2 = 50 %
+
+**Dado** dos trabajadores con el curso obligatorio SST: Norma con el certificado vigente, y Juan con el certificado por vencer y su matrícula de recertificación en no_iniciado
+
+**Pasos**
+
+1. Abre el Tablero y el reporte de avance
+2. Juan empieza la recertificación, sin aprobarla
+3. El certificado de Juan vence sin que haya aprobado
+4. Juan aprueba la recertificación
+
+**Resultado esperado**
+
+- Al inicio los dos muestran 100 %: Juan cuenta una sola vez y cumple
+- Mientras cursa, sigue en 100 %
+- Al vencer baja a 50 %, sobre 2 y no sobre 3
+- Al aprobar vuelve a 100 %
+
+**Nota:** decisiones #25 y #30. El retorno a Emifast usa el mismo valor (CP-EMI-09).
+
+```gherkin
+  @CP-REP-05 @crítica
+  Escenario: Cumplimiento con dos matrículas del mismo curso
+    Dado dos trabajadores con el curso obligatorio SST: Norma con el certificado vigente, y Juan con el certificado por vencer y su matrícula de recertificación en no_iniciado
+    Cuando Abre el Tablero y el reporte de avance
+    Y Juan empieza la recertificación, sin aprobarla
+    Y El certificado de Juan vence sin que haya aprobado
+    Y Juan aprueba la recertificación
+    Entonces Al inicio los dos muestran 100 %: Juan cuenta una sola vez y cumple
+    Y Mientras cursa, sigue en 100 %
+    Y Al vencer baja a 50 %, sobre 2 y no sobre 3
+    Y Al aprobar vuelve a 100 %
+```
+
 ## Activación por DNI
 
 ### CP-ACT-01 · Pre-matrícula sin contacto desde Emifast
@@ -1587,7 +4683,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 
 ### CP-ACT-03 · Activación completa del trabajador
 
-**Actor:** Trabajador · **Reglas:** RN-ACT-03..08 · **Prioridad:** Crítica · **Datos:** DNI 45781236 · Mamani · juan.quispe@gmail.com · código 482913 · PIN 274915
+**Actor:** Trabajador · **Reglas:** RN-ACT-03..08 · **Prioridad:** Crítica · **Datos:** DNI 45781236 · Mamani · juan.quispe@example.com · código 482913 · PIN 274915
 
 **Dado** Juan pre_matriculado y el enlace /a/ANDINA?o=qr_constancia
 
@@ -1596,7 +4692,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 1. Abre el enlace y escribe su DNI
 2. Confirma «Sí, soy yo»
 3. Escribe «mámani» como segundo apellido
-4. Registra el correo juan.quispe@gmail.com y recibe el código por correo
+4. Registra el correo juan.quispe@example.com y recibe el código por correo
 5. Escribe el código
 6. Crea el PIN 274915
 
@@ -1615,7 +4711,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
     Cuando Abre el enlace y escribe su DNI
     Y Confirma «Sí, soy yo»
     Y Escribe «mámani» como segundo apellido
-    Y Registra el correo juan.quispe@gmail.com y recibe el código por correo
+    Y Registra el correo juan.quispe@example.com y recibe el código por correo
     Y Escribe el código
     Y Crea el PIN 274915
     Entonces Antes de verificar solo ve «JUAN A. Q. M.»
@@ -1675,9 +4771,9 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 
 ### CP-ACT-06 · Correo usado en 2 cuentas
 
-**Actor:** Trabajador · **Reglas:** RN-ACT-05 · **Prioridad:** Crítica · **Datos:** cuadrilla.andina@gmail.com
+**Actor:** Trabajador · **Reglas:** RN-ACT-05 · **Prioridad:** Crítica · **Datos:** cuadrilla.andina@example.com
 
-**Dado** el correo cuadrilla.andina@gmail.com ya verificado en 2 cuentas
+**Dado** el correo cuadrilla.andina@example.com ya verificado en 2 cuentas
 
 **Pasos**
 
@@ -1691,7 +4787,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 ```gherkin
   @CP-ACT-06 @crítica
   Escenario: Correo usado en 2 cuentas
-    Dado el correo cuadrilla.andina@gmail.com ya verificado en 2 cuentas
+    Dado el correo cuadrilla.andina@example.com ya verificado en 2 cuentas
     Cuando Intenta registrarlo en una tercera
     Entonces 409 CORREO_LIMITE con el mensaje de modo charla
     Y El admin de la empresa recibe la alerta
@@ -1747,7 +4843,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 
 ### CP-ACT-09 · DNI ya activo
 
-**Actor:** Trabajador · **Reglas:** RN-ACT-03 · **Prioridad:** Media · **Datos:** DNI 41234567
+**Actor:** Trabajador · **Reglas:** RN-ACT-03 · **Prioridad:** Media · **Datos:** DNI 49242600
 
 **Dado** Rosa Díaz ya activada
 
@@ -1955,6 +5051,264 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
     Y No se registra ningún envío de WhatsApp para activación en el log de notificaciones
 ```
 
+### CP-ACT-17 · Curso base de la aseguradora
+
+**Actor:** Emifast · **Reglas:** RN-ACT-01, RN-INT-19, RN-PRO-01 · **Prioridad:** Crítica · **Datos:** SST
+
+**Dado** aseguradora.curso_base_id apunta a SST
+
+**Pasos**
+
+1. Emifast envía un trabajador sin correo ni celular y sin cursos, con un puesto sin ruta
+2. Emifast envía otro con cursos [SST, ALT]
+
+**Resultado esperado**
+
+- El primero queda matriculado en SST
+- El segundo queda en SST y ALT, con una sola matrícula de SST
+
+**Nota:** decisión #16. Reemplaza a «Inducción SST» como curso aparte mientras NOVIT no entregue uno.
+
+```gherkin
+  @CP-ACT-17 @crítica
+  Escenario: Curso base de la aseguradora
+    Dado aseguradora.curso_base_id apunta a SST
+    Cuando Emifast envía un trabajador sin correo ni celular y sin cursos, con un puesto sin ruta
+    Y Emifast envía otro con cursos [SST, ALT]
+    Entonces El primero queda matriculado en SST
+    Y El segundo queda en SST y ALT, con una sola matrícula de SST
+```
+
+### CP-ACT-18 · Renovación continua de la póliza
+
+**Actor:** Emifast · **Reglas:** RN-ACT-02, RN-ACT-14 · **Prioridad:** Crítica · **Datos:** vence 31/12/2026 · renueva 01/01/2027
+
+**Dado** Empresa Andina con el código ANDINA, sello otorgado y póliza hasta el 31/12/2026
+
+**Pasos**
+
+1. Emifast envía la póliza nueva desde el 01/01/2027
+2. El 02/01/2027 un trabajador de la planilla abre el QR impreso
+
+**Resultado esperado**
+
+- El código y el QR son los mismos
+- Las activaciones y el sello se conservan con la póliza nueva
+- El trabajador puede activarse
+
+**Nota:** decisión #35.
+
+```gherkin
+  @CP-ACT-18 @crítica
+  Escenario: Renovación continua de la póliza
+    Dado Empresa Andina con el código ANDINA, sello otorgado y póliza hasta el 31/12/2026
+    Cuando Emifast envía la póliza nueva desde el 01/01/2027
+    Y El 02/01/2027 un trabajador de la planilla abre el QR impreso
+    Entonces El código y el QR son los mismos
+    Y Las activaciones y el sello se conservan con la póliza nueva
+    Y El trabajador puede activarse
+```
+
+### CP-ACT-19 · Hueco entre pólizas y dos vigentes
+
+**Actor:** Emifast · **Reglas:** RN-ACT-02, RN-ACT-14 · **Prioridad:** Alta · **Datos:** hueco del 01 al 09/01/2027
+
+**Dado** Empresa Andina con póliza hasta el 31/12/2026 y la siguiente desde el 10/01/2027
+
+**Pasos**
+
+1. Un trabajador sin activar abre el QR el 05/01/2027
+2. Lo abre el 10/01/2027
+3. Emifast envía otra póliza vigente desde el 01/02/2027 y se abre el QR ese día
+
+**Resultado esperado**
+
+- El 05/01 responde 410 «La póliza de tu empresa no está vigente. Consulta con tu empresa.»
+- El 10/01 puede activarse con el mismo código y el sello se recalcula
+- El 01/02 cuenta la póliza que empezó más tarde
+
+**Nota:** decisión #35.
+
+```gherkin
+  @CP-ACT-19 @alta
+  Escenario: Hueco entre pólizas y dos vigentes
+    Dado Empresa Andina con póliza hasta el 31/12/2026 y la siguiente desde el 10/01/2027
+    Cuando Un trabajador sin activar abre el QR el 05/01/2027
+    Y Lo abre el 10/01/2027
+    Y Emifast envía otra póliza vigente desde el 01/02/2027 y se abre el QR ese día
+    Entonces El 05/01 responde 410 «La póliza de tu empresa no está vigente. Consulta con tu empresa.»
+    Y El 10/01 puede activarse con el mismo código y el sello se recalcula
+    Y El 01/02 cuenta la póliza que empezó más tarde
+```
+
+### CP-ACT-20 · Activarse después de una solicitud aprobada
+
+**Actor:** Trabajador · **Reglas:** RN-ACT-03, RN-ACT-08, RN-ACT-10 · **Prioridad:** Crítica · **Datos:** DNI 70123456 · 7 días
+
+**Dado** la solicitud del DNI 70123456 recién aprobada, con su correo ya verificado
+
+**Pasos**
+
+1. Revisa su estado
+2. Escribe su DNI en el QR de la empresa y pide «Reenviar enlace a mi correo» 4 veces en una hora
+3. Abre el último enlace y crea su PIN
+4. Vuelve a abrir ese enlace
+
+**Resultado esperado**
+
+- Está pre_matriculado, con origen solicitud
+- La cuarta vez responde 429
+- El enlace lleva directo a crear el PIN, sin repetir los otros pasos
+- La cuenta pasa a activo
+- El enlace usado ya no sirve
+
+**Nota:** decisión #36. También se prueba un enlace de 8 días, que no debe servir.
+
+```gherkin
+  @CP-ACT-20 @crítica
+  Escenario: Activarse después de una solicitud aprobada
+    Dado la solicitud del DNI 70123456 recién aprobada, con su correo ya verificado
+    Cuando Revisa su estado
+    Y Escribe su DNI en el QR de la empresa y pide «Reenviar enlace a mi correo» 4 veces en una hora
+    Y Abre el último enlace y crea su PIN
+    Y Vuelve a abrir ese enlace
+    Entonces Está pre_matriculado, con origen solicitud
+    Y La cuarta vez responde 429
+    Y El enlace lleva directo a crear el PIN, sin repetir los otros pasos
+    Y La cuenta pasa a activo
+    Y El enlace usado ya no sirve
+```
+
+### CP-ACT-21 · Activarse con CE o pasaporte
+
+**Actor:** Trabajador · **Reglas:** RN-USR-01, RN-ACT-03 · **Prioridad:** Alta · **Datos:** CE 001234567
+
+**Dado** un trabajador de la planilla con CE 001234567
+
+**Pasos**
+
+1. Abre el QR y elige CE en el tipo de documento
+2. Escribe un CE de 8 caracteres y luego el correcto
+3. Completa la activación
+4. Ingresa con su CE y su PIN
+
+**Resultado esperado**
+
+- DNI viene elegido por defecto
+- El CE de 8 caracteres se rechaza
+- La cuenta pasa a activo
+- Puede ingresar
+
+**Nota:** decisión #39. Se repite con pasaporte, y en la solicitud de acceso y el modo charla.
+
+```gherkin
+  @CP-ACT-21 @alta
+  Escenario: Activarse con CE o pasaporte
+    Dado un trabajador de la planilla con CE 001234567
+    Cuando Abre el QR y elige CE en el tipo de documento
+    Y Escribe un CE de 8 caracteres y luego el correcto
+    Y Completa la activación
+    Y Ingresa con su CE y su PIN
+    Entonces DNI viene elegido por defecto
+    Y El CE de 8 caracteres se rechaza
+    Y La cuenta pasa a activo
+    Y Puede ingresar
+```
+
+### CP-ACT-22 · Supervisor habilitado para aprobar solicitudes
+
+**Actor:** Supervisor · **Reglas:** RN-ACT-10, RN-SEG-12 · **Prioridad:** Crítica
+
+**Dado** dos supervisores de Planta Lima y solicitudes pendientes de Planta Lima y de Unidad Minera Sur
+
+**Pasos**
+
+1. Un supervisor sin habilitar intenta aprobar la de Planta Lima
+2. El admin habilita solo a ese supervisor
+3. Aprueba la de Planta Lima e intenta aprobar la de Unidad Minera Sur
+4. El otro supervisor intenta aprobar una de Planta Lima
+
+**Resultado esperado**
+
+- Sin habilitar responde 403
+- La habilitación queda auditada
+- La de Planta Lima se aprueba
+- La de la otra sede responde 404 NO_ENCONTRADO
+- El otro supervisor recibe 403
+
+**Nota:** decisiones #6, #9 y #58.
+
+```gherkin
+  @CP-ACT-22 @crítica
+  Escenario: Supervisor habilitado para aprobar solicitudes
+    Dado dos supervisores de Planta Lima y solicitudes pendientes de Planta Lima y de Unidad Minera Sur
+    Cuando Un supervisor sin habilitar intenta aprobar la de Planta Lima
+    Y El admin habilita solo a ese supervisor
+    Y Aprueba la de Planta Lima e intenta aprobar la de Unidad Minera Sur
+    Y El otro supervisor intenta aprobar una de Planta Lima
+    Entonces Sin habilitar responde 403
+    Y La habilitación queda auditada
+    Y La de Planta Lima se aprueba
+    Y La de la otra sede responde 404 NO_ENCONTRADO
+    Y El otro supervisor recibe 403
+```
+
+### CP-ACT-23 · La solicitud de acceso pide la sede
+
+**Actor:** Trabajador (público) · **Reglas:** RN-ACT-09 · **Prioridad:** Alta · **Datos:** DNI 70123456
+
+**Dado** el DNI 70123456 fuera de la planilla y el correo ya verificado
+
+**Pasos**
+
+1. Envía la solicitud sin elegir sede
+2. La envía con la sede Planta Lima
+
+**Resultado esperado**
+
+- Sin sede responde 422 VALIDACION
+- Con sede se crea pendiente y guarda Planta Lima
+
+**Nota:** decisión #58. El 422 sale de «Códigos de error» de la API.
+
+```gherkin
+  @CP-ACT-23 @alta
+  Escenario: La solicitud de acceso pide la sede
+    Dado el DNI 70123456 fuera de la planilla y el correo ya verificado
+    Cuando Envía la solicitud sin elegir sede
+    Y La envía con la sede Planta Lima
+    Entonces Sin sede responde 422 VALIDACION
+    Y Con sede se crea pendiente y guarda Planta Lima
+```
+
+### CP-ACT-24 · Aviso de empresa sin arranque
+
+**Actor:** Sistema · **Reglas:** RN-ACT-15 · **Prioridad:** Alta · **Datos:** 7 días · menos de 15 %
+
+**Dado** FeSeguros con 2 admin de aseguradora y dos empresas con 10 % de activación: una con poliza_sctr.emitida_en de hace 7 días y otra sin ese dato, con vigencia_desde de hace 7 días
+
+**Pasos**
+
+1. Corre el job diario
+
+**Resultado esperado**
+
+- Las dos aparecen en el filtro «Sin arranque»
+- Los 2 admin de aseguradora reciben un aviso en la app y un correo por cada empresa
+- No se crea ninguna tarea
+
+**Nota:** decisión #41, que reemplaza la tarea para el ejecutivo de CP-ACT-15.
+
+```gherkin
+  @CP-ACT-24 @alta
+  Escenario: Aviso de empresa sin arranque
+    Dado FeSeguros con 2 admin de aseguradora y dos empresas con 10 % de activación: una con poliza_sctr.emitida_en de hace 7 días y otra sin ese dato, con vigencia_desde de hace 7 días
+    Cuando Corre el job diario
+    Entonces Las dos aparecen en el filtro «Sin arranque»
+    Y Los 2 admin de aseguradora reciben un aviso en la app y un correo por cada empresa
+    Y No se crea ninguna tarea
+```
+
 ## Leads e integraciones
 
 ### CP-LEA-01 · Lead sin aceptar privacidad
@@ -2003,6 +5357,154 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
     Y Lead en estado convertido
 ```
 
+### CP-LEA-03 · Lead con RUC inválido
+
+**Actor:** Público · **Reglas:** RN-LEA-02, RN-ORG-01 · **Prioridad:** Media · **Datos:** 20512345678
+
+**Dado** el formulario del portal FeSeguros completo y con la privacidad aceptada
+
+**Pasos**
+
+1. Envía con RUC 20512345678
+2. Envía sin RUC
+
+**Resultado esperado**
+
+- Con el RUC inválido responde 422 «El RUC no es válido.»
+- Sin RUC, el lead se crea en estado nuevo
+
+```gherkin
+  @CP-LEA-03 @media
+  Escenario: Lead con RUC inválido
+    Dado el formulario del portal FeSeguros completo y con la privacidad aceptada
+    Cuando Envía con RUC 20512345678
+    Y Envía sin RUC
+    Entonces Con el RUC inválido responde 422 «El RUC no es válido.»
+    Y Sin RUC, el lead se crea en estado nuevo
+```
+
+### CP-LEA-04 · Lead de una empresa que ya es cliente
+
+**Actor:** Público · **Reglas:** RN-LEA-02 · **Prioridad:** Media · **Datos:** 20512345671
+
+**Dado** existe la empresa cliente con RUC 20512345671
+
+**Pasos**
+
+1. Envía el formulario con ese RUC
+
+**Resultado esperado**
+
+- El lead se crea y queda marcado como empresa cliente
+- Todos los admin de aseguradora reciben el aviso de que ya es cliente
+
+**Nota:** `lead` no tiene un campo para esa marca. El aviso va a todos los admin de aseguradora (#46).
+
+```gherkin
+  @CP-LEA-04 @media
+  Escenario: Lead de una empresa que ya es cliente
+    Dado existe la empresa cliente con RUC 20512345671
+    Cuando Envía el formulario con ese RUC
+    Entonces El lead se crea y queda marcado como empresa cliente
+    Y Todos los admin de aseguradora reciben el aviso de que ya es cliente
+```
+
+### CP-LEA-05 · Transiciones del lead
+
+**Actor:** Admin aseguradora · **Reglas:** RN-LEA-03 · **Prioridad:** Alta
+
+**Dado** un lead en estado nuevo
+
+**Pasos**
+
+1. Intenta pasarlo directo a convertido
+2. Lo pasa a en_seguimiento
+3. Intenta descartarlo sin motivo
+4. Lo descarta con motivo
+5. Intenta devolverlo a nuevo
+
+**Resultado esperado**
+
+- El salto a convertido responde 409 TRANSICION_INVALIDA
+- Pasa a en_seguimiento
+- Sin motivo se rechaza y sigue en_seguimiento
+- Con motivo queda descartado
+- Volver a nuevo responde 409 TRANSICION_INVALIDA
+
+**Nota:** para el motivo ausente la regla no distingue código (solo lista 409).
+
+```gherkin
+  @CP-LEA-05 @alta
+  Escenario: Transiciones del lead
+    Dado un lead en estado nuevo
+    Cuando Intenta pasarlo directo a convertido
+    Y Lo pasa a en_seguimiento
+    Y Intenta descartarlo sin motivo
+    Y Lo descarta con motivo
+    Y Intenta devolverlo a nuevo
+    Entonces El salto a convertido responde 409 TRANSICION_INVALIDA
+    Y Pasa a en_seguimiento
+    Y Sin motivo se rechaza y sigue en_seguimiento
+    Y Con motivo queda descartado
+    Y Volver a nuevo responde 409 TRANSICION_INVALIDA
+```
+
+### CP-LEA-06 · Aviso de lead nuevo y contacto por WhatsApp
+
+**Actor:** Admin aseguradora · **Reglas:** RN-LEA-05 · **Prioridad:** Alta · **Datos:** 987654321
+
+**Dado** FeSeguros con 2 admin de aseguradora, los dos con correo y WhatsApp aceptado, a las 10:00
+
+**Pasos**
+
+1. Llega un lead nuevo con celular 987654321
+2. Uno de ellos abre el lead y pulsa el botón WhatsApp
+
+**Resultado esperado**
+
+- Los 2 reciben el aviso por correo y por WhatsApp
+- Se abre wa.me/51987654321
+
+**Nota:** destinatarios de #46. La asignación del asesor está en CP-LEA-07.
+
+```gherkin
+  @CP-LEA-06 @alta
+  Escenario: Aviso de lead nuevo y contacto por WhatsApp
+    Dado FeSeguros con 2 admin de aseguradora, los dos con correo y WhatsApp aceptado, a las 10:00
+    Cuando Llega un lead nuevo con celular 987654321
+    Y Uno de ellos abre el lead y pulsa el botón WhatsApp
+    Entonces Los 2 reciben el aviso por correo y por WhatsApp
+    Y Se abre wa.me/51987654321
+```
+
+### CP-LEA-07 · Asignación del asesor
+
+**Actor:** Admin aseguradora · **Reglas:** RN-LEA-03 · **Prioridad:** Alta
+
+**Dado** un lead nuevo y dos admin de aseguradora, Ana y Carlos
+
+**Pasos**
+
+1. Ana lo pasa a en_seguimiento
+2. Carlos lo reasigna a su nombre con PATCH /v1/leads/{id}
+
+**Resultado esperado**
+
+- lead.asesor_id queda con Ana
+- Después de reasignarlo queda con Carlos
+
+**Nota:** decisión #46.
+
+```gherkin
+  @CP-LEA-07 @alta
+  Escenario: Asignación del asesor
+    Dado un lead nuevo y dos admin de aseguradora, Ana y Carlos
+    Cuando Ana lo pasa a en_seguimiento
+    Y Carlos lo reasigna a su nombre con PATCH /v1/leads/{id}
+    Entonces lead.asesor_id queda con Ana
+    Y Después de reasignarlo queda con Carlos
+```
+
 ### CP-INT-01 · Ver secreto exige 2FA reciente
 
 **Actor:** Superadmin · **Reglas:** RN-SEG-11 · **Prioridad:** Alta
@@ -2047,6 +5549,278 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
     Dado integración de correo activa
     Cuando Pulsa «Probar conexión»
     Entonces Envía correo de prueba y guarda resultado y hora
+```
+
+### CP-INT-03 · Solo el superadmin configura integraciones
+
+**Actor:** Superadmin · **Reglas:** RN-INT-01 · **Prioridad:** Crítica
+
+**Dado** un admin de empresa, un admin de aseguradora y un superadmin con sesión iniciada
+
+**Pasos**
+
+1. El admin de empresa y el de aseguradora llaman a PATCH /v1/integraciones/correo
+2. El superadmin cambia el remitente del correo
+
+**Resultado esperado**
+
+- Los dos primeros reciben 403 y nada cambia
+- El cambio del superadmin se guarda y queda auditado, con antes y después
+
+```gherkin
+  @CP-INT-03 @crítica
+  Escenario: Solo el superadmin configura integraciones
+    Dado un admin de empresa, un admin de aseguradora y un superadmin con sesión iniciada
+    Cuando El admin de empresa y el de aseguradora llaman a PATCH /v1/integraciones/correo
+    Y El superadmin cambia el remitente del correo
+    Entonces Los dos primeros reciben 403 y nada cambia
+    Y El cambio del superadmin se guarda y queda auditado, con antes y después
+```
+
+### CP-INT-04 · Rotar un secreto
+
+**Actor:** Superadmin · **Reglas:** RN-INT-02 · **Prioridad:** Crítica · **Datos:** 24 horas
+
+**Dado** la integración Emifast con un secreto en uso
+
+**Pasos**
+
+1. Revisa en la base cómo está guardado el secreto
+2. Pulsa «Rotar»
+3. Usa el secreto anterior a las 23 horas y luego a las 25 horas
+4. Usa el secreto nuevo
+
+**Resultado esperado**
+
+- El secreto está cifrado y nunca en claro
+- «Rotar» genera un secreto nuevo
+- El anterior funciona a las 23 horas y deja de funcionar a las 25
+- El nuevo funciona desde el inicio
+
+**Nota:** el cifrado se prueba en la etapa 2; el uso con Emifast, en la etapa 3. La rotación de correo y WhatsApp está en CP-INT-11 (#105).
+
+```gherkin
+  @CP-INT-04 @crítica
+  Escenario: Rotar un secreto
+    Dado la integración Emifast con un secreto en uso
+    Cuando Revisa en la base cómo está guardado el secreto
+    Y Pulsa «Rotar»
+    Y Usa el secreto anterior a las 23 horas y luego a las 25 horas
+    Y Usa el secreto nuevo
+    Entonces El secreto está cifrado y nunca en claro
+    Y «Rotar» genera un secreto nuevo
+    Y El anterior funciona a las 23 horas y deja de funcionar a las 25
+    Y El nuevo funciona desde el inicio
+```
+
+### CP-INT-05 · Desactivar una integración
+
+**Actor:** Superadmin · **Reglas:** RN-INT-04 · **Prioridad:** Alta · **Datos:** 5 mensajes en cola
+
+**Dado** la integración de WhatsApp conectada y 5 mensajes de WhatsApp en cola
+
+**Pasos**
+
+1. Desactiva la integración
+2. Se genera un nuevo WhatsApp
+
+**Resultado esperado**
+
+- La integración queda desactivada
+- Los 5 mensajes quedan cancelados y no salen
+- No sale ningún WhatsApp nuevo
+
+**Nota:** el enum envio_estado no tiene el valor cancelado. La parada de sincronizaciones se prueba con Emifast en la etapa 3.
+
+```gherkin
+  @CP-INT-05 @alta
+  Escenario: Desactivar una integración
+    Dado la integración de WhatsApp conectada y 5 mensajes de WhatsApp en cola
+    Cuando Desactiva la integración
+    Y Se genera un nuevo WhatsApp
+    Entonces La integración queda desactivada
+    Y Los 5 mensajes quedan cancelados y no salen
+    Y No sale ningún WhatsApp nuevo
+```
+
+### CP-INT-06 · Activar correo sin SPF, DKIM y DMARC
+
+**Actor:** Superadmin · **Reglas:** RN-INT-05 · **Prioridad:** Alta · **Datos:** notificaciones@novitlearning.pe
+
+**Dado** la integración de correo desactivada y un dominio con SPF y DKIM correctos, sin DMARC
+
+**Pasos**
+
+1. Activa la integración
+2. Se publica DMARC y la activa de nuevo, con la prueba de conexión correcta
+
+**Resultado esperado**
+
+- La primera vez responde 422 y sigue desactivada
+- La segunda vez queda conectada
+
+**Nota:** se repite quitando SPF y quitando DKIM. Los remitentes de #31 están en CP-INT-10.
+
+```gherkin
+  @CP-INT-06 @alta
+  Escenario: Activar correo sin SPF, DKIM y DMARC
+    Dado la integración de correo desactivada y un dominio con SPF y DKIM correctos, sin DMARC
+    Cuando Activa la integración
+    Y Se publica DMARC y la activa de nuevo, con la prueba de conexión correcta
+    Entonces La primera vez responde 422 y sigue desactivada
+    Y La segunda vez queda conectada
+```
+
+### CP-INT-07 · Estados de entrega de WhatsApp
+
+**Actor:** Sistema · **Reglas:** RN-INT-06 · **Prioridad:** Media
+
+**Dado** un WhatsApp enviado desde el número verificado en Meta
+
+**Pasos**
+
+1. El webhook informa entregado
+2. El webhook informa leído
+3. Se intenta activar la integración con un número sin verificar
+
+**Resultado esperado**
+
+- envio_mensaje.estado pasa a entregado y luego a leido
+- La bitácora de envíos muestra cada estado
+- Con el número sin verificar, la integración no queda conectada
+
+**Nota:** la regla no fija el código HTTP. La respuesta «BAJA» está en CP-NOT-06.
+
+```gherkin
+  @CP-INT-07 @media
+  Escenario: Estados de entrega de WhatsApp
+    Dado un WhatsApp enviado desde el número verificado en Meta
+    Cuando El webhook informa entregado
+    Y El webhook informa leído
+    Y Se intenta activar la integración con un número sin verificar
+    Entonces envio_mensaje.estado pasa a entregado y luego a leido
+    Y La bitácora de envíos muestra cada estado
+    Y Con el número sin verificar, la integración no queda conectada
+```
+
+### CP-INT-08 · Parámetros del token de seguridad
+
+**Actor:** Superadmin · **Reglas:** RN-INT-07 · **Prioridad:** Alta · **Datos:** 2, 3, 10 y 11 min · 5, 6, 8 y 9 dígitos
+
+**Dado** la integración token_2fa con 5 min, 6 dígitos, 3 intentos y 30 días
+
+**Pasos**
+
+1. Guarda una vigencia de 2 y luego de 11 minutos
+2. Guarda códigos de 5 y luego de 9 dígitos
+3. Guarda 3 y 10 minutos, y 6 y 8 dígitos
+
+**Resultado esperado**
+
+- Fuera de rango responde 422 y no cambia nada
+- Los valores límite se guardan
+
+**Nota:** RN-SEG-05, DF §6.4 y la API fijan 6 dígitos y 5 minutos; aquí manda el rango de RN-INT-07 hasta que NOVIT lo aclare.
+
+```gherkin
+  @CP-INT-08 @alta
+  Escenario: Parámetros del token de seguridad
+    Dado la integración token_2fa con 5 min, 6 dígitos, 3 intentos y 30 días
+    Cuando Guarda una vigencia de 2 y luego de 11 minutos
+    Y Guarda códigos de 5 y luego de 9 dígitos
+    Y Guarda 3 y 10 minutos, y 6 y 8 dígitos
+    Entonces Fuera de rango responde 422 y no cambia nada
+    Y Los valores límite se guardan
+```
+
+### CP-INT-09 · Cotización SCTR por lead, desactivada por defecto
+
+**Actor:** Sistema · **Reglas:** RN-INT-16 · **Prioridad:** Media
+
+**Dado** la integración Emifast recién configurada
+
+**Pasos**
+
+1. Revisa el interruptor «Leads → cotización SCTR»
+2. Llega un lead nuevo
+3. El superadmin activa el interruptor y llega otro lead
+
+**Resultado esperado**
+
+- El interruptor está desactivado
+- Con el primer lead no se crea cotización
+- Con el segundo se crea una cotización en Emifast
+
+**Nota:** el interruptor se prueba en la etapa 2; los leads llegan en la etapa 4. Según #33, la cotización queda detrás de una interfaz: se prueba contra ella hasta que NOVIT entregue la documentación de Emifast.
+
+```gherkin
+  @CP-INT-09 @media
+  Escenario: Cotización SCTR por lead, desactivada por defecto
+    Dado la integración Emifast recién configurada
+    Cuando Revisa el interruptor «Leads → cotización SCTR»
+    Y Llega un lead nuevo
+    Y El superadmin activa el interruptor y llega otro lead
+    Entonces El interruptor está desactivado
+    Y Con el primer lead no se crea cotización
+    Y Con el segundo se crea una cotización en Emifast
+```
+
+### CP-INT-10 · Remitente según quién recibe
+
+**Actor:** Sistema · **Reglas:** RN-ACT-06 · **Prioridad:** Media · **Datos:** no-responder@ · notificaciones@novitlearning.pe
+
+**Dado** la integración de correo conectada en producción
+
+**Pasos**
+
+1. Sale un recordatorio a un trabajador
+2. Sale un aviso a un admin de empresa
+
+**Resultado esperado**
+
+- El del trabajador sale desde no-responder@ del dominio del portal
+- El del admin sale desde notificaciones@novitlearning.pe
+
+**Nota:** decisión #31.
+
+```gherkin
+  @CP-INT-10 @media
+  Escenario: Remitente según quién recibe
+    Dado la integración de correo conectada en producción
+    Cuando Sale un recordatorio a un trabajador
+    Y Sale un aviso a un admin de empresa
+    Entonces El del trabajador sale desde no-responder@ del dominio del portal
+    Y El del admin sale desde notificaciones@novitlearning.pe
+```
+
+### CP-INT-11 · Rotar la clave de correo o WhatsApp
+
+**Actor:** Superadmin · **Reglas:** RN-INT-02, RN-INT-01 · **Prioridad:** Alta
+
+**Dado** la integración de correo conectada
+
+**Pasos**
+
+1. Pulsa «Rotar» y pega una clave que el proveedor rechaza
+2. Pulsa «Rotar» y pega una clave válida
+
+**Resultado esperado**
+
+- La primera falla la prueba y la clave anterior sigue en uso
+- La segunda pasa la prueba y reemplaza a la anterior en el momento
+- Los cambios quedan auditados, sin mostrar las claves
+
+**Nota:** decisión #105. Se repite con WhatsApp.
+
+```gherkin
+  @CP-INT-11 @alta
+  Escenario: Rotar la clave de correo o WhatsApp
+    Dado la integración de correo conectada
+    Cuando Pulsa «Rotar» y pega una clave que el proveedor rechaza
+    Y Pulsa «Rotar» y pega una clave válida
+    Entonces La primera falla la prueba y la clave anterior sigue en uso
+    Y La segunda pasa la prueba y reemplaza a la anterior en el momento
+    Y Los cambios quedan auditados, sin mostrar las claves
 ```
 
 ### CP-EMI-01 · Emifast crea el cliente
@@ -2234,3 +6008,241 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
     Cuando POST /bajas con su DNI
     Entonces Usuario inactivo; certificados conservados
 ```
+
+### CP-EMI-09 · Retorno diario a Emifast
+
+**Actor:** Sistema · **Reglas:** RN-INT-13 · **Prioridad:** Alta · **Datos:** 23:59 (hora de Lima)
+
+**Dado** hoy se emitieron 2 certificados en Empresa Andina, la integración Emifast está conectada y hay 10 pares de trabajador activo y curso obligatorio: 6 en Aprobado, 1 en Por vencer con su recertificación ya creada y 3 en No iniciado
+
+**Pasos**
+
+1. Corre el envío de las 23:59
+
+**Resultado esperado**
+
+- Emifast recibe los 2 certificados con código, nota, fecha y vencimiento
+- Recibe 70 % de cumplimiento SST, el mismo valor que muestra el tablero
+- El envío va firmado con HMAC
+
+**Nota:** fórmula de #30: una vez por trabajador y curso, sin contar aparte la recertificación (#25). Según #33 se prueba contra la interfaz propia hasta que NOVIT entregue la documentación de Emifast.
+
+```gherkin
+  @CP-EMI-09 @alta
+  Escenario: Retorno diario a Emifast
+    Dado hoy se emitieron 2 certificados en Empresa Andina, la integración Emifast está conectada y hay 10 pares de trabajador activo y curso obligatorio: 6 en Aprobado, 1 en Por vencer con su recertificación ya creada y 3 en No iniciado
+    Cuando Corre el envío de las 23:59
+    Entonces Emifast recibe los 2 certificados con código, nota, fecha y vencimiento
+    Y Recibe 70 % de cumplimiento SST, el mismo valor que muestra el tablero
+    Y El envío va firmado con HMAC
+```
+
+### CP-EMI-10 · «Sincronizar ahora» una vez cada 10 minutos
+
+**Actor:** Superadmin · **Reglas:** RN-INT-14 · **Prioridad:** Media
+
+**Dado** la integración Emifast conectada, sin sincronizaciones en los últimos 10 minutos, con un registro corregido en sincronizacion_error y un retorno de certificado pendiente
+
+**Pasos**
+
+1. Pulsa «Sincronizar ahora»
+2. Lo pulsa otra vez a los 9 minutos
+3. Lo pulsa otra vez a los 11 minutos del primero
+
+**Resultado esperado**
+
+- La primera crea una sincronización de origen manual, reprocesa el registro con error y reenvía el certificado pendiente
+- La segunda responde 429 y no crea otra
+- La tercera crea una nueva
+
+**Nota:** «Sincronizar ahora» no consulta planillas a Emifast: reprocesa errores y reenvía retornos (#33).
+
+```gherkin
+  @CP-EMI-10 @media
+  Escenario: «Sincronizar ahora» una vez cada 10 minutos
+    Dado la integración Emifast conectada, sin sincronizaciones en los últimos 10 minutos, con un registro corregido en sincronizacion_error y un retorno de certificado pendiente
+    Cuando Pulsa «Sincronizar ahora»
+    Y Lo pulsa otra vez a los 9 minutos
+    Y Lo pulsa otra vez a los 11 minutos del primero
+    Entonces La primera crea una sincronización de origen manual, reprocesa el registro con error y reenvía el certificado pendiente
+    Y La segunda responde 429 y no crea otra
+    Y La tercera crea una nueva
+```
+
+### CP-EMI-11 · Sincronización programada cada 6 horas
+
+**Actor:** Sistema · **Reglas:** RN-INT-14 · **Prioridad:** Media · **Datos:** 6 horas
+
+**Dado** la integración Emifast conectada, con un registro corregido en sincronizacion_error y un retorno pendiente
+
+**Pasos**
+
+1. Pasan 12 horas
+
+**Resultado esperado**
+
+- Hay 2 sincronizaciones de origen programada, con 6 horas entre ellas
+- La primera reprocesa el registro con error y reenvía el retorno pendiente
+
+**Nota:** alcance de #33. El webhook de Emifast no se prueba todavía: se implementa cuando NOVIT entregue su documentación.
+
+```gherkin
+  @CP-EMI-11 @media
+  Escenario: Sincronización programada cada 6 horas
+    Dado la integración Emifast conectada, con un registro corregido en sincronizacion_error y un retorno pendiente
+    Cuando Pasan 12 horas
+    Entonces Hay 2 sincronizaciones de origen programada, con 6 horas entre ellas
+    Y La primera reprocesa el registro con error y reenvía el retorno pendiente
+```
+
+### CP-EMI-12 · La póliza del lote es obligatoria
+
+**Actor:** Emifast · **Reglas:** RN-INT-18 · **Prioridad:** Crítica · **Datos:** poliza_numero
+
+**Dado** Empresa Andina con la póliza SCTR-2026-004512
+
+**Pasos**
+
+1. Envía un lote sin poliza_numero
+2. Envía un lote con una póliza que no existe
+3. Envía un lote con SCTR-2026-004512
+
+**Resultado esperado**
+
+- El primero responde 422 VALIDACION
+- El segundo responde 404 POLIZA_NO_EXISTE
+- El tercero responde 202 y sus trabajadores quedan en esa planilla
+
+**Nota:** decisión #34. El 422 sale de «Códigos de error» de la API. Falta que Emifast confirme que enviará el campo.
+
+```gherkin
+  @CP-EMI-12 @crítica
+  Escenario: La póliza del lote es obligatoria
+    Dado Empresa Andina con la póliza SCTR-2026-004512
+    Cuando Envía un lote sin poliza_numero
+    Y Envía un lote con una póliza que no existe
+    Y Envía un lote con SCTR-2026-004512
+    Entonces El primero responde 422 VALIDACION
+    Y El segundo responde 404 POLIZA_NO_EXISTE
+    Y El tercero responde 202 y sus trabajadores quedan en esa planilla
+```
+
+### CP-EMI-13 · Un lote nunca da de baja por ausencia
+
+**Actor:** Emifast · **Reglas:** RN-INT-12, RN-INT-18, RN-ACT-13 · **Prioridad:** Crítica · **Datos:** 40 → 41 → 40
+
+**Dado** una planilla vigente con 40 trabajadores
+
+**Pasos**
+
+1. Envía un lote con 10 de ellos y 1 nuevo
+2. Envía la baja de 1 trabajador por su endpoint
+
+**Resultado esperado**
+
+- Los 30 que no vinieron siguen en la planilla
+- trabajadores_planilla pasa a 41
+- Tras la baja pasa a 40
+
+**Nota:** decisión #34.
+
+```gherkin
+  @CP-EMI-13 @crítica
+  Escenario: Un lote nunca da de baja por ausencia
+    Dado una planilla vigente con 40 trabajadores
+    Cuando Envía un lote con 10 de ellos y 1 nuevo
+    Y Envía la baja de 1 trabajador por su endpoint
+    Entonces Los 30 que no vinieron siguen en la planilla
+    Y trabajadores_planilla pasa a 41
+    Y Tras la baja pasa a 40
+```
+
+### CP-EMI-14 · Trabajador de Emifast con correo o solo con celular
+
+**Actor:** Emifast · **Reglas:** RN-INT-19, RN-ACT-16 · **Prioridad:** Crítica
+
+**Dado** una planilla con dos trabajadores con correo y uno solo con celular
+
+**Pasos**
+
+1. Se procesa el lote
+2. El primero con correo se activa por el QR y luego abre su invitación
+3. El segundo con correo se activa por la invitación
+4. El que solo tiene celular abre el QR
+
+**Resultado esperado**
+
+- Los que tienen correo quedan invitado y reciben la invitación por correo
+- El de solo celular queda pre_matriculado y no se le envía nada
+- Vale el primer camino que cada uno completa y el otro queda invalidado
+- El de solo celular puede activarse con el QR
+
+**Nota:** decisión #37.
+
+```gherkin
+  @CP-EMI-14 @crítica
+  Escenario: Trabajador de Emifast con correo o solo con celular
+    Dado una planilla con dos trabajadores con correo y uno solo con celular
+    Cuando Se procesa el lote
+    Y El primero con correo se activa por el QR y luego abre su invitación
+    Y El segundo con correo se activa por la invitación
+    Y El que solo tiene celular abre el QR
+    Entonces Los que tienen correo quedan invitado y reciben la invitación por correo
+    Y El de solo celular queda pre_matriculado y no se le envía nada
+    Y Vale el primer camino que cada uno completa y el otro queda invalidado
+    Y El de solo celular puede activarse con el QR
+```
+
+### CP-EMI-15 · Supervisor de Emifast sin correo
+
+**Actor:** Emifast · **Reglas:** RN-INT-18, RN-USR-04 · **Prioridad:** Alta · **Datos:** nivel supervision y sin nivel
+
+**Dado** dos puestos que no existen en la empresa
+
+**Pasos**
+
+1. Envía a una persona con puesto «Supervisor SST», nivel supervision y sin correo
+2. Envía a otra con puesto «Ayudante» y sin nivel
+
+**Resultado esperado**
+
+- Las dos se aceptan y quedan con rol trabajador
+- «Supervisor SST» se crea con nivel supervision
+- «Ayudante» se crea con nivel operativo
+
+**Nota:** decisión #38. Asignar después el rol supervisor está en CP-USR-14.
+
+```gherkin
+  @CP-EMI-15 @alta
+  Escenario: Supervisor de Emifast sin correo
+    Dado dos puestos que no existen en la empresa
+    Cuando Envía a una persona con puesto «Supervisor SST», nivel supervision y sin correo
+    Y Envía a otra con puesto «Ayudante» y sin nivel
+    Entonces Las dos se aceptan y quedan con rol trabajador
+    Y «Supervisor SST» se crea con nivel supervision
+    Y «Ayudante» se crea con nivel operativo
+```
+
+## Cobertura de reglas
+
+156 reglas; 143 aparecen en al menos un caso (campo «Reglas») y 13 todavía no tienen caso.
+
+| Módulo | Reglas | Con caso | Sin caso |
+| --- | --- | --- | --- |
+| ORG · Organización y empresas | 8 | 7 | RN-ORG-08 |
+| USR · Usuarios | 9 | 8 | RN-USR-09 |
+| SEG · Acceso y seguridad | 14 | 12 | RN-SEG-13, RN-SEG-14 |
+| CUR · Cursos y contenido | 10 | 7 | RN-CUR-08, RN-CUR-09, RN-CUR-10 |
+| RUT · Rutas de aprendizaje | 4 | 4 | — |
+| PRO · Matrícula y progreso | 10 | 9 | RN-PRO-10 |
+| BAN · Banco de preguntas | 11 | 11 | — |
+| EVA · Evaluación final | 10 | 9 | RN-EVA-10 |
+| CER · Calificaciones y certificación | 9 | 9 | — |
+| ENC · Encuestas de satisfacción | 12 | 12 | — |
+| COM · Comunidades | 10 | 8 | RN-COM-09, RN-COM-10 |
+| NOT · Notificaciones | 6 | 5 | RN-NOT-06 |
+| REP · Reportes | 4 | 3 | RN-REP-04 |
+| LEA · Leads FeSeguros | 5 | 5 | — |
+| ACT · Activación de trabajadores (autoservicio por DNI) | 16 | 16 | — |
+| INT · Integraciones | 18 | 18 | — |
+| **Total** | **156** | **143** | **13** |

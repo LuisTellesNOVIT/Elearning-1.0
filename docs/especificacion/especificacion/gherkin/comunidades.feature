@@ -24,3 +24,99 @@ Característica: Comunidades
     Dado una publicación con 2 reportes
     Cuando Un tercer usuario la reporta
     Entonces La publicación se oculta hasta revisión
+
+  @CP-COM-05 @media
+  Escenario: Límites de una publicación
+    Dado el compositor de una comunidad de la que es miembro
+    Cuando Publica una práctica sin texto y otra con 2,001 caracteres
+    Y Publica con una imagen GIF y con un JPG de 5.1 MB
+    Y Publica con 1 carácter, y con 2,000 y un PNG de 5 MB
+    Entonces Las cuatro primeras responden 422 y no se publican
+    Y Las dos últimas se publican
+
+  @CP-COM-06 @media
+  Escenario: Encuesta rápida: opciones y voto
+    Dado el compositor con el tipo «Encuesta»
+    Cuando Publica con 1 opción, con 5 opciones y con una opción de 61 caracteres
+    Y Publica con 4 opciones de hasta 60 caracteres, sin cambiar el plazo
+    Y Otro miembro vota la opción 1 y luego cambia a la 3
+    Y Pasan 7 días y el miembro intenta cambiar a la opción 2
+    Y Intenta publicar encuestas con plazo de 0 y de 31 días
+    Entonces Las tres primeras responden 422
+    Y La de 4 opciones se publica y cierra a los 7 días
+    Y El miembro tiene un solo voto, en la opción 3
+    Y Después del cierre responde 409 CONFLICTO y su voto sigue en la 3
+    Y Los plazos de 0 y 31 días responden 422
+
+  @CP-COM-07 @media
+  Escenario: Porcentaje de lectura de un anuncio
+    Dado un anuncio con confirmación en una comunidad de 10 miembros
+    Cuando 4 miembros pulsan «Leído»
+    Y Uno de ellos lo pulsa otra vez
+    Y El admin abre el anuncio
+    Entonces Se guardan 4 lecturas, con su fecha
+    Y El admin ve 40 % de lectura
+
+  @CP-COM-08 @media
+  Escenario: Límites y niveles de los comentarios
+    Dado una publicación con un comentario y una respuesta a ese comentario
+    Cuando Comenta sin texto y con 1,001 caracteres
+    Y Comenta con 1 y con 1,000 caracteres
+    Y Responde al comentario
+    Y Intenta responder a la respuesta
+    Entonces Sin texto y con 1,001 responde 422
+    Y Con 1 y 1,000 se publica
+    Y La respuesta al comentario se publica
+    Y La respuesta de segundo nivel responde 422
+
+  @CP-COM-09 @alta
+  Escenario: Crear comunidades y nombrar moderadores
+    Dado Empresa Andina sin comunidades
+    Cuando Crea una comunidad de tema
+    Y Nombra moderador a un miembro
+    Y El moderador publica un anuncio
+    Y Un trabajador intenta crear una comunidad
+    Y El admin la archiva
+    Entonces La comunidad se crea
+    Y El moderador puede publicar el anuncio
+    Y El trabajador recibe 403
+    Y La comunidad queda archivada
+
+  @CP-COM-10 @alta
+  Escenario: Quién pertenece a cada comunidad
+    Dado una comunidad abierta, una de la sede Planta Lima, una del curso ALT y una cerrada de tema
+    Cuando Un trabajador pasa de Planta Lima a otra sede
+    Y Otro se matricula en ALT
+    Y El admin agrega a un tercero a la cerrada
+    Entonces La abierta incluye a todos los usuarios activos de la empresa
+    Y El primero sale de la comunidad de Planta Lima
+    Y El segundo entra a la de ALT
+    Y La cerrada solo tiene a quien agregó el admin
+
+  @CP-COM-11 @media
+  Escenario: Revisar contenido reportado
+    Dado dos publicaciones ocultas, cada una por 3 reportes
+    Cuando Abre la lista de contenido reportado
+    Y Descarta los reportes de la primera
+    Y Un trabajador que no es moderador intenta abrir esa lista
+    Entonces Ve las dos publicaciones y sus motivos
+    Y Los reportes de la primera quedan descartados y la publicación vuelve a mostrarse
+    Y La segunda sigue oculta
+    Y El trabajador recibe 403
+
+  @CP-COM-12 @baja
+  Escenario: Ranking de colaboradores
+    Dado Norma con 45 puntos de comunidad de hace 10 días y 100 de hace 40, y Juan con 60 de hace 5 días y 200 por cursos
+    Cuando Abre el ranking
+    Entonces Juan va primero con 60 y Norma después con 45
+    Y No cuentan los puntos de hace más de 30 días ni los de otros motivos
+
+  @CP-COM-13 @alta
+  Escenario: El supervisor modera solo en su sede
+    Dado un supervisor de Planta Lima, y una publicación oculta por 3 reportes en la comunidad de Planta Lima y otra en la de Unidad Minera Sur
+    Cuando Abre la lista de contenido reportado
+    Y Descarta los reportes de la de Planta Lima
+    Y Intenta descartar los de la de Unidad Minera Sur por su id
+    Entonces Solo ve la de Planta Lima
+    Y Esa publicación vuelve a mostrarse
+    Y La otra responde 404 NO_ENCONTRADO y sigue oculta

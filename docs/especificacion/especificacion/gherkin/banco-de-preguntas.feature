@@ -62,3 +62,50 @@ Característica: Banco de preguntas
     Dado la plantilla sin tocar la hoja Ejemplo y 2 filas en Preguntas
     Cuando Importa
     Entonces Se leen 2 filas, no 5
+
+  @CP-BAN-10 @alta
+  Escenario: Un solo banco por curso y empresa
+    Dado Empresa Andina con el curso propio ALT y su banco, y el curso propio LOTO con el suyo
+    Cuando Se intenta crear un segundo banco para ALT en la misma empresa
+    Y Configura la evaluación final de ALT con el banco de LOTO
+    Entonces La base rechaza el segundo banco (conflicto, 409)
+    Y La evaluación no se guarda: responde 409
+
+  @CP-BAN-11 @media
+  Escenario: Largo de enunciado, alternativas y retroalimentación
+    Dado el formulario «+ Nueva pregunta» con los demás datos correctos
+    Cuando Guarda con un enunciado de 9 y luego de 501 caracteres
+    Y Guarda con una alternativa vacía y luego de 251 caracteres
+    Y Guarda con una retroalimentación de 501 caracteres
+    Y Guarda con los límites: enunciado de 10 y de 500, alternativas de 1 y de 250, y retroalimentación de 500
+    Entonces Los valores fuera de rango responden 422 y no se guardan
+    Y Los valores límite se guardan
+
+  @CP-BAN-12 @media
+  Escenario: Dificultad obligatoria
+    Dado el formulario «+ Nueva pregunta» con los demás datos correctos
+    Cuando Guarda sin elegir dificultad
+    Y Envía a la API la dificultad «extrema»
+    Y Guarda con fácil, media y difícil
+    Entonces Las dos primeras responden 422 y no se guardan
+    Y Las tres últimas se guardan
+
+  @CP-BAN-13 @crítica
+  Escenario: Cambiar el banco no altera intentos rendidos
+    Dado un intento enviado con nota 16.0 que incluyó las preguntas P1 y P2
+    Cuando Edita el enunciado y la respuesta correcta de P1
+    Y Elimina P2
+    Y Consulta el intento ya rendido
+    Entonces El intento conserva la nota 16.0
+    Y Conserva P1 y P2 con el texto, las alternativas y las correctas que tenían al rendirlo
+    Y Los intentos nuevos usan P1 corregida y no sortean P2
+
+  @CP-BAN-14 @alta
+  Escenario: La empresa no cambia el banco de un curso general
+    Dado el curso SST del catálogo general con su banco y su evaluación
+    Cuando El admin de empresa intenta crear, editar y borrar preguntas de ese banco
+    Y El admin de empresa intenta cambiar su evaluación
+    Y El superadmin edita una pregunta
+    Entonces Los intentos del admin responden 403 SIN_PERMISO y nada cambia
+    Y El admin sigue viendo el curso
+    Y El cambio del superadmin se guarda

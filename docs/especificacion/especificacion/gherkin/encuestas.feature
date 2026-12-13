@@ -61,3 +61,46 @@ Característica: Encuestas
     Cuando Pulsa «⬇ Informe PDF»
     Entonces Abre el informe con marca FeSeguros y «Plataforma operada por NOVIT Learning»
     Y Sección 3 con promedio por categoría de evaluación
+
+  @CP-ENC-10 @media
+  Escenario: Cantidad de preguntas de la encuesta
+    Dado Encuestas → Configuración → Preguntas
+    Cuando Guarda la encuesta sin preguntas
+    Y Guarda la encuesta con 11 preguntas
+    Y Agrega la pregunta 7 y guarda
+    Y Guarda con 10 preguntas
+    Y Abre la vista previa
+    Entonces Con 0 y 11 responde 422
+    Y Con 7 la pantalla avisa que se recomiendan 6 como máximo y permite guardar
+    Y Con 10 se guarda
+    Y El comentario libre aparece siempre al final
+
+  @CP-ENC-11 @alta
+  Escenario: Cada disparador crea el envío
+    Dado tres empresas, cada una con un solo disparador activo y distinto
+    Cuando En cada empresa, un trabajador llega al 100 % de avance
+    Y Aprueba el examen
+    Y Se emite su certificado
+    Entonces En la primera, el envío se crea al llegar al 100 %
+    Y En la segunda, al aprobar
+    Y En la tercera, al emitirse el certificado
+    Y envio_encuesta.disparador guarda el que corresponde
+
+  @CP-ENC-12 @alta
+  Escenario: Cálculo del NPS
+    Dado una pregunta NPS con 10 respuestas: 10, 10, 9, 9, 9, 8, 8, 7, 6 y 0
+    Cuando Abre el dashboard de encuestas
+    Entonces NPS = 50 % promotores − 20 % detractores = 30
+    Y Las respuestas de estrellas y caritas no cambian el NPS
+
+  @CP-ENC-13 @crítica
+  Escenario: Privacidad de las respuestas
+    Dado Juan Quispe respondió una encuesta con un comentario
+    Cuando Otro trabajador llama a GET /v1/encuestas/resultados
+    Y El admin de Empresa Andina abre los resultados
+    Y El admin de otra empresa abre los suyos
+    Y El admin de aseguradora abre los resultados y genera el informe
+    Entonces El trabajador recibe 403
+    Y El admin de Empresa Andina ve el comentario firmado «Juan Q.»
+    Y El admin de la otra empresa no ve nada de Empresa Andina
+    Y El admin de aseguradora ve promedios, NPS e informe, sin comentarios ni respuestas individuales, tampoco en la respuesta de la API
