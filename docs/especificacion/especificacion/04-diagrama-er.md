@@ -193,6 +193,7 @@ erDiagram
     empresa ||--o{ poliza_sctr : "empresa_id"
     empresa ||--o{ sello_cumplimiento : "empresa_id"
     empresa ||--o{ solicitud_acceso : "empresa_id"
+    empresa ||--o{ verificacion_correo : "empresa_id"
     enlace_activacion ||--o{ activacion : "enlace_id"
     lote_emifast ||--o{ planilla_trabajador : "lote_id"
     poliza_sctr ||--o{ enlace_activacion : "poliza_id"

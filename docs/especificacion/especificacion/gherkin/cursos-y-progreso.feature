@@ -100,6 +100,53 @@ Característica: Cursos y progreso
     Y La completada puede rendir su evaluación
     Y El certificado del aprobado no cambia
 
+  @CP-CUR-11 @media
+  Escenario: Catálogo con búsqueda y filtros
+    Dado el catálogo general publicado (SST, EPP, ALT, LOTO, INC y RCP) y el curso propio publicado AND1 de Empresa Andina
+    Y Norma tiene SST en_curso
+    Cuando Busca «ALTURA»
+    Y Busca «prevencion»
+    Y Filtra por la categoría de ALT
+    Y Quita los filtros
+    Entonces «ALTURA» devuelve «Trabajos en altura»
+    Y «prevencion» devuelve «Prevención y control de incendios»
+    Y El filtro muestra solo los cursos de esa categoría
+    Y Sin filtros ve los 7 cursos
+    Y SST muestra «Continuar» y no «Inscribirme»
+    Y Los cursos no obligatorios sin matrícula muestran «Inscribirme»
+
+  @CP-CUR-12 @alta
+  Escenario: El catálogo muestra solo lo que el trabajador puede ver
+    Dado un curso general publicado, un curso propio de Empresa Andina publicado, uno en borrador, uno archivado en el que Juan tiene una matrícula en_curso, y un curso publicado de otra empresa
+    Cuando Norma abre el catálogo (GET /v1/cursos)
+    Y Norma pide por id el borrador y el de la otra empresa (GET /v1/cursos/{id})
+    Y Juan abre el curso archivado desde «Mis cursos»
+    Entonces Norma ve solo el curso general y el propio publicados
+    Y Las dos consultas por id responden 404 NO_ENCONTRADO
+    Y Juan abre el curso archivado y sigue con sus lecciones (RN-CUR-04)
+
+  @CP-CUR-13 @media
+  Escenario: Detalle del curso
+    Dado Norma matriculada en SST, con 3 módulos y 10 lecciones, las lecciones 1 a 4 completadas, 2 reseñas publicadas de 4 y 5 estrellas y 1 reseña oculta
+    Cuando Abre el detalle del curso (GET /v1/cursos/{id})
+    Y Pulsa «Continuar curso»
+    Entonces Ve la portada, la descripción, la duración y los 3 módulos con sus lecciones en orden
+    Y Las lecciones 1 a 4 tienen ✓
+    Y Ve las 2 reseñas publicadas con nombre, cargo y estrellas, y el promedio 4.5
+    Y No ve la reseña oculta
+    Y «Continuar curso» abre la lección 5
+
+  @CP-CUR-14 @media
+  Escenario: Paquete SCORM inválido o demasiado grande
+    Dado el editor de una lección SCORM en un curso en borrador
+    Cuando Sube un ZIP de 510 MB
+    Y Sube un ZIP sin imsmanifest.xml
+    Y Sube un paquete xAPI (tincan.xml, sin imsmanifest.xml)
+    Y Sube un ZIP SCORM 1.2 válido de 20 MB
+    Entonces El de 510 MB se rechaza con «El archivo supera el máximo de 500 MB.»
+    Y El ZIP sin manifiesto y el xAPI quedan en estado error, con el motivo visible en el editor, y no se pueden usar en la lección
+    Y El SCORM 1.2 queda listo, con su versión y su punto de entrada
+
   @CP-RUT-01 @media
   Escenario: Cantidad de cursos de una ruta
     Dado el editor de rutas
@@ -135,6 +182,77 @@ Característica: Cursos y progreso
     Entonces ALT aparece con candado y un texto con el formato «Primero aprueba X», donde X es el curso SST
     Y El acceso directo responde 409
     Y Después de aprobar SST, ALT se abre
+
+  @CP-RUT-05 @alta
+  Escenario: Asignar una ruta a un área, una sede y una persona
+    Dado la ruta activa «Inducción operativa» con SST y ALT, y ninguna asignación
+    Cuando María asigna la ruta al área Mantenimiento, a la sede Unidad Minera Sur y a Juan Quispe
+    Y Termina el proceso en cola
+    Entonces Quedan matriculados en SST y ALT, con origen ruta, los trabajadores no inactivos de esa área, de esa sede y Juan
+    Y Quien coincide con dos asignaciones tiene una sola matrícula por curso
+    Y Los inactivos no se matriculan
+
+  @CP-RUT-06 @alta
+  Escenario: La ruta no matricula en un curso aprobado y vigente
+    Dado un Electricista con SST aprobado y certificado vigente, y otro con SST vencido
+    Cuando Se asigna al puesto Electricista una ruta activa con SST y ALT
+    Entonces El primero queda matriculado solo en ALT
+    Y El segundo queda matriculado en SST y en ALT
+    Y La respuesta de la asignación informa cuántas matrículas creó y cuántas omitió, con el motivo
+
+  @CP-RUT-07 @media
+  Escenario: El plazo de la asignación fija la fecha límite
+    Dado la ruta «Inducción operativa» activa
+    Cuando María la asigna al puesto Soldador con plazo de 30 días el 05/01/2027
+    Entonces Las matrículas creadas ese día tienen fecha límite 04/02/2027
+    Y Una asignación sin plazo crea matrículas sin fecha límite
+
+  @CP-RUT-08 @alta
+  Escenario: El prerrequisito debe ser un curso anterior de la misma ruta
+    Dado el editor de una ruta con SST (orden 1) y ALT (orden 2)
+    Cuando Guarda SST con prerrequisito ALT
+    Y Guarda ALT con prerrequisito LOTO, que no está en la ruta
+    Y Guarda ALT con prerrequisito SST
+    Entonces Las dos primeras responden 422 «El prerrequisito debe ser un curso anterior de la ruta.»
+    Y La tercera se guarda
+
+  @CP-RUT-09 @media
+  Escenario: Archivar una ruta o quitar una asignación no cierra matrículas
+    Dado la ruta asignada al puesto Electricista, con 3 matrículas en curso
+    Cuando María quita la asignación del puesto
+    Y Llega un Electricista nuevo
+    Y María archiva la ruta e intenta asignarla de nuevo
+    Entonces Las 3 matrículas siguen en curso
+    Y El Electricista nuevo no se matricula por esa ruta
+    Y Asignar la ruta archivada responde 409 «Activa la ruta antes de asignarla.»
+
+  @CP-RUT-10 @alta
+  Escenario: Pre-matriculados e invitados del puesto también se matriculan
+    Dado el puesto Electricista con 1 trabajador activo, 1 pre_matriculado de Emifast y 1 invitado
+    Cuando Se le asigna una ruta activa con 2 cursos
+    Entonces Los 3 quedan matriculados en los 2 cursos al terminar la cola, sin esperar a que se activen
+
+  @CP-RUT-11 @alta
+  Escenario: Las rutas de otra empresa no se ven ni se asignan
+    Dado una ruta de otra empresa
+    Cuando María pide GET /v1/rutas, la abre por su id y la asigna a un puesto de Andina
+    Y Un supervisor y un trabajador de Andina llaman a POST /v1/rutas
+    Entonces La lista no la trae y las llamadas por id responden 404 NO_ENCONTRADO
+    Y El supervisor y el trabajador reciben 403 SIN_PERMISO
+
+  @CP-RUT-12 @media
+  Escenario: Mis rutas con cursos en orden y avance
+    Dado Juan Quispe con la ruta «Inducción operativa» (SST aprobado y ALT no iniciado, ALT con prerrequisito SST) y una ruta archivada
+    Cuando Abre «Mis rutas» en un celular de 360 px
+    Entonces Ve solo «Inducción operativa», con avance 50 % y los cursos en orden: SST «Aprobado» y ALT «No iniciado», sin candado
+    Y No ve la ruta archivada
+    Y GET /v1/me/rutas no trae rutas de otros trabajadores
+
+  @CP-RUT-13 @media
+  Escenario: Mis rutas sin rutas asignadas
+    Dado un trabajador sin rutas asignadas
+    Cuando Abre «Mis rutas»
+    Entonces Ve el mensaje «Todavía no tienes rutas asignadas.» y el enlace a Mis cursos
 
   @CP-PRO-01 @alta
   Escenario: Lección de video se completa al 90 %
@@ -247,3 +365,117 @@ Característica: Cursos y progreso
     Entonces La primera ofrece español y quechua
     Y La segunda ofrece solo español
     Y Los textos de la pantalla siguen en español
+
+  @CP-PRO-14 @alta
+  Escenario: Inicio del trabajador
+    Dado Norma Quispe con SST obligatorio en_curso al 40 % y fecha límite 31/01/2027, EPP obligatorio no_iniciado con fecha límite 15/01/2027, ALT obligatorio aprobado y RCP por autoinscripción en_curso al 20 %, que fue la última lección que abrió
+    Y Juan, de la misma empresa, con LOTO obligatorio no_iniciado
+    Cuando Norma ingresa a Inicio
+    Y Pulsa «Reanudar»
+    Entonces Ve «Hola, Norma»
+    Y En «Cursos obligatorios pendientes» ve EPP y luego SST, cada uno con su fecha límite
+    Y No ve ALT, RCP ni el curso LOTO de Juan
+    Y «Continúa donde lo dejaste» muestra RCP y la lección que abrió
+    Y «Reanudar» abre esa lección en el punto donde quedó
+
+  @CP-PRO-15 @media
+  Escenario: Inicio sin pendientes ni cursos en progreso
+    Dado un trabajador de Empresa Andina sin matrículas
+    Cuando Ingresa a Inicio
+    Entonces Ve el saludo con su nombre
+    Y Ve «No tienes cursos obligatorios pendientes.»
+    Y Ve «Aún no empiezas ningún curso.» con el botón «Ver catálogo»
+    Y La pantalla funciona en 360 px de ancho
+
+  @CP-PRO-16 @alta
+  Escenario: Mis cursos con avance y estado
+    Dado Norma con SST en_curso con 3 de 7 lecciones completadas, EPP no_iniciado, ALT aprobado con nota 16.0, LOTO completado sin intentos, INC completado con un intento de 12.0 enviado hace 2 horas y RCP cerrado
+    Cuando Abre «Mis cursos» (GET /v1/me/matriculas)
+    Entonces SST aparece «En curso» con avance 43 %
+    Y EPP aparece «No iniciado» con 0 %
+    Y ALT aparece «Aprobado» con nota 16.0
+    Y LOTO aparece «En curso» con 100 %
+    Y INC aparece «Desaprobado» con «Puede volver a rendir el {fecha}»
+    Y RCP no aparece
+    Y Los obligatorios llevan la marca «Obligatorio»
+
+  @CP-PRO-17 @media
+  Escenario: Reseña sin avance o con comentario largo
+    Dado Norma con SST en avance 0 % y EPP en avance 30 %, y Juan sin matrícula en EPP
+    Cuando Norma reseña SST con 5 estrellas (PUT /v1/cursos/{id}/resena)
+    Y Norma reseña EPP con 4 estrellas y un comentario de 601 caracteres
+    Y Lo repite con un comentario de 600 caracteres
+    Y Lo repite con 3 estrellas y sin comentario
+    Y Juan reseña EPP
+    Entonces La reseña de SST responde 409 y no se guarda
+    Y La de 601 caracteres responde 422
+    Y La de 600 caracteres se guarda
+    Y La última edita la misma reseña: EPP tiene una sola reseña de Norma, con 3 estrellas
+    Y La de Juan responde 409 y no se guarda
+
+  @CP-PRO-18 @alta
+  Escenario: El avance guardado no retrocede
+    Dado Norma en una lección de video de 10 minutos, en_curso, con el avance guardado en el segundo 300
+    Cuando Mira hasta el segundo 360 y el reproductor guarda cada 10 segundos (PUT /v1/matriculas/{id}/lecciones/{leccionId}/progreso)
+    Y Llega tarde un guardado anterior con el segundo 120
+    Y Se repite el último guardado
+    Y Se corta la conexión, mira hasta el segundo 420 y vuelve la conexión
+    Y Vuelve al segundo 60, reproduce y cierra la lección
+    Y Abre otra vez la lección
+    Entonces El guardado tardío no baja el avance
+    Y El guardado repetido no cambia nada
+    Y Al volver la conexión el avance llega al segundo 420
+    Y Retroceder no baja el porcentaje visto
+    Y La lección se reanuda en el segundo 420
+    Y El selector de velocidad ofrece de 0.75× a 2× y nada fuera de ese rango
+
+  @CP-PRO-19 @media
+  Escenario: PDF y texto se completan al llegar al final
+    Dado un curso de 10 lecciones con una lección PDF de 12 páginas y una lección de texto largo
+    Cuando Abre el PDF y llega a la página 11
+    Y Llega a la página 12
+    Y Abre la lección de texto y se desplaza hasta el final
+    Entonces En la página 11 la lección sigue pendiente
+    Y En la página 12 queda completada y avance_pct sube 10 puntos
+    Y La lección de texto queda completada al llegar al final
+    Y Ninguna de las dos muestra «Marcar como completada»
+
+  @CP-PRO-20 @alta
+  Escenario: Solo quien está matriculado abre las lecciones
+    Dado Norma matriculada en SST y Juan, de la misma empresa, sin matrícula en SST
+    Cuando Juan pide una lección de SST (GET /v1/lecciones/{id}/reproducir)
+    Y Juan guarda progreso en la matrícula de Norma
+    Y Norma pide la misma lección
+    Entonces Las dos llamadas de Juan responden 404 NO_ENCONTRADO
+    Y El avance de Norma no cambia
+    Y Norma recibe la URL firmada, que vence a los 15 minutos
+
+  @CP-PRO-21 @media
+  Escenario: Instalar la plataforma en el celular
+    Dado Juan Quispe en Chrome de Android con sesión iniciada
+    Cuando Elige «Instalar» o «Agregar a la pantalla de inicio»
+    Entonces Se instala con el nombre y el ícono de la Escuela de Prevención
+    Y Al abrirla sin conexión ve sus cursos descargados y el aviso «Estás sin conexión»
+
+  @CP-PRO-22 @media
+  Escenario: Descargar un curso y estudiar sin conexión
+    Dado el curso EPP con 5 lecciones: 3 con permite_offline (video, PDF y texto), 1 SCORM y 1 enlace
+    Cuando Juan pulsa «⬇ Descargar para ver offline» y ve el tamaño antes de confirmar
+    Y Corta la conexión y abre las lecciones
+    Entonces La tarjeta dice «3 de 5 lecciones disponibles sin conexión»
+    Y Las 3 descargadas se ven sin conexión; el SCORM, el enlace y la evaluación final dicen «Necesitas conexión»
+
+  @CP-PRO-23 @media
+  Escenario: La descarga vence
+    Dado EPP descargado por Juan
+    Cuando Pasan 30 días desde la descarga y abre la app con conexión
+    Y Descarga SST y su matrícula pasa a cerrado por una baja
+    Entonces EPP ya no está disponible sin conexión y se ofrece descargarlo otra vez
+    Y SST se borra del celular
+
+  @CP-PRO-24 @alta
+  Escenario: Cerrar sesión borra las descargas
+    Dado Juan con EPP descargado en un celular compartido
+    Cuando Cierra sesión y Rosa inicia sesión en el mismo celular
+    Entonces Rosa no ve ni abre las lecciones descargadas por Juan
+    Y El avance pendiente de Juan que no se sincronizó se envía antes de cerrar la sesión o se le avisa que se perderá
