@@ -2,7 +2,7 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
-142 endpoints en 17 dominios. Base `/v1`, JSON, JWT con refresh; OpenAPI 3 generado desde los DTO.
+154 endpoints en 17 dominios. Base `/v1`, JSON, JWT con refresh; OpenAPI 3 generado desde los DTO.
 
 ## Roles
 
@@ -57,16 +57,23 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 
 | Método | Ruta | Qué hace | Roles | Reglas |
 | --- | --- | --- | --- | --- |
-| GET | `/cursos` | Catálogo visible para el usuario (general + propios de la empresa). | TR SU AE AA SA |  |
+| GET | `/cursos` | Catálogo visible para el usuario (general + propios de la empresa). Por defecto solo los publicados, para los 5 roles; búsqueda q (título y código, sin mayúsculas ni tildes) y filtro categoria_id, sin paginar. Quien tiene curso.gestionar (AE, SA) puede pedir ?estado=borrador\|archivado: el admin_empresa ve así solo los propios de su empresa y el superadmin todos; para los demás roles ese filtro responde 403 SIN_PERMISO (decisión #168). | TR SU AE AA SA | RN-SEG-08, RN-PRO-10, RN-CUR-04 |
 | POST | `/cursos` | Crea curso en borrador con su código (decisión #15). | AE SA | RN-CUR-01, RN-CUR-08 |
-| GET | `/cursos/{id}` | Detalle con módulos, lecciones y estado del usuario. | TR SU AE AA SA | RN-RUT-04 |
-| PATCH | `/cursos/{id}` | Edita; si está publicado crea nueva versión. | AE SA | RN-CUR-05, RN-CUR-08, RN-BAN-01 |
-| POST | `/cursos/{id}/publicar` | Publica si cumple requisitos; responde la lista de faltantes si no. | AE SA | RN-CUR-02, RN-BAN-07 |
-| POST | `/cursos/{id}/archivar` | Archiva. | AE SA | RN-CUR-04 |
-| POST · PATCH · DELETE | `/cursos/{id}/modulos · /modulos/{id}/lecciones` | Estructura y orden. Cada lección con su contenido principal y sus materiales (leccion_material) (decisión #17). | AE SA | RN-CUR-09 |
-| POST | `/recursos/subidas` | Pide URL firmada del almacenamiento de archivos para subir archivo; luego POST /recursos/{id}/confirmar. | AE SA | RN-CUR-06 |
+| GET | `/cursos/{id}` | Detalle con módulos, lecciones y estado del usuario. Un curso en borrador, eliminado o de otra empresa responde 404 NO_ENCONTRADO sin revelar que existe; uno archivado lo ven quienes tienen una matrícula de ese curso que no está cerrada y quien lo gestiona (decisión #168). Trae el avance por lección y la lección de «Continuar curso»: con todas completadas abre la primera (repaso) (decisión #174). | TR SU AE AA SA | RN-RUT-04, RN-CUR-04, RN-SEG-08 |
+| PATCH | `/cursos/{id}` | Edita los datos del curso. Cambiar el título, la descripción o la portada no crea versión: la versión la crean los cambios de contenido de las lecciones (decisión #158). | AE SA | RN-CUR-01, RN-CUR-03, RN-CUR-05, RN-CUR-08, RN-BAN-01 |
+| DELETE | `/cursos/{id}` | Borrado lógico. Se permite en borrador y en cualquier curso sin matrículas activas (no_iniciado, en_curso, completado o desaprobado); con matrículas activas responde 409 CONFLICTO «El curso tiene matrículas activas. Archívalo en lugar de eliminarlo.». El curso conserva su código (decisiones #157 y #171). | AE SA | RN-CUR-04, RN-CUR-08 |
+| POST | `/cursos/{id}/publicar` | Publica si cumple requisitos; responde la lista de faltantes si no. Publica un borrador o vuelve a publicar un curso archivado, validando de nuevo los requisitos; en otro estado responde 409 TRANSICION_INVALIDA (decisión #157). | AE SA | RN-CUR-02, RN-BAN-07 |
+| POST | `/cursos/{id}/archivar` | Archiva un curso publicado; en otro estado responde 409 TRANSICION_INVALIDA (decisión #157). | AE SA | RN-CUR-04 |
+| POST · PATCH · DELETE | `/cursos/{id}/modulos · /modulos/{id}/lecciones` | Estructura y orden. Cada lección con su contenido principal y sus materiales (leccion_material) (decisión #17). En un curso publicado, cada operación que cambia el contenido de una lección crea la versión nueva en esa misma operación (decisión #158). Eliminar una lección con avance de quien ya terminó el curso o con notas personales responde 409 CONFLICTO (decisión #171). | AE SA | RN-CUR-09, RN-CUR-05 |
+| POST | `/recursos/subidas` | Pide URL firmada del almacenamiento de archivos para subir archivo; luego POST /recursos/{id}/confirmar. Portada e imágenes hasta 5 MB y materiales de apoyo hasta 50 MB (decisión #171). | AE SA | RN-CUR-06, RN-CUR-03 |
 | POST | `/scorm` | Registra un ZIP SCORM 1.2 o 2004 subido y lo procesa en cola (decisión #19). | AE SA | RN-CUR-06, RN-CUR-10 |
-| GET | `/lecciones/{id}/reproducir` | URL firmada del video (HLS) y subtítulos. | TR SU AE SA | RN-CUR-07 |
+| GET | `/recursos/{id}` | Archivo del curso con el estado de su paquete SCORM (procesando, listo o error) y el motivo del error, para el editor (decisión #171). | AE SA | RN-CUR-10 |
+| POST | `/recursos/{id}/subtitulos` | Sube los subtítulos de un video: un archivo .vtt por idioma, con transcripción opcional en texto plano. Un idioma repetido en el mismo video responde 409 CONFLICTO (decisión #159). | AE SA |  |
+| DELETE | `/subtitulos/{id}` | Elimina una pista de subtítulos (decisión #159). | AE SA |  |
+| GET | `/gestion/cursos` | Lista del editor con q y estado: el admin_empresa ve los cursos de su empresa en todo estado y los del catálogo general publicados o archivados, solo de lectura; el superadmin, todos. Columnas MATRICULADOS (matrículas del curso en la empresa del admin) y FINALIZACIÓN (porcentaje de esas matrículas en aprobado; «—» sin matrículas) (decisión #171). | AE SA | RN-SEG-08 |
+| GET | `/gestion/cursos/{id}` | Curso en cualquier estado con módulos, lecciones, materiales y lo que falta para publicar (decisión #171). | AE SA | RN-CUR-02, RN-SEG-08 |
+| GET | `/gestion/categorias` | Categorías para el selector del editor (decisión #171). | AE SA |  |
+| GET | `/lecciones/{id}/reproducir` | Devuelve, según el tipo, la URL firmada del video (HLS) y sus subtítulos, del archivo (PDF y presentación) o del punto de entrada del paquete (SCORM), y el texto o el enlace (decisión #159), con los materiales y el avance. SU, AE y SA la ven como vista previa, sin guardar avance ni notas; con la matrícula cerrada responde 404 NO_ENCONTRADO como si no estuviera matriculado (decisión #178). | TR SU AE SA | RN-CUR-07, RN-SEG-08 |
 
 ## 5. Rutas
 
@@ -80,38 +87,43 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 
 | Método | Ruta | Qué hace | Roles | Reglas |
 | --- | --- | --- | --- | --- |
-| GET | `/me/matriculas` | Mis cursos con avance y estado. | TR |  |
-| POST | `/me/matriculas` | Autoinscripción del trabajador en un curso publicado y visible para su empresa que no le sea obligatorio; origen autoinscripcion (decisión #20). | TR | RN-PRO-10, RN-PRO-01, RN-RUT-03, RN-RUT-04 |
+| GET | `/me/matriculas` | Mis cursos con avance y estado. En la etapa 1 no muestra «Por vencer»: aprobado se ve «Aprobado» y vencido, «Vencido» (decisión #168). | TR | RN-PRO-03, RN-CER-07 |
+| POST | `/me/matriculas` | Autoinscripción del trabajador en un curso publicado y visible para su empresa que no le sea obligatorio; origen autoinscripcion (decisión #20). Mensajes del 409: RN-PRO-01, RN-RUT-03, RN-PRO-10 y RN-CUR-04; un curso en borrador, eliminado o de otra empresa responde 404 (decisión #168). | TR | RN-PRO-10, RN-PRO-01, RN-RUT-03, RN-RUT-04, RN-CUR-04 |
+| GET | `/me/inicio` | Inicio del trabajador, solo lectura y solo lo propio: pendientes (sus matrículas obligatorias en cualquier estado salvo aprobado y cerrado, con avance y estado visible, por fecha_limite ascendente, sin fecha al final, y luego por título) y continuar (la matrícula en_curso con la actividad más reciente en progreso_leccion, o su iniciado_en si no tiene avance, con la lección de esa fila y actividad_en; null si no tiene matrículas en curso). Sin el rol trabajador responde 403 SIN_PERMISO (decisiones #154, #155 y #180). | TR | RN-PRO-03, RN-CER-07, RN-SEG-08 |
 | POST | `/matriculas` | Matricula usuarios en un curso (lote hasta 1,000). Matricula al resto y responde cuántas se crearon y a quiénes se omitió, con el motivo; 409 solo si es una persona (decisión #104). | AE SA | RN-PRO-01, RN-RUT-03 |
-| PUT | `/matriculas/{id}/lecciones/{leccionId}/progreso` | Guarda posición y % visto, apertura de enlaces y estado SCORM (scorm_ejecucion); idempotente (decisiones #18 y #19). | TR | RN-PRO-02..06, RN-CUR-10 |
-| GET · POST · DELETE | `/lecciones/{id}/notas` | Notas personales (ancladas a segundo o generales). | TR | RN-PRO-08 |
-| PUT | `/cursos/{id}/resena` | Crea o edita mi reseña. | TR | RN-PRO-09 |
-| GET | `/cursos/{id}/resenas` | Reseñas públicas paginadas y promedio. | TR SU AE SA |  |
+| PUT | `/matriculas/{id}/lecciones/{leccionId}/progreso` | Guarda posición y % visto, apertura de enlaces y estado SCORM (scorm_ejecucion); idempotente (decisiones #18 y #19). Gana el valor mayor; abrir la primera lección pasa la matrícula a en_curso y el avance 100 %, a completado. El enlace se completa con «Marcar como completada» después de abrirlo (decisión #178). Solo el trabajador matriculado (decisión #178). | TR | RN-PRO-02..06, RN-CUR-10 |
+| GET · POST · DELETE | `/lecciones/{id}/notas` | Notas personales (ancladas a segundo o generales). Se borra con DELETE /lecciones/{id}/notas/{notaId} (204); la nota de otra persona responde 404 NO_ENCONTRADO (decisión #178). | TR | RN-PRO-08 |
+| PUT | `/cursos/{id}/resena` | Crea o edita mi reseña. Responde 200 al crear y al editar, con creada: true\|false; al editar conserva su estado (decisión #174). | TR | RN-PRO-09 |
+| GET | `/cursos/{id}/resenas` | Reseñas públicas paginadas y promedio. Cada empresa ve solo las reseñas de sus trabajadores, y el promedio y el total se calculan sobre ellas; el superadmin ve todas; las ocultas no se muestran (decisión #174). | TR SU AE SA | RN-PRO-09, RN-SEG-08 |
 
 ## 7. Banco de preguntas
 
 | Método | Ruta | Qué hace | Roles | Reglas |
 | --- | --- | --- | --- | --- |
-| GET | `/bancos` | Bancos por curso con número de preguntas y evaluaciones que los usan. | AE SA |  |
+| GET | `/bancos` | Bancos por curso con número de preguntas y evaluaciones que los usan. No hay POST /bancos: el banco se crea solo al crear el curso, con el título del curso como nombre (decisión #159). | AE SA | RN-BAN-01, RN-BAN-07 |
 | GET | `/bancos/{id}/preguntas` | Preguntas con filtros tipo, dificultad y búsqueda. | AE SA |  |
 | POST | `/bancos/{id}/preguntas` | Crea pregunta manual. | AE SA | RN-BAN-02..05, RN-BAN-01 |
 | PATCH · DELETE | `/preguntas/{id}` | Edita o elimina (borrado lógico). | AE SA | RN-BAN-06, RN-BAN-01 |
 | GET | `/bancos/plantilla.xlsx` | Descarga la plantilla oficial de importación. | AE SA | RN-BAN-08 |
-| POST | `/bancos/{id}/importaciones` | Sube el .xlsx; devuelve importación en estado validando. | AE SA | RN-BAN-08, RN-BAN-01 |
+| POST | `/bancos/{id}/importaciones` | Sube el .xlsx; devuelve importación en estado validando. Responde 202. Idempotency-Key opcional (UUID, es el id de la importación; repetirla devuelve la misma importación sin procesar de nuevo). Un archivo que no es la plantilla responde 422 y la importación queda fallida (decisión #169). | AE SA | RN-BAN-08, RN-BAN-01 |
 | GET | `/importaciones/{id}` | Vista previa: totales y filas con estado y errores. | AE SA | RN-BAN-09, RN-BAN-10 |
-| POST | `/importaciones/{id}/confirmar` | Importa filas válidas; body {politica_repetidas: omitir\|reemplazar}. | AE SA | RN-BAN-09 |
+| POST | `/importaciones/{id}/confirmar` | Importa filas válidas; body {politica_repetidas: omitir\ Reemplazar deja la original en borrado lógico y crea la nueva con origen importacion (decisión #169). | reemplazar}. | RN-BAN-09, RN-BAN-06 | RN-BAN-09 |
+| POST | `/importaciones/{id}/cancelar` | Cancela la vista previa: lista → cancelada; en otro estado responde 409 TRANSICION_INVALIDA (decisión #159). | AE SA | RN-BAN-09 |
 | GET | `/importaciones/{id}/errores.xlsx` | Excel con las filas con error y su motivo. | AE SA | RN-BAN-11 |
 
 ## 8. Evaluación
 
 | Método | Ruta | Qué hace | Roles | Reglas |
 | --- | --- | --- | --- | --- |
-| GET · PUT | `/cursos/{id}/evaluacion` | Configura sorteo, nota mínima, intentos, espera y tiempo. En cursos del catálogo general solo el superadmin (decisión #21). | AE SA | RN-EVA-01, RN-BAN-01 |
-| POST | `/matriculas/{id}/intentos` | Inicia intento: sortea preguntas (sin revelar correctas). | TR | RN-PRO-05, RN-EVA-02, RN-EVA-05, RN-EVA-07 |
-| PUT | `/intentos/{id}/respuestas` | Guarda respuestas parciales (autoguardado). | TR |  |
-| POST | `/intentos/{id}/enviar` | Califica y devuelve nota, aprobado y retroalimentación. | TR | RN-EVA-03, RN-EVA-04, RN-EVA-09 |
-| POST | `/matriculas/{id}/intento-extra` | Habilita un intento adicional, de uno en uno y sin tope, con motivo; se rinde sin esperar 24 horas (decisión #22). | AE SA | RN-EVA-05 |
-| POST | `/intentos/{id}/anular` | Anula un intento en_curso con motivo obligatorio; no consume intento y queda auditado (decisión #22). | AE SA | RN-EVA-10, RN-EVA-05 |
+| GET · PUT | `/cursos/{id}/evaluacion` | Configura sorteo, nota mínima, intentos, espera y tiempo. En cursos del catálogo general solo el superadmin (decisión #21): GET y PUT responden 403 SIN_PERMISO al admin_empresa (decisión #176). Intentos (3) y espera (24 h) son fijos: otro valor responde 422; tiempo límite vacío o de 5 a 180 minutos y mostrar_respuestas false por defecto (decisión #153). banco_id opcional: si no es el banco del curso responde 409 CONFLICTO. GET sin evaluación responde 200 con configurada: false y los valores por defecto; PUT crea o reemplaza la configuración (200) en cualquier estado del curso, sin crear versión (decisión #176). | AE SA | RN-EVA-01, RN-EVA-04..06, RN-EVA-09, RN-BAN-01, RN-BAN-07 |
+| GET | `/matriculas/{id}/evaluacion` | Estado de mi evaluación final: habilitada, motivo si no lo está (RN-PRO-05 o RN-EVA-05, con fecha y hora), intentos_usados, intentos_restantes, puede_rendir_desde, intento_en_curso_id y mejor_nota. Cierra antes el intento vencido (decisiones #159 y #182). | TR | RN-PRO-05, RN-EVA-05, RN-EVA-07, RN-EVA-08 |
+| POST | `/matriculas/{id}/intentos` | Inicia intento: sortea preguntas (sin revelar correctas). Guarda en intento.preguntas_sorteadas la copia completa de cada pregunta (decisión #182). Con un intento en curso responde 409: se retoma con GET /intentos/{id} (decisión #159). | TR | RN-PRO-05, RN-EVA-02, RN-EVA-05, RN-EVA-07, RN-BAN-06 |
+| GET | `/intentos/{id}` | Intento con sus preguntas en el orden sorteado y las respuestas guardadas, para retomarlo en otro dispositivo. El trabajador lo ve sin las correctas hasta cerrarlo; después, la nota, aprobado y, solo si mostrar_respuestas = true, las correctas y la retroalimentación (decisión #159). El admin_empresa y el superadmin lo ven siempre con las correctas tal como se rindió (decisión #182). | TR AE SA | RN-EVA-07, RN-EVA-09, RN-BAN-06 |
+| PUT | `/intentos/{id}/respuestas` | Guarda respuestas parciales (autoguardado). Solo mientras el intento está en_curso; vencido, se cierra como expirado y responde 409 (decisión #182). | TR | RN-EVA-06, RN-EVA-07 |
+| POST | `/intentos/{id}/enviar` | Califica y devuelve nota, aprobado y retroalimentación. El servidor mide el tiempo y acepta el envío hasta 30 segundos después del vencimiento; después responde 200 con el intento expirado, calificado con lo respondido (decisión #182). | TR | RN-EVA-03, RN-EVA-04, RN-EVA-06, RN-EVA-09 |
+| POST | `/matriculas/{id}/intento-extra` | Habilita un intento adicional, de uno en uno y sin tope, con motivo; se rinde sin esperar 24 horas (decisión #22). La matrícula pasa de desaprobado a completado con un intento disponible; si no está desaprobada o ya tiene uno pendiente responde 409 TRANSICION_INVALIDA (decisión #182). | AE SA | RN-EVA-05 |
+| POST | `/intentos/{id}/anular` | Anula un intento en_curso con motivo obligatorio; no consume intento y queda auditado (decisión #22). Un intento ya cerrado responde 409 TRANSICION_INVALIDA (decisión #182). | AE SA | RN-EVA-10, RN-EVA-05 |
+| GET | `/cursos/{id}/matriculas` | Matriculados del curso para la pantalla Admin › Cursos › Matriculados, desde donde se habilita el intento extra y se anula un intento en curso: estado, avance, intentos, nota y el intento en curso. 50 por página, búsqueda por nombre o DNI; el admin_empresa ve solo los de su empresa (decisión #182). | AE SA | RN-SEG-08, RN-EVA-05, RN-EVA-10 |
 
 ## 9. Calificaciones y certificados
 
