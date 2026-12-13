@@ -163,6 +163,24 @@
           ]
         }
       }
+    },
+    "cola-calificaciones-exportacion": {
+      "root": "apps/api/",
+      "framework": "nestjs",
+      "buildCommand": "pnpm --workspace-root exec turbo run build --filter=@novit/api --filter=@novit/db && pnpm --filter @novit/api run empaquetar:vercel --si-falta",
+      "outputDirectory": "salida-colas/calificaciones-exportacion",
+      "functions": {
+        "**/index.js": {
+          "experimentalTriggers": [
+            {
+              "type": "queue/v2beta",
+              "topic": "calificaciones-exportacion",
+              "retryAfterSeconds": 60,
+              "maxDeliveries": 3
+            }
+          ]
+        }
+      }
     }
   },
   "schedules": {

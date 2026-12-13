@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TEMA_RECUPERACION } from '../src/acceso/acceso.service.js';
 import { AppModule } from '../src/app.module.js';
 import { TEMA_DEPURACION_AUDITORIA } from '../src/auditoria/depuracion-auditoria.tarea.js';
+import { TEMA_EXPORTACION_CALIFICACIONES } from '../src/certificacion/calificaciones/exportaciones.service.js';
 import { TEMA_CIERRE_INTENTOS } from '../src/evaluacion/cierre-intentos.tarea.js';
 import { TEMA_IMPORTACION_BANCO } from '../src/evaluacion/importaciones-banco.service.js';
 import { ColasVercel } from '../src/infraestructura/colas/colas-vercel.js';
@@ -53,6 +54,7 @@ describe('Vercel Queues: todo tema registrado tiene ruta de entrega (#141)', () 
         TEMA_SCORM,
         TEMA_TRANSCODIFICACION,
         TEMA_CIERRE_INTENTOS,
+        TEMA_EXPORTACION_CALIFICACIONES,
       ].sort(),
     );
     // Sin consumidores huérfanos: cada consumidor declarado tiene un procesador en la API.
