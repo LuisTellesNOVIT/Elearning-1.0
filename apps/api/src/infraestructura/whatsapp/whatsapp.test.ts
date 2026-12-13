@@ -59,13 +59,14 @@ describe('WhatsApp e infraestructura de integraciones', () => {
   });
 
   it('fuera de producción todo WhatsApp va al celular de pruebas; sin él no sale ninguno', async () => {
+    const enviar = vi.fn(() => Promise.resolve({ id: 'wamid.1' }));
     const interno: ServicioWhatsapp = {
       proveedor: 'Meta',
-      enviarPlantilla: vi.fn(() => Promise.resolve({ id: 'wamid.1' })),
+      enviarPlantilla: enviar,
       consultarNumero: vi.fn(),
     };
     await new WhatsappDestinoPruebas(interno, '912345678').enviarPlantilla(credenciales, mensaje);
-    expect(interno.enviarPlantilla).toHaveBeenCalledWith(credenciales, {
+    expect(enviar).toHaveBeenCalledWith(credenciales, {
       ...mensaje,
       para: '51912345678',
     });
@@ -73,7 +74,7 @@ describe('WhatsApp e infraestructura de integraciones', () => {
     await expect(sinNumero.enviarPlantilla(credenciales, mensaje)).rejects.toMatchObject({
       temporal: false,
     });
-    expect(interno.enviarPlantilla).toHaveBeenCalledTimes(1);
+    expect(enviar).toHaveBeenCalledTimes(1);
   });
 
   it('la fábrica elige el simulado en local y Meta con destino de pruebas fuera de producción', () => {
