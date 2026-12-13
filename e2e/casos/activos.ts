@@ -46,4 +46,9 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-BAN-09',
   'CP-BAN-11',
   'CP-BAN-12',
+  // HU-T03 · Mis cursos y catálogo (#63). CP-PRO-16, CP-CUR-11 y CP-CUR-12 están propuestos (#163):
+  // se prueban en pruebas/cursos-trabajador.spec.ts hasta que NOVIT los apruebe y lleguen al .feature.
+  'CP-PRO-07',
+  'CP-PRO-11',
+  'CP-SEG-22',
 ];

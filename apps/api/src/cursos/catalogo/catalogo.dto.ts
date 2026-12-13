@@ -1,0 +1,110 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsIn, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
+import { CategoriaRespuesta, MatriculaResumenRespuesta } from '../../matricula/matricula.dto.js';
+
+export const ESTADOS_CURSO = ['borrador', 'publicado', 'archivado'] as const;
+export type EstadoCursoFiltro = (typeof ESTADOS_CURSO)[number];
+
+export class FiltroCatalogoDto {
+  @ApiPropertyOptional({
+    description:
+      'Busca en el título y el código, sin mayúsculas ni tildes (supuesto 2 de #163, P-85).',
+    example: 'altura',
+  })
+  @IsOptional()
+  @IsString({ message: 'Debe ser un texto.' })
+  @MaxLength(80, { message: 'El texto es demasiado largo.' })
+  q?: string;
+
+  @ApiPropertyOptional({ format: 'uuid', description: 'Filtra por categoría.' })
+  @IsOptional()
+  @IsUUID('all', { message: 'Debe ser un identificador válido.' })
+  categoria_id?: string;
+
+  @ApiPropertyOptional({
+    enum: ESTADOS_CURSO,
+    description:
+      'Por defecto, publicado. Borradores y archivados solo para quien tiene curso.gestionar; el AE ve los propios de su empresa (pregunta #168, P-87).',
+  })
+  @IsOptional()
+  @IsIn(ESTADOS_CURSO, { message: 'Elige un estado válido.' })
+  estado?: EstadoCursoFiltro;
+}
+
+export class BloqueoRespuesta {
+  @ApiProperty({
+    description:
+      'RN-RUT-04: bloqueado por prerrequisito. Las rutas llegan en la etapa 3 (#3): hoy siempre false.',
+  })
+  bloqueado: boolean;
+
+  @ApiProperty({ nullable: true, type: String, example: 'Primero aprueba SST.' })
+  mensaje: string | null;
+}
+
+export class CursoCatalogoRespuesta {
+  @ApiProperty({ format: 'uuid' }) id: string;
+  @ApiProperty({ example: 'ALT' }) codigo: string;
+  @ApiProperty({ example: 'Trabajos en altura' }) titulo: string;
+  @ApiProperty() descripcion: string;
+  @ApiProperty() portada_url: string;
+  @ApiProperty({ description: 'Minutos.' }) duracion_min: number;
+  @ApiProperty({ enum: ['basico', 'intermedio', 'avanzado'] }) nivel: string;
+  @ApiProperty({ description: 'curso.obligatorio: marca «Obligatorio» del catálogo.' })
+  obligatorio: boolean;
+  @ApiProperty() alto_riesgo: boolean;
+  @ApiProperty({ enum: ESTADOS_CURSO }) estado: string;
+  @ApiProperty({ description: 'Curso propio de la empresa (false: catálogo general).' })
+  propio: boolean;
+  @ApiProperty({ type: CategoriaRespuesta }) categoria: CategoriaRespuesta;
+
+  @ApiProperty({
+    type: MatriculaResumenRespuesta,
+    nullable: true,
+    description:
+      'Mi matrícula del curso (solo con el rol trabajador): la abierta o la más reciente.',
+  })
+  mi_matricula: MatriculaResumenRespuesta | null;
+
+  @ApiProperty({
+    description:
+      '«Inscribirme»: publicado, no obligatorio, sin matrícula abierta ni aprobada (RN-PRO-10, RN-PRO-01, RN-RUT-03, #154).',
+  })
+  puede_inscribirse: boolean;
+
+  @ApiProperty({ type: BloqueoRespuesta }) bloqueo: BloqueoRespuesta;
+}
+
+export class ListaCatalogoRespuesta {
+  @ApiProperty({ type: [CursoCatalogoRespuesta] }) datos: CursoCatalogoRespuesta[];
+  @ApiProperty() total: number;
+
+  @ApiProperty({
+    type: [CategoriaRespuesta],
+    description:
+      'Categorías con cursos visibles, para los filtros (sin aplicar q ni categoria_id).',
+  })
+  categorias: CategoriaRespuesta[];
+}
+
+export class LeccionTemarioRespuesta {
+  @ApiProperty({ format: 'uuid' }) id: string;
+  @ApiProperty() titulo: string;
+  @ApiProperty({
+    enum: ['video', 'pdf', 'presentacion', 'texto', 'scorm', 'enlace', 'sesion_vivo'],
+  })
+  tipo: string;
+  @ApiProperty() orden: number;
+  @ApiProperty({ description: 'Minutos.' }) duracion_min: number;
+}
+
+export class ModuloTemarioRespuesta {
+  @ApiProperty({ format: 'uuid' }) id: string;
+  @ApiProperty() titulo: string;
+  @ApiProperty() orden: number;
+  @ApiProperty({ type: [LeccionTemarioRespuesta] }) lecciones: LeccionTemarioRespuesta[];
+}
+
+export class CursoDetalleRespuesta extends CursoCatalogoRespuesta {
+  @ApiProperty({ type: [ModuloTemarioRespuesta] }) modulos: ModuloTemarioRespuesta[];
+}
