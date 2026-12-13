@@ -3,8 +3,9 @@
  * Inicio del trabajador (HU-T02, #62; DF §4.2) en la etapa 1, según la propuesta de #155: saludo,
  * «Continúa donde lo dejaste» con «Reanudar» (la última lección que abrió; el reproductor la
  * retoma donde quedó, RN-PRO-06) y «Cursos obligatorios pendientes» con su fecha límite (#154).
- * Avance entero (RN-PRO-03) y estado visible (RN-CER-07) como en Mis cursos. Certificados,
- * comunidades y logros llegan en las etapas 2 y 4; «avance general» y «meta del trimestre» no se
+ * Avance entero (RN-PRO-03) y estado visible (RN-CER-07) como en Mis cursos. En la etapa 2 suma
+ * «Certificados por vencer» con «Recertificar» (HU-T08 #70; P-103 #201, punto 7), que solo se ve si
+ * tiene alguno. Comunidades y logros llegan en la etapa 4; «avance general» y «meta del trimestre» no se
  * muestran («Mi plan» está fuera de alcance).
  */
 import { Alerta, BarraProgreso, Etiqueta } from '@novit/ui';
@@ -12,7 +13,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { type Perfil, PortalConSesion } from '../../../components/portal-con-sesion';
 import { fechaCorta, type MiMatricula, rutaLeccion, tonoEstado } from '../../../lib/cursos';
-import { type DatosInicio, datosInicio } from '../../../lib/inicio';
+import { type CertificadoPorVencer, type DatosInicio, datosInicio } from '../../../lib/inicio';
 import estilos from './inicio.module.css';
 
 export function PantallaInicio() {
@@ -59,6 +60,7 @@ function Inicio({ perfil }: { perfil: Perfil }) {
 
       {datos ? (
         <>
+          <PorVencer certificados={datos.certificados_por_vencer} />
           <Continuar continuar={datos.continuar} />
           <Pendientes pendientes={datos.pendientes} />
         </>
@@ -156,6 +158,42 @@ function Pendientes({ pendientes }: { pendientes: MiMatricula[] }) {
           ))}
         </ul>
       )}
+    </section>
+  );
+}
+
+function PorVencer({ certificados }: { certificados: CertificadoPorVencer[] }) {
+  if (certificados.length === 0) return null;
+  return (
+    <section className={estilos.bloque} aria-labelledby="titulo-por-vencer">
+      <div className={estilos.bloqueCabecera}>
+        <h2 id="titulo-por-vencer" className={estilos.bloqueTitulo}>
+          Certificados por vencer
+        </h2>
+        <Link href="/certificados" className={estilos.verTodo}>
+          Ver mis certificados
+        </Link>
+      </div>
+      <ul className={estilos.lista} aria-labelledby="titulo-por-vencer">
+        {certificados.map((c) => (
+          <li key={c.id} className={estilos.pendiente}>
+            <div className={estilos.pendienteDatos}>
+              <h3 className={estilos.pendienteTitulo}>{c.curso.titulo}</h3>
+              <p className={estilos.pendienteFecha}>Vence el {fechaCorta(c.vence_en)}</p>
+            </div>
+            <div className={estilos.pendienteEstado}>
+              <Etiqueta tono="advertencia">Por vencer</Etiqueta>
+              <Link
+                href={`/cursos/${c.curso.id}`}
+                className="fs-boton fs-boton--primario"
+                aria-label={`Recertificar ${c.curso.titulo}`}
+              >
+                Recertificar
+              </Link>
+            </div>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

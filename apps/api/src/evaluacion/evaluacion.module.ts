@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { CertificadosModule } from '../certificacion/certificados/certificados.module.js';
 import {
   BancosController,
   ImportacionesBancoController,
@@ -18,6 +19,7 @@ import { IntentosService } from './intentos.service.js';
  * anulación y el job de cierre de intentos vencidos (HU-T06, #66).
  */
 @Module({
+  imports: [CertificadosModule],
   controllers: [
     BancosController,
     PreguntasController,

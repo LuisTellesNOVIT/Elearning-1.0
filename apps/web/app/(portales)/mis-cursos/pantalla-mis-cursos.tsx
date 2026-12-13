@@ -2,7 +2,8 @@
 /**
  * Mis cursos (HU-T03, #63; DF §4): las matrículas del trabajador con su avance entero (RN-PRO-03),
  * el estado visible de RN-CER-07 (decisión #29) y la marca «Obligatorio» (#154). No muestra las
- * cerradas (#10). Búsqueda, categoría, obligatoriedad y pestañas por estado filtran en el navegador.
+ * cerradas (#10). Etapa 2 (HU-T08 #70, P-96 #194): una tarjeta por curso, con «Por vencer» y la
+ * fecha del certificado; la de recertificación lleva la acción de su matrícula. Búsqueda, categoría, obligatoriedad y pestañas por estado filtran en el navegador.
  */
 import { Alerta, BarraProgreso, Etiqueta } from '@novit/ui';
 import Link from 'next/link';
@@ -14,6 +15,7 @@ import {
   accionMatricula,
   type CodigoEstadoVisible,
   duracion,
+  etiquetaTarjeta,
   fechaCorta,
   fechaLima,
   type MiMatricula,
@@ -27,6 +29,7 @@ const PESTANAS: { id: 'todos' | CodigoEstadoVisible; etiqueta: string }[] = [
   { id: 'no_iniciado', etiqueta: 'No iniciado' },
   { id: 'desaprobado', etiqueta: 'Desaprobado' },
   { id: 'aprobado', etiqueta: 'Aprobado' },
+  { id: 'por_vencer', etiqueta: 'Por vencer' },
   { id: 'vencido', etiqueta: 'Vencido' },
 ];
 
@@ -202,7 +205,7 @@ function MisCursos() {
                 <BarraProgreso valor={m.avance_pct} etiqueta={`Avance de ${m.curso.titulo}`} />
                 <div className={estilos.pieFila}>
                   <Etiqueta tono={tonoEstado(m.estado_visible.codigo)}>
-                    {m.estado_visible.etiqueta}
+                    {etiquetaTarjeta(m)}
                     {m.estado_visible.codigo === 'aprobado' && m.nota_final !== null
                       ? ` · Nota ${m.nota_final.toFixed(1)}`
                       : ''}

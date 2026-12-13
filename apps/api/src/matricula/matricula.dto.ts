@@ -90,6 +90,13 @@ export class MatriculaResumenRespuesta {
   puede_rendir_desde: string | null;
 }
 
+/** Certificado del que sale la etiqueta de la tarjeta (P-96 #194, punto 5; HU-T08 #70). */
+export class CertificadoDeMatriculaRespuesta {
+  @ApiProperty({ format: 'uuid' }) id: string;
+  @ApiProperty({ enum: ['vigente', 'por_vencer', 'vencido', 'revocado'] }) estado: string;
+  @ApiProperty({ type: String, format: 'date', example: '2027-12-10' }) vence_en: string;
+}
+
 export class MatriculaRespuesta extends MatriculaResumenRespuesta {
   @ApiProperty({ description: 'Versión del curso con la que cursa (RN-CUR-05, decisión #23).' })
   version_curso: number;
@@ -98,6 +105,13 @@ export class MatriculaRespuesta extends MatriculaResumenRespuesta {
   @ApiPropertyOptional({ nullable: true, type: String, format: 'date-time' })
   completado_en: string | null;
   @ApiProperty({ format: 'date-time' }) creado_en: string;
+  @ApiProperty({
+    type: CertificadoDeMatriculaRespuesta,
+    nullable: true,
+    description:
+      'Certificado más reciente del curso: «Por vencer · vence el dd/mm/aaaa» o «Vencido» en la tarjeta (P-96).',
+  })
+  certificado: CertificadoDeMatriculaRespuesta | null;
   @ApiProperty({ type: CursoDeMatriculaRespuesta }) curso: CursoDeMatriculaRespuesta;
 }
 

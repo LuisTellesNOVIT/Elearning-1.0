@@ -211,7 +211,8 @@ function Introduccion({
       {estado.aprobado ? (
         <Alerta tono="exito">
           Aprobaste esta evaluación
-          {estado.mejor_nota !== null ? ` con ${formatoNota(estado.mejor_nota)}` : ''}.
+          {estado.mejor_nota !== null ? ` con ${formatoNota(estado.mejor_nota)}` : ''}.{' '}
+          <Link href="/certificados">Ver mi certificado</Link>
         </Alerta>
       ) : !abierto && estado.motivo ? (
         <Alerta tono="advertencia">{estado.motivo.mensaje}</Alerta>
@@ -529,6 +530,12 @@ function Resultado({
       ) : null}
       {aviso ? <Alerta tono="error">{aviso}</Alerta> : null}
       <div className={estilos.acciones}>
+        {r.aprobado ? (
+          // HU-T08 (#70, decisión #156): el certificado se emite al aprobar (P-103 #201).
+          <Link href="/certificados" className="fs-boton fs-boton--primario">
+            Ver mi certificado
+          </Link>
+        ) : null}
         {!r.aprobado && estado.habilitada ? (
           <Boton cargando={abriendo} onClick={onNuevo}>
             Nuevo intento ({restantes} {restantes === 1 ? 'restante' : 'restantes'})
