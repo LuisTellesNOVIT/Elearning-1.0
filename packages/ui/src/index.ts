@@ -66,3 +66,6 @@ export type {
   PropsEnlace,
   UsuarioMarco,
 } from './componentes/marco-portal.js';
+
+export { CampanaNotificaciones, etiquetaDeTipo, haceCuanto } from './componentes/campana.js';
+export type { CampanaNotificacionesProps, NotificacionCampana } from './componentes/campana.js';

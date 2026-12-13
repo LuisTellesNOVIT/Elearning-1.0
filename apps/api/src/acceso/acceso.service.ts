@@ -1,4 +1,4 @@
-import { HttpStatus, Inject, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import {
   CONTEXTO_SISTEMA,
   type ContextoRls,
@@ -25,12 +25,11 @@ import {
 import { randomUUID } from 'node:crypto';
 import QRCode from 'qrcode';
 import { encolarTrasConfirmar } from '../comun/encolar-tras-confirmar.js';
+import { Notificaciones } from '../notificaciones/notificaciones.service.js';
 import { ErrorApi } from '../comun/error-api.js';
 import { CONFIGURACION, type Configuracion } from '../configuracion/configuracion.js';
 import { BaseDatos } from '../base-datos/base-datos.js';
 import { enmascararCorreo } from '../infraestructura/correo/correo-destino-pruebas.js';
-import { SERVICIO_COLAS, type ServicioColas } from '../infraestructura/colas/servicio-colas.js';
-import { SERVICIO_CORREO, type ServicioCorreo } from '../infraestructura/correo/servicio-correo.js';
 import type { SesionUsuario } from '../seguridad/sesion.js';
 import type {
   CambiarPasswordDto,
@@ -80,17 +79,12 @@ export interface ResultadoConCookies<T> {
 
 export type Portal = 'trabajador' | 'admin' | 'consola';
 
-/** Cola del correo de recuperación de contraseña (RN-SEG-14; #143, B6). */
-export const TEMA_RECUPERACION = 'acceso-recuperacion';
-
+/** Un enlace de recuperación por cuenta (decisión #116). */
 interface EnlaceRecuperacion {
+  usuarioId: string;
+  empresaId: string | null;
   empresa: string;
   token: string;
-}
-
-export interface CargaRecuperacion {
-  correo: string;
-  enlaces: EnlaceRecuperacion[];
 }
 
 /**
@@ -172,15 +166,14 @@ function rolesAsignados(cuenta: Cuenta): RolAsignado[] {
  * El login se audita con `registrarAuditoria` (#53) en la misma transacción que crea la sesión.
  */
 @Injectable()
-export class AccesoService implements OnModuleInit {
+export class AccesoService {
   private readonly logger = new Logger(AccesoService.name);
 
   constructor(
     private readonly bd: BaseDatos,
     @Inject(CONFIGURACION) private readonly config: Configuracion,
     @Inject(SECRETOS_ACCESO) private readonly secretos: SecretosAcceso,
-    @Inject(SERVICIO_CORREO) private readonly correo: ServicioCorreo,
-    @Inject(SERVICIO_COLAS) private readonly colas: ServicioColas,
+    private readonly notificaciones: Notificaciones,
   ) {}
 
   // ── Sesión del token de acceso ─────────────────────────────────────────────
@@ -409,7 +402,7 @@ export class AccesoService implements OnModuleInit {
         data: { usuario_id: cuenta.id, canal: 'correo', codigo_hash: '', expira_en: ahora },
       });
     });
-    await this.enviarCodigo(desafio.id, cuenta.email, ahora);
+    await this.enviarCodigo(desafio.id, cuenta, ahora);
     return {
       requiere_2fa: true,
       canal: 'correo',
@@ -451,8 +444,15 @@ export class AccesoService implements OnModuleInit {
     return respuesta;
   }
 
-  /** Emite un código nuevo en el desafío (el anterior deja de valer) y lo envía por correo. */
-  private async enviarCodigo(desafioId: string, email: string, ahora: Date): Promise<void> {
+  /**
+   * Emite un código nuevo en el desafío (el anterior deja de valer) y lo envía por correo con el
+   * servicio de notificaciones (T-24 #193): sale también de noche (RN-NOT-02, decisión #32).
+   */
+  private async enviarCodigo(
+    desafioId: string,
+    cuenta: { id: string; empresa_id: string | null },
+    ahora: Date,
+  ): Promise<void> {
     const codigo = codigoSeisDigitos();
     await this.bd.conContexto(CONTEXTO_SISTEMA, (tx) =>
       tx.codigoVerificacion.update({
@@ -464,13 +464,12 @@ export class AccesoService implements OnModuleInit {
       }),
     );
     // En la etapa 0 el código sale solo por correo (decisión #3).
-    await this.correo.enviar({
-      para: [email],
-      asunto: 'Tu código para ingresar a la Escuela de Prevención',
-      texto:
-        `Tu código de verificación es ${codigo}.\n\n` +
-        'Vence en 5 minutos. Si no intentaste ingresar, ignora este correo y cambia tu contraseña.\n\n' +
-        'Escuela de Prevención FeSeguros · Plataforma operada por NOVIT Learning',
+    await this.notificaciones.enviar({
+      plantilla: 'codigo_2fa',
+      usuario_id: cuenta.id,
+      empresa_id: cuenta.empresa_id,
+      origen: 'solicitud',
+      variables: { codigo },
     });
   }
 
@@ -523,7 +522,7 @@ export class AccesoService implements OnModuleInit {
     } else {
       if (desafio.expira_en <= ahora) {
         // RN-SEG-05: el código venció; se envía uno nuevo y el anterior deja de valer (CP-SEG-06).
-        if (cuenta.email !== null) await this.enviarCodigo(desafio.id, cuenta.email, ahora);
+        if (cuenta.email !== null) await this.enviarCodigo(desafio.id, cuenta, ahora);
         throw noAutenticado(MENSAJES_ACCESO.codigoVencido);
       }
       correcto =
@@ -627,7 +626,7 @@ export class AccesoService implements OnModuleInit {
     const emitido = desafio.expira_en.getTime() - LIMITES_ACCESO.codigo2faMs;
     const espera = emitido + LIMITES_ACCESO.reenvioCodigoMs - ahora.getTime();
     if (espera > 0) return { desafio_id: desafio.id, esperaSegundos: Math.ceil(espera / 1000) };
-    await this.enviarCodigo(desafio.id, cuenta.email, ahora);
+    await this.enviarCodigo(desafio.id, cuenta, ahora);
     return { desafio_id: desafio.id };
   }
 
@@ -854,7 +853,7 @@ export class AccesoService implements OnModuleInit {
 
   /**
    * Emite un enlace por cuenta con contraseña de ese correo, hasta 3 por hora cada una, y encola el
-   * correo con los enlaces (TEMA_RECUPERACION) ya confirmada la transacción. Si encolar falla, se
+   * correo con los enlaces (servicio de notificaciones) ya confirmada la transacción. Si encolar falla, se
    * deshace lo emitido (#149): los enlaces anteriores vuelven a valer y el pedido no cuenta para el
    * límite por hora.
    */
@@ -910,6 +909,8 @@ export class AccesoService implements OnModuleInit {
         emitidos.push(emitido.id);
         anulados.push(...pendientes.map((t) => t.id));
         lista.push({
+          usuarioId: c.id,
+          empresaId: c.empresa_id,
           empresa: c.empresa
             ? c.empresa.nombre_portal?.trim() || c.empresa.razon_social
             : 'Administración de la plataforma',
@@ -920,7 +921,7 @@ export class AccesoService implements OnModuleInit {
     });
     if (enlaces.length === 0) return;
     await encolarTrasConfirmar(
-      () => this.colas.encolar(TEMA_RECUPERACION, { correo, enlaces } satisfies CargaRecuperacion),
+      () => this.correoRecuperacion(enlaces),
       () =>
         this.bd.conContexto(CONTEXTO_SISTEMA, async (tx) => {
           await tx.tokenAcceso.deleteMany({ where: { id: { in: emitidos }, usado_en: null } });
@@ -937,32 +938,29 @@ export class AccesoService implements OnModuleInit {
   }
 
   /**
-   * En Vercel lo llama el consumidor del tema (servicio `cola-acceso-recuperacion`, #141); en local,
-   * la cola en memoria.
+   * El correo con un enlace por empresa (decisión #116), con el servicio de notificaciones (T-24
+   * #193): sale también de noche (RN-NOT-02). Va a nombre de la primera cuenta; todas comparten el
+   * correo.
    */
-  onModuleInit(): void {
-    this.colas.registrarProcesador<CargaRecuperacion>(TEMA_RECUPERACION, (carga) =>
-      this.correoRecuperacion(carga),
-    );
-  }
-
-  /** Job TEMA_RECUPERACION: el correo con un enlace por empresa (decisión #116). */
-  private async correoRecuperacion({ correo, enlaces }: CargaRecuperacion): Promise<void> {
+  private async correoRecuperacion(enlaces: EnlaceRecuperacion[]): Promise<void> {
+    const [primera] = enlaces;
+    if (primera === undefined) return;
     const base = this.config.WEB_ORIGEN.replace(/\/$/, '');
     const lineas = enlaces.map(
       (e) => `${enlaces.length > 1 ? `${e.empresa}: ` : ''}${base}/restablecer?token=${e.token}`,
     );
-    await this.correo.enviar({
-      para: [correo],
-      asunto: 'Restablece tu contraseña · Escuela de Prevención',
-      texto:
-        'Recibimos un pedido para restablecer tu contraseña.\n\n' +
-        (enlaces.length > 1
-          ? 'Tienes cuentas en más de una empresa. Usa el enlace de la empresa que quieras:\n\n'
-          : 'Usa este enlace para crear una contraseña nueva:\n\n') +
-        `${lineas.join('\n')}\n\n` +
-        'El enlace vence en 1 hora y sirve una sola vez. Si no lo pediste, ignora este correo.\n\n' +
-        'Escuela de Prevención FeSeguros · Plataforma operada por NOVIT Learning',
+    await this.notificaciones.enviar({
+      plantilla: 'recuperacion_password',
+      usuario_id: primera.usuarioId,
+      empresa_id: primera.empresaId,
+      origen: 'solicitud',
+      variables: {
+        indicacion:
+          enlaces.length > 1
+            ? 'Tienes cuentas en más de una empresa. Usa el enlace de la empresa que quieras:'
+            : 'Usa este enlace para crear una contraseña nueva:',
+        enlace: lineas.join('\n'),
+      },
     });
   }
 
