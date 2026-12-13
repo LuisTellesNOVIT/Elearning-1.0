@@ -5,12 +5,12 @@ import {
   ENUMS_PENDIENTES_DE_MIGRACION,
   enumsDelDocumento,
   esquemaPrisma,
-  TABLAS_ETAPA_0,
+  TABLAS_MIGRADAS,
   tablasDelModelo,
 } from './pruebas/especificacion.js';
 
-// Conformidad del esquema Prisma con 03-modelo-de-datos.md y 05-enums-y-catalogos.md (#51).
-// Si la especificación cambia una tabla de la etapa 0, esta prueba falla hasta que el esquema
+// Conformidad del esquema Prisma con 03-modelo-de-datos.md y 05-enums-y-catalogos.md (#51, #164).
+// Si la especificación cambia una tabla de las etapas 0 o 1, esta prueba falla hasta que el esquema
 // y una migración nueva la sigan.
 
 const modelo = tablasDelModelo();
@@ -26,12 +26,12 @@ const CAMPOS_ADICIONALES: Readonly<Record<string, readonly string[]>> = {
 /** rol_permiso tiene PK compuesta (rol_id, permiso_id) y no lleva id. */
 const SIN_ID = new Set(['rol_permiso']);
 
-describe('Esquema de la etapa 0 frente a 03-modelo-de-datos.md (#51)', () => {
-  it('el esquema tiene exactamente las tablas de la etapa 0', () => {
-    expect([...esquema.tablas.keys()].sort()).toEqual([...TABLAS_ETAPA_0].sort());
+describe('Esquema de las etapas 0 y 1 frente a 03-modelo-de-datos.md (#51, #164)', () => {
+  it('el esquema tiene exactamente las tablas de las etapas 0 y 1', () => {
+    expect([...esquema.tablas.keys()].sort()).toEqual([...TABLAS_MIGRADAS].sort());
   });
 
-  it.each(TABLAS_ETAPA_0)('%s tiene los campos, tipos y nulos de la especificación', (tabla) => {
+  it.each(TABLAS_MIGRADAS)('%s tiene los campos, tipos y nulos de la especificación', (tabla) => {
     const especificada = modelo.get(tabla);
     expect(especificada, `${tabla} no está en 03-modelo-de-datos.md`).toBeDefined();
     if (especificada === undefined) return;
@@ -78,7 +78,7 @@ describe('Enums frente a 05-enums-y-catalogos.md (#51)', () => {
     }
   });
 
-  it('el esquema crea los enums que usan las tablas de la etapa 0, y ninguno más', () => {
+  it('el esquema crea los enums que usan sus tablas, y ninguno más', () => {
     const usados = new Set(
       [...esquema.tablas.values()]
         .flat()

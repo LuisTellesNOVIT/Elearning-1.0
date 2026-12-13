@@ -6,8 +6,10 @@
 // los campos quedan en snake_case, igual que en la base y en la API.
 //
 // Migraciones por etapa: cada etapa agrega sus tablas y sus enums en su propia migración.
-// La primera migración (`20261212000000_etapa_0_cimientos`) crea solo las tablas de la etapa 0:
-// organización e identidad (4.1), integraciones de plataforma y SSO (4.14) y auditoría (4.15).
+// - `20261212000000_etapa_0_cimientos`: organización e identidad (4.1), integraciones de plataforma
+//   y SSO (4.14) y auditoría (4.15).
+// - `20261215000000_etapa_1_aprender` (#164): catálogo y contenido (4.2), matrícula y progreso (4.4) y
+//   banco de preguntas y evaluación (4.5), con su RLS y la FK aseguradora.curso_base_id.
 //
 // Lo que Prisma no expresa va como SQL en la migración y lo verifica
 // `src/esquema.integracion.test.ts`:
@@ -17,21 +19,22 @@
 // - Decisión #116: correo único por (empresa_id, email) entre cuentas con contraseña, con
 //   NULLS NOT DISTINCT para las cuentas sin empresa.
 // - Correos siempre en minúscula (convenciones, sección 2): CHECK en usuario.email.
+// - Etapa 1 (#164): RN-CUR-01 título único por empresa con NULLS NOT DISTINCT; RN-CUR-08 formato del
+//   código (CHECK); RN-BAN-05 enunciado único por banco sin mayúsculas, tildes ni espacios dobles
+//   (índice funcional con normalizar_enunciado); rangos de notas (0–20), porcentajes (0–100),
+//   estrellas (1–5) y letras (A–D) con CHECK; triggers que obligan a que la empresa de la matrícula y
+//   del banco sea la de su curso, y a que el curso base de la aseguradora sea del catálogo general.
 //
-// Pendiente para la migración de la etapa 1 (no se crea aquí porque sus tablas no existen aún):
-// - curso.codigo (RN-CUR-08): índice único parcial (codigo) WHERE empresa_id IS NULL
-//   y único (empresa_id, codigo).
-// - banco_preguntas (RN-BAN-01): único (curso_id).
-// - FK aseguradora.curso_base_id → curso (decisión #16): la columna ya existe sin FK.
-// - Enums corregidos de etapas posteriores (resena_estado, scorm_version, inclusion_estado):
-//   sus valores corregidos están fijados en ENUMS_CORREGIDOS (`src/pruebas/especificacion.ts`).
+// Enums corregidos (#51): resena_estado, scorm_version e inclusion_estado; sus valores están fijados
+// en ENUMS_CORREGIDOS (`src/pruebas/especificacion.ts`).
 //
 // token_acceso (decisión #115) todavía no está en 03-modelo-de-datos.md: sus campos son los de la
 // propuesta A aprobada en #115.
 //
 // Row Level Security (#52): la migración `20261213010000_rls_alcance` crea el rol `novit_app`, las
 // políticas por empresa y aseguradora de todas las tablas y el trigger que anula los tokens
-// pendientes al cambiar usuario.empresa_id. Lo cubre `src/rls.integracion.test.ts`.
+// pendientes al cambiar usuario.empresa_id. La de la etapa 1 agrega las políticas de sus tablas.
+// Lo cubre `src/rls.integracion.test.ts` (y `src/rls-etapa-1.integracion.test.ts`).
 
 generator client {
   provider            = "prisma-client"
@@ -184,16 +187,20 @@ model Aseguradora {
   logo_blanco_url  String?
   color_primario   String            @db.Char(7)
   whatsapp_soporte String?           @db.VarChar(15)
-  /// → curso (decisión #16). La FK se agrega en la migración que crea `curso`.
+  /// → curso del catálogo general (decisión #16). FK de la migración de la etapa 1; un trigger exige
+  /// que el curso sea del catálogo general (empresa_id nulo).
   curso_base_id    String?           @db.Uuid
   estado           AseguradoraEstado
   creado_en        DateTime          @default(now()) @db.Timestamptz(6)
   actualizado_en   DateTime          @default(now()) @updatedAt @db.Timestamptz(6)
 
+  curso_base Curso? @relation("CursoBaseDeAseguradora", fields: [curso_base_id], references: [id], onDelete: Restrict)
+
   empresas      Empresa[]
   usuarios      Usuario[]
   integraciones Integracion[]
 
+  @@index([curso_base_id])
   @@map("aseguradora")
 }
 
@@ -230,6 +237,10 @@ model Empresa {
   conexiones_sso ConexionSso[]
   auditoria      RegistroAuditoria[]
   tokens_acceso  TokenAcceso[]
+  cursos         Curso[]
+  recursos       Recurso[]
+  bancos         BancoPreguntas[]
+  matriculas     Matricula[]
 
   @@index([aseguradora_id])
   @@index([nro_poliza_sctr])
@@ -354,6 +365,10 @@ model Usuario {
   tokens_acceso        TokenAcceso[]          @relation("TokenDelUsuario")
   tokens_emitidos      TokenAcceso[]          @relation("TokenEmitidoPor")
   tokens_por_empresa   TokenAcceso[]          @relation("TokenEmpresaDelUsuario")
+  matriculas           Matricula[]
+  notas_personales     NotaPersonal[]
+  resenas              ResenaCurso[]
+  importaciones_banco  ImportacionBanco[]
 
   // RN-USR-01: en SQL se crea con NULLS NOT DISTINCT.
   @@unique([empresa_id, tipo_documento, nro_documento])
@@ -614,4 +629,680 @@ model RegistroAuditoria {
   @@index([usuario_id])
   @@index([accion])
   @@map("registro_auditoria")
+}
+
+// ---------------------------------------------------------------------------
+// Enums de la etapa 1 (05-enums-y-catalogos.md). Migración 20261215000000_etapa_1_aprender (#164).
+// ---------------------------------------------------------------------------
+
+enum CursoNivel {
+  basico
+  intermedio
+  avanzado
+
+  @@map("curso_nivel")
+}
+
+enum CursoEstado {
+  borrador
+  publicado
+  archivado
+
+  @@map("curso_estado")
+}
+
+/// sesion_vivo queda fuera de esta versión y no aparece en el editor (decisión #18).
+enum LeccionTipo {
+  video
+  pdf
+  presentacion
+  texto
+  scorm
+  enlace
+  sesion_vivo
+
+  @@map("leccion_tipo")
+}
+
+enum RecursoTipo {
+  video
+  pdf
+  imagen
+  scorm
+  otro
+
+  @@map("recurso_tipo")
+}
+
+/// Decisión #19. Los valores de la base son «1.2» y «2004»; Prisma no admite identificadores que
+/// empiecen por número o lleven punto, por eso se mapean.
+enum ScormVersion {
+  v1_2  @map("1.2")
+  v2004 @map("2004")
+
+  @@map("scorm_version")
+}
+
+enum ScormEstado {
+  procesando
+  listo
+  error
+
+  @@map("scorm_estado")
+}
+
+/// autoinscripcion: decisión #20. recertificacion: decisión #25.
+enum MatriculaOrigen {
+  ruta
+  admin
+  autoinscripcion
+  emifast
+  recertificacion
+
+  @@map("matricula_origen")
+}
+
+/// cerrado: baja del trabajador; no se reabre (RN-USR-06, decisión #10).
+enum MatriculaEstado {
+  no_iniciado
+  en_curso
+  completado
+  aprobado
+  desaprobado
+  vencido
+  cerrado
+
+  @@map("matricula_estado")
+}
+
+enum ProgresoEstado {
+  pendiente
+  en_curso
+  completada
+
+  @@map("progreso_estado")
+}
+
+/// Corregido (#51): el documento trae «oculta (moderación)»; el valor es `oculta`.
+enum ResenaEstado {
+  publicada
+  oculta
+
+  @@map("resena_estado")
+}
+
+enum PreguntaTipo {
+  unica
+  multiple
+  verdadero_falso
+
+  @@map("pregunta_tipo")
+}
+
+enum Dificultad {
+  facil
+  media
+  dificil
+
+  @@map("dificultad")
+}
+
+enum PreguntaOrigen {
+  manual
+  importacion
+
+  @@map("pregunta_origen")
+}
+
+enum ImportacionEstado {
+  validando
+  lista
+  importada
+  fallida
+  cancelada
+
+  @@map("importacion_estado")
+}
+
+enum PoliticaRepetidas {
+  omitir
+  reemplazar
+
+  @@map("politica_repetidas")
+}
+
+enum FilaEstado {
+  valida
+  repetida
+  error
+
+  @@map("fila_estado")
+}
+
+/// enviado y expirado consumen intento; anulado no (RN-EVA-05, decisión #22).
+enum IntentoEstado {
+  en_curso
+  enviado
+  expirado
+  anulado
+
+  @@map("intento_estado")
+}
+
+// ---------------------------------------------------------------------------
+// 4.2 Catálogo y contenido
+// ---------------------------------------------------------------------------
+
+/// Temática del curso: Seguridad, Salud, Emergencias, Cumplimiento. Catálogo de NOVIT: se lee con
+/// cualquier contexto y solo lo modifica el superadmin (RLS).
+model Categoria {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  nombre         String   @unique @db.VarChar(60)
+  orden          Int      @db.SmallInt
+  creado_en      DateTime @default(now()) @db.Timestamptz(6)
+  actualizado_en DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  cursos Curso[]
+
+  @@map("categoria")
+}
+
+/// Unidad de capacitación con evaluación final y certificado. Borrado lógico. empresa_id nulo = curso
+/// del catálogo general: lo lee cualquier empresa y solo lo escribe el superadmin (decisión #21).
+model Curso {
+  id             String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  empresa_id     String?     @db.Uuid
+  categoria_id   String      @db.Uuid
+  /// RN-CUR-08, decisión #15: 2 a 6 caracteres A-Z0-9 (CHECK en SQL). Único parcial en el catálogo
+  /// general y único (empresa_id, codigo) en cada empresa.
+  codigo         String      @db.VarChar(6)
+  /// RN-CUR-01: único por empresa; en SQL con NULLS NOT DISTINCT (el catálogo general tampoco repite).
+  titulo         String      @db.VarChar(120)
+  descripcion    String
+  /// Foto real 16:9 (RN-CUR-03).
+  portada_url    String
+  /// Suma de lecciones; recalculada al publicar.
+  duracion_min   Int         @db.SmallInt
+  nivel          CursoNivel
+  obligatorio    Boolean
+  alto_riesgo    Boolean
+  estado         CursoEstado
+  /// RN-CUR-05, decisión #23.
+  version        Int         @default(1) @db.SmallInt
+  publicado_en   DateTime?   @db.Timestamptz(6)
+  creado_en      DateTime    @default(now()) @db.Timestamptz(6)
+  actualizado_en DateTime    @default(now()) @updatedAt @db.Timestamptz(6)
+  eliminado_en   DateTime?   @db.Timestamptz(6)
+
+  empresa   Empresa?  @relation(fields: [empresa_id], references: [id], onDelete: Restrict)
+  categoria Categoria @relation(fields: [categoria_id], references: [id], onDelete: Restrict)
+
+  modulos               Modulo[]
+  matriculas            Matricula[]
+  resenas               ResenaCurso[]
+  banco                 BancoPreguntas?
+  evaluacion            Evaluacion?
+  aseguradoras_con_base Aseguradora[]   @relation("CursoBaseDeAseguradora")
+
+  @@unique([codigo], map: "curso_codigo_key", where: raw("empresa_id IS NULL"))
+  @@unique([empresa_id, codigo])
+  @@unique([empresa_id, titulo])
+  @@index([categoria_id])
+  @@index([estado])
+  @@map("curso")
+}
+
+/// Agrupa lecciones dentro de un curso. El orden es único dentro del curso.
+model Modulo {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  curso_id       String   @db.Uuid
+  titulo         String   @db.VarChar(120)
+  orden          Int      @db.SmallInt
+  creado_en      DateTime @default(now()) @db.Timestamptz(6)
+  actualizado_en DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  curso     Curso     @relation(fields: [curso_id], references: [id], onDelete: Restrict)
+  lecciones Leccion[]
+
+  @@unique([curso_id, orden])
+  @@map("modulo")
+}
+
+/// Unidad mínima de contenido.
+model Leccion {
+  id              String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  modulo_id       String      @db.Uuid
+  titulo          String      @db.VarChar(120)
+  tipo            LeccionTipo
+  duracion_min    Int         @db.SmallInt
+  orden           Int         @db.SmallInt
+  /// → recurso principal (video, pdf, presentacion, scorm).
+  recurso_id      String?     @db.Uuid
+  /// Solo tipo texto: HTML saneado, hasta 50,000 caracteres (RN-CUR-09, decisión #17).
+  contenido_texto String?
+  /// Solo tipo enlace: https obligatorio (RN-CUR-09, decisión #17).
+  url             String?
+  /// RN-PRO-07
+  permite_offline Boolean
+  /// RN-CUR-05, decisión #23.
+  hash_contenido  String      @db.Char(64)
+  creado_en       DateTime    @default(now()) @db.Timestamptz(6)
+  actualizado_en  DateTime    @default(now()) @updatedAt @db.Timestamptz(6)
+
+  modulo  Modulo   @relation(fields: [modulo_id], references: [id], onDelete: Restrict)
+  recurso Recurso? @relation(fields: [recurso_id], references: [id], onDelete: Restrict)
+
+  materiales       LeccionMaterial[]
+  progresos        ProgresoLeccion[]
+  ejecuciones      ScormEjecucion[]
+  notas_personales NotaPersonal[]
+
+  @@index([modulo_id, orden])
+  @@index([recurso_id])
+  @@map("leccion")
+}
+
+/// Imágenes, archivos y PDF de apoyo de una lección (RN-CUR-09, decisión #17). Orden único en la lección.
+model LeccionMaterial {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  leccion_id     String   @db.Uuid
+  recurso_id     String   @db.Uuid
+  orden          Int      @db.SmallInt
+  nombre         String   @db.VarChar(200)
+  creado_en      DateTime @default(now()) @db.Timestamptz(6)
+  actualizado_en DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  leccion Leccion @relation(fields: [leccion_id], references: [id], onDelete: Restrict)
+  recurso Recurso @relation(fields: [recurso_id], references: [id], onDelete: Restrict)
+
+  @@unique([leccion_id, orden])
+  @@index([recurso_id])
+  @@map("leccion_material")
+}
+
+/// Archivo del almacenamiento privado. empresa_id nulo = recurso del catálogo general.
+model Recurso {
+  id             String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  empresa_id     String?     @db.Uuid
+  tipo           RecursoTipo
+  s3_key         String      @unique
+  nombre         String      @db.VarChar(200)
+  mime           String      @db.VarChar(100)
+  /// Límite por tipo (RN-CUR-06).
+  bytes          BigInt
+  /// Solo video.
+  duracion_seg   Int?
+  creado_en      DateTime    @default(now()) @db.Timestamptz(6)
+  actualizado_en DateTime    @default(now()) @updatedAt @db.Timestamptz(6)
+
+  empresa Empresa? @relation(fields: [empresa_id], references: [id], onDelete: Restrict)
+
+  lecciones  Leccion[]
+  materiales LeccionMaterial[]
+  subtitulos Subtitulo[]
+  paquetes   PaqueteScorm[]
+
+  @@index([empresa_id])
+  @@map("recurso")
+}
+
+/// Pista WebVTT y transcripción de un video.
+model Subtitulo {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  recurso_id     String   @db.Uuid
+  idioma         Idioma
+  vtt_key        String
+  transcripcion  String?
+  creado_en      DateTime @default(now()) @db.Timestamptz(6)
+  actualizado_en DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  recurso Recurso @relation(fields: [recurso_id], references: [id], onDelete: Restrict)
+
+  @@index([recurso_id])
+  @@map("subtitulo")
+}
+
+/// SCORM 1.2 / 2004 subido como ZIP (RN-CUR-10, decisión #19).
+model PaqueteScorm {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  recurso_id     String       @db.Uuid
+  version_scorm  ScormVersion
+  punto_entrada  String
+  estado         ScormEstado
+  error          String?
+  creado_en      DateTime     @default(now()) @db.Timestamptz(6)
+  actualizado_en DateTime     @default(now()) @updatedAt @db.Timestamptz(6)
+
+  recurso Recurso @relation(fields: [recurso_id], references: [id], onDelete: Restrict)
+
+  @@index([recurso_id])
+  @@map("paquete_scorm")
+}
+
+// ---------------------------------------------------------------------------
+// 4.4 Matrícula y progreso
+// ---------------------------------------------------------------------------
+
+/// Relación trabajador–curso. RN-PRO-01: como máximo una matrícula abierta por trabajador y curso
+/// (índice único parcial; aprobado, vencido y cerrado quedan fuera, decisiones #25 y #10).
+/// empresa_id es siempre la del usuario (FK compuesta) y el curso es del catálogo general o de esa
+/// empresa (trigger `matricula_curso_de_la_empresa`).
+model Matricula {
+  id              String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  empresa_id      String          @db.Uuid
+  usuario_id      String          @db.Uuid
+  curso_id        String          @db.Uuid
+  /// autoinscripcion: RN-PRO-10, decisión #20.
+  origen          MatriculaOrigen
+  estado          MatriculaEstado
+  /// 0–100 (RN-PRO-03).
+  avance_pct      Decimal         @default(0) @db.Decimal(5, 2)
+  fecha_limite    DateTime?       @db.Date
+  /// Copia al crear la matrícula (RN-EVA-04, decisión #21).
+  nota_minima     Decimal         @db.Decimal(4, 1)
+  /// RN-CUR-05, decisión #23.
+  version_curso   Int             @db.SmallInt
+  iniciado_en     DateTime?       @db.Timestamptz(6)
+  /// Todas las lecciones vistas.
+  completado_en   DateTime?       @db.Timestamptz(6)
+  /// Mejor nota de la evaluación final (RN-EVA-08).
+  nota_final      Decimal?        @db.Decimal(4, 1)
+  intentos_usados Int             @default(0) @db.SmallInt
+  creado_en       DateTime        @default(now()) @db.Timestamptz(6)
+  actualizado_en  DateTime        @default(now()) @updatedAt @db.Timestamptz(6)
+
+  empresa Empresa @relation(fields: [empresa_id], references: [id], onDelete: Restrict)
+  /// FK compuesta: el usuario es de la empresa de la matrícula.
+  usuario Usuario @relation(fields: [usuario_id, empresa_id], references: [id, empresa_id], onDelete: Restrict, onUpdate: Restrict, map: "matricula_usuario_id_empresa_id_fkey")
+  curso   Curso   @relation(fields: [curso_id], references: [id], onDelete: Restrict)
+
+  progresos   ProgresoLeccion[]
+  ejecuciones ScormEjecucion[]
+  intentos    Intento[]
+
+  // RN-PRO-01. Es «estado IN ('no_iniciado', 'en_curso', 'completado', 'desaprobado')» escrito como lo
+  // guarda PostgreSQL, para que `migrate:verificar` no vea diferencias.
+  @@unique([usuario_id, curso_id], map: "matricula_usuario_id_curso_id_abierta_key", where: raw("(estado = ANY (ARRAY['no_iniciado'::matricula_estado, 'en_curso'::matricula_estado, 'completado'::matricula_estado, 'desaprobado'::matricula_estado]))"))
+  @@index([usuario_id, curso_id])
+  @@index([empresa_id])
+  @@index([curso_id])
+  @@index([estado])
+  @@map("matricula")
+}
+
+/// Avance por lección. UQ (matricula_id, leccion_id).
+model ProgresoLeccion {
+  id             String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  matricula_id   String         @db.Uuid
+  leccion_id     String         @db.Uuid
+  estado         ProgresoEstado
+  /// Último segundo visto del video (reanudar).
+  posicion_seg   Int            @default(0)
+  /// Se completa al 90 % (RN-PRO-02).
+  pct_visto      Decimal        @default(0) @db.Decimal(5, 2)
+  /// En lecciones de tipo enlace registra cuándo lo abrió (RN-PRO-02, decisión #18).
+  completada_en  DateTime?      @db.Timestamptz(6)
+  creado_en      DateTime       @default(now()) @db.Timestamptz(6)
+  actualizado_en DateTime       @default(now()) @updatedAt @db.Timestamptz(6)
+
+  matricula Matricula @relation(fields: [matricula_id], references: [id], onDelete: Restrict)
+  leccion   Leccion   @relation(fields: [leccion_id], references: [id], onDelete: Restrict)
+
+  @@unique([matricula_id, leccion_id])
+  @@index([leccion_id])
+  @@map("progreso_leccion")
+}
+
+/// Estado del paquete SCORM para retomarlo. El puntaje interno es solo informativo (RN-CUR-10,
+/// decisión #19). UQ (matricula_id, leccion_id).
+model ScormEjecucion {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  matricula_id      String   @db.Uuid
+  leccion_id        String   @db.Uuid
+  lesson_location   String?
+  suspend_data      String?
+  /// Decide si la lección se completa (RN-PRO-02).
+  completion_status String?  @db.VarChar(20)
+  success_status    String?  @db.VarChar(20)
+  score_raw         Decimal? @db.Decimal(7, 2)
+  total_time        String?  @db.VarChar(30)
+  creado_en         DateTime @default(now()) @db.Timestamptz(6)
+  /// Último guardado del paquete.
+  actualizado_en    DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  matricula Matricula @relation(fields: [matricula_id], references: [id], onDelete: Restrict)
+  leccion   Leccion   @relation(fields: [leccion_id], references: [id], onDelete: Restrict)
+
+  @@unique([matricula_id, leccion_id])
+  @@index([leccion_id])
+  @@map("scorm_ejecucion")
+}
+
+/// Apuntes privados del trabajador: la RLS los muestra solo a su autor (y al contexto del sistema).
+model NotaPersonal {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  usuario_id     String   @db.Uuid
+  leccion_id     String   @db.Uuid
+  /// Nulo = nota general de la lección.
+  segundo        Int?
+  texto          String   @db.VarChar(1000)
+  creado_en      DateTime @default(now()) @db.Timestamptz(6)
+  actualizado_en DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  usuario Usuario @relation(fields: [usuario_id], references: [id], onDelete: Restrict)
+  leccion Leccion @relation(fields: [leccion_id], references: [id], onDelete: Restrict)
+
+  @@index([usuario_id, leccion_id])
+  @@index([leccion_id])
+  @@map("nota_personal")
+}
+
+/// Valoración del curso: 1 por trabajador y curso (RN-PRO-09), estrellas 1–5 (CHECK en SQL).
+model ResenaCurso {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  usuario_id     String       @db.Uuid
+  curso_id       String       @db.Uuid
+  estrellas      Int          @db.SmallInt
+  comentario     String?      @db.VarChar(600)
+  estado         ResenaEstado
+  creado_en      DateTime     @default(now()) @db.Timestamptz(6)
+  actualizado_en DateTime     @default(now()) @updatedAt @db.Timestamptz(6)
+
+  usuario Usuario @relation(fields: [usuario_id], references: [id], onDelete: Restrict)
+  curso   Curso   @relation(fields: [curso_id], references: [id], onDelete: Restrict)
+
+  @@unique([usuario_id, curso_id])
+  @@index([curso_id])
+  @@map("resena_curso")
+}
+
+// ---------------------------------------------------------------------------
+// 4.5 Banco de preguntas y evaluación
+// ---------------------------------------------------------------------------
+
+/// Un solo banco por curso (RN-BAN-01, decisión #21). empresa_id es la de su curso: nulo en el
+/// catálogo general (trigger `banco_preguntas_empresa_del_curso`).
+model BancoPreguntas {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  empresa_id     String?  @db.Uuid
+  curso_id       String   @unique @db.Uuid
+  /// Por defecto el título del curso.
+  nombre         String   @db.VarChar(120)
+  creado_en      DateTime @default(now()) @db.Timestamptz(6)
+  actualizado_en DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  empresa Empresa? @relation(fields: [empresa_id], references: [id], onDelete: Restrict)
+  curso   Curso    @relation(fields: [curso_id], references: [id], onDelete: Restrict)
+
+  preguntas     Pregunta[]
+  importaciones ImportacionBanco[]
+  evaluaciones  Evaluacion[]
+
+  // Destino de la FK compuesta de evaluacion: la evaluación usa el banco de su propio curso (RN-BAN-01).
+  @@unique([id, curso_id])
+  @@index([empresa_id])
+  @@map("banco_preguntas")
+}
+
+/// Pregunta reutilizable del banco. Borrado lógico. RN-BAN-05: enunciado único en el banco sin
+/// mayúsculas, tildes ni espacios dobles, entre las no eliminadas (índice funcional en SQL).
+model Pregunta {
+  id                String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  banco_id          String         @db.Uuid
+  tipo              PreguntaTipo
+  dificultad        Dificultad
+  enunciado         String         @db.VarChar(500)
+  retroalimentacion String?        @db.VarChar(500)
+  origen            PreguntaOrigen
+  importacion_id    String?        @db.Uuid
+  creado_en         DateTime       @default(now()) @db.Timestamptz(6)
+  actualizado_en    DateTime       @default(now()) @updatedAt @db.Timestamptz(6)
+  eliminado_en      DateTime?      @db.Timestamptz(6)
+
+  banco       BancoPreguntas    @relation(fields: [banco_id], references: [id], onDelete: Restrict)
+  importacion ImportacionBanco? @relation(fields: [importacion_id], references: [id], onDelete: Restrict)
+
+  alternativas Alternativa[]
+  respuestas   RespuestaIntento[]
+
+  @@index([banco_id])
+  @@index([importacion_id])
+  @@map("pregunta")
+}
+
+/// Opción de respuesta: 3–4 por pregunta, 2 fijas en V/F (RN-BAN-03). Letra A–D única en la pregunta.
+model Alternativa {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  pregunta_id    String   @db.Uuid
+  letra          String   @db.Char(1)
+  texto          String   @db.VarChar(250)
+  es_correcta    Boolean
+  creado_en      DateTime @default(now()) @db.Timestamptz(6)
+  actualizado_en DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  pregunta Pregunta @relation(fields: [pregunta_id], references: [id], onDelete: Restrict)
+
+  @@unique([pregunta_id, letra])
+  @@map("alternativa")
+}
+
+/// Carga de preguntas con la plantilla .xlsx oficial.
+model ImportacionBanco {
+  id                 String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  banco_id           String            @db.Uuid
+  /// Quién importó.
+  usuario_id         String            @db.Uuid
+  archivo_key        String
+  estado             ImportacionEstado
+  filas_total        Int               @default(0)
+  filas_validas      Int               @default(0)
+  filas_error        Int               @default(0)
+  filas_repetidas    Int               @default(0)
+  politica_repetidas PoliticaRepetidas
+  creado_en          DateTime          @default(now()) @db.Timestamptz(6)
+  actualizado_en     DateTime          @default(now()) @updatedAt @db.Timestamptz(6)
+
+  banco   BancoPreguntas @relation(fields: [banco_id], references: [id], onDelete: Restrict)
+  usuario Usuario        @relation(fields: [usuario_id], references: [id], onDelete: Restrict)
+
+  filas     ImportacionFila[]
+  preguntas Pregunta[]
+
+  @@index([banco_id])
+  @@index([usuario_id])
+  @@map("importacion_banco")
+}
+
+/// Resultado de validar cada fila del Excel (RN-BAN-10). Fila única en la importación.
+model ImportacionFila {
+  id             String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  importacion_id String     @db.Uuid
+  /// Fila del Excel (desde 2).
+  nro_fila       Int
+  datos          Json       @db.JsonB
+  estado         FilaEstado
+  /// [{columna, codigo, mensaje}] (RN-BAN-10).
+  errores        Json?      @db.JsonB
+  creado_en      DateTime   @default(now()) @db.Timestamptz(6)
+  actualizado_en DateTime   @default(now()) @updatedAt @db.Timestamptz(6)
+
+  importacion ImportacionBanco @relation(fields: [importacion_id], references: [id], onDelete: Restrict)
+
+  @@unique([importacion_id, nro_fila])
+  @@map("importacion_fila")
+}
+
+/// Configuración del examen final: una por curso. Usa el banco de su propio curso (FK compuesta,
+/// RN-BAN-01). La de un curso del catálogo general solo la edita el superadmin (decisión #21).
+model Evaluacion {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  curso_id           String   @unique @db.Uuid
+  banco_id           String   @db.Uuid
+  /// RN-EVA-01
+  cantidad_sorteo    Int      @db.SmallInt
+  /// Solo se usa en cursos propios; se copia en matricula.nota_minima (decisión #21).
+  nota_minima        Decimal  @default(14.0) @db.Decimal(4, 1)
+  /// RN-EVA-05
+  intentos_max       Int      @default(3) @db.SmallInt
+  espera_horas       Int      @default(24) @db.SmallInt
+  /// Nulo = sin límite.
+  tiempo_limite_min  Int?     @db.SmallInt
+  mostrar_respuestas Boolean
+  creado_en          DateTime @default(now()) @db.Timestamptz(6)
+  actualizado_en     DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  curso Curso          @relation(fields: [curso_id], references: [id], onDelete: Restrict)
+  banco BancoPreguntas @relation(fields: [banco_id, curso_id], references: [id, curso_id], onDelete: Restrict, onUpdate: Restrict, map: "evaluacion_banco_id_curso_id_fkey")
+
+  intentos Intento[]
+
+  @@index([banco_id])
+  @@map("evaluacion")
+}
+
+/// Rendición de la evaluación por un trabajador.
+model Intento {
+  id                  String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  evaluacion_id       String        @db.Uuid
+  matricula_id        String        @db.Uuid
+  /// 1..intentos_max.
+  nro                 Int           @db.SmallInt
+  /// Ids y orden de preguntas y alternativas (RN-EVA-02).
+  preguntas_sorteadas Json          @db.JsonB
+  estado              IntentoEstado
+  iniciado_en         DateTime      @db.Timestamptz(6)
+  enviado_en          DateTime?     @db.Timestamptz(6)
+  /// 0–20 (RN-EVA-03).
+  nota                Decimal?      @db.Decimal(4, 1)
+  aprobado            Boolean?
+  creado_en           DateTime      @default(now()) @db.Timestamptz(6)
+  actualizado_en      DateTime      @default(now()) @updatedAt @db.Timestamptz(6)
+
+  evaluacion Evaluacion @relation(fields: [evaluacion_id], references: [id], onDelete: Restrict)
+  matricula  Matricula  @relation(fields: [matricula_id], references: [id], onDelete: Restrict)
+
+  respuestas RespuestaIntento[]
+
+  @@index([matricula_id, nro])
+  @@index([evaluacion_id])
+  @@map("intento")
+}
+
+/// Respuesta a una pregunta del intento. Una por pregunta en cada intento.
+model RespuestaIntento {
+  id                    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  intento_id            String   @db.Uuid
+  pregunta_id           String   @db.Uuid
+  alternativas_marcadas String[] @db.Uuid
+  /// Múltiple: correcta solo si marca exactamente las correctas (RN-EVA-03).
+  correcta              Boolean
+  creado_en             DateTime @default(now()) @db.Timestamptz(6)
+  actualizado_en        DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  intento  Intento  @relation(fields: [intento_id], references: [id], onDelete: Restrict)
+  pregunta Pregunta @relation(fields: [pregunta_id], references: [id], onDelete: Restrict)
+
+  @@unique([intento_id, pregunta_id])
+  @@index([pregunta_id])
+  @@map("respuesta_intento")
 }

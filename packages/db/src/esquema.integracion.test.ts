@@ -4,7 +4,7 @@ import {
   esquemaPrisma,
   matrizDePermisos,
   PERMISOS_PENDIENTES_DE_MIGRACION,
-  TABLAS_ETAPA_0,
+  TABLAS_MIGRADAS,
 } from './pruebas/especificacion.js';
 
 // Esquema real tras `prisma migrate deploy` en PostgreSQL 18 (#51). La CI aplica las migraciones
@@ -65,12 +65,12 @@ describe('Esquema de la etapa 0 en PostgreSQL 18 (#51)', () => {
     expect(detalle).toMatch(patron);
   }
 
-  it('las migraciones crearon exactamente las tablas de la etapa 0', async () => {
+  it('las migraciones crearon exactamente las tablas de las etapas 0 y 1 (#164)', async () => {
     const filas = await cliente.$queryRaw<{ tabla: string }[]>`
       SELECT table_name::text AS tabla FROM information_schema.tables
       WHERE table_schema = 'public' AND table_type = 'BASE TABLE' AND table_name <> '_prisma_migrations'
       ORDER BY 1`;
-    expect(filas.map((f) => f.tabla)).toEqual([...TABLAS_ETAPA_0].sort());
+    expect(filas.map((f) => f.tabla)).toEqual([...TABLAS_MIGRADAS].sort());
   });
 
   it('los enums de la base tienen los valores del esquema, con empresa_origen corregido', async () => {
