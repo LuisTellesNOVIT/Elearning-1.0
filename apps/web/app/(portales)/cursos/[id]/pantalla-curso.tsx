@@ -177,6 +177,18 @@ function DetalleCurso({ id }: { id: string }) {
                     Continuar curso
                   </Link>
                 ) : null}
+                {/* HU-T06 (#66): la evaluación final; la pantalla dice si aún no puede rendirla
+                    (RN-PRO-05, RN-EVA-05). */}
+                <Link
+                  href={`/cursos/${curso.id}/evaluacion`}
+                  className={`fs-boton ${
+                    m.estado === 'completado' ? 'fs-boton--primario' : 'fs-boton--secundario'
+                  }`}
+                >
+                  {m.estado === 'aprobado' || m.estado === 'vencido'
+                    ? 'Ver evaluación'
+                    : 'Rendir evaluación'}
+                </Link>
                 {curso.puede_resenar ? (
                   <Boton
                     variante="secundario"

@@ -127,4 +127,15 @@ describe('ColasMemoria (cola local)', () => {
     expect(procesador).toHaveBeenCalledTimes(1);
     colas.detener();
   });
+
+  it('esperarVacia no espera la siguiente ejecución de una tarea periódica (#66)', async () => {
+    const colas = new ColasMemoria();
+    const procesador = vi.fn(() => Promise.resolve());
+    colas.registrarProcesador('periodica', procesador);
+    await colas.encolar('periodica', {}, { retrasoSegundos: 60, periodica: true });
+    await colas.encolar('periodica', {});
+    await colas.esperarVacia();
+    expect(procesador).toHaveBeenCalledTimes(1);
+    colas.detener();
+  });
 });

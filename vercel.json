@@ -145,6 +145,24 @@
           ]
         }
       }
+    },
+    "cola-evaluacion-cierre": {
+      "root": "apps/api/",
+      "framework": "nestjs",
+      "buildCommand": "pnpm --workspace-root exec turbo run build --filter=@novit/api --filter=@novit/db && pnpm --filter @novit/api run empaquetar:vercel --si-falta",
+      "outputDirectory": "salida-colas/evaluacion-cierre",
+      "functions": {
+        "**/index.js": {
+          "experimentalTriggers": [
+            {
+              "type": "queue/v2beta",
+              "topic": "evaluacion-cierre",
+              "retryAfterSeconds": 120,
+              "maxDeliveries": 3
+            }
+          ]
+        }
+      }
     }
   },
   "schedules": {
@@ -152,6 +170,11 @@
       "schedule": "0 3 * * *",
       "timezone": "America/Lima",
       "topic": "auditoria-depuracion"
+    },
+    "evaluacion-cierre": {
+      "schedule": "*/15 * * * *",
+      "timezone": "America/Lima",
+      "topic": "evaluacion-cierre"
     }
   },
   "rewrites": [

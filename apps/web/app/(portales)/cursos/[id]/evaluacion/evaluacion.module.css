@@ -1,0 +1,325 @@
+/* Evaluación final del trabajador (HU-T06, #66). Colores de la marca en variables (@novit/ui). */
+.pantalla {
+  display: grid;
+  gap: 16px;
+  max-width: 760px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.tarjeta {
+  display: grid;
+  gap: 16px;
+  padding: 24px;
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: 16px;
+}
+
+.tarjeta h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.icono {
+  font-size: 2.5rem;
+}
+
+.texto {
+  margin: 0;
+  color: var(--color-texto-secundario);
+}
+
+/* ── Introducción ── */
+.datos {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.datos div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+  padding: 12px;
+  background: var(--color-fondo);
+  border-radius: 12px;
+  text-align: center;
+}
+
+.datos dt {
+  color: var(--color-texto-secundario);
+  font-size: 0.8125rem;
+}
+
+.datos dd {
+  margin: 0;
+  color: var(--color-texto);
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+/* ── Pregunta ── */
+.encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--color-texto-secundario);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.reloj {
+  color: var(--color-texto);
+  font-variant-numeric: tabular-nums;
+}
+
+.pregunta {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.pregunta legend {
+  display: grid;
+  gap: 6px;
+  padding: 0;
+  margin-bottom: 14px;
+}
+
+.tipo {
+  color: var(--color-primario-oscuro);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.enunciado {
+  color: var(--color-texto);
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.opciones {
+  display: grid;
+  gap: 10px;
+}
+
+.opcion,
+.opcionMarcada {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 12px 16px;
+  border: 1.5px solid var(--color-borde-control);
+  border-radius: 12px;
+  background: var(--color-superficie);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.opcionMarcada {
+  border: 2px solid var(--color-primario);
+  background: var(--color-fondo-resaltado);
+}
+
+.opcion input,
+.opcionMarcada input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--color-primario);
+}
+
+.opcion:focus-within,
+.opcionMarcada:focus-within {
+  outline: 3px solid var(--color-foco);
+  outline-offset: 2px;
+}
+
+.guardado {
+  min-height: 1.25em;
+  margin: 0;
+  color: var(--color-texto-secundario);
+  font-size: 0.8125rem;
+}
+
+.navegacion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.puntos {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.punto,
+.puntoHecho,
+.puntoActual {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+.punto::after,
+.puntoHecho::after,
+.puntoActual::after {
+  position: absolute;
+  inset: 7px;
+  border-radius: 50%;
+  background: var(--color-borde);
+  content: '';
+}
+
+.puntoHecho::after {
+  background: var(--color-primario);
+  opacity: 0.5;
+}
+
+.puntoActual::after {
+  background: var(--color-primario);
+}
+
+.punto:focus-visible,
+.puntoHecho:focus-visible,
+.puntoActual:focus-visible {
+  outline: 3px solid var(--color-foco);
+  outline-offset: 0;
+  border-radius: 50%;
+}
+
+.enviar {
+  background: var(--color-exito-texto);
+  border-color: var(--color-exito-texto);
+}
+
+.confirmar {
+  background: var(--color-advertencia-fondo);
+  color: var(--color-advertencia-texto);
+  border-color: var(--color-advertencia-texto);
+}
+
+/* ── Resultado ── */
+.notaAprobada,
+.notaDesaprobada {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 112px;
+  height: 112px;
+  margin: 0 auto;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 1.75rem;
+  font-weight: 800;
+}
+
+.notaAprobada {
+  background: var(--color-exito-texto);
+}
+
+.notaDesaprobada {
+  background: var(--color-error-texto);
+}
+
+.sobre {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.tarjeta:has(.notaAprobada) h2,
+.tarjeta:has(.notaDesaprobada) h2 {
+  text-align: center;
+}
+
+.retro {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bien,
+.mal {
+  display: grid;
+  gap: 4px;
+  padding: 12px 16px;
+  border-radius: 10px;
+}
+
+.bien {
+  background: var(--color-exito-fondo);
+}
+
+.mal {
+  background: var(--color-error-fondo, #fdeaeb);
+}
+
+.bien p,
+.mal p {
+  margin: 0;
+}
+
+.retroPregunta {
+  font-weight: 700;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+@media (max-width: 640px) {
+  .tarjeta {
+    padding: 16px;
+  }
+
+  .datos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .navegacion {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .puntos {
+    grid-column: 1 / -1;
+    order: -1;
+  }
+
+  .navegacion > :last-child:only-child,
+  .acciones > * {
+    width: 100%;
+  }
+}

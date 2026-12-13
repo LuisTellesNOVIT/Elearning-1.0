@@ -201,6 +201,10 @@ function EditorCurso({ id }: { id: string }) {
             <dd>
               <Link href={`/admin/cursos/${curso.id}/evaluacion`}>Configurar evaluación →</Link>
             </dd>
+            <dt>Matriculados</dt>
+            <dd>
+              <Link href={`/admin/cursos/${curso.id}/matriculados`}>Ver matriculados →</Link>
+            </dd>
           </dl>
         </Tarjeta>
       </div>

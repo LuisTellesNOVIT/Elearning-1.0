@@ -1,0 +1,158 @@
+/* Matriculados del curso (HU-T06, #66; P-82). Colores de la marca en variables (@novit/ui). */
+.pantalla {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  max-width: 1180px;
+  min-width: 0;
+}
+
+.pantalla p {
+  margin: 0;
+}
+
+.titulo {
+  margin: 0 0 4px;
+  font-size: 1.25rem;
+}
+
+.ayuda,
+.secundario {
+  color: var(--color-texto-secundario);
+  font-size: 0.875rem;
+}
+
+.secundario {
+  display: block;
+  font-size: 0.8125rem;
+}
+
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.busqueda {
+  display: grid;
+  gap: 6px;
+  max-width: 420px;
+}
+
+.tablaContenedor {
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.tabla {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  font-size: 0.875rem;
+}
+
+.tabla th {
+  padding: 10px 14px;
+  text-align: left;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  color: var(--color-texto-secundario);
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.tabla td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--color-borde);
+  vertical-align: middle;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.paginacion {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.dialogo {
+  width: min(480px, calc(100vw - 24px));
+  max-height: calc(100vh - 24px);
+  padding: 24px;
+  border: none;
+  border-radius: 16px;
+  box-shadow: 0 20px 50px rgb(0 0 0 / 25%);
+  color: var(--color-texto);
+}
+
+.dialogo::backdrop {
+  background: rgb(16 42 67 / 45%);
+}
+
+.dialogo form {
+  display: grid;
+  gap: 14px;
+}
+
+.dialogo h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.dialogo p {
+  margin: 0;
+}
+
+.dialogoAcciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+@media (max-width: 720px) {
+  .tabla thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .tabla,
+  .tabla tbody,
+  .tabla tr,
+  .tabla td {
+    display: block;
+  }
+
+  .tabla tr {
+    border-bottom: 1px solid var(--color-borde);
+  }
+
+  .tabla td {
+    padding: 6px 14px;
+    border: none;
+  }
+
+  .tabla td[data-etiqueta]::before {
+    display: block;
+    color: var(--color-texto-secundario);
+    font-size: 0.75rem;
+    content: attr(data-etiqueta);
+  }
+
+  .acciones {
+    justify-content: flex-start;
+    padding-bottom: 12px !important;
+  }
+}

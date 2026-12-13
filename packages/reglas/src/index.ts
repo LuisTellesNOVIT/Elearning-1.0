@@ -31,4 +31,5 @@ export * from './matricula/index.js';
 export * from './resena/index.js';
 export * from './cursos-gestion/index.js';
 export * from './evaluacion/evaluacion.js';
+export * from './evaluacion/intento.js';
 export * from './progreso/index.js';

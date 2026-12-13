@@ -8,6 +8,11 @@ export interface OpcionesEncolado {
   claveIdempotencia?: string;
   /** Retrasa la primera entrega. */
   retrasoSegundos?: number;
+  /**
+   * Siguiente ejecución de una tarea periódica que se reprograma sola (cola en memoria). Las
+   * pruebas no la esperan al vaciar la cola: siempre hay una programada (#66).
+   */
+  periodica?: boolean;
 }
 
 export interface MetadatosTrabajo {

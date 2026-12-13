@@ -220,7 +220,7 @@ export interface RespuestaApi {
 export type Galleta = Record<string, string>;
 
 export async function api(
-  metodo: 'GET' | 'POST' | 'PUT' | 'DELETE',
+  metodo: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   ruta: string,
   opciones: { token?: string; cuerpo?: unknown; galleta?: Galleta } = {},
 ): Promise<RespuestaApi> {

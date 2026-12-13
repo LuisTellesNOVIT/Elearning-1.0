@@ -3,14 +3,15 @@
  * de evaluación», y la parte de CP-EVA-13 que es de esta historia (la nota mínima se copia en la
  * matrícula al crearla, RN-EVA-04). María Fuentes y los trabajadores ingresan con el login real (#139).
  *
- * CP-EVA-13 sigue pendiente: «Juan y Norma obtienen 15.0», «Juan aprueba» y «Norma no aprueba»
- * necesitan la calificación de HU-T06 (#66). La nota mínima de la empresa no tiene endpoint en la
- * etapa 1 (PATCH /empresas/{id} llega con HU-A13): el paso la cambia en la base (P-91 #176).
+ * HU-T06 (#66) agrega rendir la evaluación: CP-PRO-03, CP-EVA-01 a 08, 10 a 16 (cierra CP-EVA-13 con
+ * la calificación) y CP-BAN-13. La nota mínima de la empresa no tiene endpoint en la etapa 1
+ * (PATCH /empresas/{id} llega con HU-A13): el paso la cambia en la base (P-91 #176).
  */
 import { type APIRequestContext, expect, type Page } from '@playwright/test';
 import { type Andina, bd, CLAVE_E2E, correoUnico, crearAndina, crearUsuario } from '../datos.js';
 import { api as llamar, iniciarSesionEnNavegador, tokenDe, URL_API } from '../datos-acceso.js';
 import { type CursoConBanco, crearCursoConBanco, preguntasNumeradas } from '../datos-banco.js';
+import { enviar, iniciar, type IntentoVisto, responder } from '../datos-evaluacion.js';
 import { Cuando, Dado, Entonces, type Mundo } from './bdd.js';
 
 interface Estado {
@@ -22,6 +23,7 @@ interface Estado {
   sst?: CursoConBanco;
   juan?: string;
   norma?: string;
+  notas?: Record<'juan' | 'norma', IntentoVisto>;
 }
 
 function estado(mundo: Mundo): Estado {
@@ -188,8 +190,9 @@ Dado(
     e.sst = await crearCursoConBanco({
       empresa: null,
       titulo: 'Seguridad y Salud en el Trabajo (SST)',
-      sorteo: 5,
-      preguntas: preguntasNumeradas(6, 'Pregunta SST'),
+      // 20 preguntas: 15 correctas dan 15.0 (RN-EVA-03).
+      sorteo: 20,
+      preguntas: preguntasNumeradas(20, 'Pregunta SST'),
     });
     await bd().curso.update({
       where: { id: e.sst.curso },
@@ -216,4 +219,55 @@ Entonces('La matrícula de Juan guarda 14.0 y la de Norma 16.0', async ({ mundo 
   const sst = exigir(e.sst, 'el curso SST');
   expect(await notaMinimaDe(exigir(e.juan, 'Juan'), sst)).toBe('14.0');
   expect(await notaMinimaDe(exigir(e.norma, 'Norma'), sst)).toBe('16.0');
+});
+
+/** Ambos ven todas las lecciones y rinden con 15 de 20 correctas (15.0, RN-EVA-03). */
+Cuando('Juan y Norma obtienen 15.0', async ({ mundo }) => {
+  const e = estado(mundo);
+  const sst = exigir(e.sst, 'el curso SST');
+  const rendir15 = async (usuario: string): Promise<IntentoVisto> => {
+    const m = await bd().matricula.findFirstOrThrow({
+      where: { usuario_id: usuario, curso_id: sst.curso },
+    });
+    await bd().matricula.update({
+      where: { id: m.id },
+      data: { estado: 'completado', avance_pct: 100 },
+    });
+    const intento = await iniciar(usuario, m.id);
+    await responder(usuario, intento, 15);
+    return enviar(usuario, intento.id);
+  };
+  e.notas = {
+    juan: await rendir15(exigir(e.juan, 'Juan')),
+    norma: await rendir15(exigir(e.norma, 'Norma')),
+  };
+  expect(e.notas.juan.resultado?.nota).toBe(15);
+  expect(e.notas.norma.resultado?.nota).toBe(15);
+});
+
+const estadoMatricula = async (usuario: string, c: CursoConBanco): Promise<string> =>
+  (
+    await bd().matricula.findFirstOrThrow({
+      where: { usuario_id: usuario, curso_id: c.curso },
+      select: { estado: true },
+    })
+  ).estado;
+
+Entonces('Juan aprueba', async ({ mundo }) => {
+  const e = estado(mundo);
+  expect(exigir(e.notas, 'las notas').juan.resultado?.aprobado).toBe(true);
+  expect(await estadoMatricula(exigir(e.juan, 'Juan'), exigir(e.sst, 'el curso SST'))).toBe(
+    'aprobado',
+  );
+});
+
+Entonces('Norma no aprueba', async ({ mundo }) => {
+  const e = estado(mundo);
+  const norma = exigir(e.notas, 'las notas').norma;
+  expect(norma.resultado?.aprobado).toBe(false);
+  // Le quedan dos intentos: la matrícula sigue completada, no aprobada (08 §Matrícula).
+  expect(norma.matricula).toMatchObject({ estado: 'completado', intentos_restantes: 2 });
+  expect(await estadoMatricula(exigir(e.norma, 'Norma'), exigir(e.sst, 'el curso SST'))).toBe(
+    'completado',
+  );
 });

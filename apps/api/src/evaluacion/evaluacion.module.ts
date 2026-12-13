@@ -5,13 +5,17 @@ import {
   PreguntasController,
 } from './banco.controller.js';
 import { BancoService } from './banco.service.js';
+import { CierreIntentosTarea } from './cierre-intentos.tarea.js';
 import { EvaluacionController } from './evaluacion.controller.js';
 import { EvaluacionService } from './evaluacion.service.js';
 import { ImportacionesBancoService } from './importaciones-banco.service.js';
+import { IntentosController } from './intentos.controller.js';
+import { IntentosService } from './intentos.service.js';
 
 /**
  * Módulo `evaluacion` (03 §4.5): banco de preguntas por curso e importación desde Excel (HU-A04,
- * #68), configuración de la evaluación final (HU-A05, #69). Los intentos (HU-T06) se agregan aquí.
+ * #68), configuración de la evaluación final (HU-A05, #69) y rendirla: intentos, intento extra,
+ * anulación y el job de cierre de intentos vencidos (HU-T06, #66).
  */
 @Module({
   controllers: [
@@ -19,8 +23,15 @@ import { ImportacionesBancoService } from './importaciones-banco.service.js';
     PreguntasController,
     ImportacionesBancoController,
     EvaluacionController,
+    IntentosController,
   ],
-  providers: [BancoService, ImportacionesBancoService, EvaluacionService],
+  providers: [
+    BancoService,
+    ImportacionesBancoService,
+    EvaluacionService,
+    IntentosService,
+    CierreIntentosTarea,
+  ],
   exports: [BancoService],
 })
 export class EvaluacionModule {}

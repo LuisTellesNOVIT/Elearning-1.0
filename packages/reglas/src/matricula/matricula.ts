@@ -83,13 +83,16 @@ const momentoDe = (i: IntentoResumen): Date => i.enviado_en ?? i.iniciado_en;
 /**
  * RN-EVA-05: desde cuándo puede volver a rendir tras un intento desaprobado: el último intento que
  * consumió más la espera (24 h por defecto). Si después hubo un intento anulado, no espera: null.
+ * Tampoco espera el intento extra (decisión #22): ya consumió los `intentosMax` y el admin le
+ * habilitó uno más (HU-T06, #66).
  */
 export function puedeRendirDesde(
   intentos: readonly IntentoResumen[],
   esperaHoras: number,
+  intentosMax = 3,
 ): Date | null {
   const consumidos = intentos.filter(consumeIntento);
-  if (consumidos.length === 0) return null;
+  if (consumidos.length === 0 || consumidos.length >= intentosMax) return null;
   const ultimo = Math.max(...consumidos.map((i) => momentoDe(i).getTime()));
   const anuladoDespues = intentos.some(
     (i) => i.estado === 'anulado' && momentoDe(i).getTime() > ultimo,
