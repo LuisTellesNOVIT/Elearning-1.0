@@ -149,9 +149,9 @@ Usado en: `curso.estado`
 
 | Valor | Significado |
 | --- | --- |
-| `borrador` |  |
-| `publicado` |  |
-| `archivado` |  |
+| `borrador` | En edición; no aparece en el catálogo y se puede eliminar (decisión #157) |
+| `publicado` | En el catálogo y admite matrículas; los cambios de contenido de sus lecciones crean versión (decisiones #157 y #158) |
+| `archivado` | No admite matrículas nuevas y mantiene las existentes; se puede volver a publicar (RN-CUR-04, decisión #157) |
 
 ### `leccion_tipo`
 
@@ -330,7 +330,7 @@ Usado en: `intento.estado`
 
 | Valor | Significado |
 | --- | --- |
-| `en_curso` |  |
+| `en_curso` | Abierto; uno solo por matrícula, garantizado por un índice único parcial (RN-EVA-07, decisión #182) |
 | `enviado` |  |
 | `expirado` | Cerrado por tiempo límite o a las 24 h sin límite; consume intento (decisión #22) |
 | `anulado` | Anulado por un admin con motivo; no consume intento (decisión #22) |
@@ -737,11 +737,11 @@ Matriz aprobada por NOVIT (decisión #58). Sin roles personalizados (decisión #
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `usuario.gestionar` | — | — | empresa | — | todo | POST /usuarios, PATCH /usuarios/{id}, POST /usuarios/{id}/desactivar, POST /usuarios/{id}/reenviar-invitacion, GET /roles · /permisos | Solo el superadmin asigna admin_aseguradora y superadmin. El admin_empresa asigna trabajador, supervisor y admin_empresa (decisión #100). |
 | `usuario.importar` | — | — | empresa | — | todo | POST /usuarios/importaciones, GET /usuarios/importaciones/{id} |  |
-| `curso.gestionar` | — | — | empresa | — | todo | POST /cursos, PATCH /cursos/{id}, POST /cursos/{id}/archivar, POST · PATCH · DELETE /cursos/{id}/modulos · /modulos/{id}/lecciones, POST /recursos/subidas, POST /scorm | El admin_empresa, solo en los cursos propios de su empresa. |
+| `curso.gestionar` | — | — | empresa | — | todo | POST /cursos, PATCH · DELETE /cursos/{id}, POST /cursos/{id}/archivar, POST · PATCH · DELETE /cursos/{id}/modulos · /modulos/{id}/lecciones, POST /recursos/subidas, GET /recursos/{id}, POST /scorm, POST /recursos/{id}/subtitulos, DELETE /subtitulos/{id}, GET /gestion/cursos, GET /gestion/cursos/{id}, GET /gestion/categorias, GET /cursos con ?estado (borrador o archivado) | El admin_empresa, solo en los cursos propios de su empresa; en la lista del editor ve también los del catálogo general publicados o archivados, solo de lectura (decisiones #157, #159, #168 y #171). |
 | `curso.publicar` | — | — | empresa | — | todo | POST /cursos/{id}/publicar | Igual que curso.gestionar. |
 | `banco.gestionar` | — | — | empresa | — | todo | GET /bancos, GET /bancos/{id}/preguntas, POST /bancos/{id}/preguntas, PATCH · DELETE /preguntas/{id} | En cursos del catálogo general solo el superadmin (decisión #21). |
-| `banco.importar` | — | — | empresa | — | todo | GET /bancos/plantilla.xlsx, POST /bancos/{id}/importaciones, GET /importaciones/{id}, POST /importaciones/{id}/confirmar, GET /importaciones/{id}/errores.xlsx | Igual que banco.gestionar. |
-| `evaluacion.configurar` | — | — | empresa | — | todo | GET · PUT /cursos/{id}/evaluacion | Igual que banco.gestionar. |
+| `banco.importar` | — | — | empresa | — | todo | GET /bancos/plantilla.xlsx, POST /bancos/{id}/importaciones, GET /importaciones/{id}, POST /importaciones/{id}/confirmar, POST /importaciones/{id}/cancelar, GET /importaciones/{id}/errores.xlsx | Igual que banco.gestionar. POST /importaciones/{id}/cancelar, decisión #159. |
+| `evaluacion.configurar` | — | — | empresa | — | todo | GET · PUT /cursos/{id}/evaluacion | Igual que banco.gestionar: en cursos del catálogo general, 403 SIN_PERMISO al admin_empresa (decisión #176). |
 | `evaluacion.intento_extra` | — | — | empresa | — | todo | POST /matriculas/{id}/intento-extra |  |
 | `evaluacion.anular_intento` | — | — | empresa | — | todo | POST /intentos/{id}/anular | Derivada de la columna Roles de la API (método de la decisión #6). |
 | `calificacion.ver` | — | sede | empresa | aseguradora | todo | GET /calificaciones/resumen, GET /calificaciones |  |
@@ -765,7 +765,7 @@ Matriz aprobada por NOVIT (decisión #58). Sin roles personalizados (decisión #
 | `organizacion.gestionar` | — | — | empresa | — | todo | POST · PATCH · DELETE /sedes · /areas · /puestos | La lectura (GET) la tienen también el supervisor y el admin_aseguradora según su alcance; el supervisor ve todas las áreas y puestos de su empresa. |
 | `usuario.ver` | — | sede | empresa | aseguradora | todo | GET /usuarios |  |
 | `ruta.gestionar` | — | — | empresa | — | todo | GET · POST · PATCH /rutas, POST /rutas/{id}/asignaciones |  |
-| `matricula.gestionar` | — | — | empresa | — | todo | POST /matriculas |  |
+| `matricula.gestionar` | — | — | empresa | — | todo | POST /matriculas, GET /cursos/{id}/matriculas | GET /cursos/{id}/matriculas, decisión #182. |
 | `certificado.ver` | propio | — | empresa | — | todo | GET /certificados/{id}/pdf |  |
 | `automatizacion.gestionar` | — | — | empresa | — | todo | GET · POST · PATCH /automatizaciones, GET /envios |  |
 | `reporte.exportar` | — | — | empresa | aseguradora | todo | POST /reportes/avance/pdf, GET /reportes/cumplimiento-sunafil |  |
@@ -777,6 +777,6 @@ Matriz aprobada por NOVIT (decisión #58). Sin roles personalizados (decisión #
 | `activacion.aseguradora` | — | — | — | aseguradora | todo | GET /aseguradora/activacion, POST /aseguradora/inclusiones/enviar-emifast |  |
 | `sso.gestionar` | — | — | empresa | — | todo | GET · POST · PATCH · DELETE /sso (decisión #8) |  |
 
-Funciones sin clave de permiso (se controlan por rol y alcance): sesión, `GET /me`, notificaciones y el catálogo de cursos (los 5 roles); cambiar contraseña y editar perfil (los 5 roles); reproducir lecciones y leer reseñas (TR, SU, AE, SA); mis matrículas, autoinscripción, rutas, progreso, notas, reseña, intentos y certificados (TR); participar en comunidades y `PATCH /me/preferencias` (TR, SU, AE); endpoints públicos (PUB) y API de entrada de Emifast (token `emifast:write`).
+Funciones sin clave de permiso (se controlan por rol y alcance): sesión, `GET /me`, notificaciones y el catálogo de cursos (los 5 roles); cambiar contraseña y editar perfil (los 5 roles); reproducir lecciones y leer reseñas (TR, SU, AE, SA); mis matrículas, Inicio (`GET /me/inicio`, decisión #180), autoinscripción, rutas, progreso, notas, reseña, intentos (con `GET /matriculas/{id}/evaluacion` y `GET /intentos/{id}`, decisión #159) y certificados (TR); ver un intento rendido con sus correctas, `GET /intentos/{id}` (AE, SA, decisión #182); participar en comunidades y `PATCH /me/preferencias` (TR, SU, AE); endpoints públicos (PUB) y API de entrada de Emifast (token `emifast:write`).
 
 Las claves `evaluacion.anular_intento`, `tablero.ver` y `comunidad.gestionar` se derivaron de la columna Roles de la API, con el método de la decisión #6.

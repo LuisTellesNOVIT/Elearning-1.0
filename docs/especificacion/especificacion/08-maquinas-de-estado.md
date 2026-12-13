@@ -2,8 +2,28 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
-14 entidades. Cualquier transición no listada se rechaza con 409 TRANSICION_INVALIDA.
+15 entidades. Cualquier transición no listada se rechaza con 409 TRANSICION_INVALIDA.
 
+
+## Curso · `curso.estado`
+
+Ciclo de vida del curso (RN-CUR-02, RN-CUR-04, RN-BAN-07, decisión #157). No vuelve a borrador: las ediciones de un curso publicado crean una versión nueva (RN-CUR-05, decisión #158). DELETE /cursos/{id} hace borrado lógico (eliminado_en) sin cambiar el estado, en borrador o sin matrículas activas; con matrículas activas responde 409 CONFLICTO (decisión #157).
+
+Estados: `borrador` (inicial), `publicado` (ok), `archivado` (alerta)
+
+```mermaid
+stateDiagram-v2
+    [*] --> borrador
+    borrador --> publicado : POST /cursos/{id}/publicar, si cumple RN-CUR-02 y RN-BAN-07 (decisión #157)
+    publicado --> archivado : POST /cursos/{id}/archivar (RN-CUR-04, decisión #157)
+    archivado --> publicado : POST /cursos/{id}/publicar otra vez; vuelve a validar RN-CUR-02 y RN-BAN-07 (decisión #157)
+```
+
+| De | A | Cuándo |
+| --- | --- | --- |
+| `borrador` | `publicado` | POST /cursos/{id}/publicar, si cumple RN-CUR-02 y RN-BAN-07 (decisión #157) |
+| `publicado` | `archivado` | POST /cursos/{id}/archivar (RN-CUR-04, decisión #157) |
+| `archivado` | `publicado` | POST /cursos/{id}/publicar otra vez; vuelve a validar RN-CUR-02 y RN-BAN-07 (decisión #157) |
 
 ## Matrícula · `matricula.estado`
 
@@ -18,7 +38,7 @@ stateDiagram-v2
     en_curso --> completado : avance 100 %
     completado --> aprobado : nota ≥ matricula.nota_minima (decisión #21)
     completado --> desaprobado : 3 intentos (enviado o expirado) < nota mínima (decisión #22)
-    desaprobado --> completado : admin da intento extra
+    desaprobado --> completado : admin da intento extra, con un intento disponible y sin espera (decisión #182)
     aprobado --> vencido : certificado vence
     no_iniciado --> cerrado : baja del trabajador (RN-USR-06, decisión #10)
     en_curso --> cerrado : baja del trabajador (RN-USR-06, decisión #10)
@@ -32,7 +52,7 @@ stateDiagram-v2
 | `en_curso` | `completado` | avance 100 % |
 | `completado` | `aprobado` | nota ≥ matricula.nota_minima (decisión #21) |
 | `completado` | `desaprobado` | 3 intentos (enviado o expirado) < nota mínima (decisión #22) |
-| `desaprobado` | `completado` | admin da intento extra |
+| `desaprobado` | `completado` | admin da intento extra, con un intento disponible y sin espera (decisión #182) |
 | `aprobado` | `vencido` | certificado vence |
 | `no_iniciado` | `cerrado` | baja del trabajador (RN-USR-06, decisión #10) |
 | `en_curso` | `cerrado` | baja del trabajador (RN-USR-06, decisión #10) |
@@ -49,14 +69,14 @@ Estados: `en_curso` (inicial), `enviado` (ok), `expirado` (alerta), `anulado` (b
 stateDiagram-v2
     [*] --> en_curso
     en_curso --> enviado : trabajador envía
-    en_curso --> expirado : vence el tiempo límite, o 24 h sin límite → se califica (decisión #22)
+    en_curso --> expirado : vence el tiempo límite, o 24 h sin límite → se califica (decisión #22); se cierra al consultarlo o actuar sobre él y con el job evaluacion-cierre cada 15 min, y el envío se acepta hasta 30 s después del vencimiento (decisión #182)
     en_curso --> anulado : admin anula con motivo (POST /intentos/{id}/anular, decisión #22)
 ```
 
 | De | A | Cuándo |
 | --- | --- | --- |
 | `en_curso` | `enviado` | trabajador envía |
-| `en_curso` | `expirado` | vence el tiempo límite, o 24 h sin límite → se califica (decisión #22) |
+| `en_curso` | `expirado` | vence el tiempo límite, o 24 h sin límite → se califica (decisión #22); se cierra al consultarlo o actuar sobre él y con el job evaluacion-cierre cada 15 min, y el envío se acepta hasta 30 s después del vencimiento (decisión #182) |
 | `en_curso` | `anulado` | admin anula con motivo (POST /intentos/{id}/anular, decisión #22) |
 
 ## Certificado · `certificado.estado`
@@ -91,17 +111,17 @@ Estados: `validando` (inicial), `lista` (proceso), `importada` (ok), `fallida` (
 stateDiagram-v2
     [*] --> validando
     validando --> lista : validación terminada
-    validando --> fallida : archivo no es la plantilla
+    validando --> fallida : archivo no es la plantilla; la API la registra así al recibirlo (decisión #169)
     lista --> importada : admin confirma
-    lista --> cancelada : admin cancela
+    lista --> cancelada : admin cancela (POST /importaciones/{id}/cancelar, decisión #159)
 ```
 
 | De | A | Cuándo |
 | --- | --- | --- |
 | `validando` | `lista` | validación terminada |
-| `validando` | `fallida` | archivo no es la plantilla |
+| `validando` | `fallida` | archivo no es la plantilla; la API la registra así al recibirlo (decisión #169) |
 | `lista` | `importada` | admin confirma |
-| `lista` | `cancelada` | admin cancela |
+| `lista` | `cancelada` | admin cancela (POST /importaciones/{id}/cancelar, decisión #159) |
 
 ## Envío de encuesta · `envio_encuesta.estado`
 
