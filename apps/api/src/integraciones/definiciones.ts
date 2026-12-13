@@ -29,11 +29,7 @@ export interface DefinicionIntegracion {
 
 const CORREO = /^[^\s@<>"]+@[a-z0-9.-]+\.[a-z]{2,}$/i;
 
-function texto(
-  mensaje: string,
-  patron: RegExp,
-  maximo = 200,
-): NonNullable<CampoConfig['validar']> {
+function texto(mensaje: string, patron: RegExp, maximo = 200): NonNullable<CampoConfig['validar']> {
   return (v) => {
     if (v === null || v === '') return { ok: true, valor: null };
     if (typeof v !== 'string' || v.trim().length > maximo || !patron.test(v.trim())) {
@@ -78,7 +74,10 @@ export const DEFINICIONES: Record<TipoIntegracion, DefinicionIntegracion> = {
         tipo: 'texto',
         editable: true,
         ayuda: 'Resend usa «resend».',
-        validar: texto('El selector DKIM solo lleva letras, números y guiones.', /^[a-z0-9-]{1,63}$/i),
+        validar: texto(
+          'El selector DKIM solo lleva letras, números y guiones.',
+          /^[a-z0-9-]{1,63}$/i,
+        ),
       },
     ],
     tituloFlujos: 'Mensajes que envía',
@@ -93,7 +92,11 @@ export const DEFINICIONES: Record<TipoIntegracion, DefinicionIntegracion> = {
         etiqueta: 'Número de negocio',
         tipo: 'texto',
         editable: true,
-        validar: texto('Escribe el número con código de país, p. ej. +51 1 640 2200.', /^\+\d[\d ]{6,18}$/, 20),
+        validar: texto(
+          'Escribe el número con código de país, p. ej. +51 1 640 2200.',
+          /^\+\d[\d ]{6,18}$/,
+          20,
+        ),
       },
       {
         clave: 'numero_id',
@@ -122,7 +125,11 @@ export const DEFINICIONES: Record<TipoIntegracion, DefinicionIntegracion> = {
         etiqueta: 'URL de la API',
         tipo: 'url',
         editable: true,
-        validar: texto('Escribe una URL https válida.', /^https:\/\/[a-z0-9.-]+(:\d+)?(\/[^\s]*)?$/i, 200),
+        validar: texto(
+          'Escribe una URL https válida.',
+          /^https:\/\/[a-z0-9.-]+(:\d+)?(\/[^\s]*)?$/i,
+          200,
+        ),
       },
       {
         clave: 'client_id',
@@ -152,7 +159,9 @@ export const DEFINICIONES: Record<TipoIntegracion, DefinicionIntegracion> = {
         ayuda: 'De 3 a 10 minutos.',
         validar: (v) => {
           const r = validarParametrosToken({ vigencia_min: v });
-          return r.ok ? { ok: true, valor: r.valor.vigencia_min } : { ok: false, mensaje: r.error.mensaje };
+          return r.ok
+            ? { ok: true, valor: r.valor.vigencia_min }
+            : { ok: false, mensaje: r.error.mensaje };
         },
       },
       {
@@ -163,7 +172,9 @@ export const DEFINICIONES: Record<TipoIntegracion, DefinicionIntegracion> = {
         ayuda: 'De 6 a 8 dígitos.',
         validar: (v) => {
           const r = validarParametrosToken({ digitos: v });
-          return r.ok ? { ok: true, valor: r.valor.digitos } : { ok: false, mensaje: r.error.mensaje };
+          return r.ok
+            ? { ok: true, valor: r.valor.digitos }
+            : { ok: false, mensaje: r.error.mensaje };
         },
       },
       { clave: 'intentos', etiqueta: 'Intentos permitidos', tipo: 'numero', editable: false },
@@ -195,10 +206,7 @@ export const CONFIG_DEFECTO: Record<TipoIntegracion, Record<string, unknown>> = 
   },
 };
 
-export function configCompleta(
-  tipo: TipoIntegracion,
-  config: unknown,
-): Record<string, unknown> {
+export function configCompleta(tipo: TipoIntegracion, config: unknown): Record<string, unknown> {
   const guardada =
     typeof config === 'object' && config !== null && !Array.isArray(config)
       ? (config as Record<string, unknown>)

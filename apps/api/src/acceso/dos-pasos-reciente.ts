@@ -48,7 +48,7 @@ export class DosPasosReciente {
         where: {
           usuario_id: usuarioId,
           accion: ACCION_DOS_PASOS,
-          creado_en: { gt: desde, lte: ahora },
+          creado_en: { gt: desde },
         },
       }),
     );

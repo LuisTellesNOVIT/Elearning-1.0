@@ -71,7 +71,8 @@ export class CanalesPlataforma {
       };
     }
     const config = configCompleta('correo', f.config);
-    const trabajador = String(config.remitente_trabajador ?? '');
+    const trabajador =
+      typeof config.remitente_trabajador === 'string' ? config.remitente_trabajador : '';
     const credencial = this.secretos(f).api_key;
     return {
       activa: f.activa,
@@ -85,7 +86,8 @@ export class CanalesPlataforma {
 
   async whatsapp(tx: TransaccionPrisma): Promise<EstadoWhatsapp> {
     const f = await this.fila(tx, 'whatsapp');
-    if (f === null) return { integracionId: null, activa: false, numeroId: null, flujos: new Map() };
+    if (f === null)
+      return { integracionId: null, activa: false, numeroId: null, flujos: new Map() };
     const config = configCompleta('whatsapp', f.config);
     const token = this.secretos(f).token_acceso;
     return {

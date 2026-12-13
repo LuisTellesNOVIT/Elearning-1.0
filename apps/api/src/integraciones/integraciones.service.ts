@@ -173,6 +173,11 @@ function textoConfig(valor: unknown): string | null {
   return typeof valor === 'string' ? valor : JSON.stringify(valor);
 }
 
+/** Texto de un valor de `integracion.config`; si no es texto, el valor por defecto. */
+function textoDe(valor: unknown, defecto = ''): string {
+  return typeof valor === 'string' ? valor : defecto;
+}
+
 /** JSON de `integracion.config` para Prisma (el cliente no exporta sus tipos de JSON). */
 function json(valor: Record<string, unknown>): never {
   return valor as never;
@@ -310,7 +315,7 @@ export class IntegracionesService {
       case 'correo': {
         const p =
           this.configuracion.CORREO_DRIVER === 'resend' ? 'Resend' : 'Correo local (sin envío)';
-        const dominio = dominioDeRemitente(String(config.remitente_administrador ?? ''));
+        const dominio = dominioDeRemitente(textoDe(config.remitente_administrador, ''));
         return dominio === null ? p : `${p} · dominio ${dominio}`;
       }
       case 'whatsapp': {
@@ -330,8 +335,7 @@ export class IntegracionesService {
   ): VerificacionIntegracionDto[] {
     if (tipo === 'correo') {
       const dns = config.verificacion_dns as
-        | { spf?: boolean; dkim?: boolean; dmarc?: boolean }[]
-        | undefined;
+        { spf?: boolean; dkim?: boolean; dmarc?: boolean }[] | undefined;
       const todos = (k: 'spf' | 'dkim' | 'dmarc') =>
         Array.isArray(dns) && dns.length > 0 ? dns.every((d) => d[k] === true) : null;
       return [
@@ -481,7 +485,8 @@ export class IntegracionesService {
       const quien = a.usuario ? ` · ${a.usuario.nombres} ${a.usuario.apellido_paterno}` : '';
       let mensaje = MENSAJE_ACCION[a.accion] ?? a.accion;
       if (a.accion === 'integracion.probar') {
-        mensaje = despues.ok === true ? 'Prueba de conexión correcta' : 'La prueba de conexión falló';
+        mensaje =
+          despues.ok === true ? 'Prueba de conexión correcta' : 'La prueba de conexión falló';
       }
       if (typeof despues.campo === 'string') {
         const etiqueta = CAMPOS_SECRETOS[f.tipo].find((c) => c.campo === despues.campo)?.etiqueta;
@@ -574,21 +579,21 @@ export class IntegracionesService {
         if (tipo === 'emifast') throw conflicto(MENSAJES_INTEGRACION.emifastNoDisponible);
         this.exigirTransicion(antes.estado, 'conectada');
         // RN-INT-03 y RN-INT-05: se activa solo con la prueba correcta.
-        prueba = await this.probarConexion(tipo, configNueva, this.secretos(antes).valores, alcance);
+        prueba = await this.probarConexion(
+          tipo,
+          configNueva,
+          this.secretos(antes).valores,
+          alcance,
+        );
         if (!prueba.ok) {
           await this.registrarPrueba(alcance, antes, prueba, ahora, ip);
-          throw new ErrorApi(
-            'VALIDACION',
-            prueba.mensaje,
-            HttpStatus.UNPROCESSABLE_ENTITY,
-            [
-              {
-                campo: 'activa',
-                codigo: prueba.dnsIncompleto ? 'RN-INT-05' : 'RN-INT-03',
-                mensaje: prueba.mensaje,
-              },
-            ],
-          );
+          throw new ErrorApi('VALIDACION', prueba.mensaje, HttpStatus.UNPROCESSABLE_ENTITY, [
+            {
+              campo: 'activa',
+              codigo: prueba.dnsIncompleto ? 'RN-INT-05' : 'RN-INT-03',
+              mensaje: prueba.mensaje,
+            },
+          ]);
         }
         configNueva = { ...configNueva, ...prueba.config };
         estadoNuevo = 'conectada';
@@ -646,7 +651,9 @@ export class IntegracionesService {
         );
         await this.auditar(tx, alcance, antes, 'integracion.editar', ip, {
           antes: {
-            ...Object.fromEntries(Object.keys(cambiosConfig).map((k) => [k, configAntes[k] ?? null])),
+            ...Object.fromEntries(
+              Object.keys(cambiosConfig).map((k) => [k, configAntes[k] ?? null]),
+            ),
             ...(Object.keys(cambiosFlujos).length > 0 ? { flujos: antesFlujos } : {}),
           },
           despues: {
@@ -698,7 +705,9 @@ export class IntegracionesService {
       where: {
         canal: tipo,
         estado: 'en_cola',
-        ...(tipo === 'correo' ? { plantilla: { clave: { notIn: [...PLANTILLAS_DE_SOLICITUD] } } } : {}),
+        ...(tipo === 'correo'
+          ? { plantilla: { clave: { notIn: [...PLANTILLAS_DE_SOLICITUD] } } }
+          : {}),
       },
       data: { estado: 'cancelado', error: ERROR_INTEGRACION_DESACTIVADA },
     });
@@ -797,7 +806,7 @@ export class IntegracionesService {
     const usuario = await this.bd.conSistema((tx) =>
       tx.usuario.findUnique({ where: { id: alcance.usuario_id }, select: { email: true } }),
     );
-    return usuario?.email ?? String(config.remitente_administrador ?? '');
+    return usuario?.email ?? textoDe(config.remitente_administrador, '');
   }
 
   /**
@@ -813,7 +822,7 @@ export class IntegracionesService {
   ): Promise<ResultadoProbe> {
     if (tipo === 'correo') {
       const dominios = await this.dominiosRemitentes(config);
-      const selector = String(config.selector_dkim ?? 'resend');
+      const selector = textoDe(config.selector_dkim, 'resend');
       const verificacion = await Promise.all(dominios.map((d) => this.dns.verificar(d, selector)));
       const configPrueba = { verificacion_dns: verificacion };
       const incompleto = verificacion.find((v) => faltantesDns(v).length > 0);
@@ -838,7 +847,8 @@ export class IntegracionesService {
       } catch (error) {
         return {
           ok: false,
-          mensaje: `El proveedor de correo no aceptó el envío de prueba. ${error instanceof Error ? error.message : ''}`.trim(),
+          mensaje:
+            `El proveedor de correo no aceptó el envío de prueba. ${error instanceof Error ? error.message : ''}`.trim(),
           config: configPrueba,
         };
       }
@@ -880,9 +890,9 @@ export class IntegracionesService {
   /** Dominios que firman los correos: el de administración y el del portal de cada aseguradora. */
   private async dominiosRemitentes(config: Record<string, unknown>): Promise<string[]> {
     const dominios = new Set<string>();
-    const admin = dominioDeRemitente(String(config.remitente_administrador ?? ''));
+    const admin = dominioDeRemitente(textoDe(config.remitente_administrador, ''));
     if (admin !== null) dominios.add(admin);
-    const trabajador = String(config.remitente_trabajador ?? '');
+    const trabajador = textoDe(config.remitente_trabajador, '');
     if (trabajador.includes('{dominio_portal}')) {
       const aseguradoras = await this.bd.conSistema((tx) =>
         tx.aseguradora.findMany({ select: { dominio: true } }),
@@ -944,7 +954,7 @@ export class IntegracionesService {
       nuevo = valor;
     }
 
-    let anteriorVence: string | null = null;
+    const rotacion: { anteriorVence: string | null } = { anteriorVence: null };
     await this.bd.conAlcance(alcance, async (tx) => {
       const actual = await tx.integracion.findUniqueOrThrow({
         where: { id: f.id },
@@ -953,10 +963,11 @@ export class IntegracionesService {
       const secretos = this.secretos(actual);
       const previo = secretos.valores[campo.campo];
       if (campo.conVigenciaAnterior === true && previo !== undefined) {
-        anteriorVence = new Date(ahora.getTime() + VIGENCIA_SECRETO_ANTERIOR_MS).toISOString();
+        const vence = new Date(ahora.getTime() + VIGENCIA_SECRETO_ANTERIOR_MS).toISOString();
+        rotacion.anteriorVence = vence;
         secretos.anteriores[campo.campo] = [
           ...(secretos.anteriores[campo.campo] ?? []),
-          { valor: previo, vence_en: anteriorVence },
+          { valor: previo, vence_en: vence },
         ];
       }
       secretos.valores[campo.campo] = nuevo;
@@ -970,18 +981,18 @@ export class IntegracionesService {
         despues: {
           campo: campo.campo,
           ok: true,
-          ...(anteriorVence !== null ? { anterior_vence_en: anteriorVence } : {}),
+          ...(rotacion.anteriorVence !== null ? { anterior_vence_en: rotacion.anteriorVence } : {}),
         },
       });
     });
     return {
       mensaje:
-        anteriorVence !== null
+        rotacion.anteriorVence !== null
           ? 'Se generó una clave nueva. La anterior deja de funcionar en 24 horas.'
           : campo.origen === 'generado'
             ? 'Se generó una clave nueva y reemplazó a la anterior.'
             : 'La clave nueva pasó la prueba y reemplazó a la anterior.',
-      anterior_vence_en: anteriorVence,
+      anterior_vence_en: rotacion.anteriorVence,
     };
   }
 
@@ -1080,7 +1091,11 @@ export class IntegracionesService {
    * «Rotar», también el anterior (RN-INT-02, CP-INT-04). Lo usará el token client_credentials de
    * HU-E01 (RN-INT-17).
    */
-  async secretoEmifastValido(aseguradoraId: string, presentado: string, ahora: Date): Promise<boolean> {
+  async secretoEmifastValido(
+    aseguradoraId: string,
+    presentado: string,
+    ahora: Date,
+  ): Promise<boolean> {
     const f = await this.bd.conSistema((tx) =>
       tx.integracion.findFirst({
         where: { tipo: 'emifast', aseguradora_id: aseguradoraId },

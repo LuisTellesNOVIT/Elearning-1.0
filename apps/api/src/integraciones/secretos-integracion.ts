@@ -62,9 +62,10 @@ export function leerSecretos(
 ): SecretosIntegracion {
   if (bytes.length === 0) return { valores: {}, anteriores: {} };
   if (cifrado === null) throw new Error('Sin SECRETOS_CLAVE_CIFRADO no se leen las claves.');
-  const datos = cifrado.descifrarJson(bytes, contextoCifrado(integracionId)) as Partial<
-    SecretosIntegracion
-  >;
+  const datos = cifrado.descifrarJson(
+    bytes,
+    contextoCifrado(integracionId),
+  ) as Partial<SecretosIntegracion>;
   return { valores: { ...(datos.valores ?? {}) }, anteriores: { ...(datos.anteriores ?? {}) } };
 }
 
@@ -76,13 +77,13 @@ export function guardarSecretos(
 ): Buffer {
   if (cifrado === null) throw new Error('Sin SECRETOS_CLAVE_CIFRADO no se guardan claves.');
   // Los anteriores vencidos no se guardan.
-  const anteriores = Object.fromEntries(
-    Object.entries(secretos.anteriores)
-      .map(([campo, lista]) => [
-        campo,
-        lista.filter((a) => new Date(a.vence_en).getTime() > ahora.getTime()),
-      ])
-      .filter(([, lista]) => (lista as SecretoAnterior[]).length > 0),
+  const anteriores: Record<string, SecretoAnterior[]> = {};
+  for (const [campo, lista] of Object.entries(secretos.anteriores)) {
+    const vigentes = lista.filter((a) => new Date(a.vence_en).getTime() > ahora.getTime());
+    if (vigentes.length > 0) anteriores[campo] = vigentes;
+  }
+  return cifrado.cifrarJson(
+    { valores: secretos.valores, anteriores },
+    contextoCifrado(integracionId),
   );
-  return cifrado.cifrarJson({ valores: secretos.valores, anteriores }, contextoCifrado(integracionId));
 }

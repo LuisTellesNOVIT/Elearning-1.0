@@ -102,10 +102,7 @@ export interface SolicitudEnvio {
  * correo o el flujo de ese mensaje están desactivados (RN-INT-04).
  */
 export type MotivoSinCorreo =
-  | 'empresa_suspendida'
-  | 'sin_correo'
-  | 'correo_invalido'
-  | 'correo_desactivado';
+  'empresa_suspendida' | 'sin_correo' | 'correo_invalido' | 'correo_desactivado';
 
 export interface ResultadoEnvio {
   /** envio_mensaje.id del correo o del WhatsApp, o `null` si solo queda la app. */

@@ -173,11 +173,7 @@ export interface VerificacionDns {
 
 /** Registros que faltan, en el orden SPF, DKIM, DMARC. */
 export function faltantesDns(v: VerificacionDns): string[] {
-  return [
-    ...(v.spf ? [] : ['SPF']),
-    ...(v.dkim ? [] : ['DKIM']),
-    ...(v.dmarc ? [] : ['DMARC']),
-  ];
+  return [...(v.spf ? [] : ['SPF']), ...(v.dkim ? [] : ['DKIM']), ...(v.dmarc ? [] : ['DMARC'])];
 }
 
 /** Dominio de un remitente «Nombre <correo@dominio>» o «correo@dominio»; null si no tiene. */
@@ -232,10 +228,7 @@ export function enmascararDestinoCorreo(correo: string): string {
 
 /** Por qué un WhatsApp elegido por RN-NOT-01 no puede salir antes de llegar a Meta (P-105). */
 export type MotivoSinWhatsapp =
-  | 'integracion_desactivada'
-  | 'plantilla_sin_aprobar'
-  | 'flujo_desactivado'
-  | 'sin_celular';
+  'integracion_desactivada' | 'plantilla_sin_aprobar' | 'flujo_desactivado' | 'sin_celular';
 
 export interface SituacionCanal {
   acepta_whatsapp: boolean;

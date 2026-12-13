@@ -125,7 +125,9 @@ export class IntegracionesController {
       'Prueba la conexión con una llamada real al proveedor y guarda resultado y hora (RN-INT-03). Correo: SPF, DKIM, DMARC y un correo de prueba; WhatsApp: número verificado en Meta (RN-INT-06).',
   })
   @ApiOkResponse({ type: ResultadoPruebaDto })
-  @ApiConflictResponse({ description: 'CONFLICTO: Emifast (hasta HU-E01) y el token no se prueban.' })
+  @ApiConflictResponse({
+    description: 'CONFLICTO: Emifast (hasta HU-E01) y el token no se prueban.',
+  })
   probar(
     @AlcanceActual() alcance: AlcanceSolicitud,
     @Param('tipo', new TipoPipe()) tipo: TipoIntegracion,

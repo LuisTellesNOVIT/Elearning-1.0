@@ -149,7 +149,8 @@ export class IntegracionDto {
   @ApiProperty({ nullable: true, type: String }) ultima_prueba_en!: string | null;
   @ApiProperty({ nullable: true, type: Boolean }) ultima_prueba_ok!: boolean | null;
   @ApiProperty({ type: [CampoIntegracionDto] }) campos!: CampoIntegracionDto[];
-  @ApiProperty({ type: [VerificacionIntegracionDto] }) verificaciones!: VerificacionIntegracionDto[];
+  @ApiProperty({ type: [VerificacionIntegracionDto] })
+  verificaciones!: VerificacionIntegracionDto[];
   @ApiProperty() titulo_flujos!: string;
   @ApiProperty({ type: [FlujoIntegracionDto] }) flujos!: FlujoIntegracionDto[];
   @ApiProperty({ type: [IndicadorIntegracionDto] }) indicadores!: IndicadorIntegracionDto[];

@@ -74,7 +74,8 @@ export function crearServicioCorreo(config: Configuracion): ServicioCorreo {
 
 /** WhatsApp (HU-S04 #75): Meta en los ambientes reales; fuera de producción, al celular de pruebas. */
 export function crearServicioWhatsapp(config: Configuracion): ServicioWhatsapp {
-  if (config.WHATSAPP_DRIVER === 'local') return new WhatsappLocal(config.WHATSAPP_LOCAL_DIRECTORIO);
+  if (config.WHATSAPP_DRIVER === 'local')
+    return new WhatsappLocal(config.WHATSAPP_LOCAL_DIRECTORIO);
   const meta = new WhatsappMeta();
   return config.APP_ENTORNO === 'produccion'
     ? meta

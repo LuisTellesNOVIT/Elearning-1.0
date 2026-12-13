@@ -1,11 +1,4 @@
-import {
-  Body,
-  Controller,
-  Get,
-  Injectable,
-  Patch,
-  Req,
-} from '@nestjs/common';
+import { Body, Controller, Get, Injectable, Patch, Req } from '@nestjs/common';
 import {
   ApiOkResponse,
   ApiOperation,
@@ -112,7 +105,8 @@ export class PreferenciasController {
 
   @Get()
   @ApiOperation({
-    summary: 'Mis preferencias de notificación: consentimiento de WhatsApp y el celular registrado.',
+    summary:
+      'Mis preferencias de notificación: consentimiento de WhatsApp y el celular registrado.',
   })
   @ApiOkResponse({ type: PreferenciasRespuesta })
   leer(@AlcanceActual() alcance: AlcanceSolicitud): Promise<PreferenciasRespuesta> {

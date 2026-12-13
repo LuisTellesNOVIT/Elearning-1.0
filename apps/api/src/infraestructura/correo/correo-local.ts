@@ -44,7 +44,12 @@ export class CorreoLocal implements ServicioCorreo {
     const id = randomUUID();
     if (mensaje.claveIdempotencia !== undefined) this.porClave.set(mensaje.claveIdempotencia, id);
     // Los adjuntos se guardan solo con su nombre, tipo y tamaño.
-    const { adjuntos, credencial: _credencial, ...resto } = mensaje;
+    // La clave del proveedor (HU-S04 #75) nunca se escribe.
+    const { adjuntos, ...conCredencial } = mensaje;
+    const resto: Omit<typeof conCredencial, 'credencial'> & { credencial?: string } = {
+      ...conCredencial,
+    };
+    delete resto.credencial;
     const registro = {
       id,
       fecha: new Date().toISOString(),

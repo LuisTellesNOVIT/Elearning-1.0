@@ -1,3 +1,4 @@
+import { candadoIntegraciones } from './utilidades.js';
 import 'reflect-metadata';
 import { randomUUID } from 'node:crypto';
 import type { PrismaClient } from '@novit/db';
@@ -100,6 +101,15 @@ async function conectar(empresaId: string, proveedor: 'microsoft' | 'google') {
     data: { empresa_id: empresaId, proveedor, dominio_permitido: DOMINIO, activa: true },
   });
 }
+
+// HU-S04 (#75): estas pruebas cuentan con el correo activo y el token de 5 minutos y 6 dígitos.
+let soltarIntegraciones: () => Promise<void> = () => Promise.resolve();
+beforeAll(async () => {
+  soltarIntegraciones = await candadoIntegraciones(clienteDuenio(), 'compartido');
+}, 900_000);
+afterAll(async () => {
+  await soltarIntegraciones();
+});
 
 beforeAll(async () => {
   bd = clienteDuenio();
