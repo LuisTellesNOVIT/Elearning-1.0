@@ -1,5 +1,5 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import type { ContextoRls, TransaccionPrisma } from '@novit/db';
+import { type ContextoRls, registrarAuditoria, type TransaccionPrisma } from '@novit/db';
 import {
   celularLocal,
   dejaSinAdmin,
@@ -22,7 +22,6 @@ import {
   validarRoles,
 } from '@novit/reglas';
 import { BaseDatos } from '../base-datos/base-datos.js';
-import { auditar } from '../comun/auditoria-provisional.js';
 import { empresaDestino, exigirEmpresa } from '../comun/empresa-destino.js';
 import { ErrorApi, type ErrorDeCampo } from '../comun/error-api.js';
 import {
@@ -253,7 +252,7 @@ export class UsuariosService {
         await guardarRoles(tx, usuario.id, d.roles);
         const invitacion = await emitirInvitacion(tx, usuario, null, ahora);
         if (origen === 'manual') {
-          await auditar(tx, {
+          await registrarAuditoria(tx, {
             usuario_id: adminId,
             empresa_id: empresaId,
             accion: 'usuario.crear',
@@ -366,7 +365,7 @@ export class UsuariosService {
           await tx.usuarioRol.deleteMany({ where: { usuario_id: id } });
           await guardarRoles(tx, id, p.rolesNuevos);
           // RN-USR-08 y RN-SEG-12: cada cambio de rol queda auditado.
-          await auditar(tx, {
+          await registrarAuditoria(tx, {
             usuario_id: alcance.usuario_id,
             empresa_id: actual.empresa_id,
             accion: 'usuario.cambiar_rol',
@@ -557,7 +556,7 @@ export class UsuariosService {
         where: { usuario_id: id, revocada_en: null },
         data: { revocada_en: ahora },
       });
-      await auditar(tx, {
+      await registrarAuditoria(tx, {
         usuario_id: alcance.usuario_id,
         empresa_id: actual.empresa_id,
         accion: 'usuario.desactivar',

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { TransaccionPrisma } from '@novit/db';
+import { registrarAuditoria, type TransaccionPrisma } from '@novit/db';
 import {
   ESTADOS_QUE_BLOQUEAN_ELIMINAR,
   mensajeNombreDuplicado,
@@ -8,7 +8,6 @@ import {
   type TipoEstructura,
 } from '@novit/reglas';
 import { BaseDatos } from '../base-datos/base-datos.js';
-import { auditar } from '../comun/auditoria-provisional.js';
 import { empresaDestino, exigirEmpresa } from '../comun/empresa-destino.js';
 import { conflicto, errorDeRegla, esViolacionUnica } from '../comun/errores-negocio.js';
 import { exigirEnAlcance, noEncontrado } from '../seguridad/alcance.js';
@@ -282,7 +281,7 @@ export class OrganizacionService {
         if (tipo === 'area') await tx.area.delete({ where: { id } });
         else await tx.puesto.delete({ where: { id } });
       }
-      await auditar(tx, {
+      await registrarAuditoria(tx, {
         usuario_id: alcance.usuario_id,
         empresa_id: registro.empresa_id,
         accion: `${tipo}.eliminar`,

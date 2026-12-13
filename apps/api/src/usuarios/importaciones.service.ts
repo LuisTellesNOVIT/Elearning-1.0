@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import type { ContextoRls } from '@novit/db';
+import { type ContextoRls, registrarAuditoria } from '@novit/db';
 import {
   claveNombre,
   esTipoDocumento,
@@ -8,7 +8,6 @@ import {
   type TipoDocumento,
 } from '@novit/reglas';
 import { BaseDatos } from '../base-datos/base-datos.js';
-import { auditar } from '../comun/auditoria-provisional.js';
 import { empresaDestino, exigirEmpresa } from '../comun/empresa-destino.js';
 import { ErrorApi } from '../comun/error-api.js';
 import { errorValidacion } from '../comun/errores-negocio.js';
@@ -355,7 +354,7 @@ export class ImportacionesService {
     };
     // RN-SEG-12: las importaciones quedan auditadas.
     await this.bd.conContexto(contexto, (tx) =>
-      auditar(tx, {
+      registrarAuditoria(tx, {
         usuario_id: resultado.emitido_por,
         empresa_id: empresaId,
         accion: 'usuario.importar',
