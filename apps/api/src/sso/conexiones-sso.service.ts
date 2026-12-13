@@ -1,10 +1,9 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import { ejecutarConAlcance, type TransaccionPrisma } from '@novit/db';
+import type { TransaccionPrisma } from '@novit/db';
 import { BaseDatos } from '../base-datos/base-datos.js';
 import { ErrorApi } from '../comun/error-api.js';
 import {
   type AlcanceSolicitud,
-  contextoRls,
   exigirEnAlcance,
   filtroDeAlcance,
   noEncontrado,
@@ -67,7 +66,7 @@ export class ConexionesSsoService {
   constructor(@Inject(BaseDatos) private readonly baseDatos: BaseDatos) {}
 
   private conAlcance<T>(alcance: AlcanceSolicitud, trabajo: (tx: TransaccionPrisma) => Promise<T>) {
-    return ejecutarConAlcance(this.baseDatos.cliente, contextoRls(alcance), trabajo);
+    return this.baseDatos.conAlcance(alcance, trabajo);
   }
 
   async listar(alcance: AlcanceSolicitud, empresaId?: string): Promise<ConexionSsoDto[]> {

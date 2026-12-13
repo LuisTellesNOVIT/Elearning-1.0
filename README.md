@@ -108,8 +108,8 @@ superadmin). Los cursos, bancos y calificaciones los agregan las etapas 1 y 2.
 ### Aislamiento por empresa (RLS, #52)
 
 La migración `20261213010000_rls_alcance` activa Row Level Security en todas las tablas y crea el rol
-`novit_app` (sin login ni clave). El usuario que corre las migraciones queda como miembro; la API
-debe conectarse con ese mismo usuario (o con otro que sea miembro de `novit_app`).
+`novit_app` (sin login ni clave). La API se conecta con `novit_api`, que es miembro de `novit_app`
+(ver «Rol de conexión de la API»).
 
 - Toda consulta hecha en nombre de un usuario va dentro de `ejecutarConAlcance(cliente, contexto, …)`
   de `@novit/db`: la transacción hace `SET LOCAL ROLE novit_app` y fija `app.nivel`,
@@ -119,6 +119,60 @@ debe conectarse con ese mismo usuario (o con otro que sea miembro de `novit_app`
 - Una tabla nueva necesita su `ENABLE ROW LEVEL SECURITY` y su política en la misma migración;
   `rls.integracion.test.ts` falla si alguna tabla queda sin RLS.
 - El dueño de las tablas no está sujeto a la RLS: las migraciones y las semillas corren como dueño.
+- En la API, el cliente de Prisma es privado de `BaseDatos` (`apps/api/src/base-datos`) y se consulta
+  solo con `conAlcance`, `conContexto` o `conSistema`. Fuera de esa carpeta, el lint (y
+  `uso-del-cliente.test.ts`) rechaza `.cliente`, `crearClientePrisma`, `$queryRawUnsafe` y
+  `$executeRawUnsafe`: el SQL a mano se escribe con `tx.$queryRaw` y parámetros (#142).
+
+### Rol de conexión de la API (#142)
+
+La API **no** se conecta como dueña de las tablas. La migración `20261214010000_rol_api` crea el rol
+`novit_api`:
+
+- con LOGIN, pero **sin contraseña** (no hay claves en el repositorio): cada ambiente se la asigna;
+- miembro de `novit_app` con INHERIT y SET, y de ningún otro rol;
+- sin SUPERUSER, BYPASSRLS, CREATEROLE ni CREATEDB, y dueño de nada.
+
+Así, aunque una consulta no hiciera el `SET ROLE novit_app`, la RLS le aplica igual: sin contexto no
+ve ninguna fila, y no puede desactivar la RLS ni cambiar el esquema
+(`packages/db/src/rol-api.integracion.test.ts`). La migración es idempotente; si encuentra un
+`novit_api` con atributos que saltan la RLS o con otras membresías, falla en lugar de cambiarlo.
+
+| Quién                                            | Rol              | Variable                                      |
+| ------------------------------------------------ | ---------------- | --------------------------------------------- |
+| La API en ejecución                              | `novit_api`      | `DATABASE_URL` (con pooler en Neon)           |
+| Migraciones del despliegue                       | Dueño de la rama | `DATABASE_URL_UNPOOLED` (directa, sin pooler) |
+| Semilla, `migrate:dev` y `migrate:deploy` a mano | Dueño de la rama | `DATABASE_URL` de tu `.env`                   |
+
+`migrate:despliegue` se niega a migrar con `novit_api` (si falta `DATABASE_URL_UNPOOLED` y
+`DATABASE_URL` ya es la de la API, el build falla con un mensaje que lo dice).
+
+**Asignar la contraseña (pasos para NOVIT).** Primero se fusiona y despliega la migración; después:
+
+1. En la consola de Neon, **SQL Editor**, rama principal, con el dueño de la base
+   (`neondb_owner`): `ALTER ROLE novit_api PASSWORD '<clave>';`. Genera la clave con un gestor de
+   contraseñas o `openssl rand -hex 24` (Neon exige claves largas) y guárdala solo en el gestor de
+   NOVIT. **No crees `novit_api` desde la pantalla «Roles» de Neon**: esos roles entran a
+   `neon_superuser` y la migración los rechaza.
+2. En Vercel, **Settings → Environment Variables**, ambiente **Production**: cambia `DATABASE_URL`
+   por la URL **con pooler** de la rama principal con ese rol:
+   `postgresql://novit_api:<clave>@<host-pooler>/<base>?sslmode=require` (el mismo host y la misma
+   base que la URL actual; solo cambian el usuario y la clave). Deja `DATABASE_URL_UNPOOLED` como
+   está: es la del dueño y la usan las migraciones. Si Vercel no deja editar `DATABASE_URL` porque
+   la administra la integración de Neon, no la borres ni desconectes la integración: avisa en #142.
+3. **Redeploy** de `main`. En el log del build debe seguir apareciendo
+   `[migraciones] … (DATABASE_URL_UNPOOLED)`. Luego `/v1/salud` responde 200 e iniciar sesión con
+   una cuenta de la semilla funciona.
+4. Para comprobar el rol, en el SQL Editor:
+   `SELECT usename FROM pg_stat_activity WHERE datname = current_database();` muestra conexiones
+   de `novit_api` después de usar la web.
+5. **Cambiar la clave** (rotación o fuga): repite los pasos 1 a 3 con una clave nueva.
+
+Las vistas previas de cada PR siguen con la URL que pone la integración de Neon en su rama (el dueño):
+ahí la RLS depende del `SET ROLE`, como antes. En local, `DATABASE_URL` sigue siendo el dueño de tu
+rama de desarrollo, porque con ella corren la semilla y las migraciones. En AWS (#98) se repite el
+esquema: las migraciones con el usuario maestro de RDS y la API con `novit_api`, con la clave en
+Secrets Manager.
 
 ## Colas, archivos y correo
 
@@ -169,7 +223,8 @@ El ambiente de pruebas (#55) es **un solo proyecto de Vercel con
 migrate:despliegue` (`packages/db/src/despliegue/`), que:
   - solo corre en un build de Vercel (`VERCEL_ENV` = `production` o `preview`);
   - aplica `prisma migrate deploy` con la URL directa de la rama de Neon del despliegue
-    (`DATABASE_URL_UNPOOLED`, o `DATABASE_URL` si no hay otra), y rechaza una URL con `-pooler`;
+    (`DATABASE_URL_UNPOOLED`, o `DATABASE_URL` si no hay otra), y rechaza una URL con `-pooler` o
+    con el rol de la API (`novit_api`, #142);
   - en una vista previa se niega a migrar la rama principal (`BASE_DATOS_HOST_PRINCIPAL`), y en
     producción solo migra esa rama;
   - **nunca carga la semilla**. Los datos de Empresa Andina del ambiente de pruebas se cargan
@@ -188,26 +243,26 @@ migrate:despliegue` (`packages/db/src/despliegue/`), que:
 Se cargan en **Settings → Environment Variables** del proyecto, que las comparte con los dos
 servicios. «Ambos» significa Production y Preview. Nunca pongas valores reales en el repositorio.
 
-| Variable                          | Quién la pone              | Ambiente | Valor                                                                              |
-| --------------------------------- | -------------------------- | -------- | ---------------------------------------------------------------------------------- |
-| `DATABASE_URL`                    | Integración de Neon        | Ambos    | URL con pooler; en cada vista previa, la de su rama                                |
-| `DATABASE_URL_UNPOOLED`           | Integración de Neon        | Ambos    | URL directa; la usan las migraciones                                               |
-| `PGHOST`, `PGUSER`, `POSTGRES_*`… | Integración de Neon        | Ambos    | Sin uso en el código                                                               |
-| `BLOB_READ_WRITE_TOKEN`           | Blob store (al conectarlo) | Ambos    | Token del store privado                                                            |
-| `VERCEL_OIDC_TOKEN`               | Vercel                     | Ambos    | Autentica Vercel Queues; no se define                                              |
-| `VERCEL`, `VERCEL_ENV`, `PORT`    | Vercel                     | Ambos    | No se definen                                                                      |
-| `API_URL`                         | Vercel (binding)           | Ambos    | URL interna de la API para la web; no se define                                    |
-| `ENABLE_EXPERIMENTAL_COREPACK`    | A mano                     | Ambos    | `1` (usa pnpm 11.4.0 de `packageManager`; sin esto Vercel usa pnpm 9 o 10)         |
-| `APP_ENTORNO`                     | A mano                     | Ambos    | `pruebas`                                                                          |
-| `BASE_DATOS_HOST_PRINCIPAL`       | A mano                     | Ambos    | Host directo de la rama principal de Neon, p. ej. `ep-xxx.us-east-1.aws.neon.tech` |
-| `API_URL_PUBLICA`                 | A mano                     | Ambos    | `https://<proyecto>.vercel.app`                                                    |
-| `WEB_ORIGEN`                      | A mano                     | Ambos    | `https://<proyecto>.vercel.app`                                                    |
-| `COLAS_DRIVER`                    | A mano                     | Ambos    | `vercel`                                                                           |
-| `ARCHIVOS_DRIVER`                 | A mano                     | Ambos    | `vercel`                                                                           |
-| `CORREO_DRIVER`                   | A mano                     | Ambos    | `resend`                                                                           |
-| `RESEND_API_KEY`                  | A mano (secreto)           | Ambos    | API key de Resend con permiso solo de envío                                        |
-| `CORREO_REMITENTE`                | A mano                     | Ambos    | Remitente de un dominio verificado en Resend (ver abajo)                           |
-| `CORREO_PRUEBAS`                  | A mano                     | Ambos    | Buzón de NOVIT: todo correo se redirige ahí                                        |
+| Variable                          | Quién la pone                | Ambiente | Valor                                                                                        |
+| --------------------------------- | ---------------------------- | -------- | -------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                    | Integración de Neon / A mano | Ambos    | URL con pooler; en Production, la de `novit_api` (#142); en cada vista previa, la de su rama |
+| `DATABASE_URL_UNPOOLED`           | Integración de Neon          | Ambos    | URL directa del dueño; la usan las migraciones                                               |
+| `PGHOST`, `PGUSER`, `POSTGRES_*`… | Integración de Neon          | Ambos    | Sin uso en el código                                                                         |
+| `BLOB_READ_WRITE_TOKEN`           | Blob store (al conectarlo)   | Ambos    | Token del store privado                                                                      |
+| `VERCEL_OIDC_TOKEN`               | Vercel                       | Ambos    | Autentica Vercel Queues; no se define                                                        |
+| `VERCEL`, `VERCEL_ENV`, `PORT`    | Vercel                       | Ambos    | No se definen                                                                                |
+| `API_URL`                         | Vercel (binding)             | Ambos    | URL interna de la API para la web; no se define                                              |
+| `ENABLE_EXPERIMENTAL_COREPACK`    | A mano                       | Ambos    | `1` (usa pnpm 11.4.0 de `packageManager`; sin esto Vercel usa pnpm 9 o 10)                   |
+| `APP_ENTORNO`                     | A mano                       | Ambos    | `pruebas`                                                                                    |
+| `BASE_DATOS_HOST_PRINCIPAL`       | A mano                       | Ambos    | Host directo de la rama principal de Neon, p. ej. `ep-xxx.us-east-1.aws.neon.tech`           |
+| `API_URL_PUBLICA`                 | A mano                       | Ambos    | `https://<proyecto>.vercel.app`                                                              |
+| `WEB_ORIGEN`                      | A mano                       | Ambos    | `https://<proyecto>.vercel.app`                                                              |
+| `COLAS_DRIVER`                    | A mano                       | Ambos    | `vercel`                                                                                     |
+| `ARCHIVOS_DRIVER`                 | A mano                       | Ambos    | `vercel`                                                                                     |
+| `CORREO_DRIVER`                   | A mano                       | Ambos    | `resend`                                                                                     |
+| `RESEND_API_KEY`                  | A mano (secreto)             | Ambos    | API key de Resend con permiso solo de envío                                                  |
+| `CORREO_REMITENTE`                | A mano                       | Ambos    | Remitente de un dominio verificado en Resend (ver abajo)                                     |
+| `CORREO_PRUEBAS`                  | A mano                       | Ambos    | Buzón de NOVIT: todo correo se redirige ahí                                                  |
 
 No se usan en Vercel: `API_PUERTO`, `ARCHIVOS_LOCAL_*`, `CORREO_LOCAL_DIRECTORIO` ni `S3_*`. Los
 secretos de JWT, 2FA y WhatsApp llegan con las historias que los usan (login, #98 para AWS) y se
@@ -265,6 +320,10 @@ pnpm format:check && pnpm lint && pnpm typecheck && pnpm test
 CI=1 pnpm e2e        # compila antes; necesita libres los puertos 3000 y 4000
 DATABASE_URL_PRUEBAS=<URL de una rama de pruebas en Neon> pnpm test:integracion  # packages/db y apps/api, con las migraciones aplicadas
 ```
+
+`DATABASE_URL_PRUEBAS` es la URL del **dueño** de una base de pruebas. Las pruebas de integración le
+ponen a `novit_api` una clave al azar, conectan la API con ese rol y al terminar se la quitan
+(`PASSWORD NULL`): nunca la apuntes a una base donde la API ya use `novit_api` (#142).
 
 Los casos de acceso (CP-SEG-01 a 08, 11 a 13 y 19 a 21, #59) crean sus datos en la base de
 `DATABASE_URL`, leen los correos que la API guarda en `e2e/.local/correos` y revisan su salida en

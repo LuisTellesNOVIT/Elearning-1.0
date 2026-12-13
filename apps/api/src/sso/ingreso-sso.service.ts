@@ -1,5 +1,4 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { CONTEXTO_SISTEMA, ejecutarConAlcance } from '@novit/db';
 import { BaseDatos } from '../base-datos/base-datos.js';
 import { registrarAuditoriaSso } from './auditoria-sso.js';
 import { dominioDelCorreo, type ProveedorSso } from './dominio.js';
@@ -18,7 +17,7 @@ export class IngresoSsoService {
     const dominio = dominioDelCorreo(email);
     if (dominio === null) return [];
     const correo = email.trim().toLowerCase();
-    return ejecutarConAlcance(this.baseDatos.cliente, CONTEXTO_SISTEMA, async (tx) => {
+    return this.baseDatos.conSistema(async (tx) => {
       const conexiones = await tx.conexionSso.findMany({
         where: {
           proveedor,
@@ -55,7 +54,7 @@ export class IngresoSsoService {
 
   /** RN-SEG-12: el intento rechazado queda auditado, sin el correo (solo el dominio). */
   async auditarRechazo(proveedor: ProveedorSso, email: string, ip: string | undefined) {
-    await ejecutarConAlcance(this.baseDatos.cliente, CONTEXTO_SISTEMA, (tx) =>
+    await this.baseDatos.conSistema((tx) =>
       registrarAuditoriaSso(tx, {
         accion: 'sso.ingreso_rechazado',
         entidad: 'conexion_sso',
