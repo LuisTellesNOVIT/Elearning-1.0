@@ -3,7 +3,8 @@
  * CP-SEG-11, 12, 13, 19, 20 y 21 contra la API (con la pantalla donde el caso la usa).
  *
  * CP-SEG-09 es de HU-A02 (#60). Siguen pendientes: CP-SEG-10 (Calificaciones), 14, 15 y 18 (SSO,
- * RN-SEG-10), 16 (auditoría de acciones de otros módulos) y 22 (GET /me/matriculas).
+ * RN-SEG-10) y 16 (auditoría de acciones de otros módulos). CP-SEG-22 (GET /me/matriculas) es de
+ * HU-T03 (#63).
  *
  * Cada escenario crea sus datos en la base (DATABASE_URL), con una empresa propia, y lee los
  * correos que la API guarda como JSON. CP-SEG-01 y CP-SEG-19 usan el DNI 45392423 de la semilla y
@@ -32,7 +33,8 @@ import {
   ultimoEnlace,
   URL_API,
 } from '../datos-acceso.js';
-import { crearAndina } from '../datos.js';
+import { CLAVE_E2E, correoUnico, crearAndina, crearUsuario } from '../datos.js';
+import { crearCategoria, crearCurso, crearMatricula } from '../datos-cursos.js';
 import { ARCHIVO_LOG_API } from '../rutas.js';
 import { Cuando, Dado, Entonces } from './bdd.js';
 
@@ -1058,3 +1060,125 @@ Entonces(
     expect(propio?.id).toBe(e.admin);
   },
 );
+
+// ── CP-SEG-22 · Dos roles en una misma cuenta (HU-T03 #63: GET /me/matriculas) ──────────────
+
+interface EstadoDosRoles {
+  rosa: string;
+  carlos: string;
+  callao: string;
+  supervisor: string;
+  matricula: string;
+  usuarios: RespuestaApi;
+  misCursos: RespuestaApi;
+  soloSupervisor: RespuestaApi;
+}
+
+function dosRoles(contexto: Contexto): EstadoDosRoles {
+  const e = contexto.get('dosRoles') as EstadoDosRoles | undefined;
+  if (e === undefined) throw new Error('El escenario no definió a Rosa Díaz.');
+  return e;
+}
+
+Dado(
+  exacto('Rosa Díaz con los roles supervisor (Planta Lima) y trabajador'),
+  async ({ contexto }) => {
+    const andina = await crearAndina();
+    const lima = andina.sedes.lima;
+    const callao = (
+      await bd().sede.create({ data: { empresa_id: andina.empresa, nombre: 'Planta Callao' } })
+    ).id;
+    const conClave = (
+      nombres: string,
+      paterno: string,
+      roles: { clave: string; sede?: string }[],
+    ) =>
+      crearUsuario(andina.empresa, {
+        nombres,
+        paterno,
+        sede: lima,
+        email: correoUnico(nombres.toLowerCase()),
+        verificado: true,
+        clave: CLAVE_E2E,
+        roles,
+      });
+    const rosa = await conClave('Rosa', 'Díaz', [
+      { clave: 'supervisor', sede: lima },
+      { clave: 'trabajador' },
+    ]);
+    const supervisor = await conClave('Luis', 'Rojas', [{ clave: 'supervisor', sede: lima }]);
+    const carlos = await crearUsuario(andina.empresa, {
+      nombres: 'Carlos',
+      paterno: 'Ramos',
+      sede: lima,
+    });
+    const deCallao = await crearUsuario(andina.empresa, {
+      nombres: 'Elena',
+      paterno: 'Ccori',
+      sede: callao,
+    });
+    const categoria = await crearCategoria('Seguridad');
+    const curso = await crearCurso({
+      titulo: 'Seguridad y Salud en el Trabajo (SST)',
+      categoria: categoria.id,
+      empresa: andina.empresa,
+    });
+    const matricula = await crearMatricula({
+      empresa: andina.empresa,
+      usuario: rosa,
+      curso: curso.id,
+      estado: 'en_curso',
+      avance: 30,
+    });
+    // Carlos también cursa SST: Rosa no debe ver su matrícula entre sus cursos.
+    await crearMatricula({
+      empresa: andina.empresa,
+      usuario: carlos,
+      curso: curso.id,
+      estado: 'en_curso',
+    });
+    contexto.set('dosRoles', { rosa, carlos, callao: deCallao, supervisor, matricula });
+  },
+);
+
+Cuando(exacto('Consulta los usuarios de su sede'), async ({ contexto }) => {
+  const e = dosRoles(contexto);
+  e.usuarios = await api('GET', '/usuarios?por_pagina=100', { token: await tokenDe(e.rosa) });
+});
+
+Cuando(exacto('Consulta GET /v1/me/matriculas'), async ({ contexto }) => {
+  const e = dosRoles(contexto);
+  e.misCursos = await api('GET', '/me/matriculas', { token: await tokenDe(e.rosa) });
+});
+
+Cuando(
+  exacto('Un supervisor sin el rol trabajador consulta GET /v1/me/matriculas'),
+  async ({ contexto }) => {
+    const e = dosRoles(contexto);
+    e.soloSupervisor = await api('GET', '/me/matriculas', { token: await tokenDe(e.supervisor) });
+  },
+);
+
+Entonces(exacto('Rosa ve a los trabajadores de Planta Lima'), ({ contexto }) => {
+  const e = dosRoles(contexto);
+  expect(e.usuarios.estado, JSON.stringify(e.usuarios.cuerpo)).toBe(200);
+  const ids = (e.usuarios.cuerpo.datos as { id: string }[]).map((u) => u.id);
+  expect(ids).toContain(e.carlos);
+  expect(ids).not.toContain(e.callao);
+});
+
+Entonces(exacto('Rosa ve sus propios cursos'), ({ contexto }) => {
+  const e = dosRoles(contexto);
+  expect(e.misCursos.estado, JSON.stringify(e.misCursos.cuerpo)).toBe(200);
+  const datos = e.misCursos.cuerpo.datos as { id: string; estado_visible: { etiqueta: string } }[];
+  expect(datos.map((m) => m.id)).toEqual([e.matricula]);
+  expect(datos[0]?.estado_visible.etiqueta).toBe('En curso');
+});
+
+Entonces(exacto('El supervisor sin rol trabajador recibe 403'), ({ contexto }) => {
+  const e = dosRoles(contexto);
+  expect(e.soloSupervisor.estado).toBe(403);
+  expect(e.soloSupervisor.cuerpo).toEqual({
+    error: { codigo: 'SIN_PERMISO', mensaje: 'No tienes permiso para realizar esta acción.' },
+  });
+});
