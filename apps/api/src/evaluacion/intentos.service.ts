@@ -483,6 +483,7 @@ export class IntentosService {
           id: true,
           titulo: true,
           codigo: true,
+          estado: true,
           empresa_id: true,
           evaluacion: { select: { espera_horas: true, intentos_max: true } },
         },
@@ -537,7 +538,13 @@ export class IntentosService {
       const pagina = buscadas.slice((page - 1) * POR_PAGINA, page * POR_PAGINA);
       const espera = curso.evaluacion?.espera_horas ?? LIMITES_EVALUACION.esperaHoras;
       return {
-        curso: { id: curso.id, titulo: curso.titulo, codigo: curso.codigo },
+        curso: {
+          id: curso.id,
+          titulo: curso.titulo,
+          codigo: curso.codigo,
+          estado: curso.estado,
+          empresa_id: curso.empresa_id,
+        },
         total: buscadas.length,
         page,
         por_pagina: POR_PAGINA,

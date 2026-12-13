@@ -36,6 +36,19 @@
   white-space: nowrap;
 }
 
+.encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.omitidas {
+  margin: 4px 0 0;
+  padding-left: 20px;
+}
+
 .busqueda {
   display: grid;
   gap: 6px;
@@ -92,6 +105,58 @@
   border-radius: 16px;
   box-shadow: 0 20px 50px rgb(0 0 0 / 25%);
   color: var(--color-texto);
+}
+
+.dialogoAncho {
+  width: min(720px, calc(100vw - 24px));
+}
+
+.filtros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.barraEleccion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.listaTrabajadores {
+  min-width: 0;
+  max-height: 320px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  border: 1px solid var(--color-borde);
+  border-radius: 10px;
+}
+
+.listaTrabajadores ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.listaTrabajadores li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.listaTrabajadores li label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.listaTrabajadores > p,
+.listaTrabajadores > button {
+  margin: 12px 14px;
 }
 
 .dialogo::backdrop {

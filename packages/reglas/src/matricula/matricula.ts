@@ -228,3 +228,87 @@ export function validarAutoinscripcion(
   }
   return exito(true);
 }
+
+/** POST /matriculas (propuesta de P-82, #160): hasta 1,000 trabajadores por envío (decisión #104). */
+export const MAXIMO_LOTE_MATRICULA = 1000;
+
+/**
+ * Mensajes de la matrícula por la empresa (T-26, #233). Los de RN-PRO-01 y RN-RUT-03 de la
+ * especificación se escribieron para la autoinscripción (decisión #168, en segunda persona); aquí
+ * los lee el admin y hablan del trabajador. Propuestos en la pregunta P-129.
+ */
+export const MENSAJES_MATRICULA_EMPRESA = {
+  yaMatriculado: 'Ya está matriculado en este curso.',
+  yaAprobado: 'Ya aprobó este curso y sigue vigente.',
+  inactivo: 'Está dado de baja.',
+  sinRolTrabajador: 'No tiene el rol de trabajador.',
+  archivado: MENSAJES_MATRICULA.archivado,
+  noPublicado: 'Publica el curso antes de matricular.',
+  maximoLote: 'Puedes matricular hasta 1,000 trabajadores por envío.',
+  sinTrabajadores: 'Elige al menos un trabajador.',
+} as const;
+
+export interface TrabajadorParaMatricula {
+  estado: 'pre_matriculado' | 'invitado' | 'activo' | 'bloqueado' | 'inactivo';
+  /** Tiene el rol trabajador: quien se capacita lo lleva (05, matriz de permisos). */
+  es_trabajador: boolean;
+}
+
+/**
+ * RN-CUR-04 y propuesta de P-82 (#160): solo un curso publicado admite matrículas de la empresa.
+ * Se evalúa una vez por envío, antes de mirar a cada trabajador.
+ */
+export function validarCursoParaMatricular(curso: { estado: EstadoCurso }): Resultado<true> {
+  if (curso.estado === 'archivado') {
+    return fallo({
+      regla: 'RN-CUR-04',
+      codigo: 'CONFLICTO',
+      mensaje: MENSAJES_MATRICULA_EMPRESA.archivado,
+    });
+  }
+  if (curso.estado !== 'publicado') {
+    return fallo({
+      regla: 'RN-CUR-04',
+      codigo: 'CONFLICTO',
+      mensaje: MENSAJES_MATRICULA_EMPRESA.noPublicado,
+    });
+  }
+  return exito(true);
+}
+
+/**
+ * Matrícula de un trabajador por la empresa (origen admin): RN-USR-06 (una baja no se matricula),
+ * el rol trabajador, RN-PRO-01 (una abierta por curso) y RN-RUT-03 (no si lo aprobó y sigue
+ * vigente). En un lote, el fallo es el motivo de la omisión; con una sola persona, el 409.
+ */
+export function validarMatriculaPorEmpresa(
+  curso: CursoParaMatricula,
+  trabajador: TrabajadorParaMatricula,
+  existentes: readonly { estado: EstadoMatricula }[],
+): Resultado<true> {
+  if (trabajador.estado === 'inactivo') {
+    return fallo({
+      regla: 'RN-USR-06',
+      codigo: 'CONFLICTO',
+      mensaje: MENSAJES_MATRICULA_EMPRESA.inactivo,
+    });
+  }
+  if (!trabajador.es_trabajador) {
+    return fallo({
+      regla: 'ROL_TRABAJADOR',
+      codigo: 'CONFLICTO',
+      mensaje: MENSAJES_MATRICULA_EMPRESA.sinRolTrabajador,
+    });
+  }
+  const delCurso = validarCursoParaMatricular(curso);
+  if (!delCurso.ok) return delCurso;
+  const comun = validarNuevaMatricula(curso, existentes, 'admin');
+  if (comun.ok) return comun;
+  const mensaje =
+    comun.error.regla === 'RN-PRO-01'
+      ? MENSAJES_MATRICULA_EMPRESA.yaMatriculado
+      : comun.error.regla === 'RN-RUT-03'
+        ? MENSAJES_MATRICULA_EMPRESA.yaAprobado
+        : comun.error.mensaje;
+  return fallo({ ...comun.error, mensaje });
+}

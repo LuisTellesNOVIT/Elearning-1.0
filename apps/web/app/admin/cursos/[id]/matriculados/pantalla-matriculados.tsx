@@ -3,7 +3,8 @@
  * Portal de administración › Cursos › Matriculados (HU-T06, #66). Propuesta conservadora de P-82
  * (#160): una lista de las matrículas del curso con dos acciones, cada una con su motivo, que
  * quedan en la auditoría: «Habilitar intento extra» para un trabajador desaprobado (RN-EVA-05,
- * CP-EVA-06) y «Anular intento» para un intento en curso (RN-EVA-10, CP-EVA-14).
+ * CP-EVA-06) y «Anular intento» para un intento en curso (RN-EVA-10, CP-EVA-14). En un curso
+ * publicado, «Matricular trabajadores» (POST /matriculas, T-26 #233).
  */
 import { MOTIVO_MAXIMO, validarMotivo } from '@novit/reglas';
 import { Alerta, Boton, Etiqueta } from '@novit/ui';
@@ -17,7 +18,9 @@ import {
   type ListaMatriculados,
   listarMatriculados,
   type Matriculado,
+  type ResultadoMatricula,
 } from './api';
+import { MatricularTrabajadores, textoResultado } from './matricular-trabajadores';
 import estilos from './matriculados.module.css';
 
 export function PantallaMatriculados({ cursoId }: { cursoId: string }) {
@@ -48,6 +51,8 @@ function ContenidoMatriculados({ cursoId }: { cursoId: string }) {
   const [error, setError] = useState<string | null>(null);
   const [exito, setExito] = useState<string | null>(null);
   const [accion, setAccion] = useState<Accion | null>(null);
+  const [matriculando, setMatriculando] = useState(false);
+  const [omitidas, setOmitidas] = useState<ResultadoMatricula['omitidas']>([]);
 
   const cargar = useCallback(
     async (q: string, page: number) => {
@@ -75,12 +80,25 @@ function ContenidoMatriculados({ cursoId }: { cursoId: string }) {
       <p>
         <Link href={`/admin/cursos/${cursoId}`}>← Volver al curso</Link>
       </p>
-      <div>
-        <h2 className={estilos.titulo}>Matriculados{lista ? `: ${lista.curso.titulo}` : ''}</h2>
-        <p className={estilos.ayuda}>
-          Habilita un intento extra a quien agotó sus intentos o anula un intento en curso. Cada
-          acción pide un motivo y queda registrada.
-        </p>
+      <div className={estilos.encabezado}>
+        <div>
+          <h2 className={estilos.titulo}>Matriculados{lista ? `: ${lista.curso.titulo}` : ''}</h2>
+          <p className={estilos.ayuda}>
+            Habilita un intento extra a quien agotó sus intentos o anula un intento en curso. Cada
+            acción pide un motivo y queda registrada.
+          </p>
+        </div>
+        {lista?.curso.estado === 'publicado' ? (
+          <Boton
+            onClick={() => {
+              setExito(null);
+              setOmitidas([]);
+              setMatriculando(true);
+            }}
+          >
+            Matricular trabajadores
+          </Boton>
+        ) : null}
       </div>
       <div className={estilos.busqueda}>
         <label htmlFor="buscar-matriculado" className="fs-campo__etiqueta">
@@ -98,6 +116,24 @@ function ContenidoMatriculados({ cursoId }: { cursoId: string }) {
         />
       </div>
       {exito ? <Alerta tono="exito">{exito}</Alerta> : null}
+      {omitidas.length > 0 ? (
+        <Alerta
+          tono="advertencia"
+          titulo={
+            omitidas.length === 1
+              ? 'Se omitió a 1 trabajador:'
+              : `Se omitió a ${omitidas.length} trabajadores:`
+          }
+        >
+          <ul className={estilos.omitidas}>
+            {omitidas.map((o) => (
+              <li key={o.usuario_id}>
+                {o.nombre}: {o.motivo}
+              </li>
+            ))}
+          </ul>
+        </Alerta>
+      ) : null}
       {error ? <Alerta tono="error">{error}</Alerta> : null}
       {!lista ? (
         <p role="status" aria-busy="true">
@@ -202,6 +238,22 @@ function ContenidoMatriculados({ cursoId }: { cursoId: string }) {
             Siguiente
           </Boton>
         </nav>
+      ) : null}
+      {lista ? (
+        <MatricularTrabajadores
+          cursoId={cursoId}
+          empresaId={lista.curso.empresa_id}
+          abierto={matriculando}
+          onCerrar={() => {
+            setMatriculando(false);
+          }}
+          onHecho={(r) => {
+            setMatriculando(false);
+            setExito(textoResultado(r));
+            setOmitidas(r.omitidas);
+            void cargar(busqueda, pagina);
+          }}
+        />
       ) : null}
       <VentanaMotivo
         accion={accion}

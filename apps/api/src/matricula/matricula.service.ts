@@ -3,14 +3,23 @@ import type { TransaccionPrisma } from '@novit/db';
 import {
   type EstadoVisible,
   MENSAJES_MATRICULA,
+  MENSAJES_MATRICULA_EMPRESA,
   type OrigenMatricula,
   validarAutoinscripcion,
+  validarCursoParaMatricular,
+  validarMatriculaPorEmpresa,
 } from '@novit/reglas';
 import { BaseDatos } from '../base-datos/base-datos.js';
 import { conflicto, errorDeRegla, esViolacionUnica } from '../comun/errores-negocio.js';
-import { noEncontrado } from '../seguridad/alcance.js';
+import { filtroDeAlcance, noEncontrado } from '../seguridad/alcance.js';
 import type { AlcanceSolicitud } from '../seguridad/sesion.js';
-import type { ListaMatriculasRespuesta, MatriculaRespuesta } from './matricula.dto.js';
+import type {
+  ListaMatriculasRespuesta,
+  MatriculaOmitidaRespuesta,
+  MatriculaRespuesta,
+  MatricularDto,
+  ResultadoMatriculaRespuesta,
+} from './matricula.dto.js';
 import {
   ESPERA_HORAS_POR_DEFECTO,
   type FilaIntento,
@@ -129,6 +138,164 @@ export class MatriculaService {
       },
       select: { id: true },
     });
+  }
+
+  /**
+   * Crea varias matrículas en `no_iniciado` de una vez (lote de POST /matriculas, decisión #104),
+   * con la nota mínima de cada empresa y la versión del curso (RN-EVA-04, RN-CUR-05). Si otra
+   * solicitud abrió antes una matrícula del mismo trabajador y curso, el índice único parcial de
+   * RN-PRO-01 la salta (ON CONFLICT DO NOTHING): solo devuelve las que creó.
+   */
+  static async crearVariasEnTransaccion(
+    tx: TransaccionPrisma,
+    d: {
+      curso: CursoParaMatricular;
+      trabajadores: readonly { usuario_id: string; empresa_id: string }[];
+      origen: OrigenMatricula;
+      fecha_limite?: Date | null;
+    },
+  ): Promise<{ id: string; usuario_id: string }[]> {
+    if (d.trabajadores.length === 0) return [];
+    const notas = new Map<string, number>();
+    for (const empresa of new Set(d.trabajadores.map((t) => t.empresa_id))) {
+      notas.set(empresa, await MatriculaService.notaMinimaPara(tx, d.curso, empresa));
+    }
+    return tx.matricula.createManyAndReturn({
+      data: d.trabajadores.map((t) => ({
+        empresa_id: t.empresa_id,
+        usuario_id: t.usuario_id,
+        curso_id: d.curso.id,
+        origen: d.origen,
+        estado: 'no_iniciado' as const,
+        avance_pct: 0,
+        nota_minima: notas.get(t.empresa_id) ?? NOTA_MINIMA_POR_DEFECTO,
+        version_curso: d.curso.version,
+        fecha_limite: d.fecha_limite ?? null,
+      })),
+      skipDuplicates: true,
+      select: { id: true, usuario_id: true },
+    });
+  }
+
+  /**
+   * POST /matriculas (T-26, #233; propuesta de P-82, #160): la empresa matricula de 1 a 1,000
+   * trabajadores en un curso publicado, con origen admin. Matricula al resto y devuelve a quiénes
+   * omitió y por qué; con una sola persona, el motivo es un 409 (RN-PRO-01, decisión #104).
+   * Un curso o un trabajador fuera del alcance responde 404 (RN-SEG-08): el admin de empresa solo
+   * matricula a los suyos, en cursos propios o del catálogo general; el superadmin, a cualquiera.
+   */
+  async matricular(
+    alcance: AlcanceSolicitud,
+    dto: MatricularDto,
+  ): Promise<ResultadoMatriculaRespuesta> {
+    const ids = [...new Set(dto.usuario_ids)];
+    const unaPersona = ids.length === 1;
+    const fechaLimite =
+      dto.fecha_limite === undefined || dto.fecha_limite === null
+        ? null
+        : new Date(`${dto.fecha_limite}T00:00:00Z`);
+    try {
+      return await this.bd.conAlcance(alcance, async (tx) => {
+        const curso = await tx.curso.findFirst({
+          where: { id: dto.curso_id, eliminado_en: null },
+          select: {
+            id: true,
+            empresa_id: true,
+            version: true,
+            estado: true,
+            obligatorio: true,
+            evaluacion: { select: { nota_minima: true } },
+          },
+        });
+        if (
+          curso === null ||
+          (curso.empresa_id !== null &&
+            alcance.alcance !== 'todo' &&
+            curso.empresa_id !== alcance.empresa_id)
+        ) {
+          throw noEncontrado();
+        }
+        const delCurso = validarCursoParaMatricular(curso);
+        if (!delCurso.ok) throw errorDeRegla(delCurso.error);
+
+        // Trabajadores de la empresa del curso (o de cualquiera en un curso general), en el alcance.
+        const usuarios = await tx.usuario.findMany({
+          where: {
+            AND: [
+              {
+                id: { in: ids },
+                eliminado_en: null,
+                empresa_id: curso.empresa_id ?? { not: null },
+              },
+              filtroDeAlcance(alcance, { campoUsuario: 'id' }),
+            ],
+          },
+          select: {
+            id: true,
+            empresa_id: true,
+            estado: true,
+            nombres: true,
+            apellido_paterno: true,
+            apellido_materno: true,
+            roles: { select: { rol: { select: { clave: true } } } },
+          },
+        });
+        if (usuarios.length !== ids.length) throw noEncontrado();
+
+        const existentes = await tx.matricula.findMany({
+          where: { curso_id: curso.id, usuario_id: { in: ids } },
+          select: { usuario_id: true, estado: true },
+        });
+        const nombre = (u: (typeof usuarios)[number]) =>
+          [u.nombres, u.apellido_paterno, u.apellido_materno].filter(Boolean).join(' ');
+
+        const omitidas: MatriculaOmitidaRespuesta[] = [];
+        const aCrear: { usuario_id: string; empresa_id: string }[] = [];
+        for (const u of usuarios) {
+          const regla = validarMatriculaPorEmpresa(
+            curso,
+            { estado: u.estado, es_trabajador: u.roles.some((r) => r.rol.clave === 'trabajador') },
+            existentes.filter((m) => m.usuario_id === u.id),
+          );
+          if (!regla.ok) {
+            if (unaPersona) throw errorDeRegla(regla.error);
+            omitidas.push({
+              usuario_id: u.id,
+              nombre: nombre(u),
+              regla: regla.error.regla,
+              motivo: regla.error.mensaje,
+            });
+          } else {
+            aCrear.push({ usuario_id: u.id, empresa_id: u.empresa_id as string });
+          }
+        }
+
+        const creadas = await MatriculaService.crearVariasEnTransaccion(tx, {
+          curso,
+          trabajadores: aCrear,
+          origen: 'admin',
+          fecha_limite: fechaLimite,
+        });
+        // RN-PRO-01: otra solicitud se adelantó con alguno; el índice único lo saltó.
+        const creados = new Set(creadas.map((m) => m.usuario_id));
+        for (const t of aCrear) {
+          if (creados.has(t.usuario_id)) continue;
+          if (unaPersona) throw conflicto(MENSAJES_MATRICULA_EMPRESA.yaMatriculado);
+          const u = usuarios.find((x) => x.id === t.usuario_id);
+          omitidas.push({
+            usuario_id: t.usuario_id,
+            nombre: u === undefined ? '' : nombre(u),
+            regla: 'RN-PRO-01',
+            motivo: MENSAJES_MATRICULA_EMPRESA.yaMatriculado,
+          });
+        }
+        omitidas.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+        return { creadas: creadas.length, matriculas: creadas, omitidas };
+      });
+    } catch (error) {
+      if (esViolacionUnica(error)) throw conflicto(MENSAJES_MATRICULA_EMPRESA.yaMatriculado);
+      throw error;
+    }
   }
 
   /** GET /me/matriculas: mis cursos con avance y estado visible, sin las cerradas (#10, #29). */
