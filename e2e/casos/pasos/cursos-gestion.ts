@@ -794,8 +794,8 @@ Entonces(exacto('La de http:// responde 422 y la de https:// se guarda'), async 
 Entonces(
   exacto('El PDF aparece en «Materiales» del reproductor y no cambia el avance'),
   async ({ mundo }) => {
-    // El reproductor es de HU-T05: aquí se comprueba que la lección lleva el material y que agregarlo
-    // no creó versión (RN-CUR-05: los materiales no cambian el avance).
+    // La lección lleva el material y agregarlo no creó versión (RN-CUR-05: los materiales no cambian
+    // el avance). El reproductor (HU-T05, #65) lo lista en «Materiales» con su URL firmada.
     const video = (await leccionesDelCurso(mundo)).find((l) => l.titulo === 'Inspección del arnés');
     expect(video?.tipo).toBe('video');
     expect(video?.materiales.map((m) => [m.nombre, m.recurso.mime])).toEqual([
@@ -808,5 +808,16 @@ Entonces(
         })
       ).version,
     ).toBe(1);
+    const a = exigir(estado(mundo).andina, 'la empresa');
+    const reproductor = await llamar(a.maria, 'GET', `/lecciones/${video?.id ?? ''}/reproducir`);
+    expect(reproductor.estado, JSON.stringify(reproductor.cuerpo)).toBe(200);
+    const materiales = reproductor.cuerpo.materiales as {
+      nombre: string;
+      mime: string;
+      url: string;
+    }[];
+    expect(materiales.map((m) => [m.nombre, m.mime])).toEqual([['ficha-arnes', 'application/pdf']]);
+    expect(materiales[0]?.url).toMatch(/\/v1\/archivos-locales\?/);
+    expect(await bd().progresoLeccion.count({ where: { leccion_id: video?.id ?? '' } })).toBe(0);
   },
 );
