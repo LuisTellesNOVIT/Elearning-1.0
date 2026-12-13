@@ -102,7 +102,7 @@ superadmin). Los cursos, bancos y calificaciones los agregan las etapas 1 y 2.
 - Solo corre con `APP_ENTORNO=local` o `pruebas`, y nunca en el despliegue de producción de Vercel.
 - Las contraseñas se guardan solo como hash argon2id. La clave de prueba está en `.env.example`.
 - Los datos están en `packages/db/src/semilla/datos-etapa-0.ts`. Lo que la especificación no
-  trae sigue la propuesta de las preguntas #122 y #123 hasta que NOVIT responda.
+  trae sigue las decisiones #122 y #123.
 
 ## Colas, archivos y correo
 

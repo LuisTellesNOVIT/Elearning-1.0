@@ -4,8 +4,8 @@
 // 4 sedes, 14 cargos y 48 trabajadores con su DNI, nombre, cargo y sede, tal como están en el Excel.
 // La empresa, su póliza y la admin vienen del ejemplo de la API Emifast (07-api-rest.md); el RUC, de la
 // decisión #13. Lo que la especificación no da (nivel y alto riesgo de los puestos, cuentas de admin,
-// RUC de FeSeguros, correos) es la propuesta de la pregunta #123, y los choques entre los casos de prueba
-// y el Excel están en la pregunta #122. Cuando NOVIT responda, solo cambia este archivo.
+// RUC de FeSeguros, correos) sigue la decisión #123, y los choques entre los casos de prueba y el
+// Excel se resolvieron en la decisión #122: la semilla carga el Excel tal cual y los CP se ajustan.
 //
 // Todo es ficticio: los correos usan el dominio reservado .test y los RUC no son de empresas reales.
 // Los cursos, bancos y las 247 calificaciones se cargan en las etapas 1 y 2 («cada etapa carga su parte»).
@@ -23,7 +23,7 @@ export const DOMINIO_CORREO_ANDINA = 'andina.test';
 
 export const ASEGURADORA = {
   razon_social: 'FeSeguros S.A.',
-  /** Ficticio y válido en módulo 11 (RN-ORG-01). Propuesta de #123. */
+  /** Ficticio y válido en módulo 11 (RN-ORG-01). Decisión #123. */
   ruc: '20111111112',
   nombre_portal: 'Escuela de Prevención',
   dominio: 'escuela.fesegurosperu.com',
@@ -62,7 +62,7 @@ export interface PuestoSemilla {
 
 /**
  * Los 14 cargos del Excel. Nivel `operativo` por defecto (decisión #38), salvo «Supervisor SST», que es
- * `supervision` en el ejemplo de la API. `alto_riesgo` en false hasta que NOVIT responda #123.
+ * `supervision` en el ejemplo de la API. `alto_riesgo` en false (decisión #123).
  */
 export const PUESTOS: readonly PuestoSemilla[] = [
   'Almacenero',
@@ -102,7 +102,7 @@ export interface TrabajadorSemilla extends PersonaSemilla {
  * el segundo (ejemplo de la API Emifast). Datos de los casos de prueba:
  * - 45392423 Norma Quispe: CP-SEG-01 (ingreso con DNI y contraseña) y CP-USR-03 (documento duplicado).
  * - 47706962 Silvia Ponce: CP-CAL-03 (buscar por DNI).
- * - 41671945 María Flores: choca con el alta de CP-USR-01 (#122).
+ * - 41671945 María Flores: se queda; CP-USR-01 pasa a usar 41671946 (decisión #122).
  */
 export const TRABAJADORES: readonly TrabajadorSemilla[] = [
   {
@@ -455,7 +455,7 @@ export interface CuentaSemilla extends PersonaSemilla {
 }
 
 /**
- * Cuentas con rol de gestión, además de los 48 trabajadores (propuesta de #123). Todas piden 2FA al
+ * Cuentas con rol de gestión, además de los 48 trabajadores (decisión #123). Todas piden 2FA al
  * ingresar (RN-SEG-04); el superadmin registra su app autenticadora en el primer ingreso (decisión #7).
  */
 export const CUENTAS: readonly CuentaSemilla[] = [
