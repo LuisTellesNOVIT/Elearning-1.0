@@ -36,7 +36,23 @@ describe('Configuración de la API', () => {
   });
 
   describe('en Vercel', () => {
-    const remotos = { COLAS_DRIVER: 'vercel', ARCHIVOS_DRIVER: 'vercel', CORREO_DRIVER: 'resend' };
+    const remotos = {
+      COLAS_DRIVER: 'vercel',
+      ARCHIVOS_DRIVER: 'vercel',
+      CORREO_DRIVER: 'resend',
+      JWT_SECRETO: 'j'.repeat(32),
+      TOTP_CLAVE_CIFRADO: 't'.repeat(32),
+    };
+
+    it.each(['JWT_SECRETO', 'TOTP_CLAVE_CIFRADO'])('exige %s (RN-SEG-09, #59)', (variable) => {
+      const base = { VERCEL: '1', APP_ENTORNO: 'pruebas', ...remotos };
+      expect(() => cargarConfiguracion({ ...base, [variable]: undefined })).toThrow(
+        new RegExp(`- ${variable}: En Vercel ${variable} es obligatorio`),
+      );
+      expect(() => cargarConfiguracion({ ...base, [variable]: 'corto' })).toThrow(
+        new RegExp(`${variable} debe tener al menos 32 caracteres`),
+      );
+    });
 
     it('exige APP_ENTORNO explícito', () => {
       expect(() => cargarConfiguracion({ VERCEL: '1', ...remotos })).toThrow(

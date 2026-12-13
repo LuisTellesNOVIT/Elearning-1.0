@@ -1,0 +1,265 @@
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Inject,
+  Post,
+  Query,
+  Req,
+  Res,
+} from '@nestjs/common';
+import {
+  ApiAcceptedResponse,
+  ApiGoneResponse,
+  ApiNoContentResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiQuery,
+  ApiTags,
+  ApiTooManyRequestsResponse,
+  ApiUnauthorizedResponse,
+  ApiUnprocessableEntityResponse,
+} from '@nestjs/swagger';
+import { MENSAJES_ACCESO } from '@novit/reglas';
+import type { Request, Response } from 'express';
+import { ErrorApi } from '../comun/error-api.js';
+import { CONFIGURACION, type Configuracion } from '../configuracion/configuracion.js';
+import {
+  AlcanceActual,
+  PermiteCambioPendiente,
+  Publico,
+  RequiereRol,
+} from '../seguridad/decoradores.js';
+import type { AlcanceSolicitud, SolicitudConSesion } from '../seguridad/sesion.js';
+import {
+  CambiarPasswordDto,
+  LoginDto,
+  LoginRespuesta,
+  MensajeRespuesta,
+  PerfilRespuesta,
+  RecuperarDto,
+  Reenviar2faDto,
+  Reenviar2faRespuesta,
+  RestablecerDto,
+  TokensRespuesta,
+  Verificar2faDto,
+  Verificar2faRespuesta,
+} from './acceso.dto.js';
+import {
+  AccesoService,
+  type ContextoSolicitud,
+  type ResultadoConCookies,
+} from './acceso.service.js';
+import {
+  borrarRefresh,
+  COOKIE_DISPOSITIVO,
+  COOKIE_REFRESH,
+  leerCookie,
+  ponerDispositivo,
+  ponerRefresh,
+} from './cookies.js';
+
+const TODOS = [
+  'trabajador',
+  'supervisor',
+  'admin_empresa',
+  'admin_aseguradora',
+  'superadmin',
+] as const;
+
+function contextoDe(req: Request): ContextoSolicitud {
+  const agente = req.headers['user-agent'];
+  return {
+    ip: req.ip ?? null,
+    userAgent: typeof agente === 'string' ? agente : null,
+    dispositivo: leerCookie(req, COOKIE_DISPOSITIVO),
+  };
+}
+
+/** Autenticación y 2FA (07-api-rest.md, sección 1; HU-T01, #59). */
+@ApiTags('auth')
+@Controller('auth')
+export class AccesoController {
+  constructor(
+    private readonly acceso: AccesoService,
+    @Inject(CONFIGURACION) private readonly config: Configuracion,
+  ) {}
+
+  private responder<T>(res: Response, r: ResultadoConCookies<T>): T {
+    if (r.refresh !== undefined) ponerRefresh(res, this.config, r.refresh);
+    if (r.dispositivo !== undefined) ponerDispositivo(res, this.config, r.dispositivo);
+    return r.cuerpo;
+  }
+
+  @Post('login')
+  @Publico()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Login con correo o documento y contraseña o PIN (RN-SEG-01 a RN-SEG-04). Responde tokens, ' +
+      'el desafío 2FA o el selector de empresa (decisiones #4 y #116).',
+  })
+  @ApiOkResponse({ type: LoginRespuesta })
+  @ApiUnauthorizedResponse({
+    description: `NO_AUTENTICADO: «${MENSAJES_ACCESO.credencialesInvalidas}»`,
+  })
+  @ApiUnprocessableEntityResponse({ description: 'VALIDACION' })
+  async login(
+    @Body() dto: LoginDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<LoginRespuesta> {
+    return this.responder(res, await this.acceso.login(dto, contextoDe(req)));
+  }
+
+  @Post('2fa/verificar')
+  @Publico()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Valida el código 2FA; opción recordar_dispositivo (RN-SEG-05 a RN-SEG-07).',
+  })
+  @ApiOkResponse({ type: Verificar2faRespuesta })
+  @ApiUnauthorizedResponse({
+    description:
+      '«El código venció. Te enviamos uno nuevo.» o «Código incorrecto. Te quedan N intentos.»',
+  })
+  async verificar(
+    @Body() dto: Verificar2faDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<Verificar2faRespuesta> {
+    return this.responder(res, await this.acceso.verificar2fa(dto, contextoDe(req)));
+  }
+
+  @Post('2fa/reenviar')
+  @Publico()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Reenvía el código 2FA: 1 cada 60 segundos (RN-SEG-06).' })
+  @ApiOkResponse({ type: Reenviar2faRespuesta })
+  @ApiTooManyRequestsResponse({ description: 'LIMITE, con el encabezado Retry-After.' })
+  async reenviar(
+    @Body() dto: Reenviar2faDto,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<Reenviar2faRespuesta> {
+    const r = await this.acceso.reenviar2fa(dto.desafio_id);
+    if (r.esperaSegundos !== undefined) {
+      res.setHeader('Retry-After', String(r.esperaSegundos));
+      throw new ErrorApi(
+        'LIMITE',
+        'Demasiadas solicitudes. Inténtalo más tarde.',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+    return { desafio_id: r.desafio_id };
+  }
+
+  @Post('refresh')
+  @Publico()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Rota el refresh token de la cookie httpOnly (RN-SEG-09).' })
+  @ApiOkResponse({ type: TokensRespuesta })
+  @ApiUnauthorizedResponse({
+    description: 'NO_AUTENTICADO: el refresh no existe, venció o se revocó.',
+  })
+  async refresh(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<TokensRespuesta> {
+    try {
+      return this.responder(
+        res,
+        await this.acceso.refresh(leerCookie(req, COOKIE_REFRESH), contextoDe(req)),
+      );
+    } catch (e) {
+      borrarRefresh(res, this.config);
+      throw e;
+    }
+  }
+
+  @Post('logout')
+  @RequiereRol(...TODOS)
+  @PermiteCambioPendiente()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Revoca la sesión actual, o todas con ?todas=true (RN-SEG-09).' })
+  @ApiQuery({ name: 'todas', required: false, type: Boolean })
+  @ApiNoContentResponse()
+  async logout(
+    @Req() req: SolicitudConSesion,
+    @Query('todas') todas: string | undefined,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<void> {
+    // El guard garantiza la sesión en las rutas con @RequiereRol.
+    if (req.sesion) await this.acceso.logout(req.sesion, todas === 'true');
+    borrarRefresh(res, this.config);
+  }
+
+  @Post('recuperar')
+  @Publico()
+  @HttpCode(HttpStatus.ACCEPTED)
+  @ApiOperation({
+    summary:
+      'Envía el enlace de recuperación por correo (RN-SEG-14). Siempre 202, en tiempo constante; ' +
+      'hasta 3 por hora por cuenta; un enlace por empresa (decisiones #115 y #116).',
+  })
+  @ApiAcceptedResponse({ type: MensajeRespuesta })
+  async recuperar(@Body() dto: RecuperarDto): Promise<MensajeRespuesta> {
+    await this.acceso.recuperar(dto.correo);
+    return { mensaje: MENSAJES_ACCESO.recuperacionEnviada };
+  }
+
+  @Post('restablecer')
+  @Publico()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary:
+      'Define la nueva contraseña con el enlace de recuperación; anula los demás enlaces y revoca ' +
+      'los dispositivos recordados (RN-SEG-02, RN-SEG-07, RN-SEG-13, RN-SEG-14).',
+  })
+  @ApiNoContentResponse()
+  @ApiGoneResponse({
+    description: `ENLACE_VENCIDO: «${MENSAJES_ACCESO.enlaceRecuperacionVencido}»`,
+  })
+  @ApiUnprocessableEntityResponse({ description: `VALIDACION: «${MENSAJES_ACCESO.passwordDebil}»` })
+  async restablecer(@Body() dto: RestablecerDto): Promise<void> {
+    await this.acceso.restablecer(dto);
+  }
+}
+
+/** Perfil propio (07-api-rest.md, sección 1). */
+@ApiTags('me')
+@Controller('me')
+@RequiereRol(...TODOS)
+@PermiteCambioPendiente()
+export class PerfilController {
+  constructor(private readonly acceso: AccesoService) {}
+
+  @Get()
+  @ApiOperation({ summary: 'Perfil, roles, alcance y marca del portal.' })
+  @ApiOkResponse({ type: PerfilRespuesta })
+  perfil(
+    @Req() req: SolicitudConSesion,
+    @AlcanceActual() alcance: AlcanceSolicitud,
+  ): Promise<PerfilRespuesta> {
+    if (!req.sesion) throw new Error('Ruta protegida sin sesión.');
+    return this.acceso.perfil(req.sesion, alcance.alcance);
+  }
+
+  @Post('password')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary:
+      'Cambia la propia contraseña; obligatorio en el primer ingreso. Revoca los dispositivos ' +
+      'recordados y las demás sesiones (RN-SEG-02, RN-SEG-07, decisión #8).',
+  })
+  @ApiNoContentResponse()
+  @ApiUnprocessableEntityResponse({ description: `VALIDACION: «${MENSAJES_ACCESO.passwordDebil}»` })
+  async cambiarPassword(
+    @Req() req: SolicitudConSesion,
+    @Body() dto: CambiarPasswordDto,
+  ): Promise<void> {
+    if (!req.sesion) throw new Error('Ruta protegida sin sesión.');
+    await this.acceso.cambiarPassword(req.sesion, dto);
+  }
+}

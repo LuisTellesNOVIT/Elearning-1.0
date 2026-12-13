@@ -1,0 +1,219 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { MENSAJES_ACCESO } from '@novit/reglas';
+import {
+  IsBoolean,
+  IsEmail,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Length,
+  Matches,
+  MaxLength,
+  MinLength,
+  ValidateIf,
+} from 'class-validator';
+
+const OBLIGATORIO = 'Este campo es obligatorio.';
+
+// ── Entradas ─────────────────────────────────────────────────────────────────
+
+export class LoginDto {
+  @ApiProperty({
+    description: 'Correo, DNI de 8 dígitos o número de CE o pasaporte (RN-SEG-01, decisión #39).',
+    example: '45392423',
+  })
+  @IsString({ message: OBLIGATORIO })
+  @MinLength(1, { message: OBLIGATORIO })
+  @MaxLength(120, { message: MENSAJES_ACCESO.identificadorInvalido })
+  identificador: string;
+
+  @ApiProperty({ description: 'Contraseña, o PIN del trabajador autoactivado (RN-ACT-07).' })
+  @IsString({ message: OBLIGATORIO })
+  @MinLength(1, { message: OBLIGATORIO })
+  @MaxLength(128, { message: MENSAJES_ACCESO.credencialesInvalidas })
+  clave: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Empresa elegida en el selector cuando la clave coincide en más de una (decisiones #4 y #116). ' +
+      'null elige la cuenta sin empresa (superadmin o admin_aseguradora).',
+    nullable: true,
+    format: 'uuid',
+  })
+  @IsOptional()
+  @ValidateIf((o: LoginDto) => o.empresa_id !== null)
+  @IsUUID('all', { message: 'La empresa no es válida.' })
+  empresa_id?: string | null;
+}
+
+export class Verificar2faDto {
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID('all', { message: 'El desafío no es válido.' })
+  desafio_id: string;
+
+  @ApiProperty({
+    description:
+      'Código de 6 dígitos (RN-SEG-05) o, para la app autenticadora, un código de recuperación XXXX-XXXX (decisión #7).',
+    example: '482913',
+  })
+  @IsString({ message: OBLIGATORIO })
+  @Matches(/^(\d{6}|[A-Za-z0-9]{4}-?[A-Za-z0-9]{4})$/, {
+    message: 'Ingresa el código de 6 dígitos.',
+  })
+  codigo: string;
+
+  @ApiPropertyOptional({ description: 'Recordar este dispositivo 30 días (RN-SEG-07).' })
+  @IsOptional()
+  @IsBoolean({ message: 'Debe ser verdadero o falso.' })
+  recordar_dispositivo?: boolean;
+}
+
+export class Reenviar2faDto {
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID('all', { message: 'El desafío no es válido.' })
+  desafio_id: string;
+}
+
+export class RecuperarDto {
+  @ApiProperty({ example: 'm.fuentes@andina.pe' })
+  @IsEmail({}, { message: 'Ingresa un correo válido.' })
+  @MaxLength(120, { message: 'Ingresa un correo válido.' })
+  correo: string;
+}
+
+export class RestablecerDto {
+  @ApiProperty({ description: 'Token del enlace de recuperación (RN-SEG-13).' })
+  @IsString({ message: OBLIGATORIO })
+  @Length(20, 100, { message: MENSAJES_ACCESO.enlaceRecuperacionVencido })
+  token: string;
+
+  @ApiProperty({ description: 'Nueva contraseña (RN-SEG-02).' })
+  @IsString({ message: OBLIGATORIO })
+  password: string;
+}
+
+export class CambiarPasswordDto {
+  @ApiProperty()
+  @IsString({ message: OBLIGATORIO })
+  @MinLength(1, { message: OBLIGATORIO })
+  @MaxLength(128, { message: MENSAJES_ACCESO.passwordActualIncorrecta })
+  password_actual: string;
+
+  @ApiProperty({ description: 'Nueva contraseña (RN-SEG-02).' })
+  @IsString({ message: OBLIGATORIO })
+  password_nueva: string;
+}
+
+// ── Respuestas ───────────────────────────────────────────────────────────────
+
+export class TokensRespuesta {
+  @ApiProperty({ description: 'JWT de acceso; vence a los 15 minutos (RN-SEG-09).' })
+  access_token: string;
+
+  @ApiProperty({ example: 'Bearer' })
+  token_type: 'Bearer';
+
+  @ApiProperty({ description: 'Segundos de vigencia del token de acceso.', example: 900 })
+  expira_en: number;
+
+  @ApiProperty({ description: 'Primer ingreso: debe cambiar la contraseña (POST /me/password).' })
+  debe_cambiar_password: boolean;
+
+  @ApiProperty({ enum: ['trabajador', 'admin', 'consola'], description: 'Portal de entrada.' })
+  portal: 'trabajador' | 'admin' | 'consola';
+}
+
+export class RegistroTotpRespuesta {
+  @ApiProperty({ description: 'Secreto base32 para escribirlo a mano en la app.' })
+  secreto: string;
+
+  @ApiProperty({ description: 'URL otpauth:// del QR.' })
+  otpauth_url: string;
+
+  @ApiProperty({ description: 'QR en SVG para escanearlo con la app autenticadora.' })
+  qr_svg: string;
+}
+
+export class EmpresaOpcion {
+  @ApiProperty({ format: 'uuid', nullable: true, type: String })
+  id: string | null;
+
+  @ApiProperty({ example: 'Empresa Andina' })
+  nombre: string;
+}
+
+export class LoginRespuesta {
+  @ApiPropertyOptional({ description: 'El rol exige código 2FA (RN-SEG-04). No trae tokens.' })
+  requiere_2fa?: boolean;
+
+  @ApiPropertyOptional({ enum: ['correo', 'whatsapp', 'app'] })
+  canal?: 'correo' | 'whatsapp' | 'app';
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  desafio_id?: string;
+
+  @ApiPropertyOptional({ description: 'Correo enmascarado al que se envió el código.' })
+  destino?: string;
+
+  @ApiPropertyOptional({
+    type: RegistroTotpRespuesta,
+    description: 'Primer ingreso del superadmin: registra la app autenticadora (decisión #7).',
+  })
+  registro_app?: RegistroTotpRespuesta;
+
+  @ApiPropertyOptional({
+    description: 'La clave coincide en más de una empresa: elegir una (decisiones #4 y #116).',
+  })
+  requiere_empresa?: boolean;
+
+  @ApiPropertyOptional({ type: [EmpresaOpcion] })
+  empresas?: EmpresaOpcion[];
+
+  @ApiPropertyOptional() access_token?: string;
+  @ApiPropertyOptional() token_type?: 'Bearer';
+  @ApiPropertyOptional() expira_en?: number;
+  @ApiPropertyOptional() debe_cambiar_password?: boolean;
+  @ApiPropertyOptional({ enum: ['trabajador', 'admin', 'consola'] })
+  portal?: 'trabajador' | 'admin' | 'consola';
+}
+
+export class Verificar2faRespuesta extends TokensRespuesta {
+  @ApiPropertyOptional({
+    type: [String],
+    description:
+      'Solo al registrar la app: 10 códigos de recuperación de un solo uso. Se muestran una vez (decisión #7).',
+  })
+  codigos_recuperacion?: string[];
+}
+
+export class Reenviar2faRespuesta {
+  @ApiProperty({ format: 'uuid' })
+  desafio_id: string;
+}
+
+export class MensajeRespuesta {
+  @ApiProperty()
+  mensaje: string;
+}
+
+export class EmpresaPerfil {
+  @ApiProperty({ format: 'uuid' }) id: string;
+  @ApiProperty() razon_social: string;
+  @ApiProperty({ nullable: true, type: String }) nombre_portal: string | null;
+  @ApiProperty({ nullable: true, type: String }) logo_url: string | null;
+}
+
+export class PerfilRespuesta {
+  @ApiProperty({ format: 'uuid' }) id: string;
+  @ApiProperty() nombres: string;
+  @ApiProperty() apellido_paterno: string;
+  @ApiProperty({ nullable: true, type: String }) apellido_materno: string | null;
+  @ApiProperty({ nullable: true, type: String }) email: string | null;
+  @ApiProperty({ enum: ['dni', 'ce', 'pasaporte'] }) tipo_documento: string;
+  @ApiProperty() nro_documento: string;
+  @ApiProperty({ type: [String] }) roles: string[];
+  @ApiProperty({ enum: ['propio', 'sede', 'empresa', 'aseguradora', 'todo'] }) alcance: string;
+  @ApiProperty({ enum: ['trabajador', 'admin', 'consola'] }) portal: string;
+  @ApiProperty({ type: EmpresaPerfil, nullable: true }) empresa: EmpresaPerfil | null;
+  @ApiProperty() debe_cambiar_password: boolean;
+}

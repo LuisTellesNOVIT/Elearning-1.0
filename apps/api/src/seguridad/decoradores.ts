@@ -16,6 +16,7 @@ import type { AlcanceSolicitud, SolicitudConSesion } from './sesion.js';
 export const META_PUBLICO = 'novit:publico';
 export const META_PERMISO = 'novit:permiso';
 export const META_ROLES = 'novit:roles';
+export const META_CAMBIO_PENDIENTE = 'novit:cambio-pendiente';
 
 /** Ruta sin sesión (salud, activación, enlaces firmados…). Todo lo demás exige sesión. */
 export const Publico = (): MethodDecorator & ClassDecorator => SetMetadata(META_PUBLICO, true);
@@ -42,6 +43,13 @@ export const RequierePermiso = (permiso: ClavePermiso): MethodDecorator & ClassD
 /** Ruta sin clave de permiso, permitida a ciertos roles con su alcance propio (05, sección 4). */
 export const RequiereRol = (...roles: RolSistema[]): MethodDecorator & ClassDecorator =>
   applyDecorators(SetMetadata(META_ROLES, roles), respuestasProtegidas());
+
+/**
+ * Ruta que acepta una sesión con la contraseña por cambiar (primer ingreso, #59): GET /me,
+ * POST /me/password y POST /auth/logout. Las demás responden 403 (pregunta #130, punto 1).
+ */
+export const PermiteCambioPendiente = (): MethodDecorator & ClassDecorator =>
+  SetMetadata(META_CAMBIO_PENDIENTE, true);
 
 /** Alcance calculado por el guard para la solicitud. */
 export const AlcanceActual = createParamDecorator(

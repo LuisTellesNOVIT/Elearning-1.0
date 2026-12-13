@@ -13,3 +13,15 @@ export {
   sedesParaPermiso,
 } from './permisos.js';
 export type { Alcance, ClavePermiso, RolAsignado, RolSistema } from './permisos.js';
+export {
+  canal2faRequerido,
+  clasificarIdentificador,
+  estaBloqueada,
+  LIMITES_ACCESO,
+  mensajeCodigoIncorrecto,
+  MENSAJES_ACCESO,
+  registrarIntentoFallido,
+  validarIdentificadorWeb,
+  validarPassword,
+} from './acceso.js';
+export type { Canal2fa, Identificador } from './acceso.js';

@@ -13,6 +13,13 @@ export interface SesionUsuario {
   /** Aseguradora del admin_aseguradora. */
   aseguradora_id: string | null;
   roles: RolAsignado[];
+  /** sesion_acceso.id del token (#59): logout revoca esta sesión. */
+  sesion_id?: string;
+  /**
+   * Primer ingreso: debe cambiar la contraseña (#59). Solo pasan las rutas marcadas con
+   * @PermiteCambioPendiente() (pregunta #130, punto 1).
+   */
+  debe_cambiar_password?: boolean;
 }
 
 /**

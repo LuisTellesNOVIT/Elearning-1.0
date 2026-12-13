@@ -14,6 +14,8 @@ export function configuracionDePrueba(extra: Record<string, string> = {}): Confi
     ARCHIVOS_LOCAL_DIRECTORIO: directorioTemporal('archivos'),
     ARCHIVOS_LOCAL_SECRETO: 'secreto-de-prueba',
     CORREO_LOCAL_DIRECTORIO: directorioTemporal('correos'),
+    JWT_SECRETO: 'secreto-jwt-de-prueba-con-32-caracteres-o-mas',
+    TOTP_CLAVE_CIFRADO: 'clave-totp-de-prueba-con-32-caracteres-o-mas',
     ...extra,
   });
 }
