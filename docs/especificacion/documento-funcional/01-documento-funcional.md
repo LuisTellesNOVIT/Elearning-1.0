@@ -24,6 +24,7 @@ PAX debe construir **NOVIT Learning**, la plataforma de capacitación en segurid
 - **Casos de prueba (#57):** se agregan los 129 casos que NOVIT aprobó para las etapas 0 a 4, con los datos de prueba de #122: CP-USR-01 usa el DNI 41671946, CP-ACT-09 usa a Rosa Díaz con DNI 49242600 y los correos de los casos pasan a dominios reservados (`@andina.test`, `@example.com`). También se agregan CP-ACT-25, CP-COM-14 y CP-COM-15 para #111, #112 y #113, propuestos por PAX y aprobados por NOVIT (#128). El total pasa a 223 casos; la cobertura de reglas está al final de `09-casos-de-prueba.md`.
 - **Respuestas de P-67 a P-74 (#151):** los casos que ya ejercían las reglas nuevas citan su código y solo RN-USR-09 queda sin caso (#128); se fijan los detalles del acceso (#130), de usuarios, sedes y puestos (#136), del SSO con Microsoft y Google (#132 y #140) y de la empresa suspendida (#146), con el campo `sesion_acceso.familia_id`; la sincronización con RR.HH., la API de la empresa y el SSO por SAML o LDAP quedan fuera de alcance (#131), y `integracion` es única por tipo y aseguradora (#133).
 - **Respuestas de P-75 a P-94 (#191):** NOVIT aprobó las 17 propuestas de la etapa 1 (#153 a #159, #162, #166, #168, #169, #171, #174, #176, #178, #180 y #182). Intentos (3) y espera (24 h) fijos, tiempo límite de 5 a 180 minutos y respuestas ocultas por defecto (#153); cuándo un curso es obligatorio para un trabajador (#154); qué muestra Inicio y qué ve el trabajador al aprobar en la etapa 1 (#155, #156 y #180); ciclo de vida del curso con su máquina de estados y eliminación (#157); cuándo se crea la versión nueva (#158); los endpoints que faltaban (#159, #171, #178, #180 y #182); el modo sin conexión de HU-T05 (#162); las matrículas «Vencido» de la semilla (#166), y los mensajes y límites del catálogo, el banco, el editor, las reseñas, la evaluación y el reproductor (#168, #169, #171, #174, #176, #178 y #182). `intento.preguntas_sorteadas` guarda la copia completa de cada pregunta y un índice único parcial deja un solo intento en curso por matrícula (#182). Totales: 154 endpoints (antes 142) y 15 máquinas de estado (antes 14).
+- **Respuestas de P-96 a P-128 (#234):** NOVIT aprobó el 13/12/2026 las propuestas de las preguntas de detalle de la etapa 2 (#194 a #205, #227, #228 y #231) y de la etapa 3 (#208 a #222 y #224). Etapa 2: una fila por trabajador y curso con recertificación (#194), efectos de revocar un certificado (#195), lista y reenvío de certificados del admin (#196), uso de Tablero, Calificaciones y Reportes por el admin de aseguradora y el superadmin (#197), indicadores, PDF, Excel y envío programado del reporte de avance (#198, #199 y #200), emisión del certificado y certificados de lo aprobado antes de la etapa 2 (#201), correo no válido y envío cancelado (#202), WhatsApp que no puede salir (#203), alcance de HU-S04 con los webhooks de los proveedores (#204), indicadores y CSV de Calificaciones (#205), campana, remitentes y envíos de noche (#227), usuarios activos del cumplimiento (#228) y exportaciones de calificaciones (#231). Etapa 3: prerrequisitos, matrícula y ciclo de vida de las rutas (#208, #209 y #210), automatizaciones (#211 y #212), encuestas dentro de la plataforma y sus versiones (#213, #214 y #215), logo de la empresa (#216), modo offline (#217), registro de la charla (#218), inclusiones SCTR sin la API de Emifast (#219), retorno y reproceso de Emifast (#220), admin inicial y Kit de arranque por Emifast (#221), privacidad, primer curso y «Olvidé mi PIN» (#222) y verificación del correo de la solicitud de acceso (#224). También se incorporan los 77 casos aprobados de #163, #206 y #225. La migración a AWS (#98) sale de la etapa 2 y queda sin etapa; HLS (#161) y el dominio propio para SCORM (#187) llegan con ella. P-82 (#160) queda aprobada y se construye en T-26 (#233). Lo que cambia el modelo de la etapa 3 se documenta en «Modelo de datos» y lo migra T-25 (#223). Totales: 83 tablas (antes 82), 167 endpoints (antes 154), 17 máquinas de estado (antes 15) y 300 casos de prueba (antes 223).
 - El `.docx`, el `.pdf` y las páginas de `prototipo/` no se regeneraron y quedan desactualizados.
 
 **Versión 2.2 (10 de diciembre de 2026).** Reemplaza a la versión anterior. Cambios principales:
@@ -45,13 +46,13 @@ La especificación técnica vive en el proyecto de diseño «Plataforma de curso
 
 | Documento | Contenido | Cómo lo usa PAX |
 | --- | --- | --- |
-| Modelo de datos | Arquitectura técnica, 15 módulos, 82 tablas con tipos PostgreSQL, claves, nulos y regla de cada campo | Esquema Prisma y migraciones |
+| Modelo de datos | Arquitectura técnica, 15 módulos, 83 tablas con tipos PostgreSQL, claves, nulos y regla de cada campo | Esquema Prisma y migraciones |
 | Diagrama ER | Esquema núcleo con cardinalidades | Revisar llaves foráneas |
 | Enums y catálogos | Valores de cada enum, roles, estados de pantalla, datos semilla y códigos de error | Tipos ENUM, semillas y errores de la API |
 | Reglas de negocio y validación | 156 reglas RN-MÓDULO-NN con validación, mensaje exacto, capa y código HTTP | Validaciones de la API y de la UI; cada regla con su prueba |
-| API REST · endpoints | 154 endpoints en 17 dominios con roles y reglas; API de entrada para Emifast y de activación por DNI con ejemplos | Contrato de la API (OpenAPI) |
-| Máquinas de estado | 15 entidades con sus transiciones permitidas | Validar cambios de estado (409 si no está permitido) |
-| Casos de prueba | 223 casos con pasos, resultado esperado y Gherkin | Pruebas de aceptación automatizadas |
+| API REST · endpoints | 167 endpoints en 17 dominios con roles y reglas; API de entrada para Emifast y de activación por DNI con ejemplos | Contrato de la API (OpenAPI) |
+| Máquinas de estado | 17 entidades con sus transiciones permitidas | Validar cambios de estado (409 si no está permitido) |
+| Casos de prueba | 300 casos con pasos, resultado esperado y Gherkin | Pruebas de aceptación automatizadas |
 | NOVIT Learning (prototipo) | Prototipo navegable con 3 vistas | Referencia de pantallas, textos y flujos |
 
 ## 3. Roles y permisos
@@ -120,7 +121,7 @@ Video con velocidades 0.75× a 2×, subtítulos y transcripción; PDF y presenta
 
 Se habilita con avance 100 % (RN-PRO-05). Cada intento sortea N preguntas del banco del curso y baraja el orden (RN-EVA-02). La **nota final del curso es la de la evaluación final**, de 0 a 20; aprueba con la nota mínima guardada en su matrícula, 14 por defecto (RN-EVA-03, RN-EVA-04, decisión #21). Tres intentos con 24 horas de espera; un intento anulado no cuenta (RN-EVA-05, decisión #22). Al aprobar se emite el certificado y aparece **«Responder encuesta del curso (1 min)»** junto a «Ver mi certificado».
 
-**Por etapa (decisión #156):** en la etapa 1, la pantalla de resultado muestra la nota, «Aprobado» o «Desaprobado», la retroalimentación si la evaluación muestra las respuestas (RN-EVA-09), «Nuevo intento (N restantes)» cuando corresponde y «Volver al curso»; la matrícula pasa a aprobado y guarda su nota final. «Ver mi certificado» llega en la etapa 2 (HU-T08) y «Responder encuesta del curso (1 min)», en la etapa 3 (HU-T07).
+**Por etapa (decisión #156):** en la etapa 1, la pantalla de resultado muestra la nota, «Aprobado» o «Desaprobado», la retroalimentación si la evaluación muestra las respuestas (RN-EVA-09), «Nuevo intento (N restantes)» cuando corresponde y «Volver al curso»; la matrícula pasa a aprobado y guarda su nota final. «Ver mi certificado» llega en la etapa 2 (HU-T08) y «Responder encuesta del curso (1 min)», en la etapa 3 (HU-T07). En la etapa 2 el certificado se emite en la misma transacción que aprueba la matrícula; la campana muestra «Ya tienes tu certificado de {curso}» y no se envía correo (P-103, #201).
 
 **Detalles (decisiones #159 y #182):** un intento abierto se retoma en otro dispositivo con las mismas preguntas, en el mismo orden y con las respuestas guardadas. El servidor mide el tiempo: el intento vence con el tiempo límite o a las 24 horas sin límite, acepta el envío hasta 30 segundos después y, vencido, se cierra como expirado y se califica con lo respondido (al consultarlo o con un job cada 15 minutos). El intento guarda una copia completa de las preguntas sorteadas, así editar el banco no cambia lo rendido (RN-BAN-06). Los mensajes de cada rechazo están en RN-EVA-02, RN-EVA-05 y RN-EVA-07.
 
@@ -128,9 +129,13 @@ Se habilita con avance 100 % (RN-PRO-05). Cada intento sortea N preguntas del ba
 
 Llega por correo o WhatsApp con un **enlace personal que no pide contraseña** y vence en 15 días; también aparece dentro de la plataforma al aprobar y como aviso en Certificados. Preguntas con estrellas, caritas o escala 0–10 y un comentario final. Es **privada**: solo la ven el admin de su empresa y NOVIT (RN-ENC-06, RN-ENC-11). Al terminar ofrece, opcionalmente, publicar una reseña pública.
 
+**Detalle aprobado (P-114, #213):** dentro de la plataforma se responde con `GET /me/encuestas/pendientes` y `GET · POST /me/encuestas/{envio_id}`, con las mismas validaciones del enlace y canal_respuesta = plataforma; lo ajeno responde 404. Aparece como «Responder encuesta del curso (1 min)» al aprobar y como aviso en Mis certificados mientras el envío esté pendiente. Si responde antes de que salga el correo o el WhatsApp, ya no se envía, ni el recordatorio. El enlace guarda solo el SHA-256 de su token: un enlace perdido no se reconstruye y se responde dentro de la plataforma.
+
 ### 4.8 Certificados (HU-T08)
 
 Lista con estado (vigente, por vencer, vencido), descarga en PDF y código QR de verificación pública. Vigencia de 1 año; al faltar los días de alerta de la empresa (30 por defecto) se crea la matrícula de recertificación (RN-CER-02 a RN-CER-05, decisión #26). Código FS-<CURSO>-<AÑO>-<8 caracteres aleatorios> (RN-CER-03, decisión #27).
+
+**Detalle aprobado (P-103 #201, P-97 #195):** Mis certificados lista estado (vigente, por vencer, vencido o revocado), código, curso, emisión y vencimiento, con «Descargar PDF» y «Copiar enlace de verificación»; no se construyen «Enviar por WhatsApp» ni «Compartir en LinkedIn» del prototipo. Un revocado se ve «Revocado» y sin descarga. En Inicio, el bloque «Certificados por vencer» trae «Recertificar», que abre la matrícula de recertificación. El aviso de por vencer sale desde las 07:00: «Tu certificado de {curso} vence el {fecha}. Ya puedes hacer la recertificación.». Las matrículas aprobadas antes de la etapa 2 reciben su certificado con una tarea única, sin avisos.
 
 ### 4.9 Comunidades (HU-T09)
 
@@ -142,7 +147,7 @@ Insignias, puntos y racha; gráfico de avance personal y notas por curso.
 
 ### 4.11 Rutas (HU-T11)
 
-Rutas asignadas a su puesto con sus cursos en orden y avance de cada uno.
+Rutas asignadas a su puesto con sus cursos en orden y avance de cada uno. Muestra solo las rutas activas; un curso con prerrequisito aparece con candado y «Primero aprueba {curso}.» hasta aprobar el previo (P-109 #208, P-111 #210). Sin rutas: «Todavía no tienes rutas asignadas.» con el enlace a Mis cursos (CP-RUT-13).
 
 ### 4.12 Perfil y preferencias (HU-T12)
 
@@ -151,6 +156,8 @@ Datos personales, contraseña y consentimiento para recibir WhatsApp (RN-NOT-05)
 ### 4.13 Móvil y modo offline (HU-T13)
 
 PWA instalable; lecciones descargables para obra o mina sin señal; el avance se sincroniza al reconectar (RN-PRO-06, RN-PRO-07). La descarga de lecciones con `permite_offline`, su vencimiento a los 30 días y CP-PRO-04 son de esta historia (etapa 3); HU-T05 solo guarda el avance en el navegador cuando se corta la señal con la lección abierta (decisión #162). Todas las pantallas del trabajador funcionan en 360 px de ancho.
+
+**Detalle aprobado (P-118, #217):** «⬇ Descargar para ver offline» baja por curso las lecciones con `permite_offline` (video en MP4 de calidad media, PDF, presentación y texto; SCORM y enlace no), con el tamaño antes de confirmar y «3 de 5 lecciones disponibles sin conexión» si faltan algunas. Sin conexión no funcionan la evaluación, las reseñas, las notas ni la autoactivación («Necesitas conexión»). La descarga se borra a los 30 días, al pasar la matrícula a vencido o cerrado y al cerrar sesión; no se comparte entre usuarios del mismo celular.
 
 ### 4.14 Autoactivación por DNI (HU-T14)
 
@@ -173,13 +180,15 @@ Casos alternos:
 
 Criterios de aceptación: nada del nombre completo se muestra antes de verificar; el apellido no se revela ni se insinúa; activación completa en menos de un minuto en un celular de gama media; queda registrado el canal de origen (constancia, enlace de la empresa o afiche) y la aceptación de privacidad (Ley 29733). Prototipo: «Activación por DNI» (CP-ACT-03 a CP-ACT-10).
 
+**Detalle aprobado (P-123 #222, P-124 #224):** la aceptación de privacidad se guarda en `usuario.privacidad_aceptada_en` y `privacidad_version` (sin aceptarla: «Debes aceptar la política de privacidad para continuar.»); mientras NOVIT entrega el texto se usa uno marcado «[BORRADOR]». Canal de origen: `o=qr_constancia`, `enlace_empresa` o `afiche`; sin `o=`, directo. El primer curso es el curso base si no está aprobado; si no, la matrícula abierta con la fecha límite más próxima; si no hay, Inicio. «Olvidé mi PIN» envía un código de 6 dígitos al correo con las reglas de RN-ACT-06, desbloquea la cuenta y cierra las demás sesiones; nunca por WhatsApp. El correo de la solicitud de acceso se verifica antes de crearla (`verificacion_correo`), y el límite de 2 cuentas se revisa al pedir el código y al aprobar.
+
 ## 5. Portal del admin corporativo
 
 Menú: Tablero, Usuarios, Cursos, Contenido SCORM, Banco de preguntas, Calificaciones, Rutas, Automatizaciones, Certificados, Reportes, Encuestas, Integraciones y Personalización. «Leads» no está en este menú: los leads se ven en la consola (decisión #120). El menú lateral muestra el logo de FeSeguros, «Escuela de Prevención» y el nombre de la empresa.
 
 ### 5.1 Tablero (HU-A01)
 
-Indicadores de cumplimiento, trabajadores al día, vencidos y por vencer, avance por sede y cursos críticos, con las fórmulas de RN-REP-04 (`GET /tablero`, decisión #30). Botón **⬇ PDF** que abre el reporte de avance.
+Indicadores de cumplimiento, trabajadores al día, vencidos y por vencer, avance por sede y cursos críticos, con las fórmulas de RN-REP-04 (`GET /tablero`, decisión #30). Botón **⬇ PDF** que abre el reporte de avance. Muestra solo los indicadores de RN-REP-04, sin los extras del prototipo; «de N activos» cuenta a los usuarios no dados de baja (P-127, #228). En la etapa 2 lo usan el admin de empresa y, con su sede, el supervisor; el admin de aseguradora y el superadmin usan la API con `empresa_id` opcional hasta la consola de clientes (P-99, #197).
 
 ### 5.2 Usuarios, sedes y puestos (HU-A02)
 
@@ -222,27 +231,39 @@ Dashboard de las notas de todos los trabajadores en todos los cursos:
 - **Dos vistas:** por trabajador (expandible con el detalle de cada curso) y detalle plano.
 - **«⬇ Exportar Excel · todas las calificaciones»:** siempre exporta todo, una fila por trabajador y curso, con DNI, trabajador, cargo, sede, curso, obligatorio, avance, nota final, intentos, estado, fecha de evaluación, vence, días para vencer y certificado (RN-CER-08). Con filtros activos aparece además «Exportar solo lo filtrado» (CSV).
 
+**Detalle aprobado (P-96 #194, P-107 #205, P-128 #231):** una sola fila por trabajador y curso; si hay certificados manda el más reciente, aunque exista la recertificación, cuyo avance se ve en la vista por trabajador («Recertificación: {estado} · {avance} %»). Las fórmulas de los indicadores y la distribución (0.0–10.9, 11.0–13.9, 14.0–16.9 y 17.0–20.0) están en RN-CER-07. El CSV tiene las columnas del Excel, separador «;», UTF-8 con BOM y fechas dd/mm/aaaa. Solo quien pidió la exportación la descarga, y vence a las 24 horas. Calificaciones es de lectura y exportación: desde una fila «Desaprobado», «Ver en Matriculados» abre la pestaña donde se habilita el intento extra (#160). El supervisor ve su sede y no exporta.
+
 ### 5.7 Rutas de aprendizaje (HU-A07)
 
 Crear rutas con cursos ordenados y prerrequisitos; asignarlas a puesto, área, sede o persona; la asignación matricula automáticamente (RN-RUT-01 a RN-RUT-04).
+
+**Detalle aprobado (P-109 #208, P-110 #209, P-111 #210):** la ruta pasa de borrador a activa y de activa a archivada (y vuelve); solo una activa se asigna y matricula. La asignación matricula a los trabajadores no inactivos que coinciden, también a los pre-matriculados e invitados y a los que lleguen después, sin duplicar; con plazo fija la fecha límite. Quitar una asignación o archivar la ruta no cierra matrículas. El prerrequisito debe ser un curso anterior de la misma ruta y bloquea las lecciones y la evaluación del curso siguiente hasta aprobar el previo.
 
 ### 5.8 Automatizaciones (HU-A08)
 
 Reglas «cuando pasa X, enviar Y»: matrícula creada, curso por vencer, certificado por vencer, inactividad, curso desaprobado; con canal y plantilla.
 
+**Detalle aprobado (P-112 #211, P-113 #212):** cada evento tiene su significado y sus días (0 a 90); el destinatario es siempre el trabajador activo de la matrícula o del certificado, y cada automatización envía como máximo un mensaje por matrícula o certificado (`envio_mensaje.automatizacion_id` y `referencia_id`). Un job diario a las 07:00 las evalúa. El admin elige un mensaje del catálogo del evento, no un canal ni un texto propio: el canal lo decide RN-NOT-01 en cada envío. Cada empresa empieza sin automatizaciones; no se borran, se desactivan.
+
 ### 5.9 Certificados (HU-A09)
 
 Lista por estado con descarga y reenvío; verificación por código.
 
+**Detalle aprobado (P-98, #196):** `/admin/certificados` con chips por estado y su conteo, «Descargar PDF» y «Reenviar» por fila, y «Verificar un código» que abre `/verificar/{codigo}`; sin los indicadores de cumplimiento del prototipo, que están en el Tablero. Lista con `GET /certificados` y reenvío con `POST /certificados/{id}/reenviar` (máximo 3 por día y certificado). El superadmin revoca con la API en la etapa 2; su pantalla llega con la consola de clientes (HU-S01).
+
 ### 5.10 Reportes (HU-A10)
 
 Reporte de avance de capacitación con **⬇ PDF** (abre el documento con marca FeSeguros; se guarda con Imprimir → Guardar como PDF) y **⬇ Excel**. **🗓 Programar envío** semanal o mensual por correo o WhatsApp en PDF, Excel o ambos (RN-REP-01 a RN-REP-03).
+
+**Detalle aprobado (P-100 #198, P-101 #199, P-102 #200):** los indicadores, el periodo y el detalle por trabajador están en RN-REP-04; no lleva «vs mes anterior». «⬇ PDF» abre la vista imprimible `/admin/reportes/avance/imprimir`, que también ve el supervisor con su sede; el PDF en servidor y el Excel (`POST /reportes/avance/excel`, hojas «Indicadores» y «Trabajadores») responden 202. El supervisor no exporta. En la etapa 2 solo se programa el reporte de avance, con un canal: de 1 a 10 correos, o de 1 a 10 celulares de usuarios que aceptaron WhatsApp con la integración conectada; para cambiarlo se elimina y se crea otro.
 
 ### 5.11 Encuestas (HU-A11)
 
 - **Dashboard:** NPS, satisfacción, tasa de respuesta, **promedio por categoría de evaluación**, cursos mejor y peor evaluados y comentarios. Botones **⬇ Informe PDF**, **💬 Enviar por WhatsApp** y **👁 Previsualizar**.
 - **Configuración → 1. Preguntas:** cada pregunta es una tarjeta que se ve como en la encuesta real. «✏️ Editar» pregunta «¿Qué quieres preguntar?», «¿Cómo responde el trabajador?» (estrellas, caritas o 0 a 10) y la **categoría de evaluación obligatoria** (elegir o crear). Botones ↑ ↓ y 🗑, «+ Agregar pregunta», ideas para agregar con un clic y aviso si hay más de 6 preguntas. A la derecha, vista en el celular del trabajador.
 - **Configuración → 2. Cuándo y cómo se envía:** disparadores (al terminar el curso, al aprobar el examen, al emitir el certificado; se envía una sola vez por trabajador y curso), canales (correo, WhatsApp), recordatorio (2, 3, 5 días o ninguno) y vista previa del correo y del WhatsApp.
+
+**Detalle aprobado (P-115 #214, P-116 #215):** toda empresa empieza con una encuesta inicial inactiva (5 categorías, 5 preguntas sugeridas, al aprobar el examen, por correo, recordatorio a los 3 días). Editar una encuesta con respuestas crea una versión nueva y deja la anterior inactiva; los resultados suman todas las versiones. «💬 Enviar por WhatsApp» abre WhatsApp del propio admin con NPS, satisfacción y tasa de respuesta, sin comentarios, nombres ni enlace público.
 
 Reglas: RN-ENC-01 a RN-ENC-12.
 
@@ -253,6 +274,8 @@ Inicio de sesión con Microsoft o Google por dominio (`conexion_sso`, RN-SEG-10)
 ### 5.13 Personalización (HU-A13)
 
 Logo de la empresa (se muestra junto al de FeSeguros), nombre visible del portal de la empresa y parámetros: nota mínima, vigencia del certificado y días de alerta (RN-ORG-06, RN-ORG-07).
+
+**Detalle aprobado (P-117, #216):** PNG, JPG o WebP de hasta 1 MB y de 64 a 2,000 px por lado, sin SVG; se entrega con URL firmada de 15 minutos. Va a la derecha del logo de FeSeguros y más pequeño en la cabecera de los portales de la empresa, la activación por DNI, el afiche, el Kit de arranque y el reporte SUNAFIL, no en el certificado. Lo cambian el admin de empresa, el admin de aseguradora y el superadmin, con auditoría.
 
 ### 5.14 Activación de trabajadores (HU-A14)
 
@@ -267,6 +290,8 @@ Como admin de la empresa, quiero ver quién se activó y ayudar a los que faltan
 | Kit de arranque | Mensaje listo para compartir con el equipo (la empresa puede reenviarlo desde su propio WhatsApp, sin costo para la plataforma), QR de la empresa, afiche A4 y constancia SCTR de ejemplo | RN-ACT-16 |
 
 El botón «Reporte SUNAFIL» abre el reporte de cumplimiento con el registro de capacitaciones de la Ley 29783 y el sello si está otorgado; aclara que es un reconocimiento de FeSeguros, no una certificación de SUNAFIL.
+
+**Registro de la charla (P-119, #218):** la charla lleva tipo (inducción, capacitación, entrenamiento o simulacro), tema, capacitador y horas; «Imprimir lista de asistencia» genera la hoja para firmar y, al cerrarla, se puede adjuntar la lista firmada escaneada. No es obligatoria, pero el reporte marca «Sin lista firmada». Una charla abierta se anula con `POST /charlas/{id}/anular` (#225).
 
 Criterios de aceptación: el % se recalcula al guardar una charla o aprobar una solicitud; al cruzar el 80 % el panel muestra el sello en el momento; el admin recibe cada lunes su avance por correo; ninguna notificación automática de la activación sale por WhatsApp (CP-ACT-16); el supervisor ve solo su sede. Prototipo: NOVIT Learning → Admin corporativo → Activación, «Kit de arranque» y «Reporte de cumplimiento SUNAFIL» (CP-ACT-11, CP-ACT-13, CP-ACT-14).
 
@@ -295,6 +320,8 @@ Cuatro integraciones, cada una con estado, interruptor, indicadores de 30 días,
 - **Emifast:** sincroniza clientes y trabajadores asegurados con SCTR y devuelve certificados y cumplimiento; botón «Sincronizar ahora» y errores por registro.
 - **Token de seguridad:** verificación en dos pasos con código de 6 dígitos que vence en 5 minutos, 3 intentos y dispositivo recordado 30 días.
 
+**Detalle aprobado (P-104 a P-106, #202 a #204; P-126, #227):** en la etapa 2 la tarjeta de Emifast tiene configuración, secreto, flujos y actividad; «Probar conexión» y «Sincronizar ahora» llegan con HU-E01 y se ven deshabilitados. El superadmin edita la vigencia (3 a 10 min) y los dígitos (6 a 8) del token, que lee el 2FA del login; el código sigue saliendo por correo. HU-S04 agrega `PATCH /me/preferencias`, la pantalla «Perfil» › «Notificaciones» y los webhooks `/webhooks/whatsapp` y `/webhooks/correo`. Un WhatsApp que no puede salir va por correo o queda en la app; uno que falla en Meta no se reenvía por correo. Un correo que rebota de forma permanente queda marcado como no válido y no recibe ningún correo. El remitente lo decide el mensaje (RN-NOT-06).
+
 Reglas: RN-INT-01 a RN-INT-07 y RN-SEG-11.
 
 ### 6.5 API de entrada para Emifast (HU-E01)
@@ -307,6 +334,8 @@ Emifast **envía el cliente y sus usuarios para que se matriculen**, servidor a 
 4. Consulta el resultado del lote con los errores por fila (p. ej. DNI inválido), que no detienen al resto (RN-INT-15).
 5. Pide el enlace corto y el QR de activación de la empresa para imprimirlos en la constancia SCTR (RN-ACT-02). Envía bajas por DNI y recibe cada día certificados y cumplimiento (RN-INT-12, RN-INT-13).
 
+**Detalle aprobado (P-121 #220, P-122 #221):** lo enviado a Emifast se marca por certificado y se reintenta hasta recibir 2xx; reprocesar un error vuelve a aplicar la fila del lote original; los webhooks de retorno usan la `webhook_url` de la integración. Una empresa nueva llega con su admin invitado (sin correo o con CORREO_LIMITE se crea sin admin y se avisa); en una existente se ignora el admin si ya tiene uno; Emifast no reactiva empresas. El Kit de arranque sale con la primera póliza y al renovar después de un hueco.
+
 Endpoints, ejemplos de JSON y correspondencia de campos: documento «API REST», sección 17.
 
 ### 6.6 Activación por empresa (HU-S05)
@@ -316,6 +345,8 @@ Como FeSeguros, quiero ver qué empresas arrancan y cuáles no, para llamar a ti
 - Indicadores: empresas con póliza activa, trabajadores pre-matriculados, % activado y empresas con sello.
 - Alerta de inclusiones SCTR: trabajadores aprobados fuera de planilla. «Enviar a Emifast para cotizar inclusión» los manda a Emifast; cuando vuelven en una planilla, se concilian solos (RN-ACT-11).
 - Tabla por empresa: póliza, trabajadores en planilla, % activado, fuera de planilla y estado (Con sello, En curso, Sin arranque). Filtros «Sin arranque» y «Con sello». Acción «Llamar al contacto» o «Reenviar kit» (RN-ACT-15).
+
+**Inclusiones sin la API de Emifast (P-120, #219):** «Enviar a Emifast para cotizar inclusión» genera un Excel con las inclusiones seleccionadas y las marca enviada_emifast, con auditoría; la conciliación funciona desde ya, y el admin de aseguradora o el superadmin pueden descartar una inclusión con motivo.
 
 Criterios de aceptación: una empresa con menos de 15 % a los 7 días de emitida la póliza aparece «Sin arranque» y todos los admin\_aseguradora reciben un aviso en la app y un correo (RN-ACT-15, decisión #41); el admin\_aseguradora ve solo sus empresas. Prototipo: NOVIT Learning → Superadmin NOVIT → Activación (CP-ACT-12, CP-ACT-15).
 
@@ -363,15 +394,15 @@ Las 156 reglas están en el documento **Reglas de negocio y validación**, con c
 | Acceso | Correo o DNI; 2FA para administradores; aislamiento por empresa (RN-SEG-01, RN-SEG-04, RN-SEG-08) |
 | Emifast | Upsert por RUC y por empresa + DNI; lotes de 1,000; idempotente; sin duplicar matrículas (RN-INT-17 a RN-INT-20) |
 
-Los estados y transiciones permitidas de curso (decisión #157), matrícula, intento, certificado, importación de banco, envío de encuesta, lead, usuario, integración y lote de Emifast están en **Máquinas de estado**. Toda transición no listada se rechaza con 409.
+Los estados y transiciones permitidas de curso (decisión #157), ruta (P-111, #210), matrícula, intento, certificado, importación de banco, envío de encuesta, inclusión SCTR (P-120, #219), lead, usuario, integración y lote de Emifast están en **Máquinas de estado**. Toda transición no listada se rechaza con 409.
 
 ## 9. Modelo de datos
 
-Documento **Modelo de datos**: 15 módulos y 82 tablas en PostgreSQL 18 con Prisma. Todas las tablas de negocio llevan empresa\_id y la empresa cuelga de la aseguradora. Tablas nuevas de esta versión: aseguradora, banco\_preguntas por curso, importacion\_banco e importacion\_fila, categoria\_evaluacion, envio\_encuesta, integracion, integracion\_flujo, sincronizacion\_emifast, sincronizacion\_error, lote\_emifast, codigo\_verificacion, dispositivo\_confiable, exportacion y resena\_curso. Se eliminaron las tablas de licencias, planes, pagos, evaluación entre pares, metas y calendario.
+Documento **Modelo de datos**: 15 módulos y 83 tablas (verificacion_correo llega con P-124, #224) en PostgreSQL 18 con Prisma. Todas las tablas de negocio llevan empresa\_id y la empresa cuelga de la aseguradora. Tablas nuevas de esta versión: aseguradora, banco\_preguntas por curso, importacion\_banco e importacion\_fila, categoria\_evaluacion, envio\_encuesta, integracion, integracion\_flujo, sincronizacion\_emifast, sincronizacion\_error, lote\_emifast, codigo\_verificacion, dispositivo\_confiable, exportacion y resena\_curso. Se eliminaron las tablas de licencias, planes, pagos, evaluación entre pares, metas y calendario.
 
 ## 10. API REST
 
-Documento **API REST · endpoints**: 154 endpoints en 17 dominios, con roles y reglas por endpoint. Convenciones: JWT de 15 minutos con refresh, JSON en snake\_case, paginación hasta 100, errores con código y mensaje en español, Idempotency-Key en importaciones, exportaciones y en toda la API de Emifast. La sección 14 es la activación por DNI y la sección 17 la **API de entrada para Emifast**, con ejemplos completos de petición y respuesta.
+Documento **API REST · endpoints**: 167 endpoints en 17 dominios, con roles y reglas por endpoint. Convenciones: JWT de 15 minutos con refresh, JSON en snake\_case, paginación hasta 100, errores con código y mensaje en español, Idempotency-Key en importaciones, exportaciones y en toda la API de Emifast. La sección 14 es la activación por DNI y la sección 17 la **API de entrada para Emifast**, con ejemplos completos de petición y respuesta.
 
 ## 11. Requisitos no funcionales
 
@@ -394,7 +425,7 @@ La plataforma debe funcionar bien en un celular de gama media con señal débil,
 
 ## 12. Stack técnico y repositorio en GitHub
 
-Stack definido: monorepo TypeScript sobre **Node.js 24** con **Next.js 16.5.1** y **React 19.3.1** (PWA), API **NestJS 12.6.3** y **PostgreSQL 18** con **Prisma 7**: la última versión estable de cada uno (decisión #1). Las versiones exactas se fijan en los `package.json` del monorepo (#49). Se aloja primero en Vercel, con la base en Neon y sin Docker en local, y luego migra a AWS (decisión #2, #98). PAX no lo cambia sin aprobación en un issue. Detalle por capa en «Modelo de datos», sección 1.
+Stack definido: monorepo TypeScript sobre **Node.js 24** con **Next.js 16.5.1** y **React 19.3.1** (PWA), API **NestJS 12.6.3** y **PostgreSQL 18** con **Prisma 7**: la última versión estable de cada uno (decisión #1). Las versiones exactas se fijan en los `package.json` del monorepo (#49). Se aloja primero en Vercel, con la base en Neon y sin Docker en local, y luego migra a AWS (decisión #2, #98). La migración salió de la etapa 2 y queda sin etapa hasta que NOVIT dé acceso a AWS; con ella llegan HLS (#161) y el dominio propio para los paquetes SCORM que no funcionan aislados (#187). PAX no lo cambia sin aprobación en un issue. Detalle por capa en «Modelo de datos», sección 1.
 
 | Capa | Tecnología | Para qué |
 | --- | --- | --- |
@@ -402,7 +433,7 @@ Stack definido: monorepo TypeScript sobre **Node.js 24** con **Next.js 16.5.1** 
 | API | NestJS 12.6.3 + TypeScript sobre Node.js 24, OpenAPI 3 desde los DTO | Un módulo por dominio de la API |
 | Base de datos | PostgreSQL 18 + Prisma 7, seguridad por fila (Neon en Vercel, RDS en AWS) | Multiempresa aseguradora → empresa → sede |
 | Tareas en segundo plano | Vercel Queues; BullMQ + Redis 7 al migrar a AWS | Correo, WhatsApp, importaciones, exportaciones, Emifast, recordatorios y reportes |
-| Archivos y video | Vercel Blob; Amazon S3 al migrar a AWS + streaming HLS | Videos, PDF, SCORM, certificados y exportaciones |
+| Archivos y video | Vercel Blob; Amazon S3 al migrar a AWS + streaming HLS (con MediaConvert y CloudFront, #161; hasta entonces el MP4 original) | Videos, PDF, SCORM, certificados y exportaciones |
 | Excel | Lectura y escritura .xlsx en servidor | Plantilla e importación de bancos, exportación de calificaciones |
 | Certificados | PDF en servidor + QR de verificación pública | RN-CER-01 |
 | Mensajería | Resend (en Vercel) o Amazon SES (en AWS) + Meta WhatsApp Cloud API | RN-NOT-01 a RN-NOT-05 |

@@ -10040,7 +10040,8 @@
       "La respuesta trae la URL firmada de la lista HLS",
       "El reproductor usa 360p con la red lenta"
      ],
-     "datos": "MP4 1080p"
+     "datos": "MP4 1080p",
+     "nota": "HLS queda para la migración a AWS (#98), con MediaConvert, S3 y CloudFront; hasta entonces se reproduce el MP4 original con la implementación de prueba de la interfaz Transcodificador y este caso queda pendiente de #98 (decisión de #161)."
     },
     {
      "id": "CP-CUR-08",
@@ -10224,7 +10225,8 @@
       "Los 3 activos quedan matriculados en los 2 cursos, con origen ruta",
       "El inactivo no se matricula"
      ],
-     "datos": "puesto Electricista"
+     "datos": "puesto Electricista",
+     "nota": "quiénes se matriculan y cuándo, P-110 (#209). Área, sede y persona en CP-RUT-05."
     },
     {
      "id": "CP-RUT-03",
@@ -10241,7 +10243,8 @@
       "El evento usuario.puesto_cambiado matricula al primero en los cursos de la ruta",
       "El segundo también queda matriculado"
      ],
-     "datos": ""
+     "datos": "",
+     "nota": "P-110 (#209): también al crear el usuario o cambiarle el puesto, el área o la sede."
     },
     {
      "id": "CP-RUT-04",
@@ -11520,7 +11523,8 @@
       "Con motivo queda revocado y auditado, con actor y motivo",
       "La verificación pública muestra «Revocado»"
      ],
-     "datos": "FS-SST-2026-7KQ2M9XA"
+     "datos": "FS-SST-2026-7KQ2M9XA",
+     "nota": "los efectos de revocar en la matrícula, Calificaciones, el cumplimiento y Mis certificados están en CP-CER-17 (P-97, #195). En la etapa 2 el superadmin revoca con la API (P-98, #196)."
     },
     {
      "id": "CP-CER-07",
@@ -11764,7 +11768,8 @@
       "Gráficos de distribución y aprobación por curso y sede",
       "Lista por trabajador ordenada: primero los que requieren acción"
      ],
-     "datos": ""
+     "datos": "",
+     "nota": "indicadores, distribución y vistas de P-107 (#205); una fila por trabajador y curso con recertificación, P-96 (#194) y CP-CAL-09."
     },
     {
      "id": "CP-CAL-02",
@@ -11813,7 +11818,8 @@
       "Notas < 14 en rojo; encabezado fijo; filtros en encabezado",
       "«Días para vencer» calculado con la fecha de corte"
      ],
-     "datos": ""
+     "datos": "",
+     "nota": "columnas de la matrícula que obtuvo el certificado (P-96, #194); estado, certificado revocado y nombre del archivo de P-128 (#231)."
     },
     {
      "id": "CP-CAL-05",
@@ -11829,7 +11835,8 @@
       "Descarga CSV con separador ; y tildes correctas (UTF-8 con BOM)",
       "Mismo número de filas que la vista"
      ],
-     "datos": ""
+     "datos": "",
+     "nota": "CSV con las columnas del Excel, separador «;», UTF-8 con BOM y fechas dd/mm/aaaa (P-107, #205)."
     },
     {
      "id": "CP-CAL-06",
@@ -11845,7 +11852,8 @@
       "Mensaje «Te enviaremos el archivo por correo»",
       "Correo con enlace que vence en 24 h"
      ],
-     "datos": ""
+     "datos": "",
+     "nota": "el admin de aseguradora exporta una empresa a la vez, con empresa_id (P-99, #197). Solo quien la pidió descarga la exportación y vence a las 24 horas (P-128, #231)."
     },
     {
      "id": "CP-CAL-07",
@@ -12628,7 +12636,8 @@
       "No hay un cuarto reintento",
       "El envío queda fallido, con el error guardado, y se ve en la bitácora"
      ],
-     "datos": "1, 5 y 30 min"
+     "datos": "1, 5 y 30 min",
+     "nota": "usuario.correo_invalido_en (P-104, #202): bloquea todos los correos, también el 2FA y la recuperación (P-126, #227)."
     },
     {
      "id": "CP-NOT-03",
@@ -12645,7 +12654,7 @@
       "El correo del usuario queda marcado como no válido"
      ],
      "datos": "",
-     "nota": "el modelo no tiene un campo para marcar el correo como no válido; hay que agregarlo."
+     "nota": "la regla no dice si el primero debe salir por correo."
     },
     {
      "id": "CP-NOT-04",
@@ -12663,7 +12672,7 @@
       "El segundo se envía con la plantilla aprobada"
      ],
      "datos": "",
-     "nota": "la regla no dice si el primero debe salir por correo."
+     "nota": ""
     },
     {
      "id": "CP-NOT-05",
@@ -12886,7 +12895,8 @@
       "El mensual queda para el 01/01/2027 a las 08:00, hora de Lima",
       "Al llegar la hora se genera y se envía a todos los destinatarios"
      ],
-     "datos": "sábado 12/12/2026"
+     "datos": "sábado 12/12/2026",
+     "nota": "tipos, canales y primera ejecución de P-102 (#200); el WhatsApp está en CP-REP-10."
     },
     {
      "id": "CP-REP-02",
@@ -12903,7 +12913,8 @@
      "esperado": [
       "Las tres veces responde 422 y no se programa nada"
      ],
-     "datos": "0 · 11 · «maria@»"
+     "datos": "0 · 11 · «maria@»",
+     "nota": "mensajes de P-102 (#200)."
     },
     {
      "id": "CP-REP-03",
@@ -12922,7 +12933,7 @@
       "Cada sede usa la misma fórmula con sus trabajadores"
      ],
      "datos": "7 de 10 = 70 %",
-     "nota": "decisión #30: se cuenta una vez por trabajador y curso obligatorio. Con recertificación en curso, ver CP-REP-05."
+     "nota": "decisión #30."
     },
     {
      "id": "CP-REP-04",
@@ -12940,7 +12951,7 @@
       "Si dos empatan, primero va el de alto riesgo"
      ],
      "datos": "",
-     "nota": "decisión #30."
+     "nota": ""
     },
     {
      "id": "CP-REP-05",
@@ -13260,7 +13271,8 @@
       "Se crea una solicitud pendiente y el admin recibe un correo con aprobar/rechazar",
       "La segunda responde 409 «Ya tienes una solicitud en revisión.»"
      ],
-     "datos": "DNI 70123456"
+     "datos": "DNI 70123456",
+     "nota": "verificación del correo con verificacion_correo y CORREO_LIMITE al aprobar, P-124 (#224)."
     },
     {
      "id": "CP-ACT-11",
@@ -13278,7 +13290,8 @@
       "inclusion_sctr = pendiente y aparece en la bandeja de la aseguradora",
       "No suma al % de activación hasta ser incluido"
      ],
-     "datos": ""
+     "datos": "",
+     "nota": "envío a Emifast con Excel mientras no haya API y descarte, P-120 (#219); ver CP-ACT-36 y CP-ACT-37."
     },
     {
      "id": "CP-ACT-12",
@@ -13294,7 +13307,8 @@
       "inclusion_sctr = incluido",
       "El trabajador entra al denominador y numerador del %"
      ],
-     "datos": ""
+     "datos": "",
+     "nota": "la conciliación funciona desde pendiente, enviada_emifast o descartado (P-120, #219)."
     },
     {
      "id": "CP-ACT-13",
@@ -13974,7 +13988,7 @@
       "El nuevo funciona desde el inicio"
      ],
      "datos": "24 horas",
-     "nota": "el cifrado se prueba en la etapa 2; el uso con Emifast, en la etapa 3. La rotación de correo y WhatsApp está en CP-INT-11 (#105)."
+     "nota": "los envíos en cola pasan a cancelado (envio_estado, P-104 #202). La parada de sincronizaciones se prueba con Emifast en la etapa 3."
     },
     {
      "id": "CP-INT-05",
@@ -14011,7 +14025,7 @@
       "La segunda vez queda conectada"
      ],
      "datos": "notificaciones@novitlearning.pe",
-     "nota": "se repite quitando SPF y quitando DKIM. Los remitentes de #31 están en CP-INT-10."
+     "nota": "los webhooks son GET · POST /webhooks/whatsapp, con X-Hub-Signature-256; una firma inválida responde 401 y no cambia nada (P-106, #204). La respuesta «BAJA» está en CP-NOT-06."
     },
     {
      "id": "CP-INT-07",
@@ -14031,7 +14045,7 @@
       "Con el número sin verificar, la integración no queda conectada"
      ],
      "datos": "",
-     "nota": "la regla no fija el código HTTP. La respuesta «BAJA» está en CP-NOT-06."
+     "nota": "manda RN-INT-07: vigencia de 3 a 10 minutos y de 6 a 8 dígitos, con 6 dígitos y 5 minutos por defecto (RN-SEG-05, P-106 #204). Ver CP-INT-13."
     },
     {
      "id": "CP-INT-08",
@@ -14070,7 +14084,7 @@
       "Con el segundo se crea una cotización en Emifast"
      ],
      "datos": "",
-     "nota": "el interruptor se prueba en la etapa 2; los leads llegan en la etapa 4. Según #33, la cotización queda detrás de una interfaz: se prueba contra ella hasta que NOVIT entregue la documentación de Emifast."
+     "nota": "decisión #31. El remitente lo decide el mensaje, no los roles de la persona (P-126, #227)."
     },
     {
      "id": "CP-INT-10",
@@ -14164,7 +14178,8 @@
       "200 con empresa_id y creada = true",
       "Empresa origen = emifast; admin invitado"
      ],
-     "datos": "RUC 20512345671 (decisión #13)"
+     "datos": "RUC 20512345671 (decisión #13)",
+     "nota": "admin inicial, empresa existente y Kit de arranque de P-122 (#221); ver CP-EMI-20."
     },
     {
      "id": "CP-EMI-02",
@@ -14273,7 +14288,8 @@
      "esperado": [
       "Usuario inactivo; certificados conservados"
      ],
-     "datos": ""
+     "datos": "",
+     "nota": "fórmula de #30: una vez por trabajador y curso, sin contar aparte la recertificación (#25). Según #33 se prueba contra la interfaz propia hasta que NOVIT entregue la documentación de Emifast. Lo enviado se marca en certificado.emifast_enviado_en (P-121, #220)."
     },
     {
      "id": "CP-EMI-09",
@@ -14291,7 +14307,7 @@
       "El envío va firmado con HMAC"
      ],
      "datos": "23:59 (hora de Lima)",
-     "nota": "fórmula de #30: una vez por trabajador y curso, sin contar aparte la recertificación (#25). Según #33 se prueba contra la interfaz propia hasta que NOVIT entregue la documentación de Emifast."
+     "nota": "«Sincronizar ahora» no consulta planillas a Emifast: reprocesa errores y reenvía retornos (#33). Reprocesar vuelve a aplicar la fila desde el cuerpo original del lote (P-121, #220)."
     },
     {
      "id": "CP-EMI-10",

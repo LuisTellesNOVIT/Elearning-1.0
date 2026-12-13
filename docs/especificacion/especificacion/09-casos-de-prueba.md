@@ -1743,6 +1743,8 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - La respuesta trae la URL firmada de la lista HLS
 - El reproductor usa 360p con la red lenta
 
+**Nota:** HLS queda para la migración a AWS (#98), con MediaConvert, S3 y CloudFront; hasta entonces se reproduce el MP4 original con la implementación de prueba de la interfaz Transcodificador y este caso queda pendiente de #98 (decisión de #161).
+
 ```gherkin
   @CP-CUR-07 @alta
   Escenario: Video en HLS para conexión lenta
@@ -2042,6 +2044,8 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - Los 3 activos quedan matriculados en los 2 cursos, con origen ruta
 - El inactivo no se matricula
 
+**Nota:** quiénes se matriculan y cuándo, P-110 (#209). Área, sede y persona en CP-RUT-05.
+
 ```gherkin
   @CP-RUT-02 @crítica
   Escenario: Asignar una ruta a un puesto matricula a su gente
@@ -2068,6 +2072,8 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - El evento usuario.puesto_cambiado matricula al primero en los cursos de la ruta
 - El segundo también queda matriculado
 
+**Nota:** P-110 (#209): también al crear el usuario o cambiarle el puesto, el área o la sede.
+
 ```gherkin
   @CP-RUT-03 @alta
   Escenario: Quien llega después al puesto también se matricula
@@ -2090,7 +2096,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 2. Intenta abrir ALT por enlace directo
 3. Aprueba SST y vuelve a abrir ALT
 
-**Resultado esperado**
+**Nota:** por la decisión de #3 se prueba en la etapa 3, aunque HU-T03 sea de la etapa 1. A quién se aplica y qué bloquea, P-109 (#208); la validación al guardar está en CP-RUT-08.
 
 - ALT aparece con candado y un texto con el formato «Primero aprueba X», donde X es el curso SST
 - El acceso directo responde 409
@@ -4039,6 +4045,8 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - Con motivo queda revocado y auditado, con actor y motivo
 - La verificación pública muestra «Revocado»
 
+**Nota:** los efectos de revocar en la matrícula, Calificaciones, el cumplimiento y Mis certificados están en CP-CER-17 (P-97, #195). En la etapa 2 el superadmin revoca con la API (P-98, #196).
+
 ```gherkin
   @CP-CER-06 @alta
   Escenario: Revocar un certificado
@@ -4435,6 +4443,8 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - Gráficos de distribución y aprobación por curso y sede
 - Lista por trabajador ordenada: primero los que requieren acción
 
+**Nota:** indicadores, distribución y vistas de P-107 (#205); una fila por trabajador y curso con recertificación, P-96 (#194) y CP-CAL-09.
+
 ```gherkin
   @CP-CAL-01 @alta
   Escenario: Dashboard de calificaciones
@@ -4508,6 +4518,8 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - Notas < 14 en rojo; encabezado fijo; filtros en encabezado
 - «Días para vencer» calculado con la fecha de corte
 
+**Nota:** columnas de la matrícula que obtuvo el certificado (P-96, #194); estado, certificado revocado y nombre del archivo de P-128 (#231).
+
 ```gherkin
   @CP-CAL-04 @crítica
   Escenario: Exportar Excel completo
@@ -4534,6 +4546,8 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - Descarga CSV con separador ; y tildes correctas (UTF-8 con BOM)
 - Mismo número de filas que la vista
 
+**Nota:** CSV con las columnas del Excel, separador «;», UTF-8 con BOM y fechas dd/mm/aaaa (P-107, #205).
+
 ```gherkin
   @CP-CAL-05 @media
   Escenario: Exportar solo lo filtrado
@@ -4557,6 +4571,8 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 
 - Mensaje «Te enviaremos el archivo por correo»
 - Correo con enlace que vence en 24 h
+
+**Nota:** el admin de aseguradora exporta una empresa a la vez, con empresa_id (P-99, #197). Solo quien la pidió descarga la exportación y vence a las 24 horas (P-128, #231).
 
 ```gherkin
   @CP-CAL-06 @baja
@@ -5780,7 +5796,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
     Y No hay un cuarto reintento
     Y El envío queda fallido, con el error guardado, y se ve en la bitácora
 ```
-
+**Nota:** usuario.correo_invalido_en (P-104, #202): bloquea todos los correos, también el 2FA y la recuperación (P-126, #227).
 ### CP-NOT-03 · Rebote permanente del correo
 
 **Actor:** Sistema · **Reglas:** RN-NOT-03 · **Prioridad:** Media
@@ -5807,7 +5823,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
     Y El correo del usuario queda marcado como no válido
 ```
 
-### CP-NOT-04 · WhatsApp solo con plantilla aprobada
+**Nota:** el aviso sale por correo si la persona tiene un correo válido y, si no, queda solo en la app (P-105, #203). Ver CP-NOT-09.
 
 **Actor:** Sistema · **Reglas:** RN-NOT-04 · **Prioridad:** Alta
 
@@ -6169,6 +6185,8 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - El mensual queda para el 01/01/2027 a las 08:00, hora de Lima
 - Al llegar la hora se genera y se envía a todos los destinatarios
 
+**Nota:** tipos, canales y primera ejecución de P-102 (#200); el WhatsApp está en CP-REP-10.
+
 ```gherkin
   @CP-REP-01 @alta
   Escenario: Programación semanal y mensual
@@ -6195,6 +6213,8 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 **Resultado esperado**
 
 - Las tres veces responde 422 y no se programa nada
+
+**Nota:** mensajes de P-102 (#200).
 
 ```gherkin
   @CP-REP-02 @media
@@ -6236,7 +6256,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
     Y Cada sede usa la misma fórmula con sus trabajadores
 ```
 
-### CP-REP-04 · Trabajadores al día y cursos críticos
+**Nota:** decisión #30. Cuentan como activos los usuarios no dados de baja (P-127, #228).
 
 **Actor:** Admin empresa · **Reglas:** RN-CER-07, RN-REP-04 · **Prioridad:** Alta
 
@@ -6748,6 +6768,8 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - Se crea una solicitud pendiente y el admin recibe un correo con aprobar/rechazar
 - La segunda responde 409 «Ya tienes una solicitud en revisión.»
 
+**Nota:** verificación del correo con verificacion_correo y CORREO_LIMITE al aprobar, P-124 (#224).
+
 ```gherkin
   @CP-ACT-10 @crítica
   Escenario: Solicitud de acceso fuera de planilla
@@ -6777,6 +6799,8 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - inclusion_sctr = pendiente y aparece en la bandeja de la aseguradora
 - No suma al % de activación hasta ser incluido
 
+**Nota:** envío a Emifast con Excel mientras no haya API y descarte, P-120 (#219); ver CP-ACT-36 y CP-ACT-37.
+
 ```gherkin
   @CP-ACT-11 @crítica
   Escenario: Aprobación y alerta de inclusión SCTR
@@ -6802,6 +6826,8 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 
 - inclusion_sctr = incluido
 - El trabajador entra al denominador y numerador del %
+
+**Nota:** la conciliación funciona desde pendiente, enviada_emifast o descartado (P-120, #219).
 
 ```gherkin
   @CP-ACT-12 @alta
@@ -7867,7 +7893,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
   Escenario: Rotar un secreto
     Dado la integración Emifast con un secreto en uso
     Cuando Revisa en la base cómo está guardado el secreto
-    Y Pulsa «Rotar»
+**Nota:** los envíos en cola pasan a cancelado (envio_estado, P-104 #202). La parada de sincronizaciones se prueba con Emifast en la etapa 3.
     Y Usa el secreto anterior a las 23 horas y luego a las 25 horas
     Y Usa el secreto nuevo
     Entonces El secreto está cifrado y nunca en claro
@@ -7926,7 +7952,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 
 ```gherkin
   @CP-INT-06 @alta
-  Escenario: Activar correo sin SPF, DKIM y DMARC
+**Nota:** los webhooks son GET · POST /webhooks/whatsapp, con X-Hub-Signature-256; una firma inválida responde 401 y no cambia nada (P-106, #204). La respuesta «BAJA» está en CP-NOT-06.
     Dado la integración de correo desactivada y un dominio con SPF y DKIM correctos, sin DMARC
     Cuando Activa la integración
     Y Se publica DMARC y la activa de nuevo, con la prueba de conexión correcta
@@ -7957,7 +7983,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 ```gherkin
   @CP-INT-07 @media
   Escenario: Estados de entrega de WhatsApp
-    Dado un WhatsApp enviado desde el número verificado en Meta
+**Nota:** manda RN-INT-07: vigencia de 3 a 10 minutos y de 6 a 8 dígitos, con 6 dígitos y 5 minutos por defecto (RN-SEG-05, P-106 #204). Ver CP-INT-13.
     Cuando El webhook informa entregado
     Y El webhook informa leído
     Y Se intenta activar la integración con un número sin verificar
@@ -8018,7 +8044,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 
 ```gherkin
   @CP-INT-09 @media
-  Escenario: Cotización SCTR por lead, desactivada por defecto
+**Nota:** decisión #31. El remitente lo decide el mensaje, no los roles de la persona (P-126, #227).
     Dado la integración Emifast recién configurada
     Cuando Revisa el interruptor «Leads → cotización SCTR»
     Y Llega un lead nuevo
@@ -8166,6 +8192,8 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 
 - 200 con empresa_id y creada = true
 - Empresa origen = emifast; admin invitado
+
+**Nota:** admin inicial, empresa existente y Kit de arranque de P-122 (#221); ver CP-EMI-20.
 
 ```gherkin
   @CP-EMI-01 @crítica
@@ -8326,7 +8354,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 
 1. POST /bajas con su DNI
 
-**Resultado esperado**
+**Nota:** fórmula de #30: una vez por trabajador y curso, sin contar aparte la recertificación (#25). Según #33 se prueba contra la interfaz propia hasta que NOVIT entregue la documentación de Emifast. Lo enviado se marca en certificado.emifast_enviado_en (P-121, #220).
 
 - Usuario inactivo; certificados conservados
 
@@ -8356,7 +8384,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 
 **Nota:** fórmula de #30: una vez por trabajador y curso, sin contar aparte la recertificación (#25). Según #33 se prueba contra la interfaz propia hasta que NOVIT entregue la documentación de Emifast.
 
-```gherkin
+**Nota:** «Sincronizar ahora» no consulta planillas a Emifast: reprocesa errores y reenvía retornos (#33). Reprocesar vuelve a aplicar la fila desde el cuerpo original del lote (P-121, #220).
   @CP-EMI-09 @alta
   Escenario: Retorno diario a Emifast
     Dado hoy se emitieron 2 certificados en Empresa Andina, la integración Emifast está conectada y hay 10 pares de trabajador activo y curso obligatorio: 6 en Aprobado, 1 en Por vencer con su recertificación ya creada y 3 en No iniciado
