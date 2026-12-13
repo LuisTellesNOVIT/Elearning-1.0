@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { type APIRequestContext, expect, type Page } from '@playwright/test';
 import { type Andina, bd, crearAndina } from '../datos.js';
-import { iniciarSesionEnNavegador, tokenDe } from '../datos-acceso.js';
+import { iniciarSesionEnNavegador, tokenDe, tokenSuperadmin } from '../datos-acceso.js';
 import {
   abrirLibro,
   type CursoConBanco,
@@ -17,8 +17,8 @@ import { Cuando, Dado, Entonces, type Mundo } from './bdd.js';
 
 // Casos CP-BAN de HU-A04 (#68): banco-de-preguntas.feature. María Fuentes (admin de Empresa Andina)
 // ingresa con el login real (#139). Cada escenario crea su propia empresa y sus cursos.
-// Pendientes por depender de otras historias: CP-BAN-03 («El curso no se puede publicar», HU-A03),
-// CP-BAN-10 (HU-A05), CP-BAN-13 (HU-T06) y CP-BAN-14 («cambiar su evaluación», HU-A05).
+// Pendientes por depender de otras historias: CP-BAN-03 («El curso no se puede publicar», HU-A03) y
+// CP-BAN-13 (HU-T06). CP-BAN-10 y la parte de la evaluación de CP-BAN-14 llegaron con HU-A05 (#69).
 
 const URL_API = process.env.E2E_URL_API ?? 'http://localhost:4000';
 const LOTO = 'Riesgo eléctrico y bloqueo LOTO';
@@ -124,8 +124,14 @@ async function llenarPregunta(
 
 /** Llamadas a la API con el token del login real de María (#139). */
 async function api(request: APIRequestContext, usuarioId: string) {
-  const headers = { authorization: `Bearer ${await tokenDe(usuarioId)}` };
+  return llamadas(request, await tokenDe(usuarioId));
+}
+
+function llamadas(request: APIRequestContext, token: string) {
+  const headers = { authorization: `Bearer ${token}` };
   return {
+    get: (ruta: string) => request.get(`${URL_API}/v1${ruta}`, { headers }),
+    put: (ruta: string, data: unknown) => request.put(`${URL_API}/v1${ruta}`, { headers, data }),
     post: (ruta: string, data: unknown) => request.post(`${URL_API}/v1${ruta}`, { headers, data }),
     patch: (ruta: string, data: unknown) =>
       request.patch(`${URL_API}/v1${ruta}`, { headers, data }),
@@ -680,6 +686,9 @@ Dado('el curso SST del catálogo general con su banco y su evaluación', async (
   });
   estado(mundo).banco = b;
   await crearPregunta(b.banco, { enunciado: '¿Qué es un peligro?', tipo: 'verdadero_falso' });
+  // Publicado, para comprobar que el admin de empresa lo sigue viendo en el catálogo (HU-T03).
+  await bd().curso.update({ where: { id: b.curso }, data: { estado: 'publicado' } });
+  estado(mundo).preguntasAntes = await contar(b.banco);
 });
 
 Cuando(
@@ -699,4 +708,145 @@ Cuando(
     }
   },
 );
-// «El admin de empresa intenta cambiar su evaluación» es de HU-A05 (evaluación final).
+
+Cuando('El admin de empresa intenta cambiar su evaluación', async ({ request, mundo }) => {
+  const e = estado(mundo);
+  const b = exigir(e.banco, 'el banco');
+  const maria = await api(request, (await andina(mundo)).maria);
+  for (const r of [
+    await maria.get(`/cursos/${b.curso}/evaluacion`),
+    await maria.put(`/cursos/${b.curso}/evaluacion`, { cantidad_sorteo: 3, nota_minima: 11 }),
+  ]) {
+    e.estados.push(r.status());
+    expect(((await r.json()) as { error: { codigo: string } }).error.codigo).toBe('SIN_PERMISO');
+  }
+});
+
+const ENUNCIADO_NOVIT = '¿Qué es un peligro en el trabajo, según la Ley 29783?';
+
+Cuando('El superadmin edita una pregunta', async ({ request, mundo }) => {
+  const b = exigir(estado(mundo).banco, 'el banco');
+  const sa = llamadas(request, await tokenSuperadmin());
+  const r = await sa.patch(`/preguntas/${exigir(b.preguntas[1], 'la pregunta')}`, {
+    enunciado: ENUNCIADO_NOVIT,
+  });
+  expect(r.status(), await r.text()).toBe(200);
+});
+
+Entonces('Los intentos del admin responden 403 SIN_PERMISO y nada cambia', async ({ mundo }) => {
+  const e = estado(mundo);
+  const b = exigir(e.banco, 'el banco');
+  expect(e.estados).toEqual([403, 403, 403, 403, 403]);
+  expect(await contar(b.banco)).toBe(exigir(e.preguntasAntes, 'el conteo inicial'));
+  const tocada = await bd().pregunta.findUniqueOrThrow({
+    where: { id: exigir(b.preguntas[0], 'la pregunta') },
+  });
+  expect(tocada).toMatchObject({
+    enunciado: 'Pregunta SST del catálogo número 1',
+    eliminado_en: null,
+  });
+  const evaluacion = await bd().evaluacion.findUniqueOrThrow({ where: { curso_id: b.curso } });
+  expect({ sorteo: evaluacion.cantidad_sorteo, nota: evaluacion.nota_minima.toFixed(1) }).toEqual({
+    sorteo: 2,
+    nota: '14.0',
+  });
+});
+
+Entonces('El admin sigue viendo el curso', async ({ request, mundo }) => {
+  const b = exigir(estado(mundo).banco, 'el banco');
+  const maria = await api(request, (await andina(mundo)).maria);
+  const r = await maria.get(`/cursos/${b.curso}`);
+  expect(r.status(), await r.text()).toBe(200);
+  expect(((await r.json()) as { titulo: string }).titulo).toBe(b.titulo);
+});
+
+Entonces('El cambio del superadmin se guarda', async ({ mundo }) => {
+  const b = exigir(estado(mundo).banco, 'el banco');
+  const editada = await bd().pregunta.findUniqueOrThrow({
+    where: { id: exigir(b.preguntas[1], 'la pregunta') },
+  });
+  expect(editada.enunciado).toBe(ENUNCIADO_NOVIT);
+});
+
+// ── Un solo banco por curso y empresa (CP-BAN-10, RN-BAN-01) ─────────────────────
+
+interface EstadoBan10 {
+  alt?: CursoConBanco;
+  loto?: CursoConBanco;
+  segundoBanco?: unknown;
+  respuestaEvaluacion?: { estado: number; cuerpo: unknown };
+}
+
+const ban10 = (mundo: Mundo) => mundo as unknown as EstadoBan10;
+
+Dado(
+  'Empresa Andina con el curso propio ALT y su banco, y el curso propio LOTO con el suyo',
+  async ({ mundo }) => {
+    const a = await andina(mundo);
+    const m = ban10(mundo);
+    m.alt = await crearCursoConBanco({
+      empresa: a.empresa,
+      titulo: 'Trabajos en altura',
+      preguntas: preguntasNumeradas(8, 'Pregunta de altura'),
+    });
+    m.loto = await crearCursoConBanco({
+      empresa: a.empresa,
+      titulo: LOTO,
+      sorteo: 5,
+      preguntas: preguntasNumeradas(8, 'Pregunta LOTO'),
+    });
+  },
+);
+
+Cuando('Se intenta crear un segundo banco para ALT en la misma empresa', async ({ mundo }) => {
+  const a = await andina(mundo);
+  const m = ban10(mundo);
+  // No hay endpoint para crear bancos: el banco se crea con el curso (P-81 #159, punto 4). La regla
+  // la garantiza el índice único banco_preguntas_curso_id_key de la base.
+  m.segundoBanco = await bd()
+    .bancoPreguntas.create({
+      data: {
+        empresa_id: a.empresa,
+        curso_id: exigir(m.alt, 'el curso ALT').curso,
+        nombre: 'Segundo banco de altura',
+      },
+    })
+    .then(
+      () => null,
+      (error: unknown) => error,
+    );
+});
+
+Cuando('Configura la evaluación final de ALT con el banco de LOTO', async ({ request, mundo }) => {
+  const m = ban10(mundo);
+  const maria = await api(request, (await andina(mundo)).maria);
+  const r = await maria.put(`/cursos/${exigir(m.alt, 'el curso ALT').curso}/evaluacion`, {
+    banco_id: exigir(m.loto, 'el curso LOTO').banco,
+    cantidad_sorteo: 5,
+  });
+  m.respuestaEvaluacion = { estado: r.status(), cuerpo: await r.json() };
+});
+
+// Los paréntesis son texto opcional en las expresiones de Cucumber: por eso va como RegExp.
+Entonces(/^La base rechaza el segundo banco \(conflicto, 409\)$/, async ({ mundo }) => {
+  const m = ban10(mundo);
+  // P2002: violación del índice único; la API la responde como 409 CONFLICTO (esViolacionUnica).
+  expect(m.segundoBanco).toMatchObject({ code: 'P2002' });
+  const alt = exigir(m.alt, 'el curso ALT');
+  expect(await bd().bancoPreguntas.count({ where: { curso_id: alt.curso } })).toBe(1);
+});
+
+Entonces('La evaluación no se guarda: responde 409', async ({ mundo }) => {
+  const m = ban10(mundo);
+  expect(m.respuestaEvaluacion).toEqual({
+    estado: 409,
+    cuerpo: {
+      error: {
+        codigo: 'CONFLICTO',
+        mensaje: 'La evaluación solo puede usar el banco de preguntas de su curso.',
+      },
+    },
+  });
+  const alt = exigir(m.alt, 'el curso ALT');
+  expect(await bd().evaluacion.findUnique({ where: { curso_id: alt.curso } })).toBeNull();
+});

@@ -197,6 +197,10 @@ function EditorCurso({ id }: { id: string }) {
               {curso.preguntas_en_banco} preguntas
               {curso.cantidad_sorteo !== null ? ` · sortea ${String(curso.cantidad_sorteo)}` : ''}
             </dd>
+            <dt>Evaluación</dt>
+            <dd>
+              <Link href={`/admin/cursos/${curso.id}/evaluacion`}>Configurar evaluación →</Link>
+            </dd>
           </dl>
         </Tarjeta>
       </div>

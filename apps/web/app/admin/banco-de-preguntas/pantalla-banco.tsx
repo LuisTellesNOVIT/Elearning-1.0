@@ -9,6 +9,7 @@
  */
 import type { DificultadPregunta, TipoPregunta } from '@novit/reglas';
 import { Alerta, Boton } from '@novit/ui';
+import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { PortalConSesion } from '../../../components/portal-con-sesion';
 import { type Banco, DIFICULTADES, ErrorApi, pedir, type Pregunta, TIPOS } from './api';
@@ -265,7 +266,13 @@ function DetalleBanco({
         <p className={estilos.usado}>
           {banco.evaluaciones > 0
             ? `Usado en: Evaluación final · ${banco.curso.titulo}`
-            : 'Aún no hay una evaluación final que use este banco.'}
+            : 'Aún no hay una evaluación final que use este banco.'}{' '}
+          <Link
+            className={estilos.enlaceEvaluacion}
+            href={`/admin/cursos/${banco.curso.id}/evaluacion`}
+          >
+            Configurar evaluación →
+          </Link>
         </p>
       </div>
 

@@ -18,8 +18,8 @@ import { CABECERA_USUARIO_PRUEBA, configuracionDePrueba, tokenDesdeBase } from '
 
 // HU-A04 (#68) contra PostgreSQL real, con la RLS (#52) y la API conectada como novit_api (#142).
 // Cubre RN-BAN-01 a RN-BAN-11, la máquina de estados de la importación (08) y los casos CP-BAN-01
-// a CP-BAN-09, CP-BAN-11, CP-BAN-12 y CP-BAN-14 (la parte del banco). CP-BAN-10 y CP-BAN-13 se
-// cierran con HU-A05 y HU-T06 (necesitan la evaluación y los intentos).
+// a CP-BAN-09, CP-BAN-11, CP-BAN-12 y CP-BAN-14 (la parte del banco). CP-BAN-10 y la parte de la
+// evaluación de CP-BAN-14 están en evaluacion.integracion.test.ts (HU-A05); CP-BAN-13 llega con HU-T06.
 
 type Servidor = Parameters<typeof request>[0];
 
