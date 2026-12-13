@@ -8,6 +8,21 @@ Versión 2.3 · 12 de diciembre de 2026 · Luis Telles
 
 PAX debe construir **NOVIT Learning**, la plataforma de capacitación en seguridad y salud en el trabajo (SST) que **FeSeguros** ofrece a las empresas que asegura. La usan **trabajadores de todos los niveles** (operarios, jefes y gerentes), los administradores de cada empresa, el equipo de FeSeguros y el equipo de NOVIT. El portal lleva la marca de FeSeguros («Escuela de Prevención») y al pie dice «Plataforma operada por NOVIT Learning».
 
+**Versión 2.3 (12 de diciembre de 2026).** Reemplaza a la versión 2.2. Cambios principales:
+
+- Se aplican las decisiones de NOVIT en las preguntas funcionales (#48); cada cambio cita su issue.
+- **Stack actualizado:** Node.js 24, Next.js 16, NestJS 12, Prisma 7 y PostgreSQL 18; se aloja en Vercel con Neon, Vercel Queues, Vercel Blob y Resend, y luego migra a AWS (decisiones #1 y #2, #98; sección 12).
+- **Autoactivación:** acepta CE y pasaporte además del DNI (#39); el QR de cada empresa es permanente y apunta a la póliza vigente (#35); la solicitud de acceso pide la sede (#58), y quien es aprobado recibe un enlace personal de 7 días para crear su PIN (#36), guardado en `token_acceso`; si lo pierde, lo pide de nuevo desde el QR de su empresa, hasta 3 veces por hora (#111).
+- **Acceso:** una persona puede tener una cuenta separada en cada empresa y, si el documento y la clave coinciden en más de una, elige la empresa después de validar la clave (RN-SEG-01, #4). El primer superadmin se crea por comando y registra la app autenticadora con un QR, con 10 códigos de recuperación (#7). En la etapa 0 el código 2FA sale solo por correo (#3). El correo es único dentro de cada empresa en las cuentas que ingresan con contraseña y, si el correo y la clave coinciden en más de una, se elige la empresa (#5, #116); un correo puede estar como máximo en 2 cuentas en total, con contraseña o con PIN (#117). Entre las cuentas sin empresa el documento es único (#118). Se agrega restablecer la contraseña (#8), con un enlace de 1 hora que se puede pedir hasta 3 veces por hora. Los enlaces de invitación y de recuperación se guardan en la tabla `token_acceso`, solo con su hash y de un solo uso; el reenvío de la invitación se permite una vez por hora (#115).
+- **Comunidades:** el admin de empresa archiva una comunidad y la puede reactivar; archivada, desaparece para trabajadores y supervisores y su contenido queda solo de lectura (#112). El trabajador nombrado moderador revisa los reportes de las comunidades que modera, nunca los de su propio contenido (#113).
+- **Menús:** «Leads» sale del menú del admin de empresa y la consola agrega «Catálogo global», solo para el superadmin (#120).
+- **Matrícula y usuarios:** estado `cerrado` en la matrícula y estados del usuario ajustados (#10).
+- **Roles y auditoría:** el supervisor ve solo su sede (#58). La auditoría no tiene pantalla ni retención de 2 años: no se borra ningún registro hasta que el área legal de NOVIT confirme el plazo (#102).
+- **Evaluación y certificados:** la nota mínima se copia en la matrícula (#21), el intento anulado no cuenta (#22), «por vencer» usa los días de alerta de cada empresa (#26) y el código del certificado pasa a `FS-<CÓDIGO CURSO>-<AÑO>-<8 caracteres aleatorios>` (#27).
+- **Fuera de alcance ampliado:** sesiones en vivo, «Entrar como soporte», planes y pagos en la consola, portal público de FeSeguros e interfaz en quechua (decisiones #18, #45, #46 y #47).
+- **Totales:** 156 reglas (antes 143), 142 endpoints (antes 127), 82 tablas (antes 79), 66 enums, 14 máquinas de estado y 91 casos de prueba. La versión 2.2 indicaba 90 casos por error: ya tenía 91.
+- El `.docx`, el `.pdf` y las páginas de `prototipo/` no se regeneraron y quedan desactualizados.
+
 **Versión 2.2 (10 de diciembre de 2026).** Reemplaza a la versión anterior. Cambios principales:
 
 - El portal es de **FeSeguros** (antes GRANDIA), con su logo, colores y letra Roboto en toda la aplicación.
@@ -27,12 +42,12 @@ La especificación técnica vive en el proyecto de diseño «Plataforma de curso
 
 | Documento | Contenido | Cómo lo usa PAX |
 | --- | --- | --- |
-| Modelo de datos | Arquitectura técnica, 15 módulos, 81 tablas con tipos PostgreSQL, claves, nulos y regla de cada campo | Esquema Prisma y migraciones |
+| Modelo de datos | Arquitectura técnica, 15 módulos, 82 tablas con tipos PostgreSQL, claves, nulos y regla de cada campo | Esquema Prisma y migraciones |
 | Diagrama ER | Esquema núcleo con cardinalidades | Revisar llaves foráneas |
 | Enums y catálogos | Valores de cada enum, roles, estados de pantalla, datos semilla y códigos de error | Tipos ENUM, semillas y errores de la API |
-| Reglas de negocio y validación | 154 reglas RN-MÓDULO-NN con validación, mensaje exacto, capa y código HTTP | Validaciones de la API y de la UI; cada regla con su prueba |
-| API REST · endpoints | 140 endpoints en 17 dominios con roles y reglas; API de entrada para Emifast y de activación por DNI con ejemplos | Contrato de la API (OpenAPI) |
-| Máquinas de estado | 13 entidades con sus transiciones permitidas | Validar cambios de estado (409 si no está permitido) |
+| Reglas de negocio y validación | 156 reglas RN-MÓDULO-NN con validación, mensaje exacto, capa y código HTTP | Validaciones de la API y de la UI; cada regla con su prueba |
+| API REST · endpoints | 142 endpoints en 17 dominios con roles y reglas; API de entrada para Emifast y de activación por DNI con ejemplos | Contrato de la API (OpenAPI) |
+| Máquinas de estado | 14 entidades con sus transiciones permitidas | Validar cambios de estado (409 si no está permitido) |
 | Casos de prueba | 91 casos con pasos, resultado esperado y Gherkin | Pruebas de aceptación automatizadas |
 | NOVIT Learning (prototipo) | Prototipo navegable con 3 vistas | Referencia de pantallas, textos y flujos |
 
@@ -54,9 +69,10 @@ Los permisos finos están en «Enums y catálogos» §4. El alcance lo aplica la
 
 Pantalla con la marca de FeSeguros: foto de obra a la izquierda con «Capacitación que te protege a ti y a tu familia» y el formulario a la derecha.
 
-- Ingresa con **correo o DNI** y contraseña, o con DNI + PIN si se autoactivó (RN-SEG-01, RN-ACT-07). Los operarios suelen no tener correo. El botón «¿Primera vez? Activa tu cuenta solo con tu DNI» lleva a la autoactivación (4.14). Si el documento y la clave coinciden en más de una empresa, después de validar la clave se elige la empresa; cada cuenta es separada (decisión #4).
+- Ingresa con **correo o DNI** y contraseña, o con DNI + PIN si se autoactivó (RN-SEG-01, RN-ACT-07). Los operarios suelen no tener correo. El botón «¿Primera vez? Activa tu cuenta solo con tu DNI» lleva a la autoactivación (4.14). Si el documento o el correo y la clave coinciden en más de una empresa, después de validar la clave se elige la empresa; cada cuenta es separada (decisiones #4 y #116).
 - Botones Microsoft y Google para empresas con SSO (RN-SEG-10).
 - Si el rol lo exige, pide un **código de 6 dígitos** por correo o WhatsApp, con opción de recordar el dispositivo 30 días (RN-SEG-04 a RN-SEG-07). En la etapa 0 el código y la recuperación salen solo por correo; WhatsApp desde la etapa 2 (decisión #3). El trabajador autoactivado al que se nombra supervisor o admin de empresa sigue ingresando con DNI + PIN y recibe el código por correo (decisión #110). El superadmin usa app autenticadora: la registra con un QR en su primer ingreso y recibe 10 códigos de recuperación de un solo uso (decisión #7).
+- Restablecer la contraseña: la persona pide el enlace con su correo y la respuesta es siempre la misma, exista o no la cuenta. El enlace vence en 1 hora, sirve una sola vez y se puede pedir hasta 3 veces por hora; si el correo está en cuentas de más de una empresa, llega un enlace por empresa. Al restablecer se revocan los dispositivos recordados (RN-SEG-14, RN-SEG-13, decisiones #8, #115 y #116).
 - «¿Problemas para ingresar?» muestra el WhatsApp de ayuda de FeSeguros.
 
 **Criterios de aceptación:** DNI de 8 dígitos o correo válido; mensaje genérico ante error; bloqueo de 15 minutos tras 5 intentos; el primer ingreso obliga a cambiar la contraseña.
@@ -93,7 +109,7 @@ Lista con estado (vigente, por vencer, vencido), descarga en PDF y código QR de
 
 ### 4.9 Comunidades (HU-T09)
 
-Comunidades por tema o sede. Tipos de publicación: pregunta (con mejor respuesta y «resuelta»), anuncio con confirmación de lectura, encuesta rápida, evento con «Asistiré» y cupos, y práctica con foto. Pestañas Todo, Preguntas, Sin responder, Anuncios y Eventos; reportar contenido; ranking de colaboradores (RN-COM-01 a RN-COM-10). El admin de la empresa crea las comunidades, asigna miembros y nombra moderadores; el supervisor modera en su sede (decisión #44).
+Comunidades por tema o sede. Tipos de publicación: pregunta (con mejor respuesta y «resuelta»), anuncio con confirmación de lectura, encuesta rápida, evento con «Asistiré» y cupos, y práctica con foto. Pestañas Todo, Preguntas, Sin responder, Anuncios y Eventos; reportar contenido; ranking de colaboradores (RN-COM-01 a RN-COM-10). El admin de la empresa crea las comunidades, asigna miembros y nombra moderadores; el supervisor modera en su sede (decisión #44) y el trabajador nombrado moderador, en las comunidades que modera, nunca su propio contenido (decisión #113). Una comunidad archivada desaparece para trabajadores y supervisores, su contenido queda solo de lectura para el admin y se puede reactivar (decisión #112).
 
 ### 4.10 Logros y mi rendimiento (HU-T10)
 
@@ -120,20 +136,21 @@ El trabajador llega por el QR impreso en la constancia SCTR, el afiche de la obr
 1. **DNI.** Selector de tipo de documento (DNI por defecto, CE o pasaporte, decisión #39). Se busca solo en la planilla vigente de la empresa del enlace y entre los aprobados por solicitud (RN-ACT-03, decisión #36).
 2. **¿Eres tú?** Muestra solo primer nombre e iniciales («JUAN A. Q. M.»). «No soy yo» detiene el proceso y alerta a la empresa (RN-ACT-04).
 3. **Segundo apellido.** Lo escribe sin que se le muestre; sin importar tildes ni mayúsculas. 3 errores bloquean 30 minutos (RN-ACT-04).
-4. **Correo propio y código.** Código de 6 dígitos enviado por correo, vence en 10 minutos; la pantalla recuerda revisar Spam. Un correo sirve para máximo 2 cuentas. La activación no usa WhatsApp ni SMS, por costo (RN-ACT-05, RN-ACT-06).
+4. **Correo propio y código.** Código de 6 dígitos enviado por correo, vence en 10 minutos; la pantalla recuerda revisar Spam. Un correo sirve para máximo 2 cuentas en total, contando las que ingresan con contraseña (decisión #117). La activación no usa WhatsApp ni SMS, por costo (RN-ACT-05, RN-ACT-06).
 5. **PIN de 6 dígitos.** No trivial ni parte del DNI. Al crearlo, entra directo a su primer curso y desde ahí ingresa con DNI + PIN (RN-ACT-07, RN-ACT-08).
 
 Casos alternos:
 
 - **DNI ya activo:** indica que ingrese con DNI + PIN y ofrece «Olvidé mi PIN» (código al correo verificado).
 - **DNI fuera de planilla:** formulario «Pedir acceso» con nombres y apellidos, cargo, sede (decisión #58) y correo verificado. Si la aprueban, recibe un enlace personal de 7 días para crear su PIN (decisión #36). La solicitud llega al admin de la empresa (RN-ACT-09).
+- **Aprobado por solicitud:** la búsqueda lo reconoce y ofrece «Reenviar enlace a mi correo», hasta 3 veces por hora; cada reenvío anula el enlace anterior y el nuevo, de 7 días, lleva directo a crear el PIN (RN-ACT-03, RN-ACT-10, decisión #111).
 - **Sin correo propio:** la pantalla le sugiere crear uno gratis (Gmail u Outlook) o pedir a su supervisor el modo charla (5.14).
 
 Criterios de aceptación: nada del nombre completo se muestra antes de verificar; el apellido no se revela ni se insinúa; activación completa en menos de un minuto en un celular de gama media; queda registrado el canal de origen (constancia, enlace de la empresa o afiche) y la aceptación de privacidad (Ley 29733). Prototipo: «Activación por DNI» (CP-ACT-03 a CP-ACT-10).
 
 ## 5. Portal del admin corporativo
 
-Menú: Tablero, Leads, Usuarios, Cursos, Contenido SCORM, Banco de preguntas, Calificaciones, Rutas, Automatizaciones, Certificados, Reportes, Encuestas, Integraciones y Personalización. El menú lateral muestra el logo de FeSeguros, «Escuela de Prevención» y el nombre de la empresa.
+Menú: Tablero, Usuarios, Cursos, Contenido SCORM, Banco de preguntas, Calificaciones, Rutas, Automatizaciones, Certificados, Reportes, Encuestas, Integraciones y Personalización. «Leads» no está en este menú: los leads se ven en la consola (decisión #120). El menú lateral muestra el logo de FeSeguros, «Escuela de Prevención» y el nombre de la empresa.
 
 ### 5.1 Tablero (HU-A01)
 
@@ -141,7 +158,7 @@ Indicadores de cumplimiento, trabajadores al día, vencidos y por vencer, avance
 
 ### 5.2 Usuarios, sedes y puestos (HU-A02)
 
-Alta individual con documento, nombres, puesto, sede, celular y correo (opcional para operarios, obligatorio para jefatura y gerencia: RN-USR-03). Importación masiva por Excel (.xlsx con la plantilla oficial, decisión #11) con errores por fila (RN-USR-07). Desactivar conserva el historial y cierra sin nota las matrículas abiertas; al reactivar se crean matrículas nuevas (RN-USR-06, decisión #10). El correo es único para las cuentas que ingresan con correo y contraseña; las cuentas autoactivadas con DNI + PIN pueden compartirlo hasta en 2 cuentas (RN-USR-03, decisiones #5 y #110). La empresa siempre conserva al menos un admin activo: quitar o desactivar al último se rechaza con «La empresa debe tener al menos un admin activo. Nombra a otro admin antes de quitar este.»; si la baja llega de Emifast, se aplica y se avisa al admin de aseguradora y a NOVIT (RN-USR-09, decisión #109). Los trabajadores que llegan desde Emifast muestran su origen.
+Alta individual con documento, nombres, puesto, sede, celular y correo (opcional para operarios, obligatorio para jefatura y gerencia: RN-USR-03). Importación masiva por Excel (.xlsx con la plantilla oficial, decisión #11) con errores por fila (RN-USR-07). Desactivar conserva el historial y cierra sin nota las matrículas abiertas; al reactivar se crean matrículas nuevas (RN-USR-06, decisión #10). El correo es único dentro de cada empresa para las cuentas que ingresan con correo y contraseña; la misma persona puede usarlo en su cuenta de otra empresa (RN-USR-03, decisiones #5 y #116). Un correo puede estar como máximo en 2 cuentas en total, con contraseña o con PIN: si ya está en 2, el alta se rechaza con «Este correo ya está en 2 cuentas. Usa otro correo.» (RN-ACT-05, decisiones #110 y #117). La invitación vence en 7 días y se puede reenviar una vez por hora; reenviarla o copiar el enlace anula el anterior (RN-USR-05, decisión #115). La empresa siempre conserva al menos un admin activo: quitar o desactivar al último se rechaza con «La empresa debe tener al menos un admin activo. Nombra a otro admin antes de quitar este.»; si la baja llega de Emifast, se aplica y se avisa al admin de aseguradora y a NOVIT (RN-USR-09, decisión #109). Los trabajadores que llegan desde Emifast muestran su origen.
 
 ### 5.3 Cursos, editor y SCORM (HU-A03)
 
@@ -221,7 +238,7 @@ Criterios de aceptación: el % se recalcula al guardar una charla o aprobar una 
 
 ## 6. Consola del superadmin NOVIT
 
-Menú: Clientes, Leads e Integraciones. El admin de FeSeguros (admin\_aseguradora) usa esta misma consola limitada a sus empresas.
+Menú: Clientes, Activación, Catálogo global (solo superadmin), Leads e Integraciones (solo superadmin) (decisión #120). El admin de FeSeguros (admin\_aseguradora) usa esta misma consola limitada a sus empresas.
 
 ### 6.1 Consola de clientes (HU-S01)
 
@@ -229,7 +246,7 @@ Empresas con indicadores de uso y cumplimiento (RN-REP-04), origen (manual, Emif
 
 ### 6.2 Catálogo global de cursos (HU-S02)
 
-Cursos del catálogo general disponibles para todas las empresas, con sus bancos de preguntas base.
+Cursos del catálogo general disponibles para todas las empresas, con sus bancos de preguntas base. Se entra desde «Catálogo global» de la consola, visible solo para el superadmin (curso.gestionar) (decisión #120).
 
 ### 6.3 Leads (HU-S03)
 
@@ -239,7 +256,7 @@ Bandeja de leads del portal público de FeSeguros: indicadores (recibidos, sin a
 
 Cuatro integraciones, cada una con estado, interruptor, indicadores de 30 días, configuración con claves ocultas (Mostrar y Rotar), «Probar conexión», flujos con interruptores y actividad reciente:
 
-- **Correo electrónico:** Amazon SES, remitente notificaciones@novitlearning.pe, verificación SPF/DKIM/DMARC.
+- **Correo electrónico:** proveedor de correo con API (Resend mientras se aloja en Vercel; Amazon SES al migrar a AWS, decisión #2, #98; ver sección 12), remitente notificaciones@novitlearning.pe, verificación SPF/DKIM/DMARC.
 - **WhatsApp Business:** número verificado de Meta y solo plantillas aprobadas; solo a quien aceptó recibir mensajes.
 - **Emifast:** sincroniza clientes y trabajadores asegurados con SCTR y devuelve certificados y cumplimiento; botón «Sincronizar ahora» y errores por registro.
 - **Token de seguridad:** verificación en dos pasos con código de 6 dígitos que vence en 5 minutos, 3 intentos y dispositivo recordado 30 días.
@@ -300,7 +317,7 @@ Si el trabajador no aprueba, reintenta hasta 3 veces con 24 horas de espera; lue
 
 ## 8. Reglas de negocio y estados
 
-Las 154 reglas están en el documento **Reglas de negocio y validación**, con código RN-MÓDULO-NN, validación, mensaje exacto al usuario, capa que la hace cumplir y código HTTP. Las más importantes para empezar:
+Las 156 reglas están en el documento **Reglas de negocio y validación**, con código RN-MÓDULO-NN, validación, mensaje exacto al usuario, capa que la hace cumplir y código HTTP. Las más importantes para empezar:
 
 | Tema | Regla |
 | --- | --- |
@@ -316,11 +333,11 @@ Los estados y transiciones permitidas de matrícula, intento, certificado, impor
 
 ## 9. Modelo de datos
 
-Documento **Modelo de datos**: 15 módulos y 81 tablas en PostgreSQL 18 con Prisma. Todas las tablas de negocio llevan empresa\_id y la empresa cuelga de la aseguradora. Tablas nuevas de esta versión: aseguradora, banco\_preguntas por curso, importacion\_banco e importacion\_fila, categoria\_evaluacion, envio\_encuesta, integracion, integracion\_flujo, sincronizacion\_emifast, sincronizacion\_error, lote\_emifast, codigo\_verificacion, dispositivo\_confiable, exportacion y resena\_curso. Se eliminaron las tablas de licencias, planes, pagos, evaluación entre pares, metas y calendario.
+Documento **Modelo de datos**: 15 módulos y 82 tablas en PostgreSQL 18 con Prisma. Todas las tablas de negocio llevan empresa\_id y la empresa cuelga de la aseguradora. Tablas nuevas de esta versión: aseguradora, banco\_preguntas por curso, importacion\_banco e importacion\_fila, categoria\_evaluacion, envio\_encuesta, integracion, integracion\_flujo, sincronizacion\_emifast, sincronizacion\_error, lote\_emifast, codigo\_verificacion, dispositivo\_confiable, exportacion y resena\_curso. Se eliminaron las tablas de licencias, planes, pagos, evaluación entre pares, metas y calendario.
 
 ## 10. API REST
 
-Documento **API REST · endpoints**: 140 endpoints en 17 dominios, con roles y reglas por endpoint. Convenciones: JWT de 15 minutos con refresh, JSON en snake\_case, paginación hasta 100, errores con código y mensaje en español, Idempotency-Key en importaciones, exportaciones y en toda la API de Emifast. La sección 14 es la activación por DNI y la sección 17 la **API de entrada para Emifast**, con ejemplos completos de petición y respuesta.
+Documento **API REST · endpoints**: 142 endpoints en 17 dominios, con roles y reglas por endpoint. Convenciones: JWT de 15 minutos con refresh, JSON en snake\_case, paginación hasta 100, errores con código y mensaje en español, Idempotency-Key en importaciones, exportaciones y en toda la API de Emifast. La sección 14 es la activación por DNI y la sección 17 la **API de entrada para Emifast**, con ejemplos completos de petición y respuesta.
 
 ## 11. Requisitos no funcionales
 

@@ -8,6 +8,7 @@ import request from 'supertest';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { AppModule } from '../src/app.module.js';
 import { configurarAplicacion, crearAplicacion } from '../src/aplicacion.js';
+import { Publico } from '../src/seguridad/decoradores.js';
 import { configuracionDePrueba } from './utilidades.js';
 
 class ContactoDto {
@@ -30,6 +31,7 @@ class SondaDto {
 }
 
 /** Rutas que solo existen en esta prueba, para ejercitar la configuración global. */
+@Publico()
 @Controller('sonda')
 class SondaController {
   @Post()

@@ -35,31 +35,19 @@ export const TABLAS_ETAPA_0 = [
 ] as const;
 
 /**
- * Decisiones de NOVIT que el esquema ya aplica y la especificación todavía no (#115). Mientras
- * 03-modelo-de-datos.md y 05-enums-y-catalogos.md no las traigan, las pruebas comparan contra esto;
- * cuando lleguen al documento, se compara contra el documento y esto se puede borrar.
+ * Lo que la especificación ya trae y llega con una migración posterior a la de la etapa 0. Las pruebas
+ * de conformidad descuentan solo esto; cualquier otra diferencia entre el documento y el esquema falla.
+ * Cuando llegue la migración de cada decisión, se borra su entrada.
  */
-export const TABLAS_DE_DECISIONES: Readonly<Record<string, TablaEspecificada>> = {
-  // Decisión #115, opción A: tabla común de enlaces de un solo uso.
-  token_acceso: {
-    nombre: 'token_acceso',
-    borradoLogico: false,
-    campos: [
-      { nombre: 'usuario_id', tipo: 'UUID', nulo: false },
-      { nombre: 'empresa_id', tipo: 'UUID', nulo: true },
-      { nombre: 'tipo', tipo: 'enum token_acceso_tipo', nulo: false },
-      { nombre: 'token_hash', tipo: 'TEXT', nulo: false },
-      { nombre: 'expira_en', tipo: 'TIMESTAMPTZ', nulo: false },
-      { nombre: 'usado_en', tipo: 'TIMESTAMPTZ', nulo: true },
-      { nombre: 'anulado_en', tipo: 'TIMESTAMPTZ', nulo: true },
-      { nombre: 'emitido_por', tipo: 'UUID', nulo: true },
-    ],
-  },
+export const ENUMS_PENDIENTES_DE_MIGRACION: Readonly<Record<string, readonly string[]>> = {
+  // Decisión #111: enlace del aprobado por solicitud, con una migración nueva.
+  token_acceso_tipo: ['solicitud_aprobada'],
 };
 
-export const ENUMS_DE_DECISIONES: Readonly<Record<string, readonly string[]>> = {
-  // Decisión #115. `solicitud_aprobada` llega en otra migración solo si NOVIT lo adopta al cerrar #111.
-  token_acceso_tipo: ['invitacion', 'recuperacion'],
+/** Roles de la matriz de permisos (05, sección 4) que llegan con una migración posterior. */
+export const PERMISOS_PENDIENTES_DE_MIGRACION: Readonly<Record<string, readonly string[]>> = {
+  // Decisión #113: el trabajador moderador revisa los reportes de las comunidades que modera.
+  'comunidad.moderar': ['trabajador'],
 };
 
 /**
