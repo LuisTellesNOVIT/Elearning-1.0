@@ -44,3 +44,6 @@ apps/api/openapi.json
 
 # Paquete original de la especificación: ya está descomprimido en docs/especificacion/
 /NOVIT-Learning-PAX-v2.2.zip
+
+# Salida de la API para Vercel (apps/api/scripts/empaquetar-vercel.mjs)
+apps/api/salida-vercel/

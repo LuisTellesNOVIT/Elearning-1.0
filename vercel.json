@@ -17,7 +17,8 @@
     "api": {
       "root": "apps/api/",
       "framework": "nestjs",
-      "installCommand": "pnpm install --frozen-lockfile && pnpm --workspace-root exec turbo run build --filter=@novit/api^... && pnpm --filter @novit/db run migrate:despliegue"
+      "buildCommand": "pnpm --workspace-root exec turbo run build --filter=@novit/api --filter=@novit/db && pnpm --filter @novit/db run migrate:despliegue && pnpm --filter @novit/api run empaquetar:vercel",
+      "outputDirectory": "salida-vercel"
     }
   },
   "rewrites": [
