@@ -355,7 +355,12 @@ export class IntegracionesService {
         { etiqueta: 'WhatsApp (desde HU-T12)', ok: false },
       ];
     }
-    return [{ etiqueta: 'Conexión con Emifast', ok: null }];
+    // RN-INT-13 (P-121 #220): sin webhook_url los retornos quedan pendientes.
+    const conRetorno = typeof config.webhook_url === 'string' && config.webhook_url !== '';
+    return [
+      { etiqueta: 'Conexión con Emifast', ok: null },
+      { etiqueta: conRetorno ? 'URL de retorno' : 'Sin URL de retorno', ok: conRetorno },
+    ];
   }
 
   private async valoresFlujos(tx: TransaccionPrisma, integracionId: string) {

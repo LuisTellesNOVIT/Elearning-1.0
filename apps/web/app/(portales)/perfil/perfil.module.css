@@ -17,7 +17,52 @@
   flex-wrap: wrap;
   gap: 8px 12px;
   align-items: center;
-  justify-content: space-between;
+}
+
+.etiqueta {
+  flex: 1 1 200px;
+  font-weight: 600;
+}
+
+.interruptor {
+  position: relative;
+  flex-shrink: 0;
+  width: 48px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 14px;
+  background: #6b7c90;
+  cursor: pointer;
+}
+
+.interruptor:focus-visible {
+  outline: 3px solid var(--color-foco);
+  outline-offset: 2px;
+}
+
+.interruptor:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.encendido {
+  background: var(--color-primario);
+}
+
+.perilla {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  transition: left 0.15s;
+}
+
+.encendido .perilla {
+  left: 23px;
 }
 
 .nota {

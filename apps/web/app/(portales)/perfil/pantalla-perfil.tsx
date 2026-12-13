@@ -1,15 +1,14 @@
 'use client';
-import { Alerta, Casilla, Etiqueta, Tarjeta } from '@novit/ui';
+import { Alerta, CampoTexto, Etiqueta, Tarjeta } from '@novit/ui';
 import { useEffect, useState } from 'react';
 import { PortalConSesion } from '../../../components/portal-con-sesion';
 import { ErrorApi, pedir } from '../../admin/usuarios/api';
 import estilos from './perfil.module.css';
 
 /**
- * Portal del trabajador › Perfil (prototipo: «Preferencias de notificación»). Por ahora solo el
- * consentimiento de WhatsApp (RN-NOT-05, decisión #12; HU-S04 #75): la persona lo da o lo retira y
- * queda la fecha y quién lo registró. Los datos del perfil y el resto de preferencias llegan con
- * su historia.
+ * Portal del trabajador › Perfil › Notificaciones: pantalla mínima de P-106 (#204) con el
+ * interruptor «Acepto recibir mensajes por WhatsApp» y el celular sin editar (RN-NOT-05, decisión
+ * #12; HU-S04 #75). La persona da o retira el consentimiento y queda la fecha y quién lo registró.
  */
 export function PantallaPerfil() {
   return (
@@ -79,26 +78,44 @@ function Preferencias() {
   }
   return (
     <div className={estilos.pantalla}>
-      <Tarjeta titulo="Preferencias de notificación">
+      <Tarjeta titulo="Notificaciones">
         <div className={estilos.contenido}>
           {error !== null ? <Alerta tono="error">{error}</Alerta> : null}
           {aviso !== null ? <Alerta tono="exito">{aviso}</Alerta> : null}
           {datos !== null ? (
             <>
+              <CampoTexto
+                etiqueta="Celular"
+                value={datos.celular ?? 'Sin celular registrado'}
+                readOnly
+                ayuda="Para cambiarlo, pide a tu administrador que lo actualice."
+              />
               <div className={estilos.fila}>
-                <Casilla
-                  etiqueta="Notificaciones de WhatsApp"
-                  checked={datos.acepta_whatsapp}
-                  disabled={guardando}
-                  onChange={(e) => void cambiar(e.target.checked)}
-                />
+                <span id="etiqueta-whatsapp" className={estilos.etiqueta}>
+                  Acepto recibir mensajes por WhatsApp
+                </span>
                 <Etiqueta tono={datos.acepta_whatsapp ? 'exito' : 'neutro'}>
                   {datos.acepta_whatsapp ? 'Activo' : 'Inactivo'}
                 </Etiqueta>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={datos.acepta_whatsapp}
+                  aria-labelledby="etiqueta-whatsapp"
+                  disabled={guardando}
+                  className={
+                    datos.acepta_whatsapp
+                      ? `${estilos.interruptor} ${estilos.encendido}`
+                      : estilos.interruptor
+                  }
+                  onClick={() => void cambiar(!datos.acepta_whatsapp)}
+                >
+                  <span className={estilos.perilla} aria-hidden="true" />
+                </button>
               </div>
               <p className={estilos.nota}>
                 {datos.celular !== null
-                  ? `Te escribimos al ${datos.celular}. Para dejar de recibirlos también puedes responder «BAJA».`
+                  ? 'Te enviamos por WhatsApp los avisos de tus cursos y certificados. Para dejar de recibirlos también puedes responder «BAJA».'
                   : 'Para recibir WhatsApp necesitas un celular registrado. Pide a tu administrador que lo agregue.'}
               </p>
               {datos.acepta_whatsapp && datos.fecha_aceptacion_whatsapp !== null ? (

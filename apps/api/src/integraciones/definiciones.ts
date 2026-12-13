@@ -142,6 +142,18 @@ export const DEFINICIONES: Record<TipoIntegracion, DefinicionIntegracion> = {
           80,
         ),
       },
+      {
+        // RN-INT-13 (P-121 #220): webhooks salientes de los retornos a Emifast.
+        clave: 'webhook_url',
+        etiqueta: 'URL de retorno (webhook)',
+        tipo: 'url',
+        editable: true,
+        validar: texto(
+          'Escribe una URL https válida.',
+          /^https:\/\/[a-z0-9.-]+(:\d+)?(\/[^\s]*)?$/i,
+          200,
+        ),
+      },
       { clave: 'hora_retorno', etiqueta: 'Retorno diario', tipo: 'texto', editable: false },
     ],
     tituloFlujos: 'Qué se sincroniza',
@@ -197,7 +209,7 @@ export const CONFIG_DEFECTO: Record<TipoIntegracion, Record<string, unknown>> = 
     selector_dkim: 'resend',
   },
   whatsapp: { numero: null, numero_id: null, waba_id: null },
-  emifast: { url_base: null, client_id: null, hora_retorno: '23:59' },
+  emifast: { url_base: null, client_id: null, webhook_url: null, hora_retorno: '23:59' },
   token_2fa: {
     vigencia_min: PARAMETROS_TOKEN.vigenciaMin.defecto,
     digitos: PARAMETROS_TOKEN.digitos.defecto,

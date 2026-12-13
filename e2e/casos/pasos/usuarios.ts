@@ -14,7 +14,8 @@ import {
   leerUsuarios,
   plantillaConFilas,
 } from '../datos.js';
-import { iniciarSesionEnNavegador, tokenDe } from '../datos-acceso.js';
+import { hash } from '@node-rs/argon2';
+import { correosDe, iniciarSesionEnNavegador, tokenDe, ultimoCodigo } from '../datos-acceso.js';
 import { Cuando, Dado, Entonces, type Mundo } from './bdd.js';
 
 // Casos CP-USR de HU-A02 (#60): usuarios.feature. Las cuentas ingresan con el login real (#59):
@@ -795,4 +796,126 @@ Entonces('Con los dos datos queda como supervisor de Planta Lima', async ({ mund
     ['supervisor', a.sedes.lima],
     ['trabajador', null],
   ]);
+});
+
+// ── Consentimiento de WhatsApp declarado por el admin (CP-NOT-07, HU-S04 #75) ──
+// notificaciones.feature. El admin lo declara en el alta y en la importación (decisión #12); el
+// trabajador lo retira en «Perfil › Notificaciones» (RN-NOT-05, P-106).
+
+interface Consentimiento {
+  acepta_whatsapp: boolean;
+  fecha_aceptacion_whatsapp: Date | null;
+  whatsapp_registrado_por: string | null;
+}
+
+const consentimientoDe = (id: string): Promise<Consentimiento> =>
+  bd().usuario.findUniqueOrThrow({
+    where: { id },
+    select: {
+      acepta_whatsapp: true,
+      fecha_aceptacion_whatsapp: true,
+      whatsapp_registrado_por: true,
+    },
+  });
+
+Dado('el alta de un trabajador con celular', async ({ page, mundo }) => {
+  await abrirFormulario(page, mundo);
+  const dni = dniAleatorio();
+  mundo.dniAlta = dni;
+  await llenar(page, { ...DATOS_VALIDOS, dni });
+});
+
+Cuando('Marca «El trabajador aceptó recibir WhatsApp» y guarda', async ({ page, mundo }) => {
+  await page
+    .getByRole('form', { name: 'Nuevo usuario' })
+    .getByLabel('El trabajador aceptó recibir WhatsApp')
+    .check();
+  const respuesta = await guardar(page, mundo);
+  expect(respuesta.status()).toBe(201);
+  await expect(page.getByText('Usuario creado')).toBeVisible();
+  const u = await bd().usuario.findFirstOrThrow({
+    where: { empresa_id: (await andina(mundo)).empresa, nro_documento: String(mundo.dniAlta) },
+  });
+  mundo.altaId = u.id;
+  mundo.alta = await consentimientoDe(u.id);
+});
+
+Cuando('Importa otro trabajador con «acepta WhatsApp» en Sí', async ({ page, mundo }) => {
+  const dni = dniAleatorio();
+  const fila = filaPlantilla(dni, { celular: '987002002' });
+  fila[fila.length - 1] = 'Sí';
+  estado(mundo).archivo = await guardarArchivo('usuarios.xlsx', await plantillaConFilas([fila]));
+  await page.getByRole('button', { name: 'Volver a la lista' }).click();
+  await subirArchivo(page, mundo, exigir(estado(mundo).archivo, 'el archivo'));
+  await resultadoImportacion(page, mundo);
+  expect(estado(mundo).importacion).toMatchObject({ creados: 1, con_error: 0 });
+  const u = await bd().usuario.findFirstOrThrow({
+    where: { empresa_id: (await andina(mundo)).empresa, nro_documento: dni },
+  });
+  mundo.importado = await consentimientoDe(u.id);
+});
+
+Cuando('El trabajador retira el consentimiento en su perfil', async ({ page, mundo }) => {
+  // El trabajador del alta ya activó su cuenta: ingresa con su correo y su clave.
+  const id = String(mundo.altaId);
+  const email = correoUnico('carlos.ramos');
+  await bd().usuario.update({
+    where: { id },
+    data: {
+      email,
+      correo_verificado_en: new Date(),
+      password_hash: await hash(CLAVE_E2E),
+      estado: 'activo',
+    },
+  });
+  await page.context().clearCookies();
+  const antes = (await correosDe(email)).length;
+  const login = await page.request.post('/v1/auth/login', {
+    data: { identificador: email, clave: CLAVE_E2E },
+  });
+  expect(login.status()).toBe(200);
+  const cuerpo = (await login.json()) as { requiere_2fa?: boolean; desafio_id?: string };
+  if (cuerpo.requiere_2fa === true) {
+    const verificado = await page.request.post('/v1/auth/2fa/verificar', {
+      data: { desafio_id: cuerpo.desafio_id, codigo: await ultimoCodigo(email, antes + 1) },
+    });
+    expect(verificado.status()).toBe(200);
+  }
+  await page.goto('/perfil');
+  const interruptor = page.getByRole('switch', { name: 'Acepto recibir mensajes por WhatsApp' });
+  await expect(interruptor).toHaveAttribute('aria-checked', 'true');
+  const [respuesta] = await Promise.all([
+    page.waitForResponse(
+      (r) => r.url().endsWith('/v1/me/preferencias') && r.request().method() === 'PATCH',
+    ),
+    interruptor.click(),
+  ]);
+  expect(respuesta.status()).toBe(200);
+  await expect(interruptor).toHaveAttribute('aria-checked', 'false');
+  await expect(page.getByText('Inactivo')).toBeVisible();
+});
+
+Entonces(
+  'En los dos casos se guardan acepta_whatsapp, la fecha y quién lo registró',
+  async ({ mundo }) => {
+    const maria = (await andina(mundo)).maria;
+    for (const c of [mundo.alta, mundo.importado] as Consentimiento[]) {
+      expect(c.acepta_whatsapp).toBe(true);
+      expect(c.fecha_aceptacion_whatsapp).not.toBeNull();
+      expect(c.whatsapp_registrado_por).toBe(maria);
+    }
+  },
+);
+
+Entonces('Al retirarlo, acepta_whatsapp = false', async ({ mundo }) => {
+  const id = String(mundo.altaId);
+  expect(await consentimientoDe(id)).toEqual({
+    acepta_whatsapp: false,
+    fecha_aceptacion_whatsapp: null,
+    whatsapp_registrado_por: id,
+  });
+  const registro = await bd().registroAuditoria.findFirst({
+    where: { entidad_id: id, accion: 'usuario.consentimiento_whatsapp' },
+  });
+  expect(registro?.despues).toMatchObject({ acepta_whatsapp: false, origen: 'perfil' });
 });
