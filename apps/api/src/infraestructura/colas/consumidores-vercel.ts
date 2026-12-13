@@ -38,6 +38,9 @@ export const CONSUMIDORES_VERCEL: readonly ConsumidorVercel[] = [
   // RN-EVA-06 (HU-T06, #66): cierra y califica los intentos vencidos, disparado por la programación.
   // Idempotente: el siguiente ciclo retoma lo que quedó.
   { tema: 'evaluacion-cierre', reintentarTrasSegundos: 120, entregasMaximas: 3 },
+  // RN-CER-08 y RN-CER-09 (HU-A06, #72): genera el Excel o el CSV de calificaciones y, con más de
+  // 5,000 filas, avisa por correo. En la última entrega fallida queda «fallida» (ENTREGAS_EXPORTACION).
+  { tema: 'calificaciones-exportacion', reintentarTrasSegundos: 60, entregasMaximas: 3 },
 ];
 
 /**

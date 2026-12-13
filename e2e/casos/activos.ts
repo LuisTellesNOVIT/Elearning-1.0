@@ -77,9 +77,9 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-PRO-09',
   'CP-PRO-10',
   'CP-PRO-13',
-  // HU-T06 · Evaluación final (rendir) (#66). Pendientes: CP-EVA-02 («Se emite certificado» es de
-  // la etapa 2, HU-T08; la nota se prueba aquí y en la integración) y CP-EVA-05 («Requieren acción»
-  // es del panel de HU-A06).
+  // HU-T06 · Evaluación final (rendir) (#66). Pendiente: CP-EVA-02 («Se emite certificado» es de
+  // la etapa 2, HU-T08; la nota se prueba aquí y en la integración). CP-EVA-05 se cierra con HU-A06
+  // (#72), más abajo.
   'CP-PRO-03',
   'CP-EVA-01',
   'CP-EVA-03',
@@ -108,6 +108,21 @@ export const CASOS_ACTIVOS: readonly string[] = [
   // T-26 · Matrícula por la empresa: POST /matriculas y «Matricular trabajadores» (#233, P-82 #160).
   // CP-PRO-07 (arriba) matricula ahora con POST /matriculas.
   'CP-PRO-12',
+  // HU-A06 · Calificaciones (#72). La parte «Requieren acción» de CP-CER-02 se prueba en
+  // pruebas/calificaciones.spec.ts y en la integración; el escenario entero espera al job de
+  // vencimiento (HU-T08). CP-CAL-09 se prueba con datos propios en la integración y en
+  // pruebas/calificaciones.spec.ts (@CP-CAL-09): su escenario cambia a David Pari de la semilla, que
+  // leen en paralelo CP-CAL-01 a 05, y queda pendiente.
+  'CP-CAL-01',
+  'CP-CAL-02',
+  'CP-CAL-03',
+  'CP-CAL-04',
+  'CP-CAL-05',
+  'CP-CAL-06',
+  'CP-CAL-07',
+  'CP-CAL-08',
+  'CP-CAL-10',
+  'CP-EVA-05',
   // HU-S04 · Integraciones de la plataforma (#75). Pendientes: CP-INT-05, CP-INT-10 y CP-NOT-04,
   // 05, 06, 08 y 09 (en la etapa 2 ninguna acción genera todavía un aviso; los cubren las pruebas
   // de integración de la API, apps/api/test/integraciones.integracion.test.ts) y CP-INT-09 (leads,

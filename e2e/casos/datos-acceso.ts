@@ -222,9 +222,15 @@ export type Galleta = Record<string, string>;
 export async function api(
   metodo: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   ruta: string,
-  opciones: { token?: string; cuerpo?: unknown; galleta?: Galleta } = {},
+  opciones: {
+    token?: string;
+    cuerpo?: unknown;
+    galleta?: Galleta;
+    /** Cabeceras extra, p. ej. Idempotency-Key. */
+    cabeceras?: Record<string, string>;
+  } = {},
 ): Promise<RespuestaApi> {
-  const encabezados: Record<string, string> = {};
+  const encabezados: Record<string, string> = { ...opciones.cabeceras };
   if (opciones.cuerpo !== undefined) encabezados['content-type'] = 'application/json';
   if (opciones.token !== undefined) encabezados.authorization = `Bearer ${opciones.token}`;
   const galleta = Object.entries(opciones.galleta ?? {}).filter(([, v]) => v !== '');
