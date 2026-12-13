@@ -56,6 +56,24 @@
         }
       }
     },
+    "cola-acceso-recuperacion": {
+      "root": "apps/api/",
+      "framework": "nestjs",
+      "buildCommand": "pnpm --workspace-root exec turbo run build --filter=@novit/api --filter=@novit/db && pnpm --filter @novit/api run empaquetar:vercel --si-falta",
+      "outputDirectory": "salida-colas/acceso-recuperacion",
+      "functions": {
+        "**/index.js": {
+          "experimentalTriggers": [
+            {
+              "type": "queue/v2beta",
+              "topic": "acceso-recuperacion",
+              "retryAfterSeconds": 60,
+              "maxDeliveries": 5
+            }
+          ]
+        }
+      }
+    },
     "cola-auditoria-depuracion": {
       "root": "apps/api/",
       "framework": "nestjs",

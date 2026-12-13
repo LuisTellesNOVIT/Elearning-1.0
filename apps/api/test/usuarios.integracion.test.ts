@@ -509,9 +509,13 @@ describe('HU-A02 · Usuarios, sedes y puestos (#60)', () => {
     ]);
     expect([a.status, b.status].sort()).toEqual([200, 409]);
     if (b.status === 200) {
-      // Deja a adminArequipa como admin para las pruebas siguientes.
+      // Deja a adminArequipa como único admin para las pruebas siguientes (antes de #143 esta rama
+      // dejaba dos admins; con la vigencia por solicitud, cualquiera de las dos puede ganar).
       await como(segundo.id).patch(`/usuarios/${e.usuarios.adminArequipa}`, {
         roles: [{ clave: 'admin_empresa' }],
+      });
+      await como(e.usuarios.adminArequipa).patch(`/usuarios/${segundo.id}`, {
+        roles: [{ clave: 'trabajador' }],
       });
     }
     const admins = await bd.usuario.count({

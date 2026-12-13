@@ -1,4 +1,4 @@
-import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 import {
   CONTEXTO_SISTEMA,
   type ContextoRls,
@@ -171,9 +171,8 @@ function rolesAsignados(cuenta: Cuenta): RolAsignado[] {
  * El login se audita con `registrarAuditoria` (#53) en la misma transacción que crea la sesión.
  */
 @Injectable()
-export class AccesoService {
+export class AccesoService implements OnModuleInit {
   private readonly logger = new Logger(AccesoService.name);
-  private procesadorRecuperacion = false;
 
   constructor(
     private readonly bd: BaseDatos,
@@ -906,20 +905,20 @@ export class AccesoService {
       return lista;
     });
     if (enlaces.length === 0) return;
-    this.registrarProcesadorRecuperacion();
     await this.colas.encolar(TEMA_RECUPERACION, {
       correo,
       enlaces,
     } satisfies CargaRecuperacion);
   }
 
-  /** Se registra al primer uso, como las invitaciones (usuarios/invitaciones.ts). */
-  private registrarProcesadorRecuperacion(): void {
-    if (this.procesadorRecuperacion) return;
+  /**
+   * En Vercel lo llama el consumidor del tema (servicio `cola-acceso-recuperacion`, #141); en local,
+   * la cola en memoria.
+   */
+  onModuleInit(): void {
     this.colas.registrarProcesador<CargaRecuperacion>(TEMA_RECUPERACION, (carga) =>
       this.correoRecuperacion(carga),
     );
-    this.procesadorRecuperacion = true;
   }
 
   /** Job TEMA_RECUPERACION: el correo con un enlace por empresa (decisión #116). */

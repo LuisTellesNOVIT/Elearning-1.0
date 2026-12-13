@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import { Test } from '@nestjs/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { TEMA_RECUPERACION } from '../src/acceso/acceso.service.js';
 import { AppModule } from '../src/app.module.js';
 import { TEMA_DEPURACION_AUDITORIA } from '../src/auditoria/depuracion-auditoria.tarea.js';
 import { ColasVercel } from '../src/infraestructura/colas/colas-vercel.js';
@@ -40,7 +41,7 @@ describe('Vercel Queues: todo tema registrado tiene ruta de entrega (#141)', () 
 
     const registrados = colas.temasRegistrados().sort();
     expect(registrados).toEqual(
-      [TEMA_INVITACION, TEMA_IMPORTACION, TEMA_DEPURACION_AUDITORIA].sort(),
+      [TEMA_INVITACION, TEMA_IMPORTACION, TEMA_DEPURACION_AUDITORIA, TEMA_RECUPERACION].sort(),
     );
     // Sin consumidores huérfanos: cada consumidor declarado tiene un procesador en la API.
     expect(CONSUMIDORES_VERCEL.map((c) => c.tema).sort()).toEqual(registrados);

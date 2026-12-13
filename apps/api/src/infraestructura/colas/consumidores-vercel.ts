@@ -23,6 +23,8 @@ export const CONSUMIDORES_VERCEL: readonly ConsumidorVercel[] = [
   // RN-USR-07: procesa el Excel. Si el proceso se corta, la importación queda «validando» y el
   // reintento la retoma; los usuarios ya creados salen como duplicados en el Excel de errores.
   { tema: 'usuarios-importacion', reintentarTrasSegundos: 120, entregasMaximas: 3 },
+  // RN-SEG-14 (#143, B6): correo con el enlace de recuperación, que vence en 1 hora.
+  { tema: 'acceso-recuperacion', reintentarTrasSegundos: 60, entregasMaximas: 5 },
   // RN-SEG-12, decisión #102: depuración diaria de la auditoría, disparada por la programación.
   { tema: 'auditoria-depuracion', reintentarTrasSegundos: 300, entregasMaximas: 5 },
 ];
