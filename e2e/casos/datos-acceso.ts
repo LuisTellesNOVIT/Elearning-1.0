@@ -160,16 +160,22 @@ export async function correosDe(email: string): Promise<Correo[]> {
     archivos
       .filter((a) => a.endsWith('.json'))
       .map(async (a) => {
-        const datos = JSON.parse(await readFile(join(CARPETA_CORREOS, a), 'utf8')) as {
-          fecha: string;
-          para: string[];
-          asunto: string;
-          texto?: string;
-        };
-        return datos;
+        // Otro escenario puede estar escribiendo ese correo: un JSON a medias se omite y la
+        // espera (ultimoCodigo, ultimoEnlace) lo vuelve a leer en la siguiente vuelta.
+        try {
+          return JSON.parse(await readFile(join(CARPETA_CORREOS, a), 'utf8')) as {
+            fecha: string;
+            para: string[];
+            asunto: string;
+            texto?: string;
+          };
+        } catch {
+          return null;
+        }
       }),
   );
   return mensajes
+    .filter((m) => m !== null)
     .filter((m) => m.para.includes(email))
     .sort((a, b) => a.fecha.localeCompare(b.fecha))
     .map((m) => ({ asunto: m.asunto, texto: m.texto ?? '' }));
@@ -343,4 +349,23 @@ export async function iniciarSesionEnNavegador(page: Page, usuarioId: string): P
     });
     expect(verificado.status()).toBe(200);
   }
+}
+
+/**
+ * Token de un superadmin nuevo: ingresa con su clave y registra la app autenticadora en el primer
+ * ingreso (decisión #7), como en CP-ORG-03. Lo usan los casos que comparan al admin de empresa con
+ * NOVIT en el catálogo general (CP-BAN-14).
+ */
+export async function tokenSuperadmin(): Promise<string> {
+  const sa = await crearCuenta('superadmin', { nombres: 'Soporte', apellido: 'NOVIT' });
+  const login = await api('POST', '/auth/login', {
+    cuerpo: { identificador: sa.email, clave: sa.password },
+  });
+  expect(login.estado, JSON.stringify(login.cuerpo)).toBe(200);
+  const registro = login.cuerpo.registro_app as { secreto: string };
+  const verificado = await api('POST', '/auth/2fa/verificar', {
+    cuerpo: { desafio_id: login.cuerpo.desafio_id, codigo: codigoTotp(registro.secreto) },
+  });
+  expect(verificado.estado, JSON.stringify(verificado.cuerpo)).toBe(200);
+  return String(verificado.cuerpo.access_token);
 }

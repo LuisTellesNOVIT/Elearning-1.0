@@ -135,6 +135,11 @@
   color: var(--color-texto-secundario);
 }
 
+.enlaceEvaluacion {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 .conteos {
   display: flex;
   flex-wrap: wrap;
