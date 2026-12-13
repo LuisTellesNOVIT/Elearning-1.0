@@ -1,0 +1,362 @@
+/* Mis cursos, catálogo y detalle del curso (HU-T03, #63). Colores de la marca en variables (@novit/ui). */
+.pantalla {
+  display: grid;
+  gap: 16px;
+  max-width: 1200px;
+  width: 100%;
+}
+
+.introduccion {
+  margin: 0;
+  color: var(--color-texto-secundario);
+  font-size: 0.875rem;
+}
+
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ── Filtros ── */
+.filtros {
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px;
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: 14px;
+}
+
+.filtrosFila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+.busqueda {
+  display: flex;
+  flex: 1 1 260px;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 12px;
+  background: var(--color-fondo);
+  border: 1px solid var(--color-borde-control);
+  border-radius: 10px;
+}
+
+.busqueda:focus-within {
+  outline: 3px solid var(--color-foco);
+  outline-offset: 2px;
+}
+
+.busqueda svg {
+  flex: none;
+  color: var(--color-texto-secundario);
+}
+
+.busqueda input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--color-texto);
+}
+
+.busqueda input:focus {
+  outline: none;
+}
+
+.selector {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-borde-control);
+  border-radius: 10px;
+  background: var(--color-superficie);
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--color-texto);
+  max-width: 100%;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip {
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 1px solid var(--color-borde-control);
+  border-radius: 20px;
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.chip[aria-pressed='true'] {
+  border-color: var(--color-texto);
+  background: var(--color-texto);
+  color: #fff;
+}
+
+.pestanas {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.pestana {
+  min-height: 44px;
+  padding: 10px 14px;
+  border: none;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--color-texto-secundario);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pestana[aria-pressed='true'] {
+  color: var(--color-primario-oscuro);
+  border-bottom-color: var(--color-primario);
+}
+
+.conteo {
+  margin: 0;
+  color: var(--color-texto-secundario);
+  font-size: 0.8rem;
+}
+
+.conteo strong {
+  color: var(--color-texto);
+}
+
+/* ── Tarjetas de curso ── */
+.grilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tarjeta {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: 14px;
+}
+
+.portada {
+  position: relative;
+  height: 108px;
+  background: linear-gradient(135deg, var(--color-primario), var(--color-texto));
+  overflow: hidden;
+}
+
+.portada img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.portada::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgb(6 20 40 / 35%),
+    rgb(6 20 40 / 5%) 45%,
+    rgb(6 20 40 / 35%)
+  );
+}
+
+.marcas {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.marcaCategoria,
+.marcaObligatorio {
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.marcaCategoria {
+  background: rgb(16 42 67 / 80%);
+  color: #fff;
+}
+
+.marcaObligatorio {
+  background: #fff;
+  color: var(--color-texto);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.cuerpo {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+}
+
+.titulo {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.35;
+}
+
+.titulo a {
+  color: var(--color-texto);
+  text-decoration: none;
+}
+
+.titulo a:hover {
+  text-decoration: underline;
+}
+
+.meta {
+  margin: 0;
+  color: var(--color-texto-secundario);
+  font-size: 0.8rem;
+}
+
+.pie {
+  display: grid;
+  gap: 10px;
+  margin-top: auto;
+}
+
+.pieFila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.accion {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--color-primario-oscuro);
+}
+
+.aviso {
+  margin: 0;
+  color: var(--color-error-texto);
+  font-size: 0.8rem;
+}
+
+.vacio {
+  padding: 40px 20px;
+  border: 1px dashed var(--color-borde-control);
+  border-radius: 14px;
+  background: var(--color-superficie);
+  text-align: center;
+  color: var(--color-texto-secundario);
+}
+
+.vacio p {
+  margin: 4px 0;
+}
+
+.vacioTitulo {
+  color: var(--color-texto);
+  font-weight: 700;
+}
+
+/* ── Detalle del curso ── */
+.cabecera {
+  overflow: hidden;
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: 14px;
+}
+
+.cabecera .portada {
+  height: 200px;
+}
+
+.cabeceraCuerpo {
+  display: grid;
+  gap: 12px;
+  padding: 20px 22px;
+}
+
+.cabeceraCuerpo h2 {
+  margin: 0;
+  font-size: 1.35rem;
+}
+
+.descripcion {
+  margin: 0;
+  color: var(--color-texto-secundario);
+  line-height: 1.6;
+}
+
+.temario {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.modulo {
+  padding: 12px 16px;
+  border: 1px solid var(--color-borde);
+  border-radius: 12px;
+}
+
+.modulo h3 {
+  margin: 0 0 6px;
+  font-size: 0.95rem;
+}
+
+.lecciones {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-left: 18px;
+  color: var(--color-texto-secundario);
+  font-size: 0.85rem;
+}

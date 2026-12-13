@@ -1,0 +1,160 @@
+/**
+ * Cliente de la API de cursos y matrícula del trabajador (HU-T03, #63): catálogo (GET /cursos),
+ * detalle (GET /cursos/{id}), Mis cursos (GET /me/matriculas) y autoinscripción (POST /me/matriculas).
+ */
+import { llamarApi, type Respuesta, tokenVigente } from './sesion';
+
+export interface Categoria {
+  id: string;
+  nombre: string;
+}
+
+/** Estados visibles de RN-CER-07 (decisión #29). */
+export type CodigoEstadoVisible =
+  'aprobado' | 'por_vencer' | 'vencido' | 'desaprobado' | 'en_curso' | 'no_iniciado';
+
+export interface MatriculaResumen {
+  id: string;
+  origen: string;
+  estado: string;
+  estado_visible: { codigo: CodigoEstadoVisible; etiqueta: string };
+  avance_pct: number;
+  nota_final: number | null;
+  nota_minima: number;
+  obligatorio: boolean;
+  fecha_limite: string | null;
+  puede_rendir_desde: string | null;
+}
+
+export interface MiMatricula extends MatriculaResumen {
+  curso: {
+    id: string;
+    codigo: string;
+    titulo: string;
+    portada_url: string;
+    duracion_min: number;
+    estado: string;
+    categoria: Categoria;
+  };
+}
+
+export interface CursoCatalogo {
+  id: string;
+  codigo: string;
+  titulo: string;
+  descripcion: string;
+  portada_url: string;
+  duracion_min: number;
+  nivel: string;
+  obligatorio: boolean;
+  alto_riesgo: boolean;
+  estado: string;
+  propio: boolean;
+  categoria: Categoria;
+  mi_matricula: MatriculaResumen | null;
+  puede_inscribirse: boolean;
+  bloqueo: { bloqueado: boolean; mensaje: string | null };
+}
+
+export interface CursoDetalle extends CursoCatalogo {
+  modulos: {
+    id: string;
+    titulo: string;
+    orden: number;
+    lecciones: { id: string; titulo: string; tipo: string; orden: number; duracion_min: number }[];
+  }[];
+}
+
+const SIN_SESION = {
+  ok: false as const,
+  estado: 401,
+  error: { codigo: 'NO_AUTENTICADO', mensaje: 'Debes iniciar sesión.' },
+};
+
+async function conToken<T>(
+  ruta: string,
+  opciones: { metodo?: string; cuerpo?: unknown } = {},
+): Promise<Respuesta<T>> {
+  const sesion = await tokenVigente();
+  if (!sesion) return SIN_SESION;
+  return llamarApi<T>(ruta, { metodo: 'GET', ...opciones, token: sesion.token });
+}
+
+export function catalogo(filtro: { q?: string; categoria_id?: string } = {}) {
+  const query = new URLSearchParams();
+  if (filtro.q?.trim()) query.set('q', filtro.q.trim());
+  if (filtro.categoria_id) query.set('categoria_id', filtro.categoria_id);
+  const texto = query.toString();
+  return conToken<{ datos: CursoCatalogo[]; total: number; categorias: Categoria[] }>(
+    `/cursos${texto ? `?${texto}` : ''}`,
+  );
+}
+
+export const detalleCurso = (id: string) =>
+  conToken<CursoDetalle>(`/cursos/${encodeURIComponent(id)}`);
+
+export const misMatriculas = () =>
+  conToken<{ datos: MiMatricula[]; total: number }>('/me/matriculas');
+
+export const inscribirme = (cursoId: string) =>
+  conToken<MiMatricula>('/me/matriculas', { metodo: 'POST', cuerpo: { curso_id: cursoId } });
+
+/** «2 h 30 min», «45 min». */
+export function duracion(minutos: number): string {
+  const h = Math.floor(minutos / 60);
+  const m = minutos % 60;
+  if (h === 0) return `${m} min`;
+  return m === 0 ? `${h} h` : `${h} h ${m} min`;
+}
+
+/** Fecha sin hora (AAAA-MM-DD) como «31/01/2027». */
+export function fechaCorta(fecha: string): string {
+  return new Intl.DateTimeFormat('es-PE', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(fecha.length === 10 ? `${fecha}T00:00:00Z` : fecha));
+}
+
+/** Fecha y hora de Lima como «31/01/2027». */
+export function fechaLima(fechaHora: string): string {
+  return new Intl.DateTimeFormat('es-PE', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    timeZone: 'America/Lima',
+  }).format(new Date(fechaHora));
+}
+
+/** Tono de la etiqueta de cada estado visible. */
+export function tonoEstado(
+  codigo: CodigoEstadoVisible,
+): 'info' | 'exito' | 'advertencia' | 'error' | 'neutro' {
+  switch (codigo) {
+    case 'aprobado':
+      return 'exito';
+    case 'por_vencer':
+      return 'advertencia';
+    case 'vencido':
+    case 'desaprobado':
+      return 'error';
+    case 'en_curso':
+      return 'info';
+    case 'no_iniciado':
+      return 'neutro';
+  }
+}
+
+/** Texto del enlace de acción de un curso con matrícula. */
+export function accionMatricula(m: Pick<MatriculaResumen, 'estado_visible'>): string {
+  switch (m.estado_visible.codigo) {
+    case 'no_iniciado':
+      return 'Iniciar';
+    case 'en_curso':
+    case 'desaprobado':
+      return 'Continuar';
+    default:
+      return 'Ver curso';
+  }
+}
