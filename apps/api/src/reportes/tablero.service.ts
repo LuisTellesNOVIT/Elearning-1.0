@@ -1,0 +1,75 @@
+import { Injectable } from '@nestjs/common';
+import { fechaDeLima, indicadoresCumplimiento } from '@novit/reglas';
+import { BaseDatos } from '../base-datos/base-datos.js';
+import type { AlcanceSolicitud } from '../seguridad/sesion.js';
+import { resolverAlcanceReporte } from './alcance-reporte.js';
+import { cargarPares } from './pares-cumplimiento.js';
+import type { SedeTableroRespuesta, TableroRespuesta } from './tablero.dto.js';
+
+export const SIN_SEDE = 'Sin sede';
+
+/**
+ * Tablero (HU-A01, #71; DF §5.1): los indicadores de RN-REP-04 con la función única de
+ * @novit/reglas, en el alcance del usuario (RN-SEG-08). Solo lectura.
+ */
+@Injectable()
+export class TableroService {
+  constructor(private readonly bd: BaseDatos) {}
+
+  tablero(
+    alcance: AlcanceSolicitud,
+    empresaId: string | undefined,
+    ahora: Date = new Date(),
+  ): Promise<TableroRespuesta> {
+    return this.bd.conAlcance(alcance, async (tx) => {
+      const { filtroMatricula, empresa } = await resolverAlcanceReporte(tx, alcance, empresaId);
+      const pares = await cargarPares(tx, filtroMatricula);
+      const hoy = fechaDeLima(ahora);
+      const indicadores = indicadoresCumplimiento(pares, hoy);
+
+      const idsSede = indicadores.por_sede.flatMap((s) => (s.sede_id === null ? [] : [s.sede_id]));
+      const sedes = await tx.sede.findMany({
+        where: { id: { in: idsSede } },
+        select: { id: true, nombre: true, empresa: { select: { id: true, razon_social: true } } },
+      });
+      const sedePorId = new Map(sedes.map((s) => [s.id, s]));
+      const porSede: SedeTableroRespuesta[] = indicadores.por_sede
+        .map((s) => {
+          const sede = s.sede_id === null ? undefined : sedePorId.get(s.sede_id);
+          // «Sin sede» junta a los trabajadores sin sede; en un consolidado no es de una empresa.
+          const empresaSede = sede?.empresa ?? empresa;
+          return {
+            sede_id: s.sede_id,
+            nombre: sede?.nombre ?? SIN_SEDE,
+            empresa_id: empresaSede?.id ?? null,
+            empresa: empresaSede?.razon_social ?? null,
+            asignados: s.asignados,
+            cumplen: s.cumplen,
+            porcentaje: s.porcentaje,
+          };
+        })
+        .sort(
+          (a, b) =>
+            (b.porcentaje ?? 0) - (a.porcentaje ?? 0) || a.nombre.localeCompare(b.nombre, 'es'),
+        );
+
+      return {
+        fecha_corte: hoy.toISOString().slice(0, 10),
+        alcance: alcance.alcance,
+        empresa,
+        cumplimiento: indicadores.cumplimiento,
+        trabajadores: indicadores.trabajadores,
+        vencimientos: indicadores.vencimientos,
+        por_sede: porSede,
+        cursos_criticos: indicadores.cursos_criticos.map((c) => ({
+          curso_id: c.curso_id,
+          titulo: c.curso_titulo ?? '',
+          alto_riesgo: c.alto_riesgo,
+          asignados: c.asignados,
+          cumplen: c.cumplen,
+          porcentaje: c.porcentaje,
+        })),
+      };
+    });
+  }
+}
