@@ -6,8 +6,8 @@ import { createHmac, randomInt } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { hash } from '@node-rs/argon2';
-import { expect } from '@playwright/test';
-import { bd } from './datos.js';
+import { expect, type Page } from '@playwright/test';
+import { bd, credencialesDe } from './datos.js';
 import { CARPETA_CORREOS } from './rutas.js';
 
 export const URL_API = process.env.E2E_URL_API ?? 'http://localhost:4000';
@@ -284,4 +284,63 @@ export function tokenEmitidoHace(token: string, minutos: number): string {
     .update(`${cabecera}.${carga}`)
     .digest('base64url');
   return `${cabecera}.${carga}.${firma}`;
+}
+
+// ── Sesión con el login real (#139) ──────────────────────────────────────────
+
+/** Tokens de acceso ya emitidos en este proceso, por usuario (vencen a los 15 minutos). */
+const tokens = new Map<string, Promise<{ token: string; vence: number }>>();
+
+/**
+ * Inicia sesión por la API con el correo y la clave de la cuenta (POST /auth/login) y, si su rol
+ * lo pide, con el código 2FA que llega por correo (POST /auth/2fa/verificar). Reemplaza la
+ * cabecera de pruebas x-sesion-prueba de #60. Reutiliza el token mientras le queden 2 minutos.
+ */
+export async function tokenDe(usuarioId: string): Promise<string> {
+  const vigente = await tokens.get(usuarioId);
+  if (vigente !== undefined && vigente.vence > Date.now() + 120_000) return vigente.token;
+  const nuevo = (async () => {
+    const { email, clave } = credencialesDe(usuarioId);
+    const antes = (await correosDe(email)).length;
+    const login = await api('POST', '/auth/login', { cuerpo: { identificador: email, clave } });
+    expect(login.estado, JSON.stringify(login.cuerpo)).toBe(200);
+    let cuerpo = login.cuerpo;
+    if (cuerpo.requiere_2fa === true) {
+      const verificado = await api('POST', '/auth/2fa/verificar', {
+        cuerpo: { desafio_id: cuerpo.desafio_id, codigo: await ultimoCodigo(email, antes + 1) },
+      });
+      expect(verificado.estado, JSON.stringify(verificado.cuerpo)).toBe(200);
+      cuerpo = verificado.cuerpo;
+    }
+    expect(cuerpo.access_token).toEqual(expect.any(String));
+    return { token: String(cuerpo.access_token), vence: Date.now() + 15 * 60_000 };
+  })();
+  tokens.set(usuarioId, nuevo);
+  try {
+    return (await nuevo).token;
+  } catch (error) {
+    tokens.delete(usuarioId);
+    throw error;
+  }
+}
+
+/**
+ * Inicia sesión en el navegador de la prueba con el login real: las llamadas van por la web
+ * (`/v1/...`), así la cookie httpOnly del refresh queda en el navegador y la pantalla pide el
+ * token con POST /auth/refresh al cargar, como después de ingresar por /ingresar.
+ */
+export async function iniciarSesionEnNavegador(page: Page, usuarioId: string): Promise<void> {
+  const { email, clave } = credencialesDe(usuarioId);
+  const antes = (await correosDe(email)).length;
+  const login = await page.request.post('/v1/auth/login', {
+    data: { identificador: email, clave },
+  });
+  expect(login.status()).toBe(200);
+  const cuerpo = (await login.json()) as { requiere_2fa?: boolean; desafio_id?: string };
+  if (cuerpo.requiere_2fa === true) {
+    const verificado = await page.request.post('/v1/auth/2fa/verificar', {
+      data: { desafio_id: cuerpo.desafio_id, codigo: await ultimoCodigo(email, antes + 1) },
+    });
+    expect(verificado.status()).toBe(200);
+  }
 }

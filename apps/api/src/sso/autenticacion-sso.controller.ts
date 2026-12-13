@@ -7,14 +7,17 @@ import {
   ApiOperation,
   ApiParam,
   ApiQuery,
+  ApiResponse,
   ApiTags,
   ApiUnauthorizedResponse,
+  ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { ErrorApi } from '../comun/error-api.js';
 import { CONFIGURACION, type Configuracion } from '../configuracion/configuracion.js';
 import { CIFRADO_SECRETOS, type CifradoSecretos } from '../seguridad/cifrado-secretos.js';
 import { noEncontrado, Publico } from '../seguridad/index.js';
+import { COOKIE_DISPOSITIVO, leerCookie as leerCookieSolicitud } from '../acceso/cookies.js';
 import { esProveedorSso, MENSAJE_CUENTA_NO_REGISTRADA, PROVEEDORES_SSO } from './dominio.js';
 import {
   abrirEstado,
@@ -25,7 +28,12 @@ import {
   sellarEstado,
   VIGENCIA_ESTADO_SSO_MS,
 } from './estado-sso.js';
-import { INICIADOR_SESION_SSO, type IniciadorSesionSso } from './iniciador-sesion-sso.js';
+import {
+  cuentaNoRegistrada,
+  INICIADOR_SESION_SSO,
+  type IniciadorSesionSso,
+  urlRetornoWeb,
+} from './iniciador-sesion-sso.js';
 import { IngresoSsoService } from './ingreso-sso.service.js';
 import {
   ErrorProveedorSso,
@@ -36,9 +44,13 @@ import {
 
 const RUTA_COOKIE = '/v1/auth/sso';
 
-/** RN-SEG-10: 403 con el mensaje exacto de la regla. */
-export const cuentaNoRegistrada = (): ErrorApi =>
-  new ErrorApi('SIN_PERMISO', MENSAJE_CUENTA_NO_REGISTRADA, HttpStatus.FORBIDDEN);
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** ¿La solicitud es una navegación del navegador (y no una llamada de un cliente de la API)? */
+function esNavegacion(req: Request): boolean {
+  const acepta = req.headers.accept;
+  return typeof acepta === 'string' && acepta.includes('text/html');
+}
 
 const ingresoNoValido = (): ErrorApi =>
   new ErrorApi('NO_AUTENTICADO', 'Debes iniciar sesión.', HttpStatus.UNAUTHORIZED);
@@ -69,11 +81,27 @@ export class AutenticacionSsoController {
   @Get(':proveedor')
   @ApiOperation({ summary: 'Inicia el SSO con Microsoft o Google (RN-SEG-10, RN-SEG-04).' })
   @ApiParam({ name: 'proveedor', enum: PROVEEDORES_SSO })
+  @ApiQuery({
+    name: 'empresa_id',
+    required: false,
+    description:
+      'Empresa elegida en el selector cuando el correo tiene cuenta en varias (decisiones #4 y #116).',
+  })
   @ApiFoundResponse({ description: 'Redirige al proveedor.' })
   @ApiNotFoundResponse({ description: 'NO_ENCONTRADO: proveedor no disponible.' })
-  iniciar(@Param('proveedor') nombre: string, @Res() res: Response): void {
+  @ApiUnprocessableEntityResponse({ description: 'VALIDACION: empresa_id no es un UUID.' })
+  iniciar(
+    @Param('proveedor') nombre: string,
+    @Query('empresa_id') empresaId: string | undefined,
+    @Res() res: Response,
+  ): void {
     const { proveedor, cifrado } = this.disponible(nombre);
-    const estado = nuevoEstado(proveedor.proveedor);
+    if (empresaId !== undefined && (typeof empresaId !== 'string' || !UUID.test(empresaId))) {
+      throw new ErrorApi('VALIDACION', 'Hay campos inválidos.', HttpStatus.UNPROCESSABLE_ENTITY, [
+        { campo: 'empresa_id', codigo: 'FORMATO', mensaje: 'Elige una empresa de la lista.' },
+      ]);
+    }
+    const estado = nuevoEstado(proveedor.proveedor, empresaId?.toLowerCase() ?? null);
     res.cookie(COOKIE_ESTADO_SSO, sellarEstado(cifrado, estado), {
       httpOnly: true,
       secure: this.config.APP_ENTORNO !== 'local',
@@ -96,25 +124,55 @@ export class AutenticacionSsoController {
   @ApiOperation({
     summary:
       'Retorno del proveedor: valida el dominio permitido y que el usuario exista en la empresa; luego pide el 2FA según RN-SEG-04.',
+    description:
+      'Redirige (302) a la pantalla /ingresar/sso de la web: con la sesión en la cookie del ' +
+      'refresh, con el desafío 2FA (#desafio=…&canal=…, decisión #99) o con el selector de ' +
+      'empresa (#proveedor=…&empresas=…). Si el navegador la abre (Accept: text/html), los ' +
+      'errores también vuelven a esa pantalla (303, #error=CODIGO); los demás clientes reciben ' +
+      'el error en JSON (#139).',
   })
   @ApiParam({ name: 'proveedor', enum: PROVEEDORES_SSO })
   @ApiQuery({ name: 'code', required: false })
   @ApiQuery({ name: 'state', required: false })
+  @ApiFoundResponse({ description: 'Vuelve a la web: sesión iniciada, código 2FA o selector.' })
   @ApiUnauthorizedResponse({ description: 'NO_AUTENTICADO: estado vencido o código inválido.' })
   @ApiForbiddenResponse({
     description: `SIN_PERMISO: «${MENSAJE_CUENTA_NO_REGISTRADA}» (RN-SEG-10).`,
   })
+  @ApiResponse({ status: 423, description: 'BLOQUEADO (RN-SEG-03, RN-SEG-06).' })
   @ApiNotFoundResponse({ description: 'NO_ENCONTRADO: proveedor no disponible.' })
   async retorno(
     @Param('proveedor') nombre: string,
     @Query('code') code: string | undefined,
     @Query('state') state: string | undefined,
     @Req() req: Request,
-    @Res({ passthrough: true }) res: Response,
-  ): Promise<unknown> {
-    const { proveedor, cifrado } = this.disponible(nombre);
+    @Res() res: Response,
+  ): Promise<void> {
+    const disponible = this.disponible(nombre);
     // El estado sirve una sola vez, salga bien o mal.
     res.clearCookie(COOKIE_ESTADO_SSO, { path: RUTA_COOKIE });
+    try {
+      await this.completar(disponible, code, state, req, res);
+    } catch (error) {
+      // El navegador vuelve a la web con el código del error, que muestra su mensaje (#139).
+      if (error instanceof ErrorApi && esNavegacion(req)) {
+        res.redirect(
+          HttpStatus.SEE_OTHER,
+          urlRetornoWeb(this.config.WEB_ORIGEN, new URLSearchParams({ error: error.codigo })),
+        );
+        return;
+      }
+      throw error;
+    }
+  }
+
+  private async completar(
+    { proveedor, cifrado }: { proveedor: ProveedorIdentidad; cifrado: CifradoSecretos },
+    code: string | undefined,
+    state: string | undefined,
+    req: Request,
+    res: Response,
+  ): Promise<void> {
     const estado = abrirEstado(
       cifrado,
       leerCookie(req.headers.cookie, COOKIE_ESTADO_SSO),
@@ -150,11 +208,13 @@ export class AutenticacionSsoController {
       await this.ingreso.auditarRechazo(proveedor.proveedor, identidad.email, req.ip);
       throw cuentaNoRegistrada();
     }
-    return this.iniciador.continuar(
+    await this.iniciador.continuar(
       {
         proveedor: proveedor.proveedor,
         email: identidad.email,
         cuentas,
+        empresa_id: estado.empresa_id,
+        dispositivo: leerCookieSolicitud(req, COOKIE_DISPOSITIVO),
         ip: req.ip,
         agente: req.headers['user-agent'],
       },

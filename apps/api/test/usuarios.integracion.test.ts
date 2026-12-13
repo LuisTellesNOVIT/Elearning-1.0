@@ -14,9 +14,9 @@ import type { CorreoLocal } from '../src/infraestructura/correo/correo-local.js'
 import { SERVICIO_CORREO } from '../src/infraestructura/correo/servicio-correo.js';
 import { generarLibroUsuarios, generarPlantilla } from '../src/usuarios/plantilla-usuarios.js';
 import { crearEscenario, type Escenario } from './escenario.js';
-import { configuracionDePrueba } from './utilidades.js';
+import { CABECERA_USUARIO_PRUEBA, configuracionDePrueba, tokenDesdeBase } from './utilidades.js';
 
-// HU-A02 (#60) contra PostgreSQL real, con la RLS de #52 y la sesión de pruebas (x-sesion-prueba).
+// HU-A02 (#60) contra PostgreSQL real, con la RLS de #52 y tokens de acceso como los del login (#139).
 // Cubre RN-USR-01 a RN-USR-09, RN-ORG-04, RN-ORG-05, RN-SEG-08 y los casos CP-USR-01 a CP-USR-06,
 // CP-SEG-09 y CP-SEG-10 (en usuarios y sedes).
 
@@ -36,11 +36,12 @@ describe('HU-A02 · Usuarios, sedes y puestos (#60)', () => {
     if (url === '') throw new Error('Falta DATABASE_URL_PRUEBAS con un PostgreSQL de prueba.');
     bd = crearClientePrisma(url);
     e = await crearEscenario(bd);
-    const config = configuracionDePrueba({ DATABASE_URL: url, SESION_PRUEBAS: 'habilitada' });
+    const config = configuracionDePrueba({ DATABASE_URL: url });
     const modulo = await Test.createTestingModule({
       imports: [AppModule.registrar(config)],
     }).compile();
     app = modulo.createNestApplication<NestExpressApplication>();
+    tokenDesdeBase(app, bd);
     configurarAplicacion(app, config);
     await app.init();
     servidor = app.getHttpServer();
@@ -55,7 +56,7 @@ describe('HU-A02 · Usuarios, sedes y puestos (#60)', () => {
 
   const como = (usuarioId: string | null) => {
     const conSesion = (r: request.Test) =>
-      usuarioId === null ? r : r.set('x-sesion-prueba', usuarioId);
+      usuarioId === null ? r : r.set(CABECERA_USUARIO_PRUEBA, usuarioId);
     return {
       get: (ruta: string) => conSesion(request(servidor).get(`/v1${ruta}`)),
       post: (ruta: string, cuerpo?: object) =>

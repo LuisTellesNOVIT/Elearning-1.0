@@ -16,18 +16,25 @@ export interface EstadoSso {
   state: string;
   nonce: string;
   verificador: string;
+  /** Empresa elegida en el selector (decisiones #4 y #116); null si no se eligió. */
+  empresa_id: string | null;
   /** Milisegundos desde 1970. */
   expira: number;
 }
 
 const aleatorio = (): string => randomBytes(32).toString('base64url');
 
-export function nuevoEstado(proveedor: ProveedorSso, ahora = Date.now()): EstadoSso {
+export function nuevoEstado(
+  proveedor: ProveedorSso,
+  empresaId: string | null = null,
+  ahora = Date.now(),
+): EstadoSso {
   return {
     proveedor,
     state: aleatorio(),
     nonce: aleatorio(),
     verificador: aleatorio(),
+    empresa_id: empresaId,
     expira: ahora + VIGENCIA_ESTADO_SSO_MS,
   };
 }
@@ -54,6 +61,7 @@ export function abrirEstado(
       Record<keyof EstadoSso, unknown>
     >;
     const { state, nonce, verificador, expira } = estado;
+    const empresaId = estado.empresa_id ?? null;
     if (
       !esProveedorSso(estado.proveedor) ||
       estado.proveedor !== proveedor ||
@@ -61,11 +69,19 @@ export function abrirEstado(
       typeof nonce !== 'string' ||
       typeof verificador !== 'string' ||
       typeof expira !== 'number' ||
+      (empresaId !== null && typeof empresaId !== 'string') ||
       expira <= ahora
     ) {
       return null;
     }
-    return { proveedor: estado.proveedor, state, nonce, verificador, expira };
+    return {
+      proveedor: estado.proveedor,
+      state,
+      nonce,
+      verificador,
+      empresa_id: empresaId,
+      expira,
+    };
   } catch {
     return null;
   }

@@ -1,7 +1,8 @@
 'use client';
 /**
  * Login con correo o DNI y contraseña o PIN, selector de empresa, código 2FA y registro de la app
- * autenticadora (HU-T01, #59; RN-SEG-01 a RN-SEG-07; decisiones #4, #7 y #116).
+ * autenticadora (HU-T01, #59; RN-SEG-01 a RN-SEG-07; decisiones #4, #7 y #116). La pantalla de
+ * retorno del SSO (#139) lo abre directamente en el paso del código o del selector de empresa.
  */
 import { MENSAJES_ACCESO, validarIdentificadorWeb } from '@novit/reglas';
 import { Alerta, Boton, CampoTexto, Casilla } from '@novit/ui';
@@ -10,7 +11,7 @@ import { useRouter } from 'next/navigation';
 import { type SubmitEvent, useEffect, useState } from 'react';
 import { destinoDe, guardarTokens, llamarApi, mensajeDe, type Tokens } from '../../../lib/sesion';
 
-interface EmpresaOpcion {
+export interface EmpresaOpcion {
   id: string | null;
   nombre: string;
 }
@@ -25,9 +26,12 @@ interface RespuestaLogin extends Partial<Tokens> {
   empresas?: EmpresaOpcion[];
 }
 
-type Paso =
+export type ProveedorSso = 'microsoft' | 'google';
+
+export type Paso =
   | { tipo: 'credenciales' }
-  | { tipo: 'empresa'; empresas: EmpresaOpcion[] }
+  /** Con `proveedor`, la empresa se elige volviendo al SSO (decisiones #4 y #116, #139). */
+  | { tipo: 'empresa'; empresas: EmpresaOpcion[]; proveedor?: ProveedorSso }
   | {
       tipo: 'codigo';
       canal: 'correo' | 'whatsapp' | 'app';
@@ -39,9 +43,9 @@ type Paso =
 
 const ESPERA_REENVIO = 60;
 
-export function FormularioIngreso() {
+export function FormularioIngreso({ inicial }: { inicial?: Paso } = {}) {
   const router = useRouter();
-  const [paso, setPaso] = useState<Paso>({ tipo: 'credenciales' });
+  const [paso, setPaso] = useState<Paso>(inicial ?? { tipo: 'credenciales' });
   const [identificador, setIdentificador] = useState('');
   const [clave, setClave] = useState('');
   const [errorIdentificador, setErrorIdentificador] = useState<string | null>(null);
@@ -51,7 +55,9 @@ export function FormularioIngreso() {
   const [cargando, setCargando] = useState(false);
   const [codigo, setCodigo] = useState('');
   const [recordar, setRecordar] = useState(false);
-  const [espera, setEspera] = useState(0);
+  const [espera, setEspera] = useState(
+    inicial?.tipo === 'codigo' && inicial.canal !== 'app' ? ESPERA_REENVIO : 0,
+  );
 
   useEffect(() => {
     if (espera <= 0) return;
@@ -178,7 +184,17 @@ export function FormularioIngreso() {
                 variante="secundario"
                 bloque
                 cargando={cargando}
-                onClick={() => void enviarLogin(e.id)}
+                onClick={() => {
+                  if (paso.proveedor === undefined) {
+                    void enviarLogin(e.id);
+                  } else if (e.id !== null) {
+                    // SSO: vuelve al proveedor con la empresa elegida (#139). Es una ruta de
+                    // la API, no una página de Next.js: navegación completa del navegador.
+                    setCargando(true);
+                    const ruta = `/v1/auth/sso/${paso.proveedor}?empresa_id=${encodeURIComponent(e.id)}`;
+                    window.location.assign(new URL(ruta, window.location.origin).toString());
+                  }
+                }}
               >
                 {e.nombre}
               </Boton>

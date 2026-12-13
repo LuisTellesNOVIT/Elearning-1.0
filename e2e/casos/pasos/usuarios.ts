@@ -5,6 +5,7 @@ import { type APIRequestContext, expect, type Page, type Response } from '@playw
 import {
   type Andina,
   bd,
+  CLAVE_E2E,
   correosPara,
   correoUnico,
   crearAndina,
@@ -13,13 +14,13 @@ import {
   leerUsuarios,
   plantillaConFilas,
 } from '../datos.js';
+import { iniciarSesionEnNavegador, tokenDe } from '../datos-acceso.js';
 import { Cuando, Dado, Entonces, type Mundo } from './bdd.js';
 
-// Casos CP-USR de HU-A02 (#60): usuarios.feature. La sesión es la de pruebas (x-sesion-prueba)
-// mientras no exista el inicio de sesión (#59).
+// Casos CP-USR de HU-A02 (#60): usuarios.feature. Las cuentas ingresan con el login real (#59):
+// correo, clave y código 2FA del correo (#139).
 
 const URL_API = process.env.E2E_URL_API ?? 'http://localhost:4000';
-const CLAVE_SESION = 'novit.sesion-prueba';
 
 interface Estado {
   andina?: Andina;
@@ -55,12 +56,7 @@ function exigir<T>(valor: T | undefined, que: string): T {
 }
 
 async function entrarComo(page: Page, usuarioId: string): Promise<void> {
-  await page.addInitScript(
-    ([clave, id]) => {
-      window.localStorage.setItem(clave, id);
-    },
-    [CLAVE_SESION, usuarioId] as const,
-  );
+  await iniciarSesionEnNavegador(page, usuarioId);
   await page.goto('/admin/usuarios');
   await expect(page.getByRole('heading', { name: 'Usuarios', level: 1 })).toBeVisible();
   await expect(page.getByRole('tab', { name: 'Usuarios' })).toBeVisible();
@@ -120,8 +116,9 @@ async function guardar(page: Page, mundo: Mundo): Promise<Response> {
 
 const contarUsuarios = (empresa: string) => bd().usuario.count({ where: { empresa_id: empresa } });
 
-function api(request: APIRequestContext, usuarioId: string) {
-  const headers = { 'x-sesion-prueba': usuarioId };
+/** Llamadas a la API con el token del login real de la cuenta (#139). */
+async function api(request: APIRequestContext, usuarioId: string) {
+  const headers = { authorization: `Bearer ${await tokenDe(usuarioId)}` };
   return {
     get: (ruta: string) => request.get(`${URL_API}/v1${ruta}`, { headers }),
     patch: (ruta: string, data: unknown) =>
@@ -592,7 +589,9 @@ Dado(/^María Fuentes \(admin_empresa\) con sesión iniciada$/, async ({ mundo }
 
 Cuando('Intenta cambiar su propio rol', async ({ request, mundo }) => {
   const a = await andina(mundo);
-  const r = await api(request, a.maria).patch(`/usuarios/${a.maria}`, {
+  const r = await (
+    await api(request, a.maria)
+  ).patch(`/usuarios/${a.maria}`, {
     roles: [{ clave: 'trabajador' }],
   });
   estado(mundo).estados.push(r.status());
@@ -603,7 +602,7 @@ Cuando('Intenta cambiar su propio rol', async ({ request, mundo }) => {
 
 Cuando('Intenta desactivarse a sí misma', async ({ request, mundo }) => {
   const a = await andina(mundo);
-  const r = await api(request, a.maria).post(`/usuarios/${a.maria}/desactivar`);
+  const r = await (await api(request, a.maria)).post(`/usuarios/${a.maria}/desactivar`);
   estado(mundo).estados.push(r.status());
   expect(((await r.json()) as { error: { mensaje: string } }).error.mensaje).toBe(
     'No puedes cambiar tu propio acceso.',
@@ -616,7 +615,7 @@ Entonces('Las dos veces responde 403 «No puedes cambiar tu propio acceso.»', (
 
 Entonces('Conserva su rol y su estado activo', async ({ request, mundo }) => {
   const a = await andina(mundo);
-  const r = await api(request, a.maria).get(`/usuarios/${a.maria}`);
+  const r = await (await api(request, a.maria)).get(`/usuarios/${a.maria}`);
   const maria = (await r.json()) as { estado: string; roles: { clave: string }[] };
   expect(maria.estado).toBe('activo');
   expect(maria.roles.map((x) => x.clave).sort()).toEqual(['admin_empresa', 'trabajador']);
@@ -633,6 +632,7 @@ Dado(
       sede: a.sedes.lima,
       email: correoUnico('pedro.salazar'),
       verificado: true,
+      clave: CLAVE_E2E,
       roles: [{ clave: 'admin_empresa' }, { clave: 'trabajador' }],
     });
     e.usuario = await crearUsuario(a.empresa, {
@@ -653,7 +653,7 @@ Cuando(
   async ({ request, mundo }) => {
     const a = await andina(mundo);
     const id = exigir(estado(mundo).usuario, 'el usuario');
-    const como = api(request, a.maria);
+    const como = await api(request, a.maria);
     const r1 = await como.patch(`/usuarios/${id}`, {
       roles: [{ clave: 'trabajador' }, { clave: 'supervisor', sede_id: a.sedes.lima }],
     });
@@ -668,17 +668,18 @@ Cuando('María intenta asignarle admin_aseguradora y superadmin', async ({ reque
   const a = await andina(mundo);
   const id = exigir(estado(mundo).usuario, 'el usuario');
   for (const clave of ['admin_aseguradora', 'superadmin']) {
-    const r = await api(request, a.maria).patch(`/usuarios/${id}`, { roles: [{ clave }] });
+    const r = await (await api(request, a.maria)).patch(`/usuarios/${id}`, { roles: [{ clave }] });
     estado(mundo).estados.push(r.status());
   }
 });
 
 Cuando('María intenta cambiar el rol de un usuario de otra empresa', async ({ request, mundo }) => {
   const a = await andina(mundo);
-  const r = await api(request, a.maria).patch(
-    `/usuarios/${exigir(estado(mundo).usuarioOtra, 'el usuario de otra empresa')}`,
-    { roles: [{ clave: 'trabajador' }, { clave: 'admin_empresa' }] },
-  );
+  const r = await (
+    await api(request, a.maria)
+  ).patch(`/usuarios/${exigir(estado(mundo).usuarioOtra, 'el usuario de otra empresa')}`, {
+    roles: [{ clave: 'trabajador' }, { clave: 'admin_empresa' }],
+  });
   estado(mundo).estados.push(r.status());
   Object.assign(estado(mundo), { cuerpoOtra: (await r.json()) as unknown });
 });
@@ -689,8 +690,12 @@ Cuando(
     const a = await andina(mundo);
     const pedro = exigir(estado(mundo).pedro, 'Pedro');
     const [r1, r2] = await Promise.all([
-      api(request, a.maria).patch(`/usuarios/${pedro}`, { roles: [{ clave: 'trabajador' }] }),
-      api(request, pedro).patch(`/usuarios/${a.maria}`, { roles: [{ clave: 'trabajador' }] }),
+      (await api(request, a.maria)).patch(`/usuarios/${pedro}`, {
+        roles: [{ clave: 'trabajador' }],
+      }),
+      (await api(request, pedro)).patch(`/usuarios/${a.maria}`, {
+        roles: [{ clave: 'trabajador' }],
+      }),
     ]);
     estado(mundo).estados.push(r1.status(), r2.status());
   },
@@ -740,15 +745,14 @@ Dado('un trabajador activo sin correo', async ({ mundo }) => {
 
 async function asignarSupervisor(request: APIRequestContext, mundo: Mundo, conSede: boolean) {
   const a = await andina(mundo);
-  const r = await api(request, a.maria).patch(
-    `/usuarios/${exigir(estado(mundo).usuario, 'el usuario')}`,
-    {
-      roles: [
-        { clave: 'trabajador' },
-        conSede ? { clave: 'supervisor', sede_id: a.sedes.lima } : { clave: 'supervisor' },
-      ],
-    },
-  );
+  const r = await (
+    await api(request, a.maria)
+  ).patch(`/usuarios/${exigir(estado(mundo).usuario, 'el usuario')}`, {
+    roles: [
+      { clave: 'trabajador' },
+      conSede ? { clave: 'supervisor', sede_id: a.sedes.lima } : { clave: 'supervisor' },
+    ],
+  });
   estado(mundo).estados.push(r.status());
 }
 

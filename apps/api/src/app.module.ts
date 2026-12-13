@@ -9,7 +9,6 @@ import { SaludController } from './salud/salud.controller.js';
 import { CifradoModule } from './seguridad/cifrado.module.js';
 import { GuardAlcance } from './seguridad/guard-alcance.js';
 import { SsoModule } from './sso/sso.module.js';
-import { SesionPruebaModule } from './seguridad/sesion-prueba.js';
 import { UsuariosModule } from './usuarios/usuarios.module.js';
 
 @Module({})
@@ -26,8 +25,6 @@ export class AppModule {
         AccesoModule,
         OrganizacionModule,
         UsuariosModule,
-        // Sesión de pruebas (#60): solo con SESION_PRUEBAS=habilitada, nunca en producción ni en Vercel.
-        ...(config.SESION_PRUEBAS === 'habilitada' ? [SesionPruebaModule] : []),
       ],
       controllers: [SaludController],
       providers: [

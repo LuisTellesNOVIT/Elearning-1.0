@@ -2,6 +2,7 @@ import { randomInt, randomUUID } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
+import { hash } from '@node-rs/argon2';
 import { crearClientePrisma, type PrismaClient } from '@novit/db';
 import type ExcelJS from 'exceljs';
 import { CARPETA_CORREOS } from './rutas.js';
@@ -38,6 +39,19 @@ export const dniAleatorio = (): string => String(randomInt(10_000_000, 99_999_99
 export const correoUnico = (nombre: string): string =>
   `${nombre}.${randomUUID().slice(0, 8)}@andina.test`;
 
+/** Clave con la que ingresan las cuentas de gestión de los escenarios (login real, #139). */
+export const CLAVE_E2E = 'Planta2026';
+
+/** Correo y clave de las cuentas creadas con `clave`, para iniciar sesión con el login real. */
+const credenciales = new Map<string, { email: string; clave: string }>();
+
+export function credencialesDe(usuarioId: string): { email: string; clave: string } {
+  const c = credenciales.get(usuarioId);
+  if (c === undefined)
+    throw new Error(`El usuario ${usuarioId} no tiene correo y clave de prueba.`);
+  return c;
+}
+
 async function idRol(clave: string): Promise<string> {
   return (await bd().rol.findUniqueOrThrow({ where: { clave }, select: { id: true } })).id;
 }
@@ -52,6 +66,8 @@ export async function crearUsuario(
     email?: string | null;
     verificado?: boolean;
     contrasena?: boolean;
+    /** Clave real para ingresar con el login (#59, #139); exige correo. */
+    clave?: string;
     estado?: 'activo' | 'invitado';
     nroDocumento?: string;
     roles?: { clave: string; sede?: string }[];
@@ -69,12 +85,18 @@ export async function crearUsuario(
       email: d.email ?? null,
       correo_verificado_en: d.verificado === true ? new Date() : null,
       // Hash de prueba: nadie ingresa con él; solo marca la cuenta como «con contraseña».
-      password_hash: d.contrasena === true ? '$argon2id$v=19$m=65536,t=3,p=4$e2e$e2e' : null,
+      password_hash:
+        d.clave !== undefined
+          ? await hash(d.clave)
+          : d.contrasena === true
+            ? '$argon2id$v=19$m=65536,t=3,p=4$e2e$e2e'
+            : null,
       debe_cambiar_password: false,
       estado: d.estado ?? 'activo',
       origen: 'manual',
     },
   });
+  if (d.clave !== undefined && d.email) credenciales.set(u.id, { email: d.email, clave: d.clave });
   for (const r of d.roles ?? [{ clave: 'trabajador' }]) {
     await bd().usuarioRol.create({
       data: { usuario_id: u.id, rol_id: await idRol(r.clave), sede_id: r.sede ?? null },
@@ -131,6 +153,7 @@ export async function crearAndina(): Promise<Andina> {
     puesto: puestos.jefe,
     email: correoUnico('maria.fuentes'),
     verificado: true,
+    clave: CLAVE_E2E,
     roles: [{ clave: 'admin_empresa' }, { clave: 'trabajador' }],
   });
   return { empresa, sedes: { lima }, areas: { operaciones }, puestos, maria };

@@ -119,6 +119,16 @@ export function portalDeRoles(roles: readonly RolSistema[]): Portal {
   return 'trabajador';
 }
 
+/** Opciones del selector de empresa (decisiones #4 y #116). */
+function opcionesDeEmpresa(cuentas: readonly Cuenta[]): EmpresaOpcion[] {
+  return cuentas.map((c) => ({
+    id: c.empresa_id,
+    nombre: c.empresa
+      ? c.empresa.nombre_portal?.trim() || c.empresa.razon_social
+      : 'Administración de la plataforma',
+  }));
+}
+
 function rolesAsignados(cuenta: Cuenta): RolAsignado[] {
   return cuenta.roles.map((r) => ({
     clave: r.rol.clave as RolSistema,
@@ -244,16 +254,22 @@ export class AccesoService {
 
     if (coinciden.length > 1) {
       // Decisiones #4 y #116: la clave ya se validó; la persona elige la empresa.
-      const empresas: EmpresaOpcion[] = coinciden.map((c) => ({
-        id: c.empresa_id,
-        nombre: c.empresa
-          ? c.empresa.nombre_portal?.trim() || c.empresa.razon_social
-          : 'Administración de la plataforma',
-      }));
-      return { cuerpo: { requiere_empresa: true, empresas } };
+      return { cuerpo: { requiere_empresa: true, empresas: opcionesDeEmpresa(coinciden) } };
     }
 
-    const cuenta = coinciden[0] as Cuenta;
+    return this.continuarIngreso(coinciden[0] as Cuenta, contexto, ahora);
+  }
+
+  /**
+   * Una cuenta ya identificada (por su clave o por el SSO) sigue igual: 2FA según sus roles
+   * (RN-SEG-04), salvo dispositivo recordado (RN-SEG-07); si no lo necesita, recibe la sesión.
+   */
+  private async continuarIngreso(
+    cuenta: Cuenta,
+    contexto: ContextoSolicitud,
+    ahora: Date,
+    detalleAuditoria?: Record<string, string>,
+  ): Promise<ResultadoConCookies<LoginRespuesta>> {
     const roles = rolesAsignados(cuenta);
     const canal = canal2faRequerido(roles.map((r) => r.clave));
 
@@ -266,11 +282,51 @@ export class AccesoService {
     if (canal === null || recordado) {
       return this.bd.conContexto(CONTEXTO_SISTEMA, async (tx) => {
         await this.marcarIngresoCorrecto(tx, cuenta.id);
-        return this.emitirSesion(tx, cuenta, contexto, ahora);
+        return this.emitirSesion(tx, cuenta, contexto, ahora, detalleAuditoria);
       });
     }
 
     return { cuerpo: await this.crearDesafio(cuenta, canal, ahora) };
+  }
+
+  // ── Ingreso con SSO después de RN-SEG-10 (#139; decisión #99) ───────────────
+
+  /**
+   * Continúa el ingreso con Microsoft o Google de las cuentas que ya pasaron RN-SEG-10. Igual que
+   * el login: solo cuentas activas (o con el bloqueo vencido) de empresas activas (RN-SEG-03,
+   * RN-ORG-03); con varias, el selector de empresa (decisiones #4 y #116); y el 2FA según los
+   * roles, con dispositivo recordado (RN-SEG-04, RN-SEG-07, decisión #99). Devuelve null si no
+   * queda ninguna cuenta que pueda ingresar.
+   */
+  async ingresarConSso(
+    ingreso: { proveedor: string; usuarios: readonly string[]; empresa_id: string | null },
+    contexto: ContextoSolicitud,
+  ): Promise<ResultadoConCookies<LoginRespuesta> | null> {
+    const ahora = new Date();
+    if (ingreso.usuarios.length === 0) return null;
+    const cuentas = await this.bd.conContexto(CONTEXTO_SISTEMA, (tx) =>
+      tx.usuario.findMany({
+        where: {
+          id: { in: [...ingreso.usuarios] },
+          eliminado_en: null,
+          estado: { in: ['activo', 'bloqueado'] },
+          empresa: { estado: 'activa', eliminado_en: null },
+          ...(ingreso.empresa_id !== null ? { empresa_id: ingreso.empresa_id } : {}),
+        },
+        include: INCLUIR_CUENTA,
+        orderBy: { creado_en: 'asc' },
+      }),
+    );
+    if (cuentas.length === 0) return null;
+    const libres = cuentas.filter((c) => !estaBloqueada(c.bloqueado_hasta, ahora));
+    if (libres.length === 0) throw bloqueado();
+    if (libres.length > 1) {
+      return { cuerpo: { requiere_empresa: true, empresas: opcionesDeEmpresa(libres) } };
+    }
+    return this.continuarIngreso(libres[0] as Cuenta, contexto, ahora, {
+      metodo: 'sso',
+      proveedor: ingreso.proveedor,
+    });
   }
 
   private async marcarIngresoCorrecto(tx: TransaccionPrisma, usuarioId: string): Promise<void> {
@@ -546,6 +602,7 @@ export class AccesoService {
     cuenta: Cuenta,
     contexto: ContextoSolicitud,
     ahora: Date,
+    detalleAuditoria?: Record<string, string>,
   ): Promise<ResultadoConCookies<TokensRespuesta>> {
     const refresh = tokenAleatorio();
     const sesion = await tx.sesionAcceso.create({
@@ -565,6 +622,7 @@ export class AccesoService {
       accion: 'login',
       entidad: 'usuario',
       entidad_id: cuenta.id,
+      ...(detalleAuditoria !== undefined ? { despues: detalleAuditoria } : {}),
       ip: normalizarIp(contexto.ip),
     });
     return { cuerpo: this.tokensDe(cuenta, sesion.id, ahora), refresh };
