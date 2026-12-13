@@ -268,17 +268,59 @@ servicios. «Ambos» significa Production y Preview. Nunca pongas valores reales
 | `APP_ENTORNO`                     | A mano                       | Ambos    | `pruebas`                                                                                    |
 | `BASE_DATOS_HOST_PRINCIPAL`       | A mano                       | Ambos    | Host directo de la rama principal de Neon, p. ej. `ep-xxx.us-east-1.aws.neon.tech`           |
 | `API_URL_PUBLICA`                 | A mano                       | Ambos    | `https://<proyecto>.vercel.app`                                                              |
-| `WEB_ORIGEN`                      | A mano                       | Ambos    | `https://<proyecto>.vercel.app`                                                              |
+| `WEB_ORIGEN`                      | A mano                       | Ambos    | `https://<proyecto>.vercel.app`; es también el dominio del QR del certificado (ver abajo)    |
 | `COLAS_DRIVER`                    | A mano                       | Ambos    | `vercel`                                                                                     |
 | `ARCHIVOS_DRIVER`                 | A mano                       | Ambos    | `vercel`                                                                                     |
 | `CORREO_DRIVER`                   | A mano                       | Ambos    | `resend`                                                                                     |
 | `RESEND_API_KEY`                  | A mano (secreto)             | Ambos    | API key de Resend con permiso solo de envío                                                  |
 | `CORREO_REMITENTE`                | A mano                       | Ambos    | Remitente de un dominio verificado en Resend (ver abajo)                                     |
 | `CORREO_PRUEBAS`                  | A mano                       | Ambos    | Buzón de NOVIT: todo correo se redirige ahí                                                  |
+| `CORREO_WEBHOOK_SECRETO`          | A mano (secreto)             | Ambos    | Secreto `whsec_…` del webhook de Resend a `/v1/webhooks/correo`; sin él responde 401 siempre |
+| `SECRETOS_CLAVE_CIFRADO`          | A mano (secreto)             | Ambos    | 32 bytes en base64 (`openssl rand -base64 32`); sin ella no se guardan secretos ni SSO       |
 
 No se usan en Vercel: `API_PUERTO`, `ARCHIVOS_LOCAL_*`, `CORREO_LOCAL_DIRECTORIO` ni `S3_*`. Los
 secretos de JWT, 2FA y WhatsApp llegan con las historias que los usan (login, #98 para AWS) y se
 agregan entonces a esta tabla y a `.env.example`.
+
+`SECRETOS_CLAVE_CIFRADO` cifra los secretos de las integraciones (RN-INT-02) y el estado del SSO:
+si se cambia, los secretos ya guardados no se pueden leer y hay que volver a cargarlos en la
+consola. Usa una clave distinta en Production y en Preview.
+
+**`WEB_ORIGEN` y el QR del certificado.** El PDF del certificado lleva un QR a
+`{WEB_ORIGEN}/verificar/{codigo}` (`certificados.service.ts`). RN-CER-01 pide el dominio del portal:
+hoy la web y la API comparten dominio, así que coinciden. Si el portal pasa a otro dominio (p. ej.
+el de FeSeguros, #98), cambia `WEB_ORIGEN` y regenera los PDF guardados (abajo).
+
+**Regenerar los PDF de los certificados.** Los PDF se guardan una vez en `pdf_key`, con la firma y
+el cargo de muestra marcados «[MUESTRA]» hasta que FeSeguros los entregue (#28). Después de cambiar
+la firma en `apps/api/src/certificacion/certificados/pdf-certificado.ts`, o `WEB_ORIGEN`, corre con
+las variables del ambiente (base, almacenamiento y `WEB_ORIGEN`):
+
+```bash
+pnpm --filter @novit/api build
+pnpm --filter @novit/api tarea:regenerar-pdf                      # todos, sin los revocados
+pnpm --filter @novit/api tarea:regenerar-pdf --empresa=<id>       # solo una empresa (se repite)
+pnpm --filter @novit/api tarea:regenerar-pdf --codigo=FS-SST-2026-7KQ2M9XA
+```
+
+Escribe `{"regenerados": n, "fallidos": [códigos]}` y sale con 1 si alguno falló; se puede repetir.
+
+### Consumo de los schedules (plan Hobby)
+
+Los `schedules` de `vercel.json` encolan un trabajo en su tema a la hora indicada (America/Lima).
+El plan Hobby da unas 5,000 ejecuciones programadas al mes; hoy se usan unas 2,970:
+
+| Schedule                    | Cuándo               | Ejecuciones al mes | Qué hace                                                     |
+| --------------------------- | -------------------- | ------------------ | ------------------------------------------------------------ |
+| `evaluacion-cierre`         | Cada 15 minutos      | ~2,880             | Cierra y califica los intentos vencidos (RN-EVA-06)          |
+| `auditoria-depuracion`      | 03:00 todos los días | ~30                | Depura la auditoría fuera del plazo de conservación (2 años) |
+| `certificados-vencimientos` | 00:05 todos los días | ~30                | Por vencer, vencidos, recertificación y avisos (HU-T08)      |
+| `reportes-programados`      | 08:00 todos los días | ~30                | Envía los reportes programados vencidos (RN-REP-02)          |
+| **Total**                   |                      | **~2,970**         |                                                              |
+
+Un schedule nuevo debe sumarse a esta tabla. Si el total se acerca al límite, conviene espaciar
+`evaluacion-cierre` (cada 30 minutos son ~1,440) o pasar al plan Pro. Los reintentos de cada cola
+(`maxDeliveries`) no cuentan como ejecuciones programadas.
 
 **Remitente.** Resend no envía desde `*.vercel.app` (no se pueden publicar SPF ni DKIM ahí). Para
 pruebas usa el dominio de prueba de Resend o un dominio de NOVIT verificado en Resend. Como todo
@@ -295,7 +337,8 @@ publique esos registros (#31, #98); hasta entonces «no caer en spam» no está 
 2. **Variables manuales.** Antes del primer despliegue (o justo después, y luego **Redeploy**),
    carga en Production y Preview `ENABLE_EXPERIMENTAL_COREPACK=1`, `APP_ENTORNO=pruebas`,
    `COLAS_DRIVER=vercel`, `ARCHIVOS_DRIVER=vercel`, `CORREO_DRIVER=resend`, `RESEND_API_KEY`,
-   `CORREO_REMITENTE` y `CORREO_PRUEBAS`. `API_URL_PUBLICA` y `WEB_ORIGEN` se cargan con el dominio
+   `CORREO_REMITENTE`, `CORREO_PRUEBAS`, `CORREO_WEBHOOK_SECRETO` y `SECRETOS_CLAVE_CIFRADO`.
+   `API_URL_PUBLICA` y `WEB_ORIGEN` se cargan con el dominio
    que Vercel asigna al proyecto.
 3. **Neon.** En **Integrations → Neon** (Marketplace), conecta el proyecto de Neon existente
    (PostgreSQL 18) a este proyecto de Vercel, para Production y Preview, y activa **Preview

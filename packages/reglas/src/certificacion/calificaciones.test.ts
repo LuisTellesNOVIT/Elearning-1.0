@@ -8,6 +8,7 @@ import {
   type FilaCalificaciones,
   filtrarCalificaciones,
   generarCsvCalificaciones,
+  neutralizarFormula,
   hayFiltros,
   indicadores,
   ordenarFilas,
@@ -256,6 +257,26 @@ describe('RN-CER-08 · columnas del Excel y del CSV', () => {
     );
     expect(lineas[2]).toContain('"Jefe ""A"""');
     expect(lineas[2]?.endsWith('"Revocado"')).toBe(true);
+  });
+
+  it('CP-CAL-05 (#95 B6): el CSV neutraliza las fórmulas de los textos libres', () => {
+    for (const v of ['=HYPERLINK("http://x","clic")', '+51', '-1+1', '@SUMA(A1)', '\tx', '\rx']) {
+      expect(neutralizarFormula(v)).toBe(`'${v}`);
+    }
+    for (const v of ['Planta Lima', '-21', '16.5', '', 'a=b'])
+      expect(neutralizarFormula(v)).toBe(v);
+    const csv = generarCsvCalificaciones([
+      fila({
+        estado: 'aprobado',
+        sede: '=HYPERLINK("http://malo.pe","Ver")',
+        cargo: '@Jefe',
+        curso: '+SST',
+      }),
+    ]);
+    const linea = csv.slice(1).trimEnd().split('\r\n')[1];
+    expect(linea).toContain('"\'=HYPERLINK(""http://malo.pe"",""Ver"")"');
+    expect(linea).toContain('"\'@Jefe"');
+    expect(linea).toContain('"\'+SST"');
   });
 });
 

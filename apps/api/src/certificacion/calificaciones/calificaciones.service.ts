@@ -215,47 +215,46 @@ export class CalificacionesService {
     const cursoIds = [...new Set(leidas.map((m) => m.curso_id))];
     const empresaIds = [...new Set(leidas.map((m) => m.empresa_id))];
 
-    const [usuarios, cursos, empresas, certificados] = await Promise.all([
-      // Sin trabajadores eliminados (borrado lógico).
-      tx.usuario.findMany({
-        where: { id: { in: usuarioIds }, eliminado_en: null },
-        select: {
-          id: true,
-          nombres: true,
-          apellido_paterno: true,
-          apellido_materno: true,
-          nro_documento: true,
-          sede: { select: { id: true, nombre: true } },
-          puesto: { select: { nombre: true } },
-        },
-      }),
-      tx.curso.findMany({
-        where: { id: { in: cursoIds } },
-        select: {
-          id: true,
-          titulo: true,
-          obligatorio: true,
-          evaluacion: { select: { espera_horas: true } },
-        },
-      }),
-      tx.empresa.findMany({
-        where: { id: { in: empresaIds } },
-        select: { id: true, razon_social: true },
-      }),
-      tx.certificado.findMany({
-        where: { usuario_id: { in: usuarioIds }, curso_id: { in: cursoIds } },
-        select: {
-          id: true,
-          matricula_id: true,
-          usuario_id: true,
-          curso_id: true,
-          codigo: true,
-          estado: true,
-          emitido_en: true,
-          vence_en: true,
-        },
-      }),
-    ]);
+    // Una consulta tras otra: la transacción usa una sola conexión (#95 B10).
+    // Sin trabajadores eliminados (borrado lógico).
+    const usuarios = await tx.usuario.findMany({
+      where: { id: { in: usuarioIds }, eliminado_en: null },
+      select: {
+        id: true,
+        nombres: true,
+        apellido_paterno: true,
+        apellido_materno: true,
+        nro_documento: true,
+        sede: { select: { id: true, nombre: true } },
+        puesto: { select: { nombre: true } },
+      },
+    });
+    const cursos = await tx.curso.findMany({
+      where: { id: { in: cursoIds } },
+      select: {
+        id: true,
+        titulo: true,
+        obligatorio: true,
+        evaluacion: { select: { espera_horas: true } },
+      },
+    });
+    const empresas = await tx.empresa.findMany({
+      where: { id: { in: empresaIds } },
+      select: { id: true, razon_social: true },
+    });
+    const certificados = await tx.certificado.findMany({
+      where: { usuario_id: { in: usuarioIds }, curso_id: { in: cursoIds } },
+      select: {
+        id: true,
+        matricula_id: true,
+        usuario_id: true,
+        curso_id: true,
+        codigo: true,
+        estado: true,
+        emitido_en: true,
+        vence_en: true,
+      },
+    });
     const usuarioPorId = new Map(usuarios.map((u) => [u.id, u]));
     const cursoPorId = new Map(cursos.map((c) => [c.id, c]));
     const empresaPorId = new Map(empresas.map((e) => [e.id, e]));

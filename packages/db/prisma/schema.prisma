@@ -1578,6 +1578,8 @@ model EnvioMensaje {
   @@index([usuario_id])
   @@index([plantilla_id])
   @@index([estado])
+  /// Los webhooks de correo y de WhatsApp buscan el envío por el id del proveedor (#95 B11).
+  @@index([proveedor_id])
   @@map("envio_mensaje")
 }
 
