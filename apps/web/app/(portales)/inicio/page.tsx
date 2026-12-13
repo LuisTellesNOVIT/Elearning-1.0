@@ -1,16 +1,12 @@
-'use client';
-import { Tarjeta } from '@novit/ui';
-import { PortalConSesion } from '../../../components/portal-con-sesion';
+import type { Metadata } from 'next';
+import { PantallaInicio } from './pantalla-inicio';
 
-/** Inicio del trabajador. Su contenido (cursos, avance, certificados) llega con HU-T02 y siguientes. */
+export const metadata: Metadata = {
+  title: 'Inicio · Escuela de Prevención',
+  robots: { index: false, follow: false },
+};
+
+/** Portal del trabajador › Inicio (HU-T02, #62). Los datos se cargan en el navegador. */
 export default function PaginaInicio() {
-  return (
-    <PortalConSesion portal="trabajador" titulo="Inicio">
-      {(perfil) => (
-        <Tarjeta titulo={`Hola, ${perfil.nombres}`}>
-          <p>Ya ingresaste a la Escuela de Prevención.</p>
-        </Tarjeta>
-      )}
-    </PortalConSesion>
-  );
+  return <PantallaInicio />;
 }

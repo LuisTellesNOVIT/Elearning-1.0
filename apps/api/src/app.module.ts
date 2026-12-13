@@ -7,6 +7,7 @@ import { CatalogoModule } from './cursos/catalogo/catalogo.module.js';
 import { CONFIGURACION, type Configuracion } from './configuracion/configuracion.js';
 import { EvaluacionModule } from './evaluacion/evaluacion.module.js';
 import { GestionCursosModule } from './cursos/gestion/gestion-cursos.module.js';
+import { InicioModule } from './inicio/inicio.module.js';
 import { InfraestructuraModule } from './infraestructura/infraestructura.module.js';
 import { MatriculaModule } from './matricula/matricula.module.js';
 import { OrganizacionModule } from './organizacion/organizacion.module.js';
@@ -42,6 +43,8 @@ export class AppModule {
         ResenasModule,
         // HU-T05 (#65): reproductor de lecciones, avance y notas personales.
         ProgresoModule,
+        // HU-T02 (#62): Inicio del trabajador (solo lectura).
+        InicioModule,
         // HU-A03 (#67): escrituras de cursos, archivos y SCORM.
         GestionCursosModule.registrar(config),
       ],
