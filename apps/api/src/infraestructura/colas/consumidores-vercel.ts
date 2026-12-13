@@ -41,6 +41,10 @@ export const CONSUMIDORES_VERCEL: readonly ConsumidorVercel[] = [
   // RN-CER-08 y RN-CER-09 (HU-A06, #72): genera el Excel o el CSV de calificaciones y, con más de
   // 5,000 filas, avisa por correo. En la última entrega fallida queda «fallida» (ENTREGAS_EXPORTACION).
   { tema: 'calificaciones-exportacion', reintentarTrasSegundos: 60, entregasMaximas: 3 },
+  // RN-REP-02 y RN-REP-03 (HU-A10, #74): PDF y Excel del reporte de avance, cada corrida de un envío
+  // programado y el barrido diario de las programaciones vencidas. En la última entrega fallida la
+  // exportación o la corrida quedan «fallida» (ENTREGAS_REPORTES).
+  { tema: 'reportes-avance', reintentarTrasSegundos: 120, entregasMaximas: 3 },
 ];
 
 /**
@@ -66,6 +70,14 @@ export const PROGRAMACIONES_VERCEL: readonly ProgramacionVercel[] = [
     nombre: 'evaluacion-cierre',
     tema: 'evaluacion-cierre',
     cron: '*/15 * * * *',
+    zonaHoraria: 'America/Lima',
+  },
+  // RN-REP-02 (HU-A10, #74): una vez al día, 08:00 de Lima, la hora de los envíos programados (unas
+  // 30 ejecuciones al mes, #94 B3). Barre las programaciones con proxima_ejecucion vencida.
+  {
+    nombre: 'reportes-programados',
+    tema: 'reportes-avance',
+    cron: '0 8 * * *',
     zonaHoraria: 'America/Lima',
   },
 ];

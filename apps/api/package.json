@@ -13,7 +13,8 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:integracion": "vitest run --config vitest.integracion.config.ts",
-    "openapi": "node dist/exportar-openapi.js"
+    "openapi": "node dist/exportar-openapi.js",
+    "tarea:reportes": "node dist/tarea-reportes.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1189.0",
@@ -32,6 +33,7 @@
     "exceljs": "4.4.0",
     "jose": "6.3.1",
     "jszip": "3.10.2",
+    "pdf-lib": "1.17.1",
     "qrcode": "1.5.4",
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2",

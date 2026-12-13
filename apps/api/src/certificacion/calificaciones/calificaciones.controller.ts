@@ -96,7 +96,10 @@ export class CalificacionesController {
   }
 }
 
-/** Exportaciones (07 §9): estado y URL firmada. La reutiliza HU-A10 (#74). */
+/**
+ * Exportaciones (07 §9): estado y URL firmada. La reutiliza HU-A10 (#74) para el PDF y el Excel del
+ * reporte de avance: calificacion.exportar y reporte.exportar los tienen los mismos roles (AE AA SA).
+ */
 @ApiTags('calificaciones')
 @Controller('exportaciones')
 export class ExportacionesController {
