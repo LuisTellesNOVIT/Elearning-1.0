@@ -1,0 +1,363 @@
+'use client';
+/**
+ * Reproductor de lecciones (HU-T05, #65): el contenido según el tipo, el temario con mi avance
+ * («Completada», decisión #18), anterior y siguiente, materiales y notas personales. El avance se
+ * guarda solo (RN-PRO-02, RN-PRO-06); «Marcar como completada» aparece solo en las de enlace.
+ */
+import { Alerta, BarraProgreso } from '@novit/ui';
+import Link from 'next/link';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import estilos from './reproductor.module.css';
+import { LeccionEnlace, LeccionTexto, MaterialesLeccion } from './contenidos';
+import { NotasLeccion } from './notas-leccion';
+import { type ControlVideo, ReproductorVideo } from './reproductor-video';
+import { VisorPdf } from './visor-pdf';
+import { VisorScorm } from './visor-scorm';
+import { type Perfil, PortalConSesion } from '../../../../../../components/portal-con-sesion';
+import {
+  type CursoDetalle,
+  detalleCurso,
+  duracion,
+  rutaLeccion,
+} from '../../../../../../lib/cursos';
+import {
+  type AvanceEnviado,
+  enviarPendientes,
+  guardarAvance,
+  hayPendientes,
+  type ProgresoLeccion,
+  type Reproducir,
+  reproducir,
+} from '../../../../../../lib/reproductor';
+
+const TIPO: Record<string, string> = {
+  video: 'Video',
+  pdf: 'PDF',
+  presentacion: 'Presentación',
+  texto: 'Lectura',
+  scorm: 'Contenido interactivo (SCORM)',
+  enlace: 'Enlace',
+};
+
+type EstadoGuardado = 'guardado' | 'pendiente' | null;
+
+export function PantallaLeccion({ cursoId, leccionId }: { cursoId: string; leccionId: string }) {
+  return (
+    <PortalConSesion portal="trabajador" titulo="Lección">
+      {(perfil) => (
+        // Cada lección empieza su propio estado (avance, video, notas).
+        <Leccion key={leccionId} cursoId={cursoId} leccionId={leccionId} perfil={perfil} />
+      )}
+    </PortalConSesion>
+  );
+}
+
+function Leccion({
+  cursoId,
+  leccionId,
+  perfil,
+}: {
+  cursoId: string;
+  leccionId: string;
+  perfil: Perfil;
+}) {
+  const [datos, setDatos] = useState<Reproducir | null>(null);
+  const [curso, setCurso] = useState<CursoDetalle | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [progreso, setProgreso] = useState<ProgresoLeccion | null>(null);
+  const [avance, setAvance] = useState<number | null>(null);
+  const [completadas, setCompletadas] = useState<Set<string>>(new Set());
+  const [guardado, setGuardado] = useState<EstadoGuardado>(null);
+  const [errorGuardado, setErrorGuardado] = useState<string | null>(null);
+  const [marcando, setMarcando] = useState(false);
+  const control = useRef<ControlVideo | null>(null);
+  const segundo = useRef(0);
+
+  useEffect(() => {
+    let activa = true;
+    const vigente = () => activa;
+    void (async () => {
+      // RN-PRO-06: lo que quedó pendiente sin conexión se envía antes de abrir la lección.
+      if (hayPendientes()) await enviarPendientes();
+      const [r, c] = await Promise.all([reproducir(leccionId), detalleCurso(cursoId)]);
+      if (!vigente()) return;
+      if (!r.ok) {
+        setError(
+          r.estado === 404
+            ? 'Esta lección no existe o no está disponible para ti.'
+            : r.error.mensaje,
+        );
+        return;
+      }
+      setDatos(r.datos);
+      setProgreso(r.datos.progreso);
+      if (c.ok) {
+        setCurso(c.datos);
+        setAvance(c.datos.mi_matricula?.avance_pct ?? null);
+        setCompletadas(
+          new Set(
+            c.datos.modulos.flatMap((m) =>
+              m.lecciones.filter((l) => l.mi_progreso === 'completada').map((l) => l.id),
+            ),
+          ),
+        );
+      }
+    })();
+    return () => {
+      activa = false;
+    };
+  }, [cursoId, leccionId]);
+
+  // RN-PRO-06: al volver la señal se envía el avance guardado en el navegador.
+  useEffect(() => {
+    const alVolver = () => {
+      void enviarPendientes().then(() => {
+        if (!hayPendientes()) setGuardado('guardado');
+      });
+    };
+    window.addEventListener('online', alVolver);
+    return () => {
+      window.removeEventListener('online', alVolver);
+    };
+  }, []);
+
+  const matriculaId = datos?.matricula_id ?? null;
+
+  const registrar = useCallback(
+    async (avanceEnviado: AvanceEnviado, alSalir = false): Promise<boolean> => {
+      if (matriculaId === null) return false;
+      const r = await guardarAvance(matriculaId, leccionId, avanceEnviado, { alSalir });
+      if (alSalir) return true;
+      if (r === null) {
+        setGuardado('pendiente');
+        return false;
+      }
+      if (!r.ok) {
+        setGuardado(null);
+        setErrorGuardado(r.error.mensaje);
+        return false;
+      }
+      setErrorGuardado(null);
+      setGuardado('guardado');
+      const { matricula, estado, posicion_seg, pct_visto, completada_en, enlace_abierto } = r.datos;
+      const nuevo = { estado, posicion_seg, pct_visto, completada_en, enlace_abierto };
+      setProgreso(nuevo);
+      setAvance(matricula.avance_pct);
+      if (nuevo.estado === 'completada') {
+        setCompletadas((c) => (c.has(leccionId) ? c : new Set([...c, leccionId])));
+      }
+      if (hayPendientes()) void enviarPendientes();
+      return true;
+    },
+    [matriculaId, leccionId],
+  );
+
+  // 08: abrir la lección la deja en curso (y la matrícula, si es la primera).
+  useEffect(() => {
+    // Se envía fuera del cuerpo del efecto: registrar actualiza el estado de la pantalla.
+    if (matriculaId !== null) void Promise.resolve().then(() => registrar({}));
+  }, [matriculaId, registrar]);
+
+  const alFinal = useCallback(() => {
+    void registrar({ al_final: true });
+  }, [registrar]);
+  const alAvanceVideo = useCallback(
+    (a: AvanceEnviado, alSalir?: boolean) => {
+      void registrar(a, alSalir);
+    },
+    [registrar],
+  );
+  const segundoActual = useCallback(() => control.current?.tiempo() ?? segundo.current, []);
+
+  const volver = (
+    <p>
+      <Link href={`/cursos/${encodeURIComponent(cursoId)}`}>← Detalle del curso</Link>
+    </p>
+  );
+
+  if (error) {
+    return (
+      <div className={estilos.principal}>
+        {volver}
+        <Alerta tono="error">{error}</Alerta>
+      </div>
+    );
+  }
+  if (!datos) {
+    return (
+      <p role="status" aria-busy="true">
+        Cargando la lección…
+      </p>
+    );
+  }
+
+  const l = datos.leccion;
+  const completada = progreso?.estado === 'completada';
+  const puedeGuardar = matriculaId !== null;
+  // cmi.learner_id: la matrícula, sin datos personales; cmi.learner_name: «Apellido, Nombres».
+  const alumno = {
+    id: matriculaId ?? '',
+    nombre: `${perfil.apellido_paterno}, ${perfil.nombres}`,
+  };
+
+  return (
+    <div className={estilos.reproductor}>
+      <nav className={estilos.temario} aria-label="Temario del curso">
+        <Link href={`/cursos/${encodeURIComponent(datos.curso.id)}`}>← Detalle del curso</Link>
+        <h2>{datos.curso.titulo}</h2>
+        {avance !== null ? (
+          <BarraProgreso valor={avance} etiqueta={`Avance de ${datos.curso.titulo}`} />
+        ) : null}
+        {curso?.modulos.map((m) => (
+          <div key={m.id}>
+            <h3 className={estilos.temarioModulo}>{m.titulo}</h3>
+            <ol className={estilos.temarioLista}>
+              {m.lecciones.map((x, i) => {
+                const hecha = completadas.has(x.id);
+                return (
+                  <li key={x.id}>
+                    <Link
+                      href={rutaLeccion(datos.curso.id, x.id)}
+                      className={estilos.temarioLeccion}
+                      aria-current={x.id === l.id ? 'page' : undefined}
+                    >
+                      <span
+                        className={`${estilos.punto} ${hecha ? estilos.puntoCompletado : ''}`}
+                        aria-hidden="true"
+                      >
+                        {hecha ? '✓' : i + 1}
+                      </span>
+                      <span className={estilos.temarioTexto}>
+                        <span>{x.titulo}</span>
+                        <span className={estilos.temarioTipo}>
+                          {TIPO[x.tipo] ?? x.tipo} · {duracion(x.duracion_min)}
+                          {hecha ? ' · Completada' : ''}
+                        </span>
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+        ))}
+      </nav>
+
+      <div className={estilos.principal}>
+        <div className={estilos.cabecera}>
+          <h2>{l.titulo}</h2>
+          <p className={estilos.meta}>
+            {TIPO[l.tipo] ?? l.tipo} · {duracion(l.duracion_min)}
+          </p>
+        </div>
+        {!puedeGuardar ? (
+          <Alerta tono="info">Vista previa: tu avance no se guarda en esta lección.</Alerta>
+        ) : null}
+
+        {l.tipo === 'video' && datos.video ? (
+          <ReproductorVideo
+            video={datos.video}
+            titulo={l.titulo}
+            posicionInicial={datos.progreso?.posicion_seg ?? 0}
+            completada={completada}
+            onAvance={alAvanceVideo}
+            onTiempo={(s) => {
+              segundo.current = s;
+            }}
+            control={control}
+          />
+        ) : null}
+        {(l.tipo === 'pdf' || l.tipo === 'presentacion') && datos.archivo ? (
+          <VisorPdf
+            archivo={datos.archivo}
+            esPresentacion={l.tipo === 'presentacion'}
+            onFinal={alFinal}
+          />
+        ) : null}
+        {l.tipo === 'texto' && l.contenido_texto !== null ? (
+          <LeccionTexto html={l.contenido_texto} onFinal={alFinal} />
+        ) : null}
+        {l.tipo === 'enlace' && l.url !== null ? (
+          <LeccionEnlace
+            url={l.url}
+            abierto={progreso?.enlace_abierto === true}
+            completada={completada}
+            guardando={marcando}
+            puedeGuardar={puedeGuardar}
+            onAbrir={() => {
+              void registrar({ enlace_abierto: true });
+            }}
+            onMarcar={() => {
+              setMarcando(true);
+              void registrar({ marcar_completada: true }).finally(() => {
+                setMarcando(false);
+              });
+            }}
+          />
+        ) : null}
+        {l.tipo === 'scorm' ? (
+          datos.scorm ? (
+            <VisorScorm
+              scorm={datos.scorm}
+              titulo={l.titulo}
+              alumno={alumno}
+              onAvance={alAvanceVideo}
+            />
+          ) : (
+            <Alerta tono="advertencia">El contenido de esta lección aún no está disponible.</Alerta>
+          )
+        ) : null}
+        {(l.tipo === 'video' && !datos.video) ||
+        ((l.tipo === 'pdf' || l.tipo === 'presentacion') && !datos.archivo) ? (
+          <Alerta tono="advertencia">El contenido de esta lección aún no está disponible.</Alerta>
+        ) : null}
+
+        <div className={estilos.acciones}>
+          {datos.anterior_id ? (
+            <Link
+              href={rutaLeccion(datos.curso.id, datos.anterior_id)}
+              className="fs-boton fs-boton--secundario"
+            >
+              ← Anterior
+            </Link>
+          ) : null}
+          {completada ? (
+            <span className={estilos.marcaCompletada}>
+              <span aria-hidden="true">✓</span> Completada
+            </span>
+          ) : null}
+          {datos.siguiente_id ? (
+            <Link
+              href={rutaLeccion(datos.curso.id, datos.siguiente_id)}
+              className="fs-boton fs-boton--secundario"
+            >
+              Siguiente →
+            </Link>
+          ) : null}
+          {puedeGuardar ? (
+            <span className={estilos.estadoGuardado} role="status" aria-live="polite">
+              {guardado === 'guardado'
+                ? 'Avance guardado'
+                : guardado === 'pendiente'
+                  ? 'Sin conexión: guardaremos tu avance cuando vuelva la señal.'
+                  : ''}
+            </span>
+          ) : null}
+        </div>
+        {errorGuardado ? <Alerta tono="error">{errorGuardado}</Alerta> : null}
+
+        <div className={estilos.complementos}>
+          <MaterialesLeccion materiales={datos.materiales} />
+          {puedeGuardar ? (
+            <NotasLeccion
+              leccionId={l.id}
+              esVideo={l.tipo === 'video'}
+              segundoActual={segundoActual}
+              onIr={(s) => control.current?.ir(s)}
+            />
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}

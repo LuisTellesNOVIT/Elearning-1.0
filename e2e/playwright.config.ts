@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 import { defineBddConfig } from 'playwright-bdd';
 import { JWT_SECRETO_E2E } from './casos/datos-acceso.js';
+import { DIRECTORIO_ARCHIVOS } from './casos/datos-reproductor.js';
 import {
   ARCHIVO_LOG_API,
   CARPETA_CORREOS,
@@ -64,6 +65,8 @@ export default defineConfig({
         API_URL_PUBLICA: URL_API,
         COLAS_DRIVER: 'local',
         ARCHIVOS_DRIVER: 'local',
+        // Los pasos del reproductor (#65) guardan ahí los videos, PDF y paquetes SCORM de prueba.
+        ARCHIVOS_LOCAL_DIRECTORIO: DIRECTORIO_ARCHIVOS,
         CORREO_DRIVER: 'local',
         // Casos CP: la base de pruebas (la de la CI o una temporal local, nunca la de Neon del .env),
         // y la carpeta de correos (códigos 2FA, enlaces) que leen los pasos para iniciar sesión (#139).
