@@ -10,6 +10,7 @@ import { GestionCursosModule } from './cursos/gestion/gestion-cursos.module.js';
 import { InfraestructuraModule } from './infraestructura/infraestructura.module.js';
 import { MatriculaModule } from './matricula/matricula.module.js';
 import { OrganizacionModule } from './organizacion/organizacion.module.js';
+import { ResenasModule } from './resenas/resenas.module.js';
 import { SaludController } from './salud/salud.controller.js';
 import { CifradoModule } from './seguridad/cifrado.module.js';
 import { GuardAlcance } from './seguridad/guard-alcance.js';
@@ -37,6 +38,7 @@ export class AppModule {
         // Etapa 1 · Aprender: lecturas del catálogo y base de la matrícula (HU-T03, #63).
         CatalogoModule,
         MatriculaModule,
+        ResenasModule,
         // HU-A03 (#67): escrituras de cursos, archivos y SCORM.
         GestionCursosModule.registrar(config),
       ],

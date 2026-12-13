@@ -24,6 +24,8 @@ export interface CursoE2e {
   codigo: string;
   titulo: string;
   evaluacion: string | null;
+  /** Lecciones en el orden del temario. */
+  lecciones: string[];
 }
 
 export async function crearCurso(d: {
@@ -35,6 +37,8 @@ export async function crearCurso(d: {
   obligatorio?: boolean;
   /** Lecciones de texto en un módulo. */
   lecciones?: number;
+  /** Módulos con la cantidad de lecciones de cada uno (en lugar de `lecciones`). */
+  modulos?: number[];
   conEvaluacion?: boolean;
 }): Promise<CursoE2e> {
   const estado = d.estado ?? 'publicado';
@@ -74,26 +78,31 @@ export async function crearCurso(d: {
       })
     ).id;
   }
-  if ((d.lecciones ?? 0) > 0) {
+  const lecciones: string[] = [];
+  const modulos = d.modulos ?? ((d.lecciones ?? 0) > 0 ? [d.lecciones ?? 0] : []);
+  let numero = 0;
+  for (const [i, cantidad] of modulos.entries()) {
     const modulo = await bd().modulo.create({
-      data: { curso_id: curso.id, titulo: 'Módulo 1', orden: 1 },
+      data: { curso_id: curso.id, titulo: `Módulo ${i + 1}`, orden: i + 1 },
     });
-    for (let i = 1; i <= (d.lecciones ?? 0); i += 1) {
-      await bd().leccion.create({
+    for (let j = 1; j <= cantidad; j += 1) {
+      numero += 1;
+      const leccion = await bd().leccion.create({
         data: {
           modulo_id: modulo.id,
-          titulo: `Lección ${i}`,
+          titulo: `Lección ${numero}`,
           tipo: 'texto',
           duracion_min: 10,
-          orden: i,
+          orden: j,
           contenido_texto: 'Contenido de prueba.',
           permite_offline: false,
           hash_contenido: randomUUID().replaceAll('-', '').padEnd(64, '0'),
         },
       });
+      lecciones.push(leccion.id);
     }
   }
-  return { id: curso.id, codigo, titulo: d.titulo, evaluacion };
+  return { id: curso.id, codigo, titulo: d.titulo, evaluacion, lecciones };
 }
 
 export type EstadoMatricula =
@@ -156,5 +165,39 @@ export async function matriculasDe(
     where: { usuario_id: usuario, curso_id: curso },
     orderBy: { creado_en: 'asc' },
     select: { id: true, estado: true, origen: true },
+  });
+}
+
+/** Lecciones completadas de una matrícula (RN-PRO-02); la de HU-T05 (#65) las guarda al ver. */
+export async function completarLecciones(matricula: string, lecciones: string[]): Promise<void> {
+  for (const leccion of lecciones) {
+    await bd().progresoLeccion.create({
+      data: {
+        matricula_id: matricula,
+        leccion_id: leccion,
+        estado: 'completada',
+        pct_visto: 100,
+        completada_en: new Date(),
+      },
+    });
+  }
+}
+
+/** Reseña guardada directamente en la base (RN-PRO-09). */
+export async function crearResena(d: {
+  usuario: string;
+  curso: string;
+  estrellas: number;
+  comentario?: string | null;
+  estado?: 'publicada' | 'oculta';
+}): Promise<void> {
+  await bd().resenaCurso.create({
+    data: {
+      usuario_id: d.usuario,
+      curso_id: d.curso,
+      estrellas: d.estrellas,
+      comentario: d.comentario ?? null,
+      estado: d.estado ?? 'publicada',
+    },
   });
 }

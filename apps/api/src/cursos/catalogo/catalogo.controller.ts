@@ -9,7 +9,8 @@ import {
   FiltroCatalogoDto,
   ListaCatalogoRespuesta,
 } from './catalogo.dto.js';
-import { CatalogoService, type Lector } from './catalogo.service.js';
+import { CatalogoService } from './catalogo.service.js';
+import type { Lector } from './visibilidad.js';
 
 const lector = (alcance: AlcanceSolicitud, req: SolicitudConSesion): Lector => ({
   alcance,

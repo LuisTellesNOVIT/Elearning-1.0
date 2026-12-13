@@ -2,7 +2,8 @@
 /**
  * Detalle del curso (GET /cursos/{id}). HU-T03 (#63) muestra la portada, los datos, el estado de la
  * matrícula, «Inscribirme» y el temario; HU-T04 (#64) lo completa con «Continuar curso», el avance por
- * lección y las reseñas. Un curso que no ve (borrador, otra empresa, archivado sin matrícula) da 404.
+ * lección («Completada», decisión #18) y las reseñas (RN-PRO-09). Un curso que no ve (borrador, otra
+ * empresa, archivado sin matrícula) da 404.
  */
 import { Alerta, BarraProgreso, Boton, Etiqueta, Tarjeta } from '@novit/ui';
 import Link from 'next/link';
@@ -15,8 +16,12 @@ import {
   duracion,
   fechaLima,
   inscribirme,
+  type ListaResenas,
+  resenasCurso,
+  rutaLeccion,
   tonoEstado,
 } from '../../../../lib/cursos';
+import { ResumenResenas, SeccionResenas, VentanaResena } from './resenas-curso';
 
 const NIVEL: Record<string, string> = {
   basico: 'Básico',
@@ -39,8 +44,11 @@ function DetalleCurso({ id }: { id: string }) {
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<{ tono: 'exito' | 'error'; texto: string } | null>(null);
   const [inscribiendo, setInscribiendo] = useState(false);
+  const [resenas, setResenas] = useState<ListaResenas | null>(null);
+  const [cargandoMas, setCargandoMas] = useState(false);
+  const [ventanaAbierta, setVentanaAbierta] = useState(false);
 
-  // Se vuelve a pedir el curso tras inscribirse.
+  // Se vuelven a pedir el curso y sus reseñas tras inscribirse o reseñar.
   const [recarga, setRecarga] = useState(0);
   useEffect(() => {
     let vigente = true;
@@ -52,10 +60,30 @@ function DetalleCurso({ id }: { id: string }) {
           r.estado === 404 ? 'Este curso no existe o no está disponible para ti.' : r.error.mensaje,
         );
     });
+    void resenasCurso(id).then((r) => {
+      if (vigente && r.ok) setResenas(r.datos);
+    });
     return () => {
       vigente = false;
     };
   }, [id, recarga]);
+
+  async function alVerMas() {
+    if (!resenas) return;
+    setCargandoMas(true);
+    const r = await resenasCurso(id, resenas.page + 1);
+    setCargandoMas(false);
+    if (r.ok) setResenas({ ...r.datos, datos: [...resenas.datos, ...r.datos.datos] });
+  }
+
+  function alGuardarResena(creada: boolean) {
+    setVentanaAbierta(false);
+    setAviso({
+      tono: 'exito',
+      texto: creada ? '¡Gracias! Tu reseña fue publicada.' : 'Tu reseña se actualizó.',
+    });
+    setRecarga((n) => n + 1);
+  }
 
   async function alInscribirme() {
     if (!curso) return;
@@ -121,7 +149,12 @@ function DetalleCurso({ id }: { id: string }) {
               ...(curso.estado === 'archivado' ? ['Curso archivado'] : []),
             ].join(' · ')}
           </p>
-          {aviso ? <Alerta tono={aviso.tono}>{aviso.texto}</Alerta> : null}
+          <ResumenResenas lista={resenas} />
+          {aviso ? (
+            <div role="status">
+              <Alerta tono={aviso.tono}>{aviso.texto}</Alerta>
+            </div>
+          ) : null}
           {m ? (
             <>
               <BarraProgreso valor={m.avance_pct} etiqueta={`Avance de ${curso.titulo}`} />
@@ -135,6 +168,34 @@ function DetalleCurso({ id }: { id: string }) {
                   </span>
                 ) : null}
               </div>
+              <div className={estilos.accionesCurso}>
+                {curso.continuar_leccion_id ? (
+                  <Link
+                    href={rutaLeccion(curso.id, curso.continuar_leccion_id)}
+                    className="fs-boton fs-boton--primario"
+                  >
+                    Continuar curso
+                  </Link>
+                ) : null}
+                {curso.puede_resenar ? (
+                  <Boton
+                    variante="secundario"
+                    onClick={() => {
+                      setVentanaAbierta(true);
+                    }}
+                  >
+                    <span aria-hidden="true">★</span>{' '}
+                    {curso.mi_resena ? 'Editar mi reseña' : 'Dejar reseña'}
+                  </Boton>
+                ) : null}
+              </div>
+              {!curso.puede_resenar ? (
+                <p className={estilos.meta}>Podrás dejar tu reseña cuando avances en el curso.</p>
+              ) : curso.mi_resena?.estado === 'oculta' ? (
+                <p className={estilos.meta}>
+                  Tu reseña no se muestra a tus compañeros porque fue ocultada por moderación.
+                </p>
+              ) : null}
             </>
           ) : curso.bloqueo.bloqueado && curso.bloqueo.mensaje ? (
             <p className={estilos.aviso}>{curso.bloqueo.mensaje}</p>
@@ -160,8 +221,22 @@ function DetalleCurso({ id }: { id: string }) {
                 <h3>{mod.titulo}</h3>
                 <ol className={estilos.lecciones}>
                   {mod.lecciones.map((l) => (
-                    <li key={l.id}>
-                      {l.titulo} · {duracion(l.duracion_min)}
+                    <li
+                      key={l.id}
+                      className={
+                        l.mi_progreso === 'completada' ? estilos.leccionCompletada : undefined
+                      }
+                    >
+                      <span>
+                        {l.titulo} · {duracion(l.duracion_min)}
+                      </span>
+                      {l.mi_progreso === 'completada' ? (
+                        <span className={estilos.marcaCompletada}>
+                          <span aria-hidden="true">✓</span> Completada
+                        </span>
+                      ) : l.mi_progreso === 'en_curso' ? (
+                        <span className={estilos.marcaEnCurso}>En curso</span>
+                      ) : null}
                     </li>
                   ))}
                 </ol>
@@ -170,6 +245,20 @@ function DetalleCurso({ id }: { id: string }) {
           </ol>
         )}
       </Tarjeta>
+
+      <SeccionResenas lista={resenas} cargandoMas={cargandoMas} onVerMas={() => void alVerMas()} />
+
+      {curso.puede_resenar ? (
+        <VentanaResena
+          cursoId={curso.id}
+          abierta={ventanaAbierta}
+          inicial={curso.mi_resena}
+          onCerrar={() => {
+            setVentanaAbierta(false);
+          }}
+          onGuardada={alGuardarResena}
+        />
+      ) : null}
     </div>
   );
 }
