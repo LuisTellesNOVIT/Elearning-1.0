@@ -9,7 +9,7 @@ import {
   ROL_APP,
   type TransaccionPrisma as Tx,
 } from './index.js';
-import { TABLAS_ETAPA_0 } from './pruebas/especificacion.js';
+import { TABLAS_MIGRADAS } from './pruebas/especificacion.js';
 
 // Row Level Security por empresa (#52): RN-SEG-08, RN-ORG-02 y CP-SEG-09. Los datos se crean como
 // dueño de las tablas y se consultan «directo en la BD con el rol de la app» (novit_app). Todo corre
@@ -189,14 +189,14 @@ describe('Row Level Security por empresa en PostgreSQL 18 (#52)', () => {
   const RLS = /42501|row-level security/i;
   const SIN_PRIVILEGIO = /42501|permission denied/i;
 
-  it('RN-SEG-08: RLS activa en toda tabla de la etapa 0 y el rol de la app no la salta', async () => {
+  it('RN-SEG-08: RLS activa en toda tabla de las etapas 0 y 1 y el rol de la app no la salta', async () => {
     const tablas = await cliente.$queryRaw<{ tabla: string; rls: boolean }[]>`
       SELECT c.relname AS tabla, c.relrowsecurity AS rls
       FROM pg_class c
       WHERE c.relnamespace = 'public'::regnamespace AND c.relkind = 'r'
         AND c.relname <> '_prisma_migrations'
       ORDER BY c.relname`;
-    expect(tablas.map((t) => t.tabla)).toEqual([...TABLAS_ETAPA_0].sort());
+    expect(tablas.map((t) => t.tabla)).toEqual([...TABLAS_MIGRADAS].sort());
     expect(tablas.filter((t) => !t.rls)).toEqual([]);
 
     const [rol] = await cliente.$queryRaw<
@@ -215,7 +215,7 @@ describe('Row Level Security por empresa en PostgreSQL 18 (#52)', () => {
     await enTransaccion(async (tx) => {
       await datos(tx);
       await tx.$executeRawUnsafe(`SET LOCAL ROLE ${ROL_APP}`);
-      for (const tabla of [...TABLAS_ETAPA_0]) expect(await conteo(tx, tabla), tabla).toBe(0);
+      for (const tabla of [...TABLAS_MIGRADAS]) expect(await conteo(tx, tabla), tabla).toBe(0);
       await esperaRechazo(
         tx,
         `INSERT INTO sede (empresa_id, nombre) VALUES ('${ANDINA}', 'Planta Callao')`,

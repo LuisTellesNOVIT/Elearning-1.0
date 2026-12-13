@@ -13,7 +13,7 @@ import {
   ROL_APP,
   type TransaccionPrisma as Tx,
 } from './index.js';
-import { TABLAS_ETAPA_0 } from './pruebas/especificacion.js';
+import { TABLAS_MIGRADAS } from './pruebas/especificacion.js';
 
 // Rol de conexión de la API (#142, hallazgo M1 de la revisión de calidad en #93; RN-SEG-08 y
 // CP-SEG-09). La prueba inicia sesión de verdad como `novit_api`: le asigna una contraseña al azar
@@ -195,7 +195,7 @@ describe('Rol de conexión de la API: novit_api (#142, RN-SEG-08)', () => {
 
     await enTransaccion(async (tx) => {
       expect(await usuarioActual(tx)).toBe(ROL_API);
-      for (const tabla of TABLAS_ETAPA_0) expect(await conteo(tx, tabla), tabla).toBe(0);
+      for (const tabla of TABLAS_MIGRADAS) expect(await conteo(tx, tabla), tabla).toBe(0);
       await esperaRechazo(
         tx,
         `INSERT INTO sede (empresa_id, nombre) VALUES ('${ANDINA}', 'Planta Callao')`,

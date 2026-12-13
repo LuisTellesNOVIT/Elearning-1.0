@@ -35,6 +35,37 @@ export const TABLAS_ETAPA_0 = [
 ] as const;
 
 /**
+ * Tablas de la etapa 1 · Aprender (#164): catálogo y contenido (4.2), matrícula y progreso (4.4) y
+ * banco de preguntas y evaluación (4.5).
+ */
+export const TABLAS_ETAPA_1 = [
+  'categoria',
+  'curso',
+  'modulo',
+  'leccion',
+  'leccion_material',
+  'recurso',
+  'subtitulo',
+  'paquete_scorm',
+  'matricula',
+  'progreso_leccion',
+  'scorm_ejecucion',
+  'nota_personal',
+  'resena_curso',
+  'banco_preguntas',
+  'pregunta',
+  'alternativa',
+  'importacion_banco',
+  'importacion_fila',
+  'evaluacion',
+  'intento',
+  'respuesta_intento',
+] as const;
+
+/** Tablas que crean las migraciones hasta hoy (etapas 0 y 1). */
+export const TABLAS_MIGRADAS = [...TABLAS_ETAPA_0, ...TABLAS_ETAPA_1] as const;
+
+/**
  * Lo que la especificación ya trae y llega con una migración posterior a la de la etapa 0. Las pruebas
  * de conformidad descuentan solo esto; cualquier otra diferencia entre el documento y el esquema falla.
  * Cuando llegue la migración de cada decisión, se borra su entrada.
@@ -203,7 +234,6 @@ export function esquemaPrisma(): EsquemaPrisma {
       const m = /^\s+(\w+)\s+(\w+)(\?|\[\])?(.*)$/.exec(linea);
       if (m === null) continue;
       const [, campo = '', base = '', marca, resto = ''] = m;
-      if (marca === '[]') continue;
       const nativo = /@db\.(\w+)(?:\(([^)]*)\))?/.exec(resto);
       const tipoNativo = nativo?.[1];
       const args = (nativo?.[2] ?? '').replaceAll(' ', '');
@@ -230,6 +260,8 @@ export function esquemaPrisma(): EsquemaPrisma {
       else if (base === 'Decimal') tipo = `NUMERIC(${args})`;
       // Otro tipo = campo de relación (modelo), no es columna.
       if (tipo === undefined) continue;
+      // Lista escalar (p. ej. UUID[]): en la especificación es NOT NULL (respuesta_intento).
+      if (marca === '[]') tipo = `${tipo}[]`;
       campos.push({ nombre: campo, tipo, nulo: marca === '?' });
     }
     tablas.set(mapeo(cuerpo, nombre), campos);
