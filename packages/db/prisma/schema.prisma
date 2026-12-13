@@ -14,6 +14,8 @@
 // - RN-ORG-04: índice único (empresa_id, lower(sin_tildes(nombre))) en sede, area y puesto.
 // - RN-USR-01: el índice único de documento usa NULLS NOT DISTINCT: las cuentas sin empresa tampoco
 //   repiten documento (opción más estricta mientras NOVIT responde P-63, #118).
+// - Decisión #116: correo único por (empresa_id, email) entre cuentas con contraseña, con
+//   NULLS NOT DISTINCT para las cuentas sin empresa.
 // - Correos siempre en minúscula (convenciones, sección 2): CHECK en usuario.email.
 //
 // Pendiente para la migración de la etapa 1 (no se crea aquí porque sus tablas no existen aún):
@@ -24,8 +26,8 @@
 // - Enums corregidos de etapas posteriores (resena_estado, scorm_version, inclusion_estado):
 //   sus valores corregidos están fijados en ENUMS_CORREGIDOS (`src/pruebas/especificacion.ts`).
 //
-// Pendiente de la pregunta P-60: enlace de invitación (RN-USR-05), token de /auth/activar,
-// reenvíos por hora y enlace de /auth/recuperar y /auth/restablecer. No hay tabla de tokens.
+// token_acceso (decisión #115) todavía no está en 03-modelo-de-datos.md: sus campos son los de la
+// propuesta A aprobada en #115.
 
 generator client {
   provider            = "prisma-client"
@@ -153,6 +155,15 @@ enum SsoProveedor {
   @@map("sso_proveedor")
 }
 
+/// Decisión #115 (aún no está en 05-enums-y-catalogos.md).
+enum TokenAccesoTipo {
+  invitacion
+  recuperacion
+  solicitud_aprobada
+
+  @@map("token_acceso_tipo")
+}
+
 // ---------------------------------------------------------------------------
 // 4.1 Organización e identidad
 // ---------------------------------------------------------------------------
@@ -214,6 +225,7 @@ model Empresa {
   roles          Rol[]
   conexiones_sso ConexionSso[]
   auditoria      RegistroAuditoria[]
+  tokens_acceso  TokenAcceso[]
 
   @@index([aseguradora_id])
   @@index([nro_poliza_sctr])
@@ -289,7 +301,8 @@ model Usuario {
   apellido_paterno          String        @db.VarChar(40)
   /// RN-ACT-04
   apellido_materno          String?       @db.VarChar(40)
-  /// Minúscula (CHECK en SQL). Único solo para cuentas sin PIN (decisiones #5 y #110, RN-ACT-05).
+  /// Minúscula (CHECK en SQL). Único por empresa entre cuentas con contraseña (pin_hash nulo), decisiones
+  /// #5, #110 y #116. El límite de 2 cuentas por correo en total lo cuenta la API (RN-ACT-05, decisión #117).
   email                     String?       @db.VarChar(120)
   /// E.164 +519XXXXXXXX (RN-USR-04).
   celular                   String?       @db.VarChar(15)
@@ -334,10 +347,13 @@ model Usuario {
   dispositivos         DispositivoConfiable[]
   sesiones             SesionAcceso[]
   auditoria            RegistroAuditoria[]
+  tokens_acceso        TokenAcceso[]          @relation("TokenDelUsuario")
+  tokens_emitidos      TokenAcceso[]          @relation("TokenEmitidoPor")
 
   // RN-USR-01: en SQL se crea con NULLS NOT DISTINCT.
   @@unique([empresa_id, tipo_documento, nro_documento])
-  @@unique([email], map: "usuario_email_key", where: raw("pin_hash IS NULL"))
+  // Decisión #116: en SQL se crea con NULLS NOT DISTINCT.
+  @@unique([empresa_id, email], map: "usuario_empresa_id_email_key", where: raw("pin_hash IS NULL AND email IS NOT NULL"))
   @@index([aseguradora_id])
   @@index([sede_id])
   @@index([area_id])
@@ -468,6 +484,37 @@ model SesionAcceso {
 
   @@index([usuario_id])
   @@map("sesion_acceso")
+}
+
+/// Enlaces de un solo uso: invitación (7 días, RN-USR-05), recuperación de contraseña (1 hora) y
+/// solicitud aprobada (#111). Solo se guarda el hash; emitir uno nuevo anula los anteriores del mismo
+/// tipo y usuario, y los reenvíos se cuentan por filas (decisión #115).
+model TokenAcceso {
+  id             String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  usuario_id     String          @db.Uuid
+  /// Copia de usuario.empresa_id, para la RLS (#52). Nulo para superadmin y admin_aseguradora.
+  empresa_id     String?         @db.Uuid
+  tipo           TokenAccesoTipo
+  /// SHA-256 de un token aleatorio de 256 bits. El token en claro nunca se guarda.
+  token_hash     String          @unique
+  expira_en      DateTime        @db.Timestamptz(6)
+  usado_en       DateTime?       @db.Timestamptz(6)
+  anulado_en     DateTime?       @db.Timestamptz(6)
+  /// → usuario (admin) que lo reenvió o copió. Nulo si lo pidió la persona o lo emitió el sistema.
+  emitido_por    String?         @db.Uuid
+  creado_en      DateTime        @default(now()) @db.Timestamptz(6)
+  actualizado_en DateTime        @default(now()) @updatedAt @db.Timestamptz(6)
+
+  usuario Usuario  @relation("TokenDelUsuario", fields: [usuario_id], references: [id], onDelete: Restrict)
+  empresa Empresa? @relation(fields: [empresa_id], references: [id], onDelete: Restrict)
+  emisor  Usuario? @relation("TokenEmitidoPor", fields: [emitido_por], references: [id], onDelete: Restrict)
+
+  /// Contar los reenvíos de la última hora por usuario y tipo (decisión #115).
+  @@index([usuario_id, tipo, creado_en])
+  @@index([empresa_id])
+  @@index([tipo])
+  @@index([emitido_por])
+  @@map("token_acceso")
 }
 
 // ---------------------------------------------------------------------------

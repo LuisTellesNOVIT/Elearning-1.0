@@ -27,11 +27,40 @@ export const TABLAS_ETAPA_0 = [
   'codigo_verificacion',
   'dispositivo_confiable',
   'sesion_acceso',
+  'token_acceso',
   'integracion',
   'integracion_flujo',
   'conexion_sso',
   'registro_auditoria',
 ] as const;
+
+/**
+ * Decisiones de NOVIT que el esquema ya aplica y la especificación todavía no (#115). Mientras
+ * 03-modelo-de-datos.md y 05-enums-y-catalogos.md no las traigan, las pruebas comparan contra esto;
+ * cuando lleguen al documento, se compara contra el documento y esto se puede borrar.
+ */
+export const TABLAS_DE_DECISIONES: Readonly<Record<string, TablaEspecificada>> = {
+  // Decisión #115, opción A: tabla común de enlaces de un solo uso.
+  token_acceso: {
+    nombre: 'token_acceso',
+    borradoLogico: false,
+    campos: [
+      { nombre: 'usuario_id', tipo: 'UUID', nulo: false },
+      { nombre: 'empresa_id', tipo: 'UUID', nulo: true },
+      { nombre: 'tipo', tipo: 'enum token_acceso_tipo', nulo: false },
+      { nombre: 'token_hash', tipo: 'TEXT', nulo: false },
+      { nombre: 'expira_en', tipo: 'TIMESTAMPTZ', nulo: false },
+      { nombre: 'usado_en', tipo: 'TIMESTAMPTZ', nulo: true },
+      { nombre: 'anulado_en', tipo: 'TIMESTAMPTZ', nulo: true },
+      { nombre: 'emitido_por', tipo: 'UUID', nulo: true },
+    ],
+  },
+};
+
+export const ENUMS_DE_DECISIONES: Readonly<Record<string, readonly string[]>> = {
+  // Decisión #115.
+  token_acceso_tipo: ['invitacion', 'recuperacion', 'solicitud_aprobada'],
+};
 
 /**
  * Valores de enum que el documento trae con notas pegadas al valor (#51). La corrección quita la

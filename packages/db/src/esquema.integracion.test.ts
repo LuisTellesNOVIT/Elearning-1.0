@@ -80,7 +80,10 @@ describe('Esquema de la etapa 0 en PostgreSQL 18 (#51)', () => {
     const esperados: Record<string, RegExp> = {
       usuario_empresa_id_tipo_documento_nro_documento_key:
         /UNIQUE INDEX .* \(empresa_id, tipo_documento, nro_documento\) NULLS NOT DISTINCT$/,
-      usuario_email_key: /UNIQUE INDEX .* \(email\) WHERE \(pin_hash IS NULL\)$/,
+      usuario_empresa_id_email_key:
+        /UNIQUE INDEX .* \(empresa_id, email\) NULLS NOT DISTINCT WHERE \(\(pin_hash IS NULL\) AND \(email IS NOT NULL\)\)$/,
+      token_acceso_token_hash_key: /UNIQUE INDEX .* \(token_hash\)$/,
+      token_acceso_usuario_id_tipo_creado_en_idx: /INDEX .* \(usuario_id, tipo, creado_en\)$/,
       sede_empresa_id_nombre_key: /UNIQUE INDEX .* \(empresa_id, lower\(sin_tildes\(/,
       area_empresa_id_nombre_key: /UNIQUE INDEX .* \(empresa_id, lower\(sin_tildes\(/,
       puesto_empresa_id_nombre_key: /UNIQUE INDEX .* \(empresa_id, lower\(sin_tildes\(/,
@@ -187,25 +190,70 @@ describe('Esquema de la etapa 0 en PostgreSQL 18 (#51)', () => {
       });
     });
 
-    it('RN-ACT-05: el correo es único entre cuentas con contraseña y se comparte entre cuentas con PIN (decisiones #5 y #110)', async () => {
+    it('decisión #116: el correo de una cuenta con contraseña es único dentro de su empresa, no en la plataforma', async () => {
       await enTransaccion(async (tx) => {
         await datosBase(tx);
         await tx.$executeRawUnsafe(usuario(ANDINA, '41111111', { email: 'rosa.quispe@andina.pe' }));
         await esperaRechazo(
           tx,
-          usuario(AREQUIPA, '41111112', { email: 'rosa.quispe@andina.pe' }),
+          usuario(ANDINA, '41111112', { email: 'rosa.quispe@andina.pe' }),
           '23505',
+        );
+        // La misma persona con contraseña en otra empresa usa el mismo correo (selector de #4).
+        await tx.$executeRawUnsafe(
+          usuario(AREQUIPA, '41111111', { email: 'rosa.quispe@andina.pe' }),
+        );
+        // Varias cuentas con contraseña y sin correo en la misma empresa (operarios, RN-USR-03).
+        await tx.$executeRawUnsafe(usuario(ANDINA, '41111113'));
+        await tx.$executeRawUnsafe(usuario(ANDINA, '41111114'));
+      });
+    });
+
+    it('decisión #116: entre cuentas sin empresa el correo con contraseña no se repite (NULLS NOT DISTINCT)', async () => {
+      await enTransaccion(async (tx) => {
+        await tx.$executeRawUnsafe(usuario(null, '40000001', { email: 'admin@feseguros.pe' }));
+        await esperaRechazo(
+          tx,
+          usuario(null, '40000002', { email: 'admin@feseguros.pe' }),
+          '23505',
+        );
+        await tx.$executeRawUnsafe(usuario(null, '40000003'));
+        await tx.$executeRawUnsafe(usuario(null, '40000004', { tipo: 'ce' }));
+      });
+    });
+
+    it('RN-ACT-05: las cuentas con PIN quedan fuera del índice; el límite de 2 lo cuenta la API (decisiones #110 y #117)', async () => {
+      await enTransaccion(async (tx) => {
+        await datosBase(tx);
+        await tx.$executeRawUnsafe(
+          usuario(ANDINA, '42222220', { email: 'familia.huaman@gmail.com' }),
         );
         await tx.$executeRawUnsafe(
           usuario(ANDINA, '42222221', { email: 'familia.huaman@gmail.com', pin: true }),
         );
         await tx.$executeRawUnsafe(
-          usuario(AREQUIPA, '42222222', { email: 'familia.huaman@gmail.com', pin: true }),
+          usuario(ANDINA, '42222222', { email: 'familia.huaman@gmail.com', pin: true }),
         );
-        // Una cuenta con PIN puede compartir el correo de una con contraseña.
-        await tx.$executeRawUnsafe(
-          usuario(AREQUIPA, '41111113', { email: 'rosa.quispe@andina.pe', pin: true }),
-        );
+      });
+    });
+
+    it('decisión #115: token_acceso guarda un hash único por token y se cuenta por usuario, tipo y fecha', async () => {
+      await enTransaccion(async (tx) => {
+        await datosBase(tx);
+        await tx.$executeRawUnsafe(usuario(ANDINA, '45555555', { email: 'jose.mamani@andina.pe' }));
+        const token = (tipo: string, hash: string) => `
+          INSERT INTO token_acceso (usuario_id, empresa_id, tipo, token_hash, expira_en)
+          SELECT id, empresa_id, '${tipo}', '${hash}', now() + interval '7 days'
+          FROM usuario WHERE nro_documento = '45555555'`;
+        await tx.$executeRawUnsafe(token('invitacion', 'hash-a'));
+        await tx.$executeRawUnsafe(token('invitacion', 'hash-b'));
+        await tx.$executeRawUnsafe(token('recuperacion', 'hash-c'));
+        await esperaRechazo(tx, token('recuperacion', 'hash-a'), '23505');
+        const [conteo] = await tx.$queryRawUnsafe<{ total: number }[]>(`
+          SELECT count(*)::int AS total FROM token_acceso t JOIN usuario u ON u.id = t.usuario_id
+          WHERE u.nro_documento = '45555555' AND t.tipo = 'invitacion'
+            AND t.creado_en > now() - interval '1 hour'`);
+        expect(conteo?.total).toBe(2);
       });
     });
 

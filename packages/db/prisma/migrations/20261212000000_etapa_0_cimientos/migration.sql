@@ -1,6 +1,6 @@
 -- Migración de la etapa 0 · Cimientos (issue #51).
--- Tablas: 4.1 Organización e identidad, 4.14 integracion, integracion_flujo y conexion_sso,
--- y 4.15 registro_auditoria de 03-modelo-de-datos.md. Generada con
+-- Tablas: 4.1 Organización e identidad (más token_acceso, decisión #115), 4.14 integracion,
+-- integracion_flujo y conexion_sso, y 4.15 registro_auditoria de 03-modelo-de-datos.md. Generada con
 -- `prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script`; lo que Prisma
 -- no expresa está al final, en «SQL propio».
 
@@ -53,6 +53,9 @@ CREATE TYPE "integracion_estado" AS ENUM ('conectada', 'requiere_revision', 'des
 
 -- CreateEnum
 CREATE TYPE "sso_proveedor" AS ENUM ('microsoft', 'google');
+
+-- CreateEnum
+CREATE TYPE "token_acceso_tipo" AS ENUM ('invitacion', 'recuperacion', 'solicitud_aprobada');
 
 -- CreateTable
 CREATE TABLE "aseguradora" (
@@ -264,6 +267,23 @@ CREATE TABLE "sesion_acceso" (
 );
 
 -- CreateTable
+CREATE TABLE "token_acceso" (
+    "id" UUID NOT NULL DEFAULT gen_random_uuid(),
+    "usuario_id" UUID NOT NULL,
+    "empresa_id" UUID,
+    "tipo" "token_acceso_tipo" NOT NULL,
+    "token_hash" TEXT NOT NULL,
+    "expira_en" TIMESTAMPTZ(6) NOT NULL,
+    "usado_en" TIMESTAMPTZ(6),
+    "anulado_en" TIMESTAMPTZ(6),
+    "emitido_por" UUID,
+    "creado_en" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "actualizado_en" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "token_acceso_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
 CREATE TABLE "integracion" (
     "id" UUID NOT NULL DEFAULT gen_random_uuid(),
     "tipo" "integracion_tipo" NOT NULL,
@@ -380,9 +400,11 @@ CREATE INDEX "usuario_estado_idx" ON "usuario"("estado");
 CREATE UNIQUE INDEX "usuario_empresa_id_tipo_documento_nro_documento_key" ON "usuario"("empresa_id", "tipo_documento", "nro_documento") NULLS NOT DISTINCT;
 
 -- CreateIndex
--- Decisiones #5 y #110, RN-ACT-05: el correo es único solo entre las cuentas que ingresan con correo
--- y contraseña (pin_hash nulo). Las autoactivadas con DNI + PIN lo comparten hasta en 2 cuentas (API).
-CREATE UNIQUE INDEX "usuario_email_key" ON "usuario"("email") WHERE (pin_hash IS NULL);
+-- Decisiones #5, #110 y #116: el correo es único dentro de cada empresa entre las cuentas que ingresan
+-- con correo y contraseña (pin_hash nulo); NULLS NOT DISTINCT lo hace único también entre las cuentas
+-- sin empresa. Las autoactivadas con PIN quedan fuera: el límite de 2 cuentas por correo en total lo
+-- cuenta la API (RN-ACT-05, decisión #117).
+CREATE UNIQUE INDEX "usuario_empresa_id_email_key" ON "usuario"("empresa_id", "email") NULLS NOT DISTINCT WHERE (pin_hash IS NULL AND email IS NOT NULL);
 
 -- CreateIndex
 CREATE UNIQUE INDEX "rol_clave_key" ON "rol"("clave");
@@ -419,6 +441,21 @@ CREATE UNIQUE INDEX "sesion_acceso_refresh_hash_key" ON "sesion_acceso"("refresh
 
 -- CreateIndex
 CREATE INDEX "sesion_acceso_usuario_id_idx" ON "sesion_acceso"("usuario_id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "token_acceso_token_hash_key" ON "token_acceso"("token_hash");
+
+-- CreateIndex
+CREATE INDEX "token_acceso_usuario_id_tipo_creado_en_idx" ON "token_acceso"("usuario_id", "tipo", "creado_en");
+
+-- CreateIndex
+CREATE INDEX "token_acceso_empresa_id_idx" ON "token_acceso"("empresa_id");
+
+-- CreateIndex
+CREATE INDEX "token_acceso_tipo_idx" ON "token_acceso"("tipo");
+
+-- CreateIndex
+CREATE INDEX "token_acceso_emitido_por_idx" ON "token_acceso"("emitido_por");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "integracion_tipo_key" ON "integracion"("tipo");
@@ -497,6 +534,15 @@ ALTER TABLE "dispositivo_confiable" ADD CONSTRAINT "dispositivo_confiable_usuari
 
 -- AddForeignKey
 ALTER TABLE "sesion_acceso" ADD CONSTRAINT "sesion_acceso_usuario_id_fkey" FOREIGN KEY ("usuario_id") REFERENCES "usuario"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "token_acceso" ADD CONSTRAINT "token_acceso_usuario_id_fkey" FOREIGN KEY ("usuario_id") REFERENCES "usuario"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "token_acceso" ADD CONSTRAINT "token_acceso_empresa_id_fkey" FOREIGN KEY ("empresa_id") REFERENCES "empresa"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "token_acceso" ADD CONSTRAINT "token_acceso_emitido_por_fkey" FOREIGN KEY ("emitido_por") REFERENCES "usuario"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "integracion" ADD CONSTRAINT "integracion_aseguradora_id_fkey" FOREIGN KEY ("aseguradora_id") REFERENCES "aseguradora"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
