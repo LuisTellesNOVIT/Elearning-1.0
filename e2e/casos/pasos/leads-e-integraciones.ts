@@ -59,6 +59,8 @@ const NO_DISPONIBLE = 'Disponible cuando se conecte la API de Emifast.';
 
 async function abrirIntegracion(page: Page, nombre: RegExp): Promise<void> {
   await page.goto('/consola/integraciones');
+  // La pantalla termina de cargar (sesión y lista) antes de elegir: así no vuelve a la primera.
+  await page.waitForLoadState('networkidle');
   const lista = page.getByRole('navigation', { name: 'Integraciones' });
   // Con varias aseguradoras hay una Emifast por cada una: la primera es la de la semilla.
   await lista.getByRole('button', { name: nombre }).first().click();
@@ -344,15 +346,20 @@ Dado(
 );
 
 Cuando('Guarda la URL y el client_id', async ({ page }) => {
-  await page.getByLabel('URL de la API').fill('https://api.emifast.pe/v1');
-  await page.getByLabel('Client ID').fill('novit-learning');
-  const [respuesta] = await Promise.all([
-    page.waitForResponse(
-      (r) => r.url().includes('/integraciones/emifast') && r.request().method() === 'PATCH',
-    ),
-    page.getByRole('button', { name: 'Guardar' }).click(),
-  ]);
-  expect(respuesta.status()).toBe(200);
+  await expect(page.getByRole('heading', { level: 2, name: /Emifast/ })).toBeVisible();
+  const url = page.getByRole('textbox', { name: 'URL de la API', exact: true });
+  const cliente = page.getByRole('textbox', { name: 'Client ID', exact: true });
+  // El campo es controlado: se vuelve a escribir hasta que la pantalla conserve el valor.
+  await expect(async () => {
+    await url.fill('https://api.emifast.pe/v1');
+    await cliente.fill('novit-learning');
+    await expect(url).toHaveValue('https://api.emifast.pe/v1', { timeout: 1_000 });
+    await expect(cliente).toHaveValue('novit-learning', { timeout: 1_000 });
+  }).toPass({ timeout: 15_000 });
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+  await expect(
+    page.getByText(/^(Configuración de Emifast · .* guardada\.|No hay cambios por guardar\.)$/),
+  ).toBeVisible();
   await expect(page.getByText(/^Configuración de Emifast · .* guardada\.$/)).toBeVisible();
 });
 
