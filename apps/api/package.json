@@ -14,7 +14,8 @@
     "test": "vitest run",
     "test:integracion": "vitest run --config vitest.integracion.config.ts",
     "openapi": "node dist/exportar-openapi.js",
-    "tarea:certificados": "node dist/tarea-certificados.js"
+    "tarea:certificados": "node dist/tarea-certificados.js",
+    "tarea:reportes": "node dist/tarea-reportes.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1189.0",

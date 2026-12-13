@@ -47,6 +47,10 @@ export const CONSUMIDORES_VERCEL: readonly ConsumidorVercel[] = [
   // RN-CER-04 y RN-CER-05 (HU-T08, #70): job diario de vencimientos, disparado por la programación.
   // Idempotente: una segunda entrega el mismo día no cambia nada ni avisa otra vez.
   { tema: 'certificados-vencimientos', reintentarTrasSegundos: 300, entregasMaximas: 3 },
+  // RN-REP-02 y RN-REP-03 (HU-A10, #74): PDF y Excel del reporte de avance, cada corrida de un envío
+  // programado y el barrido diario de las programaciones vencidas. En la última entrega fallida la
+  // exportación o la corrida quedan «fallida» (ENTREGAS_REPORTES).
+  { tema: 'reportes-avance', reintentarTrasSegundos: 120, entregasMaximas: 3 },
 ];
 
 /**
@@ -79,6 +83,14 @@ export const PROGRAMACIONES_VERCEL: readonly ProgramacionVercel[] = [
     nombre: 'certificados-vencimientos',
     tema: 'certificados-vencimientos',
     cron: '5 0 * * *',
+    zonaHoraria: 'America/Lima',
+  },
+  // RN-REP-02 (HU-A10, #74): una vez al día, 08:00 de Lima, la hora de los envíos programados (unas
+  // 30 ejecuciones al mes, #94 B3). Barre las programaciones con proxima_ejecucion vencida.
+  {
+    nombre: 'reportes-programados',
+    tema: 'reportes-avance',
+    cron: '0 8 * * *',
     zonaHoraria: 'America/Lima',
   },
 ];

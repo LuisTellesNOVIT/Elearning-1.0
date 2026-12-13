@@ -1,0 +1,270 @@
+/*
+ * Vista imprimible del reporte de avance (HU-A10, #74; P-101, #199). Formato «Reporte de Avance -
+ * Cliente» del prototipo, en A4 al imprimir. Azul FeSeguros #287DA1 y tinta #1B3A4B, con el
+ * contraste AA sobre blanco.
+ */
+.pagina {
+  display: grid;
+  gap: 16px;
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+.barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.documento {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  padding: 28px;
+  border: 1px solid #dfe6ec;
+  border-radius: 12px;
+  background: #fff;
+  color: #1b3a4b;
+}
+
+.documento > *,
+.pagina > * {
+  min-width: 0;
+}
+
+.encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.logo {
+  height: 34px;
+  width: auto;
+}
+
+.escuela {
+  font-weight: 800;
+  color: #1f6584;
+}
+
+.banda {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 18px 20px;
+  border-radius: 10px;
+  background: #1f6584;
+  color: #fff;
+}
+
+.bandaTexto {
+  min-width: 0;
+  flex: 1 1 280px;
+}
+
+.antetitulo {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.empresa {
+  margin: 6px 0;
+  font-size: 1.5rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.linea {
+  margin: 0;
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.bandaCifras {
+  display: grid;
+  gap: 6px;
+  text-align: right;
+}
+
+.bandaCifras p {
+  margin: 0;
+  font-size: 0.8125rem;
+}
+
+.cifraGrande {
+  font-size: 1.75rem;
+}
+
+.nombresSedes {
+  display: block;
+  max-width: 220px;
+  font-size: 0.75rem;
+}
+
+.seccion {
+  margin: 6px 0 8px;
+  font-size: 1rem;
+  color: #1f6584;
+}
+
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kpi {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid #dfe6ec;
+  border-radius: 8px;
+}
+
+.kpiPrimero {
+  background: #e6f3fb;
+}
+
+.kpiTitulo {
+  font-size: 0.6875rem;
+  font-weight: 800;
+  color: #5a7184;
+}
+
+.kpiValor {
+  font-size: 1.375rem;
+  font-weight: 800;
+}
+
+.kpiNota {
+  font-size: 0.6875rem;
+  color: #5a7184;
+}
+
+.desplazable {
+  overflow-x: auto;
+}
+
+.tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+}
+
+.tabla th,
+.tabla td {
+  padding: 6px 8px;
+  border-bottom: 1px solid #dfe6ec;
+  text-align: left;
+}
+
+.tabla th {
+  background: #f3f7fa;
+  font-size: 0.6875rem;
+  font-weight: 800;
+  color: #5a7184;
+}
+
+.muestra,
+.vacio {
+  margin: 6px 0 0;
+  font-size: 0.75rem;
+  color: #5a7184;
+}
+
+.ley {
+  padding: 12px 14px;
+  border-left: 4px solid #1f6584;
+  border-radius: 6px;
+  background: #f3f7fa;
+  font-size: 0.8125rem;
+}
+
+.pie {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding-top: 10px;
+  border-top: 1px solid #dfe6ec;
+  font-size: 0.6875rem;
+  color: #5a7184;
+}
+
+.pie p {
+  margin: 0;
+}
+
+.pieDerecha {
+  text-align: right;
+}
+
+@media (max-width: 640px) {
+  .pagina {
+    padding: 8px;
+  }
+
+  .documento {
+    padding: 14px;
+  }
+
+  .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .bandaCifras,
+  .pieDerecha {
+    text-align: left;
+  }
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+
+  .pagina {
+    max-width: none;
+    padding: 0;
+  }
+
+  .barra {
+    display: none;
+  }
+
+  .documento {
+    padding: 0;
+    border: none;
+  }
+
+  .banda,
+  .kpiPrimero,
+  .tabla th,
+  .ley {
+    print-color-adjust: exact;
+  }
+
+  .kpis {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .tabla tr,
+  .kpi {
+    break-inside: avoid;
+  }
+}

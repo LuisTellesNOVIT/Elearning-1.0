@@ -1,0 +1,666 @@
+'use client';
+import { Alerta, BarraProgreso, Boton, Etiqueta, Tarjeta } from '@novit/ui';
+import Link from 'next/link';
+import { type SubmitEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { type Perfil, PortalConSesion } from '../../../components/portal-con-sesion';
+import {
+  type Canal,
+  type CodigoEstadoTrabajador,
+  crearProgramado,
+  ETIQUETA_CANAL,
+  ETIQUETA_FORMATO,
+  ETIQUETA_FRECUENCIA,
+  eliminarProgramado,
+  ErrorApi,
+  type ExportacionReporte,
+  exportarReporte,
+  fechaHoraLima,
+  fechaLarga,
+  type Formato,
+  type Frecuencia,
+  type GrupoReporte,
+  listarProgramados,
+  nota,
+  numero,
+  obtenerExportacionReporte,
+  obtenerReporte,
+  porcentaje,
+  type Programado,
+  type ReporteAvance,
+} from './api';
+import estilos from './reportes.module.css';
+
+/** Vista imprimible del reporte (P-101, #199): «⬇ PDF» la abre en Reportes y en el Tablero. */
+export const RUTA_IMPRIMIBLE = '/admin/reportes/avance/imprimir';
+
+/**
+ * Portal de administración › Reportes (HU-A10, #74; prototipo «Tableros y reportes de avance»).
+ * El admin de empresa ve, exporta y programa; el supervisor ve su sede y la vista imprimible, sin
+ * Excel ni programación (RN-REP-01, P-99 #197, P-101 #199).
+ */
+export function PantallaReportes() {
+  return (
+    <PortalConSesion portal="admin" titulo="Reportes">
+      {(perfil) => <ContenidoReportes perfil={perfil} />}
+    </PortalConSesion>
+  );
+}
+
+interface EstadoExportacion {
+  exportacion: ExportacionReporte | null;
+  error: string | null;
+}
+
+function ContenidoReportes({ perfil }: { perfil: Perfil }) {
+  const puedeExportar = perfil.permisos.includes('reporte.exportar');
+  const puedeProgramar = perfil.permisos.includes('reporte.programar');
+  const [reporte, setReporte] = useState<ReporteAvance | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [programados, setProgramados] = useState<Programado[]>([]);
+  const [exportacion, setExportacion] = useState<EstadoExportacion | null>(null);
+  const [dialogoAbierto, setDialogoAbierto] = useState(false);
+  const [aviso, setAviso] = useState<string | null>(null);
+
+  const cargarProgramados = useCallback(async () => {
+    if (!puedeProgramar) return;
+    try {
+      setProgramados((await listarProgramados(null)).datos);
+    } catch (e) {
+      setError(e instanceof ErrorApi ? e.message : 'No pudimos cargar los envíos automáticos.');
+    }
+  }, [puedeProgramar]);
+
+  useEffect(() => {
+    const montado = { valor: true };
+    void (async () => {
+      void cargarProgramados();
+      try {
+        const datos = await obtenerReporte(null);
+        if (montado.valor) setReporte(datos);
+      } catch (e) {
+        if (montado.valor) {
+          setError(e instanceof ErrorApi ? e.message : 'No pudimos cargar el reporte.');
+        }
+      }
+    })();
+    return () => {
+      montado.valor = false;
+    };
+  }, [cargarProgramados]);
+
+  async function pedirExcel() {
+    setExportacion({ exportacion: null, error: null });
+    try {
+      let actual = await exportarReporte('excel', null);
+      setExportacion({ exportacion: actual, error: null });
+      for (
+        let i = 0;
+        i < 90 && (actual.estado === 'pendiente' || actual.estado === 'procesando');
+        i++
+      ) {
+        await new Promise((r) => setTimeout(r, 1000));
+        actual = await obtenerExportacionReporte(actual.id);
+        setExportacion({ exportacion: actual, error: null });
+      }
+    } catch (e) {
+      setExportacion({
+        exportacion: null,
+        error: e instanceof ErrorApi ? e.message : 'No pudimos preparar el archivo.',
+      });
+    }
+  }
+
+  async function cancelarProgramado(p: Programado) {
+    setAviso(null);
+    try {
+      await eliminarProgramado(p.id);
+      setAviso('Se canceló el envío automático.');
+      await cargarProgramados();
+    } catch (e) {
+      setError(e instanceof ErrorApi ? e.message : 'No pudimos cancelar el envío automático.');
+    }
+  }
+
+  const preparando =
+    exportacion !== null &&
+    exportacion.error === null &&
+    (exportacion.exportacion === null ||
+      exportacion.exportacion.estado === 'pendiente' ||
+      exportacion.exportacion.estado === 'procesando');
+
+  return (
+    <div className={estilos.pantalla}>
+      <div className={estilos.cabecera}>
+        <div>
+          <h2 className={estilos.tituloSeccion}>Tableros y reportes de avance</h2>
+          <p className={estilos.intro}>
+            Control del avance de capacitación de tus trabajadores. Emite reportes para tu cliente y
+            para auditorías SUNAFIL.
+          </p>
+        </div>
+        <div className={estilos.acciones}>
+          {puedeProgramar ? (
+            <Boton
+              variante="secundario"
+              onClick={() => {
+                setAviso(null);
+                setDialogoAbierto(true);
+              }}
+            >
+              <span aria-hidden="true">🗓 </span>Programar envío
+            </Boton>
+          ) : null}
+          {puedeExportar ? (
+            <Boton variante="secundario" disabled={preparando} onClick={() => void pedirExcel()}>
+              <span aria-hidden="true">⬇ </span>Excel
+            </Boton>
+          ) : null}
+          <Link className={estilos.botonPdf} href={RUTA_IMPRIMIBLE}>
+            <span aria-hidden="true">⬇ </span>PDF
+          </Link>
+        </div>
+      </div>
+
+      <AvisoExportacion estado={exportacion} />
+      <div aria-live="polite">{aviso ? <Alerta tono="exito">{aviso}</Alerta> : null}</div>
+      {error ? <Alerta tono="error">{error}</Alerta> : null}
+
+      {puedeProgramar && programados.length > 0 ? (
+        <section className={estilos.programados} aria-labelledby="titulo-programados">
+          <h2 id="titulo-programados" className={estilos.programadosTitulo}>
+            <span aria-hidden="true">🗓 </span>Envíos automáticos activos
+          </h2>
+          <ul className={estilos.listaProgramados}>
+            {programados.map((p) => (
+              <li key={p.id} className={estilos.programado}>
+                <span>
+                  <strong>{ETIQUETA_FRECUENCIA[p.frecuencia]}</strong> ·{' '}
+                  {ETIQUETA_FORMATO[p.formato]} · por {ETIQUETA_CANAL[p.canal]} →{' '}
+                  {p.destinatarios.join(', ')}
+                  <span className={estilos.proxima}>
+                    {' '}
+                    · próximo: {fechaHoraLima(p.proxima_ejecucion)}
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  className={estilos.quitar}
+                  aria-label={`Cancelar el envío ${ETIQUETA_FRECUENCIA[p.frecuencia].toLowerCase()} a ${p.destinatarios.join(', ')}`}
+                  onClick={() => void cancelarProgramado(p)}
+                >
+                  ✕
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {puedeProgramar ? (
+        <DialogoProgramar
+          abierto={dialogoAbierto}
+          onCerrar={() => {
+            setDialogoAbierto(false);
+          }}
+          onGuardado={() => {
+            setDialogoAbierto(false);
+            setAviso('Se activó el envío automático.');
+            void cargarProgramados();
+          }}
+        />
+      ) : null}
+
+      {reporte === null && error === null ? (
+        <p role="status" aria-busy="true">
+          Cargando el reporte…
+        </p>
+      ) : null}
+      {reporte !== null ? <Reporte reporte={reporte} /> : null}
+    </div>
+  );
+}
+
+function AvisoExportacion({ estado }: { estado: EstadoExportacion | null }) {
+  let contenido: React.ReactNode = null;
+  let tono: 'info' | 'exito' | 'error' = 'info';
+  if (estado !== null) {
+    const e = estado.exportacion;
+    if (estado.error !== null) {
+      tono = 'error';
+      contenido = estado.error;
+    } else if (e === null || e.estado === 'pendiente' || e.estado === 'procesando') {
+      contenido = 'Preparando el Excel del reporte…';
+    } else if (e.estado === 'lista' && e.url !== null) {
+      tono = 'exito';
+      contenido = (
+        <>
+          Tu Excel está listo ({numero(e.filas)} trabajadores). El enlace vence en 24 horas.{' '}
+          <a href={e.url} download={e.archivo ?? undefined}>
+            Descargar {e.archivo}
+          </a>
+        </>
+      );
+    } else {
+      tono = 'error';
+      contenido = 'No pudimos preparar el archivo. Vuelve a exportar.';
+    }
+  }
+  return (
+    <div aria-live="polite">
+      {contenido !== null ? <Alerta tono={tono}>{contenido}</Alerta> : null}
+    </div>
+  );
+}
+
+// ── Programar envío (RN-REP-02, P-102 #200) ─────────────────────────────────
+
+function DialogoProgramar({
+  abierto,
+  onCerrar,
+  onGuardado,
+}: {
+  abierto: boolean;
+  onCerrar: () => void;
+  onGuardado: () => void;
+}) {
+  const id = useId();
+  const dialogo = useRef<HTMLDialogElement>(null);
+  const [frecuencia, setFrecuencia] = useState<Frecuencia>('semanal');
+  const [formato, setFormato] = useState<Formato>('pdf');
+  const [canal, setCanal] = useState<Canal>('correo');
+  const [destinatarios, setDestinatarios] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [guardando, setGuardando] = useState(false);
+
+  useEffect(() => {
+    const d = dialogo.current;
+    if (d === null) return;
+    if (abierto && !d.open) {
+      setError(null);
+      setDestinatarios('');
+      d.showModal();
+    } else if (!abierto && d.open) {
+      d.close();
+    }
+  }, [abierto]);
+
+  async function guardar(e: SubmitEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setGuardando(true);
+    setError(null);
+    try {
+      await crearProgramado({
+        frecuencia,
+        formato,
+        canal,
+        destinatarios: destinatarios
+          .split(/[\s,;]+/)
+          .map((d) => d.trim())
+          .filter((d) => d !== ''),
+      });
+      onGuardado();
+    } catch (err) {
+      setError(
+        err instanceof ErrorApi
+          ? (err.campos[0]?.mensaje ?? err.message)
+          : 'No pudimos programar el envío.',
+      );
+    } finally {
+      setGuardando(false);
+    }
+  }
+
+  return (
+    <dialog
+      ref={dialogo}
+      className={estilos.dialogo}
+      aria-labelledby={`${id}-titulo`}
+      onClose={onCerrar}
+    >
+      <form onSubmit={(e) => void guardar(e)} noValidate>
+        <h2 id={`${id}-titulo`}>Programar envío automático</h2>
+        <p className={estilos.ayuda}>
+          El reporte de avance se generará y enviará solo, sin que tengas que entrar a la
+          plataforma. Sale a las 08:00, hora de Lima.
+        </p>
+        <Opciones
+          nombre={`${id}-frecuencia`}
+          leyenda="Frecuencia"
+          valor={frecuencia}
+          opciones={[
+            ['semanal', ETIQUETA_FRECUENCIA.semanal],
+            ['mensual', ETIQUETA_FRECUENCIA.mensual],
+          ]}
+          onCambio={setFrecuencia}
+        />
+        <Opciones
+          nombre={`${id}-formato`}
+          leyenda="Formato"
+          valor={formato}
+          opciones={[
+            ['pdf', 'PDF'],
+            ['excel', 'Excel'],
+            ['pdf_excel', 'PDF + Excel'],
+          ]}
+          onCambio={setFormato}
+        />
+        <Opciones
+          nombre={`${id}-canal`}
+          leyenda="Canal"
+          valor={canal}
+          opciones={[
+            ['correo', 'Correo'],
+            ['whatsapp', 'WhatsApp'],
+          ]}
+          onCambio={setCanal}
+        />
+        <div className={estilos.campo}>
+          <label htmlFor={`${id}-destinatarios`}>Destinatarios</label>
+          <textarea
+            id={`${id}-destinatarios`}
+            rows={3}
+            value={destinatarios}
+            aria-describedby={`${id}-ayuda ${id}-error`}
+            aria-invalid={error !== null}
+            placeholder={canal === 'correo' ? 'gerencia@empresa.pe' : '987654321'}
+            onChange={(e) => {
+              setDestinatarios(e.target.value);
+            }}
+          />
+          <span id={`${id}-ayuda`} className={estilos.ayuda}>
+            {canal === 'correo'
+              ? 'Hasta 10 correos, separados por comas.'
+              : 'Hasta 10 celulares de trabajadores que aceptaron recibir WhatsApp.'}
+          </span>
+          <span id={`${id}-error`} className={estilos.error} role="alert">
+            {error}
+          </span>
+        </div>
+        <div className={estilos.dialogoAcciones}>
+          <Boton type="submit" disabled={guardando}>
+            Activar envío automático
+          </Boton>
+          <Boton type="button" variante="secundario" onClick={onCerrar}>
+            Cancelar
+          </Boton>
+        </div>
+      </form>
+    </dialog>
+  );
+}
+
+function Opciones<T extends string>({
+  nombre,
+  leyenda,
+  valor,
+  opciones,
+  onCambio,
+}: {
+  nombre: string;
+  leyenda: string;
+  valor: T;
+  opciones: [T, string][];
+  onCambio: (v: T) => void;
+}) {
+  return (
+    <fieldset className={estilos.opciones}>
+      <legend>{leyenda}</legend>
+      {opciones.map(([v, etiqueta]) => (
+        <label key={v} className={estilos.opcion}>
+          <input
+            type="radio"
+            name={nombre}
+            value={v}
+            checked={valor === v}
+            onChange={() => {
+              onCambio(v);
+            }}
+          />
+          {etiqueta}
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+// ── El reporte (P-100, #198) ────────────────────────────────────────────────
+
+const TONO_ESTADO: Record<CodigoEstadoTrabajador, 'exito' | 'advertencia' | 'error'> = {
+  al_dia: 'exito',
+  atrasado: 'advertencia',
+  vencido: 'error',
+};
+
+function Reporte({ reporte: r }: { reporte: ReporteAvance }) {
+  const i = r.indicadores;
+  const [sede, setSede] = useState('');
+  const [estado, setEstado] = useState<'' | CodigoEstadoTrabajador>('');
+  const idSede = useId();
+  const idEstado = useId();
+  const sedes = useMemo(
+    () => [...new Set(r.trabajadores.map((t) => t.sede ?? 'Sin sede'))].sort(),
+    [r.trabajadores],
+  );
+  const filtrados = r.trabajadores.filter(
+    (t) =>
+      (sede === '' || (t.sede ?? 'Sin sede') === sede) &&
+      (estado === '' || t.estado.codigo === estado),
+  );
+  const kpis: { titulo: string; valor: string; nota: string; clase?: string | undefined }[] = [
+    {
+      titulo: 'Cumplimiento general',
+      valor: porcentaje(i.cumplimiento.porcentaje),
+      nota: `${numero(i.cumplimiento.cumplen)} de ${numero(i.cumplimiento.asignados)} cursos obligatorios`,
+      clase: estilos.kpiDestacado,
+    },
+    {
+      titulo: 'Trabajadores al día',
+      valor: numero(i.trabajadores.al_dia),
+      nota: `de ${numero(i.trabajadores.trabajadores)}`,
+    },
+    {
+      titulo: 'Con cursos vencidos',
+      valor: numero(i.con_cursos_vencidos),
+      nota: 'requieren acción',
+      clase: estilos.kpiPeligro,
+    },
+    {
+      titulo: 'Certificados por vencer',
+      valor: numero(i.vencimientos.por_vencer),
+      nota: 'próximos 30 días',
+      clase: estilos.kpiAdvertencia,
+    },
+    {
+      titulo: 'Horas de capacitación',
+      valor: `${numero(i.horas.total)} h`,
+      nota:
+        i.horas.por_trabajador === null
+          ? 'sin trabajadores activos'
+          : `${numero(i.horas.por_trabajador)} h por trabajador`,
+    },
+    { titulo: 'Nota promedio', valor: nota(i.nota_promedio), nota: 'promedio de calificaciones' },
+    {
+      titulo: 'Cursos activos',
+      valor: numero(i.cursos_activos.total),
+      nota: `${numero(i.cursos_activos.obligatorios)} obligatorios`,
+    },
+    {
+      titulo: 'Certificados vigentes',
+      valor: numero(i.certificados_vigentes),
+      nota: 'verificables por QR',
+    },
+  ];
+
+  return (
+    <>
+      <p className={estilos.periodo}>
+        {r.empresa ? (
+          <>
+            <strong>{r.empresa.razon_social}</strong> · RUC {r.empresa.ruc} ·{' '}
+          </>
+        ) : null}
+        Periodo: {fechaLarga(r.periodo.desde)} – {fechaLarga(r.periodo.hasta)} · Emitido:{' '}
+        {fechaLarga(r.fecha_corte)}
+      </p>
+      <section aria-labelledby="titulo-kpis">
+        <h2 id="titulo-kpis" className={estilos.oculto}>
+          Indicadores clave
+        </h2>
+        <ul className={estilos.kpis}>
+          {kpis.map((k) => (
+            <li key={k.titulo} className={`${estilos.kpi} ${k.clase ?? ''}`}>
+              <span className={estilos.kpiTitulo}>{k.titulo}</span>
+              <span className={estilos.kpiValor}>{k.valor}</span>
+              <span className={estilos.kpiNota}>{k.nota}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <div className={estilos.paneles}>
+        <Tarjeta titulo="Cumplimiento por área">
+          <ListaGrupos grupos={r.por_area} ranking={false} />
+        </Tarjeta>
+        <Tarjeta titulo="Ranking de sedes">
+          <ListaGrupos grupos={r.por_sede} ranking />
+        </Tarjeta>
+      </div>
+
+      <Tarjeta titulo="Cursos más críticos">
+        {r.cursos_criticos.length === 0 ? (
+          <p className={estilos.vacio}>Sin cursos obligatorios asignados.</p>
+        ) : (
+          <div className={estilos.tablaDesplazable}>
+            <table className={estilos.tabla}>
+              <thead>
+                <tr>
+                  <th scope="col">Curso</th>
+                  <th scope="col">Inscritos</th>
+                  <th scope="col">Cumplimiento</th>
+                  <th scope="col">Nota promedio</th>
+                </tr>
+              </thead>
+              <tbody>
+                {r.cursos_criticos.map((c) => (
+                  <tr key={c.curso_id}>
+                    <th scope="row">
+                      {c.titulo}
+                      {c.alto_riesgo ? (
+                        <>
+                          {' '}
+                          <Etiqueta tono="advertencia">Alto riesgo</Etiqueta>
+                        </>
+                      ) : null}
+                    </th>
+                    <td>{numero(c.inscritos)}</td>
+                    <td>{porcentaje(c.porcentaje)}</td>
+                    <td>{nota(c.nota_promedio)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Tarjeta>
+
+      <Tarjeta titulo={`Avance por trabajador (${numero(r.trabajadores.length)})`}>
+        <div className={estilos.filtros}>
+          <label htmlFor={idSede}>Sede</label>
+          <select
+            id={idSede}
+            value={sede}
+            onChange={(e) => {
+              setSede(e.target.value);
+            }}
+          >
+            <option value="">Todas las sedes</option>
+            {sedes.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+          <label htmlFor={idEstado}>Estado</label>
+          <select
+            id={idEstado}
+            value={estado}
+            onChange={(e) => {
+              setEstado(e.target.value as '' | CodigoEstadoTrabajador);
+            }}
+          >
+            <option value="">Todos</option>
+            <option value="al_dia">Al día</option>
+            <option value="atrasado">Atrasado</option>
+            <option value="vencido">Vencido</option>
+          </select>
+        </div>
+        {filtrados.length === 0 ? (
+          <p className={estilos.vacio}>Ningún trabajador con estos filtros.</p>
+        ) : (
+          <div className={estilos.tablaDesplazable}>
+            <table className={estilos.tabla}>
+              <thead>
+                <tr>
+                  <th scope="col">Trabajador</th>
+                  <th scope="col">Sede</th>
+                  <th scope="col">Avance</th>
+                  <th scope="col">Venc.</th>
+                  <th scope="col">Nota</th>
+                  <th scope="col">Estado</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtrados.map((t) => (
+                  <tr key={t.usuario_id}>
+                    <th scope="row">
+                      <span className={estilos.nombre}>{t.nombre}</span>
+                      <span className={estilos.cargo}>{t.cargo ?? 'Sin cargo'}</span>
+                    </th>
+                    <td>{t.sede ?? 'Sin sede'}</td>
+                    <td>
+                      {t.avance.cumplen}/{t.avance.asignados} · {porcentaje(t.avance.porcentaje)}
+                    </td>
+                    <td>{t.por_vencer}</td>
+                    <td>{nota(t.nota_promedio)}</td>
+                    <td>
+                      <Etiqueta tono={TONO_ESTADO[t.estado.codigo]}>{t.estado.etiqueta}</Etiqueta>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Tarjeta>
+    </>
+  );
+}
+
+function ListaGrupos({ grupos, ranking }: { grupos: GrupoReporte[]; ranking: boolean }) {
+  if (grupos.length === 0)
+    return <p className={estilos.vacio}>Sin cursos obligatorios asignados.</p>;
+  return (
+    <ol className={estilos.lista}>
+      {grupos.map((g, n) => (
+        <li key={`${g.empresa_id ?? ''}-${g.id ?? 'sin'}`} className={estilos.fila}>
+          {ranking ? (
+            <span className={estilos.puesto} aria-hidden="true">
+              {n + 1}
+            </span>
+          ) : null}
+          <div className={estilos.detalle}>
+            <div className={estilos.encabezadoFila}>
+              <span className={estilos.nombre}>{g.nombre}</span>
+              <span className={estilos.cifra}>{porcentaje(g.porcentaje)}</span>
+            </div>
+            <BarraProgreso valor={g.porcentaje ?? 0} etiqueta={`Cumplimiento de ${g.nombre}`} />
+            <span className={estilos.cargo}>
+              {numero(g.trabajadores)} trabajadores · {numero(g.vencidos)} vencidos · nota{' '}
+              {nota(g.nota_promedio)}
+            </span>
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}

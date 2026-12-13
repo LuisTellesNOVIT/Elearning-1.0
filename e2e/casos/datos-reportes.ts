@@ -189,3 +189,22 @@ export async function barras(
   }
   return filas;
 }
+
+// ── Pantallas del reporte de avance (HU-A10, #74) ───────────────────────────
+
+/** Abre (o recarga) Reportes y espera los indicadores del reporte de avance. */
+export async function abrirReportes(page: Page): Promise<void> {
+  await page.goto('/admin/reportes');
+  await expect(
+    page.getByRole('heading', { name: 'Tableros y reportes de avance', level: 2 }),
+  ).toBeVisible();
+  await expect(indicador(page, 'Cumplimiento general')).toBeVisible({ timeout: 20_000 });
+}
+
+/** Abre la vista imprimible del reporte de avance (P-101, #199) y espera el documento. */
+export async function abrirImprimible(page: Page): Promise<void> {
+  await page.goto('/admin/reportes/avance/imprimir');
+  await expect(page.getByRole('heading', { name: '1. Indicadores clave (KPIs)' })).toBeVisible({
+    timeout: 20_000,
+  });
+}

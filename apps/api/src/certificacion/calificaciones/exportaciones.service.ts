@@ -425,7 +425,9 @@ export class ExportacionesService implements OnModuleInit {
   }
 
   private respuesta(e: ExportacionLeida, url: string | null = null): ExportacionRespuesta {
-    const porCorreo = e.filas !== null && exportacionPorCorreo(e.filas);
+    // RN-CER-09 es de Calificaciones: el PDF y el Excel del reporte de avance (HU-A10) no van por correo.
+    const porCorreo =
+      e.tipo.startsWith('calificaciones_') && e.filas !== null && exportacionPorCorreo(e.filas);
     return {
       id: e.id,
       tipo: e.tipo,

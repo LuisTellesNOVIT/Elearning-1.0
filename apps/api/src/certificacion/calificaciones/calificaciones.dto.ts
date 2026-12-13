@@ -230,7 +230,15 @@ export class ResumenCalificacionesRespuesta {
 
 export class ExportacionRespuesta {
   @ApiProperty({ format: 'uuid' }) id!: string;
-  @ApiProperty({ enum: ['calificaciones_xlsx', 'calificaciones_csv'] }) tipo!: string;
+  @ApiProperty({
+    enum: [
+      'calificaciones_xlsx',
+      'calificaciones_csv',
+      'reporte_avance_pdf',
+      'reporte_avance_xlsx',
+    ],
+  })
+  tipo!: string;
   @ApiProperty({ enum: ['pendiente', 'procesando', 'lista', 'fallida'] }) estado!: string;
   @ApiProperty({ nullable: true, type: Number }) filas!: number | null;
   @ApiProperty({ description: 'Más de 5,000 filas: llega por correo (RN-CER-09).' })
