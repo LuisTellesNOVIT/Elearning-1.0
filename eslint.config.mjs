@@ -49,15 +49,20 @@ export default tseslint.config(
     files: ['**/*.{js,mjs,cjs}'],
     ...tseslint.configs.disableTypeChecked,
   },
-  // Reglas de Next.js (Core Web Vitals) solo para la web.
+  // Reglas de Next.js (Core Web Vitals, React, hooks y jsx-a11y) para la web y los componentes.
   ...nextVitals.map((config) => ({
     ...config,
-    files: ['apps/web/**/*.{ts,tsx,js,jsx}'],
+    files: ['apps/web/**/*.{ts,tsx,js,jsx}', 'packages/ui/**/*.{ts,tsx}'],
     settings: { ...config.settings, next: { rootDir: `${import.meta.dirname}/apps/web/` } },
   })),
   {
-    files: ['apps/web/**/*.{ts,tsx}'],
+    files: ['apps/web/**/*.{ts,tsx}', 'packages/ui/**/*.{ts,tsx}'],
     languageOptions: { globals: { ...globals.browser } },
+  },
+  {
+    // @novit/ui no depende de Next.js: sus logos usan <img> con ancho y alto reservados.
+    files: ['packages/ui/**/*.{ts,tsx}'],
+    rules: { '@next/next/no-img-element': 'off' },
   },
   prettier,
 );

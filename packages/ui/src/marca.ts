@@ -1,38 +1,158 @@
 /**
- * Tokens de la marca FeSeguros tomados del prototipo «NOVIT Learning».
- * Mínimo para la base técnica; el sistema de componentes se construye en el issue #56.
+ * Marca FeSeguros del portal «Escuela de Prevención» (T-09, #56).
+ *
+ * RN-ORG-07: la marca del portal (logo, colores y nombre) la define la aseguradora. La empresa
+ * solo aporta su logo, que se muestra junto al de la aseguradora, y su nombre visible
+ * (`empresa.nombre_portal`); no puede cambiar los colores ni el logo de la aseguradora.
+ *
+ * Los colores salen del prototipo «NOVIT Learning». Los tonos de texto y de borde de control se
+ * eligieron para cumplir el contraste de WCAG 2.1 AA (ver `contraste` y sus pruebas).
  */
 export const marca = {
   nombrePortal: 'Escuela de Prevención',
+  operador: 'NOVIT Learning',
   colores: {
+    /** Azul FeSeguros: botones, barras y acentos. Con texto blanco da 4.63:1. */
     primario: '#287DA1',
+    /** Hover de botones, enlaces y texto de la opción activa del menú (6.70:1 sobre blanco). */
     primarioOscuro: '#1F6283',
     texto: '#1B3A4B',
     textoSecundario: '#5A7184',
+    /** Bordes decorativos (tarjetas, separadores). No sirve para límites de controles. */
     borde: '#E4EAF2',
+    /** Borde de campos y casillas: 3.34:1 sobre blanco (WCAG 1.4.11, mínimo 3:1). */
+    bordeControl: '#7A8FA3',
+    superficie: '#FFFFFF',
     fondo: '#F6F8FB',
     fondoResaltado: '#E6F3FB',
+    /** Verde de barras completas. Solo para elementos no textuales (3.12:1). */
     exito: '#16A673',
+    exitoTexto: '#0E7A56',
+    exitoFondo: '#E3F6EF',
+    advertenciaTexto: '#B45309',
+    advertenciaFondo: '#FEF3E2',
+    errorTexto: '#C03840',
+    errorFondo: '#FDEAEB',
+    /** Indicador de foco del teclado. */
+    foco: '#1F6283',
   },
   tipografia: {
-    familia: "Verdana, 'DejaVu Sans', Geneva, sans-serif",
+    familia: "'Roboto', 'Helvetica Neue', Arial, sans-serif",
   },
 } as const;
 
 export type Marca = typeof marca;
+export type ColorMarca = keyof Marca['colores'];
 
-/** Variables CSS de la marca, para inyectarlas en `:root`. */
-export function variablesCss(m: Marca = marca): string {
-  const c = m.colores;
-  return [
-    `--color-primario: ${c.primario};`,
-    `--color-primario-oscuro: ${c.primarioOscuro};`,
-    `--color-texto: ${c.texto};`,
-    `--color-texto-secundario: ${c.textoSecundario};`,
-    `--color-borde: ${c.borde};`,
-    `--color-fondo: ${c.fondo};`,
-    `--color-fondo-resaltado: ${c.fondoResaltado};`,
-    `--color-exito: ${c.exito};`,
-    `--fuente-base: ${m.tipografia.familia};`,
-  ].join('\n');
+/**
+ * Datos de marca de la aseguradora, con los nombres de la tabla `aseguradora`
+ * (03-modelo-de-datos.md). Por defecto, FeSeguros.
+ */
+export interface MarcaAseguradora {
+  razon_social: string;
+  nombre_portal: string;
+  logo_url: string;
+  logo_blanco_url: string;
+  color_primario: string;
 }
+
+/** Archivos de logo de FeSeguros, servidos por la web desde `public/marca/`. */
+export const logosFeSeguros = {
+  color: '/marca/feseguros-logo.png',
+  blanco: '/marca/feseguros-logo-blanco.png',
+  /** Tamaño real de los PNG, para reservar el espacio y evitar saltos al cargar. */
+  ancho: 1153,
+  alto: 262,
+} as const;
+
+export const aseguradoraFeSeguros: MarcaAseguradora = {
+  razon_social: 'FeSeguros',
+  nombre_portal: marca.nombrePortal,
+  logo_url: logosFeSeguros.color,
+  logo_blanco_url: logosFeSeguros.blanco,
+  color_primario: marca.colores.primario,
+};
+
+/**
+ * Datos de la empresa que intervienen en la marca, con los nombres de la tabla `empresa`.
+ * A propósito no incluye colores: la empresa no los puede cambiar (RN-ORG-07).
+ */
+export interface EmpresaMarca {
+  razon_social: string;
+  nombre_portal?: string | null;
+  logo_url?: string | null;
+}
+
+/** Largo máximo de `empresa.nombre_portal` (RN-ORG-07, decisión #42). */
+export const NOMBRE_PORTAL_EMPRESA_MAX = 60;
+
+/**
+ * RN-ORG-07: nombre visible del portal de la empresa, que va como texto secundario bajo
+ * «Escuela de Prevención». Si `nombre_portal` está vacío, se usa la razón social.
+ */
+export function nombreVisibleEmpresa(empresa: EmpresaMarca): string {
+  const nombre = empresa.nombre_portal?.trim() ?? '';
+  return nombre === '' ? empresa.razon_social.trim() : nombre;
+}
+
+function aKebab(nombre: string): string {
+  return nombre.replace(/[A-Z]/g, (letra) => `-${letra.toLowerCase()}`);
+}
+
+/** Variables CSS de la marca (`--color-…` y `--fuente-base`), para inyectarlas en `:root`. */
+export function variablesCss(m: Marca = marca): string {
+  const colores = Object.entries(m.colores).map(
+    ([nombre, valor]) => `--color-${aKebab(nombre)}: ${valor};`,
+  );
+  return [...colores, `--fuente-base: ${m.tipografia.familia};`].join('\n');
+}
+
+function luminancia(hex: string): number {
+  const valor = /^#([0-9a-f]{6})$/i.exec(hex)?.[1];
+  if (valor === undefined) throw new Error(`Color no válido: ${hex}`);
+  const n = Number.parseInt(valor, 16);
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((canal) => {
+    const c = canal / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  }) as [number, number, number];
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** Relación de contraste de WCAG 2.1 entre dos colores hexadecimales (de 1 a 21). */
+export function contraste(primerPlano: string, fondo: string): number {
+  const a = luminancia(primerPlano);
+  const b = luminancia(fondo);
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
+
+/**
+ * Combinaciones de texto y fondo que usan los componentes. Todas deben llegar a 4.5:1
+ * (WCAG 1.4.3, texto normal); las pruebas lo verifican.
+ */
+export const combinacionesDeTexto: readonly (readonly [ColorMarca, ColorMarca, string])[] = [
+  ['texto', 'superficie', 'Texto sobre blanco'],
+  ['texto', 'fondo', 'Texto sobre el fondo de página'],
+  ['textoSecundario', 'superficie', 'Texto secundario sobre blanco'],
+  ['textoSecundario', 'fondo', 'Texto secundario sobre el fondo de página'],
+  ['superficie', 'primario', 'Botón primario'],
+  ['superficie', 'primarioOscuro', 'Botón primario en hover'],
+  ['superficie', 'errorTexto', 'Botón de peligro'],
+  ['primarioOscuro', 'superficie', 'Enlaces y botón secundario'],
+  ['primarioOscuro', 'fondo', 'Enlaces sobre el fondo de página'],
+  ['primarioOscuro', 'fondoResaltado', 'Opción activa del menú'],
+  ['exitoTexto', 'exitoFondo', 'Etiqueta y alerta de éxito'],
+  ['advertenciaTexto', 'advertenciaFondo', 'Etiqueta y alerta de advertencia'],
+  ['errorTexto', 'errorFondo', 'Etiqueta y alerta de error'],
+  ['errorTexto', 'superficie', 'Mensaje de error de un campo'],
+  ['primarioOscuro', 'fondoResaltado', 'Etiqueta y alerta informativa'],
+];
+
+/** Elementos no textuales (WCAG 1.4.11): deben llegar a 3:1 sobre su fondo. */
+export const combinacionesNoTextuales: readonly (readonly [ColorMarca, ColorMarca, string])[] = [
+  ['bordeControl', 'superficie', 'Borde de campos y casillas'],
+  ['bordeControl', 'fondo', 'Borde de campos sobre el fondo de página'],
+  ['foco', 'superficie', 'Indicador de foco'],
+  ['foco', 'fondo', 'Indicador de foco sobre el fondo de página'],
+  ['primario', 'superficie', 'Barra de progreso'],
+  ['exito', 'superficie', 'Barra de progreso completa'],
+];

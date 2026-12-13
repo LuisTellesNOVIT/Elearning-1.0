@@ -1,25 +1,30 @@
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
-
-html,
-body {
-  margin: 0;
-  min-width: 360px;
-  font-family: var(--fuente-base);
-  color: var(--color-texto);
-  background: var(--color-fondo);
-}
-
+/* Estilos propios de la web. La base, la marca y los componentes vienen de @novit/ui/estilos.css. */
 .contenedor {
   max-width: 960px;
   margin: 0 auto;
   padding: 24px 16px;
 }
 
-h1 {
-  color: var(--color-primario);
+.contenedor h1 {
+  color: var(--color-primario-oscuro);
   font-size: 1.5rem;
+}
+
+.vitrina {
+  display: grid;
+  gap: 20px;
+  max-width: 1100px;
+}
+
+.vitrina__fila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+.vitrina__formulario {
+  display: grid;
+  gap: 14px;
+  max-width: 420px;
 }
