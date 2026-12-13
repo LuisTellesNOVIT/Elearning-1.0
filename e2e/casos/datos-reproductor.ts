@@ -160,13 +160,16 @@ export async function crearSubtitulo(
 }
 
 /**
- * Paquete SCORM de prueba, ya procesado («listo»). Su index.html usa la API del reproductor
- * (`window.parent.API` o `API_1484_11`): «Avanzar a la mitad» guarda la ubicación y confirma
- * (Commit); «Terminar con 100» registra el puntaje 100, lo marca completado y cierra.
+ * Paquete SCORM de prueba, ya procesado («listo»). Su index.html busca la API como lo indica ADL
+ * (`API` o `API_1484_11` en su ventana y luego en las de arriba; T-19 #184: el contenido corre
+ * aislado y la API la instala en su propia ventana el entorno que inyecta la API): «Avanzar a la
+ * mitad» guarda la ubicación y confirma (Commit); «Terminar con 100» registra el puntaje 100, lo
+ * marca completado y cierra. Con `html`, el index.html es ese.
  */
 export async function crearScorm(
   empresa: string | null,
   version: '1.2' | '2004',
+  html: string = paginaScorm(version),
 ): Promise<{ recurso: string; paquete: string }> {
   const zip = await crearRecurso({
     empresa,
@@ -185,7 +188,7 @@ export async function crearScorm(
   });
   await guardarArchivo(
     `scorm/${paquete.id}/index.html`,
-    Buffer.from(paginaScorm(version)),
+    Buffer.from(html),
     'text/html; charset=utf-8',
   );
   return { recurso: zip.id, paquete: paquete.id };
@@ -193,7 +196,7 @@ export async function crearScorm(
 
 function paginaScorm(version: '1.2' | '2004'): string {
   const v12 = version === '1.2';
-  const api = v12 ? 'window.parent.API' : 'window.parent.API_1484_11';
+  const nombreApi = v12 ? 'API' : 'API_1484_11';
   const ini = v12 ? 'LMSInitialize' : 'Initialize';
   const get = v12 ? 'LMSGetValue' : 'GetValue';
   const set = v12 ? 'LMSSetValue' : 'SetValue';
@@ -212,7 +215,17 @@ function paginaScorm(version: '1.2' | '2004'): string {
 <button id="mitad" type="button">Avanzar a la mitad</button>
 <button id="terminar" type="button">Terminar con 100</button>
 <script>
-  var api = ${api};
+  function buscarApi(w) {
+    for (var n = 0; w && n < 10; n++) {
+      try {
+        if (w.${nombreApi}) return w.${nombreApi};
+      } catch (e) {}
+      if (w.parent === w) break;
+      w = w.parent;
+    }
+    return null;
+  }
+  var api = buscarApi(window);
   api.${ini}('');
   var lugar = api.${get}('${ubicacion}');
   document.getElementById('estado').textContent = lugar ? 'Retomado en: ' + lugar : 'Inicio del paquete';

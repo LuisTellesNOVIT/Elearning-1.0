@@ -453,3 +453,31 @@ export class SesionScorm {
 }
 
 const SOLO_ESCRITURA = Symbol('solo-escritura');
+
+/**
+ * Código JavaScript de `SesionScorm` y de todo lo que usa, para el entorno que se inyecta en el
+ * contenido aislado (T-19 #184): el paquete corre en un origen opaco y no ve la ventana del
+ * reproductor, así que su `API` / `API_1484_11` vive dentro del propio contenido. Se arma con el
+ * código de este módulo (no se duplica) y `puente-scorm.test.ts` comprueba que se comporta igual.
+ * Define `SesionScorm` en el ámbito donde se evalúe.
+ */
+export function fuenteSesionScorm(): string {
+  const constantes = {
+    ESTADO_SCORM_VACIO,
+    ESTADOS_12,
+    COMPLETION_2004,
+    SUCCESS_2004,
+    EXIT_12,
+    EXIT_2004,
+    ERRORES,
+  };
+  return [
+    ...Object.entries(constantes).map(([n, v]) => `const ${n} = ${JSON.stringify(v)};`),
+    `const SOLO_ESCRITURA = Symbol('solo-escritura');`,
+    `const esDecimal = ${esDecimal.toString()};`,
+    segundosDeTiempo.toString(),
+    tiempoIso.toString(),
+    tiempo12.toString(),
+    `const SesionScorm = ${SesionScorm.toString()};`,
+  ].join('\n');
+}

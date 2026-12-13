@@ -66,7 +66,7 @@ export class ScormReproducir {
   @ApiProperty({ enum: ['1.2', '2004'] }) version: string;
   @ApiProperty({
     description:
-      'URL relativa y firmada del punto de entrada, en el mismo origen que la web (15 minutos).',
+      'URL relativa y firmada del punto de entrada (15 minutos). El contenido se entrega aislado (CSP sandbox, T-19 #184): se carga en un iframe con sandbox «allow-scripts allow-forms» y la configuración del entorno SCORM en el fragmento (#novit-scorm=…).',
   })
   url: string;
   @ApiProperty({ type: EstadoScormRespuesta, nullable: true })

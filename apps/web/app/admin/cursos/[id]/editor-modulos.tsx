@@ -15,6 +15,7 @@ import {
   TIPOS_LECCION,
   type TipoLeccion,
 } from '../api';
+import { VisorScorm } from '../../../../components/visor-scorm';
 import estilos from '../cursos.module.css';
 import type { Aviso } from './editor-curso';
 import { SelectorArchivo } from './selector-archivo';
@@ -24,6 +25,9 @@ interface Props {
   editable: boolean;
   alCambiar: (aviso: Aviso) => void;
 }
+
+/** La vista previa corre el paquete en el visor aislado del reproductor, sin guardar nada (T-19 #184). */
+const ALUMNO_VISTA_PREVIA = { id: 'vista-previa', nombre: 'Vista previa' };
 
 const mensajeDe = (e: unknown, defecto: string) =>
   e instanceof ErrorApi ? (e.campos[0]?.mensaje ?? e.message) : defecto;
@@ -285,6 +289,7 @@ function FormularioLeccion({
   const [enviando, setEnviando] = useState(false);
 
   const paquete = recurso?.paquetes_scorm[0] ?? null;
+  const [vistaPrevia, setVistaPrevia] = useState(false);
 
   // RN-CUR-10: el paquete se procesa en cola; se consulta su estado hasta que termine.
   useEffect(() => {
@@ -471,15 +476,32 @@ function FormularioLeccion({
               {paquete.error}
             </Alerta>
           ) : null}
-          {paquete?.estado === 'listo' && paquete.url_vista_previa !== null ? (
-            <a
-              href={paquete.url_vista_previa}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={estilos.enlace}
-            >
-              Vista previa del paquete
-            </a>
+          {recurso !== null &&
+          paquete?.estado === 'listo' &&
+          paquete.url_vista_previa !== null &&
+          paquete.version_scorm !== null ? (
+            <>
+              <Boton
+                variante="texto"
+                aria-expanded={vistaPrevia}
+                onClick={() => {
+                  setVistaPrevia((v) => !v);
+                }}
+              >
+                {vistaPrevia ? 'Cerrar la vista previa' : 'Vista previa del paquete'}
+              </Boton>
+              {vistaPrevia ? (
+                <VisorScorm
+                  scorm={{
+                    version: paquete.version_scorm,
+                    url: paquete.url_vista_previa,
+                    estado: null,
+                  }}
+                  titulo={recurso.nombre}
+                  alumno={ALUMNO_VISTA_PREVIA}
+                />
+              ) : null}
+            </>
           ) : null}
           <SelectorArchivo
             cursoId={curso.id}

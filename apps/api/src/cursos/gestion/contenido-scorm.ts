@@ -1,8 +1,8 @@
-import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { extname } from 'node:path';
 import { Controller, Get, HttpStatus, Inject, Param, Res } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
-import { normalizarRuta } from '@novit/reglas';
+import { codigoEntornoScorm, normalizarRuta, SANDBOX_CONTENIDO_SCORM } from '@novit/reglas';
 import type { Response } from 'express';
 import { ErrorApi } from '../../comun/error-api.js';
 import { CONFIGURACION, type Configuracion } from '../../configuracion/configuracion.js';
@@ -14,10 +14,16 @@ import {
 import { Publico } from '../../seguridad/decoradores.js';
 
 /**
- * Archivos de un paquete SCORM (RN-CUR-10, decisión #19). El contenido SCORM busca `window.API`
- * (1.2) o `API_1484_11` (2004) en la ventana que lo abre, así que se sirve desde el mismo origen que
- * el reproductor (`/v1`, en el mismo dominio de la web). Con el almacenamiento privado (Vercel Blob,
- * S3) los archivos no tienen URL pública: esta ruta los entrega.
+ * Archivos de un paquete SCORM (RN-CUR-10, decisión #19). Con el almacenamiento privado (Vercel
+ * Blob, S3) los archivos no tienen URL pública: esta ruta los entrega, bajo `/v1` (el dominio de la
+ * web).
+ *
+ * El paquete lo escribe quien sube el curso: cada respuesta lleva la CSP `sandbox` sin
+ * `allow-same-origin` (T-19 #184, hallazgo A1 de #94, RN-SEG-08), así que el contenido corre en un
+ * origen opaco, abierto en el reproductor o como página suelta: no lee cookies ni llama a `/v1` con
+ * la sesión de quien lo abre. Como ya no alcanza `window.parent.API`, cada página HTML lleva al
+ * inicio el entorno SCORM (`codigoEntornoScorm`, en `@novit/reglas`), que habla con el reproductor
+ * por `postMessage`.
  *
  * La firma va en la ruta (no en la consulta) para que los enlaces relativos del paquete
  * (`img/logo.png`, `../css/estilo.css`) la conserven. Vence a los 15 minutos, como toda URL firmada
@@ -71,6 +77,40 @@ const TIPOS: Readonly<Record<string, string>> = {
   '.swf': 'application/x-shockwave-flash',
 };
 
+/** Ruta del entorno SCORM que se inyecta en cada página HTML del paquete. */
+export const ARCHIVO_ENTORNO_SCORM = 'entorno.js';
+
+const CODIGO_ENTORNO = codigoEntornoScorm();
+/** La versión en la URL renueva la caché al cambiar el entorno. */
+const SRC_ENTORNO = `/v1/${RUTA_CONTENIDO_SCORM}/${ARCHIVO_ENTORNO_SCORM}?v=${createHash('sha256')
+  .update(CODIGO_ENTORNO)
+  .digest('hex')
+  .slice(0, 12)}`;
+
+/** Cabecera CSP de todo archivo del paquete: aislado y solo dentro de la web. */
+export function cspContenidoScorm(webOrigen: string): string {
+  return `sandbox ${SANDBOX_CONTENIDO_SCORM}; frame-ancestors 'self' ${webOrigen}`;
+}
+
+const esHtml = (ruta: string) => /\.html?$/i.test(ruta);
+
+/**
+ * Agrega `<script src>` del entorno SCORM al inicio de una página: tras `<head>`, o tras `<html>`,
+ * o tras el `<!doctype>`, o al principio. Trabaja byte a byte (latin1), así no altera la
+ * codificación de la página.
+ */
+export function inyectarEntornoScorm(html: Uint8Array, src = SRC_ENTORNO): Buffer {
+  const texto = Buffer.from(html).toString('latin1');
+  const etiqueta = `<script src="${src}"></script>`;
+  const sinComentarios = texto.replace(/<!--[\s\S]*?-->/g, (c) => ' '.repeat(c.length));
+  const ancla =
+    /<head(?:\s[^>]*)?>/i.exec(sinComentarios) ??
+    /<html(?:\s[^>]*)?>/i.exec(sinComentarios) ??
+    /^\s*<!doctype[^>]*>/i.exec(sinComentarios);
+  const i = ancla === null ? 0 : ancla.index + ancla[0].length;
+  return Buffer.from(texto.slice(0, i) + etiqueta + texto.slice(i), 'latin1');
+}
+
 export function tipoDeArchivo(ruta: string): string {
   return TIPOS[extname(ruta).toLowerCase()] ?? 'application/octet-stream';
 }
@@ -113,7 +153,11 @@ export function crearFirmaContenidoScorm(config: Configuracion): FirmaContenidoS
 const vencido = () =>
   new ErrorApi('ENLACE_VENCIDO', 'El enlace del contenido venció o no es válido.', HttpStatus.GONE);
 
-/** Público: la firma de la ruta es la autorización (como las URL firmadas del almacenamiento). */
+/**
+ * Público: la firma de la ruta es la autorización (como las URL firmadas del almacenamiento). Los
+ * archivos admiten CORS sin credenciales (`*`): los pide el propio contenido desde su origen opaco
+ * (módulos, fuentes, `fetch` de sus JSON), y la firma ya es pública para quien tiene la URL.
+ */
 @ApiExcludeController()
 @Publico()
 @Controller(RUTA_CONTENIDO_SCORM)
@@ -123,6 +167,16 @@ export class ContenidoScormController {
     @Inject(ALMACEN_ARCHIVOS) private readonly almacen: AlmacenArchivos,
     @Inject(CONFIGURACION) private readonly config: Configuracion,
   ) {}
+
+  /** Entorno SCORM del contenido aislado: igual para todos, sin datos de nadie. */
+  @Get(ARCHIVO_ENTORNO_SCORM)
+  entorno(@Res() res: Response): void {
+    res.setHeader('Content-Type', 'text/javascript; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=86400, immutable');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    res.send(CODIGO_ENTORNO);
+  }
 
   @Get(':paquete/:expira/:firma/*ruta')
   async entregar(
@@ -148,8 +202,13 @@ export class ContenidoScormController {
     res.setHeader('Content-Type', tipoDeArchivo(camino));
     res.setHeader('Cache-Control', 'private, max-age=300');
     res.setHeader('X-Content-Type-Options', 'nosniff');
-    // Solo dentro del reproductor de la propia web (mismo origen).
-    res.setHeader('Content-Security-Policy', `frame-ancestors 'self' ${this.config.WEB_ORIGEN}`);
-    res.send(contenido);
+    // Aislado (origen opaco) y solo dentro de la propia web. Va en todo archivo, no solo en el HTML:
+    // un SVG o un XML abierto como página también puede ejecutar código.
+    res.setHeader('Content-Security-Policy', cspContenidoScorm(this.config.WEB_ORIGEN));
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.removeHeader('Access-Control-Allow-Credentials');
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    res.send(esHtml(camino) ? inyectarEntornoScorm(contenido) : contenido);
   }
 }
