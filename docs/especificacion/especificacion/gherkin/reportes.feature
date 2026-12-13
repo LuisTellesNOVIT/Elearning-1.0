@@ -46,3 +46,65 @@ Característica: Reportes
     Y Mientras cursa, sigue en 100 %
     Y Al vencer baja a 50 %, sobre 2 y no sobre 3
     Y Al aprobar vuelve a 100 %
+
+  @CP-REP-06 @alta
+  Escenario: Tablero según el alcance
+    Dado la admin de Empresa Andina, la supervisora de Planta Lima, el admin de FeSeguros y un trabajador
+    Cuando Cada uno llama a GET /v1/tablero
+    Y El admin de FeSeguros lo pide con el empresa_id de una empresa de otra aseguradora
+    Entonces La admin ve los indicadores de toda su empresa y el avance de sus 4 sedes
+    Y La supervisora ve los de Planta Lima
+    Y El admin de FeSeguros ve el consolidado de sus empresas
+    Y El trabajador recibe 403 SIN_PERMISO
+    Y La empresa de otra aseguradora responde 404 NO_ENCONTRADO
+
+  @CP-REP-07 @media
+  Escenario: «⬇ PDF» del Tablero abre el reporte de avance
+    Dado la admin de Empresa Andina en el Tablero
+    Cuando Pulsa «⬇ PDF»
+    Entonces Se abre el reporte de avance de Empresa Andina con la marca FeSeguros
+    Y Su cumplimiento coincide con el del Tablero
+    Y Se puede guardar con Imprimir → Guardar como PDF
+    Y La pantalla funciona en 360 px de ancho
+
+  @CP-REP-08 @alta
+  Escenario: Contenido del reporte de avance
+    Dado la semilla de Empresa Andina
+    Cuando La admin abre el reporte de avance
+    Entonces Muestra la razón social, el RUC 20512345671, el periodo y la fecha de emisión
+    Y Muestra cumplimiento general, trabajadores al día «X de N», con cursos vencidos, certificados por vencer, horas de capacitación, nota promedio, cursos activos y certificados vigentes
+    Y No muestra «vs mes anterior»
+    Y Trae cumplimiento por área, ranking de las 4 sedes, los 5 cursos críticos y los 10 trabajadores con menor cumplimiento
+    Y El pie dice «Plataforma operada por NOVIT Learning»
+    Y Cada cifra de cumplimiento coincide con GET /v1/tablero
+
+  @CP-REP-09 @media
+  Escenario: Excel del reporte de avance
+    Dado la semilla de Empresa Andina
+    Cuando La admin pulsa «⬇ Excel» en Reportes (POST /v1/reportes/avance/excel)
+    Y Consulta la exportación hasta que esté lista
+    Entonces El archivo tiene las hojas «Indicadores» y «Trabajadores»
+    Y «Trabajadores» trae los 48 trabajadores, con su avance, por vencer, nota promedio y estado (Al día, Atrasado o Vencido)
+    Y El enlace de descarga vence a las 24 horas
+
+  @CP-REP-10 @media
+  Escenario: Reporte programado por WhatsApp solo a quien aceptó
+    Dado la integración de WhatsApp conectada, Norma con acepta_whatsapp = true y otro trabajador con acepta_whatsapp = false
+    Cuando La admin programa el reporte semanal por WhatsApp al celular de Norma
+    Y Programa otro al celular del otro trabajador
+    Y Programa uno de tipo calificaciones por correo
+    Y Desactivan la integración de WhatsApp y programa otro por WhatsApp
+    Entonces El primero se guarda para el próximo lunes a las 08:00, hora de Lima
+    Y El segundo responde 422 con «{celular} no aceptó recibir WhatsApp de la plataforma.»
+    Y El de calificaciones responde 422 «Por ahora solo se programa el reporte de avance.»
+    Y Con la integración desactivada responde 409 «WhatsApp no está activo en la plataforma.»
+
+  @CP-REP-11 @alta
+  Escenario: Quién ve y quién exporta el reporte de avance
+    Dado un trabajador, la supervisora de Planta Lima, la admin de Empresa Andina y el admin de FeSeguros
+    Cuando Cada uno llama a GET /v1/reportes/avance
+    Y Cada uno pide el Excel (POST /v1/reportes/avance/excel)
+    Y La supervisora pide programar un envío
+    Entonces El trabajador recibe 403 en todo
+    Y La supervisora ve el reporte de Planta Lima, y el Excel y la programación le responden 403
+    Y La admin y el admin de FeSeguros (con empresa_id) ven el reporte y generan el Excel
