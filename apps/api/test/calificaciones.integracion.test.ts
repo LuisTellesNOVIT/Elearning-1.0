@@ -17,6 +17,7 @@ import type { ColasMemoria } from '../src/infraestructura/colas/colas-memoria.js
 import { SERVICIO_COLAS } from '../src/infraestructura/colas/servicio-colas.js';
 import type { CorreoLocal } from '../src/infraestructura/correo/correo-local.js';
 import { SERVICIO_CORREO } from '../src/infraestructura/correo/servicio-correo.js';
+import { RELOJ_NOTIFICACIONES } from '../src/notificaciones/notificaciones.service.js';
 import { crearCategoria, crearCurso, type CursoCreado } from './cursos-apoyo.js';
 import { crearEscenario, type Escenario } from './escenario.js';
 import { CABECERA_USUARIO_PRUEBA, configuracionDePrueba, tokenDesdeBase } from './utilidades.js';
@@ -138,9 +139,14 @@ describe('HU-A06 · Calificaciones (#72)', () => {
       DATABASE_URL: url,
       WEB_ORIGEN: 'https://web.prueba.pe',
     });
+    // RN-NOT-02: el aviso de la exportación grande (CP-CAL-06) sale de día; el reloj fija las 10:00
+    // de Lima para que la prueba no dependa de la hora en que corre.
     const modulo = await Test.createTestingModule({
       imports: [AppModule.registrar(config)],
-    }).compile();
+    })
+      .overrideProvider(RELOJ_NOTIFICACIONES)
+      .useValue({ ahora: () => new Date(`${hoyIso()}T15:00:00Z`) })
+      .compile();
     app = modulo.createNestApplication<NestExpressApplication>();
     tokenDesdeBase(app, bd);
     configurarAplicacion(app, config);
@@ -899,7 +905,19 @@ describe('HU-A06 · Calificaciones (#72)', () => {
       expect(nuevos).toHaveLength(1);
       expect(nuevos[0]?.para).toEqual([e.correo('ana.torres')]);
       expect(nuevos[0]?.texto).toContain(`https://web.prueba.pe/exportaciones/${creada.id}`);
+      expect(nuevos[0]?.asunto).toBe('Tu exportación está lista');
       expect(nuevos[0]?.texto).toContain('vence en 24 horas');
+      // T-24 (#193): queda en la bitácora de envíos y en la campana.
+      const envio = await bd.envioMensaje.findFirstOrThrow({
+        where: { usuario_id: e.usuarios.adminFeSeguros, plantilla: { clave: 'exportacion_lista' } },
+        orderBy: { creado_en: 'desc' },
+      });
+      expect(envio.estado).toBe('enviado');
+      const campana = await bd.notificacion.findFirstOrThrow({
+        where: { usuario_id: e.usuarios.adminFeSeguros, tipo: 'exportacion' },
+        orderBy: { creado_en: 'desc' },
+      });
+      expect(campana.enlace).toBe(`/exportaciones/${creada.id}`);
       const lista = await bd.exportacion.findUniqueOrThrow({ where: { id: creada.id } });
       expect(lista.estado).toBe('lista');
       const horas = (lista.expira_en.getTime() - lista.creado_en.getTime()) / HORA;

@@ -339,7 +339,6 @@ export class ExportacionesService implements OnModuleInit {
           usuarioId: actual.usuario_id,
           tipo: actual.tipo,
           filas: filas.length,
-          expiraEn: actual.expira_en,
         });
       }
       await this.bd.conContexto(contexto, (tx) =>

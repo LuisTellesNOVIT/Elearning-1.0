@@ -457,24 +457,56 @@ Entonces(exacto('Mensaje «Te enviaremos el archivo por correo»'), async ({ pag
   });
 });
 
+/** RN-NOT-02: de 21:00 a 07:00 de Lima los avisos esperan a las 07:00 en la cola (T-24, #193). */
+function esDeNocheEnLima(): boolean {
+  const hora = Number(
+    new Intl.DateTimeFormat('es-PE', {
+      timeZone: 'America/Lima',
+      hour: '2-digit',
+      hourCycle: 'h23',
+    }).format(new Date()),
+  );
+  return hora >= 21 || hora < 7;
+}
+
 Entonces(exacto('Correo con enlace que vence en 24 h'), async ({ mundo }) => {
   const andina = exigir(estado(mundo).andina, 'la empresa');
   const { email } = credencialesDe(andina.maria);
+  // El aviso queda en la campana con el enlace a la exportación, y el correo en la bitácora.
   await expect
     .poll(
       async () =>
-        (await correosPara(email)).filter(
-          (c) => c.asunto === 'Tu exportación de calificaciones está lista',
-        ).length,
+        (
+          await bd().notificacion.findFirst({
+            where: { usuario_id: andina.maria, tipo: 'exportacion' },
+            select: { enlace: true },
+          })
+        )?.enlace ?? '',
       { timeout: 120_000 },
     )
-    .toBe(1);
-  const [correo] = (await correosPara(email)).filter(
-    (c) => c.asunto === 'Tu exportación de calificaciones está lista',
-  );
-  const texto = exigir(correo, 'el correo').texto;
-  expect(texto).toMatch(/\/exportaciones\/[0-9a-f-]{36}/);
-  expect(texto).toContain('vence en 24 horas');
+    .toMatch(/^\/exportaciones\/[0-9a-f-]{36}$/);
+  const envio = await bd().envioMensaje.findFirstOrThrow({
+    where: { usuario_id: andina.maria, plantilla: { clave: 'exportacion_lista' } },
+    select: { estado: true },
+  });
+  if (esDeNocheEnLima()) {
+    // De noche el correo espera a las 07:00 (RN-NOT-02): queda en cola.
+    expect(['en_cola', 'enviado']).toContain(envio.estado);
+  } else {
+    await expect
+      .poll(
+        async () =>
+          (await correosPara(email)).filter((c) => c.asunto === 'Tu exportación está lista').length,
+        { timeout: 120_000 },
+      )
+      .toBe(1);
+    const [correo] = (await correosPara(email)).filter(
+      (c) => c.asunto === 'Tu exportación está lista',
+    );
+    const texto = exigir(correo, 'el correo').texto;
+    expect(texto).toMatch(/\/exportaciones\/[0-9a-f-]{36}/);
+    expect(texto).toContain('vence en 24 horas');
+  }
   // Las 5,040 filas no se quedan en la base: los consolidados de otros escenarios las leerían.
   await bd().matricula.deleteMany({ where: { empresa_id: andina.empresa } });
   await bd().usuario.deleteMany({ where: { empresa_id: andina.empresa, email: null } });
