@@ -18,7 +18,7 @@ import {
   crearUsuario,
   credencialesDe,
 } from '../datos.js';
-import { api, iniciarSesionEnNavegador, tokenDe } from '../datos-acceso.js';
+import { api, iniciarSesionEnNavegador, type RespuestaApi, tokenDe } from '../datos-acceso.js';
 import { crearCategoria, crearCurso } from '../datos-cursos.js';
 import {
   enviar,
@@ -87,6 +87,8 @@ interface Estado {
   cursos?: number;
   archivo?: Buffer;
   nombre?: string;
+  alcances?: Alcances;
+  cursoId?: string;
 }
 
 const estado = (mundo: Mundo): Estado => mundo;
@@ -590,4 +592,267 @@ Entonces(exacto('La matrícula del primero sigue en completado'), async ({ mundo
     select: { estado: true },
   });
   expect(m.estado).toBe('completado');
+});
+
+// ── CP-CAL-08 · Calificaciones según el alcance (RN-SEG-08; P-99, P-107) ──────
+
+interface Alcances {
+  admin: string;
+  supervisora: string;
+  feseguros: string;
+  trabajador: string;
+  otra: string;
+  respuestas: Record<string, { lista: RespuestaApi; resumen: RespuestaApi }>;
+  exportaSupervisora?: RespuestaApi;
+  sinEmpresa?: RespuestaApi;
+  conEmpresa?: RespuestaApi;
+}
+
+const alcances = (mundo: Mundo): Alcances => exigir(estado(mundo).alcances, 'las cuentas');
+
+Dado(
+  exacto(
+    'la admin de Empresa Andina, la supervisora de Planta Lima, el admin de FeSeguros, un trabajador y el admin de otra empresa',
+  ),
+  async ({ mundo }) => {
+    const admin = await adminDeLaSemilla(mundo);
+    const empresa = exigir(estado(mundo).empresa, 'la empresa');
+    const { aseguradora_id } = await bd().empresa.findUniqueOrThrow({ where: { id: empresa } });
+    const lima = await bd().sede.findFirstOrThrow({
+      where: { empresa_id: empresa, nombre: 'Planta Lima' },
+      select: { id: true },
+    });
+    const cuenta = (nombres: string, paterno: string, roles: { clave: string; sede?: string }[]) =>
+      crearUsuario(empresa, {
+        nombres,
+        paterno,
+        sede: roles.some((r) => r.clave === 'supervisor') ? lima.id : null,
+        email: correoUnico(nombres.toLowerCase()),
+        verificado: true,
+        clave: CLAVE_E2E,
+        roles,
+      });
+    const supervisora = await cuenta('Carla', 'Núñez', [{ clave: 'supervisor', sede: lima.id }]);
+    // Sin matrículas: no cambia las 247 calificaciones de la semilla.
+    const trabajador = await cuenta('Hugo', 'Llanos', [{ clave: 'trabajador' }]);
+    // Admin de la aseguradora: cuenta sin empresa (decisión #58).
+    const feseguros = await cuenta('Valeria', 'Rojas', [{ clave: 'admin_aseguradora' }]);
+    await bd().usuario.update({
+      where: { id: feseguros },
+      data: { empresa_id: null, sede_id: null, aseguradora_id },
+    });
+    const otra = (await crearAndina()).maria;
+    estado(mundo).alcances = { admin, supervisora, feseguros, trabajador, otra, respuestas: {} };
+  },
+);
+
+Cuando(
+  exacto('Cada uno llama a GET /v1/calificaciones y a GET /v1/calificaciones/resumen'),
+  async ({ mundo }) => {
+    const a = alcances(mundo);
+    for (const usuario of [a.admin, a.supervisora, a.feseguros, a.trabajador, a.otra]) {
+      const token = await tokenDe(usuario);
+      a.respuestas[usuario] = {
+        lista: await api('GET', '/calificaciones?vista=detalle', { token }),
+        resumen: await api('GET', '/calificaciones/resumen', { token }),
+      };
+    }
+  },
+);
+
+Cuando(
+  exacto('La supervisora pide exportar (POST /v1/calificaciones/exportaciones)'),
+  async ({ mundo }) => {
+    const a = alcances(mundo);
+    a.exportaSupervisora = await api('POST', '/calificaciones/exportaciones', {
+      token: await tokenDe(a.supervisora),
+      cuerpo: { tipo: 'calificaciones_xlsx' },
+      cabeceras: { 'Idempotency-Key': randomUUID() },
+    });
+  },
+);
+
+Cuando(
+  exacto('El admin de FeSeguros exporta sin empresa_id y luego con la de Empresa Andina'),
+  async ({ mundo }) => {
+    const a = alcances(mundo);
+    const token = await tokenDe(a.feseguros);
+    a.sinEmpresa = await api('POST', '/calificaciones/exportaciones', {
+      token,
+      cuerpo: { tipo: 'calificaciones_xlsx' },
+      cabeceras: { 'Idempotency-Key': randomUUID() },
+    });
+    a.conEmpresa = await api('POST', '/calificaciones/exportaciones', {
+      token,
+      cuerpo: { tipo: 'calificaciones_xlsx', empresa_id: estado(mundo).empresa },
+      cabeceras: { 'Idempotency-Key': randomUUID() },
+    });
+  },
+);
+
+const respuestasDe = (mundo: Mundo, usuario: string) =>
+  exigir(alcances(mundo).respuestas[usuario], 'la respuesta');
+
+interface FilaApi {
+  empresa: { id: string };
+  usuario: { sede: { nombre: string } | null };
+}
+
+Entonces(exacto('La admin ve las 247 filas de su empresa'), ({ mundo }) => {
+  const { lista, resumen } = respuestasDe(mundo, alcances(mundo).admin);
+  expect(lista.estado).toBe(200);
+  expect(lista.cuerpo.total).toBe(247);
+  expect(resumen.cuerpo.filas_total).toBe(247);
+});
+
+Entonces(
+  exacto('La supervisora ve solo las filas de Planta Lima, y su exportación responde 403'),
+  async ({ mundo }) => {
+    const a = alcances(mundo);
+    const { lista, resumen } = respuestasDe(mundo, a.supervisora);
+    expect(lista.estado).toBe(200);
+    const enLima = await bd().matricula.groupBy({
+      by: ['usuario_id', 'curso_id'],
+      where: {
+        empresa_id: estado(mundo).empresa,
+        estado: { not: 'cerrado' },
+        usuario: { eliminado_en: null, sede: { nombre: 'Planta Lima' } },
+      },
+    });
+    expect(lista.cuerpo.total).toBe(enLima.length);
+    expect(resumen.cuerpo.filas_total).toBe(enLima.length);
+    const filas = lista.cuerpo.datos as FilaApi[];
+    expect(filas.every((f) => f.usuario.sede?.nombre === 'Planta Lima')).toBe(true);
+    expect(exigir(a.exportaSupervisora, 'la exportación').estado).toBe(403);
+  },
+);
+
+Entonces(
+  exacto(
+    'El admin de FeSeguros ve sus empresas; sin empresa_id la exportación responde 422 «Elige la empresa.» y con ella se genera',
+  ),
+  async ({ mundo }) => {
+    const a = alcances(mundo);
+    const { lista } = respuestasDe(mundo, a.feseguros);
+    expect(lista.estado).toBe(200);
+    const empresa = exigir(estado(mundo).empresa, 'la empresa');
+    const { aseguradora_id } = await bd().empresa.findUniqueOrThrow({ where: { id: empresa } });
+    const suyas = new Set(
+      (await bd().empresa.findMany({ where: { aseguradora_id }, select: { id: true } })).map(
+        (e) => e.id,
+      ),
+    );
+    expect(lista.cuerpo.total).toBeGreaterThanOrEqual(247);
+    for (const f of lista.cuerpo.datos as FilaApi[]) expect(suyas.has(f.empresa.id)).toBe(true);
+    const sin = exigir(a.sinEmpresa, 'la exportación sin empresa');
+    expect(sin.estado).toBe(422);
+    expect(sin.cuerpo.error).toMatchObject({
+      fields: [{ campo: 'empresa_id', mensaje: 'Elige la empresa.' }],
+    });
+    const con = exigir(a.conEmpresa, 'la exportación con empresa');
+    expect(con.estado, JSON.stringify(con.cuerpo)).toBe(202);
+    expect(con.cuerpo.filas).toBe(247);
+  },
+);
+
+Entonces(exacto('El trabajador recibe 403 SIN_PERMISO'), ({ mundo }) => {
+  const { lista, resumen } = respuestasDe(mundo, alcances(mundo).trabajador);
+  for (const r of [lista, resumen]) {
+    expect(r.estado).toBe(403);
+    expect((r.cuerpo.error as { codigo: string }).codigo).toBe('SIN_PERMISO');
+  }
+});
+
+Entonces(
+  exacto('El admin de la otra empresa no ve ninguna fila de Empresa Andina'),
+  async ({ mundo }) => {
+    const a = alcances(mundo);
+    const { lista, resumen } = respuestasDe(mundo, a.otra);
+    expect(lista.estado).toBe(200);
+    expect(lista.cuerpo.total).toBe(0);
+    expect(resumen.cuerpo.filas_total).toBe(0);
+    const pedida = await api(
+      'GET',
+      `/calificaciones?empresa_id=${exigir(estado(mundo).empresa, 'la empresa')}`,
+      { token: await tokenDe(a.otra) },
+    );
+    expect(pedida.estado).toBe(404);
+  },
+);
+
+// ── CP-CAL-10 · Indicadores con notas decimales y nota mínima propia (P-107) ──
+
+Dado(
+  exacto(
+    'cuatro filas con nota 10.5, 13.9, 14.0 y 17.0, todas con nota mínima 14.0, y una quinta con nota 15.0 y nota mínima 16.0',
+  ),
+  async ({ mundo }) => {
+    const andina = await crearAndina();
+    estado(mundo).andina = andina;
+    const categoria = await crearCategoria(`Notas ${correoUnico('c').slice(0, 8)}`);
+    const curso = await crearCurso({
+      titulo: 'Trabajos en altura',
+      categoria: categoria.id,
+      empresa: andina.empresa,
+      lecciones: 1,
+    });
+    estado(mundo).cursoId = curso.id;
+    const filas: [number, number][] = [
+      [10.5, 14],
+      [13.9, 14],
+      [14.0, 14],
+      [17.0, 14],
+      [15.0, 16],
+    ];
+    for (const [k, [nota, minima]] of filas.entries()) {
+      const usuario = await trabajadorDe(andina.empresa, 'Trabajador', `Nota ${k + 1}`);
+      await bd().matricula.create({
+        data: {
+          empresa_id: andina.empresa,
+          usuario_id: usuario,
+          curso_id: curso.id,
+          origen: 'admin',
+          estado: 'completado',
+          avance_pct: 100,
+          nota_final: nota,
+          nota_minima: minima,
+          intentos_usados: 1,
+          version_curso: 1,
+        },
+      });
+    }
+  },
+);
+
+Cuando(exacto('La admin abre Calificaciones filtrada por esas filas'), async ({ page, mundo }) => {
+  await abrir(page, exigir(estado(mundo).andina, 'la empresa').maria);
+  await page
+    .getByLabel('Curso', { exact: true })
+    .selectOption(exigir(estado(mundo).cursoId, 'el curso'));
+  await expect(page.getByRole('button', { name: 'Limpiar filtros' })).toBeVisible();
+});
+
+Entonces(
+  exacto('La distribución cuenta 1 en 0–10, 1 en 11–13, 2 en 14–16 y 1 en 17–20'),
+  async ({ page }) => {
+    const barras = page
+      .getByRole('region', { name: 'Distribución de notas' })
+      .getByRole('listitem');
+    for (const texto of ['0–10: 1', '11–13: 1', '14–16: 2', '17–20: 1']) {
+      await expect(barras.and(page.getByLabel(texto, { exact: true }))).toHaveCount(1);
+    }
+  },
+);
+
+const kpi = (page: Page, titulo: string) =>
+  page.getByRole('list', { name: 'Indicadores' }).getByRole('listitem').filter({ hasText: titulo });
+
+Entonces(exacto('La aprobación es 40 % (2 de 5)'), async ({ page }) => {
+  await expect(kpi(page, 'Aprobación').locator('strong')).toHaveText('40%');
+  await expect(kpi(page, 'Aprobación')).toContainText('2 de 5 aprobaron');
+});
+
+Entonces(exacto('El promedio general es 14.1'), async ({ page }) => {
+  await expect(kpi(page, 'Promedio general').locator('strong')).toHaveText('14.1');
+  await expect(kpi(page, 'Promedio general')).toContainText('de 20 · 5 evaluaciones');
 });

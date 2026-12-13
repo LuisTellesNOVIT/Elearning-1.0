@@ -7,8 +7,8 @@ import { crearCategoria, crearCurso, crearMatricula } from '../casos/datos-curso
 
 // HU-A06 · Calificaciones (#72), en escritorio y en 360 px, sin desborde horizontal y con contraste
 // AA. También la parte «Requieren acción» de CP-CER-02 (el escenario entero espera al job de
-// vencimiento de HU-T08) y CP-CAL-08 y CP-CAL-09, aprobados en P-108 (#206); llevan su etiqueta
-// @CP- aquí hasta que lleguen al .feature (#234).
+// vencimiento de HU-T08), CP-CAL-08 en pantalla y CP-CAL-09 con datos propios (su escenario del
+// .feature usa la semilla y queda pendiente: ver casos/activos.ts).
 test.describe('Calificaciones (HU-A06 #72)', () => {
   test.skip(!process.env.DATABASE_URL, 'Necesita DATABASE_URL con la base de pruebas.');
 

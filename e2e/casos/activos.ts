@@ -107,8 +107,9 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-REP-05',
   // HU-A06 · Calificaciones (#72). La parte «Requieren acción» de CP-CER-02 se prueba en
   // pruebas/calificaciones.spec.ts y en la integración; el escenario entero espera al job de
-  // vencimiento (HU-T08). CP-CAL-08 a 10 (aprobados en P-108, #206) se activan cuando lleguen al
-  // .feature (#234); hasta entonces CP-CAL-08 y 09 llevan su etiqueta en pruebas/calificaciones.spec.ts.
+  // vencimiento (HU-T08). CP-CAL-09 se prueba con datos propios en la integración y en
+  // pruebas/calificaciones.spec.ts (@CP-CAL-09): su escenario cambia a David Pari de la semilla, que
+  // leen en paralelo CP-CAL-01 a 05, y queda pendiente.
   'CP-CAL-01',
   'CP-CAL-02',
   'CP-CAL-03',
@@ -116,5 +117,7 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-CAL-05',
   'CP-CAL-06',
   'CP-CAL-07',
+  'CP-CAL-08',
+  'CP-CAL-10',
   'CP-EVA-05',
 ];
