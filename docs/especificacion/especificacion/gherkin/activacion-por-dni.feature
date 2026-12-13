@@ -225,3 +225,109 @@ Característica: Activación por DNI
     Y Solo el DNI aprobado recibe un correo, con un enlace nuevo de 7 días
     Y El enlace de la aprobación quedó anulado: responde 410 ENLACE_VENCIDO «Este enlace venció. Pide uno nuevo desde el QR de tu empresa.»
     Y El enlace reenviado devuelve desafio_id y el nombre enmascarado, y lleva al paso del PIN
+
+  @CP-ACT-26 @crítica
+  Escenario: La búsqueda no revela datos y tiene límite
+    Dado el enlace ANDINA
+    Cuando Busca un DNI de la planilla, uno activo, uno fuera de la planilla y uno de otra empresa de FeSeguros
+    Y Hace 11 búsquedas en 10 minutos desde el mismo celular
+    Entonces Las respuestas tardan lo mismo y solo la primera trae el nombre enmascarado «JUAN A. Q. M.»
+    Y El DNI de otra empresa responde igual que uno fuera de la planilla
+    Y Ninguna respuesta trae el apellido materno ni el nombre completo
+    Y La búsqueda 11 responde 429 «Demasiados intentos. Espera unos minutos.»
+
+  @CP-ACT-27 @alta
+  Escenario: Olvidé mi PIN
+    Dado Juan Quispe activado con PIN y correo verificado, bloqueado por 5 PIN incorrectos
+    Cuando Pide «Olvidé mi PIN» con su DNI y con un DNI que no existe
+    Y Escribe el código que llegó a su correo y crea el PIN 583920
+    Y Pide un cuarto código en la misma hora
+    Entonces Las dos primeras respuestas son 202 e iguales
+    Y Solo Juan recibe un correo, y ningún WhatsApp
+    Y Con el PIN nuevo ingresa, aunque estaba bloqueado, y sus otras sesiones se cierran
+    Y El cuarto pedido responde 429
+
+  @CP-ACT-28 @media
+  Escenario: Canal de origen y aceptación de privacidad
+    Dado tres trabajadores pre_matriculados de Andina
+    Cuando El primero se activa desde /a/ANDINA?o=qr_constancia, el segundo desde /a/ANDINA?o=afiche y el tercero desde /a/ANDINA sin o=
+    Y Un cuarto intenta crear el PIN sin aceptar la política de privacidad
+    Entonces Los canales de origen quedan qr_constancia, afiche y directo
+    Y Los tres tienen la fecha y la versión de la política aceptada, y la activación queda en la auditoría
+    Y El cuarto recibe 422 «Debes aceptar la política de privacidad para continuar.»
+
+  @CP-ACT-29 @crítica
+  Escenario: El supervisor ve solo su sede en Activación
+    Dado Rosa Díaz, supervisora de Planta Lima, y trabajadores y solicitudes de Planta Lima y de Unidad Minera Sur
+    Cuando Abre Activación
+    Y Pide GET /v1/activacion/trabajadores?sede={Unidad Minera Sur}
+    Y Intenta desbloquear a un trabajador de su sede y registrar en una charla a uno de la otra sede
+    Entonces El resumen, la planilla y las solicitudes muestran solo Planta Lima
+    Y La consulta por la otra sede no trae a nadie
+    Y Desbloquear responde 403 SIN_PERMISO y el asistente de la otra sede responde 404
+
+  @CP-ACT-30 @media
+  Escenario: Desbloquear la activación de un trabajador
+    Dado Juan Quispe con la activación bloqueada por 3 apellidos incorrectos hace 5 minutos
+    Cuando María pulsa «Desbloquear» en la pestaña Trabajadores
+    Entonces Juan puede volver a escribir su segundo apellido con 3 intentos nuevos
+    Y El desbloqueo queda en la auditoría
+
+  @CP-ACT-31 @media
+  Escenario: Recordatorio y vencimiento de una solicitud
+    Dado una solicitud pendiente creada el lunes a las 10:00
+    Cuando Pasan 48 horas sin respuesta
+    Y Pasan 7 días sin respuesta
+    Entonces A las 48 horas el admin recibe un solo recordatorio por correo
+    Y A los 7 días la solicitud pasa a vencida y ya no se puede aprobar (409 TRANSICION_INVALIDA)
+    Y La persona puede enviar una solicitud nueva
+
+  @CP-ACT-32 @alta
+  Escenario: El sello se pierde después de 7 días por debajo del 80 %
+    Dado Andina con el sello otorgado y 32 de 40 (80 %)
+    Cuando Emifast envía 2 trabajadores nuevos sin activar (32 de 42, 76 %)
+    Y Corre el job de las 02:00 durante 6 días y luego un séptimo
+    Entonces Durante 6 días el sello sigue otorgado
+    Y El séptimo día pasa a perdido y el reporte de cumplimiento deja de mostrarlo
+    Y Al volver al 80 % el sello vuelve a otorgado
+
+  @CP-ACT-33 @media
+  Escenario: Seguimiento del lunes
+    Dado Andina con 31 de 40 activados y 9 pendientes
+    Cuando Corre el job del lunes a las 08:00
+    Entonces María recibe un correo desde notificaciones@novitlearning.pe con 31 de 40 (78 %) y el mensaje listo para reenviar a su equipo
+    Y No se registra ningún WhatsApp
+
+  @CP-ACT-34 @alta
+  Escenario: Registro de la charla en el reporte de cumplimiento
+    Dado una charla de capacitación «Uso de arnés», con capacitador, 2 asistentes y su lista firmada adjunta, y otra charla sin lista
+    Cuando María descarga el reporte SUNAFIL en PDF y en Excel
+    Entonces Cada charla aparece con tipo, tema, fecha, horas, capacitador, responsable y asistentes con su documento
+    Y La charla sin lista firmada aparece marcada «Sin lista firmada»
+    Y El reporte dice que el sello es un reconocimiento de FeSeguros y no una certificación de SUNAFIL
+
+  @CP-ACT-35 @crítica
+  Escenario: Cada aseguradora ve solo sus empresas
+    Dado FeSeguros con Empresa Andina y otra aseguradora con una empresa y una inclusión pendiente
+    Cuando Un admin de FeSeguros abre Activación por empresa y pide GET /v1/aseguradora/activacion
+    Y Intenta enviar a Emifast la inclusión de la otra aseguradora
+    Y Un admin_empresa de Andina pide GET /v1/aseguradora/activacion
+    Entonces El admin de FeSeguros ve solo Andina y su inclusión de la otra aseguradora responde 404
+    Y El admin_empresa recibe 403 SIN_PERMISO
+    Y El superadmin ve las dos aseguradoras
+
+  @CP-ACT-36 @media
+  Escenario: Enviar inclusiones a Emifast sin su API
+    Dado 2 inclusiones pendientes de Andina y la cotización de Emifast sin conectar
+    Cuando Un admin de FeSeguros las selecciona y pulsa «Enviar a Emifast para cotizar inclusión»
+    Entonces Descarga un Excel con RUC, póliza, documento, nombres, apellidos, cargo, sede y fecha de aprobación
+    Y Las 2 pasan a enviada_emifast con fecha y quién las envió, en la auditoría
+    Y Siguen sin contar en el % de activación hasta que lleguen en una planilla
+
+  @CP-ACT-37 @media
+  Escenario: Descartar una inclusión
+    Dado una inclusión enviada_emifast
+    Cuando Un admin de FeSeguros la descarta con el motivo «No renovará con FeSeguros»
+    Y Después Emifast envía una planilla con ese documento
+    Entonces La inclusión queda descartado con el motivo y sale de la alerta
+    Y Con la planilla pasa a incluido y el trabajador entra al %

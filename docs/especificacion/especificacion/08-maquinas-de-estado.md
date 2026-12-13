@@ -2,7 +2,7 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
-15 entidades. Cualquier transición no listada se rechaza con 409 TRANSICION_INVALIDA.
+17 entidades. Cualquier transición no listada se rechaza con 409 TRANSICION_INVALIDA.
 
 
 ## Curso · `curso.estado`
@@ -24,6 +24,26 @@ stateDiagram-v2
 | `borrador` | `publicado` | POST /cursos/{id}/publicar, si cumple RN-CUR-02 y RN-BAN-07 (decisión #157) |
 | `publicado` | `archivado` | POST /cursos/{id}/archivar (RN-CUR-04, decisión #157) |
 | `archivado` | `publicado` | POST /cursos/{id}/publicar otra vez; vuelve a validar RN-CUR-02 y RN-BAN-07 (decisión #157) |
+
+## Ruta · `ruta.estado`
+
+Ruta de aprendizaje (RN-RUT-01, RN-RUT-02, P-111 #210). Solo una ruta activa matricula; asignar una en borrador o archivada responde 409 CONFLICTO «Activa la ruta antes de asignarla.». No se borra una ruta: se archiva. Archivar no cierra las matrículas creadas.
+
+Estados: `borrador` (inicial), `activa` (ok), `archivada` (alerta)
+
+```mermaid
+stateDiagram-v2
+    [*] --> borrador
+    borrador --> activa : PATCH /rutas/{id} con estado = activa, con 1 a 30 cursos (RN-RUT-01, P-111 #210)
+    activa --> archivada : PATCH /rutas/{id} con estado = archivada: deja de matricular a quienes lleguen después y deja de verse en «Mis rutas» (P-111, #210)
+    archivada --> activa : PATCH /rutas/{id} con estado = activa: vuelve a matricular (P-111, #210)
+```
+
+| De | A | Cuándo |
+| --- | --- | --- |
+| `borrador` | `activa` | PATCH /rutas/{id} con estado = activa, con 1 a 30 cursos (RN-RUT-01, P-111 #210) |
+| `activa` | `archivada` | PATCH /rutas/{id} con estado = archivada: deja de matricular a quienes lleguen después y deja de verse en «Mis rutas» (P-111, #210) |
+| `archivada` | `activa` | PATCH /rutas/{id} con estado = activa: vuelve a matricular (P-111, #210) |
 
 ## Matrícula · `matricula.estado`
 
@@ -89,17 +109,17 @@ Estados: `vigente` (inicial), `por_vencer` (alerta), `vencido` (bad), `revocado`
 stateDiagram-v2
     [*] --> vigente
     vigente --> por_vencer : faltan ≤ alerta_vencimiento_dias de la empresa (decisión #26)
-    por_vencer --> vencido : pasa vence_en
-    vigente --> revocado : superadmin revoca
-    por_vencer --> revocado : superadmin revoca
+    por_vencer --> vencido : pasa vence_en; la matrícula que lo obtuvo pasa a vencido (job 00:05, P-103 #201)
+    vigente --> revocado : superadmin revoca con motivo; la matrícula sigue en aprobado (P-97, #195)
+    por_vencer --> revocado : superadmin revoca con motivo; la matrícula sigue en aprobado (P-97, #195)
 ```
 
 | De | A | Cuándo |
 | --- | --- | --- |
 | `vigente` | `por_vencer` | faltan ≤ alerta_vencimiento_dias de la empresa (decisión #26) |
-| `por_vencer` | `vencido` | pasa vence_en |
-| `vigente` | `revocado` | superadmin revoca |
-| `por_vencer` | `revocado` | superadmin revoca |
+| `por_vencer` | `vencido` | pasa vence_en; la matrícula que lo obtuvo pasa a vencido (job 00:05, P-103 #201) |
+| `vigente` | `revocado` | superadmin revoca con motivo; la matrícula sigue en aprobado (P-97, #195) |
+| `por_vencer` | `revocado` | superadmin revoca con motivo; la matrícula sigue en aprobado (P-97, #195) |
 
 ## Importación de banco · `importacion_banco.estado`
 
@@ -125,7 +145,7 @@ stateDiagram-v2
 
 ## Envío de encuesta · `envio_encuesta.estado`
 
-Invitación personal a responder (RN-ENC-05..07).
+Invitación personal a responder (RN-ENC-05..07). También se responde dentro de la plataforma, con GET · POST /me/encuestas/{envio_id}; si responde antes de que salga el correo o el WhatsApp, ya no se envía ni el recordatorio (P-114, #213).
 
 Estados: `programado` (inicial), `enviado` (proceso), `abierto` (proceso), `respondido` (ok), `vencido` (bad)
 
@@ -135,8 +155,11 @@ stateDiagram-v2
     programado --> enviado : se entrega correo/WhatsApp
     enviado --> abierto : abre el enlace
     abierto --> respondido : envía respuestas
+    programado --> respondido : responde dentro de la plataforma antes de que salga (P-114, #213)
+    enviado --> respondido : responde dentro de la plataforma sin abrir el enlace (P-114, #213)
     enviado --> vencido : 15 días
     abierto --> vencido : 15 días
+    programado --> vencido : pasan los días de vigencia sin que salga, por no tener canal (P-114, #213)
 ```
 
 | De | A | Cuándo |
@@ -144,8 +167,11 @@ stateDiagram-v2
 | `programado` | `enviado` | se entrega correo/WhatsApp |
 | `enviado` | `abierto` | abre el enlace |
 | `abierto` | `respondido` | envía respuestas |
+| `programado` | `respondido` | responde dentro de la plataforma antes de que salga (P-114, #213) |
+| `enviado` | `respondido` | responde dentro de la plataforma sin abrir el enlace (P-114, #213) |
 | `enviado` | `vencido` | 15 días |
 | `abierto` | `vencido` | 15 días |
+| `programado` | `vencido` | pasan los días de vigencia sin que salga, por no tener canal (P-114, #213) |
 
 ## Comunidad · `comunidad.estado`
 
@@ -272,6 +298,34 @@ stateDiagram-v2
 | `pendiente` | `rechazada` | admin rechaza |
 | `pendiente` | `vencida` | 7 días sin respuesta |
 
+## Inclusión SCTR · `solicitud_acceso.inclusion_sctr`
+
+Inclusión en la póliza SCTR de quien fue aprobado fuera de planilla (RN-ACT-11, P-120 #219). Una inclusión descartada no vuelve a pendiente.
+
+Estados: `no_aplica` (inicial), `pendiente` (proceso), `enviada_emifast` (proceso), `incluido` (ok), `descartado` (bad)
+
+```mermaid
+stateDiagram-v2
+    [*] --> no_aplica
+    no_aplica --> pendiente : se aprueba la solicitud (RN-ACT-10)
+    pendiente --> enviada_emifast : la aseguradora la envía a Emifast para cotizar: Excel mientras no haya API (P-120, #219)
+    enviada_emifast --> incluido : llega el documento en una planilla de la empresa (conciliación, P-120 #219)
+    pendiente --> incluido : llega el documento en una planilla de la empresa (conciliación, P-120 #219)
+    descartado --> incluido : llega el documento en una planilla de la empresa (conciliación, P-120 #219)
+    pendiente --> descartado : AA o SA la descarta con motivo, o el usuario se da de baja (RN-USR-06, P-120 #219)
+    enviada_emifast --> descartado : AA o SA la descarta con motivo, o el usuario se da de baja (RN-USR-06, P-120 #219)
+```
+
+| De | A | Cuándo |
+| --- | --- | --- |
+| `no_aplica` | `pendiente` | se aprueba la solicitud (RN-ACT-10) |
+| `pendiente` | `enviada_emifast` | la aseguradora la envía a Emifast para cotizar: Excel mientras no haya API (P-120, #219) |
+| `enviada_emifast` | `incluido` | llega el documento en una planilla de la empresa (conciliación, P-120 #219) |
+| `pendiente` | `incluido` | llega el documento en una planilla de la empresa (conciliación, P-120 #219) |
+| `descartado` | `incluido` | llega el documento en una planilla de la empresa (conciliación, P-120 #219) |
+| `pendiente` | `descartado` | AA o SA la descarta con motivo, o el usuario se da de baja (RN-USR-06, P-120 #219) |
+| `enviada_emifast` | `descartado` | AA o SA la descarta con motivo, o el usuario se da de baja (RN-USR-06, P-120 #219) |
+
 ## Sello de cumplimiento · `sello_cumplimiento.estado`
 
 Reconocimiento por activación ≥ 80 % (RN-ACT-13, RN-ACT-14).
@@ -302,13 +356,13 @@ Estados: `abierta` (inicial), `cerrada` (ok), `anulada` (bad)
 stateDiagram-v2
     [*] --> abierta
     abierta --> cerrada : responsable cierra con ≥ 1 asistente
-    abierta --> anulada : responsable anula
+    abierta --> anulada : responsable anula (POST /charlas/{id}/anular, supuesto 2 de P-125 #225)
 ```
 
 | De | A | Cuándo |
 | --- | --- | --- |
 | `abierta` | `cerrada` | responsable cierra con ≥ 1 asistente |
-| `abierta` | `anulada` | responsable anula |
+| `abierta` | `anulada` | responsable anula (POST /charlas/{id}/anular, supuesto 2 de P-125 #225) |
 
 ## Integración · `integracion.estado`
 
