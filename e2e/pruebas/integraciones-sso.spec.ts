@@ -2,7 +2,7 @@ import { expect, type Page, type Route, test } from '@playwright/test';
 
 /**
  * HU-A12 (#61): Admin de empresa → Integraciones (inicio de sesión único con Microsoft o Google).
- * La API se simula en el navegador porque el inicio de sesión llega con #59; las reglas de la API
+ * La API (/v1, mismo dominio) se simula en el navegador porque el inicio de sesión llega con #59; las reglas de la API
  * (RN-SEG-10, RN-SEG-08, RN-SEG-12) se prueban en apps/api. Corre en escritorio y a 360 px.
  */
 interface Conexion {
@@ -14,15 +14,6 @@ interface Conexion {
 }
 
 const ANDINA = 'e0000000-0000-4000-8000-0000000000a1';
-const ORIGEN = 'http://localhost:3000';
-
-const cors = {
-  'access-control-allow-origin': ORIGEN,
-  'access-control-allow-credentials': 'true',
-  'access-control-allow-methods': 'GET,POST,PATCH,DELETE,OPTIONS',
-  'access-control-allow-headers': 'content-type,accept',
-};
-
 /** API falsa de /v1/sso con las respuestas de 07-api-rest.md. */
 async function simularApi(page: Page, iniciales: Conexion[] = [], estadoListado = 200) {
   const conexiones = [...iniciales];
@@ -30,14 +21,13 @@ async function simularApi(page: Page, iniciales: Conexion[] = [], estadoListado 
   const responder = (route: Route, status: number, cuerpo?: unknown) =>
     route.fulfill({
       status,
-      headers: { ...cors, 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json' },
       body: cuerpo === undefined ? '' : JSON.stringify(cuerpo),
     });
 
   await page.route('**/v1/sso**', async (route) => {
     const solicitud = route.request();
     const metodo = solicitud.method();
-    if (metodo === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
     const ruta = new URL(solicitud.url()).pathname;
     const cuerpo = solicitud.postDataJSON() as Record<string, unknown> | null;
     pedidos.push({ metodo, ruta, cuerpo });

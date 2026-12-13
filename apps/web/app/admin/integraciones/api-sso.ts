@@ -1,6 +1,7 @@
 /**
- * Cliente de `/v1/sso` (HU-A12, #61). La sesión la pone el inicio de sesión (HU-T01, #59): por
- * ahora se envían las cookies de la API (`credentials: 'include'`); #59 agrega el token si lo usa.
+ * Cliente de `/v1/sso` (HU-A12, #61). La web llama a la API en el mismo dominio con rutas
+ * relativas (next.config.ts y vercel.json). La sesión la pone el inicio de sesión (HU-T01, #59):
+ * por ahora van las cookies del sitio; #59 agrega el token si lo usa.
  */
 export type ProveedorSso = 'microsoft' | 'google';
 
@@ -21,8 +22,6 @@ export interface ErrorDeApi {
 
 export type Respuesta<T> = { ok: true; datos: T } | { ok: false; error: ErrorDeApi };
 
-const URL_API = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000').replace(/\/$/, '');
-
 const SIN_CONEXION: ErrorDeApi = {
   estado: 0,
   codigo: 'SIN_CONEXION',
@@ -33,9 +32,9 @@ const SIN_CONEXION: ErrorDeApi = {
 async function pedir<T>(ruta: string, init: RequestInit = {}): Promise<Respuesta<T>> {
   let respuesta: Response;
   try {
-    respuesta = await fetch(`${URL_API}/v1${ruta}`, {
+    respuesta = await fetch(`/v1${ruta}`, {
       ...init,
-      credentials: 'include',
+      credentials: 'same-origin',
       headers: { accept: 'application/json', 'content-type': 'application/json' },
     });
   } catch {

@@ -291,9 +291,6 @@ describe('HU-A12 · Integraciones de la empresa con PostgreSQL (#61)', () => {
         dominio_permitido: DOMINIO_ANDINA,
       }).expect(201);
       const antes = await usuarios();
-      const rechazosAntes = await db.registroAuditoria.count({
-        where: { accion: 'sso.ingreso_rechazado' },
-      });
       for (const correo of [`rosa.quispe@otraempresa-${sufijo}.pe`, `nuevo@${DOMINIO_ANDINA}`]) {
         const r = await ingresarConSso(sso.servidor, 'microsoft', correo);
         expect(r.status).toBe(403);
@@ -308,17 +305,21 @@ describe('HU-A12 · Integraciones de la empresa con PostgreSQL (#61)', () => {
       expect(sso.iniciador.ingresos).toEqual([]);
       // RN-SEG-12: los intentos rechazados quedan auditados con el dominio, sin el correo.
       const rechazos = await db.registroAuditoria.findMany({
-        where: { accion: 'sso.ingreso_rechazado' },
-        orderBy: { creado_en: 'desc' },
-        take: 2,
+        where: {
+          accion: 'sso.ingreso_rechazado',
+          OR: [DOMINIO_ANDINA, `otraempresa-${sufijo}.pe`].map((dominio) => ({
+            despues: { path: ['dominio'], equals: dominio },
+          })),
+        },
       });
-      expect(
-        (await db.registroAuditoria.count({ where: { accion: 'sso.ingreso_rechazado' } })) -
-          rechazosAntes,
-      ).toBe(2);
       expect(rechazos.map((a) => a.despues)).toEqual(
-        expect.arrayContaining([{ proveedor: 'microsoft', dominio: DOMINIO_ANDINA }]),
+        expect.arrayContaining([
+          { proveedor: 'microsoft', dominio: DOMINIO_ANDINA },
+          { proveedor: 'microsoft', dominio: `otraempresa-${sufijo}.pe` },
+        ]),
       );
+      expect(rechazos).toHaveLength(2);
+      expect(rechazos.every((a) => a.usuario_id === null && a.empresa_id === null)).toBe(true);
       expect(JSON.stringify(rechazos)).not.toContain('nuevo@');
     });
 
