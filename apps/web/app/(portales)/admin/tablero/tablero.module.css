@@ -1,0 +1,196 @@
+/* Tablero (HU-A01, #71). Colores de la marca en variables (@novit/ui). */
+.pantalla {
+  display: grid;
+  gap: 18px;
+  width: 100%;
+  max-width: 1240px;
+  min-width: 0;
+}
+
+.intro {
+  margin: 0;
+  max-width: 680px;
+  font-size: 0.875rem;
+  color: var(--color-texto-secundario);
+}
+
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 18px 20px;
+  border: 1px solid var(--color-borde);
+  border-radius: 14px;
+  background: var(--color-superficie);
+}
+
+.kpiDestacado {
+  border-color: transparent;
+  background: var(--color-primario-oscuro);
+  color: #fff;
+}
+
+.kpiTitulo {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-texto-secundario);
+}
+
+.kpiValor {
+  font-size: 1.875rem;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--color-texto);
+}
+
+.kpiNota {
+  font-size: 0.75rem;
+  color: var(--color-texto-secundario);
+}
+
+.kpiDestacado .kpiTitulo,
+.kpiDestacado .kpiValor,
+.kpiDestacado .kpiNota {
+  color: #fff;
+}
+
+.kpiPeligro {
+  color: var(--color-error-texto);
+}
+
+.kpiAdvertencia {
+  color: var(--color-advertencia-texto);
+}
+
+.paneles {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 18px;
+}
+
+.ayuda {
+  margin: -6px 0 16px;
+  font-size: 0.75rem;
+  color: var(--color-texto-secundario);
+}
+
+.lista {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fila {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.puesto {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--color-fondo-resaltado);
+  font-size: 0.8125rem;
+  font-weight: 800;
+  color: var(--color-primario-oscuro);
+}
+
+.detalle {
+  display: grid;
+  flex: 1;
+  gap: 5px;
+  min-width: 0;
+}
+
+.encabezadoFila {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 10px;
+  font-size: 0.8125rem;
+}
+
+.nombre {
+  min-width: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.cifra {
+  color: var(--color-texto-secundario);
+  white-space: nowrap;
+}
+
+.vacio {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--color-texto-secundario);
+}
+
+.formulas {
+  font-size: 0.8125rem;
+  color: var(--color-texto-secundario);
+}
+
+.formulas summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--color-primario-oscuro);
+}
+
+.formulas ul {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding-left: 20px;
+}
+
+@media (max-width: 960px) {
+  .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .paneles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 400px) {
+  .kpis {
+    gap: 10px;
+  }
+
+  .kpi {
+    padding: 14px;
+  }
+
+  .kpiValor {
+    font-size: 1.5rem;
+  }
+}

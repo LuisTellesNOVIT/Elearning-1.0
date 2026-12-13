@@ -1,16 +1,12 @@
-'use client';
-import { Tarjeta } from '@novit/ui';
-import { PortalConSesion } from '../../../../components/portal-con-sesion';
+import type { Metadata } from 'next';
+import { PantallaTablero } from './pantalla-tablero';
 
-/** Tablero del admin de empresa y del supervisor. Sus indicadores llegan con su historia. */
+export const metadata: Metadata = {
+  title: 'Tablero de control · Escuela de Prevención',
+  robots: { index: false, follow: false },
+};
+
+/** Portal de administración › Tablero (HU-A01, #71). Los datos se cargan en el navegador. */
 export default function PaginaTablero() {
-  return (
-    <PortalConSesion portal="admin" titulo="Tablero de control">
-      {(perfil) => (
-        <Tarjeta titulo={`Hola, ${perfil.nombres}`}>
-          <p>Ya ingresaste al portal de administración.</p>
-        </Tarjeta>
-      )}
-    </PortalConSesion>
-  );
+  return <PantallaTablero />;
 }

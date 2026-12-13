@@ -99,6 +99,12 @@ export const CASOS_ACTIVOS: readonly string[] = [
   // nueva con la autoinscripción; la del admin (POST /matriculas) espera a P-82 (#160).
   'CP-CUR-05',
   'CP-BAN-03',
+  // HU-A01 · Tablero (#71): la parte del Tablero de CP-REP-03 y CP-REP-05 (la del reporte de avance
+  // la agrega HU-A10, #74). CP-REP-06 está propuesto (P-108 #206): se prueba en
+  // pruebas/tablero.spec.ts hasta que NOVIT lo apruebe y llegue al .feature.
+  'CP-REP-03',
+  'CP-REP-04',
+  'CP-REP-05',
   // HU-A06 · Calificaciones (#72). La parte «Requieren acción» de CP-CER-02 se prueba en
   // pruebas/calificaciones.spec.ts y en la integración; el escenario entero espera al job de
   // vencimiento (HU-T08). Los propuestos CP-CAL-08 a 10 (#206) van sin etiqueta hasta su aprobación.
