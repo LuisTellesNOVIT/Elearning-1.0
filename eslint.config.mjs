@@ -10,6 +10,8 @@ export default tseslint.config(
     ignores: [
       '**/node_modules/**',
       '**/dist/**',
+      '**/salida-vercel/**',
+      '**/.despliegue-vercel/**',
       '**/.next/**',
       '**/.turbo/**',
       '**/coverage/**',

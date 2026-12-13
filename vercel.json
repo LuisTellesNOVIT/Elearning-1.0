@@ -5,17 +5,34 @@
       "root": "apps/web/",
       "framework": "nextjs",
       "buildCommand": "pnpm --workspace-root exec turbo run build --filter=@novit/web",
-      "bindings": [{ "type": "service", "service": "api", "format": "url", "env": "API_URL" }]
+      "bindings": [
+        {
+          "type": "service",
+          "service": "api",
+          "format": "url",
+          "env": "API_URL"
+        }
+      ]
     },
     "api": {
       "root": "apps/api/",
       "framework": "nestjs",
-      "buildCommand": "pnpm --workspace-root exec turbo run build --filter=@novit/api --filter=@novit/db && pnpm --filter @novit/db run migrate:despliegue",
-      "outputDirectory": "dist"
+      "buildCommand": "pnpm --workspace-root exec turbo run build --filter=@novit/api --filter=@novit/db && pnpm --filter @novit/db run migrate:despliegue && pnpm --filter @novit/api run empaquetar:vercel",
+      "outputDirectory": "salida-vercel"
     }
   },
   "rewrites": [
-    { "source": "/v1/(.*)", "destination": { "service": "api" } },
-    { "source": "/(.*)", "destination": { "service": "web" } }
+    {
+      "source": "/v1/(.*)",
+      "destination": {
+        "service": "api"
+      }
+    },
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "web"
+      }
+    }
   ]
 }
