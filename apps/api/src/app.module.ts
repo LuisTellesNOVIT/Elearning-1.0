@@ -5,6 +5,7 @@ import { AuditoriaModule } from './auditoria/auditoria.module.js';
 import { BaseDatosModule } from './base-datos/base-datos.module.js';
 import { CatalogoModule } from './cursos/catalogo/catalogo.module.js';
 import { CONFIGURACION, type Configuracion } from './configuracion/configuracion.js';
+import { EvaluacionModule } from './evaluacion/evaluacion.module.js';
 import { InfraestructuraModule } from './infraestructura/infraestructura.module.js';
 import { MatriculaModule } from './matricula/matricula.module.js';
 import { OrganizacionModule } from './organizacion/organizacion.module.js';
@@ -30,6 +31,8 @@ export class AppModule {
         AccesoModule,
         OrganizacionModule,
         UsuariosModule,
+        // HU-A04 (#68): banco de preguntas.
+        EvaluacionModule,
         // Etapa 1 · Aprender: lecturas del catálogo y base de la matrícula (HU-T03, #63).
         CatalogoModule,
         MatriculaModule,

@@ -91,6 +91,24 @@
           ]
         }
       }
+    },
+    "cola-banco-importacion": {
+      "root": "apps/api/",
+      "framework": "nestjs",
+      "buildCommand": "pnpm --workspace-root exec turbo run build --filter=@novit/api --filter=@novit/db && pnpm --filter @novit/api run empaquetar:vercel --si-falta",
+      "outputDirectory": "salida-colas/banco-importacion",
+      "functions": {
+        "**/index.js": {
+          "experimentalTriggers": [
+            {
+              "type": "queue/v2beta",
+              "topic": "banco-importacion",
+              "retryAfterSeconds": 60,
+              "maxDeliveries": 3
+            }
+          ]
+        }
+      }
     }
   },
   "schedules": {

@@ -385,7 +385,8 @@ Dado(
   },
 );
 
-Cuando('Sube el archivo', async ({ page, mundo }) => {
+// «Sube el archivo» también está en banco-de-preguntas.feature (CP-BAN-05): cada uno con su etiqueta.
+Cuando('Sube el archivo', { tags: '@CP-USR-06' }, async ({ page, mundo }) => {
   await entrarComo(page, (await andina(mundo)).maria);
   const respuesta = await subirArchivo(page, mundo, exigir(estado(mundo).archivo, 'el archivo'));
   expect(respuesta.status()).toBe(202);
