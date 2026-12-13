@@ -23,7 +23,7 @@ Plataforma de capacitación SST «Escuela de Prevención» que FeSeguros ofrece 
 | 5 | `especificacion/06-reglas-de-negocio-y-validacion.md` | 156 reglas RN-MÓDULO-NN con mensaje, capa y código HTTP |
 | 6 | `especificacion/07-api-rest.md` | 142 endpoints en 17 dominios, integración Emifast con ejemplos y códigos de error |
 | 7 | `especificacion/08-maquinas-de-estado.md` | 14 entidades con estados y transiciones permitidas (Mermaid) |
-| 8 | `especificacion/09-casos-de-prueba.md` | 91 casos de aceptación con pasos, resultado esperado y Gherkin |
+| 8 | `especificacion/09-casos-de-prueba.md` | 223 casos de aceptación con pasos, resultado esperado y Gherkin, y la cobertura de las reglas |
 | — | `especificacion/gherkin/*.feature` | Los mismos casos en Gherkin, uno por módulo, para Playwright o Jest |
 | — | `especificacion/especificacion.json` | Todo lo anterior en JSON, para leerlo por programa |
 | — | `prototipo/Índice.dc.html` | Prototipos navegables. Abrir con doble clic en Chrome o Edge; funcionan sin internet, salvo las fuentes |
@@ -32,7 +32,7 @@ Plataforma de capacitación SST «Escuela de Prevención» que FeSeguros ofrece 
 ## Prototipos incluidos
 
 - **NOVIT Learning:** la aplicación con tres roles: Alumno, Admin corporativo y Superadmin NOVIT. Se elige el rol en la barra superior.
-- **Activación por DNI:** el flujo móvil del trabajador. El caso feliz es DNI 45781236, apellido Mamani, correo juan.quispe@gmail.com, código 482913 y PIN 274915.
+- **Activación por DNI:** el flujo móvil del trabajador. El caso feliz es DNI 45781236, apellido Mamani, correo juan.quispe@example.com, código 482913 y PIN 274915.
 - **Kit de arranque, Constancia SCTR con QR y Reporte de cumplimiento SUNAFIL.**
 - **Reporte de avance e Informe de encuesta:** los informes que descarga el cliente.
 - **FeSeguros:** el portal público.

@@ -21,6 +21,7 @@ PAX debe construir **NOVIT Learning**, la plataforma de capacitación en segurid
 - **Evaluación y certificados:** la nota mínima se copia en la matrícula (#21), el intento anulado no cuenta (#22), «por vencer» usa los días de alerta de cada empresa (#26) y el código del certificado pasa a `FS-<CÓDIGO CURSO>-<AÑO>-<8 caracteres aleatorios>` (#27).
 - **Fuera de alcance ampliado:** sesiones en vivo, «Entrar como soporte», planes y pagos en la consola, portal público de FeSeguros e interfaz en quechua (decisiones #18, #45, #46 y #47).
 - **Totales:** 156 reglas (antes 143), 142 endpoints (antes 127), 82 tablas (antes 79), 66 enums, 14 máquinas de estado y 91 casos de prueba. La versión 2.2 indicaba 90 casos por error: ya tenía 91.
+- **Casos de prueba (#57):** se agregan los 129 casos que NOVIT aprobó para las etapas 0 a 4, con los datos de prueba de #122: CP-USR-01 usa el DNI 41671946, CP-ACT-09 usa a Rosa Díaz con DNI 49242600 y los correos de los casos pasan a dominios reservados (`@andina.test`, `@example.com`). También se agregan CP-ACT-25, CP-COM-14 y CP-COM-15 para #111, #112 y #113, propuestos por PAX y pendientes de aprobación. El total pasa a 223 casos; la cobertura de reglas está al final de `09-casos-de-prueba.md`.
 - El `.docx`, el `.pdf` y las páginas de `prototipo/` no se regeneraron y quedan desactualizados.
 
 **Versión 2.2 (10 de diciembre de 2026).** Reemplaza a la versión anterior. Cambios principales:
@@ -48,7 +49,7 @@ La especificación técnica vive en el proyecto de diseño «Plataforma de curso
 | Reglas de negocio y validación | 156 reglas RN-MÓDULO-NN con validación, mensaje exacto, capa y código HTTP | Validaciones de la API y de la UI; cada regla con su prueba |
 | API REST · endpoints | 142 endpoints en 17 dominios con roles y reglas; API de entrada para Emifast y de activación por DNI con ejemplos | Contrato de la API (OpenAPI) |
 | Máquinas de estado | 14 entidades con sus transiciones permitidas | Validar cambios de estado (409 si no está permitido) |
-| Casos de prueba | 91 casos con pasos, resultado esperado y Gherkin | Pruebas de aceptación automatizadas |
+| Casos de prueba | 223 casos con pasos, resultado esperado y Gherkin | Pruebas de aceptación automatizadas |
 | NOVIT Learning (prototipo) | Prototipo navegable con 3 vistas | Referencia de pantallas, textos y flujos |
 
 ## 3. Roles y permisos
