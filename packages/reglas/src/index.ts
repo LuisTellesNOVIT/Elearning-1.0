@@ -13,3 +13,4 @@ export {
   sedesParaPermiso,
 } from './permisos.js';
 export type { Alcance, ClavePermiso, RolAsignado, RolSistema } from './permisos.js';
+export * from './usuarios/index.js';
