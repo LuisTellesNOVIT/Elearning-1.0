@@ -10,6 +10,15 @@ import { CorreoDestinoPruebas } from './correo/correo-destino-pruebas.js';
 import { CorreoLocal } from './correo/correo-local.js';
 import { CorreoResend } from './correo/correo-resend.js';
 import type { ServicioCorreo } from './correo/servicio-correo.js';
+import {
+  type VerificadorDns,
+  VerificadorDnsLocal,
+  VerificadorDnsReal,
+} from './dns/verificador-dns.js';
+import type { ServicioWhatsapp } from './whatsapp/servicio-whatsapp.js';
+import { WhatsappDestinoPruebas } from './whatsapp/whatsapp-destino-pruebas.js';
+import { WhatsappLocal } from './whatsapp/whatsapp-local.js';
+import { WhatsappMeta } from './whatsapp/whatsapp-meta.js';
 
 export function crearServicioColas(
   config: Configuracion,
@@ -61,4 +70,21 @@ export function crearServicioCorreo(config: Configuracion): ServicioCorreo {
     );
   }
   return base;
+}
+
+/** WhatsApp (HU-S04 #75): Meta en los ambientes reales; fuera de producción, al celular de pruebas. */
+export function crearServicioWhatsapp(config: Configuracion): ServicioWhatsapp {
+  if (config.WHATSAPP_DRIVER === 'local')
+    return new WhatsappLocal(config.WHATSAPP_LOCAL_DIRECTORIO);
+  const meta = new WhatsappMeta();
+  return config.APP_ENTORNO === 'produccion'
+    ? meta
+    : new WhatsappDestinoPruebas(meta, config.WHATSAPP_PRUEBAS);
+}
+
+/** SPF, DKIM y DMARC (RN-INT-05): DNS público o el archivo local. */
+export function crearVerificadorDns(config: Configuracion): VerificadorDns {
+  return config.DNS_DRIVER === 'real'
+    ? new VerificadorDnsReal()
+    : new VerificadorDnsLocal(config.DNS_LOCAL_ARCHIVO);
 }

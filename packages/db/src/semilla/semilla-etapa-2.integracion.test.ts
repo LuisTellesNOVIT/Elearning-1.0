@@ -138,7 +138,7 @@ describe('Carga de la semilla de la etapa 2 en PostgreSQL (#192)', () => {
           expect(beatriz.emitido_en.toISOString().slice(0, 10)).toBe('2025-11-13');
           expect(beatriz.vence_en.toISOString().slice(0, 10)).toBe('2026-11-13');
 
-          // Plantillas y filas de integración (decisión #133), sin secretos y desactivadas.
+          // Plantillas y filas de integración (decisión #133), sin secretos; WhatsApp sin aprobar.
           const whatsapp = await tx.plantillaMensaje.findMany({ where: { canal: 'whatsapp' } });
           expect(whatsapp.every((p) => !p.activa && p.meta_template === null)).toBe(true);
           const integraciones = await tx.integracion.findMany({

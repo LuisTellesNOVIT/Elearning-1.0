@@ -187,7 +187,7 @@ export async function ultimoCodigo(email: string, cantidadMinima = 1): Promise<s
   await expect
     .poll(async () => {
       const lista = await correosDe(email);
-      codigo = lista.at(-1)?.texto.match(/\b(\d{6})\b/)?.[1];
+      codigo = lista.at(-1)?.texto.match(/\b(\d{6,8})\b/)?.[1];
       return lista.length >= cantidadMinima && codigo !== undefined;
     })
     .toBe(true);

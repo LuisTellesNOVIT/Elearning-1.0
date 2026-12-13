@@ -41,6 +41,7 @@ import {
   URL_PRUEBAS,
 } from './datos-acceso.js';
 import {
+  candadoIntegraciones,
   CABECERA_USUARIO_PRUEBA,
   configuracionDePrueba,
   directorioTemporal,
@@ -141,6 +142,15 @@ let arequipa: Awaited<ReturnType<typeof crearEmpresa>>;
 let rosa: CuentaPrueba;
 let jose: CuentaPrueba;
 let adminAndina: CuentaPrueba;
+
+// HU-S04 (#75): estas pruebas cuentan con el correo activo y el token de 5 minutos y 6 dígitos.
+let soltarIntegraciones: () => Promise<void> = () => Promise.resolve();
+beforeAll(async () => {
+  soltarIntegraciones = await candadoIntegraciones(clienteDuenio(), 'compartido');
+}, 900_000);
+afterAll(async () => {
+  await soltarIntegraciones();
+});
 
 beforeAll(async () => {
   if (!URL_PRUEBAS) throw new Error('Define DATABASE_URL_PRUEBAS para las pruebas de integración.');
@@ -259,7 +269,7 @@ describe('RN-NOT-02 · CP-NOT-01: qué mensajes salen de noche', () => {
         usuario_id: adminAndina.id,
         empresa_id: andina.empresaId,
         origen: 'solicitud',
-        variables: { codigo: '123456' },
+        variables: { codigo: '123456', minutos: '5' },
       },
       {
         plantilla: 'recuperacion_password',

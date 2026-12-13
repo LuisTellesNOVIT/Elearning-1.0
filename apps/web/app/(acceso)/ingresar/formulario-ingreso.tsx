@@ -21,6 +21,9 @@ interface RespuestaLogin extends Partial<Tokens> {
   canal?: 'correo' | 'whatsapp' | 'app';
   desafio_id?: string;
   destino?: string;
+  /** RN-INT-07 (HU-S04 #75): dígitos y vigencia del código según el token de seguridad. */
+  digitos?: number;
+  vigencia_min?: number;
   registro_app?: { secreto: string; otpauth_url: string; qr_svg: string };
   requiere_empresa?: boolean;
   empresas?: EmpresaOpcion[];
@@ -37,6 +40,8 @@ export type Paso =
       canal: 'correo' | 'whatsapp' | 'app';
       desafio: string;
       destino?: string;
+      digitos?: number;
+      vigencia_min?: number;
       registro?: RespuestaLogin['registro_app'];
     }
   | { tipo: 'codigos-recuperacion'; codigos: string[]; tokens: Tokens };
@@ -85,6 +90,8 @@ export function FormularioIngreso({ inicial }: { inicial?: Paso } = {}) {
         canal: r.canal,
         desafio: r.desafio_id,
         destino: r.destino,
+        ...(r.digitos !== undefined ? { digitos: r.digitos } : {}),
+        ...(r.vigencia_min !== undefined ? { vigencia_min: r.vigencia_min } : {}),
         registro: r.registro_app,
       });
     } else if (r.access_token) {
@@ -128,8 +135,9 @@ export function FormularioIngreso({ inicial }: { inicial?: Paso } = {}) {
     setError(null);
     setAviso(null);
     const limpio = codigo.trim();
-    if (!/^(\d{6}|[A-Za-z0-9]{4}-?[A-Za-z0-9]{4})$/.test(limpio)) {
-      setError('Ingresa el código de 6 dígitos.');
+    const digitos = paso.canal === 'app' ? 6 : (paso.digitos ?? 6);
+    if (!/^(\d{6,8}|[A-Za-z0-9]{4}-?[A-Za-z0-9]{4})$/.test(limpio)) {
+      setError(`Ingresa el código de ${digitos} dígitos.`);
       return;
     }
     setCargando(true);
@@ -240,6 +248,8 @@ export function FormularioIngreso({ inicial }: { inicial?: Paso } = {}) {
 
   if (paso.tipo === 'codigo') {
     const app = paso.canal === 'app';
+    const digitos = app ? 6 : (paso.digitos ?? 6);
+    const vigencia = paso.vigencia_min ?? 5;
     return (
       <>
         <h1 className="acceso__titulo">Verificación en dos pasos</h1>
@@ -265,7 +275,7 @@ export function FormularioIngreso({ inicial }: { inicial?: Paso } = {}) {
           <p className="acceso__subtitulo">
             {app
               ? 'Escribe el código de 6 dígitos de tu app autenticadora o uno de tus códigos de recuperación.'
-              : `Te enviamos un código de 6 dígitos a ${paso.destino ?? 'tu correo'}. Vence en 5 minutos.`}
+              : `Te enviamos un código de ${digitos} dígitos a ${paso.destino ?? 'tu correo'}. Vence en ${vigencia} minutos.`}
           </p>
         )}
         {error ? <Alerta tono="error">{error}</Alerta> : null}
@@ -275,7 +285,7 @@ export function FormularioIngreso({ inicial }: { inicial?: Paso } = {}) {
             etiqueta="Código de verificación"
             inputMode={app ? 'text' : 'numeric'}
             autoComplete="one-time-code"
-            maxLength={app ? 9 : 6}
+            maxLength={app ? 9 : digitos}
             value={codigo}
             onChange={(e) => {
               setCodigo(e.target.value);

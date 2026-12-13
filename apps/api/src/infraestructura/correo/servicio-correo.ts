@@ -21,6 +21,12 @@ export interface MensajeCorreo {
    * sale dos veces aunque la cola lo entregue dos veces).
    */
   claveIdempotencia?: string;
+  /**
+   * Clave de la API del proveedor guardada en la integración de correo (HU-S04 #75, RN-INT-02):
+   * manda sobre la de la variable de entorno. «Rotar» la prueba antes de guardarla. Nunca se
+   * registra ni se guarda con el mensaje.
+   */
+  credencial?: string;
 }
 
 export interface ServicioCorreo {

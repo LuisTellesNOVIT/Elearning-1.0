@@ -153,4 +153,19 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-CER-15',
   'CP-CER-16',
   'CP-CER-17',
+  // HU-S04 · Integraciones de la plataforma (#75). Pendientes: CP-INT-05, CP-INT-10 y CP-NOT-04,
+  // 05, 06, 08 y 09 (en la etapa 2 ninguna acción genera todavía un aviso; los cubren las pruebas
+  // de integración de la API, apps/api/test/integraciones.integracion.test.ts) y CP-INT-09 (leads,
+  // etapa 4).
+  'CP-INT-01',
+  'CP-INT-02',
+  'CP-INT-03',
+  'CP-INT-04',
+  'CP-INT-06',
+  'CP-INT-07',
+  'CP-INT-08',
+  'CP-INT-11',
+  'CP-INT-12',
+  'CP-INT-13',
+  'CP-NOT-07',
 ];

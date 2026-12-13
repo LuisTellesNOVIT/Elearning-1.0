@@ -2,6 +2,7 @@ import { type MiddlewareConsumer, Module, type NestModule, RequestMethod } from 
 import { CONFIGURACION, type Configuracion } from '../configuracion/configuracion.js';
 import { AccesoController, PerfilController } from './acceso.controller.js';
 import { AccesoService } from './acceso.service.js';
+import { DosPasosReciente } from './dos-pasos-reciente.js';
 import { MiddlewareSesion, VIGENCIA_SESION } from './middleware-sesion.js';
 import { crearSecretosAcceso, SECRETOS_ACCESO } from './secretos.js';
 
@@ -13,6 +14,8 @@ import { crearSecretosAcceso, SECRETOS_ACCESO } from './secretos.js';
   controllers: [AccesoController, PerfilController],
   providers: [
     AccesoService,
+    // RN-SEG-11: 2FA reciente para «Mostrar» una credencial de integración (HU-S04 #75).
+    DosPasosReciente,
     MiddlewareSesion,
     // Vigencia del token en cada solicitud (#143, B1). Las pruebas sin base la reemplazan.
     { provide: VIGENCIA_SESION, useExisting: AccesoService },
@@ -22,7 +25,7 @@ import { crearSecretosAcceso, SECRETOS_ACCESO } from './secretos.js';
       useFactory: (config: Configuracion) => crearSecretosAcceso(config),
     },
   ],
-  exports: [AccesoService],
+  exports: [AccesoService, DosPasosReciente],
 })
 export class AccesoModule implements NestModule {
   configure(consumidor: MiddlewareConsumer): void {

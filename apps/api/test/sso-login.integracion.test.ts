@@ -1,3 +1,4 @@
+import { candadoIntegraciones } from './utilidades.js';
 import 'reflect-metadata';
 import { randomUUID } from 'node:crypto';
 import type { PrismaClient } from '@novit/db';
@@ -67,7 +68,7 @@ function destinoDe(r: request.Response): { base: string; datos: URLSearchParams 
 async function ultimoCodigo(email: string): Promise<string> {
   await sso.app.get<ColasMemoria>(COLAS_APP).esperarVacia();
   const m = [...correo.enviados].reverse().find((c) => c.para.includes(email));
-  const codigo = /\b(\d{6})\b/.exec(m?.texto ?? '')?.[1];
+  const codigo = /\b(\d{6,8})\b/.exec(m?.texto ?? '')?.[1];
   if (codigo === undefined) throw new Error(`No llegó código a ${email}.`);
   return codigo;
 }
@@ -100,6 +101,15 @@ async function conectar(empresaId: string, proveedor: 'microsoft' | 'google') {
     data: { empresa_id: empresaId, proveedor, dominio_permitido: DOMINIO, activa: true },
   });
 }
+
+// HU-S04 (#75): estas pruebas cuentan con el correo activo y el token de 5 minutos y 6 dígitos.
+let soltarIntegraciones: () => Promise<void> = () => Promise.resolve();
+beforeAll(async () => {
+  soltarIntegraciones = await candadoIntegraciones(clienteDuenio(), 'compartido');
+}, 900_000);
+afterAll(async () => {
+  await soltarIntegraciones();
+});
 
 beforeAll(async () => {
   bd = clienteDuenio();

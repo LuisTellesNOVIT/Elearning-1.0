@@ -1,22 +1,28 @@
 import { Global, Module } from '@nestjs/common';
 import { CampanaController } from './campana.controller.js';
 import { CampanaService } from './campana.service.js';
+import { CanalesPlataforma } from './canales-plataforma.js';
 import { Notificaciones, RELOJ_NOTIFICACIONES } from './notificaciones.service.js';
 import { WebhookCorreoController } from './webhook-correo.controller.js';
+import { PreferenciasController, PreferenciasService } from './preferencias.js';
 import { WebhookCorreoService } from './webhook-correo.service.js';
 
 /**
  * Notificaciones (03 §4.10 plantilla_mensaje, notificacion y envio_mensaje; T-24 #193): servicio de
  * envíos por correo (`Notificaciones`), campana (07 §12) y webhook de rebotes del correo. Global: lo
- * usan acceso y usuarios (etapa 0) y las historias de la etapa 2; WhatsApp llega con HU-S04 (#75).
+ * usan acceso y usuarios (etapa 0) y las historias de la etapa 2. HU-S04 (#75) le suma WhatsApp
+ * (RN-NOT-01, RN-NOT-04, P-105 #203) y `PATCH /me/preferencias` (RN-NOT-05).
  */
 @Global()
 @Module({
-  controllers: [CampanaController, WebhookCorreoController],
+  controllers: [CampanaController, WebhookCorreoController, PreferenciasController],
   providers: [
     Notificaciones,
     CampanaService,
     WebhookCorreoService,
+    // HU-S04 (#75): estado del correo y de WhatsApp en cada envío, y el consentimiento.
+    CanalesPlataforma,
+    PreferenciasService,
     { provide: RELOJ_NOTIFICACIONES, useValue: { ahora: () => new Date() } },
   ],
   exports: [Notificaciones, RELOJ_NOTIFICACIONES],

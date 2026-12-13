@@ -57,7 +57,17 @@ export function sha256(valor: string): string {
 
 /** RN-SEG-05: código de 6 dígitos, con ceros a la izquierda. */
 export function codigoSeisDigitos(): string {
-  return randomInt(0, 1_000_000).toString().padStart(6, '0');
+  return codigoNumerico(6);
+}
+
+/** RN-INT-07 (HU-S04 #75): el código del token tiene de 6 a 8 dígitos según su configuración. */
+export function codigoNumerico(digitos: number): string {
+  if (!Number.isInteger(digitos) || digitos < 6 || digitos > 8) {
+    throw new Error('El código tiene de 6 a 8 dígitos.');
+  }
+  return randomInt(0, 10 ** digitos)
+    .toString()
+    .padStart(digitos, '0');
 }
 
 /** Hash del código 2FA: HMAC con el secreto del servidor, ligado al desafío. */

@@ -124,3 +124,40 @@ export const vigenciaDelToken: VigenciaSesion = {
       debe_cambiar_password: r.debe_cambiar_password,
     }),
 };
+
+/**
+ * Candado entre archivos de prueba sobre las integraciones de la plataforma (HU-S04 #75): correo,
+ * WhatsApp y token son filas únicas que cambian lo que hacen el 2FA y los envíos. Los archivos que
+ * dependen de su estado por defecto toman el candado compartido; el que las cambia, el exclusivo, y
+ * corre cuando los otros terminan. Lo sostiene una transacción abierta en la conexión de `bd`, un
+ * cliente propio que se cierra al soltarlo.
+ */
+export async function candadoIntegraciones(
+  bd: PrismaClient,
+  modo: 'compartido' | 'exclusivo',
+): Promise<() => Promise<void>> {
+  let soltar: () => void = () => undefined;
+  const liberado = new Promise<void>((r) => {
+    soltar = r;
+  });
+  let tomado: () => void = () => undefined;
+  const listo = new Promise<void>((r) => {
+    tomado = r;
+  });
+  const transaccion = bd.$transaction(
+    async (tx) => {
+      await (modo === 'exclusivo'
+        ? tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended('pruebas:integraciones', 0))`
+        : tx.$executeRaw`SELECT pg_advisory_xact_lock_shared(hashtextextended('pruebas:integraciones', 0))`);
+      tomado();
+      await liberado;
+    },
+    { maxWait: 60_000, timeout: 30 * 60_000 },
+  );
+  await Promise.race([listo, transaccion]);
+  return async () => {
+    soltar();
+    await transaccion;
+    await bd.$disconnect();
+  };
+}

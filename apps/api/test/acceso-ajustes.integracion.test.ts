@@ -24,7 +24,7 @@ import {
   dniAleatorio,
   URL_PRUEBAS,
 } from './datos-acceso.js';
-import { configuracionDePrueba, JWT_SECRETO_PRUEBAS } from './utilidades.js';
+import { candadoIntegraciones, configuracionDePrueba, JWT_SECRETO_PRUEBAS } from './utilidades.js';
 
 // T-14 (#143): ajustes del acceso tras la revisión de calidad de la etapa 0 (comentario en #93).
 // A3: empresa suspendida (RN-ORG-03, CP-ORG-03) y los menores B1, B2, B3, B5 y B6 contra
@@ -45,6 +45,15 @@ let app: NestExpressApplication;
 let servidor: Servidor;
 let bd: PrismaClient;
 let correo: CorreoLocal;
+
+// HU-S04 (#75): estas pruebas cuentan con el correo activo y el token de 5 minutos y 6 dígitos.
+let soltarIntegraciones: () => Promise<void> = () => Promise.resolve();
+beforeAll(async () => {
+  soltarIntegraciones = await candadoIntegraciones(clienteDuenio(), 'compartido');
+}, 900_000);
+afterAll(async () => {
+  await soltarIntegraciones();
+});
 
 beforeAll(async () => {
   if (!URL_PRUEBAS) throw new Error('Define DATABASE_URL_PRUEBAS para las pruebas de integración.');
@@ -97,7 +106,7 @@ async function esperar(condicion: () => boolean, ms = 6_000): Promise<boolean> {
 async function ultimoCodigo(email: string): Promise<string> {
   await app.get<ColasMemoria>(COLAS_APP).esperarVacia();
   const m = correosA(email).at(-1);
-  const codigo = m?.texto?.match(/\b(\d{6})\b/)?.[1];
+  const codigo = m?.texto?.match(/\b(\d{6,8})\b/)?.[1];
   if (!codigo) throw new Error(`No llegó el código a ${email}.`);
   return codigo;
 }

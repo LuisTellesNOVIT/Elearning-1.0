@@ -19,7 +19,7 @@ import {
   dniAleatorio,
   URL_PRUEBAS,
 } from './datos-acceso.js';
-import { configuracionDePrueba } from './utilidades.js';
+import { candadoIntegraciones, configuracionDePrueba } from './utilidades.js';
 
 // HU-T01 (#59): acceso e inicio de sesión contra PostgreSQL 18. Corre con `pnpm test:integracion`
 // y DATABASE_URL_PRUEBAS (en la CI, la base de GitHub; en local, una base temporal).
@@ -47,6 +47,15 @@ let bd: PrismaClient;
 let correo: CorreoLocal;
 let andina: Awaited<ReturnType<typeof crearEmpresa>>;
 let arequipa: Awaited<ReturnType<typeof crearEmpresa>>;
+
+// HU-S04 (#75): estas pruebas cuentan con el correo activo y el token de 5 minutos y 6 dígitos.
+let soltarIntegraciones: () => Promise<void> = () => Promise.resolve();
+beforeAll(async () => {
+  soltarIntegraciones = await candadoIntegraciones(clienteDuenio(), 'compartido');
+}, 900_000);
+afterAll(async () => {
+  await soltarIntegraciones();
+});
 
 beforeAll(async () => {
   if (!URL_PRUEBAS) throw new Error('Define DATABASE_URL_PRUEBAS para las pruebas de integración.');
@@ -80,7 +89,7 @@ const login = (identificador: string, clave: string, extra: object = {}, cookie?
 async function ultimoCodigo(email: string): Promise<string> {
   await app.get<ColasMemoria>(COLAS_APP).esperarVacia();
   const m = [...correo.enviados].reverse().find((c) => c.para.includes(email));
-  const codigo = m?.texto?.match(/\b(\d{6})\b/)?.[1];
+  const codigo = m?.texto?.match(/\b(\d{6,8})\b/)?.[1];
   if (!codigo) throw new Error(`No llegó el código a ${email}.`);
   return codigo;
 }

@@ -359,7 +359,7 @@ Entonces('Los valores fuera de rango responden 422 y no se guardan', ({ mundo })
   expect(estado(mundo).estados.slice(0, 5)).toEqual([422, 422, 422, 422, 422]);
 });
 
-Entonces('Los valores límite se guardan', async ({ mundo }) => {
+Entonces('Los valores límite se guardan', { tags: '@CP-BAN-11' }, async ({ mundo }) => {
   const e = estado(mundo);
   expect(e.estados.slice(5)).toEqual([201, 201, 201, 201, 201]);
   expect(await contar(exigir(e.banco, 'el banco').banco)).toBe((e.preguntasAntes ?? 0) + 5);

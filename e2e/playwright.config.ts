@@ -1,12 +1,15 @@
 import { defineConfig, devices } from '@playwright/test';
 import { defineBddConfig } from 'playwright-bdd';
 import { JWT_SECRETO_E2E } from './casos/datos-acceso.js';
+import { CLAVE_CIFRADO_E2E, TOTP_CLAVE_E2E } from './casos/datos-integraciones.js';
 import { DIRECTORIO_ARCHIVOS } from './casos/datos-reproductor.js';
 import {
+  ARCHIVO_DNS,
   ARCHIVO_LOG_API,
   CARPETA_CORREOS,
   CARPETA_FEATURES,
   CARPETA_LOCAL,
+  CARPETA_WHATSAPP,
 } from './casos/rutas.js';
 
 const URL_WEB = process.env.E2E_URL_WEB ?? 'http://localhost:3000';
@@ -76,6 +79,14 @@ export default defineConfig({
         JWT_SECRETO: JWT_SECRETO_E2E,
         // Los enlaces de recuperación apuntan a la web de la e2e (CP-SEG-21).
         WEB_ORIGEN: URL_WEB,
+        // HU-S04 (#75): claves de cifrado de prueba (los pasos leen las claves y fijan el TOTP),
+        // WhatsApp simulado y registros DNS del correo en un archivo. Solo para pruebas.
+        SECRETOS_CLAVE_CIFRADO: CLAVE_CIFRADO_E2E,
+        TOTP_CLAVE_CIFRADO: TOTP_CLAVE_E2E,
+        WHATSAPP_DRIVER: 'local',
+        WHATSAPP_LOCAL_DIRECTORIO: CARPETA_WHATSAPP,
+        DNS_DRIVER: 'local',
+        DNS_LOCAL_ARCHIVO: ARCHIVO_DNS,
       },
     },
     {
