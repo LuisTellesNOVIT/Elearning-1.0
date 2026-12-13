@@ -2,7 +2,7 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
-13 entidades. Cualquier transición no listada se rechaza con 409 TRANSICION_INVALIDA.
+14 entidades. Cualquier transición no listada se rechaza con 409 TRANSICION_INVALIDA.
 
 
 ## Matrícula · `matricula.estado`
@@ -127,6 +127,24 @@ stateDiagram-v2
 | `enviado` | `vencido` | 15 días |
 | `abierto` | `vencido` | 15 días |
 
+## Comunidad · `comunidad.estado`
+
+Archivado y reactivación de una comunidad (RN-COM-09, decisión #112).
+
+Estados: `activa` (inicial), `archivada` (alerta)
+
+```mermaid
+stateDiagram-v2
+    [*] --> activa
+    activa --> archivada : admin_empresa archiva (DELETE /comunidades/{id}, decisión #112)
+    archivada --> activa : admin_empresa reactiva (PATCH con estado = activa, decisión #112)
+```
+
+| De | A | Cuándo |
+| --- | --- | --- |
+| `activa` | `archivada` | admin_empresa archiva (DELETE /comunidades/{id}, decisión #112) |
+| `archivada` | `activa` | admin_empresa reactiva (PATCH con estado = activa, decisión #112) |
+
 ## Lead · `lead.estado`
 
 Solicitud del portal FeSeguros (RN-LEA-03, RN-LEA-04).
@@ -184,13 +202,14 @@ stateDiagram-v2
 
 ## Activación por DNI · `activacion.paso`
 
-Pasos de la autoactivación del trabajador (RN-ACT-03..08).
+Pasos de la autoactivación del trabajador (RN-ACT-03..08). La de un aprobado por solicitud empieza en pin (RN-ACT-10, decisión #111).
 
 Estados: `dni` (inicial), `identidad` (proceso), `correo` (proceso), `codigo` (proceso), `pin` (proceso), `completada` (ok), `bloqueada` (bad)
 
 ```mermaid
 stateDiagram-v2
     [*] --> dni
+    [*] --> pin : solicitud aprobada: el enlace de aprobación lleva directo al PIN (decisiones #36 y #111)
     dni --> identidad : documento encontrado en planilla (decisión #39)
     identidad --> correo : segundo apellido correcto
     identidad --> bloqueada : 3 errores o «No soy yo»
@@ -203,6 +222,7 @@ stateDiagram-v2
 
 | De | A | Cuándo |
 | --- | --- | --- |
+| `[*]` | `pin` | solicitud aprobada: el enlace de aprobación lleva directo al PIN (decisiones #36 y #111) |
 | `dni` | `identidad` | documento encontrado en planilla (decisión #39) |
 | `identidad` | `correo` | segundo apellido correcto |
 | `identidad` | `bloqueada` | 3 errores o «No soy yo» |

@@ -782,7 +782,7 @@
     {
      "nombre": "token_acceso",
      "titulo": "Enlace de un solo uso",
-     "descripcion": "Enlaces personales de un solo uso: invitación y recuperación de contraseña (RN-SEG-13, decisión #115). Solo se guarda el hash del token; solo vale el último de cada tipo y usuario, y los reenvíos se cuentan por filas, sin contador. Row Level Security por empresa_id. Índice (usuario_id, tipo, creado_en) para contar los envíos de la última hora.",
+     "descripcion": "Enlaces personales de un solo uso: invitación, recuperación de contraseña (RN-SEG-13, decisión #115) y enlace del aprobado por solicitud (RN-ACT-10, decisión #111). Solo se guarda el hash del token; solo vale el último de cada tipo y usuario, y los reenvíos se cuentan por filas, sin contador. Row Level Security por empresa_id. Índice (usuario_id, tipo, creado_en) para contar los envíos de la última hora.",
      "columnas": [
       {
        "campo": "usuario_id",
@@ -803,7 +803,7 @@
        "tipo": "enum token_acceso_tipo",
        "llave": "IX",
        "nulo": "N",
-       "notas": "invitacion · recuperacion · solicitud_aprobada. El uso de solicitud_aprobada lo define P-57 (#111) (decisión #115)."
+       "notas": "invitacion · recuperacion · solicitud_aprobada (decisión #115). solicitud_aprobada es el enlace personal del aprobado por solicitud para crear su PIN (RN-ACT-10) y llega con una migración posterior a la de la etapa 0 (decisión #111)."
       },
       {
        "campo": "token_hash",
@@ -817,14 +817,14 @@
        "tipo": "TIMESTAMPTZ",
        "llave": "",
        "nulo": "N",
-       "notas": "invitacion: creado_en + 7 días (RN-USR-05); recuperacion: creado_en + 1 hora (RN-SEG-14) (decisión #115)."
+       "notas": "invitacion: creado_en + 7 días (RN-USR-05); recuperacion: creado_en + 1 hora (RN-SEG-14) (decisión #115); solicitud_aprobada: creado_en + 7 días (RN-ACT-10, decisión #111)."
       },
       {
        "campo": "usado_en",
        "tipo": "TIMESTAMPTZ",
        "llave": "",
        "nulo": "S",
-       "notas": "Se marca al activar la cuenta o restablecer la contraseña: un solo uso (RN-SEG-13)."
+       "notas": "Se marca al activar la cuenta, restablecer la contraseña o crear el PIN con el enlace de aprobación (decisión #111): un solo uso (RN-SEG-13)."
       },
       {
        "campo": "anulado_en",
@@ -2511,7 +2511,7 @@
     {
      "nombre": "comunidad",
      "titulo": "Comunidad",
-     "descripcion": "Grupo temático, por sede o por curso. La crea, edita y archiva el admin_empresa (RN-COM-09, decisión #44).",
+     "descripcion": "Grupo temático, por sede o por curso. La crea, edita y archiva el admin_empresa (RN-COM-09, decisión #44), y la puede reactivar (decisión #112).",
      "columnas": [
       {
        "campo": "empresa_id",
@@ -2561,6 +2561,20 @@
        "llave": "",
        "nulo": "N",
        "notas": "true = incluye a todos los usuarios activos de la empresa. Las de tipo sede y curso agregan y quitan solas a sus integrantes; las cerradas de tipo tema tienen miembros asignados por el admin (RN-COM-09, decisión #44)."
+      },
+      {
+       "campo": "estado",
+       "tipo": "enum comunidad_estado",
+       "llave": "",
+       "nulo": "N",
+       "notas": "activa · archivada. Default activa. DELETE /comunidades/{id} la archiva y PATCH con estado = activa la reactiva; solo el admin_empresa (RN-COM-09, decisión #112)."
+      },
+      {
+       "campo": "archivada_en",
+       "tipo": "TIMESTAMPTZ",
+       "llave": "",
+       "nulo": "S",
+       "notas": "Momento en que se archivó (RN-COM-09, decisión #112)."
       }
      ]
     },
@@ -2588,7 +2602,7 @@
        "tipo": "enum miembro_rol",
        "llave": "",
        "nulo": "N",
-       "notas": "miembro · moderador. Los moderadores los nombra el admin_empresa (decisión #44)."
+       "notas": "miembro · moderador. Los moderadores los nombra el admin_empresa (decisión #44) y revisan los reportes de contenido de su comunidad (RN-COM-07, decisión #113)."
       }
      ]
     },
@@ -3633,7 +3647,7 @@
        "tipo": "enum activacion_paso",
        "llave": "IX",
        "nulo": "N",
-       "notas": "dni · identidad · correo · codigo · pin · completada · bloqueada."
+       "notas": "dni · identidad · correo · codigo · pin · completada · bloqueada. La de un aprobado por solicitud se crea al aprobar, con canal_origen = solicitud y paso = pin (RN-ACT-10, decisión #111)."
       },
       {
        "campo": "intentos_identidad",
@@ -4679,7 +4693,7 @@
    "significados": {
     "invitacion": "Enlace de activación de la cuenta invitada; vence en 7 días (RN-USR-05, decisión #115)",
     "recuperacion": "Enlace para restablecer la contraseña; vence en 1 hora (RN-SEG-14, decisión #115)",
-    "solicitud_aprobada": "Enlace personal del aprobado por solicitud (RN-ACT-10); su uso lo define P-57 (#111) (decisión #115)"
+    "solicitud_aprobada": "Enlace personal del aprobado por solicitud para crear su PIN; vence en 7 días (RN-ACT-10, decisiones #111 y #115). Llega con una migración posterior a la de la etapa 0 (decisión #111)"
    }
   },
   "curso_nivel": {
@@ -5043,6 +5057,19 @@
     "curso"
    ],
    "significados": {}
+  },
+  "comunidad_estado": {
+   "usos": [
+    "comunidad.estado"
+   ],
+   "valores": [
+    "activa",
+    "archivada"
+   ],
+   "significados": {
+    "activa": "Visible para sus miembros, que publican e interactúan en ella (decisión #112)",
+    "archivada": "No aparece para trabajadores ni supervisores; el admin la ve con el filtro estado y su contenido queda solo de lectura (RN-COM-09, decisión #112)"
+   }
   },
   "miembro_rol": {
    "usos": [
@@ -5588,8 +5615,8 @@
     },
     {
      "codigo": "RN-SEG-13",
-     "regla": "Enlaces de un solo uso: la invitación y la recuperación de contraseña se guardan en token_acceso. El token es aleatorio de 256 bits (base64url) y solo va en el enlace; se guarda su SHA-256 (token_hash), nunca el token en claro. Sirve una sola vez (usado_en). Solo vale el último de cada tipo y usuario: emitir uno nuevo anula los anteriores (anulado_en); también se anulan los pendientes cuando la cuenta se activa por otra vía o el usuario se da de baja. Los reenvíos no usan un contador: se cuentan las filas del mismo usuario y tipo creadas en la última hora. Un enlace vencido, usado o anulado se rechaza (decisión #115).",
-     "mensaje": "→ ENLACE_VENCIDO. Invitación: «Este enlace venció. Pide a tu administrador que te lo reenvíe.» Recuperación: «Este enlace venció. Pide uno nuevo.»",
+     "regla": "Enlaces de un solo uso: la invitación, la recuperación de contraseña y el enlace del aprobado por solicitud (decisión #111) se guardan en token_acceso. El token es aleatorio de 256 bits (base64url) y solo va en el enlace; se guarda su SHA-256 (token_hash), nunca el token en claro. Sirve una sola vez (usado_en). Solo vale el último de cada tipo y usuario: emitir uno nuevo anula los anteriores (anulado_en); también se anulan los pendientes cuando la cuenta se activa por otra vía o el usuario se da de baja. Los reenvíos no usan un contador: se cuentan las filas del mismo usuario y tipo creadas en la última hora. Un enlace vencido, usado o anulado se rechaza (decisión #115).",
+     "mensaje": "→ ENLACE_VENCIDO. Invitación: «Este enlace venció. Pide a tu administrador que te lo reenvíe.» Recuperación: «Este enlace venció. Pide uno nuevo.» Aprobado por solicitud: «Este enlace venció. Pide uno nuevo desde el QR de tu empresa.» (decisión #111)",
      "capa": "API+BD",
      "http": "410"
     },
@@ -6154,10 +6181,10 @@
     },
     {
      "codigo": "RN-COM-07",
-     "regla": "Un contenido con 3 reportes abiertos se oculta automáticamente hasta revisión del moderador. Si se descartan los reportes de una publicación oculta, vuelve a mostrarse (decisión #44).",
-     "mensaje": "",
+     "regla": "Un contenido con 3 reportes abiertos se oculta automáticamente hasta que lo revise un moderador: el supervisor en su sede, el admin_empresa en su empresa o el trabajador nombrado moderador en las comunidades que modera (miembro_comunidad.rol = moderador) (decisión #113). Si se descartan los reportes de una publicación oculta, vuelve a mostrarse (decisión #44). Nadie resuelve los reportes de su propio contenido (decisión #113).",
+     "mensaje": "Reportes de su propio contenido → SIN_PERMISO (decisión #113)",
      "capa": "API+JOB",
-     "http": ""
+     "http": "403"
     },
     {
      "codigo": "RN-COM-08",
@@ -6168,10 +6195,10 @@
     },
     {
      "codigo": "RN-COM-09",
-     "regla": "Administración de comunidades: el admin_empresa crea, edita y archiva comunidades, asigna miembros y nombra moderadores. Membresía: una comunidad abierta incluye a todos los usuarios activos de la empresa; las de tipo sede y curso agregan y quitan solas a los trabajadores de esa sede o con matrícula en ese curso; las cerradas de tipo tema tienen miembros asignados por el admin. El supervisor modera (comunidad.moderar) solo en el alcance de su sede (decisiones #44 y #58).",
-     "mensaje": "",
+     "regla": "Administración de comunidades: el admin_empresa crea, edita y archiva comunidades, asigna miembros y nombra moderadores. Membresía: una comunidad abierta incluye a todos los usuarios activos de la empresa; las de tipo sede y curso agregan y quitan solas a los trabajadores de esa sede o con matrícula en ese curso; las cerradas de tipo tema tienen miembros asignados por el admin. El supervisor modera (comunidad.moderar) solo en el alcance de su sede (decisiones #44 y #58), y el trabajador nombrado moderador, solo en las comunidades que modera (decisión #113). Archivar: DELETE /comunidades/{id} pasa la comunidad a archivada (comunidad.estado, archivada_en) y PATCH con estado = activa la reactiva; solo el admin_empresa. Una comunidad archivada desaparece de GET /comunidades para trabajadores y supervisores (el admin la ve con el filtro estado); su contenido se conserva, queda solo de lectura para el admin y publicar, comentar, votar, marcar «Asistiré» o «Leído» o reportar en ella responde 409. Las de tipo sede y curso no sincronizan sus miembros mientras estén archivadas, y los puntos ya ganados se mantienen (decisión #112).",
+     "mensaje": "Comunidad archivada → CONFLICTO «Esta comunidad está archivada.» (decisión #112)",
      "capa": "API",
-     "http": "403"
+     "http": "403 / 409"
     },
     {
      "codigo": "RN-COM-10",
@@ -6325,8 +6352,8 @@
     },
     {
      "codigo": "RN-ACT-03",
-     "regla": "Búsqueda por documento: el paso 1 tiene un selector de tipo de documento (DNI por defecto, CE o pasaporte) con las validaciones de RN-USR-01 (decisión #39). Se busca solo dentro de la planilla vigente de la empresa del enlace y entre los aprobados por solicitud de esa empresa (decisión #36). Antes de verificar se muestra únicamente el primer nombre y las iniciales («JUAN A. Q. M.»). Respuestas con tiempo constante. Máximo 10 búsquedas cada 10 minutos por IP y dispositivo. Si el documento ya está activo se indica que ingrese con documento + PIN; si fue aprobado por solicitud se le ofrece «Reenviar enlace a mi correo», como máximo 3 veces por hora (decisión #36); si no está en la planilla, se ofrece pedir acceso.",
-     "mensaje": "Exceso → «Demasiados intentos. Espera unos minutos.»",
+     "regla": "Búsqueda por documento: el paso 1 tiene un selector de tipo de documento (DNI por defecto, CE o pasaporte) con las validaciones de RN-USR-01 (decisión #39). Se busca solo dentro de la planilla vigente de la empresa del enlace y entre los aprobados por solicitud de esa empresa (decisión #36). Antes de verificar se muestra únicamente el primer nombre y las iniciales («JUAN A. Q. M.»). Respuestas con tiempo constante. Máximo 10 búsquedas cada 10 minutos por IP y dispositivo. Si el documento ya está activo se indica que ingrese con documento + PIN; si fue aprobado por solicitud, la búsqueda responde aprobado_por_solicitud y se le ofrece «Reenviar enlace a mi correo» (POST /public/activacion/{codigo}/reenviar-enlace): responde siempre 202 en tiempo constante, envía un enlace nuevo de 7 días al correo verificado de la solicitud, anula el anterior y el cuarto reenvío en una hora se rechaza (decisiones #36 y #111); si no está en la planilla, se ofrece pedir acceso.",
+     "mensaje": "Exceso → «Demasiados intentos. Espera unos minutos.» Reenvío de enlace: «Si tus datos son correctos, te enviamos el enlace a tu correo. Revisa también Spam.»; el cuarto en una hora → LIMITE «Ya pediste 3 enlaces. Espera una hora.» (decisión #111)",
      "capa": "API",
      "http": "429"
     },
@@ -6374,10 +6401,10 @@
     },
     {
      "codigo": "RN-ACT-10",
-     "regla": "Aprobar o rechazar una solicitud: admin_empresa, o el supervisor de esa sede si el admin le habilitó activacion.aprobar (usuario_rol.aprueba_activacion, por supervisor y con registro en auditoría, decisión #58). Al aprobar se crea el usuario «pre_matriculado» (origen solicitud) con el correo ya verificado, se matricula en el curso base y la solicitud queda con inclusion_sctr = pendiente. El correo de aprobación lleva un enlace personal de un solo uso que vence en 7 días y lleva directo a crear el PIN; al crearlo la cuenta pasa a «activo» (RN-ACT-08) (decisión #36). Al rechazar se avisa al trabajador; el motivo es opcional.",
-     "mensaje": "",
+     "regla": "Aprobar o rechazar una solicitud: admin_empresa, o el supervisor de esa sede si el admin le habilitó activacion.aprobar (usuario_rol.aprueba_activacion, por supervisor y con registro en auditoría, decisión #58). Al aprobar se crea el usuario «pre_matriculado» (origen solicitud) con el correo ya verificado, se matricula en el curso base y la solicitud queda con inclusion_sctr = pendiente. También se crea la fila de activacion con canal_origen = solicitud y paso = pin. El correo de aprobación lleva un enlace personal de un solo uso que vence en 7 días, guardado en token_acceso con el tipo solicitud_aprobada (RN-SEG-13); GET /public/activacion/enlace/{token} lo valida y lleva directo a crear el PIN; al crearlo la cuenta pasa a «activo» (RN-ACT-08) (decisiones #36 y #111). Al rechazar se avisa al trabajador; el motivo es opcional.",
+     "mensaje": "Enlace vencido, usado o anulado → ENLACE_VENCIDO «Este enlace venció. Pide uno nuevo desde el QR de tu empresa.» (decisión #111)",
      "capa": "API",
-     "http": "403"
+     "http": "403 / 410"
     },
     {
      "codigo": "RN-ACT-11",
@@ -7166,14 +7193,14 @@
     {
      "metodo": "GET",
      "ruta": "/comunidades",
-     "descripcion": "Comunidades del usuario.",
+     "descripcion": "Comunidades del usuario. Las archivadas no aparecen para TR y SU; el AE las ve con el filtro estado (decisión #112).",
      "roles": "TR SU AE",
-     "reglas": ""
+     "reglas": "RN-COM-09"
     },
     {
      "metodo": "POST · PATCH · DELETE",
      "ruta": "/comunidades",
-     "descripcion": "Crea, edita y archiva comunidades: tipo, sede o curso y abierta (decisión #44).",
+     "descripcion": "Crea, edita y archiva comunidades: tipo, sede o curso y abierta (decisión #44). DELETE /comunidades/{id} la archiva (estado = archivada, archivada_en) y PATCH con estado = activa la reactiva (decisión #112).",
      "roles": "AE",
      "reglas": "RN-COM-09"
     },
@@ -7196,14 +7223,14 @@
      "ruta": "/comunidades/{id}/publicaciones",
      "descripcion": "Feed (filtros tipo, sin_responder) y crear.",
      "roles": "TR SU AE",
-     "reglas": "RN-COM-01, RN-COM-02"
+     "reglas": "RN-COM-01, RN-COM-02, RN-COM-09"
     },
     {
      "metodo": "POST",
      "ruta": "/publicaciones/{id}/comentarios",
      "descripcion": "Comentar o responder.",
      "roles": "TR SU AE",
-     "reglas": "RN-COM-08"
+     "reglas": "RN-COM-08, RN-COM-09"
     },
     {
      "metodo": "POST · DELETE",
@@ -7217,7 +7244,7 @@
      "ruta": "/publicaciones/{id}/voto · /asistencia · /lectura",
      "descripcion": "Votar, «Asistiré», «Leído».",
      "roles": "TR SU AE",
-     "reglas": "RN-COM-04..06"
+     "reglas": "RN-COM-04..06, RN-COM-09"
     },
     {
      "metodo": "POST",
@@ -7231,13 +7258,13 @@
      "ruta": "/reportes-contenido",
      "descripcion": "Reportar contenido.",
      "roles": "TR SU AE",
-     "reglas": "RN-COM-07"
+     "reglas": "RN-COM-07, RN-COM-09"
     },
     {
      "metodo": "GET · PATCH",
      "ruta": "/reportes-contenido",
-     "descripcion": "Revisa los reportes: los marca revisado o descartado. Si se descartan los reportes de una publicación oculta, vuelve a mostrarse. El supervisor solo en su sede (decisión #44).",
-     "roles": "SU AE",
+     "descripcion": "Revisa los reportes: los marca revisado o descartado. Si se descartan los reportes de una publicación oculta, vuelve a mostrarse. El supervisor solo en su sede (decisión #44); el trabajador, solo en las comunidades que modera (miembro_comunidad.rol = moderador). Nadie resuelve los reportes de su propio contenido: 403 SIN_PERMISO (decisión #113).",
+     "roles": "TR SU AE",
      "reglas": "RN-COM-07, RN-COM-09"
     }
    ]
@@ -7321,9 +7348,23 @@
     {
      "metodo": "POST",
      "ruta": "/public/activacion/{codigo}/buscar",
-     "descripcion": "{tipo_documento, nro_documento} → {resultado: encontrado | ya_activo | no_en_planilla, desafio_id, nombre_enmascarado}. Reconoce también a los aprobados por solicitud (decisiones #36 y #39).",
+     "descripcion": "{tipo_documento, nro_documento} → {resultado: encontrado | ya_activo | aprobado_por_solicitud | no_en_planilla, desafio_id, nombre_enmascarado}. Reconoce también a los aprobados por solicitud: con aprobado_por_solicitud devuelve nombre_enmascarado, sin desafio_id, y la pantalla ofrece «Reenviar enlace a mi correo» (decisiones #36, #39 y #111).",
      "roles": "PUB",
      "reglas": "RN-ACT-03"
+    },
+    {
+     "metodo": "POST",
+     "ruta": "/public/activacion/{codigo}/reenviar-enlace",
+     "descripcion": "{tipo_documento, nro_documento}. Envía al correo verificado de la solicitud aprobada un enlace personal nuevo de 7 días (token_acceso de tipo solicitud_aprobada) y anula el anterior. Responde siempre 202, en tiempo constante; el cuarto reenvío en una hora responde 429 LIMITE (decisión #111).",
+     "roles": "PUB",
+     "reglas": "RN-ACT-03, RN-SEG-13"
+    },
+    {
+     "metodo": "GET",
+     "ruta": "/public/activacion/enlace/{token}",
+     "descripcion": "Valida el enlace de aprobación y devuelve {desafio_id, nombre_enmascarado} para seguir en el paso del PIN (POST /public/activacion/{desafio_id}/pin). Vencido, usado o anulado responde 410 ENLACE_VENCIDO (decisión #111).",
+     "roles": "PUB",
+     "reglas": "RN-ACT-10, RN-SEG-13"
     },
     {
      "metodo": "POST",
@@ -7412,7 +7453,7 @@
     {
      "metodo": "POST",
      "ruta": "/activacion/solicitudes/{id}/aprobar · /rechazar",
-     "descripcion": "Resuelve la solicitud. El supervisor solo si el admin le habilitó activacion.aprobar, y en su sede (decisión #58). Al aprobar, el correo lleva un enlace personal de 7 días para crear el PIN (decisión #36).",
+     "descripcion": "Resuelve la solicitud. El supervisor solo si el admin le habilitó activacion.aprobar, y en su sede (decisión #58). Al aprobar crea la fila de activacion con paso = pin y el correo lleva un enlace personal de 7 días para crear el PIN (decisiones #36 y #111).",
      "roles": "SU AE",
      "reglas": "RN-ACT-10"
     },
@@ -7706,7 +7747,7 @@
   {
    "codigo": "ENLACE_VENCIDO",
    "http": "410",
-   "uso": "Encuesta vencida, o enlace de invitación o de recuperación vencido, usado o anulado (RN-SEG-13, decisión #115)."
+   "uso": "Encuesta vencida, o enlace de invitación, de recuperación o de aprobación de una solicitud vencido, usado o anulado (RN-SEG-13, decisiones #111 y #115)."
   },
   {
    "codigo": "ARCHIVO_GRANDE",
@@ -8001,6 +8042,33 @@
    ]
   },
   {
+   "entidad": "Comunidad",
+   "campo": "comunidad.estado",
+   "descripcion": "Archivado y reactivación de una comunidad (RN-COM-09, decisión #112).",
+   "estados": [
+    {
+     "estado": "activa",
+     "tipo": "inicial"
+    },
+    {
+     "estado": "archivada",
+     "tipo": "alerta"
+    }
+   ],
+   "transiciones": [
+    {
+     "de": "activa",
+     "a": "archivada",
+     "cuando": "admin_empresa archiva (DELETE /comunidades/{id}, decisión #112)"
+    },
+    {
+     "de": "archivada",
+     "a": "activa",
+     "cuando": "admin_empresa reactiva (PATCH con estado = activa, decisión #112)"
+    }
+   ]
+  },
+  {
    "entidad": "Lead",
    "campo": "lead.estado",
    "descripcion": "Solicitud del portal FeSeguros (RN-LEA-03, RN-LEA-04).",
@@ -8122,7 +8190,7 @@
   {
    "entidad": "Activación por DNI",
    "campo": "activacion.paso",
-   "descripcion": "Pasos de la autoactivación del trabajador (RN-ACT-03..08).",
+   "descripcion": "Pasos de la autoactivación del trabajador (RN-ACT-03..08). La de un aprobado por solicitud empieza en pin (RN-ACT-10, decisión #111).",
    "estados": [
     {
      "estado": "dni",
@@ -8154,6 +8222,11 @@
     }
    ],
    "transiciones": [
+    {
+     "de": "[*]",
+     "a": "pin",
+     "cuando": "solicitud aprobada: el enlace de aprobación lleva directo al PIN (decisiones #36 y #111)"
+    },
     {
      "de": "dni",
      "a": "identidad",
@@ -10048,13 +10121,13 @@
   },
   {
    "clave": "comunidad.moderar",
-   "TR": "—",
+   "TR": "comunidades que modera",
    "SU": "sede",
    "AE": "empresa",
    "AA": "—",
    "SA": "—",
    "endpoints": "GET · PATCH /reportes-contenido",
-   "notas": "El supervisor modera solo en su sede (decisión #44)."
+   "notas": "El supervisor modera solo en su sede (decisión #44); el trabajador, solo en las comunidades donde es moderador (miembro_comunidad.rol = moderador). Nadie resuelve los reportes de su propio contenido: 403 SIN_PERMISO (decisión #113)."
   },
   {
    "clave": "comunidad.gestionar",

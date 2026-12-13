@@ -228,16 +228,16 @@ Refresh tokens emitidos; permite cerrar sesión en todos los dispositivos.
 
 #### `token_acceso` — Enlace de un solo uso
 
-Enlaces personales de un solo uso: invitación y recuperación de contraseña (RN-SEG-13, decisión #115). Solo se guarda el hash del token; solo vale el último de cada tipo y usuario, y los reenvíos se cuentan por filas, sin contador. Row Level Security por empresa_id. Índice (usuario_id, tipo, creado_en) para contar los envíos de la última hora.
+Enlaces personales de un solo uso: invitación, recuperación de contraseña (RN-SEG-13, decisión #115) y enlace del aprobado por solicitud (RN-ACT-10, decisión #111). Solo se guarda el hash del token; solo vale el último de cada tipo y usuario, y los reenvíos se cuentan por filas, sin contador. Row Level Security por empresa_id. Índice (usuario_id, tipo, creado_en) para contar los envíos de la última hora.
 
 | Campo | Tipo | Llave | Nulo | Notas |
 | --- | --- | --- | --- | --- |
 | `usuario_id` | UUID | FK | N | → usuario dueño del enlace. |
 | `empresa_id` | UUID | FK | S | → empresa. Copia de usuario.empresa_id, para la Row Level Security. Nulo para superadmin y admin_aseguradora (decisión #115). |
-| `tipo` | enum token_acceso_tipo | IX | N | invitacion · recuperacion · solicitud_aprobada. El uso de solicitud_aprobada lo define P-57 (#111) (decisión #115). |
+| `tipo` | enum token_acceso_tipo | IX | N | invitacion · recuperacion · solicitud_aprobada (decisión #115). solicitud_aprobada es el enlace personal del aprobado por solicitud para crear su PIN (RN-ACT-10) y llega con una migración posterior a la de la etapa 0 (decisión #111). |
 | `token_hash` | TEXT | UQ | N | SHA-256 de un token aleatorio de 256 bits (base64url). El token en claro solo va en el enlace; nunca se guarda (decisión #115). |
-| `expira_en` | TIMESTAMPTZ |  | N | invitacion: creado_en + 7 días (RN-USR-05); recuperacion: creado_en + 1 hora (RN-SEG-14) (decisión #115). |
-| `usado_en` | TIMESTAMPTZ |  | S | Se marca al activar la cuenta o restablecer la contraseña: un solo uso (RN-SEG-13). |
+| `expira_en` | TIMESTAMPTZ |  | N | invitacion: creado_en + 7 días (RN-USR-05); recuperacion: creado_en + 1 hora (RN-SEG-14) (decisión #115); solicitud_aprobada: creado_en + 7 días (RN-ACT-10, decisión #111). |
+| `usado_en` | TIMESTAMPTZ |  | S | Se marca al activar la cuenta, restablecer la contraseña o crear el PIN con el enlace de aprobación (decisión #111): un solo uso (RN-SEG-13). |
 | `anulado_en` | TIMESTAMPTZ |  | S | Se marca al emitir otro del mismo tipo para el mismo usuario, al activarse la cuenta por otra vía (decisión #37) o al dar de baja al usuario (RN-SEG-13). |
 | `emitido_por` | UUID | FK | S | → usuario (admin) que lo reenvió o copió. Nulo si lo pidió la propia persona o lo emitió el sistema (decisión #115). |
 | `creado_en` | TIMESTAMPTZ | IX | N | Momento de emisión. Índice (usuario_id, tipo, creado_en): los reenvíos de la última hora se cuentan por filas (RN-USR-05, RN-SEG-14, decisión #115). |
@@ -701,7 +701,7 @@ Espacios de conversación por tema o sede: preguntas, anuncios, encuestas rápid
 
 #### `comunidad` — Comunidad
 
-Grupo temático, por sede o por curso. La crea, edita y archiva el admin_empresa (RN-COM-09, decisión #44).
+Grupo temático, por sede o por curso. La crea, edita y archiva el admin_empresa (RN-COM-09, decisión #44), y la puede reactivar (decisión #112).
 
 | Campo | Tipo | Llave | Nulo | Notas |
 | --- | --- | --- | --- | --- |
@@ -712,6 +712,8 @@ Grupo temático, por sede o por curso. La crea, edita y archiva el admin_empresa
 | `sede_id` | UUID | FK | S |  |
 | `curso_id` | UUID | FK | S |  |
 | `abierta` | BOOLEAN |  | N | true = incluye a todos los usuarios activos de la empresa. Las de tipo sede y curso agregan y quitan solas a sus integrantes; las cerradas de tipo tema tienen miembros asignados por el admin (RN-COM-09, decisión #44). |
+| `estado` | enum comunidad_estado |  | N | activa · archivada. Default activa. DELETE /comunidades/{id} la archiva y PATCH con estado = activa la reactiva; solo el admin_empresa (RN-COM-09, decisión #112). |
+| `archivada_en` | TIMESTAMPTZ |  | S | Momento en que se archivó (RN-COM-09, decisión #112). |
 
 #### `miembro_comunidad` — Miembro
 
@@ -721,7 +723,7 @@ Usuario en la comunidad.
 | --- | --- | --- | --- | --- |
 | `comunidad_id` | UUID | FK | N |  |
 | `usuario_id` | UUID | FK | N |  |
-| `rol` | enum miembro_rol |  | N | miembro · moderador. Los moderadores los nombra el admin_empresa (decisión #44). |
+| `rol` | enum miembro_rol |  | N | miembro · moderador. Los moderadores los nombra el admin_empresa (decisión #44) y revisan los reportes de contenido de su comunidad (RN-COM-07, decisión #113). |
 
 #### `publicacion` — Publicación
 
@@ -1018,7 +1020,7 @@ Estado de la autoactivación de un trabajador. Guarda intentos, código y origen
 | `usuario_id` | UUID | FK | N | → usuario. UQ. |
 | `enlace_id` | UUID | FK | N | → enlace_activacion. |
 | `canal_origen` | enum canal_activacion |  | N | qr_constancia · enlace_empresa · afiche · directo · solicitud. |
-| `paso` | enum activacion_paso | IX | N | dni · identidad · correo · codigo · pin · completada · bloqueada. |
+| `paso` | enum activacion_paso | IX | N | dni · identidad · correo · codigo · pin · completada · bloqueada. La de un aprobado por solicitud se crea al aprobar, con canal_origen = solicitud y paso = pin (RN-ACT-10, decisión #111). |
 | `intentos_identidad` | SMALLINT |  | N | Máx. 3 (RN-ACT-04). |
 | `bloqueado_hasta` | TIMESTAMPTZ |  | S | +30 min al fallar 3 veces. |
 | `correo` | VARCHAR(120) | IX | S | Correo en verificación (minúsculas). Máx. 2 cuentas por correo (RN-ACT-05). |

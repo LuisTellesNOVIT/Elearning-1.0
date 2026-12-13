@@ -2,7 +2,7 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
-65 enums de PostgreSQL derivados del modelo, con la descripción de cada valor.
+66 enums de PostgreSQL derivados del modelo, con la descripción de cada valor.
 
 ## 1. Roles
 
@@ -131,7 +131,7 @@ Usado en: `token_acceso.tipo`
 | --- | --- |
 | `invitacion` | Enlace de activación de la cuenta invitada; vence en 7 días (RN-USR-05, decisión #115) |
 | `recuperacion` | Enlace para restablecer la contraseña; vence en 1 hora (RN-SEG-14, decisión #115) |
-| `solicitud_aprobada` | Enlace personal del aprobado por solicitud (RN-ACT-10); su uso lo define P-57 (#111) (decisión #115) |
+| `solicitud_aprobada` | Enlace personal del aprobado por solicitud para crear su PIN; vence en 7 días (RN-ACT-10, decisiones #111 y #115). Llega con una migración posterior a la de la etapa 0 (decisión #111) |
 
 ### `curso_nivel`
 
@@ -428,6 +428,15 @@ Usado en: `comunidad.tipo`
 | `sede` |  |
 | `curso` |  |
 
+### `comunidad_estado`
+
+Usado en: `comunidad.estado`
+
+| Valor | Significado |
+| --- | --- |
+| `activa` | Visible para sus miembros, que publican e interactúan en ella (decisión #112) |
+| `archivada` | No aparece para trabajadores ni supervisores; el admin la ve con el filtro estado y su contenido queda solo de lectura (RN-COM-09, decisión #112) |
+
 ### `miembro_rol`
 
 Usado en: `miembro_comunidad.rol`
@@ -722,7 +731,7 @@ Usado en: `conexion_sso.proveedor`
 
 ## 4. Permisos por rol
 
-Matriz aprobada por NOVIT (decisión #58). Sin roles personalizados (decisión #6). Alcance: propio = sus datos · sede = la sede asignada al supervisor · empresa = su empresa · aseguradora = las empresas de su aseguradora · todo = toda la plataforma · — = sin permiso. Un registro fuera del alcance responde 404 y una función sin permiso, 403 (decisión #9). Un supervisor o admin que también se capacita lleva además el rol trabajador; los permisos se suman.
+Matriz aprobada por NOVIT (decisión #58). Sin roles personalizados (decisión #6). Alcance: propio = sus datos · sede = la sede asignada al supervisor · empresa = su empresa · aseguradora = las empresas de su aseguradora · todo = toda la plataforma · comunidades que modera = las comunidades donde el trabajador es moderador (miembro_comunidad.rol = moderador, decisión #113) · — = sin permiso. Un registro fuera del alcance responde 404 y una función sin permiso, 403 (decisión #9). Un supervisor o admin que también se capacita lleva además el rol trabajador; los permisos se suman.
 
 | Permiso | TR | SU | AE | AA | SA | Endpoints | Notas |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -739,7 +748,7 @@ Matriz aprobada por NOVIT (decisión #58). Sin roles personalizados (decisión #
 | `calificacion.exportar` | — | — | empresa | aseguradora | todo | POST /calificaciones/exportaciones, GET /exportaciones/{id} |  |
 | `encuesta.configurar` | — | — | empresa | — | todo | GET · PUT /encuestas/actual, GET · POST · PATCH · DELETE /encuestas/categorias |  |
 | `encuesta.ver_resultados` | — | — | empresa | aseguradora (solo promedios, NPS e informe) | todo | GET /encuestas/resultados, POST /encuestas/informe | Sin comentarios ni respuestas individuales para la aseguradora. |
-| `comunidad.moderar` | — | sede | empresa | — | — | GET · PATCH /reportes-contenido | El supervisor modera solo en su sede (decisión #44). |
+| `comunidad.moderar` | comunidades que modera | sede | empresa | — | — | GET · PATCH /reportes-contenido | El supervisor modera solo en su sede (decisión #44); el trabajador, solo en las comunidades donde es moderador (miembro_comunidad.rol = moderador). Nadie resuelve los reportes de su propio contenido: 403 SIN_PERMISO (decisión #113). |
 | `comunidad.gestionar` | — | — | empresa | — | — | POST · PATCH · DELETE /comunidades, GET · POST · DELETE /comunidades/{id}/miembros, GET · POST · DELETE /comunidades/{id}/moderadores | Derivada de la columna Roles de la API (método de la decisión #6); la API no da este permiso al superadmin. |
 | `reporte.ver` | — | sede | empresa | aseguradora | todo | GET /reportes/avance |  |
 | `tablero.ver` | — | sede | empresa | aseguradora | todo | GET /tablero | Derivada de la columna Roles de la API (método de la decisión #6). |
