@@ -24,6 +24,7 @@ import {
 } from '@novit/reglas';
 import { randomUUID } from 'node:crypto';
 import QRCode from 'qrcode';
+import { encolarTrasConfirmar } from '../comun/encolar-tras-confirmar.js';
 import { ErrorApi } from '../comun/error-api.js';
 import { CONFIGURACION, type Configuracion } from '../configuracion/configuracion.js';
 import { BaseDatos } from '../base-datos/base-datos.js';
@@ -853,11 +854,15 @@ export class AccesoService implements OnModuleInit {
 
   /**
    * Emite un enlace por cuenta con contraseña de ese correo, hasta 3 por hora cada una, y encola el
-   * correo con los enlaces (TEMA_RECUPERACION).
+   * correo con los enlaces (TEMA_RECUPERACION) ya confirmada la transacción. Si encolar falla, se
+   * deshace lo emitido (#149): los enlaces anteriores vuelven a valer y el pedido no cuenta para el
+   * límite por hora.
    */
   async enviarRecuperacion(correo: string): Promise<void> {
     const ahora = new Date();
     const haceUnaHora = new Date(ahora.getTime() - 60 * 60_000);
+    const emitidos: string[] = [];
+    const anulados: string[] = [];
     const enlaces = await this.bd.conContexto(CONTEXTO_SISTEMA, async (tx) => {
       const cuentas = await tx.usuario.findMany({
         where: {
@@ -880,12 +885,18 @@ export class AccesoService implements OnModuleInit {
         });
         if (recientes >= LIMITES_ACCESO.recuperacionesPorHora) continue;
         // RN-SEG-13: solo vale el último enlace; los anteriores pendientes se anulan.
-        await tx.tokenAcceso.updateMany({
+        const pendientes = await tx.tokenAcceso.findMany({
           where: { usuario_id: c.id, tipo: 'recuperacion', usado_en: null, anulado_en: null },
-          data: { anulado_en: ahora },
+          select: { id: true },
         });
+        if (pendientes.length > 0) {
+          await tx.tokenAcceso.updateMany({
+            where: { id: { in: pendientes.map((t) => t.id) } },
+            data: { anulado_en: ahora },
+          });
+        }
         const token = tokenAleatorio();
-        await tx.tokenAcceso.create({
+        const emitido = await tx.tokenAcceso.create({
           data: {
             usuario_id: c.id,
             empresa_id: c.empresa_id,
@@ -894,7 +905,10 @@ export class AccesoService implements OnModuleInit {
             creado_en: ahora,
             expira_en: new Date(ahora.getTime() + LIMITES_ACCESO.recuperacionMs),
           },
+          select: { id: true },
         });
+        emitidos.push(emitido.id);
+        anulados.push(...pendientes.map((t) => t.id));
         lista.push({
           empresa: c.empresa
             ? c.empresa.nombre_portal?.trim() || c.empresa.razon_social
@@ -905,10 +919,21 @@ export class AccesoService implements OnModuleInit {
       return lista;
     });
     if (enlaces.length === 0) return;
-    await this.colas.encolar(TEMA_RECUPERACION, {
-      correo,
-      enlaces,
-    } satisfies CargaRecuperacion);
+    await encolarTrasConfirmar(
+      () => this.colas.encolar(TEMA_RECUPERACION, { correo, enlaces } satisfies CargaRecuperacion),
+      () =>
+        this.bd.conContexto(CONTEXTO_SISTEMA, async (tx) => {
+          await tx.tokenAcceso.deleteMany({ where: { id: { in: emitidos }, usado_en: null } });
+          if (anulados.length > 0) {
+            await tx.tokenAcceso.updateMany({
+              where: { id: { in: anulados }, usado_en: null },
+              data: { anulado_en: null },
+            });
+          }
+        }),
+      this.logger,
+      'el correo de recuperación',
+    );
   }
 
   /**

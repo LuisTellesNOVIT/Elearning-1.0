@@ -9,6 +9,7 @@ import {
 import type { Configuracion } from '../configuracion/configuracion.js';
 import { contextoRls } from '../seguridad/alcance.js';
 import type { AlcanceSolicitud } from '../seguridad/sesion.js';
+import type { RolConexion } from './rol-conexion.js';
 
 /**
  * Cliente de Prisma de la API (#61). Se crea en la primera consulta: sin DATABASE_URL la API
@@ -55,6 +56,29 @@ export class BaseDatos {
   /** Contexto del sistema (nivel «todo»): solo para lo que la API ya autorizó. */
   async conSistema<T>(trabajo: (tx: TransaccionPrisma) => Promise<T>): Promise<T> {
     return await ejecutarConAlcance(this.cliente, CONTEXTO_SISTEMA, trabajo);
+  }
+
+  /**
+   * Usuario con el que conecta la API y si es dueño de las tablas o salta la RLS (#149). Solo lee
+   * catálogos de PostgreSQL, sin datos de ninguna empresa. Sin DATABASE_URL devuelve `null`.
+   */
+  async rolDeConexion(): Promise<RolConexion | null> {
+    if (this.url === undefined) return null;
+    const [fila] = await this.cliente.$queryRaw<RolConexion[]>`
+      SELECT current_user::text AS usuario,
+        EXISTS (
+          SELECT 1 FROM pg_catalog.pg_class c
+          JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+          WHERE n.nspname = current_schema() AND c.relkind IN ('r', 'p')
+            AND pg_catalog.pg_has_role(current_user, c.relowner, 'MEMBER')
+        ) AS dueno,
+        EXISTS (
+          SELECT 1 FROM pg_catalog.pg_roles r
+          WHERE (r.rolsuper OR r.rolbypassrls)
+            AND pg_catalog.pg_has_role(current_user, r.oid, 'MEMBER')
+        ) AS "saltaRls"`;
+    if (fila === undefined) throw new Error('La base no devolvió el usuario conectado.');
+    return fila;
   }
 
   async cerrar(): Promise<void> {

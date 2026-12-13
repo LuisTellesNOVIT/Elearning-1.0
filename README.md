@@ -147,6 +147,11 @@ ve ninguna fila, y no puede desactivar la RLS ni cambiar el esquema
 `migrate:despliegue` se niega a migrar con `novit_api` (si falta `DATABASE_URL_UNPOOLED` y
 `DATABASE_URL` ya es la de la API, el build falla con un mensaje que lo dice).
 
+Al arrancar, la API comprueba con qué usuario conecta (#149). Con `APP_ENTORNO=produccion`, si es
+dueño de las tablas, superusuario o tiene BYPASSRLS (él o un rol al que pertenece), o si no puede
+comprobarlo, **no arranca** y lo dice en el log, nombrando al usuario y nunca la URL. Con `pruebas`
+solo deja un aviso en el log (las vistas previas conectan como dueño); en `local` no se comprueba.
+
 **Asignar la contraseña (pasos para NOVIT).** Primero se fusiona y despliega la migración; después:
 
 1. En la consola de Neon, **SQL Editor**, rama principal, con el dueño de la base

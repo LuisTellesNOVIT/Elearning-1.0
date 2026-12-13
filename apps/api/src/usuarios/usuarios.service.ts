@@ -1,4 +1,4 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { type ContextoRls, registrarAuditoria, type TransaccionPrisma } from '@novit/db';
 import {
   celularLocal,
@@ -23,6 +23,7 @@ import {
 } from '@novit/reglas';
 import { BaseDatos } from '../base-datos/base-datos.js';
 import { empresaDestino, exigirEmpresa } from '../comun/empresa-destino.js';
+import { encolarTrasConfirmar } from '../comun/encolar-tras-confirmar.js';
 import { ErrorApi, type ErrorDeCampo } from '../comun/error-api.js';
 import {
   conflicto,
@@ -44,6 +45,7 @@ import {
   correoEnLimiteEnTransaccion,
   emitirInvitacion,
   type EntradaAlta,
+  type InvitacionEmitida,
   esRolSinPermiso,
   MENSAJE_ELIGE_AREA,
   MENSAJE_ELIGE_PUESTO,
@@ -115,6 +117,8 @@ const UNA_HORA_MS = 60 * 60 * 1000;
  */
 @Injectable()
 export class UsuariosService {
+  private readonly logger = new Logger(UsuariosService.name);
+
   constructor(
     private readonly bd: BaseDatos,
     private readonly invitaciones: Invitaciones,
@@ -209,8 +213,9 @@ export class UsuariosService {
   /**
    * Guarda el alta: CORREO_LIMITE (decisión #117, conteo en toda la plataforma), usuario «invitado»
    * (RN-USR-05), roles e invitación de 7 días. Lo usa también la importación (RN-USR-07).
-   * Con correo, el job de invitación se encola dentro de la misma transacción (#141): si encolar
-   * falla, no queda el usuario creado sin su correo.
+   * Con correo, el job de invitación se encola después de confirmar (#149): el correo nunca lleva un
+   * enlace que no llegó a guardarse. Si encolar falla, se deshace el alta (#141): no queda el usuario
+   * creado sin su correo.
    */
   async insertarAlta(
     contexto: ContextoRls,
@@ -219,7 +224,29 @@ export class UsuariosService {
     adminId: string,
     origen: 'manual' | 'importacion',
     ip: string | null,
-  ): Promise<{ usuarioId: string; invitacion: { token: string; expira_en: Date } }> {
+  ): Promise<{ usuarioId: string; invitacion: InvitacionEmitida }> {
+    const r = await this.guardarAlta(contexto, empresaId, p, adminId, origen, ip);
+    const email = p.datos.email;
+    if (email !== null) {
+      await encolarTrasConfirmar(
+        () => this.enviarInvitacion(email, p.datos.nombres, r.invitacion),
+        () => this.deshacerAlta(contexto, empresaId, r.usuarioId, adminId, origen, ip),
+        this.logger,
+        `la invitación del usuario ${r.usuarioId}`,
+      );
+    }
+    return r;
+  }
+
+  /** La transacción del alta: usuario, roles, invitación y auditoría, sin encolar nada (#149). */
+  private async guardarAlta(
+    contexto: ContextoRls,
+    empresaId: string,
+    p: AltaPreparada,
+    adminId: string,
+    origen: 'manual' | 'importacion',
+    ip: string | null,
+  ): Promise<{ usuarioId: string; invitacion: InvitacionEmitida }> {
     try {
       return await this.bd.conContexto(contexto, async (tx) => {
         // Decisión #117, contada en la misma transacción que el alta (#143, B7).
@@ -254,7 +281,6 @@ export class UsuariosService {
         });
         await guardarRoles(tx, usuario.id, d.roles);
         const invitacion = await emitirInvitacion(tx, usuario, null, ahora);
-        if (d.email !== null) await this.enviarInvitacion(d.email, d.nombres, invitacion);
         if (origen === 'manual') {
           await registrarAuditoria(tx, {
             usuario_id: adminId,
@@ -275,6 +301,38 @@ export class UsuariosService {
     }
   }
 
+  /**
+   * Compensación del alta (#149): si no se pudo encolar la invitación, se borra lo que guardó
+   * `guardarAlta` (invitación, roles y usuario) para que la misma alta se pueda repetir. La auditoría
+   * solo admite inserciones: el alta manual deja constancia de que se deshizo.
+   */
+  private async deshacerAlta(
+    contexto: ContextoRls,
+    empresaId: string,
+    usuarioId: string,
+    adminId: string,
+    origen: 'manual' | 'importacion',
+    ip: string | null,
+  ): Promise<void> {
+    await this.bd.conContexto(contexto, async (tx) => {
+      await tx.tokenAcceso.deleteMany({ where: { usuario_id: usuarioId } });
+      await tx.usuarioRol.deleteMany({ where: { usuario_id: usuarioId } });
+      await tx.usuario.delete({ where: { id: usuarioId } });
+      if (origen === 'manual') {
+        await registrarAuditoria(tx, {
+          usuario_id: adminId,
+          empresa_id: empresaId,
+          accion: 'usuario.crear_deshecho',
+          entidad: 'usuario',
+          entidad_id: usuarioId,
+          antes: { estado: 'invitado', origen },
+          despues: { motivo: 'No se pudo encolar el correo de invitación.' },
+          ip,
+        });
+      }
+    });
+  }
+
   /** Carrera con otra alta: se vuelve a mirar qué chocó para dar el mensaje exacto. */
   private async motivoDuplicado(
     contexto: ContextoRls,
@@ -288,13 +346,13 @@ export class UsuariosService {
   }
 
   /**
-   * Job de invitación (RN-USR-05): encola el correo con el enlace. Se llama dentro de la
-   * transacción que emite el enlace, al final, para que un fallo al encolar la deshaga (#141).
+   * Job de invitación (RN-USR-05): encola el correo con el enlace. Se llama después de confirmar la
+   * transacción que emite el enlace, dentro de `encolarTrasConfirmar` (#149).
    */
   private async enviarInvitacion(
     email: string,
     nombres: string,
-    invitacion: { token: string; expira_en: Date },
+    invitacion: InvitacionEmitida,
   ): Promise<void> {
     await this.invitaciones.encolar({
       email,
@@ -633,14 +691,18 @@ export class UsuariosService {
         );
       }
       const invitacion = await emitirInvitacion(tx, actual, alcance.usuario_id, ahora);
-      // #141: en la misma transacción que anula el enlace anterior. Si encolar falla, el enlace
-      // anterior sigue vigente y no se gasta el reenvío de la hora.
-      if (canal === 'correo' && actual.email !== null) {
-        await this.enviarInvitacion(actual.email, actual.nombres, invitacion);
-      }
-      return { invitacion, canal, email: actual.email };
+      return { invitacion, canal, email: actual.email, nombres: actual.nombres };
     });
     if (r.canal === 'correo' && r.email !== null) {
+      // #149: se encola ya confirmado. Si encolar falla, se deshace el reenvío (#141): el enlace
+      // anterior vuelve a quedar vigente y no se gasta el reenvío de la hora.
+      const email = r.email;
+      await encolarTrasConfirmar(
+        () => this.enviarInvitacion(email, r.nombres, r.invitacion),
+        () => this.deshacerReenvio(alcance, id, r.invitacion),
+        this.logger,
+        `el reenvío de la invitación del usuario ${id}`,
+      );
       return { expira_en: r.invitacion.expira_en.toISOString(), enviada_por_correo: true };
     }
     return {
@@ -648,6 +710,27 @@ export class UsuariosService {
       enviada_por_correo: false,
       enlace: this.invitaciones.enlace(r.invitacion.token),
     };
+  }
+
+  /**
+   * Compensación del reenvío (#149): borra el enlace emitido (así no cuenta para el límite por hora)
+   * y devuelve a vigentes los que anuló (el vencimiento se sigue comprobando al usarlos).
+   */
+  private async deshacerReenvio(
+    alcance: AlcanceSolicitud,
+    id: string,
+    invitacion: InvitacionEmitida,
+  ): Promise<void> {
+    await this.bd.conAlcance(alcance, async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`invitacion:${id}`}, 0))`;
+      await tx.tokenAcceso.deleteMany({ where: { id: invitacion.id, usado_en: null } });
+      if (invitacion.anuladas.length > 0) {
+        await tx.tokenAcceso.updateMany({
+          where: { id: { in: invitacion.anuladas }, usado_en: null },
+          data: { anulado_en: null },
+        });
+      }
+    });
   }
 
   // ── Catálogo de roles y permisos (GET /roles · /permisos) ─────────────────

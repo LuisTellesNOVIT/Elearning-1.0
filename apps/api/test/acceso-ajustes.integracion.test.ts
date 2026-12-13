@@ -1,14 +1,17 @@
 import 'reflect-metadata';
+import { Logger } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import type { PrismaClient } from '@novit/db';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { TEMA_RECUPERACION } from '../src/acceso/acceso.service.js';
 import { codigoTotp, hashCodigo } from '../src/acceso/criptografia.js';
 import { derivarClaveCodigos } from '../src/acceso/secretos.js';
 import { AppModule } from '../src/app.module.js';
 import { configurarAplicacion } from '../src/aplicacion.js';
 import { BaseDatos } from '../src/base-datos/base-datos.js';
+import { SERVICIO_COLAS, type ServicioColas } from '../src/infraestructura/colas/servicio-colas.js';
 import type { CorreoLocal } from '../src/infraestructura/correo/correo-local.js';
 import { SERVICIO_CORREO } from '../src/infraestructura/correo/servicio-correo.js';
 import {
@@ -468,5 +471,55 @@ describe('B6 · La recuperación no espera al proveedor de correo', () => {
     expect(correosA(email)).toHaveLength(0);
     expect(await esperar(() => correosA(email).length === 1)).toBe(true);
     expect(correosA(email)[0]?.texto).toMatch(/restablecer\?token=/);
+  });
+});
+
+// ── #149 · El correo de recuperación se encola ya confirmado (calidad N1 de #93) ──
+
+describe('#149 · Recuperación: se encola tras confirmar y se deshace si la cola falla', () => {
+  it('RN-SEG-13 (#149): el enlace ya está confirmado cuando se encola el correo', async () => {
+    const e = await crearEmpresa(bd);
+    const rosa = await crearCuenta(bd, { empresaId: e.empresaId, rol: 'trabajador' });
+    const colas = app.get<ServicioColas>(SERVICIO_COLAS);
+    const original = colas.encolar.bind(colas);
+    let vistos = -1;
+    vi.spyOn(colas, 'encolar').mockImplementation(async (t, carga, opciones) => {
+      if (t === TEMA_RECUPERACION) {
+        vistos = await bd.tokenAcceso.count({
+          where: { usuario_id: rosa.id, tipo: 'recuperacion', anulado_en: null },
+        });
+      }
+      return original(t, carga, opciones);
+    });
+    await request(servidor).post('/v1/auth/recuperar').send({ correo: rosa.email }).expect(202);
+    expect(vistos).toBe(1);
+  });
+
+  it('RN-SEG-13 (#149): si no se puede encolar, el enlace anterior sigue vigente y el pedido no cuenta', async () => {
+    const e = await crearEmpresa(bd);
+    const rosa = await crearCuenta(bd, { empresaId: e.empresaId, rol: 'trabajador' });
+    await request(servidor).post('/v1/auth/recuperar').send({ correo: rosa.email }).expect(202);
+    const [anterior] = await bd.tokenAcceso.findMany({
+      where: { usuario_id: rosa.id, tipo: 'recuperacion' },
+    });
+    expect(anterior?.anulado_en).toBeNull();
+
+    const colas = app.get<ServicioColas>(SERVICIO_COLAS);
+    const original = colas.encolar.bind(colas);
+    vi.spyOn(colas, 'encolar').mockImplementation((t, carga, opciones) =>
+      t === TEMA_RECUPERACION
+        ? Promise.reject(new Error('cola no disponible'))
+        : original(t, carga, opciones),
+    );
+    vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+    // La respuesta no cambia (RN-SEG-14): el error se registra y no se revela.
+    await request(servidor).post('/v1/auth/recuperar').send({ correo: rosa.email }).expect(202);
+
+    const tokens = await bd.tokenAcceso.findMany({
+      where: { usuario_id: rosa.id, tipo: 'recuperacion' },
+    });
+    expect(tokens).toHaveLength(1);
+    expect(tokens[0]?.id).toBe(anterior?.id);
+    expect(tokens[0]?.anulado_en).toBeNull();
   });
 });
