@@ -8,9 +8,24 @@ import type { NextConfig } from 'next';
  */
 const URL_API_LOCAL = process.env.API_URL ?? 'http://localhost:4000';
 
+/**
+ * Las páginas de la web solo se pueden mostrar dentro de un marco de la propia web (sugerencia de
+ * la revisión de calidad de la etapa 1, #94; T-21 #189): otro sitio no puede enmarcarlas para
+ * engañar al trabajador con clics encima (clickjacking). `X-Frame-Options` cubre navegadores sin
+ * CSP nivel 2. Se excluye `/v1/*`: es la API (en Vercel la sirve otro servicio), y el contenido SCORM
+ * aislado ya lleva su propia CSP `sandbox` que no se debe mezclar con otra.
+ */
+const CABECERAS_MARCO = [
+  { key: 'Content-Security-Policy', value: "frame-ancestors 'self'" },
+  { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+];
+
 const configuracion: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  headers() {
+    return Promise.resolve([{ source: '/((?!v1/).*)', headers: CABECERAS_MARCO }]);
+  },
   rewrites() {
     if (process.env.VERCEL) return Promise.resolve([]);
     return Promise.resolve([{ source: '/v1/:ruta*', destination: `${URL_API_LOCAL}/v1/:ruta*` }]);

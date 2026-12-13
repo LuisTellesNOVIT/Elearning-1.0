@@ -167,6 +167,11 @@ function Leccion({
     },
     [registrar],
   );
+  // Devuelve la promesa: la cola del visor SCORM espera a que termine (T-21 #189, B6 de #94).
+  const alAvanceScorm = useCallback(
+    (a: AvanceEnviado, alSalir?: boolean) => registrar(a, alSalir),
+    [registrar],
+  );
   const segundoActual = useCallback(() => control.current?.tiempo() ?? segundo.current, []);
 
   const volver = (
@@ -301,7 +306,7 @@ function Leccion({
               scorm={datos.scorm}
               titulo={l.titulo}
               alumno={alumno}
-              onAvance={alAvanceVideo}
+              onAvance={alAvanceScorm}
             />
           ) : (
             <Alerta tono="advertencia">El contenido de esta lección aún no está disponible.</Alerta>
