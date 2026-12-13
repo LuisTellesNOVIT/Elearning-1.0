@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TEMA_RECUPERACION } from '../src/acceso/acceso.service.js';
 import { AppModule } from '../src/app.module.js';
 import { TEMA_DEPURACION_AUDITORIA } from '../src/auditoria/depuracion-auditoria.tarea.js';
+import { TEMA_IMPORTACION_BANCO } from '../src/evaluacion/importaciones-banco.service.js';
 import { ColasVercel } from '../src/infraestructura/colas/colas-vercel.js';
 import {
   CONSUMIDORES_VERCEL,
@@ -47,6 +48,7 @@ describe('Vercel Queues: todo tema registrado tiene ruta de entrega (#141)', () 
         TEMA_IMPORTACION,
         TEMA_DEPURACION_AUDITORIA,
         TEMA_RECUPERACION,
+        TEMA_IMPORTACION_BANCO,
         TEMA_SCORM,
         TEMA_TRANSCODIFICACION,
       ].sort(),
