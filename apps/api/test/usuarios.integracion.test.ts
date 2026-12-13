@@ -17,6 +17,7 @@ import type { CorreoLocal } from '../src/infraestructura/correo/correo-local.js'
 import { SERVICIO_CORREO } from '../src/infraestructura/correo/servicio-correo.js';
 import { TEMA_IMPORTACION } from '../src/usuarios/importaciones.service.js';
 import { TEMA_INVITACION } from '../src/usuarios/invitaciones.js';
+import { hashToken } from '../src/usuarios/alta.js';
 import { generarLibroUsuarios, generarPlantilla } from '../src/usuarios/plantilla-usuarios.js';
 import { crearEscenario, type Escenario } from './escenario.js';
 import { CABECERA_USUARIO_PRUEBA, configuracionDePrueba, tokenDesdeBase } from './utilidades.js';
@@ -1412,6 +1413,99 @@ describe('HU-A02 · Usuarios, sedes y puestos (#60)', () => {
     );
     expect(reintento.status).toBe(200);
     expect(reintento.body.enviada_por_correo).toBe(true);
+  });
+
+  // ── #149: la invitación se encola con el enlace ya confirmado (hallazgo N1 de #93) ──
+
+  /**
+   * Al encolar en TEMA_INVITACION, mira desde otra conexión (la del dueño) si el enlace ya está
+   * confirmado en la base: si se encolara dentro de la transacción, todavía no se vería.
+   */
+  const mirarAlEncolar = () => {
+    const vistos: { usuario: string | null; anulado: boolean }[] = [];
+    const original = colas.encolar.bind(colas);
+    const espia = vi.spyOn(colas, 'encolar').mockImplementation(async (t, carga, opciones) => {
+      if (t === TEMA_INVITACION) {
+        const { token } = carga as { token: string };
+        const fila = await bd.tokenAcceso.findUnique({
+          where: { token_hash: hashToken(token) },
+          select: { usuario_id: true, anulado_en: true },
+        });
+        vistos.push({ usuario: fila?.usuario_id ?? null, anulado: fila?.anulado_en != null });
+      }
+      return original(t, carga, opciones);
+    });
+    return { vistos, espia };
+  };
+
+  it('RN-USR-05 (#149): la invitación del alta se encola cuando el usuario y su enlace ya están confirmados', async () => {
+    const { vistos, espia } = mirarAlEncolar();
+    let id: string;
+    try {
+      const r = await como(e.usuarios.adminAndina).post(
+        '/usuarios',
+        alta({ email: e.correo('tras.commit'), celular: null }),
+      );
+      expect(r.status).toBe(201);
+      id = r.body.usuario.id as string;
+    } finally {
+      espia.mockRestore();
+    }
+    expect(vistos).toEqual([{ usuario: id, anulado: false }]);
+  });
+
+  it('RN-USR-05 (#149): el reenvío se encola con el enlace nuevo ya confirmado y el anterior ya anulado', async () => {
+    const creado = await como(e.usuarios.adminAndina).post(
+      '/usuarios',
+      alta({ email: e.correo('reenvio.tras.commit'), celular: null }),
+    );
+    const id = creado.body.usuario.id as string;
+    await colas.esperarVacia();
+    const { vistos, espia } = mirarAlEncolar();
+    try {
+      const r = await como(e.usuarios.adminAndina).post(`/usuarios/${id}/reenviar-invitacion`, {
+        canal: 'correo',
+      });
+      expect(r.status).toBe(200);
+    } finally {
+      espia.mockRestore();
+    }
+    expect(vistos).toEqual([{ usuario: id, anulado: false }]);
+    const tokens = await bd.tokenAcceso.findMany({ where: { usuario_id: id } });
+    expect(tokens.filter((t) => t.anulado_en === null)).toHaveLength(1);
+  });
+
+  it('RN-USR-05 (#149): si no se puede encolar, el alta confirmada se deshace sin dejar roles ni enlaces y queda en la auditoría', async () => {
+    const espia = fallarAlEncolar(TEMA_INVITACION);
+    const dni = nuevoDni();
+    const antes = new Date();
+    try {
+      const r = await como(e.usuarios.adminAndina).post(
+        '/usuarios',
+        alta({ nro_documento: dni, email: e.correo('deshecho'), celular: null }),
+      );
+      expect(r.status).toBe(500);
+    } finally {
+      espia.mockRestore();
+    }
+    const deshecho = await bd.registroAuditoria.findFirst({
+      where: {
+        accion: 'usuario.crear_deshecho',
+        usuario_id: e.usuarios.adminAndina,
+        creado_en: { gte: antes },
+      },
+    });
+    expect(deshecho).not.toBeNull();
+    const usuarioId = deshecho?.entidad_id ?? '';
+    expect(await bd.usuario.findUnique({ where: { id: usuarioId } })).toBeNull();
+    expect(await bd.usuarioRol.count({ where: { usuario_id: usuarioId } })).toBe(0);
+    expect(await bd.tokenAcceso.count({ where: { usuario_id: usuarioId } })).toBe(0);
+    // El alta llegó a confirmarse y la auditoría (solo inserción) lo cuenta: creado y deshecho.
+    expect(
+      await bd.registroAuditoria.count({
+        where: { entidad_id: usuarioId, accion: 'usuario.crear' },
+      }),
+    ).toBe(1);
   });
 
   it('RN-USR-07 (#141): si no se puede encolar la importación, no queda archivo ni resultado guardado', async () => {

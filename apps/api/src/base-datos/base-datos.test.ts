@@ -27,6 +27,8 @@ describe('El cliente de Prisma no sale de BaseDatos (#142)', () => {
       conAlcance: true,
       conContexto: true,
       conSistema: true,
+      // #149: solo lee catálogos de PostgreSQL (usuario conectado), sin datos de empresas.
+      rolDeConexion: true,
       cerrar: true,
     };
     // Si `cliente` volviera a ser público, este objeto dejaría de compilar (falta la clave).
@@ -35,6 +37,7 @@ describe('El cliente de Prisma no sale de BaseDatos (#142)', () => {
       'conAlcance',
       'conContexto',
       'conSistema',
+      'rolDeConexion',
     ]);
   });
 });

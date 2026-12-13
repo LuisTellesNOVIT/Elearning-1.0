@@ -309,7 +309,7 @@ export class ImportacionesService implements OnModuleInit {
           area_id: areaId,
           puesto_id: puesto.id,
         };
-        // Con correo, la invitación se encola en la misma transacción del alta (#141).
+        // Con correo, la invitación se encola tras confirmar el alta; si falla, el alta se deshace (#141, #149).
         const { usuarioId } = await this.usuarios.insertarAlta(
           contexto,
           empresaId,

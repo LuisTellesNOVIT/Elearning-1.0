@@ -36,8 +36,8 @@ export class Invitaciones implements OnModuleInit {
   }
 
   /**
-   * Encola el correo. Quien llama lo hace dentro de la transacción que emite el enlace (#141): si
-   * encolar falla, la transacción se deshace y no queda un usuario o un enlace sin correo.
+   * Encola el correo. Quien llama lo hace después de confirmar la transacción que emite el enlace y,
+   * si encolar falla, deshace lo guardado (#141, #149): no queda un usuario o un enlace sin correo.
    */
   async encolar(carga: CargaInvitacion): Promise<void> {
     await this.colas.encolar(TEMA_INVITACION, carga);

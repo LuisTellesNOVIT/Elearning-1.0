@@ -211,6 +211,10 @@ export async function correoEnLimite(
 export interface InvitacionEmitida {
   token: string;
   expira_en: Date;
+  /** Fila de token_acceso emitida (para deshacerla si no se puede encolar el correo, #149). */
+  id: string;
+  /** Invitaciones pendientes que esta anuló (para devolverlas a vigentes si se deshace, #149). */
+  anuladas: string[];
 }
 
 /** SHA-256 del token: lo único que se guarda (decisión #115). */
@@ -229,13 +233,20 @@ export async function emitirInvitacion(
   emitidoPor: string | null,
   ahora: Date = new Date(),
 ): Promise<InvitacionEmitida> {
-  await tx.tokenAcceso.updateMany({
+  const pendientes = await tx.tokenAcceso.findMany({
     where: { usuario_id: usuario.id, tipo: 'invitacion', usado_en: null, anulado_en: null },
-    data: { anulado_en: ahora },
+    select: { id: true },
   });
+  const anuladas = pendientes.map((t) => t.id);
+  if (anuladas.length > 0) {
+    await tx.tokenAcceso.updateMany({
+      where: { id: { in: anuladas } },
+      data: { anulado_en: ahora },
+    });
+  }
   const token = randomBytes(32).toString('base64url');
   const expira_en = new Date(ahora.getTime() + VIGENCIA_INVITACION_DIAS * 24 * 60 * 60 * 1000);
-  await tx.tokenAcceso.create({
+  const fila = await tx.tokenAcceso.create({
     data: {
       usuario_id: usuario.id,
       empresa_id: usuario.empresa_id,
@@ -244,8 +255,9 @@ export async function emitirInvitacion(
       expira_en,
       emitido_por: emitidoPor,
     },
+    select: { id: true },
   });
-  return { token, expira_en };
+  return { token, expira_en, id: fila.id, anuladas };
 }
 
 /** Enlace de activación de la invitación en la web (lo atiende POST /auth/activar, HU-T01 #59). */
