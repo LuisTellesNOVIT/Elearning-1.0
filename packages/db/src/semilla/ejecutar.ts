@@ -6,7 +6,7 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { crearClientePrisma } from '../conexion.js';
-import { cargarSemillaEtapa0, verificarEntornoSemilla } from './semilla.js';
+import { avisoSuperadminSemilla, cargarSemillaEtapa0, verificarEntornoSemilla } from './semilla.js';
 
 // Igual que prisma.config.ts: el .env de la raíz si existe. Las variables ya definidas en el entorno
 // tienen prioridad sobre las del archivo.
@@ -25,6 +25,8 @@ async function principal(): Promise<void> {
         `${resumen.sedes} sedes, ${resumen.puestos} puestos, ${resumen.trabajadores} trabajadores y ` +
         `${resumen.cuentas_de_gestion} cuentas de gestión.`,
     );
+    // Riesgo documentado de la cuenta superadmin de prueba (#143, B4).
+    console.warn(avisoSuperadminSemilla());
   } finally {
     await cliente.$disconnect();
   }

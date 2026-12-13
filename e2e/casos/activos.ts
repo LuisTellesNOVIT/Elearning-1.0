@@ -32,4 +32,6 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-SEG-19',
   'CP-SEG-20',
   'CP-SEG-21',
+  // T-14 · Ajustes del acceso (#143): empresa suspendida (RN-ORG-03).
+  'CP-ORG-03',
 ];

@@ -5,6 +5,7 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { firmarJwt, type ReclamosAcceso } from '../src/acceso/criptografia.js';
+import { VIGENCIA_SESION } from '../src/acceso/middleware-sesion.js';
 import { AppModule } from '../src/app.module.js';
 import { configurarAplicacion, crearDocumentoOpenApi } from '../src/aplicacion.js';
 import {
@@ -13,7 +14,7 @@ import {
   PermiteCambioPendiente,
   RequiereRol,
 } from '../src/seguridad/index.js';
-import { configuracionDePrueba } from './utilidades.js';
+import { configuracionDePrueba, vigenciaDelToken } from './utilidades.js';
 
 // Sesión del token de acceso (#59, RN-SEG-09): el middleware llena request.sesion antes del guard
 // de alcance (#52). Sin base de datos: los tokens se firman aquí con el secreto de prueba.
@@ -77,7 +78,11 @@ describe('Sesión del token de acceso (#59)', () => {
     const modulo = await Test.createTestingModule({
       imports: [AppModule.registrar(config)],
       controllers: [SondaSesionController],
-    }).compile();
+    })
+      // Sin base de datos: la vigencia por solicitud (#143) se prueba en acceso.integracion.
+      .overrideProvider(VIGENCIA_SESION)
+      .useValue(vigenciaDelToken)
+      .compile();
     app = modulo.createNestApplication<NestExpressApplication>();
     configurarAplicacion(app, config);
     await app.init();
@@ -160,5 +165,11 @@ describe('Sesión del token de acceso (#59)', () => {
       expect(doc.paths[ruta]?.[metodo], `${metodo} ${ruta}`).toBeDefined();
     }
     expect(doc.paths['/v1/me']?.get?.security).toEqual([{ bearer: [] }]);
+    // RN-ORG-03 (#143): el login documenta el 403 de la empresa suspendida y el 423 del bloqueo.
+    const respuestas = doc.paths['/v1/auth/login']?.post?.responses ?? {};
+    expect(JSON.stringify(respuestas['403'])).toContain(
+      'Tu empresa no tiene acceso activo. Contacta a tu administrador.',
+    );
+    expect(respuestas['423']).toBeDefined();
   });
 });

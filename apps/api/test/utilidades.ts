@@ -6,7 +6,8 @@ import type { RolSistema } from '@novit/reglas';
 import type { NextFunction, Request, Response } from 'express';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { firmarJwt } from '../src/acceso/criptografia.js';
+import { firmarJwt, type ReclamosAcceso } from '../src/acceso/criptografia.js';
+import type { VigenciaSesion } from '../src/acceso/middleware-sesion.js';
 import { cargarConfiguracion, type Configuracion } from '../src/configuracion/configuracion.js';
 import type { SesionUsuario } from '../src/seguridad/sesion.js';
 
@@ -66,7 +67,8 @@ export const CABECERA_USUARIO_PRUEBA = 'x-usuario-prueba';
 /**
  * Solo en las pruebas de integración (#139): convierte la cabecera `x-usuario-prueba: <id>` en el
  * token de acceso que el login (#59) emitiría en ese momento para ese usuario activo (empresa y
- * roles leídos de la base). La sesión la deja el middleware real al verificar el token. Así cada
+ * roles leídos de la base), con su fila en sesion_acceso (#143). La sesión la deja el middleware real
+ * al verificar el token. Así cada
  * solicitud ve los roles y la empresa vigentes sin repetir el 2FA. La API no tiene esta cabecera.
  */
 export function tokenDesdeBase(app: INestApplication, bd: PrismaClient): void {
@@ -78,7 +80,19 @@ export function tokenDesdeBase(app: INestApplication, bd: PrismaClient): void {
         include: { roles: { include: { rol: { select: { clave: true } } } } },
       });
       if (usuario !== null) {
+        // Sesión real (#143, B1): el middleware exige que la familia del token siga abierta.
+        const familia = randomUUID();
+        await bd.sesionAcceso.create({
+          data: {
+            id: familia,
+            familia_id: familia,
+            usuario_id: usuario.id,
+            refresh_hash: `prueba-${familia}`,
+            expira_en: new Date(Date.now() + 15 * 60_000),
+          },
+        });
         req.headers.authorization = autorizacion({
+          sesion_id: familia,
           usuario_id: usuario.id,
           empresa_id: usuario.empresa_id,
           aseguradora_id: usuario.aseguradora_id,
@@ -94,3 +108,19 @@ export function tokenDesdeBase(app: INestApplication, bd: PrismaClient): void {
     siguiente();
   });
 }
+
+/**
+ * Vigencia de las pruebas SIN base de datos (#143): da por vigente todo token bien firmado y toma la
+ * sesión de sus reclamos. Las pruebas de integración usan la vigencia real (AccesoService).
+ */
+export const vigenciaDelToken: VigenciaSesion = {
+  sesionVigente: (r: ReclamosAcceso) =>
+    Promise.resolve({
+      usuario_id: r.sub,
+      empresa_id: r.empresa_id,
+      aseguradora_id: r.aseguradora_id,
+      roles: r.roles,
+      sesion_id: r.sid,
+      debe_cambiar_password: r.debe_cambiar_password,
+    }),
+};
