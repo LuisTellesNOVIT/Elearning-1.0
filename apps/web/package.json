@@ -12,6 +12,7 @@
     "lint": "eslint ."
   },
   "dependencies": {
+    "@novit/reglas": "workspace:*",
     "@novit/ui": "workspace:*",
     "next": "16.5.1",
     "react": "19.3.1",

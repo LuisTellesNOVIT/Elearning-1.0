@@ -1,0 +1,901 @@
+import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
+import {
+  CONTEXTO_SISTEMA,
+  type ContextoRls,
+  normalizarIp,
+  registrarAuditoria,
+  type TransaccionPrisma,
+} from '@novit/db';
+import {
+  alcanceParaPermiso,
+  type Canal2fa,
+  canal2faRequerido,
+  clasificarIdentificador,
+  esClavePermiso,
+  estaBloqueada,
+  LIMITES_ACCESO,
+  MATRIZ_PERMISOS,
+  mensajeCodigoIncorrecto,
+  MENSAJES_ACCESO,
+  type RolAsignado,
+  type RolSistema,
+  registrarIntentoFallido,
+  validarPassword,
+} from '@novit/reglas';
+import QRCode from 'qrcode';
+import { ErrorApi } from '../comun/error-api.js';
+import { CONFIGURACION, type Configuracion } from '../configuracion/configuracion.js';
+import { BaseDatos } from '../base-datos/base-datos.js';
+import { enmascararCorreo } from '../infraestructura/correo/correo-destino-pruebas.js';
+import { SERVICIO_CORREO, type ServicioCorreo } from '../infraestructura/correo/servicio-correo.js';
+import type { SesionUsuario } from '../seguridad/sesion.js';
+import type {
+  CambiarPasswordDto,
+  EmpresaOpcion,
+  LoginDto,
+  LoginRespuesta,
+  PerfilRespuesta,
+  RestablecerDto,
+  TokensRespuesta,
+  Verificar2faDto,
+  Verificar2faRespuesta,
+} from './acceso.dto.js';
+import {
+  cifrar,
+  codigoSeisDigitos,
+  codigosRecuperacion,
+  descifrar,
+  firmarJwt,
+  hashArgon2,
+  hashCodigo,
+  igualesEnTiempoConstante,
+  type ReclamosAcceso,
+  secretoTotp,
+  sha256,
+  tokenAleatorio,
+  verificarArgon2,
+  verificarJwt,
+  verificarSenuelo,
+  verificarTotp,
+} from './criptografia.js';
+import { SECRETOS_ACCESO, type SecretosAcceso } from './secretos.js';
+
+/** Datos de la solicitud que el servicio necesita (IP, navegador y cookies). */
+export interface ContextoSolicitud {
+  ip: string | null;
+  userAgent: string | null;
+  /** Cookie del dispositivo recordado (RN-SEG-07). */
+  dispositivo: string | null;
+}
+
+/** Resultado con lo que el controlador debe poner en las cookies. */
+export interface ResultadoConCookies<T> {
+  cuerpo: T;
+  refresh?: string;
+  dispositivo?: string;
+}
+
+export type Portal = 'trabajador' | 'admin' | 'consola';
+
+/**
+ * RN-SEG-14: POST /auth/recuperar responde siempre después de este tiempo, exista o no la cuenta.
+ * Cubre las consultas y el envío del correo; si el proveedor tarda más, la respuesta también.
+ */
+export const DURACION_RECUPERACION_MS = 1_000;
+
+/** Prefijo del desafío de la app cuando el superadmin aún la está registrando (decisión #7). */
+const PREFIJO_REGISTRO = 'registro:';
+
+const INCLUIR_CUENTA = {
+  roles: { include: { rol: { select: { clave: true } } } },
+  empresa: { select: { id: true, razon_social: true, nombre_portal: true, estado: true } },
+} as const;
+
+type Cuenta = NonNullable<Awaited<ReturnType<typeof buscarCuenta>>>;
+
+function buscarCuenta(tx: TransaccionPrisma, id: string) {
+  return tx.usuario.findFirst({ where: { id, eliminado_en: null }, include: INCLUIR_CUENTA });
+}
+
+const noAutenticado = (mensaje = 'Debes iniciar sesión.'): ErrorApi =>
+  new ErrorApi('NO_AUTENTICADO', mensaje, HttpStatus.UNAUTHORIZED);
+
+/** RN-SEG-01: el mismo 401 para cuenta inexistente y clave errada (CP-SEG-04). */
+const credencialesInvalidas = (): ErrorApi => noAutenticado(MENSAJES_ACCESO.credencialesInvalidas);
+
+/** RN-SEG-03 y RN-SEG-06: 423 BLOQUEADO. */
+const bloqueado = (): ErrorApi =>
+  new ErrorApi('BLOQUEADO', MENSAJES_ACCESO.bloqueado, HttpStatus.LOCKED);
+
+const errorPassword = (campo: string, mensaje: string): ErrorApi =>
+  new ErrorApi('VALIDACION', 'Hay campos inválidos.', HttpStatus.UNPROCESSABLE_ENTITY, [
+    { campo, codigo: 'RN-SEG-02', mensaje },
+  ]);
+
+/** Portal de entrada según los roles (documento funcional, sección 1). */
+export function portalDeRoles(roles: readonly RolSistema[]): Portal {
+  if (roles.includes('superadmin') || roles.includes('admin_aseguradora')) return 'consola';
+  if (roles.includes('admin_empresa') || roles.includes('supervisor')) return 'admin';
+  return 'trabajador';
+}
+
+function rolesAsignados(cuenta: Cuenta): RolAsignado[] {
+  return cuenta.roles.map((r) => ({
+    clave: r.rol.clave as RolSistema,
+    sede_id: r.sede_id,
+    aprueba_activacion: r.aprueba_activacion,
+  }));
+}
+
+/**
+ * Acceso e inicio de sesión (HU-T01, #59): login con correo o documento, selector de empresa,
+ * 2FA, dispositivo recordado, refresh rotativo, recuperación y cambio de contraseña.
+ *
+ * Los flujos públicos (login, 2FA, refresh, recuperación) consultan con el contexto del sistema
+ * (CONTEXTO_SISTEMA), porque aún no hay sesión: identifican la cuenta y solo tocan sus filas.
+ * El login se audita con `registrarAuditoria` (#53) en la misma transacción que crea la sesión.
+ */
+@Injectable()
+export class AccesoService {
+  private readonly logger = new Logger(AccesoService.name);
+
+  constructor(
+    private readonly bd: BaseDatos,
+    @Inject(CONFIGURACION) private readonly config: Configuracion,
+    @Inject(SECRETOS_ACCESO) private readonly secretos: SecretosAcceso,
+    @Inject(SERVICIO_CORREO) private readonly correo: ServicioCorreo,
+  ) {}
+
+  // ── Sesión del token de acceso ─────────────────────────────────────────────
+
+  /** Sesión del encabezado Authorization (RN-SEG-09). Null si falta, es inválido o venció. */
+  sesionDeToken(token: string, ahora = new Date()): SesionUsuario | null {
+    const r = verificarJwt(this.secretos.jwt, token, ahora);
+    if (r === null) return null;
+    return {
+      usuario_id: r.sub,
+      empresa_id: r.empresa_id,
+      aseguradora_id: r.aseguradora_id,
+      roles: r.roles,
+      sesion_id: r.sid,
+      debe_cambiar_password: r.debe_cambiar_password,
+    };
+  }
+
+  // ── POST /auth/login (RN-SEG-01 a RN-SEG-04) ────────────────────────────────
+
+  async login(
+    dto: LoginDto,
+    contexto: ContextoSolicitud,
+  ): Promise<ResultadoConCookies<LoginRespuesta>> {
+    const ahora = new Date();
+    const identificador = clasificarIdentificador(dto.identificador);
+    if (identificador === null) {
+      await verificarSenuelo(dto.clave);
+      throw credencialesInvalidas();
+    }
+
+    const porEmpresa = dto.empresa_id !== undefined;
+    const candidatos = await this.bd.conContexto(CONTEXTO_SISTEMA, (tx) =>
+      tx.usuario.findMany({
+        where: {
+          eliminado_en: null,
+          estado: { in: ['activo', 'bloqueado'] },
+          // La empresa suspendida o dada de baja no ingresa; las cuentas sin empresa sí.
+          OR: [{ empresa_id: null }, { empresa: { estado: 'activa', eliminado_en: null } }],
+          ...(porEmpresa ? { empresa_id: dto.empresa_id ?? null } : {}),
+          ...(identificador.tipo === 'correo'
+            ? // El correo solo sirve a las cuentas con contraseña (decisiones #5 y #116).
+              { email: identificador.valor, pin_hash: null, password_hash: { not: null } }
+            : identificador.tipo === 'dni'
+              ? { tipo_documento: 'dni', nro_documento: identificador.valor }
+              : {
+                  tipo_documento: { in: ['ce', 'pasaporte'] },
+                  nro_documento: identificador.valor,
+                }),
+        },
+        include: INCLUIR_CUENTA,
+        orderBy: { creado_en: 'asc' },
+      }),
+    );
+
+    if (candidatos.length === 0) {
+      await verificarSenuelo(dto.clave);
+      throw credencialesInvalidas();
+    }
+
+    // Se verifica la clave de cada cuenta no bloqueada, fuera de la transacción (argon2 es lento).
+    const coinciden: Cuenta[] = [];
+    const fallan: Cuenta[] = [];
+    let hayBloqueada = false;
+    for (const c of candidatos) {
+      if (estaBloqueada(c.bloqueado_hasta, ahora)) {
+        hayBloqueada = true;
+        continue;
+      }
+      const hash = c.password_hash ?? c.pin_hash;
+      if (hash !== null && (await verificarArgon2(hash, dto.clave))) coinciden.push(c);
+      else fallan.push(c);
+    }
+    if (coinciden.length === 0 && fallan.length === 0) await verificarSenuelo(dto.clave);
+
+    if (coinciden.length === 0) {
+      // RN-SEG-03: suma un intento a cada cuenta que falló; la 5.ª vez la bloquea 15 minutos.
+      const bloqueadas = await this.bd.conContexto(CONTEXTO_SISTEMA, async (tx) => {
+        let alguna = false;
+        for (const c of fallan) {
+          const previos = c.estado === 'bloqueado' ? 0 : c.intentos_fallidos;
+          const r = registrarIntentoFallido(previos, ahora);
+          await tx.usuario.update({
+            where: { id: c.id },
+            data: {
+              intentos_fallidos: r.intentos,
+              bloqueado_hasta: r.bloqueadoHasta,
+              estado: r.bloqueadoHasta !== null ? 'bloqueado' : 'activo',
+            },
+          });
+          if (r.bloqueadoHasta !== null) alguna = true;
+        }
+        return alguna;
+      });
+      if (bloqueadas || hayBloqueada) throw bloqueado();
+      throw credencialesInvalidas();
+    }
+
+    if (coinciden.length > 1) {
+      // Decisiones #4 y #116: la clave ya se validó; la persona elige la empresa.
+      const empresas: EmpresaOpcion[] = coinciden.map((c) => ({
+        id: c.empresa_id,
+        nombre: c.empresa
+          ? c.empresa.nombre_portal?.trim() || c.empresa.razon_social
+          : 'Administración de la plataforma',
+      }));
+      return { cuerpo: { requiere_empresa: true, empresas } };
+    }
+
+    const cuenta = coinciden[0] as Cuenta;
+    const roles = rolesAsignados(cuenta);
+    const canal = canal2faRequerido(roles.map((r) => r.clave));
+
+    // RN-SEG-07: un dispositivo recordado evita el 2FA.
+    const recordado =
+      canal !== null && contexto.dispositivo !== null
+        ? await this.dispositivoVigente(cuenta.id, contexto.dispositivo, ahora)
+        : false;
+
+    if (canal === null || recordado) {
+      return this.bd.conContexto(CONTEXTO_SISTEMA, async (tx) => {
+        await this.marcarIngresoCorrecto(tx, cuenta.id);
+        return this.emitirSesion(tx, cuenta, contexto, ahora);
+      });
+    }
+
+    return { cuerpo: await this.crearDesafio(cuenta, canal, ahora) };
+  }
+
+  private async marcarIngresoCorrecto(tx: TransaccionPrisma, usuarioId: string): Promise<void> {
+    await tx.usuario.update({
+      where: { id: usuarioId },
+      data: { intentos_fallidos: 0, bloqueado_hasta: null, estado: 'activo' },
+    });
+  }
+
+  private async dispositivoVigente(
+    usuarioId: string,
+    token: string,
+    ahora: Date,
+  ): Promise<boolean> {
+    return this.bd.conContexto(CONTEXTO_SISTEMA, async (tx) => {
+      const d = await tx.dispositivoConfiable.findFirst({
+        where: { usuario_id: usuarioId, huella: sha256(token), expira_en: { gt: ahora } },
+      });
+      if (d === null) return false;
+      await tx.dispositivoConfiable.update({ where: { id: d.id }, data: { ultimo_uso: ahora } });
+      return true;
+    });
+  }
+
+  // ── 2FA (RN-SEG-04 a RN-SEG-07) ────────────────────────────────────────────
+
+  private async crearDesafio(
+    cuenta: Cuenta,
+    canal: Canal2fa,
+    ahora: Date,
+  ): Promise<LoginRespuesta> {
+    if (canal === 'app') return this.crearDesafioApp(cuenta, ahora);
+    if (cuenta.email === null) {
+      // Un rol con 2FA por correo exige correo (RN-USR-03); sin él no hay cómo enviar el código.
+      this.logger.warn(`Cuenta con 2FA por correo y sin correo (usuario=${cuenta.id}).`);
+      throw credencialesInvalidas();
+    }
+    const desafio = await this.bd.conContexto(CONTEXTO_SISTEMA, async (tx) => {
+      // RN-SEG-05: solo vale el último código; los desafíos abiertos anteriores se cierran.
+      await tx.codigoVerificacion.updateMany({
+        where: { usuario_id: cuenta.id, usado_en: null },
+        data: { usado_en: ahora },
+      });
+      return tx.codigoVerificacion.create({
+        data: { usuario_id: cuenta.id, canal: 'correo', codigo_hash: '', expira_en: ahora },
+      });
+    });
+    await this.enviarCodigo(desafio.id, cuenta.email, ahora);
+    return {
+      requiere_2fa: true,
+      canal: 'correo',
+      desafio_id: desafio.id,
+      destino: enmascararCorreo(cuenta.email),
+    };
+  }
+
+  /** Superadmin: app autenticadora; en su primer ingreso, registro con QR (decisión #7). */
+  private async crearDesafioApp(cuenta: Cuenta, ahora: Date): Promise<LoginRespuesta> {
+    const registrado = cuenta.totp_secreto !== null;
+    const secreto = registrado ? null : secretoTotp();
+    const desafio = await this.bd.conContexto(CONTEXTO_SISTEMA, async (tx) => {
+      await tx.codigoVerificacion.updateMany({
+        where: { usuario_id: cuenta.id, usado_en: null },
+        data: { usado_en: ahora },
+      });
+      return tx.codigoVerificacion.create({
+        data: {
+          usuario_id: cuenta.id,
+          canal: 'app',
+          // En el registro, el secreto pendiente va cifrado aquí hasta que la persona lo confirme.
+          codigo_hash:
+            secreto === null ? '' : PREFIJO_REGISTRO + cifrar(this.secretos.totp, secreto),
+          expira_en: new Date(ahora.getTime() + LIMITES_ACCESO.bloqueoMs),
+        },
+      });
+    });
+    const respuesta: LoginRespuesta = { requiere_2fa: true, canal: 'app', desafio_id: desafio.id };
+    if (secreto !== null) {
+      const cuentaTexto = encodeURIComponent(cuenta.email ?? cuenta.nro_documento);
+      const otpauth = `otpauth://totp/NOVIT%20Learning:${cuentaTexto}?secret=${secreto}&issuer=NOVIT%20Learning&digits=6&period=30`;
+      respuesta.registro_app = {
+        secreto,
+        otpauth_url: otpauth,
+        qr_svg: await QRCode.toString(otpauth, { type: 'svg', margin: 1 }),
+      };
+    }
+    return respuesta;
+  }
+
+  /** Emite un código nuevo en el desafío (el anterior deja de valer) y lo envía por correo. */
+  private async enviarCodigo(desafioId: string, email: string, ahora: Date): Promise<void> {
+    const codigo = codigoSeisDigitos();
+    await this.bd.conContexto(CONTEXTO_SISTEMA, (tx) =>
+      tx.codigoVerificacion.update({
+        where: { id: desafioId },
+        data: {
+          codigo_hash: hashCodigo(this.secretos.jwt, desafioId, codigo),
+          expira_en: new Date(ahora.getTime() + LIMITES_ACCESO.codigo2faMs),
+        },
+      }),
+    );
+    // En la etapa 0 el código sale solo por correo (decisión #3).
+    await this.correo.enviar({
+      para: [email],
+      asunto: 'Tu código para ingresar a la Escuela de Prevención',
+      texto:
+        `Tu código de verificación es ${codigo}.\n\n` +
+        'Vence en 5 minutos. Si no intentaste ingresar, ignora este correo y cambia tu contraseña.\n\n' +
+        'Escuela de Prevención FeSeguros · Plataforma operada por NOVIT Learning',
+    });
+  }
+
+  private async desafioAbierto(desafioId: string) {
+    const d = await this.bd.conContexto(CONTEXTO_SISTEMA, async (tx) => {
+      const desafio = await tx.codigoVerificacion.findFirst({
+        where: { id: desafioId, usado_en: null },
+      });
+      if (desafio === null) return null;
+      const cuenta = await buscarCuenta(tx, desafio.usuario_id);
+      return cuenta === null ? null : { desafio, cuenta };
+    });
+    if (d === null || !['activo', 'bloqueado'].includes(d.cuenta.estado)) throw noAutenticado();
+    return d;
+  }
+
+  /** POST /auth/2fa/verificar (RN-SEG-05 a RN-SEG-07). */
+  async verificar2fa(
+    dto: Verificar2faDto,
+    contexto: ContextoSolicitud,
+  ): Promise<ResultadoConCookies<Verificar2faRespuesta>> {
+    const ahora = new Date();
+    const { desafio, cuenta } = await this.desafioAbierto(dto.desafio_id);
+    if (estaBloqueada(cuenta.bloqueado_hasta, ahora)) throw bloqueado();
+
+    let codigosNuevos: string[] | undefined;
+    let secretoConfirmado: string | null = null;
+    let recuperacionUsada: string[] | null = null;
+    let correcto: boolean;
+
+    if (desafio.canal === 'app') {
+      if (desafio.expira_en <= ahora) throw noAutenticado();
+      const codigo = dto.codigo.toUpperCase();
+      if (desafio.codigo_hash.startsWith(PREFIJO_REGISTRO)) {
+        const pendiente = descifrar(
+          this.secretos.totp,
+          desafio.codigo_hash.slice(PREFIJO_REGISTRO.length),
+        );
+        correcto = /^\d{6}$/.test(codigo) && verificarTotp(pendiente, codigo, ahora);
+        if (correcto) secretoConfirmado = pendiente;
+      } else if (/^\d{6}$/.test(codigo)) {
+        const secreto = cuenta.totp_secreto
+          ? descifrar(this.secretos.totp, cuenta.totp_secreto)
+          : null;
+        correcto = secreto !== null && verificarTotp(secreto, codigo, ahora);
+      } else {
+        recuperacionUsada = await this.consumirCodigoRecuperacion(cuenta, codigo);
+        correcto = recuperacionUsada !== null;
+      }
+    } else {
+      if (desafio.expira_en <= ahora) {
+        // RN-SEG-05: el código venció; se envía uno nuevo y el anterior deja de valer (CP-SEG-06).
+        if (cuenta.email !== null) await this.enviarCodigo(desafio.id, cuenta.email, ahora);
+        throw noAutenticado(MENSAJES_ACCESO.codigoVencido);
+      }
+      correcto =
+        /^\d{6}$/.test(dto.codigo) &&
+        igualesEnTiempoConstante(
+          desafio.codigo_hash,
+          hashCodigo(this.secretos.jwt, desafio.id, dto.codigo),
+        );
+    }
+
+    if (!correcto) {
+      // RN-SEG-06: 3 códigos incorrectos bloquean el ingreso 15 minutos (CP-SEG-07).
+      const intentos = desafio.intentos + 1;
+      const restantes = LIMITES_ACCESO.intentosCodigo - intentos;
+      await this.bd.conContexto(CONTEXTO_SISTEMA, async (tx) => {
+        await tx.codigoVerificacion.update({
+          where: { id: desafio.id },
+          data: { intentos, ...(restantes <= 0 ? { usado_en: ahora } : {}) },
+        });
+        if (restantes <= 0) {
+          await tx.usuario.update({
+            where: { id: cuenta.id },
+            data: {
+              estado: 'bloqueado',
+              bloqueado_hasta: new Date(ahora.getTime() + LIMITES_ACCESO.bloqueoMs),
+            },
+          });
+        }
+      });
+      if (restantes <= 0) throw bloqueado();
+      throw noAutenticado(mensajeCodigoIncorrecto(restantes));
+    }
+
+    if (secretoConfirmado !== null) codigosNuevos = codigosRecuperacion();
+    const hashesNuevos = codigosNuevos ? await Promise.all(codigosNuevos.map(hashArgon2)) : null;
+
+    const dispositivo = dto.recordar_dispositivo === true ? tokenAleatorio() : undefined;
+    const resultado = await this.bd.conContexto(CONTEXTO_SISTEMA, async (tx) => {
+      // Se marca usado solo si nadie lo usó antes (dos envíos a la vez).
+      const marcado = await tx.codigoVerificacion.updateMany({
+        where: { id: desafio.id, usado_en: null },
+        data: { usado_en: ahora },
+      });
+      if (marcado.count === 0) throw noAutenticado();
+      if (secretoConfirmado !== null && hashesNuevos !== null) {
+        await tx.usuario.update({
+          where: { id: cuenta.id },
+          data: {
+            totp_secreto: cifrar(this.secretos.totp, secretoConfirmado),
+            codigos_recuperacion: hashesNuevos,
+          },
+        });
+      }
+      if (recuperacionUsada !== null) {
+        await tx.usuario.update({
+          where: { id: cuenta.id },
+          data: { codigos_recuperacion: recuperacionUsada },
+        });
+      }
+      if (dispositivo !== undefined) {
+        await tx.dispositivoConfiable.create({
+          data: {
+            usuario_id: cuenta.id,
+            huella: sha256(dispositivo),
+            expira_en: new Date(ahora.getTime() + LIMITES_ACCESO.dispositivoMs),
+            ultimo_uso: ahora,
+          },
+        });
+      }
+      await this.marcarIngresoCorrecto(tx, cuenta.id);
+      return this.emitirSesion(tx, cuenta, contexto, ahora);
+    });
+    const cuerpo: Verificar2faRespuesta = resultado.cuerpo;
+    if (codigosNuevos) cuerpo.codigos_recuperacion = codigosNuevos;
+    return { ...resultado, cuerpo, ...(dispositivo !== undefined ? { dispositivo } : {}) };
+  }
+
+  /** Devuelve los hashes que quedan si el código de recuperación es válido; si no, null. */
+  private async consumirCodigoRecuperacion(
+    cuenta: Cuenta,
+    codigo: string,
+  ): Promise<string[] | null> {
+    const hashes = Array.isArray(cuenta.codigos_recuperacion)
+      ? (cuenta.codigos_recuperacion as unknown[]).filter((h): h is string => typeof h === 'string')
+      : [];
+    const normalizado = codigo.includes('-') ? codigo : `${codigo.slice(0, 4)}-${codigo.slice(4)}`;
+    for (const [i, h] of hashes.entries()) {
+      if (await verificarArgon2(h, normalizado)) return hashes.filter((_, j) => j !== i);
+    }
+    return null;
+  }
+
+  /** POST /auth/2fa/reenviar: máximo 1 cada 60 segundos (RN-SEG-06). */
+  async reenviar2fa(desafioId: string): Promise<{ desafio_id: string; esperaSegundos?: number }> {
+    const ahora = new Date();
+    const { desafio, cuenta } = await this.desafioAbierto(desafioId);
+    if (estaBloqueada(cuenta.bloqueado_hasta, ahora)) throw bloqueado();
+    if (desafio.canal !== 'correo' || cuenta.email === null) throw noAutenticado();
+    // El código vigente se emitió en expira_en − 5 min.
+    const emitido = desafio.expira_en.getTime() - LIMITES_ACCESO.codigo2faMs;
+    const espera = emitido + LIMITES_ACCESO.reenvioCodigoMs - ahora.getTime();
+    if (espera > 0) return { desafio_id: desafio.id, esperaSegundos: Math.ceil(espera / 1000) };
+    await this.enviarCodigo(desafio.id, cuenta.email, ahora);
+    return { desafio_id: desafio.id };
+  }
+
+  // ── Sesiones (RN-SEG-09) ───────────────────────────────────────────────────
+
+  private async emitirSesion(
+    tx: TransaccionPrisma,
+    cuenta: Cuenta,
+    contexto: ContextoSolicitud,
+    ahora: Date,
+  ): Promise<ResultadoConCookies<TokensRespuesta>> {
+    const refresh = tokenAleatorio();
+    const sesion = await tx.sesionAcceso.create({
+      data: {
+        usuario_id: cuenta.id,
+        refresh_hash: sha256(refresh),
+        ip: normalizarIp(contexto.ip),
+        user_agent: contexto.userAgent?.slice(0, 300) ?? null,
+        expira_en: new Date(ahora.getTime() + LIMITES_ACCESO.refreshMs),
+      },
+    });
+    await tx.usuario.update({ where: { id: cuenta.id }, data: { ultimo_acceso: ahora } });
+    // RN-SEG-12 y CP-SEG-01: el inicio de sesión queda auditado con la sesión (#53).
+    await registrarAuditoria(tx, {
+      empresa_id: cuenta.empresa_id,
+      usuario_id: cuenta.id,
+      accion: 'login',
+      entidad: 'usuario',
+      entidad_id: cuenta.id,
+      ip: normalizarIp(contexto.ip),
+    });
+    return { cuerpo: this.tokensDe(cuenta, sesion.id, ahora), refresh };
+  }
+
+  private tokensDe(cuenta: Cuenta, sesionId: string, ahora: Date): TokensRespuesta {
+    const roles = rolesAsignados(cuenta);
+    const iat = Math.floor(ahora.getTime() / 1000);
+    const reclamos: ReclamosAcceso = {
+      sub: cuenta.id,
+      sid: sesionId,
+      empresa_id: cuenta.empresa_id,
+      aseguradora_id: cuenta.aseguradora_id,
+      roles,
+      debe_cambiar_password: cuenta.debe_cambiar_password,
+      iat,
+      exp: iat + LIMITES_ACCESO.accesoMs / 1000,
+    };
+    return {
+      access_token: firmarJwt(this.secretos.jwt, reclamos),
+      token_type: 'Bearer',
+      expira_en: LIMITES_ACCESO.accesoMs / 1000,
+      debe_cambiar_password: cuenta.debe_cambiar_password,
+      portal: portalDeRoles(roles.map((r) => r.clave)),
+    };
+  }
+
+  /**
+   * POST /auth/refresh: rota el refresh (RN-SEG-09). Un refresh ya rotado o revocado que vuelve a
+   * usarse revoca todas las sesiones de la cuenta: alguien pudo copiarlo.
+   */
+  async refresh(
+    token: string | null,
+    contexto: ContextoSolicitud,
+  ): Promise<ResultadoConCookies<TokensRespuesta>> {
+    if (token === null || token === '') throw noAutenticado();
+    const ahora = new Date();
+    return this.bd
+      .conContexto(CONTEXTO_SISTEMA, async (tx) => {
+        const sesion = await tx.sesionAcceso.findUnique({ where: { refresh_hash: sha256(token) } });
+        if (sesion === null) throw noAutenticado();
+        if (sesion.revocada_en !== null) {
+          await tx.sesionAcceso.updateMany({
+            where: { usuario_id: sesion.usuario_id, revocada_en: null },
+            data: { revocada_en: ahora },
+          });
+          this.logger.warn(
+            `Refresh reutilizado: se revocan las sesiones (usuario=${sesion.usuario_id}).`,
+          );
+          return null;
+        }
+        const cuenta = await buscarCuenta(tx, sesion.usuario_id);
+        const vigente =
+          sesion.expira_en > ahora &&
+          cuenta !== null &&
+          cuenta.estado === 'activo' &&
+          (cuenta.empresa === null || cuenta.empresa.estado === 'activa');
+        await tx.sesionAcceso.update({ where: { id: sesion.id }, data: { revocada_en: ahora } });
+        if (!vigente) return null;
+        const refresh = tokenAleatorio();
+        const nueva = await tx.sesionAcceso.create({
+          data: {
+            usuario_id: cuenta.id,
+            refresh_hash: sha256(refresh),
+            ip: normalizarIp(contexto.ip),
+            user_agent: contexto.userAgent?.slice(0, 300) ?? null,
+            expira_en: new Date(ahora.getTime() + LIMITES_ACCESO.refreshMs),
+          },
+        });
+        return { cuerpo: this.tokensDe(cuenta, nueva.id, ahora), refresh };
+      })
+      .then((r) => {
+        // El 401 se lanza fuera de la transacción para que la revocación quede guardada.
+        if (r === null) throw noAutenticado();
+        return r;
+      });
+  }
+
+  /** POST /auth/logout: revoca la sesión actual o todas (RN-SEG-09). */
+  async logout(sesion: SesionUsuario, todas: boolean): Promise<void> {
+    const ahora = new Date();
+    await this.bd.conContexto(CONTEXTO_SISTEMA, (tx) =>
+      tx.sesionAcceso.updateMany({
+        where: {
+          usuario_id: sesion.usuario_id,
+          revocada_en: null,
+          ...(todas ? {} : { id: sesion.sesion_id ?? '00000000-0000-0000-0000-000000000000' }),
+        },
+        data: { revocada_en: ahora },
+      }),
+    );
+  }
+
+  // ── Recuperación de contraseña (RN-SEG-13, RN-SEG-14) ──────────────────────
+
+  /**
+   * POST /auth/recuperar: hace el trabajo y espera hasta completar DURACION_RECUPERACION_MS, así la
+   * respuesta tarda lo mismo exista o no la cuenta. Un error se registra y no cambia la respuesta.
+   * En la etapa 0 el enlace sale solo por correo (decisión #3).
+   */
+  async recuperar(correo: string): Promise<void> {
+    const inicio = Date.now();
+    try {
+      await this.enviarRecuperacion(correo.trim().toLowerCase());
+    } catch (error) {
+      this.logger.error(
+        'No se pudo enviar el enlace de recuperación.',
+        error instanceof Error ? error.stack : String(error),
+      );
+    }
+    const resta = DURACION_RECUPERACION_MS - (Date.now() - inicio);
+    if (resta > 0) await new Promise((r) => setTimeout(r, resta));
+  }
+
+  /** Emite un enlace por cuenta con contraseña de ese correo, hasta 3 por hora cada una. */
+  async enviarRecuperacion(correo: string): Promise<void> {
+    const ahora = new Date();
+    const haceUnaHora = new Date(ahora.getTime() - 60 * 60_000);
+    const enlaces = await this.bd.conContexto(CONTEXTO_SISTEMA, async (tx) => {
+      const cuentas = await tx.usuario.findMany({
+        where: {
+          email: correo,
+          pin_hash: null,
+          password_hash: { not: null },
+          eliminado_en: null,
+          estado: { in: ['activo', 'bloqueado'] },
+          OR: [{ empresa_id: null }, { empresa: { estado: 'activa', eliminado_en: null } }],
+        },
+        include: INCLUIR_CUENTA,
+        orderBy: { creado_en: 'asc' },
+      });
+      const lista: { empresa: string; token: string }[] = [];
+      for (const c of cuentas) {
+        // Bloquea la fila de la cuenta: dos pedidos a la vez no pasan juntos el límite por hora.
+        await tx.$queryRaw`SELECT id FROM usuario WHERE id = ${c.id}::uuid FOR UPDATE`;
+        const recientes = await tx.tokenAcceso.count({
+          where: { usuario_id: c.id, tipo: 'recuperacion', creado_en: { gt: haceUnaHora } },
+        });
+        if (recientes >= LIMITES_ACCESO.recuperacionesPorHora) continue;
+        // RN-SEG-13: solo vale el último enlace; los anteriores pendientes se anulan.
+        await tx.tokenAcceso.updateMany({
+          where: { usuario_id: c.id, tipo: 'recuperacion', usado_en: null, anulado_en: null },
+          data: { anulado_en: ahora },
+        });
+        const token = tokenAleatorio();
+        await tx.tokenAcceso.create({
+          data: {
+            usuario_id: c.id,
+            empresa_id: c.empresa_id,
+            tipo: 'recuperacion',
+            token_hash: sha256(token),
+            creado_en: ahora,
+            expira_en: new Date(ahora.getTime() + LIMITES_ACCESO.recuperacionMs),
+          },
+        });
+        lista.push({
+          empresa: c.empresa
+            ? c.empresa.nombre_portal?.trim() || c.empresa.razon_social
+            : 'Administración de la plataforma',
+          token,
+        });
+      }
+      return lista;
+    });
+    if (enlaces.length === 0) return;
+
+    const base = this.config.WEB_ORIGEN.replace(/\/$/, '');
+    const lineas = enlaces.map(
+      (e) => `${enlaces.length > 1 ? `${e.empresa}: ` : ''}${base}/restablecer?token=${e.token}`,
+    );
+    await this.correo.enviar({
+      para: [correo],
+      asunto: 'Restablece tu contraseña · Escuela de Prevención',
+      texto:
+        'Recibimos un pedido para restablecer tu contraseña.\n\n' +
+        (enlaces.length > 1
+          ? 'Tienes cuentas en más de una empresa. Usa el enlace de la empresa que quieras:\n\n'
+          : 'Usa este enlace para crear una contraseña nueva:\n\n') +
+        `${lineas.join('\n')}\n\n` +
+        'El enlace vence en 1 hora y sirve una sola vez. Si no lo pediste, ignora este correo.\n\n' +
+        'Escuela de Prevención FeSeguros · Plataforma operada por NOVIT Learning',
+    });
+  }
+
+  /** POST /auth/restablecer (RN-SEG-02, RN-SEG-07, RN-SEG-13, RN-SEG-14). */
+  async restablecer(dto: RestablecerDto): Promise<void> {
+    const ahora = new Date();
+    const vencido = new ErrorApi(
+      'ENLACE_VENCIDO',
+      MENSAJES_ACCESO.enlaceRecuperacionVencido,
+      HttpStatus.GONE,
+    );
+    const registro = await this.bd.conContexto(CONTEXTO_SISTEMA, async (tx) => {
+      const t = await tx.tokenAcceso.findUnique({ where: { token_hash: sha256(dto.token) } });
+      if (t === null || t.tipo !== 'recuperacion') return null;
+      const cuenta = await buscarCuenta(tx, t.usuario_id);
+      return cuenta === null ? null : { t, cuenta };
+    });
+    if (
+      registro === null ||
+      registro.t.usado_en !== null ||
+      registro.t.anulado_en !== null ||
+      registro.t.expira_en <= ahora
+    ) {
+      throw vencido;
+    }
+    const { t, cuenta } = registro;
+    const valida = validarPassword(dto.password, cuenta.nro_documento);
+    if (!valida.ok) throw errorPassword('password', valida.error.mensaje);
+    const hash = await hashArgon2(dto.password);
+
+    const usado = await this.bd.conContexto(CONTEXTO_SISTEMA, async (tx) => {
+      const marcado = await tx.tokenAcceso.updateMany({
+        where: { id: t.id, usado_en: null, anulado_en: null },
+        data: { usado_en: ahora },
+      });
+      if (marcado.count === 0) return false;
+      await tx.tokenAcceso.updateMany({
+        where: { usuario_id: cuenta.id, tipo: 'recuperacion', usado_en: null, anulado_en: null },
+        data: { anulado_en: ahora },
+      });
+      await tx.usuario.update({
+        where: { id: cuenta.id },
+        data: { password_hash: hash, debe_cambiar_password: false, intentos_fallidos: 0 },
+      });
+      await this.revocarAccesos(tx, cuenta.id, ahora, null);
+      return true;
+    });
+    if (!usado) throw vencido;
+  }
+
+  /**
+   * RN-SEG-07: cambiar la contraseña revoca los dispositivos recordados. También revoca las
+   * sesiones abiertas, salvo la actual (pregunta #130, punto 5).
+   */
+  private async revocarAccesos(
+    tx: TransaccionPrisma,
+    usuarioId: string,
+    ahora: Date,
+    sesionActual: string | null,
+  ): Promise<void> {
+    await tx.dispositivoConfiable.updateMany({
+      where: { usuario_id: usuarioId, expira_en: { gt: ahora } },
+      data: { expira_en: ahora },
+    });
+    await tx.sesionAcceso.updateMany({
+      where: {
+        usuario_id: usuarioId,
+        revocada_en: null,
+        ...(sesionActual !== null ? { id: { not: sesionActual } } : {}),
+      },
+      data: { revocada_en: ahora },
+    });
+  }
+
+  // ── /me ────────────────────────────────────────────────────────────────────
+
+  /** POST /me/password (RN-SEG-02, RN-SEG-07). */
+  async cambiarPassword(sesion: SesionUsuario, dto: CambiarPasswordDto): Promise<void> {
+    const ahora = new Date();
+    const cuenta = await this.bd.conContexto(this.contextoPropio(sesion), (tx) =>
+      buscarCuenta(tx, sesion.usuario_id),
+    );
+    if (cuenta === null || cuenta.password_hash === null) throw noAutenticado();
+    if (!(await verificarArgon2(cuenta.password_hash, dto.password_actual))) {
+      throw new ErrorApi('VALIDACION', 'Hay campos inválidos.', HttpStatus.UNPROCESSABLE_ENTITY, [
+        {
+          campo: 'password_actual',
+          codigo: 'password_actual',
+          mensaje: MENSAJES_ACCESO.passwordActualIncorrecta,
+        },
+      ]);
+    }
+    const valida = validarPassword(dto.password_nueva, cuenta.nro_documento);
+    if (!valida.ok) throw errorPassword('password_nueva', valida.error.mensaje);
+    const hash = await hashArgon2(dto.password_nueva);
+    await this.bd.conContexto(this.contextoPropio(sesion), async (tx) => {
+      await tx.usuario.update({
+        where: { id: cuenta.id },
+        data: { password_hash: hash, debe_cambiar_password: false },
+      });
+      await this.revocarAccesos(tx, cuenta.id, ahora, sesion.sesion_id ?? null);
+    });
+  }
+
+  /** GET /me: perfil, roles, alcance y marca del portal. */
+  async perfil(sesion: SesionUsuario, alcance: string): Promise<PerfilRespuesta> {
+    const cuenta = await this.bd.conContexto(this.contextoPropio(sesion), (tx) =>
+      tx.usuario.findFirst({
+        where: { id: sesion.usuario_id, eliminado_en: null },
+        include: {
+          ...INCLUIR_CUENTA,
+          empresa: {
+            select: { id: true, razon_social: true, nombre_portal: true, logo_url: true },
+          },
+        },
+      }),
+    );
+    if (cuenta === null) throw noAutenticado();
+    const roles = cuenta.roles.map((r) => r.rol.clave as RolSistema);
+    return {
+      id: cuenta.id,
+      nombres: cuenta.nombres,
+      apellido_paterno: cuenta.apellido_paterno,
+      apellido_materno: cuenta.apellido_materno,
+      email: cuenta.email,
+      tipo_documento: cuenta.tipo_documento,
+      nro_documento: cuenta.nro_documento,
+      roles,
+      alcance,
+      // Claves de la matriz que los roles de la sesión conceden: la web filtra el menú con ellas.
+      permisos: Object.keys(MATRIZ_PERMISOS).filter(
+        (clave) => esClavePermiso(clave) && alcanceParaPermiso(sesion.roles, clave) !== null,
+      ),
+      portal: portalDeRoles(roles),
+      empresa: cuenta.empresa,
+      debe_cambiar_password: cuenta.debe_cambiar_password,
+    };
+  }
+
+  /**
+   * Contexto de la RLS para leer y escribir la propia cuenta: el de su empresa, el de su
+   * aseguradora o, para el superadmin, «todo». La RLS deja ver la propia fila en cualquiera.
+   */
+  private contextoPropio(sesion: SesionUsuario): ContextoRls {
+    const usuarioId = sesion.usuario_id;
+    if (sesion.empresa_id !== null)
+      return { nivel: 'empresa', empresaId: sesion.empresa_id, usuarioId };
+    if (sesion.aseguradora_id !== null) {
+      return { nivel: 'aseguradora', aseguradoraId: sesion.aseguradora_id, usuarioId };
+    }
+    return { nivel: 'todo', usuarioId };
+  }
+}

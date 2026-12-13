@@ -68,6 +68,10 @@ const esquema = z
     SSO_MICROSOFT_CLIENT_SECRET: textoOpcional,
     SSO_GOOGLE_CLIENT_ID: textoOpcional,
     SSO_GOOGLE_CLIENT_SECRET: textoOpcional,
+    /** Firma HS256 de los tokens de acceso (RN-SEG-09, #59). Mínimo 32 caracteres. */
+    JWT_SECRETO: textoOpcional,
+    /** Cifrado AES-256-GCM de usuario.totp_secreto (RN-SEG-04, decisión #7). Mínimo 32 caracteres. */
+    TOTP_CLAVE_CIFRADO: textoOpcional,
     /**
      * «habilitada»: la cabecera `x-sesion-prueba: <usuario_id>` inicia sesión como ese usuario activo.
      * Solo para las pruebas e2e y el desarrollo local mientras no exista el inicio de sesión (#59);
@@ -91,8 +95,28 @@ const esquema = z
         message: 'En Vercel define APP_ENTORNO como «pruebas» o «produccion».',
       });
     }
+    for (const variable of ['JWT_SECRETO', 'TOTP_CLAVE_CIFRADO'] as const) {
+      const valor = c[variable];
+      if (valor !== undefined && valor.length < 32) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [variable],
+          message: `${variable} debe tener al menos 32 caracteres.`,
+        });
+      }
+    }
     if (!enVercel && c.APP_ENTORNO !== 'produccion') return;
     const donde = enVercel ? 'En Vercel' : 'En producción';
+    // Sin secretos fijos, cada instancia generaría los suyos y las sesiones no servirían entre ellas.
+    for (const variable of ['JWT_SECRETO', 'TOTP_CLAVE_CIFRADO'] as const) {
+      if (c[variable] === undefined) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [variable],
+          message: `${donde} ${variable} es obligatorio (#59).`,
+        });
+      }
+    }
     for (const variable of ['COLAS_DRIVER', 'ARCHIVOS_DRIVER', 'CORREO_DRIVER'] as const) {
       if (c[variable] === 'local') {
         ctx.addIssue({

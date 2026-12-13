@@ -11,6 +11,7 @@
     "lint": "eslint ."
   },
   "devDependencies": {
+    "@node-rs/argon2": "2.2.2",
     "@novit/db": "workspace:*",
     "@playwright/test": "1.66.0",
     "exceljs": "4.4.0",

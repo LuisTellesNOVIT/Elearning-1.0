@@ -1,0 +1,29 @@
+import { type MiddlewareConsumer, Module, type NestModule, RequestMethod } from '@nestjs/common';
+import { CONFIGURACION, type Configuracion } from '../configuracion/configuracion.js';
+import { AccesoController, PerfilController } from './acceso.controller.js';
+import { AccesoService } from './acceso.service.js';
+import { MiddlewareSesion } from './middleware-sesion.js';
+import { crearSecretosAcceso, SECRETOS_ACCESO } from './secretos.js';
+
+/**
+ * Acceso e inicio de sesión (HU-T01, #59; 07-api-rest.md, sección 1). Su middleware deja la sesión
+ * del token en `request.sesion` en todas las rutas, antes del guard de alcance (#52).
+ */
+@Module({
+  controllers: [AccesoController, PerfilController],
+  providers: [
+    AccesoService,
+    MiddlewareSesion,
+    {
+      provide: SECRETOS_ACCESO,
+      inject: [CONFIGURACION],
+      useFactory: (config: Configuracion) => crearSecretosAcceso(config),
+    },
+  ],
+  exports: [AccesoService],
+})
+export class AccesoModule implements NestModule {
+  configure(consumidor: MiddlewareConsumer): void {
+    consumidor.apply(MiddlewareSesion).forRoutes({ path: '*ruta', method: RequestMethod.ALL });
+  }
+}

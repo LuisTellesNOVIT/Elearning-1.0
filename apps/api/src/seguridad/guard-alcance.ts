@@ -10,7 +10,7 @@ import {
 } from '@novit/reglas';
 import { ErrorApi } from '../comun/error-api.js';
 import { sinPermiso } from './alcance.js';
-import { META_PERMISO, META_PUBLICO, META_ROLES } from './decoradores.js';
+import { META_CAMBIO_PENDIENTE, META_PERMISO, META_PUBLICO, META_ROLES } from './decoradores.js';
 import type { AlcanceSolicitud, SesionUsuario, SolicitudConSesion } from './sesion.js';
 
 /**
@@ -35,6 +35,18 @@ export class GuardAlcance implements CanActivate {
     const sesion = solicitud.sesion;
     if (sesion === undefined) {
       throw new ErrorApi('NO_AUTENTICADO', 'Debes iniciar sesión.', HttpStatus.UNAUTHORIZED);
+    }
+    // Primer ingreso (#59): hasta cambiar la contraseña solo pasan las rutas que lo permiten.
+    if (
+      sesion.debe_cambiar_password === true &&
+      this.reflector.getAllAndOverride<boolean | undefined>(META_CAMBIO_PENDIENTE, destinos) !==
+        true
+    ) {
+      throw new ErrorApi(
+        'SIN_PERMISO',
+        'Debes cambiar tu contraseña para continuar.',
+        HttpStatus.FORBIDDEN,
+      );
     }
 
     const permiso = this.reflector.getAllAndOverride<ClavePermiso | undefined>(

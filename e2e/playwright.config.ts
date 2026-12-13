@@ -1,6 +1,12 @@
 import { defineConfig, devices } from '@playwright/test';
 import { defineBddConfig } from 'playwright-bdd';
-import { CARPETA_CORREOS, CARPETA_FEATURES } from './casos/rutas.js';
+import { JWT_SECRETO_E2E } from './casos/datos-acceso.js';
+import {
+  ARCHIVO_LOG_API,
+  CARPETA_CORREOS,
+  CARPETA_FEATURES,
+  CARPETA_LOCAL,
+} from './casos/rutas.js';
 
 const URL_WEB = process.env.E2E_URL_WEB ?? 'http://localhost:3000';
 const URL_API = process.env.E2E_URL_API ?? 'http://localhost:4000';
@@ -46,7 +52,8 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: 'pnpm --filter @novit/api start',
+      // La salida se copia a ARCHIVO_LOG_API, que revisa CP-SEG-11 (#59).
+      command: `mkdir -p '${CARPETA_LOCAL}' && pnpm --filter @novit/api start 2>&1 | tee '${ARCHIVO_LOG_API}'`,
       url: `${URL_API}/v1/salud`,
       reuseExistingServer: !process.env.CI,
       timeout: 60_000,
@@ -58,16 +65,21 @@ export default defineConfig({
         COLAS_DRIVER: 'local',
         ARCHIVOS_DRIVER: 'local',
         CORREO_DRIVER: 'local',
-        // Casos de HU-A02 (#60): la base de pruebas, la sesión por cabecera mientras no exista el
-        // inicio de sesión (#59) y una carpeta de correos que leen los pasos.
+        // Casos CP: la base de pruebas (la de la CI o una temporal local, nunca la de Neon del .env),
+        // la sesión por cabecera de #60 y la carpeta de correos (códigos 2FA, enlaces) que leen los pasos.
         ...(process.env.DATABASE_URL ? { DATABASE_URL: process.env.DATABASE_URL } : {}),
         SESION_PRUEBAS: 'habilitada',
         CORREO_LOCAL_DIRECTORIO: CARPETA_CORREOS,
+        // Los pasos firman tokens vencidos con el mismo secreto (CP-SEG-12). Solo para pruebas.
+        JWT_SECRETO: JWT_SECRETO_E2E,
+        // Los enlaces de recuperación apuntan a la web de la e2e (CP-SEG-21).
+        WEB_ORIGEN: URL_WEB,
       },
     },
     {
       command: `pnpm --filter @novit/web exec next start --port ${new URL(URL_WEB).port}`,
       url: URL_WEB,
+      env: { API_URL: URL_API },
       reuseExistingServer: !process.env.CI,
       timeout: 60_000,
     },

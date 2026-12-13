@@ -1,5 +1,6 @@
 import { type DynamicModule, Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
+import { AccesoModule } from './acceso/acceso.module.js';
 import { BaseDatosModule } from './base-datos/base-datos.module.js';
 import { CONFIGURACION, type Configuracion } from './configuracion/configuracion.js';
 import { InfraestructuraModule } from './infraestructura/infraestructura.module.js';
@@ -22,6 +23,7 @@ export class AppModule {
         BaseDatosModule.registrar(config),
         CifradoModule.registrar(config),
         SsoModule,
+        AccesoModule,
         OrganizacionModule,
         UsuariosModule,
         // Sesión de pruebas (#60): solo con SESION_PRUEBAS=habilitada, nunca en producción ni en Vercel.

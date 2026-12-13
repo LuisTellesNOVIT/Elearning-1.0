@@ -266,6 +266,11 @@ CI=1 pnpm e2e        # compila antes; necesita libres los puertos 3000 y 4000
 DATABASE_URL_PRUEBAS=<URL de una rama de pruebas en Neon> pnpm test:integracion  # packages/db y apps/api, con las migraciones aplicadas
 ```
 
+Los casos de acceso (CP-SEG-01 a 08, 11 a 13 y 19 a 21, #59) crean sus datos en la base de
+`DATABASE_URL`, leen los correos que la API guarda en `e2e/.local/correos` y revisan su salida en
+`e2e/.local/api.log`. Usa una base de pruebas con las migraciones y la semilla cargadas
+(`APP_ENTORNO=pruebas pnpm --filter @novit/db semilla`), nunca la de desarrollo compartida.
+
 Con `CI=1` la e2e exige todos los casos, como en GitHub. La diferencia es el navegador: en local se
 usa el Chrome instalado, y en la CI, el Chromium que trae la versión de Playwright. Si los puertos
 están ocupados, define `E2E_URL_WEB` y `E2E_URL_API` (por ejemplo, `http://localhost:3100` y
