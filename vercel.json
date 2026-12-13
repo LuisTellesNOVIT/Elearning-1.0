@@ -20,19 +20,19 @@
       "buildCommand": "pnpm --workspace-root exec turbo run build --filter=@novit/api --filter=@novit/db && pnpm --filter @novit/db run migrate:despliegue && pnpm --filter @novit/api run empaquetar:vercel",
       "outputDirectory": "salida-vercel"
     },
-    "cola-usuarios-invitacion": {
+    "cola-notificaciones-envio": {
       "root": "apps/api/",
       "framework": "nestjs",
       "buildCommand": "pnpm --workspace-root exec turbo run build --filter=@novit/api --filter=@novit/db && pnpm --filter @novit/api run empaquetar:vercel --si-falta",
-      "outputDirectory": "salida-colas/usuarios-invitacion",
+      "outputDirectory": "salida-colas/notificaciones-envio",
       "functions": {
         "**/index.js": {
           "experimentalTriggers": [
             {
               "type": "queue/v2beta",
-              "topic": "usuarios-invitacion",
+              "topic": "notificaciones-envio",
               "retryAfterSeconds": 60,
-              "maxDeliveries": 10
+              "maxDeliveries": 5
             }
           ]
         }
@@ -51,24 +51,6 @@
               "topic": "usuarios-importacion",
               "retryAfterSeconds": 120,
               "maxDeliveries": 3
-            }
-          ]
-        }
-      }
-    },
-    "cola-acceso-recuperacion": {
-      "root": "apps/api/",
-      "framework": "nestjs",
-      "buildCommand": "pnpm --workspace-root exec turbo run build --filter=@novit/api --filter=@novit/db && pnpm --filter @novit/api run empaquetar:vercel --si-falta",
-      "outputDirectory": "salida-colas/acceso-recuperacion",
-      "functions": {
-        "**/index.js": {
-          "experimentalTriggers": [
-            {
-              "type": "queue/v2beta",
-              "topic": "acceso-recuperacion",
-              "retryAfterSeconds": 60,
-              "maxDeliveries": 5
             }
           ]
         }

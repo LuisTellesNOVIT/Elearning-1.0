@@ -1,7 +1,6 @@
 import 'reflect-metadata';
 import { Test } from '@nestjs/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { TEMA_RECUPERACION } from '../src/acceso/acceso.service.js';
 import { AppModule } from '../src/app.module.js';
 import { TEMA_DEPURACION_AUDITORIA } from '../src/auditoria/depuracion-auditoria.tarea.js';
 import { TEMA_EXPORTACION_CALIFICACIONES } from '../src/certificacion/calificaciones/exportaciones.service.js';
@@ -15,7 +14,7 @@ import {
 import { SERVICIO_COLAS } from '../src/infraestructura/colas/servicio-colas.js';
 import { TEMA_SCORM, TEMA_TRANSCODIFICACION } from '../src/cursos/gestion/recursos.service.js';
 import { TEMA_IMPORTACION } from '../src/usuarios/importaciones.service.js';
-import { TEMA_INVITACION } from '../src/usuarios/invitaciones.js';
+import { TEMA_ENVIO } from '../src/notificaciones/notificaciones.service.js';
 import { configuracionDePrueba } from './utilidades.js';
 
 // #141 (hallazgo A2 de la revisión de la etapa 0): en Vercel, un tema sin consumidor hacía que el
@@ -46,10 +45,9 @@ describe('Vercel Queues: todo tema registrado tiene ruta de entrega (#141)', () 
     const registrados = colas.temasRegistrados().sort();
     expect(registrados).toEqual(
       [
-        TEMA_INVITACION,
+        TEMA_ENVIO,
         TEMA_IMPORTACION,
         TEMA_DEPURACION_AUDITORIA,
-        TEMA_RECUPERACION,
         TEMA_IMPORTACION_BANCO,
         TEMA_SCORM,
         TEMA_TRANSCODIFICACION,

@@ -4,8 +4,10 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import type { PrismaClient } from '@novit/db';
 import request from 'supertest';
+import type { ColasMemoria } from '../src/infraestructura/colas/colas-memoria.js';
+import { SERVICIO_COLAS as COLAS_APP } from '../src/infraestructura/colas/servicio-colas.js';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { TEMA_RECUPERACION } from '../src/acceso/acceso.service.js';
+import { TEMA_ENVIO } from '../src/notificaciones/notificaciones.service.js';
 import { codigoTotp, hashCodigo } from '../src/acceso/criptografia.js';
 import { derivarClaveCodigos } from '../src/acceso/secretos.js';
 import { AppModule } from '../src/app.module.js';
@@ -91,7 +93,9 @@ async function esperar(condicion: () => boolean, ms = 6_000): Promise<boolean> {
   return condicion();
 }
 
-function ultimoCodigo(email: string): string {
+/** Último código enviado a `email`, cuando la cola de envíos (T-24 #193) ya lo procesó. */
+async function ultimoCodigo(email: string): Promise<string> {
+  await app.get<ColasMemoria>(COLAS_APP).esperarVacia();
   const m = correosA(email).at(-1);
   const codigo = m?.texto?.match(/\b(\d{6})\b/)?.[1];
   if (!codigo) throw new Error(`No llegó el código a ${email}.`);
@@ -106,7 +110,7 @@ async function ingresar(cuenta: CuentaPrueba): Promise<request.Response> {
   await esperar(() => correosA(email).length > 0);
   return request(servidor)
     .post('/v1/auth/2fa/verificar')
-    .send({ desafio_id: c(r).desafio_id, codigo: ultimoCodigo(email) })
+    .send({ desafio_id: c(r).desafio_id, codigo: await ultimoCodigo(email) })
     .expect(200);
 }
 
@@ -172,7 +176,8 @@ describe('A3 · Empresa suspendida (RN-ORG-03)', () => {
     await request(servidor).post('/v1/auth/recuperar').send({ correo: norma.email }).expect(202);
     await request(servidor).post('/v1/auth/recuperar').send({ correo: maria.email }).expect(202);
     await login(maria.dni, maria.password).expect(403);
-    await new Promise((r) => setTimeout(r, 300));
+    // Los correos salen por la cola de envíos (T-24 #193): se espera a que no quede nada pendiente.
+    await app.get<ColasMemoria>(COLAS_APP).esperarVacia();
     expect(correosA(norma.email ?? '')).toHaveLength(0);
     expect(correosA(maria.email ?? '')).toHaveLength(0);
     expect(await bd.codigoVerificacion.count({ where: { usuario_id: maria.id } })).toBe(0);
@@ -436,7 +441,7 @@ describe('B5 · Los códigos 2FA no usan la clave de los JWT', () => {
     const r = await login(maria.dni, maria.password).expect(200);
     const email = maria.email ?? '';
     await esperar(() => correosA(email).length > 0);
-    const codigo = ultimoCodigo(email);
+    const codigo = await ultimoCodigo(email);
     const desafio = await bd.codigoVerificacion.findUniqueOrThrow({
       where: { id: c(r).desafio_id },
     });
@@ -484,7 +489,7 @@ describe('#149 · Recuperación: se encola tras confirmar y se deshace si la col
     const original = colas.encolar.bind(colas);
     let vistos = -1;
     vi.spyOn(colas, 'encolar').mockImplementation(async (t, carga, opciones) => {
-      if (t === TEMA_RECUPERACION) {
+      if (t === TEMA_ENVIO) {
         vistos = await bd.tokenAcceso.count({
           where: { usuario_id: rosa.id, tipo: 'recuperacion', anulado_en: null },
         });
@@ -507,7 +512,7 @@ describe('#149 · Recuperación: se encola tras confirmar y se deshace si la col
     const colas = app.get<ServicioColas>(SERVICIO_COLAS);
     const original = colas.encolar.bind(colas);
     vi.spyOn(colas, 'encolar').mockImplementation((t, carga, opciones) =>
-      t === TEMA_RECUPERACION
+      t === TEMA_ENVIO
         ? Promise.reject(new Error('cola no disponible'))
         : original(t, carga, opciones),
     );

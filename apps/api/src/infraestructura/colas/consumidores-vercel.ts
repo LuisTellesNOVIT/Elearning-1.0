@@ -18,13 +18,14 @@ export interface ConsumidorVercel {
 }
 
 export const CONSUMIDORES_VERCEL: readonly ConsumidorVercel[] = [
-  // RN-USR-05: correo de invitación. Reintenta si el proveedor de correo falla.
-  { tema: 'usuarios-invitacion', reintentarTrasSegundos: 60, entregasMaximas: 10 },
+  // T-24 (#193): cada correo del servicio de notificaciones (invitación, 2FA, recuperación y los
+  // avisos de la etapa 2). Los reintentos de RN-NOT-03 (1, 5 y 30 min) y la espera hasta las 07:00
+  // de RN-NOT-02 los encola el propio servicio con retraso; estos son solo para una caída del
+  // proceso o de la base. Idempotente por envio_mensaje.id.
+  { tema: 'notificaciones-envio', reintentarTrasSegundos: 60, entregasMaximas: 5 },
   // RN-USR-07: procesa el Excel. Si el proceso se corta, la importación queda «validando» y el
   // reintento la retoma; los usuarios ya creados salen como duplicados en el Excel de errores.
   { tema: 'usuarios-importacion', reintentarTrasSegundos: 120, entregasMaximas: 3 },
-  // RN-SEG-14 (#143, B6): correo con el enlace de recuperación, que vence en 1 hora.
-  { tema: 'acceso-recuperacion', reintentarTrasSegundos: 60, entregasMaximas: 5 },
   // RN-SEG-12, decisión #102: depuración diaria de la auditoría, disparada por la programación.
   { tema: 'auditoria-depuracion', reintentarTrasSegundos: 300, entregasMaximas: 5 },
   // RN-BAN-10 (HU-A04, #68): valida las filas del Excel del banco. En la última entrega fallida la
