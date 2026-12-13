@@ -7,6 +7,30 @@
   min-width: 0;
 }
 
+.cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 18px;
+}
+
+.botonPdf {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 10px;
+  background: var(--color-primario);
+  color: var(--color-superficie);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.botonPdf:hover {
+  background: var(--color-primario-oscuro);
+}
+
 .intro {
   margin: 0;
   max-width: 680px;

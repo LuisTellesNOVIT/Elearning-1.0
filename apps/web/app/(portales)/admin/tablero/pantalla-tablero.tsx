@@ -1,5 +1,6 @@
 'use client';
 import { Alerta, BarraProgreso, Etiqueta, Tarjeta } from '@novit/ui';
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { PortalConSesion } from '../../../../components/portal-con-sesion';
 import {
@@ -17,8 +18,8 @@ import estilos from './tablero.module.css';
 /**
  * Portal de administración › Tablero (HU-A01, #71; DF §5.1). Muestra solo los indicadores de
  * RN-REP-04: cumplimiento, trabajadores al día, vencidos y por vencer, avance por sede y cursos
- * críticos. El admin de empresa ve su empresa y el supervisor su sede (RN-SEG-08). El botón «⬇ PDF»
- * lo agrega HU-A10 (#74).
+ * críticos. El admin de empresa ve su empresa y el supervisor su sede (RN-SEG-08). «⬇ PDF» abre la
+ * vista imprimible del reporte de avance (HU-A10 #74, P-101 #199, CP-REP-07).
  */
 export function PantallaTablero() {
   return (
@@ -73,10 +74,15 @@ function Indicadores({ tablero: t }: { tablero: Tablero }) {
   const sinAsignados = t.cumplimiento.asignados === 0;
   return (
     <div className={estilos.pantalla}>
-      <p className={estilos.intro}>
-        Visión centralizada del avance de capacitación de <strong>{alcanceTexto(t)}</strong>, con
-        indicadores al {fechaCorta(t.fecha_corte)}.
-      </p>
+      <div className={estilos.cabecera}>
+        <p className={estilos.intro}>
+          Visión centralizada del avance de capacitación de <strong>{alcanceTexto(t)}</strong>, con
+          indicadores al {fechaCorta(t.fecha_corte)}.
+        </p>
+        <Link className={estilos.botonPdf} href="/admin/reportes/avance/imprimir">
+          <span aria-hidden="true">⬇ </span>PDF
+        </Link>
+      </div>
 
       {sinAsignados ? (
         <Alerta tono="info">

@@ -17,6 +17,7 @@ import { SERVICIO_COLAS } from '../src/infraestructura/colas/servicio-colas.js';
 import { TEMA_SCORM, TEMA_TRANSCODIFICACION } from '../src/cursos/gestion/recursos.service.js';
 import { TEMA_IMPORTACION } from '../src/usuarios/importaciones.service.js';
 import { TEMA_ENVIO } from '../src/notificaciones/notificaciones.service.js';
+import { TEMA_REPORTES } from '../src/reportes/exportaciones-reporte.service.js';
 import { configuracionDePrueba } from './utilidades.js';
 
 // #141 (hallazgo A2 de la revisión de la etapa 0): en Vercel, un tema sin consumidor hacía que el
@@ -57,6 +58,7 @@ describe('Vercel Queues: todo tema registrado tiene ruta de entrega (#141)', () 
         TEMA_EXPORTACION_CALIFICACIONES,
         TEMA_PDF_CERTIFICADO,
         TEMA_VENCIMIENTOS,
+        TEMA_REPORTES,
       ].sort(),
     );
     // Sin consumidores huérfanos: cada consumidor declarado tiene un procesador en la API.

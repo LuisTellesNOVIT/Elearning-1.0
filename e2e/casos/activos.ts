@@ -104,6 +104,15 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-REP-03',
   'CP-REP-04',
   'CP-REP-05',
+  // HU-A10 · Reportes (#74): la parte del reporte de avance de CP-REP-03 y CP-REP-05 (arriba), y
+  // CP-REP-01, 02 y 07 a 11, aprobados en #206 (P-99 a P-102).
+  'CP-REP-01',
+  'CP-REP-02',
+  'CP-REP-07',
+  'CP-REP-08',
+  'CP-REP-09',
+  'CP-REP-10',
+  'CP-REP-11',
   // T-26 · Matrícula por la empresa: POST /matriculas y «Matricular trabajadores» (#233, P-82 #160).
   // CP-PRO-07 (arriba) matricula ahora con POST /matriculas.
   'CP-PRO-12',

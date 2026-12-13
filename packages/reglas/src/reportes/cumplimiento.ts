@@ -77,6 +77,15 @@ export function cumplimiento(pares: readonly ParTrabajadorCurso[]): Cumplimiento
 const diaUtc = (f: Date): number => Date.UTC(f.getUTCFullYear(), f.getUTCMonth(), f.getUTCDate());
 
 /**
+ * Par que impide estar al día: en Vencido o Desaprobado, o con fecha_limite pasada (antes de hoy, día
+ * de Lima) sin aprobar.
+ */
+export const parAtrasado = (p: ParTrabajadorCurso, hoy: Date): boolean =>
+  p.estado === 'vencido' ||
+  p.estado === 'desaprobado' ||
+  (p.fecha_limite !== null && diaUtc(p.fecha_limite) < diaUtc(hoy) && !cumpleCurso(p.estado));
+
+/**
  * Trabajador al día: ningún curso obligatorio en Vencido o Desaprobado y ninguno con fecha_limite
  * pasada (antes de hoy, día de Lima) sin aprobar. Se cuentan los trabajadores activos con al menos un
  * curso obligatorio.
@@ -87,11 +96,10 @@ export function trabajadoresAlDia(
 ): { trabajadores: number; al_dia: number } {
   const porTrabajador = new Map<string, boolean>();
   for (const p of unicos(pares).filter(enUniverso)) {
-    const atrasado =
-      p.estado === 'vencido' ||
-      p.estado === 'desaprobado' ||
-      (p.fecha_limite !== null && diaUtc(p.fecha_limite) < diaUtc(hoy) && !cumpleCurso(p.estado));
-    porTrabajador.set(p.usuario_id, (porTrabajador.get(p.usuario_id) ?? true) && !atrasado);
+    porTrabajador.set(
+      p.usuario_id,
+      (porTrabajador.get(p.usuario_id) ?? true) && !parAtrasado(p, hoy),
+    );
   }
   return {
     trabajadores: porTrabajador.size,
@@ -115,12 +123,22 @@ export function conteoVencimientos(pares: readonly ParTrabajadorCurso[]): {
   };
 }
 
+/**
+ * Agrega al grupo sin copiar la lista: con decenas de miles de pares, copiarla en cada paso volvía
+ * cuadrático el cálculo del consolidado (#74).
+ */
+function agregar<K>(grupos: Map<K, ParTrabajadorCurso[]>, clave: K, p: ParTrabajadorCurso): void {
+  const lista = grupos.get(clave);
+  if (lista === undefined) grupos.set(clave, [p]);
+  else lista.push(p);
+}
+
 /** Avance por sede: el mismo cumplimiento agrupado por usuario.sede_id. */
 export function avancePorSede(
   pares: readonly ParTrabajadorCurso[],
 ): ({ sede_id: string | null } & Cumplimiento)[] {
   const grupos = new Map<string | null, ParTrabajadorCurso[]>();
-  for (const p of pares) grupos.set(p.sede_id, [...(grupos.get(p.sede_id) ?? []), p]);
+  for (const p of pares) agregar(grupos, p.sede_id, p);
   return [...grupos.entries()]
     .map(([sede_id, lista]) => ({ sede_id, ...cumplimiento(lista) }))
     .filter((s) => s.asignados > 0);
@@ -137,7 +155,7 @@ export function cursosCriticos(
   limite = CURSOS_CRITICOS,
 ): ({ curso_id: string; alto_riesgo: boolean; curso_titulo?: string } & Cumplimiento)[] {
   const grupos = new Map<string, ParTrabajadorCurso[]>();
-  for (const p of pares) grupos.set(p.curso_id, [...(grupos.get(p.curso_id) ?? []), p]);
+  for (const p of pares) agregar(grupos, p.curso_id, p);
   return [...grupos.entries()]
     .map(([curso_id, lista]) => {
       const primero = lista[0] as ParTrabajadorCurso;

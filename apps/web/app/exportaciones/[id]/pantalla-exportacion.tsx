@@ -33,9 +33,14 @@ export function PantallaExportacion({ id }: { id: string }) {
     };
   }, [id, router]);
 
+  // Las exportaciones del reporte de avance (HU-A10, #74) usan la misma pantalla.
+  // GET /exportaciones/{id} devuelve también los tipos reporte_avance_pdf y reporte_avance_xlsx.
+  const tipo: string = exportacion?.tipo ?? '';
+  const esReporte = tipo.startsWith('reporte_avance');
+
   return (
     <main id="contenido" className="contenedor">
-      <h1>Exportación de calificaciones</h1>
+      <h1>{esReporte ? 'Exportación del reporte de avance' : 'Exportación de calificaciones'}</h1>
       <Tarjeta>
         {error ? <Alerta tono="error">{error}</Alerta> : null}
         {!error && !exportacion ? (
@@ -45,7 +50,8 @@ export function PantallaExportacion({ id }: { id: string }) {
         ) : null}
         {exportacion?.estado === 'lista' && exportacion.url ? (
           <Alerta tono="exito">
-            Tu archivo está listo ({exportacion.filas} calificaciones).{' '}
+            Tu archivo está listo ({exportacion.filas}{' '}
+            {esReporte ? 'trabajadores' : 'calificaciones'}).{' '}
             <a href={exportacion.url} download={exportacion.archivo ?? undefined}>
               Descargar {exportacion.archivo}
             </a>
@@ -61,7 +67,11 @@ export function PantallaExportacion({ id }: { id: string }) {
           <Alerta tono="error">No pudimos preparar el archivo. Vuelve a exportar.</Alerta>
         ) : null}
         <p>
-          <Link href="/admin/calificaciones">Ir a Calificaciones</Link>
+          {esReporte ? (
+            <Link href="/admin/reportes">Ir a Reportes</Link>
+          ) : (
+            <Link href="/admin/calificaciones">Ir a Calificaciones</Link>
+          )}
         </p>
       </Tarjeta>
     </main>
