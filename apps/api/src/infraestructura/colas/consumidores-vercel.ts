@@ -41,6 +41,12 @@ export const CONSUMIDORES_VERCEL: readonly ConsumidorVercel[] = [
   // RN-CER-08 y RN-CER-09 (HU-A06, #72): genera el Excel o el CSV de calificaciones y, con más de
   // 5,000 filas, avisa por correo. En la última entrega fallida queda «fallida» (ENTREGAS_EXPORTACION).
   { tema: 'calificaciones-exportacion', reintentarTrasSegundos: 60, entregasMaximas: 3 },
+  // RN-CER-01 (HU-T08, #70): arma y guarda el PDF del certificado emitido. Idempotente; si no llega a
+  // generarse, GET /certificados/{id}/pdf lo genera al pedirlo (P-103 #201).
+  { tema: 'certificados-pdf', reintentarTrasSegundos: 120, entregasMaximas: 3 },
+  // RN-CER-04 y RN-CER-05 (HU-T08, #70): job diario de vencimientos, disparado por la programación.
+  // Idempotente: una segunda entrega el mismo día no cambia nada ni avisa otra vez.
+  { tema: 'certificados-vencimientos', reintentarTrasSegundos: 300, entregasMaximas: 3 },
   // RN-REP-02 y RN-REP-03 (HU-A10, #74): PDF y Excel del reporte de avance, cada corrida de un envío
   // programado y el barrido diario de las programaciones vencidas. En la última entrega fallida la
   // exportación o la corrida quedan «fallida» (ENTREGAS_REPORTES).
@@ -70,6 +76,13 @@ export const PROGRAMACIONES_VERCEL: readonly ProgramacionVercel[] = [
     nombre: 'evaluacion-cierre',
     tema: 'evaluacion-cierre',
     cron: '*/15 * * * *',
+    zonaHoraria: 'America/Lima',
+  },
+  // RN-CER-04 (HU-T08, #70): una vez al día, 00:05 de Lima (unas 30 ejecuciones al mes, #94 B3).
+  {
+    nombre: 'certificados-vencimientos',
+    tema: 'certificados-vencimientos',
+    cron: '5 0 * * *',
     zonaHoraria: 'America/Lima',
   },
   // RN-REP-02 (HU-A10, #74): una vez al día, 08:00 de Lima, la hora de los envíos programados (unas

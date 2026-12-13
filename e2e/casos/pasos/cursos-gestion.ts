@@ -2,6 +2,7 @@ import { randomInt, randomUUID } from 'node:crypto';
 import { expect, type Locator, type Page, type Response } from '@playwright/test';
 import { type Andina, bd, CLAVE_E2E, correoUnico, crearAndina, crearUsuario } from '../datos.js';
 import { iniciarSesionEnNavegador, tokenDe, URL_API } from '../datos-acceso.js';
+import { certificar } from '../datos-reportes.js';
 import { Cuando, Dado, Entonces, type Mundo } from './bdd.js';
 
 // Casos CP-CUR de HU-A03 (#67): la parte del administrador de cursos-y-progreso.feature.
@@ -997,4 +998,160 @@ Entonces(exacto('Las 2 matrículas siguen activas y guardan avance'), async ({ m
     ['en_curso', 50],
     ['en_curso', 50],
   ]);
+});
+
+// ── CP-CUR-10 · Una nueva versión no afecta a quien ya terminó (RN-CUR-05) ────
+// La parte del certificado («El certificado del aprobado no cambia») llegó con HU-T08 (#70).
+
+interface Terminadas {
+  completado: { id: string; usuario: string };
+  aprobado: { id: string; usuario: string };
+  desaprobado: { id: string; usuario: string };
+  antes: Record<string, { estado: string; avance: number; version: number }>;
+  certificado: Record<string, unknown>;
+}
+
+const terminadas = (mundo: Mundo): Terminadas =>
+  exigir(mundo.terminadas as Terminadas | undefined, 'las matrículas terminadas');
+
+async function filaCertificado(id: string): Promise<Record<string, unknown>> {
+  const c = await bd().certificado.findUniqueOrThrow({ where: { id } });
+  return {
+    id: c.id,
+    codigo: c.codigo,
+    matricula_id: c.matricula_id,
+    nota: Number(c.nota),
+    emitido_en: c.emitido_en.toISOString(),
+    vence_en: c.vence_en.toISOString(),
+    estado: c.estado,
+    pdf_key: c.pdf_key,
+    hash_verificacion: c.hash_verificacion,
+  };
+}
+
+Dado(
+  exacto('un curso en versión 1 con una matrícula completado, una aprobado y una desaprobado'),
+  async ({ mundo }) => {
+    const a = await andina(mundo);
+    const curso = await cursoConLecciones(mundo, 2);
+    await completarParaPublicar(curso);
+    // Las preguntas del banco con sus alternativas, para que la completada pueda rendir.
+    for (const p of await bd().pregunta.findMany({ where: { banco: { curso_id: curso } } })) {
+      await bd().pregunta.update({
+        where: { id: p.id },
+        data: {
+          alternativas: {
+            create: [
+              { letra: 'A', texto: 'Verdadero', es_correcta: true },
+              { letra: 'B', texto: 'Falso', es_correcta: false },
+            ],
+          },
+        },
+      });
+    }
+    expect((await llamar(a.maria, 'POST', `/cursos/${curso}/publicar`)).estado).toBe(200);
+    const crear = async (nombres: string, estadoM: 'completado' | 'aprobado' | 'desaprobado') => {
+      const usuario = await crearUsuario(a.empresa, {
+        nombres,
+        paterno: 'Ramos',
+        sede: a.sedes.lima,
+        email: correoUnico(nombres.toLowerCase()),
+        verificado: true,
+        clave: CLAVE_E2E,
+      });
+      const m = await bd().matricula.create({
+        data: {
+          empresa_id: a.empresa,
+          usuario_id: usuario,
+          curso_id: curso,
+          origen: 'admin',
+          estado: estadoM,
+          avance_pct: 100,
+          nota_final: estadoM === 'aprobado' ? 16 : estadoM === 'desaprobado' ? 10 : null,
+          nota_minima: 14,
+          version_curso: 1,
+        },
+      });
+      return { id: m.id, usuario };
+    };
+    const t = {
+      completado: await crear('Carlos', 'completado'),
+      aprobado: await crear('Norma', 'aprobado'),
+      desaprobado: await crear('Luis', 'desaprobado'),
+    };
+    const cert = await certificar(t.aprobado.id, 'vigente');
+    const antes: Terminadas['antes'] = {};
+    for (const [clave, m] of Object.entries(t)) {
+      const fila = await bd().matricula.findUniqueOrThrow({ where: { id: m.id } });
+      antes[clave] = {
+        estado: fila.estado,
+        avance: Number(fila.avance_pct),
+        version: fila.version_curso,
+      };
+    }
+    expect((await bd().curso.findUniqueOrThrow({ where: { id: curso } })).version).toBe(1);
+    mundo.terminadas = { ...t, antes, certificado: await filaCertificado(cert) };
+  },
+);
+
+Cuando(exacto('Cambia una lección, agrega otra y publica la versión 2'), async ({ mundo }) => {
+  const e = estado(mundo);
+  const a = await andina(mundo);
+  const cambio = await llamar(
+    a.maria,
+    'PATCH',
+    `/lecciones/${exigir(e.lecciones[0], 'la lección')}`,
+    {
+      contenido_texto: '<p>Nuevo procedimiento de bloqueo y etiquetado.</p>',
+    },
+  );
+  expect(cambio.estado, JSON.stringify(cambio.cuerpo)).toBe(200);
+  const nueva = await llamar(
+    a.maria,
+    'POST',
+    `/modulos/${exigir(e.modulo, 'el módulo')}/lecciones`,
+    {
+      titulo: 'Lección 3',
+      tipo: 'texto',
+      duracion_min: 5,
+      contenido_texto: '<p>Uso del candado personal.</p>',
+    },
+  );
+  expect(nueva.estado, JSON.stringify(nueva.cuerpo)).toBe(201);
+  const curso = await bd().curso.findUniqueOrThrow({ where: { id: exigir(e.curso, 'el curso') } });
+  expect(curso.version).toBeGreaterThanOrEqual(2);
+});
+
+Entonces(
+  exacto('Las 3 matrículas conservan su estado, su avance y la versión 1'),
+  async ({ mundo }) => {
+    const t = terminadas(mundo);
+    for (const clave of ['completado', 'aprobado', 'desaprobado'] as const) {
+      const fila = await bd().matricula.findUniqueOrThrow({ where: { id: t[clave].id } });
+      expect({
+        estado: fila.estado,
+        avance: Number(fila.avance_pct),
+        version: fila.version_curso,
+      }).toEqual(t.antes[clave]);
+      expect(fila.version_curso).toBe(1);
+    }
+  },
+);
+
+Entonces(exacto('La completada puede rendir su evaluación'), async ({ mundo }) => {
+  const t = terminadas(mundo);
+  const r = await llamar(t.completado.usuario, 'POST', `/matriculas/${t.completado.id}/intentos`);
+  expect(r.estado, JSON.stringify(r.cuerpo)).toBe(201);
+});
+
+Entonces(exacto('El certificado del aprobado no cambia'), async ({ mundo }) => {
+  const t = terminadas(mundo);
+  expect(await filaCertificado(String(t.certificado.id))).toEqual(t.certificado);
+  expect(await bd().certificado.count({ where: { usuario_id: t.aprobado.usuario } })).toBe(1);
+  // Y el trabajador lo sigue viendo y descargando en Mis certificados.
+  const lista = await llamar(t.aprobado.usuario, 'GET', '/me/certificados');
+  expect((lista.cuerpo.datos as { codigo: string; descargable: boolean }[])[0]).toMatchObject({
+    codigo: t.certificado.codigo,
+    descargable: true,
+  });
 });

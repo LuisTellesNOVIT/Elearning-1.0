@@ -1,0 +1,128 @@
+/* Mis certificados (HU-T08, #70), según el prototipo. Colores de la marca en variables (@novit/ui). */
+.pantalla {
+  display: grid;
+  gap: 16px;
+  max-width: 1100px;
+  width: 100%;
+}
+
+.introduccion {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--color-texto-secundario);
+}
+
+.recertificacion {
+  padding: 16px 20px;
+  border: 1px solid #f5d9a8;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #fef3e2, #fdf7ec);
+  /* #8A5A1E sobre #FEF3E2: 5.9:1. */
+  color: #8a5a1e;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.recertificacion p {
+  margin: 2px 0 0;
+}
+
+.recertificacionTitulo {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 800;
+  /* #92400E sobre #FEF3E2: 6.6:1. */
+  color: #92400e;
+}
+
+.grilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tarjeta {
+  display: flex;
+  flex-direction: column;
+  padding: 20px;
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: 14px;
+  min-width: 0;
+}
+
+.cabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.icono {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--color-fondo-resaltado);
+  font-size: 1.125rem;
+}
+
+.curso {
+  margin: 12px 0 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  overflow-wrap: break-word;
+}
+
+.fechas {
+  margin: 4px 0 0;
+  font-size: 0.8rem;
+  color: var(--color-texto-secundario);
+}
+
+.codigo {
+  margin: 4px 0 0;
+  font-size: 0.75rem;
+  color: var(--color-texto-secundario);
+  overflow-wrap: anywhere;
+}
+
+.acciones {
+  display: grid;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 14px;
+}
+
+.acciones > * {
+  width: 100%;
+  justify-content: center;
+  text-align: center;
+}
+
+.recertificar {
+  text-decoration: none;
+}
+
+.vacio {
+  padding: 40px 20px;
+  border: 1px dashed var(--color-borde-control);
+  border-radius: 14px;
+  background: var(--color-superficie);
+  text-align: center;
+  color: var(--color-texto-secundario);
+}
+
+.vacio p {
+  margin: 4px 0;
+}
+
+.vacioTitulo {
+  color: var(--color-texto);
+  font-weight: 700;
+}
