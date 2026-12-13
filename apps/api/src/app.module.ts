@@ -6,6 +6,7 @@ import { BaseDatosModule } from './base-datos/base-datos.module.js';
 import { CatalogoModule } from './cursos/catalogo/catalogo.module.js';
 import { CONFIGURACION, type Configuracion } from './configuracion/configuracion.js';
 import { EvaluacionModule } from './evaluacion/evaluacion.module.js';
+import { GestionCursosModule } from './cursos/gestion/gestion-cursos.module.js';
 import { InfraestructuraModule } from './infraestructura/infraestructura.module.js';
 import { MatriculaModule } from './matricula/matricula.module.js';
 import { OrganizacionModule } from './organizacion/organizacion.module.js';
@@ -38,6 +39,8 @@ export class AppModule {
         CatalogoModule,
         MatriculaModule,
         ResenasModule,
+        // HU-A03 (#67): escrituras de cursos, archivos y SCORM.
+        GestionCursosModule.registrar(config),
       ],
       controllers: [SaludController],
       providers: [

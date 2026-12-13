@@ -55,4 +55,13 @@ export const CASOS_ACTIVOS: readonly string[] = [
   // se prueban en pruebas/detalle-curso.spec.ts hasta que NOVIT los apruebe y lleguen al .feature.
   'CP-PRO-05',
   'CP-PRO-06',
+  // HU-A03 · Cursos, editor y SCORM (#67). Pendientes: CP-CUR-05 (matrícula, HU-T03/T05),
+  // CP-CUR-07 (HLS, #161) y CP-CUR-10 (evaluación y certificado, HU-T06/T07).
+  'CP-CUR-01',
+  'CP-CUR-02',
+  'CP-CUR-03',
+  'CP-CUR-04',
+  'CP-CUR-06',
+  'CP-CUR-08',
+  'CP-CUR-09',
 ];
