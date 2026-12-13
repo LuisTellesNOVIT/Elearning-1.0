@@ -78,6 +78,13 @@ jobs:
           APP_ENTORNO: pruebas
       - name: Build
         run: pnpm build
+      # Lo mismo que corre el build del servicio «api» en Vercel (#55), como vista previa de un PR.
+      - name: Migraciones del despliegue de Vercel (vista previa simulada)
+        run: pnpm --filter @novit/db run migrate:despliegue
+        env:
+          VERCEL_ENV: preview
+          DATABASE_URL_UNPOOLED: postgresql://ci:solo_ci@localhost:55432/ci
+          BASE_DATOS_HOST_PRINCIPAL: rama-principal.invalid
       # Chromium de la versión exacta que trae Playwright, sin depender del Chrome del runner.
       - name: Navegador de Playwright
         run: pnpm --filter @novit/e2e exec playwright install --with-deps --only-shell chromium
