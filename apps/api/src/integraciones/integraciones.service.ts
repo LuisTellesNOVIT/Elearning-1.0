@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
-import { type Prisma, registrarAuditoria, type TransaccionPrisma } from '@novit/db';
+import { registrarAuditoria, type TransaccionPrisma } from '@novit/db';
 import {
   claveFlujoMensaje,
   dominioDeRemitente,
@@ -74,7 +74,7 @@ const CAMPOS_FILA = {
   estado: true,
   ultima_prueba_en: true,
   ultima_prueba_ok: true,
-  aseguradora: { select: { nombre: true } },
+  aseguradora: { select: { nombre_portal: true } },
 } as const;
 
 interface Fila {
@@ -82,12 +82,12 @@ interface Fila {
   tipo: TipoIntegracion;
   aseguradora_id: string | null;
   activa: boolean;
-  config: Prisma.JsonValue;
+  config: unknown;
   secretos_cifrados: Uint8Array;
   estado: EstadoIntegracion;
   ultima_prueba_en: Date | null;
   ultima_prueba_ok: boolean | null;
-  aseguradora: { nombre: string } | null;
+  aseguradora: { nombre_portal: string } | null;
 }
 
 interface ResultadoProbe {
@@ -171,6 +171,11 @@ const NUMERO = new Intl.NumberFormat('es-PE');
 function textoConfig(valor: unknown): string | null {
   if (valor === null || valor === undefined || valor === '') return null;
   return typeof valor === 'string' ? valor : JSON.stringify(valor);
+}
+
+/** JSON de `integracion.config` para Prisma (el cliente no exporta sus tipos de JSON). */
+function json(valor: Record<string, unknown>): never {
+  return valor as never;
 }
 
 /**
@@ -274,7 +279,7 @@ export class IntegracionesService {
     ];
     const nombre =
       f.tipo === 'emifast' && f.aseguradora !== null
-        ? `${definicion.nombre} · ${f.aseguradora.nombre}`
+        ? `${definicion.nombre} · ${f.aseguradora.nombre_portal}`
         : definicion.nombre;
     return {
       id: f.id,
@@ -629,7 +634,7 @@ export class IntegracionesService {
       await tx.integracion.update({
         where: { id: antes.id },
         data: {
-          config: configNueva as Prisma.InputJsonObject,
+          config: json(configNueva),
           activa: activaNueva,
           estado: estadoNuevo,
           ...(prueba !== null ? { ultima_prueba_en: ahora, ultima_prueba_ok: true } : {}),
@@ -776,7 +781,7 @@ export class IntegracionesService {
           config: {
             ...configCompleta(f.tipo, actual.config),
             ...prueba.config,
-          } as Prisma.InputJsonObject,
+          } as never,
         },
       });
       await this.auditar(tx, alcance, f, 'integracion.probar', ip, {
@@ -957,7 +962,9 @@ export class IntegracionesService {
       secretos.valores[campo.campo] = nuevo;
       await tx.integracion.update({
         where: { id: f.id },
-        data: { secretos_cifrados: guardarSecretos(this.cifrado, f.id, secretos, ahora) },
+        data: {
+          secretos_cifrados: new Uint8Array(guardarSecretos(this.cifrado, f.id, secretos, ahora)),
+        },
       });
       await this.auditar(tx, alcance, f, 'integracion.rotar_secreto', ip, {
         despues: {

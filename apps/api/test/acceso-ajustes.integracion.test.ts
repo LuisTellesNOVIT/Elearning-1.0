@@ -97,7 +97,7 @@ async function esperar(condicion: () => boolean, ms = 6_000): Promise<boolean> {
 async function ultimoCodigo(email: string): Promise<string> {
   await app.get<ColasMemoria>(COLAS_APP).esperarVacia();
   const m = correosA(email).at(-1);
-  const codigo = m?.texto?.match(/\b(\d{6})\b/)?.[1];
+  const codigo = m?.texto?.match(/\b(\d{6,8})\b/)?.[1];
   if (!codigo) throw new Error(`No llegó el código a ${email}.`);
   return codigo;
 }

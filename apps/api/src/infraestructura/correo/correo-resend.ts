@@ -42,7 +42,7 @@ export class CorreoResend implements ServicioCorreo {
       respuesta = await this.fetchFn('https://api.resend.com/emails', {
         method: 'POST',
         headers: {
-          Authorization: `Bearer ${this.apiKey}`,
+          Authorization: `Bearer ${mensaje.credencial ?? this.apiKey}`,
           'Content-Type': 'application/json',
           // Resend no repite un envío con la misma clave en 24 horas.
           ...(mensaje.claveIdempotencia !== undefined

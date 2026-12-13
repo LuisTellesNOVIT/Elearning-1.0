@@ -53,12 +53,12 @@ export class Verificar2faDto {
 
   @ApiProperty({
     description:
-      'Código de 6 dígitos (RN-SEG-05) o, para la app autenticadora, un código de recuperación XXXX-XXXX (decisión #7).',
+      'Código de 6 a 8 dígitos según el token de seguridad (RN-SEG-05, RN-INT-07) o, para la app autenticadora, un código de recuperación XXXX-XXXX (decisión #7).',
     example: '482913',
   })
   @IsString({ message: OBLIGATORIO })
-  @Matches(/^(\d{6}|[A-Za-z0-9]{4}-?[A-Za-z0-9]{4})$/, {
-    message: 'Ingresa el código de 6 dígitos.',
+  @Matches(/^(\d{6,8}|[A-Za-z0-9]{4}-?[A-Za-z0-9]{4})$/, {
+    message: 'Ingresa el código de verificación.',
   })
   codigo: string;
 
@@ -154,6 +154,12 @@ export class LoginRespuesta {
 
   @ApiPropertyOptional({ description: 'Correo enmascarado al que se envió el código.' })
   destino?: string;
+
+  @ApiPropertyOptional({ description: 'Dígitos del código enviado (RN-INT-07, de 6 a 8).' })
+  digitos?: number;
+
+  @ApiPropertyOptional({ description: 'Minutos de vigencia del código (RN-INT-07, de 3 a 10).' })
+  vigencia_min?: number;
 
   @ApiPropertyOptional({
     type: RegistroTotpRespuesta,

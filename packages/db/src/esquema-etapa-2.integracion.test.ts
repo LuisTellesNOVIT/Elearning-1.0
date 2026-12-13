@@ -336,3 +336,19 @@ describe('Catálogo de plantillas en todo ambiente (T-24, #193)', () => {
     }
   });
 });
+
+describe('Integraciones de la plataforma en todo ambiente (HU-S04, #75)', () => {
+  it('la migración crea las filas de correo, WhatsApp y token de seguridad de la plataforma', async () => {
+    const url = process.env.DATABASE_URL_PRUEBAS ?? '';
+    const cliente = crearClientePrisma(url);
+    try {
+      const plataforma = await cliente.integracion.findMany({
+        where: { aseguradora_id: null },
+        select: { tipo: true },
+      });
+      expect(plataforma.map((f) => f.tipo).sort()).toEqual(['correo', 'token_2fa', 'whatsapp']);
+    } finally {
+      await cliente.$disconnect();
+    }
+  });
+});

@@ -11,10 +11,18 @@ import { ArchivosLocalesController } from './archivos/archivos-locales.controlle
 import { ColasMemoria } from './colas/colas-memoria.js';
 import { SERVICIO_COLAS, type ServicioColas } from './colas/servicio-colas.js';
 import { SERVICIO_CORREO } from './correo/servicio-correo.js';
-import { crearAlmacenArchivos, crearServicioColas, crearServicioCorreo } from './fabricas.js';
+import { VERIFICADOR_DNS } from './dns/verificador-dns.js';
+import {
+  crearAlmacenArchivos,
+  crearServicioColas,
+  crearServicioCorreo,
+  crearServicioWhatsapp,
+  crearVerificadorDns,
+} from './fabricas.js';
+import { SERVICIO_WHATSAPP } from './whatsapp/servicio-whatsapp.js';
 
 /**
- * Colas, archivos y correo detrás de interfaces propias (decisión de NOVIT en el issue #2).
+ * Colas, archivos, correo, WhatsApp y DNS detrás de interfaces propias (decisión de NOVIT en el issue #2).
  * Los demás módulos inyectan SERVICIO_COLAS, ALMACEN_ARCHIVOS y SERVICIO_CORREO,
  * nunca una implementación concreta.
  */
@@ -31,8 +39,17 @@ export class InfraestructuraModule implements OnApplicationShutdown {
         { provide: SERVICIO_COLAS, useFactory: () => crearServicioColas(config) },
         { provide: ALMACEN_ARCHIVOS, useFactory: () => crearAlmacenArchivos(config) },
         { provide: SERVICIO_CORREO, useFactory: () => crearServicioCorreo(config) },
+        // HU-S04 (#75): WhatsApp (Meta) y la verificación DNS del correo.
+        { provide: SERVICIO_WHATSAPP, useFactory: () => crearServicioWhatsapp(config) },
+        { provide: VERIFICADOR_DNS, useFactory: () => crearVerificadorDns(config) },
       ],
-      exports: [SERVICIO_COLAS, ALMACEN_ARCHIVOS, SERVICIO_CORREO],
+      exports: [
+        SERVICIO_COLAS,
+        ALMACEN_ARCHIVOS,
+        SERVICIO_CORREO,
+        SERVICIO_WHATSAPP,
+        VERIFICADOR_DNS,
+      ],
     };
   }
 

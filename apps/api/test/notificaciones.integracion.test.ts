@@ -259,7 +259,7 @@ describe('RN-NOT-02 · CP-NOT-01: qué mensajes salen de noche', () => {
         usuario_id: adminAndina.id,
         empresa_id: andina.empresaId,
         origen: 'solicitud',
-        variables: { codigo: '123456' },
+        variables: { codigo: '123456', minutos: '5' },
       },
       {
         plantilla: 'recuperacion_password',

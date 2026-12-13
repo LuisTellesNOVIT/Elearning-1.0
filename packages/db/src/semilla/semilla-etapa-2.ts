@@ -152,8 +152,8 @@ async function cargarIntegraciones(tx: Tx): Promise<number> {
       data: {
         tipo: i.tipo,
         aseguradora_id,
-        activa: false,
-        estado: 'desactivada',
+        activa: i.activa,
+        estado: i.activa ? 'conectada' : 'desactivada',
         config: i.config as Prisma.InputJsonObject,
         // Sin secretos en el repositorio: cada ambiente los carga con «Rotar» (RN-INT-02).
         secretos_cifrados: new Uint8Array(0),

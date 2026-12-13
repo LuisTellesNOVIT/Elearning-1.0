@@ -80,7 +80,7 @@ const login = (identificador: string, clave: string, extra: object = {}, cookie?
 async function ultimoCodigo(email: string): Promise<string> {
   await app.get<ColasMemoria>(COLAS_APP).esperarVacia();
   const m = [...correo.enviados].reverse().find((c) => c.para.includes(email));
-  const codigo = m?.texto?.match(/\b(\d{6})\b/)?.[1];
+  const codigo = m?.texto?.match(/\b(\d{6,8})\b/)?.[1];
   if (!codigo) throw new Error(`No llegó el código a ${email}.`);
   return codigo;
 }

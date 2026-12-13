@@ -1,4 +1,12 @@
 import { Inject, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
+import { registrarAuditoria } from '@novit/db';
+import {
+  celularParaMeta,
+  claveFlujoMensaje,
+  claveVarianteWhatsapp,
+  elegirCanal,
+  type MotivoSinWhatsapp,
+} from '@novit/reglas';
 import { BaseDatos } from '../base-datos/base-datos.js';
 import {
   ALMACEN_ARCHIVOS,
@@ -16,6 +24,12 @@ import {
   type ServicioCorreo,
 } from '../infraestructura/correo/servicio-correo.js';
 import {
+  ErrorProveedorWhatsapp,
+  SERVICIO_WHATSAPP,
+  type ServicioWhatsapp,
+} from '../infraestructura/whatsapp/servicio-whatsapp.js';
+import { CanalesPlataforma, type EstadoCorreo, type EstadoWhatsapp } from './canales-plataforma.js';
+import {
   armarMensaje,
   type AudienciaEnvio,
   audienciaDeRoles,
@@ -23,6 +37,7 @@ import {
   esHorarioNocturno,
   esperaHastaApertura,
   PLANTILLAS_DE_SOLICITUD,
+  REMITENTE_ADMINISTRACION,
   remitente,
   textoDeError,
   variablesDe,
@@ -82,14 +97,25 @@ export interface SolicitudEnvio {
   campana?: AvisoCampana;
 }
 
-/** Por qué no salió un correo (RN-NOT-01, RN-ORG-03, P-104 #202). */
-export type MotivoSinCorreo = 'empresa_suspendida' | 'sin_correo' | 'correo_invalido';
+/**
+ * Por qué no salió un correo (RN-NOT-01, RN-ORG-03, P-104 #202). HU-S04 (#75): la integración de
+ * correo o el flujo de ese mensaje están desactivados (RN-INT-04).
+ */
+export type MotivoSinCorreo =
+  | 'empresa_suspendida'
+  | 'sin_correo'
+  | 'correo_invalido'
+  | 'correo_desactivado';
 
 export interface ResultadoEnvio {
-  /** envio_mensaje.id del correo, o `null` si no sale correo. */
+  /** envio_mensaje.id del correo o del WhatsApp, o `null` si solo queda la app. */
   envio_id: string | null;
   notificacion_id: string | null;
+  /** Canal del envío (RN-NOT-01). */
+  canal?: 'correo' | 'whatsapp';
   motivo?: MotivoSinCorreo;
+  /** El WhatsApp elegido por RN-NOT-01 no pudo salir y se usó el respaldo (P-105 #203). */
+  respaldo?: MotivoSinWhatsapp;
 }
 
 /** Carga de TEMA_ENVIO. Las variables (pueden traer un código o un enlace) solo viajan en la cola. */
@@ -101,6 +127,8 @@ export interface CargaEnvio {
   adjuntos: AdjuntoEnvio[];
   origen: OrigenEnvio;
   audiencia: AudienciaEnvio;
+  /** HU-S04 (#75). Sin él, correo (trabajos encolados antes de WhatsApp). */
+  canal?: 'correo' | 'whatsapp';
 }
 
 /** Reloj del servicio. Las pruebas lo reemplazan para fijar la hora de Lima (CP-NOT-01). */
@@ -114,11 +142,17 @@ interface Preparado {
   envioId: string | null;
   notificacionId: string | null;
   audiencia: AudienciaEnvio;
+  canal: 'correo' | 'whatsapp';
   motivo?: MotivoSinCorreo;
+  respaldo?: MotivoSinWhatsapp;
 }
 
 const EMPRESA_SUSPENDIDA = 'La empresa está suspendida.';
 const CORREO_NO_VALIDO = 'El correo de la persona está marcado como no válido.';
+/** RN-INT-04 (P-104 #202): la integración se desactivó con el envío en cola. */
+const INTEGRACION_DESACTIVADA = 'La integración está desactivada.';
+/** Idioma de las plantillas aprobadas en Meta. */
+const IDIOMA_WHATSAPP = 'es';
 
 /**
  * Servicio de notificaciones (03 §4.10, T-24 #193). Lo usan la invitación, el 2FA y la recuperación
@@ -146,6 +180,8 @@ export class Notificaciones implements OnModuleInit {
     @Inject(SERVICIO_CORREO) private readonly correo: ServicioCorreo,
     @Inject(ALMACEN_ARCHIVOS) private readonly archivos: AlmacenArchivos,
     @Inject(RELOJ_NOTIFICACIONES) private readonly reloj: RelojNotificaciones,
+    @Inject(SERVICIO_WHATSAPP) private readonly whatsapp: ServicioWhatsapp,
+    private readonly canales: CanalesPlataforma,
   ) {}
 
   /** En Vercel lo llama el consumidor del tema (servicio `cola-notificaciones-envio`). */
@@ -190,6 +226,7 @@ export class Notificaciones implements OnModuleInit {
             envioId: null,
             notificacionId: null,
             audiencia: 'administracion',
+            canal: 'correo',
             motivo: 'empresa_suspendida',
           };
         }
@@ -199,6 +236,19 @@ export class Notificaciones implements OnModuleInit {
       let audiencia: AudienciaEnvio = solicitud.audiencia ?? 'administracion';
       let motivo: MotivoSinCorreo | undefined;
       let notificacionId: string | null = null;
+      let canal: 'correo' | 'whatsapp' = 'correo';
+      let plantillaId = plantilla.id;
+      let respaldo: MotivoSinWhatsapp | undefined;
+
+      // HU-S04 (#75): con la integración de correo o el flujo del mensaje desactivados no salen
+      // avisos por correo (RN-INT-04). Los códigos y enlaces que pide la propia persona salen igual,
+      // para que nadie pierda el acceso (P-129).
+      const correo = await this.canales.correo(tx);
+      const correoPermitido =
+        solicitud.origen === 'solicitud' ||
+        (correo.activa &&
+          (correo.flujos.get(claveFlujoMensaje('correo', solicitud.plantilla)) ?? true));
+
       if (solicitud.usuario_id !== undefined) {
         const usuario = await tx.usuario.findFirst({
           where: { id: solicitud.usuario_id, eliminado_en: null },
@@ -206,6 +256,8 @@ export class Notificaciones implements OnModuleInit {
             empresa_id: true,
             email: true,
             correo_invalido_en: true,
+            celular: true,
+            acepta_whatsapp: true,
             roles: { select: { rol: { select: { clave: true } } } },
           },
         });
@@ -219,9 +271,50 @@ export class Notificaciones implements OnModuleInit {
           motivo = 'sin_correo';
         } else if (usuario.correo_invalido_en !== null) {
           motivo = 'correo_invalido';
-        } else {
+        } else if (!correoPermitido) {
+          motivo = 'correo_desactivado';
+        }
+
+        // RN-NOT-01: WhatsApp si lo aceptó; si no, correo; si no, solo la app. WhatsApp solo para
+        // los avisos: los códigos y enlaces siguen por correo en la etapa 2 (P-106 #204, punto 3)
+        // y nada de la activación sale por WhatsApp (RN-ACT-06).
+        const consideraWhatsapp = solicitud.origen === 'aviso' && usuario.acepta_whatsapp;
+        const variante = consideraWhatsapp
+          ? await this.varianteWhatsapp(tx, solicitud.plantilla, solicitud.variables)
+          : null;
+        const eleccion = elegirCanal({
+          acepta_whatsapp: consideraWhatsapp,
+          celular:
+            usuario.celular !== null && celularParaMeta(usuario.celular) !== null
+              ? usuario.celular
+              : null,
+          whatsapp: variante?.motivo ?? null,
+          correo: motivo === undefined,
+        });
+        respaldo = eleccion.respaldo;
+        if (respaldo === 'plantilla_sin_aprobar' && variante?.integracionId != null) {
+          // P-105 (#203), punto 3: queda en la actividad de la integración de WhatsApp.
+          await registrarAuditoria(tx, {
+            usuario_id: null,
+            empresa_id: null,
+            accion: 'integracion.plantilla_sin_aprobar',
+            entidad: 'integracion',
+            entidad_id: variante.integracionId,
+            despues: {
+              plantilla: claveVarianteWhatsapp(solicitud.plantilla),
+              canal_usado: eleccion.canal,
+            },
+          });
+        }
+        if (eleccion.canal === 'whatsapp' && variante?.plantillaId != null) {
+          canal = 'whatsapp';
+          plantillaId = variante.plantillaId;
+          destino = usuario.celular;
+          motivo = undefined;
+        } else if (eleccion.canal === 'correo') {
           destino = usuario.email;
         }
+
         if (solicitud.campana !== undefined) {
           const n = await tx.notificacion.create({
             data: {
@@ -234,23 +327,38 @@ export class Notificaciones implements OnModuleInit {
           });
           notificacionId = n.id;
         }
+      } else if (!correoPermitido) {
+        motivo = 'correo_desactivado';
       }
       if (motivo !== undefined) {
-        return { motivo, notificacionId, envioId: null, audiencia };
+        return {
+          motivo,
+          notificacionId,
+          envioId: null,
+          audiencia,
+          canal,
+          ...(respaldo !== undefined ? { respaldo } : {}),
+        };
       }
       const envio = await tx.envioMensaje.create({
         data: {
           empresa_id: solicitud.empresa_id,
           usuario_id: solicitud.usuario_id ?? null,
-          plantilla_id: plantilla.id,
-          canal: 'correo',
+          plantilla_id: plantillaId,
+          canal,
           destino: destino ?? '',
           estado: 'en_cola',
           intentos: 0,
         },
         select: { id: true },
       });
-      return { envioId: envio.id, notificacionId, audiencia };
+      return {
+        envioId: envio.id,
+        notificacionId,
+        audiencia,
+        canal,
+        ...(respaldo !== undefined ? { respaldo } : {}),
+      };
     });
 
     const { envioId, notificacionId } = preparado;
@@ -259,6 +367,7 @@ export class Notificaciones implements OnModuleInit {
         envio_id: null,
         notificacion_id: notificacionId,
         ...(preparado.motivo !== undefined ? { motivo: preparado.motivo } : {}),
+        ...(preparado.respaldo !== undefined ? { respaldo: preparado.respaldo } : {}),
       };
     }
 
@@ -269,6 +378,7 @@ export class Notificaciones implements OnModuleInit {
       adjuntos: [...(solicitud.adjuntos ?? [])],
       origen: solicitud.origen,
       audiencia: preparado.audiencia,
+      canal: preparado.canal,
     };
     try {
       await this.encolarIntento(carga, this.esperaInicial(solicitud.origen));
@@ -281,7 +391,50 @@ export class Notificaciones implements OnModuleInit {
       });
       throw error;
     }
-    return { envio_id: envioId, notificacion_id: notificacionId };
+    return {
+      envio_id: envioId,
+      notificacion_id: notificacionId,
+      canal: preparado.canal,
+      ...(preparado.respaldo !== undefined ? { respaldo: preparado.respaldo } : {}),
+    };
+  }
+
+  /**
+   * Variante de WhatsApp de una plantilla (P-113 #212) y por qué no puede salir (P-105 #203): la
+   * integración desactivada o sin credenciales, el flujo apagado o la plantilla sin aprobar en Meta
+   * (RN-NOT-04: activa y con meta_template).
+   */
+  private async varianteWhatsapp(
+    tx: Parameters<Parameters<BaseDatos['conSistema']>[0]>[0],
+    clave: string,
+    variables: Readonly<Record<string, string>>,
+  ): Promise<{
+    motivo: MotivoSinWhatsapp | null;
+    plantillaId: string | null;
+    integracionId: string | null;
+  }> {
+    const wa = await this.canales.whatsapp(tx);
+    const base = { plantillaId: null, integracionId: wa.integracionId };
+    if (!wa.activa || wa.numeroId === null || wa.token === undefined) {
+      return { ...base, motivo: 'integracion_desactivada' };
+    }
+    if (wa.flujos.get(claveFlujoMensaje('whatsapp', clave)) === false) {
+      return { ...base, motivo: 'flujo_desactivado' };
+    }
+    const variante = await tx.plantillaMensaje.findUnique({
+      where: { clave: claveVarianteWhatsapp(clave) },
+      select: { id: true, canal: true, activa: true, meta_template: true, cuerpo: true },
+    });
+    if (
+      variante === null ||
+      variante.canal !== 'whatsapp' ||
+      !variante.activa ||
+      variante.meta_template === null ||
+      variablesDe(variante.cuerpo).some((v) => variables[v] === undefined)
+    ) {
+      return { ...base, motivo: 'plantilla_sin_aprobar' };
+    }
+    return { ...base, plantillaId: variante.id, motivo: null };
   }
 
   /** RN-NOT-02: un aviso de noche se encola con el retraso hasta las 07:00 de Lima. */
@@ -320,7 +473,8 @@ export class Notificaciones implements OnModuleInit {
           estado: true,
           intentos: true,
           destino: true,
-          plantilla: { select: { asunto: true, cuerpo: true } },
+          canal: true,
+          plantilla: { select: { asunto: true, cuerpo: true, meta_template: true } },
           empresa: {
             select: {
               estado: true,
@@ -347,10 +501,24 @@ export class Notificaciones implements OnModuleInit {
         return null;
       }
       // P-104 (#202): llegó un rebote permanente con el envío en cola.
-      if (envio.usuario?.correo_invalido_en != null) {
+      if (envio.canal === 'correo' && envio.usuario?.correo_invalido_en != null) {
         await tx.envioMensaje.update({
           where: { id: envio.id },
           data: { estado: 'cancelado', error: CORREO_NO_VALIDO },
+        });
+        return null;
+      }
+      // RN-INT-04 (P-104 #202): la integración se desactivó con el envío en cola. En el correo
+      // siguen los códigos y enlaces que pide la propia persona (P-129).
+      const correo = envio.canal === 'correo' ? await this.canales.correo(tx) : null;
+      const whatsapp = envio.canal === 'whatsapp' ? await this.canales.whatsapp(tx) : null;
+      const desactivada =
+        (whatsapp !== null && !whatsapp.activa) ||
+        (correo !== null && !correo.activa && carga.origen === 'aviso');
+      if (desactivada) {
+        await tx.envioMensaje.update({
+          where: { id: envio.id },
+          data: { estado: 'cancelado', error: INTEGRACION_DESACTIVADA },
         });
         return null;
       }
@@ -364,7 +532,7 @@ export class Notificaciones implements OnModuleInit {
         });
         if (r.count === 0) return null;
       }
-      return { envio } as const;
+      return { envio, correo, whatsapp } as const;
     });
     if (tomado === null) return;
     if ('esperar' in tomado) {
@@ -372,18 +540,26 @@ export class Notificaciones implements OnModuleInit {
       return;
     }
 
-    const { envio } = tomado;
+    const { envio, correo, whatsapp } = tomado;
     const intento = carga.intento + 1;
     try {
-      const mensaje = armarMensaje(envio.plantilla, carga.variables);
-      const adjuntos = await this.leerAdjuntos(carga.adjuntos);
-      const { id } = await this.correo.enviar({
-        para: [envio.destino],
-        de: remitente(carga.audiencia, envio.empresa?.aseguradora ?? null),
-        ...mensaje,
-        ...(adjuntos.length > 0 ? { adjuntos } : {}),
-        claveIdempotencia: `envio-${envio.id}-${intento}`,
-      });
+      let id: string;
+      if (envio.canal === 'whatsapp') {
+        id = (await this.enviarWhatsapp(envio, whatsapp, carga.variables)).id;
+      } else {
+        const mensaje = armarMensaje(envio.plantilla, carga.variables);
+        const adjuntos = await this.leerAdjuntos(carga.adjuntos);
+        id = (
+          await this.correo.enviar({
+            para: [envio.destino],
+            de: this.remitenteDe(carga.audiencia, envio.empresa?.aseguradora ?? null, correo),
+            ...mensaje,
+            ...(adjuntos.length > 0 ? { adjuntos } : {}),
+            claveIdempotencia: `envio-${envio.id}-${intento}`,
+            ...(correo?.credencial !== undefined ? { credencial: correo.credencial } : {}),
+          })
+        ).id;
+      }
       await this.bd.conSistema((tx) =>
         tx.envioMensaje.updateMany({
           where: { id: envio.id, estado: 'en_cola' },
@@ -401,7 +577,11 @@ export class Notificaciones implements OnModuleInit {
    */
   private async registrarFallo(carga: CargaEnvio, intento: number, error: unknown): Promise<void> {
     const texto = textoDeError(error);
-    const temporal = error instanceof ErrorProveedorCorreo && error.temporal;
+    // RN-NOT-03 rige igual en WhatsApp (HU-S04 #75). Un WhatsApp que falla en Meta no se reenvía
+    // por correo, para no duplicar si Meta lo entrega tarde (P-105 #203, punto 2).
+    const temporal =
+      (error instanceof ErrorProveedorCorreo || error instanceof ErrorProveedorWhatsapp) &&
+      error.temporal;
     const espera = ESPERAS_REINTENTO_SEGUNDOS[intento - 1];
     if (temporal && espera !== undefined) {
       await this.bd.conSistema((tx) =>
@@ -419,6 +599,55 @@ export class Notificaciones implements OnModuleInit {
         where: { id: carga.envio_id, estado: 'en_cola' },
         data: { estado: 'fallido', error: texto },
       }),
+    );
+  }
+
+  /**
+   * RN-NOT-06 con la integración de correo (HU-S04 #75): el remitente de administración y, si se
+   * fijó, el de los trabajadores salen de `integracion.config`; si no, los de la decisión #31.
+   */
+  private remitenteDe(
+    audiencia: AudienciaEnvio,
+    portal: { dominio: string; nombre_portal: string } | null,
+    correo: EstadoCorreo | null,
+  ): string {
+    if (audiencia === 'trabajador' && portal !== null && correo?.remitenteTrabajador) {
+      const nombre = portal.nombre_portal.replace(/[<>"\r\n]/g, '').trim();
+      return `${nombre} <${correo.remitenteTrabajador}>`;
+    }
+    if (audiencia === 'administracion' || portal === null) {
+      return correo?.remitenteAdministrador
+        ? `NOVIT Learning <${correo.remitenteAdministrador}>`
+        : REMITENTE_ADMINISTRACION;
+    }
+    return remitente(audiencia, portal);
+  }
+
+  /** RN-NOT-04: WhatsApp solo con la plantilla aprobada en Meta, con sus variables en orden. */
+  private async enviarWhatsapp(
+    envio: {
+      destino: string;
+      plantilla: { cuerpo: string; meta_template: string | null };
+    },
+    whatsapp: EstadoWhatsapp | null,
+    variables: Readonly<Record<string, string>>,
+  ): Promise<{ id: string }> {
+    const para = celularParaMeta(envio.destino);
+    if (whatsapp?.numeroId == null || whatsapp.token === undefined) {
+      throw new ErrorProveedorWhatsapp('WhatsApp no tiene credenciales.', false);
+    }
+    if (para === null) throw new ErrorProveedorWhatsapp('El celular no es válido.', false);
+    if (envio.plantilla.meta_template === null) {
+      throw new ErrorProveedorWhatsapp('La plantilla de WhatsApp no está aprobada en Meta.', false);
+    }
+    return this.whatsapp.enviarPlantilla(
+      { numeroId: whatsapp.numeroId, token: whatsapp.token },
+      {
+        para,
+        plantilla: envio.plantilla.meta_template,
+        idioma: IDIOMA_WHATSAPP,
+        parametros: variablesDe(envio.plantilla.cuerpo).map((v) => variables[v] ?? ''),
+      },
     );
   }
 

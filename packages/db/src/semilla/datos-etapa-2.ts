@@ -131,7 +131,8 @@ export const PLANTILLAS: readonly PlantillaSemilla[] = [
     cuerpo: [
       'Tu código de verificación es {{codigo}}.',
       '',
-      'Vence en 5 minutos. Si no intentaste ingresar, ignora este correo y cambia tu contraseña.',
+      // RN-INT-07 (HU-S04 #75): la vigencia la fija el token de seguridad.
+      'Vence en {{minutos}} minutos. Si no intentaste ingresar, ignora este correo y cambia tu contraseña.',
       '',
       PIE,
     ].join('\n'),
@@ -186,17 +187,22 @@ export interface IntegracionSemilla {
   tipo: IntegracionTipo;
   /** true: fila de Emifast de FeSeguros; false: fila de plataforma (aseguradora_id nulo). */
   de_aseguradora: boolean;
+  /** Estado inicial (HU-S04 #75, P-129): el mismo que crea la migración en todo ambiente. */
+  activa: boolean;
   config: Record<string, unknown>;
 }
 
 /**
  * Filas de integracion (decisión #133): plataforma para correo, WhatsApp y token de seguridad, y la de
- * Emifast de FeSeguros. Todas desactivadas, con la configuración por defecto y sin secretos.
+ * Emifast de FeSeguros, con la configuración por defecto y sin secretos. Correo y token quedan
+ * activos (el correo sale desde la etapa 0 y el 2FA rige siempre); WhatsApp y Emifast, desactivados
+ * (HU-S04 #75; migración 20261219100000_integraciones_plataforma).
  */
 export const INTEGRACIONES: readonly IntegracionSemilla[] = [
   {
     tipo: 'correo',
     de_aseguradora: false,
+    activa: true,
     // RN-NOT-06 (decisión #31).
     config: {
       remitente_trabajador: REMITENTE_TRABAJADOR,
@@ -206,17 +212,20 @@ export const INTEGRACIONES: readonly IntegracionSemilla[] = [
   {
     tipo: 'whatsapp',
     de_aseguradora: false,
+    activa: false,
     config: { numero: null },
   },
   {
     tipo: 'token_2fa',
     de_aseguradora: false,
+    activa: true,
     // RN-INT-07: 5 min, 6 dígitos, 3 intentos y recordar el dispositivo 30 días.
     config: { vigencia_min: 5, digitos: 6, intentos: 3, recordar_dispositivo_dias: 30 },
   },
   {
     tipo: 'emifast',
     de_aseguradora: true,
+    activa: false,
     // RN-INT-13: retorno diario a las 23:59.
     config: { url_base: null, hora_retorno: '23:59' },
   },

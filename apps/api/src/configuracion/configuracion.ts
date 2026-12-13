@@ -64,6 +64,34 @@ const esquema = z
      */
     CORREO_WEBHOOK_SECRETO: textoOpcional,
 
+    /**
+     * WhatsApp Business (HU-S04 #75). «meta»: Cloud API de Meta; «local»: guarda cada mensaje como
+     * JSON, sin red. Por defecto «meta» en Vercel y en producción, y «local» en el resto. Las
+     * credenciales no van aquí: las carga el superadmin en la consola, cifradas (RN-INT-02).
+     */
+    WHATSAPP_DRIVER: z.enum(['local', 'meta']).optional(),
+    WHATSAPP_LOCAL_DIRECTORIO: z.string().default('.local/whatsapp'),
+    /**
+     * Celular de pruebas de NOVIT (9 dígitos). Fuera de producción, con «meta», todo WhatsApp va a
+     * ese número; sin él no sale ninguno.
+     */
+    WHATSAPP_PRUEBAS: z
+      .string()
+      .optional()
+      .transform((v) => (v === undefined || v.trim() === '' ? undefined : v.replace(/\D/g, '')))
+      .pipe(
+        z
+          .string()
+          .regex(/^9\d{8}$/, 'WHATSAPP_PRUEBAS debe ser un celular de 9 dígitos.')
+          .optional(),
+      ),
+    /**
+     * Verificación de SPF, DKIM y DMARC (RN-INT-05). «real»: DNS público; «local»: registros del
+     * archivo DNS_LOCAL_ARCHIVO. Por defecto «real» en Vercel y en producción.
+     */
+    DNS_DRIVER: z.enum(['local', 'real']).optional(),
+    DNS_LOCAL_ARCHIVO: z.string().default('.local/dns.json'),
+
     /** PostgreSQL de la API (packages/db). Sin ella la API arranca, pero no consulta datos. */
     DATABASE_URL: textoOpcional,
     /** Clave con la que se cifran los secretos en reposo y el estado del SSO (RN-INT-02, #61). */
@@ -119,7 +147,15 @@ const esquema = z
       }
     }
   })
-  .transform((c) => ({ ...c, APP_ENTORNO: c.APP_ENTORNO ?? ('local' as const) }));
+  .transform((c) => {
+    const real = c.VERCEL !== undefined || c.APP_ENTORNO === 'produccion';
+    return {
+      ...c,
+      APP_ENTORNO: c.APP_ENTORNO ?? ('local' as const),
+      WHATSAPP_DRIVER: c.WHATSAPP_DRIVER ?? (real ? ('meta' as const) : ('local' as const)),
+      DNS_DRIVER: c.DNS_DRIVER ?? (real ? ('real' as const) : ('local' as const)),
+    };
+  });
 
 export type Configuracion = z.output<typeof esquema> & { puerto: number };
 

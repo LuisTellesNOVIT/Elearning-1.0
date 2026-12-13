@@ -15,6 +15,8 @@ import {
   estaBloqueada,
   LIMITES_ACCESO,
   MATRIZ_PERMISOS,
+  type ParametrosToken,
+  parametrosTokenDe,
   mensajeCodigoIncorrecto,
   MENSAJES_ACCESO,
   type RolAsignado,
@@ -24,6 +26,7 @@ import {
 } from '@novit/reglas';
 import { randomUUID } from 'node:crypto';
 import QRCode from 'qrcode';
+import { registrarDosPasos } from './dos-pasos-reciente.js';
 import { encolarTrasConfirmar } from '../comun/encolar-tras-confirmar.js';
 import { Notificaciones } from '../notificaciones/notificaciones.service.js';
 import { ErrorApi } from '../comun/error-api.js';
@@ -44,7 +47,7 @@ import type {
 } from './acceso.dto.js';
 import {
   cifrar,
-  codigoSeisDigitos,
+  codigoNumerico,
   codigosRecuperacion,
   descifrar,
   firmarJwt,
@@ -402,12 +405,14 @@ export class AccesoService {
         data: { usuario_id: cuenta.id, canal: 'correo', codigo_hash: '', expira_en: ahora },
       });
     });
-    await this.enviarCodigo(desafio.id, cuenta, ahora);
+    const parametros = await this.enviarCodigo(desafio.id, cuenta, ahora);
     return {
       requiere_2fa: true,
       canal: 'correo',
       desafio_id: desafio.id,
       destino: enmascararCorreo(cuenta.email),
+      digitos: parametros.digitos,
+      vigencia_min: parametros.vigencia_min,
     };
   }
 
@@ -452,14 +457,17 @@ export class AccesoService {
     desafioId: string,
     cuenta: { id: string; empresa_id: string | null },
     ahora: Date,
-  ): Promise<void> {
-    const codigo = codigoSeisDigitos();
+  ): Promise<ParametrosToken> {
+    // RN-INT-07 (HU-S04 #75): dígitos y vigencia del token de seguridad. Un código ya emitido
+    // conserva los suyos (CP-INT-13).
+    const parametros = await this.parametrosToken();
+    const codigo = codigoNumerico(parametros.digitos);
     await this.bd.conContexto(CONTEXTO_SISTEMA, (tx) =>
       tx.codigoVerificacion.update({
         where: { id: desafioId },
         data: {
           codigo_hash: hashCodigo(this.secretos.codigos, desafioId, codigo),
-          expira_en: new Date(ahora.getTime() + LIMITES_ACCESO.codigo2faMs),
+          expira_en: new Date(ahora.getTime() + parametros.vigencia_min * 60_000),
         },
       }),
     );
@@ -469,8 +477,20 @@ export class AccesoService {
       usuario_id: cuenta.id,
       empresa_id: cuenta.empresa_id,
       origen: 'solicitud',
-      variables: { codigo },
+      variables: { codigo, minutos: String(parametros.vigencia_min) },
     });
+    return parametros;
+  }
+
+  /** Parámetros del token (integracion token_2fa); sin la fila, los de RN-SEG-05 (5 min, 6). */
+  private async parametrosToken(): Promise<ParametrosToken> {
+    const f = await this.bd.conContexto(CONTEXTO_SISTEMA, (tx) =>
+      tx.integracion.findFirst({
+        where: { tipo: 'token_2fa', aseguradora_id: null },
+        select: { config: true },
+      }),
+    );
+    return parametrosTokenDe(f?.config ?? {});
   }
 
   private async desafioAbierto(desafioId: string) {
@@ -526,7 +546,7 @@ export class AccesoService {
         throw noAutenticado(MENSAJES_ACCESO.codigoVencido);
       }
       correcto =
-        /^\d{6}$/.test(dto.codigo) &&
+        /^\d{6,8}$/.test(dto.codigo) &&
         igualesEnTiempoConstante(
           desafio.codigo_hash,
           hashCodigo(this.secretos.codigos, desafio.id, dto.codigo),
@@ -594,6 +614,13 @@ export class AccesoService {
         });
       }
       await this.marcarIngresoCorrecto(tx, cuenta.id);
+      // RN-SEG-11 (HU-S04 #75): el 2FA correcto queda registrado para «Mostrar» una clave.
+      await registrarDosPasos(tx, {
+        usuario_id: cuenta.id,
+        empresa_id: cuenta.empresa_id,
+        canal: desafio.canal,
+        ip: normalizarIp(contexto.ip),
+      });
       return this.emitirSesion(tx, cuenta, contexto, ahora);
     });
     const cuerpo: Verificar2faRespuesta = resultado.cuerpo;
@@ -622,8 +649,9 @@ export class AccesoService {
     const { desafio, cuenta } = await this.desafioAbierto(desafioId);
     if (estaBloqueada(cuenta.bloqueado_hasta, ahora)) throw bloqueado();
     if (desafio.canal !== 'correo' || cuenta.email === null) throw noAutenticado();
-    // El código vigente se emitió en expira_en − 5 min.
-    const emitido = desafio.expira_en.getTime() - LIMITES_ACCESO.codigo2faMs;
+    // El código vigente se emitió en expira_en − su vigencia (RN-INT-07).
+    const { vigencia_min } = await this.parametrosToken();
+    const emitido = desafio.expira_en.getTime() - vigencia_min * 60_000;
     const espera = emitido + LIMITES_ACCESO.reenvioCodigoMs - ahora.getTime();
     if (espera > 0) return { desafio_id: desafio.id, esperaSegundos: Math.ceil(espera / 1000) };
     await this.enviarCodigo(desafio.id, cuenta, ahora);
