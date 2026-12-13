@@ -335,26 +335,33 @@ Dado(
   async ({ page, contexto, integraciones }) => {
     expect(integraciones).toBe('bloqueadas');
     const e = await emifastSemilla();
+    // Sin URL ni client_id guardados: el escenario los configura desde cero.
+    await bd().integracion.update({
+      where: { id: e.id },
+      data: { config: { url_base: null, hora_retorno: '23:59' } },
+    });
     const anterior = `secreto-anterior-${digitos(12)}`;
     await guardarSecretosDe(e.id, { client_secret: anterior });
     contexto.set('emifast', e.id);
     contexto.set('anterior', anterior);
+    contexto.set('client_id', `novit-learning-${digitos(6)}`);
     contexto.set('desde', new Date());
     contexto.set('superadmin', await superadminEnNavegador(page));
     await abrirIntegracion(page, /Emifast/);
   },
 );
 
-Cuando('Guarda la URL y el client_id', async ({ page }) => {
+Cuando('Guarda la URL y el client_id', async ({ page, contexto }) => {
+  const clientId = leer<string>(contexto, 'client_id');
   await expect(page.getByRole('heading', { level: 2, name: /Emifast/ })).toBeVisible();
   const url = page.getByRole('textbox', { name: 'URL de la API', exact: true });
   const cliente = page.getByRole('textbox', { name: 'Client ID', exact: true });
   // El campo es controlado: se vuelve a escribir hasta que la pantalla conserve el valor.
   await expect(async () => {
     await url.fill('https://api.emifast.pe/v1');
-    await cliente.fill('novit-learning');
+    await cliente.fill(clientId);
     await expect(url).toHaveValue('https://api.emifast.pe/v1', { timeout: 1_000 });
-    await expect(cliente).toHaveValue('novit-learning', { timeout: 1_000 });
+    await expect(cliente).toHaveValue(clientId, { timeout: 1_000 });
   }).toPass({ timeout: 15_000 });
   await page.getByRole('button', { name: 'Guardar', exact: true }).click();
   await expect(
@@ -379,11 +386,14 @@ Entonces('La configuración se guarda y queda auditada', async ({ contexto }) =>
   const e = await bd().integracion.findUniqueOrThrow({ where: { id } });
   expect(e.config).toMatchObject({
     url_base: 'https://api.emifast.pe/v1',
-    client_id: 'novit-learning',
+    client_id: leer<string>(contexto, 'client_id'),
   });
   const [registro] = await auditoria(id, 'integracion.editar', leer<Date>(contexto, 'desde'));
   expect(registro).toMatchObject({
-    despues: { url_base: 'https://api.emifast.pe/v1', client_id: 'novit-learning' },
+    despues: {
+      url_base: 'https://api.emifast.pe/v1',
+      client_id: leer<string>(contexto, 'client_id'),
+    },
   });
 });
 
