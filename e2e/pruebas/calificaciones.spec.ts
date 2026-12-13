@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import { contrasteMinimo } from '../casos/contraste.js';
 import { bd, CLAVE_E2E, correoUnico, crearAndina, crearUsuario } from '../casos/datos.js';
 import { iniciarSesionEnNavegador } from '../casos/datos-acceso.js';
@@ -7,8 +7,8 @@ import { crearCategoria, crearCurso, crearMatricula } from '../casos/datos-curso
 
 // HU-A06 · Calificaciones (#72), en escritorio y en 360 px, sin desborde horizontal y con contraste
 // AA. También la parte «Requieren acción» de CP-CER-02 (el escenario entero espera al job de
-// vencimiento de HU-T08) y los casos propuestos en P-108 (#206), aún sin aprobar y por eso sin
-// etiqueta CP-: CP-CAL-08 (alcance por rol) y CP-CAL-09 (recertificación en curso, una fila).
+// vencimiento de HU-T08) y CP-CAL-08 y CP-CAL-09, aprobados en P-108 (#206); llevan su etiqueta
+// @CP- aquí hasta que lleguen al .feature (#234).
 test.describe('Calificaciones (HU-A06 #72)', () => {
   test.skip(!process.env.DATABASE_URL, 'Necesita DATABASE_URL con la base de pruebas.');
 
@@ -45,7 +45,8 @@ test.describe('Calificaciones (HU-A06 #72)', () => {
     });
   }
 
-  test('dashboard, «Requieren acción», recertificación y alcance por rol', async ({ page }) => {
+  /** Empresa con Elena (vencido, Callao), David (por vencer con recertificación al 40 %, Lima) y una supervisora de Lima. */
+  async function escenario() {
     const andina = await crearAndina();
     const callao = (
       await bd().sede.create({ data: { empresa_id: andina.empresa, nombre: 'Almacén Callao' } })
@@ -139,11 +140,16 @@ test.describe('Calificaciones (HU-A06 #72)', () => {
       roles: [{ clave: 'supervisor', sede: andina.sedes.lima }],
     });
 
-    const sinDesborde = () =>
-      page.evaluate(
-        () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
-      );
+    return { andina, supervisora, david };
+  }
 
+  const sinDesborde = (page: Page) =>
+    page.evaluate(
+      () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+    );
+
+  test('dashboard y «Requieren acción» (parte de CP-CER-02)', async ({ page }) => {
+    const { andina } = await escenario();
     // La admin de empresa.
     await iniciarSesionEnNavegador(page, andina.maria);
     await page.goto('/admin/calificaciones');
@@ -153,7 +159,7 @@ test.describe('Calificaciones (HU-A06 #72)', () => {
     ).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Distribución de notas' })).toBeVisible();
     await expect(page.getByText('2 trabajadores · primero los que requieren acción')).toBeVisible();
-    expect(await sinDesborde()).toBe(true);
+    expect(await sinDesborde(page)).toBe(true);
 
     // RN-CER-07: «Requieren acción» junta vencidos, por vencer y desaprobados.
     const requieren = page.getByRole('button', { name: 'Requieren acción · 2' });
@@ -172,22 +178,33 @@ test.describe('Calificaciones (HU-A06 #72)', () => {
     await expect(page.getByRole('row').filter({ hasText: 'Trabajos en altura' })).toContainText(
       'FS-',
     );
-    expect(await sinDesborde()).toBe(true);
+    expect(await sinDesborde(page)).toBe(true);
+  });
 
-    // CP-CAL-09 (propuesto): una sola fila con la recertificación en curso.
-    await page.getByRole('button', { name: 'Limpiar filtros' }).click();
-    await page.getByRole('button', { name: 'Detalle' }).click();
-    const filaDavid = page.getByRole('row').filter({ hasText: 'David Pari' });
-    await expect(filaDavid).toHaveCount(1);
-    await expect(filaDavid).toContainText('Por vencer');
-    await expect(filaDavid).toContainText('Recertificación: En curso · 40%');
-    await expect(filaDavid.locator('td[data-etiqueta="Nota"]')).toHaveText('15.0');
-    expect(await sinDesborde()).toBe(true);
-    await expect(
-      page.getByRole('button', { name: /^⬇ Exportar Excel · todas las calificaciones \(2\)$/ }),
-    ).toBeVisible();
+  test(
+    'CP-CAL-09: una fila por trabajador y curso con recertificación',
+    { tag: '@CP-CAL-09' },
+    async ({ page }) => {
+      const { andina } = await escenario();
+      await iniciarSesionEnNavegador(page, andina.maria);
+      await page.goto('/admin/calificaciones');
+      // CP-CAL-09: una sola fila con la recertificación en curso.
+      await page.getByRole('button', { name: 'Detalle' }).click();
+      const filaDavid = page.getByRole('row').filter({ hasText: 'David Pari' });
+      await expect(filaDavid).toHaveCount(1);
+      await expect(filaDavid).toContainText('Por vencer');
+      await expect(filaDavid).toContainText('Recertificación: En curso · 40%');
+      await expect(filaDavid.locator('td[data-etiqueta="Nota"]')).toHaveText('15.0');
+      expect(await sinDesborde(page)).toBe(true);
+      await expect(
+        page.getByRole('button', { name: /^⬇ Exportar Excel · todas las calificaciones \(2\)$/ }),
+      ).toBeVisible();
+    },
+  );
 
-    // CP-CAL-08 (propuesto): la supervisora ve solo su sede y no exporta.
+  test('CP-CAL-08: calificaciones según el alcance', { tag: '@CP-CAL-08' }, async ({ page }) => {
+    const { supervisora, david } = await escenario();
+    // CP-CAL-08: la supervisora ve solo su sede y no exporta.
     await page.context().clearCookies();
     await iniciarSesionEnNavegador(page, supervisora);
     await page.goto('/admin/calificaciones');

@@ -23,8 +23,8 @@ import { CABECERA_USUARIO_PRUEBA, configuracionDePrueba, tokenDesdeBase } from '
 
 // HU-A06 · Calificaciones (#72) contra PostgreSQL real, con la RLS (#52) y la API conectada como
 // novit_api (#142). RN-CER-07, RN-CER-08, RN-CER-09, RN-SEG-08 y RN-SEG-12. Casos CP-CAL-01 a 07,
-// la parte «Requieren acción» de CP-EVA-05 y CP-CER-02, y los propuestos de P-108 (#206), sin
-// aprobar: CP-CAL-08, CP-CAL-09 y CP-CAL-10.
+// la parte «Requieren acción» de CP-EVA-05 y CP-CER-02, y CP-CAL-08, CP-CAL-09 y CP-CAL-10
+// (aprobados en P-108, #206).
 
 type Servidor = Parameters<typeof request>[0];
 
@@ -509,7 +509,7 @@ describe('HU-A06 · Calificaciones (#72)', () => {
     expect(elena?.certificado?.codigo).toMatch(/^FS-/);
   });
 
-  it('CP-CAL-09 (propuesto): una fila por trabajador y curso con recertificación', async () => {
+  it('CP-CAL-09: una fila por trabajador y curso con recertificación', async () => {
     let filas = de(await detalle(e.usuarios.adminAndina), t.porVencer, rcp);
     expect(filas).toHaveLength(1);
     expect(filas[0]).toMatchObject({
@@ -609,7 +609,7 @@ describe('HU-A06 · Calificaciones (#72)', () => {
     expect(datos.map((x) => x.usuario.nombre)).toEqual(['Óscar Benites']);
   });
 
-  it('CP-CAL-10 (propuesto): indicadores con notas decimales y nota mínima propia', async () => {
+  it('CP-CAL-10: indicadores con notas decimales y nota mínima propia', async () => {
     const empresa = (
       await bd.empresa.create({
         data: {
@@ -652,9 +652,9 @@ describe('HU-A06 · Calificaciones (#72)', () => {
     expect(r.body.indicadores).toMatchObject({ aprobacion_pct: 40, aprobados: 2, promedio: 14.1 });
   });
 
-  // ── RN-SEG-08 · alcance por rol (CP-CAL-08, propuesto) ───────────────────
+  // ── RN-SEG-08 · alcance por rol (CP-CAL-08) ───────────────────
 
-  it('CP-CAL-08 (propuesto): la admin ve solo su empresa y la de otra empresa no ve nada de Andina', async () => {
+  it('CP-CAL-08: la admin ve solo su empresa y la de otra empresa no ve nada de Andina', async () => {
     const andina = await detalle(e.usuarios.adminAndina);
     expect(andina.every((f) => f.empresa.id === e.andina)).toBe(true);
     expect(andina.some((f) => f.usuario.id === e.usuarios.joseArequipa)).toBe(false);
@@ -665,7 +665,7 @@ describe('HU-A06 · Calificaciones (#72)', () => {
     expect(error(r).codigo).toBe('NO_ENCONTRADO');
   });
 
-  it('CP-CAL-08 (propuesto): la supervisora ve solo su sede y no exporta', async () => {
+  it('CP-CAL-08: la supervisora ve solo su sede y no exporta', async () => {
     const filas = await detalle(e.usuarios.supervisorLima);
     expect(filas.length).toBeGreaterThan(0);
     expect(filas.every((f) => f.usuario.sede?.id === e.sedes.lima)).toBe(true);
@@ -682,7 +682,7 @@ describe('HU-A06 · Calificaciones (#72)', () => {
     expect(error(exportar).codigo).toBe('SIN_PERMISO');
   });
 
-  it('CP-CAL-08 (propuesto): un trabajador recibe 403 SIN_PERMISO', async () => {
+  it('CP-CAL-08: un trabajador recibe 403 SIN_PERMISO', async () => {
     for (const ruta of ['/calificaciones', '/calificaciones/resumen']) {
       const r = await como(e.usuarios.rosaLima).get(ruta);
       expect(r.status).toBe(403);
@@ -690,7 +690,7 @@ describe('HU-A06 · Calificaciones (#72)', () => {
     }
   });
 
-  it('CP-CAL-08 (propuesto): el admin de FeSeguros ve sus empresas y exporta solo con empresa_id', async () => {
+  it('CP-CAL-08: el admin de FeSeguros ve sus empresas y exporta solo con empresa_id', async () => {
     const filas = await detalle(e.usuarios.adminFeSeguros);
     const empresas = new Set(filas.map((f) => f.empresa.id));
     expect(empresas.has(e.andina)).toBe(true);

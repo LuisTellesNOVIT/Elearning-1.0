@@ -53,7 +53,7 @@ function fila(d: Partial<FilaCalificaciones> & { estado: EstadoVisible }): FilaC
 }
 
 describe('P-107 (#205) · indicadores y distribución', () => {
-  it('CP-CAL-10 (propuesto): notas decimales y nota mínima propia', () => {
+  it('CP-CAL-10: notas decimales y nota mínima propia', () => {
     const filas = [
       fila({ estado: 'desaprobado', nota_final: 10.5 }),
       fila({ estado: 'desaprobado', nota_final: 13.9 }),
