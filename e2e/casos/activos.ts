@@ -51,4 +51,8 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-PRO-07',
   'CP-PRO-11',
   'CP-SEG-22',
+  // HU-T04 · Detalle del curso y reseña (#64). CP-CUR-13 y CP-PRO-17 están propuestos (#163):
+  // se prueban en pruebas/detalle-curso.spec.ts hasta que NOVIT los apruebe y lleguen al .feature.
+  'CP-PRO-05',
+  'CP-PRO-06',
 ];
