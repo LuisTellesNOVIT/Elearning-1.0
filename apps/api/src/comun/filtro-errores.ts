@@ -44,6 +44,9 @@ export class FiltroErrores implements ExceptionFilter {
   catch(excepcion: unknown, host: ArgumentsHost): void {
     const respuesta = host.switchToHttp().getResponse<Response>();
     const { estado, cuerpo } = this.traducir(excepcion);
+    if (excepcion instanceof ErrorApi && excepcion.encabezados !== undefined) {
+      respuesta.set(excepcion.encabezados);
+    }
     respuesta.status(estado).json(cuerpo);
   }
 
