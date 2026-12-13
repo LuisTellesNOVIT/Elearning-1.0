@@ -64,3 +64,67 @@ Característica: Notificaciones
     Y El trabajador retira el consentimiento en su perfil
     Entonces En los dos casos se guardan acepta_whatsapp, la fecha y quién lo registró
     Y Al retirarlo, acepta_whatsapp = false
+
+  @CP-NOT-08 @media
+  Escenario: Sin correo ni WhatsApp, solo la notificación en la app
+    Dado un trabajador pre_matriculado sin correo y sin WhatsApp aceptado, con un certificado que pasa a por vencer
+    Cuando Corre el job diario y llegan las 07:00
+    Entonces No se crea ningún envío de correo ni de WhatsApp
+    Y El trabajador ve el aviso en la campana al ingresar
+
+  @CP-NOT-09 @media
+  Escenario: Un WhatsApp que no puede salir va por correo
+    Dado Norma con correo y acepta_whatsapp = true, y la plantilla de WhatsApp del aviso de por vencer sin aprobar en Meta
+    Cuando Se genera su aviso de por vencer
+    Y Se aprueba la plantilla y se genera otro aviso
+    Y Meta rechaza ese WhatsApp con un error del proveedor tres veces
+    Entonces El primer aviso sale por correo y la actividad de WhatsApp registra la plantilla sin aprobar
+    Y El segundo se intenta por WhatsApp
+    Y Tras 3 reintentos queda fallido y no se reenvía por correo
+
+  @CP-NOT-10 @alta
+  Escenario: Matrícula creada dispara su automatización una sola vez
+    Dado la automatización activa «Bienvenida al curso» de Andina, evento matricula_creada con 0 días
+    Cuando María matricula a Juan Quispe (activo, con correo y sin WhatsApp) en EPP a las 10:00
+    Y La cola entrega el evento dos veces
+    Entonces Juan recibe un solo correo con la plantilla de ese evento
+    Y La bitácora de envíos muestra un envío «enviado» por correo
+    Y Una matrícula de un trabajador pre_matriculado no genera envío
+
+  @CP-NOT-11 @alta
+  Escenario: Inactividad después de N días
+    Dado la automatización activa «Te extrañamos», evento inactividad con 7 días
+    Y Juan con EPP en curso y su último avance hace 7 días, y Rosa con su último avance hace 6 días
+    Cuando Corre el job de las 07:00
+    Y Vuelve a correr al día siguiente sin que Juan avance
+    Entonces Juan recibe un solo mensaje y Rosa ninguno
+
+  @CP-NOT-12 @media
+  Escenario: Curso por vencer según la fecha límite
+    Dado la automatización activa evento curso_por_vencer con 3 días
+    Y Juan con SST en curso y fecha límite 15/01/2027, y Rosa con SST aprobado y la misma fecha límite
+    Cuando Corre el job del 12/01/2027 a las 07:00
+    Entonces Juan recibe el recordatorio y Rosa no
+
+  @CP-NOT-13 @media
+  Escenario: Validaciones y desactivación de una automatización
+    Dado el editor de automatizaciones de Andina
+    Cuando Guarda una automatización de inactividad sin días y otra con 91 días
+    Y Desactiva «Te extrañamos» y corre el job
+    Entonces Las dos primeras responden 422
+    Y La automatización desactivada no envía nada
+
+  @CP-NOT-14 @alta
+  Escenario: Automatizaciones y bitácora solo de la propia empresa
+    Dado una automatización y envíos de otra empresa
+    Cuando María pide GET /v1/automatizaciones, GET /v1/envios y PATCH /v1/automatizaciones/{id} de la otra empresa
+    Y Un supervisor de Andina pide GET /v1/automatizaciones
+    Entonces María no ve nada de la otra empresa y el PATCH responde 404 NO_ENCONTRADO
+    Y El supervisor recibe 403 SIN_PERMISO
+
+  @CP-NOT-15 @alta
+  Escenario: El canal de la automatización sale del consentimiento
+    Dado la automatización activa evento curso_desaprobado con 0 días, con su plantilla de WhatsApp aprobada y activa
+    Y Juan aceptó WhatsApp, Rosa solo tiene correo y Pedro no tiene correo ni WhatsApp
+    Cuando Los tres quedan desaprobados a las 22:30
+    Entonces A las 07:00 Juan recibe un WhatsApp, Rosa un correo y Pedro solo la notificación en la app

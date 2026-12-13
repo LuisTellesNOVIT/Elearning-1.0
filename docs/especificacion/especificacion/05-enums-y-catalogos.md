@@ -204,9 +204,9 @@ Usado en: `ruta.estado`
 
 | Valor | Significado |
 | --- | --- |
-| `borrador` |  |
-| `activa` |  |
-| `archivada` |  |
+| `borrador` | En edición; no se puede asignar (P-111, #210). |
+| `activa` | Matricula a quienes la tienen asignada (P-111, #210). |
+| `archivada` | Deja de matricular y no se ve en «Mis rutas»; las matrículas creadas siguen (P-111, #210). |
 
 ### `asignacion_tipo`
 
@@ -356,6 +356,7 @@ Usado en: `exportacion.tipo`
 | `calificaciones_csv` |  |
 | `reporte_avance_pdf` |  |
 | `informe_encuesta_pdf` |  |
+| `reporte_avance_xlsx` | Excel del reporte de avance, con las hojas «Indicadores» y «Trabajadores» (P-101, #199). |
 
 ### `trabajo_estado`
 
@@ -416,7 +417,7 @@ Usado en: `respuesta_encuesta.canal_respuesta`
 | Valor | Significado |
 | --- | --- |
 | `enlace` |  |
-| `plataforma` |  |
+| `plataforma` | Respondida dentro de la plataforma con GET · POST /me/encuestas/{envio_id} (P-114, #213). |
 
 ### `comunidad_tipo`
 
@@ -512,6 +513,7 @@ Usado en: `envio_mensaje.estado`
 | `leido` |  |
 | `rebotado` |  |
 | `fallido` |  |
+| `cancelado` | Envío en cola de una integración desactivada (RN-INT-04, P-104 #202) o de una empresa suspendida (RN-ORG-03, P-126 #227); no se reintenta. |
 
 ### `evento_automatizacion`
 
@@ -646,6 +648,8 @@ Usado en: `charla.estado`
 | `cerrada` |  |
 | `anulada` |  |
 
+Enum aprobado que crea la migración de la etapa 3 (T-25, #223) y que esa tarea pasa a su propia sección: `charla_tipo`, usado en `charla.tipo`, con los valores `induccion` · `capacitacion` · `entrenamiento` · `simulacro`, como en la RM 050-2013-TR (decisión #40, P-119 #218).
+
 ### `sello_estado`
 
 Usado en: `sello_cumplimiento.estado`
@@ -722,9 +726,9 @@ Usado en: `conexion_sso.proveedor`
 
 | Estado en Excel | Regla |
 | --- | --- |
-| Aprobado | aprobado + certificado vigente |
-| Por vencer | certificado por_vencer |
-| Vencido | certificado vencido |
+| Aprobado | el certificado más reciente del curso está vigente (P-96, #194) |
+| Por vencer | el certificado más reciente está por_vencer, aunque exista la matrícula de recertificación (P-96, #194) |
+| Vencido | el certificado más reciente está vencido, o revocado: entonces la columna Certificado dice «Revocado» (P-97 #195, P-128 #231) |
 | Desaprobado | matrícula desaprobado, o completado con al menos un intento calificado y mejor nota < nota mínima; agrega «Puede volver a rendir el {fecha}» (decisión #29) |
 | En curso | en_curso, o completado sin intentos (decisión #29) |
 | No iniciado | no_iniciado |
@@ -745,7 +749,7 @@ Matriz aprobada por NOVIT (decisión #58). Sin roles personalizados (decisión #
 | `evaluacion.intento_extra` | — | — | empresa | — | todo | POST /matriculas/{id}/intento-extra |  |
 | `evaluacion.anular_intento` | — | — | empresa | — | todo | POST /intentos/{id}/anular | Derivada de la columna Roles de la API (método de la decisión #6). |
 | `calificacion.ver` | — | sede | empresa | aseguradora | todo | GET /calificaciones/resumen, GET /calificaciones |  |
-| `calificacion.exportar` | — | — | empresa | aseguradora | todo | POST /calificaciones/exportaciones, GET /exportaciones/{id} |  |
+| `calificacion.exportar` | — | — | empresa | aseguradora | todo | POST /calificaciones/exportaciones, GET /exportaciones/{id} | Para el admin_aseguradora y el superadmin la exportación es de una empresa, con empresa_id; solo quien la pidió ve GET /exportaciones/{id} (P-99 #197, P-128 #231). |
 | `encuesta.configurar` | — | — | empresa | — | todo | GET · PUT /encuestas/actual, GET · POST · PATCH · DELETE /encuestas/categorias |  |
 | `encuesta.ver_resultados` | — | — | empresa | aseguradora (solo promedios, NPS e informe) | todo | GET /encuestas/resultados, POST /encuestas/informe | Sin comentarios ni respuestas individuales para la aseguradora. |
 | `comunidad.moderar` | comunidades que modera | sede | empresa | — | — | GET · PATCH /reportes-contenido | El supervisor modera solo en su sede (decisión #44); el trabajador, solo en las comunidades donde es moderador (miembro_comunidad.rol = moderador). Nadie resuelve los reportes de su propio contenido: 403 SIN_PERMISO (decisión #113). |
@@ -760,23 +764,23 @@ Matriz aprobada por NOVIT (decisión #58). Sin roles personalizados (decisión #
 | `empresa.listar` | — | — | — | aseguradora | todo | GET /empresas |  |
 | `empresa.crear` | — | — | — | aseguradora | todo | POST /empresas |  |
 | `empresa.ver` | — | — | empresa | aseguradora | todo | GET /empresas/{id} |  |
-| `empresa.configurar` | — | — | empresa | aseguradora | todo | PATCH /empresas/{id} | No edita los colores ni la marca de la aseguradora (RN-ORG-07). |
+| `empresa.configurar` | — | — | empresa | aseguradora | todo | PATCH /empresas/{id} | No edita los colores ni la marca de la aseguradora (RN-ORG-07). Incluye el logo de la empresa, con auditoría (P-117, #216). |
 | `empresa.suspender` | — | — | — | — | todo | POST /empresas/{id}/suspender | Solo el superadmin suspende o reactiva empresas. |
 | `organizacion.gestionar` | — | — | empresa | — | todo | POST · PATCH · DELETE /sedes · /areas · /puestos | La lectura (GET) la tienen también el supervisor y el admin_aseguradora según su alcance; el supervisor ve todas las áreas y puestos de su empresa. |
 | `usuario.ver` | — | sede | empresa | aseguradora | todo | GET /usuarios |  |
-| `ruta.gestionar` | — | — | empresa | — | todo | GET · POST · PATCH /rutas, POST /rutas/{id}/asignaciones |  |
+| `ruta.gestionar` | — | — | empresa | — | todo | GET · POST · PATCH /rutas, POST /rutas/{id}/asignaciones, GET /rutas/{id}/asignaciones, DELETE /rutas/{id}/asignaciones/{asignacion_id} | P-111 (#210). |
 | `matricula.gestionar` | — | — | empresa | — | todo | POST /matriculas, GET /cursos/{id}/matriculas | GET /cursos/{id}/matriculas, decisión #182. |
-| `certificado.ver` | propio | — | empresa | — | todo | GET /certificados/{id}/pdf |  |
+| `certificado.ver` | propio | — | empresa | — | todo | GET /certificados/{id}/pdf, GET /certificados, POST /certificados/{id}/reenviar | La lista y el reenvío del admin, sin dárselos al supervisor ni al admin_aseguradora (P-98, #196). |
 | `automatizacion.gestionar` | — | — | empresa | — | todo | GET · POST · PATCH /automatizaciones, GET /envios |  |
-| `reporte.exportar` | — | — | empresa | aseguradora | todo | POST /reportes/avance/pdf, GET /reportes/cumplimiento-sunafil |  |
+| `reporte.exportar` | — | — | empresa | aseguradora | todo | POST /reportes/avance/pdf, GET /reportes/cumplimiento-sunafil, POST /reportes/avance/excel | El supervisor no exporta (P-101, #199). Para el admin_aseguradora la exportación es de una empresa, con empresa_id (P-99, #197). |
 | `activacion.ver` | — | sede | empresa | aseguradora | todo | GET /activacion/resumen, GET /activacion/trabajadores, GET /activacion/solicitudes |  |
 | `activacion.desbloquear` | — | — | empresa | — | todo | POST /activacion/trabajadores/{usuario_id}/desbloquear |  |
 | `activacion.reenviar_enlace` | — | sede | empresa | — | — | POST /activacion/trabajadores/{usuario_id}/reenviar-enlace |  |
 | `activacion.kit` | — | — | empresa | aseguradora | todo | GET /activacion/kit |  |
-| `charla.gestionar` | — | sede | empresa | — | — | POST /charlas, POST · DELETE /charlas/{id}/asistentes, POST /charlas/{id}/cerrar |  |
-| `activacion.aseguradora` | — | — | — | aseguradora | todo | GET /aseguradora/activacion, POST /aseguradora/inclusiones/enviar-emifast |  |
+| `charla.gestionar` | — | sede | empresa | — | — | POST /charlas, POST · DELETE /charlas/{id}/asistentes, POST /charlas/{id}/cerrar, POST /charlas/{id}/lista-firmada, POST /charlas/{id}/anular | P-119 (#218) y supuesto 2 de P-125 (#225). |
+| `activacion.aseguradora` | — | — | — | aseguradora | todo | GET /aseguradora/activacion, POST /aseguradora/inclusiones/enviar-emifast, POST /aseguradora/inclusiones/{id}/descartar | P-120 (#219). |
 | `sso.gestionar` | — | — | empresa | — | todo | GET · POST · PATCH · DELETE /sso (decisión #8) |  |
 
-Funciones sin clave de permiso (se controlan por rol y alcance): sesión, `GET /me`, notificaciones y el catálogo de cursos (los 5 roles); cambiar contraseña y editar perfil (los 5 roles); reproducir lecciones y leer reseñas (TR, SU, AE, SA); mis matrículas, Inicio (`GET /me/inicio`, decisión #180), autoinscripción, rutas, progreso, notas, reseña, intentos (con `GET /matriculas/{id}/evaluacion` y `GET /intentos/{id}`, decisión #159) y certificados (TR); ver un intento rendido con sus correctas, `GET /intentos/{id}` (AE, SA, decisión #182); participar en comunidades y `PATCH /me/preferencias` (TR, SU, AE); endpoints públicos (PUB) y API de entrada de Emifast (token `emifast:write`).
+Funciones sin clave de permiso (se controlan por rol y alcance): sesión, `GET /me`, notificaciones y el catálogo de cursos (los 5 roles); cambiar contraseña y editar perfil (los 5 roles); reproducir lecciones y leer reseñas (TR, SU, AE, SA); mis matrículas, Inicio (`GET /me/inicio`, decisión #180), autoinscripción, rutas, progreso, notas, reseña, intentos (con `GET /matriculas/{id}/evaluacion` y `GET /intentos/{id}`, decisión #159) y certificados (TR); ver un intento rendido con sus correctas, `GET /intentos/{id}` (AE, SA, decisión #182); participar en comunidades y `PATCH /me/preferencias` (TR, SU, AE); responder la encuesta dentro de la plataforma, `GET /me/encuestas/pendientes` y `GET · POST /me/encuestas/{envio_id}` (TR, P-114 #213); avisos de los proveedores, `GET · POST /webhooks/whatsapp` y `POST /webhooks/correo`, con la firma de cada proveedor (P-106, #204); endpoints públicos (PUB) y API de entrada de Emifast (token `emifast:write`).
 
 Las claves `evaluacion.anular_intento`, `tablero.ver` y `comunidad.gestionar` se derivaron de la columna Roles de la API, con el método de la decisión #6.

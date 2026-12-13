@@ -104,3 +104,63 @@ Característica: Encuestas
     Y El admin de Empresa Andina ve el comentario firmado «Juan Q.»
     Y El admin de la otra empresa no ve nada de Empresa Andina
     Y El admin de aseguradora ve promedios, NPS e informe, sin comentarios ni respuestas individuales, tampoco en la respuesta de la API
+
+  @CP-ENC-14 @media
+  Escenario: No se elimina una categoría con preguntas
+    Dado la categoría «Instructor» con 1 pregunta y la categoría «Seguridad» sin preguntas
+    Cuando María elimina «Instructor» y luego «Seguridad»
+    Y Crea la categoría «instructor» en minúsculas
+    Entonces Eliminar «Instructor» responde 409 y no cambia nada
+    Y «Seguridad» se elimina
+    Y Crear «instructor» responde 409 porque ya existe
+
+  @CP-ENC-15 @alta
+  Escenario: Editar la encuesta con respuestas conserva los resultados
+    Dado la encuesta de Andina con 10 respuestas y satisfacción 4.5 sobre 5
+    Cuando María cambia el texto de una pregunta y borra otra
+    Entonces Se crea una versión nueva de la encuesta y la anterior queda inactiva
+    Y El dashboard sigue mostrando 4.5 para las 10 respuestas anteriores
+    Y Un envío creado antes del cambio se responde con las preguntas con que se creó
+
+  @CP-ENC-16 @media
+  Escenario: Una encuesta inactiva no crea envíos
+    Dado una empresa nueva con su encuesta inicial inactiva
+    Cuando Un trabajador aprueba un curso
+    Y El admin activa la encuesta y otro trabajador aprueba
+    Entonces El primero no recibe encuesta
+    Y El segundo sí
+
+  @CP-ENC-17 @media
+  Escenario: Compartir el resumen por WhatsApp sin datos privados
+    Dado el dashboard de Encuestas de Andina con comentarios de trabajadores
+    Cuando María pulsa «💬 Enviar por WhatsApp»
+    Entonces Se abre WhatsApp con el NPS, la satisfacción y la tasa de respuesta del periodo
+    Y El texto no lleva comentarios, nombres ni enlaces públicos
+    Y La plataforma no registra ningún envío de WhatsApp
+
+  @CP-ENC-18 @alta
+  Escenario: Responder la encuesta dentro de la plataforma
+    Dado Juan Quispe aprueba EPP a las 22:00 y su envío de encuesta queda programado para las 07:00
+    Cuando Pulsa «Responder encuesta del curso (1 min)» y responde todas las preguntas
+    Entonces La respuesta queda con canal plataforma y el envío pasa a respondido
+    Y A las 07:00 no sale el correo ni, después, el recordatorio
+    Y El aviso desaparece de Mis certificados
+    Y GET /v1/me/encuestas/{envio_id} de otro trabajador responde 404
+
+  @CP-ENC-19 @alta
+  Escenario: Respuestas incompletas o fuera de rango
+    Dado un enlace de encuesta vigente con una pregunta de estrellas, una de caritas y una NPS
+    Cuando Envía estrellas 6, caritas 0, NPS 11
+    Y Envía sin responder la pregunta NPS
+    Y Envía un comentario de 1,001 caracteres
+    Y Envía estrellas 5, caritas 3, NPS 10 y un comentario de 1,000 caracteres
+    Entonces Los tres primeros responden 422 y el envío sigue sin responder
+    Y El último se guarda y el envío queda respondido
+
+  @CP-ENC-20 @media
+  Escenario: Reseña pública opcional al terminar la encuesta
+    Dado Juan respondió la encuesta de EPP desde la plataforma
+    Cuando Ve la invitación a publicar una reseña y la omite
+    Y Vuelve otro día y publica una reseña de 4 estrellas desde el detalle del curso
+    Entonces Omitirla no cambia la encuesta respondida
+    Y La reseña aparece en las reseñas públicas del curso, y las respuestas de la encuesta no

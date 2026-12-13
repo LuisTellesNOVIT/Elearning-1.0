@@ -155,6 +155,27 @@ Característica: Leads e integraciones
     Y La segunda pasa la prueba y reemplaza a la anterior en el momento
     Y Los cambios quedan auditados, sin mostrar las claves
 
+  @CP-INT-12 @media
+  Escenario: Emifast en la etapa 2: configurar sin sincronizar
+    Dado el superadmin en Integraciones → Emifast
+    Cuando Guarda la URL y el client_id
+    Y Pulsa «Rotar» en el secreto
+    Y Llama a POST /v1/integraciones/emifast/sincronizar
+    Entonces La configuración se guarda y queda auditada
+    Y El secreto nuevo queda cifrado y el anterior vence en 24 horas
+    Y «Probar conexión» y «Sincronizar ahora» se ven deshabilitados con «Disponible cuando se conecte la API de Emifast»
+    Y La llamada responde 409 CONFLICTO
+
+  @CP-INT-13 @alta
+  Escenario: Los parámetros del token cambian el 2FA
+    Dado el token de seguridad con 5 minutos y 6 dígitos, y la admin de Empresa Andina sin dispositivo recordado
+    Cuando El superadmin guarda 3 minutos y 8 dígitos
+    Y La admin ingresa y recibe su código
+    Y Ingresa el código a los 3 minutos y 10 segundos
+    Entonces El código tiene 8 dígitos
+    Y Responde «El código venció. Te enviamos uno nuevo.»
+    Y El código anterior al cambio, si estaba pendiente, sigue con sus 5 minutos y 6 dígitos
+
   @CP-EMI-01 @crítica
   Escenario: Emifast crea el cliente
     Dado token client_credentials válido
@@ -272,3 +293,53 @@ Característica: Leads e integraciones
     Entonces Las dos se aceptan y quedan con rol trabajador
     Y «Supervisor SST» se crea con nivel supervision
     Y «Ayudante» se crea con nivel operativo
+
+  @CP-EMI-16 @alta
+  Escenario: Lote de más de 1,000 trabajadores
+    Dado un token válido de Emifast y Empresa Andina con la póliza SCTR-2026-004512
+    Cuando Envía un lote de 1,001 trabajadores
+    Y Envía un lote de 1,000
+    Entonces El primero responde 413 y no crea ningún lote ni usuario
+    Y El segundo responde 202 con lote_id
+
+  @CP-EMI-17 @alta
+  Escenario: Fila sin apellido paterno
+    Dado un lote con 3 trabajadores, uno sin apellido_paterno
+    Cuando Se procesa el lote
+    Entonces Los otros 2 quedan pre_matriculado y matriculados
+    Y GET /v1/emifast/lotes/{lote_id} muestra estado procesado_con_errores y la fila con APELLIDO_REQUERIDO
+    Y La integración Emifast queda requiere_revision
+
+  @CP-EMI-18 @crítica
+  Escenario: Credenciales y token de Emifast
+    Dado el client_id de Emifast de FeSeguros
+    Cuando Pide POST /v1/oauth/token con un client_secret incorrecto
+    Y Pide un token válido y llama a PUT /v1/emifast/empresas/{ruc} 61 minutos después
+    Y Llama a una ruta de Emifast con el token de acceso de un superadmin
+    Entonces Las tres responden 401 y no cambian nada
+    Y Ninguna respuesta revela si el client_id existe
+
+  @CP-EMI-19 @alta
+  Escenario: Baja de Emifast que deja a la empresa sin admin
+    Dado Empresa Andina con un solo admin_empresa activo, María Fuentes, que también está en la planilla
+    Cuando Emifast envía la baja del documento de María
+    Entonces La baja se aplica: María queda inactivo y sus matrículas abiertas pasan a cerrado
+    Y Emifast recibe la respuesta normal, sin error
+    Y Los admin de FeSeguros y NOVIT reciben un correo para nombrar un admin nuevo
+    Y Los trabajadores de Andina siguen ingresando
+
+  @CP-EMI-20 @alta
+  Escenario: Admin inicial y Kit de arranque
+    Dado una empresa que no existe y otra que ya tiene admin activo
+    Cuando Emifast envía PUT con la empresa nueva, su póliza y su admin
+    Y Envía PUT de la empresa existente con un admin distinto
+    Y Renueva la póliza de la empresa nueva sin hueco
+    Entonces La empresa nueva queda con su admin invitado, que recibe la invitación y el Kit de arranque por correo, sin WhatsApp
+    Y La empresa existente conserva su admin y no se crea otro
+    Y La renovación sin hueco no reenvía el Kit y el enlace no cambia
+
+  @CP-EMI-21 @crítica
+  Escenario: Emifast de una aseguradora no toca empresas de otra
+    Dado dos aseguradoras con su propia integración Emifast y una empresa de cada una
+    Cuando Emifast de la primera envía trabajadores, bajas y pide el QR de la empresa de la segunda
+    Entonces Las tres responden 404 y no cambian nada en la empresa de la segunda
