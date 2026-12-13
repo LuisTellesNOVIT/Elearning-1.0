@@ -436,7 +436,7 @@ const celdaCsv = (v: string): string => `"${v.replace(/"/g, '""')}"`;
 export function generarCsvCalificaciones(filas: readonly FilaCalificaciones[]): string {
   const lineas = [COLUMNAS_CALIFICACIONES.map(celdaCsv).join(';')];
   for (const f of filas) lineas.push(valoresCsv(f).map(celdaCsv).join(';'));
-  return `﻿${lineas.join('\r\n')}\r\n`;
+  return `\uFEFF${lineas.join('\r\n')}\r\n`;
 }
 
 // ── Exportación (RN-CER-09; exportacion.estado, trabajo_estado) ──────────────

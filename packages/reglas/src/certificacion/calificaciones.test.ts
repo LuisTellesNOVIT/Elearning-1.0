@@ -248,7 +248,7 @@ describe('RN-CER-08 · columnas del Excel y del CSV', () => {
         cargo: 'Jefe "A"',
       }),
     ]);
-    expect(csv.startsWith('﻿"DNI";"Trabajador";"Cargo"')).toBe(true);
+    expect(csv.startsWith('\uFEFF"DNI";"Trabajador";"Cargo"')).toBe(true);
     const lineas = csv.slice(1).trimEnd().split('\r\n');
     expect(lineas).toHaveLength(3);
     expect(lineas[1]).toBe(

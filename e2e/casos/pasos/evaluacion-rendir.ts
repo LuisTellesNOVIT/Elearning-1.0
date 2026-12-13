@@ -5,8 +5,8 @@
  * habilita el intento extra en «Matriculados» y anula con la API. Las horas se simulan corriendo
  * hacia atrás las fechas de los intentos.
  *
- * Pendientes: «Se emite certificado» (CP-EVA-02) es de la etapa 2 (HU-T08) y «El admin ve al
- * trabajador en «Requieren acción»» (CP-EVA-05) es del panel de HU-A06.
+ * «El admin ve al trabajador en «Requieren acción»» (CP-EVA-05) se prueba en Calificaciones
+ * (HU-A06, #72). Pendiente: «Se emite certificado» (CP-EVA-02) es de la etapa 2 (HU-T08).
  */
 import { expect, type Page } from '@playwright/test';
 import { type Andina, bd, crearAndina } from '../datos.js';
@@ -330,6 +330,28 @@ Entonces(exacto('El botón de evaluación desaparece'), async ({ page, mundo }) 
   ).toBeVisible();
   await expect(page.getByRole('button', { name: 'Comenzar evaluación' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Nuevo intento/ })).toHaveCount(0);
+});
+
+Entonces(exacto('El admin ve al trabajador en «Requieren acción»'), async ({ page, mundo }) => {
+  // María Fuentes abre Calificaciones (HU-A06, #72) y filtra «Requieren acción» (RN-CER-07).
+  await iniciarSesionEnNavegador(page, (await andina(mundo)).maria);
+  await page.goto('/admin/calificaciones');
+  await page.getByRole('button', { name: /^Requieren acción · \d+$/ }).click();
+  const fila = page
+    .getByRole('list', { name: 'Trabajadores' })
+    .getByRole('button', { expanded: false })
+    .filter({ hasText: 'Juan Pérez' });
+  await expect(fila).toHaveCount(1);
+  await expect(fila).toContainText('Desaprobado');
+  await fila.click();
+  const curso = page.getByRole('row').filter({ hasText: 'Bloqueo y etiquetado de energías' });
+  await expect(curso.locator('td[data-etiqueta="Intentos"]')).toHaveText('3');
+  // El intento extra se da en «Matriculados» del curso (HU-T06; propuesta de P-82, #160).
+  await curso.getByRole('link', { name: /^Ver a Juan Pérez en Matriculados/ }).click();
+  await expect(page).toHaveURL(/\/admin\/cursos\/[0-9a-f-]+\/matriculados\?q=\d{8}$/);
+  await expect(
+    page.getByRole('button', { name: 'Habilitar intento extra a Juan Pérez' }),
+  ).toBeVisible();
 });
 
 // ── CP-EVA-06 · Intento extra por admin (RN-EVA-05, decisión #22) ─────────────

@@ -77,9 +77,9 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-PRO-09',
   'CP-PRO-10',
   'CP-PRO-13',
-  // HU-T06 · Evaluación final (rendir) (#66). Pendientes: CP-EVA-02 («Se emite certificado» es de
-  // la etapa 2, HU-T08; la nota se prueba aquí y en la integración) y CP-EVA-05 («Requieren acción»
-  // es del panel de HU-A06).
+  // HU-T06 · Evaluación final (rendir) (#66). Pendiente: CP-EVA-02 («Se emite certificado» es de
+  // la etapa 2, HU-T08; la nota se prueba aquí y en la integración). CP-EVA-05 se cierra con HU-A06
+  // (#72), más abajo.
   'CP-PRO-03',
   'CP-EVA-01',
   'CP-EVA-03',
@@ -99,4 +99,15 @@ export const CASOS_ACTIVOS: readonly string[] = [
   // nueva con la autoinscripción; la del admin (POST /matriculas) espera a P-82 (#160).
   'CP-CUR-05',
   'CP-BAN-03',
+  // HU-A06 · Calificaciones (#72). La parte «Requieren acción» de CP-CER-02 se prueba en
+  // pruebas/calificaciones.spec.ts y en la integración; el escenario entero espera al job de
+  // vencimiento (HU-T08). Los propuestos CP-CAL-08 a 10 (#206) van sin etiqueta hasta su aprobación.
+  'CP-CAL-01',
+  'CP-CAL-02',
+  'CP-CAL-03',
+  'CP-CAL-04',
+  'CP-CAL-05',
+  'CP-CAL-06',
+  'CP-CAL-07',
+  'CP-EVA-05',
 ];
