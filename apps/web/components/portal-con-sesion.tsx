@@ -9,6 +9,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, useEffect, useState } from 'react';
 import { cerrarSesion, destinoDe, llamarApi, tokenVigente } from '../lib/sesion';
+import { CampanaConSesion } from './campana-con-sesion';
 
 export interface Perfil {
   nombres: string;
@@ -113,9 +114,12 @@ export function PortalConSesion({
       empresa={portal === 'consola' ? null : perfil.empresa}
       Enlace={Link}
       acciones={
-        <Boton variante="secundario" onClick={() => void salir()}>
-          Cerrar sesión
-        </Boton>
+        <>
+          <CampanaConSesion />
+          <Boton variante="secundario" onClick={() => void salir()}>
+            Cerrar sesión
+          </Boton>
+        </>
       }
     >
       {children(perfil)}

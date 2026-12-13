@@ -2,15 +2,43 @@
  * Envío de correo. En la etapa 0 los códigos 2FA, invitaciones y recuperación
  * salen solo por correo (decisión de NOVIT en el issue #3).
  */
+export interface AdjuntoCorreo {
+  nombre: string;
+  contenido: Uint8Array;
+  tipoContenido: string;
+}
+
 export interface MensajeCorreo {
   para: string[];
   asunto: string;
   html?: string;
   texto?: string;
+  /** Remitente («Nombre <correo>»). Sin él, el del proveedor (CORREO_REMITENTE). RN-NOT-06. */
+  de?: string;
+  adjuntos?: AdjuntoCorreo[];
+  /**
+   * El proveedor no envía dos veces el mismo mensaje con la misma clave (T-24 #193: un envío nunca
+   * sale dos veces aunque la cola lo entregue dos veces).
+   */
+  claveIdempotencia?: string;
 }
 
 export interface ServicioCorreo {
   enviar(mensaje: MensajeCorreo): Promise<{ id: string }>;
+}
+
+/**
+ * Fallo del proveedor de correo. `temporal`: vale la pena reintentar (red, 429, 5xx; RN-NOT-03).
+ * Si no, el mensaje no saldrá nunca (p. ej. 422) y el envío queda `fallido` sin reintentos.
+ */
+export class ErrorProveedorCorreo extends Error {
+  constructor(
+    mensaje: string,
+    readonly temporal: boolean,
+  ) {
+    super(mensaje);
+    this.name = 'ErrorProveedorCorreo';
+  }
 }
 
 export const SERVICIO_CORREO = Symbol('SERVICIO_CORREO');

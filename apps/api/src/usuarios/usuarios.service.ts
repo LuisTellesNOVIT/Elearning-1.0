@@ -229,7 +229,7 @@ export class UsuariosService {
     const email = p.datos.email;
     if (email !== null) {
       await encolarTrasConfirmar(
-        () => this.enviarInvitacion(email, p.datos.nombres, r.invitacion),
+        () => this.enviarInvitacion(r.usuarioId, empresaId, p.datos.nombres, r.invitacion),
         () => this.deshacerAlta(contexto, empresaId, r.usuarioId, adminId, origen, ip),
         this.logger,
         `la invitación del usuario ${r.usuarioId}`,
@@ -350,15 +350,17 @@ export class UsuariosService {
    * transacción que emite el enlace, dentro de `encolarTrasConfirmar` (#149).
    */
   private async enviarInvitacion(
-    email: string,
+    usuarioId: string,
+    empresaId: string | null,
     nombres: string,
     invitacion: InvitacionEmitida,
   ): Promise<void> {
     await this.invitaciones.encolar({
-      email,
+      usuarioId,
+      empresaId,
       nombres,
       token: invitacion.token,
-      expira_en: invitacion.expira_en.toISOString(),
+      expiraEn: invitacion.expira_en,
     });
   }
 
@@ -414,7 +416,10 @@ export class UsuariosService {
             ...(p.nombres === undefined ? {} : { nombres: p.nombres }),
             ...(p.apellido_paterno === undefined ? {} : { apellido_paterno: p.apellido_paterno }),
             ...(p.apellido_materno === undefined ? {} : { apellido_materno: p.apellido_materno }),
-            ...(p.emailCambia ? { email: p.email, correo_verificado_en: null } : {}),
+            // P-104 (#202): un correo nuevo ya no está marcado como no válido.
+            ...(p.emailCambia
+              ? { email: p.email, correo_verificado_en: null, correo_invalido_en: null }
+              : {}),
             ...(p.celular === undefined ? {} : { celular: p.celular }),
             ...(dto.sede_id === undefined ? {} : { sede_id: dto.sede_id }),
             ...(dto.area_id === undefined ? {} : { area_id: dto.area_id }),
@@ -691,14 +696,19 @@ export class UsuariosService {
         );
       }
       const invitacion = await emitirInvitacion(tx, actual, alcance.usuario_id, ahora);
-      return { invitacion, canal, email: actual.email, nombres: actual.nombres };
+      return {
+        invitacion,
+        canal,
+        email: actual.email,
+        nombres: actual.nombres,
+        empresaId: actual.empresa_id,
+      };
     });
     if (r.canal === 'correo' && r.email !== null) {
       // #149: se encola ya confirmado. Si encolar falla, se deshace el reenvío (#141): el enlace
       // anterior vuelve a quedar vigente y no se gasta el reenvío de la hora.
-      const email = r.email;
       await encolarTrasConfirmar(
-        () => this.enviarInvitacion(email, r.nombres, r.invitacion),
+        () => this.enviarInvitacion(id, r.empresaId, r.nombres, r.invitacion),
         () => this.deshacerReenvio(alcance, id, r.invitacion),
         this.logger,
         `el reenvío de la invitación del usuario ${id}`,

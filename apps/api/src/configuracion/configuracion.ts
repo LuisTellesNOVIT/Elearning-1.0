@@ -58,6 +58,11 @@ const esquema = z
       .pipe(z.email('CORREO_PRUEBAS debe ser un correo válido.').optional()),
     CORREO_LOCAL_DIRECTORIO: z.string().default('.local/correos'),
     RESEND_API_KEY: textoOpcional,
+    /**
+     * Secreto «whsec_…» con el que el proveedor firma sus avisos (POST /v1/webhooks/correo, rebotes
+     * de RN-NOT-03; P-106 #204). Sin él, el webhook responde 401 a todo.
+     */
+    CORREO_WEBHOOK_SECRETO: textoOpcional,
 
     /** PostgreSQL de la API (packages/db). Sin ella la API arranca, pero no consulta datos. */
     DATABASE_URL: textoOpcional,
