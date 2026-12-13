@@ -589,7 +589,7 @@ model ConexionSso {
 // 4.15 Auditoría
 // ---------------------------------------------------------------------------
 
-/// Solo inserción (RN-SEG-12, decisión #102). El bloqueo de UPDATE y DELETE es parte de #53.
+/// Solo inserción (RN-SEG-12, decisión #102): triggers de la migración 20261213020000 (#53).
 model RegistroAuditoria {
   id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   empresa_id     String?  @db.Uuid
