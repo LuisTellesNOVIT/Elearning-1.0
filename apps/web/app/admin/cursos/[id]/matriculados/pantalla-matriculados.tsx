@@ -162,7 +162,7 @@ function ContenidoMatriculados({ cursoId }: { cursoId: string }) {
                     {m.intento_en_curso ? (
                       <Boton
                         variante="peligro"
-                        aria-label={`Anular el intento en curso de ${m.usuario.nombre}`}
+                        aria-label={`Anular intento en curso de ${m.usuario.nombre}`}
                         onClick={() => {
                           setExito(null);
                           setAccion({ tipo: 'anular', matricula: m });

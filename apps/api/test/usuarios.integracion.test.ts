@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash, randomInt, randomUUID } from 'node:crypto';
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -465,7 +465,7 @@ describe('HU-A02 · Usuarios, sedes y puestos (#60)', () => {
     });
   });
 
-  it('RN-USR-09: no se quita ni desactiva al último admin activo; con dos cambios simultáneos se aplica uno', async () => {
+  it('RN-USR-09: no se quita ni desactiva al último admin activo', async () => {
     const mensaje =
       'La empresa debe tener al menos un admin activo. Nombra a otro admin antes de quitar este.';
     const quitar = await como(e.usuarios.superadmin).patch(
@@ -482,46 +482,111 @@ describe('HU-A02 · Usuarios, sedes y puestos (#60)', () => {
     expect(baja.status).toBe(409);
     expect(baja.body.error).toEqual({ codigo: 'CONFLICTO', mensaje });
 
-    // Segundo admin activo en Arequipa: cada uno intenta quitarle el rol al otro a la vez.
-    const segundo = await bd.usuario.create({
+    expect(
+      await bd.usuarioRol.count({
+        where: { usuario_id: e.usuarios.adminArequipa, rol: { clave: 'admin_empresa' } },
+      }),
+    ).toBe(1);
+  });
+
+  it('RN-USR-09: con dos cambios simultáneos sobre los dos únicos admins se aplica uno y el otro responde 409', async () => {
+    // Aseguradora y empresa propias: la carrera no toca a los admins ni a las empresas que usan las
+    // demás pruebas (B4, #185).
+    const ruc = () => `20${String(randomInt(0, 1_000_000_000)).padStart(9, '0')}`;
+    const aseguradora = await bd.aseguradora.create({
       data: {
-        empresa_id: e.arequipa,
-        sede_id: e.sedes.cayma,
-        tipo_documento: 'dni',
-        nro_documento: nuevoDni(),
-        nombres: 'Sofía',
-        apellido_paterno: 'Rojas',
-        email: e.correo('sofia.rojas'),
-        correo_verificado_en: new Date(),
-        debe_cambiar_password: false,
-        estado: 'activo',
-        origen: 'manual',
+        razon_social: `Seguros Cusco ${e.sufijo} S.A.`,
+        ruc: ruc(),
+        nombre_portal: 'Escuela de Prevención',
+        dominio: `${randomUUID()}.prueba.pe`,
+        logo_url: 'https://prueba.pe/logo.png',
+        color_primario: '#287DA1',
+        estado: 'activa',
       },
     });
+    const empresa = await bd.empresa.create({
+      data: {
+        aseguradora_id: aseguradora.id,
+        razon_social: `Constructora Cusco ${e.sufijo} S.A.C.`,
+        ruc: ruc(),
+        rubro: 'construccion',
+        origen: 'manual',
+        estado: 'activa',
+      },
+    });
+    const sede = await bd.sede.create({ data: { empresa_id: empresa.id, nombre: 'Obra Wanchaq' } });
     const rolAdmin = await bd.rol.findUniqueOrThrow({ where: { clave: 'admin_empresa' } });
-    await bd.usuarioRol.create({ data: { usuario_id: segundo.id, rol_id: rolAdmin.id } });
-    const [a, b] = await Promise.all([
-      como(e.usuarios.adminArequipa).patch(`/usuarios/${segundo.id}`, {
-        roles: [{ clave: 'trabajador' }],
-      }),
-      como(segundo.id).patch(`/usuarios/${e.usuarios.adminArequipa}`, {
-        roles: [{ clave: 'trabajador' }],
-      }),
+    const admin = async (nombres: string, paterno: string) => {
+      const u = await bd.usuario.create({
+        data: {
+          empresa_id: empresa.id,
+          sede_id: sede.id,
+          tipo_documento: 'dni',
+          nro_documento: nuevoDni(),
+          nombres,
+          apellido_paterno: paterno,
+          email: e.correo(`${nombres}.${paterno}`.toLowerCase()),
+          correo_verificado_en: new Date(),
+          debe_cambiar_password: false,
+          estado: 'activo',
+          origen: 'manual',
+        },
+      });
+      await bd.usuarioRol.create({ data: { usuario_id: u.id, rol_id: rolAdmin.id } });
+      return u.id;
+    };
+    const carmen = await admin('Carmen', 'Huanca');
+    const sofia = await admin('Sofia', 'Rojas');
+
+    // Los roles se leen de la base en cada solicitud (#143): si una solicitud confirma antes de que
+    // la otra pase el guard, la otra ya no es admin y responde 403, no 409. Para probar de verdad la
+    // carrera dentro del servicio, la prueba toma el mismo bloqueo de admins de la empresa
+    // (pg_advisory_xact_lock) y lo suelta solo cuando las dos solicitudes esperan en él, es decir,
+    // cuando las dos ya pasaron la autorización.
+    const clave = `admins:${empresa.id}`;
+    let soltar!: () => void;
+    const liberado = new Promise<void>((r) => (soltar = r));
+    let tomado!: () => void;
+    const bloqueado = new Promise<void>((r) => (tomado = r));
+    const bloqueo = bd.$transaction(
+      async (tx) => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${clave}, 0))`;
+        tomado();
+        await liberado;
+      },
+      { timeout: 30_000, maxWait: 10_000 },
+    );
+    await bloqueado;
+    const solicitudes = Promise.all([
+      como(carmen).patch(`/usuarios/${sofia}`, { roles: [{ clave: 'trabajador' }] }),
+      como(sofia).patch(`/usuarios/${carmen}`, { roles: [{ clave: 'trabajador' }] }),
     ]);
-    expect([a.status, b.status].sort()).toEqual([200, 409]);
-    if (b.status === 200) {
-      // Deja a adminArequipa como único admin para las pruebas siguientes (antes de #143 esta rama
-      // dejaba dos admins; con la vigencia por solicitud, cualquiera de las dos puede ganar).
-      await como(segundo.id).patch(`/usuarios/${e.usuarios.adminArequipa}`, {
-        roles: [{ clave: 'admin_empresa' }],
-      });
-      await como(e.usuarios.adminArequipa).patch(`/usuarios/${segundo.id}`, {
-        roles: [{ clave: 'trabajador' }],
-      });
+    try {
+      const limite = Date.now() + 15_000;
+      for (;;) {
+        const [fila] = await bd.$queryRaw<{ esperando: bigint }[]>`
+          SELECT count(*) AS esperando FROM pg_locks
+          WHERE locktype = 'advisory' AND NOT granted
+            AND ((classid::bigint << 32) | objid::bigint) = hashtextextended(${clave}, 0)`;
+        if (Number(fila?.esperando ?? 0) >= 2) break;
+        if (Date.now() > limite) throw new Error('Las dos solicitudes no llegaron al bloqueo.');
+        await new Promise((r) => setTimeout(r, 20));
+      }
+    } finally {
+      soltar();
+      await bloqueo;
     }
+    const [a, b] = await solicitudes;
+    expect([a.status, b.status].sort()).toEqual([200, 409]);
+    const perdedora = a.status === 409 ? a : b;
+    expect(perdedora.body.error).toEqual({
+      codigo: 'CONFLICTO',
+      mensaje:
+        'La empresa debe tener al menos un admin activo. Nombra a otro admin antes de quitar este.',
+    });
     const admins = await bd.usuario.count({
       where: {
-        empresa_id: e.arequipa,
+        empresa_id: empresa.id,
         estado: 'activo',
         roles: { some: { rol: { clave: 'admin_empresa' } } },
       },
