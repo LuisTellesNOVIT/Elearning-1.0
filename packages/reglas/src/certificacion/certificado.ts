@@ -176,6 +176,10 @@ export const ETIQUETA_ESTADO_CERTIFICADO: Readonly<Record<EstadoCertificado, str
 export const MENSAJES_CERTIFICADO = {
   /** P-97 (#195), punto 6: GET /certificados/{id}/pdf de un revocado → 409 CONFLICTO. */
   revocado: 'El certificado fue revocado.',
+  /** RN-CER-01, P-98 (#196): reenvío a un trabajador sin correo ni WhatsApp → 409 CONFLICTO. */
+  sinCanal: 'El trabajador no tiene correo ni WhatsApp registrado.',
+  /** RN-CER-06, P-97 (#195): revocar sin motivo → 422 VALIDACION. */
+  motivoRevocacion: 'Escribe el motivo de la revocación.',
 } as const;
 
 /** P-97 (#195), punto 6: un certificado revocado no se descarga. */
@@ -238,4 +242,63 @@ export function textoHashVerificacion(d: {
 export function siguienteCorridaDiaria(desde: Date): Date {
   const hoy = Date.UTC(desde.getUTCFullYear(), desde.getUTCMonth(), desde.getUTCDate(), 5, 5);
   return new Date(hoy > desde.getTime() ? hoy : hoy + DIA_MS);
+}
+
+// ── Certificados del admin (HU-A09 #73; P-97 #195, P-98 #196) ─────────────────
+
+/** GET /certificados: 50 por página (P-98, punto 1). */
+export const POR_PAGINA_CERTIFICADOS = 50;
+
+/** POST /certificados/{id}/reenviar: más de 3 reenvíos del mismo certificado en un día → 429 (P-98). */
+export const MAX_REENVIOS_POR_DIA = 3;
+
+/** Largo del motivo de la revocación (RN-CER-06). */
+export const MOTIVO_REVOCACION_MIN = 10;
+export const MOTIVO_REVOCACION_MAX = 500;
+
+/**
+ * RN-CER-06: el motivo de la revocación es obligatorio, de 10 a 500 caracteres (sin contar los
+ * espacios de los extremos). La especificación da un solo mensaje: «Escribe el motivo de la
+ * revocación.» (422 VALIDACION), que se usa también si el motivo es muy corto o muy largo.
+ */
+export function validarMotivoRevocacion(motivo: unknown): Resultado<string> {
+  const limpio = typeof motivo === 'string' ? motivo.trim() : '';
+  if (limpio.length < MOTIVO_REVOCACION_MIN || limpio.length > MOTIVO_REVOCACION_MAX) {
+    return fallo({
+      regla: 'RN-CER-06',
+      codigo: 'VALIDACION',
+      mensaje: MENSAJES_CERTIFICADO.motivoRevocacion,
+    });
+  }
+  return exito(limpio);
+}
+
+/**
+ * RN-CER-06 (08 · Certificado): solo vigente y por_vencer pasan a revocado. Un vencido o un ya
+ * revocado responde 409 TRANSICION_INVALIDA.
+ */
+export const revocarCertificado = (de: EstadoCertificado): Resultado<EstadoCertificado> =>
+  transicionCertificado(de, 'revocado');
+
+/**
+ * RN-NOT-01 aplicado al reenvío (P-98): el trabajador tiene un canal si tiene un correo que no está
+ * marcado como no válido (P-104) o un celular con el consentimiento de WhatsApp (RN-NOT-05).
+ */
+export function tieneCanalDeEnvio(u: {
+  email: string | null;
+  correo_invalido_en: Date | null;
+  celular: string | null;
+  acepta_whatsapp: boolean;
+}): boolean {
+  const correo = u.email !== null && u.email.trim() !== '' && u.correo_invalido_en === null;
+  const whatsapp = u.acepta_whatsapp && u.celular !== null && u.celular.trim() !== '';
+  return correo || whatsapp;
+}
+
+/** Orden de la lista del admin (P-98): vence_en ascendente; a igual fecha, por código. */
+export function compararPorVencimiento(
+  a: { vence_en: Date; codigo: string },
+  b: { vence_en: Date; codigo: string },
+): number {
+  return a.vence_en.getTime() - b.vence_en.getTime() || a.codigo.localeCompare(b.codigo);
 }

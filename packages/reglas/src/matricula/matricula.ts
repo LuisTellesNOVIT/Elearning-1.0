@@ -175,13 +175,23 @@ export interface CursoParaMatricula {
 }
 
 /**
+ * Matrícula ya existente del trabajador en el curso. `certificado_revocado`: la matrícula aprobado
+ * cuyo certificado revocó el superadmin no cuenta como «sigue vigente» para RN-RUT-03 (RN-CER-06,
+ * P-97 #195: el admin puede matricularlo otra vez).
+ */
+export interface MatriculaExistente {
+  estado: EstadoMatricula;
+  certificado_revocado?: boolean;
+}
+
+/**
  * Reglas que comparten la autoinscripción y la matrícula por la empresa: RN-PRO-01 (una abierta por
  * curso; aprobado, vencido y cerrado conviven), RN-RUT-03 (no si ya lo aprobó y sigue vigente, salvo
  * recertificación) y RN-CUR-04 (un curso archivado no admite matrículas nuevas).
  */
 export function validarNuevaMatricula(
   curso: CursoParaMatricula,
-  existentes: readonly { estado: EstadoMatricula }[],
+  existentes: readonly MatriculaExistente[],
   origen: OrigenMatricula,
 ): Resultado<true> {
   if (existentes.some((m) => esMatriculaAbierta(m.estado))) {
@@ -191,7 +201,10 @@ export function validarNuevaMatricula(
       mensaje: MENSAJES_MATRICULA.yaMatriculado,
     });
   }
-  if (origen !== 'recertificacion' && existentes.some((m) => m.estado === 'aprobado')) {
+  if (
+    origen !== 'recertificacion' &&
+    existentes.some((m) => m.estado === 'aprobado' && m.certificado_revocado !== true)
+  ) {
     return fallo({
       regla: 'RN-RUT-03',
       codigo: 'CONFLICTO',
@@ -215,7 +228,7 @@ export function validarNuevaMatricula(
  */
 export function validarAutoinscripcion(
   curso: CursoParaMatricula,
-  existentes: readonly { estado: EstadoMatricula }[],
+  existentes: readonly MatriculaExistente[],
 ): Resultado<true> {
   const comun = validarNuevaMatricula(curso, existentes, 'autoinscripcion');
   if (!comun.ok) return comun;
@@ -284,7 +297,7 @@ export function validarCursoParaMatricular(curso: { estado: EstadoCurso }): Resu
 export function validarMatriculaPorEmpresa(
   curso: CursoParaMatricula,
   trabajador: TrabajadorParaMatricula,
-  existentes: readonly { estado: EstadoMatricula }[],
+  existentes: readonly MatriculaExistente[],
 ): Resultado<true> {
   if (trabajador.estado === 'inactivo') {
     return fallo({
