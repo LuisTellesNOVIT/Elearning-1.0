@@ -1,13 +1,14 @@
 /**
  * Pasos de cursos-y-progreso.feature (HU-T03, #63): CP-PRO-07 y CP-PRO-11 contra la API, con
  * cuentas que ingresan con el login real (#139). Cada escenario crea su Empresa Andina y sus cursos.
+ * HU-T04 (#64): CP-PRO-05 y CP-PRO-06 en la pantalla del curso, con «Dejar reseña» (RN-PRO-09).
  *
  * CP-PRO-07 matricula con POST /v1/me/matriculas (autoinscripción): POST /v1/matriculas, la matrícula
  * por la empresa, llega con HU-A03 (#67, propuesta de #160). La regla RN-PRO-01 es la misma.
  */
-import { expect } from '@playwright/test';
-import { api, type RespuestaApi, tokenDe } from '../datos-acceso.js';
-import { CLAVE_E2E, correoUnico, crearAndina, crearUsuario } from '../datos.js';
+import { expect, type Page } from '@playwright/test';
+import { api, iniciarSesionEnNavegador, type RespuestaApi, tokenDe } from '../datos-acceso.js';
+import { bd, CLAVE_E2E, correoUnico, crearAndina, crearUsuario } from '../datos.js';
 import {
   crearCategoria,
   crearCurso,
@@ -31,6 +32,7 @@ interface Estado {
   otraEmpresa: CursoE2e;
   sst: CursoE2e;
   respuestas: RespuestaApi[];
+  ventanaAbierta: boolean;
 }
 
 const leer = <K extends keyof Estado>(mundo: Mundo, clave: K): Estado[K] => {
@@ -40,10 +42,11 @@ const leer = <K extends keyof Estado>(mundo: Mundo, clave: K): Estado[K] => {
 };
 
 /** Trabajador de la empresa con correo y clave para ingresar con el login real. */
-const trabajador = (empresa: string, nombres: string, paterno: string) =>
+const trabajador = (empresa: string, nombres: string, paterno: string, puesto?: string) =>
   crearUsuario(empresa, {
     nombres,
     paterno,
+    puesto: puesto ?? null,
     email: correoUnico(nombres.toLowerCase()),
     verificado: true,
     clave: CLAVE_E2E,
@@ -206,5 +209,134 @@ Entonces(exacto('La segunda crea una matrícula nueva y conserva la cerrada'), a
   expect(filas.map((f) => [f.id === leer(mundo, 'cerrada'), f.estado])).toEqual([
     [true, 'cerrado'],
     [false, 'no_iniciado'],
+  ]);
+});
+
+// ── CP-PRO-05 y CP-PRO-06 · Reseña desde el detalle del curso (RN-PRO-09, HU-T04 #64) ─────────
+
+/** Norma (Soldador) con el curso EPP en avance 40 %, en la pantalla del curso. */
+async function cursoConAvance(page: Page, mundo: Mundo): Promise<void> {
+  const andina = await crearAndina();
+  const categoria = await crearCategoria('Seguridad');
+  mundo.empresa = andina.empresa;
+  mundo.trabajador = await trabajador(andina.empresa, 'Norma', 'Quispe', andina.puestos.soldador);
+  mundo.general = await crearCurso({
+    titulo: `Uso correcto de EPP ${categoria.nombre}`,
+    categoria: categoria.id,
+    empresa: andina.empresa,
+    lecciones: 5,
+  });
+  await crearMatricula({
+    empresa: andina.empresa,
+    usuario: leer(mundo, 'trabajador'),
+    curso: leer(mundo, 'general').id,
+    estado: 'en_curso',
+    avance: 40,
+  });
+  await iniciarSesionEnNavegador(page, leer(mundo, 'trabajador'));
+  await page.goto(`/cursos/${leer(mundo, 'general').id}`);
+  await expect(page.getByRole('heading', { name: leer(mundo, 'general').titulo })).toBeVisible();
+}
+
+const ventana = (page: Page) => page.getByRole('dialog', { name: 'Deja tu reseña' });
+
+const estrellasDe = (page: Page, n: number) =>
+  ventana(page).getByRole('radio', { name: `${n} ${n === 1 ? 'estrella' : 'estrellas'}` });
+
+/** Reseñas del curso guardadas en la base. */
+const resenasDe = (curso: string) =>
+  bd().resenaCurso.findMany({
+    where: { curso_id: curso },
+    select: { usuario_id: true, estrellas: true, comentario: true, estado: true },
+  });
+
+Dado(exacto('un curso con avance 40 %'), async ({ page, mundo }) => {
+  await cursoConAvance(page, mundo);
+});
+
+Cuando(exacto('Pulsa «Dejar reseña»'), async ({ page, mundo }) => {
+  await page.getByRole('button', { name: 'Dejar reseña' }).click();
+  await expect(ventana(page)).toBeVisible();
+  mundo.ventanaAbierta = true;
+});
+
+Cuando(exacto('Elige 4 estrellas, escribe un comentario y publica'), async ({ page }) => {
+  await estrellasDe(page, 4).check();
+  await ventana(page)
+    .getByLabel('Comentario (opcional)')
+    .fill('Muy claro y práctico. Lo aplico en obra.');
+  await ventana(page).getByRole('button', { name: 'Publicar reseña' }).click();
+  await expect(ventana(page)).toBeHidden();
+  await expect(page.getByText('¡Gracias! Tu reseña fue publicada.')).toBeVisible();
+});
+
+Entonces(exacto('Se abre la ventana de reseña'), ({ mundo }) => {
+  expect(leer(mundo, 'ventanaAbierta')).toBe(true);
+});
+
+Entonces(exacto('La reseña aparece en el curso con nombre y cargo'), async ({ page, mundo }) => {
+  const seccion = page.getByRole('region', { name: 'Reseñas y valoraciones' });
+  const resena = seccion.getByRole('listitem').filter({ hasText: 'Norma Quispe' });
+  await expect(resena).toBeVisible();
+  await expect(resena.getByText(/^Soldador · /)).toBeVisible();
+  await expect(resena.getByRole('img', { name: '4 de 5 estrellas' })).toBeVisible();
+  await expect(resena.getByText('Muy claro y práctico. Lo aplico en obra.')).toBeVisible();
+  expect(await resenasDe(leer(mundo, 'general').id)).toEqual([
+    {
+      usuario_id: leer(mundo, 'trabajador'),
+      estrellas: 4,
+      comentario: 'Muy claro y práctico. Lo aplico en obra.',
+      estado: 'publicada',
+    },
+  ]);
+});
+
+Entonces(exacto('Un segundo intento edita la misma reseña'), async ({ page, mundo }) => {
+  await page.getByRole('button', { name: 'Editar mi reseña' }).click();
+  // La ventana trae la reseña guardada.
+  await expect(estrellasDe(page, 4)).toBeChecked();
+  await estrellasDe(page, 5).check();
+  await ventana(page).getByLabel('Comentario (opcional)').fill('Lo recomiendo a mi cuadrilla.');
+  await ventana(page).getByRole('button', { name: 'Publicar reseña' }).click();
+  await expect(page.getByText('Tu reseña se actualizó.')).toBeVisible();
+  const seccion = page.getByRole('region', { name: 'Reseñas y valoraciones' });
+  await expect(seccion.getByRole('listitem').filter({ hasText: 'Norma Quispe' })).toHaveCount(1);
+  await expect(seccion.getByText('Lo recomiendo a mi cuadrilla.')).toBeVisible();
+  expect(await resenasDe(leer(mundo, 'general').id)).toEqual([
+    {
+      usuario_id: leer(mundo, 'trabajador'),
+      estrellas: 5,
+      comentario: 'Lo recomiendo a mi cuadrilla.',
+      estado: 'publicada',
+    },
+  ]);
+});
+
+Dado(exacto('la ventana de reseña abierta'), async ({ page, mundo }) => {
+  await cursoConAvance(page, mundo);
+  await page.getByRole('button', { name: 'Dejar reseña' }).click();
+  await expect(ventana(page)).toBeVisible();
+});
+
+Cuando(exacto('Pulsa «Publicar reseña» sin elegir estrellas'), async ({ page }) => {
+  await ventana(page).getByLabel('Comentario (opcional)').fill('Sin estrellas.');
+  await ventana(page).getByRole('button', { name: 'Publicar reseña' }).click();
+});
+
+Entonces(exacto('Muestra «Elige de 1 a 5 estrellas.»'), async ({ page, mundo }) => {
+  await expect(ventana(page).getByText('Elige de 1 a 5 estrellas.')).toBeVisible();
+  await expect(ventana(page).getByRole('group', { name: 'Calificación' })).toHaveAttribute(
+    'aria-invalid',
+    'true',
+  );
+  expect(await resenasDe(leer(mundo, 'general').id)).toEqual([]);
+  // La API aplica la misma regla (RN-PRO-09): 422 con el mismo mensaje.
+  const r = await api('PUT', `/cursos/${leer(mundo, 'general').id}/resena`, {
+    token: await tokenDe(leer(mundo, 'trabajador')),
+    cuerpo: { comentario: 'Sin estrellas.' },
+  });
+  expect(r.estado).toBe(422);
+  expect((r.cuerpo.error as { fields?: unknown }).fields).toEqual([
+    expect.objectContaining({ campo: 'estrellas', mensaje: 'Elige de 1 a 5 estrellas.' }),
   ]);
 });

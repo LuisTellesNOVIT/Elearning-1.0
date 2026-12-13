@@ -1,6 +1,7 @@
 /**
  * Cliente de la API de cursos y matrícula del trabajador (HU-T03, #63): catálogo (GET /cursos),
  * detalle (GET /cursos/{id}), Mis cursos (GET /me/matriculas) y autoinscripción (POST /me/matriculas).
+ * HU-T04 (#64): reseñas del curso (GET /cursos/{id}/resenas y PUT /cursos/{id}/resena).
  */
 import { llamarApi, type Respuesta, tokenVigente } from './sesion';
 
@@ -56,13 +57,51 @@ export interface CursoCatalogo {
   bloqueo: { bloqueado: boolean; mensaje: string | null };
 }
 
+export type ProgresoLeccion = 'pendiente' | 'en_curso' | 'completada';
+
+export interface MiResena {
+  estrellas: number;
+  comentario: string | null;
+  estado: 'publicada' | 'oculta';
+  actualizado_en: string;
+}
+
 export interface CursoDetalle extends CursoCatalogo {
   modulos: {
     id: string;
     titulo: string;
     orden: number;
-    lecciones: { id: string; titulo: string; tipo: string; orden: number; duracion_min: number }[];
+    lecciones: {
+      id: string;
+      titulo: string;
+      tipo: string;
+      orden: number;
+      duracion_min: number;
+      mi_progreso: ProgresoLeccion | null;
+    }[];
   }[];
+  continuar_leccion_id: string | null;
+  puede_resenar: boolean;
+  mi_resena: MiResena | null;
+}
+
+export interface Resena {
+  id: string;
+  estrellas: number;
+  comentario: string | null;
+  autor: { nombre: string; cargo: string | null };
+  propia: boolean;
+  creado_en: string;
+  actualizado_en: string;
+}
+
+export interface ListaResenas {
+  datos: Resena[];
+  total: number;
+  page: number;
+  por_pagina: number;
+  promedio: number | null;
+  distribucion: { estrellas: number; cantidad: number }[];
 }
 
 const SIN_SESION = {
@@ -92,6 +131,25 @@ export function catalogo(filtro: { q?: string; categoria_id?: string } = {}) {
 
 export const detalleCurso = (id: string) =>
   conToken<CursoDetalle>(`/cursos/${encodeURIComponent(id)}`);
+
+export const resenasCurso = (id: string, page = 1) =>
+  conToken<ListaResenas>(`/cursos/${encodeURIComponent(id)}/resenas?page=${page}&por_pagina=10`);
+
+export const guardarResena = (id: string, datos: { estrellas: number; comentario: string }) =>
+  conToken<MiResena & { id: string; creada: boolean }>(`/cursos/${encodeURIComponent(id)}/resena`, {
+    metodo: 'PUT',
+    cuerpo: datos,
+  });
+
+/** Página de la lección (reproductor de HU-T05, #65). */
+export const rutaLeccion = (cursoId: string, leccionId: string) =>
+  `/cursos/${encodeURIComponent(cursoId)}/lecciones/${encodeURIComponent(leccionId)}`;
+
+/** Promedio con un decimal, como en es-PE: «4.5». */
+export const promedioTexto = (promedio: number) =>
+  new Intl.NumberFormat('es-PE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(
+    promedio,
+  );
 
 export const misMatriculas = () =>
   conToken<{ datos: MiMatricula[]; total: number }>('/me/matriculas');
