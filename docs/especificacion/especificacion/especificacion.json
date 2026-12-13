@@ -411,7 +411,7 @@
        "tipo": "VARCHAR(120)",
        "llave": "UQ",
        "nulo": "S",
-       "notas": "Minúscula; opcional para operarios (ingresan con documento) (RN-USR-03). Índice único parcial (empresa_id, email) NULLS NOT DISTINCT WHERE pin_hash IS NULL AND email IS NOT NULL: entre las cuentas que ingresan con correo y contraseña el correo es único dentro de cada empresa y también entre las cuentas sin empresa (decisión #116). Las cuentas autoactivadas con DNI + PIN, aunque luego reciban el rol supervisor o admin_empresa, quedan fuera del índice (decisiones #5 y #110). Un mismo correo puede estar como máximo en 2 cuentas en total, con contraseña o con PIN; ese límite lo controla la API (RN-ACT-05, decisión #117)."
+       "notas": "Minúscula; opcional para operarios (ingresan con documento) (RN-USR-03). Índice: `UNIQUE (empresa_id, email) NULLS NOT DISTINCT WHERE pin_hash IS NULL AND email IS NOT NULL`. Entre las cuentas que ingresan con correo y contraseña el correo es único dentro de cada empresa y, por NULLS NOT DISTINCT, también entre las cuentas sin empresa (superadmin y admin_aseguradora) (decisión #116). La condición email IS NOT NULL es necesaria porque NULLS NOT DISTINCT también trataría como iguales los correos nulos: sin ella, una empresa no podría tener más de una cuenta con contraseña y sin correo. Las cuentas autoactivadas con DNI + PIN, aunque luego reciban el rol supervisor o admin_empresa, quedan fuera del índice (decisiones #5 y #110). Un mismo correo puede estar como máximo en 2 cuentas en total, con contraseña o con PIN; ese límite lo controla la API (RN-ACT-05, decisión #117)."
       },
       {
        "campo": "celular",
