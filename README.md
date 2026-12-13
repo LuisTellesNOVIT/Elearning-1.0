@@ -263,7 +263,7 @@ Para repetirla en local:
 pnpm install --frozen-lockfile
 pnpm format:check && pnpm lint && pnpm typecheck && pnpm test
 CI=1 pnpm e2e        # compila antes; necesita libres los puertos 3000 y 4000
-DATABASE_URL_PRUEBAS=<URL de una rama de pruebas en Neon> pnpm test:integracion
+DATABASE_URL_PRUEBAS=<URL de una rama de pruebas en Neon> pnpm test:integracion  # packages/db y apps/api, con las migraciones aplicadas
 ```
 
 Con `CI=1` la e2e exige todos los casos, como en GitHub. La diferencia es el navegador: en local se
