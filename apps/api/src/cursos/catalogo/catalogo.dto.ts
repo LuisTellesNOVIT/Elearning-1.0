@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsIn, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
 import { CategoriaRespuesta, MatriculaResumenRespuesta } from '../../matricula/matricula.dto.js';
+import { ResenaPropiaRespuesta } from '../../resenas/resenas.dto.js';
 
 export const ESTADOS_CURSO = ['borrador', 'publicado', 'archivado'] as const;
 export type EstadoCursoFiltro = (typeof ESTADOS_CURSO)[number];
@@ -96,6 +97,15 @@ export class LeccionTemarioRespuesta {
   tipo: string;
   @ApiProperty() orden: number;
   @ApiProperty({ description: 'Minutos.' }) duracion_min: number;
+
+  @ApiProperty({
+    enum: ['pendiente', 'en_curso', 'completada'],
+    nullable: true,
+    type: String,
+    description:
+      'Mi avance en la lección; «Completada» en el temario (decisión #18). null sin matrícula.',
+  })
+  mi_progreso: string | null;
 }
 
 export class ModuloTemarioRespuesta {
@@ -107,4 +117,26 @@ export class ModuloTemarioRespuesta {
 
 export class CursoDetalleRespuesta extends CursoCatalogoRespuesta {
   @ApiProperty({ type: [ModuloTemarioRespuesta] }) modulos: ModuloTemarioRespuesta[];
+
+  @ApiProperty({
+    format: 'uuid',
+    nullable: true,
+    type: String,
+    description:
+      '«Continuar curso»: la primera lección no completada en el orden del temario (supuesto 3 de #163); con todas completadas, la primera. null sin matrícula o sin lecciones.',
+  })
+  continuar_leccion_id: string | null;
+
+  @ApiProperty({
+    description:
+      '«Dejar reseña»: rol trabajador con una matrícula no cerrada y avance mayor que 0 % (RN-PRO-09).',
+  })
+  puede_resenar: boolean;
+
+  @ApiProperty({
+    type: ResenaPropiaRespuesta,
+    nullable: true,
+    description: 'Mi reseña del curso, para editarla (RN-PRO-09).',
+  })
+  mi_resena: ResenaPropiaRespuesta | null;
 }

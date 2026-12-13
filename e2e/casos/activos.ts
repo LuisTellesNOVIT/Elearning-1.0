@@ -51,6 +51,10 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-PRO-07',
   'CP-PRO-11',
   'CP-SEG-22',
+  // HU-T04 · Detalle del curso y reseña (#64). CP-CUR-13 y CP-PRO-17 están propuestos (#163):
+  // se prueban en pruebas/detalle-curso.spec.ts hasta que NOVIT los apruebe y lleguen al .feature.
+  'CP-PRO-05',
+  'CP-PRO-06',
   // HU-A05 · Evaluación final (configurar) (#69). CP-EVA-13 espera a HU-T06 (#66): su copia de la
   // nota mínima ya tiene pasos, pero «obtienen 15.0» y «aprueba» necesitan la calificación.
   'CP-EVA-09',
