@@ -22,9 +22,22 @@ const raiz = path.resolve(api, '../..');
 const salida = path.join(api, 'salida-vercel');
 const entrada = path.join(api, 'dist/main.js');
 
+/**
+ * Paquetes del workspace (packages/*) → dónde quedan en la salida. Vercel no acepta enlaces a
+ * carpetas fuera de node_modules, así que cada paquete se copia en el lugar de su enlace
+ * (p. ej. packages/db → node_modules/@novit/db).
+ */
+const paquetesWorkspace = new Map();
+
 /** Ruta dentro de la salida para una ruta relativa a la raíz del repositorio. */
 function destino(relativa) {
   if (relativa.startsWith('..')) throw new Error(`Archivo fuera del repositorio: ${relativa}`);
+  for (const [paquete, lugar] of paquetesWorkspace) {
+    if (relativa === paquete) return lugar;
+    if (relativa.startsWith(paquete + path.sep)) {
+      return path.join(lugar, relativa.slice(paquete.length + 1));
+    }
+  }
   const partes = relativa.split(path.sep);
   if (partes[0] === 'apps' && partes[1] === 'api' && partes[2] === 'dist') {
     return path.join(salida, ...partes.slice(3));
@@ -52,15 +65,28 @@ const swaggerUi = await realpath(
 await rm(salida, { recursive: true, force: true });
 await mkdir(salida, { recursive: true });
 
+const lista = [...fileList].sort();
+for (const relativa of lista) {
+  const origen = path.join(raiz, relativa);
+  if (!(await lstat(origen)).isSymbolicLink()) continue;
+  const real = path.relative(raiz, await realpath(origen));
+  if (real.split(path.sep)[0] === 'packages' && !paquetesWorkspace.has(real)) {
+    paquetesWorkspace.set(real, destino(relativa));
+  }
+}
+
 let archivos = 0;
-for (const relativa of [...fileList].sort()) {
-  if (relativa === path.join('apps', 'api', 'package.json')) continue;
+for (const relativa of lista) {
+  // El package.json de apps/api se reemplaza abajo; vercel.json no es parte de la función.
+  if (relativa === path.join('apps', 'api', 'package.json') || relativa === 'vercel.json') continue;
   const origen = path.join(raiz, relativa);
   const final = destino(relativa);
   const info = await lstat(origen);
   await mkdir(path.dirname(final), { recursive: true });
   if (info.isSymbolicLink()) {
     const real = path.relative(raiz, await realpath(origen));
+    // El enlace que ocupa el lugar del paquete del workspace no se crea: ahí van sus archivos.
+    if (destino(real) === final) continue;
     await rm(final, { recursive: true, force: true });
     await symlink(path.relative(path.dirname(final), destino(real)), final);
   } else if (info.isFile()) {
