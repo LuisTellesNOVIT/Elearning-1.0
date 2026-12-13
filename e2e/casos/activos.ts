@@ -123,7 +123,6 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-CAL-10',
   'CP-EVA-05',
   // HU-T08 · Certificados (trabajador) (#70). CP-CER-11 a 14 los aprobó NOVIT en P-108 (#206).
-  // CP-CER-06 (revocar) es de la consola del superadmin.
   'CP-EVA-02',
   'CP-CUR-10',
   'CP-CER-01',
@@ -139,6 +138,12 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-CER-12',
   'CP-CER-13',
   'CP-CER-14',
+  // HU-A09 · Certificados (admin) (#73). CP-CER-15 a 17 los aprobó NOVIT en P-108 (#206). En la
+  // etapa 2 el superadmin revoca (CP-CER-06) por la API; su pantalla llega con HU-S01 (P-98 #196).
+  'CP-CER-06',
+  'CP-CER-15',
+  'CP-CER-16',
+  'CP-CER-17',
   // HU-S04 · Integraciones de la plataforma (#75). Pendientes: CP-INT-05, CP-INT-10 y CP-NOT-04,
   // 05, 06, 08 y 09 (en la etapa 2 ninguna acción genera todavía un aviso; los cubren las pruebas
   // de integración de la API, apps/api/test/integraciones.integracion.test.ts) y CP-INT-09 (leads,
