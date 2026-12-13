@@ -779,7 +779,7 @@ describe('HU-A10 · Reportes (#74)', () => {
     const resumen = await app
       .get(ProgramadosService)
       .barrer(new Date(p.proxima_ejecucion), [otra.andina]);
-    expect(resumen).toEqual({ ejecuciones: [], omitidas: 1 });
+    expect(resumen).toEqual({ ejecuciones: [], omitidas: 1, sin_encolar: 0 });
     await colas.esperarVacia();
     expect(correo.enviados.length).toBe(enviados);
     const corrida = await bd.ejecucionReporte.findFirstOrThrow({ where: { reporte_id: p.id } });

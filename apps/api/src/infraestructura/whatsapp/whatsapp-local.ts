@@ -45,9 +45,29 @@ export class WhatsappLocal implements ServicioWhatsapp {
     this.exigirCredenciales(c);
     const id = `wamid.local.${randomUUID()}`;
     await mkdir(this.directorio, { recursive: true });
+    // El documento queda con su nombre, tipo y tamaño; su contenido no se copia al JSON.
+    const { documento, ...resto } = m;
     await writeFile(
       join(this.directorio, `${id}.json`),
-      JSON.stringify({ id, fecha: new Date().toISOString(), numeroId: c.numeroId, ...m }, null, 2),
+      JSON.stringify(
+        {
+          id,
+          fecha: new Date().toISOString(),
+          numeroId: c.numeroId,
+          ...resto,
+          ...(documento === undefined
+            ? {}
+            : {
+                documento: {
+                  nombre: documento.nombre,
+                  tipoContenido: documento.tipoContenido,
+                  bytes: documento.contenido.length,
+                },
+              }),
+        },
+        null,
+        2,
+      ),
     );
     this.enviados.push({ id, ...m });
     this.logger.log(`WhatsApp local guardado sin enviar (id=${id})`);

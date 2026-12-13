@@ -178,7 +178,8 @@ export const PLANTILLAS: readonly PlantillaSemilla[] = [
     clave: 'reporte_programado_whatsapp',
     canal: 'whatsapp',
     asunto: null,
-    cuerpo: 'Reporte de avance de {{empresa}} · {{periodo}}: {{enlace}}',
+    // Cabecera de documento en Meta con el PDF o el Excel (RN-REP-02, T-28 #243).
+    cuerpo: 'Reporte de avance de {{empresa}} · {{periodo}}. Va adjunto como documento.',
     activa: false,
   },
 ];

@@ -1,5 +1,6 @@
 import {
   type CredencialesWhatsapp,
+  type DocumentoWhatsapp,
   ErrorProveedorWhatsapp,
   type EstadoNumeroWhatsapp,
   type MensajePlantillaWhatsapp,
@@ -13,6 +14,8 @@ export const VERSION_GRAPH = 'v23.0';
 /**
  * WhatsApp con la Cloud API de Meta, escrito contra su referencia oficial:
  * - POST https://graph.facebook.com/{versión}/{phone_number_id}/messages con una plantilla.
+ * - POST https://graph.facebook.com/{versión}/{phone_number_id}/media para subir el documento de la
+ *   cabecera (RN-REP-02, T-28 #243); la plantilla lo lleva con el id que devuelve Meta.
  * - GET https://graph.facebook.com/{versión}/{phone_number_id}?fields=… para el estado del número.
  *
  * NO PROBADO CONTRA EL SERVICIO REAL: NOVIT aún no verifica el número ni aprueba las plantillas
@@ -40,7 +43,8 @@ export class WhatsappMeta implements ServicioWhatsapp {
         ...init,
         headers: {
           Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
+          // Con FormData, fetch pone el multipart con su separador.
+          ...(init.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
           ...(init.headers as Record<string, string> | undefined),
         },
       });
@@ -64,6 +68,22 @@ export class WhatsappMeta implements ServicioWhatsapp {
     m: MensajePlantillaWhatsapp,
   ): Promise<{ id: string }> {
     validarMensajeWhatsapp(m);
+    const documento = m.documento === undefined ? null : await this.subir(c, m.documento);
+    const componentes = [
+      ...(documento === null
+        ? []
+        : [
+            {
+              type: 'header',
+              parameters: [
+                { type: 'document', document: { id: documento, filename: m.documento?.nombre } },
+              ],
+            },
+          ]),
+      ...(m.parametros.length > 0
+        ? [{ type: 'body', parameters: m.parametros.map((text) => ({ type: 'text', text })) }]
+        : []),
+    ];
     const cuerpo = (await this.llamar(
       this.url(c.numeroId, '/messages'),
       {
@@ -75,16 +95,7 @@ export class WhatsappMeta implements ServicioWhatsapp {
           template: {
             name: m.plantilla,
             language: { code: m.idioma },
-            ...(m.parametros.length > 0
-              ? {
-                  components: [
-                    {
-                      type: 'body',
-                      parameters: m.parametros.map((text) => ({ type: 'text', text })),
-                    },
-                  ],
-                }
-              : {}),
+            ...(componentes.length > 0 ? { components: componentes } : {}),
           },
         }),
       },
@@ -93,6 +104,25 @@ export class WhatsappMeta implements ServicioWhatsapp {
     const id = cuerpo.messages?.[0]?.id;
     if (typeof id !== 'string') throw new Error('Meta respondió sin id de mensaje.');
     return { id };
+  }
+
+  /** Sube el documento a Meta y devuelve su id de medio. */
+  private async subir(c: CredencialesWhatsapp, d: DocumentoWhatsapp): Promise<string> {
+    const formulario = new FormData();
+    formulario.append('messaging_product', 'whatsapp');
+    formulario.append('type', d.tipoContenido);
+    formulario.append(
+      'file',
+      new Blob([new Uint8Array(d.contenido)], { type: d.tipoContenido }),
+      d.nombre,
+    );
+    const cuerpo = (await this.llamar(
+      this.url(c.numeroId, '/media'),
+      { method: 'POST', body: formulario },
+      c.token,
+    )) as { id?: unknown };
+    if (typeof cuerpo.id !== 'string') throw new Error('Meta respondió sin id del documento.');
+    return cuerpo.id;
   }
 
   async consultarNumero(c: CredencialesWhatsapp): Promise<EstadoNumeroWhatsapp> {

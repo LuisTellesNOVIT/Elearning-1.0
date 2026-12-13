@@ -793,7 +793,7 @@ describe('RN-NOT-01, RN-NOT-04 y P-105 · CP-NOT-04, CP-NOT-09 y CP-INT-05: What
     });
   });
 
-  it('HU-A10 (#74): el reporte programado por WhatsApp sale con su plantilla aprobada y el enlace a Reportes', async () => {
+  it('HU-A10 (#74): el reporte programado por WhatsApp sale con su plantilla aprobada, sin el enlace a Reportes (T-28 #243: el archivo va como documento)', async () => {
     // Lo que hace ProgramadosService.enviarPorWhatsapp con cada destinatario que aceptó WhatsApp.
     await conectarWhatsapp();
     await aprobarPlantilla('reporte_programado_whatsapp', true);
@@ -814,11 +814,7 @@ describe('RN-NOT-01, RN-NOT-04 y P-105 · CP-NOT-04, CP-NOT-09 y CP-INT-05: What
     await cola.entregarDe(r.envio_id ?? '');
     expect(whatsapp.interno.enviados.at(-1)).toMatchObject({
       plantilla: 'novit_reporte_programado_whatsapp',
-      parametros: [
-        'Empresa Andina S.A.C.',
-        'noviembre 2026',
-        'https://escuela.prueba.pe/admin/reportes',
-      ],
+      parametros: ['Empresa Andina S.A.C.', 'noviembre 2026'],
     });
   });
 
