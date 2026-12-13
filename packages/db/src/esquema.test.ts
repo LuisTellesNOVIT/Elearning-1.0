@@ -3,15 +3,16 @@ import {
   corregirValor,
   ENUMS_CORREGIDOS,
   ENUMS_PENDIENTES_DE_MIGRACION,
+  ENUMS_PROPUESTOS_PENDIENTES,
   enumsDelDocumento,
   esquemaPrisma,
   TABLAS_MIGRADAS,
   tablasDelModelo,
 } from './pruebas/especificacion.js';
 
-// Conformidad del esquema Prisma con 03-modelo-de-datos.md y 05-enums-y-catalogos.md (#51, #164).
-// Si la especificación cambia una tabla de las etapas 0 o 1, esta prueba falla hasta que el esquema
-// y una migración nueva la sigan.
+// Conformidad del esquema Prisma con 03-modelo-de-datos.md y 05-enums-y-catalogos.md (#51, #164,
+// #192). Si la especificación cambia una tabla de las etapas 0, 1 o 2, esta prueba falla hasta que el
+// esquema y una migración nueva la sigan.
 
 const modelo = tablasDelModelo();
 const documento = enumsDelDocumento();
@@ -21,13 +22,18 @@ const esquema = esquemaPrisma();
 const CAMPOS_ADICIONALES: Readonly<Record<string, readonly string[]>> = {
   // «Logo a color; también logo_blanco_url» (notas de aseguradora.logo_url).
   aseguradora: ['logo_blanco_url'],
+  // DF §9: «Todas las tablas de negocio llevan empresa_id». 03 no lo trae en certificado; es copia de
+  // la matrícula (FK compuesta) y evita que la RLS dependa de un join (#192).
+  certificado: ['empresa_id'],
+  // Propuesta de P-104 (#202), aplicada por #192 mientras NOVIT responde (RN-NOT-03).
+  usuario: ['correo_invalido_en'],
 };
 
 /** rol_permiso tiene PK compuesta (rol_id, permiso_id) y no lleva id. */
 const SIN_ID = new Set(['rol_permiso']);
 
-describe('Esquema de las etapas 0 y 1 frente a 03-modelo-de-datos.md (#51, #164)', () => {
-  it('el esquema tiene exactamente las tablas de las etapas 0 y 1', () => {
+describe('Esquema de las etapas 0, 1 y 2 frente a 03-modelo-de-datos.md (#51, #164, #192)', () => {
+  it('el esquema tiene exactamente las tablas de las etapas 0, 1 y 2', () => {
     expect([...esquema.tablas.keys()].sort()).toEqual([...TABLAS_MIGRADAS].sort());
   });
 
@@ -72,9 +78,14 @@ describe('Enums frente a 05-enums-y-catalogos.md (#51)', () => {
       expect(delDocumento, `${nombre} no está en 05-enums-y-catalogos.md`).toBeDefined();
       // Solo se descuentan los valores que llegan con una migración posterior (decisión #111).
       const pendientes = ENUMS_PENDIENTES_DE_MIGRACION[nombre] ?? [];
-      expect(valores, nombre).toEqual(
-        (delDocumento ?? []).map(corregirValor).filter((v) => !pendientes.includes(v)),
+      // Y se suman, al final, los propuestos que la etapa 2 aplica antes que el documento (#192).
+      const propuestos = (ENUMS_PROPUESTOS_PENDIENTES[nombre] ?? []).filter(
+        (v) => !(delDocumento ?? []).map(corregirValor).includes(v),
       );
+      expect(valores, nombre).toEqual([
+        ...(delDocumento ?? []).map(corregirValor).filter((v) => !pendientes.includes(v)),
+        ...propuestos,
+      ]);
     }
   });
 

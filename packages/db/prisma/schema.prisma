@@ -10,6 +10,9 @@
 //   y SSO (4.14) y auditoría (4.15).
 // - `20261215000000_etapa_1_aprender` (#164): catálogo y contenido (4.2), matrícula y progreso (4.4) y
 //   banco de preguntas y evaluación (4.5), con su RLS y la FK aseguradora.curso_base_id.
+// - `20261217000000_etapa_2_certificar` (#192): calificaciones y certificación (4.6), notificaciones
+//   (4.10, sin automatizacion) y reportes (4.11), con su RLS, la verificación pública de certificados
+//   y el único de integracion por (tipo, aseguradora_id) de la decisión #133 (#152).
 //
 // Lo que Prisma no expresa va como SQL en la migración y lo verifica
 // `src/esquema.integracion.test.ts`:
@@ -24,6 +27,15 @@
 //   (índice funcional con normalizar_enunciado); rangos de notas (0–20), porcentajes (0–100),
 //   estrellas (1–5) y letras (A–D) con CHECK; triggers que obligan a que la empresa de la matrícula y
 //   del banco sea la de su curso, y a que el curso base de la aseguradora sea del catálogo general.
+// - Etapa 2 (#192): integracion único (tipo, aseguradora_id) con NULLS NOT DISTINCT (decisión #133);
+//   formato del código del certificado (RN-CER-03, decisión #27), del hash y rangos con CHECK; FK
+//   compuesta del certificado a su matrícula (empresa, trabajador y curso de la matrícula); trigger
+//   que obliga a que la matrícula de una recertificación sea del mismo trabajador y curso, con origen
+//   recertificacion; y la función verificar_certificado (SECURITY DEFINER) de GET /verificar/{codigo}.
+//
+// Campos y valores que la especificación aún no trae (lista en `src/pruebas/especificacion.ts`):
+// certificado.empresa_id (DF §9, #192), usuario.correo_invalido_en y envio_estado.cancelado (P-104,
+// #202) y exportacion_tipo.reporte_avance_xlsx (P-101, #199).
 //
 // Enums corregidos (#51): resena_estado, scorm_version e inclusion_estado; sus valores están fijados
 // en ENUMS_CORREGIDOS (`src/pruebas/especificacion.ts`).
@@ -33,8 +45,9 @@
 //
 // Row Level Security (#52): la migración `20261213010000_rls_alcance` crea el rol `novit_app`, las
 // políticas por empresa y aseguradora de todas las tablas y el trigger que anula los tokens
-// pendientes al cambiar usuario.empresa_id. La de la etapa 1 agrega las políticas de sus tablas.
-// Lo cubre `src/rls.integracion.test.ts` (y `src/rls-etapa-1.integracion.test.ts`).
+// pendientes al cambiar usuario.empresa_id. Las de las etapas 1 y 2 agregan las políticas de sus
+// tablas. Lo cubren `src/rls.integracion.test.ts`, `src/rls-etapa-1.integracion.test.ts` y
+// `src/rls-etapa-2.integracion.test.ts`.
 
 generator client {
   provider            = "prisma-client"
@@ -241,6 +254,10 @@ model Empresa {
   recursos       Recurso[]
   bancos         BancoPreguntas[]
   matriculas     Matricula[]
+  certificados   Certificado[]
+  exportaciones  Exportacion[]
+  envios_mensaje EnvioMensaje[]
+  reportes       ReporteProgramado[]
 
   @@index([aseguradora_id])
   @@index([nro_poliza_sctr])
@@ -323,6 +340,9 @@ model Usuario {
   celular                   String?       @db.VarChar(15)
   /// RN-ACT-06
   correo_verificado_en      DateTime?     @db.Timestamptz(6)
+  /// RN-NOT-03 (propuesta de P-104, #202): rebote permanente. Mientras tenga valor no se le envían
+  /// correos; se limpia al cambiar el correo.
+  correo_invalido_en        DateTime?     @db.Timestamptz(6)
   /// RN-NOT-05. Sin consentimiento por defecto.
   acepta_whatsapp           Boolean       @default(false)
   fecha_aceptacion_whatsapp DateTime?     @db.Timestamptz(6)
@@ -369,6 +389,11 @@ model Usuario {
   notas_personales     NotaPersonal[]
   resenas              ResenaCurso[]
   importaciones_banco  ImportacionBanco[]
+  certificados         Certificado[]
+  exportaciones        Exportacion[]
+  notificaciones       Notificacion[]
+  envios_mensaje       EnvioMensaje[]
+  envios_por_empresa   EnvioMensaje[]         @relation("EnvioUsuarioDeLaEmpresa")
 
   // RN-USR-01: en SQL se crea con NULLS NOT DISTINCT.
   @@unique([empresa_id, tipo_documento, nro_documento])
@@ -554,7 +579,9 @@ model TokenAcceso {
 /// La especificación marca UQ en `tipo` (una fila por tipo). Ver el PR de #51.
 model Integracion {
   id                String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tipo              IntegracionTipo   @unique
+  /// Decisión #133 (#152): único (tipo, aseguradora_id) con NULLS NOT DISTINCT en SQL: una sola fila
+  /// de plataforma por tipo (aseguradora_id nulo) y una de Emifast por aseguradora.
+  tipo              IntegracionTipo
   aseguradora_id    String?           @db.Uuid
   activa            Boolean
   /// Parámetros no secretos.
@@ -570,6 +597,7 @@ model Integracion {
   aseguradora Aseguradora?       @relation(fields: [aseguradora_id], references: [id], onDelete: Restrict)
   flujos      IntegracionFlujo[]
 
+  @@unique([tipo, aseguradora_id])
   @@index([aseguradora_id])
   @@map("integracion")
 }
@@ -843,6 +871,7 @@ model Curso {
   banco                 BancoPreguntas?
   evaluacion            Evaluacion?
   aseguradoras_con_base Aseguradora[]   @relation("CursoBaseDeAseguradora")
+  certificados          Certificado[]
 
   @@unique([codigo], map: "curso_codigo_key", where: raw("empresa_id IS NULL"))
   @@unique([empresa_id, codigo])
@@ -1016,13 +1045,19 @@ model Matricula {
   usuario Usuario @relation(fields: [usuario_id, empresa_id], references: [id, empresa_id], onDelete: Restrict, onUpdate: Restrict, map: "matricula_usuario_id_empresa_id_fkey")
   curso   Curso   @relation(fields: [curso_id], references: [id], onDelete: Restrict)
 
-  progresos   ProgresoLeccion[]
-  ejecuciones ScormEjecucion[]
-  intentos    Intento[]
+  progresos       ProgresoLeccion[]
+  ejecuciones     ScormEjecucion[]
+  intentos        Intento[]
+  /// Uno por matrícula (único certificado_matricula_id_key, «UQ por emisión»).
+  certificados    Certificado[]
+  recertificacion Recertificacion?
 
   // RN-PRO-01. Es «estado IN ('no_iniciado', 'en_curso', 'completado', 'desaprobado')» escrito como lo
   // guarda PostgreSQL, para que `migrate:verificar` no vea diferencias.
   @@unique([usuario_id, curso_id], map: "matricula_usuario_id_curso_id_abierta_key", where: raw("(estado = ANY (ARRAY['no_iniciado'::matricula_estado, 'en_curso'::matricula_estado, 'completado'::matricula_estado, 'desaprobado'::matricula_estado]))"))
+  // Destino de la FK compuesta de certificado (#192): su empresa, trabajador y curso son los de la
+  // matrícula.
+  @@unique([id, empresa_id, usuario_id, curso_id])
   @@index([usuario_id, curso_id])
   @@index([empresa_id])
   @@index([curso_id])
@@ -1310,4 +1345,280 @@ model RespuestaIntento {
   @@unique([intento_id, pregunta_id])
   @@index([pregunta_id])
   @@map("respuesta_intento")
+}
+
+// ---------------------------------------------------------------------------
+// Etapa 2 · Certificar (#192): enums de 05-enums-y-catalogos.md
+// ---------------------------------------------------------------------------
+
+enum CertificadoEstado {
+  vigente
+  por_vencer
+  vencido
+  revocado
+
+  @@map("certificado_estado")
+}
+
+enum ExportacionTipo {
+  calificaciones_xlsx
+  calificaciones_csv
+  reporte_avance_pdf
+  informe_encuesta_pdf
+  /// Propuesta de P-101 (#199): Excel del reporte de avance.
+  reporte_avance_xlsx
+
+  @@map("exportacion_tipo")
+}
+
+enum TrabajoEstado {
+  pendiente
+  procesando
+  lista
+  fallida
+
+  @@map("trabajo_estado")
+}
+
+enum CanalEnvio {
+  correo
+  whatsapp
+
+  @@map("canal_envio")
+}
+
+enum EnvioEstado {
+  en_cola
+  enviado
+  entregado
+  leido
+  rebotado
+  fallido
+  /// Propuesta de P-104 (#202): en cola al desactivar la integración (RN-INT-04).
+  cancelado
+
+  @@map("envio_estado")
+}
+
+enum ReporteTipo {
+  avance
+  encuesta
+  calificaciones
+
+  @@map("reporte_tipo")
+}
+
+enum Frecuencia {
+  semanal
+  mensual
+
+  @@map("frecuencia")
+}
+
+enum FormatoReporte {
+  pdf
+  excel
+  pdf_excel
+
+  @@map("formato_reporte")
+}
+
+// ---------------------------------------------------------------------------
+// 4.6 Calificaciones y certificación
+// ---------------------------------------------------------------------------
+
+/// Constancia verificable por código y QR (RN-CER-01 a RN-CER-06).
+model Certificado {
+  id                String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// No está en 03 (DF §9: toda tabla de negocio lleva empresa_id). Copia de la matrícula: lo
+  /// garantiza la FK compuesta certificado_matricula_id_empresa_id_usuario_id_curso_id_fkey.
+  empresa_id        String            @db.Uuid
+  /// «UQ por emisión»: un certificado por matrícula.
+  matricula_id      String            @unique @db.Uuid
+  usuario_id        String            @db.Uuid
+  curso_id          String            @db.Uuid
+  /// FS-<CÓDIGO CURSO>-<AÑO>-<8 Crockford base32> (RN-CER-03, decisiones #15 y #27; CHECK en SQL).
+  codigo            String            @unique @db.VarChar(32)
+  /// 0–20.
+  nota              Decimal           @db.Decimal(4, 1)
+  emitido_en        DateTime          @db.Date
+  /// emitido_en + empresa.vigencia_certificado_meses (RN-CER-02).
+  vence_en          DateTime          @db.Date
+  estado            CertificadoEstado
+  pdf_key           String
+  /// SHA-256 en hexadecimal.
+  hash_verificacion String            @db.Char(64)
+  creado_en         DateTime          @default(now()) @db.Timestamptz(6)
+  actualizado_en    DateTime          @default(now()) @updatedAt @db.Timestamptz(6)
+
+  empresa   Empresa   @relation(fields: [empresa_id], references: [id], onDelete: Restrict)
+  usuario   Usuario   @relation(fields: [usuario_id], references: [id], onDelete: Restrict)
+  curso     Curso     @relation(fields: [curso_id], references: [id], onDelete: Restrict)
+  /// FK compuesta: empresa, trabajador y curso son los de la matrícula.
+  matricula Matricula @relation(fields: [matricula_id, empresa_id, usuario_id, curso_id], references: [id, empresa_id, usuario_id, curso_id], onDelete: Restrict, onUpdate: Restrict, map: "certificado_matricula_id_empresa_id_usuario_id_curso_id_fkey")
+
+  recertificacion Recertificacion?
+
+  @@index([empresa_id])
+  @@index([usuario_id, curso_id])
+  @@index([curso_id])
+  @@index([vence_en])
+  @@index([estado])
+  @@map("certificado")
+}
+
+/// Matrícula nueva generada al entrar en «por vencer» (RN-CER-05, decisión #25). Una por certificado
+/// (CP-CER-05: la segunda corrida del job no crea otra).
+model Recertificacion {
+  id                      String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  certificado_anterior_id String   @unique @db.Uuid
+  matricula_nueva_id      String   @unique @db.Uuid
+  generada_en             DateTime @db.Timestamptz(6)
+  creado_en               DateTime @default(now()) @db.Timestamptz(6)
+  actualizado_en          DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  certificado_anterior Certificado @relation(fields: [certificado_anterior_id], references: [id], onDelete: Restrict)
+  matricula_nueva      Matricula   @relation(fields: [matricula_nueva_id], references: [id], onDelete: Restrict)
+
+  @@map("recertificacion")
+}
+
+/// Archivo generado a pedido (RN-CER-08, RN-CER-09).
+model Exportacion {
+  id             String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  empresa_id     String          @db.Uuid
+  usuario_id     String          @db.Uuid
+  tipo           ExportacionTipo
+  /// null = todo.
+  filtros        Json?           @db.JsonB
+  estado         TrabajoEstado
+  archivo_key    String?
+  filas          Int?
+  /// +24 h.
+  expira_en      DateTime        @db.Timestamptz(6)
+  creado_en      DateTime        @default(now()) @db.Timestamptz(6)
+  actualizado_en DateTime        @default(now()) @updatedAt @db.Timestamptz(6)
+
+  empresa Empresa @relation(fields: [empresa_id], references: [id], onDelete: Restrict)
+  usuario Usuario @relation(fields: [usuario_id], references: [id], onDelete: Restrict)
+
+  @@index([empresa_id])
+  @@index([usuario_id])
+  @@map("exportacion")
+}
+
+// ---------------------------------------------------------------------------
+// 4.10 Notificaciones (automatizacion llega con HU-A08, etapa 3)
+// ---------------------------------------------------------------------------
+
+/// Texto de cada mensaje por canal. Las de WhatsApp, aprobadas por Meta (RN-NOT-04).
+model PlantillaMensaje {
+  id             String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  clave          String     @unique @db.VarChar(50)
+  canal          CanalEnvio
+  /// Solo correo (CHECK en SQL).
+  asunto         String?    @db.VarChar(150)
+  /// Variables {{nombre}}, {{curso}}…
+  cuerpo         String
+  /// Nombre aprobado en Meta.
+  meta_template  String?    @db.VarChar(80)
+  activa         Boolean
+  creado_en      DateTime   @default(now()) @db.Timestamptz(6)
+  actualizado_en DateTime   @default(now()) @updatedAt @db.Timestamptz(6)
+
+  envios EnvioMensaje[]
+
+  @@map("plantilla_mensaje")
+}
+
+/// Campana del usuario. Cada persona ve solo las suyas (RLS).
+model Notificacion {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  usuario_id     String    @db.Uuid
+  tipo           String    @db.VarChar(40)
+  titulo         String    @db.VarChar(120)
+  /// Ruta interna.
+  enlace         String?   @db.VarChar(200)
+  leida_en       DateTime? @db.Timestamptz(6)
+  creado_en      DateTime  @default(now()) @db.Timestamptz(6)
+  actualizado_en DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
+
+  usuario Usuario @relation(fields: [usuario_id], references: [id], onDelete: Restrict)
+
+  @@index([usuario_id, creado_en])
+  @@map("notificacion")
+}
+
+/// Cada correo o WhatsApp enviado, con su estado de entrega. empresa_id nulo = aviso interno.
+model EnvioMensaje {
+  id             String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  empresa_id     String?     @db.Uuid
+  usuario_id     String?     @db.Uuid
+  plantilla_id   String      @db.Uuid
+  canal          CanalEnvio
+  /// Correo o celular.
+  destino        String      @db.VarChar(120)
+  estado         EnvioEstado
+  /// Id del proveedor de correo o de Meta.
+  proveedor_id   String?     @db.VarChar(120)
+  error          String?
+  /// Máx. 3 reintentos (RN-NOT-03).
+  intentos       Int         @default(0) @db.SmallInt
+  creado_en      DateTime    @default(now()) @db.Timestamptz(6)
+  actualizado_en DateTime    @default(now()) @updatedAt @db.Timestamptz(6)
+
+  empresa         Empresa?         @relation(fields: [empresa_id], references: [id], onDelete: Restrict)
+  usuario         Usuario?         @relation(fields: [usuario_id], references: [id], onDelete: Restrict)
+  /// Si el envío tiene empresa y usuario, el usuario es de esa empresa (MATCH SIMPLE: con un nulo no
+  /// se comprueba).
+  usuario_empresa Usuario?         @relation("EnvioUsuarioDeLaEmpresa", fields: [usuario_id, empresa_id], references: [id, empresa_id], onDelete: Restrict, onUpdate: Restrict, map: "envio_mensaje_usuario_id_empresa_id_fkey")
+  plantilla       PlantillaMensaje @relation(fields: [plantilla_id], references: [id], onDelete: Restrict)
+
+  @@index([empresa_id])
+  @@index([usuario_id])
+  @@index([plantilla_id])
+  @@index([estado])
+  @@map("envio_mensaje")
+}
+
+// ---------------------------------------------------------------------------
+// 4.11 Reportes
+// ---------------------------------------------------------------------------
+
+/// Envío periódico del reporte de avance (RN-REP-02).
+model ReporteProgramado {
+  id                String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  empresa_id        String         @db.Uuid
+  tipo              ReporteTipo
+  frecuencia        Frecuencia
+  formato           FormatoReporte
+  /// Correos o celulares; al menos uno (CHECK en SQL).
+  destinatarios     String[]       @db.VarChar(120)
+  canal             CanalEnvio
+  proxima_ejecucion DateTime       @db.Timestamptz(6)
+  creado_en         DateTime       @default(now()) @db.Timestamptz(6)
+  actualizado_en    DateTime       @default(now()) @updatedAt @db.Timestamptz(6)
+
+  empresa     Empresa            @relation(fields: [empresa_id], references: [id], onDelete: Restrict)
+  ejecuciones EjecucionReporte[]
+
+  @@index([empresa_id])
+  @@index([proxima_ejecucion])
+  @@map("reporte_programado")
+}
+
+/// Cada generación de un reporte programado.
+model EjecucionReporte {
+  id             String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  reporte_id     String        @db.Uuid
+  estado         TrabajoEstado
+  archivo_key    String?
+  error          String?
+  creado_en      DateTime      @default(now()) @db.Timestamptz(6)
+  actualizado_en DateTime      @default(now()) @updatedAt @db.Timestamptz(6)
+
+  reporte ReporteProgramado @relation(fields: [reporte_id], references: [id], onDelete: Restrict)
+
+  @@index([reporte_id])
+  @@map("ejecucion_reporte")
 }

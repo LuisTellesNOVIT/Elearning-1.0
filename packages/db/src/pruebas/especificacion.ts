@@ -62,8 +62,23 @@ export const TABLAS_ETAPA_1 = [
   'respuesta_intento',
 ] as const;
 
-/** Tablas que crean las migraciones hasta hoy (etapas 0 y 1). */
-export const TABLAS_MIGRADAS = [...TABLAS_ETAPA_0, ...TABLAS_ETAPA_1] as const;
+/**
+ * Tablas de la etapa 2 · Certificar (#192): calificaciones y certificación (4.6), notificaciones
+ * (4.10, sin automatizacion, que es de HU-A08 en la etapa 3) y reportes (4.11).
+ */
+export const TABLAS_ETAPA_2 = [
+  'certificado',
+  'recertificacion',
+  'exportacion',
+  'plantilla_mensaje',
+  'notificacion',
+  'envio_mensaje',
+  'reporte_programado',
+  'ejecucion_reporte',
+] as const;
+
+/** Tablas que crean las migraciones hasta hoy (etapas 0, 1 y 2). */
+export const TABLAS_MIGRADAS = [...TABLAS_ETAPA_0, ...TABLAS_ETAPA_1, ...TABLAS_ETAPA_2] as const;
 
 /**
  * Lo que la especificación ya trae y llega con una migración posterior a la de la etapa 0. Las pruebas
@@ -73,6 +88,18 @@ export const TABLAS_MIGRADAS = [...TABLAS_ETAPA_0, ...TABLAS_ETAPA_1] as const;
 export const ENUMS_PENDIENTES_DE_MIGRACION: Readonly<Record<string, readonly string[]>> = {
   // Decisión #111: enlace del aprobado por solicitud, con una migración nueva.
   token_acceso_tipo: ['solicitud_aprobada'],
+};
+
+/**
+ * Valores que el esquema ya tiene y el documento todavía no: propuestas de preguntas funcionales que
+ * la migración de la etapa 2 aplica mientras NOVIT responde (#192). Si NOVIT elige otra cosa, se
+ * ajustan con otra migración; cuando el documento los traiga, se borra su entrada.
+ */
+export const ENUMS_PROPUESTOS_PENDIENTES: Readonly<Record<string, readonly string[]>> = {
+  // P-104 (#202): envíos en cola de una integración desactivada (RN-INT-04).
+  envio_estado: ['cancelado'],
+  // P-101 (#199): Excel del reporte de avance.
+  exportacion_tipo: ['reporte_avance_xlsx'],
 };
 
 /** Roles de la matriz de permisos (05, sección 4) que llegan con una migración posterior. */
