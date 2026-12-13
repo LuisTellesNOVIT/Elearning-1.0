@@ -855,12 +855,13 @@ describe('HU-A06 · Calificaciones (#72)', () => {
         await crearCurso(bd, { categoria, empresa, titulo: `Curso grande ${k} ${e.sufijo}` }),
       );
     }
+    const base = randomInt(10_000_000, 99_000_000);
     const usuarios = Array.from({ length: 840 }, (_, k) => ({
       id: randomUUID(),
       empresa_id: empresa,
       sede_id: sede,
       tipo_documento: 'dni' as const,
-      nro_documento: String(70_000_000 + k + randomInt(0, 9_000_000)),
+      nro_documento: String(base + k),
       nombres: 'Trabajador',
       apellido_paterno: `Número ${k}`,
       estado: 'activo' as const,
@@ -868,39 +869,45 @@ describe('HU-A06 · Calificaciones (#72)', () => {
       debe_cambiar_password: false,
     }));
     await bd.usuario.createMany({ data: usuarios });
-    await bd.matricula.createMany({
-      data: usuarios.flatMap((u) =>
-        cursos.map((c) => ({
-          empresa_id: empresa,
-          usuario_id: u.id,
-          curso_id: c.id,
-          origen: 'admin' as const,
-          estado: 'no_iniciado' as const,
-          nota_minima: 14,
-          version_curso: 1,
-        })),
-      ),
-    });
-    const antes = correo.enviados.length;
-    const r = await como(e.usuarios.adminFeSeguros).post(
-      '/calificaciones/exportaciones',
-      { tipo: 'calificaciones_xlsx', empresa_id: empresa },
-      randomUUID(),
-    );
-    expect(r.status, JSON.stringify(r.body)).toBe(202);
-    const creada = r.body as Exportacion;
-    expect(creada.filas).toBe(5040);
-    expect(creada.por_correo).toBe(true);
-    expect(creada.mensaje).toBe('Te enviaremos el archivo por correo');
-    await colas.esperarVacia();
-    const nuevos = correo.enviados.slice(antes);
-    expect(nuevos).toHaveLength(1);
-    expect(nuevos[0]?.para).toEqual([e.correo('ana.torres')]);
-    expect(nuevos[0]?.texto).toContain(`https://web.prueba.pe/exportaciones/${creada.id}`);
-    expect(nuevos[0]?.texto).toContain('vence en 24 horas');
-    const lista = await bd.exportacion.findUniqueOrThrow({ where: { id: creada.id } });
-    expect(lista.estado).toBe('lista');
-    const horas = (lista.expira_en.getTime() - lista.creado_en.getTime()) / HORA;
-    expect(Math.round(horas)).toBe(24);
+    try {
+      await bd.matricula.createMany({
+        data: usuarios.flatMap((u) =>
+          cursos.map((c) => ({
+            empresa_id: empresa,
+            usuario_id: u.id,
+            curso_id: c.id,
+            origen: 'admin' as const,
+            estado: 'no_iniciado' as const,
+            nota_minima: 14,
+            version_curso: 1,
+          })),
+        ),
+      });
+      const antes = correo.enviados.length;
+      const r = await como(e.usuarios.adminFeSeguros).post(
+        '/calificaciones/exportaciones',
+        { tipo: 'calificaciones_xlsx', empresa_id: empresa },
+        randomUUID(),
+      );
+      expect(r.status, JSON.stringify(r.body)).toBe(202);
+      const creada = r.body as Exportacion;
+      expect(creada.filas).toBe(5040);
+      expect(creada.por_correo).toBe(true);
+      expect(creada.mensaje).toBe('Te enviaremos el archivo por correo');
+      await colas.esperarVacia();
+      const nuevos = correo.enviados.slice(antes);
+      expect(nuevos).toHaveLength(1);
+      expect(nuevos[0]?.para).toEqual([e.correo('ana.torres')]);
+      expect(nuevos[0]?.texto).toContain(`https://web.prueba.pe/exportaciones/${creada.id}`);
+      expect(nuevos[0]?.texto).toContain('vence en 24 horas');
+      const lista = await bd.exportacion.findUniqueOrThrow({ where: { id: creada.id } });
+      expect(lista.estado).toBe('lista');
+      const horas = (lista.expira_en.getTime() - lista.creado_en.getTime()) / HORA;
+      expect(Math.round(horas)).toBe(24);
+    } finally {
+      // Las 5,040 filas no se quedan en la base: los consolidados de otras pruebas las leerían.
+      await bd.matricula.deleteMany({ where: { empresa_id: empresa } });
+      await bd.usuario.deleteMany({ where: { empresa_id: empresa } });
+    }
   }, 120_000);
 });

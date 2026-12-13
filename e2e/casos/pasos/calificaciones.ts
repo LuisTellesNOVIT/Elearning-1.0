@@ -475,6 +475,9 @@ Entonces(exacto('Correo con enlace que vence en 24 h'), async ({ mundo }) => {
   const texto = exigir(correo, 'el correo').texto;
   expect(texto).toMatch(/\/exportaciones\/[0-9a-f-]{36}/);
   expect(texto).toContain('vence en 24 horas');
+  // Las 5,040 filas no se quedan en la base: los consolidados de otros escenarios las leerían.
+  await bd().matricula.deleteMany({ where: { empresa_id: andina.empresa } });
+  await bd().usuario.deleteMany({ where: { empresa_id: andina.empresa, email: null } });
 });
 
 // ── CP-CAL-07 · «Desaprobado» con intentos disponibles (RN-CER-07) ────────────
