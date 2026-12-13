@@ -1,6 +1,11 @@
-import { isIP } from 'node:net';
 import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
-import { CONTEXTO_SISTEMA, type ContextoRls, type TransaccionPrisma } from '@novit/db';
+import {
+  CONTEXTO_SISTEMA,
+  type ContextoRls,
+  normalizarIp,
+  registrarAuditoria,
+  type TransaccionPrisma,
+} from '@novit/db';
 import {
   alcanceParaPermiso,
   type Canal2fa,
@@ -122,20 +127,13 @@ function rolesAsignados(cuenta: Cuenta): RolAsignado[] {
   }));
 }
 
-function ipValida(ip: string | null): string | null {
-  if (ip === null) return null;
-  const limpia = ip.startsWith('::ffff:') ? ip.slice(7) : ip;
-  return isIP(limpia) === 0 ? null : limpia;
-}
-
 /**
  * Acceso e inicio de sesión (HU-T01, #59): login con correo o documento, selector de empresa,
  * 2FA, dispositivo recordado, refresh rotativo, recuperación y cambio de contraseña.
  *
  * Los flujos públicos (login, 2FA, refresh, recuperación) consultan con el contexto del sistema
  * (CONTEXTO_SISTEMA), porque aún no hay sesión: identifican la cuenta y solo tocan sus filas.
- * La auditoría del login se escribe directo en registro_auditoria; cuando #53 (PR 124) esté en
- * main, se cambia por `registrarAuditoria`.
+ * El login se audita con `registrarAuditoria` (#53) en la misma transacción que crea la sesión.
  */
 @Injectable()
 export class AccesoService {
@@ -554,22 +552,20 @@ export class AccesoService {
       data: {
         usuario_id: cuenta.id,
         refresh_hash: sha256(refresh),
-        ip: ipValida(contexto.ip),
+        ip: normalizarIp(contexto.ip),
         user_agent: contexto.userAgent?.slice(0, 300) ?? null,
         expira_en: new Date(ahora.getTime() + LIMITES_ACCESO.refreshMs),
       },
     });
     await tx.usuario.update({ where: { id: cuenta.id }, data: { ultimo_acceso: ahora } });
-    // RN-SEG-12 y CP-SEG-01: el inicio de sesión queda auditado. Pendiente: registrarAuditoria (#53).
-    await tx.registroAuditoria.create({
-      data: {
-        empresa_id: cuenta.empresa_id,
-        usuario_id: cuenta.id,
-        accion: 'login',
-        entidad: 'usuario',
-        entidad_id: cuenta.id,
-        ip: ipValida(contexto.ip),
-      },
+    // RN-SEG-12 y CP-SEG-01: el inicio de sesión queda auditado con la sesión (#53).
+    await registrarAuditoria(tx, {
+      empresa_id: cuenta.empresa_id,
+      usuario_id: cuenta.id,
+      accion: 'login',
+      entidad: 'usuario',
+      entidad_id: cuenta.id,
+      ip: normalizarIp(contexto.ip),
     });
     return { cuerpo: this.tokensDe(cuenta, sesion.id, ahora), refresh };
   }
@@ -633,7 +629,7 @@ export class AccesoService {
           data: {
             usuario_id: cuenta.id,
             refresh_hash: sha256(refresh),
-            ip: ipValida(contexto.ip),
+            ip: normalizarIp(contexto.ip),
             user_agent: contexto.userAgent?.slice(0, 300) ?? null,
             expira_en: new Date(ahora.getTime() + LIMITES_ACCESO.refreshMs),
           },

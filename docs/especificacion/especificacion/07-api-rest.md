@@ -256,7 +256,7 @@ Emifast pide un token: POST /v1/oauth/token (client_credentials). Todas las llam
   "rubro": "mineria",
   "poliza_sctr": { "numero": "SCTR-2026-004512", "vigencia_desde": "2026-01-01", "vigencia_hasta": "2026-12-31" },
   "emifast_id": "EMP-88412",
-  "admin": { "nombres": "María", "apellido_paterno": "Fuentes", "apellido_materno": "Ríos", "email": "maria.fuentes@andina.pe", "celular": "+51987654321" },
+  "admin": { "nombres": "María", "apellido_paterno": "Fuentes", "apellido_materno": "Ríos", "email": "maria.fuentes@andina.test", "celular": "+51987654321" },
   "sedes": ["Planta Lima", "Unidad Minera Sur"]
 }
 → 200 { "empresa_id": "5b0c…", "creada": false }

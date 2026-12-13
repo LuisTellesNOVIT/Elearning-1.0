@@ -2,7 +2,7 @@
   "name": "@novit/db",
   "version": "0.0.0",
   "private": true,
-  "description": "Prisma: conexión y configuración de PostgreSQL 18. Esquema y migraciones por etapa (issue #51).",
+  "description": "Prisma: conexión y configuración de PostgreSQL 18, esquema y migraciones por etapa (issue #51) y datos semilla de Empresa Andina (issue #54).",
   "type": "module",
   "exports": {
     ".": {
@@ -19,10 +19,13 @@
     "test:integracion": "vitest run --config vitest.integracion.config.ts",
     "migrate:dev": "prisma migrate dev",
     "migrate:deploy": "prisma migrate deploy",
+    "migrate:despliegue": "node dist/despliegue/migrar-despliegue.js",
     "migrate:verificar": "prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code",
+    "semilla": "prisma generate && tsc -p tsconfig.build.json && node dist/semilla/ejecutar.js",
     "studio": "prisma studio"
   },
   "dependencies": {
+    "@node-rs/argon2": "2.2.2",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1"
   },

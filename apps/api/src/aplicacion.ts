@@ -1,9 +1,11 @@
-import type { INestApplication } from '@nestjs/common';
+import type { INestApplication, NestApplicationOptions } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, type OpenAPIObject, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module.js';
+import { CABECERA_REQUEST_ID, middlewareRequestId } from './comun/contexto-solicitud.js';
 import { FiltroErrores } from './comun/filtro-errores.js';
+import { crearRegistro } from './comun/registro.js';
 import { crearValidacionGlobal } from './comun/validacion.js';
 import { cargarConfiguracion, type Configuracion } from './configuracion/configuracion.js';
 import { VERSION_API } from './salud/salud.controller.js';
@@ -20,24 +22,44 @@ export function crearDocumentoOpenApi(app: INestApplication): OpenAPIObject {
   return SwaggerModule.createDocument(app, config);
 }
 
-/** Crea y configura la aplicación Nest (sin escuchar en un puerto). */
+/** Opciones de NestFactory: registro con request_id (JSON fuera de local). */
+export function opcionesNest(config: Configuracion): NestApplicationOptions {
+  return { logger: crearRegistro(config.APP_ENTORNO) };
+}
+
+/**
+ * Crea y configura la aplicación Nest (sin escuchar en un puerto).
+ * `main.ts` repite estos pasos con NestFactory a la vista porque Vercel solo reconoce el punto
+ * de entrada de NestJS si ese archivo importa `@nestjs/core`.
+ */
 export async function crearAplicacion(
   config: Configuracion = cargarConfiguracion(),
 ): Promise<INestApplication> {
-  const app = await NestFactory.create<NestExpressApplication>(AppModule.registrar(config), {
-    logger: config.APP_ENTORNO === 'produccion' ? ['error', 'warn', 'log'] : undefined,
-  });
+  const app = await NestFactory.create<NestExpressApplication>(
+    AppModule.registrar(config),
+    opcionesNest(config),
+  );
   configurarAplicacion(app, config);
   return app;
 }
 
-/** Configuración HTTP global: prefijo, errores, validación, CORS y OpenAPI. */
+/** Configuración HTTP global: request_id, prefijo, errores, validación, CORS y OpenAPI. */
 export function configurarAplicacion(app: NestExpressApplication, config: Configuracion): void {
   app.disable('x-powered-by');
+  // Vercel reemplaza X-Forwarded-For por la IP del cliente: se confía en ese único salto para que
+  // req.ip sea la IP real que guarda la auditoría (RN-SEG-12). Sin proxy delante, el encabezado se
+  // ignora para que nadie pueda falsear su IP.
+  if (config.VERCEL !== undefined) app.set('trust proxy', 1);
+  // Primero: todo lo que siga (validación, errores, registros) ya conoce el request_id.
+  app.use(middlewareRequestId);
   app.setGlobalPrefix(PREFIJO_API);
   app.useGlobalFilters(new FiltroErrores());
   app.useGlobalPipes(crearValidacionGlobal());
-  app.enableCors({ origin: config.WEB_ORIGEN, credentials: true });
+  app.enableCors({
+    origin: config.WEB_ORIGEN,
+    credentials: true,
+    exposedHeaders: [CABECERA_REQUEST_ID],
+  });
   app.enableShutdownHooks();
 
   // El contrato describe toda la API: en producción no se publica.

@@ -4,8 +4,9 @@
  * se pide un token nuevo con POST /auth/refresh.
  */
 
-/** URL de la API. En Vercel la API se sirve en el mismo dominio (/v1) y queda vacía. */
-export const URL_API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000';
+// La API se llama en el mismo dominio, con rutas relativas `/v1/...` (#55): en Vercel la sirve el
+// servicio «api» y en local la reenvía el rewrite de next.config.ts. Así las cookies del refresh
+// quedan en el mismo sitio y no hace falta CORS.
 
 export type Portal = 'trabajador' | 'admin' | 'consola';
 
@@ -40,9 +41,9 @@ export async function llamarApi<T>(
   opciones: { metodo?: string; cuerpo?: unknown; token?: string } = {},
 ): Promise<Respuesta<T>> {
   try {
-    const r = await fetch(`${URL_API}/v1${ruta}`, {
+    const r = await fetch(`/v1${ruta}`, {
       method: opciones.metodo ?? 'POST',
-      credentials: 'include',
+      credentials: 'same-origin',
       headers: {
         ...(opciones.cuerpo !== undefined ? { 'Content-Type': 'application/json' } : {}),
         ...(opciones.token ? { Authorization: `Bearer ${opciones.token}` } : {}),

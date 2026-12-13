@@ -7,4 +7,21 @@ export {
 } from './alcance.js';
 export type { ContextoRls, NivelRls, TransaccionPrisma } from './alcance.js';
 export { crearClientePrisma, validarUrlBaseDatos } from './conexion.js';
+export {
+  ACCION_DEPURAR_AUDITORIA,
+  type ClienteAuditoria,
+  type ClienteDepuracion,
+  depurarRegistroAuditoria,
+  type EntradaAuditoria,
+  esClaveSensible,
+  LARGO_MAXIMO_ACCION,
+  LARGO_MAXIMO_ENTIDAD,
+  normalizarIp,
+  PLAZO_CONSERVACION_AUDITORIA_ANOS,
+  PATRON_CLAVE_SENSIBLE,
+  prepararRegistroAuditoria,
+  quitarDatosSensibles,
+  registrarAuditoria,
+  VALOR_OMITIDO,
+} from './auditoria.js';
 export { PrismaClient } from './generado/client.js';

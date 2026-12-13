@@ -7,6 +7,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import type { Response } from 'express';
+import { requestIdActual } from './contexto-solicitud.js';
 import { type CuerpoError, ErrorApi } from './error-api.js';
 
 const SOLICITUD_INVALIDA = { codigo: 'VALIDACION', mensaje: 'La solicitud no es válida.' };
@@ -33,8 +34,8 @@ function estadoHttp(excepcion: unknown): number {
 
 /**
  * Convierte cualquier excepción al formato de error de `07-api-rest.md`.
- * Los errores no controlados responden 500 ERROR_INTERNO con un request_id para soporte,
- * sin exponer detalles internos.
+ * Los errores no controlados responden 500 ERROR_INTERNO con el request_id de la solicitud
+ * (el mismo de la cabecera X-Request-Id y de los registros), sin exponer detalles internos.
  */
 @Catch()
 export class FiltroErrores implements ExceptionFilter {
@@ -68,7 +69,7 @@ export class FiltroErrores implements ExceptionFilter {
         cuerpo: { error: { ...(CODIGO_POR_ESTADO[estado] ?? SOLICITUD_INVALIDA) } },
       };
     }
-    const requestId = randomUUID();
+    const requestId = requestIdActual() ?? randomUUID();
     this.logger.error(
       `Error interno (request_id=${requestId})`,
       excepcion instanceof Error ? excepcion.stack : String(excepcion),

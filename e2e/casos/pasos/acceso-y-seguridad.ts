@@ -1,146 +1,75 @@
 /**
- * Pasos de acceso-y-seguridad.feature: CP-SEG-01 a CP-SEG-08 (HU-T01, #59). CP-SEG-09 y CP-SEG-10
- * son de #52 y siguen pendientes hasta que existan /usuarios y Calificaciones.
+ * Pasos de acceso-y-seguridad.feature (HU-T01, #59): CP-SEG-01 a CP-SEG-08 por la pantalla, y
+ * CP-SEG-11, 12, 13, 19, 20 y 21 contra la API (con la pantalla donde el caso la usa).
  *
- * Cada escenario crea sus datos en la base (DATABASE_URL) con una empresa propia y lee los
- * correos que la API guarda como JSON en CARPETA_CORREOS.
+ * Siguen pendientes: CP-SEG-09 y 10 (necesitan /usuarios y Calificaciones), 14, 15 y 18 (SSO,
+ * RN-SEG-10), 16 (auditoría de acciones de otros módulos) y 22 (GET /me/matriculas).
+ *
+ * Cada escenario crea sus datos en la base (DATABASE_URL), con una empresa propia, y lee los
+ * correos que la API guarda como JSON. CP-SEG-01 y CP-SEG-19 usan el DNI 45392423 de la semilla y
+ * se turnan con un bloqueo.
  */
-import { randomInt } from 'node:crypto';
-import { readdir, readFile } from 'node:fs/promises';
-import { join } from 'node:path';
-import { hash } from '@node-rs/argon2';
-import { crearClientePrisma, type PrismaClient } from '@novit/db';
+import { readFile } from 'node:fs/promises';
 import { expect, type Page, type Response } from '@playwright/test';
-import { CARPETA_CORREOS } from '../rutas.js';
+import {
+  api,
+  bd,
+  codigoTotp,
+  correosDe,
+  crearCuenta,
+  type Cuenta,
+  digitos,
+  DNI_NORMA,
+  type Galleta,
+  mensajeError,
+  prepararNorma,
+  reclamosDe,
+  type RespuestaApi,
+  tokenEmitidoHace,
+  ultimoCodigo,
+  ultimoEnlace,
+} from '../datos-acceso.js';
+import { ARCHIVO_LOG_API } from '../rutas.js';
 import { Cuando, Dado, Entonces } from './bdd.js';
 
-const URL_API = process.env.E2E_URL_API ?? 'http://localhost:4000';
 const BLOQUEO = 'Demasiados intentos. Vuelve a intentar en 15 minutos.';
 const GENERICO = 'Usuario o contraseña incorrectos.';
-
-let cliente: PrismaClient | null = null;
-function bd(): PrismaClient {
-  cliente ??= crearClientePrisma(process.env.DATABASE_URL);
-  return cliente;
-}
+const PASSWORD_DEBIL = 'La contraseña debe tener al menos 8 caracteres, con letras y números.';
 
 /** Paso con el texto exacto del .feature (sin expresiones de Cucumber: el texto trae «()» y «/»). */
 const exacto = (texto: string): RegExp =>
   new RegExp(`^${texto.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}$`);
 
-const digitos = (n: number): string => Array.from({ length: n }, () => randomInt(0, 10)).join('');
-
-interface Cuenta {
-  id: string;
-  dni: string;
-  email: string;
-  password: string;
-}
-
 /** Lo que los pasos de un escenario se pasan entre sí. */
 interface Estado {
   cuenta: Cuenta;
+  otra: Cuenta;
+  inicio: Date;
   llamadas: string[];
   estados: number[];
   estado: number;
   bloqueo_desde: number;
   correo: string;
   login: Record<string, unknown>;
+  perfil: { id: string; empresa: { id: string } | null };
   codigo: string;
   desafio: string;
   hash_anterior: string;
   correos_antes: number;
   mensajes: string[];
+  respuestas: Record<string, RespuestaApi>;
+  dispositivos: Record<string, number>;
+  token: string;
+  galleta: Galleta;
+  refresh_anterior: string;
+  secreto: string;
+  codigos_recuperacion: string[];
 }
 
 type Contexto = Map<string, unknown>;
 function leer<K extends keyof Estado>(contexto: Contexto, clave: K): Estado[K] {
   if (!contexto.has(clave)) throw new Error(`El escenario no definió «${clave}».`);
   return contexto.get(clave) as Estado[K];
-}
-
-async function crearCuenta(
-  rol: 'trabajador' | 'admin_empresa',
-  opciones: { dni?: string; password?: string; nombres?: string; apellido?: string } = {},
-): Promise<Cuenta> {
-  const sufijo = digitos(9);
-  const aseguradora = await bd().aseguradora.create({
-    data: {
-      razon_social: 'FeSeguros S.A.',
-      ruc: `20${sufijo}`,
-      nombre_portal: 'Escuela de Prevención',
-      dominio: `e2e-${sufijo}.prueba.pe`,
-      logo_url: '/marca/feseguros-logo.png',
-      color_primario: '#287DA1',
-      estado: 'activa',
-    },
-  });
-  const empresa = await bd().empresa.create({
-    data: {
-      aseguradora_id: aseguradora.id,
-      razon_social: 'Empresa Andina S.A.C.',
-      ruc: `10${digitos(9)}`,
-      rubro: 'mineria',
-      origen: 'manual',
-      estado: 'activa',
-    },
-  });
-  const dni = opciones.dni ?? `6${digitos(7)}`;
-  const password = opciones.password ?? 'Planta2026';
-  const nombres = opciones.nombres ?? 'Carlos';
-  const apellido = opciones.apellido ?? 'Ramos';
-  const email = `${nombres.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')}.${dni}.${digitos(4)}@andina.pe`;
-  const usuario = await bd().usuario.create({
-    data: {
-      empresa_id: empresa.id,
-      tipo_documento: 'dni',
-      nro_documento: dni,
-      nombres,
-      apellido_paterno: apellido,
-      email,
-      password_hash: await hash(password),
-      debe_cambiar_password: false,
-      estado: 'activo',
-      origen: 'manual',
-    },
-  });
-  const r = await bd().rol.findUniqueOrThrow({ where: { clave: rol } });
-  await bd().usuarioRol.create({ data: { usuario_id: usuario.id, rol_id: r.id } });
-  return { id: usuario.id, dni, email, password };
-}
-
-/** Correos guardados por la API para `email`, del más antiguo al más reciente. */
-async function correosDe(email: string): Promise<{ asunto: string; texto: string }[]> {
-  const archivos = await readdir(CARPETA_CORREOS).catch(() => [] as string[]);
-  const mensajes = await Promise.all(
-    archivos
-      .filter((a) => a.endsWith('.json'))
-      .map(async (a) => {
-        const datos = JSON.parse(await readFile(join(CARPETA_CORREOS, a), 'utf8')) as {
-          fecha: string;
-          para: string[];
-          asunto: string;
-          texto?: string;
-        };
-        return datos;
-      }),
-  );
-  return mensajes
-    .filter((m) => m.para.includes(email))
-    .sort((a, b) => a.fecha.localeCompare(b.fecha))
-    .map((m) => ({ asunto: m.asunto, texto: m.texto ?? '' }));
-}
-
-async function ultimoCodigo(email: string, cantidadMinima = 1): Promise<string> {
-  let codigo: string | undefined;
-  await expect
-    .poll(async () => {
-      const lista = await correosDe(email);
-      codigo = lista.at(-1)?.texto.match(/\b(\d{6})\b/)?.[1];
-      return lista.length >= cantidadMinima && codigo !== undefined;
-    })
-    .toBe(true);
-  return codigo ?? '';
 }
 
 /** Alerta de error de @novit/ui (no el anunciador de rutas de Next.js, que también es «alert»). */
@@ -174,19 +103,56 @@ async function llegarAlCodigo(page: Page, contexto: Contexto): Promise<void> {
   contexto.set('codigo', await ultimoCodigo(cuenta.email));
 }
 
+/** Guarda una respuesta con nombre para revisarla en los pasos «Entonces». */
+function anotar(contexto: Contexto, nombre: string, r: RespuestaApi): RespuestaApi {
+  const respuestas = (contexto.get('respuestas') ?? {}) as Record<string, RespuestaApi>;
+  respuestas[nombre] = r;
+  contexto.set('respuestas', respuestas);
+  return r;
+}
+
+function respuesta(contexto: Contexto, nombre: string): RespuestaApi {
+  const r = leer(contexto, 'respuestas')[nombre];
+  if (r === undefined) throw new Error(`El escenario no hizo la llamada «${nombre}».`);
+  return r;
+}
+
+/** Mensaje del primer campo inválido de un 422. */
+function mensajeCampo(r: RespuestaApi): string | undefined {
+  const error = r.cuerpo.error as { fields?: { mensaje: string }[] } | undefined;
+  return error?.fields?.[0]?.mensaje;
+}
+
+/** Dispositivos recordados vigentes: revocar uno lo deja vencido (expira_en = ahora). */
+const contarDispositivos = (usuarioId: string) =>
+  bd().dispositivoConfiable.count({
+    where: { usuario_id: usuarioId, expira_en: { gt: new Date() } },
+  });
+
+/** Login por la API de una cuenta sin 2FA (trabajador): deja token y cookies en el contexto. */
+async function sesionPorApi(contexto: Contexto, cuenta: Cuenta): Promise<void> {
+  const galleta: Galleta = {};
+  const r = await api('POST', '/auth/login', {
+    cuerpo: { identificador: cuenta.email, clave: cuenta.password },
+    galleta,
+  });
+  expect(r.estado).toBe(200);
+  expect(galleta.novit_refresh).toBeTruthy();
+  contexto.set('cuenta', cuenta);
+  contexto.set('galleta', galleta);
+  contexto.set('token', r.cuerpo.access_token);
+}
+
 // ── CP-SEG-01 ────────────────────────────────────────────────────────────────
 
 Dado(
   /^un trabajador activo con DNI (\d{8}) y contraseña «(.+)»$/,
-  async ({ contexto }, capturado: string | number, password: string) => {
-    const dni = String(capturado);
-    // El DNI del caso es fijo: las cuentas de ejecuciones anteriores se dan de baja para que el
-    // login no muestre el selector de empresa (decisión #4).
-    await bd().usuario.updateMany({
-      where: { nro_documento: dni, eliminado_en: null },
-      data: { eliminado_en: new Date(), estado: 'inactivo' },
-    });
-    contexto.set('cuenta', await crearCuenta('trabajador', { dni, password }));
+  async ({ contexto, bloquear }, capturado: string | number, password: string) => {
+    expect(String(capturado)).toBe(DNI_NORMA);
+    // CP-SEG-19 crea una segunda cuenta con este DNI: los dos casos se turnan.
+    await bloquear(`dni-${DNI_NORMA}`);
+    contexto.set('cuenta', await prepararNorma(password));
+    contexto.set('inicio', new Date());
   },
 );
 
@@ -217,7 +183,12 @@ Entonces(
     const usuario = await bd().usuario.findUniqueOrThrow({ where: { id: cuenta.id } });
     expect(usuario.ultimo_acceso).not.toBeNull();
     const auditoria = await bd().registroAuditoria.count({
-      where: { usuario_id: cuenta.id, accion: 'login', entidad: 'usuario' },
+      where: {
+        usuario_id: cuenta.id,
+        accion: 'login',
+        entidad: 'usuario',
+        creado_en: { gte: leer(contexto, 'inicio') },
+      },
     });
     expect(auditoria).toBe(1);
   },
@@ -228,7 +199,7 @@ Entonces(
 Dado(exacto('el login abierto'), { tags: '@CP-SEG-02' }, async ({ page, contexto }) => {
   const llamadas: string[] = [];
   page.on('request', (r) => {
-    if (r.url().startsWith(`${URL_API}/v1/auth/`)) llamadas.push(r.url());
+    if (new URL(r.url()).pathname.startsWith('/v1/')) llamadas.push(r.url());
   });
   contexto.set('llamadas', llamadas);
   await page.goto('/ingresar');
@@ -323,27 +294,24 @@ Entonces(
   },
 );
 
-Entonces(
-  exacto('El tiempo de respuesta es similar en ambos casos'),
-  async ({ request, contexto }) => {
-    const medir = async (identificador: string) => {
-      const tiempos: number[] = [];
-      for (let i = 0; i < 3; i++) {
-        const inicio = performance.now();
-        const r = await request.post(`${URL_API}/v1/auth/login`, {
-          data: { identificador, clave: 'Errada2026' },
-        });
-        tiempos.push(performance.now() - inicio);
-        expect(r.status()).toBe(401);
-      }
-      return tiempos.sort((a, b) => a - b)[1] ?? 0;
-    };
-    const inexistente = await medir(leer(contexto, 'correo'));
-    const errada = await medir(leer(contexto, 'cuenta').email);
-    // Las dos verifican un hash argon2id: ninguna tarda una fracción de la otra.
-    expect(Math.min(inexistente, errada) / Math.max(inexistente, errada)).toBeGreaterThan(0.25);
-  },
-);
+Entonces(exacto('El tiempo de respuesta es similar en ambos casos'), async ({ contexto }) => {
+  const medir = async (identificador: string) => {
+    const tiempos: number[] = [];
+    for (let i = 0; i < 3; i++) {
+      const inicio = performance.now();
+      const r = await api('POST', '/auth/login', {
+        cuerpo: { identificador, clave: 'Errada2026' },
+      });
+      tiempos.push(performance.now() - inicio);
+      expect(r.estado).toBe(401);
+    }
+    return tiempos.sort((a, b) => a - b)[1] ?? 0;
+  };
+  const inexistente = await medir(leer(contexto, 'correo'));
+  const errada = await medir(leer(contexto, 'cuenta').email);
+  // Las dos verifican un hash argon2id: ninguna tarda una fracción de la otra.
+  expect(Math.min(inexistente, errada) / Math.max(inexistente, errada)).toBeGreaterThan(0.25);
+});
 
 // ── CP-SEG-05 ────────────────────────────────────────────────────────────────
 
@@ -531,4 +499,491 @@ Entonces(exacto('Tras cambiar la contraseña vuelve a pedir código'), async ({ 
   const r = await ingresar(page, cuenta.email, 'Nueva2026x');
   expect(((await r.json()) as Record<string, unknown>).requiere_2fa).toBe(true);
   await expect(page.getByRole('heading', { name: 'Verificación en dos pasos' })).toBeVisible();
+});
+
+// ── CP-SEG-11 ────────────────────────────────────────────────────────────────
+
+Dado(exacto('un trabajador con CE AB1234567 que define su contraseña'), async ({ contexto }) => {
+  // Primer ingreso con una clave temporal: debe definir la suya con POST /me/password (#3, #8).
+  const cuenta = await crearCuenta('trabajador', {
+    tipo_documento: 'ce',
+    dni: 'AB1234567',
+    password: `Temporal${digitos(4)}`,
+    debe_cambiar_password: true,
+  });
+  await sesionPorApi(contexto, cuenta);
+  expect(reclamosDe(leer(contexto, 'token')).debe_cambiar_password).toBe(true);
+});
+
+async function probarPassword(contexto: Contexto, nueva: string): Promise<void> {
+  anotar(
+    contexto,
+    nueva,
+    await api('POST', '/me/password', {
+      token: leer(contexto, 'token'),
+      cuerpo: { password_actual: leer(contexto, 'cuenta').password, password_nueva: nueva },
+    }),
+  );
+}
+
+Cuando(exacto('Prueba «Plan1» (5 caracteres)'), async ({ contexto }) => {
+  await probarPassword(contexto, 'Plan1');
+});
+
+Cuando(exacto('Prueba «solamenteletras» y «1234567890»'), async ({ contexto }) => {
+  await probarPassword(contexto, 'solamenteletras');
+  await probarPassword(contexto, '1234567890');
+});
+
+Cuando(exacto('Prueba «AB1234567», igual a su documento'), async ({ contexto }) => {
+  await probarPassword(contexto, 'AB1234567');
+});
+
+Cuando(exacto('Prueba «Planta2026»'), async ({ contexto }) => {
+  await probarPassword(contexto, 'Planta2026');
+});
+
+Entonces(
+  exacto(
+    'Las cuatro primeras responden 422 «La contraseña debe tener al menos 8 caracteres, con letras y números.»',
+  ),
+  ({ contexto }) => {
+    for (const intento of ['Plan1', 'solamenteletras', '1234567890', 'AB1234567']) {
+      const r = respuesta(contexto, intento);
+      expect(r.estado, intento).toBe(422);
+      expect(mensajeCampo(r), intento).toBe(PASSWORD_DEBIL);
+    }
+  },
+);
+
+Entonces(exacto('«Planta2026» se acepta'), async ({ contexto }) => {
+  expect(respuesta(contexto, 'Planta2026').estado).toBe(204);
+  const cuenta = leer(contexto, 'cuenta');
+  const r = await api('POST', '/auth/login', {
+    cuerpo: { identificador: cuenta.email, clave: 'Planta2026' },
+  });
+  expect(r.estado).toBe(200);
+  expect(r.cuerpo.debe_cambiar_password).toBe(false);
+});
+
+Entonces(
+  exacto(
+    'password_hash empieza con «$argon2id$» y la contraseña no aparece en claro en la base ni en los logs',
+  ),
+  async ({ contexto }) => {
+    const cuenta = leer(contexto, 'cuenta');
+    const usuario = await bd().usuario.findUniqueOrThrow({ where: { id: cuenta.id } });
+    expect(usuario.password_hash).toMatch(/^\$argon2id\$/);
+    // Todas las filas de la cuenta, en texto: usuario, auditoría, sesiones y tokens.
+    const filas = await bd().$queryRaw<{ texto: string }[]>`
+      SELECT row_to_json(u)::text AS texto FROM usuario u WHERE u.id = ${cuenta.id}::uuid
+      UNION ALL SELECT row_to_json(a)::text FROM registro_auditoria a WHERE a.usuario_id = ${cuenta.id}::uuid
+      UNION ALL SELECT row_to_json(s)::text FROM sesion_acceso s WHERE s.usuario_id = ${cuenta.id}::uuid
+      UNION ALL SELECT row_to_json(t)::text FROM token_acceso t WHERE t.usuario_id = ${cuenta.id}::uuid`;
+    const base = filas.map((f) => f.texto).join('\n');
+    const logs = await readFile(ARCHIVO_LOG_API, 'utf8');
+    for (const clave of ['Planta2026', 'solamenteletras', cuenta.password]) {
+      expect(base, `«${clave}» en la base`).not.toContain(clave);
+      expect(logs, `«${clave}» en los logs de la API`).not.toContain(clave);
+    }
+  },
+);
+
+// ── CP-SEG-12 y CP-SEG-13 ────────────────────────────────────────────────────
+
+Dado(exacto('un usuario con sesión iniciada'), async ({ contexto }) => {
+  await sesionPorApi(contexto, await crearCuenta('trabajador'));
+});
+
+Cuando(
+  exacto('Llama a GET /v1/me con un token de acceso emitido hace 16 minutos'),
+  async ({ contexto }) => {
+    const token = leer(contexto, 'token');
+    // Control: el mismo token, vigente, sí sirve.
+    expect((await api('GET', '/me', { token })).estado).toBe(200);
+    anotar(contexto, 'vencido', await api('GET', '/me', { token: tokenEmitidoHace(token, 16) }));
+  },
+);
+
+Cuando(exacto('Llama a POST /v1/auth/refresh'), async ({ contexto }) => {
+  const galleta = leer(contexto, 'galleta');
+  contexto.set('refresh_anterior', galleta.novit_refresh ?? '');
+  anotar(contexto, 'refresh', await api('POST', '/auth/refresh', { galleta }));
+});
+
+Cuando(exacto('Vuelve a usar el refresh anterior'), async ({ contexto }) => {
+  const galleta = { novit_refresh: leer(contexto, 'refresh_anterior') };
+  anotar(contexto, 'reuso', await api('POST', '/auth/refresh', { galleta }));
+});
+
+Cuando(exacto('Usa un refresh emitido hace 31 días'), async ({ contexto }) => {
+  // Sesión nueva (el reúso revocó las anteriores), con fechas de hace 31 días.
+  await sesionPorApi(contexto, leer(contexto, 'cuenta'));
+  const sid = reclamosDe(leer(contexto, 'token')).sid as string;
+  const hace31 = new Date(Date.now() - 31 * 24 * 3600_000);
+  await bd().sesionAcceso.update({
+    where: { id: sid },
+    data: { creado_en: hace31, expira_en: new Date(hace31.getTime() + 30 * 24 * 3600_000) },
+  });
+  const galleta = { novit_refresh: leer(contexto, 'galleta').novit_refresh ?? '' };
+  anotar(contexto, 'antiguo', await api('POST', '/auth/refresh', { galleta }));
+});
+
+Entonces(exacto('El token vencido responde 401'), ({ contexto }) => {
+  const r = respuesta(contexto, 'vencido');
+  expect(r.estado).toBe(401);
+  expect((r.cuerpo.error as { codigo: string }).codigo).toBe('NO_AUTENTICADO');
+});
+
+Entonces(exacto('El refresh entrega un token de acceso y un refresh nuevos'), ({ contexto }) => {
+  const r = respuesta(contexto, 'refresh');
+  expect(r.estado).toBe(200);
+  expect(r.cuerpo.access_token).toEqual(expect.any(String));
+  expect(r.cuerpo.access_token).not.toBe(leer(contexto, 'token'));
+  expect(r.cuerpo.expira_en).toBe(900);
+  expect(r.cookies.novit_refresh).toBeTruthy();
+  expect(r.cookies.novit_refresh).not.toBe(leer(contexto, 'refresh_anterior'));
+});
+
+Entonces(exacto('El refresh anterior responde 401'), ({ contexto }) => {
+  expect(respuesta(contexto, 'reuso').estado).toBe(401);
+});
+
+Entonces(exacto('El refresh de 31 días responde 401'), ({ contexto }) => {
+  expect(respuesta(contexto, 'antiguo').estado).toBe(401);
+});
+
+Cuando(exacto('Cierra sesión'), async ({ contexto }) => {
+  const galleta = leer(contexto, 'galleta');
+  contexto.set('refresh_anterior', galleta.novit_refresh ?? '');
+  const r = await api('POST', '/auth/logout', { token: leer(contexto, 'token'), galleta });
+  expect(r.estado).toBe(204);
+});
+
+Cuando(exacto('Usa el refresh de esa sesión en POST /v1/auth/refresh'), async ({ contexto }) => {
+  const galleta = { novit_refresh: leer(contexto, 'refresh_anterior') };
+  anotar(contexto, 'tras_logout', await api('POST', '/auth/refresh', { galleta }));
+});
+
+Entonces(exacto('sesion_acceso.revocada_en queda con fecha'), async ({ contexto }) => {
+  const sid = reclamosDe(leer(contexto, 'token')).sid as string;
+  const sesion = await bd().sesionAcceso.findUniqueOrThrow({ where: { id: sid } });
+  expect(sesion.revocada_en).toBeInstanceOf(Date);
+});
+
+Entonces(exacto('El refresh responde 401'), ({ contexto }) => {
+  expect(respuesta(contexto, 'tras_logout').estado).toBe(401);
+});
+
+// ── CP-SEG-19 ────────────────────────────────────────────────────────────────
+
+Dado(
+  exacto(
+    'el DNI 45392423 con una cuenta activa en Empresa Andina y otra en otra empresa de FeSeguros, las dos con la misma contraseña',
+  ),
+  async ({ contexto, bloquear }) => {
+    await bloquear(`dni-${DNI_NORMA}`);
+    const norma = await prepararNorma('Planta2026');
+    // La otra empresa es de la misma aseguradora que Empresa Andina.
+    const andina = await bd().empresa.findUniqueOrThrow({ where: { id: norma.empresa_id ?? '' } });
+    const otraEmpresa = await bd().empresa.create({
+      data: {
+        aseguradora_id: andina.aseguradora_id,
+        razon_social: 'Constructora Los Andes S.A.C.',
+        ruc: `10${digitos(9)}`,
+        rubro: 'construccion',
+        origen: 'manual',
+        estado: 'activa',
+      },
+    });
+    const otra = await crearCuenta('trabajador', {
+      dni: DNI_NORMA,
+      password: 'Planta2026',
+      nombres: 'Norma',
+      apellido: 'Quispe',
+      empresa_id: otraEmpresa.id,
+    });
+    contexto.set('cuenta', norma);
+    contexto.set('otra', otra);
+  },
+);
+
+Cuando(exacto('Ingresa con el DNI y una contraseña incorrecta'), async ({ page, contexto }) => {
+  const r = await ingresar(page, DNI_NORMA, 'Errada2026');
+  contexto.set('login', (await r.json()) as Record<string, unknown>);
+  contexto.set('estado', r.status());
+  await expect(alerta(page)).toHaveText(GENERICO);
+  await expect(page.getByRole('heading', { name: 'Elige la empresa' })).toHaveCount(0);
+});
+
+Cuando(exacto('Ingresa con el DNI y la contraseña correcta'), async ({ page }) => {
+  await ingresar(page, DNI_NORMA, 'Planta2026');
+  await expect(page.getByRole('heading', { name: 'Elige la empresa' })).toBeVisible();
+});
+
+Cuando(exacto('Elige Empresa Andina'), async ({ page, contexto }) => {
+  const perfil = page.waitForResponse(
+    (r) => new URL(r.url()).pathname === '/v1/me' && r.request().method() === 'GET',
+  );
+  await page.getByRole('button', { name: 'Empresa Andina S.A.C.' }).click();
+  contexto.set('perfil', (await (await perfil).json()) as Estado['perfil']);
+});
+
+Entonces(
+  exacto('Con la contraseña incorrecta ve «Usuario o contraseña incorrectos.» y ninguna empresa'),
+  ({ contexto }) => {
+    expect(leer(contexto, 'estado')).toBe(401);
+    const login = leer(contexto, 'login');
+    expect(login).not.toHaveProperty('empresas');
+    expect(JSON.stringify(login)).not.toContain('Andina');
+  },
+);
+
+Entonces(exacto('Con la correcta aparece el selector con las 2 empresas'), async ({ page }) => {
+  await page.goto('/ingresar');
+  await ingresar(page, DNI_NORMA, 'Planta2026');
+  const opciones = page.locator('.acceso__empresas button');
+  await expect(opciones).toHaveCount(2);
+  const nombres = (await opciones.allInnerTexts()).map((t) => t.trim()).sort();
+  expect(nombres).toEqual(['Constructora Los Andes S.A.C.', 'Empresa Andina S.A.C.']);
+});
+
+Entonces(
+  exacto('Entra a Empresa Andina y solo ve los datos de esa cuenta'),
+  async ({ page, contexto }) => {
+    // El perfil que cargó el portal tras elegir Empresa Andina (paso «Elige Empresa Andina»).
+    const perfil = leer(contexto, 'perfil');
+    const norma = leer(contexto, 'cuenta');
+    expect(perfil.id).toBe(norma.id);
+    expect(perfil.id).not.toBe(leer(contexto, 'otra').id);
+    expect(perfil.empresa?.id).toBe(norma.empresa_id);
+    await page.getByRole('button', { name: 'Empresa Andina S.A.C.' }).click();
+    await expect(page).toHaveURL(/\/inicio$/);
+    await expect(page.getByText('Empresa Andina S.A.C.').first()).toBeVisible();
+    await expect(page.getByText('Constructora Los Andes S.A.C.')).toHaveCount(0);
+  },
+);
+
+// ── CP-SEG-20 ────────────────────────────────────────────────────────────────
+
+Dado(exacto('un superadmin recién creado que nunca ingresó'), async ({ contexto }) => {
+  const cuenta = await crearCuenta('superadmin', { nombres: 'Soporte', apellido: 'NOVIT' });
+  const usuario = await bd().usuario.findUniqueOrThrow({ where: { id: cuenta.id } });
+  expect(usuario.totp_secreto).toBeNull();
+  contexto.set('cuenta', cuenta);
+});
+
+async function loginSuperadmin(contexto: Contexto, nombre: string): Promise<RespuestaApi> {
+  const cuenta = leer(contexto, 'cuenta');
+  return anotar(
+    contexto,
+    nombre,
+    await api('POST', '/auth/login', {
+      cuerpo: { identificador: cuenta.email, clave: cuenta.password },
+    }),
+  );
+}
+
+Cuando(exacto('Ingresa su correo y contraseña'), async ({ contexto }) => {
+  const r = await loginSuperadmin(contexto, 'login_registro');
+  const registro = r.cuerpo.registro_app as { secreto: string } | undefined;
+  contexto.set('secreto', registro?.secreto ?? '');
+});
+
+Cuando(exacto('Escanea el QR con su app y escribe el código'), async ({ contexto }) => {
+  const r = await api('POST', '/auth/2fa/verificar', {
+    cuerpo: {
+      desafio_id: respuesta(contexto, 'login_registro').cuerpo.desafio_id,
+      codigo: codigoTotp(leer(contexto, 'secreto')),
+    },
+  });
+  anotar(contexto, 'registro', r);
+  contexto.set('codigos_recuperacion', r.cuerpo.codigos_recuperacion ?? []);
+});
+
+async function usarCodigoRecuperacion(contexto: Contexto, nombre: string): Promise<void> {
+  const login = await loginSuperadmin(contexto, `login_${nombre}`);
+  expect(login.cuerpo.requiere_2fa).toBe(true);
+  expect(login.cuerpo.canal).toBe('app');
+  expect(login.cuerpo).not.toHaveProperty('registro_app');
+  const [codigo = ''] = leer(contexto, 'codigos_recuperacion');
+  anotar(
+    contexto,
+    nombre,
+    await api('POST', '/auth/2fa/verificar', {
+      cuerpo: { desafio_id: login.cuerpo.desafio_id, codigo },
+    }),
+  );
+}
+
+Cuando(exacto('En otro ingreso usa un código de recuperación'), async ({ contexto }) => {
+  await usarCodigoRecuperacion(contexto, 'recuperacion_1');
+});
+
+Cuando(exacto('Vuelve a usar ese mismo código de recuperación'), async ({ contexto }) => {
+  await usarCodigoRecuperacion(contexto, 'recuperacion_2');
+});
+
+Entonces(exacto('No recibe tokens hasta registrar la app'), ({ contexto }) => {
+  const login = respuesta(contexto, 'login_registro');
+  expect(login.estado).toBe(200);
+  expect(login.cuerpo.requiere_2fa).toBe(true);
+  expect(login.cuerpo.canal).toBe('app');
+  expect(login.cuerpo).not.toHaveProperty('access_token');
+  expect(login.cookies).not.toHaveProperty('novit_refresh');
+  const registro = login.cuerpo.registro_app as { otpauth_url: string; qr_svg: string };
+  expect(registro.otpauth_url).toContain(`secret=${leer(contexto, 'secreto')}`);
+  expect(registro.qr_svg).toMatch(/^<svg/);
+  expect(respuesta(contexto, 'registro').cuerpo.access_token).toEqual(expect.any(String));
+});
+
+Entonces(exacto('Recibe 10 códigos de recuperación'), async ({ contexto }) => {
+  const codigos = leer(contexto, 'codigos_recuperacion');
+  expect(codigos).toHaveLength(10);
+  expect(new Set(codigos).size).toBe(10);
+  for (const c of codigos) expect(c).toMatch(/^[A-Z0-9]{4}-[A-Z0-9]{4}$/);
+  // La base guarda el secreto cifrado y los códigos con hash, nunca en claro.
+  const usuario = await bd().usuario.findUniqueOrThrow({
+    where: { id: leer(contexto, 'cuenta').id },
+  });
+  expect(usuario.totp_secreto).not.toContain(leer(contexto, 'secreto'));
+  expect(JSON.stringify(usuario.codigos_recuperacion)).not.toContain(codigos[0] ?? '-');
+});
+
+Entonces(exacto('El código de recuperación funciona una vez'), ({ contexto }) => {
+  const r = respuesta(contexto, 'recuperacion_1');
+  expect(r.estado).toBe(200);
+  expect(r.cuerpo.access_token).toEqual(expect.any(String));
+});
+
+Entonces(exacto('La segunda vez se rechaza'), ({ contexto }) => {
+  const r = respuesta(contexto, 'recuperacion_2');
+  expect(r.estado).toBe(401);
+  expect(r.cuerpo).not.toHaveProperty('access_token');
+});
+
+// ── CP-SEG-21 ────────────────────────────────────────────────────────────────
+
+/** Login de un admin por la API con su código por correo; opcionalmente recuerda el dispositivo. */
+async function loginAdminPorApi(
+  contexto: Contexto,
+  clave: string,
+  recordar: boolean,
+): Promise<RespuestaApi> {
+  const cuenta = leer(contexto, 'cuenta');
+  const galleta = leer(contexto, 'galleta');
+  const correos = (await correosDe(cuenta.email)).length;
+  const login = await api('POST', '/auth/login', {
+    cuerpo: { identificador: cuenta.email, clave },
+    galleta,
+  });
+  if (login.estado !== 200 || login.cuerpo.requiere_2fa !== true) return login;
+  const codigo = await ultimoCodigo(cuenta.email, correos + 1);
+  const r = await api('POST', '/auth/2fa/verificar', {
+    cuerpo: { desafio_id: login.cuerpo.desafio_id, codigo, recordar_dispositivo: recordar },
+    galleta,
+  });
+  expect(r.estado).toBe(200);
+  contexto.set('token', r.cuerpo.access_token);
+  return login;
+}
+
+Dado(
+  exacto('un usuario activo con correo, contraseña y un dispositivo recordado'),
+  async ({ contexto }) => {
+    const cuenta = await crearCuenta('admin_empresa', { nombres: 'María', apellido: 'Fuentes' });
+    contexto.set('cuenta', cuenta);
+    contexto.set('galleta', {});
+    contexto.set('dispositivos', {});
+    await loginAdminPorApi(contexto, cuenta.password, true);
+    expect(leer(contexto, 'galleta').novit_dispositivo).toBeTruthy();
+    expect(await contarDispositivos(cuenta.id)).toBe(1);
+    // Con el dispositivo recordado, el siguiente ingreso no pide código.
+    const sinCodigo = await api('POST', '/auth/login', {
+      cuerpo: { identificador: cuenta.email, clave: cuenta.password },
+      galleta: leer(contexto, 'galleta'),
+    });
+    expect(sinCodigo.cuerpo.access_token).toEqual(expect.any(String));
+  },
+);
+
+Cuando(exacto('Pide recuperar su contraseña'), async ({ page, contexto }) => {
+  await page.goto('/recuperar');
+  await page.getByLabel('Correo').fill(leer(contexto, 'cuenta').email);
+  await page.getByRole('button', { name: 'Enviar enlace' }).click();
+  await expect(
+    page.getByText('Si los datos son correctos, te enviamos un enlace a tu correo.', {
+      exact: false,
+    }),
+  ).toBeVisible();
+});
+
+Cuando(
+  exacto('Abre el enlace del correo y define una nueva con POST /v1/auth/restablecer'),
+  async ({ page, contexto }) => {
+    const enlace = new URL(await ultimoEnlace(leer(contexto, 'cuenta').email));
+    await page.goto(`${enlace.pathname}${enlace.search}`);
+    await page.getByLabel(/^Contraseña nueva/).fill('Restablecida2026');
+    await page.getByLabel(/^Repite la contraseña/).fill('Restablecida2026');
+    const r = page.waitForResponse((x) => x.url().endsWith('/v1/auth/restablecer'));
+    await page.getByRole('button', { name: 'Guardar contraseña' }).click();
+    expect((await r).status()).toBe(204);
+    leer(contexto, 'dispositivos').restablecer = await contarDispositivos(
+      leer(contexto, 'cuenta').id,
+    );
+  },
+);
+
+Cuando(exacto('Ingresa con la nueva'), async ({ contexto }) => {
+  const cuenta = leer(contexto, 'cuenta');
+  anotar(
+    contexto,
+    'anterior',
+    await api('POST', '/auth/login', {
+      cuerpo: { identificador: cuenta.email, clave: cuenta.password },
+    }),
+  );
+  // Con la cookie del dispositivo que se recordó antes del cambio.
+  const login = await loginAdminPorApi(contexto, 'Restablecida2026', true);
+  anotar(contexto, 'nueva', login);
+  leer(contexto, 'dispositivos').reingreso = await contarDispositivos(cuenta.id);
+});
+
+Cuando(exacto('La cambia con POST /v1/me/password'), async ({ contexto }) => {
+  const r = await api('POST', '/me/password', {
+    token: leer(contexto, 'token'),
+    cuerpo: { password_actual: 'Restablecida2026', password_nueva: 'Cambiada2026' },
+  });
+  expect(r.estado).toBe(204);
+  leer(contexto, 'dispositivos').cambio = await contarDispositivos(leer(contexto, 'cuenta').id);
+});
+
+Entonces(exacto('El enlace llega por correo'), async ({ contexto }) => {
+  const correos = await correosDe(leer(contexto, 'cuenta').email);
+  const recuperacion = correos.filter(
+    (c) => c.asunto === 'Restablece tu contraseña · Escuela de Prevención',
+  );
+  expect(recuperacion).toHaveLength(1);
+  expect(recuperacion[0]?.texto).toMatch(/\/restablecer\?token=[\w-]{20,}/);
+});
+
+Entonces(exacto('La contraseña anterior deja de funcionar'), async ({ contexto }) => {
+  const anterior = respuesta(contexto, 'anterior');
+  expect(anterior.estado).toBe(401);
+  expect(mensajeError(anterior)).toBe(GENERICO);
+  const cuenta = leer(contexto, 'cuenta');
+  const r = await api('POST', '/auth/login', {
+    cuerpo: { identificador: cuenta.email, clave: 'Restablecida2026' },
+  });
+  expect(r.estado).toBe(401);
+});
+
+Entonces(exacto('El dispositivo recordado queda revocado con cada cambio'), ({ contexto }) => {
+  const dispositivos = leer(contexto, 'dispositivos');
+  // Restablecer revoca el dispositivo: el ingreso con la nueva vuelve a pedir el código.
+  expect(dispositivos.restablecer).toBe(0);
+  expect(respuesta(contexto, 'nueva').cuerpo.requiere_2fa).toBe(true);
+  // Ese ingreso recordó el dispositivo otra vez, y el cambio con /me/password lo revoca.
+  expect(dispositivos.reingreso).toBe(1);
+  expect(dispositivos.cambio).toBe(0);
 });

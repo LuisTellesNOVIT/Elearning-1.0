@@ -91,6 +91,20 @@ Lo que Prisma no expresa (índices sobre expresiones, `NULLS NOT DISTINCT`, `CHE
 en la migración y lo cubre `packages/db/src/esquema.integracion.test.ts`. `src/esquema.test.ts`
 compara el esquema con la especificación sin base de datos.
 
+### Datos semilla (Empresa Andina)
+
+`pnpm --filter @novit/db semilla` carga los datos de prueba de la etapa 0 (#54): FeSeguros, Empresa
+Andina con sus 4 sedes y 14 puestos, los 48 trabajadores del Excel de ejemplo de calificaciones y
+una cuenta por rol de gestión (admin de empresa, supervisor de Planta Lima, admin de aseguradora y
+superadmin). Los cursos, bancos y calificaciones los agregan las etapas 1 y 2.
+
+- Se puede correr las veces que quieras: busca cada fila por su clave natural y no duplica nada.
+- Solo corre con `APP_ENTORNO=local` o `pruebas`, y nunca en el despliegue de producción de Vercel.
+- Las contraseñas se guardan solo como hash argon2id. La clave de prueba está en `.env.example`.
+- Los datos están en `packages/db/src/semilla/datos-etapa-0.ts`. Lo que la especificación no
+  trae sigue las decisiones #122 y #123.
+- Corre como dueño de las tablas (el usuario de `DATABASE_URL`), que no está sujeto a la RLS.
+
 ### Aislamiento por empresa (RLS, #52)
 
 La migración `20261213010000_rls_alcance` activa Row Level Security en todas las tablas y crea el rol
@@ -125,6 +139,115 @@ Si a una implementación le falta configuración, la API no arranca y dice qué 
   si falta o no es válido, la API no arranca. Fuera de Vercel, por defecto es `local`.
 - Fuera de producción, todo correo real se redirige al buzón de `CORREO_PRUEBAS`.
 
+## Despliegue en Vercel
+
+El ambiente de pruebas (#55) es **un solo proyecto de Vercel con
+[Services](https://vercel.com/docs/services)** (beta, disponible en el plan Hobby), configurado en
+`vercel.json` de la raíz. Se publica con el dominio por defecto `https://<proyecto>.vercel.app`.
+
+| Servicio | Raíz        | Framework | Rutas públicas      | Build                                                                   |
+| -------- | ----------- | --------- | ------------------- | ----------------------------------------------------------------------- |
+| `api`    | `apps/api/` | `nestjs`  | `/v1/*`             | `turbo build` de `@novit/api` y `@novit/db`, luego `migrate:despliegue` |
+| `web`    | `apps/web/` | `nextjs`  | todo lo demás (`/`) | `turbo build` de `@novit/web`                                           |
+
+- **Un mismo dominio.** El navegador llama a la API con rutas relativas `/v1/...`: no hay CORS y
+  las cookies del refresh quedan en el mismo sitio. La API conserva su prefijo `/v1`
+  (`07-api-rest.md`, «Base `/v1`», el mismo que usa Emifast), por eso la regla es `/v1/(.*)` y no
+  `/api/(.*)`: Vercel entrega la ruta original al servicio, sin quitarle el prefijo.
+- **Código de servidor de la web.** Usa `process.env.API_URL`, que Vercel inyecta con el
+  _binding_ del servicio `web` solo en ejecución (no en el build ni en el middleware). En local,
+  `apps/web/next.config.ts` reenvía `/v1/*` a `http://localhost:4000`.
+- **NestJS como función.** Vercel corre la API como una sola función con el builder de NestJS
+  (`@vercel/nestjs`). `framework: "nestjs"` es obligatorio: sin él Vercel detecta `apps/api` como
+  «Vite» (por Vitest). El builder ejecuta el `buildCommand` y busca el punto de entrada en
+  `outputDirectory` (`dist/main.js`, compilado por `nest build` con los metadatos de los
+  decoradores); solo lo acepta si importa `@nestjs/core`, y por eso `main.ts` usa `NestFactory`
+  directamente (`apps/api/test/despliegue-vercel.test.ts`). La documentación de Vercel no dice qué
+  versiones de NestJS admite y su ejemplo oficial usa NestJS 11: **NestJS 12.6.3 se confirma en el
+  primer despliegue.**
+- **Migraciones.** El build del servicio `api` termina con `pnpm --filter @novit/db run
+migrate:despliegue` (`packages/db/src/despliegue/`), que:
+  - solo corre en un build de Vercel (`VERCEL_ENV` = `production` o `preview`);
+  - aplica `prisma migrate deploy` con la URL directa de la rama de Neon del despliegue
+    (`DATABASE_URL_UNPOOLED`, o `DATABASE_URL` si no hay otra), y rechaza una URL con `-pooler`;
+  - en una vista previa se niega a migrar la rama principal (`BASE_DATOS_HOST_PRINCIPAL`), y en
+    producción solo migra esa rama;
+  - **nunca carga la semilla**. Los datos de Empresa Andina del ambiente de pruebas se cargan
+    aparte (#54), nunca con `APP_ENTORNO=produccion`.
+- **Ambientes.** El despliegue «Production» de Vercel (rama `main`) **es el ambiente de pruebas de
+  NOVIT**: lleva `APP_ENTORNO=pruebas`. Cada PR tiene una vista previa («Preview») con su propia
+  rama de Neon (`preview/<rama>`), también con `APP_ENTORNO=pruebas`. La producción real llega con
+  AWS (#98).
+- **Registros.** Cada respuesta de la API lleva `X-Request-Id` (el `x-vercel-id` de Vercel si
+  existe; si no, el `X-Request-Id` del cliente o un UUID nuevo). Fuera de local cada registro es
+  una línea JSON con `request_id`, que se filtra en **Logs** del proyecto. Cada solicitud deja una
+  línea `MÉTODO /ruta estado ms` sin la consulta (`?…`). Un 500 devuelve el mismo `request_id`.
+
+### Variables de entorno
+
+Se cargan en **Settings → Environment Variables** del proyecto, que las comparte con los dos
+servicios. «Ambos» significa Production y Preview. Nunca pongas valores reales en el repositorio.
+
+| Variable                          | Quién la pone              | Ambiente | Valor                                                                              |
+| --------------------------------- | -------------------------- | -------- | ---------------------------------------------------------------------------------- |
+| `DATABASE_URL`                    | Integración de Neon        | Ambos    | URL con pooler; en cada vista previa, la de su rama                                |
+| `DATABASE_URL_UNPOOLED`           | Integración de Neon        | Ambos    | URL directa; la usan las migraciones                                               |
+| `PGHOST`, `PGUSER`, `POSTGRES_*`… | Integración de Neon        | Ambos    | Sin uso en el código                                                               |
+| `BLOB_READ_WRITE_TOKEN`           | Blob store (al conectarlo) | Ambos    | Token del store privado                                                            |
+| `VERCEL_OIDC_TOKEN`               | Vercel                     | Ambos    | Autentica Vercel Queues; no se define                                              |
+| `VERCEL`, `VERCEL_ENV`, `PORT`    | Vercel                     | Ambos    | No se definen                                                                      |
+| `API_URL`                         | Vercel (binding)           | Ambos    | URL interna de la API para la web; no se define                                    |
+| `ENABLE_EXPERIMENTAL_COREPACK`    | A mano                     | Ambos    | `1` (usa pnpm 11.4.0 de `packageManager`; sin esto Vercel usa pnpm 9 o 10)         |
+| `APP_ENTORNO`                     | A mano                     | Ambos    | `pruebas`                                                                          |
+| `BASE_DATOS_HOST_PRINCIPAL`       | A mano                     | Ambos    | Host directo de la rama principal de Neon, p. ej. `ep-xxx.us-east-1.aws.neon.tech` |
+| `API_URL_PUBLICA`                 | A mano                     | Ambos    | `https://<proyecto>.vercel.app`                                                    |
+| `WEB_ORIGEN`                      | A mano                     | Ambos    | `https://<proyecto>.vercel.app`                                                    |
+| `COLAS_DRIVER`                    | A mano                     | Ambos    | `vercel`                                                                           |
+| `ARCHIVOS_DRIVER`                 | A mano                     | Ambos    | `vercel`                                                                           |
+| `CORREO_DRIVER`                   | A mano                     | Ambos    | `resend`                                                                           |
+| `RESEND_API_KEY`                  | A mano (secreto)           | Ambos    | API key de Resend con permiso solo de envío                                        |
+| `CORREO_REMITENTE`                | A mano                     | Ambos    | Remitente de un dominio verificado en Resend (ver abajo)                           |
+| `CORREO_PRUEBAS`                  | A mano                     | Ambos    | Buzón de NOVIT: todo correo se redirige ahí                                        |
+
+No se usan en Vercel: `API_PUERTO`, `ARCHIVOS_LOCAL_*`, `CORREO_LOCAL_DIRECTORIO` ni `S3_*`. Los
+secretos de JWT, 2FA y WhatsApp llegan con las historias que los usan (login, #98 para AWS) y se
+agregan entonces a esta tabla y a `.env.example`.
+
+**Remitente.** Resend no envía desde `*.vercel.app` (no se pueden publicar SPF ni DKIM ahí). Para
+pruebas usa el dominio de prueba de Resend o un dominio de NOVIT verificado en Resend. Como todo
+correo se redirige a `CORREO_PRUEBAS`, no sale a trabajadores reales. RN-ACT-06 y RN-NOT-06
+(«no-responder@ del dominio del portal», SPF, DKIM y DMARC) se cumplen recién cuando FeSeguros
+publique esos registros (#31, #98); hasta entonces «no caer en spam» no está probado.
+
+### Conectar el repositorio (pasos para NOVIT)
+
+1. **Importar.** En Vercel, **Add New → Project**, elige `LuisTellesNOVIT/Elearning-1.0` y el
+   preset **Services** («Import multi-service project»). Deja la raíz del repositorio como _Root
+   Directory_: Vercel lee `vercel.json` y crea los servicios `web` y `api`. No cambies el framework
+   ni los comandos en el panel: los define `vercel.json`.
+2. **Variables manuales.** Antes del primer despliegue (o justo después, y luego **Redeploy**),
+   carga en Production y Preview `ENABLE_EXPERIMENTAL_COREPACK=1`, `APP_ENTORNO=pruebas`,
+   `COLAS_DRIVER=vercel`, `ARCHIVOS_DRIVER=vercel`, `CORREO_DRIVER=resend`, `RESEND_API_KEY`,
+   `CORREO_REMITENTE` y `CORREO_PRUEBAS`. `API_URL_PUBLICA` y `WEB_ORIGEN` se cargan con el dominio
+   que Vercel asigna al proyecto.
+3. **Neon.** En **Integrations → Neon** (Marketplace), conecta el proyecto de Neon existente
+   (PostgreSQL 18) a este proyecto de Vercel, para Production y Preview, y activa **Preview
+   branching** («crear una rama por cada vista previa»). Copia el host directo de la rama principal
+   (sin `-pooler`) en `BASE_DATOS_HOST_PRINCIPAL`. Las ramas `preview/<rama>` se borran cuando se
+   borra su despliegue (Vercel los guarda 6 meses): conviene acortar la retención o borrarlas al
+   cerrar el PR.
+4. **Blob.** En **Storage → Create → Blob**, crea un store con acceso **privado** y conéctalo al
+   proyecto en Production y Preview. Vercel agrega `BLOB_READ_WRITE_TOKEN`.
+5. **Queues.** No hay que crear nada: Vercel Queues se autentica con `VERCEL_OIDC_TOKEN`. Cada tema
+   necesitará su disparador en el `functions` del servicio `api` cuando exista el primer trabajo.
+6. **Desplegar.** Haz **Redeploy** de `main`. En el log del build del servicio `api` debe aparecer
+   `[migraciones] Vercel production: prisma migrate deploy en ep-…` y luego «No pending
+   migrations» o las migraciones aplicadas.
+7. **Comprobar** en `https://<proyecto>.vercel.app`:
+   - `/` muestra la web y `/v1/salud` responde 200 con su cabecera `X-Request-Id`;
+   - en **Logs**, filtrando por ese `request_id`, aparece la línea `GET /v1/salud 200`;
+   - abre un PR de prueba: su vista previa crea la rama `preview/<rama>` en Neon y migra esa rama.
+
 ## CI
 
 `.github/workflows/ci.yml` corre en cada pull request y en cada push a `main`, sin secretos y con
@@ -143,9 +266,10 @@ CI=1 pnpm e2e        # compila antes; necesita libres los puertos 3000 y 4000
 DATABASE_URL_PRUEBAS=<URL de una rama de pruebas en Neon> pnpm test:integracion
 ```
 
-Los casos de acceso (CP-SEG-01 a CP-SEG-08, #59) crean sus datos en la base de `DATABASE_URL` y leen
-los correos que la API guarda en `e2e/.local/correos`. Usa una base de pruebas con las migraciones
-aplicadas, nunca la de desarrollo compartida.
+Los casos de acceso (CP-SEG-01 a 08, 11 a 13 y 19 a 21, #59) crean sus datos en la base de
+`DATABASE_URL`, leen los correos que la API guarda en `e2e/.local/correos` y revisan su salida en
+`e2e/.local/api.log`. Usa una base de pruebas con las migraciones y la semilla cargadas
+(`APP_ENTORNO=pruebas pnpm --filter @novit/db semilla`), nunca la de desarrollo compartida.
 
 Con `CI=1` la e2e exige todos los casos, como en GitHub. La diferencia es el navegador: en local se
 usa el Chrome instalado, y en la CI, el Chromium que trae la versión de Playwright. Si los puertos
@@ -205,14 +329,15 @@ Excepciones y decisiones:
 - **PostgreSQL 18, no 16.** La especificación dice 16; NOVIT eligió la 18 al crear el proyecto en Neon (#1).
 
 **NestJS en Vercel.** La [documentación de Vercel](https://vercel.com/docs/frameworks/backend/nestjs)
-(consultada el 12/12/2026) confirma que admite NestJS sin configuración, que detecta `src/main.ts`
-y que la API se ejecuta como una sola función. No dice qué versiones de NestJS admite, ni menciona
-módulos ESM o monorepos: NestJS 12 queda por confirmar en el primer despliegue, que se prueba en #55.
+(consultada el 12/12/2026) admite NestJS sin configuración como una sola función, pero no dice qué
+versiones admite y su ejemplo usa NestJS 11. NestJS 12 se confirma en el primer despliegue (#55);
+ver «Despliegue en Vercel».
 
 ## Sin probar
 
 - Vercel Queues, Vercel Blob, Amazon S3 y Resend contra el servicio real.
-- El despliegue en Vercel: pasa al issue #55 (decisión de NOVIT en #49).
+- El despliegue en Vercel, NestJS 12 como función y las migraciones del build: configurados en
+  #55, se comprueban cuando NOVIT conecte el repositorio.
 - La conexión a Neon, hasta que NOVIT cree la cuenta.
 
 `AlmacenS3` se probó el 12/12/2026 contra un S3 compatible (SeaweedFS) antes de quitar Docker.

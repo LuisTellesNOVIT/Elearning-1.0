@@ -12,4 +12,10 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-SEG-06',
   'CP-SEG-07',
   'CP-SEG-08',
+  'CP-SEG-11',
+  'CP-SEG-12',
+  'CP-SEG-13',
+  'CP-SEG-19',
+  'CP-SEG-20',
+  'CP-SEG-21',
 ];
