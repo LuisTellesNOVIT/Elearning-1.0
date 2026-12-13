@@ -28,6 +28,10 @@
 //
 // token_acceso (decisión #115) todavía no está en 03-modelo-de-datos.md: sus campos son los de la
 // propuesta A aprobada en #115.
+//
+// Row Level Security (#52): la migración `20261213010000_rls_alcance` crea el rol `novit_app`, las
+// políticas por empresa y aseguradora de todas las tablas y el trigger que anula los tokens
+// pendientes al cambiar usuario.empresa_id. Lo cubre `src/rls.integracion.test.ts`.
 
 generator client {
   provider            = "prisma-client"

@@ -5,7 +5,13 @@ import {
   registrarAuditoria,
   VALOR_OMITIDO,
 } from './auditoria.js';
-import { crearClientePrisma, type PrismaClient } from './index.js';
+import {
+  aplicarAlcance,
+  CONTEXTO_SISTEMA,
+  crearClientePrisma,
+  ejecutarConAlcance,
+  type PrismaClient,
+} from './index.js';
 
 // Auditoría de acciones sensibles en PostgreSQL 18 (#53, RN-SEG-12, decisión #102). La CI aplica
 // las migraciones antes de este archivo. Cada prueba corre en una transacción que se deshace al
@@ -330,6 +336,8 @@ describe('Registro de auditoría en PostgreSQL 18 (#53, RN-SEG-12)', () => {
         await insertarConFecha(tx, 'calificacion.exportar', '2 years - 1 hour');
         await registrarAuditoria(tx, { accion: 'usuario.cambiar_rol', entidad: 'usuario' });
 
+        // El job corre con el rol de la app y el contexto de sistema (#52).
+        await aplicarAlcance(tx, CONTEXTO_SISTEMA);
         expect(await depurarRegistroAuditoria(tx)).toBe(2);
 
         expect(await acciones(tx)).toEqual([
@@ -349,9 +357,67 @@ describe('Registro de auditoría en PostgreSQL 18 (#53, RN-SEG-12)', () => {
     it('si no hay registros con más de 2 años no borra nada ni deja registro', async () => {
       await enTransaccion(async (tx) => {
         await insertarConFecha(tx, 'login', '1 year 11 months');
+        await aplicarAlcance(tx, CONTEXTO_SISTEMA);
         expect(await depurarRegistroAuditoria(tx)).toBe(0);
         expect(await acciones(tx)).toEqual(['login']);
       });
+    });
+
+    it('con el rol de la app solo se depura desde el contexto de sistema, nunca con DELETE', async () => {
+      await enTransaccion(async (tx) => {
+        await datosBase(tx);
+        await insertarConFecha(tx, 'login', '3 years');
+        await aplicarAlcance(tx, { nivel: 'empresa', empresaId: ANDINA, usuarioId: ROSA });
+        await esperaRechazo(tx, 'SELECT depurar_registro_auditoria()', /42501|contexto de sistema/);
+        await aplicarAlcance(tx, CONTEXTO_SISTEMA);
+        // novit_app no tiene DELETE: ni siquiera lo vencido se borra fuera de la función.
+        await esperaRechazo(tx, 'DELETE FROM registro_auditoria', /42501|permission denied/i);
+        expect(await depurarRegistroAuditoria(tx)).toBe(1);
+      });
+    });
+  });
+
+  describe('RN-SEG-12 · auditoría con la RLS de #52', () => {
+    it('se registra dentro de ejecutarConAlcance solo para la empresa del alcance', async () => {
+      // datosBase va en el mismo bloque: la fila de prueba no se confirma porque se lanza Deshacer.
+      await expect(
+        cliente.$transaction(async (tx) => {
+          await datosBase(tx);
+          await aplicarAlcance(tx, { nivel: 'empresa', empresaId: ANDINA, usuarioId: ROSA });
+          await registrarAuditoria(tx, {
+            accion: 'usuario.cambiar_rol',
+            entidad: 'usuario',
+            usuario_id: ROSA,
+            empresa_id: ANDINA,
+          });
+          await tx.$executeRawUnsafe('SAVEPOINT intento');
+          await expect(
+            registrarAuditoria(tx, {
+              accion: 'usuario.cambiar_rol',
+              entidad: 'usuario',
+              usuario_id: ROSA,
+              empresa_id: AREQUIPA,
+            }),
+          ).rejects.toThrow(/row-level security|42501/i);
+          await tx.$executeRawUnsafe('ROLLBACK TO SAVEPOINT intento');
+          const [fila] = await tx.$queryRaw<{ total: number }[]>`
+            SELECT count(*)::int AS total FROM registro_auditoria`;
+          expect(fila?.total).toBe(1);
+          throw new Deshacer();
+        }),
+      ).rejects.toBeInstanceOf(Deshacer);
+    });
+
+    it('ejecutarConAlcance con el contexto de sistema registra acciones de plataforma', async () => {
+      await expect(
+        ejecutarConAlcance(cliente, CONTEXTO_SISTEMA, async (tx) => {
+          await registrarAuditoria(tx, { accion: 'login', entidad: 'usuario', ip: '190.12.34.56' });
+          const [fila] = await tx.$queryRaw<{ rol: string; total: number }[]>`
+            SELECT current_user::text AS rol, count(*)::int AS total FROM registro_auditoria`;
+          expect(fila).toEqual({ rol: 'novit_app', total: 1 });
+          throw new Deshacer();
+        }),
+      ).rejects.toBeInstanceOf(Deshacer);
     });
   });
 });

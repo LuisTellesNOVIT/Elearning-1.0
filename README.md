@@ -91,6 +91,21 @@ Lo que Prisma no expresa (índices sobre expresiones, `NULLS NOT DISTINCT`, `CHE
 en la migración y lo cubre `packages/db/src/esquema.integracion.test.ts`. `src/esquema.test.ts`
 compara el esquema con la especificación sin base de datos.
 
+### Aislamiento por empresa (RLS, #52)
+
+La migración `20261213010000_rls_alcance` activa Row Level Security en todas las tablas y crea el rol
+`novit_app` (sin login ni clave). El usuario que corre las migraciones queda como miembro; la API
+debe conectarse con ese mismo usuario (o con otro que sea miembro de `novit_app`).
+
+- Toda consulta hecha en nombre de un usuario va dentro de `ejecutarConAlcance(cliente, contexto, …)`
+  de `@novit/db`: la transacción hace `SET LOCAL ROLE novit_app` y fija `app.nivel`,
+  `app.empresa_id`, `app.aseguradora_id` y `app.usuario_id`. Sin contexto, no se ve ninguna fila.
+- La base aísla por empresa y por aseguradora. La sede del supervisor y «lo propio» del trabajador
+  los filtra la API con el guard de alcance (`apps/api/src/seguridad`).
+- Una tabla nueva necesita su `ENABLE ROW LEVEL SECURITY` y su política en la misma migración;
+  `rls.integracion.test.ts` falla si alguna tabla queda sin RLS.
+- El dueño de las tablas no está sujeto a la RLS: las migraciones y las semillas corren como dueño.
+
 ## Colas, archivos y correo
 
 La lógica de negocio usa interfaces propias (`apps/api/src/infraestructura`) y la

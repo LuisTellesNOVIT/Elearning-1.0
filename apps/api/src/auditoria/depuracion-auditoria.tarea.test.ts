@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ColasMemoria } from '../infraestructura/colas/colas-memoria.js';
-import type { ClientePrismaAuditoria } from './auditoria.service.js';
+import type { PrismaClient } from '@novit/db';
 import {
   DepuracionAuditoriaTarea,
   siguienteDepuracion,
@@ -38,14 +38,37 @@ describe('RN-SEG-12 · job diario de depuración en la cola en memoria', () => {
     vi.useRealTimers();
   });
 
+  /**
+   * Cliente falso: `$transaction` entrega una transacción que registra el SET ROLE y el contexto de
+   * `ejecutarConAlcance`. `$queryRaw` (el espía que devuelve) cuenta solo las depuraciones.
+   */
   function clienteFalso(eliminados: () => Promise<{ eliminados: number }[]>) {
     const $queryRaw = vi.fn((..._args: unknown[]) => eliminados());
-    const cliente = { $queryRaw } as unknown as ClientePrismaAuditoria;
-    return { cliente, $queryRaw };
+    const contextos: unknown[][] = [];
+    const roles: string[] = [];
+    const tx = {
+      $executeRawUnsafe: (sql: string) => {
+        roles.push(sql);
+        return Promise.resolve(0);
+      },
+      $queryRaw: (plantilla: TemplateStringsArray, ...valores: unknown[]) => {
+        if (plantilla.join('?').includes('depurar_registro_auditoria')) {
+          return $queryRaw(plantilla, ...valores);
+        }
+        contextos.push(valores);
+        return Promise.resolve([{}]);
+      },
+    };
+    const cliente = {
+      $transaction: (trabajo: (t: typeof tx) => Promise<unknown>) => trabajo(tx),
+    } as unknown as PrismaClient;
+    return { cliente, $queryRaw, contextos, roles };
   }
 
   it('corre una vez al día a las 03:00 de Lima y borra los registros con más de 2 años', async () => {
-    const { cliente, $queryRaw } = clienteFalso(() => Promise.resolve([{ eliminados: 4 }]));
+    const { cliente, $queryRaw, contextos, roles } = clienteFalso(() =>
+      Promise.resolve([{ eliminados: 4 }]),
+    );
     const encolar = vi.spyOn(colas, 'encolar');
     const tarea = new DepuracionAuditoriaTarea(colas, cliente);
     await tarea.onModuleInit();
@@ -61,7 +84,10 @@ describe('RN-SEG-12 · job diario de depuración en la cola en memoria', () => {
     await vi.advanceTimersByTimeAsync(1);
     expect($queryRaw).toHaveBeenCalledOnce();
     const sql = ($queryRaw.mock.calls[0]?.[0] as string[]).join('?');
-    expect(sql).toMatch(/DELETE FROM registro_auditoria/);
+    expect(sql).toMatch(/depurar_registro_auditoria\(\)/);
+    // Contexto de sistema (#52): rol de la app con nivel «todo» y sin empresa.
+    expect(roles).toEqual(['SET LOCAL ROLE novit_app']);
+    expect(contextos).toEqual([['todo', '', '', '']]);
     expect(encolar).toHaveBeenLastCalledWith(
       TEMA_DEPURACION_AUDITORIA,
       { programada_para: '2026-12-14T08:00:00.000Z' },

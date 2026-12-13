@@ -68,6 +68,9 @@ importers:
       '@novit/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@novit/reglas':
+        specifier: workspace:*
+        version: link:../../packages/reglas
       '@vercel/blob':
         specifier: 2.9.0
         version: 2.9.0

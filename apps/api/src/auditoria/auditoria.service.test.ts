@@ -2,7 +2,7 @@ import 'reflect-metadata';
 import { Controller, Get, Global, Module, Req } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
-import type { ClienteAuditoria } from '@novit/db';
+import { CONTEXTO_SISTEMA, type ClienteAuditoria, type PrismaClient } from '@novit/db';
 import type { Request } from 'express';
 import request from 'supertest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -22,7 +22,24 @@ function clienteFalso() {
   return { cliente, create };
 }
 
-async function crearServicio(cliente: ClienteAuditoria): Promise<AuditoriaService> {
+/** Cliente de Prisma falso: `$transaction` entrega `tx` y anota el SET ROLE de ejecutarConAlcance. */
+function prismaFalso(tx: ClienteAuditoria) {
+  const roles: string[] = [];
+  const transaccion = {
+    ...tx,
+    $executeRawUnsafe: (sql: string) => {
+      roles.push(sql);
+      return Promise.resolve(0);
+    },
+    $queryRaw: () => Promise.resolve([{}]),
+  };
+  const cliente = {
+    $transaction: (trabajo: (t: typeof transaccion) => Promise<unknown>) => trabajo(transaccion),
+  } as unknown as PrismaClient;
+  return { cliente, roles };
+}
+
+async function crearServicio(cliente: PrismaClient): Promise<AuditoriaService> {
   @Global()
   @Module({
     providers: [
@@ -41,53 +58,70 @@ async function crearServicio(cliente: ClienteAuditoria): Promise<AuditoriaServic
 }
 
 describe('RN-SEG-12 · AuditoriaService', () => {
-  it('registra actor, acción, antes, después e IP sin contraseñas ni secretos', async () => {
-    const { cliente, create } = clienteFalso();
-    const servicio = await crearServicio(cliente);
-    await servicio.registrar({
-      accion: 'usuario.cambiar_rol',
-      entidad: 'usuario',
-      entidad_id: '00000000-0000-4000-8000-0000000000b1',
-      usuario_id: '00000000-0000-4000-8000-0000000000b2',
-      empresa_id: '00000000-0000-4000-8000-0000000000a1',
-      antes: { roles: ['trabajador'], password_hash: '$argon2id$v=19$x' },
-      despues: { roles: ['trabajador', 'supervisor'], pin: '123456' },
-      ip: '::ffff:190.12.34.56',
-    });
-    expect(create).toHaveBeenCalledWith({
+  const ANDINA = '00000000-0000-4000-8000-0000000000a1';
+
+  it('registra actor, acción, antes, después e IP sin contraseñas ni secretos en la transacción de la acción', async () => {
+    const general = clienteFalso();
+    const accion = clienteFalso();
+    const servicio = await crearServicio(prismaFalso(general.cliente).cliente);
+    await servicio.registrar(
+      {
+        accion: 'usuario.cambiar_rol',
+        entidad: 'usuario',
+        entidad_id: '00000000-0000-4000-8000-0000000000b1',
+        usuario_id: '00000000-0000-4000-8000-0000000000b2',
+        empresa_id: ANDINA,
+        antes: { roles: ['trabajador'], password_hash: '$argon2id$v=19$x' },
+        despues: { roles: ['trabajador', 'supervisor'], pin: '123456' },
+        ip: '::ffff:190.12.34.56',
+      },
+      accion.cliente,
+    );
+    expect(accion.create).toHaveBeenCalledWith({
       data: {
         accion: 'usuario.cambiar_rol',
         entidad: 'usuario',
         entidad_id: '00000000-0000-4000-8000-0000000000b1',
         usuario_id: '00000000-0000-4000-8000-0000000000b2',
-        empresa_id: '00000000-0000-4000-8000-0000000000a1',
+        empresa_id: ANDINA,
         antes: { roles: ['trabajador'], password_hash: '[omitido]' },
         despues: { roles: ['trabajador', 'supervisor'], pin: '[omitido]' },
         ip: '190.12.34.56',
       },
     });
-  });
-
-  it('escribe en la transacción que recibe, no en el cliente general', async () => {
-    const general = clienteFalso();
-    const transaccion = clienteFalso();
-    const servicio = await crearServicio(general.cliente);
-    await servicio.registrar(
-      { accion: 'banco.importar', entidad: 'banco_preguntas' },
-      transaccion.cliente,
-    );
-    expect(transaccion.create).toHaveBeenCalledOnce();
     expect(general.create).not.toHaveBeenCalled();
   });
 
+  it('registrarEnAlcance escribe con el rol de la app y el contexto recibido (RLS de #52)', async () => {
+    const tx = clienteFalso();
+    const prisma = prismaFalso(tx.cliente);
+    const servicio = await crearServicio(prisma.cliente);
+    await servicio.registrarEnAlcance(
+      { nivel: 'empresa', empresaId: ANDINA },
+      { accion: 'calificacion.exportar', entidad: 'curso', empresa_id: ANDINA },
+    );
+    await servicio.registrarEnAlcance(CONTEXTO_SISTEMA, { accion: 'login', entidad: 'usuario' });
+    expect(prisma.roles).toEqual(['SET LOCAL ROLE novit_app', 'SET LOCAL ROLE novit_app']);
+    expect(tx.create).toHaveBeenCalledTimes(2);
+  });
+
+  it('registrarEnAlcance rechaza un contexto incompleto sin escribir nada', async () => {
+    const tx = clienteFalso();
+    const servicio = await crearServicio(prismaFalso(tx.cliente).cliente);
+    await expect(
+      servicio.registrarEnAlcance({ nivel: 'empresa' }, { accion: 'login', entidad: 'usuario' }),
+    ).rejects.toThrow(/empresaId/);
+    expect(tx.create).not.toHaveBeenCalled();
+  });
+
   it('propaga el error si no se pudo registrar', async () => {
-    const cliente: ClienteAuditoria = {
+    const tx: ClienteAuditoria = {
       registroAuditoria: { create: vi.fn().mockRejectedValue(new Error('sin conexión')) },
     };
-    const servicio = await crearServicio(cliente);
-    await expect(servicio.registrar({ accion: 'login', entidad: 'usuario' })).rejects.toThrow(
-      'sin conexión',
-    );
+    const servicio = await crearServicio(prismaFalso(tx).cliente);
+    await expect(
+      servicio.registrarEnAlcance(CONTEXTO_SISTEMA, { accion: 'login', entidad: 'usuario' }),
+    ).rejects.toThrow('sin conexión');
   });
 });
 

@@ -7,6 +7,8 @@ import type { Prisma, PrismaClient } from './generado/client.js';
 // - Solo inserción: la base rechaza UPDATE, DELETE y TRUNCATE (migración 20261213020000).
 // - Se conservan 2 años (plazo legal confirmado por NOVIT en #102): `depurarRegistroAuditoria`
 //   borra los registros más antiguos y la base rechaza borrar uno más reciente.
+// - Con la RLS de #52, se escribe dentro de `ejecutarConAlcance` (o en la transacción de la acción,
+//   que ya corre con alcance) y se depura con CONTEXTO_SISTEMA.
 // - No guarda contraseñas, códigos ni secretos: `antes` y `despues` pasan por
 //   `quitarDatosSensibles` y la base rechaza un documento que aún los traiga.
 
@@ -158,25 +160,12 @@ export type ClienteDepuracion = Pick<PrismaClient, '$queryRaw'>;
 
 /**
  * Borra los registros de auditoría con más de 2 años y, si borró alguno, deja un registro
- * `auditoria.depurar` con la cantidad. Todo en una sola sentencia: o pasan las dos cosas o
- * ninguna. Usa la hora de la base, la misma con la que el trigger decide qué se puede borrar.
- * Devuelve cuántos registros borró.
+ * `auditoria.depurar` con la cantidad, con la función `depurar_registro_auditoria()` de la base.
+ * Corre dentro de `ejecutarConAlcance(cliente, CONTEXTO_SISTEMA, …)`: `novit_app` no puede borrar
+ * en la tabla y la función rechaza cualquier otro contexto. Devuelve cuántos registros borró.
  */
-export async function depurarRegistroAuditoria(cliente: ClienteDepuracion): Promise<number> {
-  const filas = await cliente.$queryRaw<{ eliminados: number }[]>`
-    WITH borrados AS (
-      DELETE FROM registro_auditoria
-      WHERE creado_en < now() - make_interval(years => ${PLAZO_CONSERVACION_AUDITORIA_ANOS}::int)
-      RETURNING 1
-    ), total AS (
-      SELECT count(*)::int AS eliminados FROM borrados
-    ), registro AS (
-      INSERT INTO registro_auditoria (accion, entidad, despues)
-      SELECT ${ACCION_DEPURAR_AUDITORIA}, 'registro_auditoria',
-             jsonb_build_object('eliminados', eliminados,
-                                'plazo_anos', ${PLAZO_CONSERVACION_AUDITORIA_ANOS}::int)
-      FROM total WHERE eliminados > 0
-    )
-    SELECT eliminados FROM total`;
+export async function depurarRegistroAuditoria(tx: ClienteDepuracion): Promise<number> {
+  const filas = await tx.$queryRaw<{ eliminados: number }[]>`
+    SELECT depurar_registro_auditoria() AS eliminados`;
   return filas[0]?.eliminados ?? 0;
 }

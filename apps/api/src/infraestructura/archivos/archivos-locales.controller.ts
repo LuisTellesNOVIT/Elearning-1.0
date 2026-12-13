@@ -2,6 +2,7 @@ import { Controller, Get, HttpStatus, Inject, Query, Res } from '@nestjs/common'
 import { ApiExcludeController } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { ErrorApi } from '../../comun/error-api.js';
+import { Publico } from '../../seguridad/decoradores.js';
 import { ALMACEN_ARCHIVOS } from './almacen-archivos.js';
 import { AlmacenLocal, RUTA_ARCHIVOS_LOCALES } from './almacen-local.js';
 
@@ -9,7 +10,9 @@ import { AlmacenLocal, RUTA_ARCHIVOS_LOCALES } from './almacen-local.js';
  * Sirve los archivos del almacenamiento local mediante URLs firmadas.
  * Solo se registra con ARCHIVOS_DRIVER=local; no forma parte del contrato de la API.
  */
+/** Público: la firma de la URL es la autorización. */
 @ApiExcludeController()
+@Publico()
 @Controller(RUTA_ARCHIVOS_LOCALES)
 export class ArchivosLocalesController {
   constructor(@Inject(ALMACEN_ARCHIVOS) private readonly almacen: AlmacenLocal) {}

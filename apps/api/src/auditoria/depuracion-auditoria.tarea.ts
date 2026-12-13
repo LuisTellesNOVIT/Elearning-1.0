@@ -1,7 +1,13 @@
 import { Inject, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
-import { depurarRegistroAuditoria, PLAZO_CONSERVACION_AUDITORIA_ANOS } from '@novit/db';
+import {
+  CONTEXTO_SISTEMA,
+  depurarRegistroAuditoria,
+  ejecutarConAlcance,
+  PLAZO_CONSERVACION_AUDITORIA_ANOS,
+  type PrismaClient,
+} from '@novit/db';
 import { SERVICIO_COLAS, type ServicioColas } from '../infraestructura/colas/servicio-colas.js';
-import { CLIENTE_AUDITORIA, type ClientePrismaAuditoria } from './auditoria.service.js';
+import { CLIENTE_AUDITORIA } from './auditoria.service.js';
 
 /** Tema de la cola del job diario de depuración de la auditoría (RN-SEG-12, #102). */
 export const TEMA_DEPURACION_AUDITORIA = 'auditoria-depuracion';
@@ -33,6 +39,7 @@ export function siguienteDepuracion(desde: Date): Date {
  * por NOVIT en #102). Va detrás de la interfaz de colas propia: cada ejecución programa la del día
  * siguiente con retraso y clave de idempotencia (la fecha), así un reintento o un reinicio no la
  * duplica. Si la depuración falla, la cola la reintenta y la del día siguiente igual se programa.
+ * Corre con CONTEXTO_SISTEMA (RLS de #52).
  */
 @Injectable()
 export class DepuracionAuditoriaTarea implements OnModuleInit {
@@ -40,7 +47,7 @@ export class DepuracionAuditoriaTarea implements OnModuleInit {
 
   constructor(
     @Inject(SERVICIO_COLAS) private readonly colas: ServicioColas,
-    @Inject(CLIENTE_AUDITORIA) private readonly cliente: ClientePrismaAuditoria,
+    @Inject(CLIENTE_AUDITORIA) private readonly cliente: PrismaClient,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -58,7 +65,11 @@ export class DepuracionAuditoriaTarea implements OnModuleInit {
     const programada = new Date(carga.programada_para);
     const ahora = new Date();
     try {
-      const eliminados = await depurarRegistroAuditoria(this.cliente);
+      // Contexto de sistema (#52): novit_app no puede borrar en registro_auditoria; la función
+      // depurar_registro_auditoria() lo hace con los permisos del dueño y solo en este contexto.
+      const eliminados = await ejecutarConAlcance(this.cliente, CONTEXTO_SISTEMA, (tx) =>
+        depurarRegistroAuditoria(tx),
+      );
       this.logger.log(
         `Depuración de auditoría: ${eliminados} registros con más de ${PLAZO_CONSERVACION_AUDITORIA_ANOS} años eliminados.`,
       );

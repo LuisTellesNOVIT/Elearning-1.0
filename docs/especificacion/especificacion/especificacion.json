@@ -56,7 +56,7 @@
  "modelo": [
   {
    "modulo": "Organización e identidad",
-   "descripcion": "Estructura multiempresa: la aseguradora (FeSeguros) agrupa a sus empresas cliente; cada empresa tiene sedes, áreas, puestos y usuarios. Incluye roles, permisos y acceso.",
+   "descripcion": "Estructura multiempresa: la aseguradora (FeSeguros) agrupa a sus empresas cliente; cada empresa tiene sedes, áreas, puestos y usuarios. Incluye roles, permisos y acceso, con los enlaces de un solo uso (decisión #115).",
    "tablas": [
     {
      "nombre": "aseguradora",
@@ -383,7 +383,7 @@
        "tipo": "VARCHAR(12)",
        "llave": "UQ",
        "nulo": "N",
-       "notas": "UQ (empresa_id, tipo_documento, nro_documento): único por empresa y tipo de documento, no en toda la plataforma; la misma persona puede tener una cuenta separada en cada empresa (RN-USR-01, decisión #4). DNI = 8 dígitos."
+       "notas": "UQ (empresa_id, tipo_documento, nro_documento): único por empresa y tipo de documento, no en toda la plataforma; la misma persona puede tener una cuenta separada en cada empresa (RN-USR-01, decisión #4). NULLS NOT DISTINCT: entre las cuentas sin empresa (superadmin y admin_aseguradora) cada documento es único (decisión #118). DNI = 8 dígitos."
       },
       {
        "campo": "nombres",
@@ -411,7 +411,7 @@
        "tipo": "VARCHAR(120)",
        "llave": "UQ",
        "nulo": "S",
-       "notas": "Minúscula; opcional para operarios (ingresan con documento) (RN-USR-03). Índice único parcial: único en la plataforma solo para las cuentas que ingresan con correo y contraseña (pin_hash nulo); las cuentas autoactivadas con DNI + PIN, aunque luego reciban el rol supervisor o admin_empresa, pueden compartir el correo hasta en 2 cuentas (RN-ACT-05) (decisiones #5 y #110)."
+       "notas": "Minúscula; opcional para operarios (ingresan con documento) (RN-USR-03). Índice: `UNIQUE (empresa_id, email) NULLS NOT DISTINCT WHERE pin_hash IS NULL AND email IS NOT NULL`. Entre las cuentas que ingresan con correo y contraseña el correo es único dentro de cada empresa y, por NULLS NOT DISTINCT, también entre las cuentas sin empresa (superadmin y admin_aseguradora) (decisión #116). La condición email IS NOT NULL es necesaria porque NULLS NOT DISTINCT también trataría como iguales los correos nulos: sin ella, una empresa no podría tener más de una cuenta con contraseña y sin correo. Las cuentas autoactivadas con DNI + PIN, aunque luego reciban el rol supervisor o admin_empresa, quedan fuera del índice (decisiones #5 y #110). Un mismo correo puede estar como máximo en 2 cuentas en total, con contraseña o con PIN; ese límite lo controla la API (RN-ACT-05, decisión #117)."
       },
       {
        "campo": "celular",
@@ -778,6 +778,76 @@
        "notas": ""
       }
      ]
+    },
+    {
+     "nombre": "token_acceso",
+     "titulo": "Enlace de un solo uso",
+     "descripcion": "Enlaces personales de un solo uso: invitación, recuperación de contraseña (RN-SEG-13, decisión #115) y enlace del aprobado por solicitud (RN-ACT-10, decisión #111). Solo se guarda el hash del token; solo vale el último de cada tipo y usuario, y los reenvíos se cuentan por filas, sin contador. Row Level Security por empresa_id. Índice (usuario_id, tipo, creado_en) para contar los envíos de la última hora.",
+     "columnas": [
+      {
+       "campo": "usuario_id",
+       "tipo": "UUID",
+       "llave": "FK",
+       "nulo": "N",
+       "notas": "→ usuario dueño del enlace."
+      },
+      {
+       "campo": "empresa_id",
+       "tipo": "UUID",
+       "llave": "FK",
+       "nulo": "S",
+       "notas": "→ empresa. Copia de usuario.empresa_id, para la Row Level Security. Nulo para superadmin y admin_aseguradora (decisión #115)."
+      },
+      {
+       "campo": "tipo",
+       "tipo": "enum token_acceso_tipo",
+       "llave": "IX",
+       "nulo": "N",
+       "notas": "invitacion · recuperacion · solicitud_aprobada (decisión #115). solicitud_aprobada es el enlace personal del aprobado por solicitud para crear su PIN (RN-ACT-10) y llega con una migración posterior a la de la etapa 0 (decisión #111)."
+      },
+      {
+       "campo": "token_hash",
+       "tipo": "TEXT",
+       "llave": "UQ",
+       "nulo": "N",
+       "notas": "SHA-256 de un token aleatorio de 256 bits (base64url). El token en claro solo va en el enlace; nunca se guarda (decisión #115)."
+      },
+      {
+       "campo": "expira_en",
+       "tipo": "TIMESTAMPTZ",
+       "llave": "",
+       "nulo": "N",
+       "notas": "invitacion: creado_en + 7 días (RN-USR-05); recuperacion: creado_en + 1 hora (RN-SEG-14) (decisión #115); solicitud_aprobada: creado_en + 7 días (RN-ACT-10, decisión #111)."
+      },
+      {
+       "campo": "usado_en",
+       "tipo": "TIMESTAMPTZ",
+       "llave": "",
+       "nulo": "S",
+       "notas": "Se marca al activar la cuenta, restablecer la contraseña o crear el PIN con el enlace de aprobación (decisión #111): un solo uso (RN-SEG-13)."
+      },
+      {
+       "campo": "anulado_en",
+       "tipo": "TIMESTAMPTZ",
+       "llave": "",
+       "nulo": "S",
+       "notas": "Se marca al emitir otro del mismo tipo para el mismo usuario, al activarse la cuenta por otra vía (decisión #37) o al dar de baja al usuario (RN-SEG-13)."
+      },
+      {
+       "campo": "emitido_por",
+       "tipo": "UUID",
+       "llave": "FK",
+       "nulo": "S",
+       "notas": "→ usuario (admin) que lo reenvió o copió. Nulo si lo pidió la propia persona o lo emitió el sistema (decisión #115)."
+      },
+      {
+       "campo": "creado_en",
+       "tipo": "TIMESTAMPTZ",
+       "llave": "IX",
+       "nulo": "N",
+       "notas": "Momento de emisión. Índice (usuario_id, tipo, creado_en): los reenvíos de la última hora se cuentan por filas (RN-USR-05, RN-SEG-14, decisión #115)."
+      }
+     ]
     }
    ]
   },
@@ -1047,7 +1117,7 @@
     {
      "nombre": "recurso",
      "titulo": "Recurso / archivo",
-     "descripcion": "Archivo almacenado en S3.",
+     "descripcion": "Archivo guardado en el almacenamiento privado de archivos (ver §1).",
      "columnas": [
       {
        "campo": "empresa_id",
@@ -1737,7 +1807,7 @@
        "tipo": "TEXT",
        "llave": "",
        "nulo": "N",
-       "notas": "Archivo original en S3."
+       "notas": "Archivo original en el almacenamiento de archivos."
       },
       {
        "campo": "estado",
@@ -2441,7 +2511,7 @@
     {
      "nombre": "comunidad",
      "titulo": "Comunidad",
-     "descripcion": "Grupo temático, por sede o por curso. La crea, edita y archiva el admin_empresa (RN-COM-09, decisión #44).",
+     "descripcion": "Grupo temático, por sede o por curso. La crea, edita y archiva el admin_empresa (RN-COM-09, decisión #44), y la puede reactivar (decisión #112).",
      "columnas": [
       {
        "campo": "empresa_id",
@@ -2491,6 +2561,20 @@
        "llave": "",
        "nulo": "N",
        "notas": "true = incluye a todos los usuarios activos de la empresa. Las de tipo sede y curso agregan y quitan solas a sus integrantes; las cerradas de tipo tema tienen miembros asignados por el admin (RN-COM-09, decisión #44)."
+      },
+      {
+       "campo": "estado",
+       "tipo": "enum comunidad_estado",
+       "llave": "",
+       "nulo": "N",
+       "notas": "activa · archivada. Default activa. DELETE /comunidades/{id} la archiva y PATCH con estado = activa la reactiva; solo el admin_empresa (RN-COM-09, decisión #112)."
+      },
+      {
+       "campo": "archivada_en",
+       "tipo": "TIMESTAMPTZ",
+       "llave": "",
+       "nulo": "S",
+       "notas": "Momento en que se archivó (RN-COM-09, decisión #112)."
       }
      ]
     },
@@ -2518,7 +2602,7 @@
        "tipo": "enum miembro_rol",
        "llave": "",
        "nulo": "N",
-       "notas": "miembro · moderador. Los moderadores los nombra el admin_empresa (decisión #44)."
+       "notas": "miembro · moderador. Los moderadores los nombra el admin_empresa (decisión #44) y revisan los reportes de contenido de su comunidad (RN-COM-07, decisión #113)."
       }
      ]
     },
@@ -3062,7 +3146,7 @@
        "tipo": "VARCHAR(120)",
        "llave": "",
        "nulo": "S",
-       "notas": "Id SES / Meta."
+       "notas": "Id del proveedor de correo o de Meta."
       },
       {
        "campo": "error",
@@ -3514,7 +3598,7 @@
        "tipo": "TEXT",
        "llave": "",
        "nulo": "N",
-       "notas": "QR en S3 (PNG 600 px y SVG)."
+       "notas": "QR en el almacenamiento de archivos (PNG 600 px y SVG)."
       },
       {
        "campo": "activo",
@@ -3563,7 +3647,7 @@
        "tipo": "enum activacion_paso",
        "llave": "IX",
        "nulo": "N",
-       "notas": "dni · identidad · correo · codigo · pin · completada · bloqueada."
+       "notas": "dni · identidad · correo · codigo · pin · completada · bloqueada. La de un aprobado por solicitud se crea al aprobar, con canal_origen = solicitud y paso = pin (RN-ACT-10, decisión #111)."
       },
       {
        "campo": "intentos_identidad",
@@ -4220,7 +4304,7 @@
        "tipo": "TEXT",
        "llave": "",
        "nulo": "N",
-       "notas": "Cuerpo original en S3 (auditoría)."
+       "notas": "Cuerpo original en el almacenamiento de archivos (auditoría)."
       }
      ]
     },
@@ -4597,6 +4681,21 @@
    ],
    "significados": {}
   },
+  "token_acceso_tipo": {
+   "usos": [
+    "token_acceso.tipo"
+   ],
+   "valores": [
+    "invitacion",
+    "recuperacion",
+    "solicitud_aprobada"
+   ],
+   "significados": {
+    "invitacion": "Enlace de activación de la cuenta invitada; vence en 7 días (RN-USR-05, decisión #115)",
+    "recuperacion": "Enlace para restablecer la contraseña; vence en 1 hora (RN-SEG-14, decisión #115)",
+    "solicitud_aprobada": "Enlace personal del aprobado por solicitud para crear su PIN; vence en 7 días (RN-ACT-10, decisiones #111 y #115). Llega con una migración posterior a la de la etapa 0 (decisión #111)"
+   }
+  },
   "curso_nivel": {
    "usos": [
     "curso.nivel"
@@ -4958,6 +5057,19 @@
     "curso"
    ],
    "significados": {}
+  },
+  "comunidad_estado": {
+   "usos": [
+    "comunidad.estado"
+   ],
+   "valores": [
+    "activa",
+    "archivada"
+   ],
+   "significados": {
+    "activa": "Visible para sus miembros, que publican e interactúan en ella (decisión #112)",
+    "archivada": "No aparece para trabajadores ni supervisores; el admin la ve con el filtro estado y su contenido queda solo de lectura (RN-COM-09, decisión #112)"
+   }
   },
   "miembro_rol": {
    "usos": [
@@ -5350,8 +5462,8 @@
    "reglas": [
     {
      "codigo": "RN-USR-01",
-     "regla": "Documento: DNI = exactamente 8 dígitos; CE = 9 a 12 alfanuméricos; pasaporte = 6 a 12 alfanuméricos. Único por empresa y tipo de documento, no en toda la plataforma: la misma persona puede tener una cuenta separada en cada empresa (decisión #4).",
-     "mensaje": "Mensaje: «Ingresa un DNI de 8 dígitos.» / «Ya existe un trabajador con ese documento.»",
+     "regla": "Documento: DNI = exactamente 8 dígitos; CE = 9 a 12 alfanuméricos; pasaporte = 6 a 12 alfanuméricos. Único por empresa y tipo de documento, no en toda la plataforma: la misma persona puede tener una cuenta separada en cada empresa (decisión #4). Entre las cuentas sin empresa (superadmin y admin_aseguradora) cada documento es único: el índice único del documento usa NULLS NOT DISTINCT (decisión #118).",
+     "mensaje": "Mensaje: «Ingresa un DNI de 8 dígitos.» / «Ya existe un trabajador con ese documento.» / En cuentas sin empresa: «Ya existe un usuario con ese documento.» (decisión #118)",
      "capa": "API+BD",
      "http": "422 / 409"
     },
@@ -5364,8 +5476,8 @@
     },
     {
      "codigo": "RN-USR-03",
-     "regla": "El correo es opcional para trabajadores de nivel operativo (ingresan con documento) y obligatorio para supervisión, jefatura, gerencia y administradores. Formato RFC 5322, se guarda en minúscula. Es único en la plataforma para las cuentas que ingresan con correo y contraseña; en las cuentas de trabajadores autoactivados, que ingresan con DNI + PIN, un mismo correo puede estar hasta en 2 cuentas (RN-ACT-05) (decisión #5). El autoactivado al que se nombra supervisor o admin_empresa sigue ingresando con DNI + PIN y su correo puede seguir en hasta 2 cuentas: el correo único solo aplica a las cuentas con correo y contraseña (decisión #110). Excepción: los trabajadores que llegan de Emifast sin correo se aceptan aunque su nivel no sea operativo y registran y verifican su correo al activarse (RN-ACT-05); el rol supervisor solo se asigna a quien tiene correo verificado (decisión #38).",
-     "mensaje": "Mensaje: «Ingresa un correo válido.»",
+     "regla": "El correo es opcional para trabajadores de nivel operativo (ingresan con documento) y obligatorio para supervisión, jefatura, gerencia y administradores. Formato RFC 5322, se guarda en minúscula. Entre las cuentas que ingresan con correo y contraseña es único dentro de cada empresa, y también entre las cuentas sin empresa (superadmin y admin_aseguradora): la misma persona puede usar su correo en su cuenta con contraseña de cada empresa y, si el correo y la contraseña coinciden en más de una, elige la empresa (RN-SEG-01) (decisiones #5 y #116). Las cuentas de trabajadores autoactivados, que ingresan con DNI + PIN, pueden compartir el correo (decisión #5). En total, un mismo correo puede estar como máximo en 2 cuentas de toda la plataforma, contando las de contraseña y las de PIN; lo cuenta la API (RN-ACT-05, decisión #117). El autoactivado al que se nombra supervisor o admin_empresa sigue ingresando con DNI + PIN y su correo puede seguir en hasta 2 cuentas: el correo único por empresa solo aplica a las cuentas con correo y contraseña (decisiones #110 y #116). Excepción: los trabajadores que llegan de Emifast sin correo se aceptan aunque su nivel no sea operativo y registran y verifican su correo al activarse (RN-ACT-05); el rol supervisor solo se asigna a quien tiene correo verificado (decisión #38).",
+     "mensaje": "Mensaje: «Ingresa un correo válido.» / «Este correo ya está en 2 cuentas. Usa otro correo.» → CORREO_LIMITE (decisión #117)",
      "capa": "API+BD",
      "http": "422 / 409"
     },
@@ -5378,10 +5490,10 @@
     },
     {
      "codigo": "RN-USR-05",
-     "regla": "Un usuario creado manualmente o por Excel con correo o celular queda «invitado». El enlace de activación se envía por correo y vence en 7 días; si no tiene correo, el admin copia el enlace y se lo entrega. Hasta la etapa 2 no se envía ningún WhatsApp (decisiones #3 y #12). Los que llegan de Emifast sin correo, tengan o no celular, quedan «pre_matriculado» y no reciben invitación: se activan solos con el enlace de su empresa (RN-ACT-01, decisión #37).",
-     "mensaje": "Job de invitación; reenvío manual permitido 1 vez por hora.",
+     "regla": "Un usuario creado manualmente o por Excel con correo o celular queda «invitado». El alta (POST /usuarios, importación, POST /empresas, Emifast con correo y leads) emite un enlace de activación (token_acceso de tipo invitacion, RN-SEG-13) que se envía por correo y vence en 7 días; si no tiene correo, el admin copia el enlace y se lo entrega. Reenviar la invitación y «Copiar enlace» emiten un enlace nuevo y anulan el anterior, que no se puede reconstruir desde su hash; los dos cuentan en el mismo límite de 1 por hora, que se cuenta por las filas de token_acceso de la última hora. Si la persona se activa antes con el QR, la invitación pendiente se anula (decisión #37). Activar con un enlace vencido, usado o anulado se rechaza con ENLACE_VENCIDO (decisión #115). Hasta la etapa 2 no se envía ningún WhatsApp (decisiones #3 y #12). Los que llegan de Emifast sin correo, tengan o no celular, quedan «pre_matriculado» y no reciben invitación: se activan solos con el enlace de su empresa (RN-ACT-01, decisión #37).",
+     "mensaje": "Job de invitación; reenvío manual permitido 1 vez por hora. Segundo reenvío en la misma hora → LIMITE: «Ya reenviaste la invitación. Podrás hacerlo de nuevo en una hora.» Enlace vencido, usado o anulado → ENLACE_VENCIDO: «Este enlace venció. Pide a tu administrador que te lo reenvíe.» (decisión #115)",
      "capa": "API+JOB",
-     "http": "429"
+     "http": "429 / 410"
     },
     {
      "codigo": "RN-USR-06",
@@ -5419,7 +5531,7 @@
    "reglas": [
     {
      "codigo": "RN-SEG-01",
-     "regla": "Login con correo o número de documento + contraseña, o con DNI + PIN para trabajadores autoactivados (RN-ACT-07). Si el identificador tiene solo dígitos (8), se busca por DNI dentro del dominio del portal. Si el documento y la clave coinciden en cuentas de más de una empresa, después de validar la clave se muestra un selector de empresa; cada cuenta es separada (decisión #4). El trabajador autoactivado al que se nombra supervisor o admin_empresa sigue ingresando con DNI + PIN y, por su rol, se le pide el código 2FA por correo (RN-SEG-04, decisión #110).",
+     "regla": "Login con correo o número de documento + contraseña, o con DNI + PIN para trabajadores autoactivados (RN-ACT-07). Si el identificador tiene solo dígitos (8), se busca por DNI dentro del dominio del portal. Si el documento y la clave coinciden en cuentas de más de una empresa, después de validar la clave se muestra un selector de empresa; cada cuenta es separada (decisión #4). Lo mismo vale para el correo: si el correo y la contraseña coinciden en cuentas de más de una empresa, se muestra el mismo selector (decisión #116). El trabajador autoactivado al que se nombra supervisor o admin_empresa sigue ingresando con DNI + PIN y, por su rol, se le pide el código 2FA por correo (RN-SEG-04, decisión #110).",
      "mensaje": "Mensaje genérico ante error: «Usuario o contraseña incorrectos.» (no revelar cuál falló).",
      "capa": "API",
      "http": "401"
@@ -5500,6 +5612,20 @@
      "mensaje": "",
      "capa": "API",
      "http": ""
+    },
+    {
+     "codigo": "RN-SEG-13",
+     "regla": "Enlaces de un solo uso: la invitación, la recuperación de contraseña y el enlace del aprobado por solicitud (decisión #111) se guardan en token_acceso. El token es aleatorio de 256 bits (base64url) y solo va en el enlace; se guarda su SHA-256 (token_hash), nunca el token en claro. Sirve una sola vez (usado_en). Solo vale el último de cada tipo y usuario: emitir uno nuevo anula los anteriores (anulado_en); también se anulan los pendientes cuando la cuenta se activa por otra vía o el usuario se da de baja. Los reenvíos no usan un contador: se cuentan las filas del mismo usuario y tipo creadas en la última hora. Un enlace vencido, usado o anulado se rechaza (decisión #115).",
+     "mensaje": "→ ENLACE_VENCIDO. Invitación: «Este enlace venció. Pide a tu administrador que te lo reenvíe.» Recuperación: «Este enlace venció. Pide uno nuevo.» Aprobado por solicitud: «Este enlace venció. Pide uno nuevo desde el QR de tu empresa.» (decisión #111)",
+     "capa": "API+BD",
+     "http": "410"
+    },
+    {
+     "codigo": "RN-SEG-14",
+     "regla": "Recuperación de contraseña (cuentas con correo y contraseña; el PIN se recupera con RN-ACT-07): la persona pide el enlace con su correo y recibe un enlace de restablecimiento (token_acceso de tipo recuperacion, RN-SEG-13) que vence en 1 hora. Se puede pedir hasta 3 veces por hora por cuenta. La respuesta es siempre la misma, en tiempo constante, exista o no la cuenta (igual que RN-SEG-01). Si el correo está en cuentas con contraseña de más de una empresa, el correo trae un enlace por empresa, cada uno con su propio token (decisión #116). Al restablecer se valida la contraseña (RN-SEG-02), se marca el enlace como usado, se anulan los demás enlaces de recuperación del usuario y se revocan los dispositivos recordados (RN-SEG-07, decisión #8). En la etapa 0 sale solo por correo (decisión #3) (decisión #115).",
+     "mensaje": "Mensaje: «Si los datos son correctos, te enviamos un enlace a tu correo. Revisa también Spam.»",
+     "capa": "API",
+     "http": "202"
     }
    ]
   },
@@ -6055,10 +6181,10 @@
     },
     {
      "codigo": "RN-COM-07",
-     "regla": "Un contenido con 3 reportes abiertos se oculta automáticamente hasta revisión del moderador. Si se descartan los reportes de una publicación oculta, vuelve a mostrarse (decisión #44).",
-     "mensaje": "",
+     "regla": "Un contenido con 3 reportes abiertos se oculta automáticamente hasta que lo revise un moderador: el supervisor en su sede, el admin_empresa en su empresa o el trabajador nombrado moderador en las comunidades que modera (miembro_comunidad.rol = moderador) (decisión #113). Si se descartan los reportes de una publicación oculta, vuelve a mostrarse (decisión #44). Nadie resuelve los reportes de su propio contenido (decisión #113).",
+     "mensaje": "Reportes de su propio contenido → SIN_PERMISO (decisión #113)",
      "capa": "API+JOB",
-     "http": ""
+     "http": "403"
     },
     {
      "codigo": "RN-COM-08",
@@ -6069,10 +6195,10 @@
     },
     {
      "codigo": "RN-COM-09",
-     "regla": "Administración de comunidades: el admin_empresa crea, edita y archiva comunidades, asigna miembros y nombra moderadores. Membresía: una comunidad abierta incluye a todos los usuarios activos de la empresa; las de tipo sede y curso agregan y quitan solas a los trabajadores de esa sede o con matrícula en ese curso; las cerradas de tipo tema tienen miembros asignados por el admin. El supervisor modera (comunidad.moderar) solo en el alcance de su sede (decisiones #44 y #58).",
-     "mensaje": "",
+     "regla": "Administración de comunidades: el admin_empresa crea, edita y archiva comunidades, asigna miembros y nombra moderadores. Membresía: una comunidad abierta incluye a todos los usuarios activos de la empresa; las de tipo sede y curso agregan y quitan solas a los trabajadores de esa sede o con matrícula en ese curso; las cerradas de tipo tema tienen miembros asignados por el admin. El supervisor modera (comunidad.moderar) solo en el alcance de su sede (decisiones #44 y #58), y el trabajador nombrado moderador, solo en las comunidades que modera (decisión #113). Archivar: DELETE /comunidades/{id} pasa la comunidad a archivada (comunidad.estado, archivada_en) y PATCH con estado = activa la reactiva; solo el admin_empresa. Una comunidad archivada desaparece de GET /comunidades para trabajadores y supervisores (el admin la ve con el filtro estado); su contenido se conserva, queda solo de lectura para el admin y publicar, comentar, votar, marcar «Asistiré» o «Leído» o reportar en ella responde 409. Las de tipo sede y curso no sincronizan sus miembros mientras estén archivadas, y los puntos ya ganados se mantienen (decisión #112).",
+     "mensaje": "Comunidad archivada → CONFLICTO «Esta comunidad está archivada.» (decisión #112)",
      "capa": "API",
-     "http": "403"
+     "http": "403 / 409"
     },
     {
      "codigo": "RN-COM-10",
@@ -6226,8 +6352,8 @@
     },
     {
      "codigo": "RN-ACT-03",
-     "regla": "Búsqueda por documento: el paso 1 tiene un selector de tipo de documento (DNI por defecto, CE o pasaporte) con las validaciones de RN-USR-01 (decisión #39). Se busca solo dentro de la planilla vigente de la empresa del enlace y entre los aprobados por solicitud de esa empresa (decisión #36). Antes de verificar se muestra únicamente el primer nombre y las iniciales («JUAN A. Q. M.»). Respuestas con tiempo constante. Máximo 10 búsquedas cada 10 minutos por IP y dispositivo. Si el documento ya está activo se indica que ingrese con documento + PIN; si fue aprobado por solicitud se le ofrece «Reenviar enlace a mi correo», como máximo 3 veces por hora (decisión #36); si no está en la planilla, se ofrece pedir acceso.",
-     "mensaje": "Exceso → «Demasiados intentos. Espera unos minutos.»",
+     "regla": "Búsqueda por documento: el paso 1 tiene un selector de tipo de documento (DNI por defecto, CE o pasaporte) con las validaciones de RN-USR-01 (decisión #39). Se busca solo dentro de la planilla vigente de la empresa del enlace y entre los aprobados por solicitud de esa empresa (decisión #36). Antes de verificar se muestra únicamente el primer nombre y las iniciales («JUAN A. Q. M.»). Respuestas con tiempo constante. Máximo 10 búsquedas cada 10 minutos por IP y dispositivo. Si el documento ya está activo se indica que ingrese con documento + PIN; si fue aprobado por solicitud, la búsqueda responde aprobado_por_solicitud y se le ofrece «Reenviar enlace a mi correo» (POST /public/activacion/{codigo}/reenviar-enlace): responde siempre 202 en tiempo constante, envía un enlace nuevo de 7 días al correo verificado de la solicitud, anula el anterior y el cuarto reenvío en una hora se rechaza (decisiones #36 y #111); si no está en la planilla, se ofrece pedir acceso.",
+     "mensaje": "Exceso → «Demasiados intentos. Espera unos minutos.» Reenvío de enlace: «Si tus datos son correctos, te enviamos el enlace a tu correo. Revisa también Spam.»; el cuarto en una hora → LIMITE «Ya pediste 3 enlaces. Espera una hora.» (decisión #111)",
      "capa": "API",
      "http": "429"
     },
@@ -6240,14 +6366,14 @@
     },
     {
      "codigo": "RN-ACT-05",
-     "regla": "Correo propio: formato válido (texto@dominio.ext), se guarda en minúsculas. Un mismo correo puede estar verificado como máximo en 2 cuentas de toda la plataforma; al intentar la tercera se rechaza y se avisa al admin de la empresa (evita que un supervisor active a toda la cuadrilla con su correo). El límite se mantiene si la cuenta autoactivada recibe después el rol supervisor o admin_empresa (decisión #110). Las cuentas que ingresan con correo y contraseña llevan correo único (RN-USR-03, decisión #5). Si el trabajador no tiene correo, la pantalla le sugiere crear uno gratis o pedir el modo charla.",
-     "mensaje": "Mensaje: «Este correo ya activó 2 cuentas. Usa tu propio correo o pide a tu supervisor el modo charla.» → CORREO_LIMITE",
+     "regla": "Correo propio: formato válido (texto@dominio.ext), se guarda en minúsculas. Un mismo correo puede estar como máximo en 2 cuentas de toda la plataforma, contando las cuentas con contraseña y las autoactivadas con PIN (decisión #117); al intentar la tercera se rechaza y se avisa al admin de la empresa (evita que un supervisor active a toda la cuadrilla con su correo). El conteo lo hace la API: el índice de usuario.email solo cubre las cuentas con contraseña y no cambia (decisión #117). El límite se mantiene si la cuenta autoactivada recibe después el rol supervisor o admin_empresa (decisión #110). Las cuentas que ingresan con correo y contraseña llevan además correo único dentro de su empresa (RN-USR-03, decisiones #5 y #116). El alta de una cuenta con contraseña (POST /usuarios, importación, POST /empresas y Emifast) con un correo que ya está en 2 cuentas también se rechaza con CORREO_LIMITE (decisión #117). Si el trabajador no tiene correo, la pantalla le sugiere crear uno gratis o pedir el modo charla.",
+     "mensaje": "Mensaje: «Este correo ya activó 2 cuentas. Usa tu propio correo o pide a tu supervisor el modo charla.» → CORREO_LIMITE / En el alta de una cuenta con contraseña: «Este correo ya está en 2 cuentas. Usa otro correo.» → CORREO_LIMITE (decisión #117)",
      "capa": "API",
      "http": "409"
     },
     {
      "codigo": "RN-ACT-06",
-     "regla": "Código de verificación: 6 dígitos enviado por correo (SES), desde no-responder@ del dominio del portal, con SPF, DKIM y DMARC configurados para no caer en spam. No se usa WhatsApp ni SMS en la activación por costo. Vence a los 10 minutos; solo vale el último; 3 intentos por código; máximo 3 reenvíos por hora por DNI. La pantalla recuerda revisar Spam o Correo no deseado.",
+     "regla": "Código de verificación: 6 dígitos enviado por correo (proveedor de correo, ver «Modelo de datos» §1), desde no-responder@ del dominio del portal, con SPF, DKIM y DMARC configurados para no caer en spam. No se usa WhatsApp ni SMS en la activación por costo. Vence a los 10 minutos; solo vale el último; 3 intentos por código; máximo 3 reenvíos por hora por DNI. La pantalla recuerda revisar Spam o Correo no deseado.",
      "mensaje": "Mensaje: «Código incorrecto. Revisa tu correo (también Spam).» / «Ya pediste 3 códigos. Espera una hora.»",
      "capa": "API",
      "http": "401 / 429"
@@ -6275,10 +6401,10 @@
     },
     {
      "codigo": "RN-ACT-10",
-     "regla": "Aprobar o rechazar una solicitud: admin_empresa, o el supervisor de esa sede si el admin le habilitó activacion.aprobar (usuario_rol.aprueba_activacion, por supervisor y con registro en auditoría, decisión #58). Al aprobar se crea el usuario «pre_matriculado» (origen solicitud) con el correo ya verificado, se matricula en el curso base y la solicitud queda con inclusion_sctr = pendiente. El correo de aprobación lleva un enlace personal de un solo uso que vence en 7 días y lleva directo a crear el PIN; al crearlo la cuenta pasa a «activo» (RN-ACT-08) (decisión #36). Al rechazar se avisa al trabajador; el motivo es opcional.",
-     "mensaje": "",
+     "regla": "Aprobar o rechazar una solicitud: admin_empresa, o el supervisor de esa sede si el admin le habilitó activacion.aprobar (usuario_rol.aprueba_activacion, por supervisor y con registro en auditoría, decisión #58). Al aprobar se crea el usuario «pre_matriculado» (origen solicitud) con el correo ya verificado, se matricula en el curso base y la solicitud queda con inclusion_sctr = pendiente. También se crea la fila de activacion con canal_origen = solicitud y paso = pin. El correo de aprobación lleva un enlace personal de un solo uso que vence en 7 días, guardado en token_acceso con el tipo solicitud_aprobada (RN-SEG-13); GET /public/activacion/enlace/{token} lo valida y lleva directo a crear el PIN; al crearlo la cuenta pasa a «activo» (RN-ACT-08) (decisiones #36 y #111). Al rechazar se avisa al trabajador; el motivo es opcional.",
+     "mensaje": "Enlace vencido, usado o anulado → ENLACE_VENCIDO «Este enlace venció. Pide uno nuevo desde el QR de tu empresa.» (decisión #111)",
      "capa": "API",
-     "http": "403"
+     "http": "403 / 410"
     },
     {
      "codigo": "RN-ACT-11",
@@ -6464,7 +6590,7 @@
     {
      "metodo": "POST",
      "ruta": "/auth/login",
-     "descripcion": "Login con correo o documento (DNI, CE o pasaporte, decisión #39) + contraseña o PIN. Responde tokens o {requiere_2fa:true, canal, desafio_id}. Si el documento y la clave coinciden en más de una empresa, pide elegir la empresa después de validar la clave (decisión #4).",
+     "descripcion": "Login con correo o documento (DNI, CE o pasaporte, decisión #39) + contraseña o PIN. Responde tokens o {requiere_2fa:true, canal, desafio_id}. Si el documento o el correo y la clave coinciden en más de una empresa, pide elegir la empresa después de validar la clave (decisiones #4 y #116).",
      "roles": "PUB",
      "reglas": "RN-SEG-01..03"
     },
@@ -6499,23 +6625,23 @@
     {
      "metodo": "POST",
      "ruta": "/auth/activar",
-     "descripcion": "Activa la cuenta invitada y define contraseña.",
+     "descripcion": "Activa la cuenta invitada con el enlace de invitación (token_acceso de tipo invitacion) y define contraseña; marca el enlace como usado. Un enlace vencido, usado o anulado responde 410 ENLACE_VENCIDO (decisión #115).",
      "roles": "PUB",
-     "reglas": "RN-USR-05, RN-SEG-02"
+     "reglas": "RN-USR-05, RN-SEG-02, RN-SEG-13"
     },
     {
      "metodo": "POST",
      "ruta": "/auth/recuperar",
-     "descripcion": "Envía el enlace de recuperación por correo o WhatsApp. En la etapa 0 solo por correo; WhatsApp desde la etapa 2 (decisión #3).",
+     "descripcion": "Envía el enlace de recuperación (token_acceso de tipo recuperacion, vence en 1 hora) por correo o WhatsApp. En la etapa 0 solo por correo; WhatsApp desde la etapa 2 (decisión #3). Responde siempre 202, en tiempo constante, exista o no la cuenta; hasta 3 por hora por cuenta. Si el correo está en cuentas de más de una empresa, envía un enlace por empresa (decisiones #115 y #116).",
      "roles": "PUB",
-     "reglas": ""
+     "reglas": "RN-SEG-14, RN-SEG-13"
     },
     {
      "metodo": "POST",
      "ruta": "/auth/restablecer",
-     "descripcion": "Define la nueva contraseña con el enlace de recuperación; revoca los dispositivos recordados (decisión #8).",
+     "descripcion": "Define la nueva contraseña con el enlace de recuperación; marca el enlace como usado, anula los demás enlaces de recuperación del usuario y revoca los dispositivos recordados (decisión #8). Un enlace vencido, usado o anulado responde 410 ENLACE_VENCIDO (decisión #115).",
      "roles": "PUB",
-     "reglas": "RN-SEG-02, RN-SEG-07"
+     "reglas": "RN-SEG-02, RN-SEG-07, RN-SEG-13, RN-SEG-14"
     },
     {
      "metodo": "GET",
@@ -6635,9 +6761,9 @@
     {
      "metodo": "POST",
      "ruta": "/usuarios",
-     "descripcion": "Alta individual; la invitación sale por correo o, sin correo, el admin copia el enlace (decisión #12). Casilla «El trabajador aceptó recibir WhatsApp».",
+     "descripcion": "Alta individual; la invitación sale por correo o, sin correo, el admin copia el enlace (decisión #12). Casilla «El trabajador aceptó recibir WhatsApp». Un correo que ya está en 2 cuentas responde 409 CORREO_LIMITE (decisión #117).",
      "roles": "AE SA",
-     "reglas": "RN-USR-01..05, RN-NOT-05"
+     "reglas": "RN-USR-01..05, RN-NOT-05, RN-ACT-05"
     },
     {
      "metodo": "PATCH",
@@ -6656,16 +6782,16 @@
     {
      "metodo": "POST",
      "ruta": "/usuarios/{id}/reenviar-invitacion",
-     "descripcion": "Reenvía activación.",
+     "descripcion": "Reenvía la invitación: emite un enlace nuevo de 7 días y anula el anterior. Uno por hora, contando también «Copiar enlace»: el segundo en la misma hora responde 429 LIMITE (decisión #115).",
      "roles": "AE SA",
-     "reglas": "RN-USR-05"
+     "reglas": "RN-USR-05, RN-SEG-13"
     },
     {
      "metodo": "POST",
      "ruta": "/usuarios/importaciones",
-     "descripcion": "Sube el .xlsx de usuarios con la plantilla oficial (multipart); valida en cola (decisión #11).",
+     "descripcion": "Sube el .xlsx de usuarios con la plantilla oficial (multipart); valida en cola (decisión #11). Una fila con un correo que ya está en 2 cuentas es error de fila CORREO_LIMITE (decisión #117).",
      "roles": "AE SA",
-     "reglas": "RN-USR-07"
+     "reglas": "RN-USR-07, RN-ACT-05"
     },
     {
      "metodo": "GET",
@@ -6738,7 +6864,7 @@
     {
      "metodo": "POST",
      "ruta": "/recursos/subidas",
-     "descripcion": "Pide URL firmada S3 para subir archivo; luego POST /recursos/{id}/confirmar.",
+     "descripcion": "Pide URL firmada del almacenamiento de archivos para subir archivo; luego POST /recursos/{id}/confirmar.",
      "roles": "AE SA",
      "reglas": "RN-CUR-06"
     },
@@ -7067,14 +7193,14 @@
     {
      "metodo": "GET",
      "ruta": "/comunidades",
-     "descripcion": "Comunidades del usuario.",
+     "descripcion": "Comunidades del usuario. Las archivadas no aparecen para TR y SU; el AE las ve con el filtro estado (decisión #112).",
      "roles": "TR SU AE",
-     "reglas": ""
+     "reglas": "RN-COM-09"
     },
     {
      "metodo": "POST · PATCH · DELETE",
      "ruta": "/comunidades",
-     "descripcion": "Crea, edita y archiva comunidades: tipo, sede o curso y abierta (decisión #44).",
+     "descripcion": "Crea, edita y archiva comunidades: tipo, sede o curso y abierta (decisión #44). DELETE /comunidades/{id} la archiva (estado = archivada, archivada_en) y PATCH con estado = activa la reactiva (decisión #112).",
      "roles": "AE",
      "reglas": "RN-COM-09"
     },
@@ -7097,14 +7223,14 @@
      "ruta": "/comunidades/{id}/publicaciones",
      "descripcion": "Feed (filtros tipo, sin_responder) y crear.",
      "roles": "TR SU AE",
-     "reglas": "RN-COM-01, RN-COM-02"
+     "reglas": "RN-COM-01, RN-COM-02, RN-COM-09"
     },
     {
      "metodo": "POST",
      "ruta": "/publicaciones/{id}/comentarios",
      "descripcion": "Comentar o responder.",
      "roles": "TR SU AE",
-     "reglas": "RN-COM-08"
+     "reglas": "RN-COM-08, RN-COM-09"
     },
     {
      "metodo": "POST · DELETE",
@@ -7118,7 +7244,7 @@
      "ruta": "/publicaciones/{id}/voto · /asistencia · /lectura",
      "descripcion": "Votar, «Asistiré», «Leído».",
      "roles": "TR SU AE",
-     "reglas": "RN-COM-04..06"
+     "reglas": "RN-COM-04..06, RN-COM-09"
     },
     {
      "metodo": "POST",
@@ -7132,13 +7258,13 @@
      "ruta": "/reportes-contenido",
      "descripcion": "Reportar contenido.",
      "roles": "TR SU AE",
-     "reglas": "RN-COM-07"
+     "reglas": "RN-COM-07, RN-COM-09"
     },
     {
      "metodo": "GET · PATCH",
      "ruta": "/reportes-contenido",
-     "descripcion": "Revisa los reportes: los marca revisado o descartado. Si se descartan los reportes de una publicación oculta, vuelve a mostrarse. El supervisor solo en su sede (decisión #44).",
-     "roles": "SU AE",
+     "descripcion": "Revisa los reportes: los marca revisado o descartado. Si se descartan los reportes de una publicación oculta, vuelve a mostrarse. El supervisor solo en su sede (decisión #44); el trabajador, solo en las comunidades que modera (miembro_comunidad.rol = moderador). Nadie resuelve los reportes de su propio contenido: 403 SIN_PERMISO (decisión #113).",
+     "roles": "TR SU AE",
      "reglas": "RN-COM-07, RN-COM-09"
     }
    ]
@@ -7222,9 +7348,23 @@
     {
      "metodo": "POST",
      "ruta": "/public/activacion/{codigo}/buscar",
-     "descripcion": "{tipo_documento, nro_documento} → {resultado: encontrado | ya_activo | no_en_planilla, desafio_id, nombre_enmascarado}. Reconoce también a los aprobados por solicitud (decisiones #36 y #39).",
+     "descripcion": "{tipo_documento, nro_documento} → {resultado: encontrado | ya_activo | aprobado_por_solicitud | no_en_planilla, desafio_id, nombre_enmascarado}. Reconoce también a los aprobados por solicitud: con aprobado_por_solicitud devuelve nombre_enmascarado, sin desafio_id, y la pantalla ofrece «Reenviar enlace a mi correo» (decisiones #36, #39 y #111).",
      "roles": "PUB",
      "reglas": "RN-ACT-03"
+    },
+    {
+     "metodo": "POST",
+     "ruta": "/public/activacion/{codigo}/reenviar-enlace",
+     "descripcion": "{tipo_documento, nro_documento}. Envía al correo verificado de la solicitud aprobada un enlace personal nuevo de 7 días (token_acceso de tipo solicitud_aprobada) y anula el anterior. Responde siempre 202, en tiempo constante; el cuarto reenvío en una hora responde 429 LIMITE (decisión #111).",
+     "roles": "PUB",
+     "reglas": "RN-ACT-03, RN-SEG-13"
+    },
+    {
+     "metodo": "GET",
+     "ruta": "/public/activacion/enlace/{token}",
+     "descripcion": "Valida el enlace de aprobación y devuelve {desafio_id, nombre_enmascarado} para seguir en el paso del PIN (POST /public/activacion/{desafio_id}/pin). Vencido, usado o anulado responde 410 ENLACE_VENCIDO (decisión #111).",
+     "roles": "PUB",
+     "reglas": "RN-ACT-10, RN-SEG-13"
     },
     {
      "metodo": "POST",
@@ -7313,7 +7453,7 @@
     {
      "metodo": "POST",
      "ruta": "/activacion/solicitudes/{id}/aprobar · /rechazar",
-     "descripcion": "Resuelve la solicitud. El supervisor solo si el admin le habilitó activacion.aprobar, y en su sede (decisión #58). Al aprobar, el correo lleva un enlace personal de 7 días para crear el PIN (decisión #36).",
+     "descripcion": "Resuelve la solicitud. El supervisor solo si el admin le habilitó activacion.aprobar, y en su sede (decisión #58). Al aprobar crea la fila de activacion con paso = pin y el correo lleva un enlace personal de 7 días para crear el PIN (decisiones #36 y #111).",
      "roles": "SU AE",
      "reglas": "RN-ACT-10"
     },
@@ -7557,7 +7697,7 @@
   {
    "codigo": "CORREO_LIMITE",
    "http": "409",
-   "uso": "El correo ya está verificado en 2 cuentas (RN-ACT-05)."
+   "uso": "El correo ya está en 2 cuentas, con contraseña o con PIN; en la autoactivación o en el alta de una cuenta con contraseña (RN-ACT-05, RN-USR-03, decisión #117)."
   },
   {
    "codigo": "ACTIVACION_BLOQUEADA",
@@ -7607,7 +7747,7 @@
   {
    "codigo": "ENLACE_VENCIDO",
    "http": "410",
-   "uso": "Encuesta o invitación vencida."
+   "uso": "Encuesta vencida, o enlace de invitación, de recuperación o de aprobación de una solicitud vencido, usado o anulado (RN-SEG-13, decisiones #111 y #115)."
   },
   {
    "codigo": "ARCHIVO_GRANDE",
@@ -7902,6 +8042,33 @@
    ]
   },
   {
+   "entidad": "Comunidad",
+   "campo": "comunidad.estado",
+   "descripcion": "Archivado y reactivación de una comunidad (RN-COM-09, decisión #112).",
+   "estados": [
+    {
+     "estado": "activa",
+     "tipo": "inicial"
+    },
+    {
+     "estado": "archivada",
+     "tipo": "alerta"
+    }
+   ],
+   "transiciones": [
+    {
+     "de": "activa",
+     "a": "archivada",
+     "cuando": "admin_empresa archiva (DELETE /comunidades/{id}, decisión #112)"
+    },
+    {
+     "de": "archivada",
+     "a": "activa",
+     "cuando": "admin_empresa reactiva (PATCH con estado = activa, decisión #112)"
+    }
+   ]
+  },
+  {
    "entidad": "Lead",
    "campo": "lead.estado",
    "descripcion": "Solicitud del portal FeSeguros (RN-LEA-03, RN-LEA-04).",
@@ -7986,12 +8153,12 @@
     {
      "de": "invitado",
      "a": "activo",
-     "cuando": "activa su cuenta con la invitación o con el QR, lo que ocurra primero (decisión #37)"
+     "cuando": "activa su cuenta con la invitación o con el QR, lo que ocurra primero; si es con el QR, la invitación pendiente se anula (decisiones #37 y #115)"
     },
     {
      "de": "invitado",
      "a": "inactivo",
-     "cuando": "baja manual o Emifast (decisión #10)"
+     "cuando": "baja manual o Emifast; la invitación pendiente se anula (decisiones #10 y #115)"
     },
     {
      "de": "activo",
@@ -8023,7 +8190,7 @@
   {
    "entidad": "Activación por DNI",
    "campo": "activacion.paso",
-   "descripcion": "Pasos de la autoactivación del trabajador (RN-ACT-03..08).",
+   "descripcion": "Pasos de la autoactivación del trabajador (RN-ACT-03..08). La de un aprobado por solicitud empieza en pin (RN-ACT-10, decisión #111).",
    "estados": [
     {
      "estado": "dni",
@@ -8055,6 +8222,11 @@
     }
    ],
    "transiciones": [
+    {
+     "de": "[*]",
+     "a": "pin",
+     "cuando": "solicitud aprobada: el enlace de aprobación lleva directo al PIN (decisiones #36 y #111)"
+    },
     {
      "de": "dni",
      "a": "identidad",
@@ -9949,13 +10121,13 @@
   },
   {
    "clave": "comunidad.moderar",
-   "TR": "—",
+   "TR": "comunidades que modera",
    "SU": "sede",
    "AE": "empresa",
    "AA": "—",
    "SA": "—",
    "endpoints": "GET · PATCH /reportes-contenido",
-   "notas": "El supervisor modera solo en su sede (decisión #44)."
+   "notas": "El supervisor modera solo en su sede (decisión #44); el trabajador, solo en las comunidades donde es moderador (miembro_comunidad.rol = moderador). Nadie resuelve los reportes de su propio contenido: 403 SIN_PERMISO (decisión #113)."
   },
   {
    "clave": "comunidad.gestionar",
