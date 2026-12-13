@@ -28,3 +28,210 @@
   gap: 14px;
   max-width: 420px;
 }
+
+/* ── Administración de usuarios (HU-A02, #60) ─────────────────────────────── */
+.usuarios,
+.usuarios-formulario,
+.usuarios-importar,
+.usuarios-roles {
+  display: grid;
+  gap: 16px;
+  max-width: 1240px;
+}
+
+.usuarios-subtitulo {
+  margin: 0;
+  color: var(--color-primario-oscuro);
+  font-size: 1.15rem;
+}
+
+.usuarios-barra {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+
+.usuarios-barra__botones,
+.usuarios-acciones,
+.usuarios-fila-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.usuarios-rejilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+}
+
+.usuarios-importar {
+  padding: 16px;
+  border: 1px solid var(--color-borde);
+  border-radius: 14px;
+  background: var(--color-superficie);
+  justify-items: start;
+}
+
+.usuarios-importar__formulario {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: end;
+}
+
+.usuarios-enlace {
+  display: grid;
+  gap: 6px;
+}
+
+.usuarios-enlace__fila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.usuarios-enlace__fila .fs-campo__control {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.usuarios-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: 14px;
+  overflow: hidden;
+  font-size: 0.875rem;
+}
+
+.usuarios-tabla th {
+  padding: 10px 14px;
+  text-align: left;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  color: var(--color-texto-secundario);
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.usuarios-tabla td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--color-borde);
+  vertical-align: top;
+}
+
+.usuarios-persona {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.usuarios-persona__nombre {
+  font-weight: 700;
+  color: var(--color-texto);
+}
+
+.usuarios-persona__detalle {
+  font-size: 0.8rem;
+  color: var(--color-texto-secundario);
+  overflow-wrap: anywhere;
+}
+
+.usuarios-paginacion {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  color: var(--color-texto-secundario);
+  font-size: 0.875rem;
+}
+
+.usuarios-paginacion span {
+  flex: 1 1 auto;
+}
+
+.usuarios-vacio {
+  color: var(--color-texto-secundario);
+}
+
+.usuarios-oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.usuarios-estructura {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.usuarios-estructura__lista {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.usuarios-estructura__fila {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.usuarios-estructura__formulario {
+  display: grid;
+  gap: 10px;
+}
+
+.usuarios-roles__permisos {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 0.875rem;
+  color: var(--color-texto-secundario);
+}
+
+/* En el celular la tabla pasa a tarjetas: cada celda muestra su título. */
+@media (max-width: 767px) {
+  .usuarios-tabla,
+  .usuarios-tabla tbody,
+  .usuarios-tabla tr,
+  .usuarios-tabla td {
+    display: block;
+    width: 100%;
+  }
+
+  .usuarios-tabla thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .usuarios-tabla tr {
+    border-bottom: 1px solid var(--color-borde);
+    padding: 8px 0;
+  }
+
+  .usuarios-tabla td {
+    border-bottom: 0;
+    padding: 6px 14px;
+  }
+
+  .usuarios-tabla td::before {
+    content: attr(data-titulo);
+    display: block;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    color: var(--color-texto-secundario);
+  }
+}

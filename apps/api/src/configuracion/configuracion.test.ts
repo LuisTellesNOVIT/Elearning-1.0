@@ -29,6 +29,30 @@ describe('Configuración de la API', () => {
     );
   });
 
+  it('la sesión de pruebas está deshabilitada por defecto y nunca se permite en producción ni en Vercel (#60)', () => {
+    expect(cargarConfiguracion({}).SESION_PRUEBAS).toBe('deshabilitada');
+    expect(cargarConfiguracion({ SESION_PRUEBAS: 'habilitada' }).SESION_PRUEBAS).toBe('habilitada');
+    expect(() =>
+      cargarConfiguracion({
+        APP_ENTORNO: 'produccion',
+        SESION_PRUEBAS: 'habilitada',
+        COLAS_DRIVER: 'vercel',
+        ARCHIVOS_DRIVER: 'vercel',
+        CORREO_DRIVER: 'resend',
+      }),
+    ).toThrow(/SESION_PRUEBAS: La sesión de pruebas solo se permite en local/);
+    expect(() =>
+      cargarConfiguracion({
+        VERCEL: '1',
+        APP_ENTORNO: 'pruebas',
+        SESION_PRUEBAS: 'habilitada',
+        COLAS_DRIVER: 'vercel',
+        ARCHIVOS_DRIVER: 'vercel',
+        CORREO_DRIVER: 'resend',
+      }),
+    ).toThrow(/SESION_PRUEBAS/);
+  });
+
   it('en producción no permite drivers locales', () => {
     expect(() => cargarConfiguracion({ APP_ENTORNO: 'produccion' })).toThrow(
       /En producción COLAS_DRIVER no puede ser «local»/,
