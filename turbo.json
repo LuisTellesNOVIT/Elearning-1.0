@@ -7,7 +7,7 @@
     "build": {
       "dependsOn": ["^build", "generate"],
       "outputs": ["dist/**", ".next/**", "!.next/cache/**"],
-      "env": ["NEXT_PUBLIC_*", "API_*", "WEB_*"]
+      "env": ["NEXT_PUBLIC_*", "API_*", "WEB_*", "VERCEL", "VERCEL_ENV"]
     },
     "dev": {
       "dependsOn": ["^build"],
