@@ -35,7 +35,10 @@ const mensajeDe = (e: unknown, defecto: string) => (e instanceof ErrorApi ? e.me
 function ContenidoIntegraciones() {
   const [lista, setLista] = useState<Integracion[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [seleccion, setSeleccion] = useState<string | null>(null);
+  // La integración elegida va en el hash (#<id>): sobrevive a recargas y sirve de enlace directo.
+  const [seleccion, setSeleccion] = useState<string | null>(() =>
+    typeof window === 'undefined' ? null : window.location.hash.slice(1) || null,
+  );
 
   const aplicar = useCallback((datos: Integracion[]) => {
     setLista(datos);
@@ -106,6 +109,7 @@ function ContenidoIntegraciones() {
               aria-current={i.id === actual?.id ? 'true' : undefined}
               onClick={() => {
                 setSeleccion(i.id);
+                window.history.replaceState(null, '', `#${i.id}`);
               }}
             >
               <span className={estilos.icono} aria-hidden="true">

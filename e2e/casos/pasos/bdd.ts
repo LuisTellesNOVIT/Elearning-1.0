@@ -40,7 +40,7 @@ export const test = base.extend<{
   },
   integraciones: async ({ bloquear }, usar, testInfo) => {
     // Los escenarios de integraciones van de uno en uno: la espera del bloqueo no cuenta.
-    testInfo.setTimeout(testInfo.timeout + 180_000);
+    testInfo.setTimeout(testInfo.timeout + 90_000);
     await bloquear('integraciones');
     const respaldo = await respaldarIntegraciones();
     try {
