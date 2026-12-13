@@ -51,12 +51,13 @@
   "transcripción/tutor con IA, generación de preguntas con IA",
   "sincronización con Odoo",
   "«Entrar como soporte», planes, renovaciones y pagos en la consola de clientes (decisión #45)",
-  "sesiones en vivo (leccion_tipo sesion_vivo) (decisión #18) y portal público de FeSeguros (solo el formulario insertable, decisión #46)"
+  "sesiones en vivo (leccion_tipo sesion_vivo) (decisión #18) y portal público de FeSeguros (solo el formulario insertable, decisión #46)",
+  "sincronización con un sistema de RR.HH. o de planilla, API y webhooks de la empresa, y SSO por SAML 2.0 o LDAP/AD (decisión #131)"
  ],
  "modelo": [
   {
    "modulo": "Organización e identidad",
-   "descripcion": "Estructura multiempresa: la aseguradora (FeSeguros) agrupa a sus empresas cliente; cada empresa tiene sedes, áreas, puestos y usuarios. Incluye roles, permisos y acceso, con los enlaces de un solo uso (decisión #115).",
+   "descripcion": "Estructura multiempresa: la aseguradora (FeSeguros) agrupa a sus empresas cliente; cada empresa tiene sedes, áreas, puestos y usuarios. Incluye roles, permisos y acceso, con los enlaces de un solo uso (decisión #115). Las importaciones de usuarios no tienen tabla: el archivo, el resultado por fila y el Excel de errores se guardan en el almacenamiento privado (importaciones-usuarios/{id}/) (RN-USR-07, decisión #136).",
    "tablas": [
     {
      "nombre": "aseguradora",
@@ -250,7 +251,7 @@
        "tipo": "VARCHAR(80)",
        "llave": "",
        "nulo": "N",
-       "notas": "Único dentro de la empresa (RN-ORG-04)."
+       "notas": "Único dentro de la empresa (RN-ORG-04). Una sede eliminada (baja lógica) sigue ocupando su nombre (RN-ORG-05, decisión #136)."
       },
       {
        "campo": "region",
@@ -278,7 +279,7 @@
     {
      "nombre": "area",
      "titulo": "Área",
-     "descripcion": "Unidad organizativa: Operaciones, Mantenimiento, Administración.",
+     "descripcion": "Unidad organizativa: Operaciones, Mantenimiento, Administración. Sin borrado lógico: eliminar un área la borra y sus usuarios inactivos quedan sin área (RN-ORG-05, decisión #136).",
      "columnas": [
       {
        "campo": "empresa_id",
@@ -299,7 +300,7 @@
     {
      "nombre": "puesto",
      "titulo": "Puesto / cargo",
-     "descripcion": "Cargo del trabajador. Determina rutas y cursos obligatorios (RN-RUT-02).",
+     "descripcion": "Cargo del trabajador. Determina rutas y cursos obligatorios (RN-RUT-02). Sin borrado lógico: eliminar un puesto lo borra y sus usuarios inactivos quedan sin puesto (RN-ORG-05, decisión #136).",
      "columnas": [
       {
        "campo": "empresa_id",
@@ -397,14 +398,14 @@
        "tipo": "VARCHAR(40)",
        "llave": "",
        "nulo": "N",
-       "notas": "Primer apellido."
+       "notas": "Primer apellido. 2 a 40 caracteres (RN-USR-02, decisión #136)."
       },
       {
        "campo": "apellido_materno",
        "tipo": "VARCHAR(40)",
        "llave": "",
        "nulo": "S",
-       "notas": "Segundo apellido. Se usa para verificar la identidad en la autoactivación (RN-ACT-04)."
+       "notas": "Segundo apellido. Se usa para verificar la identidad en la autoactivación (RN-ACT-04). 2 a 40 caracteres (RN-USR-02, decisión #136)."
       },
       {
        "campo": "email",
@@ -481,7 +482,7 @@
        "tipo": "BOOLEAN",
        "llave": "",
        "nulo": "N",
-       "notas": "true en el primer ingreso."
+       "notas": "true en el primer ingreso. Mientras sea true, la API solo atiende GET /me, POST /me/password y POST /auth/logout (RN-SEG-02, decisión #130)."
       },
       {
        "campo": "estado",
@@ -509,7 +510,7 @@
        "tipo": "TIMESTAMPTZ",
        "llave": "",
        "nulo": "S",
-       "notas": ""
+       "notas": "Ahora + 15 min al llegar a 5 intentos fallidos (RN-SEG-03) o al tercer código 2FA incorrecto (RN-SEG-06, decisión #130)."
       },
       {
        "campo": "ultimo_acceso",
@@ -733,7 +734,7 @@
     {
      "nombre": "sesion_acceso",
      "titulo": "Sesión",
-     "descripcion": "Refresh tokens emitidos; permite cerrar sesión en todos los dispositivos.",
+     "descripcion": "Refresh tokens emitidos; permite cerrar sesión en todos los dispositivos. Cada rotación del refresh crea una fila nueva de la misma familia (decisión #146).",
      "columnas": [
       {
        "campo": "usuario_id",
@@ -741,6 +742,13 @@
        "llave": "FK",
        "nulo": "N",
        "notas": ""
+      },
+      {
+       "campo": "familia_id",
+       "tipo": "UUID",
+       "llave": "IX",
+       "nulo": "N",
+       "notas": "Familia del inicio de sesión: el id de su primera sesión, que heredan las rotaciones del refresh. El token de acceso la lleva y vale mientras la familia tenga un refresh sin revocar ni vencer; cerrar sesión revoca la familia completa (RN-SEG-09, decisión #146)."
       },
       {
        "campo": "refresh_hash",
@@ -4010,21 +4018,21 @@
     {
      "nombre": "integracion",
      "titulo": "Integración",
-     "descripcion": "Configuración de cada servicio externo (una fila por tipo y alcance).",
+     "descripcion": "Configuración de cada servicio externo (una fila por tipo y alcance): único (tipo, aseguradora_id) con NULLS NOT DISTINCT, de modo que correo, WhatsApp y token de seguridad tienen una sola fila de plataforma (aseguradora_id nulo) y Emifast una por aseguradora (decisión #133). La migración que reemplaza el único en tipo va en una tarea aparte, antes de HU-E01 (#152).",
      "columnas": [
       {
        "campo": "tipo",
        "tipo": "enum integracion_tipo",
        "llave": "UQ",
        "nulo": "N",
-       "notas": "correo · whatsapp · emifast · token_2fa."
+       "notas": "correo · whatsapp · emifast · token_2fa. UQ (tipo, aseguradora_id) NULLS NOT DISTINCT (decisión #133)."
       },
       {
        "campo": "aseguradora_id",
        "tipo": "UUID",
        "llave": "FK",
        "nulo": "S",
-       "notas": "Emifast se configura por aseguradora."
+       "notas": "Emifast se configura por aseguradora. Nulo = fila de plataforma (correo, WhatsApp y token de seguridad); entra en el único con tipo (decisión #133)."
       },
       {
        "campo": "activa",
@@ -4311,7 +4319,7 @@
     {
      "nombre": "conexion_sso",
      "titulo": "Conexión SSO",
-     "descripcion": "Inicio de sesión con Microsoft o Google por empresa.",
+     "descripcion": "Inicio de sesión con Microsoft o Google por empresa. Una aplicación de NOVIT por proveedor: su identificador y su clave van en variables de entorno, nunca en esta tabla ni en el repositorio (RN-SEG-10, decisión #132). Microsoft y Google son los únicos proveedores; SAML 2.0 y LDAP/AD están fuera de alcance (decisión #131).",
      "columnas": [
       {
        "campo": "empresa_id",
@@ -4332,7 +4340,7 @@
        "tipo": "VARCHAR(120)",
        "llave": "",
        "nulo": "N",
-       "notas": "p. ej. andina.pe."
+       "notas": "p. ej. andina.pe. Se guarda en minúscula y se compara exacto: andina.pe no acepta planta.andina.pe. La API rechaza una conexión repetida (misma empresa, proveedor y dominio) con 409 CONFLICTO; el mismo dominio puede estar en dos empresas (decisión #132)."
       },
       {
        "campo": "activa",
@@ -5381,7 +5389,10 @@
     "microsoft",
     "google"
    ],
-   "significados": {}
+   "significados": {
+    "microsoft": "Microsoft Entra ID, con la aplicación de NOVIT; exige xms_edov = true (RN-SEG-10, decisión #132).",
+    "google": "Google, con la aplicación de NOVIT; exige email_verified = true (RN-SEG-10, decisión #132)."
+   }
   }
  },
  "roles": {
@@ -5414,22 +5425,22 @@
     },
     {
      "codigo": "RN-ORG-03",
-     "regla": "Una empresa suspendida no permite iniciar sesión a sus usuarios (salvo superadmin) ni enviar mensajes; conserva sus datos.",
-     "mensaje": "Login responde «Tu empresa no tiene acceso activo. Contacta a tu administrador.»",
+     "regla": "Una empresa suspendida no permite iniciar sesión a sus usuarios (salvo superadmin) ni enviar mensajes; conserva sus datos. Si la clave coincide también en una cuenta de una empresa activa, la persona entra a esa cuenta sin que se mencione la suspendida, y el selector de empresa (RN-SEG-01) lista solo las activas; el 403 se responde solo cuando la clave coincide únicamente en cuentas de empresas suspendidas. Una clave errada en una cuenta de empresa suspendida responde el 401 genérico de RN-SEG-01 y suma el intento de RN-SEG-03. La cuenta de una empresa dada de baja (empresa.estado = baja) responde el 401 genérico, como si no existiera. Mientras la empresa está suspendida, los tokens de acceso y los refresh de sus usuarios dejan de valer (401) y vuelven a valer si se reactiva antes de que venzan (RN-SEG-09). El ingreso con Microsoft o Google responde el 403 de RN-SEG-10, porque la conexión SSO de la empresa no se ofrece mientras está suspendida. Cuando existan las notificaciones, sus jobs excluyen a las empresas suspendidas (decisión #146).",
+     "mensaje": "Login responde «Tu empresa no tiene acceso activo. Contacta a tu administrador.» → SIN_PERMISO (decisión #146).",
      "capa": "API",
      "http": "403"
     },
     {
      "codigo": "RN-ORG-04",
      "regla": "Nombre de sede, área y puesto: 2 a 80 caracteres, únicos dentro de la empresa sin distinguir mayúsculas ni tildes.",
-     "mensaje": "Índice único sobre lower(unaccent(nombre)), empresa_id.",
-     "capa": "BD",
-     "http": "409"
+     "mensaje": "Índice único sobre lower(unaccent(nombre)), empresa_id. Mensajes: «Ingresa un nombre de 2 a 80 caracteres.» → VALIDACION / «Ya existe una sede con ese nombre.», «Ya existe un área con ese nombre.» o «Ya existe un puesto con ese nombre.» → CONFLICTO (decisión #136).",
+     "capa": "API+BD",
+     "http": "422 / 409"
     },
     {
      "codigo": "RN-ORG-05",
-     "regla": "No se puede eliminar una sede, área o puesto con usuarios asignados en cualquier estado salvo «inactivo» (pre_matriculado, invitado, activo o bloqueado); primero se reasignan (decisión #103).",
-     "mensaje": "Mensaje: «Hay N trabajadores en esta sede. Reasígnalos antes de eliminarla.» N cuenta a los usuarios en esos 4 estados (decisión #103).",
+     "regla": "No se puede eliminar una sede, área o puesto con usuarios asignados en cualquier estado salvo «inactivo» (pre_matriculado, invitado, activo o bloqueado); primero se reasignan (decisión #103). La sede se da de baja lógica (sede.eliminado_en) y su nombre sigue ocupado por el índice único; el área y el puesto se borran, y sus usuarios inactivos quedan sin área o sin puesto (decisión #136).",
+     "mensaje": "Mensaje: «Hay N trabajadores en esta sede. Reasígnalos antes de eliminarla.» N cuenta a los usuarios en esos 4 estados (decisión #103). El área y el puesto siguen el mismo texto («… en esta área. Reasígnalos antes de eliminarla.», «… en este puesto. Reasígnalos antes de eliminarlo.») y con un solo usuario va en singular: «Hay 1 trabajador en este puesto. Reasígnalo antes de eliminarlo.» (decisión #136).",
      "capa": "API",
      "http": "409"
     },
@@ -5462,22 +5473,22 @@
    "reglas": [
     {
      "codigo": "RN-USR-01",
-     "regla": "Documento: DNI = exactamente 8 dígitos; CE = 9 a 12 alfanuméricos; pasaporte = 6 a 12 alfanuméricos. Único por empresa y tipo de documento, no en toda la plataforma: la misma persona puede tener una cuenta separada en cada empresa (decisión #4). Entre las cuentas sin empresa (superadmin y admin_aseguradora) cada documento es único: el índice único del documento usa NULLS NOT DISTINCT (decisión #118).",
-     "mensaje": "Mensaje: «Ingresa un DNI de 8 dígitos.» / «Ya existe un trabajador con ese documento.» / En cuentas sin empresa: «Ya existe un usuario con ese documento.» (decisión #118)",
+     "regla": "Documento: DNI = exactamente 8 dígitos; CE = 9 a 12 alfanuméricos; pasaporte = 6 a 12 alfanuméricos. Único por empresa y tipo de documento, no en toda la plataforma: la misma persona puede tener una cuenta separada en cada empresa (decisión #4). Entre las cuentas sin empresa (superadmin y admin_aseguradora) cada documento es único: el índice único del documento usa NULLS NOT DISTINCT (decisión #118). El tipo y el número de documento no se editan después del alta (decisión #136).",
+     "mensaje": "Mensaje: «Ingresa un DNI de 8 dígitos.» / «Ya existe un trabajador con ese documento.» / En cuentas sin empresa: «Ya existe un usuario con ese documento.» (decisión #118) / CE: «Ingresa un carné de extranjería de 9 a 12 letras o números.» / Pasaporte: «Ingresa un pasaporte de 6 a 12 letras o números.» (decisión #136)",
      "capa": "API+BD",
      "http": "422 / 409"
     },
     {
      "codigo": "RN-USR-02",
-     "regla": "Nombres y apellidos: 2 a 80 caracteres, solo letras (incluye tildes y ñ), espacios, apóstrofe y guion.",
-     "mensaje": "Regex ^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ' -]{2,80}$",
+     "regla": "Nombres: 2 a 80 caracteres; apellidos: 2 a 40, el largo de usuario.apellido_paterno y usuario.apellido_materno (decisión #136). Ambos con solo letras (incluye tildes y ñ), espacios, apóstrofe y guion.",
+     "mensaje": "Regex ^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ' -]{2,80}$ en nombres y {2,40}$ en apellidos, con el mismo mensaje (decisión #136).",
      "capa": "API",
      "http": "422"
     },
     {
      "codigo": "RN-USR-03",
-     "regla": "El correo es opcional para trabajadores de nivel operativo (ingresan con documento) y obligatorio para supervisión, jefatura, gerencia y administradores. Formato RFC 5322, se guarda en minúscula. Entre las cuentas que ingresan con correo y contraseña es único dentro de cada empresa, y también entre las cuentas sin empresa (superadmin y admin_aseguradora): la misma persona puede usar su correo en su cuenta con contraseña de cada empresa y, si el correo y la contraseña coinciden en más de una, elige la empresa (RN-SEG-01) (decisiones #5 y #116). Las cuentas de trabajadores autoactivados, que ingresan con DNI + PIN, pueden compartir el correo (decisión #5). En total, un mismo correo puede estar como máximo en 2 cuentas de toda la plataforma, contando las de contraseña y las de PIN; lo cuenta la API (RN-ACT-05, decisión #117). El autoactivado al que se nombra supervisor o admin_empresa sigue ingresando con DNI + PIN y su correo puede seguir en hasta 2 cuentas: el correo único por empresa solo aplica a las cuentas con correo y contraseña (decisiones #110 y #116). Excepción: los trabajadores que llegan de Emifast sin correo se aceptan aunque su nivel no sea operativo y registran y verifican su correo al activarse (RN-ACT-05); el rol supervisor solo se asigna a quien tiene correo verificado (decisión #38).",
-     "mensaje": "Mensaje: «Ingresa un correo válido.» / «Este correo ya está en 2 cuentas. Usa otro correo.» → CORREO_LIMITE (decisión #117)",
+     "regla": "El correo es opcional para trabajadores de nivel operativo (ingresan con documento) y obligatorio para supervisión, jefatura, gerencia y administradores. Formato RFC 5322, se guarda en minúscula. Entre las cuentas que ingresan con correo y contraseña es único dentro de cada empresa, y también entre las cuentas sin empresa (superadmin y admin_aseguradora): la misma persona puede usar su correo en su cuenta con contraseña de cada empresa y, si el correo y la contraseña coinciden en más de una, elige la empresa (RN-SEG-01) (decisiones #5 y #116). Las cuentas de trabajadores autoactivados, que ingresan con DNI + PIN, pueden compartir el correo (decisión #5). En total, un mismo correo puede estar como máximo en 2 cuentas de toda la plataforma, contando las de contraseña y las de PIN; lo cuenta la API (RN-ACT-05, decisión #117). El autoactivado al que se nombra supervisor o admin_empresa sigue ingresando con DNI + PIN y su correo puede seguir en hasta 2 cuentas: el correo único por empresa solo aplica a las cuentas con correo y contraseña (decisiones #110 y #116). Excepción: los trabajadores que llegan de Emifast sin correo se aceptan aunque su nivel no sea operativo y registran y verifican su correo al activarse (RN-ACT-05); el rol supervisor solo se asigna a quien tiene correo verificado (decisión #38). Un correo repetido entre las cuentas con contraseña de la empresa responde 409 CONFLICTO. Para el límite de 2 cuentas, en el alta y en la importación se cuentan todas las cuentas no eliminadas con ese correo, de cualquier empresa y estado (decisión #136).",
+     "mensaje": "Mensaje: «Ingresa un correo válido.» / «Este correo ya está en 2 cuentas. Usa otro correo.» → CORREO_LIMITE (decisión #117) / «Ya existe un usuario con ese correo en la empresa.» → CONFLICTO / Rol supervisor sin correo verificado: «El rol supervisor solo se asigna a quien tiene correo verificado.» → VALIDACION (decisión #136)",
      "capa": "API+BD",
      "http": "422 / 409"
     },
@@ -5490,10 +5501,10 @@
     },
     {
      "codigo": "RN-USR-05",
-     "regla": "Un usuario creado manualmente o por Excel con correo o celular queda «invitado». El alta (POST /usuarios, importación, POST /empresas, Emifast con correo y leads) emite un enlace de activación (token_acceso de tipo invitacion, RN-SEG-13) que se envía por correo y vence en 7 días; si no tiene correo, el admin copia el enlace y se lo entrega. Reenviar la invitación y «Copiar enlace» emiten un enlace nuevo y anulan el anterior, que no se puede reconstruir desde su hash; los dos cuentan en el mismo límite de 1 por hora, que se cuenta por las filas de token_acceso de la última hora. Si la persona se activa antes con el QR, la invitación pendiente se anula (decisión #37). Activar con un enlace vencido, usado o anulado se rechaza con ENLACE_VENCIDO (decisión #115). Hasta la etapa 2 no se envía ningún WhatsApp (decisiones #3 y #12). Los que llegan de Emifast sin correo, tengan o no celular, quedan «pre_matriculado» y no reciben invitación: se activan solos con el enlace de su empresa (RN-ACT-01, decisión #37).",
-     "mensaje": "Job de invitación; reenvío manual permitido 1 vez por hora. Segundo reenvío en la misma hora → LIMITE: «Ya reenviaste la invitación. Podrás hacerlo de nuevo en una hora.» Enlace vencido, usado o anulado → ENLACE_VENCIDO: «Este enlace venció. Pide a tu administrador que te lo reenvíe.» (decisión #115)",
+     "regla": "Un usuario creado manualmente o por Excel con correo o celular queda «invitado». El alta (POST /usuarios, importación, POST /empresas, Emifast con correo y leads) emite un enlace de activación (token_acceso de tipo invitacion, RN-SEG-13) que se envía por correo y vence en 7 días; si no tiene correo, el admin copia el enlace y se lo entrega. Reenviar la invitación y «Copiar enlace» emiten un enlace nuevo y anulan el anterior, que no se puede reconstruir desde su hash; los dos cuentan en el mismo límite de 1 por hora, que se cuenta por las filas de token_acceso de la última hora. Si la persona se activa antes con el QR, la invitación pendiente se anula (decisión #37). Activar con un enlace vencido, usado o anulado se rechaza con ENLACE_VENCIDO (decisión #115). Hasta la etapa 2 no se envía ningún WhatsApp (decisiones #3 y #12). Los que llegan de Emifast sin correo, tengan o no celular, quedan «pre_matriculado» y no reciben invitación: se activan solos con el enlace de su empresa (RN-ACT-01, decisión #37). El enlace de invitación es {WEB_ORIGEN}/activar/{token}. «Copiar enlace»: el alta sin correo devuelve el enlace en su respuesta; después, POST /usuarios/{id}/reenviar-invitacion con canal copiar emite uno nuevo, anula el anterior y cuenta en el límite de 1 por hora. La invitación del alta no cuenta en ese límite. Solo se reenvía la invitación a un usuario invitado (decisión #136).",
+     "mensaje": "Job de invitación; reenvío manual permitido 1 vez por hora. Segundo reenvío en la misma hora → LIMITE: «Ya reenviaste la invitación. Podrás hacerlo de nuevo en una hora.» Enlace vencido, usado o anulado → ENLACE_VENCIDO: «Este enlace venció. Pide a tu administrador que te lo reenvíe.» (decisión #115) Reenviar a quien no está invitado → CONFLICTO: «Solo se reenvía la invitación a un usuario invitado.» (decisión #136)",
      "capa": "API+JOB",
-     "http": "429 / 410"
+     "http": "429 / 410 / 409"
     },
     {
      "codigo": "RN-USR-06",
@@ -5504,14 +5515,14 @@
     },
     {
      "codigo": "RN-USR-07",
-     "regla": "Importación masiva de usuarios: solo .xlsx con la plantilla oficial (hojas Instrucciones, Usuarios y Ejemplo), hasta 5,000 filas. Columnas: tipo de documento (DNI/CE/Pasaporte), número, nombres, apellido paterno, apellido materno, celular, correo, sede, área (opcional), puesto y acepta WhatsApp (Sí/No). La sede, el área y el puesto deben existir; si no, es error de fila. El nivel del puesto decide si el correo es obligatorio (RN-USR-03) y el celular es obligatorio si no hay correo (RN-USR-04). Todos entran con rol trabajador. «Acepta WhatsApp» se guarda desde la etapa 0 con quién lo registró (RN-NOT-05). Mismas validaciones que el alta individual; las filas con error no se importan y se descargan en un Excel de errores (decisión #11).",
-     "mensaje": "Proceso en cola; resultado por fila.",
+     "regla": "Importación masiva de usuarios: solo .xlsx con la plantilla oficial (hojas Instrucciones, Usuarios y Ejemplo), hasta 5,000 filas. Columnas: tipo de documento (DNI/CE/Pasaporte), número, nombres, apellido paterno, apellido materno, celular, correo, sede, área (opcional), puesto y acepta WhatsApp (Sí/No). La sede, el área y el puesto deben existir; si no, es error de fila. El nivel del puesto decide si el correo es obligatorio (RN-USR-03) y el celular es obligatorio si no hay correo (RN-USR-04). Todos entran con rol trabajador. «Acepta WhatsApp» se guarda desde la etapa 0 con quién lo registró (RN-NOT-05). Mismas validaciones que el alta individual; las filas con error no se importan y se descargan en un Excel de errores (decisión #11). No hay tabla de importaciones de usuarios: el archivo, el resultado por fila y el Excel de errores se guardan en el almacenamiento privado (importaciones-usuarios/{id}/), y la importación queda en registro_auditoria como usuario.importar (decisión #136).",
+     "mensaje": "Proceso en cola; resultado por fila. Mensajes: «El archivo no usa la plantilla oficial. Descárgala y vuelve a intentarlo.», «La plantilla admite hasta 5,000 filas por archivo.», «La hoja Usuarios no tiene filas para importar.»; por fila: «La sede no existe en la empresa.», «El puesto no existe en la empresa.», «El documento se repite en el archivo.», «Escribe DNI, CE o Pasaporte.», «Escribe Sí o No.» (decisión #136).",
      "capa": "JOB",
      "http": ""
     },
     {
      "codigo": "RN-USR-08",
-     "regla": "Un usuario no puede cambiar su propio rol ni desactivarse a sí mismo. Un admin_empresa puede asignar y quitar los roles trabajador, supervisor y admin_empresa, solo dentro de su empresa y sin dejarla sin un admin_empresa activo (decisión #100). Solo el superadmin asigna los roles admin_aseguradora y superadmin (decisiones #7 y #58). El primer superadmin se crea por comando en el despliegue; el superadmin crea a los demás (decisión #7). Quitar o desactivar al último admin_empresa activo sigue RN-USR-09 (decisión #109). Cada cambio de rol queda auditado (RN-SEG-12).",
+     "regla": "Un usuario no puede cambiar su propio rol ni desactivarse a sí mismo. Un admin_empresa puede asignar y quitar los roles trabajador, supervisor y admin_empresa, solo dentro de su empresa y sin dejarla sin un admin_empresa activo (decisión #100). Solo el superadmin asigna los roles admin_aseguradora y superadmin (decisiones #7 y #58). El primer superadmin se crea por comando en el despliegue; el superadmin crea a los demás (decisión #7). Quitar o desactivar al último admin_empresa activo sigue RN-USR-09 (decisión #109). Cada cambio de rol queda auditado (RN-SEG-12). Por /usuarios, el superadmin también asigna solo los roles de empresa: admin_aseguradora y superadmin responden 403 SIN_PERMISO y se crean en la consola (decisión #136).",
      "mensaje": "Mensaje: «No puedes cambiar tu propio acceso.»",
      "capa": "API",
      "http": "403"
@@ -5531,17 +5542,17 @@
    "reglas": [
     {
      "codigo": "RN-SEG-01",
-     "regla": "Login con correo o número de documento + contraseña, o con DNI + PIN para trabajadores autoactivados (RN-ACT-07). Si el identificador tiene solo dígitos (8), se busca por DNI dentro del dominio del portal. Si el documento y la clave coinciden en cuentas de más de una empresa, después de validar la clave se muestra un selector de empresa; cada cuenta es separada (decisión #4). Lo mismo vale para el correo: si el correo y la contraseña coinciden en cuentas de más de una empresa, se muestra el mismo selector (decisión #116). El trabajador autoactivado al que se nombra supervisor o admin_empresa sigue ingresando con DNI + PIN y, por su rol, se le pide el código 2FA por correo (RN-SEG-04, decisión #110).",
+     "regla": "Login con correo o número de documento + contraseña, o con DNI + PIN para trabajadores autoactivados (RN-ACT-07). Si el identificador tiene solo dígitos (8), se busca por DNI dentro del dominio del portal; con una sola aseguradora (FeSeguros), en todas sus empresas (decisión #130). Si el documento y la clave coinciden en cuentas de más de una empresa, después de validar la clave se muestra un selector de empresa; cada cuenta es separada (decisión #4). Lo mismo vale para el correo: si el correo y la contraseña coinciden en cuentas de más de una empresa, se muestra el mismo selector (decisión #116). El trabajador autoactivado al que se nombra supervisor o admin_empresa sigue ingresando con DNI + PIN y, por su rol, se le pide el código 2FA por correo (RN-SEG-04, decisión #110). El selector responde 200 con requiere_empresa: true y la lista empresas [{id, nombre}], sin tokens, y la web repite el login con empresa_id (decisión #130). Las cuentas de empresas suspendidas o dadas de baja siguen RN-ORG-03 (decisión #146).",
      "mensaje": "Mensaje genérico ante error: «Usuario o contraseña incorrectos.» (no revelar cuál falló).",
      "capa": "API",
      "http": "401"
     },
     {
      "codigo": "RN-SEG-02",
-     "regla": "Contraseña: mínimo 8 caracteres, al menos una letra y un número; no puede ser igual al documento; se guarda con argon2id.",
-     "mensaje": "Mensaje: «La contraseña debe tener al menos 8 caracteres, con letras y números.»",
+     "regla": "Contraseña: mínimo 8 caracteres, al menos una letra y un número; no puede ser igual al documento; se guarda con argon2id. Primer ingreso (usuario.debe_cambiar_password): el login entrega los tokens con debe_cambiar_password: true, la web lleva al cambio de contraseña y la API responde 403 SIN_PERMISO en toda ruta protegida salvo GET /me, POST /me/password y POST /auth/logout. En POST /me/password, una contraseña actual errada responde 422 VALIDACION en el campo password_actual y no suma intentos de RN-SEG-03 (decisión #130).",
+     "mensaje": "Mensaje: «La contraseña debe tener al menos 8 caracteres, con letras y números.» / «Debes cambiar tu contraseña para continuar.» → SIN_PERMISO / «La contraseña actual no es correcta.» (decisión #130)",
      "capa": "API",
-     "http": "422"
+     "http": "422 / 403"
     },
     {
      "codigo": "RN-SEG-03",
@@ -5552,7 +5563,7 @@
     },
     {
      "codigo": "RN-SEG-04",
-     "regla": "2FA obligatorio para superadmin (app autenticadora), admin_aseguradora, admin_empresa y supervisor (correo o WhatsApp; en la etapa 0 solo por correo y WhatsApp desde la etapa 2, decisión #3). El superadmin registra la app autenticadora con un QR en su primer ingreso y recibe 10 códigos de recuperación de un solo uso (usuario.totp_secreto y usuario.codigos_recuperacion, decisión #7). El trabajador autoactivado nombrado supervisor o admin_empresa recibe el código por correo (decisión #110). También se pide a quien ingresa con SSO Microsoft o Google, con la opción de recordar el dispositivo 30 días (RN-SEG-07) (decisión #99). Opcional para trabajador, solo en dispositivo nuevo, si la empresa lo activa.",
+     "regla": "2FA obligatorio para superadmin (app autenticadora), admin_aseguradora, admin_empresa y supervisor (correo o WhatsApp; en la etapa 0 solo por correo y WhatsApp desde la etapa 2, decisión #3). El superadmin registra la app autenticadora con un QR en su primer ingreso y recibe 10 códigos de recuperación de un solo uso (usuario.totp_secreto y usuario.codigos_recuperacion, decisión #7). El trabajador autoactivado nombrado supervisor o admin_empresa recibe el código por correo (decisión #110). También se pide a quien ingresa con SSO Microsoft o Google, con la opción de recordar el dispositivo 30 días (RN-SEG-07) (decisión #99). Opcional para trabajador, solo en dispositivo nuevo, si la empresa lo activa; mientras empresa e integracion no tengan un campo para activarlo, el trabajador no tiene 2FA (decisión #130).",
      "mensaje": "Configuración en integración token_2fa.",
      "capa": "API",
      "http": ""
@@ -5566,14 +5577,14 @@
     },
     {
      "codigo": "RN-SEG-06",
-     "regla": "3 códigos incorrectos bloquean el ingreso 15 minutos. Reenvío de código: máximo 1 cada 60 segundos.",
-     "mensaje": "Mensaje: «Código incorrecto. Te quedan N intentos.»",
+     "regla": "3 códigos incorrectos bloquean el ingreso 15 minutos. Reenvío de código: máximo 1 cada 60 segundos. El tercer código incorrecto bloquea la cuenta como RN-SEG-03 (usuario.estado = bloqueado, bloqueado_hasta = ahora + 15 min) y responde 423 BLOQUEADO. Reenviar el código no reinicia los intentos del desafío (decisión #130).",
+     "mensaje": "Mensaje: «Código incorrecto. Te quedan N intentos.» / Tercer código incorrecto: «Demasiados intentos. Vuelve a intentar en 15 minutos.» → BLOQUEADO (decisión #130)",
      "capa": "API",
-     "http": "401 / 429"
+     "http": "401 / 423 / 429"
     },
     {
      "codigo": "RN-SEG-07",
-     "regla": "«Recordar dispositivo» evita el 2FA por 30 días en ese dispositivo; cambiar la contraseña revoca todos los dispositivos recordados.",
+     "regla": "«Recordar dispositivo» evita el 2FA por 30 días en ese dispositivo; cambiar la contraseña revoca todos los dispositivos recordados. Vale para todos los roles, incluido el superadmin. La casilla «Recordar este dispositivo por 30 días» va en el paso del código; el login no muestra «Recordar sesión» (decisión #130).",
      "mensaje": "",
      "capa": "API",
      "http": ""
@@ -5581,23 +5592,23 @@
     {
      "codigo": "RN-SEG-08",
      "regla": "El alcance de datos se determina por rol: trabajador (lo propio), supervisor (su sede; el rol supervisor exige usuario_rol.sede_id), admin_empresa (su empresa), admin_aseguradora (sus empresas), superadmin (todo) (decisión #58). Un registro que existe pero está fuera del alcance responde 404 NO_ENCONTRADO, sin revelar que existe; un rol sin permiso para la función o el endpoint responde 403 SIN_PERMISO (decisión #9). Los permisos de cada rol siguen la matriz de «Enums y catálogos», sección 4 (decisión #58).",
-     "mensaje": "Guard NestJS + Row Level Security.",
+     "mensaje": "Guard NestJS + Row Level Security. Rol supervisor sin sede: «Elige la sede del supervisor.» → 422 VALIDACION (decisión #136).",
      "capa": "API+BD",
      "http": "404 / 403"
     },
     {
      "codigo": "RN-SEG-09",
-     "regla": "Token de acceso JWT vence a los 15 min; refresh rotativo de 30 días. Cerrar sesión revoca el refresh.",
+     "regla": "Token de acceso JWT vence a los 15 min; refresh rotativo de 30 días. Cerrar sesión revoca el refresh. Cada inicio de sesión abre una familia (sesion_acceso.familia_id) que heredan las rotaciones de su refresh. El token de acceso lleva la familia y la API lo valida en cada solicitud: vale solo mientras la familia tenga un refresh sin revocar ni vencer, así que cerrar sesión lo invalida de inmediato, sin esperar sus 15 minutos (decisión #146).",
      "mensaje": "",
      "capa": "API",
      "http": "401"
     },
     {
      "codigo": "RN-SEG-10",
-     "regla": "SSO Microsoft/Google solo si el dominio del correo está en conexion_sso.dominio_permitido y el usuario ya existe en la empresa (no crea usuarios). Después del SSO se pide el 2FA según RN-SEG-04 (decisión #99).",
-     "mensaje": "Mensaje: «Tu cuenta no está registrada en esta empresa.»",
+     "regla": "SSO Microsoft/Google solo si el dominio del correo está en conexion_sso.dominio_permitido y el usuario ya existe en la empresa (no crea usuarios). Después del SSO se pide el 2FA según RN-SEG-04 (decisión #99). Hay una aplicación de NOVIT por proveedor; su identificador y su clave van en variables de entorno (SSO_MICROSOFT_CLIENT_ID, SSO_MICROSOFT_CLIENT_SECRET, SSO_GOOGLE_CLIENT_ID y SSO_GOOGLE_CLIENT_SECRET), nunca en la base ni en el repositorio; si faltan, ese proveedor no está disponible. Solo se aceptan correos verificados por el proveedor: Google con email_verified = true y Microsoft con xms_edov = true. El dominio se compara exacto y sin mayúsculas (andina.pe no acepta planta.andina.pe). El mismo dominio puede estar en dos empresas: si el usuario existe en las dos, elige la empresa como en RN-SEG-01 (decisión #132). Una cuenta que existe pero no está activa (invitada, pre-matriculada o inactiva), o cuya empresa está suspendida, recibe el mismo 403 sin revelar el motivo y queda auditada; la cuenta bloqueada responde 423 BLOQUEADO, como en el login (decisiones #140 y #146).",
+     "mensaje": "Mensaje: «Tu cuenta no está registrada en esta empresa.» → SIN_PERMISO (decisión #140).",
      "capa": "API",
-     "http": "403"
+     "http": "403 / 423"
     },
     {
      "codigo": "RN-SEG-11",
@@ -5622,7 +5633,7 @@
     },
     {
      "codigo": "RN-SEG-14",
-     "regla": "Recuperación de contraseña (cuentas con correo y contraseña; el PIN se recupera con RN-ACT-07): la persona pide el enlace con su correo y recibe un enlace de restablecimiento (token_acceso de tipo recuperacion, RN-SEG-13) que vence en 1 hora. Se puede pedir hasta 3 veces por hora por cuenta. La respuesta es siempre la misma, en tiempo constante, exista o no la cuenta (igual que RN-SEG-01). Si el correo está en cuentas con contraseña de más de una empresa, el correo trae un enlace por empresa, cada uno con su propio token (decisión #116). Al restablecer se valida la contraseña (RN-SEG-02), se marca el enlace como usado, se anulan los demás enlaces de recuperación del usuario y se revocan los dispositivos recordados (RN-SEG-07, decisión #8). En la etapa 0 sale solo por correo (decisión #3) (decisión #115).",
+     "regla": "Recuperación de contraseña (cuentas con correo y contraseña; el PIN se recupera con RN-ACT-07): la persona pide el enlace con su correo y recibe un enlace de restablecimiento (token_acceso de tipo recuperacion, RN-SEG-13) que vence en 1 hora. Se puede pedir hasta 3 veces por hora por cuenta. La respuesta es siempre la misma, en tiempo constante, exista o no la cuenta (igual que RN-SEG-01). Si el correo está en cuentas con contraseña de más de una empresa, el correo trae un enlace por empresa, cada uno con su propio token (decisión #116). Al restablecer se valida la contraseña (RN-SEG-02), se marca el enlace como usado, se anulan los demás enlaces de recuperación del usuario y se revocan los dispositivos recordados (RN-SEG-07, decisión #8) y las sesiones abiertas de la cuenta (sesion_acceso), igual que POST /me/password revoca las demás sesiones (decisión #130). En la etapa 0 sale solo por correo (decisión #3) (decisión #115).",
      "mensaje": "Mensaje: «Si los datos son correctos, te enviamos un enlace a tu correo. Revisa también Spam.»",
      "capa": "API",
      "http": "202"
@@ -6590,21 +6601,21 @@
     {
      "metodo": "POST",
      "ruta": "/auth/login",
-     "descripcion": "Login con correo o documento (DNI, CE o pasaporte, decisión #39) + contraseña o PIN. Responde tokens o {requiere_2fa:true, canal, desafio_id}. Si el documento o el correo y la clave coinciden en más de una empresa, pide elegir la empresa después de validar la clave (decisiones #4 y #116).",
+     "descripcion": "Login con correo o documento (DNI, CE o pasaporte, decisión #39) + contraseña o PIN. Responde tokens o {requiere_2fa:true, canal, desafio_id}. Si el documento o el correo y la clave coinciden en más de una empresa, pide elegir la empresa después de validar la clave (decisiones #4 y #116). El selector responde 200 {requiere_empresa:true, empresas:[{id, nombre}]} sin tokens y la web repite el login con empresa_id; con una sola aseguradora, el documento se busca en todas sus empresas (decisión #130). En el primer ingreso entrega los tokens con debe_cambiar_password:true (decisión #130). Empresa suspendida o dada de baja: RN-ORG-03 (decisión #146).",
      "roles": "PUB",
-     "reglas": "RN-SEG-01..03"
+     "reglas": "RN-SEG-01..03, RN-ORG-03"
     },
     {
      "metodo": "POST",
      "ruta": "/auth/2fa/verificar",
-     "descripcion": "Valida el código de 6 dígitos del desafío; opción recordar_dispositivo.",
+     "descripcion": "Valida el código de 6 dígitos del desafío; opción recordar_dispositivo. El tercer código incorrecto bloquea la cuenta 15 minutos y responde 423 BLOQUEADO. Recordar el dispositivo vale para todos los roles, incluido el superadmin (decisión #130).",
      "roles": "PUB",
      "reglas": "RN-SEG-05..07"
     },
     {
      "metodo": "POST",
      "ruta": "/auth/2fa/reenviar",
-     "descripcion": "Reenvía el código (1 cada 60 s).",
+     "descripcion": "Reenvía el código (1 cada 60 s). No reinicia los intentos del desafío (decisión #130).",
      "roles": "PUB",
      "reglas": "RN-SEG-06"
     },
@@ -6618,9 +6629,9 @@
     {
      "metodo": "POST",
      "ruta": "/auth/logout",
-     "descripcion": "Revoca la sesión actual (o todas con ?todas=true).",
+     "descripcion": "Revoca la sesión actual con todas las rotaciones de su familia (sesion_acceso.familia_id), o todas con ?todas=true; su token de acceso deja de valer de inmediato (decisión #146).",
      "roles": "TR SU AE AA SA",
-     "reglas": ""
+     "reglas": "RN-SEG-09"
     },
     {
      "metodo": "POST",
@@ -6639,28 +6650,28 @@
     {
      "metodo": "POST",
      "ruta": "/auth/restablecer",
-     "descripcion": "Define la nueva contraseña con el enlace de recuperación; marca el enlace como usado, anula los demás enlaces de recuperación del usuario y revoca los dispositivos recordados (decisión #8). Un enlace vencido, usado o anulado responde 410 ENLACE_VENCIDO (decisión #115).",
+     "descripcion": "Define la nueva contraseña con el enlace de recuperación; marca el enlace como usado, anula los demás enlaces de recuperación del usuario y revoca los dispositivos recordados (decisión #8). Un enlace vencido, usado o anulado responde 410 ENLACE_VENCIDO (decisión #115). También revoca las sesiones abiertas de la cuenta (decisión #130).",
      "roles": "PUB",
      "reglas": "RN-SEG-02, RN-SEG-07, RN-SEG-13, RN-SEG-14"
     },
     {
      "metodo": "GET",
      "ruta": "/auth/sso/{proveedor}",
-     "descripcion": "Inicia SSO Microsoft/Google. Después pide el 2FA según RN-SEG-04 (decisión #99).",
+     "descripcion": "Inicia SSO Microsoft/Google. Después pide el 2FA según RN-SEG-04 (decisión #99). Usa la aplicación de NOVIT del proveedor, con sus claves en variables de entorno; si faltan, responde 404 NO_ENCONTRADO (proveedor no disponible) (decisión #132). Recibe empresa_id cuando la persona ya eligió la empresa en el selector (decisión #140). Mientras el login no muestre los botones, el ingreso se inicia con el enlace /v1/auth/sso/microsoft o /v1/auth/sso/google (decisión #140).",
      "roles": "PUB",
      "reglas": "RN-SEG-10, RN-SEG-04"
     },
     {
      "metodo": "GET",
      "ruta": "/auth/sso/{proveedor}/retorno",
-     "descripcion": "Retorno del proveedor SSO: valida el dominio permitido y que el usuario exista en la empresa; luego pide el 2FA según RN-SEG-04 (decisión #8).",
+     "descripcion": "Retorno del proveedor SSO: valida el dominio permitido y que el usuario exista en la empresa; luego pide el 2FA según RN-SEG-04 (decisión #8). Exige el correo verificado por el proveedor: email_verified en Google y xms_edov en Microsoft (decisión #132). Redirige a la pantalla /ingresar/sso de la web y ningún token viaja en la URL: sin código, la sesión queda en la cookie httpOnly del refresh (RN-SEG-09) y la web entra al portal del rol (Inicio, Tablero o Consola); con código, la web muestra «Verificación en dos pasos» con «Recordar este dispositivo por 30 días» (RN-SEG-07). Los datos del paso siguiente van en el fragmento de la URL (#…), que no llega al servidor, y la web lo borra al leerlo. Si el correo tiene cuenta en más de una empresa, la web muestra el selector «Elige la empresa» y la persona vuelve a pasar por el proveedor con la empresa elegida. Si se rechaza, la web muestra «No pudimos iniciar tu sesión» con el mensaje de la regla y el enlace «Volver a ingresar»; si la persona canceló o el proveedor falló: «No pudimos completar el ingreso con Microsoft o Google. Inténtalo de nuevo.». Un cliente de la API (no un navegador) recibe el 401, 403 o 423 en JSON (decisión #140).",
      "roles": "PUB",
-     "reglas": "RN-SEG-10, RN-SEG-04"
+     "reglas": "RN-SEG-10, RN-SEG-04, RN-SEG-07"
     },
     {
      "metodo": "GET · POST · PATCH · DELETE",
      "ruta": "/sso",
-     "descripcion": "Administra las conexiones SSO de la empresa (conexion_sso): proveedor, dominio permitido y activa (decisión #8).",
+     "descripcion": "Administra las conexiones SSO de la empresa (conexion_sso): proveedor, dominio permitido y activa (decisión #8). El dominio se guarda en minúscula y se compara exacto. Una conexión repetida (misma empresa, proveedor y dominio) responde 409 CONFLICTO «Ya existe una conexión de ese proveedor para ese dominio.»; el mismo dominio puede estar en dos empresas (decisión #132). Es lo único que muestra la pantalla de Integraciones de la empresa (decisión #131).",
      "roles": "AE SA",
      "reglas": "RN-SEG-10, RN-SEG-08"
     },
@@ -6681,7 +6692,7 @@
     {
      "metodo": "POST",
      "ruta": "/me/password",
-     "descripcion": "Cambia la propia contraseña; obligatorio en el primer ingreso (debe_cambiar_password). Revoca los dispositivos recordados (decisión #8).",
+     "descripcion": "Cambia la propia contraseña; obligatorio en el primer ingreso (debe_cambiar_password). Revoca los dispositivos recordados (decisión #8). Revoca también las demás sesiones de la cuenta. Una contraseña actual errada responde 422 VALIDACION en password_actual: «La contraseña actual no es correcta.», sin sumar intentos de RN-SEG-03. Mientras debe_cambiar_password sea true, toda ruta protegida salvo GET /me, POST /me/password y POST /auth/logout responde 403 SIN_PERMISO «Debes cambiar tu contraseña para continuar.» (decisión #130).",
      "roles": "TR SU AE AA SA",
      "reglas": "RN-SEG-02, RN-SEG-07"
     }
@@ -6742,7 +6753,7 @@
     {
      "metodo": "POST · PATCH · DELETE",
      "ruta": "/sedes · /areas · /puestos",
-     "descripcion": "Alta, edición y eliminación de la estructura de la empresa.",
+     "descripcion": "Alta, edición y eliminación de la estructura de la empresa. DELETE da de baja lógica la sede, cuyo nombre sigue ocupado, y borra el área o el puesto; sus usuarios inactivos quedan sin área o sin puesto (decisión #136).",
      "roles": "AE SA",
      "reglas": "RN-ORG-04, RN-ORG-05"
     }
@@ -6761,14 +6772,14 @@
     {
      "metodo": "POST",
      "ruta": "/usuarios",
-     "descripcion": "Alta individual; la invitación sale por correo o, sin correo, el admin copia el enlace (decisión #12). Casilla «El trabajador aceptó recibir WhatsApp». Un correo que ya está en 2 cuentas responde 409 CORREO_LIMITE (decisión #117).",
+     "descripcion": "Alta individual; la invitación sale por correo o, sin correo, el admin copia el enlace (decisión #12). Casilla «El trabajador aceptó recibir WhatsApp». Un correo que ya está en 2 cuentas responde 409 CORREO_LIMITE (decisión #117). Sin correo, la respuesta trae el enlace de invitación ({WEB_ORIGEN}/activar/{token}); la invitación del alta no cuenta en el límite de 1 por hora. Un correo repetido entre las cuentas con contraseña de la empresa responde 409 CONFLICTO (decisión #136).",
      "roles": "AE SA",
      "reglas": "RN-USR-01..05, RN-NOT-05, RN-ACT-05"
     },
     {
      "metodo": "PATCH",
      "ruta": "/usuarios/{id}",
-     "descripcion": "Edita datos, puesto, sede y rol. El admin_empresa asigna o quita trabajador, supervisor y admin_empresa dentro de su empresa (decisión #100); habilita activacion.aprobar a un supervisor (decisión #58).",
+     "descripcion": "Edita datos, puesto, sede y rol. El admin_empresa asigna o quita trabajador, supervisor y admin_empresa dentro de su empresa (decisión #100); habilita activacion.aprobar a un supervisor (decisión #58). No cambia el tipo ni el número de documento. El superadmin también asigna aquí solo los roles de empresa: admin_aseguradora y superadmin responden 403 SIN_PERMISO y se crean en la consola (decisión #136).",
      "roles": "AE SA",
      "reglas": "RN-USR-08, RN-SEG-08, RN-USR-09"
     },
@@ -6782,23 +6793,23 @@
     {
      "metodo": "POST",
      "ruta": "/usuarios/{id}/reenviar-invitacion",
-     "descripcion": "Reenvía la invitación: emite un enlace nuevo de 7 días y anula el anterior. Uno por hora, contando también «Copiar enlace»: el segundo en la misma hora responde 429 LIMITE (decisión #115).",
+     "descripcion": "Reenvía la invitación: emite un enlace nuevo de 7 días y anula el anterior. Uno por hora, contando también «Copiar enlace»: el segundo en la misma hora responde 429 LIMITE (decisión #115). Con canal copiar devuelve el enlace nuevo en vez de enviarlo («Copiar enlace», decisión #12). Un usuario que no está invitado responde 409 CONFLICTO «Solo se reenvía la invitación a un usuario invitado.» (decisión #136).",
      "roles": "AE SA",
      "reglas": "RN-USR-05, RN-SEG-13"
     },
     {
      "metodo": "POST",
      "ruta": "/usuarios/importaciones",
-     "descripcion": "Sube el .xlsx de usuarios con la plantilla oficial (multipart); valida en cola (decisión #11). Una fila con un correo que ya está en 2 cuentas es error de fila CORREO_LIMITE (decisión #117).",
+     "descripcion": "Sube el .xlsx de usuarios con la plantilla oficial (multipart); valida en cola (decisión #11). Una fila con un correo que ya está en 2 cuentas es error de fila CORREO_LIMITE (decisión #117). El archivo, el resultado por fila y el Excel de errores se guardan en el almacenamiento privado (importaciones-usuarios/{id}/); la importación se audita como usuario.importar (decisión #136).",
      "roles": "AE SA",
      "reglas": "RN-USR-07, RN-ACT-05"
     },
     {
      "metodo": "GET",
      "ruta": "/usuarios/importaciones/{id}",
-     "descripcion": "Resultado por fila.",
+     "descripcion": "Resultado por fila, leído del almacenamiento privado (decisión #136).",
      "roles": "AE SA",
-     "reglas": ""
+     "reglas": "RN-USR-07"
     },
     {
      "metodo": "GET",
@@ -7717,7 +7728,7 @@
   {
    "codigo": "SIN_PERMISO",
    "http": "403",
-   "uso": "El rol no tiene permiso para la función o el endpoint (decisión #9)."
+   "uso": "El rol no tiene permiso para la función o el endpoint (decisión #9). También responde así la cuenta que debe cambiar su contraseña en el primer ingreso (RN-SEG-02, decisión #130), el login de una empresa suspendida (RN-ORG-03, decisión #146) y el SSO rechazado (RN-SEG-10, decisión #140)."
   },
   {
    "codigo": "NO_ENCONTRADO",
@@ -8163,7 +8174,7 @@
     {
      "de": "activo",
      "a": "bloqueado",
-     "cuando": "5 intentos fallidos"
+     "cuando": "5 intentos fallidos (RN-SEG-03) o 3 códigos 2FA incorrectos (RN-SEG-06, decisión #130)"
     },
     {
      "de": "bloqueado",
@@ -8183,7 +8194,7 @@
     {
      "de": "inactivo",
      "a": "activo",
-     "cuando": "admin reactiva; se crean matrículas nuevas, las cerradas no se reabren (decisión #10)"
+     "cuando": "admin reactiva; se crean matrículas nuevas, las cerradas no se reabren (decisión #10). En esta versión la API no tiene una ruta para reactivar a un usuario y la reactivación manual no se construye (decisión #136)"
     }
    ]
   },
@@ -8527,7 +8538,7 @@
       "Al reactivarla, el trabajador ingresa y sus datos siguen completos"
      ],
      "datos": "DNI 45392423",
-     "nota": "en la etapa 0 el estado se fija con datos de prueba; la pantalla para suspender es de HU-S01 (etapa 4, CP-ORG-11)."
+     "nota": "en la etapa 0 el estado se fija con datos de prueba; la pantalla para suspender es de HU-S01 (etapa 4, CP-ORG-11). Mientras no haya envíos masivos, el «envío de mensajes» se prueba pidiendo la recuperación para el trabajador y la admin de la empresa suspendida, sin que salga ningún correo; cuando existan las notificaciones, sus jobs excluyen a las empresas suspendidas (decisión #146)."
     },
     {
      "id": "CP-ORG-04",
@@ -8547,7 +8558,7 @@
       "La sede de la otra empresa sí se crea"
      ],
      "datos": "«Planta Lima» · «PLANTA LÍMA»",
-     "nota": "la regla no fija el texto del mensaje."
+     "nota": "los textos de los mensajes los fija la decisión #136 (RN-ORG-04)."
     },
     {
      "id": "CP-ORG-05",
@@ -8587,7 +8598,7 @@
       "El área y el puesto también responden 409"
      ],
      "datos": "activo, invitado, pre_matriculado, bloqueado e inactivo",
-     "nota": "cuentan todos los estados menos inactivo (#103). La regla solo da el texto para sede."
+     "nota": "cuentan todos los estados menos inactivo (#103). Los textos de área, puesto y singular los fija la decisión #136."
     },
     {
      "id": "CP-ORG-07",
@@ -8653,7 +8664,7 @@
      "id": "CP-ORG-10",
      "titulo": "Alta manual de empresa con su admin",
      "actor": "Admin aseguradora",
-     "reglas": "RN-ORG-01, RN-USR-05",
+     "reglas": "RN-ORG-01, RN-USR-05, RN-ORG-08",
      "prioridad": "Alta",
      "dado": "el formulario de alta manual de empresa",
      "pasos": [
@@ -9072,7 +9083,7 @@
      "id": "CP-SEG-21",
      "titulo": "Recuperar y cambiar la contraseña",
      "actor": "Cualquiera",
-     "reglas": "RN-SEG-02, RN-SEG-07",
+     "reglas": "RN-SEG-02, RN-SEG-07, RN-SEG-14",
      "prioridad": "Alta",
      "dado": "un usuario activo con correo, contraseña y un dispositivo recordado",
      "pasos": [
@@ -9229,7 +9240,7 @@
       "«María-José» «D'Angelo» se guarda"
      ],
      "datos": "«J» · «Juan2» · «Juan@» · «María-José» · «D'Angelo»",
-     "nota": "la regla admite apellidos de 80 caracteres, pero `usuario.apellido_paterno` y `apellido_materno` son VARCHAR(40). Los apellidos de 41 a 80 quedan sin probar hasta aclararlo."
+     "nota": "los apellidos admiten de 2 a 40 caracteres, el largo de `usuario.apellido_paterno` y `apellido_materno` (RN-USR-02, decisión #136)."
     },
     {
      "id": "CP-USR-08",
@@ -9562,7 +9573,7 @@
      "id": "CP-CUR-08",
      "titulo": "Código del curso",
      "actor": "Admin empresa",
-     "reglas": "RN-CER-03",
+     "reglas": "RN-CER-03, RN-CUR-08",
      "prioridad": "Alta",
      "dado": "el catálogo general con el curso SST y Empresa Andina con el curso propio AND1",
      "pasos": [
@@ -9584,7 +9595,7 @@
      "id": "CP-CUR-09",
      "titulo": "Lecciones de texto, de enlace y materiales",
      "actor": "Admin empresa",
-     "reglas": "RN-PRO-02",
+     "reglas": "RN-PRO-02, RN-CUR-09",
      "prioridad": "Alta",
      "dado": "el editor de un curso en borrador",
      "pasos": [
@@ -9835,7 +9846,7 @@
      "id": "CP-PRO-09",
      "titulo": "Completar presentaciones y enlaces",
      "actor": "Trabajador",
-     "reglas": "RN-PRO-02, RN-PRO-04",
+     "reglas": "RN-PRO-02, RN-PRO-04, RN-CUR-09",
      "prioridad": "Media",
      "dado": "un curso con una lección de presentación, una de enlace y una de video",
      "pasos": [
@@ -9857,7 +9868,7 @@
      "id": "CP-PRO-10",
      "titulo": "Retomar un SCORM y no contar su puntaje",
      "actor": "Trabajador",
-     "reglas": "RN-PRO-02, RN-EVA-08",
+     "reglas": "RN-PRO-02, RN-EVA-08, RN-CUR-10",
      "prioridad": "Alta",
      "dado": "una lección con un paquete SCORM 1.2 y otra con uno 2004",
      "pasos": [
@@ -9877,7 +9888,7 @@
      "id": "CP-PRO-11",
      "titulo": "Inscribirse solo en un curso",
      "actor": "Trabajador",
-     "reglas": "RN-PRO-01, RN-RUT-03",
+     "reglas": "RN-PRO-01, RN-RUT-03, RN-PRO-10",
      "prioridad": "Alta",
      "dado": "un trabajador, un curso general publicado no obligatorio, un curso en borrador y un curso publicado de otra empresa",
      "pasos": [
@@ -10397,7 +10408,7 @@
      "id": "CP-EVA-14",
      "titulo": "Anular un intento y volver a rendir sin esperar",
      "actor": "Admin empresa",
-     "reglas": "RN-EVA-05, RN-SEG-12",
+     "reglas": "RN-EVA-05, RN-SEG-12, RN-EVA-10",
      "prioridad": "Alta",
      "dado": "un trabajador con el intento 1 desaprobado hace 25 horas y el intento 2 en_curso",
      "pasos": [
@@ -11140,7 +11151,7 @@
      "id": "CP-COM-09",
      "titulo": "Crear comunidades y nombrar moderadores",
      "actor": "Admin empresa",
-     "reglas": "RN-COM-02",
+     "reglas": "RN-COM-09",
      "prioridad": "Alta",
      "dado": "Empresa Andina sin comunidades",
      "pasos": [
@@ -11157,13 +11168,13 @@
       "La comunidad queda archivada"
      ],
      "datos": "",
-     "nota": "decisión #44. `comunidad` no tiene un campo de estado para archivarla."
+     "nota": "decisión #44. Archivar y reactivar una comunidad (comunidad.estado, decisión #112) está en CP-COM-14 (#128)."
     },
     {
      "id": "CP-COM-10",
      "titulo": "Quién pertenece a cada comunidad",
      "actor": "Sistema",
-     "reglas": "RN-COM-02",
+     "reglas": "RN-COM-09",
      "prioridad": "Alta",
      "dado": "una comunidad abierta, una de la sede Planta Lima, una del curso ALT y una cerrada de tema",
      "pasos": [
@@ -11205,7 +11216,7 @@
      "id": "CP-COM-12",
      "titulo": "Ranking de colaboradores",
      "actor": "Trabajador",
-     "reglas": "RN-COM-03",
+     "reglas": "RN-COM-10",
      "prioridad": "Baja",
      "dado": "Norma con 45 puntos de comunidad de hace 10 días y 100 de hace 40, y Juan con 60 de hace 5 días y 200 por cursos",
      "pasos": [
@@ -11265,7 +11276,7 @@
       "Al reactivarla vuelve a aparecer para el trabajador y puede publicar"
      ],
      "datos": "Planta Lima",
-     "nota": "propuesto por PAX, pendiente de aprobación de NOVIT. Decisiones #44 y #112."
+     "nota": "propuesto por PAX y aprobado por NOVIT (#128). Decisiones #44 y #112."
     },
     {
      "id": "CP-COM-15",
@@ -11287,7 +11298,7 @@
       "Su propia publicación responde 403 SIN_PERMISO y sigue oculta"
      ],
      "datos": "3 reportes",
-     "nota": "propuesto por PAX, pendiente de aprobación de NOVIT. Decisiones #9, #44 y #113. La moderación del supervisor está en CP-COM-13."
+     "nota": "propuesto por PAX y aprobado por NOVIT (#128). Decisiones #9, #44 y #113. La moderación del supervisor está en CP-COM-13."
     }
    ]
   },
@@ -11470,7 +11481,7 @@
      "id": "CP-REP-03",
      "titulo": "Cálculo del cumplimiento",
      "actor": "Admin empresa",
-     "reglas": "RN-CER-07",
+     "reglas": "RN-CER-07, RN-REP-04",
      "prioridad": "Crítica",
      "dado": "10 pares de trabajador activo y curso obligatorio (6 Aprobado, 1 Por vencer, 1 Vencido, 1 En curso y 1 No iniciado); y además 1 matrícula cerrada, 1 de un usuario inactivo y 1 de un curso no obligatorio",
      "pasos": [
@@ -11489,7 +11500,7 @@
      "id": "CP-REP-04",
      "titulo": "Trabajadores al día y cursos críticos",
      "actor": "Admin empresa",
-     "reglas": "RN-CER-07",
+     "reglas": "RN-CER-07, RN-REP-04",
      "prioridad": "Alta",
      "dado": "4 trabajadores con un curso obligatorio: uno aprobado, uno vencido, uno sin aprobar con fecha límite de ayer y uno en curso con fecha límite de mañana; y 7 cursos obligatorios con distinto cumplimiento",
      "pasos": [
@@ -11507,7 +11518,7 @@
      "id": "CP-REP-05",
      "titulo": "Cumplimiento con dos matrículas del mismo curso",
      "actor": "Admin empresa",
-     "reglas": "RN-CER-05, RN-CER-07",
+     "reglas": "RN-CER-05, RN-CER-07, RN-REP-04",
      "prioridad": "Crítica",
      "dado": "dos trabajadores con el curso obligatorio SST: Norma con el certificado vigente, y Juan con el certificado por vencer y su matrícula de recertificación en no_iniciado",
      "pasos": [
@@ -11987,7 +11998,7 @@
       "El enlace reenviado devuelve desafio_id y el nombre enmascarado, y lleva al paso del PIN"
      ],
      "datos": "DNI 70123456 · 7 días",
-     "nota": "propuesto por PAX, pendiente de aprobación de NOVIT. Decisiones #36, #111 y #115. El cuarto reenvío en una hora y el enlace ya usado están en CP-ACT-20."
+     "nota": "propuesto por PAX y aprobado por NOVIT (#128). Decisiones #36, #111 y #115. El cuarto reenvío en una hora y el enlace ya usado están en CP-ACT-20."
     }
    ]
   },
@@ -12289,7 +12300,7 @@
      "id": "CP-INT-10",
      "titulo": "Remitente según quién recibe",
      "actor": "Sistema",
-     "reglas": "RN-ACT-06",
+     "reglas": "RN-ACT-06, RN-NOT-06",
      "prioridad": "Media",
      "dado": "la integración de correo conectada en producción",
      "pasos": [
