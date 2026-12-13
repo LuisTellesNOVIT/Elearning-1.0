@@ -109,6 +109,42 @@
           ]
         }
       }
+    },
+    "cola-cursos-scorm": {
+      "root": "apps/api/",
+      "framework": "nestjs",
+      "buildCommand": "pnpm --workspace-root exec turbo run build --filter=@novit/api --filter=@novit/db && pnpm --filter @novit/api run empaquetar:vercel --si-falta",
+      "outputDirectory": "salida-colas/cursos-scorm",
+      "functions": {
+        "**/index.js": {
+          "experimentalTriggers": [
+            {
+              "type": "queue/v2beta",
+              "topic": "cursos-scorm",
+              "retryAfterSeconds": 120,
+              "maxDeliveries": 3
+            }
+          ]
+        }
+      }
+    },
+    "cola-cursos-transcodificacion": {
+      "root": "apps/api/",
+      "framework": "nestjs",
+      "buildCommand": "pnpm --workspace-root exec turbo run build --filter=@novit/api --filter=@novit/db && pnpm --filter @novit/api run empaquetar:vercel --si-falta",
+      "outputDirectory": "salida-colas/cursos-transcodificacion",
+      "functions": {
+        "**/index.js": {
+          "experimentalTriggers": [
+            {
+              "type": "queue/v2beta",
+              "topic": "cursos-transcodificacion",
+              "retryAfterSeconds": 300,
+              "maxDeliveries": 3
+            }
+          ]
+        }
+      }
     }
   },
   "schedules": {

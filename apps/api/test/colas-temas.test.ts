@@ -11,6 +11,7 @@ import {
   TEMAS_CON_RUTA_DE_ENTREGA,
 } from '../src/infraestructura/colas/consumidores-vercel.js';
 import { SERVICIO_COLAS } from '../src/infraestructura/colas/servicio-colas.js';
+import { TEMA_SCORM, TEMA_TRANSCODIFICACION } from '../src/cursos/gestion/recursos.service.js';
 import { TEMA_IMPORTACION } from '../src/usuarios/importaciones.service.js';
 import { TEMA_INVITACION } from '../src/usuarios/invitaciones.js';
 import { configuracionDePrueba } from './utilidades.js';
@@ -48,6 +49,8 @@ describe('Vercel Queues: todo tema registrado tiene ruta de entrega (#141)', () 
         TEMA_DEPURACION_AUDITORIA,
         TEMA_RECUPERACION,
         TEMA_IMPORTACION_BANCO,
+        TEMA_SCORM,
+        TEMA_TRANSCODIFICACION,
       ].sort(),
     );
     // Sin consumidores huérfanos: cada consumidor declarado tiene un procesador en la API.

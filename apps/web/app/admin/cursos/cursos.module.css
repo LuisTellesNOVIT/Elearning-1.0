@@ -1,0 +1,375 @@
+/* Administración de cursos (HU-A03, #67). Colores de la marca en variables (@novit/ui). */
+.pantalla {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  max-width: 1180px;
+  min-width: 0;
+}
+
+.barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.barra > * {
+  flex: 1 1 200px;
+}
+
+.barraBotones {
+  display: flex;
+  flex: 0 0 auto !important;
+  margin-left: auto;
+}
+
+.tabla {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: 14px;
+  overflow: hidden;
+  font-size: 0.875rem;
+}
+
+.tabla th {
+  padding: 10px 14px;
+  text-align: left;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  color: var(--color-texto-secundario);
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.tabla td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--color-borde);
+  vertical-align: middle;
+}
+
+.cursoCelda {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.miniatura {
+  flex-shrink: 0;
+  width: 34px;
+  height: 26px;
+  border-radius: 7px;
+  background: var(--color-primario);
+  object-fit: cover;
+}
+
+.cursoTitulo {
+  display: block;
+  font-weight: 700;
+  color: var(--color-texto);
+  overflow-wrap: anywhere;
+}
+
+.cursoDetalle,
+.detalle,
+.ayuda {
+  font-size: 0.8rem;
+  color: var(--color-texto-secundario);
+}
+
+.cursoDetalle {
+  display: block;
+}
+
+.ayuda {
+  margin: 4px 0 0;
+}
+
+.error {
+  margin: 4px 0 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-error-texto);
+}
+
+.enlace {
+  color: var(--color-primario-oscuro);
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.vacio {
+  color: var(--color-texto-secundario);
+}
+
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.formulario,
+.formularioLeccion {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.formularioLeccion {
+  margin-top: 8px;
+  padding: 14px;
+  border: 1px solid var(--color-borde);
+  border-radius: 12px;
+  background: var(--color-fondo-resaltado);
+}
+
+.subtitulo {
+  margin: 8px 0 4px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-texto-secundario);
+}
+
+.rejilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 12px;
+}
+
+.acciones,
+.botonesFila,
+.enLinea {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.enLinea > :first-child {
+  flex: 1 1 220px;
+}
+
+.areaTexto {
+  width: 100%;
+  min-height: 96px;
+  resize: vertical;
+  font: inherit;
+}
+
+.cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.cabeceraBotones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.faltantes {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.columnas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: 16px;
+  align-items: start;
+}
+
+.columnaPrincipal {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.lateral {
+  position: sticky;
+  top: 16px;
+}
+
+.resumen {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 12px;
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.resumen dt {
+  color: var(--color-texto-secundario);
+}
+
+.resumen dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* Portada 16:9 (RN-CUR-03): el recorte es solo de presentación. */
+.portada {
+  display: block;
+  width: 100%;
+  max-width: 480px;
+  aspect-ratio: 16 / 9;
+  margin-bottom: 8px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.zona {
+  position: relative;
+  padding: 18px 14px;
+  border: 2px dashed var(--color-borde-control);
+  border-radius: 12px;
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--color-texto-secundario);
+}
+
+.zonaActiva {
+  border-color: var(--color-primario);
+  background: var(--color-fondo-resaltado);
+}
+
+.modulos,
+.lecciones,
+.listaMateriales {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+
+.modulo {
+  padding: 12px;
+  border: 1px solid var(--color-borde);
+  border-radius: 12px;
+}
+
+.moduloCabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.moduloTitulo {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.leccion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--color-fondo);
+  font-size: 0.875rem;
+}
+
+.leccionTipo {
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: var(--color-primario-oscuro);
+}
+
+.leccionTitulo {
+  flex: 1 1 160px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.archivo {
+  margin: 0 0 8px;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.materiales {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.material {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.material > :first-child {
+  flex: 1 1 220px;
+}
+
+@media (max-width: 900px) {
+  .columnas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lateral {
+    position: static;
+  }
+}
+
+/* En el celular la tabla pasa a tarjetas: cada celda muestra su título. */
+@media (max-width: 767px) {
+  .tabla,
+  .tabla tbody,
+  .tabla tr,
+  .tabla td {
+    display: block;
+    width: 100%;
+  }
+
+  .tabla thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .tabla tr {
+    padding: 8px 0;
+    border-bottom: 1px solid var(--color-borde);
+  }
+
+  .tabla td {
+    padding: 6px 14px;
+    border-bottom: 0;
+  }
+
+  .tabla td[data-etiqueta]:not(:first-child)::before {
+    content: attr(data-etiqueta);
+    display: block;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    color: var(--color-texto-secundario);
+  }
+
+  .barraBotones {
+    margin-left: 0;
+  }
+}

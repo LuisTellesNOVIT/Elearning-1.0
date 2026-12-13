@@ -30,6 +30,10 @@ export const CONSUMIDORES_VERCEL: readonly ConsumidorVercel[] = [
   // RN-BAN-10 (HU-A04, #68): valida las filas del Excel del banco. En la última entrega fallida la
   // importación pasa a «fallida» (ENTREGAS_IMPORTACION_BANCO).
   { tema: 'banco-importacion', reintentarTrasSegundos: 60, entregasMaximas: 3 },
+  // RN-CUR-10 (HU-A03, #67): descomprime y valida el paquete SCORM. Idempotente.
+  { tema: 'cursos-scorm', reintentarTrasSegundos: 120, entregasMaximas: 3 },
+  // RN-CUR-07 (HU-A03, #67): transcodificación a HLS; pendiente del servicio de video (#161).
+  { tema: 'cursos-transcodificacion', reintentarTrasSegundos: 300, entregasMaximas: 3 },
 ];
 
 /**
