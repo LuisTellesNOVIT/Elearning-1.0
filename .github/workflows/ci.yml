@@ -76,6 +76,10 @@ jobs:
         env:
           DATABASE_URL: postgresql://ci:solo_ci@localhost:55432/ci
           APP_ENTORNO: pruebas
+      - name: API contra PostgreSQL 18
+        run: pnpm test:integracion --filter=@novit/api
+        env:
+          DATABASE_URL_PRUEBAS: postgresql://ci:solo_ci@localhost:55432/ci
       - name: Build
         run: pnpm build
       # Lo mismo que corre el build del servicio «api» en Vercel (#55), como vista previa de un PR.
