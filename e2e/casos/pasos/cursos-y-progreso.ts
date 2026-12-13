@@ -3,8 +3,9 @@
  * cuentas que ingresan con el login real (#139). Cada escenario crea su Empresa Andina y sus cursos.
  * HU-T04 (#64): CP-PRO-05 y CP-PRO-06 en la pantalla del curso, con «Dejar reseña» (RN-PRO-09).
  *
- * CP-PRO-07 matricula con POST /v1/me/matriculas (autoinscripción): POST /v1/matriculas, la matrícula
- * por la empresa, llega con HU-A03 (#67, propuesta de #160). La regla RN-PRO-01 es la misma.
+ * CP-PRO-07 (actor: admin de empresa) matricula con POST /v1/matriculas, la matrícula por la empresa
+ * (T-26, #233; propuesta de P-82, #160); CP-PRO-12 matricula a 200 trabajadores en un solo envío con
+ * «Matricular trabajadores» de la pestaña Matriculados.
  */
 import { expect, type Page } from '@playwright/test';
 import { api, iniciarSesionEnNavegador, type RespuestaApi, tokenDe } from '../datos-acceso.js';
@@ -24,6 +25,7 @@ const exacto = (texto: string): RegExp =>
 
 interface Estado {
   empresa: string;
+  admin: string;
   trabajador: string;
   otro: string;
   cerrada: string;
@@ -55,6 +57,17 @@ const trabajador = (empresa: string, nombres: string, paterno: string, puesto?: 
 
 const inscribir = async (usuario: string, curso: string): Promise<RespuestaApi> =>
   api('POST', '/me/matriculas', { token: await tokenDe(usuario), cuerpo: { curso_id: curso } });
+
+/** La admin de la empresa matricula a una persona (POST /matriculas, T-26 #233). */
+const matricularComoAdmin = async (
+  admin: string,
+  usuario: string,
+  curso: string,
+): Promise<RespuestaApi> =>
+  api('POST', '/matriculas', {
+    token: await tokenDe(admin),
+    cuerpo: { curso_id: curso, usuario_ids: [usuario] },
+  });
 
 const respuesta = (mundo: Mundo, i: number): RespuestaApi => {
   const r = leer(mundo, 'respuestas')[i];
@@ -151,6 +164,7 @@ Dado(exacto('un trabajador con matrícula en curso en SST'), async ({ mundo }) =
   const andina = await crearAndina();
   const categoria = await crearCategoria('Seguridad');
   mundo.empresa = andina.empresa;
+  mundo.admin = andina.maria;
   mundo.sst = await crearCurso({
     titulo: 'Seguridad y Salud en el Trabajo (SST)',
     categoria: categoria.id,
@@ -168,7 +182,13 @@ Dado(exacto('un trabajador con matrícula en curso en SST'), async ({ mundo }) =
 });
 
 Cuando(exacto('Matricula otra vez al trabajador en SST'), async ({ mundo }) => {
-  leer(mundo, 'respuestas').push(await inscribir(leer(mundo, 'trabajador'), leer(mundo, 'sst').id));
+  leer(mundo, 'respuestas').push(
+    await matricularComoAdmin(
+      leer(mundo, 'admin'),
+      leer(mundo, 'trabajador'),
+      leer(mundo, 'sst').id,
+    ),
+  );
 });
 
 Cuando(
@@ -187,7 +207,9 @@ Cuando(
       estado: 'cerrado',
       avance: 35,
     });
-    leer(mundo, 'respuestas').push(await inscribir(leer(mundo, 'otro'), sst));
+    leer(mundo, 'respuestas').push(
+      await matricularComoAdmin(leer(mundo, 'admin'), leer(mundo, 'otro'), sst),
+    );
   },
 );
 
@@ -196,7 +218,10 @@ Entonces(
   async ({ mundo }) => {
     const r = respuesta(mundo, 0);
     expect(r.estado).toBe(409);
-    expect(r.cuerpo.error).toMatchObject({ mensaje: 'Ya estás matriculado en este curso.' });
+    expect(r.cuerpo.error).toMatchObject({
+      codigo: 'CONFLICTO',
+      mensaje: 'Ya está matriculado en este curso.',
+    });
     const filas = await matriculasDe(leer(mundo, 'trabajador'), leer(mundo, 'sst').id);
     expect(filas.map((f) => f.estado)).toEqual(['en_curso']);
   },
