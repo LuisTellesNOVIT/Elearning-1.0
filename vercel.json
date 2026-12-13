@@ -16,8 +16,7 @@
     },
     "api": {
       "root": "apps/api/",
-      "framework": "nestjs",
-      "buildCommand": "pnpm --workspace-root exec turbo run build --filter=@novit/api --filter=@novit/db && pnpm --filter @novit/db run migrate:despliegue"
+      "framework": "nestjs"
     }
   },
   "rewrites": [

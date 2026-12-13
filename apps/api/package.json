@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "nest start --watch",
     "build": "nest build",
+    "vercel-build": "pnpm --workspace-root exec turbo run build --filter=@novit/api --filter=@novit/db && pnpm --filter @novit/db run migrate:despliegue",
     "start": "node dist/main.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint .",
