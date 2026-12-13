@@ -9,11 +9,17 @@
  * contenido el entorno que la API inyecta en cada página; el estado guardado en scorm_ejecucion le
  * llega en el fragmento de la URL del marco (no sale del navegador), para retomar donde quedó. El entorno avisa cada cambio, Commit y
  * cierre por `postMessage`: este visor solo acepta los mensajes de su propio marco, con origen
- * opaco y el formato exacto (`validarMensajeScorm`), y es el único que guarda el progreso.
+ * opaco y el formato exacto (`validarMensajeScorm`), y es el único que guarda el progreso. Las dos
+ * comprobaciones de quién envía (marco propio y origen opaco) las cubre la e2e del puente (T-21 #189,
+ * M4 de #94): un sitio que abre la lección o un marco anidado en el paquete no guardan avance.
+ *
+ * Los guardados pasan por una cola (T-21 #189, B6 de #94): uno solo en vuelo; los avisos que llegan
+ * mientras tanto se unen y se envía el último estado. El guardado al salir siempre se envía.
  *
  * Sin `onAvance` (vista previa del editor, HU-A03) el paquete corre igual, pero no se guarda nada.
  */
 import {
+  crearColaGuardado,
   type EstadoScorm,
   SANDBOX_CONTENIDO_SCORM,
   urlMarcoScorm,
@@ -37,7 +43,8 @@ export function VisorScorm({
   scorm: ScormParaVisor;
   titulo: string;
   alumno: { id: string; nombre: string };
-  onAvance?: (avance: { scorm: EstadoScorm }, alSalir?: boolean) => void;
+  /** Guarda el avance; si devuelve una promesa, la cola espera a que termine antes del siguiente. */
+  onAvance?: (avance: { scorm: EstadoScorm }, alSalir?: boolean) => unknown;
 }) {
   const marco = useRef<HTMLIFrameElement>(null);
   const avanceRef = useRef(onAvance);
@@ -48,14 +55,10 @@ export function VisorScorm({
   useEffect(() => {
     const iframe = marco.current;
     if (iframe === null) return;
-    let ultimo: string | null = null;
     let pendiente: EstadoScorm | null = null;
-    const guardar = (estado: EstadoScorm, alSalir = false) => {
-      const texto = JSON.stringify(estado);
-      if (texto === ultimo) return;
-      ultimo = texto;
-      avanceRef.current?.({ scorm: estado }, alSalir);
-    };
+    const cola = crearColaGuardado<EstadoScorm>((estado, alSalir) =>
+      avanceRef.current?.({ scorm: estado }, alSalir),
+    );
     const alMensaje = (evento: MessageEvent) => {
       // Solo el contenido de este marco, y solo si de verdad está aislado (origen opaco).
       if (evento.source === null || evento.source !== iframe.contentWindow) return;
@@ -63,7 +66,7 @@ export function VisorScorm({
       const mensaje = validarMensajeScorm(evento.data);
       if (mensaje === null) return;
       pendiente = mensaje.estado;
-      if (mensaje.tipo === 'guardar') guardar(mensaje.estado);
+      if (mensaje.tipo === 'guardar') cola.guardar(mensaje.estado);
     };
     window.addEventListener('message', alMensaje);
     // El paquete se carga recién con la configuración en el fragmento: el entorno la lee al iniciar.
@@ -74,7 +77,7 @@ export function VisorScorm({
       origen: window.location.origin,
     });
     const alSalir = () => {
-      if (pendiente !== null) guardar(pendiente, true);
+      if (pendiente !== null) cola.guardar(pendiente, true);
     };
     window.addEventListener('pagehide', alSalir);
     return () => {
