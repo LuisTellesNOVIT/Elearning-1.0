@@ -17,6 +17,7 @@ erDiagram
     empresa ||--o{ puesto : "empresa_id"
     empresa ||--o{ rol : "empresa_id"
     empresa ||--o{ sede : "empresa_id"
+    empresa ||--o{ token_acceso : "empresa_id"
     empresa ||--o{ usuario : "empresa_id"
     permiso ||--o{ rol_permiso : "permiso_id"
     puesto ||--o{ usuario : "puesto_id"
@@ -27,6 +28,8 @@ erDiagram
     usuario ||--o{ codigo_verificacion : "usuario_id"
     usuario ||--o{ dispositivo_confiable : "usuario_id"
     usuario ||--o{ sesion_acceso : "usuario_id"
+    usuario ||--o{ token_acceso : "emitido_por"
+    usuario ||--o{ token_acceso : "usuario_id"
     usuario ||--o{ usuario : "whatsapp_registrado_por"
     usuario ||--o{ usuario_rol : "usuario_id"
 ```

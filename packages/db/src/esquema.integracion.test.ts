@@ -1,6 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { crearClientePrisma, type PrismaClient } from './index.js';
-import { esquemaPrisma, matrizDePermisos, TABLAS_ETAPA_0 } from './pruebas/especificacion.js';
+import {
+  esquemaPrisma,
+  matrizDePermisos,
+  PERMISOS_PENDIENTES_DE_MIGRACION,
+  TABLAS_ETAPA_0,
+} from './pruebas/especificacion.js';
 
 // Esquema real tras `prisma migrate deploy` en PostgreSQL 18 (#51). La CI aplica las migraciones
 // antes de este archivo. Las pruebas que escriben datos corren dentro de una transacción que se
@@ -141,7 +146,13 @@ describe('Esquema de la etapa 0 en PostgreSQL 18 (#51)', () => {
       LEFT JOIN rol r ON r.id = rp.rol_id
       GROUP BY p.clave`;
     const enBase = new Map(filas.map((f) => [f.clave, f.roles ?? []]));
-    const matriz = new Map(matrizDePermisos().map((p) => [p.clave, [...p.roles].sort()]));
+    // Solo se descuentan los roles que llegan con una migración posterior (decisión #113).
+    const matriz = new Map(
+      matrizDePermisos().map((p) => {
+        const pendientes = PERMISOS_PENDIENTES_DE_MIGRACION[p.clave] ?? [];
+        return [p.clave, p.roles.filter((r) => !pendientes.includes(r)).sort()];
+      }),
+    );
     expect(enBase).toEqual(matriz);
     expect(enBase.get('activacion.aprobar')).toEqual(['admin_empresa', 'supervisor']);
   });
