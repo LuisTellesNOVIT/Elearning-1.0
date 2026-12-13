@@ -2,7 +2,7 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
-15 módulos y 82 tablas en PostgreSQL 18 (Prisma). Cada módulo corresponde a un módulo de NestJS.
+15 módulos y 83 tablas en PostgreSQL 18 (Prisma). Cada módulo corresponde a un módulo de NestJS.
 
 ## 1. Stack
 
@@ -12,7 +12,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 | Backend | NestJS 12.6.3 + TypeScript sobre Node.js 24, la última versión estable (decisión #1). API REST /v1 con OpenAPI 3 generado desde los DTO (class-validator). Módulos Nest = módulos de este documento. |
 | Base de datos | PostgreSQL 18 (decisión #1). ORM Prisma 7. Migraciones versionadas. Zona horaria del servidor UTC; fechas en TIMESTAMPTZ; la UI muestra hora de Lima (America/Lima). Mientras se aloja en Vercel, la base está en Neon (una rama por ambiente y por PR); la CI usa PostgreSQL 18 en un contenedor de GitHub; sin Docker en local (decisión #2). |
 | Colas y tareas | Envíos de correo/WhatsApp, importaciones de Excel, exportaciones, sincronización Emifast, recordatorios y reportes programados, detrás de una interfaz propia de colas. En Vercel, Vercel Queues; al migrar a AWS, Redis 7 + BullMQ (decisión #2, #98). |
-| Archivos | Almacenamiento privado (videos, PDF, SCORM, certificados, exportaciones). URLs firmadas de 15 minutos; nunca públicas. En Vercel, Vercel Blob privado; al migrar a AWS, Amazon S3 (decisión #2, #98). |
+| Archivos | Almacenamiento privado (videos, PDF, SCORM, certificados, exportaciones). URLs firmadas de 15 minutos; nunca públicas. En Vercel, Vercel Blob privado; al migrar a AWS, Amazon S3 (decisión #2, #98). Hasta la migración a AWS los videos se reproducen en el MP4 original con la implementación de prueba de la interfaz Transcodificador; HLS llega con AWS Elemental MediaConvert, S3 y CloudFront (#161). El contenido SCORM se sirve aislado (#184); el dominio propio para paquetes de varias páginas, con ventanas emergentes o que buscan la API solo en window.parent llega con la migración (#187). La migración a AWS (#98) salió de la etapa 2 y queda sin etapa hasta que NOVIT dé acceso a AWS. |
 | Correo y WhatsApp | Correo por un proveedor con API: Resend mientras se aloja en Vercel y Amazon SES al migrar a AWS (decisión #2, #98). Meta WhatsApp Cloud API (plantillas aprobadas). Ambos detrás de un servicio Notificaciones con reintentos. |
 | Autenticación | JWT de acceso (15 min) + refresh token rotativo (30 días) en cookie httpOnly. Contraseñas con argon2id. Verificación en dos pasos (2FA) por código de 6 dígitos o app autenticadora (TOTP). |
 | Multiempresa | Jerarquía aseguradora → empresa → sede. Toda tabla de negocio lleva empresa_id; un guard de NestJS filtra por el alcance del token y PostgreSQL aplica Row Level Security como segunda barrera. |
@@ -77,7 +77,7 @@ Empresa asegurada que capacita a sus trabajadores. Unidad de aislamiento de dato
 | `origen` | enum empresa_origen |  | N | manual · emifast · lead (RN-INT-12). |
 | `emifast_id` | VARCHAR(40) | UQ | S | Id de la empresa en Emifast. |
 | `estado` | enum empresa_estado | IX | N | activa · suspendida · baja. |
-| `logo_url` | TEXT |  | S | Logo propio (Personalización). |
+| `logo_url` | TEXT |  | S | Logo propio (Personalización). Guarda la clave del archivo en el almacenamiento privado, no una URL; cada respuesta entrega una URL firmada de 15 minutos. PNG, JPG o WebP de hasta 1 MB y de 64 a 2,000 px por lado (RN-ORG-07, P-117 #216). |
 | `nombre_portal` | VARCHAR(60) |  | S | Nombre visible del portal de la empresa; se muestra como texto secundario bajo «Escuela de Prevención». Vacío = razón social (RN-ORG-07, decisión #42). |
 | `nota_minima` | NUMERIC(4,1) |  | N | Default 14.0 (RN-EVA-04). |
 | `vigencia_certificado_meses` | SMALLINT |  | N | Default 12 (RN-CER-02). |
@@ -117,7 +117,7 @@ Cargo del trabajador. Determina rutas y cursos obligatorios (RN-RUT-02). Sin bor
 
 #### `usuario` — Usuario
 
-Toda persona con acceso: trabajador de cualquier nivel (operario, jefe, gerente) o administrador. · borrado lógico
+Toda persona con acceso: trabajador de cualquier nivel (operario, jefe, gerente) o administrador. Campos aprobados que se listan aquí, y no en la tabla, hasta que T-25 (#223) los pase a la tabla junto con la prueba de conformidad del esquema: `correo_invalido_en` TIMESTAMPTZ NULL, ya creado por la migración de la etapa 2 (T-23, #192): rebote permanente del correo; mientras tenga valor no se le envían correos, RN-NOT-01 pasa al siguiente canal y se limpia cuando cambia el correo (RN-NOT-03, P-104 #202). `privacidad_aceptada_en` TIMESTAMPTZ NULL y `privacidad_version` VARCHAR(20) NULL, que crea la migración de la etapa 3 (T-25, #223): aceptación de la política de privacidad (Ley 29733) al crear el PIN (RN-ACT-08, P-123 #222). · borrado lógico
 
 | Campo | Tipo | Llave | Nulo | Notas |
 | --- | --- | --- | --- | --- |
@@ -387,7 +387,7 @@ Quién debe seguir la ruta: por puesto, área, sede o persona.
 | `ruta_id` | UUID | FK | N |  |
 | `tipo` | enum asignacion_tipo |  | N | puesto · area · sede · usuario. |
 | `objetivo_id` | UUID |  | N | Id del puesto/área/sede/usuario. |
-| `plazo_dias` | SMALLINT |  | S | Días para completar desde la asignación. |
+| `plazo_dias` | SMALLINT |  | S | matricula.fecha_limite = fecha en que se crea la matrícula + plazo_dias; nulo = sin fecha límite (P-110, #209). |
 
 ### 4.4 Matrícula y progreso
 
@@ -580,7 +580,7 @@ Certificado al aprobar, con vigencia de 1 año y recertificación. La vista de c
 
 #### `certificado` — Certificado
 
-Constancia verificable por código y QR.
+Constancia verificable por código y QR. Campo aprobado que crea la migración de la etapa 3 (T-25, #223): `emifast_enviado_en` TIMESTAMPTZ NULL, retorno a Emifast confirmado con 2xx; nulo en una empresa de origen emifast = retorno pendiente (RN-INT-13, P-121 #220).
 
 | Campo | Tipo | Llave | Nulo | Notas |
 | --- | --- | --- | --- | --- |
@@ -589,11 +589,11 @@ Constancia verificable por código y QR.
 | `curso_id` | UUID | FK | N |  |
 | `codigo` | VARCHAR(32) | UQ | N | Formato FS-<CÓDIGO CURSO>-<AÑO>-<8 caracteres aleatorios>, p. ej. FS-SST-2026-7KQ2M9XA (RN-CER-03, decisiones #15 y #27). |
 | `nota` | NUMERIC(4,1) |  | N |  |
-| `emitido_en` | DATE |  | N |  |
+| `emitido_en` | DATE |  | N | Fecha de aprobación, en hora de Lima (P-103, #201). |
 | `vence_en` | DATE | IX | N | emitido_en + vigencia (12 meses) (RN-CER-02). En una recertificación, el nuevo vale desde su propia emisión (decisión #25). |
 | `estado` | enum certificado_estado | IX | N | vigente · por_vencer · vencido · revocado. |
-| `pdf_key` | TEXT |  | N |  |
-| `hash_verificacion` | CHAR(64) |  | N | SHA-256 para validar autenticidad. |
+| `pdf_key` | TEXT |  | N | Ruta fija certificados/{id}.pdf; el PDF se genera en cola o al pedirlo (RN-CER-01, P-103 #201). |
+| `hash_verificacion` | CHAR(64) |  | N | SHA-256 de código, documento, curso, nota, emisión y vencimiento, para validar autenticidad (P-103, #201). |
 
 #### `recertificacion` — Recertificación
 
@@ -612,8 +612,8 @@ Archivo generado a pedido (Excel de calificaciones, CSV filtrado, PDF de reporte
 | Campo | Tipo | Llave | Nulo | Notas |
 | --- | --- | --- | --- | --- |
 | `empresa_id` | UUID | FK | N |  |
-| `usuario_id` | UUID | FK | N |  |
-| `tipo` | enum exportacion_tipo |  | N | calificaciones_xlsx · calificaciones_csv · reporte_avance_pdf · informe_encuesta_pdf. |
+| `usuario_id` | UUID | FK | N | Quien la pidió: solo esa persona la ve (P-128, #231). |
+| `tipo` | enum exportacion_tipo |  | N | calificaciones_xlsx · calificaciones_csv · reporte_avance_pdf · informe_encuesta_pdf · reporte_avance_xlsx (P-101, #199). |
 | `filtros` | JSONB |  | S | Filtros aplicados (null = todo). |
 | `estado` | enum trabajo_estado |  | N | pendiente · procesando · lista · fallida. |
 | `archivo_key` | TEXT |  | S |  |
@@ -636,7 +636,7 @@ Agrupa preguntas para promediar resultados.
 
 #### `encuesta` — Encuesta
 
-Plantilla de encuesta de satisfacción de la empresa.
+Plantilla de encuesta de satisfacción de la empresa. Toda empresa tiene una desde su creación, inactiva hasta que el admin la active. Si la encuesta ya tiene respuestas, editarla crea una nueva y deja la anterior con activa = false: una empresa puede tener varias, una sola activa (único parcial empresa_id WHERE activa) (RN-ENC-01, RN-ENC-03, P-115 #214).
 
 | Campo | Tipo | Llave | Nulo | Notas |
 | --- | --- | --- | --- | --- |
@@ -669,7 +669,7 @@ Invitación personal a responder; una por trabajador y curso (RN-ENC-05).
 | `encuesta_id` | UUID | FK | N |  |
 | `usuario_id` | UUID | FK | N |  |
 | `curso_id` | UUID | FK | N | UQ (encuesta_id, usuario_id, curso_id). |
-| `token` | CHAR(43) | UQ | N | Aleatorio 256 bits, base64url (RN-ENC-06). |
+| `token_hash` | CHAR(64) | UQ | N | SHA-256 del token aleatorio de 256 bits en base64url (RN-ENC-06); el token solo viaja en el enlace (P-114, #213). |
 | `disparador` | enum disparador_encuesta |  | N |  |
 | `estado` | enum envio_encuesta_estado |  | N | programado · enviado · abierto · respondido · vencido. |
 | `enviado_en` | TIMESTAMPTZ |  | S |  |
@@ -856,7 +856,7 @@ Texto de cada mensaje por canal. Las de WhatsApp deben estar aprobadas por Meta.
 
 | Campo | Tipo | Llave | Nulo | Notas |
 | --- | --- | --- | --- | --- |
-| `clave` | VARCHAR(50) | UQ | N | p. ej. recordatorio_curso, codigo_acceso, encuesta_satisfaccion. |
+| `clave` | VARCHAR(50) | UQ | N | p. ej. recordatorio_curso, codigo_acceso, encuesta_satisfaccion. UQ (clave, canal): una plantilla por clave y canal; las variantes de WhatsApp no llevan sufijo en la clave (P-113, #212). |
 | `canal` | enum canal_envio |  | N |  |
 | `asunto` | VARCHAR(150) |  | S | Solo correo. |
 | `cuerpo` | TEXT |  | N | Variables {{nombre}}, {{curso}}… |
@@ -877,7 +877,7 @@ Campana del usuario.
 
 #### `envio_mensaje` — Envío de mensaje
 
-Cada correo o WhatsApp enviado, con su estado de entrega.
+Cada correo o WhatsApp enviado, con su estado de entrega. Campos aprobados que crea la migración de la etapa 3 (T-25, #223): `automatizacion_id` UUID NULL (FK → automatizacion que generó el envío) y `referencia_id` UUID NULL (matrícula o certificado que la disparó), con el único parcial (automatizacion_id, referencia_id) WHERE automatizacion_id IS NOT NULL: una automatización envía como máximo un mensaje por matrícula o certificado (P-112, #211).
 
 | Campo | Tipo | Llave | Nulo | Notas |
 | --- | --- | --- | --- | --- |
@@ -886,7 +886,7 @@ Cada correo o WhatsApp enviado, con su estado de entrega.
 | `plantilla_id` | UUID | FK | N |  |
 | `canal` | enum canal_envio |  | N |  |
 | `destino` | VARCHAR(120) |  | N | Correo o celular. |
-| `estado` | enum envio_estado | IX | N | en_cola · enviado · entregado · leido · rebotado · fallido. |
+| `estado` | enum envio_estado | IX | N | en_cola · enviado · entregado · leido · rebotado · fallido · cancelado (integración desactivada, RN-INT-04, P-104 #202; empresa suspendida, RN-ORG-03, P-126 #227). |
 | `proveedor_id` | VARCHAR(120) |  | S | Id del proveedor de correo o de Meta. |
 | `error` | TEXT |  | S |  |
 | `intentos` | SMALLINT |  | N | Máx. 3 reintentos (RN-NOT-03). |
@@ -900,9 +900,9 @@ Regla «cuando pasa X, enviar Y».
 | `empresa_id` | UUID | FK | N |  |
 | `nombre` | VARCHAR(100) |  | N |  |
 | `evento` | enum evento_automatizacion |  | N | matricula_creada · curso_por_vencer · certificado_por_vencer · inactividad · curso_desaprobado. |
-| `dias` | SMALLINT |  | S | Desfase en días. |
-| `plantilla_id` | UUID | FK | N |  |
-| `activa` | BOOLEAN |  | N |  |
+| `dias` | SMALLINT |  | S | Desfase en días, de 0 a 90: 0 = en el momento en matricula_creada y curso_desaprobado; obligatorio de 1 a 90 en curso_por_vencer, certificado_por_vencer e inactividad (P-112, #211). |
+| `plantilla_id` | UUID | FK | N | → variante de correo del mensaje elegido del catálogo del evento; el canal se decide en cada envío entre las variantes de esa clave (RN-NOT-01, P-113 #212). |
+| `activa` | BOOLEAN |  | N | No hay DELETE: se desactiva con activa = false (P-112, #211). |
 
 ### 4.11 Reportes
 
@@ -915,10 +915,10 @@ Envío periódico del reporte de avance.
 | Campo | Tipo | Llave | Nulo | Notas |
 | --- | --- | --- | --- | --- |
 | `empresa_id` | UUID | FK | N |  |
-| `tipo` | enum reporte_tipo |  | N | avance · encuesta · calificaciones. |
+| `tipo` | enum reporte_tipo |  | N | avance · encuesta · calificaciones. En la etapa 2 solo avance (P-102, #200). |
 | `frecuencia` | enum frecuencia |  | N | semanal · mensual. |
 | `formato` | enum formato_reporte |  | N | pdf · excel · pdf_excel. |
-| `destinatarios` | VARCHAR(120)[] |  | N | Correos o celulares. |
+| `destinatarios` | VARCHAR(120)[] |  | N | 1 a 10 correos o 1 a 10 celulares de usuarios activos que aceptaron WhatsApp, según el canal (RN-REP-02, P-102 #200). |
 | `canal` | enum canal_envio |  | N |  |
 | `proxima_ejecucion` | TIMESTAMPTZ |  | N |  |
 
@@ -1021,7 +1021,7 @@ Estado de la autoactivación de un trabajador. Guarda intentos, código y origen
 | --- | --- | --- | --- | --- |
 | `usuario_id` | UUID | FK | N | → usuario. UQ. |
 | `enlace_id` | UUID | FK | N | → enlace_activacion. |
-| `canal_origen` | enum canal_activacion |  | N | qr_constancia · enlace_empresa · afiche · directo · solicitud. |
+| `canal_origen` | enum canal_activacion |  | N | qr_constancia · enlace_empresa · afiche · directo · solicitud. Sin o= o con otro valor, directo (P-123, #222). |
 | `paso` | enum activacion_paso | IX | N | dni · identidad · correo · codigo · pin · completada · bloqueada. La de un aprobado por solicitud se crea al aprobar, con canal_origen = solicitud y paso = pin (RN-ACT-10, decisión #111). |
 | `intentos_identidad` | SMALLINT |  | N | Máx. 3 (RN-ACT-04). |
 | `bloqueado_hasta` | TIMESTAMPTZ |  | S | +30 min al fallar 3 veces. |
@@ -1055,7 +1055,22 @@ Pedido de quien escaneó el QR pero no está en la planilla SCTR. La aprueba el 
 | `resuelto_en` | TIMESTAMPTZ |  | S |  |
 | `motivo_rechazo` | VARCHAR(200) |  | S |  |
 | `usuario_id` | UUID | FK | S | Usuario creado al aprobar. |
-| `inclusion_sctr` | enum inclusion_estado | IX | N | no_aplica · pendiente · enviada_emifast · incluido · descartado (RN-ACT-11). |
+| `inclusion_sctr` | enum inclusion_estado | IX | N | no_aplica · pendiente · enviada_emifast · incluido · descartado (RN-ACT-11). Transiciones en 08; el envío y el descarte, con su motivo, quedan en la auditoría (P-120, #219). |
+
+#### `verificacion_correo` — Verificación de correo de la solicitud
+
+Código que verifica el correo de quien pide acceso fuera de planilla, antes de crear la solicitud (RN-ACT-09, P-124 #224). Se borra a los 7 días. Con RLS por empresa y acceso solo por el camino público.
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `empresa_id` | UUID | FK | N | → empresa del enlace. |
+| `tipo_documento` | enum tipo_documento |  | N | dni · ce · pasaporte. |
+| `nro_documento` | VARCHAR(12) | IX | N | 3 envíos por hora por documento (RN-ACT-06). |
+| `correo` | VARCHAR(120) |  | N | Minúsculas. Límite de 2 cuentas revisado al pedir el código (RN-ACT-05). |
+| `otp_hash` | TEXT |  | N | Código de 6 dígitos, nunca en claro. Solo vale el último. |
+| `otp_expira_en` | TIMESTAMPTZ |  | N | +10 min (RN-ACT-06). |
+| `otp_intentos` | SMALLINT |  | N | Máx. 3 por código. |
+| `verificado_en` | TIMESTAMPTZ |  | S | Al validar el código; la solicitud se crea en la misma llamada. |
 
 #### `charla` — Sesión de charla
 
@@ -1068,7 +1083,11 @@ Capacitación grupal registrada por un supervisor para trabajadores sin celular 
 | `curso_id` | UUID | FK | N | Curso proyectado. |
 | `responsable_id` | UUID | FK | N | → usuario supervisor o admin_empresa. |
 | `fecha` | TIMESTAMPTZ |  | N |  |
-| `duracion_min` | SMALLINT |  | N | 5 a 240. |
+| `duracion_min` | SMALLINT |  | N | 5 a 240. Las horas de la charla salen de aquí (P-119, #218). |
+| `tipo` | enum charla_tipo |  | N | induccion · capacitacion · entrenamiento · simulacro, como en la RM 050-2013-TR (decisión #40, P-119 #218). El enum lo crea la migración de la etapa 3 (T-25, #223); ver 05, charla_estado. |
+| `tema` | VARCHAR(200) |  | N | Decisión #40, P-119 (#218). |
+| `capacitador` | VARCHAR(120) |  | N | Nombre de quien dicta la charla (decisión #40, P-119 #218). |
+| `lista_firmada_key` | TEXT |  | S | Lista de asistencia firmada escaneada (PDF, JPG o PNG, hasta 10 MB) en el almacenamiento privado. No es obligatoria para cerrar; sin ella el reporte de cumplimiento marca «Sin lista firmada» (P-119, #218). |
 | `estado` | enum charla_estado | IX | N | abierta · cerrada · anulada. |
 | `cerrada_en` | TIMESTAMPTZ |  | S |  |
 
@@ -1111,7 +1130,7 @@ Configuración de cada servicio externo (una fila por tipo y alcance): único (t
 | `tipo` | enum integracion_tipo | UQ | N | correo · whatsapp · emifast · token_2fa. UQ (tipo, aseguradora_id) NULLS NOT DISTINCT (decisión #133). |
 | `aseguradora_id` | UUID | FK | S | Emifast se configura por aseguradora. Nulo = fila de plataforma (correo, WhatsApp y token de seguridad); entra en el único con tipo (decisión #133). |
 | `activa` | BOOLEAN |  | N |  |
-| `config` | JSONB |  | N | Parámetros no secretos (remitente, número, URL, vigencia del código…). |
+| `config` | JSONB |  | N | Parámetros no secretos (remitente, número, URL, vigencia del código…). token_2fa: vigencia (3 a 10 min) y dígitos (6 a 8), que lee el 2FA del login (RN-INT-07, P-106 #204). Emifast: webhook_url de retorno (RN-INT-13, P-121 #220). |
 | `secretos_cifrados` | BYTEA |  | N | Claves y tokens cifrados (RN-INT-02). |
 | `estado` | enum integracion_estado |  | N | conectada · requiere_revision · desactivada. |
 | `ultima_prueba_en` | TIMESTAMPTZ |  | S |  |
@@ -1154,7 +1173,7 @@ Registro que no se pudo procesar.
 | `entidad` | VARCHAR(30) |  | N | empresa · trabajador · certificado. |
 | `referencia` | VARCHAR(80) |  | N | RUC, DNI o código. |
 | `mensaje` | VARCHAR(300) |  | N | p. ej. «DNI inválido en planilla». |
-| `resuelto` | BOOLEAN |  | N |  |
+| `resuelto` | BOOLEAN |  | N | No se edita el registro: reprocesar vuelve a aplicar la fila desde lote_emifast.payload_key y, si pasa, queda true (RN-INT-15, P-121 #220). |
 
 #### `lote_emifast` — Lote recibido de Emifast
 

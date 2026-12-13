@@ -2,7 +2,7 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
-154 endpoints en 17 dominios. Base `/v1`, JSON, JWT con refresh; OpenAPI 3 generado desde los DTO.
+167 endpoints en 17 dominios. Base `/v1`, JSON, JWT con refresh; OpenAPI 3 generado desde los DTO.
 
 ## Roles
 
@@ -23,8 +23,8 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 | GET | `/auth/sso/{proveedor}` | Inicia SSO Microsoft/Google. Después pide el 2FA según RN-SEG-04 (decisión #99). Usa la aplicación de NOVIT del proveedor, con sus claves en variables de entorno; si faltan, responde 404 NO_ENCONTRADO (proveedor no disponible) (decisión #132). Recibe empresa_id cuando la persona ya eligió la empresa en el selector (decisión #140). Mientras el login no muestre los botones, el ingreso se inicia con el enlace /v1/auth/sso/microsoft o /v1/auth/sso/google (decisión #140). | PUB | RN-SEG-10, RN-SEG-04 |
 | GET | `/auth/sso/{proveedor}/retorno` | Retorno del proveedor SSO: valida el dominio permitido y que el usuario exista en la empresa; luego pide el 2FA según RN-SEG-04 (decisión #8). Exige el correo verificado por el proveedor: email_verified en Google y xms_edov en Microsoft (decisión #132). Redirige a la pantalla /ingresar/sso de la web y ningún token viaja en la URL: sin código, la sesión queda en la cookie httpOnly del refresh (RN-SEG-09) y la web entra al portal del rol (Inicio, Tablero o Consola); con código, la web muestra «Verificación en dos pasos» con «Recordar este dispositivo por 30 días» (RN-SEG-07). Los datos del paso siguiente van en el fragmento de la URL (#…), que no llega al servidor, y la web lo borra al leerlo. Si el correo tiene cuenta en más de una empresa, la web muestra el selector «Elige la empresa» y la persona vuelve a pasar por el proveedor con la empresa elegida. Si se rechaza, la web muestra «No pudimos iniciar tu sesión» con el mensaje de la regla y el enlace «Volver a ingresar»; si la persona canceló o el proveedor falló: «No pudimos completar el ingreso con Microsoft o Google. Inténtalo de nuevo.». Un cliente de la API (no un navegador) recibe el 401, 403 o 423 en JSON (decisión #140). | PUB | RN-SEG-10, RN-SEG-04, RN-SEG-07 |
 | GET · POST · PATCH · DELETE | `/sso` | Administra las conexiones SSO de la empresa (conexion_sso): proveedor, dominio permitido y activa (decisión #8). El dominio se guarda en minúscula y se compara exacto. Una conexión repetida (misma empresa, proveedor y dominio) responde 409 CONFLICTO «Ya existe una conexión de ese proveedor para ese dominio.»; el mismo dominio puede estar en dos empresas (decisión #132). Es lo único que muestra la pantalla de Integraciones de la empresa (decisión #131). | AE SA | RN-SEG-10, RN-SEG-08 |
-| GET | `/me` | Perfil, roles, alcance y marca del portal. | TR SU AE AA SA |  |
-| PATCH | `/me` | Edita los datos del propio perfil (decisión #8). | TR SU AE AA SA |  |
+| GET | `/me` | Perfil, roles, alcance y marca del portal. Trae la URL firmada de 15 minutos del logo de la empresa (P-117, #216). | TR SU AE AA SA |  |
+| PATCH | `/me` | Edita los datos del propio perfil (decisión #8). Cambiar el correo limpia usuario.correo_invalido_en (RN-NOT-03, P-104 #202). | TR SU AE AA SA |  |
 | POST | `/me/password` | Cambia la propia contraseña; obligatorio en el primer ingreso (debe_cambiar_password). Revoca los dispositivos recordados (decisión #8). Revoca también las demás sesiones de la cuenta. Una contraseña actual errada responde 422 VALIDACION en password_actual: «La contraseña actual no es correcta.», sin sumar intentos de RN-SEG-03. Mientras debe_cambiar_password sea true, toda ruta protegida salvo GET /me, POST /me/password y POST /auth/logout responde 403 SIN_PERMISO «Debes cambiar tu contraseña para continuar.» (decisión #130). | TR SU AE AA SA | RN-SEG-02, RN-SEG-07 |
 
 ## 2. Aseguradoras y empresas
@@ -35,7 +35,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 | GET | `/empresas` | Lista empresas del alcance; filtros estado, rubro, origen. | AA SA | RN-ORG-02 |
 | POST | `/empresas` | Crea empresa (manual) con los datos de su admin inicial, que queda invitado y recibe el enlace por correo (decisión #101). | AA SA | RN-ORG-01, RN-ORG-08 |
 | GET | `/empresas/{id}` | Detalle con indicadores de cumplimiento. | AE AA SA |  |
-| PATCH | `/empresas/{id}` | Edita datos, nota mínima, vigencia, días de alerta, logo y nombre visible del portal (decisión #42). | AE AA SA | RN-ORG-06, RN-ORG-07 |
+| PATCH | `/empresas/{id}` | Edita datos, nota mínima, vigencia, días de alerta, logo y nombre visible del portal (decisión #42). El logo se sube antes con POST /recursos/subidas y aquí se guarda la clave del archivo (PNG, JPG o WebP, hasta 1 MB y de 64 a 2,000 px por lado, sin SVG); null lo quita. Queda auditado (P-117, #216). | AE AA SA | RN-ORG-06, RN-ORG-07 |
 | POST | `/empresas/{id}/suspender` | Suspende o reactiva. | SA | RN-ORG-03 |
 | GET | `/sedes · /areas · /puestos` | Lista la estructura de la empresa. El supervisor ve las sedes de su alcance y la lista completa de áreas y puestos de su empresa; el admin_aseguradora, las de sus empresas (decisión #58). | SU AE AA SA | RN-SEG-08 |
 | POST · PATCH · DELETE | `/sedes · /areas · /puestos` | Alta, edición y eliminación de la estructura de la empresa. DELETE da de baja lógica la sede, cuyo nombre sigue ocupado, y borra el área o el puesto; sus usuarios inactivos quedan sin área o sin puesto (decisión #136). | AE SA | RN-ORG-04, RN-ORG-05 |
@@ -79,9 +79,11 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 
 | Método | Ruta | Qué hace | Roles | Reglas |
 | --- | --- | --- | --- | --- |
-| GET · POST · PATCH | `/rutas` | CRUD de rutas. | AE SA | RN-RUT-01 |
-| POST | `/rutas/{id}/asignaciones` | Asigna a puesto, área, sede o usuario; matricula en cola. | AE SA | RN-RUT-02, RN-RUT-03 |
-| GET | `/me/rutas` | Rutas del trabajador con avance. | TR |  |
+| GET · POST · PATCH | `/rutas` | CRUD de rutas. Estados borrador → activa → archivada → activa (08); no se borra una ruta: se archiva. El prerrequisito de un curso debe ser otro curso anterior (orden menor) de la misma ruta, uno como máximo: si no, 422 «El prerrequisito debe ser un curso anterior de la ruta.». Agregar un curso a una ruta activa matricula en él, en cola, a quienes la tienen asignada; quitarlo o cambiar el orden no cierra matrículas (P-109 #208, P-111 #210). | AE SA | RN-RUT-01, RN-RUT-02, RN-RUT-04 |
+| POST | `/rutas/{id}/asignaciones` | Asigna a puesto, área, sede o usuario; matricula en cola. Solo una ruta activa: en borrador o archivada responde 409 CONFLICTO «Activa la ruta antes de asignarla.». Matricula a los trabajadores no inactivos que coinciden, también a los que lleguen después; con plazo_dias fija matricula.fecha_limite (P-110 #209, P-111 #210). | AE SA | RN-RUT-02, RN-RUT-03 |
+| GET | `/rutas/{id}/asignaciones` | Asignaciones de la ruta con tipo, objetivo, plazo y cuántas matrículas creó (P-111, #210). | AE SA | RN-RUT-02 |
+| DELETE | `/rutas/{id}/asignaciones/{asignacion_id}` | Quita la asignación: deja de matricular a quienes lleguen después y no cierra matrículas (P-111, #210). | AE SA | RN-RUT-02 |
+| GET | `/me/rutas` | Rutas del trabajador con avance. Solo las rutas activas asignadas al trabajador, con sus cursos en orden, su estado y el candado del prerrequisito; las archivadas no aparecen (P-109 #208, P-111 #210). | TR | RN-RUT-04 |
 
 ## 6. Matrícula y progreso
 
@@ -129,24 +131,28 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 
 | Método | Ruta | Qué hace | Roles | Reglas |
 | --- | --- | --- | --- | --- |
-| GET | `/calificaciones/resumen` | KPIs, distribución de notas y aprobación por curso y sede (acepta los mismos filtros). | SU AE AA SA | RN-CER-07 |
-| GET | `/calificaciones` | Lista por trabajador o detalle plano; filtros q, curso_id, sede_id, estado (incluye requieren_accion), page. | SU AE AA SA | RN-CER-07 |
-| POST | `/calificaciones/exportaciones` | Genera Excel de todas las calificaciones o CSV filtrado. | AE AA SA | RN-CER-08, RN-CER-09 |
-| GET | `/exportaciones/{id}` | Estado y URL firmada de descarga. | AE AA SA |  |
-| GET | `/me/certificados` | Mis certificados. | TR |  |
-| GET | `/certificados/{id}/pdf` | PDF del certificado. | TR AE SA |  |
+| GET | `/calificaciones/resumen` | KPIs, distribución de notas y aprobación por curso y sede (acepta los mismos filtros). AA y SA aceptan empresa_id; sin él consolidan todas las empresas del alcance, y una empresa fuera del alcance responde 404 (P-99, #197). Indicadores de P-107 (#205). | SU AE AA SA | RN-CER-07, RN-SEG-08 |
+| GET | `/calificaciones` | Lista por trabajador o detalle plano; filtros q, curso_id, sede_id, estado (incluye requieren_accion), page. Una fila por trabajador y curso: manda el certificado más reciente (P-96, #194). 50 por página (P-107, #205). AA y SA aceptan empresa_id (P-99, #197). | SU AE AA SA | RN-CER-07, RN-SEG-08 |
+| POST | `/calificaciones/exportaciones` | Genera Excel de todas las calificaciones o CSV filtrado. Responde 202 con la exportación, que se consulta con GET /exportaciones/{id} (P-107, #205). Para AA y SA empresa_id es obligatorio: si falta, 422 «Elige la empresa.» (P-99, #197). | AE AA SA | RN-CER-08, RN-CER-09 |
+| GET | `/exportaciones/{id}` | Estado y URL firmada de descarga. Solo la ve quien la pidió; las demás personas reciben 404 NO_ENCONTRADO. Vence a las 24 horas: después responde 410 ENLACE_VENCIDO «El archivo de la exportación venció. Vuelve a exportar.»; cada descarga usa una URL firmada de 15 minutos (P-128, #231). | AE AA SA | RN-CER-09 |
+| GET | `/me/certificados` | Mis certificados. Estado (vigente, por vencer, vencido o revocado), código, curso, emisión y vencimiento, con descarga y enlace de verificación; el revocado, sin descarga (P-97 #195, P-103 #201). | TR | RN-CER-01, RN-CER-06 |
+| GET | `/certificados` | Certificados del alcance (AE su empresa, SA todo), paginados de a 50, por vence_en ascendente; filtros estado (vigente, por_vencer, vencido, revocado), curso_id, sede_id y q (nombre, documento o código, sin mayúsculas ni tildes). Cada fila trae trabajador, documento, sede, curso, código, nota, emisión, vencimiento y estado (P-98, #196). | AE SA | RN-CER-04, RN-SEG-08 |
+| POST | `/certificados/{id}/reenviar` | Reenvía al trabajador «Tu certificado de {curso}» con el PDF adjunto y el enlace de verificación, por el canal de RN-NOT-01; responde 202 y queda en la bitácora de envíos. Sin correo ni WhatsApp: 409 «El trabajador no tiene correo ni WhatsApp registrado.»; revocado: 409 «El certificado fue revocado.»; más de 3 reenvíos del mismo certificado en un día: 429 LIMITE (P-98, #196). | AE SA | RN-CER-01, RN-NOT-01 |
+| GET | `/certificados/{id}/pdf` | PDF del certificado. Si el PDF aún no se generó, lo genera en ese momento (P-103, #201). Un revocado responde 409 CONFLICTO «El certificado fue revocado.» (P-97, #195). | TR AE SA | RN-CER-01, RN-CER-06 |
 | GET | `/verificar/{codigo}` | Verificación pública (QR). Máximo 30 consultas por minuto por IP (decisión #27). | PUB | RN-CER-01, RN-CER-03 |
-| POST | `/certificados/{id}/revocar` | Revoca con motivo. | SA | RN-CER-06 |
+| POST | `/certificados/{id}/revocar` | Revoca con motivo. Motivo obligatorio de 10 a 500 caracteres: si falta, 422 «Escribe el motivo de la revocación.». Un certificado vencido o revocado responde 409 TRANSICION_INVALIDA. La matrícula sigue en aprobado (P-97, #195). | SA | RN-CER-06 |
 
 ## 10. Encuestas
 
 | Método | Ruta | Qué hace | Roles | Reglas |
 | --- | --- | --- | --- | --- |
-| GET · PUT | `/encuestas/actual` | Configuración: preguntas, disparadores, canales, recordatorio. | AE SA | RN-ENC-01, RN-ENC-03, RN-ENC-04 |
-| GET · POST · PATCH · DELETE | `/encuestas/categorias` | Categorías de evaluación. | AE SA | RN-ENC-02 |
-| GET | `/encuestas/resultados` | NPS, satisfacción, tasa de respuesta, promedio por categoría, cursos y comentarios. El admin_aseguradora no ve comentarios ni respuestas individuales (decisión #58). | AE AA SA | RN-ENC-09..11, RN-REP-01 |
+| GET · PUT | `/encuestas/actual` | Configuración: preguntas, disparadores, canales, recordatorio. Si la encuesta ya tiene respuestas, PUT crea una encuesta nueva activa y deja la anterior inactiva, con sus preguntas y respuestas; sin respuestas se edita en el lugar. Toda empresa empieza con una encuesta inicial inactiva (P-115, #214). | AE SA | RN-ENC-01, RN-ENC-03, RN-ENC-04 |
+| GET · POST · PATCH · DELETE | `/encuestas/categorias` | Categorías de evaluación. Una categoría usada por una pregunta de cualquier versión no se elimina: 409 (P-115, #214). | AE SA | RN-ENC-02 |
+| GET | `/encuestas/resultados` | NPS, satisfacción, tasa de respuesta, promedio por categoría, cursos y comentarios. El admin_aseguradora no ve comentarios ni respuestas individuales (decisión #58). Agrega todas las versiones de la encuesta de la empresa; el filtro por periodo usa respondido_en (P-115, #214). «Enviar por WhatsApp» abre wa.me con indicadores agregados, sin enlace público (P-116, #215). | AE AA SA | RN-ENC-09..11, RN-REP-01 |
 | GET | `/e/{token}` | Abre la encuesta pública por enlace personal. | PUB | RN-ENC-06 |
 | POST | `/e/{token}` | Envía respuestas. | PUB | RN-ENC-06, RN-ENC-08 |
+| GET | `/me/encuestas/pendientes` | Envíos propios no respondidos y no vencidos: {envio_id, curso, expira_en} (P-114, #213). | TR | RN-ENC-05 |
+| GET · POST | `/me/encuestas/{envio_id}` | Muestra y responde la encuesta dentro de la plataforma, con las validaciones de /e/{token} y canal_respuesta = plataforma; lo ajeno responde 404. Si responde antes de que salga el correo o el WhatsApp, ya no se envía, ni el recordatorio (P-114, #213). | TR | RN-ENC-05, RN-ENC-06, RN-ENC-08 |
 | POST | `/encuestas/informe` | Genera el informe PDF. | AE AA SA | RN-REP-01 |
 
 ## 11. Comunidades
@@ -169,48 +175,53 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 
 | Método | Ruta | Qué hace | Roles | Reglas |
 | --- | --- | --- | --- | --- |
-| GET | `/me/notificaciones` | Campana; PATCH /me/notificaciones/{id}/leida. | TR SU AE AA SA |  |
-| PATCH | `/me/preferencias` | Consentimiento WhatsApp (queda quién lo registró, decisión #12). El idioma de la interfaz es solo español (decisión #47). | TR SU AE | RN-NOT-05 |
-| GET · POST · PATCH | `/automatizaciones` | Reglas de recordatorio. | AE SA |  |
+| GET | `/me/notificaciones` | Campana; PATCH /me/notificaciones/{id}/leida. Devuelve las 20 más recientes y el total de no leídas; «Marcar todo como leído» marca las que se ven con PATCH /me/notificaciones/{id}/leida, sin una ruta nueva (P-126, #227). | TR SU AE AA SA |  |
+| PATCH | `/me/preferencias` | Consentimiento WhatsApp (queda quién lo registró, decisión #12). El idioma de la interfaz es solo español (decisión #47). Pantalla mínima «Perfil» › «Notificaciones» con el interruptor «Acepto recibir mensajes por WhatsApp» y el celular sin editar (P-106, #204). | TR SU AE | RN-NOT-05 |
+| GET · POST · PATCH | `/automatizaciones` | Reglas de recordatorio. El admin elige el evento, dias (0 a 90; obligatorio de 1 a 90 en curso_por_vencer, certificado_por_vencer e inactividad; fuera de rango 422) y un mensaje del catálogo de ese evento, sin texto propio; la pantalla muestra la vista previa en correo y en WhatsApp. No hay DELETE: se desactiva con PATCH (activa = false). Cada empresa empieza sin ninguna (P-112 #211, P-113 #212). | AE SA | RN-NOT-01, RN-NOT-02 |
 | GET | `/envios` | Bitácora de envíos con estado de entrega. | AE SA | RN-NOT-03 |
 
 ## 13. Reportes
 
 | Método | Ruta | Qué hace | Roles | Reglas |
 | --- | --- | --- | --- | --- |
-| GET | `/reportes/avance` | Datos del reporte de avance. | SU AE AA SA | RN-REP-01 |
-| POST | `/reportes/avance/pdf` | Genera el PDF. | AE AA SA | RN-REP-03 |
-| GET · POST · DELETE | `/reportes/programados` | Envíos programados. | AE SA | RN-REP-02 |
-| GET | `/tablero` | Indicadores del tablero: cumplimiento, trabajadores al día, vencidos y por vencer, avance por sede y cursos críticos, según el alcance (decisión #30). | SU AE AA SA | RN-REP-04, RN-SEG-08 |
+| GET | `/reportes/avance` | Datos del reporte de avance. Indicadores, cumplimiento por área, ranking de sedes, cursos críticos y detalle por trabajador de P-100 (#198). AA y SA aceptan empresa_id; sin él consolidan sus empresas (P-99, #197). La vista imprimible del portal usa estos datos (P-101, #199). | SU AE AA SA | RN-REP-01, RN-REP-04 |
+| POST | `/reportes/avance/pdf` | Genera el PDF en el servidor, con el diseño de la vista imprimible: crea una exportacion reporte_avance_pdf y responde 202; se consulta con GET /exportaciones/{id}. Lo usan los envíos programados y la API. Para AA y SA empresa_id es obligatorio (P-99 #197, P-101 #199). | AE AA SA | RN-REP-01, RN-REP-03 |
+| POST | `/reportes/avance/excel` | Genera el Excel del reporte con las hojas «Indicadores» y «Trabajadores» (detalle completo de P-100): crea una exportacion reporte_avance_xlsx y responde 202; el enlace vence a las 24 horas. Para AA y SA empresa_id es obligatorio (P-99 #197, P-101 #199). | AE AA SA | RN-REP-01, RN-REP-03 |
+| GET · POST · DELETE | `/reportes/programados` | Envíos programados. Solo el tipo avance y un canal por programación: correo (1 a 10 correos) o WhatsApp (1 a 10 celulares de usuarios activos de la empresa que aceptaron WhatsApp, con la integración conectada). Sin PATCH: se elimina y se crea otra (P-102, #200). | AE SA | RN-REP-02, RN-NOT-04, RN-NOT-05 |
+| GET | `/tablero` | Indicadores del tablero: cumplimiento, trabajadores al día, vencidos y por vencer, avance por sede y cursos críticos, según el alcance (decisión #30). AA y SA aceptan empresa_id; sin él consolidan las empresas del alcance, y una fuera del alcance responde 404 (P-99, #197). «de N activos» cuenta a los usuarios no dados de baja (P-127, #228). | SU AE AA SA | RN-REP-04, RN-SEG-08 |
 
 ## 14. Activación de trabajadores · autoservicio por DNI
 
 | Método | Ruta | Qué hace | Roles | Reglas |
 | --- | --- | --- | --- | --- |
 | GET | `/public/activacion/{codigo}` | Datos del enlace: empresa, póliza vigente y marca del portal. Sin token. El enlace es permanente por empresa (decisión #35). | PUB | RN-ACT-02 |
-| POST | `/public/activacion/{codigo}/buscar` | {tipo_documento, nro_documento} → {resultado: encontrado \| ya_activo \| aprobado_por_solicitud \| no_en_planilla, desafio_id, nombre_enmascarado}. Reconoce también a los aprobados por solicitud: con aprobado_por_solicitud devuelve nombre_enmascarado, sin desafio_id, y la pantalla ofrece «Reenviar enlace a mi correo» (decisiones #36, #39 y #111). | PUB | RN-ACT-03 |
+| POST | `/public/activacion/{codigo}/buscar` | {tipo_documento, nro_documento} → {resultado: encontrado \| ya_activo \| aprobado_por_solicitud \| no_en_planilla, desafio_id, nombre_enmascarado}. Reconoce también a los aprobados por solicitud: con aprobado_por_solicitud devuelve nombre_enmascarado, sin desafio_id, y la pantalla ofrece «Reenviar enlace a mi correo» (decisiones #36, #39 y #111). desafio_id es el activacion.id del trabajador encontrado (o del aprobado por solicitud); con no_en_planilla no se devuelve (P-124, #224). | PUB | RN-ACT-03 |
 | POST | `/public/activacion/{codigo}/reenviar-enlace` | {tipo_documento, nro_documento}. Envía al correo verificado de la solicitud aprobada un enlace personal nuevo de 7 días (token_acceso de tipo solicitud_aprobada) y anula el anterior. Responde siempre 202, en tiempo constante; el cuarto reenvío en una hora responde 429 LIMITE (decisión #111). | PUB | RN-ACT-03, RN-SEG-13 |
 | GET | `/public/activacion/enlace/{token}` | Valida el enlace de aprobación y devuelve {desafio_id, nombre_enmascarado} para seguir en el paso del PIN (POST /public/activacion/{desafio_id}/pin). Vencido, usado o anulado responde 410 ENLACE_VENCIDO (decisión #111). | PUB | RN-ACT-10, RN-SEG-13 |
 | POST | `/public/activacion/{desafio_id}/identidad` | {segundo_apellido}. Valida y avanza al paso celular. | PUB | RN-ACT-04 |
 | POST | `/public/activacion/{desafio_id}/no-soy-yo` | Detiene la activación y alerta al admin de la empresa. | PUB | RN-ACT-04 |
 | POST | `/public/activacion/{desafio_id}/correo` | {correo}. Envía el código de 6 dígitos por correo. | PUB | RN-ACT-05, RN-ACT-06 |
 | POST | `/public/activacion/{desafio_id}/codigo` | {codigo}. Valida el código de 6 dígitos. | PUB | RN-ACT-06 |
-| POST | `/public/activacion/{desafio_id}/pin` | {pin, acepta_privacidad}. Activa la cuenta y devuelve tokens. | PUB | RN-ACT-07, RN-ACT-08 |
-| POST | `/auth/pin/recuperar · /auth/pin/restablecer` | Envía código al correo verificado y define un PIN nuevo. | PUB | RN-ACT-07 |
-| POST | `/public/activacion/{codigo}/solicitudes` | Pide acceso si el documento no está en la planilla: tipo y número de documento, nombres, apellidos, cargo, sede y correo verificado (decisiones #39 y #58). | PUB | RN-ACT-09 |
+| POST | `/public/activacion/{desafio_id}/pin` | {pin, acepta_privacidad}. Activa la cuenta y devuelve tokens. acepta_privacidad = false responde 422 «Debes aceptar la política de privacidad para continuar.». Guarda privacidad_aceptada_en, privacidad_version y el canal de origen, y devuelve el primer curso (P-123, #222). | PUB | RN-ACT-07, RN-ACT-08 |
+| POST | `/auth/pin/recuperar · /auth/pin/restablecer` | Olvidé mi PIN (P-123, #222). recuperar: {tipo_documento, nro_documento}; responde siempre 202 en tiempo constante «Si tus datos son correctos, te enviamos un código a tu correo. Revisa también Spam.» y envía al correo verificado un código de 6 dígitos con las reglas de RN-ACT-06 (cuarto pedido en una hora: 429 LIMITE). restablecer: valida el código y el PIN nuevo (RN-ACT-07), desbloquea la cuenta bloqueada por RN-SEG-03 y cierra las demás sesiones. Nunca por WhatsApp. | PUB | RN-ACT-06, RN-ACT-07, RN-SEG-03 |
+| POST | `/public/activacion/{codigo}/solicitudes/correo` | {tipo_documento, nro_documento, correo}. Revisa el límite de 2 cuentas (RN-ACT-05), envía el código de 6 dígitos al correo con las reglas de RN-ACT-06 y devuelve verificacion_id (P-124, #224). | PUB | RN-ACT-05, RN-ACT-06, RN-ACT-09 |
+| POST | `/public/activacion/{codigo}/solicitudes` | Pide acceso si el documento no está en la planilla: tipo y número de documento, nombres, apellidos, cargo, sede y correo verificado (decisiones #39 y #58). Lleva verificacion_id y el código: valida el código y crea la solicitud en la misma llamada; código incorrecto responde 401 «Código incorrecto. Revisa tu correo (también Spam).» (P-124, #224). | PUB | RN-ACT-05, RN-ACT-06, RN-ACT-09 |
 | GET | `/activacion/resumen` | % de activación, embudo, canales de origen, pendientes y estado del sello. | SU AE AA SA | RN-ACT-13, RN-ACT-14 |
 | GET | `/activacion/trabajadores` | Planilla con estado de activación; filtros estado, sede, canal. | SU AE AA SA | RN-SEG-08 |
 | POST | `/activacion/trabajadores/{usuario_id}/desbloquear` | Quita el bloqueo de 30 min de la activación. | AE SA | RN-ACT-04 |
 | POST | `/activacion/trabajadores/{usuario_id}/reenviar-enlace` | Copia el enlace o lo envía al correo del trabajador si lo tiene. | SU AE | RN-ACT-15 |
 | GET | `/activacion/solicitudes` | Solicitudes de acceso por estado. | SU AE AA SA | RN-ACT-09 |
-| POST | `/activacion/solicitudes/{id}/aprobar · /rechazar` | Resuelve la solicitud. El supervisor solo si el admin le habilitó activacion.aprobar, y en su sede (decisión #58). Al aprobar crea la fila de activacion con paso = pin y el correo lleva un enlace personal de 7 días para crear el PIN (decisiones #36 y #111). | SU AE | RN-ACT-10 |
+| POST | `/activacion/solicitudes/{id}/aprobar · /rechazar` | Resuelve la solicitud. El supervisor solo si el admin le habilitó activacion.aprobar, y en su sede (decisión #58). Al aprobar crea la fila de activacion con paso = pin y el correo lleva un enlace personal de 7 días para crear el PIN (decisiones #36 y #111). Si al aprobar el correo ya está en 2 cuentas responde 409 CORREO_LIMITE y la solicitud sigue pendiente (P-124, #224). | SU AE | RN-ACT-10, RN-ACT-05 |
 | GET | `/activacion/kit` | Mensaje para compartir con el equipo, enlace, QR y afiche A4 (PDF). | AE AA SA | RN-ACT-16 |
-| POST | `/charlas` | Crea una charla (curso, sede, fecha, duración). Asistentes por documento (decisión #39). | SU AE | RN-ACT-12 |
+| POST | `/charlas` | Crea una charla (curso, sede, fecha, duración). Asistentes por documento (decisión #39). Con tipo (induccion, capacitacion, entrenamiento o simulacro), tema y capacitador (decisión #40; P-119, #218). | SU AE | RN-ACT-12 |
 | POST · DELETE | `/charlas/{id}/asistentes` | Agrega o quita un asistente por DNI. | SU AE | RN-ACT-12 |
-| POST | `/charlas/{id}/cerrar` | Cierra y guarda la asistencia. | SU AE | RN-ACT-12 |
-| GET | `/reportes/cumplimiento-sunafil` | Reporte con registro de capacitaciones y sello (?formato=pdf \| xlsx). | AE AA SA | RN-ACT-14, RN-REP-03 |
+| POST | `/charlas/{id}/cerrar` | Cierra y guarda la asistencia. La lista firmada no es obligatoria para cerrar (P-119, #218). | SU AE | RN-ACT-12 |
+| POST | `/charlas/{id}/lista-firmada` | Adjunta la lista de asistencia firmada (PDF o foto JPG o PNG, hasta 10 MB) al almacenamiento privado; se descarga desde la charla y desde el reporte de cumplimiento (P-119, #218). | SU AE | RN-ACT-12, RN-ACT-14 |
+| POST | `/charlas/{id}/anular` | Anula una charla abierta (abierta → anulada, 08); en otro estado responde 409 TRANSICION_INVALIDA (supuesto 2 de P-125, #225). | SU AE | RN-ACT-12 |
+| GET | `/reportes/cumplimiento-sunafil` | Reporte con registro de capacitaciones y sello (?formato=pdf \| xlsx). Cada charla con tipo, tema, fecha, horas, capacitador, responsable y asistentes; las que no tienen lista firmada, marcadas «Sin lista firmada» (P-119, #218). | AE AA SA | RN-ACT-14, RN-REP-03 |
 | GET | `/aseguradora/activacion` | Activación por empresa: %, sello, fuera de planilla, sin arranque. «Sin arranque» avisa a los admin_aseguradora en la app y por correo (decisión #41). | AA SA | RN-ACT-13, RN-ACT-15 |
-| POST | `/aseguradora/inclusiones/enviar-emifast` | Envía a Emifast las inclusiones SCTR pendientes para cotizar. | AA SA | RN-ACT-11 |
+| POST | `/aseguradora/inclusiones/enviar-emifast` | Mientras no haya API de Emifast, genera el Excel de las inclusiones seleccionadas (RUC, póliza, documento, nombres, apellidos, cargo, sede y fecha de aprobación) y las marca enviada_emifast, con la fecha y quién las envió en la auditoría; con la documentación de Emifast llamará a su interfaz (P-120, #219). | AA SA | RN-ACT-11 |
+| POST | `/aseguradora/inclusiones/{id}/descartar` | Descarta una inclusión pendiente o enviada a Emifast, con motivo (P-120, #219). | AA SA | RN-ACT-11 |
 
 ## 15. Leads FeSeguros
 
@@ -228,20 +239,22 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 | Método | Ruta | Qué hace | Roles | Reglas |
 | --- | --- | --- | --- | --- |
 | GET | `/integraciones` | Estado de correo, WhatsApp, Emifast y token de seguridad. | SA | RN-INT-01 |
-| PATCH | `/integraciones/{tipo}` | Activa, desactiva o edita configuración y flujos. | SA | RN-INT-01, RN-INT-04 |
+| PATCH | `/integraciones/{tipo}` | Activa, desactiva o edita configuración y flujos. Token de seguridad: vigencia (3 a 10 min) y dígitos (6 a 8) editables; intentos y días del dispositivo recordado fijos (P-106, #204). Emifast: webhook_url de retorno (P-121, #220). | SA | RN-INT-01, RN-INT-04, RN-INT-07 |
 | POST | `/integraciones/{tipo}/probar` | Prueba la conexión. | SA | RN-INT-03 |
 | POST | `/integraciones/{tipo}/rotar` | Rota el secreto. Emifast: genera uno nuevo y el anterior vale 24 horas. Correo y WhatsApp: recibe la clave nueva del proveedor, la prueba y reemplaza la anterior en el momento (decisión #105). | SA | RN-INT-02 |
 | POST | `/integraciones/{tipo}/revelar` | Muestra el secreto (requiere 2FA reciente). | SA | RN-SEG-11 |
-| POST | `/integraciones/emifast/sincronizar` | Sincronización manual: reprocesa sincronizacion_error y reenvía los retornos pendientes a Emifast (decisión #33). | SA | RN-INT-14 |
+| POST | `/integraciones/emifast/sincronizar` | Sincronización manual: reprocesa sincronizacion_error y reenvía los retornos pendientes a Emifast (decisión #33). Reprocesar vuelve a aplicar cada fila desde el cuerpo original del lote (P-121, #220). En la etapa 2, sin la API de Emifast, responde 409 CONFLICTO (P-106, #204). | SA | RN-INT-14, RN-INT-15 |
 | GET | `/integraciones/emifast/sincronizaciones` | Historial y errores por corrida. | SA | RN-INT-15 |
+| GET · POST | `/webhooks/whatsapp` | Verificación de Meta (GET) y eventos de entrega y «BAJA» (POST), con X-Hub-Signature-256; sin sesión y fuera del alcance por empresa. Firma inválida: 401 y no cambia nada; un evento repetido no cambia nada (P-106, #204). | PUB | RN-INT-06, RN-NOT-05 |
+| POST | `/webhooks/correo` | Rebotes del proveedor de correo (en Vercel, Resend), con su firma; un rebote permanente llena usuario.correo_invalido_en. Firma inválida: 401 y no cambia nada; un evento repetido no cambia nada (P-106 #204, P-104 #202). | PUB | RN-NOT-03 |
 
 ## 17. API para Emifast (entrada) · servidor a servidor
 
 | Método | Ruta | Qué hace | Roles | Reglas |
 | --- | --- | --- | --- | --- |
 | POST | `/oauth/token` | client_credentials: client_id + client_secret de Emifast → token de 1 hora con alcance emifast:write. | EF | RN-INT-01 |
-| PUT | `/emifast/empresas/{ruc}` | Crea o actualiza la empresa cliente con su póliza SCTR (upsert por RUC). | EF | RN-INT-10, RN-ORG-01 |
-| POST | `/emifast/empresas/{ruc}/trabajadores` | Envía la planilla de una póliza (poliza_numero obligatorio en la cabecera, decisión #34; lote hasta 1,000) con documento, nombres y apellidos: crea o actualiza usuarios como pre-matriculados y los matricula en el curso base y en la ruta de su puesto o en los cursos indicados. Solo agrega o actualiza; las bajas van por su endpoint. | EF | RN-INT-11, RN-ACT-01, RN-RUT-02 |
+| PUT | `/emifast/empresas/{ruc}` | Crea o actualiza la empresa cliente con su póliza SCTR (upsert por RUC). Empresa nueva: se crea con su admin inicial invitado; sin correo o con CORREO_LIMITE se crea igual, sin admin, y la respuesta lo dice en admin. Empresa existente: admin se ignora si ya tiene un admin_empresa activo o invitado. No reactiva una empresa suspendida ni dada de baja. El Kit de arranque sale con la primera póliza y al renovar después de un hueco (P-122, #221). | EF | RN-INT-10, RN-ORG-01, RN-ORG-08, RN-ACT-16 |
+| POST | `/emifast/empresas/{ruc}/trabajadores` | Envía la planilla de una póliza (poliza_numero obligatorio en la cabecera, decisión #34; lote hasta 1,000) con documento, nombres y apellidos: crea o actualiza usuarios como pre-matriculados y los matricula en el curso base y en la ruta de su puesto o en los cursos indicados. Solo agrega o actualiza; las bajas van por su endpoint. Matricula también en las rutas asignadas a su puesto, área o sede (P-110, #209). | EF | RN-INT-11, RN-ACT-01, RN-RUT-02 |
 | POST | `/emifast/polizas/{numero}/activacion` | Devuelve el enlace corto y el QR (PNG base64 y SVG) de la empresa para imprimirlo en la constancia SCTR. Idempotente: siempre el mismo enlace de la empresa, también al renovar la póliza (decisión #35). | EF | RN-ACT-02 |
 | POST | `/emifast/empresas/{ruc}/bajas` | Da de baja trabajadores por DNI. | EF | RN-INT-12, RN-USR-09 |
 | GET | `/emifast/lotes/{lote_id}` | Resultado del lote: creados, actualizados, matriculados y errores por fila. | EF | RN-INT-15 |

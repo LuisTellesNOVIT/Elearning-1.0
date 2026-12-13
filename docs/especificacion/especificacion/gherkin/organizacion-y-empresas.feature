@@ -114,3 +114,22 @@ Característica: Organización y empresas
     Entonces El supervisor ve solo su sede, y todas las áreas y puestos de su empresa
     Y El admin de aseguradora ve las de sus empresas y ninguna de otra aseguradora
     Y Crear responde 403 a los dos
+
+  @CP-ORG-13 @media
+  Escenario: Formato y tamaño del logo de la empresa
+    Dado la pantalla Personalización de Empresa Andina
+    Cuando Sube un SVG, un PNG de 1.2 MB, un PNG de 40 × 40 px y un archivo .png que en realidad es un PDF
+    Y Sube un PNG de 300 × 120 px y 200 KB
+    Entonces Los cuatro primeros responden 422 con su mensaje y no cambian el logo
+    Y El último se guarda y aparece a la derecha del logo de FeSeguros en la cabecera y en la activación por DNI de Andina
+    Y La URL del logo es firmada y vence a los 15 minutos
+
+  @CP-ORG-14 @alta
+  Escenario: Quién personaliza la empresa
+    Dado Empresa Andina y otra empresa de FeSeguros
+    Cuando Un supervisor y un trabajador de Andina envían PATCH /v1/empresas/{id} de Andina
+    Y María (admin de Andina) envía PATCH /v1/empresas/{id} de la otra empresa
+    Y Un admin de FeSeguros cambia la nota mínima de Andina a 15.0
+    Entonces El supervisor y el trabajador reciben 403 SIN_PERMISO
+    Y María recibe 404 NO_ENCONTRADO
+    Y El cambio del admin de FeSeguros se guarda y queda en la auditoría

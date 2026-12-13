@@ -20,7 +20,7 @@
   ],
   [
    "Archivos",
-   "Almacenamiento privado (videos, PDF, SCORM, certificados, exportaciones). URLs firmadas de 15 minutos; nunca públicas. En Vercel, Vercel Blob privado; al migrar a AWS, Amazon S3 (decisión #2, #98)."
+   "Almacenamiento privado (videos, PDF, SCORM, certificados, exportaciones). URLs firmadas de 15 minutos; nunca públicas. En Vercel, Vercel Blob privado; al migrar a AWS, Amazon S3 (decisión #2, #98). Hasta la migración a AWS los videos se reproducen en el MP4 original con la implementación de prueba de la interfaz Transcodificador; HLS llega con AWS Elemental MediaConvert, S3 y CloudFront (#161). El contenido SCORM se sirve aislado (#184); el dominio propio para paquetes de varias páginas, con ventanas emergentes o que buscan la API solo en window.parent llega con la migración (#187). La migración a AWS (#98) salió de la etapa 2 y queda sin etapa hasta que NOVIT dé acceso a AWS."
   ],
   [
    "Correo y WhatsApp",
@@ -202,7 +202,7 @@
        "tipo": "TEXT",
        "llave": "",
        "nulo": "S",
-       "notas": "Logo propio (Personalización)."
+       "notas": "Logo propio (Personalización). Guarda la clave del archivo en el almacenamiento privado, no una URL; cada respuesta entrega una URL firmada de 15 minutos. PNG, JPG o WebP de hasta 1 MB y de 64 a 2,000 px por lado (RN-ORG-07, P-117 #216)."
       },
       {
        "campo": "nombre_portal",
@@ -335,7 +335,7 @@
     {
      "nombre": "usuario",
      "titulo": "Usuario",
-     "descripcion": "Toda persona con acceso: trabajador de cualquier nivel (operario, jefe, gerente) o administrador.",
+     "descripcion": "Toda persona con acceso: trabajador de cualquier nivel (operario, jefe, gerente) o administrador. Campos aprobados que se listan aquí, y no en la tabla, hasta que T-25 (#223) los pase a la tabla junto con la prueba de conformidad del esquema: `correo_invalido_en` TIMESTAMPTZ NULL, ya creado por la migración de la etapa 2 (T-23, #192): rebote permanente del correo; mientras tenga valor no se le envían correos, RN-NOT-01 pasa al siguiente canal y se limpia cuando cambia el correo (RN-NOT-03, P-104 #202). `privacidad_aceptada_en` TIMESTAMPTZ NULL y `privacidad_version` VARCHAR(20) NULL, que crea la migración de la etapa 3 (T-25, #223): aceptación de la política de privacidad (Ley 29733) al crear el PIN (RN-ACT-08, P-123 #222).",
      "columnas": [
       {
        "campo": "empresa_id",
@@ -1362,7 +1362,7 @@
        "tipo": "SMALLINT",
        "llave": "",
        "nulo": "S",
-       "notas": "Días para completar desde la asignación."
+       "notas": "matricula.fecha_limite = fecha en que se crea la matrícula + plazo_dias; nulo = sin fecha límite (P-110, #209)."
       }
      ]
     }
@@ -2080,7 +2080,7 @@
     {
      "nombre": "certificado",
      "titulo": "Certificado",
-     "descripcion": "Constancia verificable por código y QR.",
+     "descripcion": "Constancia verificable por código y QR. Campo aprobado que crea la migración de la etapa 3 (T-25, #223): `emifast_enviado_en` TIMESTAMPTZ NULL, retorno a Emifast confirmado con 2xx; nulo en una empresa de origen emifast = retorno pendiente (RN-INT-13, P-121 #220).",
      "columnas": [
       {
        "campo": "matricula_id",
@@ -2122,7 +2122,7 @@
        "tipo": "DATE",
        "llave": "",
        "nulo": "N",
-       "notas": ""
+       "notas": "Fecha de aprobación, en hora de Lima (P-103, #201)."
       },
       {
        "campo": "vence_en",
@@ -2143,14 +2143,14 @@
        "tipo": "TEXT",
        "llave": "",
        "nulo": "N",
-       "notas": ""
+       "notas": "Ruta fija certificados/{id}.pdf; el PDF se genera en cola o al pedirlo (RN-CER-01, P-103 #201)."
       },
       {
        "campo": "hash_verificacion",
        "tipo": "CHAR(64)",
        "llave": "",
        "nulo": "N",
-       "notas": "SHA-256 para validar autenticidad."
+       "notas": "SHA-256 de código, documento, curso, nota, emisión y vencimiento, para validar autenticidad (P-103, #201)."
       }
      ]
     },
@@ -2199,14 +2199,14 @@
        "tipo": "UUID",
        "llave": "FK",
        "nulo": "N",
-       "notas": ""
+       "notas": "Quien la pidió: solo esa persona la ve (P-128, #231)."
       },
       {
        "campo": "tipo",
        "tipo": "enum exportacion_tipo",
        "llave": "",
        "nulo": "N",
-       "notas": "calificaciones_xlsx · calificaciones_csv · reporte_avance_pdf · informe_encuesta_pdf."
+       "notas": "calificaciones_xlsx · calificaciones_csv · reporte_avance_pdf · informe_encuesta_pdf · reporte_avance_xlsx (P-101, #199)."
       },
       {
        "campo": "filtros",
@@ -2282,7 +2282,7 @@
     {
      "nombre": "encuesta",
      "titulo": "Encuesta",
-     "descripcion": "Plantilla de encuesta de satisfacción de la empresa.",
+     "descripcion": "Plantilla de encuesta de satisfacción de la empresa. Toda empresa tiene una desde su creación, inactiva hasta que el admin la active. Si la encuesta ya tiene respuestas, editarla crea una nueva y deja la anterior con activa = false: una empresa puede tener varias, una sola activa (único parcial empresa_id WHERE activa) (RN-ENC-01, RN-ENC-03, P-115 #214).",
      "columnas": [
       {
        "campo": "empresa_id",
@@ -2404,11 +2404,11 @@
        "notas": "UQ (encuesta_id, usuario_id, curso_id)."
       },
       {
-       "campo": "token",
-       "tipo": "CHAR(43)",
+       "campo": "token_hash",
+       "tipo": "CHAR(64)",
        "llave": "UQ",
        "nulo": "N",
-       "notas": "Aleatorio 256 bits, base64url (RN-ENC-06)."
+       "notas": "SHA-256 del token aleatorio de 256 bits en base64url (RN-ENC-06); el token solo viaja en el enlace (P-114, #213)."
       },
       {
        "campo": "disparador",
@@ -3021,7 +3021,7 @@
        "tipo": "VARCHAR(50)",
        "llave": "UQ",
        "nulo": "N",
-       "notas": "p. ej. recordatorio_curso, codigo_acceso, encuesta_satisfaccion."
+       "notas": "p. ej. recordatorio_curso, codigo_acceso, encuesta_satisfaccion. UQ (clave, canal): una plantilla por clave y canal; las variantes de WhatsApp no llevan sufijo en la clave (P-113, #212)."
       },
       {
        "campo": "canal",
@@ -3105,7 +3105,7 @@
     {
      "nombre": "envio_mensaje",
      "titulo": "Envío de mensaje",
-     "descripcion": "Cada correo o WhatsApp enviado, con su estado de entrega.",
+     "descripcion": "Cada correo o WhatsApp enviado, con su estado de entrega. Campos aprobados que crea la migración de la etapa 3 (T-25, #223): `automatizacion_id` UUID NULL (FK → automatizacion que generó el envío) y `referencia_id` UUID NULL (matrícula o certificado que la disparó), con el único parcial (automatizacion_id, referencia_id) WHERE automatizacion_id IS NOT NULL: una automatización envía como máximo un mensaje por matrícula o certificado (P-112, #211).",
      "columnas": [
       {
        "campo": "empresa_id",
@@ -3147,7 +3147,7 @@
        "tipo": "enum envio_estado",
        "llave": "IX",
        "nulo": "N",
-       "notas": "en_cola · enviado · entregado · leido · rebotado · fallido."
+       "notas": "en_cola · enviado · entregado · leido · rebotado · fallido · cancelado (integración desactivada, RN-INT-04, P-104 #202; empresa suspendida, RN-ORG-03, P-126 #227)."
       },
       {
        "campo": "proveedor_id",
@@ -3203,21 +3203,21 @@
        "tipo": "SMALLINT",
        "llave": "",
        "nulo": "S",
-       "notas": "Desfase en días."
+       "notas": "Desfase en días, de 0 a 90: 0 = en el momento en matricula_creada y curso_desaprobado; obligatorio de 1 a 90 en curso_por_vencer, certificado_por_vencer e inactividad (P-112, #211)."
       },
       {
        "campo": "plantilla_id",
        "tipo": "UUID",
        "llave": "FK",
        "nulo": "N",
-       "notas": ""
+       "notas": "→ variante de correo del mensaje elegido del catálogo del evento; el canal se decide en cada envío entre las variantes de esa clave (RN-NOT-01, P-113 #212)."
       },
       {
        "campo": "activa",
        "tipo": "BOOLEAN",
        "llave": "",
        "nulo": "N",
-       "notas": ""
+       "notas": "No hay DELETE: se desactiva con activa = false (P-112, #211)."
       }
      ]
     }
@@ -3244,7 +3244,7 @@
        "tipo": "enum reporte_tipo",
        "llave": "",
        "nulo": "N",
-       "notas": "avance · encuesta · calificaciones."
+       "notas": "avance · encuesta · calificaciones. En la etapa 2 solo avance (P-102, #200)."
       },
       {
        "campo": "frecuencia",
@@ -3265,7 +3265,7 @@
        "tipo": "VARCHAR(120)[]",
        "llave": "",
        "nulo": "N",
-       "notas": "Correos o celulares."
+       "notas": "1 a 10 correos o 1 a 10 celulares de usuarios activos que aceptaron WhatsApp, según el canal (RN-REP-02, P-102 #200)."
       },
       {
        "campo": "canal",
@@ -3648,7 +3648,7 @@
        "tipo": "enum canal_activacion",
        "llave": "",
        "nulo": "N",
-       "notas": "qr_constancia · enlace_empresa · afiche · directo · solicitud."
+       "notas": "qr_constancia · enlace_empresa · afiche · directo · solicitud. Sin o= o con otro valor, directo (P-123, #222)."
       },
       {
        "campo": "paso",
@@ -3844,7 +3844,70 @@
        "tipo": "enum inclusion_estado",
        "llave": "IX",
        "nulo": "N",
-       "notas": "no_aplica · pendiente · enviada_emifast · incluido · descartado (RN-ACT-11)."
+       "notas": "no_aplica · pendiente · enviada_emifast · incluido · descartado (RN-ACT-11). Transiciones en 08; el envío y el descarte, con su motivo, quedan en la auditoría (P-120, #219)."
+      }
+     ]
+    },
+    {
+     "nombre": "verificacion_correo",
+     "titulo": "Verificación de correo de la solicitud",
+     "descripcion": "Código que verifica el correo de quien pide acceso fuera de planilla, antes de crear la solicitud (RN-ACT-09, P-124 #224). Se borra a los 7 días. Con RLS por empresa y acceso solo por el camino público.",
+     "columnas": [
+      {
+       "campo": "empresa_id",
+       "tipo": "UUID",
+       "llave": "FK",
+       "nulo": "N",
+       "notas": "→ empresa del enlace."
+      },
+      {
+       "campo": "tipo_documento",
+       "tipo": "enum tipo_documento",
+       "llave": "",
+       "nulo": "N",
+       "notas": "dni · ce · pasaporte."
+      },
+      {
+       "campo": "nro_documento",
+       "tipo": "VARCHAR(12)",
+       "llave": "IX",
+       "nulo": "N",
+       "notas": "3 envíos por hora por documento (RN-ACT-06)."
+      },
+      {
+       "campo": "correo",
+       "tipo": "VARCHAR(120)",
+       "llave": "",
+       "nulo": "N",
+       "notas": "Minúsculas. Límite de 2 cuentas revisado al pedir el código (RN-ACT-05)."
+      },
+      {
+       "campo": "otp_hash",
+       "tipo": "TEXT",
+       "llave": "",
+       "nulo": "N",
+       "notas": "Código de 6 dígitos, nunca en claro. Solo vale el último."
+      },
+      {
+       "campo": "otp_expira_en",
+       "tipo": "TIMESTAMPTZ",
+       "llave": "",
+       "nulo": "N",
+       "notas": "+10 min (RN-ACT-06)."
+      },
+      {
+       "campo": "otp_intentos",
+       "tipo": "SMALLINT",
+       "llave": "",
+       "nulo": "N",
+       "notas": "Máx. 3 por código."
+      },
+      {
+       "campo": "verificado_en",
+       "tipo": "TIMESTAMPTZ",
+       "llave": "",
+       "nulo": "S",
+       "notas": "Al validar el código; la solicitud se crea en la misma llamada."
       }
      ]
     },
@@ -3893,7 +3956,35 @@
        "tipo": "SMALLINT",
        "llave": "",
        "nulo": "N",
-       "notas": "5 a 240."
+       "notas": "5 a 240. Las horas de la charla salen de aquí (P-119, #218)."
+      },
+      {
+       "campo": "tipo",
+       "tipo": "enum charla_tipo",
+       "llave": "",
+       "nulo": "N",
+       "notas": "induccion · capacitacion · entrenamiento · simulacro, como en la RM 050-2013-TR (decisión #40, P-119 #218). El enum lo crea la migración de la etapa 3 (T-25, #223); ver 05, charla_estado."
+      },
+      {
+       "campo": "tema",
+       "tipo": "VARCHAR(200)",
+       "llave": "",
+       "nulo": "N",
+       "notas": "Decisión #40, P-119 (#218)."
+      },
+      {
+       "campo": "capacitador",
+       "tipo": "VARCHAR(120)",
+       "llave": "",
+       "nulo": "N",
+       "notas": "Nombre de quien dicta la charla (decisión #40, P-119 #218)."
+      },
+      {
+       "campo": "lista_firmada_key",
+       "tipo": "TEXT",
+       "llave": "",
+       "nulo": "S",
+       "notas": "Lista de asistencia firmada escaneada (PDF, JPG o PNG, hasta 10 MB) en el almacenamiento privado. No es obligatoria para cerrar; sin ella el reporte de cumplimiento marca «Sin lista firmada» (P-119, #218)."
       },
       {
        "campo": "estado",
@@ -4046,7 +4137,7 @@
        "tipo": "JSONB",
        "llave": "",
        "nulo": "N",
-       "notas": "Parámetros no secretos (remitente, número, URL, vigencia del código…)."
+       "notas": "Parámetros no secretos (remitente, número, URL, vigencia del código…). token_2fa: vigencia (3 a 10 min) y dígitos (6 a 8), que lee el 2FA del login (RN-INT-07, P-106 #204). Emifast: webhook_url de retorno (RN-INT-13, P-121 #220)."
       },
       {
        "campo": "secretos_cifrados",
@@ -4221,7 +4312,7 @@
        "tipo": "BOOLEAN",
        "llave": "",
        "nulo": "N",
-       "notas": ""
+       "notas": "No se edita el registro: reprocesar vuelve a aplicar la fila desde lote_emifast.payload_key y, si pasa, queda true (RN-INT-15, P-121 #220)."
       }
      ]
     },
@@ -4794,7 +4885,11 @@
     "activa",
     "archivada"
    ],
-   "significados": {}
+   "significados": {
+    "borrador": "En edición; no se puede asignar (P-111, #210).",
+    "activa": "Matricula a quienes la tienen asignada (P-111, #210).",
+    "archivada": "Deja de matricular y no se ve en «Mis rutas»; las matrículas creadas siguen (P-111, #210)."
+   }
   },
   "asignacion_tipo": {
    "usos": [
@@ -4979,9 +5074,12 @@
     "calificaciones_xlsx",
     "calificaciones_csv",
     "reporte_avance_pdf",
-    "informe_encuesta_pdf"
+    "informe_encuesta_pdf",
+    "reporte_avance_xlsx"
    ],
-   "significados": {}
+   "significados": {
+    "reporte_avance_xlsx": "Excel del reporte de avance, con las hojas «Indicadores» y «Trabajadores» (P-101, #199)."
+   }
   },
   "trabajo_estado": {
    "usos": [
@@ -5058,7 +5156,9 @@
     "enlace",
     "plataforma"
    ],
-   "significados": {}
+   "significados": {
+    "plataforma": "Respondida dentro de la plataforma con GET · POST /me/encuestas/{envio_id} (P-114, #213)."
+   }
   },
   "comunidad_tipo": {
    "usos": [
@@ -5163,9 +5263,12 @@
     "entregado",
     "leido",
     "rebotado",
-    "fallido"
+    "fallido",
+    "cancelado"
    ],
-   "significados": {}
+   "significados": {
+    "cancelado": "Envío en cola de una integración desactivada (RN-INT-04, P-104 #202) o de una empresa suspendida (RN-ORG-03, P-126 #227); no se reintenta."
+   }
   },
   "evento_automatizacion": {
    "usos": [
@@ -5430,7 +5533,7 @@
     },
     {
      "codigo": "RN-ORG-03",
-     "regla": "Una empresa suspendida no permite iniciar sesión a sus usuarios (salvo superadmin) ni enviar mensajes; conserva sus datos. Si la clave coincide también en una cuenta de una empresa activa, la persona entra a esa cuenta sin que se mencione la suspendida, y el selector de empresa (RN-SEG-01) lista solo las activas; el 403 se responde solo cuando la clave coincide únicamente en cuentas de empresas suspendidas. Una clave errada en una cuenta de empresa suspendida responde el 401 genérico de RN-SEG-01 y suma el intento de RN-SEG-03. La cuenta de una empresa dada de baja (empresa.estado = baja) responde el 401 genérico, como si no existiera. Mientras la empresa está suspendida, los tokens de acceso y los refresh de sus usuarios dejan de valer (401) y vuelven a valer si se reactiva antes de que venzan (RN-SEG-09). El ingreso con Microsoft o Google responde el 403 de RN-SEG-10, porque la conexión SSO de la empresa no se ofrece mientras está suspendida. Cuando existan las notificaciones, sus jobs excluyen a las empresas suspendidas (decisión #146).",
+     "regla": "Una empresa suspendida no permite iniciar sesión a sus usuarios (salvo superadmin) ni enviar mensajes; conserva sus datos. Si la clave coincide también en una cuenta de una empresa activa, la persona entra a esa cuenta sin que se mencione la suspendida, y el selector de empresa (RN-SEG-01) lista solo las activas; el 403 se responde solo cuando la clave coincide únicamente en cuentas de empresas suspendidas. Una clave errada en una cuenta de empresa suspendida responde el 401 genérico de RN-SEG-01 y suma el intento de RN-SEG-03. La cuenta de una empresa dada de baja (empresa.estado = baja) responde el 401 genérico, como si no existiera. Mientras la empresa está suspendida, los tokens de acceso y los refresh de sus usuarios dejan de valer (401) y vuelven a valer si se reactiva antes de que venzan (RN-SEG-09). El ingreso con Microsoft o Google responde el 403 de RN-SEG-10, porque la conexión SSO de la empresa no se ofrece mientras está suspendida. Cuando existan las notificaciones, sus jobs excluyen a las empresas suspendidas (decisión #146). Los envíos en cola de una empresa suspendida pasan a cancelado con el error «La empresa está suspendida.», no se reintentan al reactivarla y tampoco se crea la notificación en la app (P-126, #227). Sus reportes programados no se ejecutan: la corrida queda en ejecucion_reporte con estado fallida y el error «Empresa suspendida» (P-102, #200). El job de certificados corre también para ella, sin avisos (P-103, #201). Emifast no la reactiva: responde 200, acepta el lote de trabajadores y no envía correos mientras siga suspendida (P-122, #221).",
      "mensaje": "Login responde «Tu empresa no tiene acceso activo. Contacta a tu administrador.» → SIN_PERMISO (decisión #146).",
      "capa": "API",
      "http": "403"
@@ -5458,10 +5561,10 @@
     },
     {
      "codigo": "RN-ORG-07",
-     "regla": "La marca del portal (logo, colores y nombre «Escuela de Prevención») la define la aseguradora. La empresa puede subir su logo, que se muestra junto al de la aseguradora, y definir el nombre visible de su portal (empresa.nombre_portal, hasta 60 caracteres, opcional; vacío = razón social), que se muestra como texto secundario bajo «Escuela de Prevención» (decisión #42).",
-     "mensaje": "Personalización de empresa no edita los colores ni el logo de la aseguradora.",
+     "regla": "La marca del portal (logo, colores y nombre «Escuela de Prevención») la define la aseguradora. La empresa puede subir su logo, que se muestra junto al de la aseguradora, y definir el nombre visible de su portal (empresa.nombre_portal, hasta 60 caracteres, opcional; vacío = razón social), que se muestra como texto secundario bajo «Escuela de Prevención» (decisión #42). Logo de la empresa (P-117, #216): PNG, JPG o WebP de hasta 1 MB y de 64 a 2,000 px por lado, sin SVG; se valida el tipo real del archivo, no la extensión. Se sube con POST /recursos/subidas y se guarda con PATCH /empresas/{id} la clave del archivo, no una URL; «Quitar logo» lo deja vacío. Cada respuesta que lo necesita (sesión, GET /public/activacion/{codigo}, kit, afiche) trae una URL firmada nueva de 15 minutos. Se muestra a la derecha del de la aseguradora y más pequeño en la cabecera de los portales de esa empresa (trabajador, supervisor y admin), en la activación por DNI, en el afiche A4, en el Kit de arranque y en el reporte de cumplimiento SUNAFIL; no va en el certificado (decisión #28). Lo cambian quienes tienen empresa.configurar, y queda auditado.",
+     "mensaje": "Personalización de empresa no edita los colores ni el logo de la aseguradora. / Logo (422 VALIDACION, P-117 #216): «Sube un PNG, JPG o WebP.» / «El logo debe pesar hasta 1 MB.» / «El logo debe medir entre 64 y 2,000 píxeles por lado.»",
      "capa": "UI+API",
-     "http": ""
+     "http": "422"
     },
     {
      "codigo": "RN-ORG-08",
@@ -5575,7 +5678,7 @@
     },
     {
      "codigo": "RN-SEG-05",
-     "regla": "El código 2FA tiene 6 dígitos y vence a los 5 minutos. Solo el último código emitido es válido.",
+     "regla": "El código 2FA tiene los dígitos y la vigencia de la integración token_2fa (RN-INT-07): 6 dígitos y 5 minutos por defecto; un cambio vale para los códigos nuevos (P-106, #204). Solo el último código emitido es válido. En la etapa 2 el código sale por correo para todos los roles; el 2FA por WhatsApp llega con la preferencia de canal del perfil (HU-T12) (P-106, #204). La app autenticadora del superadmin (TOTP) no cambia.",
      "mensaje": "Mensaje: «El código venció. Te enviamos uno nuevo.»",
      "capa": "API",
      "http": "401"
@@ -5727,14 +5830,14 @@
    "reglas": [
     {
      "codigo": "RN-RUT-01",
-     "regla": "Una ruta tiene de 1 a 30 cursos, sin repetir curso.",
-     "mensaje": "",
+     "regla": "Una ruta tiene de 1 a 30 cursos, sin repetir curso. Estados de la ruta (08, P-111 #210): borrador → activa (con 1 a 30 cursos) → archivada → activa. Solo una ruta activa matricula; no se borra una ruta: se archiva.",
+     "mensaje": "Asignar una ruta en borrador o archivada → 409 CONFLICTO «Activa la ruta antes de asignarla.» (P-111, #210)",
      "capa": "API",
-     "http": "422"
+     "http": "422 / 409"
     },
     {
      "codigo": "RN-RUT-02",
-     "regla": "Asignar una ruta a un puesto matricula automáticamente a todos los trabajadores activos de ese puesto y a los que lleguen después.",
+     "regla": "Asignar una ruta (a un puesto, área, sede o usuario) matricula automáticamente a los trabajadores que coinciden con la asignación y a los que lleguen después. Coinciden todos los usuarios con rol trabajador de la empresa que no están inactivo (pre_matriculado, invitado, activo o bloqueado; no se espera a que se activen) con ese usuario.puesto_id, area_id o sede_id, o esa persona (P-110, #209). Se matricula en cola al crear la asignación y después al crear un usuario (alta manual, Excel, Emifast o solicitud aprobada) y al cambiarle el puesto, el área o la sede; sin duplicar, con RN-PRO-01 y RN-RUT-03, y con origen ruta. Si la asignación tiene plazo_dias, matricula.fecha_limite = fecha en que se crea la matrícula + plazo_dias; sin plazo queda nula; si la misma matrícula viene de dos asignaciones vale la primera que la creó. Al cambiar de puesto, las matrículas de la ruta anterior no se cierran ni se borran (P-110, #209). Agregar un curso a una ruta activa matricula en él, en cola, a quienes la tienen asignada; quitar un curso o cambiar el orden no cierra matrículas. Archivar la ruta o quitar una asignación (DELETE /rutas/{id}/asignaciones/{asignacion_id}) deja de matricular a quienes lleguen después y no cierra matrículas; la ruta archivada deja de verse en «Mis rutas» (P-111, #210).",
      "mensaje": "Job + evento usuario.puesto_cambiado.",
      "capa": "JOB",
      "http": ""
@@ -5748,10 +5851,10 @@
     },
     {
      "codigo": "RN-RUT-04",
-     "regla": "Un curso con prerrequisito aparece bloqueado hasta aprobar el curso previo.",
-     "mensaje": "UI: candado y texto «Primero aprueba X». API: «Primero aprueba {título del curso previo}.» (409 CONFLICTO, etapa 3, decisión #168).",
+     "regla": "Un curso con prerrequisito aparece bloqueado hasta aprobar el curso previo. Se aplica a todo trabajador que tenga asignada, por cualquier vía, una ruta activa en la que ese curso tiene prerrequisito; si el curso está en dos rutas con prerrequisitos distintos se exigen todos, y a quien no tiene ninguna ruta con ese prerrequisito no se le bloquea. Cuenta como aprobado haber tenido alguna vez una matrícula aprobado o vencido del curso previo: un certificado vencido no vuelve a bloquear. La matrícula se crea igual (RN-RUT-02), pero no se abren sus lecciones ni se rinde la evaluación: GET de la lección, PUT …/progreso y POST /intentos responden 409; en Mis cursos, Mis rutas y el catálogo el curso aparece con candado, y la autoinscripción (RN-PRO-10) responde el mismo 409. El prerrequisito debe ser otro curso de la misma ruta con un orden menor, y un curso tiene como máximo uno. Al aprobar el curso previo el bloqueo se levanta en el momento, sin job (P-109, #208).",
+     "mensaje": "UI: candado y texto «Primero aprueba X». API: «Primero aprueba {título del curso previo}.» (409 CONFLICTO, etapa 3, decisión #168). / Al guardar la ruta: «El prerrequisito debe ser un curso anterior de la ruta.» (422 VALIDACION, P-109 #208)",
      "capa": "API+UI",
-     "http": "409"
+     "http": "409 / 422"
     }
    ]
   },
@@ -5803,8 +5906,8 @@
     },
     {
      "codigo": "RN-PRO-07",
-     "regla": "Lecciones con permite_offline se pueden descargar a la PWA; la descarga vence a los 30 días o al vencer la matrícula. Se construye con HU-T13 en la etapa 3 (decisión #162).",
-     "mensaje": "",
+     "regla": "Lecciones con permite_offline se pueden descargar a la PWA; la descarga vence a los 30 días o al vencer la matrícula. Se construye con HU-T13 en la etapa 3 (decisión #162). Detalle de HU-T13 (P-118, #217): «⬇ Descargar para ver offline» baja por curso todas las lecciones con permite_offline (si no tiene ninguna, el botón no aparece) y muestra antes el tamaño. Se descargan video (una versión MP4 de calidad media, no HLS), PDF, presentación y texto; SCORM y enlace no, y la tarjeta lo dice: «3 de 5 lecciones disponibles sin conexión». Sin conexión se ven las lecciones descargadas, el temario y el avance guardado; la evaluación final, las reseñas, las notas y la autoactivación se muestran deshabilitadas con «Necesitas conexión». Al reconectar se envía el avance pendiente y la API se queda con el valor mayor (RN-PRO-06); se muestra «última sincronización hh:mm». La descarga se borra a los 30 días, cuando la matrícula pasa a vencido o cerrado y al cerrar sesión; se comprueba al abrir la app con conexión. Las descargas usan URL firmadas al momento de descargar y quedan en el almacenamiento del navegador de esa sesión; no se comparten entre usuarios del mismo celular.",
+     "mensaje": "Sin espacio: «No hay espacio suficiente en tu celular para este curso.» (P-118, #217)",
      "capa": "UI",
      "http": ""
     },
@@ -5824,7 +5927,7 @@
     },
     {
      "codigo": "RN-PRO-10",
-     "regla": "Autoinscripción: el trabajador se inscribe solo, sin aprobación, en cursos publicados y visibles para su empresa (catálogo general + propios) que no le sean obligatorios, con POST /me/matriculas (origen autoinscripcion). Se aplican RN-PRO-01, RN-RUT-03 y los prerrequisitos de RN-RUT-04 (decisión #20). Un curso es obligatorio para un trabajador cuando curso.obligatorio = true y su matrícula de ese curso la asignó la empresa (origen ruta, admin, emifast o recertificacion); la autoinscripción solo se ofrece en cursos con curso.obligatorio = false (decisión #154). Un curso en borrador, eliminado o de otra empresa responde 404 NO_ENCONTRADO (decisión #168).",
+     "regla": "Autoinscripción: el trabajador se inscribe solo, sin aprobación, en cursos publicados y visibles para su empresa (catálogo general + propios) que no le sean obligatorios, con POST /me/matriculas (origen autoinscripcion). Se aplican RN-PRO-01, RN-RUT-03 y los prerrequisitos de RN-RUT-04 (decisión #20). Un curso es obligatorio para un trabajador cuando curso.obligatorio = true y su matrícula de ese curso la asignó la empresa (origen ruta, admin, emifast o recertificacion); la autoinscripción solo se ofrece en cursos con curso.obligatorio = false (decisión #154). Un curso en borrador, eliminado o de otra empresa responde 404 NO_ENCONTRADO (decisión #168). Un curso bloqueado por un prerrequisito responde el mismo 409 de RN-RUT-04 (P-109, #208).",
      "mensaje": "Mensaje: «Este curso es obligatorio: lo asigna tu empresa.» (409 CONFLICTO, decisión #168).",
      "capa": "API",
      "http": "409 / 404"
@@ -5996,10 +6099,10 @@
    "reglas": [
     {
      "codigo": "RN-CER-01",
-     "regla": "Al aprobar se emite el certificado en PDF con código único y QR de verificación pública (muestra nombre, curso, fecha y vigencia; no muestra documento completo). Diseño: A4 horizontal con la marca FeSeguros (#287DA1, Roboto) y el logo de la empresa; nombre completo, documento parcialmente oculto, curso, horas (duracion_min), nota, emisión, vencimiento y código; QR a /verificar/{codigo} en el dominio del portal; firma escaneada y cargo del firmante que define FeSeguros (decisión #28; firmante y logos pendientes de FeSeguros).",
-     "mensaje": "",
-     "capa": "JOB",
-     "http": ""
+     "regla": "Al aprobar se emite el certificado en PDF con código único y QR de verificación pública (muestra nombre, curso, fecha y vigencia; no muestra documento completo). Diseño: A4 horizontal con la marca FeSeguros (#287DA1, Roboto) y el logo de la empresa; nombre completo, documento parcialmente oculto, curso, horas (duracion_min), nota, emisión, vencimiento y código; QR a /verificar/{codigo} en el dominio del portal; firma escaneada y cargo del firmante que define FeSeguros (decisión #28; firmante y logos pendientes de FeSeguros). El certificado se crea en la misma transacción que aprueba la matrícula (POST /intentos/{id}/enviar o el cierre de un intento expirado), con el código de RN-CER-03 (se genera otro si choca), emitido_en = fecha de aprobación en hora de Lima, vence_en = emitido_en + empresa.vigencia_certificado_meses, estado vigente y hash_verificacion = SHA-256 de código, documento, curso, nota, emisión y vencimiento. pdf_key es una ruta fija (certificados/{id}.pdf); el PDF se genera en cola y, si alguien lo pide antes, GET /certificados/{id}/pdf lo genera en ese momento. Al aprobar, la pantalla de resultado muestra «Ver mi certificado» (#156) y la campana «Ya tienes tu certificado de {curso}»; no se envía correo al emitir. Las matrículas aprobado o vencido sin certificado al desplegar la etapa 2 reciben uno con una tarea única: emitido_en = fecha del intento aprobado, el estado que corresponda a hoy y, si queda por vencer o vencido, su matrícula de recertificación, sin avisos (P-103, #201). Mis certificados (GET /me/certificados) lista estado, código, curso, emisión y vencimiento, con «Descargar PDF» y «Copiar enlace de verificación»; no se construyen «Enviar por WhatsApp» ni «Compartir en LinkedIn» del prototipo (P-103, #201). Certificados del admin (HU-A09): GET /certificados para AE (su empresa) y SA, y POST /certificados/{id}/reenviar, que envía «Tu certificado de {curso}» con el PDF adjunto y el enlace de verificación por el canal de RN-NOT-01 y queda en la bitácora de envíos (P-98, #196).",
+     "mensaje": "Reenvío (P-98, #196): sin correo ni WhatsApp → 409 CONFLICTO «El trabajador no tiene correo ni WhatsApp registrado.» / revocado → 409 «El certificado fue revocado.» / más de 3 reenvíos del mismo certificado en un día → 429 LIMITE",
+     "capa": "API+JOB",
+     "http": "409 / 429"
     },
     {
      "codigo": "RN-CER-02",
@@ -6017,45 +6120,45 @@
     },
     {
      "codigo": "RN-CER-04",
-     "regla": "Estados: vigente; por_vencer cuando faltan ≤ N días, con N = empresa.alerta_vencimiento_dias (7–90, 30 por defecto); vencido al pasar vence_en (job diario 00:05 hora de Lima). El mismo N rige la recertificación (RN-CER-05) y el aviso (decisión #26).",
+     "regla": "Estados: vigente; por_vencer cuando faltan ≤ N días, con N = empresa.alerta_vencimiento_dias (7–90, 30 por defecto); vencido al pasar vence_en (job diario 00:05 hora de Lima). El mismo N rige la recertificación (RN-CER-05) y el aviso (decisión #26). El job diario de las 00:05 pasa vigente → por_vencer según los días de la empresa (crea la recertificación sin duplicar y avisa) y por_vencer → vencido al pasar vence_en; la matrícula que obtuvo el certificado pasa a vencido (08). Corre también para las empresas suspendidas, sin avisos (decisión #146; P-103, #201).",
      "mensaje": "",
      "capa": "JOB",
      "http": ""
     },
     {
      "codigo": "RN-CER-05",
-     "regla": "Al pasar a por_vencer se crea la matrícula de recertificación y se avisa al trabajador y al admin. Mientras conviven la matrícula aprobada y la de recertificación, el cumplimiento cuenta una sola vez por trabajador y curso (RN-REP-04) (decisiones #25 y #30).",
+     "regla": "Al pasar a por_vencer se crea la matrícula de recertificación y se avisa al trabajador y al admin. Mientras conviven la matrícula aprobada y la de recertificación, el cumplimiento cuenta una sola vez por trabajador y curso (RN-REP-04) (decisiones #25 y #30). Avisos de por vencer (P-103, #201), desde las 07:00 (RN-NOT-02): al trabajador, uno por certificado, por el canal de RN-NOT-01 y en la campana: «Tu certificado de {curso} vence el {fecha}. Ya puedes hacer la recertificación.», con enlace al curso; a cada admin_empresa activo, un resumen diario por empresa con los certificados que pasaron a por vencer ese día, por correo desde notificaciones@novitlearning.pe (RN-NOT-06). En Inicio, el bloque «Certificados por vencer» muestra los del trabajador con «Recertificar», que abre la matrícula de recertificación (#155; P-103, #201).",
      "mensaje": "",
      "capa": "JOB",
      "http": ""
     },
     {
      "codigo": "RN-CER-06",
-     "regla": "Un certificado solo lo revoca el superadmin, con motivo; queda auditado y la verificación pública muestra «Revocado».",
-     "mensaje": "",
+     "regla": "Un certificado solo lo revoca el superadmin, con motivo; queda auditado y la verificación pública muestra «Revocado». El motivo es obligatorio, de 10 a 500 caracteres, y queda en registro_auditoria con el actor y el antes y después (RN-SEG-12). La matrícula sigue en aprobado (08 no tiene esa transición). El revocado no cuenta como «Aprobado» ni para el cumplimiento (RN-REP-04); si es el certificado más reciente del curso, la fila de Calificaciones se muestra «Vencido», con «Revocado» en la columna Certificado, y entra en «Requieren acción». No se crea una recertificación automática: el admin puede matricularlo otra vez (RN-PRO-01 y RN-RUT-03 lo permiten); si ya había una matrícula de recertificación, se mantiene. Mis certificados lo muestra «Revocado» y sin descarga; la verificación pública muestra «Revocado», con nombre y curso y sin vigencia. No se envía aviso automático al trabajador. Revocar un certificado vencido o ya revocado responde 409 TRANSICION_INVALIDA (P-97, #195). En la etapa 2 el superadmin revoca con la API; su pantalla llega con la consola de clientes (HU-S01) (P-98, #196).",
+     "mensaje": "Sin motivo: «Escribe el motivo de la revocación.» (422 VALIDACION) / PDF de un revocado: «El certificado fue revocado.» (409 CONFLICTO) (P-97, #195)",
      "capa": "API",
-     "http": ""
+     "http": "422 / 409"
     },
     {
      "codigo": "RN-CER-07",
-     "regla": "Estado de la calificación (pantalla Calificaciones): Aprobado, Por vencer, Vencido, Desaprobado, En curso, No iniciado. «Desaprobado» se muestra también cuando la matrícula está en completado, tiene al menos un intento calificado y la mejor nota está por debajo de la mínima; la matrícula no cambia de estado. En Calificaciones y en el Excel se agrega «Puede volver a rendir el {fecha}». «En curso» queda para en_curso y para completado sin intentos (decisión #29). «Requieren acción» = Vencido + Desaprobado + Por vencer. En la etapa 1, sin certificados, Mis cursos no muestra «Por vencer»: una matrícula aprobado se ve «Aprobado» y una vencido, «Vencido» (decisión #168).",
+     "regla": "Estado de la calificación (pantalla Calificaciones): Aprobado, Por vencer, Vencido, Desaprobado, En curso, No iniciado. «Desaprobado» se muestra también cuando la matrícula está en completado, tiene al menos un intento calificado y la mejor nota está por debajo de la mínima; la matrícula no cambia de estado. En Calificaciones y en el Excel se agrega «Puede volver a rendir el {fecha}». «En curso» queda para en_curso y para completado sin intentos (decisión #29). «Requieren acción» = Vencido + Desaprobado + Por vencer. En la etapa 1, sin certificados, Mis cursos no muestra «Por vencer»: una matrícula aprobado se ve «Aprobado» y una vencido, «Vencido» (decisión #168). Con recertificación (P-96, #194): una sola fila por trabajador y curso, sin contar las matrículas cerrado. Si el trabajador tiene certificados del curso manda el más reciente: vigente → «Aprobado», por_vencer → «Por vencer», vencido → «Vencido», aunque exista la matrícula de recertificación; el revocado, según RN-CER-06. Al aprobar la recertificación su certificado pasa a ser el más reciente y la fila vuelve a «Aprobado». Sin certificado, el estado sale de la matrícula abierta. El avance de la recertificación se ve en la vista por trabajador expandida como «Recertificación: {estado} · {avance} %». Mis cursos muestra una tarjeta por curso: si hay matrícula de recertificación usa esa matrícula (avance y «Continuar») con la etiqueta del certificado («Por vencer · vence el dd/mm/aaaa» o «Vencido») hasta aprobarla. «Requieren acción», el indicador «Recertificación» y el cumplimiento (RN-REP-04) usan este estado. Indicadores de Calificaciones (P-107, #205), sobre las filas del alcance y de los filtros: promedio general = promedio de la nota final de las filas con nota, con un decimal («de 20 · N evaluaciones»); aprobación = filas con nota ≥ su matricula.nota_minima ÷ filas con nota, entero; desaprobados = filas «Desaprobado»; recertificación = «Vencido» + «Por vencer»; pendientes = «En curso» + «No iniciado»; distribución en 0.0–10.9, 11.0–13.9, 14.0–16.9 y 17.0–20.0; aprobación por curso y por sede con la misma fórmula (pulsar una barra fija ese filtro y ese gráfico sigue mostrando todos). Vistas: por trabajador (primero quienes tienen alguna fila en «Requieren acción», después por nombre) y detalle plano, 50 por página. Calificaciones es de lectura y exportación: en una fila «Desaprobado», «Ver en Matriculados» abre la pestaña donde se habilita el intento extra (#160). El supervisor ve solo su sede y no exporta (P-107, #205).",
      "mensaje": "",
      "capa": "API",
      "http": ""
     },
     {
      "codigo": "RN-CER-08",
-     "regla": "El Excel de calificaciones trae una fila por trabajador y curso con: DNI, trabajador, cargo, sede, curso, obligatorio, avance %, nota final, intentos, estado, fecha de evaluación, vence, días para vencer y certificado. Siempre exporta todo; la exportación filtrada es aparte (CSV).",
+     "regla": "El Excel de calificaciones trae una fila por trabajador y curso con: DNI, trabajador, cargo, sede, curso, obligatorio, avance %, nota final, intentos, estado, fecha de evaluación, vence, días para vencer y certificado. Siempre exporta todo; la exportación filtrada es aparte (CSV). Avance, nota final, intentos y fecha de evaluación salen de la matrícula que obtuvo el certificado que manda en la fila (RN-CER-07); vence, días para vencer y certificado salen del certificado (P-96, #194). La columna Estado lleva «Desaprobado · Puede volver a rendir el dd/mm/aaaa» cuando aplica; un certificado revocado muestra «Vencido» en Estado y «Revocado» en Certificado, en lugar del código (P-128, #231). En el Excel la nota va en rojo cuando está por debajo de la nota mínima de la fila. El CSV filtrado lleva las mismas columnas y el mismo orden, separador «;», UTF-8 con BOM y fechas dd/mm/aaaa (P-107, #205). Archivos: calificaciones-<empresa>-<aaaa-mm-dd>.xlsx y calificaciones-filtradas-<empresa>-<aaaa-mm-dd>.csv (P-128, #231).",
      "mensaje": "",
      "capa": "API+JOB",
      "http": ""
     },
     {
      "codigo": "RN-CER-09",
-     "regla": "Exportaciones de más de 5,000 filas se generan en cola y se avisan por correo con enlace que vence en 24 horas.",
-     "mensaje": "",
-     "capa": "JOB",
-     "http": ""
+     "regla": "Exportaciones de más de 5,000 filas se generan en cola y se avisan por correo con enlace que vence en 24 horas. POST /calificaciones/exportaciones responde 202 y la pantalla espera el archivo con GET /exportaciones/{id}; con más de 5,000 filas muestra «Te enviaremos el archivo por correo» (P-107, #205). Solo quien pidió la exportación la ve; las demás personas reciben 404 NO_ENCONTRADO. Toda exportación vence a las 24 horas y cada descarga usa una URL firmada de 15 minutos. El correo tiene el asunto «Tu exportación de calificaciones está lista», dice cuántas calificaciones trae y que el enlace vence en 24 horas, y lleva a /exportaciones/{id} del portal, que pide sesión (P-128, #231). Para AA y SA la exportación es siempre de una empresa (P-99, #197).",
+     "mensaje": "Exportación vencida: 410 ENLACE_VENCIDO «El archivo de la exportación venció. Vuelve a exportar.» (P-128, #231) / AA o SA sin empresa_id: 422 «Elige la empresa.» (P-99, #197)",
+     "capa": "API+JOB",
+     "http": "410 / 422"
     }
    ]
   },
@@ -6065,21 +6168,21 @@
    "reglas": [
     {
      "codigo": "RN-ENC-01",
-     "regla": "Toda pregunta de encuesta tiene texto (10–200 caracteres), tipo de respuesta (estrellas, caritas o NPS 0–10) y una categoría de evaluación obligatoria.",
+     "regla": "Toda pregunta de encuesta tiene texto (10–200 caracteres), tipo de respuesta (estrellas, caritas o NPS 0–10) y una categoría de evaluación obligatoria. Toda empresa tiene una encuesta desde su creación (también las que llegan de Emifast o por lead): las 5 categorías semilla, 5 preguntas sugeridas, una por categoría (4 con estrellas y «¿Recomendarías este curso a un compañero?» con NPS), disparador al_aprobar_examen, canal correo, recordatorio a los 3 días y vigencia de 15 días; queda inactiva hasta que el admin la revise y la active (P-115, #214).",
      "mensaje": "Mensaje: «Elige la categoría de evaluación de la pregunta.»",
      "capa": "API+UI",
      "http": "422"
     },
     {
      "codigo": "RN-ENC-02",
-     "regla": "Categorías: 2–50 caracteres, únicas por empresa. No se puede eliminar una categoría con preguntas asignadas.",
+     "regla": "Categorías: 2–50 caracteres, únicas por empresa. No se puede eliminar una categoría con preguntas asignadas. Tampoco una usada por una pregunta de cualquier versión de la encuesta (P-115, #214).",
      "mensaje": "",
      "capa": "API",
      "http": "409"
     },
     {
      "codigo": "RN-ENC-03",
-     "regla": "Una encuesta tiene de 1 a 10 preguntas; se recomienda máximo 6 (la UI avisa a partir de 7). El comentario libre final siempre se incluye.",
+     "regla": "Una encuesta tiene de 1 a 10 preguntas; se recomienda máximo 6 (la UI avisa a partir de 7). El comentario libre final siempre se incluye. Si la encuesta actual ya tiene respuestas, PUT /encuestas/actual no la modifica: crea una encuesta nueva (activa = true) y deja la anterior con activa = false, con sus preguntas y respuestas intactas; sin respuestas se edita en el lugar. Los envíos ya creados se responden con la encuesta con la que se crearon (P-115, #214).",
      "mensaje": "",
      "capa": "API+UI",
      "http": "422"
@@ -6093,14 +6196,14 @@
     },
     {
      "codigo": "RN-ENC-05",
-     "regla": "Se envía una sola vez por trabajador y curso: el primer disparador que ocurra crea el envío; los siguientes se ignoran.",
+     "regla": "Se envía una sola vez por trabajador y curso: el primer disparador que ocurra crea el envío; los siguientes se ignoran. Una encuesta inactiva no crea envíos (P-115, #214). El trabajador también responde dentro de la plataforma (GET /me/encuestas/pendientes y GET · POST /me/encuestas/{envio_id}, canal_respuesta = plataforma), desde «Responder encuesta del curso (1 min)» al aprobar (#156) y desde el aviso de Mis certificados, mientras el envío esté pendiente. Si responde antes de que salga el correo o el WhatsApp, ya no se envía, ni el recordatorio (P-114, #213).",
      "mensaje": "Índice único (encuesta_id, usuario_id, curso_id).",
      "capa": "BD",
      "http": ""
     },
     {
      "codigo": "RN-ENC-06",
-     "regla": "El enlace es personal (token aleatorio de 256 bits), no pide contraseña, vence a los 15 días y sirve para una sola respuesta.",
+     "regla": "El enlace es personal (token aleatorio de 256 bits), no pide contraseña, vence a los 15 días y sirve para una sola respuesta. Se guarda el SHA-256 del token (envio_encuesta.token_hash), igual que en RN-SEG-13; el token solo viaja en el enlace y un enlace perdido no se reconstruye: el trabajador responde dentro de la plataforma, con las mismas validaciones (P-114, #213).",
      "mensaje": "Pantalla: «Esta encuesta ya fue respondida» / «Este enlace venció».",
      "capa": "API",
      "http": "410"
@@ -6121,7 +6224,7 @@
     },
     {
      "codigo": "RN-ENC-09",
-     "regla": "Promedio por categoría: se normaliza cada respuesta a escala 0–1 (estrellas/5, caritas/3, NPS/10), se promedia por categoría y se muestra sobre 5.",
+     "regla": "Promedio por categoría: se normaliza cada respuesta a escala 0–1 (estrellas/5, caritas/3, NPS/10), se promedia por categoría y se muestra sobre 5. GET /encuestas/resultados agrega todas las versiones de la encuesta de la empresa: el promedio por categoría usa la categoría de cada pregunta y el NPS, todas las preguntas NPS; el filtro por periodo usa respondido_en (P-115, #214).",
      "mensaje": "",
      "capa": "API",
      "http": ""
@@ -6135,7 +6238,7 @@
     },
     {
      "codigo": "RN-ENC-11",
-     "regla": "Las respuestas son privadas: las ven el admin de la empresa y NOVIT; nunca otros trabajadores. Los comentarios se muestran con nombre corto (Nombre + inicial).",
+     "regla": "Las respuestas son privadas: las ven el admin de la empresa y NOVIT; nunca otros trabajadores. Los comentarios se muestran con nombre corto (Nombre + inicial). «Enviar por WhatsApp» del dashboard abre https://wa.me/?text=… desde el WhatsApp del propio admin, sin la API de Meta ni costo para la plataforma; el texto lleva solo indicadores agregados del periodo (NPS, satisfacción sobre 5 y tasa de respuesta) con el nombre de la empresa, sin comentarios, nombres ni enlace público, y termina con «Pídeme el informe completo en PDF.». Lo ven quienes tienen encuesta.ver_resultados (P-116, #215).",
      "mensaje": "",
      "capa": "API",
      "http": ""
@@ -6231,42 +6334,42 @@
    "reglas": [
     {
      "codigo": "RN-NOT-01",
-     "regla": "Canal por defecto: WhatsApp si el trabajador aceptó recibirlo; si no, correo; si no tiene ninguno, solo notificación en la app.",
+     "regla": "Canal por defecto: WhatsApp si el trabajador aceptó recibirlo; si no, correo; si no tiene ninguno, solo notificación en la app. El WhatsApp no puede salir si la plantilla no está aprobada o activa, si la integración está desactivada o si no hay celular: entonces sale por correo si la persona tiene un correo válido y, si no, queda solo la notificación en la app; no se crea un envío de WhatsApp (P-105, #203). Un correo marcado como no válido (usuario.correo_invalido_en) pasa al siguiente canal (P-104, #202). En las automatizaciones el canal se decide en cada envío entre las variantes de la plantilla (P-113, #212).",
      "mensaje": "",
      "capa": "JOB",
      "http": ""
     },
     {
      "codigo": "RN-NOT-02",
-     "regla": "No se envían mensajes de 21:00 a 07:00 (hora de Lima), salvo los códigos y enlaces que pide la propia persona en ese momento: 2FA, código de activación, recuperación de PIN o contraseña, verificación de correo y reenvío del enlace de activación. Todo lo demás (recordatorios, automatizaciones, reportes, encuestas) espera a las 07:00 (decisión #32).",
+     "regla": "No se envían mensajes de 21:00 a 07:00 (hora de Lima), salvo los códigos y enlaces que pide la propia persona en ese momento: 2FA, código de activación, recuperación de PIN o contraseña, verificación de correo y reenvío del enlace de activación. Todo lo demás (recordatorios, automatizaciones, reportes, encuestas) espera a las 07:00 (decisión #32). La invitación y su reenvío son el enlace de activación de esa excepción: salen también de noche, igual que el 2FA y la recuperación de contraseña; lo demás (recordatorios, avisos de vencimiento, reportes, exportaciones, encuestas) espera a las 07:00 (P-126, #227).",
      "mensaje": "",
      "capa": "JOB",
      "http": ""
     },
     {
      "codigo": "RN-NOT-03",
-     "regla": "Reintentos ante fallo del proveedor: 3 veces (1, 5 y 30 min). Rebote permanente marca el correo como no válido.",
+     "regla": "Reintentos ante fallo del proveedor: 3 veces (1, 5 y 30 min). Rebote permanente marca el correo como no válido. El rebote permanente llena usuario.correo_invalido_en: mientras tenga valor no se envía ningún correo a esa persona, tampoco el 2FA ni la recuperación; la pantalla Usuarios muestra «Correo no válido» y el campo se limpia cuando cambia el correo (PATCH /usuarios/{id} o PATCH /me) (P-104 #202, P-126 #227). Un WhatsApp que falla en Meta sigue esta regla y queda fallido tras 3 reintentos, sin reenviarse por correo (P-105, #203).",
      "mensaje": "",
      "capa": "JOB",
      "http": ""
     },
     {
      "codigo": "RN-NOT-04",
-     "regla": "WhatsApp solo con plantillas aprobadas por Meta (fuera de la ventana de 24 h de conversación).",
+     "regla": "WhatsApp solo con plantillas aprobadas por Meta (fuera de la ventana de 24 h de conversación). Una plantilla de WhatsApp sin aprobar se registra en la actividad de la integración de WhatsApp para que el superadmin la vea (P-105, #203). Hay una plantilla por clave y canal (P-113, #212).",
      "mensaje": "",
      "capa": "JOB",
      "http": ""
     },
     {
      "codigo": "RN-NOT-05",
-     "regla": "El consentimiento de WhatsApp se registra con fecha y con quién lo registró (usuario.whatsapp_registrado_por). El admin puede declararlo en el alta («El trabajador aceptó recibir WhatsApp») o en la columna «Acepta WhatsApp» del Excel; el trabajador lo confirma o lo retira desde su perfil o respondiendo «BAJA» (decisión #12).",
+     "regla": "El consentimiento de WhatsApp se registra con fecha y con quién lo registró (usuario.whatsapp_registrado_por). El admin puede declararlo en el alta («El trabajador aceptó recibir WhatsApp») o en la columna «Acepta WhatsApp» del Excel; el trabajador lo confirma o lo retira desde su perfil o respondiendo «BAJA» (decisión #12). HU-S04 agrega PATCH /me/preferencias, la respuesta «BAJA» por el webhook de WhatsApp (RN-INT-06) y, en el portal del trabajador, la pantalla mínima «Perfil» › «Notificaciones» con el interruptor «Acepto recibir mensajes por WhatsApp» y el celular sin editar; el resto del perfil llega con HU-T12 (P-106, #204).",
      "mensaje": "",
      "capa": "API",
      "http": ""
     },
     {
      "codigo": "RN-NOT-06",
-     "regla": "Remitentes de correo: no-responder@ del dominio del portal para todo lo que recibe el trabajador (RN-ACT-06) y notificaciones@novitlearning.pe para los avisos a administradores y los avisos internos (decisión #31).",
+     "regla": "Remitentes de correo: no-responder@ del dominio del portal para todo lo que recibe el trabajador (RN-ACT-06) y notificaciones@novitlearning.pe para los avisos a administradores y los avisos internos (decisión #31). El remitente lo decide el mensaje, no los roles de la persona: no-responder@ del dominio del portal (aseguradora.dominio) para los avisos al trabajador, incluido el supervisor cuando recibe sus avisos de trabajador; notificaciones@novitlearning.pe para los avisos a administradores (resumen de vencimientos, reportes, exportaciones) y los internos. La invitación, el 2FA y la recuperación salen desde no-responder@ si la persona solo es trabajador o supervisor, y desde notificaciones@ si tiene un rol de administración (P-126, #227).",
      "mensaje": "",
      "capa": "JOB",
      "http": ""
@@ -6279,28 +6382,28 @@
    "reglas": [
     {
      "codigo": "RN-REP-01",
-     "regla": "El reporte de avance y el informe de encuesta los ven admin_empresa (su empresa), admin_aseguradora (sus empresas) y superadmin. El trabajador no. De las encuestas, el admin_aseguradora ve promedios, NPS e informe, sin comentarios ni respuestas individuales (RN-ENC-11, decisión #58).",
-     "mensaje": "",
+     "regla": "El reporte de avance y el informe de encuesta los ven admin_empresa (su empresa), admin_aseguradora (sus empresas) y superadmin. El trabajador no. De las encuestas, el admin_aseguradora ve promedios, NPS e informe, sin comentarios ni respuestas individuales (RN-ENC-11, decisión #58). El supervisor ve el reporte de avance de su sede (reporte.ver) y su vista imprimible, pero no exporta (P-101, #199). Los endpoints de Tablero, Calificaciones y Reportes aceptan a AA y SA con su alcance y un filtro opcional empresa_id: sin filtro consolidan todas las empresas del alcance, con la empresa en cada fila, y una empresa fuera del alcance responde 404 NO_ENCONTRADO. El Excel, el CSV y el PDF o Excel del reporte son siempre de una empresa: para AA y SA empresa_id es obligatorio. En la etapa 2 las pantallas del portal de administración son del admin_empresa y, con su sede, del supervisor; AA y SA usan la API y sus pantallas llegan con la consola de clientes (HU-S01) (P-99, #197).",
+     "mensaje": "Exportación sin empresa_id (AA y SA): «Elige la empresa.» (422 VALIDACION, P-99 #197)",
      "capa": "API",
-     "http": "403"
+     "http": "403 / 404 / 422"
     },
     {
      "codigo": "RN-REP-02",
-     "regla": "Reporte programado: frecuencia semanal (lunes 08:00) o mensual (día 1, 08:00); 1 a 10 destinatarios válidos.",
-     "mensaje": "",
+     "regla": "Reporte programado: frecuencia semanal (lunes 08:00) o mensual (día 1, 08:00); 1 a 10 destinatarios válidos. Detalle (P-102, #200): en la etapa 2 solo el tipo avance; cada programación tiene un solo canal. Correo: de 1 a 10 correos válidos, de cualquier dominio, en minúscula y sin repetir. WhatsApp: de 1 a 10 celulares +519XXXXXXXX de usuarios activos de la empresa con acepta_whatsapp = true (RN-NOT-05); el archivo sale como documento con una plantilla aprobada por Meta (RN-NOT-04), y mientras la integración de WhatsApp no esté conectada no se programa por WhatsApp. La primera ejecución es el próximo lunes o el próximo día 1, a las 08:00 de Lima, siempre después de ahora; se genera con los datos de ese momento y el periodo de RN-REP-04, y cada corrida queda en ejecucion_reporte. No hay PATCH: para cambiar una programación se elimina y se crea otra. Programan el admin_empresa (su empresa) y el superadmin; la programación es de la empresa y sigue aunque quien la creó se desactive. Una empresa suspendida no ejecuta sus programaciones (RN-ORG-03).",
+     "mensaje": "422 VALIDACION: «Agrega al menos un destinatario.» / «Puedes agregar hasta 10 destinatarios.» / «{valor} no es un correo válido.» / «{celular} no aceptó recibir WhatsApp de la plataforma.» / «Por ahora solo se programa el reporte de avance.» · 409 CONFLICTO: «WhatsApp no está activo en la plataforma.» (P-102, #200)",
      "capa": "API",
-     "http": "422"
+     "http": "422 / 409"
     },
     {
      "codigo": "RN-REP-03",
-     "regla": "Los PDF llevan la marca de la aseguradora y «Plataforma operada por NOVIT Learning».",
+     "regla": "Los PDF llevan la marca de la aseguradora y «Plataforma operada por NOVIT Learning». El reporte de avance mantiene la nota de cumplimiento de la Ley 29783 del formato, la marca FeSeguros y «Plataforma operada por NOVIT Learning», con el RUC de la empresa (P-100, #198). «⬇ PDF», en Reportes y en el Tablero, abre la vista imprimible /admin/reportes/avance/imprimir con los datos de GET /reportes/avance, que se guarda con Imprimir → Guardar como PDF. POST /reportes/avance/pdf genera en el servidor, con el mismo diseño, el PDF que usan los envíos programados y la API (exportacion reporte_avance_pdf), y POST /reportes/avance/excel el Excel con las hojas «Indicadores» y «Trabajadores» (exportacion reporte_avance_xlsx); los dos responden 202 y el enlace vence a las 24 horas (P-101, #199).",
      "mensaje": "",
-     "capa": "JOB",
+     "capa": "UI+JOB",
      "http": ""
     },
     {
      "codigo": "RN-REP-04",
-     "regla": "Indicadores de cumplimiento: una sola función que usan el tablero (GET /tablero), el reporte de avance, la consola de clientes y el retorno a Emifast (RN-INT-13). Universo: cursos obligatorios asignados a usuarios activos, sin contar matrículas cerradas. Se cuenta una vez por trabajador y curso obligatorio, no por matrícula: cumple mientras tenga un certificado vigente o por vencer de ese curso, aunque ya exista la matrícula de recertificación (decisiones #25 y #30). Cumplimiento % = trabajador–curso obligatorio que cumplen ÷ trabajador–curso obligatorio asignados × 100, redondeado a entero. Trabajador al día: ningún curso obligatorio en Vencido o Desaprobado y ninguno con fecha_limite pasada sin aprobar. Vencidos y por vencer: conteo de certificados en esos estados (RN-CER-04). Avance por sede: el mismo cumplimiento agrupado por usuario.sede_id. Cursos críticos: los 5 cursos obligatorios con menor cumplimiento; ante empate, primero los de alto_riesgo (decisión #30).",
+     "regla": "Indicadores de cumplimiento: una sola función que usan el tablero (GET /tablero), el reporte de avance, la consola de clientes y el retorno a Emifast (RN-INT-13). Universo: cursos obligatorios asignados a usuarios activos, sin contar matrículas cerradas. Se cuenta una vez por trabajador y curso obligatorio, no por matrícula: cumple mientras tenga un certificado vigente o por vencer de ese curso, aunque ya exista la matrícula de recertificación (decisiones #25 y #30). Cumplimiento % = trabajador–curso obligatorio que cumplen ÷ trabajador–curso obligatorio asignados × 100, redondeado a entero. Trabajador al día: ningún curso obligatorio en Vencido o Desaprobado y ninguno con fecha_limite pasada sin aprobar. Vencidos y por vencer: conteo de certificados en esos estados (RN-CER-04). Avance por sede: el mismo cumplimiento agrupado por usuario.sede_id. Cursos críticos: los 5 cursos obligatorios con menor cumplimiento; ante empate, primero los de alto_riesgo (decisión #30). Usuarios activos (P-127, #228): cuentan todos los que no están dados de baja (pre_matriculado, invitado, activo y bloqueado); no cuentan los inactivo ni los eliminados, y el «de N activos» del Tablero se refiere a ellos. El certificado revocado no cumple (RN-CER-06, P-97 #195). Reporte de avance (P-100, #198): la fecha de corte es el momento en que se genera, en hora de Lima; el periodo va del primer día del mes a la fecha de corte (en un envío programado, los 7 días anteriores o el mes anterior); los indicadores son una foto a la fecha de corte y solo las horas dependen del periodo. Trae cumplimiento general (sin «vs mes anterior»: no se guarda historia), trabajadores al día «X de N» (N = trabajadores activos con al menos un curso obligatorio), con cursos vencidos (algún obligatorio en «Vencido»), certificados por vencer, horas de capacitación (suma de curso.duracion_min de las matrículas aprobadas en el periodo, en horas con un decimal, y por trabajador = horas ÷ trabajadores activos), nota promedio (el promedio general de Calificaciones, RN-CER-07), cursos activos (con al menos una matrícula no cerrada en la empresa, con «N obligatorios») y certificados vigentes (vigente + por_vencer); cumplimiento por área y ranking de sedes con esta fórmula agrupada por usuario.area_id y usuario.sede_id, cada fila con trabajadores, vencidos y nota promedio, las sedes de mayor a menor; los 5 cursos críticos con inscritos (trabajadores asignados), completado (su cumplimiento) y nota promedio, y el detalle por trabajador (en el PDF los 10 de menor cumplimiento con «Muestra de 10 de N trabajadores. El detalle completo va en el Excel.»; en el Excel todos) con trabajador, cargo, sede, avance («cumplidos/asignados · %»), por vencer, nota promedio y estado: «Al día», «Vencido» (algún obligatorio en «Vencido») o «Atrasado» (los demás). El Tablero muestra solo estos indicadores, sin los extras del prototipo (DF §5.1).",
      "mensaje": "",
      "capa": "API",
      "http": ""
@@ -6368,7 +6471,7 @@
     },
     {
      "codigo": "RN-ACT-03",
-     "regla": "Búsqueda por documento: el paso 1 tiene un selector de tipo de documento (DNI por defecto, CE o pasaporte) con las validaciones de RN-USR-01 (decisión #39). Se busca solo dentro de la planilla vigente de la empresa del enlace y entre los aprobados por solicitud de esa empresa (decisión #36). Antes de verificar se muestra únicamente el primer nombre y las iniciales («JUAN A. Q. M.»). Respuestas con tiempo constante. Máximo 10 búsquedas cada 10 minutos por IP y dispositivo. Si el documento ya está activo se indica que ingrese con documento + PIN; si fue aprobado por solicitud, la búsqueda responde aprobado_por_solicitud y se le ofrece «Reenviar enlace a mi correo» (POST /public/activacion/{codigo}/reenviar-enlace): responde siempre 202 en tiempo constante, envía un enlace nuevo de 7 días al correo verificado de la solicitud, anula el anterior y el cuarto reenvío en una hora se rechaza (decisiones #36 y #111); si no está en la planilla, se ofrece pedir acceso.",
+     "regla": "Búsqueda por documento: el paso 1 tiene un selector de tipo de documento (DNI por defecto, CE o pasaporte) con las validaciones de RN-USR-01 (decisión #39). Se busca solo dentro de la planilla vigente de la empresa del enlace y entre los aprobados por solicitud de esa empresa (decisión #36). Antes de verificar se muestra únicamente el primer nombre y las iniciales («JUAN A. Q. M.»). Respuestas con tiempo constante. Máximo 10 búsquedas cada 10 minutos por IP y dispositivo. Si el documento ya está activo se indica que ingrese con documento + PIN; si fue aprobado por solicitud, la búsqueda responde aprobado_por_solicitud y se le ofrece «Reenviar enlace a mi correo» (POST /public/activacion/{codigo}/reenviar-enlace): responde siempre 202 en tiempo constante, envía un enlace nuevo de 7 días al correo verificado de la solicitud, anula el anterior y el cuarto reenvío en una hora se rechaza (decisiones #36 y #111); si no está en la planilla, se ofrece pedir acceso. desafio_id es el activacion.id del trabajador encontrado (o del aprobado por solicitud); con no_en_planilla la búsqueda no lo devuelve (P-124, #224).",
      "mensaje": "Exceso → «Demasiados intentos. Espera unos minutos.» Reenvío de enlace: «Si tus datos son correctos, te enviamos el enlace a tu correo. Revisa también Spam.»; el cuarto en una hora → LIMITE «Ya pediste 3 enlaces. Espera una hora.» (decisión #111)",
      "capa": "API",
      "http": "429"
@@ -6382,56 +6485,56 @@
     },
     {
      "codigo": "RN-ACT-05",
-     "regla": "Correo propio: formato válido (texto@dominio.ext), se guarda en minúsculas. Un mismo correo puede estar como máximo en 2 cuentas de toda la plataforma, contando las cuentas con contraseña y las autoactivadas con PIN (decisión #117); al intentar la tercera se rechaza y se avisa al admin de la empresa (evita que un supervisor active a toda la cuadrilla con su correo). El conteo lo hace la API: el índice de usuario.email solo cubre las cuentas con contraseña y no cambia (decisión #117). El límite se mantiene si la cuenta autoactivada recibe después el rol supervisor o admin_empresa (decisión #110). Las cuentas que ingresan con correo y contraseña llevan además correo único dentro de su empresa (RN-USR-03, decisiones #5 y #116). El alta de una cuenta con contraseña (POST /usuarios, importación, POST /empresas y Emifast) con un correo que ya está en 2 cuentas también se rechaza con CORREO_LIMITE (decisión #117). Si el trabajador no tiene correo, la pantalla le sugiere crear uno gratis o pedir el modo charla.",
+     "regla": "Correo propio: formato válido (texto@dominio.ext), se guarda en minúsculas. Un mismo correo puede estar como máximo en 2 cuentas de toda la plataforma, contando las cuentas con contraseña y las autoactivadas con PIN (decisión #117); al intentar la tercera se rechaza y se avisa al admin de la empresa (evita que un supervisor active a toda la cuadrilla con su correo). El conteo lo hace la API: el índice de usuario.email solo cubre las cuentas con contraseña y no cambia (decisión #117). El límite se mantiene si la cuenta autoactivada recibe después el rol supervisor o admin_empresa (decisión #110). Las cuentas que ingresan con correo y contraseña llevan además correo único dentro de su empresa (RN-USR-03, decisiones #5 y #116). El alta de una cuenta con contraseña (POST /usuarios, importación, POST /empresas y Emifast) con un correo que ya está en 2 cuentas también se rechaza con CORREO_LIMITE (decisión #117). Si el trabajador no tiene correo, la pantalla le sugiere crear uno gratis o pedir el modo charla. En la solicitud de acceso el límite se revisa al pedir el código y otra vez al aprobar: si al aprobar el correo ya está en 2 cuentas, la aprobación responde 409 CORREO_LIMITE y la solicitud sigue pendiente (P-124, #224).",
      "mensaje": "Mensaje: «Este correo ya activó 2 cuentas. Usa tu propio correo o pide a tu supervisor el modo charla.» → CORREO_LIMITE / En el alta de una cuenta con contraseña: «Este correo ya está en 2 cuentas. Usa otro correo.» → CORREO_LIMITE (decisión #117)",
      "capa": "API",
      "http": "409"
     },
     {
      "codigo": "RN-ACT-06",
-     "regla": "Código de verificación: 6 dígitos enviado por correo (proveedor de correo, ver «Modelo de datos» §1), desde no-responder@ del dominio del portal, con SPF, DKIM y DMARC configurados para no caer en spam. No se usa WhatsApp ni SMS en la activación por costo. Vence a los 10 minutos; solo vale el último; 3 intentos por código; máximo 3 reenvíos por hora por DNI. La pantalla recuerda revisar Spam o Correo no deseado.",
+     "regla": "Código de verificación: 6 dígitos enviado por correo (proveedor de correo, ver «Modelo de datos» §1), desde no-responder@ del dominio del portal, con SPF, DKIM y DMARC configurados para no caer en spam. No se usa WhatsApp ni SMS en la activación por costo. Vence a los 10 minutos; solo vale el último; 3 intentos por código; máximo 3 reenvíos por hora por DNI. La pantalla recuerda revisar Spam o Correo no deseado. Las mismas reglas valen para el código de «Olvidé mi PIN» (P-123, #222) y para el que verifica el correo de la solicitud de acceso (P-124, #224).",
      "mensaje": "Mensaje: «Código incorrecto. Revisa tu correo (también Spam).» / «Ya pediste 3 códigos. Espera una hora.»",
      "capa": "API",
      "http": "401 / 429"
     },
     {
      "codigo": "RN-ACT-07",
-     "regla": "PIN: 6 dígitos; no todos iguales; no secuencias (123456, 654321); no puede contener 4 dígitos seguidos del DNI; se guarda con argon2id. Login con DNI + PIN; 5 fallos bloquean 15 minutos (RN-SEG-03). «Olvidé mi PIN» envía un código al correo verificado y permite crear uno nuevo.",
-     "mensaje": "Mensaje: «Ese PIN es muy fácil de adivinar. Elige otro.»",
+     "regla": "PIN: 6 dígitos; no todos iguales; no secuencias (123456, 654321); no puede contener 4 dígitos seguidos del DNI; se guarda con argon2id. Login con DNI + PIN; 5 fallos bloquean 15 minutos (RN-SEG-03). «Olvidé mi PIN» envía un código al correo verificado y permite crear uno nuevo. «Olvidé mi PIN» (P-123, #222): POST /auth/pin/recuperar con tipo y número de documento responde siempre 202, en tiempo constante, exista o no la cuenta; el código de 6 dígitos sale solo por correo, con las reglas de RN-ACT-06. POST /auth/pin/restablecer valida el PIN nuevo con esta regla, desbloquea la cuenta si estaba bloqueada por RN-SEG-03 y cierra las demás sesiones (como RN-SEG-14). Nunca por WhatsApp.",
+     "mensaje": "Mensaje: «Ese PIN es muy fácil de adivinar. Elige otro.» / «Si tus datos son correctos, te enviamos un código a tu correo. Revisa también Spam.» (202) / «Ya pediste 3 códigos. Espera una hora.» (429 LIMITE) (P-123, #222)",
+     "capa": "API",
+     "http": "422 / 429"
+    },
+    {
+     "codigo": "RN-ACT-08",
+     "regla": "Al crear el PIN la cuenta pasa a «activo», se guardan correo y correo_verificado_en, el canal de origen (parámetro o= del enlace: qr_constancia, enlace_empresa, afiche) y la aceptación de la política de privacidad (Ley 29733). El trabajador entra directo a su primer curso. Queda auditado. La aceptación se guarda en usuario.privacidad_aceptada_en y usuario.privacidad_version; el texto lo entrega NOVIT y, mientras tanto, se usa uno marcado «[BORRADOR]» que no puede publicarse en producción. Canal de origen: o=qr_constancia, enlace_empresa o afiche; sin o= o con otro valor, directo; aprobado por solicitud, solicitud (decisión #111). El primer curso es la matrícula del curso base de la aseguradora (decisión #16) si no está aprobada; si lo está, la matrícula abierta con la fecha_limite más próxima (las que no tienen fecha, al final); si no hay ninguna, Inicio (P-123, #222).",
+     "mensaje": "acepta_privacidad = false: «Debes aceptar la política de privacidad para continuar.» (422 VALIDACION, P-123 #222)",
      "capa": "API",
      "http": "422"
     },
     {
-     "codigo": "RN-ACT-08",
-     "regla": "Al crear el PIN la cuenta pasa a «activo», se guardan correo y correo_verificado_en, el canal de origen (parámetro o= del enlace: qr_constancia, enlace_empresa, afiche) y la aceptación de la política de privacidad (Ley 29733). El trabajador entra directo a su primer curso. Queda auditado.",
-     "mensaje": "",
-     "capa": "API",
-     "http": ""
-    },
-    {
      "codigo": "RN-ACT-09",
-     "regla": "Solicitud de acceso: si el documento no está en la planilla, el trabajador envía tipo y número de documento (decisión #39), nombres, apellidos, cargo, sede (decisión #58) y correo (verificado con código, RN-ACT-06). Solo una solicitud pendiente por empresa y documento. El admin de la empresa recibe un correo con enlace para aprobar o rechazar. Recordatorio a las 48 h; vence a los 7 días.",
-     "mensaje": "Duplicada → «Ya tienes una solicitud en revisión.»",
+     "regla": "Solicitud de acceso: si el documento no está en la planilla, el trabajador envía tipo y número de documento (decisión #39), nombres, apellidos, cargo, sede (decisión #58) y correo (verificado con código, RN-ACT-06). Solo una solicitud pendiente por empresa y documento. El admin de la empresa recibe un correo con enlace para aprobar o rechazar. Recordatorio a las 48 h; vence a los 7 días. El correo se verifica con POST /public/activacion/{codigo}/solicitudes/correo, que envía el código (RN-ACT-06) y devuelve verificacion_id; POST /public/activacion/{codigo}/solicitudes valida el código y crea la solicitud en la misma llamada. La verificación se guarda en verificacion_correo y se borra a los 7 días (P-124, #224).",
+     "mensaje": "Duplicada → «Ya tienes una solicitud en revisión.» / Código incorrecto: 401 «Código incorrecto. Revisa tu correo (también Spam).» (P-124, #224)",
      "capa": "API+JOB",
-     "http": "409"
+     "http": "409 / 401"
     },
     {
      "codigo": "RN-ACT-10",
-     "regla": "Aprobar o rechazar una solicitud: admin_empresa, o el supervisor de esa sede si el admin le habilitó activacion.aprobar (usuario_rol.aprueba_activacion, por supervisor y con registro en auditoría, decisión #58). Al aprobar se crea el usuario «pre_matriculado» (origen solicitud) con el correo ya verificado, se matricula en el curso base y la solicitud queda con inclusion_sctr = pendiente. También se crea la fila de activacion con canal_origen = solicitud y paso = pin. El correo de aprobación lleva un enlace personal de un solo uso que vence en 7 días, guardado en token_acceso con el tipo solicitud_aprobada (RN-SEG-13); GET /public/activacion/enlace/{token} lo valida y lleva directo a crear el PIN; al crearlo la cuenta pasa a «activo» (RN-ACT-08) (decisiones #36 y #111). Al rechazar se avisa al trabajador; el motivo es opcional.",
+     "regla": "Aprobar o rechazar una solicitud: admin_empresa, o el supervisor de esa sede si el admin le habilitó activacion.aprobar (usuario_rol.aprueba_activacion, por supervisor y con registro en auditoría, decisión #58). Al aprobar se crea el usuario «pre_matriculado» (origen solicitud) con el correo ya verificado, se matricula en el curso base y la solicitud queda con inclusion_sctr = pendiente. También se crea la fila de activacion con canal_origen = solicitud y paso = pin. El correo de aprobación lleva un enlace personal de un solo uso que vence en 7 días, guardado en token_acceso con el tipo solicitud_aprobada (RN-SEG-13); GET /public/activacion/enlace/{token} lo valida y lleva directo a crear el PIN; al crearlo la cuenta pasa a «activo» (RN-ACT-08) (decisiones #36 y #111). Al rechazar se avisa al trabajador; el motivo es opcional. Si al aprobar el correo ya está en 2 cuentas responde 409 CORREO_LIMITE y la solicitud sigue pendiente (RN-ACT-05, P-124 #224).",
      "mensaje": "Enlace vencido, usado o anulado → ENLACE_VENCIDO «Este enlace venció. Pide uno nuevo desde el QR de tu empresa.» (decisión #111)",
      "capa": "API",
-     "http": "403 / 410"
+     "http": "403 / 409 / 410"
     },
     {
      "codigo": "RN-ACT-11",
-     "regla": "Inclusión SCTR: la aseguradora ve las inclusiones pendientes y las envía a Emifast para cotizar. Cuando Emifast envía una planilla que contiene ese DNI, la solicitud se concilia sola (incluido). Mientras no esté incluido, el trabajador no cuenta en el % de activación.",
+     "regla": "Inclusión SCTR: la aseguradora ve las inclusiones pendientes y las envía a Emifast para cotizar. Cuando Emifast envía una planilla que contiene ese DNI, la solicitud se concilia sola (incluido). Mientras no esté incluido, el trabajador no cuenta en el % de activación. Mientras no haya API de Emifast, «Enviar a Emifast para cotizar inclusión» genera un Excel con las inclusiones seleccionadas (RUC, póliza, tipo y número de documento, nombres, apellidos, cargo, sede y fecha de aprobación) para que la aseguradora lo envíe a Emifast por su canal habitual, y las marca enviada_emifast con la fecha y quién las envió en la auditoría; con la documentación de Emifast, la misma acción llamará a su interfaz. La conciliación funciona desde ya: al llegar el documento en una planilla de esa empresa (pendiente, enviada_emifast o descartado) pasa a incluido. El admin_aseguradora o el superadmin descartan una inclusión con motivo (POST /aseguradora/inclusiones/{id}/descartar); también pasa a descartado sola si el usuario se da de baja (RN-USR-06). Una descartada no vuelve a pendiente. Estados en 08 (P-120, #219).",
      "mensaje": "",
      "capa": "API+JOB",
      "http": ""
     },
     {
      "codigo": "RN-ACT-12",
-     "regla": "Modo charla: supervisor o admin_empresa crea una charla (curso, sede, fecha, duración 5–240 min) y registra asistentes por documento (DNI, CE o pasaporte, decisión #39) de la planilla; un documento fuera de planilla se rechaza. Al cerrar la charla, la asistencia queda en el registro de capacitaciones. No emite certificado: el certificado exige aprobar la evaluación.",
+     "regla": "Modo charla: supervisor o admin_empresa crea una charla (curso, sede, fecha, duración 5–240 min) y registra asistentes por documento (DNI, CE o pasaporte, decisión #39) de la planilla; un documento fuera de planilla se rechaza. Al cerrar la charla, la asistencia queda en el registro de capacitaciones. No emite certificado: el certificado exige aprobar la evaluación. La charla registra, según la decisión #40: tipo (induccion, capacitacion, entrenamiento o simulacro, como en la RM 050-2013-TR), tema (hasta 200 caracteres), capacitador (nombre, hasta 120) y las horas, que salen de duracion_min; el responsable es responsable_id. «Imprimir lista de asistencia» genera la hoja con los datos de la charla y los asistentes, lista para firmar. Al cerrarla, el responsable puede adjuntar la lista firmada escaneada (PDF o foto JPG o PNG, hasta 10 MB) con POST /charlas/{id}/lista-firmada; se guarda en el almacenamiento privado, se descarga desde la charla y desde el reporte de cumplimiento, y no es obligatoria para cerrar (P-119, #218).",
      "mensaje": "Mensaje: «No está en tu planilla SCTR. Pídele que solicite acceso desde el QR.»",
      "capa": "API",
      "http": "422"
@@ -6445,7 +6548,7 @@
     },
     {
      "codigo": "RN-ACT-14",
-     "regla": "Sello «Capacitación SST al día»: se otorga al llegar al 80 %. Se pierde si pasa 7 días seguidos por debajo del 80 %. El reporte de cumplimiento (registro de capacitaciones de la Ley 29783) se descarga siempre; el sello solo aparece si está otorgado. El reporte aclara que es un reconocimiento de la aseguradora, no una certificación de SUNAFIL.",
+     "regla": "Sello «Capacitación SST al día»: se otorga al llegar al 80 %. Se pierde si pasa 7 días seguidos por debajo del 80 %. El reporte de cumplimiento (registro de capacitaciones de la Ley 29783) se descarga siempre; el sello solo aparece si está otorgado. El reporte aclara que es un reconocimiento de la aseguradora, no una certificación de SUNAFIL. El reporte de cumplimiento trae cada charla con tipo, tema, fecha, horas, capacitador, responsable y asistentes con su documento, y marca «Sin lista firmada» las charlas sin lista firmada (P-119, #218).",
      "mensaje": "",
      "capa": "API+JOB",
      "http": ""
@@ -6459,7 +6562,7 @@
     },
     {
      "codigo": "RN-ACT-16",
-     "regla": "Kit de arranque: al emitirse la póliza el admin de la empresa recibe por correo el mensaje para compartir con su equipo (puede reenviarlo desde su propio WhatsApp sin costo para la plataforma) con el enlace corto, el afiche A4 con QR y un enlace a su panel. Es el único contacto que se necesita para arrancar. Ninguna notificación automática de la activación sale por WhatsApp.",
+     "regla": "Kit de arranque: al emitirse la póliza el admin de la empresa recibe por correo el mensaje para compartir con su equipo (puede reenviarlo desde su propio WhatsApp sin costo para la plataforma) con el enlace corto, el afiche A4 con QR y un enlace a su panel. Es el único contacto que se necesita para arrancar. Ninguna notificación automática de la activación sale por WhatsApp. Con Emifast el Kit se envía por correo al admin de la empresa al crear la primera póliza de la empresa (se crea el enlace) y al renovar después de un hueco (el enlace vuelve a activar cuentas); en una renovación continua no se reenvía, porque el enlace y el QR no cambian (decisión #35). Si la empresa aún no tiene admin, se envía cuando el admin acepte su invitación (P-122, #221).",
      "mensaje": "",
      "capa": "JOB",
      "http": ""
@@ -6479,7 +6582,7 @@
     },
     {
      "codigo": "RN-INT-02",
-     "regla": "Los secretos se guardan cifrados. En Emifast, «Rotar» genera uno nuevo y el anterior deja de funcionar a las 24 horas. En correo y WhatsApp, cuyas claves emite el proveedor, «Rotar» pide la clave nueva, la prueba y reemplaza la anterior en el momento. Todo queda auditado (decisión #105).",
+     "regla": "Los secretos se guardan cifrados. En Emifast, «Rotar» genera uno nuevo y el anterior deja de funcionar a las 24 horas. En correo y WhatsApp, cuyas claves emite el proveedor, «Rotar» pide la clave nueva, la prueba y reemplaza la anterior en el momento. Todo queda auditado (decisión #105). En la etapa 2 la tarjeta de Emifast tiene estado, interruptor, configuración (URL y client_id), el secreto cifrado con «Mostrar» y «Rotar», sus flujos con interruptores (incluido «Leads → cotización SCTR», desactivado, RN-INT-16) y su actividad; «Probar conexión», «Sincronizar ahora», el historial y los indicadores llegan con HU-E01 (etapa 3) y mientras tanto se muestran deshabilitados con «Disponible cuando se conecte la API de Emifast» (P-106, #204).",
      "mensaje": "",
      "capa": "API",
      "http": ""
@@ -6493,7 +6596,7 @@
     },
     {
      "codigo": "RN-INT-04",
-     "regla": "Desactivar una integración detiene sus envíos y sincronizaciones; los mensajes en cola quedan cancelados.",
+     "regla": "Desactivar una integración detiene sus envíos y sincronizaciones; los mensajes en cola quedan cancelados. Sus envíos en_cola pasan a cancelado y no se reintentan ni se reactivan al volver a activarla (P-104, #202).",
      "mensaje": "",
      "capa": "API",
      "http": ""
@@ -6507,23 +6610,23 @@
     },
     {
      "codigo": "RN-INT-06",
-     "regla": "WhatsApp: número verificado en Meta; webhook para estados de entrega y respuestas «BAJA».",
+     "regla": "WhatsApp: número verificado en Meta; webhook para estados de entrega y respuestas «BAJA». Los avisos de los proveedores llegan por GET · POST /webhooks/whatsapp (verificación de Meta y eventos, con X-Hub-Signature-256) y POST /webhooks/correo (rebotes, con la firma del proveedor; en Vercel, Resend), sin sesión y fuera del alcance por empresa. Una firma inválida responde 401 y no cambia nada; un evento repetido no cambia nada (P-106, #204).",
      "mensaje": "",
      "capa": "API",
-     "http": ""
+     "http": "401"
     },
     {
      "codigo": "RN-INT-07",
-     "regla": "Token de seguridad: vigencia del código 5 min, 6 dígitos, 3 intentos, recordar dispositivo 30 días (parámetros editables dentro de esos rangos: 3–10 min, 6–8 dígitos).",
+     "regla": "Token de seguridad: vigencia del código 5 min, 6 dígitos, 3 intentos, recordar dispositivo 30 días (parámetros editables dentro de esos rangos: 3–10 min, 6–8 dígitos). El superadmin edita la vigencia (3 a 10 min) y los dígitos (6 a 8); los 3 intentos y los 30 días del dispositivo recordado quedan fijos y se muestran sin editar. El 2FA del login lee esos valores de integracion.config y un cambio vale para los códigos nuevos (RN-SEG-05, P-106 #204).",
      "mensaje": "",
      "capa": "API",
      "http": "422"
     },
     {
      "codigo": "RN-INT-10",
-     "regla": "Emifast → Learning: empresas con póliza SCTR vigente de la aseguradora; crea o actualiza la empresa (clave: RUC).",
+     "regla": "Emifast → Learning: empresas con póliza SCTR vigente de la aseguradora; crea o actualiza la empresa (clave: RUC). Empresa nueva: se crea con su admin inicial invitado (RN-ORG-08); si el admin no trae correo o su correo da CORREO_LIMITE, la empresa se crea igual, sin admin, la respuesta lo dice ({\"empresa_id\", \"creada\": true, \"admin\": {\"codigo\": \"CORREO_LIMITE\", \"mensaje\": \"…\"}}) y se avisa por correo al admin_aseguradora y a NOVIT (como RN-USR-09). Empresa existente: se actualizan razón social, rubro, sedes nuevas y póliza; admin se ignora si la empresa ya tiene un admin_empresa activo o invitado, y si no tiene ninguno se crea como en una empresa nueva. Emifast nunca cambia ni quita un admin ni reactiva una empresa suspendida o dada de baja (RN-ORG-03) (P-122, #221).",
      "mensaje": "",
-     "capa": "JOB",
+     "capa": "API+JOB",
      "http": ""
     },
     {
@@ -6542,7 +6645,7 @@
     },
     {
      "codigo": "RN-INT-13",
-     "regla": "Learning → Emifast: certificados emitidos (código, nota, fecha, vence) y % de cumplimiento SST por empresa (calculado según RN-REP-04, decisión #30), diario 23:59.",
+     "regla": "Learning → Emifast: certificados emitidos (código, nota, fecha, vence) y % de cumplimiento SST por empresa (calculado según RN-REP-04, decisión #30), diario 23:59. Lo enviado se marca en certificado.emifast_enviado_en: un certificado es «retorno pendiente» si es de una empresa con origen emifast y ese campo es nulo. El envío de las 23:59 lo llena solo cuando Emifast responde 2xx; si no, sigue pendiente, lo reintentan la tarea cada 6 horas o «Sincronizar ahora» y se registra en sincronizacion_error (entidad certificado). El cumplimiento se envía siempre completo, una vez por día y empresa. Webhooks salientes: integracion.config de Emifast guarda webhook_url; eventos lote.procesado, certificados.emitidos y cumplimiento.actualizado, con X-Firma (el secreto HMAC de la entrada, RN-INT-17, rotado con RN-INT-02) e Idempotency-Key. Sin webhook_url los retornos quedan pendientes y la tarjeta de Emifast muestra «Sin URL de retorno» (P-121, #220).",
      "mensaje": "",
      "capa": "JOB",
      "http": ""
@@ -6556,7 +6659,7 @@
     },
     {
      "codigo": "RN-INT-15",
-     "regla": "Registros inválidos (p. ej. DNI con letras) no detienen la sincronización: se guardan en sincronizacion_error y la integración pasa a «requiere_revision».",
+     "regla": "Registros inválidos (p. ej. DNI con letras) no detienen la sincronización: se guardan en sincronizacion_error y la integración pasa a «requiere_revision». Un registro de sincronizacion_error no se edita: reprocesar vuelve a aplicar esa fila desde el cuerpo original del lote (lote_emifast.payload_key); si vuelve a fallar sigue sin resolver y si pasa queda resuelto = true. Un DNI inválido solo se corrige con un nuevo envío de Emifast, que cierra el error anterior de ese documento (P-121, #220).",
      "mensaje": "",
      "capa": "JOB",
      "http": ""
@@ -6683,14 +6786,14 @@
     {
      "metodo": "GET",
      "ruta": "/me",
-     "descripcion": "Perfil, roles, alcance y marca del portal.",
+     "descripcion": "Perfil, roles, alcance y marca del portal. Trae la URL firmada de 15 minutos del logo de la empresa (P-117, #216).",
      "roles": "TR SU AE AA SA",
      "reglas": ""
     },
     {
      "metodo": "PATCH",
      "ruta": "/me",
-     "descripcion": "Edita los datos del propio perfil (decisión #8).",
+     "descripcion": "Edita los datos del propio perfil (decisión #8). Cambiar el correo limpia usuario.correo_invalido_en (RN-NOT-03, P-104 #202).",
      "roles": "TR SU AE AA SA",
      "reglas": ""
     },
@@ -6737,7 +6840,7 @@
     {
      "metodo": "PATCH",
      "ruta": "/empresas/{id}",
-     "descripcion": "Edita datos, nota mínima, vigencia, días de alerta, logo y nombre visible del portal (decisión #42).",
+     "descripcion": "Edita datos, nota mínima, vigencia, días de alerta, logo y nombre visible del portal (decisión #42). El logo se sube antes con POST /recursos/subidas y aquí se guarda la clave del archivo (PNG, JPG o WebP, hasta 1 MB y de 64 a 2,000 px por lado, sin SVG); null lo quita. Queda auditado (P-117, #216).",
      "roles": "AE AA SA",
      "reglas": "RN-ORG-06, RN-ORG-07"
     },
@@ -6955,23 +7058,37 @@
     {
      "metodo": "GET · POST · PATCH",
      "ruta": "/rutas",
-     "descripcion": "CRUD de rutas.",
+     "descripcion": "CRUD de rutas. Estados borrador → activa → archivada → activa (08); no se borra una ruta: se archiva. El prerrequisito de un curso debe ser otro curso anterior (orden menor) de la misma ruta, uno como máximo: si no, 422 «El prerrequisito debe ser un curso anterior de la ruta.». Agregar un curso a una ruta activa matricula en él, en cola, a quienes la tienen asignada; quitarlo o cambiar el orden no cierra matrículas (P-109 #208, P-111 #210).",
      "roles": "AE SA",
-     "reglas": "RN-RUT-01"
+     "reglas": "RN-RUT-01, RN-RUT-02, RN-RUT-04"
     },
     {
      "metodo": "POST",
      "ruta": "/rutas/{id}/asignaciones",
-     "descripcion": "Asigna a puesto, área, sede o usuario; matricula en cola.",
+     "descripcion": "Asigna a puesto, área, sede o usuario; matricula en cola. Solo una ruta activa: en borrador o archivada responde 409 CONFLICTO «Activa la ruta antes de asignarla.». Matricula a los trabajadores no inactivos que coinciden, también a los que lleguen después; con plazo_dias fija matricula.fecha_limite (P-110 #209, P-111 #210).",
      "roles": "AE SA",
      "reglas": "RN-RUT-02, RN-RUT-03"
     },
     {
      "metodo": "GET",
+     "ruta": "/rutas/{id}/asignaciones",
+     "descripcion": "Asignaciones de la ruta con tipo, objetivo, plazo y cuántas matrículas creó (P-111, #210).",
+     "roles": "AE SA",
+     "reglas": "RN-RUT-02"
+    },
+    {
+     "metodo": "DELETE",
+     "ruta": "/rutas/{id}/asignaciones/{asignacion_id}",
+     "descripcion": "Quita la asignación: deja de matricular a quienes lleguen después y no cierra matrículas (P-111, #210).",
+     "roles": "AE SA",
+     "reglas": "RN-RUT-02"
+    },
+    {
+     "metodo": "GET",
      "ruta": "/me/rutas",
-     "descripcion": "Rutas del trabajador con avance.",
+     "descripcion": "Rutas del trabajador con avance. Solo las rutas activas asignadas al trabajador, con sus cursos en orden, su estado y el candado del prerrequisito; las archivadas no aparecen (P-109 #208, P-111 #210).",
      "roles": "TR",
-     "reglas": ""
+     "reglas": "RN-RUT-04"
     }
    ]
   },
@@ -7185,44 +7302,58 @@
     {
      "metodo": "GET",
      "ruta": "/calificaciones/resumen",
-     "descripcion": "KPIs, distribución de notas y aprobación por curso y sede (acepta los mismos filtros).",
+     "descripcion": "KPIs, distribución de notas y aprobación por curso y sede (acepta los mismos filtros). AA y SA aceptan empresa_id; sin él consolidan todas las empresas del alcance, y una empresa fuera del alcance responde 404 (P-99, #197). Indicadores de P-107 (#205).",
      "roles": "SU AE AA SA",
-     "reglas": "RN-CER-07"
+     "reglas": "RN-CER-07, RN-SEG-08"
     },
     {
      "metodo": "GET",
      "ruta": "/calificaciones",
-     "descripcion": "Lista por trabajador o detalle plano; filtros q, curso_id, sede_id, estado (incluye requieren_accion), page.",
+     "descripcion": "Lista por trabajador o detalle plano; filtros q, curso_id, sede_id, estado (incluye requieren_accion), page. Una fila por trabajador y curso: manda el certificado más reciente (P-96, #194). 50 por página (P-107, #205). AA y SA aceptan empresa_id (P-99, #197).",
      "roles": "SU AE AA SA",
-     "reglas": "RN-CER-07"
+     "reglas": "RN-CER-07, RN-SEG-08"
     },
     {
      "metodo": "POST",
      "ruta": "/calificaciones/exportaciones",
-     "descripcion": "Genera Excel de todas las calificaciones o CSV filtrado.",
+     "descripcion": "Genera Excel de todas las calificaciones o CSV filtrado. Responde 202 con la exportación, que se consulta con GET /exportaciones/{id} (P-107, #205). Para AA y SA empresa_id es obligatorio: si falta, 422 «Elige la empresa.» (P-99, #197).",
      "roles": "AE AA SA",
      "reglas": "RN-CER-08, RN-CER-09"
     },
     {
      "metodo": "GET",
      "ruta": "/exportaciones/{id}",
-     "descripcion": "Estado y URL firmada de descarga.",
+     "descripcion": "Estado y URL firmada de descarga. Solo la ve quien la pidió; las demás personas reciben 404 NO_ENCONTRADO. Vence a las 24 horas: después responde 410 ENLACE_VENCIDO «El archivo de la exportación venció. Vuelve a exportar.»; cada descarga usa una URL firmada de 15 minutos (P-128, #231).",
      "roles": "AE AA SA",
-     "reglas": ""
+     "reglas": "RN-CER-09"
     },
     {
      "metodo": "GET",
      "ruta": "/me/certificados",
-     "descripcion": "Mis certificados.",
+     "descripcion": "Mis certificados. Estado (vigente, por vencer, vencido o revocado), código, curso, emisión y vencimiento, con descarga y enlace de verificación; el revocado, sin descarga (P-97 #195, P-103 #201).",
      "roles": "TR",
-     "reglas": ""
+     "reglas": "RN-CER-01, RN-CER-06"
+    },
+    {
+     "metodo": "GET",
+     "ruta": "/certificados",
+     "descripcion": "Certificados del alcance (AE su empresa, SA todo), paginados de a 50, por vence_en ascendente; filtros estado (vigente, por_vencer, vencido, revocado), curso_id, sede_id y q (nombre, documento o código, sin mayúsculas ni tildes). Cada fila trae trabajador, documento, sede, curso, código, nota, emisión, vencimiento y estado (P-98, #196).",
+     "roles": "AE SA",
+     "reglas": "RN-CER-04, RN-SEG-08"
+    },
+    {
+     "metodo": "POST",
+     "ruta": "/certificados/{id}/reenviar",
+     "descripcion": "Reenvía al trabajador «Tu certificado de {curso}» con el PDF adjunto y el enlace de verificación, por el canal de RN-NOT-01; responde 202 y queda en la bitácora de envíos. Sin correo ni WhatsApp: 409 «El trabajador no tiene correo ni WhatsApp registrado.»; revocado: 409 «El certificado fue revocado.»; más de 3 reenvíos del mismo certificado en un día: 429 LIMITE (P-98, #196).",
+     "roles": "AE SA",
+     "reglas": "RN-CER-01, RN-NOT-01"
     },
     {
      "metodo": "GET",
      "ruta": "/certificados/{id}/pdf",
-     "descripcion": "PDF del certificado.",
+     "descripcion": "PDF del certificado. Si el PDF aún no se generó, lo genera en ese momento (P-103, #201). Un revocado responde 409 CONFLICTO «El certificado fue revocado.» (P-97, #195).",
      "roles": "TR AE SA",
-     "reglas": ""
+     "reglas": "RN-CER-01, RN-CER-06"
     },
     {
      "metodo": "GET",
@@ -7234,7 +7365,7 @@
     {
      "metodo": "POST",
      "ruta": "/certificados/{id}/revocar",
-     "descripcion": "Revoca con motivo.",
+     "descripcion": "Revoca con motivo. Motivo obligatorio de 10 a 500 caracteres: si falta, 422 «Escribe el motivo de la revocación.». Un certificado vencido o revocado responde 409 TRANSICION_INVALIDA. La matrícula sigue en aprobado (P-97, #195).",
      "roles": "SA",
      "reglas": "RN-CER-06"
     }
@@ -7246,21 +7377,21 @@
     {
      "metodo": "GET · PUT",
      "ruta": "/encuestas/actual",
-     "descripcion": "Configuración: preguntas, disparadores, canales, recordatorio.",
+     "descripcion": "Configuración: preguntas, disparadores, canales, recordatorio. Si la encuesta ya tiene respuestas, PUT crea una encuesta nueva activa y deja la anterior inactiva, con sus preguntas y respuestas; sin respuestas se edita en el lugar. Toda empresa empieza con una encuesta inicial inactiva (P-115, #214).",
      "roles": "AE SA",
      "reglas": "RN-ENC-01, RN-ENC-03, RN-ENC-04"
     },
     {
      "metodo": "GET · POST · PATCH · DELETE",
      "ruta": "/encuestas/categorias",
-     "descripcion": "Categorías de evaluación.",
+     "descripcion": "Categorías de evaluación. Una categoría usada por una pregunta de cualquier versión no se elimina: 409 (P-115, #214).",
      "roles": "AE SA",
      "reglas": "RN-ENC-02"
     },
     {
      "metodo": "GET",
      "ruta": "/encuestas/resultados",
-     "descripcion": "NPS, satisfacción, tasa de respuesta, promedio por categoría, cursos y comentarios. El admin_aseguradora no ve comentarios ni respuestas individuales (decisión #58).",
+     "descripcion": "NPS, satisfacción, tasa de respuesta, promedio por categoría, cursos y comentarios. El admin_aseguradora no ve comentarios ni respuestas individuales (decisión #58). Agrega todas las versiones de la encuesta de la empresa; el filtro por periodo usa respondido_en (P-115, #214). «Enviar por WhatsApp» abre wa.me con indicadores agregados, sin enlace público (P-116, #215).",
      "roles": "AE AA SA",
      "reglas": "RN-ENC-09..11, RN-REP-01"
     },
@@ -7277,6 +7408,20 @@
      "descripcion": "Envía respuestas.",
      "roles": "PUB",
      "reglas": "RN-ENC-06, RN-ENC-08"
+    },
+    {
+     "metodo": "GET",
+     "ruta": "/me/encuestas/pendientes",
+     "descripcion": "Envíos propios no respondidos y no vencidos: {envio_id, curso, expira_en} (P-114, #213).",
+     "roles": "TR",
+     "reglas": "RN-ENC-05"
+    },
+    {
+     "metodo": "GET · POST",
+     "ruta": "/me/encuestas/{envio_id}",
+     "descripcion": "Muestra y responde la encuesta dentro de la plataforma, con las validaciones de /e/{token} y canal_respuesta = plataforma; lo ajeno responde 404. Si responde antes de que salga el correo o el WhatsApp, ya no se envía, ni el recordatorio (P-114, #213).",
+     "roles": "TR",
+     "reglas": "RN-ENC-05, RN-ENC-06, RN-ENC-08"
     },
     {
      "metodo": "POST",
@@ -7375,23 +7520,23 @@
     {
      "metodo": "GET",
      "ruta": "/me/notificaciones",
-     "descripcion": "Campana; PATCH /me/notificaciones/{id}/leida.",
+     "descripcion": "Campana; PATCH /me/notificaciones/{id}/leida. Devuelve las 20 más recientes y el total de no leídas; «Marcar todo como leído» marca las que se ven con PATCH /me/notificaciones/{id}/leida, sin una ruta nueva (P-126, #227).",
      "roles": "TR SU AE AA SA",
      "reglas": ""
     },
     {
      "metodo": "PATCH",
      "ruta": "/me/preferencias",
-     "descripcion": "Consentimiento WhatsApp (queda quién lo registró, decisión #12). El idioma de la interfaz es solo español (decisión #47).",
+     "descripcion": "Consentimiento WhatsApp (queda quién lo registró, decisión #12). El idioma de la interfaz es solo español (decisión #47). Pantalla mínima «Perfil» › «Notificaciones» con el interruptor «Acepto recibir mensajes por WhatsApp» y el celular sin editar (P-106, #204).",
      "roles": "TR SU AE",
      "reglas": "RN-NOT-05"
     },
     {
      "metodo": "GET · POST · PATCH",
      "ruta": "/automatizaciones",
-     "descripcion": "Reglas de recordatorio.",
+     "descripcion": "Reglas de recordatorio. El admin elige el evento, dias (0 a 90; obligatorio de 1 a 90 en curso_por_vencer, certificado_por_vencer e inactividad; fuera de rango 422) y un mensaje del catálogo de ese evento, sin texto propio; la pantalla muestra la vista previa en correo y en WhatsApp. No hay DELETE: se desactiva con PATCH (activa = false). Cada empresa empieza sin ninguna (P-112 #211, P-113 #212).",
      "roles": "AE SA",
-     "reglas": ""
+     "reglas": "RN-NOT-01, RN-NOT-02"
     },
     {
      "metodo": "GET",
@@ -7408,28 +7553,35 @@
     {
      "metodo": "GET",
      "ruta": "/reportes/avance",
-     "descripcion": "Datos del reporte de avance.",
+     "descripcion": "Datos del reporte de avance. Indicadores, cumplimiento por área, ranking de sedes, cursos críticos y detalle por trabajador de P-100 (#198). AA y SA aceptan empresa_id; sin él consolidan sus empresas (P-99, #197). La vista imprimible del portal usa estos datos (P-101, #199).",
      "roles": "SU AE AA SA",
-     "reglas": "RN-REP-01"
+     "reglas": "RN-REP-01, RN-REP-04"
     },
     {
      "metodo": "POST",
      "ruta": "/reportes/avance/pdf",
-     "descripcion": "Genera el PDF.",
+     "descripcion": "Genera el PDF en el servidor, con el diseño de la vista imprimible: crea una exportacion reporte_avance_pdf y responde 202; se consulta con GET /exportaciones/{id}. Lo usan los envíos programados y la API. Para AA y SA empresa_id es obligatorio (P-99 #197, P-101 #199).",
      "roles": "AE AA SA",
-     "reglas": "RN-REP-03"
+     "reglas": "RN-REP-01, RN-REP-03"
+    },
+    {
+     "metodo": "POST",
+     "ruta": "/reportes/avance/excel",
+     "descripcion": "Genera el Excel del reporte con las hojas «Indicadores» y «Trabajadores» (detalle completo de P-100): crea una exportacion reporte_avance_xlsx y responde 202; el enlace vence a las 24 horas. Para AA y SA empresa_id es obligatorio (P-99 #197, P-101 #199).",
+     "roles": "AE AA SA",
+     "reglas": "RN-REP-01, RN-REP-03"
     },
     {
      "metodo": "GET · POST · DELETE",
      "ruta": "/reportes/programados",
-     "descripcion": "Envíos programados.",
+     "descripcion": "Envíos programados. Solo el tipo avance y un canal por programación: correo (1 a 10 correos) o WhatsApp (1 a 10 celulares de usuarios activos de la empresa que aceptaron WhatsApp, con la integración conectada). Sin PATCH: se elimina y se crea otra (P-102, #200).",
      "roles": "AE SA",
-     "reglas": "RN-REP-02"
+     "reglas": "RN-REP-02, RN-NOT-04, RN-NOT-05"
     },
     {
      "metodo": "GET",
      "ruta": "/tablero",
-     "descripcion": "Indicadores del tablero: cumplimiento, trabajadores al día, vencidos y por vencer, avance por sede y cursos críticos, según el alcance (decisión #30).",
+     "descripcion": "Indicadores del tablero: cumplimiento, trabajadores al día, vencidos y por vencer, avance por sede y cursos críticos, según el alcance (decisión #30). AA y SA aceptan empresa_id; sin él consolidan las empresas del alcance, y una fuera del alcance responde 404 (P-99, #197). «de N activos» cuenta a los usuarios no dados de baja (P-127, #228).",
      "roles": "SU AE AA SA",
      "reglas": "RN-REP-04, RN-SEG-08"
     }
@@ -7448,7 +7600,7 @@
     {
      "metodo": "POST",
      "ruta": "/public/activacion/{codigo}/buscar",
-     "descripcion": "{tipo_documento, nro_documento} → {resultado: encontrado | ya_activo | aprobado_por_solicitud | no_en_planilla, desafio_id, nombre_enmascarado}. Reconoce también a los aprobados por solicitud: con aprobado_por_solicitud devuelve nombre_enmascarado, sin desafio_id, y la pantalla ofrece «Reenviar enlace a mi correo» (decisiones #36, #39 y #111).",
+     "descripcion": "{tipo_documento, nro_documento} → {resultado: encontrado | ya_activo | aprobado_por_solicitud | no_en_planilla, desafio_id, nombre_enmascarado}. Reconoce también a los aprobados por solicitud: con aprobado_por_solicitud devuelve nombre_enmascarado, sin desafio_id, y la pantalla ofrece «Reenviar enlace a mi correo» (decisiones #36, #39 y #111). desafio_id es el activacion.id del trabajador encontrado (o del aprobado por solicitud); con no_en_planilla no se devuelve (P-124, #224).",
      "roles": "PUB",
      "reglas": "RN-ACT-03"
     },
@@ -7497,23 +7649,30 @@
     {
      "metodo": "POST",
      "ruta": "/public/activacion/{desafio_id}/pin",
-     "descripcion": "{pin, acepta_privacidad}. Activa la cuenta y devuelve tokens.",
+     "descripcion": "{pin, acepta_privacidad}. Activa la cuenta y devuelve tokens. acepta_privacidad = false responde 422 «Debes aceptar la política de privacidad para continuar.». Guarda privacidad_aceptada_en, privacidad_version y el canal de origen, y devuelve el primer curso (P-123, #222).",
      "roles": "PUB",
      "reglas": "RN-ACT-07, RN-ACT-08"
     },
     {
      "metodo": "POST",
      "ruta": "/auth/pin/recuperar · /auth/pin/restablecer",
-     "descripcion": "Envía código al correo verificado y define un PIN nuevo.",
+     "descripcion": "Olvidé mi PIN (P-123, #222). recuperar: {tipo_documento, nro_documento}; responde siempre 202 en tiempo constante «Si tus datos son correctos, te enviamos un código a tu correo. Revisa también Spam.» y envía al correo verificado un código de 6 dígitos con las reglas de RN-ACT-06 (cuarto pedido en una hora: 429 LIMITE). restablecer: valida el código y el PIN nuevo (RN-ACT-07), desbloquea la cuenta bloqueada por RN-SEG-03 y cierra las demás sesiones. Nunca por WhatsApp.",
      "roles": "PUB",
-     "reglas": "RN-ACT-07"
+     "reglas": "RN-ACT-06, RN-ACT-07, RN-SEG-03"
+    },
+    {
+     "metodo": "POST",
+     "ruta": "/public/activacion/{codigo}/solicitudes/correo",
+     "descripcion": "{tipo_documento, nro_documento, correo}. Revisa el límite de 2 cuentas (RN-ACT-05), envía el código de 6 dígitos al correo con las reglas de RN-ACT-06 y devuelve verificacion_id (P-124, #224).",
+     "roles": "PUB",
+     "reglas": "RN-ACT-05, RN-ACT-06, RN-ACT-09"
     },
     {
      "metodo": "POST",
      "ruta": "/public/activacion/{codigo}/solicitudes",
-     "descripcion": "Pide acceso si el documento no está en la planilla: tipo y número de documento, nombres, apellidos, cargo, sede y correo verificado (decisiones #39 y #58).",
+     "descripcion": "Pide acceso si el documento no está en la planilla: tipo y número de documento, nombres, apellidos, cargo, sede y correo verificado (decisiones #39 y #58). Lleva verificacion_id y el código: valida el código y crea la solicitud en la misma llamada; código incorrecto responde 401 «Código incorrecto. Revisa tu correo (también Spam).» (P-124, #224).",
      "roles": "PUB",
-     "reglas": "RN-ACT-09"
+     "reglas": "RN-ACT-05, RN-ACT-06, RN-ACT-09"
     },
     {
      "metodo": "GET",
@@ -7553,9 +7712,9 @@
     {
      "metodo": "POST",
      "ruta": "/activacion/solicitudes/{id}/aprobar · /rechazar",
-     "descripcion": "Resuelve la solicitud. El supervisor solo si el admin le habilitó activacion.aprobar, y en su sede (decisión #58). Al aprobar crea la fila de activacion con paso = pin y el correo lleva un enlace personal de 7 días para crear el PIN (decisiones #36 y #111).",
+     "descripcion": "Resuelve la solicitud. El supervisor solo si el admin le habilitó activacion.aprobar, y en su sede (decisión #58). Al aprobar crea la fila de activacion con paso = pin y el correo lleva un enlace personal de 7 días para crear el PIN (decisiones #36 y #111). Si al aprobar el correo ya está en 2 cuentas responde 409 CORREO_LIMITE y la solicitud sigue pendiente (P-124, #224).",
      "roles": "SU AE",
-     "reglas": "RN-ACT-10"
+     "reglas": "RN-ACT-10, RN-ACT-05"
     },
     {
      "metodo": "GET",
@@ -7567,7 +7726,7 @@
     {
      "metodo": "POST",
      "ruta": "/charlas",
-     "descripcion": "Crea una charla (curso, sede, fecha, duración). Asistentes por documento (decisión #39).",
+     "descripcion": "Crea una charla (curso, sede, fecha, duración). Asistentes por documento (decisión #39). Con tipo (induccion, capacitacion, entrenamiento o simulacro), tema y capacitador (decisión #40; P-119, #218).",
      "roles": "SU AE",
      "reglas": "RN-ACT-12"
     },
@@ -7581,14 +7740,28 @@
     {
      "metodo": "POST",
      "ruta": "/charlas/{id}/cerrar",
-     "descripcion": "Cierra y guarda la asistencia.",
+     "descripcion": "Cierra y guarda la asistencia. La lista firmada no es obligatoria para cerrar (P-119, #218).",
+     "roles": "SU AE",
+     "reglas": "RN-ACT-12"
+    },
+    {
+     "metodo": "POST",
+     "ruta": "/charlas/{id}/lista-firmada",
+     "descripcion": "Adjunta la lista de asistencia firmada (PDF o foto JPG o PNG, hasta 10 MB) al almacenamiento privado; se descarga desde la charla y desde el reporte de cumplimiento (P-119, #218).",
+     "roles": "SU AE",
+     "reglas": "RN-ACT-12, RN-ACT-14"
+    },
+    {
+     "metodo": "POST",
+     "ruta": "/charlas/{id}/anular",
+     "descripcion": "Anula una charla abierta (abierta → anulada, 08); en otro estado responde 409 TRANSICION_INVALIDA (supuesto 2 de P-125, #225).",
      "roles": "SU AE",
      "reglas": "RN-ACT-12"
     },
     {
      "metodo": "GET",
      "ruta": "/reportes/cumplimiento-sunafil",
-     "descripcion": "Reporte con registro de capacitaciones y sello (?formato=pdf | xlsx).",
+     "descripcion": "Reporte con registro de capacitaciones y sello (?formato=pdf | xlsx). Cada charla con tipo, tema, fecha, horas, capacitador, responsable y asistentes; las que no tienen lista firmada, marcadas «Sin lista firmada» (P-119, #218).",
      "roles": "AE AA SA",
      "reglas": "RN-ACT-14, RN-REP-03"
     },
@@ -7602,7 +7775,14 @@
     {
      "metodo": "POST",
      "ruta": "/aseguradora/inclusiones/enviar-emifast",
-     "descripcion": "Envía a Emifast las inclusiones SCTR pendientes para cotizar.",
+     "descripcion": "Mientras no haya API de Emifast, genera el Excel de las inclusiones seleccionadas (RUC, póliza, documento, nombres, apellidos, cargo, sede y fecha de aprobación) y las marca enviada_emifast, con la fecha y quién las envió en la auditoría; con la documentación de Emifast llamará a su interfaz (P-120, #219).",
+     "roles": "AA SA",
+     "reglas": "RN-ACT-11"
+    },
+    {
+     "metodo": "POST",
+     "ruta": "/aseguradora/inclusiones/{id}/descartar",
+     "descripcion": "Descarta una inclusión pendiente o enviada a Emifast, con motivo (P-120, #219).",
      "roles": "AA SA",
      "reglas": "RN-ACT-11"
     }
@@ -7668,9 +7848,9 @@
     {
      "metodo": "PATCH",
      "ruta": "/integraciones/{tipo}",
-     "descripcion": "Activa, desactiva o edita configuración y flujos.",
+     "descripcion": "Activa, desactiva o edita configuración y flujos. Token de seguridad: vigencia (3 a 10 min) y dígitos (6 a 8) editables; intentos y días del dispositivo recordado fijos (P-106, #204). Emifast: webhook_url de retorno (P-121, #220).",
      "roles": "SA",
-     "reglas": "RN-INT-01, RN-INT-04"
+     "reglas": "RN-INT-01, RN-INT-04, RN-INT-07"
     },
     {
      "metodo": "POST",
@@ -7696,9 +7876,9 @@
     {
      "metodo": "POST",
      "ruta": "/integraciones/emifast/sincronizar",
-     "descripcion": "Sincronización manual: reprocesa sincronizacion_error y reenvía los retornos pendientes a Emifast (decisión #33).",
+     "descripcion": "Sincronización manual: reprocesa sincronizacion_error y reenvía los retornos pendientes a Emifast (decisión #33). Reprocesar vuelve a aplicar cada fila desde el cuerpo original del lote (P-121, #220). En la etapa 2, sin la API de Emifast, responde 409 CONFLICTO (P-106, #204).",
      "roles": "SA",
-     "reglas": "RN-INT-14"
+     "reglas": "RN-INT-14, RN-INT-15"
     },
     {
      "metodo": "GET",
@@ -7706,6 +7886,20 @@
      "descripcion": "Historial y errores por corrida.",
      "roles": "SA",
      "reglas": "RN-INT-15"
+    },
+    {
+     "metodo": "GET · POST",
+     "ruta": "/webhooks/whatsapp",
+     "descripcion": "Verificación de Meta (GET) y eventos de entrega y «BAJA» (POST), con X-Hub-Signature-256; sin sesión y fuera del alcance por empresa. Firma inválida: 401 y no cambia nada; un evento repetido no cambia nada (P-106, #204).",
+     "roles": "PUB",
+     "reglas": "RN-INT-06, RN-NOT-05"
+    },
+    {
+     "metodo": "POST",
+     "ruta": "/webhooks/correo",
+     "descripcion": "Rebotes del proveedor de correo (en Vercel, Resend), con su firma; un rebote permanente llena usuario.correo_invalido_en. Firma inválida: 401 y no cambia nada; un evento repetido no cambia nada (P-106 #204, P-104 #202).",
+     "roles": "PUB",
+     "reglas": "RN-NOT-03"
     }
    ]
   },
@@ -7722,14 +7916,14 @@
     {
      "metodo": "PUT",
      "ruta": "/emifast/empresas/{ruc}",
-     "descripcion": "Crea o actualiza la empresa cliente con su póliza SCTR (upsert por RUC).",
+     "descripcion": "Crea o actualiza la empresa cliente con su póliza SCTR (upsert por RUC). Empresa nueva: se crea con su admin inicial invitado; sin correo o con CORREO_LIMITE se crea igual, sin admin, y la respuesta lo dice en admin. Empresa existente: admin se ignora si ya tiene un admin_empresa activo o invitado. No reactiva una empresa suspendida ni dada de baja. El Kit de arranque sale con la primera póliza y al renovar después de un hueco (P-122, #221).",
      "roles": "EF",
-     "reglas": "RN-INT-10, RN-ORG-01"
+     "reglas": "RN-INT-10, RN-ORG-01, RN-ORG-08, RN-ACT-16"
     },
     {
      "metodo": "POST",
      "ruta": "/emifast/empresas/{ruc}/trabajadores",
-     "descripcion": "Envía la planilla de una póliza (poliza_numero obligatorio en la cabecera, decisión #34; lote hasta 1,000) con documento, nombres y apellidos: crea o actualiza usuarios como pre-matriculados y los matricula en el curso base y en la ruta de su puesto o en los cursos indicados. Solo agrega o actualiza; las bajas van por su endpoint.",
+     "descripcion": "Envía la planilla de una póliza (poliza_numero obligatorio en la cabecera, decisión #34; lote hasta 1,000) con documento, nombres y apellidos: crea o actualiza usuarios como pre-matriculados y los matricula en el curso base y en la ruta de su puesto o en los cursos indicados. Solo agrega o actualiza; las bajas van por su endpoint. Matricula también en las rutas asignadas a su puesto, área o sede (P-110, #209).",
      "roles": "EF",
      "reglas": "RN-INT-11, RN-ACT-01, RN-RUT-02"
     },
@@ -7903,6 +8097,42 @@
    ]
   },
   {
+   "entidad": "Ruta",
+   "campo": "ruta.estado",
+   "descripcion": "Ruta de aprendizaje (RN-RUT-01, RN-RUT-02, P-111 #210). Solo una ruta activa matricula; asignar una en borrador o archivada responde 409 CONFLICTO «Activa la ruta antes de asignarla.». No se borra una ruta: se archiva. Archivar no cierra las matrículas creadas.",
+   "estados": [
+    {
+     "estado": "borrador",
+     "tipo": "inicial"
+    },
+    {
+     "estado": "activa",
+     "tipo": "ok"
+    },
+    {
+     "estado": "archivada",
+     "tipo": "alerta"
+    }
+   ],
+   "transiciones": [
+    {
+     "de": "borrador",
+     "a": "activa",
+     "cuando": "PATCH /rutas/{id} con estado = activa, con 1 a 30 cursos (RN-RUT-01, P-111 #210)"
+    },
+    {
+     "de": "activa",
+     "a": "archivada",
+     "cuando": "PATCH /rutas/{id} con estado = archivada: deja de matricular a quienes lleguen después y deja de verse en «Mis rutas» (P-111, #210)"
+    },
+    {
+     "de": "archivada",
+     "a": "activa",
+     "cuando": "PATCH /rutas/{id} con estado = activa: vuelve a matricular (P-111, #210)"
+    }
+   ]
+  },
+  {
    "entidad": "Matrícula",
    "campo": "matricula.estado",
    "descripcion": "Inscripción de un trabajador a un curso (RN-PRO-01..05, RN-EVA-05, RN-CER-04, RN-USR-06).",
@@ -8060,17 +8290,17 @@
     {
      "de": "por_vencer",
      "a": "vencido",
-     "cuando": "pasa vence_en"
+     "cuando": "pasa vence_en; la matrícula que lo obtuvo pasa a vencido (job 00:05, P-103 #201)"
     },
     {
      "de": "vigente",
      "a": "revocado",
-     "cuando": "superadmin revoca"
+     "cuando": "superadmin revoca con motivo; la matrícula sigue en aprobado (P-97, #195)"
     },
     {
      "de": "por_vencer",
      "a": "revocado",
-     "cuando": "superadmin revoca"
+     "cuando": "superadmin revoca con motivo; la matrícula sigue en aprobado (P-97, #195)"
     }
    ]
   },
@@ -8126,7 +8356,7 @@
   {
    "entidad": "Envío de encuesta",
    "campo": "envio_encuesta.estado",
-   "descripcion": "Invitación personal a responder (RN-ENC-05..07).",
+   "descripcion": "Invitación personal a responder (RN-ENC-05..07). También se responde dentro de la plataforma, con GET · POST /me/encuestas/{envio_id}; si responde antes de que salga el correo o el WhatsApp, ya no se envía ni el recordatorio (P-114, #213).",
    "estados": [
     {
      "estado": "programado",
@@ -8166,6 +8396,16 @@
      "cuando": "envía respuestas"
     },
     {
+     "de": "programado",
+     "a": "respondido",
+     "cuando": "responde dentro de la plataforma antes de que salga (P-114, #213)"
+    },
+    {
+     "de": "enviado",
+     "a": "respondido",
+     "cuando": "responde dentro de la plataforma sin abrir el enlace (P-114, #213)"
+    },
+    {
      "de": "enviado",
      "a": "vencido",
      "cuando": "15 días"
@@ -8174,6 +8414,11 @@
      "de": "abierto",
      "a": "vencido",
      "cuando": "15 días"
+    },
+    {
+     "de": "programado",
+     "a": "vencido",
+     "cuando": "pasan los días de vigencia sin que salga, por no tener canal (P-114, #213)"
     }
    ]
   },
@@ -8446,6 +8691,70 @@
    ]
   },
   {
+   "entidad": "Inclusión SCTR",
+   "campo": "solicitud_acceso.inclusion_sctr",
+   "descripcion": "Inclusión en la póliza SCTR de quien fue aprobado fuera de planilla (RN-ACT-11, P-120 #219). Una inclusión descartada no vuelve a pendiente.",
+   "estados": [
+    {
+     "estado": "no_aplica",
+     "tipo": "inicial"
+    },
+    {
+     "estado": "pendiente",
+     "tipo": "proceso"
+    },
+    {
+     "estado": "enviada_emifast",
+     "tipo": "proceso"
+    },
+    {
+     "estado": "incluido",
+     "tipo": "ok"
+    },
+    {
+     "estado": "descartado",
+     "tipo": "bad"
+    }
+   ],
+   "transiciones": [
+    {
+     "de": "no_aplica",
+     "a": "pendiente",
+     "cuando": "se aprueba la solicitud (RN-ACT-10)"
+    },
+    {
+     "de": "pendiente",
+     "a": "enviada_emifast",
+     "cuando": "la aseguradora la envía a Emifast para cotizar: Excel mientras no haya API (P-120, #219)"
+    },
+    {
+     "de": "enviada_emifast",
+     "a": "incluido",
+     "cuando": "llega el documento en una planilla de la empresa (conciliación, P-120 #219)"
+    },
+    {
+     "de": "pendiente",
+     "a": "incluido",
+     "cuando": "llega el documento en una planilla de la empresa (conciliación, P-120 #219)"
+    },
+    {
+     "de": "descartado",
+     "a": "incluido",
+     "cuando": "llega el documento en una planilla de la empresa (conciliación, P-120 #219)"
+    },
+    {
+     "de": "pendiente",
+     "a": "descartado",
+     "cuando": "AA o SA la descarta con motivo, o el usuario se da de baja (RN-USR-06, P-120 #219)"
+    },
+    {
+     "de": "enviada_emifast",
+     "a": "descartado",
+     "cuando": "AA o SA la descarta con motivo, o el usuario se da de baja (RN-USR-06, P-120 #219)"
+    }
+   ]
+  },
+  {
    "entidad": "Sello de cumplimiento",
    "campo": "sello_cumplimiento.estado",
    "descripcion": "Reconocimiento por activación ≥ 80 % (RN-ACT-13, RN-ACT-14).",
@@ -8508,7 +8817,7 @@
     {
      "de": "abierta",
      "a": "anulada",
-     "cuando": "responsable anula"
+     "cuando": "responsable anula (POST /charlas/{id}/anular, supuesto 2 de P-125 #225)"
     }
    ]
   },
@@ -8840,6 +9149,45 @@
      ],
      "datos": "",
      "nota": "decisión #58: las áreas y los puestos no pertenecen a una sede, por eso el supervisor lee la lista completa de su empresa."
+    },
+    {
+     "id": "CP-ORG-13",
+     "titulo": "Formato y tamaño del logo de la empresa",
+     "actor": "Admin empresa",
+     "reglas": "RN-ORG-07",
+     "prioridad": "Media",
+     "dado": "la pantalla Personalización de Empresa Andina",
+     "pasos": [
+      "Sube un SVG, un PNG de 1.2 MB, un PNG de 40 × 40 px y un archivo .png que en realidad es un PDF",
+      "Sube un PNG de 300 × 120 px y 200 KB"
+     ],
+     "esperado": [
+      "Los cuatro primeros responden 422 con su mensaje y no cambian el logo",
+      "El último se guarda y aparece a la derecha del logo de FeSeguros en la cabecera y en la activación por DNI de Andina",
+      "La URL del logo es firmada y vence a los 15 minutos"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). Formato del logo, P-117 (#216)."
+    },
+    {
+     "id": "CP-ORG-14",
+     "titulo": "Quién personaliza la empresa",
+     "actor": "Supervisor, trabajador, admin empresa y admin aseguradora",
+     "reglas": "RN-SEG-08, RN-ORG-02, RN-SEG-12",
+     "prioridad": "Alta",
+     "dado": "Empresa Andina y otra empresa de FeSeguros",
+     "pasos": [
+      "Un supervisor y un trabajador de Andina envían PATCH /v1/empresas/{id} de Andina",
+      "María (admin de Andina) envía PATCH /v1/empresas/{id} de la otra empresa",
+      "Un admin de FeSeguros cambia la nota mínima de Andina a 15.0"
+     ],
+     "esperado": [
+      "El supervisor y el trabajador reciben 403 SIN_PERMISO",
+      "María recibe 404 NO_ENCONTRADO",
+      "El cambio del admin de FeSeguros se guarda y queda en la auditoría"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). P-117 (#216)."
     }
    ]
   },
@@ -9692,7 +10040,8 @@
       "La respuesta trae la URL firmada de la lista HLS",
       "El reproductor usa 360p con la red lenta"
      ],
-     "datos": "MP4 1080p"
+     "datos": "MP4 1080p",
+     "nota": "HLS queda para la migración a AWS (#98), con MediaConvert, S3 y CloudFront; hasta entonces se reproduce el MP4 original con la implementación de prueba de la interfaz Transcodificador y este caso queda pendiente de #98 (decisión de #161)."
     },
     {
      "id": "CP-CUR-08",
@@ -9757,6 +10106,92 @@
      "nota": "decisión #23."
     },
     {
+     "id": "CP-CUR-11",
+     "titulo": "Catálogo con búsqueda y filtros",
+     "actor": "Trabajador",
+     "reglas": "RN-PRO-10, RN-SEG-08",
+     "prioridad": "Media",
+     "dado": "el catálogo general publicado (SST, EPP, ALT, LOTO, INC y RCP) y el curso propio publicado AND1 de Empresa Andina; Norma tiene SST en_curso",
+     "pasos": [
+      "Busca «ALTURA»",
+      "Busca «prevencion»",
+      "Filtra por la categoría de ALT",
+      "Quita los filtros"
+     ],
+     "esperado": [
+      "«ALTURA» devuelve «Trabajos en altura»",
+      "«prevencion» devuelve «Prevención y control de incendios»",
+      "El filtro muestra solo los cursos de esa categoría",
+      "Sin filtros ve los 7 cursos",
+      "SST muestra «Continuar» y no «Inscribirme»",
+      "Los cursos no obligatorios sin matrícula muestran «Inscribirme»"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#163). Supuesto 2 de #163: la búsqueda ignora mayúsculas y tildes, como RN-BAN-05, y busca en el título y el código."
+    },
+    {
+     "id": "CP-CUR-12",
+     "titulo": "El catálogo muestra solo lo que el trabajador puede ver",
+     "actor": "Trabajador",
+     "reglas": "RN-CUR-04, RN-SEG-08",
+     "prioridad": "Alta",
+     "dado": "un curso general publicado, un curso propio de Empresa Andina publicado, uno en borrador, uno archivado en el que Juan tiene una matrícula en_curso, y un curso publicado de otra empresa",
+     "pasos": [
+      "Norma abre el catálogo (GET /v1/cursos)",
+      "Norma pide por id el borrador y el de la otra empresa (GET /v1/cursos/{id})",
+      "Juan abre el curso archivado desde «Mis cursos»"
+     ],
+     "esperado": [
+      "Norma ve solo el curso general y el propio publicados",
+      "Las dos consultas por id responden 404 NO_ENCONTRADO",
+      "Juan abre el curso archivado y sigue con sus lecciones (RN-CUR-04)"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#163). Visibilidad del catálogo y del archivado según #168."
+    },
+    {
+     "id": "CP-CUR-13",
+     "titulo": "Detalle del curso",
+     "actor": "Trabajador",
+     "reglas": "RN-PRO-03, RN-PRO-09",
+     "prioridad": "Media",
+     "dado": "Norma matriculada en SST, con 3 módulos y 10 lecciones, las lecciones 1 a 4 completadas, 2 reseñas publicadas de 4 y 5 estrellas y 1 reseña oculta",
+     "pasos": [
+      "Abre el detalle del curso (GET /v1/cursos/{id})",
+      "Pulsa «Continuar curso»"
+     ],
+     "esperado": [
+      "Ve la portada, la descripción, la duración y los 3 módulos con sus lecciones en orden",
+      "Las lecciones 1 a 4 tienen ✓",
+      "Ve las 2 reseñas publicadas con nombre, cargo y estrellas, y el promedio 4.5",
+      "No ve la reseña oculta",
+      "«Continuar curso» abre la lección 5"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#163). Supuesto 3 de #163: «Continuar curso» abre la primera lección no completada, en el orden del temario (#174)."
+    },
+    {
+     "id": "CP-CUR-14",
+     "titulo": "Paquete SCORM inválido o demasiado grande",
+     "actor": "Admin empresa",
+     "reglas": "RN-CUR-06, RN-CUR-10",
+     "prioridad": "Media",
+     "dado": "el editor de una lección SCORM en un curso en borrador",
+     "pasos": [
+      "Sube un ZIP de 510 MB",
+      "Sube un ZIP sin imsmanifest.xml",
+      "Sube un paquete xAPI (tincan.xml, sin imsmanifest.xml)",
+      "Sube un ZIP SCORM 1.2 válido de 20 MB"
+     ],
+     "esperado": [
+      "El de 510 MB se rechaza con «El archivo supera el máximo de 500 MB.»",
+      "El ZIP sin manifiesto y el xAPI quedan en estado error, con el motivo visible en el editor, y no se pueden usar en la lección",
+      "El SCORM 1.2 queda listo, con su versión y su punto de entrada"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#163). Límites del ZIP SCORM de #171."
+    },
+    {
      "id": "CP-RUT-01",
      "titulo": "Cantidad de cursos de una ruta",
      "actor": "Admin empresa",
@@ -9790,7 +10225,8 @@
       "Los 3 activos quedan matriculados en los 2 cursos, con origen ruta",
       "El inactivo no se matricula"
      ],
-     "datos": "puesto Electricista"
+     "datos": "puesto Electricista",
+     "nota": "quiénes se matriculan y cuándo, P-110 (#209). Área, sede y persona en CP-RUT-05."
     },
     {
      "id": "CP-RUT-03",
@@ -9807,7 +10243,8 @@
       "El evento usuario.puesto_cambiado matricula al primero en los cursos de la ruta",
       "El segundo también queda matriculado"
      ],
-     "datos": ""
+     "datos": "",
+     "nota": "P-110 (#209): también al crear el usuario o cambiarle el puesto, el área o la sede."
     },
     {
      "id": "CP-RUT-04",
@@ -9828,6 +10265,167 @@
      ],
      "datos": "SST → ALT",
      "nota": "por la decisión de #3 se prueba en la etapa 3, aunque HU-T03 sea de la etapa 1."
+    },
+    {
+     "id": "CP-RUT-05",
+     "titulo": "Asignar una ruta a un área, una sede y una persona",
+     "actor": "Admin empresa",
+     "reglas": "RN-RUT-02, RN-PRO-01",
+     "prioridad": "Alta",
+     "dado": "la ruta activa «Inducción operativa» con SST y ALT, y ninguna asignación",
+     "pasos": [
+      "María asigna la ruta al área Mantenimiento, a la sede Unidad Minera Sur y a Juan Quispe",
+      "Termina el proceso en cola"
+     ],
+     "esperado": [
+      "Quedan matriculados en SST y ALT, con origen ruta, los trabajadores no inactivos de esa área, de esa sede y Juan",
+      "Quien coincide con dos asignaciones tiene una sola matrícula por curso",
+      "Los inactivos no se matriculan"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). Quiénes se matriculan, P-110 (#209)."
+    },
+    {
+     "id": "CP-RUT-06",
+     "titulo": "La ruta no matricula en un curso aprobado y vigente",
+     "actor": "Sistema",
+     "reglas": "RN-RUT-02, RN-RUT-03",
+     "prioridad": "Alta",
+     "dado": "un Electricista con SST aprobado y certificado vigente, y otro con SST vencido",
+     "pasos": [
+      "Se asigna al puesto Electricista una ruta activa con SST y ALT"
+     ],
+     "esperado": [
+      "El primero queda matriculado solo en ALT",
+      "El segundo queda matriculado en SST y en ALT",
+      "La respuesta de la asignación informa cuántas matrículas creó y cuántas omitió, con el motivo"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225)."
+    },
+    {
+     "id": "CP-RUT-07",
+     "titulo": "El plazo de la asignación fija la fecha límite",
+     "actor": "Admin empresa",
+     "reglas": "RN-RUT-02",
+     "prioridad": "Media",
+     "dado": "la ruta «Inducción operativa» activa",
+     "pasos": [
+      "María la asigna al puesto Soldador con plazo de 30 días el 05/01/2027"
+     ],
+     "esperado": [
+      "Las matrículas creadas ese día tienen fecha límite 04/02/2027",
+      "Una asignación sin plazo crea matrículas sin fecha límite"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). Fecha límite de P-110 (#209)."
+    },
+    {
+     "id": "CP-RUT-08",
+     "titulo": "El prerrequisito debe ser un curso anterior de la misma ruta",
+     "actor": "Admin empresa",
+     "reglas": "RN-RUT-04",
+     "prioridad": "Alta",
+     "dado": "el editor de una ruta con SST (orden 1) y ALT (orden 2)",
+     "pasos": [
+      "Guarda SST con prerrequisito ALT",
+      "Guarda ALT con prerrequisito LOTO, que no está en la ruta",
+      "Guarda ALT con prerrequisito SST"
+     ],
+     "esperado": [
+      "Las dos primeras responden 422 «El prerrequisito debe ser un curso anterior de la ruta.»",
+      "La tercera se guarda"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). Validación del prerrequisito, P-109 (#208)."
+    },
+    {
+     "id": "CP-RUT-09",
+     "titulo": "Archivar una ruta o quitar una asignación no cierra matrículas",
+     "actor": "Admin empresa",
+     "reglas": "RN-RUT-02",
+     "prioridad": "Media",
+     "dado": "la ruta asignada al puesto Electricista, con 3 matrículas en curso",
+     "pasos": [
+      "María quita la asignación del puesto",
+      "Llega un Electricista nuevo",
+      "María archiva la ruta e intenta asignarla de nuevo"
+     ],
+     "esperado": [
+      "Las 3 matrículas siguen en curso",
+      "El Electricista nuevo no se matricula por esa ruta",
+      "Asignar la ruta archivada responde 409 «Activa la ruta antes de asignarla.»"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). Archivar y quitar una asignación, P-111 (#210)."
+    },
+    {
+     "id": "CP-RUT-10",
+     "titulo": "Pre-matriculados e invitados del puesto también se matriculan",
+     "actor": "Sistema",
+     "reglas": "RN-RUT-02, RN-ACT-01",
+     "prioridad": "Alta",
+     "dado": "el puesto Electricista con 1 trabajador activo, 1 pre_matriculado de Emifast y 1 invitado",
+     "pasos": [
+      "Se le asigna una ruta activa con 2 cursos"
+     ],
+     "esperado": [
+      "Los 3 quedan matriculados en los 2 cursos al terminar la cola, sin esperar a que se activen"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). P-110 (#209)."
+    },
+    {
+     "id": "CP-RUT-11",
+     "titulo": "Las rutas de otra empresa no se ven ni se asignan",
+     "actor": "Admin empresa, supervisor y trabajador",
+     "reglas": "RN-SEG-08",
+     "prioridad": "Alta",
+     "dado": "una ruta de otra empresa",
+     "pasos": [
+      "María pide GET /v1/rutas, la abre por su id y la asigna a un puesto de Andina",
+      "Un supervisor y un trabajador de Andina llaman a POST /v1/rutas"
+     ],
+     "esperado": [
+      "La lista no la trae y las llamadas por id responden 404 NO_ENCONTRADO",
+      "El supervisor y el trabajador reciben 403 SIN_PERMISO"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225)."
+    },
+    {
+     "id": "CP-RUT-12",
+     "titulo": "Mis rutas con cursos en orden y avance",
+     "actor": "Trabajador",
+     "reglas": "RN-RUT-04, RN-SEG-08",
+     "prioridad": "Media",
+     "dado": "Juan Quispe con la ruta «Inducción operativa» (SST aprobado y ALT no iniciado, ALT con prerrequisito SST) y una ruta archivada",
+     "pasos": [
+      "Abre «Mis rutas» en un celular de 360 px"
+     ],
+     "esperado": [
+      "Ve solo «Inducción operativa», con avance 50 % y los cursos en orden: SST «Aprobado» y ALT «No iniciado», sin candado",
+      "No ve la ruta archivada",
+      "GET /v1/me/rutas no trae rutas de otros trabajadores"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). P-109 (#208) y P-111 (#210)."
+    },
+    {
+     "id": "CP-RUT-13",
+     "titulo": "Mis rutas sin rutas asignadas",
+     "actor": "Trabajador",
+     "reglas": "",
+     "prioridad": "Media",
+     "dado": "un trabajador sin rutas asignadas",
+     "pasos": [
+      "Abre «Mis rutas»"
+     ],
+     "esperado": [
+      "Ve el mensaje «Todavía no tienes rutas asignadas.» y el enlace a Mis cursos"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225)."
     },
     {
      "id": "CP-PRO-01",
@@ -10065,6 +10663,229 @@
      ],
      "datos": "idioma qu",
      "nota": "decisión #47."
+    },
+    {
+     "id": "CP-PRO-14",
+     "titulo": "Inicio del trabajador",
+     "actor": "Trabajador",
+     "reglas": "RN-PRO-03, RN-SEG-08",
+     "prioridad": "Alta",
+     "dado": "Norma Quispe con SST obligatorio en_curso al 40 % y fecha límite 31/01/2027, EPP obligatorio no_iniciado con fecha límite 15/01/2027, ALT obligatorio aprobado y RCP por autoinscripción en_curso al 20 %, que fue la última lección que abrió; Juan, de la misma empresa, con LOTO obligatorio no_iniciado",
+     "pasos": [
+      "Norma ingresa a Inicio",
+      "Pulsa «Reanudar»"
+     ],
+     "esperado": [
+      "Ve «Hola, Norma»",
+      "En «Cursos obligatorios pendientes» ve EPP y luego SST, cada uno con su fecha límite",
+      "No ve ALT, RCP ni el curso LOTO de Juan",
+      "«Continúa donde lo dejaste» muestra RCP y la lección que abrió",
+      "«Reanudar» abre esa lección en el punto donde quedó"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#163). Inicio según #155 y #180; obligatorio según #154."
+    },
+    {
+     "id": "CP-PRO-15",
+     "titulo": "Inicio sin pendientes ni cursos en progreso",
+     "actor": "Trabajador",
+     "reglas": "RN-PRO-03",
+     "prioridad": "Media",
+     "dado": "un trabajador de Empresa Andina sin matrículas",
+     "pasos": [
+      "Ingresa a Inicio"
+     ],
+     "esperado": [
+      "Ve el saludo con su nombre",
+      "Ve «No tienes cursos obligatorios pendientes.»",
+      "Ve «Aún no empiezas ningún curso.» con el botón «Ver catálogo»",
+      "La pantalla funciona en 360 px de ancho"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#163). Textos de los vacíos de #180."
+    },
+    {
+     "id": "CP-PRO-16",
+     "titulo": "Mis cursos con avance y estado",
+     "actor": "Trabajador",
+     "reglas": "RN-CER-07, RN-PRO-03",
+     "prioridad": "Alta",
+     "dado": "Norma con SST en_curso con 3 de 7 lecciones completadas, EPP no_iniciado, ALT aprobado con nota 16.0, LOTO completado sin intentos, INC completado con un intento de 12.0 enviado hace 2 horas y RCP cerrado",
+     "pasos": [
+      "Abre «Mis cursos» (GET /v1/me/matriculas)"
+     ],
+     "esperado": [
+      "SST aparece «En curso» con avance 43 %",
+      "EPP aparece «No iniciado» con 0 %",
+      "ALT aparece «Aprobado» con nota 16.0",
+      "LOTO aparece «En curso» con 100 %",
+      "INC aparece «Desaprobado» con «Puede volver a rendir el {fecha}»",
+      "RCP no aparece",
+      "Los obligatorios llevan la marca «Obligatorio»"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#163). Supuesto 1 de #163: Mis cursos usa los estados visibles de RN-CER-07 (decisión #29) y no muestra las matrículas cerrado."
+    },
+    {
+     "id": "CP-PRO-17",
+     "titulo": "Reseña sin avance o con comentario largo",
+     "actor": "Trabajador",
+     "reglas": "RN-PRO-09",
+     "prioridad": "Media",
+     "dado": "Norma con SST en avance 0 % y EPP en avance 30 %, y Juan sin matrícula en EPP",
+     "pasos": [
+      "Norma reseña SST con 5 estrellas (PUT /v1/cursos/{id}/resena)",
+      "Norma reseña EPP con 4 estrellas y un comentario de 601 caracteres",
+      "Lo repite con un comentario de 600 caracteres",
+      "Lo repite con 3 estrellas y sin comentario",
+      "Juan reseña EPP"
+     ],
+     "esperado": [
+      "La reseña de SST responde 409 y no se guarda",
+      "La de 601 caracteres responde 422",
+      "La de 600 caracteres se guarda",
+      "La última edita la misma reseña: EPP tiene una sola reseña de Norma, con 3 estrellas",
+      "La de Juan responde 409 y no se guarda"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#163). Supuesto 4 de #163: quien no tiene matrícula en el curso no puede reseñarlo (409), como la reseña con avance 0 % (#174)."
+    },
+    {
+     "id": "CP-PRO-18",
+     "titulo": "El avance guardado no retrocede",
+     "actor": "Trabajador",
+     "reglas": "RN-PRO-02, RN-PRO-04, RN-PRO-06",
+     "prioridad": "Alta",
+     "dado": "Norma en una lección de video de 10 minutos, en_curso, con el avance guardado en el segundo 300",
+     "pasos": [
+      "Mira hasta el segundo 360 y el reproductor guarda cada 10 segundos (PUT /v1/matriculas/{id}/lecciones/{leccionId}/progreso)",
+      "Llega tarde un guardado anterior con el segundo 120",
+      "Se repite el último guardado",
+      "Se corta la conexión, mira hasta el segundo 420 y vuelve la conexión",
+      "Vuelve al segundo 60, reproduce y cierra la lección",
+      "Abre otra vez la lección"
+     ],
+     "esperado": [
+      "El guardado tardío no baja el avance",
+      "El guardado repetido no cambia nada",
+      "Al volver la conexión el avance llega al segundo 420",
+      "Retroceder no baja el porcentaje visto",
+      "La lección se reanuda en el segundo 420",
+      "El selector de velocidad ofrece de 0.75× a 2× y nada fuera de ese rango"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#163). El último valor mayor gana (#178)."
+    },
+    {
+     "id": "CP-PRO-19",
+     "titulo": "PDF y texto se completan al llegar al final",
+     "actor": "Trabajador",
+     "reglas": "RN-PRO-02, RN-PRO-03",
+     "prioridad": "Media",
+     "dado": "un curso de 10 lecciones con una lección PDF de 12 páginas y una lección de texto largo",
+     "pasos": [
+      "Abre el PDF y llega a la página 11",
+      "Llega a la página 12",
+      "Abre la lección de texto y se desplaza hasta el final"
+     ],
+     "esperado": [
+      "En la página 11 la lección sigue pendiente",
+      "En la página 12 queda completada y avance_pct sube 10 puntos",
+      "La lección de texto queda completada al llegar al final",
+      "Ninguna de las dos muestra «Marcar como completada»"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#163)."
+    },
+    {
+     "id": "CP-PRO-20",
+     "titulo": "Solo quien está matriculado abre las lecciones",
+     "actor": "Trabajador",
+     "reglas": "RN-SEG-08, RN-PRO-06",
+     "prioridad": "Alta",
+     "dado": "Norma matriculada en SST y Juan, de la misma empresa, sin matrícula en SST",
+     "pasos": [
+      "Juan pide una lección de SST (GET /v1/lecciones/{id}/reproducir)",
+      "Juan guarda progreso en la matrícula de Norma",
+      "Norma pide la misma lección"
+     ],
+     "esperado": [
+      "Las dos llamadas de Juan responden 404 NO_ENCONTRADO",
+      "El avance de Norma no cambia",
+      "Norma recibe la URL firmada, que vence a los 15 minutos"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#163)."
+    },
+    {
+     "id": "CP-PRO-21",
+     "titulo": "Instalar la plataforma en el celular",
+     "actor": "Trabajador",
+     "reglas": "RN-PRO-07",
+     "prioridad": "Media",
+     "dado": "Juan Quispe en Chrome de Android con sesión iniciada",
+     "pasos": [
+      "Elige «Instalar» o «Agregar a la pantalla de inicio»"
+     ],
+     "esperado": [
+      "Se instala con el nombre y el ícono de la Escuela de Prevención",
+      "Al abrirla sin conexión ve sus cursos descargados y el aviso «Estás sin conexión»"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225)."
+    },
+    {
+     "id": "CP-PRO-22",
+     "titulo": "Descargar un curso y estudiar sin conexión",
+     "actor": "Trabajador",
+     "reglas": "RN-PRO-07",
+     "prioridad": "Media",
+     "dado": "el curso EPP con 5 lecciones: 3 con permite_offline (video, PDF y texto), 1 SCORM y 1 enlace",
+     "pasos": [
+      "Juan pulsa «⬇ Descargar para ver offline» y ve el tamaño antes de confirmar",
+      "Corta la conexión y abre las lecciones"
+     ],
+     "esperado": [
+      "La tarjeta dice «3 de 5 lecciones disponibles sin conexión»",
+      "Las 3 descargadas se ven sin conexión; el SCORM, el enlace y la evaluación final dicen «Necesitas conexión»"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). Descarga por curso, P-118 (#217)."
+    },
+    {
+     "id": "CP-PRO-23",
+     "titulo": "La descarga vence",
+     "actor": "Trabajador",
+     "reglas": "RN-PRO-07",
+     "prioridad": "Media",
+     "dado": "EPP descargado por Juan",
+     "pasos": [
+      "Pasan 30 días desde la descarga y abre la app con conexión",
+      "Descarga SST y su matrícula pasa a cerrado por una baja"
+     ],
+     "esperado": [
+      "EPP ya no está disponible sin conexión y se ofrece descargarlo otra vez",
+      "SST se borra del celular"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). P-118 (#217)."
+    },
+    {
+     "id": "CP-PRO-24",
+     "titulo": "Cerrar sesión borra las descargas",
+     "actor": "Trabajador",
+     "reglas": "RN-PRO-06, RN-PRO-07",
+     "prioridad": "Alta",
+     "dado": "Juan con EPP descargado en un celular compartido",
+     "pasos": [
+      "Cierra sesión y Rosa inicia sesión en el mismo celular"
+     ],
+     "esperado": [
+      "Rosa no ve ni abre las lecciones descargadas por Juan",
+      "El avance pendiente de Juan que no se sincronizó se envía antes de cerrar la sesión o se le avisa que se perderá"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). Borrado al cerrar sesión, P-118 (#217)."
     }
    ]
   },
@@ -10702,7 +11523,8 @@
       "Con motivo queda revocado y auditado, con actor y motivo",
       "La verificación pública muestra «Revocado»"
      ],
-     "datos": "FS-SST-2026-7KQ2M9XA"
+     "datos": "FS-SST-2026-7KQ2M9XA",
+     "nota": "los efectos de revocar en la matrícula, Calificaciones, el cumplimiento y Mis certificados están en CP-CER-17 (P-97, #195). En la etapa 2 el superadmin revoca con la API (P-98, #196)."
     },
     {
      "id": "CP-CER-07",
@@ -10780,6 +11602,158 @@
      "nota": "decisión #28. La firma, el cargo y los logos finales los entrega FeSeguros; se agregan al caso cuando lleguen."
     },
     {
+     "id": "CP-CER-11",
+     "titulo": "Mis certificados y descarga solo del propio",
+     "actor": "Trabajador",
+     "reglas": "RN-CER-01, RN-CER-04, RN-SEG-08",
+     "prioridad": "Alta",
+     "dado": "Norma Quispe con SST aprobado (certificado vigente) y ALT vencido, y David Pari con RCP por vencer",
+     "pasos": [
+      "Norma abre «Mis certificados» (GET /v1/me/certificados)",
+      "Descarga el PDF de su certificado de SST",
+      "Pide el PDF del certificado de RCP de David (GET /v1/certificados/{id}/pdf)"
+     ],
+     "esperado": [
+      "Ve SST «Vigente» y ALT «Vencido», con código, emisión y vencimiento",
+      "No ve el certificado de David",
+      "El PDF de SST se descarga",
+      "El de David responde 404 NO_ENCONTRADO",
+      "«Copiar enlace de verificación» copia /verificar/{codigo}"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#206). Mis certificados según P-103 (#201)."
+    },
+    {
+     "id": "CP-CER-12",
+     "titulo": "El certificado se emite al aprobar",
+     "actor": "Sistema",
+     "reglas": "RN-CER-01, RN-CER-02, RN-CER-03",
+     "prioridad": "Crítica",
+     "dado": "un trabajador de Empresa Andina (vigencia 12 meses) con EPP completado y sin certificado",
+     "pasos": [
+      "Aprueba la evaluación final con 16.0 el 10/12/2026 a las 23:30, hora de Lima"
+     ],
+     "esperado": [
+      "En la misma respuesta la matrícula queda aprobado y existe su certificado vigente",
+      "emitido_en es 10/12/2026 y vence_en es 10/12/2027",
+      "El código cumple FS-EPP-2026-<8 caracteres>",
+      "La pantalla de resultado muestra «Ver mi certificado», que abre Mis certificados",
+      "En la campana aparece «Ya tienes tu certificado de Uso correcto de EPP»",
+      "No se envía ningún correo"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#206). Emisión en la misma transacción que aprueba la matrícula, P-103 (#201); «Ver mi certificado» de #156."
+    },
+    {
+     "id": "CP-CER-13",
+     "titulo": "Certificados por vencer en Inicio",
+     "actor": "Trabajador",
+     "reglas": "RN-CER-04, RN-CER-05",
+     "prioridad": "Media",
+     "dado": "David Pari con RCP por vencer y su matrícula de recertificación no_iniciado, y Norma Quispe sin certificados por vencer",
+     "pasos": [
+      "Cada uno abre Inicio",
+      "David pulsa «Recertificar»"
+     ],
+     "esperado": [
+      "David ve el bloque «Certificados por vencer» con RCP y su fecha de vencimiento",
+      "Norma no ve el bloque",
+      "«Recertificar» abre el curso de la matrícula de recertificación"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#206). Bloque de Inicio de #155 y P-103 (#201)."
+    },
+    {
+     "id": "CP-CER-14",
+     "titulo": "Certificados de lo aprobado antes de la etapa 2",
+     "actor": "Sistema",
+     "reglas": "RN-CER-01, RN-CER-04, RN-CER-05",
+     "prioridad": "Alta",
+     "dado": "una base con la etapa 1 en la que hay tres matrículas aprobadas sin certificado, aprobadas hace 2 meses, hace 11 meses y 10 días, y hace 13 meses",
+     "pasos": [
+      "Se despliega la etapa 2 y corre la tarea de certificados pendientes",
+      "La tarea corre otra vez"
+     ],
+     "esperado": [
+      "Las tres tienen certificado, emitido en la fecha de su intento aprobado",
+      "Quedan vigente, por vencer y vencido, en ese orden",
+      "Las dos últimas tienen su matrícula de recertificación",
+      "La matrícula de la vencida queda en vencido",
+      "No sale ningún aviso",
+      "La segunda corrida no crea nada"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#206). Tarea única de P-103 (#201), punto 2."
+    },
+    {
+     "id": "CP-CER-15",
+     "titulo": "Lista de certificados del admin",
+     "actor": "Admin empresa",
+     "reglas": "RN-CER-04, RN-SEG-08",
+     "prioridad": "Alta",
+     "dado": "la admin de Empresa Andina, la supervisora de Planta Lima y el admin de otra empresa con sesión iniciada",
+     "pasos": [
+      "La admin abre Certificados y filtra «Por vencer»",
+      "Busca «FS-RCP» y luego «43097281»",
+      "La supervisora llama a GET /v1/certificados",
+      "El admin de la otra empresa pide un certificado de Empresa Andina"
+     ],
+     "esperado": [
+      "La admin ve 14 certificados por vencer, ordenados por vencimiento",
+      "Cada búsqueda trae los certificados que coinciden con el código o el documento",
+      "La supervisora recibe 403 SIN_PERMISO",
+      "El admin de la otra empresa recibe 404 NO_ENCONTRADO"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#206). Lista del admin de P-98 (#196)."
+    },
+    {
+     "id": "CP-CER-16",
+     "titulo": "Reenviar un certificado",
+     "actor": "Admin empresa",
+     "reglas": "RN-CER-01, RN-NOT-01",
+     "prioridad": "Media",
+     "dado": "el certificado vigente de SST de Norma, que tiene correo, y uno de un trabajador sin correo ni WhatsApp",
+     "pasos": [
+      "La admin pulsa «Reenviar» en el de Norma",
+      "Lo reenvía tres veces más el mismo día",
+      "Reenvía el del trabajador sin correo"
+     ],
+     "esperado": [
+      "Norma recibe «Tu certificado de Seguridad y Salud en el Trabajo (SST)» con el PDF adjunto y el enlace de verificación",
+      "El envío queda en la bitácora",
+      "El cuarto reenvío del día responde 429 LIMITE",
+      "El del trabajador sin correo responde 409 «El trabajador no tiene correo ni WhatsApp registrado.»"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#206). Reenvío de P-98 (#196)."
+    },
+    {
+     "id": "CP-CER-17",
+     "titulo": "Efectos de revocar un certificado",
+     "actor": "Superadmin",
+     "reglas": "RN-CER-06, RN-CER-07, RN-REP-04, RN-RUT-03",
+     "prioridad": "Alta",
+     "dado": "el certificado vigente de SST de Norma, su matrícula aprobado y el certificado vencido de ALT",
+     "pasos": [
+      "El superadmin revoca el de SST con el motivo «Emitido por error en la carga»",
+      "Intenta revocar el de ALT",
+      "La admin abre Calificaciones y el Tablero",
+      "Norma abre Mis certificados y pide el PDF de SST",
+      "La admin matricula otra vez a Norma en SST"
+     ],
+     "esperado": [
+      "La matrícula de SST sigue en aprobado",
+      "La revocación de ALT responde 409 TRANSICION_INVALIDA",
+      "En Calificaciones, SST de Norma figura «Vencido», con «Revocado» en Certificado, y entra en «Requieren acción»",
+      "El cumplimiento ya no cuenta SST de Norma",
+      "Norma ve SST «Revocado» sin descarga, y el PDF responde 409",
+      "La nueva matrícula se crea"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#206). Efectos de revocar de P-97 (#195)."
+    },
+    {
      "id": "CP-CAL-01",
      "titulo": "Dashboard de calificaciones",
      "actor": "Admin empresa",
@@ -10794,7 +11768,8 @@
       "Gráficos de distribución y aprobación por curso y sede",
       "Lista por trabajador ordenada: primero los que requieren acción"
      ],
-     "datos": ""
+     "datos": "",
+     "nota": "indicadores, distribución y vistas de P-107 (#205); una fila por trabajador y curso con recertificación, P-96 (#194) y CP-CAL-09."
     },
     {
      "id": "CP-CAL-02",
@@ -10843,7 +11818,8 @@
       "Notas < 14 en rojo; encabezado fijo; filtros en encabezado",
       "«Días para vencer» calculado con la fecha de corte"
      ],
-     "datos": ""
+     "datos": "",
+     "nota": "columnas de la matrícula que obtuvo el certificado (P-96, #194); estado, certificado revocado y nombre del archivo de P-128 (#231)."
     },
     {
      "id": "CP-CAL-05",
@@ -10859,7 +11835,8 @@
       "Descarga CSV con separador ; y tildes correctas (UTF-8 con BOM)",
       "Mismo número de filas que la vista"
      ],
-     "datos": ""
+     "datos": "",
+     "nota": "CSV con las columnas del Excel, separador «;», UTF-8 con BOM y fechas dd/mm/aaaa (P-107, #205)."
     },
     {
      "id": "CP-CAL-06",
@@ -10875,7 +11852,8 @@
       "Mensaje «Te enviaremos el archivo por correo»",
       "Correo con enlace que vence en 24 h"
      ],
-     "datos": ""
+     "datos": "",
+     "nota": "el admin de aseguradora exporta una empresa a la vez, con empresa_id (P-99, #197). Solo quien la pidió descarga la exportación y vence a las 24 horas (P-128, #231)."
     },
     {
      "id": "CP-CAL-07",
@@ -10896,6 +11874,67 @@
      ],
      "datos": "nota 12.0",
      "nota": "decisión #29."
+    },
+    {
+     "id": "CP-CAL-08",
+     "titulo": "Calificaciones según el alcance",
+     "actor": "Admin empresa",
+     "reglas": "RN-SEG-08, RN-CER-09",
+     "prioridad": "Alta",
+     "dado": "la admin de Empresa Andina, la supervisora de Planta Lima, el admin de FeSeguros, un trabajador y el admin de otra empresa",
+     "pasos": [
+      "Cada uno llama a GET /v1/calificaciones y a GET /v1/calificaciones/resumen",
+      "La supervisora pide exportar (POST /v1/calificaciones/exportaciones)",
+      "El admin de FeSeguros exporta sin empresa_id y luego con la de Empresa Andina"
+     ],
+     "esperado": [
+      "La admin ve las 247 filas de su empresa",
+      "La supervisora ve solo las filas de Planta Lima, y su exportación responde 403",
+      "El admin de FeSeguros ve sus empresas; sin empresa_id la exportación responde 422 «Elige la empresa.» y con ella se genera",
+      "El trabajador recibe 403 SIN_PERMISO",
+      "El admin de la otra empresa no ve ninguna fila de Empresa Andina"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#206). Alcance de P-99 (#197) y P-107 (#205), punto 11."
+    },
+    {
+     "id": "CP-CAL-09",
+     "titulo": "Una fila por trabajador y curso con recertificación",
+     "actor": "Admin empresa",
+     "reglas": "RN-CER-07, RN-CER-08, RN-REP-04",
+     "prioridad": "Crítica",
+     "dado": "David Pari con RCP por vencer (nota 15.0, 1 intento) y su matrícula de recertificación en_curso al 40 %",
+     "pasos": [
+      "La admin abre Calificaciones y exporta el Excel",
+      "David aprueba la recertificación con 18.0",
+      "La admin vuelve a abrir Calificaciones"
+     ],
+     "esperado": [
+      "Hay una sola fila de David en RCP: «Por vencer», avance 100 %, nota 15.0, 1 intento y el certificado anterior",
+      "La vista por trabajador muestra «Recertificación: En curso · 40 %»",
+      "El Excel sigue con 247 filas",
+      "Después de aprobar, la fila muestra «Aprobado», nota 18.0 y el certificado nuevo"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#206). Una fila por trabajador y curso, P-96 (#194)."
+    },
+    {
+     "id": "CP-CAL-10",
+     "titulo": "Indicadores con notas decimales y nota mínima propia",
+     "actor": "Admin empresa",
+     "reglas": "RN-CER-07",
+     "prioridad": "Media",
+     "dado": "cuatro filas con nota 10.5, 13.9, 14.0 y 17.0, todas con nota mínima 14.0, y una quinta con nota 15.0 y nota mínima 16.0",
+     "pasos": [
+      "La admin abre Calificaciones filtrada por esas filas"
+     ],
+     "esperado": [
+      "La distribución cuenta 1 en 0–10, 1 en 11–13, 2 en 14–16 y 1 en 17–20",
+      "La aprobación es 40 % (2 de 5)",
+      "El promedio general es 14.1"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#206). Indicadores de P-107 (#205)."
     }
    ]
   },
@@ -11124,6 +12163,136 @@
      ],
      "datos": "Juan Quispe",
      "nota": "el alcance del admin de aseguradora se decidió en #58."
+    },
+    {
+     "id": "CP-ENC-14",
+     "titulo": "No se elimina una categoría con preguntas",
+     "actor": "Admin empresa",
+     "reglas": "RN-ENC-02",
+     "prioridad": "Media",
+     "dado": "la categoría «Instructor» con 1 pregunta y la categoría «Seguridad» sin preguntas",
+     "pasos": [
+      "María elimina «Instructor» y luego «Seguridad»",
+      "Crea la categoría «instructor» en minúsculas"
+     ],
+     "esperado": [
+      "Eliminar «Instructor» responde 409 y no cambia nada",
+      "«Seguridad» se elimina",
+      "Crear «instructor» responde 409 porque ya existe"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). P-115 (#214)."
+    },
+    {
+     "id": "CP-ENC-15",
+     "titulo": "Editar la encuesta con respuestas conserva los resultados",
+     "actor": "Admin empresa",
+     "reglas": "RN-ENC-09, RN-ENC-10",
+     "prioridad": "Alta",
+     "dado": "la encuesta de Andina con 10 respuestas y satisfacción 4.5 sobre 5",
+     "pasos": [
+      "María cambia el texto de una pregunta y borra otra"
+     ],
+     "esperado": [
+      "Se crea una versión nueva de la encuesta y la anterior queda inactiva",
+      "El dashboard sigue mostrando 4.5 para las 10 respuestas anteriores",
+      "Un envío creado antes del cambio se responde con las preguntas con que se creó"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). Versiones de la encuesta, P-115 (#214)."
+    },
+    {
+     "id": "CP-ENC-16",
+     "titulo": "Una encuesta inactiva no crea envíos",
+     "actor": "Sistema",
+     "reglas": "RN-ENC-04, RN-ENC-05",
+     "prioridad": "Media",
+     "dado": "una empresa nueva con su encuesta inicial inactiva",
+     "pasos": [
+      "Un trabajador aprueba un curso",
+      "El admin activa la encuesta y otro trabajador aprueba"
+     ],
+     "esperado": [
+      "El primero no recibe encuesta",
+      "El segundo sí"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). Encuesta inicial inactiva, P-115 (#214)."
+    },
+    {
+     "id": "CP-ENC-17",
+     "titulo": "Compartir el resumen por WhatsApp sin datos privados",
+     "actor": "Admin empresa",
+     "reglas": "RN-ENC-11",
+     "prioridad": "Media",
+     "dado": "el dashboard de Encuestas de Andina con comentarios de trabajadores",
+     "pasos": [
+      "María pulsa «💬 Enviar por WhatsApp»"
+     ],
+     "esperado": [
+      "Se abre WhatsApp con el NPS, la satisfacción y la tasa de respuesta del periodo",
+      "El texto no lleva comentarios, nombres ni enlaces públicos",
+      "La plataforma no registra ningún envío de WhatsApp"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). P-116 (#215)."
+    },
+    {
+     "id": "CP-ENC-18",
+     "titulo": "Responder la encuesta dentro de la plataforma",
+     "actor": "Trabajador",
+     "reglas": "RN-ENC-05, RN-ENC-07, RN-ENC-11",
+     "prioridad": "Alta",
+     "dado": "Juan Quispe aprueba EPP a las 22:00 y su envío de encuesta queda programado para las 07:00",
+     "pasos": [
+      "Pulsa «Responder encuesta del curso (1 min)» y responde todas las preguntas"
+     ],
+     "esperado": [
+      "La respuesta queda con canal plataforma y el envío pasa a respondido",
+      "A las 07:00 no sale el correo ni, después, el recordatorio",
+      "El aviso desaparece de Mis certificados",
+      "GET /v1/me/encuestas/{envio_id} de otro trabajador responde 404"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). Respuesta dentro de la plataforma, P-114 (#213)."
+    },
+    {
+     "id": "CP-ENC-19",
+     "titulo": "Respuestas incompletas o fuera de rango",
+     "actor": "Trabajador",
+     "reglas": "RN-ENC-08",
+     "prioridad": "Alta",
+     "dado": "un enlace de encuesta vigente con una pregunta de estrellas, una de caritas y una NPS",
+     "pasos": [
+      "Envía estrellas 6, caritas 0, NPS 11",
+      "Envía sin responder la pregunta NPS",
+      "Envía un comentario de 1,001 caracteres",
+      "Envía estrellas 5, caritas 3, NPS 10 y un comentario de 1,000 caracteres"
+     ],
+     "esperado": [
+      "Los tres primeros responden 422 y el envío sigue sin responder",
+      "El último se guarda y el envío queda respondido"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225)."
+    },
+    {
+     "id": "CP-ENC-20",
+     "titulo": "Reseña pública opcional al terminar la encuesta",
+     "actor": "Trabajador",
+     "reglas": "RN-ENC-11, RN-PRO-09",
+     "prioridad": "Media",
+     "dado": "Juan respondió la encuesta de EPP desde la plataforma",
+     "pasos": [
+      "Ve la invitación a publicar una reseña y la omite",
+      "Vuelve otro día y publica una reseña de 4 estrellas desde el detalle del curso"
+     ],
+     "esperado": [
+      "Omitirla no cambia la encuesta respondida",
+      "La reseña aparece en las reseñas públicas del curso, y las respuestas de la encuesta no"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225)."
     }
    ]
   },
@@ -11467,7 +12636,8 @@
       "No hay un cuarto reintento",
       "El envío queda fallido, con el error guardado, y se ve en la bitácora"
      ],
-     "datos": "1, 5 y 30 min"
+     "datos": "1, 5 y 30 min",
+     "nota": "usuario.correo_invalido_en (P-104, #202): bloquea todos los correos, también el 2FA y la recuperación (P-126, #227)."
     },
     {
      "id": "CP-NOT-03",
@@ -11484,7 +12654,7 @@
       "El correo del usuario queda marcado como no válido"
      ],
      "datos": "",
-     "nota": "el modelo no tiene un campo para marcar el correo como no válido; hay que agregarlo."
+     "nota": "la regla no dice si el primero debe salir por correo."
     },
     {
      "id": "CP-NOT-04",
@@ -11502,7 +12672,7 @@
       "El segundo se envía con la plantilla aprobada"
      ],
      "datos": "",
-     "nota": "la regla no dice si el primero debe salir por correo."
+     "nota": ""
     },
     {
      "id": "CP-NOT-05",
@@ -11562,6 +12732,147 @@
      ],
      "datos": "",
      "nota": "decisión #12."
+    },
+    {
+     "id": "CP-NOT-08",
+     "titulo": "Sin correo ni WhatsApp, solo la notificación en la app",
+     "actor": "Sistema",
+     "reglas": "RN-NOT-01",
+     "prioridad": "Media",
+     "dado": "un trabajador pre_matriculado sin correo y sin WhatsApp aceptado, con un certificado que pasa a por vencer",
+     "pasos": [
+      "Corre el job diario y llegan las 07:00"
+     ],
+     "esperado": [
+      "No se crea ningún envío de correo ni de WhatsApp",
+      "El trabajador ve el aviso en la campana al ingresar"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#206)."
+    },
+    {
+     "id": "CP-NOT-09",
+     "titulo": "Un WhatsApp que no puede salir va por correo",
+     "actor": "Sistema",
+     "reglas": "RN-NOT-01, RN-NOT-03, RN-NOT-04",
+     "prioridad": "Media",
+     "dado": "Norma con correo y acepta_whatsapp = true, y la plantilla de WhatsApp del aviso de por vencer sin aprobar en Meta",
+     "pasos": [
+      "Se genera su aviso de por vencer",
+      "Se aprueba la plantilla y se genera otro aviso",
+      "Meta rechaza ese WhatsApp con un error del proveedor tres veces"
+     ],
+     "esperado": [
+      "El primer aviso sale por correo y la actividad de WhatsApp registra la plantilla sin aprobar",
+      "El segundo se intenta por WhatsApp",
+      "Tras 3 reintentos queda fallido y no se reenvía por correo"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#206). P-105 (#203)."
+    },
+    {
+     "id": "CP-NOT-10",
+     "titulo": "Matrícula creada dispara su automatización una sola vez",
+     "actor": "Sistema",
+     "reglas": "RN-NOT-01",
+     "prioridad": "Alta",
+     "dado": "la automatización activa «Bienvenida al curso» de Andina, evento matricula_creada con 0 días",
+     "pasos": [
+      "María matricula a Juan Quispe (activo, con correo y sin WhatsApp) en EPP a las 10:00",
+      "La cola entrega el evento dos veces"
+     ],
+     "esperado": [
+      "Juan recibe un solo correo con la plantilla de ese evento",
+      "La bitácora de envíos muestra un envío «enviado» por correo",
+      "Una matrícula de un trabajador pre_matriculado no genera envío"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). Eventos y una sola vez por matrícula, P-112 (#211)."
+    },
+    {
+     "id": "CP-NOT-11",
+     "titulo": "Inactividad después de N días",
+     "actor": "Sistema",
+     "reglas": "RN-NOT-01",
+     "prioridad": "Alta",
+     "dado": "la automatización activa «Te extrañamos», evento inactividad con 7 días; Juan con EPP en curso y su último avance hace 7 días, y Rosa con su último avance hace 6 días",
+     "pasos": [
+      "Corre el job de las 07:00",
+      "Vuelve a correr al día siguiente sin que Juan avance"
+     ],
+     "esperado": [
+      "Juan recibe un solo mensaje y Rosa ninguno"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). P-112 (#211)."
+    },
+    {
+     "id": "CP-NOT-12",
+     "titulo": "Curso por vencer según la fecha límite",
+     "actor": "Sistema",
+     "reglas": "RN-NOT-01",
+     "prioridad": "Media",
+     "dado": "la automatización activa evento curso_por_vencer con 3 días; Juan con SST en curso y fecha límite 15/01/2027, y Rosa con SST aprobado y la misma fecha límite",
+     "pasos": [
+      "Corre el job del 12/01/2027 a las 07:00"
+     ],
+     "esperado": [
+      "Juan recibe el recordatorio y Rosa no"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). P-112 (#211)."
+    },
+    {
+     "id": "CP-NOT-13",
+     "titulo": "Validaciones y desactivación de una automatización",
+     "actor": "Admin empresa",
+     "reglas": "",
+     "prioridad": "Media",
+     "dado": "el editor de automatizaciones de Andina",
+     "pasos": [
+      "Guarda una automatización de inactividad sin días y otra con 91 días",
+      "Desactiva «Te extrañamos» y corre el job"
+     ],
+     "esperado": [
+      "Las dos primeras responden 422",
+      "La automatización desactivada no envía nada"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). Rango de días de P-112 (#211)."
+    },
+    {
+     "id": "CP-NOT-14",
+     "titulo": "Automatizaciones y bitácora solo de la propia empresa",
+     "actor": "Admin empresa y supervisor",
+     "reglas": "RN-SEG-08",
+     "prioridad": "Alta",
+     "dado": "una automatización y envíos de otra empresa",
+     "pasos": [
+      "María pide GET /v1/automatizaciones, GET /v1/envios y PATCH /v1/automatizaciones/{id} de la otra empresa",
+      "Un supervisor de Andina pide GET /v1/automatizaciones"
+     ],
+     "esperado": [
+      "María no ve nada de la otra empresa y el PATCH responde 404 NO_ENCONTRADO",
+      "El supervisor recibe 403 SIN_PERMISO"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225)."
+    },
+    {
+     "id": "CP-NOT-15",
+     "titulo": "El canal de la automatización sale del consentimiento",
+     "actor": "Sistema",
+     "reglas": "RN-NOT-01, RN-NOT-02, RN-NOT-04",
+     "prioridad": "Alta",
+     "dado": "la automatización activa evento curso_desaprobado con 0 días, con su plantilla de WhatsApp aprobada y activa; Juan aceptó WhatsApp, Rosa solo tiene correo y Pedro no tiene correo ni WhatsApp",
+     "pasos": [
+      "Los tres quedan desaprobados a las 22:30"
+     ],
+     "esperado": [
+      "A las 07:00 Juan recibe un WhatsApp, Rosa un correo y Pedro solo la notificación en la app"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). Canal por envío, P-113 (#212) y P-105 (#203)."
     }
    ]
   },
@@ -11584,7 +12895,8 @@
       "El mensual queda para el 01/01/2027 a las 08:00, hora de Lima",
       "Al llegar la hora se genera y se envía a todos los destinatarios"
      ],
-     "datos": "sábado 12/12/2026"
+     "datos": "sábado 12/12/2026",
+     "nota": "tipos, canales y primera ejecución de P-102 (#200); el WhatsApp está en CP-REP-10."
     },
     {
      "id": "CP-REP-02",
@@ -11601,7 +12913,8 @@
      "esperado": [
       "Las tres veces responde 422 y no se programa nada"
      ],
-     "datos": "0 · 11 · «maria@»"
+     "datos": "0 · 11 · «maria@»",
+     "nota": "mensajes de P-102 (#200)."
     },
     {
      "id": "CP-REP-03",
@@ -11620,7 +12933,7 @@
       "Cada sede usa la misma fórmula con sus trabajadores"
      ],
      "datos": "7 de 10 = 70 %",
-     "nota": "decisión #30: se cuenta una vez por trabajador y curso obligatorio. Con recertificación en curso, ver CP-REP-05."
+     "nota": "decisión #30."
     },
     {
      "id": "CP-REP-04",
@@ -11638,7 +12951,7 @@
       "Si dos empatan, primero va el de alto riesgo"
      ],
      "datos": "",
-     "nota": "decisión #30."
+     "nota": ""
     },
     {
      "id": "CP-REP-05",
@@ -11661,6 +12974,128 @@
      ],
      "datos": "2 de 2 = 100 % · 1 de 2 = 50 %",
      "nota": "decisiones #25 y #30. El retorno a Emifast usa el mismo valor (CP-EMI-09)."
+    },
+    {
+     "id": "CP-REP-06",
+     "titulo": "Tablero según el alcance",
+     "actor": "Admin empresa",
+     "reglas": "RN-REP-04, RN-SEG-08",
+     "prioridad": "Alta",
+     "dado": "la admin de Empresa Andina, la supervisora de Planta Lima, el admin de FeSeguros y un trabajador",
+     "pasos": [
+      "Cada uno llama a GET /v1/tablero",
+      "El admin de FeSeguros lo pide con el empresa_id de una empresa de otra aseguradora"
+     ],
+     "esperado": [
+      "La admin ve los indicadores de toda su empresa y el avance de sus 4 sedes",
+      "La supervisora ve los de Planta Lima",
+      "El admin de FeSeguros ve el consolidado de sus empresas",
+      "El trabajador recibe 403 SIN_PERMISO",
+      "La empresa de otra aseguradora responde 404 NO_ENCONTRADO"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#206). Alcance de P-99 (#197). El Tablero lleva solo los indicadores de RN-REP-04 (DF §5.1, supuesto 2 de #206)."
+    },
+    {
+     "id": "CP-REP-07",
+     "titulo": "«⬇ PDF» del Tablero abre el reporte de avance",
+     "actor": "Admin empresa",
+     "reglas": "RN-REP-03, RN-REP-04",
+     "prioridad": "Media",
+     "dado": "la admin de Empresa Andina en el Tablero",
+     "pasos": [
+      "Pulsa «⬇ PDF»"
+     ],
+     "esperado": [
+      "Se abre el reporte de avance de Empresa Andina con la marca FeSeguros",
+      "Su cumplimiento coincide con el del Tablero",
+      "Se puede guardar con Imprimir → Guardar como PDF",
+      "La pantalla funciona en 360 px de ancho"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#206). Vista imprimible de P-101 (#199)."
+    },
+    {
+     "id": "CP-REP-08",
+     "titulo": "Contenido del reporte de avance",
+     "actor": "Admin empresa",
+     "reglas": "RN-REP-03, RN-REP-04",
+     "prioridad": "Alta",
+     "dado": "la semilla de Empresa Andina",
+     "pasos": [
+      "La admin abre el reporte de avance"
+     ],
+     "esperado": [
+      "Muestra la razón social, el RUC 20512345671, el periodo y la fecha de emisión",
+      "Muestra cumplimiento general, trabajadores al día «X de N», con cursos vencidos, certificados por vencer, horas de capacitación, nota promedio, cursos activos y certificados vigentes",
+      "No muestra «vs mes anterior»",
+      "Trae cumplimiento por área, ranking de las 4 sedes, los 5 cursos críticos y los 10 trabajadores con menor cumplimiento",
+      "El pie dice «Plataforma operada por NOVIT Learning»",
+      "Cada cifra de cumplimiento coincide con GET /v1/tablero"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#206). Indicadores de P-100 (#198)."
+    },
+    {
+     "id": "CP-REP-09",
+     "titulo": "Excel del reporte de avance",
+     "actor": "Admin empresa",
+     "reglas": "RN-REP-01, RN-REP-04",
+     "prioridad": "Media",
+     "dado": "la semilla de Empresa Andina",
+     "pasos": [
+      "La admin pulsa «⬇ Excel» en Reportes (POST /v1/reportes/avance/excel)",
+      "Consulta la exportación hasta que esté lista"
+     ],
+     "esperado": [
+      "El archivo tiene las hojas «Indicadores» y «Trabajadores»",
+      "«Trabajadores» trae los 48 trabajadores, con su avance, por vencer, nota promedio y estado (Al día, Atrasado o Vencido)",
+      "El enlace de descarga vence a las 24 horas"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#206). Excel del reporte de P-101 (#199) y detalle de P-100 (#198)."
+    },
+    {
+     "id": "CP-REP-10",
+     "titulo": "Reporte programado por WhatsApp solo a quien aceptó",
+     "actor": "Admin empresa",
+     "reglas": "RN-REP-02, RN-NOT-04, RN-NOT-05",
+     "prioridad": "Media",
+     "dado": "la integración de WhatsApp conectada, Norma con acepta_whatsapp = true y otro trabajador con acepta_whatsapp = false",
+     "pasos": [
+      "La admin programa el reporte semanal por WhatsApp al celular de Norma",
+      "Programa otro al celular del otro trabajador",
+      "Programa uno de tipo calificaciones por correo",
+      "Desactivan la integración de WhatsApp y programa otro por WhatsApp"
+     ],
+     "esperado": [
+      "El primero se guarda para el próximo lunes a las 08:00, hora de Lima",
+      "El segundo responde 422 con «{celular} no aceptó recibir WhatsApp de la plataforma.»",
+      "El de calificaciones responde 422 «Por ahora solo se programa el reporte de avance.»",
+      "Con la integración desactivada responde 409 «WhatsApp no está activo en la plataforma.»"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#206). Tipos, canales y destinatarios de P-102 (#200)."
+    },
+    {
+     "id": "CP-REP-11",
+     "titulo": "Quién ve y quién exporta el reporte de avance",
+     "actor": "Trabajador, supervisor, admin empresa y admin aseguradora",
+     "reglas": "RN-REP-01, RN-SEG-08",
+     "prioridad": "Alta",
+     "dado": "un trabajador, la supervisora de Planta Lima, la admin de Empresa Andina y el admin de FeSeguros",
+     "pasos": [
+      "Cada uno llama a GET /v1/reportes/avance",
+      "Cada uno pide el Excel (POST /v1/reportes/avance/excel)",
+      "La supervisora pide programar un envío"
+     ],
+     "esperado": [
+      "El trabajador recibe 403 en todo",
+      "La supervisora ve el reporte de Planta Lima, y el Excel y la programación le responden 403",
+      "La admin y el admin de FeSeguros (con empresa_id) ven el reporte y generan el Excel"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#206). P-99 (#197) y P-101 (#199)."
     }
    ]
   },
@@ -11836,7 +13271,8 @@
       "Se crea una solicitud pendiente y el admin recibe un correo con aprobar/rechazar",
       "La segunda responde 409 «Ya tienes una solicitud en revisión.»"
      ],
-     "datos": "DNI 70123456"
+     "datos": "DNI 70123456",
+     "nota": "verificación del correo con verificacion_correo y CORREO_LIMITE al aprobar, P-124 (#224)."
     },
     {
      "id": "CP-ACT-11",
@@ -11854,7 +13290,8 @@
       "inclusion_sctr = pendiente y aparece en la bandeja de la aseguradora",
       "No suma al % de activación hasta ser incluido"
      ],
-     "datos": ""
+     "datos": "",
+     "nota": "envío a Emifast con Excel mientras no haya API y descarte, P-120 (#219); ver CP-ACT-36 y CP-ACT-37."
     },
     {
      "id": "CP-ACT-12",
@@ -11870,7 +13307,8 @@
       "inclusion_sctr = incluido",
       "El trabajador entra al denominador y numerador del %"
      ],
-     "datos": ""
+     "datos": "",
+     "nota": "la conciliación funciona desde pendiente, enviada_emifast o descartado (P-120, #219)."
     },
     {
      "id": "CP-ACT-13",
@@ -12125,6 +13563,232 @@
      ],
      "datos": "DNI 70123456 · 7 días",
      "nota": "propuesto por PAX y aprobado por NOVIT (#128). Decisiones #36, #111 y #115. El cuarto reenvío en una hora y el enlace ya usado están en CP-ACT-20."
+    },
+    {
+     "id": "CP-ACT-26",
+     "titulo": "La búsqueda no revela datos y tiene límite",
+     "actor": "Trabajador (público)",
+     "reglas": "RN-ACT-03",
+     "prioridad": "Crítica",
+     "dado": "el enlace ANDINA",
+     "pasos": [
+      "Busca un DNI de la planilla, uno activo, uno fuera de la planilla y uno de otra empresa de FeSeguros",
+      "Hace 11 búsquedas en 10 minutos desde el mismo celular"
+     ],
+     "esperado": [
+      "Las respuestas tardan lo mismo y solo la primera trae el nombre enmascarado «JUAN A. Q. M.»",
+      "El DNI de otra empresa responde igual que uno fuera de la planilla",
+      "Ninguna respuesta trae el apellido materno ni el nombre completo",
+      "La búsqueda 11 responde 429 «Demasiados intentos. Espera unos minutos.»"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225)."
+    },
+    {
+     "id": "CP-ACT-27",
+     "titulo": "Olvidé mi PIN",
+     "actor": "Trabajador (público)",
+     "reglas": "RN-ACT-06, RN-ACT-07, RN-SEG-03",
+     "prioridad": "Alta",
+     "dado": "Juan Quispe activado con PIN y correo verificado, bloqueado por 5 PIN incorrectos",
+     "pasos": [
+      "Pide «Olvidé mi PIN» con su DNI y con un DNI que no existe",
+      "Escribe el código que llegó a su correo y crea el PIN 583920",
+      "Pide un cuarto código en la misma hora"
+     ],
+     "esperado": [
+      "Las dos primeras respuestas son 202 e iguales",
+      "Solo Juan recibe un correo, y ningún WhatsApp",
+      "Con el PIN nuevo ingresa, aunque estaba bloqueado, y sus otras sesiones se cierran",
+      "El cuarto pedido responde 429"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). «Olvidé mi PIN», P-123 (#222)."
+    },
+    {
+     "id": "CP-ACT-28",
+     "titulo": "Canal de origen y aceptación de privacidad",
+     "actor": "Trabajador (público)",
+     "reglas": "RN-ACT-08",
+     "prioridad": "Media",
+     "dado": "tres trabajadores pre_matriculados de Andina",
+     "pasos": [
+      "El primero se activa desde /a/ANDINA?o=qr_constancia, el segundo desde /a/ANDINA?o=afiche y el tercero desde /a/ANDINA sin o=",
+      "Un cuarto intenta crear el PIN sin aceptar la política de privacidad"
+     ],
+     "esperado": [
+      "Los canales de origen quedan qr_constancia, afiche y directo",
+      "Los tres tienen la fecha y la versión de la política aceptada, y la activación queda en la auditoría",
+      "El cuarto recibe 422 «Debes aceptar la política de privacidad para continuar.»"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). Canal de origen y privacidad, P-123 (#222)."
+    },
+    {
+     "id": "CP-ACT-29",
+     "titulo": "El supervisor ve solo su sede en Activación",
+     "actor": "Supervisor",
+     "reglas": "RN-SEG-08, RN-ACT-10",
+     "prioridad": "Crítica",
+     "dado": "Rosa Díaz, supervisora de Planta Lima, y trabajadores y solicitudes de Planta Lima y de Unidad Minera Sur",
+     "pasos": [
+      "Abre Activación",
+      "Pide GET /v1/activacion/trabajadores?sede={Unidad Minera Sur}",
+      "Intenta desbloquear a un trabajador de su sede y registrar en una charla a uno de la otra sede"
+     ],
+     "esperado": [
+      "El resumen, la planilla y las solicitudes muestran solo Planta Lima",
+      "La consulta por la otra sede no trae a nadie",
+      "Desbloquear responde 403 SIN_PERMISO y el asistente de la otra sede responde 404"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225)."
+    },
+    {
+     "id": "CP-ACT-30",
+     "titulo": "Desbloquear la activación de un trabajador",
+     "actor": "Admin empresa",
+     "reglas": "RN-ACT-04, RN-SEG-12",
+     "prioridad": "Media",
+     "dado": "Juan Quispe con la activación bloqueada por 3 apellidos incorrectos hace 5 minutos",
+     "pasos": [
+      "María pulsa «Desbloquear» en la pestaña Trabajadores"
+     ],
+     "esperado": [
+      "Juan puede volver a escribir su segundo apellido con 3 intentos nuevos",
+      "El desbloqueo queda en la auditoría"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225)."
+    },
+    {
+     "id": "CP-ACT-31",
+     "titulo": "Recordatorio y vencimiento de una solicitud",
+     "actor": "Sistema",
+     "reglas": "RN-ACT-09, RN-ACT-10",
+     "prioridad": "Media",
+     "dado": "una solicitud pendiente creada el lunes a las 10:00",
+     "pasos": [
+      "Pasan 48 horas sin respuesta",
+      "Pasan 7 días sin respuesta"
+     ],
+     "esperado": [
+      "A las 48 horas el admin recibe un solo recordatorio por correo",
+      "A los 7 días la solicitud pasa a vencida y ya no se puede aprobar (409 TRANSICION_INVALIDA)",
+      "La persona puede enviar una solicitud nueva"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225)."
+    },
+    {
+     "id": "CP-ACT-32",
+     "titulo": "El sello se pierde después de 7 días por debajo del 80 %",
+     "actor": "Sistema",
+     "reglas": "RN-ACT-13, RN-ACT-14",
+     "prioridad": "Alta",
+     "dado": "Andina con el sello otorgado y 32 de 40 (80 %)",
+     "pasos": [
+      "Emifast envía 2 trabajadores nuevos sin activar (32 de 42, 76 %)",
+      "Corre el job de las 02:00 durante 6 días y luego un séptimo"
+     ],
+     "esperado": [
+      "Durante 6 días el sello sigue otorgado",
+      "El séptimo día pasa a perdido y el reporte de cumplimiento deja de mostrarlo",
+      "Al volver al 80 % el sello vuelve a otorgado"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225)."
+    },
+    {
+     "id": "CP-ACT-33",
+     "titulo": "Seguimiento del lunes",
+     "actor": "Sistema",
+     "reglas": "RN-ACT-15, RN-NOT-06",
+     "prioridad": "Media",
+     "dado": "Andina con 31 de 40 activados y 9 pendientes",
+     "pasos": [
+      "Corre el job del lunes a las 08:00"
+     ],
+     "esperado": [
+      "María recibe un correo desde notificaciones@novitlearning.pe con 31 de 40 (78 %) y el mensaje listo para reenviar a su equipo",
+      "No se registra ningún WhatsApp"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225)."
+    },
+    {
+     "id": "CP-ACT-34",
+     "titulo": "Registro de la charla en el reporte de cumplimiento",
+     "actor": "Admin empresa",
+     "reglas": "RN-ACT-12, RN-ACT-14",
+     "prioridad": "Alta",
+     "dado": "una charla de capacitación «Uso de arnés», con capacitador, 2 asistentes y su lista firmada adjunta, y otra charla sin lista",
+     "pasos": [
+      "María descarga el reporte SUNAFIL en PDF y en Excel"
+     ],
+     "esperado": [
+      "Cada charla aparece con tipo, tema, fecha, horas, capacitador, responsable y asistentes con su documento",
+      "La charla sin lista firmada aparece marcada «Sin lista firmada»",
+      "El reporte dice que el sello es un reconocimiento de FeSeguros y no una certificación de SUNAFIL"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). Registro de la charla, P-119 (#218)."
+    },
+    {
+     "id": "CP-ACT-35",
+     "titulo": "Cada aseguradora ve solo sus empresas",
+     "actor": "Admin aseguradora",
+     "reglas": "RN-ORG-02, RN-SEG-08",
+     "prioridad": "Crítica",
+     "dado": "FeSeguros con Empresa Andina y otra aseguradora con una empresa y una inclusión pendiente",
+     "pasos": [
+      "Un admin de FeSeguros abre Activación por empresa y pide GET /v1/aseguradora/activacion",
+      "Intenta enviar a Emifast la inclusión de la otra aseguradora",
+      "Un admin_empresa de Andina pide GET /v1/aseguradora/activacion"
+     ],
+     "esperado": [
+      "El admin de FeSeguros ve solo Andina y su inclusión de la otra aseguradora responde 404",
+      "El admin_empresa recibe 403 SIN_PERMISO",
+      "El superadmin ve las dos aseguradoras"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). Supuesto 3 de #225: la prueba crea una segunda aseguradora."
+    },
+    {
+     "id": "CP-ACT-36",
+     "titulo": "Enviar inclusiones a Emifast sin su API",
+     "actor": "Admin aseguradora",
+     "reglas": "RN-ACT-11, RN-ACT-13",
+     "prioridad": "Media",
+     "dado": "2 inclusiones pendientes de Andina y la cotización de Emifast sin conectar",
+     "pasos": [
+      "Un admin de FeSeguros las selecciona y pulsa «Enviar a Emifast para cotizar inclusión»"
+     ],
+     "esperado": [
+      "Descarga un Excel con RUC, póliza, documento, nombres, apellidos, cargo, sede y fecha de aprobación",
+      "Las 2 pasan a enviada_emifast con fecha y quién las envió, en la auditoría",
+      "Siguen sin contar en el % de activación hasta que lleguen en una planilla"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). Envío sin la API de Emifast, P-120 (#219)."
+    },
+    {
+     "id": "CP-ACT-37",
+     "titulo": "Descartar una inclusión",
+     "actor": "Admin aseguradora",
+     "reglas": "RN-ACT-11",
+     "prioridad": "Media",
+     "dado": "una inclusión enviada_emifast",
+     "pasos": [
+      "Un admin de FeSeguros la descarta con el motivo «No renovará con FeSeguros»",
+      "Después Emifast envía una planilla con ese documento"
+     ],
+     "esperado": [
+      "La inclusión queda descartado con el motivo y sale de la alerta",
+      "Con la planilla pasa a incluido y el trabajador entra al %"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). Descartar, P-120 (#219)."
     }
    ]
   },
@@ -12324,7 +13988,7 @@
       "El nuevo funciona desde el inicio"
      ],
      "datos": "24 horas",
-     "nota": "el cifrado se prueba en la etapa 2; el uso con Emifast, en la etapa 3. La rotación de correo y WhatsApp está en CP-INT-11 (#105)."
+     "nota": "los envíos en cola pasan a cancelado (envio_estado, P-104 #202). La parada de sincronizaciones se prueba con Emifast en la etapa 3."
     },
     {
      "id": "CP-INT-05",
@@ -12361,7 +14025,7 @@
       "La segunda vez queda conectada"
      ],
      "datos": "notificaciones@novitlearning.pe",
-     "nota": "se repite quitando SPF y quitando DKIM. Los remitentes de #31 están en CP-INT-10."
+     "nota": "los webhooks son GET · POST /webhooks/whatsapp, con X-Hub-Signature-256; una firma inválida responde 401 y no cambia nada (P-106, #204). La respuesta «BAJA» está en CP-NOT-06."
     },
     {
      "id": "CP-INT-07",
@@ -12381,7 +14045,7 @@
       "Con el número sin verificar, la integración no queda conectada"
      ],
      "datos": "",
-     "nota": "la regla no fija el código HTTP. La respuesta «BAJA» está en CP-NOT-06."
+     "nota": "manda RN-INT-07: vigencia de 3 a 10 minutos y de 6 a 8 dígitos, con 6 dígitos y 5 minutos por defecto (RN-SEG-05, P-106 #204). Ver CP-INT-13."
     },
     {
      "id": "CP-INT-08",
@@ -12420,7 +14084,7 @@
       "Con el segundo se crea una cotización en Emifast"
      ],
      "datos": "",
-     "nota": "el interruptor se prueba en la etapa 2; los leads llegan en la etapa 4. Según #33, la cotización queda detrás de una interfaz: se prueba contra ella hasta que NOVIT entregue la documentación de Emifast."
+     "nota": "decisión #31. El remitente lo decide el mensaje, no los roles de la persona (P-126, #227)."
     },
     {
      "id": "CP-INT-10",
@@ -12460,6 +14124,47 @@
      "nota": "decisión #105. Se repite con WhatsApp."
     },
     {
+     "id": "CP-INT-12",
+     "titulo": "Emifast en la etapa 2: configurar sin sincronizar",
+     "actor": "Superadmin",
+     "reglas": "RN-INT-01, RN-INT-02, RN-INT-14",
+     "prioridad": "Media",
+     "dado": "el superadmin en Integraciones → Emifast",
+     "pasos": [
+      "Guarda la URL y el client_id",
+      "Pulsa «Rotar» en el secreto",
+      "Llama a POST /v1/integraciones/emifast/sincronizar"
+     ],
+     "esperado": [
+      "La configuración se guarda y queda auditada",
+      "El secreto nuevo queda cifrado y el anterior vence en 24 horas",
+      "«Probar conexión» y «Sincronizar ahora» se ven deshabilitados con «Disponible cuando se conecte la API de Emifast»",
+      "La llamada responde 409 CONFLICTO"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#206). Emifast en la etapa 2, P-106 (#204)."
+    },
+    {
+     "id": "CP-INT-13",
+     "titulo": "Los parámetros del token cambian el 2FA",
+     "actor": "Superadmin y admin empresa",
+     "reglas": "RN-INT-07, RN-SEG-05",
+     "prioridad": "Alta",
+     "dado": "el token de seguridad con 5 minutos y 6 dígitos, y la admin de Empresa Andina sin dispositivo recordado",
+     "pasos": [
+      "El superadmin guarda 3 minutos y 8 dígitos",
+      "La admin ingresa y recibe su código",
+      "Ingresa el código a los 3 minutos y 10 segundos"
+     ],
+     "esperado": [
+      "El código tiene 8 dígitos",
+      "Responde «El código venció. Te enviamos uno nuevo.»",
+      "El código anterior al cambio, si estaba pendiente, sigue con sus 5 minutos y 6 dígitos"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#206). Token de seguridad, P-106 (#204)."
+    },
+    {
      "id": "CP-EMI-01",
      "titulo": "Emifast crea el cliente",
      "actor": "Emifast",
@@ -12473,7 +14178,8 @@
       "200 con empresa_id y creada = true",
       "Empresa origen = emifast; admin invitado"
      ],
-     "datos": "RUC 20512345671 (decisión #13)"
+     "datos": "RUC 20512345671 (decisión #13)",
+     "nota": "admin inicial, empresa existente y Kit de arranque de P-122 (#221); ver CP-EMI-20."
     },
     {
      "id": "CP-EMI-02",
@@ -12582,7 +14288,8 @@
      "esperado": [
       "Usuario inactivo; certificados conservados"
      ],
-     "datos": ""
+     "datos": "",
+     "nota": "fórmula de #30: una vez por trabajador y curso, sin contar aparte la recertificación (#25). Según #33 se prueba contra la interfaz propia hasta que NOVIT entregue la documentación de Emifast. Lo enviado se marca en certificado.emifast_enviado_en (P-121, #220)."
     },
     {
      "id": "CP-EMI-09",
@@ -12600,7 +14307,7 @@
       "El envío va firmado con HMAC"
      ],
      "datos": "23:59 (hora de Lima)",
-     "nota": "fórmula de #30: una vez por trabajador y curso, sin contar aparte la recertificación (#25). Según #33 se prueba contra la interfaz propia hasta que NOVIT entregue la documentación de Emifast."
+     "nota": "«Sincronizar ahora» no consulta planillas a Emifast: reprocesa errores y reenvía retornos (#33). Reprocesar vuelve a aplicar la fila desde el cuerpo original del lote (P-121, #220)."
     },
     {
      "id": "CP-EMI-10",
@@ -12718,6 +14425,116 @@
      ],
      "datos": "nivel supervision y sin nivel",
      "nota": "decisión #38. Asignar después el rol supervisor está en CP-USR-14."
+    },
+    {
+     "id": "CP-EMI-16",
+     "titulo": "Lote de más de 1,000 trabajadores",
+     "actor": "Emifast",
+     "reglas": "RN-INT-18",
+     "prioridad": "Alta",
+     "dado": "un token válido de Emifast y Empresa Andina con la póliza SCTR-2026-004512",
+     "pasos": [
+      "Envía un lote de 1,001 trabajadores",
+      "Envía un lote de 1,000"
+     ],
+     "esperado": [
+      "El primero responde 413 y no crea ningún lote ni usuario",
+      "El segundo responde 202 con lote_id"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225)."
+    },
+    {
+     "id": "CP-EMI-17",
+     "titulo": "Fila sin apellido paterno",
+     "actor": "Emifast",
+     "reglas": "RN-INT-11, RN-INT-15",
+     "prioridad": "Alta",
+     "dado": "un lote con 3 trabajadores, uno sin apellido_paterno",
+     "pasos": [
+      "Se procesa el lote"
+     ],
+     "esperado": [
+      "Los otros 2 quedan pre_matriculado y matriculados",
+      "GET /v1/emifast/lotes/{lote_id} muestra estado procesado_con_errores y la fila con APELLIDO_REQUERIDO",
+      "La integración Emifast queda requiere_revision"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225)."
+    },
+    {
+     "id": "CP-EMI-18",
+     "titulo": "Credenciales y token de Emifast",
+     "actor": "Emifast",
+     "reglas": "RN-INT-17",
+     "prioridad": "Crítica",
+     "dado": "el client_id de Emifast de FeSeguros",
+     "pasos": [
+      "Pide POST /v1/oauth/token con un client_secret incorrecto",
+      "Pide un token válido y llama a PUT /v1/emifast/empresas/{ruc} 61 minutos después",
+      "Llama a una ruta de Emifast con el token de acceso de un superadmin"
+     ],
+     "esperado": [
+      "Las tres responden 401 y no cambian nada",
+      "Ninguna respuesta revela si el client_id existe"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225)."
+    },
+    {
+     "id": "CP-EMI-19",
+     "titulo": "Baja de Emifast que deja a la empresa sin admin",
+     "actor": "Emifast",
+     "reglas": "RN-INT-12, RN-USR-06, RN-USR-09",
+     "prioridad": "Alta",
+     "dado": "Empresa Andina con un solo admin_empresa activo, María Fuentes, que también está en la planilla",
+     "pasos": [
+      "Emifast envía la baja del documento de María"
+     ],
+     "esperado": [
+      "La baja se aplica: María queda inactivo y sus matrículas abiertas pasan a cerrado",
+      "Emifast recibe la respuesta normal, sin error",
+      "Los admin de FeSeguros y NOVIT reciben un correo para nombrar un admin nuevo",
+      "Los trabajadores de Andina siguen ingresando"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). Primer caso de RN-USR-09."
+    },
+    {
+     "id": "CP-EMI-20",
+     "titulo": "Admin inicial y Kit de arranque",
+     "actor": "Emifast",
+     "reglas": "RN-INT-10, RN-ORG-08, RN-ACT-16",
+     "prioridad": "Alta",
+     "dado": "una empresa que no existe y otra que ya tiene admin activo",
+     "pasos": [
+      "Emifast envía PUT con la empresa nueva, su póliza y su admin",
+      "Envía PUT de la empresa existente con un admin distinto",
+      "Renueva la póliza de la empresa nueva sin hueco"
+     ],
+     "esperado": [
+      "La empresa nueva queda con su admin invitado, que recibe la invitación y el Kit de arranque por correo, sin WhatsApp",
+      "La empresa existente conserva su admin y no se crea otro",
+      "La renovación sin hueco no reenvía el Kit y el enlace no cambia"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). Admin inicial y Kit de arranque, P-122 (#221)."
+    },
+    {
+     "id": "CP-EMI-21",
+     "titulo": "Emifast de una aseguradora no toca empresas de otra",
+     "actor": "Emifast",
+     "reglas": "RN-ORG-02, RN-SEG-08",
+     "prioridad": "Crítica",
+     "dado": "dos aseguradoras con su propia integración Emifast y una empresa de cada una",
+     "pasos": [
+      "Emifast de la primera envía trabajadores, bajas y pide el QR de la empresa de la segunda"
+     ],
+     "esperado": [
+      "Las tres responden 404 y no cambian nada en la empresa de la segunda"
+     ],
+     "datos": "",
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). Supuesto 3 de #225: la prueba crea una segunda aseguradora."
     }
    ]
   }
@@ -12831,7 +14648,7 @@
    "AA": "aseguradora",
    "SA": "todo",
    "endpoints": "POST /calificaciones/exportaciones, GET /exportaciones/{id}",
-   "notas": ""
+   "notas": "Para el admin_aseguradora y el superadmin la exportación es de una empresa, con empresa_id; solo quien la pidió ve GET /exportaciones/{id} (P-99 #197, P-128 #231)."
   },
   {
    "clave": "encuesta.configurar",
@@ -12981,7 +14798,7 @@
    "AA": "aseguradora",
    "SA": "todo",
    "endpoints": "PATCH /empresas/{id}",
-   "notas": "No edita los colores ni la marca de la aseguradora (RN-ORG-07)."
+   "notas": "No edita los colores ni la marca de la aseguradora (RN-ORG-07). Incluye el logo de la empresa, con auditoría (P-117, #216)."
   },
   {
    "clave": "empresa.suspender",
@@ -13020,8 +14837,8 @@
    "AE": "empresa",
    "AA": "—",
    "SA": "todo",
-   "endpoints": "GET · POST · PATCH /rutas, POST /rutas/{id}/asignaciones",
-   "notas": ""
+   "endpoints": "GET · POST · PATCH /rutas, POST /rutas/{id}/asignaciones, GET /rutas/{id}/asignaciones, DELETE /rutas/{id}/asignaciones/{asignacion_id}",
+   "notas": "P-111 (#210)."
   },
   {
    "clave": "matricula.gestionar",
@@ -13040,8 +14857,8 @@
    "AE": "empresa",
    "AA": "—",
    "SA": "todo",
-   "endpoints": "GET /certificados/{id}/pdf",
-   "notas": ""
+   "endpoints": "GET /certificados/{id}/pdf, GET /certificados, POST /certificados/{id}/reenviar",
+   "notas": "La lista y el reenvío del admin, sin dárselos al supervisor ni al admin_aseguradora (P-98, #196)."
   },
   {
    "clave": "automatizacion.gestionar",
@@ -13060,8 +14877,8 @@
    "AE": "empresa",
    "AA": "aseguradora",
    "SA": "todo",
-   "endpoints": "POST /reportes/avance/pdf, GET /reportes/cumplimiento-sunafil",
-   "notas": ""
+   "endpoints": "POST /reportes/avance/pdf, GET /reportes/cumplimiento-sunafil, POST /reportes/avance/excel",
+   "notas": "El supervisor no exporta (P-101, #199). Para el admin_aseguradora la exportación es de una empresa, con empresa_id (P-99, #197)."
   },
   {
    "clave": "activacion.ver",
@@ -13110,8 +14927,8 @@
    "AE": "empresa",
    "AA": "—",
    "SA": "—",
-   "endpoints": "POST /charlas, POST · DELETE /charlas/{id}/asistentes, POST /charlas/{id}/cerrar",
-   "notas": ""
+   "endpoints": "POST /charlas, POST · DELETE /charlas/{id}/asistentes, POST /charlas/{id}/cerrar, POST /charlas/{id}/lista-firmada, POST /charlas/{id}/anular",
+   "notas": "P-119 (#218) y supuesto 2 de P-125 (#225)."
   },
   {
    "clave": "activacion.aseguradora",
@@ -13120,8 +14937,8 @@
    "AE": "—",
    "AA": "aseguradora",
    "SA": "todo",
-   "endpoints": "GET /aseguradora/activacion, POST /aseguradora/inclusiones/enviar-emifast",
-   "notas": ""
+   "endpoints": "GET /aseguradora/activacion, POST /aseguradora/inclusiones/enviar-emifast, POST /aseguradora/inclusiones/{id}/descartar",
+   "notas": "P-120 (#219)."
   },
   {
    "clave": "sso.gestionar",
