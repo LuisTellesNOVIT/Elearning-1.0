@@ -2,7 +2,7 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
-15 módulos y 81 tablas en PostgreSQL 18 (Prisma). Cada módulo corresponde a un módulo de NestJS.
+15 módulos y 82 tablas en PostgreSQL 18 (Prisma). Cada módulo corresponde a un módulo de NestJS.
 
 ## 1. Stack
 
@@ -43,7 +43,7 @@ Columnas: campo · tipo · llave (PK, FK, UQ, IX) · nulo (S/N) · notas.
 
 ### 4.1 Organización e identidad
 
-Estructura multiempresa: la aseguradora (FeSeguros) agrupa a sus empresas cliente; cada empresa tiene sedes, áreas, puestos y usuarios. Incluye roles, permisos y acceso.
+Estructura multiempresa: la aseguradora (FeSeguros) agrupa a sus empresas cliente; cada empresa tiene sedes, áreas, puestos y usuarios. Incluye roles, permisos y acceso, con los enlaces de un solo uso (decisión #115).
 
 #### `aseguradora` — Aseguradora partner
 
@@ -126,11 +126,11 @@ Toda persona con acceso: trabajador de cualquier nivel (operario, jefe, gerente)
 | `area_id` | UUID | FK | S | → area. |
 | `puesto_id` | UUID | FK | S | → puesto. |
 | `tipo_documento` | enum tipo_documento |  | N | dni · ce · pasaporte. |
-| `nro_documento` | VARCHAR(12) | UQ | N | UQ (empresa_id, tipo_documento, nro_documento): único por empresa y tipo de documento, no en toda la plataforma; la misma persona puede tener una cuenta separada en cada empresa (RN-USR-01, decisión #4). DNI = 8 dígitos. |
+| `nro_documento` | VARCHAR(12) | UQ | N | UQ (empresa_id, tipo_documento, nro_documento): único por empresa y tipo de documento, no en toda la plataforma; la misma persona puede tener una cuenta separada en cada empresa (RN-USR-01, decisión #4). NULLS NOT DISTINCT: entre las cuentas sin empresa (superadmin y admin_aseguradora) cada documento es único (decisión #118). DNI = 8 dígitos. |
 | `nombres` | VARCHAR(80) |  | N |  |
 | `apellido_paterno` | VARCHAR(40) |  | N | Primer apellido. |
 | `apellido_materno` | VARCHAR(40) |  | S | Segundo apellido. Se usa para verificar la identidad en la autoactivación (RN-ACT-04). |
-| `email` | VARCHAR(120) | UQ | S | Minúscula; opcional para operarios (ingresan con documento) (RN-USR-03). Índice único parcial: único en la plataforma solo para las cuentas que ingresan con correo y contraseña (pin_hash nulo); las cuentas autoactivadas con DNI + PIN, aunque luego reciban el rol supervisor o admin_empresa, pueden compartir el correo hasta en 2 cuentas (RN-ACT-05) (decisiones #5 y #110). |
+| `email` | VARCHAR(120) | UQ | S | Minúscula; opcional para operarios (ingresan con documento) (RN-USR-03). Índice: `UNIQUE (empresa_id, email) NULLS NOT DISTINCT WHERE pin_hash IS NULL AND email IS NOT NULL`. Entre las cuentas que ingresan con correo y contraseña el correo es único dentro de cada empresa y, por NULLS NOT DISTINCT, también entre las cuentas sin empresa (superadmin y admin_aseguradora) (decisión #116). La condición email IS NOT NULL es necesaria porque NULLS NOT DISTINCT también trataría como iguales los correos nulos: sin ella, una empresa no podría tener más de una cuenta con contraseña y sin correo. Las cuentas autoactivadas con DNI + PIN, aunque luego reciban el rol supervisor o admin_empresa, quedan fuera del índice (decisiones #5 y #110). Un mismo correo puede estar como máximo en 2 cuentas en total, con contraseña o con PIN; ese límite lo controla la API (RN-ACT-05, decisión #117). |
 | `celular` | VARCHAR(15) | IX | S | Formato E.164 +519XXXXXXXX (RN-USR-04). |
 | `correo_verificado_en` | TIMESTAMPTZ |  | S | Fecha en que validó el código enviado a su correo en la autoactivación (RN-ACT-06). |
 | `acepta_whatsapp` | BOOLEAN |  | N | Consentimiento para recibir WhatsApp (RN-NOT-05). |
@@ -226,6 +226,22 @@ Refresh tokens emitidos; permite cerrar sesión en todos los dispositivos.
 | `expira_en` | TIMESTAMPTZ |  | N |  |
 | `revocada_en` | TIMESTAMPTZ |  | S |  |
 
+#### `token_acceso` — Enlace de un solo uso
+
+Enlaces personales de un solo uso: invitación, recuperación de contraseña (RN-SEG-13, decisión #115) y enlace del aprobado por solicitud (RN-ACT-10, decisión #111). Solo se guarda el hash del token; solo vale el último de cada tipo y usuario, y los reenvíos se cuentan por filas, sin contador. Row Level Security por empresa_id. Índice (usuario_id, tipo, creado_en) para contar los envíos de la última hora.
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `usuario_id` | UUID | FK | N | → usuario dueño del enlace. |
+| `empresa_id` | UUID | FK | S | → empresa. Copia de usuario.empresa_id, para la Row Level Security. Nulo para superadmin y admin_aseguradora (decisión #115). |
+| `tipo` | enum token_acceso_tipo | IX | N | invitacion · recuperacion · solicitud_aprobada (decisión #115). solicitud_aprobada es el enlace personal del aprobado por solicitud para crear su PIN (RN-ACT-10) y llega con una migración posterior a la de la etapa 0 (decisión #111). |
+| `token_hash` | TEXT | UQ | N | SHA-256 de un token aleatorio de 256 bits (base64url). El token en claro solo va en el enlace; nunca se guarda (decisión #115). |
+| `expira_en` | TIMESTAMPTZ |  | N | invitacion: creado_en + 7 días (RN-USR-05); recuperacion: creado_en + 1 hora (RN-SEG-14) (decisión #115); solicitud_aprobada: creado_en + 7 días (RN-ACT-10, decisión #111). |
+| `usado_en` | TIMESTAMPTZ |  | S | Se marca al activar la cuenta, restablecer la contraseña o crear el PIN con el enlace de aprobación (decisión #111): un solo uso (RN-SEG-13). |
+| `anulado_en` | TIMESTAMPTZ |  | S | Se marca al emitir otro del mismo tipo para el mismo usuario, al activarse la cuenta por otra vía (decisión #37) o al dar de baja al usuario (RN-SEG-13). |
+| `emitido_por` | UUID | FK | S | → usuario (admin) que lo reenvió o copió. Nulo si lo pidió la propia persona o lo emitió el sistema (decisión #115). |
+| `creado_en` | TIMESTAMPTZ | IX | N | Momento de emisión. Índice (usuario_id, tipo, creado_en): los reenvíos de la última hora se cuentan por filas (RN-USR-05, RN-SEG-14, decisión #115). |
+
 ### 4.2 Catálogo y contenido
 
 Cursos → módulos → lecciones, con recursos, videos con subtítulos y paquetes SCORM. Los cursos pueden ser del catálogo general NOVIT o propios de la empresa.
@@ -299,7 +315,7 @@ Imágenes, archivos y PDF de apoyo de una lección; se muestran en «Materiales�
 
 #### `recurso` — Recurso / archivo
 
-Archivo almacenado en S3.
+Archivo guardado en el almacenamiento privado de archivos (ver §1).
 
 | Campo | Tipo | Llave | Nulo | Notas |
 | --- | --- | --- | --- | --- |
@@ -494,7 +510,7 @@ Carga de preguntas con la plantilla .xlsx oficial.
 | --- | --- | --- | --- | --- |
 | `banco_id` | UUID | FK | N |  |
 | `usuario_id` | UUID | FK | N | Quién importó. |
-| `archivo_key` | TEXT |  | N | Archivo original en S3. |
+| `archivo_key` | TEXT |  | N | Archivo original en el almacenamiento de archivos. |
 | `estado` | enum importacion_estado |  | N | validando · lista · importada · fallida · cancelada. |
 | `filas_total` | INTEGER |  | N |  |
 | `filas_validas` | INTEGER |  | N |  |
@@ -685,7 +701,7 @@ Espacios de conversación por tema o sede: preguntas, anuncios, encuestas rápid
 
 #### `comunidad` — Comunidad
 
-Grupo temático, por sede o por curso. La crea, edita y archiva el admin_empresa (RN-COM-09, decisión #44).
+Grupo temático, por sede o por curso. La crea, edita y archiva el admin_empresa (RN-COM-09, decisión #44), y la puede reactivar (decisión #112).
 
 | Campo | Tipo | Llave | Nulo | Notas |
 | --- | --- | --- | --- | --- |
@@ -696,6 +712,8 @@ Grupo temático, por sede o por curso. La crea, edita y archiva el admin_empresa
 | `sede_id` | UUID | FK | S |  |
 | `curso_id` | UUID | FK | S |  |
 | `abierta` | BOOLEAN |  | N | true = incluye a todos los usuarios activos de la empresa. Las de tipo sede y curso agregan y quitan solas a sus integrantes; las cerradas de tipo tema tienen miembros asignados por el admin (RN-COM-09, decisión #44). |
+| `estado` | enum comunidad_estado |  | N | activa · archivada. Default activa. DELETE /comunidades/{id} la archiva y PATCH con estado = activa la reactiva; solo el admin_empresa (RN-COM-09, decisión #112). |
+| `archivada_en` | TIMESTAMPTZ |  | S | Momento en que se archivó (RN-COM-09, decisión #112). |
 
 #### `miembro_comunidad` — Miembro
 
@@ -705,7 +723,7 @@ Usuario en la comunidad.
 | --- | --- | --- | --- | --- |
 | `comunidad_id` | UUID | FK | N |  |
 | `usuario_id` | UUID | FK | N |  |
-| `rol` | enum miembro_rol |  | N | miembro · moderador. Los moderadores los nombra el admin_empresa (decisión #44). |
+| `rol` | enum miembro_rol |  | N | miembro · moderador. Los moderadores los nombra el admin_empresa (decisión #44) y revisan los reportes de contenido de su comunidad (RN-COM-07, decisión #113). |
 
 #### `publicacion` — Publicación
 
@@ -867,7 +885,7 @@ Cada correo o WhatsApp enviado, con su estado de entrega.
 | `canal` | enum canal_envio |  | N |  |
 | `destino` | VARCHAR(120) |  | N | Correo o celular. |
 | `estado` | enum envio_estado | IX | N | en_cola · enviado · entregado · leido · rebotado · fallido. |
-| `proveedor_id` | VARCHAR(120) |  | S | Id SES / Meta. |
+| `proveedor_id` | VARCHAR(120) |  | S | Id del proveedor de correo o de Meta. |
 | `error` | TEXT |  | S |  |
 | `intentos` | SMALLINT |  | N | Máx. 3 reintentos (RN-NOT-03). |
 
@@ -989,7 +1007,7 @@ Uno permanente por empresa, que apunta a la póliza vigente. Va en la constancia
 | `poliza_id` | UUID | FK | N | → poliza_sctr vigente. Con dos pólizas vigentes, la de vigencia_desde más reciente. Se actualiza al renovar (decisión #35). |
 | `codigo` | VARCHAR(20) | UQ | N | Código corto A-Z0-9-, p. ej. ANDINA (RN-ACT-02). |
 | `url` | TEXT |  | N | https://escuela.fesegurosperu.com/a/{codigo}. |
-| `qr_png_key` | TEXT |  | N | QR en S3 (PNG 600 px y SVG). |
+| `qr_png_key` | TEXT |  | N | QR en el almacenamiento de archivos (PNG 600 px y SVG). |
 | `activo` | BOOLEAN |  | N | false mientras la empresa no tiene póliza vigente (hueco entre pólizas) (RN-ACT-02, decisión #35). |
 | `escaneos` | INTEGER |  | N | Contador de aperturas. |
 
@@ -1002,7 +1020,7 @@ Estado de la autoactivación de un trabajador. Guarda intentos, código y origen
 | `usuario_id` | UUID | FK | N | → usuario. UQ. |
 | `enlace_id` | UUID | FK | N | → enlace_activacion. |
 | `canal_origen` | enum canal_activacion |  | N | qr_constancia · enlace_empresa · afiche · directo · solicitud. |
-| `paso` | enum activacion_paso | IX | N | dni · identidad · correo · codigo · pin · completada · bloqueada. |
+| `paso` | enum activacion_paso | IX | N | dni · identidad · correo · codigo · pin · completada · bloqueada. La de un aprobado por solicitud se crea al aprobar, con canal_origen = solicitud y paso = pin (RN-ACT-10, decisión #111). |
 | `intentos_identidad` | SMALLINT |  | N | Máx. 3 (RN-ACT-04). |
 | `bloqueado_hasta` | TIMESTAMPTZ |  | S | +30 min al fallar 3 veces. |
 | `correo` | VARCHAR(120) | IX | S | Correo en verificación (minúsculas). Máx. 2 cuentas por correo (RN-ACT-05). |
@@ -1153,7 +1171,7 @@ Cada llamada de Emifast a la API de entrada (cliente, trabajadores o bajas).
 | `actualizados` | INTEGER |  | N |  |
 | `matriculas` | INTEGER |  | N |  |
 | `errores` | JSONB |  | S | [{fila, nro_documento, codigo, mensaje}]. |
-| `payload_key` | TEXT |  | N | Cuerpo original en S3 (auditoría). |
+| `payload_key` | TEXT |  | N | Cuerpo original en el almacenamiento de archivos (auditoría). |
 
 #### `conexion_sso` — Conexión SSO
 

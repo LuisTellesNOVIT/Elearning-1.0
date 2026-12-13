@@ -2,7 +2,7 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
-140 endpoints en 17 dominios. Base `/v1`, JSON, JWT con refresh; OpenAPI 3 generado desde los DTO.
+142 endpoints en 17 dominios. Base `/v1`, JSON, JWT con refresh; OpenAPI 3 generado desde los DTO.
 
 ## Roles
 
@@ -12,14 +12,14 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 
 | Método | Ruta | Qué hace | Roles | Reglas |
 | --- | --- | --- | --- | --- |
-| POST | `/auth/login` | Login con correo o documento (DNI, CE o pasaporte, decisión #39) + contraseña o PIN. Responde tokens o {requiere_2fa:true, canal, desafio_id}. Si el documento y la clave coinciden en más de una empresa, pide elegir la empresa después de validar la clave (decisión #4). | PUB | RN-SEG-01..03 |
+| POST | `/auth/login` | Login con correo o documento (DNI, CE o pasaporte, decisión #39) + contraseña o PIN. Responde tokens o {requiere_2fa:true, canal, desafio_id}. Si el documento o el correo y la clave coinciden en más de una empresa, pide elegir la empresa después de validar la clave (decisiones #4 y #116). | PUB | RN-SEG-01..03 |
 | POST | `/auth/2fa/verificar` | Valida el código de 6 dígitos del desafío; opción recordar_dispositivo. | PUB | RN-SEG-05..07 |
 | POST | `/auth/2fa/reenviar` | Reenvía el código (1 cada 60 s). | PUB | RN-SEG-06 |
 | POST | `/auth/refresh` | Rota el refresh token (cookie httpOnly). | PUB | RN-SEG-09 |
 | POST | `/auth/logout` | Revoca la sesión actual (o todas con ?todas=true). | TR SU AE AA SA |  |
-| POST | `/auth/activar` | Activa la cuenta invitada y define contraseña. | PUB | RN-USR-05, RN-SEG-02 |
-| POST | `/auth/recuperar` | Envía el enlace de recuperación por correo o WhatsApp. En la etapa 0 solo por correo; WhatsApp desde la etapa 2 (decisión #3). | PUB |  |
-| POST | `/auth/restablecer` | Define la nueva contraseña con el enlace de recuperación; revoca los dispositivos recordados (decisión #8). | PUB | RN-SEG-02, RN-SEG-07 |
+| POST | `/auth/activar` | Activa la cuenta invitada con el enlace de invitación (token_acceso de tipo invitacion) y define contraseña; marca el enlace como usado. Un enlace vencido, usado o anulado responde 410 ENLACE_VENCIDO (decisión #115). | PUB | RN-USR-05, RN-SEG-02, RN-SEG-13 |
+| POST | `/auth/recuperar` | Envía el enlace de recuperación (token_acceso de tipo recuperacion, vence en 1 hora) por correo o WhatsApp. En la etapa 0 solo por correo; WhatsApp desde la etapa 2 (decisión #3). Responde siempre 202, en tiempo constante, exista o no la cuenta; hasta 3 por hora por cuenta. Si el correo está en cuentas de más de una empresa, envía un enlace por empresa (decisiones #115 y #116). | PUB | RN-SEG-14, RN-SEG-13 |
+| POST | `/auth/restablecer` | Define la nueva contraseña con el enlace de recuperación; marca el enlace como usado, anula los demás enlaces de recuperación del usuario y revoca los dispositivos recordados (decisión #8). Un enlace vencido, usado o anulado responde 410 ENLACE_VENCIDO (decisión #115). | PUB | RN-SEG-02, RN-SEG-07, RN-SEG-13, RN-SEG-14 |
 | GET | `/auth/sso/{proveedor}` | Inicia SSO Microsoft/Google. Después pide el 2FA según RN-SEG-04 (decisión #99). | PUB | RN-SEG-10, RN-SEG-04 |
 | GET | `/auth/sso/{proveedor}/retorno` | Retorno del proveedor SSO: valida el dominio permitido y que el usuario exista en la empresa; luego pide el 2FA según RN-SEG-04 (decisión #8). | PUB | RN-SEG-10, RN-SEG-04 |
 | GET · POST · PATCH · DELETE | `/sso` | Administra las conexiones SSO de la empresa (conexion_sso): proveedor, dominio permitido y activa (decisión #8). | AE SA | RN-SEG-10, RN-SEG-08 |
@@ -45,11 +45,11 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 | Método | Ruta | Qué hace | Roles | Reglas |
 | --- | --- | --- | --- | --- |
 | GET | `/usuarios` | Lista con búsqueda (nombre, DNI), filtros sede, área, puesto, estado, rol. | SU AE AA SA | RN-SEG-08 |
-| POST | `/usuarios` | Alta individual; la invitación sale por correo o, sin correo, el admin copia el enlace (decisión #12). Casilla «El trabajador aceptó recibir WhatsApp». | AE SA | RN-USR-01..05, RN-NOT-05 |
+| POST | `/usuarios` | Alta individual; la invitación sale por correo o, sin correo, el admin copia el enlace (decisión #12). Casilla «El trabajador aceptó recibir WhatsApp». Un correo que ya está en 2 cuentas responde 409 CORREO_LIMITE (decisión #117). | AE SA | RN-USR-01..05, RN-NOT-05, RN-ACT-05 |
 | PATCH | `/usuarios/{id}` | Edita datos, puesto, sede y rol. El admin_empresa asigna o quita trabajador, supervisor y admin_empresa dentro de su empresa (decisión #100); habilita activacion.aprobar a un supervisor (decisión #58). | AE SA | RN-USR-08, RN-SEG-08, RN-USR-09 |
 | POST | `/usuarios/{id}/desactivar` | Baja lógica. | AE SA | RN-USR-06, RN-USR-09 |
-| POST | `/usuarios/{id}/reenviar-invitacion` | Reenvía activación. | AE SA | RN-USR-05 |
-| POST | `/usuarios/importaciones` | Sube el .xlsx de usuarios con la plantilla oficial (multipart); valida en cola (decisión #11). | AE SA | RN-USR-07 |
+| POST | `/usuarios/{id}/reenviar-invitacion` | Reenvía la invitación: emite un enlace nuevo de 7 días y anula el anterior. Uno por hora, contando también «Copiar enlace»: el segundo en la misma hora responde 429 LIMITE (decisión #115). | AE SA | RN-USR-05, RN-SEG-13 |
+| POST | `/usuarios/importaciones` | Sube el .xlsx de usuarios con la plantilla oficial (multipart); valida en cola (decisión #11). Una fila con un correo que ya está en 2 cuentas es error de fila CORREO_LIMITE (decisión #117). | AE SA | RN-USR-07, RN-ACT-05 |
 | GET | `/usuarios/importaciones/{id}` | Resultado por fila. | AE SA |  |
 | GET | `/roles · /permisos` | Catálogo de roles y permisos. | AE SA |  |
 
@@ -64,7 +64,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 | POST | `/cursos/{id}/publicar` | Publica si cumple requisitos; responde la lista de faltantes si no. | AE SA | RN-CUR-02, RN-BAN-07 |
 | POST | `/cursos/{id}/archivar` | Archiva. | AE SA | RN-CUR-04 |
 | POST · PATCH · DELETE | `/cursos/{id}/modulos · /modulos/{id}/lecciones` | Estructura y orden. Cada lección con su contenido principal y sus materiales (leccion_material) (decisión #17). | AE SA | RN-CUR-09 |
-| POST | `/recursos/subidas` | Pide URL firmada S3 para subir archivo; luego POST /recursos/{id}/confirmar. | AE SA | RN-CUR-06 |
+| POST | `/recursos/subidas` | Pide URL firmada del almacenamiento de archivos para subir archivo; luego POST /recursos/{id}/confirmar. | AE SA | RN-CUR-06 |
 | POST | `/scorm` | Registra un ZIP SCORM 1.2 o 2004 subido y lo procesa en cola (decisión #19). | AE SA | RN-CUR-06, RN-CUR-10 |
 | GET | `/lecciones/{id}/reproducir` | URL firmada del video (HLS) y subtítulos. | TR SU AE SA | RN-CUR-07 |
 
@@ -141,17 +141,17 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 
 | Método | Ruta | Qué hace | Roles | Reglas |
 | --- | --- | --- | --- | --- |
-| GET | `/comunidades` | Comunidades del usuario. | TR SU AE |  |
-| POST · PATCH · DELETE | `/comunidades` | Crea, edita y archiva comunidades: tipo, sede o curso y abierta (decisión #44). | AE | RN-COM-09 |
+| GET | `/comunidades` | Comunidades del usuario. Las archivadas no aparecen para TR y SU; el AE las ve con el filtro estado (decisión #112). | TR SU AE | RN-COM-09 |
+| POST · PATCH · DELETE | `/comunidades` | Crea, edita y archiva comunidades: tipo, sede o curso y abierta (decisión #44). DELETE /comunidades/{id} la archiva (estado = archivada, archivada_en) y PATCH con estado = activa la reactiva (decisión #112). | AE | RN-COM-09 |
 | GET · POST · DELETE | `/comunidades/{id}/miembros` | Lista, asigna y quita miembros de una comunidad cerrada de tipo tema; las demás se arman solas (decisión #44). | AE | RN-COM-09 |
 | GET · POST · DELETE | `/comunidades/{id}/moderadores` | Lista, nombra y quita moderadores (decisión #44). | AE | RN-COM-09 |
-| GET · POST | `/comunidades/{id}/publicaciones` | Feed (filtros tipo, sin_responder) y crear. | TR SU AE | RN-COM-01, RN-COM-02 |
-| POST | `/publicaciones/{id}/comentarios` | Comentar o responder. | TR SU AE | RN-COM-08 |
+| GET · POST | `/comunidades/{id}/publicaciones` | Feed (filtros tipo, sin_responder) y crear. | TR SU AE | RN-COM-01, RN-COM-02, RN-COM-09 |
+| POST | `/publicaciones/{id}/comentarios` | Comentar o responder. | TR SU AE | RN-COM-08, RN-COM-09 |
 | POST · DELETE | `/publicaciones/{id}/reaccion` | Marcar «útil». | TR SU AE |  |
-| POST | `/publicaciones/{id}/voto · /asistencia · /lectura` | Votar, «Asistiré», «Leído». | TR SU AE | RN-COM-04..06 |
+| POST | `/publicaciones/{id}/voto · /asistencia · /lectura` | Votar, «Asistiré», «Leído». | TR SU AE | RN-COM-04..06, RN-COM-09 |
 | POST | `/publicaciones/{id}/mejor-respuesta` | Marca resuelta. | TR SU AE | RN-COM-03 |
-| POST | `/reportes-contenido` | Reportar contenido. | TR SU AE | RN-COM-07 |
-| GET · PATCH | `/reportes-contenido` | Revisa los reportes: los marca revisado o descartado. Si se descartan los reportes de una publicación oculta, vuelve a mostrarse. El supervisor solo en su sede (decisión #44). | SU AE | RN-COM-07, RN-COM-09 |
+| POST | `/reportes-contenido` | Reportar contenido. | TR SU AE | RN-COM-07, RN-COM-09 |
+| GET · PATCH | `/reportes-contenido` | Revisa los reportes: los marca revisado o descartado. Si se descartan los reportes de una publicación oculta, vuelve a mostrarse. El supervisor solo en su sede (decisión #44); el trabajador, solo en las comunidades que modera (miembro_comunidad.rol = moderador). Nadie resuelve los reportes de su propio contenido: 403 SIN_PERMISO (decisión #113). | TR SU AE | RN-COM-07, RN-COM-09 |
 
 ## 12. Notificaciones y automatizaciones
 
@@ -176,7 +176,9 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 | Método | Ruta | Qué hace | Roles | Reglas |
 | --- | --- | --- | --- | --- |
 | GET | `/public/activacion/{codigo}` | Datos del enlace: empresa, póliza vigente y marca del portal. Sin token. El enlace es permanente por empresa (decisión #35). | PUB | RN-ACT-02 |
-| POST | `/public/activacion/{codigo}/buscar` | {tipo_documento, nro_documento} → {resultado: encontrado \| ya_activo \| no_en_planilla, desafio_id, nombre_enmascarado}. Reconoce también a los aprobados por solicitud (decisiones #36 y #39). | PUB | RN-ACT-03 |
+| POST | `/public/activacion/{codigo}/buscar` | {tipo_documento, nro_documento} → {resultado: encontrado \| ya_activo \| aprobado_por_solicitud \| no_en_planilla, desafio_id, nombre_enmascarado}. Reconoce también a los aprobados por solicitud: con aprobado_por_solicitud devuelve nombre_enmascarado, sin desafio_id, y la pantalla ofrece «Reenviar enlace a mi correo» (decisiones #36, #39 y #111). | PUB | RN-ACT-03 |
+| POST | `/public/activacion/{codigo}/reenviar-enlace` | {tipo_documento, nro_documento}. Envía al correo verificado de la solicitud aprobada un enlace personal nuevo de 7 días (token_acceso de tipo solicitud_aprobada) y anula el anterior. Responde siempre 202, en tiempo constante; el cuarto reenvío en una hora responde 429 LIMITE (decisión #111). | PUB | RN-ACT-03, RN-SEG-13 |
+| GET | `/public/activacion/enlace/{token}` | Valida el enlace de aprobación y devuelve {desafio_id, nombre_enmascarado} para seguir en el paso del PIN (POST /public/activacion/{desafio_id}/pin). Vencido, usado o anulado responde 410 ENLACE_VENCIDO (decisión #111). | PUB | RN-ACT-10, RN-SEG-13 |
 | POST | `/public/activacion/{desafio_id}/identidad` | {segundo_apellido}. Valida y avanza al paso celular. | PUB | RN-ACT-04 |
 | POST | `/public/activacion/{desafio_id}/no-soy-yo` | Detiene la activación y alerta al admin de la empresa. | PUB | RN-ACT-04 |
 | POST | `/public/activacion/{desafio_id}/correo` | {correo}. Envía el código de 6 dígitos por correo. | PUB | RN-ACT-05, RN-ACT-06 |
@@ -189,7 +191,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 | POST | `/activacion/trabajadores/{usuario_id}/desbloquear` | Quita el bloqueo de 30 min de la activación. | AE SA | RN-ACT-04 |
 | POST | `/activacion/trabajadores/{usuario_id}/reenviar-enlace` | Copia el enlace o lo envía al correo del trabajador si lo tiene. | SU AE | RN-ACT-15 |
 | GET | `/activacion/solicitudes` | Solicitudes de acceso por estado. | SU AE AA SA | RN-ACT-09 |
-| POST | `/activacion/solicitudes/{id}/aprobar · /rechazar` | Resuelve la solicitud. El supervisor solo si el admin le habilitó activacion.aprobar, y en su sede (decisión #58). Al aprobar, el correo lleva un enlace personal de 7 días para crear el PIN (decisión #36). | SU AE | RN-ACT-10 |
+| POST | `/activacion/solicitudes/{id}/aprobar · /rechazar` | Resuelve la solicitud. El supervisor solo si el admin le habilitó activacion.aprobar, y en su sede (decisión #58). Al aprobar crea la fila de activacion con paso = pin y el correo lleva un enlace personal de 7 días para crear el PIN (decisiones #36 y #111). | SU AE | RN-ACT-10 |
 | GET | `/activacion/kit` | Mensaje para compartir con el equipo, enlace, QR y afiche A4 (PDF). | AE AA SA | RN-ACT-16 |
 | POST | `/charlas` | Crea una charla (curso, sede, fecha, duración). Asistentes por documento (decisión #39). | SU AE | RN-ACT-12 |
 | POST · DELETE | `/charlas/{id}/asistentes` | Agrega o quita un asistente por DNI. | SU AE | RN-ACT-12 |
@@ -301,7 +303,7 @@ Cuerpo: `{ "error": { "codigo", "mensaje", "fields"? } }`.
 
 | Código | HTTP | Uso |
 | --- | --- | --- |
-| `CORREO_LIMITE` | 409 | El correo ya está verificado en 2 cuentas (RN-ACT-05). |
+| `CORREO_LIMITE` | 409 | El correo ya está en 2 cuentas, con contraseña o con PIN; en la autoactivación o en el alta de una cuenta con contraseña (RN-ACT-05, RN-USR-03, decisión #117). |
 | `ACTIVACION_BLOQUEADA` | 423 | 3 intentos fallidos de identidad; reintentar en 30 min (RN-ACT-04). |
 | `VALIDACION` | 422 | Campos inválidos; fields[] con campo, código y mensaje en español. |
 | `NO_AUTENTICADO` | 401 |  |
@@ -311,7 +313,7 @@ Cuerpo: `{ "error": { "codigo", "mensaje", "fields"? } }`.
 | `CONFLICTO` | 409 | Duplicado o estado no permite la acción. |
 | `TRANSICION_INVALIDA` | 409 | Cambio de estado no listado en «Máquinas de estado» (08-maquinas-de-estado.md). |
 | `BLOQUEADO` | 423 | Cuenta bloqueada temporalmente. |
-| `ENLACE_VENCIDO` | 410 | Encuesta o invitación vencida. |
+| `ENLACE_VENCIDO` | 410 | Encuesta vencida, o enlace de invitación, de recuperación o de aprobación de una solicitud vencido, usado o anulado (RN-SEG-13, decisiones #111 y #115). |
 | `ARCHIVO_GRANDE` | 413 |  |
 | `LIMITE` | 429 | Rate limit; header Retry-After. |
 | `ERROR_INTERNO` | 500 | Con request_id para soporte. |
