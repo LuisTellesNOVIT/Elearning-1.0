@@ -28,6 +28,8 @@ export interface MatriculaResumen {
 }
 
 export interface MiMatricula extends MatriculaResumen {
+  /** Certificado más reciente del curso (P-96 #194; HU-T08 #70). */
+  certificado?: { id: string; estado: string; vence_en: string } | null;
   curso: {
     id: string;
     codigo: string;
@@ -185,6 +187,17 @@ export function fechaLima(fechaHora: string): string {
   }).format(new Date(fechaHora));
 }
 
+/**
+ * Etiqueta de la tarjeta de Mis cursos (P-96 #194, punto 5): «Por vencer · vence el dd/mm/aaaa» si
+ * el estado sale de un certificado por vencer; si no, la del estado visible.
+ */
+export function etiquetaTarjeta(m: Pick<MiMatricula, 'estado_visible' | 'certificado'>): string {
+  if (m.estado_visible.codigo === 'por_vencer' && m.certificado) {
+    return `Por vencer · vence el ${fechaCorta(m.certificado.vence_en)}`;
+  }
+  return m.estado_visible.etiqueta;
+}
+
 /** Tono de la etiqueta de cada estado visible. */
 export function tonoEstado(
   codigo: CodigoEstadoVisible,
@@ -205,7 +218,19 @@ export function tonoEstado(
 }
 
 /** Texto del enlace de acción de un curso con matrícula. */
-export function accionMatricula(m: Pick<MatriculaResumen, 'estado_visible'>): string {
+export function accionMatricula(
+  m: Pick<MatriculaResumen, 'estado_visible'> & { estado?: string },
+): string {
+  // P-96 (#194; RN-CER-07): la tarjeta de la recertificación lleva la etiqueta del certificado
+  // («Por vencer» o «Vencido»), y el avance y «Continuar» de su matrícula abierta.
+  const abierta = ['no_iniciado', 'en_curso', 'completado', 'desaprobado'];
+  if (
+    (m.estado_visible.codigo === 'por_vencer' || m.estado_visible.codigo === 'vencido') &&
+    m.estado !== undefined &&
+    abierta.includes(m.estado)
+  ) {
+    return 'Continuar';
+  }
   switch (m.estado_visible.codigo) {
     case 'no_iniciado':
       return 'Iniciar';

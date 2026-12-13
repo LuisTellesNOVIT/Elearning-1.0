@@ -12,6 +12,15 @@ export interface LeccionParaReanudar {
   modulo: { titulo: string; orden: number };
 }
 
+/** «Certificados por vencer» (#155; P-103 #201, punto 7; HU-T08 #70). */
+export interface CertificadoPorVencer {
+  id: string;
+  codigo: string;
+  curso: { id: string; titulo: string };
+  vence_en: string;
+  recertificacion_matricula_id: string | null;
+}
+
 export interface DatosInicio {
   pendientes: MiMatricula[];
   continuar: {
@@ -19,6 +28,7 @@ export interface DatosInicio {
     leccion: LeccionParaReanudar | null;
     actividad_en: string;
   } | null;
+  certificados_por_vencer: CertificadoPorVencer[];
 }
 
 export async function datosInicio(): Promise<Respuesta<DatosInicio>> {

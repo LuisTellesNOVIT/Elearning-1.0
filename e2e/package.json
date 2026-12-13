@@ -15,7 +15,9 @@
     "@novit/db": "workspace:*",
     "@playwright/test": "1.66.0",
     "exceljs": "4.4.0",
+    "jsqr": "1.4.0",
     "jszip": "3.10.2",
+    "pdfjs-dist": "5.4.149",
     "playwright-bdd": "9.2.1",
     "vitest": "5.1.2"
   }

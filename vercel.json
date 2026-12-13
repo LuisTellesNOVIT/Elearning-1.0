@@ -163,6 +163,42 @@
           ]
         }
       }
+    },
+    "cola-certificados-pdf": {
+      "root": "apps/api/",
+      "framework": "nestjs",
+      "buildCommand": "pnpm --workspace-root exec turbo run build --filter=@novit/api --filter=@novit/db && pnpm --filter @novit/api run empaquetar:vercel --si-falta",
+      "outputDirectory": "salida-colas/certificados-pdf",
+      "functions": {
+        "**/index.js": {
+          "experimentalTriggers": [
+            {
+              "type": "queue/v2beta",
+              "topic": "certificados-pdf",
+              "retryAfterSeconds": 120,
+              "maxDeliveries": 3
+            }
+          ]
+        }
+      }
+    },
+    "cola-certificados-vencimientos": {
+      "root": "apps/api/",
+      "framework": "nestjs",
+      "buildCommand": "pnpm --workspace-root exec turbo run build --filter=@novit/api --filter=@novit/db && pnpm --filter @novit/api run empaquetar:vercel --si-falta",
+      "outputDirectory": "salida-colas/certificados-vencimientos",
+      "functions": {
+        "**/index.js": {
+          "experimentalTriggers": [
+            {
+              "type": "queue/v2beta",
+              "topic": "certificados-vencimientos",
+              "retryAfterSeconds": 300,
+              "maxDeliveries": 3
+            }
+          ]
+        }
+      }
     }
   },
   "schedules": {
@@ -175,6 +211,11 @@
       "schedule": "*/15 * * * *",
       "timezone": "America/Lima",
       "topic": "evaluacion-cierre"
+    },
+    "certificados-vencimientos": {
+      "schedule": "5 0 * * *",
+      "timezone": "America/Lima",
+      "topic": "certificados-vencimientos"
     }
   },
   "rewrites": [

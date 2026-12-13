@@ -218,7 +218,11 @@ describe('HU-T02 · Inicio del trabajador (#62)', () => {
   });
 
   it('CP-PRO-15 (propuesto): sin matrículas no hay pendientes ni curso para continuar', async () => {
-    expect(await inicioDe(nuevo)).toEqual({ pendientes: [], continuar: null });
+    expect(await inicioDe(nuevo)).toEqual({
+      pendientes: [],
+      continuar: null,
+      certificados_por_vencer: [],
+    });
   });
 
   it('una matrícula en_curso sin avance guardado se continúa desde el curso (sin lección)', async () => {

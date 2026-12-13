@@ -1,7 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import type { TransaccionPrisma } from '@novit/db';
 import {
+  calificacionTrabajadorCurso,
+  type EstadoCertificado,
   type EstadoVisible,
+  ETIQUETA_ESTADO_VISIBLE,
   MENSAJES_MATRICULA,
   MENSAJES_MATRICULA_EMPRESA,
   type OrigenMatricula,
@@ -298,7 +301,13 @@ export class MatriculaService {
     }
   }
 
-  /** GET /me/matriculas: mis cursos con avance y estado visible, sin las cerradas (#10, #29). */
+  /**
+   * GET /me/matriculas: mis cursos con avance y estado visible, sin las cerradas (#10, #29). Una
+   * tarjeta por curso (P-96 #194, punto 5): si hay matrícula de recertificación, la tarjeta usa esa
+   * matrícula (avance y «Continuar») con la etiqueta del certificado («Por vencer» o «Vencido») hasta
+   * que la apruebe; la matrícula anterior no aparece aparte. El estado sale del certificado más
+   * reciente del curso (calificacionTrabajadorCurso, RN-CER-07).
+   */
   async misMatriculas(alcance: AlcanceSolicitud): Promise<ListaMatriculasRespuesta> {
     const datos = await this.bd.conAlcance(alcance, async (tx) => {
       const filas = await tx.matricula.findMany({
@@ -314,7 +323,23 @@ export class MatriculaService {
         tx,
         filas.filter((f) => f.estado === 'completado').map((f) => f.id),
       );
-      return filas.map((f) => respuesta(f as unknown as FilaCompleta, intentos));
+      const certificados = await tx.certificado.findMany({
+        // RN-SEG-08: la RLS aísla por empresa; lo propio lo filtra el usuario de la sesión.
+        where: {
+          usuario_id: alcance.usuario_id,
+          empresa_id: alcance.empresa_id ?? undefined,
+          matricula: { estado: { not: 'cerrado' } },
+        },
+        select: {
+          id: true,
+          matricula_id: true,
+          curso_id: true,
+          estado: true,
+          emitido_en: true,
+          vence_en: true,
+        },
+      });
+      return tarjetasPorCurso(filas, intentos, certificados);
     });
     const visibles = datos.filter((d): d is MatriculaRespuesta => d !== null);
     visibles.sort(
@@ -388,6 +413,66 @@ export class MatriculaService {
   }
 }
 
+interface FilaCertificado {
+  id: string;
+  matricula_id: string;
+  curso_id: string;
+  estado: EstadoCertificado;
+  emitido_en: Date;
+  vence_en: Date;
+}
+
+/** Una tarjeta por curso (P-96 #194, punto 5) con el estado de calificacionTrabajadorCurso. */
+function tarjetasPorCurso(
+  filas: readonly FilaCompleta[],
+  intentos: readonly FilaIntento[],
+  certificados: readonly FilaCertificado[],
+): (MatriculaRespuesta | null)[] {
+  const porCurso = new Map<string, FilaCompleta[]>();
+  for (const f of filas) porCurso.set(f.curso.id, [...(porCurso.get(f.curso.id) ?? []), f]);
+  return [...porCurso.entries()].map(([cursoId, grupo]) => {
+    const suyos = certificados.filter((c) => c.curso_id === cursoId);
+    const espera = grupo[0]?.curso.evaluacion?.espera_horas ?? ESPERA_HORAS_POR_DEFECTO;
+    const calificacion = calificacionTrabajadorCurso(
+      grupo.map((f) => ({
+        id: f.id,
+        estado: f.estado,
+        nota_minima: Number(f.nota_minima.toString()),
+        creado_en: f.creado_en,
+        intentos: intentos
+          .filter((i) => i.matricula_id === f.id)
+          .map((i) => ({
+            estado: i.estado,
+            nota: i.nota === null ? null : Number(i.nota.toString()),
+            iniciado_en: i.iniciado_en,
+            enviado_en: i.enviado_en,
+          })),
+      })),
+      suyos,
+      espera,
+    );
+    if (calificacion === null) return null;
+    const id = calificacion.recertificacion_matricula_id ?? calificacion.matricula_id;
+    const fila = grupo.find((f) => f.id === id);
+    if (fila === undefined) return null;
+    const r = respuesta(fila, intentos);
+    if (r === null) return null;
+    const certificado = suyos.find((c) => c.id === calificacion.certificado_id);
+    if (certificado !== undefined) {
+      r.estado_visible = {
+        codigo: calificacion.estado,
+        etiqueta: ETIQUETA_ESTADO_VISIBLE[calificacion.estado],
+      };
+      r.certificado = {
+        id: certificado.id,
+        estado: certificado.estado,
+        vence_en: certificado.vence_en.toISOString().slice(0, 10),
+      };
+    }
+    return r;
+  });
+}
+
 function respuesta(f: FilaCompleta, intentos: readonly FilaIntento[]): MatriculaRespuesta | null {
   const resumen = resumenMatricula(
     f,
@@ -401,6 +486,7 @@ function respuesta(f: FilaCompleta, intentos: readonly FilaIntento[]): Matricula
     iniciado_en: f.iniciado_en?.toISOString() ?? null,
     completado_en: f.completado_en?.toISOString() ?? null,
     creado_en: f.creado_en.toISOString(),
+    certificado: null,
     curso: {
       id: f.curso.id,
       codigo: f.curso.codigo,
