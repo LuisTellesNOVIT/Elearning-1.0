@@ -24,7 +24,7 @@ export interface ParTrabajadorCurso {
    * por autoinscripción (esObligatorioPara, P-76 #154).
    */
   obligatorio: boolean;
-  /** usuario.estado = activo. */
+  /** Usuario no dado de baja: ni `inactivo` ni eliminado (propuesta de P-127 #228). */
   usuario_activo: boolean;
   /** Estado de la fila (calificacionTrabajadorCurso); null si solo tiene matrículas cerradas. */
   estado: EstadoVisible | null;
