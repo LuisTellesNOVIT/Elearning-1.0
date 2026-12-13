@@ -1,13 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import type { TransaccionPrisma } from '@novit/db';
 import {
-  type Alcance,
   alcanceParaPermiso,
   coincideBusqueda,
   type EstadoMatricula,
+  type EstadoProgreso,
   esMatriculaAbierta,
-  type RolAsignado,
+  leccionParaContinuar,
   validarAutoinscripcion,
+  validarPuedeResenar,
 } from '@novit/reglas';
 import { BaseDatos } from '../../base-datos/base-datos.js';
 import {
@@ -16,8 +17,7 @@ import {
   type FilaMatricula,
   resumenMatricula,
 } from '../../matricula/presentacion.js';
-import { noEncontrado, sinPermiso } from '../../seguridad/alcance.js';
-import type { AlcanceSolicitud } from '../../seguridad/sesion.js';
+import { sinPermiso } from '../../seguridad/alcance.js';
 import type {
   CursoCatalogoRespuesta,
   CursoDetalleRespuesta,
@@ -25,12 +25,7 @@ import type {
   FiltroCatalogoDto,
   ListaCatalogoRespuesta,
 } from './catalogo.dto.js';
-
-/** Quien hace la consulta: alcance de la ruta y roles de la sesión. */
-export interface Lector {
-  alcance: AlcanceSolicitud;
-  roles: readonly RolAsignado[];
-}
+import { esTrabajador, exigirCursoVisible, filtroVisibilidad, type Lector } from './visibilidad.js';
 
 const SELECCION = {
   id: true,
@@ -68,36 +63,6 @@ interface FilaMatriculaPropia extends FilaMatricula {
   curso_id: string;
   creado_en: Date;
 }
-
-/**
- * RN-SEG-08: cursos que el alcance puede ver: el catálogo general y los propios de su empresa (o de
- * las empresas de su aseguradora). La RLS ya lo aplica en la base; este filtro lo repite en la API.
- */
-function filtroVisibilidad(alcance: AlcanceSolicitud): Record<string, unknown> {
-  switch (alcance.alcance) {
-    case 'todo':
-      return {};
-    case 'aseguradora':
-      return {
-        OR: [{ empresa_id: null }, { empresa: { aseguradora_id: alcance.aseguradora_id } }],
-      };
-    case 'empresa':
-    case 'sede':
-    case 'propio':
-      return { OR: [{ empresa_id: null }, { empresa_id: alcance.empresa_id }] };
-  }
-}
-
-/** ¿Puede gestionar este curso? (curso.gestionar: el AE solo los propios de su empresa, #21). */
-function gestiona(gestion: Alcance | null, alcance: AlcanceSolicitud, curso: FilaCurso): boolean {
-  if (gestion === 'todo') return true;
-  return (
-    gestion === 'empresa' && curso.empresa_id !== null && curso.empresa_id === alcance.empresa_id
-  );
-}
-
-const esTrabajador = (roles: readonly RolAsignado[]): boolean =>
-  roles.some((r) => r.clave === 'trabajador');
 
 /**
  * Lecturas del catálogo (07 §4, HU-T03 #63): GET /cursos y el detalle GET /cursos/{id}, que completa
@@ -149,28 +114,19 @@ export class CatalogoService {
   }
 
   /**
-   * GET /cursos/{id}: el curso y su temario. Un borrador lo ve solo quien lo gestiona; un archivado,
-   * quien lo gestiona y quien tiene una matrícula no cerrada (RN-CUR-04, #168). Lo demás, 404.
+   * GET /cursos/{id}: el curso, su temario con mi avance por lección, «Continuar curso» y mi reseña
+   * (HU-T04 #64). Un borrador lo ve solo quien lo gestiona; un archivado, quien lo gestiona y quien
+   * tiene una matrícula no cerrada (RN-CUR-04, #168). Lo demás, 404 (RN-SEG-08).
    */
   async obtener(lector: Lector, id: string): Promise<CursoDetalleRespuesta> {
     const { alcance, roles } = lector;
-    const gestion = alcanceParaPermiso(roles, 'curso.gestionar');
+    const trabajador = esTrabajador(roles);
     return this.bd.conAlcance(alcance, async (tx) => {
-      const curso = (await tx.curso.findFirst({
-        where: { AND: [filtroVisibilidad(alcance), { id, eliminado_en: null }] },
-        select: SELECCION,
-      })) as FilaCurso | null;
-      if (curso === null) throw noEncontrado();
-
+      const curso = await exigirCursoVisible<FilaCurso>(tx, lector, id, SELECCION);
       const propias = await this.matriculasPropias(tx, lector, [curso]);
-      const conMatricula = propias.matriculas.some((m) => m.estado !== 'cerrado');
-      const visible =
-        curso.estado === 'publicado' ||
-        gestiona(gestion, alcance, curso) ||
-        (curso.estado === 'archivado' && conMatricula);
-      if (!visible) throw noEncontrado();
+      const mia = matriculaVisible(propias.matriculas);
 
-      const modulos = await tx.modulo.findMany({
+      const filas = await tx.modulo.findMany({
         where: { curso_id: curso.id },
         orderBy: { orden: 'asc' },
         select: {
@@ -183,7 +139,56 @@ export class CatalogoService {
           },
         },
       });
-      return Object.assign(aRespuesta(curso, propias, esTrabajador(roles)), { modulos });
+      // Decisión #18: el temario marca «Completada» cada lección de mi matrícula.
+      const progreso = new Map<string, EstadoProgreso>();
+      if (mia !== undefined) {
+        const avance = await tx.progresoLeccion.findMany({
+          where: { matricula_id: mia.id },
+          select: { leccion_id: true, estado: true },
+        });
+        for (const p of avance) progreso.set(p.leccion_id, p.estado);
+      }
+      const modulos = filas.map((m) => ({
+        ...m,
+        lecciones: m.lecciones.map((l) => ({
+          ...l,
+          mi_progreso: mia === undefined ? null : (progreso.get(l.id) ?? 'pendiente'),
+        })),
+      }));
+      const continuar =
+        mia === undefined
+          ? null
+          : leccionParaContinuar(
+              modulos.flatMap((m) =>
+                m.lecciones.map((l) => ({ id: l.id, progreso: l.mi_progreso ?? 'pendiente' })),
+              ),
+            );
+
+      const resena = trabajador
+        ? await tx.resenaCurso.findUnique({
+            where: { usuario_id_curso_id: { usuario_id: alcance.usuario_id, curso_id: curso.id } },
+            select: { estrellas: true, comentario: true, estado: true, actualizado_en: true },
+          })
+        : null;
+
+      return Object.assign(aRespuesta(curso, propias, trabajador), {
+        modulos,
+        continuar_leccion_id: continuar,
+        puede_resenar:
+          trabajador &&
+          validarPuedeResenar(
+            propias.matriculas.map((m) => ({ estado: m.estado, avance_pct: Number(m.avance_pct) })),
+          ).ok,
+        mi_resena:
+          resena === null
+            ? null
+            : {
+                estrellas: resena.estrellas,
+                comentario: resena.comentario,
+                estado: resena.estado,
+                actualizado_en: resena.actualizado_en.toISOString(),
+              },
+      });
     });
   }
 
