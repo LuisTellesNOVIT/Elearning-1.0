@@ -3,6 +3,8 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import type { PrismaClient } from '@novit/db';
 import request from 'supertest';
+import type { ColasMemoria } from '../src/infraestructura/colas/colas-memoria.js';
+import { SERVICIO_COLAS as COLAS_APP } from '../src/infraestructura/colas/servicio-colas.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { codigoTotp, firmarJwt, type ReclamosAcceso } from '../src/acceso/criptografia.js';
 import { AppModule } from '../src/app.module.js';
@@ -74,7 +76,9 @@ const login = (identificador: string, clave: string, extra: object = {}, cookie?
 };
 
 /** Último código de 6 dígitos enviado a `email`. */
-function ultimoCodigo(email: string): string {
+/** Último código de 6 dígitos enviado a `email`, cuando la cola de envíos (T-24 #193) ya lo procesó. */
+async function ultimoCodigo(email: string): Promise<string> {
+  await app.get<ColasMemoria>(COLAS_APP).esperarVacia();
   const m = [...correo.enviados].reverse().find((c) => c.para.includes(email));
   const codigo = m?.texto?.match(/\b(\d{6})\b/)?.[1];
   if (!codigo) throw new Error(`No llegó el código a ${email}.`);
@@ -271,7 +275,7 @@ describe('2FA (RN-SEG-04 a RN-SEG-07)', () => {
     expect(r.body).toMatchObject({ requiere_2fa: true, canal: 'correo' });
     expect(r.body).not.toHaveProperty('access_token');
     expect(r.headers['set-cookie']).toBeUndefined();
-    const codigo = ultimoCodigo(maria.email ?? '');
+    const codigo = await ultimoCodigo(maria.email ?? '');
     const ok = await request(servidor)
       .post('/v1/auth/2fa/verificar')
       .send({ desafio_id: c(r).desafio_id, codigo })
@@ -296,7 +300,7 @@ describe('2FA (RN-SEG-04 a RN-SEG-07)', () => {
 
   it('CP-SEG-06: un código de hace 6 minutos responde 401 y se emite uno nuevo', async () => {
     const r = await login(maria.email ?? '', maria.password).expect(200);
-    const viejo = ultimoCodigo(maria.email ?? '');
+    const viejo = await ultimoCodigo(maria.email ?? '');
     const antes = correosA(maria.email ?? '').length;
     await bd.codigoVerificacion.update({
       where: { id: c(r).desafio_id },
@@ -310,8 +314,9 @@ describe('2FA (RN-SEG-04 a RN-SEG-07)', () => {
       codigo: 'NO_AUTENTICADO',
       mensaje: 'El código venció. Te enviamos uno nuevo.',
     });
+    await esperarCorreo(maria.email ?? '', antes + 1);
     expect(correosA(maria.email ?? '')).toHaveLength(antes + 1);
-    const nuevo = ultimoCodigo(maria.email ?? '');
+    const nuevo = await ultimoCodigo(maria.email ?? '');
     if (nuevo !== viejo) {
       await request(servidor)
         .post('/v1/auth/2fa/verificar')
@@ -327,7 +332,7 @@ describe('2FA (RN-SEG-04 a RN-SEG-07)', () => {
   it('CP-SEG-07: tres códigos incorrectos bloquean 15 minutos; antes avisa los intentos que quedan', async () => {
     const jefe = await crearCuenta(bd, { empresaId: andina.empresaId, rol: 'admin_empresa' });
     const r = await login(jefe.email ?? '', jefe.password).expect(200);
-    const correcto = ultimoCodigo(jefe.email ?? '');
+    const correcto = await ultimoCodigo(jefe.email ?? '');
     const errado = correcto === '000000' ? '111111' : '000000';
     const verificar = () =>
       request(servidor)
@@ -356,7 +361,7 @@ describe('2FA (RN-SEG-04 a RN-SEG-07)', () => {
 
   it('RN-SEG-06: reenviar el código, máximo 1 cada 60 segundos; solo vale el último', async () => {
     const r = await login(maria.email ?? '', maria.password).expect(200);
-    const primero = ultimoCodigo(maria.email ?? '');
+    const primero = await ultimoCodigo(maria.email ?? '');
     const pronto = await request(servidor)
       .post('/v1/auth/2fa/reenviar')
       .send({ desafio_id: c(r).desafio_id })
@@ -371,7 +376,7 @@ describe('2FA (RN-SEG-04 a RN-SEG-07)', () => {
       .post('/v1/auth/2fa/reenviar')
       .send({ desafio_id: c(r).desafio_id })
       .expect(200);
-    const segundo = ultimoCodigo(maria.email ?? '');
+    const segundo = await ultimoCodigo(maria.email ?? '');
     if (segundo !== primero) {
       await request(servidor)
         .post('/v1/auth/2fa/verificar')
@@ -391,7 +396,7 @@ describe('2FA (RN-SEG-04 a RN-SEG-07)', () => {
       .post('/v1/auth/2fa/verificar')
       .send({
         desafio_id: c(r).desafio_id,
-        codigo: ultimoCodigo(ana.email ?? ''),
+        codigo: await ultimoCodigo(ana.email ?? ''),
         recordar_dispositivo: true,
       })
       .expect(200);
@@ -611,7 +616,7 @@ describe('Recuperación de contraseña (RN-SEG-13, RN-SEG-14, decisión #115)', 
       .post('/v1/auth/2fa/verificar')
       .send({
         desafio_id: c(r).desafio_id,
-        codigo: ultimoCodigo(email),
+        codigo: await ultimoCodigo(email),
         recordar_dispositivo: true,
       })
       .expect(200);

@@ -35,6 +35,8 @@ const trazos = {
     'M12 2v4 M12 18v4 M4.9 4.9l2.8 2.8 M16.3 16.3l2.8 2.8 M2 12h4 M18 12h4 M4.9 19.1l2.8-2.8 M16.3 7.7l2.8-2.8',
   menu: 'M3 6h18 M3 12h18 M3 18h18',
   cerrar: 'M18 6 6 18 M6 6l12 12',
+  // Campana de notificaciones de la cabecera (prototipo NOVIT Learning, T-24 #193).
+  campana: 'M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9 M13.7 21a2 2 0 0 1-3.4 0',
 } as const;
 
 export type NombreIcono = keyof typeof trazos;

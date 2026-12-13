@@ -14,8 +14,8 @@ function metadatos(extra: Partial<MessageMetadata> = {}): MessageMetadata {
     deliveryCount: 1,
     createdAt: new Date('2026-12-12T15:00:00.000Z'),
     expiresAt: new Date('2026-12-13T15:00:00.000Z'),
-    topicName: 'usuarios-invitacion',
-    consumerGroup: 'cola-usuarios-invitacion',
+    topicName: 'notificaciones-envio',
+    consumerGroup: 'cola-notificaciones-envio',
     region: 'iad1',
     ...extra,
   };
@@ -37,15 +37,15 @@ describe('Consumidor de Vercel Queues (#141)', () => {
   it('RN-USR-05: entrega el mensaje al procesador de su tema con su número de entrega', async () => {
     const { cliente, manejador } = clienteFalso();
     const procesar = vi.fn(() => Promise.resolve());
-    crearConsumidorVercel('usuarios-invitacion', {
+    crearConsumidorVercel('notificaciones-envio', {
       clienteColas: cliente,
       obtenerColas: () => Promise.resolve({ procesar }),
     });
     const carga = { email: 'rosa.quispe@andina.pe', nombres: 'Rosa' };
     await manejador()?.(carga, metadatos({ deliveryCount: 3 }));
-    expect(procesar).toHaveBeenCalledWith('usuarios-invitacion', carga, {
+    expect(procesar).toHaveBeenCalledWith('notificaciones-envio', carga, {
       id: 'msg_1',
-      tema: 'usuarios-invitacion',
+      tema: 'notificaciones-envio',
       intento: 3,
     });
   });
@@ -53,7 +53,7 @@ describe('Consumidor de Vercel Queues (#141)', () => {
   it('rechaza un mensaje de otro tema sin procesarlo', async () => {
     const { cliente, manejador } = clienteFalso();
     const procesar = vi.fn(() => Promise.resolve());
-    crearConsumidorVercel('usuarios-invitacion', {
+    crearConsumidorVercel('notificaciones-envio', {
       clienteColas: cliente,
       obtenerColas: () => Promise.resolve({ procesar }),
     });
@@ -105,7 +105,7 @@ describe('Consumidor de Vercel Queues (#141)', () => {
 
   it('con el SDK real, una entrega mal formada responde 400 sin llamar al procesador', async () => {
     const procesar = vi.fn(() => Promise.resolve());
-    const manejador = crearConsumidorVercel('usuarios-invitacion', {
+    const manejador = crearConsumidorVercel('notificaciones-envio', {
       clienteColas: new QueueClient({ token: 'token-de-prueba', region: 'iad1' }),
       obtenerColas: () => Promise.resolve({ procesar }),
     });

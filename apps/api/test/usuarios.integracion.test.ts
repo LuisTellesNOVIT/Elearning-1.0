@@ -16,7 +16,7 @@ import { SERVICIO_COLAS } from '../src/infraestructura/colas/servicio-colas.js';
 import type { CorreoLocal } from '../src/infraestructura/correo/correo-local.js';
 import { SERVICIO_CORREO } from '../src/infraestructura/correo/servicio-correo.js';
 import { TEMA_IMPORTACION } from '../src/usuarios/importaciones.service.js';
-import { TEMA_INVITACION } from '../src/usuarios/invitaciones.js';
+import { TEMA_ENVIO } from '../src/notificaciones/notificaciones.service.js';
 import { hashToken } from '../src/usuarios/alta.js';
 import { generarLibroUsuarios, generarPlantilla } from '../src/usuarios/plantilla-usuarios.js';
 import { crearEscenario, type Escenario } from './escenario.js';
@@ -1428,7 +1428,7 @@ describe('HU-A02 · Usuarios, sedes y puestos (#60)', () => {
   };
 
   it('RN-USR-05 (#141): si no se puede encolar la invitación, el alta con correo no crea al usuario', async () => {
-    const espia = fallarAlEncolar(TEMA_INVITACION);
+    const espia = fallarAlEncolar(TEMA_ENVIO);
     const dni = nuevoDni();
     try {
       const r = await como(e.usuarios.adminAndina).post(
@@ -1459,7 +1459,7 @@ describe('HU-A02 · Usuarios, sedes y puestos (#60)', () => {
     const id = creado.body.usuario.id as string;
     await colas.esperarVacia();
 
-    const espia = fallarAlEncolar(TEMA_INVITACION);
+    const espia = fallarAlEncolar(TEMA_ENVIO);
     try {
       const r = await como(e.usuarios.adminAndina).post(`/usuarios/${id}/reenviar-invitacion`, {
         canal: 'correo',
@@ -1483,15 +1483,17 @@ describe('HU-A02 · Usuarios, sedes y puestos (#60)', () => {
   // ── #149: la invitación se encola con el enlace ya confirmado (hallazgo N1 de #93) ──
 
   /**
-   * Al encolar en TEMA_INVITACION, mira desde otra conexión (la del dueño) si el enlace ya está
+   * Al encolar la invitación (TEMA_ENVIO, T-24 #193), mira desde otra conexión (la del dueño) si el enlace ya está
    * confirmado en la base: si se encolara dentro de la transacción, todavía no se vería.
    */
   const mirarAlEncolar = () => {
     const vistos: { usuario: string | null; anulado: boolean }[] = [];
     const original = colas.encolar.bind(colas);
     const espia = vi.spyOn(colas, 'encolar').mockImplementation(async (t, carga, opciones) => {
-      if (t === TEMA_INVITACION) {
-        const { token } = carga as { token: string };
+      if (t === TEMA_ENVIO) {
+        // El enlace termina en el token: {WEB_ORIGEN}/activar/{token}.
+        const { variables } = carga as { variables: { enlace: string } };
+        const token = variables.enlace.split('/').pop() ?? '';
         const fila = await bd.tokenAcceso.findUnique({
           where: { token_hash: hashToken(token) },
           select: { usuario_id: true, anulado_en: true },
@@ -1541,7 +1543,7 @@ describe('HU-A02 · Usuarios, sedes y puestos (#60)', () => {
   });
 
   it('RN-USR-05 (#149): si no se puede encolar, el alta confirmada se deshace sin dejar roles ni enlaces y queda en la auditoría', async () => {
-    const espia = fallarAlEncolar(TEMA_INVITACION);
+    const espia = fallarAlEncolar(TEMA_ENVIO);
     const dni = nuevoDni();
     const antes = new Date();
     try {
@@ -1612,7 +1614,7 @@ describe('HU-A02 · Usuarios, sedes y puestos (#60)', () => {
 
   it('RN-USR-07 (#141): una fila cuya invitación no se puede encolar no crea al usuario', async () => {
     const dni = nuevoDni();
-    const espia = fallarAlEncolar(TEMA_INVITACION);
+    const espia = fallarAlEncolar(TEMA_ENVIO);
     try {
       const subida = await como(e.usuarios.adminAndina).subir(
         '/usuarios/importaciones',

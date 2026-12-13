@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { crearClientePrisma, type PrismaClient, type TransaccionPrisma as Tx } from './index.js';
+import { PLANTILLAS } from './semilla/datos-etapa-2.js';
 
 // Migración de la etapa 2 (#192) en PostgreSQL: únicos de certificado (CP-CER-04, «UQ por emisión»)
 // y de recertificación (CP-CER-05), el único de integracion por (tipo, aseguradora_id) de la decisión
@@ -308,5 +309,30 @@ describe('Esquema de la etapa 2 en PostgreSQL (#192)', () => {
         `UPDATE envio_mensaje SET estado = 'cancelado' WHERE plantilla_id = '${P}301'`,
       );
     });
+  });
+});
+
+describe('Catálogo de plantillas en todo ambiente (T-24, #193)', () => {
+  it('la migración crea las plantillas de la semilla con sus mismos textos, sin cargar la semilla', async () => {
+    const url = process.env.DATABASE_URL_PRUEBAS ?? '';
+    const cliente = crearClientePrisma(url);
+    try {
+      const filas = await cliente.plantillaMensaje.findMany({
+        where: { clave: { in: PLANTILLAS.map((p) => p.clave) } },
+        select: { clave: true, canal: true, asunto: true, cuerpo: true, activa: true },
+      });
+      const porClave = new Map(filas.map((f) => [f.clave, f]));
+      for (const p of PLANTILLAS) {
+        expect(porClave.get(p.clave), p.clave).toEqual({
+          clave: p.clave,
+          canal: p.canal,
+          asunto: p.asunto,
+          cuerpo: p.cuerpo,
+          activa: p.activa,
+        });
+      }
+    } finally {
+      await cliente.$disconnect();
+    }
   });
 });

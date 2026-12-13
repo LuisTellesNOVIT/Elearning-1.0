@@ -22,9 +22,12 @@ export function crearDocumentoOpenApi(app: INestApplication): OpenAPIObject {
   return SwaggerModule.createDocument(app, config);
 }
 
-/** Opciones de NestFactory: registro con request_id (JSON fuera de local). */
+/**
+ * Opciones de NestFactory: registro con request_id (JSON fuera de local) y el cuerpo crudo de cada
+ * solicitud, con el que se valida la firma de los webhooks (POST /webhooks/correo, T-24 #193).
+ */
 export function opcionesNest(config: Configuracion): NestApplicationOptions {
-  return { logger: crearRegistro(config.APP_ENTORNO) };
+  return { logger: crearRegistro(config.APP_ENTORNO), rawBody: true };
 }
 
 /**

@@ -2,6 +2,8 @@ import 'reflect-metadata';
 import { randomUUID } from 'node:crypto';
 import type { PrismaClient } from '@novit/db';
 import request from 'supertest';
+import type { ColasMemoria } from '../src/infraestructura/colas/colas-memoria.js';
+import { SERVICIO_COLAS as COLAS_APP } from '../src/infraestructura/colas/servicio-colas.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { CorreoLocal } from '../src/infraestructura/correo/correo-local.js';
 import { SERVICIO_CORREO } from '../src/infraestructura/correo/servicio-correo.js';
@@ -61,7 +63,9 @@ function destinoDe(r: request.Response): { base: string; datos: URLSearchParams 
   return { base: url.toString(), datos };
 }
 
-function ultimoCodigo(email: string): string {
+/** Último código enviado a `email`, cuando la cola de envíos (T-24 #193) ya lo procesó. */
+async function ultimoCodigo(email: string): Promise<string> {
+  await sso.app.get<ColasMemoria>(COLAS_APP).esperarVacia();
   const m = [...correo.enviados].reverse().find((c) => c.para.includes(email));
   const codigo = /\b(\d{6})\b/.exec(m?.texto ?? '')?.[1];
   if (codigo === undefined) throw new Error(`No llegó código a ${email}.`);
@@ -202,7 +206,7 @@ describe('#139 · Ingreso con SSO conectado al inicio de sesión', () => {
         .post('/v1/auth/2fa/verificar')
         .send({
           desafio_id: desafio,
-          codigo: ultimoCodigo(maria.email),
+          codigo: await ultimoCodigo(maria.email),
           recordar_dispositivo: true,
         })
         .expect(200);
@@ -239,7 +243,7 @@ describe('#139 · Ingreso con SSO conectado al inicio de sesión', () => {
       .post('/v1/auth/2fa/verificar')
       .send({
         desafio_id: destinoDe(ida).datos.get('desafio'),
-        codigo: ultimoCodigo(ana.email),
+        codigo: await ultimoCodigo(ana.email),
         recordar_dispositivo: true,
       })
       .expect(200);
