@@ -12,6 +12,7 @@ import {
 } from '@novit/reglas';
 import { BaseDatos } from '../base-datos/base-datos.js';
 import { exigirEmpresaEnAlcance } from '../certificacion/calificaciones/calificaciones.service.js';
+import { encolarTrasConfirmar } from '../comun/encolar-tras-confirmar.js';
 import { conflicto, errorValidacion } from '../comun/errores-negocio.js';
 import { CONFIGURACION, type Configuracion } from '../configuracion/configuracion.js';
 import {
@@ -72,6 +73,16 @@ interface ProgramadoLeido {
 export interface ResumenBarrido {
   ejecuciones: string[];
   omitidas: number;
+  /**
+   * Programaciones que no se pudieron encolar (M2 de #95): se deshizo su ejecución y su próxima
+   * fecha, así que el barrido siguiente las retoma.
+   */
+  sin_encolar: number;
+}
+
+/** Archivo de una corrida, con su formato para la clave de idempotencia de WhatsApp. */
+interface ArchivoCorrida extends AdjuntoEnvio {
+  formato: 'pdf' | 'xlsx';
 }
 
 /**
@@ -86,6 +97,9 @@ export interface ResumenBarrido {
  *   Excel con el periodo del envío y lo manda por el servicio de notificaciones (T-24).
  * - Una empresa suspendida no ejecuta: la corrida queda «fallida» con «Empresa suspendida»
  *   (RN-ORG-03, decisión #146).
+ * - T-28 (#243, hallazgos de #95): por WhatsApp el archivo sale como documento de la plantilla (A1);
+ *   cada destinatario recibe la corrida una sola vez aunque la ejecución se reintente (M1); el
+ *   barrido encola tras confirmar, compensa si la cola falla y sigue con las demás (M2, #149).
  */
 @Injectable()
 export class ProgramadosService {
@@ -219,7 +233,9 @@ export class ProgramadosService {
    * Barrido de las programaciones vencidas (lo dispara la tarea diaria de las 08:00 de Lima). Por
    * cada una crea su ejecucion_reporte y adelanta proxima_ejecucion en la misma transacción, con la
    * próxima vencida como condición: dos barridos a la vez no ejecutan dos veces. Encola cada
-   * ejecución ya confirmada. `empresas` limita el barrido (pruebas y `tarea:reportes`).
+   * ejecución ya confirmada (#149); si la cola falla, borra la ejecución y devuelve la próxima fecha a
+   * la que tenía, para que el barrido siguiente la retome, y sigue con las demás (M2 de #95).
+   * `empresas` limita el barrido (pruebas y `tarea:reportes`).
    */
   async barrer(ahora: Date = new Date(), empresas?: readonly string[]): Promise<ResumenBarrido> {
     const limite = limiteDelBarrido(ahora);
@@ -235,41 +251,67 @@ export class ProgramadosService {
     );
     const ejecuciones: string[] = [];
     let omitidas = 0;
+    let sinEncolar = 0;
     for (const p of vencidas) {
       const activa = p.empresa.estado === 'activa' && p.empresa.eliminado_en === null;
-      const creada = await this.bd.conSistema(async (tx) => {
-        const { count } = await tx.reporteProgramado.updateMany({
-          where: { id: p.id, proxima_ejecucion: p.proxima_ejecucion },
-          data: { proxima_ejecucion: proximaEjecucion(p.frecuencia, limite) },
+      const siguiente = proximaEjecucion(p.frecuencia, limite);
+      try {
+        const creada = await this.bd.conSistema(async (tx) => {
+          const { count } = await tx.reporteProgramado.updateMany({
+            where: { id: p.id, proxima_ejecucion: p.proxima_ejecucion },
+            data: { proxima_ejecucion: siguiente },
+          });
+          if (count === 0) return null;
+          return tx.ejecucionReporte.create({
+            data: activa
+              ? { reporte_id: p.id, estado: 'pendiente' }
+              : {
+                  reporte_id: p.id,
+                  estado: 'fallida',
+                  error:
+                    p.empresa.eliminado_en === null
+                      ? MENSAJES_REPORTE.empresaSuspendida
+                      : 'Empresa dada de baja',
+                },
+            select: { id: true },
+          });
         });
-        if (count === 0) return null;
-        return tx.ejecucionReporte.create({
-          data: activa
-            ? { reporte_id: p.id, estado: 'pendiente' }
-            : {
-                reporte_id: p.id,
-                estado: 'fallida',
-                error:
-                  p.empresa.eliminado_en === null
-                    ? MENSAJES_REPORTE.empresaSuspendida
-                    : 'Empresa dada de baja',
-              },
-          select: { id: true },
-        });
-      });
-      if (creada === null) continue;
-      if (!activa) {
-        omitidas += 1;
-        continue;
+        if (creada === null) continue;
+        if (!activa) {
+          omitidas += 1;
+          continue;
+        }
+        await encolarTrasConfirmar(
+          () =>
+            this.colas.encolar(
+              TEMA_REPORTES,
+              { ejecucion_id: creada.id },
+              { claveIdempotencia: `ejecucion:${creada.id}` },
+            ),
+          () =>
+            this.bd.conSistema(async (tx) => {
+              await tx.ejecucionReporte.deleteMany({
+                where: { id: creada.id, estado: 'pendiente' },
+              });
+              await tx.reporteProgramado.updateMany({
+                where: { id: p.id, proxima_ejecucion: siguiente },
+                data: { proxima_ejecucion: p.proxima_ejecucion },
+              });
+            }),
+          this.logger,
+          `la ejecución ${creada.id} del reporte programado ${p.id}`,
+        );
+        ejecuciones.push(creada.id);
+      } catch (error) {
+        // Una programación que falla no corta el barrido de las demás (M2 de #95).
+        sinEncolar += 1;
+        this.logger.error(
+          `No se pudo encolar el reporte programado ${p.id}; el barrido siguiente lo retoma.`,
+          error instanceof Error ? error.stack : String(error),
+        );
       }
-      ejecuciones.push(creada.id);
-      await this.colas.encolar(
-        TEMA_REPORTES,
-        { ejecucion_id: creada.id },
-        { claveIdempotencia: `ejecucion:${creada.id}` },
-      );
     }
-    return { ejecuciones, omitidas };
+    return { ejecuciones, omitidas, sin_encolar: sinEncolar };
   }
 
   /** Genera el archivo de una ejecución y lo envía (pendiente → procesando → lista | fallida). */
@@ -306,36 +348,40 @@ export class ProgramadosService {
       const reporte = await this.reporte.deEmpresa(p.empresa_id, null, ahora, p.frecuencia);
       const formatos: ('pdf' | 'xlsx')[] =
         p.formato === 'pdf' ? ['pdf'] : p.formato === 'excel' ? ['xlsx'] : ['pdf', 'xlsx'];
-      const adjuntos: AdjuntoEnvio[] = [];
+      const adjuntos: ArchivoCorrida[] = [];
       for (const f of formatos) {
         const archivo = await archivoReporte(f, reporte);
         const clave = `reportes-programados/${p.empresa_id}/${id}/${archivo.nombre}`;
         await this.archivos.guardar(clave, archivo.contenido, archivo.tipo);
         adjuntos.push({
+          formato: f,
           nombre: archivo.nombre,
           clave_archivo: clave,
           tipo_contenido: archivo.tipo,
         });
       }
+      // El enlace queda solo en el correo (su plantilla lo usa); el WhatsApp lleva el archivo (A1).
       const variables = {
         empresa: p.empresa.razon_social,
         periodo: textoPeriodo(reporte.periodo),
         enlace: `${this.config.WEB_ORIGEN.replace(/\/$/, '')}${RUTA_REPORTES}`,
       };
       if (p.canal === 'correo') {
-        for (const destino of p.destinatarios) {
-          await this.notificaciones.enviar({
+        await enviarATodos(p.destinatarios, (destino) =>
+          this.notificaciones.enviar({
             plantilla: PLANTILLA_REPORTE_PROGRAMADO,
             destino,
             empresa_id: p.empresa_id,
             origen: 'aviso',
             audiencia: 'administracion',
             variables,
-            adjuntos,
-          });
-        }
+            adjuntos: adjuntos.map(sinFormato),
+            // M1 de #95: un envío por ejecución y destinatario, aunque la cola reintente.
+            clave_idempotencia: `reporte:${id}:${destino}`,
+          }),
+        );
       } else {
-        await this.enviarPorWhatsapp(p.empresa_id, p.destinatarios, variables, adjuntos);
+        await this.enviarPorWhatsapp(id, p.empresa_id, p.destinatarios, variables, adjuntos);
       }
       // archivo_key: el primero de la corrida (el PDF si lleva los dos; los dos en la misma carpeta).
       await this.cambiarEstado(id, 'procesando', 'lista', {
@@ -355,18 +401,20 @@ export class ProgramadosService {
   }
 
   /**
-   * Punto de integración con WhatsApp (HU-S04, #75). Los destinatarios son celulares de usuarios de
-   * la empresa que aceptaron WhatsApp: se envía a cada usuario con el servicio de notificaciones,
-   * que decide el canal (RN-NOT-01). Mientras el canal de WhatsApp no esté en el servicio, sale por
-   * correo si la persona tiene uno válido y, si no, queda solo la notificación en la app (P-105). El
-   * archivo va como documento con la plantilla aprobada `reporte_programado_whatsapp` (RN-NOT-04)
-   * cuando el canal llegue. Un celular que retiró el consentimiento después se omite (RN-NOT-05).
+   * Envío por WhatsApp (HU-S04 #75, RN-REP-02). Los destinatarios son celulares de usuarios de la
+   * empresa que aceptaron WhatsApp: se envía a cada usuario con el servicio de notificaciones, que
+   * decide el canal (RN-NOT-01). Por WhatsApp, cada archivo sale como documento de la plantilla
+   * aprobada `reporte_programado_whatsapp` (RN-NOT-04, A1 de #95): Meta admite un documento por
+   * mensaje, así que con PDF y Excel salen dos mensajes. Si WhatsApp no puede salir, va por correo
+   * con el archivo adjunto y, si no, queda solo la notificación en la app (P-105). Un celular que
+   * retiró el consentimiento después se omite (RN-NOT-05). La campana va una vez por corrida.
    */
   private async enviarPorWhatsapp(
+    ejecucionId: string,
     empresaId: string,
     celulares: readonly string[],
     variables: Record<string, string>,
-    adjuntos: AdjuntoEnvio[],
+    adjuntos: readonly ArchivoCorrida[],
   ): Promise<void> {
     const usuarios = await this.bd.conSistema((tx) =>
       tx.usuario.findMany({
@@ -380,18 +428,30 @@ export class ProgramadosService {
         select: { id: true },
       }),
     );
-    for (const u of usuarios) {
-      await this.notificaciones.enviar({
+    const pedidos = usuarios.flatMap((u) => adjuntos.map((a, i) => ({ u, a, primero: i === 0 })));
+    await enviarATodos(pedidos, ({ u, a, primero }) =>
+      this.notificaciones.enviar({
         plantilla: PLANTILLA_REPORTE_PROGRAMADO,
         usuario_id: u.id,
         empresa_id: empresaId,
         origen: 'aviso',
         audiencia: 'administracion',
         variables,
-        adjuntos,
-        campana: { tipo: 'reporte', titulo: 'Reporte de avance programado', enlace: RUTA_REPORTES },
-      });
-    }
+        adjuntos: [sinFormato(a)],
+        documento_whatsapp: true,
+        // M1 de #95: un envío por ejecución, destinatario y archivo.
+        clave_idempotencia: `reporte:${ejecucionId}:${u.id}:${a.formato}`,
+        ...(primero
+          ? {
+              campana: {
+                tipo: 'reporte',
+                titulo: 'Reporte de avance programado',
+                enlace: RUTA_REPORTES,
+              },
+            }
+          : {}),
+      }),
+    );
   }
 
   private async whatsappConectado(): Promise<boolean> {
@@ -423,6 +483,30 @@ export class ProgramadosService {
 }
 
 const MENSAJES_EXPORTACION_TRANSICION = 'La ejecución no puede pasar a ese estado.';
+
+function sinFormato({ formato: _formato, ...adjunto }: ArchivoCorrida): AdjuntoEnvio {
+  return adjunto;
+}
+
+/**
+ * Pide el envío a cada destinatario aunque alguno falle, y relanza el primer error al final para que
+ * la cola reintente la ejecución: con la clave de idempotencia, el reintento no repite los que ya
+ * salieron (M1 de #95).
+ */
+async function enviarATodos<T>(
+  destinos: readonly T[],
+  enviar: (destino: T) => Promise<unknown>,
+): Promise<void> {
+  let primerError: Error | null = null;
+  for (const d of destinos) {
+    try {
+      await enviar(d);
+    } catch (error) {
+      primerError ??= error instanceof Error ? error : new Error(String(error));
+    }
+  }
+  if (primerError !== null) throw primerError;
+}
 
 /**
  * Hasta dónde barre: ahora. Si la programación de la plataforma se adelanta unos minutos (después de

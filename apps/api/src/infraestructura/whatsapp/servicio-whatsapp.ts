@@ -22,7 +22,23 @@ export interface MensajePlantillaWhatsapp {
   idioma: string;
   /** Valores de {{1}}, {{2}}… del cuerpo, en orden. */
   parametros: string[];
+  /**
+   * Documento de la cabecera de la plantilla (RN-REP-02, T-28 #243): la plantilla aprobada en Meta
+   * debe tener cabecera de tipo documento. Se sube a Meta y va con su id.
+   */
+  documento?: DocumentoWhatsapp;
 }
+
+/** Archivo que va como documento (PDF o Excel del reporte programado). */
+export interface DocumentoWhatsapp {
+  /** Nombre que ve quien lo recibe, p. ej. «reporte-avance-2026-12-14.pdf». */
+  nombre: string;
+  contenido: Uint8Array;
+  tipoContenido: string;
+}
+
+/** Tamaño máximo de un documento en la Cloud API de Meta (100 MB). */
+export const MAXIMO_DOCUMENTO_WHATSAPP = 100 * 1024 * 1024;
 
 /** Estado del número en Meta (RN-INT-06: debe estar verificado). */
 export interface EstadoNumeroWhatsapp {
@@ -64,5 +80,14 @@ export function validarMensajeWhatsapp(m: MensajePlantillaWhatsapp): void {
   if (!/^51\d{9}$/.test(m.para)) throw new Error('Destino de WhatsApp inválido.');
   if (!/^[a-z0-9_]{1,512}$/.test(m.plantilla)) {
     throw new Error('Nombre de plantilla de WhatsApp inválido.');
+  }
+  const d = m.documento;
+  if (d !== undefined) {
+    if (d.nombre.trim() === '' || d.nombre.length > 240 || /[\r\n/\\]/.test(d.nombre)) {
+      throw new Error('Nombre de documento de WhatsApp inválido.');
+    }
+    if (d.contenido.length === 0 || d.contenido.length > MAXIMO_DOCUMENTO_WHATSAPP) {
+      throw new Error('El documento de WhatsApp está vacío o supera los 100 MB.');
+    }
   }
 }

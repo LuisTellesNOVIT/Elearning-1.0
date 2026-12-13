@@ -1,4 +1,4 @@
-import { readdirSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { configuracionDePrueba, directorioTemporal } from '../../../test/utilidades.js';
@@ -98,5 +98,85 @@ describe('WhatsApp e infraestructura de integraciones', () => {
     });
     expect((await dns.verificar('otro.pe')).dmarc).toBe(true);
     expect(crearVerificadorDns(configuracionDePrueba())).toBeInstanceOf(VerificadorDnsLocal);
+  });
+
+  it('RN-REP-02 (T-28 #243): con documento, Meta recibe primero el archivo y la plantilla lo lleva en la cabecera', async () => {
+    const llamadas: { url: string; init: RequestInit }[] = [];
+    const fetchFalso = vi.fn((url: string, init: RequestInit) => {
+      llamadas.push({ url, init });
+      const cuerpo = url.endsWith('/media') ? { id: 'media-1' } : { messages: [{ id: 'wamid.9' }] };
+      return Promise.resolve(new Response(JSON.stringify(cuerpo), { status: 200 }));
+    });
+    const meta = new WhatsappMeta(fetchFalso as unknown as typeof fetch, 'https://meta.prueba');
+    const documento = {
+      nombre: 'reporte-avance.pdf',
+      contenido: Buffer.from('%PDF-1.7 prueba'),
+      tipoContenido: 'application/pdf',
+    };
+    const r = await meta.enviarPlantilla(credenciales, {
+      ...mensaje,
+      plantilla: 'novit_reporte_programado',
+      documento,
+    });
+    expect(r.id).toBe('wamid.9');
+    expect(llamadas.map((l) => l.url)).toEqual([
+      'https://meta.prueba/v23.0/1234567890/media',
+      'https://meta.prueba/v23.0/1234567890/messages',
+    ]);
+    const subida = llamadas[0]?.init.body as FormData;
+    expect(subida).toBeInstanceOf(FormData);
+    expect(subida.get('messaging_product')).toBe('whatsapp');
+    expect(subida.get('type')).toBe('application/pdf');
+    expect((subida.get('file') as File).name).toBe('reporte-avance.pdf');
+    // Sin Content-Type fijo: fetch pone el multipart con su separador.
+    expect((llamadas[0]?.init.headers as Record<string, string>)['Content-Type']).toBeUndefined();
+    const plantilla = JSON.parse(llamadas[1]?.init.body as string) as {
+      template: { components: unknown[] };
+    };
+    expect(plantilla.template.components).toEqual([
+      {
+        type: 'header',
+        parameters: [
+          { type: 'document', document: { id: 'media-1', filename: 'reporte-avance.pdf' } },
+        ],
+      },
+      {
+        type: 'body',
+        parameters: [
+          { type: 'text', text: 'Norma' },
+          { type: 'text', text: 'SST' },
+        ],
+      },
+    ]);
+  });
+
+  it('RN-REP-02: WhatsappLocal guarda el nombre, tipo y tamaño del documento, no su contenido', async () => {
+    const directorio = directorioTemporal('whatsapp');
+    const { id } = await new WhatsappLocal(directorio).enviarPlantilla(credenciales, {
+      ...mensaje,
+      documento: {
+        nombre: 'reporte.xlsx',
+        contenido: Buffer.from('contenido-del-excel'),
+        tipoContenido: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      },
+    });
+    const guardado = JSON.parse(readFileSync(join(directorio, `${id}.json`), 'utf8')) as {
+      documento: unknown;
+    };
+    expect(guardado.documento).toEqual({
+      nombre: 'reporte.xlsx',
+      tipoContenido: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      bytes: 19,
+    });
+    await expect(
+      new WhatsappLocal(directorio).enviarPlantilla(credenciales, {
+        ...mensaje,
+        documento: {
+          nombre: 'a/b.pdf',
+          contenido: Buffer.from('x'),
+          tipoContenido: 'application/pdf',
+        },
+      }),
+    ).rejects.toThrow('Nombre de documento de WhatsApp inválido.');
   });
 });
