@@ -161,8 +161,8 @@ stateDiagram-v2
     [*] --> invitado
     pre_matriculado --> activo : se autoactiva con documento + apellido + correo + PIN (RN-ACT-08), o crea el PIN con el enlace de aprobación de su solicitud (decisión #36)
     pre_matriculado --> inactivo : baja en planilla Emifast o manual (decisión #10)
-    invitado --> activo : activa su cuenta con la invitación o con el QR, lo que ocurra primero (decisión #37)
-    invitado --> inactivo : baja manual o Emifast (decisión #10)
+    invitado --> activo : activa su cuenta con la invitación o con el QR, lo que ocurra primero; si es con el QR, la invitación pendiente se anula (decisiones #37 y #115)
+    invitado --> inactivo : baja manual o Emifast; la invitación pendiente se anula (decisiones #10 y #115)
     activo --> bloqueado : 5 intentos fallidos
     bloqueado --> activo : pasan 15 min
     bloqueado --> inactivo : baja manual o Emifast (decisión #10)
@@ -174,8 +174,8 @@ stateDiagram-v2
 | --- | --- | --- |
 | `pre_matriculado` | `activo` | se autoactiva con documento + apellido + correo + PIN (RN-ACT-08), o crea el PIN con el enlace de aprobación de su solicitud (decisión #36) |
 | `pre_matriculado` | `inactivo` | baja en planilla Emifast o manual (decisión #10) |
-| `invitado` | `activo` | activa su cuenta con la invitación o con el QR, lo que ocurra primero (decisión #37) |
-| `invitado` | `inactivo` | baja manual o Emifast (decisión #10) |
+| `invitado` | `activo` | activa su cuenta con la invitación o con el QR, lo que ocurra primero; si es con el QR, la invitación pendiente se anula (decisiones #37 y #115) |
+| `invitado` | `inactivo` | baja manual o Emifast; la invitación pendiente se anula (decisiones #10 y #115) |
 | `activo` | `bloqueado` | 5 intentos fallidos |
 | `bloqueado` | `activo` | pasan 15 min |
 | `bloqueado` | `inactivo` | baja manual o Emifast (decisión #10) |

@@ -2,7 +2,7 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
-64 enums de PostgreSQL derivados del modelo, con la descripción de cada valor.
+65 enums de PostgreSQL derivados del modelo, con la descripción de cada valor.
 
 ## 1. Roles
 
@@ -122,6 +122,16 @@ Usado en: `codigo_verificacion.canal`
 | `correo` |  |
 | `whatsapp` |  |
 | `app` |  |
+
+### `token_acceso_tipo`
+
+Usado en: `token_acceso.tipo`
+
+| Valor | Significado |
+| --- | --- |
+| `invitacion` | Enlace de activación de la cuenta invitada; vence en 7 días (RN-USR-05, decisión #115) |
+| `recuperacion` | Enlace para restablecer la contraseña; vence en 1 hora (RN-SEG-14, decisión #115) |
+| `solicitud_aprobada` | Enlace personal del aprobado por solicitud (RN-ACT-10); su uso lo define P-57 (#111) (decisión #115) |
 
 ### `curso_nivel`
 

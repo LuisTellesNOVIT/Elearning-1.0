@@ -12,14 +12,14 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 
 | Método | Ruta | Qué hace | Roles | Reglas |
 | --- | --- | --- | --- | --- |
-| POST | `/auth/login` | Login con correo o documento (DNI, CE o pasaporte, decisión #39) + contraseña o PIN. Responde tokens o {requiere_2fa:true, canal, desafio_id}. Si el documento y la clave coinciden en más de una empresa, pide elegir la empresa después de validar la clave (decisión #4). | PUB | RN-SEG-01..03 |
+| POST | `/auth/login` | Login con correo o documento (DNI, CE o pasaporte, decisión #39) + contraseña o PIN. Responde tokens o {requiere_2fa:true, canal, desafio_id}. Si el documento o el correo y la clave coinciden en más de una empresa, pide elegir la empresa después de validar la clave (decisiones #4 y #116). | PUB | RN-SEG-01..03 |
 | POST | `/auth/2fa/verificar` | Valida el código de 6 dígitos del desafío; opción recordar_dispositivo. | PUB | RN-SEG-05..07 |
 | POST | `/auth/2fa/reenviar` | Reenvía el código (1 cada 60 s). | PUB | RN-SEG-06 |
 | POST | `/auth/refresh` | Rota el refresh token (cookie httpOnly). | PUB | RN-SEG-09 |
 | POST | `/auth/logout` | Revoca la sesión actual (o todas con ?todas=true). | TR SU AE AA SA |  |
-| POST | `/auth/activar` | Activa la cuenta invitada y define contraseña. | PUB | RN-USR-05, RN-SEG-02 |
-| POST | `/auth/recuperar` | Envía el enlace de recuperación por correo o WhatsApp. En la etapa 0 solo por correo; WhatsApp desde la etapa 2 (decisión #3). | PUB |  |
-| POST | `/auth/restablecer` | Define la nueva contraseña con el enlace de recuperación; revoca los dispositivos recordados (decisión #8). | PUB | RN-SEG-02, RN-SEG-07 |
+| POST | `/auth/activar` | Activa la cuenta invitada con el enlace de invitación (token_acceso de tipo invitacion) y define contraseña; marca el enlace como usado. Un enlace vencido, usado o anulado responde 410 ENLACE_VENCIDO (decisión #115). | PUB | RN-USR-05, RN-SEG-02, RN-SEG-13 |
+| POST | `/auth/recuperar` | Envía el enlace de recuperación (token_acceso de tipo recuperacion, vence en 1 hora) por correo o WhatsApp. En la etapa 0 solo por correo; WhatsApp desde la etapa 2 (decisión #3). Responde siempre 202, en tiempo constante, exista o no la cuenta; hasta 3 por hora por cuenta. Si el correo está en cuentas de más de una empresa, envía un enlace por empresa (decisiones #115 y #116). | PUB | RN-SEG-14, RN-SEG-13 |
+| POST | `/auth/restablecer` | Define la nueva contraseña con el enlace de recuperación; marca el enlace como usado, anula los demás enlaces de recuperación del usuario y revoca los dispositivos recordados (decisión #8). Un enlace vencido, usado o anulado responde 410 ENLACE_VENCIDO (decisión #115). | PUB | RN-SEG-02, RN-SEG-07, RN-SEG-13, RN-SEG-14 |
 | GET | `/auth/sso/{proveedor}` | Inicia SSO Microsoft/Google. Después pide el 2FA según RN-SEG-04 (decisión #99). | PUB | RN-SEG-10, RN-SEG-04 |
 | GET | `/auth/sso/{proveedor}/retorno` | Retorno del proveedor SSO: valida el dominio permitido y que el usuario exista en la empresa; luego pide el 2FA según RN-SEG-04 (decisión #8). | PUB | RN-SEG-10, RN-SEG-04 |
 | GET · POST · PATCH · DELETE | `/sso` | Administra las conexiones SSO de la empresa (conexion_sso): proveedor, dominio permitido y activa (decisión #8). | AE SA | RN-SEG-10, RN-SEG-08 |
@@ -45,11 +45,11 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 | Método | Ruta | Qué hace | Roles | Reglas |
 | --- | --- | --- | --- | --- |
 | GET | `/usuarios` | Lista con búsqueda (nombre, DNI), filtros sede, área, puesto, estado, rol. | SU AE AA SA | RN-SEG-08 |
-| POST | `/usuarios` | Alta individual; la invitación sale por correo o, sin correo, el admin copia el enlace (decisión #12). Casilla «El trabajador aceptó recibir WhatsApp». | AE SA | RN-USR-01..05, RN-NOT-05 |
+| POST | `/usuarios` | Alta individual; la invitación sale por correo o, sin correo, el admin copia el enlace (decisión #12). Casilla «El trabajador aceptó recibir WhatsApp». Un correo que ya está en 2 cuentas responde 409 CORREO_LIMITE (decisión #117). | AE SA | RN-USR-01..05, RN-NOT-05, RN-ACT-05 |
 | PATCH | `/usuarios/{id}` | Edita datos, puesto, sede y rol. El admin_empresa asigna o quita trabajador, supervisor y admin_empresa dentro de su empresa (decisión #100); habilita activacion.aprobar a un supervisor (decisión #58). | AE SA | RN-USR-08, RN-SEG-08, RN-USR-09 |
 | POST | `/usuarios/{id}/desactivar` | Baja lógica. | AE SA | RN-USR-06, RN-USR-09 |
-| POST | `/usuarios/{id}/reenviar-invitacion` | Reenvía activación. | AE SA | RN-USR-05 |
-| POST | `/usuarios/importaciones` | Sube el .xlsx de usuarios con la plantilla oficial (multipart); valida en cola (decisión #11). | AE SA | RN-USR-07 |
+| POST | `/usuarios/{id}/reenviar-invitacion` | Reenvía la invitación: emite un enlace nuevo de 7 días y anula el anterior. Uno por hora, contando también «Copiar enlace»: el segundo en la misma hora responde 429 LIMITE (decisión #115). | AE SA | RN-USR-05, RN-SEG-13 |
+| POST | `/usuarios/importaciones` | Sube el .xlsx de usuarios con la plantilla oficial (multipart); valida en cola (decisión #11). Una fila con un correo que ya está en 2 cuentas es error de fila CORREO_LIMITE (decisión #117). | AE SA | RN-USR-07, RN-ACT-05 |
 | GET | `/usuarios/importaciones/{id}` | Resultado por fila. | AE SA |  |
 | GET | `/roles · /permisos` | Catálogo de roles y permisos. | AE SA |  |
 
@@ -301,7 +301,7 @@ Cuerpo: `{ "error": { "codigo", "mensaje", "fields"? } }`.
 
 | Código | HTTP | Uso |
 | --- | --- | --- |
-| `CORREO_LIMITE` | 409 | El correo ya está verificado en 2 cuentas (RN-ACT-05). |
+| `CORREO_LIMITE` | 409 | El correo ya está en 2 cuentas, con contraseña o con PIN; en la autoactivación o en el alta de una cuenta con contraseña (RN-ACT-05, RN-USR-03, decisión #117). |
 | `ACTIVACION_BLOQUEADA` | 423 | 3 intentos fallidos de identidad; reintentar en 30 min (RN-ACT-04). |
 | `VALIDACION` | 422 | Campos inválidos; fields[] con campo, código y mensaje en español. |
 | `NO_AUTENTICADO` | 401 |  |
@@ -311,7 +311,7 @@ Cuerpo: `{ "error": { "codigo", "mensaje", "fields"? } }`.
 | `CONFLICTO` | 409 | Duplicado o estado no permite la acción. |
 | `TRANSICION_INVALIDA` | 409 | Cambio de estado no listado en «Máquinas de estado» (08-maquinas-de-estado.md). |
 | `BLOQUEADO` | 423 | Cuenta bloqueada temporalmente. |
-| `ENLACE_VENCIDO` | 410 | Encuesta o invitación vencida. |
+| `ENLACE_VENCIDO` | 410 | Encuesta vencida, o enlace de invitación o de recuperación vencido, usado o anulado (RN-SEG-13, decisión #115). |
 | `ARCHIVO_GRANDE` | 413 |  |
 | `LIMITE` | 429 | Rate limit; header Retry-After. |
 | `ERROR_INTERNO` | 500 | Con request_id para soporte. |
