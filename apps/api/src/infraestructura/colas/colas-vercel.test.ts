@@ -7,7 +7,6 @@ const nada = () => Promise.resolve();
 function clienteFalso() {
   return {
     send: vi.fn(() => Promise.resolve({ messageId: 'msg_1' })),
-    handleNodeCallback: vi.fn(),
   };
 }
 
@@ -40,5 +39,37 @@ describe('ColasVercel: no acepta trabajos que nadie entregaría', () => {
       { n: 1 },
       { idempotencyKey: 'lote-1' },
     );
+  });
+});
+
+describe('ColasVercel: entrega al procesador del tema (#141)', () => {
+  it('procesar llama al procesador registrado con la carga y los metadatos', async () => {
+    const colas = new ColasVercel(entorno, new Set(['correo-envio']), clienteFalso());
+    const procesador = vi.fn(() => Promise.resolve());
+    colas.registrarProcesador('correo-envio', procesador);
+    const meta = { id: 'msg_9', tema: 'correo-envio', intento: 2 };
+    await colas.procesar('correo-envio', { dni: '45392423' }, meta);
+    expect(procesador).toHaveBeenCalledWith({ dni: '45392423' }, meta);
+    expect(colas.temasRegistrados()).toEqual(['correo-envio']);
+  });
+
+  it('procesar falla si nadie registró el tema: Vercel reintenta la entrega', async () => {
+    const colas = new ColasVercel(entorno, new Set(['correo-envio']), clienteFalso());
+    await expect(
+      colas.procesar('correo-envio', {}, { id: 'm', tema: 'correo-envio', intento: 1 }),
+    ).rejects.toThrow(/No hay procesador registrado para el tema «correo-envio»/);
+  });
+
+  it('las tareas periódicas las dispara la plataforma (schedules de vercel.json)', () => {
+    expect(new ColasVercel(entorno, new Set(), clienteFalso()).tareasPeriodicasEnPlataforma).toBe(
+      true,
+    );
+  });
+
+  it('pasa el retraso y no envía claves vacías', async () => {
+    const cliente = clienteFalso();
+    const colas = new ColasVercel(entorno, new Set(['correo-envio']), cliente);
+    await colas.encolar('correo-envio', { n: 2 }, { retrasoSegundos: 30 });
+    expect(cliente.send).toHaveBeenCalledWith('correo-envio', { n: 2 }, { delaySeconds: 30 });
   });
 });

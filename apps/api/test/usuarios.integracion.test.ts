@@ -1,17 +1,22 @@
 import 'reflect-metadata';
 import { createHash, randomUUID } from 'node:crypto';
+import { existsSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import { crearClientePrisma, ejecutarConAlcance, type PrismaClient } from '@novit/db';
 import ExcelJS from 'exceljs';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { AppModule } from '../src/app.module.js';
 import { configurarAplicacion } from '../src/aplicacion.js';
+import { CONFIGURACION, type Configuracion } from '../src/configuracion/configuracion.js';
 import type { ColasMemoria } from '../src/infraestructura/colas/colas-memoria.js';
 import { SERVICIO_COLAS } from '../src/infraestructura/colas/servicio-colas.js';
 import type { CorreoLocal } from '../src/infraestructura/correo/correo-local.js';
 import { SERVICIO_CORREO } from '../src/infraestructura/correo/servicio-correo.js';
+import { TEMA_IMPORTACION } from '../src/usuarios/importaciones.service.js';
+import { TEMA_INVITACION } from '../src/usuarios/invitaciones.js';
 import { generarLibroUsuarios, generarPlantilla } from '../src/usuarios/plantilla-usuarios.js';
 import { crearEscenario, type Escenario } from './escenario.js';
 import { CABECERA_USUARIO_PRUEBA, configuracionDePrueba, tokenDesdeBase } from './utilidades.js';
@@ -1298,5 +1303,141 @@ describe('HU-A02 · Usuarios, sedes y puestos (#60)', () => {
     }
     // No sale ningún WhatsApp: la etapa 0 no tiene canal de WhatsApp (decisiones #3 y #12); la
     // bitácora de envíos (notificacion) llega con el módulo de notificaciones.
+  });
+
+  // ── #141: un fallo al encolar no deja datos a medias (hallazgo A2) ─────────
+
+  /** La próxima vez que se encole en `tema`, la cola falla (como Vercel sin ruta de entrega). */
+  const fallarAlEncolar = (tema: string) => {
+    const original = colas.encolar.bind(colas);
+    return vi
+      .spyOn(colas, 'encolar')
+      .mockImplementation((t, carga, opciones) =>
+        t === tema ? Promise.reject(new Error('cola no disponible')) : original(t, carga, opciones),
+      );
+  };
+
+  it('RN-USR-05 (#141): si no se puede encolar la invitación, el alta con correo no crea al usuario', async () => {
+    const espia = fallarAlEncolar(TEMA_INVITACION);
+    const dni = nuevoDni();
+    try {
+      const r = await como(e.usuarios.adminAndina).post(
+        '/usuarios',
+        alta({ nro_documento: dni, email: e.correo('sin.cola'), celular: null }),
+      );
+      expect(r.status).toBe(500);
+    } finally {
+      espia.mockRestore();
+    }
+    expect(
+      await bd.usuario.findFirst({ where: { empresa_id: e.andina, nro_documento: dni } }),
+    ).toBeNull();
+    // Con la cola de vuelta, la misma alta se puede hacer: no quedó nada que choque.
+    const otra = await como(e.usuarios.adminAndina).post(
+      '/usuarios',
+      alta({ nro_documento: dni, email: e.correo('sin.cola'), celular: null }),
+    );
+    expect(otra.status).toBe(201);
+  });
+
+  it('RN-USR-05 (#141): si no se puede encolar el reenvío, el enlace anterior sigue vigente y el reenvío no se gasta', async () => {
+    const creado = await como(e.usuarios.adminAndina).post(
+      '/usuarios',
+      alta({ email: e.correo('reenvio.sin.cola'), celular: null }),
+    );
+    expect(creado.status).toBe(201);
+    const id = creado.body.usuario.id as string;
+    await colas.esperarVacia();
+
+    const espia = fallarAlEncolar(TEMA_INVITACION);
+    try {
+      const r = await como(e.usuarios.adminAndina).post(`/usuarios/${id}/reenviar-invitacion`, {
+        canal: 'correo',
+      });
+      expect(r.status).toBe(500);
+    } finally {
+      espia.mockRestore();
+    }
+    const tokens = await bd.tokenAcceso.findMany({ where: { usuario_id: id } });
+    expect(tokens).toHaveLength(1);
+    expect(tokens[0]?.anulado_en).toBeNull();
+
+    const reintento = await como(e.usuarios.adminAndina).post(
+      `/usuarios/${id}/reenviar-invitacion`,
+      { canal: 'correo' },
+    );
+    expect(reintento.status).toBe(200);
+    expect(reintento.body.enviada_por_correo).toBe(true);
+  });
+
+  it('RN-USR-07 (#141): si no se puede encolar la importación, no queda archivo ni resultado guardado', async () => {
+    const config = app.get<Configuracion>(CONFIGURACION);
+    const carpeta = join(config.ARCHIVOS_LOCAL_DIRECTORIO, 'importaciones-usuarios');
+    const contar = () =>
+      existsSync(carpeta)
+        ? readdirSync(carpeta, { recursive: true, withFileTypes: true }).filter((f) => f.isFile())
+            .length
+        : 0;
+    const antes = contar();
+    const espia = fallarAlEncolar(TEMA_IMPORTACION);
+    try {
+      const subida = await como(e.usuarios.adminAndina).subir(
+        '/usuarios/importaciones',
+        await generarLibroUsuarios([
+          [
+            'DNI',
+            nuevoDni(),
+            'Lucía',
+            'Paredes',
+            '',
+            '987001007',
+            '',
+            'Planta Lima',
+            '',
+            'Soldador',
+            'No',
+          ],
+        ]),
+        'sin-cola.xlsx',
+      );
+      expect(subida.status).toBe(500);
+    } finally {
+      espia.mockRestore();
+    }
+    expect(contar()).toBe(antes);
+  });
+
+  it('RN-USR-07 (#141): una fila cuya invitación no se puede encolar no crea al usuario', async () => {
+    const dni = nuevoDni();
+    const espia = fallarAlEncolar(TEMA_INVITACION);
+    try {
+      const subida = await como(e.usuarios.adminAndina).subir(
+        '/usuarios/importaciones',
+        await generarLibroUsuarios([
+          [
+            'DNI',
+            dni,
+            'Mario',
+            'Huamán',
+            '',
+            '987001008',
+            e.correo('mario.huaman'),
+            'Planta Lima',
+            '',
+            'Soldador',
+            'No',
+          ],
+        ]),
+        'fila-sin-cola.xlsx',
+      );
+      expect(subida.status).toBe(202);
+      const r = await esperarImportacion(e.usuarios.adminAndina, subida.body.id);
+      expect(r.estado).toBe('fallida');
+    } finally {
+      espia.mockRestore();
+    }
+    expect(
+      await bd.usuario.findFirst({ where: { empresa_id: e.andina, nro_documento: dni } }),
+    ).toBeNull();
   });
 });

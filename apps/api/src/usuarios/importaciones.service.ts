@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 import { type ContextoRls, registrarAuditoria } from '@novit/db';
 import {
   claveNombre,
@@ -105,7 +105,7 @@ interface CargaImportacion {
  * archivos (pregunta funcional de HU-A02, #60).
  */
 @Injectable()
-export class ImportacionesService {
+export class ImportacionesService implements OnModuleInit {
   private readonly logger = new Logger(ImportacionesService.name);
 
   constructor(
@@ -115,18 +115,11 @@ export class ImportacionesService {
     @Inject(SERVICIO_COLAS) private readonly colas: ServicioColas,
   ) {}
 
-  private procesadorRegistrado = false;
-
-  /**
-   * Registra el job al primer uso y no al arrancar: Vercel Queues aún no tiene ruta de entrega
-   * para este tema (colas-vercel.ts) y la API debe poder arrancar allí igual.
-   */
-  private registrarProcesador(): void {
-    if (this.procesadorRegistrado) return;
+  /** En Vercel el consumidor del tema (servicio `cola-usuarios-importacion`, #141) llama a este procesador. */
+  onModuleInit(): void {
     this.colas.registrarProcesador<CargaImportacion>(TEMA_IMPORTACION, (carga) =>
       this.procesar(carga),
     );
-    this.procesadorRegistrado = true;
   }
 
   async iniciar(
@@ -146,7 +139,6 @@ export class ImportacionesService {
     if (!lectura.ok) {
       throw errorValidacion([{ campo: 'archivo', codigo: 'RN-USR-07', mensaje: lectura.mensaje }]);
     }
-    this.registrarProcesador();
     const id = randomUUID();
     const resultado: ResultadoImportacion = {
       id,
@@ -164,9 +156,16 @@ export class ImportacionesService {
     };
     await this.archivos.guardar(claveArchivo(id), archivo.buffer, XLSX);
     await this.guardar(resultado);
-    await this.colas.encolar(TEMA_IMPORTACION, { id, ip } satisfies CargaImportacion, {
-      claveIdempotencia: id,
-    });
+    try {
+      await this.colas.encolar(TEMA_IMPORTACION, { id, ip } satisfies CargaImportacion, {
+        claveIdempotencia: id,
+      });
+    } catch (error) {
+      // #141: sin trabajo en cola la importación quedaría «validando» para siempre. Se borra lo
+      // guardado y el admin recibe el error para volver a subir el archivo.
+      await this.descartar(id);
+      throw error;
+    }
     return resultado;
   }
 
@@ -310,7 +309,8 @@ export class ImportacionesService {
           area_id: areaId,
           puesto_id: puesto.id,
         };
-        const { usuarioId, invitacion } = await this.usuarios.insertarAlta(
+        // Con correo, la invitación se encola en la misma transacción del alta (#141).
+        const { usuarioId } = await this.usuarios.insertarAlta(
           contexto,
           empresaId,
           preparada,
@@ -318,9 +318,6 @@ export class ImportacionesService {
           'importacion',
           ip,
         );
-        if (v.datos.email !== null) {
-          await this.usuarios.enviarInvitacion(v.datos.email, v.datos.nombres, invitacion);
-        }
         filas.push({ fila: fila.fila, estado: 'creado', usuario_id: usuarioId, errores: [] });
       } catch (error) {
         if (!(error instanceof ErrorApi)) throw error;
@@ -370,6 +367,20 @@ export class ImportacionesService {
       }),
     );
     await this.guardar(final);
+  }
+
+  /** Compensación de `iniciar`: borra el archivo y el resultado de una importación no encolada. */
+  private async descartar(id: string): Promise<void> {
+    for (const clave of [claveResultado(id), claveArchivo(id)]) {
+      try {
+        await this.archivos.eliminar(clave);
+      } catch (error) {
+        this.logger.error(
+          `No se pudo borrar ${clave} de la importación ${id} no encolada.`,
+          error instanceof Error ? error.stack : String(error),
+        );
+      }
+    }
   }
 
   private async guardar(resultado: ResultadoImportacion): Promise<void> {

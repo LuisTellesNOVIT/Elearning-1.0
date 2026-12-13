@@ -1,0 +1,59 @@
+/**
+ * Consumidores de Vercel Queues (#141). Cada tema que la API encola tiene, en vercel.json, un
+ * servicio propio con raíz `apps/api/` que publica `salida-colas/<tema>/index.js` (armado por
+ * scripts/empaquetar-vercel.mjs) y un disparador `queue/v2beta` para el tema. Es la forma
+ * documentada de consumir colas con Services («Queues with services»): el servicio NestJS de la API
+ * es una sola función y un disparador en ella la volvería privada, y Vercel admite un solo
+ * disparador `queue/v2beta` por función.
+ *
+ * test/despliegue-vercel.test.ts exige que vercel.json y esta lista coincidan, y
+ * test/colas-temas.test.ts que todo tema con procesador en la API esté aquí.
+ */
+export interface ConsumidorVercel {
+  tema: string;
+  /** Segundos antes de reintentar una entrega fallida (`retryAfterSeconds`). */
+  reintentarTrasSegundos: number;
+  /** Entregas como máximo; luego el mensaje se descarta (`maxDeliveries`). */
+  entregasMaximas: number;
+}
+
+export const CONSUMIDORES_VERCEL: readonly ConsumidorVercel[] = [
+  // RN-USR-05: correo de invitación. Reintenta si el proveedor de correo falla.
+  { tema: 'usuarios-invitacion', reintentarTrasSegundos: 60, entregasMaximas: 10 },
+  // RN-USR-07: procesa el Excel. Si el proceso se corta, la importación queda «validando» y el
+  // reintento la retoma; los usuarios ya creados salen como duplicados en el Excel de errores.
+  { tema: 'usuarios-importacion', reintentarTrasSegundos: 120, entregasMaximas: 3 },
+  // RN-SEG-12, decisión #102: depuración diaria de la auditoría, disparada por la programación.
+  { tema: 'auditoria-depuracion', reintentarTrasSegundos: 300, entregasMaximas: 5 },
+];
+
+/**
+ * Tareas periódicas que en Vercel dispara la plataforma (`schedules` de vercel.json): a la hora
+ * indicada publica un mensaje en el tema, que atiende su consumidor.
+ */
+export interface ProgramacionVercel {
+  nombre: string;
+  tema: string;
+  /** Expresión cron de 5 campos, evaluada en `zonaHoraria`. */
+  cron: string;
+  zonaHoraria: string;
+}
+
+export const PROGRAMACIONES_VERCEL: readonly ProgramacionVercel[] = [
+  {
+    nombre: 'auditoria-depuracion',
+    tema: 'auditoria-depuracion',
+    cron: '0 3 * * *',
+    zonaHoraria: 'America/Lima',
+  },
+];
+
+/** Servicio de vercel.json que consume el tema. */
+export const servicioConsumidor = (tema: string): string => `cola-${tema}`;
+
+/** Carpeta (relativa a apps/api) con la salida del consumidor del tema. */
+export const salidaConsumidor = (tema: string): string => `salida-colas/${tema}`;
+
+export const TEMAS_CON_RUTA_DE_ENTREGA: ReadonlySet<string> = new Set(
+  CONSUMIDORES_VERCEL.map((c) => c.tema),
+);

@@ -44,7 +44,7 @@ async function crearServicio(cliente: PrismaClient): Promise<AuditoriaService> {
   @Module({
     providers: [
       // La depuración ($queryRaw) se prueba en depuracion-auditoria.tarea.test.ts.
-      { provide: CLIENTE_AUDITORIA, useValue: cliente },
+      { provide: CLIENTE_AUDITORIA, useValue: { cliente } },
       { provide: SERVICIO_COLAS, useValue: new ColasMemoria() },
     ],
     exports: [CLIENTE_AUDITORIA, SERVICIO_COLAS],

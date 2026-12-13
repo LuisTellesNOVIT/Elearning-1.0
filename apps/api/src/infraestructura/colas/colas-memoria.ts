@@ -33,11 +33,14 @@ export class ColasMemoria implements ServicioColas {
   private readonly pendientes = new Map<string, Trabajo[]>();
   private readonly clavesVistas = new Set<string>();
   private readonly enCurso = new Set<Promise<void>>();
-  private readonly temporizadores = new Set<NodeJS.Timeout>();
+  /** Temporizadores pendientes y el momento (ms) en que vencen. */
+  private readonly temporizadores = new Map<NodeJS.Timeout, number>();
   private readonly intentosMaximos: number;
   private readonly esperaBaseMs: number;
   /** Trabajos que agotaron sus intentos (para diagnóstico y pruebas). */
   readonly fallidos: { trabajo: Trabajo; error: unknown }[] = [];
+  /** En memoria no hay planificador externo: las tareas periódicas se reprograman solas. */
+  readonly tareasPeriodicasEnPlataforma = false;
 
   constructor(opciones: OpcionesColasMemoria = {}) {
     this.intentosMaximos = opciones.intentosMaximos ?? 3;
@@ -73,9 +76,14 @@ export class ColasMemoria implements ServicioColas {
     for (const t of espera) this.programar(t, 0);
   }
 
-  /** Espera a que no queden trabajos en curso ni programados. */
-  async esperarVacia(): Promise<void> {
-    while (this.enCurso.size > 0 || this.temporizadores.size > 0) {
+  /**
+   * Espera a que no queden trabajos en curso ni programados para los próximos 5 minutos. Los trabajos
+   * con un retraso mayor (p. ej. la depuración diaria de la auditoría, #141) no se esperan.
+   */
+  async esperarVacia(horizonteMs = 300_000): Promise<void> {
+    const limite = Date.now() + horizonteMs;
+    const pendientes = () => [...this.temporizadores.values()].some((vence) => vence < limite);
+    while (this.enCurso.size > 0 || pendientes()) {
       await Promise.all([...this.enCurso]);
       await new Promise((r) => setImmediate(r));
     }
@@ -83,7 +91,7 @@ export class ColasMemoria implements ServicioColas {
 
   /** Cancela los reintentos programados (al apagar la API). */
   detener(): void {
-    for (const t of this.temporizadores) clearTimeout(t);
+    for (const t of this.temporizadores.keys()) clearTimeout(t);
     this.temporizadores.clear();
   }
 
@@ -93,7 +101,7 @@ export class ColasMemoria implements ServicioColas {
       const ejecucion = this.ejecutar(trabajo).finally(() => this.enCurso.delete(ejecucion));
       this.enCurso.add(ejecucion);
     }, esperaMs);
-    this.temporizadores.add(temporizador);
+    this.temporizadores.set(temporizador, Date.now() + esperaMs);
   }
 
   private async ejecutar(trabajo: Trabajo): Promise<void> {
