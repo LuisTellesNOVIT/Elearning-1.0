@@ -441,6 +441,11 @@ export class SesionScorm {
     return '0';
   }
 
+  /** ¿El paquete llamó a Initialize / LMSInitialize? */
+  get iniciada(): boolean {
+    return this.fase !== 'sin_iniciar';
+  }
+
   /** `cmi.exit` / `cmi.core.exit` que dejó el paquete (informativo). */
   get exit(): string {
     return this.salida;
