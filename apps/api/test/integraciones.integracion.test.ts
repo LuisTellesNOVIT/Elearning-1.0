@@ -674,6 +674,35 @@ describe('RN-NOT-01, RN-NOT-04 y P-105 · CP-NOT-04, CP-NOT-09 y CP-INT-05: What
     });
   });
 
+  it('HU-A10 (#74): el reporte programado por WhatsApp sale con su plantilla aprobada y el enlace a Reportes', async () => {
+    // Lo que hace ProgramadosService.enviarPorWhatsapp con cada destinatario que aceptó WhatsApp.
+    await conectarWhatsapp();
+    await aprobarPlantilla('reporte_programado_whatsapp', true);
+    const admin = await trabajadorConWhatsapp();
+    const r = await notificaciones.enviar({
+      plantilla: 'reporte_programado',
+      usuario_id: admin.id,
+      empresa_id: andina.empresaId,
+      origen: 'aviso',
+      audiencia: 'administracion',
+      variables: {
+        empresa: 'Empresa Andina S.A.C.',
+        periodo: 'noviembre 2026',
+        enlace: 'https://escuela.prueba.pe/admin/reportes',
+      },
+    });
+    expect(r).toMatchObject({ canal: 'whatsapp' });
+    await cola.entregarDe(r.envio_id ?? '');
+    expect(whatsapp.interno.enviados.at(-1)).toMatchObject({
+      plantilla: 'novit_reporte_programado_whatsapp',
+      parametros: [
+        'Empresa Andina S.A.C.',
+        'noviembre 2026',
+        'https://escuela.prueba.pe/admin/reportes',
+      ],
+    });
+  });
+
   it('CP-NOT-09: si Meta rechaza, se reintenta 3 veces y queda fallido sin reenviarse por correo', async () => {
     await conectarWhatsapp();
     await aprobarPlantilla('certificado_por_vencer_whatsapp', true);
