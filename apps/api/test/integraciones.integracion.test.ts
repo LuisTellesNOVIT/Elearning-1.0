@@ -27,6 +27,8 @@ import {
 } from '../src/infraestructura/whatsapp/servicio-whatsapp.js';
 import { WhatsappLocal } from '../src/infraestructura/whatsapp/whatsapp-local.js';
 import { IntegracionesService } from '../src/integraciones/integraciones.service.js';
+import { PreferenciasService } from '../src/notificaciones/preferencias.js';
+import type { AlcanceSolicitud } from '../src/seguridad/sesion.js';
 import {
   type CargaEnvio,
   Notificaciones,
@@ -400,6 +402,123 @@ describe('RN-SEG-11 · CP-INT-01: ver una clave exige 2FA reciente', () => {
     expect(JSON.stringify(registro)).not.toContain(TOKEN_META);
     // Dentro de los 10 minutos no lo vuelve a pedir.
     await sa().post('/integraciones/whatsapp/revelar', { campo: 'token_acceso' }).expect(200);
+  });
+});
+
+describe('RN-SEG-11 y RN-SEG-06 · T-29 (#244, M3 de #95): «Mostrar» limita los códigos como el 2FA del login', () => {
+  // La API verifica el código con su reloj: los códigos se calculan con el mismo.
+  /** Un código de 6 dígitos que no vale en la ventana de ±1 paso del reloj de la API. */
+  const codigoIncorrecto = (): string => {
+    const paso = Math.floor(reloj.getTime() / 30_000);
+    const validos = [-1, 0, 1, 2].map((d) => codigoTotp(totpSuperadmin, paso + d));
+    for (let n = 0; ; n++) {
+      const c = String(n).padStart(6, '0');
+      if (!validos.includes(c)) return c;
+    }
+  };
+  const codigoCorrecto = () => codigoTotp(totpSuperadmin, Math.floor(reloj.getTime() / 30_000));
+  const mostrar = (codigo?: string) =>
+    sa().post(
+      '/integraciones/whatsapp/revelar',
+      codigo === undefined ? { campo: 'token_acceso' } : { campo: 'token_acceso', codigo },
+    );
+  const registros = (accion: string) =>
+    bd.registroAuditoria.findMany({
+      where: { usuario_id: superadmin.id, accion },
+      orderBy: { creado_en: 'asc' },
+    });
+  const desbloquear = () =>
+    bd.usuario.update({
+      where: { id: superadmin.id },
+      data: { estado: 'activo', bloqueado_hasta: null },
+    });
+
+  /** Sin 2FA reciente: el reloj de la API queda 30 minutos después del último 2FA correcto. */
+  const sinDosPasosReciente = () => {
+    reloj = new Date(Date.now() + 30 * 60_000);
+  };
+
+  it('el tercer código incorrecto bloquea 15 minutos con 423 BLOQUEADO; ni el código correcto pasa hasta que vence', async () => {
+    await conectarWhatsapp();
+    // Parte de un 2FA correcto: los fallos se cuentan desde ahí.
+    sinDosPasosReciente();
+    await mostrar(codigoCorrecto()).expect(200);
+    const fallosAntes = (await registros('dos_pasos.fallido')).length;
+    sinDosPasosReciente();
+    try {
+      const uno = await mostrar(codigoIncorrecto()).expect(403);
+      expect(errorDe(uno)).toEqual({
+        codigo: 'SIN_PERMISO',
+        mensaje: 'Código incorrecto. Te quedan 2 intentos.',
+      });
+      const dos = await mostrar(codigoIncorrecto()).expect(403);
+      expect(errorDe(dos).mensaje).toBe('Código incorrecto. Te quedan 1 intentos.');
+      const tres = await mostrar(codigoIncorrecto()).expect(423);
+      expect(errorDe(tres)).toEqual({
+        codigo: 'BLOQUEADO',
+        mensaje: 'Demasiados intentos. Vuelve a intentar en 15 minutos.',
+      });
+
+      // 08 · Usuario: activo → bloqueado, 15 minutos (RN-SEG-06, decisión #130).
+      const cuenta = await bd.usuario.findUniqueOrThrow({ where: { id: superadmin.id } });
+      expect(cuenta.estado).toBe('bloqueado');
+      expect(cuenta.bloqueado_hasta?.getTime()).toBe(reloj.getTime() + 15 * 60_000);
+
+      // Bloqueada, ni el código correcto muestra la clave, y el intento no se cuenta.
+      const correcto = await mostrar(codigoCorrecto()).expect(423);
+      expect(errorDe(correcto).codigo).toBe('BLOQUEADO');
+
+      // Queda auditado: cada fallo y el bloqueo, sin el código.
+      const fallos = await registros('dos_pasos.fallido');
+      expect(fallos.length - fallosAntes).toBe(3);
+      expect(fallos.at(-1)).toMatchObject({ entidad: 'usuario', entidad_id: superadmin.id });
+      const [bloqueo] = (await registros('dos_pasos.bloquear')).slice(-1);
+      expect(bloqueo).toMatchObject({ entidad: 'usuario', entidad_id: superadmin.id });
+      expect(bloqueo?.despues).toMatchObject({ origen: 'integracion.revelar_secreto' });
+
+      // Pasados los 15 minutos, el código correcto vale y reinicia la cuenta de fallos.
+      reloj = new Date(reloj.getTime() + 15 * 60_000 + 1_000);
+      const r = await mostrar(codigoCorrecto()).expect(200);
+      expect(r.body).toEqual({ campo: 'token_acceso', valor: TOKEN_META });
+    } finally {
+      await desbloquear();
+    }
+  });
+
+  it('un código correcto reinicia los intentos', async () => {
+    await conectarWhatsapp();
+    sinDosPasosReciente();
+    try {
+      await mostrar(codigoIncorrecto()).expect(403);
+      await mostrar(codigoIncorrecto()).expect(403);
+      await mostrar(codigoCorrecto()).expect(200);
+      // Más de 10 minutos después vuelve a pedir el código, con los 3 intentos.
+      reloj = new Date(Date.now() + 30 * 60_000);
+      const r = await mostrar(codigoIncorrecto()).expect(403);
+      expect(errorDe(r).mensaje).toBe('Código incorrecto. Te quedan 2 intentos.');
+      const cuenta = await bd.usuario.findUniqueOrThrow({ where: { id: superadmin.id } });
+      expect(cuenta.estado).toBe('activo');
+    } finally {
+      await desbloquear();
+    }
+  });
+
+  it('códigos a la vez no pasan el límite: de 6 incorrectos simultáneos, solo 3 se cuentan', async () => {
+    await conectarWhatsapp();
+    sinDosPasosReciente();
+    await mostrar(codigoCorrecto()).expect(200);
+    const fallosAntes = (await registros('dos_pasos.fallido')).length;
+    sinDosPasosReciente();
+    try {
+      const respuestas = await Promise.all(
+        Array.from({ length: 6 }, () => mostrar(codigoIncorrecto())),
+      );
+      const estados = respuestas.map((r) => r.status).sort();
+      expect(estados).toEqual([403, 403, 423, 423, 423, 423]);
+      expect((await registros('dos_pasos.fallido')).length - fallosAntes).toBe(3);
+    } finally {
+      await desbloquear();
+    }
   });
 });
 
@@ -884,5 +1003,43 @@ describe('RN-NOT-05 · CP-NOT-05: consentimiento desde el perfil', () => {
     expect(errorDe(r).codigo).toBe('VALIDACION');
     await como(t.id).patch('/me/preferencias', { acepta_whatsapp: 'si' }).expect(422);
     await sa().get('/me/preferencias').expect(403);
+  });
+
+  it('T-29 (#244, B13 de #95): las preferencias usan la RLS del alcance de la persona y no tocan a otra empresa', async () => {
+    const servicio = app.get(PreferenciasService);
+    const t = await trabajadorConWhatsapp(false);
+    const otra = await crearEmpresa(bd, 'Constructora Rímac S.A.C.');
+    const vecino = await crearCuenta(bd, { empresaId: otra.empresaId, rol: 'trabajador' });
+    await bd.usuario.update({
+      where: { id: vecino.id },
+      data: { celular: '987654321', acepta_whatsapp: false },
+    });
+    const consentimientos = (id: string) =>
+      bd.registroAuditoria.count({
+        where: { entidad_id: id, accion: 'usuario.consentimiento_whatsapp' },
+      });
+
+    // Por HTTP, cada persona cambia solo lo suyo: el trabajador de la otra empresa no cambia.
+    await como(t.id).patch('/me/preferencias', { acepta_whatsapp: true }).expect(200);
+    expect(await bd.usuario.findUniqueOrThrow({ where: { id: vecino.id } })).toMatchObject({
+      acepta_whatsapp: false,
+      fecha_aceptacion_whatsapp: null,
+    });
+    expect(await consentimientos(vecino.id)).toBe(0);
+
+    // Con el contexto de otra empresa la base rechaza el cambio (antes, con conSistema, pasaba):
+    // la auditoría de su empresa queda fuera del alcance y la transacción se deshace entera.
+    const ajeno: AlcanceSolicitud = {
+      alcance: 'propio',
+      usuario_id: t.id,
+      empresa_id: otra.empresaId,
+      aseguradora_id: null,
+      sedes: [],
+    };
+    await expect(servicio.cambiar(ajeno, { acepta_whatsapp: false }, undefined)).rejects.toThrow();
+    expect(await bd.usuario.findUniqueOrThrow({ where: { id: t.id } })).toMatchObject({
+      acepta_whatsapp: true,
+    });
+    expect(await consentimientos(t.id)).toBe(1);
   });
 });

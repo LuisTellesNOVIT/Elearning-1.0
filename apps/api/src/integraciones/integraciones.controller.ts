@@ -17,10 +17,16 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiParam,
+  ApiResponse,
   ApiTags,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
-import { esTipoIntegracion, MENSAJES_INTEGRACION, type TipoIntegracion } from '@novit/reglas';
+import {
+  esTipoIntegracion,
+  MENSAJES_ACCESO,
+  MENSAJES_INTEGRACION,
+  type TipoIntegracion,
+} from '@novit/reglas';
 import type { Request } from 'express';
 import {
   type AlcanceSolicitud,
@@ -167,7 +173,15 @@ export class IntegracionesController {
   })
   @ApiOkResponse({ type: SecretoReveladoDto })
   @ApiForbiddenResponse({
-    description: `SIN_PERMISO: «${MENSAJES_INTEGRACION.dosPasosRequerido}»`,
+    description:
+      `SIN_PERMISO: «${MENSAJES_INTEGRACION.dosPasosRequerido}» o, con un código incorrecto, ` +
+      '«Código incorrecto. Te quedan N intentos.» (RN-SEG-06).',
+  })
+  @ApiResponse({
+    status: HttpStatus.LOCKED,
+    description:
+      `BLOQUEADO: «${MENSAJES_ACCESO.bloqueado}» El tercer código incorrecto bloquea la cuenta ` +
+      '15 minutos, como el 2FA del login (RN-SEG-06, T-29 #244).',
   })
   revelar(
     @AlcanceActual() alcance: AlcanceSolicitud,

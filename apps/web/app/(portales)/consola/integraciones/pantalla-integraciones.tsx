@@ -286,6 +286,8 @@ function Detalle({
           error: codigo === undefined ? null : e.message,
         });
       } else {
+        // RN-SEG-06: el tercer código incorrecto bloquea 15 minutos (423); se cierra el diálogo.
+        if (e instanceof ErrorApi && e.estado === 423) setDialogo(null);
         setAviso({ tono: 'error', texto: mensajeDe(e, 'No se pudo mostrar la clave.') });
       }
     } finally {
