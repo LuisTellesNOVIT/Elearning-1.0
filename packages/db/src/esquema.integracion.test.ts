@@ -113,7 +113,8 @@ describe('Esquema de la etapa 0 en PostgreSQL 18 (#51)', () => {
       dispositivo_confiable_huella_idx: /INDEX .* \(huella\)$/,
       // Decisión #133 (#152, migración de la etapa 2): una fila de plataforma por tipo y una de
       // Emifast por aseguradora.
-      integracion_tipo_aseguradora_id_key: /UNIQUE INDEX .* \(tipo, aseguradora_id\) NULLS NOT DISTINCT$/,
+      integracion_tipo_aseguradora_id_key:
+        /UNIQUE INDEX .* \(tipo, aseguradora_id\) NULLS NOT DISTINCT$/,
       registro_auditoria_accion_idx: /INDEX .* \(accion\)$/,
     };
     for (const [nombre, patron] of Object.entries(esperados)) {

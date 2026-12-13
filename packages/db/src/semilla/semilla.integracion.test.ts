@@ -1,5 +1,6 @@
 import { verify } from '@node-rs/argon2';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { serializarSemilla } from '../pruebas/semilla.js';
 import {
   aplicarAlcance,
   CONTEXTO_SISTEMA,
@@ -53,6 +54,7 @@ describe('Carga de la semilla de la etapa 0 en PostgreSQL (#54)', () => {
     await expect(
       cliente.$transaction(
         async (tx) => {
+          await serializarSemilla(tx);
           const antes = await contar(tx);
           await cargarSemillaEtapa0(tx);
           const primera = await contar(tx);
@@ -189,6 +191,7 @@ describe('Carga de la semilla de la etapa 0 en PostgreSQL (#54)', () => {
     await expect(
       cliente.$transaction(
         async (tx) => {
+          await serializarSemilla(tx);
           await cargarSemillaEtapa0(tx);
           const empresa = await tx.empresa.findUniqueOrThrow({ where: { ruc: EMPRESA.ruc } });
           await tx.usuario.updateMany({
@@ -221,6 +224,7 @@ describe('Carga de la semilla de la etapa 0 en PostgreSQL (#54)', () => {
     await expect(
       cliente.$transaction(
         async (tx) => {
+          await serializarSemilla(tx);
           // Como dueño de las tablas (así corre `pnpm semilla`) y luego como novit_app con nivel «todo».
           await cargarSemillaEtapa0(tx);
           const comoDueno = await contar(tx);
