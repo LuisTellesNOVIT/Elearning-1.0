@@ -3,19 +3,17 @@ import {
   type ClienteAuditoria,
   type ContextoRls,
   type EntradaAuditoria,
-  ejecutarConAlcance,
   normalizarIp,
-  type PrismaClient,
   registrarAuditoria,
 } from '@novit/db';
 import type { Request } from 'express';
+import { BaseDatos } from '../base-datos/base-datos.js';
 
 /**
- * Cliente de Prisma de la API (el dueño de la conexión; cada consulta de un usuario pasa a
- * `novit_app` con `ejecutarConAlcance`, #52). Lo provee el módulo global que cree ese cliente:
- * #52 todavía no lo agregó, por eso AuditoriaModule aún no se importa en AppModule.
+ * Lo que la auditoría usa de `BaseDatos`: transacciones con la RLS de un contexto (#52, #142). El
+ * cliente de Prisma se crea al primer uso, así la API arranca aunque no haya DATABASE_URL.
  */
-export const CLIENTE_AUDITORIA = Symbol('CLIENTE_AUDITORIA');
+export type BaseAuditoria = Pick<BaseDatos, 'conContexto' | 'conSistema'>;
 
 /**
  * Registro de acciones sensibles (RN-SEG-12, #53): inicios de sesión, cambios de rol,
@@ -28,7 +26,7 @@ export const CLIENTE_AUDITORIA = Symbol('CLIENTE_AUDITORIA');
  */
 @Injectable()
 export class AuditoriaService {
-  constructor(@Inject(CLIENTE_AUDITORIA) private readonly cliente: PrismaClient) {}
+  constructor(@Inject(BaseDatos) private readonly bd: BaseAuditoria) {}
 
   /**
    * Inserta el registro en la transacción de la acción, que ya corre dentro de
@@ -45,7 +43,7 @@ export class AuditoriaService {
    * CONTEXTO_SISTEMA en los flujos públicos que ya identificaron la cuenta.
    */
   async registrarEnAlcance(contexto: ContextoRls, entrada: EntradaAuditoria): Promise<void> {
-    await ejecutarConAlcance(this.cliente, contexto, (tx) => registrarAuditoria(tx, entrada));
+    await this.bd.conContexto(contexto, (tx) => registrarAuditoria(tx, entrada));
   }
 }
 

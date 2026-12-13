@@ -1,6 +1,7 @@
 import { type DynamicModule, Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { AccesoModule } from './acceso/acceso.module.js';
+import { AuditoriaModule } from './auditoria/auditoria.module.js';
 import { BaseDatosModule } from './base-datos/base-datos.module.js';
 import { CONFIGURACION, type Configuracion } from './configuracion/configuracion.js';
 import { InfraestructuraModule } from './infraestructura/infraestructura.module.js';
@@ -21,6 +22,8 @@ export class AppModule {
         InfraestructuraModule.registrar(config),
         BaseDatosModule.registrar(config),
         CifradoModule.registrar(config),
+        // RN-SEG-12: registro y depuración diaria a los 2 años (decisión #102, #141).
+        AuditoriaModule,
         SsoModule,
         AccesoModule,
         OrganizacionModule,

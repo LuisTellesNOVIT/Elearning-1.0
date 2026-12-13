@@ -2,7 +2,12 @@ import 'reflect-metadata';
 import { Controller, Get, Global, Module, Req } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
-import { CONTEXTO_SISTEMA, type ClienteAuditoria, type PrismaClient } from '@novit/db';
+import {
+  CONTEXTO_SISTEMA,
+  type ClienteAuditoria,
+  ejecutarConAlcance,
+  type PrismaClient,
+} from '@novit/db';
 import type { Request } from 'express';
 import request from 'supertest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -11,7 +16,8 @@ import { configuracionDePrueba } from '../../test/utilidades.js';
 import { ColasMemoria } from '../infraestructura/colas/colas-memoria.js';
 import { SERVICIO_COLAS } from '../infraestructura/colas/servicio-colas.js';
 import { AuditoriaModule } from './auditoria.module.js';
-import { AuditoriaService, CLIENTE_AUDITORIA, ipDeSolicitud } from './auditoria.service.js';
+import { BaseDatos } from '../base-datos/base-datos.js';
+import { AuditoriaService, type BaseAuditoria, ipDeSolicitud } from './auditoria.service.js';
 
 // Servicio de auditoría de la API (#53, RN-SEG-12). La escritura real en PostgreSQL y el bloqueo
 // de UPDATE/DELETE (salvo registros con más de 2 años) están probados en packages/db (auditoria.integracion.test.ts).
@@ -39,15 +45,23 @@ function prismaFalso(tx: ClienteAuditoria) {
   return { cliente, roles };
 }
 
+/** `BaseDatos` sobre el cliente falso, con el mismo `ejecutarConAlcance` que la real. */
+function baseFalsa(cliente: PrismaClient): BaseAuditoria {
+  return {
+    conContexto: (contexto, trabajo) => ejecutarConAlcance(cliente, contexto, trabajo),
+    conSistema: (trabajo) => ejecutarConAlcance(cliente, CONTEXTO_SISTEMA, trabajo),
+  };
+}
+
 async function crearServicio(cliente: PrismaClient): Promise<AuditoriaService> {
   @Global()
   @Module({
     providers: [
       // La depuración ($queryRaw) se prueba en depuracion-auditoria.tarea.test.ts.
-      { provide: CLIENTE_AUDITORIA, useValue: cliente },
+      { provide: BaseDatos, useValue: baseFalsa(cliente) },
       { provide: SERVICIO_COLAS, useValue: new ColasMemoria() },
     ],
-    exports: [CLIENTE_AUDITORIA, SERVICIO_COLAS],
+    exports: [BaseDatos, SERVICIO_COLAS],
   })
   class PrismaFalsoModule {}
 

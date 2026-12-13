@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ColasMemoria } from '../infraestructura/colas/colas-memoria.js';
-import type { PrismaClient } from '@novit/db';
+import type { Procesador, ServicioColas } from '../infraestructura/colas/servicio-colas.js';
+import { CONTEXTO_SISTEMA, ejecutarConAlcance, type PrismaClient } from '@novit/db';
+import type { BaseAuditoria } from './auditoria.service.js';
 import {
   DepuracionAuditoriaTarea,
   siguienteDepuracion,
@@ -12,6 +14,14 @@ import {
 // packages/db/src/auditoria.integracion.test.ts.
 
 const HORA = 3600 * 1000;
+
+/** `BaseDatos` sobre el cliente falso, con el mismo `ejecutarConAlcance` que la real. */
+function baseFalsa(cliente: PrismaClient): BaseAuditoria {
+  return {
+    conContexto: (contexto, trabajo) => ejecutarConAlcance(cliente, contexto, trabajo),
+    conSistema: (trabajo) => ejecutarConAlcance(cliente, CONTEXTO_SISTEMA, trabajo),
+  };
+}
 const DIA = 24 * HORA;
 
 describe('RN-SEG-12 · hora de la depuración', () => {
@@ -70,7 +80,7 @@ describe('RN-SEG-12 · job diario de depuración en la cola en memoria', () => {
       Promise.resolve([{ eliminados: 4 }]),
     );
     const encolar = vi.spyOn(colas, 'encolar');
-    const tarea = new DepuracionAuditoriaTarea(colas, cliente);
+    const tarea = new DepuracionAuditoriaTarea(colas, baseFalsa(cliente));
     await tarea.onModuleInit();
 
     expect(encolar).toHaveBeenLastCalledWith(
@@ -108,7 +118,7 @@ describe('RN-SEG-12 · job diario de depuración en la cola en memoria', () => {
         ? Promise.reject(new Error('sin conexión'))
         : Promise.resolve([{ eliminados: 1 }]);
     });
-    const tarea = new DepuracionAuditoriaTarea(colas, cliente);
+    const tarea = new DepuracionAuditoriaTarea(colas, baseFalsa(cliente));
     await tarea.onModuleInit();
 
     await vi.advanceTimersByTimeAsync(HORA);
@@ -124,5 +134,43 @@ describe('RN-SEG-12 · job diario de depuración en la cola en memoria', () => {
     // Hasta el 15/12 a las 02:59:59 de Lima no hay otra.
     await vi.advanceTimersByTimeAsync(DIA - 2000);
     expect($queryRaw).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe('RN-SEG-12 · en Vercel la depuración la dispara la programación de vercel.json (#141)', () => {
+  it('no se reprograma sola: solo registra el procesador y cada mensaje depura una vez', async () => {
+    const $queryRaw = vi.fn((_plantilla: TemplateStringsArray) =>
+      Promise.resolve([{ eliminados: 2 }]),
+    );
+    const tx = {
+      $executeRawUnsafe: () => Promise.resolve(0),
+      $queryRaw: (plantilla: TemplateStringsArray) =>
+        plantilla.join('?').includes('depurar_registro_auditoria')
+          ? $queryRaw(plantilla)
+          : Promise.resolve([{}]),
+    };
+    const cliente = {
+      $transaction: (trabajo: (t: typeof tx) => Promise<unknown>) => trabajo(tx),
+    } as unknown as PrismaClient;
+    const procesadores = new Map<string, Procesador<unknown>>();
+    const encolar = vi.fn(() => Promise.resolve({ id: 'msg' }));
+    const colas: ServicioColas = {
+      tareasPeriodicasEnPlataforma: true,
+      encolar,
+      registrarProcesador: <T>(tema: string, p: Procesador<T>) => {
+        procesadores.set(tema, p as Procesador<unknown>);
+      },
+    };
+    const tarea = new DepuracionAuditoriaTarea(colas, baseFalsa(cliente));
+    await tarea.onModuleInit();
+    expect(encolar).not.toHaveBeenCalled();
+
+    // Mensaje que publica la programación (ScheduleQueueMessage), sin `programada_para`.
+    await procesadores.get(TEMA_DEPURACION_AUDITORIA)?.(
+      { name: 'auditoria-depuracion', scheduledAt: '2026-12-13T08:00:00.000Z' },
+      { id: 'msg_1', tema: TEMA_DEPURACION_AUDITORIA, intento: 1 },
+    );
+    expect($queryRaw).toHaveBeenCalledOnce();
+    expect(encolar).not.toHaveBeenCalled();
   });
 });

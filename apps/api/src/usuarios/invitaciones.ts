@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import { VIGENCIA_INVITACION_DIAS } from '@novit/reglas';
 import { CONFIGURACION, type Configuracion } from '../configuracion/configuracion.js';
 import { SERVICIO_COLAS, type ServicioColas } from '../infraestructura/colas/servicio-colas.js';
@@ -19,31 +19,27 @@ export interface CargaInvitacion {
  * envía ningún WhatsApp (decisiones #3 y #12).
  */
 @Injectable()
-export class Invitaciones {
-  private procesadorRegistrado = false;
-
+export class Invitaciones implements OnModuleInit {
   constructor(
     @Inject(SERVICIO_COLAS) private readonly colas: ServicioColas,
     @Inject(SERVICIO_CORREO) private readonly correo: ServicioCorreo,
     @Inject(CONFIGURACION) private readonly config: Configuracion,
   ) {}
 
-  /**
-   * Registra el job al primer uso y no al arrancar: Vercel Queues aún no tiene ruta de entrega
-   * para este tema (colas-vercel.ts) y la API debe poder arrancar allí igual.
-   */
-  private registrarProcesador(): void {
-    if (this.procesadorRegistrado) return;
+  /** En Vercel el consumidor del tema (servicio `cola-usuarios-invitacion`, #141) llama a este procesador. */
+  onModuleInit(): void {
     this.colas.registrarProcesador<CargaInvitacion>(TEMA_INVITACION, (carga) => this.enviar(carga));
-    this.procesadorRegistrado = true;
   }
 
   enlace(token: string): string {
     return enlaceInvitacion(this.config.WEB_ORIGEN, token);
   }
 
+  /**
+   * Encola el correo. Quien llama lo hace dentro de la transacción que emite el enlace (#141): si
+   * encolar falla, la transacción se deshace y no queda un usuario o un enlace sin correo.
+   */
   async encolar(carga: CargaInvitacion): Promise<void> {
-    this.registrarProcesador();
     await this.colas.encolar(TEMA_INVITACION, carga);
   }
 
