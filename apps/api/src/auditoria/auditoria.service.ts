@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
   type ClienteAuditoria,
+  type ClienteDepuracion,
   type EntradaAuditoria,
   normalizarIp,
   registrarAuditoria,
@@ -13,14 +14,18 @@ import type { Request } from 'express';
  */
 export const CLIENTE_AUDITORIA = Symbol('CLIENTE_AUDITORIA');
 
+/** Lo que la auditoría usa del cliente de Prisma: insertar registros y depurar los antiguos. */
+export type ClientePrismaAuditoria = ClienteAuditoria & ClienteDepuracion;
+
 /**
  * Registro de acciones sensibles (RN-SEG-12, #53): inicios de sesión, cambios de rol,
  * importaciones, exportaciones, cambios en integraciones y eliminaciones. Solo inserta: no hay
- * consulta ni pantalla de auditoría en esta versión (decisión #102).
+ * consulta ni pantalla de auditoría en esta versión (#102). La depuración a los 2 años la hace
+ * DepuracionAuditoriaTarea.
  */
 @Injectable()
 export class AuditoriaService {
-  constructor(@Inject(CLIENTE_AUDITORIA) private readonly cliente: ClienteAuditoria) {}
+  constructor(@Inject(CLIENTE_AUDITORIA) private readonly cliente: ClientePrismaAuditoria) {}
 
   /**
    * Inserta el registro. Pasa `tx` para que la acción y su auditoría se confirmen o se deshagan

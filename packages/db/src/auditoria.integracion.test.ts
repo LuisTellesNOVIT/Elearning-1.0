@@ -1,11 +1,16 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { esClaveSensible, registrarAuditoria, VALOR_OMITIDO } from './auditoria.js';
+import {
+  depurarRegistroAuditoria,
+  esClaveSensible,
+  registrarAuditoria,
+  VALOR_OMITIDO,
+} from './auditoria.js';
 import { crearClientePrisma, type PrismaClient } from './index.js';
 
 // Auditoría de acciones sensibles en PostgreSQL 18 (#53, RN-SEG-12, decisión #102). La CI aplica
 // las migraciones antes de este archivo. Cada prueba corre en una transacción que se deshace al
-// final: registro_auditoria no admite DELETE, así que una prueba que confirmara filas las dejaría
-// para siempre.
+// final: registro_auditoria solo admite borrar registros con más de 2 años, así que una prueba que
+// confirmara filas las dejaría en la base.
 
 type Tx = Parameters<Parameters<PrismaClient['$transaction']>[0]>[0];
 
@@ -133,7 +138,7 @@ describe('Registro de auditoría en PostgreSQL 18 (#53, RN-SEG-12)', () => {
     });
   });
 
-  it('solo permite insertar: rechaza UPDATE, DELETE y TRUNCATE (decisión #102)', async () => {
+  it('solo permite insertar: rechaza UPDATE, TRUNCATE y DELETE de registros con menos de 2 años', async () => {
     await enTransaccion(async (tx) => {
       await datosBase(tx);
       await registrarAuditoria(tx, {
@@ -267,5 +272,86 @@ describe('Registro de auditoría en PostgreSQL 18 (#53, RN-SEG-12)', () => {
     expect(Object.fromEntries(filas.map((f) => [f.clave, f.sensible]))).toEqual(
       Object.fromEntries(claves.map((c) => [c, esClaveSensible(c)])),
     );
+  });
+
+  describe('RN-SEG-12 · conservación de 2 años (#102)', () => {
+    /**
+     * Inserta registros con la fecha indicada. creado_en lo fija la base al insertar; para simular
+     * registros antiguos se apaga ese trigger solo dentro de la transacción que se deshace.
+     */
+    async function insertarConFecha(tx: Tx, accion: string, haceSql: string): Promise<void> {
+      await tx.$executeRawUnsafe(
+        'ALTER TABLE registro_auditoria DISABLE TRIGGER registro_auditoria_fecha_servidor',
+      );
+      await tx.$executeRawUnsafe(`
+        INSERT INTO registro_auditoria (accion, entidad, creado_en)
+        VALUES ('${accion}', 'usuario', now() - interval '${haceSql}')`);
+      await tx.$executeRawUnsafe(
+        'ALTER TABLE registro_auditoria ENABLE TRIGGER registro_auditoria_fecha_servidor',
+      );
+    }
+
+    const acciones = async (tx: Tx) =>
+      (
+        await tx.$queryRaw<{ accion: string }[]>`
+          SELECT accion FROM registro_auditoria ORDER BY accion`
+      ).map((f) => f.accion);
+
+    it('la base fija creado_en al insertar: un registro no puede nacer antiguo', async () => {
+      await enTransaccion(async (tx) => {
+        await tx.$executeRawUnsafe(`
+          INSERT INTO registro_auditoria (accion, entidad, creado_en)
+          VALUES ('login', 'usuario', now() - interval '3 years')`);
+        const [fila] = await tx.$queryRaw<{ reciente: boolean }[]>`
+          SELECT creado_en = now() AS reciente FROM registro_auditoria`;
+        expect(fila?.reciente).toBe(true);
+        await esperaRechazo(tx, `DELETE FROM registro_auditoria`, /42501|solo inserción/);
+      });
+    });
+
+    it('solo se puede borrar un registro con más de 2 años', async () => {
+      await enTransaccion(async (tx) => {
+        await insertarConFecha(tx, 'login.antiguo', '2 years 1 day');
+        await insertarConFecha(tx, 'login.reciente', '2 years - 1 day');
+        await esperaRechazo(
+          tx,
+          `DELETE FROM registro_auditoria WHERE accion = 'login.reciente'`,
+          /42501|solo inserción/,
+        );
+        await tx.$executeRawUnsafe(`DELETE FROM registro_auditoria WHERE accion = 'login.antiguo'`);
+        expect(await acciones(tx)).toEqual(['login.reciente']);
+      });
+    });
+
+    it('el job de depuración borra los registros con más de 2 años y lo deja auditado', async () => {
+      await enTransaccion(async (tx) => {
+        await insertarConFecha(tx, 'banco.importar', '5 years');
+        await insertarConFecha(tx, 'login', '2 years 1 hour');
+        await insertarConFecha(tx, 'calificacion.exportar', '2 years - 1 hour');
+        await registrarAuditoria(tx, { accion: 'usuario.cambiar_rol', entidad: 'usuario' });
+
+        expect(await depurarRegistroAuditoria(tx)).toBe(2);
+
+        expect(await acciones(tx)).toEqual([
+          'auditoria.depurar',
+          'calificacion.exportar',
+          'usuario.cambiar_rol',
+        ]);
+        const [registro] = await tx.$queryRaw<{ entidad: string; despues: unknown }[]>`
+          SELECT entidad, despues FROM registro_auditoria WHERE accion = 'auditoria.depurar'`;
+        expect(registro).toEqual({
+          entidad: 'registro_auditoria',
+          despues: { eliminados: 2, plazo_anos: 2 },
+        });
+      });
+    });
+
+    it('si no hay registros con más de 2 años no borra nada ni deja registro', async () => {
+      await enTransaccion(async (tx) => {
+        await insertarConFecha(tx, 'login', '1 year 11 months');
+        expect(await depurarRegistroAuditoria(tx)).toBe(0);
+        expect(await acciones(tx)).toEqual(['login']);
+      });
+    });
   });
 });

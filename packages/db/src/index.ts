@@ -1,11 +1,15 @@
 export { crearClientePrisma, validarUrlBaseDatos } from './conexion.js';
 export {
+  ACCION_DEPURAR_AUDITORIA,
   type ClienteAuditoria,
+  type ClienteDepuracion,
+  depurarRegistroAuditoria,
   type EntradaAuditoria,
   esClaveSensible,
   LARGO_MAXIMO_ACCION,
   LARGO_MAXIMO_ENTIDAD,
   normalizarIp,
+  PLAZO_CONSERVACION_AUDITORIA_ANOS,
   PATRON_CLAVE_SENSIBLE,
   prepararRegistroAuditoria,
   quitarDatosSensibles,

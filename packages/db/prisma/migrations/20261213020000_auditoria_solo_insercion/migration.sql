@@ -1,9 +1,11 @@
 -- Auditoría de acciones sensibles (issue #53, RN-SEG-12, decisión #102). Solo SQL propio: la tabla
 -- registro_auditoria ya existe desde 20261212000000_etapa_0_cimientos y Prisma no expresa triggers.
 --
--- 1. Solo inserción: UPDATE, DELETE y TRUNCATE se rechazan para cualquier rol, también para el dueño
---    de la tabla. No se borra ningún registro hasta que el área legal de NOVIT confirme el plazo de
---    conservación (decisión #102); cuando lo confirme, la depuración irá en una migración propia.
+-- 1. Solo inserción: UPDATE y TRUNCATE se rechazan para cualquier rol, también para el dueño de la
+--    tabla. DELETE solo se admite para registros con más de 2 años, el plazo de conservación que
+--    confirmó NOVIT (RN-SEG-12, #102); los borra el job diario de depuración
+--    (depurarRegistroAuditoria en packages/db/src/auditoria.ts). Para que nadie adelante ese plazo,
+--    creado_en siempre es la hora del servidor al insertar.
 -- 2. Sin contraseñas, códigos ni secretos: la API los reemplaza por «[omitido]» antes de insertar
 --    (packages/db/src/auditoria.ts); si alguno llega igual, la base rechaza la fila. Es la segunda
 --    barrera, con la misma regla que PATRON_CLAVE_SENSIBLE.
@@ -46,11 +48,30 @@ CREATE TRIGGER "registro_auditoria_sin_secretos"
     BEFORE INSERT ON "registro_auditoria"
     FOR EACH ROW EXECUTE FUNCTION "public"."registro_auditoria_sin_secretos"();
 
+-- creado_en lo fija la base: un registro no puede nacer «viejo» para borrarse antes de los 2 años.
+CREATE FUNCTION "public"."registro_auditoria_fecha_servidor"() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    NEW."creado_en" := now();
+    NEW."actualizado_en" := now();
+    RETURN NEW;
+END
+$$;
+
+CREATE TRIGGER "registro_auditoria_fecha_servidor"
+    BEFORE INSERT ON "registro_auditoria"
+    FOR EACH ROW EXECUTE FUNCTION "public"."registro_auditoria_fecha_servidor"();
+
 CREATE FUNCTION "public"."registro_auditoria_solo_insercion"() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
 BEGIN
-    RAISE EXCEPTION 'registro_auditoria es de solo inserción: no admite % (RN-SEG-12, decisión #102)', TG_OP
+    -- Plazo de conservación de 2 años (RN-SEG-12, #102): solo se borra lo que ya lo cumplió.
+    IF TG_OP = 'DELETE' AND OLD."creado_en" < now() - interval '2 years' THEN
+        RETURN OLD;
+    END IF;
+    RAISE EXCEPTION 'registro_auditoria es de solo inserción: no admite % (solo se borran registros con más de 2 años, RN-SEG-12)', TG_OP
         USING ERRCODE = '42501';
 END
 $$;

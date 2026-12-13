@@ -8,11 +8,13 @@ import request from 'supertest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { configurarAplicacion } from '../aplicacion.js';
 import { configuracionDePrueba } from '../../test/utilidades.js';
+import { ColasMemoria } from '../infraestructura/colas/colas-memoria.js';
+import { SERVICIO_COLAS } from '../infraestructura/colas/servicio-colas.js';
 import { AuditoriaModule } from './auditoria.module.js';
 import { AuditoriaService, CLIENTE_AUDITORIA, ipDeSolicitud } from './auditoria.service.js';
 
 // Servicio de auditoría de la API (#53, RN-SEG-12). La escritura real en PostgreSQL y el bloqueo
-// de UPDATE/DELETE están probados en packages/db (auditoria.integracion.test.ts).
+// de UPDATE/DELETE (salvo registros con más de 2 años) están probados en packages/db (auditoria.integracion.test.ts).
 
 function clienteFalso() {
   const create = vi.fn().mockResolvedValue({});
@@ -23,8 +25,12 @@ function clienteFalso() {
 async function crearServicio(cliente: ClienteAuditoria): Promise<AuditoriaService> {
   @Global()
   @Module({
-    providers: [{ provide: CLIENTE_AUDITORIA, useValue: cliente }],
-    exports: [CLIENTE_AUDITORIA],
+    providers: [
+      // La depuración ($queryRaw) se prueba en depuracion-auditoria.tarea.test.ts.
+      { provide: CLIENTE_AUDITORIA, useValue: cliente },
+      { provide: SERVICIO_COLAS, useValue: new ColasMemoria() },
+    ],
+    exports: [CLIENTE_AUDITORIA, SERVICIO_COLAS],
   })
   class PrismaFalsoModule {}
 
