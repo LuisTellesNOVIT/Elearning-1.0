@@ -34,6 +34,10 @@ export async function crearAplicacion(
 /** Configuración HTTP global: prefijo, errores, validación, CORS y OpenAPI. */
 export function configurarAplicacion(app: NestExpressApplication, config: Configuracion): void {
   app.disable('x-powered-by');
+  // Vercel reemplaza X-Forwarded-For por la IP del cliente: se confía en ese único salto para que
+  // req.ip sea la IP real que guarda la auditoría (RN-SEG-12). Sin proxy delante, el encabezado se
+  // ignora para que nadie pueda falsear su IP.
+  if (config.VERCEL !== undefined) app.set('trust proxy', 1);
   app.setGlobalPrefix(PREFIJO_API);
   app.useGlobalFilters(new FiltroErrores());
   app.useGlobalPipes(crearValidacionGlobal());
