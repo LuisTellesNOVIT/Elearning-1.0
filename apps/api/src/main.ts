@@ -9,8 +9,8 @@ import { cargarConfiguracion } from './configuracion/configuracion.js';
 
 /**
  * Punto de entrada. En Vercel la API corre como una función (preset NestJS): Vercel toma
- * `dist/main.js` (outputDirectory del servicio «api» en vercel.json) y solo lo acepta si importa
- * `@nestjs/core`. Por eso NestFactory se usa aquí y no detrás de `crearAplicacion`
+ * `main.js` de `salida-vercel/` (outputDirectory del servicio «api» en vercel.json, armado por
+ * scripts/empaquetar-vercel.mjs) y solo lo acepta si importa `@nestjs/core`. Por eso NestFactory se usa aquí y no detrás de `crearAplicacion`
  * (lo comprueba test/despliegue-vercel.test.ts).
  */
 async function bootstrap(): Promise<void> {

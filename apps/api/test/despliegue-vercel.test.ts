@@ -33,11 +33,18 @@ describe('Despliegue en Vercel con Services (#55)', () => {
     expect(main).toMatch(IMPORTA_NEST_CORE);
   });
 
-  it('la API es un servicio NestJS que publica dist/main.js y migra en su build', () => {
+  it('la API es un servicio NestJS que migra y publica una salida autosuficiente', () => {
     const api = vercel.services.api;
-    expect(api).toMatchObject({ root: 'apps/api/', framework: 'nestjs', outputDirectory: 'dist' });
+    expect(api).toMatchObject({
+      root: 'apps/api/',
+      framework: 'nestjs',
+      outputDirectory: 'salida-vercel',
+    });
     expect(api?.buildCommand).toContain('--filter=@novit/api');
-    expect(api?.buildCommand).toMatch(/migrate:despliegue$/);
+    expect(api?.buildCommand).toContain('migrate:despliegue');
+    // Vercel publica el outputDirectory tal cual: empaquetar:vercel le agrega node_modules
+    // y el package.json con "type": "module" (apps/api/scripts/empaquetar-vercel.mjs).
+    expect(api?.buildCommand).toMatch(/empaquetar:vercel$/);
     expect(api?.buildCommand).not.toMatch(/seed|semilla/);
   });
 
