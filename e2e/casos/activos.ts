@@ -34,4 +34,9 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-SEG-21',
   // T-14 · Ajustes del acceso (#143): empresa suspendida (RN-ORG-03).
   'CP-ORG-03',
+  // HU-T03 · Mis cursos y catálogo (#63). CP-PRO-16, CP-CUR-11 y CP-CUR-12 están propuestos (#163):
+  // se prueban en pruebas/cursos-trabajador.spec.ts hasta que NOVIT los apruebe y lleguen al .feature.
+  'CP-PRO-07',
+  'CP-PRO-11',
+  'CP-SEG-22',
 ];

@@ -26,3 +26,4 @@ export {
 } from './acceso.js';
 export type { Canal2fa, Identificador } from './acceso.js';
 export * from './usuarios/index.js';
+export * from './matricula/index.js';
