@@ -12,6 +12,13 @@ import type { PrismaClient } from './generado/client.js';
 export const ROL_APP = 'novit_app';
 
 /**
+ * Rol con el que la API inicia sesión en la base (#142, migración `20261214010000_rol_api`): LOGIN,
+ * miembro de `novit_app`, sin BYPASSRLS y sin ser dueño de nada. Su contraseña la asigna cada
+ * ambiente; nunca está en el repositorio. Las migraciones y las semillas no usan este rol.
+ */
+export const ROL_API = 'novit_api';
+
+/**
  * Nivel de aislamiento en la base. La sede del supervisor y «lo propio» del trabajador los filtra
  * la API; en la base ambos son «empresa».
  */

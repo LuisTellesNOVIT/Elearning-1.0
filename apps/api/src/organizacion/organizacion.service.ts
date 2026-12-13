@@ -24,13 +24,6 @@ import type {
   SedeRespuesta,
 } from './organizacion.dto.js';
 
-/** Tabla de cada tipo (lista cerrada: se usa en SQL). */
-const TABLA: Record<TipoEstructura, 'sede' | 'area' | 'puesto'> = {
-  sede: 'sede',
-  area: 'area',
-  puesto: 'puesto',
-};
-
 /** Usuarios que impiden eliminar: todos salvo «inactivo» (RN-ORG-05, decisión #103). */
 const usuariosQueBloquean = {
   estado: { in: [...ESTADOS_QUE_BLOQUEAN_ELIMINAR] },
@@ -338,15 +331,25 @@ export class OrganizacionService {
     nombre: string,
     excepto?: string,
   ): Promise<void> {
-    const filas = await tx.$queryRawUnsafe<{ n: number }[]>(
-      `SELECT count(*)::int AS n FROM "${TABLA[tipo]}"
-       WHERE empresa_id = $1::uuid
-         AND lower(public.sin_tildes(nombre)) = lower(public.sin_tildes($2))
-         AND ($3::uuid IS NULL OR id <> $3::uuid)`,
-      empresaId,
-      nombre,
-      excepto ?? null,
-    );
+    // Una consulta parametrizada por tabla: nunca SQL armado con texto (#142).
+    const id = excepto ?? null;
+    const filas = await {
+      sede: () => tx.$queryRaw<{ n: number }[]>`
+        SELECT count(*)::int AS n FROM sede
+        WHERE empresa_id = ${empresaId}::uuid
+          AND lower(public.sin_tildes(nombre)) = lower(public.sin_tildes(${nombre}))
+          AND (${id}::uuid IS NULL OR id <> ${id}::uuid)`,
+      area: () => tx.$queryRaw<{ n: number }[]>`
+        SELECT count(*)::int AS n FROM area
+        WHERE empresa_id = ${empresaId}::uuid
+          AND lower(public.sin_tildes(nombre)) = lower(public.sin_tildes(${nombre}))
+          AND (${id}::uuid IS NULL OR id <> ${id}::uuid)`,
+      puesto: () => tx.$queryRaw<{ n: number }[]>`
+        SELECT count(*)::int AS n FROM puesto
+        WHERE empresa_id = ${empresaId}::uuid
+          AND lower(public.sin_tildes(nombre)) = lower(public.sin_tildes(${nombre}))
+          AND (${id}::uuid IS NULL OR id <> ${id}::uuid)`,
+    }[tipo]();
     if ((filas[0]?.n ?? 0) > 0) throw conflicto(mensajeNombreDuplicado(tipo));
   }
 

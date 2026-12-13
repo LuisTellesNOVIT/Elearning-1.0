@@ -18,6 +18,16 @@ export function directorioTemporal(prefijo: string): string {
 /** Secreto de los JWT en las pruebas: los tokens se firman igual que en el login real (#59). */
 export const JWT_SECRETO_PRUEBAS = 'secreto-jwt-de-prueba-con-32-caracteres-o-mas';
 
+/**
+ * La API bajo prueba conecta como novit_api (#142): si la prueba le pasa la URL del dueño
+ * (DATABASE_URL_PRUEBAS), se cambia por la de novit_api que publica test/rol-api.global.ts.
+ */
+function urlDeLaApi(url: string | undefined): Record<string, string> {
+  const delApi = process.env.DATABASE_URL_API_PRUEBAS;
+  if (url === undefined) return {};
+  return { DATABASE_URL: delApi && url === process.env.DATABASE_URL_PRUEBAS ? delApi : url };
+}
+
 /** Configuración local aislada: solo lo que se pasa, sin leer el .env de la máquina. */
 export function configuracionDePrueba(extra: Record<string, string> = {}): Configuracion {
   return cargarConfiguracion({
@@ -28,6 +38,7 @@ export function configuracionDePrueba(extra: Record<string, string> = {}): Confi
     JWT_SECRETO: JWT_SECRETO_PRUEBAS,
     TOTP_CLAVE_CIFRADO: 'clave-totp-de-prueba-con-32-caracteres-o-mas',
     ...extra,
+    ...urlDeLaApi(extra.DATABASE_URL),
   });
 }
 
