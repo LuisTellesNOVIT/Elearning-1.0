@@ -108,6 +108,35 @@ const PLANTILLA_WA_DESAPROBADO = {
   canal: 'whatsapp',
 } as const;
 
+/** Catálogo de automatizaciones de la semilla de la etapa 3 (packages/db, datos-etapa-3.ts). */
+const CATALOGO_PRUEBA = [
+  [
+    'automatizacion_matricula_creada',
+    'Tienes un curso nuevo: {{curso}}',
+    'Tu empresa te matriculó en el curso {{curso}}. Empieza aquí: {{enlace}}',
+  ],
+  [
+    'automatizacion_curso_por_vencer',
+    'Tu curso {{curso}} vence pronto',
+    'El plazo para terminar el curso {{curso}} vence el {{fecha_limite}}. Continúa aquí: {{enlace}}',
+  ],
+  [
+    'automatizacion_certificado_por_vencer',
+    'Tu certificado de {{curso}} vence el {{vence_en}}',
+    'Tu certificado de {{curso}} vence el {{vence_en}}. Completa tu recertificación aquí: {{enlace}}',
+  ],
+  [
+    'automatizacion_inactividad',
+    'Te esperamos en la Escuela de Prevención',
+    'Hace {{dias}} días que no avanzas en {{curso}}. Continúa aquí: {{enlace}}',
+  ],
+  [
+    'automatizacion_curso_desaprobado',
+    'Puedes volver a intentar {{curso}}',
+    'No aprobaste la evaluación de {{curso}}. Repasa las lecciones y vuelve a intentarlo: {{enlace}}',
+  ],
+] as const;
+
 /** 10:00 de Lima de hoy (15:00 UTC): de día, para que lo pedido salga en el momento. */
 const reloj = { ahora: () => new Date(Date.now()) };
 
@@ -129,6 +158,27 @@ beforeAll(async () => {
   if (!URL_PRUEBAS) throw new Error('Define DATABASE_URL_PRUEBAS para las pruebas de integración.');
   soltar = await candadoIntegraciones(clienteDuenio(), 'exclusivo');
   bd = clienteDuenio();
+  // En la CI las pruebas de integración corren antes de la semilla: la prueba asegura los mensajes
+  // del catálogo de automatizaciones (los de la semilla de la etapa 3, P-113) sin tocar los que ya
+  // existan.
+  for (const [clave, asunto, texto] of CATALOGO_PRUEBA) {
+    for (const canal of ['correo', 'whatsapp'] as const) {
+      await bd.plantillaMensaje.upsert({
+        where: { clave_canal: { clave, canal } },
+        create: {
+          clave,
+          canal,
+          asunto: canal === 'correo' ? asunto : null,
+          cuerpo:
+            canal === 'correo'
+              ? ['Hola, {{nombre}}.', '', texto].join('\n')
+              : `Hola, {{nombre}}. ${texto}`,
+          activa: canal === 'correo',
+        },
+        update: {},
+      });
+    }
+  }
   plantillaPrevia = await bd.plantillaMensaje.findUniqueOrThrow({
     where: { clave_canal: PLANTILLA_WA_DESAPROBADO },
     select: { activa: true, meta_template: true },
