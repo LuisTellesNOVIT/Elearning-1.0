@@ -32,7 +32,12 @@ import { Notificaciones } from '../notificaciones/notificaciones.service.js';
 import { ErrorApi } from '../comun/error-api.js';
 import { CONFIGURACION, type Configuracion } from '../configuracion/configuracion.js';
 import { BaseDatos } from '../base-datos/base-datos.js';
+import {
+  ALMACEN_ARCHIVOS,
+  type AlmacenArchivos,
+} from '../infraestructura/archivos/almacen-archivos.js';
 import { enmascararCorreo } from '../infraestructura/correo/correo-destino-pruebas.js';
+import { urlLogoEmpresa } from '../organizacion/logo-empresa.js';
 import type { SesionUsuario } from '../seguridad/sesion.js';
 import type {
   CambiarPasswordDto,
@@ -177,6 +182,7 @@ export class AccesoService {
     @Inject(CONFIGURACION) private readonly config: Configuracion,
     @Inject(SECRETOS_ACCESO) private readonly secretos: SecretosAcceso,
     private readonly notificaciones: Notificaciones,
+    @Inject(ALMACEN_ARCHIVOS) private readonly almacen: AlmacenArchivos,
   ) {}
 
   // ── Sesión del token de acceso ─────────────────────────────────────────────
@@ -1136,7 +1142,14 @@ export class AccesoService {
         (clave) => esClavePermiso(clave) && alcanceParaPermiso(sesion.roles, clave) !== null,
       ),
       portal: portalDeRoles(roles),
-      empresa: cuenta.empresa,
+      // El logo se entrega con una URL firmada nueva de 15 minutos, nunca la clave (P-117, #216).
+      empresa:
+        cuenta.empresa === null
+          ? null
+          : {
+              ...cuenta.empresa,
+              logo_url: await urlLogoEmpresa(this.almacen, cuenta.empresa.logo_url, this.logger),
+            },
       debe_cambiar_password: cuenta.debe_cambiar_password,
     };
   }

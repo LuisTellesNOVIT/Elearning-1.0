@@ -451,7 +451,11 @@ export function Activacion({ codigo, origen, token }: PropsActivacion) {
           <LogoAseguradora alto={24} />
           {enlace?.logo_url ? (
             // eslint-disable-next-line @next/next/no-img-element -- URL firmada del almacenamiento (P-117).
-            <img className={estilos.logoEmpresa} src={enlace.logo_url} alt={empresaVisible} />
+            <img
+              className={estilos.logoEmpresa}
+              src={enlace.logo_url}
+              alt={`Logo de ${empresaVisible}`}
+            />
           ) : null}
           {enlace ? (
             <p className={estilos.empresa}>

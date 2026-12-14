@@ -1,7 +1,7 @@
 import { createHash, randomBytes, randomInt } from 'node:crypto';
 import { expect } from '@playwright/test';
 import { api, correosDe, type RespuestaApi } from './datos-acceso.js';
-import { bd, correoUnico, crearAndina } from './datos.js';
+import { type Andina, bd, correoUnico, crearAndina } from './datos.js';
 
 /**
  * Datos de los casos CP de la activación por DNI (HU-T14, #77). Cada escenario crea su propia
@@ -28,9 +28,9 @@ export interface EmpresaActivacion {
   aseguradora: string;
 }
 
-/** Empresa Andina con la póliza SCTR vigente y su enlace /a/{codigo}. */
-export async function crearEmpresaConEnlace(): Promise<EmpresaActivacion> {
-  const andina = await crearAndina();
+/** Empresa Andina (nueva o la del escenario) con la póliza SCTR vigente y su enlace /a/{codigo}. */
+export async function crearEmpresaConEnlace(existente?: Andina): Promise<EmpresaActivacion> {
+  const andina = existente ?? (await crearAndina());
   const empresa = await bd().empresa.findUniqueOrThrow({
     where: { id: andina.empresa },
     select: { aseguradora_id: true },

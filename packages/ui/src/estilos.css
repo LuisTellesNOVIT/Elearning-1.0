@@ -363,8 +363,11 @@ a:hover {
 }
 
 .fs-marca__logo-empresa {
-  max-height: 34px;
+  /* Más pequeño que el de la aseguradora y a su derecha (RN-ORG-07, P-117 #216). */
+  max-height: 26px;
+  max-width: 120px;
   width: auto;
+  object-fit: contain;
 }
 
 .fs-marca__titulo,
@@ -573,7 +576,17 @@ a:hover {
 
   /* Sin el menú lateral a la vista, la barra superior conserva el logo de la aseguradora. */
   .fs-marco__logo-movil {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .fs-marco__logo-empresa-movil {
     display: block;
+    max-height: 18px;
+    max-width: 72px;
+    width: auto;
+    object-fit: contain;
   }
 
   .fs-marco__logo-movil .fs-logo {

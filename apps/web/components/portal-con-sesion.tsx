@@ -37,7 +37,19 @@ export interface Perfil {
   permisos: string[];
   portal: Portal;
   debe_cambiar_password: boolean;
-  empresa: { razon_social: string; nombre_portal: string | null; logo_url: string | null } | null;
+  empresa: {
+    id: string;
+    razon_social: string;
+    nombre_portal: string | null;
+    /** URL firmada de 15 minutos (P-117, #216). */
+    logo_url: string | null;
+  } | null;
+}
+
+/** Acciones del marco que una pantalla puede usar (p. ej. Personalización, HU-A13 #83). */
+export interface AccionesPortal {
+  /** Actualiza la marca de la empresa en la cabecera sin recargar la página. */
+  actualizarEmpresa: (empresa: NonNullable<Perfil['empresa']>) => void;
 }
 
 const NOMBRE_ROL: Record<string, string> = {
@@ -63,7 +75,7 @@ export function PortalConSesion({
 }: {
   portal: Portal;
   titulo: string;
-  children: (perfil: Perfil) => ReactNode;
+  children: (perfil: Perfil, acciones: AccionesPortal) => ReactNode;
 }) {
   const router = useRouter();
   const ruta = usePathname();
@@ -220,7 +232,13 @@ export function PortalConSesion({
           avance se sincroniza cuando vuelva la señal.
         </p>
       ) : null}
-      <ContextoConexion.Provider value={conexion}>{children(perfil)}</ContextoConexion.Provider>
+      <ContextoConexion.Provider value={conexion}>
+        {children(perfil, {
+          actualizarEmpresa: (empresa) => {
+            setPerfil((actual) => (actual === null ? actual : { ...actual, empresa }));
+          },
+        })}
+      </ContextoConexion.Provider>
     </MarcoPortal>
   );
 }

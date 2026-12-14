@@ -71,7 +71,7 @@ export function MarcaPortal({
             className="fs-marca__logo-empresa"
             src={logoEmpresa}
             alt={`Logo de ${nombreVisibleEmpresa(empresa)}`}
-            height={34}
+            height={26}
           />
         ) : null}
       </div>

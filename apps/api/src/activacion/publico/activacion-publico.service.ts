@@ -40,10 +40,9 @@ import { CONFIGURACION, type Configuracion } from '../../configuracion/configura
 import {
   ALMACEN_ARCHIVOS,
   type AlmacenArchivos,
-  validarClave,
-  VIGENCIA_URL_SEGUNDOS,
 } from '../../infraestructura/archivos/almacen-archivos.js';
 import { Notificaciones } from '../../notificaciones/notificaciones.service.js';
+import { urlLogoEmpresa } from '../../organizacion/logo-empresa.js';
 import type {
   BusquedaRespuesta,
   CorreoRespuesta,
@@ -241,28 +240,12 @@ export class ActivacionPublicoService {
       codigo: fila.codigo,
       empresa: fila.empresa,
       nombre_portal: fila.nombre_portal,
-      logo_url: await this.urlLogo(fila.logo_url),
+      logo_url: await urlLogoEmpresa(this.archivos, fila.logo_url, this.logger),
       poliza_numero: fila.poliza_numero ?? '',
       vigencia_hasta: fila.vigencia_hasta?.toISOString().slice(0, 10) ?? '',
       canal_origen: canalDeOrigen(o),
       sedes,
     };
-  }
-
-  /**
-   * RN-ORG-07 (P-117 #216): empresa.logo_url guarda la clave del archivo en el almacenamiento
-   * privado. Como urlLogoEmpresa de HU-A13 (#83): un valor que no es una clave no se entrega, y si
-   * el almacenamiento falla la pantalla sigue con el logo de la aseguradora.
-   */
-  private async urlLogo(clave: string | null): Promise<string | null> {
-    if (clave === null || clave === '' || clave.startsWith('/') || clave.includes(':')) return null;
-    try {
-      validarClave(clave);
-      return await this.archivos.urlFirmada(clave, VIGENCIA_URL_SEGUNDOS);
-    } catch (e) {
-      this.logger.warn(`No se pudo firmar el logo de la empresa: ${String(e)}`);
-      return null;
-    }
   }
 
   // ── Búsqueda (RN-ACT-03) ────────────────────────────────────────────────────
