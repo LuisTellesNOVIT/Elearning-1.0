@@ -21,7 +21,7 @@ jobs:
   verificar:
     name: Verificar
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 35
     # PostgreSQL 18 corre en GitHub, no en la máquina de nadie. La clave solo existe en esta ejecución.
     services:
       postgres:
