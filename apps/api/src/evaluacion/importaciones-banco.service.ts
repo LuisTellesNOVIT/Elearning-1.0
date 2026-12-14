@@ -36,7 +36,11 @@ import { generarExcelErrores, leerPlantillaBanco, TIPO_XLSX } from './plantilla-
 /** Tema de la cola que valida las filas (RN-BAN-10, JOB). Su consumidor de Vercel: consumidores-vercel.ts. */
 export const TEMA_IMPORTACION_BANCO = 'banco-importacion';
 
-/** Entregas del trabajo; igual que `entregasMaximas` de su consumidor en Vercel. */
+/**
+ * Entrega en la que un error deja el trabajo «fallida» y se confirma. No pasa del `maxDeliveries`
+ * de su perfil en Vercel (consumidores-vercel.ts, T-36 #266): las entregas que sobren solo llegan
+ * si esta se cortó antes de terminar. La cola en memoria hace 3 entregas.
+ */
 export const ENTREGAS_IMPORTACION_BANCO = 3;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

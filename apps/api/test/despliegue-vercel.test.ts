@@ -1,12 +1,21 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { PREFIJO_API } from '../src/aplicacion.js';
 import {
   CONSUMIDORES_VERCEL,
+  LIMITE_DISPARADORES_COLA_POR_FUNCION,
+  LIMITE_FUNCIONES_VERCEL,
+  PERFILES,
+  PERFILES_COLAS,
   PROGRAMACIONES_VERCEL,
+  patronDelPerfil,
   salidaConsumidor,
   servicioConsumidor,
+  temaFisico,
+  temasDelPerfil,
 } from '../src/infraestructura/colas/consumidores-vercel.js';
 
 const RAIZ = resolve(import.meta.dirname, '../../..');
@@ -85,47 +94,84 @@ describe('Despliegue en Vercel con Services (#55)', () => {
   });
 });
 
-describe('Vercel Queues: cada tema tiene su consumidor (#141, RN-USR-05, RN-USR-07)', () => {
-  const consumidores = Object.entries(vercel.services).filter(([nombre]) =>
-    nombre.startsWith('cola-'),
+describe('Vercel Queues: cada tema tiene su consumidor (#141, T-36 #266, RN-USR-05, RN-USR-07)', () => {
+  const consumidores = Object.entries(vercel.services).filter(
+    ([, servicio]) => servicio.functions !== undefined,
   );
 
-  it('hay un servicio consumidor por tema de CONSUMIDORES_VERCEL, y ninguno más', () => {
+  it('hay un servicio de colas por perfil, y ninguno más (web, api y 3 de colas)', () => {
     expect(consumidores.map(([nombre]) => nombre).sort()).toEqual(
-      CONSUMIDORES_VERCEL.map((c) => servicioConsumidor(c.tema)).sort(),
+      PERFILES.map(servicioConsumidor).sort(),
+    );
+    expect(Object.keys(vercel.services).sort()).toEqual(
+      ['api', 'web', 'cola-r60', 'cola-r120', 'cola-r300'].sort(),
     );
   });
 
-  it.each(CONSUMIDORES_VERCEL)(
-    'el tema «$tema» se entrega a su servicio con un único disparador queue/v2beta',
-    ({ tema, reintentarTrasSegundos, entregasMaximas }) => {
-      const servicio = vercel.services[servicioConsumidor(tema)];
+  it.each(PERFILES)(
+    'la función de «cola-%s» tiene un solo disparador queue/v2beta, comodín, con su perfil',
+    (perfil) => {
+      const servicio = vercel.services[servicioConsumidor(perfil)];
       expect(servicio).toMatchObject({
         root: 'apps/api/',
         framework: 'nestjs',
-        outputDirectory: salidaConsumidor(tema),
+        outputDirectory: salidaConsumidor(perfil),
       });
-      // Vercel admite un solo disparador queue/v2beta por función, y el servicio tiene una sola
-      // función: el index.js de su outputDirectory. El patrón la cubre sea cual sea la ruta con
-      // que el builder la nombre (index.js o salida-colas/<tema>/index.js).
+      // Una sola función: el index.js de su outputDirectory. Vercel admite un solo disparador
+      // queue/v2beta por función; el comodín cubre todos los temas del perfil.
       expect(servicio?.functions).toEqual({
         '**/index.js': {
           experimentalTriggers: [
             {
               type: 'queue/v2beta',
-              topic: tema,
-              retryAfterSeconds: reintentarTrasSegundos,
-              maxDeliveries: entregasMaximas,
+              topic: patronDelPerfil(perfil),
+              retryAfterSeconds: PERFILES_COLAS[perfil].reintentarTrasSegundos,
+              maxDeliveries: PERFILES_COLAS[perfil].entregasMaximas,
             },
           ],
         },
       });
+      expect(temasDelPerfil(perfil).length).toBeGreaterThan(0);
       // Arma las salidas (la de la API y las de los consumidores) solo si faltan, sin migrar.
       expect(servicio?.buildCommand).toMatch(/empaquetar:vercel --si-falta$/);
       expect(servicio?.buildCommand).toContain('--filter=@novit/api');
       expect(servicio?.buildCommand).not.toMatch(/migrate|seed|semilla/);
     },
   );
+
+  it('T-36 (#266): los perfiles acordados (60 s y 5, 120 s y 3, 300 s y 5) y sus temas', () => {
+    expect(PERFILES_COLAS).toEqual({
+      r60: { reintentarTrasSegundos: 60, entregasMaximas: 5 },
+      r120: { reintentarTrasSegundos: 120, entregasMaximas: 3 },
+      r300: { reintentarTrasSegundos: 300, entregasMaximas: 5 },
+    });
+    const temas = (perfil: (typeof PERFILES)[number]) => temasDelPerfil(perfil).map((c) => c.tema);
+    expect(temas('r60')).toEqual([
+      'notificaciones-envio',
+      'banco-importacion',
+      'calificaciones-exportacion',
+    ]);
+    expect(temas('r120')).toEqual([
+      'usuarios-importacion',
+      'cursos-scorm',
+      'evaluacion-cierre',
+      'certificados-pdf',
+      'reportes-avance',
+    ]);
+    expect(temas('r300')).toEqual([
+      'auditoria-depuracion',
+      'cursos-transcodificacion',
+      'certificados-vencimientos',
+    ]);
+  });
+
+  it('cada tema cae en el comodín de su perfil y en ningún otro', () => {
+    for (const { tema, perfil } of CONSUMIDORES_VERCEL) {
+      const fisico = temaFisico(tema);
+      const calzan = PERFILES.filter((p) => fisico.startsWith(patronDelPerfil(p).slice(0, -1)));
+      expect(calzan, fisico).toEqual([perfil]);
+    }
+  });
 
   it('los consumidores no tienen ruta pública: ninguna reescritura ni enlace apunta a ellos', () => {
     const nombres = new Set(consumidores.map(([nombre]) => nombre));
@@ -137,6 +183,7 @@ describe('Vercel Queues: cada tema tiene su consumidor (#141, RN-USR-05, RN-USR-
 
   it('la API no lleva disparadores: uno en su función la volvería privada', () => {
     expect(vercel.services.api?.functions).toBeUndefined();
+    expect(vercel.services.web?.functions).toBeUndefined();
   });
 
   it('RN-SEG-12 (decisión #102): la depuración de la auditoría se programa a las 03:00 de Lima', () => {
@@ -144,17 +191,116 @@ describe('Vercel Queues: cada tema tiene su consumidor (#141, RN-USR-05, RN-USR-
       Object.fromEntries(
         PROGRAMACIONES_VERCEL.map((p) => [
           p.nombre,
-          { schedule: p.cron, timezone: p.zonaHoraria, topic: p.tema },
+          { schedule: p.cron, timezone: p.zonaHoraria, topic: temaFisico(p.tema) },
         ]),
       ),
     );
     expect(vercel.schedules?.['auditoria-depuracion']).toEqual({
       schedule: '0 3 * * *',
       timezone: 'America/Lima',
-      topic: 'auditoria-depuracion',
+      topic: 'r300-auditoria-depuracion',
     });
     for (const p of PROGRAMACIONES_VERCEL) {
       expect(CONSUMIDORES_VERCEL.map((c) => c.tema)).toContain(p.tema);
     }
+  });
+});
+
+describe('T-36 (#266): funciones por despliegue en el plan Hobby de Vercel', () => {
+  const script = resolve(RAIZ, 'scripts/verificar-funciones-vercel.mjs');
+  const verificar = (archivo?: string) =>
+    spawnSync(process.execPath, archivo ? [script, archivo] : [script], { encoding: 'utf8' });
+
+  it('vercel.json declara 12 funciones o menos (web, api y 3 de colas)', () => {
+    const r = verificar();
+    expect(r.status, r.stderr).toBe(0);
+    expect(r.stdout).toContain(`5 de ${LIMITE_FUNCIONES_VERCEL} funciones como máximo`);
+  });
+
+  it('el script usa los mismos límites que consumidores-vercel.ts', () => {
+    const texto = readFileSync(script, 'utf8');
+    expect(texto).toContain(`export const LIMITE_FUNCIONES_VERCEL = ${LIMITE_FUNCIONES_VERCEL};`);
+    expect(texto).toContain(
+      `export const LIMITE_DISPARADORES_COLA_POR_FUNCION = ${LIMITE_DISPARADORES_COLA_POR_FUNCION};`,
+    );
+  });
+
+  it('falla con dos disparadores queue/v2beta en una función, como la vista previa de #270', () => {
+    const carpeta = mkdtempSync(join(tmpdir(), 'funciones-vercel-'));
+    const archivo = join(carpeta, 'vercel.json');
+    const disparadores = ['banco-importacion', 'cursos-scorm'].map((topic) => ({
+      type: 'queue/v2beta',
+      topic,
+    }));
+    writeFileSync(
+      archivo,
+      JSON.stringify({
+        services: {
+          colas: {
+            root: 'apps/api/',
+            functions: { '**/index.js': { experimentalTriggers: disparadores } },
+          },
+        },
+      }),
+    );
+    const r = verificar(archivo);
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('tiene 2 disparadores queue/v2beta');
+    expect(r.stderr).toContain(`admite ${LIMITE_DISPARADORES_COLA_POR_FUNCION} por función`);
+  });
+
+  it('falla con 11 disparadores en una función (límite del esquema)', () => {
+    const carpeta = mkdtempSync(join(tmpdir(), 'funciones-vercel-'));
+    const archivo = join(carpeta, 'vercel.json');
+    const disparadores = Array.from({ length: 11 }, () => ({ type: 'schedule/v1beta' }));
+    writeFileSync(
+      archivo,
+      JSON.stringify({
+        services: {
+          tareas: {
+            root: 'apps/api/',
+            functions: { '**/index.js': { experimentalTriggers: disparadores } },
+          },
+        },
+      }),
+    );
+    const r = verificar(archivo);
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('tiene 11 disparadores; Vercel admite 10 por función');
+  });
+
+  it('falla con 13 funciones, como la configuración de #241', () => {
+    const carpeta = mkdtempSync(join(tmpdir(), 'funciones-vercel-'));
+    const archivo = join(carpeta, 'vercel.json');
+    const servicios = Object.fromEntries(
+      Array.from({ length: 13 }, (_, i) => [`servicio-${i}`, { root: 'apps/api/' }]),
+    );
+    writeFileSync(archivo, JSON.stringify({ services: servicios }));
+    const r = verificar(archivo);
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('declara 13 funciones');
+    expect(r.stderr).toContain(`admite ${LIMITE_FUNCIONES_VERCEL} por despliegue`);
+  });
+
+  it('un disparador comodín no suma funciones; varios patrones sí', () => {
+    const carpeta = mkdtempSync(join(tmpdir(), 'funciones-vercel-'));
+    const archivo = join(carpeta, 'vercel.json');
+    const servicios: Record<string, Servicio> = {
+      colas: {
+        root: 'apps/api/',
+        functions: {
+          '**/index.js': { experimentalTriggers: [{ type: 'queue/v2beta', topic: 'r60-*' }] },
+        },
+      },
+    };
+    for (let i = 0; i < 10; i++) servicios[`s${i}`] = { root: 'apps/api/' };
+    servicios.varias = { root: 'apps/api/', functions: { 'a.js': {}, 'b.js': {} } };
+    writeFileSync(archivo, JSON.stringify({ services: servicios }));
+    const r = verificar(archivo);
+    expect(r.status, r.stderr).toBe(1); // 1 + 10 + 2 = 13
+    expect(r.stderr).toContain('declara 13 funciones');
+    servicios.varias = { root: 'apps/api/' };
+    writeFileSync(archivo, JSON.stringify({ services: servicios }));
+    expect(verificar(archivo).status).toBe(0); // 1 + 10 + 1 = 12
   });
 });
