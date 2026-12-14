@@ -52,7 +52,11 @@ import { generarExcelCalificaciones, TIPO_XLSX } from './excel-calificaciones.js
 /** Tema de la cola que genera el archivo (RN-CER-08, RN-CER-09; JOB). */
 export const TEMA_EXPORTACION_CALIFICACIONES = 'calificaciones-exportacion';
 
-/** Entregas del trabajo; igual que `entregasMaximas` de su consumidor en Vercel. */
+/**
+ * Entrega en la que un error deja el trabajo «fallida» y se confirma. No pasa del `maxDeliveries`
+ * de su perfil en Vercel (consumidores-vercel.ts, T-36 #266): las entregas que sobren solo llegan
+ * si esta se cortó antes de terminar. La cola en memoria hace 3 entregas.
+ */
 export const ENTREGAS_EXPORTACION = 3;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

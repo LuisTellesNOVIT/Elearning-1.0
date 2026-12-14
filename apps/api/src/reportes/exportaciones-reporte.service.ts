@@ -38,7 +38,10 @@ import { ReporteAvanceService } from './reporte-avance.service.js';
  */
 export const TEMA_REPORTES = 'reportes-avance';
 
-/** Entregas de cada trabajo; igual que `entregasMaximas` de su consumidor en Vercel. */
+/**
+ * Entrega en la que un error deja el trabajo «fallida» y se confirma. No pasa del `maxDeliveries`
+ * de su perfil en Vercel (consumidores-vercel.ts, T-36 #266). La cola en memoria hace 3 entregas.
+ */
 export const ENTREGAS_REPORTES = 3;
 
 export type TipoExportacionReporte = 'reporte_avance_pdf' | 'reporte_avance_xlsx';

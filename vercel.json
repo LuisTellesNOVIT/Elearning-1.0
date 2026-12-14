@@ -20,17 +20,17 @@
       "buildCommand": "pnpm --workspace-root exec turbo run build --filter=@novit/api --filter=@novit/db && pnpm --filter @novit/db run migrate:despliegue && pnpm --filter @novit/api run empaquetar:vercel",
       "outputDirectory": "salida-vercel"
     },
-    "cola-notificaciones-envio": {
+    "cola-r60": {
       "root": "apps/api/",
       "framework": "nestjs",
       "buildCommand": "pnpm --workspace-root exec turbo run build --filter=@novit/api --filter=@novit/db && pnpm --filter @novit/api run empaquetar:vercel --si-falta",
-      "outputDirectory": "salida-colas/notificaciones-envio",
+      "outputDirectory": "salida-colas/r60",
       "functions": {
         "**/index.js": {
           "experimentalTriggers": [
             {
               "type": "queue/v2beta",
-              "topic": "notificaciones-envio",
+              "topic": "r60-*",
               "retryAfterSeconds": 60,
               "maxDeliveries": 5
             }
@@ -38,17 +38,17 @@
         }
       }
     },
-    "cola-usuarios-importacion": {
+    "cola-r120": {
       "root": "apps/api/",
       "framework": "nestjs",
       "buildCommand": "pnpm --workspace-root exec turbo run build --filter=@novit/api --filter=@novit/db && pnpm --filter @novit/api run empaquetar:vercel --si-falta",
-      "outputDirectory": "salida-colas/usuarios-importacion",
+      "outputDirectory": "salida-colas/r120",
       "functions": {
         "**/index.js": {
           "experimentalTriggers": [
             {
               "type": "queue/v2beta",
-              "topic": "usuarios-importacion",
+              "topic": "r120-*",
               "retryAfterSeconds": 120,
               "maxDeliveries": 3
             }
@@ -56,163 +56,19 @@
         }
       }
     },
-    "cola-auditoria-depuracion": {
+    "cola-r300": {
       "root": "apps/api/",
       "framework": "nestjs",
       "buildCommand": "pnpm --workspace-root exec turbo run build --filter=@novit/api --filter=@novit/db && pnpm --filter @novit/api run empaquetar:vercel --si-falta",
-      "outputDirectory": "salida-colas/auditoria-depuracion",
+      "outputDirectory": "salida-colas/r300",
       "functions": {
         "**/index.js": {
           "experimentalTriggers": [
             {
               "type": "queue/v2beta",
-              "topic": "auditoria-depuracion",
+              "topic": "r300-*",
               "retryAfterSeconds": 300,
               "maxDeliveries": 5
-            }
-          ]
-        }
-      }
-    },
-    "cola-banco-importacion": {
-      "root": "apps/api/",
-      "framework": "nestjs",
-      "buildCommand": "pnpm --workspace-root exec turbo run build --filter=@novit/api --filter=@novit/db && pnpm --filter @novit/api run empaquetar:vercel --si-falta",
-      "outputDirectory": "salida-colas/banco-importacion",
-      "functions": {
-        "**/index.js": {
-          "experimentalTriggers": [
-            {
-              "type": "queue/v2beta",
-              "topic": "banco-importacion",
-              "retryAfterSeconds": 60,
-              "maxDeliveries": 3
-            }
-          ]
-        }
-      }
-    },
-    "cola-cursos-scorm": {
-      "root": "apps/api/",
-      "framework": "nestjs",
-      "buildCommand": "pnpm --workspace-root exec turbo run build --filter=@novit/api --filter=@novit/db && pnpm --filter @novit/api run empaquetar:vercel --si-falta",
-      "outputDirectory": "salida-colas/cursos-scorm",
-      "functions": {
-        "**/index.js": {
-          "experimentalTriggers": [
-            {
-              "type": "queue/v2beta",
-              "topic": "cursos-scorm",
-              "retryAfterSeconds": 120,
-              "maxDeliveries": 3
-            }
-          ]
-        }
-      }
-    },
-    "cola-cursos-transcodificacion": {
-      "root": "apps/api/",
-      "framework": "nestjs",
-      "buildCommand": "pnpm --workspace-root exec turbo run build --filter=@novit/api --filter=@novit/db && pnpm --filter @novit/api run empaquetar:vercel --si-falta",
-      "outputDirectory": "salida-colas/cursos-transcodificacion",
-      "functions": {
-        "**/index.js": {
-          "experimentalTriggers": [
-            {
-              "type": "queue/v2beta",
-              "topic": "cursos-transcodificacion",
-              "retryAfterSeconds": 300,
-              "maxDeliveries": 3
-            }
-          ]
-        }
-      }
-    },
-    "cola-evaluacion-cierre": {
-      "root": "apps/api/",
-      "framework": "nestjs",
-      "buildCommand": "pnpm --workspace-root exec turbo run build --filter=@novit/api --filter=@novit/db && pnpm --filter @novit/api run empaquetar:vercel --si-falta",
-      "outputDirectory": "salida-colas/evaluacion-cierre",
-      "functions": {
-        "**/index.js": {
-          "experimentalTriggers": [
-            {
-              "type": "queue/v2beta",
-              "topic": "evaluacion-cierre",
-              "retryAfterSeconds": 120,
-              "maxDeliveries": 3
-            }
-          ]
-        }
-      }
-    },
-    "cola-calificaciones-exportacion": {
-      "root": "apps/api/",
-      "framework": "nestjs",
-      "buildCommand": "pnpm --workspace-root exec turbo run build --filter=@novit/api --filter=@novit/db && pnpm --filter @novit/api run empaquetar:vercel --si-falta",
-      "outputDirectory": "salida-colas/calificaciones-exportacion",
-      "functions": {
-        "**/index.js": {
-          "experimentalTriggers": [
-            {
-              "type": "queue/v2beta",
-              "topic": "calificaciones-exportacion",
-              "retryAfterSeconds": 60,
-              "maxDeliveries": 3
-            }
-          ]
-        }
-      }
-    },
-    "cola-certificados-pdf": {
-      "root": "apps/api/",
-      "framework": "nestjs",
-      "buildCommand": "pnpm --workspace-root exec turbo run build --filter=@novit/api --filter=@novit/db && pnpm --filter @novit/api run empaquetar:vercel --si-falta",
-      "outputDirectory": "salida-colas/certificados-pdf",
-      "functions": {
-        "**/index.js": {
-          "experimentalTriggers": [
-            {
-              "type": "queue/v2beta",
-              "topic": "certificados-pdf",
-              "retryAfterSeconds": 120,
-              "maxDeliveries": 3
-            }
-          ]
-        }
-      }
-    },
-    "cola-certificados-vencimientos": {
-      "root": "apps/api/",
-      "framework": "nestjs",
-      "buildCommand": "pnpm --workspace-root exec turbo run build --filter=@novit/api --filter=@novit/db && pnpm --filter @novit/api run empaquetar:vercel --si-falta",
-      "outputDirectory": "salida-colas/certificados-vencimientos",
-      "functions": {
-        "**/index.js": {
-          "experimentalTriggers": [
-            {
-              "type": "queue/v2beta",
-              "topic": "certificados-vencimientos",
-              "retryAfterSeconds": 300,
-              "maxDeliveries": 3
-            }
-          ]
-        }
-      }
-    },
-    "cola-reportes-avance": {
-      "root": "apps/api/",
-      "framework": "nestjs",
-      "buildCommand": "pnpm --workspace-root exec turbo run build --filter=@novit/api --filter=@novit/db && pnpm --filter @novit/api run empaquetar:vercel --si-falta",
-      "outputDirectory": "salida-colas/reportes-avance",
-      "functions": {
-        "**/index.js": {
-          "experimentalTriggers": [
-            {
-              "type": "queue/v2beta",
-              "topic": "reportes-avance",
-              "retryAfterSeconds": 120,
-              "maxDeliveries": 3
             }
           ]
         }
@@ -223,22 +79,22 @@
     "auditoria-depuracion": {
       "schedule": "0 3 * * *",
       "timezone": "America/Lima",
-      "topic": "auditoria-depuracion"
+      "topic": "r300-auditoria-depuracion"
     },
     "evaluacion-cierre": {
       "schedule": "*/15 * * * *",
       "timezone": "America/Lima",
-      "topic": "evaluacion-cierre"
+      "topic": "r120-evaluacion-cierre"
     },
     "certificados-vencimientos": {
       "schedule": "5 0 * * *",
       "timezone": "America/Lima",
-      "topic": "certificados-vencimientos"
+      "topic": "r300-certificados-vencimientos"
     },
     "reportes-programados": {
       "schedule": "0 8 * * *",
       "timezone": "America/Lima",
-      "topic": "reportes-avance"
+      "topic": "r120-reportes-avance"
     }
   },
   "rewrites": [

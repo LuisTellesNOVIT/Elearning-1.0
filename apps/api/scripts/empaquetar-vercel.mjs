@@ -1,4 +1,4 @@
-// Arma la salida de la API para Vercel (#55) y la de cada consumidor de Vercel Queues (#141).
+// Arma la salida de la API para Vercel (#55) y la del consumidor de Vercel Queues (#141, #266).
 //
 // El preset NestJS de Vercel, con un buildCommand propio, publica el contenido del
 // outputDirectory tal cual como raíz de la función (/var/task): sin node_modules y sin el
@@ -10,11 +10,11 @@
 //   2. Traza con @vercel/nft los archivos que dist/main.js usa al ejecutarse.
 //   3. Copia solo esos archivos a `salida-vercel/`, más los estáticos de Swagger UI y un
 //      package.json con "type": "module".
-//   4. Hace lo mismo para cada tema de CONSUMIDORES_VERCEL, con un index.js que exporta su
-//      consumidor, en `salida-colas/<tema>/` (outputDirectory del servicio `cola-<tema>`).
+//   4. Hace lo mismo para el consumidor de cada perfil de PERFILES_COLAS, con un index.js que lo
+//      exporta, en `salida-colas/<perfil>/` (outputDirectory del servicio `cola-<perfil>`, #266).
 //
-// Con `--si-falta` no hace nada si todas las salidas ya existen: lo usan los servicios
-// consumidores, que Vercel construye uno tras otro en la misma copia del repositorio que la API.
+// Con `--si-falta` no hace nada si todas las salidas ya existen: lo usan los servicios de colas,
+// que Vercel construye en la misma copia del repositorio que la API.
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { cp, lstat, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
@@ -27,14 +27,14 @@ const raiz = path.resolve(api, '../..');
 const salida = path.join(api, 'salida-vercel');
 const temporal = path.join(api, '.despliegue-vercel');
 
-const { CONSUMIDORES_VERCEL: consumidores, salidaConsumidor } = await import(
+const { PERFILES: perfiles, salidaConsumidor } = await import(
   pathToFileURL(path.join(api, 'dist/infraestructura/colas/consumidores-vercel.js')).href
 );
 
 if (process.argv.includes('--si-falta')) {
   const salidas = [
     path.join(salida, 'main.js'),
-    ...consumidores.map(({ tema }) => path.join(api, salidaConsumidor(tema), 'index.js')),
+    ...perfiles.map((perfil) => path.join(api, salidaConsumidor(perfil), 'index.js')),
   ];
   if (salidas.every((archivo) => existsSync(archivo))) {
     console.log('[empaquetar-vercel] Las salidas ya existen: no se vuelven a armar.');
@@ -113,26 +113,28 @@ await cp(
 );
 console.log(`[empaquetar-vercel] ${archivosApi.length} archivos en ${path.relative(raiz, salida)}`);
 
-// 2. Un consumidor de Vercel Queues por tema (servicios «cola-<tema>», #141). Vercel toma el
-//    index.js de la raíz de su outputDirectory y solo lo acepta si importa @nestjs/core; main.js no
-//    debe estar, porque el builder lo preferiría a index.js.
-for (const { tema } of consumidores) {
+// 2. Un consumidor de Vercel Queues por perfil de reintento (servicios «cola-<perfil>», #141, T-36
+//    #266). Vercel toma el index.js de la raíz de su outputDirectory y solo lo acepta si importa
+//    @nestjs/core; main.js no debe estar, porque el builder lo preferiría a index.js. El tema físico
+//    de cada mensaje llega en metadata.topicName.
+await rm(path.join(api, 'salida-colas'), { recursive: true, force: true });
+for (const perfil of perfiles) {
   const entrada = 'dist/index.js';
   await writeFile(
     path.join(temporal, entrada),
     [
-      '// Generado por scripts/empaquetar-vercel.mjs: consumidor de Vercel Queues (#141).',
+      '// Generado por scripts/empaquetar-vercel.mjs: consumidor de Vercel Queues (#141, #266).',
       "import '@nestjs/core';",
       "import { crearConsumidorVercel } from './consumidor-colas.js';",
       '',
-      `export default crearConsumidorVercel(${JSON.stringify(tema)});`,
+      `export default crearConsumidorVercel(${JSON.stringify(perfil)});`,
       '',
     ].join('\n'),
   );
-  const destinoConsumidor = path.join(api, salidaConsumidor(tema));
+  const destinoConsumidor = path.join(api, salidaConsumidor(perfil));
   const archivos = await empaquetar(entrada, destinoConsumidor);
   if (!archivos.includes('index.js') || archivos.includes('main.js')) {
-    throw new Error(`La salida del consumidor «${tema}» debe tener index.js y no main.js.`);
+    throw new Error(`La salida del consumidor «${perfil}» debe tener index.js y no main.js.`);
   }
   console.log(
     `[empaquetar-vercel] ${archivos.length} archivos en ${path.relative(raiz, destinoConsumidor)}`,
