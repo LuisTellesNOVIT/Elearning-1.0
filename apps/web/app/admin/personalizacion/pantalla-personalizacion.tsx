@@ -223,6 +223,8 @@ function ContenidoPersonalizacion({
               <div className={estilos.logoFila}>
                 <div className={estilos.logoMarco}>
                   {logoVista ? (
+                    // URL firmada de 15 minutos o blob local: next/image no puede optimizarla.
+                    // eslint-disable-next-line @next/next/no-img-element -- ver comentario anterior
                     <img src={logoVista} alt={`Logo de ${empresa.razon_social}`} />
                   ) : (
                     <span>Sin logo</span>
