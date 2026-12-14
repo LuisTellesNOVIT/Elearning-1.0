@@ -159,6 +159,7 @@ describe('Vercel Queues: cada tema tiene su consumidor (#141, T-36 #266, RN-USR-
       'reportes-avance',
       // HU-A11 (#82): una cola nueva es una línea en CONSUMIDORES_VERCEL, sin tocar vercel.json.
       'encuestas',
+      'emifast-lotes',
     ]);
     expect(temas('r300')).toEqual([
       'auditoria-depuracion',
@@ -166,6 +167,7 @@ describe('Vercel Queues: cada tema tiene su consumidor (#141, T-36 #266, RN-USR-
       'certificados-vencimientos',
       // HU-A08 (#81): evaluación diaria y eventos de las automatizaciones.
       'automatizaciones',
+      'emifast-sincronizacion',
     ]);
   });
 
