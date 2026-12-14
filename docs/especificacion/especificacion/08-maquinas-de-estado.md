@@ -2,7 +2,7 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
-17 entidades. Cualquier transición no listada se rechaza con 409 TRANSICION_INVALIDA.
+18 entidades. Cualquier transición no listada se rechaza con 409 TRANSICION_INVALIDA.
 
 
 ## Curso · `curso.estado`
@@ -172,6 +172,24 @@ stateDiagram-v2
 | `enviado` | `vencido` | 15 días |
 | `abierto` | `vencido` | 15 días |
 | `programado` | `vencido` | pasan los días de vigencia sin que salga, por no tener canal (P-114, #213) |
+
+## Empresa · `empresa.estado`
+
+Suspensión y reactivación de una empresa desde la consola de clientes (RN-ORG-03, P-136 #257). Solo el superadmin, con POST /empresas/{id}/suspender y { "accion", "motivo" }; el motivo es obligatorio al suspender (5 a 300 caracteres) y queda en registro_auditoria. Suspender una ya suspendida o reactivar una activa responde 409 TRANSICION_INVALIDA. baja no se alcanza desde la consola en esta versión.
+
+Estados: `activa` (inicial), `suspendida` (alerta)
+
+```mermaid
+stateDiagram-v2
+    [*] --> activa
+    activa --> suspendida : el superadmin la suspende con motivo (accion = suspender, P-136 #257)
+    suspendida --> activa : el superadmin la reactiva (accion = reactivar, P-136 #257); sus usuarios vuelven a ingresar (RN-ORG-03)
+```
+
+| De | A | Cuándo |
+| --- | --- | --- |
+| `activa` | `suspendida` | el superadmin la suspende con motivo (accion = suspender, P-136 #257) |
+| `suspendida` | `activa` | el superadmin la reactiva (accion = reactivar, P-136 #257); sus usuarios vuelven a ingresar (RN-ORG-03) |
 
 ## Comunidad · `comunidad.estado`
 

@@ -133,3 +133,33 @@ Característica: Organización y empresas
     Entonces El supervisor y el trabajador reciben 403 SIN_PERMISO
     Y María recibe 404 NO_ENCONTRADO
     Y El cambio del admin de FeSeguros se guarda y queda en la auditoría
+
+  @CP-ORG-15 @crítica
+  Escenario: Cada aseguradora ve solo sus clientes
+    Dado FeSeguros con Empresa Andina y otra aseguradora con una empresa
+    Cuando Un admin de FeSeguros abre Clientes y pide el detalle de la empresa de la otra aseguradora por su id
+    Y Un admin_empresa de Andina pide GET /v1/empresas
+    Entonces El admin de FeSeguros ve solo Andina y la otra empresa responde 404 NO_ENCONTRADO
+    Y El admin_empresa recibe 403 SIN_PERMISO
+    Y El superadmin ve las dos empresas
+
+  @CP-ORG-16 @alta
+  Escenario: Indicadores de uso y cumplimiento de la consola
+    Dado Empresa Andina con 48 usuarios activos, de los cuales 30 ingresaron en los últimos 30 días
+    Cuando El superadmin abre Clientes
+    Y Filtra por origen emifast y busca «andina» sin tilde ni mayúsculas
+    Entonces La fila de Andina muestra 48 usuarios activos, 63 % de ingreso en 30 días y el mismo % de cumplimiento que GET /v1/tablero
+    Y No aparecen planes, pagos, almacenamiento ni «Entrar como soporte»
+    Y El filtro y la búsqueda traen solo las empresas que corresponden
+
+  @CP-ORG-17 @alta
+  Escenario: Suspender con motivo y reactivar
+    Dado Empresa Andina activa
+    Cuando El superadmin la suspende sin motivo
+    Y La suspende con el motivo «Solicitud del cliente»
+    Y Intenta suspenderla otra vez
+    Y La reactiva
+    Entonces Sin motivo responde 422 y la empresa sigue activa
+    Y Con motivo queda suspendida y la auditoría guarda el motivo y quién lo hizo
+    Y Suspenderla otra vez responde 409 TRANSICION_INVALIDA
+    Y Al reactivarla sus usuarios vuelven a ingresar

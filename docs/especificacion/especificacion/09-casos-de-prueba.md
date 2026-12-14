@@ -2,7 +2,7 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
-300 casos de aceptación con pasos, resultado esperado y Gherkin listo para Playwright / Jest.
+326 casos de aceptación con pasos, resultado esperado y Gherkin listo para Playwright / Jest.
 
 
 ## Organización y empresas
@@ -439,6 +439,102 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
     Entonces El supervisor y el trabajador reciben 403 SIN_PERMISO
     Y María recibe 404 NO_ENCONTRADO
     Y El cambio del admin de FeSeguros se guarda y queda en la auditoría
+```
+
+### CP-ORG-15 · Cada aseguradora ve solo sus clientes
+
+**Actor:** Admin aseguradora, admin empresa y superadmin · **Reglas:** RN-ORG-02, RN-SEG-08 · **Prioridad:** Crítica
+
+**Dado** FeSeguros con Empresa Andina y otra aseguradora con una empresa
+
+**Pasos**
+
+1. Un admin de FeSeguros abre Clientes y pide el detalle de la empresa de la otra aseguradora por su id
+2. Un admin_empresa de Andina pide GET /v1/empresas
+
+**Resultado esperado**
+
+- El admin de FeSeguros ve solo Andina y la otra empresa responde 404 NO_ENCONTRADO
+- El admin_empresa recibe 403 SIN_PERMISO
+- El superadmin ve las dos empresas
+
+**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-136 (#257). La segunda aseguradora se crea en la prueba, como en CP-EMI-21 y CP-ACT-35: la semilla tiene solo FeSeguros (supuesto 2 de P-140).
+
+```gherkin
+  @CP-ORG-15 @crítica
+  Escenario: Cada aseguradora ve solo sus clientes
+    Dado FeSeguros con Empresa Andina y otra aseguradora con una empresa
+    Cuando Un admin de FeSeguros abre Clientes y pide el detalle de la empresa de la otra aseguradora por su id
+    Y Un admin_empresa de Andina pide GET /v1/empresas
+    Entonces El admin de FeSeguros ve solo Andina y la otra empresa responde 404 NO_ENCONTRADO
+    Y El admin_empresa recibe 403 SIN_PERMISO
+    Y El superadmin ve las dos empresas
+```
+
+### CP-ORG-16 · Indicadores de uso y cumplimiento de la consola
+
+**Actor:** Superadmin · **Reglas:** RN-REP-04, RN-ORG-02 · **Prioridad:** Alta · **Datos:** 48 activos · 30 con ingreso en 30 días · 63 %
+
+**Dado** Empresa Andina con 48 usuarios activos, de los cuales 30 ingresaron en los últimos 30 días
+
+**Pasos**
+
+1. El superadmin abre Clientes
+2. Filtra por origen emifast y busca «andina» sin tilde ni mayúsculas
+
+**Resultado esperado**
+
+- La fila de Andina muestra 48 usuarios activos, 63 % de ingreso en 30 días y el mismo % de cumplimiento que GET /v1/tablero
+- No aparecen planes, pagos, almacenamiento ni «Entrar como soporte»
+- El filtro y la búsqueda traen solo las empresas que corresponden
+
+**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). Indicadores de P-136 (#257); usuarios activos de P-127 (#228); sin lo que quitó la decisión #45.
+
+```gherkin
+  @CP-ORG-16 @alta
+  Escenario: Indicadores de uso y cumplimiento de la consola
+    Dado Empresa Andina con 48 usuarios activos, de los cuales 30 ingresaron en los últimos 30 días
+    Cuando El superadmin abre Clientes
+    Y Filtra por origen emifast y busca «andina» sin tilde ni mayúsculas
+    Entonces La fila de Andina muestra 48 usuarios activos, 63 % de ingreso en 30 días y el mismo % de cumplimiento que GET /v1/tablero
+    Y No aparecen planes, pagos, almacenamiento ni «Entrar como soporte»
+    Y El filtro y la búsqueda traen solo las empresas que corresponden
+```
+
+### CP-ORG-17 · Suspender con motivo y reactivar
+
+**Actor:** Superadmin · **Reglas:** RN-ORG-03 · **Prioridad:** Alta · **Datos:** «Solicitud del cliente»
+
+**Dado** Empresa Andina activa
+
+**Pasos**
+
+1. El superadmin la suspende sin motivo
+2. La suspende con el motivo «Solicitud del cliente»
+3. Intenta suspenderla otra vez
+4. La reactiva
+
+**Resultado esperado**
+
+- Sin motivo responde 422 y la empresa sigue activa
+- Con motivo queda suspendida y la auditoría guarda el motivo y quién lo hizo
+- Suspenderla otra vez responde 409 TRANSICION_INVALIDA
+- Al reactivarla sus usuarios vuelven a ingresar
+
+**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-136 (#257): máquina `empresa.estado` de 08-maquinas-de-estado.md. Solo el superadmin suspende (CP-ORG-11).
+
+```gherkin
+  @CP-ORG-17 @alta
+  Escenario: Suspender con motivo y reactivar
+    Dado Empresa Andina activa
+    Cuando El superadmin la suspende sin motivo
+    Y La suspende con el motivo «Solicitud del cliente»
+    Y Intenta suspenderla otra vez
+    Y La reactiva
+    Entonces Sin motivo responde 422 y la empresa sigue activa
+    Y Con motivo queda suspendida y la auditoría guarda el motivo y quién lo hizo
+    Y Suspenderla otra vez responde 409 TRANSICION_INVALIDA
+    Y Al reactivarla sus usuarios vuelven a ingresar
 ```
 
 ## Acceso y seguridad
@@ -1541,6 +1637,140 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
     Y No sale ningún WhatsApp
 ```
 
+### CP-USR-18 · Lo que la persona edita en su perfil
+
+**Actor:** Trabajador · **Reglas:** RN-USR-04, RN-NOT-05 · **Prioridad:** Alta · **Datos:** +51987654321 · 912345678
+
+**Dado** Norma, trabajadora activa de Planta Lima con contraseña, celular +51987654321 y WhatsApp aceptado
+
+**Pasos**
+
+1. Abre Perfil › Mis datos
+2. Intenta cambiar sus apellidos, su documento y su sede con PATCH /v1/me
+3. Cambia su celular a 912345678
+
+**Resultado esperado**
+
+- Ve nombres, apellidos, documento, empresa, sede, área y puesto sin editar
+- El cambio de apellidos, documento y sede responde 422 y no cambia nada
+- El celular queda +51912345678, acepta_whatsapp pasa a false y Perfil › Notificaciones pide aceptarlo de nuevo
+- El cambio queda en la auditoría
+
+**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-135 (#256), punto 1.
+
+```gherkin
+  @CP-USR-18 @alta
+  Escenario: Lo que la persona edita en su perfil
+    Dado Norma, trabajadora activa de Planta Lima con contraseña, celular +51987654321 y WhatsApp aceptado
+    Cuando Abre Perfil › Mis datos
+    Y Intenta cambiar sus apellidos, su documento y su sede con PATCH /v1/me
+    Y Cambia su celular a 912345678
+    Entonces Ve nombres, apellidos, documento, empresa, sede, área y puesto sin editar
+    Y El cambio de apellidos, documento y sede responde 422 y no cambia nada
+    Y El celular queda +51912345678, acepta_whatsapp pasa a false y Perfil › Notificaciones pide aceptarlo de nuevo
+    Y El cambio queda en la auditoría
+```
+
+### CP-USR-19 · Cambiar el correo con un código
+
+**Actor:** Trabajador · **Reglas:** RN-USR-03, RN-ACT-05, RN-ACT-06, RN-NOT-03 · **Prioridad:** Alta · **Datos:** norma@andina.test · norma.ruiz@andina.test
+
+**Dado** Norma con el correo norma@andina.test y un correo no válido marcado (correo_invalido_en)
+
+**Pasos**
+
+1. Pide cambiarlo a norma.ruiz@andina.test
+2. Escribe un código errado y luego el código correcto
+3. Otra persona de Andina con contraseña intenta usar norma.ruiz@andina.test
+
+**Resultado esperado**
+
+- El código llega solo al correo nuevo y vence a los 10 minutos
+- Con el código errado no cambia nada y con el correcto queda norma.ruiz@andina.test y se limpia correo_invalido_en
+- El correo anterior recibe el aviso del cambio
+- La otra persona recibe 409 CONFLICTO
+
+**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-135 (#256), punto 1: código de 6 dígitos al correo nuevo, 10 minutos y 3 intentos, como RN-ACT-06.
+
+```gherkin
+  @CP-USR-19 @alta
+  Escenario: Cambiar el correo con un código
+    Dado Norma con el correo norma@andina.test y un correo no válido marcado (correo_invalido_en)
+    Cuando Pide cambiarlo a norma.ruiz@andina.test
+    Y Escribe un código errado y luego el código correcto
+    Y Otra persona de Andina con contraseña intenta usar norma.ruiz@andina.test
+    Entonces El código llega solo al correo nuevo y vence a los 10 minutos
+    Y Con el código errado no cambia nada y con el correcto queda norma.ruiz@andina.test y se limpia correo_invalido_en
+    Y El correo anterior recibe el aviso del cambio
+    Y La otra persona recibe 409 CONFLICTO
+```
+
+### CP-USR-20 · Cambiar el PIN desde el perfil
+
+**Actor:** Trabajador · **Reglas:** RN-ACT-07, RN-SEG-03 · **Prioridad:** Alta · **Datos:** DNI 45781236 · 123456
+
+**Dado** Juan Alberto Quispe Mamani, autoactivado con DNI 45781236 y PIN, con sesión en dos celulares
+
+**Pasos**
+
+1. Abre Perfil y busca «Cambiar contraseña»
+2. Cambia el PIN con un PIN actual errado
+3. Lo cambia a 123456
+4. Lo cambia a un PIN válido con el PIN actual correcto
+
+**Resultado esperado**
+
+- No ve «Cambiar contraseña», solo «Cambiar PIN»
+- El PIN actual errado responde 422 en pin_actual y no suma intentos de RN-SEG-03
+- 123456 responde «Ese PIN es muy fácil de adivinar. Elige otro.»
+- Con el PIN válido se guarda y se cierra la sesión del otro celular
+
+**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-135 (#256), punto 2: POST /me/pin.
+
+```gherkin
+  @CP-USR-20 @alta
+  Escenario: Cambiar el PIN desde el perfil
+    Dado Juan Alberto Quispe Mamani, autoactivado con DNI 45781236 y PIN, con sesión en dos celulares
+    Cuando Abre Perfil y busca «Cambiar contraseña»
+    Y Cambia el PIN con un PIN actual errado
+    Y Lo cambia a 123456
+    Y Lo cambia a un PIN válido con el PIN actual correcto
+    Entonces No ve «Cambiar contraseña», solo «Cambiar PIN»
+    Y El PIN actual errado responde 422 en pin_actual y no suma intentos de RN-SEG-03
+    Y 123456 responde «Ese PIN es muy fácil de adivinar. Elige otro.»
+    Y Con el PIN válido se guarda y se cierra la sesión del otro celular
+```
+
+### CP-USR-21 · Mi perfil en los portales del admin y de la consola
+
+**Actor:** Supervisor, admin aseguradora y superadmin · **Reglas:** RN-SEG-02, RN-NOT-05 · **Prioridad:** Media
+
+**Dado** un supervisor de Planta Lima y un admin de FeSeguros con celular
+
+**Pasos**
+
+1. El supervisor abre Mi perfil en el portal del admin y cambia su contraseña
+2. El admin de FeSeguros abre Mi perfil en la consola y acepta recibir WhatsApp
+
+**Resultado esperado**
+
+- El supervisor ve Mis datos, Contraseña y Notificaciones, y su contraseña cambia
+- El admin de FeSeguros queda con acepta_whatsapp = true, la fecha y quién lo registró
+- El superadmin no ve Notificaciones en su perfil
+
+**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-135 (#256), puntos 4 y 5.
+
+```gherkin
+  @CP-USR-21 @media
+  Escenario: Mi perfil en los portales del admin y de la consola
+    Dado un supervisor de Planta Lima y un admin de FeSeguros con celular
+    Cuando El supervisor abre Mi perfil en el portal del admin y cambia su contraseña
+    Y El admin de FeSeguros abre Mi perfil en la consola y acepta recibir WhatsApp
+    Entonces El supervisor ve Mis datos, Contraseña y Notificaciones, y su contraseña cambia
+    Y El admin de FeSeguros queda con acepta_whatsapp = true, la fecha y quién lo registró
+    Y El superadmin no ve Notificaciones en su perfil
+```
+
 ## Cursos y progreso
 
 ### CP-CUR-01 · Publicar curso incompleto
@@ -1998,6 +2228,92 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
     Y El SCORM 1.2 queda listo, con su versión y su punto de entrada
 ```
 
+### CP-CUR-15 · Un curso del catálogo global llega a todas las empresas
+
+**Actor:** Superadmin, trabajador, admin empresa y admin aseguradora · **Reglas:** RN-PRO-10, RN-SEG-08 · **Prioridad:** Alta · **Datos:** OYL
+
+**Dado** Empresa Andina y otra empresa de FeSeguros
+
+**Pasos**
+
+1. El superadmin crea en Catálogo global el curso «Orden y limpieza» con código OYL, su banco y su evaluación, y lo publica
+2. Un trabajador de cada empresa abre el catálogo
+3. Un admin de Andina abre la lista de cursos y el banco de OYL
+
+**Resultado esperado**
+
+- Los dos trabajadores ven OYL
+- El admin de Andina lo ve solo de lectura y editar su banco responde 403 SIN_PERMISO
+- Catálogo global no aparece en el menú del admin de aseguradora
+
+**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-139 (#260), puntos 1 y 2; decisiones #21 y #120.
+
+```gherkin
+  @CP-CUR-15 @alta
+  Escenario: Un curso del catálogo global llega a todas las empresas
+    Dado Empresa Andina y otra empresa de FeSeguros
+    Cuando El superadmin crea en Catálogo global el curso «Orden y limpieza» con código OYL, su banco y su evaluación, y lo publica
+    Y Un trabajador de cada empresa abre el catálogo
+    Y Un admin de Andina abre la lista de cursos y el banco de OYL
+    Entonces Los dos trabajadores ven OYL
+    Y El admin de Andina lo ve solo de lectura y editar su banco responde 403 SIN_PERMISO
+    Y Catálogo global no aparece en el menú del admin de aseguradora
+```
+
+### CP-CUR-16 · El curso base de la aseguradora no se archiva
+
+**Actor:** Superadmin · **Reglas:** RN-CUR-04 · **Prioridad:** Alta · **Datos:** SST
+
+**Dado** el curso SST, que es el curso base de FeSeguros
+
+**Pasos**
+
+1. El superadmin intenta archivarlo y eliminarlo
+
+**Resultado esperado**
+
+- Responde 409 «Es el curso base de FeSeguros. Elige otro curso base antes de archivarlo.»
+- SST sigue publicado
+
+**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-139 (#260), punto 3 (aseguradora.curso_base_id).
+
+```gherkin
+  @CP-CUR-16 @alta
+  Escenario: El curso base de la aseguradora no se archiva
+    Dado el curso SST, que es el curso base de FeSeguros
+    Cuando El superadmin intenta archivarlo y eliminarlo
+    Entonces Responde 409 «Es el curso base de FeSeguros. Elige otro curso base antes de archivarlo.»
+    Y SST sigue publicado
+```
+
+### CP-CUR-17 · Lista del catálogo global con su uso
+
+**Actor:** Superadmin · **Reglas:** RN-CUR-05, RN-SEG-08 · **Prioridad:** Media · **Datos:** 6 cursos generales · AND1
+
+**Dado** los 6 cursos generales de la semilla y el curso propio AND1 de Empresa Andina
+
+**Pasos**
+
+1. El superadmin abre Catálogo global
+2. Edita el banco de EPP
+
+**Resultado esperado**
+
+- Ve solo los 6 cursos generales con código, título, estado, versión, empresas con matrículas, matriculados y % aprobado
+- Al guardar el banco ve «Este cambio aplica a todas las empresas. Quien ya está cursando conserva su versión.»
+
+**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-139 (#260), puntos 2 y 4.
+
+```gherkin
+  @CP-CUR-17 @media
+  Escenario: Lista del catálogo global con su uso
+    Dado los 6 cursos generales de la semilla y el curso propio AND1 de Empresa Andina
+    Cuando El superadmin abre Catálogo global
+    Y Edita el banco de EPP
+    Entonces Ve solo los 6 cursos generales con código, título, estado, versión, empresas con matrículas, matriculados y % aprobado
+    Y Al guardar el banco ve «Este cambio aplica a todas las empresas. Quien ya está cursando conserva su versión.»
+```
+
 ### CP-RUT-01 · Cantidad de cursos de una ruta
 
 **Actor:** Admin empresa · **Reglas:** RN-RUT-01 · **Prioridad:** Media · **Datos:** 0 · 1 · 30 · 31
@@ -2096,13 +2412,13 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 2. Intenta abrir ALT por enlace directo
 3. Aprueba SST y vuelve a abrir ALT
 
-**Nota:** por la decisión de #3 se prueba en la etapa 3, aunque HU-T03 sea de la etapa 1. A quién se aplica y qué bloquea, P-109 (#208); la validación al guardar está en CP-RUT-08.
+**Resultado esperado**
 
 - ALT aparece con candado y un texto con el formato «Primero aprueba X», donde X es el curso SST
 - El acceso directo responde 409
 - Después de aprobar SST, ALT se abre
 
-**Nota:** por la decisión de #3 se prueba en la etapa 3, aunque HU-T03 sea de la etapa 1.
+**Nota:** por la decisión de #3 se prueba en la etapa 3, aunque HU-T03 sea de la etapa 1. A quién se aplica y qué bloquea, P-109 (#208); la validación al guardar está en CP-RUT-08.
 
 ```gherkin
   @CP-RUT-04 @alta
@@ -5368,7 +5684,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - Las cuatro primeras responden 422 y no se publican
 - Las dos últimas se publican
 
-**Nota:** por tamaño, la API prevé 413 ARCHIVO_GRANDE, pero RN-COM-01 indica 422 y manda la regla.
+**Nota:** por tamaño, la API prevé 413 ARCHIVO_GRANDE, pero RN-COM-01 indica 422 y manda la regla. La imagen se sube con POST /comunidades/{id}/imagenes y responde 422 VALIDACION «La imagen debe ser JPG o PNG de hasta 5 MB.» (P-132, #253); ver CP-COM-16.
 
 ```gherkin
   @CP-COM-05 @media
@@ -5438,7 +5754,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - Se guardan 4 lecturas, con su fecha
 - El admin ve 40 % de lectura
 
-**Nota:** la regla no dice si el autor cuenta en el total; en este caso el autor no es miembro.
+**Nota:** el autor no cuenta en el total: lecturas ÷ miembros actuales sin contar al autor, redondeado a entero; lo ven el admin_empresa, el autor y los moderadores (P-132, #253). En este caso el autor no es miembro.
 
 ```gherkin
   @CP-COM-07 @media
@@ -5635,7 +5951,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - Esa publicación vuelve a mostrarse
 - La otra responde 404 NO_ENCONTRADO y sigue oculta
 
-**Nota:** decisiones #44, #58 y #9. Las comunidades de tema y de curso no se prueban: no está definido si entran en el alcance de una sede.
+**Nota:** decisiones #44, #58 y #9. El supervisor modera solo las comunidades de tipo sede de su sede; en las de tema y de curso es un miembro más, salvo que el admin lo nombre moderador (P-132, #253).
 
 ```gherkin
   @CP-COM-13 @alta
@@ -5735,6 +6051,384 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
     Y Su propia publicación responde 403 SIN_PERMISO y sigue oculta
 ```
 
+### CP-COM-16 · Foto de una práctica subida por el trabajador
+
+**Actor:** Trabajador · **Reglas:** RN-COM-01, RN-COM-09 · **Prioridad:** Media · **Datos:** 2 MB · 5.1 MB · GIF renombrado a .jpg
+
+**Dado** Norma, miembro de la comunidad de Planta Lima
+
+**Pasos**
+
+1. Sube una foto JPG de 2 MB con POST /v1/comunidades/{id}/imagenes y publica una práctica con ella
+2. Sube un PNG de 5.1 MB y un archivo GIF renombrado a .jpg
+3. Un trabajador que no es miembro intenta subir una foto a esa comunidad
+
+**Resultado esperado**
+
+- La práctica se publica con su foto, que se entrega con URL firmada
+- El PNG grande y el GIF responden 422 «La imagen debe ser JPG o PNG de hasta 5 MB.»
+- El que no es miembro recibe 404 NO_ENCONTRADO
+
+**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-132 (#253), punto 1.
+
+```gherkin
+  @CP-COM-16 @media
+  Escenario: Foto de una práctica subida por el trabajador
+    Dado Norma, miembro de la comunidad de Planta Lima
+    Cuando Sube una foto JPG de 2 MB con POST /v1/comunidades/{id}/imagenes y publica una práctica con ella
+    Y Sube un PNG de 5.1 MB y un archivo GIF renombrado a .jpg
+    Y Un trabajador que no es miembro intenta subir una foto a esa comunidad
+    Entonces La práctica se publica con su foto, que se entrega con URL firmada
+    Y El PNG grande y el GIF responden 422 «La imagen debe ser JPG o PNG de hasta 5 MB.»
+    Y El que no es miembro recibe 404 NO_ENCONTRADO
+```
+
+### CP-COM-17 · Eliminar contenido propio
+
+**Actor:** Trabajador · **Reglas:** RN-COM-09, RN-LOG-03 · **Prioridad:** Media · **Datos:** 15 puntos
+
+**Dado** una pregunta de Norma con un comentario de Juan, y 15 puntos de comunidad de cada uno por ese contenido
+
+**Pasos**
+
+1. Juan intenta eliminar la pregunta de Norma
+2. Juan elimina su comentario
+3. Norma elimina su pregunta
+
+**Resultado esperado**
+
+- Juan recibe 403 SIN_PERMISO
+- El comentario y la pregunta quedan con eliminado_en y la pregunta con estado eliminada
+- Ya no aparecen en el feed
+- Norma y Juan conservan sus 15 puntos
+
+**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-132 (#253), punto 2; los puntos no se descuentan (RN-LOG-03, P-133 #254).
+
+```gherkin
+  @CP-COM-17 @media
+  Escenario: Eliminar contenido propio
+    Dado una pregunta de Norma con un comentario de Juan, y 15 puntos de comunidad de cada uno por ese contenido
+    Cuando Juan intenta eliminar la pregunta de Norma
+    Y Juan elimina su comentario
+    Y Norma elimina su pregunta
+    Entonces Juan recibe 403 SIN_PERMISO
+    Y El comentario y la pregunta quedan con eliminado_en y la pregunta con estado eliminada
+    Y Ya no aparecen en el feed
+    Y Norma y Juan conservan sus 15 puntos
+```
+
+### CP-COM-18 · Un comentario se oculta con 3 reportes
+
+**Actor:** Trabajador · **Reglas:** RN-COM-07 · **Prioridad:** Media · **Datos:** 3 reportes
+
+**Dado** un comentario de Juan con 2 reportes abiertos
+
+**Pasos**
+
+1. Un tercer miembro lo reporta
+2. El segundo que lo reportó intenta reportarlo de nuevo
+3. Juan intenta reportar su propio comentario
+
+**Resultado esperado**
+
+- El comentario queda con estado oculta y sale del feed, salvo para Juan, que ve «Oculto por moderación»
+- El reporte repetido responde 409 «Ya reportaste este contenido.»
+- Juan recibe 403 SIN_PERMISO
+
+**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-132 (#253), puntos 3 y 4.
+
+```gherkin
+  @CP-COM-18 @media
+  Escenario: Un comentario se oculta con 3 reportes
+    Dado un comentario de Juan con 2 reportes abiertos
+    Cuando Un tercer miembro lo reporta
+    Y El segundo que lo reportó intenta reportarlo de nuevo
+    Y Juan intenta reportar su propio comentario
+    Entonces El comentario queda con estado oculta y sale del feed, salvo para Juan, que ve «Oculto por moderación»
+    Y El reporte repetido responde 409 «Ya reportaste este contenido.»
+    Y Juan recibe 403 SIN_PERMISO
+```
+
+### CP-COM-19 · Fecha del evento y retiro de la asistencia
+
+**Actor:** Admin empresa y trabajador · **Reglas:** RN-COM-05 · **Prioridad:** Baja
+
+**Dado** el admin de Empresa Andina en el compositor de la comunidad de Planta Lima
+
+**Pasos**
+
+1. Publica un evento con fecha de ayer
+2. Publica un evento para mañana sin cupos
+3. Norma marca «Asistiré» y luego lo retira
+4. Pasa la fecha del evento y Norma intenta marcar «Asistiré»
+
+**Resultado esperado**
+
+- El evento de ayer responde 422 «La fecha del evento debe ser futura.»
+- El de mañana se publica sin límite de cupos
+- Al retirarlo, Norma deja de contar en la asistencia
+- Después de la fecha responde 409 «El evento ya pasó.»
+
+**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-132 (#253), punto 7.
+
+```gherkin
+  @CP-COM-19 @baja
+  Escenario: Fecha del evento y retiro de la asistencia
+    Dado el admin de Empresa Andina en el compositor de la comunidad de Planta Lima
+    Cuando Publica un evento con fecha de ayer
+    Y Publica un evento para mañana sin cupos
+    Y Norma marca «Asistiré» y luego lo retira
+    Y Pasa la fecha del evento y Norma intenta marcar «Asistiré»
+    Entonces El evento de ayer responde 422 «La fecha del evento debe ser futura.»
+    Y El de mañana se publica sin límite de cupos
+    Y Al retirarlo, Norma deja de contar en la asistencia
+    Y Después de la fecha responde 409 «El evento ya pasó.»
+```
+
+### CP-COM-20 · Las comunidades de otra empresa no existen para mí
+
+**Actor:** Trabajador y admin empresa · **Reglas:** RN-SEG-08, RN-COM-09, RN-COM-10 · **Prioridad:** Crítica
+
+**Dado** Empresa Andina y otra empresa de FeSeguros, cada una con una comunidad abierta y una publicación
+
+**Pasos**
+
+1. Un trabajador de Andina pide la comunidad, la publicación y el ranking de la otra empresa por su id
+2. Un admin de Andina intenta nombrar moderador en la comunidad de la otra empresa
+
+**Resultado esperado**
+
+- Todas las peticiones responden 404 NO_ENCONTRADO
+- GET /v1/comunidades y GET /v1/comunidades/ranking solo traen datos de Andina
+
+**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). Decisión #9; ranking por empresa de P-132 (#253), punto 9.
+
+```gherkin
+  @CP-COM-20 @crítica
+  Escenario: Las comunidades de otra empresa no existen para mí
+    Dado Empresa Andina y otra empresa de FeSeguros, cada una con una comunidad abierta y una publicación
+    Cuando Un trabajador de Andina pide la comunidad, la publicación y el ranking de la otra empresa por su id
+    Y Un admin de Andina intenta nombrar moderador en la comunidad de la otra empresa
+    Entonces Todas las peticiones responden 404 NO_ENCONTRADO
+    Y GET /v1/comunidades y GET /v1/comunidades/ranking solo traen datos de Andina
+```
+
+## Logros
+
+### CP-LOG-01 · Puntos por lección, una vez por lección y matrícula
+
+**Actor:** Trabajador y admin empresa · **Reglas:** RN-LOG-01 · **Prioridad:** Alta · **Datos:** +50
+
+**Dado** Norma con SST en_curso y 0 puntos
+
+**Pasos**
+
+1. Completa la lección 1
+2. Vuelve a abrirla y el reproductor la marca completada otra vez
+3. Un admin abre la misma lección en vista previa
+
+**Resultado esperado**
+
+- Norma tiene 50 puntos con un solo movimiento «leccion»
+- El admin no recibe puntos
+
+**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-133 (#254).
+
+```gherkin
+  @CP-LOG-01 @alta
+  Escenario: Puntos por lección, una vez por lección y matrícula
+    Dado Norma con SST en_curso y 0 puntos
+    Cuando Completa la lección 1
+    Y Vuelve a abrirla y el reproductor la marca completada otra vez
+    Y Un admin abre la misma lección en vista previa
+    Entonces Norma tiene 50 puntos con un solo movimiento «leccion»
+    Y El admin no recibe puntos
+```
+
+### CP-LOG-02 · Puntos por curso aprobado
+
+**Actor:** Trabajador · **Reglas:** RN-LOG-02, RN-LOG-05, RN-LOG-08 · **Prioridad:** Alta · **Datos:** 1,150 → 1,350 puntos
+
+**Dado** Norma con 1,150 puntos en N3 «Practicante» y la evaluación final de SST pendiente
+
+**Pasos**
+
+1. Aprueba la evaluación final con 16
+2. Después un admin revoca su certificado
+
+**Resultado esperado**
+
+- Recibe 200 puntos y queda con 1,350 en N4 «Prevencionista», con 250 para el N5
+- Recibe en la campana el aviso de su nuevo nivel
+- Al revocar el certificado conserva sus puntos
+
+**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-133 (#254).
+
+```gherkin
+  @CP-LOG-02 @alta
+  Escenario: Puntos por curso aprobado
+    Dado Norma con 1,150 puntos en N3 «Practicante» y la evaluación final de SST pendiente
+    Cuando Aprueba la evaluación final con 16
+    Y Después un admin revoca su certificado
+    Entonces Recibe 200 puntos y queda con 1,350 en N4 «Prevencionista», con 250 para el N5
+    Y Recibe en la campana el aviso de su nuevo nivel
+    Y Al revocar el certificado conserva sus puntos
+```
+
+### CP-LOG-03 · Tope diario de puntos de comunidad
+
+**Actor:** Trabajador · **Reglas:** RN-LOG-03 · **Prioridad:** Media · **Datos:** 5 × 15 = 75 puntos
+
+**Dado** Juan sin puntos de comunidad hoy
+
+**Pasos**
+
+1. Publica 2 preguntas y escribe 4 comentarios antes de las 23:59 de Lima
+2. Reacciona «útil» a 3 publicaciones y vota en una encuesta
+3. Escribe un comentario a las 00:05 del día siguiente
+
+**Resultado esperado**
+
+- Recibe 75 puntos ese día, por los primeros 5 aportes
+- Las reacciones y el voto no suman
+- El comentario del día siguiente suma 15
+
+**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-133 (#254). Los puntos los otorga HU-T09.
+
+```gherkin
+  @CP-LOG-03 @media
+  Escenario: Tope diario de puntos de comunidad
+    Dado Juan sin puntos de comunidad hoy
+    Cuando Publica 2 preguntas y escribe 4 comentarios antes de las 23:59 de Lima
+    Y Reacciona «útil» a 3 publicaciones y vota en una encuesta
+    Y Escribe un comentario a las 00:05 del día siguiente
+    Entonces Recibe 75 puntos ese día, por los primeros 5 aportes
+    Y Las reacciones y el voto no suman
+    Y El comentario del día siguiente suma 15
+```
+
+### CP-LOG-04 · Racha semanal
+
+**Actor:** Sistema · **Reglas:** RN-LOG-04 · **Prioridad:** Media · **Datos:** 3 semanas · +100
+
+**Dado** Juan con lecciones completadas 3 semanas seguidas, de lunes a domingo en hora de Lima
+
+**Pasos**
+
+1. Corre el job del lunes a las 00:15 al cerrar cada semana
+2. Juan no completa ninguna lección la cuarta semana
+
+**Resultado esperado**
+
+- La primera semana no paga y la segunda y la tercera suman 100 puntos cada una
+- Al cerrar la cuarta semana su racha vuelve a 0
+- Correr de nuevo el job de la misma semana no duplica los puntos
+
+**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-133 (#254): único (usuario_id, semana) de registro_puntos.
+
+```gherkin
+  @CP-LOG-04 @media
+  Escenario: Racha semanal
+    Dado Juan con lecciones completadas 3 semanas seguidas, de lunes a domingo en hora de Lima
+    Cuando Corre el job del lunes a las 00:15 al cerrar cada semana
+    Y Juan no completa ninguna lección la cuarta semana
+    Entonces La primera semana no paga y la segunda y la tercera suman 100 puntos cada una
+    Y Al cerrar la cuarta semana su racha vuelve a 0
+    Y Correr de nuevo el job de la misma semana no duplica los puntos
+```
+
+### CP-LOG-05 · Insignias que se otorgan una sola vez
+
+**Actor:** Trabajador · **Reglas:** RN-LOG-06, RN-LOG-08 · **Prioridad:** Media · **Datos:** 3 de 9 insignias
+
+**Dado** Norma sin insignias
+
+**Pasos**
+
+1. Aprueba su primer curso en el primer intento con 20
+2. Aprueba otro curso a la primera
+
+**Resultado esperado**
+
+- Recibe «Primer certificado», «A la primera» y «Puntaje perfecto», cada una una sola vez y con su fecha
+- Recibe un aviso en la campana por cada una, sin correo ni WhatsApp
+- Logros muestra 3 de 9 insignias
+
+**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-133 (#254).
+
+```gherkin
+  @CP-LOG-05 @media
+  Escenario: Insignias que se otorgan una sola vez
+    Dado Norma sin insignias
+    Cuando Aprueba su primer curso en el primer intento con 20
+    Y Aprueba otro curso a la primera
+    Entonces Recibe «Primer certificado», «A la primera» y «Puntaje perfecto», cada una una sola vez y con su fecha
+    Y Recibe un aviso en la campana por cada una, sin correo ni WhatsApp
+    Y Logros muestra 3 de 9 insignias
+```
+
+### CP-LOG-06 · Puntos de lo hecho antes de la etapa 4
+
+**Actor:** Sistema · **Reglas:** RN-LOG-07 · **Prioridad:** Media · **Datos:** 12 × 50 + 2 × 200 = 1,000
+
+**Dado** Juan con 12 lecciones completadas y 2 cursos aprobados antes del despliegue de la etapa 4
+
+**Pasos**
+
+1. Corre el proceso único de RN-LOG-07
+2. Corre otra vez por error
+
+**Resultado esperado**
+
+- Juan tiene 1,000 puntos (12 × 50 + 2 × 200) y las insignias que le corresponden
+- No recibe avisos por ese proceso
+- La segunda corrida no cambia nada
+
+**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-133 (#254).
+
+```gherkin
+  @CP-LOG-06 @media
+  Escenario: Puntos de lo hecho antes de la etapa 4
+    Dado Juan con 12 lecciones completadas y 2 cursos aprobados antes del despliegue de la etapa 4
+    Cuando Corre el proceso único de RN-LOG-07
+    Y Corre otra vez por error
+    Entonces Juan tiene 1,000 puntos (12 × 50 + 2 × 200) y las insignias que le corresponden
+    Y No recibe avisos por ese proceso
+    Y La segunda corrida no cambia nada
+```
+
+### CP-LOG-07 · Logros y rendimiento son solo propios
+
+**Actor:** Trabajador y admin empresa · **Reglas:** RN-LOG-08, RN-SEG-08 · **Prioridad:** Alta
+
+**Dado** Norma y Juan de Empresa Andina con puntos e insignias
+
+**Pasos**
+
+1. Norma abre Logros y Mi rendimiento
+2. Pide GET /v1/me/logros?usuario_id= con el id de Juan
+3. Un admin de Andina pide GET /v1/me/logros
+
+**Resultado esperado**
+
+- Norma ve solo sus puntos, nivel, racha, insignias, notas y horas
+- Esa petición ignora el parámetro y devuelve solo los datos de Norma
+- El admin sin rol trabajador recibe 403 SIN_PERMISO
+
+**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-133 (#254) y P-134 (#255).
+
+```gherkin
+  @CP-LOG-07 @alta
+  Escenario: Logros y rendimiento son solo propios
+    Dado Norma y Juan de Empresa Andina con puntos e insignias
+    Cuando Norma abre Logros y Mi rendimiento
+    Y Pide GET /v1/me/logros?usuario_id= con el id de Juan
+    Y Un admin de Andina pide GET /v1/me/logros
+    Entonces Norma ve solo sus puntos, nivel, racha, insignias, notas y horas
+    Y Esa petición ignora el parámetro y devuelve solo los datos de Norma
+    Y El admin sin rol trabajador recibe 403 SIN_PERMISO
+```
+
 ## Notificaciones
 
 ### CP-NOT-01 · Qué mensajes salen de noche
@@ -5823,7 +6517,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
     Y El correo del usuario queda marcado como no válido
 ```
 
-**Nota:** el aviso sale por correo si la persona tiene un correo válido y, si no, queda solo en la app (P-105, #203). Ver CP-NOT-09.
+### CP-NOT-04 · WhatsApp solo con plantilla aprobada
 
 **Actor:** Sistema · **Reglas:** RN-NOT-04 · **Prioridad:** Alta
 
@@ -5839,7 +6533,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - El primero no se envía
 - El segundo se envía con la plantilla aprobada
 
-**Nota:** la regla no dice si el primero debe salir por correo.
+**Nota:** el aviso sale por correo si la persona tiene un correo válido y, si no, queda solo en la app (P-105, #203). Ver CP-NOT-09.
 
 ```gherkin
   @CP-NOT-04 @alta
@@ -6256,7 +6950,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
     Y Cada sede usa la misma fórmula con sus trabajadores
 ```
 
-**Nota:** decisión #30. Cuentan como activos los usuarios no dados de baja (P-127, #228).
+### CP-REP-04 · Trabajadores al día y cursos críticos
 
 **Actor:** Admin empresa · **Reglas:** RN-CER-07, RN-REP-04 · **Prioridad:** Alta
 
@@ -6272,7 +6966,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - Muestra los 5 cursos con menor cumplimiento
 - Si dos empatan, primero va el de alto riesgo
 
-**Nota:** decisión #30.
+**Nota:** decisión #30. Cuentan como activos los usuarios no dados de baja (P-127, #228).
 
 ```gherkin
   @CP-REP-04 @alta
@@ -7687,7 +8381,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - El lead se crea y queda marcado como empresa cliente
 - Todos los admin de aseguradora reciben el aviso de que ya es cliente
 
-**Nota:** `lead` no tiene un campo para esa marca. El aviso va a todos los admin de aseguradora (#46).
+**Nota:** la marca es lead.empresa_existente_id; la bandeja muestra «Ya es cliente» con enlace a la empresa (P-137, #258). El aviso va a todos los admin de aseguradora (#46).
 
 ```gherkin
   @CP-LEA-04 @media
@@ -7720,7 +8414,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - Con motivo queda descartado
 - Volver a nuevo responde 409 TRANSICION_INVALIDA
 
-**Nota:** para el motivo ausente la regla no distingue código (solo lista 409).
+**Nota:** sin motivo responde 422 VALIDACION «Indica el motivo del descarte.» y el lead no cambia; el motivo queda en lead.motivo_descarte y como nota (P-137, #258).
 
 ```gherkin
   @CP-LEA-05 @alta
@@ -7754,7 +8448,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - Los 2 reciben el aviso por correo y por WhatsApp
 - Se abre wa.me/51987654321
 
-**Nota:** destinatarios de #46. La asignación del asesor está en CP-LEA-07.
+**Nota:** destinatarios de #46. El admin de aseguradora acepta WhatsApp en Mi perfil › Notificaciones (`/me/preferencias`, P-135 #256); sin WhatsApp aceptado el aviso sale solo por correo (P-105, #203). La asignación del asesor está en CP-LEA-07.
 
 ```gherkin
   @CP-LEA-06 @alta
@@ -7782,7 +8476,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - lead.asesor_id queda con Ana
 - Después de reasignarlo queda con Carlos
 
-**Nota:** decisión #46.
+**Nota:** decisión #46. Ana y Carlos son los dos admin de aseguradora de la semilla: T-33 (#262) agrega el segundo (supuesto 3 de P-140, #261).
 
 ```gherkin
   @CP-LEA-07 @alta
@@ -7792,6 +8486,132 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
     Y Carlos lo reasigna a su nombre con PATCH /v1/leads/{id}
     Entonces lead.asesor_id queda con Ana
     Y Después de reasignarlo queda con Carlos
+```
+
+### CP-LEA-08 · Captcha y límite de envíos por IP
+
+**Actor:** Público · **Reglas:** RN-LEA-01 · **Prioridad:** Alta · **Datos:** 5 envíos por IP por hora
+
+**Dado** el formulario de leads insertado en el sitio de FeSeguros
+
+**Pasos**
+
+1. Envía un lead con el captcha inválido
+2. Desde la misma IP envía 5 leads válidos en una hora y luego un sexto
+
+**Resultado esperado**
+
+- El del captcha inválido responde 422 y no crea el lead
+- Los 5 se crean en estado nuevo con sus utm
+- El sexto responde 429 LIMITE «Ya enviaste varias solicitudes. Inténtalo en una hora.» con Retry-After
+
+**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-137 (#258), punto 5. En local y en CI se usa el captcha de prueba.
+
+```gherkin
+  @CP-LEA-08 @alta
+  Escenario: Captcha y límite de envíos por IP
+    Dado el formulario de leads insertado en el sitio de FeSeguros
+    Cuando Envía un lead con el captcha inválido
+    Y Desde la misma IP envía 5 leads válidos en una hora y luego un sexto
+    Entonces El del captcha inválido responde 422 y no crea el lead
+    Y Los 5 se crean en estado nuevo con sus utm
+    Y El sexto responde 429 LIMITE «Ya enviaste varias solicitudes. Inténtalo en una hora.» con Retry-After
+```
+
+### CP-LEA-09 · Convertir completa los datos que faltan
+
+**Actor:** Admin aseguradora · **Reglas:** RN-LEA-04, RN-ORG-01, RN-ORG-08 · **Prioridad:** Alta · **Datos:** 20512345671
+
+**Dado** un lead en seguimiento sin RUC, con el contacto «Rosa Vega» y el correo rosa@example.com
+
+**Pasos**
+
+1. El asesor pulsa «Convertir» y guarda sin RUC ni documento del admin
+2. Completa con el RUC de Empresa Andina
+3. Completa con un RUC válido nuevo, el rubro y el DNI y los apellidos de Rosa
+
+**Resultado esperado**
+
+- Sin datos responde 422 con los campos que faltan
+- Con el RUC de Andina responde 409 «Ya existe una empresa con ese RUC.» y el lead sigue en seguimiento
+- Con los datos completos se crea la empresa (origen = lead), Rosa queda invitada y el lead pasa a convertido con su empresa_id y la nota «Convertido en empresa»
+
+**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-137 (#258), punto 1; usa el alta manual de P-136 (#257).
+
+```gherkin
+  @CP-LEA-09 @alta
+  Escenario: Convertir completa los datos que faltan
+    Dado un lead en seguimiento sin RUC, con el contacto «Rosa Vega» y el correo rosa@example.com
+    Cuando El asesor pulsa «Convertir» y guarda sin RUC ni documento del admin
+    Y Completa con el RUC de Empresa Andina
+    Y Completa con un RUC válido nuevo, el rubro y el DNI y los apellidos de Rosa
+    Entonces Sin datos responde 422 con los campos que faltan
+    Y Con el RUC de Andina responde 409 «Ya existe una empresa con ese RUC.» y el lead sigue en seguimiento
+    Y Con los datos completos se crea la empresa (origen = lead), Rosa queda invitada y el lead pasa a convertido con su empresa_id y la nota «Convertido en empresa»
+```
+
+### CP-LEA-10 · Notas, indicadores y CSV de la bandeja
+
+**Actor:** Admin aseguradora · **Reglas:** RN-LEA-05 · **Prioridad:** Media · **Datos:** 7 leads
+
+**Dado** 3 leads nuevos, 2 en seguimiento, 1 convertido y 1 descartado de FeSeguros
+
+**Pasos**
+
+1. Un admin de FeSeguros abre Leads
+2. Agrega la nota «Llamar el lunes» a un lead y filtra «Sin atender»
+3. Exporta el CSV con ese filtro
+
+**Resultado esperado**
+
+- Ve 7 recibidos, 3 sin atender, 2 en seguimiento y 1 convertido
+- La nota queda con su autor y su fecha, sin opción de editarla
+- El CSV trae solo los 3 leads nuevos con las columnas acordadas y sin fórmulas
+
+**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-137 (#258), puntos 4 y 6.
+
+```gherkin
+  @CP-LEA-10 @media
+  Escenario: Notas, indicadores y CSV de la bandeja
+    Dado 3 leads nuevos, 2 en seguimiento, 1 convertido y 1 descartado de FeSeguros
+    Cuando Un admin de FeSeguros abre Leads
+    Y Agrega la nota «Llamar el lunes» a un lead y filtra «Sin atender»
+    Y Exporta el CSV con ese filtro
+    Entonces Ve 7 recibidos, 3 sin atender, 2 en seguimiento y 1 convertido
+    Y La nota queda con su autor y su fecha, sin opción de editarla
+    Y El CSV trae solo los 3 leads nuevos con las columnas acordadas y sin fórmulas
+```
+
+### CP-LEA-11 · Cada aseguradora ve solo sus leads
+
+**Actor:** Admin aseguradora y admin empresa · **Reglas:** RN-ORG-02, RN-LEA-05, RN-SEG-08 · **Prioridad:** Crítica
+
+**Dado** un lead de FeSeguros y otro de una segunda aseguradora
+
+**Pasos**
+
+1. Un admin de FeSeguros abre Leads y pide el lead de la otra aseguradora por su id
+2. Intenta reasignar su lead a un admin de la otra aseguradora
+3. Un admin_empresa de Andina pide GET /v1/leads
+
+**Resultado esperado**
+
+- Solo ve el lead de FeSeguros y el otro responde 404 NO_ENCONTRADO
+- La reasignación responde 422 y el asesor no cambia
+- El admin_empresa recibe 403 SIN_PERMISO
+
+**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-137 (#258), punto 6. La segunda aseguradora se crea en la prueba, como en CP-EMI-21 y CP-ACT-35: la semilla tiene solo FeSeguros (supuesto 2 de P-140).
+
+```gherkin
+  @CP-LEA-11 @crítica
+  Escenario: Cada aseguradora ve solo sus leads
+    Dado un lead de FeSeguros y otro de una segunda aseguradora
+    Cuando Un admin de FeSeguros abre Leads y pide el lead de la otra aseguradora por su id
+    Y Intenta reasignar su lead a un admin de la otra aseguradora
+    Y Un admin_empresa de Andina pide GET /v1/leads
+    Entonces Solo ve el lead de FeSeguros y el otro responde 404 NO_ENCONTRADO
+    Y La reasignación responde 422 y el asesor no cambia
+    Y El admin_empresa recibe 403 SIN_PERMISO
 ```
 
 ### CP-INT-01 · Ver secreto exige 2FA reciente
@@ -7893,7 +8713,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
   Escenario: Rotar un secreto
     Dado la integración Emifast con un secreto en uso
     Cuando Revisa en la base cómo está guardado el secreto
-**Nota:** los envíos en cola pasan a cancelado (envio_estado, P-104 #202). La parada de sincronizaciones se prueba con Emifast en la etapa 3.
+    Y Pulsa «Rotar»
     Y Usa el secreto anterior a las 23 horas y luego a las 25 horas
     Y Usa el secreto nuevo
     Entonces El secreto está cifrado y nunca en claro
@@ -7919,7 +8739,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - Los 5 mensajes quedan cancelados y no salen
 - No sale ningún WhatsApp nuevo
 
-**Nota:** el enum envio_estado no tiene el valor cancelado. La parada de sincronizaciones se prueba con Emifast en la etapa 3.
+**Nota:** los envíos en cola pasan a cancelado (envio_estado, P-104 #202). La parada de sincronizaciones se prueba con Emifast en la etapa 3.
 
 ```gherkin
   @CP-INT-05 @alta
@@ -7952,7 +8772,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 
 ```gherkin
   @CP-INT-06 @alta
-**Nota:** los webhooks son GET · POST /webhooks/whatsapp, con X-Hub-Signature-256; una firma inválida responde 401 y no cambia nada (P-106, #204). La respuesta «BAJA» está en CP-NOT-06.
+  Escenario: Activar correo sin SPF, DKIM y DMARC
     Dado la integración de correo desactivada y un dominio con SPF y DKIM correctos, sin DMARC
     Cuando Activa la integración
     Y Se publica DMARC y la activa de nuevo, con la prueba de conexión correcta
@@ -7978,12 +8798,12 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - La bitácora de envíos muestra cada estado
 - Con el número sin verificar, la integración no queda conectada
 
-**Nota:** la regla no fija el código HTTP. La respuesta «BAJA» está en CP-NOT-06.
+**Nota:** los webhooks son GET · POST /webhooks/whatsapp, con X-Hub-Signature-256; una firma inválida responde 401 y no cambia nada (P-106, #204). La respuesta «BAJA» está en CP-NOT-06.
 
 ```gherkin
   @CP-INT-07 @media
   Escenario: Estados de entrega de WhatsApp
-**Nota:** manda RN-INT-07: vigencia de 3 a 10 minutos y de 6 a 8 dígitos, con 6 dígitos y 5 minutos por defecto (RN-SEG-05, P-106 #204). Ver CP-INT-13.
+    Dado un WhatsApp enviado desde el número verificado en Meta
     Cuando El webhook informa entregado
     Y El webhook informa leído
     Y Se intenta activar la integración con un número sin verificar
@@ -8009,7 +8829,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - Fuera de rango responde 422 y no cambia nada
 - Los valores límite se guardan
 
-**Nota:** RN-SEG-05, DF §6.4 y la API fijan 6 dígitos y 5 minutos; aquí manda el rango de RN-INT-07 hasta que NOVIT lo aclare.
+**Nota:** manda RN-INT-07: vigencia de 3 a 10 minutos y de 6 a 8 dígitos, con 6 dígitos y 5 minutos por defecto (RN-SEG-05, P-106 #204). Ver CP-INT-13.
 
 ```gherkin
   @CP-INT-08 @alta
@@ -8040,11 +8860,11 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - Con el primer lead no se crea cotización
 - Con el segundo se crea una cotización en Emifast
 
-**Nota:** el interruptor se prueba en la etapa 2; los leads llegan en la etapa 4. Según #33, la cotización queda detrás de una interfaz: se prueba contra ella hasta que NOVIT entregue la documentación de Emifast.
+**Nota:** el interruptor se prueba en la etapa 2; los leads llegan en la etapa 4. Según #33, la cotización queda detrás de una interfaz: se prueba contra ella hasta que NOVIT entregue la documentación de Emifast. La interfaz es `CotizacionEmifast`; el caso usa una implementación falsa que registra las cotizaciones «creadas». Solo se encola un lead nuevo con RUC válido que no es cliente (P-138, #259).
 
 ```gherkin
   @CP-INT-09 @media
-**Nota:** decisión #31. El remitente lo decide el mensaje, no los roles de la persona (P-126, #227).
+  Escenario: Cotización SCTR por lead, desactivada por defecto
     Dado la integración Emifast recién configurada
     Cuando Revisa el interruptor «Leads → cotización SCTR»
     Y Llega un lead nuevo
@@ -8070,7 +8890,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - El del trabajador sale desde no-responder@ del dominio del portal
 - El del admin sale desde notificaciones@novitlearning.pe
 
-**Nota:** decisión #31.
+**Nota:** decisión #31. El remitente lo decide el mensaje, no los roles de la persona (P-126, #227).
 
 ```gherkin
   @CP-INT-10 @media
@@ -8354,7 +9174,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 
 1. POST /bajas con su DNI
 
-**Nota:** fórmula de #30: una vez por trabajador y curso, sin contar aparte la recertificación (#25). Según #33 se prueba contra la interfaz propia hasta que NOVIT entregue la documentación de Emifast. Lo enviado se marca en certificado.emifast_enviado_en (P-121, #220).
+**Resultado esperado**
 
 - Usuario inactivo; certificados conservados
 
@@ -8382,9 +9202,9 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - Recibe 70 % de cumplimiento SST, el mismo valor que muestra el tablero
 - El envío va firmado con HMAC
 
-**Nota:** fórmula de #30: una vez por trabajador y curso, sin contar aparte la recertificación (#25). Según #33 se prueba contra la interfaz propia hasta que NOVIT entregue la documentación de Emifast.
+**Nota:** fórmula de #30: una vez por trabajador y curso, sin contar aparte la recertificación (#25). Según #33 se prueba contra la interfaz propia hasta que NOVIT entregue la documentación de Emifast. Lo enviado se marca en certificado.emifast_enviado_en (P-121, #220).
 
-**Nota:** «Sincronizar ahora» no consulta planillas a Emifast: reprocesa errores y reenvía retornos (#33). Reprocesar vuelve a aplicar la fila desde el cuerpo original del lote (P-121, #220).
+```gherkin
   @CP-EMI-09 @alta
   Escenario: Retorno diario a Emifast
     Dado hoy se emitieron 2 certificados en Empresa Andina, la integración Emifast está conectada y hay 10 pares de trabajador activo y curso obligatorio: 6 en Aprobado, 1 en Por vencer con su recertificación ya creada y 3 en No iniciado
@@ -8412,7 +9232,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - La segunda responde 429 y no crea otra
 - La tercera crea una nueva
 
-**Nota:** «Sincronizar ahora» no consulta planillas a Emifast: reprocesa errores y reenvía retornos (#33).
+**Nota:** «Sincronizar ahora» no consulta planillas a Emifast: reprocesa errores y reenvía retornos (#33). Reprocesar vuelve a aplicar la fila desde el cuerpo original del lote (P-121, #220).
 
 ```gherkin
   @CP-EMI-10 @media
@@ -8754,11 +9574,13 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 
 ## Cobertura de reglas
 
-156 reglas; las 156 aparecen en al menos un caso (campo «Reglas»). RN-USR-09 tiene su primer caso en CP-EMI-19 (#225).
+164 reglas; las 164 aparecen en al menos un caso (campo «Reglas»). RN-USR-09 tiene su primer caso en CP-EMI-19 (#225), y RN-LOG-01 a RN-LOG-08 (P-133, #254), en CP-LOG-01 a CP-LOG-07.
 
 CP-COM-14, CP-COM-15 y CP-ACT-25 están aprobados por NOVIT, y los casos que ya ejercían las reglas de la versión 2.3 citan su código (#128).
 
 NOVIT aprobó el 13/12/2026 los 77 casos que propuso Luis (analista funcional): 11 de la etapa 1 (#163: CP-PRO-14 a 20 y CP-CUR-11 a 14), 20 de la etapa 2 (#206: CP-CER-11 a 17, CP-CAL-08 a 10, CP-REP-06 a 11, CP-NOT-08 y 09, CP-INT-12 y 13) y 46 de la etapa 3 (#225: CP-RUT-05 a 13, CP-NOT-10 a 15, CP-ENC-14 a 20, CP-ORG-13 y 14, CP-PRO-21 a 24, CP-EMI-16 a 21 y CP-ACT-26 a 37). Se incorporaron con #234 junto con sus supuestos; cada uno lo cita en su nota.
+
+NOVIT aprobó el 14/12/2026 los 26 casos de la etapa 4 que propuso Luis (analista funcional) en P-140 (#261): CP-COM-16 a 20 (HU-T09), CP-LOG-01 a 07 (HU-T10, prefijo nuevo para RN-LOG), CP-USR-18 a 21 (HU-T12), CP-ORG-15 a 17 (HU-S01), CP-CUR-15 a 17 (HU-S02) y CP-LEA-08 a 11 (HU-S03). Usan las propuestas aprobadas de P-132 a P-139 (#253 a #260) y se incorporaron con #265; cada uno lo cita en su nota.
 
 | Módulo | Reglas | Con caso | Sin caso |
 | --- | --- | --- | --- |
@@ -8773,9 +9595,10 @@ NOVIT aprobó el 13/12/2026 los 77 casos que propuso Luis (analista funcional): 
 | CER · Calificaciones y certificación | 9 | 9 | — |
 | ENC · Encuestas de satisfacción | 12 | 12 | — |
 | COM · Comunidades | 10 | 10 | — |
+| LOG · Logros | 8 | 8 | — |
 | NOT · Notificaciones | 6 | 6 | — |
 | REP · Reportes | 4 | 4 | — |
 | LEA · Leads FeSeguros | 5 | 5 | — |
 | ACT · Activación de trabajadores (autoservicio por DNI) | 16 | 16 | — |
 | INT · Integraciones | 18 | 18 | — |
-| **Total** | **156** | **156** | **0** |
+| **Total** | **164** | **164** | **0** |

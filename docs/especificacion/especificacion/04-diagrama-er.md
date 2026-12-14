@@ -176,6 +176,7 @@ erDiagram
 ```mermaid
 erDiagram
     aseguradora ||--o{ lead : "aseguradora_id"
+    empresa ||--o{ lead : "empresa_existente_id"
     empresa ||--o{ lead : "empresa_id"
     lead ||--o{ lead_nota : "lead_id"
     usuario ||--o{ lead : "asesor_id"

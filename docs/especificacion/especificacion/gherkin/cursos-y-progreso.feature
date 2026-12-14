@@ -147,6 +147,31 @@ Característica: Cursos y progreso
     Y El ZIP sin manifiesto y el xAPI quedan en estado error, con el motivo visible en el editor, y no se pueden usar en la lección
     Y El SCORM 1.2 queda listo, con su versión y su punto de entrada
 
+  @CP-CUR-15 @alta
+  Escenario: Un curso del catálogo global llega a todas las empresas
+    Dado Empresa Andina y otra empresa de FeSeguros
+    Cuando El superadmin crea en Catálogo global el curso «Orden y limpieza» con código OYL, su banco y su evaluación, y lo publica
+    Y Un trabajador de cada empresa abre el catálogo
+    Y Un admin de Andina abre la lista de cursos y el banco de OYL
+    Entonces Los dos trabajadores ven OYL
+    Y El admin de Andina lo ve solo de lectura y editar su banco responde 403 SIN_PERMISO
+    Y Catálogo global no aparece en el menú del admin de aseguradora
+
+  @CP-CUR-16 @alta
+  Escenario: El curso base de la aseguradora no se archiva
+    Dado el curso SST, que es el curso base de FeSeguros
+    Cuando El superadmin intenta archivarlo y eliminarlo
+    Entonces Responde 409 «Es el curso base de FeSeguros. Elige otro curso base antes de archivarlo.»
+    Y SST sigue publicado
+
+  @CP-CUR-17 @media
+  Escenario: Lista del catálogo global con su uso
+    Dado los 6 cursos generales de la semilla y el curso propio AND1 de Empresa Andina
+    Cuando El superadmin abre Catálogo global
+    Y Edita el banco de EPP
+    Entonces Ve solo los 6 cursos generales con código, título, estado, versión, empresas con matrículas, matriculados y % aprobado
+    Y Al guardar el banco ve «Este cambio aplica a todas las empresas. Quien ya está cursando conserva su versión.»
+
   @CP-RUT-01 @media
   Escenario: Cantidad de cursos de una ruta
     Dado el editor de rutas
