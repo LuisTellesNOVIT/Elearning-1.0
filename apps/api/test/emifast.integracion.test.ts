@@ -14,7 +14,10 @@ import {
   SERVICIO_COLAS,
   type ServicioColas,
 } from '../src/infraestructura/colas/servicio-colas.js';
-import { CLIENTE_EMIFAST, type ClienteEmifastLocal } from '../src/integraciones/emifast/cliente-emifast.js';
+import {
+  CLIENTE_EMIFAST,
+  type ClienteEmifastLocal,
+} from '../src/integraciones/emifast/cliente-emifast.js';
 import { TEMA_LOTES_EMIFAST } from '../src/integraciones/emifast/lotes-emifast.service.js';
 import { SincronizacionEmifastService } from '../src/integraciones/emifast/sincronizacion-emifast.service.js';
 import { firmarCuerpo } from '../src/integraciones/emifast/token-emifast.js';
@@ -107,7 +110,11 @@ interface Emifast {
 async function prepararEmifast(opciones: { webhook?: string } = {}): Promise<Emifast> {
   const { aseguradoraId, empresaId } = await crearEmpresa(bd, 'Empresa Semilla S.A.C.');
   const categoria = await crearCategoria(bd, 'SST');
-  const base = await crearCurso(bd, { categoria, titulo: `Inducción SST ${randomUUID().slice(0, 6)}`, obligatorio: true });
+  const base = await crearCurso(bd, {
+    categoria,
+    titulo: `Inducción SST ${randomUUID().slice(0, 6)}`,
+    obligatorio: true,
+  });
   await bd.aseguradora.update({ where: { id: aseguradoraId }, data: { curso_base_id: base.id } });
   await bd.empresa.update({ where: { id: empresaId }, data: { estado: 'suspendida' } });
   const clientId = `emifast-${randomUUID().slice(0, 8)}`;
@@ -163,10 +170,9 @@ function llamar(
   opciones: { clave?: string | null; firma?: string; token?: string } = {},
 ) {
   const texto = cuerpo === undefined ? '' : JSON.stringify(cuerpo);
-  let r = request(servidor)[metodo](`/v1/emifast${ruta}`).set(
-    'Authorization',
-    `Bearer ${opciones.token ?? e.token}`,
-  );
+  let r = request(servidor)
+    [metodo](`/v1/emifast${ruta}`)
+    .set('Authorization', `Bearer ${opciones.token ?? e.token}`);
   if (metodo !== 'get') {
     r = r
       .set('Content-Type', 'application/json')
@@ -177,7 +183,7 @@ function llamar(
   return r;
 }
 
-const empresaNueva = (ruc: string, poliza: string, admin?: object) => ({
+const empresaNueva = (_ruc: string, poliza: string, admin?: object) => ({
   razon_social: 'Empresa Andina S.A.C.',
   rubro: 'mineria',
   emifast_id: `EMP-${randomUUID().slice(0, 6)}`,
@@ -196,7 +202,9 @@ const empresaNueva = (ruc: string, poliza: string, admin?: object) => ({
 async function empresaEmifast(e: Emifast, admin?: object) {
   const ruc = rucAleatorio();
   const poliza = numeroPoliza();
-  const r = await llamar(e, 'put', `/empresas/${ruc}`, empresaNueva(ruc, poliza, admin)).expect(200);
+  const r = await llamar(e, 'put', `/empresas/${ruc}`, empresaNueva(ruc, poliza, admin)).expect(
+    200,
+  );
   return { ruc, poliza, empresaId: (r.body as { empresa_id: string }).empresa_id };
 }
 
@@ -292,7 +300,11 @@ describe('RN-INT-17 · CP-EMI-18: credenciales y token de Emifast', () => {
       .type('form')
       .send({ grant_type: 'client_credentials' })
       .expect(200);
-    expect(basic.body).toMatchObject({ token_type: 'Bearer', expires_in: 3600, scope: 'emifast:write' });
+    expect(basic.body).toMatchObject({
+      token_type: 'Bearer',
+      expires_in: 3600,
+      scope: 'emifast:write',
+    });
 
     const ruc = rucAleatorio();
     reloj = new Date(reloj.getTime() + 61 * 60_000);
@@ -300,14 +312,20 @@ describe('RN-INT-17 · CP-EMI-18: credenciales y token de Emifast', () => {
     expect(vencido.status).toBe(401);
 
     const superadmin = await crearCuenta(bd, { empresaId: null, rol: 'superadmin' });
-    const conUsuario = await llamar(e, 'put', `/empresas/${ruc}`, empresaNueva(ruc, numeroPoliza()), {
-      token: autorizacion({
-        usuario_id: superadmin.id,
-        empresa_id: null,
-        aseguradora_id: null,
-        roles: [{ clave: 'superadmin', sede_id: null, aprueba_activacion: false }],
-      }).authorization.slice(7),
-    });
+    const conUsuario = await llamar(
+      e,
+      'put',
+      `/empresas/${ruc}`,
+      empresaNueva(ruc, numeroPoliza()),
+      {
+        token: autorizacion({
+          usuario_id: superadmin.id,
+          empresa_id: null,
+          aseguradora_id: null,
+          roles: [{ clave: 'superadmin', sede_id: null, aprueba_activacion: false }],
+        }).authorization.slice(7),
+      },
+    );
     expect(conUsuario.status).toBe(401);
     expect(await bd.empresa.count({ where: { ruc } })).toBe(0);
   });
@@ -350,7 +368,11 @@ describe('RN-INT-10 · RN-ORG-08 · RN-ACT-16: empresas', () => {
       where: { ruc },
       include: { sedes: true, polizas: true, enlace_activacion: true },
     });
-    expect(empresa).toMatchObject({ origen: 'emifast', estado: 'activa', aseguradora_id: e.aseguradoraId });
+    expect(empresa).toMatchObject({
+      origen: 'emifast',
+      estado: 'activa',
+      aseguradora_id: e.aseguradoraId,
+    });
     expect(empresa.sedes.map((s) => s.nombre).sort()).toEqual(['Planta Lima', 'Unidad Minera Sur']);
     expect(empresa.polizas[0]).toMatchObject({ numero: poliza, estado: 'vigente' });
     expect(empresa.enlace_activacion?.codigo).toMatch(/^ANDINA/);
@@ -376,7 +398,13 @@ describe('RN-INT-10 · RN-ORG-08 · RN-ACT-16: empresas', () => {
         where: { empresa_id: empresa.id, roles: { some: { rol: { clave: 'admin_empresa' } } } },
       }),
     ).toBe(1);
-    const otra = await llamar(e, 'put', `/empresas/${ruc}`, { ...cuerpo, rubro: 'industria' }, { clave });
+    const otra = await llamar(
+      e,
+      'put',
+      `/empresas/${ruc}`,
+      { ...cuerpo, rubro: 'industria' },
+      { clave },
+    );
     expect(otra.status).toBe(409);
     expect(errorDe(otra).mensaje).toBe('Esa Idempotency-Key ya se usó en otro envío.');
 
@@ -433,7 +461,9 @@ describe('RN-INT-10 · RN-ORG-08 · RN-ACT-16: empresas', () => {
     const { ruc, poliza, empresaId } = await empresaEmifast(e);
     await bd.empresa.update({ where: { id: empresaId }, data: { estado: 'suspendida' } });
     await llamar(e, 'put', `/empresas/${ruc}`, empresaNueva(ruc, poliza)).expect(200);
-    expect((await bd.empresa.findUniqueOrThrow({ where: { id: empresaId } })).estado).toBe('suspendida');
+    expect((await bd.empresa.findUniqueOrThrow({ where: { id: empresaId } })).estado).toBe(
+      'suspendida',
+    );
   });
 });
 
@@ -441,11 +471,29 @@ describe('RN-INT-11 · RN-ACT-01 · RN-INT-19: planilla de trabajadores', () => 
   it('CP-ACT-01 y CP-EMI-02: con DNI y nombres quedan pre_matriculado, en la planilla y matriculados, sin invitación', async () => {
     const e = await prepararEmifast();
     const { ruc, poliza, empresaId } = await empresaEmifast(e);
-    const sst = await crearCurso(bd, { categoria: e.categoria, titulo: `SST ${randomUUID().slice(0, 6)}`, codigo: `S${randomUUID().slice(0, 5).toUpperCase().replace(/[^A-Z0-9]/g, 'Z')}` });
-    const alt = await crearCurso(bd, { categoria: e.categoria, titulo: `Trabajo en altura ${randomUUID().slice(0, 6)}` });
-    const ruta = await crearCurso(bd, { categoria: e.categoria, titulo: `Riesgo eléctrico ${randomUUID().slice(0, 6)}` });
+    const sst = await crearCurso(bd, {
+      categoria: e.categoria,
+      titulo: `SST ${randomUUID().slice(0, 6)}`,
+      codigo: `S${randomUUID()
+        .slice(0, 5)
+        .toUpperCase()
+        .replace(/[^A-Z0-9]/g, 'Z')}`,
+    });
+    const alt = await crearCurso(bd, {
+      categoria: e.categoria,
+      titulo: `Trabajo en altura ${randomUUID().slice(0, 6)}`,
+    });
+    const ruta = await crearCurso(bd, {
+      categoria: e.categoria,
+      titulo: `Riesgo eléctrico ${randomUUID().slice(0, 6)}`,
+    });
     const puesto = await bd.puesto.create({
-      data: { empresa_id: empresaId, nombre: 'Electricista', nivel: 'operativo', alto_riesgo: false },
+      data: {
+        empresa_id: empresaId,
+        nombre: 'Electricista',
+        nivel: 'operativo',
+        alto_riesgo: false,
+      },
     });
     const r = await bd.ruta.create({
       data: { empresa_id: empresaId, nombre: 'Electricistas', estado: 'activa' },
@@ -471,9 +519,13 @@ describe('RN-INT-11 · RN-ACT-01 · RN-INT-19: planilla de trabajadores', () => 
     expect(u2.matriculas.map((m) => m.curso_id).sort()).toEqual([e.cursoBase, ruta.id].sort());
     expect(u2.matriculas.find((m) => m.curso_id === ruta.id)).toMatchObject({ origen: 'ruta' });
     expect(u2.puesto_id).toBe(puesto.id);
-    const planilla = await bd.planillaTrabajador.findMany({ where: { poliza: { numero: poliza } } });
+    const planilla = await bd.planillaTrabajador.findMany({
+      where: { poliza: { numero: poliza } },
+    });
     expect(planilla).toHaveLength(2);
-    expect((await bd.polizaSctr.findUniqueOrThrow({ where: { numero: poliza } })).trabajadores_planilla).toBe(2);
+    expect(
+      (await bd.polizaSctr.findUniqueOrThrow({ where: { numero: poliza } })).trabajadores_planilla,
+    ).toBe(2);
     expect(await envios('invitacion', u1.id)).toHaveLength(0);
 
     const lote = await llamar(e, 'get', `/lotes/${loteId}`).expect(200);
@@ -496,13 +548,27 @@ describe('RN-INT-11 · RN-ACT-01 · RN-INT-19: planilla de trabajadores', () => 
     const lote = await llamar(e, 'get', `/lotes/${loteId}`).expect(200);
     expect(lote.body).toMatchObject({ estado: 'procesado_con_errores', creados: 1 });
     expect((lote.body as { errores: unknown[] }).errores).toEqual([
-      { fila: 2, nro_documento: '4282888A', codigo: 'DOCUMENTO_INVALIDO', mensaje: 'El DNI debe tener 8 dígitos.' },
-      { fila: 3, nro_documento: sinApellido.nro_documento, codigo: 'APELLIDO_REQUERIDO', mensaje: 'Falta el apellido paterno.' },
+      {
+        fila: 2,
+        nro_documento: '4282888A',
+        codigo: 'DOCUMENTO_INVALIDO',
+        mensaje: 'El DNI debe tener 8 dígitos.',
+      },
+      {
+        fila: 3,
+        nro_documento: sinApellido.nro_documento,
+        codigo: 'APELLIDO_REQUERIDO',
+        mensaje: 'Falta el apellido paterno.',
+      },
     ]);
     expect((await usuarioPorDni(empresaId, bien.nro_documento)).estado).toBe('pre_matriculado');
     const i = await bd.integracion.findUniqueOrThrow({ where: { id: e.integracionId } });
     expect(i.estado).toBe('requiere_revision');
-    expect(await bd.sincronizacionError.count({ where: { sincronizacion: { integracion_id: e.integracionId }, resuelto: false } })).toBe(2);
+    expect(
+      await bd.sincronizacionError.count({
+        where: { sincronizacion: { integracion_id: e.integracionId }, resuelto: false },
+      }),
+    ).toBe(2);
   });
 
   it('CP-EMI-04: el mismo cuerpo con la misma Idempotency-Key devuelve el mismo lote y no duplica', async () => {
@@ -510,18 +576,31 @@ describe('RN-INT-11 · RN-ACT-01 · RN-INT-19: planilla de trabajadores', () => 
     const { ruc, poliza, empresaId } = await empresaEmifast(e);
     const cuerpo = { poliza_numero: poliza, trabajadores: [trabajador()] };
     const clave = randomUUID();
-    const a = await llamar(e, 'post', `/empresas/${ruc}/trabajadores`, cuerpo, { clave }).expect(202);
+    const a = await llamar(e, 'post', `/empresas/${ruc}/trabajadores`, cuerpo, { clave }).expect(
+      202,
+    );
     await cola.procesarLotes();
-    const b = await llamar(e, 'post', `/empresas/${ruc}/trabajadores`, cuerpo, { clave }).expect(202);
+    const b = await llamar(e, 'post', `/empresas/${ruc}/trabajadores`, cuerpo, { clave }).expect(
+      202,
+    );
     expect(b.body).toEqual(a.body);
     expect(cola.pendientes.filter((t) => t.tema === TEMA_LOTES_EMIFAST)).toHaveLength(0);
-    expect(await bd.usuario.count({ where: { empresa_id: empresaId, origen: 'emifast', roles: { none: { rol: { clave: 'admin_empresa' } } } } })).toBe(1);
+    expect(
+      await bd.usuario.count({
+        where: {
+          empresa_id: empresaId,
+          origen: 'emifast',
+          roles: { none: { rol: { clave: 'admin_empresa' } } },
+        },
+      }),
+    ).toBe(1);
   });
 
   it('CP-EMI-06, CP-EMI-12 y CP-EMI-16: sin empresa, sin póliza o con más de 1,000 no se crea nada', async () => {
     const e = await prepararEmifast();
     const { ruc, poliza, empresaId } = await empresaEmifast(e);
-    const lotes = () => bd.loteEmifast.count({ where: { integracion_id: e.integracionId, tipo: 'trabajadores' } });
+    const lotes = () =>
+      bd.loteEmifast.count({ where: { integracion_id: e.integracionId, tipo: 'trabajadores' } });
     const noExiste = await llamar(e, 'post', '/empresas/20999999990/trabajadores', {
       poliza_numero: poliza,
       trabajadores: [trabajador()],
@@ -537,14 +616,21 @@ describe('RN-INT-11 · RN-ACT-01 · RN-INT-19: planilla de trabajadores', () => 
     }).expect(404);
     expect(errorDe(otraPoliza).codigo).toBe('POLIZA_NO_EXISTE');
     const mil = Array.from({ length: 1001 }, () => trabajador());
-    await llamar(e, 'post', `/empresas/${ruc}/trabajadores`, { poliza_numero: poliza, trabajadores: mil }).expect(413);
+    await llamar(e, 'post', `/empresas/${ruc}/trabajadores`, {
+      poliza_numero: poliza,
+      trabajadores: mil,
+    }).expect(413);
     expect(await lotes()).toBe(0);
     await llamar(e, 'post', `/empresas/${ruc}/trabajadores`, {
       poliza_numero: poliza,
       trabajadores: mil.slice(0, 1000),
     }).expect(202);
     expect(await lotes()).toBe(1);
-    expect(await bd.usuario.count({ where: { empresa_id: empresaId, roles: { some: { rol: { clave: 'trabajador' } } } } })).toBe(0);
+    expect(
+      await bd.usuario.count({
+        where: { empresa_id: empresaId, roles: { some: { rol: { clave: 'trabajador' } } } },
+      }),
+    ).toBe(0);
   });
 
   it('CP-EMI-15: los puestos nuevos se crean con su nivel o como operativo y las personas quedan trabajador', async () => {
@@ -553,7 +639,10 @@ describe('RN-INT-11 · RN-ACT-01 · RN-INT-19: planilla de trabajadores', () => 
     const sup = trabajador({ puesto: 'Supervisor SST', nivel: 'supervision' });
     const ayu = trabajador({ puesto: 'Ayudante' });
     await enviarPlanilla(e, ruc, poliza, [sup, ayu]);
-    const puestos = await bd.puesto.findMany({ where: { empresa_id: empresaId }, orderBy: { nombre: 'asc' } });
+    const puestos = await bd.puesto.findMany({
+      where: { empresa_id: empresaId },
+      orderBy: { nombre: 'asc' },
+    });
     expect(puestos.map((p) => [p.nombre, p.nivel])).toEqual([
       ['Ayudante', 'operativo'],
       ['Supervisor SST', 'supervision'],
@@ -565,12 +654,45 @@ describe('RN-INT-11 · RN-ACT-01 · RN-INT-19: planilla de trabajadores', () => 
   it('RN-INT-11: un trabajador con correo queda invitado y recibe la invitación por correo', async () => {
     const e = await prepararEmifast();
     const { ruc, poliza, empresaId } = await empresaEmifast(e);
-    const t = trabajador({ email: `norma.${randomUUID().slice(0, 6)}@andina.test`, celular: '987654321' });
+    const t = trabajador({
+      email: `norma.${randomUUID().slice(0, 6)}@andina.test`,
+      celular: '987654321',
+    });
     await enviarPlanilla(e, ruc, poliza, [t]);
     const u = await usuarioPorDni(empresaId, t.nro_documento);
     expect(u.estado).toBe('invitado');
     const inv = await envios('invitacion', u.id);
     expect(inv.map((x) => x.canal)).toEqual(['correo']);
+  });
+
+  it('RN-ACT-11 (CP-ACT-12): la planilla concilia la inclusión SCTR de una solicitud aprobada', async () => {
+    const e = await prepararEmifast();
+    const { ruc, poliza, empresaId } = await empresaEmifast(e);
+    const enlace = await bd.enlaceActivacion.findUniqueOrThrow({
+      where: { empresa_id: empresaId },
+    });
+    const sede = await bd.sede.create({
+      data: { empresa_id: empresaId, nombre: `Planta Callao ${randomUUID().slice(0, 4)}` },
+    });
+    const t = trabajador();
+    const solicitud = await bd.solicitudAcceso.create({
+      data: {
+        empresa_id: empresaId,
+        enlace_id: enlace.id,
+        tipo_documento: 'dni',
+        nro_documento: t.nro_documento,
+        nombres: 'Rosa',
+        apellido_paterno: 'Huamán',
+        cargo: 'Operaria',
+        sede_id: sede.id,
+        correo: `rosa.${randomUUID().slice(0, 6)}@andina.test`,
+        estado: 'aprobada',
+        inclusion_sctr: 'enviada_emifast',
+      },
+    });
+    await enviarPlanilla(e, ruc, poliza, [t]);
+    const despues = await bd.solicitudAcceso.findUniqueOrThrow({ where: { id: solicitud.id } });
+    expect(despues.inclusion_sctr).toBe('incluido');
   });
 });
 
@@ -612,7 +734,9 @@ describe('RN-INT-12: bajas', () => {
     });
     const admin = await usuarioPorDni(empresaId, doc);
     await bd.usuario.update({ where: { id: admin.id }, data: { estado: 'activo' } });
-    await enviarPlanilla(e, ruc, poliza, [{ nro_documento: doc, nombres: 'María', apellido_paterno: 'Fuentes' }]);
+    await enviarPlanilla(e, ruc, poliza, [
+      { nro_documento: doc, nombres: 'María', apellido_paterno: 'Fuentes' },
+    ]);
     await llamar(e, 'post', `/empresas/${ruc}/bajas`, { trabajadores: [doc] }).expect(200);
     expect((await usuarioPorDni(empresaId, doc)).estado).toBe('inactivo');
     expect(await envios('empresa_sin_admin', adminAseguradora.id)).toHaveLength(1);
@@ -621,9 +745,13 @@ describe('RN-INT-12: bajas', () => {
   it('RN-INT-15: un documento que no está en la empresa queda como error', async () => {
     const e = await prepararEmifast();
     const { ruc } = await empresaEmifast(e);
-    const r = await llamar(e, 'post', `/empresas/${ruc}/bajas`, { trabajadores: [dni()] }).expect(200);
+    const r = await llamar(e, 'post', `/empresas/${ruc}/bajas`, { trabajadores: [dni()] }).expect(
+      200,
+    );
     expect(r.body).toMatchObject({ estado: 'procesado_con_errores' });
-    expect((r.body as { errores: { codigo: string }[] }).errores[0]?.codigo).toBe('TRABAJADOR_NO_EXISTE');
+    expect((r.body as { errores: { codigo: string }[] }).errores[0]?.codigo).toBe(
+      'TRABAJADOR_NO_EXISTE',
+    );
   });
 });
 
@@ -631,10 +759,21 @@ describe('RN-ACT-02 · RN-INT-13: enlace y cumplimiento', () => {
   it('POST /polizas/{numero}/activacion devuelve siempre el mismo enlace con QR', async () => {
     const e = await prepararEmifast();
     const { poliza } = await empresaEmifast(e);
-    const a = await llamar(e, 'post', `/polizas/${poliza}/activacion`, {}, { clave: null }).expect(200);
-    const b = await llamar(e, 'post', `/polizas/${poliza}/activacion`, {}, { clave: null }).expect(200);
+    const a = await llamar(e, 'post', `/polizas/${poliza}/activacion`, {}, { clave: null }).expect(
+      200,
+    );
+    const b = await llamar(e, 'post', `/polizas/${poliza}/activacion`, {}, { clave: null }).expect(
+      200,
+    );
     expect(a.body).toEqual(b.body);
-    const cuerpo = a.body as { codigo: string; url: string; url_corta: string; qr_png_base64: string; qr_svg: string; vigente_hasta: string };
+    const cuerpo = a.body as {
+      codigo: string;
+      url: string;
+      url_corta: string;
+      qr_png_base64: string;
+      qr_svg: string;
+      vigente_hasta: string;
+    };
     expect(cuerpo.url).toBe(`https://escuela.fesegurosperu.com/a/${cuerpo.codigo}`);
     expect(cuerpo.url_corta).toBe(`escuela.fesegurosperu.com/${cuerpo.codigo.toLowerCase()}`);
     expect(Buffer.from(cuerpo.qr_png_base64, 'base64').subarray(1, 4).toString()).toBe('PNG');
@@ -681,7 +820,9 @@ describe('RN-ACT-02 · RN-INT-13: enlace y cumplimiento', () => {
     expect(certificados?.cuerpo).toContain(cert.codigo);
     expect(certificados?.firma).toBe(firmarCuerpo(e.secreto, certificados?.cuerpo ?? ''));
     expect(cliente.enviados.some((x) => x.evento === 'cumplimiento.actualizado')).toBe(true);
-    expect((await bd.certificado.findUniqueOrThrow({ where: { id: cert.id } })).emifast_enviado_en).not.toBeNull();
+    expect(
+      (await bd.certificado.findUniqueOrThrow({ where: { id: cert.id } })).emifast_enviado_en,
+    ).not.toBeNull();
   });
 });
 
@@ -689,7 +830,11 @@ describe('RN-INT-14: «Sincronizar ahora»', () => {
   it('CP-EMI-10: una vez cada 10 minutos; antes responde 429 con Retry-After', async () => {
     const e = await prepararEmifast();
     const superadmin = await crearCuenta(bd, { empresaId: null, rol: 'superadmin' });
-    const admin = await crearCuenta(bd, { empresaId: null, aseguradoraId: e.aseguradoraId, rol: 'admin_aseguradora' });
+    const admin = await crearCuenta(bd, {
+      empresaId: null,
+      aseguradoraId: e.aseguradoraId,
+      rol: 'admin_aseguradora',
+    });
     const sincronizar = (usuarioId: string) =>
       request(servidor)
         .post(`/v1/integraciones/emifast/sincronizar?aseguradora_id=${e.aseguradoraId}`)
@@ -697,7 +842,11 @@ describe('RN-INT-14: «Sincronizar ahora»', () => {
     // Un registro con error ya corregido se reprocesa (RN-INT-15): la empresa ya existe.
     const { ruc, poliza } = await empresaEmifast(e);
     await enviarPlanilla(e, ruc, poliza, [trabajador({ nro_documento: '4282888A' })]);
-    expect(await bd.sincronizacionError.count({ where: { sincronizacion: { integracion_id: e.integracionId }, resuelto: false } })).toBe(1);
+    expect(
+      await bd.sincronizacionError.count({
+        where: { sincronizacion: { integracion_id: e.integracionId }, resuelto: false },
+      }),
+    ).toBe(1);
 
     await sincronizar(admin.id).expect(403);
     const primera = await sincronizar(superadmin.id).expect(200);
@@ -712,9 +861,13 @@ describe('RN-INT-14: «Sincronizar ahora»', () => {
       .get(`/v1/integraciones/emifast/sincronizaciones?aseguradora_id=${e.aseguradoraId}`)
       .set(CABECERA_USUARIO_PRUEBA, superadmin.id)
       .expect(200);
-    expect((historial.body as { origen: string }[]).filter((h) => h.origen === 'manual')).toHaveLength(2);
     expect(
-      await bd.sincronizacionEmifast.count({ where: { integracion_id: e.integracionId, origen: 'manual' } }),
+      (historial.body as { origen: string }[]).filter((h) => h.origen === 'manual'),
+    ).toHaveLength(2);
+    expect(
+      await bd.sincronizacionEmifast.count({
+        where: { integracion_id: e.integracionId, origen: 'manual' },
+      }),
     ).toBe(2);
   });
 });
@@ -731,13 +884,17 @@ describe('CP-EMI-21: aislamiento entre aseguradoras', () => {
       poliza_numero: poliza,
       trabajadores: [trabajador()],
     }).expect(404);
-    await llamar(primera, 'post', `/empresas/${ruc}/bajas`, { trabajadores: [t.nro_documento] }).expect(404);
+    await llamar(primera, 'post', `/empresas/${ruc}/bajas`, {
+      trabajadores: [t.nro_documento],
+    }).expect(404);
     await llamar(primera, 'post', `/polizas/${poliza}/activacion`, {}, { clave: null }).expect(404);
     await llamar(primera, 'get', `/empresas/${ruc}/cumplimiento`).expect(404);
     expect(await bd.usuario.count({ where: { empresa_id: empresaId } })).toBe(antes);
     expect((await usuarioPorDni(empresaId, t.nro_documento)).estado).toBe('pre_matriculado');
     // El lote de una integración no lo ve la otra.
-    const lote = await bd.loteEmifast.findFirstOrThrow({ where: { integracion_id: segunda.integracionId, tipo: 'trabajadores' } });
+    const lote = await bd.loteEmifast.findFirstOrThrow({
+      where: { integracion_id: segunda.integracionId, tipo: 'trabajadores' },
+    });
     await llamar(primera, 'get', `/lotes/${lote.id}`).expect(404);
   });
 });

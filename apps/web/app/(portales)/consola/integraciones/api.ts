@@ -51,6 +51,27 @@ export interface Integracion {
   aviso: string | null;
 }
 
+/** Una corrida de sincronización con Emifast (RN-INT-14, RN-INT-15; HU-E01 #76). */
+export interface Sincronizacion {
+  id: string;
+  origen: 'programada' | 'manual' | 'webhook';
+  estado: 'pendiente' | 'procesando' | 'lista' | 'fallida';
+  inicio: string;
+  fin: string | null;
+  empresas: number;
+  altas: number;
+  bajas: number;
+  certificados_enviados: number;
+  errores: number;
+  detalle_errores?: { entidad: string; referencia: string; mensaje: string; resuelto: boolean }[];
+}
+
+export const ORIGEN_SINCRONIZACION: Record<Sincronizacion['origen'], string> = {
+  programada: 'Programada',
+  manual: 'Manual',
+  webhook: 'Envío de Emifast',
+};
+
 const consulta = (i: Pick<Integracion, 'tipo' | 'aseguradora_id'>) =>
   i.tipo === 'emifast' && i.aseguradora_id !== null ? `?aseguradora_id=${i.aseguradora_id}` : '';
 
@@ -78,6 +99,13 @@ export const apiIntegraciones = {
       'POST',
       valor === undefined ? { campo } : { campo, valor },
     ),
+  sincronizar: (i: Integracion) =>
+    enviar<Sincronizacion & { resueltos: number }>(
+      `/integraciones/emifast/sincronizar${consulta(i)}`,
+      'POST',
+    ),
+  sincronizaciones: (i: Integracion) =>
+    pedir<Sincronizacion[]>(`/integraciones/emifast/sincronizaciones${consulta(i)}`),
   revelar: (i: Integracion, campo: string, codigo?: string) =>
     enviar<{ campo: string; valor: string }>(
       `/integraciones/${i.tipo}/revelar${consulta(i)}`,

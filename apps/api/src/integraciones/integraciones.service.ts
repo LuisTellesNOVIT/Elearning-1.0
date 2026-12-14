@@ -478,11 +478,20 @@ export class IntegracionesService {
       ];
     }
     // HU-E01 (#76): Emifast de la aseguradora de la fila.
-    const empresas = { origen: 'emifast' as const, aseguradora_id: f.aseguradora_id ?? '', eliminado_en: null };
+    const empresas = {
+      origen: 'emifast' as const,
+      aseguradora_id: f.aseguradora_id ?? '',
+      eliminado_en: null,
+    };
     const [conEmifast, trabajadores, enviados, ultima] = await Promise.all([
       tx.empresa.count({ where: empresas }),
       tx.usuario.count({
-        where: { origen: 'emifast', eliminado_en: null, estado: { not: 'inactivo' }, empresa: empresas },
+        where: {
+          origen: 'emifast',
+          eliminado_en: null,
+          estado: { not: 'inactivo' },
+          empresa: empresas,
+        },
       }),
       tx.certificado.count({ where: { emifast_enviado_en: { gte: desde }, empresa: empresas } }),
       tx.sincronizacionEmifast.findFirst({

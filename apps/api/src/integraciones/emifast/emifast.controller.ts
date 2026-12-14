@@ -94,16 +94,25 @@ export class OauthEmifastController {
   })
   @ApiBody({ type: SolicitudTokenDto })
   @ApiOkResponse({ type: TokenEmifastDto })
-  @ApiUnauthorizedResponse({ description: `NO_AUTENTICADO: «${MENSAJES_EMIFAST.credencialesInvalidas}»` })
-  @ApiUnprocessableEntityResponse({ description: 'VALIDACION: grant_type no es client_credentials.' })
+  @ApiUnauthorizedResponse({
+    description: `NO_AUTENTICADO: «${MENSAJES_EMIFAST.credencialesInvalidas}»`,
+  })
+  @ApiUnprocessableEntityResponse({
+    description: 'VALIDACION: grant_type no es client_credentials.',
+  })
   async token(
     @Body() cuerpo: Record<string, unknown>,
     @Headers('authorization') autorizacion: string | undefined,
   ): Promise<TokenEmifastDto> {
-    const c = (typeof cuerpo === 'object' && cuerpo !== null ? cuerpo : {}) as Record<string, unknown>;
+    // Sin cuerpo o con uno que no es objeto, Express deja {} o el valor tal cual.
+    const c: Record<string, unknown> = typeof cuerpo === 'object' ? cuerpo : {};
     if (c.grant_type !== 'client_credentials') {
       throw new ErrorApi('VALIDACION', 'grant_type debe ser client_credentials.', 422, [
-        { campo: 'grant_type', codigo: 'RN-INT-17', mensaje: 'grant_type debe ser client_credentials.' },
+        {
+          campo: 'grant_type',
+          codigo: 'RN-INT-17',
+          mensaje: 'grant_type debe ser client_credentials.',
+        },
       ]);
     }
     let clientId = typeof c.client_id === 'string' ? c.client_id : '';
@@ -116,7 +125,8 @@ export class OauthEmifastController {
       secreto = decodeURIComponent(resto.join(':'));
     }
     const ahora = this.reloj.ahora();
-    const integracion = clientId === '' ? null : await this.integraciones.porClientId(clientId, ahora);
+    const integracion =
+      clientId === '' ? null : await this.integraciones.porClientId(clientId, ahora);
     // Se compara siempre, también si el client_id no existe: el tiempo no lo revela.
     const valido = secretoVigente(
       secreto,
@@ -181,8 +191,12 @@ export class EmifastController {
   @ApiHeader({ name: 'Idempotency-Key', required: true, description: 'UUID por envío.' })
   @ApiBody({ type: EmpresaEntradaDto })
   @ApiOkResponse({ type: EmpresaEmifastDto })
-  @ApiConflictResponse({ description: `CONFLICTO: «Ya existe una empresa con ese RUC.» (otra aseguradora), Idempotency-Key usada o flujo desactivado.` })
-  @ApiUnprocessableEntityResponse({ description: 'VALIDACION: RUC (RN-ORG-01), razón social, rubro o póliza.' })
+  @ApiConflictResponse({
+    description: `CONFLICTO: «Ya existe una empresa con ese RUC.» (otra aseguradora), Idempotency-Key usada o flujo desactivado.`,
+  })
+  @ApiUnprocessableEntityResponse({
+    description: 'VALIDACION: RUC (RN-ORG-01), razón social, rubro o póliza.',
+  })
   empresa(
     @Emifast() llamada: LlamadaEmifast,
     @Param('ruc') ruc: string,
@@ -203,10 +217,18 @@ export class EmifastController {
   @ApiHeader({ name: 'Idempotency-Key', required: true, description: 'UUID por lote.' })
   @ApiBody({ type: PlanillaEntradaDto })
   @ApiAcceptedResponse({ type: LoteRecibidoDto })
-  @ApiNotFoundResponse({ description: 'EMPRESA_NO_EXISTE (RN-INT-20) o POLIZA_NO_EXISTE (decisión #34).' })
-  @ApiPayloadTooLargeResponse({ description: 'ARCHIVO_GRANDE: más de 1,000 trabajadores (RN-INT-18).' })
-  @ApiUnprocessableEntityResponse({ description: 'VALIDACION: falta poliza_numero o trabajadores.' })
-  @ApiConflictResponse({ description: 'CONFLICTO: Idempotency-Key usada en otro envío o flujo desactivado.' })
+  @ApiNotFoundResponse({
+    description: 'EMPRESA_NO_EXISTE (RN-INT-20) o POLIZA_NO_EXISTE (decisión #34).',
+  })
+  @ApiPayloadTooLargeResponse({
+    description: 'ARCHIVO_GRANDE: más de 1,000 trabajadores (RN-INT-18).',
+  })
+  @ApiUnprocessableEntityResponse({
+    description: 'VALIDACION: falta poliza_numero o trabajadores.',
+  })
+  @ApiConflictResponse({
+    description: 'CONFLICTO: Idempotency-Key usada en otro envío o flujo desactivado.',
+  })
   trabajadores(
     @Emifast() llamada: LlamadaEmifast,
     @Param('ruc') ruc: string,
@@ -256,7 +278,8 @@ export class EmifastController {
 
   @Get('lotes/:id')
   @ApiOperation({
-    summary: 'Resultado del lote: creados, actualizados, matriculados y errores por fila (RN-INT-15).',
+    summary:
+      'Resultado del lote: creados, actualizados, matriculados y errores por fila (RN-INT-15).',
   })
   @ApiOkResponse({ type: LoteEmifastDto })
   @ApiNotFoundResponse({ description: 'NO_ENCONTRADO: no existe o es de otra integración.' })

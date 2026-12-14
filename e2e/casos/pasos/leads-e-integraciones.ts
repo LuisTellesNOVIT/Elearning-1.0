@@ -55,8 +55,6 @@ function leer<T>(contexto: Contexto, clave: string): T {
   return contexto.get(clave) as T;
 }
 
-const NO_DISPONIBLE = 'Disponible cuando se conecte la API de Emifast.';
-
 async function abrirIntegracion(page: Page, nombre: RegExp): Promise<void> {
   await page.goto('/consola/integraciones');
   const lista = page.getByRole('navigation', { name: 'Integraciones' });
@@ -409,20 +407,9 @@ Entonces('El secreto nuevo queda cifrado y el anterior vence en 24 horas', async
   expect(Math.abs(vence - 24 * 3_600_000)).toBeLessThan(60_000);
 });
 
-Entonces(
-  '«Probar conexión» y «Sincronizar ahora» se ven deshabilitados con «Disponible cuando se conecte la API de Emifast»',
-  async ({ page }) => {
-    await expect(page.getByRole('button', { name: 'Probar conexión' })).toBeDisabled();
-    await expect(page.getByRole('button', { name: '⟳ Sincronizar ahora' })).toBeDisabled();
-    await expect(page.getByText(NO_DISPONIBLE)).toBeVisible();
-  },
-);
-
-Entonces('La llamada responde 409 CONFLICTO', ({ contexto }) => {
-  const r = leer<RespuestaApi>(contexto, 'sincronizar');
-  expect(r.estado).toBe(409);
-  expect(r.cuerpo.error).toEqual({ codigo: 'CONFLICTO', mensaje: NO_DISPONIBLE });
-});
+// Los dos últimos pasos de CP-INT-12 («deshabilitados» y «409 CONFLICTO») eran de la etapa 2 (P-106
+// #204). HU-E01 (#76) conecta la API de Emifast: sin sus pasos el escenario se omite y lo reemplaza
+// CP-EMI-10 (casos/pasos/emifast.ts).
 
 // ── CP-INT-06 · Activar el correo sin SPF, DKIM y DMARC (RN-INT-05) ─────────
 

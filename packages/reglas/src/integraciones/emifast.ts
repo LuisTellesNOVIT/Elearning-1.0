@@ -4,11 +4,7 @@
  * los pasos de los casos CP-EMI.
  */
 import { exito, fallo, type Resultado } from '../resultado.js';
-import {
-  esTipoDocumento,
-  normalizarDocumento,
-  type TipoDocumento,
-} from '../usuarios/documento.js';
+import { esTipoDocumento, normalizarDocumento, type TipoDocumento } from '../usuarios/documento.js';
 import { normalizarApellido, normalizarNombres } from '../usuarios/nombres.js';
 import { NIVELES_PUESTO, type NivelPuesto } from '../usuarios/correo.js';
 import { normalizarNombreEstructura } from '../usuarios/organizacion.js';
@@ -46,7 +42,8 @@ export const MENSAJES_EMIFAST = Object.freeze({
   firmaInvalida: 'La firma X-Firma no corresponde al cuerpo enviado.',
   idempotencyKey: 'Envía Idempotency-Key con un UUID por lote.',
   idempotencyKeyUsada: 'Esa Idempotency-Key ya se usó en otro envío.',
-  empresaNoExiste: 'La empresa no existe. Envía primero el cliente con PUT /emifast/empresas/{ruc}.',
+  empresaNoExiste:
+    'La empresa no existe. Envía primero el cliente con PUT /emifast/empresas/{ruc}.',
   polizaNoExiste: 'La póliza no existe en la empresa.',
   polizaObligatoria: 'Indica poliza_numero: cada lote corresponde a una póliza.',
   loteGrande: 'El lote tiene más de 1,000 trabajadores. Envíalo en lotes de hasta 1,000.',
@@ -55,7 +52,8 @@ export const MENSAJES_EMIFAST = Object.freeze({
   flujoDesactivado: 'Este flujo de Emifast está desactivado en NOVIT Learning.',
   sincronizarLimite:
     'Ya se sincronizó en los últimos 10 minutos. Podrás hacerlo de nuevo en unos minutos.',
-  vigenciaInvalida: 'La vigencia de la póliza no es válida: vigencia_hasta va después de vigencia_desde.',
+  vigenciaInvalida:
+    'La vigencia de la póliza no es válida: vigencia_hasta va después de vigencia_desde.',
 });
 
 // ── RN-INT-18 · Tamaño del lote ─────────────────────────────────────────────
@@ -173,7 +171,7 @@ export function validarFilaEmifast(
   fila: unknown,
 ): Resultado<TrabajadorEmifast> & { nro_documento: string } {
   const f: FilaEmifast =
-    typeof fila === 'object' && fila !== null && !Array.isArray(fila) ? (fila as FilaEmifast) : {};
+    typeof fila === 'object' && fila !== null && !Array.isArray(fila) ? fila : {};
   const nroOriginal =
     typeof f.nro_documento === 'string' || typeof f.nro_documento === 'number'
       ? String(f.nro_documento).trim()
@@ -187,7 +185,8 @@ export function validarFilaEmifast(
   }
   const tipoTexto = texto(f.tipo_documento)?.toLowerCase() ?? 'dni';
   const tipo: TipoDocumento = esTipoDocumento(tipoTexto) ? tipoTexto : 'dni';
-  if (!esTipoDocumento(tipoTexto)) return error('DOCUMENTO_INVALIDO', mensajeDocumentoInvalido(tipo));
+  if (!esTipoDocumento(tipoTexto))
+    return error('DOCUMENTO_INVALIDO', mensajeDocumentoInvalido(tipo));
   const doc = normalizarDocumento(tipo, nroOriginal);
   if (!doc.ok) return error('DOCUMENTO_INVALIDO', mensajeDocumentoInvalido(tipo));
 
@@ -234,7 +233,7 @@ export function validarFilaEmifast(
       nro_documento: doc.valor,
       nombres: nombres.valor,
       apellido_paterno: paterno.valor,
-      apellido_materno: materno === null ? null : materno.ok ? materno.valor : null,
+      apellido_materno: materno === null ? null : materno.valor,
       email: texto(f.email),
       celular: texto(f.celular),
       sede: estructura(f.sede),
@@ -248,9 +247,10 @@ export function validarFilaEmifast(
 }
 
 /** Fila de una baja (POST /emifast/empresas/{ruc}/bajas). */
-export function validarBajaEmifast(
-  fila: unknown,
-): Resultado<{ tipo_documento: TipoDocumento; nro_documento: string }> & {
+export function validarBajaEmifast(fila: unknown): Resultado<{
+  tipo_documento: TipoDocumento;
+  nro_documento: string;
+}> & {
   nro_documento: string;
 } {
   const f =
@@ -345,7 +345,16 @@ export const codigoEnlaceValido = (codigo: string): boolean => PATRON_CODIGO_ENL
  * un sufijo si ya existe.
  */
 export function codigoEnlaceDe(razonSocial: string): string {
-  const genericas = new Set(['EMPRESA', 'CORPORACION', 'COMPANIA', 'GRUPO', 'LA', 'EL', 'DE', 'LOS']);
+  const genericas = new Set([
+    'EMPRESA',
+    'CORPORACION',
+    'COMPANIA',
+    'GRUPO',
+    'LA',
+    'EL',
+    'DE',
+    'LOS',
+  ]);
   const societarias = new Set(['SAC', 'SAA', 'EIRL', 'SRL', 'SA']);
   const palabras = razonSocial
     .normalize('NFD')

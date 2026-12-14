@@ -51,7 +51,9 @@ export async function aficheA4(d: {
     '2. Ingresa tu correo y el código de 6 dígitos que te llega.',
     '3. Crea tu PIN de 6 dígitos para entrar siempre.',
   ];
-  pasos.forEach((p, i) => centrado(p, 280 - i * 24, 13));
+  pasos.forEach((p, i) => {
+    centrado(p, 280 - i * 24, 13);
+  });
   centrado(`Código de tu empresa: ${d.codigo}`, 180, 12);
   centrado('Plataforma operada por NOVIT Learning', 60, 10);
   return pdf.save();

@@ -11,7 +11,10 @@ import { Reflector } from '@nestjs/core';
 import { MENSAJES_EMIFAST } from '@novit/reglas';
 import type { Request } from 'express';
 import { ErrorApi } from '../../comun/error-api.js';
-import { RELOJ_NOTIFICACIONES, type RelojNotificaciones } from '../../notificaciones/notificaciones.service.js';
+import {
+  RELOJ_NOTIFICACIONES,
+  type RelojNotificaciones,
+} from '../../notificaciones/notificaciones.service.js';
 import { IntegracionesEmifast, type LlamadaEmifast } from './integracion-emifast.js';
 import { CLAVE_TOKEN_EMIFAST, firmaCuerpoValida, verificarTokenEmifast } from './token-emifast.js';
 
@@ -78,12 +81,22 @@ export class GuardEmifast implements CanActivate {
       }
     }
     const clave = req.headers['idempotency-key'];
-    const idempotencyKey = typeof clave === 'string' && UUID.test(clave.trim()) ? clave.trim().toLowerCase() : null;
+    const idempotencyKey =
+      typeof clave === 'string' && UUID.test(clave.trim()) ? clave.trim().toLowerCase() : null;
     const exige = this.reflector.get<boolean | undefined>(META_IDEMPOTENCIA, contexto.getHandler());
     if (exige === true && idempotencyKey === null) {
-      throw new ErrorApi('VALIDACION', MENSAJES_EMIFAST.idempotencyKey, HttpStatus.UNPROCESSABLE_ENTITY, [
-        { campo: 'Idempotency-Key', codigo: 'RN-INT-17', mensaje: MENSAJES_EMIFAST.idempotencyKey },
-      ]);
+      throw new ErrorApi(
+        'VALIDACION',
+        MENSAJES_EMIFAST.idempotencyKey,
+        HttpStatus.UNPROCESSABLE_ENTITY,
+        [
+          {
+            campo: 'Idempotency-Key',
+            codigo: 'RN-INT-17',
+            mensaje: MENSAJES_EMIFAST.idempotencyKey,
+          },
+        ],
+      );
     }
     req.emifast = {
       integracionId: integracion.id,
@@ -95,8 +108,10 @@ export class GuardEmifast implements CanActivate {
 }
 
 /** La integración Emifast que llama (la deja GuardEmifast). */
-export const Emifast = createParamDecorator((_dato: unknown, ctx: ExecutionContext): LlamadaEmifast => {
-  const req = ctx.switchToHttp().getRequest<SolicitudEmifast>();
-  if (req.emifast === undefined) throw noAutenticado(MENSAJES_EMIFAST.tokenInvalido);
-  return req.emifast;
-});
+export const Emifast = createParamDecorator(
+  (_dato: unknown, ctx: ExecutionContext): LlamadaEmifast => {
+    const req = ctx.switchToHttp().getRequest<SolicitudEmifast>();
+    if (req.emifast === undefined) throw noAutenticado(MENSAJES_EMIFAST.tokenInvalido);
+    return req.emifast;
+  },
+);

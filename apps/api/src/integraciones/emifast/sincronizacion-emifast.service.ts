@@ -123,7 +123,8 @@ export class SincronizacionEmifastService implements OnModuleInit {
   }
 
   private async programar(tarea: CargaSincronizacionEmifast['tarea'], desde: Date): Promise<void> {
-    const cuando = tarea === 'retorno' ? siguienteRetornoDiario(desde) : siguienteSincronizacion(desde);
+    const cuando =
+      tarea === 'retorno' ? siguienteRetornoDiario(desde) : siguienteSincronizacion(desde);
     const programada_para = cuando.toISOString();
     await this.colas.encolar(
       TEMA_SINCRONIZACION_EMIFAST,
@@ -139,21 +140,36 @@ export class SincronizacionEmifastService implements OnModuleInit {
   // ── Tareas programadas ──────────────────────────────────────────────────────
 
   /** Cada 6 horas (RN-INT-14, CP-EMI-11): una sincronización por integración conectada. */
-  async sincronizacionProgramada(ahora: Date): Promise<ResumenSincronizacion[]> {
+  async sincronizacionProgramada(
+    ahora: Date,
+    integracionIds?: readonly string[],
+  ): Promise<ResumenSincronizacion[]> {
     const salida: ResumenSincronizacion[] = [];
-    for (const i of await this.integraciones.activas(ahora)) {
+    for (const i of await this.activas(ahora, integracionIds)) {
       salida.push(await this.ejecutar(i, 'programada', ahora, false));
     }
     return salida;
   }
 
   /** 23:59 de Lima (RN-INT-13, CP-EMI-09): certificados pendientes y cumplimiento de cada empresa. */
-  async retornoDiario(ahora: Date): Promise<ResumenSincronizacion[]> {
+  async retornoDiario(
+    ahora: Date,
+    integracionIds?: readonly string[],
+  ): Promise<ResumenSincronizacion[]> {
     const salida: ResumenSincronizacion[] = [];
-    for (const i of await this.integraciones.activas(ahora)) {
+    for (const i of await this.activas(ahora, integracionIds)) {
       salida.push(await this.ejecutar(i, 'programada', ahora, true));
     }
     return salida;
+  }
+
+  /** Integraciones conectadas; `ids` limita la corrida (tarea-emifast, pruebas). */
+  private async activas(
+    ahora: Date,
+    ids: readonly string[] | undefined,
+  ): Promise<IntegracionEmifast[]> {
+    const todas = await this.integraciones.activas(ahora);
+    return ids === undefined || ids.length === 0 ? todas : todas.filter((i) => ids.includes(i.id));
   }
 
   // ── «Sincronizar ahora» (POST /integraciones/emifast/sincronizar) ───────────
@@ -184,7 +200,12 @@ export class SincronizacionEmifastService implements OnModuleInit {
         );
       }
       const s = await tx.sincronizacionEmifast.create({
-        data: { integracion_id: integracion.id, origen: 'manual', estado: 'procesando', inicio: ahora },
+        data: {
+          integracion_id: integracion.id,
+          origen: 'manual',
+          estado: 'procesando',
+          inicio: ahora,
+        },
         select: { id: true },
       });
       return s.id;
@@ -193,7 +214,10 @@ export class SincronizacionEmifastService implements OnModuleInit {
   }
 
   /** La Emifast de la aseguradora; sin aseguradora, la única que hay. */
-  private async elegir(aseguradoraId: string | undefined, ahora: Date): Promise<IntegracionEmifast> {
+  private async elegir(
+    aseguradoraId: string | undefined,
+    ahora: Date,
+  ): Promise<IntegracionEmifast> {
     const filas = await this.bd.conSistema((tx) =>
       tx.integracion.findMany({
         where: {
@@ -307,7 +331,8 @@ export class SincronizacionEmifastService implements OnModuleInit {
     if (i.flujos.get('emifast.certificados_retorno') === false) {
       return { enviados: 0, fallos: 0, resueltos: 0 };
     }
-    if (i.webhookUrl === null || i.secreto === null) return { enviados: 0, fallos: 0, resueltos: 0 };
+    if (i.webhookUrl === null || i.secreto === null)
+      return { enviados: 0, fallos: 0, resueltos: 0 };
     const url = i.webhookUrl;
     const secreto = i.secreto;
     const pendientes = await this.bd.conContexto(contexto, (tx) =>
@@ -362,7 +387,10 @@ export class SincronizacionEmifastService implements OnModuleInit {
       await this.bd.conContexto(contexto, async (tx) => {
         if (r.ok) {
           // Se marca solo con 2xx (RN-INT-13).
-          await tx.certificado.updateMany({ where: { id: { in: ids } }, data: { emifast_enviado_en: ahora } });
+          await tx.certificado.updateMany({
+            where: { id: { in: ids } },
+            data: { emifast_enviado_en: ahora },
+          });
           const cerrados = await tx.sincronizacionError.updateMany({
             where: { resuelto: false, entidad: 'certificado', referencia: { in: ids } },
             data: { resuelto: true },
@@ -396,13 +424,19 @@ export class SincronizacionEmifastService implements OnModuleInit {
     if (i.flujos.get('emifast.cumplimiento_retorno') === false) {
       return { empresas: 0, fallos: 0, resueltos: 0 };
     }
-    if (i.webhookUrl === null || i.secreto === null) return { empresas: 0, fallos: 0, resueltos: 0 };
+    if (i.webhookUrl === null || i.secreto === null)
+      return { empresas: 0, fallos: 0, resueltos: 0 };
     const url = i.webhookUrl;
     const secreto = i.secreto;
     const empresaIds = await this.bd.conContexto(contexto, async (tx) => {
       if (todos) {
         const e = await tx.empresa.findMany({
-          where: { origen: 'emifast', aseguradora_id: i.aseguradoraId, estado: 'activa', eliminado_en: null },
+          where: {
+            origen: 'emifast',
+            aseguradora_id: i.aseguradoraId,
+            estado: 'activa',
+            eliminado_en: null,
+          },
           orderBy: { ruc: 'asc' },
           select: { id: true },
         });
@@ -412,7 +446,9 @@ export class SincronizacionEmifastService implements OnModuleInit {
         where: { resuelto: false, entidad: 'cumplimiento' },
         select: { referencia: true },
       });
-      return [...new Set(errores.map((x) => x.referencia.split(':')[0] ?? ''))].filter((x) => x !== '');
+      return [...new Set(errores.map((x) => x.referencia.split(':')[0] ?? ''))].filter(
+        (x) => x !== '',
+      );
     });
     let empresas = 0;
     let fallos = 0;
@@ -431,7 +467,11 @@ export class SincronizacionEmifastService implements OnModuleInit {
         if (r.ok) {
           empresas += 1;
           const cerrados = await tx.sincronizacionError.updateMany({
-            where: { resuelto: false, entidad: 'cumplimiento', referencia: { startsWith: `${empresaId}:` } },
+            where: {
+              resuelto: false,
+              entidad: 'cumplimiento',
+              referencia: { startsWith: `${empresaId}:` },
+            },
             data: { resuelto: true },
           });
           resueltos += cerrados.count;
@@ -522,4 +562,5 @@ function aResumenBase(s: FilaSincronizacion): Omit<ResumenSincronizacion, 'resue
   };
 }
 
-const aResumen = (s: FilaSincronizacion): Omit<ResumenSincronizacion, 'resueltos'> => aResumenBase(s);
+const aResumen = (s: FilaSincronizacion): Omit<ResumenSincronizacion, 'resueltos'> =>
+  aResumenBase(s);

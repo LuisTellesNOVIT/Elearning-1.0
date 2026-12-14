@@ -92,6 +92,13 @@ export const CONSUMIDORES_VERCEL: readonly ConsumidorVercel[] = [
   // programado y el barrido diario de las programaciones vencidas. En la última entrega fallida la
   // exportación o la corrida quedan «fallida» (ENTREGAS_REPORTES).
   consumidor('reportes-avance', 'r120'),
+  // RN-INT-11 y RN-INT-15 (HU-E01, #76): procesa la planilla de un lote de Emifast. Idempotente: solo
+  // toma el lote en «recibido» o retoma uno «procesando»; cada fila se crea o actualiza por documento.
+  consumidor('emifast-lotes', 'r120'),
+  // RN-INT-13 y RN-INT-14 (HU-E01, #76): sincronización cada 6 horas y retorno diario de las 23:59.
+  // Idempotente: solo reenvía lo pendiente (certificado.emifast_enviado_en nulo, errores abiertos).
+  // Sus programaciones en vercel.json quedan pendientes (#76).
+  consumidor('emifast-sincronizacion', 'r300'),
 ];
 
 /**

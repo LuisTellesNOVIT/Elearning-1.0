@@ -15,7 +15,11 @@ const responder = (res: Response, status: number, codigo: string, mensaje: strin
  * Lee el cuerpo JSON de las rutas /emifast con límite propio (HU-E01 #76) y deja `rawBody` para
  * validar X-Firma. Marca la solicitud como leída: el parser global de Express ya no la toca.
  */
-export function cuerpoEmifast(req: SolicitudConCuerpo, res: Response, siguiente: NextFunction): void {
+export function cuerpoEmifast(
+  req: SolicitudConCuerpo,
+  res: Response,
+  siguiente: NextFunction,
+): void {
   const tipo = req.headers['content-type'] ?? '';
   if (req.method === 'GET' || req.method === 'HEAD' || !tipo.includes('application/json')) {
     siguiente();
@@ -47,7 +51,12 @@ export function cuerpoEmifast(req: SolicitudConCuerpo, res: Response, siguiente:
     try {
       req.body = crudo.length === 0 ? {} : (JSON.parse(crudo.toString('utf8')) as unknown);
     } catch {
-      responder(res, HttpStatus.UNPROCESSABLE_ENTITY, 'VALIDACION', 'El cuerpo no es un JSON válido.');
+      responder(
+        res,
+        HttpStatus.UNPROCESSABLE_ENTITY,
+        'VALIDACION',
+        'El cuerpo no es un JSON válido.',
+      );
       return;
     }
     siguiente();

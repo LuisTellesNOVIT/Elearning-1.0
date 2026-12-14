@@ -16,7 +16,8 @@
     "openapi": "node dist/exportar-openapi.js",
     "tarea:certificados": "node dist/tarea-certificados.js",
     "tarea:reportes": "node dist/tarea-reportes.js",
-    "tarea:regenerar-pdf": "node dist/tarea-regenerar-pdf.js"
+    "tarea:regenerar-pdf": "node dist/tarea-regenerar-pdf.js",
+    "tarea:emifast": "node dist/tarea-emifast.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1189.0",

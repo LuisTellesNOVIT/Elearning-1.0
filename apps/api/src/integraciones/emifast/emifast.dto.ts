@@ -27,7 +27,8 @@ class PolizaEntradaDto {
 }
 
 class AdminEntradaDto {
-  @ApiPropertyOptional({ enum: ['dni', 'ce', 'pasaporte'], default: 'dni' }) tipo_documento?: string;
+  @ApiPropertyOptional({ enum: ['dni', 'ce', 'pasaporte'], default: 'dni' })
+  tipo_documento?: string;
   @ApiProperty({ example: '41234567' }) nro_documento!: string;
   @ApiProperty({ example: 'María' }) nombres!: string;
   @ApiProperty({ example: 'Fuentes' }) apellido_paterno!: string;
@@ -38,7 +39,8 @@ class AdminEntradaDto {
 
 export class EmpresaEntradaDto {
   @ApiProperty({ example: 'Empresa Andina S.A.C.' }) razon_social!: string;
-  @ApiProperty({ enum: ['mineria', 'construccion', 'industria', 'servicios', 'otro'] }) rubro!: string;
+  @ApiProperty({ enum: ['mineria', 'construccion', 'industria', 'servicios', 'otro'] })
+  rubro!: string;
   @ApiProperty({ type: PolizaEntradaDto }) poliza_sctr!: PolizaEntradaDto;
   @ApiPropertyOptional({ example: 'EMP-88412' }) emifast_id?: string;
   @ApiPropertyOptional({ type: AdminEntradaDto }) admin?: AdminEntradaDto;
@@ -62,7 +64,8 @@ export class EmpresaEmifastDto {
 }
 
 class TrabajadorEntradaDto {
-  @ApiPropertyOptional({ enum: ['dni', 'ce', 'pasaporte'], default: 'dni' }) tipo_documento?: string;
+  @ApiPropertyOptional({ enum: ['dni', 'ce', 'pasaporte'], default: 'dni' })
+  tipo_documento?: string;
   @ApiProperty({ example: '45392423' }) nro_documento!: string;
   @ApiProperty({ example: 'Norma' }) nombres!: string;
   @ApiProperty({ example: 'Quispe' }) apellido_paterno!: string;
@@ -71,7 +74,8 @@ class TrabajadorEntradaDto {
   @ApiPropertyOptional({ nullable: true }) celular?: string | null;
   @ApiPropertyOptional({ example: 'Unidad Minera Sur' }) sede?: string;
   @ApiPropertyOptional({ example: 'Supervisor SST' }) puesto?: string;
-  @ApiPropertyOptional({ enum: ['operativo', 'supervision', 'jefatura', 'gerencia'] }) nivel?: string;
+  @ApiPropertyOptional({ enum: ['operativo', 'supervision', 'jefatura', 'gerencia'] })
+  nivel?: string;
   @ApiPropertyOptional({ example: '2026-12-01' }) fecha_alta?: string;
   @ApiPropertyOptional({ type: [String], example: ['SST', 'ALT'] }) cursos?: string[];
 }
@@ -79,7 +83,8 @@ class TrabajadorEntradaDto {
 export class PlanillaEntradaDto {
   @ApiProperty({ example: 'SCTR-2026-004512', description: 'Obligatorio (decisión #34).' })
   poliza_numero!: string;
-  @ApiProperty({ type: [TrabajadorEntradaDto], maxItems: 1000 }) trabajadores!: TrabajadorEntradaDto[];
+  @ApiProperty({ type: [TrabajadorEntradaDto], maxItems: 1000 })
+  trabajadores!: TrabajadorEntradaDto[];
 }
 
 export class LoteRecibidoDto {
@@ -109,7 +114,8 @@ export class LoteEmifastDto {
 }
 
 class BajaEntradaDto {
-  @ApiPropertyOptional({ enum: ['dni', 'ce', 'pasaporte'], default: 'dni' }) tipo_documento?: string;
+  @ApiPropertyOptional({ enum: ['dni', 'ce', 'pasaporte'], default: 'dni' })
+  tipo_documento?: string;
   @ApiProperty({ example: '45781236' }) nro_documento!: string;
 }
 

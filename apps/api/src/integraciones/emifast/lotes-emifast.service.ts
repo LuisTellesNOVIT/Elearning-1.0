@@ -108,7 +108,6 @@ const nombreCompleto = (t: { nombres: string; apellido_paterno: string }): strin
 const mensajeError = (e: ErrorFilaEmifast, nombre: string | null): string =>
   `${e.codigo}: ${e.mensaje}${nombre === null ? '' : ` · ${nombre}`}`.slice(0, 300);
 
-
 /**
  * Lotes de Emifast (03 §4.14 lote_emifast; 08 · Lote Emifast): la planilla de trabajadores
  * (RN-INT-11, en cola), las bajas (RN-INT-12) y el resultado de cada lote (RN-INT-15). Idempotency-Key
@@ -203,12 +202,22 @@ export class LotesEmifastService implements OnModuleInit {
     const filas = Array.isArray(c.trabajadores) ? (c.trabajadores as unknown[]) : null;
     // RN-INT-18: más de 1,000 → 413, sin crear nada.
     if (filas !== null && filas.length > MAXIMO_LOTE_EMIFAST) {
-      throw new ErrorApi('ARCHIVO_GRANDE', MENSAJES_EMIFAST.loteGrande, HttpStatus.PAYLOAD_TOO_LARGE);
+      throw new ErrorApi(
+        'ARCHIVO_GRANDE',
+        MENSAJES_EMIFAST.loteGrande,
+        HttpStatus.PAYLOAD_TOO_LARGE,
+      );
     }
     const poliza = typeof c.poliza_numero === 'string' ? c.poliza_numero.trim() : '';
     const campos = [
       ...(poliza === '' || poliza.length > 30
-        ? [{ campo: 'poliza_numero', codigo: 'RN-INT-11', mensaje: MENSAJES_EMIFAST.polizaObligatoria }]
+        ? [
+            {
+              campo: 'poliza_numero',
+              codigo: 'RN-INT-11',
+              mensaje: MENSAJES_EMIFAST.polizaObligatoria,
+            },
+          ]
         : []),
       ...(filas === null || filas.length === 0
         ? [{ campo: 'trabajadores', codigo: 'RN-INT-18', mensaje: MENSAJES_EMIFAST.loteVacio }]
@@ -271,7 +280,9 @@ export class LotesEmifastService implements OnModuleInit {
           { claveIdempotencia: `emifast-lote-${loteId}` },
         ),
       async () => {
-        await this.bd.conContexto(contexto, (tx) => tx.loteEmifast.delete({ where: { id: loteId } }));
+        await this.bd.conContexto(contexto, (tx) =>
+          tx.loteEmifast.delete({ where: { id: loteId } }),
+        );
         await this.almacen.eliminar(payloadKey);
       },
       this.logger,
@@ -373,9 +384,18 @@ export class LotesEmifastService implements OnModuleInit {
     }
 
     // Invitaciones antes de cerrar el lote: si el proceso se corta, el reintento las envía.
-    const pendientes = await this.invitacionesDelLote(contexto, lote.id, lote.creado_en, invitaciones);
+    const pendientes = await this.invitacionesDelLote(
+      contexto,
+      lote.id,
+      lote.creado_en,
+      invitaciones,
+    );
     for (const p of pendientes) {
-      await this.avisos.invitacion(contexto, `emifast-lote:${lote.id}:invitacion:${p.usuarioId}`, p);
+      await this.avisos.invitacion(
+        contexto,
+        `emifast-lote:${lote.id}:invitacion:${p.usuarioId}`,
+        p,
+      );
     }
 
     const estado = estadoFinalLote(errores.length);
@@ -522,7 +542,10 @@ export class LotesEmifastService implements OnModuleInit {
         where: {
           resuelto: false,
           entidad: 'trabajador',
-          OR: [{ referencia: { endsWith: `:${p.doc}` } }, { mensaje: { endsWith: ` · ${p.nombre}` } }],
+          OR: [
+            { referencia: { endsWith: `:${p.doc}` } },
+            { mensaje: { endsWith: ` · ${p.nombre}` } },
+          ],
         },
         data: { resuelto: true },
       });
@@ -564,7 +587,11 @@ export class LotesEmifastService implements OnModuleInit {
   // ── GET /emifast/lotes/{id} (RN-INT-15) ────────────────────────────────────
 
   async obtener(llamada: LlamadaEmifast, id: string): Promise<ResultadoLoteDto> {
-    const noExiste = new ErrorApi('NO_ENCONTRADO', MENSAJES_EMIFAST.loteNoExiste, HttpStatus.NOT_FOUND);
+    const noExiste = new ErrorApi(
+      'NO_ENCONTRADO',
+      MENSAJES_EMIFAST.loteNoExiste,
+      HttpStatus.NOT_FOUND,
+    );
     if (!UUID.test(id)) throw noExiste;
     const lote = await this.bd.conContexto(contextoEmifast(llamada), (tx) =>
       tx.loteEmifast.findUnique({ where: { id } }),
@@ -588,7 +615,11 @@ export class LotesEmifastService implements OnModuleInit {
     };
     const filas = Array.isArray(c.trabajadores) ? (c.trabajadores as unknown[]) : null;
     if (filas !== null && filas.length > MAXIMO_LOTE_EMIFAST) {
-      throw new ErrorApi('ARCHIVO_GRANDE', MENSAJES_EMIFAST.loteGrande, HttpStatus.PAYLOAD_TOO_LARGE);
+      throw new ErrorApi(
+        'ARCHIVO_GRANDE',
+        MENSAJES_EMIFAST.loteGrande,
+        HttpStatus.PAYLOAD_TOO_LARGE,
+      );
     }
     if (filas === null || filas.length === 0) {
       throw errorValidacion([
@@ -665,7 +696,11 @@ export class LotesEmifastService implements OnModuleInit {
           }
           await tx.loteEmifast.update({
             where: { id: loteId },
-            data: { estado: estadoFinalLote(errores.length), actualizados: bajas, errores: conId as never },
+            data: {
+              estado: estadoFinalLote(errores.length),
+              actualizados: bajas,
+              errores: conId as never,
+            },
           });
           return { errores: conId, bajas, adminDeBaja };
         },
@@ -705,11 +740,19 @@ export class LotesEmifastService implements OnModuleInit {
     hoy: Date,
     ahora: Date,
     polizas: Set<string>,
-  ): Promise<{ error: Omit<ErrorFilaEmifast, 'fila'> | null; aplicada: boolean; eraAdmin: boolean }> {
+  ): Promise<{
+    error: Omit<ErrorFilaEmifast, 'fila'> | null;
+    aplicada: boolean;
+    eraAdmin: boolean;
+  }> {
     const v = validarBajaEmifast(fila);
     if (!v.ok) {
       return {
-        error: { nro_documento: v.nro_documento, codigo: 'DOCUMENTO_INVALIDO', mensaje: v.error.mensaje },
+        error: {
+          nro_documento: v.nro_documento,
+          codigo: 'DOCUMENTO_INVALIDO',
+          mensaje: v.error.mensaje,
+        },
         aplicada: false,
         eraAdmin: false,
       };
@@ -739,7 +782,11 @@ export class LotesEmifastService implements OnModuleInit {
     const t = transicionUsuario(u.estado, 'inactivo');
     if (!t.ok) {
       return {
-        error: { nro_documento: v.nro_documento, codigo: 'FILA_INVALIDA', mensaje: t.error.mensaje },
+        error: {
+          nro_documento: v.nro_documento,
+          codigo: 'FILA_INVALIDA',
+          mensaje: t.error.mensaje,
+        },
         aplicada: false,
         eraAdmin: false,
       };
@@ -840,7 +887,10 @@ export class LotesEmifastService implements OnModuleInit {
         const res = await procesarFilaAislada(tx, c, fila);
         await recontarPlanilla(tx, c.polizaId);
         if (res.errores.length === 0) {
-          await tx.sincronizacionError.update({ where: { id: error.id }, data: { resuelto: true } });
+          await tx.sincronizacionError.update({
+            where: { id: error.id },
+            data: { resuelto: true },
+          });
         }
         return res;
       },
@@ -911,4 +961,3 @@ export function aResultado(lote: {
     errores,
   };
 }
-

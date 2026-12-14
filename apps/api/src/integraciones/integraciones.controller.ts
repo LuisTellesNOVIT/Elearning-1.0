@@ -45,10 +45,7 @@ import {
   RotarSecretoDto,
   SecretoReveladoDto,
 } from './integraciones.dto.js';
-import {
-  SincronizacionHistorialDto,
-  SincronizacionManualDto,
-} from './emifast/emifast.dto.js';
+import { SincronizacionHistorialDto, SincronizacionManualDto } from './emifast/emifast.dto.js';
 import { IntegracionesService } from './integraciones.service.js';
 
 /** Un tipo que no existe responde 404, como un registro inexistente (decisión #9). */

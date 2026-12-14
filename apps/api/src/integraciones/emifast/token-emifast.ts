@@ -111,7 +111,10 @@ export function firmaCuerpoValida(
   presentada: string | undefined,
 ): boolean {
   if (presentada === undefined) return false;
-  const hex = presentada.trim().replace(/^sha256=/i, '').toLowerCase();
+  const hex = presentada
+    .trim()
+    .replace(/^sha256=/i, '')
+    .toLowerCase();
   if (!/^[0-9a-f]{64}$/.test(hex)) return false;
   let valida = false;
   for (const s of secretos) {

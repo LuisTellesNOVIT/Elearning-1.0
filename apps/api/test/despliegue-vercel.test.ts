@@ -157,11 +157,13 @@ describe('Vercel Queues: cada tema tiene su consumidor (#141, T-36 #266, RN-USR-
       'evaluacion-cierre',
       'certificados-pdf',
       'reportes-avance',
+      'emifast-lotes',
     ]);
     expect(temas('r300')).toEqual([
       'auditoria-depuracion',
       'cursos-transcodificacion',
       'certificados-vencimientos',
+      'emifast-sincronizacion',
     ]);
   });
 

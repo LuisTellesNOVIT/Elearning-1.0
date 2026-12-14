@@ -82,7 +82,7 @@ export class ClienteEmifastLocal implements ClienteEmifast {
   async enviar(envio: EnvioEmifast): Promise<RespuestaEmifast> {
     const cuerpo = cuerpoWebhook(envio);
     const firma = firmarCuerpo(envio.secreto, cuerpo);
-    let host = '';
+    let host: string;
     try {
       host = new URL(envio.url).hostname;
     } catch {
@@ -93,7 +93,13 @@ export class ClienteEmifastLocal implements ClienteEmifast {
     }
     this.enviados.push({ ...envio, firma, cuerpo });
     await mkdir(this.directorio, { recursive: true });
-    const { secreto: _secreto, ...sinSecreto } = envio;
+    // El client_secret no se escribe en el archivo.
+    const sinSecreto = {
+      url: envio.url,
+      evento: envio.evento,
+      idempotencyKey: envio.idempotencyKey,
+      datos: envio.datos,
+    };
     await writeFile(
       join(this.directorio, `${Date.now().toString()}-${randomUUID()}.json`),
       JSON.stringify({ ...sinSecreto, firma, cuerpo }, null, 2),

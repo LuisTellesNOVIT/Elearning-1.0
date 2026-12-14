@@ -176,7 +176,10 @@ async function cursoPorCodigo(
 async function matricular(
   tx: TransaccionPrisma,
   c: ContextoPlanilla,
-  usuario: { id: string; estado: 'pre_matriculado' | 'invitado' | 'activo' | 'bloqueado' | 'inactivo' },
+  usuario: {
+    id: string;
+    estado: 'pre_matriculado' | 'invitado' | 'activo' | 'bloqueado' | 'inactivo';
+  },
   curso: CursoEmifast,
   origen: 'emifast' | 'ruta',
   fechaLimite: Date | null,
@@ -218,7 +221,9 @@ async function matricularEnRutas(
   },
 ): Promise<number> {
   const objetivos = [
-    ...(usuario.puesto_id === null ? [] : [{ tipo: 'puesto' as const, objetivo_id: usuario.puesto_id }]),
+    ...(usuario.puesto_id === null
+      ? []
+      : [{ tipo: 'puesto' as const, objetivo_id: usuario.puesto_id }]),
     ...(usuario.area_id === null ? [] : [{ tipo: 'area' as const, objetivo_id: usuario.area_id }]),
     ...(usuario.sede_id === null ? [] : [{ tipo: 'sede' as const, objetivo_id: usuario.sede_id }]),
     { tipo: 'usuario' as const, objetivo_id: usuario.id },

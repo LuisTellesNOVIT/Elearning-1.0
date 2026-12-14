@@ -1,6 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import { aplicarAlcance, type ContextoRls, CONTEXTO_SISTEMA, type TransaccionPrisma } from '@novit/db';
+import {
+  aplicarAlcance,
+  type ContextoRls,
+  CONTEXTO_SISTEMA,
+  type TransaccionPrisma,
+} from '@novit/db';
 import {
   codigoEnlaceDe,
   codigoEnlaceValido,
@@ -119,14 +124,18 @@ const MENSAJES_ADMIN = {
   sinCorreo: 'El admin no trae correo: la empresa se creó sin admin.',
   correoInvalido: 'El correo del admin no es válido: la empresa se creó sin admin.',
   correoLimite: `${MENSAJE_CORREO_LIMITE} La empresa se creó sin admin.`,
-  correoDuplicado: 'El correo del admin ya es de otra persona de la empresa: la empresa se creó sin admin.',
+  correoDuplicado:
+    'El correo del admin ya es de otra persona de la empresa: la empresa se creó sin admin.',
   documento: 'Falta el documento del admin o no es válido: la empresa se creó sin admin.',
   nombres: 'Faltan los nombres o el apellido paterno del admin: la empresa se creó sin admin.',
   deBaja: 'El admin está dado de baja en la empresa: la empresa quedó sin admin.',
 } as const;
 
 function validarCuerpoEmpresa(cuerpo: unknown): CuerpoEmpresa {
-  const c = (typeof cuerpo === 'object' && cuerpo !== null ? cuerpo : {}) as Record<string, unknown>;
+  const c = (typeof cuerpo === 'object' && cuerpo !== null ? cuerpo : {}) as Record<
+    string,
+    unknown
+  >;
   const errores: ErrorDeCampo[] = [];
   const razon = textoOpcional(c.razon_social, 150);
   if (razon === null || razon.length < 2) {
@@ -144,10 +153,9 @@ function validarCuerpoEmpresa(cuerpo: unknown): CuerpoEmpresa {
       mensaje: 'El rubro es mineria, construccion, industria, servicios u otro.',
     });
   }
-  const p = (typeof c.poliza_sctr === 'object' && c.poliza_sctr !== null ? c.poliza_sctr : {}) as Record<
-    string,
-    unknown
-  >;
+  const p = (
+    typeof c.poliza_sctr === 'object' && c.poliza_sctr !== null ? c.poliza_sctr : {}
+  ) as Record<string, unknown>;
   const numero = textoOpcional(p.numero, 30);
   const desde = fechaDe(p.vigencia_desde);
   const hasta = fechaDe(p.vigencia_hasta);
@@ -222,7 +230,10 @@ export class EmpresasEmifastService {
     // El RUC, la póliza y el emifast_id son únicos en toda la plataforma: los de otra aseguradora
     // no se ven con la RLS de esta integración y se comprueban con el contexto del sistema.
     await this.bd.conSistema(async (tx) => {
-      const otra = await tx.empresa.findUnique({ where: { ruc }, select: { aseguradora_id: true } });
+      const otra = await tx.empresa.findUnique({
+        where: { ruc },
+        select: { aseguradora_id: true },
+      });
       if (otra !== null && otra.aseguradora_id !== llamada.aseguradoraId) {
         throw conflicto(MENSAJE_RUC_DUPLICADO);
       }
@@ -239,7 +250,7 @@ export class EmpresasEmifastService {
     const payloadKey = clavePayload(llamada.integracionId, loteId);
     await this.almacen.guardar(payloadKey, cuerpoCrudo, 'application/json');
     const ahora = this.reloj.ahora();
-    let invitacion: InvitacionPendiente | null = null;
+    let invitacion: InvitacionPendiente | null;
     try {
       invitacion = await this.bd.conContexto(
         contexto,
@@ -319,7 +330,11 @@ export class EmpresasEmifastService {
     // Sedes nuevas (las que ya existen no cambian).
     for (const nombre of d.sedes) {
       const hay = await tx.sede.count({
-        where: { empresa_id: empresaId, eliminado_en: null, nombre: { equals: nombre, mode: 'insensitive' } },
+        where: {
+          empresa_id: empresaId,
+          eliminado_en: null,
+          nombre: { equals: nombre, mode: 'insensitive' },
+        },
       });
       if (hay === 0) await tx.sede.create({ data: { empresa_id: empresaId, nombre } });
     }
@@ -327,7 +342,11 @@ export class EmpresasEmifastService {
     // Póliza (RN-ACT-02, decisión #35) y enlace permanente de la empresa.
     const hoy = diaDeLima(ahora);
     const anteriores = await tx.polizaSctr.findMany({
-      where: { empresa_id: empresaId, numero: { not: d.poliza.numero }, estado: { not: 'anulada' } },
+      where: {
+        empresa_id: empresaId,
+        numero: { not: d.poliza.numero },
+        estado: { not: 'anulada' },
+      },
       select: { id: true, vigencia_desde: true, vigencia_hasta: true },
       orderBy: { vigencia_hasta: 'desc' },
     });
@@ -380,7 +399,14 @@ export class EmpresasEmifastService {
         razonSocial: empresa.razon_social,
       });
       await tx.enlaceActivacion.create({
-        data: { empresa_id: empresaId, poliza_id: poliza.id, codigo, url, qr_png_key: qr, activo: true },
+        data: {
+          empresa_id: empresaId,
+          poliza_id: poliza.id,
+          codigo,
+          url,
+          qr_png_key: qr,
+          activo: true,
+        },
       });
       kit = true;
     } else if (previa === null) {
@@ -389,7 +415,8 @@ export class EmpresasEmifastService {
       const ultima = anteriores[0];
       const continua = ultima === undefined ? false : esRenovacionContinua(ultima, d.poliza);
       kit = !continua;
-      const masReciente = d.poliza.vigencia_desde.getTime() >= enlace.poliza.vigencia_desde.getTime();
+      const masReciente =
+        d.poliza.vigencia_desde.getTime() >= enlace.poliza.vigencia_desde.getTime();
       await tx.enlaceActivacion.update({
         where: { id: enlace.id },
         data: { activo: true, ...(masReciente ? { poliza_id: poliza.id } : {}) },
@@ -458,15 +485,25 @@ export class EmpresasEmifastService {
     entrada: unknown,
     ahora: Date,
   ): Promise<{ invitacion: InvitacionPendiente | null } | { error: AdminRespuesta }> {
-    const a = (typeof entrada === 'object' && entrada !== null ? entrada : {}) as Record<string, unknown>;
+    const a = (typeof entrada === 'object' && entrada !== null ? entrada : {}) as Record<
+      string,
+      unknown
+    >;
     const fallo = (codigo: string, mensaje: string) => ({ error: { codigo, mensaje } });
     const nombres = typeof a.nombres === 'string' ? normalizarNombres(a.nombres) : null;
-    const paterno = typeof a.apellido_paterno === 'string' ? normalizarApellido(a.apellido_paterno) : null;
+    const paterno =
+      typeof a.apellido_paterno === 'string' ? normalizarApellido(a.apellido_paterno) : null;
     const materno =
       typeof a.apellido_materno === 'string' && a.apellido_materno.trim() !== ''
         ? normalizarApellido(a.apellido_materno)
         : null;
-    if (nombres === null || !nombres.ok || paterno === null || !paterno.ok || (materno !== null && !materno.ok)) {
+    if (
+      nombres === null ||
+      !nombres.ok ||
+      paterno === null ||
+      !paterno.ok ||
+      (materno !== null && !materno.ok)
+    ) {
       return fallo('NOMBRES_INVALIDOS', MENSAJES_ADMIN.nombres);
     }
     if (typeof a.email !== 'string' || a.email.trim() === '') {
@@ -477,14 +514,21 @@ export class EmpresasEmifastService {
     const tipoTexto = typeof a.tipo_documento === 'string' ? a.tipo_documento.toLowerCase() : 'dni';
     const tipo: TipoDocumento = esTipoDocumento(tipoTexto) ? tipoTexto : 'dni';
     const nro =
-      esTipoDocumento(tipoTexto) && (typeof a.nro_documento === 'string' || typeof a.nro_documento === 'number')
+      esTipoDocumento(tipoTexto) &&
+      (typeof a.nro_documento === 'string' || typeof a.nro_documento === 'number')
         ? normalizarDocumento(tipo, String(a.nro_documento))
         : null;
     if (nro === null || !nro.ok) return fallo('DOCUMENTO_INVALIDO', MENSAJES_ADMIN.documento);
 
     const existente = await tx.usuario.findFirst({
       where: { empresa_id: empresaId, tipo_documento: tipo, nro_documento: nro.valor },
-      select: { id: true, estado: true, email: true, nombres: true, roles: { select: { rol: { select: { clave: true } } } } },
+      select: {
+        id: true,
+        estado: true,
+        email: true,
+        nombres: true,
+        roles: { select: { rol: { select: { clave: true } } } },
+      },
     });
     if (existente !== null && existente.estado === 'inactivo') {
       return fallo('TRABAJADOR_DE_BAJA', MENSAJES_ADMIN.deBaja);
@@ -515,7 +559,7 @@ export class EmpresasEmifastService {
           nro_documento: nro.valor,
           nombres: nombres.valor,
           apellido_paterno: paterno.valor,
-          apellido_materno: materno !== null && materno.ok ? materno.valor : null,
+          apellido_materno: materno?.valor ?? null,
           email: correo.valor,
           celular,
           debe_cambiar_password: false,
@@ -567,10 +611,17 @@ export class EmpresasEmifastService {
         select: { estado: true, empresa_id: true, errores: true },
       }),
     );
-    const guardado = (lote.errores ?? {}) as { respuesta?: EmpresaEmifastRespuesta; avisos?: AvisosEmpresa };
+    const guardado = (lote.errores ?? {}) as {
+      respuesta?: EmpresaEmifastRespuesta;
+      avisos?: AvisosEmpresa;
+    };
     const respuesta = guardado.respuesta;
     if (respuesta === undefined || lote.empresa_id === null) {
-      throw new ErrorApi('ERROR_INTERNO', 'El lote de la empresa quedó incompleto.', HttpStatus.INTERNAL_SERVER_ERROR);
+      throw new ErrorApi(
+        'ERROR_INTERNO',
+        'El lote de la empresa quedó incompleto.',
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
     }
     if (lote.estado !== 'procesando') return respuesta;
     const avisos = guardado.avisos ?? { invitacion: null, kit: false, sin_admin: null };
@@ -587,7 +638,10 @@ export class EmpresasEmifastService {
     );
     if (avisos.invitacion !== null) {
       const u = await this.bd.conContexto(contexto, (tx) =>
-        tx.usuario.findUnique({ where: { id: avisos.invitacion ?? '' }, select: { nombres: true } }),
+        tx.usuario.findUnique({
+          where: { id: avisos.invitacion ?? '' },
+          select: { nombres: true },
+        }),
       );
       await this.avisos.invitacion(
         contexto,
@@ -609,8 +663,16 @@ export class EmpresasEmifastService {
         razonSocial: empresa.razon_social,
         url,
         adjuntos: [
-          { nombre: 'Afiche de activación.pdf', clave_archivo: claveAfiche(codigo), tipo_contenido: 'application/pdf' },
-          { nombre: `QR ${codigo}.png`, clave_archivo: claveQr(codigo), tipo_contenido: 'image/png' },
+          {
+            nombre: 'Afiche de activación.pdf',
+            clave_archivo: claveAfiche(codigo),
+            tipo_contenido: 'application/pdf',
+          },
+          {
+            nombre: `QR ${codigo}.png`,
+            clave_archivo: claveQr(codigo),
+            tipo_contenido: 'image/png',
+          },
         ],
       });
     }
@@ -636,7 +698,11 @@ export class EmpresasEmifastService {
   }
 
   /** El QR y el afiche del enlace existen en el almacenamiento (los regenera si faltan). */
-  private async asegurarArchivos(codigo: string, url: string, razonSocial: string): Promise<Buffer> {
+  private async asegurarArchivos(
+    codigo: string,
+    url: string,
+    razonSocial: string,
+  ): Promise<Buffer> {
     const png = await this.almacen.leer(claveQr(codigo));
     if (png !== null && (await this.almacen.existe(claveAfiche(codigo)))) return png;
     await guardarQrYAfiche(this.almacen, { codigo, url, razonSocial });
@@ -687,7 +753,11 @@ export class EmpresasEmifastService {
       return { poliza, enlace };
     });
     // Idempotente (decisión #35): siempre el mismo enlace de la empresa.
-    const png = await this.asegurarArchivos(r.enlace.codigo, r.enlace.url, r.poliza.empresa.razon_social);
+    const png = await this.asegurarArchivos(
+      r.enlace.codigo,
+      r.enlace.url,
+      r.poliza.empresa.razon_social,
+    );
     return {
       codigo: r.enlace.codigo,
       url: r.enlace.url,
