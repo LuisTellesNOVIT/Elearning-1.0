@@ -283,7 +283,7 @@ const per = (mundo: Mundo): Partial<Personalizacion> => {
 function dato<K extends keyof Personalizacion>(mundo: Mundo, clave: K): Personalizacion[K] {
   const valor = per(mundo)[clave];
   if (valor === undefined) throw new Error(`El escenario no definió «${clave}».`);
-  return valor as Personalizacion[K];
+  return valor;
 }
 
 async function parametros(empresa: string): Promise<Parametros> {
