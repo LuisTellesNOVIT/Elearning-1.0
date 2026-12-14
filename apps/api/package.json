@@ -16,6 +16,7 @@
     "openapi": "node dist/exportar-openapi.js",
     "tarea:certificados": "node dist/tarea-certificados.js",
     "tarea:reportes": "node dist/tarea-reportes.js",
+    "tarea:automatizaciones": "node dist/tarea-automatizaciones.js",
     "tarea:regenerar-pdf": "node dist/tarea-regenerar-pdf.js",
     "tarea:emifast": "node dist/tarea-emifast.js"
   },

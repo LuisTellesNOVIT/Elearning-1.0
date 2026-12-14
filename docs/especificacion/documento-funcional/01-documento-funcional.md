@@ -283,7 +283,7 @@ Inicio de sesión con Microsoft o Google por dominio (`conexion_sso`, RN-SEG-10)
 
 Logo de la empresa (se muestra junto al de FeSeguros), nombre visible del portal de la empresa y parámetros: nota mínima, vigencia del certificado y días de alerta (RN-ORG-06, RN-ORG-07).
 
-**Detalle aprobado (P-117, #216):** PNG, JPG o WebP de hasta 1 MB y de 64 a 2,000 px por lado, sin SVG; se entrega con URL firmada de 15 minutos. Va a la derecha del logo de FeSeguros y más pequeño en la cabecera de los portales de la empresa, la activación por DNI, el afiche, el Kit de arranque y el reporte SUNAFIL, no en el certificado. Lo cambian el admin de empresa, el admin de aseguradora y el superadmin, con auditoría.
+**Detalle aprobado (P-117, #216):** PNG, JPG o WebP de hasta 1 MB y de 64 a 2,000 px por lado, sin SVG; se entrega con URL firmada de 15 minutos. Va a la derecha del logo de FeSeguros y más pequeño en la cabecera de los portales de la empresa, la activación por DNI, el afiche, el Kit de arranque y el reporte SUNAFIL, y también en el certificado, con el diseño de RN-CER-01 (P-141, #269). Textos de los parámetros y del nombre del portal según P-141 (#269). Lo cambian el admin de empresa, el admin de aseguradora y el superadmin, con auditoría.
 
 ### 5.14 Activación de trabajadores (HU-A14)
 

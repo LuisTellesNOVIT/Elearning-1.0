@@ -56,28 +56,36 @@ export async function correrTarea(empresas: string[], ahora?: string): Promise<R
   ];
   const { stdout } = await promisify(execFile)(process.execPath, argumentos, {
     cwd: resolve(import.meta.dirname, '../../apps/api'),
-    env: {
-      ...process.env,
-      APP_ENTORNO: 'local',
-      COLAS_DRIVER: 'local',
-      ARCHIVOS_DRIVER: 'local',
-      ARCHIVOS_LOCAL_DIRECTORIO: DIRECTORIO_ARCHIVOS,
-      CORREO_DRIVER: 'local',
-      CORREO_LOCAL_DIRECTORIO: CARPETA_CORREOS,
-      JWT_SECRETO: JWT_SECRETO_E2E,
-      WEB_ORIGEN: URL_WEB,
-      // Como la API de la e2e (playwright.config.ts): los avisos por WhatsApp (#75) leen los
-      // secretos cifrados de la integración y se guardan como JSON, sin red (#95 B7).
-      SECRETOS_CLAVE_CIFRADO: CLAVE_CIFRADO_E2E,
-      WHATSAPP_DRIVER: 'local',
-      WHATSAPP_LOCAL_DIRECTORIO: CARPETA_WHATSAPP,
-      DNS_DRIVER: 'local',
-      DNS_LOCAL_ARCHIVO: ARCHIVO_DNS,
-    },
+    env: entornoTareas(),
     timeout: 90_000,
   });
   const ultima = stdout.trim().split('\n').at(-1) ?? '{}';
   return JSON.parse(ultima) as ResumenTarea;
+}
+
+/**
+ * Entorno de las tareas de la API corridas a mano (`dist/tarea-*.js`): la base y las carpetas de la
+ * API de la e2e. Lo usan también las automatizaciones (HU-A08 #81, datos-automatizaciones.ts).
+ */
+export function entornoTareas(): NodeJS.ProcessEnv {
+  return {
+    ...process.env,
+    APP_ENTORNO: 'local',
+    COLAS_DRIVER: 'local',
+    ARCHIVOS_DRIVER: 'local',
+    ARCHIVOS_LOCAL_DIRECTORIO: DIRECTORIO_ARCHIVOS,
+    CORREO_DRIVER: 'local',
+    CORREO_LOCAL_DIRECTORIO: CARPETA_CORREOS,
+    JWT_SECRETO: JWT_SECRETO_E2E,
+    WEB_ORIGEN: URL_WEB,
+    // Como la API de la e2e (playwright.config.ts): los avisos por WhatsApp (#75) leen los
+    // secretos cifrados de la integración y se guardan como JSON, sin red (#95 B7).
+    SECRETOS_CLAVE_CIFRADO: CLAVE_CIFRADO_E2E,
+    WHATSAPP_DRIVER: 'local',
+    WHATSAPP_LOCAL_DIRECTORIO: CARPETA_WHATSAPP,
+    DNS_DRIVER: 'local',
+    DNS_LOCAL_ARCHIVO: ARCHIVO_DNS,
+  };
 }
 
 export type EstadoCertificado = 'vigente' | 'por_vencer' | 'vencido' | 'revocado';
