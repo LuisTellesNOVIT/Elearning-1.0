@@ -4,8 +4,9 @@ import { QueueClient } from '@vercel/queue';
 import request from 'supertest';
 import { describe, expect, it, vi } from 'vitest';
 import { adaptarANode, crearConsumidorVercel } from './consumidor-colas.js';
+import { CONSUMIDORES_VERCEL } from './infraestructura/colas/consumidores-vercel.js';
 
-// Consumidor de Vercel Queues de cada tema (#141). La entrega real necesita una cuenta de Vercel;
+// Consumidor de Vercel Queues de todos los temas en una sola función (#141, T-36 #266). La entrega real necesita una cuenta de Vercel;
 // aquí se prueba el despacho al procesador y la traducción entre la función Node y el SDK.
 
 function metadatos(extra: Partial<MessageMetadata> = {}): MessageMetadata {
@@ -15,7 +16,7 @@ function metadatos(extra: Partial<MessageMetadata> = {}): MessageMetadata {
     createdAt: new Date('2026-12-12T15:00:00.000Z'),
     expiresAt: new Date('2026-12-13T15:00:00.000Z'),
     topicName: 'notificaciones-envio',
-    consumerGroup: 'cola-notificaciones-envio',
+    consumerGroup: 'colas~**_S*_Dindex_Djs',
     region: 'iad1',
     ...extra,
   };
@@ -37,7 +38,7 @@ describe('Consumidor de Vercel Queues (#141)', () => {
   it('RN-USR-05: entrega el mensaje al procesador de su tema con su número de entrega', async () => {
     const { cliente, manejador } = clienteFalso();
     const procesar = vi.fn(() => Promise.resolve());
-    crearConsumidorVercel('notificaciones-envio', {
+    crearConsumidorVercel({
       clienteColas: cliente,
       obtenerColas: () => Promise.resolve({ procesar }),
     });
@@ -50,34 +51,66 @@ describe('Consumidor de Vercel Queues (#141)', () => {
     });
   });
 
-  it('rechaza un mensaje de otro tema sin procesarlo', async () => {
+  it.each(CONSUMIDORES_VERCEL)(
+    'T-36 (#266): una sola función despacha el tema «$tema» según metadata.topicName',
+    async ({ tema }) => {
+      const { cliente, manejador } = clienteFalso();
+      const procesar = vi.fn(() => Promise.resolve());
+      crearConsumidorVercel({
+        clienteColas: cliente,
+        obtenerColas: () => Promise.resolve({ procesar }),
+      });
+      await manejador()?.({ n: 1 }, metadatos({ topicName: tema, messageId: `msg_${tema}` }));
+      expect(procesar).toHaveBeenCalledTimes(1);
+      expect(procesar).toHaveBeenCalledWith(
+        tema,
+        { n: 1 },
+        {
+          id: `msg_${tema}`,
+          tema,
+          intento: 1,
+        },
+      );
+    },
+  );
+
+  it('T-36 (#266): mensajes de temas distintos llegan cada uno a su procesador', async () => {
+    const { cliente, manejador } = clienteFalso();
+    const procesar = vi.fn((_tema: string, _mensaje: unknown, _meta: unknown) => Promise.resolve());
+    crearConsumidorVercel({
+      clienteColas: cliente,
+      obtenerColas: () => Promise.resolve({ procesar }),
+    });
+    await manejador()?.({ a: 1 }, metadatos({ topicName: 'certificados-pdf' }));
+    await manejador()?.({ b: 2 }, metadatos({ topicName: 'reportes-avance' }));
+    expect(procesar.mock.calls.map(([tema]) => tema)).toEqual([
+      'certificados-pdf',
+      'reportes-avance',
+    ]);
+  });
+
+  it('rechaza un mensaje de un tema sin ruta de entrega sin procesarlo', async () => {
     const { cliente, manejador } = clienteFalso();
     const procesar = vi.fn(() => Promise.resolve());
-    crearConsumidorVercel('notificaciones-envio', {
+    crearConsumidorVercel({
       clienteColas: cliente,
       obtenerColas: () => Promise.resolve({ procesar }),
     });
     await expect(
-      manejador()?.({}, metadatos({ topicName: 'usuarios-importacion' })),
-    ).rejects.toThrow(/recibió un mensaje del tema «usuarios-importacion»/);
+      manejador()?.({}, metadatos({ topicName: 'certificados-emision' })),
+    ).rejects.toThrow(/tema «certificados-emision», que no está en CONSUMIDORES_VERCEL/);
     expect(procesar).not.toHaveBeenCalled();
   });
 
   it('si el procesador falla, el error sube para que Vercel reintente', async () => {
     const { cliente, manejador } = clienteFalso();
-    crearConsumidorVercel('usuarios-importacion', {
+    crearConsumidorVercel({
       clienteColas: cliente,
       obtenerColas: () => Promise.resolve({ procesar: () => Promise.reject(new Error('caído')) }),
     });
     await expect(
       manejador()?.({}, metadatos({ topicName: 'usuarios-importacion' })),
     ).rejects.toThrow('caído');
-  });
-
-  it('no crea consumidores para temas sin ruta de entrega', () => {
-    expect(() =>
-      crearConsumidorVercel('certificados-emision', { clienteColas: clienteFalso().cliente }),
-    ).toThrow(/no está en CONSUMIDORES_VERCEL/);
   });
 
   it('adaptarANode pasa método, encabezados y cuerpo crudo, y devuelve estado y cuerpo', async () => {
@@ -105,7 +138,7 @@ describe('Consumidor de Vercel Queues (#141)', () => {
 
   it('con el SDK real, una entrega mal formada responde 400 sin llamar al procesador', async () => {
     const procesar = vi.fn(() => Promise.resolve());
-    const manejador = crearConsumidorVercel('notificaciones-envio', {
+    const manejador = crearConsumidorVercel({
       clienteColas: new QueueClient({ token: 'token-de-prueba', region: 'iad1' }),
       obtenerColas: () => Promise.resolve({ procesar }),
     });

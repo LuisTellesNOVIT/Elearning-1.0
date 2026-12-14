@@ -50,6 +50,9 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Formato
         run: pnpm format:check
+      # El plan Hobby de Vercel admite 12 funciones por despliegue (T-36 #266).
+      - name: Funciones de Vercel (12 como máximo)
+        run: node scripts/verificar-funciones-vercel.mjs
       - name: Lint
         run: pnpm lint
       - name: Tipos
@@ -79,9 +82,9 @@ jobs:
           APP_ENTORNO: pruebas
       - name: Build
         run: pnpm build
-      # Salidas que Vercel publica: la de la API y la de cada consumidor de colas (#55, #141).
-      # Falla si queda un enlace simbólico o si un consumidor no tiene su index.js.
-      - name: Salidas de Vercel (API y consumidores de colas)
+      # Salidas que Vercel publica: la de la API y la del consumidor de colas (#55, #141, #266).
+      # Falla si queda un enlace simbólico o si el consumidor no tiene su index.js.
+      - name: Salidas de Vercel (API y consumidor de colas)
         run: pnpm --filter @novit/api run empaquetar:vercel
       # Lo mismo que corre el build del servicio «api» en Vercel (#55), como vista previa de un PR.
       - name: Migraciones del despliegue de Vercel (vista previa simulada)

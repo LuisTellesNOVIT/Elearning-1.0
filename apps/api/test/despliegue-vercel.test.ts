@@ -1,12 +1,15 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { PREFIJO_API } from '../src/aplicacion.js';
 import {
   CONSUMIDORES_VERCEL,
+  LIMITE_FUNCIONES_VERCEL,
   PROGRAMACIONES_VERCEL,
-  salidaConsumidor,
-  servicioConsumidor,
+  SALIDA_CONSUMIDOR,
+  SERVICIO_CONSUMIDOR,
 } from '../src/infraestructura/colas/consumidores-vercel.js';
 
 const RAIZ = resolve(import.meta.dirname, '../../..');
@@ -85,47 +88,49 @@ describe('Despliegue en Vercel con Services (#55)', () => {
   });
 });
 
-describe('Vercel Queues: cada tema tiene su consumidor (#141, RN-USR-05, RN-USR-07)', () => {
-  const consumidores = Object.entries(vercel.services).filter(([nombre]) =>
-    nombre.startsWith('cola-'),
+describe('Vercel Queues: cada tema tiene su consumidor (#141, T-36 #266, RN-USR-05, RN-USR-07)', () => {
+  const consumidores = Object.entries(vercel.services).filter(
+    ([, servicio]) => servicio.functions !== undefined,
   );
 
-  it('hay un servicio consumidor por tema de CONSUMIDORES_VERCEL, y ninguno más', () => {
-    expect(consumidores.map(([nombre]) => nombre).sort()).toEqual(
-      CONSUMIDORES_VERCEL.map((c) => servicioConsumidor(c.tema)).sort(),
-    );
+  it('un solo servicio consume todos los temas; no quedan servicios «cola-<tema>»', () => {
+    expect(consumidores.map(([nombre]) => nombre)).toEqual([SERVICIO_CONSUMIDOR]);
+    expect(Object.keys(vercel.services).filter((n) => n.startsWith('cola-'))).toEqual([]);
+    expect(Object.keys(vercel.services).sort()).toEqual(['api', SERVICIO_CONSUMIDOR, 'web'].sort());
   });
 
-  it.each(CONSUMIDORES_VERCEL)(
-    'el tema «$tema» se entrega a su servicio con un único disparador queue/v2beta',
-    ({ tema, reintentarTrasSegundos, entregasMaximas }) => {
-      const servicio = vercel.services[servicioConsumidor(tema)];
-      expect(servicio).toMatchObject({
-        root: 'apps/api/',
-        framework: 'nestjs',
-        outputDirectory: salidaConsumidor(tema),
-      });
-      // Vercel admite un solo disparador queue/v2beta por función, y el servicio tiene una sola
-      // función: el index.js de su outputDirectory. El patrón la cubre sea cual sea la ruta con
-      // que el builder la nombre (index.js o salida-colas/<tema>/index.js).
-      expect(servicio?.functions).toEqual({
-        '**/index.js': {
-          experimentalTriggers: [
-            {
-              type: 'queue/v2beta',
-              topic: tema,
-              retryAfterSeconds: reintentarTrasSegundos,
-              maxDeliveries: entregasMaximas,
-            },
-          ],
-        },
-      });
-      // Arma las salidas (la de la API y las de los consumidores) solo si faltan, sin migrar.
-      expect(servicio?.buildCommand).toMatch(/empaquetar:vercel --si-falta$/);
-      expect(servicio?.buildCommand).toContain('--filter=@novit/api');
-      expect(servicio?.buildCommand).not.toMatch(/migrate|seed|semilla/);
-    },
-  );
+  it('la función del servicio «colas» tiene un disparador queue/v2beta por tema, con sus reintentos', () => {
+    const servicio = vercel.services[SERVICIO_CONSUMIDOR];
+    expect(servicio).toMatchObject({
+      root: 'apps/api/',
+      framework: 'nestjs',
+      outputDirectory: SALIDA_CONSUMIDOR,
+    });
+    // Una sola función: el index.js de su outputDirectory. El patrón la cubre sea cual sea la ruta
+    // con que el builder la nombre (index.js o salida-colas/index.js). El tema de cada mensaje le
+    // llega en metadata.topicName.
+    expect(Object.keys(servicio?.functions ?? {})).toEqual(['**/index.js']);
+    expect(servicio?.functions?.['**/index.js']?.experimentalTriggers).toEqual(
+      CONSUMIDORES_VERCEL.map(({ tema, reintentarTrasSegundos, entregasMaximas }) => ({
+        type: 'queue/v2beta',
+        topic: tema,
+        retryAfterSeconds: reintentarTrasSegundos,
+        maxDeliveries: entregasMaximas,
+      })),
+    );
+    // Arma las salidas (la de la API y la del consumidor) solo si faltan, sin migrar.
+    expect(servicio?.buildCommand).toMatch(/empaquetar:vercel --si-falta$/);
+    expect(servicio?.buildCommand).toContain('--filter=@novit/api');
+    expect(servicio?.buildCommand).not.toMatch(/migrate|seed|semilla/);
+  });
+
+  it('cada tema tiene un solo disparador: no se repite ni usa comodines', () => {
+    const temas = (
+      vercel.services[SERVICIO_CONSUMIDOR]?.functions?.['**/index.js']?.experimentalTriggers ?? []
+    ).map((d) => String(d.topic));
+    expect(new Set(temas).size).toBe(temas.length);
+    expect(temas.some((t) => t.includes('*'))).toBe(false);
+  });
 
   it('los consumidores no tienen ruta pública: ninguna reescritura ni enlace apunta a ellos', () => {
     const nombres = new Set(consumidores.map(([nombre]) => nombre));
@@ -137,6 +142,7 @@ describe('Vercel Queues: cada tema tiene su consumidor (#141, RN-USR-05, RN-USR-
 
   it('la API no lleva disparadores: uno en su función la volvería privada', () => {
     expect(vercel.services.api?.functions).toBeUndefined();
+    expect(vercel.services.web?.functions).toBeUndefined();
   });
 
   it('RN-SEG-12 (decisión #102): la depuración de la auditoría se programa a las 03:00 de Lima', () => {
@@ -156,5 +162,59 @@ describe('Vercel Queues: cada tema tiene su consumidor (#141, RN-USR-05, RN-USR-
     for (const p of PROGRAMACIONES_VERCEL) {
       expect(CONSUMIDORES_VERCEL.map((c) => c.tema)).toContain(p.tema);
     }
+  });
+});
+
+describe('T-36 (#266): funciones por despliegue en el plan Hobby de Vercel', () => {
+  const script = resolve(RAIZ, 'scripts/verificar-funciones-vercel.mjs');
+  const verificar = (archivo?: string) =>
+    spawnSync(process.execPath, archivo ? [script, archivo] : [script], { encoding: 'utf8' });
+
+  it('vercel.json declara 12 funciones o menos (web, api y colas)', () => {
+    const r = verificar();
+    expect(r.status, r.stderr).toBe(0);
+    expect(r.stdout).toContain(`3 de ${LIMITE_FUNCIONES_VERCEL} funciones como máximo`);
+  });
+
+  it('el script usa el mismo límite que consumidores-vercel.ts', () => {
+    expect(readFileSync(script, 'utf8')).toContain(
+      `export const LIMITE_FUNCIONES_VERCEL = ${LIMITE_FUNCIONES_VERCEL};`,
+    );
+  });
+
+  it('falla con 13 funciones, como la configuración de #241', () => {
+    const carpeta = mkdtempSync(join(tmpdir(), 'funciones-vercel-'));
+    const archivo = join(carpeta, 'vercel.json');
+    const servicios = Object.fromEntries(
+      Array.from({ length: 13 }, (_, i) => [`servicio-${i}`, { root: 'apps/api/' }]),
+    );
+    writeFileSync(archivo, JSON.stringify({ services: servicios }));
+    const r = verificar(archivo);
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('declara 13 funciones');
+    expect(r.stderr).toContain(`admite ${LIMITE_FUNCIONES_VERCEL} por despliegue`);
+  });
+
+  it('varios disparadores en una función no suman funciones; varios patrones sí', () => {
+    const carpeta = mkdtempSync(join(tmpdir(), 'funciones-vercel-'));
+    const archivo = join(carpeta, 'vercel.json');
+    const disparadores = Array.from({ length: 30 }, (_, i) => ({
+      type: 'queue/v2beta',
+      topic: `tema-${i}`,
+    }));
+    const servicios: Record<string, Servicio> = {
+      colas: {
+        root: 'apps/api/',
+        functions: { '**/index.js': { experimentalTriggers: disparadores } },
+      },
+    };
+    for (let i = 0; i < 10; i++) servicios[`s${i}`] = { root: 'apps/api/' };
+    servicios.varias = { root: 'apps/api/', functions: { 'a.js': {}, 'b.js': {} } };
+    writeFileSync(archivo, JSON.stringify({ services: servicios }));
+    const r = verificar(archivo);
+    expect(r.status, r.stderr).toBe(1); // 1 + 10 + 2 = 13
+    servicios.varias = { root: 'apps/api/' };
+    writeFileSync(archivo, JSON.stringify({ services: servicios }));
+    expect(verificar(archivo).status).toBe(0); // 1 + 10 + 1 = 12
   });
 });

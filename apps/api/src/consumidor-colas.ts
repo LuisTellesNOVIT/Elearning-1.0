@@ -11,14 +11,15 @@ import { TEMAS_CON_RUTA_DE_ENTREGA } from './infraestructura/colas/consumidores-
 import { SERVICIO_COLAS, type ServicioColas } from './infraestructura/colas/servicio-colas.js';
 
 /**
- * Consumidor de Vercel Queues de un tema (#141). scripts/empaquetar-vercel.mjs genera, para cada
- * tema de CONSUMIDORES_VERCEL, un `index.js` que exporta `crearConsumidorVercel(tema)`; Vercel lo
- * publica como la función del servicio `cola-<tema>` y la invoca con cada mensaje (disparador
- * `queue/v2beta` de vercel.json). Esa función no tiene URL pública.
+ * Consumidor de Vercel Queues de todos los temas (#141, T-36 #266). scripts/empaquetar-vercel.mjs
+ * genera un `index.js` que exporta `crearConsumidorVercel()`; Vercel lo publica como la única
+ * función del servicio `colas` y la invoca con cada mensaje de cualquiera de sus disparadores
+ * `queue/v2beta` (uno por tema en vercel.json). Esa función no tiene URL pública.
  *
- * Levanta la API como contexto de Nest (sin HTTP) una vez por instancia y entrega el mensaje al
- * procesador que registró el módulo dueño del tema. Si el procesador lanza, responde 500 y Vercel
- * reintenta la entrega.
+ * El tema llega en `metadata.topicName` (SDK @vercel/queue). Levanta la API como contexto de Nest
+ * (sin HTTP) una vez por instancia y entrega el mensaje al procesador que registró el módulo dueño
+ * del tema. Si el tema no está en CONSUMIDORES_VERCEL o el procesador lanza, responde 500 y Vercel
+ * reintenta la entrega hasta el `maxDeliveries` del disparador.
  */
 
 /** Manejador de Web API (Request → Response), como el de `QueueClient.handleCallback`. */
@@ -32,19 +33,14 @@ export interface DependenciasConsumidor {
   obtenerColas?: () => Promise<Pick<ColasVercel, 'procesar'>>;
 }
 
-export function crearConsumidorVercel(
-  tema: string,
-  dependencias: DependenciasConsumidor = {},
-): ManejadorNode {
-  if (!TEMAS_CON_RUTA_DE_ENTREGA.has(tema)) {
-    throw new Error(`El tema «${tema}» no está en CONSUMIDORES_VERCEL.`);
-  }
+export function crearConsumidorVercel(dependencias: DependenciasConsumidor = {}): ManejadorNode {
   const clienteColas = dependencias.clienteColas ?? new QueueClient();
   const obtenerColas = dependencias.obtenerColas ?? colasDeLaApi();
   const manejador: MessageHandler = async (mensaje, metadatos) => {
-    if (metadatos.topicName !== tema) {
+    const tema = metadatos.topicName;
+    if (!TEMAS_CON_RUTA_DE_ENTREGA.has(tema)) {
       throw new Error(
-        `El consumidor de «${tema}» recibió un mensaje del tema «${metadatos.topicName}».`,
+        `El consumidor recibió un mensaje del tema «${tema}», que no está en CONSUMIDORES_VERCEL.`,
       );
     }
     const colas = await obtenerColas();

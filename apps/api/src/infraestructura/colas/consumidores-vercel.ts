@@ -1,13 +1,24 @@
 /**
- * Consumidores de Vercel Queues (#141). Cada tema que la API encola tiene, en vercel.json, un
- * servicio propio con raíz `apps/api/` que publica `salida-colas/<tema>/index.js` (armado por
- * scripts/empaquetar-vercel.mjs) y un disparador `queue/v2beta` para el tema. Es la forma
- * documentada de consumir colas con Services («Queues with services»): el servicio NestJS de la API
- * es una sola función y un disparador en ella la volvería privada, y Vercel admite un solo
- * disparador `queue/v2beta` por función.
+ * Consumidores de Vercel Queues (#141, T-36 #266). Todos los temas que la API encola se consumen en
+ * una sola función: el servicio `colas` de vercel.json, con raíz `apps/api/`, publica
+ * `salida-colas/index.js` (armado por scripts/empaquetar-vercel.mjs) y declara en esa función un
+ * disparador `queue/v2beta` por tema, cada uno con su `retryAfterSeconds` y su `maxDeliveries`.
+ * La función recibe el tema de cada mensaje en `metadata.topicName` y lo entrega al procesador del
+ * tema (consumidor-colas.ts).
  *
- * test/despliegue-vercel.test.ts exige que vercel.json y esta lista coincidan, y
- * test/colas-temas.test.ts que todo tema con procesador en la API esté aquí.
+ * Por qué una sola función: el plan Hobby de Vercel admite como máximo 12 funciones por despliegue
+ * (`exceeded_serverless_functions_per_deployment`) y un servicio por tema llegó a 13 en #241.
+ * Vercel admite varios disparadores en una función: `experimentalTriggers` es un arreglo, el builder
+ * (`getLambdaOptionsFromFunction` de @vercel/build-utils) le pone a cada disparador `queue/v2beta`
+ * el mismo `consumer` de la función, y el builder de Python de Vercel genera una sola función con
+ * un disparador por suscripción («When a module registers several subscribers, the generated
+ * function consumes all of them», docs de Vercel Queues, Python SDK). La API sigue siendo una
+ * función aparte: un disparador en ella la volvería privada.
+ *
+ * Un tema nuevo es solo una entrada más en esta lista y un disparador más en la función `colas`: no
+ * suma funciones. test/despliegue-vercel.test.ts exige que vercel.json y esta lista coincidan,
+ * test/colas-temas.test.ts que todo tema con procesador en la API esté aquí, y
+ * scripts/verificar-funciones-vercel.mjs (CI) que vercel.json no pase de LIMITE_FUNCIONES_VERCEL.
  */
 export interface ConsumidorVercel {
   tema: string;
@@ -95,11 +106,14 @@ export const PROGRAMACIONES_VERCEL: readonly ProgramacionVercel[] = [
   },
 ];
 
-/** Servicio de vercel.json que consume el tema. */
-export const servicioConsumidor = (tema: string): string => `cola-${tema}`;
+/** Servicio de vercel.json cuya única función consume todos los temas. */
+export const SERVICIO_CONSUMIDOR = 'colas';
 
-/** Carpeta (relativa a apps/api) con la salida del consumidor del tema. */
-export const salidaConsumidor = (tema: string): string => `salida-colas/${tema}`;
+/** Carpeta (relativa a apps/api) con la salida de la función consumidora. */
+export const SALIDA_CONSUMIDOR = 'salida-colas';
+
+/** Funciones por despliegue que admite el plan Hobby de Vercel (T-36 #266). */
+export const LIMITE_FUNCIONES_VERCEL = 12;
 
 export const TEMAS_CON_RUTA_DE_ENTREGA: ReadonlySet<string> = new Set(
   CONSUMIDORES_VERCEL.map((c) => c.tema),
