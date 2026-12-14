@@ -82,7 +82,9 @@ describe('RN-ACT-03 a RN-ACT-10 · límites y mensajes', () => {
     expect(LIMITES_ACTIVACION.bloqueoIdentidadMs).toBe(1_800_000);
     expect(LIMITES_ACTIVACION.vigenciaCodigoMin).toBe(10);
     expect(LIMITES_ACTIVACION.codigosPorHora).toBe(3);
-    expect(LIMITES_ACTIVACION.enviosCodigoPorHora).toBe(1 + LIMITES_ACTIVACION.reenviosCodigoPorHora);
+    expect(LIMITES_ACTIVACION.enviosCodigoPorHora).toBe(
+      1 + LIMITES_ACTIVACION.reenviosCodigoPorHora,
+    );
     expect(LIMITES_ACTIVACION.enlacesPorHora).toBe(3);
     expect(MENSAJES_ACTIVACION.polizaNoVigente).toBe(
       'La póliza de tu empresa no está vigente. Consulta con tu empresa.',
