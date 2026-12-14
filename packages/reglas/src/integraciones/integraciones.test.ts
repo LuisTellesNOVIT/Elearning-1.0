@@ -3,6 +3,7 @@ import {
   celularNacional,
   celularParaMeta,
   claveFlujoMensaje,
+  claveVarianteWhatsapp,
   dominioDeRemitente,
   elegirCanal,
   enmascararCelular,
@@ -160,8 +161,9 @@ describe('Flujos', () => {
     expect(FLUJOS_EMIFAST.filter((f) => f.defecto)).toHaveLength(5);
   });
 
-  it('la clave del flujo es la misma para el correo y su variante de WhatsApp', () => {
-    expect(claveFlujoMensaje('whatsapp', 'certificado_por_vencer_whatsapp')).toBe(
+  it('P-113 (#212): la variante de WhatsApp lleva la misma clave y su flujo cambia solo el canal', () => {
+    expect(claveVarianteWhatsapp('certificado_por_vencer')).toBe('certificado_por_vencer');
+    expect(claveFlujoMensaje('whatsapp', 'certificado_por_vencer')).toBe(
       'whatsapp.certificado_por_vencer',
     );
     expect(claveFlujoMensaje('correo', 'certificado_por_vencer')).toBe(

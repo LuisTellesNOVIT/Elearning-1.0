@@ -210,7 +210,7 @@ async function trabajadoraConCelular(mundo: Mundo, acepta: boolean): Promise<Con
 /** La plantilla de WhatsApp del aviso de por vencer, aprobada o no en Meta (RN-NOT-04). */
 const plantillaWhatsapp = (aprobada: boolean) =>
   bd().plantillaMensaje.update({
-    where: { clave: 'certificado_por_vencer_whatsapp' },
+    where: { clave_canal: { clave: 'certificado_por_vencer', canal: 'whatsapp' } },
     data: aprobada
       ? { activa: true, meta_template: 'novit_certificado_por_vencer' }
       : { activa: false, meta_template: null },
@@ -224,12 +224,12 @@ async function generarAviso(e: ConWhatsapp): Promise<Aviso[]> {
   // El «Dado» del escenario: WhatsApp conectado y la plantilla como la dejó el paso. Se vuelve a
   // fijar justo antes del job (el escenario tiene el bloqueo de las integraciones).
   const plantilla = await bd().plantillaMensaje.findUniqueOrThrow({
-    where: { clave: 'certificado_por_vencer_whatsapp' },
+    where: { clave_canal: { clave: 'certificado_por_vencer', canal: 'whatsapp' } },
     select: { activa: true, meta_template: true },
   });
   await conectarWhatsappEnBase();
   await bd().plantillaMensaje.update({
-    where: { clave: 'certificado_por_vencer_whatsapp' },
+    where: { clave_canal: { clave: 'certificado_por_vencer', canal: 'whatsapp' } },
     data: plantilla,
   });
   const d = String(e.dia).padStart(2, '0');
@@ -266,7 +266,7 @@ async function generarAviso(e: ConWhatsapp): Promise<Aviso[]> {
 async function salioPorWhatsapp(avisos: readonly Aviso[]): Promise<void> {
   expect(avisos).toHaveLength(1);
   const [a] = avisos;
-  expect(a).toMatchObject({ canal: 'whatsapp', plantilla: 'certificado_por_vencer_whatsapp' });
+  expect(a).toMatchObject({ canal: 'whatsapp', plantilla: 'certificado_por_vencer' });
   if (esDeNocheEnLima()) {
     expect(['en_cola', 'enviado']).toContain(a?.estado);
     return;
@@ -313,7 +313,7 @@ Entonces(exacto('El primero no se envía'), async ({ mundo }) => {
     orderBy: { creado_en: 'desc' },
     take: 1,
   });
-  expect(actividad[0]?.despues).toMatchObject({ plantilla: 'certificado_por_vencer_whatsapp' });
+  expect(actividad[0]?.despues).toMatchObject({ plantilla: 'certificado_por_vencer' });
 });
 
 Entonces(exacto('El segundo se envía con la plantilla aprobada'), async ({ mundo }) => {

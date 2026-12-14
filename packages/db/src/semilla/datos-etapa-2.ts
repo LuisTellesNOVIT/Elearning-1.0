@@ -29,8 +29,9 @@ const PIE = 'Escuela de Prevención FeSeguros · Plataforma operada por NOVIT Le
  * Una plantilla por aviso de la etapa 2, en correo, y las de la etapa 0 que pasan por el servicio de
  * T-24 (#193) con sus textos de hoy. Son el catálogo de NOVIT: la migración
  * 20261218000000_plantillas_notificaciones las crea en todo ambiente (la semilla no corre en los
- * despliegues) y esquema-etapa-2.integracion.test.ts comprueba que coinciden con esta lista. `plantilla_mensaje.clave` es única (03 §4.10): mientras P-113
- * (#212) no la cambie a (clave, canal), la variante de WhatsApp lleva el sufijo `_whatsapp`. Las de
+ * despliegues) y esquema-etapa-2.integracion.test.ts comprueba que coinciden con esta lista. Una plantilla por clave y canal (03 §4.10, P-113
+ * #212): la variante de WhatsApp lleva la misma clave que la de correo (desde la migración de la
+ * etapa 3, T-25 #223). Las de
  * WhatsApp quedan inactivas y sin meta_template hasta que NOVIT las apruebe en Meta (#31, RN-NOT-04).
  */
 export const PLANTILLAS: readonly PlantillaSemilla[] = [
@@ -159,7 +160,7 @@ export const PLANTILLAS: readonly PlantillaSemilla[] = [
   },
   // WhatsApp (RN-NOT-01, RN-NOT-04): inactivas hasta la aprobación de Meta (#31).
   {
-    clave: 'certificado_por_vencer_whatsapp',
+    clave: 'certificado_por_vencer',
     canal: 'whatsapp',
     asunto: null,
     cuerpo:
@@ -167,7 +168,7 @@ export const PLANTILLAS: readonly PlantillaSemilla[] = [
     activa: false,
   },
   {
-    clave: 'certificado_reenvio_whatsapp',
+    clave: 'certificado_reenvio',
     canal: 'whatsapp',
     asunto: null,
     cuerpo:
@@ -175,7 +176,7 @@ export const PLANTILLAS: readonly PlantillaSemilla[] = [
     activa: false,
   },
   {
-    clave: 'reporte_programado_whatsapp',
+    clave: 'reporte_programado',
     canal: 'whatsapp',
     asunto: null,
     // Cabecera de documento en Meta con el PDF o el Excel (RN-REP-02, T-28 #243).

@@ -32,6 +32,27 @@ export interface ContextoRls {
   aseguradoraId?: string | null;
   /** Usuario de la sesión; permite leer su propia cuenta aunque no tenga empresa. */
   usuarioId?: string | null;
+  /**
+   * Etapa 3 (#223, decisión #58): sedes del supervisor (alcance «sede»). Solo lo leen las políticas
+   * de Activación (activacion, solicitud_acceso, charla y charla_asistente). Solo en el nivel
+   * «empresa»; vacío o ausente = sin restricción de sede.
+   */
+  sedes?: readonly string[] | null;
+  /**
+   * Etapa 3 (#223): alcance «propio» del trabajador. En sus envíos de encuesta y su activación solo
+   * ve lo suyo. Solo en el nivel «empresa» y con usuarioId.
+   */
+  propio?: boolean;
+  /**
+   * Etapa 3 (#223, decisión #133): contexto de la API de Emifast, acotado a la aseguradora de su
+   * integración. Solo en el nivel «aseguradora».
+   */
+  integracionId?: string | null;
+  /**
+   * Etapa 3 (#223, P-124 #224): pasos públicos de la activación, con la empresa del enlace. Es el
+   * único contexto de empresa que ve verificacion_correo. Solo en el nivel «empresa».
+   */
+  publico?: boolean;
 }
 
 /** Contexto de los procesos del sistema y de los flujos públicos que ya identificaron la cuenta. */
@@ -59,23 +80,49 @@ export function valoresDelContexto(contexto: ContextoRls): {
   empresaId: string;
   aseguradoraId: string;
   usuarioId: string;
+  sedes: string;
+  propio: string;
+  integracionId: string;
+  camino: string;
 } {
   const { nivel } = contexto;
   // El tipo ya lo limita, pero el contexto puede venir de datos sin tipar: se comprueba igual.
   if (!(NIVELES as readonly string[]).includes(nivel)) {
     throw new Error('Contexto de alcance inválido: nivel desconocido.');
   }
+  const sedes = (contexto.sedes ?? []).map((s) => uuidOpcional(s, 'sedes'));
   const valores = {
     nivel,
     empresaId: uuidOpcional(contexto.empresaId, 'empresaId'),
     aseguradoraId: uuidOpcional(contexto.aseguradoraId, 'aseguradoraId'),
     usuarioId: uuidOpcional(contexto.usuarioId, 'usuarioId'),
+    sedes: sedes.filter((s) => s !== '').join(','),
+    propio: contexto.propio === true ? 'true' : '',
+    integracionId: uuidOpcional(contexto.integracionId, 'integracionId'),
+    camino: contexto.publico === true ? 'publico' : '',
   };
   if (nivel === 'empresa' && valores.empresaId === '') {
     throw new Error('Contexto de alcance inválido: el nivel «empresa» exige empresaId.');
   }
   if (nivel === 'aseguradora' && valores.aseguradoraId === '') {
     throw new Error('Contexto de alcance inválido: el nivel «aseguradora» exige aseguradoraId.');
+  }
+  // Etapa 3 (#223): cada afinamiento vale solo en su nivel, para no ampliar ni confundir un alcance.
+  if (sedes.length > 0 && nivel !== 'empresa') {
+    throw new Error('Contexto de alcance inválido: las sedes solo valen en el nivel «empresa».');
+  }
+  if (valores.propio !== '' && (nivel !== 'empresa' || valores.usuarioId === '')) {
+    throw new Error('Contexto de alcance inválido: «propio» exige el nivel «empresa» y usuarioId.');
+  }
+  if (valores.integracionId !== '' && nivel !== 'aseguradora') {
+    throw new Error(
+      'Contexto de alcance inválido: integracionId solo vale en el nivel «aseguradora».',
+    );
+  }
+  if (valores.camino !== '' && nivel !== 'empresa') {
+    throw new Error(
+      'Contexto de alcance inválido: el camino público solo vale en el nivel «empresa».',
+    );
   }
   return valores;
 }
@@ -91,7 +138,11 @@ export async function aplicarAlcance(tx: TransaccionPrisma, contexto: ContextoRl
     SELECT set_config('app.nivel', ${v.nivel}, true),
            set_config('app.empresa_id', ${v.empresaId}, true),
            set_config('app.aseguradora_id', ${v.aseguradoraId}, true),
-           set_config('app.usuario_id', ${v.usuarioId}, true)`;
+           set_config('app.usuario_id', ${v.usuarioId}, true),
+           set_config('app.sedes', ${v.sedes}, true),
+           set_config('app.propio', ${v.propio}, true),
+           set_config('app.integracion_id', ${v.integracionId}, true),
+           set_config('app.camino', ${v.camino}, true)`;
 }
 
 /** Ejecuta `trabajo` en una transacción con el alcance del contexto. */

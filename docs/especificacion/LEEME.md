@@ -19,7 +19,7 @@ Plataforma de capacitación SST «Escuela de Prevención» que FeSeguros ofrece 
 | 1 | `documento-funcional/01-documento-funcional.md` (también `.docx` y `.pdf`) | **Fuente de verdad.** Alcance, roles, historias de usuario con criterios de aceptación, flujos, stack, fases y no funcionales |
 | 2 | `especificacion/03-modelo-de-datos.md` | Stack, convenciones, 15 módulos y 83 tablas con campos, tipos y llaves |
 | 3 | `especificacion/04-diagrama-er.md` | Diagrama entidad-relación por módulo (Mermaid) |
-| 4 | `especificacion/05-enums-y-catalogos.md` | Roles, 66 enums con el significado de cada valor y la matriz de permisos por rol (decisión #58) |
+| 4 | `especificacion/05-enums-y-catalogos.md` | Roles, 67 enums con el significado de cada valor y la matriz de permisos por rol (decisión #58) |
 | 5 | `especificacion/06-reglas-de-negocio-y-validacion.md` | 164 reglas RN-MÓDULO-NN con mensaje, capa y código HTTP |
 | 6 | `especificacion/07-api-rest.md` | 176 endpoints en 17 dominios, integración Emifast con ejemplos y códigos de error |
 | 7 | `especificacion/08-maquinas-de-estado.md` | 18 entidades con estados y transiciones permitidas (Mermaid) |
