@@ -1,8 +1,6 @@
 import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import { registrarAuditoria } from '@novit/db';
 import {
-  compararPorVencimiento,
-  coincideBusqueda,
   type EstadoCertificado,
   esDescargable,
   ETIQUETA_ESTADO_CERTIFICADO,
@@ -10,6 +8,7 @@ import {
   fechaDeLima,
   MAX_REENVIOS_POR_DIA,
   MENSAJES_CERTIFICADO,
+  normalizarBusqueda,
   POR_PAGINA_CERTIFICADOS,
   revocarCertificado,
   tieneCanalDeEnvio,
@@ -91,77 +90,128 @@ export class CertificadosAdminService {
    * estado, curso_id, sede_id y q (nombre, documento o código, sin mayúsculas ni tildes). Los chips
    * cuentan cada estado con los demás filtros.
    *
-   * Sin filtros por relación en la consulta grande (rendimiento con la RLS): primero los
-   * certificados por sus propias columnas y después, por id, trabajadores, cursos, sedes y empresas.
+   * Pagina en SQL (#95 B2): los chips y la página salen de `certificado` por sus propias columnas.
+   * La sede y la búsqueda por nombre o documento se resuelven con una subconsulta independiente
+   * sobre `usuario` (sus propias columnas), sin filtros por relación de Prisma, que con la RLS se
+   * evalúan fila por fila. Después se leen por id solo los trabajadores, cursos, sedes y empresas de
+   * la página.
    */
   async listar(
     alcance: AlcanceSolicitud,
     consulta: ConsultaCertificadosDto,
   ): Promise<ListaCertificadosAdminRespuesta> {
     exigirAdmin(alcance);
+    const page = consulta.page ?? 1;
+    // «empresa» filtra por su empresa; «todo» (SA) no filtra. La RLS aísla igual.
+    const empresa = alcance.alcance === 'empresa' ? alcance.empresa_id : null;
+    const curso = consulta.curso_id ?? null;
+    const sedeId = consulta.sede_id ?? null;
+    const q = normalizarBusqueda(consulta.q ?? '') || null;
+    const estado = consulta.estado ?? null;
+
     const filas = await this.bd.conAlcance(
       alcance,
       async (tx) => {
-        if (consulta.sede_id !== undefined) {
+        if (sedeId !== null) {
           const sede = await tx.sede.findFirst({
-            where: { id: consulta.sede_id, ...filtroDeAlcance(alcance, { campoSede: 'id' }) },
+            where: { id: sedeId, ...filtroDeAlcance(alcance, { campoSede: 'id' }) },
             select: { id: true },
           });
           if (sede === null) throw noEncontrado();
         }
-        const certificados = await tx.certificado.findMany({
-          where: {
-            ...filtroDeAlcance(alcance),
-            ...(consulta.curso_id !== undefined ? { curso_id: consulta.curso_id } : {}),
-          },
-          select: {
-            id: true,
-            codigo: true,
-            estado: true,
-            nota: true,
-            emitido_en: true,
-            vence_en: true,
-            empresa_id: true,
-            usuario_id: true,
-            curso_id: true,
-          },
-        });
-        if (certificados.length === 0)
-          return { certificados, usuarios: [], cursos: [], empresas: [], sedes: [] };
-        const ids = (campo: 'usuario_id' | 'curso_id' | 'empresa_id') => [
+        // Una consulta tras otra: la transacción usa una sola conexión (#95 B10).
+        const conteos = await tx.$queryRaw<{ estado: EstadoCertificado; n: number }[]>`
+          SELECT c.estado::text AS estado, count(*)::int AS n
+          FROM certificado c
+          WHERE (${empresa}::uuid IS NULL OR c.empresa_id = ${empresa}::uuid)
+            AND (${curso}::uuid IS NULL OR c.curso_id = ${curso}::uuid)
+            AND (${sedeId}::uuid IS NULL OR c.usuario_id IN (
+              SELECT u.id FROM usuario u WHERE u.sede_id = ${sedeId}::uuid))
+            AND (${q}::text IS NULL OR strpos(lower(c.codigo), ${q}::text) > 0
+              OR c.usuario_id IN (
+                SELECT u.id FROM usuario u
+                WHERE strpos(regexp_replace(lower(public.sin_tildes(concat_ws(' ', u.nombres,
+                        u.apellido_paterno, u.apellido_materno))), '\\s+', ' ', 'g'), ${q}::text) > 0
+                   OR strpos(lower(u.nro_documento), ${q}::text) > 0))
+          GROUP BY c.estado`;
+        const pagina = await tx.$queryRaw<{ id: string }[]>`
+          SELECT c.id
+          FROM certificado c
+          WHERE (${empresa}::uuid IS NULL OR c.empresa_id = ${empresa}::uuid)
+            AND (${curso}::uuid IS NULL OR c.curso_id = ${curso}::uuid)
+            AND (${estado}::text IS NULL OR c.estado::text = ${estado}::text)
+            AND (${sedeId}::uuid IS NULL OR c.usuario_id IN (
+              SELECT u.id FROM usuario u WHERE u.sede_id = ${sedeId}::uuid))
+            AND (${q}::text IS NULL OR strpos(lower(c.codigo), ${q}::text) > 0
+              OR c.usuario_id IN (
+                SELECT u.id FROM usuario u
+                WHERE strpos(regexp_replace(lower(public.sin_tildes(concat_ws(' ', u.nombres,
+                        u.apellido_paterno, u.apellido_materno))), '\\s+', ' ', 'g'), ${q}::text) > 0
+                   OR strpos(lower(u.nro_documento), ${q}::text) > 0))
+          ORDER BY c.vence_en ASC, c.codigo COLLATE "C" ASC
+          LIMIT ${POR_PAGINA_CERTIFICADOS} OFFSET ${(page - 1) * POR_PAGINA_CERTIFICADOS}`;
+        // Las listas de los filtros: cursos de los certificados del alcance (y del curso elegido)
+        // y sedes de sus trabajadores.
+        const cursoIds = await tx.$queryRaw<{ id: string }[]>`
+          SELECT DISTINCT c.curso_id AS id
+          FROM certificado c
+          WHERE (${empresa}::uuid IS NULL OR c.empresa_id = ${empresa}::uuid)
+            AND (${curso}::uuid IS NULL OR c.curso_id = ${curso}::uuid)`;
+        const sedeIds = await tx.$queryRaw<{ id: string }[]>`
+          SELECT DISTINCT u.sede_id AS id
+          FROM usuario u
+          WHERE u.sede_id IS NOT NULL AND u.id IN (
+            SELECT c.usuario_id FROM certificado c
+            WHERE (${empresa}::uuid IS NULL OR c.empresa_id = ${empresa}::uuid)
+              AND (${curso}::uuid IS NULL OR c.curso_id = ${curso}::uuid))`;
+
+        const certificados =
+          pagina.length === 0
+            ? []
+            : await tx.certificado.findMany({
+                where: { id: { in: pagina.map((p) => p.id) } },
+                select: {
+                  id: true,
+                  codigo: true,
+                  estado: true,
+                  nota: true,
+                  emitido_en: true,
+                  vence_en: true,
+                  empresa_id: true,
+                  usuario_id: true,
+                  curso_id: true,
+                },
+              });
+        const orden = new Map(pagina.map((p, i) => [p.id, i]));
+        certificados.sort((a, b) => (orden.get(a.id) ?? 0) - (orden.get(b.id) ?? 0));
+        const ids = (campo: 'usuario_id' | 'empresa_id') => [
           ...new Set(certificados.map((c) => c[campo])),
         ];
-        const [usuarios, cursos, empresas] = await Promise.all([
-          tx.usuario.findMany({
-            where: { id: { in: ids('usuario_id') } },
-            select: {
-              id: true,
-              nombres: true,
-              apellido_paterno: true,
-              apellido_materno: true,
-              tipo_documento: true,
-              nro_documento: true,
-              sede_id: true,
-            },
-          }),
-          tx.curso.findMany({
-            where: { id: { in: ids('curso_id') } },
-            select: { id: true, codigo: true, titulo: true },
-          }),
-          tx.empresa.findMany({
-            where: { id: { in: ids('empresa_id') } },
-            select: { id: true, razon_social: true },
-          }),
-        ]);
-        const sedeIds = [...new Set(usuarios.map((u) => u.sede_id).filter((s) => s !== null))];
-        const sedes =
-          sedeIds.length === 0
-            ? []
-            : await tx.sede.findMany({
-                where: { id: { in: sedeIds } },
-                select: { id: true, nombre: true },
-              });
-        return { certificados, usuarios, cursos, empresas, sedes };
+        const usuarios = await tx.usuario.findMany({
+          where: { id: { in: ids('usuario_id') } },
+          select: {
+            id: true,
+            nombres: true,
+            apellido_paterno: true,
+            apellido_materno: true,
+            tipo_documento: true,
+            nro_documento: true,
+            sede_id: true,
+          },
+        });
+        const cursos = await tx.curso.findMany({
+          where: { id: { in: cursoIds.map((c) => c.id) } },
+          select: { id: true, codigo: true, titulo: true },
+        });
+        const empresas = await tx.empresa.findMany({
+          where: { id: { in: ids('empresa_id') } },
+          select: { id: true, razon_social: true },
+        });
+        const sedes = await tx.sede.findMany({
+          where: { id: { in: sedeIds.map((x) => x.id) } },
+          select: { id: true, nombre: true },
+        });
+        return { conteos, certificados, usuarios, cursos, empresas, sedes };
       },
       { timeout: 60_000 },
     );
@@ -171,15 +221,14 @@ export class CertificadosAdminService {
     const empresaPorId = new Map(filas.empresas.map((e) => [e.id, e]));
     const sedePorId = new Map(filas.sedes.map((s) => [s.id, s]));
 
-    const todas: (CertificadoAdminRespuesta & { _vence: Date })[] = [];
+    const datos: CertificadoAdminRespuesta[] = [];
     for (const c of filas.certificados) {
       const u = usuarioPorId.get(c.usuario_id);
       const curso = cursoPorId.get(c.curso_id);
       const empresa = empresaPorId.get(c.empresa_id);
       if (u === undefined || curso === undefined || empresa === undefined) continue;
       const sede = u.sede_id === null ? null : (sedePorId.get(u.sede_id) ?? null);
-      todas.push({
-        _vence: c.vence_en,
+      datos.push({
         id: c.id,
         codigo: c.codigo,
         estado: { codigo: c.estado, etiqueta: ETIQUETA_ESTADO_CERTIFICADO[c.estado] },
@@ -200,35 +249,21 @@ export class CertificadosAdminService {
       });
     }
 
-    const q = consulta.q ?? '';
-    const conFiltros = todas.filter(
-      (f) =>
-        (consulta.sede_id === undefined || f.sede?.id === consulta.sede_id) &&
-        coincideBusqueda(q, f.trabajador.nombre, f.trabajador.nro_documento, f.codigo),
-    );
+    const cantidad = (e: EstadoCertificado) => filas.conteos.find((c) => c.estado === e)?.n ?? 0;
+    const todos = ESTADOS.reduce((n, e) => n + cantidad(e), 0);
     const estados = [
-      { estado: 'todos', etiqueta: 'Todos', cantidad: conFiltros.length },
+      { estado: 'todos', etiqueta: 'Todos', cantidad: todos },
       ...ESTADOS.map((e) => ({
         estado: e,
         etiqueta: ETIQUETA_ESTADO_CERTIFICADO[e],
-        cantidad: conFiltros.filter((f) => f.estado.codigo === e).length,
+        cantidad: cantidad(e),
       })),
     ];
-    const elegidas = conFiltros
-      .filter((f) => consulta.estado === undefined || f.estado.codigo === consulta.estado)
-      .sort((a, b) =>
-        compararPorVencimiento(
-          { vence_en: a._vence, codigo: a.codigo },
-          { vence_en: b._vence, codigo: b.codigo },
-        ),
-      );
-    const page = consulta.page ?? 1;
-    const desde = (page - 1) * POR_PAGINA_CERTIFICADOS;
     const porNombre = (a: { nombre: string }, b: { nombre: string }) =>
       a.nombre.localeCompare(b.nombre, 'es');
     return {
-      datos: elegidas.slice(desde, desde + POR_PAGINA_CERTIFICADOS).map(({ _vence, ...f }) => f),
-      total: elegidas.length,
+      datos,
+      total: estado === null ? todos : cantidad(estado),
       page,
       por_pagina: POR_PAGINA_CERTIFICADOS,
       estados,

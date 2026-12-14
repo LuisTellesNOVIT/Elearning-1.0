@@ -231,6 +231,41 @@ export class CertificadosService implements OnModuleInit {
   }
 
   /**
+   * Regenera y vuelve a guardar los PDF ya generados (#95 B12): hoy quedan con la firma «[MUESTRA]»
+   * (#28) y con el QR del WEB_ORIGEN de su momento. Cuando FeSeguros entregue la firma, o si cambia
+   * el dominio del portal, `pnpm --filter @novit/api tarea:regenerar-pdf` los reemplaza en su misma
+   * pdf_key. Sin los revocados (su PDF no se descarga, P-97). Uno tras otro, para no saturar el
+   * almacenamiento; un fallo se registra y sigue con el resto.
+   */
+  async regenerarPdfs(
+    filtros: { empresa_ids?: readonly string[]; codigos?: readonly string[] } = {},
+  ): Promise<{ regenerados: number; fallidos: string[] }> {
+    const ids = await this.bd.conSistema((tx) =>
+      tx.certificado.findMany({
+        where: {
+          estado: { not: 'revocado' },
+          ...(filtros.empresa_ids?.length ? { empresa_id: { in: [...filtros.empresa_ids] } } : {}),
+          ...(filtros.codigos?.length ? { codigo: { in: [...filtros.codigos] } } : {}),
+        },
+        orderBy: { emitido_en: 'asc' },
+        select: { id: true, codigo: true },
+      }),
+    );
+    let regenerados = 0;
+    const fallidos: string[] = [];
+    for (const c of ids) {
+      try {
+        await this.generarPdf(c.id);
+        regenerados += 1;
+      } catch (error) {
+        this.logger.error(`No se pudo regenerar el PDF del certificado ${c.codigo}.`, error);
+        fallidos.push(c.codigo);
+      }
+    }
+    return { regenerados, fallidos };
+  }
+
+  /**
    * Logo propio de la empresa (empresa.logo_url) si es una clave del almacenamiento privado en PNG o
    * JPG. Una URL externa no se descarga desde el servidor; sin logo se escribe la razón social.
    */

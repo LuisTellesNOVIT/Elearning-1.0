@@ -12,7 +12,8 @@ import { promisify } from 'node:util';
 import { bd } from './datos.js';
 import { JWT_SECRETO_E2E } from './datos-acceso.js';
 import { DIRECTORIO_ARCHIVOS } from './datos-reproductor.js';
-import { CARPETA_CORREOS } from './rutas.js';
+import { CLAVE_CIFRADO_E2E } from './datos-integraciones.js';
+import { ARCHIVO_DNS, CARPETA_CORREOS, CARPETA_WHATSAPP } from './rutas.js';
 
 const CROCKFORD = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const DIA_MS = 86_400_000;
@@ -65,6 +66,13 @@ export async function correrTarea(empresas: string[], ahora?: string): Promise<R
       CORREO_LOCAL_DIRECTORIO: CARPETA_CORREOS,
       JWT_SECRETO: JWT_SECRETO_E2E,
       WEB_ORIGEN: URL_WEB,
+      // Como la API de la e2e (playwright.config.ts): los avisos por WhatsApp (#75) leen los
+      // secretos cifrados de la integración y se guardan como JSON, sin red (#95 B7).
+      SECRETOS_CLAVE_CIFRADO: CLAVE_CIFRADO_E2E,
+      WHATSAPP_DRIVER: 'local',
+      WHATSAPP_LOCAL_DIRECTORIO: CARPETA_WHATSAPP,
+      DNS_DRIVER: 'local',
+      DNS_LOCAL_ARCHIVO: ARCHIVO_DNS,
     },
     timeout: 90_000,
   });

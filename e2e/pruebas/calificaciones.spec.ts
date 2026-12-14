@@ -7,8 +7,8 @@ import { crearCategoria, crearCurso, crearMatricula } from '../casos/datos-curso
 
 // HU-A06 · Calificaciones (#72), en escritorio y en 360 px, sin desborde horizontal y con contraste
 // AA. También la parte «Requieren acción» de CP-CER-02 (el escenario entero espera al job de
-// vencimiento de HU-T08), CP-CAL-08 en pantalla y CP-CAL-09 con datos propios (su escenario del
-// .feature usa la semilla y queda pendiente: ver casos/activos.ts).
+// vencimiento de HU-T08), CP-CAL-08 en pantalla y CP-CAL-09 en 1280 y 360 px (su escenario del
+// .feature está en la suite CP con datos propios desde T-30 #245).
 test.describe('Calificaciones (HU-A06 #72)', () => {
   test.skip(!process.env.DATABASE_URL, 'Necesita DATABASE_URL con la base de pruebas.');
 
@@ -94,7 +94,7 @@ test.describe('Calificaciones (HU-A06 #72)', () => {
       vence: -1,
       estado: 'vencido',
     });
-    // CP-CAL-09 (propuesto): por vencer, con la recertificación en curso al 40 %, en Lima.
+    // CP-CAL-09: por vencer, con la recertificación en curso al 40 %, en Lima.
     const david = await trabajador('David', 'Pari', andina.sedes.lima);
     const mDavid = await crearMatricula({
       empresa: andina.empresa,
@@ -198,7 +198,7 @@ test.describe('Calificaciones (HU-A06 #72)', () => {
       const filaDavid = page.getByRole('row').filter({ hasText: 'David Pari' });
       await expect(filaDavid).toHaveCount(1);
       await expect(filaDavid).toContainText('Por vencer');
-      await expect(filaDavid).toContainText('Recertificación: En curso · 40%');
+      await expect(filaDavid).toContainText('Recertificación: En curso · 40 %');
       await expect(filaDavid.locator('td[data-etiqueta="Nota"]')).toHaveText('15.0');
       expect(await sinDesborde(page)).toBe(true);
       await expect(

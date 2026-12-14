@@ -116,24 +116,23 @@ export class ReporteAvanceService {
     const ids = (lista: (string | null)[]) => [
       ...new Set(lista.filter((x): x is string => x !== null)),
     ];
-    const [sedes, areas, puestos, empresas] = await Promise.all([
-      tx.sede.findMany({
-        where: { id: { in: ids(usuarios.map((u) => u.sede_id)) } },
-        select: { id: true, nombre: true, empresa_id: true },
-      }),
-      tx.area.findMany({
-        where: { id: { in: ids(usuarios.map((u) => u.area_id)) } },
-        select: { id: true, nombre: true },
-      }),
-      tx.puesto.findMany({
-        where: { id: { in: ids(usuarios.map((u) => u.puesto_id)) } },
-        select: { id: true, nombre: true },
-      }),
-      tx.empresa.findMany({
-        where: { id: { in: [...new Set(pares.map((p) => p.empresa_id))] } },
-        select: { id: true, razon_social: true },
-      }),
-    ]);
+    // Una consulta tras otra: la transacción usa una sola conexión (#95 B10).
+    const sedes = await tx.sede.findMany({
+      where: { id: { in: ids(usuarios.map((u) => u.sede_id)) } },
+      select: { id: true, nombre: true, empresa_id: true },
+    });
+    const areas = await tx.area.findMany({
+      where: { id: { in: ids(usuarios.map((u) => u.area_id)) } },
+      select: { id: true, nombre: true },
+    });
+    const puestos = await tx.puesto.findMany({
+      where: { id: { in: ids(usuarios.map((u) => u.puesto_id)) } },
+      select: { id: true, nombre: true },
+    });
+    const empresas = await tx.empresa.findMany({
+      where: { id: { in: [...new Set(pares.map((p) => p.empresa_id))] } },
+      select: { id: true, razon_social: true },
+    });
     const sedePorId = new Map(sedes.map((s) => [s.id, s]));
     const areaPorId = new Map(areas.map((a) => [a.id, a.nombre]));
     const puestoPorId = new Map(puestos.map((p) => [p.id, p.nombre]));

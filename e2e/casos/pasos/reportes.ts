@@ -19,6 +19,7 @@ import type ExcelJS from 'exceljs';
 import { type Andina, bd, CLAVE_E2E, correoUnico, crearAndina, crearUsuario } from '../datos.js';
 import {
   api,
+  crearEmpresa,
   iniciarSesionEnNavegador,
   JWT_SECRETO_E2E,
   mensajeError,
@@ -753,7 +754,171 @@ Entonces('La pantalla funciona en 360 px de ancho', async ({ page }) => {
   expect(ancho).toBeLessThanOrEqual(360);
 });
 
+// ── CP-REP-06 · Tablero según el alcance (P-99, P-108) ───────────────────────
+
+interface TableroAlcance {
+  alcance: string;
+  empresa: { id: string } | null;
+  cumplimiento: Cumplimiento;
+  por_sede: (Cumplimiento & {
+    sede_id: string | null;
+    nombre: string;
+    empresa_id: string | null;
+  })[];
+}
+
+interface EstadoAlcance {
+  semilla?: { empresa: string; aseguradora: string; lima: string };
+  cuentas?: Record<'admin' | 'supervisora' | 'aseguradora' | 'trabajador', string>;
+  tableros?: Partial<Record<string, RespuestaApi>>;
+  otraAseguradora?: RespuestaApi;
+}
+
+const alcance = (mundo: Mundo): EstadoAlcance => mundo;
+
+const tableroDe = (r: RespuestaApi | undefined): TableroAlcance => {
+  expect(r?.estado, JSON.stringify(r?.cuerpo)).toBe(200);
+  return r?.cuerpo as unknown as TableroAlcance;
+};
+
+Dado(
+  'la admin de Empresa Andina, la supervisora de Planta Lima, el admin de FeSeguros y un trabajador',
+  async ({ mundo }) => {
+    const e = alcance(mundo);
+    const admin = await adminDeLaSemilla(mundo);
+    const empresa = exigir(avance(mundo).empresa, 'la empresa');
+    const { aseguradora_id } = await bd().empresa.findUniqueOrThrow({ where: { id: empresa } });
+    const lima = await bd().sede.findFirstOrThrow({
+      where: { empresa_id: empresa, nombre: 'Planta Lima' },
+      select: { id: true },
+    });
+    const cuenta = (nombres: string, roles: { clave: string; sede?: string }[]) =>
+      crearUsuario(empresa, {
+        nombres,
+        paterno: 'Prueba',
+        email: correoUnico(nombres.toLowerCase()),
+        verificado: true,
+        clave: CLAVE_E2E,
+        roles,
+      });
+    const supervisora = await cuenta('Rosa', [{ clave: 'supervisor', sede: lima.id }]);
+    const trabajador = await cuenta('Norma', [{ clave: 'trabajador' }]);
+    // El admin de FeSeguros es una cuenta de la aseguradora, sin empresa (decisión #58).
+    const deAseguradora = await cuenta('Valeria', [{ clave: 'admin_aseguradora' }]);
+    await bd().usuario.update({
+      where: { id: deAseguradora },
+      data: { empresa_id: null, sede_id: null, aseguradora_id },
+    });
+    e.semilla = { empresa, aseguradora: aseguradora_id, lima: lima.id };
+    e.cuentas = { admin, supervisora, aseguradora: deAseguradora, trabajador };
+  },
+);
+
+Cuando(exacto('Cada uno llama a GET /v1/tablero'), async ({ mundo }) => {
+  const e = alcance(mundo);
+  e.tableros = {};
+  for (const [quien, id] of Object.entries(exigir(e.cuentas, 'las cuentas'))) {
+    e.tableros[quien] = await api('GET', '/tablero', { token: await tokenDe(id) });
+  }
+});
+
+Cuando(
+  'El admin de FeSeguros lo pide con el empresa_id de una empresa de otra aseguradora',
+  async ({ mundo }) => {
+    const e = alcance(mundo);
+    // crearEmpresa crea la empresa en una aseguradora nueva.
+    const otra = await crearEmpresa('Minera del Sur S.A.');
+    const token = await tokenDe(exigir(e.cuentas, 'las cuentas').aseguradora);
+    e.otraAseguradora = await api('GET', `/tablero?empresa_id=${otra}`, { token });
+  },
+);
+
+Entonces(
+  'La admin ve los indicadores de toda su empresa y el avance de sus 4 sedes',
+  ({ mundo }) => {
+    const e = alcance(mundo);
+    const t = tableroDe(e.tableros?.admin);
+    expect(t.alcance).toBe('empresa');
+    expect(t.empresa?.id).toBe(exigir(e.semilla, 'la semilla').empresa);
+    expect(t.cumplimiento.asignados).toBeGreaterThan(0);
+    expect(t.por_sede.map((s) => s.nombre).sort()).toEqual(
+      ['Administración', 'Planta Lima', 'Sede Arequipa', 'Unidad Minera Sur'].sort(),
+    );
+    // Toda la empresa: las sedes suman el cumplimiento general.
+    const suma = (k: 'asignados' | 'cumplen') => t.por_sede.reduce((n, s) => n + s[k], 0);
+    expect([suma('asignados'), suma('cumplen')]).toEqual([
+      t.cumplimiento.asignados,
+      t.cumplimiento.cumplen,
+    ]);
+  },
+);
+
+Entonces('La supervisora ve los de Planta Lima', ({ mundo }) => {
+  const e = alcance(mundo);
+  const t = tableroDe(e.tableros?.supervisora);
+  expect(t.alcance).toBe('sede');
+  const lima = exigir(e.semilla, 'la semilla').lima;
+  expect(t.por_sede.map((s) => s.sede_id)).toEqual([lima]);
+  const deLaAdmin = tableroDe(e.tableros?.admin).por_sede.find((s) => s.sede_id === lima);
+  const { asignados, cumplen, porcentaje } = t.cumplimiento;
+  expect({ asignados, cumplen, porcentaje }).toEqual({
+    asignados: deLaAdmin?.asignados,
+    cumplen: deLaAdmin?.cumplen,
+    porcentaje: deLaAdmin?.porcentaje,
+  });
+});
+
+Entonces('El admin de FeSeguros ve el consolidado de sus empresas', async ({ mundo }) => {
+  const e = alcance(mundo);
+  const t = tableroDe(e.tableros?.aseguradora);
+  expect(t.alcance).toBe('aseguradora');
+  expect(t.empresa).toBeNull();
+  // El consolidado incluye a Empresa Andina y a las demás empresas activas de FeSeguros.
+  const admin = tableroDe(e.tableros?.admin);
+  expect(t.cumplimiento.asignados).toBeGreaterThanOrEqual(admin.cumplimiento.asignados);
+  const empresas = new Set(t.por_sede.map((s) => s.empresa_id));
+  expect(empresas.has(exigir(e.semilla, 'la semilla').empresa)).toBe(true);
+  const ajenas = await bd().empresa.count({
+    where: {
+      id: { in: [...empresas].filter((x): x is string => typeof x === 'string') },
+      aseguradora_id: { not: exigir(e.semilla, 'la semilla').aseguradora },
+    },
+  });
+  expect(ajenas).toBe(0);
+});
+
+// El mismo texto está en CP-CAL-08 (calificaciones.ts): este vale solo para CP-REP-06.
+Entonces('El trabajador recibe 403 SIN_PERMISO', { tags: '@CP-REP-06' }, ({ mundo }) => {
+  const r = alcance(mundo).tableros?.trabajador;
+  expect(r?.estado).toBe(403);
+  expect((r?.cuerpo.error as { codigo?: string } | undefined)?.codigo).toBe('SIN_PERMISO');
+});
+
+Entonces('La empresa de otra aseguradora responde 404 NO_ENCONTRADO', ({ mundo }) => {
+  const r = alcance(mundo).otraAseguradora;
+  expect(r?.estado).toBe(404);
+  expect((r?.cuerpo.error as { codigo?: string } | undefined)?.codigo).toBe('NO_ENCONTRADO');
+});
+
 // ── CP-REP-08 · Contenido del reporte de avance (P-100) ──────────────────────
+
+/**
+ * Cursos obligatorios asignados en la empresa (universo de RN-REP-04): con matrícula no cerrada de
+ * un usuario que no está inactivo ni eliminado.
+ */
+async function obligatoriosAsignados(empresa: string): Promise<Set<string>> {
+  const filas = await bd().matricula.findMany({
+    where: {
+      empresa_id: empresa,
+      estado: { not: 'cerrado' },
+      curso: { obligatorio: true },
+      usuario: { estado: { not: 'inactivo' }, eliminado_en: null },
+    },
+    distinct: ['curso_id'],
+    select: { curso_id: true },
+  });
+  return new Set(filas.map((f) => f.curso_id));
+}
 
 Dado('la semilla de Empresa Andina', async ({ mundo }) => {
   await adminDeLaSemilla(mundo);
@@ -820,10 +985,15 @@ Entonces(
         .locator('tbody tr');
     await expect(filas('2. Cumplimiento por área')).not.toHaveCount(0);
     await expect(filas('3. Ranking de sedes')).toHaveCount(4);
-    // Los 5 con menor cumplimiento (RN-REP-04); la semilla tiene 3 cursos obligatorios.
-    const criticos = Math.min(5, r.cursos_criticos.length);
-    expect(r.cursos_criticos.length).toBeLessThanOrEqual(5);
-    await expect(filas('4. Cursos más críticos')).toHaveCount(criticos);
+    // «Los 5 cursos críticos» son los 5 obligatorios con menor cumplimiento (RN-REP-04): con menos
+    // de 5 obligatorios asignados, son todos. La semilla tiene 3, así que el reporte trae 3 (#95 B8;
+    // la redacción del caso se consultó a NOVIT en P-131, #248).
+    const obligatorios = await obligatoriosAsignados(exigir(avance(mundo).empresa, 'la empresa'));
+    expect(r.cursos_criticos).toHaveLength(Math.min(5, obligatorios.size));
+    for (const c of r.cursos_criticos) expect(obligatorios.has(c.curso_id)).toBe(true);
+    const deCriticos = r.cursos_criticos.map((c) => c.porcentaje ?? 0);
+    expect(deCriticos).toEqual([...deCriticos].sort((x, y) => x - y));
+    await expect(filas('4. Cursos más críticos')).toHaveCount(r.cursos_criticos.length);
     await expect(filas('5. Detalle por trabajador (muestra)')).toHaveCount(10);
     expect(r.por_sede).toHaveLength(4);
     // Los 10 de la muestra son los de menor cumplimiento.

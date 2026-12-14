@@ -99,11 +99,12 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-CUR-05',
   'CP-BAN-03',
   // HU-A01 · Tablero (#71): la parte del Tablero de CP-REP-03 y CP-REP-05 (la del reporte de avance
-  // la agrega HU-A10, #74). CP-REP-06 está propuesto (P-108 #206): se prueba en
-  // pruebas/tablero.spec.ts hasta que NOVIT lo apruebe y llegue al .feature.
+  // la agrega HU-A10, #74). CP-REP-06 (aprobado en P-108 #206) se activó con T-30 (#245, #95 B7);
+  // pruebas/tablero.spec.ts sigue probando su pantalla en 1280 y 360 px.
   'CP-REP-03',
   'CP-REP-04',
   'CP-REP-05',
+  'CP-REP-06',
   // HU-A10 · Reportes (#74): la parte del reporte de avance de CP-REP-03 y CP-REP-05 (arriba), y
   // CP-REP-01, 02 y 07 a 11, aprobados en #206 (P-99 a P-102).
   'CP-REP-01',
@@ -118,9 +119,8 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-PRO-12',
   // HU-A06 · Calificaciones (#72). La parte «Requieren acción» de CP-CER-02 se prueba en
   // pruebas/calificaciones.spec.ts y en la integración; el escenario entero espera al job de
-  // vencimiento (HU-T08). CP-CAL-09 se prueba con datos propios en la integración y en
-  // pruebas/calificaciones.spec.ts (@CP-CAL-09): su escenario cambia a David Pari de la semilla, que
-  // leen en paralelo CP-CAL-01 a 05, y queda pendiente.
+  // vencimiento (HU-T08). CP-CAL-09 se activó con T-30 (#245, #95 B7) con datos propios: una empresa
+  // con David Pari y 247 calificaciones, porque CP-CAL-01 a 05 leen la semilla en paralelo.
   'CP-CAL-01',
   'CP-CAL-02',
   'CP-CAL-03',
@@ -129,6 +129,7 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-CAL-06',
   'CP-CAL-07',
   'CP-CAL-08',
+  'CP-CAL-09',
   'CP-CAL-10',
   'CP-EVA-05',
   // HU-T08 · Certificados (trabajador) (#70). CP-CER-11 a 14 los aprobó NOVIT en P-108 (#206).
@@ -153,10 +154,13 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-CER-15',
   'CP-CER-16',
   'CP-CER-17',
-  // HU-S04 · Integraciones de la plataforma (#75). Pendientes: CP-INT-05, CP-INT-10 y CP-NOT-04,
-  // 05, 06, 08 y 09 (en la etapa 2 ninguna acción genera todavía un aviso; los cubren las pruebas
-  // de integración de la API, apps/api/test/integraciones.integracion.test.ts) y CP-INT-09 (leads,
-  // etapa 4).
+  // HU-S04 · Integraciones de la plataforma (#75). CP-NOT-04, 05 y 06 se activaron con T-30 (#245,
+  // #95 B7): el job diario de certificados genera sus avisos. CP-NOT-08 se prueba sin la
+  // contradicción de su «Dado» (#95 M4; P-131 #248). Pendientes, cubiertos
+  // por las pruebas de integración de la API (integraciones y notificaciones.integracion.test.ts):
+  // CP-NOT-01, 02 y 03, CP-NOT-09, CP-INT-05 y CP-INT-10, porque necesitan fijar el reloj de las
+  // notificaciones (de noche los avisos esperan a las 07:00), un proveedor que falle o mensajes que
+  // sigan en cola, y la API de la e2e no expone nada de eso. CP-INT-09 (leads) es de la etapa 4.
   'CP-INT-01',
   'CP-INT-02',
   'CP-INT-03',
@@ -168,4 +172,8 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-INT-12',
   'CP-INT-13',
   'CP-NOT-07',
+  'CP-NOT-04',
+  'CP-NOT-05',
+  'CP-NOT-06',
+  'CP-NOT-08',
 ];

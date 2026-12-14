@@ -566,7 +566,7 @@ function EstadoFila({
       {fila.recertificacion ? (
         <span className={estilos.secundario}>
           Recertificación: {fila.recertificacion.estado.etiqueta} ·{' '}
-          {fila.recertificacion.avance_pct}%
+          {fila.recertificacion.avance_pct} %
         </span>
       ) : null}
       {puedeMatricular && fila.estado.codigo === 'desaprobado' ? (

@@ -287,6 +287,53 @@ describe('HU-A09 · Certificados (admin) (#73)', () => {
       expect(sa.total).toBe(2);
     });
 
+    it('#95 B2: pagina en SQL, 50 por página, por vencimiento y sin repetir filas', async () => {
+      const otra = await bd.empresa.create({
+        data: {
+          aseguradora_id: e.feseguros,
+          razon_social: `Empresa de la paginación ${randomInt(1000, 9999)} S.A.C.`,
+          ruc: `20${String(randomInt(0, 1_000_000_000)).padStart(9, '0')}`,
+          rubro: 'mineria',
+          origen: 'manual',
+          estado: 'activa',
+        },
+      });
+      const rosa = await trabajador(otra.id, 'Rosa', 'Ñahui');
+      const dniRosa = (await bd.usuario.findUniqueOrThrow({ where: { id: rosa } })).nro_documento;
+      // 55 certificados: 52 vigentes y 3 vencidos, con vencimientos distintos y desordenados.
+      for (let i = 0; i < 55; i += 1) {
+        const dias = ((i * 37) % 55) + 1;
+        await certificado(otra.id, rosa, {
+          codigoCurso: 'PAG',
+          estado: i < 3 ? 'vencido' : 'vigente',
+          vence: enDias(i < 3 ? -dias : dias + 10),
+        });
+      }
+      const sa = como(e.usuarios.superadmin);
+      const uno = (await sa.get(`/certificados?q=${dniRosa}`)).body as ListaAdmin;
+      const dos = (await sa.get(`/certificados?q=${dniRosa}&page=2`)).body as ListaAdmin;
+      expect([uno.total, uno.datos.length, dos.total, dos.datos.length]).toEqual([55, 50, 55, 5]);
+      expect(dos.page).toBe(2);
+      const todas = [...uno.datos, ...dos.datos];
+      expect(new Set(todas.map((f) => f.id)).size).toBe(55);
+      const vences = todas.map((f) => f.vence_en);
+      expect(vences).toEqual([...vences].sort());
+      expect(Object.fromEntries(uno.estados.map((c) => [c.estado, c.cantidad]))).toEqual({
+        todos: 55,
+        vigente: 52,
+        por_vencer: 0,
+        vencido: 3,
+        revocado: 0,
+      });
+      // Con estado: total y página del chip; el nombre con tilde se busca sin ella.
+      const vencidos = (await sa.get(`/certificados?q=nahui&estado=vencido`)).body as ListaAdmin;
+      expect(vencidos.total).toBeGreaterThanOrEqual(3);
+      expect(vencidos.datos.filter((f) => f.trabajador.id === rosa)).toHaveLength(3);
+      // Una página fuera del rango responde vacía, con el total.
+      const fuera = (await sa.get(`/certificados?q=${dniRosa}&page=9`)).body as ListaAdmin;
+      expect([fuera.total, fuera.datos.length]).toEqual([55, 0]);
+    });
+
     it('valida los filtros: estado fuera de la lista y page 0 responden 422', async () => {
       const admin = como(e.usuarios.adminAndina);
       expect((await admin.get('/certificados?estado=aprobado')).status).toBe(422);

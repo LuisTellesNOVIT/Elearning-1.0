@@ -46,15 +46,14 @@ export class CampanaService {
   async listar(alcance: AlcanceSolicitud): Promise<CampanaRespuesta> {
     return this.bd.conAlcance(alcance, async (tx) => {
       const propias = { usuario_id: alcance.usuario_id };
-      const [lista, noLeidas] = await Promise.all([
-        tx.notificacion.findMany({
-          where: propias,
-          orderBy: [{ creado_en: 'desc' }, { id: 'desc' }],
-          take: NOTIFICACIONES_EN_CAMPANA,
-          select: CAMPOS,
-        }),
-        tx.notificacion.count({ where: { ...propias, leida_en: null } }),
-      ]);
+      // Una consulta tras otra: la transacción usa una sola conexión (#95 B10).
+      const lista = await tx.notificacion.findMany({
+        where: propias,
+        orderBy: [{ creado_en: 'desc' }, { id: 'desc' }],
+        take: NOTIFICACIONES_EN_CAMPANA,
+        select: CAMPOS,
+      });
+      const noLeidas = await tx.notificacion.count({ where: { ...propias, leida_en: null } });
       return { data: lista.map(respuesta), no_leidas: noLeidas };
     });
   }

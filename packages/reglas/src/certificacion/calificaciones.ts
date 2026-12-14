@@ -424,7 +424,19 @@ export function valoresCsv(f: FilaCalificaciones): string[] {
   ];
 }
 
-const celdaCsv = (v: string): string => `"${v.replace(/"/g, '""')}"`;
+/** Un número (p. ej. «-3» días para vencer) no es una fórmula: se deja como está. */
+const NUMERO = /^-?\d+(?:\.\d+)?$/;
+
+/**
+ * Neutraliza una fórmula (inyección CSV, #95 B6): si el valor empieza con «=», «+», «-», «@»,
+ * tabulación o retorno de carro, se le antepone «'» para que Excel lo lea como texto. Sede, puesto
+ * y curso son texto libre: un «=HYPERLINK(…)» se ejecutaría al abrir el archivo.
+ */
+export function neutralizarFormula(v: string): string {
+  return /^[=+\-@\t\r]/.test(v) && !NUMERO.test(v) ? `'${v}` : v;
+}
+
+const celdaCsv = (v: string): string => `"${neutralizarFormula(v).replace(/"/g, '""')}"`;
 
 /**
  * CSV filtrado (CP-CAL-05; P-107, punto 8): las columnas del Excel, separador «;», UTF-8 con BOM

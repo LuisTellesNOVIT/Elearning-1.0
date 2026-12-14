@@ -8,6 +8,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppModule } from '../src/app.module.js';
 import { configurarAplicacion } from '../src/aplicacion.js';
+import { CertificadosService } from '../src/certificacion/certificados/certificados.service.js';
 import { VencimientosService } from '../src/certificacion/certificados/vencimientos.service.js';
 import {
   ALMACEN_ARCHIVOS,
@@ -868,6 +869,43 @@ describe('HU-T08 · Certificados (trabajador) (#70)', () => {
       estado_visible: { codigo: 'por_vencer', etiqueta: 'Por vencer' },
       certificado: { id: cert.id, estado: 'por_vencer', vence_en: isoDia(vence) },
     });
+  });
+
+  it('#95 B12: tarea:regenerar-pdf vuelve a generar los PDF guardados, sin los revocados', async () => {
+    const norma = await trabajador(e.andina, 'Norma');
+    const crear = async (estado: 'vigente' | 'revocado') => {
+      const c = await crearCurso(bd, {
+        categoria,
+        empresa: e.andina,
+        titulo: `Regenerar ${randomInt(100_000, 999_999)}`,
+      });
+      const m = await crearMatricula(bd, {
+        empresa: e.andina,
+        usuario: norma,
+        curso: c.id,
+        estado: 'aprobado',
+        avance: 100,
+        nota_final: 16,
+      });
+      return certificar(m, { estado, emitido: '2026-11-02' });
+    };
+    const vigente = await crear('vigente');
+    const revocado = await crear('revocado');
+    const viejo = Buffer.from('PDF anterior con [MUESTRA]');
+    for (const c of [vigente, revocado]) {
+      await almacen.guardar(`certificados/prueba/${c.codigo}.pdf`, viejo, 'application/pdf');
+    }
+    const r = await app
+      .get(CertificadosService)
+      .regenerarPdfs({ codigos: [vigente.codigo, revocado.codigo] });
+    expect(r).toEqual({ regenerados: 1, fallidos: [] });
+    const nuevo = await almacen.leer(`certificados/prueba/${vigente.codigo}.pdf`);
+    expect(nuevo?.subarray(0, 5).toString()).toBe('%PDF-');
+    expect(await almacen.leer(`certificados/prueba/${revocado.codigo}.pdf`)).toEqual(viejo);
+    // Sin filtros que coincidan no toca nada.
+    expect(
+      await app.get(CertificadosService).regenerarPdfs({ codigos: ['FS-XXX-2026-NOEXISTE'] }),
+    ).toEqual({ regenerados: 0, fallidos: [] });
   });
 
   it('OpenAPI: Mis certificados, PDF y verificación pública con sus respuestas y su seguridad', async () => {
