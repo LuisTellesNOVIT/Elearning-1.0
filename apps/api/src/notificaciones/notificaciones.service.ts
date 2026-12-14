@@ -240,7 +240,7 @@ export class Notificaciones implements OnModuleInit {
         }
       }
       const plantilla = await tx.plantillaMensaje.findUnique({
-        where: { clave: solicitud.plantilla },
+        where: { clave_canal: { clave: solicitud.plantilla, canal: 'correo' } },
         select: { id: true, canal: true, activa: true, asunto: true, cuerpo: true },
       });
       if (plantilla === null || plantilla.canal !== 'correo' || !plantilla.activa) {
@@ -472,7 +472,7 @@ export class Notificaciones implements OnModuleInit {
       return { ...base, motivo: 'flujo_desactivado' };
     }
     const variante = await tx.plantillaMensaje.findUnique({
-      where: { clave: claveVarianteWhatsapp(clave) },
+      where: { clave_canal: { clave: claveVarianteWhatsapp(clave), canal: 'whatsapp' } },
       select: { id: true, canal: true, activa: true, meta_template: true, cuerpo: true },
     });
     if (

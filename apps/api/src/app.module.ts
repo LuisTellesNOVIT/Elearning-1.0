@@ -1,11 +1,13 @@
 import { type DynamicModule, Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { AccesoModule } from './acceso/acceso.module.js';
+import { ActivacionModule } from './activacion/activacion.module.js';
 import { AuditoriaModule } from './auditoria/auditoria.module.js';
 import { BaseDatosModule } from './base-datos/base-datos.module.js';
 import { CatalogoModule } from './cursos/catalogo/catalogo.module.js';
 import { CertificacionModule } from './certificacion/certificacion.module.js';
 import { CONFIGURACION, type Configuracion } from './configuracion/configuracion.js';
+import { EncuestasModule } from './encuestas/encuestas.module.js';
 import { EvaluacionModule } from './evaluacion/evaluacion.module.js';
 import { GestionCursosModule } from './cursos/gestion/gestion-cursos.module.js';
 import { InicioModule } from './inicio/inicio.module.js';
@@ -17,6 +19,7 @@ import { OrganizacionModule } from './organizacion/organizacion.module.js';
 import { ProgresoModule } from './progreso/progreso.module.js';
 import { ReportesModule } from './reportes/reportes.module.js';
 import { ResenasModule } from './resenas/resenas.module.js';
+import { RutasModule } from './rutas/rutas.module.js';
 import { SaludController } from './salud/salud.controller.js';
 import { CifradoModule } from './seguridad/cifrado.module.js';
 import { GuardAlcance } from './seguridad/guard-alcance.js';
@@ -56,6 +59,11 @@ export class AppModule {
         ReportesModule,
         NotificacionesModule,
         IntegracionesModule,
+        // Etapa 3 · Integrar y operar (T-25, #223): módulos del modelo de datos, vacíos hasta sus
+        // historias. Emifast y automatizaciones van dentro de integraciones y notificaciones.
+        RutasModule,
+        EncuestasModule,
+        ActivacionModule,
       ],
       controllers: [SaludController],
       providers: [

@@ -314,13 +314,13 @@ export const FLUJOS_EMIFAST: readonly DefinicionFlujo[] = [
 
 /** Clave del flujo de una plantilla: «correo.certificado_por_vencer», «whatsapp.certificado_por_vencer». */
 export function claveFlujoMensaje(canal: 'correo' | 'whatsapp', clavePlantilla: string): string {
-  return `${canal}.${clavePlantilla.replace(/_whatsapp$/, '')}`;
+  return `${canal}.${clavePlantilla}`;
 }
 
 /**
- * Variante de WhatsApp de una plantilla (P-113 #212): mientras el único de plantilla_mensaje siga en
- * `clave`, la variante lleva el sufijo «_whatsapp» (semilla de T-23 #192).
+ * Variante de WhatsApp de una plantilla (P-113 #212): el único de plantilla_mensaje es (clave, canal)
+ * desde la migración de la etapa 3 (T-25 #223), así que la variante lleva la misma clave, sin sufijo.
  */
 export function claveVarianteWhatsapp(clavePlantilla: string): string {
-  return `${clavePlantilla}_whatsapp`;
+  return clavePlantilla;
 }

@@ -500,7 +500,7 @@ Dado(
       },
     });
     const plantilla = await bd().plantillaMensaje.findUniqueOrThrow({
-      where: { clave: 'certificado_por_vencer_whatsapp' },
+      where: { clave_canal: { clave: 'certificado_por_vencer', canal: 'whatsapp' } },
     });
     const proveedorId = `wamid.e2e.${digitos(12)}`;
     const envio = await bd().envioMensaje.create({
@@ -519,7 +519,7 @@ Dado(
     contexto.set('proveedor_id', proveedorId);
     contexto.set(
       'bitacora',
-      `certificado_por_vencer_whatsapp → +51 ${celular.slice(0, 3)} *** ${celular.slice(6)}`,
+      `certificado_por_vencer → +51 ${celular.slice(0, 3)} *** ${celular.slice(6)}`,
     );
     contexto.set('token', await tokenSuperadmin());
     contexto.set('estados', []);

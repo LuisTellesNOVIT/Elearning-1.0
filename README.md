@@ -105,6 +105,18 @@ del Excel a la fecha de corte 04/12/2026; si después corre el job diario de cer
 ambiente, avanzan con la fecha real (RN-CER-04); una nueva carga de la semilla los vuelve a los del
 Excel.
 
+La etapa 3 (#223) agrega la póliza `SCTR-2026-004512` (2026), el enlace `ANDINA` y una planilla de 40
+trabajadores operativos con 31 activados o en charla (78 %, CP-ACT-14): los 27 de Planta Lima y Unidad
+Minera Sur más 13 nuevos que llegan de Emifast `pre_matriculado`, entre ellos Juan Alberto Quispe
+Mamani (DNI 45781236, sin correo). Dos de los nuevos ya activaron su cuenta con el correo
+`cuadrilla.andina@example.com` y el PIN de prueba de `datos-etapa-3.ts` (CP-ACT-06), y dos fueron a
+una charla cerrada. Suma el sello en progreso, una solicitud pendiente y una aprobada con inclusión
+pendiente, la ruta «Inducción operativa» (SST y ALT) para el puesto Electricista, la encuesta de
+satisfacción con 34 envíos y 25 respuestas (NPS 72, 4.5/5), las plantillas de la etapa 3 y un
+`client_id` de prueba en Emifast. Los trabajadores nuevos no tienen matrículas: las cifras de las
+etapas 1 y 2 no cambian. La semilla guarda la clave del QR (`activacion/ANDINA/qr.png`), pero no
+genera el archivo; lo genera HU-A14.
+
 - Se puede correr las veces que quieras: busca cada fila por su clave natural y no duplica nada.
 - Solo corre con `APP_ENTORNO=local` o `pruebas`, y nunca en el despliegue de producción de Vercel.
 - Las contraseñas se guardan solo como hash argon2id. La clave de prueba está en `.env.example`.
@@ -123,6 +135,12 @@ La migración `20261213010000_rls_alcance` activa Row Level Security en todas la
   `app.empresa_id`, `app.aseguradora_id` y `app.usuario_id`. Sin contexto, no se ve ninguna fila.
 - La base aísla por empresa y por aseguradora. La sede del supervisor y «lo propio» del trabajador
   los filtra la API con el guard de alcance (`apps/api/src/seguridad`).
+- Desde la etapa 3 (#223) el contexto lleva además `app.sedes` (supervisor), `app.propio`
+  (trabajador), `app.integracion_id` (API de Emifast, acotada a su aseguradora) y `app.camino`
+  (pasos públicos de la activación). Solo los leen las políticas de las tablas de la etapa 3: en
+  Activación el supervisor ve solo su sede, el trabajador solo sus envíos de encuesta, y solo Emifast,
+  el superadmin y el sistema ven los lotes. Los caminos públicos (`/public/activacion/…`, `/e/{token}`)
+  leen con funciones `SECURITY DEFINER` que devuelven solo lo que necesita cada paso.
 - Una tabla nueva necesita su `ENABLE ROW LEVEL SECURITY` y su política en la misma migración;
   `rls.integracion.test.ts` falla si alguna tabla queda sin RLS.
 - El dueño de las tablas no está sujeto a la RLS: las migraciones y las semillas corren como dueño.
@@ -321,6 +339,23 @@ El plan Hobby da unas 5,000 ejecuciones programadas al mes; hoy se usan unas 2,9
 Un schedule nuevo debe sumarse a esta tabla. Si el total se acerca al límite, conviene espaciar
 `evaluacion-cierre` (cada 30 minutos son ~1,440) o pasar al plan Pro. Los reintentos de cada cola
 (`maxDeliveries`) no cuentan como ejecuciones programadas.
+
+**Tareas de la etapa 3 (propuesta de T-25, #223).** Cada historia agrega su tarea; ninguna está
+programada todavía. Para no pasar el límite, van en los schedules diarios que ya existen o en uno nuevo
+por franja, no en uno por tarea:
+
+| Tarea                                                   | Cuándo               | Historia | Propuesta                                        |
+| ------------------------------------------------------- | -------------------- | -------- | ------------------------------------------------ |
+| % de activación, sello y «sin arranque»                 | 02:00 todos los días | HU-A14   | Schedule diario nuevo de la etapa 3 (~30 al mes) |
+| Seguimiento al admin (RN-ACT-15)                        | Lunes 08:00          | HU-A14   | En un schedule de las 08:00, solo el lunes       |
+| Retorno a Emifast (RN-INT-13)                           | 23:59 todos los días | HU-E01   | Schedule diario nuevo (~30 al mes)               |
+| Sincronización con Emifast (RN-INT-14)                  | Cada 6 horas         | HU-E01   | Schedule nuevo (~120 al mes)                     |
+| Solicitudes: recordatorio a 48 h y vencimiento a 7 días | 02:00 todos los días | HU-A14   | En la corrida diaria de las 02:00                |
+| Encuestas: recordatorio y vencimiento (RN-ENC-06/07)    | 02:00 todos los días | HU-A11   | En la corrida diaria de las 02:00                |
+| Automatizaciones (P-112, #211)                          | 08:00 todos los días | HU-A08   | En `reportes-programados` u otro de las 08:00    |
+
+Con esta propuesta la etapa suma unas 180 ejecuciones al mes. Cada historia registra la suya en
+`vercel.json` y en la tabla de arriba.
 
 **Remitente.** Resend no envía desde `*.vercel.app` (no se pueden publicar SPF ni DKIM ahí). Para
 pruebas usa el dominio de prueba de Resend o un dominio de NOVIT verificado en Resend. Como todo

@@ -36,3 +36,6 @@ export * from './progreso/index.js';
 export * from './certificacion/index.js';
 export * from './reportes/index.js';
 export * from './integraciones/integraciones.js';
+export * from './activacion/index.js';
+export * from './encuestas/index.js';
+export * from './rutas/index.js';

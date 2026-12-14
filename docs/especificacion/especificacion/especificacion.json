@@ -335,7 +335,7 @@
     {
      "nombre": "usuario",
      "titulo": "Usuario",
-     "descripcion": "Toda persona con acceso: trabajador de cualquier nivel (operario, jefe, gerente) o administrador. Campos aprobados que se listan aquí, y no en la tabla, hasta que T-25 (#223) los pase a la tabla junto con la prueba de conformidad del esquema: `correo_invalido_en` TIMESTAMPTZ NULL, ya creado por la migración de la etapa 2 (T-23, #192): rebote permanente del correo; mientras tenga valor no se le envían correos, RN-NOT-01 pasa al siguiente canal y se limpia cuando cambia el correo (RN-NOT-03, P-104 #202). `privacidad_aceptada_en` TIMESTAMPTZ NULL y `privacidad_version` VARCHAR(20) NULL, que crea la migración de la etapa 3 (T-25, #223): aceptación de la política de privacidad (Ley 29733) al crear el PIN (RN-ACT-08, P-123 #222).",
+     "descripcion": "Toda persona con acceso: trabajador de cualquier nivel (operario, jefe, gerente) o administrador.",
      "columnas": [
       {
        "campo": "empresa_id",
@@ -525,6 +525,27 @@
        "llave": "",
        "nulo": "N",
        "notas": "es · qu. Default es. La interfaz queda solo en español; qu se usa para subtítulos (decisión #47)."
+      },
+      {
+       "campo": "correo_invalido_en",
+       "tipo": "TIMESTAMPTZ",
+       "llave": "",
+       "nulo": "S",
+       "notas": "Rebote permanente del correo; mientras tenga valor no se le envían correos, RN-NOT-01 pasa al siguiente canal y se limpia cuando cambia el correo (RN-NOT-03, P-104 #202). Lo crea la migración de la etapa 2 (T-23, #192)."
+      },
+      {
+       "campo": "privacidad_aceptada_en",
+       "tipo": "TIMESTAMPTZ",
+       "llave": "",
+       "nulo": "S",
+       "notas": "Aceptación de la política de privacidad (Ley 29733) al crear el PIN (RN-ACT-08, P-123 #222). Lo crea la migración de la etapa 3 (T-25, #223)."
+      },
+      {
+       "campo": "privacidad_version",
+       "tipo": "VARCHAR(20)",
+       "llave": "",
+       "nulo": "S",
+       "notas": "Versión del texto aceptado (RN-ACT-08, P-123 #222)."
       }
      ]
     },
@@ -2080,7 +2101,7 @@
     {
      "nombre": "certificado",
      "titulo": "Certificado",
-     "descripcion": "Constancia verificable por código y QR. Campo aprobado que crea la migración de la etapa 3 (T-25, #223): `emifast_enviado_en` TIMESTAMPTZ NULL, retorno a Emifast confirmado con 2xx; nulo en una empresa de origen emifast = retorno pendiente (RN-INT-13, P-121 #220).",
+     "descripcion": "Constancia verificable por código y QR.",
      "columnas": [
       {
        "campo": "matricula_id",
@@ -2151,6 +2172,13 @@
        "llave": "",
        "nulo": "N",
        "notas": "SHA-256 de código, documento, curso, nota, emisión y vencimiento, para validar autenticidad (P-103, #201)."
+      },
+      {
+       "campo": "emifast_enviado_en",
+       "tipo": "TIMESTAMPTZ",
+       "llave": "",
+       "nulo": "S",
+       "notas": "Retorno a Emifast confirmado con 2xx; nulo en una empresa de origen emifast = retorno pendiente (RN-INT-13, P-121 #220). Lo crea la migración de la etapa 3 (T-25, #223)."
       }
      ]
     },
@@ -3119,7 +3147,7 @@
     {
      "nombre": "envio_mensaje",
      "titulo": "Envío de mensaje",
-     "descripcion": "Cada correo o WhatsApp enviado, con su estado de entrega. Campos aprobados que crea la migración de la etapa 3 (T-25, #223): `automatizacion_id` UUID NULL (FK → automatizacion que generó el envío) y `referencia_id` UUID NULL (matrícula o certificado que la disparó), con el único parcial (automatizacion_id, referencia_id) WHERE automatizacion_id IS NOT NULL: una automatización envía como máximo un mensaje por matrícula o certificado (P-112, #211).",
+     "descripcion": "Cada correo o WhatsApp enviado, con su estado de entrega.",
      "columnas": [
       {
        "campo": "empresa_id",
@@ -3183,6 +3211,20 @@
        "llave": "",
        "nulo": "N",
        "notas": "Máx. 3 reintentos (RN-NOT-03)."
+      },
+      {
+       "campo": "automatizacion_id",
+       "tipo": "UUID",
+       "llave": "FK",
+       "nulo": "S",
+       "notas": "→ automatizacion que generó el envío. UQ parcial (automatizacion_id, referencia_id) WHERE automatizacion_id IS NOT NULL: una automatización envía como máximo un mensaje por matrícula o certificado (P-112, #211). Lo crea la migración de la etapa 3 (T-25, #223)."
+      },
+      {
+       "campo": "referencia_id",
+       "tipo": "UUID",
+       "llave": "",
+       "nulo": "S",
+       "notas": "Matrícula o certificado que disparó la automatización (P-112, #211)."
       }
      ]
     },
@@ -3991,7 +4033,7 @@
        "tipo": "enum charla_tipo",
        "llave": "",
        "nulo": "N",
-       "notas": "induccion · capacitacion · entrenamiento · simulacro, como en la RM 050-2013-TR (decisión #40, P-119 #218). El enum lo crea la migración de la etapa 3 (T-25, #223); ver 05, charla_estado."
+       "notas": "induccion · capacitacion · entrenamiento · simulacro, como en la RM 050-2013-TR (decisión #40, P-119 #218)."
       },
       {
        "campo": "tema",
@@ -4820,7 +4862,7 @@
    "significados": {
     "invitacion": "Enlace de activación de la cuenta invitada; vence en 7 días (RN-USR-05, decisión #115)",
     "recuperacion": "Enlace para restablecer la contraseña; vence en 1 hora (RN-SEG-14, decisión #115)",
-    "solicitud_aprobada": "Enlace personal del aprobado por solicitud para crear su PIN; vence en 7 días (RN-ACT-10, decisiones #111 y #115). Llega con una migración posterior a la de la etapa 0 (decisión #111)"
+    "solicitud_aprobada": "Enlace personal del aprobado por solicitud para crear su PIN; vence en 7 días (RN-ACT-10, decisiones #111 y #115). Lo crea la migración de la etapa 3 (T-25, #223)"
    }
   },
   "curso_nivel": {
@@ -5451,6 +5493,20 @@
     "anulada"
    ],
    "significados": {}
+  },
+  "charla_tipo": {
+   "usos": [
+    "charla.tipo"
+   ],
+   "valores": [
+    "induccion",
+    "capacitacion",
+    "entrenamiento",
+    "simulacro"
+   ],
+   "significados": {
+    "induccion": "Como en la RM 050-2013-TR (decisión #40, P-119 #218)."
+   }
   },
   "sello_estado": {
    "usos": [

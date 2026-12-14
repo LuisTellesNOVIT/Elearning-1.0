@@ -517,6 +517,7 @@ describe('RN-NOT-01 (sin WhatsApp): correo si es válido; si no, solo la campana
     ).rejects.toThrow(/No hay una plantilla de correo activa/);
     await expect(
       notificaciones.enviar({
+        // P-113 (#212): las variantes de WhatsApp ya no tienen clave propia.
         plantilla: 'certificado_por_vencer_whatsapp',
         usuario_id: rosa.id,
         empresa_id: andina.empresaId,

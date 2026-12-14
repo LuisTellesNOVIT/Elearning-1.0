@@ -1,4 +1,5 @@
 import { Global, Module } from '@nestjs/common';
+import { AutomatizacionesModule } from './automatizaciones/automatizaciones.module.js';
 import { CampanaController } from './campana.controller.js';
 import { CampanaService } from './campana.service.js';
 import { CanalesPlataforma } from './canales-plataforma.js';
@@ -11,10 +12,12 @@ import { WebhookCorreoService } from './webhook-correo.service.js';
  * Notificaciones (03 §4.10 plantilla_mensaje, notificacion y envio_mensaje; T-24 #193): servicio de
  * envíos por correo (`Notificaciones`), campana (07 §12) y webhook de rebotes del correo. Global: lo
  * usan acceso y usuarios (etapa 0) y las historias de la etapa 2. HU-S04 (#75) le suma WhatsApp
- * (RN-NOT-01, RN-NOT-04, P-105 #203) y `PATCH /me/preferencias` (RN-NOT-05).
+ * (RN-NOT-01, RN-NOT-04, P-105 #203) y `PATCH /me/preferencias` (RN-NOT-05). Las automatizaciones
+ * (HU-A08) van en el submódulo automatizaciones (T-25 #223).
  */
 @Global()
 @Module({
+  imports: [AutomatizacionesModule],
   controllers: [CampanaController, WebhookCorreoController, PreferenciasController],
   providers: [
     Notificaciones,

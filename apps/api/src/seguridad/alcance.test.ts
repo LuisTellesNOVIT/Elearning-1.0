@@ -98,9 +98,16 @@ describe('Alcance de datos en la API (RN-SEG-08)', () => {
   });
 
   it('RN-SEG-08: el contexto de la RLS aísla por empresa o aseguradora y siempre es válido', () => {
+    const base = { nivel: 'empresa', empresaId: ANDINA, usuarioId: ROSA };
+    // T-25 (#223): «sede» lleva las sedes del supervisor y «propio» su marca (políticas de la etapa 3).
+    const esperados = {
+      empresa: base,
+      sede: { ...base, sedes: [PLANTA_LIMA] },
+      propio: { ...base, propio: true },
+    };
     for (const a of ['propio', 'sede', 'empresa'] as const) {
-      const ctx = contextoRls(alcance({ alcance: a, sedes: [PLANTA_LIMA] }));
-      expect(ctx).toEqual({ nivel: 'empresa', empresaId: ANDINA, usuarioId: ROSA });
+      const ctx = contextoRls(alcance({ alcance: a, sedes: a === 'empresa' ? [] : [PLANTA_LIMA] }));
+      expect(ctx).toEqual(esperados[a]);
       expect(() => valoresDelContexto(ctx)).not.toThrow();
     }
     const aseguradora = contextoRls(

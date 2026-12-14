@@ -100,7 +100,8 @@ const canalesConWhatsapp = {
     }),
 };
 
-const PLANTILLA_WA = 'reporte_programado_whatsapp';
+/** Variante de WhatsApp (P-113 #212: misma clave que el correo, canal whatsapp). */
+const PLANTILLA_WA = { clave: 'reporte_programado', canal: 'whatsapp' } as const;
 
 let app: NestExpressApplication;
 let bd: PrismaClient;
@@ -118,11 +119,11 @@ beforeAll(async () => {
   soltar = await candadoIntegraciones(clienteDuenio(), 'exclusivo');
   bd = clienteDuenio();
   plantillaPrevia = await bd.plantillaMensaje.findUniqueOrThrow({
-    where: { clave: PLANTILLA_WA },
+    where: { clave_canal: PLANTILLA_WA },
     select: { activa: true, meta_template: true },
   });
   await bd.plantillaMensaje.update({
-    where: { clave: PLANTILLA_WA },
+    where: { clave_canal: PLANTILLA_WA },
     data: { activa: true, meta_template: 'novit_reporte_programado' },
   });
   e = await crearEscenario(bd);
@@ -155,7 +156,7 @@ beforeAll(async () => {
 }, 180_000);
 
 afterAll(async () => {
-  await bd.plantillaMensaje.update({ where: { clave: PLANTILLA_WA }, data: plantillaPrevia });
+  await bd.plantillaMensaje.update({ where: { clave_canal: PLANTILLA_WA }, data: plantillaPrevia });
   await app.close();
   await bd.$disconnect();
   await soltar();
@@ -236,7 +237,7 @@ describe('A1 · RN-REP-02 y RN-NOT-04: el reporte programado por WhatsApp lleva 
     ).toBe('%PDF-');
 
     const envios = await bd.envioMensaje.findMany({
-      where: { usuario_id: e.usuarios.rosaLima, plantilla: { clave: PLANTILLA_WA } },
+      where: { usuario_id: e.usuarios.rosaLima, plantilla: PLANTILLA_WA },
     });
     expect(envios).toHaveLength(2);
     expect(envios.every((x) => x.canal === 'whatsapp' && x.estado === 'enviado')).toBe(true);
