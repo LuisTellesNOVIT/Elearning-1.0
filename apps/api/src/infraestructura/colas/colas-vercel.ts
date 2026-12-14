@@ -1,5 +1,5 @@
 import { QueueClient } from '@vercel/queue';
-import { TEMAS_CON_RUTA_DE_ENTREGA } from './consumidores-vercel.js';
+import { RUTAS_DE_ENTREGA } from './consumidores-vercel.js';
 import {
   type MetadatosTrabajo,
   type OpcionesEncolado,
@@ -8,17 +8,18 @@ import {
   validarTema,
 } from './servicio-colas.js';
 
-export { TEMAS_CON_RUTA_DE_ENTREGA } from './consumidores-vercel.js';
+export { RUTAS_DE_ENTREGA, TEMAS_CON_RUTA_DE_ENTREGA } from './consumidores-vercel.js';
 
 type ClienteColas = Pick<QueueClient, 'send'>;
 
 /**
  * Colas con Vercel Queues (@vercel/queue 0.12), escrita contra el SDK y la documentación oficial.
  *
- * - Encolar usa `QueueClient.send` (OIDC con VERCEL_OIDC_TOKEN). El mensaje queda fijado al
- *   despliegue que lo envió, así lo procesa el mismo código.
- * - La entrega es por empuje: Vercel invoca el servicio consumidor del tema (consumidores-vercel.ts
- *   y consumidor-vercel.ts), que levanta la API sin HTTP y llama a `procesar`.
+ * - Encolar usa `QueueClient.send` (OIDC con VERCEL_OIDC_TOKEN) con el nombre físico del tema,
+ *   `<perfil>-<tema>` (RUTAS_DE_ENTREGA, T-36 #266). El mensaje queda fijado al despliegue que lo
+ *   envió, así lo procesa el mismo código.
+ * - La entrega es por empuje: Vercel invoca el servicio `cola-<perfil>` (consumidores-vercel.ts y
+ *   consumidor-colas.ts), que levanta la API sin HTTP y llama a `procesar` con el nombre lógico.
  * - Un tema sin consumidor se rechaza al encolar y al registrar su procesador: sus trabajos nunca
  *   se entregarían.
  *
@@ -32,7 +33,8 @@ export class ColasVercel implements ServicioColas {
 
   constructor(
     entorno: NodeJS.ProcessEnv = process.env,
-    private readonly temasConRuta: ReadonlySet<string> = TEMAS_CON_RUTA_DE_ENTREGA,
+    /** Nombre lógico → nombre físico en Vercel de cada tema con consumidor. */
+    private readonly rutas: ReadonlyMap<string, string> = RUTAS_DE_ENTREGA,
     cliente?: ClienteColas,
   ) {
     const enVercel = entorno.VERCEL === '1';
@@ -52,8 +54,8 @@ export class ColasVercel implements ServicioColas {
     opciones: OpcionesEncolado = {},
   ): Promise<{ id: string | null }> {
     validarTema(tema);
-    this.exigirRuta(tema);
-    const resultado = await this.cliente.send(tema, carga, {
+    const fisico = this.exigirRuta(tema);
+    const resultado = await this.cliente.send(fisico, carga, {
       ...(opciones.claveIdempotencia !== undefined
         ? { idempotencyKey: opciones.claveIdempotencia }
         : {}),
@@ -88,12 +90,15 @@ export class ColasVercel implements ServicioColas {
     await procesador(carga, metadatos);
   }
 
-  private exigirRuta(tema: string): void {
-    if (!this.temasConRuta.has(tema)) {
+  /** Nombre físico del tema; lanza si no tiene consumidor en Vercel. */
+  private exigirRuta(tema: string): string {
+    const fisico = this.rutas.get(tema);
+    if (fisico === undefined) {
       throw new Error(
         `El tema «${tema}» no tiene ruta de entrega en Vercel: sus trabajos nunca se procesarían. ` +
-          'Agrégalo a CONSUMIDORES_VERCEL (consumidores-vercel.ts) y su servicio consumidor a vercel.json.',
+          'Agrégalo a CONSUMIDORES_VERCEL (consumidores-vercel.ts) con uno de sus perfiles.',
       );
     }
+    return fisico;
   }
 }
