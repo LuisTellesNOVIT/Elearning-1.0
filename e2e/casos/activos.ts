@@ -176,4 +176,10 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-NOT-05',
   'CP-NOT-06',
   'CP-NOT-08',
+  // HU-A13 · Personalización (#83). CP-ORG-13 lo activa HU-T14 (#77) con la activación por DNI
+  // (P-141 #269); lo demás de ese caso se prueba en pruebas/personalizacion.spec.ts y en la API.
+  'CP-ORG-07',
+  'CP-ORG-08',
+  'CP-ORG-09',
+  'CP-ORG-14',
 ];
