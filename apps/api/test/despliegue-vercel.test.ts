@@ -162,6 +162,8 @@ describe('Vercel Queues: cada tema tiene su consumidor (#141, T-36 #266, RN-USR-
       'auditoria-depuracion',
       'cursos-transcodificacion',
       'certificados-vencimientos',
+      // HU-A08 (#81): evaluación diaria y eventos de las automatizaciones.
+      'automatizaciones',
     ]);
   });
 

@@ -828,3 +828,13 @@ describe('HU-A08 · ejecución de las automatizaciones (P-112 #211)', () => {
     expect(envios[0]?.referencia_id).toBe(cert.id);
   });
 });
+
+describe('OpenAPI (HU-A08 #81)', () => {
+  it('las automatizaciones y la bitácora de envíos están en OpenAPI', async () => {
+    const r = await request(servidor).get('/v1/openapi.json').expect(200);
+    const rutas = (r.body as { paths: Record<string, Record<string, unknown>> }).paths;
+    expect(Object.keys(rutas['/v1/automatizaciones'] ?? {}).sort()).toEqual(['get', 'post']);
+    expect(Object.keys(rutas['/v1/automatizaciones/{id}'] ?? {})).toEqual(['patch']);
+    expect(Object.keys(rutas['/v1/envios'] ?? {})).toEqual(['get']);
+  });
+});
