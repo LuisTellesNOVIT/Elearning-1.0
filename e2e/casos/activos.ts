@@ -175,5 +175,22 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-NOT-04',
   'CP-NOT-05',
   'CP-NOT-06',
-  'CP-NOT-08',
+  'CP-NOT-08', // HU-T14 · Autoactivación por DNI (#77). CP-ACT-16 (sin WhatsApp) se prueba en
+  // apps/api/test/activacion-publica.integracion.test.ts mientras no estén la aprobación (HU-A14 #78)
+  // y el job del lunes. CP-ORG-13 (logo en la activación) espera a HU-A13 (#83, PR #273).
+  'CP-ACT-03',
+  'CP-ACT-04',
+  'CP-ACT-05',
+  'CP-ACT-06',
+  'CP-ACT-07',
+  'CP-ACT-08',
+  'CP-ACT-09',
+  'CP-ACT-10',
+  'CP-ACT-20',
+  'CP-ACT-21',
+  'CP-ACT-23',
+  'CP-ACT-25',
+  'CP-ACT-26',
+  'CP-ACT-27',
+  'CP-ACT-28',
 ];

@@ -356,7 +356,8 @@ export function FormularioIngreso({ inicial }: { inicial?: Paso } = {}) {
           required
         />
         <div className="acceso__fila">
-          <span />
+          {/* RN-ACT-07 (HU-T14 #77): el trabajador autoactivado recupera su PIN con su documento. */}
+          <Link href="/olvide-mi-pin">Olvidé mi PIN</Link>
           <Link href="/recuperar">¿Olvidaste tu contraseña?</Link>
         </div>
         <Boton type="submit" bloque cargando={cargando}>

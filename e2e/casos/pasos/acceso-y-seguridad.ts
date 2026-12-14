@@ -389,6 +389,12 @@ Dado(exacto('un código emitido hace 6 minutos'), async ({ page, contexto }) => 
 });
 
 Cuando(exacto('Escribe ese código'), async ({ page, contexto }) => {
+  // CP-ACT-07 (activacion-por-dni.feature, #77) usa el mismo texto: su «Dado» deja su propia acción.
+  const propia = contexto.get('escribir_ese_codigo') as (() => Promise<void>) | undefined;
+  if (propia) {
+    await propia();
+    return;
+  }
   const r = await escribirCodigo(page, leer(contexto, 'codigo'));
   contexto.set('estado', r.status());
 });

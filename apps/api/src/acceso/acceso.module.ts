@@ -25,7 +25,7 @@ import { crearSecretosAcceso, SECRETOS_ACCESO } from './secretos.js';
       useFactory: (config: Configuracion) => crearSecretosAcceso(config),
     },
   ],
-  exports: [AccesoService, DosPasosReciente],
+  exports: [AccesoService, DosPasosReciente, SECRETOS_ACCESO],
 })
 export class AccesoModule implements NestModule {
   configure(consumidor: MiddlewareConsumer): void {
