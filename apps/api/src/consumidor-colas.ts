@@ -8,23 +8,24 @@ import { AppModule } from './app.module.js';
 import { cargarConfiguracion } from './configuracion/configuracion.js';
 import { ColasVercel } from './infraestructura/colas/colas-vercel.js';
 import {
-  GRUPOS_CONSUMIDORES,
-  type GrupoConsumidor,
-  temasDelGrupo,
+  PERFILES,
+  type PerfilCola,
+  temaLogico,
 } from './infraestructura/colas/consumidores-vercel.js';
 import { SERVICIO_COLAS, type ServicioColas } from './infraestructura/colas/servicio-colas.js';
 
 /**
- * Consumidor de Vercel Queues de un grupo de temas (#141, T-36 #266). scripts/empaquetar-vercel.mjs
- * genera, para cada grupo de GRUPOS_CONSUMIDORES, un `index.js` que exporta
- * `crearConsumidorVercel(grupo)`; Vercel lo publica como la única función del servicio
- * `colas-<grupo>` y la invoca con cada mensaje de cualquiera de sus disparadores `queue/v2beta`
- * (uno por tema del grupo en vercel.json). Esa función no tiene URL pública.
+ * Consumidor de Vercel Queues de un perfil de reintento (#141, T-36 #266).
+ * scripts/empaquetar-vercel.mjs genera, para cada perfil de PERFILES_COLAS, un `index.js` que
+ * exporta `crearConsumidorVercel(perfil)`; Vercel lo publica como la única función del servicio
+ * `cola-<perfil>` y la invoca con cada mensaje de su disparador `queue/v2beta`, cuyo tema es el
+ * comodín `<perfil>-*`. Esa función no tiene URL pública.
  *
- * El tema llega en `metadata.topicName` (SDK @vercel/queue). Levanta la API como contexto de Nest
- * (sin HTTP) una vez por instancia y entrega el mensaje al procesador que registró el módulo dueño
- * del tema. Si el tema no es del grupo o el procesador lanza, responde 500 y Vercel reintenta la
- * entrega hasta el `maxDeliveries` del disparador.
+ * El nombre físico del tema llega en `metadata.topicName` (SDK @vercel/queue) y se traduce al
+ * lógico con temaLogico. Levanta la API como contexto de Nest (sin HTTP) una vez por instancia y
+ * entrega el mensaje al procesador que registró el módulo dueño del tema. Si el tema no es de un
+ * consumidor del perfil o el procesador lanza, responde 500 y Vercel reintenta la entrega hasta el
+ * `maxDeliveries` del perfil.
  */
 
 /** Manejador de Web API (Request → Response), como el de `QueueClient.handleCallback`. */
@@ -39,22 +40,23 @@ export interface DependenciasConsumidor {
 }
 
 export function crearConsumidorVercel(
-  grupo: GrupoConsumidor,
+  perfil: PerfilCola,
   dependencias: DependenciasConsumidor = {},
 ): ManejadorNode {
-  if (!(GRUPOS_CONSUMIDORES as readonly string[]).includes(grupo)) {
-    throw new Error(`El grupo de colas «${grupo}» no está en GRUPOS_CONSUMIDORES.`);
+  if (!PERFILES.includes(perfil)) {
+    throw new Error(`El perfil de colas «${perfil}» no está en PERFILES_COLAS.`);
   }
-  const temas = new Set(temasDelGrupo(grupo).map((c) => c.tema));
   const clienteColas = dependencias.clienteColas ?? new QueueClient();
   const obtenerColas = dependencias.obtenerColas ?? colasDeLaApi();
   const manejador: MessageHandler = async (mensaje, metadatos) => {
-    const tema = metadatos.topicName;
-    if (!temas.has(tema)) {
+    const consumidor = temaLogico(metadatos.topicName);
+    if (consumidor?.perfil !== perfil) {
       throw new Error(
-        `El consumidor de «${grupo}» recibió un mensaje del tema «${tema}», que no es de su grupo.`,
+        `El consumidor de «${perfil}» recibió un mensaje del tema «${metadatos.topicName}», ` +
+          'que no es de un consumidor de su perfil.',
       );
     }
+    const { tema } = consumidor;
     const colas = await obtenerColas();
     await colas.procesar(tema, mensaje, {
       id: metadatos.messageId,

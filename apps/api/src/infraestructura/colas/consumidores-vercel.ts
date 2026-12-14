@@ -1,123 +1,106 @@
 /**
- * Consumidores de Vercel Queues (#141, T-36 #266). Los temas que la API encola se reparten en
- * grupos por dominio (GRUPOS_CONSUMIDORES). Cada grupo es un servicio `colas-<grupo>` de vercel.json,
- * con raíz `apps/api/`, que publica `salida-colas/<grupo>/index.js` (armado por
- * scripts/empaquetar-vercel.mjs). Esa única función declara un disparador `queue/v2beta` por tema
- * del grupo, cada uno con su `retryAfterSeconds` y su `maxDeliveries`, recibe el tema de cada
- * mensaje en `metadata.topicName` y lo entrega al procesador del tema (consumidor-colas.ts).
+ * Consumidores de Vercel Queues (#141, T-36 #266).
  *
- * Límites de Vercel que fijan este reparto (T-36 #266):
- * - El plan Hobby admite 12 funciones por despliegue (LIMITE_FUNCIONES_VERCEL). Con un servicio
- *   por tema se llegó a 13 en #241 y producción dejó de publicarse
+ * Cada tema tiene un nombre lógico (el que usa el código: `banco-importacion`) y un perfil de
+ * reintento (PERFILES_COLAS). En Vercel se publica con su nombre físico, `<perfil>-<tema>`
+ * (`r60-banco-importacion`, temaFisico), y lo consume el servicio `cola-<perfil>` de vercel.json:
+ * su única función (`salida-colas/<perfil>/index.js`, armada por scripts/empaquetar-vercel.mjs)
+ * tiene un solo disparador `queue/v2beta` con el tema comodín `<perfil>-*` y el `retryAfterSeconds`
+ * y el `maxDeliveries` del perfil. La función recibe el nombre físico en `metadata.topicName`, lo
+ * traduce al lógico (temaLogico) y entrega el mensaje a su procesador (consumidor-colas.ts). Las
+ * colas en memoria (local y CI) usan el nombre lógico.
+ *
+ * Límites de Vercel que fijan esta forma (T-36 #266):
+ * - El plan Hobby admite 12 funciones por despliegue (LIMITE_FUNCIONES_VERCEL). Con un servicio por
+ *   tema se llegó a 13 en #241 y producción dejó de publicarse
  *   (`exceeded_serverless_functions_per_deployment`).
- * - El esquema de vercel.json admite 10 disparadores por función
- *   (LIMITE_DISPARADORES_POR_FUNCION): con 11 en una sola, la vista previa de #270 falló con
- *   «experimentalTriggers should NOT have more than 10 items».
- * Varios disparadores en una función sí funcionan: el builder (`getLambdaOptionsFromFunction` de
- * @vercel/build-utils) le pone a cada disparador `queue/v2beta` el `consumer` de la función, y el
- * builder de Python de Vercel genera una sola función con un disparador por suscripción. La API
- * sigue siendo una función aparte: un disparador en ella la volvería privada.
+ * - Una función admite un solo disparador `queue/v2beta`: la vista previa de #270 falló con
+ *   «experimentalTriggers can only have one item for queue/v2beta». El campo `topic` admite
+ *   comodines (`order-*`, documentación de Vercel Queues), y así un disparador cubre varios temas.
  *
- * Un tema nuevo va en el grupo de su dominio y suma un disparador, no una función. Si un grupo
- * llega a 10 temas, se agrega otro grupo (una función más). test/despliegue-vercel.test.ts exige
- * que vercel.json y esta lista coincidan, test/colas-temas.test.ts que todo tema con procesador en
- * la API esté aquí, y scripts/verificar-funciones-vercel.mjs (CI) los dos límites.
+ * Cola nueva (etapa 3 en adelante): elige uno de los tres perfiles y agrega una entrada a
+ * CONSUMIDORES_VERCEL. No suma funciones ni toca vercel.json, salvo que haga falta un perfil nuevo,
+ * que sí es una función más. test/despliegue-vercel.test.ts exige que vercel.json coincida con los
+ * perfiles, test/colas-temas.test.ts que todo tema con procesador en la API esté aquí, y
+ * scripts/verificar-funciones-vercel.mjs (CI) los límites de Vercel.
  */
 
-/** Grupos de temas: cada uno es un servicio y una función de Vercel. */
-export const GRUPOS_CONSUMIDORES = ['plataforma', 'formacion'] as const;
-export type GrupoConsumidor = (typeof GRUPOS_CONSUMIDORES)[number];
+/** Perfiles de reintento: cada uno es un servicio y una función de Vercel. */
+export const PERFILES_COLAS = {
+  /** Trabajos cortos que conviene reintentar pronto. */
+  r60: { reintentarTrasSegundos: 60, entregasMaximas: 5 },
+  /** Trabajos medianos con estado propio que marcan «fallida» en su última entrega. */
+  r120: { reintentarTrasSegundos: 120, entregasMaximas: 3 },
+  /** Tareas largas o diarias, idempotentes, que pueden esperar. */
+  r300: { reintentarTrasSegundos: 300, entregasMaximas: 5 },
+} as const;
+export type PerfilCola = keyof typeof PERFILES_COLAS;
+export const PERFILES: readonly PerfilCola[] = Object.keys(PERFILES_COLAS) as PerfilCola[];
 
 export interface ConsumidorVercel {
+  /** Nombre lógico del tema, el que usa el código y la cola en memoria. */
   tema: string;
-  /**
-   * Servicio que lo consume: `plataforma` (notificaciones, usuarios, auditoría y reportes) o
-   * `formacion` (banco, cursos, evaluación, calificaciones y certificados).
-   */
-  grupo: GrupoConsumidor;
-  /** Segundos antes de reintentar una entrega fallida (`retryAfterSeconds`). */
+  perfil: PerfilCola;
+  /** Segundos antes de reintentar una entrega fallida (`retryAfterSeconds` del perfil). */
   reintentarTrasSegundos: number;
-  /** Entregas como máximo; luego el mensaje se descarta (`maxDeliveries`). */
+  /** Entregas como máximo; luego el mensaje se descarta (`maxDeliveries` del perfil). */
   entregasMaximas: number;
 }
+
+const consumidor = (tema: string, perfil: PerfilCola): ConsumidorVercel => ({
+  tema,
+  perfil,
+  ...PERFILES_COLAS[perfil],
+});
 
 export const CONSUMIDORES_VERCEL: readonly ConsumidorVercel[] = [
   // T-24 (#193): cada correo del servicio de notificaciones (invitación, 2FA, recuperación y los
   // avisos de la etapa 2). Los reintentos de RN-NOT-03 (1, 5 y 30 min) y la espera hasta las 07:00
   // de RN-NOT-02 los encola el propio servicio con retraso; estos son solo para una caída del
   // proceso o de la base. Idempotente por envio_mensaje.id.
-  {
-    tema: 'notificaciones-envio',
-    grupo: 'plataforma',
-    reintentarTrasSegundos: 60,
-    entregasMaximas: 5,
-  },
+  consumidor('notificaciones-envio', 'r60'),
   // RN-USR-07: procesa el Excel. Si el proceso se corta, la importación queda «validando» y el
   // reintento la retoma; los usuarios ya creados salen como duplicados en el Excel de errores.
-  {
-    tema: 'usuarios-importacion',
-    grupo: 'plataforma',
-    reintentarTrasSegundos: 120,
-    entregasMaximas: 3,
-  },
+  consumidor('usuarios-importacion', 'r120'),
   // RN-SEG-12, decisión #102: depuración diaria de la auditoría, disparada por la programación.
-  {
-    tema: 'auditoria-depuracion',
-    grupo: 'plataforma',
-    reintentarTrasSegundos: 300,
-    entregasMaximas: 5,
-  },
-  // RN-BAN-10 (HU-A04, #68): valida las filas del Excel del banco. En la última entrega fallida la
-  // importación pasa a «fallida» (ENTREGAS_IMPORTACION_BANCO).
-  { tema: 'banco-importacion', grupo: 'formacion', reintentarTrasSegundos: 60, entregasMaximas: 3 },
+  consumidor('auditoria-depuracion', 'r300'),
+  // RN-BAN-10 (HU-A04, #68): valida las filas del Excel del banco. Idempotente: solo actúa si la
+  // importación sigue «validando» y reemplaza sus filas en una transacción. En la entrega
+  // ENTREGAS_IMPORTACION_BANCO (3) con error la marca «fallida» y la confirma: las entregas 4 y 5
+  // del perfil solo llegan si esa entrega se cortó antes (tiempo agotado o caída).
+  consumidor('banco-importacion', 'r60'),
   // RN-CUR-10 (HU-A03, #67): descomprime y valida el paquete SCORM. Idempotente.
-  { tema: 'cursos-scorm', grupo: 'formacion', reintentarTrasSegundos: 120, entregasMaximas: 3 },
+  consumidor('cursos-scorm', 'r120'),
   // RN-CUR-07 (HU-A03, #67): transcodificación a HLS; pendiente del servicio de video (#161).
-  {
-    tema: 'cursos-transcodificacion',
-    grupo: 'formacion',
-    reintentarTrasSegundos: 300,
-    entregasMaximas: 3,
-  },
+  // Idempotente: vuelve a pedir las mismas calidades del mismo archivo.
+  consumidor('cursos-transcodificacion', 'r300'),
   // RN-EVA-06 (HU-T06, #66): cierra y califica los intentos vencidos, disparado por la programación.
   // Idempotente: el siguiente ciclo retoma lo que quedó.
-  {
-    tema: 'evaluacion-cierre',
-    grupo: 'formacion',
-    reintentarTrasSegundos: 120,
-    entregasMaximas: 3,
-  },
+  consumidor('evaluacion-cierre', 'r120'),
   // RN-CER-08 y RN-CER-09 (HU-A06, #72): genera el Excel o el CSV de calificaciones y, con más de
-  // 5,000 filas, avisa por correo. En la última entrega fallida queda «fallida» (ENTREGAS_EXPORTACION).
-  {
-    tema: 'calificaciones-exportacion',
-    grupo: 'formacion',
-    reintentarTrasSegundos: 60,
-    entregasMaximas: 3,
-  },
+  // 5,000 filas, avisa por correo. Idempotente en su estado: no hace nada si ya está «lista» o
+  // «fallida», y un reintento sobrescribe el mismo archivo. En la entrega ENTREGAS_EXPORTACION (3)
+  // con error queda «fallida» y se confirma, como en banco-importacion.
+  consumidor('calificaciones-exportacion', 'r60'),
   // RN-CER-01 (HU-T08, #70): arma y guarda el PDF del certificado emitido. Idempotente; si no llega a
   // generarse, GET /certificados/{id}/pdf lo genera al pedirlo (P-103 #201).
-  { tema: 'certificados-pdf', grupo: 'formacion', reintentarTrasSegundos: 120, entregasMaximas: 3 },
+  consumidor('certificados-pdf', 'r120'),
   // RN-CER-04 y RN-CER-05 (HU-T08, #70): job diario de vencimientos, disparado por la programación.
   // Idempotente: una segunda entrega el mismo día no cambia nada ni avisa otra vez.
-  {
-    tema: 'certificados-vencimientos',
-    grupo: 'formacion',
-    reintentarTrasSegundos: 300,
-    entregasMaximas: 3,
-  },
+  consumidor('certificados-vencimientos', 'r300'),
   // RN-REP-02 y RN-REP-03 (HU-A10, #74): PDF y Excel del reporte de avance, cada corrida de un envío
   // programado y el barrido diario de las programaciones vencidas. En la última entrega fallida la
   // exportación o la corrida quedan «fallida» (ENTREGAS_REPORTES).
-  { tema: 'reportes-avance', grupo: 'plataforma', reintentarTrasSegundos: 120, entregasMaximas: 3 },
+  consumidor('reportes-avance', 'r120'),
 ];
 
 /**
  * Tareas periódicas que en Vercel dispara la plataforma (`schedules` de vercel.json): a la hora
- * indicada publica un mensaje en el tema, que atiende su consumidor.
+ * indicada publica un mensaje en el tema (con su nombre físico), que atiende su consumidor.
  */
 export interface ProgramacionVercel {
   nombre: string;
+  /** Nombre lógico del tema. */
   tema: string;
   /** Expresión cron de 5 campos, evaluada en `zonaHoraria`. */
   cron: string;
@@ -154,22 +137,45 @@ export const PROGRAMACIONES_VERCEL: readonly ProgramacionVercel[] = [
   },
 ];
 
-/** Servicio de vercel.json cuya única función consume los temas del grupo. */
-export const servicioConsumidor = (grupo: GrupoConsumidor): string => `colas-${grupo}`;
+/** Servicio de vercel.json cuya única función consume los temas del perfil. */
+export const servicioConsumidor = (perfil: PerfilCola): string => `cola-${perfil}`;
 
-/** Carpeta (relativa a apps/api) con la salida de la función consumidora del grupo. */
-export const salidaConsumidor = (grupo: GrupoConsumidor): string => `salida-colas/${grupo}`;
+/** Carpeta (relativa a apps/api) con la salida de la función consumidora del perfil. */
+export const salidaConsumidor = (perfil: PerfilCola): string => `salida-colas/${perfil}`;
 
-/** Temas que consume el servicio del grupo, en el orden de CONSUMIDORES_VERCEL. */
-export const temasDelGrupo = (grupo: GrupoConsumidor): readonly ConsumidorVercel[] =>
-  CONSUMIDORES_VERCEL.filter((c) => c.grupo === grupo);
+/** Tema comodín del disparador `queue/v2beta` del perfil. */
+export const patronDelPerfil = (perfil: PerfilCola): string => `${perfil}-*`;
+
+/** Temas del perfil, en el orden de CONSUMIDORES_VERCEL. */
+export const temasDelPerfil = (perfil: PerfilCola): readonly ConsumidorVercel[] =>
+  CONSUMIDORES_VERCEL.filter((c) => c.perfil === perfil);
+
+/** Nombre lógico → nombre físico (`<perfil>-<tema>`) de cada tema con consumidor en Vercel. */
+export const RUTAS_DE_ENTREGA: ReadonlyMap<string, string> = new Map(
+  CONSUMIDORES_VERCEL.map((c) => [c.tema, `${c.perfil}-${c.tema}`]),
+);
+
+export const TEMAS_CON_RUTA_DE_ENTREGA: ReadonlySet<string> = new Set(RUTAS_DE_ENTREGA.keys());
+
+const LOGICO_POR_FISICO: ReadonlyMap<string, ConsumidorVercel> = new Map(
+  CONSUMIDORES_VERCEL.map((c) => [`${c.perfil}-${c.tema}`, c]),
+);
+
+/** Nombre físico con que se publica en Vercel. Lanza si el tema no tiene consumidor. */
+export function temaFisico(tema: string): string {
+  const fisico = RUTAS_DE_ENTREGA.get(tema);
+  if (fisico === undefined) {
+    throw new Error(`El tema «${tema}» no está en CONSUMIDORES_VERCEL.`);
+  }
+  return fisico;
+}
+
+/** Tema lógico y perfil de un nombre físico; undefined si no corresponde a ningún consumidor. */
+export const temaLogico = (fisico: string): ConsumidorVercel | undefined =>
+  LOGICO_POR_FISICO.get(fisico);
 
 /** Funciones por despliegue que admite el plan Hobby de Vercel (T-36 #266). */
 export const LIMITE_FUNCIONES_VERCEL = 12;
 
-/** Disparadores (`experimentalTriggers`) por función que admite el esquema de vercel.json. */
-export const LIMITE_DISPARADORES_POR_FUNCION = 10;
-
-export const TEMAS_CON_RUTA_DE_ENTREGA: ReadonlySet<string> = new Set(
-  CONSUMIDORES_VERCEL.map((c) => c.tema),
-);
+/** Disparadores `queue/v2beta` por función que admite Vercel (vista previa de #270). */
+export const LIMITE_DISPARADORES_COLA_POR_FUNCION = 1;
