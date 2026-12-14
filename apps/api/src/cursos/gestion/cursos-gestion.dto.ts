@@ -18,6 +18,7 @@ import {
   Max,
   MaxLength,
   Min,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 
@@ -376,14 +377,35 @@ export class LeccionEditadaRespuesta extends ResultadoEdicionRespuesta {
 
 // ── Recursos, subtítulos y SCORM ────────────────────────────────────────────
 
-export class PedirSubidaDto {
-  @ApiProperty({ format: 'uuid', description: 'Curso al que pertenece el archivo.' })
-  @IsUUID('all', UUID_VALIDO)
-  curso_id: string;
+/** Tipos de POST /recursos/subidas: los del editor (RN-CUR-06) y el logo de la empresa (P-117). */
+export const TIPOS_PEDIDO_SUBIDA = [...TIPOS_SUBIDA, 'logo'] as const;
+export type TipoPedidoSubida = TipoSubida | 'logo';
 
-  @ApiProperty({ enum: TIPOS_SUBIDA, description: 'Límites de RN-CUR-06 y RN-CUR-03.' })
-  @IsIn(TIPOS_SUBIDA, { message: 'Elige un tipo de archivo válido.' })
-  tipo: TipoSubida;
+export class PedirSubidaDto {
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Curso al que pertenece el archivo. Obligatorio salvo en el logo de la empresa.',
+  })
+  @ValidateIf((o: PedirSubidaDto) => o.tipo !== 'logo' || o.curso_id !== undefined)
+  @IsUUID('all', UUID_VALIDO)
+  curso_id?: string;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description:
+      'Solo en el logo y solo el superadmin: empresa del logo. El admin_empresa sube el de la suya (HU-A13, #83).',
+  })
+  @IsOptional()
+  @IsUUID('all', UUID_VALIDO)
+  empresa_id?: string;
+
+  @ApiProperty({
+    enum: TIPOS_PEDIDO_SUBIDA,
+    description:
+      'Límites de RN-CUR-06 y RN-CUR-03. «logo»: PNG, JPG o WebP de hasta 1 MB (RN-ORG-07, P-117 #216); luego se guarda con PATCH /empresas/{id}.',
+  })
+  @IsIn(TIPOS_PEDIDO_SUBIDA, { message: 'Elige un tipo de archivo válido.' })
+  tipo: TipoPedidoSubida;
 
   @ApiProperty({ example: 'arnes-de-seguridad.mp4', maxLength: 200 })
   @IsString(TEXTO)
