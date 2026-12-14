@@ -4,12 +4,18 @@
  * matrícula, «Inscribirme» y el temario; HU-T04 (#64) lo completa con «Continuar curso», el avance por
  * lección («Completada», decisión #18) y las reseñas (RN-PRO-09). Un curso que no ve (borrador, otra
  * empresa, archivado sin matrícula) da 404.
+ *
+ * HU-T13 (#86, P-118 #217): sin conexión muestra la copia del curso descargado; la evaluación final,
+ * las reseñas y la inscripción se ven deshabilitadas con «Necesitas conexión», y el temario enlaza
+ * las lecciones descargadas.
  */
 import { Alerta, BarraProgreso, Boton, Etiqueta, Tarjeta } from '@novit/ui';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import estilos from '../../../../components/cursos.module.css';
+import { NecesitasConexion, useConexion } from '../../../../components/conexion';
 import { PortalConSesion } from '../../../../components/portal-con-sesion';
+import { cursoDescargado, detalleDescargado } from '../../../../lib/descargas';
 import {
   type CursoDetalle,
   detalleCurso,
@@ -34,12 +40,13 @@ const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno
 export function PantallaCurso({ id }: { id: string }) {
   return (
     <PortalConSesion portal="trabajador" titulo="Curso">
-      {() => <DetalleCurso id={id} />}
+      {(perfil) => <DetalleCurso id={id} usuarioId={perfil.id} />}
     </PortalConSesion>
   );
 }
 
-function DetalleCurso({ id }: { id: string }) {
+function DetalleCurso({ id, usuarioId }: { id: string; usuarioId: string }) {
+  const { sinConexion, soloDescargas } = useConexion();
   const [curso, setCurso] = useState<CursoDetalle | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<{ tono: 'exito' | 'error'; texto: string } | null>(null);
@@ -52,6 +59,16 @@ function DetalleCurso({ id }: { id: string }) {
   const [recarga, setRecarga] = useState(0);
   useEffect(() => {
     let vigente = true;
+    if (soloDescargas) {
+      void detalleDescargado(usuarioId, id).then((copia) => {
+        if (!vigente) return;
+        if (copia) setCurso(copia);
+        else setError('Necesitas conexión para ver este curso: no está descargado en tu celular.');
+      });
+      return () => {
+        vigente = false;
+      };
+    }
     void detalleCurso(id).then((r) => {
       if (!vigente) return;
       if (r.ok) setCurso(r.datos);
@@ -66,7 +83,7 @@ function DetalleCurso({ id }: { id: string }) {
     return () => {
       vigente = false;
     };
-  }, [id, recarga]);
+  }, [id, recarga, soloDescargas, usuarioId]);
 
   async function alVerMas() {
     if (!resenas) return;
@@ -122,6 +139,7 @@ function DetalleCurso({ id }: { id: string }) {
   }
 
   const m = curso.mi_matricula;
+  const descargado = cursoDescargado(usuarioId, curso.id);
   const lecciones = curso.modulos.reduce((n, mod) => n + mod.lecciones.length, 0);
   return (
     <div className={estilos.pantalla}>
@@ -178,18 +196,27 @@ function DetalleCurso({ id }: { id: string }) {
                   </Link>
                 ) : null}
                 {/* HU-T06 (#66): la evaluación final; la pantalla dice si aún no puede rendirla
-                    (RN-PRO-05, RN-EVA-05). */}
-                <Link
-                  href={`/cursos/${curso.id}/evaluacion`}
-                  className={`fs-boton ${
-                    m.estado === 'completado' ? 'fs-boton--primario' : 'fs-boton--secundario'
-                  }`}
-                >
-                  {m.estado === 'aprobado' || m.estado === 'vencido'
-                    ? 'Ver evaluación'
-                    : 'Rendir evaluación'}
-                </Link>
-                {curso.puede_resenar ? (
+                    (RN-PRO-05, RN-EVA-05). Sin conexión no se puede rendir (P-118). */}
+                {sinConexion ? (
+                  <span className={estilos.accionSinConexion}>
+                    <Boton variante="secundario" disabled aria-describedby="evaluacion-sin-red">
+                      Rendir evaluación
+                    </Boton>
+                    <NecesitasConexion id="evaluacion-sin-red" />
+                  </span>
+                ) : (
+                  <Link
+                    href={`/cursos/${curso.id}/evaluacion`}
+                    className={`fs-boton ${
+                      m.estado === 'completado' ? 'fs-boton--primario' : 'fs-boton--secundario'
+                    }`}
+                  >
+                    {m.estado === 'aprobado' || m.estado === 'vencido'
+                      ? 'Ver evaluación'
+                      : 'Rendir evaluación'}
+                  </Link>
+                )}
+                {curso.puede_resenar && !sinConexion ? (
                   <Boton
                     variante="secundario"
                     onClick={() => {
@@ -211,7 +238,7 @@ function DetalleCurso({ id }: { id: string }) {
             </>
           ) : curso.bloqueo.bloqueado && curso.bloqueo.mensaje ? (
             <p className={estilos.aviso}>{curso.bloqueo.mensaje}</p>
-          ) : curso.puede_inscribirse ? (
+          ) : curso.puede_inscribirse && !sinConexion ? (
             <div>
               <Boton cargando={inscribiendo} onClick={() => void alInscribirme()}>
                 Inscribirme
@@ -240,8 +267,16 @@ function DetalleCurso({ id }: { id: string }) {
                       }
                     >
                       <span>
-                        {l.titulo} · {duracion(l.duracion_min)}
+                        {sinConexion && descargado?.lecciones.includes(l.id) ? (
+                          <Link href={rutaLeccion(curso.id, l.id)}>{l.titulo}</Link>
+                        ) : (
+                          l.titulo
+                        )}{' '}
+                        · {duracion(l.duracion_min)}
                       </span>
+                      {sinConexion && !descargado?.lecciones.includes(l.id) ? (
+                        <NecesitasConexion />
+                      ) : null}
                       {l.mi_progreso === 'completada' ? (
                         <span className={estilos.marcaCompletada}>
                           <span aria-hidden="true">✓</span> Completada
@@ -258,7 +293,13 @@ function DetalleCurso({ id }: { id: string }) {
         )}
       </Tarjeta>
 
-      <SeccionResenas lista={resenas} cargandoMas={cargandoMas} onVerMas={() => void alVerMas()} />
+      {sinConexion ? null : (
+        <SeccionResenas
+          lista={resenas}
+          cargandoMas={cargandoMas}
+          onVerMas={() => void alVerMas()}
+        />
+      )}
 
       {curso.puede_resenar ? (
         <VentanaResena
