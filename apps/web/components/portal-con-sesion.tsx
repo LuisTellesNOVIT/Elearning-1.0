@@ -156,8 +156,8 @@ export function PortalConSesion({
 
   const sinConexion = abrioSinRed || redCaida;
   const conexion = useMemo(
-    () => ({ sinConexion, usuarioId: perfil?.id ?? null }),
-    [sinConexion, perfil?.id],
+    () => ({ sinConexion, soloDescargas: abrioSinRed, usuarioId: perfil?.id ?? null }),
+    [sinConexion, abrioSinRed, perfil?.id],
   );
 
   async function salir() {

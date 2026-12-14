@@ -10,12 +10,18 @@ import { createContext, useContext } from 'react';
 export interface EstadoConexion {
   /** El portal abrió sin red (sesión sin comprobar) o el navegador perdió la conexión. */
   sinConexion: boolean;
+  /**
+   * El portal abrió sin red: las pantallas leen lo descargado. Si la señal se corta con una
+   * pantalla ya abierta, esa pantalla sigue con lo que cargó (RN-PRO-06 guarda el avance).
+   */
+  soloDescargas: boolean;
   /** Id del usuario dueño de las descargas de este celular. */
   usuarioId: string | null;
 }
 
 export const ContextoConexion = createContext<EstadoConexion>({
   sinConexion: false,
+  soloDescargas: false,
   usuarioId: null,
 });
 

@@ -29,8 +29,8 @@ export function PantallaInicio() {
 
 /** HU-T13 (#86, CP-PRO-21): sin conexión, Inicio muestra los cursos descargados. */
 function InicioSegunConexion({ perfil }: { perfil: Perfil }) {
-  const { sinConexion } = useConexion();
-  if (!sinConexion) return <Inicio perfil={perfil} />;
+  const { soloDescargas } = useConexion();
+  if (!soloDescargas) return <Inicio perfil={perfil} />;
   return (
     <div className={estilos.pantalla}>
       <section className={estilos.saludo} aria-labelledby="saludo-inicio">

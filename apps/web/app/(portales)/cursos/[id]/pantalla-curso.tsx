@@ -46,7 +46,7 @@ export function PantallaCurso({ id }: { id: string }) {
 }
 
 function DetalleCurso({ id, usuarioId }: { id: string; usuarioId: string }) {
-  const { sinConexion } = useConexion();
+  const { sinConexion, soloDescargas } = useConexion();
   const [curso, setCurso] = useState<CursoDetalle | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<{ tono: 'exito' | 'error'; texto: string } | null>(null);
@@ -59,7 +59,7 @@ function DetalleCurso({ id, usuarioId }: { id: string; usuarioId: string }) {
   const [recarga, setRecarga] = useState(0);
   useEffect(() => {
     let vigente = true;
-    if (sinConexion) {
+    if (soloDescargas) {
       void detalleDescargado(usuarioId, id).then((copia) => {
         if (!vigente) return;
         if (copia) setCurso(copia);
@@ -83,7 +83,7 @@ function DetalleCurso({ id, usuarioId }: { id: string; usuarioId: string }) {
     return () => {
       vigente = false;
     };
-  }, [id, recarga, sinConexion, usuarioId]);
+  }, [id, recarga, soloDescargas, usuarioId]);
 
   async function alVerMas() {
     if (!resenas) return;

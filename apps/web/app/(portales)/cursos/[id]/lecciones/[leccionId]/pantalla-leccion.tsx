@@ -83,7 +83,7 @@ function Leccion({
   const [marcando, setMarcando] = useState(false);
   const control = useRef<ControlVideo | null>(null);
   const segundo = useRef(0);
-  const { sinConexion } = useConexion();
+  const { soloDescargas: sinConexion } = useConexion();
 
   // Sin conexión: la lección y el temario salen de lo descargado (RN-PRO-07).
   useEffect(() => {

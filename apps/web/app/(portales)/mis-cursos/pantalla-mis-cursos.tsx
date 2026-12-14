@@ -51,8 +51,8 @@ export function PantallaMisCursos() {
 }
 
 function MisCursosSegunConexion({ usuarioId }: { usuarioId: string }) {
-  const { sinConexion } = useConexion();
-  return sinConexion ? (
+  const { soloDescargas } = useConexion();
+  return soloDescargas ? (
     <CursosDescargados usuarioId={usuarioId} />
   ) : (
     <MisCursos usuarioId={usuarioId} />
