@@ -141,7 +141,8 @@ describe('Esquema de la etapa 2 en PostgreSQL (#192)', () => {
       certificado_estado_idx: /INDEX .* \(estado\)$/,
       recertificacion_certificado_anterior_id_key: /UNIQUE INDEX .* \(certificado_anterior_id\)$/,
       recertificacion_matricula_nueva_id_key: /UNIQUE INDEX .* \(matricula_nueva_id\)$/,
-      plantilla_mensaje_clave_key: /UNIQUE INDEX .* \(clave\)$/,
+      // P-113 (#212): desde la migración de la etapa 3 (T-25 #223) el único es (clave, canal).
+      plantilla_mensaje_clave_canal_key: /UNIQUE INDEX .* \(clave, canal\)$/,
       envio_mensaje_estado_idx: /INDEX .* \(estado\)$/,
       integracion_tipo_aseguradora_id_key:
         /UNIQUE INDEX .* \(tipo, aseguradora_id\) NULLS NOT DISTINCT$/,
@@ -321,9 +322,10 @@ describe('Catálogo de plantillas en todo ambiente (T-24, #193)', () => {
         where: { clave: { in: PLANTILLAS.map((p) => p.clave) } },
         select: { clave: true, canal: true, asunto: true, cuerpo: true, activa: true },
       });
-      const porClave = new Map(filas.map((f) => [f.clave, f]));
+      // P-113 (#212): una por clave y canal.
+      const porClave = new Map(filas.map((f) => [`${f.clave}|${f.canal}`, f]));
       for (const p of PLANTILLAS) {
-        expect(porClave.get(p.clave), p.clave).toEqual({
+        expect(porClave.get(`${p.clave}|${p.canal}`), p.clave).toEqual({
           clave: p.clave,
           canal: p.canal,
           asunto: p.asunto,

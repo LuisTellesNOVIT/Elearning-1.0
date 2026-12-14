@@ -117,7 +117,7 @@ Cargo del trabajador. Determina rutas y cursos obligatorios (RN-RUT-02). Sin bor
 
 #### `usuario` — Usuario
 
-Toda persona con acceso: trabajador de cualquier nivel (operario, jefe, gerente) o administrador. Campos aprobados que se listan aquí, y no en la tabla, hasta que T-25 (#223) los pase a la tabla junto con la prueba de conformidad del esquema: `correo_invalido_en` TIMESTAMPTZ NULL, ya creado por la migración de la etapa 2 (T-23, #192): rebote permanente del correo; mientras tenga valor no se le envían correos, RN-NOT-01 pasa al siguiente canal y se limpia cuando cambia el correo (RN-NOT-03, P-104 #202). `privacidad_aceptada_en` TIMESTAMPTZ NULL y `privacidad_version` VARCHAR(20) NULL, que crea la migración de la etapa 3 (T-25, #223): aceptación de la política de privacidad (Ley 29733) al crear el PIN (RN-ACT-08, P-123 #222). · borrado lógico
+Toda persona con acceso: trabajador de cualquier nivel (operario, jefe, gerente) o administrador. · borrado lógico
 
 | Campo | Tipo | Llave | Nulo | Notas |
 | --- | --- | --- | --- | --- |
@@ -148,6 +148,9 @@ Toda persona con acceso: trabajador de cualquier nivel (operario, jefe, gerente)
 | `bloqueado_hasta` | TIMESTAMPTZ |  | S | Ahora + 15 min al llegar a 5 intentos fallidos (RN-SEG-03) o al tercer código 2FA incorrecto (RN-SEG-06, decisión #130). |
 | `ultimo_acceso` | TIMESTAMPTZ |  | S |  |
 | `idioma` | enum idioma |  | N | es · qu. Default es. La interfaz queda solo en español; qu se usa para subtítulos (decisión #47). |
+| `correo_invalido_en` | TIMESTAMPTZ |  | S | Rebote permanente del correo; mientras tenga valor no se le envían correos, RN-NOT-01 pasa al siguiente canal y se limpia cuando cambia el correo (RN-NOT-03, P-104 #202). Lo crea la migración de la etapa 2 (T-23, #192). |
+| `privacidad_aceptada_en` | TIMESTAMPTZ |  | S | Aceptación de la política de privacidad (Ley 29733) al crear el PIN (RN-ACT-08, P-123 #222). Lo crea la migración de la etapa 3 (T-25, #223). |
+| `privacidad_version` | VARCHAR(20) |  | S | Versión del texto aceptado (RN-ACT-08, P-123 #222). |
 
 #### `rol` — Rol
 
@@ -580,7 +583,7 @@ Certificado al aprobar, con vigencia de 1 año y recertificación. La vista de c
 
 #### `certificado` — Certificado
 
-Constancia verificable por código y QR. Campo aprobado que crea la migración de la etapa 3 (T-25, #223): `emifast_enviado_en` TIMESTAMPTZ NULL, retorno a Emifast confirmado con 2xx; nulo en una empresa de origen emifast = retorno pendiente (RN-INT-13, P-121 #220).
+Constancia verificable por código y QR.
 
 | Campo | Tipo | Llave | Nulo | Notas |
 | --- | --- | --- | --- | --- |
@@ -594,6 +597,7 @@ Constancia verificable por código y QR. Campo aprobado que crea la migración d
 | `estado` | enum certificado_estado | IX | N | vigente · por_vencer · vencido · revocado. |
 | `pdf_key` | TEXT |  | N | Ruta fija certificados/{id}.pdf; el PDF se genera en cola o al pedirlo (RN-CER-01, P-103 #201). |
 | `hash_verificacion` | CHAR(64) |  | N | SHA-256 de código, documento, curso, nota, emisión y vencimiento, para validar autenticidad (P-103, #201). |
+| `emifast_enviado_en` | TIMESTAMPTZ |  | S | Retorno a Emifast confirmado con 2xx; nulo en una empresa de origen emifast = retorno pendiente (RN-INT-13, P-121 #220). Lo crea la migración de la etapa 3 (T-25, #223). |
 
 #### `recertificacion` — Recertificación
 
@@ -879,7 +883,7 @@ Campana del usuario.
 
 #### `envio_mensaje` — Envío de mensaje
 
-Cada correo o WhatsApp enviado, con su estado de entrega. Campos aprobados que crea la migración de la etapa 3 (T-25, #223): `automatizacion_id` UUID NULL (FK → automatizacion que generó el envío) y `referencia_id` UUID NULL (matrícula o certificado que la disparó), con el único parcial (automatizacion_id, referencia_id) WHERE automatizacion_id IS NOT NULL: una automatización envía como máximo un mensaje por matrícula o certificado (P-112, #211).
+Cada correo o WhatsApp enviado, con su estado de entrega.
 
 | Campo | Tipo | Llave | Nulo | Notas |
 | --- | --- | --- | --- | --- |
@@ -892,6 +896,8 @@ Cada correo o WhatsApp enviado, con su estado de entrega. Campos aprobados que c
 | `proveedor_id` | VARCHAR(120) |  | S | Id del proveedor de correo o de Meta. |
 | `error` | TEXT |  | S |  |
 | `intentos` | SMALLINT |  | N | Máx. 3 reintentos (RN-NOT-03). |
+| `automatizacion_id` | UUID | FK | S | → automatizacion que generó el envío. UQ parcial (automatizacion_id, referencia_id) WHERE automatizacion_id IS NOT NULL: una automatización envía como máximo un mensaje por matrícula o certificado (P-112, #211). Lo crea la migración de la etapa 3 (T-25, #223). |
+| `referencia_id` | UUID |  | S | Matrícula o certificado que disparó la automatización (P-112, #211). |
 
 #### `automatizacion` — Automatización
 
@@ -1088,7 +1094,7 @@ Capacitación grupal registrada por un supervisor para trabajadores sin celular 
 | `responsable_id` | UUID | FK | N | → usuario supervisor o admin_empresa. |
 | `fecha` | TIMESTAMPTZ |  | N |  |
 | `duracion_min` | SMALLINT |  | N | 5 a 240. Las horas de la charla salen de aquí (P-119, #218). |
-| `tipo` | enum charla_tipo |  | N | induccion · capacitacion · entrenamiento · simulacro, como en la RM 050-2013-TR (decisión #40, P-119 #218). El enum lo crea la migración de la etapa 3 (T-25, #223); ver 05, charla_estado. |
+| `tipo` | enum charla_tipo |  | N | induccion · capacitacion · entrenamiento · simulacro, como en la RM 050-2013-TR (decisión #40, P-119 #218). |
 | `tema` | VARCHAR(200) |  | N | Decisión #40, P-119 (#218). |
 | `capacitador` | VARCHAR(120) |  | N | Nombre de quien dicta la charla (decisión #40, P-119 #218). |
 | `lista_firmada_key` | TEXT |  | S | Lista de asistencia firmada escaneada (PDF, JPG o PNG, hasta 10 MB) en el almacenamiento privado. No es obligatoria para cerrar; sin ella el reporte de cumplimiento marca «Sin lista firmada» (P-119, #218). |

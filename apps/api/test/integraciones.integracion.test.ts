@@ -148,7 +148,12 @@ let respaldo: {
     config: unknown;
     secretos_cifrados: Uint8Array;
   }[];
-  plantillas: { clave: string; activa: boolean; meta_template: string | null }[];
+  plantillas: {
+    clave: string;
+    canal: 'correo' | 'whatsapp';
+    activa: boolean;
+    meta_template: string | null;
+  }[];
 };
 
 beforeAll(async () => {
@@ -162,7 +167,7 @@ beforeAll(async () => {
     }),
     plantillas: await bd.plantillaMensaje.findMany({
       where: { canal: 'whatsapp' },
-      select: { clave: true, activa: true, meta_template: true },
+      select: { clave: true, canal: true, activa: true, meta_template: true },
     }),
   };
   andina = await crearEmpresa(bd, 'Empresa Andina S.A.C.');
@@ -226,7 +231,7 @@ afterAll(async () => {
   }
   for (const p of respaldo.plantillas) {
     await bd.plantillaMensaje.update({
-      where: { clave: p.clave },
+      where: { clave_canal: { clave: p.clave, canal: p.canal } },
       data: { activa: p.activa, meta_template: p.meta_template },
     });
   }
@@ -285,9 +290,10 @@ async function conectarWhatsapp(): Promise<void> {
   await sa().patch('/integraciones/whatsapp', { activa: true }).expect(200);
 }
 
+/** Variante de WhatsApp de la clave (P-113 #212: misma clave, canal whatsapp). */
 async function aprobarPlantilla(clave: string, aprobada: boolean): Promise<void> {
   await bd.plantillaMensaje.update({
-    where: { clave },
+    where: { clave_canal: { clave, canal: 'whatsapp' } },
     data: aprobada
       ? { activa: true, meta_template: `novit_${clave}` }
       : { activa: false, meta_template: null },
@@ -765,16 +771,16 @@ describe('RN-NOT-01, RN-NOT-04 y P-105 · CP-NOT-04, CP-NOT-09 y CP-INT-05: What
   it('CP-NOT-04 y CP-NOT-09: sin plantilla aprobada sale por correo y queda en la actividad; aprobada, sale por WhatsApp', async () => {
     await conectarWhatsapp();
     const norma = await trabajadorConWhatsapp();
-    await aprobarPlantilla('certificado_por_vencer_whatsapp', false);
+    await aprobarPlantilla('certificado_por_vencer', false);
     const primero = await recordatorio(norma.id);
     expect(primero).toMatchObject({ canal: 'correo', respaldo: 'plantilla_sin_aprobar' });
     const w = await fila('whatsapp');
     const actividad = await auditoria(w.id, 'integracion.plantilla_sin_aprobar');
     expect(actividad.at(-1)?.despues).toMatchObject({
-      plantilla: 'certificado_por_vencer_whatsapp',
+      plantilla: 'certificado_por_vencer',
     });
 
-    await aprobarPlantilla('certificado_por_vencer_whatsapp', true);
+    await aprobarPlantilla('certificado_por_vencer', true);
     const segundo = await recordatorio(norma.id);
     expect(segundo).toMatchObject({ canal: 'whatsapp' });
     await cola.entregarDe(segundo.envio_id ?? '');
@@ -783,7 +789,7 @@ describe('RN-NOT-01, RN-NOT-04 y P-105 · CP-NOT-04, CP-NOT-09 y CP-INT-05: What
     });
     expect(envio).toMatchObject({ canal: 'whatsapp', estado: 'enviado' });
     expect(whatsapp.interno.enviados.at(-1)).toMatchObject({
-      plantilla: 'novit_certificado_por_vencer_whatsapp',
+      plantilla: 'novit_certificado_por_vencer',
       parametros: [
         'Norma',
         'Uso correcto de EPP',
@@ -796,7 +802,7 @@ describe('RN-NOT-01, RN-NOT-04 y P-105 · CP-NOT-04, CP-NOT-09 y CP-INT-05: What
   it('HU-A10 (#74): el reporte programado por WhatsApp sale con su plantilla aprobada, sin el enlace a Reportes (T-28 #243: el archivo va como documento)', async () => {
     // Lo que hace ProgramadosService.enviarPorWhatsapp con cada destinatario que aceptó WhatsApp.
     await conectarWhatsapp();
-    await aprobarPlantilla('reporte_programado_whatsapp', true);
+    await aprobarPlantilla('reporte_programado', true);
     const admin = await trabajadorConWhatsapp();
     const r = await notificaciones.enviar({
       plantilla: 'reporte_programado',
@@ -813,14 +819,14 @@ describe('RN-NOT-01, RN-NOT-04 y P-105 · CP-NOT-04, CP-NOT-09 y CP-INT-05: What
     expect(r).toMatchObject({ canal: 'whatsapp' });
     await cola.entregarDe(r.envio_id ?? '');
     expect(whatsapp.interno.enviados.at(-1)).toMatchObject({
-      plantilla: 'novit_reporte_programado_whatsapp',
+      plantilla: 'novit_reporte_programado',
       parametros: ['Empresa Andina S.A.C.', 'noviembre 2026'],
     });
   });
 
   it('CP-NOT-09: si Meta rechaza, se reintenta 3 veces y queda fallido sin reenviarse por correo', async () => {
     await conectarWhatsapp();
-    await aprobarPlantilla('certificado_por_vencer_whatsapp', true);
+    await aprobarPlantilla('certificado_por_vencer', true);
     const norma = await trabajadorConWhatsapp();
     const correosAntes = correo.enviados.length;
     whatsapp.fallo = new ErrorProveedorWhatsapp('Meta no está disponible (HTTP 503).', true);
@@ -835,7 +841,7 @@ describe('RN-NOT-01, RN-NOT-04 y P-105 · CP-NOT-04, CP-NOT-09 y CP-INT-05: What
 
   it('CP-INT-05: al desactivar WhatsApp los 5 mensajes en cola quedan cancelados y no sale ninguno nuevo', async () => {
     await conectarWhatsapp();
-    await aprobarPlantilla('certificado_por_vencer_whatsapp', true);
+    await aprobarPlantilla('certificado_por_vencer', true);
     const norma = await trabajadorConWhatsapp();
     const ids: string[] = [];
     for (let i = 0; i < 5; i++) ids.push((await recordatorio(norma.id)).envio_id ?? '');
@@ -872,7 +878,7 @@ describe('RN-INT-06 · CP-INT-07 y CP-NOT-06: webhook de WhatsApp', () => {
 
   it('CP-INT-07: el estado pasa a entregado y luego a leído; un número sin verificar no queda conectado', async () => {
     await conectarWhatsapp();
-    await aprobarPlantilla('certificado_por_vencer_whatsapp', true);
+    await aprobarPlantilla('certificado_por_vencer', true);
     const norma = await trabajadorConWhatsapp();
     const r = await recordatorio(norma.id);
     await cola.entregarDe(r.envio_id ?? '');
@@ -899,9 +905,9 @@ describe('RN-INT-06 · CP-INT-07 y CP-NOT-06: webhook de WhatsApp', () => {
     const wa = (lista.body as { tipo: string; actividad: { mensaje: string }[] }[]).find(
       (i) => i.tipo === 'whatsapp',
     );
-    expect(
-      wa?.actividad.some((a) => a.mensaje.startsWith('Leído: certificado_por_vencer_whatsapp')),
-    ).toBe(true);
+    expect(wa?.actividad.some((a) => a.mensaje.startsWith('Leído: certificado_por_vencer'))).toBe(
+      true,
+    );
 
     // Número sin verificar en Meta (el simulador lo marca con un id que empieza en 0).
     await sa().patch('/integraciones/whatsapp', { activa: false }).expect(200);
@@ -944,7 +950,7 @@ describe('RN-INT-06 · CP-INT-07 y CP-NOT-06: webhook de WhatsApp', () => {
 
   it('CP-NOT-06: la respuesta «BAJA» retira el consentimiento y la notificación siguiente no sale por WhatsApp', async () => {
     await conectarWhatsapp();
-    await aprobarPlantilla('certificado_por_vencer_whatsapp', true);
+    await aprobarPlantilla('certificado_por_vencer', true);
     const norma = await trabajadorConWhatsapp();
     const { celular } = await bd.usuario.findUniqueOrThrow({ where: { id: norma.id } });
     const cuerpo = aviso({
@@ -971,7 +977,7 @@ describe('RN-INT-06 · CP-INT-07 y CP-NOT-06: webhook de WhatsApp', () => {
 describe('RN-NOT-05 · CP-NOT-05: consentimiento desde el perfil', () => {
   it('CP-NOT-05: al aceptar la primera sale por WhatsApp; al retirarlo, la segunda sale por correo', async () => {
     await conectarWhatsapp();
-    await aprobarPlantilla('certificado_por_vencer_whatsapp', true);
+    await aprobarPlantilla('certificado_por_vencer', true);
     const t = await trabajadorConWhatsapp(false);
     const p = como(t.id);
     const inicial = await p.get('/me/preferencias').expect(200);

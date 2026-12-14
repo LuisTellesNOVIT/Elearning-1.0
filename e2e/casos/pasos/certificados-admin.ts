@@ -508,7 +508,7 @@ Entonces(
     expect(envios).toHaveLength(3);
     expect(envios.every((x) => x.canal === 'correo' && x.destino === email)).toBe(true);
     const plantilla = await bd().plantillaMensaje.findUniqueOrThrow({
-      where: { clave: 'certificado_reenvio' },
+      where: { clave_canal: { clave: 'certificado_reenvio', canal: 'correo' } },
     });
     expect(plantilla.asunto).toBe('Tu certificado de {{curso}}');
     // De 07:00 a 21:00 de Lima el aviso sale enseguida (RN-NOT-02): el correo trae el asunto, el
