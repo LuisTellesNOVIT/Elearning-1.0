@@ -8,7 +8,8 @@ import { MENSAJES_ACCESO, validarIdentificadorWeb } from '@novit/reglas';
 import { Alerta, Boton, CampoTexto, Casilla } from '@novit/ui';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { type SubmitEvent, useEffect, useState } from 'react';
+import { type SubmitEvent, useEffect, useRef, useState } from 'react';
+import { completarCierrePendiente } from '../../../components/cierre-pendiente';
 import { destinoDe, guardarTokens, llamarApi, mensajeDe, type Tokens } from '../../../lib/sesion';
 
 export interface EmpresaOpcion {
@@ -64,6 +65,12 @@ export function FormularioIngreso({ inicial }: { inicial?: Paso } = {}) {
     inicial?.tipo === 'codigo' && inicial.canal !== 'app' ? ESPERA_REENVIO : 0,
   );
 
+  // CP-PRO-24 (HU-T13 #86): si alguien cerró sesión sin red, su sesión se revoca antes de ingresar.
+  const cierre = useRef<Promise<boolean> | null>(null);
+  useEffect(() => {
+    cierre.current = completarCierrePendiente();
+  }, []);
+
   useEffect(() => {
     if (espera <= 0) return;
     const t = setTimeout(() => {
@@ -113,6 +120,7 @@ export function FormularioIngreso({ inicial }: { inicial?: Paso } = {}) {
   }
 
   async function enviarLogin(empresaId?: string | null) {
+    await cierre.current;
     setCargando(true);
     const r = await llamarApi<RespuestaLogin>('/auth/login', {
       cuerpo: {
