@@ -158,6 +158,7 @@ describe('Vercel Queues: cada tema tiene su consumidor (#141, T-36 #266, RN-USR-
       'evaluacion-cierre',
       'certificados-pdf',
       'reportes-avance',
+      'emifast-lotes',
     ]);
     expect(temas('r300')).toEqual([
       'auditoria-depuracion',
@@ -165,6 +166,7 @@ describe('Vercel Queues: cada tema tiene su consumidor (#141, T-36 #266, RN-USR-
       'certificados-vencimientos',
       // HU-A08 (#81): evaluación diaria y eventos de las automatizaciones.
       'automatizaciones',
+      'emifast-sincronizacion',
     ]);
   });
 

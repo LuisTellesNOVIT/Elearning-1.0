@@ -30,6 +30,8 @@ import { TEMA_IMPORTACION } from '../src/usuarios/importaciones.service.js';
 import { TEMA_ENVIO } from '../src/notificaciones/notificaciones.service.js';
 import { ENTREGAS_REPORTES, TEMA_REPORTES } from '../src/reportes/exportaciones-reporte.service.js';
 import { TEMA_MATRICULA_RUTAS } from '../src/rutas/matricula-rutas.service.js';
+import { TEMA_LOTES_EMIFAST } from '../src/integraciones/emifast/lotes-emifast.service.js';
+import { TEMA_SINCRONIZACION_EMIFAST } from '../src/integraciones/emifast/sincronizacion-emifast.service.js';
 import { configuracionDePrueba } from './utilidades.js';
 
 // #141 (hallazgo A2 de la revisión de la etapa 0): en Vercel, un tema sin consumidor hacía que el
@@ -73,6 +75,8 @@ describe('Vercel Queues: todo tema registrado tiene ruta de entrega (#141)', () 
         TEMA_REPORTES,
         TEMA_MATRICULA_RUTAS,
         TEMA_AUTOMATIZACIONES,
+        TEMA_LOTES_EMIFAST,
+        TEMA_SINCRONIZACION_EMIFAST,
       ].sort(),
     );
     // Sin consumidores huérfanos: cada consumidor declarado tiene un procesador en la API.
