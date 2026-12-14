@@ -67,7 +67,7 @@ Característica: Notificaciones
 
   @CP-NOT-08 @media
   Escenario: Sin correo ni WhatsApp, solo la notificación en la app
-    Dado un trabajador pre_matriculado sin correo y sin WhatsApp aceptado, con un certificado que pasa a por vencer
+    Dado un trabajador activo sin correo y sin WhatsApp aceptado, con un certificado que pasa a por vencer
     Cuando Corre el job diario y llegan las 07:00
     Entonces No se crea ningún envío de correo ni de WhatsApp
     Y El trabajador ve el aviso en la campana al ingresar

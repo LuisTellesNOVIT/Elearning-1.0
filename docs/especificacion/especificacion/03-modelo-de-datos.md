@@ -860,7 +860,7 @@ Texto de cada mensaje por canal. Las de WhatsApp deben estar aprobadas por Meta.
 | `canal` | enum canal_envio |  | N |  |
 | `asunto` | VARCHAR(150) |  | S | Solo correo. |
 | `cuerpo` | TEXT |  | N | Variables {{nombre}}, {{curso}}… |
-| `meta_template` | VARCHAR(80) |  | S | Nombre aprobado en Meta. |
+| `meta_template` | VARCHAR(80) |  | S | Nombre aprobado en Meta. Lo registra NOVIT al desplegar o desde la base; la consola solo lo muestra y, mientras no esté aprobado, el aviso sale por correo (P-105; P-130, #239). |
 | `activa` | BOOLEAN |  | N |  |
 
 #### `notificacion` — Notificación en la app
@@ -1129,7 +1129,7 @@ Configuración de cada servicio externo (una fila por tipo y alcance): único (t
 | --- | --- | --- | --- | --- |
 | `tipo` | enum integracion_tipo | UQ | N | correo · whatsapp · emifast · token_2fa. UQ (tipo, aseguradora_id) NULLS NOT DISTINCT (decisión #133). |
 | `aseguradora_id` | UUID | FK | S | Emifast se configura por aseguradora. Nulo = fila de plataforma (correo, WhatsApp y token de seguridad); entra en el único con tipo (decisión #133). |
-| `activa` | BOOLEAN |  | N |  |
+| `activa` | BOOLEAN |  | N | Estado inicial al desplegar: correo y token de seguridad nacen activos y conectados; WhatsApp y Emifast, desactivados (RN-INT-01, P-130 #239). |
 | `config` | JSONB |  | N | Parámetros no secretos (remitente, número, URL, vigencia del código…). token_2fa: vigencia (3 a 10 min) y dígitos (6 a 8), que lee el 2FA del login (RN-INT-07, P-106 #204). Emifast: webhook_url de retorno (RN-INT-13, P-121 #220). |
 | `secretos_cifrados` | BYTEA |  | N | Claves y tokens cifrados (RN-INT-02). |
 | `estado` | enum integracion_estado |  | N | conectada · requiere_revision · desactivada. |

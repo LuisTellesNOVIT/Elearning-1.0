@@ -155,8 +155,8 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-CER-16',
   'CP-CER-17',
   // HU-S04 · Integraciones de la plataforma (#75). CP-NOT-04, 05 y 06 se activaron con T-30 (#245,
-  // #95 B7): el job diario de certificados genera sus avisos. CP-NOT-08 se prueba sin la
-  // contradicción de su «Dado» (#95 M4; P-131 #248). Pendientes, cubiertos
+  // #95 B7): el job diario de certificados genera sus avisos. CP-NOT-08 usa un trabajador
+  // activo, como dice su «Dado» desde P-131 (#248; #95 M4). Pendientes, cubiertos
   // por las pruebas de integración de la API (integraciones y notificaciones.integracion.test.ts):
   // CP-NOT-01, 02 y 03, CP-NOT-09, CP-INT-05 y CP-INT-10, porque necesitan fijar el reloj de las
   // notificaciones (de noche los avisos esperan a las 07:00), un proveedor que falle o mensajes que

@@ -1,10 +1,9 @@
 /**
  * Pasos de notificaciones.feature: CP-NOT-08 (#95 M4) y CP-NOT-04, 05 y 06 (#95 B7).
  *
- * CP-NOT-08 se prueba sin la contradicción de su «Dado»: un trabajador pre_matriculado no puede
- * tener certificados (no ingresa ni rinde) ni «ingresar» a ver la campana. Se prueba con un
- * trabajador activo que ingresa con DNI y PIN, sin correo y sin WhatsApp aceptado; la corrección del
- * texto del caso se consultó a NOVIT en P-131 (#248).
+ * CP-NOT-08 usa un trabajador activo que ingresa con DNI y PIN, sin correo y sin WhatsApp aceptado:
+ * un pre-matriculado no ingresa ni puede tener un certificado (RN-ACT-01). NOVIT aprobó el texto del
+ * «Dado» en P-131 (#248).
  *
  * El job diario de las 00:05 corre a mano (`tarea-certificados`, datos-certificados.ts) con un
  * momento pasado: el aviso que espera a las 07:00 (RN-NOT-02) ya puede salir, así que «llegan las
@@ -61,7 +60,7 @@ function soloApp(mundo: Mundo): SoloApp {
 
 Dado(
   exacto(
-    'un trabajador pre_matriculado sin correo y sin WhatsApp aceptado, con un certificado que pasa a por vencer',
+    'un trabajador activo sin correo y sin WhatsApp aceptado, con un certificado que pasa a por vencer',
   ),
   async ({ mundo }) => {
     const a = await crearAndina();

@@ -975,7 +975,9 @@ Entonces('No muestra «vs mes anterior»', async ({ page }) => {
 });
 
 Entonces(
-  'Trae cumplimiento por área, ranking de las 4 sedes, los 5 cursos críticos y los 10 trabajadores con menor cumplimiento',
+  exacto(
+    'Trae cumplimiento por área, ranking de las 4 sedes, los cursos críticos (hasta 5, los obligatorios con menor cumplimiento) y los 10 trabajadores con menor cumplimiento',
+  ),
   async ({ page, mundo }) => {
     const r = exigir(avance(mundo).reporte, 'el reporte');
     const filas = (seccion: string) =>
@@ -985,9 +987,9 @@ Entonces(
         .locator('tbody tr');
     await expect(filas('2. Cumplimiento por área')).not.toHaveCount(0);
     await expect(filas('3. Ranking de sedes')).toHaveCount(4);
-    // «Los 5 cursos críticos» son los 5 obligatorios con menor cumplimiento (RN-REP-04): con menos
+    // Los cursos críticos son hasta 5, los obligatorios con menor cumplimiento (RN-REP-04): con menos
     // de 5 obligatorios asignados, son todos. La semilla tiene 3, así que el reporte trae 3 (#95 B8;
-    // la redacción del caso se consultó a NOVIT en P-131, #248).
+    // texto del caso aprobado en P-131, #248).
     const obligatorios = await obligatoriosAsignados(exigir(avance(mundo).empresa, 'la empresa'));
     expect(r.cursos_criticos).toHaveLength(Math.min(5, obligatorios.size));
     for (const c of r.cursos_criticos) expect(obligatorios.has(c.curso_id)).toBe(true);
