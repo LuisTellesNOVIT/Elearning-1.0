@@ -195,7 +195,7 @@
        "tipo": "enum empresa_estado",
        "llave": "IX",
        "nulo": "N",
-       "notas": "activa · suspendida · baja."
+       "notas": "activa · suspendida · baja. Máquina en 08-maquinas-de-estado.md: activa ⇄ suspendida con POST /empresas/{id}/suspender, solo el superadmin; baja no se alcanza desde la consola (P-136, #257)."
       },
       {
        "campo": "logo_url",
@@ -2554,21 +2554,21 @@
        "tipo": "UUID",
        "llave": "FK",
        "nulo": "S",
-       "notas": ""
+       "notas": "Obligatorio en el tipo sede; si falta, 422 (RN-COM-09, P-132, #253)."
       },
       {
        "campo": "curso_id",
        "tipo": "UUID",
        "llave": "FK",
        "nulo": "S",
-       "notas": ""
+       "notas": "Obligatorio en el tipo curso: un curso publicado, general o propio; si falta, 422 (RN-COM-09, P-132, #253)."
       },
       {
        "campo": "abierta",
        "tipo": "BOOLEAN",
        "llave": "",
        "nulo": "N",
-       "notas": "true = incluye a todos los usuarios activos de la empresa. Las de tipo sede y curso agregan y quitan solas a sus integrantes; las cerradas de tipo tema tienen miembros asignados por el admin (RN-COM-09, decisión #44)."
+       "notas": "true = incluye a todos los usuarios activos de la empresa. Las de tipo sede y curso agregan y quitan solas a sus integrantes; las cerradas de tipo tema tienen miembros asignados por el admin (RN-COM-09, decisión #44). Solo vale para el tipo tema; en sede y curso se ignora. Miembros: solo usuarios activo o bloqueado; en sede, todos los activos con esa sede_id, de cualquier rol; en curso, quienes tienen una matrícula de ese curso que no está cerrado. El admin_empresa no es miembro, pero administra y publica en todas las de su empresa (RN-COM-09, P-132, #253)."
       },
       {
        "campo": "estado",
@@ -2652,7 +2652,7 @@
        "tipo": "TEXT",
        "llave": "",
        "nulo": "S",
-       "notas": ""
+       "notas": "Clave que devuelve POST /comunidades/{id}/imagenes: JPG o PNG de hasta 5 MB, en el almacenamiento privado, con URL firmada de 15 minutos (RN-COM-01, P-132, #253)."
       },
       {
        "campo": "curso_id",
@@ -2680,7 +2680,7 @@
        "tipo": "TIMESTAMPTZ",
        "llave": "",
        "nulo": "S",
-       "notas": ""
+       "notas": "Futura al publicar; después de esa fecha «Asistiré» no se marca ni se retira (RN-COM-05, P-132, #253)."
       },
       {
        "campo": "evento_lugar",
@@ -2694,7 +2694,7 @@
        "tipo": "INTEGER",
        "llave": "",
        "nulo": "S",
-       "notas": ""
+       "notas": "Nulo = sin límite (RN-COM-05, P-132, #253)."
       },
       {
        "campo": "requiere_confirmacion",
@@ -2722,7 +2722,7 @@
        "tipo": "enum publicacion_estado",
        "llave": "",
        "nulo": "N",
-       "notas": "publicada · oculta · eliminada."
+       "notas": "publicada · oculta · eliminada. oculta: 3 reportes abiertos o un reporte «Revisado»; eliminada: DELETE /publicaciones/{id} (RN-COM-07, RN-COM-09, P-132, #253)."
       }
      ]
     },
@@ -2758,6 +2758,13 @@
        "llave": "",
        "nulo": "N",
        "notas": ""
+      },
+      {
+       "campo": "estado",
+       "tipo": "enum publicacion_estado",
+       "llave": "",
+       "nulo": "N",
+       "notas": "publicada · oculta · eliminada. Mismo enum de la publicación: RN-COM-07 se aplica igual a publicaciones y comentarios; el autor ve «Oculto por moderación» (P-132, #253)."
       }
      ]
     },
@@ -2862,7 +2869,7 @@
     {
      "nombre": "reporte_contenido",
      "titulo": "Reporte de contenido",
-     "descripcion": "Denuncia de una publicación o comentario.",
+     "descripcion": "Denuncia de una publicación o comentario. Un reporte por persona y contenido: únicos parciales (usuario_id, publicacion_id) y (usuario_id, comentario_id); repetirlo responde 409. Quién resolvió y cuándo queda en registro_auditoria, sin columnas nuevas (P-132, #253).",
      "columnas": [
       {
        "campo": "publicacion_id",
@@ -2897,7 +2904,7 @@
        "tipo": "enum reporte_estado",
        "llave": "",
        "nulo": "N",
-       "notas": "abierto · revisado · descartado."
+       "notas": "abierto · revisado · descartado. revisado confirma el reporte y el contenido queda oculto; descartado lo vuelve a mostrar (RN-COM-07, P-132, #253)."
       }
      ]
     }
@@ -2910,7 +2917,7 @@
     {
      "nombre": "insignia",
      "titulo": "Insignia",
-     "descripcion": "Logro desbloqueable.",
+     "descripcion": "Logro desbloqueable. Semilla de 9 insignias con su regla en JSON; el ícono se elige en la web por clave (RN-LOG-06, P-133, #254).",
      "columnas": [
       {
        "campo": "clave",
@@ -2973,7 +2980,7 @@
     {
      "nombre": "registro_puntos",
      "titulo": "Movimiento de puntos",
-     "descripcion": "Libro mayor de puntos (solo inserción).",
+     "descripcion": "Libro mayor de puntos (solo inserción). Únicos parciales: (usuario_id, motivo, referencia_id) cuando referencia_id no es nulo, y (usuario_id, semana) cuando motivo = racha; así un reintento no duplica puntos (P-133, #254).",
      "columnas": [
       {
        "campo": "usuario_id",
@@ -2987,7 +2994,7 @@
        "tipo": "SMALLINT",
        "llave": "",
        "nulo": "N",
-       "notas": "Positivo."
+       "notas": "Positivo. +50 lección, +200 curso aprobado, +15 comunidad y +100 racha (RN-LOG-01 a RN-LOG-04, P-133, #254)."
       },
       {
        "campo": "motivo",
@@ -3001,7 +3008,14 @@
        "tipo": "UUID",
        "llave": "",
        "nulo": "S",
-       "notas": ""
+       "notas": "progreso_leccion.id (leccion), matricula.id (curso_aprobado), publicación o comentario (comunidad); nulo en racha (P-133, #254)."
+      },
+      {
+       "campo": "semana",
+       "tipo": "DATE",
+       "llave": "",
+       "nulo": "S",
+       "notas": "Lunes de la semana, solo para racha (RN-LOG-04, P-133, #254)."
       }
      ]
     }
@@ -3421,6 +3435,20 @@
        "notas": "Empresa creada al convertir."
       },
       {
+       "campo": "empresa_existente_id",
+       "tipo": "UUID",
+       "llave": "FK",
+       "nulo": "S",
+       "notas": "→ empresa. Se llena al recibir el lead si el RUC ya es de una empresa de la plataforma; la bandeja muestra «Ya es cliente» con enlace a la empresa (RN-LEA-02, P-137, #258)."
+      },
+      {
+       "campo": "motivo_descarte",
+       "tipo": "VARCHAR(300)",
+       "llave": "",
+       "nulo": "S",
+       "notas": "Obligatorio al descartar; también queda como nota (RN-LEA-03, P-137, #258)."
+      },
+      {
        "campo": "utm",
        "tipo": "JSONB",
        "llave": "",
@@ -3432,7 +3460,7 @@
     {
      "nombre": "lead_nota",
      "titulo": "Seguimiento",
-     "descripcion": "Nota o cambio de estado del lead.",
+     "descripcion": "Nota o cambio de estado del lead. Cada cambio de estado y de asesor crea una nota automática; las notas del asesor tienen de 1 a 1,000 caracteres y no se editan ni se borran (P-137, #258).",
      "columnas": [
       {
        "campo": "lead_id",
@@ -5209,14 +5237,18 @@
   },
   "publicacion_estado": {
    "usos": [
-    "publicacion.estado"
+    "publicacion.estado",
+    "comentario.estado"
    ],
    "valores": [
     "publicada",
     "oculta",
     "eliminada"
    ],
-   "significados": {}
+   "significados": {
+    "oculta": "3 reportes abiertos (RN-COM-07) o un reporte marcado «Revisado»; el autor ve «Oculto por moderación» (P-132, #253).",
+    "eliminada": "La eliminó su autor, el admin_empresa o un moderador (DELETE /publicaciones/{id}); el comentario usa eliminado_en (P-132, #253)."
+   }
   },
   "motivo_reporte": {
    "usos": [
@@ -5533,10 +5565,10 @@
     },
     {
      "codigo": "RN-ORG-03",
-     "regla": "Una empresa suspendida no permite iniciar sesión a sus usuarios (salvo superadmin) ni enviar mensajes; conserva sus datos. Si la clave coincide también en una cuenta de una empresa activa, la persona entra a esa cuenta sin que se mencione la suspendida, y el selector de empresa (RN-SEG-01) lista solo las activas; el 403 se responde solo cuando la clave coincide únicamente en cuentas de empresas suspendidas. Una clave errada en una cuenta de empresa suspendida responde el 401 genérico de RN-SEG-01 y suma el intento de RN-SEG-03. La cuenta de una empresa dada de baja (empresa.estado = baja) responde el 401 genérico, como si no existiera. Mientras la empresa está suspendida, los tokens de acceso y los refresh de sus usuarios dejan de valer (401) y vuelven a valer si se reactiva antes de que venzan (RN-SEG-09). El ingreso con Microsoft o Google responde el 403 de RN-SEG-10, porque la conexión SSO de la empresa no se ofrece mientras está suspendida. Cuando existan las notificaciones, sus jobs excluyen a las empresas suspendidas (decisión #146). Los envíos en cola de una empresa suspendida pasan a cancelado con el error «La empresa está suspendida.», no se reintentan al reactivarla y tampoco se crea la notificación en la app (P-126, #227). Sus reportes programados no se ejecutan: la corrida queda en ejecucion_reporte con estado fallida y el error «Empresa suspendida» (P-102, #200). El job de certificados corre también para ella, sin avisos (P-103, #201). Emifast no la reactiva: responde 200, acepta el lote de trabajadores y no envía correos mientras siga suspendida (P-122, #221).",
-     "mensaje": "Login responde «Tu empresa no tiene acceso activo. Contacta a tu administrador.» → SIN_PERMISO (decisión #146).",
+     "regla": "Una empresa suspendida no permite iniciar sesión a sus usuarios (salvo superadmin) ni enviar mensajes; conserva sus datos. Si la clave coincide también en una cuenta de una empresa activa, la persona entra a esa cuenta sin que se mencione la suspendida, y el selector de empresa (RN-SEG-01) lista solo las activas; el 403 se responde solo cuando la clave coincide únicamente en cuentas de empresas suspendidas. Una clave errada en una cuenta de empresa suspendida responde el 401 genérico de RN-SEG-01 y suma el intento de RN-SEG-03. La cuenta de una empresa dada de baja (empresa.estado = baja) responde el 401 genérico, como si no existiera. Mientras la empresa está suspendida, los tokens de acceso y los refresh de sus usuarios dejan de valer (401) y vuelven a valer si se reactiva antes de que venzan (RN-SEG-09). El ingreso con Microsoft o Google responde el 403 de RN-SEG-10, porque la conexión SSO de la empresa no se ofrece mientras está suspendida. Cuando existan las notificaciones, sus jobs excluyen a las empresas suspendidas (decisión #146). Los envíos en cola de una empresa suspendida pasan a cancelado con el error «La empresa está suspendida.», no se reintentan al reactivarla y tampoco se crea la notificación en la app (P-126, #227). Sus reportes programados no se ejecutan: la corrida queda en ejecucion_reporte con estado fallida y el error «Empresa suspendida» (P-102, #200). El job de certificados corre también para ella, sin avisos (P-103, #201). Emifast no la reactiva: responde 200, acepta el lote de trabajadores y no envía correos mientras siga suspendida (P-122, #221). Suspender y reactivar (P-136, #257): POST /empresas/{id}/suspender con { \"accion\": \"suspender\" | \"reactivar\", \"motivo\" }; el motivo es obligatorio al suspender (5 a 300 caracteres). La pantalla pide confirmar: «Sus usuarios no podrán ingresar y no se les enviarán mensajes. Sus datos se conservan.» Queda en registro_auditoria con el motivo. No se avisa a la empresa, porque una empresa suspendida no recibe mensajes. Máquina empresa.estado (08-maquinas-de-estado.md): activa → suspendida y suspendida → activa; cualquier otra transición, por ejemplo suspender una ya suspendida, responde 409 TRANSICION_INVALIDA. baja no se alcanza desde la consola en esta versión.",
+     "mensaje": "Login responde «Tu empresa no tiene acceso activo. Contacta a tu administrador.» → SIN_PERMISO (decisión #146). Suspender sin motivo o con un motivo fuera de 5 a 300 caracteres → 422 VALIDACION; transición no permitida → 409 TRANSICION_INVALIDA (P-136, #257).",
      "capa": "API",
-     "http": "403"
+     "http": "403 / 409 / 422"
     },
     {
      "codigo": "RN-ORG-04",
@@ -5568,10 +5600,10 @@
     },
     {
      "codigo": "RN-ORG-08",
-     "regla": "El alta manual de una empresa (formulario y POST /empresas) pide los datos de su admin inicial, que queda «invitado» y recibe el enlace de activación por correo (RN-USR-05), igual que en Emifast y en leads (decisión #101).",
+     "regla": "El alta manual de una empresa (formulario y POST /empresas) pide los datos de su admin inicial, que queda «invitado» y recibe el enlace de activación por correo (RN-USR-05), igual que en Emifast y en leads (decisión #101). Datos del alta manual (P-136, #257): RUC (RN-ORG-01), razón social, rubro y, para el admin inicial, tipo y número de documento, nombres, apellido paterno, apellido materno opcional, correo y celular opcional. Valida RN-USR-01 a RN-USR-04 y RN-ACT-05 (CORREO_LIMITE). La aseguradora es la del admin_aseguradora; para el superadmin, la única que hay (FeSeguros), sin selector mientras haya una sola. Nace activa, origen = manual, con los parámetros por defecto (nota mínima 14.0, vigencia 12 meses, alerta 30 días). El admin queda invitado (RN-USR-05). Lo usa también «Convertir» de leads (RN-LEA-04, P-137 #258).",
      "mensaje": "",
      "capa": "API",
-     "http": "422"
+     "http": "422 / 409"
     }
    ]
   },
@@ -5671,7 +5703,7 @@
     },
     {
      "codigo": "RN-SEG-04",
-     "regla": "2FA obligatorio para superadmin (app autenticadora), admin_aseguradora, admin_empresa y supervisor (correo o WhatsApp; en la etapa 0 solo por correo y WhatsApp desde la etapa 2, decisión #3). El superadmin registra la app autenticadora con un QR en su primer ingreso y recibe 10 códigos de recuperación de un solo uso (usuario.totp_secreto y usuario.codigos_recuperacion, decisión #7). El trabajador autoactivado nombrado supervisor o admin_empresa recibe el código por correo (decisión #110). También se pide a quien ingresa con SSO Microsoft o Google, con la opción de recordar el dispositivo 30 días (RN-SEG-07) (decisión #99). Opcional para trabajador, solo en dispositivo nuevo, si la empresa lo activa; mientras empresa e integracion no tengan un campo para activarlo, el trabajador no tiene 2FA (decisión #130).",
+     "regla": "2FA obligatorio para superadmin (app autenticadora), admin_aseguradora, admin_empresa y supervisor (correo o WhatsApp; en la etapa 0 solo por correo y WhatsApp desde la etapa 2, decisión #3). El superadmin registra la app autenticadora con un QR en su primer ingreso y recibe 10 códigos de recuperación de un solo uso (usuario.totp_secreto y usuario.codigos_recuperacion, decisión #7). El trabajador autoactivado nombrado supervisor o admin_empresa recibe el código por correo (decisión #110). También se pide a quien ingresa con SSO Microsoft o Google, con la opción de recordar el dispositivo 30 días (RN-SEG-07) (decisión #99). Opcional para trabajador, solo en dispositivo nuevo, si la empresa lo activa; mientras empresa e integracion no tengan un campo para activarlo, el trabajador no tiene 2FA (decisión #130). Aclaración (P-135, #256): el código 2FA sigue saliendo por correo para todos los roles con 2FA por código, y el superadmin sigue con la app autenticadora. No se agrega preferencia de canal en esta versión.",
      "mensaje": "Configuración en integración token_2fa.",
      "capa": "API",
      "http": ""
@@ -5775,15 +5807,15 @@
     },
     {
      "codigo": "RN-CUR-04",
-     "regla": "Un curso publicado con matrículas activas no puede eliminarse; solo archivarse. Archivar impide nuevas matrículas y mantiene las existentes. DELETE /cursos/{id} hace borrado lógico y se permite en borrador y en cualquier curso sin matrículas activas (no_iniciado, en_curso, completado o desaprobado). Un curso archivado se puede publicar de nuevo con POST /cursos/{id}/publicar; no vuelve a borrador (decisión #157). El detalle de un curso archivado lo ven quienes tienen una matrícula de ese curso que no está cerrada y quien lo gestiona; para los demás responde 404 (decisión #168).",
-     "mensaje": "Mensajes: «El curso tiene matrículas activas. Archívalo en lugar de eliminarlo.» (409 CONFLICTO, decisión #157) / «Este curso está archivado y no admite matrículas nuevas.» (409 CONFLICTO, autoinscripción, decisión #168) / «Publica el curso antes de matricular.» (409 CONFLICTO, POST /matriculas con el curso en borrador; con el curso archivado, el mensaje anterior; en los dos casos no se crea nada, P-129, #235).",
+     "regla": "Un curso publicado con matrículas activas no puede eliminarse; solo archivarse. Archivar impide nuevas matrículas y mantiene las existentes. DELETE /cursos/{id} hace borrado lógico y se permite en borrador y en cualquier curso sin matrículas activas (no_iniciado, en_curso, completado o desaprobado). Un curso archivado se puede publicar de nuevo con POST /cursos/{id}/publicar; no vuelve a borrador (decisión #157). El detalle de un curso archivado lo ven quienes tienen una matrícula de ese curso que no está cerrada y quien lo gestiona; para los demás responde 404 (decisión #168). El curso base de una aseguradora (aseguradora.curso_base_id) no se archiva ni se elimina (P-139, #260).",
+     "mensaje": "Mensajes: «El curso tiene matrículas activas. Archívalo en lugar de eliminarlo.» (409 CONFLICTO, decisión #157) / «Este curso está archivado y no admite matrículas nuevas.» (409 CONFLICTO, autoinscripción, decisión #168) / «Publica el curso antes de matricular.» (409 CONFLICTO, POST /matriculas con el curso en borrador; con el curso archivado, el mensaje anterior; en los dos casos no se crea nada, P-129, #235). «Es el curso base de FeSeguros. Elige otro curso base antes de archivarlo.» (409 CONFLICTO, al archivar o eliminar el curso base, P-139 #260).",
      "capa": "API",
      "http": "409"
     },
     {
      "codigo": "RN-CUR-05",
-     "regla": "Editar el contenido de un curso publicado crea una nueva versión. Las matrículas no_iniciado y en_curso pasan a la versión nueva y conservan el avance en las lecciones cuyo hash_contenido no cambió; las lecciones nuevas o cambiadas quedan pendientes y avance_pct se recalcula. Las matrículas completado, aprobado y desaprobado no se modifican: no baja su avance ni se reabre la evaluación, y toman la versión nueva al recertificarse. matricula.version_curso registra la versión de cada una (decisión #23). Cada operación que cambia el contenido de un curso publicado (crear, editar o eliminar una lección, también al eliminar un módulo con sus lecciones, o cambiar su contenido principal) incrementa curso.version en esa misma operación y recalcula las matrículas no_iniciado y en_curso; cambiar el título, la descripción, la portada o los materiales de apoyo (leccion_material) no crea versión, y no hay un borrador de cambios aparte (decisión #158). La configuración de la evaluación final tampoco crea versión (decisión #176). En un curso publicado no se elimina una lección con avance de una matrícula terminada (completado, aprobado, desaprobado, vencido o cerrado) o con notas personales; el avance de las matrículas abiertas en esa lección se borra y la versión sube (decisión #171).",
-     "mensaje": "Aviso del editor antes de guardar: «Este curso está publicado. Guardar crea la versión N+1 y los trabajadores en curso deberán ver de nuevo las lecciones que cambien.» (decisión #158) / «La lección tiene avance o notas de trabajadores que ya terminaron el curso: edítala en lugar de eliminarla.» (409, decisión #171).",
+     "regla": "Editar el contenido de un curso publicado crea una nueva versión. Las matrículas no_iniciado y en_curso pasan a la versión nueva y conservan el avance en las lecciones cuyo hash_contenido no cambió; las lecciones nuevas o cambiadas quedan pendientes y avance_pct se recalcula. Las matrículas completado, aprobado y desaprobado no se modifican: no baja su avance ni se reabre la evaluación, y toman la versión nueva al recertificarse. matricula.version_curso registra la versión de cada una (decisión #23). Cada operación que cambia el contenido de un curso publicado (crear, editar o eliminar una lección, también al eliminar un módulo con sus lecciones, o cambiar su contenido principal) incrementa curso.version en esa misma operación y recalcula las matrículas no_iniciado y en_curso; cambiar el título, la descripción, la portada o los materiales de apoyo (leccion_material) no crea versión, y no hay un borrador de cambios aparte (decisión #158). La configuración de la evaluación final tampoco crea versión (decisión #176). En un curso publicado no se elimina una lección con avance de una matrícula terminada (completado, aprobado, desaprobado, vencido o cerrado) o con notas personales; el avance de las matrículas abiertas en esa lección se borra y la versión sube (decisión #171). Un curso del catálogo general afecta a todas las empresas: al guardar cambios en su banco o su evaluación, la consola lo advierte (P-139, #260).",
+     "mensaje": "Aviso del editor antes de guardar: «Este curso está publicado. Guardar crea la versión N+1 y los trabajadores en curso deberán ver de nuevo las lecciones que cambien.» (decisión #158) / «La lección tiene avance o notas de trabajadores que ya terminaron el curso: edítala en lugar de eliminarla.» (409, decisión #171). Consola, al guardar el banco o la evaluación de un curso general: «Este cambio aplica a todas las empresas. Quien ya está cursando conserva su versión.» (RN-CUR-05, P-139 #260).",
      "capa": "API",
      "http": "409"
     },
@@ -5927,7 +5959,7 @@
     },
     {
      "codigo": "RN-PRO-10",
-     "regla": "Autoinscripción: el trabajador se inscribe solo, sin aprobación, en cursos publicados y visibles para su empresa (catálogo general + propios) que no le sean obligatorios, con POST /me/matriculas (origen autoinscripcion). Se aplican RN-PRO-01, RN-RUT-03 y los prerrequisitos de RN-RUT-04 (decisión #20). Un curso es obligatorio para un trabajador cuando curso.obligatorio = true y su matrícula de ese curso la asignó la empresa (origen ruta, admin, emifast o recertificacion); la autoinscripción solo se ofrece en cursos con curso.obligatorio = false (decisión #154). Un curso en borrador, eliminado o de otra empresa responde 404 NO_ENCONTRADO (decisión #168). Un curso bloqueado por un prerrequisito responde el mismo 409 de RN-RUT-04 (P-109, #208).",
+     "regla": "Autoinscripción: el trabajador se inscribe solo, sin aprobación, en cursos publicados y visibles para su empresa (catálogo general + propios) que no le sean obligatorios, con POST /me/matriculas (origen autoinscripcion). Se aplican RN-PRO-01, RN-RUT-03 y los prerrequisitos de RN-RUT-04 (decisión #20). Un curso es obligatorio para un trabajador cuando curso.obligatorio = true y su matrícula de ese curso la asignó la empresa (origen ruta, admin, emifast o recertificacion); la autoinscripción solo se ofrece en cursos con curso.obligatorio = false (decisión #154). Un curso en borrador, eliminado o de otra empresa responde 404 NO_ENCONTRADO (decisión #168). Un curso bloqueado por un prerrequisito responde el mismo 409 de RN-RUT-04 (P-109, #208). Un curso general publicado lo ven todas las empresas; no se construye «Compartir un curso» del prototipo (P-139, #260).",
      "mensaje": "Mensaje: «Este curso es obligatorio: lo asigna tu empresa.» (409 CONFLICTO, decisión #168).",
      "capa": "API",
      "http": "409 / 404"
@@ -6258,21 +6290,21 @@
    "reglas": [
     {
      "codigo": "RN-COM-01",
-     "regla": "Publicación: texto 1–2,000 caracteres; imagen opcional JPG/PNG ≤ 5 MB.",
-     "mensaje": "",
+     "regla": "Publicación: texto 1–2,000 caracteres; imagen opcional JPG/PNG ≤ 5 MB. La imagen se sube antes con POST /comunidades/{id}/imagenes (TR SU AE, solo miembros de una comunidad activa), que recibe el archivo y devuelve la imagen_key para POST /comunidades/{id}/publicaciones. Se valida el tipo real del archivo (JPG o PNG, no la extensión) y el tamaño (hasta 5 MB); esta regla manda sobre el 413 de la API. La imagen se guarda en el almacenamiento privado y se entrega con URL firmada de 15 minutos (P-132, #253).",
+     "mensaje": "Imagen fuera de tipo o tamaño → 422 VALIDACION «La imagen debe ser JPG o PNG de hasta 5 MB.» (P-132, #253)",
      "capa": "API",
      "http": "422"
     },
     {
      "codigo": "RN-COM-02",
-     "regla": "Solo admin y moderadores pueden publicar anuncios y eventos. Cualquier miembro puede publicar preguntas, encuestas y prácticas.",
+     "regla": "Solo admin y moderadores pueden publicar anuncios y eventos. Cualquier miembro puede publicar preguntas, encuestas y prácticas. El supervisor publica anuncios y eventos solo en las comunidades de tipo sede de su sede (RN-COM-09) (P-132, #253).",
      "mensaje": "",
      "capa": "API",
      "http": "403"
     },
     {
      "codigo": "RN-COM-03",
-     "regla": "Una pregunta se marca resuelta al elegir mejor respuesta; solo el autor de la pregunta o un moderador puede elegirla.",
+     "regla": "Una pregunta se marca resuelta al elegir mejor respuesta; solo el autor de la pregunta o un moderador puede elegirla. El autor recibe un aviso solo en la campana, sin correo ni WhatsApp, cuando responden su pregunta o la marcan resuelta (P-132, #253).",
      "mensaje": "",
      "capa": "API",
      "http": "403"
@@ -6286,24 +6318,24 @@
     },
     {
      "codigo": "RN-COM-05",
-     "regla": "Evento: fecha futura obligatoria; «Asistiré» se bloquea al llegar a los cupos.",
-     "mensaje": "Mensaje: «No quedan cupos.»",
+     "regla": "Evento: fecha futura obligatoria; «Asistiré» se bloquea al llegar a los cupos. evento_cupos nulo = sin límite. «Asistiré» se puede retirar con DELETE /publicaciones/{id}/asistencia hasta la fecha del evento. Después de esa fecha, marcar o retirar responde 409 CONFLICTO «El evento ya pasó.» (P-132, #253).",
+     "mensaje": "Mensaje: «No quedan cupos.» / «El evento ya pasó.» (409 CONFLICTO) / Fecha pasada al publicar: «La fecha del evento debe ser futura.» (422 VALIDACION) (P-132, #253)",
      "capa": "API",
-     "http": "409"
+     "http": "409 / 422"
     },
     {
      "codigo": "RN-COM-06",
-     "regla": "Anuncio con confirmación: cada miembro marca «Leído»; el admin ve % de lectura.",
+     "regla": "Anuncio con confirmación: cada miembro marca «Leído»; el admin ve % de lectura. % de lectura (P-132, #253): lecturas ÷ miembros actuales de la comunidad sin contar al autor, redondeado a entero. Lo ven el admin_empresa, el autor y los moderadores, en el detalle del anuncio. «Leído» repetido no duplica (CP-COM-07). Cuando se publica un anuncio con confirmación, los miembros reciben un aviso solo en la campana, sin correo ni WhatsApp.",
      "mensaje": "",
      "capa": "API",
      "http": ""
     },
     {
      "codigo": "RN-COM-07",
-     "regla": "Un contenido con 3 reportes abiertos se oculta automáticamente hasta que lo revise un moderador: el supervisor en su sede, el admin_empresa en su empresa o el trabajador nombrado moderador en las comunidades que modera (miembro_comunidad.rol = moderador) (decisión #113). Si se descartan los reportes de una publicación oculta, vuelve a mostrarse (decisión #44). Nadie resuelve los reportes de su propio contenido (decisión #113).",
-     "mensaje": "Reportes de su propio contenido → SIN_PERMISO (decisión #113)",
+     "regla": "Un contenido con 3 reportes abiertos se oculta automáticamente hasta que lo revise un moderador: el supervisor en su sede, el admin_empresa en su empresa o el trabajador nombrado moderador en las comunidades que modera (miembro_comunidad.rol = moderador) (decisión #113). Si se descartan los reportes de una publicación oculta, vuelve a mostrarse (decisión #44). Nadie resuelve los reportes de su propio contenido (decisión #113). Se aplica igual a publicaciones y comentarios: comentario.estado usa el enum publicacion_estado (publicada · oculta · eliminada) (P-132, #253). Reportes (P-132, #253): un reporte por persona y contenido (únicos parciales por usuario_id y publicacion_id, y por usuario_id y comentario_id); repetirlo responde 409 CONFLICTO «Ya reportaste este contenido.». No se reporta el propio contenido: 403 SIN_PERMISO. «Revisado» confirma el reporte: el contenido queda oculto para todos menos su autor, que ve «Oculto por moderación». «Descartado» lo vuelve a mostrar (decisión #44). Quién resolvió y cuándo queda en registro_auditoria, sin columnas nuevas.",
+     "mensaje": "Reportes de su propio contenido → SIN_PERMISO (decisión #113) / Reporte repetido → CONFLICTO «Ya reportaste este contenido.» / Reportar el propio contenido → SIN_PERMISO (P-132, #253)",
      "capa": "API+JOB",
-     "http": "403"
+     "http": "403 / 409"
     },
     {
      "codigo": "RN-COM-08",
@@ -6314,17 +6346,79 @@
     },
     {
      "codigo": "RN-COM-09",
-     "regla": "Administración de comunidades: el admin_empresa crea, edita y archiva comunidades, asigna miembros y nombra moderadores. Membresía: una comunidad abierta incluye a todos los usuarios activos de la empresa; las de tipo sede y curso agregan y quitan solas a los trabajadores de esa sede o con matrícula en ese curso; las cerradas de tipo tema tienen miembros asignados por el admin. El supervisor modera (comunidad.moderar) solo en el alcance de su sede (decisiones #44 y #58), y el trabajador nombrado moderador, solo en las comunidades que modera (decisión #113). Archivar: DELETE /comunidades/{id} pasa la comunidad a archivada (comunidad.estado, archivada_en) y PATCH con estado = activa la reactiva; solo el admin_empresa. Una comunidad archivada desaparece de GET /comunidades para trabajadores y supervisores (el admin la ve con el filtro estado); su contenido se conserva, queda solo de lectura para el admin y publicar, comentar, votar, marcar «Asistiré» o «Leído» o reportar en ella responde 409. Las de tipo sede y curso no sincronizan sus miembros mientras estén archivadas, y los puntos ya ganados se mantienen (decisión #112).",
-     "mensaje": "Comunidad archivada → CONFLICTO «Esta comunidad está archivada.» (decisión #112)",
+     "regla": "Administración de comunidades: el admin_empresa crea, edita y archiva comunidades, asigna miembros y nombra moderadores. Membresía: una comunidad abierta incluye a todos los usuarios activos de la empresa; las de tipo sede y curso agregan y quitan solas a los trabajadores de esa sede o con matrícula en ese curso; las cerradas de tipo tema tienen miembros asignados por el admin. El supervisor modera (comunidad.moderar) solo en el alcance de su sede (decisiones #44 y #58), y el trabajador nombrado moderador, solo en las comunidades que modera (decisión #113). Archivar: DELETE /comunidades/{id} pasa la comunidad a archivada (comunidad.estado, archivada_en) y PATCH con estado = activa la reactiva; solo el admin_empresa. Una comunidad archivada desaparece de GET /comunidades para trabajadores y supervisores (el admin la ve con el filtro estado); su contenido se conserva, queda solo de lectura para el admin y publicar, comentar, votar, marcar «Asistiré» o «Leído» o reportar en ella responde 409. Las de tipo sede y curso no sincronizan sus miembros mientras estén archivadas, y los puntos ya ganados se mantienen (decisión #112). Supervisor (P-132, #253): modera solo las comunidades de tipo sede de su sede: revisa reportes, publica anuncios y eventos y elige la mejor respuesta. En las de tema y de curso es un miembro más, salvo que el admin lo nombre moderador. Membresía (P-132, #253): solo usuarios activo o bloqueado; los pre_matriculado, invitado e inactivo no son miembros. Sede: todos los usuarios activos con esa sede_id, de cualquier rol (incluido el supervisor). Curso: quienes tienen una matrícula de ese curso que no está cerrado. abierta solo vale para el tipo tema; en sede y curso se ignora. El tipo sede exige sede_id y el tipo curso exige curso_id (curso publicado, general o propio); si no, 422. El admin_empresa no es miembro, pero ve y administra todas las comunidades de su empresa, y publica en ellas. Eliminar (P-132, #253): DELETE /publicaciones/{id} y DELETE /comentarios/{id} (TR SU AE): el autor elimina lo suyo; el admin_empresa y los moderadores, lo de su alcance. Pone estado = eliminada (en la publicación) y eliminado_en; no hay edición. Los puntos ya ganados se mantienen (el libro de puntos es solo de inserción). Otro usuario recibe 403 SIN_PERMISO.",
+     "mensaje": "Comunidad archivada → CONFLICTO «Esta comunidad está archivada.» (decisión #112) / Tipo sede sin sede_id o tipo curso sin curso_id → 422 VALIDACION / Eliminar contenido ajeno fuera de su alcance → SIN_PERMISO (P-132, #253)",
      "capa": "API",
-     "http": "403 / 409"
+     "http": "403 / 409 / 422"
     },
     {
      "codigo": "RN-COM-10",
-     "regla": "El ranking de colaboradores suma los puntos de motivo comunidad de los últimos 30 días (decisión #44).",
+     "regla": "El ranking de colaboradores suma los puntos de motivo comunidad de los últimos 30 días (decisión #44). Por empresa: los 10 usuarios activos con más puntos de motivo comunidad en los últimos 30 días, con nombre, sede y puntos. Se ve en la pantalla Comunidades con GET /comunidades/ranking (TR SU AE). Empate: primero quien llegó antes a ese puntaje (P-132, #253).",
      "mensaje": "",
      "capa": "API",
      "http": ""
+    }
+   ]
+  },
+  {
+   "modulo": "LOG",
+   "titulo": "Logros",
+   "reglas": [
+    {
+     "codigo": "RN-LOG-01",
+     "regla": "Lección: +50 la primera vez que una lección pasa a completada en una matrícula de la persona (referencia_id = progreso_leccion.id). La vista previa de SU, AE y SA no suma. Una matrícula de recertificación vuelve a sumar sus lecciones (P-133, #254).",
+     "mensaje": "",
+     "capa": "API",
+     "http": ""
+    },
+    {
+     "codigo": "RN-LOG-02",
+     "regla": "Curso aprobado: +200 cuando una matrícula pasa a aprobado (referencia_id = matricula.id), también en la recertificación. Revocar el certificado o anular un intento no descuenta puntos (P-133, #254).",
+     "mensaje": "",
+     "capa": "API",
+     "http": ""
+    },
+    {
+     "codigo": "RN-LOG-03",
+     "regla": "Comunidad: +15 por cada publicación o comentario propio, hasta 5 por día en hora de Lima (75 puntos). Reacciones, votos, «Asistiré» y «Leído» no suman. Eliminar u ocultar el contenido no descuenta (referencia_id = publicación o comentario) (P-133, #254).",
+     "mensaje": "",
+     "capa": "API",
+     "http": ""
+    },
+    {
+     "codigo": "RN-LOG-04",
+     "regla": "Racha: una semana es activa si tiene al menos una lección completada (lunes a domingo, hora de Lima). La racha es el número de semanas activas seguidas que termina en la semana en curso o en la anterior. El lunes a las 00:15 un job otorga +100 a quien cerró una semana activa que lleva su racha a 2 o más semanas. La primera semana activa no paga (P-133, #254).",
+     "mensaje": "Único (usuario_id, semana) en registro_puntos cuando motivo = racha: un reintento no duplica puntos.",
+     "capa": "JOB",
+     "http": ""
+    },
+    {
+     "codigo": "RN-LOG-05",
+     "regla": "Nivel por puntos acumulados: N1 «Aprendiz» 0, N2 «Observador» 300, N3 «Practicante» 700, N4 «Prevencionista» 1,200, N5 «Líder en prevención» 1,600 y N6 «Referente SST» 2,500. Se muestran los puntos que faltan para el siguiente nivel (P-133, #254).",
+     "mensaje": "",
+     "capa": "API",
+     "http": ""
+    },
+    {
+     "codigo": "RN-LOG-06",
+     "regla": "Insignias: se otorgan una sola vez (UQ usuario_id, insignia_id) y no se quitan. Catálogo de 9: «Primer certificado» (1 certificado emitido), «Racha de 6 semanas», «Maratonista» (10 cursos distintos aprobados), «A la primera» (aprueba una evaluación final en el primer intento), «Puntaje perfecto» (20/20 en una evaluación final), «Mentor» (comenta en 25 preguntas distintas de otras personas), «Ruta completa» (aprueba todos los cursos de una ruta asignada), «Colaborador destacado» (entra al top 10 del ranking de RN-COM-10) y «Al día» (todos sus cursos obligatorios con certificado vigente). Reemplazan a «Cero incidentes», «Top 10 de planta» y «Prevencionista experto». El ícono se elige en la web por insignia.clave (P-133, #254).",
+     "mensaje": "",
+     "capa": "API+JOB",
+     "http": ""
+    },
+    {
+     "codigo": "RN-LOG-07",
+     "regla": "Al desplegar la etapa 4, un proceso único otorga sin avisos los puntos de RN-LOG-01 y RN-LOG-02 y las insignias de lo ya hecho. Las rachas y los puntos de comunidad empiezan desde el despliegue (P-133, #254).",
+     "mensaje": "Correrlo otra vez no cambia nada (únicos de registro_puntos e insignia_usuario).",
+     "capa": "JOB",
+     "http": ""
+    },
+    {
+     "codigo": "RN-LOG-08",
+     "regla": "Solo la propia persona ve sus puntos, nivel, racha e insignias (GET /me/logros, rol TR). Los demás solo ven el ranking de comunidad (RN-COM-10). Al obtener una insignia o subir de nivel recibe un aviso en la campana, sin correo ni WhatsApp (P-133, #254).",
+     "mensaje": "Sin el rol trabajador → 403 SIN_PERMISO; un usuario_id en la petición se ignora (CP-LOG-07).",
+     "capa": "API",
+     "http": "403"
     }
    ]
   },
@@ -6362,7 +6456,7 @@
     },
     {
      "codigo": "RN-NOT-05",
-     "regla": "El consentimiento de WhatsApp se registra con fecha y con quién lo registró (usuario.whatsapp_registrado_por). El admin puede declararlo en el alta («El trabajador aceptó recibir WhatsApp») o en la columna «Acepta WhatsApp» del Excel; el trabajador lo confirma o lo retira desde su perfil o respondiendo «BAJA» (decisión #12). HU-S04 agrega PATCH /me/preferencias, la respuesta «BAJA» por el webhook de WhatsApp (RN-INT-06) y, en el portal del trabajador, la pantalla mínima «Perfil» › «Notificaciones» con el interruptor «Acepto recibir mensajes por WhatsApp» y el celular sin editar; el resto del perfil llega con HU-T12 (P-106, #204). La pantalla «Perfil › Notificaciones» va en el portal del trabajador; el supervisor y el admin de empresa usan GET/PATCH /me/preferencias hasta que su portal tenga perfil (P-130, #239).",
+     "regla": "El consentimiento de WhatsApp se registra con fecha y con quién lo registró (usuario.whatsapp_registrado_por). El admin puede declararlo en el alta («El trabajador aceptó recibir WhatsApp») o en la columna «Acepta WhatsApp» del Excel; el trabajador lo confirma o lo retira desde su perfil o respondiendo «BAJA» (decisión #12). HU-S04 agrega PATCH /me/preferencias, la respuesta «BAJA» por el webhook de WhatsApp (RN-INT-06) y, en el portal del trabajador, la pantalla mínima «Perfil» › «Notificaciones» con el interruptor «Acepto recibir mensajes por WhatsApp» y el celular sin editar; el resto del perfil llega con HU-T12 (P-106, #204). La pantalla «Perfil › Notificaciones» va en el portal del trabajador; el supervisor y el admin de empresa usan GET/PATCH /me/preferencias hasta que su portal tenga perfil (P-130, #239). Con HU-T12 (P-135, #256): «Mi perfil» también va en el portal del admin (SU y AE) y en la consola (AA y SA), con Mis datos y Contraseña; «Notificaciones» va en los portales de las personas que pueden recibir WhatsApp. GET · PATCH /me/preferencias agrega el rol AA, para que pueda aceptar el aviso de leads por WhatsApp; el superadmin no recibe WhatsApp. Si la persona cambia su celular con PATCH /me, acepta_whatsapp vuelve a false y debe aceptarlo de nuevo, porque el consentimiento era para el número anterior.",
      "mensaje": "",
      "capa": "API",
      "http": ""
@@ -6416,38 +6510,38 @@
    "reglas": [
     {
      "codigo": "RN-LEA-01",
-     "regla": "Formulario público: empresa, contacto, correo, celular, rango de trabajadores y aceptación de privacidad obligatorios. Protegido con captcha y límite de 5 envíos por IP por hora. No se construye el portal público: se entrega POST /public/leads y un formulario para insertar en el sitio de FeSeguros, con la casilla de privacidad obligatoria (decisión #46; proveedor de captcha pendiente de NOVIT, sugerido Cloudflare Turnstile).",
-     "mensaje": "Mensaje: «Acepta la política de privacidad para continuar.»",
+     "regla": "Formulario público: empresa, contacto, correo, celular, rango de trabajadores y aceptación de privacidad obligatorios. Protegido con captcha y límite de 5 envíos por IP por hora. No se construye el portal público: se entrega POST /public/leads y un formulario para insertar en el sitio de FeSeguros, con la casilla de privacidad obligatoria (decisión #46; proveedor de captcha pendiente de NOVIT, sugerido Cloudflare Turnstile). Formulario (P-137, #258): una página pública de la web, /formulario-leads, con la marca de FeSeguros, para insertar con un iframe. Solo se permite insertarla desde los dominios de la aseguradora (frame-ancestors). Campos de esta regla, más cargo, RUC y mensaje opcionales y los utm de la URL. Al enviar: «¡Gracias! Un asesor de FeSeguros te contactará pronto.». El captcha va detrás de una interfaz: en local y en CI se usa uno de prueba; en Vercel, el proveedor que elija NOVIT.",
+     "mensaje": "Mensaje: «Acepta la política de privacidad para continuar.» / Captcha inválido → 422 y no se crea el lead (CP-LEA-08) / Sexto envío de la misma IP en la hora: «Ya enviaste varias solicitudes. Inténtalo en una hora.» (429 LIMITE, con Retry-After) (P-137, #258)",
      "capa": "API",
      "http": "422 / 429"
     },
     {
      "codigo": "RN-LEA-02",
-     "regla": "Si se ingresa RUC se valida (RN-ORG-01); si ya es empresa cliente, el lead se marca y se avisa al asesor.",
+     "regla": "Si se ingresa RUC se valida (RN-ORG-01); si ya es empresa cliente, el lead se marca y se avisa al asesor. La marca es lead.empresa_existente_id (FK → empresa), que se llena al recibir el lead si el RUC ya es de una empresa de la plataforma. La bandeja muestra «Ya es cliente» con enlace a la empresa, y el aviso de lead nuevo lo dice (P-137, #258).",
      "mensaje": "",
      "capa": "API",
      "http": ""
     },
     {
      "codigo": "RN-LEA-03",
-     "regla": "Transiciones: nuevo → en_seguimiento → convertido | descartado. Descartar exige motivo.",
-     "mensaje": "",
+     "regla": "Transiciones: nuevo → en_seguimiento → convertido | descartado. Descartar exige motivo. El motivo del descarte se guarda en lead.motivo_descarte (hasta 300 caracteres) y también queda como nota (P-137, #258).",
+     "mensaje": "Sin motivo: «Indica el motivo del descarte.» (422 VALIDACION) y el lead no cambia (P-137, #258) / Transición no listada → 409 TRANSICION_INVALIDA",
      "capa": "API",
-     "http": "409"
+     "http": "409 / 422"
     },
     {
      "codigo": "RN-LEA-04",
-     "regla": "Convertir crea la empresa (origen = lead) y su admin inicial con los datos del lead.",
-     "mensaje": "",
+     "regla": "Convertir crea la empresa (origen = lead) y su admin inicial con los datos del lead. Convertir (P-137, #258): POST /leads/{id}/convertir, solo desde en_seguimiento, abre el mismo formulario del alta manual (RN-ORG-08, P-136 #257), lleno con los datos del lead: razón social, RUC si vino, correo y celular. El asesor completa el rubro, el RUC si faltaba y, del admin, el tipo y número de documento y los nombres y apellidos (el nombre del contacto se muestra como ayuda). Aplica las mismas validaciones. En una sola transacción: empresa con origen = lead y la aseguradora del lead, admin invitado (RN-ORG-08), lead.empresa_id, lead.estado = convertido y una nota «Convertido en empresa».",
+     "mensaje": "RUC que ya es cliente: «Ya existe una empresa con ese RUC.» (409 CONFLICTO) y el lead sigue en seguimiento (P-137, #258)",
      "capa": "API",
-     "http": ""
+     "http": "422 / 409"
     },
     {
      "codigo": "RN-LEA-05",
-     "regla": "El aviso de lead nuevo llega por correo y WhatsApp a todos los admin_aseguradora de la aseguradora. Quien lo pasa a en_seguimiento queda como asesor (lead.asesor_id) y se puede reasignar con PATCH /leads/{id} (decisión #46). El botón WhatsApp abre wa.me con el celular del lead.",
-     "mensaje": "",
-     "capa": "JOB",
-     "http": ""
+     "regla": "El aviso de lead nuevo llega por correo y WhatsApp a todos los admin_aseguradora de la aseguradora. Quien lo pasa a en_seguimiento queda como asesor (lead.asesor_id) y se puede reasignar con PATCH /leads/{id} (decisión #46). El botón WhatsApp abre wa.me con el celular del lead. Notas y asesor (P-137, #258): cada cambio de estado y de asesor crea una nota automática («Pasó a en seguimiento», «Asesor: Carlos …»). Las notas del asesor tienen de 1 a 1,000 caracteres y no se editan ni se borran. Solo se reasigna a un admin_aseguradora activo de la misma aseguradora. El superadmin puede reasignar, pero no queda como asesor. El detalle con sus notas se lee con GET /leads/{id}. El admin_aseguradora acepta el WhatsApp de este aviso en Mi perfil › Notificaciones (/me/preferencias, P-135 #256).",
+     "mensaje": "Reasignar a quien no es admin_aseguradora activo de la misma aseguradora → 422 y el asesor no cambia (CP-LEA-11, P-137, #258)",
+     "capa": "API+JOB",
+     "http": "422"
     }
    ]
   },
@@ -6499,7 +6593,7 @@
     },
     {
      "codigo": "RN-ACT-07",
-     "regla": "PIN: 6 dígitos; no todos iguales; no secuencias (123456, 654321); no puede contener 4 dígitos seguidos del DNI; se guarda con argon2id. Login con DNI + PIN; 5 fallos bloquean 15 minutos (RN-SEG-03). «Olvidé mi PIN» envía un código al correo verificado y permite crear uno nuevo. «Olvidé mi PIN» (P-123, #222): POST /auth/pin/recuperar con tipo y número de documento responde siempre 202, en tiempo constante, exista o no la cuenta; el código de 6 dígitos sale solo por correo, con las reglas de RN-ACT-06. POST /auth/pin/restablecer valida el PIN nuevo con esta regla, desbloquea la cuenta si estaba bloqueada por RN-SEG-03 y cierra las demás sesiones (como RN-SEG-14). Nunca por WhatsApp.",
+     "regla": "PIN: 6 dígitos; no todos iguales; no secuencias (123456, 654321); no puede contener 4 dígitos seguidos del DNI; se guarda con argon2id. Login con DNI + PIN; 5 fallos bloquean 15 minutos (RN-SEG-03). «Olvidé mi PIN» envía un código al correo verificado y permite crear uno nuevo. «Olvidé mi PIN» (P-123, #222): POST /auth/pin/recuperar con tipo y número de documento responde siempre 202, en tiempo constante, exista o no la cuenta; el código de 6 dígitos sale solo por correo, con las reglas de RN-ACT-06. POST /auth/pin/restablecer valida el PIN nuevo con esta regla, desbloquea la cuenta si estaba bloqueada por RN-SEG-03 y cierra las demás sesiones (como RN-SEG-14). Nunca por WhatsApp. Cambiar el PIN desde el perfil (P-135, #256): POST /me/pin (TR) con el PIN actual y el nuevo. Valida esta regla y cierra las demás sesiones, como POST /me/password. Un PIN actual errado responde 422 en pin_actual, sin sumar intentos de RN-SEG-03. «Cambiar contraseña» aparece solo en las cuentas con contraseña, y «Cambiar PIN», solo en las cuentas con PIN.",
      "mensaje": "Mensaje: «Ese PIN es muy fácil de adivinar. Elige otro.» / «Si tus datos son correctos, te enviamos un código a tu correo. Revisa también Spam.» (202) / «Ya pediste 3 códigos. Espera una hora.» (429 LIMITE) (P-123, #222)",
      "capa": "API",
      "http": "422 / 429"
@@ -6694,7 +6788,7 @@
     },
     {
      "codigo": "RN-INT-16",
-     "regla": "Leads → cotización SCTR en Emifast: desactivado por defecto; al activarse, cada lead nuevo crea la cotización.",
+     "regla": "Leads → cotización SCTR en Emifast: desactivado por defecto; al activarse, cada lead nuevo crea la cotización. Detalle (P-138, #259): la cotización va detrás de una interfaz (CotizacionEmifast), como decidió #33. En local, en CI y mientras NOVIT no entregue la documentación, se usa una implementación «sin conexión» que no llama a nadie. Con el flujo activado, cada lead nuevo con RUC válido que no es cliente se encola; la implementación sin conexión lo deja en la actividad de la integración Emifast con «Cotización pendiente: la API de Emifast aún no está conectada.». Los leads sin RUC o que ya son clientes no se envían, y la actividad lo dice. Con el flujo desactivado no se encola nada. Datos que se enviarán: RUC, razón social, rango de trabajadores, contacto, correo y celular. Cuando llegue la API, la implementación real reintentará 3 veces (como RN-NOT-03) y registrará el error en la actividad; esto se define con la documentación. Sin campos nuevos en lead: el envío queda en la actividad de la integración y en registro_auditoria.",
      "mensaje": "",
      "capa": "JOB",
      "http": ""
@@ -6793,16 +6887,23 @@
     {
      "metodo": "PATCH",
      "ruta": "/me",
-     "descripcion": "Edita los datos del propio perfil (decisión #8). Cambiar el correo limpia usuario.correo_invalido_en (RN-NOT-03, P-104 #202).",
+     "descripcion": "Edita los datos del propio perfil (decisión #8). Cambiar el correo limpia usuario.correo_invalido_en (RN-NOT-03, P-104 #202). Campos (P-135, #256): «Perfil › Mis datos» muestra nombres, apellidos, documento, empresa, sede, área y puesto sin editar: los cambia el admin. PATCH /me edita solo el correo y el celular; otro campo responde 422 y no cambia nada (CP-USR-18). Correo: se confirma con un código de 6 dígitos que se envía al correo nuevo (vence en 10 minutos, 3 intentos, como RN-ACT-06); aplica RN-USR-03 (único por empresa, 409 CONFLICTO) y RN-ACT-05 (409 CORREO_LIMITE); al confirmarlo se limpia correo_invalido_en y se avisa al correo anterior. Celular: formato de RN-USR-04; si cambia, acepta_whatsapp vuelve a false y la persona debe aceptarlo de nuevo, porque el consentimiento era para el número anterior. Cada cambio queda auditado. Foto, perfil público y LinkedIn quedan fuera de alcance; el selector de idioma sigue oculto (decisión #47).",
      "roles": "TR SU AE AA SA",
-     "reglas": ""
+     "reglas": "RN-USR-03, RN-USR-04, RN-ACT-05, RN-ACT-06, RN-NOT-03, RN-NOT-05"
     },
     {
      "metodo": "POST",
      "ruta": "/me/password",
-     "descripcion": "Cambia la propia contraseña; obligatorio en el primer ingreso (debe_cambiar_password). Revoca los dispositivos recordados (decisión #8). Revoca también las demás sesiones de la cuenta. Una contraseña actual errada responde 422 VALIDACION en password_actual: «La contraseña actual no es correcta.», sin sumar intentos de RN-SEG-03. Mientras debe_cambiar_password sea true, toda ruta protegida salvo GET /me, POST /me/password y POST /auth/logout responde 403 SIN_PERMISO «Debes cambiar tu contraseña para continuar.» (decisión #130).",
+     "descripcion": "Cambia la propia contraseña; obligatorio en el primer ingreso (debe_cambiar_password). Revoca los dispositivos recordados (decisión #8). Revoca también las demás sesiones de la cuenta. Una contraseña actual errada responde 422 VALIDACION en password_actual: «La contraseña actual no es correcta.», sin sumar intentos de RN-SEG-03. Mientras debe_cambiar_password sea true, toda ruta protegida salvo GET /me, POST /me/password y POST /auth/logout responde 403 SIN_PERMISO «Debes cambiar tu contraseña para continuar.» (decisión #130). «Cambiar contraseña» aparece solo en las cuentas con contraseña; «Mi perfil» con Mis datos y Contraseña está también en el portal del admin (SU y AE) y en la consola (AA y SA) (P-135, #256).",
      "roles": "TR SU AE AA SA",
      "reglas": "RN-SEG-02, RN-SEG-07"
+    },
+    {
+     "metodo": "POST",
+     "ruta": "/me/pin",
+     "descripcion": "Cambia el propio PIN con el PIN actual y el nuevo. Valida RN-ACT-07 y cierra las demás sesiones, como POST /me/password. Un PIN actual errado responde 422 VALIDACION en pin_actual, sin sumar intentos de RN-SEG-03. «Cambiar PIN» aparece solo en las cuentas con PIN (P-135, #256).",
+     "roles": "TR",
+     "reglas": "RN-ACT-07, RN-SEG-03"
     }
    ]
   },
@@ -6819,23 +6920,23 @@
     {
      "metodo": "GET",
      "ruta": "/empresas",
-     "descripcion": "Lista empresas del alcance; filtros estado, rubro, origen.",
+     "descripcion": "Lista empresas del alcance (AA sus empresas, SA todas); filtros estado, rubro, origen y búsqueda por razón social o RUC (sin mayúsculas ni tildes). Orden por razón social; paginación de 50, hasta 100. Indicadores del alcance: clientes activos (empresa.estado = activa), usuarios activos totales (P-127: no dados de baja), usuarios que ingresaron en los últimos 30 días (ultimo_acceso), en número y en % de los activos (el indicador de «uso»), y cumplimiento consolidado (RN-REP-04). Columnas: razón social y RUC, origen, estado, usuarios activos, % que ingresó en 30 días, % de cumplimiento y fecha de alta. Sin planes, pagos, almacenamiento ni «Entrar como soporte» (decisión #45) (P-136, #257).",
      "roles": "AA SA",
-     "reglas": "RN-ORG-02"
+     "reglas": "RN-ORG-02, RN-REP-04"
     },
     {
      "metodo": "POST",
      "ruta": "/empresas",
-     "descripcion": "Crea empresa (manual) con los datos de su admin inicial, que queda invitado y recibe el enlace por correo (decisión #101).",
+     "descripcion": "Crea empresa (manual) con los datos de su admin inicial, que queda invitado y recibe el enlace por correo (decisión #101). Cuerpo (P-136, #257): RUC (RN-ORG-01), razón social, rubro y, para el admin inicial, tipo y número de documento, nombres, apellido paterno, apellido materno opcional, correo y celular opcional. Valida RN-USR-01 a RN-USR-04 y RN-ACT-05 (CORREO_LIMITE). La aseguradora es la del admin_aseguradora; para el superadmin, la única que hay (FeSeguros), sin selector mientras haya una sola. Nace activa, origen = manual, con los parámetros por defecto (nota mínima 14.0, vigencia 12 meses, alerta 30 días). El admin queda invitado (RN-ORG-08, RN-USR-05). Lo usa también «Convertir» de leads (P-137, #258).",
      "roles": "AA SA",
-     "reglas": "RN-ORG-01, RN-ORG-08"
+     "reglas": "RN-ORG-01, RN-ORG-08, RN-USR-01..05, RN-ACT-05"
     },
     {
      "metodo": "GET",
      "ruta": "/empresas/{id}",
-     "descripcion": "Detalle con indicadores de cumplimiento.",
+     "descripcion": "Detalle con indicadores de cumplimiento. Trae los mismos indicadores de la consola, el admin o los admins de la empresa con correo y celular, la póliza SCTR vigente si tiene, y enlaces a Tablero, Reportes y Activación de esa empresa (con empresa_id, P-99 #197). Una empresa fuera del alcance responde 404 NO_ENCONTRADO (P-136, #257).",
      "roles": "AE AA SA",
-     "reglas": ""
+     "reglas": "RN-REP-04, RN-ORG-02"
     },
     {
      "metodo": "PATCH",
@@ -6847,7 +6948,7 @@
     {
      "metodo": "POST",
      "ruta": "/empresas/{id}/suspender",
-     "descripcion": "Suspende o reactiva.",
+     "descripcion": "Suspende o reactiva. Cuerpo { \"accion\": \"suspender\" | \"reactivar\", \"motivo\" }; el motivo es obligatorio al suspender (5 a 300 caracteres), si no 422 VALIDACION. Transiciones de empresa.estado (08): activa → suspendida y suspendida → activa; cualquier otra, por ejemplo suspender una ya suspendida, responde 409 TRANSICION_INVALIDA. Queda en registro_auditoria con el motivo y no se avisa a la empresa (RN-ORG-03). La pantalla pide confirmar: «Sus usuarios no podrán ingresar y no se les enviarán mensajes. Sus datos se conservan.» (P-136, #257).",
      "roles": "SA",
      "reglas": "RN-ORG-03"
     },
@@ -6962,7 +7063,7 @@
     {
      "metodo": "DELETE",
      "ruta": "/cursos/{id}",
-     "descripcion": "Borrado lógico. Se permite en borrador y en cualquier curso sin matrículas activas (no_iniciado, en_curso, completado o desaprobado); con matrículas activas responde 409 CONFLICTO «El curso tiene matrículas activas. Archívalo en lugar de eliminarlo.». El curso conserva su código (decisiones #157 y #171).",
+     "descripcion": "Borrado lógico. Se permite en borrador y en cualquier curso sin matrículas activas (no_iniciado, en_curso, completado o desaprobado); con matrículas activas responde 409 CONFLICTO «El curso tiene matrículas activas. Archívalo en lugar de eliminarlo.». El curso conserva su código (decisiones #157 y #171). El curso base de una aseguradora (aseguradora.curso_base_id) responde 409 CONFLICTO «Es el curso base de FeSeguros. Elige otro curso base antes de archivarlo.» (P-139, #260).",
      "roles": "AE SA",
      "reglas": "RN-CUR-04, RN-CUR-08"
     },
@@ -6976,7 +7077,7 @@
     {
      "metodo": "POST",
      "ruta": "/cursos/{id}/archivar",
-     "descripcion": "Archiva un curso publicado; en otro estado responde 409 TRANSICION_INVALIDA (decisión #157).",
+     "descripcion": "Archiva un curso publicado; en otro estado responde 409 TRANSICION_INVALIDA (decisión #157). El curso base de una aseguradora responde 409 CONFLICTO «Es el curso base de FeSeguros. Elige otro curso base antes de archivarlo.» (P-139, #260).",
      "roles": "AE SA",
      "reglas": "RN-CUR-04"
     },
@@ -7025,7 +7126,7 @@
     {
      "metodo": "GET",
      "ruta": "/gestion/cursos",
-     "descripcion": "Lista del editor con q y estado: el admin_empresa ve los cursos de su empresa en todo estado y los del catálogo general publicados o archivados, solo de lectura; el superadmin, todos. Columnas MATRICULADOS (matrículas del curso en la empresa del admin) y FINALIZACIÓN (porcentaje de esas matrículas en aprobado; «—» sin matrículas) (decisión #171).",
+     "descripcion": "Lista del editor con q y estado: el admin_empresa ve los cursos de su empresa en todo estado y los del catálogo general publicados o archivados, solo de lectura; el superadmin, todos. Columnas MATRICULADOS (matrículas del curso en la empresa del admin) y FINALIZACIÓN (porcentaje de esas matrículas en aprobado; «—» sin matrículas) (decisión #171). Filtro catalogo=general (solo SA): solo los cursos generales, en todo estado, para «Catálogo global» de la consola, con código, título, estado, versión, empresas con matrículas, matriculados y % aprobado. Al abrir un curso, la consola usa las mismas pantallas del editor, del banco (con la importación desde Excel) y de la evaluación del portal del admin. No se construye «Compartir un curso»: un curso general publicado lo ven todas las empresas (P-139, #260).",
      "roles": "AE SA",
      "reglas": "RN-SEG-08"
     },
@@ -7115,6 +7216,20 @@
      "descripcion": "Inicio del trabajador, solo lectura y solo lo propio: pendientes (sus matrículas obligatorias en cualquier estado salvo aprobado y cerrado, con avance y estado visible, por fecha_limite ascendente, sin fecha al final, y luego por título) y continuar (la matrícula en_curso con la actividad más reciente en progreso_leccion, o su iniciado_en si no tiene avance, con la lección de esa fila y actividad_en; null si no tiene matrículas en curso). Sin el rol trabajador responde 403 SIN_PERMISO (decisiones #154, #155 y #180).",
      "roles": "TR",
      "reglas": "RN-PRO-03, RN-CER-07, RN-SEG-08"
+    },
+    {
+     "metodo": "GET",
+     "ruta": "/me/logros",
+     "descripcion": "Logros propios: puntos totales, nivel y puntos para el siguiente, racha en semanas, las 9 insignias con obtenida o no y su fecha, y los últimos 20 movimientos. Solo la propia persona; un usuario_id en la petición se ignora. Sin el rol trabajador responde 403 SIN_PERMISO (P-133, #254).",
+     "roles": "TR",
+     "reglas": "RN-LOG-01..08"
+    },
+    {
+     "metodo": "GET",
+     "ruta": "/me/rendimiento",
+     "descripcion": "«Mi rendimiento», solo con datos propios del año en curso (hora de Lima): avance general (lecciones completadas ÷ lecciones de sus matrículas que no están cerrado, en %); promedio de notas (promedio de la nota final, RN-EVA-08, de sus matrículas con nota del año, con un decimal); horas del año (suma de duracion_min de las lecciones que completó en el año, en horas con un decimal); certificados vigentes y por vencer, como en Mis certificados; evolución de sus notas (las últimas 5 notas finales por fecha, con la línea de su nota mínima); notas por curso (curso, estado de Mis cursos, nota final, intentos usados y fecha) y horas por mes de los últimos 6 meses. Sin competencias ni radar, comparaciones con la planta, top 10 %, «#3 en tu planta», puntualidad ni variaciones mensuales; insignias y nivel van en Logros (P-134, #255).",
+     "roles": "TR",
+     "reglas": "RN-EVA-08, RN-CER-04, RN-SEG-08"
     },
     {
      "metodo": "POST",
@@ -7438,14 +7553,21 @@
     {
      "metodo": "GET",
      "ruta": "/comunidades",
-     "descripcion": "Comunidades del usuario. Las archivadas no aparecen para TR y SU; el AE las ve con el filtro estado (decisión #112).",
+     "descripcion": "Comunidades del usuario. Las archivadas no aparecen para TR y SU; el AE las ve con el filtro estado (decisión #112). El admin_empresa no es miembro, pero ve y administra todas las comunidades de su empresa y publica en ellas. Membresía: solo usuarios activo o bloqueado (P-132, #253).",
      "roles": "TR SU AE",
      "reglas": "RN-COM-09"
     },
     {
+     "metodo": "GET",
+     "ruta": "/comunidades/ranking",
+     "descripcion": "Ranking de colaboradores por empresa: los 10 usuarios activos con más puntos de motivo comunidad en los últimos 30 días, con nombre, sede y puntos. Empate: primero quien llegó antes a ese puntaje. Se ve en la pantalla Comunidades (P-132, #253).",
+     "roles": "TR SU AE",
+     "reglas": "RN-COM-10, RN-SEG-08"
+    },
+    {
      "metodo": "POST · PATCH · DELETE",
      "ruta": "/comunidades",
-     "descripcion": "Crea, edita y archiva comunidades: tipo, sede o curso y abierta (decisión #44). DELETE /comunidades/{id} la archiva (estado = archivada, archivada_en) y PATCH con estado = activa la reactiva (decisión #112).",
+     "descripcion": "Crea, edita y archiva comunidades: tipo, sede o curso y abierta (decisión #44). DELETE /comunidades/{id} la archiva (estado = archivada, archivada_en) y PATCH con estado = activa la reactiva (decisión #112). El tipo sede exige sede_id y el tipo curso exige curso_id (curso publicado, general o propio); si no, 422. abierta solo vale para el tipo tema (P-132, #253).",
      "roles": "AE",
      "reglas": "RN-COM-09"
     },
@@ -7464,18 +7586,39 @@
      "reglas": "RN-COM-09"
     },
     {
+     "metodo": "POST",
+     "ruta": "/comunidades/{id}/imagenes",
+     "descripcion": "Sube la imagen de una publicación y devuelve la imagen_key para POST /comunidades/{id}/publicaciones. Solo miembros de una comunidad activa; quien no es miembro recibe 404 NO_ENCONTRADO. Valida el tipo real del archivo (JPG o PNG, no la extensión) y el tamaño (hasta 5 MB): fuera de eso responde 422 VALIDACION «La imagen debe ser JPG o PNG de hasta 5 MB.» (RN-COM-01 manda sobre el 413). Se guarda en el almacenamiento privado y se entrega con URL firmada de 15 minutos (P-132, #253).",
+     "roles": "TR SU AE",
+     "reglas": "RN-COM-01, RN-COM-09"
+    },
+    {
      "metodo": "GET · POST",
      "ruta": "/comunidades/{id}/publicaciones",
-     "descripcion": "Feed (filtros tipo, sin_responder) y crear.",
+     "descripcion": "Feed (filtros tipo, sin_responder) y crear. La imagen se sube antes con POST /comunidades/{id}/imagenes y aquí se envía su imagen_key. Evento: fecha futura (si no, 422 «La fecha del evento debe ser futura.»); evento_cupos nulo = sin límite. Un anuncio con confirmación avisa a los miembros en la campana (P-132, #253).",
      "roles": "TR SU AE",
      "reglas": "RN-COM-01, RN-COM-02, RN-COM-09"
     },
     {
+     "metodo": "DELETE",
+     "ruta": "/publicaciones/{id}",
+     "descripcion": "Elimina una publicación: el autor elimina lo suyo; el admin_empresa y los moderadores, lo de su alcance. Pone estado = eliminada y eliminado_en; no hay edición. Los puntos ya ganados se mantienen. Otro usuario recibe 403 SIN_PERMISO (P-132, #253).",
+     "roles": "TR SU AE",
+     "reglas": "RN-COM-09, RN-LOG-03"
+    },
+    {
      "metodo": "POST",
      "ruta": "/publicaciones/{id}/comentarios",
-     "descripcion": "Comentar o responder.",
+     "descripcion": "Comentar o responder. Avisa al autor de la pregunta en la campana (P-132, #253).",
      "roles": "TR SU AE",
      "reglas": "RN-COM-08, RN-COM-09"
+    },
+    {
+     "metodo": "DELETE",
+     "ruta": "/comentarios/{id}",
+     "descripcion": "Elimina un comentario, con las mismas reglas de DELETE /publicaciones/{id}: pone eliminado_en; los puntos ya ganados se mantienen. Otro usuario recibe 403 SIN_PERMISO (P-132, #253).",
+     "roles": "TR SU AE",
+     "reglas": "RN-COM-09, RN-LOG-03"
     },
     {
      "metodo": "POST · DELETE",
@@ -7487,28 +7630,35 @@
     {
      "metodo": "POST",
      "ruta": "/publicaciones/{id}/voto · /asistencia · /lectura",
-     "descripcion": "Votar, «Asistiré», «Leído».",
+     "descripcion": "Votar, «Asistiré», «Leído». Después de la fecha del evento, «Asistiré» responde 409 CONFLICTO «El evento ya pasó.». «Leído» repetido no duplica (P-132, #253).",
      "roles": "TR SU AE",
      "reglas": "RN-COM-04..06, RN-COM-09"
     },
     {
+     "metodo": "DELETE",
+     "ruta": "/publicaciones/{id}/asistencia",
+     "descripcion": "Retira el «Asistiré» hasta la fecha del evento; después responde 409 CONFLICTO «El evento ya pasó.» (P-132, #253).",
+     "roles": "TR SU AE",
+     "reglas": "RN-COM-05, RN-COM-09"
+    },
+    {
      "metodo": "POST",
      "ruta": "/publicaciones/{id}/mejor-respuesta",
-     "descripcion": "Marca resuelta.",
+     "descripcion": "Marca resuelta. Avisa al autor de la pregunta en la campana. El supervisor la elige solo en las comunidades de tipo sede de su sede (P-132, #253).",
      "roles": "TR SU AE",
      "reglas": "RN-COM-03"
     },
     {
      "metodo": "POST",
      "ruta": "/reportes-contenido",
-     "descripcion": "Reportar contenido.",
+     "descripcion": "Reportar contenido. Publicación o comentario. Un reporte por persona y contenido: repetirlo responde 409 CONFLICTO «Ya reportaste este contenido.»; reportar el propio contenido, 403 SIN_PERMISO (P-132, #253).",
      "roles": "TR SU AE",
      "reglas": "RN-COM-07, RN-COM-09"
     },
     {
      "metodo": "GET · PATCH",
      "ruta": "/reportes-contenido",
-     "descripcion": "Revisa los reportes: los marca revisado o descartado. Si se descartan los reportes de una publicación oculta, vuelve a mostrarse. El supervisor solo en su sede (decisión #44); el trabajador, solo en las comunidades que modera (miembro_comunidad.rol = moderador). Nadie resuelve los reportes de su propio contenido: 403 SIN_PERMISO (decisión #113).",
+     "descripcion": "Revisa los reportes: los marca revisado o descartado. Si se descartan los reportes de una publicación oculta, vuelve a mostrarse. El supervisor solo en su sede (decisión #44); el trabajador, solo en las comunidades que modera (miembro_comunidad.rol = moderador). Nadie resuelve los reportes de su propio contenido: 403 SIN_PERMISO (decisión #113). «Revisado» confirma el reporte: el contenido queda oculto para todos menos su autor, que ve «Oculto por moderación»; «Descartado» lo vuelve a mostrar. Vale igual para comentarios (comentario.estado). Quién resolvió y cuándo queda en registro_auditoria (P-132, #253).",
      "roles": "TR SU AE",
      "reglas": "RN-COM-07, RN-COM-09"
     }
@@ -7527,8 +7677,8 @@
     {
      "metodo": "PATCH",
      "ruta": "/me/preferencias",
-     "descripcion": "Consentimiento WhatsApp (queda quién lo registró, decisión #12). El idioma de la interfaz es solo español (decisión #47). Pantalla mínima «Perfil» › «Notificaciones» con el interruptor «Acepto recibir mensajes por WhatsApp» y el celular sin editar (P-106, #204). GET /me/preferencias devuelve el consentimiento y el celular. La pantalla va en el portal del trabajador; el supervisor y el admin de empresa usan GET/PATCH /me/preferencias hasta que su portal tenga perfil (P-130, #239).",
-     "roles": "TR SU AE",
+     "descripcion": "Consentimiento WhatsApp (queda quién lo registró, decisión #12). El idioma de la interfaz es solo español (decisión #47). Pantalla mínima «Perfil» › «Notificaciones» con el interruptor «Acepto recibir mensajes por WhatsApp» y el celular sin editar (P-106, #204). GET /me/preferencias devuelve el consentimiento y el celular. La pantalla va en el portal del trabajador; el supervisor y el admin de empresa usan GET/PATCH /me/preferencias hasta que su portal tenga perfil (P-130, #239). Con HU-T12 agrega el rol AA, para que el admin de aseguradora acepte el aviso de leads por WhatsApp; el superadmin no recibe WhatsApp. «Notificaciones» va en Mi perfil de los portales de TR, SU, AE y AA (P-135, #256).",
+     "roles": "TR SU AE AA",
      "reglas": "RN-NOT-05"
     },
     {
@@ -7794,42 +7944,49 @@
     {
      "metodo": "POST",
      "ruta": "/public/leads",
-     "descripcion": "Formulario para insertar en el sitio de FeSeguros (captcha y casilla de privacidad). No se construye el portal (decisión #46).",
+     "descripcion": "Formulario para insertar en el sitio de FeSeguros (captcha y casilla de privacidad). No se construye el portal (decisión #46). El formulario es la página pública /formulario-leads, con la marca de FeSeguros, para insertar con un iframe solo desde los dominios de la aseguradora (frame-ancestors). Campos de RN-LEA-01, más cargo, RUC y mensaje opcionales y los utm de la URL. Al enviar: «¡Gracias! Un asesor de FeSeguros te contactará pronto.». El sexto envío de la misma IP en la hora responde 429 LIMITE «Ya enviaste varias solicitudes. Inténtalo en una hora.». El captcha va detrás de una interfaz (en local y en CI, uno de prueba). Si el RUC ya es cliente se llena lead.empresa_existente_id. Con el flujo «Leads → cotización SCTR» activado, un lead con RUC válido que no es cliente se encola hacia CotizacionEmifast (RN-INT-16) (P-137 #258, P-138 #259).",
      "roles": "PUB",
-     "reglas": "RN-LEA-01, RN-LEA-02"
+     "reglas": "RN-LEA-01, RN-LEA-02, RN-INT-16"
     },
     {
      "metodo": "GET",
      "ruta": "/leads",
-     "descripcion": "Bandeja con KPIs y filtros.",
+     "descripcion": "Bandeja con KPIs y filtros. Indicadores del alcance, sin periodo: recibidos (todos), sin atender (nuevo), en seguimiento y convertidos. Filtros: estado, asesor, rango de trabajadores, «Ya es cliente», fechas de recepción y búsqueda por empresa, RUC o contacto. Orden: los más recientes primero, paginación de 50 (P-137, #258).",
      "roles": "AA SA",
-     "reglas": ""
+     "reglas": "RN-ORG-02"
+    },
+    {
+     "metodo": "GET",
+     "ruta": "/leads/{id}",
+     "descripcion": "Detalle del lead con sus notas, estado, asesor, «Ya es cliente» (lead.empresa_existente_id, con enlace a la empresa) y motivo de descarte. Un lead de otra aseguradora responde 404 NO_ENCONTRADO (P-137, #258).",
+     "roles": "AA SA",
+     "reglas": "RN-ORG-02, RN-LEA-02"
     },
     {
      "metodo": "PATCH",
      "ruta": "/leads/{id}",
-     "descripcion": "Cambia estado o asesor. Quien lo pasa a en_seguimiento queda como asesor (decisión #46).",
+     "descripcion": "Cambia estado o asesor. Quien lo pasa a en_seguimiento queda como asesor (decisión #46). Descartar exige motivo: sin él, 422 VALIDACION «Indica el motivo del descarte.» y el lead no cambia; se guarda en lead.motivo_descarte y como nota. Cada cambio de estado y de asesor crea una nota automática. Solo se reasigna a un admin_aseguradora activo de la misma aseguradora (si no, 422); el superadmin puede reasignar, pero no queda como asesor (P-137, #258).",
      "roles": "AA SA",
      "reglas": "RN-LEA-03, RN-LEA-05"
     },
     {
      "metodo": "POST",
      "ruta": "/leads/{id}/notas",
-     "descripcion": "Agrega seguimiento.",
+     "descripcion": "Agrega seguimiento. Texto de 1 a 1,000 caracteres; las notas no se editan ni se borran (P-137, #258).",
      "roles": "AA SA",
      "reglas": ""
     },
     {
      "metodo": "POST",
      "ruta": "/leads/{id}/convertir",
-     "descripcion": "Crea empresa y admin.",
+     "descripcion": "Crea empresa y admin. Solo desde en_seguimiento. Usa el formulario y las validaciones del alta manual (POST /empresas, P-136 #257), lleno con los datos del lead; el asesor completa el rubro, el RUC si faltaba y el documento, los nombres y los apellidos del admin. Un RUC que ya es cliente responde 409 CONFLICTO «Ya existe una empresa con ese RUC.» y el lead sigue en seguimiento. En una sola transacción: empresa con origen = lead y la aseguradora del lead, admin invitado, lead.empresa_id, lead.estado = convertido y una nota «Convertido en empresa» (P-137, #258).",
      "roles": "AA SA",
-     "reglas": "RN-LEA-04"
+     "reglas": "RN-LEA-04, RN-ORG-01, RN-ORG-08"
     },
     {
      "metodo": "GET",
      "ruta": "/leads/exportar.csv",
-     "descripcion": "Exporta la bandeja.",
+     "descripcion": "Exporta la bandeja. Con los mismos filtros de la bandeja. Columnas: fecha de recepción, empresa, RUC, contacto, cargo, correo, celular, rango, estado, asesor, ya es cliente, motivo de descarte y fecha de conversión. Protegido contra fórmulas, como el CSV de calificaciones (T-30 #245). La exportación queda en la auditoría (P-137, #258).",
      "roles": "AA SA",
      "reglas": ""
     }
@@ -8419,6 +8576,33 @@
      "de": "programado",
      "a": "vencido",
      "cuando": "pasan los días de vigencia sin que salga, por no tener canal (P-114, #213)"
+    }
+   ]
+  },
+  {
+   "entidad": "Empresa",
+   "campo": "empresa.estado",
+   "descripcion": "Suspensión y reactivación de una empresa desde la consola de clientes (RN-ORG-03, P-136 #257). Solo el superadmin, con POST /empresas/{id}/suspender y { \"accion\", \"motivo\" }; el motivo es obligatorio al suspender (5 a 300 caracteres) y queda en registro_auditoria. Suspender una ya suspendida o reactivar una activa responde 409 TRANSICION_INVALIDA. baja no se alcanza desde la consola en esta versión.",
+   "estados": [
+    {
+     "estado": "activa",
+     "tipo": "inicial"
+    },
+    {
+     "estado": "suspendida",
+     "tipo": "alerta"
+    }
+   ],
+   "transiciones": [
+    {
+     "de": "activa",
+     "a": "suspendida",
+     "cuando": "el superadmin la suspende con motivo (accion = suspender, P-136 #257)"
+    },
+    {
+     "de": "suspendida",
+     "a": "activa",
+     "cuando": "el superadmin la reactiva (accion = reactivar, P-136 #257); sus usuarios vuelven a ingresar (RN-ORG-03)"
     }
    ]
   },
@@ -9188,6 +9372,66 @@
      ],
      "datos": "",
      "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). P-117 (#216)."
+    },
+    {
+     "id": "CP-ORG-15",
+     "titulo": "Cada aseguradora ve solo sus clientes",
+     "actor": "Admin aseguradora, admin empresa y superadmin",
+     "reglas": "RN-ORG-02, RN-SEG-08",
+     "prioridad": "Crítica",
+     "datos": "",
+     "dado": "FeSeguros con Empresa Andina y otra aseguradora con una empresa",
+     "pasos": [
+      "Un admin de FeSeguros abre Clientes y pide el detalle de la empresa de la otra aseguradora por su id",
+      "Un admin_empresa de Andina pide GET /v1/empresas"
+     ],
+     "esperado": [
+      "El admin de FeSeguros ve solo Andina y la otra empresa responde 404 NO_ENCONTRADO",
+      "El admin_empresa recibe 403 SIN_PERMISO",
+      "El superadmin ve las dos empresas"
+     ],
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-136 (#257). La segunda aseguradora se crea en la prueba, como en CP-EMI-21 y CP-ACT-35: la semilla tiene solo FeSeguros (supuesto 2 de P-140)."
+    },
+    {
+     "id": "CP-ORG-16",
+     "titulo": "Indicadores de uso y cumplimiento de la consola",
+     "actor": "Superadmin",
+     "reglas": "RN-REP-04, RN-ORG-02",
+     "prioridad": "Alta",
+     "datos": "48 activos · 30 con ingreso en 30 días · 63 %",
+     "dado": "Empresa Andina con 48 usuarios activos, de los cuales 30 ingresaron en los últimos 30 días",
+     "pasos": [
+      "El superadmin abre Clientes",
+      "Filtra por origen emifast y busca «andina» sin tilde ni mayúsculas"
+     ],
+     "esperado": [
+      "La fila de Andina muestra 48 usuarios activos, 63 % de ingreso en 30 días y el mismo % de cumplimiento que GET /v1/tablero",
+      "No aparecen planes, pagos, almacenamiento ni «Entrar como soporte»",
+      "El filtro y la búsqueda traen solo las empresas que corresponden"
+     ],
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). Indicadores de P-136 (#257); usuarios activos de P-127 (#228); sin lo que quitó la decisión #45."
+    },
+    {
+     "id": "CP-ORG-17",
+     "titulo": "Suspender con motivo y reactivar",
+     "actor": "Superadmin",
+     "reglas": "RN-ORG-03",
+     "prioridad": "Alta",
+     "datos": "«Solicitud del cliente»",
+     "dado": "Empresa Andina activa",
+     "pasos": [
+      "El superadmin la suspende sin motivo",
+      "La suspende con el motivo «Solicitud del cliente»",
+      "Intenta suspenderla otra vez",
+      "La reactiva"
+     ],
+     "esperado": [
+      "Sin motivo responde 422 y la empresa sigue activa",
+      "Con motivo queda suspendida y la auditoría guarda el motivo y quién lo hizo",
+      "Suspenderla otra vez responde 409 TRANSICION_INVALIDA",
+      "Al reactivarla sus usuarios vuelven a ingresar"
+     ],
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-136 (#257): máquina `empresa.estado` de 08-maquinas-de-estado.md. Solo el superadmin suspende (CP-ORG-11)."
     }
    ]
   },
@@ -9902,6 +10146,89 @@
      ],
      "datos": "acepta WhatsApp: Sí y No",
      "nota": "decisiones #3, #11 y #12: el dato se guarda desde la etapa 0 y los envíos empiezan en la etapa 2."
+    },
+    {
+     "id": "CP-USR-18",
+     "titulo": "Lo que la persona edita en su perfil",
+     "actor": "Trabajador",
+     "reglas": "RN-USR-04, RN-NOT-05",
+     "prioridad": "Alta",
+     "datos": "+51987654321 · 912345678",
+     "dado": "Norma, trabajadora activa de Planta Lima con contraseña, celular +51987654321 y WhatsApp aceptado",
+     "pasos": [
+      "Abre Perfil › Mis datos",
+      "Intenta cambiar sus apellidos, su documento y su sede con PATCH /v1/me",
+      "Cambia su celular a 912345678"
+     ],
+     "esperado": [
+      "Ve nombres, apellidos, documento, empresa, sede, área y puesto sin editar",
+      "El cambio de apellidos, documento y sede responde 422 y no cambia nada",
+      "El celular queda +51912345678, acepta_whatsapp pasa a false y Perfil › Notificaciones pide aceptarlo de nuevo",
+      "El cambio queda en la auditoría"
+     ],
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-135 (#256), punto 1."
+    },
+    {
+     "id": "CP-USR-19",
+     "titulo": "Cambiar el correo con un código",
+     "actor": "Trabajador",
+     "reglas": "RN-USR-03, RN-ACT-05, RN-ACT-06, RN-NOT-03",
+     "prioridad": "Alta",
+     "datos": "norma@andina.test · norma.ruiz@andina.test",
+     "dado": "Norma con el correo norma@andina.test y un correo no válido marcado (correo_invalido_en)",
+     "pasos": [
+      "Pide cambiarlo a norma.ruiz@andina.test",
+      "Escribe un código errado y luego el código correcto",
+      "Otra persona de Andina con contraseña intenta usar norma.ruiz@andina.test"
+     ],
+     "esperado": [
+      "El código llega solo al correo nuevo y vence a los 10 minutos",
+      "Con el código errado no cambia nada y con el correcto queda norma.ruiz@andina.test y se limpia correo_invalido_en",
+      "El correo anterior recibe el aviso del cambio",
+      "La otra persona recibe 409 CONFLICTO"
+     ],
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-135 (#256), punto 1: código de 6 dígitos al correo nuevo, 10 minutos y 3 intentos, como RN-ACT-06."
+    },
+    {
+     "id": "CP-USR-20",
+     "titulo": "Cambiar el PIN desde el perfil",
+     "actor": "Trabajador",
+     "reglas": "RN-ACT-07, RN-SEG-03",
+     "prioridad": "Alta",
+     "datos": "DNI 45781236 · 123456",
+     "dado": "Juan Alberto Quispe Mamani, autoactivado con DNI 45781236 y PIN, con sesión en dos celulares",
+     "pasos": [
+      "Abre Perfil y busca «Cambiar contraseña»",
+      "Cambia el PIN con un PIN actual errado",
+      "Lo cambia a 123456",
+      "Lo cambia a un PIN válido con el PIN actual correcto"
+     ],
+     "esperado": [
+      "No ve «Cambiar contraseña», solo «Cambiar PIN»",
+      "El PIN actual errado responde 422 en pin_actual y no suma intentos de RN-SEG-03",
+      "123456 responde «Ese PIN es muy fácil de adivinar. Elige otro.»",
+      "Con el PIN válido se guarda y se cierra la sesión del otro celular"
+     ],
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-135 (#256), punto 2: POST /me/pin."
+    },
+    {
+     "id": "CP-USR-21",
+     "titulo": "Mi perfil en los portales del admin y de la consola",
+     "actor": "Supervisor, admin aseguradora y superadmin",
+     "reglas": "RN-SEG-02, RN-NOT-05",
+     "prioridad": "Media",
+     "datos": "",
+     "dado": "un supervisor de Planta Lima y un admin de FeSeguros con celular",
+     "pasos": [
+      "El supervisor abre Mi perfil en el portal del admin y cambia su contraseña",
+      "El admin de FeSeguros abre Mi perfil en la consola y acepta recibir WhatsApp"
+     ],
+     "esperado": [
+      "El supervisor ve Mis datos, Contraseña y Notificaciones, y su contraseña cambia",
+      "El admin de FeSeguros queda con acepta_whatsapp = true, la fecha y quién lo registró",
+      "El superadmin no ve Notificaciones en su perfil"
+     ],
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-135 (#256), puntos 4 y 5."
     }
    ]
   },
@@ -10192,6 +10519,61 @@
      "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#163). Límites del ZIP SCORM de #171."
     },
     {
+     "id": "CP-CUR-15",
+     "titulo": "Un curso del catálogo global llega a todas las empresas",
+     "actor": "Superadmin, trabajador, admin empresa y admin aseguradora",
+     "reglas": "RN-PRO-10, RN-SEG-08",
+     "prioridad": "Alta",
+     "datos": "OYL",
+     "dado": "Empresa Andina y otra empresa de FeSeguros",
+     "pasos": [
+      "El superadmin crea en Catálogo global el curso «Orden y limpieza» con código OYL, su banco y su evaluación, y lo publica",
+      "Un trabajador de cada empresa abre el catálogo",
+      "Un admin de Andina abre la lista de cursos y el banco de OYL"
+     ],
+     "esperado": [
+      "Los dos trabajadores ven OYL",
+      "El admin de Andina lo ve solo de lectura y editar su banco responde 403 SIN_PERMISO",
+      "Catálogo global no aparece en el menú del admin de aseguradora"
+     ],
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-139 (#260), puntos 1 y 2; decisiones #21 y #120."
+    },
+    {
+     "id": "CP-CUR-16",
+     "titulo": "El curso base de la aseguradora no se archiva",
+     "actor": "Superadmin",
+     "reglas": "RN-CUR-04",
+     "prioridad": "Alta",
+     "datos": "SST",
+     "dado": "el curso SST, que es el curso base de FeSeguros",
+     "pasos": [
+      "El superadmin intenta archivarlo y eliminarlo"
+     ],
+     "esperado": [
+      "Responde 409 «Es el curso base de FeSeguros. Elige otro curso base antes de archivarlo.»",
+      "SST sigue publicado"
+     ],
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-139 (#260), punto 3 (aseguradora.curso_base_id)."
+    },
+    {
+     "id": "CP-CUR-17",
+     "titulo": "Lista del catálogo global con su uso",
+     "actor": "Superadmin",
+     "reglas": "RN-CUR-05, RN-SEG-08",
+     "prioridad": "Media",
+     "datos": "6 cursos generales · AND1",
+     "dado": "los 6 cursos generales de la semilla y el curso propio AND1 de Empresa Andina",
+     "pasos": [
+      "El superadmin abre Catálogo global",
+      "Edita el banco de EPP"
+     ],
+     "esperado": [
+      "Ve solo los 6 cursos generales con código, título, estado, versión, empresas con matrículas, matriculados y % aprobado",
+      "Al guardar el banco ve «Este cambio aplica a todas las empresas. Quien ya está cursando conserva su versión.»"
+     ],
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-139 (#260), puntos 2 y 4."
+    },
+    {
      "id": "CP-RUT-01",
      "titulo": "Cantidad de cursos de una ruta",
      "actor": "Admin empresa",
@@ -10264,7 +10646,7 @@
       "Después de aprobar SST, ALT se abre"
      ],
      "datos": "SST → ALT",
-     "nota": "por la decisión de #3 se prueba en la etapa 3, aunque HU-T03 sea de la etapa 1."
+     "nota": "por la decisión de #3 se prueba en la etapa 3, aunque HU-T03 sea de la etapa 1. A quién se aplica y qué bloquea, P-109 (#208); la validación al guardar está en CP-RUT-08."
     },
     {
      "id": "CP-RUT-05",
@@ -12594,6 +12976,247 @@
      ],
      "datos": "3 reportes",
      "nota": "propuesto por PAX y aprobado por NOVIT (#128). Decisiones #9, #44 y #113. La moderación del supervisor está en CP-COM-13."
+    },
+    {
+     "id": "CP-COM-16",
+     "titulo": "Foto de una práctica subida por el trabajador",
+     "actor": "Trabajador",
+     "reglas": "RN-COM-01, RN-COM-09",
+     "prioridad": "Media",
+     "datos": "2 MB · 5.1 MB · GIF renombrado a .jpg",
+     "dado": "Norma, miembro de la comunidad de Planta Lima",
+     "pasos": [
+      "Sube una foto JPG de 2 MB con POST /v1/comunidades/{id}/imagenes y publica una práctica con ella",
+      "Sube un PNG de 5.1 MB y un archivo GIF renombrado a .jpg",
+      "Un trabajador que no es miembro intenta subir una foto a esa comunidad"
+     ],
+     "esperado": [
+      "La práctica se publica con su foto, que se entrega con URL firmada",
+      "El PNG grande y el GIF responden 422 «La imagen debe ser JPG o PNG de hasta 5 MB.»",
+      "El que no es miembro recibe 404 NO_ENCONTRADO"
+     ],
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-132 (#253), punto 1."
+    },
+    {
+     "id": "CP-COM-17",
+     "titulo": "Eliminar contenido propio",
+     "actor": "Trabajador",
+     "reglas": "RN-COM-09, RN-LOG-03",
+     "prioridad": "Media",
+     "datos": "15 puntos",
+     "dado": "una pregunta de Norma con un comentario de Juan, y 15 puntos de comunidad de cada uno por ese contenido",
+     "pasos": [
+      "Juan intenta eliminar la pregunta de Norma",
+      "Juan elimina su comentario",
+      "Norma elimina su pregunta"
+     ],
+     "esperado": [
+      "Juan recibe 403 SIN_PERMISO",
+      "El comentario y la pregunta quedan con eliminado_en y la pregunta con estado eliminada",
+      "Ya no aparecen en el feed",
+      "Norma y Juan conservan sus 15 puntos"
+     ],
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-132 (#253), punto 2; los puntos no se descuentan (RN-LOG-03, P-133 #254)."
+    },
+    {
+     "id": "CP-COM-18",
+     "titulo": "Un comentario se oculta con 3 reportes",
+     "actor": "Trabajador",
+     "reglas": "RN-COM-07",
+     "prioridad": "Media",
+     "datos": "3 reportes",
+     "dado": "un comentario de Juan con 2 reportes abiertos",
+     "pasos": [
+      "Un tercer miembro lo reporta",
+      "El segundo que lo reportó intenta reportarlo de nuevo",
+      "Juan intenta reportar su propio comentario"
+     ],
+     "esperado": [
+      "El comentario queda con estado oculta y sale del feed, salvo para Juan, que ve «Oculto por moderación»",
+      "El reporte repetido responde 409 «Ya reportaste este contenido.»",
+      "Juan recibe 403 SIN_PERMISO"
+     ],
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-132 (#253), puntos 3 y 4."
+    },
+    {
+     "id": "CP-COM-19",
+     "titulo": "Fecha del evento y retiro de la asistencia",
+     "actor": "Admin empresa y trabajador",
+     "reglas": "RN-COM-05",
+     "prioridad": "Baja",
+     "datos": "",
+     "dado": "el admin de Empresa Andina en el compositor de la comunidad de Planta Lima",
+     "pasos": [
+      "Publica un evento con fecha de ayer",
+      "Publica un evento para mañana sin cupos",
+      "Norma marca «Asistiré» y luego lo retira",
+      "Pasa la fecha del evento y Norma intenta marcar «Asistiré»"
+     ],
+     "esperado": [
+      "El evento de ayer responde 422 «La fecha del evento debe ser futura.»",
+      "El de mañana se publica sin límite de cupos",
+      "Al retirarlo, Norma deja de contar en la asistencia",
+      "Después de la fecha responde 409 «El evento ya pasó.»"
+     ],
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-132 (#253), punto 7."
+    },
+    {
+     "id": "CP-COM-20",
+     "titulo": "Las comunidades de otra empresa no existen para mí",
+     "actor": "Trabajador y admin empresa",
+     "reglas": "RN-SEG-08, RN-COM-09, RN-COM-10",
+     "prioridad": "Crítica",
+     "datos": "",
+     "dado": "Empresa Andina y otra empresa de FeSeguros, cada una con una comunidad abierta y una publicación",
+     "pasos": [
+      "Un trabajador de Andina pide la comunidad, la publicación y el ranking de la otra empresa por su id",
+      "Un admin de Andina intenta nombrar moderador en la comunidad de la otra empresa"
+     ],
+     "esperado": [
+      "Todas las peticiones responden 404 NO_ENCONTRADO",
+      "GET /v1/comunidades y GET /v1/comunidades/ranking solo traen datos de Andina"
+     ],
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). Decisión #9; ranking por empresa de P-132 (#253), punto 9."
+    }
+   ]
+  },
+  {
+   "grupo": "Logros",
+   "casos": [
+    {
+     "id": "CP-LOG-01",
+     "titulo": "Puntos por lección, una vez por lección y matrícula",
+     "actor": "Trabajador y admin empresa",
+     "reglas": "RN-LOG-01",
+     "prioridad": "Alta",
+     "datos": "+50",
+     "dado": "Norma con SST en_curso y 0 puntos",
+     "pasos": [
+      "Completa la lección 1",
+      "Vuelve a abrirla y el reproductor la marca completada otra vez",
+      "Un admin abre la misma lección en vista previa"
+     ],
+     "esperado": [
+      "Norma tiene 50 puntos con un solo movimiento «leccion»",
+      "El admin no recibe puntos"
+     ],
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-133 (#254)."
+    },
+    {
+     "id": "CP-LOG-02",
+     "titulo": "Puntos por curso aprobado",
+     "actor": "Trabajador",
+     "reglas": "RN-LOG-02, RN-LOG-05, RN-LOG-08",
+     "prioridad": "Alta",
+     "datos": "1,150 → 1,350 puntos",
+     "dado": "Norma con 1,150 puntos en N3 «Practicante» y la evaluación final de SST pendiente",
+     "pasos": [
+      "Aprueba la evaluación final con 16",
+      "Después un admin revoca su certificado"
+     ],
+     "esperado": [
+      "Recibe 200 puntos y queda con 1,350 en N4 «Prevencionista», con 250 para el N5",
+      "Recibe en la campana el aviso de su nuevo nivel",
+      "Al revocar el certificado conserva sus puntos"
+     ],
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-133 (#254)."
+    },
+    {
+     "id": "CP-LOG-03",
+     "titulo": "Tope diario de puntos de comunidad",
+     "actor": "Trabajador",
+     "reglas": "RN-LOG-03",
+     "prioridad": "Media",
+     "datos": "5 × 15 = 75 puntos",
+     "dado": "Juan sin puntos de comunidad hoy",
+     "pasos": [
+      "Publica 2 preguntas y escribe 4 comentarios antes de las 23:59 de Lima",
+      "Reacciona «útil» a 3 publicaciones y vota en una encuesta",
+      "Escribe un comentario a las 00:05 del día siguiente"
+     ],
+     "esperado": [
+      "Recibe 75 puntos ese día, por los primeros 5 aportes",
+      "Las reacciones y el voto no suman",
+      "El comentario del día siguiente suma 15"
+     ],
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-133 (#254). Los puntos los otorga HU-T09."
+    },
+    {
+     "id": "CP-LOG-04",
+     "titulo": "Racha semanal",
+     "actor": "Sistema",
+     "reglas": "RN-LOG-04",
+     "prioridad": "Media",
+     "datos": "3 semanas · +100",
+     "dado": "Juan con lecciones completadas 3 semanas seguidas, de lunes a domingo en hora de Lima",
+     "pasos": [
+      "Corre el job del lunes a las 00:15 al cerrar cada semana",
+      "Juan no completa ninguna lección la cuarta semana"
+     ],
+     "esperado": [
+      "La primera semana no paga y la segunda y la tercera suman 100 puntos cada una",
+      "Al cerrar la cuarta semana su racha vuelve a 0",
+      "Correr de nuevo el job de la misma semana no duplica los puntos"
+     ],
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-133 (#254): único (usuario_id, semana) de registro_puntos."
+    },
+    {
+     "id": "CP-LOG-05",
+     "titulo": "Insignias que se otorgan una sola vez",
+     "actor": "Trabajador",
+     "reglas": "RN-LOG-06, RN-LOG-08",
+     "prioridad": "Media",
+     "datos": "3 de 9 insignias",
+     "dado": "Norma sin insignias",
+     "pasos": [
+      "Aprueba su primer curso en el primer intento con 20",
+      "Aprueba otro curso a la primera"
+     ],
+     "esperado": [
+      "Recibe «Primer certificado», «A la primera» y «Puntaje perfecto», cada una una sola vez y con su fecha",
+      "Recibe un aviso en la campana por cada una, sin correo ni WhatsApp",
+      "Logros muestra 3 de 9 insignias"
+     ],
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-133 (#254)."
+    },
+    {
+     "id": "CP-LOG-06",
+     "titulo": "Puntos de lo hecho antes de la etapa 4",
+     "actor": "Sistema",
+     "reglas": "RN-LOG-07",
+     "prioridad": "Media",
+     "datos": "12 × 50 + 2 × 200 = 1,000",
+     "dado": "Juan con 12 lecciones completadas y 2 cursos aprobados antes del despliegue de la etapa 4",
+     "pasos": [
+      "Corre el proceso único de RN-LOG-07",
+      "Corre otra vez por error"
+     ],
+     "esperado": [
+      "Juan tiene 1,000 puntos (12 × 50 + 2 × 200) y las insignias que le corresponden",
+      "No recibe avisos por ese proceso",
+      "La segunda corrida no cambia nada"
+     ],
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-133 (#254)."
+    },
+    {
+     "id": "CP-LOG-07",
+     "titulo": "Logros y rendimiento son solo propios",
+     "actor": "Trabajador y admin empresa",
+     "reglas": "RN-LOG-08, RN-SEG-08",
+     "prioridad": "Alta",
+     "datos": "",
+     "dado": "Norma y Juan de Empresa Andina con puntos e insignias",
+     "pasos": [
+      "Norma abre Logros y Mi rendimiento",
+      "Pide GET /v1/me/logros?usuario_id= con el id de Juan",
+      "Un admin de Andina pide GET /v1/me/logros"
+     ],
+     "esperado": [
+      "Norma ve solo sus puntos, nivel, racha, insignias, notas y horas",
+      "Esa petición ignora el parámetro y devuelve solo los datos de Norma",
+      "El admin sin rol trabajador recibe 403 SIN_PERMISO"
+     ],
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-133 (#254) y P-134 (#255)."
     }
    ]
   },
@@ -12654,7 +13277,7 @@
       "El correo del usuario queda marcado como no válido"
      ],
      "datos": "",
-     "nota": "la regla no dice si el primero debe salir por correo."
+     "nota": "el modelo no tiene un campo para marcar el correo como no válido; hay que agregarlo."
     },
     {
      "id": "CP-NOT-04",
@@ -12672,7 +13295,7 @@
       "El segundo se envía con la plantilla aprobada"
      ],
      "datos": "",
-     "nota": ""
+     "nota": "el aviso sale por correo si la persona tiene un correo válido y, si no, queda solo en la app (P-105, #203). Ver CP-NOT-09."
     },
     {
      "id": "CP-NOT-05",
@@ -12933,7 +13556,7 @@
       "Cada sede usa la misma fórmula con sus trabajadores"
      ],
      "datos": "7 de 10 = 70 %",
-     "nota": "decisión #30."
+     "nota": "decisión #30: se cuenta una vez por trabajador y curso obligatorio. Con recertificación en curso, ver CP-REP-05."
     },
     {
      "id": "CP-REP-04",
@@ -12951,7 +13574,7 @@
       "Si dos empatan, primero va el de alto riesgo"
      ],
      "datos": "",
-     "nota": ""
+     "nota": "decisión #30. Cuentan como activos los usuarios no dados de baja (P-127, #228)."
     },
     {
      "id": "CP-REP-05",
@@ -13921,6 +14544,85 @@
      "nota": "decisión #46."
     },
     {
+     "id": "CP-LEA-08",
+     "titulo": "Captcha y límite de envíos por IP",
+     "actor": "Público",
+     "reglas": "RN-LEA-01",
+     "prioridad": "Alta",
+     "datos": "5 envíos por IP por hora",
+     "dado": "el formulario de leads insertado en el sitio de FeSeguros",
+     "pasos": [
+      "Envía un lead con el captcha inválido",
+      "Desde la misma IP envía 5 leads válidos en una hora y luego un sexto"
+     ],
+     "esperado": [
+      "El del captcha inválido responde 422 y no crea el lead",
+      "Los 5 se crean en estado nuevo con sus utm",
+      "El sexto responde 429 LIMITE «Ya enviaste varias solicitudes. Inténtalo en una hora.» con Retry-After"
+     ],
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-137 (#258), punto 5. En local y en CI se usa el captcha de prueba."
+    },
+    {
+     "id": "CP-LEA-09",
+     "titulo": "Convertir completa los datos que faltan",
+     "actor": "Admin aseguradora",
+     "reglas": "RN-LEA-04, RN-ORG-01, RN-ORG-08",
+     "prioridad": "Alta",
+     "datos": "20512345671",
+     "dado": "un lead en seguimiento sin RUC, con el contacto «Rosa Vega» y el correo rosa@example.com",
+     "pasos": [
+      "El asesor pulsa «Convertir» y guarda sin RUC ni documento del admin",
+      "Completa con el RUC de Empresa Andina",
+      "Completa con un RUC válido nuevo, el rubro y el DNI y los apellidos de Rosa"
+     ],
+     "esperado": [
+      "Sin datos responde 422 con los campos que faltan",
+      "Con el RUC de Andina responde 409 «Ya existe una empresa con ese RUC.» y el lead sigue en seguimiento",
+      "Con los datos completos se crea la empresa (origen = lead), Rosa queda invitada y el lead pasa a convertido con su empresa_id y la nota «Convertido en empresa»"
+     ],
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-137 (#258), punto 1; usa el alta manual de P-136 (#257)."
+    },
+    {
+     "id": "CP-LEA-10",
+     "titulo": "Notas, indicadores y CSV de la bandeja",
+     "actor": "Admin aseguradora",
+     "reglas": "RN-LEA-05",
+     "prioridad": "Media",
+     "datos": "7 leads",
+     "dado": "3 leads nuevos, 2 en seguimiento, 1 convertido y 1 descartado de FeSeguros",
+     "pasos": [
+      "Un admin de FeSeguros abre Leads",
+      "Agrega la nota «Llamar el lunes» a un lead y filtra «Sin atender»",
+      "Exporta el CSV con ese filtro"
+     ],
+     "esperado": [
+      "Ve 7 recibidos, 3 sin atender, 2 en seguimiento y 1 convertido",
+      "La nota queda con su autor y su fecha, sin opción de editarla",
+      "El CSV trae solo los 3 leads nuevos con las columnas acordadas y sin fórmulas"
+     ],
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-137 (#258), puntos 4 y 6."
+    },
+    {
+     "id": "CP-LEA-11",
+     "titulo": "Cada aseguradora ve solo sus leads",
+     "actor": "Admin aseguradora y admin empresa",
+     "reglas": "RN-ORG-02, RN-LEA-05, RN-SEG-08",
+     "prioridad": "Crítica",
+     "datos": "",
+     "dado": "un lead de FeSeguros y otro de una segunda aseguradora",
+     "pasos": [
+      "Un admin de FeSeguros abre Leads y pide el lead de la otra aseguradora por su id",
+      "Intenta reasignar su lead a un admin de la otra aseguradora",
+      "Un admin_empresa de Andina pide GET /v1/leads"
+     ],
+     "esperado": [
+      "Solo ve el lead de FeSeguros y el otro responde 404 NO_ENCONTRADO",
+      "La reasignación responde 422 y el asesor no cambia",
+      "El admin_empresa recibe 403 SIN_PERMISO"
+     ],
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-137 (#258), punto 6. La segunda aseguradora se crea en la prueba, como en CP-EMI-21 y CP-ACT-35: la semilla tiene solo FeSeguros (supuesto 2 de P-140)."
+    },
+    {
      "id": "CP-INT-01",
      "titulo": "Ver secreto exige 2FA reciente",
      "actor": "Superadmin",
@@ -13988,7 +14690,7 @@
       "El nuevo funciona desde el inicio"
      ],
      "datos": "24 horas",
-     "nota": "los envíos en cola pasan a cancelado (envio_estado, P-104 #202). La parada de sincronizaciones se prueba con Emifast en la etapa 3."
+     "nota": "el cifrado se prueba en la etapa 2; el uso con Emifast, en la etapa 3. La rotación de correo y WhatsApp está en CP-INT-11 (#105)."
     },
     {
      "id": "CP-INT-05",
@@ -14007,7 +14709,7 @@
       "No sale ningún WhatsApp nuevo"
      ],
      "datos": "5 mensajes en cola",
-     "nota": "el enum envio_estado no tiene el valor cancelado. La parada de sincronizaciones se prueba con Emifast en la etapa 3."
+     "nota": "los envíos en cola pasan a cancelado (envio_estado, P-104 #202). La parada de sincronizaciones se prueba con Emifast en la etapa 3."
     },
     {
      "id": "CP-INT-06",
@@ -14025,7 +14727,7 @@
       "La segunda vez queda conectada"
      ],
      "datos": "notificaciones@novitlearning.pe",
-     "nota": "los webhooks son GET · POST /webhooks/whatsapp, con X-Hub-Signature-256; una firma inválida responde 401 y no cambia nada (P-106, #204). La respuesta «BAJA» está en CP-NOT-06."
+     "nota": "se repite quitando SPF y quitando DKIM. Los remitentes de #31 están en CP-INT-10."
     },
     {
      "id": "CP-INT-07",
@@ -14045,7 +14747,7 @@
       "Con el número sin verificar, la integración no queda conectada"
      ],
      "datos": "",
-     "nota": "manda RN-INT-07: vigencia de 3 a 10 minutos y de 6 a 8 dígitos, con 6 dígitos y 5 minutos por defecto (RN-SEG-05, P-106 #204). Ver CP-INT-13."
+     "nota": "los webhooks son GET · POST /webhooks/whatsapp, con X-Hub-Signature-256; una firma inválida responde 401 y no cambia nada (P-106, #204). La respuesta «BAJA» está en CP-NOT-06."
     },
     {
      "id": "CP-INT-08",
@@ -14064,7 +14766,7 @@
       "Los valores límite se guardan"
      ],
      "datos": "2, 3, 10 y 11 min · 5, 6, 8 y 9 dígitos",
-     "nota": "RN-SEG-05, DF §6.4 y la API fijan 6 dígitos y 5 minutos; aquí manda el rango de RN-INT-07 hasta que NOVIT lo aclare."
+     "nota": "manda RN-INT-07: vigencia de 3 a 10 minutos y de 6 a 8 dígitos, con 6 dígitos y 5 minutos por defecto (RN-SEG-05, P-106 #204). Ver CP-INT-13."
     },
     {
      "id": "CP-INT-09",
@@ -14084,7 +14786,7 @@
       "Con el segundo se crea una cotización en Emifast"
      ],
      "datos": "",
-     "nota": "decisión #31. El remitente lo decide el mensaje, no los roles de la persona (P-126, #227)."
+     "nota": "el interruptor se prueba en la etapa 2; los leads llegan en la etapa 4. Según #33, la cotización queda detrás de una interfaz: se prueba contra ella hasta que NOVIT entregue la documentación de Emifast."
     },
     {
      "id": "CP-INT-10",
@@ -14102,7 +14804,7 @@
       "El del admin sale desde notificaciones@novitlearning.pe"
      ],
      "datos": "no-responder@ · notificaciones@novitlearning.pe",
-     "nota": "decisión #31."
+     "nota": "decisión #31. El remitente lo decide el mensaje, no los roles de la persona (P-126, #227)."
     },
     {
      "id": "CP-INT-11",
@@ -14288,8 +14990,7 @@
      "esperado": [
       "Usuario inactivo; certificados conservados"
      ],
-     "datos": "",
-     "nota": "fórmula de #30: una vez por trabajador y curso, sin contar aparte la recertificación (#25). Según #33 se prueba contra la interfaz propia hasta que NOVIT entregue la documentación de Emifast. Lo enviado se marca en certificado.emifast_enviado_en (P-121, #220)."
+     "datos": ""
     },
     {
      "id": "CP-EMI-09",
@@ -14307,7 +15008,7 @@
       "El envío va firmado con HMAC"
      ],
      "datos": "23:59 (hora de Lima)",
-     "nota": "«Sincronizar ahora» no consulta planillas a Emifast: reprocesa errores y reenvía retornos (#33). Reprocesar vuelve a aplicar la fila desde el cuerpo original del lote (P-121, #220)."
+     "nota": "fórmula de #30: una vez por trabajador y curso, sin contar aparte la recertificación (#25). Según #33 se prueba contra la interfaz propia hasta que NOVIT entregue la documentación de Emifast. Lo enviado se marca en certificado.emifast_enviado_en (P-121, #220)."
     },
     {
      "id": "CP-EMI-10",
@@ -14327,7 +15028,7 @@
       "La tercera crea una nueva"
      ],
      "datos": "",
-     "nota": "«Sincronizar ahora» no consulta planillas a Emifast: reprocesa errores y reenvía retornos (#33)."
+     "nota": "«Sincronizar ahora» no consulta planillas a Emifast: reprocesa errores y reenvía retornos (#33). Reprocesar vuelve a aplicar la fila desde el cuerpo original del lote (P-121, #220)."
     },
     {
      "id": "CP-EMI-11",
@@ -14568,7 +15269,7 @@
    "AA": "—",
    "SA": "todo",
    "endpoints": "POST /cursos, PATCH · DELETE /cursos/{id}, POST /cursos/{id}/archivar, POST · PATCH · DELETE /cursos/{id}/modulos · /modulos/{id}/lecciones, POST /recursos/subidas, GET /recursos/{id}, POST /scorm, POST /recursos/{id}/subtitulos, DELETE /subtitulos/{id}, GET /gestion/cursos, GET /gestion/cursos/{id}, GET /gestion/categorias, GET /cursos con ?estado (borrador o archivado)",
-   "notas": "El admin_empresa, solo en los cursos propios de su empresa; en la lista del editor ve también los del catálogo general publicados o archivados, solo de lectura (decisiones #157, #159, #168 y #171)."
+   "notas": "El admin_empresa, solo en los cursos propios de su empresa; en la lista del editor ve también los del catálogo general publicados o archivados, solo de lectura (decisiones #157, #159, #168 y #171). «Catálogo global» de la consola usa GET /gestion/cursos?catalogo=general, solo el superadmin (P-139, #260)."
   },
   {
    "clave": "curso.publicar",
@@ -14678,7 +15379,7 @@
    "AA": "—",
    "SA": "—",
    "endpoints": "GET · PATCH /reportes-contenido",
-   "notas": "El supervisor modera solo en su sede (decisión #44); el trabajador, solo en las comunidades donde es moderador (miembro_comunidad.rol = moderador). Nadie resuelve los reportes de su propio contenido: 403 SIN_PERMISO (decisión #113)."
+   "notas": "El supervisor modera solo en su sede (decisión #44), es decir, las comunidades de tipo sede de su sede; en las de tema y de curso es un miembro más, salvo que el admin lo nombre moderador (P-132, #253); el trabajador, solo en las comunidades donde es moderador (miembro_comunidad.rol = moderador). Nadie resuelve los reportes de su propio contenido: 403 SIN_PERMISO (decisión #113)."
   },
   {
    "clave": "comunidad.gestionar",
@@ -14727,8 +15428,8 @@
    "AE": "—",
    "AA": "aseguradora",
    "SA": "todo",
-   "endpoints": "GET /leads, PATCH /leads/{id}, POST /leads/{id}/notas, POST /leads/{id}/convertir, GET /leads/exportar.csv",
-   "notas": ""
+   "endpoints": "GET /leads, GET /leads/{id}, PATCH /leads/{id}, POST /leads/{id}/notas, POST /leads/{id}/convertir, GET /leads/exportar.csv",
+   "notas": "GET /leads/{id}, P-137 (#258). El superadmin reasigna, pero no queda como asesor (P-137, #258)."
   },
   {
    "clave": "integracion.gestionar",
@@ -14808,7 +15509,7 @@
    "AA": "—",
    "SA": "todo",
    "endpoints": "POST /empresas/{id}/suspender",
-   "notas": "Solo el superadmin suspende o reactiva empresas."
+   "notas": "Solo el superadmin suspende o reactiva empresas. Suspender exige motivo (P-136, #257)."
   },
   {
    "clave": "organizacion.gestionar",

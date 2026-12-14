@@ -76,7 +76,7 @@ Empresa asegurada que capacita a sus trabajadores. Unidad de aislamiento de dato
 | `nro_poliza_sctr` | VARCHAR(30) | IX | S | Póliza SCTR vigente traída de Emifast. |
 | `origen` | enum empresa_origen |  | N | manual · emifast · lead (RN-INT-12). |
 | `emifast_id` | VARCHAR(40) | UQ | S | Id de la empresa en Emifast. |
-| `estado` | enum empresa_estado | IX | N | activa · suspendida · baja. |
+| `estado` | enum empresa_estado | IX | N | activa · suspendida · baja. Máquina en 08-maquinas-de-estado.md: activa ⇄ suspendida con POST /empresas/{id}/suspender, solo el superadmin; baja no se alcanza desde la consola (P-136, #257). |
 | `logo_url` | TEXT |  | S | Logo propio (Personalización). Guarda la clave del archivo en el almacenamiento privado, no una URL; cada respuesta entrega una URL firmada de 15 minutos. PNG, JPG o WebP de hasta 1 MB y de 64 a 2,000 px por lado (RN-ORG-07, P-117 #216). |
 | `nombre_portal` | VARCHAR(60) |  | S | Nombre visible del portal de la empresa; se muestra como texto secundario bajo «Escuela de Prevención». Vacío = razón social (RN-ORG-07, decisión #42). |
 | `nota_minima` | NUMERIC(4,1) |  | N | Default 14.0 (RN-EVA-04). |
@@ -711,9 +711,9 @@ Grupo temático, por sede o por curso. La crea, edita y archiva el admin_empresa
 | `nombre` | VARCHAR(80) |  | N |  |
 | `descripcion` | VARCHAR(300) |  | S |  |
 | `tipo` | enum comunidad_tipo |  | N | tema · sede · curso. |
-| `sede_id` | UUID | FK | S |  |
-| `curso_id` | UUID | FK | S |  |
-| `abierta` | BOOLEAN |  | N | true = incluye a todos los usuarios activos de la empresa. Las de tipo sede y curso agregan y quitan solas a sus integrantes; las cerradas de tipo tema tienen miembros asignados por el admin (RN-COM-09, decisión #44). |
+| `sede_id` | UUID | FK | S | Obligatorio en el tipo sede; si falta, 422 (RN-COM-09, P-132, #253). |
+| `curso_id` | UUID | FK | S | Obligatorio en el tipo curso: un curso publicado, general o propio; si falta, 422 (RN-COM-09, P-132, #253). |
+| `abierta` | BOOLEAN |  | N | true = incluye a todos los usuarios activos de la empresa. Las de tipo sede y curso agregan y quitan solas a sus integrantes; las cerradas de tipo tema tienen miembros asignados por el admin (RN-COM-09, decisión #44). Solo vale para el tipo tema; en sede y curso se ignora. Miembros: solo usuarios activo o bloqueado; en sede, todos los activos con esa sede_id, de cualquier rol; en curso, quienes tienen una matrícula de ese curso que no está cerrado. El admin_empresa no es miembro, pero administra y publica en todas las de su empresa (RN-COM-09, P-132, #253). |
 | `estado` | enum comunidad_estado |  | N | activa · archivada. Default activa. DELETE /comunidades/{id} la archiva y PATCH con estado = activa la reactiva; solo el admin_empresa (RN-COM-09, decisión #112). |
 | `archivada_en` | TIMESTAMPTZ |  | S | Momento en que se archivó (RN-COM-09, decisión #112). |
 
@@ -737,17 +737,17 @@ Entrada del feed. · borrado lógico
 | `autor_id` | UUID | FK | N |  |
 | `tipo` | enum publicacion_tipo |  | N | pregunta · anuncio · encuesta · evento · practica. |
 | `texto` | VARCHAR(2000) |  | N |  |
-| `imagen_key` | TEXT |  | S |  |
+| `imagen_key` | TEXT |  | S | Clave que devuelve POST /comunidades/{id}/imagenes: JPG o PNG de hasta 5 MB, en el almacenamiento privado, con URL firmada de 15 minutos (RN-COM-01, P-132, #253). |
 | `curso_id` | UUID | FK | S | Curso relacionado. |
 | `opciones_encuesta` | JSONB |  | S | 2–4 opciones (solo tipo encuesta) (RN-COM-04). |
 | `cierra_en` | TIMESTAMPTZ |  | S | Solo tipo encuesta: cierre de la votación, de 1 a 30 días desde la publicación; 7 por defecto (RN-COM-04, decisión #44). |
-| `evento_fecha` | TIMESTAMPTZ |  | S |  |
+| `evento_fecha` | TIMESTAMPTZ |  | S | Futura al publicar; después de esa fecha «Asistiré» no se marca ni se retira (RN-COM-05, P-132, #253). |
 | `evento_lugar` | VARCHAR(120) |  | S |  |
-| `evento_cupos` | INTEGER |  | S |  |
+| `evento_cupos` | INTEGER |  | S | Nulo = sin límite (RN-COM-05, P-132, #253). |
 | `requiere_confirmacion` | BOOLEAN |  | N | Anuncio con «Leído» (RN-COM-06). |
 | `resuelta` | BOOLEAN |  | N | Pregunta resuelta. |
 | `mejor_respuesta_id` | UUID | FK | S | → comentario. |
-| `estado` | enum publicacion_estado |  | N | publicada · oculta · eliminada. |
+| `estado` | enum publicacion_estado |  | N | publicada · oculta · eliminada. oculta: 3 reportes abiertos o un reporte «Revisado»; eliminada: DELETE /publicaciones/{id} (RN-COM-07, RN-COM-09, P-132, #253). |
 
 #### `comentario` — Comentario
 
@@ -759,6 +759,7 @@ Respuesta a una publicación (un nivel de anidación). · borrado lógico
 | `autor_id` | UUID | FK | N |  |
 | `padre_id` | UUID | FK | S | Respuesta a otro comentario. |
 | `texto` | VARCHAR(1000) |  | N |  |
+| `estado` | enum publicacion_estado |  | N | publicada · oculta · eliminada. Mismo enum de la publicación: RN-COM-07 se aplica igual a publicaciones y comentarios; el autor ve «Oculto por moderación» (P-132, #253). |
 
 #### `reaccion` — Reacción «útil»
 
@@ -800,7 +801,7 @@ Confirmación de lectura de anuncios obligatorios.
 
 #### `reporte_contenido` — Reporte de contenido
 
-Denuncia de una publicación o comentario.
+Denuncia de una publicación o comentario. Un reporte por persona y contenido: únicos parciales (usuario_id, publicacion_id) y (usuario_id, comentario_id); repetirlo responde 409. Quién resolvió y cuándo queda en registro_auditoria, sin columnas nuevas (P-132, #253).
 
 | Campo | Tipo | Llave | Nulo | Notas |
 | --- | --- | --- | --- | --- |
@@ -808,7 +809,7 @@ Denuncia de una publicación o comentario.
 | `comentario_id` | UUID | FK | S |  |
 | `usuario_id` | UUID | FK | N |  |
 | `motivo` | enum motivo_reporte |  | N | ofensivo · informacion_falsa · spam · otro. |
-| `estado` | enum reporte_estado |  | N | abierto · revisado · descartado. |
+| `estado` | enum reporte_estado |  | N | abierto · revisado · descartado. revisado confirma el reporte y el contenido queda oculto; descartado lo vuelve a mostrar (RN-COM-07, P-132, #253). |
 
 ### 4.9 Logros
 
@@ -816,7 +817,7 @@ Insignias y puntos que motivan el avance.
 
 #### `insignia` — Insignia
 
-Logro desbloqueable.
+Logro desbloqueable. Semilla de 9 insignias con su regla en JSON; el ícono se elige en la web por clave (RN-LOG-06, P-133, #254).
 
 | Campo | Tipo | Llave | Nulo | Notas |
 | --- | --- | --- | --- | --- |
@@ -837,14 +838,15 @@ UQ (usuario_id, insignia_id).
 
 #### `registro_puntos` — Movimiento de puntos
 
-Libro mayor de puntos (solo inserción).
+Libro mayor de puntos (solo inserción). Únicos parciales: (usuario_id, motivo, referencia_id) cuando referencia_id no es nulo, y (usuario_id, semana) cuando motivo = racha; así un reintento no duplica puntos (P-133, #254).
 
 | Campo | Tipo | Llave | Nulo | Notas |
 | --- | --- | --- | --- | --- |
 | `usuario_id` | UUID | FK | N |  |
-| `puntos` | SMALLINT |  | N | Positivo. |
+| `puntos` | SMALLINT |  | N | Positivo. +50 lección, +200 curso aprobado, +15 comunidad y +100 racha (RN-LOG-01 a RN-LOG-04, P-133, #254). |
 | `motivo` | enum motivo_puntos |  | N | leccion · curso_aprobado · racha · comunidad. |
-| `referencia_id` | UUID |  | S |  |
+| `referencia_id` | UUID |  | S | progreso_leccion.id (leccion), matricula.id (curso_aprobado), publicación o comentario (comunidad); nulo en racha (P-133, #254). |
+| `semana` | DATE |  | S | Lunes de la semana, solo para racha (RN-LOG-04, P-133, #254). |
 
 ### 4.10 Notificaciones y automatizaciones
 
@@ -956,11 +958,13 @@ Contacto comercial recibido por el formulario.
 | `estado` | enum lead_estado | IX | N | nuevo · en_seguimiento · convertido · descartado. |
 | `asesor_id` | UUID | FK | S | → usuario. |
 | `empresa_id` | UUID | FK | S | Empresa creada al convertir. |
+| `empresa_existente_id` | UUID | FK | S | → empresa. Se llena al recibir el lead si el RUC ya es de una empresa de la plataforma; la bandeja muestra «Ya es cliente» con enlace a la empresa (RN-LEA-02, P-137, #258). |
+| `motivo_descarte` | VARCHAR(300) |  | S | Obligatorio al descartar; también queda como nota (RN-LEA-03, P-137, #258). |
 | `utm` | JSONB |  | S |  |
 
 #### `lead_nota` — Seguimiento
 
-Nota o cambio de estado del lead.
+Nota o cambio de estado del lead. Cada cambio de estado y de asesor crea una nota automática; las notas del asesor tienen de 1 a 1,000 caracteres y no se editan ni se borran (P-137, #258).
 
 | Campo | Tipo | Llave | Nulo | Notas |
 | --- | --- | --- | --- | --- |

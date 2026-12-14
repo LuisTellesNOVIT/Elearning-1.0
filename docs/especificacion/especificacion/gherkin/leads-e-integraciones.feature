@@ -59,6 +59,45 @@ Característica: Leads e integraciones
     Entonces lead.asesor_id queda con Ana
     Y Después de reasignarlo queda con Carlos
 
+  @CP-LEA-08 @alta
+  Escenario: Captcha y límite de envíos por IP
+    Dado el formulario de leads insertado en el sitio de FeSeguros
+    Cuando Envía un lead con el captcha inválido
+    Y Desde la misma IP envía 5 leads válidos en una hora y luego un sexto
+    Entonces El del captcha inválido responde 422 y no crea el lead
+    Y Los 5 se crean en estado nuevo con sus utm
+    Y El sexto responde 429 LIMITE «Ya enviaste varias solicitudes. Inténtalo en una hora.» con Retry-After
+
+  @CP-LEA-09 @alta
+  Escenario: Convertir completa los datos que faltan
+    Dado un lead en seguimiento sin RUC, con el contacto «Rosa Vega» y el correo rosa@example.com
+    Cuando El asesor pulsa «Convertir» y guarda sin RUC ni documento del admin
+    Y Completa con el RUC de Empresa Andina
+    Y Completa con un RUC válido nuevo, el rubro y el DNI y los apellidos de Rosa
+    Entonces Sin datos responde 422 con los campos que faltan
+    Y Con el RUC de Andina responde 409 «Ya existe una empresa con ese RUC.» y el lead sigue en seguimiento
+    Y Con los datos completos se crea la empresa (origen = lead), Rosa queda invitada y el lead pasa a convertido con su empresa_id y la nota «Convertido en empresa»
+
+  @CP-LEA-10 @media
+  Escenario: Notas, indicadores y CSV de la bandeja
+    Dado 3 leads nuevos, 2 en seguimiento, 1 convertido y 1 descartado de FeSeguros
+    Cuando Un admin de FeSeguros abre Leads
+    Y Agrega la nota «Llamar el lunes» a un lead y filtra «Sin atender»
+    Y Exporta el CSV con ese filtro
+    Entonces Ve 7 recibidos, 3 sin atender, 2 en seguimiento y 1 convertido
+    Y La nota queda con su autor y su fecha, sin opción de editarla
+    Y El CSV trae solo los 3 leads nuevos con las columnas acordadas y sin fórmulas
+
+  @CP-LEA-11 @crítica
+  Escenario: Cada aseguradora ve solo sus leads
+    Dado un lead de FeSeguros y otro de una segunda aseguradora
+    Cuando Un admin de FeSeguros abre Leads y pide el lead de la otra aseguradora por su id
+    Y Intenta reasignar su lead a un admin de la otra aseguradora
+    Y Un admin_empresa de Andina pide GET /v1/leads
+    Entonces Solo ve el lead de FeSeguros y el otro responde 404 NO_ENCONTRADO
+    Y La reasignación responde 422 y el asesor no cambia
+    Y El admin_empresa recibe 403 SIN_PERMISO
+
   @CP-INT-01 @alta
   Escenario: Ver secreto exige 2FA reciente
     Dado último 2FA hace 30 minutos
