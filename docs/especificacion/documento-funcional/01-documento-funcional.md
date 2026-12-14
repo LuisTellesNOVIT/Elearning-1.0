@@ -26,6 +26,7 @@ PAX debe construir **NOVIT Learning**, la plataforma de capacitación en segurid
 - **Respuestas de P-75 a P-94 (#191):** NOVIT aprobó las 17 propuestas de la etapa 1 (#153 a #159, #162, #166, #168, #169, #171, #174, #176, #178, #180 y #182). Intentos (3) y espera (24 h) fijos, tiempo límite de 5 a 180 minutos y respuestas ocultas por defecto (#153); cuándo un curso es obligatorio para un trabajador (#154); qué muestra Inicio y qué ve el trabajador al aprobar en la etapa 1 (#155, #156 y #180); ciclo de vida del curso con su máquina de estados y eliminación (#157); cuándo se crea la versión nueva (#158); los endpoints que faltaban (#159, #171, #178, #180 y #182); el modo sin conexión de HU-T05 (#162); las matrículas «Vencido» de la semilla (#166), y los mensajes y límites del catálogo, el banco, el editor, las reseñas, la evaluación y el reproductor (#168, #169, #171, #174, #176, #178 y #182). `intento.preguntas_sorteadas` guarda la copia completa de cada pregunta y un índice único parcial deja un solo intento en curso por matrícula (#182). Totales: 154 endpoints (antes 142) y 15 máquinas de estado (antes 14).
 - **Respuestas de P-96 a P-128 (#234):** NOVIT aprobó el 13/12/2026 las propuestas de las preguntas de detalle de la etapa 2 (#194 a #205, #227, #228 y #231) y de la etapa 3 (#208 a #222 y #224). Etapa 2: una fila por trabajador y curso con recertificación (#194), efectos de revocar un certificado (#195), lista y reenvío de certificados del admin (#196), uso de Tablero, Calificaciones y Reportes por el admin de aseguradora y el superadmin (#197), indicadores, PDF, Excel y envío programado del reporte de avance (#198, #199 y #200), emisión del certificado y certificados de lo aprobado antes de la etapa 2 (#201), correo no válido y envío cancelado (#202), WhatsApp que no puede salir (#203), alcance de HU-S04 con los webhooks de los proveedores (#204), indicadores y CSV de Calificaciones (#205), campana, remitentes y envíos de noche (#227), usuarios activos del cumplimiento (#228) y exportaciones de calificaciones (#231). Etapa 3: prerrequisitos, matrícula y ciclo de vida de las rutas (#208, #209 y #210), automatizaciones (#211 y #212), encuestas dentro de la plataforma y sus versiones (#213, #214 y #215), logo de la empresa (#216), modo offline (#217), registro de la charla (#218), inclusiones SCTR sin la API de Emifast (#219), retorno y reproceso de Emifast (#220), admin inicial y Kit de arranque por Emifast (#221), privacidad, primer curso y «Olvidé mi PIN» (#222) y verificación del correo de la solicitud de acceso (#224). También se incorporan los 77 casos aprobados de #163, #206 y #225. La migración a AWS (#98) sale de la etapa 2 y queda sin etapa; HLS (#161) y el dominio propio para SCORM (#187) llegan con ella. P-82 (#160) queda aprobada y se construye en T-26 (#233). Lo que cambia el modelo de la etapa 3 se documenta en «Modelo de datos» y lo migra T-25 (#223). Totales: 83 tablas (antes 82), 167 endpoints (antes 154), 17 máquinas de estado (antes 15) y 300 casos de prueba (antes 223).
 - **Respuestas de P-129 a P-131 (#250):** NOVIT aprobó el 13/12/2026 las propuestas de P-129 (#235), P-130 (#239) y P-131 (#248). Matrícula por el admin (`POST /matriculas`): motivos y 409 en tercera persona, se omite a quien está de baja o no tiene el rol trabajador, 409 «Publica el curso antes de matricular.» con el curso en borrador y fecha límite opcional AAAA-MM-DD sin validar que sea futura (#235). Integraciones: correo y token de seguridad nacen activos y WhatsApp y Emifast desactivados; el correo desactivado detiene los avisos pero no los códigos 2FA, la recuperación ni las invitaciones; «Mostrar» con un 2FA de más de 10 minutos pide el código de la app autenticadora; NOVIT registra las plantillas aprobadas en Meta; el supervisor y el admin de empresa usan `GET/PATCH /me/preferencias` (#239). CP-NOT-08 usa un trabajador activo y CP-REP-08 trae los cursos críticos (hasta 5) (#248).
+- **Respuestas de P-132 a P-140 (#265):** NOVIT aprobó el 14/12/2026 las propuestas de la etapa 4 (#253 a #261). Comunidades: foto subida por el miembro, eliminar lo propio, comentarios ocultos y reportes, supervisor en las comunidades de sede, membresía, retiro de la asistencia, % de lectura, ranking por empresa y avisos en la campana (#253). Logros: reglas RN-LOG-01 a RN-LOG-08 de puntos, racha, niveles, insignias, proceso retroactivo y visibilidad, con `registro_puntos.semana` y sus únicos (#254). Mi rendimiento con datos propios del año (#255). Perfil: correo con código y celular editables, `POST /me/pin`, Mi perfil en los portales del admin y de la consola, `/me/preferencias` para el admin de aseguradora y 2FA por correo (#256). Consola de clientes: indicadores de uso, tabla, detalle, suspensión con motivo y la máquina de `empresa.estado`, y datos del alta manual (#257). Leads: «Convertir» con el formulario del alta, `lead.empresa_existente_id`, `lead.motivo_descarte`, bandeja, CSV, formulario `/formulario-leads` y `GET /leads/{id}` (#258). Cotización SCTR detrás de la interfaz `CotizacionEmifast`, «sin conexión» hasta tener la API (#259). Catálogo global para todas las empresas, con la lista de la consola, el curso base protegido y la advertencia al guardar (#260). Se agregan los 26 casos de P-140 (#261). Totales: 164 reglas en 17 módulos (antes 156), 176 endpoints (antes 167), 18 máquinas de estado (antes 17), 326 casos (antes 300); siguen 83 tablas y 66 enums.
 - El `.docx`, el `.pdf` y las páginas de `prototipo/` no se regeneraron y quedan desactualizados.
 
 **Versión 2.2 (10 de diciembre de 2026).** Reemplaza a la versión anterior. Cambios principales:
@@ -50,10 +51,10 @@ La especificación técnica vive en el proyecto de diseño «Plataforma de curso
 | Modelo de datos | Arquitectura técnica, 15 módulos, 83 tablas con tipos PostgreSQL, claves, nulos y regla de cada campo | Esquema Prisma y migraciones |
 | Diagrama ER | Esquema núcleo con cardinalidades | Revisar llaves foráneas |
 | Enums y catálogos | Valores de cada enum, roles, estados de pantalla, datos semilla y códigos de error | Tipos ENUM, semillas y errores de la API |
-| Reglas de negocio y validación | 156 reglas RN-MÓDULO-NN con validación, mensaje exacto, capa y código HTTP | Validaciones de la API y de la UI; cada regla con su prueba |
-| API REST · endpoints | 167 endpoints en 17 dominios con roles y reglas; API de entrada para Emifast y de activación por DNI con ejemplos | Contrato de la API (OpenAPI) |
-| Máquinas de estado | 17 entidades con sus transiciones permitidas | Validar cambios de estado (409 si no está permitido) |
-| Casos de prueba | 300 casos con pasos, resultado esperado y Gherkin | Pruebas de aceptación automatizadas |
+| Reglas de negocio y validación | 164 reglas RN-MÓDULO-NN con validación, mensaje exacto, capa y código HTTP | Validaciones de la API y de la UI; cada regla con su prueba |
+| API REST · endpoints | 176 endpoints en 17 dominios con roles y reglas; API de entrada para Emifast y de activación por DNI con ejemplos | Contrato de la API (OpenAPI) |
+| Máquinas de estado | 18 entidades con sus transiciones permitidas | Validar cambios de estado (409 si no está permitido) |
+| Casos de prueba | 326 casos con pasos, resultado esperado y Gherkin | Pruebas de aceptación automatizadas |
 | NOVIT Learning (prototipo) | Prototipo navegable con 3 vistas | Referencia de pantallas, textos y flujos |
 
 ## 3. Roles y permisos
@@ -142,9 +143,13 @@ Lista con estado (vigente, por vencer, vencido), descarga en PDF y código QR de
 
 Comunidades por tema o sede. Tipos de publicación: pregunta (con mejor respuesta y «resuelta»), anuncio con confirmación de lectura, encuesta rápida, evento con «Asistiré» y cupos, y práctica con foto. Pestañas Todo, Preguntas, Sin responder, Anuncios y Eventos; reportar contenido; ranking de colaboradores (RN-COM-01 a RN-COM-10). El admin de la empresa crea las comunidades, asigna miembros y nombra moderadores; el supervisor modera en su sede (decisión #44) y el trabajador nombrado moderador, en las comunidades que modera, nunca su propio contenido (decisión #113). Una comunidad archivada desaparece para trabajadores y supervisores, su contenido queda solo de lectura para el admin y se puede reactivar (decisión #112).
 
+**Detalle aprobado (P-132, #253):** la foto de una práctica se sube con `POST /comunidades/{id}/imagenes` (JPG o PNG de hasta 5 MB, con URL firmada). El autor elimina lo suyo y el admin y los moderadores, lo de su alcance, sin quitar puntos. Los comentarios también se ocultan con 3 reportes; un reporte por persona y contenido, sin reportar lo propio; «Revisado» lo deja oculto y su autor ve «Oculto por moderación». El supervisor modera solo las comunidades de tipo sede de su sede. Son miembros solo los usuarios activos o bloqueados: en una de sede, los de esa sede; en una de curso, quienes tienen una matrícula no cerrada; `abierta` solo vale para las de tema; el admin no es miembro, pero administra y publica en todas. «Asistiré» se retira hasta la fecha del evento. El % de lectura no cuenta al autor y lo ven el admin, el autor y los moderadores. El ranking es por empresa, con los 10 que más puntos de comunidad sumaron en 30 días (`GET /comunidades/ranking`). Avisos solo en la campana: anuncio con confirmación a los miembros y respuesta o pregunta resuelta a su autor.
+
 ### 4.10 Logros y mi rendimiento (HU-T10)
 
 Insignias, puntos y racha; gráfico de avance personal y notas por curso.
+
+**Detalle aprobado (P-133 #254, P-134 #255):** puntos, racha, niveles e insignias según RN-LOG-01 a RN-LOG-08: +50 por lección (una vez por lección y matrícula), +200 por curso aprobado, +15 por publicación o comentario (hasta 5 al día) y +100 por semana de racha desde la segunda; niveles N1 «Aprendiz» a N6 «Referente SST»; 9 insignias que se otorgan una sola vez. Un proceso único da, sin avisos, los puntos y las insignias de lo hecho antes de la etapa 4. «Logros» (`GET /me/logros`) y «Mi rendimiento» (`GET /me/rendimiento`) muestran solo lo propio. Mi rendimiento trae avance general, promedio de notas, horas del año, certificados vigentes y por vencer, las últimas 5 notas, notas por curso y horas de los últimos 6 meses; no se construyen competencias, radar, comparaciones con la planta, puntualidad ni variaciones mensuales del prototipo.
 
 ### 4.11 Rutas (HU-T11)
 
@@ -153,6 +158,8 @@ Rutas asignadas a su puesto con sus cursos en orden y avance de cada uno. Muestr
 ### 4.12 Perfil y preferencias (HU-T12)
 
 Datos personales, contraseña y consentimiento para recibir WhatsApp (RN-NOT-05). La interfaz queda solo en español y el selector de idioma se oculta mientras haya un solo idioma; se aceptan subtítulos en quechua (decisión #47).
+
+**Detalle aprobado (P-135, #256):** «Perfil › Mis datos» muestra nombres, apellidos, documento, empresa, sede, área y puesto sin editar; la persona cambia solo su correo, que se confirma con un código de 6 dígitos al correo nuevo, y su celular, que retira el consentimiento de WhatsApp. «Cambiar contraseña» aparece en las cuentas con contraseña y «Cambiar PIN» (`POST /me/pin`) en las cuentas con PIN. «Mi perfil» va también en el portal del admin (supervisor y admin de empresa) y en la consola (admin de aseguradora y superadmin), con Mis datos y Contraseña; «Notificaciones», para quienes pueden recibir WhatsApp, incluido el admin de aseguradora. El 2FA sigue por correo y el superadmin con la app autenticadora. Quedan fuera la foto, el perfil público, LinkedIn y los interruptores por tipo de aviso.
 
 ### 4.13 Móvil y modo offline (HU-T13)
 
@@ -304,13 +311,19 @@ Menú: Clientes, Activación, Catálogo global (solo superadmin), Leads e Integr
 
 Empresas con indicadores de uso y cumplimiento (RN-REP-04), origen (manual, Emifast, lead), estado y acciones de suspender o reactivar (solo el superadmin, decisión #58). El alta manual pide los datos del admin inicial (RN-ORG-08, decisión #101). Sin planes, renovaciones, pagos ni «Entrar como soporte» (decisión #45).
 
+**Detalle aprobado (P-136, #257):** indicadores de clientes activos, usuarios activos, usuarios que ingresaron en los últimos 30 días (el indicador de «uso») y cumplimiento consolidado. La tabla trae razón social y RUC, origen, estado, usuarios activos, % de ingreso en 30 días, % de cumplimiento y fecha de alta, con filtros, búsqueda y paginación de 50. El detalle muestra los admins con su contacto, la póliza vigente y enlaces a Tablero, Reportes y Activación de esa empresa. Suspender pide un motivo y una confirmación, queda auditado y sigue la máquina `activa ⇄ suspendida`. El alta manual pide RUC, razón social, rubro y los datos del admin inicial, que queda invitado; nace activa con los parámetros por defecto.
+
 ### 6.2 Catálogo global de cursos (HU-S02)
 
 Cursos del catálogo general disponibles para todas las empresas, con sus bancos de preguntas base. Se entra desde «Catálogo global» de la consola, visible solo para el superadmin (curso.gestionar) (decisión #120).
 
+**Detalle aprobado (P-139, #260):** un curso general publicado lo ven todas las empresas; no se construye «Compartir un curso». «Catálogo global» lista solo los cursos generales, en todo estado, con código, título, estado, versión, empresas con matrículas, matriculados y % aprobado, y abre las mismas pantallas del editor, del banco y de la evaluación del portal del admin. El curso base de la aseguradora no se archiva ni se elimina, y al guardar el banco o la evaluación la consola advierte que el cambio aplica a todas las empresas.
+
 ### 6.3 Leads (HU-S03)
 
 Bandeja de leads del portal público de FeSeguros: indicadores (recibidos, sin atender, en seguimiento, convertidos), filtros, contacto directo por WhatsApp, notas de seguimiento, convertir en empresa y exportar CSV (RN-LEA-01 a RN-LEA-05). En el menú se llama solo «Leads». El aviso de lead nuevo llega a todos los admin\_aseguradora y quien lo pasa a «en seguimiento» queda como asesor. No se construye el portal público: se entrega un formulario para insertar en el sitio de FeSeguros (decisión #46).
+
+**Detalle aprobado (P-137 #258, P-138 #259):** el formulario es la página `/formulario-leads`, con la marca de FeSeguros, que se inserta con un iframe solo desde los dominios de la aseguradora; tiene captcha detrás de una interfaz y responde 429 al sexto envío de la misma IP en una hora. Un lead de una empresa que ya es cliente se marca con `lead.empresa_existente_id`. Descartar guarda el motivo en `lead.motivo_descarte`. «Convertir» abre el formulario del alta manual lleno con los datos del lead, y el asesor completa el RUC, el rubro y el documento y los apellidos del admin. Cada cambio de estado y de asesor deja una nota automática; las notas no se editan; el detalle se lee con `GET /leads/{id}`. El CSV usa los filtros de la bandeja y está protegido contra fórmulas. La cotización SCTR por lead va detrás de la interfaz `CotizacionEmifast`, «sin conexión» hasta que exista la API de Emifast.
 
 ### 6.4 Integraciones de la plataforma (HU-S04)
 
@@ -383,7 +396,7 @@ Si el trabajador no aprueba, reintenta hasta 3 veces con 24 horas de espera; lue
 
 ## 8. Reglas de negocio y estados
 
-Las 156 reglas están en el documento **Reglas de negocio y validación**, con código RN-MÓDULO-NN, validación, mensaje exacto al usuario, capa que la hace cumplir y código HTTP. Las más importantes para empezar:
+Las 164 reglas están en el documento **Reglas de negocio y validación**, con código RN-MÓDULO-NN, validación, mensaje exacto al usuario, capa que la hace cumplir y código HTTP. Las más importantes para empezar:
 
 | Tema | Regla |
 | --- | --- |
@@ -395,7 +408,7 @@ Las 156 reglas están en el documento **Reglas de negocio y validación**, con c
 | Acceso | Correo o DNI; 2FA para administradores; aislamiento por empresa (RN-SEG-01, RN-SEG-04, RN-SEG-08) |
 | Emifast | Upsert por RUC y por empresa + DNI; lotes de 1,000; idempotente; sin duplicar matrículas (RN-INT-17 a RN-INT-20) |
 
-Los estados y transiciones permitidas de curso (decisión #157), ruta (P-111, #210), matrícula, intento, certificado, importación de banco, envío de encuesta, inclusión SCTR (P-120, #219), lead, usuario, integración y lote de Emifast están en **Máquinas de estado**. Toda transición no listada se rechaza con 409.
+Los estados y transiciones permitidas de curso (decisión #157), ruta (P-111, #210), empresa (P-136, #257), matrícula, intento, certificado, importación de banco, envío de encuesta, inclusión SCTR (P-120, #219), lead, usuario, integración y lote de Emifast están en **Máquinas de estado**. Toda transición no listada se rechaza con 409.
 
 ## 9. Modelo de datos
 
@@ -403,7 +416,7 @@ Documento **Modelo de datos**: 15 módulos y 83 tablas (verificacion_correo lleg
 
 ## 10. API REST
 
-Documento **API REST · endpoints**: 167 endpoints en 17 dominios, con roles y reglas por endpoint. Convenciones: JWT de 15 minutos con refresh, JSON en snake\_case, paginación hasta 100, errores con código y mensaje en español, Idempotency-Key en importaciones, exportaciones y en toda la API de Emifast. La sección 14 es la activación por DNI y la sección 17 la **API de entrada para Emifast**, con ejemplos completos de petición y respuesta.
+Documento **API REST · endpoints**: 176 endpoints en 17 dominios, con roles y reglas por endpoint. Convenciones: JWT de 15 minutos con refresh, JSON en snake\_case, paginación hasta 100, errores con código y mensaje en español, Idempotency-Key en importaciones, exportaciones y en toda la API de Emifast. La sección 14 es la activación por DNI y la sección 17 la **API de entrada para Emifast**, con ejemplos completos de petición y respuesta.
 
 ## 11. Requisitos no funcionales
 

@@ -151,3 +151,54 @@ Característica: Comunidades
     Y La publicación del otro trabajador vuelve a mostrarse
     Y La de la otra comunidad responde 404 NO_ENCONTRADO y sigue oculta
     Y Su propia publicación responde 403 SIN_PERMISO y sigue oculta
+
+  @CP-COM-16 @media
+  Escenario: Foto de una práctica subida por el trabajador
+    Dado Norma, miembro de la comunidad de Planta Lima
+    Cuando Sube una foto JPG de 2 MB con POST /v1/comunidades/{id}/imagenes y publica una práctica con ella
+    Y Sube un PNG de 5.1 MB y un archivo GIF renombrado a .jpg
+    Y Un trabajador que no es miembro intenta subir una foto a esa comunidad
+    Entonces La práctica se publica con su foto, que se entrega con URL firmada
+    Y El PNG grande y el GIF responden 422 «La imagen debe ser JPG o PNG de hasta 5 MB.»
+    Y El que no es miembro recibe 404 NO_ENCONTRADO
+
+  @CP-COM-17 @media
+  Escenario: Eliminar contenido propio
+    Dado una pregunta de Norma con un comentario de Juan, y 15 puntos de comunidad de cada uno por ese contenido
+    Cuando Juan intenta eliminar la pregunta de Norma
+    Y Juan elimina su comentario
+    Y Norma elimina su pregunta
+    Entonces Juan recibe 403 SIN_PERMISO
+    Y El comentario y la pregunta quedan con eliminado_en y la pregunta con estado eliminada
+    Y Ya no aparecen en el feed
+    Y Norma y Juan conservan sus 15 puntos
+
+  @CP-COM-18 @media
+  Escenario: Un comentario se oculta con 3 reportes
+    Dado un comentario de Juan con 2 reportes abiertos
+    Cuando Un tercer miembro lo reporta
+    Y El segundo que lo reportó intenta reportarlo de nuevo
+    Y Juan intenta reportar su propio comentario
+    Entonces El comentario queda con estado oculta y sale del feed, salvo para Juan, que ve «Oculto por moderación»
+    Y El reporte repetido responde 409 «Ya reportaste este contenido.»
+    Y Juan recibe 403 SIN_PERMISO
+
+  @CP-COM-19 @baja
+  Escenario: Fecha del evento y retiro de la asistencia
+    Dado el admin de Empresa Andina en el compositor de la comunidad de Planta Lima
+    Cuando Publica un evento con fecha de ayer
+    Y Publica un evento para mañana sin cupos
+    Y Norma marca «Asistiré» y luego lo retira
+    Y Pasa la fecha del evento y Norma intenta marcar «Asistiré»
+    Entonces El evento de ayer responde 422 «La fecha del evento debe ser futura.»
+    Y El de mañana se publica sin límite de cupos
+    Y Al retirarlo, Norma deja de contar en la asistencia
+    Y Después de la fecha responde 409 «El evento ya pasó.»
+
+  @CP-COM-20 @crítica
+  Escenario: Las comunidades de otra empresa no existen para mí
+    Dado Empresa Andina y otra empresa de FeSeguros, cada una con una comunidad abierta y una publicación
+    Cuando Un trabajador de Andina pide la comunidad, la publicación y el ranking de la otra empresa por su id
+    Y Un admin de Andina intenta nombrar moderador en la comunidad de la otra empresa
+    Entonces Todas las peticiones responden 404 NO_ENCONTRADO
+    Y GET /v1/comunidades y GET /v1/comunidades/ranking solo traen datos de Andina
