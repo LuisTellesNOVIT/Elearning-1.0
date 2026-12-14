@@ -1015,7 +1015,7 @@ Cuando(
   exacto('Un supervisor y un trabajador de Andina llaman a POST /v1/rutas'),
   async ({ mundo }) => {
     const e = escena(mundo);
-    e.extra.sinPermiso = [
+    mundo.sinPermiso = [
       await api('POST', '/rutas', {
         token: await tokenDe(e.usuarios.supervisor as string),
         cuerpo: { nombre: 'X', cursos: ids(e, 'SST') },
@@ -1042,10 +1042,5 @@ Entonces(
   },
 );
 
-Entonces(exacto('El supervisor y el trabajador reciben 403 SIN_PERMISO'), ({ mundo }) => {
-  const e = escena(mundo);
-  for (const r of e.extra.sinPermiso as Respuesta[]) {
-    expect(r.estado).toBe(403);
-    expect(r.cuerpo.error).toMatchObject({ codigo: 'SIN_PERMISO' });
-  }
-});
+// «El supervisor y el trabajador reciben 403 SIN_PERMISO» es el paso de organizacion-y-empresas.ts,
+// que lee mundo.sinPermiso.

@@ -96,6 +96,10 @@ export const CONSUMIDORES_VERCEL: readonly ConsumidorVercel[] = [
   // quienes llegan a su puesto, área o sede, y los cursos nuevos de una ruta activa. Idempotente:
   // las matrículas usan skipDuplicates y una entrega repetida solo crea lo que falte.
   consumidor('rutas-matricula', 'r60'),
+  // HU-A08 (#81, P-112 #211): evaluación diaria de las automatizaciones (07:00 de Lima) y los eventos
+  // matricula_creada y curso_desaprobado. Idempotente: cada automatización avisa una sola vez por
+  // matrícula o certificado (automatizacion_id + referencia_id) y la campana tiene id fijo.
+  consumidor('automatizaciones', 'r300'),
 ];
 
 /**
