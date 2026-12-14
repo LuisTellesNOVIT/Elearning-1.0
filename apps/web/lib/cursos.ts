@@ -40,6 +40,9 @@ export interface MiMatricula extends MatriculaResumen {
     duracion_min: number;
     estado: string;
     categoria: Categoria;
+    /** HU-T13 (#86): lecciones del curso y las que se pueden descargar (RN-PRO-07, P-118). */
+    lecciones_total: number;
+    lecciones_descargables: number;
   };
 }
 
@@ -81,6 +84,8 @@ export interface CursoDetalle extends CursoCatalogo {
       tipo: string;
       orden: number;
       duracion_min: number;
+      /** RN-PRO-07 (HU-T13 #86). */
+      permite_offline: boolean;
       mi_progreso: ProgresoLeccion | null;
     }[];
   }[];

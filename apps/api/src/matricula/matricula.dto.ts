@@ -62,6 +62,14 @@ export class CursoDeMatriculaRespuesta {
   @ApiProperty({ description: 'Minutos.' }) duracion_min: number;
   @ApiProperty({ enum: ['borrador', 'publicado', 'archivado'] }) estado: string;
   @ApiProperty({ type: CategoriaRespuesta }) categoria: CategoriaRespuesta;
+  @ApiProperty({ description: 'Lecciones del curso (HU-T13).', example: 5 })
+  lecciones_total: number;
+  @ApiProperty({
+    description:
+      'RN-PRO-07: lecciones que se pueden descargar (permite_offline y tipo video, PDF, presentación o texto; P-118). Con 0 no se ofrece «Descargar para ver offline».',
+    example: 3,
+  })
+  lecciones_descargables: number;
 }
 
 /** Resumen de la matrícula propia (Mis cursos y catálogo). */

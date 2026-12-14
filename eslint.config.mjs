@@ -112,6 +112,11 @@ export default tseslint.config(
     languageOptions: { globals: { ...globals.browser } },
   },
   {
+    // Service worker de la PWA (HU-T13, #86).
+    files: ['apps/web/public/sw.js'],
+    languageOptions: { globals: { ...globals.serviceworker } },
+  },
+  {
     // @novit/ui no depende de Next.js: sus logos usan <img> con ancho y alto reservados.
     files: ['packages/ui/**/*.{ts,tsx}'],
     rules: { '@next/next/no-img-element': 'off' },

@@ -188,4 +188,10 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-RUT-09',
   'CP-RUT-10',
   'CP-RUT-11',
+  // HU-T13 · Móvil y modo offline (#86). CP-PRO-21 a 24 los aprobó NOVIT en P-125 (#225).
+  'CP-PRO-04',
+  'CP-PRO-21',
+  'CP-PRO-22',
+  'CP-PRO-23',
+  'CP-PRO-24',
 ];
