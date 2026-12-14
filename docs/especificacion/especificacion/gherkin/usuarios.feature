@@ -143,3 +143,46 @@ Característica: Usuarios
     Y El segundo queda con acepta_whatsapp = false
     Y Los dos reciben la invitación por correo
     Y No sale ningún WhatsApp
+
+  @CP-USR-18 @alta
+  Escenario: Lo que la persona edita en su perfil
+    Dado Norma, trabajadora activa de Planta Lima con contraseña, celular +51987654321 y WhatsApp aceptado
+    Cuando Abre Perfil › Mis datos
+    Y Intenta cambiar sus apellidos, su documento y su sede con PATCH /v1/me
+    Y Cambia su celular a 912345678
+    Entonces Ve nombres, apellidos, documento, empresa, sede, área y puesto sin editar
+    Y El cambio de apellidos, documento y sede responde 422 y no cambia nada
+    Y El celular queda +51912345678, acepta_whatsapp pasa a false y Perfil › Notificaciones pide aceptarlo de nuevo
+    Y El cambio queda en la auditoría
+
+  @CP-USR-19 @alta
+  Escenario: Cambiar el correo con un código
+    Dado Norma con el correo norma@andina.test y un correo no válido marcado (correo_invalido_en)
+    Cuando Pide cambiarlo a norma.ruiz@andina.test
+    Y Escribe un código errado y luego el código correcto
+    Y Otra persona de Andina con contraseña intenta usar norma.ruiz@andina.test
+    Entonces El código llega solo al correo nuevo y vence a los 10 minutos
+    Y Con el código errado no cambia nada y con el correcto queda norma.ruiz@andina.test y se limpia correo_invalido_en
+    Y El correo anterior recibe el aviso del cambio
+    Y La otra persona recibe 409 CONFLICTO
+
+  @CP-USR-20 @alta
+  Escenario: Cambiar el PIN desde el perfil
+    Dado Juan Alberto Quispe Mamani, autoactivado con DNI 45781236 y PIN, con sesión en dos celulares
+    Cuando Abre Perfil y busca «Cambiar contraseña»
+    Y Cambia el PIN con un PIN actual errado
+    Y Lo cambia a 123456
+    Y Lo cambia a un PIN válido con el PIN actual correcto
+    Entonces No ve «Cambiar contraseña», solo «Cambiar PIN»
+    Y El PIN actual errado responde 422 en pin_actual y no suma intentos de RN-SEG-03
+    Y 123456 responde «Ese PIN es muy fácil de adivinar. Elige otro.»
+    Y Con el PIN válido se guarda y se cierra la sesión del otro celular
+
+  @CP-USR-21 @media
+  Escenario: Mi perfil en los portales del admin y de la consola
+    Dado un supervisor de Planta Lima y un admin de FeSeguros con celular
+    Cuando El supervisor abre Mi perfil en el portal del admin y cambia su contraseña
+    Y El admin de FeSeguros abre Mi perfil en la consola y acepta recibir WhatsApp
+    Entonces El supervisor ve Mis datos, Contraseña y Notificaciones, y su contraseña cambia
+    Y El admin de FeSeguros queda con acepta_whatsapp = true, la fecha y quién lo registró
+    Y El superadmin no ve Notificaciones en su perfil

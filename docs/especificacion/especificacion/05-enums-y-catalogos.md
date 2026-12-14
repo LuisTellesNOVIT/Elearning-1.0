@@ -461,13 +461,13 @@ Usado en: `publicacion.tipo`
 
 ### `publicacion_estado`
 
-Usado en: `publicacion.estado`
+Usado en: `publicacion.estado`, `comentario.estado`
 
 | Valor | Significado |
 | --- | --- |
 | `publicada` |  |
-| `oculta` |  |
-| `eliminada` |  |
+| `oculta` | 3 reportes abiertos (RN-COM-07) o un reporte marcado «Revisado»; el autor ve «Oculto por moderación» (P-132, #253). |
+| `eliminada` | La eliminó su autor, el admin_empresa o un moderador (DELETE /publicaciones/{id}); el comentario usa eliminado_en (P-132, #253). |
 
 ### `motivo_reporte`
 
@@ -741,7 +741,7 @@ Matriz aprobada por NOVIT (decisión #58). Sin roles personalizados (decisión #
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `usuario.gestionar` | — | — | empresa | — | todo | POST /usuarios, PATCH /usuarios/{id}, POST /usuarios/{id}/desactivar, POST /usuarios/{id}/reenviar-invitacion, GET /roles · /permisos | Solo el superadmin asigna admin_aseguradora y superadmin. El admin_empresa asigna trabajador, supervisor y admin_empresa (decisión #100). |
 | `usuario.importar` | — | — | empresa | — | todo | POST /usuarios/importaciones, GET /usuarios/importaciones/{id} |  |
-| `curso.gestionar` | — | — | empresa | — | todo | POST /cursos, PATCH · DELETE /cursos/{id}, POST /cursos/{id}/archivar, POST · PATCH · DELETE /cursos/{id}/modulos · /modulos/{id}/lecciones, POST /recursos/subidas, GET /recursos/{id}, POST /scorm, POST /recursos/{id}/subtitulos, DELETE /subtitulos/{id}, GET /gestion/cursos, GET /gestion/cursos/{id}, GET /gestion/categorias, GET /cursos con ?estado (borrador o archivado) | El admin_empresa, solo en los cursos propios de su empresa; en la lista del editor ve también los del catálogo general publicados o archivados, solo de lectura (decisiones #157, #159, #168 y #171). |
+| `curso.gestionar` | — | — | empresa | — | todo | POST /cursos, PATCH · DELETE /cursos/{id}, POST /cursos/{id}/archivar, POST · PATCH · DELETE /cursos/{id}/modulos · /modulos/{id}/lecciones, POST /recursos/subidas, GET /recursos/{id}, POST /scorm, POST /recursos/{id}/subtitulos, DELETE /subtitulos/{id}, GET /gestion/cursos, GET /gestion/cursos/{id}, GET /gestion/categorias, GET /cursos con ?estado (borrador o archivado) | El admin_empresa, solo en los cursos propios de su empresa; en la lista del editor ve también los del catálogo general publicados o archivados, solo de lectura (decisiones #157, #159, #168 y #171). «Catálogo global» de la consola usa GET /gestion/cursos?catalogo=general, solo el superadmin (P-139, #260). |
 | `curso.publicar` | — | — | empresa | — | todo | POST /cursos/{id}/publicar | Igual que curso.gestionar. |
 | `banco.gestionar` | — | — | empresa | — | todo | GET /bancos, GET /bancos/{id}/preguntas, POST /bancos/{id}/preguntas, PATCH · DELETE /preguntas/{id} | En cursos del catálogo general solo el superadmin (decisión #21). |
 | `banco.importar` | — | — | empresa | — | todo | GET /bancos/plantilla.xlsx, POST /bancos/{id}/importaciones, GET /importaciones/{id}, POST /importaciones/{id}/confirmar, POST /importaciones/{id}/cancelar, GET /importaciones/{id}/errores.xlsx | Igual que banco.gestionar. POST /importaciones/{id}/cancelar, decisión #159. |
@@ -752,12 +752,12 @@ Matriz aprobada por NOVIT (decisión #58). Sin roles personalizados (decisión #
 | `calificacion.exportar` | — | — | empresa | aseguradora | todo | POST /calificaciones/exportaciones, GET /exportaciones/{id} | Para el admin_aseguradora y el superadmin la exportación es de una empresa, con empresa_id; solo quien la pidió ve GET /exportaciones/{id} (P-99 #197, P-128 #231). |
 | `encuesta.configurar` | — | — | empresa | — | todo | GET · PUT /encuestas/actual, GET · POST · PATCH · DELETE /encuestas/categorias |  |
 | `encuesta.ver_resultados` | — | — | empresa | aseguradora (solo promedios, NPS e informe) | todo | GET /encuestas/resultados, POST /encuestas/informe | Sin comentarios ni respuestas individuales para la aseguradora. |
-| `comunidad.moderar` | comunidades que modera | sede | empresa | — | — | GET · PATCH /reportes-contenido | El supervisor modera solo en su sede (decisión #44); el trabajador, solo en las comunidades donde es moderador (miembro_comunidad.rol = moderador). Nadie resuelve los reportes de su propio contenido: 403 SIN_PERMISO (decisión #113). |
+| `comunidad.moderar` | comunidades que modera | sede | empresa | — | — | GET · PATCH /reportes-contenido | El supervisor modera solo en su sede (decisión #44), es decir, las comunidades de tipo sede de su sede; en las de tema y de curso es un miembro más, salvo que el admin lo nombre moderador (P-132, #253); el trabajador, solo en las comunidades donde es moderador (miembro_comunidad.rol = moderador). Nadie resuelve los reportes de su propio contenido: 403 SIN_PERMISO (decisión #113). |
 | `comunidad.gestionar` | — | — | empresa | — | — | POST · PATCH · DELETE /comunidades, GET · POST · DELETE /comunidades/{id}/miembros, GET · POST · DELETE /comunidades/{id}/moderadores | Derivada de la columna Roles de la API (método de la decisión #6); la API no da este permiso al superadmin. |
 | `reporte.ver` | — | sede | empresa | aseguradora | todo | GET /reportes/avance |  |
 | `tablero.ver` | — | sede | empresa | aseguradora | todo | GET /tablero | Derivada de la columna Roles de la API (método de la decisión #6). |
 | `reporte.programar` | — | — | empresa | — | todo | GET · POST · DELETE /reportes/programados |  |
-| `lead.gestionar` | — | — | — | aseguradora | todo | GET /leads, PATCH /leads/{id}, POST /leads/{id}/notas, POST /leads/{id}/convertir, GET /leads/exportar.csv |  |
+| `lead.gestionar` | — | — | — | aseguradora | todo | GET /leads, GET /leads/{id}, PATCH /leads/{id}, POST /leads/{id}/notas, POST /leads/{id}/convertir, GET /leads/exportar.csv | GET /leads/{id}, P-137 (#258). El superadmin reasigna, pero no queda como asesor (P-137, #258). |
 | `integracion.gestionar` | — | — | — | — | todo | GET /integraciones, PATCH /integraciones/{tipo}, POST /integraciones/{tipo}/probar · /rotar · /revelar, POST /integraciones/emifast/sincronizar, GET /integraciones/emifast/sincronizaciones | «Mostrar» exige además 2FA de menos de 10 minutos (RN-SEG-11). |
 | `certificado.revocar` | — | — | — | — | todo | POST /certificados/{id}/revocar |  |
 | `activacion.aprobar` | — | sede, solo si el admin lo habilita | empresa | — | — | POST /activacion/solicitudes/{id}/aprobar · /rechazar | Empieza desactivado; el admin lo habilita a cada supervisor (usuario_rol.aprueba_activacion) y queda auditado. |
@@ -765,7 +765,7 @@ Matriz aprobada por NOVIT (decisión #58). Sin roles personalizados (decisión #
 | `empresa.crear` | — | — | — | aseguradora | todo | POST /empresas |  |
 | `empresa.ver` | — | — | empresa | aseguradora | todo | GET /empresas/{id} |  |
 | `empresa.configurar` | — | — | empresa | aseguradora | todo | PATCH /empresas/{id} | No edita los colores ni la marca de la aseguradora (RN-ORG-07). Incluye el logo de la empresa, con auditoría (P-117, #216). |
-| `empresa.suspender` | — | — | — | — | todo | POST /empresas/{id}/suspender | Solo el superadmin suspende o reactiva empresas. |
+| `empresa.suspender` | — | — | — | — | todo | POST /empresas/{id}/suspender | Solo el superadmin suspende o reactiva empresas. Suspender exige motivo (P-136, #257). |
 | `organizacion.gestionar` | — | — | empresa | — | todo | POST · PATCH · DELETE /sedes · /areas · /puestos | La lectura (GET) la tienen también el supervisor y el admin_aseguradora según su alcance; el supervisor ve todas las áreas y puestos de su empresa. |
 | `usuario.ver` | — | sede | empresa | aseguradora | todo | GET /usuarios |  |
 | `ruta.gestionar` | — | — | empresa | — | todo | GET · POST · PATCH /rutas, POST /rutas/{id}/asignaciones, GET /rutas/{id}/asignaciones, DELETE /rutas/{id}/asignaciones/{asignacion_id} | P-111 (#210). |
@@ -781,6 +781,6 @@ Matriz aprobada por NOVIT (decisión #58). Sin roles personalizados (decisión #
 | `activacion.aseguradora` | — | — | — | aseguradora | todo | GET /aseguradora/activacion, POST /aseguradora/inclusiones/enviar-emifast, POST /aseguradora/inclusiones/{id}/descartar | P-120 (#219). |
 | `sso.gestionar` | — | — | empresa | — | todo | GET · POST · PATCH · DELETE /sso (decisión #8) |  |
 
-Funciones sin clave de permiso (se controlan por rol y alcance): sesión, `GET /me`, notificaciones y el catálogo de cursos (los 5 roles); cambiar contraseña y editar perfil (los 5 roles); reproducir lecciones y leer reseñas (TR, SU, AE, SA); mis matrículas, Inicio (`GET /me/inicio`, decisión #180), autoinscripción, rutas, progreso, notas, reseña, intentos (con `GET /matriculas/{id}/evaluacion` y `GET /intentos/{id}`, decisión #159) y certificados (TR); ver un intento rendido con sus correctas, `GET /intentos/{id}` (AE, SA, decisión #182); participar en comunidades y `PATCH /me/preferencias` (TR, SU, AE); responder la encuesta dentro de la plataforma, `GET /me/encuestas/pendientes` y `GET · POST /me/encuestas/{envio_id}` (TR, P-114 #213); avisos de los proveedores, `GET · POST /webhooks/whatsapp` y `POST /webhooks/correo`, con la firma de cada proveedor (P-106, #204); endpoints públicos (PUB) y API de entrada de Emifast (token `emifast:write`).
+Funciones sin clave de permiso (se controlan por rol y alcance): sesión, `GET /me`, notificaciones y el catálogo de cursos (los 5 roles); cambiar contraseña y editar perfil (los 5 roles); reproducir lecciones y leer reseñas (TR, SU, AE, SA); mis matrículas, Inicio (`GET /me/inicio`, decisión #180), autoinscripción, rutas, progreso, notas, reseña, intentos (con `GET /matriculas/{id}/evaluacion` y `GET /intentos/{id}`, decisión #159) y certificados (TR); ver un intento rendido con sus correctas, `GET /intentos/{id}` (AE, SA, decisión #182); participar en comunidades, con `POST /comunidades/{id}/imagenes`, `DELETE /publicaciones/{id}`, `DELETE /comentarios/{id}`, `DELETE /publicaciones/{id}/asistencia` y `GET /comunidades/ranking` (TR, SU, AE, P-132 #253); `GET · PATCH /me/preferencias` (TR, SU, AE y AA, P-135 #256); cambiar el PIN, `POST /me/pin`, y los logros y el rendimiento propios, `GET /me/logros` y `GET /me/rendimiento` (TR, P-133 #254, P-134 #255); responder la encuesta dentro de la plataforma, `GET /me/encuestas/pendientes` y `GET · POST /me/encuestas/{envio_id}` (TR, P-114 #213); avisos de los proveedores, `GET · POST /webhooks/whatsapp` y `POST /webhooks/correo`, con la firma de cada proveedor (P-106, #204); endpoints públicos (PUB) y API de entrada de Emifast (token `emifast:write`).
 
 Las claves `evaluacion.anular_intento`, `tablero.ver` y `comunidad.gestionar` se derivaron de la columna Roles de la API, con el método de la decisión #6.
