@@ -644,16 +644,17 @@ describe('RN-INT-02 · CP-INT-04, CP-INT-11 y CP-INT-12: claves y Emifast', () =
       .expect(200);
     expect(await auditoria(emifast.id, 'integracion.editar')).toHaveLength(1);
 
-    // Sin API de Emifast: no se activa, no se prueba y no se sincroniza (P-106 #204).
-    const activar = await sa().patch(`/integraciones/emifast${q}`, { activa: true }).expect(409);
-    expect(errorDe(activar).mensaje).toBe('Disponible cuando se conecte la API de Emifast.');
-    await sa().post(`/integraciones/emifast/probar${q}`).expect(409);
-    const sinc = await sa().post('/integraciones/emifast/sincronizar').expect(409);
+    // HU-E01 (#76) reemplaza a P-106 (#204): sin client_secret la prueba falla y no se activa; sin
+    // activar, «Sincronizar ahora» responde 409.
+    const sinClave = await sa().post(`/integraciones/emifast/probar${q}`).expect(200);
+    expect((sinClave.body as { ok: boolean }).ok).toBe(false);
+    await sa().patch(`/integraciones/emifast${q}`, { activa: true }).expect(422);
+    const sinc = await sa().post(`/integraciones/emifast/sincronizar${q}`).expect(409);
     expect(errorDe(sinc)).toEqual({
       codigo: 'CONFLICTO',
-      mensaje: 'Disponible cuando se conecte la API de Emifast.',
+      mensaje: 'Activa la integración Emifast para sincronizar.',
     });
-    await sa().get('/integraciones/emifast/sincronizaciones').expect(409);
+    await sa().get(`/integraciones/emifast/sincronizaciones${q}`).expect(200);
 
     const servicio = app.get(IntegracionesService);
     const revelar = async () => {
@@ -684,6 +685,15 @@ describe('RN-INT-02 · CP-INT-04, CP-INT-11 y CP-INT-12: claves y Emifast', () =
     const rotaciones = await auditoria(emifast.id, 'integracion.rotar_secreto');
     expect(rotaciones).toHaveLength(2);
     expect(JSON.stringify(rotaciones)).not.toContain(primero);
+
+    // Con client_id y client_secret, la prueba pasa y la integración se activa (HU-E01 #76).
+    const lista = await sa().post(`/integraciones/emifast/probar${q}`).expect(200);
+    expect((lista.body as { ok: boolean }).ok).toBe(true);
+    await sa().patch(`/integraciones/emifast${q}`, { activa: true }).expect(200);
+    await bd.integracion.update({
+      where: { id: emifast.id },
+      data: { activa: false, estado: 'desactivada' },
+    });
   });
 
   it('CP-INT-11: una clave de correo rechazada no reemplaza a la anterior; una válida la reemplaza en el momento', async () => {

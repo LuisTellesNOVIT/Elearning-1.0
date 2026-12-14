@@ -5,6 +5,7 @@ import { DocumentBuilder, type OpenAPIObject, SwaggerModule } from '@nestjs/swag
 import { AppModule } from './app.module.js';
 import { CABECERA_REQUEST_ID, middlewareRequestId } from './comun/contexto-solicitud.js';
 import { FiltroErrores } from './comun/filtro-errores.js';
+import { cuerpoEmifast } from './integraciones/emifast/cuerpo-emifast.js';
 import { crearRegistro } from './comun/registro.js';
 import { crearValidacionGlobal } from './comun/validacion.js';
 import { cargarConfiguracion, type Configuracion } from './configuracion/configuracion.js';
@@ -55,6 +56,9 @@ export function configurarAplicacion(app: NestExpressApplication, config: Config
   if (config.VERCEL !== undefined) app.set('trust proxy', 1);
   // Primero: todo lo que siga (validación, errores, registros) ya conoce el request_id.
   app.use(middlewareRequestId);
+  // Una planilla de Emifast trae hasta 1,000 trabajadores (RN-INT-18): sus rutas leen hasta 2 MB;
+  // el resto de la API conserva el límite de 100 KB (HU-E01 #76).
+  app.use(`/${PREFIJO_API}/emifast`, cuerpoEmifast);
   app.setGlobalPrefix(PREFIJO_API);
   app.useGlobalFilters(new FiltroErrores());
   app.useGlobalPipes(crearValidacionGlobal());

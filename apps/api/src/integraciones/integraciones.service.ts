@@ -40,6 +40,11 @@ import { type AlcanceSolicitud, noEncontrado, sinPermiso } from '../seguridad/in
 import { CIFRADO_SECRETOS, type CifradoSecretos } from '../seguridad/cifrado-secretos.js';
 import { MASCARA_SECRETO } from '../seguridad/secretos-visibles.js';
 import { configCompleta, DEFINICIONES, validarCambiosConfig } from './definiciones.js';
+import {
+  type ResumenSincronizacion,
+  type SincronizacionHistorial,
+  SincronizacionEmifastService,
+} from './emifast/sincronizacion-emifast.service.js';
 import type {
   ActividadIntegracionDto,
   ActualizarIntegracionDto,
@@ -205,6 +210,7 @@ export class IntegracionesService {
     @Inject(CONFIGURACION) private readonly configuracion: Configuracion,
     @Inject(RELOJ_NOTIFICACIONES) private readonly reloj: RelojNotificaciones,
     private readonly dosPasos: DosPasosReciente,
+    private readonly emifast: SincronizacionEmifastService,
   ) {}
 
   // ── Lectura ─────────────────────────────────────────────────────────────────
@@ -303,14 +309,15 @@ export class IntegracionesService {
       ultima_prueba_en: f.ultima_prueba_en?.toISOString() ?? null,
       ultima_prueba_ok: f.ultima_prueba_ok,
       campos,
-      verificaciones: this.verificaciones(f.tipo, config),
+      verificaciones: this.verificaciones(f.tipo, config, f.ultima_prueba_ok),
       titulo_flujos: definicion.tituloFlujos,
       flujos: await this.flujos(tx, f),
       indicadores: await this.indicadores(tx, f, config, ahora),
       actividad: await this.actividad(tx, f),
-      puede_probar: f.tipo === 'correo' || f.tipo === 'whatsapp',
-      puede_sincronizar: false,
-      aviso: f.tipo === 'emifast' ? MENSAJES_INTEGRACION.emifastNoDisponible : null,
+      puede_probar: f.tipo !== 'token_2fa',
+      // HU-E01 (#76): «Sincronizar ahora» con la integración activa (RN-INT-14).
+      puede_sincronizar: f.tipo === 'emifast' && f.activa,
+      aviso: null,
     };
   }
 
@@ -336,6 +343,7 @@ export class IntegracionesService {
   private verificaciones(
     tipo: TipoIntegracion,
     config: Record<string, unknown>,
+    ultimaPrueba?: boolean | null,
   ): VerificacionIntegracionDto[] {
     if (tipo === 'correo') {
       const dns = config.verificacion_dns as
@@ -362,7 +370,7 @@ export class IntegracionesService {
     // RN-INT-13 (P-121 #220): sin webhook_url los retornos quedan pendientes.
     const conRetorno = typeof config.webhook_url === 'string' && config.webhook_url !== '';
     return [
-      { etiqueta: 'Conexión con Emifast', ok: null },
+      { etiqueta: 'Credenciales de Emifast', ok: ultimaPrueba ?? null },
       { etiqueta: conRetorno ? 'URL de retorno' : 'Sin URL de retorno', ok: conRetorno },
     ];
   }
@@ -469,11 +477,38 @@ export class IntegracionesService {
         { titulo: 'Largo del código', valor: `${String(config.digitos)} dígitos` },
       ];
     }
+    // HU-E01 (#76): Emifast de la aseguradora de la fila.
+    const empresas = { origen: 'emifast' as const, aseguradora_id: f.aseguradora_id ?? '', eliminado_en: null };
+    const [conEmifast, trabajadores, enviados, ultima] = await Promise.all([
+      tx.empresa.count({ where: empresas }),
+      tx.usuario.count({
+        where: { origen: 'emifast', eliminado_en: null, estado: { not: 'inactivo' }, empresa: empresas },
+      }),
+      tx.certificado.count({ where: { emifast_enviado_en: { gte: desde }, empresa: empresas } }),
+      tx.sincronizacionEmifast.findFirst({
+        where: { integracion_id: f.id, origen: { in: ['programada', 'manual'] } },
+        orderBy: { inicio: 'desc' },
+        select: { inicio: true },
+      }),
+    ]);
     return [
-      { titulo: 'Empresas sincronizadas', valor: '—' },
-      { titulo: 'Trabajadores', valor: '—' },
-      { titulo: 'Certificados enviados', valor: '—' },
-      { titulo: 'Última sincronización', valor: '—' },
+      { titulo: 'Empresas sincronizadas', valor: NUMERO.format(conEmifast) },
+      { titulo: 'Trabajadores', valor: NUMERO.format(trabajadores) },
+      { titulo: 'Certificados enviados (30 días)', valor: NUMERO.format(enviados) },
+      {
+        titulo: 'Última sincronización',
+        valor:
+          ultima === null
+            ? '—'
+            : ultima.inicio.toLocaleString('es-PE', {
+                timeZone: 'America/Lima',
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+              }),
+      },
     ];
   }
 
@@ -585,7 +620,6 @@ export class IntegracionesService {
     if (dto.activa !== undefined && dto.activa !== antes.activa) {
       if (tipo === 'token_2fa') throw conflicto(MENSAJES_INTEGRACION.tokenSinInterruptor);
       if (dto.activa) {
-        if (tipo === 'emifast') throw conflicto(MENSAJES_INTEGRACION.emifastNoDisponible);
         this.exigirTransicion(antes.estado, 'conectada');
         // RN-INT-03 y RN-INT-05: se activa solo con la prueba correcta.
         prueba = await this.probarConexion(
@@ -762,7 +796,6 @@ export class IntegracionesService {
     aseguradoraId: string | undefined,
     ip: string | undefined,
   ): Promise<ResultadoPruebaDto> {
-    if (tipo === 'emifast') throw conflicto(MENSAJES_INTEGRACION.emifastNoDisponible);
     if (tipo === 'token_2fa') throw conflicto(MENSAJES_INTEGRACION.tokenSinPrueba);
     const ahora = this.reloj.ahora();
     const f = await this.bd.conAlcance(alcance, (tx) => this.fila(tx, tipo, aseguradoraId));
@@ -893,7 +926,22 @@ export class IntegracionesService {
         return { ok: false, mensaje, config: {} };
       }
     }
-    return { ok: false, mensaje: MENSAJES_INTEGRACION.emifastNoDisponible, config: {} };
+    // Emifast (HU-E01 #76): Emifast es quien llama a la API de entrada. La prueba comprueba que estén
+    // el client_id y el client_secret con los que pide su token (RN-INT-17).
+    if (tipo === 'emifast') {
+      if (textoConfig(config.client_id) === null || secretos.client_secret === undefined) {
+        return { ok: false, mensaje: MENSAJES_INTEGRACION.sinCredenciales, config: {} };
+      }
+      const conRetorno = typeof config.webhook_url === 'string' && config.webhook_url !== '';
+      return {
+        ok: true,
+        mensaje: conRetorno
+          ? 'Credenciales listas: Emifast puede pedir su token y enviar empresas y trabajadores.'
+          : 'Credenciales listas. Sin URL de retorno, los certificados y el cumplimiento quedan pendientes.',
+        config: {},
+      };
+    }
+    return { ok: false, mensaje: MENSAJES_INTEGRACION.sinCredenciales, config: {} };
   }
 
   /** Dominios que firman los correos: el de administración y el del portal de cada aseguradora. */
@@ -1098,9 +1146,14 @@ export class IntegracionesService {
 
   // ── Emifast (HU-E01, etapa 3) ──────────────────────────────────────────────
 
-  /** «Sincronizar ahora» y el historial llegan con HU-E01 (P-106 #204): hasta entonces, 409. */
-  sincronizarNoDisponible(): never {
-    throw conflicto(MENSAJES_INTEGRACION.emifastNoDisponible);
+  /** «Sincronizar ahora» (RN-INT-14, HU-E01 #76): máximo 1 cada 10 minutos. */
+  sincronizar(aseguradoraId: string | undefined): Promise<ResumenSincronizacion> {
+    return this.emifast.manual(aseguradoraId);
+  }
+
+  /** Historial de sincronizaciones con sus errores (RN-INT-15). */
+  sincronizaciones(aseguradoraId: string | undefined): Promise<SincronizacionHistorial[]> {
+    return this.emifast.historial(aseguradoraId);
   }
 
   /**
