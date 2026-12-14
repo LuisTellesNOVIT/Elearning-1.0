@@ -20,11 +20,11 @@
       "buildCommand": "pnpm --workspace-root exec turbo run build --filter=@novit/api --filter=@novit/db && pnpm --filter @novit/db run migrate:despliegue && pnpm --filter @novit/api run empaquetar:vercel",
       "outputDirectory": "salida-vercel"
     },
-    "colas": {
+    "colas-plataforma": {
       "root": "apps/api/",
       "framework": "nestjs",
       "buildCommand": "pnpm --workspace-root exec turbo run build --filter=@novit/api --filter=@novit/db && pnpm --filter @novit/api run empaquetar:vercel --si-falta",
-      "outputDirectory": "salida-colas",
+      "outputDirectory": "salida-colas/plataforma",
       "functions": {
         "**/index.js": {
           "experimentalTriggers": [
@@ -46,6 +46,24 @@
               "retryAfterSeconds": 300,
               "maxDeliveries": 5
             },
+            {
+              "type": "queue/v2beta",
+              "topic": "reportes-avance",
+              "retryAfterSeconds": 120,
+              "maxDeliveries": 3
+            }
+          ]
+        }
+      }
+    },
+    "colas-formacion": {
+      "root": "apps/api/",
+      "framework": "nestjs",
+      "buildCommand": "pnpm --workspace-root exec turbo run build --filter=@novit/api --filter=@novit/db && pnpm --filter @novit/api run empaquetar:vercel --si-falta",
+      "outputDirectory": "salida-colas/formacion",
+      "functions": {
+        "**/index.js": {
+          "experimentalTriggers": [
             {
               "type": "queue/v2beta",
               "topic": "banco-importacion",
@@ -86,12 +104,6 @@
               "type": "queue/v2beta",
               "topic": "certificados-vencimientos",
               "retryAfterSeconds": 300,
-              "maxDeliveries": 3
-            },
-            {
-              "type": "queue/v2beta",
-              "topic": "reportes-avance",
-              "retryAfterSeconds": 120,
               "maxDeliveries": 3
             }
           ]

@@ -1,27 +1,40 @@
 /**
- * Consumidores de Vercel Queues (#141, T-36 #266). Todos los temas que la API encola se consumen en
- * una sola función: el servicio `colas` de vercel.json, con raíz `apps/api/`, publica
- * `salida-colas/index.js` (armado por scripts/empaquetar-vercel.mjs) y declara en esa función un
- * disparador `queue/v2beta` por tema, cada uno con su `retryAfterSeconds` y su `maxDeliveries`.
- * La función recibe el tema de cada mensaje en `metadata.topicName` y lo entrega al procesador del
- * tema (consumidor-colas.ts).
+ * Consumidores de Vercel Queues (#141, T-36 #266). Los temas que la API encola se reparten en
+ * grupos por dominio (GRUPOS_CONSUMIDORES). Cada grupo es un servicio `colas-<grupo>` de vercel.json,
+ * con raíz `apps/api/`, que publica `salida-colas/<grupo>/index.js` (armado por
+ * scripts/empaquetar-vercel.mjs). Esa única función declara un disparador `queue/v2beta` por tema
+ * del grupo, cada uno con su `retryAfterSeconds` y su `maxDeliveries`, recibe el tema de cada
+ * mensaje en `metadata.topicName` y lo entrega al procesador del tema (consumidor-colas.ts).
  *
- * Por qué una sola función: el plan Hobby de Vercel admite como máximo 12 funciones por despliegue
- * (`exceeded_serverless_functions_per_deployment`) y un servicio por tema llegó a 13 en #241.
- * Vercel admite varios disparadores en una función: `experimentalTriggers` es un arreglo, el builder
- * (`getLambdaOptionsFromFunction` de @vercel/build-utils) le pone a cada disparador `queue/v2beta`
- * el mismo `consumer` de la función, y el builder de Python de Vercel genera una sola función con
- * un disparador por suscripción («When a module registers several subscribers, the generated
- * function consumes all of them», docs de Vercel Queues, Python SDK). La API sigue siendo una
- * función aparte: un disparador en ella la volvería privada.
+ * Límites de Vercel que fijan este reparto (T-36 #266):
+ * - El plan Hobby admite 12 funciones por despliegue (LIMITE_FUNCIONES_VERCEL). Con un servicio
+ *   por tema se llegó a 13 en #241 y producción dejó de publicarse
+ *   (`exceeded_serverless_functions_per_deployment`).
+ * - El esquema de vercel.json admite 10 disparadores por función
+ *   (LIMITE_DISPARADORES_POR_FUNCION): con 11 en una sola, la vista previa de #270 falló con
+ *   «experimentalTriggers should NOT have more than 10 items».
+ * Varios disparadores en una función sí funcionan: el builder (`getLambdaOptionsFromFunction` de
+ * @vercel/build-utils) le pone a cada disparador `queue/v2beta` el `consumer` de la función, y el
+ * builder de Python de Vercel genera una sola función con un disparador por suscripción. La API
+ * sigue siendo una función aparte: un disparador en ella la volvería privada.
  *
- * Un tema nuevo es solo una entrada más en esta lista y un disparador más en la función `colas`: no
- * suma funciones. test/despliegue-vercel.test.ts exige que vercel.json y esta lista coincidan,
- * test/colas-temas.test.ts que todo tema con procesador en la API esté aquí, y
- * scripts/verificar-funciones-vercel.mjs (CI) que vercel.json no pase de LIMITE_FUNCIONES_VERCEL.
+ * Un tema nuevo va en el grupo de su dominio y suma un disparador, no una función. Si un grupo
+ * llega a 10 temas, se agrega otro grupo (una función más). test/despliegue-vercel.test.ts exige
+ * que vercel.json y esta lista coincidan, test/colas-temas.test.ts que todo tema con procesador en
+ * la API esté aquí, y scripts/verificar-funciones-vercel.mjs (CI) los dos límites.
  */
+
+/** Grupos de temas: cada uno es un servicio y una función de Vercel. */
+export const GRUPOS_CONSUMIDORES = ['plataforma', 'formacion'] as const;
+export type GrupoConsumidor = (typeof GRUPOS_CONSUMIDORES)[number];
+
 export interface ConsumidorVercel {
   tema: string;
+  /**
+   * Servicio que lo consume: `plataforma` (notificaciones, usuarios, auditoría y reportes) o
+   * `formacion` (banco, cursos, evaluación, calificaciones y certificados).
+   */
+  grupo: GrupoConsumidor;
   /** Segundos antes de reintentar una entrega fallida (`retryAfterSeconds`). */
   reintentarTrasSegundos: number;
   /** Entregas como máximo; luego el mensaje se descarta (`maxDeliveries`). */
@@ -33,35 +46,70 @@ export const CONSUMIDORES_VERCEL: readonly ConsumidorVercel[] = [
   // avisos de la etapa 2). Los reintentos de RN-NOT-03 (1, 5 y 30 min) y la espera hasta las 07:00
   // de RN-NOT-02 los encola el propio servicio con retraso; estos son solo para una caída del
   // proceso o de la base. Idempotente por envio_mensaje.id.
-  { tema: 'notificaciones-envio', reintentarTrasSegundos: 60, entregasMaximas: 5 },
+  {
+    tema: 'notificaciones-envio',
+    grupo: 'plataforma',
+    reintentarTrasSegundos: 60,
+    entregasMaximas: 5,
+  },
   // RN-USR-07: procesa el Excel. Si el proceso se corta, la importación queda «validando» y el
   // reintento la retoma; los usuarios ya creados salen como duplicados en el Excel de errores.
-  { tema: 'usuarios-importacion', reintentarTrasSegundos: 120, entregasMaximas: 3 },
+  {
+    tema: 'usuarios-importacion',
+    grupo: 'plataforma',
+    reintentarTrasSegundos: 120,
+    entregasMaximas: 3,
+  },
   // RN-SEG-12, decisión #102: depuración diaria de la auditoría, disparada por la programación.
-  { tema: 'auditoria-depuracion', reintentarTrasSegundos: 300, entregasMaximas: 5 },
+  {
+    tema: 'auditoria-depuracion',
+    grupo: 'plataforma',
+    reintentarTrasSegundos: 300,
+    entregasMaximas: 5,
+  },
   // RN-BAN-10 (HU-A04, #68): valida las filas del Excel del banco. En la última entrega fallida la
   // importación pasa a «fallida» (ENTREGAS_IMPORTACION_BANCO).
-  { tema: 'banco-importacion', reintentarTrasSegundos: 60, entregasMaximas: 3 },
+  { tema: 'banco-importacion', grupo: 'formacion', reintentarTrasSegundos: 60, entregasMaximas: 3 },
   // RN-CUR-10 (HU-A03, #67): descomprime y valida el paquete SCORM. Idempotente.
-  { tema: 'cursos-scorm', reintentarTrasSegundos: 120, entregasMaximas: 3 },
+  { tema: 'cursos-scorm', grupo: 'formacion', reintentarTrasSegundos: 120, entregasMaximas: 3 },
   // RN-CUR-07 (HU-A03, #67): transcodificación a HLS; pendiente del servicio de video (#161).
-  { tema: 'cursos-transcodificacion', reintentarTrasSegundos: 300, entregasMaximas: 3 },
+  {
+    tema: 'cursos-transcodificacion',
+    grupo: 'formacion',
+    reintentarTrasSegundos: 300,
+    entregasMaximas: 3,
+  },
   // RN-EVA-06 (HU-T06, #66): cierra y califica los intentos vencidos, disparado por la programación.
   // Idempotente: el siguiente ciclo retoma lo que quedó.
-  { tema: 'evaluacion-cierre', reintentarTrasSegundos: 120, entregasMaximas: 3 },
+  {
+    tema: 'evaluacion-cierre',
+    grupo: 'formacion',
+    reintentarTrasSegundos: 120,
+    entregasMaximas: 3,
+  },
   // RN-CER-08 y RN-CER-09 (HU-A06, #72): genera el Excel o el CSV de calificaciones y, con más de
   // 5,000 filas, avisa por correo. En la última entrega fallida queda «fallida» (ENTREGAS_EXPORTACION).
-  { tema: 'calificaciones-exportacion', reintentarTrasSegundos: 60, entregasMaximas: 3 },
+  {
+    tema: 'calificaciones-exportacion',
+    grupo: 'formacion',
+    reintentarTrasSegundos: 60,
+    entregasMaximas: 3,
+  },
   // RN-CER-01 (HU-T08, #70): arma y guarda el PDF del certificado emitido. Idempotente; si no llega a
   // generarse, GET /certificados/{id}/pdf lo genera al pedirlo (P-103 #201).
-  { tema: 'certificados-pdf', reintentarTrasSegundos: 120, entregasMaximas: 3 },
+  { tema: 'certificados-pdf', grupo: 'formacion', reintentarTrasSegundos: 120, entregasMaximas: 3 },
   // RN-CER-04 y RN-CER-05 (HU-T08, #70): job diario de vencimientos, disparado por la programación.
   // Idempotente: una segunda entrega el mismo día no cambia nada ni avisa otra vez.
-  { tema: 'certificados-vencimientos', reintentarTrasSegundos: 300, entregasMaximas: 3 },
+  {
+    tema: 'certificados-vencimientos',
+    grupo: 'formacion',
+    reintentarTrasSegundos: 300,
+    entregasMaximas: 3,
+  },
   // RN-REP-02 y RN-REP-03 (HU-A10, #74): PDF y Excel del reporte de avance, cada corrida de un envío
   // programado y el barrido diario de las programaciones vencidas. En la última entrega fallida la
   // exportación o la corrida quedan «fallida» (ENTREGAS_REPORTES).
-  { tema: 'reportes-avance', reintentarTrasSegundos: 120, entregasMaximas: 3 },
+  { tema: 'reportes-avance', grupo: 'plataforma', reintentarTrasSegundos: 120, entregasMaximas: 3 },
 ];
 
 /**
@@ -106,14 +154,21 @@ export const PROGRAMACIONES_VERCEL: readonly ProgramacionVercel[] = [
   },
 ];
 
-/** Servicio de vercel.json cuya única función consume todos los temas. */
-export const SERVICIO_CONSUMIDOR = 'colas';
+/** Servicio de vercel.json cuya única función consume los temas del grupo. */
+export const servicioConsumidor = (grupo: GrupoConsumidor): string => `colas-${grupo}`;
 
-/** Carpeta (relativa a apps/api) con la salida de la función consumidora. */
-export const SALIDA_CONSUMIDOR = 'salida-colas';
+/** Carpeta (relativa a apps/api) con la salida de la función consumidora del grupo. */
+export const salidaConsumidor = (grupo: GrupoConsumidor): string => `salida-colas/${grupo}`;
+
+/** Temas que consume el servicio del grupo, en el orden de CONSUMIDORES_VERCEL. */
+export const temasDelGrupo = (grupo: GrupoConsumidor): readonly ConsumidorVercel[] =>
+  CONSUMIDORES_VERCEL.filter((c) => c.grupo === grupo);
 
 /** Funciones por despliegue que admite el plan Hobby de Vercel (T-36 #266). */
 export const LIMITE_FUNCIONES_VERCEL = 12;
+
+/** Disparadores (`experimentalTriggers`) por función que admite el esquema de vercel.json. */
+export const LIMITE_DISPARADORES_POR_FUNCION = 10;
 
 export const TEMAS_CON_RUTA_DE_ENTREGA: ReadonlySet<string> = new Set(
   CONSUMIDORES_VERCEL.map((c) => c.tema),

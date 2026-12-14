@@ -44,7 +44,7 @@ import {
   variablesDe,
 } from './reglas-envio.js';
 
-/** Tema de la cola de envíos (consumidores-vercel.ts y el servicio `colas`). */
+/** Tema de la cola de envíos (consumidores-vercel.ts y el servicio `colas-plataforma`). */
 export const TEMA_ENVIO = 'notificaciones-envio';
 
 /**
@@ -198,7 +198,7 @@ export class Notificaciones implements OnModuleInit {
     private readonly canales: CanalesPlataforma,
   ) {}
 
-  /** En Vercel lo llama el consumidor del tema (servicio `colas`). */
+  /** En Vercel lo llama el consumidor del tema (servicio `colas-plataforma`). */
   onModuleInit(): void {
     this.colas.registrarProcesador<CargaEnvio>(TEMA_ENVIO, (carga, metadatos) =>
       this.procesar(carga, metadatos),

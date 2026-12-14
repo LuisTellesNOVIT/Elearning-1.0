@@ -6,10 +6,13 @@ import { describe, expect, it } from 'vitest';
 import { PREFIJO_API } from '../src/aplicacion.js';
 import {
   CONSUMIDORES_VERCEL,
+  GRUPOS_CONSUMIDORES,
+  LIMITE_DISPARADORES_POR_FUNCION,
   LIMITE_FUNCIONES_VERCEL,
   PROGRAMACIONES_VERCEL,
-  SALIDA_CONSUMIDOR,
-  SERVICIO_CONSUMIDOR,
+  salidaConsumidor,
+  servicioConsumidor,
+  temasDelGrupo,
 } from '../src/infraestructura/colas/consumidores-vercel.js';
 
 const RAIZ = resolve(import.meta.dirname, '../../..');
@@ -93,41 +96,51 @@ describe('Vercel Queues: cada tema tiene su consumidor (#141, T-36 #266, RN-USR-
     ([, servicio]) => servicio.functions !== undefined,
   );
 
-  it('un solo servicio consume todos los temas; no quedan servicios «cola-<tema>»', () => {
-    expect(consumidores.map(([nombre]) => nombre)).toEqual([SERVICIO_CONSUMIDOR]);
-    expect(Object.keys(vercel.services).filter((n) => n.startsWith('cola-'))).toEqual([]);
-    expect(Object.keys(vercel.services).sort()).toEqual(['api', SERVICIO_CONSUMIDOR, 'web'].sort());
-  });
-
-  it('la función del servicio «colas» tiene un disparador queue/v2beta por tema, con sus reintentos', () => {
-    const servicio = vercel.services[SERVICIO_CONSUMIDOR];
-    expect(servicio).toMatchObject({
-      root: 'apps/api/',
-      framework: 'nestjs',
-      outputDirectory: SALIDA_CONSUMIDOR,
-    });
-    // Una sola función: el index.js de su outputDirectory. El patrón la cubre sea cual sea la ruta
-    // con que el builder la nombre (index.js o salida-colas/index.js). El tema de cada mensaje le
-    // llega en metadata.topicName.
-    expect(Object.keys(servicio?.functions ?? {})).toEqual(['**/index.js']);
-    expect(servicio?.functions?.['**/index.js']?.experimentalTriggers).toEqual(
-      CONSUMIDORES_VERCEL.map(({ tema, reintentarTrasSegundos, entregasMaximas }) => ({
-        type: 'queue/v2beta',
-        topic: tema,
-        retryAfterSeconds: reintentarTrasSegundos,
-        maxDeliveries: entregasMaximas,
-      })),
+  it('hay un servicio de colas por grupo, y ninguno más; no quedan servicios «cola-<tema>»', () => {
+    expect(consumidores.map(([nombre]) => nombre).sort()).toEqual(
+      GRUPOS_CONSUMIDORES.map(servicioConsumidor).sort(),
     );
-    // Arma las salidas (la de la API y la del consumidor) solo si faltan, sin migrar.
-    expect(servicio?.buildCommand).toMatch(/empaquetar:vercel --si-falta$/);
-    expect(servicio?.buildCommand).toContain('--filter=@novit/api');
-    expect(servicio?.buildCommand).not.toMatch(/migrate|seed|semilla/);
+    expect(Object.keys(vercel.services).filter((n) => n.startsWith('cola-'))).toEqual([]);
+    expect(Object.keys(vercel.services).sort()).toEqual(
+      ['api', 'web', ...GRUPOS_CONSUMIDORES.map(servicioConsumidor)].sort(),
+    );
   });
 
-  it('cada tema tiene un solo disparador: no se repite ni usa comodines', () => {
-    const temas = (
-      vercel.services[SERVICIO_CONSUMIDOR]?.functions?.['**/index.js']?.experimentalTriggers ?? []
-    ).map((d) => String(d.topic));
+  it.each(GRUPOS_CONSUMIDORES)(
+    'la función de «colas-%s» tiene un disparador queue/v2beta por tema del grupo, con sus reintentos',
+    (grupo) => {
+      const servicio = vercel.services[servicioConsumidor(grupo)];
+      expect(servicio).toMatchObject({
+        root: 'apps/api/',
+        framework: 'nestjs',
+        outputDirectory: salidaConsumidor(grupo),
+      });
+      // Una sola función: el index.js de su outputDirectory. El patrón la cubre sea cual sea la
+      // ruta con que el builder la nombre. El tema de cada mensaje le llega en metadata.topicName.
+      expect(Object.keys(servicio?.functions ?? {})).toEqual(['**/index.js']);
+      const disparadores = servicio?.functions?.['**/index.js']?.experimentalTriggers ?? [];
+      expect(disparadores).toEqual(
+        temasDelGrupo(grupo).map(({ tema, reintentarTrasSegundos, entregasMaximas }) => ({
+          type: 'queue/v2beta',
+          topic: tema,
+          retryAfterSeconds: reintentarTrasSegundos,
+          maxDeliveries: entregasMaximas,
+        })),
+      );
+      expect(disparadores.length).toBeGreaterThan(0);
+      expect(disparadores.length).toBeLessThanOrEqual(LIMITE_DISPARADORES_POR_FUNCION);
+      // Arma las salidas (la de la API y las de los consumidores) solo si faltan, sin migrar.
+      expect(servicio?.buildCommand).toMatch(/empaquetar:vercel --si-falta$/);
+      expect(servicio?.buildCommand).toContain('--filter=@novit/api');
+      expect(servicio?.buildCommand).not.toMatch(/migrate|seed|semilla/);
+    },
+  );
+
+  it('cada tema tiene un solo disparador en todo vercel.json, sin comodines', () => {
+    const temas = consumidores.flatMap(([, servicio]) =>
+      (servicio.functions?.['**/index.js']?.experimentalTriggers ?? []).map((d) => String(d.topic)),
+    );
+    expect(temas.sort()).toEqual(CONSUMIDORES_VERCEL.map((c) => c.tema).sort());
     expect(new Set(temas).size).toBe(temas.length);
     expect(temas.some((t) => t.includes('*'))).toBe(false);
   });
@@ -170,16 +183,40 @@ describe('T-36 (#266): funciones por despliegue en el plan Hobby de Vercel', () 
   const verificar = (archivo?: string) =>
     spawnSync(process.execPath, archivo ? [script, archivo] : [script], { encoding: 'utf8' });
 
-  it('vercel.json declara 12 funciones o menos (web, api y colas)', () => {
+  it('vercel.json declara 12 funciones o menos (web, api y dos de colas)', () => {
     const r = verificar();
     expect(r.status, r.stderr).toBe(0);
-    expect(r.stdout).toContain(`3 de ${LIMITE_FUNCIONES_VERCEL} funciones como máximo`);
+    expect(r.stdout).toContain(`4 de ${LIMITE_FUNCIONES_VERCEL} funciones como máximo`);
   });
 
-  it('el script usa el mismo límite que consumidores-vercel.ts', () => {
-    expect(readFileSync(script, 'utf8')).toContain(
-      `export const LIMITE_FUNCIONES_VERCEL = ${LIMITE_FUNCIONES_VERCEL};`,
+  it('el script usa los mismos límites que consumidores-vercel.ts', () => {
+    const texto = readFileSync(script, 'utf8');
+    expect(texto).toContain(`export const LIMITE_FUNCIONES_VERCEL = ${LIMITE_FUNCIONES_VERCEL};`);
+    expect(texto).toContain(
+      `export const LIMITE_DISPARADORES_POR_FUNCION = ${LIMITE_DISPARADORES_POR_FUNCION};`,
     );
+  });
+
+  it('falla con 11 disparadores en una función, como la vista previa de #270', () => {
+    const carpeta = mkdtempSync(join(tmpdir(), 'funciones-vercel-'));
+    const archivo = join(carpeta, 'vercel.json');
+    const disparadores = CONSUMIDORES_VERCEL.map((c) => ({ type: 'queue/v2beta', topic: c.tema }));
+    expect(disparadores).toHaveLength(11);
+    writeFileSync(
+      archivo,
+      JSON.stringify({
+        services: {
+          colas: {
+            root: 'apps/api/',
+            functions: { '**/index.js': { experimentalTriggers: disparadores } },
+          },
+        },
+      }),
+    );
+    const r = verificar(archivo);
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('tiene 11 disparadores');
+    expect(r.stderr).toContain(`admite ${LIMITE_DISPARADORES_POR_FUNCION} por función`);
   });
 
   it('falla con 13 funciones, como la configuración de #241', () => {
@@ -198,7 +235,7 @@ describe('T-36 (#266): funciones por despliegue en el plan Hobby de Vercel', () 
   it('varios disparadores en una función no suman funciones; varios patrones sí', () => {
     const carpeta = mkdtempSync(join(tmpdir(), 'funciones-vercel-'));
     const archivo = join(carpeta, 'vercel.json');
-    const disparadores = Array.from({ length: 30 }, (_, i) => ({
+    const disparadores = Array.from({ length: LIMITE_DISPARADORES_POR_FUNCION }, (_, i) => ({
       type: 'queue/v2beta',
       topic: `tema-${i}`,
     }));
@@ -213,8 +250,9 @@ describe('T-36 (#266): funciones por despliegue en el plan Hobby de Vercel', () 
     writeFileSync(archivo, JSON.stringify({ services: servicios }));
     const r = verificar(archivo);
     expect(r.status, r.stderr).toBe(1); // 1 + 10 + 2 = 13
+    expect(r.stderr).toContain('declara 13 funciones');
     servicios.varias = { root: 'apps/api/' };
     writeFileSync(archivo, JSON.stringify({ services: servicios }));
-    expect(verificar(archivo).status).toBe(0); // 1 + 10 + 1 = 12
+    expect(verificar(archivo).status).toBe(0); // 1 + 10 + 1 = 12, y 10 disparadores
   });
 });
