@@ -3049,7 +3049,7 @@
        "tipo": "VARCHAR(80)",
        "llave": "",
        "nulo": "S",
-       "notas": "Nombre aprobado en Meta."
+       "notas": "Nombre aprobado en Meta. Lo registra NOVIT al desplegar o desde la base; la consola solo lo muestra y, mientras no esté aprobado, el aviso sale por correo (P-105; P-130, #239)."
       },
       {
        "campo": "activa",
@@ -4130,7 +4130,7 @@
        "tipo": "BOOLEAN",
        "llave": "",
        "nulo": "N",
-       "notas": ""
+       "notas": "Estado inicial al desplegar: correo y token de seguridad nacen activos y conectados; WhatsApp y Emifast, desactivados (RN-INT-01, P-130 #239)."
       },
       {
        "campo": "config",
@@ -5616,7 +5616,7 @@
     },
     {
      "codigo": "RN-USR-06",
-     "regla": "La baja de un trabajador (manual o por Emifast) lo pasa a «inactivo» desde cualquier estado: no puede ingresar, sus matrículas abiertas pasan a cerrado sin nota y sus certificados se conservan. Si se le reactiva, se le crea una matrícula nueva: las cerradas no se reabren ni se retoma su avance (decisión #10).",
+     "regla": "La baja de un trabajador (manual o por Emifast) lo pasa a «inactivo» desde cualquier estado: no puede ingresar, sus matrículas abiertas pasan a cerrado sin nota y sus certificados se conservan. Si se le reactiva, se le crea una matrícula nueva: las cerradas no se reabren ni se retoma su avance (decisión #10). En POST /matriculas un trabajador de baja se omite con «Está dado de baja.»; con una sola persona, 409 CONFLICTO con ese texto (P-129, #235).",
      "mensaje": "Nunca se borra físicamente un usuario con historial.",
      "capa": "API",
      "http": ""
@@ -5720,7 +5720,7 @@
     },
     {
      "codigo": "RN-SEG-11",
-     "regla": "Las credenciales de integraciones se muestran enmascaradas (••••); «Mostrar» requiere 2FA reciente (< 10 min) y queda auditado.",
+     "regla": "Las credenciales de integraciones se muestran enmascaradas (••••); «Mostrar» requiere 2FA reciente (< 10 min) y queda auditado. Si pasaron más de 10 minutos, «Mostrar» pide el código de la app autenticadora. Con el código correcto la clave se muestra y la confirmación vale 10 minutos más. Todo queda auditado, sin la clave (P-130, #239).",
      "mensaje": "",
      "capa": "API",
      "http": "403"
@@ -5776,7 +5776,7 @@
     {
      "codigo": "RN-CUR-04",
      "regla": "Un curso publicado con matrículas activas no puede eliminarse; solo archivarse. Archivar impide nuevas matrículas y mantiene las existentes. DELETE /cursos/{id} hace borrado lógico y se permite en borrador y en cualquier curso sin matrículas activas (no_iniciado, en_curso, completado o desaprobado). Un curso archivado se puede publicar de nuevo con POST /cursos/{id}/publicar; no vuelve a borrador (decisión #157). El detalle de un curso archivado lo ven quienes tienen una matrícula de ese curso que no está cerrada y quien lo gestiona; para los demás responde 404 (decisión #168).",
-     "mensaje": "Mensajes: «El curso tiene matrículas activas. Archívalo en lugar de eliminarlo.» (409 CONFLICTO, decisión #157) / «Este curso está archivado y no admite matrículas nuevas.» (409 CONFLICTO, autoinscripción, decisión #168).",
+     "mensaje": "Mensajes: «El curso tiene matrículas activas. Archívalo en lugar de eliminarlo.» (409 CONFLICTO, decisión #157) / «Este curso está archivado y no admite matrículas nuevas.» (409 CONFLICTO, autoinscripción, decisión #168) / «Publica el curso antes de matricular.» (409 CONFLICTO, POST /matriculas con el curso en borrador; con el curso archivado, el mensaje anterior; en los dos casos no se crea nada, P-129, #235).",
      "capa": "API",
      "http": "409"
     },
@@ -5845,7 +5845,7 @@
     {
      "codigo": "RN-RUT-03",
      "regla": "Si un trabajador ya tiene el curso aprobado y vigente, no se crea una matrícula nueva. Esta regla no se aplica a las matrículas de origen recertificacion (RN-CER-05) (decisión #25).",
-     "mensaje": "Mensaje: «Ya aprobaste este curso y sigue vigente.» (409 CONFLICTO, autoinscripción, decisión #168).",
+     "mensaje": "Mensaje: «Ya aprobaste este curso y sigue vigente.» (409 CONFLICTO, autoinscripción, decisión #168). En POST /matriculas el admin lee «Ya aprobó este curso y sigue vigente.», en el 409 de una sola persona y en el motivo de cada omitido (P-129, #235).",
      "capa": "API",
      "http": "409"
     },
@@ -5865,7 +5865,7 @@
     {
      "codigo": "RN-PRO-01",
      "regla": "Un trabajador tiene como máximo una matrícula abierta por curso. Quedan fuera del límite las matrículas aprobado y vencido, para que convivan la matrícula aprobada y la de recertificación (decisión #25). En un lote (POST /matriculas, hasta 1,000) se matricula al resto: la respuesta indica cuántas se crearon y a quiénes se omitió, con el motivo; el 409 aplica al envío de una sola persona (decisión #104).",
-     "mensaje": "Índice único parcial (usuario_id, curso_id) WHERE estado IN ('no_iniciado','en_curso','completado','desaprobado') (decisión #25; el estado cerrado de la decisión #10 también queda fuera). Mensaje: «Ya estás matriculado en este curso.» (409 CONFLICTO, decisión #168).",
+     "mensaje": "Índice único parcial (usuario_id, curso_id) WHERE estado IN ('no_iniciado','en_curso','completado','desaprobado') (decisión #25; el estado cerrado de la decisión #10 también queda fuera). Mensaje: «Ya estás matriculado en este curso.» (409 CONFLICTO, decisión #168). En POST /matriculas el admin lee «Ya está matriculado en este curso.», en el 409 de una sola persona y en el motivo de cada omitido; la autoinscripción mantiene el suyo (P-129, #235).",
      "capa": "BD",
      "http": "409"
     },
@@ -6362,7 +6362,7 @@
     },
     {
      "codigo": "RN-NOT-05",
-     "regla": "El consentimiento de WhatsApp se registra con fecha y con quién lo registró (usuario.whatsapp_registrado_por). El admin puede declararlo en el alta («El trabajador aceptó recibir WhatsApp») o en la columna «Acepta WhatsApp» del Excel; el trabajador lo confirma o lo retira desde su perfil o respondiendo «BAJA» (decisión #12). HU-S04 agrega PATCH /me/preferencias, la respuesta «BAJA» por el webhook de WhatsApp (RN-INT-06) y, en el portal del trabajador, la pantalla mínima «Perfil» › «Notificaciones» con el interruptor «Acepto recibir mensajes por WhatsApp» y el celular sin editar; el resto del perfil llega con HU-T12 (P-106, #204).",
+     "regla": "El consentimiento de WhatsApp se registra con fecha y con quién lo registró (usuario.whatsapp_registrado_por). El admin puede declararlo en el alta («El trabajador aceptó recibir WhatsApp») o en la columna «Acepta WhatsApp» del Excel; el trabajador lo confirma o lo retira desde su perfil o respondiendo «BAJA» (decisión #12). HU-S04 agrega PATCH /me/preferencias, la respuesta «BAJA» por el webhook de WhatsApp (RN-INT-06) y, en el portal del trabajador, la pantalla mínima «Perfil» › «Notificaciones» con el interruptor «Acepto recibir mensajes por WhatsApp» y el celular sin editar; el resto del perfil llega con HU-T12 (P-106, #204). La pantalla «Perfil › Notificaciones» va en el portal del trabajador; el supervisor y el admin de empresa usan GET/PATCH /me/preferencias hasta que su portal tenga perfil (P-130, #239).",
      "mensaje": "",
      "capa": "API",
      "http": ""
@@ -6575,7 +6575,7 @@
    "reglas": [
     {
      "codigo": "RN-INT-01",
-     "regla": "Solo el superadmin configura integraciones. Cada cambio queda auditado.",
+     "regla": "Solo el superadmin configura integraciones. Cada cambio queda auditado. Estado inicial al desplegar: correo y token de seguridad nacen activos y conectados, con los valores de la especificación (5 minutos, 6 dígitos, 3 intentos, 30 días); WhatsApp y Emifast nacen desactivados (P-130, #239).",
      "mensaje": "",
      "capa": "API",
      "http": "403"
@@ -6596,7 +6596,7 @@
     },
     {
      "codigo": "RN-INT-04",
-     "regla": "Desactivar una integración detiene sus envíos y sincronizaciones; los mensajes en cola quedan cancelados. Sus envíos en_cola pasan a cancelado y no se reintentan ni se reactivan al volver a activarla (P-104, #202).",
+     "regla": "Desactivar una integración detiene sus envíos y sincronizaciones; los mensajes en cola quedan cancelados. Sus envíos en_cola pasan a cancelado y no se reintentan ni se reactivan al volver a activarla (P-104, #202). El correo desactivado detiene los avisos (recordatorios, certificados, reportes); los códigos 2FA, la recuperación de clave y las invitaciones siguen saliendo, para no dejar a nadie fuera (P-130, #239).",
      "mensaje": "",
      "capa": "API",
      "http": ""
@@ -6610,7 +6610,7 @@
     },
     {
      "codigo": "RN-INT-06",
-     "regla": "WhatsApp: número verificado en Meta; webhook para estados de entrega y respuestas «BAJA». Los avisos de los proveedores llegan por GET · POST /webhooks/whatsapp (verificación de Meta y eventos, con X-Hub-Signature-256) y POST /webhooks/correo (rebotes, con la firma del proveedor; en Vercel, Resend), sin sesión y fuera del alcance por empresa. Una firma inválida responde 401 y no cambia nada; un evento repetido no cambia nada (P-106, #204).",
+     "regla": "WhatsApp: número verificado en Meta; webhook para estados de entrega y respuestas «BAJA». Los avisos de los proveedores llegan por GET · POST /webhooks/whatsapp (verificación de Meta y eventos, con X-Hub-Signature-256) y POST /webhooks/correo (rebotes, con la firma del proveedor; en Vercel, Resend), sin sesión y fuera del alcance por empresa. Una firma inválida responde 401 y no cambia nada; un evento repetido no cambia nada (P-106, #204). Plantillas: NOVIT registra la plantilla aprobada en Meta (plantilla_mensaje.meta_template) al desplegar o desde la base. La consola solo la muestra; mientras no esté aprobada, el aviso sale por correo (P-105; P-130, #239).",
      "mensaje": "",
      "capa": "API",
      "http": "401"
@@ -7119,7 +7119,7 @@
     {
      "metodo": "POST",
      "ruta": "/matriculas",
-     "descripcion": "Matricula usuarios en un curso (lote hasta 1,000). Matricula al resto y responde cuántas se crearon y a quiénes se omitió, con el motivo; 409 solo si es una persona (decisión #104). Cuerpo: curso_id, usuario_ids (1 a 1,000; los repetidos cuentan una vez) y fecha_limite opcional (AAAA-MM-DD). Solo en un curso publicado (borrador o archivado: 409, RN-CUR-04). Crea en no_iniciado con origen admin, la nota mínima copiada (RN-EVA-04) y la versión del curso (RN-CUR-05). Respuesta 201: creadas, matriculas (id y usuario_id) y omitidas (usuario_id, nombre, regla y motivo); se omite a quien tiene una matrícula abierta (RN-PRO-01), lo aprobó y sigue vigente (RN-RUT-03), está de baja (RN-USR-06) o no tiene el rol trabajador. El admin_empresa matricula solo a los trabajadores de su empresa, en cursos propios o del catálogo general; en un curso propio, solo a los de esa empresa. Un curso o un trabajador fuera del alcance responde 404 y no se crea nada (RN-SEG-08). Se usa desde «Matricular trabajadores» en Admin › Cursos › Matriculados (decisión #160).",
+     "descripcion": "Matricula usuarios en un curso (lote hasta 1,000). Matricula al resto y responde cuántas se crearon y a quiénes se omitió, con el motivo; 409 solo si es una persona (decisión #104). Cuerpo: curso_id, usuario_ids (1 a 1,000; los repetidos cuentan una vez) y fecha_limite opcional (AAAA-MM-DD); otra cosa responde 422 «Escribe una fecha válida (AAAA-MM-DD).» y no se valida que sea futura (P-129, #235). Solo en un curso publicado: en borrador responde 409 CONFLICTO «Publica el curso antes de matricular.» y archivado, el mensaje de RN-CUR-04; en los dos casos no se crea nada (P-129, #235). Crea en no_iniciado con origen admin, la nota mínima copiada (RN-EVA-04) y la versión del curso (RN-CUR-05). Respuesta 201: creadas, matriculas (id y usuario_id) y omitidas (usuario_id, nombre, regla y motivo); se omite a quien tiene una matrícula abierta (RN-PRO-01), lo aprobó y sigue vigente (RN-RUT-03), está de baja (RN-USR-06) o no tiene el rol trabajador. Los motivos y el 409 de una sola persona le hablan al admin en tercera persona: «Ya está matriculado en este curso.» (RN-PRO-01), «Ya aprobó este curso y sigue vigente.» (RN-RUT-03), «Está dado de baja.» (RN-USR-06) y «No tiene el rol de trabajador.»; con una sola persona, 409 CONFLICTO con ese texto. La autoinscripción mantiene los suyos. Pre-matriculados, invitados y bloqueados sí se matriculan; la pantalla solo ofrece trabajadores (rol trabajador) que no están de baja (P-129, #235). El admin_empresa matricula solo a los trabajadores de su empresa, en cursos propios o del catálogo general; en un curso propio, solo a los de esa empresa. Un curso o un trabajador fuera del alcance (otra empresa o inexistente) responde 404 a todo el envío y no crea nada, aunque los demás sean válidos (RN-SEG-08, P-129 #235). Se usa desde «Matricular trabajadores» en Admin › Cursos › Matriculados (decisión #160).",
      "roles": "AE SA",
      "reglas": "RN-PRO-01, RN-RUT-03, RN-EVA-04, RN-CUR-04, RN-USR-06, RN-SEG-08"
     },
@@ -7527,7 +7527,7 @@
     {
      "metodo": "PATCH",
      "ruta": "/me/preferencias",
-     "descripcion": "Consentimiento WhatsApp (queda quién lo registró, decisión #12). El idioma de la interfaz es solo español (decisión #47). Pantalla mínima «Perfil» › «Notificaciones» con el interruptor «Acepto recibir mensajes por WhatsApp» y el celular sin editar (P-106, #204).",
+     "descripcion": "Consentimiento WhatsApp (queda quién lo registró, decisión #12). El idioma de la interfaz es solo español (decisión #47). Pantalla mínima «Perfil» › «Notificaciones» con el interruptor «Acepto recibir mensajes por WhatsApp» y el celular sin editar (P-106, #204). GET /me/preferencias devuelve el consentimiento y el celular. La pantalla va en el portal del trabajador; el supervisor y el admin de empresa usan GET/PATCH /me/preferencias hasta que su portal tenga perfil (P-130, #239).",
      "roles": "TR SU AE",
      "reglas": "RN-NOT-05"
     },
@@ -7841,7 +7841,7 @@
     {
      "metodo": "GET",
      "ruta": "/integraciones",
-     "descripcion": "Estado de correo, WhatsApp, Emifast y token de seguridad.",
+     "descripcion": "Estado de correo, WhatsApp, Emifast y token de seguridad. Correo y token de seguridad nacen activos y conectados; WhatsApp y Emifast, desactivados. Muestra si cada plantilla de WhatsApp está aprobada en Meta, sin editarla: la registra NOVIT (P-130, #239).",
      "roles": "SA",
      "reglas": "RN-INT-01"
     },
@@ -7869,7 +7869,7 @@
     {
      "metodo": "POST",
      "ruta": "/integraciones/{tipo}/revelar",
-     "descripcion": "Muestra el secreto (requiere 2FA reciente).",
+     "descripcion": "Muestra el secreto (requiere 2FA reciente, < 10 min). Si pasaron más de 10 minutos, pide el código de la app autenticadora (codigo); con el correcto la clave se muestra y la confirmación vale 10 minutos más. Todo queda auditado, sin la clave (P-130, #239).",
      "roles": "SA",
      "reglas": "RN-SEG-11"
     },
@@ -12739,7 +12739,7 @@
      "actor": "Sistema",
      "reglas": "RN-NOT-01",
      "prioridad": "Media",
-     "dado": "un trabajador pre_matriculado sin correo y sin WhatsApp aceptado, con un certificado que pasa a por vencer",
+     "dado": "un trabajador activo sin correo y sin WhatsApp aceptado, con un certificado que pasa a por vencer",
      "pasos": [
       "Corre el job diario y llegan las 07:00"
      ],
@@ -12748,7 +12748,7 @@
       "El trabajador ve el aviso en la campana al ingresar"
      ],
      "datos": "",
-     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#206)."
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#206). El «Dado» dice «activo» (antes, pre_matriculado): un trabajador pre-matriculado no ingresa ni puede tener un certificado (RN-ACT-01); ingresa con DNI y PIN y no registró correo (P-131, #248)."
     },
     {
      "id": "CP-NOT-09",
@@ -13029,12 +13029,12 @@
       "Muestra la razón social, el RUC 20512345671, el periodo y la fecha de emisión",
       "Muestra cumplimiento general, trabajadores al día «X de N», con cursos vencidos, certificados por vencer, horas de capacitación, nota promedio, cursos activos y certificados vigentes",
       "No muestra «vs mes anterior»",
-      "Trae cumplimiento por área, ranking de las 4 sedes, los 5 cursos críticos y los 10 trabajadores con menor cumplimiento",
+      "Trae cumplimiento por área, ranking de las 4 sedes, los cursos críticos (hasta 5, los obligatorios con menor cumplimiento) y los 10 trabajadores con menor cumplimiento",
       "El pie dice «Plataforma operada por NOVIT Learning»",
       "Cada cifra de cumplimiento coincide con GET /v1/tablero"
      ],
      "datos": "",
-     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#206). Indicadores de P-100 (#198)."
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#206). Indicadores de P-100 (#198). Los cursos críticos son hasta 5 (RN-REP-04): la semilla de Empresa Andina tiene 3 obligatorios y el reporte trae 3 (P-131, #248)."
     },
     {
      "id": "CP-REP-09",

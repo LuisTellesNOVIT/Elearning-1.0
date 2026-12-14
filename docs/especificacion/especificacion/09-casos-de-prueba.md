@@ -5949,7 +5949,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 
 **Actor:** Sistema · **Reglas:** RN-NOT-01 · **Prioridad:** Media
 
-**Dado** un trabajador pre_matriculado sin correo y sin WhatsApp aceptado, con un certificado que pasa a por vencer
+**Dado** un trabajador activo sin correo y sin WhatsApp aceptado, con un certificado que pasa a por vencer
 
 **Pasos**
 
@@ -5960,12 +5960,12 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - No se crea ningún envío de correo ni de WhatsApp
 - El trabajador ve el aviso en la campana al ingresar
 
-**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (#206).
+**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (#206). El «Dado» dice «activo» (antes, pre_matriculado): un trabajador pre-matriculado no ingresa ni puede tener un certificado (RN-ACT-01); ingresa con DNI y PIN y no registró correo (P-131, #248).
 
 ```gherkin
   @CP-NOT-08 @media
   Escenario: Sin correo ni WhatsApp, solo la notificación en la app
-    Dado un trabajador pre_matriculado sin correo y sin WhatsApp aceptado, con un certificado que pasa a por vencer
+    Dado un trabajador activo sin correo y sin WhatsApp aceptado, con un certificado que pasa a por vencer
     Cuando Corre el job diario y llegan las 07:00
     Entonces No se crea ningún envío de correo ni de WhatsApp
     Y El trabajador ve el aviso en la campana al ingresar
@@ -6399,11 +6399,11 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - Muestra la razón social, el RUC 20512345671, el periodo y la fecha de emisión
 - Muestra cumplimiento general, trabajadores al día «X de N», con cursos vencidos, certificados por vencer, horas de capacitación, nota promedio, cursos activos y certificados vigentes
 - No muestra «vs mes anterior»
-- Trae cumplimiento por área, ranking de las 4 sedes, los 5 cursos críticos y los 10 trabajadores con menor cumplimiento
+- Trae cumplimiento por área, ranking de las 4 sedes, los cursos críticos (hasta 5, los obligatorios con menor cumplimiento) y los 10 trabajadores con menor cumplimiento
 - El pie dice «Plataforma operada por NOVIT Learning»
 - Cada cifra de cumplimiento coincide con GET /v1/tablero
 
-**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (#206). Indicadores de P-100 (#198).
+**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (#206). Indicadores de P-100 (#198). Los cursos críticos son hasta 5 (RN-REP-04): la semilla de Empresa Andina tiene 3 obligatorios y el reporte trae 3 (P-131, #248).
 
 ```gherkin
   @CP-REP-08 @alta
@@ -6413,7 +6413,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
     Entonces Muestra la razón social, el RUC 20512345671, el periodo y la fecha de emisión
     Y Muestra cumplimiento general, trabajadores al día «X de N», con cursos vencidos, certificados por vencer, horas de capacitación, nota promedio, cursos activos y certificados vigentes
     Y No muestra «vs mes anterior»
-    Y Trae cumplimiento por área, ranking de las 4 sedes, los 5 cursos críticos y los 10 trabajadores con menor cumplimiento
+    Y Trae cumplimiento por área, ranking de las 4 sedes, los cursos críticos (hasta 5, los obligatorios con menor cumplimiento) y los 10 trabajadores con menor cumplimiento
     Y El pie dice «Plataforma operada por NOVIT Learning»
     Y Cada cifra de cumplimiento coincide con GET /v1/tablero
 ```

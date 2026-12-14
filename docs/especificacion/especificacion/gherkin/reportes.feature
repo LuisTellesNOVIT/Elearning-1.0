@@ -74,7 +74,7 @@ Característica: Reportes
     Entonces Muestra la razón social, el RUC 20512345671, el periodo y la fecha de emisión
     Y Muestra cumplimiento general, trabajadores al día «X de N», con cursos vencidos, certificados por vencer, horas de capacitación, nota promedio, cursos activos y certificados vigentes
     Y No muestra «vs mes anterior»
-    Y Trae cumplimiento por área, ranking de las 4 sedes, los 5 cursos críticos y los 10 trabajadores con menor cumplimiento
+    Y Trae cumplimiento por área, ranking de las 4 sedes, los cursos críticos (hasta 5, los obligatorios con menor cumplimiento) y los 10 trabajadores con menor cumplimiento
     Y El pie dice «Plataforma operada por NOVIT Learning»
     Y Cada cifra de cumplimiento coincide con GET /v1/tablero
 
