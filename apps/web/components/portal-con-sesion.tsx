@@ -3,15 +3,34 @@
  * Marco de los portales con la sesión del usuario (HU-T01, #59): pide el perfil con GET /me,
  * filtra el menú por sus permisos y ofrece «Cerrar sesión». Sin sesión vuelve al login; con la
  * contraseña por cambiar, a la pantalla de cambio (primer ingreso).
+ *
+ * HU-T13 (#86, P-118 #217): sin red el portal del trabajador abre con el perfil guardado y el aviso
+ * «Estás sin conexión»; al volver la señal envía el avance pendiente (RN-PRO-06). Cerrar sesión borra
+ * las descargas de este celular y, si queda avance sin enviar sin red, avisa que se perderá (CP-PRO-24).
  */
+import { MENSAJES_DESCARGA } from '@novit/reglas';
 import { Alerta, Boton, filtrarMenu, MarcoPortal, type Portal } from '@novit/ui';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { type ReactNode, useEffect, useState } from 'react';
-import { cerrarSesion, destinoDe, llamarApi, tokenVigente } from '../lib/sesion';
+import { type ReactNode, useEffect, useMemo, useState } from 'react';
+import { misMatriculas } from '../lib/cursos';
+import {
+  anotarCierrePendiente,
+  borrarDatosSinConexion,
+  cursosDescargados,
+  perfilSinConexion,
+  recordarPerfil,
+  revisarVencimientos,
+  sinRed,
+} from '../lib/descargas';
+import { enviarPendientes, hayPendientes } from '../lib/reproductor';
+import { cerrarSesion, destinoDe, llamarApi, sesionSinRed, tokenVigente } from '../lib/sesion';
 import { CampanaConSesion } from './campana-con-sesion';
+import { completarCierrePendiente } from './cierre-pendiente';
+import { ContextoConexion } from './conexion';
 
 export interface Perfil {
+  id: string;
   nombres: string;
   apellido_paterno: string;
   roles: string[];
@@ -50,20 +69,50 @@ export function PortalConSesion({
   const ruta = usePathname();
   const [perfil, setPerfil] = useState<Perfil | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Abrió sin comprobar la sesión (sin red) o el navegador perdió la conexión después.
+  const [abrioSinRed, setAbrioSinRed] = useState(false);
+  const [redCaida, setRedCaida] = useState(false);
 
   useEffect(() => {
     // Si el componente se desmonta antes de la respuesta, no se actualiza el estado.
     const montado = { valor: true };
+    const vigente = () => montado.valor;
+    /** HU-T13: sin red, el trabajador entra con el perfil guardado para ver lo descargado. */
+    const abrirSinRed = async () => {
+      const guardado = perfilSinConexion() as Perfil | null;
+      if (guardado?.portal === portal && !guardado.debe_cambiar_password) {
+        // Sin red solo cuentan los 30 días (RN-PRO-07).
+        await revisarVencimientos(guardado.id, null);
+        if (!vigente()) return;
+        setPerfil(guardado);
+        setAbrioSinRed(true);
+      } else {
+        setError(`${MENSAJES_DESCARGA.sinConexion}. Conéctate para ingresar.`);
+      }
+    };
     void (async () => {
+      // CP-PRO-24: un cierre de sesión hecho sin red se completa al volver la señal.
+      if (await completarCierrePendiente()) {
+        router.replace('/ingresar');
+        return;
+      }
       const sesion = await tokenVigente();
+      if (!vigente()) return;
       if (!sesion) {
+        if (sesionSinRed()) {
+          await abrirSinRed();
+          return;
+        }
+        // La sesión terminó: lo descargado en este celular ya no es de nadie (CP-PRO-24).
+        await borrarDatosSinConexion();
         router.replace('/ingresar');
         return;
       }
       const r = await llamarApi<Perfil>('/me', { metodo: 'GET', token: sesion.token });
-      if (!montado.valor) return;
+      if (!vigente()) return;
       if (!r.ok) {
-        if (r.estado === 401) router.replace('/ingresar');
+        if (r.estado === 0) await abrirSinRed();
+        else if (r.estado === 401) router.replace('/ingresar');
         else setError(r.error.mensaje);
         return;
       }
@@ -72,14 +121,57 @@ export function PortalConSesion({
         router.replace(destinoDe(r.datos));
         return;
       }
+      if (r.datos.portal === 'trabajador') {
+        await recordarPerfil(r.datos);
+        // RN-PRO-07 (CP-PRO-23): al abrir con conexión se borran las descargas vencidas.
+        if (cursosDescargados(r.datos.id).length > 0) {
+          const lista = await misMatriculas();
+          if (lista.ok) await revisarVencimientos(r.datos.id, lista.datos.datos);
+        }
+      }
+      if (!vigente()) return;
       setPerfil(r.datos);
+      // RN-PRO-06: lo que quedó pendiente sin conexión se envía al entrar con red.
+      void enviarPendientes();
     })();
     return () => {
       montado.valor = false;
     };
   }, [portal, router]);
 
+  // RN-PRO-06: al volver la señal se envía el avance pendiente.
+  useEffect(() => {
+    const actualizar = () => {
+      setRedCaida(sinRed());
+      if (!sinRed()) void enviarPendientes();
+    };
+    actualizar();
+    window.addEventListener('online', actualizar);
+    window.addEventListener('offline', actualizar);
+    return () => {
+      window.removeEventListener('online', actualizar);
+      window.removeEventListener('offline', actualizar);
+    };
+  }, []);
+
+  const sinConexion = abrioSinRed || redCaida;
+  const conexion = useMemo(
+    () => ({ sinConexion, soloDescargas: abrioSinRed, usuarioId: perfil?.id ?? null }),
+    [sinConexion, abrioSinRed, perfil?.id],
+  );
+
   async function salir() {
+    // CP-PRO-24: el avance pendiente se envía antes de cerrar; si no se puede, se avisa.
+    if (hayPendientes()) await enviarPendientes();
+    if (hayPendientes() && !window.confirm(MENSAJES_DESCARGA.avancePendiente)) return;
+    await borrarDatosSinConexion();
+    if (sinRed()) {
+      anotarCierrePendiente();
+      // Sin red el router no puede pedir la página: navegación completa (la sirve el service worker).
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- sin red.
+      window.location.assign('/ingresar');
+      return;
+    }
     await cerrarSesion();
     router.replace('/ingresar');
   }
@@ -115,14 +207,20 @@ export function PortalConSesion({
       Enlace={Link}
       acciones={
         <>
-          <CampanaConSesion />
+          {sinConexion ? null : <CampanaConSesion />}
           <Boton variante="secundario" onClick={() => void salir()}>
             Cerrar sesión
           </Boton>
         </>
       }
     >
-      {children(perfil)}
+      {sinConexion ? (
+        <p className="aviso-red" role="status">
+          <strong>{MENSAJES_DESCARGA.sinConexion}.</strong> Puedes ver tus cursos descargados; tu
+          avance se sincroniza cuando vuelva la señal.
+        </p>
+      ) : null}
+      <ContextoConexion.Provider value={conexion}>{children(perfil)}</ContextoConexion.Provider>
     </MarcoPortal>
   );
 }

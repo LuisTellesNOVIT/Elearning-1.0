@@ -8,17 +8,9 @@
 import { Alerta, Boton } from '@novit/ui';
 import type { PDFDocumentProxy as Pdf } from 'pdfjs-dist';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { cargarPdfJs } from '../../../../../../lib/pdf';
 import type { Reproducir } from '../../../../../../lib/reproductor';
 import estilos from './reproductor.module.css';
-
-async function cargarPdfJs() {
-  const pdfjs = await import('pdfjs-dist');
-  pdfjs.GlobalWorkerOptions.workerSrc = new URL(
-    'pdfjs-dist/build/pdf.worker.min.mjs',
-    import.meta.url,
-  ).toString();
-  return pdfjs;
-}
 
 export function VisorPdf({
   archivo,

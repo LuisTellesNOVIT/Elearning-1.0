@@ -5,10 +5,12 @@
  * califica (RN-EVA-02 a RN-EVA-06); la pantalla solo muestra. Antes de enviar no recibe las
  * correctas (RN-EVA-09). Al aprobar, en la etapa 1, muestra la nota y «Aprobado»: «Ver mi
  * certificado» llega con HU-T08 y la encuesta con HU-T07 (propuesta de P-78, #156).
+ * HU-T13 (#86, P-118 #217): sin conexión no se puede rendir: «Necesitas conexión».
  */
 import { Alerta, BarraProgreso, Boton } from '@novit/ui';
 import Link from 'next/link';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useConexion } from '../../../../../components/conexion';
 import { PortalConSesion } from '../../../../../components/portal-con-sesion';
 import { detalleCurso } from '../../../../../lib/cursos';
 import {
@@ -29,8 +31,24 @@ import estilos from './evaluacion.module.css';
 export function PantallaEvaluacionFinal({ cursoId }: { cursoId: string }) {
   return (
     <PortalConSesion portal="trabajador" titulo="Evaluación final">
-      {() => <EvaluacionFinal cursoId={cursoId} />}
+      {() => <EvaluacionSegunConexion cursoId={cursoId} />}
     </PortalConSesion>
+  );
+}
+
+/** La API sortea y califica (RN-EVA-02 a 06): sin conexión la evaluación no está disponible. */
+function EvaluacionSegunConexion({ cursoId }: { cursoId: string }) {
+  const { sinConexion } = useConexion();
+  if (!sinConexion) return <EvaluacionFinal cursoId={cursoId} />;
+  return (
+    <div className={estilos.pantalla}>
+      <p>
+        <Link href={`/cursos/${encodeURIComponent(cursoId)}`}>← Detalle del curso</Link>
+      </p>
+      <Alerta tono="advertencia">
+        Necesitas conexión para rendir la evaluación final. Vuelve a intentarlo cuando tengas señal.
+      </Alerta>
+    </div>
   );
 }
 
