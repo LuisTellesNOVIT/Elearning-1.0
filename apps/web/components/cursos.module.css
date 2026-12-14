@@ -639,3 +639,115 @@
     flex: 1 1 auto;
   }
 }
+
+/* ── Descarga para ver sin conexión (HU-T13, #86) ─────────────────────────── */
+.descarga {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.descargaBoton {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px;
+  border: 1px solid var(--color-borde-control);
+  border-radius: 8px;
+  background: var(--color-fondo);
+  color: var(--color-texto-secundario);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.descargaBoton:hover:not(:disabled) {
+  background: var(--color-fondo-resaltado);
+}
+
+.descargaBoton:disabled {
+  cursor: progress;
+}
+
+.descargaLista {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 8px;
+  border: 1px solid #b7e0ce;
+  border-radius: 8px;
+  background: var(--color-exito-fondo);
+  color: var(--color-exito-texto);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.descargaDetalle {
+  color: var(--color-texto-secundario);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.descargaLista .descargaDetalle {
+  color: var(--color-exito-texto);
+}
+
+.descargaQuitar {
+  justify-self: center;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--color-primario-oscuro);
+  font: inherit;
+  font-size: 0.8125rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.descargaConfirmar {
+  display: grid;
+  gap: 8px;
+  font-size: 0.8125rem;
+}
+
+.descargaConfirmar p {
+  margin: 0;
+}
+
+.descargaBotones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.estadoOffline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid #b7e0ce;
+  border-radius: 8px;
+  background: #f0fbf6;
+  color: var(--color-exito-texto);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.estadoOffline::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-exito);
+}
+
+.accionSinConexion {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}

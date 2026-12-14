@@ -175,7 +175,8 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-NOT-04',
   'CP-NOT-05',
   'CP-NOT-06',
-  'CP-NOT-08', // HU-T14 · Autoactivación por DNI (#77). CP-ACT-16 (sin WhatsApp) se prueba en
+  'CP-NOT-08',
+  // HU-T14 · Autoactivación por DNI (#77). CP-ACT-16 (sin WhatsApp) se prueba en
   // apps/api/test/activacion-publica.integracion.test.ts mientras no estén la aprobación (HU-A14 #78)
   // y el job del lunes. CP-ORG-13 (logo en la activación) espera a HU-A13 (#83, PR #273).
   'CP-ACT-03',
@@ -193,4 +194,10 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-ACT-26',
   'CP-ACT-27',
   'CP-ACT-28',
+  // HU-T13 · Móvil y modo offline (#86). CP-PRO-21 a 24 los aprobó NOVIT en P-125 (#225).
+  'CP-PRO-04',
+  'CP-PRO-21',
+  'CP-PRO-22',
+  'CP-PRO-23',
+  'CP-PRO-24',
 ];

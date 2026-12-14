@@ -34,6 +34,11 @@ const ERROR_RED: ErrorApi = {
 
 let acceso: { token: string; vence: number; tokens: Tokens } | null = null;
 let refrescando: Promise<Tokens | null> | null = null;
+/** HU-T13 (#86): el último refresh falló por falta de red, no porque la sesión terminó. */
+let refreshSinRed = false;
+
+/** true si no se pudo comprobar la sesión por falta de red (el portal abre lo descargado). */
+export const sesionSinRed = (): boolean => refreshSinRed;
 
 /** Llama a la API con JSON y la cookie del refresh. Nunca lanza: devuelve el error de la API. */
 export async function llamarApi<T>(
@@ -91,6 +96,7 @@ async function pedirRefresh(): Promise<Respuesta<Tokens>> {
 export function refrescar(): Promise<Tokens | null> {
   refrescando ??= pedirRefresh().then((r) => {
     refrescando = null;
+    refreshSinRed = !r.ok && r.estado === 0;
     if (!r.ok) {
       acceso = null;
       return null;
@@ -104,6 +110,11 @@ export function refrescar(): Promise<Tokens | null> {
 /** Token de acceso vigente, renovándolo si hace falta; null si no hay sesión. */
 export async function tokenVigente(): Promise<{ token: string; tokens: Tokens } | null> {
   if (acceso && acceso.vence > Date.now()) return { token: acceso.token, tokens: acceso.tokens };
+  // Sin red no se intenta: el portal abre lo descargado (HU-T13 #86).
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    refreshSinRed = true;
+    return null;
+  }
   const tokens = await refrescar();
   return tokens && acceso ? { token: acceso.token, tokens } : null;
 }

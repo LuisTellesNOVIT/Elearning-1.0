@@ -62,9 +62,11 @@ export class ReproductorService {
           duracion_min: true,
           contenido_texto: true,
           url: true,
+          permite_offline: true,
           recurso: {
             select: {
               s3_key: true,
+              bytes: true,
               nombre: true,
               mime: true,
               tipo: true,
@@ -140,6 +142,7 @@ export class ReproductorService {
             // RN-CUR-07: sin servicio de video elegido (#161) no hay lista HLS; se usa el MP4.
             hls: null,
             duracion_seg: r.duracion_seg,
+            bytes: Number(r.bytes),
             subtitulos: await Promise.all(
               [...r.subtitulos]
                 .sort((a, b) => (ORDEN_IDIOMA[a.idioma] ?? 9) - (ORDEN_IDIOMA[b.idioma] ?? 9))
@@ -159,6 +162,7 @@ export class ReproductorService {
             nombre: r.nombre,
             mime: r.mime,
             visible_en_linea: r.mime === 'application/pdf',
+            bytes: Number(r.bytes),
           }
         : null;
     const paquete = l.tipo === 'scorm' ? r?.paquetes[0] : undefined;
@@ -194,6 +198,7 @@ export class ReproductorService {
         duracion_min: l.duracion_min,
         contenido_texto: l.tipo === 'texto' ? l.contenido_texto : null,
         url: l.tipo === 'enlace' ? l.url : null,
+        permite_offline: l.permite_offline,
       },
       curso: abierta.curso,
       matricula_id: abierta.matricula?.id ?? null,
