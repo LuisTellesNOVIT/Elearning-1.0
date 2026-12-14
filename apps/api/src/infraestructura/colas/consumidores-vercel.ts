@@ -92,6 +92,10 @@ export const CONSUMIDORES_VERCEL: readonly ConsumidorVercel[] = [
   // programado y el barrido diario de las programaciones vencidas. En la última entrega fallida la
   // exportación o la corrida quedan «fallida» (ENTREGAS_REPORTES).
   consumidor('reportes-avance', 'r120'),
+  // HU-A08 (#81, P-112 #211): evaluación diaria de las automatizaciones (07:00 de Lima) y los eventos
+  // matricula_creada y curso_desaprobado. Idempotente: cada automatización avisa una sola vez por
+  // matrícula o certificado (automatizacion_id + referencia_id) y la campana tiene id fijo.
+  consumidor('automatizaciones', 'r300'),
 ];
 
 /**
