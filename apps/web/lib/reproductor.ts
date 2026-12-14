@@ -5,8 +5,8 @@
  * RN-PRO-06 (propuesta de P-84 #162): si se corta la señal, el avance se guarda en el navegador y se
  * envía al volver la conexión. La API se queda con el valor mayor, así que reenviar no hace daño.
  */
-import { type AvanceRecibido, unirAvances } from '@novit/reglas';
-import { llamarApi, type Respuesta, tokenVigente } from './sesion';
+import { type AvanceRecibido, textoUltimaSincronizacion, unirAvances } from '@novit/reglas';
+import { llamarApi, type Respuesta, sesionSinRed, tokenVigente } from './sesion';
 
 export type TipoLeccion = 'video' | 'pdf' | 'presentacion' | 'texto' | 'scorm' | 'enlace';
 export type EstadoProgreso = 'pendiente' | 'en_curso' | 'completada';
@@ -36,6 +36,8 @@ export interface Reproducir {
     duracion_min: number;
     contenido_texto: string | null;
     url: string | null;
+    /** RN-PRO-07 (HU-T13): el admin la marcó para ver sin conexión. */
+    permite_offline: boolean;
   };
   curso: { id: string; titulo: string };
   matricula_id: string | null;
@@ -44,9 +46,16 @@ export interface Reproducir {
     url: string;
     hls: string | null;
     duracion_seg: number | null;
+    bytes: number;
     subtitulos: { idioma: string; etiqueta: string; url: string; transcripcion: string | null }[];
   } | null;
-  archivo: { url: string; nombre: string; mime: string; visible_en_linea: boolean } | null;
+  archivo: {
+    url: string;
+    nombre: string;
+    mime: string;
+    visible_en_linea: boolean;
+    bytes: number;
+  } | null;
   scorm: { version: '1.2' | '2004'; url: string; estado: EstadoScorm | null } | null;
   materiales: { id: string; nombre: string; mime: string; bytes: number; url: string }[];
   anterior_id: string | null;
@@ -77,12 +86,22 @@ const SIN_SESION = {
   error: { codigo: 'NO_AUTENTICADO', mensaje: 'Debes iniciar sesión.' },
 };
 
+/** HU-T13 (#86): sin red la sesión no se pudo comprobar; el avance queda pendiente. */
+const SIN_RED = {
+  ok: false as const,
+  estado: 0,
+  error: {
+    codigo: 'RED',
+    mensaje: 'No pudimos conectarnos. Revisa tu conexión e inténtalo de nuevo.',
+  },
+};
+
 async function conToken<T>(
   ruta: string,
   opciones: { metodo?: string; cuerpo?: unknown } = {},
 ): Promise<Respuesta<T>> {
   const sesion = await tokenVigente();
-  if (!sesion) return SIN_SESION;
+  if (!sesion) return sesionSinRed() ? SIN_RED : SIN_SESION;
   return llamarApi<T>(ruta, { metodo: 'GET', ...opciones, token: sesion.token });
 }
 
@@ -192,6 +211,7 @@ export async function guardarAvance(
     apartar(matriculaId, leccionId, avance);
     return null;
   }
+  if (r.ok && !hayPendientes()) marcarSincronizacion();
   return r;
 }
 
@@ -204,11 +224,41 @@ function quitarPendiente(matriculaId: string, leccionId: string): void {
   escribirPendientes(todos);
 }
 
+// ── Última sincronización (HU-T13 #86, P-118 punto 4) ────────────────────────
+
+export const CLAVE_SINCRONIZACION = 'novit-ultima-sincronizacion';
+/** Evento de la ventana que avisa que cambió la última sincronización. */
+export const EVENTO_SINCRONIZACION = 'novit-sincronizacion';
+
+export function marcarSincronizacion(fecha: Date = new Date()): void {
+  try {
+    window.localStorage.setItem(CLAVE_SINCRONIZACION, JSON.stringify(fecha.toISOString()));
+    window.dispatchEvent(new Event(EVENTO_SINCRONIZACION));
+  } catch {
+    // Sin almacenamiento: no se muestra la hora.
+  }
+}
+
+/** «Última sincronización 9:38», o null si nunca sincronizó en este celular. */
+export function ultimaSincronizacion(): string | null {
+  try {
+    const texto = window.localStorage.getItem(CLAVE_SINCRONIZACION);
+    return texto ? textoUltimaSincronizacion(JSON.parse(texto) as string) : null;
+  } catch {
+    return null;
+  }
+}
+
 let enviando: Promise<void> | null = null;
 
-/** Envía el avance pendiente (al volver la conexión o al abrir otra lección). */
+/**
+ * Envía el avance pendiente (al volver la conexión o al abrir otra lección). Sin red o sin sesión no
+ * envía ni borra nada (HU-T13 #86): el avance espera a la próxima conexión.
+ */
 export function enviarPendientes(): Promise<void> {
   enviando ??= (async () => {
+    if (!hayPendientes() || (typeof navigator !== 'undefined' && !navigator.onLine)) return;
+    if ((await tokenVigente()) === null) return;
     for (const p of Object.values(leerPendientes())) {
       const r = await conToken<ProgresoGuardado>(rutaProgreso(p.matricula_id, p.leccion_id), {
         metodo: 'PUT',
@@ -218,6 +268,7 @@ export function enviarPendientes(): Promise<void> {
       if (r.ok || (r.estado > 0 && r.estado < 500)) quitarPendiente(p.matricula_id, p.leccion_id);
       else break;
     }
+    if (!hayPendientes()) marcarSincronizacion();
   })().finally(() => {
     enviando = null;
   });
