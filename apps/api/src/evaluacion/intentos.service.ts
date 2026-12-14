@@ -43,6 +43,7 @@ import {
   esViolacionUnica,
 } from '../comun/errores-negocio.js';
 import { EnviosEncuestaService } from '../encuestas/envios.service.js';
+import { EventosAutomatizacion } from '../notificaciones/automatizaciones/automatizaciones.tarea.js';
 import { filtroDeAlcance, noEncontrado } from '../seguridad/alcance.js';
 import type { AlcanceSolicitud } from '../seguridad/sesion.js';
 import type {
@@ -63,6 +64,11 @@ const numero = (d: { toString(): string }): number => Number(d.toString());
  * IntentosService termina su emisión al confirmar (conEmision).
  */
 const EMISIONES = new AsyncLocalStorage<CertificadoEmitido[]>();
+/**
+ * Matrículas que quedaron desaprobadas en la transacción en curso (HU-A08 #81): al confirmar se
+ * avisan a las automatizaciones de curso_desaprobado (P-112 #211, punto 4).
+ */
+const DESAPROBADAS = new AsyncLocalStorage<string[]>();
 const POR_PAGINA = 50;
 
 const SELECCION_MATRICULA = {
@@ -137,6 +143,7 @@ export class IntentosService {
     private readonly bd: BaseDatos,
     private readonly certificados: CertificadosService,
     private readonly encuestas: EnviosEncuestaService,
+    private readonly automatizaciones: EventosAutomatizacion,
   ) {}
 
   /**
@@ -154,7 +161,10 @@ export class IntentosService {
   private async conEmision<T>(transaccion: () => Promise<T>): Promise<T> {
     if (EMISIONES.getStore() !== undefined) return transaccion();
     const emitidos: CertificadoEmitido[] = [];
-    const resultado = await EMISIONES.run(emitidos, transaccion);
+    const desaprobadas: string[] = [];
+    const resultado = await EMISIONES.run(emitidos, () =>
+      DESAPROBADAS.run(desaprobadas, transaccion),
+    );
     await this.certificados.trasEmitir(emitidos);
     // HU-A11 (#82, RN-ENC-04): aprobar emite el certificado en la misma transacción; los dos
     // disparadores llegan juntos y en orden, y solo el primero activo crea el envío (CP-ENC-03).
@@ -165,6 +175,7 @@ export class IntentosService {
         disparadores: ['al_aprobar_examen', 'al_emitir_certificado'] as const,
       })),
     );
+    await this.automatizaciones.matriculasDesaprobadas(desaprobadas);
     return resultado;
   }
 
@@ -953,6 +964,7 @@ async function calificarYCerrar(
     const emitido = await emitirCertificado(tx, m.id, { aprobado_en: momento });
     if (emitido !== null) EMISIONES.getStore()?.push(emitido);
   }
+  if (datos.estado === 'desaprobado') DESAPROBADAS.getStore()?.push(m.id);
   return calificacion;
 }
 

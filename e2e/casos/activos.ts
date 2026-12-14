@@ -194,6 +194,20 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-ENC-15',
   'CP-ENC-16',
   'CP-ENC-17',
+  // HU-A08 · Automatizaciones (#81). Casos de P-125 (#237); la evaluación de las 07:00 y la segunda
+  // entrega del evento corren con tarea-automatizaciones y el momento del escenario.
+  'CP-NOT-10',
+  'CP-NOT-11',
+  'CP-NOT-12',
+  'CP-NOT-13',
+  'CP-NOT-14',
+  'CP-NOT-15',
+  // HU-A13 · Personalización (#83). CP-ORG-13 lo activa HU-T14 (#77) con la activación por DNI
+  // (P-141 #269); lo demás de ese caso se prueba en pruebas/personalizacion.spec.ts y en la API.
+  'CP-ORG-07',
+  'CP-ORG-08',
+  'CP-ORG-09',
+  'CP-ORG-14',
   // HU-T13 · Móvil y modo offline (#86). CP-PRO-21 a 24 los aprobó NOVIT en P-125 (#225).
   'CP-PRO-04',
   'CP-PRO-21',

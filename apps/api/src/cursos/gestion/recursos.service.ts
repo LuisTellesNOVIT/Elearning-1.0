@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { Inject, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 import { registrarAuditoria } from '@novit/db';
 import {
+  EXTENSION_LOGO,
+  LIMITES_LOGO,
   leerDimensionesImagen,
   leerPaqueteScorm,
   MENSAJES_SCORM,
@@ -10,6 +12,8 @@ import {
   RECURSO_TIPO_DE,
   type TipoSubida,
   validarArchivo,
+  validarLogoContenido,
+  validarLogoDeclarado,
 } from '@novit/reglas';
 import JSZip from 'jszip';
 import { BaseDatos } from '../../base-datos/base-datos.js';
@@ -27,7 +31,15 @@ import {
 } from '../../infraestructura/colas/servicio-colas.js';
 import { noEncontrado } from '../../seguridad/alcance.js';
 import type { AlcanceSolicitud } from '../../seguridad/sesion.js';
-import { cursoParaEditar, INCLUIR_RECURSO, recursoParaEditar, respuestaRecurso } from './apoyo.js';
+import { empresaDestino, exigirEmpresa } from '../../comun/empresa-destino.js';
+import { esClaveLogo, prefijoLogo } from '../../organizacion/logo-empresa.js';
+import {
+  cursoParaEditar,
+  INCLUIR_RECURSO,
+  recursoParaEditar,
+  type RecursoEnEdicion,
+  respuestaRecurso,
+} from './apoyo.js';
 import {
   claveArchivoPaquete,
   FIRMA_CONTENIDO_SCORM,
@@ -195,18 +207,56 @@ export class RecursosService implements OnModuleInit {
    * el recurso y firma la subida directa al almacenamiento. 413 si pasa del máximo.
    */
   async pedirSubida(alcance: AlcanceSolicitud, dto: PedirSubidaDto): Promise<SubidaRespuesta> {
-    const r = validarArchivo({ tipo: dto.tipo, mime: dto.mime, bytes: dto.bytes });
+    const tipoSubida = dto.tipo;
+    if (tipoSubida === 'logo') return this.pedirSubidaLogo(alcance, dto);
+    const cursoId = dto.curso_id ?? '';
+    const r = validarArchivo({ tipo: tipoSubida, mime: dto.mime, bytes: dto.bytes });
     if (!r.ok) throw errorDeRegla(r.error, 'archivo');
     const mime = dto.mime.trim().toLowerCase();
     return this.bd.conAlcance(alcance, async (tx) => {
-      const curso = await cursoParaEditar(tx, alcance, dto.curso_id);
+      const curso = await cursoParaEditar(tx, alcance, cursoId);
       const clave = `cursos/${curso.id}/${randomUUID()}/${nombreSeguro(dto.nombre)}`;
       const recurso = await tx.recurso.create({
         data: {
           empresa_id: curso.empresa_id,
-          tipo: RECURSO_TIPO_DE[dto.tipo],
+          tipo: RECURSO_TIPO_DE[tipoSubida],
           s3_key: clave,
           nombre: dto.nombre.trim().slice(0, 200) || 'archivo',
+          mime,
+          bytes: BigInt(dto.bytes),
+        },
+        include: INCLUIR_RECURSO,
+      });
+      return {
+        recurso: respuestaRecurso(recurso),
+        subida: await this.subidas.firmar(clave, mime, dto.bytes),
+      };
+    });
+  }
+
+  /**
+   * POST /recursos/subidas con tipo «logo» (HU-A13 #83, RN-ORG-07, P-117 #216): PNG, JPG o WebP de
+   * hasta 1 MB (422). La clave va en la carpeta de logos de la empresa y lleva la extensión del tipo
+   * declarado; al confirmar se revisa el tipo real y las dimensiones. El admin_empresa sube el de su
+   * empresa; el superadmin indica empresa_id.
+   */
+  private async pedirSubidaLogo(
+    alcance: AlcanceSolicitud,
+    dto: PedirSubidaDto,
+  ): Promise<SubidaRespuesta> {
+    const r = validarLogoDeclarado({ mime: dto.mime, bytes: dto.bytes });
+    if (!r.ok) throw errorDeRegla(r.error, 'archivo');
+    const mime = r.valor;
+    const empresaId = empresaDestino(alcance, dto.empresa_id);
+    return this.bd.conAlcance(alcance, async (tx) => {
+      await exigirEmpresa(tx, empresaId);
+      const clave = `${prefijoLogo(empresaId)}${randomUUID()}.${EXTENSION_LOGO[mime]}`;
+      const recurso = await tx.recurso.create({
+        data: {
+          empresa_id: empresaId,
+          tipo: 'imagen',
+          s3_key: clave,
+          nombre: dto.nombre.trim().slice(0, 200) || 'logo',
           mime,
           bytes: BigInt(dto.bytes),
         },
@@ -232,6 +282,7 @@ export class RecursosService implements OnModuleInit {
         { campo: 'archivo', codigo: 'RN-CUR-06', mensaje: MENSAJES_RECURSOS.sinSubir },
       ]);
     }
+    if (esClaveLogo(recurso.s3_key)) return this.confirmarLogo(alcance, recurso, bytes);
     const tipo = this.tipoSubida(recurso.tipo, recurso.mime);
     const limite = validarArchivo({ tipo, mime: recurso.mime, bytes });
     let falla = limite.ok ? null : errorDeRegla(limite.error, 'archivo');
@@ -273,6 +324,39 @@ export class RecursosService implements OnModuleInit {
       );
     }
     return respuestaRecurso(actualizado, this.vista);
+  }
+
+  /**
+   * Confirmación del logo (RN-ORG-07, P-117): tipo real por la cabecera (un SVG o un PDF con nombre
+   * .png no pasa), hasta 1 MB y de 64 a 2,000 px por lado. Si no cumple se borra y responde 422.
+   */
+  private async confirmarLogo(
+    alcance: AlcanceSolicitud,
+    recurso: RecursoEnEdicion,
+    bytes: number,
+  ): Promise<RecursoRespuesta> {
+    const contenido = bytes > LIMITES_LOGO.bytes ? null : await this.almacen.leer(recurso.s3_key);
+    const r =
+      contenido === null
+        ? validarLogoDeclarado({ mime: recurso.mime, bytes })
+        : validarLogoContenido(contenido, recurso.mime);
+    if (!r.ok || contenido === null) {
+      await this.descartar(alcance, recurso.id, recurso.s3_key);
+      throw errorDeRegla(
+        r.ok
+          ? { regla: 'RN-CUR-06', codigo: 'VALIDACION', mensaje: MENSAJES_RECURSOS.sinSubir }
+          : r.error,
+        'archivo',
+      );
+    }
+    const actualizado = await this.bd.conAlcance(alcance, (tx) =>
+      tx.recurso.update({
+        where: { id: recurso.id },
+        data: { bytes: BigInt(bytes) },
+        include: INCLUIR_RECURSO,
+      }),
+    );
+    return respuestaRecurso(actualizado);
   }
 
   /** Tipo de subida con el que se mide un recurso ya creado (portada e imagen comparten 5 MB). */

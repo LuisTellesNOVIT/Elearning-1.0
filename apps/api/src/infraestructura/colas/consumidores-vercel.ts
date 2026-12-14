@@ -97,6 +97,10 @@ export const CONSUMIDORES_VERCEL: readonly ConsumidorVercel[] = [
   // (RN-REP-01). Idempotente: cada paso toma la fila del envío con su estado. En la entrega
   // ENTREGAS_ENCUESTAS (3) con error el informe queda «fallida».
   consumidor('encuestas', 'r120'),
+  // HU-A08 (#81, P-112 #211): evaluación diaria de las automatizaciones (07:00 de Lima) y los eventos
+  // matricula_creada y curso_desaprobado. Idempotente: cada automatización avisa una sola vez por
+  // matrícula o certificado (automatizacion_id + referencia_id) y la campana tiene id fijo.
+  consumidor('automatizaciones', 'r300'),
 ];
 
 /**
@@ -138,6 +142,14 @@ export const PROGRAMACIONES_VERCEL: readonly ProgramacionVercel[] = [
     nombre: 'reportes-programados',
     tema: 'reportes-avance',
     cron: '0 8 * * *',
+    zonaHoraria: 'America/Lima',
+  },
+  // HU-A08 (#81, P-112 #211): evaluación diaria de las automatizaciones, 07:00 de Lima (unas 30
+  // ejecuciones al mes).
+  {
+    nombre: 'automatizaciones-diarias',
+    tema: 'automatizaciones',
+    cron: '0 7 * * *',
     zonaHoraria: 'America/Lima',
   },
 ];
