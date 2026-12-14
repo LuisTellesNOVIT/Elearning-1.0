@@ -13,6 +13,9 @@
 // - `20261217000000_etapa_2_certificar` (#192): calificaciones y certificación (4.6), notificaciones
 //   (4.10, sin automatizacion) y reportes (4.11), con su RLS, la verificación pública de certificados
 //   y el único de integracion por (tipo, aseguradora_id) de la decisión #133 (#152).
+// - `20261221000000_etapa_3_integrar` (#223): rutas (4.3), encuestas (4.7), automatizacion (4.10),
+//   activación de trabajadores (4.13) y Emifast (4.14), con su RLS, los caminos públicos de activación
+//   y encuesta, y plantilla_mensaje único por (clave, canal) (P-113, #212).
 //
 // Lo que Prisma no expresa va como SQL en la migración y lo verifica
 // `src/esquema.integracion.test.ts`:
@@ -32,10 +35,16 @@
 //   compuesta del certificado a su matrícula (empresa, trabajador y curso de la matrícula); trigger
 //   que obliga a que la matrícula de una recertificación sea del mismo trabajador y curso, con origen
 //   recertificacion; y la función verificar_certificado (SECURITY DEFINER) de GET /verificar/{codigo}.
+// - Etapa 3 (#223): formato del código del enlace (RN-ACT-02), duración de la charla (RN-ACT-12),
+//   valor de la respuesta (RN-ENC-06), categoría única sin mayúsculas ni tildes (RN-ENC-02), lote de
+//   hasta 1,000 (RN-INT-18) y rangos con CHECK; FK compuestas para que póliza, sede, enlace y
+//   responsable sean de la empresa de la fila; triggers de coherencia entre empresas; y las funciones
+//   SECURITY DEFINER de los caminos públicos de activación y encuesta. Lo cubre
+//   `src/esquema-etapa-3.integracion.test.ts`.
 //
 // Campos y valores que la especificación aún no trae (lista en `src/pruebas/especificacion.ts`):
-// certificado.empresa_id (DF §9, #192), usuario.correo_invalido_en y envio_estado.cancelado (P-104,
-// #202) y exportacion_tipo.reporte_avance_xlsx (P-101, #199).
+// certificado.empresa_id (DF §9, #192), envio_estado.cancelado (P-104, #202) y
+// exportacion_tipo.reporte_avance_xlsx (P-101, #199). usuario.correo_invalido_en ya está en 03 (#223).
 //
 // Enums corregidos (#51): resena_estado, scorm_version e inclusion_estado; sus valores están fijados
 // en ENUMS_CORREGIDOS (`src/pruebas/especificacion.ts`).
@@ -46,8 +55,10 @@
 // Row Level Security (#52): la migración `20261213010000_rls_alcance` crea el rol `novit_app`, las
 // políticas por empresa y aseguradora de todas las tablas y el trigger que anula los tokens
 // pendientes al cambiar usuario.empresa_id. Las de las etapas 1 y 2 agregan las políticas de sus
-// tablas. Lo cubren `src/rls.integracion.test.ts`, `src/rls-etapa-1.integracion.test.ts` y
-// `src/rls-etapa-2.integracion.test.ts`.
+// tablas. Lo cubren `src/rls.integracion.test.ts`, `src/rls-etapa-1.integracion.test.ts`,
+// `src/rls-etapa-2.integracion.test.ts` y `src/rls-etapa-3.integracion.test.ts`. La etapa 3 suma al
+// contexto las sedes del supervisor, «lo propio», la integración de Emifast y el camino público
+// (`src/alcance.ts`), que solo leen las políticas de sus tablas.
 
 generator client {
   provider            = "prisma-client"
@@ -175,11 +186,12 @@ enum SsoProveedor {
   @@map("sso_proveedor")
 }
 
-/// Decisión #115 (aún no está en 05-enums-y-catalogos.md). `solicitud_aprobada` se agrega en otra
-/// migración solo si NOVIT adopta este patrón al cerrar #111 (P-57).
+/// Decisión #115. `solicitud_aprobada` llega con la migración de la etapa 3 (decisión #111, RN-SEG-13,
+/// T-25 #223): enlace personal del aprobado por solicitud para crear su PIN.
 enum TokenAccesoTipo {
   invitacion
   recuperacion
+  solicitud_aprobada
 
   @@map("token_acceso_tipo")
 }
@@ -241,23 +253,35 @@ model Empresa {
   actualizado_en             DateTime      @default(now()) @updatedAt @db.Timestamptz(6)
   eliminado_en               DateTime?     @db.Timestamptz(6)
 
-  aseguradora    Aseguradora         @relation(fields: [aseguradora_id], references: [id], onDelete: Restrict)
-  sedes          Sede[]
-  areas          Area[]
-  puestos        Puesto[]
-  usuarios       Usuario[]
-  roles          Rol[]
-  conexiones_sso ConexionSso[]
-  auditoria      RegistroAuditoria[]
-  tokens_acceso  TokenAcceso[]
-  cursos         Curso[]
-  recursos       Recurso[]
-  bancos         BancoPreguntas[]
-  matriculas     Matricula[]
-  certificados   Certificado[]
-  exportaciones  Exportacion[]
-  envios_mensaje EnvioMensaje[]
-  reportes       ReporteProgramado[]
+  aseguradora           Aseguradora           @relation(fields: [aseguradora_id], references: [id], onDelete: Restrict)
+  sedes                 Sede[]
+  areas                 Area[]
+  puestos               Puesto[]
+  usuarios              Usuario[]
+  roles                 Rol[]
+  conexiones_sso        ConexionSso[]
+  auditoria             RegistroAuditoria[]
+  tokens_acceso         TokenAcceso[]
+  cursos                Curso[]
+  recursos              Recurso[]
+  bancos                BancoPreguntas[]
+  matriculas            Matricula[]
+  certificados          Certificado[]
+  exportaciones         Exportacion[]
+  envios_mensaje        EnvioMensaje[]
+  reportes              ReporteProgramado[]
+  // Etapa 3 (T-25, #223)
+  rutas                 Ruta[]
+  categorias_evaluacion CategoriaEvaluacion[]
+  encuestas             Encuesta[]
+  automatizaciones      Automatizacion[]
+  polizas               PolizaSctr[]
+  enlace_activacion     EnlaceActivacion?
+  solicitudes_acceso    SolicitudAcceso[]
+  verificaciones_correo VerificacionCorreo[]
+  charlas               Charla[]
+  sellos                SelloCumplimiento[]
+  lotes_emifast         LoteEmifast[]
 
   @@index([aseguradora_id])
   @@index([nro_poliza_sctr])
@@ -277,10 +301,14 @@ model Sede {
   actualizado_en DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
   eliminado_en   DateTime? @db.Timestamptz(6)
 
-  empresa       Empresa      @relation(fields: [empresa_id], references: [id], onDelete: Restrict)
+  empresa       Empresa           @relation(fields: [empresa_id], references: [id], onDelete: Restrict)
   usuarios      Usuario[]
   roles_usuario UsuarioRol[]
+  solicitudes   SolicitudAcceso[]
+  charlas       Charla[]
 
+  // Destino de las FK compuestas de solicitud_acceso y charla (T-25, #223): la sede es de su empresa.
+  @@unique([id, empresa_id])
   @@index([empresa_id])
   @@map("sede")
 }
@@ -365,6 +393,9 @@ model Usuario {
   ultimo_acceso             DateTime?     @db.Timestamptz(6)
   /// Decisión #47.
   idioma                    Idioma        @default(es)
+  /// RN-ACT-08 (P-123, #222): aceptación de la política de privacidad (Ley 29733) al crear el PIN.
+  privacidad_aceptada_en    DateTime?     @db.Timestamptz(6)
+  privacidad_version        String?       @db.VarChar(20)
   creado_en                 DateTime      @default(now()) @db.Timestamptz(6)
   actualizado_en            DateTime      @default(now()) @updatedAt @db.Timestamptz(6)
   eliminado_en              DateTime?     @db.Timestamptz(6)
@@ -377,23 +408,32 @@ model Usuario {
   whatsapp_por Usuario?     @relation("ConsentimientoWhatsapp", fields: [whatsapp_registrado_por], references: [id], onDelete: Restrict)
   whatsapp_de  Usuario[]    @relation("ConsentimientoWhatsapp")
 
-  roles                UsuarioRol[]
-  codigos_verificacion CodigoVerificacion[]
-  dispositivos         DispositivoConfiable[]
-  sesiones             SesionAcceso[]
-  auditoria            RegistroAuditoria[]
-  tokens_acceso        TokenAcceso[]          @relation("TokenDelUsuario")
-  tokens_emitidos      TokenAcceso[]          @relation("TokenEmitidoPor")
-  tokens_por_empresa   TokenAcceso[]          @relation("TokenEmpresaDelUsuario")
-  matriculas           Matricula[]
-  notas_personales     NotaPersonal[]
-  resenas              ResenaCurso[]
-  importaciones_banco  ImportacionBanco[]
-  certificados         Certificado[]
-  exportaciones        Exportacion[]
-  notificaciones       Notificacion[]
-  envios_mensaje       EnvioMensaje[]
-  envios_por_empresa   EnvioMensaje[]         @relation("EnvioUsuarioDeLaEmpresa")
+  roles                  UsuarioRol[]
+  codigos_verificacion   CodigoVerificacion[]
+  dispositivos           DispositivoConfiable[]
+  sesiones               SesionAcceso[]
+  auditoria              RegistroAuditoria[]
+  tokens_acceso          TokenAcceso[]          @relation("TokenDelUsuario")
+  tokens_emitidos        TokenAcceso[]          @relation("TokenEmitidoPor")
+  tokens_por_empresa     TokenAcceso[]          @relation("TokenEmpresaDelUsuario")
+  matriculas             Matricula[]
+  notas_personales       NotaPersonal[]
+  resenas                ResenaCurso[]
+  importaciones_banco    ImportacionBanco[]
+  certificados           Certificado[]
+  exportaciones          Exportacion[]
+  notificaciones         Notificacion[]
+  envios_mensaje         EnvioMensaje[]
+  envios_por_empresa     EnvioMensaje[]         @relation("EnvioUsuarioDeLaEmpresa")
+  // Etapa 3 (T-25, #223)
+  envios_encuesta        EnvioEncuesta[]
+  planillas              PlanillaTrabajador[]
+  activacion             Activacion?
+  solicitudes_creadas    SolicitudAcceso[]      @relation("SolicitudUsuarioCreado")
+  solicitudes_resueltas  SolicitudAcceso[]      @relation("SolicitudResueltaPor")
+  charlas_responsable    Charla[]               @relation("CharlaResponsable")
+  asistencias_charla     CharlaAsistente[]      @relation("CharlaAsistenteUsuario")
+  asistentes_registrados CharlaAsistente[]      @relation("CharlaAsistenteRegistradoPor")
 
   // RN-USR-01: en SQL se crea con NULLS NOT DISTINCT.
   @@unique([empresa_id, tipo_documento, nro_documento])
@@ -594,8 +634,11 @@ model Integracion {
   creado_en         DateTime          @default(now()) @db.Timestamptz(6)
   actualizado_en    DateTime          @default(now()) @updatedAt @db.Timestamptz(6)
 
-  aseguradora Aseguradora?       @relation(fields: [aseguradora_id], references: [id], onDelete: Restrict)
-  flujos      IntegracionFlujo[]
+  aseguradora      Aseguradora?            @relation(fields: [aseguradora_id], references: [id], onDelete: Restrict)
+  flujos           IntegracionFlujo[]
+  // Etapa 3 (T-25, #223)
+  sincronizaciones SincronizacionEmifast[]
+  lotes            LoteEmifast[]
 
   @@unique([tipo, aseguradora_id])
   @@index([aseguradora_id])
@@ -872,6 +915,11 @@ model Curso {
   evaluacion            Evaluacion?
   aseguradoras_con_base Aseguradora[]   @relation("CursoBaseDeAseguradora")
   certificados          Certificado[]
+  // Etapa 3 (T-25, #223)
+  en_rutas              RutaCurso[]     @relation("RutaCursoCurso")
+  prerrequisito_de      RutaCurso[]     @relation("RutaCursoPrerrequisito")
+  envios_encuesta       EnvioEncuesta[]
+  charlas               Charla[]
 
   @@unique([codigo], map: "curso_codigo_key", where: raw("empresa_id IS NULL"))
   @@unique([empresa_id, codigo])
@@ -1429,27 +1477,30 @@ enum FormatoReporte {
 
 /// Constancia verificable por código y QR (RN-CER-01 a RN-CER-06).
 model Certificado {
-  id                String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  id                 String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   /// No está en 03 (DF §9: toda tabla de negocio lleva empresa_id). Copia de la matrícula: lo
   /// garantiza la FK compuesta certificado_matricula_id_empresa_id_usuario_id_curso_id_fkey.
-  empresa_id        String            @db.Uuid
+  empresa_id         String            @db.Uuid
   /// «UQ por emisión»: un certificado por matrícula.
-  matricula_id      String            @unique @db.Uuid
-  usuario_id        String            @db.Uuid
-  curso_id          String            @db.Uuid
+  matricula_id       String            @unique @db.Uuid
+  usuario_id         String            @db.Uuid
+  curso_id           String            @db.Uuid
   /// FS-<CÓDIGO CURSO>-<AÑO>-<8 Crockford base32> (RN-CER-03, decisiones #15 y #27; CHECK en SQL).
-  codigo            String            @unique @db.VarChar(32)
+  codigo             String            @unique @db.VarChar(32)
   /// 0–20.
-  nota              Decimal           @db.Decimal(4, 1)
-  emitido_en        DateTime          @db.Date
+  nota               Decimal           @db.Decimal(4, 1)
+  emitido_en         DateTime          @db.Date
   /// emitido_en + empresa.vigencia_certificado_meses (RN-CER-02).
-  vence_en          DateTime          @db.Date
-  estado            CertificadoEstado
-  pdf_key           String
+  vence_en           DateTime          @db.Date
+  estado             CertificadoEstado
+  pdf_key            String
   /// SHA-256 en hexadecimal.
-  hash_verificacion String            @db.Char(64)
-  creado_en         DateTime          @default(now()) @db.Timestamptz(6)
-  actualizado_en    DateTime          @default(now()) @updatedAt @db.Timestamptz(6)
+  hash_verificacion  String            @db.Char(64)
+  /// RN-INT-13 (P-121, #220): retorno a Emifast confirmado con 2xx. Nulo en una empresa de origen
+  /// emifast = retorno pendiente.
+  emifast_enviado_en DateTime?         @db.Timestamptz(6)
+  creado_en          DateTime          @default(now()) @db.Timestamptz(6)
+  actualizado_en     DateTime          @default(now()) @updatedAt @db.Timestamptz(6)
 
   empresa   Empresa   @relation(fields: [empresa_id], references: [id], onDelete: Restrict)
   usuario   Usuario   @relation(fields: [usuario_id], references: [id], onDelete: Restrict)
@@ -1514,7 +1565,8 @@ model Exportacion {
 /// Texto de cada mensaje por canal. Las de WhatsApp, aprobadas por Meta (RN-NOT-04).
 model PlantillaMensaje {
   id             String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  clave          String     @unique @db.VarChar(50)
+  /// P-113 (#212): una plantilla por clave y canal; la variante de WhatsApp lleva la misma clave.
+  clave          String     @db.VarChar(50)
   canal          CanalEnvio
   /// Solo correo (CHECK en SQL).
   asunto         String?    @db.VarChar(150)
@@ -1526,8 +1578,10 @@ model PlantillaMensaje {
   creado_en      DateTime   @default(now()) @db.Timestamptz(6)
   actualizado_en DateTime   @default(now()) @updatedAt @db.Timestamptz(6)
 
-  envios EnvioMensaje[]
+  envios           EnvioMensaje[]
+  automatizaciones Automatizacion[]
 
+  @@unique([clave, canal])
   @@map("plantilla_mensaje")
 }
 
@@ -1551,22 +1605,27 @@ model Notificacion {
 
 /// Cada correo o WhatsApp enviado, con su estado de entrega. empresa_id nulo = aviso interno.
 model EnvioMensaje {
-  id             String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  empresa_id     String?     @db.Uuid
-  usuario_id     String?     @db.Uuid
-  plantilla_id   String      @db.Uuid
-  canal          CanalEnvio
+  id                String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  empresa_id        String?     @db.Uuid
+  usuario_id        String?     @db.Uuid
+  plantilla_id      String      @db.Uuid
+  canal             CanalEnvio
   /// Correo o celular.
-  destino        String      @db.VarChar(120)
-  estado         EnvioEstado
+  destino           String      @db.VarChar(120)
+  estado            EnvioEstado
   /// Id del proveedor de correo o de Meta.
-  proveedor_id   String?     @db.VarChar(120)
-  error          String?
+  proveedor_id      String?     @db.VarChar(120)
+  error             String?
   /// Máx. 3 reintentos (RN-NOT-03).
-  intentos       Int         @default(0) @db.SmallInt
-  creado_en      DateTime    @default(now()) @db.Timestamptz(6)
-  actualizado_en DateTime    @default(now()) @updatedAt @db.Timestamptz(6)
+  intentos          Int         @default(0) @db.SmallInt
+  /// P-112 (#211): automatización que generó el envío.
+  automatizacion_id String?     @db.Uuid
+  /// P-112 (#211): matrícula o certificado que disparó la automatización.
+  referencia_id     String?     @db.Uuid
+  creado_en         DateTime    @default(now()) @db.Timestamptz(6)
+  actualizado_en    DateTime    @default(now()) @updatedAt @db.Timestamptz(6)
 
+  automatizacion  Automatizacion?  @relation(fields: [automatizacion_id], references: [id], onDelete: Restrict)
   empresa         Empresa?         @relation(fields: [empresa_id], references: [id], onDelete: Restrict)
   usuario         Usuario?         @relation(fields: [usuario_id], references: [id], onDelete: Restrict)
   /// Si el envío tiene empresa y usuario, el usuario es de esa empresa (MATCH SIMPLE: con un nulo no
@@ -1574,6 +1633,8 @@ model EnvioMensaje {
   usuario_empresa Usuario?         @relation("EnvioUsuarioDeLaEmpresa", fields: [usuario_id, empresa_id], references: [id, empresa_id], onDelete: Restrict, onUpdate: Restrict, map: "envio_mensaje_usuario_id_empresa_id_fkey")
   plantilla       PlantillaMensaje @relation(fields: [plantilla_id], references: [id], onDelete: Restrict)
 
+  /// P-112 (#211): una automatización envía como máximo un mensaje por matrícula o certificado.
+  @@unique([automatizacion_id, referencia_id], map: "envio_mensaje_automatizacion_id_referencia_id_key", where: raw("(automatizacion_id IS NOT NULL)"))
   @@index([empresa_id])
   @@index([usuario_id])
   @@index([plantilla_id])
@@ -1623,4 +1684,731 @@ model EjecucionReporte {
 
   @@index([reporte_id])
   @@map("ejecucion_reporte")
+}
+
+// ===========================================================================
+// Etapa 3 · Integrar y operar (T-25, #223): rutas (4.3), encuestas (4.7), automatizaciones (4.10),
+// activación de trabajadores (4.13) y Emifast (4.14).
+// ===========================================================================
+
+enum RutaEstado {
+  borrador
+  activa
+  archivada
+
+  @@map("ruta_estado")
+}
+
+enum AsignacionTipo {
+  puesto
+  area
+  sede
+  usuario
+
+  @@map("asignacion_tipo")
+}
+
+enum DisparadorEncuesta {
+  al_terminar_curso
+  al_aprobar_examen
+  al_emitir_certificado
+
+  @@map("disparador_encuesta")
+}
+
+enum TipoRespuestaEncuesta {
+  estrellas
+  caritas
+  nps
+
+  @@map("tipo_respuesta_encuesta")
+}
+
+enum EnvioEncuestaEstado {
+  programado
+  enviado
+  abierto
+  respondido
+  vencido
+
+  @@map("envio_encuesta_estado")
+}
+
+enum CanalRespuesta {
+  enlace
+  plataforma
+
+  @@map("canal_respuesta")
+}
+
+enum EventoAutomatizacion {
+  matricula_creada
+  curso_por_vencer
+  certificado_por_vencer
+  inactividad
+  curso_desaprobado
+
+  @@map("evento_automatizacion")
+}
+
+enum PolizaEstado {
+  vigente
+  vencida
+  anulada
+
+  @@map("poliza_estado")
+}
+
+enum CanalActivacion {
+  qr_constancia
+  enlace_empresa
+  afiche
+  directo
+  solicitud
+
+  @@map("canal_activacion")
+}
+
+enum ActivacionPaso {
+  dni
+  identidad
+  correo
+  codigo
+  pin
+  completada
+  bloqueada
+
+  @@map("activacion_paso")
+}
+
+enum SolicitudEstado {
+  pendiente
+  aprobada
+  rechazada
+  vencida
+
+  @@map("solicitud_estado")
+}
+
+/// 05 trae «descartado (RN-ACT-11)»: la nota no es parte del valor (ENUMS_CORREGIDOS, #51).
+enum InclusionEstado {
+  no_aplica
+  pendiente
+  enviada_emifast
+  incluido
+  descartado
+
+  @@map("inclusion_estado")
+}
+
+enum CharlaEstado {
+  abierta
+  cerrada
+  anulada
+
+  @@map("charla_estado")
+}
+
+/// Decisión #40, P-119 (#218): tipos de la RM 050-2013-TR.
+enum CharlaTipo {
+  induccion
+  capacitacion
+  entrenamiento
+  simulacro
+
+  @@map("charla_tipo")
+}
+
+enum SelloEstado {
+  en_progreso
+  otorgado
+  perdido
+
+  @@map("sello_estado")
+}
+
+enum SyncOrigen {
+  programada
+  manual
+  webhook
+
+  @@map("sync_origen")
+}
+
+enum LoteTipo {
+  empresa
+  trabajadores
+  bajas
+
+  @@map("lote_tipo")
+}
+
+enum LoteEstado {
+  recibido
+  procesando
+  procesado
+  procesado_con_errores
+  rechazado
+
+  @@map("lote_estado")
+}
+
+// ---------------------------------------------------------------------------
+// 4.3 Rutas de aprendizaje
+// ---------------------------------------------------------------------------
+
+/// Conjunto ordenado de cursos para un perfil (RN-RUT-01 a RN-RUT-04).
+model Ruta {
+  id             String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  empresa_id     String     @db.Uuid
+  nombre         String     @db.VarChar(100)
+  descripcion    String?
+  estado         RutaEstado
+  creado_en      DateTime   @default(now()) @db.Timestamptz(6)
+  actualizado_en DateTime   @default(now()) @updatedAt @db.Timestamptz(6)
+
+  empresa      Empresa          @relation(fields: [empresa_id], references: [id], onDelete: Restrict)
+  cursos       RutaCurso[]
+  asignaciones RutaAsignacion[]
+
+  @@index([empresa_id])
+  @@map("ruta")
+}
+
+/// RN-RUT-01: un curso una vez por ruta y un orden por ruta. RN-RUT-04: prerrequisito opcional.
+model RutaCurso {
+  id                     String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ruta_id                String   @db.Uuid
+  curso_id               String   @db.Uuid
+  orden                  Int      @db.SmallInt
+  /// Debe estar aprobado antes (RN-RUT-04).
+  prerrequisito_curso_id String?  @db.Uuid
+  creado_en              DateTime @default(now()) @db.Timestamptz(6)
+  actualizado_en         DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  ruta          Ruta   @relation(fields: [ruta_id], references: [id], onDelete: Restrict)
+  curso         Curso  @relation("RutaCursoCurso", fields: [curso_id], references: [id], onDelete: Restrict)
+  prerrequisito Curso? @relation("RutaCursoPrerrequisito", fields: [prerrequisito_curso_id], references: [id], onDelete: Restrict)
+
+  @@unique([ruta_id, curso_id])
+  @@unique([ruta_id, orden])
+  @@index([curso_id])
+  @@index([prerrequisito_curso_id])
+  @@map("ruta_curso")
+}
+
+/// Quién sigue la ruta: por puesto, área, sede o persona (RN-RUT-02, P-110 #209).
+model RutaAsignacion {
+  id             String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ruta_id        String         @db.Uuid
+  tipo           AsignacionTipo
+  /// Id del puesto, área, sede o usuario (de la empresa de la ruta; trigger en SQL).
+  objetivo_id    String         @db.Uuid
+  /// matricula.fecha_limite = creación + plazo_dias; nulo = sin fecha límite (P-110, #209).
+  plazo_dias     Int?           @db.SmallInt
+  creado_en      DateTime       @default(now()) @db.Timestamptz(6)
+  actualizado_en DateTime       @default(now()) @updatedAt @db.Timestamptz(6)
+
+  ruta Ruta @relation(fields: [ruta_id], references: [id], onDelete: Restrict)
+
+  @@index([ruta_id])
+  @@index([tipo, objetivo_id])
+  @@map("ruta_asignacion")
+}
+
+// ---------------------------------------------------------------------------
+// 4.7 Encuestas de satisfacción
+// ---------------------------------------------------------------------------
+
+/// Único por empresa sin mayúsculas ni tildes (RN-ENC-02, índice en SQL).
+model CategoriaEvaluacion {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  empresa_id     String   @db.Uuid
+  nombre         String   @db.VarChar(50)
+  orden          Int      @db.SmallInt
+  creado_en      DateTime @default(now()) @db.Timestamptz(6)
+  actualizado_en DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  empresa   Empresa            @relation(fields: [empresa_id], references: [id], onDelete: Restrict)
+  preguntas PreguntaEncuesta[]
+
+  @@index([empresa_id])
+  @@map("categoria_evaluacion")
+}
+
+/// Varias por empresa, una sola activa (único parcial, P-115 #214).
+model Encuesta {
+  id                   String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  empresa_id           String               @db.Uuid
+  nombre               String               @db.VarChar(100)
+  activa               Boolean
+  /// Uno o varios (RN-ENC-04).
+  disparadores         DisparadorEncuesta[]
+  canales              CanalEnvio[]
+  /// 2, 3, 5 o nulo (RN-ENC-07).
+  recordatorio_dias    Int?                 @db.SmallInt
+  vigencia_enlace_dias Int                  @default(15) @db.SmallInt
+  creado_en            DateTime             @default(now()) @db.Timestamptz(6)
+  actualizado_en       DateTime             @default(now()) @updatedAt @db.Timestamptz(6)
+
+  empresa   Empresa            @relation(fields: [empresa_id], references: [id], onDelete: Restrict)
+  preguntas PreguntaEncuesta[]
+  envios    EnvioEncuesta[]
+
+  @@unique([empresa_id], map: "encuesta_empresa_id_activa_key", where: raw("activa"))
+  @@index([empresa_id])
+  @@map("encuesta")
+}
+
+/// RN-ENC-01: la categoría es obligatoria y de la empresa de la encuesta (trigger en SQL).
+model PreguntaEncuesta {
+  id             String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  encuesta_id    String                @db.Uuid
+  categoria_id   String                @db.Uuid
+  texto          String                @db.VarChar(200)
+  tipo_respuesta TipoRespuestaEncuesta
+  orden          Int                   @db.SmallInt
+  creado_en      DateTime              @default(now()) @db.Timestamptz(6)
+  actualizado_en DateTime              @default(now()) @updatedAt @db.Timestamptz(6)
+
+  encuesta  Encuesta            @relation(fields: [encuesta_id], references: [id], onDelete: Restrict)
+  categoria CategoriaEvaluacion @relation(fields: [categoria_id], references: [id], onDelete: Restrict)
+  items     RespuestaItem[]
+
+  @@index([encuesta_id])
+  @@index([categoria_id])
+  @@map("pregunta_encuesta")
+}
+
+/// Una por trabajador y curso (RN-ENC-05). El token solo viaja en el enlace (P-114, #213).
+model EnvioEncuesta {
+  id             String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  encuesta_id    String              @db.Uuid
+  usuario_id     String              @db.Uuid
+  curso_id       String              @db.Uuid
+  /// SHA-256 en hexadecimal del token de 256 bits (RN-ENC-06).
+  token_hash     String              @unique @db.Char(64)
+  disparador     DisparadorEncuesta
+  estado         EnvioEncuestaEstado
+  enviado_en     DateTime?           @db.Timestamptz(6)
+  /// Máx. 1 recordatorio (RN-ENC-07).
+  recordado_en   DateTime?           @db.Timestamptz(6)
+  expira_en      DateTime            @db.Timestamptz(6)
+  creado_en      DateTime            @default(now()) @db.Timestamptz(6)
+  actualizado_en DateTime            @default(now()) @updatedAt @db.Timestamptz(6)
+
+  encuesta  Encuesta           @relation(fields: [encuesta_id], references: [id], onDelete: Restrict)
+  usuario   Usuario            @relation(fields: [usuario_id], references: [id], onDelete: Restrict)
+  curso     Curso              @relation(fields: [curso_id], references: [id], onDelete: Restrict)
+  respuesta RespuestaEncuesta?
+
+  @@unique([encuesta_id, usuario_id, curso_id])
+  @@index([usuario_id])
+  @@index([curso_id])
+  @@index([estado])
+  @@map("envio_encuesta")
+}
+
+/// Privada: solo el admin de la empresa y NOVIT (RN-ENC-11). Una por envío (RN-ENC-06).
+model RespuestaEncuesta {
+  id              String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  envio_id        String         @unique @db.Uuid
+  comentario      String?        @db.VarChar(1000)
+  respondido_en   DateTime       @db.Timestamptz(6)
+  canal_respuesta CanalRespuesta
+  creado_en       DateTime       @default(now()) @db.Timestamptz(6)
+  actualizado_en  DateTime       @default(now()) @updatedAt @db.Timestamptz(6)
+
+  envio EnvioEncuesta   @relation(fields: [envio_id], references: [id], onDelete: Restrict)
+  items RespuestaItem[]
+
+  @@map("respuesta_encuesta")
+}
+
+/// estrellas 1–5, caritas 1–3, nps 0–10 (RN-ENC-08: el rango por tipo lo valida la API).
+model RespuestaItem {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  respuesta_id   String   @db.Uuid
+  pregunta_id    String   @db.Uuid
+  valor          Int      @db.SmallInt
+  creado_en      DateTime @default(now()) @db.Timestamptz(6)
+  actualizado_en DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  respuesta RespuestaEncuesta @relation(fields: [respuesta_id], references: [id], onDelete: Restrict)
+  pregunta  PreguntaEncuesta  @relation(fields: [pregunta_id], references: [id], onDelete: Restrict)
+
+  @@unique([respuesta_id, pregunta_id])
+  @@index([pregunta_id])
+  @@map("respuesta_item")
+}
+
+// ---------------------------------------------------------------------------
+// 4.10 Automatizaciones (HU-A08)
+// ---------------------------------------------------------------------------
+
+/// «Cuando pasa X, enviar Y». No se borra: se desactiva (P-112, #211).
+model Automatizacion {
+  id             String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  empresa_id     String               @db.Uuid
+  nombre         String               @db.VarChar(100)
+  evento         EventoAutomatizacion
+  /// 0 a 90; de 1 a 90 en curso_por_vencer, certificado_por_vencer e inactividad (CHECK, P-112 #211).
+  dias           Int?                 @db.SmallInt
+  /// Variante de correo del mensaje del catálogo (RN-NOT-01, P-113 #212).
+  plantilla_id   String               @db.Uuid
+  activa         Boolean
+  creado_en      DateTime             @default(now()) @db.Timestamptz(6)
+  actualizado_en DateTime             @default(now()) @updatedAt @db.Timestamptz(6)
+
+  empresa   Empresa          @relation(fields: [empresa_id], references: [id], onDelete: Restrict)
+  plantilla PlantillaMensaje @relation(fields: [plantilla_id], references: [id], onDelete: Restrict)
+  envios    EnvioMensaje[]
+
+  @@index([empresa_id])
+  @@index([plantilla_id])
+  @@map("automatizacion")
+}
+
+// ---------------------------------------------------------------------------
+// 4.13 Activación de trabajadores
+// ---------------------------------------------------------------------------
+
+/// Póliza emitida en Emifast (RN-ACT-02, decisiones #34 y #35).
+model PolizaSctr {
+  id                    String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  empresa_id            String       @db.Uuid
+  numero                String       @unique @db.VarChar(30)
+  emifast_id            String?      @unique @db.VarChar(40)
+  /// Si no llega, se usa vigencia_desde (RN-ACT-15, decisión #41).
+  emitida_en            DateTime?    @db.Date
+  vigencia_desde        DateTime     @db.Date
+  vigencia_hasta        DateTime     @db.Date
+  estado                PolizaEstado
+  /// Denominador del % de activación: planilla con baja_en nulo (RN-ACT-13, decisión #34).
+  trabajadores_planilla Int
+  creado_en             DateTime     @default(now()) @db.Timestamptz(6)
+  actualizado_en        DateTime     @default(now()) @updatedAt @db.Timestamptz(6)
+
+  empresa  Empresa              @relation(fields: [empresa_id], references: [id], onDelete: Restrict)
+  planilla PlanillaTrabajador[]
+  enlaces  EnlaceActivacion[]
+  sellos   SelloCumplimiento[]
+  lotes    LoteEmifast[]
+
+  // Destino de las FK compuestas de enlace_activacion, sello_cumplimiento y lote_emifast.
+  @@unique([id, empresa_id])
+  @@index([empresa_id])
+  @@index([estado])
+  @@map("poliza_sctr")
+}
+
+/// Relación póliza–trabajador que envía Emifast (RN-INT-18). El usuario es de la empresa de la póliza
+/// (trigger en SQL).
+model PlanillaTrabajador {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  poliza_id      String    @db.Uuid
+  usuario_id     String    @db.Uuid
+  alta_en        DateTime  @db.Date
+  /// Nulo = sigue en planilla.
+  baja_en        DateTime? @db.Date
+  lote_id        String?   @db.Uuid
+  creado_en      DateTime  @default(now()) @db.Timestamptz(6)
+  actualizado_en DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
+
+  poliza  PolizaSctr   @relation(fields: [poliza_id], references: [id], onDelete: Restrict)
+  usuario Usuario      @relation(fields: [usuario_id], references: [id], onDelete: Restrict)
+  lote    LoteEmifast? @relation(fields: [lote_id], references: [id], onDelete: Restrict)
+
+  @@unique([poliza_id, usuario_id])
+  @@index([usuario_id])
+  @@index([lote_id])
+  @@map("planilla_trabajador")
+}
+
+/// Uno permanente por empresa, que apunta a la póliza vigente (RN-ACT-02, decisión #35).
+model EnlaceActivacion {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  empresa_id     String   @unique @db.Uuid
+  poliza_id      String   @db.Uuid
+  /// A-Z0-9-, 3 a 20 caracteres (CHECK en SQL).
+  codigo         String   @unique @db.VarChar(20)
+  url            String
+  /// PNG 600 px; el SVG va en la misma ruta con extensión .svg.
+  qr_png_key     String
+  /// false durante un hueco entre pólizas (decisión #35).
+  activo         Boolean
+  escaneos       Int      @default(0)
+  creado_en      DateTime @default(now()) @db.Timestamptz(6)
+  actualizado_en DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  empresa      Empresa           @relation(fields: [empresa_id], references: [id], onDelete: Restrict)
+  /// FK compuesta: la póliza es de la empresa del enlace.
+  poliza       PolizaSctr        @relation(fields: [poliza_id, empresa_id], references: [id, empresa_id], onDelete: Restrict, onUpdate: Restrict, map: "enlace_activacion_poliza_id_empresa_id_fkey")
+  activaciones Activacion[]
+  solicitudes  SolicitudAcceso[]
+
+  // Destino de la FK compuesta de solicitud_acceso.
+  @@unique([id, empresa_id])
+  @@index([poliza_id])
+  @@map("enlace_activacion")
+}
+
+/// Autoactivación por DNI (RN-ACT-03 a RN-ACT-08). El usuario es de la empresa del enlace (trigger).
+model Activacion {
+  id                 String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  usuario_id         String          @unique @db.Uuid
+  enlace_id          String          @db.Uuid
+  canal_origen       CanalActivacion
+  paso               ActivacionPaso
+  /// Máx. 3 (RN-ACT-04).
+  intentos_identidad Int             @default(0) @db.SmallInt
+  bloqueado_hasta    DateTime?       @db.Timestamptz(6)
+  /// Minúsculas. Máx. 2 cuentas por correo (RN-ACT-05, lo cuenta la API).
+  correo             String?         @db.VarChar(120)
+  /// Nunca en claro.
+  otp_hash           String?
+  otp_expira_en      DateTime?       @db.Timestamptz(6)
+  otp_intentos       Int             @default(0) @db.SmallInt
+  otp_reenvios       Int             @default(0) @db.SmallInt
+  completada_en      DateTime?       @db.Timestamptz(6)
+  ip                 String?         @db.Inet
+  user_agent         String?         @db.VarChar(300)
+  creado_en          DateTime        @default(now()) @db.Timestamptz(6)
+  actualizado_en     DateTime        @default(now()) @updatedAt @db.Timestamptz(6)
+
+  usuario Usuario          @relation(fields: [usuario_id], references: [id], onDelete: Restrict)
+  enlace  EnlaceActivacion @relation(fields: [enlace_id], references: [id], onDelete: Restrict)
+
+  @@index([enlace_id])
+  @@index([paso])
+  @@index([correo])
+  @@map("activacion")
+}
+
+/// Pedido de quien no está en la planilla (RN-ACT-09 a RN-ACT-11). Una pendiente por empresa y
+/// documento (único parcial).
+model SolicitudAcceso {
+  id               String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  empresa_id       String          @db.Uuid
+  enlace_id        String          @db.Uuid
+  tipo_documento   TipoDocumento
+  nro_documento    String          @db.VarChar(12)
+  nombres          String          @db.VarChar(80)
+  apellido_paterno String          @db.VarChar(40)
+  apellido_materno String?         @db.VarChar(40)
+  cargo            String          @db.VarChar(60)
+  /// La elige el trabajador; el supervisor habilitado ve las de su sede (decisión #58).
+  sede_id          String          @db.Uuid
+  correo           String          @db.VarChar(120)
+  estado           SolicitudEstado
+  resuelto_por     String?         @db.Uuid
+  resuelto_en      DateTime?       @db.Timestamptz(6)
+  motivo_rechazo   String?         @db.VarChar(200)
+  /// Usuario creado al aprobar.
+  usuario_id       String?         @db.Uuid
+  inclusion_sctr   InclusionEstado
+  creado_en        DateTime        @default(now()) @db.Timestamptz(6)
+  actualizado_en   DateTime        @default(now()) @updatedAt @db.Timestamptz(6)
+
+  empresa   Empresa          @relation(fields: [empresa_id], references: [id], onDelete: Restrict)
+  /// FK compuestas: el enlace, la sede y el usuario creado son de la empresa de la solicitud.
+  enlace    EnlaceActivacion @relation(fields: [enlace_id, empresa_id], references: [id, empresa_id], onDelete: Restrict, onUpdate: Restrict, map: "solicitud_acceso_enlace_id_empresa_id_fkey")
+  sede      Sede             @relation(fields: [sede_id, empresa_id], references: [id, empresa_id], onDelete: Restrict, onUpdate: Restrict, map: "solicitud_acceso_sede_id_empresa_id_fkey")
+  usuario   Usuario?         @relation("SolicitudUsuarioCreado", fields: [usuario_id], references: [id], onDelete: Restrict)
+  resolutor Usuario?         @relation("SolicitudResueltaPor", fields: [resuelto_por], references: [id], onDelete: Restrict)
+
+  @@unique([empresa_id, tipo_documento, nro_documento], map: "solicitud_acceso_pendiente_key", where: raw("(estado = 'pendiente'::solicitud_estado)"))
+  @@index([empresa_id])
+  @@index([enlace_id])
+  @@index([sede_id])
+  @@index([nro_documento])
+  @@index([estado])
+  @@index([inclusion_sctr])
+  @@index([usuario_id])
+  @@index([resuelto_por])
+  @@map("solicitud_acceso")
+}
+
+/// Código que verifica el correo de quien pide acceso (RN-ACT-09, P-124 #224). Solo el camino
+/// público lo lee y lo escribe (RLS); se borra a los 7 días.
+model VerificacionCorreo {
+  id             String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  empresa_id     String        @db.Uuid
+  tipo_documento TipoDocumento
+  nro_documento  String        @db.VarChar(12)
+  correo         String        @db.VarChar(120)
+  otp_hash       String
+  otp_expira_en  DateTime      @db.Timestamptz(6)
+  otp_intentos   Int           @default(0) @db.SmallInt
+  verificado_en  DateTime?     @db.Timestamptz(6)
+  creado_en      DateTime      @default(now()) @db.Timestamptz(6)
+  actualizado_en DateTime      @default(now()) @updatedAt @db.Timestamptz(6)
+
+  empresa Empresa @relation(fields: [empresa_id], references: [id], onDelete: Restrict)
+
+  @@index([empresa_id])
+  @@index([nro_documento])
+  @@index([creado_en])
+  @@map("verificacion_correo")
+}
+
+/// Modo charla (RN-ACT-12, decisión #40, P-119 #218).
+model Charla {
+  id                String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  empresa_id        String       @db.Uuid
+  sede_id           String?      @db.Uuid
+  curso_id          String       @db.Uuid
+  responsable_id    String       @db.Uuid
+  fecha             DateTime     @db.Timestamptz(6)
+  /// 5 a 240 (CHECK en SQL).
+  duracion_min      Int          @db.SmallInt
+  tipo              CharlaTipo
+  tema              String       @db.VarChar(200)
+  capacitador       String       @db.VarChar(120)
+  lista_firmada_key String?
+  estado            CharlaEstado
+  cerrada_en        DateTime?    @db.Timestamptz(6)
+  creado_en         DateTime     @default(now()) @db.Timestamptz(6)
+  actualizado_en    DateTime     @default(now()) @updatedAt @db.Timestamptz(6)
+
+  empresa     Empresa           @relation(fields: [empresa_id], references: [id], onDelete: Restrict)
+  /// FK compuestas: la sede y el responsable son de la empresa de la charla.
+  sede        Sede?             @relation(fields: [sede_id, empresa_id], references: [id, empresa_id], onDelete: Restrict, onUpdate: Restrict, map: "charla_sede_id_empresa_id_fkey")
+  responsable Usuario           @relation("CharlaResponsable", fields: [responsable_id, empresa_id], references: [id, empresa_id], onDelete: Restrict, onUpdate: Restrict, map: "charla_responsable_id_empresa_id_fkey")
+  curso       Curso             @relation(fields: [curso_id], references: [id], onDelete: Restrict)
+  asistentes  CharlaAsistente[]
+
+  @@index([empresa_id])
+  @@index([sede_id])
+  @@index([curso_id])
+  @@index([responsable_id])
+  @@index([estado])
+  @@map("charla")
+}
+
+/// Trabajador de la planilla registrado por documento (RN-ACT-12). Es de la empresa de la charla
+/// (trigger en SQL).
+model CharlaAsistente {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  charla_id      String   @db.Uuid
+  usuario_id     String   @db.Uuid
+  registrado_por String   @db.Uuid
+  registrado_en  DateTime @db.Timestamptz(6)
+  creado_en      DateTime @default(now()) @db.Timestamptz(6)
+  actualizado_en DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  charla      Charla  @relation(fields: [charla_id], references: [id], onDelete: Restrict)
+  usuario     Usuario @relation("CharlaAsistenteUsuario", fields: [usuario_id], references: [id], onDelete: Restrict)
+  registrador Usuario @relation("CharlaAsistenteRegistradoPor", fields: [registrado_por], references: [id], onDelete: Restrict)
+
+  @@unique([charla_id, usuario_id])
+  @@index([usuario_id])
+  @@index([registrado_por])
+  @@map("charla_asistente")
+}
+
+/// «Capacitación SST al día» por empresa y póliza (RN-ACT-14).
+model SelloCumplimiento {
+  id               String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  empresa_id       String      @db.Uuid
+  poliza_id        String      @db.Uuid
+  estado           SelloEstado
+  pct_activacion   Decimal     @db.Decimal(5, 2)
+  otorgado_en      DateTime?   @db.Timestamptz(6)
+  perdido_en       DateTime?   @db.Timestamptz(6)
+  /// Días seguidos < 80 %.
+  dias_bajo_umbral Int         @default(0) @db.SmallInt
+  ultimo_calculo   DateTime    @db.Timestamptz(6)
+  creado_en        DateTime    @default(now()) @db.Timestamptz(6)
+  actualizado_en   DateTime    @default(now()) @updatedAt @db.Timestamptz(6)
+
+  empresa Empresa    @relation(fields: [empresa_id], references: [id], onDelete: Restrict)
+  /// FK compuesta: la póliza es de la empresa del sello.
+  poliza  PolizaSctr @relation(fields: [poliza_id, empresa_id], references: [id, empresa_id], onDelete: Restrict, onUpdate: Restrict, map: "sello_cumplimiento_poliza_id_empresa_id_fkey")
+
+  @@unique([empresa_id, poliza_id])
+  @@index([poliza_id])
+  @@index([estado])
+  @@map("sello_cumplimiento")
+}
+
+// ---------------------------------------------------------------------------
+// 4.14 Emifast
+// ---------------------------------------------------------------------------
+
+/// Cada corrida de sincronización (programada, manual o webhook).
+model SincronizacionEmifast {
+  id                    String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  integracion_id        String        @db.Uuid
+  origen                SyncOrigen
+  estado                TrabajoEstado
+  empresas              Int           @default(0)
+  altas                 Int           @default(0)
+  bajas                 Int           @default(0)
+  certificados_enviados Int           @default(0)
+  errores               Int           @default(0)
+  inicio                DateTime      @db.Timestamptz(6)
+  fin                   DateTime?     @db.Timestamptz(6)
+  creado_en             DateTime      @default(now()) @db.Timestamptz(6)
+  actualizado_en        DateTime      @default(now()) @updatedAt @db.Timestamptz(6)
+
+  integracion       Integracion           @relation(fields: [integracion_id], references: [id], onDelete: Restrict)
+  errores_registros SincronizacionError[]
+
+  @@index([integracion_id, inicio])
+  @@map("sincronizacion_emifast")
+}
+
+/// Registro que no se pudo procesar (RN-INT-15). No se edita: reprocesar lo marca resuelto.
+model SincronizacionError {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sincronizacion_id String   @db.Uuid
+  entidad           String   @db.VarChar(30)
+  referencia        String   @db.VarChar(80)
+  mensaje           String   @db.VarChar(300)
+  resuelto          Boolean  @default(false)
+  creado_en         DateTime @default(now()) @db.Timestamptz(6)
+  actualizado_en    DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  sincronizacion SincronizacionEmifast @relation(fields: [sincronizacion_id], references: [id], onDelete: Restrict)
+
+  @@index([sincronizacion_id])
+  @@index([resuelto])
+  @@map("sincronizacion_error")
+}
+
+/// Cada llamada de Emifast a la API de entrada (RN-INT-17, RN-INT-18).
+model LoteEmifast {
+  id              String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  integracion_id  String     @db.Uuid
+  /// Nulo si la empresa no existía y se rechazó.
+  empresa_id      String?    @db.Uuid
+  /// Póliza de la cabecera en los lotes de trabajadores (RN-INT-11, decisión #34).
+  poliza_id       String?    @db.Uuid
+  /// RN-INT-17: reenviar el mismo lote devuelve el resultado original.
+  idempotency_key String     @unique @db.Uuid
+  tipo            LoteTipo
+  estado          LoteEstado
+  /// Máx. 1,000 (RN-INT-18, CHECK en SQL).
+  recibidos       Int
+  creados         Int        @default(0)
+  actualizados    Int        @default(0)
+  matriculas      Int        @default(0)
+  /// [{fila, nro_documento, codigo, mensaje}]
+  errores         Json?      @db.JsonB
+  payload_key     String
+  creado_en       DateTime   @default(now()) @db.Timestamptz(6)
+  actualizado_en  DateTime   @default(now()) @updatedAt @db.Timestamptz(6)
+
+  integracion Integracion          @relation(fields: [integracion_id], references: [id], onDelete: Restrict)
+  empresa     Empresa?             @relation(fields: [empresa_id], references: [id], onDelete: Restrict)
+  /// FK compuesta (MATCH SIMPLE): si hay póliza y empresa, la póliza es de esa empresa.
+  poliza      PolizaSctr?          @relation(fields: [poliza_id, empresa_id], references: [id, empresa_id], onDelete: Restrict, onUpdate: Restrict, map: "lote_emifast_poliza_id_empresa_id_fkey")
+  planilla    PlanillaTrabajador[]
+
+  @@index([integracion_id])
+  @@index([empresa_id])
+  @@index([poliza_id])
+  @@index([estado])
+  @@map("lote_emifast")
 }

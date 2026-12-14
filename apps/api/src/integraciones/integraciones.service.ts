@@ -394,7 +394,7 @@ export class IntegracionesService {
       orderBy: { clave: 'asc' },
     });
     return plantillas.map((p) => {
-      const base = p.clave.replace(/_whatsapp$/, '');
+      const base = p.clave;
       const clave = claveFlujoMensaje(f.tipo === 'correo' ? 'correo' : 'whatsapp', p.clave);
       const titulo = TITULOS_MENSAJES[base] ?? base;
       if (f.tipo === 'correo') {

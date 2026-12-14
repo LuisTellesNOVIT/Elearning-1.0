@@ -95,7 +95,9 @@ export function filtroDeAlcance(
 
 /**
  * Contexto de la RLS para `ejecutarConAlcance` (@novit/db). La base aísla por empresa y por
- * aseguradora; «sede» y «propio» son «empresa» en la base y los afina el filtro de la API.
+ * aseguradora; «sede» y «propio» son «empresa» en la base y los afina el filtro de la API. Desde la
+ * etapa 3 (T-25 #223) el contexto lleva además las sedes del supervisor y la marca de «propio»: solo
+ * las leen las políticas de Activación y de los envíos de encuesta, como segunda barrera.
  */
 export function contextoRls(alcance: AlcanceSolicitud): ContextoRls {
   const base = { usuarioId: alcance.usuario_id };
@@ -105,8 +107,10 @@ export function contextoRls(alcance: AlcanceSolicitud): ContextoRls {
     case 'aseguradora':
       return { ...base, nivel: 'aseguradora', aseguradoraId: alcance.aseguradora_id };
     case 'empresa':
-    case 'sede':
-    case 'propio':
       return { ...base, nivel: 'empresa', empresaId: alcance.empresa_id };
+    case 'sede':
+      return { ...base, nivel: 'empresa', empresaId: alcance.empresa_id, sedes: alcance.sedes };
+    case 'propio':
+      return { ...base, nivel: 'empresa', empresaId: alcance.empresa_id, propio: true };
   }
 }

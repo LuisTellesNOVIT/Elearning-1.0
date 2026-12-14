@@ -152,7 +152,7 @@ export async function conectarWhatsappEnBase(): Promise<string> {
     token_verificacion: 'token-de-verificacion-e2e',
   });
   await bd().plantillaMensaje.update({
-    where: { clave: 'certificado_por_vencer_whatsapp' },
+    where: { clave_canal: { clave: 'certificado_por_vencer', canal: 'whatsapp' } },
     data: { activa: true, meta_template: 'novit_certificado_por_vencer' },
   });
   return w.id;
@@ -175,7 +175,12 @@ interface Respaldo {
     ultima_prueba_en: Date | null;
     ultima_prueba_ok: boolean | null;
   }[];
-  plantillas: { clave: string; activa: boolean; meta_template: string | null }[];
+  plantillas: {
+    clave: string;
+    canal: 'correo' | 'whatsapp';
+    activa: boolean;
+    meta_template: string | null;
+  }[];
 }
 
 /** Estado de las integraciones y de las plantillas de WhatsApp antes del escenario. */
@@ -194,7 +199,7 @@ export async function respaldarIntegraciones(): Promise<Respaldo> {
     }),
     plantillas: await bd().plantillaMensaje.findMany({
       where: { canal: 'whatsapp' },
-      select: { clave: true, activa: true, meta_template: true },
+      select: { clave: true, canal: true, activa: true, meta_template: true },
     }),
   };
 }
@@ -218,7 +223,7 @@ export async function restaurarIntegraciones(r: Respaldo): Promise<void> {
   }
   for (const p of r.plantillas) {
     await bd().plantillaMensaje.update({
-      where: { clave: p.clave },
+      where: { clave_canal: { clave: p.clave, canal: p.canal } },
       data: { activa: p.activa, meta_template: p.meta_template },
     });
   }

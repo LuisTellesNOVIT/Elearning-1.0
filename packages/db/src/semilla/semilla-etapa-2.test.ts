@@ -83,7 +83,8 @@ describe('Plantillas e integraciones de la semilla (#192)', () => {
         expect(p.activa).toBe(true);
       }
     }
-    expect(new Set(PLANTILLAS.map((p) => p.clave)).size).toBe(PLANTILLAS.length);
+    // P-113 (#212): una por clave y canal.
+    expect(new Set(PLANTILLAS.map((p) => `${p.clave}|${p.canal}`)).size).toBe(PLANTILLAS.length);
   });
 
   it('RN-NOT-04 (#31): las de WhatsApp quedan inactivas y sin asunto hasta que Meta las apruebe', () => {
@@ -91,7 +92,8 @@ describe('Plantillas e integraciones de la semilla (#192)', () => {
     expect(whatsapp.length).toBeGreaterThan(0);
     for (const p of whatsapp) {
       expect(p).toMatchObject({ activa: false, asunto: null });
-      expect(p.clave.endsWith('_whatsapp')).toBe(true);
+      // P-113 (#212): la variante de WhatsApp lleva la clave de su correo, sin sufijo.
+      expect(PLANTILLAS.some((c) => c.canal === 'correo' && c.clave === p.clave)).toBe(true);
     }
   });
 

@@ -77,8 +77,42 @@ export const TABLAS_ETAPA_2 = [
   'ejecucion_reporte',
 ] as const;
 
-/** Tablas que crean las migraciones hasta hoy (etapas 0, 1 y 2). */
-export const TABLAS_MIGRADAS = [...TABLAS_ETAPA_0, ...TABLAS_ETAPA_1, ...TABLAS_ETAPA_2] as const;
+/**
+ * Tablas de la etapa 3 · Integrar y operar (#223): rutas (4.3), encuestas (4.7), automatizacion
+ * (4.10), activación de trabajadores (4.13) y Emifast (4.14).
+ */
+export const TABLAS_ETAPA_3 = [
+  'ruta',
+  'ruta_curso',
+  'ruta_asignacion',
+  'categoria_evaluacion',
+  'encuesta',
+  'pregunta_encuesta',
+  'envio_encuesta',
+  'respuesta_encuesta',
+  'respuesta_item',
+  'automatizacion',
+  'poliza_sctr',
+  'planilla_trabajador',
+  'enlace_activacion',
+  'activacion',
+  'solicitud_acceso',
+  'verificacion_correo',
+  'charla',
+  'charla_asistente',
+  'sello_cumplimiento',
+  'sincronizacion_emifast',
+  'sincronizacion_error',
+  'lote_emifast',
+] as const;
+
+/** Tablas que crean las migraciones hasta hoy (etapas 0 a 3). */
+export const TABLAS_MIGRADAS = [
+  ...TABLAS_ETAPA_0,
+  ...TABLAS_ETAPA_1,
+  ...TABLAS_ETAPA_2,
+  ...TABLAS_ETAPA_3,
+] as const;
 
 /**
  * Lo que la especificación ya trae y llega con una migración posterior a la de la etapa 0. Las pruebas
@@ -86,8 +120,7 @@ export const TABLAS_MIGRADAS = [...TABLAS_ETAPA_0, ...TABLAS_ETAPA_1, ...TABLAS_
  * Cuando llegue la migración de cada decisión, se borra su entrada.
  */
 export const ENUMS_PENDIENTES_DE_MIGRACION: Readonly<Record<string, readonly string[]>> = {
-  // Decisión #111: enlace del aprobado por solicitud, con una migración nueva.
-  token_acceso_tipo: ['solicitud_aprobada'],
+  // Vacío desde la etapa 3 (#223): token_acceso_tipo.solicitud_aprobada (decisión #111) ya migró.
 };
 
 /**

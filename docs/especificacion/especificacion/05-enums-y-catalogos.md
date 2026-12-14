@@ -2,7 +2,7 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
-66 enums de PostgreSQL derivados del modelo, con la descripción de cada valor.
+67 enums de PostgreSQL derivados del modelo, con la descripción de cada valor.
 
 ## 1. Roles
 
@@ -131,7 +131,7 @@ Usado en: `token_acceso.tipo`
 | --- | --- |
 | `invitacion` | Enlace de activación de la cuenta invitada; vence en 7 días (RN-USR-05, decisión #115) |
 | `recuperacion` | Enlace para restablecer la contraseña; vence en 1 hora (RN-SEG-14, decisión #115) |
-| `solicitud_aprobada` | Enlace personal del aprobado por solicitud para crear su PIN; vence en 7 días (RN-ACT-10, decisiones #111 y #115). Llega con una migración posterior a la de la etapa 0 (decisión #111) |
+| `solicitud_aprobada` | Enlace personal del aprobado por solicitud para crear su PIN; vence en 7 días (RN-ACT-10, decisiones #111 y #115). Lo crea la migración de la etapa 3 (T-25, #223) |
 
 ### `curso_nivel`
 
@@ -648,7 +648,16 @@ Usado en: `charla.estado`
 | `cerrada` |  |
 | `anulada` |  |
 
-Enum aprobado que crea la migración de la etapa 3 (T-25, #223) y que esa tarea pasa a su propia sección: `charla_tipo`, usado en `charla.tipo`, con los valores `induccion` · `capacitacion` · `entrenamiento` · `simulacro`, como en la RM 050-2013-TR (decisión #40, P-119 #218).
+### `charla_tipo`
+
+Usado en: `charla.tipo`
+
+| Valor | Significado |
+| --- | --- |
+| `induccion` | Como en la RM 050-2013-TR (decisión #40, P-119 #218). |
+| `capacitacion` |  |
+| `entrenamiento` |  |
+| `simulacro` |  |
 
 ### `sello_estado`
 

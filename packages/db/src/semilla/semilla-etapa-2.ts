@@ -127,7 +127,7 @@ async function cargarPlantillas(tx: Tx): Promise<number> {
   for (const p of PLANTILLAS) {
     const datos = { canal: p.canal, asunto: p.asunto, cuerpo: p.cuerpo, activa: p.activa };
     await tx.plantillaMensaje.upsert({
-      where: { clave: p.clave },
+      where: { clave_canal: { clave: p.clave, canal: p.canal } },
       create: { clave: p.clave, ...datos, meta_template: null },
       update: datos,
     });

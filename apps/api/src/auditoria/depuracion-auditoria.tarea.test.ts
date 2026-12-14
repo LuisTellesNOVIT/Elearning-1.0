@@ -95,9 +95,10 @@ describe('RN-SEG-12 · job diario de depuración en la cola en memoria', () => {
     expect($queryRaw).toHaveBeenCalledOnce();
     const sql = ($queryRaw.mock.calls[0]?.[0] as string[]).join('?');
     expect(sql).toMatch(/depurar_registro_auditoria\(\)/);
-    // Contexto de sistema (#52): rol de la app con nivel «todo» y sin empresa.
+    // Contexto de sistema (#52): rol de la app con nivel «todo» y sin empresa, ni los afinamientos
+    // de la etapa 3 (sedes, propio, integración, camino; T-25 #223).
     expect(roles).toEqual(['SET LOCAL ROLE novit_app']);
-    expect(contextos).toEqual([['todo', '', '', '']]);
+    expect(contextos).toEqual([['todo', '', '', '', '', '', '', '']]);
     expect(encolar).toHaveBeenLastCalledWith(
       TEMA_DEPURACION_AUDITORIA,
       { programada_para: '2026-12-14T08:00:00.000Z' },

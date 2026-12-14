@@ -28,12 +28,54 @@ describe('Contexto de alcance para la RLS (#52, RN-SEG-08)', () => {
       empresaId: ANDINA,
       aseguradoraId: '',
       usuarioId: '',
+      sedes: '',
+      propio: '',
+      integracionId: '',
+      camino: '',
     });
     expect(valoresDelContexto({ nivel: 'aseguradora', aseguradoraId: FESEGUROS })).toMatchObject({
       nivel: 'aseguradora',
       aseguradoraId: FESEGUROS,
     });
     expect(valoresDelContexto(CONTEXTO_SISTEMA).nivel).toBe('todo');
+  });
+
+  it('decisión #58 (#223): las sedes del supervisor van en app.sedes, solo en el nivel «empresa»', () => {
+    const SEDE_A = '2b3c4d5e-6f70-4a8b-9c0d-1e2f3a4b5c6d';
+    const SEDE_B = '3c4d5e6f-7081-4b9c-8d0e-1f2a3b4c5d6e';
+    expect(
+      valoresDelContexto({ nivel: 'empresa', empresaId: ANDINA, sedes: [SEDE_A, SEDE_B] }).sedes,
+    ).toBe(`${SEDE_A},${SEDE_B}`);
+    expect(() =>
+      valoresDelContexto({ nivel: 'aseguradora', aseguradoraId: FESEGUROS, sedes: [SEDE_A] }),
+    ).toThrow(/sedes solo valen/);
+    expect(() =>
+      valoresDelContexto({ nivel: 'empresa', empresaId: ANDINA, sedes: ["x'; --"] }),
+    ).toThrow(/sedes no es un UUID/);
+  });
+
+  it('#223: «propio» exige usuario; Emifast, el nivel «aseguradora»; el camino público, «empresa»', () => {
+    const USUARIO = '4d5e6f70-8192-4cad-9e0f-2a3b4c5d6e7f';
+    expect(() => valoresDelContexto({ nivel: 'empresa', empresaId: ANDINA, propio: true })).toThrow(
+      /«propio» exige/,
+    );
+    expect(
+      valoresDelContexto({ nivel: 'empresa', empresaId: ANDINA, usuarioId: USUARIO, propio: true })
+        .propio,
+    ).toBe('true');
+    expect(() =>
+      valoresDelContexto({ nivel: 'empresa', empresaId: ANDINA, integracionId: USUARIO }),
+    ).toThrow(/integracionId solo vale/);
+    expect(
+      valoresDelContexto({ nivel: 'aseguradora', aseguradoraId: FESEGUROS, integracionId: USUARIO })
+        .integracionId,
+    ).toBe(USUARIO);
+    expect(() => valoresDelContexto({ ...CONTEXTO_SISTEMA, publico: true })).toThrow(
+      /camino público solo vale/,
+    );
+    expect(valoresDelContexto({ nivel: 'empresa', empresaId: ANDINA, publico: true }).camino).toBe(
+      'publico',
+    );
   });
 
   it('no abre la transacción si el contexto es inválido', async () => {

@@ -11,7 +11,7 @@ import {
 } from './pruebas/especificacion.js';
 
 // Conformidad del esquema Prisma con 03-modelo-de-datos.md y 05-enums-y-catalogos.md (#51, #164,
-// #192). Si la especificación cambia una tabla de las etapas 0, 1 o 2, esta prueba falla hasta que el
+// #192, #223). Si la especificación cambia una tabla de las etapas 0 a 3, esta prueba falla hasta que el
 // esquema y una migración nueva la sigan.
 
 const modelo = tablasDelModelo();
@@ -25,15 +25,13 @@ const CAMPOS_ADICIONALES: Readonly<Record<string, readonly string[]>> = {
   // DF §9: «Todas las tablas de negocio llevan empresa_id». 03 no lo trae en certificado; es copia de
   // la matrícula (FK compuesta) y evita que la RLS dependa de un join (#192).
   certificado: ['empresa_id'],
-  // Propuesta de P-104 (#202), aplicada por #192 mientras NOVIT responde (RN-NOT-03).
-  usuario: ['correo_invalido_en'],
 };
 
 /** rol_permiso tiene PK compuesta (rol_id, permiso_id) y no lleva id. */
 const SIN_ID = new Set(['rol_permiso']);
 
-describe('Esquema de las etapas 0, 1 y 2 frente a 03-modelo-de-datos.md (#51, #164, #192)', () => {
-  it('el esquema tiene exactamente las tablas de las etapas 0, 1 y 2', () => {
+describe('Esquema de las etapas 0 a 3 frente a 03-modelo-de-datos.md (#51, #164, #192, #223)', () => {
+  it('el esquema tiene exactamente las tablas de las etapas 0 a 3', () => {
     expect([...esquema.tablas.keys()].sort()).toEqual([...TABLAS_MIGRADAS].sort());
   });
 
@@ -94,7 +92,8 @@ describe('Enums frente a 05-enums-y-catalogos.md (#51)', () => {
       [...esquema.tablas.values()]
         .flat()
         .filter((c) => c.tipo.startsWith('enum '))
-        .map((c) => c.tipo.slice(5)),
+        // Listas de enum (encuesta.disparadores, etapa 3): el enum es el mismo sin «[]».
+        .map((c) => c.tipo.slice(5).replace(/\[\]$/, '')),
     );
     expect([...esquema.enums.keys()].sort()).toEqual([...usados].sort());
   });
@@ -109,9 +108,10 @@ describe('Enums frente a 05-enums-y-catalogos.md (#51)', () => {
     },
   );
 
-  it('después de corregir, ningún valor de los 66 enums lleva espacios ni paréntesis', () => {
-    // 64 de #51, más token_acceso_tipo (decisión #115) y comunidad_estado (decisión #112).
-    expect(documento.size).toBe(66);
+  it('después de corregir, ningún valor de los 67 enums lleva espacios ni paréntesis', () => {
+    // 64 de #51, más token_acceso_tipo (decisión #115), comunidad_estado (decisión #112) y
+    // charla_tipo (decisión #40, P-119 #218, que T-25 #223 pasó a su sección).
+    expect(documento.size).toBe(67);
     for (const [nombre, valores] of documento) {
       for (const valor of valores.map(corregirValor)) {
         expect(valor, nombre).toMatch(/^[a-z0-9_.]+$/);
