@@ -37,6 +37,10 @@ export class VideoReproducir {
   })
   hls: string | null;
   @ApiProperty({ type: Number, nullable: true }) duracion_seg: number | null;
+  @ApiProperty({
+    description: 'Tamaño del MP4 en bytes: se muestra antes de descargar el curso (HU-T13, P-118).',
+  })
+  bytes: number;
   @ApiProperty({ type: [SubtituloReproducir] }) subtitulos: SubtituloReproducir[];
 }
 
@@ -46,6 +50,10 @@ export class ArchivoReproducir {
   @ApiProperty({ example: 'application/pdf' }) mime: string;
   @ApiProperty({ description: 'true si es PDF: el reproductor lo muestra página por página.' })
   visible_en_linea: boolean;
+  @ApiProperty({
+    description: 'Tamaño en bytes: se muestra antes de descargar el curso (HU-T13, P-118).',
+  })
+  bytes: number;
 }
 
 export class EstadoScormRespuesta {
@@ -105,6 +113,11 @@ export class LeccionReproducir {
   contenido_texto: string | null;
   @ApiProperty({ type: String, nullable: true, description: 'Tipo enlace: https.' })
   url: string | null;
+  @ApiProperty({
+    description:
+      'RN-PRO-07: el admin la marcó para ver sin conexión. Solo se descargan video, PDF, presentación y texto (P-118).',
+  })
+  permite_offline: boolean;
 }
 
 export class ReproducirRespuesta {

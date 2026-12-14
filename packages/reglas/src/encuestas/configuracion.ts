@@ -166,7 +166,7 @@ export function validarEnvio(e: EnvioPropuesto): {
   return {
     disparadores,
     canales,
-    recordatorio_dias: valido ? (dias as number | null) : null,
+    recordatorio_dias: valido ? dias : null,
     errores,
   };
 }

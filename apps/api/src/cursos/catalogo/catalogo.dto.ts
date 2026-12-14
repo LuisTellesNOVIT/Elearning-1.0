@@ -97,6 +97,11 @@ export class LeccionTemarioRespuesta {
   tipo: string;
   @ApiProperty() orden: number;
   @ApiProperty({ description: 'Minutos.' }) duracion_min: number;
+  @ApiProperty({
+    description:
+      'RN-PRO-07 (HU-T13): se puede descargar para ver sin conexión si además es video, PDF, presentación o texto (P-118).',
+  })
+  permite_offline: boolean;
 
   @ApiProperty({
     enum: ['pendiente', 'en_curso', 'completada'],

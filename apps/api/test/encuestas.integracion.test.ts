@@ -730,7 +730,7 @@ describe('HU-A11 · Encuestas, lado admin (#82)', () => {
   });
 
   it('CP-ENC-17 · RN-ENC-11 y P-116: el texto de WhatsApp lleva NPS, satisfacción y tasa, sin comentarios, nombres ni enlaces; no registra envíos', async () => {
-    const antes = await bd.envioMensaje.count();
+    const antes = await bd.envioMensaje.count({ where: { empresa_id: e.andina } });
     const res = await resultados(e.usuarios.adminAndina);
     const texto = res.whatsapp.texto;
     expect(res.empresa?.id).toBe(e.andina);
@@ -743,7 +743,7 @@ describe('HU-A11 · Encuestas, lado admin (#82)', () => {
     expect(texto).not.toMatch(/https?:\/\//);
     expect(res.whatsapp.url.startsWith('https://wa.me/?text=')).toBe(true);
     expect(decodeURIComponent(res.whatsapp.url.slice('https://wa.me/?text='.length))).toBe(texto);
-    expect(await bd.envioMensaje.count()).toBe(antes);
+    expect(await bd.envioMensaje.count({ where: { empresa_id: e.andina } })).toBe(antes);
   });
 
   it('CP-ENC-15 · RN-ENC-03 y P-115: editar la encuesta con respuestas crea una versión nueva; la anterior queda inactiva y el dashboard conserva sus resultados', async () => {

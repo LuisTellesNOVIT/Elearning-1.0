@@ -5,6 +5,7 @@ import {
   type EstadoCertificado,
   type EstadoVisible,
   ETIQUETA_ESTADO_VISIBLE,
+  leccionDescargable,
   MENSAJES_MATRICULA,
   MENSAJES_MATRICULA_EMPRESA,
   type OrigenMatricula,
@@ -53,6 +54,8 @@ const SELECCION_CURSO = {
   obligatorio: true,
   categoria: { select: { id: true, nombre: true } },
   evaluacion: { select: { espera_horas: true } },
+  // RN-PRO-07 (HU-T13 #86): cuántas lecciones se pueden descargar para ver sin conexión.
+  modulos: { select: { lecciones: { select: { tipo: true, permite_offline: true } } } },
 } as const;
 
 interface FilaCompleta extends FilaMatricula {
@@ -70,6 +73,7 @@ interface FilaCompleta extends FilaMatricula {
     obligatorio: boolean;
     categoria: { id: string; nombre: string };
     evaluacion: { espera_horas: number } | null;
+    modulos: { lecciones: { tipo: string; permite_offline: boolean }[] }[];
   };
 }
 
@@ -485,6 +489,15 @@ function tarjetasPorCurso(
   });
 }
 
+/** RN-PRO-07: «3 de 5 lecciones disponibles sin conexión» (P-118 #217). */
+function conteoLecciones(modulos: FilaCompleta['curso']['modulos']) {
+  const lecciones = modulos.flatMap((m) => m.lecciones);
+  return {
+    lecciones_total: lecciones.length,
+    lecciones_descargables: lecciones.filter(leccionDescargable).length,
+  };
+}
+
 function respuesta(f: FilaCompleta, intentos: readonly FilaIntento[]): MatriculaRespuesta | null {
   const resumen = resumenMatricula(
     f,
@@ -507,6 +520,7 @@ function respuesta(f: FilaCompleta, intentos: readonly FilaIntento[]): Matricula
       duracion_min: f.curso.duracion_min,
       estado: f.curso.estado,
       categoria: f.curso.categoria,
+      ...conteoLecciones(f.curso.modulos),
     },
   });
 }

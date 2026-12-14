@@ -235,3 +235,21 @@
     color: var(--color-texto-secundario);
   }
 }
+
+/* ── Móvil y modo offline (HU-T13, #86) ───────────────────────────────────── */
+.aviso-red {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-advertencia-texto);
+  border-radius: 10px;
+  background: var(--color-advertencia-fondo);
+  color: var(--color-texto);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.aviso-sin-conexion {
+  color: var(--color-advertencia-texto);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}

@@ -3,21 +3,32 @@ import { Test } from '@nestjs/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AppModule } from '../src/app.module.js';
 import { TEMA_DEPURACION_AUDITORIA } from '../src/auditoria/depuracion-auditoria.tarea.js';
-import { TEMA_EXPORTACION_CALIFICACIONES } from '../src/certificacion/calificaciones/exportaciones.service.js';
+import {
+  ENTREGAS_EXPORTACION,
+  TEMA_EXPORTACION_CALIFICACIONES,
+} from '../src/certificacion/calificaciones/exportaciones.service.js';
 import { TEMA_PDF_CERTIFICADO } from '../src/certificacion/certificados/certificados.service.js';
 import { TEMA_VENCIMIENTOS } from '../src/certificacion/certificados/vencimientos.tarea.js';
+import { ENTREGAS_ENCUESTAS, TEMA_ENCUESTAS } from '../src/encuestas/envios.service.js';
 import { TEMA_CIERRE_INTENTOS } from '../src/evaluacion/cierre-intentos.tarea.js';
-import { TEMA_IMPORTACION_BANCO } from '../src/evaluacion/importaciones-banco.service.js';
+import {
+  ENTREGAS_IMPORTACION_BANCO,
+  TEMA_IMPORTACION_BANCO,
+} from '../src/evaluacion/importaciones-banco.service.js';
 import { ColasVercel } from '../src/infraestructura/colas/colas-vercel.js';
 import {
   CONSUMIDORES_VERCEL,
-  TEMAS_CON_RUTA_DE_ENTREGA,
+  RUTAS_DE_ENTREGA,
 } from '../src/infraestructura/colas/consumidores-vercel.js';
 import { SERVICIO_COLAS } from '../src/infraestructura/colas/servicio-colas.js';
-import { TEMA_SCORM, TEMA_TRANSCODIFICACION } from '../src/cursos/gestion/recursos.service.js';
+import {
+  ENTREGAS_SCORM,
+  TEMA_SCORM,
+  TEMA_TRANSCODIFICACION,
+} from '../src/cursos/gestion/recursos.service.js';
 import { TEMA_IMPORTACION } from '../src/usuarios/importaciones.service.js';
 import { TEMA_ENVIO } from '../src/notificaciones/notificaciones.service.js';
-import { TEMA_REPORTES } from '../src/reportes/exportaciones-reporte.service.js';
+import { ENTREGAS_REPORTES, TEMA_REPORTES } from '../src/reportes/exportaciones-reporte.service.js';
 import { configuracionDePrueba } from './utilidades.js';
 
 // #141 (hallazgo A2 de la revisión de la etapa 0): en Vercel, un tema sin consumidor hacía que el
@@ -34,7 +45,7 @@ describe('Vercel Queues: todo tema registrado tiene ruta de entrega (#141)', () 
 
   it('la API arranca con ColasVercel y cada procesador que registra tiene consumidor', async () => {
     const send = vi.fn(() => Promise.resolve({ messageId: 'msg_1' }));
-    const colas = new ColasVercel({ VERCEL: '1' }, TEMAS_CON_RUTA_DE_ENTREGA, { send });
+    const colas = new ColasVercel({ VERCEL: '1' }, RUTAS_DE_ENTREGA, { send });
     const modulo = await Test.createTestingModule({
       imports: [AppModule.registrar(configuracionDePrueba())],
     })
@@ -59,6 +70,7 @@ describe('Vercel Queues: todo tema registrado tiene ruta de entrega (#141)', () 
         TEMA_PDF_CERTIFICADO,
         TEMA_VENCIMIENTOS,
         TEMA_REPORTES,
+        TEMA_ENCUESTAS,
       ].sort(),
     );
     // Sin consumidores huérfanos: cada consumidor declarado tiene un procesador en la API.
@@ -69,7 +81,7 @@ describe('Vercel Queues: todo tema registrado tiene ruta de entrega (#141)', () 
 
   it('un tema nuevo sin consumidor no se puede registrar ni encolar', async () => {
     const send = vi.fn(() => Promise.resolve({ messageId: 'msg_1' }));
-    const colas = new ColasVercel({ VERCEL: '1' }, TEMAS_CON_RUTA_DE_ENTREGA, { send });
+    const colas = new ColasVercel({ VERCEL: '1' }, RUTAS_DE_ENTREGA, { send });
     expect(() => {
       colas.registrarProcesador('certificados-emision', () => Promise.resolve());
     }).toThrow(/«certificados-emision» no tiene ruta de entrega en Vercel/);
@@ -77,5 +89,23 @@ describe('Vercel Queues: todo tema registrado tiene ruta de entrega (#141)', () 
       /no tiene ruta de entrega/,
     );
     expect(send).not.toHaveBeenCalled();
+  });
+});
+
+describe('T-36 (#266): la entrega que marca «fallida» llega antes del maxDeliveries del perfil', () => {
+  const entregas = (tema: string) =>
+    CONSUMIDORES_VERCEL.find((c) => c.tema === tema)?.entregasMaximas ?? 0;
+
+  it.each([
+    [TEMA_IMPORTACION_BANCO, ENTREGAS_IMPORTACION_BANCO],
+    [TEMA_EXPORTACION_CALIFICACIONES, ENTREGAS_EXPORTACION],
+    [TEMA_SCORM, ENTREGAS_SCORM],
+    [TEMA_REPORTES, ENTREGAS_REPORTES],
+    [TEMA_ENCUESTAS, ENTREGAS_ENCUESTAS],
+  ])('«%s» marca «fallida» en la entrega %i', (tema, ultima) => {
+    // Si fuera mayor, Vercel descartaría el mensaje antes y el trabajo quedaría a medias.
+    expect(ultima).toBeLessThanOrEqual(entregas(tema));
+    // La cola en memoria hace 3 entregas: tiene que alcanzar la que marca «fallida».
+    expect(ultima).toBeLessThanOrEqual(3);
   });
 });
