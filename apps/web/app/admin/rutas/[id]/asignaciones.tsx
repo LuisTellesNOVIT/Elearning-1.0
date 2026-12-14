@@ -193,6 +193,8 @@ function FormularioAsignacion({
   const [enviando, setEnviando] = useState(false);
 
   function cambiarTipo(nuevo: TipoAsignacion) {
+    // Elegir el mismo tipo no vuelve a pedir las opciones: no se limpian.
+    if (nuevo === tipo) return;
     setTipo(nuevo);
     setOpciones(nuevo === 'usuario' ? [] : null);
     setObjetivo('');

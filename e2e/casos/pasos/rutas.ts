@@ -55,7 +55,8 @@ async function prepararAndina(mundo: Mundo, cursos: string[]): Promise<Escena> {
     e.cursos[c] = await crearCurso({
       titulo: `${TITULOS[c] ?? c} ${randomUUID().slice(0, 4)}`,
       categoria: categoria.id,
-      empresa: null,
+      // Cursos propios de Andina: no llenan el catálogo general que ven los demás escenarios.
+      empresa: andina.empresa,
       modulos: [1],
       conEvaluacion: true,
     });
@@ -960,16 +961,20 @@ Entonces(
 Dado(exacto('una ruta de otra empresa'), async ({ mundo }) => {
   const e = await prepararAndina(mundo, ['SST']);
   const otra = await crearAndina();
+  const propio = await crearCurso({
+    titulo: 'Curso de la otra empresa',
+    categoria: (await crearCategoria('Seguridad')).id,
+    empresa: otra.empresa,
+  });
+  const token = await tokenDe(otra.maria);
   const r = await api('POST', '/rutas', {
-    token: await tokenDe(otra.maria),
-    cuerpo: { nombre: 'Ruta de otra empresa', cursos: ids(e, 'SST') },
+    token,
+    cuerpo: { nombre: 'Ruta de otra empresa', cursos: [{ curso_id: propio.id }] },
   });
-  expect(r.estado).toBe(201);
-  e.extra.ajena = String(r.cuerpo.id);
-  await api('PATCH', `/rutas/${String(r.cuerpo.id)}`, {
-    token: await tokenDe(otra.maria),
-    cuerpo: { estado: 'activa' },
-  });
+  expect(r.estado, JSON.stringify(r.cuerpo)).toBe(201);
+  const ajena = r.cuerpo.id as string;
+  e.extra.ajena = ajena;
+  await api('PATCH', `/rutas/${ajena}`, { token, cuerpo: { estado: 'activa' } });
   e.usuarios.supervisor = await crearUsuario(e.empresa, {
     nombres: 'Sergio',
     paterno: 'Supervisor',
