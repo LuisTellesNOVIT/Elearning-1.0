@@ -17,6 +17,7 @@ import {
   type FilaMatricula,
   resumenMatricula,
 } from '../../matricula/presentacion.js';
+import { type Bloqueo, bloqueosDe, SIN_BLOQUEO } from '../../rutas/prerrequisitos.js';
 import { sinPermiso } from '../../seguridad/alcance.js';
 import type {
   CursoCatalogoRespuesta,
@@ -108,7 +109,10 @@ export class CatalogoService {
           coincideBusqueda(f.q ?? '', c.titulo, c.codigo),
       );
       const propias = await this.matriculasPropias(tx, lector, elegidos);
-      const datos = elegidos.map((c) => aRespuesta(c, propias, esTrabajador(roles)));
+      const bloqueos = await this.bloqueos(tx, lector, elegidos);
+      const datos = elegidos.map((c) =>
+        aRespuesta(c, propias, esTrabajador(roles), bloqueos.get(c.id) ?? SIN_BLOQUEO),
+      );
       return { datos, total: datos.length, categorias };
     });
   }
@@ -171,7 +175,8 @@ export class CatalogoService {
           })
         : null;
 
-      return Object.assign(aRespuesta(curso, propias, trabajador), {
+      const bloqueo = (await this.bloqueos(tx, lector, [curso])).get(curso.id) ?? SIN_BLOQUEO;
+      return Object.assign(aRespuesta(curso, propias, trabajador, bloqueo), {
         modulos,
         continuar_leccion_id: continuar,
         puede_resenar:
@@ -190,6 +195,20 @@ export class CatalogoService {
               },
       });
     });
+  }
+
+  /** RN-RUT-04 (P-109, #208): prerrequisitos de ruta pendientes, solo para el rol trabajador. */
+  private async bloqueos(
+    tx: TransaccionPrisma,
+    lector: Lector,
+    cursos: readonly { id: string }[],
+  ): Promise<Map<string, Bloqueo>> {
+    if (!esTrabajador(lector.roles)) return new Map();
+    return bloqueosDe(
+      tx,
+      lector.alcance.usuario_id,
+      cursos.map((c) => c.id),
+    );
   }
 
   /** Matrículas propias (rol trabajador) de los cursos y los intentos de las completadas. */
@@ -253,6 +272,7 @@ function aRespuesta(
   c: FilaCurso,
   propias: { matriculas: readonly FilaMatriculaPropia[]; intentos: readonly FilaIntento[] },
   trabajador: boolean,
+  bloqueo: Bloqueo,
 ): CursoCatalogoRespuesta {
   const delCurso = propias.matriculas.filter((m) => m.curso_id === c.id);
   const mia = matriculaVisible(delCurso);
@@ -280,8 +300,8 @@ function aRespuesta(
     propio: c.empresa_id !== null,
     categoria: { id: c.categoria.id, nombre: c.categoria.nombre },
     mi_matricula: resumen,
-    puede_inscribirse: trabajador && validarAutoinscripcion(c, existentes).ok,
-    // RN-RUT-04: los prerrequisitos llegan con las rutas (etapa 3, #3).
-    bloqueo: { bloqueado: false, mensaje: null },
+    // RN-PRO-10 y RN-RUT-04: un curso bloqueado por un prerrequisito no ofrece «Inscribirme».
+    puede_inscribirse: trabajador && !bloqueo.bloqueado && validarAutoinscripcion(c, existentes).ok,
+    bloqueo: { bloqueado: bloqueo.bloqueado, mensaje: bloqueo.mensaje },
   };
 }

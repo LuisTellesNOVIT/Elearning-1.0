@@ -176,4 +176,16 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-NOT-05',
   'CP-NOT-06',
   'CP-NOT-08',
+  // HU-A07 · Rutas de aprendizaje, lado admin (#80). CP-RUT-12 y CP-RUT-13 son de HU-T11 (#85).
+  'CP-RUT-01',
+  'CP-RUT-02',
+  'CP-RUT-03',
+  'CP-RUT-04',
+  'CP-RUT-05',
+  'CP-RUT-06',
+  'CP-RUT-07',
+  'CP-RUT-08',
+  'CP-RUT-09',
+  'CP-RUT-10',
+  'CP-RUT-11',
 ];

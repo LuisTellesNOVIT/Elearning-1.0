@@ -168,8 +168,16 @@ function DetalleCurso({ id }: { id: string }) {
                   </span>
                 ) : null}
               </div>
+              {/* RN-RUT-04 (P-109 #208): con el prerrequisito de su ruta sin aprobar, el curso
+                  se ve pero no se avanza ni se rinde. */}
+              {curso.bloqueo.bloqueado ? (
+                <p className={estilos.bloqueo}>
+                  <span aria-hidden="true">🔒 </span>
+                  {curso.bloqueo.mensaje}
+                </p>
+              ) : null}
               <div className={estilos.accionesCurso}>
-                {curso.continuar_leccion_id ? (
+                {curso.continuar_leccion_id && !curso.bloqueo.bloqueado ? (
                   <Link
                     href={rutaLeccion(curso.id, curso.continuar_leccion_id)}
                     className="fs-boton fs-boton--primario"
@@ -179,16 +187,18 @@ function DetalleCurso({ id }: { id: string }) {
                 ) : null}
                 {/* HU-T06 (#66): la evaluación final; la pantalla dice si aún no puede rendirla
                     (RN-PRO-05, RN-EVA-05). */}
-                <Link
-                  href={`/cursos/${curso.id}/evaluacion`}
-                  className={`fs-boton ${
-                    m.estado === 'completado' ? 'fs-boton--primario' : 'fs-boton--secundario'
-                  }`}
-                >
-                  {m.estado === 'aprobado' || m.estado === 'vencido'
-                    ? 'Ver evaluación'
-                    : 'Rendir evaluación'}
-                </Link>
+                {curso.bloqueo.bloqueado ? null : (
+                  <Link
+                    href={`/cursos/${curso.id}/evaluacion`}
+                    className={`fs-boton ${
+                      m.estado === 'completado' ? 'fs-boton--primario' : 'fs-boton--secundario'
+                    }`}
+                  >
+                    {m.estado === 'aprobado' || m.estado === 'vencido'
+                      ? 'Ver evaluación'
+                      : 'Rendir evaluación'}
+                  </Link>
+                )}
                 {curso.puede_resenar ? (
                   <Boton
                     variante="secundario"

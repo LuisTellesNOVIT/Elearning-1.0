@@ -90,6 +90,18 @@ export class MatriculaResumenRespuesta {
   puede_rendir_desde: string | null;
 }
 
+/** RN-RUT-04 (P-109, #208): candado por un prerrequisito de ruta pendiente. */
+export class BloqueoRespuesta {
+  @ApiProperty({
+    description:
+      'Bloqueado por un prerrequisito de una ruta activa asignada al trabajador: no se abren sus lecciones ni se rinde la evaluación (409).',
+  })
+  bloqueado: boolean;
+
+  @ApiProperty({ nullable: true, type: String, example: 'Primero aprueba SST.' })
+  mensaje: string | null;
+}
+
 /** Certificado del que sale la etiqueta de la tarjeta (P-96 #194, punto 5; HU-T08 #70). */
 export class CertificadoDeMatriculaRespuesta {
   @ApiProperty({ format: 'uuid' }) id: string;
@@ -112,6 +124,11 @@ export class MatriculaRespuesta extends MatriculaResumenRespuesta {
       'Certificado más reciente del curso: «Por vencer · vence el dd/mm/aaaa» o «Vencido» en la tarjeta (P-96).',
   })
   certificado: CertificadoDeMatriculaRespuesta | null;
+  @ApiProperty({
+    type: BloqueoRespuesta,
+    description: 'Candado y «Primero aprueba X» (RN-RUT-04).',
+  })
+  bloqueo: BloqueoRespuesta;
   @ApiProperty({ type: CursoDeMatriculaRespuesta }) curso: CursoDeMatriculaRespuesta;
 }
 
