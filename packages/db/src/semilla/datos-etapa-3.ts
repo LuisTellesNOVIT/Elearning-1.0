@@ -488,7 +488,8 @@ export const PLANTILLAS_ETAPA_3: readonly PlantillaSemilla[] = [
     cuerpo: [
       'Hola, {{nombre}}.',
       '',
-      'Cuéntanos qué te pareció el curso {{curso}}. Son 5 preguntas: {{enlace}}',
+      // HU-A11 (#82): la encuesta tiene de 1 a 10 preguntas (RN-ENC-03); el texto no fija cuántas.
+      'Cuéntanos qué te pareció el curso {{curso}}. Responde aquí: {{enlace}}',
       'El enlace vence el {{vence_en}}.',
       '',
       PIE_TRABAJADOR,

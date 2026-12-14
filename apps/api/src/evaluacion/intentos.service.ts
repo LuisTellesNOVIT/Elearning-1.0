@@ -42,6 +42,7 @@ import {
   errorValidacion,
   esViolacionUnica,
 } from '../comun/errores-negocio.js';
+import { EnviosEncuestaService } from '../encuestas/envios.service.js';
 import { filtroDeAlcance, noEncontrado } from '../seguridad/alcance.js';
 import type { AlcanceSolicitud } from '../seguridad/sesion.js';
 import type {
@@ -135,6 +136,7 @@ export class IntentosService {
   constructor(
     private readonly bd: BaseDatos,
     private readonly certificados: CertificadosService,
+    private readonly encuestas: EnviosEncuestaService,
   ) {}
 
   /**
@@ -154,6 +156,15 @@ export class IntentosService {
     const emitidos: CertificadoEmitido[] = [];
     const resultado = await EMISIONES.run(emitidos, transaccion);
     await this.certificados.trasEmitir(emitidos);
+    // HU-A11 (#82, RN-ENC-04): aprobar emite el certificado en la misma transacción; los dos
+    // disparadores llegan juntos y en orden, y solo el primero activo crea el envío (CP-ENC-03).
+    await this.encuestas.disparar(
+      emitidos.map((c) => ({
+        usuario_id: c.usuario_id,
+        curso_id: c.curso_id,
+        disparadores: ['al_aprobar_examen', 'al_emitir_certificado'] as const,
+      })),
+    );
     return resultado;
   }
 

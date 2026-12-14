@@ -15,6 +15,7 @@
     "test:integracion": "vitest run --config vitest.integracion.config.ts",
     "openapi": "node dist/exportar-openapi.js",
     "tarea:certificados": "node dist/tarea-certificados.js",
+    "tarea:encuestas": "node dist/tarea-encuestas.js",
     "tarea:reportes": "node dist/tarea-reportes.js",
     "tarea:regenerar-pdf": "node dist/tarea-regenerar-pdf.js"
   },

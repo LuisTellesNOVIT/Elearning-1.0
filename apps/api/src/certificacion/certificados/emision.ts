@@ -31,6 +31,8 @@ export interface CertificadoEmitido {
   codigo: string;
   estado: EstadoCertificado;
   usuario_id: string;
+  /** HU-A11 (#82): el curso del envío de la encuesta al aprobar o al emitir. */
+  curso_id: string;
   curso: string;
   /** RN-ORG-03: a una empresa suspendida no se le avisa nada. */
   empresa_activa: boolean;
@@ -129,6 +131,7 @@ export async function emitirCertificado(
     codigo,
     estado,
     usuario_id: m.usuario_id,
+    curso_id: m.curso_id,
     curso: m.curso.titulo,
     empresa_activa: m.empresa.estado === 'activa',
     recertificacion_matricula_id: recertificacion,
