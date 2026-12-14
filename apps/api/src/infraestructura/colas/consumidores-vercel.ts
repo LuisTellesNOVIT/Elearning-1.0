@@ -143,6 +143,14 @@ export const PROGRAMACIONES_VERCEL: readonly ProgramacionVercel[] = [
     cron: '0 8 * * *',
     zonaHoraria: 'America/Lima',
   },
+  // HU-A08 (#81, P-112 #211): evaluación diaria de las automatizaciones, 07:00 de Lima (unas 30
+  // ejecuciones al mes).
+  {
+    nombre: 'automatizaciones-diarias',
+    tema: 'automatizaciones',
+    cron: '0 7 * * *',
+    zonaHoraria: 'America/Lima',
+  },
 ];
 
 /** Servicio de vercel.json cuya única función consume los temas del perfil. */
