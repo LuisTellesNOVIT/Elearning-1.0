@@ -135,7 +135,15 @@ export class CatalogoService {
           orden: true,
           lecciones: {
             orderBy: { orden: 'asc' },
-            select: { id: true, titulo: true, tipo: true, orden: true, duracion_min: true },
+            select: {
+              id: true,
+              titulo: true,
+              tipo: true,
+              orden: true,
+              duracion_min: true,
+              // RN-PRO-07 (HU-T13 #86): la PWA descarga las que el admin marcó.
+              permite_offline: true,
+            },
           },
         },
       });

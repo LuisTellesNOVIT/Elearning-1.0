@@ -4,11 +4,16 @@
  * el estado visible de RN-CER-07 (decisión #29) y la marca «Obligatorio» (#154). No muestra las
  * cerradas (#10). Etapa 2 (HU-T08 #70, P-96 #194): una tarjeta por curso, con «Por vencer» y la
  * fecha del certificado; la de recertificación lleva la acción de su matrícula. Búsqueda, categoría, obligatoriedad y pestañas por estado filtran en el navegador.
+ * HU-T13 (#86, RN-PRO-07): «⬇ Descargar para ver offline» en cada tarjeta y, sin conexión, solo los
+ * cursos descargados.
  */
 import { Alerta, BarraProgreso, Etiqueta } from '@novit/ui';
 import Link from 'next/link';
 import { useEffect, useId, useMemo, useState } from 'react';
 import estilos from '../../../components/cursos.module.css';
+import { useConexion } from '../../../components/conexion';
+import { CursosDescargados, EstadoDescargas } from '../../../components/cursos-descargados';
+import { DescargaCurso } from '../../../components/descarga-curso';
 import { PortalConSesion } from '../../../components/portal-con-sesion';
 import { IconoBuscar, TarjetaCurso } from '../../../components/tarjeta-curso';
 import {
@@ -22,6 +27,7 @@ import {
   misMatriculas,
   tonoEstado,
 } from '../../../lib/cursos';
+import { cursosDescargados } from '../../../lib/descargas';
 
 const PESTANAS: { id: 'todos' | CodigoEstadoVisible; etiqueta: string }[] = [
   { id: 'todos', etiqueta: 'Todos' },
@@ -39,12 +45,21 @@ const sinTildes = (t: string) =>
 export function PantallaMisCursos() {
   return (
     <PortalConSesion portal="trabajador" titulo="Mis cursos">
-      {() => <MisCursos />}
+      {(perfil) => <MisCursosSegunConexion usuarioId={perfil.id} />}
     </PortalConSesion>
   );
 }
 
-function MisCursos() {
+function MisCursosSegunConexion({ usuarioId }: { usuarioId: string }) {
+  const { sinConexion } = useConexion();
+  return sinConexion ? (
+    <CursosDescargados usuarioId={usuarioId} />
+  ) : (
+    <MisCursos usuarioId={usuarioId} />
+  );
+}
+
+function MisCursos({ usuarioId }: { usuarioId: string }) {
   const [datos, setDatos] = useState<MiMatricula[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busqueda, setBusqueda] = useState('');
@@ -54,6 +69,9 @@ function MisCursos() {
   const idBusqueda = useId();
   const idCategoria = useId();
   const idObligatorios = useId();
+  // Se vuelve a leer lo descargado tras descargar o quitar un curso.
+  const [, setVersionDescargas] = useState(0);
+  const descargados = cursosDescargados(usuarioId);
 
   useEffect(() => {
     let vigente = true;
@@ -108,6 +126,7 @@ function MisCursos() {
 
   return (
     <div className={estilos.pantalla}>
+      <EstadoDescargas cursos={descargados} />
       <div className={estilos.filtrosFila}>
         <div className={estilos.busqueda}>
           <IconoBuscar />
@@ -223,6 +242,17 @@ function MisCursos() {
                     Puede volver a rendir el {fechaLima(m.puede_rendir_desde)}
                   </p>
                 ) : null}
+                <DescargaCurso
+                  usuarioId={usuarioId}
+                  cursoId={m.curso.id}
+                  titulo={m.curso.titulo}
+                  // RN-PRO-07: con la matrícula vencida ya no se descarga.
+                  descargables={m.estado === 'vencido' ? 0 : m.curso.lecciones_descargables}
+                  descargado={descargados.find((d) => d.curso_id === m.curso.id) ?? null}
+                  onCambio={() => {
+                    setVersionDescargas((v) => v + 1);
+                  }}
+                />
               </TarjetaCurso>
             </li>
           ))}

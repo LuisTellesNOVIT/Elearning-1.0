@@ -3,7 +3,12 @@
  * Reproductor de lecciones (HU-T05, #65): el contenido según el tipo, el temario con mi avance
  * («Completada», decisión #18), anterior y siguiente, materiales y notas personales. El avance se
  * guarda solo (RN-PRO-02, RN-PRO-06); «Marcar como completada» aparece solo en las de enlace.
+ *
+ * HU-T13 (#86, RN-PRO-07): sin conexión abre la lección descargada desde el celular y guarda el
+ * avance para enviarlo al volver la señal; las no descargadas (SCORM, enlace o sin permite_offline)
+ * y las notas dicen «Necesitas conexión».
  */
+import { MENSAJES_DESCARGA } from '@novit/reglas';
 import { Alerta, BarraProgreso } from '@novit/ui';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -13,7 +18,13 @@ import { NotasLeccion } from './notas-leccion';
 import { type ControlVideo, ReproductorVideo } from './reproductor-video';
 import { VisorPdf } from './visor-pdf';
 import { VisorScorm } from '../../../../../../components/visor-scorm';
+import { NecesitasConexion, useConexion } from '../../../../../../components/conexion';
 import { type Perfil, PortalConSesion } from '../../../../../../components/portal-con-sesion';
+import {
+  cursoDescargado,
+  detalleDescargado,
+  leccionDescargada,
+} from '../../../../../../lib/descargas';
 import {
   type CursoDetalle,
   detalleCurso,
@@ -72,8 +83,48 @@ function Leccion({
   const [marcando, setMarcando] = useState(false);
   const control = useRef<ControlVideo | null>(null);
   const segundo = useRef(0);
+  const { sinConexion } = useConexion();
+
+  // Sin conexión: la lección y el temario salen de lo descargado (RN-PRO-07).
+  useEffect(() => {
+    if (!sinConexion) return;
+    let activa = true;
+    const vigente = () => activa;
+    const creadas: string[] = [];
+    void (async () => {
+      const [r, c] = await Promise.all([
+        leccionDescargada(perfil.id, cursoId, leccionId, creadas),
+        detalleDescargado(perfil.id, cursoId),
+      ]);
+      if (!vigente()) return;
+      if (c) {
+        setCurso(c);
+        setAvance(c.mi_matricula?.avance_pct ?? null);
+        setCompletadas(
+          new Set(
+            c.modulos.flatMap((m) =>
+              m.lecciones.filter((l) => l.mi_progreso === 'completada').map((l) => l.id),
+            ),
+          ),
+        );
+      }
+      if (!r) {
+        setError(
+          `${MENSAJES_DESCARGA.necesitasConexion}: esta lección no está descargada en tu celular.`,
+        );
+        return;
+      }
+      setDatos(r);
+      setProgreso(r.progreso);
+    })();
+    return () => {
+      activa = false;
+      for (const u of creadas) URL.revokeObjectURL(u);
+    };
+  }, [sinConexion, perfil.id, cursoId, leccionId]);
 
   useEffect(() => {
+    if (sinConexion) return;
     let activa = true;
     const vigente = () => activa;
     void (async () => {
@@ -106,7 +157,7 @@ function Leccion({
     return () => {
       activa = false;
     };
-  }, [cursoId, leccionId]);
+  }, [cursoId, leccionId, sinConexion]);
 
   // RN-PRO-06: al volver la señal se envía el avance guardado en el navegador.
   useEffect(() => {
@@ -197,6 +248,7 @@ function Leccion({
   }
 
   const l = datos.leccion;
+  const descargadas = new Set(cursoDescargado(perfil.id, cursoId)?.lecciones ?? []);
   const completada = progreso?.estado === 'completada';
   const puedeGuardar = matriculaId !== null;
   // cmi.learner_id: la matrícula, sin datos personales; cmi.learner_name: «Apellido, Nombres».
@@ -237,6 +289,9 @@ function Leccion({
                         <span className={estilos.temarioTipo}>
                           {TIPO[x.tipo] ?? x.tipo} · {duracion(x.duracion_min)}
                           {hecha ? ' · Completada' : ''}
+                          {sinConexion && !descargadas.has(x.id)
+                            ? ` · ${MENSAJES_DESCARGA.necesitasConexion}`
+                            : ''}
                         </span>
                       </span>
                     </Link>
@@ -353,7 +408,11 @@ function Leccion({
 
         <div className={estilos.complementos}>
           <MaterialesLeccion materiales={datos.materiales} />
-          {puedeGuardar ? (
+          {puedeGuardar && sinConexion ? (
+            <p className={estilos.meta}>
+              Notas: <NecesitasConexion />
+            </p>
+          ) : puedeGuardar ? (
             <NotasLeccion
               leccionId={l.id}
               esVideo={l.tipo === 'video'}

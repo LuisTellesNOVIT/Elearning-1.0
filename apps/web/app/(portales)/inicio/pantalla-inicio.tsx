@@ -11,16 +11,36 @@
 import { Alerta, BarraProgreso, Etiqueta } from '@novit/ui';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { useConexion } from '../../../components/conexion';
+import { CursosDescargados, EstadoDescargas } from '../../../components/cursos-descargados';
 import { type Perfil, PortalConSesion } from '../../../components/portal-con-sesion';
 import { fechaCorta, type MiMatricula, rutaLeccion, tonoEstado } from '../../../lib/cursos';
+import { cursosDescargados } from '../../../lib/descargas';
 import { type CertificadoPorVencer, type DatosInicio, datosInicio } from '../../../lib/inicio';
 import estilos from './inicio.module.css';
 
 export function PantallaInicio() {
   return (
     <PortalConSesion portal="trabajador" titulo="Inicio">
-      {(perfil) => <Inicio perfil={perfil} />}
+      {(perfil) => <InicioSegunConexion perfil={perfil} />}
     </PortalConSesion>
+  );
+}
+
+/** HU-T13 (#86, CP-PRO-21): sin conexión, Inicio muestra los cursos descargados. */
+function InicioSegunConexion({ perfil }: { perfil: Perfil }) {
+  const { sinConexion } = useConexion();
+  if (!sinConexion) return <Inicio perfil={perfil} />;
+  return (
+    <div className={estilos.pantalla}>
+      <section className={estilos.saludo} aria-labelledby="saludo-inicio">
+        <h2 id="saludo-inicio" className={estilos.saludoTitulo}>
+          Hola, {perfil.nombres}
+        </h2>
+        <p className={estilos.saludoTexto}>Sin señal puedes estudiar tus cursos descargados.</p>
+      </section>
+      <CursosDescargados usuarioId={perfil.id} />
+    </div>
   );
 }
 
@@ -51,6 +71,7 @@ function Inicio({ perfil }: { perfil: Perfil }) {
         </p>
       </section>
 
+      <EstadoDescargas cursos={cursosDescargados(perfil.id)} />
       {error ? <Alerta tono="error">{error}</Alerta> : null}
       {datos === null && error === null ? (
         <p role="status" aria-busy="true">
