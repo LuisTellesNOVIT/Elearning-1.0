@@ -1,0 +1,129 @@
+/* Personalización del portal (HU-A13, #83). Colores de la marca en variables (@novit/ui). */
+.pantalla {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 360px);
+  gap: 20px;
+  align-items: start;
+  width: 100%;
+  max-width: 1100px;
+}
+
+.columna,
+.campos {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.columna > button[type='submit'] {
+  justify-self: start;
+}
+
+.parametros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 16px;
+}
+
+.logo {
+  display: grid;
+  gap: 6px;
+}
+
+.logoFila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.logoMarco {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 160px;
+  height: 72px;
+  padding: 8px;
+  border: 1px dashed var(--color-borde-control);
+  border-radius: 10px;
+  background: var(--color-fondo);
+  color: var(--color-texto-secundario);
+  font-size: 0.8125rem;
+}
+
+.logoMarco img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.logoAcciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.botonArchivo {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 8px 16px;
+  border: 1px solid var(--color-primario-oscuro);
+  border-radius: 10px;
+  background: var(--color-superficie);
+  color: var(--color-primario-oscuro);
+  font-weight: 700;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.logoAcciones:focus-within .botonArchivo {
+  outline: 3px solid var(--color-foco);
+  outline-offset: 2px;
+}
+
+.nota,
+.vistaNota {
+  margin: 0;
+  color: var(--color-texto-secundario);
+  font-size: 0.8125rem;
+}
+
+.vista {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.vistaTitulo {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--color-texto-secundario);
+}
+
+.vistaMarco {
+  padding: 14px;
+  border: 1px solid var(--color-borde);
+  border-radius: 14px;
+  background: var(--color-superficie);
+  box-shadow: 0 4px 20px rgb(16 42 67 / 6%);
+}
+
+@media (max-width: 860px) {
+  .pantalla {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

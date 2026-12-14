@@ -12,7 +12,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { ComponentType, ReactNode } from 'react';
 import { Icono } from '../iconos.js';
-import type { EmpresaMarca, MarcaAseguradora } from '../marca.js';
+import { type EmpresaMarca, type MarcaAseguradora, nombreVisibleEmpresa } from '../marca.js';
 import { esRutaActiva, opcionesMenuInferior, type OpcionMenu, type Portal } from '../menus.js';
 import { Avatar, EnlaceSaltar } from './basicos.js';
 import { LogoAseguradora, MarcaPortal, PieOperador } from './marca-portal.js';
@@ -240,6 +240,15 @@ export function MarcoPortal({
           </button>
           <span className="fs-marco__logo-movil">
             <LogoAseguradora aseguradora={aseguradora} alto={24} />
+            {/* Logo de la empresa a la derecha y más pequeño (RN-ORG-07, P-117 #216). */}
+            {portal !== 'consola' && empresa?.logo_url ? (
+              <img
+                className="fs-marco__logo-empresa-movil"
+                src={empresa.logo_url}
+                alt={`Logo de ${nombreVisibleEmpresa(empresa)}`}
+                height={18}
+              />
+            ) : null}
           </span>
           <h1 className="fs-marco__titulo">{titulo}</h1>
           {acciones ? <div className="fs-marco__acciones">{acciones}</div> : null}
