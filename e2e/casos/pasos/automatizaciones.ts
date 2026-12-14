@@ -234,6 +234,13 @@ Entonces(
     // La regla cuenta su envío.
     const regla = page.locator('tr[data-automatizacion="Bienvenida al curso"]');
     await expect(regla.getByRole('cell').nth(2)).toHaveText('1');
+    // A 360 px la pantalla no se desborda: la tabla pasa a una tarjeta por fila.
+    await page.setViewportSize({ width: 360, height: 740 });
+    await expect(fila).toContainText('Enviado');
+    await expect(page.getByRole('button', { name: '+ Crear regla' })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      360,
+    );
   },
 );
 
@@ -585,7 +592,15 @@ Entonces(
     expect(datos.map((a) => a.id)).toEqual([e.automatizacion]);
     expect(r.envios.estado).toBe(200);
     expect(r.envios.cuerpo.total).toBe(0);
-    expect(r.todos.cuerpo.total).toBe(0);
+    // La bitácora trae los envíos de Andina (p. ej. el código de ingreso de María), nunca los de la
+    // otra empresa.
+    expect(r.todos.estado).toBe(200);
+    const todos = r.todos.cuerpo.datos as {
+      destinatario: string | null;
+      automatizacion: unknown;
+    }[];
+    expect(todos.some((x) => x.destinatario === 'Jose Quispe')).toBe(false);
+    expect(todos.every((x) => x.automatizacion === null)).toBe(true);
     expect(r.patch.estado).toBe(404);
     expect((r.patch.cuerpo.error as { codigo: string }).codigo).toBe('NO_ENCONTRADO');
     const sigue = await bd().automatizacion.findUniqueOrThrow({
