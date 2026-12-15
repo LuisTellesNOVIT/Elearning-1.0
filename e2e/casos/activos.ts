@@ -10,6 +10,8 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-USR-04',
   'CP-USR-06',
   'CP-USR-07',
+  // #306 · Aceptar la invitación (POST /auth/activar y /activar/[token]).
+  'CP-USR-08',
   'CP-USR-09',
   'CP-USR-10',
   'CP-USR-11',

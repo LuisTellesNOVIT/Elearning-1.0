@@ -92,6 +92,21 @@ export class RestablecerDto {
   password: string;
 }
 
+/** POST /auth/activar (RN-USR-05, RN-SEG-02, RN-SEG-13; #306). */
+export class ActivarInvitacionDto {
+  @ApiProperty({
+    description:
+      'Token del enlace de invitación {WEB_ORIGEN}/activar/{token} (RN-SEG-13). Un token ' +
+      'inexistente o con otro formato responde 410 ENLACE_VENCIDO, como el vencido (P-152, #310).',
+  })
+  @IsString({ message: OBLIGATORIO })
+  token: string;
+
+  @ApiProperty({ description: 'Contraseña que define la persona (RN-SEG-02).' })
+  @IsString({ message: OBLIGATORIO })
+  password: string;
+}
+
 export class CambiarPasswordDto {
   @ApiProperty()
   @IsString({ message: OBLIGATORIO })

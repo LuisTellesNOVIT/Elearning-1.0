@@ -57,6 +57,8 @@ export const MENSAJES_ACCESO = Object.freeze({
     'Si los datos son correctos, te enviamos un enlace a tu correo. Revisa también Spam.',
   /** RN-SEG-13, enlace de recuperación (410). */
   enlaceRecuperacionVencido: 'Este enlace venció. Pide uno nuevo.',
+  /** RN-USR-05 y RN-SEG-13, enlace de invitación vencido, usado o anulado (410, decisión #115). */
+  enlaceInvitacionVencido: 'Este enlace venció. Pide a tu administrador que te lo reenvíe.',
   /** Pregunta #130, punto 1 (403). */
   debeCambiarPassword: 'Debes cambiar tu contraseña para continuar.',
   /** Pregunta #130, punto 2 (422). */
