@@ -1,6 +1,10 @@
 import 'reflect-metadata';
 import { Test } from '@nestjs/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  TEMA_ACTIVACION_DIARIA,
+  TEMA_ACTIVACION_SEGUIMIENTO,
+} from '../src/activacion/empresa/activacion.tarea.js';
 import { AppModule } from '../src/app.module.js';
 import { TEMA_AUTOMATIZACIONES } from '../src/notificaciones/automatizaciones/automatizaciones.tarea.js';
 import { TEMA_DEPURACION_AUDITORIA } from '../src/auditoria/depuracion-auditoria.tarea.js';
@@ -83,6 +87,8 @@ describe('Vercel Queues: todo tema registrado tiene ruta de entrega (#141)', () 
         TEMA_LOTES_EMIFAST,
         TEMA_SINCRONIZACION_EMIFAST,
         TEMA_RETORNO_EMIFAST,
+        TEMA_ACTIVACION_DIARIA,
+        TEMA_ACTIVACION_SEGUIMIENTO,
       ].sort(),
     );
     // Sin consumidores huérfanos: cada consumidor declarado tiene un procesador en la API.
