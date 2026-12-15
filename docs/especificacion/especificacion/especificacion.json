@@ -1355,7 +1355,7 @@
     {
      "nombre": "ruta_asignacion",
      "titulo": "Asignación de ruta",
-     "descripcion": "Quién debe seguir la ruta: por puesto, área, sede o persona.",
+     "descripcion": "Quién debe seguir la ruta: por puesto, área, sede o persona. No guarda el resultado de la asignación: cada corrida queda en registro_auditoria (acción ruta.asignacion_matricular) y GET /rutas/{id}/asignaciones lo calcula (P-143, #276).",
      "columnas": [
       {
        "campo": "ruta_id",
@@ -1383,7 +1383,7 @@
        "tipo": "SMALLINT",
        "llave": "",
        "nulo": "S",
-       "notas": "matricula.fecha_limite = fecha en que se crea la matrícula + plazo_dias; nulo = sin fecha límite (P-110, #209)."
+       "notas": "matricula.fecha_limite = fecha en que se crea la matrícula + plazo_dias; nulo = sin fecha límite (P-110, #209). El día de creación se cuenta en hora de Lima (P-143, #276)."
       }
      ]
     }
@@ -3753,7 +3753,7 @@
        "tipo": "TEXT",
        "llave": "",
        "nulo": "S",
-       "notas": "Código de 6 dígitos, nunca en claro."
+       "notas": "Código de 6 dígitos, nunca en claro. En la fila ya completada guarda también el código de «Olvidé mi PIN», con los demás campos otp_* y las reglas de RN-ACT-06 (P-144, #278)."
       },
       {
        "campo": "otp_expira_en",
@@ -3774,7 +3774,7 @@
        "tipo": "SMALLINT",
        "llave": "",
        "nulo": "N",
-       "notas": "Máx. 3 por hora."
+       "notas": "Máx. 3 por hora. El primer código no es un reenvío (P-144, #278)."
       },
       {
        "campo": "completada_en",
@@ -4431,7 +4431,7 @@
        "tipo": "enum lote_estado",
        "llave": "IX",
        "nulo": "N",
-       "notas": "recibido · procesando · procesado · procesado_con_errores · rechazado."
+       "notas": "recibido · procesando · procesado · procesado_con_errores · rechazado. rechazado queda sin uso: un envío rechazado no guarda lote (P-145, #281)."
       },
       {
        "campo": "recibidos",
@@ -5575,7 +5575,9 @@
     "procesado_con_errores",
     "rechazado"
    ],
-   "significados": {}
+   "significados": {
+    "rechazado": "Sin uso: un envío rechazado no guarda lote (P-145, #281)."
+   }
   },
   "sso_proveedor": {
    "usos": [
@@ -5704,7 +5706,7 @@
     },
     {
      "codigo": "RN-USR-06",
-     "regla": "La baja de un trabajador (manual o por Emifast) lo pasa a «inactivo» desde cualquier estado: no puede ingresar, sus matrículas abiertas pasan a cerrado sin nota y sus certificados se conservan. Si se le reactiva, se le crea una matrícula nueva: las cerradas no se reabren ni se retoma su avance (decisión #10). En POST /matriculas un trabajador de baja se omite con «Está dado de baja.»; con una sola persona, 409 CONFLICTO con ese texto (P-129, #235).",
+     "regla": "La baja de un trabajador (manual o por Emifast) lo pasa a «inactivo» desde cualquier estado: no puede ingresar, sus matrículas abiertas pasan a cerrado sin nota y sus certificados se conservan. Si se le reactiva, se le crea una matrícula nueva: las cerradas no se reabren ni se retoma su avance (decisión #10). Emifast no reactiva a un trabajador dado de baja: la fila sale con TRABAJADOR_DE_BAJA y lo reactiva el admin de la empresa (RN-INT-11, P-145 #281). En POST /matriculas un trabajador de baja se omite con «Está dado de baja.»; con una sola persona, 409 CONFLICTO con ese texto (P-129, #235).",
      "mensaje": "Nunca se borra físicamente un usuario con historial.",
      "capa": "API",
      "http": ""
@@ -5738,7 +5740,7 @@
    "reglas": [
     {
      "codigo": "RN-SEG-01",
-     "regla": "Login con correo o número de documento + contraseña, o con DNI + PIN para trabajadores autoactivados (RN-ACT-07). Si el identificador tiene solo dígitos (8), se busca por DNI dentro del dominio del portal; con una sola aseguradora (FeSeguros), en todas sus empresas (decisión #130). Si el documento y la clave coinciden en cuentas de más de una empresa, después de validar la clave se muestra un selector de empresa; cada cuenta es separada (decisión #4). Lo mismo vale para el correo: si el correo y la contraseña coinciden en cuentas de más de una empresa, se muestra el mismo selector (decisión #116). El trabajador autoactivado al que se nombra supervisor o admin_empresa sigue ingresando con DNI + PIN y, por su rol, se le pide el código 2FA por correo (RN-SEG-04, decisión #110). El selector responde 200 con requiere_empresa: true y la lista empresas [{id, nombre}], sin tokens, y la web repite el login con empresa_id (decisión #130). Las cuentas de empresas suspendidas o dadas de baja siguen RN-ORG-03 (decisión #146).",
+     "regla": "Login con correo o número de documento + contraseña, o con DNI + PIN para trabajadores autoactivados (RN-ACT-07). Si el identificador tiene solo dígitos (8), se busca por DNI dentro del dominio del portal; con una sola aseguradora (FeSeguros), en todas sus empresas (decisión #130). Si el documento y la clave coinciden en cuentas de más de una empresa, después de validar la clave se muestra un selector de empresa; cada cuenta es separada (decisión #4). Lo mismo vale para el correo: si el correo y la contraseña coinciden en cuentas de más de una empresa, se muestra el mismo selector (decisión #116). El trabajador autoactivado al que se nombra supervisor o admin_empresa sigue ingresando con DNI + PIN y, por su rol, se le pide el código 2FA por correo (RN-SEG-04, decisión #110). El selector responde 200 con requiere_empresa: true y la lista empresas [{id, nombre}], sin tokens, y la web repite el login con empresa_id (decisión #130). Las cuentas de empresas suspendidas o dadas de baja siguen RN-ORG-03 (decisión #146). La API acepta de 9 a 12 dígitos como CE o pasaporte; con 7 dígitos o menos sigue siendo un DNI mal escrito (CP-SEG-02). La pantalla de ingreso no cambia en HU-T14: CP-ACT-21 prueba el ingreso con CE contra la API (P-144, #278).",
      "mensaje": "Mensaje genérico ante error: «Usuario o contraseña incorrectos.» (no revelar cuál falló).",
      "capa": "API",
      "http": "401"
@@ -5918,14 +5920,14 @@
    "reglas": [
     {
      "codigo": "RN-RUT-01",
-     "regla": "Una ruta tiene de 1 a 30 cursos, sin repetir curso. Estados de la ruta (08, P-111 #210): borrador → activa (con 1 a 30 cursos) → archivada → activa. Solo una ruta activa matricula; no se borra una ruta: se archiva.",
-     "mensaje": "Asignar una ruta en borrador o archivada → 409 CONFLICTO «Activa la ruta antes de asignarla.» (P-111, #210)",
+     "regla": "Una ruta tiene de 1 a 30 cursos, sin repetir curso. Estados de la ruta (08, P-111 #210): borrador → activa (con 1 a 30 cursos) → archivada → activa. Solo una ruta activa matricula; no se borra una ruta: se archiva. La regla de 1 a 30 cursos se aplica al crear y al editar, en cualquier estado. Solo se eligen cursos publicados del catálogo general y propios; un curso de otra empresa o eliminado responde 404 NO_ENCONTRADO (RN-SEG-08). Asignar dos veces la misma ruta al mismo puesto, área, sede o persona responde 409; para cambiar el plazo se quita la asignación y se crea otra (P-143, #276).",
+     "mensaje": "Asignar una ruta en borrador o archivada → 409 CONFLICTO «Activa la ruta antes de asignarla.» (P-111, #210) / 422 VALIDACION en cursos: sin cursos «Agrega al menos un curso a la ruta.»; más de 30 «Una ruta tiene como máximo 30 cursos.»; curso repetido «Un curso no puede repetirse en la ruta.»; curso que no está publicado «Elige cursos publicados.» / Asignación repetida → 409 CONFLICTO «La ruta ya está asignada a ese destino.» (P-143, #276)",
      "capa": "API",
      "http": "422 / 409"
     },
     {
      "codigo": "RN-RUT-02",
-     "regla": "Asignar una ruta (a un puesto, área, sede o usuario) matricula automáticamente a los trabajadores que coinciden con la asignación y a los que lleguen después. Coinciden todos los usuarios con rol trabajador de la empresa que no están inactivo (pre_matriculado, invitado, activo o bloqueado; no se espera a que se activen) con ese usuario.puesto_id, area_id o sede_id, o esa persona (P-110, #209). Se matricula en cola al crear la asignación y después al crear un usuario (alta manual, Excel, Emifast o solicitud aprobada) y al cambiarle el puesto, el área o la sede; sin duplicar, con RN-PRO-01 y RN-RUT-03, y con origen ruta. Si la asignación tiene plazo_dias, matricula.fecha_limite = fecha en que se crea la matrícula + plazo_dias; sin plazo queda nula; si la misma matrícula viene de dos asignaciones vale la primera que la creó. Al cambiar de puesto, las matrículas de la ruta anterior no se cierran ni se borran (P-110, #209). Agregar un curso a una ruta activa matricula en él, en cola, a quienes la tienen asignada; quitar un curso o cambiar el orden no cierra matrículas. Archivar la ruta o quitar una asignación (DELETE /rutas/{id}/asignaciones/{asignacion_id}) deja de matricular a quienes lleguen después y no cierra matrículas; la ruta archivada deja de verse en «Mis rutas» (P-111, #210).",
+     "regla": "Asignar una ruta (a un puesto, área, sede o usuario) matricula automáticamente a los trabajadores que coinciden con la asignación y a los que lleguen después. Coinciden todos los usuarios con rol trabajador de la empresa que no están inactivo (pre_matriculado, invitado, activo o bloqueado; no se espera a que se activen) con ese usuario.puesto_id, area_id o sede_id, o esa persona (P-110, #209). Se matricula en cola al crear la asignación y después al crear un usuario (alta manual, Excel, Emifast o solicitud aprobada) y al cambiarle el puesto, el área o la sede; sin duplicar, con RN-PRO-01 y RN-RUT-03, y con origen ruta. Si la asignación tiene plazo_dias, matricula.fecha_limite = fecha en que se crea la matrícula + plazo_dias; sin plazo queda nula; si la misma matrícula viene de dos asignaciones vale la primera que la creó. Al cambiar de puesto, las matrículas de la ruta anterior no se cierran ni se borran (P-110, #209). Agregar un curso a una ruta activa matricula en él, en cola, a quienes la tienen asignada; quitar un curso o cambiar el orden no cierra matrículas. Archivar la ruta o quitar una asignación (DELETE /rutas/{id}/asignaciones/{asignacion_id}) deja de matricular a quienes lleguen después y no cierra matrículas; la ruta archivada deja de verse en «Mis rutas» (P-111, #210). Resultado de la asignación (P-143, #276): el job guarda el resultado de cada corrida en registro_auditoria (acción ruta.asignacion_matricular, entidad ruta_asignacion): matrículas creadas y omitidas con su motivo, los mismos de POST /matriculas (P-129 #235): «Ya está matriculado en este curso.» y «Ya aprobó este curso y sigue vigente.». Sin columnas nuevas en el modelo de datos. Para la fecha límite, el día de creación se cuenta en hora de Lima (05/01/2027 + 30 = 04/02/2027).",
      "mensaje": "Job + evento usuario.puesto_cambiado.",
      "capa": "JOB",
      "http": ""
@@ -5940,7 +5942,7 @@
     {
      "codigo": "RN-RUT-04",
      "regla": "Un curso con prerrequisito aparece bloqueado hasta aprobar el curso previo. Se aplica a todo trabajador que tenga asignada, por cualquier vía, una ruta activa en la que ese curso tiene prerrequisito; si el curso está en dos rutas con prerrequisitos distintos se exigen todos, y a quien no tiene ninguna ruta con ese prerrequisito no se le bloquea. Cuenta como aprobado haber tenido alguna vez una matrícula aprobado o vencido del curso previo: un certificado vencido no vuelve a bloquear. La matrícula se crea igual (RN-RUT-02), pero no se abren sus lecciones ni se rinde la evaluación: GET de la lección, PUT …/progreso y POST /intentos responden 409; en Mis cursos, Mis rutas y el catálogo el curso aparece con candado, y la autoinscripción (RN-PRO-10) responde el mismo 409. El prerrequisito debe ser otro curso de la misma ruta con un orden menor, y un curso tiene como máximo uno. Al aprobar el curso previo el bloqueo se levanta en el momento, sin job (P-109, #208).",
-     "mensaje": "UI: candado y texto «Primero aprueba X». API: «Primero aprueba {título del curso previo}.» (409 CONFLICTO, etapa 3, decisión #168). / Al guardar la ruta: «El prerrequisito debe ser un curso anterior de la ruta.» (422 VALIDACION, P-109 #208)",
+     "mensaje": "UI: candado y texto «Primero aprueba X». API: «Primero aprueba {título del curso previo}.» (409 CONFLICTO, etapa 3, decisión #168). Con varios prerrequisitos pendientes: «Primero aprueba SST y ALT.» (títulos en el orden de la ruta, separados por coma y el último con «y», P-143 #276). / Al guardar la ruta: «El prerrequisito debe ser un curso anterior de la ruta.» (422 VALIDACION, P-109 #208)",
      "capa": "API+UI",
      "http": "409 / 422"
     }
@@ -6256,7 +6258,7 @@
    "reglas": [
     {
      "codigo": "RN-ENC-01",
-     "regla": "Toda pregunta de encuesta tiene texto (10–200 caracteres), tipo de respuesta (estrellas, caritas o NPS 0–10) y una categoría de evaluación obligatoria. Toda empresa tiene una encuesta desde su creación (también las que llegan de Emifast o por lead): las 5 categorías semilla, 5 preguntas sugeridas, una por categoría (4 con estrellas y «¿Recomendarías este curso a un compañero?» con NPS), disparador al_aprobar_examen, canal correo, recordatorio a los 3 días y vigencia de 15 días; queda inactiva hasta que el admin la revise y la active (P-115, #214).",
+     "regla": "Toda pregunta de encuesta tiene texto (10–200 caracteres), tipo de respuesta (estrellas, caritas o NPS 0–10) y una categoría de evaluación obligatoria. Toda empresa tiene una encuesta desde su creación (también las que llegan de Emifast o por lead): las 5 categorías semilla, 5 preguntas sugeridas, una por categoría (4 con estrellas y «¿Recomendarías este curso a un compañero?» con NPS), disparador al_aprobar_examen, canal correo, recordatorio a los 3 días y vigencia de 15 días; queda inactiva hasta que el admin la revise y la active (P-115, #214). La encuesta inicial se crea la primera vez que se usa Encuestas en la empresa (al abrirla o al guardar), con las 5 categorías semilla y una pregunta por categoría, inactiva. asegurarEncuestaInicial(tx, empresaId) queda exportada para que HU-S01 y HU-E01 la creen al dar de alta la empresa (P-146, #284).",
      "mensaje": "Mensaje: «Elige la categoría de evaluación de la pregunta.»",
      "capa": "API+UI",
      "http": "422"
@@ -6284,7 +6286,7 @@
     },
     {
      "codigo": "RN-ENC-05",
-     "regla": "Se envía una sola vez por trabajador y curso: el primer disparador que ocurra crea el envío; los siguientes se ignoran. Una encuesta inactiva no crea envíos (P-115, #214). El trabajador también responde dentro de la plataforma (GET /me/encuestas/pendientes y GET · POST /me/encuestas/{envio_id}, canal_respuesta = plataforma), desde «Responder encuesta del curso (1 min)» al aprobar (#156) y desde el aviso de Mis certificados, mientras el envío esté pendiente. Si responde antes de que salga el correo o el WhatsApp, ya no se envía, ni el recordatorio (P-114, #213).",
+     "regla": "Se envía una sola vez por trabajador y curso: el primer disparador que ocurra crea el envío; los siguientes se ignoran. Una encuesta inactiva no crea envíos (P-115, #214). El trabajador también responde dentro de la plataforma (GET /me/encuestas/pendientes y GET · POST /me/encuestas/{envio_id}, canal_respuesta = plataforma), desde «Responder encuesta del curso (1 min)» al aprobar (#156) y desde el aviso de Mis certificados, mientras el envío esté pendiente. Si responde antes de que salga el correo o el WhatsApp, ya no se envía, ni el recordatorio (P-114, #213). El correo dice «Cuéntanos qué te pareció el curso {{curso}}. Responde aquí: {{enlace}}», sin cantidad de preguntas. Las plantillas de la encuesta llegan a todos los ambientes con la migración 20261222000000_plantillas_encuestas (P-146, #284).",
      "mensaje": "Índice único (encuesta_id, usuario_id, curso_id).",
      "capa": "BD",
      "http": ""
@@ -6298,7 +6300,7 @@
     },
     {
      "codigo": "RN-ENC-07",
-     "regla": "Recordatorio opcional a los 2, 3 o 5 días si no respondió; máximo 1.",
+     "regla": "Recordatorio opcional a los 2, 3 o 5 días si no respondió; máximo 1. El recordatorio lleva a «Mis certificados» de la plataforma (/certificados), donde el trabajador responde dentro de la plataforma (P-114); no se crea un segundo token (P-146, #284).",
      "mensaje": "",
      "capa": "JOB",
      "http": ""
@@ -6312,7 +6314,7 @@
     },
     {
      "codigo": "RN-ENC-09",
-     "regla": "Promedio por categoría: se normaliza cada respuesta a escala 0–1 (estrellas/5, caritas/3, NPS/10), se promedia por categoría y se muestra sobre 5. GET /encuestas/resultados agrega todas las versiones de la encuesta de la empresa: el promedio por categoría usa la categoría de cada pregunta y el NPS, todas las preguntas NPS; el filtro por periodo usa respondido_en (P-115, #214).",
+     "regla": "Promedio por categoría: se normaliza cada respuesta a escala 0–1 (estrellas/5, caritas/3, NPS/10), se promedia por categoría y se muestra sobre 5. GET /encuestas/resultados agrega todas las versiones de la encuesta de la empresa: el promedio por categoría usa la categoría de cada pregunta y el NPS, todas las preguntas NPS; el filtro por periodo usa respondido_en (P-115, #214). Sin filtro el dashboard muestra todo (desde la primera respuesta hasta hoy) y la tasa de respuesta es respuestas / envíos totales. Con periodo, las respuestas se filtran por respondido_en y la tasa es respondidos / envíos creados en el periodo (P-146, #284).",
      "mensaje": "",
      "capa": "API",
      "http": ""
@@ -6402,7 +6404,7 @@
     },
     {
      "codigo": "RN-COM-09",
-     "regla": "Administración de comunidades: el admin_empresa crea, edita y archiva comunidades, asigna miembros y nombra moderadores. Membresía: una comunidad abierta incluye a todos los usuarios activos de la empresa; las de tipo sede y curso agregan y quitan solas a los trabajadores de esa sede o con matrícula en ese curso; las cerradas de tipo tema tienen miembros asignados por el admin. El supervisor modera (comunidad.moderar) solo en el alcance de su sede (decisiones #44 y #58), y el trabajador nombrado moderador, solo en las comunidades que modera (decisión #113). Archivar: DELETE /comunidades/{id} pasa la comunidad a archivada (comunidad.estado, archivada_en) y PATCH con estado = activa la reactiva; solo el admin_empresa. Una comunidad archivada desaparece de GET /comunidades para trabajadores y supervisores (el admin la ve con el filtro estado); su contenido se conserva, queda solo de lectura para el admin y publicar, comentar, votar, marcar «Asistiré» o «Leído» o reportar en ella responde 409. Las de tipo sede y curso no sincronizan sus miembros mientras estén archivadas, y los puntos ya ganados se mantienen (decisión #112). Supervisor (P-132, #253): modera solo las comunidades de tipo sede de su sede: revisa reportes, publica anuncios y eventos y elige la mejor respuesta. En las de tema y de curso es un miembro más, salvo que el admin lo nombre moderador. Membresía (P-132, #253): solo usuarios activo o bloqueado; los pre_matriculado, invitado e inactivo no son miembros. Sede: todos los usuarios activos con esa sede_id, de cualquier rol (incluido el supervisor). Curso: quienes tienen una matrícula de ese curso que no está cerrado. abierta solo vale para el tipo tema; en sede y curso se ignora. El tipo sede exige sede_id y el tipo curso exige curso_id (curso publicado, general o propio); si no, 422. El admin_empresa no es miembro, pero ve y administra todas las comunidades de su empresa, y publica en ellas. Eliminar (P-132, #253): DELETE /publicaciones/{id} y DELETE /comentarios/{id} (TR SU AE): el autor elimina lo suyo; el admin_empresa y los moderadores, lo de su alcance. Pone estado = eliminada (en la publicación) y eliminado_en; no hay edición. Los puntos ya ganados se mantienen (el libro de puntos es solo de inserción). Otro usuario recibe 403 SIN_PERMISO.",
+     "regla": "Administración de comunidades: el admin_empresa crea, edita y archiva comunidades, asigna miembros y nombra moderadores. Membresía: una comunidad abierta incluye a todos los usuarios activos de la empresa; las de tipo sede y curso agregan y quitan solas a los trabajadores de esa sede o con matrícula en ese curso; las cerradas de tipo tema tienen miembros asignados por el admin. El supervisor modera (comunidad.moderar) solo en el alcance de su sede (decisiones #44 y #58), y el trabajador nombrado moderador, solo en las comunidades que modera (decisión #113). Archivar: DELETE /comunidades/{id} pasa la comunidad a archivada (comunidad.estado, archivada_en) y PATCH con estado = activa la reactiva; solo el admin_empresa. Una comunidad archivada desaparece de GET /comunidades para trabajadores y supervisores (el admin la ve con el filtro estado); su contenido se conserva, queda solo de lectura para el admin y publicar, comentar, votar, marcar «Asistiré» o «Leído» o reportar en ella responde 409. Las de tipo sede y curso no sincronizan sus miembros mientras estén archivadas, y los puntos ya ganados se mantienen (decisión #112). Supervisor (P-132, #253): modera solo las comunidades de tipo sede de su sede: revisa reportes, publica anuncios y eventos y elige la mejor respuesta. En las de tema y de curso es un miembro más, salvo que el admin lo nombre moderador. Membresía (P-132, #253): solo usuarios activo o bloqueado; los pre_matriculado, invitado e inactivo no son miembros. Sede: todos los usuarios activos con esa sede_id, de cualquier rol (incluido el supervisor). Curso: quienes tienen una matrícula de ese curso que no está cerrado. abierta solo vale para el tipo tema; en sede y curso se ignora. El tipo sede exige sede_id y el tipo curso exige curso_id (curso publicado, general o propio); si no, 422. El admin_empresa no es miembro, pero ve y administra todas las comunidades de su empresa, y publica en ellas. Eliminar (P-132, #253): DELETE /publicaciones/{id} y DELETE /comentarios/{id} (TR SU AE): el autor elimina lo suyo; el admin_empresa y los moderadores, lo de su alcance. Pone estado = eliminada (en la publicación) y eliminado_en; no hay edición. Los puntos ya ganados se mantienen (el libro de puntos es solo de inserción). Otro usuario recibe 403 SIN_PERMISO. Estados (P-142, #271): publicacion.estado y comentario.estado siguen la máquina de 08: publicada → oculta (3 reportes abiertos), oculta → publicada (descartar los reportes), publicada → eliminada y oculta → eliminada (DELETE). «Revisado» no cambia el estado: lo deja oculta. Cualquier otra transición, por ejemplo eliminar lo ya eliminado, responde 409 TRANSICION_INVALIDA.",
      "mensaje": "Comunidad archivada → CONFLICTO «Esta comunidad está archivada.» (decisión #112) / Tipo sede sin sede_id o tipo curso sin curso_id → 422 VALIDACION / Eliminar contenido ajeno fuera de su alcance → SIN_PERMISO (P-132, #253)",
      "capa": "API",
      "http": "403 / 409 / 422"
@@ -6532,7 +6534,7 @@
    "reglas": [
     {
      "codigo": "RN-REP-01",
-     "regla": "El reporte de avance y el informe de encuesta los ven admin_empresa (su empresa), admin_aseguradora (sus empresas) y superadmin. El trabajador no. De las encuestas, el admin_aseguradora ve promedios, NPS e informe, sin comentarios ni respuestas individuales (RN-ENC-11, decisión #58). El supervisor ve el reporte de avance de su sede (reporte.ver) y su vista imprimible, pero no exporta (P-101, #199). Los endpoints de Tablero, Calificaciones y Reportes aceptan a AA y SA con su alcance y un filtro opcional empresa_id: sin filtro consolidan todas las empresas del alcance, con la empresa en cada fila, y una empresa fuera del alcance responde 404 NO_ENCONTRADO. El Excel, el CSV y el PDF o Excel del reporte son siempre de una empresa: para AA y SA empresa_id es obligatorio. En la etapa 2 las pantallas del portal de administración son del admin_empresa y, con su sede, del supervisor; AA y SA usan la API y sus pantallas llegan con la consola de clientes (HU-S01) (P-99, #197).",
+     "regla": "El reporte de avance y el informe de encuesta los ven admin_empresa (su empresa), admin_aseguradora (sus empresas) y superadmin. El trabajador no. De las encuestas, el admin_aseguradora ve promedios, NPS e informe, sin comentarios ni respuestas individuales (RN-ENC-11, decisión #58). El supervisor ve el reporte de avance de su sede (reporte.ver) y su vista imprimible, pero no exporta (P-101, #199). Los endpoints de Tablero, Calificaciones y Reportes aceptan a AA y SA con su alcance y un filtro opcional empresa_id: sin filtro consolidan todas las empresas del alcance, con la empresa en cada fila, y una empresa fuera del alcance responde 404 NO_ENCONTRADO. El Excel, el CSV y el PDF o Excel del reporte son siempre de una empresa: para AA y SA empresa_id es obligatorio. En la etapa 2 las pantallas del portal de administración son del admin_empresa y, con su sede, del supervisor; AA y SA usan la API y sus pantallas llegan con la consola de clientes (HU-S01) (P-99, #197). El informe PDF de encuesta lleva: 1 Indicadores clave, 2 Distribución NPS, 3 Promedio por categoría de evaluación, 4 Cursos mejor y peor evaluados y 5 Comentarios destacados (solo admin de empresa y NOVIT, decisión #58). Sin tendencia ni recomendaciones (P-146, #284).",
      "mensaje": "Exportación sin empresa_id (AA y SA): «Elige la empresa.» (422 VALIDACION, P-99 #197)",
      "capa": "API",
      "http": "403 / 404 / 422"
@@ -6615,21 +6617,21 @@
     {
      "codigo": "RN-ACT-02",
      "regla": "Enlace de activación: cada empresa tiene un enlace y QR permanentes (código corto A-Z0-9-, 3–20 caracteres, sin repetir) que apuntan a su póliza vigente; con dos pólizas vigentes cuenta la de vigencia_desde más reciente. Emifast lo pide para imprimirlo en la constancia SCTR. Una renovación es continua si empieza a más tardar al día siguiente del fin de la anterior: se conservan el código, el QR, las activaciones y el sello, que pasa a la póliza nueva. Si hay un hueco entre pólizas, durante el hueco el enlace deja de activar cuentas pero sigue llevando al login, y el sello se recalcula (decisión #35).",
-     "mensaje": "Mensaje con póliza vencida: «La póliza de tu empresa no está vigente. Consulta con tu empresa.»",
+     "mensaje": "Mensaje con póliza vencida: «La póliza de tu empresa no está vigente. Consulta con tu empresa.» → 410 ENLACE_VENCIDO (P-144, #278)",
      "capa": "API",
      "http": "410"
     },
     {
      "codigo": "RN-ACT-03",
-     "regla": "Búsqueda por documento: el paso 1 tiene un selector de tipo de documento (DNI por defecto, CE o pasaporte) con las validaciones de RN-USR-01 (decisión #39). Se busca solo dentro de la planilla vigente de la empresa del enlace y entre los aprobados por solicitud de esa empresa (decisión #36). Antes de verificar se muestra únicamente el primer nombre y las iniciales («JUAN A. Q. M.»). Respuestas con tiempo constante. Máximo 10 búsquedas cada 10 minutos por IP y dispositivo. Si el documento ya está activo se indica que ingrese con documento + PIN; si fue aprobado por solicitud, la búsqueda responde aprobado_por_solicitud y se le ofrece «Reenviar enlace a mi correo» (POST /public/activacion/{codigo}/reenviar-enlace): responde siempre 202 en tiempo constante, envía un enlace nuevo de 7 días al correo verificado de la solicitud, anula el anterior y el cuarto reenvío en una hora se rechaza (decisiones #36 y #111); si no está en la planilla, se ofrece pedir acceso. desafio_id es el activacion.id del trabajador encontrado (o del aprobado por solicitud); con no_en_planilla la búsqueda no lo devuelve (P-124, #224).",
+     "regla": "Búsqueda por documento: el paso 1 tiene un selector de tipo de documento (DNI por defecto, CE o pasaporte) con las validaciones de RN-USR-01 (decisión #39). Se busca solo dentro de la planilla vigente de la empresa del enlace y entre los aprobados por solicitud de esa empresa (decisión #36). Antes de verificar se muestra únicamente el primer nombre y las iniciales («JUAN A. Q. M.»). Respuestas con tiempo constante. Máximo 10 búsquedas cada 10 minutos por IP y dispositivo. El dispositivo se reconoce por una cookie (novit_activacion_equipo) que deja el GET del enlace; sin ella, por la huella del navegador (user-agent). En Vercel la cuenta es por instancia y pasa a Redis con AWS (#98), igual que la verificación de certificados (RN-CER-03) (P-144, #278). Si el documento ya está activo se indica que ingrese con documento + PIN; si fue aprobado por solicitud, la búsqueda responde aprobado_por_solicitud y se le ofrece «Reenviar enlace a mi correo» (POST /public/activacion/{codigo}/reenviar-enlace): responde siempre 202 en tiempo constante, envía un enlace nuevo de 7 días al correo verificado de la solicitud, anula el anterior y el cuarto reenvío en una hora se rechaza (decisiones #36 y #111); si no está en la planilla, se ofrece pedir acceso. desafio_id es el activacion.id del trabajador encontrado (o del aprobado por solicitud); con no_en_planilla la búsqueda no lo devuelve (P-124, #224).",
      "mensaje": "Exceso → «Demasiados intentos. Espera unos minutos.» Reenvío de enlace: «Si tus datos son correctos, te enviamos el enlace a tu correo. Revisa también Spam.»; el cuarto en una hora → LIMITE «Ya pediste 3 enlaces. Espera una hora.» (decisión #111)",
      "capa": "API",
      "http": "429"
     },
     {
      "codigo": "RN-ACT-04",
-     "regla": "Verificación de identidad: el trabajador escribe su segundo apellido (si no tiene, su primer apellido). Se compara sin tildes, mayúsculas ni espacios dobles. 3 errores bloquean la activación de ese DNI 30 minutos y avisan al admin de la empresa. «No soy yo» detiene el proceso y genera la misma alerta.",
-     "mensaje": "Mensaje: «El apellido no coincide. Te quedan N intentos.»",
+     "regla": "Verificación de identidad: el trabajador escribe su segundo apellido (si no tiene, su primer apellido). Se compara sin tildes, mayúsculas ni espacios dobles. 3 errores bloquean la activación de ese DNI 30 minutos y avisan al admin de la empresa. «No soy yo» detiene el proceso y genera la misma alerta. Sesión de la activación (P-144, #278): al validar el segundo apellido (o al abrir el enlace del aprobado), la API deja una cookie httpOnly firmada que vence en 30 minutos y solo viaja a /v1/public/activacion. Los pasos de correo, código y PIN la exigen; sin ella responden 409 TRANSICION_INVALIDA. Si la persona cambia de celular, vuelve a escribir su apellido, con los mismos 3 intentos, y sigue donde quedó. El cuerpo de los endpoints no cambia.",
+     "mensaje": "Mensaje: «El apellido no coincide. Te quedan N intentos.» / Bloqueo: «Bloqueamos la activación de este documento por 30 minutos y avisamos a tu empresa.» → 423 ACTIVACION_BLOQUEADA; la pantalla agrega el texto del prototipo con el correo de ayuda (P-144, #278)",
      "capa": "API",
      "http": "401 / 423"
     },
@@ -6642,14 +6644,14 @@
     },
     {
      "codigo": "RN-ACT-06",
-     "regla": "Código de verificación: 6 dígitos enviado por correo (proveedor de correo, ver «Modelo de datos» §1), desde no-responder@ del dominio del portal, con SPF, DKIM y DMARC configurados para no caer en spam. No se usa WhatsApp ni SMS en la activación por costo. Vence a los 10 minutos; solo vale el último; 3 intentos por código; máximo 3 reenvíos por hora por DNI. La pantalla recuerda revisar Spam o Correo no deseado. Las mismas reglas valen para el código de «Olvidé mi PIN» (P-123, #222) y para el que verifica el correo de la solicitud de acceso (P-124, #224).",
+     "regla": "Código de verificación: 6 dígitos enviado por correo (proveedor de correo, ver «Modelo de datos» §1), desde no-responder@ del dominio del portal, con SPF, DKIM y DMARC configurados para no caer en spam. No se usa WhatsApp ni SMS en la activación por costo. Vence a los 10 minutos; solo vale el último; 3 intentos por código; máximo 3 reenvíos por hora por DNI. La pantalla recuerda revisar Spam o Correo no deseado. Las mismas reglas valen para el código de «Olvidé mi PIN» (P-123, #222) y para el que verifica el correo de la solicitud de acceso (P-124, #224). El primer código no es un reenvío: en la activación y en la solicitud de acceso salen hasta 4 códigos por hora (1 + 3 reenvíos) y el 4.º reenvío responde 429. En «Olvidé mi PIN» cada pedido es un código, y el cuarto pedido en la hora responde 429. El texto es «Ya pediste 3 códigos. Espera una hora.» (P-144, #278).",
      "mensaje": "Mensaje: «Código incorrecto. Revisa tu correo (también Spam).» / «Ya pediste 3 códigos. Espera una hora.»",
      "capa": "API",
      "http": "401 / 429"
     },
     {
      "codigo": "RN-ACT-07",
-     "regla": "PIN: 6 dígitos; no todos iguales; no secuencias (123456, 654321); no puede contener 4 dígitos seguidos del DNI; se guarda con argon2id. Login con DNI + PIN; 5 fallos bloquean 15 minutos (RN-SEG-03). «Olvidé mi PIN» envía un código al correo verificado y permite crear uno nuevo. «Olvidé mi PIN» (P-123, #222): POST /auth/pin/recuperar con tipo y número de documento responde siempre 202, en tiempo constante, exista o no la cuenta; el código de 6 dígitos sale solo por correo, con las reglas de RN-ACT-06. POST /auth/pin/restablecer valida el PIN nuevo con esta regla, desbloquea la cuenta si estaba bloqueada por RN-SEG-03 y cierra las demás sesiones (como RN-SEG-14). Nunca por WhatsApp. Cambiar el PIN desde el perfil (P-135, #256): POST /me/pin (TR) con el PIN actual y el nuevo. Valida esta regla y cierra las demás sesiones, como POST /me/password. Un PIN actual errado responde 422 en pin_actual, sin sumar intentos de RN-SEG-03. «Cambiar contraseña» aparece solo en las cuentas con contraseña, y «Cambiar PIN», solo en las cuentas con PIN.",
+     "regla": "PIN: 6 dígitos; no todos iguales; no secuencias (123456, 654321); no puede contener 4 dígitos seguidos del DNI; se guarda con argon2id. Login con DNI + PIN; 5 fallos bloquean 15 minutos (RN-SEG-03). «Olvidé mi PIN» envía un código al correo verificado y permite crear uno nuevo. «Olvidé mi PIN» (P-123, #222): POST /auth/pin/recuperar con tipo y número de documento responde siempre 202, en tiempo constante, exista o no la cuenta; el código de 6 dígitos sale solo por correo, con las reglas de RN-ACT-06. POST /auth/pin/restablecer valida el PIN nuevo con esta regla, desbloquea la cuenta si estaba bloqueada por RN-SEG-03 y cierra las demás sesiones (como RN-SEG-14). Nunca por WhatsApp. Cambiar el PIN desde el perfil (P-135, #256): POST /me/pin (TR) con el PIN actual y el nuevo. Valida esta regla y cierra las demás sesiones, como POST /me/password. Un PIN actual errado responde 422 en pin_actual, sin sumar intentos de RN-SEG-03. «Cambiar contraseña» aparece solo en las cuentas con contraseña, y «Cambiar PIN», solo en las cuentas con PIN. El código de «Olvidé mi PIN» se guarda en los campos otp_* de la fila activacion ya completada de la cuenta, con las mismas reglas de RN-ACT-06. Una cuenta con PIN sin fila de activación no recupera el PIN por esta vía: pide ayuda a su supervisor (P-144, #278).",
      "mensaje": "Mensaje: «Ese PIN es muy fácil de adivinar. Elige otro.» / «Si tus datos son correctos, te enviamos un código a tu correo. Revisa también Spam.» (202) / «Ya pediste 3 códigos. Espera una hora.» (429 LIMITE) (P-123, #222)",
      "capa": "API",
      "http": "422 / 429"
@@ -6712,7 +6714,7 @@
     },
     {
      "codigo": "RN-ACT-16",
-     "regla": "Kit de arranque: al emitirse la póliza el admin de la empresa recibe por correo el mensaje para compartir con su equipo (puede reenviarlo desde su propio WhatsApp sin costo para la plataforma) con el enlace corto, el afiche A4 con QR y un enlace a su panel. Es el único contacto que se necesita para arrancar. Ninguna notificación automática de la activación sale por WhatsApp. Con Emifast el Kit se envía por correo al admin de la empresa al crear la primera póliza de la empresa (se crea el enlace) y al renovar después de un hueco (el enlace vuelve a activar cuentas); en una renovación continua no se reenvía, porque el enlace y el QR no cambian (decisión #35). Si la empresa aún no tiene admin, se envía cuando el admin acepte su invitación (P-122, #221).",
+     "regla": "Kit de arranque: al emitirse la póliza el admin de la empresa recibe por correo el mensaje para compartir con su equipo (puede reenviarlo desde su propio WhatsApp sin costo para la plataforma) con el enlace corto, el afiche A4 con QR y un enlace a su panel. Es el único contacto que se necesita para arrancar. Ninguna notificación automática de la activación sale por WhatsApp. Con Emifast el Kit se envía por correo al admin de la empresa al crear la primera póliza de la empresa (se crea el enlace) y al renovar después de un hueco (el enlace vuelve a activar cuentas); en una renovación continua no se reenvía, porque el enlace y el QR no cambian (decisión #35). Si la empresa aún no tiene admin, se envía cuando el admin acepte su invitación (P-122, #221). El Kit sale también al admin que llega en un PUT posterior a una empresa que ya tenía enlace; el Kit al aceptar la invitación queda para HU-A14 (P-145, #281).",
      "mensaje": "",
      "capa": "JOB",
      "http": ""
@@ -6746,7 +6748,7 @@
     },
     {
      "codigo": "RN-INT-04",
-     "regla": "Desactivar una integración detiene sus envíos y sincronizaciones; los mensajes en cola quedan cancelados. Sus envíos en_cola pasan a cancelado y no se reintentan ni se reactivan al volver a activarla (P-104, #202). El correo desactivado detiene los avisos (recordatorios, certificados, reportes); los códigos 2FA, la recuperación de clave y las invitaciones siguen saliendo, para no dejar a nadie fuera (P-130, #239).",
+     "regla": "Desactivar una integración detiene sus envíos y sincronizaciones; los mensajes en cola quedan cancelados. Sus envíos en_cola pasan a cancelado y no se reintentan ni se reactivan al volver a activarla (P-104, #202). El correo desactivado detiene los avisos (recordatorios, certificados, reportes); los códigos 2FA, la recuperación de clave y las invitaciones siguen saliendo, para no dejar a nadie fuera (P-130, #239). Si Emifast envía con su flujo de entrada desactivado en la consola, la API responde 409 CONFLICTO «Este flujo de Emifast está desactivado en NOVIT Learning.», sin guardar nada (P-145, #281).",
      "mensaje": "",
      "capa": "API",
      "http": ""
@@ -6774,21 +6776,21 @@
     },
     {
      "codigo": "RN-INT-10",
-     "regla": "Emifast → Learning: empresas con póliza SCTR vigente de la aseguradora; crea o actualiza la empresa (clave: RUC). Empresa nueva: se crea con su admin inicial invitado (RN-ORG-08); si el admin no trae correo o su correo da CORREO_LIMITE, la empresa se crea igual, sin admin, la respuesta lo dice ({\"empresa_id\", \"creada\": true, \"admin\": {\"codigo\": \"CORREO_LIMITE\", \"mensaje\": \"…\"}}) y se avisa por correo al admin_aseguradora y a NOVIT (como RN-USR-09). Empresa existente: se actualizan razón social, rubro, sedes nuevas y póliza; admin se ignora si la empresa ya tiene un admin_empresa activo o invitado, y si no tiene ninguno se crea como en una empresa nueva. Emifast nunca cambia ni quita un admin ni reactiva una empresa suspendida o dada de baja (RN-ORG-03) (P-122, #221).",
+     "regla": "Emifast → Learning: empresas con póliza SCTR vigente de la aseguradora; crea o actualiza la empresa (clave: RUC). Empresa nueva: se crea con su admin inicial invitado (RN-ORG-08); si el admin no trae correo o su correo da CORREO_LIMITE, la empresa se crea igual, sin admin, la respuesta lo dice ({\"empresa_id\", \"creada\": true, \"admin\": {\"codigo\": \"CORREO_LIMITE\", \"mensaje\": \"…\"}}) y se avisa por correo al admin_aseguradora y a NOVIT (como RN-USR-09). Empresa existente: se actualizan razón social, rubro, sedes nuevas y póliza; admin se ignora si la empresa ya tiene un admin_empresa activo o invitado, y si no tiene ninguno se crea como en una empresa nueva. Emifast nunca cambia ni quita un admin ni reactiva una empresa suspendida o dada de baja (RN-ORG-03) (P-122, #221). Admin sin documento válido, sin nombres o sin correo (P-145, #281): la empresa se crea sin admin, como sin correo; la respuesta trae admin: { codigo, mensaje }, con DOCUMENTO_INVALIDO, NOMBRES_INVALIDOS o CORREO_REQUERIDO, y se avisa por correo al admin de la aseguradora y a NOVIT (plantilla empresa_sin_admin).",
      "mensaje": "",
      "capa": "API+JOB",
      "http": ""
     },
     {
      "codigo": "RN-INT-11",
-     "regla": "Emifast → Learning: trabajadores declarados en planilla SCTR; crea o actualiza el usuario (clave: empresa + documento, decisión #39) y lo matricula en la ruta de su puesto. Llegan solo con documento y nombres: quedan pre-matriculados (RN-ACT-01). Cada lote corresponde a una póliza (poliza_numero obligatorio en la cabecera) y solo agrega o actualiza: un trabajador que deja de venir no se da de baja (decisión #34). Siempre entran con rol trabajador (decisión #38).",
+     "regla": "Emifast → Learning: trabajadores declarados en planilla SCTR; crea o actualiza el usuario (clave: empresa + documento, decisión #39) y lo matricula en la ruta de su puesto. Llegan solo con documento y nombres: quedan pre-matriculados (RN-ACT-01). Cada lote corresponde a una póliza (poliza_numero obligatorio en la cabecera) y solo agrega o actualiza: un trabajador que deja de venir no se da de baja (decisión #34). Siempre entran con rol trabajador (decisión #38). Códigos de error por fila (P-145, #281): CORREO_INVALIDO, CORREO_LIMITE, CORREO_DUPLICADO, CELULAR_INVALIDO, TRABAJADOR_DE_BAJA, DOCUMENTO_REPETIDO, TRABAJADOR_NO_EXISTE, NOMBRES_INVALIDOS, APELLIDO_INVALIDO y FILA_INVALIDA, además de DOCUMENTO_INVALIDO, APELLIDO_REQUERIDO y CURSO_NO_EXISTE. Con correo o celular inválido el trabajador se crea igual: queda pre-matriculado o sin celular, y la fila lleva el error. Un trabajador dado de baja que vuelve en la planilla no se reactiva: la fila sale con TRABAJADOR_DE_BAJA «El trabajador está dado de baja. Lo reactiva el admin de la empresa.».",
      "mensaje": "Póliza inexistente → POLIZA_NO_EXISTE (decisión #34).",
      "capa": "API+JOB",
      "http": "404"
     },
     {
      "codigo": "RN-INT-12",
-     "regla": "Emifast → Learning: bajas de planilla desactivan al usuario (RN-USR-06). Las bajas son siempre explícitas, por su endpoint (decisión #34). Si la baja deja a la empresa sin admin_empresa activo, se aplica igual y se avisa por correo al admin_aseguradora y a NOVIT (RN-USR-09, decisión #109).",
+     "regla": "Emifast → Learning: bajas de planilla desactivan al usuario (RN-USR-06). Las bajas son siempre explícitas, por su endpoint (decisión #34). Si la baja deja a la empresa sin admin_empresa activo, se aplica igual y se avisa por correo al admin_aseguradora y a NOVIT (RN-USR-09, decisión #109). Las bajas son síncronas (hasta 1,000) y responden 200 con el mismo resultado de lote que GET /emifast/lotes/{id} (P-145, #281).",
      "mensaje": "",
      "capa": "JOB",
      "http": ""
@@ -6802,14 +6804,14 @@
     },
     {
      "codigo": "RN-INT-14",
-     "regla": "Se construye solo la API de entrada (Emifast envía). La tarea cada 6 horas y «Sincronizar ahora» (máx. 1 cada 10 min) reprocesan los registros de sincronizacion_error y reenvían a Emifast los retornos pendientes (RN-INT-13). El webhook de Emifast y la cotización de inclusiones (RN-ACT-11) quedan detrás de una interfaz hasta que NOVIT entregue la documentación, el contacto técnico y un ambiente de pruebas de Emifast (decisión #33).",
+     "regla": "Se construye solo la API de entrada (Emifast envía). La tarea cada 6 horas y «Sincronizar ahora» (máx. 1 cada 10 min) reprocesan los registros de sincronizacion_error y reenvían a Emifast los retornos pendientes (RN-INT-13). El webhook de Emifast y la cotización de inclusiones (RN-ACT-11) quedan detrás de una interfaz hasta que NOVIT entregue la documentación, el contacto técnico y un ambiente de pruebas de Emifast (decisión #33). Programaciones (P-145, #281): en Vercel la tarea de cada 6 horas y el retorno de las 23:59 quedan registrados como colas (emifast-sincronizacion, perfil r300), pero sin programación hasta que se agregue en vercel.json. Mientras tanto corren a mano con pnpm --filter @novit/api tarea:emifast (--sincronizar o --retorno) o con «Sincronizar ahora». En local, la cola en memoria las programa sola (00:00, 06:00, 12:00 y 18:00, y 23:59 de Lima).",
      "mensaje": "",
      "capa": "JOB",
      "http": "429"
     },
     {
      "codigo": "RN-INT-15",
-     "regla": "Registros inválidos (p. ej. DNI con letras) no detienen la sincronización: se guardan en sincronizacion_error y la integración pasa a «requiere_revision». Un registro de sincronizacion_error no se edita: reprocesar vuelve a aplicar esa fila desde el cuerpo original del lote (lote_emifast.payload_key); si vuelve a fallar sigue sin resolver y si pasa queda resuelto = true. Un DNI inválido solo se corrige con un nuevo envío de Emifast, que cierra el error anterior de ese documento (P-121, #220).",
+     "regla": "Registros inválidos (p. ej. DNI con letras) no detienen la sincronización: se guardan en sincronizacion_error y la integración pasa a «requiere_revision». Un registro de sincronizacion_error no se edita: reprocesar vuelve a aplicar esa fila desde el cuerpo original del lote (lote_emifast.payload_key); si vuelve a fallar sigue sin resolver y si pasa queda resuelto = true. Un DNI inválido solo se corrige con un nuevo envío de Emifast, que cierra el error anterior de ese documento (P-121, #220). Un lote que procesa bien la fila del mismo documento, o la del mismo nombre si el documento era inválido, cierra el error anterior (P-145, #281).",
      "mensaje": "",
      "capa": "JOB",
      "http": ""
@@ -6817,7 +6819,7 @@
     {
      "codigo": "RN-INT-17",
      "regla": "La API de entrada para Emifast usa OAuth 2.0 client_credentials (token de 1 hora), firma HMAC-SHA256 del cuerpo en X-Firma e Idempotency-Key por lote: reenviar el mismo lote no duplica nada.",
-     "mensaje": "Firma inválida → 401; lote repetido → misma respuesta del primero.",
+     "mensaje": "Firma inválida → 401 NO_AUTENTICADO «La firma X-Firma no corresponde al cuerpo enviado.» y no se guarda nada, ni lote ni payload: «lote rechazado» se lee como «el envío se rechaza» (P-145, #281); lote repetido → misma respuesta del primero.",
      "capa": "API",
      "http": "401"
     },
@@ -6859,7 +6861,7 @@
     {
      "metodo": "POST",
      "ruta": "/auth/login",
-     "descripcion": "Login con correo o documento (DNI, CE o pasaporte, decisión #39) + contraseña o PIN. Responde tokens o {requiere_2fa:true, canal, desafio_id}. Si el documento o el correo y la clave coinciden en más de una empresa, pide elegir la empresa después de validar la clave (decisiones #4 y #116). El selector responde 200 {requiere_empresa:true, empresas:[{id, nombre}]} sin tokens y la web repite el login con empresa_id; con una sola aseguradora, el documento se busca en todas sus empresas (decisión #130). En el primer ingreso entrega los tokens con debe_cambiar_password:true (decisión #130). Empresa suspendida o dada de baja: RN-ORG-03 (decisión #146).",
+     "descripcion": "Login con correo o documento (DNI, CE o pasaporte, decisión #39) + contraseña o PIN. Responde tokens o {requiere_2fa:true, canal, desafio_id}. Si el documento o el correo y la clave coinciden en más de una empresa, pide elegir la empresa después de validar la clave (decisiones #4 y #116). El selector responde 200 {requiere_empresa:true, empresas:[{id, nombre}]} sin tokens y la web repite el login con empresa_id; con una sola aseguradora, el documento se busca en todas sus empresas (decisión #130). En el primer ingreso entrega los tokens con debe_cambiar_password:true (decisión #130). Empresa suspendida o dada de baja: RN-ORG-03 (decisión #146). Acepta de 9 a 12 dígitos como CE o pasaporte; con 7 dígitos o menos sigue siendo un DNI mal escrito (CP-SEG-02) (P-144, #278).",
      "roles": "PUB",
      "reglas": "RN-SEG-01..03, RN-ORG-03"
     },
@@ -6943,9 +6945,16 @@
     {
      "metodo": "PATCH",
      "ruta": "/me",
-     "descripcion": "Edita los datos del propio perfil (decisión #8). Cambiar el correo limpia usuario.correo_invalido_en (RN-NOT-03, P-104 #202). Campos (P-135, #256): «Perfil › Mis datos» muestra nombres, apellidos, documento, empresa, sede, área y puesto sin editar: los cambia el admin. PATCH /me edita solo el correo y el celular; otro campo responde 422 y no cambia nada (CP-USR-18). Correo: se confirma con un código de 6 dígitos que se envía al correo nuevo (vence en 10 minutos, 3 intentos, como RN-ACT-06); aplica RN-USR-03 (único por empresa, 409 CONFLICTO) y RN-ACT-05 (409 CORREO_LIMITE); al confirmarlo se limpia correo_invalido_en y se avisa al correo anterior. Celular: formato de RN-USR-04; si cambia, acepta_whatsapp vuelve a false y la persona debe aceptarlo de nuevo, porque el consentimiento era para el número anterior. Cada cambio queda auditado. Foto, perfil público y LinkedIn quedan fuera de alcance; el selector de idioma sigue oculto (decisión #47).",
+     "descripcion": "Edita los datos del propio perfil (decisión #8). Cambiar el correo limpia usuario.correo_invalido_en (RN-NOT-03, P-104 #202). Campos (P-135, #256): «Perfil › Mis datos» muestra nombres, apellidos, documento, empresa, sede, área y puesto sin editar: los cambia el admin. PATCH /me edita solo el correo y el celular; otro campo responde 422 y no cambia nada (CP-USR-18). Correo: se confirma con un código de 6 dígitos que se envía al correo nuevo (vence en 10 minutos, 3 intentos, como RN-ACT-06). PATCH /me con email no cambia el correo: guarda el pedido, envía el código al correo nuevo y responde 202; el cambio lo aplica POST /me/correo/confirmar (P-142, #271); aplica RN-USR-03 (único por empresa, 409 CONFLICTO) y RN-ACT-05 (409 CORREO_LIMITE); al confirmarlo se limpia correo_invalido_en y se avisa al correo anterior. Celular: formato de RN-USR-04; si cambia, acepta_whatsapp vuelve a false y la persona debe aceptarlo de nuevo, porque el consentimiento era para el número anterior. Cada cambio queda auditado. Foto, perfil público y LinkedIn quedan fuera de alcance; el selector de idioma sigue oculto (decisión #47).",
      "roles": "TR SU AE AA SA",
      "reglas": "RN-USR-03, RN-USR-04, RN-ACT-05, RN-ACT-06, RN-NOT-03, RN-NOT-05"
+    },
+    {
+     "metodo": "POST",
+     "ruta": "/me/correo/confirmar",
+     "descripcion": "Confirma el correo nuevo que se pidió con PATCH /me: recibe codigo y aplica el cambio con las reglas de P-135 (RN-USR-03, RN-ACT-05, RN-ACT-06). Un código errado responde 422 en codigo y al tercer error hay que pedir otro (P-142, #271).",
+     "roles": "TR SU AE AA SA",
+     "reglas": "RN-USR-03, RN-ACT-05, RN-ACT-06"
     },
     {
      "metodo": "POST",
@@ -7215,21 +7224,21 @@
     {
      "metodo": "GET · POST · PATCH",
      "ruta": "/rutas",
-     "descripcion": "CRUD de rutas. Estados borrador → activa → archivada → activa (08); no se borra una ruta: se archiva. El prerrequisito de un curso debe ser otro curso anterior (orden menor) de la misma ruta, uno como máximo: si no, 422 «El prerrequisito debe ser un curso anterior de la ruta.». Agregar un curso a una ruta activa matricula en él, en cola, a quienes la tienen asignada; quitarlo o cambiar el orden no cierra matrículas (P-109 #208, P-111 #210).",
+     "descripcion": "CRUD de rutas. Estados borrador → activa → archivada → activa (08); no se borra una ruta: se archiva. El prerrequisito de un curso debe ser otro curso anterior (orden menor) de la misma ruta, uno como máximo: si no, 422 «El prerrequisito debe ser un curso anterior de la ruta.». Agregar un curso a una ruta activa matricula en él, en cola, a quienes la tienen asignada; quitarlo o cambiar el orden no cierra matrículas (P-109 #208, P-111 #210). Cursos (422 VALIDACION, campo cursos), al crear y al editar, en cualquier estado: sin cursos «Agrega al menos un curso a la ruta.»; más de 30 «Una ruta tiene como máximo 30 cursos.»; curso repetido «Un curso no puede repetirse en la ruta.»; curso que no está publicado «Elige cursos publicados.». Un curso de otra empresa o eliminado responde 404 NO_ENCONTRADO (RN-SEG-08) (P-143, #276).",
      "roles": "AE SA",
      "reglas": "RN-RUT-01, RN-RUT-02, RN-RUT-04"
     },
     {
      "metodo": "POST",
      "ruta": "/rutas/{id}/asignaciones",
-     "descripcion": "Asigna a puesto, área, sede o usuario; matricula en cola. Solo una ruta activa: en borrador o archivada responde 409 CONFLICTO «Activa la ruta antes de asignarla.». Matricula a los trabajadores no inactivos que coinciden, también a los que lleguen después; con plazo_dias fija matricula.fecha_limite (P-110 #209, P-111 #210).",
+     "descripcion": "Asigna a puesto, área, sede o usuario; matricula en cola. Solo una ruta activa: en borrador o archivada responde 409 CONFLICTO «Activa la ruta antes de asignarla.». Matricula a los trabajadores no inactivos que coinciden, también a los que lleguen después; con plazo_dias fija matricula.fecha_limite (P-110 #209, P-111 #210). Responde 201 con la asignación y proceso: \"en_cola\"; el job guarda el resultado de cada corrida en registro_auditoria (acción ruta.asignacion_matricular, entidad ruta_asignacion). La misma ruta asignada otra vez al mismo destino responde 409 CONFLICTO «La ruta ya está asignada a ese destino.»; para cambiar el plazo se quita la asignación y se crea otra. El día de creación se cuenta en hora de Lima (P-143, #276).",
      "roles": "AE SA",
      "reglas": "RN-RUT-02, RN-RUT-03"
     },
     {
      "metodo": "GET",
      "ruta": "/rutas/{id}/asignaciones",
-     "descripcion": "Asignaciones de la ruta con tipo, objetivo, plazo y cuántas matrículas creó (P-111, #210).",
+     "descripcion": "Asignaciones de la ruta con tipo, objetivo, plazo y cuántas matrículas creó (P-111, #210). Por asignación devuelve proceso (en_cola o procesada), matriculas_creadas (suma de todas sus corridas, también las de quienes llegaron después) y las omitidas de la primera corrida (cantidad y hasta 100 con nombre, curso y motivo). La pantalla lo muestra al terminar la cola (P-143, #276).",
      "roles": "AE SA",
      "reglas": "RN-RUT-02"
     },
@@ -7548,7 +7557,7 @@
     {
      "metodo": "GET · PUT",
      "ruta": "/encuestas/actual",
-     "descripcion": "Configuración: preguntas, disparadores, canales, recordatorio. Si la encuesta ya tiene respuestas, PUT crea una encuesta nueva activa y deja la anterior inactiva, con sus preguntas y respuestas; sin respuestas se edita en el lugar. Toda empresa empieza con una encuesta inicial inactiva (P-115, #214).",
+     "descripcion": "Configuración: preguntas, disparadores, canales, recordatorio. Si la encuesta ya tiene respuestas, PUT crea una encuesta nueva activa y deja la anterior inactiva, con sus preguntas y respuestas; sin respuestas se edita en el lugar. Toda empresa empieza con una encuesta inicial inactiva (P-115, #214). Se crea la primera vez que se usa Encuestas en la empresa (al abrirla o al guardar), con las 5 categorías semilla y una pregunta por categoría, inactiva (P-146, #284).",
      "roles": "AE SA",
      "reglas": "RN-ENC-01, RN-ENC-03, RN-ENC-04"
     },
@@ -7562,7 +7571,7 @@
     {
      "metodo": "GET",
      "ruta": "/encuestas/resultados",
-     "descripcion": "NPS, satisfacción, tasa de respuesta, promedio por categoría, cursos y comentarios. El admin_aseguradora no ve comentarios ni respuestas individuales (decisión #58). Agrega todas las versiones de la encuesta de la empresa; el filtro por periodo usa respondido_en (P-115, #214). «Enviar por WhatsApp» abre wa.me con indicadores agregados, sin enlace público (P-116, #215).",
+     "descripcion": "NPS, satisfacción, tasa de respuesta, promedio por categoría, cursos y comentarios. El admin_aseguradora no ve comentarios ni respuestas individuales (decisión #58). Agrega todas las versiones de la encuesta de la empresa; el filtro por periodo usa respondido_en (P-115, #214). Sin desde ni hasta muestra todo (desde la primera respuesta hasta hoy) y la tasa es respuestas / envíos totales; con periodo, la tasa es respondidos / envíos creados en el periodo (P-146, #284). «Enviar por WhatsApp» abre wa.me con indicadores agregados, sin enlace público (P-116, #215).",
      "roles": "AE AA SA",
      "reglas": "RN-ENC-09..11, RN-REP-01"
     },
@@ -7597,7 +7606,7 @@
     {
      "metodo": "POST",
      "ruta": "/encuestas/informe",
-     "descripcion": "Genera el informe PDF.",
+     "descripcion": "Genera el informe PDF. Lleva: 1 Indicadores clave, 2 Distribución NPS, 3 Promedio por categoría de evaluación, 4 Cursos mejor y peor evaluados y 5 Comentarios destacados (solo admin de empresa y NOVIT, decisión #58). Sin tendencia ni recomendaciones (P-146, #284).",
      "roles": "AE AA SA",
      "reglas": "RN-REP-01"
     }
@@ -7658,7 +7667,7 @@
     {
      "metodo": "DELETE",
      "ruta": "/publicaciones/{id}",
-     "descripcion": "Elimina una publicación: el autor elimina lo suyo; el admin_empresa y los moderadores, lo de su alcance. Pone estado = eliminada y eliminado_en; no hay edición. Los puntos ya ganados se mantienen. Otro usuario recibe 403 SIN_PERMISO (P-132, #253).",
+     "descripcion": "Elimina una publicación: el autor elimina lo suyo; el admin_empresa y los moderadores, lo de su alcance. Pone estado = eliminada y eliminado_en; no hay edición. Los puntos ya ganados se mantienen. Otro usuario recibe 403 SIN_PERMISO (P-132, #253). Sigue la máquina de publicacion.estado (08): eliminar lo ya eliminado responde 409 TRANSICION_INVALIDA (P-142, #271).",
      "roles": "TR SU AE",
      "reglas": "RN-COM-09, RN-LOG-03"
     },
@@ -7672,7 +7681,7 @@
     {
      "metodo": "DELETE",
      "ruta": "/comentarios/{id}",
-     "descripcion": "Elimina un comentario, con las mismas reglas de DELETE /publicaciones/{id}: pone eliminado_en; los puntos ya ganados se mantienen. Otro usuario recibe 403 SIN_PERMISO (P-132, #253).",
+     "descripcion": "Elimina un comentario, con las mismas reglas de DELETE /publicaciones/{id}: pone eliminado_en; los puntos ya ganados se mantienen. Otro usuario recibe 403 SIN_PERMISO (P-132, #253). comentario.estado sigue la máquina de publicacion.estado (08): eliminar lo ya eliminado responde 409 TRANSICION_INVALIDA (P-142, #271).",
      "roles": "TR SU AE",
      "reglas": "RN-COM-09, RN-LOG-03"
     },
@@ -7799,7 +7808,7 @@
     {
      "metodo": "GET",
      "ruta": "/public/activacion/{codigo}",
-     "descripcion": "Datos del enlace: empresa, póliza vigente y marca del portal. Sin token. El enlace es permanente por empresa (decisión #35).",
+     "descripcion": "Datos del enlace: empresa, póliza vigente y marca del portal. Sin token. El enlace es permanente por empresa (decisión #35). Deja la cookie del dispositivo (novit_activacion_equipo) que usa el límite de búsquedas de RN-ACT-03. (P-144, #278).",
      "roles": "PUB",
      "reglas": "RN-ACT-02"
     },
@@ -7820,14 +7829,14 @@
     {
      "metodo": "GET",
      "ruta": "/public/activacion/enlace/{token}",
-     "descripcion": "Valida el enlace de aprobación y devuelve {desafio_id, nombre_enmascarado} para seguir en el paso del PIN (POST /public/activacion/{desafio_id}/pin). Vencido, usado o anulado responde 410 ENLACE_VENCIDO (decisión #111).",
+     "descripcion": "Valida el enlace de aprobación y devuelve {desafio_id, nombre_enmascarado} para seguir en el paso del PIN (POST /public/activacion/{desafio_id}/pin). Vencido, usado o anulado responde 410 ENLACE_VENCIDO (decisión #111). Deja la cookie de la sesión de activación, como /identidad (P-144, #278).",
      "roles": "PUB",
      "reglas": "RN-ACT-10, RN-SEG-13"
     },
     {
      "metodo": "POST",
      "ruta": "/public/activacion/{desafio_id}/identidad",
-     "descripcion": "{segundo_apellido}. Valida y avanza al paso celular.",
+     "descripcion": "{segundo_apellido}. Valida y avanza al paso celular. Con el apellido correcto deja una cookie httpOnly firmada que vence en 30 minutos y solo viaja a /v1/public/activacion. Al tercer error: 423 ACTIVACION_BLOQUEADA «Bloqueamos la activación de este documento por 30 minutos y avisamos a tu empresa.» (P-144, #278).",
      "roles": "PUB",
      "reglas": "RN-ACT-04"
     },
@@ -7841,28 +7850,28 @@
     {
      "metodo": "POST",
      "ruta": "/public/activacion/{desafio_id}/correo",
-     "descripcion": "{correo}. Envía el código de 6 dígitos por correo.",
+     "descripcion": "{correo}. Envía el código de 6 dígitos por correo. Exige la cookie de la sesión de activación; sin ella responde 409 TRANSICION_INVALIDA. El primer código no es un reenvío: el 4.º reenvío en la hora responde 429 (P-144, #278).",
      "roles": "PUB",
      "reglas": "RN-ACT-05, RN-ACT-06"
     },
     {
      "metodo": "POST",
      "ruta": "/public/activacion/{desafio_id}/codigo",
-     "descripcion": "{codigo}. Valida el código de 6 dígitos.",
+     "descripcion": "{codigo}. Valida el código de 6 dígitos. Exige la cookie de la sesión de activación; sin ella responde 409 TRANSICION_INVALIDA (P-144, #278).",
      "roles": "PUB",
      "reglas": "RN-ACT-06"
     },
     {
      "metodo": "POST",
      "ruta": "/public/activacion/{desafio_id}/pin",
-     "descripcion": "{pin, acepta_privacidad}. Activa la cuenta y devuelve tokens. acepta_privacidad = false responde 422 «Debes aceptar la política de privacidad para continuar.». Guarda privacidad_aceptada_en, privacidad_version y el canal de origen, y devuelve el primer curso (P-123, #222).",
+     "descripcion": "{pin, acepta_privacidad}. Activa la cuenta y devuelve tokens. acepta_privacidad = false responde 422 «Debes aceptar la política de privacidad para continuar.». Guarda privacidad_aceptada_en, privacidad_version y el canal de origen, y devuelve el primer curso (P-123, #222). Exige la cookie de la sesión de activación; sin ella responde 409 TRANSICION_INVALIDA (P-144, #278).",
      "roles": "PUB",
      "reglas": "RN-ACT-07, RN-ACT-08"
     },
     {
      "metodo": "POST",
      "ruta": "/auth/pin/recuperar · /auth/pin/restablecer",
-     "descripcion": "Olvidé mi PIN (P-123, #222). recuperar: {tipo_documento, nro_documento}; responde siempre 202 en tiempo constante «Si tus datos son correctos, te enviamos un código a tu correo. Revisa también Spam.» y envía al correo verificado un código de 6 dígitos con las reglas de RN-ACT-06 (cuarto pedido en una hora: 429 LIMITE). restablecer: valida el código y el PIN nuevo (RN-ACT-07), desbloquea la cuenta bloqueada por RN-SEG-03 y cierra las demás sesiones. Nunca por WhatsApp.",
+     "descripcion": "Olvidé mi PIN (P-123, #222). recuperar: {tipo_documento, nro_documento}; responde siempre 202 en tiempo constante «Si tus datos son correctos, te enviamos un código a tu correo. Revisa también Spam.» y envía al correo verificado un código de 6 dígitos con las reglas de RN-ACT-06 (cuarto pedido en una hora: 429 LIMITE). restablecer: valida el código y el PIN nuevo (RN-ACT-07), desbloquea la cuenta bloqueada por RN-SEG-03 y cierra las demás sesiones. Nunca por WhatsApp. Cada pedido es un código; el código se guarda en los campos otp_* de la fila activacion ya completada de la cuenta, y una cuenta con PIN sin fila de activación no lo recupera por esta vía: pide ayuda a su supervisor (P-144, #278).",
      "roles": "PUB",
      "reglas": "RN-ACT-06, RN-ACT-07, RN-SEG-03"
     },
@@ -8129,14 +8138,14 @@
     {
      "metodo": "PUT",
      "ruta": "/emifast/empresas/{ruc}",
-     "descripcion": "Crea o actualiza la empresa cliente con su póliza SCTR (upsert por RUC). Empresa nueva: se crea con su admin inicial invitado; sin correo o con CORREO_LIMITE se crea igual, sin admin, y la respuesta lo dice en admin. Empresa existente: admin se ignora si ya tiene un admin_empresa activo o invitado. No reactiva una empresa suspendida ni dada de baja. El Kit de arranque sale con la primera póliza y al renovar después de un hueco (P-122, #221).",
+     "descripcion": "Crea o actualiza la empresa cliente con su póliza SCTR (upsert por RUC). Empresa nueva: se crea con su admin inicial invitado; sin correo o con CORREO_LIMITE se crea igual, sin admin, y la respuesta lo dice en admin. Empresa existente: admin se ignora si ya tiene un admin_empresa activo o invitado. No reactiva una empresa suspendida ni dada de baja. El Kit de arranque sale con la primera póliza y al renovar después de un hueco (P-122, #221). Admin sin documento válido, sin nombres o sin correo: la empresa se crea sin admin y la respuesta trae admin: { codigo, mensaje }, con DOCUMENTO_INVALIDO, NOMBRES_INVALIDOS o CORREO_REQUERIDO; se avisa por correo al admin de la aseguradora y a NOVIT (plantilla empresa_sin_admin). El Kit sale también al admin que llega en un PUT posterior a una empresa que ya tenía enlace (P-145, #281).",
      "roles": "EF",
      "reglas": "RN-INT-10, RN-ORG-01, RN-ORG-08, RN-ACT-16"
     },
     {
      "metodo": "POST",
      "ruta": "/emifast/empresas/{ruc}/trabajadores",
-     "descripcion": "Envía la planilla de una póliza (poliza_numero obligatorio en la cabecera, decisión #34; lote hasta 1,000) con documento, nombres y apellidos: crea o actualiza usuarios como pre-matriculados y los matricula en el curso base y en la ruta de su puesto o en los cursos indicados. Solo agrega o actualiza; las bajas van por su endpoint. Matricula también en las rutas asignadas a su puesto, área o sede (P-110, #209).",
+     "descripcion": "Envía la planilla de una póliza (poliza_numero obligatorio en la cabecera, decisión #34; lote hasta 1,000) con documento, nombres y apellidos: crea o actualiza usuarios como pre-matriculados y los matricula en el curso base y en la ruta de su puesto o en los cursos indicados. Solo agrega o actualiza; las bajas van por su endpoint. Matricula también en las rutas asignadas a su puesto, área o sede (P-110, #209). Un trabajador dado de baja no se reactiva: la fila sale con TRABAJADOR_DE_BAJA. Con correo o celular inválido el trabajador se crea igual y la fila lleva el error (P-145, #281).",
      "roles": "EF",
      "reglas": "RN-INT-11, RN-ACT-01, RN-RUT-02"
     },
@@ -8150,14 +8159,14 @@
     {
      "metodo": "POST",
      "ruta": "/emifast/empresas/{ruc}/bajas",
-     "descripcion": "Da de baja trabajadores por DNI.",
+     "descripcion": "Da de baja trabajadores por DNI. Síncrono (hasta 1,000): responde 200 con el mismo resultado de lote que GET /emifast/lotes/{id}. Un documento que no está en la empresa sale con TRABAJADOR_NO_EXISTE (P-145, #281).",
      "roles": "EF",
      "reglas": "RN-INT-12, RN-USR-09"
     },
     {
      "metodo": "GET",
      "ruta": "/emifast/lotes/{lote_id}",
-     "descripcion": "Resultado del lote: creados, actualizados, matriculados y errores por fila.",
+     "descripcion": "Resultado del lote: creados, actualizados, matriculados y errores por fila. Códigos de fila: DOCUMENTO_INVALIDO, APELLIDO_REQUERIDO, CURSO_NO_EXISTE, CORREO_INVALIDO, CORREO_LIMITE, CORREO_DUPLICADO, CELULAR_INVALIDO, TRABAJADOR_DE_BAJA, DOCUMENTO_REPETIDO, TRABAJADOR_NO_EXISTE, NOMBRES_INVALIDOS, APELLIDO_INVALIDO y FILA_INVALIDA (P-145, #281).",
      "roles": "EF",
      "reglas": "RN-INT-15"
     },
@@ -8173,7 +8182,7 @@
  ],
  "emifast": {
   "flujo": [
-   "Emifast pide un token: POST /v1/oauth/token (client_credentials). Todas las llamadas llevan Authorization: Bearer, Idempotency-Key (UUID por lote) y X-Firma: HMAC-SHA256 del cuerpo con el secreto compartido.",
+   "Emifast pide un token: POST /v1/oauth/token (client_credentials). Todas las llamadas llevan Authorization: Bearer, Idempotency-Key (UUID por lote) y X-Firma: HMAC-SHA256 del cuerpo con el secreto compartido. Con firma inválida responde 401 NO_AUTENTICADO «La firma X-Firma no corresponde al cuerpo enviado.» y no guarda nada, ni lote ni payload. Con el flujo de entrada desactivado en la consola responde 409 CONFLICTO «Este flujo de Emifast está desactivado en NOVIT Learning.», sin guardar nada (P-145, #281).",
    "1. Cliente: PUT /v1/emifast/empresas/{ruc} con los datos de la empresa y su póliza. Si no existe se crea (origen = emifast) con su admin inicial; si existe se actualiza.",
    "2. Usuarios: POST /v1/emifast/empresas/{ruc}/trabajadores con la planilla de una póliza (poliza_numero en la cabecera; el lote solo agrega o actualiza, decisión #34) (basta DNI, nombres, apellido paterno y materno; correo y celular son opcionales: si no viene correo, el trabajador queda pre-matriculado y se activa solo, decisión #37). Cada trabajador se crea o actualiza por DNI, se le asigna sede y puesto (se crean si no existen; un puesto sin nivel queda operativo, decisión #38) y se matricula: en los cursos enviados en «cursos», o si no vienen, en la ruta asignada a su puesto.",
    "3. La respuesta es 202 con lote_id; el proceso corre en cola. Emifast consulta GET /v1/emifast/lotes/{lote_id} o recibe el webhook lote.procesado.",
@@ -8209,7 +8218,7 @@
   {
    "codigo": "ACTIVACION_BLOQUEADA",
    "http": "423",
-   "uso": "3 intentos fallidos de identidad; reintentar en 30 min (RN-ACT-04)."
+   "uso": "3 intentos fallidos de identidad; reintentar en 30 min (RN-ACT-04). Mensaje: «Bloqueamos la activación de este documento por 30 minutos y avisamos a tu empresa.» (P-144, #278)."
   },
   {
    "codigo": "VALIDACION",
@@ -8254,7 +8263,7 @@
   {
    "codigo": "ENLACE_VENCIDO",
    "http": "410",
-   "uso": "Encuesta vencida, o enlace de invitación, de recuperación o de aprobación de una solicitud vencido, usado o anulado (RN-SEG-13, decisiones #111 y #115)."
+   "uso": "Encuesta vencida, o enlace de invitación, de recuperación o de aprobación de una solicitud vencido, usado o anulado (RN-SEG-13, decisiones #111 y #115). También el enlace de activación de una empresa sin póliza vigente (RN-ACT-02, P-144 #278)."
   },
   {
    "codigo": "ARCHIVO_GRANDE",
@@ -8690,6 +8699,47 @@
    ]
   },
   {
+   "entidad": "Publicación",
+   "campo": "publicacion.estado",
+   "descripcion": "Moderación y eliminación del contenido de una comunidad (RN-COM-07, RN-COM-09, P-142 #271). Vale también para comentario.estado, que usa el mismo enum publicacion_estado. «Revisado» no cambia el estado: lo deja oculta. Cualquier otra transición, por ejemplo eliminar lo ya eliminado, responde 409 TRANSICION_INVALIDA.",
+   "estados": [
+    {
+     "estado": "publicada",
+     "tipo": "inicial"
+    },
+    {
+     "estado": "oculta",
+     "tipo": "alerta"
+    },
+    {
+     "estado": "eliminada",
+     "tipo": "bad"
+    }
+   ],
+   "transiciones": [
+    {
+     "de": "publicada",
+     "a": "oculta",
+     "cuando": "3 reportes abiertos (RN-COM-07)"
+    },
+    {
+     "de": "oculta",
+     "a": "publicada",
+     "cuando": "se descartan los reportes (RN-COM-07)"
+    },
+    {
+     "de": "publicada",
+     "a": "eliminada",
+     "cuando": "DELETE del autor, del admin_empresa o de un moderador (RN-COM-09)"
+    },
+    {
+     "de": "oculta",
+     "a": "eliminada",
+     "cuando": "DELETE del autor, del admin_empresa o de un moderador (RN-COM-09)"
+    }
+   ]
+  },
+  {
    "entidad": "Lead",
    "campo": "lead.estado",
    "descripcion": "Solicitud del portal FeSeguros (RN-LEA-03, RN-LEA-04).",
@@ -8811,7 +8861,7 @@
   {
    "entidad": "Activación por DNI",
    "campo": "activacion.paso",
-   "descripcion": "Pasos de la autoactivación del trabajador (RN-ACT-03..08). La de un aprobado por solicitud empieza en pin (RN-ACT-10, decisión #111).",
+   "descripcion": "Pasos de la autoactivación del trabajador (RN-ACT-03..08). La de un aprobado por solicitud empieza en pin (RN-ACT-10, decisión #111). Al validar el segundo apellido (o al abrir el enlace del aprobado) la API deja una cookie httpOnly firmada de 30 minutos que solo viaja a /v1/public/activacion; los pasos correo, código y PIN la exigen y sin ella responden 409 TRANSICION_INVALIDA. Si la persona cambia de celular, vuelve a escribir su apellido, con los mismos 3 intentos, y sigue donde quedó (P-144, #278).",
    "estados": [
     {
      "estado": "dni",
@@ -9105,7 +9155,7 @@
   {
    "entidad": "Lote Emifast",
    "campo": "lote_emifast.estado",
-   "descripcion": "Lote de trabajadores recibido desde Emifast (RN-INT-17..20).",
+   "descripcion": "Lote de trabajadores recibido desde Emifast (RN-INT-17..20). El estado rechazado queda sin uso: con firma inválida responde 401 y no se guarda nada, ni lote ni payload (P-145, #281).",
    "estados": [
     {
      "estado": "recibido",
@@ -9527,7 +9577,8 @@
       "Muestra «Ingresa un correo válido o tu DNI de 8 dígitos.»",
       "No se llama a la API"
      ],
-     "datos": "4539242"
+     "datos": "4539242",
+     "nota": "P-144 (#278): con 7 dígitos o menos sigue siendo un DNI mal escrito. La API acepta de 9 a 12 dígitos como CE o pasaporte; la pantalla de ingreso no cambia."
     },
     {
      "id": "CP-SEG-03",
@@ -10243,7 +10294,7 @@
       "El correo anterior recibe el aviso del cambio",
       "La otra persona recibe 409 CONFLICTO"
      ],
-     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-135 (#256), punto 1: código de 6 dígitos al correo nuevo, 10 minutos y 3 intentos, como RN-ACT-06."
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-135 (#256), punto 1: código de 6 dígitos al correo nuevo, 10 minutos y 3 intentos, como RN-ACT-06. P-142 (#271): PATCH /me con email no cambia el correo, envía el código al correo nuevo y responde 202; POST /me/correo/confirmar con codigo aplica el cambio. Un código errado responde 422 en codigo."
     },
     {
      "id": "CP-USR-20",
@@ -10646,7 +10697,8 @@
       "Las tres primeras responden 422 y no se guardan",
       "Las dos últimas se guardan"
      ],
-     "datos": "0 · 1 · 30 · 31"
+     "datos": "0 · 1 · 30 · 31",
+     "nota": "Mensajes de P-143 (#276), 422 VALIDACION en cursos: «Agrega al menos un curso a la ruta.», «Una ruta tiene como máximo 30 cursos.» y «Un curso no puede repetirse en la ruta.»."
     },
     {
      "id": "CP-RUT-02",
@@ -10739,7 +10791,7 @@
       "La respuesta de la asignación informa cuántas matrículas creó y cuántas omitió, con el motivo"
      ],
      "datos": "",
-     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225)."
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). P-143 (#276): POST /rutas/{id}/asignaciones responde 201 con proceso: \"en_cola\"; el resultado (matriculas_creadas y las omitidas con su motivo) se lee en GET /rutas/{id}/asignaciones al terminar la cola."
     },
     {
      "id": "CP-RUT-07",
@@ -10756,7 +10808,7 @@
       "Una asignación sin plazo crea matrículas sin fecha límite"
      ],
      "datos": "",
-     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). Fecha límite de P-110 (#209)."
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). Fecha límite de P-110 (#209). El día de creación se cuenta en hora de Lima (P-143, #276)."
     },
     {
      "id": "CP-RUT-08",
@@ -12473,7 +12525,8 @@
      "esperado": [
       "Se envía 1 recordatorio a los 3 días y ninguno más"
      ],
-     "datos": ""
+     "datos": "",
+     "nota": "P-146 (#284): el recordatorio lleva a «Mis certificados» (/certificados), donde el trabajador responde dentro de la plataforma; no se crea un segundo token."
     },
     {
      "id": "CP-ENC-07",
@@ -12519,7 +12572,8 @@
       "Abre el informe con marca FeSeguros y «Plataforma operada por NOVIT Learning»",
       "Sección 3 con promedio por categoría de evaluación"
      ],
-     "datos": ""
+     "datos": "",
+     "nota": "P-146 (#284): el informe lleva 1 Indicadores clave, 2 Distribución NPS, 3 Promedio por categoría de evaluación, 4 Cursos mejor y peor evaluados y 5 Comentarios destacados; sin tendencia ni recomendaciones."
     },
     {
      "id": "CP-ENC-10",
@@ -13072,7 +13126,7 @@
       "Ya no aparecen en el feed",
       "Norma y Juan conservan sus 15 puntos"
      ],
-     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-132 (#253), punto 2; los puntos no se descuentan (RN-LOG-03, P-133 #254)."
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-132 (#253), punto 2; los puntos no se descuentan (RN-LOG-03, P-133 #254). Máquina de publicacion.estado en 08 (P-142, #271): eliminar lo ya eliminado responde 409 TRANSICION_INVALIDA."
     },
     {
      "id": "CP-COM-18",
@@ -13092,7 +13146,7 @@
       "El reporte repetido responde 409 «Ya reportaste este contenido.»",
       "Juan recibe 403 SIN_PERMISO"
      ],
-     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-132 (#253), puntos 3 y 4."
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-132 (#253), puntos 3 y 4. Máquina de publicacion.estado en 08, que vale para comentario.estado (P-142, #271): publicada → oculta con 3 reportes abiertos."
     },
     {
      "id": "CP-COM-19",
@@ -13901,7 +13955,8 @@
       "El código vencido se rechaza",
       "El 4.º reenvío responde 429"
      ],
-     "datos": ""
+     "datos": "",
+     "nota": "P-144 (#278): el primer código no es un reenvío; salen hasta 4 códigos por hora (1 + 3 reenvíos) y el 4.º reenvío responde 429."
     },
     {
      "id": "CP-ACT-08",
@@ -14158,7 +14213,7 @@
       "Puede ingresar"
      ],
      "datos": "CE 001234567",
-     "nota": "decisión #39. Se repite con pasaporte, y en la solicitud de acceso y el modo charla."
+     "nota": "decisión #39. Se repite con pasaporte, y en la solicitud de acceso y el modo charla. P-144 (#278): la API acepta de 9 a 12 dígitos como CE o pasaporte. El paso 4 se prueba contra la API, porque la pantalla de ingreso no cambia en HU-T14 (CP-SEG-02)."
     },
     {
      "id": "CP-ACT-22",
@@ -14282,7 +14337,7 @@
       "El cuarto pedido responde 429"
      ],
      "datos": "",
-     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). «Olvidé mi PIN», P-123 (#222)."
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). «Olvidé mi PIN», P-123 (#222). P-144 (#278): cada pedido es un código y el cuarto pedido en la hora responde 429. El código se guarda en la fila activacion ya completada de la cuenta."
     },
     {
      "id": "CP-ACT-28",
@@ -15001,7 +15056,8 @@
      "esperado": [
       "401 y lote rechazado"
      ],
-     "datos": ""
+     "datos": "",
+     "nota": "P-145 (#281): «lote rechazado» se lee como «el envío se rechaza»: 401 NO_AUTENTICADO «La firma X-Firma no corresponde al cuerpo enviado.» y no se guarda nada, ni lote ni payload."
     },
     {
      "id": "CP-EMI-06",
@@ -15064,7 +15120,7 @@
       "El envío va firmado con HMAC"
      ],
      "datos": "23:59 (hora de Lima)",
-     "nota": "fórmula de #30: una vez por trabajador y curso, sin contar aparte la recertificación (#25). Según #33 se prueba contra la interfaz propia hasta que NOVIT entregue la documentación de Emifast. Lo enviado se marca en certificado.emifast_enviado_en (P-121, #220)."
+     "nota": "fórmula de #30: una vez por trabajador y curso, sin contar aparte la recertificación (#25). Según #33 se prueba contra la interfaz propia hasta que NOVIT entregue la documentación de Emifast. Lo enviado se marca en certificado.emifast_enviado_en (P-121, #220). En Vercel el envío de las 23:59 no tiene programación hasta que se agregue en vercel.json: corre a mano con pnpm --filter @novit/api tarea:emifast --retorno o con «Sincronizar ahora» (P-145, #281)."
     },
     {
      "id": "CP-EMI-10",
@@ -15101,7 +15157,7 @@
       "La primera reprocesa el registro con error y reenvía el retorno pendiente"
      ],
      "datos": "6 horas",
-     "nota": "alcance de #33. El webhook de Emifast no se prueba todavía: se implementa cuando NOVIT entregue su documentación."
+     "nota": "alcance de #33. El webhook de Emifast no se prueba todavía: se implementa cuando NOVIT entregue su documentación. En Vercel la tarea de cada 6 horas no tiene programación hasta que se agregue en vercel.json: corre a mano con pnpm --filter @novit/api tarea:emifast --sincronizar o con «Sincronizar ahora»; en local la cola en memoria la programa sola (P-145, #281)."
     },
     {
      "id": "CP-EMI-12",
