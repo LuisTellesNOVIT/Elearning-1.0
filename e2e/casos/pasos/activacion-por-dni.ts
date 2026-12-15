@@ -4,9 +4,10 @@
  * los límites, tiempos y bloqueos, contra la API. Cada escenario crea su Empresa Andina con su
  * póliza vigente y su propio código de enlace (como ANDINA), y sus trabajadores.
  *
- * Siguen pendientes: CP-ACT-01, 02, 12, 17, 18 y 19 (Emifast, HU-E01 #76); 11, 13, 14, 15, 22, 24 y
- * 29 a 34 (panel y charlas, HU-A14 #78); 35 a 37 (aseguradora, HU-S05). CP-ACT-16 se prueba en la
- * integración de la API mientras no estén la aprobación y el job del lunes.
+ * Siguen pendientes: CP-ACT-18 y 19 (Emifast, HU-E01 #76); 11, 13, 14, 22 y 29 a 34 (panel y
+ * charlas, HU-A14 #78). CP-ACT-01, 02 y 17 están en emifast.ts; 12, 15, 24 y 35 a 37 (aseguradora,
+ * HU-S05 #79), en activacion-aseguradora.ts. CP-ACT-16 se prueba en la integración de la API
+ * mientras no estén la aprobación y el job del lunes.
  */
 import { randomInt } from 'node:crypto';
 import { expect, type Page } from '@playwright/test';

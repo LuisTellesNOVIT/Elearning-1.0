@@ -1,0 +1,393 @@
+/* Consola › Activación (HU-S05, #79). Colores de la marca en variables (@novit/ui). */
+.pantalla {
+  display: grid;
+  gap: 18px;
+  width: 100%;
+  max-width: 1240px;
+  min-width: 0;
+}
+
+.intro {
+  margin: 0;
+  max-width: 780px;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: var(--color-texto-secundario);
+}
+
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.secundario {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--color-texto-secundario);
+}
+
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 18px 20px;
+  border: 1px solid var(--color-borde);
+  border-radius: 14px;
+  background: var(--color-superficie);
+}
+
+.kpiTitulo {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-texto-secundario);
+}
+
+.kpiValor {
+  font-size: 1.875rem;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--color-texto);
+}
+
+.kpiNota {
+  font-size: 0.75rem;
+  color: var(--color-texto-secundario);
+}
+
+.alerta {
+  display: grid;
+  gap: 12px;
+  padding: 16px 18px;
+  border: 1px solid var(--color-advertencia-texto);
+  border-radius: 14px;
+  background: var(--color-advertencia-fondo);
+}
+
+.alertaCabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+
+.alertaIcono {
+  font-size: 1.5rem;
+}
+
+.alertaTexto {
+  flex: 1;
+  min-width: 220px;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--color-advertencia-texto);
+}
+
+.alertaTexto p {
+  margin: 0;
+}
+
+.alertaTitulo {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.alertaBoton {
+  flex-shrink: 0;
+}
+
+.inclusiones summary {
+  cursor: pointer;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-advertencia-texto);
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+
+.listaInclusiones {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.inclusion {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--color-superficie);
+}
+
+.inclusionCasilla {
+  min-width: 0;
+}
+
+.inclusionDatos {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.inclusionEstado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.descarte {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border-radius: 10px;
+  background: var(--color-superficie);
+}
+
+.descarteTitulo {
+  margin: 0;
+  font-size: 0.9375rem;
+}
+
+.etiquetaCampo {
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.textarea {
+  width: 100%;
+  min-height: 64px;
+  padding: 10px;
+  border: 1px solid var(--color-borde-control);
+  border-radius: 10px;
+  font: inherit;
+}
+
+.error {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--color-error-texto);
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tabla {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.tablaCabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.tablaTitulo {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.filtro {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--color-borde);
+  border-radius: 999px;
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.filtro[aria-pressed='true'] {
+  border-color: var(--color-primario-oscuro);
+  background: var(--color-primario-oscuro);
+  color: #fff;
+}
+
+.empresas {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+}
+
+.empresas th {
+  padding: 8px;
+  border-bottom: 1px solid var(--color-borde);
+  text-align: left;
+  font-size: 0.75rem;
+  color: var(--color-texto-secundario);
+}
+
+.empresas td {
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--color-borde);
+  vertical-align: middle;
+}
+
+.mono {
+  font-variant-numeric: tabular-nums;
+}
+
+.celdaBarra {
+  min-width: 140px;
+}
+
+.celdaAccion {
+  text-align: right;
+}
+
+.filaContacto td {
+  background: var(--color-fondo);
+}
+
+.contacto {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 0;
+}
+
+.contacto dt {
+  font-size: 0.75rem;
+  color: var(--color-texto-secundario);
+}
+
+.contacto dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.vacio {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--color-texto-secundario);
+}
+
+.formulas {
+  font-size: 0.8125rem;
+  color: var(--color-texto-secundario);
+}
+
+.formulas summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+
+@media (max-width: 960px) {
+  .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* 360 px: cada empresa es una tarjeta con la etiqueta de cada dato. */
+@media (max-width: 720px) {
+  .empresas thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .empresas,
+  .empresas tbody,
+  .empresas tr,
+  .empresas td {
+    display: block;
+    width: 100%;
+  }
+
+  .empresas tr {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--color-borde);
+  }
+
+  .empresas td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 4px 0;
+    border: 0;
+  }
+
+  .empresas td[data-columna]::before {
+    content: attr(data-columna);
+    flex-shrink: 0;
+    font-size: 0.75rem;
+    color: var(--color-texto-secundario);
+  }
+
+  .empresas td[data-columna='Empresa'] {
+    display: block;
+  }
+
+  .empresas td[data-columna='Empresa']::before {
+    content: none;
+  }
+
+  .celdaAccion {
+    text-align: left;
+  }
+
+  .inclusion {
+    grid-template-columns: 32px minmax(0, 1fr);
+  }
+
+  .inclusionEstado {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 400px) {
+  .kpis {
+    gap: 10px;
+  }
+
+  .kpi {
+    padding: 14px;
+  }
+
+  .kpiValor {
+    font-size: 1.5rem;
+  }
+}
