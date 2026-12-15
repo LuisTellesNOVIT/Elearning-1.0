@@ -388,7 +388,7 @@ stateDiagram-v2
 
 ## Charla · `charla.estado`
 
-Sesión de capacitación grupal (RN-ACT-12).
+Sesión de capacitación grupal (RN-ACT-12). Una charla cerrada no se edita: agregar o quitar asistentes, anularla o volver a cerrarla responde 409 TRANSICION_INVALIDA (P-150, #303).
 
 Estados: `abierta` (inicial), `cerrada` (ok), `anulada` (bad)
 

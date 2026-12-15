@@ -2,7 +2,7 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
-178 endpoints en 17 dominios. Base `/v1`, JSON, JWT con refresh; OpenAPI 3 generado desde los DTO.
+182 endpoints en 17 dominios. Base `/v1`, JSON, JWT con refresh; OpenAPI 3 generado desde los DTO.
 
 ## Roles
 
@@ -215,17 +215,21 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 | POST | `/auth/pin/recuperar · /auth/pin/restablecer` | Olvidé mi PIN (P-123, #222). recuperar: {tipo_documento, nro_documento}; responde siempre 202 en tiempo constante «Si tus datos son correctos, te enviamos un código a tu correo. Revisa también Spam.» y envía al correo verificado un código de 6 dígitos con las reglas de RN-ACT-06 (cuarto pedido en una hora: 429 LIMITE). restablecer: valida el código y el PIN nuevo (RN-ACT-07), desbloquea la cuenta bloqueada por RN-SEG-03 y cierra las demás sesiones. Nunca por WhatsApp. Cada pedido es un código; el código se guarda en los campos otp_* de la fila activacion ya completada de la cuenta, y una cuenta con PIN sin fila de activación no lo recupera por esta vía: pide ayuda a su supervisor (P-144, #278). | PUB | RN-ACT-06, RN-ACT-07, RN-SEG-03 |
 | POST | `/public/activacion/{codigo}/solicitudes/correo` | {tipo_documento, nro_documento, correo}. Revisa el límite de 2 cuentas (RN-ACT-05), envía el código de 6 dígitos al correo con las reglas de RN-ACT-06 y devuelve verificacion_id (P-124, #224). | PUB | RN-ACT-05, RN-ACT-06, RN-ACT-09 |
 | POST | `/public/activacion/{codigo}/solicitudes` | Pide acceso si el documento no está en la planilla: tipo y número de documento, nombres, apellidos, cargo, sede y correo verificado (decisiones #39 y #58). Lleva verificacion_id y el código: valida el código y crea la solicitud en la misma llamada; código incorrecto responde 401 «Código incorrecto. Revisa tu correo (también Spam).» (P-124, #224). | PUB | RN-ACT-05, RN-ACT-06, RN-ACT-09 |
-| GET | `/activacion/resumen` | % de activación, embudo, canales de origen, pendientes y estado del sello. | SU AE AA SA | RN-ACT-13, RN-ACT-14 |
-| GET | `/activacion/trabajadores` | Planilla con estado de activación; filtros estado, sede, canal. | SU AE AA SA | RN-SEG-08 |
+| GET | `/activacion/resumen` | % de activación, embudo, canales de origen, pendientes y estado del sello. AA y SA pasan ?empresa_id=; sin ese parámetro, 422 VALIDACION «Elige la empresa.». AE y SU usan la suya (P-150, #303). | SU AE AA SA | RN-ACT-13, RN-ACT-14 |
+| GET | `/activacion/trabajadores` | Planilla con estado de activación; filtros estado, sede, canal. AA y SA pasan ?empresa_id=; sin ese parámetro, 422 VALIDACION «Elige la empresa.». AE y SU usan la suya (P-150, #303). | SU AE AA SA | RN-SEG-08 |
 | POST | `/activacion/trabajadores/{usuario_id}/desbloquear` | Quita el bloqueo de 30 min de la activación. | AE SA | RN-ACT-04 |
 | POST | `/activacion/trabajadores/{usuario_id}/reenviar-enlace` | Copia el enlace o lo envía al correo del trabajador si lo tiene. | SU AE | RN-ACT-15 |
-| GET | `/activacion/solicitudes` | Solicitudes de acceso por estado. | SU AE AA SA | RN-ACT-09 |
+| GET | `/activacion/solicitudes` | Solicitudes de acceso por estado. AA y SA pasan ?empresa_id=; sin ese parámetro, 422 VALIDACION «Elige la empresa.». AE y SU usan la suya (P-150, #303). | SU AE AA SA | RN-ACT-09 |
 | POST | `/activacion/solicitudes/{id}/aprobar · /rechazar` | Resuelve la solicitud. El supervisor solo si el admin le habilitó activacion.aprobar, y en su sede (decisión #58). Al aprobar crea la fila de activacion con paso = pin y el correo lleva un enlace personal de 7 días para crear el PIN (decisiones #36 y #111). Si al aprobar el correo ya está en 2 cuentas responde 409 CORREO_LIMITE y la solicitud sigue pendiente (P-124, #224). | SU AE | RN-ACT-10, RN-ACT-05 |
-| GET | `/activacion/kit` | Mensaje para compartir con el equipo, enlace, QR y afiche A4 (PDF). | AE AA SA | RN-ACT-16 |
+| GET | `/activacion/kit` | Mensaje para compartir con el equipo, enlace, QR y afiche A4 (PDF). ?formato=json \| afiche \| qr: json devuelve el mensaje, afiche el PDF (afiche y guía) y qr el QR del enlace de la empresa en PNG, que es la «Constancia SCTR con QR» del kit para pegarla en la constancia de Emifast; la plataforma no genera la constancia. AA y SA pasan ?empresa_id=; sin ese parámetro, 422 VALIDACION «Elige la empresa.». AE usa la suya (P-150, #303). | AE AA SA | RN-ACT-16 |
+| GET | `/charlas` | Lista las charlas, con su estado; el supervisor ve las de su sede (P-150, #303). | SU AE | RN-ACT-12 |
+| GET | `/charlas/{id}` | Detalle de una charla con sus asistentes (P-150, #303). | SU AE | RN-ACT-12 |
 | POST | `/charlas` | Crea una charla (curso, sede, fecha, duración). Asistentes por documento (decisión #39). Con tipo (induccion, capacitacion, entrenamiento o simulacro), tema y capacitador (decisión #40; P-119, #218). | SU AE | RN-ACT-12 |
-| POST · DELETE | `/charlas/{id}/asistentes` | Agrega o quita un asistente por DNI. | SU AE | RN-ACT-12 |
+| POST · DELETE | `/charlas/{id}/asistentes` | Agrega o quita un asistente por DNI. DELETE responde 204. Una charla cerrada no se edita: 409 TRANSICION_INVALIDA (P-150, #303). | SU AE | RN-ACT-12 |
 | POST | `/charlas/{id}/cerrar` | Cierra y guarda la asistencia. La lista firmada no es obligatoria para cerrar (P-119, #218). | SU AE | RN-ACT-12 |
-| POST | `/charlas/{id}/lista-firmada` | Adjunta la lista de asistencia firmada (PDF o foto JPG o PNG, hasta 10 MB) al almacenamiento privado; se descarga desde la charla y desde el reporte de cumplimiento (P-119, #218). | SU AE | RN-ACT-12, RN-ACT-14 |
+| GET | `/charlas/{id}/lista-asistencia` | Descarga la lista de asistencia en PDF para firmar («Imprimir lista de asistencia», RN-ACT-12) (P-150, #303). | SU AE | RN-ACT-12 |
+| POST | `/charlas/{id}/lista-firmada` | Adjunta la lista de asistencia firmada (PDF o foto JPG o PNG, hasta 10 MB) al almacenamiento privado; se descarga desde la charla y desde el reporte de cumplimiento (P-119, #218). Se mantiene el máximo de 10 MB; en Vercel, la API rechaza con 413 ARCHIVO_GRANDE lo que pase de 4,5 MB, hasta que la subida directa a Blob llegue con #98 (P-150, #303). | SU AE | RN-ACT-12, RN-ACT-14 |
+| GET | `/charlas/{id}/lista-firmada` | Descarga la lista firmada (PDF o imagen) (P-150, #303). | SU AE | RN-ACT-12, RN-ACT-14 |
 | POST | `/charlas/{id}/anular` | Anula una charla abierta (abierta → anulada, 08); en otro estado responde 409 TRANSICION_INVALIDA (supuesto 2 de P-125, #225). | SU AE | RN-ACT-12 |
 | GET | `/reportes/cumplimiento-sunafil` | Reporte con registro de capacitaciones y sello (?formato=pdf \| xlsx). Cada charla con tipo, tema, fecha, horas, capacitador, responsable y asistentes; las que no tienen lista firmada, marcadas «Sin lista firmada» (P-119, #218). | AE AA SA | RN-ACT-14, RN-REP-03 |
 | GET | `/aseguradora/activacion` | Activación por empresa: %, sello, fuera de planilla, sin arranque. «Sin arranque» avisa a los admin_aseguradora en la app y por correo (decisión #41). Lista solo las empresas con póliza vigente hoy. Estado de la fila: «Con sello» (sello otorgado), «Sin arranque» (7 días o más desde emitida_en o vigencia_desde y menos de 15 %) o «En curso» (los demás, incluidas las pólizas con menos de 7 días). El aviso sale una sola vez por póliza, la primera vez que el job de las 02:00 la encuentra sin arranque; el correo sigue RN-NOT-02. Indicadores: Empresas con póliza activa (y pólizas emitidas en los últimos 7 días), Trabajadores pre-matriculados (suma de trabajadores_planilla, «desde planillas Emifast»), Activados (suma de activados ÷ suma de la planilla × 100, RN-ACT-13, con el número de trabajadores) y Empresas con sello (sello otorgado, «80 % o más activado») (P-149, #295). | AA SA | RN-ACT-13, RN-ACT-15 |
@@ -350,6 +354,6 @@ Cuerpo: `{ "error": { "codigo", "mensaje", "fields"? } }`.
 | `TRANSICION_INVALIDA` | 409 | Cambio de estado no listado en «Máquinas de estado» (08-maquinas-de-estado.md). |
 | `BLOQUEADO` | 423 | Cuenta bloqueada temporalmente. |
 | `ENLACE_VENCIDO` | 410 | Encuesta vencida o ya respondida (P-148, #294), o enlace de invitación, de recuperación o de aprobación de una solicitud vencido, usado o anulado (RN-SEG-13, decisiones #111 y #115). También el enlace de activación de una empresa sin póliza vigente (RN-ACT-02, P-144 #278). |
-| `ARCHIVO_GRANDE` | 413 |  |
+| `ARCHIVO_GRANDE` | 413 | Archivo por encima del tamaño máximo. En Vercel, la lista firmada de una charla responde 413 por encima de 4,5 MB, hasta que la subida directa a Blob llegue con #98 (P-150, #303). |
 | `LIMITE` | 429 | Rate limit; header Retry-After. |
 | `ERROR_INTERNO` | 500 | Con request_id para soporte. |

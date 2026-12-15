@@ -7507,7 +7507,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - inclusion_sctr = pendiente y aparece en la bandeja de la aseguradora
 - No suma al % de activación hasta ser incluido
 
-**Nota:** envío a Emifast con Excel mientras no haya API y descarte, P-120 (#219); ver CP-ACT-36 y CP-ACT-37.
+**Nota:** envío a Emifast con Excel mientras no haya API y descarte, P-120 (#219); ver CP-ACT-36 y CP-ACT-37. P-150 (#303): el correo de aprobación es un enlace de activación, como la invitación, y sale también de noche (RN-NOT-02).
 
 ```gherkin
   @CP-ACT-11 @crítica
@@ -7563,6 +7563,8 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - 11111111 se rechaza: no está en la planilla
 - Juan queda registrado en charla y cuenta en el % de activación
 - No se emite certificado
+
+**Nota:** P-150 (#303): la charla se consulta con GET /charlas y GET /charlas/{id}; quitar un asistente responde 204; una charla cerrada no se edita (409 TRANSICION_INVALIDA).
 
 ```gherkin
   @CP-ACT-13 @alta
@@ -7642,6 +7644,8 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 
 - Todos los códigos y avisos de la activación salen por correo
 - No se registra ningún envío de WhatsApp para activación en el log de notificaciones
+
+**Nota:** P-150 (#303): el correo de aprobación sale también de noche; el recordatorio de 48 h al admin espera a las 07:00.
 
 ```gherkin
   @CP-ACT-16 @alta
@@ -8123,7 +8127,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - A los 7 días la solicitud pasa a vencida y ya no se puede aprobar (409 TRANSICION_INVALIDA)
 - La persona puede enviar una solicitud nueva
 
-**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (#225).
+**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). P-150 (#303): el recordatorio lo envía el job diario de las 02:00 de Lima, que también vence las solicitudes de 7 días; el correo sale a las 07:00 (RN-NOT-02). Uno solo por solicitud y por admin.
 
 ```gherkin
   @CP-ACT-31 @media
@@ -8181,7 +8185,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - María recibe un correo desde notificaciones@novitlearning.pe con 31 de 40 (78 %) y el mensaje listo para reenviar a su equipo
 - No se registra ningún WhatsApp
 
-**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (#225).
+**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). P-150 (#303): sale a todas las empresas con planilla vigente; al 100 %, en lugar del mensaje para reenviar dice «¡Todo tu equipo está activado!».
 
 ```gherkin
   @CP-ACT-33 @media
@@ -8208,7 +8212,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - La charla sin lista firmada aparece marcada «Sin lista firmada»
 - El reporte dice que el sello es un reconocimiento de FeSeguros y no una certificación de SUNAFIL
 
-**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). Registro de la charla, P-119 (#218).
+**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). Registro de la charla, P-119 (#218). P-150 (#303): la lista para firmar se descarga con GET /charlas/{id}/lista-asistencia y la firmada se sube y se baja con POST · GET /charlas/{id}/lista-firmada (PDF o imagen, 10 MB como máximo; en Vercel, 413 por encima de 4,5 MB hasta #98).
 
 ```gherkin
   @CP-ACT-34 @alta

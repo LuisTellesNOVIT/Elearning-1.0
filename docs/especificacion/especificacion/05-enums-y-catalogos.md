@@ -786,7 +786,7 @@ Matriz aprobada por NOVIT (decisión #58). Sin roles personalizados (decisión #
 | `activacion.desbloquear` | — | — | empresa | — | todo | POST /activacion/trabajadores/{usuario_id}/desbloquear |  |
 | `activacion.reenviar_enlace` | — | sede | empresa | — | — | POST /activacion/trabajadores/{usuario_id}/reenviar-enlace |  |
 | `activacion.kit` | — | — | empresa | aseguradora | todo | GET /activacion/kit |  |
-| `charla.gestionar` | — | sede | empresa | — | — | POST /charlas, POST · DELETE /charlas/{id}/asistentes, POST /charlas/{id}/cerrar, POST /charlas/{id}/lista-firmada, POST /charlas/{id}/anular | P-119 (#218) y supuesto 2 de P-125 (#225). |
+| `charla.gestionar` | — | sede | empresa | — | — | GET /charlas, GET /charlas/{id}, POST /charlas, POST · DELETE /charlas/{id}/asistentes, POST /charlas/{id}/cerrar, GET /charlas/{id}/lista-asistencia, POST · GET /charlas/{id}/lista-firmada, POST /charlas/{id}/anular | P-119 (#218) y supuesto 2 de P-125 (#225). Consultas, lista de asistencia y descarga de la lista firmada, P-150 (#303). |
 | `activacion.aseguradora` | — | — | — | aseguradora | todo | GET /aseguradora/activacion, POST /aseguradora/empresas/{empresa_id}/kit, POST /aseguradora/inclusiones/enviar-emifast, POST /aseguradora/inclusiones/{id}/descartar | P-120 (#219). Reenviar kit, P-149 (#295). |
 | `sso.gestionar` | — | — | empresa | — | todo | GET · POST · PATCH · DELETE /sso (decisión #8) |  |
 
