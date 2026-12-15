@@ -30,6 +30,8 @@ export interface MatriculaResumen {
 export interface MiMatricula extends MatriculaResumen {
   /** Certificado más reciente del curso (P-96 #194; HU-T08 #70). */
   certificado?: { id: string; estado: string; vence_en: string } | null;
+  /** Prerrequisito de una ruta sin aprobar (RN-RUT-04, P-109 #208; HU-A07 #80). */
+  bloqueo: { bloqueado: boolean; mensaje: string | null };
   curso: {
     id: string;
     codigo: string;

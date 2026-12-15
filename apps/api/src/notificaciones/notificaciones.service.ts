@@ -108,6 +108,13 @@ export interface SolicitudEnvio {
    * (RN-REP-02, RN-NOT-04; A1 de #95). Por correo va adjunto como siempre.
    */
   documento_whatsapp?: boolean;
+  /**
+   * HU-A08 (#81, P-112 #211): automatización que pide el envío y la matrícula o el certificado que la
+   * disparó. Quedan en envio_mensaje.automatizacion_id y referencia_id, y fijan la clave de
+   * idempotencia («automatizacion:<id>:<referencia>») si no se indica otra: una automatización
+   * envía como máximo un mensaje por matrícula o certificado, aunque solo quede la campana.
+   */
+  automatizacion?: { id: string; referencia_id: string };
 }
 
 /**
@@ -126,6 +133,8 @@ export interface ResultadoEnvio {
   motivo?: MotivoSinCorreo;
   /** El WhatsApp elegido por RN-NOT-01 no pudo salir y se usó el respaldo (P-105 #203). */
   respaldo?: MotivoSinWhatsapp;
+  /** El pedido con esa clave de idempotencia ya se había hecho: no se creó nada nuevo. */
+  existente?: true;
 }
 
 /** Carga de TEMA_ENVIO. Las variables (pueden traer un código o un enlace) solo viajan en la cola. */
@@ -159,6 +168,8 @@ interface Preparado {
   respaldo?: MotivoSinWhatsapp;
   /** El envío de la clave de idempotencia ya existía: si nunca se tomó, se vuelve a encolar. */
   existente?: { reencolar: boolean };
+  /** Solo quedó la campana del pedido anterior con esa clave (sin envío): no se hace nada. */
+  soloCampana?: true;
 }
 
 const EMPRESA_SUSPENDIDA = 'La empresa está suspendida.';
@@ -211,8 +222,15 @@ export class Notificaciones implements OnModuleInit {
    */
   async enviar(solicitud: SolicitudEnvio): Promise<ResultadoEnvio> {
     validarSolicitud(solicitud);
-    const idFijo =
-      solicitud.clave_idempotencia === undefined ? null : idDeClave(solicitud.clave_idempotencia);
+    const clave =
+      solicitud.clave_idempotencia ??
+      (solicitud.automatizacion === undefined
+        ? undefined
+        : `automatizacion:${solicitud.automatizacion.id}:${solicitud.automatizacion.referencia_id}`);
+    const idFijo = clave === undefined ? null : idDeClave(clave);
+    // La campana de un pedido con clave también tiene id fijo: si el pedido solo dejó la campana
+    // (RN-NOT-01, sin correo ni WhatsApp), repetirlo no la duplica (HU-A08 #81).
+    const idCampana = clave === undefined ? null : idDeClave(clave, 'notificacion');
     const preparado = await this.bd.conSistema(async (tx): Promise<Preparado> => {
       if (idFijo !== null) {
         // T-28 (#243): el pedido ya se hizo. Si el envío quedó en cola sin tomarse (se cayó el
@@ -237,6 +255,21 @@ export class Notificaciones implements OnModuleInit {
             canal: previo.canal,
             existente: { reencolar: previo.estado === 'en_cola' && previo.intentos === 0 },
           };
+        }
+        if (idCampana !== null && solicitud.campana !== undefined) {
+          const campana = await tx.notificacion.findUnique({
+            where: { id: idCampana },
+            select: { id: true },
+          });
+          if (campana !== null) {
+            return {
+              envioId: null,
+              notificacionId: campana.id,
+              audiencia: solicitud.audiencia ?? 'administracion',
+              canal: 'correo',
+              soloCampana: true,
+            };
+          }
         }
       }
       const plantilla = await tx.plantillaMensaje.findUnique({
@@ -359,6 +392,7 @@ export class Notificaciones implements OnModuleInit {
         if (solicitud.campana !== undefined) {
           const n = await tx.notificacion.create({
             data: {
+              ...(idCampana !== null ? { id: idCampana } : {}),
               usuario_id: solicitud.usuario_id,
               tipo: solicitud.campana.tipo,
               titulo: solicitud.campana.titulo,
@@ -391,6 +425,12 @@ export class Notificaciones implements OnModuleInit {
           destino: destino ?? '',
           estado: 'en_cola',
           intentos: 0,
+          ...(solicitud.automatizacion !== undefined
+            ? {
+                automatizacion_id: solicitud.automatizacion.id,
+                referencia_id: solicitud.automatizacion.referencia_id,
+              }
+            : {}),
         },
         select: { id: true },
       });
@@ -408,6 +448,7 @@ export class Notificaciones implements OnModuleInit {
       return {
         envio_id: null,
         notificacion_id: notificacionId,
+        ...(preparado.soloCampana === true ? { existente: true as const } : {}),
         ...(preparado.motivo !== undefined ? { motivo: preparado.motivo } : {}),
         ...(preparado.respaldo !== undefined ? { respaldo: preparado.respaldo } : {}),
       };
@@ -428,7 +469,12 @@ export class Notificaciones implements OnModuleInit {
       if (preparado.existente.reencolar) {
         await this.encolarIntento(carga, this.esperaInicial(solicitud.origen));
       }
-      return { envio_id: envioId, notificacion_id: null, canal: preparado.canal };
+      return {
+        envio_id: envioId,
+        notificacion_id: null,
+        canal: preparado.canal,
+        existente: true,
+      };
     }
     try {
       await this.encolarIntento(carga, this.esperaInicial(solicitud.origen));
@@ -755,11 +801,15 @@ function validarSolicitud(s: SolicitudEnvio): void {
 }
 
 /**
- * Id del envio_mensaje de una clave de idempotencia (T-28 #243): un UUID que sale del SHA-256 de la
- * clave (versión 8, RFC 9562). La llave primaria hace el resto: la misma clave no crea dos envíos.
+ * Id del envio_mensaje (o de su campana, HU-A08 #81) de una clave de idempotencia (T-28 #243): un
+ * UUID que sale del SHA-256 de la tabla y la clave (versión 8, RFC 9562). La llave primaria hace el
+ * resto: la misma clave no crea dos envíos ni dos campanas.
  */
-export function idDeClave(clave: string): string {
-  const b = createHash('sha256').update(`envio_mensaje:${clave}`).digest().subarray(0, 16);
+export function idDeClave(
+  clave: string,
+  tabla: 'envio_mensaje' | 'notificacion' = 'envio_mensaje',
+): string {
+  const b = createHash('sha256').update(`${tabla}:${clave}`).digest().subarray(0, 16);
   b.writeUInt8((b.readUInt8(6) & 0x0f) | 0x80, 6);
   b.writeUInt8((b.readUInt8(8) & 0x3f) | 0x80, 8);
   const h = b.toString('hex');

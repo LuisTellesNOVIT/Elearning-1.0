@@ -14,7 +14,9 @@ import {
   validarMatriculaPorEmpresa,
 } from '@novit/reglas';
 import { BaseDatos } from '../base-datos/base-datos.js';
+import { EventosAutomatizacion } from '../notificaciones/automatizaciones/automatizaciones.tarea.js';
 import { conflicto, errorDeRegla, esViolacionUnica } from '../comun/errores-negocio.js';
+import { bloqueosDe, exigirSinPrerrequisitos, SIN_BLOQUEO } from '../rutas/prerrequisitos.js';
 import { filtroDeAlcance, noEncontrado } from '../seguridad/alcance.js';
 import type { AlcanceSolicitud } from '../seguridad/sesion.js';
 import type {
@@ -91,7 +93,11 @@ export interface CursoParaMatricular {
  */
 @Injectable()
 export class MatriculaService {
-  constructor(private readonly bd: BaseDatos) {}
+  constructor(
+    private readonly bd: BaseDatos,
+    // HU-A08 (#81): matricula_creada con 0 días sale al crear la matrícula (P-112 #211).
+    private readonly automatizaciones: EventosAutomatizacion,
+  ) {}
 
   /**
    * RN-EVA-04 (decisión #21): la nota mínima que se copia en la matrícula: la de la empresa en los
@@ -202,7 +208,7 @@ export class MatriculaService {
         ? null
         : new Date(`${dto.fecha_limite}T00:00:00Z`);
     try {
-      return await this.bd.conAlcance(alcance, async (tx) => {
+      const resultado = await this.bd.conAlcance(alcance, async (tx) => {
         const curso = await tx.curso.findFirst({
           where: { id: dto.curso_id, eliminado_en: null },
           select: {
@@ -306,6 +312,8 @@ export class MatriculaService {
         omitidas.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
         return { creadas: creadas.length, matriculas: creadas, omitidas };
       });
+      await this.automatizaciones.matriculasCreadas(resultado.matriculas.map((m) => m.id));
+      return resultado;
     } catch (error) {
       if (esViolacionUnica(error)) throw conflicto(MENSAJES_MATRICULA_EMPRESA.yaMatriculado);
       throw error;
@@ -350,7 +358,15 @@ export class MatriculaService {
           vence_en: true,
         },
       });
-      return tarjetasPorCurso(filas, intentos, certificados);
+      const tarjetas = tarjetasPorCurso(filas, intentos, certificados);
+      // RN-RUT-04 (P-109, #208): candado y «Primero aprueba X» por un prerrequisito de ruta.
+      const bloqueos = await bloqueosDe(
+        tx,
+        alcance.usuario_id,
+        tarjetas.flatMap((t) => (t === null ? [] : [t.curso.id])),
+      );
+      for (const t of tarjetas) if (t !== null) t.bloqueo = bloqueos.get(t.curso.id) ?? SIN_BLOQUEO;
+      return tarjetas;
     });
     const visibles = datos.filter((d): d is MatriculaRespuesta => d !== null);
     visibles.sort(
@@ -371,7 +387,7 @@ export class MatriculaService {
     const empresaId = alcance.empresa_id;
     if (empresaId === null) throw noEncontrado();
     try {
-      return await this.bd.conAlcance(alcance, async (tx) => {
+      const creada = await this.bd.conAlcance(alcance, async (tx) => {
         const curso = await tx.curso.findFirst({
           where: { id: cursoId, eliminado_en: null, estado: { not: 'borrador' } },
           select: {
@@ -398,6 +414,8 @@ export class MatriculaService {
         }));
         const regla = validarAutoinscripcion(curso, existentes);
         if (!regla.ok) throw errorDeRegla(regla.error);
+        // RN-PRO-10 y RN-RUT-04 (P-109, #208): un curso bloqueado responde el mismo 409.
+        await exigirSinPrerrequisitos(tx, alcance.usuario_id, curso.id);
 
         const { id } = await MatriculaService.crearEnTransaccion(tx, {
           curso,
@@ -413,6 +431,8 @@ export class MatriculaService {
         if (r === null) throw new Error('La matrícula recién creada no es visible.');
         return r;
       });
+      await this.automatizaciones.matriculasCreadas([creada.id]);
+      return creada;
     } catch (error) {
       // RN-PRO-01: dos inscripciones a la vez; el índice único parcial rechaza la segunda.
       if (esViolacionUnica(error)) throw conflicto(MENSAJES_MATRICULA.yaMatriculado);
@@ -512,6 +532,7 @@ function respuesta(f: FilaCompleta, intentos: readonly FilaIntento[]): Matricula
     completado_en: f.completado_en?.toISOString() ?? null,
     creado_en: f.creado_en.toISOString(),
     certificado: null,
+    bloqueo: SIN_BLOQUEO,
     curso: {
       id: f.curso.id,
       codigo: f.curso.codigo,

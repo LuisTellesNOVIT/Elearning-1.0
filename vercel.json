@@ -101,6 +101,21 @@
       "schedule": "0 8 * * *",
       "timezone": "America/Lima",
       "topic": "r120-reportes-avance"
+    },
+    "automatizaciones-diarias": {
+      "schedule": "0 7 * * *",
+      "timezone": "America/Lima",
+      "topic": "r300-automatizaciones"
+    },
+    "emifast-sincronizacion": {
+      "schedule": "0 */6 * * *",
+      "timezone": "America/Lima",
+      "topic": "r300-emifast-sincronizacion"
+    },
+    "emifast-retorno": {
+      "schedule": "59 23 * * *",
+      "timezone": "America/Lima",
+      "topic": "r300-emifast-retorno"
     }
   },
   "rewrites": [

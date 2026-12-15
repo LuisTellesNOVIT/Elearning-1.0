@@ -280,6 +280,13 @@
   color: var(--color-primario-oscuro);
 }
 
+.bloqueo {
+  margin: 0;
+  color: var(--color-texto-secundario);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
 .aviso {
   margin: 0;
   color: var(--color-error-texto);

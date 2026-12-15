@@ -352,10 +352,11 @@ por franja, no en uno por tarea:
 | Sincronización con Emifast (RN-INT-14)                  | Cada 6 horas         | HU-E01   | Schedule nuevo (~120 al mes)                     |
 | Solicitudes: recordatorio a 48 h y vencimiento a 7 días | 02:00 todos los días | HU-A14   | En la corrida diaria de las 02:00                |
 | Encuestas: recordatorio y vencimiento (RN-ENC-06/07)    | 02:00 todos los días | HU-A11   | En la corrida diaria de las 02:00                |
-| Automatizaciones (P-112, #211)                          | 08:00 todos los días | HU-A08   | En `reportes-programados` u otro de las 08:00    |
+| Automatizaciones (P-112, #211)                          | 07:00 todos los días | HU-A08   | Schedule `automatizaciones-diarias` (~30 al mes) |
 
 Con esta propuesta la etapa suma unas 180 ejecuciones al mes. Cada historia registra la suya en
-`vercel.json` y en la tabla de arriba.
+`vercel.json` y en la tabla de arriba. Las automatizaciones van a las 07:00 y no a las 08:00: DF §5.8
+y P-112 fijan la evaluación diaria a esa hora, la primera en que RN-NOT-02 deja salir los mensajes.
 
 **Remitente.** Resend no envía desde `*.vercel.app` (no se pueden publicar SPF ni DKIM ahí). Para
 pruebas usa el dominio de prueba de Resend o un dominio de NOVIT verificado en Resend. Como todo

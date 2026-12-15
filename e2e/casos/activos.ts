@@ -169,7 +169,8 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-INT-07',
   'CP-INT-08',
   'CP-INT-11',
-  'CP-INT-12',
+  // CP-INT-12 (etapa 2, P-106 #204: Emifast sin API) lo reemplaza HU-E01 (#76): Emifast ya se
+  // prueba, se activa y sincroniza. Lo cubren CP-EMI-10 y la prueba de integración de la API.
   'CP-INT-13',
   'CP-NOT-07',
   'CP-NOT-04',
@@ -196,6 +197,26 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-ACT-27',
   'CP-ACT-28',
   'CP-ORG-13',
+  // HU-A07 · Rutas de aprendizaje, lado admin (#80). CP-RUT-12 y CP-RUT-13 son de HU-T11 (#85).
+  'CP-RUT-01',
+  'CP-RUT-02',
+  'CP-RUT-03',
+  'CP-RUT-04',
+  'CP-RUT-05',
+  'CP-RUT-06',
+  'CP-RUT-07',
+  'CP-RUT-08',
+  'CP-RUT-09',
+  'CP-RUT-10',
+  'CP-RUT-11',
+  // HU-A08 · Automatizaciones (#81). Casos de P-125 (#237); la evaluación de las 07:00 y la segunda
+  // entrega del evento corren con tarea-automatizaciones y el momento del escenario.
+  'CP-NOT-10',
+  'CP-NOT-11',
+  'CP-NOT-12',
+  'CP-NOT-13',
+  'CP-NOT-14',
+  'CP-NOT-15',
   // HU-A13 · Personalización (#83). CP-ORG-13 lo activa HU-T14 (#77) con la activación por DNI
   // (P-141 #269); lo demás de ese caso se prueba en pruebas/personalizacion.spec.ts y en la API.
   'CP-ORG-07',
@@ -208,4 +229,29 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-PRO-22',
   'CP-PRO-23',
   'CP-PRO-24',
+  // HU-E01 · API de entrada para Emifast (#76). Pasos en casos/pasos/emifast.ts. Pendiente:
+  // CP-EMI-14 (activación por QR e invitación, HU-T14 #77).
+  'CP-EMI-01',
+  'CP-EMI-02',
+  'CP-EMI-03',
+  'CP-EMI-04',
+  'CP-EMI-05',
+  'CP-EMI-06',
+  'CP-EMI-07',
+  'CP-EMI-08',
+  'CP-EMI-09',
+  'CP-EMI-10',
+  'CP-EMI-11',
+  'CP-EMI-12',
+  'CP-EMI-13',
+  'CP-EMI-15',
+  'CP-EMI-16',
+  'CP-EMI-17',
+  'CP-EMI-18',
+  'CP-EMI-19',
+  'CP-EMI-20',
+  'CP-EMI-21',
+  'CP-ACT-01',
+  'CP-ACT-02',
+  'CP-ACT-17',
 ];

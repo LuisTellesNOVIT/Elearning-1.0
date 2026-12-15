@@ -1,0 +1,322 @@
+/* Automatizaciones (HU-A08, #81). Base de Certificados (HU-A09): colores de la marca en variables
+   de @novit/ui. Estructura del prototipo «Matrículas y automatizaciones»: «Crear nueva regla» con
+   CUANDO → ENTONCES y la tabla de reglas. A 360 px la tabla pasa a una tarjeta por fila. */
+.pantalla {
+  display: grid;
+  gap: 18px;
+  width: 100%;
+  max-width: 1100px;
+  min-width: 0;
+}
+
+.pantalla p {
+  margin: 0;
+}
+
+.secundario {
+  display: block;
+  color: var(--color-texto-secundario);
+  font-size: 0.75rem;
+}
+
+.editor {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  padding: 22px 24px;
+  border: 1px solid var(--color-borde);
+  border-radius: 14px;
+  background: var(--color-superficie);
+}
+
+.titulo {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 800;
+}
+
+.intro {
+  margin-bottom: 12px !important;
+  color: var(--color-texto-secundario);
+  font-size: 0.8125rem;
+}
+
+.formulario {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.paso {
+  align-self: center;
+  padding: 6px 12px;
+  border-radius: 10px;
+  font-size: 0.6875rem;
+  font-weight: 800;
+}
+
+.pasoCuando {
+  background: var(--color-fondo-resaltado);
+  color: var(--color-primario-oscuro);
+}
+
+.pasoEntonces {
+  background: var(--color-exito-fondo);
+  color: var(--color-exito-texto);
+}
+
+.campoEvento {
+  flex: 2 1 220px;
+  min-width: 0;
+}
+
+.campoDias {
+  flex: 0 1 140px;
+  min-width: 0;
+}
+
+.campoMensaje {
+  flex: 2 1 240px;
+  min-width: 0;
+}
+
+.previa {
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: var(--color-fondo);
+  color: var(--color-texto-secundario);
+  font-size: 0.8125rem;
+}
+
+.previa b {
+  color: var(--color-texto);
+}
+
+.vistas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.vista {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--color-borde);
+  border-radius: 10px;
+}
+
+.vistaTitulo {
+  color: var(--color-texto-secundario);
+  font-size: 0.6875rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.asunto {
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.cuerpo {
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.burbuja {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--color-exito-fondo);
+}
+
+.botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.nota {
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: var(--color-fondo-resaltado);
+  color: var(--color-primario-oscuro);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+}
+
+.cabeceraBitacora {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.filtro {
+  flex: 0 1 260px;
+  min-width: 0;
+}
+
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.tarjeta {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-borde);
+  border-radius: 14px;
+  background: var(--color-superficie);
+}
+
+.vacio {
+  padding: 30px;
+  color: var(--color-texto-secundario);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.tablaContenedor {
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+}
+
+.tabla th {
+  padding: 8px 12px;
+  background: var(--color-fondo);
+  color: var(--color-texto-secundario);
+  font-size: 0.6875rem;
+  font-weight: 800;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.tabla td {
+  padding: 10px 12px;
+  border-top: 1px solid var(--color-borde);
+  vertical-align: top;
+}
+
+.tabla th:first-child,
+.tabla td:first-child {
+  padding-left: 18px;
+}
+
+.acciones {
+  white-space: nowrap;
+}
+
+.acciones .accion + .accion {
+  margin-left: 6px;
+}
+
+.accion {
+  min-height: 36px;
+  padding: 6px 10px;
+  font-size: 0.75rem;
+}
+
+.verMas {
+  width: 100%;
+  min-height: 44px;
+  padding: 12px;
+  border: none;
+  border-top: 1px solid var(--color-borde);
+  background: var(--color-superficie);
+  color: var(--color-primario-oscuro);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+@media (max-width: 720px) {
+  .filtro,
+  .campoEvento,
+  .campoDias,
+  .campoMensaje {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .paso {
+    display: none;
+  }
+
+  .vistas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tabla thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .tabla,
+  .tabla tbody,
+  .tabla tr,
+  .tabla td {
+    display: block;
+  }
+
+  .tabla tr {
+    padding: 6px 0;
+    border-top: 1px solid var(--color-borde);
+  }
+
+  .tabla td,
+  .tabla td:first-child {
+    padding: 4px 14px;
+    border: none;
+  }
+
+  .tabla td[data-etiqueta]::before {
+    display: block;
+    color: var(--color-texto-secundario);
+    font-size: 0.6875rem;
+    content: attr(data-etiqueta);
+  }
+
+  .acciones {
+    display: flex !important;
+    flex-wrap: wrap;
+    gap: 6px;
+    white-space: normal;
+  }
+
+  .acciones .accion + .accion {
+    margin-left: 0;
+  }
+
+  .accion {
+    flex: 1;
+    min-height: 44px;
+  }
+}
