@@ -24,20 +24,20 @@ import type { ReporteAvanceRespuesta } from './reporte-avance.dto.js';
 
 export const TIPO_PDF = 'application/pdf';
 
-const ANCHO = 595.28;
-const ALTO = 841.89;
-const MARGEN = 40;
-const UTIL = ANCHO - 2 * MARGEN;
+export const ANCHO = 595.28;
+export const ALTO = 841.89;
+export const MARGEN = 40;
+export const UTIL = ANCHO - 2 * MARGEN;
 
-const AZUL = rgb(0x28 / 255, 0x7d / 255, 0xa1 / 255);
-const TINTA = rgb(0x1b / 255, 0x3a / 255, 0x4b / 255);
-const GRIS = rgb(0x5a / 255, 0x71 / 255, 0x84 / 255);
-const LINEA = rgb(0xe4 / 255, 0xea / 255, 0xf2 / 255);
-const FONDO = rgb(0xf6 / 255, 0xf8 / 255, 0xfb / 255);
-const BLANCO = rgb(1, 1, 1);
-const ROJO = rgb(0xb4 / 255, 0x23 / 255, 0x18 / 255);
-const VERDE = rgb(0x1e / 255, 0x7b / 255, 0x46 / 255);
-const AMBAR = rgb(0x9a / 255, 0x5b / 255, 0x00 / 255);
+export const AZUL = rgb(0x28 / 255, 0x7d / 255, 0xa1 / 255);
+export const TINTA = rgb(0x1b / 255, 0x3a / 255, 0x4b / 255);
+export const GRIS = rgb(0x5a / 255, 0x71 / 255, 0x84 / 255);
+export const LINEA = rgb(0xe4 / 255, 0xea / 255, 0xf2 / 255);
+export const FONDO = rgb(0xf6 / 255, 0xf8 / 255, 0xfb / 255);
+export const BLANCO = rgb(1, 1, 1);
+export const ROJO = rgb(0xb4 / 255, 0x23 / 255, 0x18 / 255);
+export const VERDE = rgb(0x1e / 255, 0x7b / 255, 0x46 / 255);
+export const AMBAR = rgb(0x9a / 255, 0x5b / 255, 0x00 / 255);
 
 const NUMERO = new Intl.NumberFormat('es-PE');
 const numero = (n: number): string => NUMERO.format(n);
@@ -49,13 +49,13 @@ export interface PdfReporte {
   textos: string[];
 }
 
-interface Columna {
+export interface Columna {
   titulo: string;
   ancho: number;
   alinear?: 'izquierda' | 'derecha';
 }
 
-class Lienzo {
+export class Lienzo {
   pagina!: PDFPage;
   y = 0;
   readonly textos: string[] = [];
