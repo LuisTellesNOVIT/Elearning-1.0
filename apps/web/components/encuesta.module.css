@@ -1,0 +1,243 @@
+/* Encuesta de satisfacción (HU-T07, #84). Colores de la marca en variables; funciona en 360 px. */
+.encuesta {
+  width: 100%;
+  max-width: 680px;
+}
+
+.cabecera {
+  padding: 22px 24px;
+  border-radius: 16px 16px 0 0;
+  background: linear-gradient(135deg, var(--color-primario), var(--color-primario-oscuro));
+  color: #fff;
+}
+
+.antetitulo {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+.titulo {
+  margin: 6px 0 0;
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+
+.curso {
+  margin: 4px 0 0;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.cuerpo {
+  display: grid;
+  gap: 4px;
+  padding: 8px 24px 24px;
+  border: 1px solid var(--color-borde);
+  border-top: none;
+  border-radius: 0 0 16px 16px;
+  background: var(--color-superficie);
+}
+
+.privada {
+  margin: 12px 0 0;
+  font-size: 0.85rem;
+  color: var(--color-texto-secundario);
+}
+
+.pregunta {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 18px 0;
+  border: none;
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.leyenda {
+  display: grid;
+  gap: 5px;
+  padding: 0;
+  margin-bottom: 10px;
+}
+
+.categoria {
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--color-primario-oscuro);
+}
+
+.texto {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--color-texto);
+  text-wrap: pretty;
+}
+
+.opcional {
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--color-texto-secundario);
+}
+
+.opciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.estrella,
+.carita,
+.numero {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  cursor: pointer;
+  border-radius: 8px;
+}
+
+.estrella {
+  font-size: 1.9rem;
+  line-height: 1;
+  color: var(--color-borde-control);
+}
+
+.estrella.activa {
+  color: #b86e00;
+}
+
+.carita {
+  font-size: 1.9rem;
+  line-height: 1;
+  opacity: 0.45;
+  transition: transform 0.12s;
+}
+
+.carita.elegida {
+  opacity: 1;
+  transform: scale(1.15);
+}
+
+.numero {
+  min-width: 40px;
+  min-height: 40px;
+  border: 1px solid var(--color-borde-control);
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.numero.elegida {
+  border-color: var(--color-primario-oscuro);
+  background: var(--color-primario-oscuro);
+  color: #fff;
+}
+
+.estrella:has(input:focus-visible),
+.carita:has(input:focus-visible),
+.numero:has(input:focus-visible) {
+  outline: 3px solid var(--color-foco);
+  outline-offset: 2px;
+}
+
+.ayuda {
+  font-size: 0.75rem;
+  color: var(--color-texto-secundario);
+}
+
+.comentario {
+  width: 100%;
+  min-height: 80px;
+  padding: 11px 13px;
+  border: 1px solid var(--color-borde-control);
+  border-radius: 10px;
+  background: var(--color-fondo);
+  font: inherit;
+  resize: vertical;
+  box-sizing: border-box;
+}
+
+.contador {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--color-texto-secundario);
+  text-align: right;
+}
+
+.enviar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin-top: 14px;
+}
+
+.progreso {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--color-texto-secundario);
+}
+
+.gracias {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 680px;
+  padding: 40px 24px;
+  border: 1px solid var(--color-borde);
+  border-radius: 16px;
+  background: var(--color-superficie);
+  text-align: center;
+}
+
+.check {
+  margin: 0;
+  font-size: 2.4rem;
+}
+
+.graciasTitulo {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.graciasTexto {
+  max-width: 420px;
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--color-texto-secundario);
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  margin-top: 14px;
+}
+
+.nota {
+  margin: 6px 0 0;
+  font-size: 0.75rem;
+  color: var(--color-texto-secundario);
+}
+
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

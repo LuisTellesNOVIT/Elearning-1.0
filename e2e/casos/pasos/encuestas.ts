@@ -2,14 +2,15 @@
  * Pasos de encuestas.feature de HU-A11 · Encuestas, lado admin (#82): CP-ENC-01 a 03 y 06 a 17, en
  * /admin/encuestas con María Fuentes (admin de una Empresa Andina propia del escenario) y el login
  * real (#139). Los disparadores pasan por la API real: el 100 % con PUT de progreso y la aprobación
- * con POST /intentos/{id}/enviar (RN-ENC-04, RN-ENC-05). Las respuestas de los trabajadores las
- * escribe el escenario en la base: responderlas es de HU-T07 (#84), que trae CP-ENC-04, 05, 18, 19 y
- * 20. El recordatorio (CP-ENC-06) corre la tarea `tarea-encuestas` con el momento fijo (`--ahora`)
+ * con POST /intentos/{id}/enviar (RN-ENC-04, RN-ENC-05). En los casos del admin las respuestas las
+ * escribe el escenario en la base; al final, los de HU-T07 · lado trabajador (#84): CP-ENC-04, 05,
+ * 18, 19 y 20 responden por el enlace /e/{token} y dentro de la plataforma. El recordatorio (CP-ENC-06) corre la tarea `tarea-encuestas` con el momento fijo (`--ahora`)
  * y limitada a la empresa del escenario (`--empresa`), como el job de certificados.
  */
 import { execFile } from 'node:child_process';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { resolve } from 'node:path';
+import { readFile } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { expect, type Page } from '@playwright/test';
 import { type Andina, bd, CLAVE_E2E, correoUnico, crearAndina, crearUsuario } from '../datos.js';
@@ -23,7 +24,7 @@ import {
 import { leerPdfCertificado } from '../datos-certificados.js';
 import { crearCategoria, crearCurso } from '../datos-cursos.js';
 import { prepararRendicion, type Rendicion, rendir, trabajadorDe } from '../datos-evaluacion.js';
-import { CLAVE_CIFRADO_E2E } from '../datos-integraciones.js';
+import { CLAVE_CIFRADO_E2E, conectarWhatsappEnBase } from '../datos-integraciones.js';
 import { DIRECTORIO_ARCHIVOS } from '../datos-reproductor.js';
 import { ARCHIVO_DNS, CARPETA_CORREOS, CARPETA_WHATSAPP } from '../rutas.js';
 import { Cuando, Dado, Entonces, type Mundo, test } from './bdd.js';
@@ -1280,3 +1281,468 @@ Entonces(exacto('La plataforma no registra ningún envío de WhatsApp'), async (
     }),
   ).toBe(estado(mundo).whatsappAntes);
 });
+
+// ═══ HU-T07 · Encuesta de satisfacción, lado trabajador (#84) ═══════════════
+// RN-ENC-05, RN-ENC-06, RN-ENC-08 y RN-ENC-11, con P-114 (#213) y P-148 (#294).
+
+interface Trabajador84 {
+  andina: Andina;
+  juan: string;
+  curso: string;
+  envio: string;
+  /** Ruta del enlace personal: /e/{token}. */
+  enlace?: string;
+  vioEncuesta?: boolean;
+  estados?: number[];
+  estadoTrasErrores?: string;
+  ajeno?: number;
+  comentario?: string;
+}
+
+const t07 = (mundo: Mundo): Trabajador84 =>
+  exigir(mundo.trabajador84 as Trabajador84 | undefined, 'el envío de HU-T07');
+
+/** Un envío de Juan con su token, escrito como lo deja el JOB al enviarlo (RN-ENC-06). */
+async function envioConToken(
+  a: Andina,
+  juan: string,
+  curso: string,
+  enviado: Date,
+): Promise<{ id: string; token: string }> {
+  const enc = await bd().encuesta.findFirstOrThrow({
+    where: { empresa_id: a.empresa, activa: true },
+  });
+  const token = randomBytes(32).toString('base64url');
+  const envio = await bd().envioEncuesta.create({
+    data: {
+      encuesta_id: enc.id,
+      usuario_id: juan,
+      curso_id: curso,
+      token_hash: createHash('sha256').update(token).digest('hex'),
+      disparador: 'al_aprobar_examen',
+      estado: 'enviado',
+      enviado_en: enviado,
+      expira_en: new Date(enviado.getTime() + 15 * DIA_MS),
+    },
+  });
+  return { id: envio.id, token };
+}
+
+/** Elige la última opción de cada pregunta (5 estrellas, 😀 o 10) y pulsa «Enviar encuesta →». */
+async function responderEnPantalla(page: Page): Promise<void> {
+  await expect(page.getByRole('heading', { name: '¿Qué te pareció el curso?' })).toBeVisible();
+  const grupos = page.getByRole('group');
+  const n = await grupos.count();
+  expect(n).toBeGreaterThan(0);
+  for (let i = 0; i < n; i++) {
+    // Como el trabajador: toca la estrella, la carita o el número visible (la etiqueta del radio).
+    const grupo = grupos.nth(i);
+    await grupo.locator('label').last().click();
+    await expect(grupo.getByRole('radio').last()).toBeChecked();
+  }
+  await expect(page.getByText(`${n} de ${n} respondidas`)).toBeVisible();
+  await page.getByRole('button', { name: 'Enviar encuesta →' }).click();
+  await expect(page.getByRole('heading', { name: '¡Gracias por tu opinión!' })).toBeVisible();
+}
+
+const enviosDeJuan = (e: Trabajador84) =>
+  bd().envioEncuesta.findUniqueOrThrow({ where: { id: e.envio }, include: { respuesta: true } });
+
+// ── CP-ENC-04 · Responder por enlace sin contraseña ─────────────────────────
+
+Dado(exacto('un envío por WhatsApp'), async ({ mundo, integraciones, $testInfo }) => {
+  expect(integraciones).toBe('bloqueadas');
+  $testInfo.setTimeout($testInfo.timeout + 90_000);
+  await conectarWhatsappEnBase();
+  await bd().plantillaMensaje.update({
+    where: { clave_canal: { clave: 'encuesta_satisfaccion', canal: 'whatsapp' } },
+    data: { activa: true, meta_template: 'novit_encuesta_satisfaccion' },
+  });
+  const a = await crearAndina();
+  await configurar(a, { canales: ['whatsapp'], disparadores: ['al_aprobar_examen'] });
+  const r = await prepararRendicion(a, {
+    titulo: 'Uso correcto de EPP',
+    nombres: 'Juan',
+    paterno: 'Quispe',
+  });
+  await bd().usuario.update({
+    where: { id: r.usuario },
+    data: {
+      celular: `9${String(Math.floor(Math.random() * 1e8)).padStart(8, '0')}`,
+      acepta_whatsapp: true,
+      fecha_aceptacion_whatsapp: new Date(),
+      whatsapp_registrado_por: a.maria,
+    },
+  });
+  expect((await rendir(r, 10)).resultado?.aprobado).toBe(true);
+  await expect.poll(async () => (await enviosDe(r.usuario, r.curso)).length).toBe(1);
+  // De noche el envío espera a las 07:00 (RN-NOT-02): la tarea lo corre a las 10:00 de Lima.
+  await correrTareaEncuestas([a.empresa], diurnoDeHoy());
+  const [envio] = await enviosDe(r.usuario, r.curso);
+  expect(envio?.estado).toBe('enviado');
+  const wa = await bd().envioMensaje.findFirstOrThrow({
+    where: {
+      usuario_id: r.usuario,
+      canal: 'whatsapp',
+      plantilla: { clave: 'encuesta_satisfaccion' },
+    },
+  });
+  const mensaje = await readFile(join(CARPETA_WHATSAPP, `${wa.proveedor_id ?? ''}.json`), 'utf8');
+  const enlace = /\/e\/[A-Za-z0-9_-]{43}/.exec(mensaje)?.[0];
+  expect(enlace, mensaje).toBeDefined();
+  mundo.trabajador84 = {
+    andina: a,
+    juan: r.usuario,
+    curso: r.curso,
+    envio: exigir(envio, 'el envío').id,
+    enlace,
+  } satisfies Trabajador84;
+});
+
+Cuando(exacto('Abre el enlace en el celular'), async ({ page, mundo }) => {
+  const e = t07(mundo);
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto(exigir(e.enlace, 'el enlace'));
+  await expect(page.getByRole('heading', { name: '¿Qué te pareció el curso?' })).toBeVisible();
+  // Sin iniciar sesión: sigue en el enlace, sin pasar por /ingresar.
+  expect(new URL(page.url()).pathname).toBe(e.enlace);
+  e.vioEncuesta = true;
+  // Funciona en 360 px: nada se sale de la pantalla.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});
+
+Cuando(exacto('Responde todas las preguntas y envía'), async ({ page }) => {
+  await responderEnPantalla(page);
+});
+
+Entonces(exacto('Ve la encuesta sin iniciar sesión'), async ({ page, mundo }) => {
+  expect(t07(mundo).vioEncuesta).toBe(true);
+  const cookies = await page.context().cookies();
+  expect(cookies.filter((c) => c.path.startsWith('/v1/auth'))).toEqual([]);
+});
+
+Entonces(exacto('Estado respondido'), async ({ mundo }) => {
+  const envio = await enviosDeJuan(t07(mundo));
+  expect(envio.estado).toBe('respondido');
+  expect(envio.respuesta?.canal_respuesta).toBe('enlace');
+});
+
+Entonces(
+  exacto('Al reabrir el enlace: «Esta encuesta ya fue respondida»'),
+  async ({ page, mundo }) => {
+    await page.goto(exigir(t07(mundo).enlace, 'el enlace'));
+    await expect(
+      page.getByRole('heading', { name: 'Esta encuesta ya fue respondida.' }),
+    ).toBeVisible();
+  },
+);
+
+// ── CP-ENC-05 · Enlace vencido ──────────────────────────────────────────────
+
+Dado(exacto('un envío de hace 16 días'), async ({ mundo }) => {
+  const a = await crearAndina();
+  await configurar(a);
+  const juan = await trabajadorDe(a.empresa, 'Juan', 'Quispe');
+  const curso = await cursoSimple(a.empresa, 'Uso de EPP');
+  const { id, token } = await envioConToken(a, juan, curso, new Date(Date.now() - 16 * DIA_MS));
+  mundo.trabajador84 = {
+    andina: a,
+    juan,
+    curso,
+    envio: id,
+    enlace: `/e/${token}`,
+  } satisfies Trabajador84;
+});
+
+Cuando(exacto('Abre el enlace'), async ({ page, mundo }) => {
+  const e = t07(mundo);
+  const enlace = exigir(e.enlace, 'el enlace');
+  e.estados = [(await api('GET', enlace)).estado];
+  await page.goto(enlace);
+});
+
+Entonces(exacto('Pantalla «Este enlace venció» (410)'), async ({ page, mundo }) => {
+  const e = t07(mundo);
+  await expect(page.getByRole('heading', { name: 'Este enlace venció.' })).toBeVisible();
+  expect(e.estados).toEqual([410]);
+  expect((await enviosDeJuan(e)).estado).toBe('vencido');
+});
+
+// ── CP-ENC-18 · Responder la encuesta dentro de la plataforma (P-114) ───────
+
+Dado(
+  exacto(
+    'Juan Quispe aprueba EPP a las 22:00 y su envío de encuesta queda programado para las 07:00',
+  ),
+  async ({ mundo }) => {
+    const a = await crearAndina();
+    // La API de la e2e corre con el reloj real: aprueba con la encuesta aún inactiva y el envío se
+    // escribe como lo deja `disparar` a las 22:00 (programado). El caso exacto a las 22:00 lo
+    // cubre la prueba de integración de la API.
+    const r = await prepararRendicion(a, {
+      titulo: 'Uso correcto de EPP',
+      nombres: 'Juan',
+      paterno: 'Quispe',
+    });
+    expect((await rendir(r, 10)).resultado?.aprobado).toBe(true);
+    const enc = await configurar(a, { canales: ['correo'], recordatorio_dias: 3 });
+    const noche = new Date(`${diurnoDeHoy().slice(0, 10)}T03:00:00Z`);
+    const envio = await bd().envioEncuesta.create({
+      data: {
+        encuesta_id: enc.id,
+        usuario_id: r.usuario,
+        curso_id: r.curso,
+        token_hash: createHash('sha256').update(randomBytes(32)).digest('hex'),
+        disparador: 'al_aprobar_examen',
+        estado: 'programado',
+        expira_en: new Date(noche.getTime() + 15 * DIA_MS),
+      },
+    });
+    mundo.trabajador84 = {
+      andina: a,
+      juan: r.usuario,
+      curso: r.curso,
+      envio: envio.id,
+    } satisfies Trabajador84;
+  },
+);
+
+Cuando(
+  exacto('Pulsa «Responder encuesta del curso (1 min)» y responde todas las preguntas'),
+  async ({ page, mundo }) => {
+    test.setTimeout(90_000);
+    const e = t07(mundo);
+    await iniciarSesionEnNavegador(page, e.juan);
+    // Antes de responder, el aviso está en Mis certificados.
+    await page.goto('/certificados');
+    await expect(page.getByRole('list', { name: 'Encuestas pendientes' })).toBeVisible();
+    await page.goto(`/cursos/${e.curso}/evaluacion`);
+    await page.getByRole('link', { name: 'Responder encuesta del curso (1 min)' }).click();
+    await expect(page).toHaveURL(new RegExp(`/encuestas/${e.envio}$`));
+    await responderEnPantalla(page);
+  },
+);
+
+Entonces(
+  exacto('La respuesta queda con canal plataforma y el envío pasa a respondido'),
+  async ({ mundo }) => {
+    const envio = await enviosDeJuan(t07(mundo));
+    expect(envio.estado).toBe('respondido');
+    expect(envio.respuesta?.canal_respuesta).toBe('plataforma');
+  },
+);
+
+Entonces(
+  exacto('A las 07:00 no sale el correo ni, después, el recordatorio'),
+  async ({ mundo, $testInfo }) => {
+    $testInfo.setTimeout($testInfo.timeout + 90_000);
+    const e = t07(mundo);
+    const hoy = diurnoDeHoy().slice(0, 10);
+    // Las 07:00 de Lima del día siguiente a las 22:00 y, después, el día del recordatorio.
+    const siete = new Date(`${hoy}T12:00:00Z`);
+    await correrTareaEncuestas([e.andina.empresa], siete.toISOString());
+    await correrTareaEncuestas(
+      [e.andina.empresa],
+      new Date(siete.getTime() + 4 * DIA_MS + 3 * 3_600_000).toISOString(),
+    );
+    expect(
+      await bd().envioMensaje.count({
+        where: {
+          usuario_id: e.juan,
+          plantilla: { clave: { in: ['encuesta_satisfaccion', 'encuesta_recordatorio'] } },
+        },
+      }),
+    ).toBe(0);
+    expect(await enviosDeJuan(e)).toMatchObject({
+      estado: 'respondido',
+      enviado_en: null,
+      recordado_en: null,
+    });
+  },
+);
+
+Entonces(exacto('El aviso desaparece de Mis certificados'), async ({ page }) => {
+  await page.goto('/certificados');
+  await expect(page.getByText('Tus certificados son verificables públicamente')).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Encuestas pendientes' })).toHaveCount(0);
+});
+
+Entonces(
+  exacto('GET /v1/me/encuestas/{envio_id} de otro trabajador responde 404'),
+  async ({ mundo }) => {
+    const e = t07(mundo);
+    const otro = await trabajadorDe(e.andina.empresa, 'Rosa', 'Huamán');
+    const r = await api('GET', `/me/encuestas/${e.envio}`, { token: await tokenDe(otro) });
+    expect(r.estado).toBe(404);
+  },
+);
+
+// ── CP-ENC-19 · Respuestas incompletas o fuera de rango (RN-ENC-08) ─────────
+
+interface PreguntaEnlace {
+  id: string;
+  tipo_respuesta: 'estrellas' | 'caritas' | 'nps';
+}
+
+async function enviarPorEnlace(
+  mundo: Mundo,
+  valores: Partial<Record<PreguntaEnlace['tipo_respuesta'], number>>,
+  comentario?: string,
+): Promise<void> {
+  const e = t07(mundo);
+  const enlace = exigir(e.enlace, 'el enlace');
+  const enc = await bd().envioEncuesta.findUniqueOrThrow({
+    where: { id: e.envio },
+    select: { encuesta: { select: { preguntas: { select: { id: true, tipo_respuesta: true } } } } },
+  });
+  const respuestas = (enc.encuesta.preguntas as PreguntaEnlace[])
+    .filter((p) => valores[p.tipo_respuesta] !== undefined)
+    .map((p) => ({ pregunta_id: p.id, valor: valores[p.tipo_respuesta] }));
+  const r = await api('POST', enlace, {
+    cuerpo: { respuestas, ...(comentario === undefined ? {} : { comentario }) },
+  });
+  (e.estados ??= []).push(r.estado);
+}
+
+Dado(
+  exacto('un enlace de encuesta vigente con una pregunta de estrellas, una de caritas y una NPS'),
+  async ({ mundo }) => {
+    const a = await crearAndina();
+    const inicial = await encuestaDe(a);
+    await configurar(a, {
+      preguntas: [
+        {
+          texto: '¿Qué tan claro fue el contenido?',
+          tipo_respuesta: 'estrellas',
+          categoria_id: idCategoria(inicial, 'Contenido'),
+        },
+        {
+          texto: '¿Cómo te sentiste con la plataforma?',
+          tipo_respuesta: 'caritas',
+          categoria_id: idCategoria(inicial, 'Plataforma'),
+        },
+        {
+          texto: '¿Recomendarías este curso a un compañero?',
+          tipo_respuesta: 'nps',
+          categoria_id: idCategoria(inicial, 'Satisfacción general'),
+        },
+      ],
+    });
+    const juan = await trabajadorDe(a.empresa, 'Juan', 'Quispe');
+    const curso = await cursoSimple(a.empresa, 'Uso de EPP');
+    const { id, token } = await envioConToken(a, juan, curso, new Date());
+    mundo.trabajador84 = {
+      andina: a,
+      juan,
+      curso,
+      envio: id,
+      enlace: `/e/${token}`,
+    } satisfies Trabajador84;
+  },
+);
+
+Cuando(exacto('Envía estrellas 6, caritas 0, NPS 11'), async ({ mundo }) => {
+  await enviarPorEnlace(mundo, { estrellas: 6, caritas: 0, nps: 11 });
+});
+
+Cuando(exacto('Envía sin responder la pregunta NPS'), async ({ mundo }) => {
+  await enviarPorEnlace(mundo, { estrellas: 5, caritas: 3 });
+});
+
+Cuando(exacto('Envía un comentario de 1,001 caracteres'), async ({ mundo }) => {
+  await enviarPorEnlace(mundo, { estrellas: 5, caritas: 3, nps: 10 }, 'a'.repeat(1001));
+  t07(mundo).estadoTrasErrores = (await enviosDeJuan(t07(mundo))).estado;
+});
+
+Cuando(
+  exacto('Envía estrellas 5, caritas 3, NPS 10 y un comentario de 1,000 caracteres'),
+  async ({ mundo }) => {
+    await enviarPorEnlace(mundo, { estrellas: 5, caritas: 3, nps: 10 }, 'b'.repeat(1000));
+  },
+);
+
+Entonces(exacto('Los tres primeros responden 422 y el envío sigue sin responder'), ({ mundo }) => {
+  const e = t07(mundo);
+  expect(e.estados?.slice(0, 3)).toEqual([422, 422, 422]);
+  expect(e.estadoTrasErrores).toBe('enviado');
+});
+
+Entonces(exacto('El último se guarda y el envío queda respondido'), async ({ mundo }) => {
+  const e = t07(mundo);
+  expect(e.estados?.[3]).toBe(200);
+  const envio = await enviosDeJuan(e);
+  expect(envio.estado).toBe('respondido');
+  expect(envio.respuesta?.comentario).toHaveLength(1000);
+});
+
+// ── CP-ENC-20 · Reseña pública opcional al terminar la encuesta ─────────────
+
+Dado(exacto('Juan respondió la encuesta de EPP desde la plataforma'), async ({ page, mundo }) => {
+  test.setTimeout(90_000);
+  const a = await crearAndina();
+  await configurar(a, { disparadores: ['al_aprobar_examen'] });
+  const r = await prepararRendicion(a, {
+    titulo: 'Uso correcto de EPP',
+    nombres: 'Juan',
+    paterno: 'Quispe',
+  });
+  expect((await rendir(r, 10)).resultado?.aprobado).toBe(true);
+  await expect.poll(async () => (await enviosDe(r.usuario, r.curso)).length).toBe(1);
+  const [envio] = await enviosDe(r.usuario, r.curso);
+  const e: Trabajador84 = {
+    andina: a,
+    juan: r.usuario,
+    curso: r.curso,
+    envio: exigir(envio, 'el envío').id,
+    comentario: `Comentario privado de la encuesta ${randomUUID().slice(0, 8)}`,
+  };
+  mundo.trabajador84 = e;
+  await iniciarSesionEnNavegador(page, e.juan);
+  await page.goto(`/encuestas/${e.envio}`);
+  await page.getByLabel(/¿Algo que quieras agregar\?/).fill(exigir(e.comentario, 'el comentario'));
+  await responderEnPantalla(page);
+});
+
+Cuando(exacto('Ve la invitación a publicar una reseña y la omite'), async ({ page }) => {
+  await expect(page.getByRole('link', { name: 'Publicar una reseña del curso' })).toBeVisible();
+  await expect(page.getByText('La encuesta es privada.')).toBeVisible();
+  await page.getByRole('link', { name: 'Ver mis certificados' }).click();
+  await expect(page).toHaveURL(/\/certificados$/);
+});
+
+Cuando(
+  exacto('Vuelve otro día y publica una reseña de 4 estrellas desde el detalle del curso'),
+  async ({ page, mundo }) => {
+    const e = t07(mundo);
+    await page.goto(`/cursos/${e.curso}`);
+    await page.getByRole('button', { name: 'Dejar reseña' }).click();
+    const ventana = page.getByRole('dialog', { name: 'Deja tu reseña' });
+    await ventana.getByRole('radio', { name: '4 estrellas' }).check();
+    await ventana.getByRole('button', { name: 'Publicar reseña' }).click();
+    await expect(ventana).toBeHidden();
+  },
+);
+
+Entonces(exacto('Omitirla no cambia la encuesta respondida'), async ({ mundo }) => {
+  const e = t07(mundo);
+  const envio = await enviosDeJuan(e);
+  expect(envio.estado).toBe('respondido');
+  expect(envio.respuesta).toMatchObject({
+    canal_respuesta: 'plataforma',
+    comentario: e.comentario,
+  });
+  expect(await bd().respuestaEncuesta.count({ where: { envio_id: e.envio } })).toBe(1);
+});
+
+Entonces(
+  exacto('La reseña aparece en las reseñas públicas del curso, y las respuestas de la encuesta no'),
+  async ({ mundo }) => {
+    const e = t07(mundo);
+    const companero = await trabajadorDe(e.andina.empresa, 'Rosa', 'Huamán');
+    const r = await api('GET', `/cursos/${e.curso}/resenas`, { token: await tokenDe(companero) });
+    expect(r.estado).toBe(200);
+    const datos = (r.cuerpo as { datos: { estrellas: number }[] }).datos;
+    expect(datos.map((d) => d.estrellas)).toEqual([4]);
+    expect(JSON.stringify(r.cuerpo)).not.toContain(exigir(e.comentario, 'el comentario'));
+  },
+);
