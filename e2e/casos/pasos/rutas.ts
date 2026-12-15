@@ -1,7 +1,7 @@
 /**
  * CP-RUT-01 a CP-RUT-11 (cursos-y-progreso.feature): rutas de aprendizaje del lado admin
  * (HU-A07, #80). RN-RUT-01 a RN-RUT-04, RN-PRO-01, P-109 (#208), P-110 (#209), P-111 (#210) y la
- * propuesta de P-143 (#276). CP-RUT-12 y CP-RUT-13 son de HU-T11 (#85).
+ * propuesta de P-143 (#276). Al final, CP-RUT-12 y CP-RUT-13: Mis rutas del trabajador (HU-T11, #85).
  */
 import { randomUUID } from 'node:crypto';
 import { expect, type Page } from '@playwright/test';
@@ -1044,3 +1044,142 @@ Entonces(
 
 // «El supervisor y el trabajador reciben 403 SIN_PERMISO» es el paso de organizacion-y-empresas.ts,
 // que lee mundo.sinPermiso.
+
+// ── CP-RUT-12 y CP-RUT-13 · Mis rutas, lado trabajador (HU-T11, #85) ──────────
+
+const MOVIL = { width: 360, height: 740 };
+
+interface MiRutaApi {
+  id: string;
+  nombre: string;
+  avance_pct: number;
+  cursos: { id: string; estado_visible: { etiqueta: string }; bloqueo: { bloqueado: boolean } }[];
+}
+
+Dado(
+  exacto(
+    'Juan Quispe con la ruta «Inducción operativa» (SST aprobado y ALT no iniciado, ALT con prerrequisito SST) y una ruta archivada',
+  ),
+  async ({ mundo, $testInfo }) => {
+    // Prepara tres rutas y espera la cola de la que se mira: más tiempo que un caso de una ruta.
+    $testInfo.setTimeout($testInfo.timeout + 30_000);
+    const e = await prepararAndina(mundo, ['SST', 'ALT', 'LOTO']);
+    const p = await puesto(e, 'Electricista');
+    await trabajador(e, 'Juan', { puesto: p, conClave: true });
+    // Otro trabajador de Andina con su propia ruta: Juan no debe verla.
+    const otro = await puesto(e, 'Pintor');
+    await trabajador(e, 'Rosa', { puesto: otro });
+    const sst = e.cursos.SST as CursoE2e;
+    const alt = e.cursos.ALT as CursoE2e;
+    const loto = e.cursos.LOTO as CursoE2e;
+    e.extra.deRosa = await crearRuta(e, 'Ruta de soldadura', [{ curso_id: loto.id }]);
+    // Juan no está en ese puesto: no hace falta esperar su cola.
+    await asignar(e, { tipo: 'puesto', objetivo_id: otro });
+
+    e.extra.archivada = await crearRuta(e, 'Ruta archivada', [{ curso_id: loto.id }]);
+    await asignar(e, { tipo: 'usuario', objetivo_id: e.usuarios.Juan as string });
+    const token = await deMaria(e);
+    const a = await api('PATCH', `/rutas/${String(e.extra.archivada)}`, {
+      token,
+      cuerpo: { estado: 'archivada' },
+    });
+    expect(a.estado, JSON.stringify(a.cuerpo)).toBe(200);
+
+    e.extra.induccion = await crearRuta(e, 'Inducción operativa', [
+      { curso_id: sst.id },
+      { curso_id: alt.id, prerrequisito_curso_id: sst.id },
+    ]);
+    await asignar(e, { tipo: 'puesto', objetivo_id: p });
+    await esperarCola(e);
+    await bd().matricula.updateMany({
+      where: { usuario_id: e.usuarios.Juan, curso_id: sst.id },
+      data: { estado: 'aprobado', nota_final: 18, avance_pct: 100 },
+    });
+  },
+);
+
+Cuando(exacto('Abre «Mis rutas» en un celular de 360 px'), async ({ page, mundo }) => {
+  const e = escena(mundo);
+  await page.setViewportSize(MOVIL);
+  await iniciarSesionEnNavegador(page, e.usuarios.Juan as string);
+  await page.goto('/rutas');
+  await expect(page.getByRole('list', { name: 'Mis rutas' })).toBeVisible();
+});
+
+Entonces(
+  exacto(
+    'Ve solo «Inducción operativa», con avance 50 % y los cursos en orden: SST «Aprobado» y ALT «No iniciado», sin candado',
+  ),
+  async ({ page, mundo }) => {
+    const e = escena(mundo);
+    const sst = e.cursos.SST as CursoE2e;
+    const alt = e.cursos.ALT as CursoE2e;
+    const rutas = page.getByRole('list', { name: 'Mis rutas' }).locator('article');
+    await expect(rutas).toHaveCount(1);
+    const ruta = rutas.first();
+    await expect(ruta.getByRole('heading', { name: 'Inducción operativa' })).toBeVisible();
+    await expect(ruta.getByText('50 % completado')).toBeVisible();
+    await expect(ruta.getByText('1 de 2 cursos')).toBeVisible();
+    const cursos = ruta
+      .getByRole('list', { name: 'Cursos de Inducción operativa' })
+      .locator('[data-curso]');
+    await expect(cursos).toHaveCount(2);
+    await expect(cursos.nth(0)).toHaveAttribute('data-curso', sst.id);
+    await expect(cursos.nth(0)).toContainText('Aprobado');
+    await expect(cursos.nth(1)).toHaveAttribute('data-curso', alt.id);
+    await expect(cursos.nth(1)).toContainText('No iniciado');
+    await expect(ruta.getByText(/Primero aprueba/)).toHaveCount(0);
+    await expect(cursos.nth(1)).toHaveAttribute('data-bloqueado', 'no');
+    // ALT ya no tiene candado: lleva a su curso.
+    await expect(cursos.nth(1).getByRole('link', { name: alt.titulo })).toHaveAttribute(
+      'href',
+      `/cursos/${alt.id}`,
+    );
+    // 360 px: nada se sale de la pantalla.
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      MOVIL.width,
+    );
+  },
+);
+
+Entonces(exacto('No ve la ruta archivada'), async ({ page, mundo }) => {
+  const e = escena(mundo);
+  await expect(page.getByText('Ruta archivada')).toHaveCount(0);
+  await expect(page.locator(`[data-ruta="${String(e.extra.archivada)}"]`)).toHaveCount(0);
+});
+
+Entonces(exacto('GET /v1/me/rutas no trae rutas de otros trabajadores'), async ({ mundo }) => {
+  const e = escena(mundo);
+  const r = await api('GET', '/me/rutas', { token: await tokenDe(e.usuarios.Juan as string) });
+  expect(r.estado).toBe(200);
+  const datos = r.cuerpo.datos as MiRutaApi[];
+  expect(datos.map((d) => d.id)).toEqual([e.extra.induccion]);
+  expect(datos[0]?.avance_pct).toBe(50);
+  expect(datos[0]?.cursos.map((c) => [c.estado_visible.etiqueta, c.bloqueo.bloqueado])).toEqual([
+    ['Aprobado', false],
+    ['No iniciado', false],
+  ]);
+  expect(datos.map((d) => d.id)).not.toContain(e.extra.deRosa);
+});
+
+Dado(exacto('un trabajador sin rutas asignadas'), async ({ mundo }) => {
+  const e = await prepararAndina(mundo, []);
+  await trabajador(e, 'Juan', { puesto: await puesto(e, 'Almacenero'), conClave: true });
+});
+
+Cuando(exacto('Abre «Mis rutas»'), async ({ page, mundo }) => {
+  const e = escena(mundo);
+  await iniciarSesionEnNavegador(page, e.usuarios.Juan as string);
+  await page.goto('/rutas');
+});
+
+Entonces(
+  exacto('Ve el mensaje «Todavía no tienes rutas asignadas.» y el enlace a Mis cursos'),
+  async ({ page }) => {
+    await expect(page.getByText('Todavía no tienes rutas asignadas.')).toBeVisible();
+    await expect(page.getByRole('main').getByRole('link', { name: 'Mis cursos' })).toHaveAttribute(
+      'href',
+      '/mis-cursos',
+    );
+  },
+);
