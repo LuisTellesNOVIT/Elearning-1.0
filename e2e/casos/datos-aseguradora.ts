@@ -10,7 +10,7 @@ import { resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { hash } from '@node-rs/argon2';
 import { expect, type Page } from '@playwright/test';
-import { api, correosDe, ultimoCodigo } from './datos-acceso.js';
+import { api, cantidadCodigos2fa, ultimoCodigo2fa } from './datos-acceso.js';
 import { crearEmpresaConEnlace, type EmpresaActivacion } from './datos-activacion.js';
 import { momentoDeDia } from './datos-automatizaciones.js';
 import { entornoTareas } from './datos-certificados.js';
@@ -53,7 +53,7 @@ export async function adminDeAseguradora(
 
 /** Token del admin de aseguradora: login y código 2FA por correo (RN-SEG-03). */
 export async function tokenAseguradora(c: CuentaAseguradora): Promise<string> {
-  const antes = (await correosDe(c.email)).length;
+  const antes = await cantidadCodigos2fa(c.email);
   const login = await api('POST', '/auth/login', {
     cuerpo: { identificador: c.email, clave: CLAVE_E2E },
   });
@@ -61,7 +61,7 @@ export async function tokenAseguradora(c: CuentaAseguradora): Promise<string> {
   let cuerpo = login.cuerpo;
   if (cuerpo.requiere_2fa === true) {
     const verificado = await api('POST', '/auth/2fa/verificar', {
-      cuerpo: { desafio_id: cuerpo.desafio_id, codigo: await ultimoCodigo(c.email, antes + 1) },
+      cuerpo: { desafio_id: cuerpo.desafio_id, codigo: await ultimoCodigo2fa(c.email, antes + 1) },
     });
     expect(verificado.estado, JSON.stringify(verificado.cuerpo)).toBe(200);
     cuerpo = verificado.cuerpo;
@@ -71,7 +71,7 @@ export async function tokenAseguradora(c: CuentaAseguradora): Promise<string> {
 
 /** Inicia sesión en el navegador con el login real (la cookie del refresh queda en la página). */
 export async function aseguradoraEnNavegador(page: Page, c: CuentaAseguradora): Promise<void> {
-  const antes = (await correosDe(c.email)).length;
+  const antes = await cantidadCodigos2fa(c.email);
   const login = await page.request.post('/v1/auth/login', {
     data: { identificador: c.email, clave: CLAVE_E2E },
   });
@@ -79,7 +79,7 @@ export async function aseguradoraEnNavegador(page: Page, c: CuentaAseguradora): 
   const cuerpo = (await login.json()) as { requiere_2fa?: boolean; desafio_id?: string };
   if (cuerpo.requiere_2fa === true) {
     const verificado = await page.request.post('/v1/auth/2fa/verificar', {
-      data: { desafio_id: cuerpo.desafio_id, codigo: await ultimoCodigo(c.email, antes + 1) },
+      data: { desafio_id: cuerpo.desafio_id, codigo: await ultimoCodigo2fa(c.email, antes + 1) },
     });
     expect(verificado.status()).toBe(200);
   }

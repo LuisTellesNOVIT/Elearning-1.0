@@ -178,6 +178,19 @@ export class ActivacionPublicoService {
     LIMITES_ACTIVACION.busquedas,
     LIMITES_ACTIVACION.ventanaBusquedasMs,
   );
+  /**
+   * P-151.1 (#307): el código de la solicitud de acceso tiene el mismo límite de RN-ACT-03, 10 cada 10
+   * minutos por IP y dispositivo, además del de 4 códigos por hora por documento (RN-ACT-06).
+   */
+  readonly solicitudesCorreo = new LimiteVentana(
+    LIMITES_ACTIVACION.busquedas,
+    LIMITES_ACTIVACION.ventanaBusquedasMs,
+  );
+  /** P-153 (#312): «No soy yo» con el mismo límite de RN-ACT-03, 10 cada 10 minutos por IP y dispositivo. */
+  readonly noSoyYoPedidos = new LimiteVentana(
+    LIMITES_ACTIVACION.busquedas,
+    LIMITES_ACTIVACION.ventanaBusquedasMs,
+  );
   /** RN-ACT-03: el cuarto reenvío del enlace en una hora, exista o no el documento. */
   readonly reenvios = new LimiteVentana(
     LIMITES_ACTIVACION.enlacesPorHora,
@@ -275,6 +288,32 @@ export class ActivacionPublicoService {
   /** RN-ACT-03: 429 desde la búsqueda 11 en 10 minutos por IP y dispositivo. */
   registrarBusqueda(clave: string): void {
     const r = this.busquedas.registrar(clave);
+    if (!r.admitido) {
+      throw error(
+        'LIMITE',
+        MENSAJES_ACTIVACION.demasiadasBusquedas,
+        HttpStatus.TOO_MANY_REQUESTS,
+        r.esperaSegundos,
+      );
+    }
+  }
+
+  /** P-151.1 (#307): 429 desde el pedido 11 de código de solicitud en 10 minutos por IP y dispositivo. */
+  registrarSolicitudCorreo(clave: string): void {
+    const r = this.solicitudesCorreo.registrar(clave);
+    if (!r.admitido) {
+      throw error(
+        'LIMITE',
+        MENSAJES_ACTIVACION.demasiadasBusquedas,
+        HttpStatus.TOO_MANY_REQUESTS,
+        r.esperaSegundos,
+      );
+    }
+  }
+
+  /** P-153 (#312): 429 desde el «No soy yo» 11 en 10 minutos por IP y dispositivo. */
+  registrarNoSoyYo(clave: string): void {
+    const r = this.noSoyYoPedidos.registrar(clave);
     if (!r.admitido) {
       throw error(
         'LIMITE',
@@ -459,7 +498,11 @@ export class ActivacionPublicoService {
     throw bloqueada();
   }
 
-  /** POST /public/activacion/{desafio_id}/no-soy-yo: identidad → bloqueada y alerta al admin. */
+  /**
+   * POST /public/activacion/{desafio_id}/no-soy-yo: identidad → bloqueada y alerta al admin. Sin la
+   * cookie de la activación (P-153 #312, reemplaza P-151.2). Mientras sigue bloqueada, otro «No soy yo»
+   * responde 409 y no repite la alerta.
+   */
   async noSoyYo(desafioId: string): Promise<void> {
     const empresaId = await this.empresaDelDesafio(desafioId);
     const ahora = new Date();
@@ -800,9 +843,16 @@ export class ActivacionPublicoService {
         where: { id: a.usuario_id },
         select: { nro_documento: true },
       });
-      return u.nro_documento;
+      const enlace = await tx.enlaceActivacion.findUniqueOrThrow({
+        where: { id: a.enlace_id },
+        select: { codigo: true },
+      });
+      return { documento: u.nro_documento, codigo: enlace.codigo };
     });
-    const valido = validarPin(pin, previa);
+    // RN-ACT-02 y P-151.3 (#307): sin póliza vigente o con la empresa suspendida el PIN no se crea,
+    // con el mismo 410 ENLACE_VENCIDO del enlace y la búsqueda.
+    await this.enlaceActivo(previa.codigo);
+    const valido = validarPin(pin, previa.documento);
     if (!valido.ok) throw validacion('pin', 'RN-ACT-07', valido.error.mensaje);
     const hash = await hashArgon2(pin);
 

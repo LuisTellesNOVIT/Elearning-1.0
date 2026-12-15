@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { createHash, randomInt } from 'node:crypto';
+import { createHash, randomInt, randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import { crearClientePrisma, type PrismaClient } from '@novit/db';
@@ -369,7 +369,7 @@ describe('HU-T08 · Certificados (trabajador) (#70)', () => {
       norma = await trabajador(e.andina, 'Norma');
       david = await trabajador(e.andina, 'David');
       const curso = async (t: string) =>
-        crearCurso(bd, { categoria, empresa: e.andina, titulo: `${t} ${randomInt(1000, 9999)}` });
+        crearCurso(bd, { categoria, empresa: e.andina, titulo: `${t} ${randomUUID()}` });
       const aprobada = async (usuario: string, cursoId: string, estado = 'aprobado' as const) =>
         crearMatricula(bd, {
           empresa: e.andina,

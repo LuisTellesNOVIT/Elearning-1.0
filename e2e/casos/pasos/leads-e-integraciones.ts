@@ -18,6 +18,7 @@ import {
   api,
   bd,
   codigoTotp,
+  cantidadCodigos2fa,
   correosDe,
   crearCuenta,
   crearEmpresa,
@@ -26,7 +27,7 @@ import {
   mensajeError,
   type RespuestaApi,
   tokenSuperadmin,
-  ultimoCodigo,
+  ultimoCodigo2fa,
   URL_API,
 } from '../datos-acceso.js';
 import {
@@ -67,11 +68,14 @@ async function abrirIntegracion(page: Page, nombre: RegExp): Promise<void> {
 
 /** Ingreso por la API con el código 2FA que llega por correo. Devuelve el token. */
 async function ingresar(email: string, clave: string): Promise<string> {
-  const antes = (await correosDe(email)).length;
+  const antes = await cantidadCodigos2fa(email);
   const login = await api('POST', '/auth/login', { cuerpo: { identificador: email, clave } });
   expect(login.estado, JSON.stringify(login.cuerpo)).toBe(200);
   const verificado = await api('POST', '/auth/2fa/verificar', {
-    cuerpo: { desafio_id: login.cuerpo.desafio_id, codigo: await ultimoCodigo(email, antes + 1) },
+    cuerpo: {
+      desafio_id: login.cuerpo.desafio_id,
+      codigo: await ultimoCodigo2fa(email, antes + 1),
+    },
   });
   expect(verificado.estado, JSON.stringify(verificado.cuerpo)).toBe(200);
   return String(verificado.cuerpo.access_token);
@@ -775,7 +779,7 @@ Dado(
       nombres: 'Rosa',
       apellido: 'Quispe',
     });
-    const antes = (await correosDe(otra.email)).length;
+    const antes = await cantidadCodigos2fa(otra.email);
     const pendiente = await api('POST', '/auth/login', {
       cuerpo: { identificador: otra.email, clave: otra.password },
     });
@@ -783,7 +787,7 @@ Dado(
     contexto.set('admin', admin);
     contexto.set('pendiente', {
       desafio: String(pendiente.cuerpo.desafio_id),
-      codigo: await ultimoCodigo(otra.email, antes + 1),
+      codigo: await ultimoCodigo2fa(otra.email, antes + 1),
       emitido: Date.now(),
     });
     contexto.set('token', await tokenSuperadmin());
@@ -800,14 +804,14 @@ Cuando('El superadmin guarda 3 minutos y 8 dígitos', async ({ contexto }) => {
 
 Cuando('La admin ingresa y recibe su código', async ({ contexto }) => {
   const admin = leer<Cuenta>(contexto, 'admin');
-  const antes = (await correosDe(admin.email)).length;
+  const antes = await cantidadCodigos2fa(admin.email);
   const login = await api('POST', '/auth/login', {
     cuerpo: { identificador: admin.email, clave: admin.password },
   });
   expect(login.estado).toBe(200);
   expect(login.cuerpo).toMatchObject({ requiere_2fa: true, digitos: 8, vigencia_min: 3 });
   contexto.set('desafio', String(login.cuerpo.desafio_id));
-  contexto.set('codigo', await ultimoCodigo(admin.email, antes + 1));
+  contexto.set('codigo', await ultimoCodigo2fa(admin.email, antes + 1));
 });
 
 Cuando('Ingresa el código a los 3 minutos y 10 segundos', async ({ contexto }) => {

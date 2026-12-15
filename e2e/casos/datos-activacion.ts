@@ -203,7 +203,7 @@ export class Celular {
 /** Pasos 1 a 3 por la API hasta el correo; devuelve el desafío. */
 export async function hastaCorreo(
   cel: Celular,
-  e: EmpresaActivacion,
+  e: Pick<EmpresaActivacion, 'codigo'>,
   t: Trabajador,
 ): Promise<string> {
   const b = await cel.post(`/${e.codigo}/buscar`, {
@@ -220,7 +220,7 @@ export async function hastaCorreo(
 /** Hasta el paso del PIN por la API. */
 export async function hastaPin(
   cel: Celular,
-  e: EmpresaActivacion,
+  e: Pick<EmpresaActivacion, 'codigo'>,
   t: Trabajador,
   email = correoUnico('juan.quispe'),
 ): Promise<string> {

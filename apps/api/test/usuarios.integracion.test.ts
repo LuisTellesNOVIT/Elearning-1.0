@@ -543,40 +543,10 @@ describe('HU-A02 · Usuarios, sedes y puestos (#60)', () => {
     // carrera dentro del servicio, la prueba toma el mismo bloqueo de admins de la empresa
     // (pg_advisory_xact_lock) y lo suelta solo cuando las dos solicitudes esperan en él, es decir,
     // cuando las dos ya pasaron la autorización.
-    const clave = `admins:${empresa.id}`;
-    let soltar!: () => void;
-    const liberado = new Promise<void>((r) => (soltar = r));
-    let tomado!: () => void;
-    const bloqueado = new Promise<void>((r) => (tomado = r));
-    const bloqueo = bd.$transaction(
-      async (tx) => {
-        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${clave}, 0))`;
-        tomado();
-        await liberado;
-      },
-      { timeout: 30_000, maxWait: 10_000 },
-    );
-    await bloqueado;
-    const solicitudes = Promise.all([
+    const [a, b] = await enCarreraBajoBloqueo(bd, `admins:${empresa.id}`, () => [
       como(carmen).patch(`/usuarios/${sofia}`, { roles: [{ clave: 'trabajador' }] }),
       como(sofia).patch(`/usuarios/${carmen}`, { roles: [{ clave: 'trabajador' }] }),
     ]);
-    try {
-      const limite = Date.now() + 15_000;
-      for (;;) {
-        const [fila] = await bd.$queryRaw<{ esperando: bigint }[]>`
-          SELECT count(*) AS esperando FROM pg_locks
-          WHERE locktype = 'advisory' AND NOT granted
-            AND ((classid::bigint << 32) | objid::bigint) = hashtextextended(${clave}, 0)`;
-        if (Number(fila?.esperando ?? 0) >= 2) break;
-        if (Date.now() > limite) throw new Error('Las dos solicitudes no llegaron al bloqueo.');
-        await new Promise((r) => setTimeout(r, 20));
-      }
-    } finally {
-      soltar();
-      await bloqueo;
-    }
-    const [a, b] = await solicitudes;
     expect([a.status, b.status].sort()).toEqual([200, 409]);
     const perdedora = a.status === 409 ? a : b;
     expect(perdedora.body.error).toEqual({
@@ -1305,7 +1275,9 @@ describe('HU-A02 · Usuarios, sedes y puestos (#60)', () => {
       where: { id: { in: [maria, pedro] } },
       data: { empresa_id: empresa, sede_id: null, puesto_id: null },
     });
-    const [a, b] = await Promise.all([
+    // Como en RN-USR-09 (carrera): sin el bloqueo de la prueba, si una solicitud confirma antes de
+    // que la otra pase el guard, la otra ya no es admin y responde 403 (T-42 #297).
+    const [a, b] = await enCarreraBajoBloqueo(bd, `admins:${empresa}`, () => [
       como(maria).patch(`/usuarios/${pedro}`, { roles: [{ clave: 'trabajador' }] }),
       como(pedro).patch(`/usuarios/${maria}`, { roles: [{ clave: 'trabajador' }] }),
     ]);
@@ -1646,3 +1618,47 @@ describe('HU-A02 · Usuarios, sedes y puestos (#60)', () => {
     ).toBeNull();
   });
 });
+
+/**
+ * Corre dos solicitudes «a la vez» dentro del servicio (RN-USR-09): la prueba toma el bloqueo de
+ * admins de la empresa (pg_advisory_xact_lock con la misma clave que el servicio) y lo suelta solo
+ * cuando las dos esperan en él, es decir, cuando las dos ya pasaron la autorización. Así el
+ * resultado no depende de cuál llegue primero al guard (T-42 #297).
+ */
+async function enCarreraBajoBloqueo<T>(
+  bd: PrismaClient,
+  clave: string,
+  lanzar: () => [PromiseLike<T>, PromiseLike<T>],
+): Promise<[T, T]> {
+  let soltar!: () => void;
+  const liberado = new Promise<void>((r) => (soltar = r));
+  let tomado!: () => void;
+  const bloqueado = new Promise<void>((r) => (tomado = r));
+  const bloqueo = bd.$transaction(
+    async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${clave}, 0))`;
+      tomado();
+      await liberado;
+    },
+    { timeout: 30_000, maxWait: 10_000 },
+  );
+  await bloqueado;
+  const [x, y] = lanzar();
+  const solicitudes = Promise.all([x, y]);
+  try {
+    const limite = Date.now() + 15_000;
+    for (;;) {
+      const [fila] = await bd.$queryRaw<{ esperando: bigint }[]>`
+        SELECT count(*) AS esperando FROM pg_locks
+        WHERE locktype = 'advisory' AND NOT granted
+          AND ((classid::bigint << 32) | objid::bigint) = hashtextextended(${clave}, 0)`;
+      if (Number(fila?.esperando ?? 0) >= 2) break;
+      if (Date.now() > limite) throw new Error('Las dos solicitudes no llegaron al bloqueo.');
+      await new Promise((r) => setTimeout(r, 20));
+    }
+  } finally {
+    soltar();
+    await bloqueo;
+  }
+  return solicitudes;
+}
