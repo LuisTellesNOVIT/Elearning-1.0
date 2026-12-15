@@ -1,6 +1,10 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsIn, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
-import { CategoriaRespuesta, MatriculaResumenRespuesta } from '../../matricula/matricula.dto.js';
+import {
+  BloqueoRespuesta,
+  CategoriaRespuesta,
+  MatriculaResumenRespuesta,
+} from '../../matricula/matricula.dto.js';
 import { ResenaPropiaRespuesta } from '../../resenas/resenas.dto.js';
 
 export const ESTADOS_CURSO = ['borrador', 'publicado', 'archivado'] as const;
@@ -30,17 +34,6 @@ export class FiltroCatalogoDto {
   @IsOptional()
   @IsIn(ESTADOS_CURSO, { message: 'Elige un estado válido.' })
   estado?: EstadoCursoFiltro;
-}
-
-export class BloqueoRespuesta {
-  @ApiProperty({
-    description:
-      'RN-RUT-04: bloqueado por prerrequisito. Las rutas llegan en la etapa 3 (#3): hoy siempre false.',
-  })
-  bloqueado: boolean;
-
-  @ApiProperty({ nullable: true, type: String, example: 'Primero aprueba SST.' })
-  mensaje: string | null;
 }
 
 export class CursoCatalogoRespuesta {

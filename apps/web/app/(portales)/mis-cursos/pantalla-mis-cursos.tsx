@@ -237,6 +237,12 @@ function MisCursos({ usuarioId }: { usuarioId: string }) {
                     {accionMatricula(m)} →
                   </Link>
                 </div>
+                {m.bloqueo.bloqueado ? (
+                  <p className={estilos.bloqueo}>
+                    <span aria-hidden="true">🔒 </span>
+                    {m.bloqueo.mensaje}
+                  </p>
+                ) : null}
                 {m.puede_rendir_desde ? (
                   <p className={estilos.aviso}>
                     Puede volver a rendir el {fechaLima(m.puede_rendir_desde)}
