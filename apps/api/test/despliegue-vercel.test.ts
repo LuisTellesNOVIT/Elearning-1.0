@@ -166,6 +166,8 @@ describe('Vercel Queues: cada tema tiene su consumidor (#141, T-36 #266, RN-USR-
       // HU-A08 (#81): evaluación diaria y eventos de las automatizaciones.
       'automatizaciones',
       'emifast-sincronizacion',
+      // T-39 (#288): el retorno de las 23:59 tiene tema propio.
+      'emifast-retorno',
     ]);
   });
 
