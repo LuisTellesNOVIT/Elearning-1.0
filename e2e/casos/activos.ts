@@ -195,7 +195,7 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-ENC-15',
   'CP-ENC-16',
   'CP-ENC-17',
-  // HU-A07 · Rutas de aprendizaje, lado admin (#80). CP-RUT-12 y CP-RUT-13 son de HU-T11 (#85).
+  // HU-A07 · Rutas de aprendizaje, lado admin (#80). CP-RUT-12 y CP-RUT-13, de HU-T11 (#85), más abajo.
   'CP-RUT-01',
   'CP-RUT-02',
   'CP-RUT-03',
@@ -207,6 +207,9 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-RUT-09',
   'CP-RUT-10',
   'CP-RUT-11',
+  // HU-T11 · Rutas, lado trabajador (#85).
+  'CP-RUT-12',
+  'CP-RUT-13',
   // HU-A08 · Automatizaciones (#81). Casos de P-125 (#237); la evaluación de las 07:00 y la segunda
   // entrega del evento corren con tarea-automatizaciones y el momento del escenario.
   'CP-NOT-10',
