@@ -127,7 +127,7 @@ test.describe('Activación del admin de empresa (HU-A14 #78)', () => {
 
     // CE de la planilla (decisión #39): el tipo se elige junto al número.
     await empezar();
-    await enCurso.getByLabel('Documento', { exact: true }).selectOption('ce');
+    await enCurso.getByLabel('Tipo de documento').selectOption('ce');
     await enCurso.getByLabel('Número de documento del asistente').fill(ce.documento);
     await enCurso.getByRole('button', { name: 'Agregar' }).click();
     await expect(enCurso.getByText(`CE ${ce.documento}`)).toBeVisible();

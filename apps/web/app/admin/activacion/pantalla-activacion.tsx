@@ -933,8 +933,10 @@ function PestanaCharla({
           </p>
           <form className={estilos.filaDni} onSubmit={(e) => void agregar(e)}>
             <label className={estilos.campoCorto}>
-              <span>Documento</span>
+              <span>Tipo de documento</span>
+              {/* Nombre explícito: dentro de la etiqueta, el nombre incluiría la opción elegida. */}
               <select
+                aria-label="Tipo de documento"
                 className="fs-campo__control"
                 value={tipoDocumento}
                 onChange={(e) => {
