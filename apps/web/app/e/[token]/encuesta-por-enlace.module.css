@@ -1,0 +1,34 @@
+/* Encuesta por enlace (HU-T07, #84): una columna en el celular, desde 360 px. */
+.fondo {
+  display: flex;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 24px 16px;
+  background: var(--color-fondo);
+}
+
+.columna {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 16px;
+  width: 100%;
+  max-width: 680px;
+}
+
+.marca {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+  justify-content: center;
+}
+
+.logoEmpresa {
+  max-width: 140px;
+  object-fit: contain;
+}
+
+.pie {
+  margin-top: 8px;
+}
