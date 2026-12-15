@@ -720,7 +720,7 @@ Usado en: `lote_emifast.estado`
 | `procesando` |  |
 | `procesado` |  |
 | `procesado_con_errores` |  |
-| `rechazado` |  |
+| `rechazado` | Sin uso: un envío rechazado no guarda lote (P-145, #281). |
 
 ### `sso_proveedor`
 
