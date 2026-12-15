@@ -902,6 +902,10 @@ describe('HU-A10 · Reportes (#74)', () => {
       await bd.$executeRawUnsafe('ANALYZE matricula, certificado, usuario');
       const sa = e.usuarios.superadmin;
 
+      // El consolidado cuenta toda la base, que las otras pruebas en paralelo cambian entre una
+      // solicitud y la siguiente (T-42 #297): aquí se mide su tiempo y que incluya las 36,000
+      // matrículas; la igualdad entre el Tablero y el reporte se compara con la empresa de esta
+      // prueba, que nadie más toca.
       const t0 = Date.now();
       const tablero = await tableroDe(sa);
       const msTablero = Date.now() - t0;
@@ -910,7 +914,8 @@ describe('HU-A10 · Reportes (#74)', () => {
       const t1 = Date.now();
       const reporte = await reporteDe(sa);
       const msReporte = Date.now() - t1;
-      expect(reporte.indicadores.cumplimiento).toEqual(tablero.cumplimiento);
+      expect(reporte.indicadores.cumplimiento.asignados).toBeGreaterThanOrEqual(36_000);
+      expect(reporte.indicadores.cumplimiento.cumplen).toBeGreaterThanOrEqual(18_000);
 
       const t2 = Date.now();
       const deLaEmpresa = await reporteDe(sa, `?empresa_id=${empresa}`);
@@ -921,6 +926,8 @@ describe('HU-A10 · Reportes (#74)', () => {
         porcentaje: 50,
       });
       expect(deLaEmpresa.trabajadores).toHaveLength(6000);
+      const tableroDeLaEmpresa = await tableroDe(sa, `?empresa_id=${empresa}`);
+      expect(tableroDeLaEmpresa.cumplimiento).toEqual(deLaEmpresa.indicadores.cumplimiento);
       console.info(
         `Volumen (#74): tablero ${msTablero} ms, reporte consolidado ${msReporte} ms, reporte de la empresa ${msEmpresa} ms.`,
       );

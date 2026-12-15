@@ -194,6 +194,36 @@ export async function ultimoCodigo(email: string, cantidadMinima = 1): Promise<s
   return codigo ?? '';
 }
 
+/** Asunto de la plantilla codigo_2fa (semilla de la etapa 2). */
+const ASUNTO_2FA = 'Tu código para ingresar a la Escuela de Prevención';
+
+/** Correos del código 2FA de `email`, del más antiguo al más reciente. */
+async function correos2faDe(email: string): Promise<Correo[]> {
+  return (await correosDe(email)).filter((m) => m.asunto === ASUNTO_2FA);
+}
+
+/** Cuántos códigos 2FA recibió `email` hasta ahora (se cuenta antes de pedir el login). */
+export async function cantidadCodigos2fa(email: string): Promise<number> {
+  return (await correos2faDe(email)).length;
+}
+
+/**
+ * Espera a que `email` tenga al menos `cantidadMinima` correos del código 2FA y devuelve el código
+ * del último. Solo mira esos correos: un aviso que llega en medio (la alerta de activación con un
+ * DNI de 8 dígitos, por ejemplo) no se confunde con el código (T-42 #297).
+ */
+export async function ultimoCodigo2fa(email: string, cantidadMinima = 1): Promise<string> {
+  let codigo: string | undefined;
+  await expect
+    .poll(async () => {
+      const lista = await correos2faDe(email);
+      codigo = lista.at(-1)?.texto.match(/\b(\d{6,8})\b/)?.[1];
+      return lista.length >= cantidadMinima && codigo !== undefined;
+    })
+    .toBe(true);
+  return codigo ?? '';
+}
+
 /** Enlace de recuperación del último correo de `email`. */
 export async function ultimoEnlace(email: string): Promise<string> {
   let enlace: string | undefined;
@@ -313,13 +343,13 @@ export async function tokenDe(usuarioId: string): Promise<string> {
   if (vigente !== undefined && vigente.vence > Date.now() + 120_000) return vigente.token;
   const nuevo = (async () => {
     const { email, clave } = credencialesDe(usuarioId);
-    const antes = (await correosDe(email)).length;
+    const antes = await cantidadCodigos2fa(email);
     const login = await api('POST', '/auth/login', { cuerpo: { identificador: email, clave } });
     expect(login.estado, JSON.stringify(login.cuerpo)).toBe(200);
     let cuerpo = login.cuerpo;
     if (cuerpo.requiere_2fa === true) {
       const verificado = await api('POST', '/auth/2fa/verificar', {
-        cuerpo: { desafio_id: cuerpo.desafio_id, codigo: await ultimoCodigo(email, antes + 1) },
+        cuerpo: { desafio_id: cuerpo.desafio_id, codigo: await ultimoCodigo2fa(email, antes + 1) },
       });
       expect(verificado.estado, JSON.stringify(verificado.cuerpo)).toBe(200);
       cuerpo = verificado.cuerpo;
@@ -343,7 +373,7 @@ export async function tokenDe(usuarioId: string): Promise<string> {
  */
 export async function iniciarSesionEnNavegador(page: Page, usuarioId: string): Promise<void> {
   const { email, clave } = credencialesDe(usuarioId);
-  const antes = (await correosDe(email)).length;
+  const antes = await cantidadCodigos2fa(email);
   const login = await page.request.post('/v1/auth/login', {
     data: { identificador: email, clave },
   });
@@ -351,7 +381,7 @@ export async function iniciarSesionEnNavegador(page: Page, usuarioId: string): P
   const cuerpo = (await login.json()) as { requiere_2fa?: boolean; desafio_id?: string };
   if (cuerpo.requiere_2fa === true) {
     const verificado = await page.request.post('/v1/auth/2fa/verificar', {
-      data: { desafio_id: cuerpo.desafio_id, codigo: await ultimoCodigo(email, antes + 1) },
+      data: { desafio_id: cuerpo.desafio_id, codigo: await ultimoCodigo2fa(email, antes + 1) },
     });
     expect(verificado.status()).toBe(200);
   }
