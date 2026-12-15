@@ -178,9 +178,10 @@ async function archivo(usuario: string, ruta: string): Promise<Uint8Array> {
   return new Uint8Array(await r.arrayBuffer());
 }
 
+/** Texto de todas las páginas; pdf.js se queda con el buffer, por eso lee una copia. */
 async function textoPdf(bytes: Uint8Array): Promise<string> {
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
-  const doc = await pdfjs.getDocument({ data: bytes, verbosity: 0 }).promise;
+  const doc = await pdfjs.getDocument({ data: new Uint8Array(bytes), verbosity: 0 }).promise;
   const partes: string[] = [];
   for (let n = 1; n <= doc.numPages; n += 1) {
     const pagina = await doc.getPage(n);
@@ -455,7 +456,9 @@ Dado(
 
 Cuando(exacto('Juan completa la activación'), async ({ mundo }) => {
   const cel = new Celular();
-  const d = await hastaPin(cel, leer(mundo, 'e'), leer(mundo, 'juan'));
+  const correo = correoUnico('juan.quispe');
+  mundo.correoJuan = correo;
+  const d = await hastaPin(cel, leer(mundo, 'e'), leer(mundo, 'juan'), correo);
   expect((await cel.post(`/${d}/pin`, { pin: PIN, acepta_privacidad: true })).estado).toBe(200);
 });
 
@@ -472,14 +475,20 @@ Cuando(exacto('Corre el job de recordatorios del lunes'), async ({ mundo }) => {
   await correrTarea('seguimiento', leer(mundo, 'e').empresa, new Date());
 });
 
-/** Envíos de la activación del escenario: Juan, el aprobado por solicitud y María. */
+/**
+ * Envíos de la activación del escenario: el código al correo de Juan (aún sin usuario_id), lo que
+ * recibieron Juan y el aprobado por solicitud, y el seguimiento de María (sin su 2FA de ingreso).
+ */
 async function enviosActivacion(m: Mundo) {
   const s = await bd().solicitudAcceso.findUniqueOrThrow({ where: { id: leer(m, 'solicitud') } });
   const usuarios = [leer(m, 'juan').id, leer(m, 'e').maria, s.usuario_id].filter(
     (u): u is string => u !== null,
   );
   return bd().envioMensaje.findMany({
-    where: { usuario_id: { in: usuarios } },
+    where: {
+      OR: [{ usuario_id: { in: usuarios } }, { destino: m.correoJuan as string }],
+      plantilla: { clave: { not: 'codigo_2fa' } },
+    },
     include: { plantilla: { select: { clave: true } } },
   });
 }
