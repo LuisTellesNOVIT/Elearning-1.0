@@ -145,7 +145,7 @@ stateDiagram-v2
 
 ## Envío de encuesta · `envio_encuesta.estado`
 
-Invitación personal a responder (RN-ENC-05..07). También se responde dentro de la plataforma, con GET · POST /me/encuestas/{envio_id}; si responde antes de que salga el correo o el WhatsApp, ya no se envía ni el recordatorio (P-114, #213).
+Invitación personal a responder (RN-ENC-05..07). También se responde dentro de la plataforma, con GET · POST /me/encuestas/{envio_id}; si responde antes de que salga el correo o el WhatsApp, ya no se envía ni el recordatorio (P-114, #213). Abrir la encuesta dentro de la plataforma no pasa el envío a abierto (esa transición es solo del enlace): pasa directo a respondido al responder (P-148, #294).
 
 Estados: `programado` (inicial), `enviado` (proceso), `abierto` (proceso), `respondido` (ok), `vencido` (bad)
 

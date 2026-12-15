@@ -2650,7 +2650,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - No ve la ruta archivada
 - GET /v1/me/rutas no trae rutas de otros trabajadores
 
-**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). P-109 (#208) y P-111 (#210).
+**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). P-109 (#208) y P-111 (#210). P-147 (#293): el avance cuenta los cursos en «Aprobado» o «Por vencer» ÷ cursos de la ruta, entero; un «Vencido» no cuenta hasta recertificarlo. Un curso sin matrícula visible se muestra «No iniciado», sin fecha límite; un curso eliminado no se muestra ni cuenta en el total.
 
 ```gherkin
   @CP-RUT-12 @media
@@ -5124,6 +5124,8 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - Estado respondido
 - Al reabrir el enlace: «Esta encuesta ya fue respondida»
 
+**Nota:** P-148 (#294): al reabrir el enlace responde 410 ENLACE_VENCIDO «Esta encuesta ya fue respondida.». Un token inexistente, inválido o ajeno responde 404 NO_ENCONTRADO. GET · POST /e/{token} admiten 30 peticiones por minuto por IP; desde la 31, 429 LIMITE con Retry-After.
+
 ```gherkin
   @CP-ENC-04 @crítica
   Escenario: Responder por enlace sin contraseña
@@ -5148,6 +5150,8 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 **Resultado esperado**
 
 - Pantalla «Este enlace venció» (410)
+
+**Nota:** P-148 (#294): 410 ENLACE_VENCIDO «Este enlace venció.», también en GET · POST /me/encuestas/{envio_id}.
 
 ```gherkin
   @CP-ENC-05 @media
@@ -5543,7 +5547,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - Los tres primeros responden 422 y el envío sigue sin responder
 - El último se guarda y el envío queda respondido
 
-**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (#225).
+**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). Mensajes de P-148 (#294), 422 VALIDACION con un error por campo: «Responde todas las preguntas.», «Elige de 1 a 5 estrellas.», «Elige una de las 3 caritas.», «Elige un número del 0 al 10.», «El comentario puede tener hasta 1,000 caracteres.» y «La pregunta no es de esta encuesta.».
 
 ```gherkin
   @CP-ENC-19 @alta
@@ -5573,7 +5577,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - Omitirla no cambia la encuesta respondida
 - La reseña aparece en las reseñas públicas del curso, y las respuestas de la encuesta no
 
-**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (#225).
+**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). P-148 (#294): «★ Publicar una reseña del curso» lleva a /cursos/{id}?resena=1; por enlace, la plataforma pide iniciar sesión antes. La encuesta y la reseña siguen independientes.
 
 ```gherkin
   @CP-ENC-20 @media
@@ -7611,6 +7615,8 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - La empresa aparece «Sin arranque» en Activación por empresa
 - Todos los admin_aseguradora de la aseguradora reciben un aviso en la app y un correo; no se crea una tarea (decisión #41)
 
+**Nota:** P-149 (#295): la fila muestra «Sin arranque» desde los 7 días con menos de 15 %; antes, «En curso». El aviso sale una sola vez por póliza y el correo sigue RN-NOT-02 (07:00).
+
 ```gherkin
   @CP-ACT-15 @media
   Escenario: Empresa sin arranque
@@ -7894,7 +7900,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - Los 2 admin de aseguradora reciben un aviso en la app y un correo por cada empresa
 - No se crea ninguna tarea
 
-**Nota:** decisión #41, que reemplaza la tarea para el ejecutivo de CP-ACT-15.
+**Nota:** decisión #41, que reemplaza la tarea para el ejecutivo de CP-ACT-15. P-149 (#295): un aviso por empresa, una sola vez por póliza: si el job vuelve a correr, o la empresa sube y vuelve a bajar, no se repite.
 
 ```gherkin
   @CP-ACT-24 @alta
@@ -8262,7 +8268,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - Las 2 pasan a enviada_emifast con fecha y quién las envió, en la auditoría
 - Siguen sin contar en el % de activación hasta que lleguen en una planilla
 
-**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). Envío sin la API de Emifast, P-120 (#219).
+**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). Envío sin la API de Emifast, P-120 (#219). P-149 (#295): recibe { ids: [...] } (1 a 500); si alguna ya no está pendiente, 409 TRANSICION_INVALIDA sin marcar ninguna; fuera del alcance, 404. El Excel inclusiones-emifast-AAAA-MM-DD.xlsx lleva RUC, razón social, póliza vigente, tipo y número de documento, nombres, apellido paterno, apellido materno, cargo, sede y fecha de aprobación.
 
 ```gherkin
   @CP-ACT-36 @media
@@ -8290,7 +8296,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - La inclusión queda descartado con el motivo y sale de la alerta
 - Con la planilla pasa a incluido y el trabajador entra al %
 
-**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). Descartar, P-120 (#219).
+**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). Descartar, P-120 (#219). P-149 (#295): motivo obligatorio de 3 a 200 caracteres; si falta o es inválido, 422 VALIDACION «Escribe el motivo del descarte (3 a 200 caracteres).». Queda en la auditoría (inclusion.descartar) con el estado anterior.
 
 ```gherkin
   @CP-ACT-37 @media

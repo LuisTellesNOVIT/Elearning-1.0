@@ -3914,7 +3914,7 @@
        "tipo": "enum inclusion_estado",
        "llave": "IX",
        "nulo": "N",
-       "notas": "no_aplica · pendiente · enviada_emifast · incluido · descartado (RN-ACT-11). Transiciones en 08; el envío y el descarte, con su motivo, quedan en la auditoría (P-120, #219)."
+       "notas": "no_aplica · pendiente · enviada_emifast · incluido · descartado (RN-ACT-11). Transiciones en 08; el envío y el descarte, con su motivo, quedan en la auditoría (P-120, #219). El motivo del descarte tiene de 3 a 200 caracteres y la auditoría (inclusion.descartar) guarda el estado anterior (P-149, #295)."
       }
      ]
     },
@@ -4542,7 +4542,7 @@
        "tipo": "VARCHAR(60)",
        "llave": "IX",
        "nulo": "N",
-       "notas": "p. ej. banco.importar, integracion.rotar_secreto, calificacion.exportar."
+       "notas": "p. ej. banco.importar, integracion.rotar_secreto, calificacion.exportar, activacion.reenviar_kit, inclusion.descartar (P-149, #295)."
       },
       {
        "campo": "entidad",
@@ -5941,7 +5941,7 @@
     },
     {
      "codigo": "RN-RUT-04",
-     "regla": "Un curso con prerrequisito aparece bloqueado hasta aprobar el curso previo. Se aplica a todo trabajador que tenga asignada, por cualquier vía, una ruta activa en la que ese curso tiene prerrequisito; si el curso está en dos rutas con prerrequisitos distintos se exigen todos, y a quien no tiene ninguna ruta con ese prerrequisito no se le bloquea. Cuenta como aprobado haber tenido alguna vez una matrícula aprobado o vencido del curso previo: un certificado vencido no vuelve a bloquear. La matrícula se crea igual (RN-RUT-02), pero no se abren sus lecciones ni se rinde la evaluación: GET de la lección, PUT …/progreso y POST /intentos responden 409; en Mis cursos, Mis rutas y el catálogo el curso aparece con candado, y la autoinscripción (RN-PRO-10) responde el mismo 409. El prerrequisito debe ser otro curso de la misma ruta con un orden menor, y un curso tiene como máximo uno. Al aprobar el curso previo el bloqueo se levanta en el momento, sin job (P-109, #208).",
+     "regla": "Un curso con prerrequisito aparece bloqueado hasta aprobar el curso previo. Se aplica a todo trabajador que tenga asignada, por cualquier vía, una ruta activa en la que ese curso tiene prerrequisito; si el curso está en dos rutas con prerrequisitos distintos se exigen todos, y a quien no tiene ninguna ruta con ese prerrequisito no se le bloquea. Cuenta como aprobado haber tenido alguna vez una matrícula aprobado o vencido del curso previo: un certificado vencido no vuelve a bloquear. La matrícula se crea igual (RN-RUT-02), pero no se abren sus lecciones ni se rinde la evaluación: GET de la lección, PUT …/progreso y POST /intentos responden 409; en Mis cursos, Mis rutas y el catálogo el curso aparece con candado, y la autoinscripción (RN-PRO-10) responde el mismo 409. El prerrequisito debe ser otro curso de la misma ruta con un orden menor, y un curso tiene como máximo uno. Al aprobar el curso previo el bloqueo se levanta en el momento, sin job (P-109, #208). Avance de «Mis rutas» (P-147, #293): cursos de la ruta en «Aprobado» o «Por vencer» ÷ cursos de la ruta, entero (como RN-REP-04). Un curso «Vencido» no cuenta hasta recertificarlo; el candado de esta regla sigue sin bloquear al siguiente. Un curso de la ruta sin matrícula visible se muestra «No iniciado», sin fecha límite, y lleva al detalle del curso. Un curso eliminado no se muestra ni cuenta en el total.",
      "mensaje": "UI: candado y texto «Primero aprueba X». API: «Primero aprueba {título del curso previo}.» (409 CONFLICTO, etapa 3, decisión #168). Con varios prerrequisitos pendientes: «Primero aprueba SST y ALT.» (títulos en el orden de la ruta, separados por coma y el último con «y», P-143 #276). / Al guardar la ruta: «El prerrequisito debe ser un curso anterior de la ruta.» (422 VALIDACION, P-109 #208)",
      "capa": "API+UI",
      "http": "409 / 422"
@@ -6293,10 +6293,10 @@
     },
     {
      "codigo": "RN-ENC-06",
-     "regla": "El enlace es personal (token aleatorio de 256 bits), no pide contraseña, vence a los 15 días y sirve para una sola respuesta. Se guarda el SHA-256 del token (envio_encuesta.token_hash), igual que en RN-SEG-13; el token solo viaja en el enlace y un enlace perdido no se reconstruye: el trabajador responde dentro de la plataforma, con las mismas validaciones (P-114, #213).",
-     "mensaje": "Pantalla: «Esta encuesta ya fue respondida» / «Este enlace venció».",
+     "regla": "El enlace es personal (token aleatorio de 256 bits), no pide contraseña, vence a los 15 días y sirve para una sola respuesta. Se guarda el SHA-256 del token (envio_encuesta.token_hash), igual que en RN-SEG-13; el token solo viaja en el enlace y un enlace perdido no se reconstruye: el trabajador responde dentro de la plataforma, con las mismas validaciones (P-114, #213). Detalle (P-148, #294): GET · POST /e/{token} admiten 30 peticiones por minuto por IP, como la verificación pública de certificados (RN-CER-03, decisión #27); desde la 31 responden 429 LIMITE con Retry-After. Un token inexistente, con formato inválido o de otra persona responde 404 NO_ENCONTRADO. La encuesta ya respondida y el enlace vencido responden 410 ENLACE_VENCIDO, también en GET · POST /me/encuestas/{envio_id}. Dentro de la plataforma el envío no pasa a abierto (08 lo reserva para el enlace): pasa directo a respondido al responder. Al terminar, el botón «★ Publicar una reseña del curso» lleva al detalle del curso con la reseña abierta (/cursos/{id}?resena=1); por enlace, la plataforma pide iniciar sesión antes. La encuesta y la reseña siguen independientes.",
+     "mensaje": "Pantalla: «Esta encuesta ya fue respondida» / «Este enlace venció». Ya respondida → 410 ENLACE_VENCIDO «Esta encuesta ya fue respondida.»; vencido → 410 ENLACE_VENCIDO «Este enlace venció.» / Token inexistente, inválido o ajeno → 404 NO_ENCONTRADO; la pantalla dice «No encontramos esta encuesta. Revisa que el enlace esté completo.» / Desde la petición 31 en un minuto por IP → 429 LIMITE con Retry-After (P-148, #294)",
      "capa": "API",
-     "http": "410"
+     "http": "410 / 404 / 429"
     },
     {
      "codigo": "RN-ENC-07",
@@ -6307,8 +6307,8 @@
     },
     {
      "codigo": "RN-ENC-08",
-     "regla": "Rangos válidos: estrellas 1–5, caritas 1–3, NPS 0–10. Todas las preguntas son obligatorias; el comentario es opcional (máx. 1,000).",
-     "mensaje": "",
+     "regla": "Rangos válidos: estrellas 1–5, caritas 1–3, NPS 0–10. Todas las preguntas son obligatorias; el comentario es opcional (máx. 1,000). Un error por campo (P-148, #294).",
+     "mensaje": "422 VALIDACION: «Responde todas las preguntas.» · «Elige de 1 a 5 estrellas.» · «Elige una de las 3 caritas.» · «Elige un número del 0 al 10.» · «El comentario puede tener hasta 1,000 caracteres.» · Pregunta que no es de la encuesta o repetida: «La pregunta no es de esta encuesta.» (P-148, #294)",
      "capa": "API",
      "http": "422"
     },
@@ -6679,10 +6679,10 @@
     },
     {
      "codigo": "RN-ACT-11",
-     "regla": "Inclusión SCTR: la aseguradora ve las inclusiones pendientes y las envía a Emifast para cotizar. Cuando Emifast envía una planilla que contiene ese DNI, la solicitud se concilia sola (incluido). Mientras no esté incluido, el trabajador no cuenta en el % de activación. Mientras no haya API de Emifast, «Enviar a Emifast para cotizar inclusión» genera un Excel con las inclusiones seleccionadas (RUC, póliza, tipo y número de documento, nombres, apellidos, cargo, sede y fecha de aprobación) para que la aseguradora lo envíe a Emifast por su canal habitual, y las marca enviada_emifast con la fecha y quién las envió en la auditoría; con la documentación de Emifast, la misma acción llamará a su interfaz. La conciliación funciona desde ya: al llegar el documento en una planilla de esa empresa (pendiente, enviada_emifast o descartado) pasa a incluido. El admin_aseguradora o el superadmin descartan una inclusión con motivo (POST /aseguradora/inclusiones/{id}/descartar); también pasa a descartado sola si el usuario se da de baja (RN-USR-06). Una descartada no vuelve a pendiente. Estados en 08 (P-120, #219).",
-     "mensaje": "",
+     "regla": "Inclusión SCTR: la aseguradora ve las inclusiones pendientes y las envía a Emifast para cotizar. Cuando Emifast envía una planilla que contiene ese DNI, la solicitud se concilia sola (incluido). Mientras no esté incluido, el trabajador no cuenta en el % de activación. Mientras no haya API de Emifast, «Enviar a Emifast para cotizar inclusión» genera un Excel con las inclusiones seleccionadas (RUC, póliza, tipo y número de documento, nombres, apellidos, cargo, sede y fecha de aprobación) para que la aseguradora lo envíe a Emifast por su canal habitual, y las marca enviada_emifast con la fecha y quién las envió en la auditoría; con la documentación de Emifast, la misma acción llamará a su interfaz. La conciliación funciona desde ya: al llegar el documento en una planilla de esa empresa (pendiente, enviada_emifast o descartado) pasa a incluido. El admin_aseguradora o el superadmin descartan una inclusión con motivo (POST /aseguradora/inclusiones/{id}/descartar); también pasa a descartado sola si el usuario se da de baja (RN-USR-06). Una descartada no vuelve a pendiente. Estados en 08 (P-120, #219). Descarte (P-149, #295): el motivo es obligatorio, de 3 a 200 caracteres, y queda en la auditoría (inclusion.descartar) con el estado anterior. Enviar a Emifast (P-149, #295): recibe { ids: [...] } (1 a 500). Si alguna inclusión ya no está pendiente responde 409 TRANSICION_INVALIDA y no marca ninguna; si alguna está fuera del alcance responde 404. El Excel inclusiones-emifast-AAAA-MM-DD.xlsx lleva una fila por inclusión: RUC, razón social, póliza vigente, tipo y número de documento, nombres, apellido paterno, apellido materno, cargo, sede y fecha de aprobación. La alerta lista las pendientes (con casilla para elegir) y las enviadas, con la fecha del envío.",
+     "mensaje": "Motivo faltante o inválido → 422 VALIDACION «Escribe el motivo del descarte (3 a 200 caracteres).» / Alguna ya no pendiente → 409 TRANSICION_INVALIDA / Fuera del alcance → 404 NO_ENCONTRADO (P-149, #295)",
      "capa": "API+JOB",
-     "http": ""
+     "http": "422 / 409 / 404"
     },
     {
      "codigo": "RN-ACT-12",
@@ -6693,7 +6693,7 @@
     },
     {
      "codigo": "RN-ACT-13",
-     "regla": "% de activación = (trabajadores de la planilla vigente activados + registrados en una charla en los últimos 12 meses) ÷ trabajadores en la planilla vigente × 100, redondeado a entero. El denominador es poliza_sctr.trabajadores_planilla: los planilla_trabajador con baja_en nulo (decisión #34). Se recalcula al instante en el panel y en el job diario de las 02:00.",
+     "regla": "% de activación = (trabajadores de la planilla vigente activados + registrados en una charla en los últimos 12 meses) ÷ trabajadores en la planilla vigente × 100, redondeado a entero. El denominador es poliza_sctr.trabajadores_planilla: los planilla_trabajador con baja_en nulo (decisión #34). Se recalcula al instante en el panel y en el job diario de las 02:00. Indicadores de Activación por empresa (P-149, #295), sobre las empresas con póliza vigente hoy, que son las únicas que lista la tabla: Empresas con póliza activa y, debajo, cuántas pólizas se emitieron en los últimos 7 días; Trabajadores pre-matriculados = suma de trabajadores_planilla de esas pólizas («desde planillas Emifast»); Activados = suma de activados ÷ suma de la planilla × 100, con el número de trabajadores; Empresas con sello = las de sello otorgado («80 % o más activado»).",
      "mensaje": "",
      "capa": "API+JOB",
      "http": ""
@@ -6707,17 +6707,17 @@
     },
     {
      "codigo": "RN-ACT-15",
-     "regla": "Seguimiento: cada lunes a las 08:00 el admin de la empresa recibe por correo su avance y el mensaje listo para reenviar a los pendientes. Si a los 7 días de emitida la póliza (poliza_sctr.emitida_en o, si no llegó, vigencia_desde) la activación es menor al 15 %, la empresa queda «sin arranque»: todos los admin_aseguradora de la aseguradora reciben un aviso en la app y un correo, y la empresa aparece en el filtro «Sin arranque». No se crea una tabla de tareas (decisión #41).",
+     "regla": "Seguimiento: cada lunes a las 08:00 el admin de la empresa recibe por correo su avance y el mensaje listo para reenviar a los pendientes. Si a los 7 días de emitida la póliza (poliza_sctr.emitida_en o, si no llegó, vigencia_desde) la activación es menor al 15 %, la empresa queda «sin arranque»: todos los admin_aseguradora de la aseguradora reciben un aviso en la app y un correo, y la empresa aparece en el filtro «Sin arranque». No se crea una tabla de tareas (decisión #41). Estado de la fila en Activación por empresa (P-149, #295): «Con sello» si el sello de la póliza vigente está otorgado; «Sin arranque» si pasaron 7 días o más desde emitida_en (o vigencia_desde) y el % es menor a 15; «En curso» en los demás casos (incluidas las pólizas con menos de 7 días). El aviso (campana y correo a cada admin_aseguradora de la aseguradora, uno por empresa) sale una sola vez por póliza, la primera vez que el job diario de las 02:00 la encuentra sin arranque; si la empresa sube y vuelve a bajar, no se repite. El correo sigue RN-NOT-02 (sale a las 07:00).",
      "mensaje": "",
      "capa": "JOB",
      "http": ""
     },
     {
      "codigo": "RN-ACT-16",
-     "regla": "Kit de arranque: al emitirse la póliza el admin de la empresa recibe por correo el mensaje para compartir con su equipo (puede reenviarlo desde su propio WhatsApp sin costo para la plataforma) con el enlace corto, el afiche A4 con QR y un enlace a su panel. Es el único contacto que se necesita para arrancar. Ninguna notificación automática de la activación sale por WhatsApp. Con Emifast el Kit se envía por correo al admin de la empresa al crear la primera póliza de la empresa (se crea el enlace) y al renovar después de un hueco (el enlace vuelve a activar cuentas); en una renovación continua no se reenvía, porque el enlace y el QR no cambian (decisión #35). Si la empresa aún no tiene admin, se envía cuando el admin acepte su invitación (P-122, #221). El Kit sale también al admin que llega en un PUT posterior a una empresa que ya tenía enlace; el Kit al aceptar la invitación queda para HU-A14 (P-145, #281).",
-     "mensaje": "",
-     "capa": "JOB",
-     "http": ""
+     "regla": "Kit de arranque: al emitirse la póliza el admin de la empresa recibe por correo el mensaje para compartir con su equipo (puede reenviarlo desde su propio WhatsApp sin costo para la plataforma) con el enlace corto, el afiche A4 con QR y un enlace a su panel. Es el único contacto que se necesita para arrancar. Ninguna notificación automática de la activación sale por WhatsApp. Con Emifast el Kit se envía por correo al admin de la empresa al crear la primera póliza de la empresa (se crea el enlace) y al renovar después de un hueco (el enlace vuelve a activar cuentas); en una renovación continua no se reenvía, porque el enlace y el QR no cambian (decisión #35). Si la empresa aún no tiene admin, se envía cuando el admin acepte su invitación (P-122, #221). El Kit sale también al admin que llega en un PUT posterior a una empresa que ya tenía enlace; el Kit al aceptar la invitación queda para HU-A14 (P-145, #281). Reenviar kit (P-149, #295): POST /aseguradora/empresas/{empresa_id}/kit (AA SA, permiso activacion.aseguradora) reenvía por correo el Kit de arranque (plantilla kit_arranque con el afiche y el QR, como HU-E01) a los admin_empresa activos o invitados que tienen correo. Responde 202 con el número de destinatarios y queda en la auditoría (activacion.reenviar_kit). Un doble clic no duplica el correo: dentro de los mismos 10 minutos el reenvío se registra una sola vez. Nunca por WhatsApp.",
+     "mensaje": "Sin enlace de activación → 409 CONFLICTO «La empresa aún no tiene enlace de activación.» / Sin admin con correo → 409 CONFLICTO «La empresa no tiene un admin con correo. Nombra uno desde Clientes.» (P-149, #295)",
+     "capa": "API+JOB",
+     "http": "409"
     }
    ]
   },
@@ -7252,7 +7252,7 @@
     {
      "metodo": "GET",
      "ruta": "/me/rutas",
-     "descripcion": "Rutas del trabajador con avance. Solo las rutas activas asignadas al trabajador, con sus cursos en orden, su estado y el candado del prerrequisito; las archivadas no aparecen (P-109 #208, P-111 #210).",
+     "descripcion": "Rutas del trabajador con avance. Solo las rutas activas asignadas al trabajador, con sus cursos en orden, su estado y el candado del prerrequisito; las archivadas no aparecen (P-109 #208, P-111 #210). Avance = cursos de la ruta en «Aprobado» o «Por vencer» ÷ cursos de la ruta, entero (como RN-REP-04); un curso «Vencido» no cuenta hasta recertificarlo y el candado sigue sin bloquear al siguiente. Un curso sin matrícula visible se muestra «No iniciado», sin fecha límite, y lleva al detalle del curso; un curso eliminado no se muestra ni cuenta en el total (P-147, #293).",
      "roles": "TR",
      "reglas": "RN-RUT-04"
     }
@@ -7578,14 +7578,14 @@
     {
      "metodo": "GET",
      "ruta": "/e/{token}",
-     "descripcion": "Abre la encuesta pública por enlace personal.",
+     "descripcion": "Abre la encuesta pública por enlace personal. 30 peticiones por minuto por IP; desde la 31, 429 LIMITE con Retry-After. Token inexistente, con formato inválido o de otra persona: 404 NO_ENCONTRADO, y la pantalla dice «No encontramos esta encuesta. Revisa que el enlace esté completo.». Ya respondida: 410 ENLACE_VENCIDO «Esta encuesta ya fue respondida.»; vencida: 410 ENLACE_VENCIDO «Este enlace venció.» (P-148, #294).",
      "roles": "PUB",
      "reglas": "RN-ENC-06"
     },
     {
      "metodo": "POST",
      "ruta": "/e/{token}",
-     "descripcion": "Envía respuestas.",
+     "descripcion": "Envía respuestas. Mismo límite y mismos errores que GET /e/{token}. Validación de RN-ENC-08 con 422 VALIDACION, un error por campo. Al terminar, «★ Publicar una reseña del curso» lleva a /cursos/{id}?resena=1 y la plataforma pide iniciar sesión antes; la encuesta y la reseña siguen independientes (P-148, #294).",
      "roles": "PUB",
      "reglas": "RN-ENC-06, RN-ENC-08"
     },
@@ -7599,7 +7599,7 @@
     {
      "metodo": "GET · POST",
      "ruta": "/me/encuestas/{envio_id}",
-     "descripcion": "Muestra y responde la encuesta dentro de la plataforma, con las validaciones de /e/{token} y canal_respuesta = plataforma; lo ajeno responde 404. Si responde antes de que salga el correo o el WhatsApp, ya no se envía, ni el recordatorio (P-114, #213).",
+     "descripcion": "Muestra y responde la encuesta dentro de la plataforma, con las validaciones de /e/{token} y canal_respuesta = plataforma; lo ajeno responde 404. Si responde antes de que salga el correo o el WhatsApp, ya no se envía, ni el recordatorio (P-114, #213). Ya respondida: 410 ENLACE_VENCIDO «Esta encuesta ya fue respondida.»; vencida: 410 ENLACE_VENCIDO «Este enlace venció.». Abrirla aquí no pasa el envío a abierto: pasa directo a respondido al responder (P-148, #294).",
      "roles": "TR",
      "reglas": "RN-ENC-05, RN-ENC-06, RN-ENC-08"
     },
@@ -7983,21 +7983,28 @@
     {
      "metodo": "GET",
      "ruta": "/aseguradora/activacion",
-     "descripcion": "Activación por empresa: %, sello, fuera de planilla, sin arranque. «Sin arranque» avisa a los admin_aseguradora en la app y por correo (decisión #41).",
+     "descripcion": "Activación por empresa: %, sello, fuera de planilla, sin arranque. «Sin arranque» avisa a los admin_aseguradora en la app y por correo (decisión #41). Lista solo las empresas con póliza vigente hoy. Estado de la fila: «Con sello» (sello otorgado), «Sin arranque» (7 días o más desde emitida_en o vigencia_desde y menos de 15 %) o «En curso» (los demás, incluidas las pólizas con menos de 7 días). El aviso sale una sola vez por póliza, la primera vez que el job de las 02:00 la encuentra sin arranque; el correo sigue RN-NOT-02. Indicadores: Empresas con póliza activa (y pólizas emitidas en los últimos 7 días), Trabajadores pre-matriculados (suma de trabajadores_planilla, «desde planillas Emifast»), Activados (suma de activados ÷ suma de la planilla × 100, RN-ACT-13, con el número de trabajadores) y Empresas con sello (sello otorgado, «80 % o más activado») (P-149, #295).",
      "roles": "AA SA",
      "reglas": "RN-ACT-13, RN-ACT-15"
     },
     {
      "metodo": "POST",
+     "ruta": "/aseguradora/empresas/{empresa_id}/kit",
+     "descripcion": "Reenvía por correo el Kit de arranque (plantilla kit_arranque con el afiche y el QR, como HU-E01) a los admin_empresa activos o invitados que tienen correo. Responde 202 con el número de destinatarios y queda en la auditoría (activacion.reenviar_kit). Sin enlace de activación: 409 CONFLICTO «La empresa aún no tiene enlace de activación.». Sin admin con correo: 409 CONFLICTO «La empresa no tiene un admin con correo. Nombra uno desde Clientes.». Un doble clic no duplica el correo: dentro de los mismos 10 minutos el reenvío se registra una sola vez. Nunca por WhatsApp (P-149, #295).",
+     "roles": "AA SA",
+     "reglas": "RN-ACT-16"
+    },
+    {
+     "metodo": "POST",
      "ruta": "/aseguradora/inclusiones/enviar-emifast",
-     "descripcion": "Mientras no haya API de Emifast, genera el Excel de las inclusiones seleccionadas (RUC, póliza, documento, nombres, apellidos, cargo, sede y fecha de aprobación) y las marca enviada_emifast, con la fecha y quién las envió en la auditoría; con la documentación de Emifast llamará a su interfaz (P-120, #219).",
+     "descripcion": "Mientras no haya API de Emifast, genera el Excel de las inclusiones seleccionadas (RUC, póliza, documento, nombres, apellidos, cargo, sede y fecha de aprobación) y las marca enviada_emifast, con la fecha y quién las envió en la auditoría; con la documentación de Emifast llamará a su interfaz (P-120, #219). Recibe { ids: [...] } (1 a 500). Si alguna ya no está pendiente responde 409 TRANSICION_INVALIDA y no marca ninguna; si alguna está fuera del alcance, 404. El Excel inclusiones-emifast-AAAA-MM-DD.xlsx lleva una fila por inclusión: RUC, razón social, póliza vigente, tipo y número de documento, nombres, apellido paterno, apellido materno, cargo, sede y fecha de aprobación. La alerta lista las pendientes (con casilla para elegir) y las enviadas, con la fecha del envío (P-149, #295).",
      "roles": "AA SA",
      "reglas": "RN-ACT-11"
     },
     {
      "metodo": "POST",
      "ruta": "/aseguradora/inclusiones/{id}/descartar",
-     "descripcion": "Descarta una inclusión pendiente o enviada a Emifast, con motivo (P-120, #219).",
+     "descripcion": "Descarta una inclusión pendiente o enviada a Emifast, con motivo (P-120, #219). El motivo es obligatorio, de 3 a 200 caracteres; si falta o es inválido responde 422 VALIDACION «Escribe el motivo del descarte (3 a 200 caracteres).». Queda en la auditoría (inclusion.descartar) con el estado anterior (P-149, #295).",
      "roles": "AA SA",
      "reglas": "RN-ACT-11"
     }
@@ -8263,7 +8270,7 @@
   {
    "codigo": "ENLACE_VENCIDO",
    "http": "410",
-   "uso": "Encuesta vencida, o enlace de invitación, de recuperación o de aprobación de una solicitud vencido, usado o anulado (RN-SEG-13, decisiones #111 y #115). También el enlace de activación de una empresa sin póliza vigente (RN-ACT-02, P-144 #278)."
+   "uso": "Encuesta vencida o ya respondida (P-148, #294), o enlace de invitación, de recuperación o de aprobación de una solicitud vencido, usado o anulado (RN-SEG-13, decisiones #111 y #115). También el enlace de activación de una empresa sin póliza vigente (RN-ACT-02, P-144 #278)."
   },
   {
    "codigo": "ARCHIVO_GRANDE",
@@ -8578,7 +8585,7 @@
   {
    "entidad": "Envío de encuesta",
    "campo": "envio_encuesta.estado",
-   "descripcion": "Invitación personal a responder (RN-ENC-05..07). También se responde dentro de la plataforma, con GET · POST /me/encuestas/{envio_id}; si responde antes de que salga el correo o el WhatsApp, ya no se envía ni el recordatorio (P-114, #213).",
+   "descripcion": "Invitación personal a responder (RN-ENC-05..07). También se responde dentro de la plataforma, con GET · POST /me/encuestas/{envio_id}; si responde antes de que salga el correo o el WhatsApp, ya no se envía ni el recordatorio (P-114, #213). Abrir la encuesta dentro de la plataforma no pasa el envío a abierto (esa transición es solo del enlace): pasa directo a respondido al responder (P-148, #294).",
    "estados": [
     {
      "estado": "programado",
@@ -10899,7 +10906,7 @@
       "GET /v1/me/rutas no trae rutas de otros trabajadores"
      ],
      "datos": "",
-     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). P-109 (#208) y P-111 (#210)."
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). P-109 (#208) y P-111 (#210). P-147 (#293): el avance cuenta los cursos en «Aprobado» o «Por vencer» ÷ cursos de la ruta, entero; un «Vencido» no cuenta hasta recertificarlo. Un curso sin matrícula visible se muestra «No iniciado», sin fecha límite; un curso eliminado no se muestra ni cuenta en el total."
     },
     {
      "id": "CP-RUT-13",
@@ -12495,7 +12502,8 @@
       "Estado respondido",
       "Al reabrir el enlace: «Esta encuesta ya fue respondida»"
      ],
-     "datos": ""
+     "datos": "",
+     "nota": "P-148 (#294): al reabrir el enlace responde 410 ENLACE_VENCIDO «Esta encuesta ya fue respondida.». Un token inexistente, inválido o ajeno responde 404 NO_ENCONTRADO. GET · POST /e/{token} admiten 30 peticiones por minuto por IP; desde la 31, 429 LIMITE con Retry-After."
     },
     {
      "id": "CP-ENC-05",
@@ -12510,7 +12518,8 @@
      "esperado": [
       "Pantalla «Este enlace venció» (410)"
      ],
-     "datos": ""
+     "datos": "",
+     "nota": "P-148 (#294): 410 ENLACE_VENCIDO «Este enlace venció.», también en GET · POST /me/encuestas/{envio_id}."
     },
     {
      "id": "CP-ENC-06",
@@ -12766,7 +12775,7 @@
       "El último se guarda y el envío queda respondido"
      ],
      "datos": "",
-     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225)."
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). Mensajes de P-148 (#294), 422 VALIDACION con un error por campo: «Responde todas las preguntas.», «Elige de 1 a 5 estrellas.», «Elige una de las 3 caritas.», «Elige un número del 0 al 10.», «El comentario puede tener hasta 1,000 caracteres.» y «La pregunta no es de esta encuesta.»."
     },
     {
      "id": "CP-ENC-20",
@@ -12784,7 +12793,7 @@
       "La reseña aparece en las reseñas públicas del curso, y las respuestas de la encuesta no"
      ],
      "datos": "",
-     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225)."
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). P-148 (#294): «★ Publicar una reseña del curso» lleva a /cursos/{id}?resena=1; por enlace, la plataforma pide iniciar sesión antes. La encuesta y la reseña siguen independientes."
     }
    ]
   },
@@ -14093,7 +14102,8 @@
       "La empresa aparece «Sin arranque» en Activación por empresa",
       "Todos los admin_aseguradora de la aseguradora reciben un aviso en la app y un correo; no se crea una tarea (decisión #41)"
      ],
-     "datos": ""
+     "datos": "",
+     "nota": "P-149 (#295): la fila muestra «Sin arranque» desde los 7 días con menos de 15 %; antes, «En curso». El aviso sale una sola vez por póliza y el correo sigue RN-NOT-02 (07:00)."
     },
     {
      "id": "CP-ACT-16",
@@ -14272,7 +14282,7 @@
       "No se crea ninguna tarea"
      ],
      "datos": "7 días · menos de 15 %",
-     "nota": "decisión #41, que reemplaza la tarea para el ejecutivo de CP-ACT-15."
+     "nota": "decisión #41, que reemplaza la tarea para el ejecutivo de CP-ACT-15. P-149 (#295): un aviso por empresa, una sola vez por póliza: si el job vuelve a correr, o la empresa sube y vuelve a bajar, no se repite."
     },
     {
      "id": "CP-ACT-25",
@@ -14504,7 +14514,7 @@
       "Siguen sin contar en el % de activación hasta que lleguen en una planilla"
      ],
      "datos": "",
-     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). Envío sin la API de Emifast, P-120 (#219)."
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). Envío sin la API de Emifast, P-120 (#219). P-149 (#295): recibe { ids: [...] } (1 a 500); si alguna ya no está pendiente, 409 TRANSICION_INVALIDA sin marcar ninguna; fuera del alcance, 404. El Excel inclusiones-emifast-AAAA-MM-DD.xlsx lleva RUC, razón social, póliza vigente, tipo y número de documento, nombres, apellido paterno, apellido materno, cargo, sede y fecha de aprobación."
     },
     {
      "id": "CP-ACT-37",
@@ -14522,7 +14532,7 @@
       "Con la planilla pasa a incluido y el trabajador entra al %"
      ],
      "datos": "",
-     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). Descartar, P-120 (#219)."
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). Descartar, P-120 (#219). P-149 (#295): motivo obligatorio de 3 a 200 caracteres; si falta o es inválido, 422 VALIDACION «Escribe el motivo del descarte (3 a 200 caracteres).». Queda en la auditoría (inclusion.descartar) con el estado anterior."
     }
    ]
   },
@@ -15750,8 +15760,8 @@
    "AE": "—",
    "AA": "aseguradora",
    "SA": "todo",
-   "endpoints": "GET /aseguradora/activacion, POST /aseguradora/inclusiones/enviar-emifast, POST /aseguradora/inclusiones/{id}/descartar",
-   "notas": "P-120 (#219)."
+   "endpoints": "GET /aseguradora/activacion, POST /aseguradora/empresas/{empresa_id}/kit, POST /aseguradora/inclusiones/enviar-emifast, POST /aseguradora/inclusiones/{id}/descartar",
+   "notas": "P-120 (#219). Reenviar kit, P-149 (#295)."
   },
   {
    "clave": "sso.gestionar",
