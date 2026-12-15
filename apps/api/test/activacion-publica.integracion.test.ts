@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { randomInt } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import type { PrismaClient } from '@novit/db';
@@ -1000,5 +1000,230 @@ describe('RN-ACT-06 · Solo por correo (CP-ACT-16, CP-NOT-01, CP-INT-10)', () =>
       where: { clave: { in: claves }, canal: 'correo', activa: true },
     });
     expect(filas.map((f) => f.clave).sort()).toEqual([...claves].sort());
+  });
+});
+
+// ── T-45 (#308): P-151 (#307), P-153 (#312) y CP-ACT-18/19 ─────────────────────────────────────
+
+/** Fecha (UTC, 00:00) a `n` días de hoy en Lima, como compara activacion_enlace() (RN-ACT-02). */
+function diasLima(n: number): Date {
+  const lima = new Date(Date.now() - 5 * 3_600_000).toISOString().slice(0, 10);
+  return new Date(new Date(`${lima}T00:00:00Z`).getTime() + n * 86_400_000);
+}
+
+async function poliza(e: Escenario, desde: number, hasta: number): Promise<string> {
+  const p = await bd.polizaSctr.create({
+    data: {
+      empresa_id: e.empresaId,
+      numero: `SCTR-PR-${letras(8)}`,
+      vigencia_desde: diasLima(desde),
+      vigencia_hasta: diasLima(hasta),
+      estado: 'vigente',
+      trabajadores_planilla: 0,
+    },
+  });
+  return p.id;
+}
+
+const vigencia = (id: string, desde: number, hasta: number) =>
+  bd.polizaSctr.update({
+    where: { id },
+    data: { vigencia_desde: diasLima(desde), vigencia_hasta: diasLima(hasta) },
+  });
+
+const enPlanilla = (polizaId: string, usuarioId: string) =>
+  bd.planillaTrabajador.create({
+    data: { poliza_id: polizaId, usuario_id: usuarioId, alta_en: diasLima(-1) },
+  });
+
+describe('RN-ACT-02 · Renovación, hueco y dos pólizas vigentes (decisión #35)', () => {
+  it('CP-ACT-19: en el hueco responde 410; con la póliza siguiente activa con el mismo código; con dos vigentes cuenta la que empezó más tarde', async () => {
+    const e = await escenario();
+    const juan = await trabajador(e, { planilla: false });
+    // Póliza hasta hace 5 días y la siguiente desde dentro de 5 (Emifast ya la envió: el enlace apunta a ella).
+    await vigencia(e.polizaId, -300, -5);
+    const siguiente = await poliza(e, 5, 360);
+    await enPlanilla(siguiente, juan.id);
+    await bd.enlaceActivacion.update({ where: { id: e.enlaceId }, data: { poliza_id: siguiente } });
+    const cel = new Celular();
+    const hueco = await cel.get(`${base}/${e.codigo}`);
+    expect(hueco.status).toBe(410);
+    expect(c(hueco).error).toMatchObject({
+      codigo: 'ENLACE_VENCIDO',
+      mensaje: MENSAJES_ACTIVACION.polizaNoVigente,
+    });
+    const buscarHueco = await cel.post(`${base}/${e.codigo}/buscar`, {
+      tipo_documento: 'dni',
+      nro_documento: juan.dni,
+    });
+    expect(buscarHueco.status).toBe(410);
+
+    // Llega el día de la póliza siguiente: el mismo código activa cuentas otra vez.
+    await vigencia(e.polizaId, -310, -15);
+    await vigencia(siguiente, 0, 360);
+    const numeroSiguiente = (await bd.polizaSctr.findUniqueOrThrow({ where: { id: siguiente } }))
+      .numero;
+    const abierto = await cel.get(`${base}/${e.codigo}`);
+    expect(abierto.status).toBe(200);
+    expect(c(abierto)).toMatchObject({ codigo: e.codigo, poliza_numero: numeroSiguiente });
+    const correo = correoUnico();
+    await activar(cel, e, juan.dni, correo);
+    expect((await bd.usuario.findUniqueOrThrow({ where: { id: juan.id } })).estado).toBe('activo');
+
+    // Otra póliza vigente desde hoy: cuenta la de vigencia_desde más reciente, también su planilla.
+    await vigencia(siguiente, -20, 360);
+    const otra = await poliza(e, 0, 365);
+    const pedro = await trabajador(e, { planilla: false });
+    await enPlanilla(otra, pedro.id);
+    const rosa = await trabajador(e, { planilla: false });
+    await enPlanilla(siguiente, rosa.id);
+    const numeroOtra = (await bd.polizaSctr.findUniqueOrThrow({ where: { id: otra } })).numero;
+    const dos = await new Celular().get(`${base}/${e.codigo}`);
+    expect(c(dos).poliza_numero).toBe(numeroOtra);
+    const buscar = (dni: string) =>
+      new Celular().post(`${base}/${e.codigo}/buscar`, {
+        tipo_documento: 'dni',
+        nro_documento: dni,
+      });
+    expect(c(await buscar(pedro.dni)).resultado).toBe('encontrado');
+    expect(c(await buscar(rosa.dni))).toEqual({ resultado: 'no_en_planilla' });
+  }, 60_000);
+
+  it('CP-ACT-18: renovación continua: el mismo código y la activación siguen con la póliza nueva; una enviada por adelantado no cambia la planilla de hoy', async () => {
+    const e = await escenario();
+    const juan = await trabajador(e);
+    // Emifast envía por adelantado la póliza que empieza mañana; hoy cuenta todavía la planilla actual.
+    await vigencia(e.polizaId, -300, 0);
+    const nueva = await poliza(e, 1, 366);
+    await bd.enlaceActivacion.update({ where: { id: e.enlaceId }, data: { poliza_id: nueva } });
+    const cel = new Celular();
+    const b = await cel.post(`${base}/${e.codigo}/buscar`, {
+      tipo_documento: 'dni',
+      nro_documento: juan.dni,
+    });
+    expect(c(b).resultado).toBe('encontrado');
+    // Al día siguiente (continua): Juan sigue en la planilla de la póliza nueva y se activa.
+    await vigencia(e.polizaId, -301, -1);
+    await vigencia(nueva, 0, 365);
+    await enPlanilla(nueva, juan.id);
+    const r = await cel.get(`${base}/${e.codigo}`);
+    expect(r.status).toBe(200);
+    await activar(cel, e, juan.dni, correoUnico());
+    const a = await bd.activacion.findUniqueOrThrow({ where: { usuario_id: juan.id } });
+    expect(a).toMatchObject({ paso: 'completada', enlace_id: e.enlaceId });
+  }, 60_000);
+});
+
+describe('P-151.3 (#307) · Empresa suspendida (RN-ACT-02, RN-ORG-03)', () => {
+  it('con la empresa suspendida el enlace, la búsqueda y el PIN responden 410 ENLACE_VENCIDO; al reactivarla sigue', async () => {
+    const e = await escenario();
+    const juan = await trabajador(e);
+    const cel = new Celular();
+    const d = await hastaCorreo(cel, e, juan.dni);
+    const email = correoUnico();
+    expect((await cel.post(`${base}/${d}/correo`, { correo: email })).status).toBe(200);
+    expect(
+      (await cel.post(`${base}/${d}/codigo`, { codigo: await ultimoCodigo(email) })).status,
+    ).toBe(204);
+
+    await bd.empresa.update({ where: { id: e.empresaId }, data: { estado: 'suspendida' } });
+    const vencido = { codigo: 'ENLACE_VENCIDO', mensaje: MENSAJES_ACTIVACION.polizaNoVigente };
+    const g = await new Celular().get(`${base}/${e.codigo}`);
+    expect(g.status).toBe(410);
+    expect(c(g).error).toMatchObject(vencido);
+    const b = await new Celular().post(`${base}/${e.codigo}/buscar`, {
+      tipo_documento: 'dni',
+      nro_documento: juan.dni,
+    });
+    expect(b.status).toBe(410);
+    expect(c(b).error).toMatchObject(vencido);
+    const p = await cel.post(`${base}/${d}/pin`, { pin: '274915', acepta_privacidad: true });
+    expect(p.status).toBe(410);
+    expect(c(p).error).toMatchObject(vencido);
+    const u = await bd.usuario.findUniqueOrThrow({ where: { id: juan.id } });
+    expect(u.estado).toBe('pre_matriculado');
+    expect(u.pin_hash).toBeNull();
+
+    await bd.empresa.update({ where: { id: e.empresaId }, data: { estado: 'activa' } });
+    const ok = await cel.post(`${base}/${d}/pin`, { pin: '274915', acepta_privacidad: true });
+    expect(ok.status).toBe(200);
+  }, 60_000);
+
+  it('la suspensión de otra empresa no afecta el enlace propio (aislamiento)', async () => {
+    const e = await escenario();
+    const otra = await escenario('Constructora Arequipa S.A.');
+    await bd.empresa.update({ where: { id: otra.empresaId }, data: { estado: 'suspendida' } });
+    expect((await new Celular().get(`${base}/${e.codigo}`)).status).toBe(200);
+    expect((await new Celular().get(`${base}/${otra.codigo}`)).status).toBe(410);
+  });
+});
+
+describe('P-151.1 (#307) · Límite por IP y dispositivo del código de la solicitud (RN-ACT-03)', () => {
+  it('el pedido 11 en 10 minutos desde el mismo dispositivo responde 429 LIMITE con Retry-After; otro dispositivo sigue', async () => {
+    const e = await escenario();
+    const cel = new Celular();
+    const pedir = (c2: Celular) =>
+      c2.post(`${base}/${e.codigo}/solicitudes/correo`, {
+        tipo_documento: 'dni',
+        nro_documento: dniSinPin(),
+        correo: correoUnico(),
+      });
+    for (let i = 1; i <= 10; i++) expect((await pedir(cel)).status, `pedido ${i}`).toBe(200);
+    const once = await pedir(cel);
+    expect(once.status).toBe(429);
+    expect(c(once).error).toMatchObject({
+      codigo: 'LIMITE',
+      mensaje: MENSAJES_ACTIVACION.demasiadasBusquedas,
+    });
+    expect(Number(once.headers['retry-after'])).toBeGreaterThan(0);
+    expect((await pedir(new Celular())).status).toBe(200);
+  }, 60_000);
+
+  it('el límite por documento sigue: el 5.º código del mismo DNI en la hora responde 429 aunque cambie de dispositivo', async () => {
+    const e = await escenario();
+    const dni = dniSinPin();
+    const pedir = () =>
+      new Celular().post(`${base}/${e.codigo}/solicitudes/correo`, {
+        tipo_documento: 'dni',
+        nro_documento: dni,
+        correo: correoUnico(),
+      });
+    for (let i = 1; i <= 4; i++) expect((await pedir()).status, `código ${i}`).toBe(200);
+    const quinto = await pedir();
+    expect(quinto.status).toBe(429);
+    expect(c(quinto).error.mensaje).toBe(MENSAJES_ACTIVACION.limiteCodigos);
+  });
+});
+
+describe('P-153 (#312) · «No soy yo» sin cookie, con límite y sin repetir la alerta (RN-ACT-04)', () => {
+  it('CP-ACT-05: funciona sin la cookie de la activación; mientras sigue bloqueada responde 409 y no repite la alerta', async () => {
+    const e = await escenario();
+    const juan = await trabajador(e);
+    const b = await new Celular().post(`${base}/${e.codigo}/buscar`, {
+      tipo_documento: 'dni',
+      nro_documento: juan.dni,
+    });
+    const d = c(b).desafio_id as string;
+    // Otro celular, sin la cookie de la activación.
+    const otro = new Celular();
+    expect((await otro.post(`${base}/${d}/no-soy-yo`)).status).toBe(200);
+    expect((await otro.post(`${base}/${d}/no-soy-yo`)).status).toBe(409);
+    expect((await new Celular().post(`${base}/${d}/no-soy-yo`)).status).toBe(409);
+    await esperarCola();
+    expect(await enviosA(e.admin.id, 'activacion_alerta_identidad')).toHaveLength(1);
+  });
+
+  it('el «No soy yo» 11 en 10 minutos desde el mismo dispositivo responde 429 LIMITE con Retry-After', async () => {
+    const cel = new Celular();
+    const pedir = () => cel.post(`${base}/${randomUUID()}/no-soy-yo`);
+    for (let i = 1; i <= 10; i++) expect((await pedir()).status, `pedido ${i}`).toBe(404);
+    const once = await pedir();
+    expect(once.status).toBe(429);
+    expect(c(once).error).toMatchObject({
+      codigo: 'LIMITE',
+      mensaje: MENSAJES_ACTIVACION.demasiadasBusquedas,
+    });
+    expect(Number(once.headers['retry-after'])).toBeGreaterThan(0);
+    expect((await new Celular().post(`${base}/${randomUUID()}/no-soy-yo`)).status).toBe(404);
   });
 });
