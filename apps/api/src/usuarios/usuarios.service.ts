@@ -52,6 +52,7 @@ import {
   MENSAJE_ELIGE_SEDE,
   validarAlta,
 } from './alta.js';
+import { type EventoUsuarioRuta, MatriculaRutasService } from '../rutas/matricula-rutas.service.js';
 import { Invitaciones } from './invitaciones.js';
 import type {
   AltaUsuarioRespuesta,
@@ -122,6 +123,7 @@ export class UsuariosService {
   constructor(
     private readonly bd: BaseDatos,
     private readonly invitaciones: Invitaciones,
+    private readonly rutas: MatriculaRutasService,
   ) {}
 
   // ── Lectura ───────────────────────────────────────────────────────────────
@@ -235,6 +237,9 @@ export class UsuariosService {
         `la invitación del usuario ${r.usuarioId}`,
       );
     }
+    // RN-RUT-02 (P-110, #209): se matricula en las rutas de su puesto, área o sede, sin esperar a
+    // que active su cuenta.
+    await this.rutas.alCambiarUsuario(r.usuarioId, 'usuario.creado');
     return r;
   }
 
@@ -393,6 +398,8 @@ export class UsuariosService {
     // 1. Valida sin escribir; 2. límite de 2 cuentas por correo en toda la plataforma (#117);
     // 3. aplica con el bloqueo de admins de la empresa (RN-USR-09, cambios simultáneos).
     await this.bd.conAlcance(alcance, (tx) => this.planEditar(tx, alcance, id, dto));
+    // Se fija dentro de la transacción; un objeto evita que TS lo estreche a null.
+    const cambio: { evento: EventoUsuarioRuta | null } = { evento: null };
     try {
       await this.bd.conAlcance(alcance, async (tx) => {
         await bloquearAdmins(tx, await empresaDe(tx, id));
@@ -405,6 +412,15 @@ export class UsuariosService {
           throw conflicto(MENSAJE_CORREO_LIMITE, 'CORREO_LIMITE');
         }
         const actual = p.actual;
+        // RN-RUT-02: el cambio de puesto, área o sede matricula en las rutas que lo alcanzan.
+        cambio.evento =
+          dto.puesto_id !== undefined && dto.puesto_id !== (actual.puesto?.id ?? null)
+            ? 'usuario.puesto_cambiado'
+            : dto.area_id !== undefined && dto.area_id !== (actual.area?.id ?? null)
+              ? 'usuario.area_cambiada'
+              : dto.sede_id !== undefined && dto.sede_id !== actual.sede_id
+                ? 'usuario.sede_cambiada'
+                : null;
         if (p.rolesNuevos !== null) {
           const quedaAdmin = p.rolesNuevos.some((r) => r.clave === 'admin_empresa');
           await exigirOtroAdmin(tx, actual, quedaAdmin && actual.estado === 'activo');
@@ -454,6 +470,8 @@ export class UsuariosService {
         throw conflicto('Ya existe un usuario con ese correo en la empresa.');
       throw error;
     }
+    // Evento usuario.puesto_cambiado (RN-RUT-02), después de confirmar el cambio.
+    if (cambio.evento !== null) await this.rutas.alCambiarUsuario(id, cambio.evento);
     return this.obtener(alcance, id);
   }
 

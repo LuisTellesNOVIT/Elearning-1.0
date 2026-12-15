@@ -31,6 +31,7 @@ import {
   venceIntento,
 } from '@novit/reglas';
 import { BaseDatos } from '../base-datos/base-datos.js';
+import { exigirSinPrerrequisitos } from '../rutas/prerrequisitos.js';
 import { CertificadosService } from '../certificacion/certificados/certificados.service.js';
 import {
   type CertificadoEmitido,
@@ -241,6 +242,8 @@ export class IntentosService {
     try {
       return await this.conAlcance(alcance, async (tx) => {
         const m = await matriculaPropia(tx, alcance, matriculaId);
+        // RN-RUT-04 (P-109, #208): con un prerrequisito de ruta pendiente no se rinde (409).
+        await exigirSinPrerrequisitos(tx, alcance.usuario_id, m.curso_id);
         const ahora = new Date();
         await cerrarVencidos(tx, m, ahora);
         const actual = await releerMatricula(tx, m.id);
