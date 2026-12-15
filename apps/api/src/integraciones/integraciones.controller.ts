@@ -23,6 +23,7 @@ import {
 } from '@nestjs/swagger';
 import {
   esTipoIntegracion,
+  MENSAJES_EMIFAST,
   MENSAJES_ACCESO,
   MENSAJES_INTEGRACION,
   type TipoIntegracion,
@@ -44,6 +45,7 @@ import {
   RotarSecretoDto,
   SecretoReveladoDto,
 } from './integraciones.dto.js';
+import { SincronizacionHistorialDto, SincronizacionManualDto } from './emifast/emifast.dto.js';
 import { IntegracionesService } from './integraciones.service.js';
 
 /** Un tipo que no existe responde 404, como un registro inexistente (decisión #9). */
@@ -83,20 +85,26 @@ export class IntegracionesController {
   @Post('emifast/sincronizar')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
-    summary: `«Sincronizar ahora» (RN-INT-14). Hasta HU-E01 responde 409: «${MENSAJES_INTEGRACION.emifastNoDisponible}» (P-106 #204).`,
+    summary:
+      '«Sincronizar ahora»: reprocesa los registros con error desde el cuerpo original de su lote y reenvía los certificados y el cumplimiento pendientes. Máximo 1 cada 10 minutos (RN-INT-14, RN-INT-15, P-121 #220).',
   })
-  @ApiConflictResponse({ description: 'CONFLICTO: disponible con la API de Emifast (HU-E01).' })
-  sincronizar(): never {
-    return this.servicio.sincronizarNoDisponible();
+  @ApiOkResponse({ type: SincronizacionManualDto })
+  @ApiConflictResponse({ description: 'CONFLICTO: la integración Emifast no está activa.' })
+  @ApiResponse({
+    status: HttpStatus.TOO_MANY_REQUESTS,
+    description: `LIMITE: «${MENSAJES_EMIFAST.sincronizarLimite}», con Retry-After.`,
+  })
+  sincronizar(@Query() q: AseguradoraQuery): Promise<SincronizacionManualDto> {
+    return this.servicio.sincronizar(q.aseguradora_id);
   }
 
   @Get('emifast/sincronizaciones')
   @ApiOperation({
-    summary: `Historial de sincronizaciones (RN-INT-15). Hasta HU-E01 responde 409 (P-106 #204).`,
+    summary: 'Historial de las últimas 20 sincronizaciones con sus errores (RN-INT-15).',
   })
-  @ApiConflictResponse({ description: 'CONFLICTO: disponible con la API de Emifast (HU-E01).' })
-  sincronizaciones(): never {
-    return this.servicio.sincronizarNoDisponible();
+  @ApiOkResponse({ type: SincronizacionHistorialDto, isArray: true })
+  sincronizaciones(@Query() q: AseguradoraQuery): Promise<SincronizacionHistorialDto[]> {
+    return this.servicio.sincronizaciones(q.aseguradora_id);
   }
 
   @Patch(':tipo')

@@ -91,6 +91,13 @@ const esquema = z
      */
     DNS_DRIVER: z.enum(['local', 'real']).optional(),
     DNS_LOCAL_ARCHIVO: z.string().default('.local/dns.json'),
+    /**
+     * Retorno a Emifast (HU-E01 #76, RN-INT-13 y RN-INT-14): «http» envía los webhooks firmados a la
+     * webhook_url de la integración; «local» los guarda como JSON en EMIFAST_LOCAL_DIRECTORIO y
+     * responde 2xx, sin red. Por defecto «http» en Vercel y en producción.
+     */
+    EMIFAST_DRIVER: z.enum(['local', 'http']).optional(),
+    EMIFAST_LOCAL_DIRECTORIO: z.string().default('.local/emifast'),
 
     /** PostgreSQL de la API (packages/db). Sin ella la API arranca, pero no consulta datos. */
     DATABASE_URL: textoOpcional,
@@ -154,6 +161,7 @@ const esquema = z
       APP_ENTORNO: c.APP_ENTORNO ?? ('local' as const),
       WHATSAPP_DRIVER: c.WHATSAPP_DRIVER ?? (real ? ('meta' as const) : ('local' as const)),
       DNS_DRIVER: c.DNS_DRIVER ?? (real ? ('real' as const) : ('local' as const)),
+      EMIFAST_DRIVER: c.EMIFAST_DRIVER ?? (real ? ('http' as const) : ('local' as const)),
     };
   });
 

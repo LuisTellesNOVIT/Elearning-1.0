@@ -476,6 +476,24 @@ export const PLANTILLAS_ETAPA_3: readonly PlantillaSemilla[] = [
     ].join('\n'),
     activa: true,
   },
+  // HU-E01 (#76): una empresa de Emifast quedó sin admin (RN-INT-10, RN-INT-12, RN-USR-09). Va al
+  // admin de la aseguradora y a NOVIT. También en la migración 20261221100000_hu_e01_emifast_plantillas.
+  {
+    clave: 'empresa_sin_admin',
+    canal: 'correo',
+    asunto: '{{empresa}} no tiene admin en la Escuela de Prevención',
+    cuerpo: [
+      'Hola, {{nombre}}:',
+      '',
+      '{{motivo}}',
+      'Empresa: {{empresa}} (RUC {{ruc}}).',
+      'Nombra un admin nuevo para la empresa desde la consola:',
+      '{{enlace}}',
+      '',
+      PIE_TRABAJADOR,
+    ].join('\n'),
+    activa: true,
+  },
   {
     clave: 'activacion_seguimiento',
     canal: 'correo',

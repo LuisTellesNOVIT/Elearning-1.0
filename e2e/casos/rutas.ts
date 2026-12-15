@@ -20,3 +20,6 @@ export const CARPETA_WHATSAPP = resolve(CARPETA_LOCAL, 'whatsapp-e2e');
 
 /** Registros DNS simulados del correo (DNS_DRIVER=local, RN-INT-05, #75). */
 export const ARCHIVO_DNS = resolve(CARPETA_LOCAL, 'dns-e2e.json');
+
+/** Retornos a Emifast que la API guarda como JSON durante las pruebas e2e (EMIFAST_DRIVER=local, #76). */
+export const CARPETA_EMIFAST = resolve(CARPETA_LOCAL, 'emifast-e2e');
