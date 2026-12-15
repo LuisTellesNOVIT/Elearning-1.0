@@ -157,7 +157,9 @@ export function listarTrabajadores(
 }
 
 export const desbloquear = (id: string) =>
-  pedir<undefined>(`/activacion/trabajadores/${encodeURIComponent(id)}/desbloquear`, { method: 'POST' });
+  pedir<undefined>(`/activacion/trabajadores/${encodeURIComponent(id)}/desbloquear`, {
+    method: 'POST',
+  });
 
 export const reenviarEnlace = (id: string) =>
   pedir<{ enlace: string; enviado_a: string | null }>(
