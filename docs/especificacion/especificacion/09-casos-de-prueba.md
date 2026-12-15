@@ -1358,7 +1358,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - Responde 410 ENLACE_VENCIDO
 - El usuario sigue invitado y no puede ingresar
 
-**Nota:** en la etapa 0 la invitación sale solo por correo (#3). El caso de Emifast sin contacto ya está en CP-ACT-01.
+**Nota:** en la etapa 0 la invitación sale solo por correo (#3). El caso de Emifast sin contacto ya está en CP-ACT-01. El enlace se acepta con POST /auth/activar en la página /activar/{token}; el vencido responde 410 ENLACE_VENCIDO «Este enlace venció. Pide a tu administrador que te lo reenvíe.» y no consume nada (P-152, #310).
 
 ```gherkin
   @CP-USR-08 @alta
@@ -9376,7 +9376,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - Vale el primer camino que cada uno completa y el otro queda invalidado
 - El de solo celular puede activarse con el QR
 
-**Nota:** decisión #37.
+**Nota:** decisión #37. Abrir la invitación después de activarse por el QR responde 410 ENLACE_VENCIDO en POST /auth/activar, y quien se activó por la invitación recibe «ya_activo» al buscarse en el QR (P-152, #310).
 
 ```gherkin
   @CP-EMI-14 @crítica

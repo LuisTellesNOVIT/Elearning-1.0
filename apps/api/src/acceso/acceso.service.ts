@@ -1067,7 +1067,7 @@ export class AccesoService {
    * los demás enlaces pendientes de la persona se anulan (RN-SEG-13). Queda auditado y la persona
    * entra como después del login, con el 2FA de su rol (RN-SEG-04), igual que en HU-T14.
    *
-   * Lo que la especificación no dice sigue la propuesta de P-152 (#310): token inexistente, de otro
+   * P-152 (#310), aprobada por NOVIT: token inexistente, de otro
    * tipo o de una cuenta que ya no está invitada → 410 ENLACE_VENCIDO; empresa dada de baja → 410;
    * empresa suspendida → 403 de RN-ORG-03 sin consumir el enlace; no marca el correo verificado.
    */
