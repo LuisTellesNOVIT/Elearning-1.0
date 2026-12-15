@@ -673,6 +673,18 @@ Cuando('Un admin de FeSeguros cambia la nota mínima de Andina a 15.0', async ({
 });
 
 Entonces('El supervisor y el trabajador reciben 403 SIN_PERMISO', async ({ mundo }) => {
+  // El mismo paso cierra CP-RUT-11 (rutas.ts, HU-A07 #80): sus llamadas quedan en
+  // mundo.sinPermiso.
+  const otras = mundo.sinPermiso as
+    { estado: number; cuerpo: Record<string, unknown> }[] | undefined;
+  if (otras !== undefined) {
+    expect(otras).toHaveLength(2);
+    for (const r of otras) {
+      expect(r.estado).toBe(403);
+      expect(r.cuerpo.error).toMatchObject({ codigo: 'SIN_PERMISO' });
+    }
+    return;
+  }
   const q = quienes(mundo);
   for (const quien of ['supervisor', 'trabajador']) {
     expect(q.respuestas[quien]?.estado, quien).toBe(403);

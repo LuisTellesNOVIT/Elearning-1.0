@@ -195,8 +195,16 @@ function DetalleCurso({
                   </span>
                 ) : null}
               </div>
+              {/* RN-RUT-04 (P-109 #208): con el prerrequisito de su ruta sin aprobar, el curso
+                  se ve pero no se avanza ni se rinde. */}
+              {curso.bloqueo.bloqueado ? (
+                <p className={estilos.bloqueo}>
+                  <span aria-hidden="true">🔒 </span>
+                  {curso.bloqueo.mensaje}
+                </p>
+              ) : null}
               <div className={estilos.accionesCurso}>
-                {curso.continuar_leccion_id ? (
+                {curso.continuar_leccion_id && !curso.bloqueo.bloqueado ? (
                   <Link
                     href={rutaLeccion(curso.id, curso.continuar_leccion_id)}
                     className="fs-boton fs-boton--primario"
@@ -205,8 +213,9 @@ function DetalleCurso({
                   </Link>
                 ) : null}
                 {/* HU-T06 (#66): la evaluación final; la pantalla dice si aún no puede rendirla
-                    (RN-PRO-05, RN-EVA-05). Sin conexión no se puede rendir (P-118). */}
-                {sinConexion ? (
+                    (RN-PRO-05, RN-EVA-05). Sin conexión no se puede rendir (P-118). Con el
+                    prerrequisito de su ruta sin aprobar, no se ofrece (RN-RUT-04). */}
+                {curso.bloqueo.bloqueado ? null : sinConexion ? (
                   <span className={estilos.accionSinConexion}>
                     <Boton variante="secundario" disabled aria-describedby="evaluacion-sin-red">
                       Rendir evaluación

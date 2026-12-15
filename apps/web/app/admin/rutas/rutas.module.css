@@ -1,0 +1,386 @@
+/* Constructor de rutas (HU-A07, #80). Colores de la marca en variables (@novit/ui). */
+.pantalla {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  max-width: 1180px;
+  min-width: 0;
+}
+
+.cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.intro {
+  flex: 1 1 320px;
+  margin: 0;
+  color: var(--color-texto-secundario);
+}
+
+.tarjeta {
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.tarjetaCabecera {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.tarjetaTitulo {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.contador {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--color-fondo);
+  color: var(--color-texto-secundario);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.tabla th {
+  padding: 10px 16px;
+  text-align: left;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  color: var(--color-texto-secundario);
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.tabla td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--color-borde);
+  vertical-align: middle;
+}
+
+.tabla tr:last-child td {
+  border-bottom: 0;
+}
+
+.rutaNombre,
+.filaTitulo {
+  display: block;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.secundario {
+  display: block;
+  color: var(--color-texto-secundario);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.acciones {
+  text-align: right;
+}
+
+.enlace {
+  color: var(--color-primario-oscuro);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  justify-self: start;
+}
+
+.vacio {
+  padding: 24px 16px;
+  color: var(--color-texto-secundario);
+  text-align: center;
+}
+
+.vacioTitulo {
+  margin: 0 0 4px;
+  color: var(--color-texto);
+  font-weight: 700;
+}
+
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Editor: configuración a la izquierda y ruta a la derecha. */
+.columnas {
+  display: grid;
+  grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.lateral,
+.principal {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.lateral {
+  position: sticky;
+  top: 16px;
+  padding: 16px;
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: 14px;
+}
+
+.subtitulo {
+  margin: 0;
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--color-texto-secundario);
+}
+
+.catalogo {
+  display: grid;
+  gap: 10px;
+}
+
+.listaCatalogo,
+.pasos,
+.asignaciones {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.listaCatalogo {
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.filaCatalogo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--color-borde);
+  border-radius: 10px;
+}
+
+.filaTexto {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.botonAgregar,
+.botonIcono {
+  flex-shrink: 0;
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--color-borde);
+  border-radius: 10px;
+  background: var(--color-superficie);
+  color: var(--color-primario-oscuro);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.botonAgregar:disabled,
+.botonIcono:disabled {
+  color: var(--color-texto-secundario);
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.botonQuitar {
+  color: var(--color-error, #b42318);
+}
+
+.botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cabeceraRuta {
+  display: grid;
+  gap: 6px;
+  padding: 18px;
+  border-radius: 14px;
+  background: var(--color-primario-oscuro);
+  color: #fff;
+}
+
+.cabeceraRuta > :first-child {
+  justify-self: start;
+}
+
+.nombreRuta {
+  margin: 0;
+  font-size: 1.25rem;
+  overflow-wrap: anywhere;
+}
+
+.resumenRuta {
+  margin: 0;
+  opacity: 0.85;
+}
+
+.bloque {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: 14px;
+  min-width: 0;
+}
+
+.rutaVacia {
+  padding: 28px 16px;
+  border: 1px dashed var(--color-borde);
+  border-radius: 12px;
+  color: var(--color-texto-secundario);
+  text-align: center;
+}
+
+.rutaVacia p {
+  margin: 0;
+}
+
+.paso,
+.asignacion {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--color-borde);
+  border-radius: 12px;
+}
+
+.numero {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--color-primario-oscuro);
+  color: #fff;
+  font-weight: 700;
+}
+
+.pasoCuerpo {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 4px;
+  min-width: 0;
+}
+
+.pasoBotones {
+  display: flex;
+  flex-shrink: 0;
+  gap: 4px;
+}
+
+.resultado {
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.omitidas {
+  font-size: 0.8125rem;
+}
+
+.omitidas ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+
+.formAsignar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+  align-items: end;
+}
+
+.botonQuitarAsignacion {
+  flex-shrink: 0;
+}
+
+@media (max-width: 900px) {
+  .columnas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lateral {
+    position: static;
+  }
+}
+
+/* En el celular la tabla pasa a tarjetas y los botones de cada paso bajan. */
+@media (max-width: 767px) {
+  .tabla,
+  .tabla tbody,
+  .tabla tr,
+  .tabla td {
+    display: block;
+    width: 100%;
+  }
+
+  .tabla thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .tabla tr {
+    padding: 8px 0;
+    border-bottom: 1px solid var(--color-borde);
+  }
+
+  .tabla td {
+    padding: 4px 16px;
+    border-bottom: 0;
+  }
+
+  .tabla td[data-etiqueta]::before {
+    content: attr(data-etiqueta);
+    display: block;
+    font-size: 0.6875rem;
+    text-transform: uppercase;
+    color: var(--color-texto-secundario);
+  }
+
+  .acciones {
+    text-align: left;
+  }
+
+  .paso,
+  .asignacion {
+    flex-wrap: wrap;
+  }
+
+  .pasoBotones {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}

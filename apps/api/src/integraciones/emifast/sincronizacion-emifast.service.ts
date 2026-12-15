@@ -26,11 +26,25 @@ import {
 } from './integracion-emifast.js';
 import { LotesEmifastService } from './lotes-emifast.service.js';
 
-/** Cola de la sincronización cada 6 horas y del retorno diario de las 23:59 (RN-INT-13, RN-INT-14). */
+/** Cola de la sincronización cada 6 horas (RN-INT-14). */
 export const TEMA_SINCRONIZACION_EMIFAST = 'emifast-sincronizacion';
 
+/**
+ * Cola del retorno diario de las 23:59 (RN-INT-13). Es un tema propio (T-39 #288): el mensaje de
+ * un `schedule` de Vercel no lleva la carga que publica el código, así que la tarea se distingue
+ * por el tema y no por la carga.
+ */
+export const TEMA_RETORNO_EMIFAST = 'emifast-retorno';
+
+export type TareaEmifast = 'sincronizacion' | 'retorno';
+
+/** Tema de cada tarea periódica de Emifast. */
+export const TEMAS_TAREAS_EMIFAST: Readonly<Record<TareaEmifast, string>> = {
+  sincronizacion: TEMA_SINCRONIZACION_EMIFAST,
+  retorno: TEMA_RETORNO_EMIFAST,
+};
+
 export interface CargaSincronizacionEmifast {
-  tarea: 'sincronizacion' | 'retorno';
   /** Momento programado (ISO 8601) cuando la tarea se reprograma sola (cola en memoria). */
   programada_para?: string;
 }
@@ -74,8 +88,9 @@ const dia = (f: Date): string => f.toISOString().slice(0, 10);
  *   reenvía los retornos pendientes.
  * Sin webhook_url los retornos quedan pendientes. Un flujo de retorno desactivado no envía nada.
  *
- * En la cola en memoria las dos tareas se reprograman solas. En Vercel las dispara la plataforma
- * (`schedules` de vercel.json), que se agregan aparte (HU-E01 #76, pendiente fuera de este cambio).
+ * Cada tarea tiene su tema (TEMAS_TAREAS_EMIFAST). En la cola en memoria las dos se reprograman
+ * solas. En Vercel las dispara la plataforma (`schedules` de vercel.json, T-39 #288) y el mensaje
+ * llega sin carga propia: el tema basta para saber qué tarea correr.
  */
 @Injectable()
 export class SincronizacionEmifastService implements OnModuleInit {
@@ -92,12 +107,14 @@ export class SincronizacionEmifastService implements OnModuleInit {
   ) {}
 
   async onModuleInit(): Promise<void> {
-    this.colas.registrarProcesador<CargaSincronizacionEmifast>(
-      TEMA_SINCRONIZACION_EMIFAST,
-      async (carga) => {
-        await this.procesarTarea(carga);
-      },
-    );
+    for (const [tarea, tema] of Object.entries(TEMAS_TAREAS_EMIFAST) as [TareaEmifast, string][]) {
+      this.colas.registrarProcesador<CargaSincronizacionEmifast | null | undefined>(
+        tema,
+        async (carga) => {
+          await this.procesarTarea(tarea, carga);
+        },
+      );
+    }
     if (!this.colas.tareasPeriodicasEnPlataforma) {
       const ahora = new Date();
       await this.programar('sincronizacion', ahora);
@@ -105,15 +122,19 @@ export class SincronizacionEmifastService implements OnModuleInit {
     }
   }
 
-  async procesarTarea(carga: CargaSincronizacionEmifast): Promise<void> {
+  /** Corre la tarea del tema. La carga de un `schedule` de Vercel no se usa (puede venir vacía). */
+  async procesarTarea(
+    tarea: TareaEmifast,
+    carga?: CargaSincronizacionEmifast | null,
+  ): Promise<void> {
     const ahora = this.reloj.ahora();
     try {
-      if (carga.tarea === 'retorno') await this.retornoDiario(ahora);
+      if (tarea === 'retorno') await this.retornoDiario(ahora);
       else await this.sincronizacionProgramada(ahora);
     } finally {
       if (!this.colas.tareasPeriodicasEnPlataforma) {
-        const programada = new Date(carga.programada_para ?? ahora.toISOString());
-        await this.programar(carga.tarea, programada > ahora ? programada : ahora).catch(
+        const programada = new Date(carga?.programada_para ?? ahora.toISOString());
+        await this.programar(tarea, programada > ahora ? programada : ahora).catch(
           (error: unknown) => {
             this.logger.error('No se pudo programar la siguiente tarea de Emifast.', error);
           },
@@ -122,19 +143,16 @@ export class SincronizacionEmifastService implements OnModuleInit {
     }
   }
 
-  private async programar(tarea: CargaSincronizacionEmifast['tarea'], desde: Date): Promise<void> {
+  private async programar(tarea: TareaEmifast, desde: Date): Promise<void> {
     const cuando =
       tarea === 'retorno' ? siguienteRetornoDiario(desde) : siguienteSincronizacion(desde);
     const programada_para = cuando.toISOString();
-    await this.colas.encolar(
-      TEMA_SINCRONIZACION_EMIFAST,
-      { tarea, programada_para } satisfies CargaSincronizacionEmifast,
-      {
-        claveIdempotencia: `${TEMA_SINCRONIZACION_EMIFAST}:${tarea}:${programada_para}`,
-        retrasoSegundos: Math.max(0, Math.ceil((cuando.getTime() - Date.now()) / 1000)),
-        periodica: true,
-      },
-    );
+    const tema = TEMAS_TAREAS_EMIFAST[tarea];
+    await this.colas.encolar(tema, { programada_para } satisfies CargaSincronizacionEmifast, {
+      claveIdempotencia: `${tema}:${programada_para}`,
+      retrasoSegundos: Math.max(0, Math.ceil((cuando.getTime() - Date.now()) / 1000)),
+      periodica: true,
+    });
   }
 
   // ── Tareas programadas ──────────────────────────────────────────────────────
