@@ -1334,7 +1334,12 @@ async function responderEnPantalla(page: Page): Promise<void> {
   const grupos = page.getByRole('group');
   const n = await grupos.count();
   expect(n).toBeGreaterThan(0);
-  for (let i = 0; i < n; i++) await grupos.nth(i).getByRole('radio').last().check();
+  for (let i = 0; i < n; i++) {
+    // Como el trabajador: toca la estrella, la carita o el número visible (la etiqueta del radio).
+    const grupo = grupos.nth(i);
+    await grupo.locator('label').last().click();
+    await expect(grupo.getByRole('radio').last()).toBeChecked();
+  }
   await expect(page.getByText(`${n} de ${n} respondidas`)).toBeVisible();
   await page.getByRole('button', { name: 'Enviar encuesta →' }).click();
   await expect(page.getByRole('heading', { name: '¡Gracias por tu opinión!' })).toBeVisible();
