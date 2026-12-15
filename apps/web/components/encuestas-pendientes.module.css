@@ -1,0 +1,59 @@
+/* Aviso de encuesta pendiente en Mis certificados (HU-T07, #84; prototipo «certificados»). */
+.lista {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 18px;
+  padding: 0;
+  list-style: none;
+}
+
+.aviso {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 14px;
+  align-items: center;
+  padding: 16px 20px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--color-primario), var(--color-primario-oscuro));
+  color: #fff;
+}
+
+.icono {
+  font-size: 1.5rem;
+}
+
+.texto {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.titulo {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 800;
+}
+
+.detalle {
+  margin: 2px 0 0;
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.boton {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 10px;
+  background: var(--color-superficie);
+  color: var(--color-primario-oscuro);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.boton:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}

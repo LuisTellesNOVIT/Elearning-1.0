@@ -37,15 +37,23 @@ const NIVEL: Record<string, string> = {
 
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 
-export function PantallaCurso({ id }: { id: string }) {
+export function PantallaCurso({ id, abrirResena = false }: { id: string; abrirResena?: boolean }) {
   return (
     <PortalConSesion portal="trabajador" titulo="Curso">
-      {(perfil) => <DetalleCurso id={id} usuarioId={perfil.id} />}
+      {(perfil) => <DetalleCurso id={id} usuarioId={perfil.id} abrirResena={abrirResena} />}
     </PortalConSesion>
   );
 }
 
-function DetalleCurso({ id, usuarioId }: { id: string; usuarioId: string }) {
+function DetalleCurso({
+  id,
+  usuarioId,
+  abrirResena,
+}: {
+  id: string;
+  usuarioId: string;
+  abrirResena: boolean;
+}) {
   const { sinConexion, soloDescargas } = useConexion();
   const [curso, setCurso] = useState<CursoDetalle | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -53,7 +61,8 @@ function DetalleCurso({ id, usuarioId }: { id: string; usuarioId: string }) {
   const [inscribiendo, setInscribiendo] = useState(false);
   const [resenas, setResenas] = useState<ListaResenas | null>(null);
   const [cargandoMas, setCargandoMas] = useState(false);
-  const [ventanaAbierta, setVentanaAbierta] = useState(false);
+  // Desde la encuesta (HU-T07 #84) llega con la reseña abierta, si puede reseñar.
+  const [ventanaAbierta, setVentanaAbierta] = useState(abrirResena);
 
   // Se vuelven a pedir el curso y sus reseñas tras inscribirse o reseñar.
   const [recarga, setRecarga] = useState(0);

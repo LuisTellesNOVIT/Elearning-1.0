@@ -178,8 +178,7 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-NOT-06',
   'CP-NOT-08',
   // HU-A11 · Encuestas, lado admin (#82): configuración, categorías, disparadores, recordatorio,
-  // dashboard, informe PDF y resumen por WhatsApp. Las respuestas se escriben en la base; responder
-  // la encuesta (CP-ENC-04, 05, 18, 19 y 20) llega con HU-T07 (#84).
+  // dashboard, informe PDF y resumen por WhatsApp.
   'CP-ENC-01',
   'CP-ENC-02',
   'CP-ENC-03',
@@ -195,6 +194,12 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-ENC-15',
   'CP-ENC-16',
   'CP-ENC-17',
+  // HU-T07 · Encuesta de satisfacción, lado trabajador (#84): por enlace y dentro de la plataforma.
+  'CP-ENC-04',
+  'CP-ENC-05',
+  'CP-ENC-18',
+  'CP-ENC-19',
+  'CP-ENC-20',
   // HU-A08 · Automatizaciones (#81). Casos de P-125 (#237); la evaluación de las 07:00 y la segunda
   // entrega del evento corren con tarea-automatizaciones y el momento del escenario.
   'CP-NOT-10',
