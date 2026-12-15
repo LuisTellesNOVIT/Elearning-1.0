@@ -54,6 +54,10 @@ export const PLANTILLAS_DE_SOLICITUD: ReadonlySet<string> = new Set([
   'pin_recuperacion',
   'solicitud_codigo',
   'solicitud_reenvio_enlace',
+  // HU-A14 (#78): el correo de aprobación (enlace personal para crear el PIN, decisión #111) y el
+  // «Reenviar enlace» del panel son enlaces de activación, como la invitación (P-126 #227).
+  'solicitud_aprobada',
+  'activacion_enlace',
 ]);
 
 // ── RN-NOT-03: reintentos ───────────────────────────────────────────────────

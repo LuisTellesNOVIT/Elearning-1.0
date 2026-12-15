@@ -171,6 +171,9 @@ describe('Vercel Queues: cada tema tiene su consumidor (#141, T-36 #266, RN-USR-
       'emifast-sincronizacion',
       // T-39 (#288): el retorno de las 23:59 tiene tema propio.
       'emifast-retorno',
+      // HU-A14 (#78): job de las 02:00 y seguimiento de los lunes de la activación.
+      'activacion-diaria',
+      'activacion-seguimiento',
       // HU-S05 (#79): revisión diaria de «sin arranque» (RN-ACT-15).
       'activacion-sin-arranque',
     ]);

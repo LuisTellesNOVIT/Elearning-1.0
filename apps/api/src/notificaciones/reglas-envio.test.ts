@@ -56,6 +56,9 @@ describe('RN-NOT-02: horario de los avisos (hora de Lima)', () => {
         'recuperacion_password',
         'solicitud_codigo',
         'solicitud_reenvio_enlace',
+        // HU-A14 (#78): el enlace de la solicitud aprobada y el «Reenviar enlace» del panel.
+        'solicitud_aprobada',
+        'activacion_enlace',
       ].sort(),
     );
     for (const aviso of ['certificado_por_vencer', 'reporte_programado', 'exportacion_lista']) {

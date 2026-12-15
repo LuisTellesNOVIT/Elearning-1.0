@@ -51,3 +51,54 @@ describe('migración de la activación pública (HU-T14, #77)', () => {
     }
   });
 });
+
+describe('migración del panel de activación (HU-A14, #78)', () => {
+  const sql = readFileSync(
+    new URL(
+      '../../prisma/migrations/20261225000000_activacion_admin/migration.sql',
+      import.meta.url,
+    ),
+    'utf8',
+  );
+  const cadena = "'((?:[^']|'')*)'";
+  const fila = new RegExp(
+    `\\(${cadena}, ${cadena}::"canal_envio", ${cadena}, ${cadena}, true\\)`,
+    'g',
+  );
+  const texto = (s: string) => s.replace(/''/g, "'");
+
+  it('RN-ACT-06 · CP-ACT-16: plantillas de la semilla, solo de correo, con el mensaje para reenviar (RN-ACT-15)', () => {
+    const filas = [...sql.matchAll(fila)].map((m) => ({
+      clave: texto(m[1] ?? ''),
+      canal: texto(m[2] ?? ''),
+      asunto: texto(m[3] ?? ''),
+      cuerpo: texto(m[4] ?? ''),
+    }));
+    expect(filas.map((f) => f.clave).sort()).toEqual(
+      [
+        'activacion_enlace',
+        'activacion_seguimiento',
+        'solicitud_aprobada',
+        'solicitud_rechazada',
+        'solicitud_recordatorio',
+      ].sort(),
+    );
+    for (const f of filas) {
+      expect(f.canal).toBe('correo');
+      const semilla = PLANTILLAS_ETAPA_3.find((p) => p.clave === f.clave && p.canal === 'correo');
+      expect({ asunto: f.asunto, cuerpo: f.cuerpo }).toEqual({
+        asunto: semilla?.asunto,
+        cuerpo: semilla?.cuerpo,
+      });
+    }
+    expect(filas.find((f) => f.clave === 'activacion_seguimiento')?.cuerpo).toContain(
+      '{{mensaje}}',
+    );
+    expect(
+      PLANTILLAS_ETAPA_3.filter(
+        (p) =>
+          p.canal !== 'correo' && ['activacion_enlace', 'solicitud_aprobada'].includes(p.clave),
+      ),
+    ).toEqual([]);
+  });
+});

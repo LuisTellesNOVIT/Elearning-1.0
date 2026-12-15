@@ -121,6 +121,16 @@
       "schedule": "59 23 * * *",
       "timezone": "America/Lima",
       "topic": "r300-emifast-retorno"
+    },
+    "activacion-diaria": {
+      "schedule": "0 2 * * *",
+      "timezone": "America/Lima",
+      "topic": "r300-activacion-diaria"
+    },
+    "activacion-seguimiento": {
+      "schedule": "0 8 * * 1",
+      "timezone": "America/Lima",
+      "topic": "r300-activacion-seguimiento"
     }
   },
   "rewrites": [
