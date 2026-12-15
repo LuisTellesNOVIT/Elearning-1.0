@@ -503,6 +503,25 @@ export const PLANTILLAS_ETAPA_3: readonly PlantillaSemilla[] = [
       '',
       '{{activados}} de {{total}} trabajadores de la planilla ya activaron su cuenta o fueron a una charla ({{porcentaje}} %).',
       'Faltan {{faltan}}. Revisa quiénes en Activación: {{enlace}}',
+      '',
+      'Mensaje listo para reenviar a los que faltan:',
+      '{{mensaje}}',
+    ].join('\n'),
+    activa: true,
+  },
+  // HU-A14 (#78): «Reenviar enlace» del panel a un trabajador de la planilla con correo (RN-ACT-15).
+  // Solo por correo (RN-ACT-06). También en la migración 20261224000000_activacion_admin.
+  {
+    clave: 'activacion_enlace',
+    canal: 'correo',
+    asunto: 'Activa tu capacitación SST en {{empresa}}',
+    cuerpo: [
+      'Hola, {{nombre}}.',
+      '',
+      'Tu empresa te inscribió en la Escuela de Prevención. Actívala desde tu celular con tu DNI (toma 1 minuto):',
+      '{{enlace}}',
+      '',
+      PIE_TRABAJADOR,
     ].join('\n'),
     activa: true,
   },

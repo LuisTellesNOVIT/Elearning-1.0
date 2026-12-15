@@ -5,9 +5,12 @@ import {
   estadoTrabajadorActivacion,
   faltanParaSello,
   horasDeCharla,
+  lunesDeLima,
   MENSAJES_PANEL,
   mensajeKit,
   mensajeRecordatorio,
+  siguienteCorridaActivacion,
+  siguienteSeguimiento,
   solicitudVencida,
   textoSello,
   tocaRecordatorioSolicitud,
@@ -111,5 +114,31 @@ describe('RN-ACT-14 · sello y RN-ACT-15/16 · mensajes', () => {
     const kit = mensajeKit({ empresa: 'Empresa Andina', enlace, curso: 'Inducción SST' });
     expect(kit).toContain('¡Atención equipo de Empresa Andina!');
     expect(kit).toContain(enlace);
+  });
+});
+
+describe('programación de los jobs de activación (RN-ACT-13, RN-ACT-15)', () => {
+  it('RN-ACT-13: la corrida diaria es a las 02:00 de Lima', () => {
+    expect(siguienteCorridaActivacion(new Date('2026-12-14T06:59:00Z')).toISOString()).toBe(
+      '2026-12-14T07:00:00.000Z',
+    );
+    expect(siguienteCorridaActivacion(new Date('2026-12-14T07:00:00Z')).toISOString()).toBe(
+      '2026-12-15T07:00:00.000Z',
+    );
+  });
+
+  it('RN-ACT-15: el seguimiento es los lunes a las 08:00 de Lima', () => {
+    // 2026-12-14 es lunes.
+    expect(siguienteSeguimiento(new Date('2026-12-14T12:00:00Z')).toISOString()).toBe(
+      '2026-12-14T13:00:00.000Z',
+    );
+    expect(siguienteSeguimiento(new Date('2026-12-14T13:00:00Z')).toISOString()).toBe(
+      '2026-12-21T13:00:00.000Z',
+    );
+    expect(siguienteSeguimiento(new Date('2026-12-17T10:00:00Z')).toISOString()).toBe(
+      '2026-12-21T13:00:00.000Z',
+    );
+    expect(lunesDeLima(new Date('2026-12-14T03:00:00Z'))).toBe('2026-12-07');
+    expect(lunesDeLima(new Date('2026-12-16T15:00:00Z'))).toBe('2026-12-14');
   });
 });

@@ -262,3 +262,32 @@ export const ACLARACION_SELLO =
 
 /** RN-ACT-14, P-119 (#218): marca de la charla sin lista firmada en el reporte. */
 export const SIN_LISTA_FIRMADA = 'Sin lista firmada';
+
+const HORA_MS = 60 * 60 * 1000;
+const DIA_PANEL_MS = 24 * HORA_MS;
+
+/**
+ * RN-ACT-13: corrida diaria de las 02:00 de Lima (07:00 UTC; Lima no tiene horario de verano). La
+ * siguiente después de `desde`.
+ */
+export function siguienteCorridaActivacion(desde: Date): Date {
+  const hoy = Date.UTC(desde.getUTCFullYear(), desde.getUTCMonth(), desde.getUTCDate(), 7, 0);
+  return new Date(hoy > desde.getTime() ? hoy : hoy + DIA_PANEL_MS);
+}
+
+/** RN-ACT-15: el seguimiento de los lunes a las 08:00 de Lima (13:00 UTC). El siguiente después de `desde`. */
+export function siguienteSeguimiento(desde: Date): Date {
+  const base = Date.UTC(desde.getUTCFullYear(), desde.getUTCMonth(), desde.getUTCDate(), 13, 0);
+  const dia = new Date(base).getUTCDay();
+  let cuando = base + ((1 - dia + 7) % 7) * DIA_PANEL_MS;
+  if (cuando <= desde.getTime()) cuando += 7 * DIA_PANEL_MS;
+  return new Date(cuando);
+}
+
+/** Lunes (día de Lima, AAAA-MM-DD) de la semana de `ahora`: clave del seguimiento semanal. */
+export function lunesDeLima(ahora: Date): string {
+  const lima = new Date(ahora.getTime() - 5 * HORA_MS);
+  const dia = lima.getUTCDay();
+  const lunes = new Date(lima.getTime() - ((dia + 6) % 7) * DIA_PANEL_MS);
+  return lunes.toISOString().slice(0, 10);
+}
