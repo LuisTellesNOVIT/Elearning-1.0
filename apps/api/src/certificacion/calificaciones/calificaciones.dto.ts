@@ -236,6 +236,7 @@ export class ExportacionRespuesta {
       'calificaciones_csv',
       'reporte_avance_pdf',
       'reporte_avance_xlsx',
+      'informe_encuesta_pdf',
     ],
   })
   tipo!: string;

@@ -55,6 +55,7 @@ export interface Columna {
   alinear?: 'izquierda' | 'derecha';
 }
 
+/** Lienzo A4 con Helvetica; lo comparte el informe de encuesta (HU-A11 #82). */
 export class Lienzo {
   pagina!: PDFPage;
   y = 0;

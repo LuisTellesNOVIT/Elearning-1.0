@@ -1,6 +1,7 @@
 import type { TransaccionPrisma } from '@novit/db';
 import { esMatriculaAbierta, type EstadoMatricula } from '@novit/reglas';
 import { esTrabajador, exigirCursoVisible, type Lector } from '../cursos/catalogo/visibilidad.js';
+import { exigirSinPrerrequisitos } from '../rutas/prerrequisitos.js';
 import { noEncontrado } from '../seguridad/alcance.js';
 
 /**
@@ -8,6 +9,8 @@ import { noEncontrado } from '../seguridad/alcance.js';
  * en el que tiene una matrícula que no está cerrada (CP-PRO-20, propuesto); el supervisor, el admin
  * de la empresa y el superadmin pueden mirarla sin matrícula si ven el curso (07 §4: TR SU AE SA),
  * pero no guardan avance. Lo demás responde 404 NO_ENCONTRADO sin revelar que existe.
+ * Con un prerrequisito de ruta pendiente, el trabajador recibe 409 «Primero aprueba X.» (RN-RUT-04,
+ * P-109 #208).
  */
 
 /** Roles de `GET /lecciones/{id}/reproducir` que miran la lección sin matrícula. */
@@ -75,6 +78,8 @@ export async function abrirLeccion(
     const previa =
       opciones.vistaPrevia && lector.roles.some((r) => ROLES_VISTA_PREVIA.has(r.clave));
     if (!previa) throw noEncontrado();
+  } else {
+    await exigirSinPrerrequisitos(tx, lector.alcance.usuario_id, curso.id);
   }
   return {
     leccion: { id: fila.id, curso_id: curso.id },

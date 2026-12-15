@@ -10,6 +10,7 @@ import {
 } from '../src/certificacion/calificaciones/exportaciones.service.js';
 import { TEMA_PDF_CERTIFICADO } from '../src/certificacion/certificados/certificados.service.js';
 import { TEMA_VENCIMIENTOS } from '../src/certificacion/certificados/vencimientos.tarea.js';
+import { ENTREGAS_ENCUESTAS, TEMA_ENCUESTAS } from '../src/encuestas/envios.service.js';
 import { TEMA_CIERRE_INTENTOS } from '../src/evaluacion/cierre-intentos.tarea.js';
 import {
   ENTREGAS_IMPORTACION_BANCO,
@@ -29,8 +30,12 @@ import {
 import { TEMA_IMPORTACION } from '../src/usuarios/importaciones.service.js';
 import { TEMA_ENVIO } from '../src/notificaciones/notificaciones.service.js';
 import { ENTREGAS_REPORTES, TEMA_REPORTES } from '../src/reportes/exportaciones-reporte.service.js';
+import { TEMA_MATRICULA_RUTAS } from '../src/rutas/matricula-rutas.service.js';
 import { TEMA_LOTES_EMIFAST } from '../src/integraciones/emifast/lotes-emifast.service.js';
-import { TEMA_SINCRONIZACION_EMIFAST } from '../src/integraciones/emifast/sincronizacion-emifast.service.js';
+import {
+  TEMA_RETORNO_EMIFAST,
+  TEMA_SINCRONIZACION_EMIFAST,
+} from '../src/integraciones/emifast/sincronizacion-emifast.service.js';
 import { configuracionDePrueba } from './utilidades.js';
 
 // #141 (hallazgo A2 de la revisión de la etapa 0): en Vercel, un tema sin consumidor hacía que el
@@ -72,9 +77,12 @@ describe('Vercel Queues: todo tema registrado tiene ruta de entrega (#141)', () 
         TEMA_PDF_CERTIFICADO,
         TEMA_VENCIMIENTOS,
         TEMA_REPORTES,
+        TEMA_ENCUESTAS,
+        TEMA_MATRICULA_RUTAS,
         TEMA_AUTOMATIZACIONES,
         TEMA_LOTES_EMIFAST,
         TEMA_SINCRONIZACION_EMIFAST,
+        TEMA_RETORNO_EMIFAST,
       ].sort(),
     );
     // Sin consumidores huérfanos: cada consumidor declarado tiene un procesador en la API.
@@ -105,6 +113,7 @@ describe('T-36 (#266): la entrega que marca «fallida» llega antes del maxDeliv
     [TEMA_EXPORTACION_CALIFICACIONES, ENTREGAS_EXPORTACION],
     [TEMA_SCORM, ENTREGAS_SCORM],
     [TEMA_REPORTES, ENTREGAS_REPORTES],
+    [TEMA_ENCUESTAS, ENTREGAS_ENCUESTAS],
   ])('«%s» marca «fallida» en la entrega %i', (tema, ultima) => {
     // Si fuera mayor, Vercel descartaría el mensaje antes y el trabajo quedaría a medias.
     expect(ultima).toBeLessThanOrEqual(entregas(tema));
