@@ -6493,7 +6493,7 @@
     },
     {
      "codigo": "RN-NOT-02",
-     "regla": "No se envían mensajes de 21:00 a 07:00 (hora de Lima), salvo los códigos y enlaces que pide la propia persona en ese momento: 2FA, código de activación, recuperación de PIN o contraseña, verificación de correo y reenvío del enlace de activación. Todo lo demás (recordatorios, automatizaciones, reportes, encuestas) espera a las 07:00 (decisión #32). La invitación y su reenvío son el enlace de activación de esa excepción: salen también de noche, igual que el 2FA y la recuperación de contraseña; lo demás (recordatorios, avisos de vencimiento, reportes, exportaciones, encuestas) espera a las 07:00 (P-126, #227).",
+     "regla": "No se envían mensajes de 21:00 a 07:00 (hora de Lima), salvo los códigos y enlaces que pide la propia persona en ese momento: 2FA, código de activación, recuperación de PIN o contraseña, verificación de correo y reenvío del enlace de activación. Todo lo demás (recordatorios, automatizaciones, reportes, encuestas) espera a las 07:00 (decisión #32). La invitación y su reenvío son el enlace de activación de esa excepción: salen también de noche, igual que el 2FA y la recuperación de contraseña; lo demás (recordatorios, avisos de vencimiento, reportes, exportaciones, encuestas) espera a las 07:00 (P-126, #227). El correo de aprobación de una solicitud de acceso (con el enlace para crear el PIN) es un enlace de activación, como la invitación (decisión #32, P-126), y sale también de noche; el aviso del recordatorio de 48 h al admin (RN-ACT-09) sí espera a las 07:00 (P-150, #303).",
      "mensaje": "",
      "capa": "JOB",
      "http": ""
@@ -6665,7 +6665,7 @@
     },
     {
      "codigo": "RN-ACT-09",
-     "regla": "Solicitud de acceso: si el documento no está en la planilla, el trabajador envía tipo y número de documento (decisión #39), nombres, apellidos, cargo, sede (decisión #58) y correo (verificado con código, RN-ACT-06). Solo una solicitud pendiente por empresa y documento. El admin de la empresa recibe un correo con enlace para aprobar o rechazar. Recordatorio a las 48 h; vence a los 7 días. El correo se verifica con POST /public/activacion/{codigo}/solicitudes/correo, que envía el código (RN-ACT-06) y devuelve verificacion_id; POST /public/activacion/{codigo}/solicitudes valida el código y crea la solicitud en la misma llamada. La verificación se guarda en verificacion_correo y se borra a los 7 días (P-124, #224).",
+     "regla": "Solicitud de acceso: si el documento no está en la planilla, el trabajador envía tipo y número de documento (decisión #39), nombres, apellidos, cargo, sede (decisión #58) y correo (verificado con código, RN-ACT-06). Solo una solicitud pendiente por empresa y documento. El admin de la empresa recibe un correo con enlace para aprobar o rechazar. Recordatorio a las 48 h; vence a los 7 días. El correo se verifica con POST /public/activacion/{codigo}/solicitudes/correo, que envía el código (RN-ACT-06) y devuelve verificacion_id; POST /public/activacion/{codigo}/solicitudes valida el código y crea la solicitud en la misma llamada. La verificación se guarda en verificacion_correo y se borra a los 7 días (P-124, #224). Recordatorio de 48 h (P-150, #303): lo envía el job diario de las 02:00 de Lima, que también vence las solicitudes de 7 días; por RN-NOT-02, el correo sale a las 07:00. Hay uno solo por solicitud y por admin.",
      "mensaje": "Duplicada → «Ya tienes una solicitud en revisión.» / Código incorrecto: 401 «Código incorrecto. Revisa tu correo (también Spam).» (P-124, #224)",
      "capa": "API+JOB",
      "http": "409 / 401"
@@ -6686,10 +6686,10 @@
     },
     {
      "codigo": "RN-ACT-12",
-     "regla": "Modo charla: supervisor o admin_empresa crea una charla (curso, sede, fecha, duración 5–240 min) y registra asistentes por documento (DNI, CE o pasaporte, decisión #39) de la planilla; un documento fuera de planilla se rechaza. Al cerrar la charla, la asistencia queda en el registro de capacitaciones. No emite certificado: el certificado exige aprobar la evaluación. La charla registra, según la decisión #40: tipo (induccion, capacitacion, entrenamiento o simulacro, como en la RM 050-2013-TR), tema (hasta 200 caracteres), capacitador (nombre, hasta 120) y las horas, que salen de duracion_min; el responsable es responsable_id. «Imprimir lista de asistencia» genera la hoja con los datos de la charla y los asistentes, lista para firmar. Al cerrarla, el responsable puede adjuntar la lista firmada escaneada (PDF o foto JPG o PNG, hasta 10 MB) con POST /charlas/{id}/lista-firmada; se guarda en el almacenamiento privado, se descarga desde la charla y desde el reporte de cumplimiento, y no es obligatoria para cerrar (P-119, #218).",
-     "mensaje": "Mensaje: «No está en tu planilla SCTR. Pídele que solicite acceso desde el QR.»",
+     "regla": "Modo charla: supervisor o admin_empresa crea una charla (curso, sede, fecha, duración 5–240 min) y registra asistentes por documento (DNI, CE o pasaporte, decisión #39) de la planilla; un documento fuera de planilla se rechaza. Al cerrar la charla, la asistencia queda en el registro de capacitaciones. No emite certificado: el certificado exige aprobar la evaluación. La charla registra, según la decisión #40: tipo (induccion, capacitacion, entrenamiento o simulacro, como en la RM 050-2013-TR), tema (hasta 200 caracteres), capacitador (nombre, hasta 120) y las horas, que salen de duracion_min; el responsable es responsable_id. «Imprimir lista de asistencia» genera la hoja con los datos de la charla y los asistentes, lista para firmar. Al cerrarla, el responsable puede adjuntar la lista firmada escaneada (PDF o foto JPG o PNG, hasta 10 MB) con POST /charlas/{id}/lista-firmada; se guarda en el almacenamiento privado, se descarga desde la charla y desde el reporte de cumplimiento, y no es obligatoria para cerrar (P-119, #218). Gestión de las charlas (P-150, #303): GET /charlas, GET /charlas/{id}, DELETE /charlas/{id}/asistentes (204), POST /charlas/{id}/anular (solo si está abierta), GET /charlas/{id}/lista-asistencia (PDF para firmar) y POST · GET /charlas/{id}/lista-firmada (PDF o imagen, 10 MB como máximo), con el permiso charla.gestionar (SU de su sede, AE). Una charla cerrada no se edita: 409 TRANSICION_INVALIDA. Se mantiene el límite de 10 MB de la lista firmada; en Vercel, la API rechaza con 413 lo que pase de 4,5 MB, hasta que la subida directa a Blob llegue con #98.",
+     "mensaje": "Mensaje: «No está en tu planilla SCTR. Pídele que solicite acceso desde el QR.» / Charla cerrada → 409 TRANSICION_INVALIDA / Lista firmada de más de 10 MB (en Vercel, de más de 4,5 MB hasta #98) → 413 ARCHIVO_GRANDE (P-150, #303)",
      "capa": "API",
-     "http": "422"
+     "http": "422 / 409 / 413"
     },
     {
      "codigo": "RN-ACT-13",
@@ -6707,14 +6707,14 @@
     },
     {
      "codigo": "RN-ACT-15",
-     "regla": "Seguimiento: cada lunes a las 08:00 el admin de la empresa recibe por correo su avance y el mensaje listo para reenviar a los pendientes. Si a los 7 días de emitida la póliza (poliza_sctr.emitida_en o, si no llegó, vigencia_desde) la activación es menor al 15 %, la empresa queda «sin arranque»: todos los admin_aseguradora de la aseguradora reciben un aviso en la app y un correo, y la empresa aparece en el filtro «Sin arranque». No se crea una tabla de tareas (decisión #41). Estado de la fila en Activación por empresa (P-149, #295): «Con sello» si el sello de la póliza vigente está otorgado; «Sin arranque» si pasaron 7 días o más desde emitida_en (o vigencia_desde) y el % es menor a 15; «En curso» en los demás casos (incluidas las pólizas con menos de 7 días). El aviso (campana y correo a cada admin_aseguradora de la aseguradora, uno por empresa) sale una sola vez por póliza, la primera vez que el job diario de las 02:00 la encuentra sin arranque; si la empresa sube y vuelve a bajar, no se repite. El correo sigue RN-NOT-02 (sale a las 07:00).",
+     "regla": "Seguimiento: cada lunes a las 08:00 el admin de la empresa recibe por correo su avance y el mensaje listo para reenviar a los pendientes. Si a los 7 días de emitida la póliza (poliza_sctr.emitida_en o, si no llegó, vigencia_desde) la activación es menor al 15 %, la empresa queda «sin arranque»: todos los admin_aseguradora de la aseguradora reciben un aviso en la app y un correo, y la empresa aparece en el filtro «Sin arranque». No se crea una tabla de tareas (decisión #41). Estado de la fila en Activación por empresa (P-149, #295): «Con sello» si el sello de la póliza vigente está otorgado; «Sin arranque» si pasaron 7 días o más desde emitida_en (o vigencia_desde) y el % es menor a 15; «En curso» en los demás casos (incluidas las pólizas con menos de 7 días). El aviso (campana y correo a cada admin_aseguradora de la aseguradora, uno por empresa) sale una sola vez por póliza, la primera vez que el job diario de las 02:00 la encuentra sin arranque; si la empresa sube y vuelve a bajar, no se repite. El correo sigue RN-NOT-02 (sale a las 07:00). Correo del lunes (P-150, #303): sale a todas las empresas con planilla vigente. Al 100 %, en lugar del mensaje para reenviar dice «¡Todo tu equipo está activado!».",
      "mensaje": "",
      "capa": "JOB",
      "http": ""
     },
     {
      "codigo": "RN-ACT-16",
-     "regla": "Kit de arranque: al emitirse la póliza el admin de la empresa recibe por correo el mensaje para compartir con su equipo (puede reenviarlo desde su propio WhatsApp sin costo para la plataforma) con el enlace corto, el afiche A4 con QR y un enlace a su panel. Es el único contacto que se necesita para arrancar. Ninguna notificación automática de la activación sale por WhatsApp. Con Emifast el Kit se envía por correo al admin de la empresa al crear la primera póliza de la empresa (se crea el enlace) y al renovar después de un hueco (el enlace vuelve a activar cuentas); en una renovación continua no se reenvía, porque el enlace y el QR no cambian (decisión #35). Si la empresa aún no tiene admin, se envía cuando el admin acepte su invitación (P-122, #221). El Kit sale también al admin que llega en un PUT posterior a una empresa que ya tenía enlace; el Kit al aceptar la invitación queda para HU-A14 (P-145, #281). Reenviar kit (P-149, #295): POST /aseguradora/empresas/{empresa_id}/kit (AA SA, permiso activacion.aseguradora) reenvía por correo el Kit de arranque (plantilla kit_arranque con el afiche y el QR, como HU-E01) a los admin_empresa activos o invitados que tienen correo. Responde 202 con el número de destinatarios y queda en la auditoría (activacion.reenviar_kit). Un doble clic no duplica el correo: dentro de los mismos 10 minutos el reenvío se registra una sola vez. Nunca por WhatsApp.",
+     "regla": "Kit de arranque: al emitirse la póliza el admin de la empresa recibe por correo el mensaje para compartir con su equipo (puede reenviarlo desde su propio WhatsApp sin costo para la plataforma) con el enlace corto, el afiche A4 con QR y un enlace a su panel. Es el único contacto que se necesita para arrancar. Ninguna notificación automática de la activación sale por WhatsApp. Con Emifast el Kit se envía por correo al admin de la empresa al crear la primera póliza de la empresa (se crea el enlace) y al renovar después de un hueco (el enlace vuelve a activar cuentas); en una renovación continua no se reenvía, porque el enlace y el QR no cambian (decisión #35). Si la empresa aún no tiene admin, se envía cuando el admin acepte su invitación (P-122, #221). El Kit sale también al admin que llega en un PUT posterior a una empresa que ya tenía enlace; el Kit al aceptar la invitación queda para HU-A14 (P-145, #281). Reenviar kit (P-149, #295): POST /aseguradora/empresas/{empresa_id}/kit (AA SA, permiso activacion.aseguradora) reenvía por correo el Kit de arranque (plantilla kit_arranque con el afiche y el QR, como HU-E01) a los admin_empresa activos o invitados que tienen correo. Responde 202 con el número de destinatarios y queda en la auditoría (activacion.reenviar_kit). Un doble clic no duplica el correo: dentro de los mismos 10 minutos el reenvío se registra una sola vez. Nunca por WhatsApp. Kit en el panel (P-150, #303): GET /activacion/kit?formato=json | afiche | qr devuelve el mensaje, el afiche en PDF (afiche y guía) y el QR del enlace de la empresa en PNG. La «Constancia SCTR con QR» del kit es ese PNG, para pegarlo en la constancia de Emifast: la constancia la emite Emifast y la plataforma no la genera.",
      "mensaje": "Sin enlace de activación → 409 CONFLICTO «La empresa aún no tiene enlace de activación.» / Sin admin con correo → 409 CONFLICTO «La empresa no tiene un admin con correo. Nombra uno desde Clientes.» (P-149, #295)",
      "capa": "API+JOB",
      "http": "409"
@@ -7892,14 +7892,14 @@
     {
      "metodo": "GET",
      "ruta": "/activacion/resumen",
-     "descripcion": "% de activación, embudo, canales de origen, pendientes y estado del sello.",
+     "descripcion": "% de activación, embudo, canales de origen, pendientes y estado del sello. AA y SA pasan ?empresa_id=; sin ese parámetro, 422 VALIDACION «Elige la empresa.». AE y SU usan la suya (P-150, #303).",
      "roles": "SU AE AA SA",
      "reglas": "RN-ACT-13, RN-ACT-14"
     },
     {
      "metodo": "GET",
      "ruta": "/activacion/trabajadores",
-     "descripcion": "Planilla con estado de activación; filtros estado, sede, canal.",
+     "descripcion": "Planilla con estado de activación; filtros estado, sede, canal. AA y SA pasan ?empresa_id=; sin ese parámetro, 422 VALIDACION «Elige la empresa.». AE y SU usan la suya (P-150, #303).",
      "roles": "SU AE AA SA",
      "reglas": "RN-SEG-08"
     },
@@ -7920,7 +7920,7 @@
     {
      "metodo": "GET",
      "ruta": "/activacion/solicitudes",
-     "descripcion": "Solicitudes de acceso por estado.",
+     "descripcion": "Solicitudes de acceso por estado. AA y SA pasan ?empresa_id=; sin ese parámetro, 422 VALIDACION «Elige la empresa.». AE y SU usan la suya (P-150, #303).",
      "roles": "SU AE AA SA",
      "reglas": "RN-ACT-09"
     },
@@ -7934,9 +7934,23 @@
     {
      "metodo": "GET",
      "ruta": "/activacion/kit",
-     "descripcion": "Mensaje para compartir con el equipo, enlace, QR y afiche A4 (PDF).",
+     "descripcion": "Mensaje para compartir con el equipo, enlace, QR y afiche A4 (PDF). ?formato=json | afiche | qr: json devuelve el mensaje, afiche el PDF (afiche y guía) y qr el QR del enlace de la empresa en PNG, que es la «Constancia SCTR con QR» del kit para pegarla en la constancia de Emifast; la plataforma no genera la constancia. AA y SA pasan ?empresa_id=; sin ese parámetro, 422 VALIDACION «Elige la empresa.». AE usa la suya (P-150, #303).",
      "roles": "AE AA SA",
      "reglas": "RN-ACT-16"
+    },
+    {
+     "metodo": "GET",
+     "ruta": "/charlas",
+     "descripcion": "Lista las charlas, con su estado; el supervisor ve las de su sede (P-150, #303).",
+     "roles": "SU AE",
+     "reglas": "RN-ACT-12"
+    },
+    {
+     "metodo": "GET",
+     "ruta": "/charlas/{id}",
+     "descripcion": "Detalle de una charla con sus asistentes (P-150, #303).",
+     "roles": "SU AE",
+     "reglas": "RN-ACT-12"
     },
     {
      "metodo": "POST",
@@ -7948,7 +7962,7 @@
     {
      "metodo": "POST · DELETE",
      "ruta": "/charlas/{id}/asistentes",
-     "descripcion": "Agrega o quita un asistente por DNI.",
+     "descripcion": "Agrega o quita un asistente por DNI. DELETE responde 204. Una charla cerrada no se edita: 409 TRANSICION_INVALIDA (P-150, #303).",
      "roles": "SU AE",
      "reglas": "RN-ACT-12"
     },
@@ -7960,9 +7974,23 @@
      "reglas": "RN-ACT-12"
     },
     {
+     "metodo": "GET",
+     "ruta": "/charlas/{id}/lista-asistencia",
+     "descripcion": "Descarga la lista de asistencia en PDF para firmar («Imprimir lista de asistencia», RN-ACT-12) (P-150, #303).",
+     "roles": "SU AE",
+     "reglas": "RN-ACT-12"
+    },
+    {
      "metodo": "POST",
      "ruta": "/charlas/{id}/lista-firmada",
-     "descripcion": "Adjunta la lista de asistencia firmada (PDF o foto JPG o PNG, hasta 10 MB) al almacenamiento privado; se descarga desde la charla y desde el reporte de cumplimiento (P-119, #218).",
+     "descripcion": "Adjunta la lista de asistencia firmada (PDF o foto JPG o PNG, hasta 10 MB) al almacenamiento privado; se descarga desde la charla y desde el reporte de cumplimiento (P-119, #218). Se mantiene el máximo de 10 MB; en Vercel, la API rechaza con 413 ARCHIVO_GRANDE lo que pase de 4,5 MB, hasta que la subida directa a Blob llegue con #98 (P-150, #303).",
+     "roles": "SU AE",
+     "reglas": "RN-ACT-12, RN-ACT-14"
+    },
+    {
+     "metodo": "GET",
+     "ruta": "/charlas/{id}/lista-firmada",
+     "descripcion": "Descarga la lista firmada (PDF o imagen) (P-150, #303).",
      "roles": "SU AE",
      "reglas": "RN-ACT-12, RN-ACT-14"
     },
@@ -8275,7 +8303,7 @@
   {
    "codigo": "ARCHIVO_GRANDE",
    "http": "413",
-   "uso": ""
+   "uso": "Archivo por encima del tamaño máximo. En Vercel, la lista firmada de una charla responde 413 por encima de 4,5 MB, hasta que la subida directa a Blob llegue con #98 (P-150, #303)."
   },
   {
    "codigo": "LIMITE",
@@ -9090,7 +9118,7 @@
   {
    "entidad": "Charla",
    "campo": "charla.estado",
-   "descripcion": "Sesión de capacitación grupal (RN-ACT-12).",
+   "descripcion": "Sesión de capacitación grupal (RN-ACT-12). Una charla cerrada no se edita: agregar o quitar asistentes, anularla o volver a cerrarla responde 409 TRANSICION_INVALIDA (P-150, #303).",
    "estados": [
     {
      "estado": "abierta",
@@ -14034,7 +14062,7 @@
       "No suma al % de activación hasta ser incluido"
      ],
      "datos": "",
-     "nota": "envío a Emifast con Excel mientras no haya API y descarte, P-120 (#219); ver CP-ACT-36 y CP-ACT-37."
+     "nota": "envío a Emifast con Excel mientras no haya API y descarte, P-120 (#219); ver CP-ACT-36 y CP-ACT-37. P-150 (#303): el correo de aprobación es un enlace de activación, como la invitación, y sale también de noche (RN-NOT-02)."
     },
     {
      "id": "CP-ACT-12",
@@ -14070,7 +14098,8 @@
       "Juan queda registrado en charla y cuenta en el % de activación",
       "No se emite certificado"
      ],
-     "datos": ""
+     "datos": "",
+     "nota": "P-150 (#303): la charla se consulta con GET /charlas y GET /charlas/{id}; quitar un asistente responde 204; una charla cerrada no se edita (409 TRANSICION_INVALIDA)."
     },
     {
      "id": "CP-ACT-14",
@@ -14121,7 +14150,8 @@
       "Todos los códigos y avisos de la activación salen por correo",
       "No se registra ningún envío de WhatsApp para activación en el log de notificaciones"
      ],
-     "datos": ""
+     "datos": "",
+     "nota": "P-150 (#303): el correo de aprobación sale también de noche; el recordatorio de 48 h al admin espera a las 07:00."
     },
     {
      "id": "CP-ACT-17",
@@ -14422,7 +14452,7 @@
       "La persona puede enviar una solicitud nueva"
      ],
      "datos": "",
-     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225)."
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). P-150 (#303): el recordatorio lo envía el job diario de las 02:00 de Lima, que también vence las solicitudes de 7 días; el correo sale a las 07:00 (RN-NOT-02). Uno solo por solicitud y por admin."
     },
     {
      "id": "CP-ACT-32",
@@ -14458,7 +14488,7 @@
       "No se registra ningún WhatsApp"
      ],
      "datos": "",
-     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225)."
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). P-150 (#303): sale a todas las empresas con planilla vigente; al 100 %, en lugar del mensaje para reenviar dice «¡Todo tu equipo está activado!»."
     },
     {
      "id": "CP-ACT-34",
@@ -14476,7 +14506,7 @@
       "El reporte dice que el sello es un reconocimiento de FeSeguros y no una certificación de SUNAFIL"
      ],
      "datos": "",
-     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). Registro de la charla, P-119 (#218)."
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). Registro de la charla, P-119 (#218). P-150 (#303): la lista para firmar se descarga con GET /charlas/{id}/lista-asistencia y la firmada se sube y se baja con POST · GET /charlas/{id}/lista-firmada (PDF o imagen, 10 MB como máximo; en Vercel, 413 por encima de 4,5 MB hasta #98)."
     },
     {
      "id": "CP-ACT-35",
@@ -15750,8 +15780,8 @@
    "AE": "empresa",
    "AA": "—",
    "SA": "—",
-   "endpoints": "POST /charlas, POST · DELETE /charlas/{id}/asistentes, POST /charlas/{id}/cerrar, POST /charlas/{id}/lista-firmada, POST /charlas/{id}/anular",
-   "notas": "P-119 (#218) y supuesto 2 de P-125 (#225)."
+   "endpoints": "GET /charlas, GET /charlas/{id}, POST /charlas, POST · DELETE /charlas/{id}/asistentes, POST /charlas/{id}/cerrar, GET /charlas/{id}/lista-asistencia, POST · GET /charlas/{id}/lista-firmada, POST /charlas/{id}/anular",
+   "notas": "P-119 (#218) y supuesto 2 de P-125 (#225). Consultas, lista de asistencia y descarga de la lista firmada, P-150 (#303)."
   },
   {
    "clave": "activacion.aseguradora",
