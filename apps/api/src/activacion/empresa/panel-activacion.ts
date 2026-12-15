@@ -252,7 +252,11 @@ export function porcentajeDePlanilla(planilla: readonly TrabajadorPanel[], ahora
       usuario_estado: t.usuario_estado,
     })),
     asistencias: planilla.flatMap((t) =>
-      t.charlas.map((fecha) => ({ usuario_id: t.usuario_id, charla_estado: 'cerrada' as const, fecha })),
+      t.charlas.map((fecha) => ({
+        usuario_id: t.usuario_id,
+        charla_estado: 'cerrada' as const,
+        fecha,
+      })),
     ),
     // Denominador: la planilla vigente con baja_en nulo (decisión #34), contada aquí.
     trabajadoresPlanilla: planilla.length,
@@ -315,8 +319,7 @@ export async function recalcularSello(
     pct.porcentaje,
     { nuevoDia },
   );
-  const otorgado_en =
-    siguiente.transicion === 'otorgado' ? ahora : (actual?.otorgado_en ?? null);
+  const otorgado_en = siguiente.transicion === 'otorgado' ? ahora : (actual?.otorgado_en ?? null);
   const perdido_en = siguiente.transicion === 'perdido' ? ahora : (actual?.perdido_en ?? null);
   // Al instante solo se escribe si cambia el estado (o si no había sello): ultimo_calculo queda como
   // la marca de la corrida diaria, que así no suma dos días el mismo día.
@@ -377,16 +380,5 @@ async function heredarSello(
       ultimo_calculo: previo.ultimo_calculo,
       creado_en: ahora,
     },
-  });
-}
-
-/** Sello guardado de la póliza vigente (o el heredado), sin recalcular. */
-export async function selloGuardado(
-  tx: TransaccionPrisma,
-  empresaId: string,
-  polizaId: string,
-) {
-  return tx.selloCumplimiento.findUnique({
-    where: { empresa_id_poliza_id: { empresa_id: empresaId, poliza_id: polizaId } },
   });
 }

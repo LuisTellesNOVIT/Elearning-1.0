@@ -70,9 +70,15 @@ const transicionInvalida = (mensaje: string): ErrorApi =>
   new ErrorApi('TRANSICION_INVALIDA', mensaje, HttpStatus.CONFLICT);
 
 const limiteEnlaces = (): ErrorApi =>
-  new ErrorApi('LIMITE', MENSAJES_ACTIVACION.limiteEnlaces, HttpStatus.TOO_MANY_REQUESTS, undefined, {
-    'Retry-After': '3600',
-  });
+  new ErrorApi(
+    'LIMITE',
+    MENSAJES_ACTIVACION.limiteEnlaces,
+    HttpStatus.TOO_MANY_REQUESTS,
+    undefined,
+    {
+      'Retry-After': '3600',
+    },
+  );
 
 const fechaLima = (f: Date): string =>
   f.toLocaleDateString('es-PE', {
@@ -94,7 +100,10 @@ export interface EmpresaPanel {
   enlace: { id: string; codigo: string; url: string; activo: boolean } | null;
 }
 
-export async function datosEmpresa(tx: TransaccionPrisma, empresaId: string): Promise<EmpresaPanel> {
+export async function datosEmpresa(
+  tx: TransaccionPrisma,
+  empresaId: string,
+): Promise<EmpresaPanel> {
   const e = await tx.empresa.findFirst({
     where: { id: empresaId, eliminado_en: null },
     select: {
@@ -140,10 +149,6 @@ export class ActivacionEmpresaService {
     private readonly notificaciones: Notificaciones,
     @Inject(CONFIGURACION) private readonly config: Configuracion,
   ) {}
-
-  private get panelUrl(): string {
-    return `${this.config.WEB_ORIGEN.replace(/\/$/, '')}/admin/activacion`;
-  }
 
   // ── Resumen y planilla ─────────────────────────────────────────────────────
 
@@ -200,7 +205,9 @@ export class ActivacionEmpresaService {
     const otorgado = sello?.estado === 'otorgado';
     // El sello es de toda la empresa: lo que falta sale del cálculo de la empresa, no de la sede.
     const faltan =
-      sello === null ? faltanParaSello(pct.activados, pct.total) : faltanParaSello(sello.activados, sello.total);
+      sello === null
+        ? faltanParaSello(pct.activados, pct.total)
+        : faltanParaSello(sello.activados, sello.total);
     return {
       empresa_id: empresa.id,
       empresa: empresa.nombre,
@@ -224,6 +231,7 @@ export class ActivacionEmpresaService {
         certificados: planilla.filter((t) => t.certificado).length,
       },
       curso_base: empresa.curso_base,
+      curso_base_id: empresa.curso_base_id,
       canales: canales(planilla),
       solicitudes_pendientes: solicitudes,
       recordatorio: mensajeRecordatorio(pendientes, enlace ?? ''),
@@ -297,12 +305,21 @@ export class ActivacionEmpresaService {
    * 30 minutos (08: bloqueada → identidad) con 3 intentos nuevos. Queda auditado (CP-ACT-30). Si no
    * está bloqueada responde 409 TRANSICION_INVALIDA.
    */
-  async desbloquear(alcance: AlcanceSolicitud, usuarioId: string, ip: string | null): Promise<void> {
+  async desbloquear(
+    alcance: AlcanceSolicitud,
+    usuarioId: string,
+    ip: string | null,
+  ): Promise<void> {
     const ahora = new Date();
     await this.bd.conAlcance(alcance, async (tx) => {
       const u = await tx.usuario.findFirst({
         where: { id: usuarioId, eliminado_en: null },
-        select: { id: true, empresa_id: true, sede_id: true, empresa: { select: { aseguradora_id: true } } },
+        select: {
+          id: true,
+          empresa_id: true,
+          sede_id: true,
+          empresa: { select: { aseguradora_id: true } },
+        },
       });
       exigirEnAlcance(
         alcance,
@@ -408,7 +425,12 @@ export class ActivacionEmpresaService {
       }
       if (conCorreo && aprobado) {
         const pendientes = await tx.tokenAcceso.findMany({
-          where: { usuario_id: usuario.id, tipo: 'solicitud_aprobada', usado_en: null, anulado_en: null },
+          where: {
+            usuario_id: usuario.id,
+            tipo: 'solicitud_aprobada',
+            usado_en: null,
+            anulado_en: null,
+          },
           select: { id: true },
         });
         anulados = pendientes.map((p) => p.id);
@@ -554,7 +576,11 @@ export class ActivacionEmpresaService {
   }
 
   /** La solicitud del alcance, bloqueada para resolverla; 404 si no existe o está fuera (CP-ACT-22). */
-  private async solicitudParaResolver(tx: TransaccionPrisma, alcance: AlcanceSolicitud, id: string) {
+  private async solicitudParaResolver(
+    tx: TransaccionPrisma,
+    alcance: AlcanceSolicitud,
+    id: string,
+  ) {
     await tx.$queryRaw`SELECT id FROM solicitud_acceso WHERE id = ${id}::uuid FOR UPDATE`;
     const s = await tx.solicitudAcceso.findUnique({
       where: { id },
@@ -606,7 +632,8 @@ export class ActivacionEmpresaService {
     try {
       r = await this.bd.conAlcance(alcance, async (tx) => {
         const s = await this.solicitudParaResolver(tx, alcance, id);
-        if ((await this.exigirPendiente(tx, s, ahora)) === 'vencida') return { vencida: true as const };
+        if ((await this.exigirPendiente(tx, s, ahora)) === 'vencida')
+          return { vencida: true as const };
         const existente = await tx.usuario.findFirst({
           where: {
             empresa_id: s.empresa_id,
@@ -619,7 +646,10 @@ export class ActivacionEmpresaService {
         if (await correoEnLimiteEnTransaccion(tx, contextoRls(alcance), s.correo)) {
           throw conflicto(MENSAJES_PANEL.correoLimiteAprobar, 'CORREO_LIMITE');
         }
-        const rol = await tx.rol.findUniqueOrThrow({ where: { clave: 'trabajador' }, select: { id: true } });
+        const rol = await tx.rol.findUniqueOrThrow({
+          where: { clave: 'trabajador' },
+          select: { id: true },
+        });
         const u = await tx.usuario.create({
           data: {
             empresa_id: s.empresa_id,
@@ -748,7 +778,8 @@ export class ActivacionEmpresaService {
     const limpio = motivo?.trim().replace(/\s+/g, ' ') || null;
     const r = await this.bd.conAlcance(alcance, async (tx) => {
       const s = await this.solicitudParaResolver(tx, alcance, id);
-      if ((await this.exigirPendiente(tx, s, ahora)) === 'vencida') return { vencida: true as const };
+      if ((await this.exigirPendiente(tx, s, ahora)) === 'vencida')
+        return { vencida: true as const };
       const despues = await tx.solicitudAcceso.update({
         where: { id: s.id },
         data: {
@@ -879,5 +910,8 @@ function canales(planilla: readonly TrabajadorPanel[]): CanalRespuesta[] {
       etiqueta: ETIQUETAS_CANAL[canal] ?? canal,
       cantidad: cuenta.get(canal) ?? 0,
     }))
-    .filter((c) => c.cantidad > 0 || ['qr_constancia', 'enlace_empresa', 'afiche', 'charla'].includes(c.canal));
+    .filter(
+      (c) =>
+        c.cantidad > 0 || ['qr_constancia', 'enlace_empresa', 'afiche', 'charla'].includes(c.canal),
+    );
 }

@@ -1,5 +1,6 @@
 import { CORREO_AYUDA_ACTIVACION, mensajeKit, urlCortaEnlace } from '@novit/reglas';
-import { PDFDocument, rgb, StandardFonts } from 'pdf-lib';
+import type { rgb } from 'pdf-lib';
+import { PDFDocument, StandardFonts } from 'pdf-lib';
 import { LOGO_FESEGUROS_PNG_BASE64 } from '../../reportes/marca-pdf.js';
 import {
   AZUL,
@@ -37,21 +38,35 @@ export async function pdfKitArranque(d: {
   const qr = await doc.embedPng(d.qrPng);
   const l = new Lienzo(doc, normal, negrita);
   const ancho = l.pagina.getWidth();
-  const centrado = (t: string, tam: number, opciones: { negrita?: boolean; color?: ReturnType<typeof rgb> } = {}) => {
+  const centrado = (
+    t: string,
+    tam: number,
+    opciones: { negrita?: boolean; color?: ReturnType<typeof rgb> } = {},
+  ) => {
     l.escribir(t, (ancho - l.ancho(t, tam, opciones.negrita)) / 2, l.y, { tam, ...opciones });
     l.y -= tam + 8;
   };
 
   // ── Página 1: afiche ────────────────────────────────────────────────────────
   const banda = 150;
-  l.pagina.drawRectangle({ x: 0, y: l.y + MARGEN - banda, width: ancho, height: banda, color: AZUL });
+  l.pagina.drawRectangle({
+    x: 0,
+    y: l.y + MARGEN - banda,
+    width: ancho,
+    height: banda,
+    color: AZUL,
+  });
   l.y -= 22;
   centrado('ESCUELA DE PREVENCIÓN', 10, { negrita: true, color: BLANCO });
   centrado(`TRABAJADORES DE ${d.empresa.toUpperCase()}`, 10, { color: BLANCO });
   centrado('Tu capacitación de seguridad ya está lista', 20, { negrita: true, color: BLANCO });
-  centrado('Tu empresa te inscribió con tu SCTR. Actívala gratis desde tu celular en menos de un minuto.', 9.5, {
-    color: BLANCO,
-  });
+  centrado(
+    'Tu empresa te inscribió con tu SCTR. Actívala gratis desde tu celular en menos de un minuto.',
+    9.5,
+    {
+      color: BLANCO,
+    },
+  );
   l.y -= 40;
   const lado = 230;
   l.pagina.drawImage(qr, { x: (ancho - lado) / 2, y: l.y - lado, width: lado, height: lado });
@@ -145,8 +160,14 @@ export async function pdfKitArranque(d: {
       'Solicitudes de acceso',
       'Si alguien no está en la planilla, te llega un correo para aprobarlo o rechazarlo. Si lo apruebas, FeSeguros te ayuda a incluirlo en tu SCTR.',
     ],
-    ['Modo charla', 'Para quien no tiene celular: tu supervisor proyecta el curso y registra la asistencia por DNI.'],
-    ['Recordatorios', 'Cada lunes recibes el avance por correo con el mensaje listo para reenviar a los que faltan.'],
+    [
+      'Modo charla',
+      'Para quien no tiene celular: tu supervisor proyecta el curso y registra la asistencia por DNI.',
+    ],
+    [
+      'Recordatorios',
+      'Cada lunes recibes el avance por correo con el mensaje listo para reenviar a los que faltan.',
+    ],
   ] as const) {
     l.escribir(titulo, MARGEN, l.y, { tam: 9.5, negrita: true });
     l.y -= 13;

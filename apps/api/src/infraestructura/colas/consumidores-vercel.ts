@@ -115,6 +115,13 @@ export const CONSUMIDORES_VERCEL: readonly ConsumidorVercel[] = [
   // (T-39 #288): el mensaje de un `schedule` no lleva carga que distinga la tarea. Idempotente: el
   // cumplimiento usa una Idempotency-Key por empresa y día, y los certificados se marcan al enviarse.
   consumidor('emifast-retorno', 'r300'),
+  // RN-ACT-13, RN-ACT-14 y RN-ACT-09 (HU-A14, #78): % y sello de cada empresa, vencimiento de las
+  // solicitudes de 7 días y recordatorio de las 48 h, a las 02:00 de Lima. Idempotente: el sello no
+  // suma dos días el mismo día de Lima y cada recordatorio lleva clave de idempotencia.
+  consumidor('activacion-diaria', 'r300'),
+  // RN-ACT-15 (HU-A14, #78): seguimiento de los lunes a las 08:00 de Lima. Idempotente por empresa,
+  // semana y admin. La parte «sin arranque» de RN-ACT-15 es de HU-S05 (#79).
+  consumidor('activacion-seguimiento', 'r300'),
 ];
 
 /**
@@ -179,6 +186,20 @@ export const PROGRAMACIONES_VERCEL: readonly ProgramacionVercel[] = [
     nombre: 'emifast-retorno',
     tema: 'emifast-retorno',
     cron: '59 23 * * *',
+    zonaHoraria: 'America/Lima',
+  },
+  // RN-ACT-13 (HU-A14, #78): job diario de la activación, 02:00 de Lima (unas 30 ejecuciones al mes).
+  {
+    nombre: 'activacion-diaria',
+    tema: 'activacion-diaria',
+    cron: '0 2 * * *',
+    zonaHoraria: 'America/Lima',
+  },
+  // RN-ACT-15 (HU-A14, #78): seguimiento semanal, lunes 08:00 de Lima (unas 4 ejecuciones al mes).
+  {
+    nombre: 'activacion-seguimiento',
+    tema: 'activacion-seguimiento',
+    cron: '0 8 * * 1',
     zonaHoraria: 'America/Lima',
   },
 ];

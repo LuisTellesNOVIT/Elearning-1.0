@@ -40,7 +40,12 @@ export interface OpcionesTarea {
 }
 
 const fechaLima = (f: Date): string =>
-  f.toLocaleDateString('es-PE', { timeZone: 'America/Lima', day: 'numeric', month: 'long', year: 'numeric' });
+  f.toLocaleDateString('es-PE', {
+    timeZone: 'America/Lima',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
 
 /**
  * Jobs de la activación del lado de la empresa (HU-A14 #78):
@@ -70,11 +75,24 @@ export class ActivacionTareas implements OnModuleInit {
 
   async onModuleInit(): Promise<void> {
     this.colas.registrarProcesador<CargaTareaActivacion>(TEMA_ACTIVACION_DIARIA, async (carga) => {
-      await this.correr(TEMA_ACTIVACION_DIARIA, carga, (a) => this.diaria(a), siguienteCorridaActivacion);
+      await this.correr(
+        TEMA_ACTIVACION_DIARIA,
+        carga,
+        (a) => this.diaria(a),
+        siguienteCorridaActivacion,
+      );
     });
-    this.colas.registrarProcesador<CargaTareaActivacion>(TEMA_ACTIVACION_SEGUIMIENTO, async (carga) => {
-      await this.correr(TEMA_ACTIVACION_SEGUIMIENTO, carga, (a) => this.seguimiento(a), siguienteSeguimiento);
-    });
+    this.colas.registrarProcesador<CargaTareaActivacion>(
+      TEMA_ACTIVACION_SEGUIMIENTO,
+      async (carga) => {
+        await this.correr(
+          TEMA_ACTIVACION_SEGUIMIENTO,
+          carga,
+          (a) => this.seguimiento(a),
+          siguienteSeguimiento,
+        );
+      },
+    );
     if (!this.colas.tareasPeriodicasEnPlataforma) {
       await this.programar(TEMA_ACTIVACION_DIARIA, siguienteCorridaActivacion(new Date()));
       await this.programar(TEMA_ACTIVACION_SEGUIMIENTO, siguienteSeguimiento(new Date()));
@@ -96,9 +114,11 @@ export class ActivacionTareas implements OnModuleInit {
     try {
       await tarea(ahora);
     } finally {
-      await this.programar(tema, siguiente(programada > ahora ? programada : ahora)).catch((e: unknown) => {
-        this.logger.error(`No se pudo programar la siguiente corrida de ${tema}.`, e);
-      });
+      await this.programar(tema, siguiente(programada > ahora ? programada : ahora)).catch(
+        (e: unknown) => {
+          this.logger.error(`No se pudo programar la siguiente corrida de ${tema}.`, e);
+        },
+      );
     }
   }
 
@@ -163,7 +183,9 @@ export class ActivacionTareas implements OnModuleInit {
     };
     for (const e of await this.empresas(o)) {
       try {
-        const sello = await this.bd.conSistema((tx) => recalcularSello(tx, e.id, ahora, { nuevoDia: true }));
+        const sello = await this.bd.conSistema((tx) =>
+          recalcularSello(tx, e.id, ahora, { nuevoDia: true }),
+        );
         if (sello !== null) r.empresas += 1;
         if (sello?.transicion === 'otorgado') r.sellos_otorgados += 1;
         if (sello?.transicion === 'perdido') r.sellos_perdidos += 1;
@@ -209,8 +231,10 @@ export class ActivacionTareas implements OnModuleInit {
     for (const s of recordar) {
       for (const admin of await this.admins(s.empresa_id)) {
         try {
-          const nombre = [s.nombres, s.apellido_paterno, s.apellido_materno].filter(Boolean).join(' ');
-          const envio = await this.notificaciones.enviar({
+          const nombre = [s.nombres, s.apellido_paterno, s.apellido_materno]
+            .filter(Boolean)
+            .join(' ');
+          await this.notificaciones.enviar({
             plantilla: 'solicitud_recordatorio',
             usuario_id: admin.id,
             empresa_id: s.empresa_id,
@@ -230,7 +254,7 @@ export class ActivacionTareas implements OnModuleInit {
             // Una sola vez por solicitud y admin, aunque el job corra varios días (RN-ACT-09).
             clave_idempotencia: `solicitud-recordatorio:${s.id}:${admin.id}`,
           });
-          if (envio !== null) r.recordatorios += 1;
+          r.recordatorios += 1;
         } catch (error) {
           this.logger.error('No se pudo enviar el recordatorio de la solicitud.', error);
         }
@@ -246,7 +270,9 @@ export class ActivacionTareas implements OnModuleInit {
     const semana = lunesDeLima(ahora);
     for (const e of await this.empresas(o)) {
       try {
-        const sello = await this.bd.conSistema((tx) => recalcularSello(tx, e.id, ahora, { nuevoDia: false }));
+        const sello = await this.bd.conSistema((tx) =>
+          recalcularSello(tx, e.id, ahora, { nuevoDia: false }),
+        );
         if (sello === null || sello.total === 0) continue;
         r.empresas += 1;
         const pendientes = sello.total - sello.activados;

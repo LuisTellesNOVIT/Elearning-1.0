@@ -9,16 +9,7 @@ import {
   type TipoDocumento,
 } from '@novit/reglas';
 import { Type } from 'class-transformer';
-import {
-  IsIn,
-  IsInt,
-  IsOptional,
-  IsString,
-  IsUUID,
-  Max,
-  MaxLength,
-  Min,
-} from 'class-validator';
+import { IsIn, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min } from 'class-validator';
 
 const UUID_VALIDO = { message: 'Debe ser un identificador válido.' };
 const ESTADOS_SOLICITUD = ['pendiente', 'aprobada', 'rechazada', 'vencida'] as const;
@@ -52,7 +43,10 @@ export class FiltroTrabajadoresActivacionDto extends EmpresaActivacionDto {
   @IsIn(ESTADOS_TRABAJADOR_ACTIVACION, { message: 'Elige un estado válido.' })
   estado?: EstadoTrabajadorActivacion;
 
-  @ApiPropertyOptional({ format: 'uuid', description: 'El supervisor solo ve su sede (RN-SEG-08).' })
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'El supervisor solo ve su sede (RN-SEG-08).',
+  })
   @IsOptional()
   @IsUUID('all', UUID_VALIDO)
   sede?: string;
@@ -86,7 +80,10 @@ export class FiltroSolicitudesDto extends EmpresaActivacionDto {
 }
 
 export class RechazarSolicitudDto {
-  @ApiPropertyOptional({ maxLength: LIMITES_PANEL.motivoMaximo, description: 'Opcional (RN-ACT-10).' })
+  @ApiPropertyOptional({
+    maxLength: LIMITES_PANEL.motivoMaximo,
+    description: 'Opcional (RN-ACT-10).',
+  })
   @IsOptional()
   @IsString({ message: 'Escribe el motivo.' })
   @MaxLength(LIMITES_PANEL.motivoMaximo, { message: MENSAJES_PANEL.motivoLargo })
@@ -159,6 +156,12 @@ export class ResumenActivacionRespuesta {
   sello: SelloRespuesta;
   @ApiProperty({ type: EmbudoRespuesta }) embudo: EmbudoRespuesta;
   @ApiProperty({ nullable: true, type: String }) curso_base: string | null;
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    description: 'Curso de la charla en el piloto (#16).',
+  })
+  curso_base_id: string | null;
   @ApiProperty({ type: [CanalRespuesta] }) canales: CanalRespuesta[];
   @ApiProperty() solicitudes_pendientes: number;
   @ApiProperty({ description: 'Mensaje para reenviar a los pendientes (RN-ACT-15).' })

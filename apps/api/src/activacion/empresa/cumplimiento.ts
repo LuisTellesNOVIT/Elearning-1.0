@@ -83,11 +83,26 @@ export interface DatosCumplimiento {
 }
 
 const fechaCorta = (f: Date): string =>
-  f.toLocaleDateString('es-PE', { timeZone: 'America/Lima', day: '2-digit', month: '2-digit', year: 'numeric' });
+  f.toLocaleDateString('es-PE', {
+    timeZone: 'America/Lima',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
 const fechaDia = (f: Date): string =>
-  f.toLocaleDateString('es-PE', { timeZone: 'UTC', day: '2-digit', month: '2-digit', year: 'numeric' });
+  f.toLocaleDateString('es-PE', {
+    timeZone: 'UTC',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
 const hora = (f: Date): string =>
-  f.toLocaleTimeString('es-PE', { timeZone: 'America/Lima', hour: '2-digit', minute: '2-digit', hour12: false });
+  f.toLocaleTimeString('es-PE', {
+    timeZone: 'America/Lima',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
 const doc = (tipo: string, nro: string) => (tipo === 'dni' ? nro : `${tipo.toUpperCase()} ${nro}`);
 
 /** Lee lo necesario con la transacción de quien pide (ya autorizado y en su alcance). */
@@ -102,7 +117,9 @@ export async function datosCumplimiento(
     select: {
       razon_social: true,
       ruc: true,
-      aseguradora: { select: { curso_base: { select: { id: true, titulo: true, duracion_min: true } } } },
+      aseguradora: {
+        select: { curso_base: { select: { id: true, titulo: true, duracion_min: true } } },
+      },
     },
   });
   const cursoBase = empresa.aseguradora.curso_base;
@@ -206,7 +223,11 @@ export async function datosCumplimiento(
     });
   }
   for (const c of recientes) {
-    const responsable = [c.responsable.nombres, c.responsable.apellido_paterno, c.responsable.apellido_materno]
+    const responsable = [
+      c.responsable.nombres,
+      c.responsable.apellido_paterno,
+      c.responsable.apellido_materno,
+    ]
       .filter(Boolean)
       .join(' ');
     registros.push({
@@ -237,7 +258,11 @@ export async function datosCumplimiento(
     poliza:
       poliza === null
         ? null
-        : { numero: poliza.numero, vigencia_desde: poliza.vigencia_desde, vigencia_hasta: poliza.vigencia_hasta },
+        : {
+            numero: poliza.numero,
+            vigencia_desde: poliza.vigencia_desde,
+            vigencia_hasta: poliza.vigencia_hasta,
+          },
     emitido: ahora,
     sello: sello?.estado === 'otorgado' ? { otorgado_en: sello.otorgado_en } : null,
     indicadores: {
@@ -259,7 +284,10 @@ export async function datosCumplimiento(
         (t) => (t.estado === 'charla' || t.usuario_estado === 'activo') && !t.curso_base_aprobado,
       ).length,
     },
-    responsable: yo === null ? '' : [yo.nombres, yo.apellido_paterno, yo.apellido_materno].filter(Boolean).join(' '),
+    responsable:
+      yo === null
+        ? ''
+        : [yo.nombres, yo.apellido_paterno, yo.apellido_materno].filter(Boolean).join(' '),
   };
 }
 
@@ -267,7 +295,9 @@ const marcaTipo = (tipo: TipoCharla): string =>
   TIPOS_CHARLA.map((t) => `${t === tipo ? '[X]' : '[ ]'} ${ETIQUETAS_TIPO_CHARLA[t]}`).join('  ');
 
 /** PDF del reporte (prototipo «Reporte de Cumplimiento SUNAFIL»). */
-export async function pdfCumplimiento(d: DatosCumplimiento): Promise<{ contenido: Buffer; textos: string[] }> {
+export async function pdfCumplimiento(
+  d: DatosCumplimiento,
+): Promise<{ contenido: Buffer; textos: string[] }> {
   const pdf = await PDFDocument.create();
   pdf.setTitle(`Reporte de cumplimiento SST · ${d.empresa.razon_social}`);
   pdf.setLanguage('es-PE');
@@ -315,7 +345,10 @@ export async function pdfCumplimiento(d: DatosCumplimiento): Promise<{ contenido
     l.escribir('CAPACITACIÓN', x, l.y - 30, { tam: 9, negrita: true, color: BLANCO });
     l.escribir('SST AL DÍA', x, l.y - 42, { tam: 9, negrita: true, color: BLANCO });
     if (d.sello.otorgado_en !== null) {
-      l.escribir(`FeSeguros · ${fechaCorta(d.sello.otorgado_en)}`, x, l.y - 56, { tam: 7.5, color: BLANCO });
+      l.escribir(`FeSeguros · ${fechaCorta(d.sello.otorgado_en)}`, x, l.y - 56, {
+        tam: 7.5,
+        color: BLANCO,
+      });
     }
   }
   l.y -= banda + 6;
@@ -367,7 +400,8 @@ export async function pdfCumplimiento(d: DatosCumplimiento): Promise<{ contenido
     8.5,
     GRIS,
   );
-  if (d.registros.length === 0) l.parrafo('Aún no hay capacitaciones registradas.', MARGEN, UTIL, 9);
+  if (d.registros.length === 0)
+    l.parrafo('Aún no hay capacitaciones registradas.', MARGEN, UTIL, 9);
   for (const r of d.registros) {
     l.reservar(140);
     l.y -= 10;
@@ -385,7 +419,10 @@ export async function pdfCumplimiento(d: DatosCumplimiento): Promise<{ contenido
       ['Tipo', marcaTipo(r.tipo)],
       ['Tema', r.tema],
       ['Modalidad', r.modalidad],
-      ['Fecha · Horas', `${r.fecha === null ? 'Según cada trabajador' : fechaCorta(r.fecha)} · ${r.horas}`],
+      [
+        'Fecha · Horas',
+        `${r.fecha === null ? 'Según cada trabajador' : fechaCorta(r.fecha)} · ${r.horas}`,
+      ],
       ['Capacitador', r.capacitador],
       ...(r.responsable === null ? [] : ([['Responsable', r.responsable]] as [string, string][])),
     ];
@@ -443,16 +480,26 @@ export async function pdfCumplimiento(d: DatosCumplimiento): Promise<{ contenido
   l.reservar(40);
   l.escribir(`Responsable del registro: ${d.responsable}`, MARGEN, l.y, { tam: 9, negrita: true });
   l.y -= 13;
-  l.escribir(`Generado por Escuela de Prevención FeSeguros · ${fechaCorta(d.emitido)} ${hora(d.emitido)}`, MARGEN, l.y, {
-    tam: 8.5,
-    color: GRIS,
-  });
+  l.escribir(
+    `Generado por Escuela de Prevención FeSeguros · ${fechaCorta(d.emitido)} ${hora(d.emitido)}`,
+    MARGEN,
+    l.y,
+    {
+      tam: 8.5,
+      color: GRIS,
+    },
+  );
   for (const pagina of pdf.getPages()) {
     l.pagina = pagina;
-    l.escribir('FeSeguros · Escuela de Prevención · Plataforma operada por NOVIT Learning', MARGEN, MARGEN - 14, {
-      tam: 7.5,
-      color: GRIS,
-    });
+    l.escribir(
+      'FeSeguros · Escuela de Prevención · Plataforma operada por NOVIT Learning',
+      MARGEN,
+      MARGEN - 14,
+      {
+        tam: 7.5,
+        color: GRIS,
+      },
+    );
   }
   return { contenido: Buffer.from(await pdf.save()), textos: l.textos };
 }

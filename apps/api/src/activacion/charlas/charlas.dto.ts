@@ -43,7 +43,10 @@ export class AsistenteDto {
 }
 
 export class CrearCharlaDto {
-  @ApiProperty({ format: 'uuid', description: 'Curso de la charla (el curso base en el piloto, #16).' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Curso de la charla (el curso base en el piloto, #16).',
+  })
   @IsUUID('all', UUID_VALIDO)
   curso_id: string;
 

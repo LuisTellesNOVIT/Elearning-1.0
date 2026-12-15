@@ -70,7 +70,8 @@ export class CharlasController {
   })
   @ApiCreatedResponse({ type: CharlaRespuesta })
   @ApiUnprocessableEntityResponse({
-    description: 'VALIDACION, o un documento fuera de la planilla: «No está en tu planilla SCTR. Pídele que solicite acceso desde el QR.»',
+    description:
+      'VALIDACION, o un documento fuera de la planilla: «No está en tu planilla SCTR. Pídele que solicite acceso desde el QR.»',
   })
   crear(
     @AlcanceActual() alcance: AlcanceSolicitud,
@@ -99,11 +100,17 @@ export class CharlasController {
 
   @Post(':id/asistentes')
   @RequierePermiso('charla.gestionar')
-  @ApiOperation({ summary: 'Registra a un asistente por documento (RN-ACT-12). Solo en una charla abierta.' })
+  @ApiOperation({
+    summary: 'Registra a un asistente por documento (RN-ACT-12). Solo en una charla abierta.',
+  })
   @ApiCreatedResponse({ type: CharlaRespuesta })
   @ApiUnprocessableEntityResponse({ description: 'Fuera de la planilla (RN-ACT-12, CP-ACT-13).' })
-  @ApiConflictResponse({ description: 'CONFLICTO: ya registrado. TRANSICION_INVALIDA: charla cerrada o anulada.' })
-  @ApiNotFoundResponse({ description: 'NO_ENCONTRADO: charla o trabajador fuera del alcance (CP-ACT-29).' })
+  @ApiConflictResponse({
+    description: 'CONFLICTO: ya registrado. TRANSICION_INVALIDA: charla cerrada o anulada.',
+  })
+  @ApiNotFoundResponse({
+    description: 'NO_ENCONTRADO: charla o trabajador fuera del alcance (CP-ACT-29).',
+  })
   agregar(
     @AlcanceActual() alcance: AlcanceSolicitud,
     @Param('id', IdPipe) id: string,
@@ -115,7 +122,9 @@ export class CharlasController {
   @Delete(':id/asistentes')
   @HttpCode(HttpStatus.NO_CONTENT)
   @RequierePermiso('charla.gestionar')
-  @ApiOperation({ summary: 'Quita a un asistente (por tipo y número de documento) de una charla abierta.' })
+  @ApiOperation({
+    summary: 'Quita a un asistente (por tipo y número de documento) de una charla abierta.',
+  })
   @ApiNoContentResponse({ description: 'Quitado.' })
   async quitar(
     @AlcanceActual() alcance: AlcanceSolicitud,
@@ -157,7 +166,9 @@ export class CharlasController {
 
   @Get(':id/lista-asistencia')
   @RequierePermiso('charla.gestionar')
-  @ApiOperation({ summary: '«Imprimir lista de asistencia»: hoja PDF para firmar (RN-ACT-12, P-119).' })
+  @ApiOperation({
+    summary: '«Imprimir lista de asistencia»: hoja PDF para firmar (RN-ACT-12, P-119).',
+  })
   @ApiProduces('application/pdf')
   @ApiOkResponse({ description: 'El PDF.' })
   async listaAsistencia(
@@ -172,7 +183,9 @@ export class CharlasController {
   @Post(':id/lista-firmada')
   @RequierePermiso('charla.gestionar')
   @UseInterceptors(
-    FileInterceptor('archivo', { limits: { fileSize: LIMITES_PANEL.listaFirmadaBytes + 1, files: 1 } }),
+    FileInterceptor('archivo', {
+      limits: { fileSize: LIMITES_PANEL.listaFirmadaBytes + 1, files: 1 },
+    }),
   )
   @ApiOperation({
     summary:

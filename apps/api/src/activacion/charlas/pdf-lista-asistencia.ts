@@ -40,12 +40,17 @@ export async function pdfListaAsistencia(d: {
     height: logoAlto,
   });
   l.y -= logoAlto + 22;
-  l.escribir('REGISTRO DE INDUCCIÓN, CAPACITACIÓN, ENTRENAMIENTO Y SIMULACROS DE EMERGENCIA', MARGEN, l.y, {
-    tam: 9,
-    negrita: true,
-    color: AZUL,
-    ancho: UTIL,
-  });
+  l.escribir(
+    'REGISTRO DE INDUCCIÓN, CAPACITACIÓN, ENTRENAMIENTO Y SIMULACROS DE EMERGENCIA',
+    MARGEN,
+    l.y,
+    {
+      tam: 9,
+      negrita: true,
+      color: AZUL,
+      ancho: UTIL,
+    },
+  );
   l.y -= 18;
   const c = d.charla;
   const datos: [string, string][] = [
@@ -70,7 +75,8 @@ export async function pdfListaAsistencia(d: {
     celdas: [String(i + 1), a.nombre, a.documento, a.cargo ?? '—', ''],
   }));
   // Filas en blanco para quien se sume en el momento (se registra después en la plataforma).
-  for (let i = 0; i < 5; i += 1) filas.push({ celdas: [String(d.asistentes.length + i + 1), '', '', '', ''] });
+  for (let i = 0; i < 5; i += 1)
+    filas.push({ celdas: [String(d.asistentes.length + i + 1), '', '', '', ''] });
   l.tabla(
     [
       { titulo: 'N.°', ancho: 30 },

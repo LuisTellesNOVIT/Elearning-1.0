@@ -82,10 +82,7 @@ const slug = (t: string): string =>
 @ApiTags('activación')
 @Controller('activacion')
 export class ActivacionEmpresaController {
-  constructor(
-    private readonly servicio: ActivacionEmpresaService,
-    @Inject(BaseDatos) private readonly bd: BaseDatos,
-  ) {}
+  constructor(private readonly servicio: ActivacionEmpresaService) {}
 
   @Get('resumen')
   @RequierePermiso('activacion.ver')
@@ -123,7 +120,9 @@ export class ActivacionEmpresaController {
   })
   @ApiNoContentResponse({ description: 'Desbloqueada.' })
   @ApiConflictResponse({ description: 'TRANSICION_INVALIDA: la activación no está bloqueada.' })
-  @ApiNotFoundResponse({ description: 'NO_ENCONTRADO: trabajador fuera del alcance o sin activación.' })
+  @ApiNotFoundResponse({
+    description: 'NO_ENCONTRADO: trabajador fuera del alcance o sin activación.',
+  })
   async desbloquear(
     @AlcanceActual() alcance: AlcanceSolicitud,
     @Param('usuario_id', IdPipe) id: string,
@@ -230,7 +229,12 @@ export class ActivacionEmpresaController {
       enlace: enlaceConCanal(d.enlace.url, 'enlace_empresa'),
       qrPng: await qrPng(enlaceConCanal(d.enlace.url, 'afiche')),
     });
-    return archivo(res, pdf.contenido, 'application/pdf', `kit-arranque-${d.enlace.codigo.toLowerCase()}.pdf`);
+    return archivo(
+      res,
+      pdf.contenido,
+      'application/pdf',
+      `kit-arranque-${d.enlace.codigo.toLowerCase()}.pdf`,
+    );
   }
 }
 
@@ -273,7 +277,8 @@ export class CumplimientoController {
       return datos;
     });
     const nombre = `cumplimiento-sst-${slug(d.empresa.razon_social)}`;
-    if (formato === 'xlsx') return archivo(res, await excelCumplimiento(d), TIPO_XLSX, `${nombre}.xlsx`);
+    if (formato === 'xlsx')
+      return archivo(res, await excelCumplimiento(d), TIPO_XLSX, `${nombre}.xlsx`);
     return archivo(res, (await pdfCumplimiento(d)).contenido, 'application/pdf', `${nombre}.pdf`);
   }
 }

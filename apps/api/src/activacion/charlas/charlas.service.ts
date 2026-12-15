@@ -17,7 +17,12 @@ import {
   ALMACEN_ARCHIVOS,
   type AlmacenArchivos,
 } from '../../infraestructura/archivos/almacen-archivos.js';
-import { exigirEnAlcance, filtroDeAlcance, noEncontrado, sinPermiso } from '../../seguridad/alcance.js';
+import {
+  exigirEnAlcance,
+  filtroDeAlcance,
+  noEncontrado,
+  sinPermiso,
+} from '../../seguridad/alcance.js';
 import type { AlcanceSolicitud } from '../../seguridad/sesion.js';
 import { ActivacionEmpresaService } from '../empresa/activacion-empresa.service.js';
 import { nombreCompleto } from '../empresa/panel-activacion.js';
@@ -137,7 +142,11 @@ export class CharlasService {
       tipo: c.tipo,
       tema: c.tema,
       capacitador: c.capacitador,
-      responsable: [c.responsable.nombres, c.responsable.apellido_paterno, c.responsable.apellido_materno]
+      responsable: [
+        c.responsable.nombres,
+        c.responsable.apellido_paterno,
+        c.responsable.apellido_materno,
+      ]
         .filter(Boolean)
         .join(' '),
       estado: c.estado,
@@ -160,7 +169,9 @@ export class CharlasService {
   ): Promise<string> {
     const doc = normalizarDocumento(dto.tipo_documento, dto.nro_documento);
     if (!doc.ok) {
-      throw errorValidacion([{ campo: 'nro_documento', codigo: 'RN-USR-01', mensaje: doc.error.mensaje }]);
+      throw errorValidacion([
+        { campo: 'nro_documento', codigo: 'RN-USR-01', mensaje: doc.error.mensaje },
+      ]);
     }
     const u = await tx.usuario.findFirst({
       where: {
@@ -213,7 +224,11 @@ export class CharlasService {
   }
 
   /** POST /charlas (RN-ACT-12): crea la charla abierta, con asistentes opcionales. */
-  async crear(alcance: AlcanceSolicitud, dto: CrearCharlaDto, ip: string | null): Promise<CharlaRespuesta> {
+  async crear(
+    alcance: AlcanceSolicitud,
+    dto: CrearCharlaDto,
+    ip: string | null,
+  ): Promise<CharlaRespuesta> {
     const empresaId = alcance.empresa_id;
     if (empresaId === null) throw sinPermiso();
     const ahora = new Date();
@@ -221,7 +236,9 @@ export class CharlasService {
     const tema = dto.tema.trim().replace(/\s+/g, ' ');
     const capacitador = dto.capacitador.trim().replace(/\s+/g, ' ');
     if (tema.length < 2) {
-      throw errorValidacion([{ campo: 'tema', codigo: 'RN-ACT-12', mensaje: MENSAJES_PANEL.temaCharla }]);
+      throw errorValidacion([
+        { campo: 'tema', codigo: 'RN-ACT-12', mensaje: MENSAJES_PANEL.temaCharla },
+      ]);
     }
     if (capacitador.length < 2) {
       throw errorValidacion([
@@ -274,14 +291,21 @@ export class CharlasService {
         },
         select: { id: true, empresa_id: true },
       });
-      for (const a of dto.asistentes ?? []) await this.agregarEnTransaccion(tx, alcance, c, a, ahora);
+      for (const a of dto.asistentes ?? [])
+        await this.agregarEnTransaccion(tx, alcance, c, a, ahora);
       await registrarAuditoria(tx, {
         accion: 'charla.crear',
         entidad: 'charla',
         entidad_id: c.id,
         usuario_id: alcance.usuario_id,
         empresa_id: empresaId,
-        despues: { curso_id: curso.id, sede_id: sedeId, tipo: dto.tipo, tema, duracion_min: dto.duracion_min },
+        despues: {
+          curso_id: curso.id,
+          sede_id: sedeId,
+          tipo: dto.tipo,
+          tema,
+          duracion_min: dto.duracion_min,
+        },
         ip,
       });
       return this.respuesta(await this.leer(tx, alcance, c.id));
@@ -305,11 +329,17 @@ export class CharlasService {
   }
 
   async detalle(alcance: AlcanceSolicitud, id: string): Promise<CharlaRespuesta> {
-    return this.bd.conAlcance(alcance, async (tx) => this.respuesta(await this.leer(tx, alcance, id)));
+    return this.bd.conAlcance(alcance, async (tx) =>
+      this.respuesta(await this.leer(tx, alcance, id)),
+    );
   }
 
   /** POST /charlas/{id}/asistentes (RN-ACT-12): solo en una charla abierta. */
-  async agregar(alcance: AlcanceSolicitud, id: string, dto: AsistenteDto): Promise<CharlaRespuesta> {
+  async agregar(
+    alcance: AlcanceSolicitud,
+    id: string,
+    dto: AsistenteDto,
+  ): Promise<CharlaRespuesta> {
     const ahora = new Date();
     return this.bd.conAlcance(alcance, async (tx) => {
       const c = await this.leer(tx, alcance, id, true);
@@ -328,7 +358,8 @@ export class CharlasService {
       const fila = doc.ok
         ? c.asistentes.find(
             (a) =>
-              a.usuario.tipo_documento === dto.tipo_documento && a.usuario.nro_documento === doc.valor,
+              a.usuario.tipo_documento === dto.tipo_documento &&
+              a.usuario.nro_documento === doc.valor,
           )
         : undefined;
       if (fila === undefined) throw noEncontrado();
@@ -342,7 +373,11 @@ export class CharlasService {
    * POST /charlas/{id}/cerrar (08: abierta → cerrada con al menos un asistente). La lista firmada no
    * es obligatoria (P-119 #218). Recalcula el % y el sello al instante (CP-ACT-14).
    */
-  async cerrar(alcance: AlcanceSolicitud, id: string, ip: string | null): Promise<CierreCharlaRespuesta> {
+  async cerrar(
+    alcance: AlcanceSolicitud,
+    id: string,
+    ip: string | null,
+  ): Promise<CierreCharlaRespuesta> {
     const ahora = new Date();
     const charla = await this.bd.conAlcance(alcance, async (tx) => {
       const c = await this.leer(tx, alcance, id, true);
@@ -354,7 +389,10 @@ export class CharlasService {
           { campo: 'asistentes', codigo: 'RN-ACT-12', mensaje: MENSAJES_PANEL.charlaSinAsistentes },
         ]);
       }
-      await tx.charla.update({ where: { id: c.id }, data: { estado: 'cerrada', cerrada_en: ahora } });
+      await tx.charla.update({
+        where: { id: c.id },
+        data: { estado: 'cerrada', cerrada_en: ahora },
+      });
       await registrarAuditoria(tx, {
         accion: 'charla.cerrar',
         entidad: 'charla',
@@ -414,7 +452,11 @@ export class CharlasService {
       ]);
     }
     if (archivo.size > LIMITES_PANEL.listaFirmadaBytes) {
-      throw new ErrorApi('ARCHIVO_GRANDE', MENSAJES_PANEL.listaFirmadaPeso, HttpStatus.PAYLOAD_TOO_LARGE);
+      throw new ErrorApi(
+        'ARCHIVO_GRANDE',
+        MENSAJES_PANEL.listaFirmadaPeso,
+        HttpStatus.PAYLOAD_TOO_LARGE,
+      );
     }
     const tipo = tipoReal(archivo.buffer);
     if (tipo === null) {
@@ -459,7 +501,10 @@ export class CharlasService {
   }
 
   /** GET /charlas/{id}/lista-asistencia: hoja para firmar con los datos de la charla (P-119 #218). */
-  async listaAsistencia(alcance: AlcanceSolicitud, id: string): Promise<{ contenido: Buffer; nombre: string }> {
+  async listaAsistencia(
+    alcance: AlcanceSolicitud,
+    id: string,
+  ): Promise<{ contenido: Buffer; nombre: string }> {
     const datos = await this.bd.conAlcance(alcance, async (tx) => {
       const c = await this.leer(tx, alcance, id);
       const empresa = await tx.empresa.findUniqueOrThrow({
