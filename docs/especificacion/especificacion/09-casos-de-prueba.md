@@ -583,6 +583,8 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - Muestra «Ingresa un correo válido o tu DNI de 8 dígitos.»
 - No se llama a la API
 
+**Nota:** P-144 (#278): con 7 dígitos o menos sigue siendo un DNI mal escrito. La API acepta de 9 a 12 dígitos como CE o pasaporte; la pantalla de ingreso no cambia.
+
 ```gherkin
   @CP-SEG-02 @media
   Escenario: DNI con menos de 8 dígitos
@@ -1690,7 +1692,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - El correo anterior recibe el aviso del cambio
 - La otra persona recibe 409 CONFLICTO
 
-**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-135 (#256), punto 1: código de 6 dígitos al correo nuevo, 10 minutos y 3 intentos, como RN-ACT-06.
+**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-135 (#256), punto 1: código de 6 dígitos al correo nuevo, 10 minutos y 3 intentos, como RN-ACT-06. P-142 (#271): PATCH /me con email no cambia el correo, envía el código al correo nuevo y responde 202; POST /me/correo/confirmar con codigo aplica el cambio. Un código errado responde 422 en codigo.
 
 ```gherkin
   @CP-USR-19 @alta
@@ -2332,6 +2334,8 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - Las tres primeras responden 422 y no se guardan
 - Las dos últimas se guardan
 
+**Nota:** Mensajes de P-143 (#276), 422 VALIDACION en cursos: «Agrega al menos un curso a la ruta.», «Una ruta tiene como máximo 30 cursos.» y «Un curso no puede repetirse en la ruta.».
+
 ```gherkin
   @CP-RUT-01 @media
   Escenario: Cantidad de cursos de una ruta
@@ -2478,7 +2482,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - El segundo queda matriculado en SST y en ALT
 - La respuesta de la asignación informa cuántas matrículas creó y cuántas omitió, con el motivo
 
-**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (#225).
+**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). P-143 (#276): POST /rutas/{id}/asignaciones responde 201 con proceso: "en_cola"; el resultado (matriculas_creadas y las omitidas con su motivo) se lee en GET /rutas/{id}/asignaciones al terminar la cola.
 
 ```gherkin
   @CP-RUT-06 @alta
@@ -2505,7 +2509,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - Las matrículas creadas ese día tienen fecha límite 04/02/2027
 - Una asignación sin plazo crea matrículas sin fecha límite
 
-**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). Fecha límite de P-110 (#209).
+**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). Fecha límite de P-110 (#209). El día de creación se cuenta en hora de Lima (P-143, #276).
 
 ```gherkin
   @CP-RUT-07 @media
@@ -5167,6 +5171,8 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 
 - Se envía 1 recordatorio a los 3 días y ninguno más
 
+**Nota:** P-146 (#284): el recordatorio lleva a «Mis certificados» (/certificados), donde el trabajador responde dentro de la plataforma; no se crea un segundo token.
+
 ```gherkin
   @CP-ENC-06 @media
   Escenario: Recordatorio único
@@ -5233,6 +5239,8 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 
 - Abre el informe con marca FeSeguros y «Plataforma operada por NOVIT Learning»
 - Sección 3 con promedio por categoría de evaluación
+
+**Nota:** P-146 (#284): el informe lleva 1 Indicadores clave, 2 Distribución NPS, 3 Promedio por categoría de evaluación, 4 Cursos mejor y peor evaluados y 5 Comentarios destacados; sin tendencia ni recomendaciones.
 
 ```gherkin
   @CP-ENC-09 @media
@@ -6102,7 +6110,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - Ya no aparecen en el feed
 - Norma y Juan conservan sus 15 puntos
 
-**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-132 (#253), punto 2; los puntos no se descuentan (RN-LOG-03, P-133 #254).
+**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-132 (#253), punto 2; los puntos no se descuentan (RN-LOG-03, P-133 #254). Máquina de publicacion.estado en 08 (P-142, #271): eliminar lo ya eliminado responde 409 TRANSICION_INVALIDA.
 
 ```gherkin
   @CP-COM-17 @media
@@ -6135,7 +6143,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - El reporte repetido responde 409 «Ya reportaste este contenido.»
 - Juan recibe 403 SIN_PERMISO
 
-**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-132 (#253), puntos 3 y 4.
+**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-132 (#253), puntos 3 y 4. Máquina de publicacion.estado en 08, que vale para comentario.estado (P-142, #271): publicada → oculta con 3 reportes abiertos.
 
 ```gherkin
   @CP-COM-18 @media
@@ -7390,6 +7398,8 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - El código vencido se rechaza
 - El 4.º reenvío responde 429
 
+**Nota:** P-144 (#278): el primer código no es un reenvío; salen hasta 4 códigos por hora (1 + 3 reenvíos) y el 4.º reenvío responde 429.
+
 ```gherkin
   @CP-ACT-07 @alta
   Escenario: Código vencido y límite de reenvíos
@@ -7786,7 +7796,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - La cuenta pasa a activo
 - Puede ingresar
 
-**Nota:** decisión #39. Se repite con pasaporte, y en la solicitud de acceso y el modo charla.
+**Nota:** decisión #39. Se repite con pasaporte, y en la solicitud de acceso y el modo charla. P-144 (#278): la API acepta de 9 a 12 dígitos como CE o pasaporte. El paso 4 se prueba contra la API, porque la pantalla de ingreso no cambia en HU-T14 (CP-SEG-02).
 
 ```gherkin
   @CP-ACT-21 @alta
@@ -7987,7 +7997,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - Con el PIN nuevo ingresa, aunque estaba bloqueado, y sus otras sesiones se cierran
 - El cuarto pedido responde 429
 
-**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). «Olvidé mi PIN», P-123 (#222).
+**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). «Olvidé mi PIN», P-123 (#222). P-144 (#278): cada pedido es un código y el cuarto pedido en la hora responde 429. El código se guarda en la fila activacion ya completada de la cuenta.
 
 ```gherkin
   @CP-ACT-27 @alta
@@ -9112,6 +9122,8 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 
 - 401 y lote rechazado
 
+**Nota:** P-145 (#281): «lote rechazado» se lee como «el envío se rechaza»: 401 NO_AUTENTICADO «La firma X-Firma no corresponde al cuerpo enviado.» y no se guarda nada, ni lote ni payload.
+
 ```gherkin
   @CP-EMI-05 @crítica
   Escenario: Firma HMAC inválida
@@ -9202,7 +9214,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - Recibe 70 % de cumplimiento SST, el mismo valor que muestra el tablero
 - El envío va firmado con HMAC
 
-**Nota:** fórmula de #30: una vez por trabajador y curso, sin contar aparte la recertificación (#25). Según #33 se prueba contra la interfaz propia hasta que NOVIT entregue la documentación de Emifast. Lo enviado se marca en certificado.emifast_enviado_en (P-121, #220).
+**Nota:** fórmula de #30: una vez por trabajador y curso, sin contar aparte la recertificación (#25). Según #33 se prueba contra la interfaz propia hasta que NOVIT entregue la documentación de Emifast. Lo enviado se marca en certificado.emifast_enviado_en (P-121, #220). En Vercel el envío de las 23:59 no tiene programación hasta que se agregue en vercel.json: corre a mano con pnpm --filter @novit/api tarea:emifast --retorno o con «Sincronizar ahora» (P-145, #281).
 
 ```gherkin
   @CP-EMI-09 @alta
@@ -9261,7 +9273,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - Hay 2 sincronizaciones de origen programada, con 6 horas entre ellas
 - La primera reprocesa el registro con error y reenvía el retorno pendiente
 
-**Nota:** alcance de #33. El webhook de Emifast no se prueba todavía: se implementa cuando NOVIT entregue su documentación.
+**Nota:** alcance de #33. El webhook de Emifast no se prueba todavía: se implementa cuando NOVIT entregue su documentación. En Vercel la tarea de cada 6 horas no tiene programación hasta que se agregue en vercel.json: corre a mano con pnpm --filter @novit/api tarea:emifast --sincronizar o con «Sincronizar ahora»; en local la cola en memoria la programa sola (P-145, #281).
 
 ```gherkin
   @CP-EMI-11 @media
