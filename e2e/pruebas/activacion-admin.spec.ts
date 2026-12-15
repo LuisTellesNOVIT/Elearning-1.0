@@ -140,8 +140,9 @@ test.describe('Activación del admin de empresa (HU-A14 #78)', () => {
     const anteriores = page.getByRole('region', { name: 'Charlas anteriores' });
     await expect(anteriores.getByText('Anulada', { exact: true })).toBeVisible();
 
-    // Otra charla con DNI, cerrada.
+    // Otra charla con DNI, cerrada. La charla nueva vuelve a empezar con DNI.
     await empezar();
+    await expect(enCurso.getByLabel('Tipo de documento')).toHaveValue('dni');
     await enCurso.getByLabel('Número de documento del asistente').fill(dni.documento);
     await enCurso.getByRole('button', { name: 'Agregar' }).click();
     await expect(enCurso.getByText(`DNI ${dni.documento}`)).toBeVisible();

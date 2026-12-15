@@ -736,6 +736,10 @@ function PestanaCharla({
           capacitador,
         }),
       );
+      // Cada charla empieza con DNI, el documento de la mayoría de la planilla.
+      setTipoDocumento('dni');
+      setDocumento('');
+      setErrorDni(null);
       avisar(null);
     } catch (err) {
       avisar({ tono: 'error', texto: mensajeDe(err, 'No pudimos crear la charla.') });
