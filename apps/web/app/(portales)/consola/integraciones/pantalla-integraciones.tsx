@@ -11,6 +11,8 @@ import {
   type FlujoIntegracion,
   ICONO,
   type Integracion,
+  ORIGEN_SINCRONIZACION,
+  type Sincronizacion,
 } from './api';
 import estilos from './integraciones.module.css';
 
@@ -192,6 +194,7 @@ function Detalle({
   const [revelados, setRevelados] = useState<Record<string, string>>({});
   const [dialogo, setDialogo] = useState<Dialogo | null>(null);
   const [ocupado, setOcupado] = useState<string | null>(null);
+  const [historial, setHistorial] = useState(0);
 
   async function accion<T>(nombre: string, fn: () => Promise<T>): Promise<T | null> {
     setOcupado(nombre);
@@ -261,6 +264,22 @@ function Detalle({
     const r = await accion('probar', () => apiIntegraciones.probar(i));
     if (r) {
       setAviso({ tono: r.ok ? 'exito' : 'error', texto: r.mensaje });
+      await refrescar();
+    }
+  }
+
+  // RN-INT-14 (HU-E01 #76): reprocesa los errores y reenvía los retornos pendientes; 1 cada 10 min.
+  async function sincronizar() {
+    const r = await accion('sincronizar', () => apiIntegraciones.sincronizar(i));
+    if (r) {
+      setAviso({
+        tono: r.estado === 'fallida' ? 'error' : 'exito',
+        texto:
+          r.estado === 'fallida'
+            ? 'La sincronización falló. Revisa el historial.'
+            : `Sincronización lista: ${String(r.certificados_enviados)} certificados enviados, ${String(r.resueltos)} registros corregidos y ${String(r.errores)} con error.`,
+      });
+      setHistorial((h) => h + 1);
       await refrescar();
     }
   }
@@ -476,8 +495,14 @@ function Detalle({
               </Boton>
             ) : null}
             {i.tipo === 'emifast' ? (
-              <Boton variante="secundario" disabled title={i.aviso ?? undefined}>
-                ⟳ Sincronizar ahora
+              <Boton
+                variante="secundario"
+                disabled={!i.puede_sincronizar}
+                cargando={ocupado === 'sincronizar'}
+                title={i.puede_sincronizar ? undefined : 'Activa la integración para sincronizar.'}
+                onClick={() => void sincronizar()}
+              >
+                {ocupado === 'sincronizar' ? 'Sincronizando…' : '⟳ Sincronizar ahora'}
               </Boton>
             ) : null}
             <Boton cargando={ocupado === 'guardar'} onClick={() => void guardar()}>
@@ -507,6 +532,8 @@ function Detalle({
         </div>
       </div>
 
+      {i.tipo === 'emifast' ? <Sincronizaciones integracion={i} version={historial} /> : null}
+
       <div className={estilos.bloque}>
         <h3 className={estilos.subtitulo}>Actividad reciente</h3>
         {i.actividad.length === 0 ? (
@@ -529,6 +556,81 @@ function Detalle({
         )}
       </div>
     </section>
+  );
+}
+
+const ESTADO_SINCRONIZACION: Record<Sincronizacion['estado'], string> = {
+  pendiente: 'pendiente',
+  procesando: 'en curso',
+  lista: 'lista',
+  fallida: 'falló',
+};
+
+/** Historial de sincronizaciones con Emifast y sus errores (RN-INT-15). */
+function Sincronizaciones({
+  integracion: i,
+  version,
+}: {
+  integracion: Integracion;
+  version: number;
+}) {
+  const [filas, setFilas] = useState<Sincronizacion[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    let vigente = true;
+    apiIntegraciones.sincronizaciones(i).then(
+      (r) => {
+        if (vigente) setFilas(r);
+      },
+      (e: unknown) => {
+        if (vigente) setError(mensajeDe(e, 'No se pudo cargar el historial.'));
+      },
+    );
+    return () => {
+      vigente = false;
+    };
+  }, [i, version]);
+  return (
+    <div className={estilos.bloque}>
+      <h3 className={estilos.subtitulo}>Sincronizaciones</h3>
+      {error !== null ? (
+        <p className={estilos.nota}>{error}</p>
+      ) : filas === null ? (
+        <p className={estilos.nota}>Cargando…</p>
+      ) : filas.length === 0 ? (
+        <p className={estilos.nota}>Todavía no hay sincronizaciones.</p>
+      ) : (
+        <ul className={estilos.actividad} aria-label="Historial de sincronizaciones">
+          {filas.map((s) => (
+            <li key={s.id} className={estilos.evento}>
+              <span
+                className={
+                  s.estado === 'lista' && s.errores === 0 ? estilos.marcaOk : estilos.marcaAlerta
+                }
+                aria-hidden="true"
+              >
+                {s.estado === 'lista' && s.errores === 0 ? '✓' : '⚠'}
+              </span>
+              <span className={estilos.eventoFecha}>{fechaHora(s.inicio)}</span>
+              <span className={estilos.eventoTexto}>
+                {ORIGEN_SINCRONIZACION[s.origen]} · {ESTADO_SINCRONIZACION[s.estado]}
+                {' · '}
+                {String(s.certificados_enviados)} certificados · {String(s.errores)} errores
+                {(s.detalle_errores ?? [])
+                  .filter((d) => !d.resuelto)
+                  .slice(0, 3)
+                  .map((d) => (
+                    <span key={`${d.entidad}-${d.referencia}`} className={estilos.flujoDetalle}>
+                      {' '}
+                      {d.mensaje}
+                    </span>
+                  ))}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 

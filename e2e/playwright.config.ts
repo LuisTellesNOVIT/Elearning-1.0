@@ -7,6 +7,7 @@ import {
   ARCHIVO_DNS,
   ARCHIVO_LOG_API,
   CARPETA_CORREOS,
+  CARPETA_EMIFAST,
   CARPETA_FEATURES,
   CARPETA_LOCAL,
   CARPETA_WHATSAPP,
@@ -87,6 +88,9 @@ export default defineConfig({
         WHATSAPP_LOCAL_DIRECTORIO: CARPETA_WHATSAPP,
         DNS_DRIVER: 'local',
         DNS_LOCAL_ARCHIVO: ARCHIVO_DNS,
+        // HU-E01 (#76): los retornos a Emifast se guardan como JSON, sin red. Solo para pruebas.
+        EMIFAST_DRIVER: 'local',
+        EMIFAST_LOCAL_DIRECTORIO: CARPETA_EMIFAST,
       },
     },
     {
