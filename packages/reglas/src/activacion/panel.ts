@@ -26,6 +26,8 @@ export const MENSAJES_PANEL = {
   /** RN-ACT-12 (P-119 #218): lista firmada. */
   listaFirmadaTipo: 'Adjunta la lista firmada en PDF, JPG o PNG.',
   listaFirmadaPeso: 'El archivo supera el máximo de 10 MB.',
+  /** RN-ACT-12 (P-150 #303): en Vercel, hasta que la subida directa a Blob llegue con #98. */
+  listaFirmadaPesoVercel: 'El archivo supera el máximo de 4,5 MB.',
   /** RN-ACT-04: desbloquear lo que no está bloqueado (409 TRANSICION_INVALIDA). */
   noBloqueada: 'La activación de este trabajador no está bloqueada.',
   /** 08 · solicitud_acceso: aprobar o rechazar una ya resuelta (409 TRANSICION_INVALIDA). */
@@ -63,7 +65,22 @@ export const LIMITES_PANEL = {
   motivoMaximo: 200,
   /** P-119 (#218): PDF o foto de hasta 10 MB. */
   listaFirmadaBytes: 10 * 1024 * 1024,
+  /**
+   * P-150 (#303): Vercel corta el cuerpo de la solicitud en 4,5 MB sin pasar por la API. Hasta #98,
+   * la pantalla y la API rechazan antes lo que pase de 4,5 MB con 413 ARCHIVO_GRANDE.
+   */
+  listaFirmadaBytesVercel: 4_500_000,
 } as const;
+
+/** Límite de la lista firmada y su mensaje según dónde corre (RN-ACT-12, P-150 #303). */
+export function limiteListaFirmada(enVercel: boolean): { bytes: number; mensaje: string } {
+  return enVercel
+    ? {
+        bytes: LIMITES_PANEL.listaFirmadaBytesVercel,
+        mensaje: MENSAJES_PANEL.listaFirmadaPesoVercel,
+      }
+    : { bytes: LIMITES_PANEL.listaFirmadaBytes, mensaje: MENSAJES_PANEL.listaFirmadaPeso };
+}
 
 /** Tipos de la lista firmada (P-119 #218). */
 export const TIPOS_LISTA_FIRMADA = ['application/pdf', 'image/jpeg', 'image/png'] as const;
@@ -235,6 +252,20 @@ export function mensajeKit(d: { empresa: string; enlace: string; curso: string |
 export function mensajeRecordatorio(pendientes: number, enlace: string): string {
   const quienes = pendientes === 1 ? '1 compañero' : `${pendientes} compañeros`;
   return `Equipo, todavía faltan ${quienes} por activar su capacitación SST. Entra a ${enlace} con tu DNI. ¡Toma 1 minuto!`;
+}
+
+/**
+ * Cuerpo variable del correo de los lunes (RN-ACT-15, P-150 #303): cuántos faltan y el mensaje listo
+ * para reenviar; al 100 %, solo «¡Todo tu equipo está activado!» (sin «Faltan 0»).
+ */
+export function mensajeSeguimiento(pendientes: number, enlace: string): string {
+  if (pendientes <= 0) return '¡Todo tu equipo está activado!';
+  return [
+    `Faltan ${String(pendientes)}.`,
+    '',
+    'Mensaje listo para reenviar a los que faltan:',
+    mensajeRecordatorio(pendientes, enlace),
+  ].join('\n');
 }
 
 /** Texto del sello en el panel (prototipo). */

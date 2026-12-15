@@ -9,9 +9,12 @@
 import { Alerta, Boton, Etiqueta, Pestanas } from '@novit/ui';
 import { type SubmitEvent, useCallback, useEffect, useState } from 'react';
 import { type Perfil, PortalConSesion } from '../../../components/portal-con-sesion';
+import { limiteListaFirmada } from '@novit/reglas';
 import {
   agregarAsistente,
+  anularCharla,
   aprobarSolicitud,
+  type Asistente,
   type Charla,
   cerrarCharla,
   crearCharla,
@@ -34,6 +37,7 @@ import {
   rutaKit,
   rutaReporte,
   subirListaFirmada,
+  type TipoDocumento,
   type TrabajadorActivacion,
 } from './api';
 import estilos from './activacion.module.css';
@@ -50,6 +54,9 @@ interface Aviso {
   tono: 'exito' | 'error';
   texto: string;
 }
+
+/** En Vercel la lista firmada admite 4,5 MB hasta #98 (P-150 #303; next.config.ts). */
+const EN_VERCEL = process.env.NEXT_PUBLIC_EN_VERCEL === '1';
 
 const mensajeDe = (e: unknown, defecto: string) => (e instanceof ErrorApi ? e.message : defecto);
 
@@ -650,6 +657,22 @@ function PestanaSolicitudes({
 
 // ── Modo charla ─────────────────────────────────────────────────────────────
 
+const ETIQUETA_DOCUMENTO: Readonly<Record<string, string | undefined>> = {
+  dni: 'DNI',
+  ce: 'CE',
+  pasaporte: 'Pasaporte',
+};
+
+const etiquetaDocumento = (tipo: string) => ETIQUETA_DOCUMENTO[tipo] ?? tipo.toUpperCase();
+
+const fechaCharla = (iso: string) =>
+  new Date(iso).toLocaleDateString('es-PE', {
+    timeZone: 'America/Lima',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+
 function PestanaCharla({
   resumen,
   avisar,
@@ -659,8 +682,10 @@ function PestanaCharla({
   avisar: (a: Aviso | null) => void;
   alCambiar: () => void;
 }) {
-  const [charla, setCharla] = useState<Charla | null>(null);
-  const [dni, setDni] = useState('');
+  // P-119 (#218): las charlas cerradas siguen a la vista para adjuntar o bajar la lista firmada.
+  const [charlas, setCharlas] = useState<Charla[] | null>(null);
+  const [documento, setDocumento] = useState('');
+  const [tipoDocumento, setTipoDocumento] = useState<TipoDocumento>('dni');
   const [tema, setTema] = useState(resumen.curso_base ?? '');
   const [capacitador, setCapacitador] = useState('');
   const [duracion, setDuracion] = useState('45');
@@ -672,14 +697,26 @@ function PestanaCharla({
     let vigente = true;
     listarCharlas().then(
       (r) => {
-        if (vigente && r[0]) setCharla(r[0]);
+        if (vigente) setCharlas(r);
       },
-      () => undefined,
+      () => {
+        if (vigente) setCharlas([]);
+      },
     );
     return () => {
       vigente = false;
     };
   }, []);
+
+  const lista = charlas ?? [];
+  const charla = lista.find((c) => c.estado === 'abierta') ?? null;
+  const anteriores = lista.filter((c) => c.estado !== 'abierta');
+  const actualizar = (c: Charla) => {
+    setCharlas((previas) => {
+      const resto = (previas ?? []).filter((x) => x.id !== c.id);
+      return [c, ...resto];
+    });
+  };
 
   async function iniciar(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -689,7 +726,7 @@ function PestanaCharla({
     }
     setOcupado(true);
     try {
-      setCharla(
+      actualizar(
         await crearCharla({
           curso_id: resumen.curso_base_id,
           fecha: new Date().toISOString(),
@@ -709,11 +746,11 @@ function PestanaCharla({
 
   async function agregar(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!charla || dni.trim() === '') return;
+    if (!charla || documento.trim() === '') return;
     setOcupado(true);
     try {
-      setCharla(await agregarAsistente(charla.id, dni));
-      setDni('');
+      actualizar(await agregarAsistente(charla.id, documento, tipoDocumento));
+      setDocumento('');
       setErrorDni(null);
     } catch (err) {
       setErrorDni(
@@ -721,6 +758,18 @@ function PestanaCharla({
           ? (err.campo('nro_documento') ?? err.message)
           : 'No pudimos agregar al asistente.',
       );
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  async function quitar(c: Charla, a: Asistente) {
+    setOcupado(true);
+    try {
+      await quitarAsistente(c.id, a);
+      actualizar({ ...c, asistentes: c.asistentes.filter((x) => x.usuario_id !== a.usuario_id) });
+    } catch (err) {
+      avisar({ tono: 'error', texto: mensajeDe(err, 'No pudimos quitar al asistente.') });
     } finally {
       setOcupado(false);
     }
@@ -739,7 +788,7 @@ function PestanaCharla({
               r.porcentaje === null ? '' : ` Activación: ${String(r.porcentaje)} %.`
             }`,
       });
-      setCharla(r.charla);
+      actualizar(r.charla);
       alCambiar();
     } catch (err) {
       avisar({ tono: 'error', texto: mensajeDe(err, 'No pudimos cerrar la charla.') });
@@ -748,56 +797,70 @@ function PestanaCharla({
     }
   }
 
-  async function lista(archivo: File | undefined) {
-    if (!charla || !archivo) return;
+  /** 08 · charla: abierta → anulada (POST /charlas/{id}/anular; P-150 #303). */
+  async function anular() {
+    if (!charla) return;
+    if (!window.confirm(`¿Anular la charla «${charla.tema}»? La asistencia no se guardará.`)) {
+      return;
+    }
     setOcupado(true);
     try {
-      setCharla(await subirListaFirmada(charla.id, archivo));
-      avisar({ tono: 'exito', texto: 'Lista firmada adjunta.' });
+      actualizar(await anularCharla(charla.id));
+      avisar({ tono: 'exito', texto: 'Charla anulada.' });
     } catch (err) {
-      avisar({ tono: 'error', texto: mensajeDe(err, 'No pudimos adjuntar la lista.') });
+      avisar({ tono: 'error', texto: mensajeDe(err, 'No pudimos anular la charla.') });
     } finally {
       setOcupado(false);
     }
   }
 
+  async function adjuntar(c: Charla, archivo: File | undefined) {
+    if (!archivo) return;
+    // RN-ACT-12 (P-150 #303): en Vercel, 4,5 MB hasta #98; se avisa antes de subir.
+    const limite = limiteListaFirmada(EN_VERCEL);
+    if (archivo.size > limite.bytes) {
+      avisar({ tono: 'error', texto: limite.mensaje });
+      return;
+    }
+    setOcupado(true);
+    try {
+      actualizar(await subirListaFirmada(c.id, archivo));
+      avisar({ tono: 'exito', texto: 'Lista firmada adjunta.' });
+    } catch (err) {
+      avisar({
+        tono: 'error',
+        texto:
+          err instanceof ErrorApi && err.estado === 413
+            ? limite.mensaje
+            : mensajeDe(err, 'No pudimos adjuntar la lista.'),
+      });
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  const bajar = async (ruta: string, nombre: string) => {
+    const fallo = await descargar(ruta, nombre);
+    if (fallo !== null) avisar({ tono: 'error', texto: fallo });
+  };
+
   return (
     <div className={estilos.columna}>
       <p className={estilos.info}>
         Para trabajadores sin celular o en obras sin señal: proyecta el curso y registra la
-        asistencia por DNI. Cuenta para la activación; el certificado sale al aprobar la evaluación.
+        asistencia por documento. Cuenta para la activación; el certificado sale al aprobar la
+        evaluación.
       </p>
-      {charla === null || charla.estado !== 'abierta' ? (
+      {charlas === null ? (
+        <p role="status" aria-busy="true" className={estilos.vacio}>
+          Cargando charlas…
+        </p>
+      ) : charla === null ? (
         <form
           className={`${estilos.tarjeta} ${estilos.formulario}`}
+          aria-label="Nueva charla"
           onSubmit={(e) => void iniciar(e)}
         >
-          {charla?.estado === 'cerrada' ? (
-            <div className={estilos.botones}>
-              <span className={estilos.secundario}>
-                Última charla: {charla.tema} · {charla.asistentes.length} asistentes
-                {charla.lista_firmada ? ' · lista firmada adjunta' : ''}
-              </span>
-              <label className={estilos.enlace}>
-                Adjuntar lista firmada
-                <input
-                  type="file"
-                  className={estilos.oculto}
-                  accept="application/pdf,image/jpeg,image/png"
-                  onChange={(e) => void lista(e.target.files?.[0])}
-                />
-              </label>
-              <button
-                type="button"
-                className={estilos.enlaceBoton}
-                onClick={() =>
-                  void descargar(`/charlas/${charla.id}/lista-asistencia`, 'lista-asistencia.pdf')
-                }
-              >
-                Imprimir lista de asistencia
-              </button>
-            </div>
-          ) : null}
           <label className={estilos.campo}>
             <span>Curso de la charla</span>
             <input
@@ -869,21 +932,35 @@ function PestanaCharla({
             {charla.curso} · {charla.tema} · {charla.horas}
           </p>
           <form className={estilos.filaDni} onSubmit={(e) => void agregar(e)}>
+            <label className={estilos.campoCorto}>
+              <span>Documento</span>
+              <select
+                className="fs-campo__control"
+                value={tipoDocumento}
+                onChange={(e) => {
+                  setTipoDocumento(e.target.value as TipoDocumento);
+                }}
+              >
+                <option value="dni">DNI</option>
+                <option value="ce">CE</option>
+                <option value="pasaporte">Pasaporte</option>
+              </select>
+            </label>
             <label className={estilos.campo}>
-              <span>DNI del asistente</span>
+              <span>Número de documento del asistente</span>
               <input
                 className="fs-campo__control"
-                inputMode="numeric"
+                inputMode={tipoDocumento === 'dni' ? 'numeric' : 'text'}
                 maxLength={12}
-                value={dni}
+                value={documento}
                 aria-invalid={errorDni !== null}
                 aria-describedby={errorDni ? 'error-dni' : undefined}
                 onChange={(e) => {
-                  setDni(e.target.value);
+                  setDocumento(e.target.value);
                 }}
               />
             </label>
-            <Boton type="submit" disabled={ocupado || dni.trim() === ''}>
+            <Boton type="submit" disabled={ocupado || documento.trim() === ''}>
               Agregar
             </Boton>
           </form>
@@ -900,30 +977,16 @@ function PestanaCharla({
               {charla.asistentes.map((a) => (
                 <li key={a.usuario_id}>
                   <span>
-                    {a.nombre} <span className={estilos.secundario}>DNI {a.nro_documento}</span>
+                    {a.nombre}{' '}
+                    <span className={estilos.secundario}>
+                      {etiquetaDocumento(a.tipo_documento)} {a.nro_documento}
+                    </span>
                   </span>
                   <button
                     type="button"
                     className={estilos.enlaceBoton}
                     disabled={ocupado}
-                    onClick={() =>
-                      void quitarAsistente(charla.id, a).then(
-                        () => {
-                          setCharla({
-                            ...charla,
-                            asistentes: charla.asistentes.filter(
-                              (x) => x.usuario_id !== a.usuario_id,
-                            ),
-                          });
-                        },
-                        (err: unknown) => {
-                          avisar({
-                            tono: 'error',
-                            texto: mensajeDe(err, 'No pudimos quitar al asistente.'),
-                          });
-                        },
-                      )
-                    }
+                    onClick={() => void quitar(charla, a)}
                   >
                     Quitar
                   </button>
@@ -936,11 +999,14 @@ function PestanaCharla({
               type="button"
               className={estilos.enlaceBoton}
               onClick={() =>
-                void descargar(`/charlas/${charla.id}/lista-asistencia`, 'lista-asistencia.pdf')
+                void bajar(`/charlas/${charla.id}/lista-asistencia`, 'lista-asistencia.pdf')
               }
             >
               Imprimir lista de asistencia
             </button>
+            <Boton variante="secundario" disabled={ocupado} onClick={() => void anular()}>
+              Anular charla
+            </Boton>
             <Boton
               disabled={ocupado || charla.asistentes.length === 0}
               onClick={() => void cerrar()}
@@ -950,6 +1016,73 @@ function PestanaCharla({
           </div>
         </section>
       )}
+      {anteriores.length > 0 ? (
+        <section className={estilos.tarjeta} aria-labelledby="charlas-anteriores">
+          <h2 id="charlas-anteriores" className={estilos.titulo}>
+            Charlas anteriores
+          </h2>
+          <ul className={estilos.listaCharlas}>
+            {anteriores.map((c) => (
+              <li key={c.id} className={estilos.charlaAnterior} data-charla={c.id}>
+                <div>
+                  <strong>{c.tema}</strong>
+                  <span className={estilos.secundario}>
+                    {fechaCharla(c.fecha)} · {c.asistentes.length}{' '}
+                    {c.asistentes.length === 1 ? 'asistente' : 'asistentes'}
+                    {c.sede ? ` · ${c.sede}` : ''}
+                  </span>
+                </div>
+                {c.estado === 'anulada' ? (
+                  <Etiqueta tono="neutro">Anulada</Etiqueta>
+                ) : (
+                  <div className={estilos.botones}>
+                    <Etiqueta tono={c.lista_firmada ? 'exito' : 'advertencia'}>
+                      {c.lista_firmada ? 'Lista firmada adjunta' : 'Sin lista firmada'}
+                    </Etiqueta>
+                    <label className={estilos.enlace}>
+                      {c.lista_firmada ? 'Reemplazar lista firmada' : 'Adjuntar lista firmada'}
+                      <input
+                        type="file"
+                        className={estilos.oculto}
+                        accept="application/pdf,image/jpeg,image/png"
+                        disabled={ocupado}
+                        onChange={(e) => {
+                          const archivo = e.target.files?.[0];
+                          e.target.value = '';
+                          void adjuntar(c, archivo);
+                        }}
+                      />
+                    </label>
+                    {c.lista_firmada ? (
+                      <button
+                        type="button"
+                        className={estilos.enlaceBoton}
+                        onClick={() =>
+                          void bajar(
+                            `/charlas/${c.id}/lista-firmada`,
+                            `lista-firmada-${c.id.slice(0, 8)}`,
+                          )
+                        }
+                      >
+                        Descargar lista firmada
+                      </button>
+                    ) : null}
+                    <button
+                      type="button"
+                      className={estilos.enlaceBoton}
+                      onClick={() =>
+                        void bajar(`/charlas/${c.id}/lista-asistencia`, 'lista-asistencia.pdf')
+                      }
+                    >
+                      Imprimir lista de asistencia
+                    </button>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </div>
   );
 }

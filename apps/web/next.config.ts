@@ -22,6 +22,8 @@ const CABECERAS_MARCO = [
 
 const configuracion: NextConfig = {
   reactStrictMode: true,
+  // P-150 (#303): en Vercel la pantalla limita la lista firmada de una charla a 4,5 MB hasta #98.
+  env: { NEXT_PUBLIC_EN_VERCEL: process.env.VERCEL ? '1' : '' },
   poweredByHeader: false,
   headers() {
     return Promise.resolve([{ source: '/((?!v1/).*)', headers: CABECERAS_MARCO }]);

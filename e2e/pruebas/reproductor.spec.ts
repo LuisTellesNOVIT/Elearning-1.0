@@ -5,9 +5,10 @@ import { crearCategoria, crearCurso, crearMatricula } from '../casos/datos-curso
 import { contrasteMinimo } from '../casos/contraste.js';
 import { convertirLeccion, crearRecurso, crearVideo, pdf } from '../casos/datos-reproductor.js';
 
-// HU-T05 (#65): reproductor de lecciones en escritorio y en 360 px. Cubre los casos propuestos
-// CP-PRO-18, CP-PRO-19 y CP-PRO-20 (#163), pendientes de aprobación de NOVIT: al aprobarse pasan a
-// cursos-y-progreso.feature y a casos/activos.ts. CP-PRO-01, 02, 08, 09, 10 y 13 están en casos/pasos.
+// HU-T05 (#65): reproductor de lecciones en escritorio y en 360 px. CP-PRO-18, CP-PRO-19 y CP-PRO-20
+// ya están aprobados y en cursos-y-progreso.feature (#163). Mientras sus pasos Gherkin no estén en
+// casos/pasos (y por eso aún no en casos/activos.ts), esta prueba cubre cada escenario en la CI.
+// CP-PRO-01, 02, 08, 09, 10 y 13 están en casos/pasos.
 
 const trabajador = (empresa: string, nombres: string, paterno: string) =>
   crearUsuario(empresa, {
@@ -78,7 +79,7 @@ const marcaCompletada = (page: Page) => page.getByText(/^✓\s*Completada$/);
 test.describe('Reproductor de lecciones (HU-T05 #65)', () => {
   test.skip(!process.env.DATABASE_URL, 'Necesita DATABASE_URL con la base de pruebas.');
 
-  test('CP-PRO-20 (propuesto): solo quien está matriculado abre las lecciones (RN-SEG-08)', async () => {
+  test('CP-PRO-20: solo quien está matriculado abre las lecciones (RN-SEG-08)', async () => {
     const e = await escenario(2, 'SST');
     const v = await crearVideo(e.empresa, 'induccion.wav', 12);
     await convertirLeccion(leccionDe(e, 0), { tipo: 'video', recurso_id: v.id });
@@ -111,7 +112,7 @@ test.describe('Reproductor de lecciones (HU-T05 #65)', () => {
     expect(expira - antes).toBeLessThanOrEqual(15 * 60 + 5);
   });
 
-  test('CP-PRO-18 (propuesto): el avance guardado no retrocede y se retoma sin conexión (RN-PRO-06)', async ({
+  test('CP-PRO-18: el avance guardado no retrocede y se retoma sin conexión (RN-PRO-06)', async ({
     page,
   }) => {
     test.setTimeout(120_000);
@@ -199,7 +200,7 @@ test.describe('Reproductor de lecciones (HU-T05 #65)', () => {
     expect(await sinDesborde(page)).toBe(true);
   });
 
-  test('CP-PRO-19 (propuesto): PDF y texto se completan solo al llegar al final (RN-PRO-02)', async ({
+  test('CP-PRO-19: PDF y texto se completan solo al llegar al final (RN-PRO-02)', async ({
     page,
   }) => {
     test.setTimeout(90_000);

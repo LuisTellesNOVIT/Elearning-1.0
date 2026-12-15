@@ -9,6 +9,8 @@ import {
   MENSAJES_PANEL,
   mensajeKit,
   mensajeRecordatorio,
+  mensajeSeguimiento,
+  limiteListaFirmada,
   siguienteCorridaActivacion,
   siguienteSeguimiento,
   solicitudVencida,
@@ -114,6 +116,27 @@ describe('RN-ACT-14 · sello y RN-ACT-15/16 · mensajes', () => {
     const kit = mensajeKit({ empresa: 'Empresa Andina', enlace, curso: 'Inducción SST' });
     expect(kit).toContain('¡Atención equipo de Empresa Andina!');
     expect(kit).toContain(enlace);
+  });
+
+  it('RN-ACT-15 · CP-ACT-33 (B3 de #96): el correo del lunes al 100 % no dice «Faltan 0»', () => {
+    const enlace = 'https://escuela.fesegurosperu.com/a/ANDINA?o=enlace_empresa';
+    expect(mensajeSeguimiento(0, enlace)).toBe('¡Todo tu equipo está activado!');
+    const conPendientes = mensajeSeguimiento(9, enlace);
+    expect(
+      conPendientes.startsWith('Faltan 9.\n\nMensaje listo para reenviar a los que faltan:\n'),
+    ).toBe(true);
+    expect(conPendientes).toContain(mensajeRecordatorio(9, enlace));
+  });
+
+  it('RN-ACT-12 (P-150 #303): la lista firmada admite 10 MB, y 4,5 MB en Vercel hasta #98', () => {
+    expect(limiteListaFirmada(false)).toEqual({
+      bytes: 10 * 1024 * 1024,
+      mensaje: 'El archivo supera el máximo de 10 MB.',
+    });
+    expect(limiteListaFirmada(true)).toEqual({
+      bytes: 4_500_000,
+      mensaje: 'El archivo supera el máximo de 4,5 MB.',
+    });
   });
 });
 

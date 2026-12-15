@@ -3,7 +3,7 @@ import { registrarAuditoria, type TransaccionPrisma } from '@novit/db';
 import {
   diaDeLima,
   horasDeCharla,
-  LIMITES_PANEL,
+  limiteListaFirmada,
   MENSAJES_PANEL,
   normalizarDocumento,
   polizaVigente,
@@ -11,6 +11,7 @@ import {
   transicionCharlaValida,
 } from '@novit/reglas';
 import { BaseDatos } from '../../base-datos/base-datos.js';
+import { CONFIGURACION, type Configuracion } from '../../configuracion/configuracion.js';
 import { ErrorApi } from '../../comun/error-api.js';
 import { conflicto, errorValidacion } from '../../comun/errores-negocio.js';
 import {
@@ -112,6 +113,7 @@ export class CharlasService {
     private readonly bd: BaseDatos,
     private readonly panel: ActivacionEmpresaService,
     @Inject(ALMACEN_ARCHIVOS) private readonly almacen: AlmacenArchivos,
+    @Inject(CONFIGURACION) private readonly config: Configuracion,
   ) {}
 
   /** La charla del alcance (404 si no existe o está fuera), opcionalmente bloqueada. */
@@ -451,12 +453,10 @@ export class CharlasService {
         { campo: 'archivo', codigo: 'RN-ACT-12', mensaje: MENSAJES_PANEL.listaFirmadaTipo },
       ]);
     }
-    if (archivo.size > LIMITES_PANEL.listaFirmadaBytes) {
-      throw new ErrorApi(
-        'ARCHIVO_GRANDE',
-        MENSAJES_PANEL.listaFirmadaPeso,
-        HttpStatus.PAYLOAD_TOO_LARGE,
-      );
+    // RN-ACT-12 (P-150 #303): 10 MB; en Vercel, 4,5 MB hasta la subida directa a Blob (#98).
+    const limite = limiteListaFirmada(this.config.VERCEL !== undefined);
+    if (archivo.size > limite.bytes) {
+      throw new ErrorApi('ARCHIVO_GRANDE', limite.mensaje, HttpStatus.PAYLOAD_TOO_LARGE);
     }
     const tipo = tipoReal(archivo.buffer);
     if (tipo === null) {

@@ -71,8 +71,8 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-BAN-10',
   'CP-BAN-14',
   // HU-T05 · Reproductor de lecciones (#65). CP-CUR-07 (HLS) espera a #161 y CP-PRO-04 (sin conexión)
-  // pasó a HU-T13 (#162). CP-PRO-18, 19 y 20 están propuestos (#163): se prueban en
-  // pruebas/reproductor.spec.ts hasta que NOVIT los apruebe y lleguen al .feature.
+  // pasó a HU-T13 (#162). CP-PRO-18, 19 y 20 ya están en el .feature (#163); hasta escribir sus
+  // pasos Gherkin se prueban en pruebas/reproductor.spec.ts y no van en esta lista.
   'CP-PRO-01',
   'CP-PRO-02',
   'CP-PRO-08',
