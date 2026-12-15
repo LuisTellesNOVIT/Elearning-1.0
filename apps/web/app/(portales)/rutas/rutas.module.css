@@ -1,0 +1,261 @@
+/* Mis rutas (HU-T11, #85). Colores de la marca en variables (@novit/ui); funciona desde 360 px. */
+.encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.enlaceCatalogo {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--color-borde-control);
+  border-radius: 10px;
+  background: var(--color-superficie);
+  color: var(--color-primario-oscuro);
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.grilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tarjeta {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: 16px;
+}
+
+.cabecera {
+  display: grid;
+  gap: 2px;
+  padding: 18px;
+  background: linear-gradient(135deg, var(--color-primario), var(--color-texto));
+  color: #fff;
+}
+
+.marca {
+  margin: 0;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.titulo {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  margin: 0;
+  font-size: 0.8rem;
+  opacity: 0.9;
+}
+
+.cuerpo {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 18px 18px;
+}
+
+.descripcion {
+  margin: 0;
+  color: var(--color-texto-secundario);
+  font-size: 0.85rem;
+}
+
+.recorrido {
+  display: grid;
+  gap: 8px;
+}
+
+.recorridoTitulo {
+  margin: 0;
+  color: var(--color-texto-secundario);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.nodos {
+  display: flex;
+  align-items: center;
+}
+
+.nodoGrupo {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+}
+
+.nodoGrupo:last-child {
+  flex: none;
+}
+
+.nodo {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--color-borde-control);
+  border-radius: 50%;
+  background: var(--color-superficie);
+  color: var(--color-texto-secundario);
+  font-size: 0.6rem;
+  font-weight: 800;
+}
+
+.nodo[data-estado='aprobado'] {
+  border-color: var(--color-primario);
+  background: var(--color-primario);
+  color: #fff;
+}
+
+.conector {
+  flex: 1;
+  min-width: 2px;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--color-borde);
+}
+
+.avance {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-size: 0.8rem;
+}
+
+.avance span:first-child {
+  font-weight: 800;
+}
+
+.avance span:last-child {
+  color: var(--color-texto-secundario);
+}
+
+.cursos {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.curso {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: start;
+}
+
+.curso[data-bloqueado='si'] .cursoTitulo {
+  color: var(--color-texto-secundario);
+}
+
+.insignia {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--color-fondo);
+  color: var(--color-texto-secundario);
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
+.insignia[data-estado='aprobado'] {
+  background: var(--color-exito-fondo);
+  color: var(--color-exito-texto);
+}
+
+.cursoTexto {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cursoTitulo {
+  color: var(--color-texto);
+  font-size: 0.875rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+a.cursoTitulo {
+  color: var(--color-primario-oscuro);
+}
+
+.cursoMeta {
+  color: var(--color-texto-secundario);
+  font-size: 0.75rem;
+}
+
+.pie {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: auto;
+}
+
+.boton {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 10px;
+  background: var(--color-primario-oscuro);
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.completada {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 10px;
+  background: var(--color-exito-fondo);
+  color: var(--color-exito-texto);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+@media (max-width: 420px) {
+  .curso {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .curso > :last-child {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
