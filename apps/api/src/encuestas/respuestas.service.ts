@@ -5,7 +5,6 @@ import {
   ENVIO_PENDIENTE,
   estadoParaResponder,
   MENSAJES_RESPUESTA,
-  type TipoRespuesta,
   validarRespuesta,
 } from '@novit/reglas';
 import { BaseDatos } from '../base-datos/base-datos.js';
@@ -222,7 +221,7 @@ export class RespuestasEncuestaService {
         if (vigente.tipo !== 'ok') return vigente;
         const preguntas = envio.encuesta.preguntas.map((p) => ({
           id: p.id,
-          tipo_respuesta: p.tipo_respuesta as TipoRespuesta,
+          tipo_respuesta: p.tipo_respuesta,
         }));
         const r = validarRespuesta(preguntas, cuerpo);
         if (!r.ok) {

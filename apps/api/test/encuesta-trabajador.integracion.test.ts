@@ -196,7 +196,12 @@ describe('HU-T07 · Encuesta de satisfacción, lado trabajador (#84)', () => {
     preguntas: Pregunta[],
     valores: Partial<Record<Pregunta['tipo_respuesta'], number | undefined>> = {},
   ) {
-    const base = { estrellas: 5, caritas: 3, nps: 10, ...valores };
+    const base: Partial<Record<Pregunta['tipo_respuesta'], number | undefined>> = {
+      estrellas: 5,
+      caritas: 3,
+      nps: 10,
+      ...valores,
+    };
     return preguntas
       .filter((p) => base[p.tipo_respuesta] !== undefined)
       .map((p) => ({ pregunta_id: p.id, valor: base[p.tipo_respuesta] }));
