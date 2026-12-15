@@ -6,6 +6,7 @@
  * Empresa Andina con su póliza vigente, su enlace y su curso base.
  */
 import { execFile } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { promisify } from 'node:util';
@@ -93,7 +94,7 @@ async function empresaConCursoBase(m: Mundo): Promise<EmpresaActivacion> {
   const categoria = await crearCategoria('Seguridad');
   const curso = await crearCurso({
     categoria: categoria.id,
-    titulo: 'Inducción SST',
+    titulo: `Inducción SST ${randomUUID().slice(0, 8)}`,
     empresa: null,
     estado: 'publicado',
   });
