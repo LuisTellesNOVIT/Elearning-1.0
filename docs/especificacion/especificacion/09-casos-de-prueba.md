@@ -7354,6 +7354,8 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 
 - Se detiene la activación y se alerta al admin de la empresa
 
+**Nota:** «No soy yo» no exige la cookie de la activación; tiene el límite de RN-ACT-03 y, con la activación ya bloqueada, responde 409 sin repetir la alerta (P-153, #312).
+
 ```gherkin
   @CP-ACT-05 @alta
   Escenario: «No soy yo»
@@ -7734,7 +7736,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - El 10/01 puede activarse con el mismo código y el sello se recalcula
 - El 01/02 cuenta la póliza que empezó más tarde
 
-**Nota:** decisión #35.
+**Nota:** decisión #35. El mismo 410 vale para la búsqueda y el PIN, y también con la empresa suspendida (P-151, #307).
 
 ```gherkin
   @CP-ACT-19 @alta
@@ -7974,7 +7976,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - Ninguna respuesta trae el apellido materno ni el nombre completo
 - La búsqueda 11 responde 429 «Demasiados intentos. Espera unos minutos.»
 
-**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (#225).
+**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). El mismo límite vale para el código de la solicitud de acceso (P-151, #307) y para «No soy yo» (P-153, #312).
 
 ```gherkin
   @CP-ACT-26 @crítica

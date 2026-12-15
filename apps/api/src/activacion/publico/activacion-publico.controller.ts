@@ -195,15 +195,22 @@ export class ActivacionPublicoController {
   @ApiOperation({
     summary:
       'Envía el código para verificar el correo de la solicitud de acceso (RN-ACT-05, RN-ACT-06, ' +
-      'RN-ACT-09, P-124 #224).',
+      'RN-ACT-09, P-124 #224). 10 pedidos cada 10 minutos por IP y dispositivo (RN-ACT-03, P-151 ' +
+      '#307), además del límite por documento.',
   })
   @ApiOkResponse({ type: VerificacionRespuesta })
   @ApiConflictResponse({ description: `CORREO_LIMITE: «${MENSAJES_ACTIVACION.correoLimite}»` })
-  @ApiTooManyRequestsResponse({ description: `LIMITE: «${MENSAJES_ACTIVACION.limiteCodigos}»` })
+  @ApiTooManyRequestsResponse({
+    description:
+      `LIMITE: «${MENSAJES_ACTIVACION.limiteCodigos}» (por documento) o ` +
+      `«${MENSAJES_ACTIVACION.demasiadasBusquedas}» (por IP y dispositivo), con Retry-After.`,
+  })
   async correoSolicitud(
     @Param('codigo') codigo: string,
     @Body() dto: CorreoSolicitudDto,
+    @Req() req: Request,
   ): Promise<VerificacionRespuesta> {
+    this.servicio.registrarSolicitudCorreo(claveDeDispositivo(req));
     return this.servicio.correoSolicitud(codigo, dto.tipo_documento, dto.nro_documento, dto.correo);
   }
 
@@ -254,13 +261,23 @@ export class ActivacionPublicoController {
   @Post(':desafio_id/no-soy-yo')
   @Publico()
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Detiene la activación y alerta al admin de la empresa (RN-ACT-04).' })
+  @ApiOperation({
+    summary:
+      'Detiene la activación y alerta al admin de la empresa (RN-ACT-04). Sin la cookie de la ' +
+      'activación; 10 cada 10 minutos por IP y dispositivo (RN-ACT-03, P-153 #312). Mientras sigue ' +
+      'bloqueada responde 409 y no repite la alerta.',
+  })
   @ApiOkResponse({ type: MensajePublico })
   @ApiConflictResponse({ description: FUERA_DE_ORDEN })
+  @ApiTooManyRequestsResponse({
+    description: `LIMITE: «${MENSAJES_ACTIVACION.demasiadasBusquedas}», con Retry-After.`,
+  })
   async noSoyYo(
     @Param('desafio_id') desafioId: string,
+    @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<MensajePublico> {
+    this.servicio.registrarNoSoyYo(claveDeDispositivo(req));
     await this.servicio.noSoyYo(desafioId);
     borrarSesion(res, this.config);
     return { mensaje: MENSAJES_ACTIVACION.noSoyYo };
