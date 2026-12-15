@@ -21,11 +21,13 @@
     "migrate:deploy": "prisma migrate deploy",
     "migrate:despliegue": "node dist/despliegue/migrar-despliegue.js",
     "migrate:verificar": "prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code",
-    "semilla": "prisma generate && tsc -p tsconfig.build.json && node dist/semilla/ejecutar.js",
+    "semilla": "pnpm --filter @novit/reglas run build && prisma generate && tsc -p tsconfig.build.json && node dist/semilla/ejecutar.js",
+    "crear-superadmin": "pnpm --filter @novit/reglas run build && prisma generate && tsc -p tsconfig.build.json && node dist/superadmin/crear-superadmin.js",
     "studio": "prisma studio"
   },
   "dependencies": {
     "@node-rs/argon2": "2.2.2",
+    "@novit/reglas": "workspace:*",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1"
   },
