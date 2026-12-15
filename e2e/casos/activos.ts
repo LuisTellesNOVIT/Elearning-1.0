@@ -177,10 +177,8 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-NOT-05',
   'CP-NOT-06',
   'CP-NOT-08',
-  // HU-T14 · Autoactivación por DNI (#77). CP-ACT-16 (sin WhatsApp) se prueba en
-  // apps/api/test/activacion-publica.integracion.test.ts mientras no estén la aprobación (HU-A14 #78)
-  // y el job del lunes. CP-ORG-13 (logo de la empresa en la activación) cierra con esta pantalla
-  // (P-141 #269).
+  // HU-T14 · Autoactivación por DNI (#77). CP-ORG-13 (logo de la empresa en la activación) cierra
+  // con esta pantalla (P-141 #269).
   'CP-ACT-03',
   'CP-ACT-04',
   'CP-ACT-05',
@@ -197,6 +195,19 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-ACT-27',
   'CP-ACT-28',
   'CP-ORG-13',
+  // HU-A14 · Activación, lado admin de empresa (#78): panel, solicitudes, charlas, sello, job del
+  // lunes y reporte SUNAFIL. CP-ACT-24 (sin arranque) es de HU-S05 #79.
+  'CP-ACT-11',
+  'CP-ACT-13',
+  'CP-ACT-14',
+  'CP-ACT-16',
+  'CP-ACT-22',
+  'CP-ACT-29',
+  'CP-ACT-30',
+  'CP-ACT-31',
+  'CP-ACT-32',
+  'CP-ACT-33',
+  'CP-ACT-34',
   // HU-A11 · Encuestas, lado admin (#82): configuración, categorías, disparadores, recordatorio,
   // dashboard, informe PDF y resumen por WhatsApp. Las respuestas se escriben en la base; responder
   // la encuesta (CP-ENC-04, 05, 18, 19 y 20) llega con HU-T07 (#84).
