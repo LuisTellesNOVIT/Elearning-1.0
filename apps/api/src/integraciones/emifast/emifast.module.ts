@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { CONFIGURACION, type Configuracion } from '../../configuracion/configuracion.js';
+import { RutasModule } from '../../rutas/rutas.module.js';
 import { AvisosEmifast } from './avisos-emifast.js';
 import { CLIENTE_EMIFAST, crearClienteEmifast } from './cliente-emifast.js';
 import { EmifastController, OauthEmifastController } from './emifast.controller.js';
@@ -17,6 +18,8 @@ import { CLAVE_TOKEN_EMIFAST, crearClaveTokenEmifast } from './token-emifast.js'
  * su integración (decisión #133). La consola (IntegracionesService) usa la sincronización.
  */
 @Module({
+  // T-40 (#290): la planilla matricula por ruta con MatriculaRutasService (HU-A07, #80).
+  imports: [RutasModule],
   controllers: [OauthEmifastController, EmifastController],
   providers: [
     IntegracionesEmifast,
