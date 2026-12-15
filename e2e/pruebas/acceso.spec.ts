@@ -1,4 +1,6 @@
+import { createHash, randomBytes } from 'node:crypto';
 import { expect, type Page, test } from '@playwright/test';
+import { bd, crearEmpresa, digitos } from '../casos/datos-acceso.js';
 
 /**
  * Pantallas de acceso con la marca FeSeguros (HU-T01, #59). Corre en escritorio y a 360 px
@@ -57,6 +59,74 @@ test.describe('Pantallas de acceso (HU-T01 #59)', () => {
     await expect(
       page.getByText('La contraseña debe tener al menos 8 caracteres, con letras y números.'),
     ).toBeVisible();
+    expect(await sinDesborde(page)).toBe(true);
+  });
+
+  test('aceptar la invitación (#306): cabe en la pantalla, define la contraseña y entra', async ({
+    page,
+  }, info) => {
+    // Un trabajador invitado con su enlace de 7 días (RN-USR-05); solo se guarda el hash.
+    const empresa = await crearEmpresa();
+    const dni = `6${digitos(7)}`;
+    const usuario = await bd().usuario.create({
+      data: {
+        empresa_id: empresa,
+        tipo_documento: 'dni',
+        nro_documento: dni,
+        nombres: 'Rosa',
+        apellido_paterno: 'Mamani',
+        email: `rosa.mamani.${digitos(8)}@andina.test`,
+        debe_cambiar_password: false,
+        estado: 'invitado',
+        origen: 'manual',
+      },
+    });
+    const rol = await bd().rol.findUniqueOrThrow({ where: { clave: 'trabajador' } });
+    await bd().usuarioRol.create({ data: { usuario_id: usuario.id, rol_id: rol.id } });
+    const token = randomBytes(32).toString('base64url');
+    await bd().tokenAcceso.create({
+      data: {
+        usuario_id: usuario.id,
+        empresa_id: empresa,
+        tipo: 'invitacion',
+        token_hash: createHash('sha256').update(token).digest('hex'),
+        expira_en: new Date(Date.now() + 7 * 86_400_000),
+      },
+    });
+
+    await page.goto(`/activar/${token}`);
+    await expect(page).toHaveTitle('Activa tu cuenta · Escuela de Prevención');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Activa tu cuenta');
+    await expect(page.getByLabel(/^Contraseña/)).toHaveAttribute('type', 'password');
+    await page.getByLabel(/^Contraseña/).fill('corta');
+    await page.getByRole('button', { name: 'Activar mi cuenta' }).click();
+    await expect(
+      page.getByText('La contraseña debe tener al menos 8 caracteres, con letras y números.'),
+    ).toBeVisible();
+    expect(await sinDesborde(page)).toBe(true);
+    if (capturas) await page.screenshot({ path: `${capturas}/activar-${info.project.name}.png` });
+
+    await page.getByLabel(/^Contraseña/).fill('Planta2026');
+    await page.getByLabel(/^Repite la contraseña/).fill('Planta2026');
+    await page.getByRole('button', { name: 'Activar mi cuenta' }).click();
+    await expect(page).toHaveURL(/\/inicio$/);
+    expect((await bd().usuario.findUniqueOrThrow({ where: { id: usuario.id } })).estado).toBe(
+      'activo',
+    );
+
+    // El enlace ya se usó (RN-SEG-13): abrirlo de nuevo muestra el aviso de la regla.
+    await page.goto(`/activar/${token}`);
+    await page.getByLabel(/^Contraseña/).fill('Planta2027');
+    await page.getByLabel(/^Repite la contraseña/).fill('Planta2027');
+    await page.getByRole('button', { name: 'Activar mi cuenta' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('El enlace ya no sirve');
+    await expect(
+      page.getByText('Este enlace venció. Pide a tu administrador que te lo reenvíe.'),
+    ).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Ir a ingresar' })).toHaveAttribute(
+      'href',
+      '/ingresar',
+    );
     expect(await sinDesborde(page)).toBe(true);
   });
 

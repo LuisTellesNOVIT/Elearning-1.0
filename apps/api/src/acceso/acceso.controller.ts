@@ -36,6 +36,7 @@ import {
 } from '../seguridad/decoradores.js';
 import type { AlcanceSolicitud, SolicitudConSesion } from '../seguridad/sesion.js';
 import {
+  ActivarInvitacionDto,
   CambiarPasswordDto,
   LoginDto,
   LoginRespuesta,
@@ -237,6 +238,33 @@ export class AccesoController {
   @ApiUnprocessableEntityResponse({ description: `VALIDACION: «${MENSAJES_ACCESO.passwordDebil}»` })
   async restablecer(@Body() dto: RestablecerDto): Promise<void> {
     await this.acceso.restablecer(dto);
+  }
+
+  @Post('activar')
+  @Publico()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Activa la cuenta invitada con el enlace de invitación y define su contraseña; marca el ' +
+      'enlace como usado y entra como después del login, con el 2FA de su rol (RN-USR-05, ' +
+      'RN-SEG-02, RN-SEG-04, RN-SEG-13; decisión #115; P-152 #310).',
+  })
+  @ApiOkResponse({ type: LoginRespuesta })
+  @ApiGoneResponse({
+    description:
+      `ENLACE_VENCIDO: «${MENSAJES_ACCESO.enlaceInvitacionVencido}». Enlace vencido, usado, ` +
+      'anulado o inexistente, o cuenta que ya no está invitada.',
+  })
+  @ApiForbiddenResponse({
+    description: `SIN_PERMISO: «${MENSAJES_ACCESO.empresaSuspendida}» (RN-ORG-03); el enlace sigue vigente.`,
+  })
+  @ApiUnprocessableEntityResponse({ description: `VALIDACION: «${MENSAJES_ACCESO.passwordDebil}»` })
+  async activar(
+    @Body() dto: ActivarInvitacionDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<LoginRespuesta> {
+    return this.responder(res, await this.acceso.activarInvitacion(dto, contextoDe(req)));
   }
 }
 

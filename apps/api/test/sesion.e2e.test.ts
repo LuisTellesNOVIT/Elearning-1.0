@@ -159,6 +159,7 @@ describe('Sesión del token de acceso (#59)', () => {
       ['/v1/auth/logout', 'post'],
       ['/v1/auth/recuperar', 'post'],
       ['/v1/auth/restablecer', 'post'],
+      ['/v1/auth/activar', 'post'],
       ['/v1/me', 'get'],
       ['/v1/me/password', 'post'],
     ] as const) {
@@ -171,5 +172,18 @@ describe('Sesión del token de acceso (#59)', () => {
       'Tu empresa no tiene acceso activo. Contacta a tu administrador.',
     );
     expect(respuestas['423']).toBeDefined();
+    // #306: aceptar la invitación documenta el 410 de RN-USR-05 y el 422 de RN-SEG-02.
+    const activar = doc.paths['/v1/auth/activar']?.post?.responses ?? {};
+    expect(JSON.stringify(activar['410'])).toContain(
+      'Este enlace venció. Pide a tu administrador que te lo reenvíe.',
+    );
+    expect(activar['422']).toBeDefined();
+    expect(doc.paths['/v1/auth/activar']?.post?.security).toBeUndefined();
+  });
+
+  it('RN-SEG-13 (#306): POST /auth/activar es público y valida sus campos (422)', async () => {
+    const r = await request(servidor).post('/v1/auth/activar').send({ token: 'x' }).expect(422);
+    expect(c(r).error.codigo).toBe('VALIDACION');
+    expect(c(r).error.fields[0]?.campo).toBe('password');
   });
 });

@@ -1,3 +1,4 @@
+import { createHash, randomBytes } from 'node:crypto';
 import { mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -35,6 +36,9 @@ interface Estado {
   csv?: Response;
   estados: number[];
   usuariosAntes?: number;
+  /** CP-USR-08: token del enlace de invitación y DNI del invitado. */
+  token?: string;
+  dni?: string;
   sedesAntes?: number;
   puestosAntes?: number;
 }
@@ -506,6 +510,81 @@ Entonces('No se crean sedes ni puestos nuevos', async ({ mundo }) => {
   expect(await bd().puesto.count({ where: { empresa_id: a.empresa } })).toBe(
     estado(mundo).puestosAntes,
   );
+});
+
+// ── Enlace de activación vencido (CP-USR-08, #306) ─────────────────────────
+
+Dado(
+  'un usuario creado a mano con correo, en estado invitado, con enlace emitido hace 8 días',
+  async ({ mundo }) => {
+    const a = await andina(mundo);
+    const correo = correoUnico('rosa.mamani');
+    const dni = dniAleatorio();
+    const id = await crearUsuario(a.empresa, {
+      nombres: 'Rosa',
+      paterno: 'Mamani',
+      sede: a.sedes.lima,
+      puesto: a.puestos.soldador,
+      email: correo,
+      estado: 'invitado',
+      nroDocumento: dni,
+    });
+    // RN-SEG-13: el enlace lleva el token; solo se guarda su SHA-256. Vence a los 7 días.
+    const token = randomBytes(32).toString('base64url');
+    const emitido = new Date(Date.now() - 8 * 86_400_000);
+    await bd().tokenAcceso.create({
+      data: {
+        usuario_id: id,
+        empresa_id: a.empresa,
+        tipo: 'invitacion',
+        token_hash: createHash('sha256').update(token).digest('hex'),
+        creado_en: emitido,
+        expira_en: new Date(emitido.getTime() + 7 * 86_400_000),
+      },
+    });
+    Object.assign(estado(mundo), { usuario: id, correo, token, dni });
+  },
+);
+
+Cuando('Abre el enlace e intenta definir su contraseña', async ({ page, mundo }) => {
+  const e = estado(mundo);
+  await page.goto(`/activar/${exigir(e.token, 'el token')}`);
+  await expect(page.getByRole('heading', { name: 'Activa tu cuenta', level: 1 })).toBeVisible();
+  await page.getByLabel(/^Contraseña/).fill(CLAVE_E2E);
+  await page.getByLabel(/^Repite la contraseña/).fill(CLAVE_E2E);
+  const [respuesta] = await Promise.all([
+    page.waitForResponse((r) => r.url().endsWith('/v1/auth/activar')),
+    page.getByRole('button', { name: 'Activar mi cuenta' }).click(),
+  ]);
+  e.respuestas.push(respuesta);
+});
+
+Entonces('Responde 410 ENLACE_VENCIDO', async ({ page, mundo }) => {
+  const r = exigir(estado(mundo).respuestas[0], 'la respuesta');
+  expect(r.status()).toBe(410);
+  const cuerpo = (await r.json()) as { error: { codigo: string; mensaje: string } };
+  expect(cuerpo.error).toEqual({
+    codigo: 'ENLACE_VENCIDO',
+    mensaje: 'Este enlace venció. Pide a tu administrador que te lo reenvíe.',
+  });
+  await expect(
+    page.getByText('Este enlace venció. Pide a tu administrador que te lo reenvíe.'),
+  ).toBeVisible();
+});
+
+Entonces('El usuario sigue invitado y no puede ingresar', async ({ request, mundo }) => {
+  const e = estado(mundo);
+  const u = await bd().usuario.findUniqueOrThrow({
+    where: { id: exigir(e.usuario, 'el usuario') },
+  });
+  expect(u.estado).toBe('invitado');
+  expect(u.password_hash).toBeNull();
+  for (const identificador of [exigir(e.dni, 'el DNI'), exigir(e.correo, 'el correo')]) {
+    const r = await request.post(`${URL_API}/v1/auth/login`, {
+      data: { identificador, clave: CLAVE_E2E },
+    });
+    expect(r.status()).toBe(401);
+  }
 });
 
 // ── Reenvío de invitación (CP-USR-09) ──────────────────────────────────────

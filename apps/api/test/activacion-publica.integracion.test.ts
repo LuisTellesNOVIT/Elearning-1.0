@@ -595,6 +595,57 @@ describe('HU-T14 · Activación completa (RN-ACT-04 a RN-ACT-08)', () => {
   }, 60_000);
 });
 
+describe('CP-EMI-14 · Vale el primer camino: QR o invitación (decisión #37, #306)', () => {
+  async function conInvitacion(e: Escenario) {
+    const t = await trabajador(e, { estado: 'invitado' });
+    const token = tokenAleatorio();
+    const inv = await bd.tokenAcceso.create({
+      data: {
+        usuario_id: t.id,
+        empresa_id: e.empresaId,
+        tipo: 'invitacion',
+        token_hash: sha256(token),
+        expira_en: dias(7),
+      },
+    });
+    return { ...t, token, invitacion: inv.id };
+  }
+
+  it('CP-EMI-14: quien se activa por el QR y luego abre su invitación recibe 410 ENLACE_VENCIDO', async () => {
+    const e = await escenario();
+    const t = await conInvitacion(e);
+    await activar(new Celular(), e, t.dni, correoUnico());
+    const r = await request(servidor)
+      .post('/v1/auth/activar')
+      .send({ token: t.token, password: 'Planta2026' });
+    expect(r.status).toBe(410);
+    expect(c(r).error).toMatchObject({
+      codigo: 'ENLACE_VENCIDO',
+      mensaje: 'Este enlace venció. Pide a tu administrador que te lo reenvíe.',
+    });
+    const u = await bd.usuario.findUniqueOrThrow({ where: { id: t.id } });
+    expect(u.password_hash).toBeNull();
+    expect(u.pin_hash).not.toBeNull();
+  }, 60_000);
+
+  it('CP-EMI-14: quien se activa por la invitación ya no puede activarse por el QR', async () => {
+    const e = await escenario();
+    const t = await conInvitacion(e);
+    const r = await request(servidor)
+      .post('/v1/auth/activar')
+      .send({ token: t.token, password: 'Planta2026' });
+    expect(r.status).toBe(200);
+    const b = await new Celular().post(`${base}/${e.codigo}/buscar`, {
+      tipo_documento: 'dni',
+      nro_documento: t.dni,
+    });
+    expect(c(b)).toEqual({ resultado: 'ya_activo' });
+    const u = await bd.usuario.findUniqueOrThrow({ where: { id: t.id } });
+    expect(u.estado).toBe('activo');
+    expect(u.pin_hash).toBeNull();
+  }, 60_000);
+});
+
 describe('Seguridad de los pasos (08 · activacion.paso)', () => {
   it('sin la cookie del paso 3 los pasos de correo, código y PIN responden 409 TRANSICION_INVALIDA', async () => {
     const e = await escenario();
