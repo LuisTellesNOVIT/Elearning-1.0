@@ -109,6 +109,11 @@ export interface SolicitudEnvio {
    */
   documento_whatsapp?: boolean;
   /**
+   * Canales que permite quien envía (HU-A11 #82: los de la encuesta, RN-ENC-12). Sin él, los dos.
+   * Si no incluye WhatsApp no se considera; si no incluye correo, sin WhatsApp no sale nada.
+   */
+  canales?: readonly ('correo' | 'whatsapp')[];
+  /**
    * HU-A08 (#81, P-112 #211): automatización que pide el envío y la matrícula o el certificado que la
    * disparó. Quedan en envio_mensaje.automatizacion_id y referencia_id, y fijan la clave de
    * idempotencia («automatizacion:<id>:<referencia>») si no se indica otra: una automatización
@@ -122,7 +127,12 @@ export interface SolicitudEnvio {
  * correo o el flujo de ese mensaje están desactivados (RN-INT-04).
  */
 export type MotivoSinCorreo =
-  'empresa_suspendida' | 'sin_correo' | 'correo_invalido' | 'correo_desactivado';
+  | 'empresa_suspendida'
+  | 'sin_correo'
+  | 'correo_invalido'
+  | 'correo_desactivado'
+  /** HU-A11 (#82): quien envía no permite el correo (SolicitudEnvio.canales). */
+  | 'canal_no_permitido';
 
 export interface ResultadoEnvio {
   /** envio_mensaje.id del correo o del WhatsApp, o `null` si solo queda la app. */
@@ -322,6 +332,8 @@ export class Notificaciones implements OnModuleInit {
         solicitud.origen === 'solicitud' ||
         (correo.activa &&
           (correo.flujos.get(claveFlujoMensaje('correo', solicitud.plantilla)) ?? true));
+      const conCorreo = solicitud.canales?.includes('correo') ?? true;
+      const conWhatsapp = solicitud.canales?.includes('whatsapp') ?? true;
 
       if (solicitud.usuario_id !== undefined) {
         const usuario = await tx.usuario.findFirst({
@@ -347,12 +359,15 @@ export class Notificaciones implements OnModuleInit {
           motivo = 'correo_invalido';
         } else if (!correoPermitido) {
           motivo = 'correo_desactivado';
+        } else if (!conCorreo) {
+          motivo = 'canal_no_permitido';
         }
 
         // RN-NOT-01: WhatsApp si lo aceptó; si no, correo; si no, solo la app. WhatsApp solo para
         // los avisos: los códigos y enlaces siguen por correo en la etapa 2 (P-106 #204, punto 3)
         // y nada de la activación sale por WhatsApp (RN-ACT-06).
-        const consideraWhatsapp = solicitud.origen === 'aviso' && usuario.acepta_whatsapp;
+        const consideraWhatsapp =
+          solicitud.origen === 'aviso' && usuario.acepta_whatsapp && conWhatsapp;
         const variante = consideraWhatsapp
           ? await this.varianteWhatsapp(tx, solicitud.plantilla, solicitud.variables)
           : null;
@@ -404,6 +419,8 @@ export class Notificaciones implements OnModuleInit {
         }
       } else if (!correoPermitido) {
         motivo = 'correo_desactivado';
+      } else if (!conCorreo) {
+        motivo = 'canal_no_permitido';
       }
       if (motivo !== undefined) {
         return {

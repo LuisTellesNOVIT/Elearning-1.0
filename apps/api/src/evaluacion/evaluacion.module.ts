@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { CertificadosModule } from '../certificacion/certificados/certificados.module.js';
+import { EncuestasModule } from '../encuestas/encuestas.module.js';
 import {
   BancosController,
   ImportacionesBancoController,
@@ -19,7 +20,8 @@ import { IntentosService } from './intentos.service.js';
  * anulación y el job de cierre de intentos vencidos (HU-T06, #66).
  */
 @Module({
-  imports: [CertificadosModule],
+  // HU-A11 (#82): la encuesta «al aprobar el examen» y «al emitir el certificado».
+  imports: [CertificadosModule, EncuestasModule],
   controllers: [
     BancosController,
     PreguntasController,

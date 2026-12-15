@@ -92,6 +92,11 @@ export const CONSUMIDORES_VERCEL: readonly ConsumidorVercel[] = [
   // programado y el barrido diario de las programaciones vencidas. En la última entrega fallida la
   // exportación o la corrida quedan «fallida» (ENTREGAS_REPORTES).
   consumidor('reportes-avance', 'r120'),
+  // HU-A11 (#82): cada paso de un envío de encuesta (RN-ENC-05, RN-ENC-07, RN-ENC-12; espera hasta
+  // las 07:00, recordatorio y vencimiento, que se vuelven a encolar por tramos) y el informe PDF
+  // (RN-REP-01). Idempotente: cada paso toma la fila del envío con su estado. En la entrega
+  // ENTREGAS_ENCUESTAS (3) con error el informe queda «fallida».
+  consumidor('encuestas', 'r120'),
   // RN-RUT-02 y RN-RUT-03 (HU-A07, #80): matricula a quienes alcanza una asignación de ruta, a
   // quienes llegan a su puesto, área o sede, y los cursos nuevos de una ruta activa. Idempotente:
   // las matrículas usan skipDuplicates y una entrega repetida solo crea lo que falte.
