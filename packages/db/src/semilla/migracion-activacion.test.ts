@@ -54,11 +54,17 @@ describe('migración de la activación pública (HU-T14, #77)', () => {
 
 describe('migración del panel de activación (HU-A14, #78)', () => {
   const sql = readFileSync(
-    new URL('../../prisma/migrations/20261224000000_activacion_admin/migration.sql', import.meta.url),
+    new URL(
+      '../../prisma/migrations/20261224000000_activacion_admin/migration.sql',
+      import.meta.url,
+    ),
     'utf8',
   );
   const cadena = "'((?:[^']|'')*)'";
-  const fila = new RegExp(`\\(${cadena}, ${cadena}::"canal_envio", ${cadena}, ${cadena}, true\\)`, 'g');
+  const fila = new RegExp(
+    `\\(${cadena}, ${cadena}::"canal_envio", ${cadena}, ${cadena}, true\\)`,
+    'g',
+  );
   const texto = (s: string) => s.replace(/''/g, "'");
 
   it('RN-ACT-06 · CP-ACT-16: plantillas de la semilla, solo de correo, con el mensaje para reenviar (RN-ACT-15)', () => {
@@ -85,10 +91,13 @@ describe('migración del panel de activación (HU-A14, #78)', () => {
         cuerpo: semilla?.cuerpo,
       });
     }
-    expect(filas.find((f) => f.clave === 'activacion_seguimiento')?.cuerpo).toContain('{{mensaje}}');
+    expect(filas.find((f) => f.clave === 'activacion_seguimiento')?.cuerpo).toContain(
+      '{{mensaje}}',
+    );
     expect(
       PLANTILLAS_ETAPA_3.filter(
-        (p) => p.canal !== 'correo' && ['activacion_enlace', 'solicitud_aprobada'].includes(p.clave),
+        (p) =>
+          p.canal !== 'correo' && ['activacion_enlace', 'solicitud_aprobada'].includes(p.clave),
       ),
     ).toEqual([]);
   });

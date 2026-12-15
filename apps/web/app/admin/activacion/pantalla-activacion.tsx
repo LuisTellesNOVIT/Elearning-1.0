@@ -1,0 +1,1054 @@
+'use client';
+/**
+ * Portal de administración › Activación (HU-A14, #78; DF §5.14; prototipo «Activación»). Pestañas
+ * Resumen, Trabajadores, Solicitudes de acceso, Modo charla y Kit de arranque. El supervisor ve solo
+ * su sede (RN-SEG-08) y aprueba si el admin lo habilitó (decisión #58). Los avisos de la activación
+ * salen solo por correo: el recordatorio y el mensaje del kit los reenvía la propia empresa desde su
+ * WhatsApp (RN-ACT-06, RN-ACT-16).
+ */
+import { Alerta, Boton, Etiqueta, Pestanas } from '@novit/ui';
+import { type SubmitEvent, useCallback, useEffect, useState } from 'react';
+import { type Perfil, PortalConSesion } from '../../../components/portal-con-sesion';
+import {
+  agregarAsistente,
+  aprobarSolicitud,
+  type Charla,
+  cerrarCharla,
+  crearCharla,
+  desbloquear,
+  descargar,
+  ErrorApi,
+  type EstadoTrabajador,
+  type Kit,
+  type ListaSolicitudes,
+  type ListaTrabajadores,
+  listarCharlas,
+  listarSolicitudes,
+  listarTrabajadores,
+  obtenerKit,
+  obtenerResumen,
+  quitarAsistente,
+  rechazarSolicitud,
+  reenviarEnlace,
+  type Resumen,
+  rutaKit,
+  rutaReporte,
+  subirListaFirmada,
+  type TrabajadorActivacion,
+} from './api';
+import estilos from './activacion.module.css';
+
+export function PantallaActivacion() {
+  return (
+    <PortalConSesion portal="admin" titulo="Activación">
+      {(perfil) => <ContenidoActivacion perfil={perfil} />}
+    </PortalConSesion>
+  );
+}
+
+interface Aviso {
+  tono: 'exito' | 'error';
+  texto: string;
+}
+
+const mensajeDe = (e: unknown, defecto: string) => (e instanceof ErrorApi ? e.message : defecto);
+
+async function copiar(texto: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(texto);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function parametro(nombre: string): string | null {
+  if (typeof window === 'undefined') return null;
+  return new URLSearchParams(window.location.search).get(nombre);
+}
+
+function ContenidoActivacion({ perfil }: { perfil: Perfil }) {
+  const empresa = parametro('empresa');
+  const [resumen, setResumen] = useState<Resumen | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<Aviso | null>(null);
+  const [version, setVersion] = useState(0);
+  const recargar = useCallback(() => {
+    setVersion((v) => v + 1);
+  }, []);
+
+  useEffect(() => {
+    let vigente = true;
+    obtenerResumen(empresa).then(
+      (r) => {
+        if (vigente) {
+          setResumen(r);
+          setError(null);
+        }
+      },
+      (e: unknown) => {
+        if (vigente) setError(mensajeDe(e, 'No pudimos cargar la activación.'));
+      },
+    );
+    return () => {
+      vigente = false;
+    };
+  }, [empresa, version]);
+
+  const puede = (p: string) => perfil.permisos.includes(p);
+  const avisar = (a: Aviso | null) => {
+    setAviso(a);
+  };
+
+  if (error) return <Alerta tono="error">{error}</Alerta>;
+  if (resumen === null) {
+    return (
+      <p role="status" aria-busy="true" className={estilos.vacio}>
+        Cargando la activación…
+      </p>
+    );
+  }
+
+  const pestanas = [
+    {
+      id: 'resumen',
+      etiqueta: 'Resumen',
+      contenido: <PestanaResumen resumen={resumen} empresa={empresa} avisar={avisar} />,
+    },
+    {
+      id: 'trabajadores',
+      etiqueta: `Trabajadores (${resumen.total})`,
+      contenido: (
+        <PestanaTrabajadores
+          empresa={empresa}
+          puedeDesbloquear={puede('activacion.desbloquear')}
+          puedeReenviar={puede('activacion.reenviar_enlace')}
+          avisar={avisar}
+          version={version}
+          alCambiar={recargar}
+        />
+      ),
+    },
+    {
+      id: 'solicitudes',
+      etiqueta: `Solicitudes de acceso (${resumen.solicitudes_pendientes})`,
+      contenido: <PestanaSolicitudes empresa={empresa} avisar={avisar} alCambiar={recargar} />,
+    },
+    ...(puede('charla.gestionar')
+      ? [
+          {
+            id: 'charla',
+            etiqueta: 'Modo charla',
+            contenido: <PestanaCharla resumen={resumen} avisar={avisar} alCambiar={recargar} />,
+          },
+        ]
+      : []),
+    ...(puede('activacion.kit')
+      ? [
+          {
+            id: 'kit',
+            etiqueta: 'Kit de arranque',
+            contenido: <PestanaKit empresa={empresa} avisar={avisar} />,
+          },
+        ]
+      : []),
+  ];
+  const inicial = parametro('pestana');
+
+  return (
+    <div className={estilos.pantalla}>
+      <div aria-live="polite">
+        {aviso ? <Alerta tono={aviso.tono}>{aviso.texto}</Alerta> : null}
+      </div>
+      <Pestanas
+        etiqueta="Activación"
+        pestanas={pestanas}
+        seleccionInicial={
+          pestanas.some((p) => p.id === inicial) ? (inicial ?? undefined) : undefined
+        }
+        onCambio={() => {
+          setAviso(null);
+        }}
+      />
+    </div>
+  );
+}
+
+// ── Resumen ─────────────────────────────────────────────────────────────────
+
+function PestanaResumen({
+  resumen: r,
+  empresa,
+  avisar,
+}: {
+  resumen: Resumen;
+  empresa: string | null;
+  avisar: (a: Aviso | null) => void;
+}) {
+  const otorgado = r.sello.estado === 'otorgado';
+  const embudo = [
+    { etiqueta: 'Pre-matriculados (Emifast)', valor: r.embudo.planilla },
+    { etiqueta: 'Activados o en charla', valor: r.embudo.activados },
+    { etiqueta: `${r.curso_base ?? 'Curso base'} aprobada`, valor: r.embudo.curso_base_aprobado },
+    { etiqueta: 'Certificados emitidos', valor: r.embudo.certificados },
+  ];
+  const maximo = Math.max(1, r.embudo.planilla);
+
+  async function reporte(formato: 'pdf' | 'xlsx') {
+    const fallo = await descargar(
+      rutaReporte(empresa, formato),
+      `reporte-cumplimiento-sst.${formato}`,
+    );
+    avisar(fallo === null ? null : { tono: 'error', texto: fallo });
+  }
+
+  return (
+    <div className={estilos.columna}>
+      {r.solicitudes_pendientes > 0 ? (
+        <a className={estilos.banner} href="?pestana=solicitudes">
+          {r.solicitudes_pendientes === 1
+            ? '1 solicitud de acceso por revisar'
+            : `${r.solicitudes_pendientes} solicitudes de acceso por revisar`}
+        </a>
+      ) : null}
+      <section className={estilos.tarjeta} aria-labelledby="activados-titulo">
+        <div className={estilos.cabeceraTarjeta}>
+          <div>
+            <h2 id="activados-titulo" className={estilos.titulo}>
+              Trabajadores activados
+            </h2>
+            <p className={estilos.cifra}>
+              {r.activados} de {r.total}
+              <span className={estilos.porcentaje}> · {r.porcentaje} %</span>
+            </p>
+            {r.solo_sedes ? <p className={estilos.secundario}>Solo tu sede.</p> : null}
+          </div>
+          <div className={estilos.botones}>
+            <Boton variante="secundario" onClick={() => void reporte('pdf')}>
+              Reporte SUNAFIL
+            </Boton>
+            <Boton variante="secundario" onClick={() => void reporte('xlsx')}>
+              Excel
+            </Boton>
+          </div>
+        </div>
+        <div
+          className={estilos.barra}
+          role="progressbar"
+          aria-label="Trabajadores activados"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={r.porcentaje}
+        >
+          <span className={estilos.relleno} style={{ width: `${Math.min(100, r.porcentaje)}%` }} />
+          <span className={estilos.marca} aria-hidden="true">
+            Sello 80 %
+          </span>
+        </div>
+        <div className={otorgado ? estilos.selloOtorgado : estilos.sello}>
+          <strong>{r.sello.texto}</strong>
+          <p>
+            {otorgado
+              ? 'Descarga el reporte de cumplimiento con el registro de capacitaciones de la Ley 29783.'
+              : 'Al llegar al 80 % de tu planilla SCTR activada recibes el sello y el reporte para una inspección.'}
+          </p>
+        </div>
+      </section>
+
+      <section className={estilos.tarjeta} aria-labelledby="embudo-titulo">
+        <h2 id="embudo-titulo" className={estilos.titulo}>
+          Del SCTR al certificado
+        </h2>
+        <ul className={estilos.embudo}>
+          {embudo.map((p) => (
+            <li key={p.etiqueta}>
+              <span>{p.etiqueta}</span>
+              <span className={estilos.barraEmbudo}>
+                <span style={{ width: `${(p.valor / maximo) * 100}%` }} />
+              </span>
+              <strong>{p.valor}</strong>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {r.pendientes > 0 ? (
+        <section className={estilos.tarjetaAviso} aria-labelledby="faltan-titulo">
+          <h2 id="faltan-titulo" className={estilos.titulo}>
+            Faltan {r.pendientes} por activar
+          </h2>
+          <p className={estilos.mensaje}>{r.recordatorio}</p>
+          <div className={estilos.botones}>
+            <Boton
+              onClick={() =>
+                void copiar(r.recordatorio).then((ok) => {
+                  avisar(
+                    ok
+                      ? {
+                          tono: 'exito',
+                          texto: 'Recordatorio copiado. Pégalo en el grupo de WhatsApp de tu obra.',
+                        }
+                      : {
+                          tono: 'error',
+                          texto: 'No pudimos copiar el texto. Selecciónalo y cópialo.',
+                        },
+                  );
+                })
+              }
+            >
+              Copiar recordatorio para WhatsApp
+            </Boton>
+            <a className={estilos.enlace} href="?pestana=trabajadores">
+              Ver la lista de pendientes
+            </a>
+          </div>
+        </section>
+      ) : null}
+
+      <section className={estilos.tarjeta} aria-labelledby="canales-titulo">
+        <h2 id="canales-titulo" className={estilos.titulo}>
+          ¿Por dónde se activaron?
+        </h2>
+        <ul className={estilos.canales}>
+          {r.canales.map((c) => (
+            <li key={c.canal}>
+              <span>{c.etiqueta}</span>
+              <strong>{c.cantidad}</strong>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  );
+}
+
+// ── Trabajadores ────────────────────────────────────────────────────────────
+
+const FILTROS: { id: 'todos' | EstadoTrabajador; etiqueta: string }[] = [
+  { id: 'todos', etiqueta: 'Todos' },
+  { id: 'sin_activar', etiqueta: 'Sin activar' },
+  { id: 'en_curso', etiqueta: 'En curso' },
+  { id: 'aprobado', etiqueta: 'Aprobados' },
+  { id: 'charla', etiqueta: 'Charla' },
+];
+
+const TONO: Record<EstadoTrabajador, 'neutro' | 'exito' | 'advertencia' | 'error' | 'info'> = {
+  sin_activar: 'neutro',
+  bloqueado: 'error',
+  charla: 'info',
+  en_curso: 'advertencia',
+  aprobado: 'exito',
+};
+
+const CANAL: Record<string, string> = {
+  qr_constancia: 'QR de la constancia',
+  enlace_empresa: 'Enlace',
+  afiche: 'Afiche',
+  directo: 'Enlace directo',
+  solicitud: 'Solicitud',
+  charla: 'Charla',
+  cuenta_previa: 'Ya tenía cuenta',
+};
+
+function PestanaTrabajadores({
+  empresa,
+  puedeDesbloquear,
+  puedeReenviar,
+  avisar,
+  version,
+  alCambiar,
+}: {
+  empresa: string | null;
+  puedeDesbloquear: boolean;
+  puedeReenviar: boolean;
+  avisar: (a: Aviso | null) => void;
+  version: number;
+  alCambiar: () => void;
+}) {
+  const [q, setQ] = useState('');
+  const [estado, setEstado] = useState<'todos' | EstadoTrabajador>('todos');
+  const [lista, setLista] = useState<ListaTrabajadores | null>(null);
+  const [ocupado, setOcupado] = useState<string | null>(null);
+
+  useEffect(() => {
+    let vigente = true;
+    const t = window.setTimeout(
+      () => {
+        listarTrabajadores(empresa, { q, estado }).then(
+          (r) => {
+            if (vigente) setLista(r);
+          },
+          (e: unknown) => {
+            if (vigente)
+              avisar({ tono: 'error', texto: mensajeDe(e, 'No pudimos cargar la planilla.') });
+          },
+        );
+      },
+      q ? 300 : 0,
+    );
+    return () => {
+      vigente = false;
+      window.clearTimeout(t);
+    };
+  }, [empresa, q, estado, version, avisar]);
+
+  async function accion(t: TrabajadorActivacion, tipo: 'desbloquear' | 'reenviar') {
+    setOcupado(`${tipo}:${t.usuario_id}`);
+    try {
+      if (tipo === 'desbloquear') {
+        await desbloquear(t.usuario_id);
+        avisar({ tono: 'exito', texto: `${t.nombre} ya puede volver a intentarlo.` });
+        alCambiar();
+      } else {
+        const r = await reenviarEnlace(t.usuario_id);
+        const copiado = await copiar(r.enlace);
+        avisar({
+          tono: 'exito',
+          texto: r.enviado_a
+            ? `Enviamos el enlace a ${r.enviado_a}.${copiado ? ' También lo copiamos para que lo compartas.' : ''}`
+            : copiado
+              ? 'Enlace copiado. Compártelo con el trabajador.'
+              : `Comparte este enlace con el trabajador: ${r.enlace}`,
+        });
+      }
+    } catch (e) {
+      avisar({ tono: 'error', texto: mensajeDe(e, 'No pudimos completar la acción.') });
+    } finally {
+      setOcupado(null);
+    }
+  }
+
+  const conteo = (id: 'todos' | EstadoTrabajador) =>
+    id === 'sin_activar' && lista
+      ? ` (${lista.conteos.sin_activar + lista.conteos.bloqueado})`
+      : '';
+
+  return (
+    <section className={estilos.tarjeta} aria-label="Trabajadores de la planilla">
+      <div className={estilos.filtros}>
+        <label className={estilos.oculto} htmlFor="buscar-trabajador">
+          Buscar por nombre o DNI
+        </label>
+        <input
+          id="buscar-trabajador"
+          type="search"
+          className={`fs-campo__control ${estilos.buscar}`}
+          placeholder="Buscar por nombre o DNI"
+          maxLength={100}
+          value={q}
+          onChange={(e) => {
+            setQ(e.target.value);
+          }}
+        />
+        <div className={estilos.chips} role="group" aria-label="Estado">
+          {FILTROS.map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              className={estilos.chip}
+              aria-pressed={estado === f.id}
+              onClick={() => {
+                setEstado(f.id);
+              }}
+            >
+              {f.etiqueta}
+              {conteo(f.id)}
+            </button>
+          ))}
+        </div>
+      </div>
+      {lista === null ? (
+        <p role="status" aria-busy="true" className={estilos.vacio}>
+          Cargando la planilla…
+        </p>
+      ) : lista.datos.length === 0 ? (
+        <p className={estilos.vacio}>No hay trabajadores con ese filtro.</p>
+      ) : (
+        <div className={estilos.tablaContenedor}>
+          <table className={estilos.tabla}>
+            <caption className={estilos.oculto}>Trabajadores ({lista.total})</caption>
+            <thead>
+              <tr>
+                <th scope="col">Trabajador</th>
+                <th scope="col">DNI</th>
+                <th scope="col">Cargo</th>
+                <th scope="col">Estado</th>
+                <th scope="col">Activó por</th>
+                <th scope="col">
+                  <span className={estilos.oculto}>Acciones</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {lista.datos.map((t) => (
+                <tr key={t.usuario_id} data-documento={t.nro_documento}>
+                  <td data-etiqueta="Trabajador">
+                    <strong>{t.nombre}</strong>
+                    {t.sede ? <span className={estilos.secundario}>{t.sede}</span> : null}
+                  </td>
+                  <td data-etiqueta="DNI">{t.nro_documento}</td>
+                  <td data-etiqueta="Cargo">{t.cargo ?? '—'}</td>
+                  <td data-etiqueta="Estado">
+                    <Etiqueta tono={TONO[t.estado]}>{t.estado_etiqueta}</Etiqueta>
+                  </td>
+                  <td data-etiqueta="Activó por">{t.canal ? (CANAL[t.canal] ?? t.canal) : '—'}</td>
+                  <td className={estilos.acciones}>
+                    {t.estado === 'bloqueado' && puedeDesbloquear ? (
+                      <Boton
+                        variante="secundario"
+                        className={estilos.accion}
+                        cargando={ocupado === `desbloquear:${t.usuario_id}`}
+                        disabled={ocupado !== null}
+                        aria-label={`Desbloquear a ${t.nombre}`}
+                        onClick={() => void accion(t, 'desbloquear')}
+                      >
+                        Desbloquear
+                      </Boton>
+                    ) : null}
+                    {(t.estado === 'sin_activar' || t.estado === 'bloqueado') && puedeReenviar ? (
+                      <Boton
+                        variante="secundario"
+                        className={estilos.accion}
+                        cargando={ocupado === `reenviar:${t.usuario_id}`}
+                        disabled={ocupado !== null}
+                        aria-label={`Reenviar enlace a ${t.nombre}`}
+                        onClick={() => void accion(t, 'reenviar')}
+                      >
+                        Reenviar enlace
+                      </Boton>
+                    ) : null}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
+
+// ── Solicitudes ─────────────────────────────────────────────────────────────
+
+function PestanaSolicitudes({
+  empresa,
+  avisar,
+  alCambiar,
+}: {
+  empresa: string | null;
+  avisar: (a: Aviso | null) => void;
+  alCambiar: () => void;
+}) {
+  const [lista, setLista] = useState<ListaSolicitudes | null>(null);
+  const [ocupado, setOcupado] = useState<string | null>(null);
+  const [version, setVersion] = useState(0);
+
+  useEffect(() => {
+    let vigente = true;
+    listarSolicitudes(empresa).then(
+      (r) => {
+        if (vigente) setLista(r);
+      },
+      (e: unknown) => {
+        if (vigente)
+          avisar({ tono: 'error', texto: mensajeDe(e, 'No pudimos cargar las solicitudes.') });
+      },
+    );
+    return () => {
+      vigente = false;
+    };
+  }, [empresa, version, avisar]);
+
+  async function resolver(id: string, nombre: string, aprobar: boolean) {
+    let motivo = '';
+    if (!aprobar) {
+      const r = window.prompt(`Motivo del rechazo de ${nombre} (opcional):`, '');
+      if (r === null) return;
+      motivo = r;
+    }
+    setOcupado(id);
+    try {
+      if (aprobar) await aprobarSolicitud(id);
+      else await rechazarSolicitud(id, motivo);
+      avisar({
+        tono: 'exito',
+        texto: aprobar
+          ? `Aprobaste a ${nombre}. Le enviamos por correo su enlace para crear su PIN.`
+          : `Rechazaste la solicitud de ${nombre}. Le avisamos por correo.`,
+      });
+      setVersion((v) => v + 1);
+      alCambiar();
+    } catch (e) {
+      avisar({ tono: 'error', texto: mensajeDe(e, 'No pudimos resolver la solicitud.') });
+    } finally {
+      setOcupado(null);
+    }
+  }
+
+  return (
+    <div className={estilos.columna}>
+      <p className={estilos.info}>
+        Personas que no están en tu planilla SCTR y pidieron acceso desde el QR. Si apruebas,
+        FeSeguros te ayuda a incluirlas en tu póliza.
+      </p>
+      {lista === null ? (
+        <p role="status" aria-busy="true" className={estilos.vacio}>
+          Cargando solicitudes…
+        </p>
+      ) : lista.datos.length === 0 ? (
+        <p className={estilos.vacio}>No hay solicitudes de acceso.</p>
+      ) : (
+        <ul className={estilos.solicitudes}>
+          {lista.datos.map((s) => (
+            <li key={s.id} className={estilos.tarjeta} data-solicitud={s.nro_documento}>
+              <div>
+                <strong>{s.nombre}</strong>
+                <span className={estilos.secundario}>
+                  {s.tipo_documento.toUpperCase()} {s.nro_documento} · {s.cargo} · {s.sede}
+                </span>
+                <span className={estilos.secundario}>{s.correo}</span>
+              </div>
+              {s.estado === 'pendiente' ? (
+                lista.puede_resolver ? (
+                  <div className={estilos.botones}>
+                    <Boton
+                      variante="secundario"
+                      disabled={ocupado !== null}
+                      onClick={() => void resolver(s.id, s.nombre, false)}
+                    >
+                      Rechazar
+                    </Boton>
+                    <Boton
+                      cargando={ocupado === s.id}
+                      disabled={ocupado !== null}
+                      onClick={() => void resolver(s.id, s.nombre, true)}
+                    >
+                      Aprobar
+                    </Boton>
+                  </div>
+                ) : (
+                  <Etiqueta tono="advertencia">Pendiente</Etiqueta>
+                )
+              ) : (
+                <Etiqueta tono={s.estado === 'aprobada' ? 'exito' : 'neutro'}>
+                  {s.estado === 'aprobada'
+                    ? s.inclusion_sctr === 'incluido'
+                      ? 'Aprobada · incluida en el SCTR'
+                      : 'Aprobada · inclusión SCTR pendiente'
+                    : s.estado === 'rechazada'
+                      ? 'Rechazada'
+                      : 'Vencida'}
+                </Etiqueta>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+// ── Modo charla ─────────────────────────────────────────────────────────────
+
+function PestanaCharla({
+  resumen,
+  avisar,
+  alCambiar,
+}: {
+  resumen: Resumen;
+  avisar: (a: Aviso | null) => void;
+  alCambiar: () => void;
+}) {
+  const [charla, setCharla] = useState<Charla | null>(null);
+  const [dni, setDni] = useState('');
+  const [tema, setTema] = useState(resumen.curso_base ?? '');
+  const [capacitador, setCapacitador] = useState('');
+  const [duracion, setDuracion] = useState('45');
+  const [tipo, setTipo] = useState<Charla['tipo']>('induccion');
+  const [ocupado, setOcupado] = useState(false);
+  const [errorDni, setErrorDni] = useState<string | null>(null);
+
+  useEffect(() => {
+    let vigente = true;
+    listarCharlas().then(
+      (r) => {
+        if (vigente && r[0]) setCharla(r[0]);
+      },
+      () => undefined,
+    );
+    return () => {
+      vigente = false;
+    };
+  }, []);
+
+  async function iniciar(e: SubmitEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (resumen.curso_base_id === null) {
+      avisar({ tono: 'error', texto: 'Tu aseguradora aún no tiene curso base para la charla.' });
+      return;
+    }
+    setOcupado(true);
+    try {
+      setCharla(
+        await crearCharla({
+          curso_id: resumen.curso_base_id,
+          fecha: new Date().toISOString(),
+          duracion_min: Number(duracion),
+          tipo,
+          tema,
+          capacitador,
+        }),
+      );
+      avisar(null);
+    } catch (err) {
+      avisar({ tono: 'error', texto: mensajeDe(err, 'No pudimos crear la charla.') });
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  async function agregar(e: SubmitEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!charla || dni.trim() === '') return;
+    setOcupado(true);
+    try {
+      setCharla(await agregarAsistente(charla.id, dni));
+      setDni('');
+      setErrorDni(null);
+    } catch (err) {
+      setErrorDni(
+        err instanceof ErrorApi
+          ? (err.campo('nro_documento') ?? err.message)
+          : 'No pudimos agregar al asistente.',
+      );
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  async function cerrar() {
+    if (!charla) return;
+    setOcupado(true);
+    try {
+      const r = await cerrarCharla(charla.id);
+      avisar({
+        tono: 'exito',
+        texto: r.sello_otorgado_ahora
+          ? `Asistencia guardada. ¡Llegaste al ${String(r.porcentaje)} % y obtuviste el sello «Capacitación SST al día»!`
+          : `Asistencia guardada: ${String(r.charla.asistentes.length)} asistentes.${
+              r.porcentaje === null ? '' : ` Activación: ${String(r.porcentaje)} %.`
+            }`,
+      });
+      setCharla(r.charla);
+      alCambiar();
+    } catch (err) {
+      avisar({ tono: 'error', texto: mensajeDe(err, 'No pudimos cerrar la charla.') });
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  async function lista(archivo: File | undefined) {
+    if (!charla || !archivo) return;
+    setOcupado(true);
+    try {
+      setCharla(await subirListaFirmada(charla.id, archivo));
+      avisar({ tono: 'exito', texto: 'Lista firmada adjunta.' });
+    } catch (err) {
+      avisar({ tono: 'error', texto: mensajeDe(err, 'No pudimos adjuntar la lista.') });
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  return (
+    <div className={estilos.columna}>
+      <p className={estilos.info}>
+        Para trabajadores sin celular o en obras sin señal: proyecta el curso y registra la
+        asistencia por DNI. Cuenta para la activación; el certificado sale al aprobar la evaluación.
+      </p>
+      {charla === null || charla.estado !== 'abierta' ? (
+        <form
+          className={`${estilos.tarjeta} ${estilos.formulario}`}
+          onSubmit={(e) => void iniciar(e)}
+        >
+          {charla?.estado === 'cerrada' ? (
+            <div className={estilos.botones}>
+              <span className={estilos.secundario}>
+                Última charla: {charla.tema} · {charla.asistentes.length} asistentes
+                {charla.lista_firmada ? ' · lista firmada adjunta' : ''}
+              </span>
+              <label className={estilos.enlace}>
+                Adjuntar lista firmada
+                <input
+                  type="file"
+                  className={estilos.oculto}
+                  accept="application/pdf,image/jpeg,image/png"
+                  onChange={(e) => void lista(e.target.files?.[0])}
+                />
+              </label>
+              <button
+                type="button"
+                className={estilos.enlaceBoton}
+                onClick={() =>
+                  void descargar(`/charlas/${charla.id}/lista-asistencia`, 'lista-asistencia.pdf')
+                }
+              >
+                Imprimir lista de asistencia
+              </button>
+            </div>
+          ) : null}
+          <label className={estilos.campo}>
+            <span>Curso de la charla</span>
+            <input
+              className="fs-campo__control"
+              value={resumen.curso_base ?? 'Sin curso base'}
+              readOnly
+            />
+          </label>
+          <label className={estilos.campo}>
+            <span>Tipo</span>
+            <select
+              className="fs-campo__control"
+              value={tipo}
+              onChange={(e) => {
+                setTipo(e.target.value as Charla['tipo']);
+              }}
+            >
+              <option value="induccion">Inducción</option>
+              <option value="capacitacion">Capacitación</option>
+              <option value="entrenamiento">Entrenamiento</option>
+              <option value="simulacro">Simulacro</option>
+            </select>
+          </label>
+          <label className={estilos.campo}>
+            <span>Tema</span>
+            <input
+              className="fs-campo__control"
+              required
+              maxLength={200}
+              value={tema}
+              onChange={(e) => {
+                setTema(e.target.value);
+              }}
+            />
+          </label>
+          <label className={estilos.campo}>
+            <span>Capacitador</span>
+            <input
+              className="fs-campo__control"
+              required
+              maxLength={120}
+              value={capacitador}
+              onChange={(e) => {
+                setCapacitador(e.target.value);
+              }}
+            />
+          </label>
+          <label className={estilos.campo}>
+            <span>Duración (minutos)</span>
+            <input
+              className="fs-campo__control"
+              type="number"
+              min={5}
+              max={240}
+              required
+              value={duracion}
+              onChange={(e) => {
+                setDuracion(e.target.value);
+              }}
+            />
+          </label>
+          <Boton type="submit" cargando={ocupado}>
+            Empezar charla
+          </Boton>
+        </form>
+      ) : (
+        <section className={estilos.tarjeta} aria-label="Charla en curso">
+          <p className={estilos.secundario}>
+            {charla.curso} · {charla.tema} · {charla.horas}
+          </p>
+          <form className={estilos.filaDni} onSubmit={(e) => void agregar(e)}>
+            <label className={estilos.campo}>
+              <span>DNI del asistente</span>
+              <input
+                className="fs-campo__control"
+                inputMode="numeric"
+                maxLength={12}
+                value={dni}
+                aria-invalid={errorDni !== null}
+                aria-describedby={errorDni ? 'error-dni' : undefined}
+                onChange={(e) => {
+                  setDni(e.target.value);
+                }}
+              />
+            </label>
+            <Boton type="submit" disabled={ocupado || dni.trim() === ''}>
+              Agregar
+            </Boton>
+          </form>
+          {errorDni ? (
+            <p id="error-dni" className={estilos.error} role="alert">
+              {errorDni}
+            </p>
+          ) : null}
+          <h3 className={estilos.subtitulo}>Asistentes ({charla.asistentes.length})</h3>
+          {charla.asistentes.length === 0 ? (
+            <p className={estilos.vacio}>Aún no hay asistentes.</p>
+          ) : (
+            <ul className={estilos.asistentes}>
+              {charla.asistentes.map((a) => (
+                <li key={a.usuario_id}>
+                  <span>
+                    {a.nombre} <span className={estilos.secundario}>DNI {a.nro_documento}</span>
+                  </span>
+                  <button
+                    type="button"
+                    className={estilos.enlaceBoton}
+                    disabled={ocupado}
+                    onClick={() =>
+                      void quitarAsistente(charla.id, a).then(
+                        () => {
+                          setCharla({
+                            ...charla,
+                            asistentes: charla.asistentes.filter(
+                              (x) => x.usuario_id !== a.usuario_id,
+                            ),
+                          });
+                        },
+                        (err: unknown) => {
+                          avisar({
+                            tono: 'error',
+                            texto: mensajeDe(err, 'No pudimos quitar al asistente.'),
+                          });
+                        },
+                      )
+                    }
+                  >
+                    Quitar
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className={estilos.botones}>
+            <button
+              type="button"
+              className={estilos.enlaceBoton}
+              onClick={() =>
+                void descargar(`/charlas/${charla.id}/lista-asistencia`, 'lista-asistencia.pdf')
+              }
+            >
+              Imprimir lista de asistencia
+            </button>
+            <Boton
+              disabled={ocupado || charla.asistentes.length === 0}
+              onClick={() => void cerrar()}
+            >
+              Cerrar charla y guardar asistencia
+            </Boton>
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
+
+// ── Kit de arranque ─────────────────────────────────────────────────────────
+
+function PestanaKit({
+  empresa,
+  avisar,
+}: {
+  empresa: string | null;
+  avisar: (a: Aviso | null) => void;
+}) {
+  const [kit, setKit] = useState<Kit | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let vigente = true;
+    obtenerKit(empresa).then(
+      (k) => {
+        if (vigente) setKit(k);
+      },
+      (e: unknown) => {
+        if (vigente) setError(mensajeDe(e, 'No pudimos cargar el kit.'));
+      },
+    );
+    return () => {
+      vigente = false;
+    };
+  }, [empresa]);
+
+  if (error) return <Alerta tono="error">{error}</Alerta>;
+  if (!kit) {
+    return (
+      <p role="status" aria-busy="true" className={estilos.vacio}>
+        Cargando el kit…
+      </p>
+    );
+  }
+
+  const bajar = async (formato: 'afiche' | 'qr') => {
+    const fallo = await descargar(
+      rutaKit(empresa, formato),
+      formato === 'afiche' ? 'afiche-a4.pdf' : 'qr-constancia.png',
+    );
+    avisar(fallo === null ? null : { tono: 'error', texto: fallo });
+  };
+
+  return (
+    <div className={estilos.kit}>
+      <section className={estilos.tarjeta} aria-labelledby="kit-mensaje">
+        <h2 id="kit-mensaje" className={estilos.titulo}>
+          Mensaje para el grupo de WhatsApp de la obra
+        </h2>
+        <p className={estilos.mensaje}>{kit.mensaje}</p>
+        <Boton
+          onClick={() =>
+            void copiar(kit.mensaje).then((ok) => {
+              avisar(
+                ok
+                  ? { tono: 'exito', texto: 'Mensaje copiado. Pégalo en el grupo de tu obra.' }
+                  : { tono: 'error', texto: 'No pudimos copiar el texto. Selecciónalo y cópialo.' },
+              );
+            })
+          }
+        >
+          Copiar mensaje
+        </Boton>
+      </section>
+      <section className={estilos.tarjeta} aria-labelledby="kit-qr">
+        <h2 id="kit-qr" className={estilos.titulo}>
+          QR de tu empresa
+        </h2>
+        {/* SVG generado por la API a partir del enlace de la empresa. */}
+        <div
+          className={estilos.qr}
+          role="img"
+          aria-label={`QR que abre ${kit.enlace}`}
+          dangerouslySetInnerHTML={{ __html: kit.qr_svg }}
+        />
+        <p className={estilos.secundario}>
+          QR único de tu empresa. También va impreso en tu constancia SCTR.
+        </p>
+        <div className={estilos.botones}>
+          <button
+            type="button"
+            className={estilos.enlaceBoton}
+            onClick={() => void bajar('afiche')}
+          >
+            Afiche A4
+          </button>
+          <button type="button" className={estilos.enlaceBoton} onClick={() => void bajar('qr')}>
+            QR para la constancia SCTR
+          </button>
+          <a className={estilos.enlace} href={kit.enlace} target="_blank" rel="noopener noreferrer">
+            Ver lo que ve el trabajador
+          </a>
+        </div>
+      </section>
+    </div>
+  );
+}

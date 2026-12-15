@@ -25,8 +25,14 @@ export interface Resumen {
     faltan: number;
     texto: string;
   };
-  embudo: { planilla: number; activados: number; curso_base_aprobado: number; certificados: number };
+  embudo: {
+    planilla: number;
+    activados: number;
+    curso_base_aprobado: number;
+    certificados: number;
+  };
   curso_base: string | null;
+  curso_base_id: string | null;
   canales: { canal: string; etiqueta: string; cantidad: number }[];
   solicitudes_pendientes: number;
   recordatorio: string;
@@ -151,7 +157,7 @@ export function listarTrabajadores(
 }
 
 export const desbloquear = (id: string) =>
-  pedir<void>(`/activacion/trabajadores/${encodeURIComponent(id)}/desbloquear`, { method: 'POST' });
+  pedir<undefined>(`/activacion/trabajadores/${encodeURIComponent(id)}/desbloquear`, { method: 'POST' });
 
 export const reenviarEnlace = (id: string) =>
   pedir<{ enlace: string; enviado_a: string | null }>(
@@ -185,7 +191,7 @@ export const agregarAsistente = (id: string, nro: string, tipo = 'dni') =>
   );
 
 export const quitarAsistente = (id: string, a: Asistente) =>
-  pedir<void>(
+  pedir<undefined>(
     `/charlas/${encodeURIComponent(id)}/asistentes?${new URLSearchParams({
       tipo_documento: a.tipo_documento,
       nro_documento: a.nro_documento,
@@ -203,19 +209,6 @@ export function subirListaFirmada(id: string, archivo: File) {
     method: 'POST',
     body: datos,
   });
-}
-
-export interface CursoOpcion {
-  id: string;
-  titulo: string;
-}
-
-/** Cursos publicados del catálogo para la charla (el curso base primero, si viene). */
-export async function cursosParaCharla(): Promise<CursoOpcion[]> {
-  const r = await pedir<{ datos: { id: string; titulo: string }[] }>(
-    '/cursos?estado=publicado&por_pagina=100',
-  );
-  return r.datos.map((c) => ({ id: c.id, titulo: c.titulo }));
 }
 
 /** Descarga un archivo de la API con la sesión. Devuelve el mensaje de error o null. */
