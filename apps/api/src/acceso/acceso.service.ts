@@ -361,6 +361,19 @@ export class AccesoService {
   }
 
   /**
+   * HU-T14 (#77, RN-ACT-08): la cuenta que acaba de crear su PIN en la activación por DNI entra
+   * directo, como después del login: su rol decide el 2FA (RN-SEG-04) y el ingreso queda auditado.
+   */
+  async ingresarTrasActivacion(
+    usuarioId: string,
+    contexto: ContextoSolicitud,
+  ): Promise<ResultadoConCookies<LoginRespuesta>> {
+    const cuenta = await this.bd.conContexto(CONTEXTO_SISTEMA, (tx) => buscarCuenta(tx, usuarioId));
+    if (cuenta === null || cuenta.estado !== 'activo') throw credencialesInvalidas();
+    return this.continuarIngreso(cuenta, contexto, new Date(), { metodo: 'activacion' });
+  }
+
+  /**
    * Ingreso correcto: reinicia los intentos y vuelve a activo (08 · Usuario: bloqueado → activo).
    * Solo si la cuenta sigue activa o bloqueada (#143, B2): si otra solicitud la desactivó mientras
    * se verificaba la clave o el código, no la reactiva y el ingreso falla con el 401 genérico.
@@ -1049,7 +1062,7 @@ export class AccesoService {
    * RN-SEG-07: cambiar la contraseña revoca los dispositivos recordados. También revoca las
    * sesiones abiertas, salvo la actual (pregunta #130, punto 5).
    */
-  private async revocarAccesos(
+  async revocarAccesos(
     tx: TransaccionPrisma,
     usuarioId: string,
     ahora: Date,

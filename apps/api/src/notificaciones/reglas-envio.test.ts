@@ -49,13 +49,13 @@ describe('RN-NOT-02: horario de los avisos (hora de Lima)', () => {
   it('CP-NOT-01: salen de noche los 6 códigos y enlaces que pide la propia persona (#32) y la invitación', () => {
     expect([...PLANTILLAS_DE_SOLICITUD].sort()).toEqual(
       [
+        'activacion_codigo',
         'codigo_2fa',
-        'codigo_activacion',
         'invitacion',
+        'pin_recuperacion',
         'recuperacion_password',
-        'recuperacion_pin',
-        'reenvio_activacion',
-        'verificacion_correo',
+        'solicitud_codigo',
+        'solicitud_reenvio_enlace',
       ].sort(),
     );
     for (const aviso of ['certificado_por_vencer', 'reporte_programado', 'exportacion_lista']) {

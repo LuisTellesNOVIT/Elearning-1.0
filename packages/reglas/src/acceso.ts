@@ -84,7 +84,7 @@ export type Identificador =
 
 /**
  * RN-SEG-01: el login acepta correo o documento. Solo dígitos y 8 de largo es DNI; con «@» es
- * correo (en minúscula); otro alfanumérico es CE o pasaporte (decisión #39). La web solo ofrece
+ * correo (en minúscula); otro alfanumérico, o de 9 a 12 dígitos, es CE o pasaporte (decisión #39). La web solo ofrece
  * correo o DNI (CP-SEG-02); la API acepta también CE y pasaporte.
  */
 export function clasificarIdentificador(entrada: string): Identificador | null {
@@ -95,7 +95,9 @@ export function clasificarIdentificador(entrada: string): Identificador | null {
       : null;
   }
   if (PATRON_DNI.test(valor)) return { tipo: 'dni', valor };
-  if (/^\d+$/.test(valor)) return null;
+  // Solo dígitos y menos de 9 es un DNI mal escrito (CP-SEG-02). De 9 a 12 dígitos es un CE: los
+  // CE del Perú suelen ser numéricos (CP-ACT-21, HU-T14 #77).
+  if (/^\d+$/.test(valor) && valor.length < 9) return null;
   return PATRON_OTRO_DOCUMENTO.test(valor)
     ? { tipo: 'documento', valor: valor.toUpperCase() }
     : null;
