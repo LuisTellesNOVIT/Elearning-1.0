@@ -292,7 +292,7 @@ async function avisosSinArranque(s: EstadoAseguradora): Promise<void> {
           })
         ).map((x) => x.canal),
       )
-      .toEqual(s.empresas.map(() => 'email'));
+      .toEqual(s.empresas.map(() => 'correo'));
   }
 }
 
@@ -375,7 +375,9 @@ Cuando(
     const s = estado(mundo);
     await abrirActivacion(page, primerAdmin(s));
     await expect(page.locator('tbody tr[data-estado]')).toHaveCount(1);
-    await expect(page.getByText('Empresa Andina S.A.C.').first()).toBeVisible();
+    await expect(
+      page.locator('tbody tr[data-estado]').filter({ hasText: 'Empresa Andina S.A.C.' }),
+    ).toBeVisible();
     await expect(page.getByText('Minera Norte S.A.C.')).toHaveCount(0);
     s.respuestas.fe = await api('GET', '/aseguradora/activacion', {
       token: await tokenAseguradoraDe(s),
