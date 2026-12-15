@@ -103,10 +103,13 @@ export const CONSUMIDORES_VERCEL: readonly ConsumidorVercel[] = [
   // RN-INT-11 y RN-INT-15 (HU-E01, #76): procesa la planilla de un lote de Emifast. Idempotente: solo
   // toma el lote en «recibido» o retoma uno «procesando»; cada fila se crea o actualiza por documento.
   consumidor('emifast-lotes', 'r120'),
-  // RN-INT-13 y RN-INT-14 (HU-E01, #76): sincronización cada 6 horas y retorno diario de las 23:59.
+  // RN-INT-14 (HU-E01, #76): sincronización cada 6 horas, disparada por la programación (T-39 #288).
   // Idempotente: solo reenvía lo pendiente (certificado.emifast_enviado_en nulo, errores abiertos).
-  // Sus programaciones en vercel.json quedan pendientes (#76).
   consumidor('emifast-sincronizacion', 'r300'),
+  // RN-INT-13 (HU-E01, #76): retorno diario de las 23:59, disparado por la programación. Tema propio
+  // (T-39 #288): el mensaje de un `schedule` no lleva carga que distinga la tarea. Idempotente: el
+  // cumplimiento usa una Idempotency-Key por empresa y día, y los certificados se marcan al enviarse.
+  consumidor('emifast-retorno', 'r300'),
 ];
 
 /**
@@ -156,6 +159,21 @@ export const PROGRAMACIONES_VERCEL: readonly ProgramacionVercel[] = [
     nombre: 'automatizaciones-diarias',
     tema: 'automatizaciones',
     cron: '0 7 * * *',
+    zonaHoraria: 'America/Lima',
+  },
+  // RN-INT-14 (HU-E01 #76, T-39 #288): sincronización con Emifast cada 6 horas (00:00, 06:00, 12:00
+  // y 18:00 de Lima; unas 120 ejecuciones al mes).
+  {
+    nombre: 'emifast-sincronizacion',
+    tema: 'emifast-sincronizacion',
+    cron: '0 */6 * * *',
+    zonaHoraria: 'America/Lima',
+  },
+  // RN-INT-13 (HU-E01 #76, T-39 #288): retorno diario a Emifast a las 23:59 de Lima.
+  {
+    nombre: 'emifast-retorno',
+    tema: 'emifast-retorno',
+    cron: '59 23 * * *',
     zonaHoraria: 'America/Lima',
   },
 ];
