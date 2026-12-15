@@ -506,13 +506,20 @@ export const PLANTILLAS_ETAPA_3: readonly PlantillaSemilla[] = [
     ].join('\n'),
     activa: true,
   },
+  // HU-S05 (#79): un aviso por empresa a cada admin de la aseguradora (RN-ACT-15, CP-ACT-24, P-149
+  // #295). También en la migración 20261224000000_hu_s05_sin_arranque.
   {
     clave: 'activacion_sin_arranque',
     canal: 'correo',
-    asunto: 'Empresas sin arranque en la Escuela de Prevención',
+    asunto: '{{empresa}} sigue sin arranque en la Escuela de Prevención',
     cuerpo: [
-      'Estas empresas no tienen ningún trabajador activado {{dias}} días después de su alta:',
-      '{{empresas}}',
+      'Hola, {{nombre}}:',
+      '',
+      '{{empresa}} (RUC {{ruc}}) tiene {{porcentaje}} % de activación {{dias}} días después de emitida su póliza {{poliza}}: {{activados}} de {{total}} trabajadores de la planilla.',
+      'Llama al admin de la empresa ({{contacto}}) para ayudarla a arrancar. Revisa el detalle en Activación por empresa:',
+      '{{enlace}}',
+      '',
+      PIE_TRABAJADOR,
     ].join('\n'),
     activa: true,
   },

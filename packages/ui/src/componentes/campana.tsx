@@ -46,6 +46,8 @@ const ETIQUETAS: Record<string, { texto: string; tono: Tono | 'neutro' }> = {
   reporte: { texto: 'Reporte', tono: 'info' },
   exportacion: { texto: 'Exportación', tono: 'info' },
   novedades: { texto: 'Novedades', tono: 'neutro' },
+  // HU-S05 (#79): «sin arranque» a los admin de la aseguradora (RN-ACT-15).
+  activacion: { texto: 'Activación', tono: 'advertencia' },
 };
 
 export function etiquetaDeTipo(tipo: string): { texto: string; tono: Tono | 'neutro' } {

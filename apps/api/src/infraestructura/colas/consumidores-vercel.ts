@@ -103,6 +103,9 @@ export const CONSUMIDORES_VERCEL: readonly ConsumidorVercel[] = [
   // Idempotente: solo reenvía lo pendiente (certificado.emifast_enviado_en nulo, errores abiertos).
   // Sus programaciones en vercel.json quedan pendientes (#76).
   consumidor('emifast-sincronizacion', 'r300'),
+  // RN-ACT-15 (HU-S05, #79): revisión diaria de «sin arranque» (02:00 de Lima). Idempotente: cada
+  // póliza avisa una sola vez a cada admin de la aseguradora (P-149 #295).
+  consumidor('activacion-sin-arranque', 'r300'),
 ];
 
 /**
@@ -152,6 +155,13 @@ export const PROGRAMACIONES_VERCEL: readonly ProgramacionVercel[] = [
     nombre: 'automatizaciones-diarias',
     tema: 'automatizaciones',
     cron: '0 7 * * *',
+    zonaHoraria: 'America/Lima',
+  },
+  // RN-ACT-15 (HU-S05, #79): job diario de las 02:00 de Lima (RN-ACT-13), unas 30 ejecuciones al mes.
+  {
+    nombre: 'activacion-sin-arranque',
+    tema: 'activacion-sin-arranque',
+    cron: '0 2 * * *',
     zonaHoraria: 'America/Lima',
   },
 ];

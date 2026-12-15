@@ -242,4 +242,12 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-ACT-01',
   'CP-ACT-02',
   'CP-ACT-17',
+  // HU-S05 · Activación por empresa (#79): vista de la aseguradora, inclusiones SCTR y aviso de
+  // «sin arranque» (P-149 #295).
+  'CP-ACT-12',
+  'CP-ACT-15',
+  'CP-ACT-24',
+  'CP-ACT-35',
+  'CP-ACT-36',
+  'CP-ACT-37',
 ];
