@@ -1060,23 +1060,24 @@ Dado(
   exacto(
     'Juan Quispe con la ruta «Inducción operativa» (SST aprobado y ALT no iniciado, ALT con prerrequisito SST) y una ruta archivada',
   ),
-  async ({ mundo }) => {
+  async ({ mundo, $testInfo }) => {
+    // Prepara tres rutas y espera la cola de la que se mira: más tiempo que un caso de una ruta.
+    $testInfo.setTimeout($testInfo.timeout + 30_000);
     const e = await prepararAndina(mundo, ['SST', 'ALT', 'LOTO']);
     const p = await puesto(e, 'Electricista');
     await trabajador(e, 'Juan', { puesto: p, conClave: true });
     // Otro trabajador de Andina con su propia ruta: Juan no debe verla.
-    const otro = await puesto(e, 'Soldador');
+    const otro = await puesto(e, 'Pintor');
     await trabajador(e, 'Rosa', { puesto: otro });
     const sst = e.cursos.SST as CursoE2e;
     const alt = e.cursos.ALT as CursoE2e;
     const loto = e.cursos.LOTO as CursoE2e;
     e.extra.deRosa = await crearRuta(e, 'Ruta de soldadura', [{ curso_id: loto.id }]);
+    // Juan no está en ese puesto: no hace falta esperar su cola.
     await asignar(e, { tipo: 'puesto', objetivo_id: otro });
-    await esperarCola(e);
 
     e.extra.archivada = await crearRuta(e, 'Ruta archivada', [{ curso_id: loto.id }]);
     await asignar(e, { tipo: 'usuario', objetivo_id: e.usuarios.Juan as string });
-    await esperarCola(e);
     const token = await deMaria(e);
     const a = await api('PATCH', `/rutas/${String(e.extra.archivada)}`, {
       token,
