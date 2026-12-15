@@ -33,6 +33,7 @@ import {
   guardarCambios,
   pngReal,
 } from '../datos-personalizacion.js';
+import { crearEmpresaConEnlace } from '../datos-activacion.js';
 import { Cuando, Dado, Entonces, type Mundo } from './bdd.js';
 
 const SUSPENDIDA = 'Tu empresa no tiene acceso activo. Contacta a tu administrador.';
@@ -234,9 +235,8 @@ Entonces(
 );
 
 // ── HU-A13 · Personalización (#83): CP-ORG-07, CP-ORG-08, CP-ORG-09 y CP-ORG-14 ─────────────────
-// RN-ORG-06 y RN-ORG-07 con los textos de P-141 (#269). CP-ORG-13 lo activa HU-T14 (#77), que trae
-// la activación por DNI; el resto de ese caso se prueba en pruebas/personalizacion.spec.ts y en la
-// integración de la API.
+// RN-ORG-06 y RN-ORG-07 con los textos de P-141 (#269). CP-ORG-13 lo activó HU-T14 (#77) con la
+// activación por DNI (abajo); pruebas/personalizacion.spec.ts lo repite en 360 px.
 
 const NOTA = 'Nota mínima aprobatoria';
 const VIGENCIA = 'Vigencia del certificado (meses)';
@@ -271,6 +271,7 @@ interface Personalizacion {
   sesentaYUno: RespuestaApi;
   logoEstado: number;
   logoGuardado: number;
+  rechazos: { estado: number; error: string; logo: string | null }[];
   controles: { colores: number; tipografia: number; archivos: number; feseguros: number };
   aseguradoraAntes: unknown;
   color: RespuestaApi;
@@ -724,3 +725,133 @@ Entonces(
     });
   },
 );
+
+// ── CP-ORG-13 (HU-A13 #83 y HU-T14 #77, P-141 #269) ──────────────────────────
+
+const errorDelLogo = (page: Page) => page.locator('.fs-campo__error[role="alert"]');
+
+Cuando(
+  'Sube un SVG, un PNG de 1.2 MB, un PNG de 40 × 40 px y un archivo .png que en realidad es un PDF',
+  async ({ page, mundo }) => {
+    const empresa = dato(mundo, 'andina').empresa;
+    const logo = async () =>
+      (await bd().empresa.findUniqueOrThrow({ where: { id: empresa } })).logo_url;
+    const rechazos: Personalizacion['rechazos'] = [];
+    // SVG y PNG de 1.2 MB: los frena el navegador con el mismo texto de la API (422).
+    const input = page.getByLabel('Logo de la empresa');
+    for (const archivo of [
+      {
+        name: 'logo.svg',
+        mimeType: 'image/svg+xml',
+        buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>'),
+      },
+      {
+        name: 'logo.png',
+        mimeType: 'image/png',
+        buffer: pngReal(300, 120, Math.round(1.2 * 1024 * 1024)),
+      },
+    ]) {
+      await input.setInputFiles(archivo);
+      await expect(errorDelLogo(page)).toBeVisible();
+      rechazos.push({
+        estado: 422,
+        error: (await errorDelLogo(page).textContent())?.trim() ?? '',
+        logo: await logo(),
+      });
+    }
+    // 40 × 40 px y un PDF con nombre .png: los rechaza la API al confirmar.
+    for (const archivo of [
+      { name: 'chico.png', mimeType: 'image/png', buffer: pngReal(40, 40) },
+      {
+        name: 'falso.png',
+        mimeType: 'image/png',
+        buffer: Buffer.from('%PDF-1.7\n1 0 obj\n<<>>\nendobj\n'),
+      },
+    ]) {
+      const estado = await elegirLogo(page, archivo);
+      await expect(errorDelLogo(page)).toBeVisible();
+      rechazos.push({
+        estado,
+        error: (await errorDelLogo(page).textContent())?.trim() ?? '',
+        logo: await logo(),
+      });
+    }
+    per(mundo).rechazos = rechazos;
+  },
+);
+
+Cuando('Sube un PNG de 300 × 120 px y 200 KB', async ({ page, mundo }) => {
+  per(mundo).logoEstado = await elegirLogo(page, {
+    name: 'logo-andina.png',
+    mimeType: 'image/png',
+    buffer: pngReal(300, 120, 200 * 1024),
+  });
+  per(mundo).logoGuardado = await guardarCambios(page);
+});
+
+Entonces('Los cuatro primeros responden 422 con su mensaje y no cambian el logo', ({ mundo }) => {
+  expect(dato(mundo, 'rechazos')).toEqual([
+    { estado: 422, error: 'Sube un PNG, JPG o WebP.', logo: null },
+    { estado: 422, error: 'El logo debe pesar hasta 1 MB.', logo: null },
+    { estado: 422, error: 'El logo debe medir entre 64 y 2,000 píxeles por lado.', logo: null },
+    { estado: 422, error: 'Sube un PNG, JPG o WebP.', logo: null },
+  ]);
+});
+
+/** El logo de la empresa cargó y va a la derecha del de FeSeguros, más pequeño (P-117 #216). */
+async function logoJuntoAFeSeguros(page: Page, nombre: string, contenedor: string) {
+  const zona = page.locator(contenedor).filter({ visible: true }).first();
+  const empresa = zona.getByRole('img', { name: nombre });
+  await expect(empresa).toBeVisible();
+  await expect.poll(() => empresa.evaluate((i) => (i as HTMLImageElement).naturalWidth)).toBe(300);
+  const fe = await zona.getByRole('img', { name: 'FeSeguros' }).boundingBox();
+  const propio = await empresa.boundingBox();
+  expect(propio && fe && propio.x >= fe.x + fe.width - 1).toBe(true);
+  expect(propio && fe && propio.height <= fe.height).toBe(true);
+  return empresa;
+}
+
+Entonces(
+  'El último se guarda y aparece a la derecha del logo de FeSeguros en la cabecera y en la activación por DNI de Andina',
+  async ({ page, mundo }) => {
+    expect(dato(mundo, 'logoEstado')).toBe(200);
+    expect(dato(mundo, 'logoGuardado')).toBe(200);
+    const andina = dato(mundo, 'andina');
+    const { logo_url } = await bd().empresa.findUniqueOrThrow({ where: { id: andina.empresa } });
+    expect(logo_url).toMatch(new RegExp(`^empresas/${andina.empresa}/logo/`));
+    // Cabecera del portal, tras recargar con la sesión.
+    await page.reload();
+    await expect(page.getByLabel(NOTA)).toBeVisible();
+    await logoJuntoAFeSeguros(page, 'Logo de Empresa Andina S.A.C.', '.fs-marca__logos');
+    // Activación por DNI de Andina (/a/{codigo}), en otra pestaña.
+    const enlace = await crearEmpresaConEnlace(andina);
+    const activacion = await page.context().newPage();
+    try {
+      await activacion.goto(new URL(`/a/${enlace.codigo}`, page.url()).toString());
+      const img = await logoJuntoAFeSeguros(activacion, 'Logo de Empresa Andina S.A.C.', 'header');
+      mundo.urlsLogo = [
+        (await page
+          .locator('.fs-marca__logos')
+          .filter({ visible: true })
+          .first()
+          .getByRole('img', { name: 'Logo de Empresa Andina S.A.C.' })
+          .getAttribute('src')) ?? '',
+        (await img.getAttribute('src')) ?? '',
+      ];
+    } finally {
+      await activacion.close();
+    }
+  },
+);
+
+Entonces('La URL del logo es firmada y vence a los 15 minutos', ({ mundo }) => {
+  const urls = mundo.urlsLogo as string[];
+  expect(urls).toHaveLength(2);
+  for (const url of urls) {
+    const enlace = new URL(url);
+    const vence = Number(enlace.searchParams.get('expira')) - Date.now() / 1000;
+    expect(vence).toBeGreaterThan(14 * 60);
+    expect(vence).toBeLessThanOrEqual(15 * 60 + 5);
+    expect(enlace.searchParams.get('firma')).toBeTruthy();
+  }
+});

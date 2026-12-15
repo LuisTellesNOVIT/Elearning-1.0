@@ -42,17 +42,18 @@ export function esperaHastaApertura(instante: Date): number {
 /**
  * Códigos y enlaces que salen también de noche (decisión #32): 2FA, código de activación,
  * recuperación de PIN o contraseña, verificación de correo y reenvío del enlace de activación. La
- * invitación es el enlace de activación de la etapa 0 (P-126 #227, punto 3). Las claves que aún no
- * tienen plantilla llegan con la activación por DNI (etapa 3).
+ * invitación es el enlace de activación de la etapa 0 (P-126 #227, punto 3).
  */
 export const PLANTILLAS_DE_SOLICITUD: ReadonlySet<string> = new Set([
   'codigo_2fa',
   'recuperacion_password',
   'invitacion',
-  'codigo_activacion',
-  'recuperacion_pin',
-  'verificacion_correo',
-  'reenvio_activacion',
+  // HU-T14 (#77): código de activación, recuperación de PIN, verificación del correo de la
+  // solicitud y reenvío del enlace del aprobado por solicitud, con las claves de sus plantillas.
+  'activacion_codigo',
+  'pin_recuperacion',
+  'solicitud_codigo',
+  'solicitud_reenvio_enlace',
 ]);
 
 // ── RN-NOT-03: reintentos ───────────────────────────────────────────────────

@@ -19,6 +19,8 @@ describe('Reglas de acceso (HU-T01, #59)', () => {
     });
     expect(clasificarIdentificador('ab1234567')).toEqual({ tipo: 'documento', valor: 'AB1234567' });
     expect(clasificarIdentificador('4539242')).toBeNull();
+    // CP-ACT-21 (HU-T14 #77): el CE numérico de 9 dígitos ingresa con su PIN.
+    expect(clasificarIdentificador('001234567')).toEqual({ tipo: 'documento', valor: '001234567' });
     expect(clasificarIdentificador('correo@sin-punto')).toBeNull();
     expect(clasificarIdentificador('')).toBeNull();
   });

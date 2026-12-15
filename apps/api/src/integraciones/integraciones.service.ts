@@ -116,6 +116,14 @@ const TITULOS_MENSAJES: Record<string, string> = {
   certificado_reenvio: 'Reenvío de certificado',
   exportacion_lista: 'Exportación lista para descargar',
   reporte_programado: 'Reporte programado',
+  // HU-T14 (#77): activación por DNI. Ninguno sale por WhatsApp (RN-ACT-06).
+  activacion_codigo: 'Código de activación',
+  pin_recuperacion: 'Recuperación de PIN',
+  solicitud_codigo: 'Verificación del correo de la solicitud de acceso',
+  solicitud_reenvio_enlace: 'Reenvío del enlace para crear el PIN',
+  activacion_alerta_identidad: 'Alerta de activación al admin',
+  activacion_correo_limite: 'Correo usado en 2 cuentas, aviso al admin',
+  solicitud_recibida: 'Solicitud de acceso al admin',
 };
 
 const TOKEN_QUIENES: FlujoIntegracionDto[] = [
