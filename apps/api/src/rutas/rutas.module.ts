@@ -1,5 +1,8 @@
 import { Module } from '@nestjs/common';
+import { MatriculaModule } from '../matricula/matricula.module.js';
 import { MatriculaRutasService } from './matricula-rutas.service.js';
+import { MisRutasController } from './mis-rutas.controller.js';
+import { MisRutasService } from './mis-rutas.service.js';
 import { RutasController } from './rutas.controller.js';
 import { RutasService } from './rutas.service.js';
 
@@ -13,10 +16,12 @@ import { RutasService } from './rutas.service.js';
  * - El bloqueo por prerrequisito (RN-RUT-04) está en `prerrequisitos.ts`, sin inyección: lo usan la
  *   matrícula, el catálogo, el progreso y la evaluación, y Mis rutas (HU-T11, #85) con
  *   `rutasActivasDe` y `bloqueosDe`.
+ * - HU-T11 (#85): GET /me/rutas (MisRutasService), con el estado de Mis cursos (MatriculaService).
  */
 @Module({
-  controllers: [RutasController],
-  providers: [RutasService, MatriculaRutasService],
+  imports: [MatriculaModule],
+  controllers: [RutasController, MisRutasController],
+  providers: [RutasService, MatriculaRutasService, MisRutasService],
   exports: [MatriculaRutasService],
 })
 export class RutasModule {}
