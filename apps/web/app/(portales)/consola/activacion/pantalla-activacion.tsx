@@ -1,6 +1,6 @@
 'use client';
 import { Alerta, BarraProgreso, Boton, Casilla, Etiqueta, Tarjeta } from '@novit/ui';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { type SubmitEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import { PortalConSesion } from '../../../../components/portal-con-sesion';
 import {
   type ActivacionAseguradora,
@@ -116,7 +116,9 @@ function ContenidoActivacion() {
         {aviso !== null ? <Alerta tono={aviso.tono}>{aviso.texto}</Alerta> : null}
       </div>
       <Indicadores d={datos} />
+      {/* La clave cambia con las inclusiones: al recargar, la selección vuelve a «todas». */}
       <AlertaInclusiones
+        key={datos.inclusiones.map((i) => `${i.id}:${i.estado}`).join(',')}
         inclusiones={datos.inclusiones}
         consolidado={consolidado}
         avisar={setAviso}
@@ -216,10 +218,6 @@ function AlertaInclusiones({
   const [elegidas, setElegidas] = useState<Set<string>>(() => new Set(pendientes.map((p) => p.id)));
   const [enviando, setEnviando] = useState(false);
   const [descartando, setDescartando] = useState<Inclusion | null>(null);
-
-  useEffect(() => {
-    setElegidas(new Set(pendientes.map((p) => p.id)));
-  }, [pendientes]);
 
   if (inclusiones.length === 0) return null;
   const empresas = new Set(inclusiones.map((i) => i.empresa_id)).size;
@@ -367,7 +365,7 @@ function FormularioDescarte({
   const [enviando, setEnviando] = useState(false);
   const nombre = `${inclusion.nombres} ${inclusion.apellido_paterno}`;
 
-  async function descartar(ev: React.FormEvent) {
+  async function descartar(ev: SubmitEvent<HTMLFormElement>) {
     ev.preventDefault();
     setEnviando(true);
     setError(null);

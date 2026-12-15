@@ -1,3 +1,4 @@
+import { TEMA_SIN_ARRANQUE } from '../src/activacion/aseguradora/sin-arranque.tarea.js';
 import 'reflect-metadata';
 import { Test } from '@nestjs/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -83,6 +84,7 @@ describe('Vercel Queues: todo tema registrado tiene ruta de entrega (#141)', () 
         TEMA_LOTES_EMIFAST,
         TEMA_SINCRONIZACION_EMIFAST,
         TEMA_RETORNO_EMIFAST,
+        TEMA_SIN_ARRANQUE,
       ].sort(),
     );
     // Sin consumidores huérfanos: cada consumidor declarado tiene un procesador en la API.
