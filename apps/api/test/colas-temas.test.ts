@@ -10,6 +10,7 @@ import {
 } from '../src/certificacion/calificaciones/exportaciones.service.js';
 import { TEMA_PDF_CERTIFICADO } from '../src/certificacion/certificados/certificados.service.js';
 import { TEMA_VENCIMIENTOS } from '../src/certificacion/certificados/vencimientos.tarea.js';
+import { ENTREGAS_ENCUESTAS, TEMA_ENCUESTAS } from '../src/encuestas/envios.service.js';
 import { TEMA_CIERRE_INTENTOS } from '../src/evaluacion/cierre-intentos.tarea.js';
 import {
   ENTREGAS_IMPORTACION_BANCO,
@@ -76,6 +77,7 @@ describe('Vercel Queues: todo tema registrado tiene ruta de entrega (#141)', () 
         TEMA_PDF_CERTIFICADO,
         TEMA_VENCIMIENTOS,
         TEMA_REPORTES,
+        TEMA_ENCUESTAS,
         TEMA_MATRICULA_RUTAS,
         TEMA_AUTOMATIZACIONES,
         TEMA_LOTES_EMIFAST,
@@ -111,6 +113,7 @@ describe('T-36 (#266): la entrega que marca «fallida» llega antes del maxDeliv
     [TEMA_EXPORTACION_CALIFICACIONES, ENTREGAS_EXPORTACION],
     [TEMA_SCORM, ENTREGAS_SCORM],
     [TEMA_REPORTES, ENTREGAS_REPORTES],
+    [TEMA_ENCUESTAS, ENTREGAS_ENCUESTAS],
   ])('«%s» marca «fallida» en la entrega %i', (tema, ultima) => {
     // Si fuera mayor, Vercel descartaría el mensaje antes y el trabajo quedaría a medias.
     expect(ultima).toBeLessThanOrEqual(entregas(tema));
