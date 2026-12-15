@@ -4,6 +4,7 @@ import {
   crearFirmaContenidoScorm,
   FIRMA_CONTENIDO_SCORM,
 } from '../cursos/gestion/contenido-scorm.js';
+import { EncuestasModule } from '../encuestas/encuestas.module.js';
 import { NotasService } from './notas.service.js';
 import { LeccionesController, ProgresoController } from './progreso.controller.js';
 import { ProgresoService } from './progreso.service.js';
@@ -15,6 +16,8 @@ import { ReproductorService } from './reproductor.service.js';
  * entrega el reproductor la verifica `GET /scorm-contenido` de cursos/gestion.
  */
 @Module({
+  // HU-A11 (#82): la encuesta «al terminar el curso».
+  imports: [EncuestasModule],
   controllers: [LeccionesController, ProgresoController],
   providers: [
     ReproductorService,

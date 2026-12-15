@@ -13,7 +13,9 @@ import {
   transicionMatricula,
 } from '@novit/reglas';
 import { BaseDatos } from '../base-datos/base-datos.js';
+import { exigirSinPrerrequisitos } from '../rutas/prerrequisitos.js';
 import { errorDeRegla } from '../comun/errores-negocio.js';
+import { EnviosEncuestaService } from '../encuestas/envios.service.js';
 import { noEncontrado } from '../seguridad/alcance.js';
 import type { AlcanceSolicitud } from '../seguridad/sesion.js';
 import type {
@@ -32,14 +34,37 @@ import { respuestaProgreso } from './reproductor.service.js';
  */
 @Injectable()
 export class ProgresoService {
-  constructor(private readonly bd: BaseDatos) {}
+  constructor(
+    private readonly bd: BaseDatos,
+    private readonly encuestas: EnviosEncuestaService,
+  ) {}
 
+  /**
+   * Guarda el avance y, si la matrícula llegó a `completado`, dispara la encuesta «al terminar el
+   * curso» después de confirmar (RN-ENC-04, HU-A11 #82, CP-ENC-11).
+   */
   async guardar(
     alcance: AlcanceSolicitud,
     matriculaId: string,
     leccionId: string,
     dto: GuardarProgresoDto,
   ): Promise<GuardarProgresoRespuesta> {
+    const r = await this.guardarAvance(alcance, matriculaId, leccionId, dto);
+    if (r.completada !== null) {
+      await this.encuestas.disparar([{ ...r.completada, disparadores: ['al_terminar_curso'] }]);
+    }
+    return r.respuesta;
+  }
+
+  private async guardarAvance(
+    alcance: AlcanceSolicitud,
+    matriculaId: string,
+    leccionId: string,
+    dto: GuardarProgresoDto,
+  ): Promise<{
+    respuesta: GuardarProgresoRespuesta;
+    completada: { usuario_id: string; curso_id: string } | null;
+  }> {
     return this.bd.conAlcance(alcance, async (tx) => {
       // RN-SEG-08: solo la matrícula propia; la de otro, aunque sea de la misma empresa, da 404.
       // Se bloquea la fila para que dos guardados a la vez no pisen el avance (RN-PRO-06).
@@ -65,6 +90,8 @@ export class ProgresoService {
       if (m === null || m.curso.eliminado_en !== null || m.curso.estado === 'borrador') {
         throw noEncontrado();
       }
+      // RN-RUT-04 (P-109, #208): con un prerrequisito de ruta pendiente no se guarda avance (409).
+      await exigirSinPrerrequisitos(tx, alcance.usuario_id, m.curso_id);
       const leccion = await tx.leccion.findFirst({
         where: { id: leccionId, modulo: { curso_id: m.curso_id } },
         select: { id: true, tipo: true },
@@ -97,7 +124,16 @@ export class ProgresoService {
       }
 
       const matricula = await this.actualizarMatricula(tx, m, ahora);
-      return Object.assign(respuestaProgreso(nuevo, tipo), { leccion_id: leccion.id, matricula });
+      return {
+        respuesta: Object.assign(respuestaProgreso(nuevo, tipo), {
+          leccion_id: leccion.id,
+          matricula,
+        }),
+        completada:
+          m.estado !== 'completado' && matricula.estado === 'completado'
+            ? { usuario_id: alcance.usuario_id, curso_id: m.curso_id }
+            : null,
+      };
     });
   }
 

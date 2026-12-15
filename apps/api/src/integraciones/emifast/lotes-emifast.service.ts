@@ -27,6 +27,7 @@ import {
   type AlmacenArchivos,
 } from '../../infraestructura/archivos/almacen-archivos.js';
 import { SERVICIO_COLAS, type ServicioColas } from '../../infraestructura/colas/servicio-colas.js';
+import { MatriculaRutasService } from '../../rutas/matricula-rutas.service.js';
 import {
   RELOJ_NOTIFICACIONES,
   type RelojNotificaciones,
@@ -125,6 +126,7 @@ export class LotesEmifastService implements OnModuleInit {
     @Inject(SERVICIO_COLAS) private readonly colas: ServicioColas,
     @Inject(CLIENTE_EMIFAST) private readonly cliente: ClienteEmifast,
     @Inject(RELOJ_NOTIFICACIONES) private readonly reloj: RelojNotificaciones,
+    private readonly rutas: MatriculaRutasService,
   ) {}
 
   onModuleInit(): void {
@@ -495,6 +497,7 @@ export class LotesEmifastService implements OnModuleInit {
       puestos: new Map(),
       cursos: new Map(),
       rolTrabajador: rol.id,
+      rutas: this.rutas,
     };
   }
 

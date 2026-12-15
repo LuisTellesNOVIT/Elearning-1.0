@@ -16,6 +16,7 @@ import {
 import { BaseDatos } from '../base-datos/base-datos.js';
 import { EventosAutomatizacion } from '../notificaciones/automatizaciones/automatizaciones.tarea.js';
 import { conflicto, errorDeRegla, esViolacionUnica } from '../comun/errores-negocio.js';
+import { bloqueosDe, exigirSinPrerrequisitos, SIN_BLOQUEO } from '../rutas/prerrequisitos.js';
 import { filtroDeAlcance, noEncontrado } from '../seguridad/alcance.js';
 import type { AlcanceSolicitud } from '../seguridad/sesion.js';
 import type {
@@ -357,7 +358,15 @@ export class MatriculaService {
           vence_en: true,
         },
       });
-      return tarjetasPorCurso(filas, intentos, certificados);
+      const tarjetas = tarjetasPorCurso(filas, intentos, certificados);
+      // RN-RUT-04 (P-109, #208): candado y «Primero aprueba X» por un prerrequisito de ruta.
+      const bloqueos = await bloqueosDe(
+        tx,
+        alcance.usuario_id,
+        tarjetas.flatMap((t) => (t === null ? [] : [t.curso.id])),
+      );
+      for (const t of tarjetas) if (t !== null) t.bloqueo = bloqueos.get(t.curso.id) ?? SIN_BLOQUEO;
+      return tarjetas;
     });
     const visibles = datos.filter((d): d is MatriculaRespuesta => d !== null);
     visibles.sort(
@@ -405,6 +414,8 @@ export class MatriculaService {
         }));
         const regla = validarAutoinscripcion(curso, existentes);
         if (!regla.ok) throw errorDeRegla(regla.error);
+        // RN-PRO-10 y RN-RUT-04 (P-109, #208): un curso bloqueado responde el mismo 409.
+        await exigirSinPrerrequisitos(tx, alcance.usuario_id, curso.id);
 
         const { id } = await MatriculaService.crearEnTransaccion(tx, {
           curso,
@@ -521,6 +532,7 @@ function respuesta(f: FilaCompleta, intentos: readonly FilaIntento[]): Matricula
     completado_en: f.completado_en?.toISOString() ?? null,
     creado_en: f.creado_en.toISOString(),
     certificado: null,
+    bloqueo: SIN_BLOQUEO,
     curso: {
       id: f.curso.id,
       codigo: f.curso.codigo,

@@ -3,11 +3,13 @@
  * Mis certificados (HU-T08, #70; P-103 #201, punto 7): los certificados del trabajador con estado,
  * código, curso, emisión y vencimiento, y las acciones «Descargar PDF» y «Copiar enlace de
  * verificación». El revocado se muestra «Revocado», sin descarga ni vigencia (P-97 #195). Sin
- * WhatsApp ni LinkedIn; la encuesta del prototipo llega con su historia.
+ * WhatsApp ni LinkedIn. Mientras haya una encuesta pendiente, el aviso «Cuéntanos tu experiencia»
+ * (HU-T07 #84, P-114 #213); el recordatorio de la encuesta trae aquí (P-146 #284).
  */
 import { Alerta, Boton, Etiqueta } from '@novit/ui';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { AvisosEncuesta } from '../../../components/encuestas-pendientes';
 import { PortalConSesion } from '../../../components/portal-con-sesion';
 import {
   type CertificadoPropio,
@@ -78,6 +80,7 @@ function MisCertificados() {
       <p className={estilos.introduccion}>
         Tus certificados son verificables públicamente mediante código QR.
       </p>
+      <AvisosEncuesta />
       {porVencer > 0 ? (
         <section className={estilos.recertificacion} aria-labelledby="titulo-recertificacion">
           <h2 id="titulo-recertificacion" className={estilos.recertificacionTitulo}>

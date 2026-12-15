@@ -11,6 +11,10 @@ import {
   validarMatriculaPorEmpresa,
 } from '@novit/reglas';
 import { MatriculaService } from '../../matricula/matricula.service.js';
+import type {
+  EventoUsuarioRuta,
+  MatriculaRutasService,
+} from '../../rutas/matricula-rutas.service.js';
 import { correoEnLimiteEnTransaccion, emitirInvitacion } from '../../usuarios/alta.js';
 import type { InvitacionPendiente } from './avisos-emifast.js';
 
@@ -24,9 +28,12 @@ import type { InvitacionPendiente } from './avisos-emifast.js';
  *   queda invitado y recibe la invitación por correo (RN-INT-19).
  * - Sede y puesto se crean si no existen; un puesto sin nivel queda operativo (decisión #38).
  * - Queda en planilla_trabajador de la póliza del lote; el lote solo agrega o actualiza (decisión #34).
- * - Matricula en el curso base de la aseguradora y en los cursos indicados (origen emifast), y en las
- *   rutas activas asignadas a su puesto, área, sede o a la persona (origen ruta, P-110 #209), sin
+ * - Matricula en el curso base de la aseguradora y en los cursos indicados (origen emifast), sin
  *   duplicar (RN-PRO-01) ni repetir un curso aprobado y vigente (RN-RUT-03).
+ * - Al crearlo, o al cambiarle el puesto o la sede, lo matricula en las rutas activas asignadas a su
+ *   puesto, área, sede o a la persona con MatriculaRutasService, en la misma transacción y con
+ *   origen ruta (RN-RUT-02, P-110 #209, T-40 #290): el mismo plazo, las mismas omisiones y la misma
+ *   auditoría (`ruta.asignacion_matricular`) que la matrícula por ruta de HU-A07 (#80).
  * - Concilia la inclusión SCTR de una solicitud aprobada con ese documento (RN-ACT-11).
  */
 export interface CursoEmifast {
@@ -52,6 +59,8 @@ export interface ContextoPlanilla {
   puestos: Map<string, string>;
   cursos: Map<string, CursoEmifast | null>;
   rolTrabajador: string;
+  /** Matrícula por ruta de HU-A07 (#80), en la transacción del lote (T-40 #290). */
+  rutas: Pick<MatriculaRutasService, 'matricularUsuarioEnTransaccion'>;
 }
 
 export interface ResultadoFila {
@@ -181,8 +190,6 @@ async function matricular(
     estado: 'pre_matriculado' | 'invitado' | 'activo' | 'bloqueado' | 'inactivo';
   },
   curso: CursoEmifast,
-  origen: 'emifast' | 'ruta',
-  fechaLimite: Date | null,
 ): Promise<boolean> {
   const existentes = (
     await tx.matricula.findMany({
@@ -202,53 +209,10 @@ async function matricular(
   const creadas = await MatriculaService.crearVariasEnTransaccion(tx, {
     curso,
     trabajadores: [{ usuario_id: usuario.id, empresa_id: c.empresaId }],
-    origen,
-    fecha_limite: fechaLimite,
+    origen: 'emifast',
+    fecha_limite: null,
   });
   return creadas.length > 0;
-}
-
-/** RN-RUT-02 (P-110 #209): rutas activas asignadas a su puesto, área, sede o a la persona. */
-async function matricularEnRutas(
-  tx: TransaccionPrisma,
-  c: ContextoPlanilla,
-  usuario: {
-    id: string;
-    estado: 'pre_matriculado' | 'invitado' | 'activo' | 'bloqueado' | 'inactivo';
-    puesto_id: string | null;
-    area_id: string | null;
-    sede_id: string | null;
-  },
-): Promise<number> {
-  const objetivos = [
-    ...(usuario.puesto_id === null
-      ? []
-      : [{ tipo: 'puesto' as const, objetivo_id: usuario.puesto_id }]),
-    ...(usuario.area_id === null ? [] : [{ tipo: 'area' as const, objetivo_id: usuario.area_id }]),
-    ...(usuario.sede_id === null ? [] : [{ tipo: 'sede' as const, objetivo_id: usuario.sede_id }]),
-    { tipo: 'usuario' as const, objetivo_id: usuario.id },
-  ];
-  const asignaciones = await tx.rutaAsignacion.findMany({
-    where: { OR: objetivos, ruta: { empresa_id: c.empresaId, estado: 'activa' } },
-    orderBy: [{ creado_en: 'asc' }, { id: 'asc' }],
-    select: {
-      plazo_dias: true,
-      ruta: {
-        select: {
-          cursos: { orderBy: { orden: 'asc' }, select: { curso: { select: SELECCION_CURSO } } },
-        },
-      },
-    },
-  });
-  let creadas = 0;
-  for (const a of asignaciones) {
-    const limite =
-      a.plazo_dias === null ? null : new Date(c.hoy.getTime() + a.plazo_dias * 86_400_000);
-    for (const { curso } of a.ruta.cursos) {
-      if (await matricular(tx, c, usuario, curso, 'ruta', limite)) creadas += 1;
-    }
-  }
-  return creadas;
 }
 
 /** Procesa una fila. Los errores de una fila no detienen el lote (RN-INT-15). */
@@ -311,6 +275,8 @@ export async function procesarFila(
       email: true,
       celular: true,
       eliminado_en: true,
+      puesto_id: true,
+      sede_id: true,
       roles: { select: { rol: { select: { clave: true } } } },
     },
   });
@@ -348,6 +314,8 @@ export async function procesarFila(
     area_id: string | null;
     sede_id: string | null;
   };
+  // Evento de la matrícula por ruta (P-110 #209): null si nada cambió que lo acerque a otra ruta.
+  let eventoRuta: EventoUsuarioRuta | null = null;
   if (existente === null) {
     const correo = await correoUsable();
     const creado = await tx.usuario.create({
@@ -388,6 +356,7 @@ export async function procesarFila(
     }
     r.creado = true;
     usuario = creado;
+    eventoRuta = 'usuario.creado';
   } else {
     // Actualiza nombres, sede y puesto. El correo solo se agrega a quien aún no se activó y no
     // tiene uno: la cuenta activa es de la persona (RN-INT-19).
@@ -415,7 +384,8 @@ export async function procesarFila(
       },
     });
     // Decisión #38: quien viene en la planilla se capacita con rol trabajador.
-    if (!existente.roles.some((x) => x.rol.clave === 'trabajador')) {
+    const sumaRolTrabajador = !existente.roles.some((x) => x.rol.clave === 'trabajador');
+    if (sumaRolTrabajador) {
       await tx.usuarioRol.create({ data: { usuario_id: existente.id, rol_id: c.rolTrabajador } });
     }
     if (correo !== null) {
@@ -428,6 +398,10 @@ export async function procesarFila(
     }
     r.actualizado = true;
     usuario = actualizado;
+    // Recién entra como trabajador: cuenta como alta en las rutas. Si no, solo si cambió de destino.
+    if (sumaRolTrabajador) eventoRuta = 'usuario.creado';
+    else if (actualizado.puesto_id !== existente.puesto_id) eventoRuta = 'usuario.puesto_cambiado';
+    else if (actualizado.sede_id !== existente.sede_id) eventoRuta = 'usuario.sede_cambiada';
   }
   r.usuarioId = usuario.id;
 
@@ -452,7 +426,7 @@ export async function procesarFila(
 
   // RN-ACT-01 y RN-INT-19: curso base, cursos indicados y rutas.
   if (c.cursoBase !== null && c.cursoBase.estado === 'publicado') {
-    if (await matricular(tx, c, usuario, c.cursoBase, 'emifast', null)) r.matriculas += 1;
+    if (await matricular(tx, c, usuario, c.cursoBase)) r.matriculas += 1;
   }
   for (const codigo of t.cursos) {
     const curso = await cursoPorCodigo(tx, c, codigo);
@@ -464,9 +438,13 @@ export async function procesarFila(
       });
       continue;
     }
-    if (await matricular(tx, c, usuario, curso, 'emifast', null)) r.matriculas += 1;
+    if (await matricular(tx, c, usuario, curso)) r.matriculas += 1;
   }
-  r.matriculas += await matricularEnRutas(tx, c, usuario);
+  // RN-RUT-02 (T-40 #290): en la misma transacción (y el mismo SAVEPOINT) que el alta de la fila.
+  if (eventoRuta !== null) {
+    const corridas = await c.rutas.matricularUsuarioEnTransaccion(tx, usuario.id, eventoRuta);
+    for (const corrida of corridas.values()) r.matriculas += corrida.creadas;
+  }
   return r;
 }
 

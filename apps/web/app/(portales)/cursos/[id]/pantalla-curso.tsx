@@ -37,15 +37,23 @@ const NIVEL: Record<string, string> = {
 
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 
-export function PantallaCurso({ id }: { id: string }) {
+export function PantallaCurso({ id, abrirResena = false }: { id: string; abrirResena?: boolean }) {
   return (
     <PortalConSesion portal="trabajador" titulo="Curso">
-      {(perfil) => <DetalleCurso id={id} usuarioId={perfil.id} />}
+      {(perfil) => <DetalleCurso id={id} usuarioId={perfil.id} abrirResena={abrirResena} />}
     </PortalConSesion>
   );
 }
 
-function DetalleCurso({ id, usuarioId }: { id: string; usuarioId: string }) {
+function DetalleCurso({
+  id,
+  usuarioId,
+  abrirResena,
+}: {
+  id: string;
+  usuarioId: string;
+  abrirResena: boolean;
+}) {
   const { sinConexion, soloDescargas } = useConexion();
   const [curso, setCurso] = useState<CursoDetalle | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -53,7 +61,8 @@ function DetalleCurso({ id, usuarioId }: { id: string; usuarioId: string }) {
   const [inscribiendo, setInscribiendo] = useState(false);
   const [resenas, setResenas] = useState<ListaResenas | null>(null);
   const [cargandoMas, setCargandoMas] = useState(false);
-  const [ventanaAbierta, setVentanaAbierta] = useState(false);
+  // Desde la encuesta (HU-T07 #84) llega con la reseña abierta, si puede reseñar.
+  const [ventanaAbierta, setVentanaAbierta] = useState(abrirResena);
 
   // Se vuelven a pedir el curso y sus reseñas tras inscribirse o reseñar.
   const [recarga, setRecarga] = useState(0);
@@ -186,8 +195,16 @@ function DetalleCurso({ id, usuarioId }: { id: string; usuarioId: string }) {
                   </span>
                 ) : null}
               </div>
+              {/* RN-RUT-04 (P-109 #208): con el prerrequisito de su ruta sin aprobar, el curso
+                  se ve pero no se avanza ni se rinde. */}
+              {curso.bloqueo.bloqueado ? (
+                <p className={estilos.bloqueo}>
+                  <span aria-hidden="true">🔒 </span>
+                  {curso.bloqueo.mensaje}
+                </p>
+              ) : null}
               <div className={estilos.accionesCurso}>
-                {curso.continuar_leccion_id ? (
+                {curso.continuar_leccion_id && !curso.bloqueo.bloqueado ? (
                   <Link
                     href={rutaLeccion(curso.id, curso.continuar_leccion_id)}
                     className="fs-boton fs-boton--primario"
@@ -196,8 +213,9 @@ function DetalleCurso({ id, usuarioId }: { id: string; usuarioId: string }) {
                   </Link>
                 ) : null}
                 {/* HU-T06 (#66): la evaluación final; la pantalla dice si aún no puede rendirla
-                    (RN-PRO-05, RN-EVA-05). Sin conexión no se puede rendir (P-118). */}
-                {sinConexion ? (
+                    (RN-PRO-05, RN-EVA-05). Sin conexión no se puede rendir (P-118). Con el
+                    prerrequisito de su ruta sin aprobar, no se ofrece (RN-RUT-04). */}
+                {curso.bloqueo.bloqueado ? null : sinConexion ? (
                   <span className={estilos.accionSinConexion}>
                     <Boton variante="secundario" disabled aria-describedby="evaluacion-sin-red">
                       Rendir evaluación

@@ -3,9 +3,9 @@ import { randomBytes, randomInt, randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import type { PrismaClient } from '@novit/db';
-import { rucValido } from '@novit/reglas';
+import { fechaLimiteRuta, rucValido } from '@novit/reglas';
 import request from 'supertest';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppModule } from '../src/app.module.js';
 import { configurarAplicacion } from '../src/aplicacion.js';
 import {
@@ -23,6 +23,10 @@ import { SincronizacionEmifastService } from '../src/integraciones/emifast/sincr
 import { firmarCuerpo } from '../src/integraciones/emifast/token-emifast.js';
 import { guardarSecretos } from '../src/integraciones/secretos-integracion.js';
 import { RELOJ_NOTIFICACIONES } from '../src/notificaciones/notificaciones.service.js';
+import {
+  ACCION_MATRICULA_RUTA,
+  MatriculaRutasService,
+} from '../src/rutas/matricula-rutas.service.js';
 import { CIFRADO_SECRETOS, type CifradoSecretos } from '../src/seguridad/cifrado-secretos.js';
 import { crearCategoria, crearCurso } from './cursos-apoyo.js';
 import { clienteDuenio, crearCuenta, crearEmpresa, URL_PRUEBAS } from './datos-acceso.js';
@@ -896,5 +900,155 @@ describe('CP-EMI-21: aislamiento entre aseguradoras', () => {
       where: { integracion_id: segunda.integracionId, tipo: 'trabajadores' },
     });
     await llamar(primera, 'get', `/lotes/${lote.id}`).expect(404);
+  });
+});
+
+describe('T-40 (#290) · RN-RUT-02 · P-110: la planilla de Emifast matricula en las rutas del destino', () => {
+  /** Ruta activa (o archivada) con un curso, asignada a un puesto de la empresa. */
+  async function rutaDePuesto(
+    e: Emifast,
+    empresaId: string,
+    puesto: string,
+    opciones: { estado?: 'activa' | 'archivada'; plazo?: number | null } = {},
+  ) {
+    const curso = await crearCurso(bd, {
+      categoria: e.categoria,
+      titulo: `Ruta ${puesto} ${randomUUID().slice(0, 6)}`,
+    });
+    const p = await bd.puesto.create({
+      data: { empresa_id: empresaId, nombre: puesto, nivel: 'operativo', alto_riesgo: false },
+    });
+    const ruta = await bd.ruta.create({
+      data: {
+        empresa_id: empresaId,
+        nombre: `Ruta ${puesto}`,
+        estado: opciones.estado ?? 'activa',
+      },
+    });
+    await bd.rutaCurso.create({ data: { ruta_id: ruta.id, curso_id: curso.id, orden: 1 } });
+    const asignacion = await bd.rutaAsignacion.create({
+      data: {
+        ruta_id: ruta.id,
+        tipo: 'puesto',
+        objetivo_id: p.id,
+        plazo_dias: opciones.plazo === undefined ? 30 : opciones.plazo,
+      },
+    });
+    return { curso: curso.id, puesto: p.id, ruta: ruta.id, asignacion: asignacion.id };
+  }
+
+  const auditoriasDe = (asignacionId: string) =>
+    bd.registroAuditoria.findMany({
+      where: { accion: ACCION_MATRICULA_RUTA, entidad_id: asignacionId },
+      orderBy: { creado_en: 'asc' },
+    });
+
+  it('RN-RUT-02 · CP-RUT-07: el trabajador nuevo de un puesto con ruta queda matriculado con origen ruta, plazo y auditoría; no en rutas archivadas ni de otra empresa', async () => {
+    const e = await prepararEmifast();
+    const { ruc, poliza, empresaId } = await empresaEmifast(e);
+    const electricista = await rutaDePuesto(e, empresaId, 'Electricista');
+    const archivada = await rutaDePuesto(e, empresaId, 'Soldador', { estado: 'archivada' });
+    // Aislamiento: otra empresa de la misma aseguradora con un puesto del mismo nombre y su ruta.
+    const otra = await empresaEmifast(e);
+    const ajena = await rutaDePuesto(e, otra.empresaId, 'Electricista');
+
+    const fila = trabajador({ nombres: 'Rosa', puesto: 'electricista' });
+    const soldador = trabajador({ nombres: 'Javier', puesto: 'soldador' });
+    const loteId = await enviarPlanilla(e, ruc, poliza, [fila, soldador]);
+
+    const u = await usuarioPorDni(empresaId, fila.nro_documento);
+    expect(u.puesto_id).toBe(electricista.puesto);
+    const deRuta = u.matriculas.filter((m) => m.origen === 'ruta');
+    expect(deRuta.map((m) => m.curso_id)).toEqual([electricista.curso]);
+    expect(deRuta[0]?.empresa_id).toBe(empresaId);
+    expect(deRuta[0]?.fecha_limite?.toISOString().slice(0, 10)).toBe(
+      fechaLimiteRuta(new Date(), 30)?.toISOString().slice(0, 10),
+    );
+    expect(u.matriculas.map((m) => m.curso_id)).not.toContain(ajena.curso);
+
+    // La ruta archivada no matricula (P-111, #210).
+    const s = await usuarioPorDni(empresaId, soldador.nro_documento);
+    expect(s.matriculas.map((m) => m.curso_id)).toEqual([e.cursoBase]);
+    expect(await auditoriasDe(archivada.asignacion)).toHaveLength(0);
+
+    // La misma auditoría que HU-A07 (#80): GET /rutas/{id}/asignaciones la informa.
+    const auditoria = await auditoriasDe(electricista.asignacion);
+    expect(auditoria).toHaveLength(1);
+    expect(auditoria[0]).toMatchObject({ empresa_id: empresaId });
+    expect(auditoria[0]?.despues).toMatchObject({
+      ruta_id: electricista.ruta,
+      evento: 'usuario.creado',
+      creadas: 1,
+      omitidas: 0,
+    });
+    expect(await auditoriasDe(ajena.asignacion)).toHaveLength(0);
+
+    // El lote cuenta las matrículas por ruta: curso base ×2 + la ruta.
+    const lote = await llamar(e, 'get', `/lotes/${loteId}`).expect(200);
+    expect(lote.body).toMatchObject({ estado: 'procesado', creados: 2 });
+    const guardado = await bd.loteEmifast.findUniqueOrThrow({ where: { id: loteId } });
+    expect(guardado.matriculas).toBe(3);
+
+    // Reenviada igual, no duplica (RN-PRO-01) ni vuelve a correr la ruta.
+    await enviarPlanilla(e, ruc, poliza, [fila]);
+    const otraVez = await usuarioPorDni(empresaId, fila.nro_documento);
+    expect(otraVez.matriculas.filter((m) => m.origen === 'ruta')).toHaveLength(1);
+    expect(await auditoriasDe(electricista.asignacion)).toHaveLength(1);
+  });
+
+  it('RN-RUT-02 · P-110: si el lote le cambia el puesto, entra a la ruta del puesto nuevo con evento usuario.puesto_cambiado', async () => {
+    const e = await prepararEmifast();
+    const { ruc, poliza, empresaId } = await empresaEmifast(e);
+    const operario = await rutaDePuesto(e, empresaId, 'Operario de planta', { plazo: null });
+    const fila = trabajador({ nombres: 'Carmen' });
+    await enviarPlanilla(e, ruc, poliza, [fila]);
+    expect(
+      (await usuarioPorDni(empresaId, fila.nro_documento)).matriculas.map((m) => m.curso_id),
+    ).toEqual([e.cursoBase]);
+
+    await enviarPlanilla(e, ruc, poliza, [{ ...fila, puesto: 'Operario de planta' }]);
+    const u = await usuarioPorDni(empresaId, fila.nro_documento);
+    expect(u.puesto_id).toBe(operario.puesto);
+    const deRuta = u.matriculas.find((m) => m.curso_id === operario.curso);
+    expect(deRuta).toMatchObject({ origen: 'ruta', fecha_limite: null });
+    const auditoria = await auditoriasDe(operario.asignacion);
+    expect(auditoria.map((a) => (a.despues as { evento: string }).evento)).toEqual([
+      'usuario.puesto_cambiado',
+    ]);
+  });
+
+  it('RN-INT-15 · T-40: la matrícula por ruta va en la transacción de la fila: si falla, la fila no deja al trabajador a medias', async () => {
+    const e = await prepararEmifast();
+    const { ruc, poliza, empresaId } = await empresaEmifast(e);
+    await rutaDePuesto(e, empresaId, 'Mecánico');
+    const rutas = app.get(MatriculaRutasService);
+    const espia = vi
+      .spyOn(rutas, 'matricularUsuarioEnTransaccion')
+      .mockRejectedValueOnce(new Error('falla simulada de la matrícula por ruta'));
+    try {
+      const fila = trabajador({ nombres: 'Alberto', puesto: 'Mecánico' });
+      const bien = trabajador({ nombres: 'Lucía' });
+      const loteId = await enviarPlanilla(e, ruc, poliza, [fila, bien]);
+      expect(espia).toHaveBeenCalledTimes(2);
+      const lote = await llamar(e, 'get', `/lotes/${loteId}`).expect(200);
+      expect(lote.body).toMatchObject({ estado: 'procesado_con_errores', creados: 1 });
+      expect(
+        (lote.body as { errores: { codigo: string; nro_documento: string }[] }).errores,
+      ).toEqual([
+        expect.objectContaining({ nro_documento: fila.nro_documento, codigo: 'FILA_INVALIDA' }),
+      ]);
+      expect(
+        await bd.usuario.count({
+          where: { empresa_id: empresaId, nro_documento: fila.nro_documento },
+        }),
+      ).toBe(0);
+      expect(
+        await bd.usuario.count({
+          where: { empresa_id: empresaId, nro_documento: bien.nro_documento },
+        }),
+      ).toBe(1);
+    } finally {
+      espia.mockRestore();
+    }
   });
 });

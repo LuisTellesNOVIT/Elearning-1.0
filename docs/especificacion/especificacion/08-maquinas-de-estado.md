@@ -2,7 +2,7 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
-18 entidades. Cualquier transición no listada se rechaza con 409 TRANSICION_INVALIDA.
+19 entidades. Cualquier transición no listada se rechaza con 409 TRANSICION_INVALIDA.
 
 
 ## Curso · `curso.estado`
@@ -209,6 +209,28 @@ stateDiagram-v2
 | `activa` | `archivada` | admin_empresa archiva (DELETE /comunidades/{id}, decisión #112) |
 | `archivada` | `activa` | admin_empresa reactiva (PATCH con estado = activa, decisión #112) |
 
+## Publicación · `publicacion.estado`
+
+Moderación y eliminación del contenido de una comunidad (RN-COM-07, RN-COM-09, P-142 #271). Vale también para comentario.estado, que usa el mismo enum publicacion_estado. «Revisado» no cambia el estado: lo deja oculta. Cualquier otra transición, por ejemplo eliminar lo ya eliminado, responde 409 TRANSICION_INVALIDA.
+
+Estados: `publicada` (inicial), `oculta` (alerta), `eliminada` (bad)
+
+```mermaid
+stateDiagram-v2
+    [*] --> publicada
+    publicada --> oculta : 3 reportes abiertos (RN-COM-07)
+    oculta --> publicada : se descartan los reportes (RN-COM-07)
+    publicada --> eliminada : DELETE del autor, del admin_empresa o de un moderador (RN-COM-09)
+    oculta --> eliminada : DELETE del autor, del admin_empresa o de un moderador (RN-COM-09)
+```
+
+| De | A | Cuándo |
+| --- | --- | --- |
+| `publicada` | `oculta` | 3 reportes abiertos (RN-COM-07) |
+| `oculta` | `publicada` | se descartan los reportes (RN-COM-07) |
+| `publicada` | `eliminada` | DELETE del autor, del admin_empresa o de un moderador (RN-COM-09) |
+| `oculta` | `eliminada` | DELETE del autor, del admin_empresa o de un moderador (RN-COM-09) |
+
 ## Lead · `lead.estado`
 
 Solicitud del portal FeSeguros (RN-LEA-03, RN-LEA-04).
@@ -266,7 +288,7 @@ stateDiagram-v2
 
 ## Activación por DNI · `activacion.paso`
 
-Pasos de la autoactivación del trabajador (RN-ACT-03..08). La de un aprobado por solicitud empieza en pin (RN-ACT-10, decisión #111).
+Pasos de la autoactivación del trabajador (RN-ACT-03..08). La de un aprobado por solicitud empieza en pin (RN-ACT-10, decisión #111). Al validar el segundo apellido (o al abrir el enlace del aprobado) la API deja una cookie httpOnly firmada de 30 minutos que solo viaja a /v1/public/activacion; los pasos correo, código y PIN la exigen y sin ella responden 409 TRANSICION_INVALIDA. Si la persona cambia de celular, vuelve a escribir su apellido, con los mismos 3 intentos, y sigue donde quedó (P-144, #278).
 
 Estados: `dni` (inicial), `identidad` (proceso), `correo` (proceso), `codigo` (proceso), `pin` (proceso), `completada` (ok), `bloqueada` (bad)
 
@@ -406,7 +428,7 @@ stateDiagram-v2
 
 ## Lote Emifast · `lote_emifast.estado`
 
-Lote de trabajadores recibido desde Emifast (RN-INT-17..20).
+Lote de trabajadores recibido desde Emifast (RN-INT-17..20). El estado rechazado queda sin uso: con firma inválida responde 401 y no se guarda nada, ni lote ni payload (P-145, #281).
 
 Estados: `recibido` (inicial), `procesando` (proceso), `procesado` (ok), `procesado_con_errores` (alerta), `rechazado` (bad)
 

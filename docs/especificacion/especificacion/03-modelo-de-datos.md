@@ -383,14 +383,14 @@ Curso dentro de la ruta.
 
 #### `ruta_asignacion` — Asignación de ruta
 
-Quién debe seguir la ruta: por puesto, área, sede o persona.
+Quién debe seguir la ruta: por puesto, área, sede o persona. No guarda el resultado de la asignación: cada corrida queda en registro_auditoria (acción ruta.asignacion_matricular) y GET /rutas/{id}/asignaciones lo calcula (P-143, #276).
 
 | Campo | Tipo | Llave | Nulo | Notas |
 | --- | --- | --- | --- | --- |
 | `ruta_id` | UUID | FK | N |  |
 | `tipo` | enum asignacion_tipo |  | N | puesto · area · sede · usuario. |
 | `objetivo_id` | UUID |  | N | Id del puesto/área/sede/usuario. |
-| `plazo_dias` | SMALLINT |  | S | matricula.fecha_limite = fecha en que se crea la matrícula + plazo_dias; nulo = sin fecha límite (P-110, #209). |
+| `plazo_dias` | SMALLINT |  | S | matricula.fecha_limite = fecha en que se crea la matrícula + plazo_dias; nulo = sin fecha límite (P-110, #209). El día de creación se cuenta en hora de Lima (P-143, #276). |
 
 ### 4.4 Matrícula y progreso
 
@@ -1036,10 +1036,10 @@ Estado de la autoactivación de un trabajador. Guarda intentos, código y origen
 | `intentos_identidad` | SMALLINT |  | N | Máx. 3 (RN-ACT-04). |
 | `bloqueado_hasta` | TIMESTAMPTZ |  | S | +30 min al fallar 3 veces. |
 | `correo` | VARCHAR(120) | IX | S | Correo en verificación (minúsculas). Máx. 2 cuentas por correo (RN-ACT-05). |
-| `otp_hash` | TEXT |  | S | Código de 6 dígitos, nunca en claro. |
+| `otp_hash` | TEXT |  | S | Código de 6 dígitos, nunca en claro. En la fila ya completada guarda también el código de «Olvidé mi PIN», con los demás campos otp_* y las reglas de RN-ACT-06 (P-144, #278). |
 | `otp_expira_en` | TIMESTAMPTZ |  | S | +10 min (RN-ACT-06). |
 | `otp_intentos` | SMALLINT |  | N | Máx. 3 por código. |
-| `otp_reenvios` | SMALLINT |  | N | Máx. 3 por hora. |
+| `otp_reenvios` | SMALLINT |  | N | Máx. 3 por hora. El primer código no es un reenvío (P-144, #278). |
 | `completada_en` | TIMESTAMPTZ |  | S |  |
 | `ip` | INET |  | S |  |
 | `user_agent` | VARCHAR(300) |  | S |  |
@@ -1196,7 +1196,7 @@ Cada llamada de Emifast a la API de entrada (cliente, trabajadores o bajas).
 | `poliza_id` | UUID | FK | S | → poliza_sctr. Póliza del poliza_numero de la cabecera en los lotes de trabajadores, para trazabilidad (RN-INT-11, decisión #34). Nulo en los demás lotes. |
 | `idempotency_key` | UUID | UQ | N | Reenvío del mismo lote devuelve el resultado original (RN-INT-17). |
 | `tipo` | enum lote_tipo |  | N | empresa · trabajadores · bajas. |
-| `estado` | enum lote_estado | IX | N | recibido · procesando · procesado · procesado_con_errores · rechazado. |
+| `estado` | enum lote_estado | IX | N | recibido · procesando · procesado · procesado_con_errores · rechazado. rechazado queda sin uso: un envío rechazado no guarda lote (P-145, #281). |
 | `recibidos` | INTEGER |  | N | Máx. 1,000 (RN-INT-18). |
 | `creados` | INTEGER |  | N |  |
 | `actualizados` | INTEGER |  | N |  |
