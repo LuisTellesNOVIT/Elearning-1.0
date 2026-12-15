@@ -55,7 +55,7 @@ describe('migración de la activación pública (HU-T14, #77)', () => {
 describe('migración del panel de activación (HU-A14, #78)', () => {
   const sql = readFileSync(
     new URL(
-      '../../prisma/migrations/20261224000000_activacion_admin/migration.sql',
+      '../../prisma/migrations/20261225000000_activacion_admin/migration.sql',
       import.meta.url,
     ),
     'utf8',

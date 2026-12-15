@@ -102,6 +102,11 @@
       "timezone": "America/Lima",
       "topic": "r120-reportes-avance"
     },
+    "activacion-sin-arranque": {
+      "schedule": "0 2 * * *",
+      "timezone": "America/Lima",
+      "topic": "r300-activacion-sin-arranque"
+    },
     "automatizaciones-diarias": {
       "schedule": "0 7 * * *",
       "timezone": "America/Lima",

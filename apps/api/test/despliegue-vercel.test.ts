@@ -174,6 +174,8 @@ describe('Vercel Queues: cada tema tiene su consumidor (#141, T-36 #266, RN-USR-
       // HU-A14 (#78): job de las 02:00 y seguimiento de los lunes de la activación.
       'activacion-diaria',
       'activacion-seguimiento',
+      // HU-S05 (#79): revisión diaria de «sin arranque» (RN-ACT-15).
+      'activacion-sin-arranque',
     ]);
   });
 

@@ -20,7 +20,8 @@
     "tarea:automatizaciones": "node dist/tarea-automatizaciones.js",
     "tarea:regenerar-pdf": "node dist/tarea-regenerar-pdf.js",
     "tarea:emifast": "node dist/tarea-emifast.js",
-    "tarea:activacion": "node dist/tarea-activacion.js"
+    "tarea:activacion": "node dist/tarea-activacion.js",
+    "tarea:sin-arranque": "node dist/tarea-sin-arranque.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1189.0",

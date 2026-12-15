@@ -122,6 +122,9 @@ export const CONSUMIDORES_VERCEL: readonly ConsumidorVercel[] = [
   // RN-ACT-15 (HU-A14, #78): seguimiento de los lunes a las 08:00 de Lima. Idempotente por empresa,
   // semana y admin. La parte «sin arranque» de RN-ACT-15 es de HU-S05 (#79).
   consumidor('activacion-seguimiento', 'r300'),
+  // RN-ACT-15 (HU-S05, #79): revisión diaria de «sin arranque» (02:00 de Lima). Idempotente: cada
+  // póliza avisa una sola vez a cada admin de la aseguradora (P-149 #295).
+  consumidor('activacion-sin-arranque', 'r300'),
 ];
 
 /**
@@ -200,6 +203,13 @@ export const PROGRAMACIONES_VERCEL: readonly ProgramacionVercel[] = [
     nombre: 'activacion-seguimiento',
     tema: 'activacion-seguimiento',
     cron: '0 8 * * 1',
+    zonaHoraria: 'America/Lima',
+  },
+  // RN-ACT-15 (HU-S05, #79): job diario de las 02:00 de Lima (RN-ACT-13), unas 30 ejecuciones al mes.
+  {
+    nombre: 'activacion-sin-arranque',
+    tema: 'activacion-sin-arranque',
+    cron: '0 2 * * *',
     zonaHoraria: 'America/Lima',
   },
 ];

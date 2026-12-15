@@ -4,3 +4,4 @@ export * from './sello.js';
 export * from './identidad.js';
 export * from './autoactivacion.js';
 export * from './panel.js';
+export * from './aseguradora.js';
