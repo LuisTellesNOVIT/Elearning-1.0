@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { createHash, randomInt } from 'node:crypto';
+import { createHash, randomInt, randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import { crearClientePrisma, type PrismaClient } from '@novit/db';
@@ -144,7 +144,9 @@ describe('HU-A09 · Certificados (admin) (#73)', () => {
         await crearCurso(bd, {
           categoria,
           empresa,
-          titulo: `${o.titulo ?? 'Curso'} ${randomInt(100_000, 999_999)}`,
+          // Título único: B2 crea 55 cursos en una empresa y randomInt chocaba con
+          // curso_empresa_id_titulo_key (T-42 #297).
+          titulo: `${o.titulo ?? 'Curso'} ${randomUUID()}`,
           obligatorio: true,
         })
       ).id;

@@ -16,7 +16,12 @@ import {
   plantillaConFilas,
 } from '../datos.js';
 import { hash } from '@node-rs/argon2';
-import { correosDe, iniciarSesionEnNavegador, tokenDe, ultimoCodigo } from '../datos-acceso.js';
+import {
+  cantidadCodigos2fa,
+  iniciarSesionEnNavegador,
+  tokenDe,
+  ultimoCodigo2fa,
+} from '../datos-acceso.js';
 import { Cuando, Dado, Entonces, type Mundo } from './bdd.js';
 
 // Casos CP-USR de HU-A02 (#60): usuarios.feature. Las cuentas ingresan con el login real (#59):
@@ -948,7 +953,7 @@ Cuando('El trabajador retira el consentimiento en su perfil', async ({ page, mun
     },
   });
   await page.context().clearCookies();
-  const antes = (await correosDe(email)).length;
+  const antes = await cantidadCodigos2fa(email);
   const login = await page.request.post('/v1/auth/login', {
     data: { identificador: email, clave: CLAVE_E2E },
   });
@@ -956,7 +961,7 @@ Cuando('El trabajador retira el consentimiento en su perfil', async ({ page, mun
   const cuerpo = (await login.json()) as { requiere_2fa?: boolean; desafio_id?: string };
   if (cuerpo.requiere_2fa === true) {
     const verificado = await page.request.post('/v1/auth/2fa/verificar', {
-      data: { desafio_id: cuerpo.desafio_id, codigo: await ultimoCodigo(email, antes + 1) },
+      data: { desafio_id: cuerpo.desafio_id, codigo: await ultimoCodigo2fa(email, antes + 1) },
     });
     expect(verificado.status()).toBe(200);
   }

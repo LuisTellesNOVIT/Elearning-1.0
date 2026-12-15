@@ -17,6 +17,7 @@ import {
   api,
   bd,
   codigoTotp,
+  cantidadCodigos2fa,
   correosDe,
   crearCuenta,
   type Cuenta,
@@ -30,6 +31,7 @@ import {
   tokenDe,
   tokenEmitidoHace,
   ultimoCodigo,
+  ultimoCodigo2fa,
   ultimoEnlace,
   URL_API,
 } from '../datos-acceso.js';
@@ -106,7 +108,7 @@ async function llegarAlCodigo(page: Page, contexto: Contexto): Promise<void> {
   await expect(page.getByLabel('Código de verificación')).toBeVisible();
   contexto.set('cuenta', cuenta);
   contexto.set('desafio', cuerpo.desafio_id);
-  contexto.set('codigo', await ultimoCodigo(cuenta.email));
+  contexto.set('codigo', await ultimoCodigo2fa(cuenta.email));
 }
 
 /** Guarda una respuesta con nombre para revisarla en los pasos «Entonces». */
@@ -341,7 +343,7 @@ Cuando(exacto('Ingresa correo y contraseña'), async ({ page, contexto }) => {
 });
 
 Cuando(exacto('Recibe el código por correo'), { tags: '@CP-SEG-05' }, async ({ contexto }) => {
-  contexto.set('codigo', await ultimoCodigo(leer(contexto, 'cuenta').email));
+  contexto.set('codigo', await ultimoCodigo2fa(leer(contexto, 'cuenta').email));
 });
 
 Cuando(exacto('Escribe el código'), { tags: '@CP-SEG-05' }, async ({ page, contexto }) => {
@@ -889,13 +891,13 @@ async function loginAdminPorApi(
 ): Promise<RespuestaApi> {
   const cuenta = leer(contexto, 'cuenta');
   const galleta = leer(contexto, 'galleta');
-  const correos = (await correosDe(cuenta.email)).length;
+  const correos = await cantidadCodigos2fa(cuenta.email);
   const login = await api('POST', '/auth/login', {
     cuerpo: { identificador: cuenta.email, clave },
     galleta,
   });
   if (login.estado !== 200 || login.cuerpo.requiere_2fa !== true) return login;
-  const codigo = await ultimoCodigo(cuenta.email, correos + 1);
+  const codigo = await ultimoCodigo2fa(cuenta.email, correos + 1);
   const r = await api('POST', '/auth/2fa/verificar', {
     cuerpo: { desafio_id: login.cuerpo.desafio_id, codigo, recordar_dispositivo: recordar },
     galleta,

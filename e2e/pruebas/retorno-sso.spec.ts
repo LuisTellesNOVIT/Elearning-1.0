@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { api, correosDe, crearCuenta, ultimoCodigo } from '../casos/datos-acceso.js';
+import { api, cantidadCodigos2fa, crearCuenta, ultimoCodigo2fa } from '../casos/datos-acceso.js';
 
 /**
  * Pantalla de retorno del SSO (#139; RN-SEG-10, decisión #99). La API vuelve a /ingresar/sso con
@@ -67,7 +67,7 @@ test.describe('Retorno del SSO (#139)', () => {
     }) => {
       // El desafío lo crea el login de la misma cuenta: el mismo que crea el retorno del SSO.
       const maria = await crearCuenta('admin_empresa', { nombres: 'María', apellido: 'Fuentes' });
-      const antes = (await correosDe(maria.email)).length;
+      const antes = await cantidadCodigos2fa(maria.email);
       const login = await api('POST', '/auth/login', {
         cuerpo: { identificador: maria.email, clave: maria.password },
       });
@@ -83,7 +83,7 @@ test.describe('Retorno del SSO (#139)', () => {
       expect(await sinDesborde(page)).toBe(true);
       await page
         .getByLabel('Código de verificación')
-        .fill(await ultimoCodigo(maria.email, antes + 1));
+        .fill(await ultimoCodigo2fa(maria.email, antes + 1));
       await page.getByLabel('Recordar este dispositivo por 30 días').check();
       await page.getByRole('button', { name: 'Verificar' }).click();
       await expect(page).toHaveURL(/\/admin\/tablero$/);

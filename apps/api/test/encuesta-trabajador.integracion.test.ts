@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { createHash, randomBytes, randomInt } from 'node:crypto';
+import { createHash, randomBytes, randomInt, randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import { crearClientePrisma, type PrismaClient } from '@novit/db';
@@ -171,7 +171,7 @@ describe('HU-T07 · Encuesta de satisfacción, lado trabajador (#84)', () => {
   ): Promise<{ id: string; token: string; curso: string }> {
     const curso = await crearCurso(bd, {
       categoria,
-      titulo: `Uso de EPP ${randomInt(1000, 9999)}`,
+      titulo: `Uso de EPP ${randomUUID()}`,
     });
     const token = randomBytes(32).toString('base64url');
     const enviado = datos.enviado ?? DIURNO;
@@ -381,7 +381,7 @@ describe('HU-T07 · Encuesta de satisfacción, lado trabajador (#84)', () => {
   // ── CP-ENC-18 · Responder dentro de la plataforma (P-114) ──────────────────
 
   it('CP-ENC-18 · RN-ENC-05: aprueba a las 22:00, responde dentro de la plataforma y a las 07:00 no sale el correo ni el recordatorio', async () => {
-    const curso = await crearCurso(bd, { categoria, titulo: `EPP ${randomInt(1000, 9999)}` });
+    const curso = await crearCurso(bd, { categoria, titulo: `EPP ${randomUUID()}` });
     ahora = NOCHE;
     const [creado] = await envios.disparar([
       { usuario_id: juan, curso_id: curso.id, disparadores: ['al_aprobar_examen'] },
