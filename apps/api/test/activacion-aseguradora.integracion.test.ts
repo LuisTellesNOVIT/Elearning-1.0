@@ -434,7 +434,7 @@ describe('Inclusiones SCTR (RN-ACT-11, P-120 #219)', () => {
       /attachment; filename="inclusiones-emifast-\d{4}-\d{2}-\d{2}\.xlsx"/,
     );
     const libro = new ExcelJS.Workbook();
-    await libro.xlsx.load(r.body as Buffer);
+    await libro.xlsx.load(r.body as ArrayBuffer);
     const hoja = libro.getWorksheet('Inclusiones SCTR');
     expect(hoja?.getRow(3).values).toEqual([undefined, ...COLUMNAS_INCLUSIONES]);
     const filas = [4, 5].map((n) => hoja?.getRow(n).values as unknown[]);
