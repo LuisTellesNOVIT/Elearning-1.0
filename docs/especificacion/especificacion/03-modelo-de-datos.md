@@ -1065,7 +1065,7 @@ Pedido de quien escaneó el QR pero no está en la planilla SCTR. La aprueba el 
 | `resuelto_en` | TIMESTAMPTZ |  | S |  |
 | `motivo_rechazo` | VARCHAR(200) |  | S |  |
 | `usuario_id` | UUID | FK | S | Usuario creado al aprobar. |
-| `inclusion_sctr` | enum inclusion_estado | IX | N | no_aplica · pendiente · enviada_emifast · incluido · descartado (RN-ACT-11). Transiciones en 08; el envío y el descarte, con su motivo, quedan en la auditoría (P-120, #219). |
+| `inclusion_sctr` | enum inclusion_estado | IX | N | no_aplica · pendiente · enviada_emifast · incluido · descartado (RN-ACT-11). Transiciones en 08; el envío y el descarte, con su motivo, quedan en la auditoría (P-120, #219). El motivo del descarte tiene de 3 a 200 caracteres y la auditoría (inclusion.descartar) guarda el estado anterior (P-149, #295). |
 
 #### `verificacion_correo` — Verificación de correo de la solicitud
 
@@ -1227,7 +1227,7 @@ Solo inserción. No se borra ningún registro hasta que el área legal de NOVIT 
 | --- | --- | --- | --- | --- |
 | `empresa_id` | UUID | FK | S |  |
 | `usuario_id` | UUID | FK | S |  |
-| `accion` | VARCHAR(60) | IX | N | p. ej. banco.importar, integracion.rotar_secreto, calificacion.exportar. |
+| `accion` | VARCHAR(60) | IX | N | p. ej. banco.importar, integracion.rotar_secreto, calificacion.exportar, activacion.reenviar_kit, inclusion.descartar (P-149, #295). |
 | `entidad` | VARCHAR(40) |  | N |  |
 | `entidad_id` | UUID |  | S |  |
 | `antes` | JSONB |  | S |  |
