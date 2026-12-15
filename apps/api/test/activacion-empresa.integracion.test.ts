@@ -526,6 +526,7 @@ describe('HU-A14 · panel de activación de la empresa (#78)', () => {
     expect(pedido?.origen).toBe('aviso');
     expect(variables).toMatchObject({ activados: '3', total: '4', porcentaje: '75', faltan: '1' });
     expect(variables.mensaje).toContain('todavía faltan 1 compañero');
+    expect(variables.mensaje?.startsWith('Faltan 1.')).toBe(true);
     expect(await bd.envioMensaje.count({ where: { usuario_id: e.admin, canal: 'whatsapp' } })).toBe(
       0,
     );
@@ -621,6 +622,155 @@ describe('HU-A14 · panel de activación de la empresa (#78)', () => {
     const afiche = await maria.get('/activacion/kit?formato=afiche');
     expect(afiche.status).toBe(200);
     expect(afiche.headers['content-type']).toContain('application/pdf');
+  });
+
+  it('RN-ACT-16 · M6 (P-150): ?formato=qr devuelve el PNG del QR de la constancia SCTR', async () => {
+    const e = await escenario();
+    const qr = await como(e.admin)
+      .get('/activacion/kit?formato=qr')
+      .buffer(true)
+      .parse((res, fin) => {
+        const partes: Buffer[] = [];
+        res.on('data', (p: Buffer) => partes.push(p));
+        res.on('end', () => {
+          fin(null, Buffer.concat(partes));
+        });
+      });
+    expect(qr.status).toBe(200);
+    expect(qr.headers['content-type']).toContain('image/png');
+    expect((qr.body as Buffer).subarray(1, 4).toString('latin1')).toBe('PNG');
+  });
+
+  it('RN-ACT-12 · 08 · M6 (P-150): quitar responde 204; la charla cerrada no se edita (409) y solo la abierta se anula', async () => {
+    const e = await escenario();
+    const juan = await trabajador(e);
+    const pedro = await trabajador(e);
+    // CE de la planilla (decisión #39).
+    const ce = `00${String(randomInt(1_000_000, 9_999_999))}`;
+    const extranjero = await bd.usuario.create({
+      data: {
+        empresa_id: e.empresaId,
+        sede_id: e.sedeId,
+        tipo_documento: 'ce',
+        nro_documento: ce,
+        nombres: 'Luis Alberto',
+        apellido_paterno: 'Gómez',
+        estado: 'pre_matriculado',
+        origen: 'emifast',
+        debe_cambiar_password: false,
+      },
+    });
+    await bd.planillaTrabajador.create({
+      data: { poliza_id: e.polizaId, usuario_id: extranjero.id, alta_en: dias(-30) },
+    });
+    const maria = como(e.admin);
+    const nueva = async () =>
+      c(
+        await maria.post('/charlas', {
+          curso_id: e.cursoBaseId,
+          fecha: new Date().toISOString(),
+          duracion_min: 45,
+          tipo: 'induccion',
+          tema: 'Inducción SST',
+          capacitador: 'Rosa Díaz',
+        }),
+      ).id as string;
+    const quitar = (id: string, tipo: string, nro: string) =>
+      maria.delete(`/charlas/${id}/asistentes?tipo_documento=${tipo}&nro_documento=${nro}`);
+    const agregar = (id: string, tipo: string, nro: string) =>
+      maria.post(`/charlas/${id}/asistentes`, { tipo_documento: tipo, nro_documento: nro });
+    const transicionInvalida = (r: request.Response) => {
+      expect(r.status).toBe(409);
+      expect(c(r).error.codigo).toBe('TRANSICION_INVALIDA');
+    };
+
+    const id = await nueva();
+    expect((await agregar(id, 'dni', juan.dni)).status).toBe(201);
+    expect((await agregar(id, 'dni', pedro.dni)).status).toBe(201);
+    const conCe = await agregar(id, 'ce', ce);
+    expect(conCe.status).toBe(201);
+    expect((c(conCe).asistentes as { usuario_id: string }[]).map((a) => a.usuario_id)).toContain(
+      extranjero.id,
+    );
+    const quitado = await quitar(id, 'dni', pedro.dni);
+    expect(quitado.status).toBe(204);
+    expect(quitado.text).toBe('');
+    expect((await quitar(id, 'dni', pedro.dni)).status).toBe(404);
+    expect((c(await maria.get(`/charlas/${id}`)).asistentes as unknown[]).length).toBe(2);
+    expect((await maria.post(`/charlas/${id}/cerrar`)).status).toBe(201);
+
+    // Cerrada: agregar, quitar, anular y volver a cerrar responden 409 TRANSICION_INVALIDA.
+    transicionInvalida(await agregar(id, 'dni', pedro.dni));
+    transicionInvalida(await quitar(id, 'dni', juan.dni));
+    transicionInvalida(await maria.post(`/charlas/${id}/anular`));
+    transicionInvalida(await maria.post(`/charlas/${id}/cerrar`));
+    expect((c(await maria.get(`/charlas/${id}`)).asistentes as unknown[]).length).toBe(2);
+
+    // Abierta → anulada, auditado; después nada más.
+    const otra = await nueva();
+    expect((await agregar(otra, 'dni', pedro.dni)).status).toBe(201);
+    const anulada = await maria.post(`/charlas/${otra}/anular`);
+    expect(anulada.status).toBe(201);
+    expect(c(anulada).estado).toBe('anulada');
+    expect(
+      await bd.registroAuditoria.count({ where: { accion: 'charla.anular', entidad_id: otra } }),
+    ).toBe(1);
+    transicionInvalida(await maria.post(`/charlas/${otra}/anular`));
+    transicionInvalida(await maria.post(`/charlas/${otra}/cerrar`));
+    transicionInvalida(await agregar(otra, 'dni', juan.dni));
+    transicionInvalida(
+      await request(servidor)
+        .post(`/v1/charlas/${otra}/lista-firmada`)
+        .set(CABECERA_USUARIO_PRUEBA, e.admin)
+        .attach('archivo', Buffer.from('%PDF-1.4\n%prueba\n'), 'lista.pdf'),
+    );
+    // La anulada no cuenta para la activación de Pedro (RN-ACT-13).
+    const fila = (
+      c(await maria.get('/activacion/trabajadores')).datos as {
+        usuario_id: string;
+        estado: string;
+      }[]
+    ).find((t) => t.usuario_id === pedro.id);
+    expect(fila?.estado).toBe('sin_activar');
+    // GET /charlas trae las cerradas y anuladas para la pantalla (P-119).
+    const todas = c(await maria.get('/charlas')) as unknown as { id: string; estado: string }[];
+    expect(
+      todas
+        .filter((x) => [id, otra].includes(x.id))
+        .map((x) => x.estado)
+        .sort(),
+    ).toEqual(['anulada', 'cerrada']);
+    // Otra empresa no anula ni quita (RN-SEG-08).
+    const intrusa = como((await escenario()).admin);
+    expect((await intrusa.post(`/charlas/${id}/anular`)).status).toBe(404);
+    expect(
+      (
+        await intrusa.delete(
+          `/charlas/${id}/asistentes?tipo_documento=dni&nro_documento=${juan.dni}`,
+        )
+      ).status,
+    ).toBe(404);
+  });
+
+  it('CP-ACT-33 · RN-ACT-15 · M6 · B3 (P-150): al 100 % el correo del lunes dice «¡Todo tu equipo está activado!» sin «Faltan 0»', async () => {
+    const e = await escenario();
+    for (let i = 0; i < 2; i += 1) await trabajador(e, { estado: 'activo' });
+    const tareas = app.get(ActivacionTareas);
+    const espia = vi.spyOn(app.get(Notificaciones), 'enviar');
+    await tareas.seguimiento(new Date('2026-12-14T13:00:00Z'), { empresa_ids: [e.empresaId] });
+    const pedido = espia.mock.calls.find((x) => x[0].plantilla === 'activacion_seguimiento')?.[0];
+    espia.mockRestore();
+    const variables = pedido?.variables as Record<string, string>;
+    expect(variables).toMatchObject({ activados: '2', total: '2', porcentaje: '100' });
+    expect(variables.mensaje).toBe('¡Todo tu equipo está activado!');
+    const plantilla = await bd.plantillaMensaje.findUniqueOrThrow({
+      where: { clave_canal: { clave: 'activacion_seguimiento', canal: 'correo' } },
+    });
+    expect(plantilla.cuerpo).not.toContain('Faltan');
+    const envio = await bd.envioMensaje.findFirst({
+      where: { usuario_id: e.admin, plantilla: { clave: 'activacion_seguimiento' } },
+    });
+    expect(envio?.canal).toBe('correo');
   });
 
   it('RN-ACT-15: reenviar enlace devuelve el enlace y lo envía por correo; al activo, 409', async () => {

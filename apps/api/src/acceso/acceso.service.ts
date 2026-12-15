@@ -37,6 +37,7 @@ import {
   type AlmacenArchivos,
 } from '../infraestructura/archivos/almacen-archivos.js';
 import { enmascararCorreo } from '../infraestructura/correo/correo-destino-pruebas.js';
+import { claveAfiche, claveQr, guardarQrYAfiche } from '../integraciones/emifast/enlace-emifast.js';
 import { urlLogoEmpresa } from '../organizacion/logo-empresa.js';
 import type { SesionUsuario } from '../seguridad/sesion.js';
 import type {
@@ -1160,7 +1161,90 @@ export class AccesoService {
         ip: normalizarIp(contexto.ip),
       });
     });
+    await this.kitAlAceptarInvitacion(cuenta.id);
     return this.ingresarTrasActivacion(cuenta.id, contexto);
+  }
+
+  /**
+   * RN-ACT-16 (P-122 #221, P-145 #281; HU-A14 #78): si la empresa ya tiene enlace de activación y el
+   * admin que acepta su invitación aún no recibió el Kit de arranque (la empresa no tenía admin
+   * cuando se emitió la póliza), se le envía ahora. Solo por correo (RN-ACT-06). Una falla del envío
+   * no impide la activación: queda en el registro y el Kit se puede reenviar desde la aseguradora.
+   */
+  private async kitAlAceptarInvitacion(usuarioId: string): Promise<void> {
+    try {
+      const datos = await this.bd.conSistema(async (tx) => {
+        const u = await tx.usuario.findFirst({
+          where: {
+            id: usuarioId,
+            estado: 'activo',
+            eliminado_en: null,
+            email: { not: null },
+            empresa_id: { not: null },
+            roles: { some: { rol: { clave: 'admin_empresa' } } },
+          },
+          select: {
+            id: true,
+            nombres: true,
+            empresa: {
+              select: {
+                id: true,
+                razon_social: true,
+                enlace_activacion: { select: { codigo: true, url: true, activo: true } },
+              },
+            },
+          },
+        });
+        const enlace = u?.empresa?.enlace_activacion;
+        if (!u?.empresa || !enlace?.activo) return null;
+        const yaRecibio = await tx.envioMensaje.count({
+          where: { usuario_id: u.id, plantilla: { clave: 'kit_arranque' } },
+        });
+        return yaRecibio > 0 ? null : { usuario: u, empresa: u.empresa, enlace };
+      });
+      if (datos === null) return;
+      const { codigo, url } = datos.enlace;
+      if (
+        !(await this.almacen.existe(claveQr(codigo))) ||
+        !(await this.almacen.existe(claveAfiche(codigo)))
+      ) {
+        await guardarQrYAfiche(this.almacen, {
+          codigo,
+          url,
+          razonSocial: datos.empresa.razon_social,
+        });
+      }
+      await this.notificaciones.enviar({
+        plantilla: 'kit_arranque',
+        usuario_id: datos.usuario.id,
+        empresa_id: datos.empresa.id,
+        origen: 'aviso',
+        clave_idempotencia: `kit-invitacion:${datos.usuario.id}`,
+        variables: {
+          nombre: datos.usuario.nombres,
+          empresa: datos.empresa.razon_social,
+          enlace: url,
+        },
+        adjuntos: [
+          {
+            nombre: 'Afiche de activación.pdf',
+            clave_archivo: claveAfiche(codigo),
+            tipo_contenido: 'application/pdf',
+          },
+          {
+            nombre: `QR ${codigo}.png`,
+            clave_archivo: claveQr(codigo),
+            tipo_contenido: 'image/png',
+          },
+        ],
+      });
+    } catch (e) {
+      this.logger.error(
+        `No se pudo enviar el Kit de arranque al aceptar la invitación (usuario=${usuarioId}): ${
+          e instanceof Error ? e.message : String(e)
+        }`,
+      );
+    }
   }
 
   /**

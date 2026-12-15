@@ -306,6 +306,12 @@ a:hover {
 }
 
 /* ── Pestañas ────────────────────────────────────────────────────────── */
+/* Dentro de una grilla o un flex, la lista se desplaza de lado y no ensancha la página (A3, #96). */
+.fs-pestanas,
+.fs-pestanas__panel {
+  min-width: 0;
+}
+
 .fs-pestanas__lista {
   display: flex;
   gap: 4px;

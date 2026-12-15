@@ -86,6 +86,8 @@ describe('migración del panel de activación (HU-A14, #78)', () => {
     for (const f of filas) {
       expect(f.canal).toBe('correo');
       const semilla = PLANTILLAS_ETAPA_3.find((p) => p.clave === f.clave && p.canal === 'correo');
+      // activacion_seguimiento cambió después en 20261227000000 (B3, prueba de abajo).
+      if (f.clave === 'activacion_seguimiento') continue;
       expect({ asunto: f.asunto, cuerpo: f.cuerpo }).toEqual({
         asunto: semilla?.asunto,
         cuerpo: semilla?.cuerpo,
@@ -100,5 +102,26 @@ describe('migración del panel de activación (HU-A14, #78)', () => {
           p.canal !== 'correo' && ['activacion_enlace', 'solicitud_aprobada'].includes(p.clave),
       ),
     ).toEqual([]);
+  });
+});
+
+describe('correo de los lunes al 100 % (HU-A14 #78, hallazgo B3 de #96)', () => {
+  const sql = readFileSync(
+    new URL(
+      '../../prisma/migrations/20261227000000_activacion_seguimiento_completo/migration.sql',
+      import.meta.url,
+    ),
+    'utf8',
+  );
+
+  it('RN-ACT-15 · CP-ACT-33: la migración deja el texto de la semilla, sin «Faltan {{faltan}}» fijo', () => {
+    const cuerpo = /SET "cuerpo" = '((?:[^']|'')*)'/.exec(sql)?.[1]?.replace(/''/g, "'");
+    const semilla = PLANTILLAS_ETAPA_3.find(
+      (p) => p.clave === 'activacion_seguimiento' && p.canal === 'correo',
+    );
+    expect(cuerpo).toBe(semilla?.cuerpo);
+    expect(cuerpo).toContain('{{mensaje}}');
+    expect(cuerpo).not.toContain('Faltan');
+    expect(cuerpo).not.toContain('a los que faltan');
   });
 });

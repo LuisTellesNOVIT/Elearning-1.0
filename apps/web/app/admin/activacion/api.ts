@@ -182,11 +182,15 @@ export const rechazarSolicitud = (id: string, motivo: string) =>
 export const obtenerKit = (empresa: string | null) =>
   pedir<Kit>(`/activacion/kit${conEmpresa(empresa)}`);
 
-export const listarCharlas = () => pedir<Charla[]>('/charlas?estado=abierta');
+/** Todas las charlas del alcance (abiertas, cerradas y anuladas), más recientes primero (P-119). */
+export const listarCharlas = () => pedir<Charla[]>('/charlas');
 
 export const crearCharla = (c: NuevaCharla) => pedir<Charla>('/charlas', enviarJson('POST', c));
 
-export const agregarAsistente = (id: string, nro: string, tipo = 'dni') =>
+/** Tipos de documento de la planilla (05, `tipo_documento`; decisión #39). */
+export type TipoDocumento = 'dni' | 'ce' | 'pasaporte';
+
+export const agregarAsistente = (id: string, nro: string, tipo: TipoDocumento) =>
   pedir<Charla>(
     `/charlas/${encodeURIComponent(id)}/asistentes`,
     enviarJson('POST', { tipo_documento: tipo, nro_documento: nro.trim() }),
@@ -204,6 +208,10 @@ export const quitarAsistente = (id: string, a: Asistente) =>
 export const cerrarCharla = (id: string) =>
   pedir<CierreCharla>(`/charlas/${encodeURIComponent(id)}/cerrar`, { method: 'POST' });
 
+/** 08 · charla: abierta → anulada (P-150 #303). */
+export const anularCharla = (id: string) =>
+  pedir<Charla>(`/charlas/${encodeURIComponent(id)}/anular`, { method: 'POST' });
+
 export function subirListaFirmada(id: string, archivo: File) {
   const datos = new FormData();
   datos.set('archivo', archivo);
@@ -212,6 +220,12 @@ export function subirListaFirmada(id: string, archivo: File) {
     body: datos,
   });
 }
+
+const EXTENSIONES: Readonly<Record<string, string | undefined>> = {
+  'application/pdf': '.pdf',
+  'image/jpeg': '.jpg',
+  'image/png': '.png',
+};
 
 /** Descarga un archivo de la API con la sesión. Devuelve el mensaje de error o null. */
 export async function descargar(ruta: string, nombre: string): Promise<string | null> {
@@ -226,10 +240,12 @@ export async function descargar(ruta: string, nombre: string): Promise<string | 
       const cuerpo = (await r.json().catch(() => null)) as { error?: { mensaje?: string } } | null;
       return cuerpo?.error?.mensaje ?? 'No pudimos descargar el archivo.';
     }
-    const url = URL.createObjectURL(await r.blob());
+    const blob = await r.blob();
+    const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = nombre;
+    // La lista firmada puede ser PDF, JPG o PNG (P-119): sin extensión, se toma del tipo recibido.
+    a.download = /\.\w+$/.test(nombre) ? nombre : `${nombre}${EXTENSIONES[blob.type] ?? ''}`;
     document.body.appendChild(a);
     a.click();
     a.remove();

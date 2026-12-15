@@ -3,7 +3,7 @@ import {
   enlaceConCanal,
   lunesDeLima,
   LIMITES_PANEL,
-  mensajeRecordatorio,
+  mensajeSeguimiento,
   siguienteCorridaActivacion,
   siguienteSeguimiento,
   venceSolicitud,
@@ -292,10 +292,8 @@ export class ActivacionTareas implements OnModuleInit {
               porcentaje: String(sello.porcentaje),
               faltan: String(pendientes),
               enlace: this.panelUrl,
-              mensaje:
-                pendientes === 0
-                  ? '¡Todo tu equipo está activado!'
-                  : mensajeRecordatorio(pendientes, enlace),
+              // RN-ACT-15 (P-150 #303): al 100 % no dice «Faltan 0», solo «¡Todo tu equipo…!».
+              mensaje: mensajeSeguimiento(pendientes, enlace),
             },
             clave_idempotencia: `activacion-seguimiento:${e.id}:${semana}:${admin.id}`,
           });

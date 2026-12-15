@@ -10,6 +10,7 @@ import { configurarAplicacion } from '../src/aplicacion.js';
 import { AppModule } from '../src/app.module.js';
 import type { ColasMemoria } from '../src/infraestructura/colas/colas-memoria.js';
 import { SERVICIO_COLAS } from '../src/infraestructura/colas/servicio-colas.js';
+import { Notificaciones } from '../src/notificaciones/notificaciones.service.js';
 import type { CorreoLocal } from '../src/infraestructura/correo/correo-local.js';
 import { SERVICIO_CORREO } from '../src/infraestructura/correo/servicio-correo.js';
 import { candadoIntegraciones, configuracionDePrueba } from './utilidades.js';
@@ -400,5 +401,86 @@ describe('POST /auth/activar · aceptar la invitación (#306)', () => {
     expect(despues).toMatchObject({ estado: 'activo', empresa_id: null });
     expect(despues.password_hash).toMatch(/^\$argon2id\$/);
     esVencido(await activar(r0.token, 'OtraClave2026'));
+  });
+
+  describe('Kit de arranque al aceptar la invitación (RN-ACT-16, P-122, P-145; HU-A14 #78, M3 de #96)', () => {
+    /** Empresa con póliza vigente y enlace de activación, como la deja Emifast sin admin. */
+    async function empresaConEnlace() {
+      const e = await crearEmpresa(bd, 'Constructora Sur S.A.C.');
+      const hoy = new Date();
+      const poliza = await bd.polizaSctr.create({
+        data: {
+          empresa_id: e.empresaId,
+          numero: `SCTR-KIT-${dniAleatorio()}`,
+          vigencia_desde: new Date(hoy.getTime() - 10 * DIA),
+          vigencia_hasta: new Date(hoy.getTime() + 300 * DIA),
+          estado: 'vigente',
+          trabajadores_planilla: 0,
+        },
+      });
+      const codigo = `KIT${dniAleatorio()}`;
+      await bd.enlaceActivacion.create({
+        data: {
+          empresa_id: e.empresaId,
+          poliza_id: poliza.id,
+          codigo,
+          url: `https://escuela.prueba.pe/a/${codigo}`,
+          qr_png_key: `activacion/${codigo}/qr.png`,
+          activo: true,
+        },
+      });
+      return e;
+    }
+
+    const kits = (usuarioId: string) =>
+      bd.envioMensaje.findMany({
+        where: { usuario_id: usuarioId, plantilla: { clave: 'kit_arranque' } },
+        select: { canal: true },
+      });
+
+    it('RN-ACT-16 · CP-ACT-16: el admin que acepta su invitación recibe el Kit solo por correo, una vez', async () => {
+      const e = await empresaConEnlace();
+      const admin = await invitado(e.empresaId, { rol: 'admin_empresa' });
+      const { token } = await enlace(admin.id, e.empresaId);
+      expect((await activar(token)).status).toBe(200);
+      await app.get<ColasMemoria>(SERVICIO_COLAS).esperarVacia();
+      expect(await kits(admin.id)).toEqual([{ canal: 'correo' }]);
+      expect(
+        await bd.envioMensaje.count({ where: { usuario_id: admin.id, canal: 'whatsapp' } }),
+      ).toBe(0);
+    });
+
+    it('RN-ACT-16: quien ya recibió el Kit al emitirse la póliza no lo recibe otra vez; el trabajador y la empresa sin enlace, nunca', async () => {
+      const e = await empresaConEnlace();
+      const admin = await invitado(e.empresaId, { rol: 'admin_empresa' });
+      // Emifast ya le envió el Kit como invitado (avisos-emifast.ts).
+      await app.get(Notificaciones).enviar({
+        plantilla: 'kit_arranque',
+        usuario_id: admin.id,
+        empresa_id: e.empresaId,
+        origen: 'aviso',
+        clave_idempotencia: `kit-prueba:${admin.id}`,
+        variables: {
+          nombre: 'Lucía',
+          empresa: 'Constructora Sur S.A.C.',
+          enlace: 'https://escuela.prueba.pe/a/X',
+        },
+      });
+      expect((await activar((await enlace(admin.id, e.empresaId)).token)).status).toBe(200);
+
+      const trabajador = await invitado(e.empresaId);
+      expect((await activar((await enlace(trabajador.id, e.empresaId)).token)).status).toBe(200);
+
+      const sinEnlace = await crearEmpresa(bd, 'Servicios Norte S.A.C.');
+      const otroAdmin = await invitado(sinEnlace.empresaId, { rol: 'admin_empresa' });
+      expect((await activar((await enlace(otroAdmin.id, sinEnlace.empresaId)).token)).status).toBe(
+        200,
+      );
+
+      await app.get<ColasMemoria>(SERVICIO_COLAS).esperarVacia();
+      expect(await kits(admin.id)).toHaveLength(1);
+      expect(await kits(trabajador.id)).toHaveLength(0);
+      expect(await kits(otroAdmin.id)).toHaveLength(0);
+    });
   });
 });

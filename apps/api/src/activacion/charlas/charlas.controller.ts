@@ -201,7 +201,9 @@ export class CharlasController {
   })
   @ApiCreatedResponse({ type: CharlaRespuesta })
   @ApiUnprocessableEntityResponse({ description: 'VALIDACION: el archivo no es PDF, JPG ni PNG.' })
-  @ApiPayloadTooLargeResponse({ description: 'ARCHIVO_GRANDE: más de 10 MB.' })
+  @ApiPayloadTooLargeResponse({
+    description: 'ARCHIVO_GRANDE: más de 10 MB (en Vercel, más de 4,5 MB hasta #98; P-150).',
+  })
   adjuntar(
     @AlcanceActual() alcance: AlcanceSolicitud,
     @Param('id', IdPipe) id: string,
