@@ -1358,7 +1358,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - Responde 410 ENLACE_VENCIDO
 - El usuario sigue invitado y no puede ingresar
 
-**Nota:** en la etapa 0 la invitación sale solo por correo (#3). El caso de Emifast sin contacto ya está en CP-ACT-01.
+**Nota:** en la etapa 0 la invitación sale solo por correo (#3). El caso de Emifast sin contacto ya está en CP-ACT-01. El enlace se acepta con POST /auth/activar en la página /activar/{token}; el vencido responde 410 ENLACE_VENCIDO «Este enlace venció. Pide a tu administrador que te lo reenvíe.» y no consume nada (P-152, #310).
 
 ```gherkin
   @CP-USR-08 @alta
@@ -7354,6 +7354,8 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 
 - Se detiene la activación y se alerta al admin de la empresa
 
+**Nota:** «No soy yo» no exige la cookie de la activación; tiene el límite de RN-ACT-03 y, con la activación ya bloqueada, responde 409 sin repetir la alerta (P-153, #312).
+
 ```gherkin
   @CP-ACT-05 @alta
   Escenario: «No soy yo»
@@ -7734,7 +7736,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - El 10/01 puede activarse con el mismo código y el sello se recalcula
 - El 01/02 cuenta la póliza que empezó más tarde
 
-**Nota:** decisión #35.
+**Nota:** decisión #35. El mismo 410 vale para la búsqueda y el PIN, y también con la empresa suspendida (P-151, #307).
 
 ```gherkin
   @CP-ACT-19 @alta
@@ -7974,7 +7976,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - Ninguna respuesta trae el apellido materno ni el nombre completo
 - La búsqueda 11 responde 429 «Demasiados intentos. Espera unos minutos.»
 
-**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (#225).
+**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). El mismo límite vale para el código de la solicitud de acceso (P-151, #307) y para «No soy yo» (P-153, #312).
 
 ```gherkin
   @CP-ACT-26 @crítica
@@ -9376,7 +9378,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - Vale el primer camino que cada uno completa y el otro queda invalidado
 - El de solo celular puede activarse con el QR
 
-**Nota:** decisión #37.
+**Nota:** decisión #37. Abrir la invitación después de activarse por el QR responde 410 ENLACE_VENCIDO en POST /auth/activar, y quien se activó por la invitación recibe «ya_activo» al buscarse en el QR (P-152, #310).
 
 ```gherkin
   @CP-EMI-14 @crítica

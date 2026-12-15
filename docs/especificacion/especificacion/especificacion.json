@@ -5623,7 +5623,7 @@
     },
     {
      "codigo": "RN-ORG-03",
-     "regla": "Una empresa suspendida no permite iniciar sesión a sus usuarios (salvo superadmin) ni enviar mensajes; conserva sus datos. Si la clave coincide también en una cuenta de una empresa activa, la persona entra a esa cuenta sin que se mencione la suspendida, y el selector de empresa (RN-SEG-01) lista solo las activas; el 403 se responde solo cuando la clave coincide únicamente en cuentas de empresas suspendidas. Una clave errada en una cuenta de empresa suspendida responde el 401 genérico de RN-SEG-01 y suma el intento de RN-SEG-03. La cuenta de una empresa dada de baja (empresa.estado = baja) responde el 401 genérico, como si no existiera. Mientras la empresa está suspendida, los tokens de acceso y los refresh de sus usuarios dejan de valer (401) y vuelven a valer si se reactiva antes de que venzan (RN-SEG-09). El ingreso con Microsoft o Google responde el 403 de RN-SEG-10, porque la conexión SSO de la empresa no se ofrece mientras está suspendida. Cuando existan las notificaciones, sus jobs excluyen a las empresas suspendidas (decisión #146). Los envíos en cola de una empresa suspendida pasan a cancelado con el error «La empresa está suspendida.», no se reintentan al reactivarla y tampoco se crea la notificación en la app (P-126, #227). Sus reportes programados no se ejecutan: la corrida queda en ejecucion_reporte con estado fallida y el error «Empresa suspendida» (P-102, #200). El job de certificados corre también para ella, sin avisos (P-103, #201). Emifast no la reactiva: responde 200, acepta el lote de trabajadores y no envía correos mientras siga suspendida (P-122, #221). Suspender y reactivar (P-136, #257): POST /empresas/{id}/suspender con { \"accion\": \"suspender\" | \"reactivar\", \"motivo\" }; el motivo es obligatorio al suspender (5 a 300 caracteres). La pantalla pide confirmar: «Sus usuarios no podrán ingresar y no se les enviarán mensajes. Sus datos se conservan.» Queda en registro_auditoria con el motivo. No se avisa a la empresa, porque una empresa suspendida no recibe mensajes. Máquina empresa.estado (08-maquinas-de-estado.md): activa → suspendida y suspendida → activa; cualquier otra transición, por ejemplo suspender una ya suspendida, responde 409 TRANSICION_INVALIDA. baja no se alcanza desde la consola en esta versión.",
+     "regla": "Una empresa suspendida no permite iniciar sesión a sus usuarios (salvo superadmin) ni enviar mensajes; conserva sus datos. Si la clave coincide también en una cuenta de una empresa activa, la persona entra a esa cuenta sin que se mencione la suspendida, y el selector de empresa (RN-SEG-01) lista solo las activas; el 403 se responde solo cuando la clave coincide únicamente en cuentas de empresas suspendidas. Una clave errada en una cuenta de empresa suspendida responde el 401 genérico de RN-SEG-01 y suma el intento de RN-SEG-03. La cuenta de una empresa dada de baja (empresa.estado = baja) responde el 401 genérico, como si no existiera. Mientras la empresa está suspendida, los tokens de acceso y los refresh de sus usuarios dejan de valer (401) y vuelven a valer si se reactiva antes de que venzan (RN-SEG-09). El ingreso con Microsoft o Google responde el 403 de RN-SEG-10, porque la conexión SSO de la empresa no se ofrece mientras está suspendida. Cuando existan las notificaciones, sus jobs excluyen a las empresas suspendidas (decisión #146). Los envíos en cola de una empresa suspendida pasan a cancelado con el error «La empresa está suspendida.», no se reintentan al reactivarla y tampoco se crea la notificación en la app (P-126, #227). Sus reportes programados no se ejecutan: la corrida queda en ejecucion_reporte con estado fallida y el error «Empresa suspendida» (P-102, #200). El job de certificados corre también para ella, sin avisos (P-103, #201). Emifast no la reactiva: responde 200, acepta el lote de trabajadores y no envía correos mientras siga suspendida (P-122, #221). Aceptar una invitación de una cuenta de la empresa suspendida (POST /auth/activar) responde el mismo 403 y no consume el enlace: sirve si la reactivan antes de que venza (P-152, #310). Suspender y reactivar (P-136, #257): POST /empresas/{id}/suspender con { \"accion\": \"suspender\" | \"reactivar\", \"motivo\" }; el motivo es obligatorio al suspender (5 a 300 caracteres). La pantalla pide confirmar: «Sus usuarios no podrán ingresar y no se les enviarán mensajes. Sus datos se conservan.» Queda en registro_auditoria con el motivo. No se avisa a la empresa, porque una empresa suspendida no recibe mensajes. Máquina empresa.estado (08-maquinas-de-estado.md): activa → suspendida y suspendida → activa; cualquier otra transición, por ejemplo suspender una ya suspendida, responde 409 TRANSICION_INVALIDA. baja no se alcanza desde la consola en esta versión.",
      "mensaje": "Login responde «Tu empresa no tiene acceso activo. Contacta a tu administrador.» → SIN_PERMISO (decisión #146). Suspender sin motivo o con un motivo fuera de 5 a 300 caracteres → 422 VALIDACION; transición no permitida → 409 TRANSICION_INVALIDA (P-136, #257).",
      "capa": "API",
      "http": "403 / 409 / 422"
@@ -5699,7 +5699,7 @@
     },
     {
      "codigo": "RN-USR-05",
-     "regla": "Un usuario creado manualmente o por Excel con correo o celular queda «invitado». El alta (POST /usuarios, importación, POST /empresas, Emifast con correo y leads) emite un enlace de activación (token_acceso de tipo invitacion, RN-SEG-13) que se envía por correo y vence en 7 días; si no tiene correo, el admin copia el enlace y se lo entrega. Reenviar la invitación y «Copiar enlace» emiten un enlace nuevo y anulan el anterior, que no se puede reconstruir desde su hash; los dos cuentan en el mismo límite de 1 por hora, que se cuenta por las filas de token_acceso de la última hora. Si la persona se activa antes con el QR, la invitación pendiente se anula (decisión #37). Activar con un enlace vencido, usado o anulado se rechaza con ENLACE_VENCIDO (decisión #115). Hasta la etapa 2 no se envía ningún WhatsApp (decisiones #3 y #12). Los que llegan de Emifast sin correo, tengan o no celular, quedan «pre_matriculado» y no reciben invitación: se activan solos con el enlace de su empresa (RN-ACT-01, decisión #37). El enlace de invitación es {WEB_ORIGEN}/activar/{token}. «Copiar enlace»: el alta sin correo devuelve el enlace en su respuesta; después, POST /usuarios/{id}/reenviar-invitacion con canal copiar emite uno nuevo, anula el anterior y cuenta en el límite de 1 por hora. La invitación del alta no cuenta en ese límite. Solo se reenvía la invitación a un usuario invitado (decisión #136).",
+     "regla": "Un usuario creado manualmente o por Excel con correo o celular queda «invitado». El alta (POST /usuarios, importación, POST /empresas, Emifast con correo y leads) emite un enlace de activación (token_acceso de tipo invitacion, RN-SEG-13) que se envía por correo y vence en 7 días; si no tiene correo, el admin copia el enlace y se lo entrega. Reenviar la invitación y «Copiar enlace» emiten un enlace nuevo y anulan el anterior, que no se puede reconstruir desde su hash; los dos cuentan en el mismo límite de 1 por hora, que se cuenta por las filas de token_acceso de la última hora. Si la persona se activa antes con el QR, la invitación pendiente se anula (decisión #37). Activar con un enlace vencido, usado o anulado se rechaza con ENLACE_VENCIDO (decisión #115). Hasta la etapa 2 no se envía ningún WhatsApp (decisiones #3 y #12). Los que llegan de Emifast sin correo, tengan o no celular, quedan «pre_matriculado» y no reciben invitación: se activan solos con el enlace de su empresa (RN-ACT-01, decisión #37). El enlace de invitación es {WEB_ORIGEN}/activar/{token}. «Copiar enlace»: el alta sin correo devuelve el enlace en su respuesta; después, POST /usuarios/{id}/reenviar-invitacion con canal copiar emite uno nuevo, anula el anterior y cuenta en el límite de 1 por hora. La invitación del alta no cuenta en ese límite. Solo se reenvía la invitación a un usuario invitado (decisión #136). Aceptar la invitación (P-152, #310): POST /auth/activar define la contraseña (RN-SEG-02), pasa la cuenta a activo, marca el enlace como usado, anula los demás enlaces pendientes y la persona entra como después del login, con el 2FA de su rol (RN-SEG-04). Queda en registro_auditoria como usuario.activar. No marca correo_verificado_en, que sigue siendo de la autoactivación, ni pide la política de privacidad. Un token inexistente, de otro tipo o con formato inválido, una cuenta que ya no está invitada o una empresa dada de baja responden el mismo ENLACE_VENCIDO; con la empresa suspendida aplica RN-ORG-03 y el enlace no se consume.",
      "mensaje": "Job de invitación; reenvío manual permitido 1 vez por hora. Segundo reenvío en la misma hora → LIMITE: «Ya reenviaste la invitación. Podrás hacerlo de nuevo en una hora.» Enlace vencido, usado o anulado → ENLACE_VENCIDO: «Este enlace venció. Pide a tu administrador que te lo reenvíe.» (decisión #115) Reenviar a quien no está invitado → CONFLICTO: «Solo se reenvía la invitación a un usuario invitado.» (decisión #136)",
      "capa": "API+JOB",
      "http": "429 / 410 / 409"
@@ -6616,21 +6616,21 @@
     },
     {
      "codigo": "RN-ACT-02",
-     "regla": "Enlace de activación: cada empresa tiene un enlace y QR permanentes (código corto A-Z0-9-, 3–20 caracteres, sin repetir) que apuntan a su póliza vigente; con dos pólizas vigentes cuenta la de vigencia_desde más reciente. Emifast lo pide para imprimirlo en la constancia SCTR. Una renovación es continua si empieza a más tardar al día siguiente del fin de la anterior: se conservan el código, el QR, las activaciones y el sello, que pasa a la póliza nueva. Si hay un hueco entre pólizas, durante el hueco el enlace deja de activar cuentas pero sigue llevando al login, y el sello se recalcula (decisión #35).",
+     "regla": "Enlace de activación: cada empresa tiene un enlace y QR permanentes (código corto A-Z0-9-, 3–20 caracteres, sin repetir) que apuntan a su póliza vigente; con dos pólizas vigentes cuenta la de vigencia_desde más reciente. Emifast lo pide para imprimirlo en la constancia SCTR. Una renovación es continua si empieza a más tardar al día siguiente del fin de la anterior: se conservan el código, el QR, las activaciones y el sello, que pasa a la póliza nueva. Si hay un hueco entre pólizas, durante el hueco el enlace deja de activar cuentas pero sigue llevando al login, y el sello se recalcula (decisión #35). Con la empresa suspendida (RN-ORG-03) el enlace tampoco activa cuentas: el enlace, la búsqueda y el PIN responden lo mismo que con la póliza no vigente (P-151, #307).",
      "mensaje": "Mensaje con póliza vencida: «La póliza de tu empresa no está vigente. Consulta con tu empresa.» → 410 ENLACE_VENCIDO (P-144, #278)",
      "capa": "API",
      "http": "410"
     },
     {
      "codigo": "RN-ACT-03",
-     "regla": "Búsqueda por documento: el paso 1 tiene un selector de tipo de documento (DNI por defecto, CE o pasaporte) con las validaciones de RN-USR-01 (decisión #39). Se busca solo dentro de la planilla vigente de la empresa del enlace y entre los aprobados por solicitud de esa empresa (decisión #36). Antes de verificar se muestra únicamente el primer nombre y las iniciales («JUAN A. Q. M.»). Respuestas con tiempo constante. Máximo 10 búsquedas cada 10 minutos por IP y dispositivo. El dispositivo se reconoce por una cookie (novit_activacion_equipo) que deja el GET del enlace; sin ella, por la huella del navegador (user-agent). En Vercel la cuenta es por instancia y pasa a Redis con AWS (#98), igual que la verificación de certificados (RN-CER-03) (P-144, #278). Si el documento ya está activo se indica que ingrese con documento + PIN; si fue aprobado por solicitud, la búsqueda responde aprobado_por_solicitud y se le ofrece «Reenviar enlace a mi correo» (POST /public/activacion/{codigo}/reenviar-enlace): responde siempre 202 en tiempo constante, envía un enlace nuevo de 7 días al correo verificado de la solicitud, anula el anterior y el cuarto reenvío en una hora se rechaza (decisiones #36 y #111); si no está en la planilla, se ofrece pedir acceso. desafio_id es el activacion.id del trabajador encontrado (o del aprobado por solicitud); con no_en_planilla la búsqueda no lo devuelve (P-124, #224).",
+     "regla": "Búsqueda por documento: el paso 1 tiene un selector de tipo de documento (DNI por defecto, CE o pasaporte) con las validaciones de RN-USR-01 (decisión #39). Se busca solo dentro de la planilla vigente de la empresa del enlace y entre los aprobados por solicitud de esa empresa (decisión #36). Antes de verificar se muestra únicamente el primer nombre y las iniciales («JUAN A. Q. M.»). Respuestas con tiempo constante. Máximo 10 búsquedas cada 10 minutos por IP y dispositivo. El dispositivo se reconoce por una cookie (novit_activacion_equipo) que deja el GET del enlace; sin ella, por la huella del navegador (user-agent). En Vercel la cuenta es por instancia y pasa a Redis con AWS (#98), igual que la verificación de certificados (RN-CER-03) (P-144, #278). Si el documento ya está activo se indica que ingrese con documento + PIN; si fue aprobado por solicitud, la búsqueda responde aprobado_por_solicitud y se le ofrece «Reenviar enlace a mi correo» (POST /public/activacion/{codigo}/reenviar-enlace): responde siempre 202 en tiempo constante, envía un enlace nuevo de 7 días al correo verificado de la solicitud, anula el anterior y el cuarto reenvío en una hora se rechaza (decisiones #36 y #111); si no está en la planilla, se ofrece pedir acceso. desafio_id es el activacion.id del trabajador encontrado (o del aprobado por solicitud); con no_en_planilla la búsqueda no lo devuelve (P-124, #224). El mismo límite de 10 cada 10 minutos por IP y dispositivo vale para el código de la solicitud de acceso (POST /public/activacion/{codigo}/solicitudes/correo), además del límite por documento de RN-ACT-06 (P-151, #307), y para «No soy yo» (P-153, #312).",
      "mensaje": "Exceso → «Demasiados intentos. Espera unos minutos.» Reenvío de enlace: «Si tus datos son correctos, te enviamos el enlace a tu correo. Revisa también Spam.»; el cuarto en una hora → LIMITE «Ya pediste 3 enlaces. Espera una hora.» (decisión #111)",
      "capa": "API",
      "http": "429"
     },
     {
      "codigo": "RN-ACT-04",
-     "regla": "Verificación de identidad: el trabajador escribe su segundo apellido (si no tiene, su primer apellido). Se compara sin tildes, mayúsculas ni espacios dobles. 3 errores bloquean la activación de ese DNI 30 minutos y avisan al admin de la empresa. «No soy yo» detiene el proceso y genera la misma alerta. Sesión de la activación (P-144, #278): al validar el segundo apellido (o al abrir el enlace del aprobado), la API deja una cookie httpOnly firmada que vence en 30 minutos y solo viaja a /v1/public/activacion. Los pasos de correo, código y PIN la exigen; sin ella responden 409 TRANSICION_INVALIDA. Si la persona cambia de celular, vuelve a escribir su apellido, con los mismos 3 intentos, y sigue donde quedó. El cuerpo de los endpoints no cambia.",
+     "regla": "Verificación de identidad: el trabajador escribe su segundo apellido (si no tiene, su primer apellido). Se compara sin tildes, mayúsculas ni espacios dobles. 3 errores bloquean la activación de ese DNI 30 minutos y avisan al admin de la empresa. «No soy yo» detiene el proceso y genera la misma alerta. Sesión de la activación (P-144, #278): al validar el segundo apellido (o al abrir el enlace del aprobado), la API deja una cookie httpOnly firmada que vence en 30 minutos y solo viaja a /v1/public/activacion. Los pasos de correo, código y PIN la exigen; sin ella responden 409 TRANSICION_INVALIDA. Si la persona cambia de celular, vuelve a escribir su apellido, con los mismos 3 intentos, y sigue donde quedó. El cuerpo de los endpoints no cambia. «No soy yo» no exige la cookie de la sesión de activación: tiene el límite de RN-ACT-03 y, mientras la activación sigue bloqueada, otro «No soy yo» responde 409 TRANSICION_INVALIDA y no repite la alerta al admin (P-153, #312, reemplaza el punto 2 de P-151).",
      "mensaje": "Mensaje: «El apellido no coincide. Te quedan N intentos.» / Bloqueo: «Bloqueamos la activación de este documento por 30 minutos y avisamos a tu empresa.» → 423 ACTIVACION_BLOQUEADA; la pantalla agrega el texto del prototipo con el correo de ayuda (P-144, #278)",
      "capa": "API",
      "http": "401 / 423"
@@ -6896,9 +6896,9 @@
     {
      "metodo": "POST",
      "ruta": "/auth/activar",
-     "descripcion": "Activa la cuenta invitada con el enlace de invitación (token_acceso de tipo invitacion) y define contraseña; marca el enlace como usado. Un enlace vencido, usado o anulado responde 410 ENLACE_VENCIDO (decisión #115).",
+     "descripcion": "Activa la cuenta invitada con el enlace de invitación (token_acceso de tipo invitacion) y define contraseña; marca el enlace como usado. Un enlace vencido, usado o anulado responde 410 ENLACE_VENCIDO (decisión #115). Cuerpo { token, password }. Valida la contraseña (RN-SEG-02, 422 VALIDACION en password sin consumir el enlace), pasa la cuenta de invitado a activo, marca el enlace como usado, anula los demás enlaces pendientes de la persona y responde 200 como el login: los tokens o, si el rol lo pide, el desafío 2FA (RN-SEG-04). Queda en registro_auditoria como usuario.activar y el ingreso como login. No marca correo_verificado_en ni pide la política de privacidad. Un token inexistente, de otro tipo o con formato inválido, una cuenta que ya no está invitada o una empresa dada de baja responden el mismo 410 ENLACE_VENCIDO; con la empresa suspendida responde 403 SIN_PERMISO de RN-ORG-03 y el enlace sigue sirviendo (P-152, #310).",
      "roles": "PUB",
-     "reglas": "RN-USR-05, RN-SEG-02, RN-SEG-13"
+     "reglas": "RN-USR-05, RN-SEG-02, RN-SEG-04, RN-SEG-13, RN-ORG-03"
     },
     {
      "metodo": "POST",
@@ -7808,14 +7808,14 @@
     {
      "metodo": "GET",
      "ruta": "/public/activacion/{codigo}",
-     "descripcion": "Datos del enlace: empresa, póliza vigente y marca del portal. Sin token. El enlace es permanente por empresa (decisión #35). Deja la cookie del dispositivo (novit_activacion_equipo) que usa el límite de búsquedas de RN-ACT-03. (P-144, #278).",
+     "descripcion": "Datos del enlace: empresa, póliza vigente y marca del portal. Sin token. El enlace es permanente por empresa (decisión #35). Deja la cookie del dispositivo (novit_activacion_equipo) que usa el límite de búsquedas de RN-ACT-03. (P-144, #278). Con la empresa suspendida responde 410 ENLACE_VENCIDO, igual que con la póliza no vigente (P-151, #307).",
      "roles": "PUB",
      "reglas": "RN-ACT-02"
     },
     {
      "metodo": "POST",
      "ruta": "/public/activacion/{codigo}/buscar",
-     "descripcion": "{tipo_documento, nro_documento} → {resultado: encontrado | ya_activo | aprobado_por_solicitud | no_en_planilla, desafio_id, nombre_enmascarado}. Reconoce también a los aprobados por solicitud: con aprobado_por_solicitud devuelve nombre_enmascarado, sin desafio_id, y la pantalla ofrece «Reenviar enlace a mi correo» (decisiones #36, #39 y #111). desafio_id es el activacion.id del trabajador encontrado (o del aprobado por solicitud); con no_en_planilla no se devuelve (P-124, #224).",
+     "descripcion": "{tipo_documento, nro_documento} → {resultado: encontrado | ya_activo | aprobado_por_solicitud | no_en_planilla, desafio_id, nombre_enmascarado}. Reconoce también a los aprobados por solicitud: con aprobado_por_solicitud devuelve nombre_enmascarado, sin desafio_id, y la pantalla ofrece «Reenviar enlace a mi correo» (decisiones #36, #39 y #111). desafio_id es el activacion.id del trabajador encontrado (o del aprobado por solicitud); con no_en_planilla no se devuelve (P-124, #224). Busca en la planilla de la póliza vigente hoy; con dos vigentes, en la de vigencia_desde más reciente (RN-ACT-02). Sin póliza vigente o con la empresa suspendida responde 410 ENLACE_VENCIDO (P-151, #307).",
      "roles": "PUB",
      "reglas": "RN-ACT-03"
     },
@@ -7843,7 +7843,7 @@
     {
      "metodo": "POST",
      "ruta": "/public/activacion/{desafio_id}/no-soy-yo",
-     "descripcion": "Detiene la activación y alerta al admin de la empresa.",
+     "descripcion": "Detiene la activación y alerta al admin de la empresa. No exige la cookie de la sesión de activación. 10 cada 10 minutos por IP y dispositivo; desde el 11.º, 429 LIMITE con Retry-After (RN-ACT-03). Con la activación ya bloqueada responde 409 TRANSICION_INVALIDA y no repite la alerta (P-153, #312).",
      "roles": "PUB",
      "reglas": "RN-ACT-04"
     },
@@ -7864,7 +7864,7 @@
     {
      "metodo": "POST",
      "ruta": "/public/activacion/{desafio_id}/pin",
-     "descripcion": "{pin, acepta_privacidad}. Activa la cuenta y devuelve tokens. acepta_privacidad = false responde 422 «Debes aceptar la política de privacidad para continuar.». Guarda privacidad_aceptada_en, privacidad_version y el canal de origen, y devuelve el primer curso (P-123, #222). Exige la cookie de la sesión de activación; sin ella responde 409 TRANSICION_INVALIDA (P-144, #278).",
+     "descripcion": "{pin, acepta_privacidad}. Activa la cuenta y devuelve tokens. acepta_privacidad = false responde 422 «Debes aceptar la política de privacidad para continuar.». Guarda privacidad_aceptada_en, privacidad_version y el canal de origen, y devuelve el primer curso (P-123, #222). Exige la cookie de la sesión de activación; sin ella responde 409 TRANSICION_INVALIDA (P-144, #278). Sin póliza vigente o con la empresa suspendida responde 410 ENLACE_VENCIDO con el mensaje de RN-ACT-02 (P-151, #307).",
      "roles": "PUB",
      "reglas": "RN-ACT-07, RN-ACT-08"
     },
@@ -7878,7 +7878,7 @@
     {
      "metodo": "POST",
      "ruta": "/public/activacion/{codigo}/solicitudes/correo",
-     "descripcion": "{tipo_documento, nro_documento, correo}. Revisa el límite de 2 cuentas (RN-ACT-05), envía el código de 6 dígitos al correo con las reglas de RN-ACT-06 y devuelve verificacion_id (P-124, #224).",
+     "descripcion": "{tipo_documento, nro_documento, correo}. Revisa el límite de 2 cuentas (RN-ACT-05), envía el código de 6 dígitos al correo con las reglas de RN-ACT-06 y devuelve verificacion_id (P-124, #224). Además del límite por documento, 10 cada 10 minutos por IP y dispositivo (RN-ACT-03); desde el 11.º, 429 LIMITE con Retry-After (P-151, #307).",
      "roles": "PUB",
      "reglas": "RN-ACT-05, RN-ACT-06, RN-ACT-09"
     },
@@ -8859,7 +8859,7 @@
     {
      "de": "invitado",
      "a": "activo",
-     "cuando": "activa su cuenta con la invitación o con el QR, lo que ocurra primero; si es con el QR, la invitación pendiente se anula (decisiones #37 y #115)"
+     "cuando": "activa su cuenta con la invitación o con el QR, lo que ocurra primero; si es con el QR, la invitación pendiente se anula (decisiones #37 y #115). Con la invitación, POST /auth/activar define la contraseña y anula los demás enlaces pendientes (P-152, #310)"
     },
     {
      "de": "invitado",
@@ -10116,7 +10116,7 @@
       "El usuario sigue invitado y no puede ingresar"
      ],
      "datos": "invitación de hace 8 días",
-     "nota": "en la etapa 0 la invitación sale solo por correo (#3). El caso de Emifast sin contacto ya está en CP-ACT-01."
+     "nota": "en la etapa 0 la invitación sale solo por correo (#3). El caso de Emifast sin contacto ya está en CP-ACT-01. El enlace se acepta con POST /auth/activar en la página /activar/{token}; el vencido responde 410 ENLACE_VENCIDO «Este enlace venció. Pide a tu administrador que te lo reenvíe.» y no consume nada (P-152, #310)."
     },
     {
      "id": "CP-USR-09",
@@ -13959,7 +13959,8 @@
      "esperado": [
       "Se detiene la activación y se alerta al admin de la empresa"
      ],
-     "datos": ""
+     "datos": "",
+     "nota": "«No soy yo» no exige la cookie de la activación; tiene el límite de RN-ACT-03 y, con la activación ya bloqueada, responde 409 sin repetir la alerta (P-153, #312)."
     },
     {
      "id": "CP-ACT-06",
@@ -14208,7 +14209,7 @@
       "El 01/02 cuenta la póliza que empezó más tarde"
      ],
      "datos": "hueco del 01 al 09/01/2027",
-     "nota": "decisión #35."
+     "nota": "decisión #35. El mismo 410 vale para la búsqueda y el PIN, y también con la empresa suspendida (P-151, #307)."
     },
     {
      "id": "CP-ACT-20",
@@ -14356,7 +14357,7 @@
       "La búsqueda 11 responde 429 «Demasiados intentos. Espera unos minutos.»"
      ],
      "datos": "",
-     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225)."
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). El mismo límite vale para el código de la solicitud de acceso (P-151, #307) y para «No soy yo» (P-153, #312)."
     },
     {
      "id": "CP-ACT-27",
@@ -15258,7 +15259,7 @@
       "El de solo celular puede activarse con el QR"
      ],
      "datos": "",
-     "nota": "decisión #37."
+     "nota": "decisión #37. Abrir la invitación después de activarse por el QR responde 410 ENLACE_VENCIDO en POST /auth/activar, y quien se activó por la invitación recibe «ya_activo» al buscarse en el QR (P-152, #310)."
     },
     {
      "id": "CP-EMI-15",

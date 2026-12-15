@@ -5,7 +5,8 @@
  *
  * Cada escenario crea su aseguradora con su Emifast (datos-emifast.ts) y toma el bloqueo de las
  * integraciones (fixture `integraciones`): otro escenario que las restaura no le cambia el estado.
- * Pendiente: CP-EMI-14 (necesita la activación por QR e invitación de HU-T14, #77).
+ * CP-EMI-14 (QR o invitación) y CP-ACT-18 y 19 (renovación de la póliza) están en
+ * activacion-emifast.ts.
  *
  * El tiempo que pasa en el .feature se simula: el token de «61 minutos después» se firma con su
  * emisión en el pasado (como CP-SEG-12), la segunda y la tercera pulsación de «Sincronizar ahora»

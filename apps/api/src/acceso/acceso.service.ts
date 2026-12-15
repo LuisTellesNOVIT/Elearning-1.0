@@ -40,6 +40,7 @@ import { enmascararCorreo } from '../infraestructura/correo/correo-destino-prueb
 import { urlLogoEmpresa } from '../organizacion/logo-empresa.js';
 import type { SesionUsuario } from '../seguridad/sesion.js';
 import type {
+  ActivarInvitacionDto,
   CambiarPasswordDto,
   EmpresaOpcion,
   LoginDto,
@@ -1056,6 +1057,110 @@ export class AccesoService {
       return true;
     });
     if (!usado) throw vencido;
+  }
+
+  // ── POST /auth/activar: aceptar la invitación (#306) ───────────────────────
+
+  /**
+   * POST /auth/activar (RN-USR-05, RN-SEG-02, RN-SEG-13; #306): la cuenta invitada define su
+   * contraseña con el enlace de invitación, que se usa una sola vez. 08 · Usuario: invitado → activo;
+   * los demás enlaces pendientes de la persona se anulan (RN-SEG-13). Queda auditado y la persona
+   * entra como después del login, con el 2FA de su rol (RN-SEG-04), igual que en HU-T14.
+   *
+   * P-152 (#310), aprobada por NOVIT: token inexistente, de otro
+   * tipo o de una cuenta que ya no está invitada → 410 ENLACE_VENCIDO; empresa dada de baja → 410;
+   * empresa suspendida → 403 de RN-ORG-03 sin consumir el enlace; no marca el correo verificado.
+   */
+  async activarInvitacion(
+    dto: ActivarInvitacionDto,
+    contexto: ContextoSolicitud,
+  ): Promise<ResultadoConCookies<LoginRespuesta>> {
+    const ahora = new Date();
+    const vencido = (): ErrorApi =>
+      new ErrorApi('ENLACE_VENCIDO', MENSAJES_ACCESO.enlaceInvitacionVencido, HttpStatus.GONE);
+    // El token es de 256 bits en base64url (43 caracteres); otro formato no puede existir.
+    if (!/^[A-Za-z0-9_-]{20,100}$/.test(dto.token)) throw vencido();
+
+    const registro = await this.bd.conContexto(CONTEXTO_SISTEMA, async (tx) => {
+      const t = await tx.tokenAcceso.findUnique({ where: { token_hash: sha256(dto.token) } });
+      if (t === null || t.tipo !== 'invitacion') return null;
+      const cuenta = await buscarCuenta(tx, t.usuario_id);
+      if (cuenta === null) return null;
+      const empresa =
+        cuenta.empresa_id === null
+          ? null
+          : await tx.empresa.findUnique({
+              where: { id: cuenta.empresa_id },
+              select: { estado: true, eliminado_en: true },
+            });
+      return { t, cuenta, empresa };
+    });
+    if (
+      registro === null ||
+      registro.t.usado_en !== null ||
+      registro.t.anulado_en !== null ||
+      registro.t.expira_en <= ahora ||
+      registro.cuenta.estado !== 'invitado' ||
+      (registro.empresa !== null &&
+        (registro.empresa.estado === 'baja' || registro.empresa.eliminado_en !== null))
+    ) {
+      throw vencido();
+    }
+    const { t, cuenta } = registro;
+    // RN-ORG-03 (P-152): la empresa suspendida no activa; el enlace sigue sirviendo si la reactivan.
+    if (registro.empresa?.estado === 'suspendida') throw empresaSuspendida();
+
+    const valida = validarPassword(dto.password, cuenta.nro_documento);
+    if (!valida.ok) throw errorPassword('password', valida.error.mensaje);
+    const hash = await hashArgon2(dto.password);
+
+    await this.bd.conContexto(CONTEXTO_SISTEMA, async (tx) => {
+      // Bloquea la fila: la invitación y la activación por QR no pasan juntas (decisión #37).
+      await tx.$queryRaw`SELECT id FROM usuario WHERE id = ${cuenta.id}::uuid FOR UPDATE`;
+      const marcado = await tx.tokenAcceso.updateMany({
+        where: {
+          id: t.id,
+          tipo: 'invitacion',
+          usado_en: null,
+          anulado_en: null,
+          expira_en: { gt: ahora },
+        },
+        data: { usado_en: ahora },
+      });
+      // 08 · Usuario: solo invitado → activo; otra transición deshace la transacción.
+      const activada = await tx.usuario.updateMany({
+        where: { id: cuenta.id, estado: 'invitado', eliminado_en: null },
+        data: {
+          estado: 'activo',
+          password_hash: hash,
+          debe_cambiar_password: false,
+          intentos_fallidos: 0,
+          bloqueado_hasta: null,
+        },
+      });
+      if (marcado.count === 0 || activada.count === 0) throw vencido();
+      // RN-SEG-13: los demás enlaces pendientes de la persona dejan de valer.
+      await tx.tokenAcceso.updateMany({
+        where: {
+          usuario_id: cuenta.id,
+          tipo: { in: ['invitacion', 'solicitud_aprobada'] },
+          usado_en: null,
+          anulado_en: null,
+        },
+        data: { anulado_en: ahora },
+      });
+      await registrarAuditoria(tx, {
+        empresa_id: cuenta.empresa_id,
+        usuario_id: cuenta.id,
+        accion: 'usuario.activar',
+        entidad: 'usuario',
+        entidad_id: cuenta.id,
+        antes: { estado: 'invitado' },
+        despues: { estado: 'activo', metodo: 'invitacion' },
+        ip: normalizarIp(contexto.ip),
+      });
+    });
+    return this.ingresarTrasActivacion(cuenta.id, contexto);
   }
 
   /**

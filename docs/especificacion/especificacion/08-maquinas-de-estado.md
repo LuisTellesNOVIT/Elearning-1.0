@@ -278,7 +278,7 @@ stateDiagram-v2
 | --- | --- | --- |
 | `pre_matriculado` | `activo` | se autoactiva con documento + apellido + correo + PIN (RN-ACT-08), o crea el PIN con el enlace de aprobación de su solicitud (decisión #36) |
 | `pre_matriculado` | `inactivo` | baja en planilla Emifast o manual (decisión #10) |
-| `invitado` | `activo` | activa su cuenta con la invitación o con el QR, lo que ocurra primero; si es con el QR, la invitación pendiente se anula (decisiones #37 y #115) |
+| `invitado` | `activo` | activa su cuenta con la invitación o con el QR, lo que ocurra primero; si es con el QR, la invitación pendiente se anula (decisiones #37 y #115). Con la invitación, POST /auth/activar define la contraseña y anula los demás enlaces pendientes (P-152, #310) |
 | `invitado` | `inactivo` | baja manual o Emifast; la invitación pendiente se anula (decisiones #10 y #115) |
 | `activo` | `bloqueado` | 5 intentos fallidos (RN-SEG-03) o 3 códigos 2FA incorrectos (RN-SEG-06, decisión #130) |
 | `bloqueado` | `activo` | pasan 15 min |
