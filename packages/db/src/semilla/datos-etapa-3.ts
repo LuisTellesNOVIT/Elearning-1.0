@@ -342,6 +342,23 @@ export const PLANTILLAS_ETAPA_3: readonly PlantillaSemilla[] = [
     ].join('\n'),
     activa: true,
   },
+  // HU-T14 (#77, P-124 #224): código que verifica el correo de quien pide acceso fuera de planilla.
+  // Aún no tiene usuario, por eso no saluda por el nombre.
+  {
+    clave: 'solicitud_codigo',
+    canal: 'correo',
+    asunto: 'Tu código para pedir acceso',
+    cuerpo: [
+      'Hola:',
+      '',
+      'Tu código para verificar tu correo es {{codigo}}. Vence en {{minutos}} minutos.',
+      '',
+      'Si no estás pidiendo acceso a la Escuela de Prevención, ignora este correo.',
+      '',
+      PIE_TRABAJADOR,
+    ].join('\n'),
+    activa: true,
+  },
   {
     clave: 'activacion_alerta_identidad',
     canal: 'correo',
