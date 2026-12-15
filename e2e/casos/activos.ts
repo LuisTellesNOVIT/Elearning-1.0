@@ -268,8 +268,8 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-PRO-22',
   'CP-PRO-23',
   'CP-PRO-24',
-  // HU-E01 · API de entrada para Emifast (#76). Pasos en casos/pasos/emifast.ts. Pendiente:
-  // CP-EMI-14 (activación por QR e invitación, HU-T14 #77).
+  // HU-E01 · API de entrada para Emifast (#76). Pasos en casos/pasos/emifast.ts; CP-EMI-14 (QR o
+  // invitación, #306) en casos/pasos/activacion-emifast.ts (T-45 #308).
   'CP-EMI-01',
   'CP-EMI-02',
   'CP-EMI-03',
@@ -283,6 +283,7 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-EMI-11',
   'CP-EMI-12',
   'CP-EMI-13',
+  'CP-EMI-14',
   'CP-EMI-15',
   'CP-EMI-16',
   'CP-EMI-17',
@@ -293,6 +294,10 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-ACT-01',
   'CP-ACT-02',
   'CP-ACT-17',
+  // T-45 (#308, hallazgo A2 de #96): renovación continua, hueco y dos pólizas vigentes (RN-ACT-02).
+  // Pasos en casos/pasos/activacion-emifast.ts.
+  'CP-ACT-18',
+  'CP-ACT-19',
   // HU-S05 · Activación por empresa (#79): vista de la aseguradora, inclusiones SCTR y aviso de
   // «sin arranque» (P-149 #295).
   'CP-ACT-12',
