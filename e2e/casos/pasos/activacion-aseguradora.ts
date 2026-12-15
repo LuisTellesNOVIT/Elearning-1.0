@@ -425,15 +425,11 @@ Entonces(
   },
 );
 
-Entonces(
-  exacto('El admin_empresa recibe 403 SIN_PERMISO'),
-  { tags: '@CP-ACT-35' },
-  async ({ mundo }) => {
-    const r = exigir(estado(mundo).respuestas.empresa, 'la respuesta del admin_empresa');
-    expect(r.estado).toBe(403);
-    expect((r.cuerpo.error as { codigo: string }).codigo).toBe('SIN_PERMISO');
-  },
-);
+Entonces(exacto('El admin_empresa recibe 403 SIN_PERMISO'), { tags: '@CP-ACT-35' }, ({ mundo }) => {
+  const r = exigir(estado(mundo).respuestas.empresa, 'la respuesta del admin_empresa');
+  expect(r.estado).toBe(403);
+  expect((r.cuerpo.error as { codigo: string }).codigo).toBe('SIN_PERMISO');
+});
 
 Entonces(
   exacto('El superadmin ve las dos aseguradoras'),
@@ -620,7 +616,7 @@ Cuando(
 Entonces(
   exacto('La inclusión queda descartado con el motivo y sale de la alerta'),
   { tags: '@CP-ACT-37' },
-  async ({ mundo }) => {
+  ({ mundo }) => {
     expect(exigir(estado(mundo).descarte, 'el descarte')).toEqual({
       estado: 'descartado',
       enAlerta: false,
