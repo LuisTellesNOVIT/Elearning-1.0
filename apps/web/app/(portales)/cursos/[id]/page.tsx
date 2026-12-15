@@ -6,8 +6,18 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-/** Portal del trabajador › Curso (HU-T03 #63; HU-T04 #64 completa el detalle). */
-export default async function PaginaCurso({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-  return <PantallaCurso id={id} />;
+/**
+ * Portal del trabajador › Curso (HU-T03 #63; HU-T04 #64 completa el detalle). Con `?resena=1` abre
+ * la ventana de la reseña: llega desde «Publicar una reseña del curso» al terminar la encuesta
+ * (HU-T07 #84, P-148 #294).
+ */
+export default async function PaginaCurso({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ resena?: string | string[] }>;
+}) {
+  const [{ id }, { resena }] = await Promise.all([params, searchParams]);
+  return <PantallaCurso id={id} abrirResena={resena === '1'} />;
 }

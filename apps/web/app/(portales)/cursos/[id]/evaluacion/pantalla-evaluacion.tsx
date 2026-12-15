@@ -3,14 +3,15 @@
  * Portal del trabajador › Evaluación final (HU-T06, #66; prototipo «NOVIT Learning», pantalla
  * «evaluacion»: introducción, pregunta por pregunta y resultado). La API sortea, mide el tiempo y
  * califica (RN-EVA-02 a RN-EVA-06); la pantalla solo muestra. Antes de enviar no recibe las
- * correctas (RN-EVA-09). Al aprobar, en la etapa 1, muestra la nota y «Aprobado»: «Ver mi
- * certificado» llega con HU-T08 y la encuesta con HU-T07 (propuesta de P-78, #156).
+ * correctas (RN-EVA-09). Al aprobar muestra la nota, «Aprobado», «Ver mi certificado» (HU-T08) y,
+ * si tiene la encuesta pendiente, «Responder encuesta del curso (1 min)» (HU-T07 #84, decisión #156).
  * HU-T13 (#86, P-118 #217): sin conexión no se puede rendir: «Necesitas conexión».
  */
 import { Alerta, BarraProgreso, Boton } from '@novit/ui';
 import Link from 'next/link';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useConexion } from '../../../../../components/conexion';
+import { BotonEncuestaDelCurso } from '../../../../../components/encuestas-pendientes';
 import { PortalConSesion } from '../../../../../components/portal-con-sesion';
 import { detalleCurso } from '../../../../../lib/cursos';
 import {
@@ -227,11 +228,14 @@ function Introduccion({
       ) : null}
       {aviso ? <Alerta tono="error">{aviso}</Alerta> : null}
       {estado.aprobado ? (
-        <Alerta tono="exito">
-          Aprobaste esta evaluación
-          {estado.mejor_nota !== null ? ` con ${formatoNota(estado.mejor_nota)}` : ''}.{' '}
-          <Link href="/certificados">Ver mi certificado</Link>
-        </Alerta>
+        <>
+          <Alerta tono="exito">
+            Aprobaste esta evaluación
+            {estado.mejor_nota !== null ? ` con ${formatoNota(estado.mejor_nota)}` : ''}.{' '}
+            <Link href="/certificados">Ver mi certificado</Link>
+          </Alerta>
+          <BotonEncuestaDelCurso cursoId={estado.curso.id} />
+        </>
       ) : !abierto && estado.motivo ? (
         <Alerta tono="advertencia">{estado.motivo.mensaje}</Alerta>
       ) : null}
@@ -554,6 +558,7 @@ function Resultado({
             Ver mi certificado
           </Link>
         ) : null}
+        {r.aprobado ? <BotonEncuestaDelCurso cursoId={cursoId} /> : null}
         {!r.aprobado && estado.habilitada ? (
           <Boton cargando={abriendo} onClick={onNuevo}>
             Nuevo intento ({restantes} {restantes === 1 ? 'restante' : 'restantes'})
