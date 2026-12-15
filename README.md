@@ -394,6 +394,44 @@ publique esos registros (#31, #98); hasta entonces «no caer en spam» no está 
    - en **Logs**, filtrando por ese `request_id`, aparece la línea `GET /v1/salud 200`;
    - abre un PR de prueba: su vista previa crea la rama `preview/<rama>` en Neon y migra esa rama.
 
+### Primer superadmin en producción (pasos para NOVIT, T-46 #313)
+
+La base de producción empieza vacía: la semilla está bloqueada en producción porque sus claves
+son públicas. El primer superadmin se da de alta con un comando que NOVIT ejecuta desde su
+terminal; los siguientes se crean desde la aplicación. Necesitas Node.js 24 y pnpm, el
+repositorio clonado y, en Vercel, `TOTP_CLAVE_CIFRADO` y `WEB_ORIGEN` ya cargados.
+
+1. **Prepara el repositorio** (una sola vez): `pnpm install`.
+2. **Pon la URL de producción solo en esta terminal**, sin guardarla en ningún archivo ni en el
+   historial. Copia de Neon la URL **directa** (sin `-pooler`) del dueño de la rama principal y,
+   en la terminal de macOS (zsh), pégala cuando te la pida:
+
+   ```sh
+   read -s "DATABASE_URL?Pega la URL de producción y presiona Enter: " && export DATABASE_URL
+   ```
+
+   El comando no lee el `.env`: siempre usa la `DATABASE_URL` de la terminal.
+
+3. **Ejecuta el comando** con los datos de la persona (el apellido materno es opcional;
+   `--tipo-documento` es `dni`, `ce` o `pasaporte`; `--web-origen` es el dominio de la web):
+
+   ```sh
+   pnpm --filter @novit/db run crear-superadmin -- \
+     --tipo-documento dni --documento 40123456 \
+     --nombres "Carla" --apellido-paterno "Medina" --apellido-materno "Soto" \
+     --correo carla.medina@novit.pe --web-origen https://novit-learning.vercel.app
+   ```
+
+   Muestra el host de la base (nunca la URL completa) y el enlace
+   `https://…/activar/{token}`. Valida el documento y el correo como el alta de usuarios, hace
+   todo en una transacción y deja el alta en `registro_auditoria` (`usuario.crear`, método
+   `comando`). Se niega si ya hay un superadmin activo o invitado.
+
+4. **Cierra la sesión de la URL**: `unset DATABASE_URL` (o cierra la terminal).
+5. **Abre el enlace** (vence a los 7 días y sirve una sola vez; no lo compartas): la persona define
+   su contraseña y, en su primer ingreso, registra su app autenticadora (RN-SEG-04). El correo no
+   hace falta: el enlace sale en la consola.
+
 ## CI
 
 `.github/workflows/ci.yml` corre en cada pull request y en cada push a `main`, sin secretos y con

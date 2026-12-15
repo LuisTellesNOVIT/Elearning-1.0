@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
-import type { PrismaClient } from '@novit/db';
+import { insertarSuperadminInvitado, type PrismaClient } from '@novit/db';
 import { MENSAJES_ACCESO, type RolSistema } from '@novit/reglas';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -372,5 +372,33 @@ describe('POST /auth/activar · aceptar la invitación (#306)', () => {
     expect(token).toBeDefined();
     expect((await activar(token as string)).status).toBe(200);
     expect((await login(dni)).status).toBe(200);
+  });
+  it('T-46 (#313): el enlace del comando crear-superadmin abre /activar/{token} y activa al superadmin', async () => {
+    // La parte del comando que escribe; la negativa ante otro superadmin se prueba en packages/db.
+    const dni = dniAleatorio();
+    const r0 = await bd.$transaction((tx) =>
+      insertarSuperadminInvitado(tx, {
+        tipo_documento: 'dni',
+        nro_documento: dni,
+        nombres: 'Carla',
+        apellido_paterno: 'Medina',
+        apellido_materno: null,
+        email: `superadmin.${dni}@novit.pe`,
+        web_origen: 'https://novit-learning.vercel.app',
+      }),
+    );
+    const token = /^https:\/\/novit-learning\.vercel\.app\/activar\/([A-Za-z0-9_-]{43})$/.exec(
+      r0.enlace,
+    )?.[1];
+    expect(token).toBe(r0.token);
+    const r = await activar(r0.token);
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    // RN-SEG-04 (decisión #7): el superadmin entra con su app autenticadora, sin tokens todavía.
+    expect(r.body).toMatchObject({ requiere_2fa: true });
+    expect(r.body).not.toHaveProperty('access_token');
+    const despues = await bd.usuario.findUniqueOrThrow({ where: { id: r0.usuario_id } });
+    expect(despues).toMatchObject({ estado: 'activo', empresa_id: null });
+    expect(despues.password_hash).toMatch(/^\$argon2id\$/);
+    esVencido(await activar(r0.token, 'OtraClave2026'));
   });
 });

@@ -35,3 +35,18 @@ export {
   VALOR_OMITIDO,
 } from './auditoria.js';
 export { PrismaClient } from './generado/client.js';
+export {
+  emitirInvitacion,
+  enlaceInvitacion,
+  hashToken,
+  type InvitacionEmitida,
+} from './invitacion.js';
+export {
+  crearPrimerSuperadmin,
+  crearPrimerSuperadminEnTransaccion,
+  type DatosPrimerSuperadmin,
+  ErrorPrimerSuperadmin,
+  insertarSuperadminInvitado,
+  type SuperadminInvitado,
+  validarDatosPrimerSuperadmin,
+} from './superadmin/primer-superadmin.js';
