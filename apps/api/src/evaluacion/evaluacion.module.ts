@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { CertificadosModule } from '../certificacion/certificados/certificados.module.js';
 import { EncuestasModule } from '../encuestas/encuestas.module.js';
+import { LogrosModule } from '../logros/logros.module.js';
 import {
   BancosController,
   ImportacionesBancoController,
@@ -21,7 +22,7 @@ import { IntentosService } from './intentos.service.js';
  */
 @Module({
   // HU-A11 (#82): la encuesta «al aprobar el examen» y «al emitir el certificado».
-  imports: [CertificadosModule, EncuestasModule],
+  imports: [CertificadosModule, EncuestasModule, LogrosModule],
   controllers: [
     BancosController,
     PreguntasController,

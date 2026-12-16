@@ -31,6 +31,8 @@ export interface CertificadoEmitido {
   codigo: string;
   estado: EstadoCertificado;
   usuario_id: string;
+  /** HU-T10 (#88): la matrícula aprobada, referencia de los +200 puntos (RN-LOG-02). */
+  matricula_id: string;
   /** HU-A11 (#82): el curso del envío de la encuesta al aprobar o al emitir. */
   curso_id: string;
   curso: string;
@@ -131,6 +133,7 @@ export async function emitirCertificado(
     codigo,
     estado,
     usuario_id: m.usuario_id,
+    matricula_id: m.id,
     curso_id: m.curso_id,
     curso: m.curso.titulo,
     empresa_activa: m.empresa.estado === 'activa',

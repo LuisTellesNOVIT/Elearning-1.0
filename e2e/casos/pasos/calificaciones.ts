@@ -365,9 +365,11 @@ Entonces(exacto('«Días para vencer» calculado con la fecha de corte'), async 
   hoja.eachRow((fila, n) => {
     const vence = fila.getCell(12).value;
     if (n <= 5 || !(vence instanceof Date)) return;
-    const dias = fila.getCell(13).value as { formula: string; result: number };
+    const dias = fila.getCell(13).value as { formula: string; result?: number };
     expect(dias.formula).toBe(`IF(L${n}="","",L${n}-$C$3)`);
-    expect(dias.result).toBe(Math.round((vence.getTime() - corte.getTime()) / (24 * HORA)));
+    // exceljs no escribe el resultado guardado cuando es 0 (vence el mismo día del corte); Excel
+    // lo recalcula al abrir. Sin resultado guardado, vale 0.
+    expect(dias.result ?? 0).toBe(Math.round((vence.getTime() - corte.getTime()) / (24 * HORA)));
     revisadas++;
   });
   expect(revisadas).toBeGreaterThan(0);

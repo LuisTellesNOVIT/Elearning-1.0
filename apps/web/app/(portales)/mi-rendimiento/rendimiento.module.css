@@ -1,0 +1,286 @@
+/* Mi rendimiento (HU-T10, #88; P-134 #255), según el prototipo. Colores de la marca en variables
+   (@novit/ui); funciona desde 360 px. */
+.pantalla {
+  display: grid;
+  gap: 20px;
+  max-width: 1100px;
+  width: 100%;
+}
+
+.cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px;
+  padding: 22px;
+  border-radius: 16px;
+  /* El color de fondo queda debajo del degradado: el contraste se mide contra él. */
+  background-color: var(--color-primario-oscuro);
+  background-image: linear-gradient(135deg, var(--color-primario-oscuro), var(--color-texto));
+  color: #fff;
+}
+
+.anillo {
+  position: relative;
+  flex-shrink: 0;
+  width: 132px;
+  height: 132px;
+}
+
+.anilloPista {
+  stroke: rgb(255 255 255 / 15%);
+}
+
+.anilloValor {
+  stroke: #3aa5d5;
+}
+
+.anilloTexto {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.anilloValorTexto {
+  font-size: 1.7rem;
+  font-weight: 800;
+}
+
+.anilloEtiqueta {
+  font-size: 0.75rem;
+  opacity: 0.9;
+}
+
+.cabeceraTexto {
+  display: grid;
+  gap: 6px;
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.antetitulo {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.9;
+}
+
+.cabeceraTitulo {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: #fff;
+}
+
+.cabeceraDetalle {
+  margin: 0;
+  font-size: 0.85rem;
+  opacity: 0.92;
+}
+
+.cabeceraDetalle a {
+  color: #fff;
+  font-weight: 700;
+}
+
+.indicadores {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.indicador {
+  display: grid;
+  gap: 4px;
+  padding: 16px 18px;
+  border: 1px solid var(--color-borde);
+  border-radius: 14px;
+  background: var(--color-superficie);
+}
+
+.indicadorEtiqueta {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--color-texto-secundario);
+}
+
+.indicadorValor {
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: var(--color-texto);
+}
+
+.unidad {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-texto-secundario);
+}
+
+.indicadorDetalle {
+  font-size: 0.75rem;
+  color: var(--color-texto-secundario);
+}
+
+.columnas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 18px;
+  align-items: start;
+}
+
+.panel {
+  min-width: 0;
+  padding: 18px 20px;
+  border: 1px solid var(--color-borde);
+  border-radius: 14px;
+  background: var(--color-superficie);
+}
+
+.panelTitulo {
+  margin: 0 0 12px;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--color-texto);
+}
+
+.vacio {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--color-texto-secundario);
+}
+
+.grafico {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.eje {
+  stroke: var(--color-borde);
+}
+
+.lineaMinima {
+  stroke: var(--color-exito);
+  stroke-dasharray: 3 4;
+}
+
+.linea {
+  fill: none;
+  stroke: var(--color-primario);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.puntoAprobado,
+.puntoBajo {
+  fill: #fff;
+  stroke-width: 3;
+}
+
+.puntoAprobado {
+  stroke: var(--color-primario);
+}
+
+.puntoBajo {
+  stroke: var(--color-error-texto);
+}
+
+.textoEje {
+  font-size: 11px;
+  fill: var(--color-texto-secundario);
+}
+
+.textoNota {
+  font-size: 12px;
+  font-weight: 700;
+  fill: var(--color-texto);
+}
+
+.leyenda {
+  margin: 8px 0 0;
+  font-size: 0.8rem;
+  color: var(--color-texto-secundario);
+}
+
+.barras {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  align-items: end;
+  gap: 8px;
+  height: 200px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.barraMes {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  height: 100%;
+  min-width: 0;
+}
+
+.barra {
+  width: 100%;
+  max-width: 36px;
+  border-radius: 6px 6px 0 0;
+  background: var(--color-primario);
+}
+
+.barraValor {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--color-texto);
+  white-space: nowrap;
+}
+
+.barraEtiqueta {
+  font-size: 0.75rem;
+  color: var(--color-texto-secundario);
+}
+
+.tablaContenedor {
+  overflow-x: auto;
+}
+
+.tablaContenedor:focus-visible {
+  outline: 3px solid var(--color-foco);
+}
+
+.tabla {
+  width: 100%;
+  min-width: 520px;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.tabla th,
+.tabla td {
+  padding: 10px 8px;
+  border-top: 1px solid var(--color-borde);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.tabla thead th {
+  border-top: 0;
+  font-size: 0.75rem;
+  color: var(--color-texto-secundario);
+}
+
+.celdaCurso {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}

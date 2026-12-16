@@ -44,6 +44,7 @@ import {
   esViolacionUnica,
 } from '../comun/errores-negocio.js';
 import { EnviosEncuestaService } from '../encuestas/envios.service.js';
+import { LogrosService } from '../logros/logros.service.js';
 import { EventosAutomatizacion } from '../notificaciones/automatizaciones/automatizaciones.tarea.js';
 import { filtroDeAlcance, noEncontrado } from '../seguridad/alcance.js';
 import type { AlcanceSolicitud } from '../seguridad/sesion.js';
@@ -145,6 +146,7 @@ export class IntentosService {
     private readonly certificados: CertificadosService,
     private readonly encuestas: EnviosEncuestaService,
     private readonly automatizaciones: EventosAutomatizacion,
+    private readonly logros: LogrosService,
   ) {}
 
   /**
@@ -167,6 +169,11 @@ export class IntentosService {
       DESAPROBADAS.run(desaprobadas, transaccion),
     );
     await this.certificados.trasEmitir(emitidos);
+    // RN-LOG-02 (HU-T10 #88): aprobar emite el certificado en la misma transacción; cada emitido es
+    // una matrícula que pasó a aprobado (+200 e insignias, sin cambiar la respuesta).
+    await this.logros.trasAprobar(
+      emitidos.map((c) => ({ usuario_id: c.usuario_id, matricula_id: c.matricula_id })),
+    );
     // HU-A11 (#82, RN-ENC-04): aprobar emite el certificado en la misma transacción; los dos
     // disparadores llegan juntos y en orden, y solo el primero activo crea el envío (CP-ENC-03).
     await this.encuestas.disparar(

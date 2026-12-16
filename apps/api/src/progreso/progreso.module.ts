@@ -5,6 +5,7 @@ import {
   FIRMA_CONTENIDO_SCORM,
 } from '../cursos/gestion/contenido-scorm.js';
 import { EncuestasModule } from '../encuestas/encuestas.module.js';
+import { LogrosModule } from '../logros/logros.module.js';
 import { NotasService } from './notas.service.js';
 import { LeccionesController, ProgresoController } from './progreso.controller.js';
 import { ProgresoService } from './progreso.service.js';
@@ -17,7 +18,7 @@ import { ReproductorService } from './reproductor.service.js';
  */
 @Module({
   // HU-A11 (#82): la encuesta «al terminar el curso».
-  imports: [EncuestasModule],
+  imports: [EncuestasModule, LogrosModule],
   controllers: [LeccionesController, ProgresoController],
   providers: [
     ReproductorService,
