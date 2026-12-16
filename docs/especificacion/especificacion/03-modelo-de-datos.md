@@ -249,7 +249,7 @@ Enlaces personales de un solo uso: invitación, recuperación de contraseña (RN
 
 #### `cambio_correo` — Pedido de cambio de correo del perfil
 
-Pedido de cambio de correo hecho con PATCH /me y confirmado con POST /me/correo/confirmar (P-155, #319). Un pedido nuevo anula el anterior sin confirmar: solo vale la fila más reciente del usuario sin confirmar. Los pedidos de la última hora se cuentan por filas, con el índice (usuario_id, creado_en): máximo 3 por hora por usuario (RN-ACT-06). Row Level Security: solo la propia persona. Se borra a los 7 días, como verificacion_correo. La crea la migración de la etapa 4 (T-33, #262).
+Pedido de cambio de correo hecho con PATCH /me y confirmado con POST /me/correo/confirmar (P-155, #319). Un pedido nuevo anula el anterior sin confirmar: solo vale la fila más reciente del usuario sin confirmar. Los pedidos de la última hora se cuentan por filas, con el índice (usuario_id, creado_en): máximo 3 por hora por usuario (RN-ACT-06). Row Level Security: solo la propia persona. Se borra a los 7 días, como verificacion_correo. Lo borra la depuración diaria de las 03:00 de Lima, la de registro_auditoria (RN-SEG-12), en la misma transacción y sin sumar una programación (P-165, #348). La crea la migración de la etapa 4 (T-33, #262).
 
 | Campo | Tipo | Llave | Nulo | Notas |
 | --- | --- | --- | --- | --- |

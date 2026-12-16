@@ -1753,7 +1753,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 
 1. Pide cambiarlo a norma.ruiz@andina.test
 2. Escribe un código errado y luego el código correcto
-3. Otra persona de Andina con contraseña intenta usar norma.ruiz@andina.test
+3. Otra persona de Andina con contraseña intenta usar el correo que ya tiene otra cuenta con contraseña de Andina
 4. Norma pide cambiar el correo tres veces más en la misma hora
 5. Norma usa «Olvidé mi PIN»
 
@@ -1766,7 +1766,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - El cuarto pedido de la hora responde 429 LIMITE con Retry-After y no envía ningún código
 - El código de «Olvidé mi PIN» llega a norma.ruiz@andina.test, porque la confirmación marcó correo_verificado_en
 
-**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-135 (#256), punto 1: código de 6 dígitos al correo nuevo, 10 minutos y 3 intentos, como RN-ACT-06. P-142 (#271): PATCH /me con email no cambia el correo, envía el código al correo nuevo y responde 202; POST /me/correo/confirmar con codigo aplica el cambio. Un código errado responde 422 en codigo. P-155 (#319), incorporada con T-47 (#326): el pedido se guarda en cambio_correo, máximo 3 pedidos por hora por usuario (el cuarto, 429 LIMITE con Retry-After) y la confirmación marca correo_verificado_en. Norma ingresa con DNI + PIN.
+**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-135 (#256), punto 1: código de 6 dígitos al correo nuevo, 10 minutos y 3 intentos, como RN-ACT-06. P-142 (#271): PATCH /me con email no cambia el correo, envía el código al correo nuevo y responde 202; POST /me/correo/confirmar con codigo aplica el cambio. Un código errado responde 422 en codigo. P-155 (#319), incorporada con T-47 (#326): el pedido se guarda en cambio_correo, máximo 3 pedidos por hora por usuario (el cuarto, 429 LIMITE con Retry-After) y la confirmación marca correo_verificado_en. Norma ingresa con DNI + PIN. P-165 (#348), opción a), incorporada con T-51 (#362): RN-USR-03 hace único el correo solo entre las cuentas con contraseña de la empresa, así que el paso 3 es entre dos cuentas con contraseña de Andina y no con el correo de Norma, que ingresa con PIN y podría compartirlo hasta el límite de RN-ACT-05.
 
 ```gherkin
   @CP-USR-19 @alta
@@ -1774,7 +1774,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
     Dado Norma con el correo norma@andina.test y un correo no válido marcado (correo_invalido_en)
     Cuando Pide cambiarlo a norma.ruiz@andina.test
     Y Escribe un código errado y luego el código correcto
-    Y Otra persona de Andina con contraseña intenta usar norma.ruiz@andina.test
+    Y Otra persona de Andina con contraseña intenta usar el correo que ya tiene otra cuenta con contraseña de Andina
     Y Norma pide cambiar el correo tres veces más en la misma hora
     Y Norma usa «Olvidé mi PIN»
     Entonces El código llega solo al correo nuevo y vence a los 10 minutos
@@ -9975,6 +9975,8 @@ NOVIT aprobó el 13/12/2026 los 77 casos que propuso Luis (analista funcional): 
 NOVIT aprobó el 14/12/2026 los 26 casos de la etapa 4 que propuso Luis (analista funcional) en P-140 (#261): CP-COM-16 a 20 (HU-T09), CP-LOG-01 a 07 (HU-T10, prefijo nuevo para RN-LOG), CP-USR-18 a 21 (HU-T12), CP-ORG-15 a 17 (HU-S01), CP-CUR-15 a 17 (HU-S02) y CP-LEA-08 a 11 (HU-S03). Usan las propuestas aprobadas de P-132 a P-139 (#253 a #260) y se incorporaron con #265; cada uno lo cita en su nota.
 
 T-47 (#326) agrega 8 casos con la etiqueta `@propuesto`, redactados a partir de las respuestas de NOVIT del 15/12/2026 a P-154 a P-159 (#316, #319 a #323): CP-ACT-38 (supervisor con dos sedes en la charla, T-48 #324), CP-ORG-18 (nombrar admin desde Clientes, HU-S01), CP-USR-22 a CP-USR-25 (equipo de la consola, HU-S06 #325), CP-COM-21 (supervisor en las comunidades de las sedes que supervisa, HU-T09) y CP-LOG-08 («Al día» y «Colaborador destacado», HU-T10). Completa CP-USR-19 con el cuarto pedido de la hora y «Olvidé mi PIN» al correo nuevo (P-155, #319) y precisa el Dado de CP-LOG-05 para que siga en 3 de 9 (P-159, #323). Ninguno está activo en `e2e/casos/activos.ts`: los activa la historia que los construye.
+
+T-51 (#362) corrige el paso 3 de CP-USR-19 según P-165 (#348), opción a): la otra persona con contraseña intenta usar el correo de otra cuenta con contraseña de Andina y recibe 409 CONFLICTO. Lo activa en `e2e/casos/activos.ts`.
 
 T-49 (#340) agrega CP-CUR-18 con la etiqueta `@propuesto` («Contenido SCORM» del admin, P-161 #339) y lo activa en `e2e/casos/activos.ts`.
 

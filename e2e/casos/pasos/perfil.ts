@@ -2,11 +2,9 @@
  * Pasos de usuarios.feature para «Mi perfil» (HU-T12 #89): CP-USR-16, CP-USR-18, CP-USR-19,
  * CP-USR-20 y CP-USR-21 (P-135 #256, P-142 #271, P-155 #319).
  *
- * CP-USR-19 queda sin los pasos «Otra persona de Andina con contraseña intenta usar
- * norma.ruiz@andina.test» y «La otra persona recibe 409 CONFLICTO»: Norma ingresa con DNI + PIN y
- * RN-USR-03 hace único el correo solo entre las cuentas con contraseña, así que la otra persona no
- * recibe 409. Se preguntó en P-165 (#348); mientras tanto el caso no está
- * en activos.ts y su comportamiento se prueba en apps/api/test/perfil.integracion.test.ts.
+ * CP-USR-19, paso 3 (P-165 #348, opción a; T-51 #362): RN-USR-03 hace único el correo solo entre
+ * las cuentas con contraseña de la empresa. Como Norma ingresa con DNI + PIN, el 409 CONFLICTO se
+ * prueba entre dos cuentas con contraseña de la empresa de Norma, no con su correo.
  *
  * El aviso al correo anterior no es un código: de 21:00 a 07:00 espera a las 07:00 (RN-NOT-02). La
  * e2e corre con el reloj real, así que el paso comprueba el envío creado y, de día, el correo.
@@ -44,6 +42,7 @@ interface Estado {
   pedido?: { estado: number; desde: number };
   confirmacion?: { errado: number; correcto: number; emailTrasErrado: string | null };
   cuarto?: RespuestaApi;
+  otraPersona?: { id: string; email: string; ocupado: string; respuesta: RespuestaApi };
   // CP-USR-20
   otroToken?: string;
   vioCambiarContrasena?: number;
@@ -387,6 +386,42 @@ Cuando(exacto('Escribe un código errado y luego el código correcto'), async ({
 });
 
 Cuando(
+  exacto(
+    'Otra persona de Andina con contraseña intenta usar el correo que ya tiene otra cuenta con contraseña de Andina',
+  ),
+  async ({ mundo }) => {
+    const e = estado(mundo);
+    const norma = await bd().usuario.findUniqueOrThrow({
+      where: { id: exigir(e.persona, 'Norma').id },
+      select: { empresa_id: true, sede_id: true },
+    });
+    const empresa = exigir(norma.empresa_id ?? undefined, 'la empresa de Norma');
+    // RN-USR-03: el correo es único entre las cuentas con contraseña de la misma empresa.
+    const ocupado = correoUnico('luis.paredes');
+    await crearUsuario(empresa, {
+      nombres: 'Luis',
+      paterno: 'Paredes',
+      sede: norma.sede_id,
+      email: ocupado,
+      verificado: true,
+      contrasena: true,
+    });
+    const email = correoUnico('carla.mendoza');
+    const id = await crearUsuario(empresa, {
+      nombres: 'Carla',
+      paterno: 'Mendoza',
+      sede: norma.sede_id,
+      email,
+      verificado: true,
+      clave: CLAVE_E2E,
+    });
+    const token = await tokenDe(email, CLAVE_E2E);
+    const respuesta = await api('PATCH', '/me', { token, cuerpo: { email: ocupado } });
+    e.otraPersona = { id, email, ocupado, respuesta };
+  },
+);
+
+Cuando(
   exacto('Norma pide cambiar el correo tres veces más en la misma hora'),
   async ({ mundo }) => {
     const e = estado(mundo);
@@ -469,6 +504,22 @@ Entonces(exacto('El correo anterior recibe el aviso del cambio'), async ({ mundo
       )
       .toBe(true);
   }
+});
+
+Entonces(exacto('La otra persona recibe 409 CONFLICTO'), async ({ mundo }) => {
+  const o = exigir(estado(mundo).otraPersona, 'la otra persona');
+  expect(o.respuesta.estado, JSON.stringify(o.respuesta.cuerpo)).toBe(409);
+  expect(o.respuesta.cuerpo.error).toMatchObject({
+    codigo: 'CONFLICTO',
+    mensaje: 'Ya existe un usuario con ese correo en la empresa.',
+  });
+  // No cambia su correo, no guarda el pedido ni envía el código al correo ocupado.
+  const u = await bd().usuario.findUniqueOrThrow({ where: { id: o.id } });
+  expect(u.email).toBe(o.email);
+  expect(await bd().cambioCorreo.count({ where: { usuario_id: o.id } })).toBe(0);
+  expect(
+    (await correosDe(o.ocupado)).filter((m) => m.asunto === 'Confirma tu nuevo correo'),
+  ).toHaveLength(0);
 });
 
 Entonces(
