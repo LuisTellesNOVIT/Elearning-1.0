@@ -887,6 +887,64 @@ describe('HU-T09 · Comunidades (#87)', () => {
     });
   });
 
+  describe('T-50 · Pantallas de comunidades del admin (#361, P-166 #351)', () => {
+    const permisos = async (usuario: string) => {
+      const r = await como(usuario).get('/me');
+      expect(r.status, JSON.stringify(r.body)).toBe(200);
+      return (r.body as { permisos: string[] }).permisos;
+    };
+
+    it('GET /me: el menú «Comunidades» del admin lo ven el admin y el supervisor; gestionar, solo el admin', async () => {
+      const deAdmin = await permisos(e.usuarios.adminAndina);
+      expect(deAdmin).toEqual(expect.arrayContaining(['comunidad.gestionar', 'comunidad.moderar']));
+      const deSupervisor = await permisos(e.usuarios.supervisorLima);
+      expect(deSupervisor).toContain('comunidad.moderar');
+      expect(deSupervisor).not.toContain('comunidad.gestionar');
+      for (const u of [e.usuarios.adminFeSeguros, e.usuarios.superadmin]) {
+        const p = await permisos(u);
+        expect(p).not.toContain('comunidad.moderar');
+        expect(p).not.toContain('comunidad.gestionar');
+      }
+    });
+
+    it('CP-COM-07 / CP-COM-14: el admin lee los anuncios y su % de una archivada; el trabajador recibe 404', async () => {
+      const c = await cerrada([norma, juan, carla, luis]);
+      const a = await publicar(e.usuarios.adminAndina, c.id, {
+        tipo: 'anuncio',
+        texto: 'Simulacro el viernes.',
+      });
+      expect((await como(norma).post(`/publicaciones/${a.id}/lectura`)).status).toBe(201);
+      expect((await admin().del(`/comunidades/${c.id}`)).status).toBe(200);
+
+      const archivadas = (await admin().get('/comunidades?estado=archivada')).body as {
+        datos: Comunidad[];
+      };
+      expect(archivadas.datos.map((x) => x.id)).toContain(c.id);
+      const anuncios = await feed(e.usuarios.adminAndina, c.id, '?tipo=anuncio&por_pagina=10');
+      expect(anuncios.datos[0]?.anuncio).toMatchObject({
+        lecturas: 1,
+        miembros: 4,
+        porcentaje_lectura: 25,
+      });
+      expect((await como(norma).get(`/comunidades/${c.id}/publicaciones`)).status).toBe(404);
+    });
+
+    it('el detalle es solo del admin: el supervisor recibe 403 en miembros y moderadores', async () => {
+      const c = await crearComunidad({ tipo: 'sede', sede_id: e.sedes.lima });
+      const s = como(e.usuarios.supervisorLima);
+      for (const r of [
+        await s.get(`/comunidades/${c.id}/miembros`),
+        await s.post(`/comunidades/${c.id}/moderadores`, { usuario_id: norma }),
+        await s.post('/comunidades', { nombre: 'Mía', tipo: 'tema' }),
+      ]) {
+        expect(r.status, JSON.stringify(r.body)).toBe(403);
+        expect(r.body.error.codigo).toBe('SIN_PERMISO');
+      }
+      // Su cola de moderación sí responde (P-158).
+      expect((await s.get('/reportes-contenido')).status).toBe(200);
+    });
+  });
+
   describe('Aislamiento (RN-SEG-08, decisión #9)', () => {
     it('CP-COM-20: las comunidades de otra empresa no existen para mí', async () => {
       const deArequipa = await como(e.usuarios.adminArequipa).post('/comunidades', {

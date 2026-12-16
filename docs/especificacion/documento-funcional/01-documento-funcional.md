@@ -198,7 +198,7 @@ Criterios de aceptación: nada del nombre completo se muestra antes de verificar
 
 ## 5. Portal del admin corporativo
 
-Menú: Tablero, Usuarios, Cursos, Contenido SCORM, Banco de preguntas, Calificaciones, Rutas, Automatizaciones, Certificados, Reportes, Encuestas, Integraciones y Personalización. «Leads» no está en este menú: los leads se ven en la consola (decisión #120). El menú lateral muestra el logo de FeSeguros, «Escuela de Prevención» y el nombre de la empresa.
+Menú: Tablero, Usuarios, Cursos, Contenido SCORM, Banco de preguntas, Calificaciones, Rutas, Automatizaciones, Certificados, Reportes, Encuestas, Comunidades, Integraciones y Personalización. «Leads» no está en este menú: los leads se ven en la consola (decisión #120). El menú lateral muestra el logo de FeSeguros, «Escuela de Prevención» y el nombre de la empresa.
 
 ### 5.1 Tablero (HU-A01)
 
@@ -309,6 +309,16 @@ El botón «Reporte SUNAFIL» abre el reporte de cumplimiento con el registro de
 **Registro de la charla (P-119, #218):** la charla lleva tipo (inducción, capacitación, entrenamiento o simulacro), tema, capacitador y horas; «Imprimir lista de asistencia» genera la hoja para firmar y, al cerrarla, se puede adjuntar la lista firmada escaneada. No es obligatoria, pero el reporte marca «Sin lista firmada». Una charla abierta se anula con `POST /charlas/{id}/anular` (#225).
 
 Criterios de aceptación: el % se recalcula al guardar una charla o aprobar una solicitud; al cruzar el 80 % el panel muestra el sello en el momento; el admin recibe cada lunes su avance por correo; ninguna notificación automática de la activación sale por WhatsApp (CP-ACT-16); el supervisor ve solo su sede. Prototipo: NOVIT Learning → Admin corporativo → Activación, «Kit de arranque» y «Reporte de cumplimiento SUNAFIL» (CP-ACT-11, CP-ACT-13, CP-ACT-14).
+
+### 5.15 Comunidades (HU-T09, P-166)
+
+La opción «Comunidades» del menú abre `/admin/comunidades` (P-166 #351, punto 11; T-50 #361). La ven quienes tienen `comunidad.moderar` en el portal de administración: el admin de empresa y el supervisor.
+
+- **Pestaña «Comunidades»** (admin de empresa, `comunidad.gestionar`): las comunidades activas o archivadas de la empresa con su tipo («Tema · abierta», «Tema · cerrada», «Sede · {sede}» o «Curso · {curso}»), miembros, preguntas sin responder, el % de lectura del último anuncio con confirmación (RN-COM-06) y su estado. **«+ Nueva comunidad»** pide nombre (hasta 80 caracteres), descripción opcional (hasta 300), tipo y, según el tipo, la sede, un curso publicado o si es abierta; al crearla abre su detalle (RN-COM-09).
+- **Detalle** (`/admin/comunidades/{id}`): «Editar» (nombre, descripción y, en las de tema, abierta), «Archivar» con confirmación y «Reactivar» (decisión #112; `activa ⇄ archivada`). Miembros y moderadores: en las cerradas de tema el admin busca a los usuarios de la empresa y los agrega o los quita; en las demás los miembros se arman solos y la pantalla lo explica. «Nombrar moderador» y «Quitar moderador» por miembro (decisiones #44 y #113). Anuncios con su % de lectura, que no cuenta al autor. Una comunidad archivada queda solo de lectura: sin edición ni cambios de miembros.
+- **Pestaña «Contenido reportado»**: la cola de moderación con el tipo, el autor, la comunidad, el texto, los reportes abiertos y sus motivos. «Ocultar» o «Mantener oculto» marca los reportes revisados (el contenido queda oculto para todos menos su autor) y «Descartar reportes» lo vuelve a mostrar (RN-COM-07). En el contenido propio no hay acciones: «Es tu contenido: lo revisa otro moderador.» El supervisor ve solo esta cola, con las comunidades de tipo sede de las sedes de sus roles (P-158, #322).
+
+Usa los endpoints de 07 §11 (`/comunidades`, `/comunidades/{id}/miembros`, `/comunidades/{id}/moderadores`, el feed de anuncios y `/reportes-contenido`) y muestra sus mensajes tal cual (P-166, punto 1). Una comunidad de otra empresa responde 404 y la pantalla no muestra nada de ella (decisión #9). Funciona en 360 px.
 
 ## 6. Consola del superadmin NOVIT
 
