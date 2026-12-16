@@ -405,4 +405,18 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-LEA-10',
   'CP-LEA-11',
   'CP-INT-09',
+  // T-54 · Casos pendientes de organización, usuarios y auditoría (#373). Pasos en
+  // casos/pasos/auditoria.ts (CP-SEG-16 y CP-SEG-17), alcance-supervisor.ts (CP-SEG-10 y CP-ORG-12),
+  // estructura-organizacion.ts (CP-ORG-04, 05 y 06) y usuarios-baja-e-invitacion.ts (CP-USR-05, 12
+  // y 17). CP-USR-05 reveló que la baja manual no cerraba las matrículas abiertas (RN-USR-06).
+  'CP-SEG-16',
+  'CP-SEG-10',
+  'CP-SEG-17',
+  'CP-ORG-04',
+  'CP-ORG-05',
+  'CP-ORG-06',
+  'CP-ORG-12',
+  'CP-USR-05',
+  'CP-USR-12',
+  'CP-USR-17',
 ];
