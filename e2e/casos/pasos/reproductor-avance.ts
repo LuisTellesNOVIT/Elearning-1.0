@@ -206,8 +206,9 @@ Cuando(
 );
 
 Cuando(exacto('Vuelve al segundo 60, reproduce y cierra la lección'), async ({ page, mundo }) => {
-  // Tras un corte de más de ~30 s el navegador deja el video con error de red y el reproductor lo
-  // vuelve a cargar en el mismo segundo al volver la señal (T-68 #402): se retrocede cuando está listo.
+  // Tras un corte de más de ~30 s el navegador deja el video con error de red, a veces recién al
+  // retroceder. El reproductor lo vuelve a cargar en el mismo segundo y sigue reproduciendo (T-68 #402).
+  // Se retrocede con el video listo en el segundo 420.
   await expect
     .poll(() =>
       video(page).evaluate(

@@ -20,7 +20,12 @@ const VIDEO = {
 interface VideoSimulado {
   elemento: HTMLVideoElement;
   load: ReturnType<typeof vi.fn>;
+  play: ReturnType<typeof vi.fn>;
+  /** Error de red; el navegador además pausa el video. */
   fallar(): void;
+  /** La persona le da reproducir o pausa. */
+  reproducir(): void;
+  pausar(): void;
 }
 
 let enLinea = true;
@@ -50,23 +55,46 @@ function montar(posicionInicial = 360): VideoSimulado {
   if (!elemento) throw new Error('No se dibujó el <video>.');
   let tiempo = 0;
   let error: MediaError | null = null;
+  let pausado = true;
   const load = vi.fn(() => {
     error = null;
     tiempo = 0;
+    pausado = true;
+  });
+  const play = vi.fn(() => {
+    pausado = false;
+    return Promise.resolve();
   });
   Object.defineProperties(elemento, {
     currentTime: { get: () => tiempo, set: (t: number) => (tiempo = t), configurable: true },
     duration: { get: () => 600, configurable: true },
     error: { get: () => error, configurable: true },
-    paused: { get: () => true, configurable: true },
+    paused: { get: () => pausado, configurable: true },
     load: { value: load, configurable: true },
+    play: { value: play, configurable: true },
   });
+  const evento = (nombre: string) => {
+    act(() => {
+      elemento.dispatchEvent(new Event(nombre));
+    });
+  };
   return {
     elemento,
     load,
+    play,
     fallar: () => {
       error = { code: ERROR_RED_VIDEO, message: '' } as MediaError;
-      elemento.dispatchEvent(new Event('error'));
+      pausado = true;
+      evento('pause');
+      evento('error');
+    },
+    reproducir: () => {
+      pausado = false;
+      evento('play');
+    },
+    pausar: () => {
+      pausado = true;
+      evento('pause');
     },
   };
 }
@@ -117,6 +145,37 @@ describe('CP-PRO-18 · el video sigue al volver la conexión (RN-PRO-06)', () =>
     v.fallar();
     v.fallar();
     expect(v.load).toHaveBeenCalledTimes(1);
+  });
+
+  it('si lo estaba viendo, tras recargar sigue reproduciendo desde el mismo segundo', () => {
+    const v = montar();
+    cambiarRed(false);
+    cambiarRed(true);
+    // Vuelve al segundo 60 y le da reproducir: recién ahí aparece el error de red.
+    v.elemento.currentTime = 60;
+    v.reproducir();
+    v.fallar();
+    expect(v.load).toHaveBeenCalledTimes(1);
+    act(() => {
+      v.elemento.dispatchEvent(new Event('loadedmetadata'));
+    });
+    expect(v.elemento.currentTime).toBe(60);
+    expect(v.play).toHaveBeenCalledTimes(1);
+  });
+
+  it('si lo había pausado, tras recargar queda pausado', () => {
+    const v = montar();
+    v.reproducir();
+    v.elemento.currentTime = 421;
+    v.pausar();
+    cambiarRed(false);
+    v.fallar();
+    cambiarRed(true);
+    act(() => {
+      v.elemento.dispatchEvent(new Event('loadedmetadata'));
+    });
+    expect(v.elemento.currentTime).toBe(421);
+    expect(v.play).not.toHaveBeenCalled();
   });
 
   it('al abrir la lección retoma lo guardado, como antes', () => {

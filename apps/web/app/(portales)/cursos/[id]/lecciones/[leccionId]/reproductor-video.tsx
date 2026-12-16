@@ -6,8 +6,9 @@
  * quechua (decisión #47) y transcripción. La lista HLS de RN-CUR-07 espera a #161: usa el MP4.
  *
  * Sin señal, el navegador sigue con lo que ya descargó, pero tras unos 30 s de reintentos deja el
- * video con error de red y no vuelve a pedirlo. Al volver la conexión se carga de nuevo en el mismo
- * segundo, para que se pueda seguir viendo o retroceder (CP-PRO-18, T-68 #402).
+ * video con error de red y no vuelve a pedirlo; el error puede aparecer recién al buscar otro punto,
+ * con la señal ya de vuelta. Con la conexión de vuelta se carga de nuevo en el mismo segundo y, si
+ * la persona lo estaba viendo, sigue reproduciéndose (CP-PRO-18, T-68 #402).
  */
 import {
   INTERVALO_GUARDADO_MS,
@@ -131,6 +132,10 @@ export function ReproductorVideo({
     let reanudarEn: number | null = null;
     /** Hubo un corte de red desde la última recarga: solo entonces se recarga (sin bucles). */
     let huboCorte = !navigator.onLine;
+    /** La persona le dio reproducir y no lo pausó ella: el error de red también lo pausa. */
+    let quiereVer = false;
+    /** Al terminar de recargar, sigue reproduciendo. */
+    let seguirViendo = false;
 
     const alCargar = () => {
       // Retoma donde quedó (RN-PRO-06) o, tras un corte, donde estaba.
@@ -138,6 +143,10 @@ export function ReproductorVideo({
       reanudarEn = null;
       if (desde > 0 && Number.isFinite(v.duration)) {
         v.currentTime = Math.min(desde, v.duration);
+      }
+      if (seguirViendo) {
+        seguirViendo = false;
+        void v.play().catch(() => undefined);
       }
     };
     const alCortarse = () => {
@@ -149,6 +158,7 @@ export function ReproductorVideo({
       if (v.error?.code !== ERROR_RED_VIDEO) return;
       huboCorte = false;
       reanudarEn = v.currentTime;
+      seguirViendo = quiereVer;
       v.load();
     };
     const alAvanzar = () => {
@@ -176,7 +186,15 @@ export function ReproductorVideo({
       if (permitida !== v.playbackRate) v.playbackRate = permitida;
       setVelocidad(v.playbackRate);
     };
+    const alReproducir = () => {
+      quiereVer = true;
+    };
     const alPausar = () => {
+      if (v.error === null) quiereVer = false;
+      guardar();
+    };
+    const alTerminar = () => {
+      quiereVer = false;
       guardar();
     };
     const alOcultar = () => {
@@ -193,8 +211,9 @@ export function ReproductorVideo({
     v.addEventListener('timeupdate', alAvanzar);
     v.addEventListener('seeking', alBuscar);
     v.addEventListener('ratechange', alCambiarVelocidad);
+    v.addEventListener('play', alReproducir);
     v.addEventListener('pause', alPausar);
-    v.addEventListener('ended', alPausar);
+    v.addEventListener('ended', alTerminar);
     document.addEventListener('visibilitychange', alOcultar);
     window.addEventListener('pagehide', alSalir);
     if (v.readyState >= 1) alCargar();
@@ -211,8 +230,9 @@ export function ReproductorVideo({
       v.removeEventListener('timeupdate', alAvanzar);
       v.removeEventListener('seeking', alBuscar);
       v.removeEventListener('ratechange', alCambiarVelocidad);
+      v.removeEventListener('play', alReproducir);
       v.removeEventListener('pause', alPausar);
-      v.removeEventListener('ended', alPausar);
+      v.removeEventListener('ended', alTerminar);
       document.removeEventListener('visibilitychange', alOcultar);
       window.removeEventListener('pagehide', alSalir);
       guardar(true);
