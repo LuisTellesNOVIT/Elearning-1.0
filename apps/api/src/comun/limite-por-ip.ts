@@ -39,18 +39,6 @@ export class LimitePorIp {
     return { admitida: true };
   }
 
-  /**
-   * Dice si una consulta más se admitiría, sin registrarla. Para los límites que solo cuentan lo
-   * que se aceptó (p. ej. los leads creados, RN-LEA-01): se consulta antes y se registra después.
-   */
-  disponible(ip: string): { admitida: true } | { admitida: false; esperaSegundos: number } {
-    const ahora = this.reloj();
-    const previas = (this.consultas.get(ip) ?? []).filter((t) => t > ahora - this.ventanaMs);
-    if (previas.length < this.maximo) return { admitida: true };
-    const libre = (previas[0] as number) + this.ventanaMs;
-    return { admitida: false, esperaSegundos: Math.max(1, Math.ceil((libre - ahora) / 1000)) };
-  }
-
   private depurar(desde: number): void {
     for (const [ip, tiempos] of this.consultas) {
       if (tiempos.every((t) => t <= desde)) this.consultas.delete(ip);

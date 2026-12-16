@@ -7,7 +7,7 @@ import {
   CotizacionEmifastSinConexion,
   CotizacionLeads,
 } from './cotizacion-emifast.js';
-import { crearLimiteLeads, LeadsPublicoService, LIMITE_LEADS } from './leads-publico.service.js';
+import { LeadsPublicoService } from './leads-publico.service.js';
 import { LeadsController, LeadsPublicoController } from './leads.controller.js';
 import { LeadsService } from './leads.service.js';
 
@@ -30,7 +30,6 @@ import { LeadsService } from './leads.service.js';
       inject: [CONFIGURACION],
       useFactory: (config: Configuracion) => crearVerificadorCaptcha(config),
     },
-    { provide: LIMITE_LEADS, useFactory: () => crearLimiteLeads() },
   ],
 })
 export class LeadsModule {}

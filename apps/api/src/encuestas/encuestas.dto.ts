@@ -1,23 +1,14 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { DISPARADORES_ENCUESTA, CANALES_ENCUESTA, TIPOS_RESPUESTA } from '@novit/reglas';
 import { Type } from 'class-transformer';
-import {
-  Allow,
-  IsArray,
-  IsBoolean,
-  IsOptional,
-  IsUUID,
-  Matches,
-  ValidateNested,
-} from 'class-validator';
+import { Allow, IsArray, IsBoolean, IsOptional, IsUUID, ValidateNested } from 'class-validator';
+import { EsFechaCalendario } from '../comun/fecha-calendario.js';
 
 /**
  * DTO de Encuestas (07 §10, HU-A11 #82). Las reglas RN-ENC-01 a RN-ENC-04 y RN-ENC-07 las aplica
  * @novit/reglas en el servicio, con sus mensajes exactos y todos los errores por campo: aquí solo se
  * fija la forma del cuerpo.
  */
-
-const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Empresa de la operación: el admin de empresa usa la suya; AA y SA la indican. */
 export class EmpresaEncuestaDto {
@@ -37,12 +28,12 @@ export class FiltroResultadosDto extends EmpresaEncuestaDto {
     description: 'Primer día (Lima) por respondido_en (P-115). Sin él, desde el inicio.',
   })
   @IsOptional()
-  @Matches(FECHA, { message: 'Usa el formato AAAA-MM-DD.' })
+  @EsFechaCalendario('Usa el formato AAAA-MM-DD.')
   desde?: string;
 
   @ApiPropertyOptional({ example: '2026-07-31', description: 'Último día (Lima), incluido.' })
   @IsOptional()
-  @Matches(FECHA, { message: 'Usa el formato AAAA-MM-DD.' })
+  @EsFechaCalendario('Usa el formato AAAA-MM-DD.')
   hasta?: string;
 }
 

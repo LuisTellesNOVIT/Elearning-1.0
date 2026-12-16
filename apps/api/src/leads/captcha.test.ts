@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { LimitePorIp } from '../comun/limite-por-ip.js';
 import { CaptchaDePrueba, CaptchaTurnstile, TOKEN_CAPTCHA_PRUEBA } from './captcha.js';
+import { turnoLeads } from './limite-leads.js';
 
 describe('HU-S03 · captcha del formulario de leads (RN-LEA-01, CP-LEA-08)', () => {
   it('CP-LEA-08: el captcha de prueba acepta solo su token', async () => {
@@ -35,16 +35,13 @@ describe('HU-S03 · captcha del formulario de leads (RN-LEA-01, CP-LEA-08)', () 
     expect(await c.verificar('respuesta', null)).toBe(false);
   });
 
-  it('CP-LEA-08: disponible() consulta sin gastar el cupo; registrar() lo gasta', () => {
-    let ahora = 0;
-    const limite = new LimitePorIp(2, 60_000, () => ahora);
-    expect(limite.disponible('ip')).toEqual({ admitida: true });
-    expect(limite.disponible('ip')).toEqual({ admitida: true });
-    limite.registrar('ip');
-    ahora = 10_000;
-    limite.registrar('ip');
-    expect(limite.disponible('ip')).toEqual({ admitida: false, esperaSegundos: 50 });
-    ahora = 60_001;
-    expect(limite.disponible('ip')).toEqual({ admitida: true });
+  it('RN-LEA-01 / CP-LEA-08 (#358): turnoLeads admite hasta 5 en la hora y da el Retry-After del más antiguo', () => {
+    const diez = new Date('2026-12-16T15:00:00Z');
+    const minutos = (m: number) => new Date(diez.getTime() + m * 60_000);
+    expect(turnoLeads(0, null, diez)).toEqual({ admitida: true });
+    expect(turnoLeads(4, diez, minutos(10))).toEqual({ admitida: true });
+    // El primero se liberará a los 60 minutos de su envío: a los 10 faltan 50.
+    expect(turnoLeads(5, diez, minutos(10))).toEqual({ admitida: false, esperaSegundos: 50 * 60 });
+    expect(turnoLeads(7, diez, minutos(59.999))).toEqual({ admitida: false, esperaSegundos: 1 });
   });
 });
