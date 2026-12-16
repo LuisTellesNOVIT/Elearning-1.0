@@ -326,4 +326,15 @@ export const CASOS_ACTIVOS: readonly string[] = [
   // T-49 · Contenido SCORM del admin (#340, P-161 #339). Pasos en casos/pasos/contenido-scorm.ts.
   // Sigue con @propuesto hasta que NOVIT lo confirme.
   'CP-CUR-18',
+  // HU-T10 · Logros y Mi rendimiento (#88; P-159 #323). Pasos en casos/pasos/logros.ts. CP-LOG-08
+  // sigue con @propuesto hasta la puerta de la etapa 4 (#97). CP-LOG-03 (tope diario de comunidad)
+  // espera a HU-T09 (#87), que construye las publicaciones y los comentarios; mientras, su regla se
+  // prueba en apps/api/test/logros-comunidades.integracion.test.ts.
+  'CP-LOG-01',
+  'CP-LOG-02',
+  'CP-LOG-04',
+  'CP-LOG-05',
+  'CP-LOG-06',
+  'CP-LOG-07',
+  'CP-LOG-08',
 ];
