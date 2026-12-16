@@ -30,6 +30,7 @@ import { SERVICIO_CORREO } from '../src/infraestructura/correo/servicio-correo.j
 import { SERVICIO_WHATSAPP } from '../src/infraestructura/whatsapp/servicio-whatsapp.js';
 import { WhatsappLocal } from '../src/infraestructura/whatsapp/whatsapp-local.js';
 import { TOKEN_CAPTCHA_PRUEBA } from '../src/leads/captcha.js';
+import { ACCION_LEAD_RECIBIDO } from '../src/leads/limite-leads.js';
 import {
   COTIZACION_EMIFAST,
   type CotizacionEmifast,
@@ -37,7 +38,6 @@ import {
   FLUJO_LEADS_COTIZACION,
   TEMA_COTIZACION_LEADS,
 } from '../src/leads/cotizacion-emifast.js';
-import { crearLimiteLeads, LIMITE_LEADS } from '../src/leads/leads-publico.service.js';
 import { CanalesPlataforma } from '../src/notificaciones/canales-plataforma.js';
 import { RELOJ_NOTIFICACIONES, TEMA_ENVIO } from '../src/notificaciones/notificaciones.service.js';
 import { clienteDuenio, URL_PRUEBAS } from './datos-acceso.js';
@@ -52,8 +52,8 @@ import {
 
 // HU-S03 (#92): leads de FeSeguros contra PostgreSQL, con la RLS (#52) y la API como novit_api.
 // Cubre CP-LEA-01 a CP-LEA-11 y CP-INT-09, RN-LEA-01 a RN-LEA-05, RN-INT-16, RN-NOT-02 y el
-// aislamiento por aseguradora (CP-LEA-11). El reloj de los avisos y del límite por IP es fijo, en la
-// hora de Lima.
+// aislamiento por aseguradora (CP-LEA-11). El reloj de los avisos es fijo, en la hora de Lima; el del
+// límite por IP es el de la base (#358), así que cada corrida envía desde IPs propias.
 
 type Servidor = Parameters<typeof request>[0];
 interface Cuerpo {
@@ -148,6 +148,10 @@ let plantillaPrevia: { activa: boolean; meta_template: string | null };
 /** Segundo admin de FeSeguros (CP-LEA-07: Carlos). */
 let carlos: string;
 let ip = 0;
+/** Prefijo de IP de esta corrida: el límite cuenta en la base y la base de pruebas se reutiliza. */
+const RED = `10.${String(randomInt(0, 256))}`;
+/** IP sin usar en esta corrida (CP-LEA-08). */
+const ipNueva = () => `${RED}.${String(++ip >> 8)}.${String(ip & 255)}`;
 
 beforeAll(async () => {
   if (!URL_PRUEBAS) throw new Error('Define DATABASE_URL_PRUEBAS para las pruebas de integración.');
@@ -206,8 +210,6 @@ beforeAll(async () => {
     .useValue(canalesConWhatsapp)
     .overrideProvider(RELOJ_NOTIFICACIONES)
     .useValue({ ahora: () => new Date(ahora) })
-    .overrideProvider(LIMITE_LEADS)
-    .useValue(crearLimiteLeads(() => ahora))
     .overrideProvider(COTIZACION_EMIFAST)
     .useValue(cotizacion)
     .compile();
@@ -242,10 +244,7 @@ const como = (usuarioId: string) => ({
 });
 
 /** Cada envío desde una IP distinta, salvo que la prueba la fije (CP-LEA-08). */
-function enviar(
-  cuerpo: Record<string, unknown>,
-  desde = `10.0.${String(++ip >> 8)}.${String(ip & 255)}`,
-) {
+function enviar(cuerpo: Record<string, unknown>, desde = ipNueva()) {
   return request(servidor).post('/v1/public/leads').set('x-forwarded-for', desde).send(cuerpo);
 }
 
@@ -353,16 +352,17 @@ describe('RN-LEA-01 · formulario público (POST /public/leads)', () => {
   });
 
   it('CP-LEA-08: captcha inválido → 422 sin lead; 5 válidos con sus utm; el sexto → 429 con Retry-After', async () => {
-    const desde = '10.9.9.9';
+    const desde = ipNueva();
     const sinCaptcha = formulario({ captcha: 'otro' });
     const r = await enviar(sinCaptcha, desde);
     expect(r.status).toBe(422);
     expect(c(r).error.mensaje).toBe(MENSAJE_CAPTCHA_LEAD);
     expect(await leadPorCorreo(sinCaptcha.email)).toBeNull();
+    // Un campo inválido tampoco gasta el cupo (P-167): solo cuentan los leads creados.
+    expect((await enviar(formulario({ celular: '12' }), desde)).status).toBe(422);
 
     const correos: string[] = [];
     for (let i = 0; i < 5; i += 1) {
-      ahora = DIEZ_LIMA + i * 60_000;
       const d = formulario({ utm: { utm_source: 'google', utm_campaign: `sctr-${String(i)}` } });
       correos.push(d.email);
       expect((await enviar(d, desde)).status).toBe(201);
@@ -372,17 +372,52 @@ describe('RN-LEA-01 · formulario público (POST /public/leads)', () => {
       expect(lead?.estado).toBe('nuevo');
       expect(lead?.utm).toEqual({ utm_source: 'google', utm_campaign: `sctr-${String(i)}` });
     }
-    ahora = DIEZ_LIMA + 10 * 60_000;
     const sexto = formulario();
     const limite = await enviar(sexto, desde);
     expect(limite.status).toBe(429);
     expect(c(limite).error).toMatchObject({ codigo: 'LIMITE', mensaje: MENSAJE_LIMITE_LEADS });
-    // El primero se liberará a los 60 minutos de su envío: faltan 50.
-    expect(limite.headers['retry-after']).toBe(String(50 * 60));
+    // El primero se liberará a la hora de su envío, que fue hace unos segundos.
+    const espera = Number(limite.headers['retry-after']);
+    expect(espera).toBeGreaterThan(3_500);
+    expect(espera).toBeLessThanOrEqual(3_600);
     expect(await leadPorCorreo(sexto.email)).toBeNull();
-    // Pasada la hora, vuelve a admitir.
-    ahora = DIEZ_LIMA + 61 * 60_000;
-    expect((await enviar(formulario(), desde)).status).toBe(201);
+    // Otra IP sigue con su propio cupo.
+    expect((await enviar(formulario())).status).toBe(201);
+  });
+
+  it('CP-LEA-08 (#358): 20 envíos simultáneos desde la misma IP → exactamente 5 × 201 y 15 × 429', async () => {
+    const desde = ipNueva();
+    const empresa = `Ráfaga ${randomUUID().slice(0, 8)}`;
+    const respuestas = await Promise.all(
+      Array.from({ length: 20 }, (_, i) =>
+        enviar(formulario({ empresa_nombre: `${empresa} ${String(i)}` }), desde),
+      ),
+    );
+    const estados = respuestas.map((x) => x.status).sort();
+    expect(estados.filter((x) => x === 201)).toHaveLength(5);
+    expect(estados.filter((x) => x === 429)).toHaveLength(15);
+    for (const x of respuestas.filter((y) => y.status === 429)) {
+      expect(c(x).error).toMatchObject({ codigo: 'LIMITE', mensaje: MENSAJE_LIMITE_LEADS });
+      expect(Number(x.headers['retry-after'])).toBeGreaterThan(0);
+    }
+    expect(await bd.lead.count({ where: { empresa_nombre: { startsWith: empresa } } })).toBe(5);
+    // Cada lead creado queda una vez en la cuenta del límite (registro_auditoria, con la IP).
+    expect(
+      await bd.registroAuditoria.count({
+        where: {
+          accion: ACCION_LEAD_RECIBIDO,
+          entidad_id: {
+            in: (
+              await bd.lead.findMany({
+                where: { empresa_nombre: { startsWith: empresa } },
+                select: { id: true },
+              })
+            ).map((l) => l.id),
+          },
+          ip: desde,
+        },
+      }),
+    ).toBe(5);
   });
 
   it('RN-LEA-01: devuelve todos los campos obligatorios que faltan', async () => {
@@ -807,6 +842,22 @@ describe('CP-LEA-10 · indicadores, filtros y CSV', () => {
     expect(c(antes).total).toBe(0);
     const sinAsesor = await valeria.get('/leads?asesor=sin_asesor');
     expect(c(sinAsesor).total).toBe(3);
+  });
+
+  it('CP-LEA-10 (#359): una fecha imposible en el filtro → 422 VALIDACION, no 500, en la lista y el CSV', async () => {
+    const ana = como(e.usuarios.adminFeSeguros);
+    for (const ruta of [
+      '/leads?desde=2026-13-45',
+      '/leads?hasta=2027-02-30',
+      '/leads/exportar.csv?desde=2026-00-10',
+    ]) {
+      const r = await ana.get(ruta);
+      expect(r.status, ruta).toBe(422);
+      expect(c(r).error.codigo).toBe('VALIDACION');
+      expect(c(r).error.fields?.[0]).toMatchObject({
+        mensaje: 'Usa la fecha con el formato AAAA-MM-DD.',
+      });
+    }
   });
 });
 
