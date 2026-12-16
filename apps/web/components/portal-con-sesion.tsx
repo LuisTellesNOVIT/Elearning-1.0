@@ -50,6 +50,8 @@ export interface Perfil {
 export interface AccionesPortal {
   /** Actualiza la marca de la empresa en la cabecera sin recargar la página. */
   actualizarEmpresa: (empresa: NonNullable<Perfil['empresa']>) => void;
+  /** «Cerrar sesión» del marco, con el aviso del avance sin enviar (Mi perfil, HU-T12 #89). */
+  cerrarSesion: () => void;
 }
 
 const NOMBRE_ROL: Record<string, string> = {
@@ -237,6 +239,7 @@ export function PortalConSesion({
           actualizarEmpresa: (empresa) => {
             setPerfil((actual) => (actual === null ? actual : { ...actual, empresa }));
           },
+          cerrarSesion: () => void salir(),
         })}
       </ContextoConexion.Provider>
     </MarcoPortal>

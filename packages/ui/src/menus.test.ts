@@ -99,10 +99,12 @@ describe('Menús de los tres portales (T-09 #56)', () => {
       'Encuestas',
       'Integraciones',
       'Personalización',
+      // HU-T12 (#89, P-135 #256).
+      'Mi perfil',
     ]);
   });
 
-  it('consola: Clientes, Activación (6.6), Catálogo global (#120), Leads, Integraciones y Equipo (#325)', () => {
+  it('consola: Clientes, Activación (6.6), Catálogo global (#120), Leads, Integraciones, Equipo (#325) y Mi perfil (#89)', () => {
     expect(etiquetas(menuConsola)).toEqual([
       'Clientes',
       'Activación',
@@ -110,6 +112,7 @@ describe('Menús de los tres portales (T-09 #56)', () => {
       'Leads',
       'Integraciones',
       'Equipo',
+      'Mi perfil',
     ]);
     expect(menuConsola.find((o) => o.etiqueta === 'Equipo')?.permiso).toBe('equipo.gestionar');
     expect(menuConsola.find((o) => o.etiqueta === 'Catálogo global')?.permiso).toBe(
@@ -155,6 +158,7 @@ describe('Permisos por rol en los menús (Enums y catálogos §4)', () => {
       'Usuarios',
       'Calificaciones',
       'Reportes',
+      'Mi perfil',
     ]);
   });
 
@@ -163,6 +167,7 @@ describe('Permisos por rol en los menús (Enums y catálogos §4)', () => {
       'Clientes',
       'Activación',
       'Leads',
+      'Mi perfil',
     ]);
   });
 
@@ -181,9 +186,15 @@ describe('Permisos por rol en los menús (Enums y catálogos §4)', () => {
     expect(consola).toContain('Catálogo global');
   });
 
-  it('sin permisos no hay opciones en el admin ni en la consola', () => {
-    expect(filtrarMenu('admin', [])).toEqual([]);
-    expect(filtrarMenu('consola', [])).toEqual([]);
+  it('sin permisos, en el admin y en la consola solo queda «Mi perfil» (HU-T12 #89)', () => {
+    expect(etiquetas(filtrarMenu('admin', []))).toEqual(['Mi perfil']);
+    expect(etiquetas(filtrarMenu('consola', []))).toEqual(['Mi perfil']);
+  });
+
+  it('CP-USR-21: «Mi perfil» está en los tres portales para todos los roles (P-135 #256)', () => {
+    expect(menuTrabajador.find((o) => o.ruta === '/perfil')?.permiso).toBeNull();
+    expect(menuAdmin.find((o) => o.ruta === '/admin/perfil')?.permiso).toBeNull();
+    expect(menuConsola.find((o) => o.ruta === '/consola/perfil')?.permiso).toBeNull();
   });
 });
 

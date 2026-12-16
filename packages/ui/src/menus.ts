@@ -132,6 +132,8 @@ export const menuAdmin: readonly OpcionMenu[] = [
     icono: 'personalizacion',
     permiso: 'empresa.configurar',
   },
+  /** «Mi perfil» (HU-T12 #89, P-135 #256): supervisor y admin de empresa. */
+  { etiqueta: 'Mi perfil', ruta: '/admin/perfil', icono: 'perfil', permiso: null },
 ];
 
 /**
@@ -171,6 +173,8 @@ export const menuConsola: readonly OpcionMenu[] = [
     icono: 'comunidades',
     permiso: 'equipo.gestionar',
   },
+  /** «Mi perfil» (HU-T12 #89, P-135 #256): admin de aseguradora y superadmin. */
+  { etiqueta: 'Mi perfil', ruta: '/consola/perfil', icono: 'perfil', permiso: null },
 ];
 
 export const menusPorPortal: Readonly<Record<Portal, readonly OpcionMenu[]>> = {

@@ -5,6 +5,7 @@ import {
   HttpCode,
   HttpStatus,
   Inject,
+  Patch,
   Post,
   Query,
   Req,
@@ -12,6 +13,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiAcceptedResponse,
+  ApiConflictResponse,
   ApiForbiddenResponse,
   ApiGoneResponse,
   ApiNoContentResponse,
@@ -24,7 +26,12 @@ import {
   ApiUnauthorizedResponse,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
-import { MENSAJES_ACCESO } from '@novit/reglas';
+import {
+  MENSAJE_CORREO_DUPLICADO,
+  MENSAJE_PIN_TRIVIAL,
+  MENSAJES_ACCESO,
+  MENSAJES_ACTIVACION,
+} from '@novit/reglas';
 import type { Request, Response } from 'express';
 import { ErrorApi } from '../comun/error-api.js';
 import { CONFIGURACION, type Configuracion } from '../configuracion/configuracion.js';
@@ -63,6 +70,13 @@ import {
   ponerDispositivo,
   ponerRefresh,
 } from './cookies.js';
+import {
+  CambiarPinDto,
+  CambioCorreoPedidoRespuesta,
+  ConfirmarCorreoDto,
+  EditarPerfilDto,
+} from './perfil.dto.js';
+import { MENSAJE_PIN_ACTUAL_INCORRECTO, PerfilService } from './perfil.service.js';
 
 const TODOS = [
   'trabajador',
@@ -302,5 +316,95 @@ export class PerfilController {
   ): Promise<void> {
     if (!req.sesion) throw new Error('Ruta protegida sin sesión.');
     await this.acceso.cambiarPassword(req.sesion, dto);
+  }
+}
+
+/**
+ * «Mi perfil» (HU-T12 #89; 07 §1, P-135 #256, P-142 #271, P-155 #319). Sin @PermiteCambioPendiente:
+ * con la contraseña por cambiar solo valen GET /me y POST /me/password (decisión #130).
+ */
+@ApiTags('me')
+@Controller('me')
+@RequiereRol(...TODOS)
+export class MiPerfilController {
+  constructor(
+    private readonly acceso: AccesoService,
+    private readonly perfil: PerfilService,
+  ) {}
+
+  @Patch()
+  @ApiOperation({
+    summary:
+      'Edita el correo y el celular del propio perfil. El correo se confirma con un código de 6 ' +
+      'dígitos al correo nuevo (202); el celular cambia al instante y retira el consentimiento de ' +
+      'WhatsApp (RN-USR-03, RN-USR-04, RN-ACT-05, RN-ACT-06, RN-NOT-03, RN-NOT-05).',
+  })
+  @ApiOkResponse({ type: PerfilRespuesta, description: 'Solo cambió el celular (o nada).' })
+  @ApiAcceptedResponse({
+    type: CambioCorreoPedidoRespuesta,
+    description: 'Pedido de cambio de correo guardado; el código salió al correo nuevo.',
+  })
+  @ApiUnprocessableEntityResponse({
+    description:
+      'VALIDACION: correo o celular inválidos, o un campo que no se edita («Este campo no está ' +
+      'permitido.»); no cambia nada (CP-USR-18).',
+  })
+  @ApiConflictResponse({
+    description: `CONFLICTO: «${MENSAJE_CORREO_DUPLICADO}» (RN-USR-03) · CORREO_LIMITE (RN-ACT-05).`,
+  })
+  @ApiTooManyRequestsResponse({
+    description: `LIMITE: «${MENSAJES_ACTIVACION.limiteCodigos}», con Retry-After (P-155 #319).`,
+  })
+  async editar(
+    @Req() req: SolicitudConSesion,
+    @Body() dto: EditarPerfilDto,
+    @AlcanceActual() alcance: AlcanceSolicitud,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<PerfilRespuesta | CambioCorreoPedidoRespuesta> {
+    if (!req.sesion) throw new Error('Ruta protegida sin sesión.');
+    const pedido = await this.perfil.editar(req.sesion, dto, req.ip ?? null);
+    if (pedido !== null) {
+      res.status(HttpStatus.ACCEPTED);
+      return pedido;
+    }
+    return this.acceso.perfil(req.sesion, alcance.alcance);
+  }
+
+  @Post('correo/confirmar')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary:
+      'Confirma el correo nuevo con el código: cambia el correo, marca correo_verificado_en, limpia ' +
+      'correo_invalido_en y avisa al correo anterior (P-142 #271, P-155 #319).',
+  })
+  @ApiNoContentResponse()
+  @ApiUnprocessableEntityResponse({
+    description: `VALIDACION en codigo: «${MENSAJES_ACTIVACION.codigoIncorrecto}»; al tercer error hay que pedir otro.`,
+  })
+  @ApiConflictResponse({ description: 'CONFLICTO (RN-USR-03) · CORREO_LIMITE (RN-ACT-05).' })
+  async confirmarCorreo(
+    @Req() req: SolicitudConSesion,
+    @Body() dto: ConfirmarCorreoDto,
+  ): Promise<void> {
+    if (!req.sesion) throw new Error('Ruta protegida sin sesión.');
+    await this.perfil.confirmarCorreo(req.sesion, dto, req.ip ?? null);
+  }
+
+  @Post('pin')
+  @RequiereRol('trabajador')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary:
+      'Cambia el propio PIN con el PIN actual y cierra las demás sesiones (RN-ACT-07, P-135 #256).',
+  })
+  @ApiNoContentResponse()
+  @ApiUnprocessableEntityResponse({
+    description:
+      `VALIDACION en pin_actual: «${MENSAJE_PIN_ACTUAL_INCORRECTO}» (sin sumar intentos de ` +
+      `RN-SEG-03) · en pin_nuevo: «${MENSAJE_PIN_TRIVIAL}».`,
+  })
+  async cambiarPin(@Req() req: SolicitudConSesion, @Body() dto: CambiarPinDto): Promise<void> {
+    if (!req.sesion) throw new Error('Ruta protegida sin sesión.');
+    await this.perfil.cambiarPin(req.sesion, dto, req.ip ?? null);
   }
 }

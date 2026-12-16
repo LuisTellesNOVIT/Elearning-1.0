@@ -58,6 +58,9 @@ export const PLANTILLAS_DE_SOLICITUD: ReadonlySet<string> = new Set([
   // «Reenviar enlace» del panel son enlaces de activación, como la invitación (P-126 #227).
   'solicitud_aprobada',
   'activacion_enlace',
+  // HU-T12 (#89, P-142 #271): el código que verifica el correo nuevo del perfil. El aviso al correo
+  // anterior (correo_cambio_aviso) no es un código: espera a las 07:00.
+  'correo_cambio_codigo',
 ]);
 
 // ── RN-NOT-03: reintentos ───────────────────────────────────────────────────

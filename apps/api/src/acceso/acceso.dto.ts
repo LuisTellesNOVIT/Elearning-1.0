@@ -242,4 +242,24 @@ export class PerfilRespuesta {
   @ApiProperty({ enum: ['trabajador', 'admin', 'consola'] }) portal: string;
   @ApiProperty({ type: EmpresaPerfil, nullable: true }) empresa: EmpresaPerfil | null;
   @ApiProperty() debe_cambiar_password: boolean;
+  // «Perfil › Mis datos» (HU-T12 #89, P-135 #256): sin editar salvo el correo y el celular.
+  @ApiProperty({ nullable: true, type: String, description: '+519XXXXXXXX (RN-USR-04).' })
+  celular: string | null;
+  @ApiProperty({ nullable: true, type: String }) sede: string | null;
+  @ApiProperty({ nullable: true, type: String }) area: string | null;
+  @ApiProperty({ nullable: true, type: String }) puesto: string | null;
+  @ApiProperty({
+    enum: ['password', 'pin'],
+    description:
+      'Cómo ingresa: «Cambiar contraseña» solo en las cuentas con contraseña y «Cambiar PIN» solo ' +
+      'en las cuentas con PIN (RN-ACT-07, P-135 #256).',
+  })
+  ingreso: 'password' | 'pin';
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    description:
+      'Correo nuevo pedido con PATCH /me cuyo código sigue vigente, aún sin confirmar (P-155 #319).',
+  })
+  correo_pendiente: string | null;
 }

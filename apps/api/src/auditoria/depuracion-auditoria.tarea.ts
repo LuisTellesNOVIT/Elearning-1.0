@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 import { depurarRegistroAuditoria, PLAZO_CONSERVACION_AUDITORIA_ANOS } from '@novit/db';
 import { SERVICIO_COLAS, type ServicioColas } from '../infraestructura/colas/servicio-colas.js';
 import { BaseDatos } from '../base-datos/base-datos.js';
+import { depurarCambiosCorreo } from '../acceso/cambio-correo.js';
 import type { BaseAuditoria } from './auditoria.service.js';
 
 /** Tema de la cola del job diario de depuración de la auditoría (RN-SEG-12, #102). */
@@ -34,7 +35,8 @@ export function siguienteDepuracion(desde: Date): Date {
 
 /**
  * Job diario que borra los registros de auditoría con más de 2 años (RN-SEG-12, plazo confirmado
- * por NOVIT en #102), a las 03:00 de Lima. Va detrás de la interfaz de colas propia:
+ * por NOVIT en #102) y los pedidos de cambio de correo con más de 7 días (P-155 #319), a las 03:00
+ * de Lima. Va detrás de la interfaz de colas propia:
  * - En Vercel lo dispara la plataforma: `schedules` de vercel.json publica a esa hora en el tema y
  *   el servicio `cola-auditoria-depuracion` lo procesa (#141). La tarea no se reprograma.
  * - En la cola en memoria cada ejecución programa la del día siguiente con retraso y clave de
@@ -76,9 +78,17 @@ export class DepuracionAuditoriaTarea implements OnModuleInit {
   private async depurar(): Promise<number> {
     // Contexto de sistema (#52): novit_app no puede borrar en registro_auditoria; la función
     // depurar_registro_auditoria() lo hace con los permisos del dueño y solo en este contexto.
-    const eliminados = await this.bd.conSistema((tx) => depurarRegistroAuditoria(tx));
+    // P-155 (#319): en la misma corrida diaria se borran los pedidos de cambio de correo con más
+    // de 7 días (P-159 #323: sin sumar programaciones diarias).
+    const [eliminados, pedidos] = await this.bd.conSistema(async (tx) => [
+      await depurarRegistroAuditoria(tx),
+      await depurarCambiosCorreo(tx, new Date()),
+    ]);
     this.logger.log(
       `Depuración de auditoría: ${eliminados} registros con más de ${PLAZO_CONSERVACION_AUDITORIA_ANOS} años eliminados.`,
+    );
+    this.logger.log(
+      `Depuración de cambios de correo: ${pedidos} pedidos con más de 7 días eliminados.`,
     );
     return eliminados;
   }

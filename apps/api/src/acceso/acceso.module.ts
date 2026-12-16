@@ -1,7 +1,8 @@
 import { type MiddlewareConsumer, Module, type NestModule, RequestMethod } from '@nestjs/common';
 import { CONFIGURACION, type Configuracion } from '../configuracion/configuracion.js';
-import { AccesoController, PerfilController } from './acceso.controller.js';
+import { AccesoController, MiPerfilController, PerfilController } from './acceso.controller.js';
 import { AccesoService } from './acceso.service.js';
+import { PerfilService } from './perfil.service.js';
 import { DosPasosReciente } from './dos-pasos-reciente.js';
 import { MiddlewareSesion, VIGENCIA_SESION } from './middleware-sesion.js';
 import { crearSecretosAcceso, SECRETOS_ACCESO } from './secretos.js';
@@ -11,9 +12,11 @@ import { crearSecretosAcceso, SECRETOS_ACCESO } from './secretos.js';
  * del token en `request.sesion` en todas las rutas, antes del guard de alcance (#52).
  */
 @Module({
-  controllers: [AccesoController, PerfilController],
+  controllers: [AccesoController, PerfilController, MiPerfilController],
   providers: [
     AccesoService,
+    // «Mi perfil» (HU-T12 #89).
+    PerfilService,
     // RN-SEG-11: 2FA reciente para «Mostrar» una credencial de integración (HU-S04 #75).
     DosPasosReciente,
     MiddlewareSesion,

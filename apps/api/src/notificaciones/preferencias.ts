@@ -17,7 +17,7 @@ import type { AlcanceSolicitud } from '../seguridad/sesion.js';
 import { noEncontrado } from '../seguridad/index.js';
 
 export const MENSAJE_SIN_CELULAR =
-  'Para recibir WhatsApp necesitas un celular registrado. Pide a tu administrador que lo agregue.';
+  'Para recibir WhatsApp necesitas un celular registrado. Agrégalo en Mis datos.';
 
 export class PreferenciasDto {
   @ApiProperty({ description: 'Acepto recibir mensajes por WhatsApp (RN-NOT-05).' })
@@ -41,8 +41,8 @@ export class PreferenciasService {
   constructor(private readonly bd: BaseDatos) {}
 
   /**
-   * Con la RLS de la empresa de la persona (T-29 #244, B13 de #95): la ruta es de la propia persona
-   * y solo la usan roles con empresa (TR, SU y AE), así que no hace falta el contexto del sistema.
+   * Con la RLS de la persona (T-29 #244, B13 de #95): la de su empresa (TR, SU y AE) o la de su
+   * aseguradora (AA, HU-T12 #89). La RLS deja ver la propia fila; no hace falta el sistema.
    */
   async leer(alcance: AlcanceSolicitud): Promise<PreferenciasRespuesta> {
     const u = await this.bd.conAlcance(alcance, (tx) =>
@@ -101,10 +101,14 @@ export class PreferenciasService {
   }
 }
 
-/** `/me/preferencias` (07 §12; HU-S04 #75, P-106 #204 punto 4). Roles TR, SU y AE. */
+/**
+ * `/me/preferencias` (07 §12; HU-S04 #75, P-106 #204 punto 4). Roles TR, SU y AE; con HU-T12 (#89,
+ * P-135 #256) también AA, para aceptar el aviso de leads por WhatsApp. El superadmin no recibe
+ * WhatsApp: 403.
+ */
 @ApiTags('notificaciones')
 @Controller('me/preferencias')
-@RequiereRol('trabajador', 'supervisor', 'admin_empresa')
+@RequiereRol('trabajador', 'supervisor', 'admin_empresa', 'admin_aseguradora')
 export class PreferenciasController {
   constructor(private readonly servicio: PreferenciasService) {}
 
