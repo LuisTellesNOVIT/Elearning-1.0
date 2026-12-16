@@ -3,9 +3,9 @@ import { api, cantidadCodigos2fa, crearCuenta, ultimoCodigo2fa } from '../casos/
 
 /**
  * Pantalla de retorno del SSO (#139; RN-SEG-10, decisión #99). La API vuelve a /ingresar/sso con
- * el paso siguiente en el fragmento. La ida y vuelta con Microsoft o Google se prueba en la API
- * (CP-SEG-14, 15 y 18 en sso-login.integracion.test.ts): aquí se prueba la mitad de la web, en
- * escritorio y a 360 px.
+ * el paso siguiente en el fragmento. La ida y vuelta completa con el proveedor OIDC simulado está
+ * en los casos CP-SEG-14, 15 y 18 (casos/pasos/acceso-y-seguridad-sso.ts, T-56 #375): aquí se
+ * prueba la mitad de la web, en escritorio y a 360 px.
  */
 async function sinDesborde(page: Page) {
   return page.evaluate(

@@ -2,9 +2,9 @@
  * Pasos de acceso-y-seguridad.feature (HU-T01, #59): CP-SEG-01 a CP-SEG-08 por la pantalla, y
  * CP-SEG-11, 12, 13, 19, 20 y 21 contra la API (con la pantalla donde el caso la usa).
  *
- * CP-SEG-09 es de HU-A02 (#60). Siguen pendientes: CP-SEG-10 (Calificaciones), 14, 15 y 18 (SSO,
- * RN-SEG-10) y 16 (auditoría de acciones de otros módulos). CP-SEG-22 (GET /me/matriculas) es de
- * HU-T03 (#63).
+ * CP-SEG-09 es de HU-A02 (#60). CP-SEG-14, 15 y 18 (SSO, RN-SEG-10) están en
+ * acceso-y-seguridad-sso.ts (T-56 #375); CP-SEG-10 en alcance-supervisor.ts y CP-SEG-16 en
+ * auditoria.ts (T-54 #373). CP-SEG-22 (GET /me/matriculas) es de HU-T03 (#63).
  *
  * Cada escenario crea sus datos en la base (DATABASE_URL), con una empresa propia, y lee los
  * correos que la API guarda como JSON. CP-SEG-01 y CP-SEG-19 usan el DNI 45392423 de la semilla y

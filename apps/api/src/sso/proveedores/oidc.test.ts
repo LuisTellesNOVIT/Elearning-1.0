@@ -1,7 +1,12 @@
 import { createLocalJWKSet, exportJWK, generateKeyPair, type JWTPayload, SignJWT } from 'jose';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { cargarConfiguracion } from '../../configuracion/configuracion.js';
-import { crearProveedoresIdentidad, DESCRIPTORES_OIDC, ProveedorOidc } from './oidc.js';
+import {
+  crearProveedoresIdentidad,
+  DESCRIPTORES_OIDC,
+  descriptorSimulado,
+  ProveedorOidc,
+} from './oidc.js';
 import { ErrorProveedorSso } from './proveedor-identidad.js';
 
 // Emisor local con llaves propias: mismas validaciones que con Microsoft y Google, sin red.
@@ -166,5 +171,40 @@ describe('SSO con OpenID Connect (RN-SEG-10, P-70 #132)', () => {
       SSO_MICROSOFT_CLIENT_ID: 'solo-id',
     });
     expect([...crearProveedoresIdentidad(config).keys()]).toEqual(['google']);
+  });
+
+  it('T-56 (#375): con el proveedor simulado solo cambian las rutas; el token se valida igual', () => {
+    const config = cargarConfiguracion({
+      SSO_OIDC_SIMULADO_URL: 'http://localhost:4610/',
+      SSO_MICROSOFT_CLIENT_ID: 'id',
+      SSO_MICROSOFT_CLIENT_SECRET: 'clave',
+    });
+    const ms = crearProveedoresIdentidad(config).get('microsoft');
+    const url = new URL(
+      ms?.urlAutorizacion({
+        redirectUri: 'http://localhost:4000/v1/auth/sso/microsoft/retorno',
+        state: 's',
+        nonce: 'n',
+        codeChallenge: 'c',
+      }) ?? '',
+    );
+    expect(`${url.origin}${url.pathname}`).toBe('http://localhost:4610/microsoft/autorizar');
+    const d = descriptorSimulado('http://localhost:4610', 'google');
+    expect(d.token).toBe('http://localhost:4610/google/token');
+    expect(d.jwks).toBe('http://localhost:4610/google/jwks');
+    expect(d.emisorValido).toBe(DESCRIPTORES_OIDC.google.emisorValido);
+    expect(d.correoVerificado).toBe(DESCRIPTORES_OIDC.google.correoVerificado);
+  });
+
+  it('T-56 (#375): crearProveedoresIdentidad rechaza el simulado fuera de local aunque la configuración llegue armada', () => {
+    const config = {
+      ...cargarConfiguracion({ SSO_GOOGLE_CLIENT_ID: 'id', SSO_GOOGLE_CLIENT_SECRET: 'clave' }),
+      APP_ENTORNO: 'pruebas' as const,
+      SSO_OIDC_SIMULADO_URL: 'http://localhost:4610',
+    };
+    expect(() => crearProveedoresIdentidad(config)).toThrow(/solo se permite en la e2e/);
+    expect(() =>
+      crearProveedoresIdentidad({ ...config, APP_ENTORNO: 'local', VERCEL: '1' }),
+    ).toThrow(/solo se permite en la e2e/);
   });
 });

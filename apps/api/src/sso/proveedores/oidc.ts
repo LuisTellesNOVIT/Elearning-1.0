@@ -1,5 +1,5 @@
 import { createRemoteJWKSet, type JWTPayload, type JWTVerifyGetKey, jwtVerify } from 'jose';
-import type { Configuracion } from '../../configuracion/configuracion.js';
+import { type Configuracion, simuladoPermitido } from '../../configuracion/configuracion.js';
 import type { ProveedorSso } from '../dominio.js';
 import {
   ErrorProveedorSso,
@@ -137,10 +137,32 @@ export class ProveedorOidc implements ProveedorIdentidad {
   }
 }
 
-/** Proveedores con credenciales en el entorno (P-70, #132). Sin credenciales, no disponible. */
+/**
+ * T-56 (#375): el proveedor simulado de la e2e solo cambia las rutas (autorización, token y llaves).
+ * El token se valida igual que el real: emisor, audiencia, nonce y correo verificado.
+ */
+export function descriptorSimulado(base: string, proveedor: ProveedorSso): DescriptorOidc {
+  const raiz = `${base.replace(/\/$/, '')}/${proveedor}`;
+  return {
+    ...DESCRIPTORES_OIDC[proveedor],
+    autorizacion: `${raiz}/autorizar`,
+    token: `${raiz}/token`,
+    jwks: `${raiz}/jwks`,
+  };
+}
+
+/**
+ * Proveedores con credenciales en el entorno (P-70, #132). Sin credenciales, no disponible. Con
+ * SSO_OIDC_SIMULADO_URL (solo la e2e, #375) usan el proveedor simulado.
+ */
 export function crearProveedoresIdentidad(
   config: Configuracion,
 ): Map<ProveedorSso, ProveedorIdentidad> {
+  const simulado = config.SSO_OIDC_SIMULADO_URL;
+  // La configuración ya lo rechaza; se comprueba otra vez para no depender de un solo lugar.
+  if (simulado !== undefined && !simuladoPermitido(config)) {
+    throw new Error('El proveedor OIDC simulado solo se permite en la e2e (#375).');
+  }
   const proveedores = new Map<ProveedorSso, ProveedorIdentidad>();
   const credenciales: [ProveedorSso, string | undefined, string | undefined][] = [
     ['microsoft', config.SSO_MICROSOFT_CLIENT_ID, config.SSO_MICROSOFT_CLIENT_SECRET],
@@ -148,7 +170,12 @@ export function crearProveedoresIdentidad(
   ];
   for (const [proveedor, clientId, clientSecret] of credenciales) {
     if (clientId !== undefined && clientSecret !== undefined) {
-      proveedores.set(proveedor, new ProveedorOidc({ proveedor, clientId, clientSecret }));
+      const descriptor =
+        simulado === undefined ? undefined : descriptorSimulado(simulado, proveedor);
+      proveedores.set(
+        proveedor,
+        new ProveedorOidc({ proveedor, clientId, clientSecret, descriptor }),
+      );
     }
   }
   return proveedores;
