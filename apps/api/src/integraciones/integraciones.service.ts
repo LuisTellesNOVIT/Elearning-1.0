@@ -175,6 +175,11 @@ const MENSAJE_ACCION: Record<string, string> = {
   'integracion.rotar_secreto': 'Clave rotada',
   'integracion.revelar_secreto': 'Clave mostrada',
   'integracion.plantilla_sin_aprobar': 'Plantilla sin aprobar en Meta: el aviso salió por correo',
+  // RN-INT-16 (HU-S03 #92, P-138 #259): «Leads → cotización SCTR».
+  'integracion.cotizacion_pendiente':
+    'Cotización pendiente: la API de Emifast aún no está conectada.',
+  'integracion.cotizacion_sin_ruc': 'Lead sin RUC: no se envía a cotizar.',
+  'integracion.cotizacion_ya_cliente': 'El lead ya es cliente: no se envía a cotizar.',
 };
 
 function porcentaje(parte: number, total: number): string {
@@ -554,6 +559,9 @@ export class IntegracionesService {
         mensaje = `${mensaje}: ${etiqueta ?? despues.campo}`;
       }
       if (typeof despues.plantilla === 'string') mensaje = `${mensaje} (${despues.plantilla})`;
+      if (a.accion.startsWith('integracion.cotizacion_') && typeof despues.empresa === 'string') {
+        mensaje = `${mensaje} (${despues.empresa})`;
+      }
       if (typeof despues.cancelados === 'number' && despues.cancelados > 0) {
         mensaje = `${mensaje}: ${despues.cancelados} mensajes en cola cancelados`;
       }

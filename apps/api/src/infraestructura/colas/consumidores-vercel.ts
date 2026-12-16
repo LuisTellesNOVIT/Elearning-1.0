@@ -132,6 +132,9 @@ export const CONSUMIDORES_VERCEL: readonly ConsumidorVercel[] = [
   // comunidades (RN-COM-09) y, con HU-T10, insignias diarias. Idempotente: deja la membresía igual al
   // cálculo y cada insignia se otorga una sola vez.
   consumidor('logros-diaria', 'r300'),
+  // RN-INT-16 (HU-S03 #92, P-138 #259): cotización SCTR de un lead nuevo hacia CotizacionEmifast.
+  // Idempotente: la implementación sin conexión no repite la actividad del mismo lead.
+  consumidor('leads-cotizacion', 'r60'),
 ];
 
 /**

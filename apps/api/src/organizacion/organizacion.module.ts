@@ -13,5 +13,6 @@ import { OrganizacionService } from './organizacion.service.js';
 @Module({
   controllers: [OrganizacionController, EmpresasController],
   providers: [OrganizacionService, EmpresasService, ClientesService, Invitaciones],
+  exports: [ClientesService],
 })
 export class OrganizacionModule {}
