@@ -147,11 +147,12 @@ function ContenidoAutomatizaciones() {
         <h2 id="titulo-reglas" className={estilos.oculto}>
           Automatizaciones de la empresa
         </h2>
-        {datos === null ? (
+        {/* #343: si la primera carga falla, queda solo la alerta, sin «Cargando…» sin fin. */}
+        {datos === null && error === null ? (
           <p role="status" aria-busy="true" className={estilos.vacio}>
             Cargando automatizaciones…
           </p>
-        ) : datos.length === 0 ? (
+        ) : datos === null ? null : datos.length === 0 ? (
           <p className={estilos.vacio}>
             Aún no hay automatizaciones. Crea la primera con «Crear nueva regla».
           </p>
@@ -489,11 +490,12 @@ function Bitacora({
         />
       </div>
       {error ? <Alerta tono="error">{error}</Alerta> : null}
-      {lista === null ? (
+      {/* #343: si la primera carga falla, queda solo la alerta, sin «Cargando…» sin fin. */}
+      {lista === null && error === null ? (
         <p role="status" aria-busy="true" className={estilos.vacio}>
           Cargando envíos…
         </p>
-      ) : lista.total === 0 ? (
+      ) : lista === null ? null : lista.total === 0 ? (
         <p className={estilos.vacio}>Aún no hay envíos.</p>
       ) : (
         <div className={estilos.tablaContenedor}>

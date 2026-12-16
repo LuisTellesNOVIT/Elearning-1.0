@@ -147,11 +147,12 @@ function ContenidoMatriculados({
         </Alerta>
       ) : null}
       {error ? <Alerta tono="error">{error}</Alerta> : null}
-      {!lista ? (
+      {/* #343: si la primera carga falla, queda solo la alerta, sin «Cargando…» sin fin. */}
+      {!lista && !error ? (
         <p role="status" aria-busy="true">
           Cargando matriculados…
         </p>
-      ) : lista.datos.length === 0 ? (
+      ) : !lista ? null : lista.datos.length === 0 ? (
         <p className={estilos.ayuda}>No hay matriculados que coincidan.</p>
       ) : (
         <div className={estilos.tablaContenedor}>

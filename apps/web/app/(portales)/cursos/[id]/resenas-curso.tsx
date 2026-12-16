@@ -46,10 +46,13 @@ export function ResumenResenas({ lista }: { lista: ListaResenas | null }) {
 
 export function SeccionResenas({
   lista,
+  error = null,
   cargandoMas,
   onVerMas,
 }: {
   lista: ListaResenas | null;
+  /** Mensaje de la API si la primera carga de las reseñas falló (#343). */
+  error?: string | null;
   cargandoMas: boolean;
   onVerMas: () => void;
 }) {
@@ -62,7 +65,10 @@ export function SeccionResenas({
       <h2 id="titulo-resenas" className="fs-tarjeta__titulo">
         Reseñas y valoraciones
       </h2>
-      {!lista ? (
+      {/* #343: si la primera carga falla, se muestra el error, sin «Cargando…» sin fin. */}
+      {!lista && error ? (
+        <Alerta tono="error">{error}</Alerta>
+      ) : !lista ? (
         <p role="status">Cargando reseñas…</p>
       ) : lista.total === 0 || lista.promedio === null ? (
         <p className={estilos.meta}>Aún no hay reseñas de este curso.</p>

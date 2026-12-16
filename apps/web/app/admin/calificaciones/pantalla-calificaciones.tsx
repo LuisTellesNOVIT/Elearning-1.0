@@ -192,11 +192,12 @@ function ContenidoCalificaciones({
       <AvisoExportacion estado={exportacion} />
       {error ? <Alerta tono="error">{error}</Alerta> : null}
 
-      {!resumen ? (
+      {/* #343: si la primera carga falla, queda solo la alerta, sin «Cargando…» sin fin. */}
+      {!resumen && !error ? (
         <p role="status" aria-busy="true">
           Cargando calificaciones…
         </p>
-      ) : (
+      ) : !resumen ? null : (
         <>
           <Indicadores resumen={resumen} />
           <div className={estilos.graficos}>

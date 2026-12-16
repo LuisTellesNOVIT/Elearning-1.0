@@ -358,7 +358,7 @@ const CANAL: Record<string, string> = {
   cuenta_previa: 'Ya tenía cuenta',
 };
 
-function PestanaTrabajadores({
+export function PestanaTrabajadores({
   empresa,
   puedeDesbloquear,
   puedeReenviar,
@@ -376,6 +376,8 @@ function PestanaTrabajadores({
   const [q, setQ] = useState('');
   const [estado, setEstado] = useState<'todos' | EstadoTrabajador>('todos');
   const [lista, setLista] = useState<ListaTrabajadores | null>(null);
+  // #343: el error se muestra en la alerta de la pantalla (avisar); aquí solo se quita el «Cargando…».
+  const [fallo, setFallo] = useState(false);
   const [ocupado, setOcupado] = useState<string | null>(null);
 
   useEffect(() => {
@@ -384,11 +386,14 @@ function PestanaTrabajadores({
       () => {
         listarTrabajadores(empresa, { q, estado }).then(
           (r) => {
-            if (vigente) setLista(r);
+            if (!vigente) return;
+            setLista(r);
+            setFallo(false);
           },
           (e: unknown) => {
-            if (vigente)
-              avisar({ tono: 'error', texto: mensajeDe(e, 'No pudimos cargar la planilla.') });
+            if (!vigente) return;
+            setFallo(true);
+            avisar({ tono: 'error', texto: mensajeDe(e, 'No pudimos cargar la planilla.') });
           },
         );
       },
@@ -465,11 +470,11 @@ function PestanaTrabajadores({
           ))}
         </div>
       </div>
-      {lista === null ? (
+      {lista === null && !fallo ? (
         <p role="status" aria-busy="true" className={estilos.vacio}>
           Cargando la planilla…
         </p>
-      ) : lista.datos.length === 0 ? (
+      ) : lista === null ? null : lista.datos.length === 0 ? (
         <p className={estilos.vacio}>No hay trabajadores con ese filtro.</p>
       ) : (
         <div className={estilos.tablaContenedor}>
@@ -538,7 +543,7 @@ function PestanaTrabajadores({
 
 // ── Solicitudes ─────────────────────────────────────────────────────────────
 
-function PestanaSolicitudes({
+export function PestanaSolicitudes({
   empresa,
   avisar,
   alCambiar,
@@ -548,6 +553,8 @@ function PestanaSolicitudes({
   alCambiar: () => void;
 }) {
   const [lista, setLista] = useState<ListaSolicitudes | null>(null);
+  // #343: el error se muestra en la alerta de la pantalla (avisar); aquí solo se quita el «Cargando…».
+  const [fallo, setFallo] = useState(false);
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
 
@@ -555,11 +562,14 @@ function PestanaSolicitudes({
     let vigente = true;
     listarSolicitudes(empresa).then(
       (r) => {
-        if (vigente) setLista(r);
+        if (!vigente) return;
+        setLista(r);
+        setFallo(false);
       },
       (e: unknown) => {
-        if (vigente)
-          avisar({ tono: 'error', texto: mensajeDe(e, 'No pudimos cargar las solicitudes.') });
+        if (!vigente) return;
+        setFallo(true);
+        avisar({ tono: 'error', texto: mensajeDe(e, 'No pudimos cargar las solicitudes.') });
       },
     );
     return () => {
@@ -599,11 +609,11 @@ function PestanaSolicitudes({
         Personas que no están en tu planilla SCTR y pidieron acceso desde el QR. Si apruebas,
         FeSeguros te ayuda a incluirlas en tu póliza.
       </p>
-      {lista === null ? (
+      {lista === null && !fallo ? (
         <p role="status" aria-busy="true" className={estilos.vacio}>
           Cargando solicitudes…
         </p>
-      ) : lista.datos.length === 0 ? (
+      ) : lista === null ? null : lista.datos.length === 0 ? (
         <p className={estilos.vacio}>No hay solicitudes de acceso.</p>
       ) : (
         <ul className={estilos.solicitudes}>

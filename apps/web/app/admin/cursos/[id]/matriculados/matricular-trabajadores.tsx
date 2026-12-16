@@ -253,9 +253,10 @@ export function MatricularTrabajadores({
         </div>
         <fieldset className={estilos.listaTrabajadores} aria-busy={cargando || undefined}>
           <legend className={estilos.oculto}>Trabajadores</legend>
-          {lista === null ? (
+          {/* #343: si la primera carga falla, queda solo la alerta, sin «Cargando…» sin fin. */}
+          {lista === null && error === null ? (
             <p>Cargando trabajadores…</p>
-          ) : lista.length === 0 ? (
+          ) : lista === null ? null : lista.length === 0 ? (
             <p className={estilos.ayuda}>No hay trabajadores que coincidan.</p>
           ) : (
             <ul>

@@ -60,6 +60,7 @@ function DetalleCurso({
   const [aviso, setAviso] = useState<{ tono: 'exito' | 'error'; texto: string } | null>(null);
   const [inscribiendo, setInscribiendo] = useState(false);
   const [resenas, setResenas] = useState<ListaResenas | null>(null);
+  const [errorResenas, setErrorResenas] = useState<string | null>(null);
   const [cargandoMas, setCargandoMas] = useState(false);
   // Desde la encuesta (HU-T07 #84) llega con la reseña abierta, si puede reseñar.
   const [ventanaAbierta, setVentanaAbierta] = useState(abrirResena);
@@ -87,7 +88,11 @@ function DetalleCurso({
         );
     });
     void resenasCurso(id).then((r) => {
-      if (vigente && r.ok) setResenas(r.datos);
+      if (!vigente) return;
+      if (r.ok) {
+        setResenas(r.datos);
+        setErrorResenas(null);
+      } else setErrorResenas(r.error.mensaje);
     });
     return () => {
       vigente = false;
@@ -314,6 +319,7 @@ function DetalleCurso({
       {sinConexion ? null : (
         <SeccionResenas
           lista={resenas}
+          error={errorResenas}
           cargandoMas={cargandoMas}
           onVerMas={() => void alVerMas()}
         />
