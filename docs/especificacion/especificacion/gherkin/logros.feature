@@ -66,7 +66,7 @@ Característica: Logros
     Y Esa petición ignora el parámetro y devuelve solo los datos de Norma
     Y El admin sin rol trabajador recibe 403 SIN_PERMISO
 
-  @CP-LOG-08 @media @propuesto
+  @CP-LOG-08 @media
   Escenario: Insignias «Al día» y «Colaborador destacado»
     Dado en Andina, un trabajador que cumple todos sus cursos obligatorios (certificado vigente o por vencer), otro recién activado sin cursos obligatorios, uno en el top 10 del ranking con puntos de comunidad y otro sin puntos de comunidad
     Cuando Corre el job diario de las 00:30, hora de Lima

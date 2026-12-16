@@ -252,8 +252,8 @@ El ambiente de pruebas (#55) es **un solo proyecto de Vercel con
   `outputDirectory` (`dist/main.js`, compilado por `nest build` con los metadatos de los
   decoradores); solo lo acepta si importa `@nestjs/core`, y por eso `main.ts` usa `NestFactory`
   directamente (`apps/api/test/despliegue-vercel.test.ts`). La documentación de Vercel no dice qué
-  versiones de NestJS admite y su ejemplo oficial usa NestJS 11: **NestJS 12.6.3 se confirma en el
-  primer despliegue.**
+  versiones de NestJS admite y su ejemplo oficial usa NestJS 11: NestJS 12.6.3 corre en el
+  ambiente de calidad desde el primer despliegue.
 - **Migraciones.** El build del servicio `api` termina con `pnpm --filter @novit/db run
 migrate:despliegue` (`packages/db/src/despliegue/`), que:
   - solo corre en un build de Vercel (`VERCEL_ENV` = `production` o `preview`);
@@ -337,37 +337,30 @@ Escribe `{"regenerados": n, "fallidos": [códigos]}` y sale con 1 si alguno fall
 ### Consumo de los schedules (plan Hobby)
 
 Los `schedules` de `vercel.json` encolan un trabajo en su tema a la hora indicada (America/Lima).
-El plan Hobby da unas 5,000 ejecuciones programadas al mes; hoy se usan unas 2,970:
+El plan Hobby da unas 5,000 ejecuciones programadas al mes; hoy hay 12 y usan unas 3,250:
 
-| Schedule                    | Cuándo               | Ejecuciones al mes | Qué hace                                                     |
-| --------------------------- | -------------------- | ------------------ | ------------------------------------------------------------ |
-| `evaluacion-cierre`         | Cada 15 minutos      | ~2,880             | Cierra y califica los intentos vencidos (RN-EVA-06)          |
-| `auditoria-depuracion`      | 03:00 todos los días | ~30                | Depura la auditoría fuera del plazo de conservación (2 años) |
-| `certificados-vencimientos` | 00:05 todos los días | ~30                | Por vencer, vencidos, recertificación y avisos (HU-T08)      |
-| `reportes-programados`      | 08:00 todos los días | ~30                | Envía los reportes programados vencidos (RN-REP-02)          |
-| **Total**                   |                      | **~2,970**         |                                                              |
+| Schedule                    | Cuándo               | Ejecuciones al mes | Qué hace                                                                                       |
+| --------------------------- | -------------------- | ------------------ | ---------------------------------------------------------------------------------------------- |
+| `evaluacion-cierre`         | Cada 15 minutos      | ~2,880             | Cierra y califica los intentos vencidos (RN-EVA-06)                                            |
+| `emifast-sincronizacion`    | Cada 6 horas         | ~120               | Sincronización con Emifast (RN-INT-14)                                                         |
+| `logros-diaria`             | 00:30 todos los días | ~30                | Miembros de las comunidades (RN-COM-09) e insignias diarias (P-159)                            |
+| `certificados-vencimientos` | 00:05 todos los días | ~30                | Por vencer, vencidos, recertificación y avisos (HU-T08)                                        |
+| `activacion-diaria`         | 02:00 todos los días | ~30                | % de activación y sello (RN-ACT-13), solicitudes a 48 h y vencidas (HU-A14)                    |
+| `activacion-sin-arranque`   | 02:00 todos los días | ~30                | Pólizas «sin arranque» para la aseguradora (RN-ACT-15, HU-S05)                                 |
+| `auditoria-depuracion`      | 03:00 todos los días | ~30                | Borra la auditoría de más de 2 años (RN-SEG-12, #102) y los pedidos de correo de más de 7 días |
+| `automatizaciones-diarias`  | 07:00 todos los días | ~30                | Evaluación diaria de las automatizaciones (P-112, HU-A08)                                      |
+| `reportes-programados`      | 08:00 todos los días | ~30                | Envía los reportes programados vencidos (RN-REP-02)                                            |
+| `emifast-retorno`           | 23:59 todos los días | ~30                | Retorno de certificados a Emifast (RN-INT-13)                                                  |
+| `activacion-seguimiento`    | Lunes 08:00          | ~4                 | Seguimiento semanal al admin (RN-ACT-15)                                                       |
+| `logros-racha`              | Lunes 00:15          | ~4                 | Puntos por racha semanal (RN-LOG-04)                                                           |
+| **Total**                   |                      | **~3,250**         |                                                                                                |
 
 Un schedule nuevo debe sumarse a esta tabla. Si el total se acerca al límite, conviene espaciar
 `evaluacion-cierre` (cada 30 minutos son ~1,440) o pasar al plan Pro. Los reintentos de cada cola
-(`maxDeliveries`) no cuentan como ejecuciones programadas.
-
-**Tareas de la etapa 3 (propuesta de T-25, #223).** Cada historia agrega su tarea; ninguna está
-programada todavía. Para no pasar el límite, van en los schedules diarios que ya existen o en uno nuevo
-por franja, no en uno por tarea:
-
-| Tarea                                                   | Cuándo               | Historia | Propuesta                                        |
-| ------------------------------------------------------- | -------------------- | -------- | ------------------------------------------------ |
-| % de activación, sello y «sin arranque»                 | 02:00 todos los días | HU-A14   | Schedule diario nuevo de la etapa 3 (~30 al mes) |
-| Seguimiento al admin (RN-ACT-15)                        | Lunes 08:00          | HU-A14   | En un schedule de las 08:00, solo el lunes       |
-| Retorno a Emifast (RN-INT-13)                           | 23:59 todos los días | HU-E01   | Schedule diario nuevo (~30 al mes)               |
-| Sincronización con Emifast (RN-INT-14)                  | Cada 6 horas         | HU-E01   | Schedule nuevo (~120 al mes)                     |
-| Solicitudes: recordatorio a 48 h y vencimiento a 7 días | 02:00 todos los días | HU-A14   | En la corrida diaria de las 02:00                |
-| Encuestas: recordatorio y vencimiento (RN-ENC-06/07)    | 02:00 todos los días | HU-A11   | En la corrida diaria de las 02:00                |
-| Automatizaciones (P-112, #211)                          | 07:00 todos los días | HU-A08   | Schedule `automatizaciones-diarias` (~30 al mes) |
-
-Con esta propuesta la etapa suma unas 180 ejecuciones al mes. Cada historia registra la suya en
-`vercel.json` y en la tabla de arriba. Las automatizaciones van a las 07:00 y no a las 08:00: DF §5.8
-y P-112 fijan la evaluación diaria a esa hora, la primera en que RN-NOT-02 deja salir los mensajes.
+(`maxDeliveries`) no cuentan como ejecuciones programadas. Las tareas de la etapa 3 que propuso
+T-25 (#223) ya están en esta tabla o dentro de otra tarea: el recordatorio a 48 h y el vencimiento
+de las solicitudes van en `activacion-diaria`, y los de las encuestas (RN-ENC-06/07) se encolan
+como pasos de cada envío en el tema `encuestas`, sin schedule.
 
 **Remitente.** Resend no envía desde `*.vercel.app` (no se pueden publicar SPF ni DKIM ahí). Para
 pruebas usa el dominio de prueba de Resend o un dominio de NOVIT verificado en Resend. Como todo
@@ -545,6 +538,9 @@ Para activar un caso, en la rama de su historia:
    caso con `{ tags: '@CP-EVA-03' }`. Los textos con `{}`, `()` o `/` necesitan una expresión regular.
 2. Agrega su código a `e2e/casos/activos.ts`.
 
+Un caso con la etiqueta `@reemplazado` (hoy CP-INT-12, reemplazado por CP-EMI-10) sigue en la
+especificación, pero no se ejecuta ni se cuenta (`casos/evaluar.ts` y `playwright.config.ts`).
+
 La CI falla si un caso activo no pasa o le falta un paso, si un caso con todos sus pasos no se
 agregó a la lista, o si algún caso no llega a ejecutarse. Un caso que depende de otra etapa, como el
 certificado de CP-EVA-02, sigue pendiente hasta que todos sus pasos existan.
@@ -589,10 +585,14 @@ ver «Despliegue en Vercel».
 
 ## Sin probar
 
-- Vercel Queues, Vercel Blob, Amazon S3 y Resend contra el servicio real.
-- El despliegue en Vercel, NestJS 12 como función y las migraciones del build: configurados en
-  #55, se comprueban cuando NOVIT conecte el repositorio.
-- La conexión a Neon, hasta que NOVIT cree la cuenta.
+Vercel y Neon ya están conectados: `main` se despliega solo en el ambiente de calidad (#55), con
+NestJS 12 como función y las migraciones del build. Falta:
+
+- Resend contra el servicio real: el ambiente de calidad guarda los correos sin enviarlos
+  (`CORREO_DRIVER=local`, #365), y «no caer en spam» espera el dominio propio (#31, #98).
+- Una prueba automática de Vercel Queues y Vercel Blob contra el servicio real: la CI usa la cola
+  en memoria y el disco.
+- Amazon S3, SES, RDS y BullMQ, que llegan con la migración a AWS (#98).
 
 `AlmacenS3` se probó el 12/12/2026 contra un S3 compatible (SeaweedFS) antes de quitar Docker.
 

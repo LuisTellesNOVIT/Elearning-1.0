@@ -203,7 +203,7 @@ Característica: Comunidades
     Entonces Todas las peticiones responden 404 NO_ENCONTRADO
     Y GET /v1/comunidades y GET /v1/comunidades/ranking solo traen datos de Andina
 
-  @CP-COM-21 @alta @propuesto
+  @CP-COM-21 @alta
   Escenario: El supervisor modera la comunidad de la sede que supervisa aunque no sea miembro
     Dado una supervisora de Andina que trabaja en Planta Lima (usuario.sede_id) y supervisa Unidad Minera Sur (usuario_rol.sede_id), y una publicación oculta por 3 reportes en la comunidad de Unidad Minera Sur
     Cuando Abre Comunidades

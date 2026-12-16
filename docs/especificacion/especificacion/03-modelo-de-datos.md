@@ -1235,7 +1235,7 @@ Rastro inmutable de acciones sensibles.
 
 #### `registro_auditoria` — Registro de auditoría
 
-Solo inserción. No se borra ningún registro hasta que el área legal de NOVIT confirme el plazo de conservación (RN-SEG-12, decisión #102).
+Solo inserción. Se borra al cumplir 2 años con la depuración diaria de las 03:00 de Lima (RN-SEG-12, decisión #102).
 
 | Campo | Tipo | Llave | Nulo | Notas |
 | --- | --- | --- | --- | --- |

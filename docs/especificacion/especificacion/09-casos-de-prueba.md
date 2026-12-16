@@ -4,6 +4,8 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 
 337 casos de aceptación con pasos, resultado esperado y Gherkin listo para Playwright / Jest.
 
+Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca un caso que NOVIT todavía no aprobó. `@reemplazado` marca un caso que otro reemplazó: conserva su código, pero la e2e no lo ejecuta ni lo cuenta, y su nota dice qué caso lo reemplaza (CP-INT-12, T-58 #377).
+
 
 ## Organización y empresas
 
@@ -558,10 +560,10 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - Empresa Andina responde 409 CONFLICTO «La empresa ya tiene un admin.»
 - El nombramiento queda en registro_auditoria con quién lo hizo
 
-**Nota:** Caso propuesto (@propuesto): lo redactó T-47 (#326) a partir de la respuesta de NOVIT del 15/12/2026 a P-156 (#320). Una empresa de otra aseguradora responde 404 NO_ENCONTRADO (RN-SEG-08). El texto del 409 de «Reenviar kit» (P-149, #295) no cambia.
+**Nota:** Aprobado por NOVIT en #97 (16/12/2026). Lo redactó T-47 (#326) a partir de la respuesta de NOVIT del 15/12/2026 a P-156 (#320). Una empresa de otra aseguradora responde 404 NO_ENCONTRADO (RN-SEG-08). El texto del 409 de «Reenviar kit» (P-149, #295) no cambia.
 
 ```gherkin
-  @CP-ORG-18 @alta @propuesto
+  @CP-ORG-18 @alta
   Escenario: Nombrar el admin de una empresa que llegó sin admin
     Dado una empresa de FeSeguros que llegó de Emifast sin admin, y Empresa Andina, que tiene un admin activo
     Cuando Un admin de FeSeguros abre el detalle de la empresa sin admin y el de Empresa Andina
@@ -593,10 +595,10 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - Al definir su contraseña Rosa pasa de pre_matriculado a activo, Juan sigue activo y ya no ingresa con su PIN
 - Carla recibe el rol admin_empresa y un aviso por correo, sin enlace, y sigue ingresando con su contraseña
 
-**Nota:** Caso propuesto (@propuesto): lo redactó PAX en HU-S01 (#90) a partir de la respuesta de NOVIT a P-160 (#330, opción 1). Una persona dada de baja en la empresa responde 409 CONFLICTO.
+**Nota:** Aprobado por NOVIT en #97 (16/12/2026). Lo redactó PAX en HU-S01 (#90) a partir de la respuesta de NOVIT a P-160 (#330, opción 1). Una persona dada de baja en la empresa responde 409 CONFLICTO.
 
 ```gherkin
-  @CP-ORG-19 @alta @propuesto
+  @CP-ORG-19 @alta
   Escenario: Nombrar admin a una persona que ya tiene cuenta en la empresa
     Dado tres empresas de FeSeguros sin admin: en una está Rosa, pre-matriculada; en otra, Juan, activo con PIN; y en la tercera, Carla, activa con contraseña
     Cuando Un admin de FeSeguros nombra admin a Rosa y Rosa acepta la invitación
@@ -1091,7 +1093,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - La base rechaza la modificación y el borrado
 - El registro sigue disponible
 
-**Nota:** si los registros se borran al pasar los 2 años sigue pendiente en #102 (abierta); eso no se prueba.
+**Nota:** NOVIT confirmó el plazo de 2 años (#102): la depuración diaria de las 03:00 de Lima borra los registros al cumplir 2 años, así que el de 23 meses sigue disponible. El borrado a los 2 años lo prueban las pruebas de integración de la base (packages/db/src/auditoria.integracion.test.ts).
 
 ```gherkin
   @CP-SEG-17 @alta
@@ -1905,10 +1907,10 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - Todas sus llamadas responden 403 SIN_PERMISO y no cambia nada
 - El superadmin ve solo a los admin de aseguradora y a los superadmin, con su rol y su estado, sin trabajadores, supervisores ni admins de empresa
 
-**Nota:** Caso propuesto (@propuesto): lo redactó T-47 (#326) a partir de la respuesta de NOVIT del 15/12/2026 a P-157 (#321). Lo construye HU-S06 (#325).
+**Nota:** Aprobado por NOVIT en #97 (16/12/2026). Lo redactó T-47 (#326) a partir de la respuesta de NOVIT del 15/12/2026 a P-157 (#321). Lo construye HU-S06 (#325).
 
 ```gherkin
-  @CP-USR-22 @crítica @propuesto
+  @CP-USR-22 @crítica
   Escenario: Solo el superadmin gestiona el equipo de la consola
     Dado un admin de FeSeguros, el admin de Empresa Andina, un supervisor de Planta Lima y un trabajador de Andina, cada uno con su sesión
     Cuando Cada uno busca el menú «Equipo» en su portal o en la consola
@@ -1940,10 +1942,10 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - Carla entra con el código 2FA por correo y Diego registra la app autenticadora
 - Cada alta queda en registro_auditoria con quién la hizo
 
-**Nota:** Caso propuesto (@propuesto): lo redactó T-47 (#326) a partir de la respuesta de NOVIT del 15/12/2026 a P-157 (#321). Lo construye HU-S06 (#325). Por /usuarios sigue respondiendo 403 SIN_PERMISO asignar admin_aseguradora o superadmin (decisión #136).
+**Nota:** Aprobado por NOVIT en #97 (16/12/2026). Lo redactó T-47 (#326) a partir de la respuesta de NOVIT del 15/12/2026 a P-157 (#321). Lo construye HU-S06 (#325). Por /usuarios sigue respondiendo 403 SIN_PERMISO asignar admin_aseguradora o superadmin (decisión #136).
 
 ```gherkin
-  @CP-USR-23 @alta @propuesto
+  @CP-USR-23 @alta
   Escenario: Agregar un admin de aseguradora y un superadmin
     Dado el superadmin en «Equipo» de la consola
     Cuando Agrega a Carla Rojas, con carla.rojas@example.com, como admin de aseguradora
@@ -1975,10 +1977,10 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - El admin de FeSeguros queda inactivo, no puede ingresar y su historial se conserva
 - Solo una desactivación pasa; la otra responde 409 CONFLICTO «Debe quedar al menos un superadmin activo.» y queda un superadmin activo
 
-**Nota:** Caso propuesto (@propuesto): lo redactó T-47 (#326) a partir de la respuesta de NOVIT del 15/12/2026 a P-157 (#321). Lo construye HU-S06 (#325). El texto del 409 es la propuesta de Luis y NOVIT lo confirma en la puerta de la etapa 4 (#97).
+**Nota:** Aprobado por NOVIT en #97 (16/12/2026). Lo redactó T-47 (#326) a partir de la respuesta de NOVIT del 15/12/2026 a P-157 (#321). Lo construye HU-S06 (#325). NOVIT aprobó el texto del 409 en #97.
 
 ```gherkin
-  @CP-USR-24 @alta @propuesto
+  @CP-USR-24 @alta
   Escenario: No se desactiva a sí mismo ni al último superadmin activo
     Dado dos superadmin activos y un admin de FeSeguros activo
     Cuando Un superadmin intenta desactivarse a sí mismo desde «Equipo»
@@ -2009,10 +2011,10 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - Al superadmin activo responde 409 CONFLICTO «Solo se reenvía la invitación a un usuario invitado.»
 - Con el trabajador responde 404 NO_ENCONTRADO
 
-**Nota:** Caso propuesto (@propuesto): lo redactó T-47 (#326) a partir de la respuesta de NOVIT del 15/12/2026 a P-157 (#321). Lo construye HU-S06 (#325).
+**Nota:** Aprobado por NOVIT en #97 (16/12/2026). Lo redactó T-47 (#326) a partir de la respuesta de NOVIT del 15/12/2026 a P-157 (#321). Lo construye HU-S06 (#325).
 
 ```gherkin
-  @CP-USR-25 @media @propuesto
+  @CP-USR-25 @media
   Escenario: Reenviar la invitación del equipo solo a un invitado y una vez por hora
     Dado Carla Rojas, admin de aseguradora invitada, un superadmin activo y un trabajador de Andina
     Cuando Reenvía la invitación a Carla desde «Equipo»
@@ -2588,10 +2590,10 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - El editor del curso se abre en esa lección
 - La pantalla no permite subir ni reemplazar paquetes y a 360 px no se desborda
 
-**Nota:** Caso propuesto (@propuesto): lo redactó T-49 (#340) a partir de la respuesta de NOVIT del 15/12/2026 a P-161 (#339). GET /gestion/scorm es de solo lectura; subir y reemplazar siguen en el editor (HU-A03). El estado y el motivo son los del procesamiento de T-19 (#184).
+**Nota:** Aprobado por NOVIT en #97 (16/12/2026). Lo redactó T-49 (#340) a partir de la respuesta de NOVIT del 15/12/2026 a P-161 (#339). GET /gestion/scorm es de solo lectura; subir y reemplazar siguen en el editor (HU-A03). El estado y el motivo son los del procesamiento de T-19 (#184).
 
 ```gherkin
-  @CP-CUR-18 @media @propuesto
+  @CP-CUR-18 @media
   Escenario: Contenido SCORM lista los paquetes de la empresa
     Dado el curso «Trabajos en altura» de Empresa Andina con un paquete SCORM 2004 listo y otro con error, y un curso de otra empresa con un paquete SCORM
     Cuando La admin de Andina abre «Contenido SCORM»
@@ -6534,10 +6536,10 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - En Planta Lima es un miembro más: el anuncio responde 403 SIN_PERMISO
 - No aparece como miembro de la comunidad de Unidad Minera Sur
 
-**Nota:** Caso propuesto (@propuesto): lo redactó T-47 (#326) a partir de la respuesta de NOVIT del 15/12/2026 a P-158 (#322). CP-COM-13 no cambia: en la semilla las dos sedes del supervisor coinciden.
+**Nota:** Aprobado por NOVIT en #97 (16/12/2026). Lo redactó T-47 (#326) a partir de la respuesta de NOVIT del 15/12/2026 a P-158 (#322). CP-COM-13 no cambia: en la semilla las dos sedes del supervisor coinciden.
 
 ```gherkin
-  @CP-COM-21 @alta @propuesto
+  @CP-COM-21 @alta
   Escenario: El supervisor modera la comunidad de la sede que supervisa aunque no sea miembro
     Dado una supervisora de Andina que trabaja en Planta Lima (usuario.sede_id) y supervisa Unidad Minera Sur (usuario_rol.sede_id), y una publicación oculta por 3 reportes en la comunidad de Unidad Minera Sur
     Cuando Abre Comunidades
@@ -6788,10 +6790,10 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - Correr otra vez el job no duplica insignias ni avisos
 - El proceso retroactivo otorga «Al día» sin avisos y no otorga «Colaborador destacado»
 
-**Nota:** Caso propuesto (@propuesto): lo redactó T-47 (#326) a partir de la respuesta de NOVIT del 15/12/2026 a P-159 (#323). CP-LOG-05 sigue valiendo: Norma tiene un curso obligatorio pendiente.
+**Nota:** Aprobado por NOVIT en #97 (16/12/2026). Lo redactó T-47 (#326) a partir de la respuesta de NOVIT del 15/12/2026 a P-159 (#323). CP-LOG-05 sigue valiendo: Norma tiene un curso obligatorio pendiente.
 
 ```gherkin
-  @CP-LOG-08 @media @propuesto
+  @CP-LOG-08 @media
   Escenario: Insignias «Al día» y «Colaborador destacado»
     Dado en Andina, un trabajador que cumple todos sus cursos obligatorios (certificado vigente o por vencer), otro recién activado sin cursos obligatorios, uno en el top 10 del ranking con puntos de comunidad y otro sin puntos de comunidad
     Cuando Corre el job diario de las 00:30, hora de Lima
@@ -8700,10 +8702,10 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - La charla queda en Unidad Minera Sur
 - El supervisor de una sola sede no ve el campo «Sede» y su charla queda en Planta Lima
 
-**Nota:** Caso propuesto (@propuesto): lo redactó T-47 (#326) a partir de la respuesta de NOVIT del 15/12/2026 a P-154 (#316). Lo construye T-48 (#324).
+**Nota:** Aprobado por NOVIT en #97 (16/12/2026). Lo redactó T-47 (#326) a partir de la respuesta de NOVIT del 15/12/2026 a P-154 (#316). Lo construye T-48 (#324).
 
 ```gherkin
-  @CP-ACT-38 @media @propuesto
+  @CP-ACT-38 @media
   Escenario: Supervisor con dos sedes elige la sede de la charla
     Dado un supervisor de Andina con roles de supervisor en Planta Lima y en Unidad Minera Sur, y otro supervisor solo de Planta Lima
     Cuando El supervisor de dos sedes abre «Modo charla»
@@ -9377,10 +9379,10 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - «Probar conexión» y «Sincronizar ahora» se ven deshabilitados con «Disponible cuando se conecte la API de Emifast»
 - La llamada responde 409 CONFLICTO
 
-**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (#206). Emifast en la etapa 2, P-106 (#204).
+**Nota:** Reemplazado por CP-EMI-10 (HU-E01 #76). Lleva la etiqueta @reemplazado: no se ejecuta ni cuenta en la e2e. Describía Emifast en la etapa 2 (P-106, #204; aprobado por NOVIT en #206), con «Probar conexión» y «Sincronizar ahora» deshabilitados y el 409; desde HU-E01, RN-INT-14 permite probar la conexión y sincronizar. Rotar el secreto sigue probado en CP-INT-04, y guardar la configuración, en la prueba de integración de la API (apps/api/test/integraciones.integracion.test.ts). NOVIT lo confirma en la puerta de la etapa 5 (#386).
 
 ```gherkin
-  @CP-INT-12 @media
+  @CP-INT-12 @media @reemplazado
   Escenario: Emifast en la etapa 2: configurar sin sincronizar
     Dado el superadmin en Integraciones → Emifast
     Cuando Guarda la URL y el client_id
@@ -10017,6 +10019,8 @@ T-51 (#362) corrige el paso 3 de CP-USR-19 según P-165 (#348), opción a): la o
 T-49 (#340) agrega CP-CUR-18 con la etiqueta `@propuesto` («Contenido SCORM» del admin, P-161 #339) y lo activa en `e2e/casos/activos.ts`.
 
 T-59 (#378) agrega CP-ORG-20 con la etiqueta `@propuesto` (reenviar la invitación al admin activo que solo tiene PIN, P-168 #368, aprobada por NOVIT el 16/12/2026) y lo activa en `e2e/casos/activos.ts`.
+
+NOVIT aprobó el 16/12/2026, en la puerta de la etapa 4 (#97), los 10 casos que tenían `@propuesto` antes de T-59: CP-ACT-38, CP-CUR-18, CP-ORG-18, CP-ORG-19, CP-USR-22 a CP-USR-25, CP-COM-21 y CP-LOG-08, y los textos «Debe quedar al menos un superadmin activo.» (CP-USR-24) y «Ya pediste 3 códigos. Espera una hora.» (cambio de correo, CP-USR-19). T-58 (#377) les quita la etiqueta; CP-ORG-20 la conserva hasta la puerta de la etapa 5 (#386). También marca CP-INT-12 con `@reemplazado`: lo reemplaza CP-EMI-10 (HU-E01 #76), y NOVIT lo confirma en la puerta de la etapa 5 (#386). Siguen 337 códigos CP; la e2e cuenta 336.
 
 | Módulo | Reglas | Con caso | Sin caso |
 | --- | --- | --- | --- |

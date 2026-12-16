@@ -332,7 +332,7 @@ Característica: Activación por DNI
     Entonces La inclusión queda descartado con el motivo y sale de la alerta
     Y Con la planilla pasa a incluido y el trabajador entra al %
 
-  @CP-ACT-38 @media @propuesto
+  @CP-ACT-38 @media
   Escenario: Supervisor con dos sedes elige la sede de la charla
     Dado un supervisor de Andina con roles de supervisor en Planta Lima y en Unidad Minera Sur, y otro supervisor solo de Planta Lima
     Cuando El supervisor de dos sedes abre «Modo charla»

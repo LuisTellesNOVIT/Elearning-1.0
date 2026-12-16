@@ -191,7 +191,7 @@ Característica: Usuarios
     Y El admin de FeSeguros queda con acepta_whatsapp = true, la fecha y quién lo registró
     Y El superadmin no ve Notificaciones en su perfil
 
-  @CP-USR-22 @crítica @propuesto
+  @CP-USR-22 @crítica
   Escenario: Solo el superadmin gestiona el equipo de la consola
     Dado un admin de FeSeguros, el admin de Empresa Andina, un supervisor de Planta Lima y un trabajador de Andina, cada uno con su sesión
     Cuando Cada uno busca el menú «Equipo» en su portal o en la consola
@@ -201,7 +201,7 @@ Característica: Usuarios
     Y Todas sus llamadas responden 403 SIN_PERMISO y no cambia nada
     Y El superadmin ve solo a los admin de aseguradora y a los superadmin, con su rol y su estado, sin trabajadores, supervisores ni admins de empresa
 
-  @CP-USR-23 @alta @propuesto
+  @CP-USR-23 @alta
   Escenario: Agregar un admin de aseguradora y un superadmin
     Dado el superadmin en «Equipo» de la consola
     Cuando Agrega a Carla Rojas, con carla.rojas@example.com, como admin de aseguradora
@@ -214,7 +214,7 @@ Característica: Usuarios
     Y Carla entra con el código 2FA por correo y Diego registra la app autenticadora
     Y Cada alta queda en registro_auditoria con quién la hizo
 
-  @CP-USR-24 @alta @propuesto
+  @CP-USR-24 @alta
   Escenario: No se desactiva a sí mismo ni al último superadmin activo
     Dado dos superadmin activos y un admin de FeSeguros activo
     Cuando Un superadmin intenta desactivarse a sí mismo desde «Equipo»
@@ -224,7 +224,7 @@ Característica: Usuarios
     Y El admin de FeSeguros queda inactivo, no puede ingresar y su historial se conserva
     Y Solo una desactivación pasa; la otra responde 409 CONFLICTO «Debe quedar al menos un superadmin activo.» y queda un superadmin activo
 
-  @CP-USR-25 @media @propuesto
+  @CP-USR-25 @media
   Escenario: Reenviar la invitación del equipo solo a un invitado y una vez por hora
     Dado Carla Rojas, admin de aseguradora invitada, un superadmin activo y un trabajador de Andina
     Cuando Reenvía la invitación a Carla desde «Equipo»
