@@ -652,11 +652,17 @@ Cuando(
     await page.goto('/admin/perfil');
     await expect(page.getByRole('heading', { level: 1, name: 'Mi perfil' })).toBeVisible();
     const seguridad = region(page, 'Seguridad');
+    // isVisible() no espera: las secciones aparecen al responder GET /me, después del título.
+    const visible = (nombre: string) =>
+      region(page, nombre)
+        .waitFor({ state: 'visible', timeout: 10_000 })
+        .then(() => true)
+        .catch(() => false);
     e.secciones = {
-      misDatos: await region(page, 'Mis datos').isVisible(),
+      misDatos: await visible('Mis datos'),
       contrasena:
         (await seguridad.getByRole('button', { name: 'Cambiar contraseña' }).count()) === 1,
-      notificaciones: await region(page, 'Notificaciones').isVisible(),
+      notificaciones: await visible('Notificaciones'),
     };
     e.claveNueva = 'Supervisa2027';
     await seguridad.getByRole('button', { name: 'Cambiar contraseña' }).click();
