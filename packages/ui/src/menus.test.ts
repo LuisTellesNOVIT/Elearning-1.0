@@ -61,6 +61,7 @@ const permisosPorRol = {
     'empresa.configurar',
     'empresa.listar',
     'integracion.gestionar',
+    'equipo.gestionar',
   ],
 };
 
@@ -101,14 +102,16 @@ describe('Menús de los tres portales (T-09 #56)', () => {
     ]);
   });
 
-  it('consola: Clientes, Activación (6.6), Catálogo global (#120), Leads e Integraciones', () => {
+  it('consola: Clientes, Activación (6.6), Catálogo global (#120), Leads, Integraciones y Equipo (#325)', () => {
     expect(etiquetas(menuConsola)).toEqual([
       'Clientes',
       'Activación',
       'Catálogo global',
       'Leads',
       'Integraciones',
+      'Equipo',
     ]);
+    expect(menuConsola.find((o) => o.etiqueta === 'Equipo')?.permiso).toBe('equipo.gestionar');
     expect(menuConsola.find((o) => o.etiqueta === 'Catálogo global')?.permiso).toBe(
       'curso.gestionar',
     );
@@ -161,6 +164,15 @@ describe('Permisos por rol en los menús (Enums y catálogos §4)', () => {
       'Activación',
       'Leads',
     ]);
+  });
+
+  it('CP-USR-22: solo el superadmin ve «Equipo» en la consola o en su portal', () => {
+    for (const [rol, permisos] of Object.entries(permisosPorRol)) {
+      const ve =
+        etiquetas(filtrarMenu('consola', permisos)).includes('Equipo') ||
+        etiquetas(filtrarMenu('admin', permisos)).includes('Equipo');
+      expect(ve, rol).toBe(rol === 'superadmin');
+    }
   });
 
   it('superadmin: la consola completa, con Catálogo global', () => {

@@ -306,4 +306,12 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-ACT-35',
   'CP-ACT-36',
   'CP-ACT-37',
+  // HU-S06 · Equipo de la consola (#325, P-157 #321). Pasos en casos/pasos/equipo-consola.ts. Siguen
+  // con @propuesto hasta que NOVIT confirme sus textos en la puerta de la etapa 4 (#97). CP-USR-24
+  // queda pendiente aquí: su carrera entre los dos últimos superadmin no se puede reproducir en la
+  // base compartida de la e2e (tiene los superadmin de los demás escenarios); se prueba en
+  // apps/api/test/equipo-consola.integracion.test.ts.
+  'CP-USR-22',
+  'CP-USR-23',
+  'CP-USR-25',
 ];

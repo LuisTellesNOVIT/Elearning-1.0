@@ -16076,6 +16076,16 @@
    "SA": "todo",
    "endpoints": "GET · POST · PATCH · DELETE /sso (decisión #8)",
    "notas": ""
+  },
+  {
+   "clave": "equipo.gestionar",
+   "TR": "—",
+   "SU": "—",
+   "AE": "—",
+   "AA": "—",
+   "SA": "todo",
+   "endpoints": "GET · POST /consola/usuarios, POST /consola/usuarios/{id}/desactivar, POST /consola/usuarios/{id}/reenviar-invitacion",
+   "notas": "«Equipo» de la consola: crear, desactivar y reinvitar a los admin_aseguradora y superadmin (P-157 #321, HU-S06 #325). La clave la agregó HU-S06 con su migración."
   }
  ]
 }

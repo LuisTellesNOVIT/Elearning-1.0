@@ -66,7 +66,7 @@ describe('Matriz de permisos por rol (RN-SEG-08, decisión #58)', () => {
         if (fila) fila[ROLES.indexOf(r)] = null;
       }
     }
-    expect(documento.size).toBe(41);
+    expect(documento.size).toBe(42);
     const codigo = new Map(
       Object.entries(MATRIZ_PERMISOS).map(([clave, fila]) => [
         clave,
@@ -135,6 +135,18 @@ describe('Matriz de permisos por rol (RN-SEG-08, decisión #58)', () => {
     expect(alcanceParaRoles(roles, ['trabajador'])).toBe('propio');
     expect(alcanceParaRoles(roles, ['trabajador', 'supervisor', 'admin_empresa'])).toBe('sede');
     expect(alcanceParaRoles([rol('admin_aseguradora')], ['trabajador'])).toBeNull();
+  });
+
+  it('CP-USR-22, RN-USR-08: solo el superadmin gestiona el equipo de la consola', () => {
+    expect(alcanceParaPermiso([rol('superadmin')], 'equipo.gestionar')).toBe('todo');
+    for (const r of [
+      rol('trabajador'),
+      rol('supervisor', { sede_id: SEDE_LIMA }),
+      rol('admin_empresa'),
+      rol('admin_aseguradora'),
+    ]) {
+      expect(alcanceParaPermiso([r], 'equipo.gestionar'), r.clave).toBeNull();
+    }
   });
 
   it('reconoce solo las claves del catálogo', () => {
