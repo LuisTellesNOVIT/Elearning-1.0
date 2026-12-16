@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 const RAIZ = resolve(import.meta.dirname, '../../..');
 const SCRIPT = resolve(RAIZ, 'scripts/verificar-js-inicial.mjs');
 const LIMITE_KB = Number(/export const LIMITE_KB = (\d+);/.exec(readFileSync(SCRIPT, 'utf8'))?.[1]);
-const RUTAS = [...readFileSync(SCRIPT, 'utf8').matchAll(/ruta: '([^']+)'/g)].map((m) => m[1]);
+const RUTAS = [...readFileSync(SCRIPT, 'utf8').matchAll(/ruta: '([^']+)'/g)].map((m) => m[1] ?? '');
 
 const verificar = (carpeta: string) =>
   spawnSync(process.execPath, [SCRIPT, carpeta], { encoding: 'utf8' });
