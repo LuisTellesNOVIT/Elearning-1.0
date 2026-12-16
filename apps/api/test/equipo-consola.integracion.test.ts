@@ -134,7 +134,8 @@ describe('HU-S06 · Equipo de la consola (#325)', () => {
       .post('/consola/usuarios', alta())
       .expect(201);
     const id = (c(invitado).usuario as { id: string }).id;
-    const usuariosAntes = await bd.usuario.count();
+    // Conteos acotados a lo de esta prueba: otras pruebas crean usuarios en paralelo.
+    const intruso = correoNuevo('intruso');
     const auditoriaAntes = await bd.registroAuditoria.count({
       where: { entidad_id: { in: [id, sa] } },
     });
@@ -147,7 +148,7 @@ describe('HU-S06 · Equipo de la consola (#325)', () => {
     ]) {
       const respuestas = await Promise.all([
         como(actor).get('/consola/usuarios'),
-        como(actor).post('/consola/usuarios', alta({ email: correoNuevo('intruso') })),
+        como(actor).post('/consola/usuarios', alta({ email: intruso })),
         como(actor).post(`/consola/usuarios/${sa}/desactivar`),
         como(actor).post(`/consola/usuarios/${id}/reenviar-invitacion`),
       ]);
@@ -162,7 +163,7 @@ describe('HU-S06 · Equipo de la consola (#325)', () => {
     const yo = await como(e.usuarios.superadmin).get('/me').expect(200);
     expect(c(yo).permisos as string[]).toContain('equipo.gestionar');
 
-    expect(await bd.usuario.count()).toBe(usuariosAntes);
+    expect(await bd.usuario.count({ where: { email: intruso } })).toBe(0);
     expect((await bd.usuario.findUniqueOrThrow({ where: { id: sa } })).estado).toBe('activo');
     expect(await bd.registroAuditoria.count({ where: { entidad_id: { in: [id, sa] } } })).toBe(
       auditoriaAntes,
@@ -284,9 +285,10 @@ describe('HU-S06 · Equipo de la consola (#325)', () => {
   });
 
   it('CP-USR-23, RN-USR-01 a RN-USR-04: sin correo, con DNI o celular inválidos responde 422 por campo y no crea nada', async () => {
-    const antes = await bd.usuario.count();
+    const sinCorreoAlta = alta({ email: '' });
+    const ajeno = alta({ rol: 'admin_empresa' });
     const sinCorreo = await como(e.usuarios.superadmin)
-      .post('/consola/usuarios', alta({ email: '' }))
+      .post('/consola/usuarios', sinCorreoAlta)
       .expect(422);
     expect(c(sinCorreo).error.codigo).toBe('VALIDACION');
     expect(c(sinCorreo).error.fields).toContainEqual(
@@ -300,11 +302,19 @@ describe('HU-S06 · Equipo de la consola (#325)', () => {
     expect(c(varios).error.fields).toContainEqual(
       expect.objectContaining({ campo: 'nro_documento', mensaje: MENSAJE_DNI_INVALIDO }),
     );
-    const rolAjeno = await como(e.usuarios.superadmin)
-      .post('/consola/usuarios', alta({ rol: 'admin_empresa' }))
-      .expect(422);
+    const rolAjeno = await como(e.usuarios.superadmin).post('/consola/usuarios', ajeno).expect(422);
     expect(c(rolAjeno).error.codigo).toBe('VALIDACION');
-    expect(await bd.usuario.count()).toBe(antes);
+    expect(
+      await bd.usuario.count({
+        where: {
+          OR: [
+            { nro_documento: sinCorreoAlta.nro_documento },
+            { nro_documento: ajeno.nro_documento },
+            { email: ajeno.email },
+          ],
+        },
+      }),
+    ).toBe(0);
   });
 
   it('P-157: con más de una aseguradora activa hay que elegirla; la indicada debe estar activa', async () => {
