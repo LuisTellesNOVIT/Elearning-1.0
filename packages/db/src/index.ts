@@ -50,3 +50,8 @@ export {
   type SuperadminInvitado,
   validarDatosPrimerSuperadmin,
 } from './superadmin/primer-superadmin.js';
+export {
+  rangoTrabajadoresBase,
+  rangoTrabajadoresPrisma,
+  type RangoTrabajadoresBase,
+} from './leads.js';

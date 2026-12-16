@@ -16,6 +16,10 @@
 // - `20261221000000_etapa_3_integrar` (#223): rutas (4.3), encuestas (4.7), automatizacion (4.10),
 //   activación de trabajadores (4.13) y Emifast (4.14), con su RLS, los caminos públicos de activación
 //   y encuesta, y plantilla_mensaje único por (clave, canal) (P-113, #212).
+// - `20261228000000_etapa_4_comunidad` (#262): comunidades (4.8), logros (4.9), leads (4.12) y
+//   cambio_correo (P-155, #319), con su RLS (supervisor por sede, P-158 #322), el ranking y el alta
+//   pública de leads como funciones SECURITY DEFINER, las 9 insignias y el proceso retroactivo de
+//   RN-LOG-07.
 //
 // Lo que Prisma no expresa va como SQL en la migración y lo verifica
 // `src/esquema.integracion.test.ts`:
@@ -224,6 +228,7 @@ model Aseguradora {
   empresas      Empresa[]
   usuarios      Usuario[]
   integraciones Integracion[]
+  leads         Lead[]
 
   @@index([curso_base_id])
   @@map("aseguradora")
@@ -282,6 +287,10 @@ model Empresa {
   charlas               Charla[]
   sellos                SelloCumplimiento[]
   lotes_emifast         LoteEmifast[]
+  // Etapa 4 (T-33, #262)
+  comunidades           Comunidad[]
+  leads_convertidos     Lead[]                @relation("LeadEmpresaCreada")
+  leads_existentes      Lead[]                @relation("LeadEmpresaExistente")
 
   @@index([aseguradora_id])
   @@index([nro_poliza_sctr])
@@ -306,6 +315,7 @@ model Sede {
   roles_usuario UsuarioRol[]
   solicitudes   SolicitudAcceso[]
   charlas       Charla[]
+  comunidades   Comunidad[]
 
   // Destino de las FK compuestas de solicitud_acceso y charla (T-25, #223): la sede es de su empresa.
   @@unique([id, empresa_id])
@@ -434,6 +444,20 @@ model Usuario {
   charlas_responsable    Charla[]               @relation("CharlaResponsable")
   asistencias_charla     CharlaAsistente[]      @relation("CharlaAsistenteUsuario")
   asistentes_registrados CharlaAsistente[]      @relation("CharlaAsistenteRegistradoPor")
+  // Etapa 4 (T-33, #262)
+  miembro_de             MiembroComunidad[]
+  publicaciones          Publicacion[]
+  comentarios            Comentario[]
+  reacciones             Reaccion[]
+  votos_encuesta         VotoEncuesta[]
+  asistencias_evento     AsistenciaEvento[]
+  lecturas_anuncio       LecturaAnuncio[]
+  reportes_contenido     ReporteContenido[]
+  insignias              InsigniaUsuario[]
+  registro_puntos        RegistroPuntos[]
+  leads_asesorados       Lead[]
+  notas_lead             LeadNota[]
+  cambios_correo         CambioCorreo[]
 
   // RN-USR-01: en SQL se crea con NULLS NOT DISTINCT.
   @@unique([empresa_id, tipo_documento, nro_documento])
@@ -920,6 +944,9 @@ model Curso {
   prerrequisito_de      RutaCurso[]     @relation("RutaCursoPrerrequisito")
   envios_encuesta       EnvioEncuesta[]
   charlas               Charla[]
+  // Etapa 4 (T-33, #262)
+  comunidades           Comunidad[]
+  publicaciones         Publicacion[]
 
   @@unique([codigo], map: "curso_codigo_key", where: raw("empresa_id IS NULL"))
   @@unique([empresa_id, codigo])
@@ -2411,4 +2438,463 @@ model LoteEmifast {
   @@index([poliza_id])
   @@index([estado])
   @@map("lote_emifast")
+}
+
+// ===========================================================================
+// Etapa 4 · Comunidad y consola (T-33, #262): comunidades (4.8), logros (4.9), leads (4.12) y el
+// pedido de cambio de correo (4.1, P-155 #319).
+// ===========================================================================
+
+enum ComunidadTipo {
+  tema
+  sede
+  curso
+
+  @@map("comunidad_tipo")
+}
+
+enum ComunidadEstado {
+  activa
+  archivada
+
+  @@map("comunidad_estado")
+}
+
+enum MiembroRol {
+  miembro
+  moderador
+
+  @@map("miembro_rol")
+}
+
+enum PublicacionTipo {
+  pregunta
+  anuncio
+  encuesta
+  evento
+  practica
+
+  @@map("publicacion_tipo")
+}
+
+enum PublicacionEstado {
+  publicada
+  oculta
+  eliminada
+
+  @@map("publicacion_estado")
+}
+
+enum MotivoReporte {
+  ofensivo
+  informacion_falsa
+  spam
+  otro
+
+  @@map("motivo_reporte")
+}
+
+enum ReporteEstado {
+  abierto
+  revisado
+  descartado
+
+  @@map("reporte_estado")
+}
+
+enum MotivoPuntos {
+  leccion
+  curso_aprobado
+  racha
+  comunidad
+
+  @@map("motivo_puntos")
+}
+
+/// Los valores de la base empiezan con un dígito: en Prisma llevan el prefijo «r» y @map.
+enum RangoTrabajadores {
+  r1_10    @map("1_10")
+  r11_50   @map("11_50")
+  r51_200  @map("51_200")
+  r201_500 @map("201_500")
+  mas_500
+
+  @@map("rango_trabajadores")
+}
+
+enum LeadEstado {
+  nuevo
+  en_seguimiento
+  convertido
+  descartado
+
+  @@map("lead_estado")
+}
+
+// ---------------------------------------------------------------------------
+// 4.8 Comunidades
+// ---------------------------------------------------------------------------
+
+/// Grupo temático, por sede o por curso (RN-COM-09, decisiones #44 y #112).
+model Comunidad {
+  id             String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  empresa_id     String          @db.Uuid
+  nombre         String          @db.VarChar(80)
+  descripcion    String?         @db.VarChar(300)
+  tipo           ComunidadTipo
+  /// Obligatorio en el tipo sede (CHECK en SQL, RN-COM-09).
+  sede_id        String?         @db.Uuid
+  /// Obligatorio en el tipo curso (CHECK en SQL, RN-COM-09).
+  curso_id       String?         @db.Uuid
+  abierta        Boolean
+  estado         ComunidadEstado @default(activa)
+  archivada_en   DateTime?       @db.Timestamptz(6)
+  creado_en      DateTime        @default(now()) @db.Timestamptz(6)
+  actualizado_en DateTime        @default(now()) @updatedAt @db.Timestamptz(6)
+
+  empresa       Empresa            @relation(fields: [empresa_id], references: [id], onDelete: Restrict)
+  /// FK compuesta: la sede es de la empresa de la comunidad.
+  sede          Sede?              @relation(fields: [sede_id, empresa_id], references: [id, empresa_id], onDelete: Restrict, onUpdate: Restrict, map: "comunidad_sede_id_empresa_id_fkey")
+  curso         Curso?             @relation(fields: [curso_id], references: [id], onDelete: Restrict)
+  miembros      MiembroComunidad[]
+  publicaciones Publicacion[]
+
+  @@index([empresa_id])
+  @@index([sede_id])
+  @@index([curso_id])
+  @@index([estado])
+  @@map("comunidad")
+}
+
+/// Usuario en la comunidad (RN-COM-09, decisión #113).
+model MiembroComunidad {
+  id             String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  comunidad_id   String     @db.Uuid
+  usuario_id     String     @db.Uuid
+  rol            MiembroRol @default(miembro)
+  creado_en      DateTime   @default(now()) @db.Timestamptz(6)
+  actualizado_en DateTime   @default(now()) @updatedAt @db.Timestamptz(6)
+
+  comunidad Comunidad @relation(fields: [comunidad_id], references: [id], onDelete: Restrict)
+  usuario   Usuario   @relation(fields: [usuario_id], references: [id], onDelete: Restrict)
+
+  /// RN-COM-09: un usuario es miembro una sola vez.
+  @@unique([comunidad_id, usuario_id])
+  @@index([usuario_id])
+  @@map("miembro_comunidad")
+}
+
+/// Entrada del feed (RN-COM-01 a RN-COM-07). Borrado lógico.
+model Publicacion {
+  id                    String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  comunidad_id          String            @db.Uuid
+  autor_id              String            @db.Uuid
+  tipo                  PublicacionTipo
+  /// 1 a 2,000 caracteres (RN-COM-01, CHECK en SQL).
+  texto                 String            @db.VarChar(2000)
+  imagen_key            String?
+  curso_id              String?           @db.Uuid
+  /// 2 a 4 opciones, solo en el tipo encuesta (RN-COM-04).
+  opciones_encuesta     Json?             @db.JsonB
+  /// Solo en el tipo encuesta (RN-COM-04, CHECK en SQL).
+  cierra_en             DateTime?         @db.Timestamptz(6)
+  evento_fecha          DateTime?         @db.Timestamptz(6)
+  evento_lugar          String?           @db.VarChar(120)
+  /// Nulo = sin límite (RN-COM-05).
+  evento_cupos          Int?
+  requiere_confirmacion Boolean           @default(false)
+  resuelta              Boolean           @default(false)
+  mejor_respuesta_id    String?           @db.Uuid
+  estado                PublicacionEstado @default(publicada)
+  creado_en             DateTime          @default(now()) @db.Timestamptz(6)
+  actualizado_en        DateTime          @default(now()) @updatedAt @db.Timestamptz(6)
+  eliminado_en          DateTime?         @db.Timestamptz(6)
+
+  comunidad       Comunidad          @relation(fields: [comunidad_id], references: [id], onDelete: Restrict)
+  autor           Usuario            @relation(fields: [autor_id], references: [id], onDelete: Restrict)
+  curso           Curso?             @relation(fields: [curso_id], references: [id], onDelete: Restrict)
+  /// La mejor respuesta es un comentario de la misma publicación (trigger en SQL, RN-COM-03).
+  mejor_respuesta Comentario?        @relation("MejorRespuesta", fields: [mejor_respuesta_id], references: [id], onDelete: Restrict)
+  comentarios     Comentario[]       @relation("ComentarioDePublicacion")
+  reacciones      Reaccion[]
+  votos           VotoEncuesta[]
+  asistencias     AsistenciaEvento[]
+  lecturas        LecturaAnuncio[]
+  reportes        ReporteContenido[]
+
+  @@index([comunidad_id, creado_en])
+  @@index([autor_id])
+  @@index([curso_id])
+  @@index([mejor_respuesta_id])
+  @@index([estado])
+  @@map("publicacion")
+}
+
+/// Respuesta a una publicación, un nivel de anidación (RN-COM-08). Borrado lógico.
+model Comentario {
+  id             String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  publicacion_id String            @db.Uuid
+  autor_id       String            @db.Uuid
+  padre_id       String?           @db.Uuid
+  /// 1 a 1,000 caracteres (RN-COM-08, CHECK en SQL).
+  texto          String            @db.VarChar(1000)
+  /// P-132 (#253): mismo enum que la publicación.
+  estado         PublicacionEstado @default(publicada)
+  creado_en      DateTime          @default(now()) @db.Timestamptz(6)
+  actualizado_en DateTime          @default(now()) @updatedAt @db.Timestamptz(6)
+  eliminado_en   DateTime?         @db.Timestamptz(6)
+
+  publicacion        Publicacion        @relation("ComentarioDePublicacion", fields: [publicacion_id], references: [id], onDelete: Restrict)
+  autor              Usuario            @relation(fields: [autor_id], references: [id], onDelete: Restrict)
+  /// El padre es de la misma publicación (trigger en SQL).
+  padre              Comentario?        @relation("RespuestaAComentario", fields: [padre_id], references: [id], onDelete: Restrict)
+  respuestas         Comentario[]       @relation("RespuestaAComentario")
+  mejor_respuesta_de Publicacion[]      @relation("MejorRespuesta")
+  reportes           ReporteContenido[]
+
+  @@index([publicacion_id, creado_en])
+  @@index([autor_id])
+  @@index([padre_id])
+  @@map("comentario")
+}
+
+/// «Útil»: una por persona y publicación.
+model Reaccion {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  publicacion_id String   @db.Uuid
+  usuario_id     String   @db.Uuid
+  creado_en      DateTime @default(now()) @db.Timestamptz(6)
+  actualizado_en DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  publicacion Publicacion @relation(fields: [publicacion_id], references: [id], onDelete: Restrict)
+  usuario     Usuario     @relation(fields: [usuario_id], references: [id], onDelete: Restrict)
+
+  @@unique([usuario_id, publicacion_id])
+  @@index([publicacion_id])
+  @@map("reaccion")
+}
+
+/// Voto en encuesta rápida: uno por persona, modificable hasta el cierre (RN-COM-04).
+model VotoEncuesta {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  publicacion_id String   @db.Uuid
+  usuario_id     String   @db.Uuid
+  /// Índice de la opción, de 0 a 3 (CHECK en SQL).
+  opcion         Int      @db.SmallInt
+  creado_en      DateTime @default(now()) @db.Timestamptz(6)
+  actualizado_en DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  publicacion Publicacion @relation(fields: [publicacion_id], references: [id], onDelete: Restrict)
+  usuario     Usuario     @relation(fields: [usuario_id], references: [id], onDelete: Restrict)
+
+  @@unique([publicacion_id, usuario_id])
+  @@index([usuario_id])
+  @@map("voto_encuesta")
+}
+
+/// «Asistiré» (RN-COM-05).
+model AsistenciaEvento {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  publicacion_id String   @db.Uuid
+  usuario_id     String   @db.Uuid
+  creado_en      DateTime @default(now()) @db.Timestamptz(6)
+  actualizado_en DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  publicacion Publicacion @relation(fields: [publicacion_id], references: [id], onDelete: Restrict)
+  usuario     Usuario     @relation(fields: [usuario_id], references: [id], onDelete: Restrict)
+
+  @@unique([publicacion_id, usuario_id])
+  @@index([usuario_id])
+  @@map("asistencia_evento")
+}
+
+/// «Leído» de un anuncio con confirmación (RN-COM-06, CP-COM-07).
+model LecturaAnuncio {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  publicacion_id String   @db.Uuid
+  usuario_id     String   @db.Uuid
+  leido_en       DateTime @db.Timestamptz(6)
+  creado_en      DateTime @default(now()) @db.Timestamptz(6)
+  actualizado_en DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  publicacion Publicacion @relation(fields: [publicacion_id], references: [id], onDelete: Restrict)
+  usuario     Usuario     @relation(fields: [usuario_id], references: [id], onDelete: Restrict)
+
+  @@unique([publicacion_id, usuario_id])
+  @@index([usuario_id])
+  @@map("lectura_anuncio")
+}
+
+/// Denuncia de una publicación o de un comentario (RN-COM-07, P-132 #253). Exactamente uno de los dos
+/// (CHECK en SQL); un reporte por persona y contenido (únicos parciales).
+model ReporteContenido {
+  id             String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  publicacion_id String?       @db.Uuid
+  comentario_id  String?       @db.Uuid
+  usuario_id     String        @db.Uuid
+  motivo         MotivoReporte
+  estado         ReporteEstado @default(abierto)
+  creado_en      DateTime      @default(now()) @db.Timestamptz(6)
+  actualizado_en DateTime      @default(now()) @updatedAt @db.Timestamptz(6)
+
+  publicacion Publicacion? @relation(fields: [publicacion_id], references: [id], onDelete: Restrict)
+  comentario  Comentario?  @relation(fields: [comentario_id], references: [id], onDelete: Restrict)
+  usuario     Usuario      @relation(fields: [usuario_id], references: [id], onDelete: Restrict)
+
+  @@unique([usuario_id, publicacion_id], map: "reporte_contenido_usuario_id_publicacion_id_key", where: raw("publicacion_id IS NOT NULL"))
+  @@unique([usuario_id, comentario_id], map: "reporte_contenido_usuario_id_comentario_id_key", where: raw("comentario_id IS NOT NULL"))
+  @@index([publicacion_id])
+  @@index([comentario_id])
+  @@index([estado])
+  @@map("reporte_contenido")
+}
+
+// ---------------------------------------------------------------------------
+// 4.9 Logros
+// ---------------------------------------------------------------------------
+
+/// Catálogo de 9 insignias con su regla en JSON (RN-LOG-06, P-133 #254). Sin empresa; solo lectura.
+model Insignia {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  clave          String   @unique @db.VarChar(40)
+  nombre         String   @db.VarChar(60)
+  descripcion    String   @db.VarChar(200)
+  regla          Json     @db.JsonB
+  creado_en      DateTime @default(now()) @db.Timestamptz(6)
+  actualizado_en DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  obtenidas InsigniaUsuario[]
+
+  @@map("insignia")
+}
+
+/// Insignia obtenida: una sola vez, no se quita (RN-LOG-06).
+model InsigniaUsuario {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  usuario_id     String   @db.Uuid
+  insignia_id    String   @db.Uuid
+  obtenida_en    DateTime @db.Timestamptz(6)
+  creado_en      DateTime @default(now()) @db.Timestamptz(6)
+  actualizado_en DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  usuario  Usuario  @relation(fields: [usuario_id], references: [id], onDelete: Restrict)
+  insignia Insignia @relation(fields: [insignia_id], references: [id], onDelete: Restrict)
+
+  @@unique([usuario_id, insignia_id])
+  @@index([insignia_id])
+  @@map("insignia_usuario")
+}
+
+/// Libro mayor de puntos, solo inserción (RN-LOG-01 a RN-LOG-04, P-133 #254).
+model RegistroPuntos {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  usuario_id     String       @db.Uuid
+  /// Positivo (CHECK en SQL).
+  puntos         Int          @db.SmallInt
+  motivo         MotivoPuntos
+  referencia_id  String?      @db.Uuid
+  /// Lunes de la semana, solo para racha (CHECK en SQL, RN-LOG-04).
+  semana         DateTime?    @db.Date
+  creado_en      DateTime     @default(now()) @db.Timestamptz(6)
+  actualizado_en DateTime     @default(now()) @updatedAt @db.Timestamptz(6)
+
+  usuario Usuario @relation(fields: [usuario_id], references: [id], onDelete: Restrict)
+
+  /// P-133 (#254): un reintento no duplica puntos.
+  @@unique([usuario_id, motivo, referencia_id], map: "registro_puntos_usuario_id_motivo_referencia_id_key", where: raw("referencia_id IS NOT NULL"))
+  @@unique([usuario_id, semana], map: "registro_puntos_usuario_id_semana_key", where: raw("motivo = 'racha'::motivo_puntos"))
+  @@index([usuario_id, creado_en])
+  @@index([motivo, creado_en])
+  @@map("registro_puntos")
+}
+
+// ---------------------------------------------------------------------------
+// 4.12 Leads FeSeguros
+// ---------------------------------------------------------------------------
+
+/// Contacto comercial del formulario público (RN-LEA-01 a RN-LEA-05, P-137 #258).
+model Lead {
+  id                   String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  aseguradora_id       String            @db.Uuid
+  empresa_nombre       String            @db.VarChar(150)
+  ruc                  String?           @db.Char(11)
+  contacto_nombre      String            @db.VarChar(100)
+  cargo                String?           @db.VarChar(80)
+  email                String            @db.VarChar(120)
+  celular              String            @db.VarChar(15)
+  rango_trabajadores   RangoTrabajadores
+  mensaje              String?           @db.VarChar(1000)
+  /// Siempre true (Ley 29733, RN-LEA-01, CHECK en SQL).
+  acepta_privacidad    Boolean
+  estado               LeadEstado        @default(nuevo)
+  asesor_id            String?           @db.Uuid
+  /// Empresa creada al convertir (RN-LEA-04).
+  empresa_id           String?           @db.Uuid
+  /// El RUC ya era de una empresa de la plataforma (RN-LEA-02, P-137 #258).
+  empresa_existente_id String?           @db.Uuid
+  /// Obligatorio al descartar (RN-LEA-03, CHECK en SQL).
+  motivo_descarte      String?           @db.VarChar(300)
+  utm                  Json?             @db.JsonB
+  creado_en            DateTime          @default(now()) @db.Timestamptz(6)
+  actualizado_en       DateTime          @default(now()) @updatedAt @db.Timestamptz(6)
+
+  aseguradora       Aseguradora @relation(fields: [aseguradora_id], references: [id], onDelete: Restrict)
+  asesor            Usuario?    @relation(fields: [asesor_id], references: [id], onDelete: Restrict)
+  empresa           Empresa?    @relation("LeadEmpresaCreada", fields: [empresa_id], references: [id], onDelete: Restrict)
+  empresa_existente Empresa?    @relation("LeadEmpresaExistente", fields: [empresa_existente_id], references: [id], onDelete: Restrict)
+  notas             LeadNota[]
+
+  @@index([aseguradora_id, creado_en])
+  @@index([estado])
+  @@index([asesor_id])
+  @@index([empresa_id])
+  @@index([empresa_existente_id])
+  @@index([ruc])
+  @@map("lead")
+}
+
+/// Nota o cambio de estado del lead; no se edita ni se borra (P-137, #258).
+model LeadNota {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  lead_id        String   @db.Uuid
+  usuario_id     String   @db.Uuid
+  /// 1 a 1,000 caracteres (CHECK en SQL).
+  texto          String   @db.VarChar(1000)
+  creado_en      DateTime @default(now()) @db.Timestamptz(6)
+  actualizado_en DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  lead    Lead    @relation(fields: [lead_id], references: [id], onDelete: Restrict)
+  usuario Usuario @relation(fields: [usuario_id], references: [id], onDelete: Restrict)
+
+  @@index([lead_id, creado_en])
+  @@index([usuario_id])
+  @@map("lead_nota")
+}
+
+// ---------------------------------------------------------------------------
+// 4.1 Cambio de correo desde el perfil (P-155, #319)
+// ---------------------------------------------------------------------------
+
+/// Pedido de cambio de correo de PATCH /me (P-135 #256, P-142 #271, P-155 #319). Solo vale el último
+/// pedido sin confirmar; se borra a los 7 días, como verificacion_correo.
+model CambioCorreo {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  usuario_id     String    @db.Uuid
+  /// En minúscula (CHECK en SQL).
+  correo_nuevo   String    @db.VarChar(120)
+  otp_hash       String
+  /// Vence a los 10 minutos (RN-ACT-06).
+  otp_expira_en  DateTime  @db.Timestamptz(6)
+  /// 0 a 3 (CHECK en SQL).
+  otp_intentos   Int       @default(0) @db.SmallInt
+  confirmado_en  DateTime? @db.Timestamptz(6)
+  creado_en      DateTime  @default(now()) @db.Timestamptz(6)
+  actualizado_en DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
+
+  usuario Usuario @relation(fields: [usuario_id], references: [id], onDelete: Restrict)
+
+  /// P-155: máximo 3 pedidos por hora por usuario.
+  @@index([usuario_id, creado_en])
+  @@index([creado_en])
+  @@map("cambio_correo")
 }

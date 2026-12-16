@@ -125,6 +125,13 @@ export const CONSUMIDORES_VERCEL: readonly ConsumidorVercel[] = [
   // RN-ACT-15 (HU-S05, #79): revisión diaria de «sin arranque» (02:00 de Lima). Idempotente: cada
   // póliza avisa una sola vez a cada admin de la aseguradora (P-149 #295).
   consumidor('activacion-sin-arranque', 'r300'),
+  // RN-LOG-04 (T-33 #262): racha semanal de los lunes a las 00:15 de Lima. Idempotente por (usuario,
+  // semana): el único parcial de registro_puntos no deja pagar dos veces.
+  consumidor('logros-racha', 'r300'),
+  // P-159 (#323, T-33 #262): job diario de las 00:30 de Lima, sincronización de miembros de las
+  // comunidades (RN-COM-09) y, con HU-T10, insignias diarias. Idempotente: deja la membresía igual al
+  // cálculo y cada insignia se otorga una sola vez.
+  consumidor('logros-diaria', 'r300'),
 ];
 
 /**
@@ -210,6 +217,20 @@ export const PROGRAMACIONES_VERCEL: readonly ProgramacionVercel[] = [
     nombre: 'activacion-sin-arranque',
     tema: 'activacion-sin-arranque',
     cron: '0 2 * * *',
+    zonaHoraria: 'America/Lima',
+  },
+  // RN-LOG-04 (T-33 #262): racha, lunes 00:15 de Lima (unas 4 ejecuciones al mes).
+  {
+    nombre: 'logros-racha',
+    tema: 'logros-racha',
+    cron: '15 0 * * 1',
+    zonaHoraria: 'America/Lima',
+  },
+  // P-159 (#323, T-33 #262): job diario de logros y comunidades, 00:30 de Lima (unas 30 al mes).
+  {
+    nombre: 'logros-diaria',
+    tema: 'logros-diaria',
+    cron: '30 0 * * *',
     zonaHoraria: 'America/Lima',
   },
 ];
