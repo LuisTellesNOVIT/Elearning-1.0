@@ -320,6 +320,59 @@ describe('#400 precarga de la sesión y de los datos', () => {
     expect(window.__novitPrecarga?.rutas).toEqual({});
   });
 
+  it('esperarPrecargas termina cuando llegan todas, también la dependiente', async () => {
+    let soltar: (r: Response) => void = () => undefined;
+    api({
+      ...API_NORMAL,
+      'GET /v1/cursos/c1': () => json(200, { mi_matricula: { id: 'm1' } }),
+      'GET /v1/matriculas/m1/evaluacion': () => json(200, {}),
+    });
+    const espia = vi.mocked(fetch);
+    const original = espia.getMockImplementation();
+    espia.mockImplementation((entrada, init) =>
+      (typeof entrada === 'string' ? entrada : '').endsWith('/evaluacion')
+        ? new Promise<Response>((listo) => {
+            soltar = listo;
+          })
+        : (original as typeof fetch)(entrada, init),
+    );
+    const { precarga } = await cargar();
+    ejecutar(
+      precarga.guionPedir(
+        [
+          {
+            ruta: '/cursos/c1',
+            siguiente: { campo: 'mi_matricula.id', plantilla: '/matriculas/__valor__/evaluacion' },
+          },
+        ],
+        true,
+      ),
+    );
+    let listo = false;
+    const espera = precarga.esperarPrecargas().then(() => {
+      listo = true;
+    });
+    await vi.waitFor(() => {
+      expect(llamadas(espia)).toContain('GET /v1/matriculas/m1/evaluacion');
+    });
+    expect(listo).toBe(false);
+    soltar(json(200, {}));
+    await espera;
+    expect(listo).toBe(true);
+  });
+
+  it('esperarPrecargas no espera más que el límite', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise<Response>(() => undefined)),
+    );
+    const { pedir, precarga } = await cargar();
+    pedir(['/me']);
+    const inicio = Date.now();
+    await precarga.esperarPrecargas(50);
+    expect(Date.now() - inicio).toBeLessThan(1000);
+  });
+
   it('un id de la URL no puede cerrar la etiqueta <script> del guion', async () => {
     const { guionPedir } = await import('./precarga');
     const guion = guionPedir(['/cursos/</script><script>alert(1)</script>'], true);

@@ -49,6 +49,8 @@ interface EntradaPrecarga {
 interface EstadoPrecarga {
   sesion: Promise<ResultadoPrecarga | null> | null;
   rutas: Record<string, EntradaPrecarga | undefined>;
+  /** Todas las solicitudes que pidió el guion, tomadas o no (para `esperarPrecargas`). */
+  todas: Promise<unknown>[];
   pedir: (rutas: RutaPrecarga[], conSesion: boolean) => void;
 }
 
@@ -108,12 +110,14 @@ export const GUION_PRECARGA = `(function () {
   var estado = {
     sesion: null,
     rutas: {},
+    todas: [],
     pedir: function (rutas, conSesion) {
       if (sinRed()) return;
       if (conSesion && !refreshIniciado) {
         if (cierrePendiente()) return;
         refreshIniciado = refresh();
         estado.sesion = refreshIniciado;
+        estado.todas.push(refreshIniciado);
       }
       var token = conSesion
         ? refreshIniciado.then(function (r) {
@@ -149,28 +153,26 @@ export const GUION_PRECARGA = `(function () {
     var ruta = entrada.ruta;
     if (!rutaValida(ruta) || estado.rutas[ruta]) return;
     var siguiente = entrada.siguiente;
-    estado.rutas[ruta] = {
-      conSesion: conSesion,
-      creada: Date.now(),
-      resultado: token.then(function (t) {
-        if (conSesion && !t) return null;
-        return pedirApi('GET', ruta, t).then(function (r) {
-          // La solicitud que depende de esta (p. ej. la evaluación necesita el id de la matrícula)
-          // queda registrada antes de que la pantalla reciba esta respuesta.
-          if (siguiente && r.estado >= 200 && r.estado <= 299) {
-            var valor = campo(r.texto, siguiente.campo);
-            if (valor !== null) {
-              registrar(
-                { ruta: siguiente.plantilla.split('__valor__').join(encodeURIComponent(valor)) },
-                conSesion,
-                Promise.resolve(t),
-              );
-            }
+    var resultado = token.then(function (t) {
+      if (conSesion && !t) return null;
+      return pedirApi('GET', ruta, t).then(function (r) {
+        // La solicitud que depende de esta (p. ej. la evaluación necesita el id de la matrícula)
+        // queda registrada antes de que la pantalla reciba esta respuesta.
+        if (siguiente && r.estado >= 200 && r.estado <= 299) {
+          var valor = campo(r.texto, siguiente.campo);
+          if (valor !== null) {
+            registrar(
+              { ruta: siguiente.plantilla.split('__valor__').join(encodeURIComponent(valor)) },
+              conSesion,
+              Promise.resolve(t),
+            );
           }
-          return r;
-        });
-      }),
-    };
+        }
+        return r;
+      });
+    });
+    estado.todas.push(resultado);
+    estado.rutas[ruta] = { conSesion: conSesion, creada: Date.now(), resultado: resultado };
   }
   w.__novitPrecarga = estado;
 })();`;
@@ -232,4 +234,26 @@ export function tomarPrecarga(
 export function descartarPrecargas(): void {
   const estado = estadoPrecarga();
   if (estado) estado.rutas = {};
+}
+
+/**
+ * Espera a que terminen las solicitudes precargadas, también las que dependen de otras, hasta
+ * `limiteMs`. Lo usa la carga de Roboto en 3G (lib/fuentes.ts): las fuentes tienen la prioridad más
+ * alta del navegador y no deben quitarles la conexión a los datos de la pantalla.
+ */
+export async function esperarPrecargas(limiteMs = 4000): Promise<void> {
+  const estado = estadoPrecarga();
+  if (!estado) return;
+  const fin = Date.now() + limiteMs;
+  let vistas = 0;
+  while (estado.todas.length > vistas) {
+    const nuevas = estado.todas.slice(vistas);
+    vistas = estado.todas.length;
+    const resto = fin - Date.now();
+    if (resto <= 0) return;
+    await Promise.race([
+      Promise.allSettled(nuevas),
+      new Promise((listo) => setTimeout(listo, resto)),
+    ]);
+  }
 }
