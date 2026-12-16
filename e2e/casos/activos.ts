@@ -314,4 +314,7 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-USR-22',
   'CP-USR-23',
   'CP-USR-25',
+  // T-49 · Contenido SCORM del admin (#340, P-161 #339). Pasos en casos/pasos/contenido-scorm.ts.
+  // Sigue con @propuesto hasta que NOVIT lo confirme.
+  'CP-CUR-18',
 ];
