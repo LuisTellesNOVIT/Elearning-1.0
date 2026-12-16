@@ -160,7 +160,7 @@ Característica: Usuarios
     Dado Norma con el correo norma@andina.test y un correo no válido marcado (correo_invalido_en)
     Cuando Pide cambiarlo a norma.ruiz@andina.test
     Y Escribe un código errado y luego el código correcto
-    Y Otra persona de Andina con contraseña intenta usar norma.ruiz@andina.test
+    Y Otra persona de Andina con contraseña intenta usar el correo que ya tiene otra cuenta con contraseña de Andina
     Y Norma pide cambiar el correo tres veces más en la misma hora
     Y Norma usa «Olvidé mi PIN»
     Entonces El código llega solo al correo nuevo y vence a los 10 minutos

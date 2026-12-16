@@ -175,7 +175,7 @@ stateDiagram-v2
 
 ## Empresa · `empresa.estado`
 
-Suspensión y reactivación de una empresa desde la consola de clientes (RN-ORG-03, P-136 #257). Solo el superadmin, con POST /empresas/{id}/suspender y { "accion", "motivo" }; el motivo es obligatorio al suspender (5 a 300 caracteres) y queda en registro_auditoria. Suspender una ya suspendida o reactivar una activa responde 409 TRANSICION_INVALIDA. baja no se alcanza desde la consola en esta versión.
+Suspensión y reactivación de una empresa desde la consola de clientes (RN-ORG-03, P-136 #257). Solo el superadmin, con POST /empresas/{id}/suspender y { "accion", "motivo" }; el motivo es obligatorio al suspender (5 a 300 caracteres) y queda en registro_auditoria. Suspender una ya suspendida o reactivar una activa responde 409 TRANSICION_INVALIDA «La empresa no puede pasar a ese estado.» (P-163, #344). baja no se alcanza desde la consola en esta versión.
 
 Estados: `activa` (inicial), `suspendida` (alerta)
 
@@ -211,7 +211,7 @@ stateDiagram-v2
 
 ## Publicación · `publicacion.estado`
 
-Moderación y eliminación del contenido de una comunidad (RN-COM-07, RN-COM-09, P-142 #271). Vale también para comentario.estado, que usa el mismo enum publicacion_estado. «Revisado» no cambia el estado: lo deja oculta. Cualquier otra transición, por ejemplo eliminar lo ya eliminado, responde 409 TRANSICION_INVALIDA.
+Moderación y eliminación del contenido de una comunidad (RN-COM-07, RN-COM-09, P-142 #271). Vale también para comentario.estado, que usa el mismo enum publicacion_estado. «Revisado» no cambia el estado: lo deja oculta. Cualquier otra transición, por ejemplo eliminar lo ya eliminado, responde 409 TRANSICION_INVALIDA. PATCH /reportes-contenido resuelve todos los reportes abiertos de un contenido; «descartado» lo vuelve a publicada solo si no le quedan reportes abiertos ni revisados, y resolver un contenido sin reportes abiertos responde 409 TRANSICION_INVALIDA (P-166, #351).
 
 Estados: `publicada` (inicial), `oculta` (alerta), `eliminada` (bad)
 
@@ -233,7 +233,7 @@ stateDiagram-v2
 
 ## Lead · `lead.estado`
 
-Solicitud del portal FeSeguros (RN-LEA-03, RN-LEA-04).
+Solicitud del portal FeSeguros (RN-LEA-03, RN-LEA-04). El asesor solo se reasigna mientras el lead está abierto (nuevo o en_seguimiento); con el lead convertido o descartado responde 409 CONFLICTO «El lead ya está cerrado: no se puede reasignar.» (P-167, #355).
 
 Estados: `nuevo` (inicial), `en_seguimiento` (proceso), `convertido` (ok), `descartado` (bad)
 
@@ -276,7 +276,7 @@ stateDiagram-v2
 
 | De | A | Cuándo |
 | --- | --- | --- |
-| `pre_matriculado` | `activo` | se autoactiva con documento + apellido + correo + PIN (RN-ACT-08), o crea el PIN con el enlace de aprobación de su solicitud (decisión #36). Nombrado admin de su empresa (P-160, #330), también pasa a `activo` al aceptar con POST /auth/activar el enlace de invitación y definir su contraseña; una cuenta `activo` con PIN que recibe ese enlace sigue `activo` al aceptarlo, define su contraseña y su PIN deja de servir |
+| `pre_matriculado` | `activo` | se autoactiva con documento + apellido + correo + PIN (RN-ACT-08), o crea el PIN con el enlace de aprobación de su solicitud (decisión #36). Nombrado admin de su empresa (P-160, #330), también pasa a `activo` al aceptar con POST /auth/activar el enlace de invitación y definir su contraseña; una cuenta `activo` con PIN que recibe ese enlace sigue `activo` al aceptarlo, define su contraseña y su PIN deja de servir. Si se autoactiva con el QR antes de aceptar ese enlace, el enlace se anula y queda `activo` con PIN y con el rol admin_empresa (P-163, #344) |
 | `pre_matriculado` | `inactivo` | baja en planilla Emifast o manual (decisión #10) |
 | `invitado` | `activo` | activa su cuenta con la invitación o con el QR, lo que ocurra primero; si es con el QR, la invitación pendiente se anula (decisiones #37 y #115). Con la invitación, POST /auth/activar define la contraseña y anula los demás enlaces pendientes (P-152, #310) |
 | `invitado` | `inactivo` | baja manual o Emifast; la invitación pendiente se anula (decisiones #10 y #115) |
