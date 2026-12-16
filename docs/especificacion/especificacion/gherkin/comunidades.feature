@@ -202,3 +202,16 @@ Característica: Comunidades
     Y Un admin de Andina intenta nombrar moderador en la comunidad de la otra empresa
     Entonces Todas las peticiones responden 404 NO_ENCONTRADO
     Y GET /v1/comunidades y GET /v1/comunidades/ranking solo traen datos de Andina
+
+  @CP-COM-21 @alta @propuesto
+  Escenario: El supervisor modera la comunidad de la sede que supervisa aunque no sea miembro
+    Dado una supervisora de Andina que trabaja en Planta Lima (usuario.sede_id) y supervisa Unidad Minera Sur (usuario_rol.sede_id), y una publicación oculta por 3 reportes en la comunidad de Unidad Minera Sur
+    Cuando Abre Comunidades
+    Y En la comunidad de Unidad Minera Sur publica un anuncio y elige la mejor respuesta de una pregunta
+    Y Abre la lista de contenido reportado y descarta los reportes de la publicación oculta
+    Y En la comunidad de Planta Lima intenta publicar un anuncio
+    Entonces Ve la comunidad de Unidad Minera Sur aunque no es miembro, y la de Planta Lima como miembro
+    Y El anuncio se publica y la pregunta queda resuelta
+    Y Ve el reporte de Unidad Minera Sur y la publicación vuelve a mostrarse
+    Y En Planta Lima es un miembro más: el anuncio responde 403 SIN_PERMISO
+    Y No aparece como miembro de la comunidad de Unidad Minera Sur

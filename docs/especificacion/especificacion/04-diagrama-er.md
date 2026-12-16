@@ -25,6 +25,7 @@ erDiagram
     rol ||--o{ usuario_rol : "rol_id"
     sede ||--o{ usuario : "sede_id"
     sede ||--o{ usuario_rol : "sede_id"
+    usuario ||--o{ cambio_correo : "usuario_id"
     usuario ||--o{ codigo_verificacion : "usuario_id"
     usuario ||--o{ dispositivo_confiable : "usuario_id"
     usuario ||--o{ sesion_acceso : "usuario_id"

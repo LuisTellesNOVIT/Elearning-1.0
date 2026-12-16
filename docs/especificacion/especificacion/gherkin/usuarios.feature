@@ -161,10 +161,14 @@ Característica: Usuarios
     Cuando Pide cambiarlo a norma.ruiz@andina.test
     Y Escribe un código errado y luego el código correcto
     Y Otra persona de Andina con contraseña intenta usar norma.ruiz@andina.test
+    Y Norma pide cambiar el correo tres veces más en la misma hora
+    Y Norma usa «Olvidé mi PIN»
     Entonces El código llega solo al correo nuevo y vence a los 10 minutos
     Y Con el código errado no cambia nada y con el correcto queda norma.ruiz@andina.test y se limpia correo_invalido_en
     Y El correo anterior recibe el aviso del cambio
     Y La otra persona recibe 409 CONFLICTO
+    Y El cuarto pedido de la hora responde 429 LIMITE con Retry-After y no envía ningún código
+    Y El código de «Olvidé mi PIN» llega a norma.ruiz@andina.test, porque la confirmación marcó correo_verificado_en
 
   @CP-USR-20 @alta
   Escenario: Cambiar el PIN desde el perfil
@@ -186,3 +190,48 @@ Característica: Usuarios
     Entonces El supervisor ve Mis datos, Contraseña y Notificaciones, y su contraseña cambia
     Y El admin de FeSeguros queda con acepta_whatsapp = true, la fecha y quién lo registró
     Y El superadmin no ve Notificaciones en su perfil
+
+  @CP-USR-22 @crítica @propuesto
+  Escenario: Solo el superadmin gestiona el equipo de la consola
+    Dado un admin de FeSeguros, el admin de Empresa Andina, un supervisor de Planta Lima y un trabajador de Andina, cada uno con su sesión
+    Cuando Cada uno busca el menú «Equipo» en su portal o en la consola
+    Y Cada uno llama a GET y POST /consola/usuarios, POST /consola/usuarios/{id}/desactivar y POST /consola/usuarios/{id}/reenviar-invitacion
+    Y El superadmin abre «Equipo»
+    Entonces Ninguno de los cuatro ve «Equipo»
+    Y Todas sus llamadas responden 403 SIN_PERMISO y no cambia nada
+    Y El superadmin ve solo a los admin de aseguradora y a los superadmin, con su rol y su estado, sin trabajadores, supervisores ni admins de empresa
+
+  @CP-USR-23 @alta @propuesto
+  Escenario: Agregar un admin de aseguradora y un superadmin
+    Dado el superadmin en «Equipo» de la consola
+    Cuando Agrega a Carla Rojas, con carla.rojas@example.com, como admin de aseguradora
+    Y Agrega a Diego Salas, con diego.salas@example.com, como superadmin
+    Y Intenta agregar a otra persona sin correo
+    Y Carla y Diego aceptan su invitación
+    Entonces Las dos cuentas quedan invitadas, sin empresa, y reciben por correo un enlace de 7 días
+    Y Carla queda con la aseguradora FeSeguros, sin selector
+    Y Sin correo responde 422 VALIDACION en correo
+    Y Carla entra con el código 2FA por correo y Diego registra la app autenticadora
+    Y Cada alta queda en registro_auditoria con quién la hizo
+
+  @CP-USR-24 @alta @propuesto
+  Escenario: No se desactiva a sí mismo ni al último superadmin activo
+    Dado dos superadmin activos y un admin de FeSeguros activo
+    Cuando Un superadmin intenta desactivarse a sí mismo desde «Equipo»
+    Y Desactiva al admin de FeSeguros
+    Y Los dos superadmin se desactivan uno al otro al mismo tiempo
+    Entonces Desactivarse a sí mismo responde 403 «No puedes cambiar tu propio acceso.»
+    Y El admin de FeSeguros queda inactivo, no puede ingresar y su historial se conserva
+    Y Solo una desactivación pasa; la otra responde 409 CONFLICTO «Debe quedar al menos un superadmin activo.» y queda un superadmin activo
+
+  @CP-USR-25 @media @propuesto
+  Escenario: Reenviar la invitación del equipo solo a un invitado y una vez por hora
+    Dado Carla Rojas, admin de aseguradora invitada, un superadmin activo y un trabajador de Andina
+    Cuando Reenvía la invitación a Carla desde «Equipo»
+    Y La reenvía otra vez en la misma hora
+    Y Reenvía la invitación al superadmin activo
+    Y Llama a POST /consola/usuarios/{id}/reenviar-invitacion con el id del trabajador de Andina
+    Entonces Carla recibe un enlace nuevo de 7 días y el anterior queda anulado
+    Y El segundo reenvío responde 429 LIMITE «Ya reenviaste la invitación. Podrás hacerlo de nuevo en una hora.»
+    Y Al superadmin activo responde 409 CONFLICTO «Solo se reenvía la invitación a un usuario invitado.»
+    Y Con el trabajador responde 404 NO_ENCONTRADO
