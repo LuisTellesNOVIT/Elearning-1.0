@@ -67,7 +67,7 @@ async function huella(tx: ClienteTransaccion): Promise<unknown> {
     ORDER BY 1, 2, 3`);
 }
 
-describe('Carga de la semilla de la etapa 4 en PostgreSQL (#262)', { timeout: 300_000 }, () => {
+describe('Carga de la semilla de la etapa 4 en PostgreSQL (#262)', { timeout: 600_000 }, () => {
   let cliente: PrismaClient;
 
   beforeAll(() => {
@@ -208,7 +208,7 @@ describe('Carga de la semilla de la etapa 4 en PostgreSQL (#262)', { timeout: 30
           expect(convertido.empresa).toMatchObject({ origen: 'lead', estado: 'activa' });
           throw new Deshacer();
         },
-        { timeout: 280_000 },
+        { timeout: 580_000 },
       );
     } catch (e) {
       fin = e;

@@ -439,7 +439,7 @@ async function cargarAsesores(
     email: c.email,
     origen: 'manual',
     rol: 'admin_aseguradora',
-    sede_del_rol: null,
+    sedes_del_rol: [null],
   });
   const valeria = CUENTAS.find((x) => x.rol === 'admin_aseguradora');
   const buscar = async (dni: string) =>
