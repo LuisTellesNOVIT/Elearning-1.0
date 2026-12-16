@@ -37,7 +37,8 @@ test.describe('Pantallas de acceso (HU-T01 #59)', () => {
       'https://wa.me/51949153262',
     );
     const lema = page.getByText('Capacitación que te protege a ti y a tu familia');
-    if (info.project.name === 'movil-360') await expect(lema).toBeHidden();
+    // El panel de la marca se oculta bajo 768 px (acceso.css): 360 px y el iPhone de WebKit (T-66 #385).
+    if ((page.viewportSize()?.width ?? 1280) < 768) await expect(lema).toBeHidden();
     else await expect(lema).toBeVisible();
     expect(await sinDesborde(page)).toBe(true);
     if (capturas) await page.screenshot({ path: `${capturas}/login-${info.project.name}.png` });

@@ -25,6 +25,46 @@ const navegador = {
   channel: process.env.E2E_NAVEGADOR === 'chromium' ? undefined : 'chrome',
 };
 
+// T-66 (#385, §11): pruebas del trabajador en Google Chrome, Microsoft Edge, Firefox y WebKit (el
+// motor de Safari), además del Chromium de Playwright. Solo con E2E_NAVEGADORES_EXTRA=1, porque
+// necesitan esos navegadores instalados (`playwright install firefox webkit`, y Chrome y Edge del sistema); los
+// corre el flujo «Navegadores» de la CI.
+const PRUEBAS_TRABAJADOR = [
+  'humo',
+  'acceso',
+  'activacion',
+  'inicio',
+  'cursos-trabajador',
+  'detalle-curso',
+  'reproductor',
+  'rendir-evaluacion',
+  'certificados',
+].map((nombre) => `**/${nombre}.spec.ts`);
+const navegadoresExtra =
+  process.env.E2E_NAVEGADORES_EXTRA === '1'
+    ? [
+        // Google Chrome y Microsoft Edge estables (la CI de «Verificar» usa el Chromium de Playwright).
+        { nombre: 'chrome', dispositivo: { ...devices['Desktop Chrome'], channel: 'chrome' } },
+        { nombre: 'edge', dispositivo: { ...devices['Desktop Edge'], channel: 'msedge' } },
+        { nombre: 'firefox', dispositivo: devices['Desktop Firefox'] },
+        { nombre: 'webkit', dispositivo: devices['Desktop Safari'] },
+        // Firefox no emula móviles (isMobile); WebKit sí, como Safari de iPhone.
+        { nombre: 'webkit-iphone', dispositivo: devices['iPhone 13'] },
+      ].map(({ nombre, dispositivo }) => ({
+        name: nombre,
+        testDir: './pruebas',
+        testMatch: PRUEBAS_TRABAJADOR,
+        use: dispositivo,
+      }))
+    : [];
+
+// T-66 (#385, §11): mediciones de rendimiento (red 3G) y escala (lote de Emifast). Solo con
+// E2E_RENDIMIENTO=1 y contra una base propia: generan miles de filas (rendimiento/LEEME.md).
+const rendimiento =
+  process.env.E2E_RENDIMIENTO === '1'
+    ? [{ name: 'rendimiento', testDir: './rendimiento', use: navegador, fullyParallel: false }]
+    : [];
+
 // `bddgen` convierte los .feature en pruebas. Los escenarios con pasos sin escribir se
 // marcan como omitidos, y `casos/reporte.ts` los cuenta como pendientes.
 const casosCp = defineBddConfig({
@@ -43,7 +83,12 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
-  reporter: [['list'], ['./casos/reporte.ts']],
+  // Con los navegadores extra o las mediciones (T-66 #385) corre solo una parte: sin el resumen de
+  // casos CP, que en la CI exige todos.
+  reporter:
+    navegadoresExtra.length > 0 || rendimiento.length > 0
+      ? [['list']]
+      : [['list'], ['./casos/reporte.ts']],
   use: {
     baseURL: URL_WEB,
     locale: 'es-PE',
@@ -58,6 +103,8 @@ export default defineConfig({
       use: { ...navegador, viewport: { width: 360, height: 740 } },
     },
     { name: 'casos-cp', testDir: casosCp, use: navegador },
+    ...navegadoresExtra,
+    ...rendimiento,
   ],
   webServer: [
     {
