@@ -45,8 +45,12 @@ export {
   crearPrimerSuperadmin,
   crearPrimerSuperadminEnTransaccion,
   type DatosPrimerSuperadmin,
+  type EnlaceReemitido,
   ErrorPrimerSuperadmin,
+  insertarEnlaceReemitido,
   insertarSuperadminInvitado,
+  reemitirEnlaceSuperadmin,
+  reemitirEnlaceSuperadminEnTransaccion,
   type SuperadminInvitado,
   validarDatosPrimerSuperadmin,
 } from './superadmin/primer-superadmin.js';
