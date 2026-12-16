@@ -83,6 +83,7 @@ describe('Semilla de la etapa 0: organización (#54)', () => {
     for (const c of CUENTAS) {
       if (c.sede !== undefined) expect(sedes.has(c.sede)).toBe(true);
       if (c.puesto !== undefined) expect(puestos.has(c.puesto)).toBe(true);
+      for (const s of c.sedes_supervisadas ?? []) expect(sedes.has(s), s).toBe(true);
     }
   });
 });
@@ -144,7 +145,7 @@ describe('Semilla de la etapa 0: usuarios (#54)', () => {
     for (const dni of ['45781236', '70123456', '11111111']) expect(documentos).not.toContain(dni);
   });
 
-  it('CP-SEG-05, CP-SEG-10: hay admin de empresa (María Fuentes) y supervisor de Planta Lima', () => {
+  it('CP-SEG-05, CP-SEG-10, CP-ACT-38: admin de empresa (María Fuentes), supervisora de Planta Lima y supervisor de dos sedes', () => {
     expect(CUENTAS.find((c) => c.rol === 'admin_empresa')).toMatchObject({
       nombres: 'María',
       apellido_paterno: 'Fuentes',
@@ -156,7 +157,13 @@ describe('Semilla de la etapa 0: usuarios (#54)', () => {
       'admin_empresa',
       'superadmin',
       'supervisor',
+      'supervisor',
     ]);
+    // P-154 (#316): Jorge Salazar supervisa dos sedes y elige la de la charla.
+    expect(CUENTAS.find((c) => c.nro_documento === '40334455')).toMatchObject({
+      rol: 'supervisor',
+      sedes_supervisadas: ['Planta Lima', 'Unidad Minera Sur'],
+    });
   });
 });
 

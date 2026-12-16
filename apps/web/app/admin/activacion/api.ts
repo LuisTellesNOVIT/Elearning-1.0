@@ -3,7 +3,7 @@
  * solicitudes de acceso, modo charla, Kit de arranque y reporte de cumplimiento.
  */
 import { tokenVigente } from '../../../lib/sesion';
-import { enviarJson, ErrorApi, pedir } from '../usuarios/api';
+import { enviarJson, ErrorApi, pedir, type Sede } from '../usuarios/api';
 
 export { ErrorApi };
 
@@ -186,6 +186,12 @@ export const obtenerKit = (empresa: string | null) =>
 export const listarCharlas = () => pedir<Charla[]>('/charlas');
 
 export const crearCharla = (c: NuevaCharla) => pedir<Charla>('/charlas', enviarJson('POST', c));
+
+/**
+ * Sedes que el supervisor puede elegir para la charla (P-154 #316, RN-SEG-08): `GET /sedes` ya
+ * devuelve solo las de sus roles de supervisor.
+ */
+export const listarSedesDeCharla = () => pedir<Pick<Sede, 'id' | 'nombre'>[]>('/sedes');
 
 /** Tipos de documento de la planilla (05, `tipo_documento`; decisión #39). */
 export type TipoDocumento = 'dni' | 'ce' | 'pasaporte';
