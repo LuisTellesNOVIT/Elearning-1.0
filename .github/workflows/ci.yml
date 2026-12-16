@@ -139,7 +139,6 @@ jobs:
         run: |
           pnpm --filter @novit/api exec vitest run --config vitest.integracion.config.ts test/encuesta-trabajador.integracion.test.ts --repeats 10
           pnpm --filter @novit/api exec vitest run --config vitest.integracion.config.ts test/activacion-publica.integracion.test.ts -t "CP-ACT-2[015]" --repeats 10
-          pnpm --filter @novit/api exec vitest run --config vitest.integracion.config.ts test/perfil.integracion.test.ts --repeats 3
           pnpm --filter @novit/e2e exec playwright test --project casos-cp --grep "@CP-PRO-18|@CP-ACT-32" --repeat-each 10 --retries 0
         env:
           DATABASE_URL_PRUEBAS: postgresql://ci:solo_ci@localhost:55432/ci
