@@ -188,3 +188,22 @@ export function dejaSinSuperadmin(entrada: {
   }
   return exito(true);
 }
+
+/**
+ * RN-USR-05 (decisión #136; P-168 #368) · ¿Se le puede reenviar la invitación o «Copiar enlace»?
+ * Al invitado, y al admin_empresa `activo` sin contraseña (solo con PIN): se autoactivó con el QR
+ * antes de aceptar el enlace de «Nombrar admin» y sin contraseña no entra al portal admin. A
+ * cualquier otro, 409 CONFLICTO con MENSAJE_SOLO_INVITADOS.
+ */
+export function admiteReenvioInvitacion(usuario: {
+  estado: string;
+  roles: readonly string[];
+  tiene_contrasena: boolean;
+}): boolean {
+  if (usuario.estado === 'invitado') return true;
+  return (
+    usuario.estado === 'activo' &&
+    !usuario.tiene_contrasena &&
+    usuario.roles.includes('admin_empresa')
+  );
+}

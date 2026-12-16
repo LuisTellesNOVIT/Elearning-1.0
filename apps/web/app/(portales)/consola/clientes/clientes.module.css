@@ -208,6 +208,13 @@
   overflow-wrap: anywhere;
 }
 
+/* «Reenviar invitación» y «Copiar enlace» del admin (P-168 #368); bajan de línea en 360 px. */
+.accionesAdmin {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
 .enlaces {
   display: flex;
   flex-wrap: wrap;

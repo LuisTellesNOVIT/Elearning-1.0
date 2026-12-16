@@ -11,7 +11,13 @@ import {
   type OrigenEmpresa,
   type RubroEmpresa,
 } from '@novit/reglas';
-import { enviarJson, ErrorApi, type EstadoUsuario, pedir } from '../../../admin/usuarios/api';
+import {
+  enviarJson,
+  ErrorApi,
+  type EstadoUsuario,
+  type Invitacion,
+  pedir,
+} from '../../../admin/usuarios/api';
 
 export { ErrorApi };
 
@@ -66,6 +72,8 @@ export interface AdminEmpresa {
   email: string | null;
   celular: string | null;
   estado: EstadoUsuario;
+  /** «Reenviar invitación» y «Copiar enlace»: invitado, o activo sin contraseña (P-168 #368). */
+  puede_reenviar_invitacion: boolean;
 }
 
 export interface DetalleCliente {
@@ -134,6 +142,9 @@ export const apiClientes = {
     ),
   nombrarAdmin: (id: string, datos: DatosAdmin) =>
     pedir<AdminNombrado>(`/empresas/${id}/admin`, enviarJson('POST', datos)),
+  /** RN-USR-05 (P-168 #368): enlace nuevo de 7 días para el admin, por correo o para copiar. */
+  reenviarInvitacion: (usuario: string, canal: 'correo' | 'copiar') =>
+    pedir<Invitacion>(`/usuarios/${usuario}/reenviar-invitacion`, enviarJson('POST', { canal })),
 };
 
 export const RUBROS = Object.entries(ETIQUETAS_RUBRO).map(([valor, etiqueta]) => ({

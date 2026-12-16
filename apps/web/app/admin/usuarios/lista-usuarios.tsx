@@ -255,7 +255,8 @@ export function ListaUsuariosAdmin({ sedes, areas, puestos, puedeGestionar }: Pr
                 {puedeGestionar ? (
                   <td data-titulo="Acciones">
                     <div className="usuarios-fila-acciones">
-                      {u.estado === 'invitado' && u.email !== null ? (
+                      {/* RN-USR-05 (P-168 #368): también al admin activo que solo tiene PIN. */}
+                      {u.puede_reenviar_invitacion && u.email !== null ? (
                         <Boton
                           variante="texto"
                           onClick={() => {
@@ -265,7 +266,7 @@ export function ListaUsuariosAdmin({ sedes, areas, puestos, puedeGestionar }: Pr
                           Reenviar invitación
                         </Boton>
                       ) : null}
-                      {u.estado === 'invitado' ? (
+                      {u.puede_reenviar_invitacion ? (
                         <Boton
                           variante="texto"
                           onClick={() => {
