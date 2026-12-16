@@ -339,11 +339,10 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-LOG-07',
   'CP-LOG-08',
   // HU-T12 · Perfil y preferencias (#89; P-135 #256, P-142 #271, P-155 #319). Pasos en
-  // casos/pasos/perfil.ts. CP-USR-19 queda pendiente: su paso «La otra persona recibe 409
-  // CONFLICTO» choca con RN-USR-03 cuando Norma ingresa con PIN (P-165 #348, enlazada en
-  // #89); el resto del caso se prueba en apps/api/test/perfil.integracion.test.ts.
+  // casos/pasos/perfil.ts. CP-USR-19 usa el paso 3 corregido con P-165 (#348, opción a; T-51 #362).
   'CP-USR-16',
   'CP-USR-18',
+  'CP-USR-19',
   'CP-USR-20',
   'CP-USR-21',
   // HU-S01 · Consola de clientes (#90, P-136 #257, P-156 #320, P-160 #330). Pasos en
