@@ -44,6 +44,11 @@ const configuracion: NextConfig = {
       { source: '/formulario-leads', headers: CABECERAS_MARCO_LEADS },
     ]);
   },
+  // En local y en la CI los archivos se suben por este rewrite a la API (ARCHIVOS_DRIVER=local); el
+  // límite de 10 MB de Next cortaba el cuerpo de un ZIP SCORM o un video más grande y la subida no
+  // terminaba (CP-CUR-14, T-53 #372). Se admite hasta el máximo de RN-CUR-06 (video, 2048 MB). En
+  // Vercel no aplica: el archivo va directo a Vercel Blob.
+  experimental: { proxyClientMaxBodySize: '2049mb' },
   rewrites() {
     if (process.env.VERCEL) return Promise.resolve([]);
     return Promise.resolve([{ source: '/v1/:ruta*', destination: `${URL_API_LOCAL}/v1/:ruta*` }]);
