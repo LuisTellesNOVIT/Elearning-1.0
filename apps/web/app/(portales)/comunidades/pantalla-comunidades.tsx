@@ -125,7 +125,7 @@ function Comunidades() {
           Aún no perteneces a ninguna comunidad. Tu empresa te agrega a las de tu sede y tus cursos.
         </Alerta>
       ) : (
-        <nav aria-label="Tus comunidades">
+        <nav aria-label="Tus comunidades" className={estilos.navChips}>
           <ul className={estilos.chips}>
             {lista.map((c) => (
               <li key={c.id}>

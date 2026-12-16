@@ -1,5 +1,6 @@
 // Comando de la semilla (etapa 0, #54; etapa 1, #164; etapa 2, #192; etapa 3, #223;
-// etapa 4, #262): `pnpm --filter @novit/db semilla`.
+// etapa 4, #262): `pnpm --filter @novit/db semilla`. Al terminar, el script del paquete corre las
+// insignias retroactivas de la API (RN-LOG-07, #354: `pnpm --filter @novit/api semilla:logros`).
 // Usa DATABASE_URL y exige APP_ENTORNO=local o pruebas. Nunca se corre en producción.
 // Corre como el usuario de DATABASE_URL, dueño de las tablas, que no está sujeto a la RLS (#52).
 // También funciona dentro de `aplicarAlcance(tx, CONTEXTO_SISTEMA)` (semilla.integracion.test.ts).
@@ -8,11 +9,7 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { crearClientePrisma } from '../conexion.js';
 import { contenidoMuestraPermitido } from '../contenido-muestra.js';
-import { avisoSuperadminSemilla, cargarSemillaEtapa0, verificarEntornoSemilla } from './semilla.js';
-import { cargarSemillaEtapa1 } from './semilla-etapa-1.js';
-import { cargarSemillaEtapa2 } from './semilla-etapa-2.js';
-import { cargarSemillaEtapa3 } from './semilla-etapa-3.js';
-import { cargarSemillaEtapa4 } from './semilla-etapa-4.js';
+import { avisoSuperadminSemilla, cargarSemilla, verificarEntornoSemilla } from './index.js';
 
 // Igual que prisma.config.ts: el .env de la raíz si existe. Las variables ya definidas en el entorno
 // tienen prioridad sobre las del archivo.
@@ -28,13 +25,7 @@ async function principal(): Promise<void> {
   const cliente = crearClientePrisma();
   try {
     const { resumen, etapa1, etapa2, etapa3, etapa4 } = await cliente.$transaction(
-      async (tx) => ({
-        resumen: await cargarSemillaEtapa0(tx),
-        etapa1: await cargarSemillaEtapa1(tx),
-        etapa2: await cargarSemillaEtapa2(tx),
-        etapa3: await cargarSemillaEtapa3(tx),
-        etapa4: await cargarSemillaEtapa4(tx),
-      }),
+      async (tx) => cargarSemilla(tx),
       { timeout: 300_000 },
     );
     console.log(
