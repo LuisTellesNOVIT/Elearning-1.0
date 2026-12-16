@@ -7,8 +7,10 @@ import { diaDeLima, MENSAJES_ACTIVACION } from '@novit/reglas';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sha256, tokenAleatorio } from '../src/acceso/criptografia.js';
+import { depurarVerificacionesCorreo } from '../src/activacion/publico/verificacion-correo.js';
 import { configurarAplicacion } from '../src/aplicacion.js';
 import { AppModule } from '../src/app.module.js';
+import { BaseDatos } from '../src/base-datos/base-datos.js';
 import type { ColasMemoria } from '../src/infraestructura/colas/colas-memoria.js';
 import { SERVICIO_COLAS } from '../src/infraestructura/colas/servicio-colas.js';
 import type { CorreoLocal } from '../src/infraestructura/correo/correo-local.js';
@@ -764,6 +766,60 @@ describe('RN-ACT-09 · Solicitud de acceso', () => {
     expect(r.status).toBe(422);
     expect(await bd.solicitudAcceso.count({ where: { nro_documento: dni } })).toBe(0);
   });
+
+  // ── Limpieza a los 7 días (T-57 #376) ───────────────────────────────────────
+  // La depuración diaria de las 03:00 de Lima borra verificacion_correo con más de 7 días, en el
+  // contexto del sistema (la RLS no deja verla a nadie más). Se llama con «ahora» real: las filas
+  // que crean otras pruebas en paralelo son de hoy y no las toca.
+  const depurar = (ahora: Date) =>
+    app.get(BaseDatos).conSistema((tx) => depurarVerificacionesCorreo(tx, ahora));
+  const MINUTO = 60_000;
+  const HORA = 60 * MINUTO;
+  const DIA = 24 * HORA;
+
+  it('RN-ACT-09: la depuración diaria borra la verificación de 7 días y 1 minuto y deja la de 6 días y 23 horas', async () => {
+    const e = await escenario();
+    const ahora = new Date();
+    const fila = (edadMs: number) =>
+      bd.verificacionCorreo.create({
+        data: {
+          empresa_id: e.empresaId,
+          tipo_documento: 'dni',
+          nro_documento: dniAleatorio(),
+          correo: correoUnico(),
+          otp_hash: 'x',
+          otp_expira_en: new Date(ahora.getTime() - edadMs + 10 * MINUTO),
+          creado_en: new Date(ahora.getTime() - edadMs),
+        },
+      });
+    const vieja = await fila(7 * DIA + MINUTO);
+    const reciente = await fila(6 * DIA + 23 * HORA);
+    expect(await depurar(ahora)).toBeGreaterThanOrEqual(1);
+    expect(await bd.verificacionCorreo.findUnique({ where: { id: vieja.id } })).toBeNull();
+    expect(await bd.verificacionCorreo.findUnique({ where: { id: reciente.id } })).not.toBeNull();
+  });
+
+  it('RN-ACT-09: borrar la verificación vieja no afecta la solicitud de acceso ya creada', async () => {
+    const e = await escenario();
+    const dni = dniAleatorio();
+    const email = correoUnico();
+    const cel = new Celular();
+    const v = await verificar(cel, e, dni, email);
+    const ok = await cel.post(`${base}/${e.codigo}/solicitudes`, datos(dni, e.sedeId, v));
+    expect(ok.status).toBe(201);
+    const antes = await bd.solicitudAcceso.findUniqueOrThrow({ where: { id: c(ok).id as string } });
+    // La verificación queda con 8 días de antigüedad.
+    const ahora = new Date();
+    await bd.verificacionCorreo.update({
+      where: { id: v.id },
+      data: { creado_en: new Date(ahora.getTime() - 8 * DIA) },
+    });
+    await depurar(ahora);
+    expect(await bd.verificacionCorreo.findUnique({ where: { id: v.id } })).toBeNull();
+    const despues = await bd.solicitudAcceso.findUniqueOrThrow({ where: { id: antes.id } });
+    expect(despues).toEqual(antes);
+    expect(despues).toMatchObject({ estado: 'pendiente', correo: email, nro_documento: dni });
+  }, 60_000);
 });
 
 describe('RN-ACT-10 · Aprobado por solicitud (decisión #111)', () => {
