@@ -258,6 +258,8 @@ export async function api(
     galleta?: Galleta;
     /** Cabeceras extra, p. ej. Idempotency-Key. */
     cabeceras?: Record<string, string>;
+    /** Otra API (sin /v1), p. ej. la API controlada de un escenario (T-55 #374). */
+    base?: string;
   } = {},
 ): Promise<RespuestaApi> {
   const encabezados: Record<string, string> = { ...opciones.cabeceras };
@@ -265,7 +267,7 @@ export async function api(
   if (opciones.token !== undefined) encabezados.authorization = `Bearer ${opciones.token}`;
   const galleta = Object.entries(opciones.galleta ?? {}).filter(([, v]) => v !== '');
   if (galleta.length > 0) encabezados.cookie = galleta.map(([k, v]) => `${k}=${v}`).join('; ');
-  const r = await fetch(`${URL_API}/v1${ruta}`, {
+  const r = await fetch(`${opciones.base ?? URL_API}/v1${ruta}`, {
     method: metodo,
     headers: encabezados,
     body: opciones.cuerpo === undefined ? undefined : JSON.stringify(opciones.cuerpo),
