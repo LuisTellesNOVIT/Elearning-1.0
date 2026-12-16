@@ -3,7 +3,7 @@ import { randomInt } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import type { PrismaClient } from '@novit/db';
-import { ACLARACION_SELLO, MENSAJES_PANEL, SIN_LISTA_FIRMADA } from '@novit/reglas';
+import { ACLARACION_SELLO, diaDeLima, MENSAJES_PANEL, SIN_LISTA_FIRMADA } from '@novit/reglas';
 import ExcelJS from 'exceljs';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -76,7 +76,8 @@ const como = (quien: string) => ({
 });
 const letras = (n: number) =>
   Array.from({ length: n }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[randomInt(0, 24)]).join('');
-const hoy = () => new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00Z');
+// Día de Lima, como la API (bug #329): en UTC ya es mañana entre las 19:00 y las 24:00 de Lima.
+const hoy = () => diaDeLima(new Date());
 const dias = (n: number) => new Date(hoy().getTime() + n * 86_400_000);
 
 interface Escenario {
@@ -279,6 +280,51 @@ describe('HU-A14 · panel de activación de la empresa (#78)', () => {
     expect(despues).toMatchObject({ activados: 4, total: 5, porcentaje: 80 });
     expect((despues.sello as { estado: string }).estado).toBe('otorgado');
   });
+
+  it.each([
+    ['19:30', '2026-12-16T00:30:00Z'],
+    ['23:59', '2026-12-16T04:59:00Z'],
+  ])(
+    'CP-ACT-13 · CP-ACT-14 · CP-ACT-34 (bug #329): la charla de las %s de Lima cuenta, otorga el sello y sale en el reporte',
+    async (_hora, instante) => {
+      vi.useFakeTimers({ now: new Date(instante), toFake: ['Date'] });
+      try {
+        const e = await escenario();
+        for (let i = 0; i < 3; i += 1) await trabajador(e, { estado: 'activo' });
+        const juan = await trabajador(e);
+        await trabajador(e);
+        const maria = como(e.admin);
+        const id = c(
+          await maria.post('/charlas', {
+            curso_id: e.cursoBaseId,
+            fecha: new Date().toISOString(),
+            duracion_min: 30,
+            tipo: 'capacitacion',
+            tema: 'Trabajo nocturno seguro',
+            capacitador: 'Rosa Díaz',
+            asistentes: [{ tipo_documento: 'dni', nro_documento: juan.dni }],
+          }),
+        ).id as string;
+        const cierre = c(await maria.post(`/charlas/${id}/cerrar`));
+        expect(cierre).toMatchObject({ porcentaje: 80, sello: 'otorgado' });
+        const fila = (
+          c(await maria.get('/activacion/trabajadores')).datos as {
+            usuario_id: string;
+            estado: string;
+          }[]
+        ).find((t) => t.usuario_id === juan.id);
+        expect(fila?.estado).toBe('charla');
+        const datos = await app
+          .get(BaseDatosToken)
+          .conSistema((tx) =>
+            datosCumplimiento(tx, { empresaId: e.empresaId, sedes: null }, e.admin, new Date()),
+          );
+        expect(datos.registros.map((r) => r.tema)).toContain('Trabajo nocturno seguro');
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
 
   it('CP-ACT-29 · RN-SEG-08: el supervisor ve solo su sede y no desbloquea', async () => {
     const e = await escenario();
