@@ -22,7 +22,8 @@
     "tarea:emifast": "node dist/tarea-emifast.js",
     "tarea:activacion": "node dist/tarea-activacion.js",
     "tarea:sin-arranque": "node dist/tarea-sin-arranque.js",
-    "tarea:logros": "node dist/tarea-logros.js"
+    "tarea:logros": "node dist/tarea-logros.js",
+    "semilla:logros": "tsc -p tsconfig.build.json && node dist/semilla-logros.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1189.0",

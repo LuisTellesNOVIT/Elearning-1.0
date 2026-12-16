@@ -117,6 +117,11 @@ satisfacción con 34 envíos y 25 respuestas (NPS 72, 4.5/5), las plantillas de 
 etapas 1 y 2 no cambian. La semilla guarda la clave del QR (`activacion/ANDINA/qr.png`), pero no
 genera el archivo; lo genera HU-A14.
 
+Al terminar, el comando corre el proceso retroactivo de logros de la API (RN-LOG-07, #354:
+`pnpm --filter @novit/api semilla:logros`): puntos e insignias de lo ya hecho, sin avisos, con la
+misma marca en `registro_auditoria` que deja el job de las 00:30, que así no lo repite. Norma
+(45392423) entra a Logros con sus insignias en vez de «0 de 9».
+
 - Se puede correr las veces que quieras: busca cada fila por su clave natural y no duplica nada.
 - Solo corre con `APP_ENTORNO=local` o `pruebas`, y nunca en el despliegue de producción de Vercel.
 - Las contraseñas se guardan solo como hash argon2id. La clave de prueba está en `.env.example`.
