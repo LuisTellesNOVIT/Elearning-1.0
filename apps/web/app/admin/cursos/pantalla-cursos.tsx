@@ -16,6 +16,7 @@ import {
   pedir,
 } from './api';
 import estilos from './cursos.module.css';
+import { useRutasEditor } from './rutas-editor';
 
 const OPCIONES_ESTADO = (Object.keys(ESTADOS) as EstadoCurso[]).map((e) => ({
   valor: e,
@@ -170,9 +171,13 @@ function ListaCursos() {
   );
 }
 
-/** Alta del curso en borrador con su código (RN-CUR-01, RN-CUR-08). */
-function FormularioCurso({ alCancelar }: { alCancelar: () => void }) {
+/**
+ * Alta del curso en borrador con su código (RN-CUR-01, RN-CUR-08). En la consola el superadmin lo
+ * crea sin empresa: queda en el catálogo general (HU-S02, #91).
+ */
+export function FormularioCurso({ alCancelar }: { alCancelar: () => void }) {
   const router = useRouter();
+  const rutas = useRutasEditor();
   const [categorias, setCategorias] = useState<Categoria[]>([]);
   const [datos, setDatos] = useState({
     codigo: '',
@@ -203,7 +208,7 @@ function FormularioCurso({ alCancelar }: { alCancelar: () => void }) {
         '/cursos',
         enviarJson('POST', { ...datos, codigo: datos.codigo.trim().toUpperCase() }),
       );
-      router.push(`/admin/cursos/${curso.id}`);
+      router.push(rutas.curso(curso.id));
     } catch (e) {
       setError(e instanceof ErrorApi ? e : new ErrorApi(0, 'ERROR', 'No se pudo crear el curso.'));
       setEnviando(false);

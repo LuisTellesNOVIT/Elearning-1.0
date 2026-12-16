@@ -113,6 +113,42 @@ export function puedeEliminarCurso(matriculasActivas: number): Resultado<true> {
   return exito(true);
 }
 
+// ── RN-CUR-04 · Curso base de la aseguradora (P-139, #260) ──────────────────
+
+/**
+ * Nombre de la aseguradora en los mensajes: su razón social sin el tipo de sociedad
+ * («FeSeguros S.A.» → «FeSeguros»).
+ */
+export function nombreAseguradora(razonSocial: string): string {
+  const limpio = razonSocial
+    .trim()
+    .replace(
+      /[\s,]+(S\.?\s?A\.?\s?A\.?|S\.?\s?A\.?\s?C\.?|S\.?\s?A\.?|S\.?\s?R\.?\s?L\.?|E\.?\s?I\.?\s?R\.?\s?L\.?)$/i,
+      '',
+    )
+    .trim();
+  return limpio === '' ? razonSocial.trim() : limpio;
+}
+
+/** RN-CUR-04 (409 CONFLICTO, P-139 #260). */
+export const mensajeCursoBase = (aseguradora: string): string =>
+  `Es el curso base de ${aseguradora}. Elige otro curso base antes de archivarlo.`;
+
+/**
+ * RN-CUR-04 · El curso base de una aseguradora (`aseguradora.curso_base_id`) no se archiva ni se
+ * elimina (P-139, #260). Recibe la razón social de la aseguradora que lo tiene como base, o null.
+ */
+export function puedeRetirarCurso(baseDe: string | null): Resultado<true> {
+  if (baseDe !== null) {
+    return fallo({
+      regla: 'RN-CUR-04',
+      codigo: 'CONFLICTO',
+      mensaje: mensajeCursoBase(nombreAseguradora(baseDe)),
+    });
+  }
+  return exito(true);
+}
+
 // ── RN-CUR-02 y RN-BAN-07 · Publicar ────────────────────────────────────────
 
 export interface DatosPublicacion {

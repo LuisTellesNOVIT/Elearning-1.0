@@ -598,7 +598,7 @@ const quienes = (mundo: Mundo): Quienes => {
   return mundo.quienes as Quienes;
 };
 
-Dado('Empresa Andina y otra empresa de FeSeguros', async ({ mundo }) => {
+Dado('Empresa Andina y otra empresa de FeSeguros', { tags: '@CP-ORG-14' }, async ({ mundo }) => {
   const andina = await crearAndina();
   const { aseguradora_id } = await bd().empresa.findUniqueOrThrow({
     where: { id: andina.empresa },

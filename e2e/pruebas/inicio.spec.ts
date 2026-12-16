@@ -4,9 +4,9 @@ import { bd, iniciarSesionEnNavegador } from '../casos/datos-acceso.js';
 import { crearCategoria, crearCurso, crearMatricula } from '../casos/datos-cursos.js';
 import { convertirLeccion, crearVideo } from '../casos/datos-reproductor.js';
 
-// HU-T02 (#62): Inicio del trabajador en escritorio y en 360 px. Cubre los casos propuestos
-// CP-PRO-14 y CP-PRO-15 (#163, P-85), pendientes de aprobación de NOVIT, con las propuestas de #154
-// (obligatorio) y #155 (Inicio en la etapa 1): al aprobarse pasan a cursos-y-progreso.feature.
+// HU-T02 (#62): Inicio del trabajador en escritorio y en 360 px. Cubre los casos CP-PRO-14 y
+// CP-PRO-15 (#163, P-85), ya aprobados en cursos-y-progreso.feature, con las decisiones de #154
+// (obligatorio) y #155 (Inicio en la etapa 1).
 
 const trabajador = (empresa: string, nombres: string, paterno: string) =>
   crearUsuario(empresa, {
@@ -46,9 +46,7 @@ const avance = (matricula: string, leccion: string, minutos: number, posicion_se
 test.describe('Inicio del trabajador (HU-T02 #62)', () => {
   test.skip(!process.env.DATABASE_URL, 'Necesita DATABASE_URL con la base de pruebas.');
 
-  test('CP-PRO-14 (propuesto): Inicio con pendientes obligatorios y «Reanudar»', async ({
-    page,
-  }) => {
+  test('CP-PRO-14: Inicio con pendientes obligatorios y «Reanudar»', async ({ page }) => {
     const andina = await crearAndina();
     const empresa = andina.empresa;
     const categoria = await crearCategoria('Seguridad');
@@ -137,7 +135,7 @@ test.describe('Inicio del trabajador (HU-T02 #62)', () => {
     expect(await sinDesborde(page)).toBe(true);
   });
 
-  test('CP-PRO-15 (propuesto): Inicio sin pendientes ni cursos en progreso', async ({ page }) => {
+  test('CP-PRO-15: Inicio sin pendientes ni cursos en progreso', async ({ page }) => {
     const andina = await crearAndina();
     const carlos = await trabajador(andina.empresa, 'Carlos', 'Huamán');
 

@@ -12,6 +12,7 @@ import { Alerta, Boton } from '@novit/ui';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { PortalConSesion } from '../../../components/portal-con-sesion';
+import { AVISO_CATALOGO_GLOBAL, useRutasEditor } from '../cursos/rutas-editor';
 import { type Banco, DIFICULTADES, ErrorApi, pedir, type Pregunta, TIPOS } from './api';
 import estilos from './banco.module.css';
 import { FormularioPregunta } from './formulario-pregunta';
@@ -32,19 +33,32 @@ const usadoEn = (b: Banco) =>
     ? 'sin evaluación'
     : `usado en ${b.evaluaciones === 1 ? '1 evaluación' : `${b.evaluaciones} evaluaciones`}`;
 
-function ContenidoBanco() {
+/**
+ * Contenido del banco. En Consola › Catálogo global (HU-S02, #91) muestra solo los bancos de los
+ * cursos generales, abre el del curso elegido y advierte que el cambio aplica a todas las empresas
+ * (RN-CUR-05, P-139 #260).
+ */
+export function ContenidoBanco({ cursoInicial = null }: { cursoInicial?: string | null }) {
+  const rutas = useRutasEditor();
   const [bancos, setBancos] = useState<Banco[] | null>(null);
   const [elegido, setElegido] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [panel, setPanel] = useState<Panel | null>(null);
 
-  const aplicar = useCallback((lista: Banco[]) => {
-    setBancos(lista);
-    setElegido((actual) =>
-      actual !== null && lista.some((b) => b.id === actual) ? actual : (lista[0]?.id ?? null),
-    );
-  }, []);
+  const { catalogoGlobal } = rutas;
+  const aplicar = useCallback(
+    (todos: Banco[]) => {
+      const lista = catalogoGlobal ? todos.filter((b) => b.empresa_id === null) : todos;
+      setBancos(lista);
+      setElegido((actual) => {
+        if (actual !== null && lista.some((b) => b.id === actual)) return actual;
+        const delCurso = lista.find((b) => b.curso.id === cursoInicial);
+        return delCurso?.id ?? lista[0]?.id ?? null;
+      });
+    },
+    [catalogoGlobal, cursoInicial],
+  );
 
   const fallo = (e: unknown) => {
     setError(e instanceof ErrorApi ? e.message : 'No pudimos cargar los bancos.');
@@ -114,7 +128,9 @@ function ContenidoBanco() {
       {bancos === null && error === null ? <p className={estilos.vacio}>Cargando bancos…</p> : null}
       {bancos !== null && bancos.length === 0 ? (
         <p className={estilos.vacio}>
-          Aún no hay bancos. Cada curso de tu empresa tiene su banco: se crea al crear el curso.
+          {catalogoGlobal
+            ? 'Aún no hay bancos del catálogo general. Cada curso tiene su banco: se crea al crear el curso.'
+            : 'Aún no hay bancos. Cada curso de tu empresa tiene su banco: se crea al crear el curso.'}
         </p>
       ) : null}
 
@@ -157,7 +173,11 @@ function ContenidoBanco() {
               setPanel={setPanel}
               alCambiar={(mensaje) => {
                 setPanel(null);
-                setAviso(mensaje);
+                setAviso(
+                  mensaje !== null && catalogoGlobal
+                    ? `${mensaje} ${AVISO_CATALOGO_GLOBAL}`
+                    : mensaje,
+                );
                 void cargarBancos();
               }}
             />
@@ -189,6 +209,7 @@ function DetalleBanco({
   const [abierta, setAbierta] = useState<string | null>(null);
   const [porEliminar, setPorEliminar] = useState<string | null>(null);
   const [recarga, setRecarga] = useState(0);
+  const rutas = useRutasEditor();
 
   useEffect(() => {
     let vigente = true;
@@ -267,10 +288,7 @@ function DetalleBanco({
           {banco.evaluaciones > 0
             ? `Usado en: Evaluación final · ${banco.curso.titulo}`
             : 'Aún no hay una evaluación final que use este banco.'}{' '}
-          <Link
-            className={estilos.enlaceEvaluacion}
-            href={`/admin/cursos/${banco.curso.id}/evaluacion`}
-          >
+          <Link className={estilos.enlaceEvaluacion} href={rutas.evaluacion(banco.curso.id)}>
             Configurar evaluación →
           </Link>
         </p>
@@ -283,6 +301,11 @@ function DetalleBanco({
         </Alerta>
       ) : null}
 
+      {rutas.catalogoGlobal && (panel !== null || porEliminar !== null) ? (
+        <Alerta tono="advertencia" titulo="Curso del catálogo general">
+          {AVISO_CATALOGO_GLOBAL}
+        </Alerta>
+      ) : null}
       {panel?.tipo === 'importar' ? (
         <ImportarBanco
           bancoId={banco.id}
