@@ -48,13 +48,15 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-BAN-09',
   'CP-BAN-11',
   'CP-BAN-12',
-  // HU-T03 · Mis cursos y catálogo (#63). CP-PRO-16, CP-CUR-11 y CP-CUR-12 están propuestos (#163):
-  // se prueban en pruebas/cursos-trabajador.spec.ts hasta que NOVIT los apruebe y lleguen al .feature.
+  // HU-T03 · Mis cursos y catálogo (#63). CP-PRO-16, CP-CUR-11 y CP-CUR-12 ya están aprobados en
+  // cursos-y-progreso.feature (#163); hasta escribir sus pasos Gherkin se prueban en
+  // pruebas/cursos-trabajador.spec.ts y no van en esta lista.
   'CP-PRO-07',
   'CP-PRO-11',
   'CP-SEG-22',
-  // HU-T04 · Detalle del curso y reseña (#64). CP-CUR-13 y CP-PRO-17 están propuestos (#163):
-  // se prueban en pruebas/detalle-curso.spec.ts hasta que NOVIT los apruebe y lleguen al .feature.
+  // HU-T04 · Detalle del curso y reseña (#64). CP-CUR-13 y CP-PRO-17 ya están aprobados en
+  // cursos-y-progreso.feature (#163); hasta escribir sus pasos Gherkin se prueban en
+  // pruebas/detalle-curso.spec.ts y no van en esta lista.
   'CP-PRO-05',
   'CP-PRO-06',
   // HU-A03 · Cursos, editor y SCORM (#67). Pendiente: CP-CUR-07 (HLS, #161). CP-CUR-10 se activa
@@ -306,6 +308,10 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-ACT-35',
   'CP-ACT-36',
   'CP-ACT-37',
+  // HU-S02 · Catálogo global de cursos (#91; P-139 #260).
+  'CP-CUR-15',
+  'CP-CUR-16',
+  'CP-CUR-17',
   // HU-S06 · Equipo de la consola (#325, P-157 #321). Pasos en casos/pasos/equipo-consola.ts. Siguen
   // con @propuesto hasta que NOVIT confirme sus textos en la puerta de la etapa 4 (#97). CP-USR-24
   // queda pendiente aquí: su carrera entre los dos últimos superadmin no se puede reproducir en la

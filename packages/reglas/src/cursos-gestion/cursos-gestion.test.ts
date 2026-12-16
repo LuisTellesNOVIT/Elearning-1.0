@@ -13,7 +13,9 @@ import {
   normalizarRuta,
   normalizarTituloCurso,
   puedeCambiarCodigo,
+  nombreAseguradora,
   puedeEliminarCurso,
+  puedeRetirarCurso,
   recorte16x9,
   sanearHtml,
   TIPOS_LECCION_EDITOR,
@@ -93,6 +95,25 @@ describe('Ciclo de vida del curso (P-79, #157)', () => {
       },
     });
     expect(puedeEliminarCurso(0).ok).toBe(true);
+  });
+
+  it('RN-CUR-04 · CP-CUR-16: el curso base de la aseguradora no se archiva ni se elimina (409)', () => {
+    expect(puedeRetirarCurso('FeSeguros S.A.')).toMatchObject({
+      ok: false,
+      error: {
+        regla: 'RN-CUR-04',
+        codigo: 'CONFLICTO',
+        mensaje: 'Es el curso base de FeSeguros. Elige otro curso base antes de archivarlo.',
+      },
+    });
+    expect(puedeRetirarCurso(null).ok).toBe(true);
+  });
+
+  it('RN-CUR-04: el nombre de la aseguradora va sin el tipo de sociedad', () => {
+    expect(nombreAseguradora('FeSeguros S.A.')).toBe('FeSeguros');
+    expect(nombreAseguradora('Seguros del Sur S.A.C.')).toBe('Seguros del Sur');
+    expect(nombreAseguradora('Rímac SAA')).toBe('Rímac');
+    expect(nombreAseguradora('Protección Total')).toBe('Protección Total');
   });
 });
 

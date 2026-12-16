@@ -11,6 +11,7 @@ import { Alerta, Boton, CampoTexto, Casilla, Etiqueta } from '@novit/ui';
 import Link from 'next/link';
 import { type SubmitEvent, useEffect, useState } from 'react';
 import { PortalConSesion } from '../../../../../components/portal-con-sesion';
+import { AVISO_CATALOGO_GLOBAL, useRutasEditor } from '../../rutas-editor';
 import { type CuerpoEvaluacion, ErrorApi, type Evaluacion, pedir } from './api';
 import estilos from './evaluacion.module.css';
 
@@ -54,7 +55,12 @@ function numero(texto: string): number | null {
 
 const nota = (n: number) => n.toFixed(1);
 
-function ContenidoEvaluacion({ cursoId }: { cursoId: string }) {
+/**
+ * Contenido del editor de evaluación; lo reutiliza Consola › Catálogo global (HU-S02, #91), que
+ * advierte al guardar que el cambio aplica a todas las empresas (RN-CUR-05, P-139 #260).
+ */
+export function ContenidoEvaluacion({ cursoId }: { cursoId: string }) {
+  const rutas = useRutasEditor();
   const [evaluacion, setEvaluacion] = useState<Evaluacion | null>(null);
   const [formulario, setFormulario] = useState<Formulario | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -86,7 +92,7 @@ function ContenidoEvaluacion({ cursoId }: { cursoId: string }) {
         <Alerta tono="error" role="alert">
           {error}
         </Alerta>
-        <Link href="/admin/banco-de-preguntas">← Banco de preguntas</Link>
+        <Link href={rutas.banco(cursoId)}>← Banco de preguntas</Link>
       </div>
     );
   }
@@ -129,7 +135,11 @@ function ContenidoEvaluacion({ cursoId }: { cursoId: string }) {
       });
       setEvaluacion(guardada);
       setFormulario(aFormulario(guardada));
-      setExito('Evaluación guardada. Los cambios valen para los próximos intentos y matrículas.');
+      setExito(
+        rutas.catalogoGlobal
+          ? `Evaluación guardada. ${AVISO_CATALOGO_GLOBAL}`
+          : 'Evaluación guardada. Los cambios valen para los próximos intentos y matrículas.',
+      );
     } catch (e) {
       if (e instanceof ErrorApi && e.campos.length > 0) {
         setErrores(Object.fromEntries(e.campos.map((c) => [c.campo, c.mensaje])));
@@ -149,7 +159,7 @@ function ContenidoEvaluacion({ cursoId }: { cursoId: string }) {
   return (
     <div className={estilos.pantalla}>
       <div className={estilos.cabecera}>
-        <Link href={`/admin/cursos/${curso.id}`} className={estilos.volver}>
+        <Link href={rutas.curso(curso.id)} className={estilos.volver}>
           ← Editor del curso
         </Link>
         <p className={estilos.curso}>
@@ -176,7 +186,7 @@ function ContenidoEvaluacion({ cursoId }: { cursoId: string }) {
             <p className={estilos.nota}>
               La evaluación final solo usa el banco de su curso. Cada intento sortea preguntas al
               azar, así cada trabajador recibe un examen distinto.{' '}
-              <Link href="/admin/banco-de-preguntas">Ver banco de preguntas</Link>
+              <Link href={rutas.banco(curso.id)}>Ver banco de preguntas</Link>
             </p>
           </>
         )}
@@ -287,6 +297,11 @@ function ContenidoEvaluacion({ cursoId }: { cursoId: string }) {
             }}
           />
 
+          {rutas.catalogoGlobal ? (
+            <Alerta tono="advertencia" titulo="Curso del catálogo general">
+              {AVISO_CATALOGO_GLOBAL}
+            </Alerta>
+          ) : null}
           <div className={estilos.acciones}>
             <Boton type="submit" cargando={guardando}>
               Guardar evaluación

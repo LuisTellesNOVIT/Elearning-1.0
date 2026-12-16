@@ -15,6 +15,7 @@ import {
   pedir,
 } from '../api';
 import estilos from '../cursos.module.css';
+import { useRutasEditor } from '../rutas-editor';
 import { EditorModulos } from './editor-modulos';
 import { SelectorArchivo } from './selector-archivo';
 
@@ -29,8 +30,10 @@ export function PantallaEditorCurso({ id }: { id: string }) {
   );
 }
 
-function EditorCurso({ id }: { id: string }) {
+/** Contenido del editor; lo reutiliza Consola › Catálogo global (HU-S02, #91). */
+export function EditorCurso({ id }: { id: string }) {
   const router = useRouter();
+  const rutas = useRutasEditor();
   const [curso, setCurso] = useState<Curso | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<Aviso>(null);
@@ -72,7 +75,7 @@ function EditorCurso({ id }: { id: string }) {
         )
           return;
         await pedir(`/cursos/${curso.id}`, { method: 'DELETE' });
-        router.push('/admin/cursos');
+        router.push(rutas.lista);
         return;
       }
       if (
@@ -99,8 +102,8 @@ function EditorCurso({ id }: { id: string }) {
   return (
     <div className={estilos.pantalla}>
       <div className={estilos.cabecera}>
-        <Link href="/admin/cursos" className={estilos.enlace}>
-          ← Cursos
+        <Link href={rutas.lista} className={estilos.enlace}>
+          ← {rutas.etiquetaLista}
         </Link>
         <Etiqueta tono={estado.tono}>{estado.etiqueta.toUpperCase()}</Etiqueta>
         {publicadoAlgunaVez ? (
@@ -197,14 +200,23 @@ function EditorCurso({ id }: { id: string }) {
               {curso.preguntas_en_banco} preguntas
               {curso.cantidad_sorteo !== null ? ` · sortea ${String(curso.cantidad_sorteo)}` : ''}
             </dd>
+            {rutas.catalogoGlobal ? (
+              <dd>
+                <Link href={rutas.banco(curso.id)}>Editar banco de preguntas →</Link>
+              </dd>
+            ) : null}
             <dt>Evaluación</dt>
             <dd>
-              <Link href={`/admin/cursos/${curso.id}/evaluacion`}>Configurar evaluación →</Link>
+              <Link href={rutas.evaluacion(curso.id)}>Configurar evaluación →</Link>
             </dd>
-            <dt>Matriculados</dt>
-            <dd>
-              <Link href={`/admin/cursos/${curso.id}/matriculados`}>Ver matriculados →</Link>
-            </dd>
+            {rutas.matriculados !== null ? (
+              <>
+                <dt>Matriculados</dt>
+                <dd>
+                  <Link href={rutas.matriculados(curso.id)}>Ver matriculados →</Link>
+                </dd>
+              </>
+            ) : null}
           </dl>
         </Tarjeta>
       </div>
