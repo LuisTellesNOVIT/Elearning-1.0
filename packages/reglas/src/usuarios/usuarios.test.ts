@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  admiteReenvioInvitacion,
   claveNombre,
   correoObligatorio,
   dejaSinAdmin,
@@ -363,6 +364,43 @@ describe('Roles y estados del usuario', () => {
     });
     for (const de of ['pre_matriculado', 'invitado', 'activo', 'bloqueado'] as const) {
       expect(transicionUsuario(de, 'inactivo').ok).toBe(true);
+    }
+  });
+});
+
+describe('RN-USR-05 (P-168 #368) · a quién se le reenvía la invitación', () => {
+  const base = { roles: ['trabajador'], tiene_contrasena: false };
+
+  it('RN-USR-05: al invitado, como siempre', () => {
+    expect(admiteReenvioInvitacion({ ...base, estado: 'invitado' })).toBe(true);
+  });
+
+  it('RN-USR-05 P-168: al admin_empresa activo sin contraseña (solo PIN)', () => {
+    expect(
+      admiteReenvioInvitacion({
+        estado: 'activo',
+        roles: ['trabajador', 'admin_empresa'],
+        tiene_contrasena: false,
+      }),
+    ).toBe(true);
+  });
+
+  it('RN-USR-05 P-168: no al trabajador activo con PIN ni al admin activo con contraseña', () => {
+    expect(admiteReenvioInvitacion({ ...base, estado: 'activo' })).toBe(false);
+    expect(
+      admiteReenvioInvitacion({
+        estado: 'activo',
+        roles: ['admin_empresa'],
+        tiene_contrasena: true,
+      }),
+    ).toBe(false);
+  });
+
+  it('RN-USR-05 P-168: no al pre_matriculado, bloqueado ni inactivo, aunque sea admin sin contraseña', () => {
+    for (const estado of ['pre_matriculado', 'bloqueado', 'inactivo']) {
+      expect(
+        admiteReenvioInvitacion({ estado, roles: ['admin_empresa'], tiene_contrasena: false }),
+      ).toBe(false);
     }
   });
 });

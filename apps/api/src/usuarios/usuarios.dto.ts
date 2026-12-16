@@ -299,6 +299,11 @@ export class UsuarioRespuesta {
   @ApiProperty({ type: [RolRespuesta] }) roles: RolRespuesta[];
   @ApiProperty({ nullable: true, type: String, format: 'date-time' }) ultimo_acceso: string | null;
   @ApiProperty({ format: 'date-time' }) creado_en: string;
+  @ApiProperty({
+    description:
+      '«Reenviar invitación» y «Copiar enlace» aplican: invitado, o admin_empresa activo sin contraseña (RN-USR-05, P-168 #368).',
+  })
+  puede_reenviar_invitacion: boolean;
 }
 
 export class ListaUsuariosRespuesta {

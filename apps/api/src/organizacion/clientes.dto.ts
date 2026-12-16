@@ -221,6 +221,11 @@ export class AdminEmpresaRespuesta {
   @ApiProperty({ nullable: true, type: String }) email: string | null;
   @ApiProperty({ nullable: true, type: String }) celular: string | null;
   @ApiProperty({ enum: ESTADOS_USUARIO }) estado: string;
+  @ApiProperty({
+    description:
+      '«Reenviar invitación» y «Copiar enlace» con POST /usuarios/{id}/reenviar-invitacion: invitado, o activo sin contraseña (RN-USR-05, P-168 #368).',
+  })
+  puede_reenviar_invitacion: boolean;
 }
 
 export class PolizaVigenteRespuesta {

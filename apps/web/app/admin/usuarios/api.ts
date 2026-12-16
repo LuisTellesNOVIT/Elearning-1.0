@@ -99,6 +99,8 @@ export interface Usuario {
   roles: { clave: string; sede_id: string | null; aprueba_activacion: boolean }[];
   ultimo_acceso: string | null;
   creado_en: string;
+  /** «Reenviar invitación» y «Copiar enlace»: invitado, o admin activo sin contraseña (P-168 #368). */
+  puede_reenviar_invitacion: boolean;
 }
 
 export interface ListaUsuarios {

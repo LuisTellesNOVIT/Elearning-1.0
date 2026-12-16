@@ -8,7 +8,8 @@ import { Alerta, Boton, Etiqueta, Tarjeta } from '@novit/ui';
 import Link from 'next/link';
 import { type SubmitEvent, useCallback, useEffect, useId, useState } from 'react';
 import { type Perfil, PortalConSesion } from '../../../../../components/portal-con-sesion';
-import { ESTADOS as ESTADOS_USUARIO } from '../../../../admin/usuarios/api';
+import { ESTADOS as ESTADOS_USUARIO, type Invitacion } from '../../../../admin/usuarios/api';
+import { EnlaceInvitacion } from '../../../../admin/usuarios/enlace-invitacion';
 import {
   type AdminEmpresa,
   type AdminNombrado,
@@ -30,8 +31,9 @@ import estilos from '../clientes.module.css';
 /**
  * Consola › Clientes › Detalle (HU-S01 #90; P-136 #257, P-99 #197): indicadores de la empresa,
  * admins con su contacto, póliza vigente, enlaces a su Tablero, Reportes y Activación,
- * «Suspender»/«Reactivar» (solo superadmin, RN-ORG-03) y «Nombrar admin» cuando la empresa no
- * tiene admin activo ni invitado (P-156 #320, P-160 #330).
+ * «Suspender»/«Reactivar» (solo superadmin, RN-ORG-03), «Nombrar admin» cuando la empresa no
+ * tiene admin activo ni invitado (P-156 #320, P-160 #330) y «Reenviar invitación» / «Copiar
+ * enlace» para el admin invitado o activo sin contraseña (RN-USR-05, P-168 #368).
  */
 export function PantallaDetalleCliente({ id }: { id: string }) {
   return (
@@ -48,6 +50,7 @@ function ContenidoDetalle({ id, perfil }: { id: string; perfil: Perfil }) {
   const [detalle, setDetalle] = useState<DetalleCliente | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
+  const [enlace, setEnlace] = useState<{ admin: string; invitacion: Invitacion } | null>(null);
   const puedeSuspender = perfil.permisos.includes('empresa.suspender');
 
   const cargar = useCallback(async () => {
@@ -58,6 +61,21 @@ function ContenidoDetalle({ id, perfil }: { id: string; perfil: Perfil }) {
       setError(e instanceof ErrorApi ? e.message : 'No pudimos cargar la empresa.');
     }
   }, [id]);
+
+  // RN-USR-05 (P-168 #368): enlace nuevo de 7 días; el anterior queda anulado. Uno por hora.
+  async function reenviar(a: AdminEmpresa, canal: 'correo' | 'copiar') {
+    setAviso(null);
+    setError(null);
+    setEnlace(null);
+    const nombre = nombreDe(a);
+    try {
+      const invitacion = await apiClientes.reenviarInvitacion(a.id, canal);
+      if (invitacion.enlace !== undefined) setEnlace({ admin: nombre, invitacion });
+      else setAviso(`Reenviamos la invitación a ${nombre}.`);
+    } catch (e) {
+      setError(e instanceof ErrorApi ? e.message : 'No pudimos reenviar la invitación.');
+    }
+  }
 
   useEffect(() => {
     let vigente = true;
@@ -111,7 +129,17 @@ function ContenidoDetalle({ id, perfil }: { id: string; perfil: Perfil }) {
         </div>
         <Etiqueta tono={tonoEstado(d.estado)}>{ETIQUETAS_ESTADO_EMPRESA[d.estado]}</Etiqueta>
       </div>
-      <div aria-live="polite">{aviso !== null ? <Alerta tono="exito">{aviso}</Alerta> : null}</div>
+      <div aria-live="polite">
+        {aviso !== null ? <Alerta tono="exito">{aviso}</Alerta> : null}
+        {enlace !== null ? (
+          <Alerta tono="info" titulo={`Nuevo enlace para ${enlace.admin}`}>
+            <EnlaceInvitacion
+              enlace={enlace.invitacion.enlace ?? ''}
+              expiraEn={enlace.invitacion.expira_en}
+            />
+          </Alerta>
+        ) : null}
+      </div>
       {error !== null ? <Alerta tono="error">{error}</Alerta> : null}
 
       <section aria-labelledby="titulo-indicadores-empresa">
@@ -184,6 +212,30 @@ function ContenidoDetalle({ id, perfil }: { id: string; perfil: Perfil }) {
                       {ESTADOS_USUARIO[a.estado].etiqueta}
                     </Etiqueta>
                   </span>
+                  {a.puede_reenviar_invitacion ? (
+                    <span className={estilos.accionesAdmin}>
+                      {a.email !== null ? (
+                        <Boton
+                          variante="texto"
+                          aria-label={`Reenviar invitación a ${nombreDe(a)}`}
+                          onClick={() => {
+                            void reenviar(a, 'correo');
+                          }}
+                        >
+                          Reenviar invitación
+                        </Boton>
+                      ) : null}
+                      <Boton
+                        variante="texto"
+                        aria-label={`Copiar enlace de ${nombreDe(a)}`}
+                        onClick={() => {
+                          void reenviar(a, 'copiar');
+                        }}
+                      >
+                        Copiar enlace
+                      </Boton>
+                    </span>
+                  ) : null}
                 </li>
               ))}
             </ul>

@@ -1,6 +1,7 @@
 import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { type ContextoRls, registrarAuditoria, type TransaccionPrisma } from '@novit/db';
 import {
+  admiteReenvioInvitacion,
   celularLocal,
   dejaSinAdmin,
   ESTADOS_ABIERTOS,
@@ -94,6 +95,7 @@ interface UsuarioCompleto {
   origen: string;
   acepta_whatsapp: boolean;
   pin_hash: string | null;
+  password_hash: string | null;
   correo_verificado_en: Date | null;
   ultimo_acceso: Date | null;
   creado_en: Date;
@@ -124,7 +126,7 @@ export interface UsuarioReenvio {
 export interface OpcionesReenvio {
   /** Lanza el error (p. ej. 404) si el usuario no es de quien llama; antes del 409 y del 429. */
   exigir?: (usuario: UsuarioReenvio) => void;
-  /** Deja el reenvío en registro_auditoria (RN-SEG-12). */
+  /** IP de quien reenvía, para registro_auditoria (RN-SEG-12). */
   auditar?: { ip: string | null };
 }
 
@@ -713,7 +715,11 @@ export class UsuariosService {
     const r = await this.bd.conAlcance(alcance, async (tx) => {
       const actual = await this.buscar(tx, alcance, id);
       opciones.exigir?.(actual);
-      if (actual.estado !== 'invitado') throw conflicto(MENSAJE_SOLO_INVITADOS);
+      // P-168 (#368): el admin_aseguradora reenvía desde «Clientes» solo a los admins de sus
+      // empresas; a cualquier otro usuario, 404 como fuera de su alcance (decisión #9).
+      if (alcance.alcance === 'aseguradora' && !esAdminEmpresa(actual)) throw noEncontrado();
+      // RN-USR-05 (decisión #136, P-168): invitado, o admin_empresa activo sin contraseña.
+      if (!admiteReenvio(actual)) throw conflicto(MENSAJE_SOLO_INVITADOS);
       const canal = dto.canal ?? (actual.email === null ? 'copiar' : 'correo');
       if (canal === 'correo' && actual.email === null) {
         throw errorValidacion([
@@ -753,18 +759,17 @@ export class UsuariosService {
         );
       }
       const invitacion = await emitirInvitacion(tx, actual, alcance.usuario_id, ahora);
-      if (opciones.auditar !== undefined) {
-        // RN-SEG-12 (HU-S06 #325): el reenvío desde «Equipo» queda auditado con quién lo hizo.
-        await registrarAuditoria(tx, {
-          usuario_id: alcance.usuario_id,
-          empresa_id: actual.empresa_id,
-          accion: 'usuario.reenviar_invitacion',
-          entidad: 'usuario',
-          entidad_id: id,
-          despues: { canal, expira_en: invitacion.expira_en.toISOString() },
-          ip: opciones.auditar.ip,
-        });
-      }
+      // RN-SEG-12 (HU-S06 #325, P-168 #368): todo reenvío queda auditado con quién lo hizo.
+      await registrarAuditoria(tx, {
+        usuario_id: alcance.usuario_id,
+        empresa_id: actual.empresa_id,
+        accion: 'usuario.reenviar_invitacion',
+        entidad: 'usuario',
+        entidad_id: id,
+        antes: { estado: actual.estado },
+        despues: { canal, expira_en: invitacion.expira_en.toISOString() },
+        ip: opciones.auditar?.ip ?? null,
+      });
       return {
         invitacion,
         canal,
@@ -1014,5 +1019,18 @@ function aRespuesta(u: UsuarioCompleto): UsuarioRespuesta {
     })),
     ultimo_acceso: u.ultimo_acceso?.toISOString() ?? null,
     creado_en: u.creado_en.toISOString(),
+    puede_reenviar_invitacion: admiteReenvio(u),
   };
+}
+
+/** RN-USR-05 (P-168 #368): invitado, o admin_empresa activo sin contraseña. */
+const esAdminEmpresa = (u: Pick<UsuarioCompleto, 'roles'>): boolean =>
+  u.roles.some((r) => r.rol.clave === 'admin_empresa');
+
+function admiteReenvio(u: Pick<UsuarioCompleto, 'estado' | 'roles' | 'password_hash'>): boolean {
+  return admiteReenvioInvitacion({
+    estado: u.estado,
+    roles: u.roles.map((r) => r.rol.clave),
+    tiene_contrasena: u.password_hash !== null,
+  });
 }

@@ -28,7 +28,7 @@ import {
 } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { IdPipe } from '../comun/id-pipe.js';
-import { AlcanceActual, RequierePermiso } from '../seguridad/decoradores.js';
+import { AlcanceActual, RequierePermiso, RequiereRol } from '../seguridad/decoradores.js';
 import type { AlcanceSolicitud } from '../seguridad/sesion.js';
 import { ImportacionesService } from './importaciones.service.js';
 import {
@@ -189,19 +189,26 @@ export class UsuariosController {
 
   @Post(':id/reenviar-invitacion')
   @HttpCode(HttpStatus.OK)
-  @RequierePermiso('usuario.gestionar')
+  // P-168 (#368): AE y SA como en usuario.gestionar; el AA, solo a los admins de sus empresas
+  // (Clientes → detalle). Un {id} de otro rol responde 404 al AA.
+  @RequiereRol('admin_empresa', 'admin_aseguradora', 'superadmin')
   @ApiOperation({
     summary:
-      'Emite un enlace nuevo de 7 días y anula el anterior; por correo o para copiar. Uno por hora (RN-USR-05, decisión #115).',
+      'Emite un enlace nuevo de 7 días y anula el anterior; por correo o para copiar. Uno por hora (RN-USR-05, decisión #115). Al invitado y al admin_empresa activo sin contraseña (P-168 #368); a otro, 409 CONFLICTO. AE su empresa, SA todas, AA solo los admin_empresa de sus empresas (otro usuario: 404). Queda auditado.',
   })
   @ApiOkResponse({ type: InvitacionRespuesta })
+  @ApiConflictResponse({
+    description:
+      'CONFLICTO «Solo se reenvía la invitación a un usuario invitado.»: no está invitado ni es un admin_empresa activo sin contraseña.',
+  })
   @ApiTooManyRequestsResponse({ description: 'LIMITE, con Retry-After.' })
   reenviar(
     @AlcanceActual() alcance: AlcanceSolicitud,
     @Param('id', IdPipe) id: string,
     @Body() dto: ReenviarInvitacionDto,
+    @Req() req: Request,
   ) {
-    return this.servicio.reenviarInvitacion(alcance, id, dto);
+    return this.servicio.reenviarInvitacion(alcance, id, dto, { auditar: { ip: ip(req) } });
   }
 }
 

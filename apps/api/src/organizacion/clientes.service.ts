@@ -8,6 +8,7 @@ import {
   type TransaccionPrisma,
 } from '@novit/db';
 import {
+  admiteReenvioInvitacion,
   CLIENTES_POR_PAGINA,
   fechaDeLima,
   indicadoresCumplimiento,
@@ -308,6 +309,7 @@ export class ClientesService {
         email: true,
         celular: true,
         estado: true,
+        password_hash: true,
       },
       orderBy: [{ apellido_paterno: 'asc' }, { nombres: 'asc' }],
     });
@@ -329,7 +331,16 @@ export class ClientesService {
       origen: empresa.origen,
       creado_en: empresa.creado_en.toISOString(),
       indicadores: indicadoresDe(uso, indicadoresCumplimiento(pares, hoy).cumplimiento),
-      admins,
+      // P-168 (#368): «Reenviar invitación» y «Copiar enlace» para el invitado y para el admin
+      // activo sin contraseña (solo PIN). El hash nunca sale en la respuesta.
+      admins: admins.map(({ password_hash, ...a }) => ({
+        ...a,
+        puede_reenviar_invitacion: admiteReenvioInvitacion({
+          estado: a.estado,
+          roles: ['admin_empresa'],
+          tiene_contrasena: password_hash !== null,
+        }),
+      })),
       poliza_vigente:
         vigente === null
           ? null

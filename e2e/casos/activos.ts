@@ -368,6 +368,9 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-ORG-17',
   'CP-ORG-18',
   'CP-ORG-19',
+  // T-59 · Reenvío de la invitación al admin activo con PIN (#378, P-168 #368). Pasos en
+  // casos/pasos/reenvio-admin-pin.ts. Sigue con @propuesto hasta la puerta de la etapa 5 (#386).
+  'CP-ORG-20',
   // HU-T09 · Comunidades (#87; P-132 #253, P-158 #322). Pasos en casos/pasos/comunidades.ts.
   // CP-COM-21 sigue con @propuesto hasta que NOVIT lo confirme en la puerta de la etapa 4 (#97).
   'CP-COM-01',
