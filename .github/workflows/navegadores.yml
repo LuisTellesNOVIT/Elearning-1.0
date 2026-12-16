@@ -1,0 +1,91 @@
+name: Navegadores
+
+# T-66 (#385, §11): las pruebas del trabajador (humo, ingreso, activación, Inicio, Mis cursos,
+# detalle del curso, reproductor, evaluación y certificados) en Google Chrome, Microsoft Edge,
+# Firefox, WebKit (el motor de Safari) y WebKit como iPhone, además del Chromium que ya corre
+# «Verificar». Corre cada lunes sobre main, a
+# mano y en los PR que cambian este flujo o la configuración de Playwright; no en cada PR, porque
+# descarga cuatro navegadores más y repite el build.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 11 * * 1' # lunes 06:00 en Lima
+  pull_request:
+    paths:
+      - .github/workflows/navegadores.yml
+      - e2e/playwright.config.ts
+
+permissions:
+  contents: read
+
+concurrency:
+  group: navegadores-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  TURBO_TELEMETRY_DISABLED: '1'
+  NEXT_TELEMETRY_DISABLED: '1'
+
+jobs:
+  navegadores:
+    name: Chrome, Edge, Firefox y WebKit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:18.7-alpine
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: solo_ci
+          POSTGRES_DB: ci
+        ports: ['55432:5432']
+        options: >-
+          --health-cmd "pg_isready -U ci -d ci"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Instalar dependencias
+        run: pnpm install --frozen-lockfile
+      - name: Migraciones en PostgreSQL 18
+        run: pnpm --filter @novit/db migrate:deploy
+        env:
+          DATABASE_URL: postgresql://ci:solo_ci@localhost:55432/ci
+      - name: Semilla de Empresa Andina
+        run: pnpm --filter @novit/db semilla
+        env:
+          DATABASE_URL: postgresql://ci:solo_ci@localhost:55432/ci
+          APP_ENTORNO: pruebas
+      # Google Chrome y Microsoft Edge estables ya vienen en la imagen ubuntu-24.04 de GitHub.
+      - name: Navegadores de Playwright
+        run: |
+          pnpm --filter @novit/e2e exec playwright install --with-deps firefox webkit
+          google-chrome --version
+          microsoft-edge --version
+      - name: Build
+        run: pnpm turbo run build --filter=@novit/web --filter=@novit/api
+      - name: Pruebas del trabajador en Chrome, Edge, Firefox y WebKit
+        working-directory: e2e
+        run: >-
+          pnpm exec bddgen && pnpm exec playwright test --project=chrome --project=edge
+          --project=firefox --project=webkit --project=webkit-iphone
+        env:
+          E2E_NAVEGADORES_EXTRA: '1'
+          DATABASE_URL: postgresql://ci:solo_ci@localhost:55432/ci
+      - name: Guardar trazas si falla
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: trazas-navegadores
+          path: e2e/test-results/
+          if-no-files-found: ignore
+          retention-days: 7

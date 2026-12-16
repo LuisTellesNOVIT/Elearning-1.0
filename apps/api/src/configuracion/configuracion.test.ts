@@ -202,3 +202,65 @@ describe('Configuración del SSO y del cifrado (#61)', () => {
     expect(c.SSO_GOOGLE_CLIENT_SECRET).toBeUndefined();
   });
 });
+
+describe('Proveedor OIDC simulado de la e2e (T-56 #375)', () => {
+  const simulado = 'http://localhost:4610';
+  const remotos = {
+    COLAS_DRIVER: 'vercel',
+    ARCHIVOS_DRIVER: 'vercel',
+    CORREO_DRIVER: 'resend',
+    JWT_SECRETO: 'j'.repeat(32),
+    TOTP_CLAVE_CIFRADO: 't'.repeat(32),
+  };
+  const rechazo = /SSO_OIDC_SIMULADO_URL: SSO_OIDC_SIMULADO_URL solo se permite en la e2e/;
+
+  it('se acepta en local con una URL de localhost', () => {
+    expect(cargarConfiguracion({ SSO_OIDC_SIMULADO_URL: simulado }).SSO_OIDC_SIMULADO_URL).toBe(
+      simulado,
+    );
+    expect(
+      cargarConfiguracion({ APP_ENTORNO: 'local', SSO_OIDC_SIMULADO_URL: 'http://127.0.0.1:4610' })
+        .SSO_OIDC_SIMULADO_URL,
+    ).toBe('http://127.0.0.1:4610');
+    expect(cargarConfiguracion({}).SSO_OIDC_SIMULADO_URL).toBeUndefined();
+  });
+
+  it('nunca en el ambiente de calidad de Vercel (Production con APP_ENTORNO=pruebas)', () => {
+    expect(() =>
+      cargarConfiguracion({
+        VERCEL: '1',
+        VERCEL_ENV: 'production',
+        APP_ENTORNO: 'pruebas',
+        CODIGOS_FIJOS: '1',
+        ...remotos,
+        SSO_OIDC_SIMULADO_URL: simulado,
+      }),
+    ).toThrow(rechazo);
+  });
+
+  it('nunca en producción, en una vista previa de Vercel ni con APP_ENTORNO=pruebas', () => {
+    for (const entorno of [
+      { APP_ENTORNO: 'produccion', ...remotos },
+      { VERCEL: '1', VERCEL_ENV: 'preview', APP_ENTORNO: 'pruebas', ...remotos },
+      { VERCEL: '1', APP_ENTORNO: 'produccion', ...remotos },
+      { APP_ENTORNO: 'pruebas' },
+    ]) {
+      expect(() => cargarConfiguracion({ ...entorno, SSO_OIDC_SIMULADO_URL: simulado })).toThrow(
+        rechazo,
+      );
+    }
+  });
+
+  it('solo apunta a localhost por http', () => {
+    for (const url of [
+      'https://login.simulado.test',
+      'http://10.0.0.5:4610',
+      'https://localhost',
+    ]) {
+      expect(() => cargarConfiguracion({ SSO_OIDC_SIMULADO_URL: url })).toThrow(rechazo);
+    }
+    expect(() => cargarConfiguracion({ SSO_OIDC_SIMULADO_URL: 'no-es-url' })).toThrow(
+      /SSO_OIDC_SIMULADO_URL debe ser una URL/,
+    );
+  });
+});
