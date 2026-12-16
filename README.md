@@ -491,6 +491,123 @@ proyecto en Vercel; PAX no tiene acceso.
 1 semana; producción, 1 mes. Con un despliegue por fusión a `main`, eso mantiene el almacenamiento
 muy por debajo del límite. El despliegue en línea nunca se borra por retención.
 
+## Copia de seguridad (T-62 #381)
+
+§11 pide «copia diaria, retención de 30 días y prueba de restauración mensual». Con los planes
+gratuitos del piloto (Vercel Hobby y Neon Free, P-169 #369) el historial de Neon dura horas, no 30
+días, así que la copia sale de Neon todos los días con `.github/workflows/respaldo.yml`. Lo que la
+especificación no cubre (pérdida máxima de 24 h, archivos de Blob y artefactos en un repositorio
+público) está en P-172 (#392); mientras NOVIT responde se aplica su propuesta conservadora.
+
+| Qué                       | Cuándo                           | Cómo                                                                                                                                    |
+| ------------------------- | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Copia diaria              | 03:00 de Lima (08:00 UTC)        | `pg_dump` en una instantánea consistente, cifrado con AES-256-GCM, restaurado y verificado en un PostgreSQL 18 temporal de GitHub       |
+| Retención                 | 30 días                          | Artefacto `respaldo-novit-respaldo-AAAAMMDDTHHMMSSZ` de la ejecución, con `retention-days: 30`; GitHub lo borra solo                    |
+| Simulacro de restauración | Día 1 de cada mes, 05:00 de Lima | Descarga la última copia guardada, la restaura, verifica datos, auditoría y RLS, corre `migrate:verificar` y arranca la API contra ella |
+| Alerta                    | Si cualquiera de los dos falla   | Abre el issue «Alerta · Falló la copia de seguridad de la base (T-62)», o lo comenta si ya está abierto, con el enlace a la ejecución   |
+
+Los dos se pueden correr a mano en **Actions → Respaldo → Run workflow** (`respaldo` o `simulacro`;
+el simulacro acepta el nombre de un artefacto para restaurar una copia concreta). El resumen de cada
+ejecución muestra las tablas, las filas, el tamaño y la duración de cada paso.
+
+**Qué verifica cada restauración** (`scripts/respaldo/verificar.sh`):
+
+- **Datos:** por cada tabla, la misma cantidad de filas y el mismo md5 de las filas que en la
+  instantánea copiada. La firma se calcula en la misma transacción de `pg_dump`, así coincide
+  aunque la aplicación siga escribiendo.
+- **Seguridad:** la RLS de cada tabla, las políticas, los triggers, las funciones y los permisos de
+  `novit_app` y `novit_api` coinciden con el origen.
+- **Comprobaciones activas:** `registro_auditoria` rechaza `TRUNCATE` y `UPDATE` (solo inserción,
+  #53) y `novit_app` sin contexto no ve empresas ni usuarios (RLS, #52). Todo se deshace.
+
+La CI repite todo en cada PR con la semilla (paso «Copia de seguridad y restauración (T-62)» y
+«Simulacro de restauración con la API (T-62)»): también comprueba que la verificación falla si se
+altera una fila, se quita un trigger de la auditoría o se apaga la RLS de una tabla.
+
+### Secrets (pasos para NOVIT)
+
+En GitHub, **Settings → Secrets and variables → Actions → New repository secret**. Sin ellos el
+workflow falla con «Faltan secrets del respaldo» y abre la alerta.
+
+| Secret                  | Valor                                                                                                                                                                                                                                                     |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `RESPALDO_DATABASE_URL` | URL **directa** (host sin `-pooler`) del **dueño** de la base de producción, la misma que `DATABASE_URL_UNPOOLED` en Vercel: `postgresql://neondb_owner:<clave>@<host>/<base>?sslmode=require`. No uses la de `novit_api`: la RLS le ocultaría las filas. |
+| `RESPALDO_CLAVE`        | Clave de cifrado de al menos 32 caracteres. Genérala con `openssl rand -base64 48` y guárdala **también** en el gestor de contraseñas de NOVIT: sin ella ninguna copia se puede abrir.                                                                    |
+
+No hace falta ningún token: el workflow guarda y descarga los artefactos con el token propio de la
+ejecución. **Cambiar la clave:** actualiza el secret; las copias anteriores siguen necesitando la
+clave anterior hasta que venzan (30 días), así que consérvala ese tiempo.
+
+Avisos de GitHub que conviene conocer:
+
+- Los workflows programados solo corren desde `main`: la copia empieza después de fusionar este PR.
+- En un repositorio público, GitHub desactiva los workflows programados tras 60 días sin actividad
+  en el repositorio y avisa por correo. Si pasa, actívalo de nuevo en **Actions → Respaldo**.
+- GitHub también avisa por correo de las ejecuciones programadas que fallan a quien editó el cron
+  por última vez; la alerta por issue llega a todos los que siguen el repositorio.
+
+### Restaurar la base (pasos para NOVIT)
+
+Antes de restaurar, decide el momento: si el problema ocurrió dentro del historial de Neon Free
+(horas), la opción 1 pierde menos datos; si no, la opción 2 recupera el estado de la última copia
+diaria (hasta 24 h de pérdida, P-172).
+
+**Opción 1. Historial de Neon (minutos).** En la consola de Neon, **Branches → main → Restore**,
+elige la fecha y hora y restaura en una rama nueva (no sobre `main`). Sigue en el paso 4.
+
+**Opción 2. Copia diaria.**
+
+1. Descarga la copia: en **Actions → Respaldo**, abre la ejecución del día elegido y descarga el
+   artefacto `respaldo-…` (un zip con el `.tar.enc`), o usa
+   `gh run download <id de la ejecución> -R LuisTellesNOVIT/Elearning-1.0`.
+2. En Neon, crea una rama nueva desde `main` (por ejemplo, `restauracion-20261216`) y, en su
+   **SQL Editor**, una base vacía: `CREATE DATABASE restaurada;`. Los roles `novit_app` y
+   `novit_api` ya existen en la rama.
+3. En una Mac con Node.js 24 y el cliente de PostgreSQL 18 (`brew install libpq`, y
+   `export PATH="$(brew --prefix libpq)/bin:$PATH"`), desde la raíz del repositorio:
+
+   ```bash
+   export RESPALDO_CLAVE='<la clave del gestor de contraseñas>'
+   export RESTAURAR_DATABASE_URL='postgresql://neondb_owner:<clave>@<host directo de la rama nueva>/restaurada?sslmode=require'
+   scripts/respaldo/restaurar.sh ~/Downloads/novit-respaldo-AAAAMMDDTHHMMSSZ.tar.enc
+   ```
+
+   El script descifra, restaura en una sola transacción y verifica datos, auditoría y RLS. Se niega
+   a escribir en una base con tablas. Si termina con «Restauración completa y verificada», sigue.
+
+4. Comprueba el esquema: `DATABASE_URL="$RESTAURAR_DATABASE_URL" pnpm --filter @novit/db migrate:verificar`
+   responde «No difference detected». Opcional, con la API compilada:
+   `RESTAURAR_DATABASE_URL=… scripts/respaldo/simulacro.sh <copia>` en una base vacía hace los pasos
+   3 y 4 y arranca la API contra ella.
+5. **Cambia la conexión.** En Vercel, **Settings → Environment Variables → Production**, apunta
+   `DATABASE_URL` (con pooler, usuario `novit_api`) y `DATABASE_URL_UNPOOLED` (directa, dueño) al
+   host de la rama nueva y a la base restaurada; si `novit_api` no inicia sesión, asígnale la clave
+   como en «Rol de conexión de la API». Haz **Redeploy** de `main`, comprueba `/v1/salud` e inicia
+   sesión. Actualiza también el secret `RESPALDO_DATABASE_URL` para que la copia siga a la base nueva.
+6. Deja constancia en un issue: fecha, copia usada, duración de cada paso y lo que se perdió.
+
+**Tiempos medidos** con la semilla de Empresa Andina (85 tablas, 16 560 filas, copia cifrada de
+2 MB): copia, 1 a 3 s; restauración y verificación, 3 s; simulacro completo con `migrate:verificar`
+y la API, 11 s (PostgreSQL local, 16/12/2026). En la CI con PostgreSQL 18: ver el resumen de la
+ejecución del PR #?. Con la base real, el tiempo crece con el tamaño y la red hasta Neon; el primer
+simulacro contra Neon lo mide.
+
+### Archivos de Vercel Blob
+
+No se copian a diario (P-172): el plan Hobby limita almacenamiento y transferencia, y los videos de
+los cursos lo agotarían. Cómo se recupera cada tipo:
+
+| Archivos                                            | Recuperación                                                                                                        |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| PDF de certificados                                 | Se regeneran desde la base: `pnpm --filter @novit/api tarea:regenerar-pdf`                                          |
+| QR y afiches de activación de cada empresa          | La API los vuelve a generar sola cuando faltan (HU-E01)                                                             |
+| Listas firmadas de charlas (RN-ACT-12)              | **No se pueden regenerar.** La empresa conserva el original en papel y lo vuelve a subir; ver P-172                 |
+| Imágenes de comunidades                             | **No se pueden regenerar.** Se vuelven a subir; ver P-172                                                           |
+| Material de cursos (videos, PDF, SCORM, subtítulos) | Se vuelven a subir desde los originales que guarda NOVIT; la base conserva la estructura y la clave de cada archivo |
+| Excel de cargas, errores y reportes                 | Temporales: se vuelven a generar o a subir                                                                          |
+
+Con la migración a AWS (#98) los archivos pasan a S3 con versionado y entran en la copia.
+
 ## CI
 
 `.github/workflows/ci.yml` corre en cada pull request y en cada push a `main`, sin secretos y con
@@ -498,7 +615,10 @@ permiso de solo lectura. Tiene un trabajo:
 
 - **Verificar:** instalación con el archivo de bloqueo, formato, lint, tipos, pruebas, migraciones,
   conexión y esquema en PostgreSQL 18 (un contenedor que corre en GitHub, no en tu máquina), build,
-  e2e y casos CP.
+  copia de seguridad y restauración (T-62), e2e y casos CP.
+
+`.github/workflows/respaldo.yml` es aparte: la copia diaria y el simulacro mensual de producción
+(«Copia de seguridad»).
 
 Para repetirla en local:
 
@@ -507,7 +627,12 @@ pnpm install --frozen-lockfile
 pnpm format:check && pnpm lint && pnpm typecheck && pnpm test
 CI=1 pnpm e2e        # compila antes; necesita libres los puertos 3000 y 4000
 DATABASE_URL_PRUEBAS=<URL de una rama de pruebas en Neon> pnpm test:integracion  # packages/db y apps/api, con las migraciones aplicadas
+node --test 'scripts/**/*.test.mjs'   # cifrado de las copias (T-62)
+RESPALDO_PRUEBAS_URL=<URL de una base de pruebas con la semilla> node --test scripts/respaldo/restauracion.integracion.test.mjs
 ```
+
+La prueba de restauración crea y borra bases `t62_*` en el servidor de `RESPALDO_PRUEBAS_URL` y
+necesita `pg_dump` de la versión del servidor o mayor.
 
 `DATABASE_URL_PRUEBAS` es la URL del **dueño** de una base de pruebas. Las pruebas de integración le
 ponen a `novit_api` una clave al azar, conectan la API con ese rol y al terminar se la quitan
@@ -593,6 +718,8 @@ NestJS 12 como función y las migraciones del build. Falta:
 - Una prueba automática de Vercel Queues y Vercel Blob contra el servicio real: la CI usa la cola
   en memoria y el disco.
 - Amazon S3, SES, RDS y BullMQ, que llegan con la migración a AWS (#98).
+- La copia diaria contra Neon (T-62 #381): probada en la CI contra PostgreSQL 18 con la semilla; la
+  primera copia real y el simulacro con evidencia en #381 corren cuando NOVIT configure los secrets.
 
 `AlmacenS3` se probó el 12/12/2026 contra un S3 compatible (SeaweedFS) antes de quitar Docker.
 
