@@ -1,0 +1,16 @@
+name: Cliente de PostgreSQL 18
+description: >-
+  Instala pg_dump, pg_restore y psql de PostgreSQL 18 desde el repositorio oficial (PGDG) y los
+  pone primero en el PATH. pg_dump debe ser de la versión del servidor o mayor (T-62 #381).
+runs:
+  using: composite
+  steps:
+    - name: Instalar postgresql-client-18
+      shell: bash
+      run: |
+        set -euo pipefail
+        sudo apt-get install -y -qq postgresql-common >/dev/null
+        sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y >/dev/null
+        sudo apt-get install -y -qq postgresql-client-18 >/dev/null
+        echo /usr/lib/postgresql/18/bin >>"$GITHUB_PATH"
+        /usr/lib/postgresql/18/bin/pg_dump --version

@@ -59,6 +59,10 @@ jobs:
         run: pnpm typecheck
       - name: Pruebas
         run: pnpm test
+      # Scripts de la raíz con node:test: cifrado de las copias (T-62 #381). La prueba de
+      # integración de la restauración se omite aquí y corre después, con la semilla cargada.
+      - name: Pruebas de los scripts
+        run: node --test 'scripts/**/*.test.mjs'
       # Aplica las migraciones a la base vacía de la CI, igual que en cada despliegue.
       - name: Migraciones en PostgreSQL 18
         run: pnpm --filter @novit/db migrate:deploy
@@ -86,6 +90,30 @@ jobs:
       # (T-66 #385).
       - name: JavaScript inicial del trabajador (250 KB como máximo)
         run: node scripts/verificar-js-inicial.mjs
+      # T-62 (#381): la copia diaria y su restauración, probadas en PostgreSQL 18 con la semilla.
+      # pg_dump debe ser de la versión del servidor: el cliente del runner es más antiguo.
+      - name: Cliente de PostgreSQL 18
+        uses: ./.github/actions/cliente-postgres-18
+      # Copia cifrada, restauración en bases nuevas, y que la verificación detecte datos, auditoría
+      # solo inserción (#53) o RLS (#52) que no coinciden.
+      - name: Copia de seguridad y restauración (T-62)
+        run: node --test scripts/respaldo/restauracion.integracion.test.mjs
+        env:
+          RESPALDO_PRUEBAS_URL: postgresql://ci:solo_ci@localhost:55432/ci
+      # El simulacro de §11 completo, igual que el mensual de respaldo.yml: restaura, verifica,
+      # migrate:verificar y la API arranca contra la base restaurada e inicia sesión con la semilla.
+      - name: Simulacro de restauración con la API (T-62)
+        run: |
+          export RESPALDO_CLAVE="$(openssl rand -base64 48)"
+          RESPALDO_DATABASE_URL="$BASE/ci" scripts/respaldo/respaldar.sh "$RUNNER_TEMP/copias"
+          psql -X -q -d "$BASE/ci" -c 'CREATE DATABASE ci_simulacro'
+          RESTAURAR_DATABASE_URL="$BASE/ci_simulacro" scripts/respaldo/simulacro.sh "$RUNNER_TEMP"/copias/*.tar.enc
+          psql -X -q -d "$BASE/ci" -c 'DROP DATABASE ci_simulacro WITH (FORCE)'
+        env:
+          BASE: postgresql://ci:solo_ci@localhost:55432
+          # Cuenta de la semilla de Empresa Andina (CLAVE_PRUEBAS, packages/db/src/semilla/datos-etapa-0.ts).
+          PROBAR_API_IDENTIFICADOR: '45392423'
+          PROBAR_API_CLAVE: Planta2026
       # Salidas que Vercel publica: la de la API y la del consumidor de colas (#55, #141, #266).
       # Falla si queda un enlace simbólico o si el consumidor no tiene su index.js.
       - name: Salidas de Vercel (API y consumidor de colas)
