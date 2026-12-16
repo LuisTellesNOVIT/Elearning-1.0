@@ -24,9 +24,10 @@ const navegador = {
   channel: process.env.E2E_NAVEGADOR === 'chromium' ? undefined : 'chrome',
 };
 
-// T-66 (#385, §11): pruebas del trabajador en Firefox y WebKit (el motor de Safari), además de
-// Chromium. Solo con E2E_NAVEGADORES_EXTRA=1, porque necesitan esos navegadores instalados
-// (`playwright install firefox webkit`); los corre el flujo «Navegadores» de la CI.
+// T-66 (#385, §11): pruebas del trabajador en Google Chrome, Microsoft Edge, Firefox y WebKit (el
+// motor de Safari), además del Chromium de Playwright. Solo con E2E_NAVEGADORES_EXTRA=1, porque
+// necesitan esos navegadores instalados (`playwright install firefox webkit`, y Chrome y Edge del sistema); los
+// corre el flujo «Navegadores» de la CI.
 const PRUEBAS_TRABAJADOR = [
   'humo',
   'acceso',
@@ -41,6 +42,9 @@ const PRUEBAS_TRABAJADOR = [
 const navegadoresExtra =
   process.env.E2E_NAVEGADORES_EXTRA === '1'
     ? [
+        // Google Chrome y Microsoft Edge estables (la CI de «Verificar» usa el Chromium de Playwright).
+        { nombre: 'chrome', dispositivo: { ...devices['Desktop Chrome'], channel: 'chrome' } },
+        { nombre: 'edge', dispositivo: { ...devices['Desktop Edge'], channel: 'msedge' } },
         { nombre: 'firefox', dispositivo: devices['Desktop Firefox'] },
         { nombre: 'webkit', dispositivo: devices['Desktop Safari'] },
         // Firefox no emula móviles (isMobile); WebKit sí, como Safari de iPhone.

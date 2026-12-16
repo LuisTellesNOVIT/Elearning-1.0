@@ -1,10 +1,11 @@
 name: Navegadores
 
 # T-66 (#385, §11): las pruebas del trabajador (humo, ingreso, activación, Inicio, Mis cursos,
-# detalle del curso, reproductor, evaluación y certificados) en Firefox, WebKit (el motor de Safari)
-# y WebKit como iPhone, además del Chromium que ya corre «Verificar». Corre cada lunes sobre main, a
+# detalle del curso, reproductor, evaluación y certificados) en Google Chrome, Microsoft Edge,
+# Firefox, WebKit (el motor de Safari) y WebKit como iPhone, además del Chromium que ya corre
+# «Verificar». Corre cada lunes sobre main, a
 # mano y en los PR que cambian este flujo o la configuración de Playwright; no en cada PR, porque
-# descarga dos navegadores más y repite el build.
+# descarga cuatro navegadores más y repite el build.
 
 on:
   workflow_dispatch:
@@ -28,7 +29,7 @@ env:
 
 jobs:
   navegadores:
-    name: Firefox y WebKit
+    name: Chrome, Edge, Firefox y WebKit
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     services:
@@ -64,13 +65,19 @@ jobs:
         env:
           DATABASE_URL: postgresql://ci:solo_ci@localhost:55432/ci
           APP_ENTORNO: pruebas
-      - name: Firefox y WebKit de Playwright
-        run: pnpm --filter @novit/e2e exec playwright install --with-deps firefox webkit
+      # Google Chrome y Microsoft Edge estables ya vienen en la imagen ubuntu-24.04 de GitHub.
+      - name: Navegadores de Playwright
+        run: |
+          pnpm --filter @novit/e2e exec playwright install --with-deps firefox webkit
+          google-chrome --version
+          microsoft-edge --version
       - name: Build
         run: pnpm turbo run build --filter=@novit/web --filter=@novit/api
-      - name: Pruebas del trabajador en Firefox y WebKit
+      - name: Pruebas del trabajador en Chrome, Edge, Firefox y WebKit
         working-directory: e2e
-        run: pnpm exec bddgen && pnpm exec playwright test --project=firefox --project=webkit --project=webkit-iphone
+        run: >-
+          pnpm exec bddgen && pnpm exec playwright test --project=chrome --project=edge
+          --project=firefox --project=webkit --project=webkit-iphone
         env:
           E2E_NAVEGADORES_EXTRA: '1'
           DATABASE_URL: postgresql://ci:solo_ci@localhost:55432/ci
