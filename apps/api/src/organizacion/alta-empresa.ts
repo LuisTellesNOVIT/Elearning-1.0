@@ -43,6 +43,16 @@ export interface InvitacionAdmin {
 }
 
 /**
+ * P-160 (#330): la persona ya tenía cuenta con contraseña en la empresa. Solo recibe el rol y un
+ * aviso por correo, que el llamador envía después de confirmar la transacción.
+ */
+export interface AvisoAdmin {
+  usuarioId: string;
+  empresaId: string;
+  nombres: string;
+}
+
+/**
  * Por qué no se pudo nombrar al admin:
  * - TRABAJADOR_DE_BAJA: el documento es de alguien dado de baja en la empresa (RN-USR-06).
  * - CORREO_DUPLICADO: el correo ya es de otra cuenta con contraseña de la empresa (decisión #116).
@@ -50,30 +60,67 @@ export interface InvitacionAdmin {
  */
 export type ErrorAdminInicial = 'TRABAJADOR_DE_BAJA' | 'CORREO_DUPLICADO' | 'CORREO_LIMITE';
 
-export type ResultadoAdminInicial =
-  { invitacion: InvitacionAdmin | null } | { error: ErrorAdminInicial };
+/** Lo que cambió, para deshacerlo si no se puede encolar el correo (#149). */
+export interface CambiosAdminInicial {
+  /** La cuenta se creó ahora. */
+  creado: boolean;
+  /** A una cuenta que ya existía se le sumó el rol admin_empresa. */
+  rolAgregado: boolean;
+  /** A una cuenta que ya existía y no tenía correo se le puso el del formulario. */
+  correoAsignado: boolean;
+}
 
-/** ¿La empresa ya tiene un admin_empresa activo o invitado? (RN-ORG-08, P-122 #221, P-156 #320) */
+export type ResultadoAdminInicial =
+  | ({
+      invitacion: InvitacionAdmin | null;
+      aviso: AvisoAdmin | null;
+      usuarioId: string;
+    } & CambiosAdminInicial)
+  | { error: ErrorAdminInicial };
+
+/**
+ * ¿La empresa ya tiene un admin_empresa activo o invitado? (RN-ORG-08, P-122 #221, P-156 #320)
+ * P-160 (#330): una cuenta pre_matriculada a la que se nombró admin conserva su estado y espera su
+ * enlace de invitación; mientras ese enlace siga vigente cuenta como «invitado».
+ */
 export async function empresaTieneAdmin(
   tx: TransaccionPrisma,
   empresaId: string,
+  ahora: Date = new Date(),
 ): Promise<boolean> {
   const conAdmin = await tx.usuario.count({
     where: {
       empresa_id: empresaId,
       eliminado_en: null,
-      estado: { in: ['activo', 'invitado'] },
       roles: { some: { rol: { clave: 'admin_empresa' } } },
+      OR: [
+        { estado: { in: ['activo', 'invitado', 'bloqueado'] } },
+        {
+          estado: 'pre_matriculado',
+          tokens_acceso: {
+            some: {
+              tipo: 'invitacion',
+              usado_en: null,
+              anulado_en: null,
+              expira_en: { gt: ahora },
+            },
+          },
+        },
+      ],
     },
   });
   return conAdmin > 0;
 }
 
 /**
- * Nombra al admin inicial de la empresa (RN-ORG-08, P-156 #320). Si el documento ya es de alguien de
- * la empresa (por ejemplo, un trabajador de la planilla), le suma el rol admin_empresa y, si aún no se
- * activó, lo deja invitado con su correo (o con el del admin si no tenía). Si no existe, lo crea
- * invitado. Con una cuenta ya activa o bloqueada no hay nada que invitar: invitacion = null.
+ * Nombra al admin inicial de la empresa (RN-ORG-08, P-156 #320, P-160 #330).
+ * - Si el documento no existe en la empresa, crea la cuenta invitada con el rol admin_empresa.
+ * - Si ya es de alguien de la empresa (por ejemplo, un trabajador de la planilla), le suma el rol
+ *   admin_empresa a su misma cuenta, que conserva su estado y su historial (P-160):
+ *   - sin contraseña (pre_matriculado, invitado o con PIN): emite un enlace de tipo invitacion de 7
+ *     días; con él define su contraseña en POST /auth/activar. Si no tenía correo, queda el del
+ *     formulario.
+ *   - con contraseña: no hay nada que invitar; recibe un aviso por correo.
  * No revisa si la empresa ya tiene admin: eso lo decide el llamador (empresaTieneAdmin).
  */
 export async function asignarAdminInicial(
@@ -95,20 +142,27 @@ export async function asignarAdminInicial(
       estado: true,
       email: true,
       nombres: true,
+      password_hash: true,
+      eliminado_en: true,
       roles: { select: { rol: { select: { clave: true } } } },
     },
   });
-  if (existente !== null && existente.estado === 'inactivo') return { error: 'TRABAJADOR_DE_BAJA' };
+  if (existente !== null && (existente.estado === 'inactivo' || existente.eliminado_en !== null)) {
+    return { error: 'TRABAJADOR_DE_BAJA' };
+  }
+  // El correo que tendrá la cuenta: el suyo si ya tenía uno (lo verificó al activarse), si no el
+  // del formulario.
+  const correo = existente?.email ?? admin.email;
   const repetido = await tx.usuario.count({
     where: {
       empresa_id: empresaId,
-      email: admin.email,
+      email: correo,
       pin_hash: null,
       ...(existente === null ? {} : { id: { not: existente.id } }),
     },
   });
   if (repetido > 0) return { error: 'CORREO_DUPLICADO' };
-  if (await correoEnLimiteEnTransaccion(tx, contexto, admin.email, existente?.id)) {
+  if (await correoEnLimiteEnTransaccion(tx, contexto, correo, existente?.id)) {
     return { error: 'CORREO_LIMITE' };
   }
   const rolAdmin = await tx.rol.findFirstOrThrow({
@@ -116,7 +170,9 @@ export async function asignarAdminInicial(
     select: { id: true },
   });
   let usuario: { id: string; empresa_id: string | null; nombres: string };
+  const cambios: CambiosAdminInicial = { creado: false, rolAgregado: false, correoAsignado: false };
   if (existente === null) {
+    cambios.creado = true;
     usuario = await tx.usuario.create({
       data: {
         empresa_id: empresaId,
@@ -137,15 +193,26 @@ export async function asignarAdminInicial(
   } else {
     if (!existente.roles.some((r) => r.rol.clave === 'admin_empresa')) {
       await tx.usuarioRol.create({ data: { usuario_id: existente.id, rol_id: rolAdmin.id } });
+      cambios.rolAgregado = true;
     }
-    if (existente.estado !== 'pre_matriculado' && existente.estado !== 'invitado') {
-      return { invitacion: null };
+    if (existente.password_hash !== null) {
+      return {
+        invitacion: null,
+        aviso: { usuarioId: existente.id, empresaId, nombres: existente.nombres },
+        usuarioId: existente.id,
+        ...cambios,
+      };
     }
-    usuario = await tx.usuario.update({
-      where: { id: existente.id },
-      data: { email: existente.email ?? admin.email, estado: 'invitado' },
-      select: { id: true, empresa_id: true, nombres: true },
-    });
+    cambios.correoAsignado = existente.email === null;
+    // P-160: la cuenta conserva su estado (08 no tiene pre_matriculado → invitado).
+    usuario =
+      existente.email === null
+        ? await tx.usuario.update({
+            where: { id: existente.id },
+            data: { email: correo },
+            select: { id: true, empresa_id: true, nombres: true },
+          })
+        : { id: existente.id, empresa_id: empresaId, nombres: existente.nombres };
   }
   return {
     invitacion: {
@@ -154,6 +221,9 @@ export async function asignarAdminInicial(
       nombres: usuario.nombres,
       invitacion: await emitirInvitacion(tx, usuario, null, ahora),
     },
+    aviso: null,
+    usuarioId: usuario.id,
+    ...cambios,
   };
 }
 

@@ -263,7 +263,7 @@ Estados: `pre_matriculado` (inicial), `invitado` (inicial), `activo` (ok), `bloq
 stateDiagram-v2
     [*] --> pre_matriculado
     [*] --> invitado
-    pre_matriculado --> activo : se autoactiva con documento + apellido + correo + PIN (RN-ACT-08), o crea el PIN con el enlace de aprobación de su solicitud (decisión #36)
+    pre_matriculado --> activo : se autoactiva con documento + apellido + correo + PIN (RN-ACT-08), crea el PIN con el enlace de aprobación de su solicitud (decisión #36) o acepta la invitación de «Nombrar admin» (P-160, #330)
     pre_matriculado --> inactivo : baja en planilla Emifast o manual (decisión #10)
     invitado --> activo : activa su cuenta con la invitación o con el QR, lo que ocurra primero; si es con el QR, la invitación pendiente se anula (decisiones #37 y #115)
     invitado --> inactivo : baja manual o Emifast; la invitación pendiente se anula (decisiones #10 y #115)
@@ -276,7 +276,7 @@ stateDiagram-v2
 
 | De | A | Cuándo |
 | --- | --- | --- |
-| `pre_matriculado` | `activo` | se autoactiva con documento + apellido + correo + PIN (RN-ACT-08), o crea el PIN con el enlace de aprobación de su solicitud (decisión #36) |
+| `pre_matriculado` | `activo` | se autoactiva con documento + apellido + correo + PIN (RN-ACT-08), o crea el PIN con el enlace de aprobación de su solicitud (decisión #36). Nombrado admin de su empresa (P-160, #330), también pasa a `activo` al aceptar con POST /auth/activar el enlace de invitación y definir su contraseña; una cuenta `activo` con PIN que recibe ese enlace sigue `activo` al aceptarlo, define su contraseña y su PIN deja de servir |
 | `pre_matriculado` | `inactivo` | baja en planilla Emifast o manual (decisión #10) |
 | `invitado` | `activo` | activa su cuenta con la invitación o con el QR, lo que ocurra primero; si es con el QR, la invitación pendiente se anula (decisiones #37 y #115). Con la invitación, POST /auth/activar define la contraseña y anula los demás enlaces pendientes (P-152, #310) |
 | `invitado` | `inactivo` | baja manual o Emifast; la invitación pendiente se anula (decisiones #10 y #115) |

@@ -19,6 +19,7 @@ import {
   type ParametrosToken,
   parametrosTokenDe,
   mensajeCodigoIncorrecto,
+  MENSAJE_CORREO_DUPLICADO,
   MENSAJES_ACCESO,
   type RolAsignado,
   type RolSistema,
@@ -31,6 +32,7 @@ import { registrarDosPasos } from './dos-pasos-reciente.js';
 import { encolarTrasConfirmar } from '../comun/encolar-tras-confirmar.js';
 import { Notificaciones } from '../notificaciones/notificaciones.service.js';
 import { ErrorApi } from '../comun/error-api.js';
+import { conflicto, esViolacionUnica } from '../comun/errores-negocio.js';
 import { CONFIGURACION, type Configuracion } from '../configuracion/configuracion.js';
 import { BaseDatos } from '../base-datos/base-datos.js';
 import {
@@ -127,6 +129,20 @@ const credencialesInvalidas = (): ErrorApi => noAutenticado(MENSAJES_ACCESO.cred
 /** RN-ORG-03 y CP-ORG-03: la clave es correcta, pero la empresa de la cuenta está suspendida. */
 const empresaSuspendida = (): ErrorApi =>
   new ErrorApi('SIN_PERMISO', MENSAJES_ACCESO.empresaSuspendida, HttpStatus.FORBIDDEN);
+
+/**
+ * P-160 (#330): además de la cuenta invitada, el enlace de invitación activa la cuenta sin
+ * contraseña (pre_matriculado o con PIN) a la que se nombró admin_empresa. `bloqueado` es una cuenta
+ * con PIN bloqueada 15 minutos (RN-SEG-03): sigue siendo una cuenta activa.
+ */
+const ESTADOS_SIN_CONTRASENA = ['pre_matriculado', 'activo', 'bloqueado'] as const;
+
+function aceptaInvitacion(c: { estado: string; password_hash: string | null }): boolean {
+  if (c.estado === 'invitado') return true;
+  return (
+    c.password_hash === null && (ESTADOS_SIN_CONTRASENA as readonly string[]).includes(c.estado)
+  );
+}
 
 /** Estados de la cuenta que pueden ingresar o que el login actualiza (08 · Usuario). */
 const ESTADOS_CON_ACCESO = ['activo', 'bloqueado'] as const;
@@ -1102,7 +1118,7 @@ export class AccesoService {
       registro.t.usado_en !== null ||
       registro.t.anulado_en !== null ||
       registro.t.expira_en <= ahora ||
-      registro.cuenta.estado !== 'invitado' ||
+      !aceptaInvitacion(registro.cuenta) ||
       (registro.empresa !== null &&
         (registro.empresa.estado === 'baja' || registro.empresa.eliminado_en !== null))
     ) {
@@ -1116,52 +1132,70 @@ export class AccesoService {
     if (!valida.ok) throw errorPassword('password', valida.error.mensaje);
     const hash = await hashArgon2(dto.password);
 
-    await this.bd.conContexto(CONTEXTO_SISTEMA, async (tx) => {
-      // Bloquea la fila: la invitación y la activación por QR no pasan juntas (decisión #37).
-      await tx.$queryRaw`SELECT id FROM usuario WHERE id = ${cuenta.id}::uuid FOR UPDATE`;
-      const marcado = await tx.tokenAcceso.updateMany({
-        where: {
-          id: t.id,
-          tipo: 'invitacion',
-          usado_en: null,
-          anulado_en: null,
-          expira_en: { gt: ahora },
-        },
-        data: { usado_en: ahora },
-      });
-      // 08 · Usuario: solo invitado → activo; otra transición deshace la transacción.
-      const activada = await tx.usuario.updateMany({
-        where: { id: cuenta.id, estado: 'invitado', eliminado_en: null },
-        data: {
-          estado: 'activo',
-          password_hash: hash,
-          debe_cambiar_password: false,
-          intentos_fallidos: 0,
-          bloqueado_hasta: null,
-        },
-      });
-      if (marcado.count === 0 || activada.count === 0) throw vencido();
-      // RN-SEG-13: los demás enlaces pendientes de la persona dejan de valer.
-      await tx.tokenAcceso.updateMany({
-        where: {
+    await this.bd
+      .conContexto(CONTEXTO_SISTEMA, async (tx) => {
+        // Bloquea la fila: la invitación y la activación por QR no pasan juntas (decisión #37).
+        await tx.$queryRaw`SELECT id FROM usuario WHERE id = ${cuenta.id}::uuid FOR UPDATE`;
+        const marcado = await tx.tokenAcceso.updateMany({
+          where: {
+            id: t.id,
+            tipo: 'invitacion',
+            usado_en: null,
+            anulado_en: null,
+            expira_en: { gt: ahora },
+          },
+          data: { usado_en: ahora },
+        });
+        // 08 · Usuario: invitado → activo y, con P-160 (#330), pre_matriculado → activo de la cuenta
+        // sin contraseña a la que se nombró admin; la que ya estaba activa sigue activa. Otra
+        // transición deshace la transacción. La cuenta con PIN pasa a entrar con su contraseña: el
+        // PIN deja de servir (el login usa la contraseña si la hay).
+        const activada = await tx.usuario.updateMany({
+          where: {
+            id: cuenta.id,
+            eliminado_en: null,
+            OR: [
+              { estado: 'invitado' },
+              { estado: { in: [...ESTADOS_SIN_CONTRASENA] }, password_hash: null },
+            ],
+          },
+          data: {
+            estado: 'activo',
+            password_hash: hash,
+            pin_hash: null,
+            debe_cambiar_password: false,
+            intentos_fallidos: 0,
+            bloqueado_hasta: null,
+          },
+        });
+        if (marcado.count === 0 || activada.count === 0) throw vencido();
+        // RN-SEG-13: los demás enlaces pendientes de la persona dejan de valer.
+        await tx.tokenAcceso.updateMany({
+          where: {
+            usuario_id: cuenta.id,
+            tipo: { in: ['invitacion', 'solicitud_aprobada'] },
+            usado_en: null,
+            anulado_en: null,
+          },
+          data: { anulado_en: ahora },
+        });
+        await registrarAuditoria(tx, {
+          empresa_id: cuenta.empresa_id,
           usuario_id: cuenta.id,
-          tipo: { in: ['invitacion', 'solicitud_aprobada'] },
-          usado_en: null,
-          anulado_en: null,
-        },
-        data: { anulado_en: ahora },
+          accion: 'usuario.activar',
+          entidad: 'usuario',
+          entidad_id: cuenta.id,
+          antes: { estado: cuenta.estado },
+          despues: { estado: 'activo', metodo: 'invitacion' },
+          ip: normalizarIp(contexto.ip),
+        });
+      })
+      .catch((error: unknown) => {
+        // P-160 (#330): la cuenta con PIN pasa a las de contraseña, cuyo correo es único en la
+        // empresa (decisión #116). Si otra cuenta con contraseña tomó ese correo, no se activa.
+        if (esViolacionUnica(error)) throw conflicto(MENSAJE_CORREO_DUPLICADO);
+        throw error;
       });
-      await registrarAuditoria(tx, {
-        empresa_id: cuenta.empresa_id,
-        usuario_id: cuenta.id,
-        accion: 'usuario.activar',
-        entidad: 'usuario',
-        entidad_id: cuenta.id,
-        antes: { estado: 'invitado' },
-        despues: { estado: 'activo', metodo: 'invitacion' },
-        ip: normalizarIp(contexto.ip),
-      });
-    });
     await this.kitAlAceptarInvitacion(cuenta.id);
     return this.ingresarTrasActivacion(cuenta.id, contexto);
   }

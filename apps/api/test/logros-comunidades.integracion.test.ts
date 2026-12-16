@@ -307,7 +307,8 @@ describe('Alta del admin inicial (T-33 #262, RN-ORG-08, P-156)', () => {
     expect('invitacion' in nuevo && nuevo.invitacion?.nombres).toBe('María');
     expect(await base.conSistema((tx) => empresaTieneAdmin(tx, empresaId))).toBe(true);
 
-    // Un trabajador pre_matriculado de la planilla: se le suma el rol y queda invitado (P-156).
+    // Un trabajador pre_matriculado de la planilla: se le suma el rol a su misma cuenta y recibe
+    // la invitación; sigue pre_matriculado hasta aceptarla (P-156 #320, P-160 #330).
     const dniPlanilla = dniAleatorio();
     const planilla = await bd.usuario.create({
       data: {
@@ -344,7 +345,7 @@ describe('Alta del admin inicial (T-33 #262, RN-ORG-08, P-156)', () => {
       where: { id: planilla.id },
       include: { roles: { include: { rol: true } } },
     });
-    expect(norma.estado).toBe('invitado');
+    expect(norma.estado).toBe('pre_matriculado');
     expect(norma.roles.map((r) => r.rol.clave)).toContain('admin_empresa');
 
     // El correo de la primera admin no se repite en la empresa (decisión #116).

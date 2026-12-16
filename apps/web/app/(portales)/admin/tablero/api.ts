@@ -37,7 +37,10 @@ export interface Tablero {
   cursos_criticos: CursoCritico[];
 }
 
-export const obtenerTablero = (): Promise<Tablero> => pedir<Tablero>('/tablero');
+export const obtenerTablero = (empresaId: string | null = null): Promise<Tablero> =>
+  pedir<Tablero>(
+    empresaId === null ? '/tablero' : `/tablero?empresa_id=${encodeURIComponent(empresaId)}`,
+  );
 
 const NUMERO = new Intl.NumberFormat('es-PE');
 

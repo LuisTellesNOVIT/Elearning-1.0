@@ -14,7 +14,13 @@ import {
 } from '../infraestructura/archivos/almacen-archivos.js';
 import { exigirEnAlcance, noEncontrado } from '../seguridad/alcance.js';
 import type { AlcanceSolicitud } from '../seguridad/sesion.js';
-import type { ConfigurarEmpresaDto, EmpresaConfiguracionRespuesta } from './empresas.dto.js';
+import { ClientesService } from './clientes.service.js';
+import type {
+  ConfigurarEmpresaDto,
+  EmpresaConfiguracionRespuesta,
+  EmpresaDetalleRespuesta,
+} from './empresas.dto.js';
+import { TIEMPO_LECTURA_REPORTES_MS } from '../reportes/tablero.service.js';
 import { prefijoLogo, urlLogoEmpresa } from './logo-empresa.js';
 
 const SELECCION = {
@@ -29,6 +35,8 @@ const SELECCION = {
   nota_minima: true,
   vigencia_certificado_meses: true,
   alerta_vencimiento_dias: true,
+  origen: true,
+  creado_en: true,
 } as const;
 
 interface FilaEmpresa {
@@ -43,6 +51,8 @@ interface FilaEmpresa {
   nota_minima: { toString(): string };
   vigencia_certificado_meses: number;
   alerta_vencimiento_dias: number;
+  origen: string;
+  creado_en: Date;
 }
 
 /** Lo que audita un cambio: los parámetros, el nombre y la clave del logo. */
@@ -59,7 +69,7 @@ type Auditable = ConfiguracionEmpresa & { logo_url: string | null };
  * - Quién (decisión #58, `empresa.configurar`): admin_empresa su empresa, admin_aseguradora las de
  *   su aseguradora y superadmin todas. Otra empresa responde 404 (decisión #9). Queda auditado.
  *
- * Los indicadores de cumplimiento del detalle son de HU-S01 (etapa 4).
+ * Los indicadores de cumplimiento del detalle son de HU-S01 (#90): ClientesService.detalle.
  */
 @Injectable()
 export class EmpresasService {
@@ -68,12 +78,24 @@ export class EmpresasService {
   constructor(
     private readonly bd: BaseDatos,
     @Inject(ALMACEN_ARCHIVOS) private readonly almacen: AlmacenArchivos,
+    private readonly clientes: ClientesService,
   ) {}
 
-  /** GET /empresas/{id}: datos y configuración, con la URL firmada del logo. */
-  async leer(alcance: AlcanceSolicitud, id: string): Promise<EmpresaConfiguracionRespuesta> {
-    const fila = await this.bd.conAlcance(alcance, (tx) => this.buscar(tx, alcance, id));
-    return this.respuesta(fila);
+  /**
+   * GET /empresas/{id}: datos y configuración, con la URL firmada del logo, y el detalle de
+   * «Clientes» (HU-S01 #90, P-136 #257, P-156 #320): indicadores, admins, póliza vigente y si se
+   * puede «Nombrar admin».
+   */
+  async leer(alcance: AlcanceSolicitud, id: string): Promise<EmpresaDetalleRespuesta> {
+    const { fila, detalle } = await this.bd.conAlcance(
+      alcance,
+      async (tx) => {
+        const f = await this.buscar(tx, alcance, id);
+        return { fila: f, detalle: await this.clientes.detalle(tx, alcance, f) };
+      },
+      { timeout: TIEMPO_LECTURA_REPORTES_MS },
+    );
+    return Object.assign(await this.respuesta(fila), detalle);
   }
 
   /** PATCH /empresas/{id}: RN-ORG-06 y RN-ORG-07. Si un campo falla no cambia ninguno. */

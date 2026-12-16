@@ -2,7 +2,7 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
-335 casos de aceptación con pasos, resultado esperado y Gherkin listo para Playwright / Jest.
+336 casos de aceptación con pasos, resultado esperado y Gherkin listo para Playwright / Jest.
 
 
 ## Organización y empresas
@@ -573,6 +573,38 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
     Y Al aceptarla queda activa y se le envía el Kit de arranque
     Y Empresa Andina responde 409 CONFLICTO «La empresa ya tiene un admin.»
     Y El nombramiento queda en registro_auditoria con quién lo hizo
+```
+
+### CP-ORG-19 · Nombrar admin a una persona que ya tiene cuenta en la empresa
+
+**Actor:** Admin aseguradora · **Reglas:** RN-ORG-08, RN-USR-05, RN-ACT-02, RN-SEG-08 · **Prioridad:** Alta
+
+**Dado** tres empresas de FeSeguros sin admin: en una está Rosa, pre-matriculada; en otra, Juan, activo con PIN; y en la tercera, Carla, activa con contraseña
+
+**Pasos**
+
+1. Un admin de FeSeguros nombra admin a Rosa y Rosa acepta la invitación
+2. Nombra admin a Juan y Juan acepta la invitación
+3. Nombra admin a Carla
+
+**Resultado esperado**
+
+- Rosa y Juan reciben el rol admin_empresa en su misma cuenta, sin cuenta nueva, y el enlace de invitación de 7 días por correo
+- Al definir su contraseña Rosa pasa de pre_matriculado a activo, Juan sigue activo y ya no ingresa con su PIN
+- Carla recibe el rol admin_empresa y un aviso por correo, sin enlace, y sigue ingresando con su contraseña
+
+**Nota:** Caso propuesto (@propuesto): lo redactó PAX en HU-S01 (#90) a partir de la respuesta de NOVIT a P-160 (#330, opción 1). Una persona dada de baja en la empresa responde 409 CONFLICTO.
+
+```gherkin
+  @CP-ORG-19 @alta @propuesto
+  Escenario: Nombrar admin a una persona que ya tiene cuenta en la empresa
+    Dado tres empresas de FeSeguros sin admin: en una está Rosa, pre-matriculada; en otra, Juan, activo con PIN; y en la tercera, Carla, activa con contraseña
+    Cuando Un admin de FeSeguros nombra admin a Rosa y Rosa acepta la invitación
+    Y Nombra admin a Juan y Juan acepta la invitación
+    Y Nombra admin a Carla
+    Entonces Rosa y Juan reciben el rol admin_empresa en su misma cuenta, sin cuenta nueva, y el enlace de invitación de 7 días por correo
+    Y Al definir su contraseña Rosa pasa de pre_matriculado a activo, Juan sigue activo y ya no ingresa con su PIN
+    Y Carla recibe el rol admin_empresa y un aviso por correo, sin enlace, y sigue ingresando con su contraseña
 ```
 
 ## Acceso y seguridad

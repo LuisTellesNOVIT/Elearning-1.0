@@ -1,6 +1,11 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { LIMITES_EMPRESA, LIMITES_LOGO } from '@novit/reglas';
 import { Allow, IsOptional, IsUUID } from 'class-validator';
+import {
+  AdminEmpresaRespuesta,
+  IndicadoresClienteRespuesta,
+  PolizaVigenteRespuesta,
+} from './clientes.dto.js';
 
 /**
  * PATCH /empresas/{id} (HU-A13, #83): solo la personalización (RN-ORG-06, RN-ORG-07). Los rangos se
@@ -80,4 +85,28 @@ export class EmpresaConfiguracionRespuesta {
   @ApiProperty({ example: 14.0 }) nota_minima: number;
   @ApiProperty({ example: 12 }) vigencia_certificado_meses: number;
   @ApiProperty({ example: 30 }) alerta_vencimiento_dias: number;
+}
+
+/** GET /empresas/{id}: configuración y detalle de «Clientes» (HU-S01 #90, P-136 #257, P-156 #320). */
+export class EmpresaDetalleRespuesta extends EmpresaConfiguracionRespuesta {
+  @ApiProperty({ enum: ['manual', 'emifast', 'lead'] }) origen: string;
+  @ApiProperty({ description: 'Fecha de alta.' }) creado_en: string;
+  @ApiProperty({
+    type: IndicadoresClienteRespuesta,
+    description:
+      'Los mismos indicadores de la consola; el cumplimiento es el del Tablero (RN-REP-04).',
+  })
+  indicadores: IndicadoresClienteRespuesta;
+  @ApiProperty({
+    type: [AdminEmpresaRespuesta],
+    description: 'Admins de la empresa con su contacto.',
+  })
+  admins: AdminEmpresaRespuesta[];
+  @ApiProperty({ type: PolizaVigenteRespuesta, nullable: true })
+  poliza_vigente: PolizaVigenteRespuesta | null;
+  @ApiProperty({
+    description:
+      '«Nombrar admin»: solo admin de aseguradora y superadmin, y solo si la empresa no tiene un admin_empresa activo o invitado (P-156 #320).',
+  })
+  puede_nombrar_admin: boolean;
 }

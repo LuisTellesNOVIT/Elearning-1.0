@@ -96,6 +96,15 @@ export interface Programado {
   ultimo_estado: string | null;
 }
 
+/** Vista imprimible del reporte (P-101, #199): «⬇ PDF» la abre en Reportes y en el Tablero. */
+export const RUTA_IMPRIMIBLE = '/admin/reportes/avance/imprimir';
+
+/** La vista imprimible de una empresa: la consola de clientes la abre con `empresa_id` (HU-S01). */
+export const rutaImprimible = (empresaId: string | null): string =>
+  empresaId === null
+    ? RUTA_IMPRIMIBLE
+    : `${RUTA_IMPRIMIBLE}?empresa_id=${encodeURIComponent(empresaId)}`;
+
 const conEmpresa = (empresaId: string | null) =>
   empresaId === null ? '' : `?empresa_id=${encodeURIComponent(empresaId)}`;
 

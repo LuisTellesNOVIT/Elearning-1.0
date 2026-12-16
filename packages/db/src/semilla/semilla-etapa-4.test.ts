@@ -10,6 +10,7 @@ import {
   EMPRESA_CONVERTIDA,
   LEADS,
   PLANTILLAS_ETAPA_4,
+  PLANTILLAS_HU_S01,
   PUBLICACIONES,
 } from './datos-etapa-4.js';
 import { inicioDiaLima } from './semilla-etapa-4.js';
@@ -103,9 +104,12 @@ describe('Semilla de la etapa 4 · leads (#262)', () => {
   });
 
   it('las plantillas no repiten clave y canal con las de etapas anteriores', () => {
-    const claves = [...PLANTILLAS, ...PLANTILLAS_ETAPA_3, ...PLANTILLAS_ETAPA_4].map(
-      (p) => `${p.clave}|${p.canal}`,
-    );
+    const claves = [
+      ...PLANTILLAS,
+      ...PLANTILLAS_ETAPA_3,
+      ...PLANTILLAS_ETAPA_4,
+      ...PLANTILLAS_HU_S01,
+    ].map((p) => `${p.clave}|${p.canal}`);
     expect(new Set(claves).size).toBe(claves.length);
   });
 

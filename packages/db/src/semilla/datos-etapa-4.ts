@@ -559,3 +559,26 @@ export const PLANTILLAS_ETAPA_4: readonly PlantillaSemilla[] = [
     activa: true,
   },
 ];
+
+/**
+ * HU-S01 (#90, P-160 #330): aviso a quien ya tenía contraseña en la empresa y recibe el rol
+ * admin_empresa con «Nombrar admin». La migración 20261230100000_hu_s01_consola_clientes la inserta
+ * con este mismo texto (migracion-hu-s01.test.ts). Solo por correo.
+ */
+export const PLANTILLAS_HU_S01: readonly PlantillaSemilla[] = [
+  {
+    clave: 'admin_nombrado',
+    canal: 'correo',
+    asunto: 'Ahora eres admin de {{empresa}}',
+    cuerpo: [
+      'Hola, {{nombre}}:',
+      '',
+      'Te nombraron admin de {{empresa}} en la Escuela de Prevención.',
+      'Ingresa con tu contraseña de siempre para ver el panel de tu empresa:',
+      '{{enlace}}',
+      '',
+      PIE,
+    ].join('\n'),
+    activa: true,
+  },
+];
