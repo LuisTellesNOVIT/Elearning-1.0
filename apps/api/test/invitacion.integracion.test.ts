@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
-import { insertarSuperadminInvitado, type PrismaClient } from '@novit/db';
+import { insertarEnlaceReemitido, insertarSuperadminInvitado, type PrismaClient } from '@novit/db';
 import { MENSAJES_ACCESO, type RolSistema } from '@novit/reglas';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -400,6 +400,39 @@ describe('POST /auth/activar · aceptar la invitación (#306)', () => {
     const despues = await bd.usuario.findUniqueOrThrow({ where: { id: r0.usuario_id } });
     expect(despues).toMatchObject({ estado: 'activo', empresa_id: null });
     expect(despues.password_hash).toMatch(/^\$argon2id\$/);
+    esVencido(await activar(r0.token, 'OtraClave2026'));
+  });
+
+  it('P-171 (T-67 #387): el enlace reemitido por crear-superadmin --reemitir activa al superadmin y el vencido ya no sirve', async () => {
+    // La parte de --reemitir que escribe; las condiciones (sin activo, un invitado, sin enlace
+    // vigente) se prueban en packages/db.
+    const dni = dniAleatorio();
+    const hace8Dias = new Date(Date.now() - 8 * 24 * 60 * 60 * 1000);
+    const r0 = await bd.$transaction((tx) =>
+      insertarSuperadminInvitado(
+        tx,
+        {
+          tipo_documento: 'dni',
+          nro_documento: dni,
+          nombres: 'Carla',
+          apellido_paterno: 'Medina',
+          apellido_materno: null,
+          email: `superadmin.${dni}@novit.pe`,
+          web_origen: 'https://novit-learning.vercel.app',
+        },
+        hace8Dias,
+      ),
+    );
+    esVencido(await activar(r0.token));
+    const r1 = await bd.$transaction((tx) =>
+      insertarEnlaceReemitido(tx, r0.usuario_id, 'https://novit-learning.vercel.app'),
+    );
+    expect(r1.enlace).toBe(`https://novit-learning.vercel.app/activar/${r1.token}`);
+    const r = await activar(r1.token);
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(r.body).toMatchObject({ requiere_2fa: true });
+    const despues = await bd.usuario.findUniqueOrThrow({ where: { id: r0.usuario_id } });
+    expect(despues).toMatchObject({ estado: 'activo', empresa_id: null });
     esVencido(await activar(r0.token, 'OtraClave2026'));
   });
 

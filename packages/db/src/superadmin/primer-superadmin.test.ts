@@ -2,12 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { enlaceInvitacion, hashToken } from '../invitacion.js';
 import {
   analizarArgumentos,
+  AYUDA,
   ErrorPrimerSuperadmin,
   hostDeLaBase,
+  MENSAJE_REEMITIR_SOLO_WEB,
   MENSAJE_WEB_ORIGEN,
   normalizarWebOrigen,
   ocultarSecretos,
   validarDatosPrimerSuperadmin,
+  validarReemision,
 } from './primer-superadmin.js';
 
 // T-46 (#313): validación de argumentos del comando del primer superadmin, sin base de datos.
@@ -159,5 +162,37 @@ describe('T-46 · invitación compartida con la API (decisión #115)', () => {
       'https://novit-learning.vercel.app/activar/abc',
     );
     expect(hashToken('abc')).toMatch(/^[0-9a-f]{64}$/);
+  });
+});
+
+describe('P-171 · --reemitir (T-67 #387)', () => {
+  it('--reemitir es una opción sin valor', () => {
+    const r = analizarArgumentos(['--', '--reemitir', '--web-origen', 'https://x.pe']);
+    expect(r.reemitir).toBe(true);
+    expect(r.valores).toEqual({ 'web-origen': 'https://x.pe' });
+    expect(analizarArgumentos(ARGV).reemitir).toBe(false);
+    expect(errores(() => analizarArgumentos(['--reemitir=si']))).toEqual([
+      '--reemitir no lleva valor.',
+    ]);
+    expect(errores(() => analizarArgumentos(['--reemitir', '--reemitir']))).toEqual([
+      '--reemitir está repetido.',
+    ]);
+  });
+
+  it('solo acepta --web-origen: no cambia los datos de la persona', () => {
+    expect(validarReemision({ 'web-origen': 'https://novit-learning.vercel.app/' })).toEqual({
+      web_origen: 'https://novit-learning.vercel.app',
+    });
+    expect(
+      errores(() => validarReemision({ correo: 'otra@novit.pe', 'web-origen': 'https://x.pe' })),
+    ).toEqual([MENSAJE_REEMITIR_SOLO_WEB]);
+    expect(errores(() => validarReemision({}))).toEqual(['Falta --web-origen.']);
+    expect(errores(() => validarReemision({ 'web-origen': 'http://x.pe' }))).toEqual([
+      `--web-origen: ${MENSAJE_WEB_ORIGEN}`,
+    ]);
+  });
+
+  it('la ayuda explica --reemitir', () => {
+    expect(AYUDA).toContain('--reemitir');
   });
 });

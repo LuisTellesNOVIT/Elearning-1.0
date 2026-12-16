@@ -443,6 +443,21 @@ repositorio clonado y, en Vercel, `TOTP_CLAVE_CIFRADO` y `WEB_ORIGEN` ya cargado
    su contraseña y, en su primer ingreso, registra su app autenticadora (RN-SEG-04). El correo no
    hace falta: el enlace sale en la consola.
 
+**Si el enlace venció sin usarse** (P-171, #371). Mientras no haya ningún superadmin activo, nadie
+puede reenviarlo desde «Equipo». Repite los pasos 2 y 4 y, en el 3, ejecuta el comando con
+`--reemitir` y solo el dominio de la web:
+
+```sh
+pnpm --filter @novit/db run crear-superadmin -- --reemitir \
+  --web-origen https://novit-learning.vercel.app
+```
+
+Solo funciona si no hay ningún superadmin activo, hay exactamente un superadmin invitado y su
+enlace ya no está vigente; en cualquier otro caso se niega sin escribir nada. Anula los enlaces
+anteriores, emite uno nuevo de 7 días y lo muestra en la consola, sin cambiar los datos de la
+persona. Queda en `registro_auditoria` como reenvío (`usuario.reenviar_invitacion`, método
+`comando`).
+
 ### Almacenamiento de funciones (plan Hobby, T-65 #384)
 
 El plan Hobby admite **10 GB de «Functions Storage» por proyecto**: la suma de las funciones de

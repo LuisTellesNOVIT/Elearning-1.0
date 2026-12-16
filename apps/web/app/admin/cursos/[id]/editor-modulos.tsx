@@ -614,8 +614,13 @@ function FormularioLeccion({
   );
 }
 
+/**
+ * P-170 (#370, T-67 #387): hasta la migración a AWS (#98) se reproduce el MP4 original, sin HLS;
+ * por eso se recomienda 720p como máximo, sin bloquear la subida.
+ */
 const AYUDA_SUBIDA: Partial<Record<string, string>> = {
-  video: 'MP4 de hasta 2048 MB.',
+  video:
+    'MP4 de hasta 2048 MB. Recomendamos 720p como máximo para que se vea bien con conexión lenta.',
   pdf: 'PDF de hasta 50 MB.',
   presentacion: 'PPTX, PPT o PDF de hasta 100 MB.',
   scorm: 'ZIP SCORM 1.2 o 2004 de hasta 500 MB, con imsmanifest.xml en la raíz.',

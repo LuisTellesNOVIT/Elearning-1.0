@@ -35,6 +35,23 @@ export const MENSAJE_WEB_ORIGEN =
   'Indica en --web-origen la dirección de la web con https, sin ruta (p. ej. https://novit-learning.vercel.app).';
 export const MENSAJE_TIPO_DOCUMENTO = `El tipo de documento debe ser ${TIPOS_DOCUMENTO.join(', ')}.`;
 
+// P-171 (#371, T-67 #387): `--reemitir` vuelve a emitir el enlace del único superadmin invitado
+// cuando venció sin usarse y no hay ningún superadmin activo que pueda reenviarlo desde «Equipo».
+
+/** Acción de auditoría del reenvío: la misma de «Reenviar invitación», con `metodo: 'comando'`. */
+export const ACCION_REENVIO_SUPERADMIN = 'usuario.reenviar_invitacion';
+
+export const MENSAJE_REEMITIR_SOLO_WEB =
+  'Con --reemitir solo se indica --web-origen: no cambia los datos de la persona.';
+export const MENSAJE_REEMITIR_HAY_ACTIVO =
+  'Ya hay un superadmin activo: que reenvíe la invitación desde «Equipo».';
+export const MENSAJE_REEMITIR_SIN_INVITADO =
+  'No hay ningún superadmin invitado: ejecuta el comando sin --reemitir para crear el primero.';
+export const MENSAJE_REEMITIR_VARIOS_INVITADOS =
+  'Hay más de un superadmin invitado: el comando solo reemite el enlace cuando hay uno.';
+export const MENSAJE_REEMITIR_ENLACE_VIGENTE =
+  'El enlace del superadmin invitado sigue vigente: úsalo antes de que venza.';
+
 /** Argumentos del comando, en el orden en que se muestran en la ayuda. */
 export const ARGUMENTOS = [
   'tipo-documento',
@@ -64,6 +81,10 @@ export const AYUDA = [
   '',
   'Usa la base de la variable DATABASE_URL de tu terminal (no lee el archivo .env).',
   '--apellido-materno es opcional. --tipo-documento: dni, ce o pasaporte.',
+  '',
+  'Si el enlace del único superadmin invitado venció sin usarse (y no hay superadmin activo):',
+  '  pnpm --filter @novit/db run crear-superadmin -- --reemitir \\',
+  '    --web-origen https://novit-learning.vercel.app',
 ].join('\n');
 
 /** Error del comando: mensajes en español para la consola. Nada se escribió en la base. */
@@ -91,15 +112,24 @@ export interface DatosPrimerSuperadmin {
 export function analizarArgumentos(argv: readonly string[]): {
   valores: Partial<Record<Argumento, string>>;
   ayuda: boolean;
+  reemitir: boolean;
 } {
   const valores: Partial<Record<Argumento, string>> = {};
   const errores: string[] = [];
   let ayuda = false;
+  let reemitir = false;
   for (let i = 0; i < argv.length; i++) {
     const actual = argv[i] ?? '';
     if (actual === '--') continue;
     if (actual === '--ayuda' || actual === '--help' || actual === '-h') {
       ayuda = true;
+      continue;
+    }
+    if (actual === '--reemitir' || actual.startsWith('--reemitir=')) {
+      // P-171: opción sin valor.
+      if (actual !== '--reemitir') errores.push('--reemitir no lleva valor.');
+      else if (reemitir) errores.push('--reemitir está repetido.');
+      reemitir = true;
       continue;
     }
     if (!actual.startsWith('--')) {
@@ -127,7 +157,7 @@ export function analizarArgumentos(argv: readonly string[]): {
     valores[clave as Argumento] = valor;
   }
   if (errores.length > 0) throw new ErrorPrimerSuperadmin(errores);
-  return { valores, ayuda };
+  return { valores, ayuda, reemitir };
 }
 
 /** Origen https de la web (http solo para localhost), sin ruta ni barra final. */
@@ -217,6 +247,28 @@ export function validarDatosPrimerSuperadmin(
     email,
     web_origen: web,
   };
+}
+
+/**
+ * P-171: con `--reemitir` solo vale `--web-origen` (obligatorio); cualquier dato de la persona se
+ * rechaza, porque la reemisión no lo cambia.
+ */
+export function validarReemision(valores: Partial<Record<Argumento, string>>): {
+  web_origen: string;
+} {
+  const errores: string[] = [];
+  if (ARGUMENTOS.some((clave) => clave !== 'web-origen' && valores[clave] !== undefined)) {
+    errores.push(MENSAJE_REEMITIR_SOLO_WEB);
+  }
+  const texto = (valores['web-origen'] ?? '').trim();
+  let web: string | null = null;
+  if (texto === '') errores.push('Falta --web-origen.');
+  else {
+    web = normalizarWebOrigen(texto);
+    if (web === null) errores.push(`--web-origen: ${MENSAJE_WEB_ORIGEN}`);
+  }
+  if (errores.length > 0 || web === null) throw new ErrorPrimerSuperadmin(errores);
+  return { web_origen: web };
 }
 
 /** Superadmin vigente: activo o invitado y no eliminado. */
@@ -328,6 +380,114 @@ export async function crearPrimerSuperadminEnTransaccion(
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${CANDADO_PRIMER_SUPERADMIN}))`;
   if (await haySuperadminVigente(tx)) throw new ErrorPrimerSuperadmin([MENSAJE_YA_HAY_SUPERADMIN]);
   return insertarSuperadminInvitado(tx, d, ahora);
+}
+
+export interface EnlaceReemitido extends SuperadminInvitado {
+  nombres: string;
+  apellido_paterno: string;
+  tipo_documento: string;
+  nro_documento: string;
+  email: string | null;
+  /** Enlaces pendientes (vencidos) que la reemisión anuló. */
+  anulados: number;
+}
+
+/**
+ * P-171 (#371): reemite el enlace del único superadmin invitado. Se niega si hay un superadmin
+ * activo (que lo reenvíe desde «Equipo», HU-S06), si no hay exactamente un invitado o si su enlace
+ * sigue vigente. Anula los anteriores, emite uno de 7 días (RN-USR-05) y lo audita como reenvío
+ * con `metodo: 'comando'`. No cambia los datos de la persona.
+ */
+export async function reemitirEnlaceSuperadminEnTransaccion(
+  tx: TransaccionPrisma,
+  webOrigen: string,
+  ahora: Date = new Date(),
+): Promise<EnlaceReemitido> {
+  await aplicarAlcance(tx, CONTEXTO_SISTEMA);
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${CANDADO_PRIMER_SUPERADMIN}))`;
+  const superadmin = { roles: { some: { rol: { clave: 'superadmin' } } } } as const;
+  const activos = await tx.usuario.count({
+    where: { eliminado_en: null, estado: 'activo', ...superadmin },
+  });
+  if (activos > 0) throw new ErrorPrimerSuperadmin([MENSAJE_REEMITIR_HAY_ACTIVO]);
+  const invitados = await tx.usuario.findMany({
+    where: { eliminado_en: null, estado: 'invitado', ...superadmin },
+    select: { id: true },
+    take: 2,
+  });
+  const [invitado] = invitados;
+  if (invitado === undefined) throw new ErrorPrimerSuperadmin([MENSAJE_REEMITIR_SIN_INVITADO]);
+  if (invitados.length > 1) throw new ErrorPrimerSuperadmin([MENSAJE_REEMITIR_VARIOS_INVITADOS]);
+  const vigentes = await tx.tokenAcceso.count({
+    where: {
+      usuario_id: invitado.id,
+      tipo: 'invitacion',
+      usado_en: null,
+      anulado_en: null,
+      expira_en: { gt: ahora },
+    },
+  });
+  if (vigentes > 0) throw new ErrorPrimerSuperadmin([MENSAJE_REEMITIR_ENLACE_VIGENTE]);
+  return insertarEnlaceReemitido(tx, invitado.id, webOrigen, ahora);
+}
+
+/**
+ * La parte de `--reemitir` que escribe: anula los enlaces anteriores del usuario, emite uno de
+ * 7 días y deja el reenvío en `registro_auditoria`. No comprueba las condiciones de P-171: eso lo
+ * hace `reemitirEnlaceSuperadminEnTransaccion`.
+ */
+export async function insertarEnlaceReemitido(
+  tx: TransaccionPrisma,
+  usuarioId: string,
+  webOrigen: string,
+  ahora: Date = new Date(),
+): Promise<EnlaceReemitido> {
+  const u = await tx.usuario.findUniqueOrThrow({
+    where: { id: usuarioId },
+    select: {
+      id: true,
+      empresa_id: true,
+      nombres: true,
+      apellido_paterno: true,
+      tipo_documento: true,
+      nro_documento: true,
+      email: true,
+    },
+  });
+  const invitacion = await emitirInvitacion(tx, u, null, ahora);
+  await registrarAuditoria(tx, {
+    usuario_id: null,
+    empresa_id: u.empresa_id,
+    accion: ACCION_REENVIO_SUPERADMIN,
+    entidad: 'usuario',
+    entidad_id: u.id,
+    despues: {
+      canal: 'copiar',
+      expira_en: invitacion.expira_en.toISOString(),
+      metodo: METODO_COMANDO,
+    },
+  });
+  return {
+    usuario_id: u.id,
+    token: invitacion.token,
+    expira_en: invitacion.expira_en,
+    enlace: enlaceInvitacion(webOrigen, invitacion.token),
+    nombres: u.nombres,
+    apellido_paterno: u.apellido_paterno,
+    tipo_documento: u.tipo_documento,
+    nro_documento: u.nro_documento,
+    email: u.email,
+    anulados: invitacion.anuladas.length,
+  };
+}
+
+/** P-171: la reemisión en su propia transacción; si algo falla, no queda nada escrito. */
+export async function reemitirEnlaceSuperadmin(
+  cliente: PrismaClient,
+  webOrigen: string,
+  ahora: Date = new Date(),
+): Promise<EnlaceReemitido> {
+  return cliente.$transaction((tx) => reemitirEnlaceSuperadminEnTransaccion(tx, webOrigen, ahora));
 }
 
 /** Transacción completa: si algo falla, no queda nada escrito. */
