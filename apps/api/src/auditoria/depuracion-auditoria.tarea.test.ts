@@ -57,8 +57,10 @@ describe('RN-SEG-12 · job diario de depuración en la cola en memoria', () => {
     const contextos: unknown[][] = [];
     const roles: string[] = [];
     const deleteMany = vi.fn((_args: unknown) => Promise.resolve({ count: 2 }));
+    const borrarVerificaciones = vi.fn((_args: unknown) => Promise.resolve({ count: 3 }));
     const tx = {
       cambioCorreo: { deleteMany },
+      verificacionCorreo: { deleteMany: borrarVerificaciones },
       $executeRawUnsafe: (sql: string) => {
         roles.push(sql);
         return Promise.resolve(0);
@@ -74,12 +76,12 @@ describe('RN-SEG-12 · job diario de depuración en la cola en memoria', () => {
     const cliente = {
       $transaction: (trabajo: (t: typeof tx) => Promise<unknown>) => trabajo(tx),
     } as unknown as PrismaClient;
-    return { cliente, $queryRaw, contextos, roles, deleteMany };
+    return { cliente, $queryRaw, contextos, roles, deleteMany, borrarVerificaciones };
   }
 
   it('corre una vez al día a las 03:00 de Lima y borra los registros con más de 2 años', async () => {
-    const { cliente, $queryRaw, contextos, roles, deleteMany } = clienteFalso(() =>
-      Promise.resolve([{ eliminados: 4 }]),
+    const { cliente, $queryRaw, contextos, roles, deleteMany, borrarVerificaciones } = clienteFalso(
+      () => Promise.resolve([{ eliminados: 4 }]),
     );
     const encolar = vi.spyOn(colas, 'encolar');
     const tarea = new DepuracionAuditoriaTarea(colas, baseFalsa(cliente));
@@ -104,6 +106,12 @@ describe('RN-SEG-12 · job diario de depuración en la cola en memoria', () => {
     // P-155 (#319, HU-T12 #89): en la misma transacción se borran los pedidos de cambio de correo
     // con más de 7 días (03:00 de Lima del 13/12 → antes de las 03:00 de Lima del 06/12).
     expect(deleteMany).toHaveBeenCalledWith({
+      where: { creado_en: { lt: new Date('2026-12-06T08:00:00.000Z') } },
+    });
+    // RN-ACT-09 (T-57 #376): y las verificaciones del correo de la solicitud de acceso, con el
+    // mismo límite de 7 días, en la misma corrida y sin otra programación.
+    expect(borrarVerificaciones).toHaveBeenCalledOnce();
+    expect(borrarVerificaciones).toHaveBeenCalledWith({
       where: { creado_en: { lt: new Date('2026-12-06T08:00:00.000Z') } },
     });
     expect(encolar).toHaveBeenLastCalledWith(
@@ -152,6 +160,7 @@ describe('RN-SEG-12 · en Vercel la depuración la dispara la programación de v
     );
     const tx = {
       cambioCorreo: { deleteMany: () => Promise.resolve({ count: 0 }) },
+      verificacionCorreo: { deleteMany: () => Promise.resolve({ count: 0 }) },
       $executeRawUnsafe: () => Promise.resolve(0),
       $queryRaw: (plantilla: TemplateStringsArray) =>
         plantilla.join('?').includes('depurar_registro_auditoria')
