@@ -10,6 +10,8 @@ import { CONFIGURACION, type Configuracion } from './configuracion/configuracion
 import { EncuestasModule } from './encuestas/encuestas.module.js';
 import { EvaluacionModule } from './evaluacion/evaluacion.module.js';
 import { GestionCursosModule } from './cursos/gestion/gestion-cursos.module.js';
+import { LeadsModule } from './leads/leads.module.js';
+import { LogrosModule } from './logros/logros.module.js';
 import { InicioModule } from './inicio/inicio.module.js';
 import { InfraestructuraModule } from './infraestructura/infraestructura.module.js';
 import { IntegracionesModule } from './integraciones/integraciones.module.js';
@@ -21,6 +23,7 @@ import { ReportesModule } from './reportes/reportes.module.js';
 import { ResenasModule } from './resenas/resenas.module.js';
 import { RutasModule } from './rutas/rutas.module.js';
 import { SaludController } from './salud/salud.controller.js';
+import { ComunidadesModule } from './comunidades/comunidades.module.js';
 import { CifradoModule } from './seguridad/cifrado.module.js';
 import { GuardAlcance } from './seguridad/guard-alcance.js';
 import { SsoModule } from './sso/sso.module.js';
@@ -64,6 +67,12 @@ export class AppModule {
         RutasModule,
         EncuestasModule,
         ActivacionModule,
+        // Etapa 4 · Comunidad y gestión (T-33, #262): módulos del modelo de datos. Comunidades (HU-T09)
+        // y logros (HU-T10) traen la membresía, el libro de puntos y sus jobs; leads (HU-S03), vacío.
+        // La consola de clientes (HU-S01) va en organizacion, con alta-empresa.ts.
+        ComunidadesModule,
+        LogrosModule,
+        LeadsModule,
       ],
       controllers: [SaludController],
       providers: [

@@ -40,7 +40,7 @@ import {
   type RelojNotificaciones,
 } from '../../notificaciones/notificaciones.service.js';
 import { cargarCumplimiento } from '../../reportes/pares-cumplimiento.js';
-import { correoEnLimiteEnTransaccion, emitirInvitacion } from '../../usuarios/alta.js';
+import { asignarAdminInicial, empresaTieneAdmin } from '../../organizacion/alta-empresa.js';
 import { AvisosEmifast, type InvitacionPendiente } from './avisos-emifast.js';
 import { claveAfiche, claveQr, guardarQrYAfiche, qrPng, qrSvg } from './enlace-emifast.js';
 import { contextoEmifast, type LlamadaEmifast } from './integracion-emifast.js';
@@ -424,17 +424,9 @@ export class EmpresasEmifastService {
     }
 
     // Admin inicial (RN-ORG-08, P-122 #221): se ignora si ya hay un admin activo o invitado.
-    const conAdmin = await tx.usuario.count({
-      where: {
-        empresa_id: empresaId,
-        eliminado_en: null,
-        estado: { in: ['activo', 'invitado'] },
-        roles: { some: { rol: { clave: 'admin_empresa' } } },
-      },
-    });
     let admin: AdminRespuesta | undefined;
     let invitacion: InvitacionPendiente | null = null;
-    if (conAdmin === 0) {
+    if (!(await empresaTieneAdmin(tx, empresaId))) {
       const r = await this.crearAdmin(tx, contexto, empresaId, d.admin, ahora);
       if ('error' in r) admin = r.error;
       else {
@@ -520,79 +512,33 @@ export class EmpresasEmifastService {
         : null;
     if (nro === null || !nro.ok) return fallo('DOCUMENTO_INVALIDO', MENSAJES_ADMIN.documento);
 
-    const existente = await tx.usuario.findFirst({
-      where: { empresa_id: empresaId, tipo_documento: tipo, nro_documento: nro.valor },
-      select: {
-        id: true,
-        estado: true,
-        email: true,
-        nombres: true,
-        roles: { select: { rol: { select: { clave: true } } } },
-      },
-    });
-    if (existente !== null && existente.estado === 'inactivo') {
-      return fallo('TRABAJADOR_DE_BAJA', MENSAJES_ADMIN.deBaja);
-    }
-    const repetido = await tx.usuario.count({
-      where: {
-        empresa_id: empresaId,
+    // RN-ORG-08 (T-33 #262): la escritura es la misma del alta manual, de «Convertir» y de «Nombrar
+    // admin» (organizacion/alta-empresa.ts).
+    const r = await asignarAdminInicial(
+      tx,
+      contexto,
+      empresaId,
+      {
+        tipo_documento: tipo,
+        nro_documento: nro.valor,
+        nombres: nombres.valor,
+        apellido_paterno: paterno.valor,
+        apellido_materno: materno?.valor ?? null,
         email: correo.valor,
-        pin_hash: null,
-        ...(existente === null ? {} : { id: { not: existente.id } }),
+        celular: typeof a.celular === 'string' ? celularDeEmifast(a.celular) : null,
       },
-    });
-    if (repetido > 0) return fallo('CORREO_DUPLICADO', MENSAJES_ADMIN.correoDuplicado);
-    if (await correoEnLimiteEnTransaccion(tx, contexto, correo.valor, existente?.id)) {
-      return fallo('CORREO_LIMITE', MENSAJES_ADMIN.correoLimite);
+      'emifast',
+      ahora,
+    );
+    if ('error' in r) {
+      const mensaje = {
+        TRABAJADOR_DE_BAJA: MENSAJES_ADMIN.deBaja,
+        CORREO_DUPLICADO: MENSAJES_ADMIN.correoDuplicado,
+        CORREO_LIMITE: MENSAJES_ADMIN.correoLimite,
+      }[r.error];
+      return fallo(r.error, mensaje);
     }
-    const rolAdmin = await tx.rol.findFirstOrThrow({
-      where: { clave: 'admin_empresa', empresa_id: null },
-      select: { id: true },
-    });
-    let usuario: { id: string; empresa_id: string | null; nombres: string };
-    if (existente === null) {
-      const celular = typeof a.celular === 'string' ? celularDeEmifast(a.celular) : null;
-      usuario = await tx.usuario.create({
-        data: {
-          empresa_id: empresaId,
-          tipo_documento: tipo,
-          nro_documento: nro.valor,
-          nombres: nombres.valor,
-          apellido_paterno: paterno.valor,
-          apellido_materno: materno?.valor ?? null,
-          email: correo.valor,
-          celular,
-          debe_cambiar_password: false,
-          estado: 'invitado',
-          origen: 'emifast',
-        },
-        select: { id: true, empresa_id: true, nombres: true },
-      });
-      await tx.usuarioRol.create({ data: { usuario_id: usuario.id, rol_id: rolAdmin.id } });
-    } else {
-      // La persona ya estaba (p. ej. en la planilla): suma el rol de admin. Si aún no se activó y no
-      // tenía correo, queda invitada con el del admin.
-      if (!existente.roles.some((r) => r.rol.clave === 'admin_empresa')) {
-        await tx.usuarioRol.create({ data: { usuario_id: existente.id, rol_id: rolAdmin.id } });
-      }
-      // Con la cuenta ya activa (o bloqueada) no hay nada que invitar: ya es admin.
-      if (existente.estado !== 'pre_matriculado' && existente.estado !== 'invitado') {
-        return { invitacion: null };
-      }
-      usuario = await tx.usuario.update({
-        where: { id: existente.id },
-        data: { email: existente.email ?? correo.valor, estado: 'invitado' },
-        select: { id: true, empresa_id: true, nombres: true },
-      });
-    }
-    return {
-      invitacion: {
-        usuarioId: usuario.id,
-        empresaId,
-        nombres: usuario.nombres,
-        invitacion: await emitirInvitacion(tx, usuario, null, ahora),
-      },
-    };
+    return r;
   }
 
   /**

@@ -426,7 +426,7 @@
        "tipo": "TIMESTAMPTZ",
        "llave": "",
        "nulo": "S",
-       "notas": "Fecha en que validó el código enviado a su correo en la autoactivación (RN-ACT-06)."
+       "notas": "Fecha en que validó el código enviado a su correo en la autoactivación (RN-ACT-06). También se marca al confirmar un correo nuevo con POST /me/correo/confirmar, así «Olvidé mi PIN» llega al correo nuevo (RN-ACT-07, P-155 #319)."
       },
       {
        "campo": "acepta_whatsapp",
@@ -875,6 +875,55 @@
        "llave": "IX",
        "nulo": "N",
        "notas": "Momento de emisión. Índice (usuario_id, tipo, creado_en): los reenvíos de la última hora se cuentan por filas (RN-USR-05, RN-SEG-14, decisión #115)."
+      }
+     ]
+    },
+    {
+     "nombre": "cambio_correo",
+     "titulo": "Pedido de cambio de correo",
+     "descripcion": "Pedido de cambio de correo desde el perfil: PATCH /me con email guarda el pedido y envía el código al correo nuevo; POST /me/correo/confirmar lo aplica (P-135 #256, P-142 #271). Un pedido nuevo anula el anterior sin confirmar: solo vale el último. Máximo 3 pedidos por hora por usuario; el cuarto responde 429 LIMITE con Retry-After y no envía nada. RN-USR-03 y RN-ACT-05 se revisan al pedir el código y otra vez al confirmarlo. Se borra a los 7 días, como verificacion_correo. Row Level Security: solo la propia persona y el sistema. Lo crea la migración de la etapa 4 (T-33, #262) (P-155, #319).",
+     "columnas": [
+      {
+       "campo": "usuario_id",
+       "tipo": "UUID",
+       "llave": "FK",
+       "nulo": "N",
+       "notas": "→ usuario que pide el cambio. Índice (usuario_id, creado_en) para contar los pedidos de la última hora."
+      },
+      {
+       "campo": "correo_nuevo",
+       "tipo": "VARCHAR(120)",
+       "llave": "",
+       "nulo": "N",
+       "notas": "Minúsculas."
+      },
+      {
+       "campo": "otp_hash",
+       "tipo": "TEXT",
+       "llave": "",
+       "nulo": "N",
+       "notas": "Código de 6 dígitos, nunca en claro (RN-ACT-06)."
+      },
+      {
+       "campo": "otp_expira_en",
+       "tipo": "TIMESTAMPTZ",
+       "llave": "",
+       "nulo": "N",
+       "notas": "+10 min (RN-ACT-06)."
+      },
+      {
+       "campo": "otp_intentos",
+       "tipo": "SMALLINT",
+       "llave": "",
+       "nulo": "N",
+       "notas": "Máx. 3 por código; al tercer error hay que pedir otro (P-142, #271)."
+      },
+      {
+       "campo": "confirmado_en",
+       "tipo": "TIMESTAMPTZ",
+       "llave": "",
+       "nulo": "S",
+       "notas": "Al confirmar: se cambia usuario.email, se limpia correo_invalido_en, se marca correo_verificado_en y se avisa al correo anterior (P-135, P-155)."
       }
      ]
     }
@@ -2596,7 +2645,7 @@
        "tipo": "BOOLEAN",
        "llave": "",
        "nulo": "N",
-       "notas": "true = incluye a todos los usuarios activos de la empresa. Las de tipo sede y curso agregan y quitan solas a sus integrantes; las cerradas de tipo tema tienen miembros asignados por el admin (RN-COM-09, decisión #44). Solo vale para el tipo tema; en sede y curso se ignora. Miembros: solo usuarios activo o bloqueado; en sede, todos los activos con esa sede_id, de cualquier rol; en curso, quienes tienen una matrícula de ese curso que no está cerrado. El admin_empresa no es miembro, pero administra y publica en todas las de su empresa (RN-COM-09, P-132, #253)."
+       "notas": "true = incluye a todos los usuarios activos de la empresa. Las de tipo sede y curso agregan y quitan solas a sus integrantes; las cerradas de tipo tema tienen miembros asignados por el admin (RN-COM-09, decisión #44). Solo vale para el tipo tema; en sede y curso se ignora. Miembros: solo usuarios activo o bloqueado; en sede, todos los activos con esa sede_id, de cualquier rol; en curso, quienes tienen una matrícula de ese curso que no está cerrado. El admin_empresa no es miembro, pero administra y publica en todas las de su empresa (RN-COM-09, P-132, #253). El supervisor ve y modera las comunidades de tipo sede de las sedes de sus roles (usuario_rol.sede_id) aunque no sea miembro; la membresía sigue con usuario.sede_id (P-158, #322)."
       },
       {
        "campo": "estado",
@@ -6404,7 +6453,7 @@
     },
     {
      "codigo": "RN-COM-09",
-     "regla": "Administración de comunidades: el admin_empresa crea, edita y archiva comunidades, asigna miembros y nombra moderadores. Membresía: una comunidad abierta incluye a todos los usuarios activos de la empresa; las de tipo sede y curso agregan y quitan solas a los trabajadores de esa sede o con matrícula en ese curso; las cerradas de tipo tema tienen miembros asignados por el admin. El supervisor modera (comunidad.moderar) solo en el alcance de su sede (decisiones #44 y #58), y el trabajador nombrado moderador, solo en las comunidades que modera (decisión #113). Archivar: DELETE /comunidades/{id} pasa la comunidad a archivada (comunidad.estado, archivada_en) y PATCH con estado = activa la reactiva; solo el admin_empresa. Una comunidad archivada desaparece de GET /comunidades para trabajadores y supervisores (el admin la ve con el filtro estado); su contenido se conserva, queda solo de lectura para el admin y publicar, comentar, votar, marcar «Asistiré» o «Leído» o reportar en ella responde 409. Las de tipo sede y curso no sincronizan sus miembros mientras estén archivadas, y los puntos ya ganados se mantienen (decisión #112). Supervisor (P-132, #253): modera solo las comunidades de tipo sede de su sede: revisa reportes, publica anuncios y eventos y elige la mejor respuesta. En las de tema y de curso es un miembro más, salvo que el admin lo nombre moderador. Membresía (P-132, #253): solo usuarios activo o bloqueado; los pre_matriculado, invitado e inactivo no son miembros. Sede: todos los usuarios activos con esa sede_id, de cualquier rol (incluido el supervisor). Curso: quienes tienen una matrícula de ese curso que no está cerrado. abierta solo vale para el tipo tema; en sede y curso se ignora. El tipo sede exige sede_id y el tipo curso exige curso_id (curso publicado, general o propio); si no, 422. El admin_empresa no es miembro, pero ve y administra todas las comunidades de su empresa, y publica en ellas. Eliminar (P-132, #253): DELETE /publicaciones/{id} y DELETE /comentarios/{id} (TR SU AE): el autor elimina lo suyo; el admin_empresa y los moderadores, lo de su alcance. Pone estado = eliminada (en la publicación) y eliminado_en; no hay edición. Los puntos ya ganados se mantienen (el libro de puntos es solo de inserción). Otro usuario recibe 403 SIN_PERMISO. Estados (P-142, #271): publicacion.estado y comentario.estado siguen la máquina de 08: publicada → oculta (3 reportes abiertos), oculta → publicada (descartar los reportes), publicada → eliminada y oculta → eliminada (DELETE). «Revisado» no cambia el estado: lo deja oculta. Cualquier otra transición, por ejemplo eliminar lo ya eliminado, responde 409 TRANSICION_INVALIDA.",
+     "regla": "Administración de comunidades: el admin_empresa crea, edita y archiva comunidades, asigna miembros y nombra moderadores. Membresía: una comunidad abierta incluye a todos los usuarios activos de la empresa; las de tipo sede y curso agregan y quitan solas a los trabajadores de esa sede o con matrícula en ese curso; las cerradas de tipo tema tienen miembros asignados por el admin. El supervisor modera (comunidad.moderar) solo en el alcance de su sede (decisiones #44 y #58), y el trabajador nombrado moderador, solo en las comunidades que modera (decisión #113). Archivar: DELETE /comunidades/{id} pasa la comunidad a archivada (comunidad.estado, archivada_en) y PATCH con estado = activa la reactiva; solo el admin_empresa. Una comunidad archivada desaparece de GET /comunidades para trabajadores y supervisores (el admin la ve con el filtro estado); su contenido se conserva, queda solo de lectura para el admin y publicar, comentar, votar, marcar «Asistiré» o «Leído» o reportar en ella responde 409. Las de tipo sede y curso no sincronizan sus miembros mientras estén archivadas, y los puntos ya ganados se mantienen (decisión #112). Supervisor (P-132, #253): modera solo las comunidades de tipo sede de su sede: revisa reportes, publica anuncios y eventos y elige la mejor respuesta. En las de tema y de curso es un miembro más, salvo que el admin lo nombre moderador. Membresía (P-132, #253): solo usuarios activo o bloqueado; los pre_matriculado, invitado e inactivo no son miembros. Sede: todos los usuarios activos con esa sede_id, de cualquier rol (incluido el supervisor). Curso: quienes tienen una matrícula de ese curso que no está cerrado. abierta solo vale para el tipo tema; en sede y curso se ignora. El tipo sede exige sede_id y el tipo curso exige curso_id (curso publicado, general o propio); si no, 422. El admin_empresa no es miembro, pero ve y administra todas las comunidades de su empresa, y publica en ellas. Eliminar (P-132, #253): DELETE /publicaciones/{id} y DELETE /comentarios/{id} (TR SU AE): el autor elimina lo suyo; el admin_empresa y los moderadores, lo de su alcance. Pone estado = eliminada (en la publicación) y eliminado_en; no hay edición. Los puntos ya ganados se mantienen (el libro de puntos es solo de inserción). Otro usuario recibe 403 SIN_PERMISO. Estados (P-142, #271): publicacion.estado y comentario.estado siguen la máquina de 08: publicada → oculta (3 reportes abiertos), oculta → publicada (descartar los reportes), publicada → eliminada y oculta → eliminada (DELETE). «Revisado» no cambia el estado: lo deja oculta. Cualquier otra transición, por ejemplo eliminar lo ya eliminado, responde 409 TRANSICION_INVALIDA. Sede del supervisor (P-158, #322): para moderar cuenta la sede de sus roles (usuario_rol.sede_id; con varias filas de supervisor, todas, P-154 #316). Ve y modera las comunidades de tipo sede de esas sedes aunque no sea miembro: revisa reportes, publica anuncios y eventos y elige la mejor respuesta. La membresía no cambia: sigue con usuario.sede_id; en la comunidad de su propia sede, si no la supervisa, es un miembro más. GET /reportes-contenido del supervisor trae los de las comunidades de las sedes de sus roles.",
      "mensaje": "Comunidad archivada → CONFLICTO «Esta comunidad está archivada.» (decisión #112) / Tipo sede sin sede_id o tipo curso sin curso_id → 422 VALIDACION / Eliminar contenido ajeno fuera de su alcance → SIN_PERMISO (P-132, #253)",
      "capa": "API",
      "http": "403 / 409 / 422"
@@ -6459,7 +6508,7 @@
     },
     {
      "codigo": "RN-LOG-06",
-     "regla": "Insignias: se otorgan una sola vez (UQ usuario_id, insignia_id) y no se quitan. Catálogo de 9: «Primer certificado» (1 certificado emitido), «Racha de 6 semanas», «Maratonista» (10 cursos distintos aprobados), «A la primera» (aprueba una evaluación final en el primer intento), «Puntaje perfecto» (20/20 en una evaluación final), «Mentor» (comenta en 25 preguntas distintas de otras personas), «Ruta completa» (aprueba todos los cursos de una ruta asignada), «Colaborador destacado» (entra al top 10 del ranking de RN-COM-10) y «Al día» (todos sus cursos obligatorios con certificado vigente). Reemplazan a «Cero incidentes», «Top 10 de planta» y «Prevencionista experto». El ícono se elige en la web por insignia.clave (P-133, #254).",
+     "regla": "Insignias: se otorgan una sola vez (UQ usuario_id, insignia_id) y no se quitan. Catálogo de 9: «Primer certificado» (1 certificado emitido), «Racha de 6 semanas», «Maratonista» (10 cursos distintos aprobados), «A la primera» (aprueba una evaluación final en el primer intento), «Puntaje perfecto» (20/20 en una evaluación final), «Mentor» (comenta en 25 preguntas distintas de otras personas), «Ruta completa» (aprueba todos los cursos de una ruta asignada), «Colaborador destacado» (entra al top 10 del ranking de RN-COM-10) y «Al día» (todos sus cursos obligatorios con certificado vigente). Reemplazan a «Cero incidentes», «Top 10 de planta» y «Prevencionista experto». El ícono se elige en la web por insignia.clave (P-133, #254). «Colaborador destacado» y «Al día» (P-159, #323): se revisan en un job diario a las 00:30 de Lima, en el programador común, y avisan en la campana como las demás (RN-LOG-08). «Colaborador destacado» la recibe quien está en el top 10 de su empresa con la función del ranking (RN-COM-10) y al menos 1 punto de comunidad. «Al día» usa la función de RN-REP-04: exige al menos un curso obligatorio en ese universo y que la persona cumpla en todos (certificado vigente o por vencer); también se revisa al emitirse un certificado. El proceso retroactivo (RN-LOG-07) aplica «Al día» con la misma condición y no aplica «Colaborador destacado».",
      "mensaje": "",
      "capa": "API+JOB",
      "http": ""

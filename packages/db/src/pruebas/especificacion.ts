@@ -106,12 +106,35 @@ export const TABLAS_ETAPA_3 = [
   'lote_emifast',
 ] as const;
 
-/** Tablas que crean las migraciones hasta hoy (etapas 0 a 3). */
+/**
+ * Tablas de la etapa 4 · Comunidad y consola (#262): comunidades (4.8), logros (4.9), leads (4.12) y el
+ * pedido de cambio de correo (4.1, P-155 #319).
+ */
+export const TABLAS_ETAPA_4 = [
+  'comunidad',
+  'miembro_comunidad',
+  'publicacion',
+  'comentario',
+  'reaccion',
+  'voto_encuesta',
+  'asistencia_evento',
+  'lectura_anuncio',
+  'reporte_contenido',
+  'insignia',
+  'insignia_usuario',
+  'registro_puntos',
+  'lead',
+  'lead_nota',
+  'cambio_correo',
+] as const;
+
+/** Tablas que crean las migraciones hasta hoy (etapas 0 a 4). */
 export const TABLAS_MIGRADAS = [
   ...TABLAS_ETAPA_0,
   ...TABLAS_ETAPA_1,
   ...TABLAS_ETAPA_2,
   ...TABLAS_ETAPA_3,
+  ...TABLAS_ETAPA_4,
 ] as const;
 
 /**
