@@ -215,11 +215,12 @@ function ContenidoCertificados({ perfil }: { perfil: Perfil }) {
           </div>
         </div>
 
-        {lista === null ? (
+        {/* #343: si la primera carga falla, queda solo la alerta, sin «Cargando…» sin fin. */}
+        {lista === null && error === null ? (
           <p role="status" aria-busy="true" className={estilos.vacio}>
             Cargando certificados…
           </p>
-        ) : lista.total === 0 ? (
+        ) : lista === null ? null : lista.total === 0 ? (
           <p className={estilos.vacio}>
             {hayFiltros ? 'No hay certificados con esos filtros.' : 'Aún no hay certificados.'}
           </p>

@@ -105,11 +105,12 @@ function ContenidoScorm({ perfil }: { perfil: Perfil }) {
           </select>
         </div>
 
-        {lista === null ? (
+        {/* #343: si la primera carga falla, queda solo la alerta, sin «Cargando…» sin fin. */}
+        {lista === null && error === null ? (
           <p role="status" aria-busy="true" className={estilos.vacio}>
             Cargando paquetes SCORM…
           </p>
-        ) : lista.total === 0 ? (
+        ) : lista === null ? null : lista.total === 0 ? (
           <p className={estilos.vacio}>
             {cursoId
               ? 'Este curso no tiene paquetes SCORM.'

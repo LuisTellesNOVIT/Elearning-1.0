@@ -113,11 +113,12 @@ export function Asignaciones({ ruta }: { ruta: Ruta }) {
         </p>
       )}
 
-      {lista === null ? (
+      {/* #343: si la primera carga falla, queda solo la alerta, sin «Cargando…» sin fin. */}
+      {lista === null && error === null ? (
         <p role="status" aria-busy="true" className={estilos.secundario}>
           Cargando asignaciones…
         </p>
-      ) : lista.length === 0 ? (
+      ) : lista === null ? null : lista.length === 0 ? (
         <p className={estilos.secundario}>Todavía no asignaste esta ruta.</p>
       ) : (
         <ul className={estilos.asignaciones} aria-label="Asignaciones de la ruta">
