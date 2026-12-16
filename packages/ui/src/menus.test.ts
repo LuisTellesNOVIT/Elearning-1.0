@@ -15,7 +15,14 @@ import {
  * El supervisor no tiene `activacion.aprobar` por defecto, pero sí `activacion.ver`.
  */
 const permisosPorRol = {
-  supervisor: ['tablero.ver', 'activacion.ver', 'usuario.ver', 'calificacion.ver', 'reporte.ver'],
+  supervisor: [
+    'tablero.ver',
+    'activacion.ver',
+    'usuario.ver',
+    'calificacion.ver',
+    'reporte.ver',
+    'comunidad.moderar',
+  ],
   admin_empresa: [
     'tablero.ver',
     'activacion.ver',
@@ -28,6 +35,8 @@ const permisosPorRol = {
     'certificado.ver',
     'reporte.ver',
     'encuesta.ver_resultados',
+    'comunidad.moderar',
+    'comunidad.gestionar',
     'sso.gestionar',
     'empresa.configurar',
   ],
@@ -97,6 +106,7 @@ describe('Menús de los tres portales (T-09 #56)', () => {
       'Certificados',
       'Reportes',
       'Encuestas',
+      'Comunidades',
       'Integraciones',
       'Personalización',
       // HU-T12 (#89, P-135 #256).
@@ -158,8 +168,20 @@ describe('Permisos por rol en los menús (Enums y catálogos §4)', () => {
       'Usuarios',
       'Calificaciones',
       'Reportes',
+      'Comunidades',
       'Mi perfil',
     ]);
+  });
+
+  it('T-50 (#361): «Comunidades» del admin con comunidad.moderar; no la ven el admin de aseguradora ni el superadmin', () => {
+    expect(menuAdmin.find((o) => o.ruta === '/admin/comunidades')?.permiso).toBe(
+      'comunidad.moderar',
+    );
+    expect(etiquetas(filtrarMenu('admin', permisosPorRol.admin_empresa))).toContain('Comunidades');
+    expect(etiquetas(filtrarMenu('admin', permisosPorRol.admin_aseguradora))).not.toContain(
+      'Comunidades',
+    );
+    expect(etiquetas(filtrarMenu('admin', permisosPorRol.superadmin))).not.toContain('Comunidades');
   });
 
   it('admin_aseguradora: consola sin Catálogo global ni Integraciones (solo el superadmin, #120)', () => {

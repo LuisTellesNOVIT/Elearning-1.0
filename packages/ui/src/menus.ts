@@ -26,6 +26,7 @@ export type PermisoMenu =
   | 'certificado.ver'
   | 'reporte.ver'
   | 'encuesta.ver_resultados'
+  | 'comunidad.moderar'
   | 'sso.gestionar'
   | 'empresa.configurar'
   | 'empresa.listar'
@@ -119,6 +120,17 @@ export const menuAdmin: readonly OpcionMenu[] = [
     ruta: '/admin/encuestas',
     icono: 'encuestas',
     permiso: 'encuesta.ver_resultados',
+  },
+  /**
+   * «Comunidades» (T-50 #361, P-166 #351 punto 11): el admin de empresa crea, edita, archiva y
+   * reactiva comunidades, asigna miembros y moderadores y revisa el contenido reportado; el
+   * supervisor ve solo la cola de moderación de las comunidades de sus sedes (P-158 #322).
+   */
+  {
+    etiqueta: 'Comunidades',
+    ruta: '/admin/comunidades',
+    icono: 'comunidades',
+    permiso: 'comunidad.moderar',
   },
   {
     etiqueta: 'Integraciones',

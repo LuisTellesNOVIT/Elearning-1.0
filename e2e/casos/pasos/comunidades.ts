@@ -6,7 +6,7 @@
  * mueven en la base, nunca con el reloj de la máquina: así no dependen del día UTC (#329, #338).
  */
 import { randomUUID } from 'node:crypto';
-import { expect } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import {
   api,
   iniciarSesionEnNavegador,
@@ -178,6 +178,18 @@ const idsComunidades = async (usuario: string, consulta = '') =>
       datos: { id: string; soy_miembro: boolean; modero: boolean }[];
     }
   ).datos;
+/**
+ * T-50 (#361): el admin abre «Comunidades» del portal de administración con su sesión real. Sin
+ * `comunidad` abre la lista; con ella, el detalle.
+ */
+async function abrirAdminComunidades(page: Page, e: EscenarioComunidades, comunidadId?: string) {
+  await iniciarSesionEnNavegador(page, e.andina.maria);
+  await page.goto(
+    comunidadId === undefined ? '/admin/comunidades' : `/admin/comunidades/${comunidadId}`,
+  );
+  await expect(page.getByRole('heading', { name: 'Comunidades', level: 1 })).toBeVisible();
+}
+
 const listaReportes = async (usuario: string) => llamar(usuario, 'GET', '/reportes-contenido');
 const resolver = (usuario: string, publicacion: string, estado = 'descartado') =>
   llamar(usuario, 'PATCH', '/reportes-contenido', { publicacion_id: publicacion, estado });
@@ -563,13 +575,15 @@ Cuando(exacto('Uno de ellos lo pulsa otra vez'), async ({ mundo }) => {
   await leer(escenario(mundo), 0);
 });
 
-Cuando(exacto('El admin abre el anuncio'), async ({ mundo }) => {
+Cuando(exacto('El admin abre el anuncio'), async ({ mundo, page }) => {
   const e = escenario(mundo);
   e.r.admin = await llamar(
     e.andina.maria,
     'GET',
     `/comunidades/${de(e.c, 'SST')}/publicaciones?tipo=anuncio`,
   );
+  // T-50 (#361): y en su pantalla de Comunidades › SST.
+  await abrirAdminComunidades(page, e, de(e.c, 'SST'));
 });
 
 Entonces(exacto('Se guardan 4 lecturas, con su fecha'), async ({ mundo }) => {
@@ -581,10 +595,18 @@ Entonces(exacto('Se guardan 4 lecturas, con su fecha'), async ({ mundo }) => {
   expect(lecturas.every((l) => l.leido_en instanceof Date)).toBe(true);
 });
 
-Entonces(exacto('El admin ve 40 % de lectura'), ({ mundo }) => {
+Entonces(exacto('El admin ve 40 % de lectura'), async ({ mundo, page }) => {
   const e = escenario(mundo);
   const datos = (esperar(de(e.r, 'admin'), 200) as { datos: { anuncio: unknown }[] }).datos;
   expect(datos[0]?.anuncio).toMatchObject({ lecturas: 4, miembros: 10, porcentaje_lectura: 40 });
+  const anuncios = page.getByRole('list', { name: 'Anuncios de la comunidad' });
+  await expect(anuncios).toContainText('40 % de lectura · 4 de 10 miembros confirmaron «Leído»');
+  await expect(anuncios.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '40');
+  // En la lista, el % del último anuncio con confirmación.
+  await page.getByRole('link', { name: '← Comunidades' }).click();
+  const fila = page.getByRole('row', { name: /SST/ });
+  await expect(fila).toContainText('40 %');
+  await expect(fila).toContainText('4 de 10 miembros');
 });
 
 // ── CP-COM-08 · Comentarios ───────────────────────────────────────────────────
@@ -676,24 +698,36 @@ Dado(exacto('Empresa Andina sin comunidades'), async ({ mundo }) => {
   expect(await bd().comunidad.count({ where: { empresa_id: e.andina.empresa } })).toBe(0);
 });
 
-Cuando(exacto('Crea una comunidad de tema'), async ({ mundo }) => {
+Cuando(exacto('Crea una comunidad de tema'), async ({ mundo, page }) => {
   const e = escenario(mundo);
-  await comunidad(e, 'Brigada de emergencias', { tipo: 'tema', abierta: true });
+  // T-50 (#361): desde la pantalla del admin, con «+ Nueva comunidad».
+  await abrirAdminComunidades(page, e);
+  await page.getByRole('button', { name: '+ Nueva comunidad' }).click();
+  await page.getByLabel('Nombre').fill('Brigada de emergencias');
+  await expect(page.getByLabel('Tipo')).toHaveValue('tema');
+  await expect(page.getByLabel(/Abierta/)).toBeChecked();
+  await page.getByRole('button', { name: 'Crear comunidad' }).click();
+  await page.waitForURL(/\/admin\/comunidades\/[0-9a-f-]{36}$/);
+  e.c['Brigada de emergencias'] = page.url().split('/').pop() ?? '';
+  await expect(
+    page.getByRole('heading', { name: 'Brigada de emergencias', level: 2 }),
+  ).toBeVisible();
 });
 
-Cuando(exacto('Nombra moderador a un miembro'), async ({ mundo }) => {
+Cuando(exacto('Nombra moderador a un miembro'), async ({ mundo, page }) => {
   const e = escenario(mundo);
-  esperar(
-    await llamar(
-      e.andina.maria,
-      'POST',
-      `/comunidades/${de(e.c, 'Brigada de emergencias')}/moderadores`,
-      {
+  await page.getByRole('button', { name: 'Nombrar moderador: Norma Quispe' }).click();
+  await expect(page.getByText('Norma Quispe ahora es moderador de la comunidad.')).toBeVisible();
+  await expect(page.getByRole('row', { name: /Norma Quispe/ })).toContainText('Moderador');
+  const norma = await bd().miembroComunidad.findUniqueOrThrow({
+    where: {
+      comunidad_id_usuario_id: {
+        comunidad_id: de(e.c, 'Brigada de emergencias'),
         usuario_id: de(e.p, 'norma'),
       },
-    ),
-    201,
-  );
+    },
+  });
+  expect(norma.rol).toBe('moderador');
 });
 
 Cuando(exacto('El moderador publica un anuncio'), async ({ mundo }) => {
@@ -714,13 +748,15 @@ Cuando(exacto('Un trabajador intenta crear una comunidad'), async ({ mundo }) =>
   });
 });
 
-Cuando(exacto('El admin la archiva'), { tags: '@CP-COM-09' }, async ({ mundo }) => {
+Cuando(exacto('El admin la archiva'), { tags: '@CP-COM-09' }, async ({ mundo, page }) => {
   const e = escenario(mundo);
-  e.r.archivar = await llamar(
-    e.andina.maria,
-    'DELETE',
-    `/comunidades/${de(e.c, 'Brigada de emergencias')}`,
-  );
+  // T-50 (#361): «Archivar» en el detalle pide confirmación (decisión #112).
+  await abrirAdminComunidades(page, e, de(e.c, 'Brigada de emergencias'));
+  page.once('dialog', (d) => void d.accept());
+  await page.getByRole('button', { name: 'Archivar' }).click();
+  await expect(
+    page.getByText('Comunidad archivada: ya no la ven los trabajadores ni los supervisores.'),
+  ).toBeVisible();
 });
 
 Entonces(exacto('La comunidad se crea'), async ({ mundo }) => {
@@ -741,10 +777,19 @@ Entonces(exacto('El trabajador recibe 403'), { tags: '@CP-COM-09 or @CP-COM-11' 
   expect(r.estado).toBe(403);
 });
 
-Entonces(exacto('La comunidad queda archivada'), ({ mundo }) => {
-  const cuerpo = esperar(de(escenario(mundo).r, 'archivar'), 200);
-  expect(cuerpo.estado).toBe('archivada');
-  expect(cuerpo.archivada_en).toEqual(expect.any(String));
+Entonces(exacto('La comunidad queda archivada'), async ({ mundo, page }) => {
+  const e = escenario(mundo);
+  const c = await bd().comunidad.findUniqueOrThrow({
+    where: { id: de(e.c, 'Brigada de emergencias') },
+  });
+  expect(c.estado).toBe('archivada');
+  expect(c.archivada_en).toBeInstanceOf(Date);
+  // Solo de lectura: queda «Reactivar» y desaparecen la edición y los moderadores.
+  await expect(page.getByRole('button', { name: 'Reactivar' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Editar' })).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: /Nombrar moderador|Quitar moderador/ }),
+  ).toHaveCount(0);
 });
 
 // ── CP-COM-10 · Quién pertenece a cada comunidad ──────────────────────────────
@@ -859,14 +904,53 @@ Dado(exacto('dos publicaciones ocultas, cada una por 3 reportes'), async ({ mund
   e.moderador = e.andina.maria;
 });
 
-Cuando(exacto('Abre la lista de contenido reportado'), async ({ mundo }) => {
-  const e = escenario(mundo);
-  e.r.lista = await listaReportes(e.moderador ?? e.andina.maria);
-});
+Cuando(
+  exacto('Abre la lista de contenido reportado'),
+  { tags: 'not @CP-COM-11' },
+  async ({ mundo }) => {
+    const e = escenario(mundo);
+    e.r.lista = await listaReportes(e.moderador ?? e.andina.maria);
+  },
+);
 
-Cuando(exacto('Descarta los reportes de la primera'), async ({ mundo }) => {
+/** CP-COM-11 (T-50 #361): el admin abre la cola de moderación en el portal de administración. */
+Cuando(
+  exacto('Abre la lista de contenido reportado'),
+  { tags: '@CP-COM-11' },
+  async ({ mundo, page }) => {
+    const e = escenario(mundo);
+    e.r.lista = await listaReportes(e.andina.maria);
+    await abrirAdminComunidades(page, e);
+    await page.getByRole('tab', { name: 'Contenido reportado' }).click();
+    const lista = page.getByRole('list', { name: 'Contenido reportado' });
+    await expect(lista.getByRole('listitem')).toHaveCount(2);
+    await expect(lista.getByRole('listitem').first()).toContainText(
+      '3 reportes abiertos: Spam o publicidad',
+    );
+  },
+);
+
+Cuando(exacto('Descarta los reportes de la primera'), async ({ mundo, page }) => {
   const e = escenario(mundo);
-  e.r.descartar = await resolver(e.andina.maria, de(e.pub, 'primera'));
+  // T-50 (#361): «Descartar reportes» en la cola; la primera es de Norma.
+  const patch = page.waitForResponse(
+    (r) => r.url().endsWith('/v1/reportes-contenido') && r.request().method() === 'PATCH',
+  );
+  await page
+    .getByRole('button', { name: 'Descartar reportes: publicación de Norma Quispe' })
+    .click();
+  const r = await patch;
+  e.r.descartar = {
+    estado: r.status(),
+    cuerpo: (await r.json()) as Record<string, unknown>,
+    cookies: {},
+  };
+  await expect(
+    page.getByText('Listo: descartaste los reportes y el contenido se muestra de nuevo.'),
+  ).toBeVisible();
+  const lista = page.getByRole('list', { name: 'Contenido reportado' });
+  await expect(lista.getByRole('listitem')).toHaveCount(1);
+  await expect(lista).toContainText('Publicación de Juan Pérez');
 });
 
 Cuando(exacto('Un trabajador que no es moderador intenta abrir esa lista'), async ({ mundo }) => {
