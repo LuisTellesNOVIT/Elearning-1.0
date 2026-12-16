@@ -92,6 +92,16 @@ describe('Configuración de la API', () => {
       },
     );
 
+    it('calidad: en pruebas con CODIGOS_FIJOS=1 el correo puede quedar sin envío, en /tmp', () => {
+      const base = { VERCEL: '1', APP_ENTORNO: 'pruebas', ...remotos, CODIGOS_FIJOS: '1' };
+      const c = cargarConfiguracion({ ...base, CORREO_DRIVER: 'local' });
+      expect(c.CORREO_DRIVER).toBe('local');
+      expect(c.CORREO_LOCAL_DIRECTORIO).toBe('/tmp/correos');
+      expect(() =>
+        cargarConfiguracion({ ...base, APP_ENTORNO: 'produccion', CORREO_DRIVER: 'local' }),
+      ).toThrow(/CORREO_DRIVER/);
+    });
+
     it('HU-S03 · RN-LEA-01: el captcha de prueba no se permite en Vercel; por omisión, Turnstile', () => {
       const base = { VERCEL: '1', APP_ENTORNO: 'pruebas', ...remotos };
       expect(() => cargarConfiguracion({ ...base, CAPTCHA_DRIVER: 'prueba' })).toThrow(
