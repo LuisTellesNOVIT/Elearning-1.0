@@ -256,7 +256,7 @@ describe('MarcoPortal', () => {
       within(nav)
         .getAllByRole('link')
         .map((e) => e.textContent),
-    ).toEqual(['Leads']);
+    ).toEqual(['Leads', 'Mi perfil']);
     expect(screen.getByText('NOVIT Learning · Consola')).toBeTruthy();
   });
 });
