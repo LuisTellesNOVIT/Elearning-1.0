@@ -19,6 +19,7 @@ import { TEMA_IMPORTACION } from '../src/usuarios/importaciones.service.js';
 import { TEMA_ENVIO } from '../src/notificaciones/notificaciones.service.js';
 import { hashToken } from '../src/usuarios/alta.js';
 import { generarLibroUsuarios, generarPlantilla } from '../src/usuarios/plantilla-usuarios.js';
+import { crearCategoria, crearCurso, crearMatricula } from './cursos-apoyo.js';
 import { crearEscenario, type Escenario } from './escenario.js';
 import { CABECERA_USUARIO_PRUEBA, configuracionDePrueba, tokenDesdeBase } from './utilidades.js';
 
@@ -392,6 +393,58 @@ describe('HU-A02 · Usuarios, sedes y puestos (#60)', () => {
     const otraVez = await como(e.usuarios.adminAndina).post(`/usuarios/${activo}/desactivar`);
     expect(otraVez.status).toBe(409);
     expect(otraVez.body.error.codigo).toBe('TRANSICION_INVALIDA');
+  });
+
+  it('CP-USR-05 / RN-USR-06: la baja cierra sin nota las matrículas abiertas y conserva las aprobadas', async () => {
+    const creado = await como(e.usuarios.adminAndina).post('/usuarios', alta());
+    const id = creado.body.usuario.id as string;
+    const categoria = await crearCategoria(bd, 'Baja');
+    const curso = async (titulo: string) =>
+      (await crearCurso(bd, { categoria, titulo, empresa: e.andina })).id;
+    const abiertas = {
+      no_iniciado: await crearMatricula(bd, {
+        empresa: e.andina,
+        usuario: id,
+        curso: await curso('Uso de extintores'),
+        estado: 'no_iniciado',
+      }),
+      en_curso: await crearMatricula(bd, {
+        empresa: e.andina,
+        usuario: id,
+        curso: await curso('Trabajos en altura'),
+        estado: 'en_curso',
+        avance: 40,
+      }),
+      desaprobado: await crearMatricula(bd, {
+        empresa: e.andina,
+        usuario: id,
+        curso: await curso('Espacios confinados'),
+        estado: 'desaprobado',
+        avance: 100,
+        nota_final: 10,
+      }),
+    };
+    const aprobada = await crearMatricula(bd, {
+      empresa: e.andina,
+      usuario: id,
+      curso: await curso('Seguridad y Salud en el Trabajo'),
+      estado: 'aprobado',
+      avance: 100,
+      nota_final: 17,
+    });
+
+    const r = await como(e.usuarios.adminAndina).post(`/usuarios/${id}/desactivar`);
+    expect(r.status).toBe(200);
+
+    const matriculas = await bd.matricula.findMany({
+      where: { usuario_id: id },
+      select: { id: true, estado: true, nota_final: true },
+    });
+    const porId = new Map(matriculas.map((m) => [m.id, m]));
+    for (const m of Object.values(abiertas)) expect(porId.get(m)?.estado).toBe('cerrado');
+    expect(porId.get(abiertas.en_curso)?.nota_final).toBeNull();
+    expect(porId.get(aprobada)).toMatchObject({ estado: 'aprobado' });
+    expect(Number(porId.get(aprobada)?.nota_final)).toBe(17);
   });
 
   // ── Roles (RN-USR-08, RN-USR-09) ───────────────────────────────────────────

@@ -23,6 +23,7 @@
     "tarea:activacion": "node dist/tarea-activacion.js",
     "tarea:sin-arranque": "node dist/tarea-sin-arranque.js",
     "tarea:logros": "node dist/tarea-logros.js",
+    "tarea:depuracion": "node dist/tarea-depuracion.js",
     "semilla:logros": "tsc -p tsconfig.build.json && node dist/semilla-logros.js"
   },
   "dependencies": {
