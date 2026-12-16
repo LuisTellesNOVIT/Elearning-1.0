@@ -88,7 +88,16 @@ describe('HU-T12 · Perfil y preferencias (#89)', () => {
       request(servidor).post(`/v1${ruta}`).set(CABECERA_USUARIO_PRUEBA, usuarioId).send(cuerpo),
   });
 
-  const nuevoDni = () => String(randomInt(10_000_000, 99_999_999));
+  /**
+   * DNI al azar que no comparte 4 dígitos seguidos con el PIN nuevo 583920: RN-ACT-07 lo rechazaría
+   * con 422 y la prueba fallaría 1 de cada ~800 corridas (T-68 #402).
+   */
+  const nuevoDni = (): string => {
+    for (;;) {
+      const dni = String(randomInt(10_000_000, 99_999_999));
+      if (!['5839', '8392', '3920'].some((x) => dni.includes(x))) return dni;
+    }
+  };
   const unico = (nombre: string) => `${nombre}.${randomUUID().slice(0, 8)}@andina.test`;
 
   async function correosA(email: string) {
