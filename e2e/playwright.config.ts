@@ -24,6 +24,42 @@ const navegador = {
   channel: process.env.E2E_NAVEGADOR === 'chromium' ? undefined : 'chrome',
 };
 
+// T-66 (#385, §11): pruebas del trabajador en Firefox y WebKit (el motor de Safari), además de
+// Chromium. Solo con E2E_NAVEGADORES_EXTRA=1, porque necesitan esos navegadores instalados
+// (`playwright install firefox webkit`); los corre el flujo «Navegadores» de la CI.
+const PRUEBAS_TRABAJADOR = [
+  'humo',
+  'acceso',
+  'activacion',
+  'inicio',
+  'cursos-trabajador',
+  'detalle-curso',
+  'reproductor',
+  'rendir-evaluacion',
+  'certificados',
+].map((nombre) => `**/${nombre}.spec.ts`);
+const navegadoresExtra =
+  process.env.E2E_NAVEGADORES_EXTRA === '1'
+    ? [
+        { nombre: 'firefox', dispositivo: devices['Desktop Firefox'] },
+        { nombre: 'webkit', dispositivo: devices['Desktop Safari'] },
+        // Firefox no emula móviles (isMobile); WebKit sí, como Safari de iPhone.
+        { nombre: 'webkit-iphone', dispositivo: devices['iPhone 13'] },
+      ].map(({ nombre, dispositivo }) => ({
+        name: nombre,
+        testDir: './pruebas',
+        testMatch: PRUEBAS_TRABAJADOR,
+        use: dispositivo,
+      }))
+    : [];
+
+// T-66 (#385, §11): mediciones de rendimiento (red 3G) y escala (lote de Emifast). Solo con
+// E2E_RENDIMIENTO=1 y contra una base propia: generan miles de filas (rendimiento/LEEME.md).
+const rendimiento =
+  process.env.E2E_RENDIMIENTO === '1'
+    ? [{ name: 'rendimiento', testDir: './rendimiento', use: navegador, fullyParallel: false }]
+    : [];
+
 // `bddgen` convierte los .feature en pruebas. Los escenarios con pasos sin escribir se
 // marcan como omitidos, y `casos/reporte.ts` los cuenta como pendientes.
 const casosCp = defineBddConfig({
@@ -57,6 +93,8 @@ export default defineConfig({
       use: { ...navegador, viewport: { width: 360, height: 740 } },
     },
     { name: 'casos-cp', testDir: casosCp, use: navegador },
+    ...navegadoresExtra,
+    ...rendimiento,
   ],
   webServer: [
     {
