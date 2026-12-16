@@ -647,6 +647,12 @@ describe('HU-A11 · Encuestas, lado admin (#82)', () => {
       `/encuestas/resultados?desde=${manana}&hasta=2026-01-01`,
     );
     expect(alReves.status).toBe(422);
+    // #359: una fecha imposible responde 422 VALIDACION, no 500.
+    const imposible = await como(e.usuarios.adminArequipa).get(
+      '/encuestas/resultados?desde=2026-13-45',
+    );
+    expect(imposible.status).toBe(422);
+    expect((imposible.body as { error: { codigo: string } }).error.codigo).toBe('VALIDACION');
   });
 
   it('CP-ENC-07 · RN-ENC-09: una respuesta con estrellas 4 y NPS 8 en Contenido da 4.0 / 5 con «(2 preguntas)»', async () => {

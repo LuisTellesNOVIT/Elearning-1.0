@@ -6,16 +6,9 @@ import {
   IsArray,
   IsOptional,
   IsUUID,
-  ValidateBy,
   ValidateIf,
 } from 'class-validator';
-
-/** Fecha de calendario AAAA-MM-DD que existe (2027-02-30 no). */
-const esFechaCalendario = (v: unknown): boolean => {
-  if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
-  const d = new Date(`${v}T00:00:00Z`);
-  return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(v);
-};
+import { EsFechaCalendario } from '../comun/fecha-calendario.js';
 
 const ESTADOS_MATRICULA = [
   'no_iniciado',
@@ -175,13 +168,7 @@ export class MatricularDto {
   })
   @IsOptional()
   @ValidateIf((_o, v) => v !== null)
-  @ValidateBy({
-    name: 'esFechaCalendario',
-    validator: {
-      validate: esFechaCalendario,
-      defaultMessage: () => 'Escribe una fecha válida (AAAA-MM-DD).',
-    },
-  })
+  @EsFechaCalendario('Escribe una fecha válida (AAAA-MM-DD).')
   fecha_limite?: string | null;
 }
 

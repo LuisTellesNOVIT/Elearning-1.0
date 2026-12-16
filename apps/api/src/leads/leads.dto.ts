@@ -17,6 +17,7 @@ import {
   ClienteFilaRespuesta,
   AdminNombradoRespuesta,
 } from '../organizacion/clientes.dto.js';
+import { EsFechaCalendario } from '../comun/fecha-calendario.js';
 
 // Leads FeSeguros (HU-S03 #92; 07 §15, P-137 #258, P-138 #259).
 
@@ -128,12 +129,12 @@ export class ConsultaLeadsDto {
 
   @ApiPropertyOptional({ example: '2026-12-01', description: 'Recibidos desde ese día de Lima.' })
   @IsOptional()
-  @Matches(/^\d{4}-\d{2}-\d{2}$/, FECHA)
+  @EsFechaCalendario(FECHA.message)
   desde?: string;
 
   @ApiPropertyOptional({ example: '2026-12-31', description: 'Recibidos hasta ese día de Lima.' })
   @IsOptional()
-  @Matches(/^\d{4}-\d{2}-\d{2}$/, FECHA)
+  @EsFechaCalendario(FECHA.message)
   hasta?: string;
 
   @ApiPropertyOptional({
