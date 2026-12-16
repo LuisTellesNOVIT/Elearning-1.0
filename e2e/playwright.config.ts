@@ -78,7 +78,12 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
-  reporter: [['list'], ['./casos/reporte.ts']],
+  // Con los navegadores extra o las mediciones (T-66 #385) corre solo una parte: sin el resumen de
+  // casos CP, que en la CI exige todos.
+  reporter:
+    navegadoresExtra.length > 0 || rendimiento.length > 0
+      ? [['list']]
+      : [['list'], ['./casos/reporte.ts']],
   use: {
     baseURL: URL_WEB,
     locale: 'es-PE',
