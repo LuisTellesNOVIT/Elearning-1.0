@@ -312,4 +312,18 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-CUR-15',
   'CP-CUR-16',
   'CP-CUR-17',
+  // HU-S06 · Equipo de la consola (#325, P-157 #321). Pasos en casos/pasos/equipo-consola.ts. Siguen
+  // con @propuesto hasta que NOVIT confirme sus textos en la puerta de la etapa 4 (#97). CP-USR-24
+  // queda pendiente aquí: su carrera entre los dos últimos superadmin no se puede reproducir en la
+  // base compartida de la e2e (tiene los superadmin de los demás escenarios); se prueba en
+  // apps/api/test/equipo-consola.integracion.test.ts.
+  'CP-USR-22',
+  'CP-USR-23',
+  'CP-USR-25',
+  // T-48 · Selector «Sede» en Modo charla (#324, P-154 #316). Pasos en casos/pasos/activacion-admin.ts.
+  // Sigue con @propuesto hasta que NOVIT lo confirme en la puerta de la etapa 4 (#97).
+  'CP-ACT-38',
+  // T-49 · Contenido SCORM del admin (#340, P-161 #339). Pasos en casos/pasos/contenido-scorm.ts.
+  // Sigue con @propuesto hasta que NOVIT lo confirme.
+  'CP-CUR-18',
 ];

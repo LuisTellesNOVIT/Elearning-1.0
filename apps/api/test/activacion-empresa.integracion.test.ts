@@ -3,7 +3,7 @@ import { randomInt } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import type { PrismaClient } from '@novit/db';
-import { ACLARACION_SELLO, MENSAJES_PANEL, SIN_LISTA_FIRMADA } from '@novit/reglas';
+import { ACLARACION_SELLO, diaDeLima, MENSAJES_PANEL, SIN_LISTA_FIRMADA } from '@novit/reglas';
 import ExcelJS from 'exceljs';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -76,7 +76,8 @@ const como = (quien: string) => ({
 });
 const letras = (n: number) =>
   Array.from({ length: n }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[randomInt(0, 24)]).join('');
-const hoy = () => new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00Z');
+// Día de Lima, como la API (bug #329): en UTC ya es mañana entre las 19:00 y las 24:00 de Lima.
+const hoy = () => diaDeLima(new Date());
 const dias = (n: number) => new Date(hoy().getTime() + n * 86_400_000);
 
 interface Escenario {
@@ -280,6 +281,51 @@ describe('HU-A14 · panel de activación de la empresa (#78)', () => {
     expect((despues.sello as { estado: string }).estado).toBe('otorgado');
   });
 
+  it.each([
+    ['19:30', '2026-12-16T00:30:00Z'],
+    ['23:59', '2026-12-16T04:59:00Z'],
+  ])(
+    'CP-ACT-13 · CP-ACT-14 · CP-ACT-34 (bug #329): la charla de las %s de Lima cuenta, otorga el sello y sale en el reporte',
+    async (_hora, instante) => {
+      vi.useFakeTimers({ now: new Date(instante), toFake: ['Date'] });
+      try {
+        const e = await escenario();
+        for (let i = 0; i < 3; i += 1) await trabajador(e, { estado: 'activo' });
+        const juan = await trabajador(e);
+        await trabajador(e);
+        const maria = como(e.admin);
+        const id = c(
+          await maria.post('/charlas', {
+            curso_id: e.cursoBaseId,
+            fecha: new Date().toISOString(),
+            duracion_min: 30,
+            tipo: 'capacitacion',
+            tema: 'Trabajo nocturno seguro',
+            capacitador: 'Rosa Díaz',
+            asistentes: [{ tipo_documento: 'dni', nro_documento: juan.dni }],
+          }),
+        ).id as string;
+        const cierre = c(await maria.post(`/charlas/${id}/cerrar`));
+        expect(cierre).toMatchObject({ porcentaje: 80, sello: 'otorgado' });
+        const fila = (
+          c(await maria.get('/activacion/trabajadores')).datos as {
+            usuario_id: string;
+            estado: string;
+          }[]
+        ).find((t) => t.usuario_id === juan.id);
+        expect(fila?.estado).toBe('charla');
+        const datos = await app
+          .get(BaseDatosToken)
+          .conSistema((tx) =>
+            datosCumplimiento(tx, { empresaId: e.empresaId, sedes: null }, e.admin, new Date()),
+          );
+        expect(datos.registros.map((r) => r.tema)).toContain('Trabajo nocturno seguro');
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
+
   it('CP-ACT-29 · RN-SEG-08: el supervisor ve solo su sede y no desbloquea', async () => {
     const e = await escenario();
     const lima = await trabajador(e);
@@ -310,6 +356,79 @@ describe('HU-A14 · panel de activación de la empresa (#78)', () => {
       nro_documento: sur.dni,
     });
     expect(otra.status).toBe(404);
+  });
+
+  it('CP-ACT-38 · RN-ACT-12 · RN-SEG-08 (P-154 #316): el supervisor con dos sedes elige la de la charla; sin ella 422 y con una ajena 404', async () => {
+    const e = await escenario();
+    const tercera = await bd.sede.create({
+      data: { empresa_id: e.empresaId, nombre: 'Almacén Callao' },
+    });
+    // Dos filas de supervisor en usuario_rol: su alcance es la suma de sus sedes.
+    const dosSedes = await supervisor(e, e.sedeId);
+    const rolSupervisor = await bd.rol.findUniqueOrThrow({ where: { clave: 'supervisor' } });
+    await bd.usuarioRol.create({
+      data: { usuario_id: dosSedes, rol_id: rolSupervisor.id, sede_id: e.otraSedeId },
+    });
+    const unaSede = como(await supervisor(e, e.sedeId));
+    const rosa = como(dosSedes);
+    const otraEmpresa = await escenario();
+    const charla = (sede?: string) => ({
+      curso_id: e.cursoBaseId,
+      ...(sede === undefined ? {} : { sede_id: sede }),
+      fecha: new Date().toISOString(),
+      duracion_min: 30,
+      tipo: 'induccion',
+      tema: 'Inducción',
+      capacitador: 'Rosa Díaz',
+    });
+
+    // GET /sedes trae solo sus dos sedes: de ahí sale el selector «Sede».
+    const sedes = c(await rosa.get('/sedes')) as unknown as { id: string }[];
+    expect(sedes.map((s) => s.id).sort()).toEqual([e.sedeId, e.otraSedeId].sort());
+
+    const sinSede = await rosa.post('/charlas', charla());
+    expect(sinSede.status).toBe(422);
+    expect(c(sinSede).error.codigo).toBe('VALIDACION');
+    expect(c(sinSede).error.fields).toEqual([
+      expect.objectContaining({ campo: 'sede_id', mensaje: 'Elige la sede de la charla.' }),
+    ]);
+    const ajena = await rosa.post('/charlas', charla(tercera.id));
+    expect(ajena.status).toBe(404);
+    expect(c(ajena).error.codigo).toBe('NO_ENCONTRADO');
+    expect((await rosa.post('/charlas', charla(otraEmpresa.sedeId))).status).toBe(404);
+
+    // La charla queda en la sede elegida; un trabajador de una sede que no supervisa, 404 (RN-SEG-08).
+    const callao = await trabajador(e, { sede: tercera.id });
+    const sur = await trabajador(e, { sede: e.otraSedeId });
+    const creada = await rosa.post('/charlas', charla(e.otraSedeId));
+    expect(creada.status).toBe(201);
+    expect(c(creada).sede_id).toBe(e.otraSedeId);
+    const id = c(creada).id as string;
+    const deSur = await rosa.post(`/charlas/${id}/asistentes`, {
+      tipo_documento: 'dni',
+      nro_documento: sur.dni,
+    });
+    expect(deSur.status).toBe(201);
+    const deCallao = await rosa.post(`/charlas/${id}/asistentes`, {
+      tipo_documento: 'dni',
+      nro_documento: callao.dni,
+    });
+    expect(deCallao.status).toBe(404);
+
+    // Con una sola sede, la API la toma sola (como antes de P-154).
+    const propia = await unaSede.post('/charlas', charla());
+    expect(propia.status).toBe(201);
+    expect(c(propia).sede_id).toBe(e.sedeId);
+
+    // El admin de empresa sigue creando la charla sin sede (toda la empresa) o con una de su empresa.
+    const maria = como(e.admin);
+    const sinSedeAdmin = await maria.post('/charlas', charla());
+    expect(sinSedeAdmin.status).toBe(201);
+    expect(c(sinSedeAdmin).sede_id).toBeNull();
+    const conSedeAdmin = await maria.post('/charlas', charla(tercera.id));
+    expect(conSedeAdmin.status).toBe(201);
+    expect(c(conSedeAdmin).sede_id).toBe(tercera.id);
+    expect((await maria.post('/charlas', charla(otraEmpresa.sedeId))).status).toBe(404);
   });
 
   it('CP-ACT-30 · RN-ACT-04: desbloquear devuelve 3 intentos y queda auditado; sin bloqueo, 409', async () => {

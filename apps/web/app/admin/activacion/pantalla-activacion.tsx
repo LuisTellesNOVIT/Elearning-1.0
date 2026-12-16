@@ -7,7 +7,7 @@
  * WhatsApp (RN-ACT-06, RN-ACT-16).
  */
 import { Alerta, Boton, Etiqueta, Pestanas } from '@novit/ui';
-import { type SubmitEvent, useCallback, useEffect, useState } from 'react';
+import { type SubmitEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { type Perfil, PortalConSesion } from '../../../components/portal-con-sesion';
 import { limiteListaFirmada } from '@novit/reglas';
 import {
@@ -26,6 +26,7 @@ import {
   type ListaSolicitudes,
   type ListaTrabajadores,
   listarCharlas,
+  listarSedesDeCharla,
   listarSolicitudes,
   listarTrabajadores,
   obtenerKit,
@@ -663,6 +664,8 @@ const ETIQUETA_DOCUMENTO: Readonly<Record<string, string | undefined>> = {
   pasaporte: 'Pasaporte',
 };
 
+const SIN_SEDE = 'Elige la sede de la charla.';
+
 const etiquetaDocumento = (tipo: string) => ETIQUETA_DOCUMENTO[tipo] ?? tipo.toUpperCase();
 
 const fechaCharla = (iso: string) =>
@@ -692,6 +695,32 @@ function PestanaCharla({
   const [tipo, setTipo] = useState<Charla['tipo']>('induccion');
   const [ocupado, setOcupado] = useState(false);
   const [errorDni, setErrorDni] = useState<string | null>(null);
+  // P-154 (#316), RN-SEG-08: el supervisor con más de una sede elige la de la charla. El admin de
+  // empresa no ve el campo: su charla puede ser de toda la empresa (RN-ACT-12).
+  const [sedes, setSedes] = useState<{ id: string; nombre: string }[] | null>(
+    resumen.solo_sedes ? null : [],
+  );
+  const [sede, setSede] = useState('');
+  const [errorSede, setErrorSede] = useState<string | null>(null);
+  const campoSede = useRef<HTMLSelectElement>(null);
+  const eligeSede = (sedes?.length ?? 0) > 1;
+
+  useEffect(() => {
+    if (!resumen.solo_sedes) return;
+    let vigente = true;
+    listarSedesDeCharla().then(
+      (r) => {
+        if (vigente) setSedes(r);
+      },
+      // Sin la lista, la API decide: con una sola sede la toma; con varias responde 422.
+      () => {
+        if (vigente) setSedes([]);
+      },
+    );
+    return () => {
+      vigente = false;
+    };
+  }, [resumen.solo_sedes]);
 
   useEffect(() => {
     let vigente = true;
@@ -724,11 +753,19 @@ function PestanaCharla({
       avisar({ tono: 'error', texto: 'Tu aseguradora aún no tiene curso base para la charla.' });
       return;
     }
+    if (eligeSede && sede === '') {
+      // Mismo texto que el 422 de POST /charlas (P-154 #316).
+      setErrorSede(SIN_SEDE);
+      campoSede.current?.focus();
+      return;
+    }
+    setErrorSede(null);
     setOcupado(true);
     try {
       actualizar(
         await crearCharla({
           curso_id: resumen.curso_base_id,
+          ...(eligeSede ? { sede_id: sede } : {}),
           fecha: new Date().toISOString(),
           duracion_min: Number(duracion),
           tipo,
@@ -742,7 +779,13 @@ function PestanaCharla({
       setErrorDni(null);
       avisar(null);
     } catch (err) {
-      avisar({ tono: 'error', texto: mensajeDe(err, 'No pudimos crear la charla.') });
+      const enSede = err instanceof ErrorApi ? err.campo('sede_id') : null;
+      if (enSede) {
+        setErrorSede(enSede);
+        campoSede.current?.focus();
+      } else {
+        avisar({ tono: 'error', texto: mensajeDe(err, 'No pudimos crear la charla.') });
+      }
     } finally {
       setOcupado(false);
     }
@@ -855,7 +898,7 @@ function PestanaCharla({
         asistencia por documento. Cuenta para la activación; el certificado sale al aprobar la
         evaluación.
       </p>
-      {charlas === null ? (
+      {charlas === null || sedes === null ? (
         <p role="status" aria-busy="true" className={estilos.vacio}>
           Cargando charlas…
         </p>
@@ -873,6 +916,36 @@ function PestanaCharla({
               readOnly
             />
           </label>
+          {eligeSede ? (
+            <div className={estilos.campo}>
+              <label htmlFor="sede-charla">Sede</label>
+              <select
+                id="sede-charla"
+                ref={campoSede}
+                className="fs-campo__control"
+                aria-required="true"
+                aria-invalid={errorSede !== null}
+                aria-describedby={errorSede ? 'error-sede' : undefined}
+                value={sede}
+                onChange={(e) => {
+                  setSede(e.target.value);
+                  setErrorSede(null);
+                }}
+              >
+                <option value="">Elige la sede</option>
+                {sedes.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.nombre}
+                  </option>
+                ))}
+              </select>
+              {errorSede ? (
+                <span id="error-sede" className={estilos.error} role="alert">
+                  {errorSede}
+                </span>
+              ) : null}
+            </div>
+          ) : null}
           <label className={estilos.campo}>
             <span>Tipo</span>
             <select

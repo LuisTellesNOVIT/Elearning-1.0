@@ -115,6 +115,11 @@ export const MATRIZ_PERMISOS = {
   'charla.gestionar': { supervisor: 'sede', admin_empresa: 'empresa' },
   'activacion.aseguradora': { admin_aseguradora: 'aseguradora', superadmin: 'todo' },
   'sso.gestionar': E,
+  /**
+   * «Equipo» de la consola (HU-S06 #325, P-157 #321): crear, desactivar y reinvitar a los
+   * admin_aseguradora y superadmin. Solo el superadmin.
+   */
+  'equipo.gestionar': { superadmin: 'todo' },
 } as const satisfies Record<string, FilaMatriz>;
 
 export type ClavePermiso = keyof typeof MATRIZ_PERMISOS;

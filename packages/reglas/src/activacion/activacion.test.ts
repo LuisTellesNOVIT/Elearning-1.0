@@ -95,7 +95,8 @@ describe('RN-ACT-13 · % de activación (decisión #34)', () => {
   const charla = (usuario_id: string, fecha = '2026-11-20'): AsistenciaCharla => ({
     usuario_id,
     charla_estado: 'cerrada',
-    fecha: d(fecha),
+    // charla.fecha es un instante: la charla de la mañana en Lima.
+    fecha: new Date(`${fecha}T10:00:00-05:00`),
   });
 
   it('CP-ACT-14: 31 de 40 (78 %); al registrar uno más en una charla, 32 de 40 (80 %)', () => {
@@ -166,6 +167,40 @@ describe('RN-ACT-13 · % de activación (decisión #34)', () => {
       hoy,
     });
     expect(incluido.activados).toBe(2);
+  });
+
+  it.each([
+    ['19:30', '2026-12-16T00:30:00Z'],
+    ['23:59', '2026-12-16T04:59:00Z'],
+  ])(
+    'CP-ACT-13 · CP-ACT-14 (bug #329): la charla de hoy a las %s de Lima cuenta aunque en UTC ya sea mañana',
+    (_hora, instante) => {
+      const ahora = new Date(instante);
+      const r = porcentajeActivacion({
+        planilla: planilla(0, 1),
+        asistencias: [{ usuario_id: 'p0', charla_estado: 'cerrada', fecha: ahora }],
+        trabajadoresPlanilla: 1,
+        hoy: diaDeLima(ahora),
+      });
+      expect(r.porcentaje).toBe(100);
+    },
+  );
+
+  it('RN-ACT-13 (bug #329): la ventana de 12 meses se cuenta por el día de Lima de la charla', () => {
+    const hoyLima = d('2026-12-15');
+    const cuenta = (fecha: string) =>
+      porcentajeActivacion({
+        planilla: planilla(0, 1),
+        asistencias: [{ usuario_id: 'p0', charla_estado: 'cerrada', fecha: new Date(fecha) }],
+        trabajadoresPlanilla: 1,
+        hoy: hoyLima,
+      }).activados;
+    // 15/12/2025 a las 20:00 de Lima (16/12 en UTC): hace 12 meses justos, ya no cuenta.
+    expect(cuenta('2025-12-16T01:00:00Z')).toBe(0);
+    // 16/12/2025 a las 08:00 de Lima: dentro de los 12 meses.
+    expect(cuenta('2025-12-16T13:00:00Z')).toBe(1);
+    // 16/12/2026 a las 00:30 de Lima: mañana, todavía no cuenta.
+    expect(cuenta('2026-12-16T05:30:00Z')).toBe(0);
   });
 
   it('RN-ACT-13: sin planilla el porcentaje es 0', () => {

@@ -55,6 +55,17 @@ export function sha256(valor: string): string {
   return createHash('sha256').update(valor).digest('hex');
 }
 
+/**
+ * Pedido de NOVIT (15/12/2026), hasta salir a producción: con CODIGOS_FIJOS=1 y APP_ENTORNO
+ * «local» o «pruebas», todos los códigos que se envían por correo (activación, «Olvidé mi PIN»,
+ * 2FA por correo, token de integración) son 000000, para probar sin un correo real. En
+ * producción la configuración rechaza CODIGOS_FIJOS=1. No afecta al TOTP del superadmin.
+ */
+export function codigosFijosActivos(entorno: NodeJS.ProcessEnv = process.env): boolean {
+  const app = entorno.APP_ENTORNO ?? (entorno.VERCEL === undefined ? 'local' : undefined);
+  return entorno.CODIGOS_FIJOS === '1' && (app === 'local' || app === 'pruebas');
+}
+
 /** RN-SEG-05: código de 6 dígitos, con ceros a la izquierda. */
 export function codigoSeisDigitos(): string {
   return codigoNumerico(6);
@@ -65,6 +76,7 @@ export function codigoNumerico(digitos: number): string {
   if (!Number.isInteger(digitos) || digitos < 6 || digitos > 8) {
     throw new Error('El código tiene de 6 a 8 dígitos.');
   }
+  if (codigosFijosActivos()) return '0'.repeat(digitos);
   return randomInt(0, 10 ** digitos)
     .toString()
     .padStart(digitos, '0');

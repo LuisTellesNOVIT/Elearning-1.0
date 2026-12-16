@@ -26,6 +26,14 @@ export function validarUrlBaseDatos(url: string | undefined): string {
 }
 
 /**
+ * Espera de las transacciones. Prisma espera 2 s por una conexión libre y corta a los 5 s; con
+ * Neon por internet (local) o una función de Vercel que recién arranca, abrir varias conexiones a
+ * la vez tarda más y las pantallas que piden varios datos en paralelo recibían 500 «Unable to
+ * start a transaction in the given time». Quien necesita otro corte lo pasa en `opciones`.
+ */
+export const ESPERA_TRANSACCIONES = { maxWait: 10_000, timeout: 15_000 } as const;
+
+/**
  * Crea el cliente de Prisma con el adaptador de PostgreSQL (`pg`).
  * No abre la conexión: se conecta en la primera consulta.
  */
@@ -33,5 +41,8 @@ export function crearClientePrisma(
   url: string | undefined = process.env.DATABASE_URL,
 ): PrismaClient {
   const connectionString = validarUrlBaseDatos(url);
-  return new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
+  return new PrismaClient({
+    adapter: new PrismaPg({ connectionString }),
+    transactionOptions: ESPERA_TRANSACCIONES,
+  });
 }

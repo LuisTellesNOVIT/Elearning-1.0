@@ -137,11 +137,28 @@ describe('Carga de la semilla de la etapa 0 en PostgreSQL (#54)', () => {
 
           // CP-SEG-10: supervisor con alcance Planta Lima (usuario_rol.sede_id, RN-SEG-08).
           const supervisor = await tx.usuarioRol.findFirstOrThrow({
-            where: { rol: { clave: 'supervisor' }, usuario: { empresa_id: empresa.id } },
+            where: {
+              rol: { clave: 'supervisor' },
+              usuario: { empresa_id: empresa.id, nro_documento: '40112233' },
+            },
             include: { sede: true },
           });
           expect(supervisor.sede?.nombre).toBe('Planta Lima');
           expect(supervisor.aprueba_activacion).toBe(false);
+
+          // CP-ACT-38 (P-154 #316): Jorge Salazar supervisa Planta Lima y Unidad Minera Sur, con una
+          // fila de usuario_rol por sede que la segunda carga no duplica.
+          const deJorge = await tx.usuarioRol.findMany({
+            where: {
+              rol: { clave: 'supervisor' },
+              usuario: { empresa_id: empresa.id, nro_documento: '40334455' },
+            },
+            include: { sede: true },
+          });
+          expect(deJorge.map((r) => r.sede?.nombre).sort()).toEqual([
+            'Planta Lima',
+            'Unidad Minera Sur',
+          ]);
 
           // CP-SEG-05 / CP-SEG-09: admin de Empresa Andina dentro de su empresa.
           const admin = await tx.usuarioRol.findFirstOrThrow({
@@ -240,7 +257,7 @@ describe('Carga de la semilla de la etapa 0 en PostgreSQL (#54)', () => {
           });
           expect(await tx.usuario.count({ where: { empresa_id: empresa.id } })).toBe(0);
           await aplicarAlcance(tx, { nivel: 'empresa', empresaId: empresa.id });
-          expect(await tx.usuario.count({ where: { empresa_id: empresa.id } })).toBe(50);
+          expect(await tx.usuario.count({ where: { empresa_id: empresa.id } })).toBe(51);
 
           throw new Deshacer();
         },

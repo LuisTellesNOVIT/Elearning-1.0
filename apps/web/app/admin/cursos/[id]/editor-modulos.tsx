@@ -1,6 +1,6 @@
 'use client';
 import { Alerta, Boton, CampoSeleccion, CampoTexto, Casilla, Tarjeta } from '@novit/ui';
-import { type SubmitEvent, useEffect, useId, useState } from 'react';
+import { type SubmitEvent, useEffect, useId, useRef, useState } from 'react';
 import {
   type Curso,
   enviarJson,
@@ -42,6 +42,13 @@ function avisoVersion(r: ResultadoEdicion, texto: string): Aviso {
       n > 0 ? `: ${String(n)} ${n === 1 ? 'matrícula pasó' : 'matrículas pasaron'} a ella.` : '.'
     }`,
   };
+}
+
+/** Lección de este módulo pedida con ?leccion={id} en la URL (T-49 #340). */
+function leccionDestino(lecciones: Leccion[]): Leccion | undefined {
+  if (typeof window === 'undefined') return undefined;
+  const id = new URLSearchParams(window.location.search).get('leccion');
+  return id === null ? undefined : lecciones.find((l) => l.id === id);
 }
 
 /** Módulos y lecciones del curso (RN-CUR-09) con el aviso de versión (RN-CUR-05). */
@@ -141,7 +148,22 @@ function ModuloEditable({
   editable: boolean;
   ejecutar: (accion: () => Promise<Aviso>) => Promise<void>;
 }) {
-  const [leccionAbierta, setLeccionAbierta] = useState<Leccion | 'nueva' | null>(null);
+  // «Abrir en el editor» de Contenido SCORM (T-49 #340, P-161 #339) llega con ?leccion={id}: si el
+  // curso se puede editar, la lección empieza con su formulario abierto, y la vista va a ella.
+  const [leccionAbierta, setLeccionAbierta] = useState<Leccion | 'nueva' | null>(() =>
+    editable ? (leccionDestino(modulo.lecciones) ?? null) : null,
+  );
+  const destinoAtendido = useRef(false);
+
+  useEffect(() => {
+    if (destinoAtendido.current) return;
+    destinoAtendido.current = true;
+    const destino = leccionDestino(modulo.lecciones);
+    if (destino === undefined) return;
+    const fila = document.getElementById(`leccion-${destino.id}`);
+    fila?.scrollIntoView({ block: 'start' });
+    fila?.focus({ preventScroll: true });
+  }, [modulo.lecciones]);
 
   const mover = (orden: number) =>
     ejecutar(async () => {
@@ -195,7 +217,7 @@ function ModuloEditable({
       </div>
       <ol className={estilos.lecciones}>
         {modulo.lecciones.map((l) => (
-          <li key={l.id} className={estilos.leccion}>
+          <li key={l.id} id={`leccion-${l.id}`} tabIndex={-1} className={estilos.leccion}>
             <span className={estilos.leccionTipo}>
               {l.tipo === 'sesion_vivo' ? 'Sesión en vivo' : TIPOS_LECCION[l.tipo]}
             </span>

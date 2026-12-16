@@ -172,6 +172,18 @@ Característica: Cursos y progreso
     Entonces Ve solo los 6 cursos generales con código, título, estado, versión, empresas con matrículas, matriculados y % aprobado
     Y Al guardar el banco ve «Este cambio aplica a todas las empresas. Quien ya está cursando conserva su versión.»
 
+  @CP-CUR-18 @media @propuesto
+  Escenario: Contenido SCORM lista los paquetes de la empresa
+    Dado el curso «Trabajos en altura» de Empresa Andina con un paquete SCORM 2004 listo y otro con error, y un curso de otra empresa con un paquete SCORM
+    Cuando La admin de Andina abre «Contenido SCORM»
+    Y Filtra por el curso «Trabajos en altura»
+    Y Elige «Abrir en el editor» en el paquete listo
+    Entonces Ve solo los paquetes de su empresa, con curso, lección, versión, tamaño, fecha de subida y estado
+    Y El paquete con error muestra «Con error» y su motivo, sin versión
+    Y Pedir los paquetes del curso de la otra empresa responde 404 NO_ENCONTRADO
+    Y El editor del curso se abre en esa lección
+    Y La pantalla no permite subir ni reemplazar paquetes y a 360 px no se desborda
+
   @CP-RUT-01 @media
   Escenario: Cantidad de cursos de una ruta
     Dado el editor de rutas

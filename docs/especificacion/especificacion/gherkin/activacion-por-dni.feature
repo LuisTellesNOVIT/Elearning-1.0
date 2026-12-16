@@ -331,3 +331,17 @@ Característica: Activación por DNI
     Y Después Emifast envía una planilla con ese documento
     Entonces La inclusión queda descartado con el motivo y sale de la alerta
     Y Con la planilla pasa a incluido y el trabajador entra al %
+
+  @CP-ACT-38 @media @propuesto
+  Escenario: Supervisor con dos sedes elige la sede de la charla
+    Dado un supervisor de Andina con roles de supervisor en Planta Lima y en Unidad Minera Sur, y otro supervisor solo de Planta Lima
+    Cuando El supervisor de dos sedes abre «Modo charla»
+    Y Crea la charla sin elegir la sede
+    Y La crea con una sede de Andina que no supervisa
+    Y La crea con Unidad Minera Sur
+    Y El supervisor de una sola sede abre «Modo charla» y crea su charla
+    Entonces Ve el campo obligatorio «Sede» solo con Planta Lima y Unidad Minera Sur
+    Y Sin sede responde 422 VALIDACION «Elige la sede de la charla.»
+    Y Con la sede que no supervisa responde 404 NO_ENCONTRADO
+    Y La charla queda en Unidad Minera Sur
+    Y El supervisor de una sola sede no ve el campo «Sede» y su charla queda en Planta Lima

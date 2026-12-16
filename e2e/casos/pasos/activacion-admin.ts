@@ -67,6 +67,13 @@ interface Estado {
   resumenAntes: Record<string, unknown>;
   pdf: Uint8Array;
   excel: ExcelJS.Workbook;
+  arequipa: string;
+  jorge: string;
+  opcionesSede: string[];
+  sinDesborde360: boolean;
+  sedeDeJorge: string | null;
+  sedeDeRosa: string | null;
+  rosaVeSede: number;
 }
 
 function leer<K extends keyof Estado>(m: Mundo, clave: K): Estado[K] {
@@ -1062,5 +1069,180 @@ Entonces(
     expect(await textoPdf(leer(mundo, 'pdf'))).toContain(
       'Es un reconocimiento de FeSeguros, no una certificación de SUNAFIL.',
     );
+  },
+);
+
+// ── CP-ACT-38 · Supervisor con dos sedes elige la sede de la charla (RN-ACT-12, RN-SEG-08) ─────────
+// T-48 (#324), P-154 (#316). Caso @propuesto: NOVIT confirma sus textos en la puerta de la etapa 4
+// (#97). La pantalla «Modo charla» va por el navegador; el 422 y el 404 se comprueban contra la API,
+// porque la pantalla no envía sin sede y solo ofrece las sedes del supervisor.
+
+const SIN_SEDE = 'Elige la sede de la charla.';
+
+const nuevaCharla = (curso: string, sede?: string) => ({
+  curso_id: curso,
+  ...(sede === undefined ? {} : { sede_id: sede }),
+  fecha: new Date().toISOString(),
+  duracion_min: 30,
+  tipo: 'induccion',
+  tema: 'Inducción SST',
+  capacitador: 'Jorge Salazar',
+});
+
+/** Sede de la charla abierta que `responsable` creó desde la pantalla. */
+async function sedeDeCharlaAbierta(responsable: string): Promise<string | null> {
+  const c = await bd().charla.findFirstOrThrow({
+    where: { responsable_id: responsable, estado: 'abierta' },
+    select: { sede_id: true },
+  });
+  return c.sede_id;
+}
+
+Dado(
+  exacto(
+    'un supervisor de Andina con roles de supervisor en Planta Lima y en Unidad Minera Sur, y otro supervisor solo de Planta Lima',
+  ),
+  async ({ mundo }) => {
+    const e = await empresaConCursoBase(mundo);
+    const sede = (nombre: string) =>
+      bd()
+        .sede.create({ data: { empresa_id: e.empresa, nombre } })
+        .then((s) => s.id);
+    const sur = await sede('Unidad Minera Sur');
+    guardar(mundo, 'sur', sur);
+    guardar(mundo, 'arequipa', await sede('Sede Arequipa'));
+    guardar(
+      mundo,
+      'jorge',
+      await crearUsuario(e.empresa, {
+        nombres: 'Jorge',
+        paterno: 'Salazar',
+        sede: e.sede,
+        email: correoUnico('jorge.salazar'),
+        verificado: true,
+        clave: CLAVE_E2E,
+        roles: [
+          { clave: 'supervisor', sede: e.sede },
+          { clave: 'supervisor', sede: sur },
+        ],
+      }),
+    );
+    guardar(mundo, 'rosa', await supervisora(e, e.sede));
+  },
+);
+
+Cuando(exacto('El supervisor de dos sedes abre «Modo charla»'), async ({ mundo, page }) => {
+  await abrirActivacion(page, leer(mundo, 'jorge'), 'charla');
+  const campo = page.getByRole('combobox', { name: 'Sede', exact: true });
+  await expect(campo).toBeVisible();
+  await expect(campo).toHaveAttribute('aria-required', 'true');
+  // La primera opción es la indicación vacía «Elige la sede».
+  const opciones = await campo.locator('option:not([value=""])').allTextContents();
+  guardar(mundo, 'opcionesSede', opciones);
+  // A 360 px el formulario no se sale de la pantalla.
+  const tamano = page.viewportSize();
+  await page.setViewportSize({ width: 360, height: 740 });
+  await expect(campo).toBeVisible();
+  guardar(
+    mundo,
+    'sinDesborde360',
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+    ),
+  );
+  if (tamano) await page.setViewportSize(tamano);
+});
+
+Cuando(exacto('Crea la charla sin elegir la sede'), async ({ mundo, page }) => {
+  // En la pantalla no se envía: el aviso queda bajo el campo con el texto del 422.
+  await page.getByLabel('Capacitador').fill('Jorge Salazar');
+  await page.getByRole('button', { name: 'Empezar charla' }).click();
+  const campo = page.getByRole('combobox', { name: 'Sede', exact: true });
+  await expect(page.getByRole('alert').filter({ hasText: SIN_SEDE })).toBeVisible();
+  await expect(campo).toHaveAttribute('aria-invalid', 'true');
+  await expect(campo).toBeFocused();
+  expect(await bd().charla.count({ where: { responsable_id: leer(mundo, 'jorge') } })).toBe(0);
+  anotar(
+    mundo,
+    'sinSede',
+    await api('POST', '/charlas', {
+      ...(await como(leer(mundo, 'jorge'))),
+      cuerpo: nuevaCharla(leer(mundo, 'cursoBase')),
+    }),
+  );
+});
+
+Cuando(exacto('La crea con una sede de Andina que no supervisa'), async ({ mundo }) => {
+  anotar(
+    mundo,
+    'sedeAjena',
+    await api('POST', '/charlas', {
+      ...(await como(leer(mundo, 'jorge'))),
+      cuerpo: nuevaCharla(leer(mundo, 'cursoBase'), leer(mundo, 'arequipa')),
+    }),
+  );
+});
+
+Cuando(exacto('La crea con Unidad Minera Sur'), async ({ mundo, page }) => {
+  await page
+    .getByRole('combobox', { name: 'Sede', exact: true })
+    .selectOption({ label: 'Unidad Minera Sur' });
+  await page.getByRole('button', { name: 'Empezar charla' }).click();
+  await expect(page.getByRole('region', { name: 'Charla en curso' })).toBeVisible();
+  guardar(mundo, 'sedeDeJorge', await sedeDeCharlaAbierta(leer(mundo, 'jorge')));
+});
+
+Cuando(
+  exacto('El supervisor de una sola sede abre «Modo charla» y crea su charla'),
+  async ({ mundo, page }) => {
+    await page.context().clearCookies();
+    await abrirActivacion(page, leer(mundo, 'rosa'), 'charla');
+    await expect(page.getByRole('form', { name: 'Nueva charla' })).toBeVisible();
+    guardar(
+      mundo,
+      'rosaVeSede',
+      await page.getByRole('combobox', { name: 'Sede', exact: true }).count(),
+    );
+    await page.getByLabel('Capacitador').fill('Rosa Díaz');
+    await page.getByRole('button', { name: 'Empezar charla' }).click();
+    await expect(page.getByRole('region', { name: 'Charla en curso' })).toBeVisible();
+    guardar(mundo, 'sedeDeRosa', await sedeDeCharlaAbierta(leer(mundo, 'rosa')));
+  },
+);
+
+Entonces(
+  exacto('Ve el campo obligatorio «Sede» solo con Planta Lima y Unidad Minera Sur'),
+  ({ mundo }) => {
+    expect([...leer(mundo, 'opcionesSede')].sort()).toEqual(['Planta Lima', 'Unidad Minera Sur']);
+    expect(leer(mundo, 'sinDesborde360')).toBe(true);
+  },
+);
+
+Entonces(exacto('Sin sede responde 422 VALIDACION «Elige la sede de la charla.»'), ({ mundo }) => {
+  const r = respuesta(mundo, 'sinSede');
+  expect(r.estado).toBe(422);
+  expect(r.cuerpo).toMatchObject({
+    error: {
+      codigo: 'VALIDACION',
+      fields: [expect.objectContaining({ campo: 'sede_id', mensaje: SIN_SEDE })],
+    },
+  });
+});
+
+Entonces(exacto('Con la sede que no supervisa responde 404 NO_ENCONTRADO'), ({ mundo }) => {
+  const r = respuesta(mundo, 'sedeAjena');
+  expect(r.estado).toBe(404);
+  expect(r.cuerpo).toMatchObject({ error: { codigo: 'NO_ENCONTRADO' } });
+});
+
+Entonces(exacto('La charla queda en Unidad Minera Sur'), ({ mundo }) => {
+  expect(leer(mundo, 'sedeDeJorge')).toBe(leer(mundo, 'sur'));
+});
+
+Entonces(
+  exacto('El supervisor de una sola sede no ve el campo «Sede» y su charla queda en Planta Lima'),
+  ({ mundo }) => {
+    expect(leer(mundo, 'rosaVeSede')).toBe(0);
+    expect(leer(mundo, 'sedeDeRosa')).toBe(leer(mundo, 'e').sede);
   },
 );
