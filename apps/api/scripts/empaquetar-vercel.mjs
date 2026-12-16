@@ -8,8 +8,8 @@
 //   1. Hace `pnpm deploy --prod` de la API con node-linker=hoisted: un node_modules plano, sin
 //      enlaces, con @novit/db y @novit/reglas copiados.
 //   2. Traza con @vercel/nft los archivos que dist/main.js usa al ejecutarse.
-//   3. Copia solo esos archivos a `salida-vercel/`, más los estáticos de Swagger UI y un
-//      package.json con "type": "module".
+//   3. Copia solo esos archivos a `salida-vercel/`, más los estáticos de Swagger UI que la página
+//      usa (ARCHIVOS_SWAGGER_UI, T-65 #384) y un package.json con "type": "module".
 //   4. Hace lo mismo para el consumidor de cada perfil de PERFILES_COLAS, con un index.js que lo
 //      exporta, en `salida-colas/<perfil>/` (outputDirectory del servicio `cola-<perfil>`, #266).
 //
@@ -21,6 +21,29 @@ import { cp, lstat, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { nodeFileTrace } from '@vercel/nft';
+
+/**
+ * Archivos de swagger-ui-dist que usa la documentación de la API (/v1/openapi): los que enlaza la
+ * plantilla de @nestjs/swagger (swagger-ui/constants.js), los que carga su require y las licencias
+ * del paquete y de lo que trae empaquetado. test/despliegue-vercel.test.ts compara la lista con la
+ * plantilla.
+ */
+const ARCHIVOS_SWAGGER_UI = [
+  'package.json',
+  'index.js',
+  'absolute-path.js',
+  'swagger-ui-bundle.js',
+  'swagger-ui-bundle.js.LICENSE.txt',
+  'swagger-ui-standalone-preset.js',
+  'swagger-ui-standalone-preset.js.LICENSE.txt',
+  'swagger-ui.css',
+  'favicon-16x16.png',
+  'favicon-32x32.png',
+  'oauth2-redirect.html',
+  'oauth2-redirect.js',
+  'LICENSE',
+  'NOTICE',
+];
 
 const api = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const raiz = path.resolve(api, '../..');
@@ -105,12 +128,16 @@ async function empaquetar(entrada, destinoSalida) {
 
 // 1. La API (servicio «api»): main.js y lo que usa, más Swagger UI.
 const archivosApi = await empaquetar('dist/main.js', salida);
-// Swagger UI sirve sus archivos estáticos desde disco; nft no los ve.
-await cp(
-  path.join(temporal, 'node_modules/swagger-ui-dist'),
-  path.join(salida, 'node_modules/swagger-ui-dist'),
-  { recursive: true },
-);
+// Swagger UI sirve sus archivos estáticos desde disco; nft no los ve. Solo van los que pide la
+// página de @nestjs/swagger: el paquete completo pesa 12 MB, casi todo mapas de fuentes y las
+// variantes es-bundle que nadie carga (T-65 #384).
+for (const archivo of ARCHIVOS_SWAGGER_UI) {
+  const origen = path.join(temporal, 'node_modules/swagger-ui-dist', archivo);
+  if (!existsSync(origen)) {
+    throw new Error(`Falta swagger-ui-dist/${archivo}: revisa ARCHIVOS_SWAGGER_UI.`);
+  }
+  await cp(origen, path.join(salida, 'node_modules/swagger-ui-dist', archivo));
+}
 console.log(`[empaquetar-vercel] ${archivosApi.length} archivos en ${path.relative(raiz, salida)}`);
 
 // 2. Un consumidor de Vercel Queues por perfil de reintento (servicios «cola-<perfil>», #141, T-36

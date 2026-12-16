@@ -1,7 +1,8 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { PREFIJO_API } from '../src/aplicacion.js';
 import {
@@ -320,5 +321,85 @@ describe('T-36 (#266): funciones por despliegue en el plan Hobby de Vercel', () 
     servicios.varias = { root: 'apps/api/' };
     writeFileSync(archivo, JSON.stringify({ services: servicios }));
     expect(verificar(archivo).status).toBe(0); // 1 + 10 + 1 = 12
+  });
+});
+
+describe('T-65 (#384): tamaño de las funciones de Vercel', () => {
+  const script = resolve(RAIZ, 'scripts/verificar-tamano-funciones-vercel.mjs');
+  const LIMITE_FUNCION_MB = Number(
+    /export const LIMITE_FUNCION_MB = (\d+);/.exec(readFileSync(script, 'utf8'))?.[1],
+  );
+  const verificar = (archivo: string) =>
+    spawnSync(process.execPath, [script, archivo], { encoding: 'utf8' });
+
+  /** Un vercel.json con un servicio cuya salida tiene los archivos indicados (ruta → bytes). */
+  function proyecto(archivos: Record<string, number>, conSalida = true): string {
+    const carpeta = mkdtempSync(join(tmpdir(), 'tamano-funciones-'));
+    const salida = join(carpeta, 'apps/api/salida-vercel');
+    if (conSalida) {
+      for (const [ruta, bytes] of Object.entries(archivos)) {
+        mkdirSync(dirname(join(salida, ruta)), { recursive: true });
+        writeFileSync(join(salida, ruta), Buffer.alloc(bytes));
+      }
+    }
+    const archivo = join(carpeta, 'vercel.json');
+    writeFileSync(
+      archivo,
+      JSON.stringify({
+        services: {
+          web: { root: 'apps/web/', framework: 'nextjs' },
+          api: { root: 'apps/api/', framework: 'nestjs', outputDirectory: 'salida-vercel' },
+        },
+      }),
+    );
+    return archivo;
+  }
+
+  it('mide cada servicio con outputDirectory y pasa bajo el límite', () => {
+    const r = verificar(proyecto({ 'main.js': 1_000_000, 'node_modules/a/index.js': 500_000 }));
+    expect(r.status, r.stderr).toBe(0);
+    expect(r.stdout).toContain('servicio «api» (apps/api/salida-vercel): 1.5 MB en 2 archivos');
+    expect(r.stdout).not.toContain('«web»');
+    expect(r.stdout).toContain(`${LIMITE_FUNCION_MB} MB como máximo`);
+  });
+
+  it(`falla si una función supera ${LIMITE_FUNCION_MB} MB`, () => {
+    const r = verificar(proyecto({ 'main.js': LIMITE_FUNCION_MB * 1_000_000 + 1 }));
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain(`el límite acordado es ${LIMITE_FUNCION_MB} MB por función`);
+  });
+
+  it('falla si la salida trae mapas de fuentes', () => {
+    const r = verificar(proyecto({ 'main.js': 10, 'node_modules/x/x.js.map': 10 }));
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('trae 1 mapas de fuentes (node_modules/x/x.js.map');
+  });
+
+  it('falla si la salida no está armada', () => {
+    const r = verificar(proyecto({}, false));
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('no existe apps/api/salida-vercel');
+  });
+
+  it('empaquetar-vercel copia de Swagger UI todo lo que enlaza la página de @nestjs/swagger', () => {
+    // El paquete no exporta la subruta: se llega desde su punto de entrada (dist/index.js).
+    const distSwagger = dirname(createRequire(import.meta.url).resolve('@nestjs/swagger'));
+    const plantilla = readFileSync(join(distSwagger, 'swagger-ui/constants.js'), 'utf8');
+    // swagger-ui-init.js lo genera @nestjs/swagger; no está en swagger-ui-dist.
+    const enlazados = [...plantilla.matchAll(/<% baseUrl %>([\w.-]+)/g)]
+      .map(([, archivo]) => archivo)
+      .filter((archivo) => archivo !== 'swagger-ui-init.js');
+    expect(enlazados).toEqual(
+      expect.arrayContaining(['swagger-ui.css', 'swagger-ui-bundle.js', 'favicon-32x32.png']),
+    );
+    const empaquetar = readFileSync(
+      resolve(import.meta.dirname, '../scripts/empaquetar-vercel.mjs'),
+      'utf8',
+    );
+    const lista = /const ARCHIVOS_SWAGGER_UI = \[([^\]]+)\]/.exec(empaquetar)?.[1] ?? '';
+    for (const archivo of [...enlazados, 'absolute-path.js', 'package.json']) {
+      expect(lista).toContain(`'${archivo}'`);
+    }
+    expect(lista).not.toMatch(/\.map'|es-bundle/);
   });
 });

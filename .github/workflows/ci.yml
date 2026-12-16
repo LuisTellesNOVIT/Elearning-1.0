@@ -86,6 +86,10 @@ jobs:
       # Falla si queda un enlace simbólico o si el consumidor no tiene su index.js.
       - name: Salidas de Vercel (API y consumidor de colas)
         run: pnpm --filter @novit/api run empaquetar:vercel
+      # Almacenamiento de funciones del plan Hobby (10 GB por proyecto, T-65 #384): falla si una
+      # función supera el tamaño acordado o trae mapas de fuentes.
+      - name: Tamaño de las funciones de Vercel
+        run: node scripts/verificar-tamano-funciones-vercel.mjs
       # Lo mismo que corre el build del servicio «api» en Vercel (#55), como vista previa de un PR.
       - name: Migraciones del despliegue de Vercel (vista previa simulada)
         run: pnpm --filter @novit/db run migrate:despliegue
