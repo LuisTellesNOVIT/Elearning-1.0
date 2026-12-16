@@ -1078,6 +1078,13 @@ Cuando(
   async ({ mundo }) => {
     const e = escenario(mundo);
     e.r.archivadas = await llamar(e.andina.maria, 'GET', '/comunidades?estado=archivada');
+    // Solo de lectura también para el admin mientras está archivada (decisión #112).
+    e.r.anuncioAdmin = await llamar(
+      e.andina.maria,
+      'POST',
+      `/comunidades/${de(e.c, 'Planta Lima')}/publicaciones`,
+      { tipo: 'anuncio', texto: 'Aviso' },
+    );
     e.r.feedAdmin = await llamar(
       e.andina.maria,
       'GET',
@@ -1141,21 +1148,15 @@ Entonces(exacto('No aparece para el trabajador ni para el supervisor'), ({ mundo
   }
 });
 
-Entonces(exacto('El admin la ve con su contenido, solo de lectura'), async ({ mundo }) => {
+// Los Entonces corren después de reactivarla: el intento de publicar se hizo mientras estaba archivada.
+Entonces(exacto('El admin la ve con su contenido, solo de lectura'), ({ mundo }) => {
   const e = escenario(mundo);
   const datos = (esperar(de(e.r, 'archivadas'), 200) as { datos: { id: string }[] }).datos;
   expect(datos.map((d) => d.id)).toContain(de(e.c, 'Planta Lima'));
   expect(esperar(de(e.r, 'feedAdmin'), 200).total).toBe(1);
-  const anuncio = await llamar(
-    e.andina.maria,
-    'POST',
-    `/comunidades/${de(e.c, 'Planta Lima')}/publicaciones`,
-    {
-      tipo: 'anuncio',
-      texto: 'Aviso',
-    },
-  );
+  const anuncio = de(e.r, 'anuncioAdmin');
   expect(anuncio.estado).toBe(409);
+  expect(anuncio.cuerpo.error).toMatchObject({ codigo: 'CONFLICTO', mensaje: ARCHIVADA });
 });
 
 Entonces(

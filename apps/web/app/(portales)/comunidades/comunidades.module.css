@@ -507,3 +507,10 @@
   border: 1px solid var(--color-borde);
   border-radius: 10px;
 }
+
+/* Sobre el fondo resaltado el texto secundario no llega a 4.5:1 (4.50 por debajo): se usa el
+   azul oscuro de la marca, 5.93:1 (WCAG 1.4.3, HU-T09 #87). */
+.chip[aria-pressed='true'] .chipDato,
+.yo .dato {
+  color: var(--color-primario-oscuro);
+}

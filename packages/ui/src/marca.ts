@@ -145,6 +145,7 @@ export const combinacionesDeTexto: readonly (readonly [ColorMarca, ColorMarca, s
   ['errorTexto', 'errorFondo', 'Etiqueta y alerta de error'],
   ['errorTexto', 'superficie', 'Mensaje de error de un campo'],
   ['primarioOscuro', 'fondoResaltado', 'Etiqueta y alerta informativa'],
+  ['texto', 'fondoResaltado', 'Texto sobre el fondo resaltado (chip activo, fila propia)'],
 ];
 
 /** Elementos no textuales (WCAG 1.4.11): deben llegar a 3:1 sobre su fondo. */
