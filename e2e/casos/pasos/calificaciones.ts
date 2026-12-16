@@ -75,8 +75,9 @@ async function valoresGuardados(archivo: Buffer, columna: string): Promise<Map<n
     'string',
   );
   const valores = new Map<number, string>();
-  const patron = new RegExp(`<c r="${columna}(\\d+)"[^>]*[^/]>(.*?)</c>`, 'g');
-  for (const [, fila, contenido] of xml.matchAll(patron)) {
+  // Celdas con contenido (no las vacías `<c r=".." s=".."/>`), con o sin atributos.
+  const patron = new RegExp(`<c r="${columna}(\\d+)"([^>/]*)>(.*?)</c>`, 'g');
+  for (const [, fila, , contenido] of xml.matchAll(patron)) {
     const v = /<v>([^<]*)<\/v>/.exec(contenido ?? '')?.[1];
     if (v !== undefined) valores.set(Number(fila), v);
   }
