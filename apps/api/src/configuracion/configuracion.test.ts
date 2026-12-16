@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { cargarConfiguracion } from './configuracion.js';
+import { codigosFijosActivos } from '../acceso/criptografia.js';
+import { advertenciasConfiguracion, cargarConfiguracion } from './configuracion.js';
 
 describe('Configuración de la API', () => {
   it('usa valores locales por defecto', () => {
@@ -108,6 +109,69 @@ describe('Configuración de la API', () => {
         /CAPTCHA_DRIVER: En Vercel CAPTCHA_DRIVER no puede ser «prueba»/,
       );
       expect(cargarConfiguracion(base).CAPTCHA_DRIVER).toBe('turnstile');
+    });
+
+    describe('T-52 (#366, calidad B4): despliegue de producción de Vercel con APP_ENTORNO=pruebas', () => {
+      // Hoy es el ambiente de calidad de NOVIT (novit-learning.vercel.app): debe seguir arrancando.
+      const calidad = {
+        VERCEL: '1',
+        VERCEL_ENV: 'production',
+        APP_ENTORNO: 'pruebas',
+        ...remotos,
+        CODIGOS_FIJOS: '1',
+        CORREO_DRIVER: 'local',
+      };
+
+      it('arranca igual que antes: códigos fijos y correo sin envío aceptados', () => {
+        const c = cargarConfiguracion(calidad);
+        expect(c.VERCEL_ENV).toBe('production');
+        expect(c.CODIGOS_FIJOS).toBe('1');
+        expect(c.CORREO_DRIVER).toBe('local');
+        expect(codigosFijosActivos(calidad)).toBe(true);
+      });
+
+      it('advierte en el arranque que los códigos fijos están activos y qué cambiar antes del lanzamiento', () => {
+        const advertencias = advertenciasConfiguracion(cargarConfiguracion(calidad));
+        expect(advertencias).toEqual([
+          'Ambiente de pruebas en el despliegue de producción de Vercel: códigos fijos activos (000000). Antes del lanzamiento real define APP_ENTORNO=produccion y quita CODIGOS_FIJOS.',
+          'Ambiente de pruebas en el despliegue de producción de Vercel: los correos no se envían (CORREO_DRIVER=local).',
+        ]);
+      });
+
+      it('sin códigos fijos ni correo local igual advierte que es un ambiente de pruebas', () => {
+        const c = cargarConfiguracion({
+          ...calidad,
+          CODIGOS_FIJOS: undefined,
+          CORREO_DRIVER: 'resend',
+        });
+        expect(advertenciasConfiguracion(c)).toEqual([
+          'Ambiente de pruebas en el despliegue de producción de Vercel (APP_ENTORNO=pruebas). Antes del lanzamiento real define APP_ENTORNO=produccion y quita CODIGOS_FIJOS.',
+        ]);
+      });
+
+      it('no advierte en una vista previa, en local ni con APP_ENTORNO=produccion', () => {
+        expect(
+          advertenciasConfiguracion(cargarConfiguracion({ ...calidad, VERCEL_ENV: 'preview' })),
+        ).toEqual([]);
+        expect(advertenciasConfiguracion(cargarConfiguracion({ CODIGOS_FIJOS: '1' }))).toEqual([]);
+        expect(
+          advertenciasConfiguracion(
+            cargarConfiguracion({
+              ...calidad,
+              APP_ENTORNO: 'produccion',
+              CODIGOS_FIJOS: undefined,
+              CORREO_DRIVER: 'resend',
+            }),
+          ),
+        ).toEqual([]);
+      });
+
+      it('con APP_ENTORNO=produccion sigue rechazando los códigos fijos y el correo local', () => {
+        expect(() => cargarConfiguracion({ ...calidad, APP_ENTORNO: 'produccion' })).toThrow(
+          /CODIGOS_FIJOS=1 no se permite en producción[\s\S]*CORREO_DRIVER/,
+        );
+        expect(codigosFijosActivos({ ...calidad, APP_ENTORNO: 'produccion' })).toBe(false);
+      });
     });
 
     it.each(['pruebas', 'produccion'])('acepta %s con servicios remotos', (entorno) => {

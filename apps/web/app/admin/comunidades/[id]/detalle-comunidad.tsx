@@ -13,7 +13,7 @@
  */
 import { Alerta, BarraProgreso, Boton, Casilla, CampoTexto, Etiqueta } from '@novit/ui';
 import Link from 'next/link';
-import { type SubmitEvent, useCallback, useEffect, useState } from 'react';
+import { type SubmitEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { PortalConSesion } from '../../../../components/portal-con-sesion';
 import {
   agregarMiembro,
@@ -60,6 +60,15 @@ function Detalle({ id }: { id: string }) {
   const [aviso, setAviso] = useState<Aviso | null>(null);
   const [editando, setEditando] = useState(false);
   const [ocupado, setOcupado] = useState<string | null>(null);
+  // WCAG 2.4.3 (T-52 #366, B3): al cancelar o guardar, el foco vuelve a «Editar».
+  const devolverFoco = useRef(false);
+
+  useEffect(() => {
+    if (!editando && devolverFoco.current) {
+      devolverFoco.current = false;
+      document.getElementById(ID_BOTON_EDITAR)?.focus();
+    }
+  }, [editando]);
 
   const cargar = useCallback(async () => {
     try {
@@ -153,6 +162,7 @@ function Detalle({ id }: { id: string }) {
               <>
                 {editando ? null : (
                   <Boton
+                    id={ID_BOTON_EDITAR}
                     variante="secundario"
                     className={estilos.accion}
                     onClick={() => {
@@ -208,6 +218,7 @@ function Detalle({ id }: { id: string }) {
         <FormularioEditar
           comunidad={comunidad}
           alTerminar={(c) => {
+            devolverFoco.current = true;
             setEditando(false);
             if (c) {
               setComunidad(c);
@@ -225,6 +236,10 @@ function Detalle({ id }: { id: string }) {
   );
 }
 
+const ID_BOTON_EDITAR = 'boton-editar-comunidad';
+const ID_NOMBRE_EDITAR = 'nombre-editar-comunidad';
+
+/** Edición de la comunidad. Al abrirse, el foco pasa al campo «Nombre» (WCAG 2.4.3, T-52 #366). */
 function FormularioEditar({
   comunidad,
   alTerminar,
@@ -237,6 +252,10 @@ function FormularioEditar({
   const [abierta, setAbierta] = useState(comunidad.abierta);
   const [error, setError] = useState<ErrorApi | null>(null);
   const [guardando, setGuardando] = useState(false);
+
+  useEffect(() => {
+    document.getElementById(ID_NOMBRE_EDITAR)?.focus();
+  }, []);
 
   async function enviar(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -266,6 +285,7 @@ function FormularioEditar({
       {error && error.campos.length === 0 ? <Alerta tono="error">{error.message}</Alerta> : null}
       <form className={estilos.formulario} onSubmit={(e) => void enviar(e)} noValidate>
         <CampoTexto
+          id={ID_NOMBRE_EDITAR}
           etiqueta="Nombre"
           required
           maxLength={80}

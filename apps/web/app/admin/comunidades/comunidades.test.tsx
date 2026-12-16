@@ -485,3 +485,60 @@ describe('T-50 · Detalle de una comunidad (#361)', () => {
     expect(screen.queryByText('Cargando comunidad…')).toBeNull();
   });
 });
+
+describe('T-52 · Foco del teclado al abrir y cerrar formularios (WCAG 2.4.3, #366 B3)', () => {
+  it('«+ Nueva comunidad» lleva el foco a «Nombre» y «Cancelar» lo devuelve al botón', async () => {
+    perfil.actual = admin;
+    api((_metodo, url) => {
+      if (url === '/v1/comunidades?estado=activa') return [200, { datos: [] }];
+      if (url === '/v1/reportes-contenido') return [200, { datos: [] }];
+      return undefined;
+    });
+    render(<PantallaComunidadesAdmin />);
+    const boton = await screen.findByRole('button', { name: '+ Nueva comunidad' });
+    boton.focus();
+    fireEvent.click(boton);
+    await waitFor(() => {
+      expect(document.activeElement).toBe(screen.getByRole('textbox', { name: /Nombre/ }));
+    });
+    expect(document.activeElement).not.toBe(document.body);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    await waitFor(() => {
+      expect(document.activeElement).toBe(
+        screen.getByRole('button', { name: '+ Nueva comunidad' }),
+      );
+    });
+  });
+
+  it('«Editar» lleva el foco a «Nombre»; «Cancelar» y «Guardar cambios» lo devuelven a «Editar»', async () => {
+    perfil.actual = admin;
+    api((metodo, url) => {
+      if (url.startsWith(`/v1/comunidades/${ID_SST}/publicaciones?tipo=anuncio`))
+        return [200, feed(comunidad({}), [])];
+      if (url === `/v1/comunidades/${ID_SST}/miembros` && metodo === 'GET')
+        return [200, { datos: [] }];
+      if (url === `/v1/comunidades/${ID_SST}` && metodo === 'PATCH')
+        return [200, comunidad({ nombre: 'Brigada de rescate' })];
+      return undefined;
+    });
+    render(<PantallaDetalleComunidad id={ID_SST} />);
+    const editar = () => screen.getByRole('button', { name: 'Editar' });
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
+    await waitFor(() => {
+      expect(document.activeElement).toBe(screen.getByRole('textbox', { name: /Nombre/ }));
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    await waitFor(() => {
+      expect(document.activeElement).toBe(editar());
+    });
+
+    fireEvent.click(editar());
+    const nombre = await screen.findByRole('textbox', { name: /Nombre/ });
+    fireEvent.change(nombre, { target: { value: 'Brigada de rescate' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    expect(await screen.findByText('Cambios guardados.')).toBeTruthy();
+    await waitFor(() => {
+      expect(document.activeElement).toBe(editar());
+    });
+  });
+});

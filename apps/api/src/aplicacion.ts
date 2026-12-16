@@ -1,4 +1,4 @@
-import type { INestApplication, NestApplicationOptions } from '@nestjs/common';
+import { type INestApplication, Logger, type NestApplicationOptions } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, type OpenAPIObject, SwaggerModule } from '@nestjs/swagger';
@@ -8,7 +8,11 @@ import { FiltroErrores } from './comun/filtro-errores.js';
 import { cuerpoEmifast } from './integraciones/emifast/cuerpo-emifast.js';
 import { crearRegistro } from './comun/registro.js';
 import { crearValidacionGlobal } from './comun/validacion.js';
-import { cargarConfiguracion, type Configuracion } from './configuracion/configuracion.js';
+import {
+  advertenciasConfiguracion,
+  cargarConfiguracion,
+  type Configuracion,
+} from './configuracion/configuracion.js';
 import { VERSION_API } from './salud/salud.controller.js';
 
 export const PREFIJO_API = 'v1';
@@ -49,6 +53,9 @@ export async function crearAplicacion(
 
 /** Configuración HTTP global: request_id, prefijo, errores, validación, CORS y OpenAPI. */
 export function configurarAplicacion(app: NestExpressApplication, config: Configuracion): void {
+  // T-52 (#366): el despliegue de producción de Vercel con APP_ENTORNO=pruebas arranca, pero avisa.
+  const registro = new Logger('Configuración');
+  for (const advertencia of advertenciasConfiguracion(config)) registro.warn(advertencia);
   app.disable('x-powered-by');
   // Vercel reemplaza X-Forwarded-For por la IP del cliente: se confía en ese único salto para que
   // req.ip sea la IP real que guarda la auditoría (RN-SEG-12). Sin proxy delante, el encabezado se
