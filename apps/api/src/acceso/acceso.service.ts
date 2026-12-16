@@ -14,6 +14,7 @@ import {
   esClavePermiso,
   estaBloqueada,
   LIMITES_ACCESO,
+  LIMITES_ACTIVACION,
   MATRIZ_PERMISOS,
   type ParametrosToken,
   parametrosTokenDe,
@@ -1311,10 +1312,28 @@ export class AccesoService {
           empresa: {
             select: { id: true, razon_social: true, nombre_portal: true, logo_url: true },
           },
+          sede: { select: { nombre: true } },
+          area: { select: { nombre: true } },
+          puesto: { select: { nombre: true } },
+          // P-155 (#319): solo vale el último pedido sin confirmar, mientras su código siga vigente.
+          cambios_correo: {
+            where: { confirmado_en: null },
+            orderBy: { creado_en: 'desc' },
+            take: 1,
+            select: { correo_nuevo: true, otp_expira_en: true, otp_intentos: true },
+          },
         },
       }),
     );
     if (cuenta === null) throw noAutenticado();
+    const ahora = new Date();
+    const pedido = cuenta.cambios_correo[0];
+    const pendiente =
+      pedido !== undefined &&
+      pedido.otp_expira_en > ahora &&
+      pedido.otp_intentos < LIMITES_ACTIVACION.intentosCodigo
+        ? pedido.correo_nuevo
+        : null;
     const roles = cuenta.roles.map((r) => r.rol.clave as RolSistema);
     return {
       id: cuenta.id,
@@ -1340,20 +1359,30 @@ export class AccesoService {
               logo_url: await urlLogoEmpresa(this.almacen, cuenta.empresa.logo_url, this.logger),
             },
       debe_cambiar_password: cuenta.debe_cambiar_password,
+      celular: cuenta.celular,
+      sede: cuenta.sede?.nombre ?? null,
+      area: cuenta.area?.nombre ?? null,
+      puesto: cuenta.puesto?.nombre ?? null,
+      ingreso: cuenta.pin_hash !== null ? 'pin' : 'password',
+      correo_pendiente: pendiente,
     };
   }
 
-  /**
-   * Contexto de la RLS para leer y escribir la propia cuenta: el de su empresa, el de su
-   * aseguradora o, para el superadmin, «todo». La RLS deja ver la propia fila en cualquiera.
-   */
   private contextoPropio(sesion: SesionUsuario): ContextoRls {
-    const usuarioId = sesion.usuario_id;
-    if (sesion.empresa_id !== null)
-      return { nivel: 'empresa', empresaId: sesion.empresa_id, usuarioId };
-    if (sesion.aseguradora_id !== null) {
-      return { nivel: 'aseguradora', aseguradoraId: sesion.aseguradora_id, usuarioId };
-    }
-    return { nivel: 'todo', usuarioId };
+    return contextoPropio(sesion);
   }
+}
+
+/**
+ * Contexto de la RLS para leer y escribir la propia cuenta: el de su empresa, el de su
+ * aseguradora o, para el superadmin, «todo». La RLS deja ver la propia fila en cualquiera.
+ */
+export function contextoPropio(sesion: SesionUsuario): ContextoRls {
+  const usuarioId = sesion.usuario_id;
+  if (sesion.empresa_id !== null)
+    return { nivel: 'empresa', empresaId: sesion.empresa_id, usuarioId };
+  if (sesion.aseguradora_id !== null) {
+    return { nivel: 'aseguradora', aseguradoraId: sesion.aseguradora_id, usuarioId };
+  }
+  return { nivel: 'todo', usuarioId };
 }

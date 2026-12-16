@@ -59,15 +59,19 @@ test.describe('Integraciones de la plataforma (HU-S04 #75)', () => {
     await bd().usuario.update({ where: { id }, data: { celular: '+51987003003' } });
     await iniciarSesionEnNavegador(page, id);
     await page.goto('/perfil');
-    await expect(page.getByRole('heading', { level: 1, name: 'Perfil' })).toBeVisible();
-    const celular = page.getByLabel('Celular');
+    await expect(page.getByRole('heading', { level: 1, name: 'Mi perfil' })).toBeVisible();
+    // HU-T12 (#89): «Notificaciones» muestra el celular sin editar; se edita en «Mis datos».
+    const notificaciones = page.getByRole('region', { name: 'Notificaciones' });
+    const celular = notificaciones.getByLabel('Celular');
     await expect(celular).toHaveValue('+51987003003');
     await expect(celular).toHaveAttribute('readonly', '');
-    const interruptor = page.getByRole('switch', { name: 'Acepto recibir mensajes por WhatsApp' });
+    const interruptor = notificaciones.getByRole('switch', {
+      name: 'Acepto recibir mensajes por WhatsApp',
+    });
     await expect(interruptor).toHaveAttribute('aria-checked', 'false');
     await interruptor.click();
     await expect(interruptor).toHaveAttribute('aria-checked', 'true');
-    await expect(page.getByText('Activo', { exact: true })).toBeVisible();
+    await expect(notificaciones.getByText('Activo', { exact: true })).toBeVisible();
     expect(await sinDesborde(page)).toBe(true);
     const u = await bd().usuario.findUniqueOrThrow({ where: { id } });
     expect(u.acepta_whatsapp).toBe(true);

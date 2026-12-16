@@ -1,0 +1,158 @@
+/* «Mi perfil» de los tres portales (HU-T12 #89; antes Perfil › Notificaciones, HU-S04 #75). */
+.pantalla {
+  display: grid;
+  gap: 16px;
+  max-width: 720px;
+  width: 100%;
+  min-width: 0;
+}
+
+.contenido {
+  display: grid;
+  gap: 12px;
+}
+
+.fila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+}
+
+.etiquetaInterruptor {
+  flex: 1 1 200px;
+  font-weight: 600;
+}
+
+.cabecera {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 16px;
+  border: 1px solid var(--color-borde, #e4eaf2);
+  border-radius: 16px;
+  background: var(--color-superficie, #fff);
+  min-width: 0;
+}
+
+.identidad {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.nombre {
+  margin: 0;
+  font-size: 1.1rem;
+  overflow-wrap: anywhere;
+}
+
+.detalle {
+  margin: 0;
+  color: var(--color-texto-secundario);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.datos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px 16px;
+  margin: 0;
+}
+
+.dato {
+  min-width: 0;
+}
+
+.dato dt {
+  color: var(--color-texto-secundario);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.dato dd {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.bloque {
+  display: grid;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-borde, #e4eaf2);
+}
+
+.valor {
+  display: grid;
+  gap: 2px;
+  flex: 1 1 200px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.etiqueta {
+  color: var(--color-texto-secundario);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.formulario {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.interruptor {
+  position: relative;
+  flex-shrink: 0;
+  width: 48px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 14px;
+  background: #6b7c90;
+  cursor: pointer;
+}
+
+.interruptor:focus-visible {
+  outline: 3px solid var(--color-foco);
+  outline-offset: 2px;
+}
+
+.interruptor:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.encendido {
+  background: var(--color-primario);
+}
+
+.perilla {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  transition: left 0.15s;
+}
+
+.encendido .perilla {
+  left: 23px;
+}
+
+.nota {
+  margin: 0;
+  color: var(--color-texto-secundario);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
