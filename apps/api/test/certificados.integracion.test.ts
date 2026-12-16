@@ -287,8 +287,11 @@ describe('HU-T08 · Certificados (trabajador) (#70)', () => {
     expect(cert.hash_verificacion).toMatch(/^[0-9a-f]{64}$/);
 
     await colas.esperarVacia();
-    // P-103, punto 5: campana «Ya tienes tu certificado de {curso}» y ningún correo.
-    const avisos = await bd.notificacion.findMany({ where: { usuario_id: usuario } });
+    // P-103, punto 5: campana «Ya tienes tu certificado de {curso}» y ningún correo. Los avisos de
+    // insignias y nivel de HU-T10 (#88) van aparte (tipo insignia y nivel).
+    const avisos = await bd.notificacion.findMany({
+      where: { usuario_id: usuario, tipo: 'certificado' },
+    });
     expect(avisos.map((a) => a.titulo)).toEqual([`Ya tienes tu certificado de ${c.titulo}`]);
     expect(avisos[0]?.enlace).toBe('/certificados');
     expect(await bd.envioMensaje.count({ where: { usuario_id: usuario } })).toBe(0);

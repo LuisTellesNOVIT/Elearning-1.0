@@ -1,0 +1,255 @@
+/* Logros (HU-T10, #88), según el prototipo. Colores de la marca en variables (@novit/ui); desde 360 px. */
+.pantalla {
+  display: grid;
+  gap: 22px;
+  max-width: 1100px;
+  width: 100%;
+}
+
+.nivel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+  padding: 22px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, var(--color-primario-oscuro), var(--color-texto));
+  color: #fff;
+}
+
+.insigniaNivel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 15%);
+  border: 2px solid rgb(255 255 255 / 45%);
+  font-size: 1.75rem;
+  font-weight: 800;
+}
+
+.nivelTexto {
+  display: grid;
+  gap: 6px;
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.nivelTitulo {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #fff;
+}
+
+.nivelPuntos {
+  margin: 0;
+  font-size: 0.875rem;
+  opacity: 0.92;
+}
+
+.racha {
+  display: grid;
+  justify-items: center;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 12%);
+}
+
+.rachaValor {
+  font-size: 1.4rem;
+  font-weight: 800;
+}
+
+.rachaEtiqueta {
+  font-size: 0.75rem;
+  opacity: 0.92;
+}
+
+.subtitulo {
+  margin: 0 0 12px;
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--color-texto);
+}
+
+.insignias {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.insignia {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 18px 14px;
+  border: 1px solid var(--color-borde);
+  border-radius: 14px;
+  background: var(--color-superficie);
+  text-align: center;
+}
+
+.porObtener {
+  border-style: dashed;
+  background: var(--color-fondo);
+}
+
+.porObtener .icono {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+
+.icono {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: var(--color-fondo-resaltado);
+  font-size: 1.6rem;
+}
+
+.insigniaNombre {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 800;
+  color: var(--color-texto);
+}
+
+.insigniaDescripcion {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--color-texto-secundario);
+}
+
+.chipObtenida,
+.chipPendiente {
+  margin-top: auto;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.chipObtenida {
+  background: var(--color-exito-fondo);
+  color: var(--color-exito-texto);
+}
+
+.chipPendiente {
+  background: var(--color-borde);
+  color: var(--color-texto-secundario);
+}
+
+.columnas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 18px;
+  align-items: start;
+}
+
+.panel {
+  padding: 18px 20px;
+  border: 1px solid var(--color-borde);
+  border-radius: 14px;
+  background: var(--color-superficie);
+}
+
+.panelTitulo {
+  margin: 0 0 10px;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--color-texto);
+}
+
+.vacio {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--color-texto-secundario);
+}
+
+.movimientos {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.movimiento {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--color-borde);
+}
+
+.movimiento:first-child {
+  border-top: 0;
+}
+
+.movimientoTexto {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-texto);
+  overflow-wrap: anywhere;
+}
+
+.movimientoFecha {
+  margin: 2px 0 0;
+  font-size: 0.75rem;
+  color: var(--color-texto-secundario);
+}
+
+.movimientoPuntos {
+  flex-shrink: 0;
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: var(--color-exito-texto);
+}
+
+.comoGanar {
+  padding: 18px 20px;
+  border-radius: 14px;
+  background: var(--color-fondo-resaltado);
+}
+
+.comoGanarTitulo {
+  margin: 0 0 10px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-primario-oscuro);
+}
+
+.reglas {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.regla {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.85rem;
+  color: var(--color-texto);
+}
+
+.regla b {
+  color: var(--color-primario-oscuro);
+}

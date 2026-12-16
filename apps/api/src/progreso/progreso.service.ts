@@ -16,6 +16,7 @@ import { BaseDatos } from '../base-datos/base-datos.js';
 import { exigirSinPrerrequisitos } from '../rutas/prerrequisitos.js';
 import { errorDeRegla } from '../comun/errores-negocio.js';
 import { EnviosEncuestaService } from '../encuestas/envios.service.js';
+import { LogrosService } from '../logros/logros.service.js';
 import { noEncontrado } from '../seguridad/alcance.js';
 import type { AlcanceSolicitud } from '../seguridad/sesion.js';
 import type {
@@ -37,11 +38,13 @@ export class ProgresoService {
   constructor(
     private readonly bd: BaseDatos,
     private readonly encuestas: EnviosEncuestaService,
+    private readonly logros: LogrosService,
   ) {}
 
   /**
    * Guarda el avance y, si la matrícula llegó a `completado`, dispara la encuesta «al terminar el
-   * curso» después de confirmar (RN-ENC-04, HU-A11 #82, CP-ENC-11).
+   * curso» después de confirmar (RN-ENC-04, HU-A11 #82, CP-ENC-11). Si la lección pasó a completada,
+   * otorga sus puntos después de confirmar, sin cambiar la respuesta (RN-LOG-01, HU-T10 #88).
    */
   async guardar(
     alcance: AlcanceSolicitud,
@@ -50,6 +53,9 @@ export class ProgresoService {
     dto: GuardarProgresoDto,
   ): Promise<GuardarProgresoRespuesta> {
     const r = await this.guardarAvance(alcance, matriculaId, leccionId, dto);
+    if (r.leccionCompletada !== null) {
+      await this.logros.trasLeccion(alcance.usuario_id, r.leccionCompletada);
+    }
     if (r.completada !== null) {
       await this.encuestas.disparar([{ ...r.completada, disparadores: ['al_terminar_curso'] }]);
     }
@@ -64,6 +70,8 @@ export class ProgresoService {
   ): Promise<{
     respuesta: GuardarProgresoRespuesta;
     completada: { usuario_id: string; curso_id: string } | null;
+    /** progreso_leccion.id si la lección pasó a completada en este guardado (RN-LOG-01). */
+    leccionCompletada: string | null;
   }> {
     return this.bd.conAlcance(alcance, async (tx) => {
       // RN-SEG-08: solo la matrícula propia; la de otro, aunque sea de la misma empresa, da 404.
@@ -115,12 +123,17 @@ export class ProgresoService {
       const fusion = fusionarProgreso(tipo, previo, dto, ahora, completoScorm);
       if (!fusion.ok) throw errorDeRegla(fusion.error);
       const nuevo = fusion.valor;
+      let leccionCompletada: string | null = null;
       if (progresoCambio(previo, nuevo)) {
-        await tx.progresoLeccion.upsert({
+        const guardado = await tx.progresoLeccion.upsert({
           where: { matricula_id_leccion_id: clave },
           create: { ...clave, ...nuevo },
           update: nuevo,
+          select: { id: true },
         });
+        if (previo?.estado !== 'completada' && nuevo.estado === 'completada') {
+          leccionCompletada = guardado.id;
+        }
       }
 
       const matricula = await this.actualizarMatricula(tx, m, ahora);
@@ -133,6 +146,7 @@ export class ProgresoService {
           m.estado !== 'completado' && matricula.estado === 'completado'
             ? { usuario_id: alcance.usuario_id, curso_id: m.curso_id }
             : null,
+        leccionCompletada,
       };
     });
   }

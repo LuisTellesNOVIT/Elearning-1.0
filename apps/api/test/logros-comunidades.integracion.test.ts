@@ -4,6 +4,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { BaseDatos } from '../src/base-datos/base-datos.js';
 import { MembresiaComunidades } from '../src/comunidades/membresia.service.js';
 import type { ServicioColas } from '../src/infraestructura/colas/servicio-colas.js';
+import { InsigniasService } from '../src/logros/insignias.service.js';
+import { LogrosService } from '../src/logros/logros.service.js';
 import { LogrosTareas } from '../src/logros/logros.tarea.js';
 import { PuntosService } from '../src/logros/puntos.service.js';
 import { asignarAdminInicial, empresaTieneAdmin } from '../src/organizacion/alta-empresa.js';
@@ -152,7 +154,13 @@ describe('Libro de puntos (T-33 #262, RN-LOG-01 a RN-LOG-04)', () => {
     // Semanas de Lima del 30/11 y del 07/12/2026; Marta solo la del 07/12.
     await completar(luis.id, ['2026-12-02T15:00:00Z', '2026-12-09T15:00:00Z']);
     await completar(marta.id, ['2026-12-10T15:00:00Z']);
-    const tareas = new LogrosTareas({} as ServicioColas, base, puntos, membresia);
+    const tareas = new LogrosTareas(
+      {} as ServicioColas,
+      base,
+      puntos,
+      membresia,
+      new LogrosService(base, puntos, new InsigniasService()),
+    );
     const lunes = new Date('2026-12-14T05:15:00Z');
     const primera = await tareas.racha(lunes);
     await tareas.racha(lunes);
