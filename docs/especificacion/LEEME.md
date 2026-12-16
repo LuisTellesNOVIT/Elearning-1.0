@@ -2,7 +2,7 @@
 
 Versión 2.3 · 12 de diciembre de 2026 · NOVIT
 
-> **Decisiones de NOVIT aplicadas (12/12/2026, #48).** Los `.md`, los `.feature` y `especificacion.json` incluyen las decisiones de las preguntas funcionales, con el issue de origen junto a cada cambio. El `.docx` y el `.pdf` del documento funcional y las páginas de `prototipo/` (por ejemplo, `Modelo de Datos.dc.html` y `API Endpoints.dc.html`) no se regeneraron y quedan desactualizados: manda el `.md`. Las respuestas de NOVIT de P-67 a P-74 (#128, #130 a #133, #136, #140 y #146) se incorporaron con #151, las de P-75 a P-94 (#153 a #159, #162, #166, #168, #169, #171, #174, #176, #178, #180 y #182), con #191, y las de P-96 a P-128 (#194 a #205, #208 a #222, #224, #227, #228 y #231), las decisiones de #98, #161 y #187 y los 77 casos aprobados de #163, #206 y #225, con #234. La de P-82 (#160, matrícula por el admin), con #233. Las de P-129 a P-131 (#235, #239 y #248), con #250. Las de P-132 a P-140 (#253 a #261), con los 26 casos de la etapa 4, con #265. Las de P-142 a P-146 (#271, #276, #278, #281 y #284), con #291. Las de P-147 a P-149 (#293 a #295), con #298. La de P-150 (#303), con #305. La de P-152 (#310, aceptar la invitación), con #306. Las de P-151 (#307) y P-153 (#312), con #308.
+> **Decisiones de NOVIT aplicadas (12/12/2026, #48).** Los `.md`, los `.feature` y `especificacion.json` incluyen las decisiones de las preguntas funcionales, con el issue de origen junto a cada cambio. El `.docx` y el `.pdf` del documento funcional y las páginas de `prototipo/` (por ejemplo, `Modelo de Datos.dc.html` y `API Endpoints.dc.html`) no se regeneraron y quedan desactualizados: manda el `.md`. Las respuestas de NOVIT de P-67 a P-74 (#128, #130 a #133, #136, #140 y #146) se incorporaron con #151, las de P-75 a P-94 (#153 a #159, #162, #166, #168, #169, #171, #174, #176, #178, #180 y #182), con #191, y las de P-96 a P-128 (#194 a #205, #208 a #222, #224, #227, #228 y #231), las decisiones de #98, #161 y #187 y los 77 casos aprobados de #163, #206 y #225, con #234. La de P-82 (#160, matrícula por el admin), con #233. Las de P-129 a P-131 (#235, #239 y #248), con #250. Las de P-132 a P-140 (#253 a #261), con los 26 casos de la etapa 4, con #265. Las de P-142 a P-146 (#271, #276, #278, #281 y #284), con #291. Las de P-147 a P-149 (#293 a #295), con #298. La de P-150 (#303), con #305. La de P-152 (#310, aceptar la invitación), con #306. Las de P-151 (#307) y P-153 (#312), con #308. Las de P-154 a P-159 (#316 y #319 a #323), con #326: 84 tablas, 187 endpoints y 334 casos, 8 de ellos con la etiqueta `@propuesto`.
 
 Plataforma de capacitación SST «Escuela de Prevención» que FeSeguros ofrece a las empresas que asegura. Este paquete tiene todo lo que PAX necesita para construirla.
 
@@ -17,13 +17,13 @@ Plataforma de capacitación SST «Escuela de Prevención» que FeSeguros ofrece 
 | Orden | Archivo | Qué es |
 | --- | --- | --- |
 | 1 | `documento-funcional/01-documento-funcional.md` (también `.docx` y `.pdf`) | **Fuente de verdad.** Alcance, roles, historias de usuario con criterios de aceptación, flujos, stack, fases y no funcionales |
-| 2 | `especificacion/03-modelo-de-datos.md` | Stack, convenciones, 15 módulos y 83 tablas con campos, tipos y llaves |
+| 2 | `especificacion/03-modelo-de-datos.md` | Stack, convenciones, 15 módulos y 84 tablas con campos, tipos y llaves |
 | 3 | `especificacion/04-diagrama-er.md` | Diagrama entidad-relación por módulo (Mermaid) |
 | 4 | `especificacion/05-enums-y-catalogos.md` | Roles, 67 enums con el significado de cada valor y la matriz de permisos por rol (decisión #58) |
 | 5 | `especificacion/06-reglas-de-negocio-y-validacion.md` | 164 reglas RN-MÓDULO-NN con mensaje, capa y código HTTP |
-| 6 | `especificacion/07-api-rest.md` | 182 endpoints en 17 dominios, integración Emifast con ejemplos y códigos de error |
+| 6 | `especificacion/07-api-rest.md` | 187 endpoints en 17 dominios, integración Emifast con ejemplos y códigos de error |
 | 7 | `especificacion/08-maquinas-de-estado.md` | 19 entidades con estados y transiciones permitidas (Mermaid) |
-| 8 | `especificacion/09-casos-de-prueba.md` | 326 casos de aceptación con pasos, resultado esperado y Gherkin, y la cobertura de las reglas |
+| 8 | `especificacion/09-casos-de-prueba.md` | 334 casos de aceptación con pasos, resultado esperado y Gherkin, y la cobertura de las reglas |
 | — | `especificacion/gherkin/*.feature` | Los mismos casos en Gherkin, uno por módulo, para Playwright o Jest |
 | — | `especificacion/especificacion.json` | Todo lo anterior en JSON, para leerlo por programa |
 | — | `prototipo/Índice.dc.html` | Prototipos navegables. Abrir con doble clic en Chrome o Edge; funcionan sin internet, salvo las fuentes |

@@ -163,3 +163,16 @@ Característica: Organización y empresas
     Y Con motivo queda suspendida y la auditoría guarda el motivo y quién lo hizo
     Y Suspenderla otra vez responde 409 TRANSICION_INVALIDA
     Y Al reactivarla sus usuarios vuelven a ingresar
+
+  @CP-ORG-18 @alta @propuesto
+  Escenario: Nombrar el admin de una empresa que llegó sin admin
+    Dado una empresa de FeSeguros que llegó de Emifast sin admin, y Empresa Andina, que tiene un admin activo
+    Cuando Un admin de FeSeguros abre el detalle de la empresa sin admin y el de Empresa Andina
+    Y En la empresa sin admin usa «Nombrar admin» con el documento, los nombres, los apellidos y el correo de una persona nueva
+    Y La persona acepta la invitación
+    Y Envía POST /empresas/{id}/admin para Empresa Andina
+    Entonces «Nombrar admin» aparece solo en el detalle de la empresa sin admin
+    Y La persona queda invitada con el rol admin_empresa y recibe la invitación por correo
+    Y Al aceptarla queda activa y se le envía el Kit de arranque
+    Y Empresa Andina responde 409 CONFLICTO «La empresa ya tiene un admin.»
+    Y El nombramiento queda en registro_auditoria con quién lo hizo
