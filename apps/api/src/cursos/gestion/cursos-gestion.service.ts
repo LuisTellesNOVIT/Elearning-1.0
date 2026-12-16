@@ -17,6 +17,7 @@ import {
   normalizarTituloCurso,
   puedeCambiarCodigo,
   puedeEliminarCurso,
+  puedeRetirarCurso,
   transicionCurso,
   validarArchivo,
   validarCodigoCurso,
@@ -97,11 +98,15 @@ export class CursosGestionService {
     alcance: AlcanceSolicitud,
     filtro: FiltroCursosGestionDto,
   ): Promise<CursoListaRespuesta[]> {
+    // «Catálogo global» de la consola (P-139, #260): solo el superadmin (RN-SEG-08).
+    const general = filtro.catalogo === 'general';
+    if (general && alcance.alcance !== 'todo') throw sinPermiso();
     const filas = await this.bd.conAlcance(alcance, (tx) =>
       tx.curso.findMany({
         where: {
           eliminado_en: null,
           ...(filtro.estado === undefined ? {} : { estado: filtro.estado }),
+          ...(general ? { empresa_id: null } : {}),
           ...(alcance.alcance === 'todo'
             ? {}
             : {
@@ -134,7 +139,7 @@ export class CursosGestionService {
     // empresa del usuario) y el porcentaje que ya aprobó (propuesto en la pregunta de HU-A03).
     const porEstado = await this.bd.conAlcance(alcance, (tx) =>
       tx.matricula.groupBy({
-        by: ['curso_id', 'estado'],
+        by: ['curso_id', 'estado', 'empresa_id'],
         where: { curso_id: { in: filas.map((c) => c.id) } },
         _count: { _all: true },
       }),
@@ -148,6 +153,7 @@ export class CursosGestionService {
       return {
         matriculados: total,
         finalizacion_pct: total === 0 ? null : Math.round((aprobadas * 100) / total),
+        empresas_con_matriculas: new Set(filasCurso.map((g) => g.empresa_id)).size,
       };
     };
     return Promise.all(
@@ -531,6 +537,7 @@ export class CursosGestionService {
   ): Promise<CursoGestionRespuesta> {
     return this.bd.conAlcance(alcance, async (tx) => {
       const curso = await cursoParaEditar(tx, alcance, id);
+      await this.exigirNoEsCursoBase(tx, id);
       const destino = transicionCurso(curso.estado, 'archivar');
       if (!destino.ok) throw errorDeRegla(destino.error);
       await tx.curso.update({ where: { id }, data: { estado: destino.valor } });
@@ -555,6 +562,7 @@ export class CursosGestionService {
   async eliminar(alcance: AlcanceSolicitud, id: string, ip: string | null): Promise<void> {
     await this.bd.conAlcance(alcance, async (tx) => {
       const curso = await cursoParaEditar(tx, alcance, id);
+      await this.exigirNoEsCursoBase(tx, id);
       const matriculas = await tx.matricula.count({ where: { curso_id: id, ...activas } });
       const permitido = puedeEliminarCurso(matriculas);
       if (!permitido.ok) throw errorDeRegla(permitido.error);
@@ -573,6 +581,20 @@ export class CursosGestionService {
   }
 
   // ── Apoyo ──────────────────────────────────────────────────────────────────
+
+  /**
+   * RN-CUR-04 · El curso base de una aseguradora (`aseguradora.curso_base_id`) no se archiva ni se
+   * elimina: 409 CONFLICTO (P-139, #260; CP-CUR-16). Solo un curso del catálogo general puede serlo.
+   */
+  private async exigirNoEsCursoBase(tx: TransaccionPrisma, cursoId: string): Promise<void> {
+    const aseguradora = await tx.aseguradora.findFirst({
+      where: { curso_base_id: cursoId },
+      orderBy: { creado_en: 'asc' },
+      select: { razon_social: true },
+    });
+    const permitido = puedeRetirarCurso(aseguradora?.razon_social ?? null);
+    if (!permitido.ok) throw errorDeRegla(permitido.error);
+  }
 
   /**
    * Empresa del curso nuevo (RN-SEG-08, decisión #21): el admin_empresa crea en la suya (otra

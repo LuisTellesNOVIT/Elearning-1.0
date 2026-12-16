@@ -133,6 +133,15 @@ export class FiltroCursosGestionDto {
   @IsString(TEXTO)
   @MaxLength(120, { message: 'Usa hasta 120 caracteres.' })
   q?: string;
+
+  @ApiPropertyOptional({
+    enum: ['general'],
+    description:
+      'Solo el superadmin: los cursos del catálogo general en todo estado, para «Catálogo global» de la consola (P-139, #260; RN-SEG-08). Otro rol responde 403 SIN_PERMISO.',
+  })
+  @IsOptional()
+  @IsIn(['general'], { message: 'Elige un catálogo válido.' })
+  catalogo?: 'general';
 }
 
 export class CategoriaRespuesta {
@@ -232,10 +241,18 @@ export class CursoResumenRespuesta {
 }
 
 export class CursoListaRespuesta extends CursoResumenRespuesta {
-  @ApiProperty({ description: 'Matrículas del curso en la empresa del usuario.' })
+  @ApiProperty({
+    description:
+      'Matrículas del curso que el usuario ve: las de su empresa (admin) o las de todas (superadmin).',
+  })
   matriculados: number;
   @ApiProperty({ nullable: true, type: Number, description: 'Porcentaje de matrículas aprobadas.' })
   finalizacion_pct: number | null;
+  @ApiProperty({
+    description:
+      'Empresas con al menos una matrícula del curso entre las que el usuario ve («Catálogo global», P-139 #260).',
+  })
+  empresas_con_matriculas: number;
 }
 
 export class CursoGestionRespuesta extends CursoResumenRespuesta {

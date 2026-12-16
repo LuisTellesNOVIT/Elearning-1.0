@@ -14,6 +14,7 @@ import {
 import {
   ApiConflictResponse,
   ApiCreatedResponse,
+  ApiForbiddenResponse,
   ApiNoContentResponse,
   ApiOkResponse,
   ApiOperation,
@@ -72,9 +73,10 @@ export class CursosGestionController {
   @RequierePermiso('curso.gestionar')
   @ApiOperation({
     summary:
-      'Cursos que administra el usuario: los de su empresa en todo estado y los generales publicados (solo lectura).',
+      'Cursos que administra el usuario: los de su empresa en todo estado y los generales publicados (solo lectura). Con catalogo=general (solo SA), los cursos generales en todo estado con su uso (P-139, #260).',
   })
   @ApiOkResponse({ type: [CursoListaRespuesta] })
+  @ApiForbiddenResponse({ description: 'SIN_PERMISO: catalogo=general sin ser superadmin.' })
   listar(@AlcanceActual() alcance: AlcanceSolicitud, @Query() filtro: FiltroCursosGestionDto) {
     return this.cursos.listar(alcance, filtro);
   }
@@ -152,7 +154,7 @@ export class CursosGestionController {
   @ApiNoContentResponse()
   @ApiConflictResponse({
     description:
-      'CONFLICTO: «El curso tiene matrículas activas. Archívalo en lugar de eliminarlo.»',
+      'CONFLICTO: «El curso tiene matrículas activas. Archívalo en lugar de eliminarlo.» o «Es el curso base de FeSeguros. Elige otro curso base antes de archivarlo.» (P-139, #260).',
   })
   async eliminar(
     @AlcanceActual() alcance: AlcanceSolicitud,
@@ -191,7 +193,10 @@ export class CursosGestionController {
       'Archiva un curso publicado: no admite matrículas nuevas y mantiene las existentes (RN-CUR-04).',
   })
   @ApiOkResponse({ type: CursoGestionRespuesta })
-  @ApiConflictResponse({ description: 'TRANSICION_INVALIDA: solo se archiva un curso publicado.' })
+  @ApiConflictResponse({
+    description:
+      'TRANSICION_INVALIDA: solo se archiva un curso publicado. CONFLICTO: «Es el curso base de FeSeguros. Elige otro curso base antes de archivarlo.» (P-139, #260).',
+  })
   archivar(
     @AlcanceActual() alcance: AlcanceSolicitud,
     @Param('id', IdPipe) id: string,

@@ -1198,6 +1198,126 @@ describe('HU-A03 · Cursos, editor y SCORM (#67)', () => {
     expect(auditoria?.usuario_id).toBe(e.usuarios.adminAndina);
   });
 
+  // ── HU-S02 · Catálogo global (#91; P-139, #260) ─────────────────────────
+
+  it('HU-S02 · CP-CUR-17 · RN-SEG-08: catalogo=general lista solo los cursos generales en todo estado, con empresas con matrículas, matriculados y % aprobado', async () => {
+    const sa = como(e.usuarios.superadmin);
+    const borrador = await crearCurso(e.usuarios.superadmin, { codigo: codigoAleatorio('G') });
+    const publicado = await cursoPublicado(e.usuarios.superadmin, 2);
+    const propio = await crearCurso(e.usuarios.adminAndina, { codigo: codigoAleatorio('A') });
+    await matricular(e.andina, publicado.id, 'aprobado', 100);
+    await matricular(e.andina, publicado.id, 'en_curso', 50);
+    await matricular(e.arequipa, publicado.id, 'en_curso', 10);
+    await matricular(e.mineraSur, publicado.id, 'aprobado', 100);
+
+    const r = await sa.get('/gestion/cursos?catalogo=general');
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    const lista = r.body as {
+      id: string;
+      empresa_id: string | null;
+      codigo: string;
+      titulo: string;
+      estado: string;
+      version: number;
+      empresas_con_matriculas: number;
+      matriculados: number;
+      finalizacion_pct: number | null;
+    }[];
+    expect(lista.every((c) => c.empresa_id === null)).toBe(true);
+    expect(lista.some((c) => c.id === propio.id)).toBe(false);
+    expect(lista.find((c) => c.id === borrador.id)).toMatchObject({
+      estado: 'borrador',
+      version: 1,
+      empresas_con_matriculas: 0,
+      matriculados: 0,
+      finalizacion_pct: null,
+    });
+    // Tres empresas de dos aseguradoras: el curso general llega a todas (CP-CUR-15).
+    expect(lista.find((c) => c.id === publicado.id)).toMatchObject({
+      codigo: publicado.codigo,
+      estado: 'publicado',
+      version: 1,
+      empresas_con_matriculas: 3,
+      matriculados: 4,
+      finalizacion_pct: 50,
+    });
+    // Con estado y búsqueda, igual que la lista del editor.
+    const soloBorradores = await sa.get('/gestion/cursos?catalogo=general&estado=borrador');
+    expect(soloBorradores.body.some((c: { id: string }) => c.id === publicado.id)).toBe(false);
+    expect(soloBorradores.body.some((c: { id: string }) => c.id === borrador.id)).toBe(true);
+    const busqueda = await sa.get(`/gestion/cursos?catalogo=general&q=${borrador.codigo}`);
+    expect(busqueda.body.map((c: { id: string }) => c.id)).toEqual([borrador.id]);
+
+    // Solo el superadmin: el admin_empresa (tiene curso.gestionar) recibe 403; los demás también.
+    for (const u of [e.usuarios.adminAndina, e.usuarios.adminFeSeguros, e.usuarios.rosaLima]) {
+      const prohibido = await como(u).get('/gestion/cursos?catalogo=general');
+      expect(prohibido.status).toBe(403);
+      expect(prohibido.body.error.codigo).toBe('SIN_PERMISO');
+    }
+    expect((await sa.get('/gestion/cursos?catalogo=propio')).status).toBe(422);
+
+    // La lista del admin de Andina no cambia: cuenta solo las matrículas de su empresa.
+    const deAndina = await como(e.usuarios.adminAndina).get('/gestion/cursos');
+    expect(deAndina.body.find((c: { id: string }) => c.id === publicado.id)).toMatchObject({
+      editable: false,
+      matriculados: 2,
+      finalizacion_pct: 50,
+      empresas_con_matriculas: 1,
+    });
+    expect(deAndina.body.some((c: { id: string }) => c.id === borrador.id)).toBe(false);
+  });
+
+  it('HU-S02 · CP-CUR-15: un curso general publicado llega a los trabajadores de todas las empresas; el admin lo ve solo de lectura y su banco responde 403', async () => {
+    const general = await cursoPublicado(e.usuarios.superadmin, 1);
+    for (const trabajador of [e.usuarios.rosaLima, e.usuarios.joseArequipa]) {
+      const catalogo = await como(trabajador).get('/cursos');
+      expect(catalogo.status).toBe(200);
+      expect(catalogo.body.datos.some((c: { id: string }) => c.id === general.id)).toBe(true);
+    }
+    const admin = como(e.usuarios.adminAndina);
+    const detalle = await admin.get(`/gestion/cursos/${general.id}`);
+    expect(detalle.status).toBe(200);
+    expect(detalle.body.editable).toBe(false);
+    const pregunta = await admin.post(`/bancos/${general.banco_id}/preguntas`, {
+      tipo: 'verdadero_falso',
+      dificultad: 'facil',
+      enunciado: '¿El casco se usa en toda la obra?',
+      retroalimentacion: null,
+      alternativas: [
+        { texto: 'Verdadero', es_correcta: true },
+        { texto: 'Falso', es_correcta: false },
+      ],
+    });
+    expect(pregunta.status).toBe(403);
+    expect(pregunta.body.error.codigo).toBe('SIN_PERMISO');
+  });
+
+  it('HU-S02 · CP-CUR-16 · RN-CUR-04: el curso base de la aseguradora no se archiva ni se elimina (409) y sigue publicado', async () => {
+    const sa = como(e.usuarios.superadmin);
+    const base = await cursoPublicado(e.usuarios.superadmin, 1);
+    const antes = await bd.aseguradora.findUniqueOrThrow({ where: { id: e.feseguros } });
+    await bd.aseguradora.update({ where: { id: e.feseguros }, data: { curso_base_id: base.id } });
+    try {
+      const mensaje = 'Es el curso base de FeSeguros. Elige otro curso base antes de archivarlo.';
+      const archivar = await sa.post(`/cursos/${base.id}/archivar`);
+      expect(archivar.status).toBe(409);
+      expect(archivar.body.error).toMatchObject({ codigo: 'CONFLICTO', mensaje });
+      const eliminar = await sa.delete(`/cursos/${base.id}`);
+      expect(eliminar.status).toBe(409);
+      expect(eliminar.body.error).toMatchObject({ codigo: 'CONFLICTO', mensaje });
+      const curso = await bd.curso.findUniqueOrThrow({ where: { id: base.id } });
+      expect(curso).toMatchObject({ estado: 'publicado', eliminado_en: null });
+      // Un curso general que no es base sí se archiva.
+      const otro = await cursoPublicado(e.usuarios.superadmin, 1);
+      expect((await sa.post(`/cursos/${otro.id}/archivar`)).status).toBe(200);
+    } finally {
+      await bd.aseguradora.update({
+        where: { id: e.feseguros },
+        data: { curso_base_id: antes.curso_base_id },
+      });
+    }
+  });
+
   it('reordena módulos y lecciones sin chocar con el orden único', async () => {
     const curso = await crearCurso(e.usuarios.adminAndina);
     const a = await agregarModulo(e.usuarios.adminAndina, curso.id, 'Módulo A');
