@@ -7,13 +7,20 @@ import { cargarConfiguracion } from './configuracion/configuracion.js';
 import { EnviosEncuestaService } from './encuestas/envios.service.js';
 import { ColasMemoria } from './infraestructura/colas/colas-memoria.js';
 import { SERVICIO_COLAS, type ServicioColas } from './infraestructura/colas/servicio-colas.js';
+import {
+  RELOJ_NOTIFICACIONES,
+  type RelojNotificaciones,
+} from './notificaciones/notificaciones.service.js';
+import { relojDesde } from './notificaciones/reloj-corrida.js';
 
 /**
  * Corre a mano el paso pendiente de los envíos de encuesta (HU-A11 #82):
  * `pnpm --filter @novit/api tarea:encuestas`. Envía los programados (desde las 07:00, RN-NOT-02),
  * el recordatorio a los N días (RN-ENC-07, uno solo) y vence los que pasaron su vigencia. En la
  * operación lo hace la cola `encuestas` con cada envío; esto sirve para retomar y para las pruebas.
- * - `--ahora=2026-12-05T15:00:00Z` fija el momento de la corrida (CP-ENC-06).
+ * - `--ahora=2026-12-05T15:00:00Z` fija el momento de la corrida (CP-ENC-06) y el reloj de las
+ *   notificaciones, que avanza desde ese momento: a las 10:00 de Lima el mensaje sale enseguida
+ *   aunque la tarea se corra de noche; a las 22:00 espera a las 07:00 (RN-NOT-02, #338).
  * - `--empresa=<id>` (se puede repetir) limita la corrida a esas empresas.
  * Con la cola en memoria espera a que salgan los correos encolados antes de terminar.
  */
@@ -31,6 +38,7 @@ async function ejecutar(): Promise<void> {
     opcionesNest(config),
   );
   try {
+    relojDesde(app.get<RelojNotificaciones>(RELOJ_NOTIFICACIONES), ahora);
     const resumen = await app
       .get(EnviosEncuestaService)
       .barrer(ahora, empresas.length > 0 ? { empresa_ids: empresas } : {});

@@ -36,6 +36,9 @@ export function sumarMeses(d: Date, meses: number): Date {
 /** 00:05 de Lima de un día (05:05 UTC): la hora del job diario. */
 export const a005 = (d: Date): string => `${isoDia(d)}T05:05:00Z`;
 
+/** 07:00 de Lima de un día (12:00 UTC): cuando salen los avisos del job de las 00:05 (RN-NOT-02). */
+export const a700 = (d: Date): string => `${isoDia(d)}T12:00:00Z`;
+
 export interface ResumenTarea {
   emitidos: number;
   por_vencer: number;
@@ -46,13 +49,20 @@ export interface ResumenTarea {
 
 /**
  * Corre el job diario de certificados (`pnpm --filter @novit/api tarea:certificados`) con la base y
- * las carpetas de la API de la e2e, para las empresas del escenario.
+ * las carpetas de la API de la e2e, para las empresas del escenario. `envios` fija el reloj de las
+ * notificaciones de la corrida (p. ej. las 07:00 de ese día); sin él, los avisos salen con la hora
+ * real y de noche esperan a las 07:00 (RN-NOT-02, #338).
  */
-export async function correrTarea(empresas: string[], ahora?: string): Promise<ResumenTarea> {
+export async function correrTarea(
+  empresas: string[],
+  ahora?: string,
+  envios?: string,
+): Promise<ResumenTarea> {
   const argumentos = [
     TAREA,
     ...empresas.map((e) => `--empresa=${e}`),
     ...(ahora === undefined ? [] : [`--ahora=${ahora}`]),
+    ...(envios === undefined ? [] : [`--envios=${envios}`]),
   ];
   const { stdout } = await promisify(execFile)(process.execPath, argumentos, {
     cwd: resolve(import.meta.dirname, '../../apps/api'),

@@ -11,6 +11,7 @@ import {
   RELOJ_NOTIFICACIONES,
   type RelojNotificaciones,
 } from './notificaciones/notificaciones.service.js';
+import { relojDesde } from './notificaciones/reloj-corrida.js';
 
 /**
  * Corre a mano la revisión de «sin arranque» (HU-S05 #79, RN-ACT-15):
@@ -36,11 +37,7 @@ async function ejecutar(): Promise<void> {
     opcionesNest(config),
   );
   try {
-    const desfase = ahora.getTime() - Date.now();
-    if (desfase !== 0) {
-      const reloj = app.get<RelojNotificaciones>(RELOJ_NOTIFICACIONES);
-      reloj.ahora = () => new Date(Date.now() + desfase);
-    }
+    relojDesde(app.get<RelojNotificaciones>(RELOJ_NOTIFICACIONES), ahora);
     const resumen = await app
       .get(ActivacionAseguradoraService)
       .revisarSinArranque(ahora, empresas.length > 0 ? empresas : undefined);

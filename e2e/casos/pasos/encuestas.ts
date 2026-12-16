@@ -190,7 +190,10 @@ const enviosDe = (usuario: string, curso?: string) =>
     where: { usuario_id: usuario, ...(curso === undefined ? {} : { curso_id: curso }) },
   });
 
-/** Corre `tarea-encuestas` con la base y las carpetas de la API de la e2e. */
+/**
+ * Corre `tarea-encuestas` con la base y las carpetas de la API de la e2e. `ahora` fija el momento de
+ * la corrida y el reloj de sus notificaciones (RN-NOT-02, #338).
+ */
 async function correrTareaEncuestas(empresas: string[], ahora: string): Promise<void> {
   await promisify(execFile)(
     process.execPath,
@@ -541,7 +544,8 @@ Cuando(exacto('Se dispara la encuesta'), async ({ mundo, $testInfo }) => {
   await expect
     .poll(async () => (await enviosDe(rendicion.usuario, rendicion.curso)).length)
     .toBe(1);
-  // De noche el envío espera a las 07:00 (RN-NOT-02): la tarea lo corre a las 10:00 de Lima.
+  // De noche el envío espera a las 07:00 (RN-NOT-02): la tarea lo corre a las 10:00 de Lima, también
+  // con el reloj de las notificaciones, así el mensaje sale aunque la prueba corra de noche (#338).
   await correrTareaEncuestas([(await andina(mundo)).empresa], diurnoDeHoy());
   await expect
     .poll(async () => (await enviosDe(rendicion.usuario, rendicion.curso))[0]?.estado)
@@ -1376,7 +1380,8 @@ Dado(exacto('un envío por WhatsApp'), async ({ mundo, integraciones, $testInfo 
   });
   expect((await rendir(r, 10)).resultado?.aprobado).toBe(true);
   await expect.poll(async () => (await enviosDe(r.usuario, r.curso)).length).toBe(1);
-  // De noche el envío espera a las 07:00 (RN-NOT-02): la tarea lo corre a las 10:00 de Lima.
+  // De noche el envío espera a las 07:00 (RN-NOT-02): la tarea lo corre a las 10:00 de Lima, también
+  // con el reloj de las notificaciones, así el mensaje sale aunque la prueba corra de noche (#338).
   await correrTareaEncuestas([a.empresa], diurnoDeHoy());
   const [envio] = await enviosDe(r.usuario, r.curso);
   expect(envio?.estado).toBe('enviado');
