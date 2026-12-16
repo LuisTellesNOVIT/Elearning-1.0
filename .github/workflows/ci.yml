@@ -86,6 +86,30 @@ jobs:
           APP_ENTORNO: pruebas
       - name: Build
         run: pnpm build
+      # T-62 (#381): la copia diaria y su restauración, probadas en PostgreSQL 18 con la semilla.
+      # pg_dump debe ser de la versión del servidor: el cliente del runner es más antiguo.
+      - name: Cliente de PostgreSQL 18
+        uses: ./.github/actions/cliente-postgres-18
+      # Copia cifrada, restauración en bases nuevas, y que la verificación detecte datos, auditoría
+      # solo inserción (#53) o RLS (#52) que no coinciden.
+      - name: Copia de seguridad y restauración (T-62)
+        run: node --test scripts/respaldo/restauracion.integracion.test.mjs
+        env:
+          RESPALDO_PRUEBAS_URL: postgresql://ci:solo_ci@localhost:55432/ci
+      # El simulacro de §11 completo, igual que el mensual de respaldo.yml: restaura, verifica,
+      # migrate:verificar y la API arranca contra la base restaurada e inicia sesión con la semilla.
+      - name: Simulacro de restauración con la API (T-62)
+        run: |
+          export RESPALDO_CLAVE="$(openssl rand -base64 48)"
+          RESPALDO_DATABASE_URL="$BASE/ci" scripts/respaldo/respaldar.sh "$RUNNER_TEMP/copias"
+          psql -X -q -d "$BASE/ci" -c 'CREATE DATABASE ci_simulacro'
+          RESTAURAR_DATABASE_URL="$BASE/ci_simulacro" scripts/respaldo/simulacro.sh "$RUNNER_TEMP"/copias/*.tar.enc
+          psql -X -q -d "$BASE/ci" -c 'DROP DATABASE ci_simulacro WITH (FORCE)'
+        env:
+          BASE: postgresql://ci:solo_ci@localhost:55432
+          # Cuenta de la semilla de Empresa Andina (CLAVE_PRUEBAS, packages/db/src/semilla/datos-etapa-0.ts).
+          PROBAR_API_IDENTIFICADOR: '45392423'
+          PROBAR_API_CLAVE: Planta2026
       # Salidas que Vercel publica: la de la API y la del consumidor de colas (#55, #141, #266).
       # Falla si queda un enlace simbólico o si el consumidor no tiene su index.js.
       - name: Salidas de Vercel (API y consumidor de colas)
@@ -110,31 +134,6 @@ jobs:
           E2E_NAVEGADOR: chromium
           # Los casos CP (#59, #60) crean sus datos en la base de la CI.
           DATABASE_URL: postgresql://ci:solo_ci@localhost:55432/ci
-      # T-62 (#381): la copia diaria y su restauración, probadas en PostgreSQL 18 con la semilla.
-      # Van después de la e2e para no cambiar el entorno en el que corren los casos CP.
-      # pg_dump debe ser de la versión del servidor: el cliente del runner es más antiguo.
-      - name: Cliente de PostgreSQL 18
-        uses: ./.github/actions/cliente-postgres-18
-      # Copia cifrada, restauración en bases nuevas, y que la verificación detecte datos, auditoría
-      # solo inserción (#53) o RLS (#52) que no coinciden.
-      - name: Copia de seguridad y restauración (T-62)
-        run: node --test scripts/respaldo/restauracion.integracion.test.mjs
-        env:
-          RESPALDO_PRUEBAS_URL: postgresql://ci:solo_ci@localhost:55432/ci
-      # El simulacro de §11 completo, igual que el mensual de respaldo.yml: restaura, verifica,
-      # migrate:verificar y la API arranca contra la base restaurada e inicia sesión con la semilla.
-      - name: Simulacro de restauración con la API (T-62)
-        run: |
-          export RESPALDO_CLAVE="$(openssl rand -base64 48)"
-          RESPALDO_DATABASE_URL="$BASE/ci" scripts/respaldo/respaldar.sh "$RUNNER_TEMP/copias"
-          psql -X -q -d "$BASE/ci" -c 'CREATE DATABASE ci_simulacro'
-          RESTAURAR_DATABASE_URL="$BASE/ci_simulacro" scripts/respaldo/simulacro.sh "$RUNNER_TEMP"/copias/*.tar.enc
-          psql -X -q -d "$BASE/ci" -c 'DROP DATABASE ci_simulacro WITH (FORCE)'
-        env:
-          BASE: postgresql://ci:solo_ci@localhost:55432
-          # Cuenta de la semilla de Empresa Andina (CLAVE_PRUEBAS, packages/db/src/semilla/datos-etapa-0.ts).
-          PROBAR_API_IDENTIFICADOR: '45392423'
-          PROBAR_API_CLAVE: Planta2026
       - name: Guardar trazas si falla
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
