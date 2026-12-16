@@ -4,6 +4,7 @@ import { JWT_SECRETO_E2E } from './casos/datos-acceso.js';
 import { CLAVE_CIFRADO_E2E, TOTP_CLAVE_E2E } from './casos/datos-integraciones.js';
 import { ETIQUETA_REEMPLAZADO } from './casos/evaluar.js';
 import { DIRECTORIO_ARCHIVOS } from './casos/datos-reproductor.js';
+import { CREDENCIALES_SSO_E2E, URL_OIDC } from './casos/datos-sso.js';
 import {
   ARCHIVO_DNS,
   ARCHIVO_LOG_API,
@@ -94,7 +95,19 @@ export default defineConfig({
         // HU-E01 (#76): los retornos a Emifast se guardan como JSON, sin red. Solo para pruebas.
         EMIFAST_DRIVER: 'local',
         EMIFAST_LOCAL_DIRECTORIO: CARPETA_EMIFAST,
+        // T-56 (#375): Microsoft y Google son el proveedor OIDC simulado de abajo. La API solo lo
+        // acepta con APP_ENTORNO=local, fuera de Vercel y en localhost. Solo para pruebas.
+        SSO_OIDC_SIMULADO_URL: URL_OIDC,
+        ...CREDENCIALES_SSO_E2E,
       },
+    },
+    {
+      // Proveedor OIDC simulado (CP-SEG-14, 15 y 18; T-56 #375): un proceso de Node, sin Docker.
+      command: 'node casos/oidc-simulado.ts',
+      url: `${URL_OIDC}/salud`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 30_000,
+      env: { OIDC_SIMULADO_PUERTO: new URL(URL_OIDC).port, ...CREDENCIALES_SSO_E2E },
     },
     {
       command: `pnpm --filter @novit/web exec next start --port ${new URL(URL_WEB).port}`,

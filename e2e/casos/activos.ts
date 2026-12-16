@@ -34,6 +34,10 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-SEG-19',
   'CP-SEG-20',
   'CP-SEG-21',
+  // T-56 · SSO con el proveedor OIDC simulado (#375): pasos en casos/pasos/acceso-y-seguridad-sso.ts.
+  'CP-SEG-14',
+  'CP-SEG-15',
+  'CP-SEG-18',
   // T-14 · Ajustes del acceso (#143): empresa suspendida (RN-ORG-03).
   'CP-ORG-03',
   // HU-A04 · Banco de preguntas (#68). CP-BAN-13 se cierra con HU-T06 (#66) y CP-BAN-10 y CP-BAN-14

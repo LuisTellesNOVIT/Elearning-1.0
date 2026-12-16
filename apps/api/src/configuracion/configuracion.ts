@@ -22,6 +22,25 @@ const claveCifrado = textoOpcional.refine(
   'SECRETOS_CLAVE_CIFRADO debe ser una clave de 32 bytes en base64.',
 );
 
+const HOSTS_LOCALES = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+/**
+ * T-56 (#375): el proveedor OIDC simulado solo existe en la e2e y en la CI. Nunca en Vercel (el
+ * ambiente de calidad es Vercel Production con APP_ENTORNO=pruebas) ni en producción.
+ */
+export function simuladoPermitido(c: {
+  VERCEL?: string | undefined;
+  APP_ENTORNO?: 'local' | 'pruebas' | 'produccion' | undefined;
+  SSO_OIDC_SIMULADO_URL?: string | undefined;
+}): boolean {
+  if (c.SSO_OIDC_SIMULADO_URL === undefined) return false;
+  if (c.VERCEL !== undefined || (c.APP_ENTORNO ?? 'local') !== 'local') return false;
+  // Una URL inválida ya la informa su propio error de formato.
+  if (!URL.canParse(c.SSO_OIDC_SIMULADO_URL)) return true;
+  const url = new URL(c.SSO_OIDC_SIMULADO_URL);
+  return url.protocol === 'http:' && HOSTS_LOCALES.has(url.hostname);
+}
+
 const esquema = z
   .object({
     /** Vercel define VERCEL=1 en el build y en la ejecución. */
@@ -119,6 +138,14 @@ const esquema = z
     SSO_MICROSOFT_CLIENT_SECRET: textoOpcional,
     SSO_GOOGLE_CLIENT_ID: textoOpcional,
     SSO_GOOGLE_CLIENT_SECRET: textoOpcional,
+    /**
+     * T-56 (#375): proveedor OpenID Connect simulado de la e2e (`e2e/casos/oidc-simulado.ts`). Con
+     * ella, Microsoft y Google usan sus rutas en lugar de las reales. Solo con APP_ENTORNO=local,
+     * fuera de Vercel y en localhost: en el ambiente de calidad y en producción la API no arranca.
+     */
+    SSO_OIDC_SIMULADO_URL: textoOpcional.pipe(
+      z.url('SSO_OIDC_SIMULADO_URL debe ser una URL.').optional(),
+    ),
     /** Firma HS256 de los tokens de acceso (RN-SEG-09, #59). Mínimo 32 caracteres. */
     JWT_SECRETO: textoOpcional,
     /** Cifrado AES-256-GCM de usuario.totp_secreto (RN-SEG-04, decisión #7). Mínimo 32 caracteres. */
@@ -143,6 +170,14 @@ const esquema = z
         code: 'custom',
         path: ['CODIGOS_FIJOS'],
         message: 'CODIGOS_FIJOS=1 no se permite en producción.',
+      });
+    }
+    if (c.SSO_OIDC_SIMULADO_URL !== undefined && !simuladoPermitido(c)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['SSO_OIDC_SIMULADO_URL'],
+        message:
+          'SSO_OIDC_SIMULADO_URL solo se permite en la e2e: APP_ENTORNO=local, fuera de Vercel y con una URL de localhost (#375).',
       });
     }
     for (const variable of ['JWT_SECRETO', 'TOTP_CLAVE_CIFRADO'] as const) {
