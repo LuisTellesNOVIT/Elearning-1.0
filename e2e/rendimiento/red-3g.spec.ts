@@ -171,7 +171,8 @@ async function cargar(browser: Browser, pantalla: Pantalla, variante: Variante):
     await page.goto(pantalla.ruta, { waitUntil: 'commit', timeout: 60_000 });
     const lista = await page.waitForFunction(
       () => {
-        const cargando = /Cargando/.test(document.body.innerText);
+        // El primer sondeo puede llegar antes que el <body>: el <head> trae guiones en línea (#400).
+        const cargando = /Cargando/.test(document.body?.innerText ?? '');
         const titulo = document.querySelector('h1, h2');
         const hidratado =
           titulo !== null && Object.keys(titulo).some((k) => k.startsWith('__reactFiber'));
