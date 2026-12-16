@@ -498,9 +498,10 @@ Entonces('El color y el logo de FeSeguros no cambian', async ({ page, mundo }) =
   });
   const antes = dato(mundo, 'aseguradoraAntes') as { id: string };
   expect(await bd().aseguradora.findUniqueOrThrow({ where: { id: antes.id } })).toEqual(antes);
+  // El logo de FeSeguros en su copia para pantalla (bug #400); el original es el de los PDF.
   await expect(page.locator('.fs-marca__logos img.fs-logo').first()).toHaveAttribute(
     'src',
-    '/marca/feseguros-logo.png',
+    '/marca/feseguros-logo-pantalla.png',
   );
 });
 

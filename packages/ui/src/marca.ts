@@ -56,14 +56,16 @@ export interface MarcaAseguradora {
   color_primario: string;
 }
 
-/** Archivos de logo de FeSeguros, servidos por la web desde `public/marca/`. */
+/**
+ * Archivos de logo de FeSeguros que muestra la web, servidos desde `public/marca/`. Bug #400: son
+ * copias para pantalla, a 3 veces el alto mayor en que se muestran (46 px) y con paleta, de 8 KB cada
+ * una. Los originales (`feseguros-logo.png` y `feseguros-logo-blanco.png`, 1153 × 262) siguen siendo
+ * los de la marca: los usan los PDF de la API, que exigen que coincidan con el archivo.
+ */
 export const logosFeSeguros = {
-  color: '/marca/feseguros-logo.png',
-  blanco: '/marca/feseguros-logo-blanco.png',
-  /**
-   * Tamaño real de los PNG, para reservar el espacio y evitar saltos al cargar. Bug #400: van a 3 veces
-   * el alto mayor en pantalla (46 px) y con paleta, 8 KB cada uno (antes 1153 × 262 y 22 a 33 KB).
-   */
+  color: '/marca/feseguros-logo-pantalla.png',
+  blanco: '/marca/feseguros-logo-blanco-pantalla.png',
+  /** Tamaño real de los PNG, para reservar el espacio y evitar saltos al cargar. */
   ancho: 607,
   alto: 138,
 } as const;

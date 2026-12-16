@@ -12,7 +12,7 @@ describe('RN-ORG-07 · Marca del portal', () => {
   it('RN-ORG-07: muestra el logo de FeSeguros, «Escuela de Prevención» y la razón social si no hay nombre visible', () => {
     render(<MarcaPortal portal="trabajador" empresa={andina} />);
     const logo = screen.getByRole('img', { name: 'FeSeguros' });
-    expect(logo.getAttribute('src')).toBe('/marca/feseguros-logo.png');
+    expect(logo.getAttribute('src')).toBe('/marca/feseguros-logo-pantalla.png');
     expect(screen.getByText('Escuela de Prevención')).toBeTruthy();
     expect(screen.getByText('Empresa Andina S.A.C.').className).toBe('fs-marca__subtitulo');
   });
@@ -43,7 +43,7 @@ describe('RN-ORG-07 · Marca del portal', () => {
   it('el logo blanco sirve para fondos oscuros y reserva su espacio', () => {
     render(<LogoAseguradora variante="blanco" alto={44} />);
     const logo = screen.getByRole('img', { name: 'FeSeguros' });
-    expect(logo.getAttribute('src')).toBe('/marca/feseguros-logo-blanco.png');
+    expect(logo.getAttribute('src')).toBe('/marca/feseguros-logo-blanco-pantalla.png');
     expect(logo.getAttribute('height')).toBe('44');
     expect(logo.getAttribute('width')).toBe('194');
   });

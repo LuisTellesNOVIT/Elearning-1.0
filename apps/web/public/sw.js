@@ -12,7 +12,12 @@
 const CACHE_ESTATICOS = 'novit-estaticos-v1';
 const CACHE_PAGINAS = 'novit-paginas';
 const PAGINA_SIN_CONEXION = '/sin-conexion.html';
-const PUBLICOS = ['/sin-conexion.html', '/iconos/icono-192.png', '/marca/feseguros-logo.png'];
+const PUBLICOS = [
+  '/sin-conexion.html',
+  '/iconos/icono-192.png',
+  // El logo que muestran las pantallas (bug #400: copia para pantalla del original de la marca).
+  '/marca/feseguros-logo-pantalla.png',
+];
 
 self.addEventListener('install', (evento) => {
   evento.waitUntil(
