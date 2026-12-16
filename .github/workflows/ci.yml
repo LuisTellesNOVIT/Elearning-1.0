@@ -21,7 +21,7 @@ jobs:
   verificar:
     name: Verificar
     runs-on: ubuntu-24.04
-    timeout-minutes: 50
+    timeout-minutes: 35
     # PostgreSQL 18 corre en GitHub, no en la máquina de nadie. La clave solo existe en esta ejecución.
     services:
       postgres:
@@ -133,16 +133,6 @@ jobs:
         env:
           E2E_NAVEGADOR: chromium
           # Los casos CP (#59, #60) crean sus datos en la base de la CI.
-          DATABASE_URL: postgresql://ci:solo_ci@localhost:55432/ci
-      # TEMPORAL T-68 (#402): repite los casos que fallaban a veces. Se quita antes de fusionar.
-      - name: Repetir casos intermitentes (T-68, temporal)
-        run: |
-          pnpm --filter @novit/api exec vitest run --config vitest.integracion.config.ts test/encuesta-trabajador.integracion.test.ts --repeats 10
-          pnpm --filter @novit/api exec vitest run --config vitest.integracion.config.ts test/activacion-publica.integracion.test.ts -t "CP-ACT-2[015]" --repeats 10
-          pnpm --filter @novit/e2e exec playwright test --project casos-cp --grep "@CP-PRO-18|@CP-ACT-32" --repeat-each 10 --retries 0
-        env:
-          DATABASE_URL_PRUEBAS: postgresql://ci:solo_ci@localhost:55432/ci
-          E2E_NAVEGADOR: chromium
           DATABASE_URL: postgresql://ci:solo_ci@localhost:55432/ci
       - name: Guardar trazas si falla
         if: failure()
