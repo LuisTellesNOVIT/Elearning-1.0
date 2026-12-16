@@ -194,7 +194,7 @@ Característica: Leads e integraciones
     Y La segunda pasa la prueba y reemplaza a la anterior en el momento
     Y Los cambios quedan auditados, sin mostrar las claves
 
-  @CP-INT-12 @media
+  @CP-INT-12 @media @reemplazado
   Escenario: Emifast en la etapa 2: configurar sin sincronizar
     Dado el superadmin en Integraciones → Emifast
     Cuando Guarda la URL y el client_id

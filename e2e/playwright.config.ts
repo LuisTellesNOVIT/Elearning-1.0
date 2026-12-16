@@ -2,6 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 import { defineBddConfig } from 'playwright-bdd';
 import { JWT_SECRETO_E2E } from './casos/datos-acceso.js';
 import { CLAVE_CIFRADO_E2E, TOTP_CLAVE_E2E } from './casos/datos-integraciones.js';
+import { ETIQUETA_REEMPLAZADO } from './casos/evaluar.js';
 import { DIRECTORIO_ARCHIVOS } from './casos/datos-reproductor.js';
 import {
   ARCHIVO_DNS,
@@ -32,6 +33,8 @@ const casosCp = defineBddConfig({
   outputDir: '.features-gen',
   language: 'es',
   missingSteps: 'skip-scenario',
+  // Un caso reemplazado por otro no se ejecuta ni se cuenta (casos/evaluar.ts, T-58 #377).
+  tags: `not ${ETIQUETA_REEMPLAZADO}`,
 });
 
 // Levanta la web y la API ya compiladas (`pnpm e2e` en la raíz compila antes).

@@ -172,7 +172,7 @@ Característica: Cursos y progreso
     Entonces Ve solo los 6 cursos generales con código, título, estado, versión, empresas con matrículas, matriculados y % aprobado
     Y Al guardar el banco ve «Este cambio aplica a todas las empresas. Quien ya está cursando conserva su versión.»
 
-  @CP-CUR-18 @media @propuesto
+  @CP-CUR-18 @media
   Escenario: Contenido SCORM lista los paquetes de la empresa
     Dado el curso «Trabajos en altura» de Empresa Andina con un paquete SCORM 2004 listo y otro con error, y un curso de otra empresa con un paquete SCORM
     Cuando La admin de Andina abre «Contenido SCORM»

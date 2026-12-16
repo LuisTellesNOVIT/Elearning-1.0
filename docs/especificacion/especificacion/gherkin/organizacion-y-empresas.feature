@@ -164,7 +164,7 @@ Característica: Organización y empresas
     Y Suspenderla otra vez responde 409 TRANSICION_INVALIDA
     Y Al reactivarla sus usuarios vuelven a ingresar
 
-  @CP-ORG-18 @alta @propuesto
+  @CP-ORG-18 @alta
   Escenario: Nombrar el admin de una empresa que llegó sin admin
     Dado una empresa de FeSeguros que llegó de Emifast sin admin, y Empresa Andina, que tiene un admin activo
     Cuando Un admin de FeSeguros abre el detalle de la empresa sin admin y el de Empresa Andina
@@ -177,7 +177,7 @@ Característica: Organización y empresas
     Y Empresa Andina responde 409 CONFLICTO «La empresa ya tiene un admin.»
     Y El nombramiento queda en registro_auditoria con quién lo hizo
 
-  @CP-ORG-19 @alta @propuesto
+  @CP-ORG-19 @alta
   Escenario: Nombrar admin a una persona que ya tiene cuenta en la empresa
     Dado tres empresas de FeSeguros sin admin: en una está Rosa, pre-matriculada; en otra, Juan, activo con PIN; y en la tercera, Carla, activa con contraseña
     Cuando Un admin de FeSeguros nombra admin a Rosa y Rosa acepta la invitación

@@ -4577,7 +4577,7 @@
     {
      "nombre": "registro_auditoria",
      "titulo": "Registro de auditoría",
-     "descripcion": "Solo inserción. No se borra ningún registro hasta que el área legal de NOVIT confirme el plazo de conservación (RN-SEG-12, decisión #102).",
+     "descripcion": "Solo inserción. Se borra al cumplir 2 años con la depuración diaria de las 03:00 de Lima (RN-SEG-12, decisión #102).",
      "columnas": [
       {
        "campo": "empresa_id",
@@ -5777,7 +5777,7 @@
     {
      "codigo": "RN-USR-08",
      "regla": "Un usuario no puede cambiar su propio rol ni desactivarse a sí mismo. Un admin_empresa puede asignar y quitar los roles trabajador, supervisor y admin_empresa, solo dentro de su empresa y sin dejarla sin un admin_empresa activo (decisión #100). Solo el superadmin asigna los roles admin_aseguradora y superadmin (decisiones #7 y #58). El primer superadmin se crea por comando en el despliegue; el superadmin crea a los demás (decisión #7). Quitar o desactivar al último admin_empresa activo sigue RN-USR-09 (decisión #109). Cada cambio de rol queda auditado (RN-SEG-12). Por /usuarios, el superadmin también asigna solo los roles de empresa: admin_aseguradora y superadmin responden 403 SIN_PERMISO y se crean en la consola (decisión #136). Equipo de la consola (P-157, #321): los admin_aseguradora y los superadmin se crean en el menú «Equipo» de la consola, que solo ve el superadmin (/consola/usuarios). La cuenta nace invitada con el enlace de 7 días (RN-USR-05) y se activa con POST /auth/activar y el 2FA de su rol (RN-SEG-04); un admin_aseguradora lleva su aseguradora en usuario.aseguradora_id (03-modelo-de-datos.md; T-51 #362) (sin selector mientras haya una sola). «Desactivar» sigue RN-USR-06 y «Reenviar invitación», RN-USR-05. Nadie se desactiva a sí mismo y no se puede desactivar al último superadmin activo: 409 CONFLICTO. Todo queda auditado (RN-SEG-12).",
-     "mensaje": "Mensaje: «No puedes cambiar tu propio acceso.» / Último superadmin activo → CONFLICTO: «Debe quedar al menos un superadmin activo.» (texto propuesto por Luis, por confirmar en la puerta de la etapa 4, #97; P-157, #321)",
+     "mensaje": "Mensaje: «No puedes cambiar tu propio acceso.» / Último superadmin activo → CONFLICTO: «Debe quedar al menos un superadmin activo.» (P-157, #321; texto aprobado por NOVIT en #97)",
      "capa": "API",
      "http": "403 / 409"
     },
@@ -5873,7 +5873,7 @@
     },
     {
      "codigo": "RN-SEG-12",
-     "regla": "Se auditan: inicios de sesión, cambios de rol, importaciones, exportaciones, cambios en integraciones y eliminaciones. No se borra ningún registro hasta que el área legal de NOVIT confirme el plazo de conservación. Sin pantalla de auditoría en esta versión: el equipo NOVIT la consulta en la base de datos (decisión #102).",
+     "regla": "Se auditan: inicios de sesión, cambios de rol, importaciones, exportaciones, cambios en integraciones y eliminaciones. Solo inserción. Se borra al cumplir 2 años con la depuración diaria de las 03:00 de Lima (decisión #102). Sin pantalla de auditoría en esta versión: el equipo NOVIT la consulta en la base de datos (decisión #102).",
      "mensaje": "",
      "capa": "API",
      "http": ""
@@ -6700,7 +6700,7 @@
     },
     {
      "codigo": "RN-ACT-06",
-     "regla": "Código de verificación: 6 dígitos enviado por correo (proveedor de correo, ver «Modelo de datos» §1), desde no-responder@ del dominio del portal, con SPF, DKIM y DMARC configurados para no caer en spam. No se usa WhatsApp ni SMS en la activación por costo. Vence a los 10 minutos; solo vale el último; 3 intentos por código; máximo 3 reenvíos por hora por DNI. La pantalla recuerda revisar Spam o Correo no deseado. Las mismas reglas valen para el código de «Olvidé mi PIN» (P-123, #222) y para el que verifica el correo de la solicitud de acceso (P-124, #224). El primer código no es un reenvío: en la activación y en la solicitud de acceso salen hasta 4 códigos por hora (1 + 3 reenvíos) y el 4.º reenvío responde 429. En «Olvidé mi PIN» cada pedido es un código, y el cuarto pedido en la hora responde 429. El texto es «Ya pediste 3 códigos. Espera una hora.» (P-144, #278). Cambio de correo del perfil (P-155, #319): el código de PATCH /me sigue estas reglas (10 minutos, solo vale el último, 3 intentos) y el pedido se guarda en cambio_correo; un pedido nuevo anula el anterior sin confirmar. El límite es de 3 pedidos por hora por usuario, no por DNI, porque hay cuentas sin DNI: el cuarto responde 429 LIMITE con Retry-After y no envía nada.",
+     "regla": "Código de verificación: 6 dígitos enviado por correo (proveedor de correo, ver «Modelo de datos» §1), desde no-responder@ del dominio del portal, con SPF, DKIM y DMARC configurados para no caer en spam. No se usa WhatsApp ni SMS en la activación por costo. Vence a los 10 minutos; solo vale el último; 3 intentos por código; máximo 3 reenvíos por hora por DNI. La pantalla recuerda revisar Spam o Correo no deseado. Las mismas reglas valen para el código de «Olvidé mi PIN» (P-123, #222) y para el que verifica el correo de la solicitud de acceso (P-124, #224). El primer código no es un reenvío: en la activación y en la solicitud de acceso salen hasta 4 códigos por hora (1 + 3 reenvíos) y el 4.º reenvío responde 429. En «Olvidé mi PIN» cada pedido es un código, y el cuarto pedido en la hora responde 429. El texto es «Ya pediste 3 códigos. Espera una hora.» (P-144, #278). Cambio de correo del perfil (P-155, #319): el código de PATCH /me sigue estas reglas (10 minutos, solo vale el último, 3 intentos) y el pedido se guarda en cambio_correo; un pedido nuevo anula el anterior sin confirmar. El límite es de 3 pedidos por hora por usuario, no por DNI, porque hay cuentas sin DNI: el cuarto responde 429 LIMITE «Ya pediste 3 códigos. Espera una hora.» con Retry-After y no envía nada (texto aprobado por NOVIT en #97).",
      "mensaje": "Mensaje: «Código incorrecto. Revisa tu correo (también Spam).» / «Ya pediste 3 códigos. Espera una hora.»",
      "capa": "API",
      "http": "401 / 429"
@@ -7001,7 +7001,7 @@
     {
      "metodo": "PATCH",
      "ruta": "/me",
-     "descripcion": "Edita los datos del propio perfil (decisión #8). Cambiar el correo limpia usuario.correo_invalido_en (RN-NOT-03, P-104 #202). Campos (P-135, #256): «Perfil › Mis datos» muestra nombres, apellidos, documento, empresa, sede, área y puesto sin editar: los cambia el admin. PATCH /me edita solo el correo y el celular; otro campo responde 422 y no cambia nada (CP-USR-18). Correo: se confirma con un código de 6 dígitos que se envía al correo nuevo (vence en 10 minutos, 3 intentos, como RN-ACT-06). PATCH /me con email no cambia el correo: guarda el pedido, envía el código al correo nuevo y responde 202; el cambio lo aplica POST /me/correo/confirmar (P-142, #271); aplica RN-USR-03 (único por empresa, 409 CONFLICTO) y RN-ACT-05 (409 CORREO_LIMITE); al confirmarlo se limpia correo_invalido_en y se avisa al correo anterior. El pedido se guarda en cambio_correo y un pedido nuevo anula el anterior sin confirmar; máximo 3 pedidos por hora por usuario: el cuarto responde 429 LIMITE con Retry-After y no envía nada. RN-USR-03 y RN-ACT-05 se revisan al pedir y otra vez al confirmar (P-155, #319). Celular: formato de RN-USR-04; si cambia, acepta_whatsapp vuelve a false y la persona debe aceptarlo de nuevo, porque el consentimiento era para el número anterior. Cada cambio queda auditado. Foto, perfil público y LinkedIn quedan fuera de alcance; el selector de idioma sigue oculto (decisión #47). Detalles (P-165, #348): el mismo correo que ya tiene responde 200 sin crear pedido ni enviar código; el celular no se puede dejar vacío (RN-USR-04). CORREO_LIMITE usa, en una cuenta con PIN, el texto de la autoactivación (RN-ACT-05) y, en una cuenta con contraseña, «Este correo ya está en 2 cuentas. Usa otro correo.». El código al correo nuevo sale también de noche; el aviso al correo anterior espera a las 07:00 (RN-NOT-02).",
+     "descripcion": "Edita los datos del propio perfil (decisión #8). Cambiar el correo limpia usuario.correo_invalido_en (RN-NOT-03, P-104 #202). Campos (P-135, #256): «Perfil › Mis datos» muestra nombres, apellidos, documento, empresa, sede, área y puesto sin editar: los cambia el admin. PATCH /me edita solo el correo y el celular; otro campo responde 422 y no cambia nada (CP-USR-18). Correo: se confirma con un código de 6 dígitos que se envía al correo nuevo (vence en 10 minutos, 3 intentos, como RN-ACT-06). PATCH /me con email no cambia el correo: guarda el pedido, envía el código al correo nuevo y responde 202; el cambio lo aplica POST /me/correo/confirmar (P-142, #271); aplica RN-USR-03 (único por empresa, 409 CONFLICTO) y RN-ACT-05 (409 CORREO_LIMITE); al confirmarlo se limpia correo_invalido_en y se avisa al correo anterior. El pedido se guarda en cambio_correo y un pedido nuevo anula el anterior sin confirmar; máximo 3 pedidos por hora por usuario: el cuarto responde 429 LIMITE «Ya pediste 3 códigos. Espera una hora.» con Retry-After y no envía nada (texto aprobado por NOVIT en #97). RN-USR-03 y RN-ACT-05 se revisan al pedir y otra vez al confirmar (P-155, #319). Celular: formato de RN-USR-04; si cambia, acepta_whatsapp vuelve a false y la persona debe aceptarlo de nuevo, porque el consentimiento era para el número anterior. Cada cambio queda auditado. Foto, perfil público y LinkedIn quedan fuera de alcance; el selector de idioma sigue oculto (decisión #47). Detalles (P-165, #348): el mismo correo que ya tiene responde 200 sin crear pedido ni enviar código; el celular no se puede dejar vacío (RN-USR-04). CORREO_LIMITE usa, en una cuenta con PIN, el texto de la autoactivación (RN-ACT-05) y, en una cuenta con contraseña, «Este correo ya está en 2 cuentas. Usa otro correo.». El código al correo nuevo sale también de noche; el aviso al correo anterior espera a las 07:00 (RN-NOT-02).",
      "roles": "TR SU AE AA SA",
      "reglas": "RN-USR-03, RN-USR-04, RN-ACT-05, RN-ACT-06, RN-NOT-03, RN-NOT-05"
     },
@@ -7172,7 +7172,7 @@
     {
      "metodo": "POST",
      "ruta": "/consola/usuarios/{id}/desactivar",
-     "descripcion": "Baja lógica de un admin_aseguradora o superadmin, como POST /usuarios/{id}/desactivar (P-157, #321). Desactivarse a sí mismo: 403 «No puedes cambiar tu propio acceso.»; al último superadmin activo: 409 CONFLICTO «Debe quedar al menos un superadmin activo.» (texto propuesto por Luis, por confirmar en la puerta #97). Un {id} que no es admin_aseguradora ni superadmin responde 404 NO_ENCONTRADO. Queda auditado.",
+     "descripcion": "Baja lógica de un admin_aseguradora o superadmin, como POST /usuarios/{id}/desactivar (P-157, #321). Desactivarse a sí mismo: 403 «No puedes cambiar tu propio acceso.»; al último superadmin activo: 409 CONFLICTO «Debe quedar al menos un superadmin activo.» (texto aprobado por NOVIT en #97). Un {id} que no es admin_aseguradora ni superadmin responde 404 NO_ENCONTRADO. Queda auditado.",
      "roles": "SA",
      "reglas": "RN-USR-06, RN-USR-08"
     },
@@ -9693,7 +9693,7 @@
       "Empresa Andina responde 409 CONFLICTO «La empresa ya tiene un admin.»",
       "El nombramiento queda en registro_auditoria con quién lo hizo"
      ],
-     "nota": "Caso propuesto (@propuesto): lo redactó T-47 (#326) a partir de la respuesta de NOVIT del 15/12/2026 a P-156 (#320). Una empresa de otra aseguradora responde 404 NO_ENCONTRADO (RN-SEG-08). El texto del 409 de «Reenviar kit» (P-149, #295) no cambia."
+     "nota": "Aprobado por NOVIT en #97 (16/12/2026). Lo redactó T-47 (#326) a partir de la respuesta de NOVIT del 15/12/2026 a P-156 (#320). Una empresa de otra aseguradora responde 404 NO_ENCONTRADO (RN-SEG-08). El texto del 409 de «Reenviar kit» (P-149, #295) no cambia."
     },
     {
      "id": "CP-ORG-19",
@@ -9713,7 +9713,7 @@
       "Al definir su contraseña Rosa pasa de pre_matriculado a activo, Juan sigue activo y ya no ingresa con su PIN",
       "Carla recibe el rol admin_empresa y un aviso por correo, sin enlace, y sigue ingresando con su contraseña"
      ],
-     "nota": "Caso propuesto (@propuesto): lo redactó PAX en HU-S01 (#90) a partir de la respuesta de NOVIT a P-160 (#330, opción 1). Una persona dada de baja en la empresa responde 409 CONFLICTO."
+     "nota": "Aprobado por NOVIT en #97 (16/12/2026). Lo redactó PAX en HU-S01 (#90) a partir de la respuesta de NOVIT a P-160 (#330, opción 1). Una persona dada de baja en la empresa responde 409 CONFLICTO."
     },
     {
      "id": "CP-ORG-20",
@@ -10037,7 +10037,7 @@
       "El registro sigue disponible"
      ],
      "datos": "registro de hace 23 meses",
-     "nota": "si los registros se borran al pasar los 2 años sigue pendiente en #102 (abierta); eso no se prueba."
+     "nota": "NOVIT confirmó el plazo de 2 años (#102): la depuración diaria de las 03:00 de Lima borra los registros al cumplir 2 años, así que el de 23 meses sigue disponible. El borrado a los 2 años lo prueban las pruebas de integración de la base (packages/db/src/auditoria.integracion.test.ts)."
     },
     {
      "id": "CP-SEG-18",
@@ -10557,7 +10557,7 @@
       "Todas sus llamadas responden 403 SIN_PERMISO y no cambia nada",
       "El superadmin ve solo a los admin de aseguradora y a los superadmin, con su rol y su estado, sin trabajadores, supervisores ni admins de empresa"
      ],
-     "nota": "Caso propuesto (@propuesto): lo redactó T-47 (#326) a partir de la respuesta de NOVIT del 15/12/2026 a P-157 (#321). Lo construye HU-S06 (#325)."
+     "nota": "Aprobado por NOVIT en #97 (16/12/2026). Lo redactó T-47 (#326) a partir de la respuesta de NOVIT del 15/12/2026 a P-157 (#321). Lo construye HU-S06 (#325)."
     },
     {
      "id": "CP-USR-23",
@@ -10580,7 +10580,7 @@
       "Carla entra con el código 2FA por correo y Diego registra la app autenticadora",
       "Cada alta queda en registro_auditoria con quién la hizo"
      ],
-     "nota": "Caso propuesto (@propuesto): lo redactó T-47 (#326) a partir de la respuesta de NOVIT del 15/12/2026 a P-157 (#321). Lo construye HU-S06 (#325). Por /usuarios sigue respondiendo 403 SIN_PERMISO asignar admin_aseguradora o superadmin (decisión #136)."
+     "nota": "Aprobado por NOVIT en #97 (16/12/2026). Lo redactó T-47 (#326) a partir de la respuesta de NOVIT del 15/12/2026 a P-157 (#321). Lo construye HU-S06 (#325). Por /usuarios sigue respondiendo 403 SIN_PERMISO asignar admin_aseguradora o superadmin (decisión #136)."
     },
     {
      "id": "CP-USR-24",
@@ -10600,7 +10600,7 @@
       "El admin de FeSeguros queda inactivo, no puede ingresar y su historial se conserva",
       "Solo una desactivación pasa; la otra responde 409 CONFLICTO «Debe quedar al menos un superadmin activo.» y queda un superadmin activo"
      ],
-     "nota": "Caso propuesto (@propuesto): lo redactó T-47 (#326) a partir de la respuesta de NOVIT del 15/12/2026 a P-157 (#321). Lo construye HU-S06 (#325). El texto del 409 es la propuesta de Luis y NOVIT lo confirma en la puerta de la etapa 4 (#97)."
+     "nota": "Aprobado por NOVIT en #97 (16/12/2026). Lo redactó T-47 (#326) a partir de la respuesta de NOVIT del 15/12/2026 a P-157 (#321). Lo construye HU-S06 (#325). NOVIT aprobó el texto del 409 en #97."
     },
     {
      "id": "CP-USR-25",
@@ -10622,7 +10622,7 @@
       "Al superadmin activo responde 409 CONFLICTO «Solo se reenvía la invitación a un usuario invitado.»",
       "Con el trabajador responde 404 NO_ENCONTRADO"
      ],
-     "nota": "Caso propuesto (@propuesto): lo redactó T-47 (#326) a partir de la respuesta de NOVIT del 15/12/2026 a P-157 (#321). Lo construye HU-S06 (#325)."
+     "nota": "Aprobado por NOVIT en #97 (16/12/2026). Lo redactó T-47 (#326) a partir de la respuesta de NOVIT del 15/12/2026 a P-157 (#321). Lo construye HU-S06 (#325)."
     }
    ]
   },
@@ -10987,7 +10987,7 @@
       "El editor del curso se abre en esa lección",
       "La pantalla no permite subir ni reemplazar paquetes y a 360 px no se desborda"
      ],
-     "nota": "Caso propuesto (@propuesto): lo redactó T-49 (#340) a partir de la respuesta de NOVIT del 15/12/2026 a P-161 (#339). GET /gestion/scorm es de solo lectura; subir y reemplazar siguen en el editor (HU-A03). El estado y el motivo son los del procesamiento de T-19 (#184)."
+     "nota": "Aprobado por NOVIT en #97 (16/12/2026). Lo redactó T-49 (#340) a partir de la respuesta de NOVIT del 15/12/2026 a P-161 (#339). GET /gestion/scorm es de solo lectura; subir y reemplazar siguen en el editor (HU-A03). El estado y el motivo son los del procesamiento de T-19 (#184)."
     },
     {
      "id": "CP-RUT-01",
@@ -13520,7 +13520,7 @@
       "En Planta Lima es un miembro más: el anuncio responde 403 SIN_PERMISO",
       "No aparece como miembro de la comunidad de Unidad Minera Sur"
      ],
-     "nota": "Caso propuesto (@propuesto): lo redactó T-47 (#326) a partir de la respuesta de NOVIT del 15/12/2026 a P-158 (#322). CP-COM-13 no cambia: en la semilla las dos sedes del supervisor coinciden."
+     "nota": "Aprobado por NOVIT en #97 (16/12/2026). Lo redactó T-47 (#326) a partir de la respuesta de NOVIT del 15/12/2026 a P-158 (#322). CP-COM-13 no cambia: en la semilla las dos sedes del supervisor coinciden."
     }
    ]
   },
@@ -13683,7 +13683,7 @@
       "Correr otra vez el job no duplica insignias ni avisos",
       "El proceso retroactivo otorga «Al día» sin avisos y no otorga «Colaborador destacado»"
      ],
-     "nota": "Caso propuesto (@propuesto): lo redactó T-47 (#326) a partir de la respuesta de NOVIT del 15/12/2026 a P-159 (#323). CP-LOG-05 sigue valiendo: Norma tiene un curso obligatorio pendiente."
+     "nota": "Aprobado por NOVIT en #97 (16/12/2026). Lo redactó T-47 (#326) a partir de la respuesta de NOVIT del 15/12/2026 a P-159 (#323). CP-LOG-05 sigue valiendo: Norma tiene un curso obligatorio pendiente."
     }
    ]
   },
@@ -14907,7 +14907,7 @@
       "La charla queda en Unidad Minera Sur",
       "El supervisor de una sola sede no ve el campo «Sede» y su charla queda en Planta Lima"
      ],
-     "nota": "Caso propuesto (@propuesto): lo redactó T-47 (#326) a partir de la respuesta de NOVIT del 15/12/2026 a P-154 (#316). Lo construye T-48 (#324)."
+     "nota": "Aprobado por NOVIT en #97 (16/12/2026). Lo redactó T-47 (#326) a partir de la respuesta de NOVIT del 15/12/2026 a P-154 (#316). Lo construye T-48 (#324)."
     }
    ]
   },
@@ -15340,7 +15340,7 @@
       "La llamada responde 409 CONFLICTO"
      ],
      "datos": "",
-     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#206). Emifast en la etapa 2, P-106 (#204)."
+     "nota": "Reemplazado por CP-EMI-10 (HU-E01 #76). Lleva la etiqueta @reemplazado: no se ejecuta ni cuenta en la e2e. Describía Emifast en la etapa 2 (P-106, #204; aprobado por NOVIT en #206), con «Probar conexión» y «Sincronizar ahora» deshabilitados y el 409; desde HU-E01, RN-INT-14 permite probar la conexión y sincronizar. Rotar el secreto sigue probado en CP-INT-04, y guardar la configuración, en la prueba de integración de la API (apps/api/test/integraciones.integracion.test.ts). NOVIT lo confirma en la puerta de la etapa 5 (#386)."
     },
     {
      "id": "CP-INT-13",

@@ -13,20 +13,33 @@ export interface Evaluacion {
   problemas: string[];
 }
 
-/** Extrae los casos de un .feature. Cada escenario debe llevar exactamente una etiqueta @CP-…. */
+/**
+ * Etiqueta de un caso que otro reemplazó (09-casos-de-prueba.md, T-58 #377): conserva su código en
+ * la especificación, pero no se ejecuta ni se cuenta. Playwright lo excluye en playwright.config.ts.
+ */
+export const ETIQUETA_REEMPLAZADO = '@reemplazado';
+
+/**
+ * Extrae los casos de un .feature. Cada escenario debe llevar exactamente una etiqueta @CP-….
+ * Los escenarios con @reemplazado no se devuelven.
+ */
 export function leerCasos(archivo: string, contenido: string): Caso[] {
   const casos: Caso[] = [];
   let etiquetas: string[] = [];
+  let reemplazado = false;
   for (const linea of contenido.split('\n').map((l) => l.trim())) {
     if (linea.startsWith('@')) {
-      etiquetas.push(...linea.split(/\s+/).filter((e) => e.startsWith('@CP-')));
+      const todas = linea.split(/\s+/);
+      etiquetas.push(...todas.filter((e) => e.startsWith('@CP-')));
+      reemplazado ||= todas.includes(ETIQUETA_REEMPLAZADO);
     } else if (/^(Escenario|Ejemplo|Esquema del escenario)\b.*:/.test(linea)) {
       const [etiqueta] = etiquetas;
       if (etiqueta === undefined || etiquetas.length > 1) {
         throw new Error(`${archivo}: «${linea}» debe tener una sola etiqueta @CP-….`);
       }
-      casos.push({ codigo: etiqueta.slice(1), archivo });
+      if (!reemplazado) casos.push({ codigo: etiqueta.slice(1), archivo });
       etiquetas = [];
+      reemplazado = false;
     }
   }
   return casos;
