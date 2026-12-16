@@ -452,6 +452,11 @@ export interface CuentaSemilla extends PersonaSemilla {
   /** Solo para las cuentas de Empresa Andina. */
   sede?: string;
   puesto?: string;
+  /**
+   * Sedes de sus filas de supervisor en usuario_rol (RN-SEG-08, P-154 #316). Si falta, el supervisor
+   * tiene una sola fila con `sede`.
+   */
+  sedes_supervisadas?: readonly string[];
 }
 
 /**
@@ -478,6 +483,18 @@ export const CUENTAS: readonly CuentaSemilla[] = [
     email: `rosa.delgado@${DOMINIO_CORREO_ANDINA}`,
     sede: 'Planta Lima',
     puesto: 'Supervisor SST',
+  },
+  {
+    // Supervisor de dos sedes: en «Modo charla» elige la sede (CP-ACT-38; T-48 #324, P-154 #316).
+    rol: 'supervisor',
+    nro_documento: '40334455',
+    nombres: 'Jorge',
+    apellido_paterno: 'Salazar',
+    apellido_materno: 'Paredes',
+    email: `jorge.salazar@${DOMINIO_CORREO_ANDINA}`,
+    sede: 'Planta Lima',
+    puesto: 'Supervisor SST',
+    sedes_supervisadas: ['Planta Lima', 'Unidad Minera Sur'],
   },
   {
     rol: 'admin_aseguradora',

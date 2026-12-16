@@ -358,6 +358,79 @@ describe('HU-A14 · panel de activación de la empresa (#78)', () => {
     expect(otra.status).toBe(404);
   });
 
+  it('CP-ACT-38 · RN-ACT-12 · RN-SEG-08 (P-154 #316): el supervisor con dos sedes elige la de la charla; sin ella 422 y con una ajena 404', async () => {
+    const e = await escenario();
+    const tercera = await bd.sede.create({
+      data: { empresa_id: e.empresaId, nombre: 'Almacén Callao' },
+    });
+    // Dos filas de supervisor en usuario_rol: su alcance es la suma de sus sedes.
+    const dosSedes = await supervisor(e, e.sedeId);
+    const rolSupervisor = await bd.rol.findUniqueOrThrow({ where: { clave: 'supervisor' } });
+    await bd.usuarioRol.create({
+      data: { usuario_id: dosSedes, rol_id: rolSupervisor.id, sede_id: e.otraSedeId },
+    });
+    const unaSede = como(await supervisor(e, e.sedeId));
+    const rosa = como(dosSedes);
+    const otraEmpresa = await escenario();
+    const charla = (sede?: string) => ({
+      curso_id: e.cursoBaseId,
+      ...(sede === undefined ? {} : { sede_id: sede }),
+      fecha: new Date().toISOString(),
+      duracion_min: 30,
+      tipo: 'induccion',
+      tema: 'Inducción',
+      capacitador: 'Rosa Díaz',
+    });
+
+    // GET /sedes trae solo sus dos sedes: de ahí sale el selector «Sede».
+    const sedes = c(await rosa.get('/sedes')) as unknown as { id: string }[];
+    expect(sedes.map((s) => s.id).sort()).toEqual([e.sedeId, e.otraSedeId].sort());
+
+    const sinSede = await rosa.post('/charlas', charla());
+    expect(sinSede.status).toBe(422);
+    expect(c(sinSede).error.codigo).toBe('VALIDACION');
+    expect(c(sinSede).error.fields).toEqual([
+      expect.objectContaining({ campo: 'sede_id', mensaje: 'Elige la sede de la charla.' }),
+    ]);
+    const ajena = await rosa.post('/charlas', charla(tercera.id));
+    expect(ajena.status).toBe(404);
+    expect(c(ajena).error.codigo).toBe('NO_ENCONTRADO');
+    expect((await rosa.post('/charlas', charla(otraEmpresa.sedeId))).status).toBe(404);
+
+    // La charla queda en la sede elegida; un trabajador de una sede que no supervisa, 404 (RN-SEG-08).
+    const callao = await trabajador(e, { sede: tercera.id });
+    const sur = await trabajador(e, { sede: e.otraSedeId });
+    const creada = await rosa.post('/charlas', charla(e.otraSedeId));
+    expect(creada.status).toBe(201);
+    expect(c(creada).sede_id).toBe(e.otraSedeId);
+    const id = c(creada).id as string;
+    const deSur = await rosa.post(`/charlas/${id}/asistentes`, {
+      tipo_documento: 'dni',
+      nro_documento: sur.dni,
+    });
+    expect(deSur.status).toBe(201);
+    const deCallao = await rosa.post(`/charlas/${id}/asistentes`, {
+      tipo_documento: 'dni',
+      nro_documento: callao.dni,
+    });
+    expect(deCallao.status).toBe(404);
+
+    // Con una sola sede, la API la toma sola (como antes de P-154).
+    const propia = await unaSede.post('/charlas', charla());
+    expect(propia.status).toBe(201);
+    expect(c(propia).sede_id).toBe(e.sedeId);
+
+    // El admin de empresa sigue creando la charla sin sede (toda la empresa) o con una de su empresa.
+    const maria = como(e.admin);
+    const sinSedeAdmin = await maria.post('/charlas', charla());
+    expect(sinSedeAdmin.status).toBe(201);
+    expect(c(sinSedeAdmin).sede_id).toBeNull();
+    const conSedeAdmin = await maria.post('/charlas', charla(tercera.id));
+    expect(conSedeAdmin.status).toBe(201);
+    expect(c(conSedeAdmin).sede_id).toBe(tercera.id);
+    expect((await maria.post('/charlas', charla(otraEmpresa.sedeId))).status).toBe(404);
+  });
+
   it('CP-ACT-30 · RN-ACT-04: desbloquear devuelve 3 intentos y queda auditado; sin bloqueo, 409', async () => {
     const e = await escenario();
     const juan = await trabajador(e);

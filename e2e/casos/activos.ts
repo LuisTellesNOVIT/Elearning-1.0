@@ -314,4 +314,7 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-USR-22',
   'CP-USR-23',
   'CP-USR-25',
+  // T-48 · Selector «Sede» en Modo charla (#324, P-154 #316). Pasos en casos/pasos/activacion-admin.ts.
+  // Sigue con @propuesto hasta que NOVIT lo confirme en la puerta de la etapa 4 (#97).
+  'CP-ACT-38',
 ];
