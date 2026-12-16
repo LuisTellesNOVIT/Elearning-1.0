@@ -13,7 +13,8 @@ export default function LayoutAcceso({ children }: { children: ReactNode }) {
   return (
     <div className="acceso">
       <section className="acceso__portada" aria-label="Escuela de Prevención FeSeguros">
-        <LogoAseguradora variante="blanco" alto={44} />
+        {/* En el celular la portada está oculta: el logo blanco no se descarga (bug #400). */}
+        <LogoAseguradora variante="blanco" alto={44} diferido />
         <p className="acceso__antetitulo">ESCUELA DE PREVENCIÓN · PORTAL DE CAPACITACIÓN</p>
         <p className="acceso__lema">Capacitación que te protege a ti y a tu familia</p>
         <p className="acceso__descripcion">

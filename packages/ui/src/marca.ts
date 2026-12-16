@@ -60,9 +60,12 @@ export interface MarcaAseguradora {
 export const logosFeSeguros = {
   color: '/marca/feseguros-logo.png',
   blanco: '/marca/feseguros-logo-blanco.png',
-  /** Tamaño real de los PNG, para reservar el espacio y evitar saltos al cargar. */
-  ancho: 1153,
-  alto: 262,
+  /**
+   * Tamaño real de los PNG, para reservar el espacio y evitar saltos al cargar. Bug #400: van a 3 veces
+   * el alto mayor en pantalla (46 px) y con paleta, 8 KB cada uno (antes 1153 × 262 y 22 a 33 KB).
+   */
+  ancho: 607,
+  alto: 138,
 } as const;
 
 export const aseguradoraFeSeguros: MarcaAseguradora = {

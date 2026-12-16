@@ -24,6 +24,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type SubmitEvent, useEffect, useState } from 'react';
 import { guardarTokens, llamarApi, mensajeDe, type ErrorApi, type Tokens } from '../../lib/sesion';
+import { rutaEnlaceEmpresa, rutaEnlacePersonal } from './rutas-activacion';
 import estilos from './activacion.module.css';
 
 type TipoDocumento = 'dni' | 'ce' | 'pasaporte';
@@ -148,7 +149,7 @@ export function Activacion({ codigo, origen, token }: PropsActivacion) {
     async function cargar() {
       if (token) {
         const r = await llamarApi<{ desafio_id: string; nombre_enmascarado: string }>(
-          `/public/activacion/enlace/${encodeURIComponent(token)}`,
+          rutaEnlacePersonal(token),
           { metodo: 'GET' },
         );
         if (!vigente) return;
@@ -162,10 +163,9 @@ export function Activacion({ codigo, origen, token }: PropsActivacion) {
         setPaso('pin');
         return;
       }
-      const r = await llamarApi<Enlace>(
-        `/public/activacion/${encodeURIComponent(codigo ?? '')}${consulta}`,
-        { metodo: 'GET' },
-      );
+      const r = await llamarApi<Enlace>(rutaEnlaceEmpresa(codigo ?? '', origen), {
+        metodo: 'GET',
+      });
       if (!vigente) return;
       if (!r.ok) {
         setError(r.error.mensaje);
@@ -179,7 +179,7 @@ export function Activacion({ codigo, origen, token }: PropsActivacion) {
     return () => {
       vigente = false;
     };
-  }, [codigo, consulta, token]);
+  }, [codigo, origen, token]);
 
   function ir(siguiente: Paso) {
     setError(null);

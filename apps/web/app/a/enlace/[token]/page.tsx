@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
+import { PrecargaApi } from '../../../../components/precarga-api';
 import { Activacion } from '../../activacion';
+import { rutaEnlacePersonal } from '../../rutas-activacion';
 
 export const metadata: Metadata = {
   title: 'Crea tu PIN · Escuela de Prevención',
@@ -16,5 +18,12 @@ export default async function PaginaEnlaceAprobado({
   params: Promise<{ token: string }>;
 }) {
   const { token } = await params;
-  return <Activacion token={decodeURIComponent(token)} />;
+  const decodificado = decodeURIComponent(token);
+  return (
+    <>
+      {/* Bug #400: los datos del enlace se piden mientras se descarga el JavaScript. */}
+      <PrecargaApi rutas={[rutaEnlacePersonal(decodificado)]} conSesion={false} />
+      <Activacion token={decodificado} />
+    </>
+  );
 }

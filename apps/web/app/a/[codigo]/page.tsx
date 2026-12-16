@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
+import { PrecargaApi } from '../../../components/precarga-api';
 import { Activacion } from '../activacion';
+import { rutaEnlaceEmpresa } from '../rutas-activacion';
 
 export const metadata: Metadata = {
   title: 'Activa tu cuenta · Escuela de Prevención',
@@ -20,10 +22,13 @@ export default async function PaginaActivacion({
 }) {
   const { codigo } = await params;
   const { o } = await searchParams;
+  const decodificado = decodeURIComponent(codigo);
+  const origen = typeof o === 'string' ? o : undefined;
   return (
-    <Activacion
-      codigo={decodeURIComponent(codigo)}
-      origen={typeof o === 'string' ? o : undefined}
-    />
+    <>
+      {/* Bug #400: los datos del enlace se piden mientras se descarga el JavaScript. */}
+      <PrecargaApi rutas={[rutaEnlaceEmpresa(decodificado, origen)]} conSesion={false} />
+      <Activacion codigo={decodificado} origen={origen} />
+    </>
   );
 }

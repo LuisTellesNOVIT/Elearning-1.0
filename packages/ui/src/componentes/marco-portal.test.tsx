@@ -48,6 +48,16 @@ describe('RN-ORG-07 · Marca del portal', () => {
     expect(logo.getAttribute('width')).toBe('194');
   });
 
+  it('#400: el logo diferido no se descarga mientras está oculto (portada del login en el celular)', () => {
+    render(<LogoAseguradora variante="blanco" alto={44} diferido />);
+    expect(screen.getByRole('img', { name: 'FeSeguros' }).getAttribute('loading')).toBe('lazy');
+  });
+
+  it('#400: por defecto el logo se carga de inmediato', () => {
+    render(<LogoAseguradora alto={46} />);
+    expect(screen.getByRole('img', { name: 'FeSeguros' }).getAttribute('loading')).toBeNull();
+  });
+
   it('el pie dice «Plataforma operada por NOVIT Learning»', () => {
     const { container } = render(<PieOperador />);
     expect(container.textContent).toBe('Plataforma operada por NOVIT Learning');

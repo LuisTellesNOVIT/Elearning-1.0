@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { PantallaCertificados } from './pantalla-certificados';
+import { PrecargaApi } from '../../../components/precarga-api';
 
 export const metadata: Metadata = {
   title: 'Mis certificados · Escuela de Prevención',
@@ -8,5 +9,11 @@ export const metadata: Metadata = {
 
 /** Portal del trabajador › Mis certificados (HU-T08, #70). Los datos se cargan en el navegador. */
 export default function PaginaCertificados() {
-  return <PantallaCertificados />;
+  return (
+    <>
+      {/* Bug #400: los datos se piden mientras se descarga el JavaScript. */}
+      <PrecargaApi rutas={['/me/certificados']} />
+      <PantallaCertificados />
+    </>
+  );
 }

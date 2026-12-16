@@ -26,6 +26,7 @@ import {
 import { enviarPendientes, hayPendientes } from '../lib/reproductor';
 import { cerrarSesion, destinoDe, llamarApi, sesionSinRed, tokenVigente } from '../lib/sesion';
 import { CampanaConSesion } from './campana-con-sesion';
+import { EnlaceMenu } from './enlace-menu';
 import { completarCierrePendiente } from './cierre-pendiente';
 import { ContextoConexion } from './conexion';
 
@@ -218,7 +219,7 @@ export function PortalConSesion({
         detalle: NOMBRE_ROL[rolPrincipal] ?? '',
       }}
       empresa={portal === 'consola' ? null : perfil.empresa}
-      Enlace={Link}
+      Enlace={EnlaceMenu}
       acciones={
         <>
           {sinConexion ? null : <CampanaConSesion />}

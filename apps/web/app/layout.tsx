@@ -3,7 +3,10 @@ import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import '@novit/ui/estilos.css';
 import './globals.css';
+import { CargaFuentes } from '../components/carga-fuentes';
+import { GuionPrecarga } from '../components/precarga-api';
 import { RegistroPwa } from '../components/registro-pwa';
+import { CSS_FUENTES, GUION_FUENTES } from '../lib/fuentes';
 
 export const metadata: Metadata = {
   title: 'Escuela de Prevención · NOVIT Learning',
@@ -25,13 +28,19 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="es-PE">
+    // La clase de las fuentes la pone un guion antes de hidratar (lib/fuentes.ts, bug #400).
+    <html lang="es-PE" suppressHydrationWarning>
       <head>
-        <style>{`:root {\n${variablesCss()}\n}`}</style>
+        <style>{`:root {\n${variablesCss()}\n}\n${CSS_FUENTES}`}</style>
+        {/* Bug #400: en 3G, Roboto se pide recién cuando la pantalla responde (lib/fuentes.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: GUION_FUENTES }} />
+        {/* Bug #400: precarga de la sesión y de los datos iniciales (lib/precarga.ts). */}
+        <GuionPrecarga />
       </head>
       <body>
         {children}
         <RegistroPwa />
+        <CargaFuentes />
       </body>
     </html>
   );
