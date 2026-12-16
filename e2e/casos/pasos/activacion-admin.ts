@@ -163,11 +163,16 @@ const como = async (usuario: string) => ({ token: await tokenDe(usuario) });
 async function correrTarea(
   tarea: 'diaria' | 'seguimiento',
   empresa: string,
-  ahora: Date,
+  ahora: Date | Date[],
 ): Promise<void> {
+  // Varios momentos van en un solo proceso, en orden: arrancar la API una vez por día simulado
+  // hacía que CP-ACT-32 pasara los 30 s con la máquina cargada (T-68 #402).
+  const momentos = (Array.isArray(ahora) ? ahora : [ahora]).map(
+    (m) => `--ahora=${m.toISOString()}`,
+  );
   await promisify(execFile)(
     process.execPath,
-    [TAREA, `--tarea=${tarea}`, `--empresa=${empresa}`, `--ahora=${ahora.toISOString()}`],
+    [TAREA, `--tarea=${tarea}`, `--empresa=${empresa}`, ...momentos],
     {
       cwd: resolve(import.meta.dirname, '../../../apps/api'),
       env: entornoTareas(),
@@ -803,8 +808,10 @@ Cuando(exacto('Pasan 48 horas sin respuesta'), async ({ mundo }) => {
   const e = leer(mundo, 'e');
   const creado = leer(mundo, 'creado').getTime();
   // El job de las 02:00 de los días 3 y 4: un solo recordatorio.
-  await correrTarea('diaria', e.empresa, new Date(creado + 49 * 3_600_000));
-  await correrTarea('diaria', e.empresa, new Date(creado + 73 * 3_600_000));
+  await correrTarea('diaria', e.empresa, [
+    new Date(creado + 49 * 3_600_000),
+    new Date(creado + 73 * 3_600_000),
+  ]);
 });
 
 Cuando(exacto('Pasan 7 días sin respuesta'), async ({ mundo }) => {
@@ -879,7 +886,11 @@ const corridaDel = (dia: number) => new Date(Date.now() + dia * 86_400_000);
 
 Cuando(exacto('Corre el job de las 02:00 durante 6 días y luego un séptimo'), async ({ mundo }) => {
   const e = leer(mundo, 'e');
-  for (let d = 1; d <= 6; d += 1) await correrTarea('diaria', e.empresa, corridaDel(d));
+  await correrTarea(
+    'diaria',
+    e.empresa,
+    [1, 2, 3, 4, 5, 6].map((d) => corridaDel(d)),
+  );
   const seis = await bd().selloCumplimiento.findFirstOrThrow({ where: { empresa_id: e.empresa } });
   mundo.selloSextoDia = { estado: seis.estado, dias: seis.dias_bajo_umbral };
   await correrTarea('diaria', e.empresa, corridaDel(7));
