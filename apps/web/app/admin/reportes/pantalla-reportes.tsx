@@ -26,22 +26,25 @@ import {
   obtenerReporte,
   porcentaje,
   type Programado,
+  rutaImprimible,
   type ReporteAvance,
 } from './api';
 import estilos from './reportes.module.css';
-
-/** Vista imprimible del reporte (P-101, #199): «⬇ PDF» la abre en Reportes y en el Tablero. */
-export const RUTA_IMPRIMIBLE = '/admin/reportes/avance/imprimir';
 
 /**
  * Portal de administración › Reportes (HU-A10, #74; prototipo «Tableros y reportes de avance»).
  * El admin de empresa ve, exporta y programa; el supervisor ve su sede y la vista imprimible, sin
  * Excel ni programación (RN-REP-01, P-99 #197, P-101 #199).
  */
-export function PantallaReportes() {
+export function PantallaReportes({
+  empresaId = null,
+}: {
+  /** Empresa que abre la consola de clientes (HU-S01, P-99 #197); null en el portal admin. */
+  empresaId?: string | null;
+} = {}) {
   return (
-    <PortalConSesion portal="admin" titulo="Reportes">
-      {(perfil) => <ContenidoReportes perfil={perfil} />}
+    <PortalConSesion portal={empresaId === null ? 'admin' : 'consola'} titulo="Reportes">
+      {(perfil) => <ContenidoReportes perfil={perfil} empresaId={empresaId} />}
     </PortalConSesion>
   );
 }
@@ -51,7 +54,7 @@ interface EstadoExportacion {
   error: string | null;
 }
 
-function ContenidoReportes({ perfil }: { perfil: Perfil }) {
+function ContenidoReportes({ perfil, empresaId }: { perfil: Perfil; empresaId: string | null }) {
   const puedeExportar = perfil.permisos.includes('reporte.exportar');
   const puedeProgramar = perfil.permisos.includes('reporte.programar');
   const [reporte, setReporte] = useState<ReporteAvance | null>(null);
@@ -64,18 +67,18 @@ function ContenidoReportes({ perfil }: { perfil: Perfil }) {
   const cargarProgramados = useCallback(async () => {
     if (!puedeProgramar) return;
     try {
-      setProgramados((await listarProgramados(null)).datos);
+      setProgramados((await listarProgramados(empresaId)).datos);
     } catch (e) {
       setError(e instanceof ErrorApi ? e.message : 'No pudimos cargar los envíos automáticos.');
     }
-  }, [puedeProgramar]);
+  }, [puedeProgramar, empresaId]);
 
   useEffect(() => {
     const montado = { valor: true };
     void (async () => {
       void cargarProgramados();
       try {
-        const datos = await obtenerReporte(null);
+        const datos = await obtenerReporte(empresaId);
         if (montado.valor) setReporte(datos);
       } catch (e) {
         if (montado.valor) {
@@ -86,12 +89,12 @@ function ContenidoReportes({ perfil }: { perfil: Perfil }) {
     return () => {
       montado.valor = false;
     };
-  }, [cargarProgramados]);
+  }, [cargarProgramados, empresaId]);
 
   async function pedirExcel() {
     setExportacion({ exportacion: null, error: null });
     try {
-      let actual = await exportarReporte('excel', null);
+      let actual = await exportarReporte('excel', empresaId);
       setExportacion({ exportacion: actual, error: null });
       for (
         let i = 0;
@@ -155,7 +158,7 @@ function ContenidoReportes({ perfil }: { perfil: Perfil }) {
               <span aria-hidden="true">⬇ </span>Excel
             </Boton>
           ) : null}
-          <Link className={estilos.botonPdf} href={RUTA_IMPRIMIBLE}>
+          <Link className={estilos.botonPdf} href={rutaImprimible(empresaId)}>
             <span aria-hidden="true">⬇ </span>PDF
           </Link>
         </div>
@@ -198,6 +201,7 @@ function ContenidoReportes({ perfil }: { perfil: Perfil }) {
 
       {puedeProgramar ? (
         <DialogoProgramar
+          empresaId={empresaId}
           abierto={dialogoAbierto}
           onCerrar={() => {
             setDialogoAbierto(false);
@@ -255,10 +259,12 @@ function AvisoExportacion({ estado }: { estado: EstadoExportacion | null }) {
 // ── Programar envío (RN-REP-02, P-102 #200) ─────────────────────────────────
 
 function DialogoProgramar({
+  empresaId,
   abierto,
   onCerrar,
   onGuardado,
 }: {
+  empresaId: string | null;
   abierto: boolean;
   onCerrar: () => void;
   onGuardado: () => void;
@@ -297,6 +303,7 @@ function DialogoProgramar({
           .split(/[\s,;]+/)
           .map((d) => d.trim())
           .filter((d) => d !== ''),
+        ...(empresaId === null ? {} : { empresa_id: empresaId }),
       });
       onGuardado();
     } catch (err) {

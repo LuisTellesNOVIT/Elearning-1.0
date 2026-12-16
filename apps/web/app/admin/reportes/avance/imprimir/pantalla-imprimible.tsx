@@ -22,7 +22,7 @@ import estilos from './imprimible.module.css';
  * menor cumplimiento, la nota de la Ley 29783 y «Plataforma operada por NOVIT Learning». El mismo
  * diseño que el PDF que genera el servidor (POST /reportes/avance/pdf).
  */
-export function PantallaImprimible() {
+export function PantallaImprimible({ empresaId = null }: { empresaId?: string | null } = {}) {
   const router = useRouter();
   const [reporte, setReporte] = useState<ReporteAvance | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -35,7 +35,7 @@ export function PantallaImprimible() {
         return;
       }
       try {
-        const r = await obtenerReporte(null);
+        const r = await obtenerReporte(empresaId);
         if (montado.valor) setReporte(r);
       } catch (e) {
         if (!montado.valor) return;
@@ -46,12 +46,20 @@ export function PantallaImprimible() {
     return () => {
       montado.valor = false;
     };
-  }, [router]);
+  }, [router, empresaId]);
 
   return (
     <main id="contenido" className={estilos.pagina}>
       <div className={estilos.barra}>
-        <Link href="/admin/reportes">← Volver a Reportes</Link>
+        <Link
+          href={
+            empresaId === null
+              ? '/admin/reportes'
+              : `/consola/clientes/${encodeURIComponent(empresaId)}/reportes`
+          }
+        >
+          ← Volver a Reportes
+        </Link>
         <Boton
           disabled={reporte === null}
           onClick={() => {

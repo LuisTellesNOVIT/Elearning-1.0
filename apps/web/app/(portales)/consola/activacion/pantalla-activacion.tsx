@@ -58,11 +58,18 @@ function filtroInicial(): Filtro {
   return estado === 'sin_arranque' || estado === 'con_sello' ? estado : 'todas';
 }
 
+/** Empresa que abre el detalle de la consola de clientes (?empresa_id=, HU-S01 #90, P-99 #197). */
+function empresaInicial(): string | null {
+  if (typeof window === 'undefined') return null;
+  return new URLSearchParams(window.location.search).get('empresa_id');
+}
+
 function ContenidoActivacion() {
   const [datos, setDatos] = useState<ActivacionAseguradora | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<Aviso | null>(null);
   const [filtro, setFiltro] = useState<Filtro>(filtroInicial);
+  const [empresa, setEmpresa] = useState<string | null>(empresaInicial);
 
   const cargar = useCallback(async () => {
     try {
@@ -125,7 +132,19 @@ function ContenidoActivacion() {
         recargar={cargar}
       />
       <TablaEmpresas
-        empresas={datos.empresas}
+        empresas={
+          empresa === null ? datos.empresas : datos.empresas.filter((e) => e.empresa_id === empresa)
+        }
+        verTodas={
+          empresa === null
+            ? null
+            : () => {
+                setEmpresa(null);
+                const url = new URL(window.location.href);
+                url.searchParams.delete('empresa_id');
+                window.history.replaceState(null, '', url);
+              }
+        }
         filtro={filtro}
         elegirFiltro={elegirFiltro}
         consolidado={consolidado}
@@ -429,12 +448,15 @@ function FormularioDescarte({
 
 function TablaEmpresas({
   empresas,
+  verTodas,
   filtro,
   elegirFiltro,
   consolidado,
   avisar,
 }: {
   empresas: EmpresaActivacion[];
+  /** Vuelve a todas las empresas cuando la tabla llegó filtrada por `empresa_id`. */
+  verTodas: (() => void) | null;
   filtro: Filtro;
   elegirFiltro: (f: Filtro) => void;
   consolidado: boolean;
@@ -459,13 +481,20 @@ function TablaEmpresas({
               {f.etiqueta}
             </button>
           ))}
+          {verTodas !== null ? (
+            <button type="button" className={estilos.filtro} onClick={verTodas}>
+              Ver todas las empresas
+            </button>
+          ) : null}
         </div>
       </div>
       {visibles.length === 0 ? (
         <p className={estilos.vacio}>
-          {filtro === 'todas'
-            ? 'Aún no hay empresas con póliza vigente.'
-            : `No hay empresas «${filtro === 'sin_arranque' ? 'Sin arranque' : 'Con sello'}».`}
+          {verTodas !== null
+            ? 'Esta empresa no tiene póliza vigente.'
+            : filtro === 'todas'
+              ? 'Aún no hay empresas con póliza vigente.'
+              : `No hay empresas «${filtro === 'sin_arranque' ? 'Sin arranque' : 'Con sello'}».`}
         </p>
       ) : (
         <table className={estilos.empresas}>

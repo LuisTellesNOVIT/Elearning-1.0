@@ -13,6 +13,7 @@ import {
   type SedeTablero,
   type Tablero,
 } from './api';
+import { rutaImprimible } from '../../../admin/reportes/api';
 import estilos from './tablero.module.css';
 
 /**
@@ -21,15 +22,20 @@ import estilos from './tablero.module.css';
  * críticos. El admin de empresa ve su empresa y el supervisor su sede (RN-SEG-08). «⬇ PDF» abre la
  * vista imprimible del reporte de avance (HU-A10 #74, P-101 #199, CP-REP-07).
  */
-export function PantallaTablero() {
+export function PantallaTablero({
+  empresaId = null,
+}: {
+  /** Empresa que abre la consola de clientes (HU-S01, P-99 #197); null en el portal admin. */
+  empresaId?: string | null;
+} = {}) {
   return (
-    <PortalConSesion portal="admin" titulo="Tablero de control">
-      {() => <ContenidoTablero />}
+    <PortalConSesion portal={empresaId === null ? 'admin' : 'consola'} titulo="Tablero de control">
+      {() => <ContenidoTablero empresaId={empresaId} />}
     </PortalConSesion>
   );
 }
 
-function ContenidoTablero() {
+function ContenidoTablero({ empresaId }: { empresaId: string | null }) {
   const [tablero, setTablero] = useState<Tablero | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -37,7 +43,7 @@ function ContenidoTablero() {
     const montado = { valor: true };
     void (async () => {
       try {
-        const datos = await obtenerTablero();
+        const datos = await obtenerTablero(empresaId);
         if (montado.valor) setTablero(datos);
       } catch (e) {
         if (montado.valor) {
@@ -48,7 +54,7 @@ function ContenidoTablero() {
     return () => {
       montado.valor = false;
     };
-  }, []);
+  }, [empresaId]);
 
   if (error !== null) return <Alerta tono="error">{error}</Alerta>;
   if (tablero === null) {
@@ -58,7 +64,7 @@ function ContenidoTablero() {
       </p>
     );
   }
-  return <Indicadores tablero={tablero} />;
+  return <Indicadores tablero={tablero} empresaId={empresaId} />;
 }
 
 function alcanceTexto(t: Tablero): string {
@@ -70,7 +76,7 @@ function alcanceTexto(t: Tablero): string {
   return empresa;
 }
 
-function Indicadores({ tablero: t }: { tablero: Tablero }) {
+function Indicadores({ tablero: t, empresaId }: { tablero: Tablero; empresaId: string | null }) {
   const sinAsignados = t.cumplimiento.asignados === 0;
   return (
     <div className={estilos.pantalla}>
@@ -79,7 +85,7 @@ function Indicadores({ tablero: t }: { tablero: Tablero }) {
           Visión centralizada del avance de capacitación de <strong>{alcanceTexto(t)}</strong>, con
           indicadores al {fechaCorta(t.fecha_corte)}.
         </p>
-        <Link className={estilos.botonPdf} href="/admin/reportes/avance/imprimir">
+        <Link className={estilos.botonPdf} href={rutaImprimible(empresaId)}>
           <span aria-hidden="true">⬇ </span>PDF
         </Link>
       </div>
