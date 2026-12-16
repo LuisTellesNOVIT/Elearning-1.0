@@ -160,8 +160,7 @@ export const ENUMS_PROPUESTOS_PENDIENTES: Readonly<Record<string, readonly strin
 
 /** Roles de la matriz de permisos (05, sección 4) que llegan con una migración posterior. */
 export const PERMISOS_PENDIENTES_DE_MIGRACION: Readonly<Record<string, readonly string[]>> = {
-  // Decisión #113: el trabajador moderador revisa los reportes de las comunidades que modera.
-  'comunidad.moderar': ['trabajador'],
+  // Ninguno: el trabajador moderador (decisión #113) llegó con HU-T09 (#87).
 };
 
 /**

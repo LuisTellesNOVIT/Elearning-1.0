@@ -174,18 +174,23 @@ describe('Carga de la semilla de la etapa 4 en PostgreSQL (#262)', { timeout: 60
 
           // Una pregunta resuelta con su mejor respuesta y 3 ocultas con 3 reportes cada una.
           const resuelta = await tx.publicacion.findFirstOrThrow({
-            where: { resuelta: true },
+            where: { resuelta: true, comunidad: { empresa_id: empresa.id } },
             include: { mejor_respuesta: true },
           });
           expect(resuelta.mejor_respuesta?.publicacion_id).toBe(resuelta.id);
           const ocultas = await tx.publicacion.findMany({
-            where: { estado: 'oculta' },
+            // Solo las de la empresa de la semilla: otras pruebas comparten la base (HU-T09 #87).
+            where: { estado: 'oculta', comunidad: { empresa_id: empresa.id } },
             select: { _count: { select: { reportes: true } } },
           });
           expect(ocultas.map((o) => o._count.reportes)).toEqual([3, 3, 3]);
 
           // RN-LOG-07 y RN-COM-10: puntos de lecciones y cursos y un ranking con 10 personas.
-          const porMotivo = await tx.registroPuntos.groupBy({ by: ['motivo'], _count: true });
+          const porMotivo = await tx.registroPuntos.groupBy({
+            by: ['motivo'],
+            where: { usuario: { empresa_id: empresa.id } },
+            _count: true,
+          });
           expect(porMotivo.map((m) => m.motivo).sort()).toEqual([
             'comunidad',
             'curso_aprobado',

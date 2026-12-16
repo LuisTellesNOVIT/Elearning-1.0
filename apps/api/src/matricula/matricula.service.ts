@@ -32,6 +32,7 @@ import {
   type FilaMatricula,
   resumenMatricula,
 } from './presentacion.js';
+import { MembresiaComunidades } from '../comunidades/membresia.service.js';
 
 /** RN-EVA-04: nota mínima por defecto si un curso propio aún no tiene evaluación. */
 const NOTA_MINIMA_POR_DEFECTO = 14;
@@ -97,6 +98,8 @@ export class MatriculaService {
     private readonly bd: BaseDatos,
     // HU-A08 (#81): matricula_creada con 0 días sale al crear la matrícula (P-112 #211).
     private readonly automatizaciones: EventosAutomatizacion,
+    // RN-COM-09 (HU-T09 #87): la matrícula mueve la membresía de las comunidades de curso.
+    private readonly membresia: MembresiaComunidades,
   ) {}
 
   /**
@@ -313,6 +316,9 @@ export class MatriculaService {
         return { creadas: creadas.length, matriculas: creadas, omitidas };
       });
       await this.automatizaciones.matriculasCreadas(resultado.matriculas.map((m) => m.id));
+      // RN-COM-09 (HU-T09 #87, CP-COM-10): la matrícula lo suma a la comunidad del curso.
+      const primera = resultado.matriculas[0];
+      if (primera !== undefined) await this.membresia.trasCambioDeUsuario(primera.usuario_id);
       return resultado;
     } catch (error) {
       if (esViolacionUnica(error)) throw conflicto(MENSAJES_MATRICULA_EMPRESA.yaMatriculado);
@@ -432,6 +438,7 @@ export class MatriculaService {
         return r;
       });
       await this.automatizaciones.matriculasCreadas([creada.id]);
+      await this.membresia.trasCambioDeUsuario(alcance.usuario_id);
       return creada;
     } catch (error) {
       // RN-PRO-01: dos inscripciones a la vez; el índice único parcial rechaza la segunda.

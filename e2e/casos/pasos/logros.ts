@@ -1,8 +1,7 @@
 /**
- * Casos de logros.feature (HU-T10 #88): CP-LOG-01, 02, 04, 05, 06, 07 y 08 (RN-LOG-01 a RN-LOG-08,
- * P-133 #254, P-159 #323). CP-LOG-03 (tope diario de comunidad) queda pendiente hasta que HU-T09
- * (#87) construya las publicaciones y los comentarios; su regla la prueban las integraciones de
- * T-33 (logros-comunidades.integracion.test.ts).
+ * Casos de logros.feature (HU-T10 #88): CP-LOG-01 a CP-LOG-08 (RN-LOG-01 a RN-LOG-08, P-133 #254,
+ * P-159 #323). CP-LOG-03 (tope diario de comunidad) usa las publicaciones y los comentarios de
+ * HU-T09 (#87).
  *
  * Los jobs se corren a mano con `tarea-logros`, con el momento en hora de Lima y limitados a la
  * empresa del escenario (datos-logros.ts).
@@ -237,6 +236,138 @@ Entonces(exacto('Recibe en la campana el aviso de su nuevo nivel'), async ({ mun
 Entonces(exacto('Al revocar el certificado conserva sus puntos'), async ({ mundo }) => {
   const r = await logrosPorApi(exigir(escenario(mundo).norma, 'Norma'));
   expect(r.cuerpo.puntos).toBe(1350);
+});
+
+// ── CP-LOG-03 · Tope diario de puntos de comunidad (HU-T09 #87) ───────────────
+//
+// Los aportes van por la API de Comunidades. «A las 00:05 del día siguiente» se logra moviendo
+// 24 horas atrás los puntos de Juan en la base: el tope cuenta por día de Lima (RN-LOG-03) y así
+// no depende de la hora en que corre la prueba ni del día UTC (#329, #338).
+
+interface AportesLog03 {
+  comunidad: string;
+  pregunta: string;
+  ajenas: string[];
+  encuesta: string;
+  dia?: number;
+}
+
+const aportes = (mundo: Mundo): AportesLog03 => {
+  const a = mundo.aportes as AportesLog03 | undefined;
+  if (a === undefined) throw new Error('CP-LOG-03 no preparó su comunidad.');
+  return a;
+};
+
+const comoJuan = async (e: EscenarioLogros, metodo: 'POST', ruta: string, cuerpo?: unknown) => {
+  const r = await api(metodo, ruta, { token: await tokenDe(exigir(e.juan, 'Juan')), cuerpo });
+  expect(r.estado, JSON.stringify(r.cuerpo)).toBe(201);
+  return r.cuerpo;
+};
+
+Dado(exacto('Juan sin puntos de comunidad hoy'), async ({ mundo }) => {
+  const andina = await crearAndina();
+  const juan = await trabajadorDe(andina.empresa, 'Juan', 'Pérez');
+  const norma = await trabajadorDe(andina.empresa, 'Norma', 'Quispe');
+  const token = await tokenDe(andina.maria);
+  const c = await api('POST', '/comunidades', {
+    token,
+    cuerpo: { nombre: 'Planta Lima', tipo: 'tema', abierta: true },
+  });
+  expect(c.estado, JSON.stringify(c.cuerpo)).toBe(201);
+  const comunidad = String(c.cuerpo.id);
+  const deNorma = async (cuerpo: Record<string, unknown>) => {
+    const r = await api('POST', `/comunidades/${comunidad}/publicaciones`, {
+      token: await tokenDe(norma),
+      cuerpo,
+    });
+    expect(r.estado, JSON.stringify(r.cuerpo)).toBe(201);
+    return String(r.cuerpo.id);
+  };
+  const ajenas = [
+    await deNorma({ tipo: 'practica', texto: 'Orden y limpieza en el taller.' }),
+    await deNorma({ tipo: 'practica', texto: 'Señalización del área de carga.' }),
+    await deNorma({ tipo: 'pregunta', texto: '¿Quién revisa los extintores?' }),
+  ];
+  const encuesta = await deNorma({
+    tipo: 'encuesta',
+    texto: '¿Qué EPP te incomoda más?',
+    opciones: ['Casco', 'Lentes'],
+  });
+  expect(await puntosDe(juan)).toBe(0);
+  mundo.logros = { andina, juan, norma } satisfies EscenarioLogros;
+  mundo.aportes = { comunidad, pregunta: '', ajenas, encuesta } satisfies AportesLog03;
+});
+
+Cuando(
+  exacto('Publica 2 preguntas y escribe 4 comentarios antes de las 23:59 de Lima'),
+  async ({ mundo }) => {
+    const e = escenario(mundo);
+    const a = aportes(mundo);
+    const ruta = `/comunidades/${a.comunidad}/publicaciones`;
+    const p1 = await comoJuan(e, 'POST', ruta, {
+      tipo: 'pregunta',
+      texto: '¿Arnés o línea de vida?',
+    });
+    await comoJuan(e, 'POST', ruta, { tipo: 'pregunta', texto: '¿Dónde pido guantes?' });
+    a.pregunta = String(p1.id);
+    for (const texto of ['Gracias.', 'Lo reviso.', 'Buen dato.', 'Confirmado.']) {
+      await comoJuan(e, 'POST', `/publicaciones/${a.ajenas[0] ?? ''}/comentarios`, { texto });
+    }
+  },
+);
+
+Cuando(exacto('Reacciona «útil» a 3 publicaciones y vota en una encuesta'), async ({ mundo }) => {
+  const e = escenario(mundo);
+  const a = aportes(mundo);
+  for (const p of a.ajenas) await comoJuan(e, 'POST', `/publicaciones/${p}/reaccion`);
+  await comoJuan(e, 'POST', `/publicaciones/${a.encuesta}/voto`, { opcion: 1 });
+  a.dia = await puntosDe(exigir(e.juan, 'Juan'));
+});
+
+Cuando(exacto('Escribe un comentario a las 00:05 del día siguiente'), async ({ mundo }) => {
+  const e = escenario(mundo);
+  const a = aportes(mundo);
+  // Los aportes de ayer: sus puntos quedan 24 horas antes, en el día anterior de Lima.
+  await bd().$executeRaw`
+    UPDATE registro_puntos SET creado_en = creado_en - interval '24 hours'
+    WHERE usuario_id = ${exigir(e.juan, 'Juan')}::uuid`;
+  await comoJuan(e, 'POST', `/publicaciones/${a.pregunta}/comentarios`, {
+    texto: 'Ya lo resolví.',
+  });
+});
+
+Entonces(exacto('Recibe 75 puntos ese día, por los primeros 5 aportes'), async ({ mundo }) => {
+  const e = escenario(mundo);
+  expect(aportes(mundo).dia).toBe(75);
+  const filas = await bd().registroPuntos.findMany({
+    where: { usuario_id: exigir(e.juan, 'Juan') },
+    orderBy: { creado_en: 'asc' },
+  });
+  expect(filas.slice(0, 5).map((f) => [f.motivo, f.puntos])).toEqual(
+    Array.from({ length: 5 }, () => ['comunidad', 15]),
+  );
+});
+
+Entonces(exacto('Las reacciones y el voto no suman'), async ({ mundo }) => {
+  const e = escenario(mundo);
+  const a = aportes(mundo);
+  const refs = await bd().registroPuntos.findMany({
+    where: { usuario_id: exigir(e.juan, 'Juan') },
+    select: { referencia_id: true },
+  });
+  for (const p of [...a.ajenas, a.encuesta]) {
+    expect(refs.map((r) => r.referencia_id)).not.toContain(p);
+  }
+});
+
+Entonces(exacto('El comentario del día siguiente suma 15'), async ({ mundo }) => {
+  const e = escenario(mundo);
+  expect(await puntosDe(exigir(e.juan, 'Juan'))).toBe(90);
+  const ultimo = await bd().registroPuntos.findFirstOrThrow({
+    where: { usuario_id: exigir(e.juan, 'Juan') },
+    orderBy: { creado_en: 'desc' },
+  });
+  expect(ultimo).toMatchObject({ motivo: 'comunidad', puntos: 15 });
 });
 
 // ── CP-LOG-04 · Racha semanal ─────────────────────────────────────────────────

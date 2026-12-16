@@ -610,7 +610,7 @@ Entonces(
   },
 );
 
-Entonces(exacto('El supervisor recibe 403 SIN_PERMISO'), ({ mundo }) => {
+Entonces(exacto('El supervisor recibe 403 SIN_PERMISO'), { tags: '@CP-NOT-14' }, ({ mundo }) => {
   const r = mundo.respuestaSupervisor as Respuesta;
   expect(r.estado).toBe(403);
   expect((r.cuerpo.error as { codigo: string }).codigo).toBe('SIN_PERMISO');

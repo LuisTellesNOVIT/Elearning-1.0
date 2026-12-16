@@ -67,6 +67,7 @@ import type {
   ReenviarInvitacionDto,
   UsuarioRespuesta,
 } from './usuarios.dto.js';
+import { MembresiaComunidades } from '../comunidades/membresia.service.js';
 
 const INCLUIR = {
   sede: { select: { id: true, nombre: true } },
@@ -139,6 +140,7 @@ export class UsuariosService {
     private readonly bd: BaseDatos,
     private readonly invitaciones: Invitaciones,
     private readonly rutas: MatriculaRutasService,
+    private readonly membresia: MembresiaComunidades,
   ) {}
 
   // ── Lectura ───────────────────────────────────────────────────────────────
@@ -487,6 +489,8 @@ export class UsuariosService {
     }
     // Evento usuario.puesto_cambiado (RN-RUT-02), después de confirmar el cambio.
     if (cambio.evento !== null) await this.rutas.alCambiarUsuario(id, cambio.evento);
+    // RN-COM-09 (HU-T09 #87, CP-COM-10): la sede o el estado mueven sus comunidades.
+    await this.membresia.trasCambioDeUsuario(id);
     return this.obtener(alcance, id);
   }
 
@@ -675,6 +679,8 @@ export class UsuariosService {
         ip,
       });
     });
+    // RN-COM-09 (HU-T09 #87): inactivo, deja de ser miembro.
+    await this.membresia.trasCambioDeUsuario(id);
     return this.obtener(alcance, id);
   }
 

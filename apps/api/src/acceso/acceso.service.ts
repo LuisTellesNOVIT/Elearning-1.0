@@ -74,6 +74,7 @@ import {
   verificarTotp,
 } from './criptografia.js';
 import { SECRETOS_ACCESO, type SecretosAcceso } from './secretos.js';
+import { MembresiaComunidades } from '../comunidades/membresia.service.js';
 
 /** Datos de la solicitud que el servicio necesita (IP, navegador y cookies). */
 export interface ContextoSolicitud {
@@ -202,6 +203,7 @@ export class AccesoService {
     @Inject(SECRETOS_ACCESO) private readonly secretos: SecretosAcceso,
     private readonly notificaciones: Notificaciones,
     @Inject(ALMACEN_ARCHIVOS) private readonly almacen: AlmacenArchivos,
+    private readonly membresia: MembresiaComunidades,
   ) {}
 
   // ── Sesión del token de acceso ─────────────────────────────────────────────
@@ -1196,6 +1198,8 @@ export class AccesoService {
         if (esViolacionUnica(error)) throw conflicto(MENSAJE_CORREO_DUPLICADO);
         throw error;
       });
+    // RN-COM-09 (HU-T09 #87): activo, entra a las comunidades que le tocan.
+    await this.membresia.trasCambio(cuenta.empresa_id);
     await this.kitAlAceptarInvitacion(cuenta.id);
     return this.ingresarTrasActivacion(cuenta.id, contexto);
   }

@@ -54,7 +54,11 @@ export const MATRIZ_PERMISOS = {
     admin_aseguradora: 'aseguradora',
     superadmin: 'todo',
   },
-  'comunidad.moderar': { supervisor: 'sede', admin_empresa: 'empresa' },
+  /**
+   * Decisión #113 (HU-T09 #87): el trabajador modera con alcance «comunidades que modera»; en el
+   * código es «propio» y la API lo limita a las comunidades donde miembro_comunidad.rol = moderador.
+   */
+  'comunidad.moderar': { trabajador: 'propio', supervisor: 'sede', admin_empresa: 'empresa' },
   'comunidad.gestionar': { admin_empresa: 'empresa' },
   'reporte.ver': {
     supervisor: 'sede',

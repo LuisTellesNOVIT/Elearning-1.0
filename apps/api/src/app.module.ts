@@ -24,6 +24,7 @@ import { ResenasModule } from './resenas/resenas.module.js';
 import { RutasModule } from './rutas/rutas.module.js';
 import { SaludController } from './salud/salud.controller.js';
 import { ComunidadesModule } from './comunidades/comunidades.module.js';
+import { ComunidadesPortalModule } from './comunidades/comunidades-portal.module.js';
 import { CifradoModule } from './seguridad/cifrado.module.js';
 import { GuardAlcance } from './seguridad/guard-alcance.js';
 import { SsoModule } from './sso/sso.module.js';
@@ -72,6 +73,7 @@ export class AppModule {
         // La consola de clientes (HU-S01) va en organizacion, con alta-empresa.ts.
         ComunidadesModule,
         LogrosModule,
+        ComunidadesPortalModule,
         LeadsModule,
       ],
       controllers: [SaludController],
