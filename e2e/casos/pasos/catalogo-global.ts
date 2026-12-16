@@ -152,7 +152,7 @@ async function abrirCatalogoGlobal(page: Page): Promise<void> {
 
 // ── CP-CUR-15 · Un curso del catálogo global llega a todas las empresas ──────────
 
-Dado('Empresa Andina y otra empresa de FeSeguros', async ({ mundo }) => {
+Dado('Empresa Andina y otra empresa de FeSeguros', { tags: '@CP-CUR-15' }, async ({ mundo }) => {
   const e = estado(mundo);
   const andina = await crearAndina();
   const { aseguradora_id } = await bd().empresa.findUniqueOrThrow({
