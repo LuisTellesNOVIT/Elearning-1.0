@@ -4,6 +4,10 @@
  * primera vez (sí se retrocede) y las velocidades van de 0.75× a 2×. RN-PRO-02: se completa al 90 %.
  * RN-PRO-06: el avance se guarda cada 10 segundos, al pausar y al salir. Subtítulos en español y
  * quechua (decisión #47) y transcripción. La lista HLS de RN-CUR-07 espera a #161: usa el MP4.
+ *
+ * Sin señal, el navegador sigue con lo que ya descargó, pero tras unos 30 s de reintentos deja el
+ * video con error de red y no vuelve a pedirlo. Al volver la conexión se carga de nuevo en el mismo
+ * segundo, para que se pueda seguir viendo o retroceder (CP-PRO-18, T-68 #402).
  */
 import {
   INTERVALO_GUARDADO_MS,
@@ -26,6 +30,9 @@ export interface ControlVideo {
 }
 
 const etiquetaVelocidad = (v: number) => `${String(v)}×`;
+
+/** MediaError.MEDIA_ERR_NETWORK: el navegador dejó de poder descargar el video. */
+export const ERROR_RED_VIDEO = 2;
 
 export function ReproductorVideo({
   video,
@@ -120,11 +127,29 @@ export function ReproductorVideo({
       avanceRef.current({ posicion_seg: posicion, pct_visto: visto }, alSalir);
     };
 
+    /** Segundo donde retomar al recargar el video tras perder la conexión (CP-PRO-18). */
+    let reanudarEn: number | null = null;
+    /** Hubo un corte de red desde la última recarga: solo entonces se recarga (sin bucles). */
+    let huboCorte = !navigator.onLine;
+
     const alCargar = () => {
-      // Retoma donde quedó (RN-PRO-06).
-      if (posicionInicial > 0 && Number.isFinite(v.duration)) {
-        v.currentTime = Math.min(posicionInicial, v.duration);
+      // Retoma donde quedó (RN-PRO-06) o, tras un corte, donde estaba.
+      const desde = reanudarEn ?? posicionInicial;
+      reanudarEn = null;
+      if (desde > 0 && Number.isFinite(v.duration)) {
+        v.currentTime = Math.min(desde, v.duration);
       }
+    };
+    const alCortarse = () => {
+      huboCorte = true;
+    };
+    /** Tras un corte, el error de red del navegador no se arregla solo: se vuelve a cargar. */
+    const recuperar = () => {
+      if (!huboCorte || !navigator.onLine) return;
+      if (v.error?.code !== ERROR_RED_VIDEO) return;
+      huboCorte = false;
+      reanudarEn = v.currentTime;
+      v.load();
     };
     const alAvanzar = () => {
       const t = v.currentTime;
@@ -162,6 +187,9 @@ export function ReproductorVideo({
     };
 
     v.addEventListener('loadedmetadata', alCargar);
+    v.addEventListener('error', recuperar);
+    window.addEventListener('offline', alCortarse);
+    window.addEventListener('online', recuperar);
     v.addEventListener('timeupdate', alAvanzar);
     v.addEventListener('seeking', alBuscar);
     v.addEventListener('ratechange', alCambiarVelocidad);
@@ -177,6 +205,9 @@ export function ReproductorVideo({
     return () => {
       window.clearInterval(intervalo);
       v.removeEventListener('loadedmetadata', alCargar);
+      v.removeEventListener('error', recuperar);
+      window.removeEventListener('offline', alCortarse);
+      window.removeEventListener('online', recuperar);
       v.removeEventListener('timeupdate', alAvanzar);
       v.removeEventListener('seeking', alBuscar);
       v.removeEventListener('ratechange', alCambiarVelocidad);

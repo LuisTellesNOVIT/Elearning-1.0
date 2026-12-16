@@ -206,6 +206,15 @@ Cuando(
 );
 
 Cuando(exacto('Vuelve al segundo 60, reproduce y cierra la lección'), async ({ page, mundo }) => {
+  // Tras un corte de más de ~30 s el navegador deja el video con error de red y el reproductor lo
+  // vuelve a cargar en el mismo segundo al volver la señal (T-68 #402): se retrocede cuando está listo.
+  await expect
+    .poll(() =>
+      video(page).evaluate(
+        (x: HTMLVideoElement) => x.error === null && x.readyState > 0 && x.currentTime >= 419,
+      ),
+    )
+    .toBe(true);
   await video(page).evaluate((x: HTMLVideoElement) => {
     x.currentTime = 60;
     void x.play().catch(() => undefined);
