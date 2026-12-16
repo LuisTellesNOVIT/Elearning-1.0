@@ -328,10 +328,10 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-CUR-18',
   // HU-T10 · Logros y Mi rendimiento (#88; P-159 #323). Pasos en casos/pasos/logros.ts. CP-LOG-08
   // sigue con @propuesto hasta la puerta de la etapa 4 (#97). CP-LOG-03 (tope diario de comunidad)
-  // espera a HU-T09 (#87), que construye las publicaciones y los comentarios; mientras, su regla se
-  // prueba en apps/api/test/logros-comunidades.integracion.test.ts.
+  // usa las publicaciones y los comentarios de HU-T09 (#87).
   'CP-LOG-01',
   'CP-LOG-02',
+  'CP-LOG-03',
   'CP-LOG-04',
   'CP-LOG-05',
   'CP-LOG-06',
@@ -357,4 +357,27 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-ORG-17',
   'CP-ORG-18',
   'CP-ORG-19',
+  // HU-T09 · Comunidades (#87; P-132 #253, P-158 #322). Pasos en casos/pasos/comunidades.ts.
+  // CP-COM-21 sigue con @propuesto hasta que NOVIT lo confirme en la puerta de la etapa 4 (#97).
+  'CP-COM-01',
+  'CP-COM-02',
+  'CP-COM-03',
+  'CP-COM-04',
+  'CP-COM-05',
+  'CP-COM-06',
+  'CP-COM-07',
+  'CP-COM-08',
+  'CP-COM-09',
+  'CP-COM-10',
+  'CP-COM-11',
+  'CP-COM-12',
+  'CP-COM-13',
+  'CP-COM-14',
+  'CP-COM-15',
+  'CP-COM-16',
+  'CP-COM-17',
+  'CP-COM-18',
+  'CP-COM-19',
+  'CP-COM-20',
+  'CP-COM-21',
 ];

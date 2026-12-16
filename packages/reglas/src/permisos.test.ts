@@ -39,21 +39,24 @@ function matrizDelDocumento(): Map<string, (string | null)[]> {
     // «sede, solo si el admin lo habilita» y «aseguradora (solo promedios…)»: vale la primera palabra.
     matriz.set(
       clave.replaceAll('`', ''),
-      alcances.slice(0, 5).map((a) => (a === '—' ? null : (/^[a-z]+/.exec(a)?.[0] ?? a))),
+      alcances
+        .slice(0, 5)
+        .map((a) =>
+          a === '—' ? null : a === ALCANCE_MODERADOR ? 'propio' : (/^[a-z]+/.exec(a)?.[0] ?? a),
+        ),
     );
   }
   return matriz;
 }
 
 /**
- * Alcances del documento que el código aún no implementa. Lista mínima: cualquier otra diferencia
- * hace fallar la prueba.
- * - Decisión #113: el trabajador modera con alcance «comunidades que modera». Ese alcance llega
- *   con las comunidades (HU-T09, #87); la etapa 0 no tiene comunidades.
+ * Decisión #113 (HU-T09 #87): «comunidades que modera» es el alcance «propio» del trabajador; la API
+ * lo limita a las comunidades donde es moderador.
  */
-const PENDIENTES: Record<string, (typeof ROLES)[number][]> = {
-  'comunidad.moderar': ['trabajador'],
-};
+const ALCANCE_MODERADOR = 'comunidades que modera';
+
+/** Alcances del documento que el código aún no implementa. Lista mínima: hoy, ninguno. */
+const PENDIENTES: Record<string, (typeof ROLES)[number][]> = {};
 
 describe('Matriz de permisos por rol (RN-SEG-08, decisión #58)', () => {
   it('RN-SEG-08: la matriz del código es la de «Enums y catálogos», sección 4', () => {

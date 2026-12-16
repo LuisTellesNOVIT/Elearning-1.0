@@ -1,0 +1,270 @@
+/**
+ * Cliente de Comunidades (HU-T09, #87; 07 §11; RN-COM-01 a RN-COM-10). El trabajador ve las
+ * comunidades de su empresa de las que es miembro o que modera; la API aplica la RLS por empresa.
+ */
+import type { MotivoReporte, TipoPublicacion } from '@novit/reglas';
+import { llamarApi, type Respuesta, tokenVigente } from './sesion';
+
+export interface Comunidad {
+  id: string;
+  nombre: string;
+  descripcion: string | null;
+  tipo: 'sede' | 'curso' | 'tema';
+  sede: { id: string; nombre: string } | null;
+  curso: { id: string; titulo: string } | null;
+  abierta: boolean;
+  estado: 'activa' | 'archivada';
+  archivada_en: string | null;
+  miembros: number;
+  sin_responder: number;
+  soy_miembro: boolean;
+  modero: boolean;
+  tipos_permitidos: TipoPublicacion[];
+}
+
+export interface Autor {
+  id: string;
+  nombre: string;
+  iniciales: string;
+  distintivo: 'Admin' | 'Supervisor' | 'Moderador' | null;
+}
+
+export interface Comentario {
+  id: string;
+  padre_id: string | null;
+  autor: Autor;
+  texto: string;
+  estado: 'publicada' | 'oculta';
+  creado_en: string;
+  es_mejor_respuesta: boolean;
+  propio: boolean;
+  puede_eliminar: boolean;
+  puede_reportar: boolean;
+  reportado: boolean;
+  puede_marcar_mejor: boolean;
+  respuestas: Comentario[];
+}
+
+export interface Publicacion {
+  id: string;
+  comunidad_id: string;
+  tipo: TipoPublicacion;
+  autor: Autor;
+  texto: string;
+  estado: 'publicada' | 'oculta';
+  creado_en: string;
+  imagen_url: string | null;
+  curso: { id: string; titulo: string } | null;
+  resuelta: boolean;
+  mejor_respuesta_id: string | null;
+  utiles: number;
+  marque_util: boolean;
+  total_comentarios: number;
+  comentarios: Comentario[];
+  encuesta: {
+    opciones: { texto: string; votos: number; porcentaje: number }[];
+    total_votos: number;
+    mi_voto: number | null;
+    cierra_en: string;
+    cerrada: boolean;
+  } | null;
+  evento: {
+    fecha: string;
+    lugar: string | null;
+    cupos: number | null;
+    inscritos: number;
+    asistire: boolean;
+    pasado: boolean;
+  } | null;
+  anuncio: {
+    requiere_confirmacion: boolean;
+    leido: boolean;
+    lecturas: number;
+    miembros: number;
+    porcentaje_lectura: number | null;
+  } | null;
+  propia: boolean;
+  puede_eliminar: boolean;
+  puede_reportar: boolean;
+  reportada: boolean;
+}
+
+export interface Feed {
+  comunidad: Comunidad;
+  datos: Publicacion[];
+  total: number;
+  page: number;
+  por_pagina: number;
+  conteos: Record<'todo' | TipoPublicacion | 'sin_responder', number>;
+}
+
+export interface PosicionRanking {
+  posicion: number;
+  nombre: string;
+  sede: string | null;
+  puntos: number;
+  soy_yo: boolean;
+}
+
+export interface ContenidoReportado {
+  tipo: 'publicacion' | 'comentario';
+  id: string;
+  publicacion_id: string;
+  comunidad_id: string;
+  comunidad: string;
+  autor: Autor;
+  texto: string;
+  estado: 'publicada' | 'oculta' | 'eliminada';
+  reportes_abiertos: number;
+  motivos: MotivoReporte[];
+  ultimo_reporte_en: string;
+  propio: boolean;
+}
+
+export interface NuevaPublicacion {
+  tipo: TipoPublicacion;
+  texto: string;
+  imagen_key?: string;
+  opciones?: string[];
+  cierre_dias?: number;
+  evento_fecha?: string;
+  evento_lugar?: string;
+  evento_cupos?: number | null;
+}
+
+const SIN_SESION = {
+  ok: false as const,
+  estado: 401,
+  error: { codigo: 'NO_AUTENTICADO', mensaje: 'Debes iniciar sesión.' },
+};
+
+async function pedir<T>(ruta: string, metodo = 'GET', cuerpo?: unknown): Promise<Respuesta<T>> {
+  const sesion = await tokenVigente();
+  if (!sesion) return SIN_SESION;
+  return llamarApi<T>(ruta, { metodo, token: sesion.token, cuerpo });
+}
+
+const id = (valor: string) => encodeURIComponent(valor);
+
+export const misComunidades = () => pedir<{ datos: Comunidad[] }>('/comunidades');
+
+export const ranking = () => pedir<{ datos: PosicionRanking[] }>('/comunidades/ranking');
+
+export function publicaciones(
+  comunidad: string,
+  filtro: { tipo?: TipoPublicacion; sin_responder?: boolean },
+): Promise<Respuesta<Feed>> {
+  const consulta = new URLSearchParams({ por_pagina: '50' });
+  if (filtro.tipo) consulta.set('tipo', filtro.tipo);
+  if (filtro.sin_responder) consulta.set('sin_responder', 'true');
+  return pedir<Feed>(`/comunidades/${id(comunidad)}/publicaciones?${consulta.toString()}`);
+}
+
+export const publicar = (comunidad: string, cuerpo: NuevaPublicacion) =>
+  pedir<Publicacion>(`/comunidades/${id(comunidad)}/publicaciones`, 'POST', cuerpo);
+
+export const comentar = (publicacion: string, texto: string, padre_id?: string) =>
+  pedir<Publicacion>(`/publicaciones/${id(publicacion)}/comentarios`, 'POST', {
+    texto,
+    ...(padre_id ? { padre_id } : {}),
+  });
+
+export const marcarUtil = (publicacion: string, marcar: boolean) =>
+  pedir<{ ok: boolean }>(`/publicaciones/${id(publicacion)}/reaccion`, marcar ? 'POST' : 'DELETE');
+
+export const votar = (publicacion: string, opcion: number) =>
+  pedir<{ ok: boolean }>(`/publicaciones/${id(publicacion)}/voto`, 'POST', { opcion });
+
+export const asistir = (publicacion: string, asistire: boolean) =>
+  pedir<{ ok: boolean }>(
+    `/publicaciones/${id(publicacion)}/asistencia`,
+    asistire ? 'POST' : 'DELETE',
+  );
+
+export const confirmarLectura = (publicacion: string) =>
+  pedir<{ ok: boolean }>(`/publicaciones/${id(publicacion)}/lectura`, 'POST');
+
+export const mejorRespuesta = (publicacion: string, comentario_id: string) =>
+  pedir<Publicacion>(`/publicaciones/${id(publicacion)}/mejor-respuesta`, 'POST', {
+    comentario_id,
+  });
+
+export const eliminarPublicacion = (publicacion: string) =>
+  pedir<null>(`/publicaciones/${id(publicacion)}`, 'DELETE');
+
+export const eliminarComentario = (comentario: string) =>
+  pedir<null>(`/comentarios/${id(comentario)}`, 'DELETE');
+
+export const reportar = (
+  objetivo: { publicacion_id: string } | { comentario_id: string },
+  motivo: MotivoReporte,
+) => pedir<{ id: string }>('/reportes-contenido', 'POST', { ...objetivo, motivo });
+
+export const reportesAbiertos = () => pedir<{ datos: ContenidoReportado[] }>('/reportes-contenido');
+
+export const resolverReportes = (
+  objetivo: { publicacion_id: string } | { comentario_id: string },
+  estado: 'revisado' | 'descartado',
+) =>
+  pedir<{ resueltos: number; estado_contenido: string }>('/reportes-contenido', 'PATCH', {
+    ...objetivo,
+    estado,
+  });
+
+/** POST /comunidades/{id}/imagenes (RN-COM-01): multipart con el campo «archivo». */
+export async function subirImagen(
+  comunidad: string,
+  archivo: File,
+): Promise<Respuesta<{ imagen_key: string; imagen_url: string }>> {
+  const sesion = await tokenVigente();
+  if (!sesion) return SIN_SESION;
+  const datos = new FormData();
+  datos.set('archivo', archivo);
+  try {
+    const r = await fetch(`/v1/comunidades/${id(comunidad)}/imagenes`, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { Authorization: `Bearer ${sesion.token}` },
+      body: datos,
+    });
+    const json = (await r.json().catch(() => null)) as unknown;
+    if (r.ok)
+      return {
+        ok: true,
+        estado: r.status,
+        datos: json as { imagen_key: string; imagen_url: string },
+      };
+    const error = (json as { error?: { codigo: string; mensaje: string } } | null)?.error;
+    return {
+      ok: false,
+      estado: r.status,
+      error: error ?? {
+        codigo: 'ERROR_RED',
+        mensaje: 'No pudimos subir la imagen. Intenta de nuevo.',
+      },
+    };
+  } catch {
+    return {
+      ok: false,
+      estado: 0,
+      error: { codigo: 'ERROR_RED', mensaje: 'No pudimos subir la imagen. Intenta de nuevo.' },
+    };
+  }
+}
+
+/** «12 de diciembre, 09:00», en hora de Lima. */
+export function fechaEvento(fechaHora: string): string {
+  return new Intl.DateTimeFormat('es-PE', {
+    timeZone: 'America/Lima',
+    day: 'numeric',
+    month: 'long',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(new Date(fechaHora));
+}
+
+/** Fecha y hora local del campo datetime-local (hora de Lima, UTC−5) a ISO con zona. */
+export function isoDesdeLima(valor: string): string {
+  return new Date(`${valor}:00-05:00`).toISOString();
+}

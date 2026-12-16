@@ -942,7 +942,7 @@ Cuando(
   },
 );
 
-Entonces(exacto('El trabajador recibe 403'), ({ mundo }) => {
+Entonces(exacto('El trabajador recibe 403'), { tags: '@CP-ENC-13' }, ({ mundo }) => {
   expect(estado(mundo).respuestas?.trabajador?.estado).toBe(403);
 });
 

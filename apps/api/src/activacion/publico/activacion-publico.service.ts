@@ -56,6 +56,7 @@ import type {
 } from './activacion-publico.dto.js';
 import { completarDuracion, LimiteVentana } from './limite-ventana.js';
 import type { SesionActivacion } from './sesion-activacion.js';
+import { MembresiaComunidades } from '../../comunidades/membresia.service.js';
 
 /** RN-ACT-03: la búsqueda responde siempre después de este tiempo, exista o no el documento. */
 export const DURACION_BUSQUEDA_MS = 800;
@@ -204,6 +205,7 @@ export class ActivacionPublicoService {
     @Inject(SECRETOS_ACCESO) private readonly secretos: SecretosAcceso,
     @Inject(CONFIGURACION) private readonly config: Configuracion,
     @Inject(ALMACEN_ARCHIVOS) private readonly archivos: AlmacenArchivos,
+    private readonly membresia: MembresiaComunidades,
   ) {}
 
   /** Secreto de la cookie de la activación (sesion-activacion.ts). */
@@ -945,6 +947,8 @@ export class ActivacionPublicoService {
       });
       return { usuarioId: u.id, primer: await this.primerCurso(tx, u.id, empresaId) };
     });
+    // RN-COM-09 (HU-T09 #87): activo, entra a las comunidades que le tocan.
+    await this.membresia.trasCambio(empresaId);
     const login = await this.acceso.ingresarTrasActivacion(resultado.usuarioId, contexto);
     return { login, primer: resultado.primer };
   }

@@ -1,4 +1,6 @@
-import { rucValido } from '@novit/reglas';
+import { existsSync, readFileSync } from 'node:fs';
+import { basename, resolve } from 'node:path';
+import { rucValido, tipoImagen } from '@novit/reglas';
 import { describe, expect, it } from 'vitest';
 import { CUENTAS, EMPRESA, TRABAJADORES } from './datos-etapa-0.js';
 import { PLANTILLAS } from './datos-etapa-2.js';
@@ -53,6 +55,14 @@ describe('Semilla de la etapa 4 · comunidades (#262)', () => {
       expect(opcion).toBeLessThan(encuesta?.opciones?.length ?? 0);
     expect(PUBLICACIONES.find((p) => p.tipo === 'evento')?.evento_cupos).toBeGreaterThan(0);
     expect(PUBLICACIONES.find((p) => p.tipo === 'practica')?.imagen_key).toBeTruthy();
+    // HU-T09 (#87): la foto de la práctica es un JPG real de packages/db/muestras/ con clave muestra/.
+    for (const p of PUBLICACIONES.filter((x) => x.imagen_key !== undefined)) {
+      const clave = p.imagen_key ?? '';
+      expect(clave.startsWith('muestra/'), clave).toBe(true);
+      const archivo = resolve(import.meta.dirname, '../../muestras', basename(clave));
+      expect(existsSync(archivo), archivo).toBe(true);
+      expect(tipoImagen(readFileSync(archivo))).toBe('image/jpeg');
+    }
     for (const p of PUBLICACIONES) {
       expect(p.texto.length, p.clave).toBeLessThanOrEqual(2000);
       for (const c of p.comentarios ?? []) expect(c.texto.length).toBeLessThanOrEqual(1000);

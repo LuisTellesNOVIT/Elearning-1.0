@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import type { TransaccionPrisma } from '@novit/db';
 import {
   cambiosDeMiembros,
@@ -6,6 +6,7 @@ import {
   miembrosEsperados,
   type PersonaParaMiembros,
 } from '@novit/reglas';
+import { BaseDatos } from '../base-datos/base-datos.js';
 
 export interface ResumenMembresia {
   comunidades: number;
@@ -32,6 +33,38 @@ const sumar = (a: ResumenMembresia, b: ResumenMembresia): ResumenMembresia => ({
  */
 @Injectable()
 export class MembresiaComunidades {
+  private readonly logger = new Logger('MembresiaComunidades');
+
+  constructor(@Optional() private readonly bd?: BaseDatos) {}
+
+  /**
+   * Después de confirmar un cambio que mueve la membresía (alta o edición de un usuario, su
+   * activación, una matrícula; HU-T09 #87, CP-COM-10), pone al día las comunidades de la empresa con
+   * el contexto del sistema. Un fallo se registra sin deshacer lo de quien llamó: el job diario de las
+   * 00:30 lo repara.
+   */
+  async trasCambio(empresaId: string | null | undefined): Promise<void> {
+    if (empresaId == null || this.bd === undefined) return;
+    try {
+      await this.bd.conSistema((tx) => this.sincronizarEmpresa(tx, empresaId));
+    } catch (error) {
+      this.logger.error(
+        `No se pudo sincronizar las comunidades de la empresa ${empresaId}.`,
+        error,
+      );
+    }
+  }
+
+  /** Como `trasCambio`, con la empresa del usuario. */
+  async trasCambioDeUsuario(usuarioId: string): Promise<void> {
+    if (this.bd === undefined) return;
+    try {
+      await this.bd.conSistema((tx) => this.sincronizarUsuario(tx, usuarioId));
+    } catch (error) {
+      this.logger.error(`No se pudo sincronizar las comunidades del usuario ${usuarioId}.`, error);
+    }
+  }
+
   /** Sincroniza una comunidad. */
   async sincronizarComunidad(
     tx: TransaccionPrisma,

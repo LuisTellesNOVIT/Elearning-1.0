@@ -191,7 +191,9 @@ export const PUBLICACIONES: readonly PublicacionSemilla[] = [
     tipo: 'practica',
     texto: 'Así dejamos ordenada la zona de EPP al terminar el turno.',
     dias: 1,
-    imagen_key: 'comunidades/semilla/practica-orden-epp.jpg',
+    // Archivo de packages/db/muestras/; la API lo sube al almacenamiento fuera de producción
+    // la primera vez que lo firma (HU-T09 #87, MuestrasComunidad).
+    imagen_key: 'muestra/practica-orden-epp.jpg',
     reacciones: ['luis', 'pedro', 'gloria', 'rosa', 'norma', 'juan', 'lucia'],
     comentarios: [
       { clave: 'orden-gloria', autor: 'gloria', texto: 'Muy bien, así da gusto empezar.', dias: 1 },
