@@ -426,7 +426,7 @@
        "tipo": "TIMESTAMPTZ",
        "llave": "",
        "nulo": "S",
-       "notas": "Fecha en que validó el código enviado a su correo en la autoactivación (RN-ACT-06). También se marca al confirmar un correo nuevo con POST /me/correo/confirmar, así «Olvidé mi PIN» llega al correo nuevo (RN-ACT-07, P-155 #319)."
+       "notas": "Fecha en que validó el código enviado a su correo en la autoactivación (RN-ACT-06). También se actualiza al confirmar un cambio de correo desde el perfil (cambio_correo), y así «Olvidé mi PIN» llega al correo nuevo (RN-ACT-07, P-155 #319)."
       },
       {
        "campo": "acepta_whatsapp",
@@ -657,7 +657,7 @@
        "tipo": "UUID",
        "llave": "FK",
        "nulo": "S",
-       "notas": "Nulo = toda la empresa (RN-SEG-08). Obligatorio para el rol supervisor (decisión #58)."
+       "notas": "Nulo = toda la empresa (RN-SEG-08). Obligatorio para el rol supervisor (decisión #58). Un supervisor puede tener varias filas de supervisor con sedes distintas: su alcance es la suma de esas sedes (RN-SEG-08, P-154 #316), y para moderar las comunidades de tipo sede cuentan todas (RN-COM-09, P-158 #322)."
       },
       {
        "campo": "aprueba_activacion",
@@ -880,29 +880,29 @@
     },
     {
      "nombre": "cambio_correo",
-     "titulo": "Pedido de cambio de correo",
-     "descripcion": "Pedido de cambio de correo desde el perfil: PATCH /me con email guarda el pedido y envía el código al correo nuevo; POST /me/correo/confirmar lo aplica (P-135 #256, P-142 #271). Un pedido nuevo anula el anterior sin confirmar: solo vale el último. Máximo 3 pedidos por hora por usuario; el cuarto responde 429 LIMITE con Retry-After y no envía nada. RN-USR-03 y RN-ACT-05 se revisan al pedir el código y otra vez al confirmarlo. Se borra a los 7 días, como verificacion_correo. Row Level Security: solo la propia persona y el sistema. Lo crea la migración de la etapa 4 (T-33, #262) (P-155, #319).",
+     "titulo": "Pedido de cambio de correo del perfil",
+     "descripcion": "Pedido de cambio de correo hecho con PATCH /me y confirmado con POST /me/correo/confirmar (P-155, #319). Un pedido nuevo anula el anterior sin confirmar: solo vale la fila más reciente del usuario sin confirmar. Los pedidos de la última hora se cuentan por filas, con el índice (usuario_id, creado_en): máximo 3 por hora por usuario (RN-ACT-06). Row Level Security: solo la propia persona. Se borra a los 7 días, como verificacion_correo. La crea la migración de la etapa 4 (T-33, #262).",
      "columnas": [
       {
        "campo": "usuario_id",
        "tipo": "UUID",
        "llave": "FK",
        "nulo": "N",
-       "notas": "→ usuario que pide el cambio. Índice (usuario_id, creado_en) para contar los pedidos de la última hora."
+       "notas": "→ usuario que pide el cambio."
       },
       {
        "campo": "correo_nuevo",
        "tipo": "VARCHAR(120)",
        "llave": "",
        "nulo": "N",
-       "notas": "Minúsculas."
+       "notas": "Minúsculas. RN-USR-03 y RN-ACT-05 se revisan al pedir el código y otra vez al confirmarlo (P-155, #319)."
       },
       {
        "campo": "otp_hash",
        "tipo": "TEXT",
        "llave": "",
        "nulo": "N",
-       "notas": "Código de 6 dígitos, nunca en claro (RN-ACT-06)."
+       "notas": "Código de 6 dígitos enviado al correo nuevo, nunca en claro. Solo vale el último (RN-ACT-06)."
       },
       {
        "campo": "otp_expira_en",
@@ -923,7 +923,14 @@
        "tipo": "TIMESTAMPTZ",
        "llave": "",
        "nulo": "S",
-       "notas": "Al confirmar: se cambia usuario.email, se limpia correo_invalido_en, se marca correo_verificado_en y se avisa al correo anterior (P-135, P-155)."
+       "notas": "Al confirmar: se cambia usuario.email y se guarda usuario.correo_verificado_en (P-155, #319)."
+      },
+      {
+       "campo": "creado_en",
+       "tipo": "TIMESTAMPTZ",
+       "llave": "IX",
+       "nulo": "N",
+       "notas": "Momento del pedido. Índice (usuario_id, creado_en) para contar los pedidos de la última hora (P-155, #319)."
       }
      ]
     }
@@ -2596,7 +2603,7 @@
     {
      "nombre": "comunidad",
      "titulo": "Comunidad",
-     "descripcion": "Grupo temático, por sede o por curso. La crea, edita y archiva el admin_empresa (RN-COM-09, decisión #44), y la puede reactivar (decisión #112).",
+     "descripcion": "Grupo temático, por sede o por curso. La crea, edita y archiva el admin_empresa (RN-COM-09, decisión #44), y la puede reactivar (decisión #112). Lectura del supervisor (P-158, #322): además de las comunidades donde es miembro, lee las de tipo sede de las sedes de sus roles (usuario_rol.sede_id), aunque no sea miembro, y las modera; la política de lectura (RLS) de comunidad y de su contenido lo incluye (T-33, #262). La membresía sigue con usuario.sede_id.",
      "columnas": [
       {
        "campo": "empresa_id",
@@ -2645,7 +2652,7 @@
        "tipo": "BOOLEAN",
        "llave": "",
        "nulo": "N",
-       "notas": "true = incluye a todos los usuarios activos de la empresa. Las de tipo sede y curso agregan y quitan solas a sus integrantes; las cerradas de tipo tema tienen miembros asignados por el admin (RN-COM-09, decisión #44). Solo vale para el tipo tema; en sede y curso se ignora. Miembros: solo usuarios activo o bloqueado; en sede, todos los activos con esa sede_id, de cualquier rol; en curso, quienes tienen una matrícula de ese curso que no está cerrado. El admin_empresa no es miembro, pero administra y publica en todas las de su empresa (RN-COM-09, P-132, #253). El supervisor ve y modera las comunidades de tipo sede de las sedes de sus roles (usuario_rol.sede_id) aunque no sea miembro; la membresía sigue con usuario.sede_id (P-158, #322)."
+       "notas": "true = incluye a todos los usuarios activos de la empresa. Las de tipo sede y curso agregan y quitan solas a sus integrantes; las cerradas de tipo tema tienen miembros asignados por el admin (RN-COM-09, decisión #44). Solo vale para el tipo tema; en sede y curso se ignora. Miembros: solo usuarios activo o bloqueado; en sede, todos los activos con esa sede_id, de cualquier rol; en curso, quienes tienen una matrícula de ese curso que no está cerrado. El admin_empresa no es miembro, pero administra y publica en todas las de su empresa (RN-COM-09, P-132, #253)."
       },
       {
        "campo": "estado",
@@ -5707,10 +5714,10 @@
     },
     {
      "codigo": "RN-ORG-08",
-     "regla": "El alta manual de una empresa (formulario y POST /empresas) pide los datos de su admin inicial, que queda «invitado» y recibe el enlace de activación por correo (RN-USR-05), igual que en Emifast y en leads (decisión #101). Datos del alta manual (P-136, #257): RUC (RN-ORG-01), razón social, rubro y, para el admin inicial, tipo y número de documento, nombres, apellido paterno, apellido materno opcional, correo y celular opcional. Valida RN-USR-01 a RN-USR-04 y RN-ACT-05 (CORREO_LIMITE). La aseguradora es la del admin_aseguradora; para el superadmin, la única que hay (FeSeguros), sin selector mientras haya una sola. Nace activa, origen = manual, con los parámetros por defecto (nota mínima 14.0, vigencia 12 meses, alerta 30 días). El admin queda invitado (RN-USR-05). Lo usa también «Convertir» de leads (RN-LEA-04, P-137 #258).",
-     "mensaje": "",
+     "regla": "El alta manual de una empresa (formulario y POST /empresas) pide los datos de su admin inicial, que queda «invitado» y recibe el enlace de activación por correo (RN-USR-05), igual que en Emifast y en leads (decisión #101). Datos del alta manual (P-136, #257): RUC (RN-ORG-01), razón social, rubro y, para el admin inicial, tipo y número de documento, nombres, apellido paterno, apellido materno opcional, correo y celular opcional. Valida RN-USR-01 a RN-USR-04 y RN-ACT-05 (CORREO_LIMITE). La aseguradora es la del admin_aseguradora; para el superadmin, la única que hay (FeSeguros), sin selector mientras haya una sola. Nace activa, origen = manual, con los parámetros por defecto (nota mínima 14.0, vigencia 12 meses, alerta 30 días). El admin queda invitado (RN-USR-05). Lo usa también «Convertir» de leads (RN-LEA-04, P-137 #258). Nombrar admin (P-156, #320): en el detalle de la empresa en «Clientes», el botón «Nombrar admin» se ve solo si la empresa no tiene un admin_empresa activo o invitado; lo usan el admin_aseguradora (sus empresas) y el superadmin con POST /empresas/{id}/admin, con los mismos datos del admin inicial del alta manual, y valida RN-USR-01 a RN-USR-05 y RN-ACT-05. Si el documento ya es usuario de la empresa (por ejemplo, un trabajador de la planilla), se le agrega el rol admin_empresa y se le envía la invitación si no tiene contraseña; si no existe, se crea invitado. La invitación sale por correo y, al aceptarla, se envía el Kit de arranque (RN-ACT-16). Si la empresa ya tiene un admin activo o invitado responde 409 CONFLICTO; una empresa fuera del alcance, 404 NO_ENCONTRADO. Queda en registro_auditoria.",
+     "mensaje": "Empresa que ya tiene admin → CONFLICTO: «La empresa ya tiene un admin.» (P-156, #320)",
      "capa": "API",
-     "http": "422 / 409"
+     "http": "422 / 409 / 404"
     }
    ]
   },
@@ -5734,7 +5741,7 @@
     },
     {
      "codigo": "RN-USR-03",
-     "regla": "El correo es opcional para trabajadores de nivel operativo (ingresan con documento) y obligatorio para supervisión, jefatura, gerencia y administradores. Formato RFC 5322, se guarda en minúscula. Entre las cuentas que ingresan con correo y contraseña es único dentro de cada empresa, y también entre las cuentas sin empresa (superadmin y admin_aseguradora): la misma persona puede usar su correo en su cuenta con contraseña de cada empresa y, si el correo y la contraseña coinciden en más de una, elige la empresa (RN-SEG-01) (decisiones #5 y #116). Las cuentas de trabajadores autoactivados, que ingresan con DNI + PIN, pueden compartir el correo (decisión #5). En total, un mismo correo puede estar como máximo en 2 cuentas de toda la plataforma, contando las de contraseña y las de PIN; lo cuenta la API (RN-ACT-05, decisión #117). El autoactivado al que se nombra supervisor o admin_empresa sigue ingresando con DNI + PIN y su correo puede seguir en hasta 2 cuentas: el correo único por empresa solo aplica a las cuentas con correo y contraseña (decisiones #110 y #116). Excepción: los trabajadores que llegan de Emifast sin correo se aceptan aunque su nivel no sea operativo y registran y verifican su correo al activarse (RN-ACT-05); el rol supervisor solo se asigna a quien tiene correo verificado (decisión #38). Un correo repetido entre las cuentas con contraseña de la empresa responde 409 CONFLICTO. Para el límite de 2 cuentas, en el alta y en la importación se cuentan todas las cuentas no eliminadas con ese correo, de cualquier empresa y estado (decisión #136).",
+     "regla": "El correo es opcional para trabajadores de nivel operativo (ingresan con documento) y obligatorio para supervisión, jefatura, gerencia y administradores. Formato RFC 5322, se guarda en minúscula. Entre las cuentas que ingresan con correo y contraseña es único dentro de cada empresa, y también entre las cuentas sin empresa (superadmin y admin_aseguradora): la misma persona puede usar su correo en su cuenta con contraseña de cada empresa y, si el correo y la contraseña coinciden en más de una, elige la empresa (RN-SEG-01) (decisiones #5 y #116). Las cuentas de trabajadores autoactivados, que ingresan con DNI + PIN, pueden compartir el correo (decisión #5). En total, un mismo correo puede estar como máximo en 2 cuentas de toda la plataforma, contando las de contraseña y las de PIN; lo cuenta la API (RN-ACT-05, decisión #117). El autoactivado al que se nombra supervisor o admin_empresa sigue ingresando con DNI + PIN y su correo puede seguir en hasta 2 cuentas: el correo único por empresa solo aplica a las cuentas con correo y contraseña (decisiones #110 y #116). Excepción: los trabajadores que llegan de Emifast sin correo se aceptan aunque su nivel no sea operativo y registran y verifican su correo al activarse (RN-ACT-05); el rol supervisor solo se asigna a quien tiene correo verificado (decisión #38). Un correo repetido entre las cuentas con contraseña de la empresa responde 409 CONFLICTO. Para el límite de 2 cuentas, en el alta y en la importación se cuentan todas las cuentas no eliminadas con ese correo, de cualquier empresa y estado (decisión #136). En el cambio de correo del perfil (PATCH /me), esta regla y RN-ACT-05 se revisan al pedir el código y otra vez al confirmarlo (P-155, #319).",
      "mensaje": "Mensaje: «Ingresa un correo válido.» / «Este correo ya está en 2 cuentas. Usa otro correo.» → CORREO_LIMITE (decisión #117) / «Ya existe un usuario con ese correo en la empresa.» → CONFLICTO / Rol supervisor sin correo verificado: «El rol supervisor solo se asigna a quien tiene correo verificado.» → VALIDACION (decisión #136)",
      "capa": "API+BD",
      "http": "422 / 409"
@@ -5769,10 +5776,10 @@
     },
     {
      "codigo": "RN-USR-08",
-     "regla": "Un usuario no puede cambiar su propio rol ni desactivarse a sí mismo. Un admin_empresa puede asignar y quitar los roles trabajador, supervisor y admin_empresa, solo dentro de su empresa y sin dejarla sin un admin_empresa activo (decisión #100). Solo el superadmin asigna los roles admin_aseguradora y superadmin (decisiones #7 y #58). El primer superadmin se crea por comando en el despliegue; el superadmin crea a los demás (decisión #7). Quitar o desactivar al último admin_empresa activo sigue RN-USR-09 (decisión #109). Cada cambio de rol queda auditado (RN-SEG-12). Por /usuarios, el superadmin también asigna solo los roles de empresa: admin_aseguradora y superadmin responden 403 SIN_PERMISO y se crean en la consola (decisión #136).",
-     "mensaje": "Mensaje: «No puedes cambiar tu propio acceso.»",
+     "regla": "Un usuario no puede cambiar su propio rol ni desactivarse a sí mismo. Un admin_empresa puede asignar y quitar los roles trabajador, supervisor y admin_empresa, solo dentro de su empresa y sin dejarla sin un admin_empresa activo (decisión #100). Solo el superadmin asigna los roles admin_aseguradora y superadmin (decisiones #7 y #58). El primer superadmin se crea por comando en el despliegue; el superadmin crea a los demás (decisión #7). Quitar o desactivar al último admin_empresa activo sigue RN-USR-09 (decisión #109). Cada cambio de rol queda auditado (RN-SEG-12). Por /usuarios, el superadmin también asigna solo los roles de empresa: admin_aseguradora y superadmin responden 403 SIN_PERMISO y se crean en la consola (decisión #136). Equipo de la consola (P-157, #321): los admin_aseguradora y los superadmin se crean en el menú «Equipo» de la consola, que solo ve el superadmin (/consola/usuarios). La cuenta nace invitada con el enlace de 7 días (RN-USR-05) y se activa con POST /auth/activar y el 2FA de su rol (RN-SEG-04); un admin_aseguradora lleva su aseguradora en usuario_rol.aseguradora_id (sin selector mientras haya una sola). «Desactivar» sigue RN-USR-06 y «Reenviar invitación», RN-USR-05. Nadie se desactiva a sí mismo y no se puede desactivar al último superadmin activo: 409 CONFLICTO. Todo queda auditado (RN-SEG-12).",
+     "mensaje": "Mensaje: «No puedes cambiar tu propio acceso.» / Último superadmin activo → CONFLICTO: «Debe quedar al menos un superadmin activo.» (texto propuesto por Luis, por confirmar en la puerta de la etapa 4, #97; P-157, #321)",
      "capa": "API",
-     "http": "403"
+     "http": "403 / 409"
     },
     {
      "codigo": "RN-USR-09",
@@ -5838,7 +5845,7 @@
     },
     {
      "codigo": "RN-SEG-08",
-     "regla": "El alcance de datos se determina por rol: trabajador (lo propio), supervisor (su sede; el rol supervisor exige usuario_rol.sede_id), admin_empresa (su empresa), admin_aseguradora (sus empresas), superadmin (todo) (decisión #58). Un registro que existe pero está fuera del alcance responde 404 NO_ENCONTRADO, sin revelar que existe; un rol sin permiso para la función o el endpoint responde 403 SIN_PERMISO (decisión #9). Los permisos de cada rol siguen la matriz de «Enums y catálogos», sección 4 (decisión #58).",
+     "regla": "El alcance de datos se determina por rol: trabajador (lo propio), supervisor (su sede; el rol supervisor exige usuario_rol.sede_id), admin_empresa (su empresa), admin_aseguradora (sus empresas), superadmin (todo) (decisión #58). Un registro que existe pero está fuera del alcance responde 404 NO_ENCONTRADO, sin revelar que existe; un rol sin permiso para la función o el endpoint responde 403 SIN_PERMISO (decisión #9). Los permisos de cada rol siguen la matriz de «Enums y catálogos», sección 4 (decisión #58). Supervisor con varias sedes (P-154, #316): un usuario puede tener varias filas usuario_rol de supervisor con sedes distintas; su alcance es la suma de las sedes de sus roles, y ve y gestiona lo de todas.",
      "mensaje": "Guard NestJS + Row Level Security. Rol supervisor sin sede: «Elige la sede del supervisor.» → 422 VALIDACION (decisión #136).",
      "capa": "API+BD",
      "http": "404 / 403"
@@ -6404,14 +6411,14 @@
     },
     {
      "codigo": "RN-COM-02",
-     "regla": "Solo admin y moderadores pueden publicar anuncios y eventos. Cualquier miembro puede publicar preguntas, encuestas y prácticas. El supervisor publica anuncios y eventos solo en las comunidades de tipo sede de su sede (RN-COM-09) (P-132, #253).",
+     "regla": "Solo admin y moderadores pueden publicar anuncios y eventos. Cualquier miembro puede publicar preguntas, encuestas y prácticas. El supervisor publica anuncios y eventos solo en las comunidades de tipo sede de su sede (RN-COM-09) (P-132, #253). Su sede es la de sus roles de supervisor (usuario_rol.sede_id; todas si tiene varias) y publica en esas comunidades aunque no sea miembro (P-158, #322).",
      "mensaje": "",
      "capa": "API",
      "http": "403"
     },
     {
      "codigo": "RN-COM-03",
-     "regla": "Una pregunta se marca resuelta al elegir mejor respuesta; solo el autor de la pregunta o un moderador puede elegirla. El autor recibe un aviso solo en la campana, sin correo ni WhatsApp, cuando responden su pregunta o la marcan resuelta (P-132, #253).",
+     "regla": "Una pregunta se marca resuelta al elegir mejor respuesta; solo el autor de la pregunta o un moderador puede elegirla. El autor recibe un aviso solo en la campana, sin correo ni WhatsApp, cuando responden su pregunta o la marcan resuelta (P-132, #253). El supervisor la elige en las comunidades de tipo sede de las sedes de sus roles, aunque no sea miembro (P-158, #322).",
      "mensaje": "",
      "capa": "API",
      "http": "403"
@@ -6439,7 +6446,7 @@
     },
     {
      "codigo": "RN-COM-07",
-     "regla": "Un contenido con 3 reportes abiertos se oculta automáticamente hasta que lo revise un moderador: el supervisor en su sede, el admin_empresa en su empresa o el trabajador nombrado moderador en las comunidades que modera (miembro_comunidad.rol = moderador) (decisión #113). Si se descartan los reportes de una publicación oculta, vuelve a mostrarse (decisión #44). Nadie resuelve los reportes de su propio contenido (decisión #113). Se aplica igual a publicaciones y comentarios: comentario.estado usa el enum publicacion_estado (publicada · oculta · eliminada) (P-132, #253). Reportes (P-132, #253): un reporte por persona y contenido (únicos parciales por usuario_id y publicacion_id, y por usuario_id y comentario_id); repetirlo responde 409 CONFLICTO «Ya reportaste este contenido.». No se reporta el propio contenido: 403 SIN_PERMISO. «Revisado» confirma el reporte: el contenido queda oculto para todos menos su autor, que ve «Oculto por moderación». «Descartado» lo vuelve a mostrar (decisión #44). Quién resolvió y cuándo queda en registro_auditoria, sin columnas nuevas.",
+     "regla": "Un contenido con 3 reportes abiertos se oculta automáticamente hasta que lo revise un moderador: el supervisor en su sede, el admin_empresa en su empresa o el trabajador nombrado moderador en las comunidades que modera (miembro_comunidad.rol = moderador) (decisión #113). Si se descartan los reportes de una publicación oculta, vuelve a mostrarse (decisión #44). Nadie resuelve los reportes de su propio contenido (decisión #113). Se aplica igual a publicaciones y comentarios: comentario.estado usa el enum publicacion_estado (publicada · oculta · eliminada) (P-132, #253). Reportes (P-132, #253): un reporte por persona y contenido (únicos parciales por usuario_id y publicacion_id, y por usuario_id y comentario_id); repetirlo responde 409 CONFLICTO «Ya reportaste este contenido.». No se reporta el propio contenido: 403 SIN_PERMISO. «Revisado» confirma el reporte: el contenido queda oculto para todos menos su autor, que ve «Oculto por moderación». «Descartado» lo vuelve a mostrar (decisión #44). Quién resolvió y cuándo queda en registro_auditoria, sin columnas nuevas. Para el supervisor, «su sede» son las sedes de sus roles (usuario_rol.sede_id; todas si tiene varias): GET /reportes-contenido le trae los reportes de las comunidades de tipo sede de esas sedes, aunque no sea miembro (P-158, #322).",
      "mensaje": "Reportes de su propio contenido → SIN_PERMISO (decisión #113) / Reporte repetido → CONFLICTO «Ya reportaste este contenido.» / Reportar el propio contenido → SIN_PERMISO (P-132, #253)",
      "capa": "API+JOB",
      "http": "403 / 409"
@@ -6453,7 +6460,7 @@
     },
     {
      "codigo": "RN-COM-09",
-     "regla": "Administración de comunidades: el admin_empresa crea, edita y archiva comunidades, asigna miembros y nombra moderadores. Membresía: una comunidad abierta incluye a todos los usuarios activos de la empresa; las de tipo sede y curso agregan y quitan solas a los trabajadores de esa sede o con matrícula en ese curso; las cerradas de tipo tema tienen miembros asignados por el admin. El supervisor modera (comunidad.moderar) solo en el alcance de su sede (decisiones #44 y #58), y el trabajador nombrado moderador, solo en las comunidades que modera (decisión #113). Archivar: DELETE /comunidades/{id} pasa la comunidad a archivada (comunidad.estado, archivada_en) y PATCH con estado = activa la reactiva; solo el admin_empresa. Una comunidad archivada desaparece de GET /comunidades para trabajadores y supervisores (el admin la ve con el filtro estado); su contenido se conserva, queda solo de lectura para el admin y publicar, comentar, votar, marcar «Asistiré» o «Leído» o reportar en ella responde 409. Las de tipo sede y curso no sincronizan sus miembros mientras estén archivadas, y los puntos ya ganados se mantienen (decisión #112). Supervisor (P-132, #253): modera solo las comunidades de tipo sede de su sede: revisa reportes, publica anuncios y eventos y elige la mejor respuesta. En las de tema y de curso es un miembro más, salvo que el admin lo nombre moderador. Membresía (P-132, #253): solo usuarios activo o bloqueado; los pre_matriculado, invitado e inactivo no son miembros. Sede: todos los usuarios activos con esa sede_id, de cualquier rol (incluido el supervisor). Curso: quienes tienen una matrícula de ese curso que no está cerrado. abierta solo vale para el tipo tema; en sede y curso se ignora. El tipo sede exige sede_id y el tipo curso exige curso_id (curso publicado, general o propio); si no, 422. El admin_empresa no es miembro, pero ve y administra todas las comunidades de su empresa, y publica en ellas. Eliminar (P-132, #253): DELETE /publicaciones/{id} y DELETE /comentarios/{id} (TR SU AE): el autor elimina lo suyo; el admin_empresa y los moderadores, lo de su alcance. Pone estado = eliminada (en la publicación) y eliminado_en; no hay edición. Los puntos ya ganados se mantienen (el libro de puntos es solo de inserción). Otro usuario recibe 403 SIN_PERMISO. Estados (P-142, #271): publicacion.estado y comentario.estado siguen la máquina de 08: publicada → oculta (3 reportes abiertos), oculta → publicada (descartar los reportes), publicada → eliminada y oculta → eliminada (DELETE). «Revisado» no cambia el estado: lo deja oculta. Cualquier otra transición, por ejemplo eliminar lo ya eliminado, responde 409 TRANSICION_INVALIDA. Sede del supervisor (P-158, #322): para moderar cuenta la sede de sus roles (usuario_rol.sede_id; con varias filas de supervisor, todas, P-154 #316). Ve y modera las comunidades de tipo sede de esas sedes aunque no sea miembro: revisa reportes, publica anuncios y eventos y elige la mejor respuesta. La membresía no cambia: sigue con usuario.sede_id; en la comunidad de su propia sede, si no la supervisa, es un miembro más. GET /reportes-contenido del supervisor trae los de las comunidades de las sedes de sus roles.",
+     "regla": "Administración de comunidades: el admin_empresa crea, edita y archiva comunidades, asigna miembros y nombra moderadores. Membresía: una comunidad abierta incluye a todos los usuarios activos de la empresa; las de tipo sede y curso agregan y quitan solas a los trabajadores de esa sede o con matrícula en ese curso; las cerradas de tipo tema tienen miembros asignados por el admin. El supervisor modera (comunidad.moderar) solo en el alcance de su sede (decisiones #44 y #58), y el trabajador nombrado moderador, solo en las comunidades que modera (decisión #113). Archivar: DELETE /comunidades/{id} pasa la comunidad a archivada (comunidad.estado, archivada_en) y PATCH con estado = activa la reactiva; solo el admin_empresa. Una comunidad archivada desaparece de GET /comunidades para trabajadores y supervisores (el admin la ve con el filtro estado); su contenido se conserva, queda solo de lectura para el admin y publicar, comentar, votar, marcar «Asistiré» o «Leído» o reportar en ella responde 409. Las de tipo sede y curso no sincronizan sus miembros mientras estén archivadas, y los puntos ya ganados se mantienen (decisión #112). Supervisor (P-132, #253): modera solo las comunidades de tipo sede de su sede: revisa reportes, publica anuncios y eventos y elige la mejor respuesta. En las de tema y de curso es un miembro más, salvo que el admin lo nombre moderador. Membresía (P-132, #253): solo usuarios activo o bloqueado; los pre_matriculado, invitado e inactivo no son miembros. Sede: todos los usuarios activos con esa sede_id, de cualquier rol (incluido el supervisor). Curso: quienes tienen una matrícula de ese curso que no está cerrado. abierta solo vale para el tipo tema; en sede y curso se ignora. El tipo sede exige sede_id y el tipo curso exige curso_id (curso publicado, general o propio); si no, 422. El admin_empresa no es miembro, pero ve y administra todas las comunidades de su empresa, y publica en ellas. Eliminar (P-132, #253): DELETE /publicaciones/{id} y DELETE /comentarios/{id} (TR SU AE): el autor elimina lo suyo; el admin_empresa y los moderadores, lo de su alcance. Pone estado = eliminada (en la publicación) y eliminado_en; no hay edición. Los puntos ya ganados se mantienen (el libro de puntos es solo de inserción). Otro usuario recibe 403 SIN_PERMISO. Estados (P-142, #271): publicacion.estado y comentario.estado siguen la máquina de 08: publicada → oculta (3 reportes abiertos), oculta → publicada (descartar los reportes), publicada → eliminada y oculta → eliminada (DELETE). «Revisado» no cambia el estado: lo deja oculta. Cualquier otra transición, por ejemplo eliminar lo ya eliminado, responde 409 TRANSICION_INVALIDA. Supervisor y sede (P-158, #322): para moderar cuenta la sede de sus roles (usuario_rol.sede_id; todas si tiene varias, P-154 #316), como en RN-SEG-08. Ve y modera las comunidades de tipo sede de las sedes que supervisa aunque no sea miembro, igual que el admin_empresa en su empresa: las lee, publica anuncios y eventos, elige la mejor respuesta y revisa los reportes (RN-COM-02, RN-COM-03, RN-COM-07). La membresía no cambia: sigue con usuario.sede_id, y en la comunidad de su propia sede, si no la supervisa, es un miembro más.",
      "mensaje": "Comunidad archivada → CONFLICTO «Esta comunidad está archivada.» (decisión #112) / Tipo sede sin sede_id o tipo curso sin curso_id → 422 VALIDACION / Eliminar contenido ajeno fuera de su alcance → SIN_PERMISO (P-132, #253)",
      "capa": "API",
      "http": "403 / 409 / 422"
@@ -6508,14 +6515,14 @@
     },
     {
      "codigo": "RN-LOG-06",
-     "regla": "Insignias: se otorgan una sola vez (UQ usuario_id, insignia_id) y no se quitan. Catálogo de 9: «Primer certificado» (1 certificado emitido), «Racha de 6 semanas», «Maratonista» (10 cursos distintos aprobados), «A la primera» (aprueba una evaluación final en el primer intento), «Puntaje perfecto» (20/20 en una evaluación final), «Mentor» (comenta en 25 preguntas distintas de otras personas), «Ruta completa» (aprueba todos los cursos de una ruta asignada), «Colaborador destacado» (entra al top 10 del ranking de RN-COM-10) y «Al día» (todos sus cursos obligatorios con certificado vigente). Reemplazan a «Cero incidentes», «Top 10 de planta» y «Prevencionista experto». El ícono se elige en la web por insignia.clave (P-133, #254). «Colaborador destacado» y «Al día» (P-159, #323): se revisan en un job diario a las 00:30 de Lima, en el programador común, y avisan en la campana como las demás (RN-LOG-08). «Colaborador destacado» la recibe quien está en el top 10 de su empresa con la función del ranking (RN-COM-10) y al menos 1 punto de comunidad. «Al día» usa la función de RN-REP-04: exige al menos un curso obligatorio en ese universo y que la persona cumpla en todos (certificado vigente o por vencer); también se revisa al emitirse un certificado. El proceso retroactivo (RN-LOG-07) aplica «Al día» con la misma condición y no aplica «Colaborador destacado».",
+     "regla": "Insignias: se otorgan una sola vez (UQ usuario_id, insignia_id) y no se quitan. Catálogo de 9: «Primer certificado» (1 certificado emitido), «Racha de 6 semanas», «Maratonista» (10 cursos distintos aprobados), «A la primera» (aprueba una evaluación final en el primer intento), «Puntaje perfecto» (20/20 en una evaluación final), «Mentor» (comenta en 25 preguntas distintas de otras personas), «Ruta completa» (aprueba todos los cursos de una ruta asignada), «Colaborador destacado» (entra al top 10 del ranking de RN-COM-10) y «Al día» (todos sus cursos obligatorios con certificado vigente). Reemplazan a «Cero incidentes», «Top 10 de planta» y «Prevencionista experto». El ícono se elige en la web por insignia.clave (P-133, #254). «Colaborador destacado» y «Al día» (P-159, #323): se revisan en un job diario a las 00:30 (hora de Lima), en el programador común, sin una programación nueva, y avisan en la campana como las demás (RN-LOG-08). «Colaborador destacado» la recibe quien está en ese momento en el top 10 de su empresa, con la misma función del ranking (RN-COM-10) y al menos 1 punto de comunidad. «Al día» usa la función de RN-REP-04 (la del Tablero): exige al menos un curso obligatorio en el universo de RN-REP-04 y que la persona cumpla en todos (certificado vigente o por vencer); se revisa también al emitirse un certificado.",
      "mensaje": "",
      "capa": "API+JOB",
      "http": ""
     },
     {
      "codigo": "RN-LOG-07",
-     "regla": "Al desplegar la etapa 4, un proceso único otorga sin avisos los puntos de RN-LOG-01 y RN-LOG-02 y las insignias de lo ya hecho. Las rachas y los puntos de comunidad empiezan desde el despliegue (P-133, #254).",
+     "regla": "Al desplegar la etapa 4, un proceso único otorga sin avisos los puntos de RN-LOG-01 y RN-LOG-02 y las insignias de lo ya hecho. Las rachas y los puntos de comunidad empiezan desde el despliegue (P-133, #254). Aplica «Al día» con la condición de RN-LOG-06 y no aplica «Colaborador destacado», porque los puntos de comunidad empiezan con el despliegue (P-159, #323).",
      "mensaje": "Correrlo otra vez no cambia nada (únicos de registro_puntos e insignia_usuario).",
      "capa": "JOB",
      "http": ""
@@ -6686,21 +6693,21 @@
     },
     {
      "codigo": "RN-ACT-05",
-     "regla": "Correo propio: formato válido (texto@dominio.ext), se guarda en minúsculas. Un mismo correo puede estar como máximo en 2 cuentas de toda la plataforma, contando las cuentas con contraseña y las autoactivadas con PIN (decisión #117); al intentar la tercera se rechaza y se avisa al admin de la empresa (evita que un supervisor active a toda la cuadrilla con su correo). El conteo lo hace la API: el índice de usuario.email solo cubre las cuentas con contraseña y no cambia (decisión #117). El límite se mantiene si la cuenta autoactivada recibe después el rol supervisor o admin_empresa (decisión #110). Las cuentas que ingresan con correo y contraseña llevan además correo único dentro de su empresa (RN-USR-03, decisiones #5 y #116). El alta de una cuenta con contraseña (POST /usuarios, importación, POST /empresas y Emifast) con un correo que ya está en 2 cuentas también se rechaza con CORREO_LIMITE (decisión #117). Si el trabajador no tiene correo, la pantalla le sugiere crear uno gratis o pedir el modo charla. En la solicitud de acceso el límite se revisa al pedir el código y otra vez al aprobar: si al aprobar el correo ya está en 2 cuentas, la aprobación responde 409 CORREO_LIMITE y la solicitud sigue pendiente (P-124, #224).",
+     "regla": "Correo propio: formato válido (texto@dominio.ext), se guarda en minúsculas. Un mismo correo puede estar como máximo en 2 cuentas de toda la plataforma, contando las cuentas con contraseña y las autoactivadas con PIN (decisión #117); al intentar la tercera se rechaza y se avisa al admin de la empresa (evita que un supervisor active a toda la cuadrilla con su correo). El conteo lo hace la API: el índice de usuario.email solo cubre las cuentas con contraseña y no cambia (decisión #117). El límite se mantiene si la cuenta autoactivada recibe después el rol supervisor o admin_empresa (decisión #110). Las cuentas que ingresan con correo y contraseña llevan además correo único dentro de su empresa (RN-USR-03, decisiones #5 y #116). El alta de una cuenta con contraseña (POST /usuarios, importación, POST /empresas y Emifast) con un correo que ya está en 2 cuentas también se rechaza con CORREO_LIMITE (decisión #117). Si el trabajador no tiene correo, la pantalla le sugiere crear uno gratis o pedir el modo charla. En la solicitud de acceso el límite se revisa al pedir el código y otra vez al aprobar: si al aprobar el correo ya está en 2 cuentas, la aprobación responde 409 CORREO_LIMITE y la solicitud sigue pendiente (P-124, #224). En el cambio de correo del perfil (PATCH /me) el límite se revisa al pedir el código y otra vez al confirmarlo (P-155, #319).",
      "mensaje": "Mensaje: «Este correo ya activó 2 cuentas. Usa tu propio correo o pide a tu supervisor el modo charla.» → CORREO_LIMITE / En el alta de una cuenta con contraseña: «Este correo ya está en 2 cuentas. Usa otro correo.» → CORREO_LIMITE (decisión #117)",
      "capa": "API",
      "http": "409"
     },
     {
      "codigo": "RN-ACT-06",
-     "regla": "Código de verificación: 6 dígitos enviado por correo (proveedor de correo, ver «Modelo de datos» §1), desde no-responder@ del dominio del portal, con SPF, DKIM y DMARC configurados para no caer en spam. No se usa WhatsApp ni SMS en la activación por costo. Vence a los 10 minutos; solo vale el último; 3 intentos por código; máximo 3 reenvíos por hora por DNI. La pantalla recuerda revisar Spam o Correo no deseado. Las mismas reglas valen para el código de «Olvidé mi PIN» (P-123, #222) y para el que verifica el correo de la solicitud de acceso (P-124, #224). El primer código no es un reenvío: en la activación y en la solicitud de acceso salen hasta 4 códigos por hora (1 + 3 reenvíos) y el 4.º reenvío responde 429. En «Olvidé mi PIN» cada pedido es un código, y el cuarto pedido en la hora responde 429. El texto es «Ya pediste 3 códigos. Espera una hora.» (P-144, #278).",
+     "regla": "Código de verificación: 6 dígitos enviado por correo (proveedor de correo, ver «Modelo de datos» §1), desde no-responder@ del dominio del portal, con SPF, DKIM y DMARC configurados para no caer en spam. No se usa WhatsApp ni SMS en la activación por costo. Vence a los 10 minutos; solo vale el último; 3 intentos por código; máximo 3 reenvíos por hora por DNI. La pantalla recuerda revisar Spam o Correo no deseado. Las mismas reglas valen para el código de «Olvidé mi PIN» (P-123, #222) y para el que verifica el correo de la solicitud de acceso (P-124, #224). El primer código no es un reenvío: en la activación y en la solicitud de acceso salen hasta 4 códigos por hora (1 + 3 reenvíos) y el 4.º reenvío responde 429. En «Olvidé mi PIN» cada pedido es un código, y el cuarto pedido en la hora responde 429. El texto es «Ya pediste 3 códigos. Espera una hora.» (P-144, #278). Cambio de correo del perfil (P-155, #319): el código de PATCH /me sigue estas reglas (10 minutos, solo vale el último, 3 intentos) y el pedido se guarda en cambio_correo; un pedido nuevo anula el anterior sin confirmar. El límite es de 3 pedidos por hora por usuario, no por DNI, porque hay cuentas sin DNI: el cuarto responde 429 LIMITE con Retry-After y no envía nada.",
      "mensaje": "Mensaje: «Código incorrecto. Revisa tu correo (también Spam).» / «Ya pediste 3 códigos. Espera una hora.»",
      "capa": "API",
      "http": "401 / 429"
     },
     {
      "codigo": "RN-ACT-07",
-     "regla": "PIN: 6 dígitos; no todos iguales; no secuencias (123456, 654321); no puede contener 4 dígitos seguidos del DNI; se guarda con argon2id. Login con DNI + PIN; 5 fallos bloquean 15 minutos (RN-SEG-03). «Olvidé mi PIN» envía un código al correo verificado y permite crear uno nuevo. «Olvidé mi PIN» (P-123, #222): POST /auth/pin/recuperar con tipo y número de documento responde siempre 202, en tiempo constante, exista o no la cuenta; el código de 6 dígitos sale solo por correo, con las reglas de RN-ACT-06. POST /auth/pin/restablecer valida el PIN nuevo con esta regla, desbloquea la cuenta si estaba bloqueada por RN-SEG-03 y cierra las demás sesiones (como RN-SEG-14). Nunca por WhatsApp. Cambiar el PIN desde el perfil (P-135, #256): POST /me/pin (TR) con el PIN actual y el nuevo. Valida esta regla y cierra las demás sesiones, como POST /me/password. Un PIN actual errado responde 422 en pin_actual, sin sumar intentos de RN-SEG-03. «Cambiar contraseña» aparece solo en las cuentas con contraseña, y «Cambiar PIN», solo en las cuentas con PIN. El código de «Olvidé mi PIN» se guarda en los campos otp_* de la fila activacion ya completada de la cuenta, con las mismas reglas de RN-ACT-06. Una cuenta con PIN sin fila de activación no recupera el PIN por esta vía: pide ayuda a su supervisor (P-144, #278).",
+     "regla": "PIN: 6 dígitos; no todos iguales; no secuencias (123456, 654321); no puede contener 4 dígitos seguidos del DNI; se guarda con argon2id. Login con DNI + PIN; 5 fallos bloquean 15 minutos (RN-SEG-03). «Olvidé mi PIN» envía un código al correo verificado y permite crear uno nuevo. «Olvidé mi PIN» (P-123, #222): POST /auth/pin/recuperar con tipo y número de documento responde siempre 202, en tiempo constante, exista o no la cuenta; el código de 6 dígitos sale solo por correo, con las reglas de RN-ACT-06. POST /auth/pin/restablecer valida el PIN nuevo con esta regla, desbloquea la cuenta si estaba bloqueada por RN-SEG-03 y cierra las demás sesiones (como RN-SEG-14). Nunca por WhatsApp. Cambiar el PIN desde el perfil (P-135, #256): POST /me/pin (TR) con el PIN actual y el nuevo. Valida esta regla y cierra las demás sesiones, como POST /me/password. Un PIN actual errado responde 422 en pin_actual, sin sumar intentos de RN-SEG-03. «Cambiar contraseña» aparece solo en las cuentas con contraseña, y «Cambiar PIN», solo en las cuentas con PIN. El código de «Olvidé mi PIN» se guarda en los campos otp_* de la fila activacion ya completada de la cuenta, con las mismas reglas de RN-ACT-06. Una cuenta con PIN sin fila de activación no recupera el PIN por esta vía: pide ayuda a su supervisor (P-144, #278). Confirmar un cambio de correo desde el perfil marca correo_verificado_en, así que después «Olvidé mi PIN» envía el código al correo nuevo (P-155, #319).",
      "mensaje": "Mensaje: «Ese PIN es muy fácil de adivinar. Elige otro.» / «Si tus datos son correctos, te enviamos un código a tu correo. Revisa también Spam.» (202) / «Ya pediste 3 códigos. Espera una hora.» (429 LIMITE) (P-123, #222)",
      "capa": "API",
      "http": "422 / 429"
@@ -6735,10 +6742,10 @@
     },
     {
      "codigo": "RN-ACT-12",
-     "regla": "Modo charla: supervisor o admin_empresa crea una charla (curso, sede, fecha, duración 5–240 min) y registra asistentes por documento (DNI, CE o pasaporte, decisión #39) de la planilla; un documento fuera de planilla se rechaza. Al cerrar la charla, la asistencia queda en el registro de capacitaciones. No emite certificado: el certificado exige aprobar la evaluación. La charla registra, según la decisión #40: tipo (induccion, capacitacion, entrenamiento o simulacro, como en la RM 050-2013-TR), tema (hasta 200 caracteres), capacitador (nombre, hasta 120) y las horas, que salen de duracion_min; el responsable es responsable_id. «Imprimir lista de asistencia» genera la hoja con los datos de la charla y los asistentes, lista para firmar. Al cerrarla, el responsable puede adjuntar la lista firmada escaneada (PDF o foto JPG o PNG, hasta 10 MB) con POST /charlas/{id}/lista-firmada; se guarda en el almacenamiento privado, se descarga desde la charla y desde el reporte de cumplimiento, y no es obligatoria para cerrar (P-119, #218). Gestión de las charlas (P-150, #303): GET /charlas, GET /charlas/{id}, DELETE /charlas/{id}/asistentes (204), POST /charlas/{id}/anular (solo si está abierta), GET /charlas/{id}/lista-asistencia (PDF para firmar) y POST · GET /charlas/{id}/lista-firmada (PDF o imagen, 10 MB como máximo), con el permiso charla.gestionar (SU de su sede, AE). Una charla cerrada no se edita: 409 TRANSICION_INVALIDA. Se mantiene el límite de 10 MB de la lista firmada; en Vercel, la API rechaza con 413 lo que pase de 4,5 MB, hasta que la subida directa a Blob llegue con #98.",
-     "mensaje": "Mensaje: «No está en tu planilla SCTR. Pídele que solicite acceso desde el QR.» / Charla cerrada → 409 TRANSICION_INVALIDA / Lista firmada de más de 10 MB (en Vercel, de más de 4,5 MB hasta #98) → 413 ARCHIVO_GRANDE (P-150, #303)",
+     "regla": "Modo charla: supervisor o admin_empresa crea una charla (curso, sede, fecha, duración 5–240 min) y registra asistentes por documento (DNI, CE o pasaporte, decisión #39) de la planilla; un documento fuera de planilla se rechaza. Al cerrar la charla, la asistencia queda en el registro de capacitaciones. No emite certificado: el certificado exige aprobar la evaluación. La charla registra, según la decisión #40: tipo (induccion, capacitacion, entrenamiento o simulacro, como en la RM 050-2013-TR), tema (hasta 200 caracteres), capacitador (nombre, hasta 120) y las horas, que salen de duracion_min; el responsable es responsable_id. «Imprimir lista de asistencia» genera la hoja con los datos de la charla y los asistentes, lista para firmar. Al cerrarla, el responsable puede adjuntar la lista firmada escaneada (PDF o foto JPG o PNG, hasta 10 MB) con POST /charlas/{id}/lista-firmada; se guarda en el almacenamiento privado, se descarga desde la charla y desde el reporte de cumplimiento, y no es obligatoria para cerrar (P-119, #218). Gestión de las charlas (P-150, #303): GET /charlas, GET /charlas/{id}, DELETE /charlas/{id}/asistentes (204), POST /charlas/{id}/anular (solo si está abierta), GET /charlas/{id}/lista-asistencia (PDF para firmar) y POST · GET /charlas/{id}/lista-firmada (PDF o imagen, 10 MB como máximo), con el permiso charla.gestionar (SU de su sede, AE). Una charla cerrada no se edita: 409 TRANSICION_INVALIDA. Se mantiene el límite de 10 MB de la lista firmada; en Vercel, la API rechaza con 413 lo que pase de 4,5 MB, hasta que la subida directa a Blob llegue con #98. Sede de la charla (P-154, #316): si el supervisor tiene una sola sede, la API la toma sola; si tiene más de una, POST /charlas exige sede_id y la pantalla «Modo charla» muestra el campo obligatorio «Sede» solo con sus sedes. Sin sede_id y con varias sedes responde 422 VALIDACION; una sede que no es suya, 404 NO_ENCONTRADO. El admin_empresa crea la charla sin sede (toda la empresa) o con una sede de su empresa. Asistentes de otras sedes (P-162, #336): una charla con sede admite asistentes de otras sedes del alcance de quien registra; la sede indica dónde se dictó la charla, no quiénes asisten. El aislamiento lo da RN-SEG-08: el supervisor solo registra trabajadores de sus sedes (uno de otra sede responde 404 NO_ENCONTRADO) y el admin_empresa, a cualquiera de su empresa.",
+     "mensaje": "Mensaje: «No está en tu planilla SCTR. Pídele que solicite acceso desde el QR.» / Charla cerrada → 409 TRANSICION_INVALIDA / Lista firmada de más de 10 MB (en Vercel, de más de 4,5 MB hasta #98) → 413 ARCHIVO_GRANDE (P-150, #303) / Supervisor con varias sedes sin sede_id → VALIDACION: «Elige la sede de la charla.» (P-154, #316)",
      "capa": "API",
-     "http": "422 / 409 / 413"
+     "http": "422 / 409 / 413 / 404"
     },
     {
      "codigo": "RN-ACT-13",
@@ -6994,16 +7001,9 @@
     {
      "metodo": "PATCH",
      "ruta": "/me",
-     "descripcion": "Edita los datos del propio perfil (decisión #8). Cambiar el correo limpia usuario.correo_invalido_en (RN-NOT-03, P-104 #202). Campos (P-135, #256): «Perfil › Mis datos» muestra nombres, apellidos, documento, empresa, sede, área y puesto sin editar: los cambia el admin. PATCH /me edita solo el correo y el celular; otro campo responde 422 y no cambia nada (CP-USR-18). Correo: se confirma con un código de 6 dígitos que se envía al correo nuevo (vence en 10 minutos, 3 intentos, como RN-ACT-06). PATCH /me con email no cambia el correo: guarda el pedido, envía el código al correo nuevo y responde 202; el cambio lo aplica POST /me/correo/confirmar (P-142, #271); aplica RN-USR-03 (único por empresa, 409 CONFLICTO) y RN-ACT-05 (409 CORREO_LIMITE); al confirmarlo se limpia correo_invalido_en y se avisa al correo anterior. Celular: formato de RN-USR-04; si cambia, acepta_whatsapp vuelve a false y la persona debe aceptarlo de nuevo, porque el consentimiento era para el número anterior. Cada cambio queda auditado. Foto, perfil público y LinkedIn quedan fuera de alcance; el selector de idioma sigue oculto (decisión #47).",
+     "descripcion": "Edita los datos del propio perfil (decisión #8). Cambiar el correo limpia usuario.correo_invalido_en (RN-NOT-03, P-104 #202). Campos (P-135, #256): «Perfil › Mis datos» muestra nombres, apellidos, documento, empresa, sede, área y puesto sin editar: los cambia el admin. PATCH /me edita solo el correo y el celular; otro campo responde 422 y no cambia nada (CP-USR-18). Correo: se confirma con un código de 6 dígitos que se envía al correo nuevo (vence en 10 minutos, 3 intentos, como RN-ACT-06). PATCH /me con email no cambia el correo: guarda el pedido, envía el código al correo nuevo y responde 202; el cambio lo aplica POST /me/correo/confirmar (P-142, #271); aplica RN-USR-03 (único por empresa, 409 CONFLICTO) y RN-ACT-05 (409 CORREO_LIMITE); al confirmarlo se limpia correo_invalido_en y se avisa al correo anterior. El pedido se guarda en cambio_correo y un pedido nuevo anula el anterior sin confirmar; máximo 3 pedidos por hora por usuario: el cuarto responde 429 LIMITE con Retry-After y no envía nada. RN-USR-03 y RN-ACT-05 se revisan al pedir y otra vez al confirmar (P-155, #319). Celular: formato de RN-USR-04; si cambia, acepta_whatsapp vuelve a false y la persona debe aceptarlo de nuevo, porque el consentimiento era para el número anterior. Cada cambio queda auditado. Foto, perfil público y LinkedIn quedan fuera de alcance; el selector de idioma sigue oculto (decisión #47).",
      "roles": "TR SU AE AA SA",
      "reglas": "RN-USR-03, RN-USR-04, RN-ACT-05, RN-ACT-06, RN-NOT-03, RN-NOT-05"
-    },
-    {
-     "metodo": "POST",
-     "ruta": "/me/correo/confirmar",
-     "descripcion": "Confirma el correo nuevo que se pidió con PATCH /me: recibe codigo y aplica el cambio con las reglas de P-135 (RN-USR-03, RN-ACT-05, RN-ACT-06). Un código errado responde 422 en codigo y al tercer error hay que pedir otro (P-142, #271).",
-     "roles": "TR SU AE AA SA",
-     "reglas": "RN-USR-03, RN-ACT-05, RN-ACT-06"
     },
     {
      "metodo": "POST",
@@ -7011,6 +7011,13 @@
      "descripcion": "Cambia la propia contraseña; obligatorio en el primer ingreso (debe_cambiar_password). Revoca los dispositivos recordados (decisión #8). Revoca también las demás sesiones de la cuenta. Una contraseña actual errada responde 422 VALIDACION en password_actual: «La contraseña actual no es correcta.», sin sumar intentos de RN-SEG-03. Mientras debe_cambiar_password sea true, toda ruta protegida salvo GET /me, POST /me/password y POST /auth/logout responde 403 SIN_PERMISO «Debes cambiar tu contraseña para continuar.» (decisión #130). «Cambiar contraseña» aparece solo en las cuentas con contraseña; «Mi perfil» con Mis datos y Contraseña está también en el portal del admin (SU y AE) y en la consola (AA y SA) (P-135, #256).",
      "roles": "TR SU AE AA SA",
      "reglas": "RN-SEG-02, RN-SEG-07"
+    },
+    {
+     "metodo": "POST",
+     "ruta": "/me/correo/confirmar",
+     "descripcion": "Confirma el correo nuevo que se pidió con PATCH /me: recibe codigo y aplica el cambio con las reglas de P-135 (RN-USR-03, RN-ACT-05, RN-ACT-06). Un código errado responde 422 en codigo y al tercer error hay que pedir otro (P-142, #271). Vuelve a revisar RN-USR-03 y RN-ACT-05 y, al aplicar el cambio, guarda usuario.correo_verificado_en = ahora, así «Olvidé mi PIN» llega al correo nuevo (P-155, #319).",
+     "roles": "TR SU AE AA SA",
+     "reglas": "RN-USR-03, RN-ACT-05, RN-ACT-06, RN-ACT-07"
     },
     {
      "metodo": "POST",
@@ -7048,9 +7055,16 @@
     {
      "metodo": "GET",
      "ruta": "/empresas/{id}",
-     "descripcion": "Detalle con indicadores de cumplimiento. Trae los mismos indicadores de la consola, el admin o los admins de la empresa con correo y celular, la póliza SCTR vigente si tiene, y enlaces a Tablero, Reportes y Activación de esa empresa (con empresa_id, P-99 #197). Una empresa fuera del alcance responde 404 NO_ENCONTRADO (P-136, #257).",
+     "descripcion": "Detalle con indicadores de cumplimiento. Trae los mismos indicadores de la consola, el admin o los admins de la empresa con correo y celular, la póliza SCTR vigente si tiene, y enlaces a Tablero, Reportes y Activación de esa empresa (con empresa_id, P-99 #197). Una empresa fuera del alcance responde 404 NO_ENCONTRADO (P-136, #257). Para el admin_aseguradora y el superadmin, si la empresa no tiene un admin_empresa activo o invitado, el detalle muestra «Nombrar admin» (P-156, #320).",
      "roles": "AE AA SA",
      "reglas": "RN-REP-04, RN-ORG-02"
+    },
+    {
+     "metodo": "POST",
+     "ruta": "/empresas/{id}/admin",
+     "descripcion": "«Nombrar admin» desde el detalle de la empresa en «Clientes», solo si no tiene un admin_empresa activo o invitado (P-156, #320). Cuerpo: los datos del admin inicial de POST /empresas (tipo y número de documento, nombres, apellido paterno, apellido materno opcional, correo y celular opcional). Si el documento ya es usuario de la empresa, se le agrega el rol admin_empresa y se le envía la invitación si no tiene contraseña; si no existe, se crea invitado (RN-ORG-08, RN-USR-05). La invitación sale por correo y, al aceptarla, se envía el Kit de arranque (RN-ACT-16). Empresa que ya tiene admin activo o invitado: 409 CONFLICTO «La empresa ya tiene un admin.»; fuera del alcance: 404 NO_ENCONTRADO. Queda en registro_auditoria. El texto del 409 de POST /aseguradora/empresas/{empresa_id}/kit (P-149, #295) no cambia.",
+     "roles": "AA SA",
+     "reglas": "RN-ORG-08, RN-USR-01..05, RN-ACT-05, RN-ACT-16"
     },
     {
      "metodo": "PATCH",
@@ -7140,6 +7154,34 @@
      "descripcion": "Catálogo de roles y permisos.",
      "roles": "AE SA",
      "reglas": ""
+    },
+    {
+     "metodo": "GET",
+     "ruta": "/consola/usuarios",
+     "descripcion": "Menú «Equipo» de la consola (P-157, #321): lista los usuarios con rol admin_aseguradora o superadmin, con nombre, documento, correo, rol, aseguradora (para admin_aseguradora) y estado (invitado, activo, inactivo). No trae trabajadores, supervisores ni admins de empresa.",
+     "roles": "SA",
+     "reglas": "RN-SEG-08, RN-USR-08"
+    },
+    {
+     "metodo": "POST",
+     "ruta": "/consola/usuarios",
+     "descripcion": "«+ Agregar» en «Equipo» (P-157, #321): tipo y número de documento, nombres, apellido paterno, apellido materno opcional, correo (obligatorio, porque la invitación sale por correo), celular opcional, rol (admin_aseguradora o superadmin) y, para admin_aseguradora, la aseguradora (sin selector mientras haya una sola). La cuenta nace invitada, sin empresa, con el enlace de 7 días por correo (RN-USR-05), y se activa con POST /auth/activar y el 2FA de su rol (RN-SEG-04). Queda auditado.",
+     "roles": "SA",
+     "reglas": "RN-USR-01..05, RN-USR-08, RN-SEG-04, RN-SEG-12"
+    },
+    {
+     "metodo": "POST",
+     "ruta": "/consola/usuarios/{id}/desactivar",
+     "descripcion": "Baja lógica de un admin_aseguradora o superadmin, como POST /usuarios/{id}/desactivar (P-157, #321). Desactivarse a sí mismo: 403 «No puedes cambiar tu propio acceso.»; al último superadmin activo: 409 CONFLICTO «Debe quedar al menos un superadmin activo.» (texto propuesto por Luis, por confirmar en la puerta #97). Un {id} que no es admin_aseguradora ni superadmin responde 404 NO_ENCONTRADO. Queda auditado.",
+     "roles": "SA",
+     "reglas": "RN-USR-06, RN-USR-08"
+    },
+    {
+     "metodo": "POST",
+     "ruta": "/consola/usuarios/{id}/reenviar-invitacion",
+     "descripcion": "Reenvía la invitación de un admin_aseguradora o superadmin invitado, con las reglas de POST /usuarios/{id}/reenviar-invitacion: uno por hora (429 LIMITE) y solo a un invitado (409 CONFLICTO «Solo se reenvía la invitación a un usuario invitado.») (P-157, #321). Un {id} que no es admin_aseguradora ni superadmin responde 404 NO_ENCONTRADO. Queda auditado.",
+     "roles": "SA",
+     "reglas": "RN-USR-05"
     }
    ]
   },
@@ -7250,6 +7292,13 @@
      "descripcion": "Curso en cualquier estado con módulos, lecciones, materiales y lo que falta para publicar (decisión #171).",
      "roles": "AE SA",
      "reglas": "RN-CUR-02, RN-SEG-08"
+    },
+    {
+     "metodo": "GET",
+     "ruta": "/gestion/scorm",
+     "descripcion": "«Contenido SCORM» del admin (P-161, #339): lista de solo lectura de los paquetes SCORM de las lecciones de los cursos de la empresa, sin los cursos eliminados; el superadmin ve los de todas las empresas y del catálogo general, con la empresa. Cada fila trae curso (código y título), lección (módulo y orden), versión (1.2 o 2004, solo con el paquete listo), tamaño del ZIP, fecha de subida y estado del procesamiento (procesando, listo o error, con el motivo; T-19 #184). Orden por curso, módulo y lección; filtro curso_id (un curso fuera del alcance o eliminado responde 404 NO_ENCONTRADO) y paginación de 50 (page). Trae los cursos con paquetes para el filtro. Subir y reemplazar siguen en el editor del curso (HU-A03): la pantalla /admin/scorm solo lleva a la lección con «Abrir en el editor».",
+     "roles": "AE SA",
+     "reglas": "RN-CUR-10, RN-SEG-08"
     },
     {
      "metodo": "GET",
@@ -7667,7 +7716,7 @@
     {
      "metodo": "GET",
      "ruta": "/comunidades",
-     "descripcion": "Comunidades del usuario. Las archivadas no aparecen para TR y SU; el AE las ve con el filtro estado (decisión #112). El admin_empresa no es miembro, pero ve y administra todas las comunidades de su empresa y publica en ellas. Membresía: solo usuarios activo o bloqueado (P-132, #253).",
+     "descripcion": "Comunidades del usuario. Las archivadas no aparecen para TR y SU; el AE las ve con el filtro estado (decisión #112). El admin_empresa no es miembro, pero ve y administra todas las comunidades de su empresa y publica en ellas. Membresía: solo usuarios activo o bloqueado (P-132, #253). El supervisor ve además las comunidades de tipo sede de las sedes de sus roles (usuario_rol.sede_id), aunque no sea miembro (P-158, #322).",
      "roles": "TR SU AE",
      "reglas": "RN-COM-09"
     },
@@ -7709,7 +7758,7 @@
     {
      "metodo": "GET · POST",
      "ruta": "/comunidades/{id}/publicaciones",
-     "descripcion": "Feed (filtros tipo, sin_responder) y crear. La imagen se sube antes con POST /comunidades/{id}/imagenes y aquí se envía su imagen_key. Evento: fecha futura (si no, 422 «La fecha del evento debe ser futura.»); evento_cupos nulo = sin límite. Un anuncio con confirmación avisa a los miembros en la campana (P-132, #253).",
+     "descripcion": "Feed (filtros tipo, sin_responder) y crear. La imagen se sube antes con POST /comunidades/{id}/imagenes y aquí se envía su imagen_key. Evento: fecha futura (si no, 422 «La fecha del evento debe ser futura.»); evento_cupos nulo = sin límite. Un anuncio con confirmación avisa a los miembros en la campana (P-132, #253). El supervisor lee y publica anuncios y eventos en las comunidades de tipo sede de las sedes que supervisa, aunque no sea miembro (P-158, #322).",
      "roles": "TR SU AE",
      "reglas": "RN-COM-01, RN-COM-02, RN-COM-09"
     },
@@ -7758,7 +7807,7 @@
     {
      "metodo": "POST",
      "ruta": "/publicaciones/{id}/mejor-respuesta",
-     "descripcion": "Marca resuelta. Avisa al autor de la pregunta en la campana. El supervisor la elige solo en las comunidades de tipo sede de su sede (P-132, #253).",
+     "descripcion": "Marca resuelta. Avisa al autor de la pregunta en la campana. El supervisor la elige solo en las comunidades de tipo sede de su sede (P-132, #253), es decir, de las sedes de sus roles, aunque no sea miembro (P-158, #322).",
      "roles": "TR SU AE",
      "reglas": "RN-COM-03"
     },
@@ -7772,7 +7821,7 @@
     {
      "metodo": "GET · PATCH",
      "ruta": "/reportes-contenido",
-     "descripcion": "Revisa los reportes: los marca revisado o descartado. Si se descartan los reportes de una publicación oculta, vuelve a mostrarse. El supervisor solo en su sede (decisión #44); el trabajador, solo en las comunidades que modera (miembro_comunidad.rol = moderador). Nadie resuelve los reportes de su propio contenido: 403 SIN_PERMISO (decisión #113). «Revisado» confirma el reporte: el contenido queda oculto para todos menos su autor, que ve «Oculto por moderación»; «Descartado» lo vuelve a mostrar. Vale igual para comentarios (comentario.estado). Quién resolvió y cuándo queda en registro_auditoria (P-132, #253).",
+     "descripcion": "Revisa los reportes: los marca revisado o descartado. Si se descartan los reportes de una publicación oculta, vuelve a mostrarse. El supervisor solo en su sede (decisión #44): trae los reportes de las comunidades de tipo sede de las sedes de sus roles (usuario_rol.sede_id; todas si tiene varias), aunque no sea miembro (P-158, #322); el trabajador, solo en las comunidades que modera (miembro_comunidad.rol = moderador). Nadie resuelve los reportes de su propio contenido: 403 SIN_PERMISO (decisión #113). «Revisado» confirma el reporte: el contenido queda oculto para todos menos su autor, que ve «Oculto por moderación»; «Descartado» lo vuelve a mostrar. Vale igual para comentarios (comentario.estado). Quién resolvió y cuándo queda en registro_auditoria (P-132, #253).",
      "roles": "TR SU AE",
      "reglas": "RN-COM-07, RN-COM-09"
     }
@@ -8004,9 +8053,9 @@
     {
      "metodo": "POST",
      "ruta": "/charlas",
-     "descripcion": "Crea una charla (curso, sede, fecha, duración). Asistentes por documento (decisión #39). Con tipo (induccion, capacitacion, entrenamiento o simulacro), tema y capacitador (decisión #40; P-119, #218).",
+     "descripcion": "Crea una charla (curso, sede, fecha, duración). Asistentes por documento (decisión #39). Con tipo (induccion, capacitacion, entrenamiento o simulacro), tema y capacitador (decisión #40; P-119, #218). Sede (P-154, #316): un supervisor con una sola sede no la envía y la API la toma; con más de una, sede_id es obligatoria (sin ella, 422 VALIDACION «Elige la sede de la charla.») y una sede que no es suya responde 404 NO_ENCONTRADO. El admin_empresa crea la charla sin sede (toda la empresa) o con una sede de su empresa.",
      "roles": "SU AE",
-     "reglas": "RN-ACT-12"
+     "reglas": "RN-ACT-12, RN-SEG-08"
     },
     {
      "metodo": "POST · DELETE",
@@ -8871,7 +8920,7 @@
   {
    "entidad": "Usuario",
    "campo": "usuario.estado",
-   "descripcion": "Ciclo de acceso de una persona (RN-USR-05, RN-USR-06, RN-SEG-03, RN-ACT-01, RN-ACT-08).",
+   "descripcion": "Ciclo de acceso de una persona (RN-USR-05, RN-USR-06, RN-SEG-03, RN-ACT-01, RN-ACT-08). Las cuentas de admin_aseguradora y superadmin del menú «Equipo» de la consola (P-157, #321) usan las mismas transiciones: nacen `invitado`, pasan a `activo` al aceptar la invitación y a `inactivo` con «Desactivar», como la baja manual; cualquier otra responde 409 TRANSICION_INVALIDA.",
    "estados": [
     {
      "estado": "pre_matriculado",
@@ -9622,6 +9671,29 @@
       "Al reactivarla sus usuarios vuelven a ingresar"
      ],
      "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-136 (#257): máquina `empresa.estado` de 08-maquinas-de-estado.md. Solo el superadmin suspende (CP-ORG-11)."
+    },
+    {
+     "id": "CP-ORG-18",
+     "titulo": "Nombrar el admin de una empresa que llegó sin admin",
+     "actor": "Admin aseguradora",
+     "reglas": "RN-ORG-08, RN-USR-05, RN-ACT-16, RN-SEG-08",
+     "prioridad": "Alta",
+     "datos": "",
+     "dado": "una empresa de FeSeguros que llegó de Emifast sin admin, y Empresa Andina, que tiene un admin activo",
+     "pasos": [
+      "Un admin de FeSeguros abre el detalle de la empresa sin admin y el de Empresa Andina",
+      "En la empresa sin admin usa «Nombrar admin» con el documento, los nombres, los apellidos y el correo de una persona nueva",
+      "La persona acepta la invitación",
+      "Envía POST /empresas/{id}/admin para Empresa Andina"
+     ],
+     "esperado": [
+      "«Nombrar admin» aparece solo en el detalle de la empresa sin admin",
+      "La persona queda invitada con el rol admin_empresa y recibe la invitación por correo",
+      "Al aceptarla queda activa y se le envía el Kit de arranque",
+      "Empresa Andina responde 409 CONFLICTO «La empresa ya tiene un admin.»",
+      "El nombramiento queda en registro_auditoria con quién lo hizo"
+     ],
+     "nota": "Caso propuesto (@propuesto): lo redactó T-47 (#326) a partir de la respuesta de NOVIT del 15/12/2026 a P-156 (#320). Una empresa de otra aseguradora responde 404 NO_ENCONTRADO (RN-SEG-08). El texto del 409 de «Reenviar kit» (P-149, #295) no cambia."
     }
    ]
   },
@@ -10363,22 +10435,26 @@
      "id": "CP-USR-19",
      "titulo": "Cambiar el correo con un código",
      "actor": "Trabajador",
-     "reglas": "RN-USR-03, RN-ACT-05, RN-ACT-06, RN-NOT-03",
+     "reglas": "RN-USR-03, RN-ACT-05, RN-ACT-06, RN-ACT-07, RN-NOT-03",
      "prioridad": "Alta",
      "datos": "norma@andina.test · norma.ruiz@andina.test",
      "dado": "Norma con el correo norma@andina.test y un correo no válido marcado (correo_invalido_en)",
      "pasos": [
       "Pide cambiarlo a norma.ruiz@andina.test",
       "Escribe un código errado y luego el código correcto",
-      "Otra persona de Andina con contraseña intenta usar norma.ruiz@andina.test"
+      "Otra persona de Andina con contraseña intenta usar norma.ruiz@andina.test",
+      "Norma pide cambiar el correo tres veces más en la misma hora",
+      "Norma usa «Olvidé mi PIN»"
      ],
      "esperado": [
       "El código llega solo al correo nuevo y vence a los 10 minutos",
       "Con el código errado no cambia nada y con el correcto queda norma.ruiz@andina.test y se limpia correo_invalido_en",
       "El correo anterior recibe el aviso del cambio",
-      "La otra persona recibe 409 CONFLICTO"
+      "La otra persona recibe 409 CONFLICTO",
+      "El cuarto pedido de la hora responde 429 LIMITE con Retry-After y no envía ningún código",
+      "El código de «Olvidé mi PIN» llega a norma.ruiz@andina.test, porque la confirmación marcó correo_verificado_en"
      ],
-     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-135 (#256), punto 1: código de 6 dígitos al correo nuevo, 10 minutos y 3 intentos, como RN-ACT-06. P-142 (#271): PATCH /me con email no cambia el correo, envía el código al correo nuevo y responde 202; POST /me/correo/confirmar con codigo aplica el cambio. Un código errado responde 422 en codigo."
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-135 (#256), punto 1: código de 6 dígitos al correo nuevo, 10 minutos y 3 intentos, como RN-ACT-06. P-142 (#271): PATCH /me con email no cambia el correo, envía el código al correo nuevo y responde 202; POST /me/correo/confirmar con codigo aplica el cambio. Un código errado responde 422 en codigo. P-155 (#319), incorporada con T-47 (#326): el pedido se guarda en cambio_correo, máximo 3 pedidos por hora por usuario (el cuarto, 429 LIMITE con Retry-After) y la confirmación marca correo_verificado_en. Norma ingresa con DNI + PIN."
     },
     {
      "id": "CP-USR-20",
@@ -10420,6 +10496,91 @@
       "El superadmin no ve Notificaciones en su perfil"
      ],
      "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-135 (#256), puntos 4 y 5."
+    },
+    {
+     "id": "CP-USR-22",
+     "titulo": "Solo el superadmin gestiona el equipo de la consola",
+     "actor": "Admin aseguradora, admin empresa, supervisor, trabajador y superadmin",
+     "reglas": "RN-SEG-08, RN-USR-08",
+     "prioridad": "Crítica",
+     "datos": "",
+     "dado": "un admin de FeSeguros, el admin de Empresa Andina, un supervisor de Planta Lima y un trabajador de Andina, cada uno con su sesión",
+     "pasos": [
+      "Cada uno busca el menú «Equipo» en su portal o en la consola",
+      "Cada uno llama a GET y POST /consola/usuarios, POST /consola/usuarios/{id}/desactivar y POST /consola/usuarios/{id}/reenviar-invitacion",
+      "El superadmin abre «Equipo»"
+     ],
+     "esperado": [
+      "Ninguno de los cuatro ve «Equipo»",
+      "Todas sus llamadas responden 403 SIN_PERMISO y no cambia nada",
+      "El superadmin ve solo a los admin de aseguradora y a los superadmin, con su rol y su estado, sin trabajadores, supervisores ni admins de empresa"
+     ],
+     "nota": "Caso propuesto (@propuesto): lo redactó T-47 (#326) a partir de la respuesta de NOVIT del 15/12/2026 a P-157 (#321). Lo construye HU-S06 (#325)."
+    },
+    {
+     "id": "CP-USR-23",
+     "titulo": "Agregar un admin de aseguradora y un superadmin",
+     "actor": "Superadmin",
+     "reglas": "RN-USR-01, RN-USR-03, RN-USR-05, RN-USR-08, RN-SEG-04",
+     "prioridad": "Alta",
+     "datos": "carla.rojas@example.com · diego.salas@example.com",
+     "dado": "el superadmin en «Equipo» de la consola",
+     "pasos": [
+      "Agrega a Carla Rojas, con carla.rojas@example.com, como admin de aseguradora",
+      "Agrega a Diego Salas, con diego.salas@example.com, como superadmin",
+      "Intenta agregar a otra persona sin correo",
+      "Carla y Diego aceptan su invitación"
+     ],
+     "esperado": [
+      "Las dos cuentas quedan invitadas, sin empresa, y reciben por correo un enlace de 7 días",
+      "Carla queda con la aseguradora FeSeguros, sin selector",
+      "Sin correo responde 422 VALIDACION en correo",
+      "Carla entra con el código 2FA por correo y Diego registra la app autenticadora",
+      "Cada alta queda en registro_auditoria con quién la hizo"
+     ],
+     "nota": "Caso propuesto (@propuesto): lo redactó T-47 (#326) a partir de la respuesta de NOVIT del 15/12/2026 a P-157 (#321). Lo construye HU-S06 (#325). Por /usuarios sigue respondiendo 403 SIN_PERMISO asignar admin_aseguradora o superadmin (decisión #136)."
+    },
+    {
+     "id": "CP-USR-24",
+     "titulo": "No se desactiva a sí mismo ni al último superadmin activo",
+     "actor": "Superadmin",
+     "reglas": "RN-USR-06, RN-USR-08",
+     "prioridad": "Alta",
+     "datos": "",
+     "dado": "dos superadmin activos y un admin de FeSeguros activo",
+     "pasos": [
+      "Un superadmin intenta desactivarse a sí mismo desde «Equipo»",
+      "Desactiva al admin de FeSeguros",
+      "Los dos superadmin se desactivan uno al otro al mismo tiempo"
+     ],
+     "esperado": [
+      "Desactivarse a sí mismo responde 403 «No puedes cambiar tu propio acceso.»",
+      "El admin de FeSeguros queda inactivo, no puede ingresar y su historial se conserva",
+      "Solo una desactivación pasa; la otra responde 409 CONFLICTO «Debe quedar al menos un superadmin activo.» y queda un superadmin activo"
+     ],
+     "nota": "Caso propuesto (@propuesto): lo redactó T-47 (#326) a partir de la respuesta de NOVIT del 15/12/2026 a P-157 (#321). Lo construye HU-S06 (#325). El texto del 409 es la propuesta de Luis y NOVIT lo confirma en la puerta de la etapa 4 (#97)."
+    },
+    {
+     "id": "CP-USR-25",
+     "titulo": "Reenviar la invitación del equipo solo a un invitado y una vez por hora",
+     "actor": "Superadmin",
+     "reglas": "RN-USR-05",
+     "prioridad": "Media",
+     "datos": "",
+     "dado": "Carla Rojas, admin de aseguradora invitada, un superadmin activo y un trabajador de Andina",
+     "pasos": [
+      "Reenvía la invitación a Carla desde «Equipo»",
+      "La reenvía otra vez en la misma hora",
+      "Reenvía la invitación al superadmin activo",
+      "Llama a POST /consola/usuarios/{id}/reenviar-invitacion con el id del trabajador de Andina"
+     ],
+     "esperado": [
+      "Carla recibe un enlace nuevo de 7 días y el anterior queda anulado",
+      "El segundo reenvío responde 429 LIMITE «Ya reenviaste la invitación. Podrás hacerlo de nuevo en una hora.»",
+      "Al superadmin activo responde 409 CONFLICTO «Solo se reenvía la invitación a un usuario invitado.»",
+      "Con el trabajador responde 404 NO_ENCONTRADO"
+     ],
+     "nota": "Caso propuesto (@propuesto): lo redactó T-47 (#326) a partir de la respuesta de NOVIT del 15/12/2026 a P-157 (#321). Lo construye HU-S06 (#325)."
     }
    ]
   },
@@ -10763,6 +10924,28 @@
       "Al guardar el banco ve «Este cambio aplica a todas las empresas. Quien ya está cursando conserva su versión.»"
      ],
      "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-139 (#260), puntos 2 y 4."
+    },
+    {
+     "id": "CP-CUR-18",
+     "titulo": "Contenido SCORM lista los paquetes de la empresa",
+     "actor": "Admin empresa",
+     "reglas": "RN-CUR-10, RN-SEG-08",
+     "prioridad": "Media",
+     "datos": "SCORM 2004 listo · ZIP sin imsmanifest.xml",
+     "dado": "el curso «Trabajos en altura» de Empresa Andina con un paquete SCORM 2004 listo y otro con error, y un curso de otra empresa con un paquete SCORM",
+     "pasos": [
+      "La admin de Andina abre «Contenido SCORM»",
+      "Filtra por el curso «Trabajos en altura»",
+      "Elige «Abrir en el editor» en el paquete listo"
+     ],
+     "esperado": [
+      "Ve solo los paquetes de su empresa, con curso, lección, versión, tamaño, fecha de subida y estado",
+      "El paquete con error muestra «Con error» y su motivo, sin versión",
+      "Pedir los paquetes del curso de la otra empresa responde 404 NO_ENCONTRADO",
+      "El editor del curso se abre en esa lección",
+      "La pantalla no permite subir ni reemplazar paquetes y a 360 px no se desborda"
+     ],
+     "nota": "Caso propuesto (@propuesto): lo redactó T-49 (#340) a partir de la respuesta de NOVIT del 15/12/2026 a P-161 (#339). GET /gestion/scorm es de solo lectura; subir y reemplazar siguen en el editor (HU-A03). El estado y el motivo son los del procesamiento de T-19 (#184)."
     },
     {
      "id": "CP-RUT-01",
@@ -13273,6 +13456,29 @@
       "GET /v1/comunidades y GET /v1/comunidades/ranking solo traen datos de Andina"
      ],
      "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). Decisión #9; ranking por empresa de P-132 (#253), punto 9."
+    },
+    {
+     "id": "CP-COM-21",
+     "titulo": "El supervisor modera la comunidad de la sede que supervisa aunque no sea miembro",
+     "actor": "Supervisor",
+     "reglas": "RN-COM-02, RN-COM-03, RN-COM-07, RN-COM-09, RN-SEG-08",
+     "prioridad": "Alta",
+     "datos": "",
+     "dado": "una supervisora de Andina que trabaja en Planta Lima (usuario.sede_id) y supervisa Unidad Minera Sur (usuario_rol.sede_id), y una publicación oculta por 3 reportes en la comunidad de Unidad Minera Sur",
+     "pasos": [
+      "Abre Comunidades",
+      "En la comunidad de Unidad Minera Sur publica un anuncio y elige la mejor respuesta de una pregunta",
+      "Abre la lista de contenido reportado y descarta los reportes de la publicación oculta",
+      "En la comunidad de Planta Lima intenta publicar un anuncio"
+     ],
+     "esperado": [
+      "Ve la comunidad de Unidad Minera Sur aunque no es miembro, y la de Planta Lima como miembro",
+      "El anuncio se publica y la pregunta queda resuelta",
+      "Ve el reporte de Unidad Minera Sur y la publicación vuelve a mostrarse",
+      "En Planta Lima es un miembro más: el anuncio responde 403 SIN_PERMISO",
+      "No aparece como miembro de la comunidad de Unidad Minera Sur"
+     ],
+     "nota": "Caso propuesto (@propuesto): lo redactó T-47 (#326) a partir de la respuesta de NOVIT del 15/12/2026 a P-158 (#322). CP-COM-13 no cambia: en la semilla las dos sedes del supervisor coinciden."
     }
    ]
   },
@@ -13363,7 +13569,7 @@
      "reglas": "RN-LOG-06, RN-LOG-08",
      "prioridad": "Media",
      "datos": "3 de 9 insignias",
-     "dado": "Norma sin insignias",
+     "dado": "Norma sin insignias y con un curso obligatorio pendiente",
      "pasos": [
       "Aprueba su primer curso en el primer intento con 20",
       "Aprueba otro curso a la primera"
@@ -13373,7 +13579,7 @@
       "Recibe un aviso en la campana por cada una, sin correo ni WhatsApp",
       "Logros muestra 3 de 9 insignias"
      ],
-     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-133 (#254)."
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-133 (#254). Con P-159 (#323) «Al día» se revisa también al emitirse un certificado: el curso obligatorio pendiente evita que Norma la reciba y el caso siga en 3 de 9 (T-47, #326)."
     },
     {
      "id": "CP-LOG-06",
@@ -13413,6 +13619,29 @@
       "El admin sin rol trabajador recibe 403 SIN_PERMISO"
      ],
      "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-133 (#254) y P-134 (#255)."
+    },
+    {
+     "id": "CP-LOG-08",
+     "titulo": "Insignias «Al día» y «Colaborador destacado»",
+     "actor": "Trabajador",
+     "reglas": "RN-LOG-06, RN-LOG-07, RN-LOG-08, RN-COM-10, RN-REP-04",
+     "prioridad": "Media",
+     "datos": "",
+     "dado": "en Andina, un trabajador que cumple todos sus cursos obligatorios (certificado vigente o por vencer), otro recién activado sin cursos obligatorios, uno en el top 10 del ranking con puntos de comunidad y otro sin puntos de comunidad",
+     "pasos": [
+      "Corre el job diario de las 00:30, hora de Lima",
+      "El recién activado recibe un curso obligatorio y lo aprueba",
+      "Corre otra vez el job",
+      "Corre el proceso retroactivo de RN-LOG-07 con los mismos datos"
+     ],
+     "esperado": [
+      "El que cumple recibe «Al día» y el del top 10, «Colaborador destacado», cada uno con su aviso en la campana",
+      "El recién activado no recibe «Al día» sin cursos obligatorios; la recibe al emitirse su certificado",
+      "Quien no tiene puntos de comunidad no recibe «Colaborador destacado» aunque la empresa tenga menos de 10 personas con puntos",
+      "Correr otra vez el job no duplica insignias ni avisos",
+      "El proceso retroactivo otorga «Al día» sin avisos y no otorga «Colaborador destacado»"
+     ],
+     "nota": "Caso propuesto (@propuesto): lo redactó T-47 (#326) a partir de la respuesta de NOVIT del 15/12/2026 a P-159 (#323). CP-LOG-05 sigue valiendo: Norma tiene un curso obligatorio pendiente."
     }
    ]
   },
@@ -14613,6 +14842,30 @@
      ],
      "datos": "",
      "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). Descartar, P-120 (#219). P-149 (#295): motivo obligatorio de 3 a 200 caracteres; si falta o es inválido, 422 VALIDACION «Escribe el motivo del descarte (3 a 200 caracteres).». Queda en la auditoría (inclusion.descartar) con el estado anterior."
+    },
+    {
+     "id": "CP-ACT-38",
+     "titulo": "Supervisor con dos sedes elige la sede de la charla",
+     "actor": "Supervisor",
+     "reglas": "RN-ACT-12, RN-SEG-08",
+     "prioridad": "Media",
+     "datos": "",
+     "dado": "un supervisor de Andina con roles de supervisor en Planta Lima y en Unidad Minera Sur, y otro supervisor solo de Planta Lima",
+     "pasos": [
+      "El supervisor de dos sedes abre «Modo charla»",
+      "Crea la charla sin elegir la sede",
+      "La crea con una sede de Andina que no supervisa",
+      "La crea con Unidad Minera Sur",
+      "El supervisor de una sola sede abre «Modo charla» y crea su charla"
+     ],
+     "esperado": [
+      "Ve el campo obligatorio «Sede» solo con Planta Lima y Unidad Minera Sur",
+      "Sin sede responde 422 VALIDACION «Elige la sede de la charla.»",
+      "Con la sede que no supervisa responde 404 NO_ENCONTRADO",
+      "La charla queda en Unidad Minera Sur",
+      "El supervisor de una sola sede no ve el campo «Sede» y su charla queda en Planta Lima"
+     ],
+     "nota": "Caso propuesto (@propuesto): lo redactó T-47 (#326) a partir de la respuesta de NOVIT del 15/12/2026 a P-154 (#316). Lo construye T-48 (#324)."
     }
    ]
   },
@@ -15581,7 +15834,7 @@
    "AA": "—",
    "SA": "—",
    "endpoints": "GET · PATCH /reportes-contenido",
-   "notas": "El supervisor modera solo en su sede (decisión #44), es decir, las comunidades de tipo sede de su sede; en las de tema y de curso es un miembro más, salvo que el admin lo nombre moderador (P-132, #253); el trabajador, solo en las comunidades donde es moderador (miembro_comunidad.rol = moderador). Nadie resuelve los reportes de su propio contenido: 403 SIN_PERMISO (decisión #113)."
+   "notas": "El supervisor modera solo en su sede (decisión #44), es decir, las comunidades de tipo sede de las sedes de sus roles (usuario_rol.sede_id; todas si tiene varias), aunque no sea miembro (P-158, #322); en las de tema y de curso es un miembro más, salvo que el admin lo nombre moderador (P-132, #253); el trabajador, solo en las comunidades donde es moderador (miembro_comunidad.rol = moderador). Nadie resuelve los reportes de su propio contenido: 403 SIN_PERMISO (decisión #113)."
   },
   {
    "clave": "comunidad.gestionar",
@@ -15680,8 +15933,8 @@
    "AE": "—",
    "AA": "aseguradora",
    "SA": "todo",
-   "endpoints": "POST /empresas",
-   "notas": ""
+   "endpoints": "POST /empresas, POST /empresas/{id}/admin",
+   "notas": "«Nombrar admin» de una empresa sin admin_empresa activo o invitado, desde el detalle de «Clientes» (P-156, #320)."
   },
   {
    "clave": "empresa.ver",
@@ -15852,6 +16105,16 @@
    "SA": "todo",
    "endpoints": "GET · POST · PATCH · DELETE /sso (decisión #8)",
    "notas": ""
+  },
+  {
+   "clave": "equipo.gestionar",
+   "TR": "—",
+   "SU": "—",
+   "AE": "—",
+   "AA": "—",
+   "SA": "todo",
+   "endpoints": "GET · POST /consola/usuarios, POST /consola/usuarios/{id}/desactivar, POST /consola/usuarios/{id}/reenviar-invitacion",
+   "notas": "«Equipo» de la consola: crear, desactivar y reinvitar a los admin_aseguradora y superadmin (P-157 #321, HU-S06 #325). La clave la agregó HU-S06 con su migración."
   }
  ]
 }

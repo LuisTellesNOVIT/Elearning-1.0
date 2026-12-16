@@ -133,7 +133,7 @@ Toda persona con acceso: trabajador de cualquier nivel (operario, jefe, gerente)
 | `apellido_materno` | VARCHAR(40) |  | S | Segundo apellido. Se usa para verificar la identidad en la autoactivación (RN-ACT-04). 2 a 40 caracteres (RN-USR-02, decisión #136). |
 | `email` | VARCHAR(120) | UQ | S | Minúscula; opcional para operarios (ingresan con documento) (RN-USR-03). Índice: `UNIQUE (empresa_id, email) NULLS NOT DISTINCT WHERE pin_hash IS NULL AND email IS NOT NULL`. Entre las cuentas que ingresan con correo y contraseña el correo es único dentro de cada empresa y, por NULLS NOT DISTINCT, también entre las cuentas sin empresa (superadmin y admin_aseguradora) (decisión #116). La condición email IS NOT NULL es necesaria porque NULLS NOT DISTINCT también trataría como iguales los correos nulos: sin ella, una empresa no podría tener más de una cuenta con contraseña y sin correo. Las cuentas autoactivadas con DNI + PIN, aunque luego reciban el rol supervisor o admin_empresa, quedan fuera del índice (decisiones #5 y #110). Un mismo correo puede estar como máximo en 2 cuentas en total, con contraseña o con PIN; ese límite lo controla la API (RN-ACT-05, decisión #117). |
 | `celular` | VARCHAR(15) | IX | S | Formato E.164 +519XXXXXXXX (RN-USR-04). |
-| `correo_verificado_en` | TIMESTAMPTZ |  | S | Fecha en que validó el código enviado a su correo en la autoactivación (RN-ACT-06). También se marca al confirmar un correo nuevo con POST /me/correo/confirmar, así «Olvidé mi PIN» llega al correo nuevo (RN-ACT-07, P-155 #319). |
+| `correo_verificado_en` | TIMESTAMPTZ |  | S | Fecha en que validó el código enviado a su correo en la autoactivación (RN-ACT-06). También se actualiza al confirmar un cambio de correo desde el perfil (cambio_correo), y así «Olvidé mi PIN» llega al correo nuevo (RN-ACT-07, P-155 #319). |
 | `acepta_whatsapp` | BOOLEAN |  | N | Consentimiento para recibir WhatsApp (RN-NOT-05). |
 | `fecha_aceptacion_whatsapp` | TIMESTAMPTZ |  | S |  |
 | `whatsapp_registrado_por` | UUID | FK | S | → usuario que registró el consentimiento: el admin en el alta o en el Excel, o el propio trabajador en su perfil (RN-NOT-05, decisión #12). |
@@ -190,7 +190,7 @@ Roles asignados a un usuario, con alcance opcional por sede. Un supervisor o adm
 | --- | --- | --- | --- | --- |
 | `usuario_id` | UUID | FK | N |  |
 | `rol_id` | UUID | FK | N |  |
-| `sede_id` | UUID | FK | S | Nulo = toda la empresa (RN-SEG-08). Obligatorio para el rol supervisor (decisión #58). |
+| `sede_id` | UUID | FK | S | Nulo = toda la empresa (RN-SEG-08). Obligatorio para el rol supervisor (decisión #58). Un supervisor puede tener varias filas de supervisor con sedes distintas: su alcance es la suma de esas sedes (RN-SEG-08, P-154 #316), y para moderar las comunidades de tipo sede cuentan todas (RN-COM-09, P-158 #322). |
 | `aprueba_activacion` | BOOLEAN |  | N | Default false. Solo para el rol supervisor: el admin_empresa lo habilita a cada supervisor por separado para aprobar solicitudes de acceso (activacion.aprobar); cada cambio queda auditado (RN-ACT-10, decisión #58). |
 
 #### `codigo_verificacion` — Código de verificación (2FA)
@@ -247,18 +247,19 @@ Enlaces personales de un solo uso: invitación, recuperación de contraseña (RN
 | `emitido_por` | UUID | FK | S | → usuario (admin) que lo reenvió o copió. Nulo si lo pidió la propia persona o lo emitió el sistema (decisión #115). |
 | `creado_en` | TIMESTAMPTZ | IX | N | Momento de emisión. Índice (usuario_id, tipo, creado_en): los reenvíos de la última hora se cuentan por filas (RN-USR-05, RN-SEG-14, decisión #115). |
 
-#### `cambio_correo` — Pedido de cambio de correo
+#### `cambio_correo` — Pedido de cambio de correo del perfil
 
-Pedido de cambio de correo desde el perfil: PATCH /me con email guarda el pedido y envía el código al correo nuevo; POST /me/correo/confirmar lo aplica (P-135 #256, P-142 #271). Un pedido nuevo anula el anterior sin confirmar: solo vale el último. Máximo 3 pedidos por hora por usuario; el cuarto responde 429 LIMITE con Retry-After y no envía nada. RN-USR-03 y RN-ACT-05 se revisan al pedir el código y otra vez al confirmarlo. Se borra a los 7 días, como verificacion_correo. Row Level Security: solo la propia persona y el sistema. Lo crea la migración de la etapa 4 (T-33, #262) (P-155, #319).
+Pedido de cambio de correo hecho con PATCH /me y confirmado con POST /me/correo/confirmar (P-155, #319). Un pedido nuevo anula el anterior sin confirmar: solo vale la fila más reciente del usuario sin confirmar. Los pedidos de la última hora se cuentan por filas, con el índice (usuario_id, creado_en): máximo 3 por hora por usuario (RN-ACT-06). Row Level Security: solo la propia persona. Se borra a los 7 días, como verificacion_correo. La crea la migración de la etapa 4 (T-33, #262).
 
 | Campo | Tipo | Llave | Nulo | Notas |
 | --- | --- | --- | --- | --- |
-| `usuario_id` | UUID | FK | N | → usuario que pide el cambio. Índice (usuario_id, creado_en) para contar los pedidos de la última hora. |
-| `correo_nuevo` | VARCHAR(120) |  | N | Minúsculas. |
-| `otp_hash` | TEXT |  | N | Código de 6 dígitos, nunca en claro (RN-ACT-06). |
+| `usuario_id` | UUID | FK | N | → usuario que pide el cambio. |
+| `correo_nuevo` | VARCHAR(120) |  | N | Minúsculas. RN-USR-03 y RN-ACT-05 se revisan al pedir el código y otra vez al confirmarlo (P-155, #319). |
+| `otp_hash` | TEXT |  | N | Código de 6 dígitos enviado al correo nuevo, nunca en claro. Solo vale el último (RN-ACT-06). |
 | `otp_expira_en` | TIMESTAMPTZ |  | N | +10 min (RN-ACT-06). |
 | `otp_intentos` | SMALLINT |  | N | Máx. 3 por código; al tercer error hay que pedir otro (P-142, #271). |
-| `confirmado_en` | TIMESTAMPTZ |  | S | Al confirmar: se cambia usuario.email, se limpia correo_invalido_en, se marca correo_verificado_en y se avisa al correo anterior (P-135, P-155). |
+| `confirmado_en` | TIMESTAMPTZ |  | S | Al confirmar: se cambia usuario.email y se guarda usuario.correo_verificado_en (P-155, #319). |
+| `creado_en` | TIMESTAMPTZ | IX | N | Momento del pedido. Índice (usuario_id, creado_en) para contar los pedidos de la última hora (P-155, #319). |
 
 ### 4.2 Catálogo y contenido
 
@@ -720,7 +721,7 @@ Espacios de conversación por tema o sede: preguntas, anuncios, encuestas rápid
 
 #### `comunidad` — Comunidad
 
-Grupo temático, por sede o por curso. La crea, edita y archiva el admin_empresa (RN-COM-09, decisión #44), y la puede reactivar (decisión #112).
+Grupo temático, por sede o por curso. La crea, edita y archiva el admin_empresa (RN-COM-09, decisión #44), y la puede reactivar (decisión #112). Lectura del supervisor (P-158, #322): además de las comunidades donde es miembro, lee las de tipo sede de las sedes de sus roles (usuario_rol.sede_id), aunque no sea miembro, y las modera; la política de lectura (RLS) de comunidad y de su contenido lo incluye (T-33, #262). La membresía sigue con usuario.sede_id.
 
 | Campo | Tipo | Llave | Nulo | Notas |
 | --- | --- | --- | --- | --- |
@@ -730,7 +731,7 @@ Grupo temático, por sede o por curso. La crea, edita y archiva el admin_empresa
 | `tipo` | enum comunidad_tipo |  | N | tema · sede · curso. |
 | `sede_id` | UUID | FK | S | Obligatorio en el tipo sede; si falta, 422 (RN-COM-09, P-132, #253). |
 | `curso_id` | UUID | FK | S | Obligatorio en el tipo curso: un curso publicado, general o propio; si falta, 422 (RN-COM-09, P-132, #253). |
-| `abierta` | BOOLEAN |  | N | true = incluye a todos los usuarios activos de la empresa. Las de tipo sede y curso agregan y quitan solas a sus integrantes; las cerradas de tipo tema tienen miembros asignados por el admin (RN-COM-09, decisión #44). Solo vale para el tipo tema; en sede y curso se ignora. Miembros: solo usuarios activo o bloqueado; en sede, todos los activos con esa sede_id, de cualquier rol; en curso, quienes tienen una matrícula de ese curso que no está cerrado. El admin_empresa no es miembro, pero administra y publica en todas las de su empresa (RN-COM-09, P-132, #253). El supervisor ve y modera las comunidades de tipo sede de las sedes de sus roles (usuario_rol.sede_id) aunque no sea miembro; la membresía sigue con usuario.sede_id (P-158, #322). |
+| `abierta` | BOOLEAN |  | N | true = incluye a todos los usuarios activos de la empresa. Las de tipo sede y curso agregan y quitan solas a sus integrantes; las cerradas de tipo tema tienen miembros asignados por el admin (RN-COM-09, decisión #44). Solo vale para el tipo tema; en sede y curso se ignora. Miembros: solo usuarios activo o bloqueado; en sede, todos los activos con esa sede_id, de cualquier rol; en curso, quienes tienen una matrícula de ese curso que no está cerrado. El admin_empresa no es miembro, pero administra y publica en todas las de su empresa (RN-COM-09, P-132, #253). |
 | `estado` | enum comunidad_estado |  | N | activa · archivada. Default activa. DELETE /comunidades/{id} la archiva y PATCH con estado = activa la reactiva; solo el admin_empresa (RN-COM-09, decisión #112). |
 | `archivada_en` | TIMESTAMPTZ |  | S | Momento en que se archivó (RN-COM-09, decisión #112). |
 

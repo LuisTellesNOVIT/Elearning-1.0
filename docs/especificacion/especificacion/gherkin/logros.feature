@@ -40,7 +40,7 @@ Característica: Logros
 
   @CP-LOG-05 @media
   Escenario: Insignias que se otorgan una sola vez
-    Dado Norma sin insignias
+    Dado Norma sin insignias y con un curso obligatorio pendiente
     Cuando Aprueba su primer curso en el primer intento con 20
     Y Aprueba otro curso a la primera
     Entonces Recibe «Primer certificado», «A la primera» y «Puntaje perfecto», cada una una sola vez y con su fecha
@@ -65,3 +65,16 @@ Característica: Logros
     Entonces Norma ve solo sus puntos, nivel, racha, insignias, notas y horas
     Y Esa petición ignora el parámetro y devuelve solo los datos de Norma
     Y El admin sin rol trabajador recibe 403 SIN_PERMISO
+
+  @CP-LOG-08 @media @propuesto
+  Escenario: Insignias «Al día» y «Colaborador destacado»
+    Dado en Andina, un trabajador que cumple todos sus cursos obligatorios (certificado vigente o por vencer), otro recién activado sin cursos obligatorios, uno en el top 10 del ranking con puntos de comunidad y otro sin puntos de comunidad
+    Cuando Corre el job diario de las 00:30, hora de Lima
+    Y El recién activado recibe un curso obligatorio y lo aprueba
+    Y Corre otra vez el job
+    Y Corre el proceso retroactivo de RN-LOG-07 con los mismos datos
+    Entonces El que cumple recibe «Al día» y el del top 10, «Colaborador destacado», cada uno con su aviso en la campana
+    Y El recién activado no recibe «Al día» sin cursos obligatorios; la recibe al emitirse su certificado
+    Y Quien no tiene puntos de comunidad no recibe «Colaborador destacado» aunque la empresa tenga menos de 10 personas con puntos
+    Y Correr otra vez el job no duplica insignias ni avisos
+    Y El proceso retroactivo otorga «Al día» sin avisos y no otorga «Colaborador destacado»

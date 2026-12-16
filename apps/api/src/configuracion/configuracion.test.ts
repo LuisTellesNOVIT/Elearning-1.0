@@ -12,6 +12,13 @@ describe('Configuración de la API', () => {
     expect(c.CORREO_PRUEBAS).toBeUndefined();
   });
 
+  it('CODIGOS_FIJOS=1 se acepta en local y se rechaza en producción', () => {
+    expect(() => cargarConfiguracion({ CODIGOS_FIJOS: '1' })).not.toThrow();
+    expect(() => cargarConfiguracion({ CODIGOS_FIJOS: '1', APP_ENTORNO: 'produccion' })).toThrow(
+      'CODIGOS_FIJOS=1 no se permite en producción.',
+    );
+  });
+
   it('PORT (Vercel) tiene prioridad sobre API_PUERTO', () => {
     expect(cargarConfiguracion({ PORT: '8080', API_PUERTO: '4000' }).puerto).toBe(8080);
   });

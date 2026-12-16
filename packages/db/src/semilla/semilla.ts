@@ -94,8 +94,11 @@ export interface PersonaACargar {
   email: string;
   origen: 'importacion' | 'emifast' | 'manual';
   rol: 'trabajador' | RolSemilla;
-  /** usuario_rol.sede_id: obligatorio para el supervisor (RN-SEG-08). */
-  sede_del_rol: string | null;
+  /**
+   * usuario_rol.sede_id de cada fila del rol: obligatorio para el supervisor (RN-SEG-08), que puede
+   * tener una fila por sede (P-154 #316); `[null]` para los demás roles.
+   */
+  sedes_del_rol: readonly (string | null)[];
 }
 
 /**
@@ -164,7 +167,7 @@ export async function cargarSemillaEtapa0(tx: ClienteTransaccion): Promise<Resum
       email: correoDePrueba(t.nombres, t.apellido_paterno),
       origen: 'importacion',
       rol: 'trabajador',
-      sede_del_rol: null,
+      sedes_del_rol: [null],
     })),
     ...CUENTAS.map((c) => cuentaACargar(c, empresa.id, aseguradora.id, sedes, puestos, buscar)),
   ];
@@ -205,7 +208,12 @@ function cuentaACargar(
     // La admin inicial de Empresa Andina llega con la empresa desde Emifast (07-api-rest.md).
     origen: cuenta.rol === 'admin_empresa' ? 'emifast' : 'manual',
     rol: cuenta.rol,
-    sede_del_rol: cuenta.rol === 'supervisor' ? sedeId : null,
+    sedes_del_rol:
+      cuenta.rol !== 'supervisor'
+        ? [null]
+        : cuenta.sedes_supervisadas === undefined
+          ? [sedeId]
+          : cuenta.sedes_supervisadas.map((s) => buscar(sedes, s, 'la sede')),
   };
 }
 
@@ -267,18 +275,25 @@ export async function cargarPersona(tx: ClienteTransaccion, p: PersonaACargar): 
       : await tx.usuario.update({ where: { id: existente.id }, data: datos, select: { id: true } });
 
   const rol = await tx.rol.findUniqueOrThrow({ where: { clave: p.rol }, select: { id: true } });
-  const asignado = await tx.usuarioRol.findFirst({
+  // Una fila por sede del rol; la segunda carga reutiliza las filas y no duplica nada.
+  const asignados = await tx.usuarioRol.findMany({
     where: { usuario_id: usuario.id, rol_id: rol.id },
     select: { id: true },
+    orderBy: { id: 'asc' },
   });
-  if (asignado === null) {
-    await tx.usuarioRol.create({
-      data: { usuario_id: usuario.id, rol_id: rol.id, sede_id: p.sede_del_rol },
-    });
-  } else {
-    await tx.usuarioRol.update({
-      where: { id: asignado.id },
-      data: { sede_id: p.sede_del_rol, aprueba_activacion: false },
-    });
+  for (const [i, sedeId] of p.sedes_del_rol.entries()) {
+    const asignado = asignados[i];
+    if (asignado === undefined) {
+      await tx.usuarioRol.create({
+        data: { usuario_id: usuario.id, rol_id: rol.id, sede_id: sedeId },
+      });
+    } else {
+      await tx.usuarioRol.update({
+        where: { id: asignado.id },
+        data: { sede_id: sedeId, aprueba_activacion: false },
+      });
+    }
   }
+  const sobrantes = asignados.slice(p.sedes_del_rol.length).map((a) => a.id);
+  if (sobrantes.length > 0) await tx.usuarioRol.deleteMany({ where: { id: { in: sobrantes } } });
 }

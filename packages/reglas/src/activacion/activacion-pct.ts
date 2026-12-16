@@ -8,7 +8,7 @@
  * por solicitud no están en la planilla hasta su inclusión (RN-ACT-11), así que no cuentan.
  */
 
-import { diaUtc } from './poliza.js';
+import { diaDeLima, diaUtc } from './poliza.js';
 
 export interface TrabajadorEnPlanilla {
   usuario_id: string;
@@ -36,10 +36,16 @@ export interface ResultadoActivacion {
 /** Estados que cuentan como activados (RN-ACT-13). */
 const ACTIVADOS = new Set(['activo', 'bloqueado']);
 
-/** ¿La fecha está dentro de los 12 meses que terminan `hoy` (inclusive)? */
+/**
+ * ¿La charla cae dentro de los 12 meses que terminan `hoy` (inclusive)? `fecha` es el instante de la
+ * charla (charla.fecha, timestamptz) y cuenta por su día de Lima; `hoy` es un día de Lima a medianoche
+ * UTC, como lo da diaDeLima (bug #329: entre las 19:00 y las 24:00 de Lima el día UTC de la charla ya
+ * es el siguiente y la charla de hoy quedaba fuera).
+ */
 export function enUltimos12Meses(fecha: Date, hoy: Date): boolean {
   const inicio = new Date(Date.UTC(hoy.getUTCFullYear() - 1, hoy.getUTCMonth(), hoy.getUTCDate()));
-  return diaUtc(fecha) > diaUtc(inicio) && diaUtc(fecha) <= diaUtc(hoy);
+  const dia = diaUtc(diaDeLima(fecha));
+  return dia > diaUtc(inicio) && dia <= diaUtc(hoy);
 }
 
 /** RN-ACT-13: % de activación de la planilla vigente de una póliza el día `hoy`. */

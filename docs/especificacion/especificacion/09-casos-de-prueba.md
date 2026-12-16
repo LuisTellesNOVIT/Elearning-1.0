@@ -2,7 +2,7 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
-326 casos de aceptación con pasos, resultado esperado y Gherkin listo para Playwright / Jest.
+335 casos de aceptación con pasos, resultado esperado y Gherkin listo para Playwright / Jest.
 
 
 ## Organización y empresas
@@ -535,6 +535,44 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
     Y Con motivo queda suspendida y la auditoría guarda el motivo y quién lo hizo
     Y Suspenderla otra vez responde 409 TRANSICION_INVALIDA
     Y Al reactivarla sus usuarios vuelven a ingresar
+```
+
+### CP-ORG-18 · Nombrar el admin de una empresa que llegó sin admin
+
+**Actor:** Admin aseguradora · **Reglas:** RN-ORG-08, RN-USR-05, RN-ACT-16, RN-SEG-08 · **Prioridad:** Alta
+
+**Dado** una empresa de FeSeguros que llegó de Emifast sin admin, y Empresa Andina, que tiene un admin activo
+
+**Pasos**
+
+1. Un admin de FeSeguros abre el detalle de la empresa sin admin y el de Empresa Andina
+2. En la empresa sin admin usa «Nombrar admin» con el documento, los nombres, los apellidos y el correo de una persona nueva
+3. La persona acepta la invitación
+4. Envía POST /empresas/{id}/admin para Empresa Andina
+
+**Resultado esperado**
+
+- «Nombrar admin» aparece solo en el detalle de la empresa sin admin
+- La persona queda invitada con el rol admin_empresa y recibe la invitación por correo
+- Al aceptarla queda activa y se le envía el Kit de arranque
+- Empresa Andina responde 409 CONFLICTO «La empresa ya tiene un admin.»
+- El nombramiento queda en registro_auditoria con quién lo hizo
+
+**Nota:** Caso propuesto (@propuesto): lo redactó T-47 (#326) a partir de la respuesta de NOVIT del 15/12/2026 a P-156 (#320). Una empresa de otra aseguradora responde 404 NO_ENCONTRADO (RN-SEG-08). El texto del 409 de «Reenviar kit» (P-149, #295) no cambia.
+
+```gherkin
+  @CP-ORG-18 @alta @propuesto
+  Escenario: Nombrar el admin de una empresa que llegó sin admin
+    Dado una empresa de FeSeguros que llegó de Emifast sin admin, y Empresa Andina, que tiene un admin activo
+    Cuando Un admin de FeSeguros abre el detalle de la empresa sin admin y el de Empresa Andina
+    Y En la empresa sin admin usa «Nombrar admin» con el documento, los nombres, los apellidos y el correo de una persona nueva
+    Y La persona acepta la invitación
+    Y Envía POST /empresas/{id}/admin para Empresa Andina
+    Entonces «Nombrar admin» aparece solo en el detalle de la empresa sin admin
+    Y La persona queda invitada con el rol admin_empresa y recibe la invitación por correo
+    Y Al aceptarla queda activa y se le envía el Kit de arranque
+    Y Empresa Andina responde 409 CONFLICTO «La empresa ya tiene un admin.»
+    Y El nombramiento queda en registro_auditoria con quién lo hizo
 ```
 
 ## Acceso y seguridad
@@ -1675,7 +1713,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 
 ### CP-USR-19 · Cambiar el correo con un código
 
-**Actor:** Trabajador · **Reglas:** RN-USR-03, RN-ACT-05, RN-ACT-06, RN-NOT-03 · **Prioridad:** Alta · **Datos:** norma@andina.test · norma.ruiz@andina.test
+**Actor:** Trabajador · **Reglas:** RN-USR-03, RN-ACT-05, RN-ACT-06, RN-ACT-07, RN-NOT-03 · **Prioridad:** Alta · **Datos:** norma@andina.test · norma.ruiz@andina.test
 
 **Dado** Norma con el correo norma@andina.test y un correo no válido marcado (correo_invalido_en)
 
@@ -1684,6 +1722,8 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 1. Pide cambiarlo a norma.ruiz@andina.test
 2. Escribe un código errado y luego el código correcto
 3. Otra persona de Andina con contraseña intenta usar norma.ruiz@andina.test
+4. Norma pide cambiar el correo tres veces más en la misma hora
+5. Norma usa «Olvidé mi PIN»
 
 **Resultado esperado**
 
@@ -1691,8 +1731,10 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - Con el código errado no cambia nada y con el correcto queda norma.ruiz@andina.test y se limpia correo_invalido_en
 - El correo anterior recibe el aviso del cambio
 - La otra persona recibe 409 CONFLICTO
+- El cuarto pedido de la hora responde 429 LIMITE con Retry-After y no envía ningún código
+- El código de «Olvidé mi PIN» llega a norma.ruiz@andina.test, porque la confirmación marcó correo_verificado_en
 
-**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-135 (#256), punto 1: código de 6 dígitos al correo nuevo, 10 minutos y 3 intentos, como RN-ACT-06. P-142 (#271): PATCH /me con email no cambia el correo, envía el código al correo nuevo y responde 202; POST /me/correo/confirmar con codigo aplica el cambio. Un código errado responde 422 en codigo.
+**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-135 (#256), punto 1: código de 6 dígitos al correo nuevo, 10 minutos y 3 intentos, como RN-ACT-06. P-142 (#271): PATCH /me con email no cambia el correo, envía el código al correo nuevo y responde 202; POST /me/correo/confirmar con codigo aplica el cambio. Un código errado responde 422 en codigo. P-155 (#319), incorporada con T-47 (#326): el pedido se guarda en cambio_correo, máximo 3 pedidos por hora por usuario (el cuarto, 429 LIMITE con Retry-After) y la confirmación marca correo_verificado_en. Norma ingresa con DNI + PIN.
 
 ```gherkin
   @CP-USR-19 @alta
@@ -1701,10 +1743,14 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
     Cuando Pide cambiarlo a norma.ruiz@andina.test
     Y Escribe un código errado y luego el código correcto
     Y Otra persona de Andina con contraseña intenta usar norma.ruiz@andina.test
+    Y Norma pide cambiar el correo tres veces más en la misma hora
+    Y Norma usa «Olvidé mi PIN»
     Entonces El código llega solo al correo nuevo y vence a los 10 minutos
     Y Con el código errado no cambia nada y con el correcto queda norma.ruiz@andina.test y se limpia correo_invalido_en
     Y El correo anterior recibe el aviso del cambio
     Y La otra persona recibe 409 CONFLICTO
+    Y El cuarto pedido de la hora responde 429 LIMITE con Retry-After y no envía ningún código
+    Y El código de «Olvidé mi PIN» llega a norma.ruiz@andina.test, porque la confirmación marcó correo_verificado_en
 ```
 
 ### CP-USR-20 · Cambiar el PIN desde el perfil
@@ -1771,6 +1817,144 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
     Entonces El supervisor ve Mis datos, Contraseña y Notificaciones, y su contraseña cambia
     Y El admin de FeSeguros queda con acepta_whatsapp = true, la fecha y quién lo registró
     Y El superadmin no ve Notificaciones en su perfil
+```
+
+### CP-USR-22 · Solo el superadmin gestiona el equipo de la consola
+
+**Actor:** Admin aseguradora, admin empresa, supervisor, trabajador y superadmin · **Reglas:** RN-SEG-08, RN-USR-08 · **Prioridad:** Crítica
+
+**Dado** un admin de FeSeguros, el admin de Empresa Andina, un supervisor de Planta Lima y un trabajador de Andina, cada uno con su sesión
+
+**Pasos**
+
+1. Cada uno busca el menú «Equipo» en su portal o en la consola
+2. Cada uno llama a GET y POST /consola/usuarios, POST /consola/usuarios/{id}/desactivar y POST /consola/usuarios/{id}/reenviar-invitacion
+3. El superadmin abre «Equipo»
+
+**Resultado esperado**
+
+- Ninguno de los cuatro ve «Equipo»
+- Todas sus llamadas responden 403 SIN_PERMISO y no cambia nada
+- El superadmin ve solo a los admin de aseguradora y a los superadmin, con su rol y su estado, sin trabajadores, supervisores ni admins de empresa
+
+**Nota:** Caso propuesto (@propuesto): lo redactó T-47 (#326) a partir de la respuesta de NOVIT del 15/12/2026 a P-157 (#321). Lo construye HU-S06 (#325).
+
+```gherkin
+  @CP-USR-22 @crítica @propuesto
+  Escenario: Solo el superadmin gestiona el equipo de la consola
+    Dado un admin de FeSeguros, el admin de Empresa Andina, un supervisor de Planta Lima y un trabajador de Andina, cada uno con su sesión
+    Cuando Cada uno busca el menú «Equipo» en su portal o en la consola
+    Y Cada uno llama a GET y POST /consola/usuarios, POST /consola/usuarios/{id}/desactivar y POST /consola/usuarios/{id}/reenviar-invitacion
+    Y El superadmin abre «Equipo»
+    Entonces Ninguno de los cuatro ve «Equipo»
+    Y Todas sus llamadas responden 403 SIN_PERMISO y no cambia nada
+    Y El superadmin ve solo a los admin de aseguradora y a los superadmin, con su rol y su estado, sin trabajadores, supervisores ni admins de empresa
+```
+
+### CP-USR-23 · Agregar un admin de aseguradora y un superadmin
+
+**Actor:** Superadmin · **Reglas:** RN-USR-01, RN-USR-03, RN-USR-05, RN-USR-08, RN-SEG-04 · **Prioridad:** Alta · **Datos:** carla.rojas@example.com · diego.salas@example.com
+
+**Dado** el superadmin en «Equipo» de la consola
+
+**Pasos**
+
+1. Agrega a Carla Rojas, con carla.rojas@example.com, como admin de aseguradora
+2. Agrega a Diego Salas, con diego.salas@example.com, como superadmin
+3. Intenta agregar a otra persona sin correo
+4. Carla y Diego aceptan su invitación
+
+**Resultado esperado**
+
+- Las dos cuentas quedan invitadas, sin empresa, y reciben por correo un enlace de 7 días
+- Carla queda con la aseguradora FeSeguros, sin selector
+- Sin correo responde 422 VALIDACION en correo
+- Carla entra con el código 2FA por correo y Diego registra la app autenticadora
+- Cada alta queda en registro_auditoria con quién la hizo
+
+**Nota:** Caso propuesto (@propuesto): lo redactó T-47 (#326) a partir de la respuesta de NOVIT del 15/12/2026 a P-157 (#321). Lo construye HU-S06 (#325). Por /usuarios sigue respondiendo 403 SIN_PERMISO asignar admin_aseguradora o superadmin (decisión #136).
+
+```gherkin
+  @CP-USR-23 @alta @propuesto
+  Escenario: Agregar un admin de aseguradora y un superadmin
+    Dado el superadmin en «Equipo» de la consola
+    Cuando Agrega a Carla Rojas, con carla.rojas@example.com, como admin de aseguradora
+    Y Agrega a Diego Salas, con diego.salas@example.com, como superadmin
+    Y Intenta agregar a otra persona sin correo
+    Y Carla y Diego aceptan su invitación
+    Entonces Las dos cuentas quedan invitadas, sin empresa, y reciben por correo un enlace de 7 días
+    Y Carla queda con la aseguradora FeSeguros, sin selector
+    Y Sin correo responde 422 VALIDACION en correo
+    Y Carla entra con el código 2FA por correo y Diego registra la app autenticadora
+    Y Cada alta queda en registro_auditoria con quién la hizo
+```
+
+### CP-USR-24 · No se desactiva a sí mismo ni al último superadmin activo
+
+**Actor:** Superadmin · **Reglas:** RN-USR-06, RN-USR-08 · **Prioridad:** Alta
+
+**Dado** dos superadmin activos y un admin de FeSeguros activo
+
+**Pasos**
+
+1. Un superadmin intenta desactivarse a sí mismo desde «Equipo»
+2. Desactiva al admin de FeSeguros
+3. Los dos superadmin se desactivan uno al otro al mismo tiempo
+
+**Resultado esperado**
+
+- Desactivarse a sí mismo responde 403 «No puedes cambiar tu propio acceso.»
+- El admin de FeSeguros queda inactivo, no puede ingresar y su historial se conserva
+- Solo una desactivación pasa; la otra responde 409 CONFLICTO «Debe quedar al menos un superadmin activo.» y queda un superadmin activo
+
+**Nota:** Caso propuesto (@propuesto): lo redactó T-47 (#326) a partir de la respuesta de NOVIT del 15/12/2026 a P-157 (#321). Lo construye HU-S06 (#325). El texto del 409 es la propuesta de Luis y NOVIT lo confirma en la puerta de la etapa 4 (#97).
+
+```gherkin
+  @CP-USR-24 @alta @propuesto
+  Escenario: No se desactiva a sí mismo ni al último superadmin activo
+    Dado dos superadmin activos y un admin de FeSeguros activo
+    Cuando Un superadmin intenta desactivarse a sí mismo desde «Equipo»
+    Y Desactiva al admin de FeSeguros
+    Y Los dos superadmin se desactivan uno al otro al mismo tiempo
+    Entonces Desactivarse a sí mismo responde 403 «No puedes cambiar tu propio acceso.»
+    Y El admin de FeSeguros queda inactivo, no puede ingresar y su historial se conserva
+    Y Solo una desactivación pasa; la otra responde 409 CONFLICTO «Debe quedar al menos un superadmin activo.» y queda un superadmin activo
+```
+
+### CP-USR-25 · Reenviar la invitación del equipo solo a un invitado y una vez por hora
+
+**Actor:** Superadmin · **Reglas:** RN-USR-05 · **Prioridad:** Media
+
+**Dado** Carla Rojas, admin de aseguradora invitada, un superadmin activo y un trabajador de Andina
+
+**Pasos**
+
+1. Reenvía la invitación a Carla desde «Equipo»
+2. La reenvía otra vez en la misma hora
+3. Reenvía la invitación al superadmin activo
+4. Llama a POST /consola/usuarios/{id}/reenviar-invitacion con el id del trabajador de Andina
+
+**Resultado esperado**
+
+- Carla recibe un enlace nuevo de 7 días y el anterior queda anulado
+- El segundo reenvío responde 429 LIMITE «Ya reenviaste la invitación. Podrás hacerlo de nuevo en una hora.»
+- Al superadmin activo responde 409 CONFLICTO «Solo se reenvía la invitación a un usuario invitado.»
+- Con el trabajador responde 404 NO_ENCONTRADO
+
+**Nota:** Caso propuesto (@propuesto): lo redactó T-47 (#326) a partir de la respuesta de NOVIT del 15/12/2026 a P-157 (#321). Lo construye HU-S06 (#325).
+
+```gherkin
+  @CP-USR-25 @media @propuesto
+  Escenario: Reenviar la invitación del equipo solo a un invitado y una vez por hora
+    Dado Carla Rojas, admin de aseguradora invitada, un superadmin activo y un trabajador de Andina
+    Cuando Reenvía la invitación a Carla desde «Equipo»
+    Y La reenvía otra vez en la misma hora
+    Y Reenvía la invitación al superadmin activo
+    Y Llama a POST /consola/usuarios/{id}/reenviar-invitacion con el id del trabajador de Andina
+    Entonces Carla recibe un enlace nuevo de 7 días y el anterior queda anulado
+    Y El segundo reenvío responde 429 LIMITE «Ya reenviaste la invitación. Podrás hacerlo de nuevo en una hora.»
+    Y Al superadmin activo responde 409 CONFLICTO «Solo se reenvía la invitación a un usuario invitado.»
+    Y Con el trabajador responde 404 NO_ENCONTRADO
 ```
 
 ## Cursos y progreso
@@ -2314,6 +2498,42 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
     Y Edita el banco de EPP
     Entonces Ve solo los 6 cursos generales con código, título, estado, versión, empresas con matrículas, matriculados y % aprobado
     Y Al guardar el banco ve «Este cambio aplica a todas las empresas. Quien ya está cursando conserva su versión.»
+```
+
+### CP-CUR-18 · Contenido SCORM lista los paquetes de la empresa
+
+**Actor:** Admin empresa · **Reglas:** RN-CUR-10, RN-SEG-08 · **Prioridad:** Media · **Datos:** SCORM 2004 listo · ZIP sin imsmanifest.xml
+
+**Dado** el curso «Trabajos en altura» de Empresa Andina con un paquete SCORM 2004 listo y otro con error, y un curso de otra empresa con un paquete SCORM
+
+**Pasos**
+
+1. La admin de Andina abre «Contenido SCORM»
+2. Filtra por el curso «Trabajos en altura»
+3. Elige «Abrir en el editor» en el paquete listo
+
+**Resultado esperado**
+
+- Ve solo los paquetes de su empresa, con curso, lección, versión, tamaño, fecha de subida y estado
+- El paquete con error muestra «Con error» y su motivo, sin versión
+- Pedir los paquetes del curso de la otra empresa responde 404 NO_ENCONTRADO
+- El editor del curso se abre en esa lección
+- La pantalla no permite subir ni reemplazar paquetes y a 360 px no se desborda
+
+**Nota:** Caso propuesto (@propuesto): lo redactó T-49 (#340) a partir de la respuesta de NOVIT del 15/12/2026 a P-161 (#339). GET /gestion/scorm es de solo lectura; subir y reemplazar siguen en el editor (HU-A03). El estado y el motivo son los del procesamiento de T-19 (#184).
+
+```gherkin
+  @CP-CUR-18 @media @propuesto
+  Escenario: Contenido SCORM lista los paquetes de la empresa
+    Dado el curso «Trabajos en altura» de Empresa Andina con un paquete SCORM 2004 listo y otro con error, y un curso de otra empresa con un paquete SCORM
+    Cuando La admin de Andina abre «Contenido SCORM»
+    Y Filtra por el curso «Trabajos en altura»
+    Y Elige «Abrir en el editor» en el paquete listo
+    Entonces Ve solo los paquetes de su empresa, con curso, lección, versión, tamaño, fecha de subida y estado
+    Y El paquete con error muestra «Con error» y su motivo, sin versión
+    Y Pedir los paquetes del curso de la otra empresa responde 404 NO_ENCONTRADO
+    Y El editor del curso se abre en esa lección
+    Y La pantalla no permite subir ni reemplazar paquetes y a 360 px no se desborda
 ```
 
 ### CP-RUT-01 · Cantidad de cursos de una ruta
@@ -6225,6 +6445,44 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
     Y GET /v1/comunidades y GET /v1/comunidades/ranking solo traen datos de Andina
 ```
 
+### CP-COM-21 · El supervisor modera la comunidad de la sede que supervisa aunque no sea miembro
+
+**Actor:** Supervisor · **Reglas:** RN-COM-02, RN-COM-03, RN-COM-07, RN-COM-09, RN-SEG-08 · **Prioridad:** Alta
+
+**Dado** una supervisora de Andina que trabaja en Planta Lima (usuario.sede_id) y supervisa Unidad Minera Sur (usuario_rol.sede_id), y una publicación oculta por 3 reportes en la comunidad de Unidad Minera Sur
+
+**Pasos**
+
+1. Abre Comunidades
+2. En la comunidad de Unidad Minera Sur publica un anuncio y elige la mejor respuesta de una pregunta
+3. Abre la lista de contenido reportado y descarta los reportes de la publicación oculta
+4. En la comunidad de Planta Lima intenta publicar un anuncio
+
+**Resultado esperado**
+
+- Ve la comunidad de Unidad Minera Sur aunque no es miembro, y la de Planta Lima como miembro
+- El anuncio se publica y la pregunta queda resuelta
+- Ve el reporte de Unidad Minera Sur y la publicación vuelve a mostrarse
+- En Planta Lima es un miembro más: el anuncio responde 403 SIN_PERMISO
+- No aparece como miembro de la comunidad de Unidad Minera Sur
+
+**Nota:** Caso propuesto (@propuesto): lo redactó T-47 (#326) a partir de la respuesta de NOVIT del 15/12/2026 a P-158 (#322). CP-COM-13 no cambia: en la semilla las dos sedes del supervisor coinciden.
+
+```gherkin
+  @CP-COM-21 @alta @propuesto
+  Escenario: El supervisor modera la comunidad de la sede que supervisa aunque no sea miembro
+    Dado una supervisora de Andina que trabaja en Planta Lima (usuario.sede_id) y supervisa Unidad Minera Sur (usuario_rol.sede_id), y una publicación oculta por 3 reportes en la comunidad de Unidad Minera Sur
+    Cuando Abre Comunidades
+    Y En la comunidad de Unidad Minera Sur publica un anuncio y elige la mejor respuesta de una pregunta
+    Y Abre la lista de contenido reportado y descarta los reportes de la publicación oculta
+    Y En la comunidad de Planta Lima intenta publicar un anuncio
+    Entonces Ve la comunidad de Unidad Minera Sur aunque no es miembro, y la de Planta Lima como miembro
+    Y El anuncio se publica y la pregunta queda resuelta
+    Y Ve el reporte de Unidad Minera Sur y la publicación vuelve a mostrarse
+    Y En Planta Lima es un miembro más: el anuncio responde 403 SIN_PERMISO
+    Y No aparece como miembro de la comunidad de Unidad Minera Sur
+```
+
 ## Logros
 
 ### CP-LOG-01 · Puntos por lección, una vez por lección y matrícula
@@ -6353,7 +6611,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 
 **Actor:** Trabajador · **Reglas:** RN-LOG-06, RN-LOG-08 · **Prioridad:** Media · **Datos:** 3 de 9 insignias
 
-**Dado** Norma sin insignias
+**Dado** Norma sin insignias y con un curso obligatorio pendiente
 
 **Pasos**
 
@@ -6366,12 +6624,12 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 - Recibe un aviso en la campana por cada una, sin correo ni WhatsApp
 - Logros muestra 3 de 9 insignias
 
-**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-133 (#254).
+**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-133 (#254). Con P-159 (#323) «Al día» se revisa también al emitirse un certificado: el curso obligatorio pendiente evita que Norma la reciba y el caso siga en 3 de 9 (T-47, #326).
 
 ```gherkin
   @CP-LOG-05 @media
   Escenario: Insignias que se otorgan una sola vez
-    Dado Norma sin insignias
+    Dado Norma sin insignias y con un curso obligatorio pendiente
     Cuando Aprueba su primer curso en el primer intento con 20
     Y Aprueba otro curso a la primera
     Entonces Recibe «Primer certificado», «A la primera» y «Puntaje perfecto», cada una una sola vez y con su fecha
@@ -6439,6 +6697,44 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
     Entonces Norma ve solo sus puntos, nivel, racha, insignias, notas y horas
     Y Esa petición ignora el parámetro y devuelve solo los datos de Norma
     Y El admin sin rol trabajador recibe 403 SIN_PERMISO
+```
+
+### CP-LOG-08 · Insignias «Al día» y «Colaborador destacado»
+
+**Actor:** Trabajador · **Reglas:** RN-LOG-06, RN-LOG-07, RN-LOG-08, RN-COM-10, RN-REP-04 · **Prioridad:** Media
+
+**Dado** en Andina, un trabajador que cumple todos sus cursos obligatorios (certificado vigente o por vencer), otro recién activado sin cursos obligatorios, uno en el top 10 del ranking con puntos de comunidad y otro sin puntos de comunidad
+
+**Pasos**
+
+1. Corre el job diario de las 00:30, hora de Lima
+2. El recién activado recibe un curso obligatorio y lo aprueba
+3. Corre otra vez el job
+4. Corre el proceso retroactivo de RN-LOG-07 con los mismos datos
+
+**Resultado esperado**
+
+- El que cumple recibe «Al día» y el del top 10, «Colaborador destacado», cada uno con su aviso en la campana
+- El recién activado no recibe «Al día» sin cursos obligatorios; la recibe al emitirse su certificado
+- Quien no tiene puntos de comunidad no recibe «Colaborador destacado» aunque la empresa tenga menos de 10 personas con puntos
+- Correr otra vez el job no duplica insignias ni avisos
+- El proceso retroactivo otorga «Al día» sin avisos y no otorga «Colaborador destacado»
+
+**Nota:** Caso propuesto (@propuesto): lo redactó T-47 (#326) a partir de la respuesta de NOVIT del 15/12/2026 a P-159 (#323). CP-LOG-05 sigue valiendo: Norma tiene un curso obligatorio pendiente.
+
+```gherkin
+  @CP-LOG-08 @media @propuesto
+  Escenario: Insignias «Al día» y «Colaborador destacado»
+    Dado en Andina, un trabajador que cumple todos sus cursos obligatorios (certificado vigente o por vencer), otro recién activado sin cursos obligatorios, uno en el top 10 del ranking con puntos de comunidad y otro sin puntos de comunidad
+    Cuando Corre el job diario de las 00:30, hora de Lima
+    Y El recién activado recibe un curso obligatorio y lo aprueba
+    Y Corre otra vez el job
+    Y Corre el proceso retroactivo de RN-LOG-07 con los mismos datos
+    Entonces El que cumple recibe «Al día» y el del top 10, «Colaborador destacado», cada uno con su aviso en la campana
+    Y El recién activado no recibe «Al día» sin cursos obligatorios; la recibe al emitirse su certificado
+    Y Quien no tiene puntos de comunidad no recibe «Colaborador destacado» aunque la empresa tenga menos de 10 personas con puntos
+    Y Correr otra vez el job no duplica insignias ni avisos
+    Y El proceso retroactivo otorga «Al día» sin avisos y no otorga «Colaborador destacado»
 ```
 
 ## Notificaciones
@@ -8314,6 +8610,46 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
     Y Con la planilla pasa a incluido y el trabajador entra al %
 ```
 
+### CP-ACT-38 · Supervisor con dos sedes elige la sede de la charla
+
+**Actor:** Supervisor · **Reglas:** RN-ACT-12, RN-SEG-08 · **Prioridad:** Media
+
+**Dado** un supervisor de Andina con roles de supervisor en Planta Lima y en Unidad Minera Sur, y otro supervisor solo de Planta Lima
+
+**Pasos**
+
+1. El supervisor de dos sedes abre «Modo charla»
+2. Crea la charla sin elegir la sede
+3. La crea con una sede de Andina que no supervisa
+4. La crea con Unidad Minera Sur
+5. El supervisor de una sola sede abre «Modo charla» y crea su charla
+
+**Resultado esperado**
+
+- Ve el campo obligatorio «Sede» solo con Planta Lima y Unidad Minera Sur
+- Sin sede responde 422 VALIDACION «Elige la sede de la charla.»
+- Con la sede que no supervisa responde 404 NO_ENCONTRADO
+- La charla queda en Unidad Minera Sur
+- El supervisor de una sola sede no ve el campo «Sede» y su charla queda en Planta Lima
+
+**Nota:** Caso propuesto (@propuesto): lo redactó T-47 (#326) a partir de la respuesta de NOVIT del 15/12/2026 a P-154 (#316). Lo construye T-48 (#324).
+
+```gherkin
+  @CP-ACT-38 @media @propuesto
+  Escenario: Supervisor con dos sedes elige la sede de la charla
+    Dado un supervisor de Andina con roles de supervisor en Planta Lima y en Unidad Minera Sur, y otro supervisor solo de Planta Lima
+    Cuando El supervisor de dos sedes abre «Modo charla»
+    Y Crea la charla sin elegir la sede
+    Y La crea con una sede de Andina que no supervisa
+    Y La crea con Unidad Minera Sur
+    Y El supervisor de una sola sede abre «Modo charla» y crea su charla
+    Entonces Ve el campo obligatorio «Sede» solo con Planta Lima y Unidad Minera Sur
+    Y Sin sede responde 422 VALIDACION «Elige la sede de la charla.»
+    Y Con la sede que no supervisa responde 404 NO_ENCONTRADO
+    Y La charla queda en Unidad Minera Sur
+    Y El supervisor de una sola sede no ve el campo «Sede» y su charla queda en Planta Lima
+```
+
 ## Leads e integraciones
 
 ### CP-LEA-01 · Lead sin aceptar privacidad
@@ -9605,6 +9941,10 @@ CP-COM-14, CP-COM-15 y CP-ACT-25 están aprobados por NOVIT, y los casos que ya 
 NOVIT aprobó el 13/12/2026 los 77 casos que propuso Luis (analista funcional): 11 de la etapa 1 (#163: CP-PRO-14 a 20 y CP-CUR-11 a 14), 20 de la etapa 2 (#206: CP-CER-11 a 17, CP-CAL-08 a 10, CP-REP-06 a 11, CP-NOT-08 y 09, CP-INT-12 y 13) y 46 de la etapa 3 (#225: CP-RUT-05 a 13, CP-NOT-10 a 15, CP-ENC-14 a 20, CP-ORG-13 y 14, CP-PRO-21 a 24, CP-EMI-16 a 21 y CP-ACT-26 a 37). Se incorporaron con #234 junto con sus supuestos; cada uno lo cita en su nota.
 
 NOVIT aprobó el 14/12/2026 los 26 casos de la etapa 4 que propuso Luis (analista funcional) en P-140 (#261): CP-COM-16 a 20 (HU-T09), CP-LOG-01 a 07 (HU-T10, prefijo nuevo para RN-LOG), CP-USR-18 a 21 (HU-T12), CP-ORG-15 a 17 (HU-S01), CP-CUR-15 a 17 (HU-S02) y CP-LEA-08 a 11 (HU-S03). Usan las propuestas aprobadas de P-132 a P-139 (#253 a #260) y se incorporaron con #265; cada uno lo cita en su nota.
+
+T-47 (#326) agrega 8 casos con la etiqueta `@propuesto`, redactados a partir de las respuestas de NOVIT del 15/12/2026 a P-154 a P-159 (#316, #319 a #323): CP-ACT-38 (supervisor con dos sedes en la charla, T-48 #324), CP-ORG-18 (nombrar admin desde Clientes, HU-S01), CP-USR-22 a CP-USR-25 (equipo de la consola, HU-S06 #325), CP-COM-21 (supervisor en las comunidades de las sedes que supervisa, HU-T09) y CP-LOG-08 («Al día» y «Colaborador destacado», HU-T10). Completa CP-USR-19 con el cuarto pedido de la hora y «Olvidé mi PIN» al correo nuevo (P-155, #319) y precisa el Dado de CP-LOG-05 para que siga en 3 de 9 (P-159, #323). Ninguno está activo en `e2e/casos/activos.ts`: los activa la historia que los construye.
+
+T-49 (#340) agrega CP-CUR-18 con la etiqueta `@propuesto` («Contenido SCORM» del admin, P-161 #339) y lo activa en `e2e/casos/activos.ts`.
 
 | Módulo | Reglas | Con caso | Sin caso |
 | --- | --- | --- | --- |

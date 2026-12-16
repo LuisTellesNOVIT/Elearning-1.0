@@ -12,6 +12,7 @@ import {
   RELOJ_NOTIFICACIONES,
   type RelojNotificaciones,
 } from './notificaciones/notificaciones.service.js';
+import { relojDesde } from './notificaciones/reloj-corrida.js';
 
 const EVENTOS: readonly EventoInmediato[] = ['matricula_creada', 'curso_desaprobado'];
 
@@ -41,11 +42,7 @@ async function ejecutar(): Promise<void> {
     opcionesNest(config),
   );
   try {
-    const desfase = ahora.getTime() - Date.now();
-    if (desfase !== 0) {
-      const reloj = app.get<RelojNotificaciones>(RELOJ_NOTIFICACIONES);
-      reloj.ahora = () => new Date(Date.now() + desfase);
-    }
+    relojDesde(app.get<RelojNotificaciones>(RELOJ_NOTIFICACIONES), ahora);
     const ejecucion = app.get(EjecucionAutomatizacionesService);
     let resumen;
     if (evento === undefined) {

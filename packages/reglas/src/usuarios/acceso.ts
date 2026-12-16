@@ -6,6 +6,11 @@ export const MENSAJE_PROPIO_ACCESO = 'No puedes cambiar tu propio acceso.';
 /** RN-USR-09 · 409 CONFLICTO (decisión #109). */
 export const MENSAJE_ULTIMO_ADMIN =
   'La empresa debe tener al menos un admin activo. Nombra a otro admin antes de quitar este.';
+/**
+ * RN-USR-08 · 409 CONFLICTO al desactivar al último superadmin activo (P-157 #321). Texto propuesto
+ * por Luis, por confirmar en la puerta de la etapa 4 (#97).
+ */
+export const MENSAJE_ULTIMO_SUPERADMIN = 'Debe quedar al menos un superadmin activo.';
 /** RN-USR-05 · 429 LIMITE (decisión #115). */
 export const MENSAJE_LIMITE_REENVIO =
   'Ya reenviaste la invitación. Podrás hacerlo de nuevo en una hora.';
@@ -157,6 +162,29 @@ export function dejaSinAdmin(entrada: {
     entrada.otrosAdminsActivos === 0
   ) {
     return fallo({ regla: 'RN-USR-09', codigo: 'CONFLICTO', mensaje: MENSAJE_ULTIMO_ADMIN });
+  }
+  return exito(true);
+}
+
+/** Roles del equipo de la consola (HU-S06 #325, P-157 #321): se crean en «Equipo», no en /usuarios. */
+export const ROLES_DE_EQUIPO = ['admin_aseguradora', 'superadmin'] as const;
+export type RolDeEquipo = (typeof ROLES_DE_EQUIPO)[number];
+
+export function esRolDeEquipo(valor: unknown): valor is RolDeEquipo {
+  return typeof valor === 'string' && (ROLES_DE_EQUIPO as readonly string[]).includes(valor);
+}
+
+/**
+ * RN-USR-08 (P-157 #321) · ¿La desactivación deja a la plataforma sin superadmin activo?
+ * `otrosSuperadminsActivos` cuenta los superadmin activos sin el que se desactiva. Solo importa si
+ * hoy es un superadmin activo.
+ */
+export function dejaSinSuperadmin(entrada: {
+  esSuperadminActivoHoy: boolean;
+  otrosSuperadminsActivos: number;
+}): Resultado<true> {
+  if (entrada.esSuperadminActivoHoy && entrada.otrosSuperadminsActivos === 0) {
+    return fallo({ regla: 'RN-USR-08', codigo: 'CONFLICTO', mensaje: MENSAJE_ULTIMO_SUPERADMIN });
   }
   return exito(true);
 }

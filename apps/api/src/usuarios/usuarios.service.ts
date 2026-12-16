@@ -54,6 +54,7 @@ import {
 } from './alta.js';
 import { type EventoUsuarioRuta, MatriculaRutasService } from '../rutas/matricula-rutas.service.js';
 import { Invitaciones } from './invitaciones.js';
+import { bloquearSuperadmins, exigirOtroSuperadmin } from './superadmins.js';
 import type {
   AltaUsuarioRespuesta,
   CatalogoPermisoRespuesta,
@@ -110,6 +111,20 @@ export interface AltaPreparada {
 }
 
 const UNA_HORA_MS = 60 * 60 * 1000;
+
+/** Usuario del reenvío, para que quien llama decida si le corresponde (HU-S06 #325). */
+export interface UsuarioReenvio {
+  id: string;
+  estado: EstadoUsuario;
+  roles: { rol: { clave: string } }[];
+}
+
+export interface OpcionesReenvio {
+  /** Lanza el error (p. ej. 404) si el usuario no es de quien llama; antes del 409 y del 429. */
+  exigir?: (usuario: UsuarioReenvio) => void;
+  /** Deja el reenvío en registro_auditoria (RN-SEG-12). */
+  auditar?: { ip: string | null };
+}
 
 /**
  * Usuarios de la empresa (HU-A02, 07 §3): alta (RN-USR-01 a RN-USR-05), edición y roles
@@ -628,6 +643,8 @@ export class UsuariosService {
     ip: string | null,
   ): Promise<UsuarioRespuesta> {
     await this.bd.conAlcance(alcance, async (tx) => {
+      // RN-USR-08 (P-157 #321): la baja de un superadmin va en fila con las de «Equipo».
+      if (await tieneRolSuperadmin(tx, id)) await bloquearSuperadmins(tx);
       await bloquearAdmins(tx, await empresaDe(tx, id));
       const actual = await this.buscar(tx, alcance, id);
       if (id === alcance.usuario_id) {
@@ -636,6 +653,7 @@ export class UsuariosService {
       const t = transicionUsuario(actual.estado, 'inactivo');
       if (!t.ok) throw errorDeRegla(t.error);
       await exigirOtroAdmin(tx, actual, false);
+      await exigirOtroSuperadmin(tx, actual);
       const ahora = new Date();
       await tx.usuario.update({ where: { id }, data: { estado: 'inactivo' } });
       await tx.tokenAcceso.updateMany({
@@ -671,9 +689,11 @@ export class UsuariosService {
     alcance: AlcanceSolicitud,
     id: string,
     dto: ReenviarInvitacionDto,
+    opciones: OpcionesReenvio = {},
   ): Promise<InvitacionRespuesta> {
     const r = await this.bd.conAlcance(alcance, async (tx) => {
       const actual = await this.buscar(tx, alcance, id);
+      opciones.exigir?.(actual);
       if (actual.estado !== 'invitado') throw conflicto(MENSAJE_SOLO_INVITADOS);
       const canal = dto.canal ?? (actual.email === null ? 'copiar' : 'correo');
       if (canal === 'correo' && actual.email === null) {
@@ -714,6 +734,18 @@ export class UsuariosService {
         );
       }
       const invitacion = await emitirInvitacion(tx, actual, alcance.usuario_id, ahora);
+      if (opciones.auditar !== undefined) {
+        // RN-SEG-12 (HU-S06 #325): el reenvío desde «Equipo» queda auditado con quién lo hizo.
+        await registrarAuditoria(tx, {
+          usuario_id: alcance.usuario_id,
+          empresa_id: actual.empresa_id,
+          accion: 'usuario.reenviar_invitacion',
+          entidad: 'usuario',
+          entidad_id: id,
+          despues: { canal, expira_en: invitacion.expira_en.toISOString() },
+          ip: opciones.auditar.ip,
+        });
+      }
       return {
         invitacion,
         canal,
@@ -893,6 +925,13 @@ async function guardarRoles(
       };
     }),
   });
+}
+
+async function tieneRolSuperadmin(tx: TransaccionPrisma, usuarioId: string): Promise<boolean> {
+  const n = await tx.usuarioRol.count({
+    where: { usuario_id: usuarioId, rol: { clave: 'superadmin' } },
+  });
+  return n > 0;
 }
 
 async function empresaDe(tx: TransaccionPrisma, usuarioId: string): Promise<string | null> {

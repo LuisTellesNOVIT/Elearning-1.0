@@ -255,7 +255,7 @@ stateDiagram-v2
 
 ## Usuario · `usuario.estado`
 
-Ciclo de acceso de una persona (RN-USR-05, RN-USR-06, RN-SEG-03, RN-ACT-01, RN-ACT-08).
+Ciclo de acceso de una persona (RN-USR-05, RN-USR-06, RN-SEG-03, RN-ACT-01, RN-ACT-08). Las cuentas de admin_aseguradora y superadmin del menú «Equipo» de la consola (P-157, #321) usan las mismas transiciones: nacen `invitado`, pasan a `activo` al aceptar la invitación y a `inactivo` con «Desactivar», como la baja manual; cualquier otra responde 409 TRANSICION_INVALIDA.
 
 Estados: `pre_matriculado` (inicial), `invitado` (inicial), `activo` (ok), `bloqueado` (alerta), `inactivo` (bad)
 
