@@ -437,6 +437,46 @@ repositorio clonado y, en Vercel, `TOTP_CLAVE_CIFRADO` y `WEB_ORIGEN` ya cargado
    su contraseña y, en su primer ingreso, registra su app autenticadora (RN-SEG-04). El correo no
    hace falta: el enlace sale en la consola.
 
+### Almacenamiento de funciones (plan Hobby, T-65 #384)
+
+El plan Hobby admite **10 GB de «Functions Storage» por proyecto**: la suma de las funciones de
+**todos los despliegues que siguen guardados**, no solo del que está en línea. Si se llena, los
+despliegues nuevos fallan, incluido el del ambiente de pruebas. Cada despliegue de `main` guarda
+la web y cuatro funciones de NestJS, armadas por `apps/api/scripts/empaquetar-vercel.mjs`:
+
+| Función           | Carpeta             | Antes de #384             | Después de #384           |
+| ----------------- | ------------------- | ------------------------- | ------------------------- |
+| `api`             | `salida-vercel`     | 38,7 MB                   | 28,5 MB                   |
+| `cola-r60`        | `salida-colas/r60`  | 26,3 MB                   | 26,3 MB                   |
+| `cola-r120`       | `salida-colas/r120` | 26,3 MB                   | 26,3 MB                   |
+| `cola-r300`       | `salida-colas/r300` | 26,3 MB                   | 26,3 MB                   |
+| Total (sin `web`) |                     | 117,6 MB (39,6 MB en zip) | 107,3 MB (36,8 MB en zip) |
+
+- **Swagger UI.** La API solo lleva los archivos de `swagger-ui-dist` que usa `/v1/openapi`
+  (`ARCHIVOS_SWAGGER_UI`); el resto del paquete eran mapas de fuentes y variantes que nadie carga.
+- **Control en la CI.** `node scripts/verificar-tamano-funciones-vercel.mjs` (paso «Tamaño de las
+  funciones de Vercel», después de armar las salidas) falla si una función supera **32 MB** o trae
+  mapas de fuentes. Si una dependencia nueva lo hace fallar, revisa primero qué traza
+  `empaquetar-vercel.mjs`; subir el límite se acuerda en un issue.
+- **Lo que más pesa son los despliegues antiguos.** Reducir el paquete no basta: con unos 120 MB
+  por despliegue, 9,4 GB equivalen a varias decenas de despliegues guardados. Vercel no los borra
+  solo mientras no haya una política de retención.
+
+**Borrar despliegues antiguos (pasos para NOVIT).** Lo hace una persona de NOVIT con acceso al
+proyecto en Vercel; PAX no tiene acceso.
+
+1. En el proyecto, abre **Deployments** y filtra por el ambiente **Production**.
+2. Deja el despliegue en línea (el que tiene la etiqueta **Current**) y los **5 más recientes**, para
+   poder volver atrás con _Instant Rollback_.
+3. Selecciona los demás, más todos los que terminaron en **Error** o **Canceled**, y bórralos
+   (**Delete**). El borrado no se puede deshacer.
+4. Revisa **Usage → Functions Storage** al día siguiente: la meta es quedar por debajo de 6 GB.
+
+**Política de retención.** En **Settings** del proyecto, en la retención de despliegues
+(_Deployment Retention_), deja: despliegues con error o cancelados, 1 semana; vistas previas,
+1 semana; producción, 1 mes. Con un despliegue por fusión a `main`, eso mantiene el almacenamiento
+muy por debajo del límite. El despliegue en línea nunca se borra por retención.
+
 ## CI
 
 `.github/workflows/ci.yml` corre en cada pull request y en cada push a `main`, sin secretos y con
