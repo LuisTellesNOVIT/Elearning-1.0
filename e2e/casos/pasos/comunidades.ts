@@ -1126,11 +1126,11 @@ Entonces(exacto('El supervisor recibe 403 SIN_PERMISO'), { tags: '@CP-COM-14' },
   expect(codigoDe(r)).toBe('SIN_PERMISO');
 });
 
-Entonces(exacto('La comunidad queda con estado archivada y archivada_en'), async ({ mundo }) => {
-  const e = escenario(mundo);
-  const c = await bd().comunidad.findUniqueOrThrow({ where: { id: de(e.c, 'Planta Lima') } });
-  expect(c.estado).toBe('archivada');
-  expect(c.archivada_en).not.toBeNull();
+// Los Entonces corren después de reactivarla: se revisa la respuesta del archivo, no la fila.
+Entonces(exacto('La comunidad queda con estado archivada y archivada_en'), ({ mundo }) => {
+  const cuerpo = esperar(de(escenario(mundo).r, 'archivar'), 200);
+  expect(cuerpo.estado).toBe('archivada');
+  expect(cuerpo.archivada_en).toEqual(expect.any(String));
 });
 
 Entonces(exacto('No aparece para el trabajador ni para el supervisor'), ({ mundo }) => {

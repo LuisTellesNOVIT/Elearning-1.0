@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { contrasteMinimo } from '../casos/contraste.js';
-import { crearAndina } from '../casos/datos.js';
+import { bd, crearAndina } from '../casos/datos.js';
 import { api, iniciarSesionEnNavegador, tokenDe } from '../casos/datos-acceso.js';
 import { trabajadorDe } from '../casos/datos-evaluacion.js';
 
@@ -17,8 +17,13 @@ test.describe('Comunidades (HU-T09 #87)', () => {
   test('Comunidades en escritorio y en 360 px', async ({ page }) => {
     test.setTimeout(120_000);
     const a = await crearAndina();
+    // Los dos en Planta Lima: miembros de la comunidad de su sede (RN-COM-09).
     const norma = await trabajadorDe(a.empresa, 'Norma', 'Quispe');
     const juan = await trabajadorDe(a.empresa, 'Juan', 'Pérez');
+    await bd().usuario.updateMany({
+      where: { id: { in: [norma, juan] } },
+      data: { sede_id: a.sedes.lima },
+    });
     const admin = await tokenDe(a.maria);
     const c = await api('POST', '/comunidades', {
       token: admin,
