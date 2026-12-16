@@ -186,3 +186,15 @@ Característica: Organización y empresas
     Entonces Rosa y Juan reciben el rol admin_empresa en su misma cuenta, sin cuenta nueva, y el enlace de invitación de 7 días por correo
     Y Al definir su contraseña Rosa pasa de pre_matriculado a activo, Juan sigue activo y ya no ingresa con su PIN
     Y Carla recibe el rol admin_empresa y un aviso por correo, sin enlace, y sigue ingresando con su contraseña
+
+  @CP-ORG-20 @alta @propuesto
+  Escenario: Reenviar la invitación al admin activo que solo tiene PIN
+    Dado una empresa de FeSeguros cuyo admin, Juan, se autoactivó con el QR antes de aceptar la invitación y quedó activo con PIN, y Rosa, trabajadora activa con PIN
+    Cuando Un admin de FeSeguros abre el detalle de la empresa en Clientes y usa «Reenviar invitación» para Juan
+    Y Juan acepta el enlace nuevo y define su contraseña
+    Y El superadmin intenta reenviar la invitación a Rosa
+    Entonces El detalle muestra «Reenviar invitación» y «Copiar enlace» para Juan
+    Y Juan recibe por correo un enlace nuevo de 7 días y el anterior queda anulado
+    Y Juan sigue activo, ingresa con su contraseña y ya no con su PIN
+    Y El reenvío a Rosa responde 409 CONFLICTO «Solo se reenvía la invitación a un usuario invitado.»
+    Y El reenvío queda en registro_auditoria con quién lo hizo

@@ -2,7 +2,7 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
-336 casos de aceptación con pasos, resultado esperado y Gherkin listo para Playwright / Jest.
+337 casos de aceptación con pasos, resultado esperado y Gherkin listo para Playwright / Jest.
 
 
 ## Organización y empresas
@@ -605,6 +605,42 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
     Entonces Rosa y Juan reciben el rol admin_empresa en su misma cuenta, sin cuenta nueva, y el enlace de invitación de 7 días por correo
     Y Al definir su contraseña Rosa pasa de pre_matriculado a activo, Juan sigue activo y ya no ingresa con su PIN
     Y Carla recibe el rol admin_empresa y un aviso por correo, sin enlace, y sigue ingresando con su contraseña
+```
+
+### CP-ORG-20 · Reenviar la invitación al admin activo que solo tiene PIN
+
+**Actor:** Admin aseguradora · **Reglas:** RN-USR-05, RN-SEG-13, RN-SEG-12, RN-ORG-08 · **Prioridad:** Alta
+
+**Dado** una empresa de FeSeguros cuyo admin, Juan, se autoactivó con el QR antes de aceptar la invitación y quedó activo con PIN, y Rosa, trabajadora activa con PIN
+
+**Pasos**
+
+1. Un admin de FeSeguros abre el detalle de la empresa en Clientes y usa «Reenviar invitación» para Juan
+2. Juan acepta el enlace nuevo y define su contraseña
+3. El superadmin intenta reenviar la invitación a Rosa
+
+**Resultado esperado**
+
+- El detalle muestra «Reenviar invitación» y «Copiar enlace» para Juan
+- Juan recibe por correo un enlace nuevo de 7 días y el anterior queda anulado
+- Juan sigue activo, ingresa con su contraseña y ya no con su PIN
+- El reenvío a Rosa responde 409 CONFLICTO «Solo se reenvía la invitación a un usuario invitado.»
+- El reenvío queda en registro_auditoria con quién lo hizo
+
+**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-59 (#378) a partir de la respuesta de NOVIT del 16/12/2026 a P-168 (#368). El admin de otra aseguradora recibe 404 NO_ENCONTRADO y un segundo reenvío en la misma hora, 429 LIMITE.
+
+```gherkin
+  @CP-ORG-20 @alta @propuesto
+  Escenario: Reenviar la invitación al admin activo que solo tiene PIN
+    Dado una empresa de FeSeguros cuyo admin, Juan, se autoactivó con el QR antes de aceptar la invitación y quedó activo con PIN, y Rosa, trabajadora activa con PIN
+    Cuando Un admin de FeSeguros abre el detalle de la empresa en Clientes y usa «Reenviar invitación» para Juan
+    Y Juan acepta el enlace nuevo y define su contraseña
+    Y El superadmin intenta reenviar la invitación a Rosa
+    Entonces El detalle muestra «Reenviar invitación» y «Copiar enlace» para Juan
+    Y Juan recibe por correo un enlace nuevo de 7 días y el anterior queda anulado
+    Y Juan sigue activo, ingresa con su contraseña y ya no con su PIN
+    Y El reenvío a Rosa responde 409 CONFLICTO «Solo se reenvía la invitación a un usuario invitado.»
+    Y El reenvío queda en registro_auditoria con quién lo hizo
 ```
 
 ## Acceso y seguridad
@@ -9979,6 +10015,8 @@ T-47 (#326) agrega 8 casos con la etiqueta `@propuesto`, redactados a partir de 
 T-51 (#362) corrige el paso 3 de CP-USR-19 según P-165 (#348), opción a): la otra persona con contraseña intenta usar el correo de otra cuenta con contraseña de Andina y recibe 409 CONFLICTO. Lo activa en `e2e/casos/activos.ts`.
 
 T-49 (#340) agrega CP-CUR-18 con la etiqueta `@propuesto` («Contenido SCORM» del admin, P-161 #339) y lo activa en `e2e/casos/activos.ts`.
+
+T-59 (#378) agrega CP-ORG-20 con la etiqueta `@propuesto` (reenviar la invitación al admin activo que solo tiene PIN, P-168 #368, aprobada por NOVIT el 16/12/2026) y lo activa en `e2e/casos/activos.ts`.
 
 | Módulo | Reglas | Con caso | Sin caso |
 | --- | --- | --- | --- |
