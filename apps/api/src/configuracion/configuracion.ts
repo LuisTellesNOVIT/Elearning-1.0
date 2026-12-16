@@ -172,7 +172,11 @@ const esquema = z
         message: `${donde} CAPTCHA_DRIVER no puede ser «prueba»: cualquiera podría enviar leads. Usa «turnstile».`,
       });
     }
+    // Ambiente de calidad en Vercel sin proveedor de correo: con los códigos fijos en 000000 nadie
+    // necesita leer los correos, así que se guardan en /tmp y no se envían. Nunca en producción.
+    const correoSinEnvio = enVercel && c.APP_ENTORNO === 'pruebas' && c.CODIGOS_FIJOS === '1';
     for (const variable of ['COLAS_DRIVER', 'ARCHIVOS_DRIVER', 'CORREO_DRIVER'] as const) {
+      if (variable === 'CORREO_DRIVER' && correoSinEnvio) continue;
       if (c[variable] === 'local') {
         ctx.addIssue({
           code: 'custom',
@@ -187,6 +191,11 @@ const esquema = z
     return {
       ...c,
       APP_ENTORNO: c.APP_ENTORNO ?? ('local' as const),
+      // En Vercel solo /tmp admite escritura.
+      CORREO_LOCAL_DIRECTORIO:
+        c.VERCEL !== undefined && c.CORREO_LOCAL_DIRECTORIO === '.local/correos'
+          ? '/tmp/correos'
+          : c.CORREO_LOCAL_DIRECTORIO,
       WHATSAPP_DRIVER: c.WHATSAPP_DRIVER ?? (real ? ('meta' as const) : ('local' as const)),
       DNS_DRIVER: c.DNS_DRIVER ?? (real ? ('real' as const) : ('local' as const)),
       EMIFAST_DRIVER: c.EMIFAST_DRIVER ?? (real ? ('http' as const) : ('local' as const)),
