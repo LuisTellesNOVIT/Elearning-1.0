@@ -83,13 +83,21 @@ const letras = (n: number) =>
 const hoy = () => diaDeLima(new Date());
 const dias = (n: number) => new Date(hoy().getTime() + n * 86_400_000);
 
-/** DNI que no comparte 4 dígitos seguidos con los PIN de prueba (RN-ACT-07). */
-function dniSinPin(): string {
+/** Comparte 4 dígitos seguidos con los PIN de prueba 274915 o 583920 (RN-ACT-07 los rechaza). */
+const chocaConPin = (documento: string) =>
+  ['2749', '7491', '4915', '5839', '8392', '3920'].some((x) => documento.includes(x));
+
+/**
+ * Documento al azar que no choca con los PIN de prueba. Todo documento que llega al paso del PIN
+ * sale de aquí: con uno al azar, 1 de cada ~400 corridas el PIN 274915 respondía 422 (T-68 #402).
+ */
+function documentoSinPin(crear: () => string = dniAleatorio): string {
   for (;;) {
-    const d = dniAleatorio();
-    if (!['2749', '7491', '4915', '5839', '8392', '3920'].some((x) => d.includes(x))) return d;
+    const d = crear();
+    if (!chocaConPin(d)) return d;
   }
 }
+const dniSinPin = () => documentoSinPin();
 
 interface Escenario {
   empresaId: string;
@@ -551,7 +559,7 @@ describe('HU-T14 · Activación completa (RN-ACT-04 a RN-ACT-08)', () => {
 
   it('CP-ACT-21: CE de 8 caracteres se rechaza; con el CE correcto se activa e ingresa', async () => {
     const e = await escenario();
-    const ce = `00${String(randomInt(1_000_000, 9_999_999))}`;
+    const ce = documentoSinPin(() => `00${String(randomInt(1_000_000, 9_999_999))}`);
     const t = await trabajador(e, { tipo: 'ce', dni: ce });
     const cel = new Celular();
     const mal = await cel.post(`${base}/${e.codigo}/buscar`, {
@@ -825,7 +833,7 @@ describe('RN-ACT-09 · Solicitud de acceso', () => {
 describe('RN-ACT-10 · Aprobado por solicitud (decisión #111)', () => {
   /** Estado que deja la aprobación de HU-A14: usuario pre_matriculado, activacion en pin y enlace. */
   async function aprobado(e: Escenario) {
-    const dni = dniAleatorio();
+    const dni = dniSinPin();
     const email = correoUnico();
     const u = await bd.usuario.create({
       data: {

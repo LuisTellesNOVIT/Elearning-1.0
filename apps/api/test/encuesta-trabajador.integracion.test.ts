@@ -56,8 +56,18 @@ describe('HU-T07 · Encuesta de satisfacción, lado trabajador (#84)', () => {
   let juan: string;
   let encuestaId: string;
   let ahora = DIURNO;
-  /** Una IP por prueba: el límite de /e/{token} es por IP (P-148). */
+  /**
+   * Una IP propia por prueba: el límite de /e/{token} es por IP y en memoria (P-148). Van en orden
+   * y no al azar: con `randomInt(1, 250)` dos pruebas del mismo minuto podían sacar la misma IP y
+   * sumar sus peticiones, y la de P-148 o CP-ENC-13 respondía 429 (T-68 #402).
+   */
   let ip = '';
+  let ipsUsadas = 0;
+  const ipNueva = (red: '203.0.113' | '198.51.100') => {
+    ipsUsadas += 1;
+    if (ipsUsadas > 254) throw new Error('Se acabaron las IP de prueba de este archivo.');
+    return `${red}.${ipsUsadas}`;
+  };
 
   beforeAll(async () => {
     if (url === '') throw new Error('Falta DATABASE_URL_PRUEBAS con un PostgreSQL de prueba.');
@@ -142,7 +152,7 @@ describe('HU-T07 · Encuesta de satisfacción, lado trabajador (#84)', () => {
 
   beforeEach(() => {
     ahora = DIURNO;
-    ip = `203.0.113.${randomInt(1, 250)}`;
+    ip = ipNueva('203.0.113');
   });
 
   function como(usuario: string | null) {
@@ -374,7 +384,7 @@ describe('HU-T07 · Encuesta de satisfacción, lado trabajador (#84)', () => {
     expect(exceso.status).toBe(429);
     expect(error(exceso).codigo).toBe('LIMITE');
     expect(Number(exceso.headers['retry-after'])).toBeGreaterThan(0);
-    ip = `198.51.100.${randomInt(1, 250)}`;
+    ip = ipNueva('198.51.100');
     expect((await enlace.get(token)).status).toBe(200);
   });
 
