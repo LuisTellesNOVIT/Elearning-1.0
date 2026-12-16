@@ -82,6 +82,10 @@ jobs:
           APP_ENTORNO: pruebas
       - name: Build
         run: pnpm build
+      # §11: el JavaScript inicial de las pantallas del trabajador pesa 250 KB o menos con gzip
+      # (T-66 #385).
+      - name: JavaScript inicial del trabajador (250 KB como máximo)
+        run: node scripts/verificar-js-inicial.mjs
       # Salidas que Vercel publica: la de la API y la del consumidor de colas (#55, #141, #266).
       # Falla si queda un enlace simbólico o si el consumidor no tiene su index.js.
       - name: Salidas de Vercel (API y consumidor de colas)
