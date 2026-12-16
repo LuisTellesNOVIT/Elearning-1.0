@@ -29,10 +29,11 @@ import { Cuando, Dado, Entonces, type Mundo } from './bdd.js';
 // login real y el código por correo (#139). Los correos son únicos por ejecución: la base de la e2e
 // es compartida y el correo no se repite entre las cuentas sin empresa (decisión #116).
 //
-// CP-USR-24 queda sin el paso «Los dos superadmin se desactivan uno al otro al mismo tiempo»: la
-// regla cuenta TODOS los superadmin activos de la plataforma y la base de la e2e tiene los de los
-// demás escenarios, que corren en paralelo. Ese paso se prueba en
-// apps/api/test/equipo-consola.integracion.test.ts con el candado y la consulta reales.
+// CP-USR-24 (T-55 #374): «Los dos superadmin se desactivan uno al otro al mismo tiempo» corre en la
+// API controlada del escenario (casos/api-controlada.ts). La regla cuenta TODOS los superadmin
+// activos de la plataforma y la base de la e2e tiene los de los demás escenarios, que corren en
+// paralelo; la API controlada cuenta solo a los dos del escenario, con el candado de la base y la
+// misma consulta (superadmins.ts), así la carrera es reproducible.
 
 const RUTA = '/consola/equipo';
 
@@ -61,9 +62,13 @@ interface Estado {
   sinCorreo?: { estado: number; cuerpo: Record<string, unknown> };
   activaciones?: Record<string, { r: RespuestaApi; codigosAntes: number }>;
   propio?: RespuestaApi;
+  estadoPropio?: string;
   bajaAa?: RespuestaApi;
   carla?: { id: string; email: string };
   otroSuperadmin?: string;
+  /** CP-USR-24: token del segundo superadmin. */
+  tokenOtro?: string;
+  carrera?: RespuestaApi[];
   trabajador?: string;
   reenvios?: Response[];
   alActivo?: RespuestaApi;
@@ -572,7 +577,9 @@ Dado('dos superadmin activos y un admin de FeSeguros activo', async ({ mundo }) 
   const e = estado(mundo);
   const uno = await superadminConToken('Ana');
   e.superadmin = { id: uno.cuenta.id, token: uno.token };
-  e.otroSuperadmin = (await superadminConToken('Beto')).cuenta.id;
+  const beto = await superadminConToken('Beto');
+  e.otroSuperadmin = beto.cuenta.id;
+  e.tokenOtro = beto.token;
   const aa = await adminDeAseguradora(await aseguradoraFeSeguros(), 'Lucía');
   // Un ingreso deja historial (auditoría del login) que debe conservarse.
   await tokenAseguradora(aa);
@@ -584,6 +591,10 @@ Cuando('Un superadmin intenta desactivarse a sí mismo desde «Equipo»', async 
   estado(mundo).propio = await api('POST', `/consola/usuarios/${sa.id}/desactivar`, {
     token: sa.token,
   });
+  // Se lee ahora: después, en la carrera entre los dos superadmin, uno de ellos queda inactivo.
+  estado(mundo).estadoPropio = (
+    await bd().usuario.findUniqueOrThrow({ where: { id: sa.id }, select: { estado: true } })
+  ).estado;
 });
 
 Cuando('Desactiva al admin de FeSeguros', async ({ mundo }) => {
@@ -593,9 +604,54 @@ Cuando('Desactiva al admin de FeSeguros', async ({ mundo }) => {
   });
 });
 
+Cuando(
+  'Los dos superadmin se desactivan uno al otro al mismo tiempo',
+  async ({ mundo, apiControlada }) => {
+    const e = estado(mundo);
+    const ana = exigir(e.superadmin, 'el superadmin');
+    const beto = exigir(e.otroSuperadmin, 'el otro superadmin');
+    const tokenBeto = exigir(e.tokenOtro, 'el token del otro superadmin');
+    // Los dos del escenario son «los últimos»: la API controlada cuenta solo a ellos (RN-USR-08).
+    const controlada = await apiControlada();
+    await controlada.superadmins([ana.id, beto]);
+    e.carrera = await Promise.all([
+      api('POST', `/consola/usuarios/${beto}/desactivar`, {
+        token: ana.token,
+        base: controlada.url,
+      }),
+      api('POST', `/consola/usuarios/${ana.id}/desactivar`, {
+        token: tokenBeto,
+        base: controlada.url,
+      }),
+    ]);
+  },
+);
+
+Entonces(
+  'Solo una desactivación pasa; la otra responde 409 CONFLICTO «Debe quedar al menos un superadmin activo.» y queda un superadmin activo',
+  async ({ mundo }) => {
+    const e = estado(mundo);
+    const carrera = exigir(e.carrera, 'las dos desactivaciones');
+    expect(carrera.map((r) => r.estado).sort()).toEqual([200, 409]);
+    const rechazo = carrera.find((r) => r.estado === 409);
+    expect(rechazo?.cuerpo.error).toMatchObject({
+      codigo: 'CONFLICTO',
+      mensaje: 'Debe quedar al menos un superadmin activo.',
+    });
+    const ids = [exigir(e.superadmin, 'el superadmin').id, exigir(e.otroSuperadmin, 'el otro')];
+    expect(await bd().usuario.count({ where: { id: { in: ids }, estado: 'activo' } })).toBe(1);
+    // La que pasó quedó auditada una sola vez.
+    expect(
+      await bd().registroAuditoria.count({
+        where: { entidad_id: { in: ids }, accion: 'usuario.desactivar' },
+      }),
+    ).toBe(1);
+  },
+);
+
 Entonces(
   'Desactivarse a sí mismo responde 403 «No puedes cambiar tu propio acceso.»',
-  async ({ mundo }) => {
+  ({ mundo }) => {
     const e = estado(mundo);
     const r = exigir(e.propio, 'la respuesta');
     expect(r.estado).toBe(403);
@@ -603,10 +659,7 @@ Entonces(
       codigo: 'SIN_PERMISO',
       mensaje: 'No puedes cambiar tu propio acceso.',
     });
-    const sa = await bd().usuario.findUniqueOrThrow({
-      where: { id: exigir(e.superadmin, 'el superadmin').id },
-    });
-    expect(sa.estado).toBe('activo');
+    expect(exigir(e.estadoPropio, 'su estado tras intentarlo')).toBe('activo');
   },
 );
 
