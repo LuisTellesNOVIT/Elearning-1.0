@@ -268,6 +268,12 @@ migrate:despliegue` (`packages/db/src/despliegue/`), que:
   NOVIT**: lleva `APP_ENTORNO=pruebas`. Cada PR tiene una vista previa («Preview») con su propia
   rama de Neon (`preview/<rama>`), también con `APP_ENTORNO=pruebas`. La producción real llega con
   AWS (#98).
+- **Antes del lanzamiento real** (#366): el despliegue que atienda a usuarios reales lleva
+  `APP_ENTORNO=produccion` y no lleva `CODIGOS_FIJOS` ni `CORREO_DRIVER=local`; con eso la API
+  rechaza los códigos fijos y el correo sin envío. Mientras el despliegue «Production» de Vercel
+  siga siendo el ambiente de calidad (`VERCEL_ENV=production` con `APP_ENTORNO=pruebas`), la API
+  arranca, pero en cada arranque registra la advertencia «Ambiente de pruebas en el despliegue de
+  producción de Vercel: códigos fijos activos (000000)…» en **Logs**.
 - **Registros.** Cada respuesta de la API lleva `X-Request-Id` (el `x-vercel-id` de Vercel si
   existe; si no, el `X-Request-Id` del cliente o un UUID nuevo). Fuera de local cada registro es
   una línea JSON con `request_id`, que se filtra en **Logs** del proyecto. Cada solicitud deja una

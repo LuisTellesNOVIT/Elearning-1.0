@@ -78,6 +78,15 @@ function ListaComunidades() {
   const [error, setError] = useState<string | null>(null);
   const [creando, setCreando] = useState(false);
   const consulta = useRef(0);
+  // WCAG 2.4.3 (T-52 #366, B3): al cerrar el formulario el foco vuelve a «+ Nueva comunidad».
+  const devolverFoco = useRef(false);
+
+  useEffect(() => {
+    if (!creando && devolverFoco.current) {
+      devolverFoco.current = false;
+      document.getElementById(ID_BOTON_NUEVA)?.focus();
+    }
+  }, [creando]);
 
   const cargar = useCallback(async (e: EstadoComunidad) => {
     const n = ++consulta.current;
@@ -116,6 +125,7 @@ function ListaComunidades() {
       {creando ? (
         <FormularioNueva
           alCancelar={() => {
+            devolverFoco.current = true;
             setCreando(false);
           }}
         />
@@ -141,6 +151,7 @@ function ListaComunidades() {
           </div>
           {creando ? null : (
             <Boton
+              id={ID_BOTON_NUEVA}
               onClick={() => {
                 setCreando(true);
               }}
@@ -239,7 +250,13 @@ const TIPOS: { valor: TipoComunidad; etiqueta: string }[] = [
   { valor: 'curso', etiqueta: 'Curso' },
 ];
 
-/** «+ Nueva comunidad» (POST /comunidades, RN-COM-09). Al crearla abre su detalle. */
+const ID_BOTON_NUEVA = 'boton-nueva-comunidad';
+const ID_NOMBRE_NUEVA = 'nombre-nueva-comunidad';
+
+/**
+ * «+ Nueva comunidad» (POST /comunidades, RN-COM-09). Al crearla abre su detalle.
+ * Al abrirse, el foco pasa al campo «Nombre» (WCAG 2.4.3, T-52 #366).
+ */
 function FormularioNueva({ alCancelar }: { alCancelar: () => void }) {
   const router = useRouter();
   const [nombre, setNombre] = useState('');
@@ -252,6 +269,10 @@ function FormularioNueva({ alCancelar }: { alCancelar: () => void }) {
   const [cursos, setCursos] = useState<CursoPublicado[] | null>(null);
   const [error, setError] = useState<ErrorApi | null>(null);
   const [guardando, setGuardando] = useState(false);
+
+  useEffect(() => {
+    document.getElementById(ID_NOMBRE_NUEVA)?.focus();
+  }, []);
 
   useEffect(() => {
     if (tipo === 'sede' && sedes === null) {
@@ -306,6 +327,7 @@ function FormularioNueva({ alCancelar }: { alCancelar: () => void }) {
       {sinCampo ? <Alerta tono="error">{error.message}</Alerta> : null}
       <form className={estilos.formulario} onSubmit={(e) => void enviar(e)} noValidate>
         <CampoTexto
+          id={ID_NOMBRE_NUEVA}
           etiqueta="Nombre"
           required
           maxLength={80}

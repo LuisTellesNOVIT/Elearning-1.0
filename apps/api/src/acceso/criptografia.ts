@@ -60,6 +60,8 @@ export function sha256(valor: string): string {
  * «local» o «pruebas», todos los códigos que se envían por correo (activación, «Olvidé mi PIN»,
  * 2FA por correo, token de integración) son 000000, para probar sin un correo real. En
  * producción la configuración rechaza CODIGOS_FIJOS=1. No afecta al TOTP del superadmin.
+ * No mira VERCEL_ENV a propósito (T-52 #366): el despliegue «Production» de Vercel es hoy el
+ * ambiente de calidad de NOVIT; ahí la API arranca con una advertencia (advertenciasConfiguracion).
  */
 export function codigosFijosActivos(entorno: NodeJS.ProcessEnv = process.env): boolean {
   const app = entorno.APP_ENTORNO ?? (entorno.VERCEL === undefined ? 'local' : undefined);

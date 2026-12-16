@@ -26,6 +26,8 @@ const esquema = z
   .object({
     /** Vercel define VERCEL=1 en el build y en la ejecución. */
     VERCEL: textoOpcional,
+    /** Vercel lo define: «production», «preview» o «development». Solo se usa para advertir (#366). */
+    VERCEL_ENV: textoOpcional,
     /** Por defecto «local», salvo en Vercel, donde es obligatorio. */
     APP_ENTORNO: z.enum(['local', 'pruebas', 'produccion']).optional(),
     PORT: z.coerce.number().int().positive().optional(),
@@ -206,6 +208,36 @@ const esquema = z
 export type Configuracion = z.output<typeof esquema> & { puerto: number };
 
 export const CONFIGURACION = Symbol('CONFIGURACION');
+
+/**
+ * T-52 (#366, calidad B4 en #97): advertencias que no impiden arrancar. Hoy el despliegue
+ * «Production» de Vercel es el ambiente de calidad de NOVIT, con APP_ENTORNO=pruebas y
+ * CODIGOS_FIJOS=1, así que no se bloquea por VERCEL_ENV (las semillas sí lo hacen). En su lugar,
+ * cada arranque deja una advertencia clara para que nadie lance así la producción real.
+ */
+export function advertenciasConfiguracion(
+  c: Pick<Configuracion, 'VERCEL_ENV' | 'APP_ENTORNO' | 'CODIGOS_FIJOS' | 'CORREO_DRIVER'>,
+): string[] {
+  if (c.VERCEL_ENV !== 'production' || c.APP_ENTORNO !== 'pruebas') return [];
+  const lanzamiento =
+    'Antes del lanzamiento real define APP_ENTORNO=produccion y quita CODIGOS_FIJOS.';
+  const advertencias: string[] = [];
+  if (c.CODIGOS_FIJOS === '1') {
+    advertencias.push(
+      `Ambiente de pruebas en el despliegue de producción de Vercel: códigos fijos activos (000000). ${lanzamiento}`,
+    );
+  } else {
+    advertencias.push(
+      `Ambiente de pruebas en el despliegue de producción de Vercel (APP_ENTORNO=pruebas). ${lanzamiento}`,
+    );
+  }
+  if (c.CORREO_DRIVER === 'local') {
+    advertencias.push(
+      'Ambiente de pruebas en el despliegue de producción de Vercel: los correos no se envían (CORREO_DRIVER=local).',
+    );
+  }
+  return advertencias;
+}
 
 export function cargarConfiguracion(entorno: NodeJS.ProcessEnv = process.env): Configuracion {
   const resultado = esquema.safeParse(entorno);
