@@ -54,6 +54,7 @@ import {
   type ErrorAdminInicial,
   empresaTieneAdmin,
   type InvitacionAdmin,
+  type RubroEmpresa,
 } from './alta-empresa.js';
 import type {
   AdminNombradoRespuesta,
@@ -120,6 +121,65 @@ const MENSAJE_POR_ERROR: Readonly<Record<ErrorAdminInicial, { codigo: string; me
     CORREO_DUPLICADO: { codigo: 'CONFLICTO', mensaje: MENSAJE_CORREO_DUPLICADO },
     CORREO_LIMITE: { codigo: 'CORREO_LIMITE', mensaje: MENSAJE_CORREO_LIMITE },
   };
+
+/** Datos del alta ya validados (RN-ORG-01, RN-ORG-08, RN-USR-01 a RN-USR-04). */
+export interface AltaEmpresaValidada {
+  ruc: string;
+  razon_social: string;
+  rubro: RubroEmpresa;
+  admin: AdminInicial;
+  aseguradora_id: string;
+}
+
+/**
+ * Lo que «Convertir» de leads suma al alta (RN-LEA-04): una comprobación antes de crear, lo que
+ * escribe en la misma transacción, lo que agrega a la auditoría de la empresa y cómo deshacerlo.
+ */
+export interface ExtraAlta {
+  antes?: (tx: TransaccionPrisma) => Promise<void>;
+  despues?: (tx: TransaccionPrisma, empresaId: string) => Promise<void>;
+  deshacer?: (tx: TransaccionPrisma) => Promise<void>;
+  auditoria?: Record<string, unknown>;
+}
+
+/**
+ * RN-ORG-08 (P-136 #257): RUC (RN-ORG-01), razón social, rubro, la aseguradora y el admin inicial.
+ * Lanza 422 con todos los campos inválidos a la vez (CP-ORG-10, CP-LEA-09).
+ */
+export function validarAltaEmpresa(
+  dto: { ruc?: unknown; razon_social?: unknown; rubro?: unknown; admin?: unknown },
+  aseguradoraId: string | null,
+): AltaEmpresaValidada {
+  const errores: ErrorDeCampo[] = [];
+  const de = <T>(campo: string, r: Resultado<T>): T | null => {
+    if (r.ok) return r.valor;
+    errores.push({ campo, codigo: r.error.regla, mensaje: r.error.mensaje });
+    return null;
+  };
+  const ruc = de('ruc', validarRuc(dto.ruc));
+  const razon = de('razon_social', validarRazonSocial(dto.razon_social));
+  const rubro = de('rubro', validarRubro(dto.rubro));
+  const admin = validarAdminInicial(dto.admin, 'admin.');
+  errores.push(...admin.errores);
+  if (aseguradoraId === null) {
+    errores.push({
+      campo: 'aseguradora_id',
+      codigo: 'RN-ORG-08',
+      mensaje: 'Elige la aseguradora.',
+    });
+  }
+  if (
+    errores.length > 0 ||
+    ruc === null ||
+    razon === null ||
+    rubro === null ||
+    admin.datos === null ||
+    aseguradoraId === null
+  ) {
+    throw errorValidacion(errores);
+  }
+  return { ruc, razon_social: razon, rubro, admin: admin.datos, aseguradora_id: aseguradoraId };
+}
 
 /**
  * Consola de clientes (HU-S01 #90; DF §6.1, 07 §2, P-136 #257, P-156 #320, P-160 #330).
@@ -290,17 +350,6 @@ export class ClientesService {
     dto: CrearClienteDto,
     ip: string | null,
   ): Promise<ClienteCreadoRespuesta> {
-    const errores: ErrorDeCampo[] = [];
-    const de = <T>(campo: string, r: Resultado<T>): T | null => {
-      if (r.ok) return r.valor;
-      errores.push({ campo, codigo: r.error.regla, mensaje: r.error.mensaje });
-      return null;
-    };
-    const ruc = de('ruc', validarRuc(dto.ruc));
-    const razon = de('razon_social', validarRazonSocial(dto.razon_social));
-    const rubro = de('rubro', validarRubro(dto.rubro));
-    const admin = validarAdminInicial(dto.admin, 'admin.');
-    errores.push(...admin.errores);
     // RN-ORG-08: la del admin_aseguradora; el superadmin, la única activa o la que elija.
     const aseguradoraId =
       alcance.alcance === 'aseguradora'
@@ -308,31 +357,36 @@ export class ClientesService {
         : await this.bd.conAlcance(alcance, (tx) =>
             aseguradoraDelAlta(tx, dto.aseguradora_id ?? null),
           );
-    if (aseguradoraId === undefined || aseguradoraId === null) {
-      errores.push({
-        campo: 'aseguradora_id',
-        codigo: 'RN-ORG-08',
-        mensaje: 'Elige la aseguradora.',
-      });
-    }
-    if (
-      errores.length > 0 ||
-      ruc === null ||
-      razon === null ||
-      rubro === null ||
-      admin.datos === null ||
-      aseguradoraId === undefined ||
-      aseguradoraId === null
-    ) {
-      throw errorValidacion(errores);
-    }
-    const datosAdmin = admin.datos;
+    const datos = validarAltaEmpresa(dto, aseguradoraId ?? null);
+    return this.darDeAlta(alcance, { ...datos, origen: 'manual' }, ip);
+  }
+
+  /**
+   * Alta de la empresa con su admin inicial invitado, ya validada (RN-ORG-08). La usan POST /empresas
+   * (origen = manual) y «Convertir» de leads (origen = lead, RN-LEA-04, P-137 #258), que pasa en
+   * `extra` lo que escribe en la misma transacción y cómo deshacerlo si no se puede encolar la
+   * invitación (#149).
+   */
+  async darDeAlta(
+    alcance: AlcanceSolicitud,
+    datos: AltaEmpresaValidada & { origen: 'manual' | 'lead' },
+    ip: string | null,
+    extra?: ExtraAlta,
+  ): Promise<ClienteCreadoRespuesta> {
+    const {
+      ruc,
+      razon_social: razon,
+      rubro,
+      admin: datosAdmin,
+      aseguradora_id: aseguradoraId,
+    } = datos;
     const contexto = contextoRls(alcance);
     const ahora = new Date();
 
     let guardado: { empresa: FilaEmpresa; admin: AdminGuardado };
     try {
       guardado = await this.bd.conContexto(contexto, async (tx) => {
+        await extra?.antes?.(tx);
         // RN-ORG-01: el RUC es único en la plataforma, también entre aseguradoras (CP-ORG-02).
         if (await rucEnUso(tx, contexto, ruc)) throw conflicto(MENSAJE_RUC_DUPLICADO);
         const { id } = await crearEmpresa(tx, {
@@ -340,7 +394,7 @@ export class ClientesService {
           ruc,
           razon_social: razon,
           rubro,
-          origen: 'manual',
+          origen: datos.origen,
         });
         const empresa = await tx.empresa.findUniqueOrThrow({
           where: { id },
@@ -359,13 +413,15 @@ export class ClientesService {
             ruc,
             razon_social: razon,
             rubro,
-            origen: 'manual',
+            origen: datos.origen,
             estado: 'activa',
             aseguradora_id: aseguradoraId,
             admin_id: a.usuarioId,
+            ...(extra?.auditoria ?? {}),
           },
           ip,
         });
+        await extra?.despues?.(tx, id);
         return { empresa, admin: a };
       });
     } catch (error) {
@@ -382,6 +438,7 @@ export class ClientesService {
           guardado.empresa.id,
           guardado.admin.usuarioId,
           ip,
+          extra?.deshacer,
         ),
       this.registro,
       `la invitación del admin de la empresa ${guardado.empresa.id}`,
@@ -566,8 +623,10 @@ export class ClientesService {
     empresaId: string,
     usuarioId: string,
     ip: string | null,
+    antesDeBorrar?: (tx: TransaccionPrisma) => Promise<void>,
   ): Promise<void> {
     await this.bd.conContexto(contexto, async (tx) => {
+      await antesDeBorrar?.(tx);
       await tx.tokenAcceso.deleteMany({ where: { usuario_id: usuarioId } });
       await tx.usuarioRol.deleteMany({ where: { usuario_id: usuarioId } });
       await tx.usuario.delete({ where: { id: usuarioId } });

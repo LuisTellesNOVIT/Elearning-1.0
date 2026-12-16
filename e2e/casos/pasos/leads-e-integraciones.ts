@@ -4,8 +4,8 @@
  *
  * Las filas de integración son únicas: cada escenario usa el fixture `integraciones`, que toma su
  * bloqueo y al terminar las deja como estaban. Pendientes: CP-INT-05 y CP-INT-10 (en la etapa 2
- * ninguna acción de la API genera todavía un aviso; lo cubren las pruebas de integración de la API)
- * y CP-INT-09 (los leads son de la etapa 4).
+ * ninguna acción de la API genera todavía un aviso; lo cubren las pruebas de integración de la API).
+ * CP-INT-09 y los CP-LEA (HU-S03 #92) están en leads.ts.
  *
  * «Último 2FA hace 30 minutos» (CP-INT-01): la auditoría fija su fecha al insertar, así que el
  * superadmin entra con una sesión que no hizo 2FA en los últimos 10 minutos. «A los 3 minutos y

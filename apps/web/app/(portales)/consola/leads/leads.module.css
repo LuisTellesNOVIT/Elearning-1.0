@@ -1,0 +1,377 @@
+/* Consola › Leads (HU-S03, #92). Colores de la marca en variables (@novit/ui). */
+.pantalla {
+  display: grid;
+  gap: 18px;
+  width: 100%;
+  max-width: 1240px;
+  min-width: 0;
+}
+
+.intro {
+  margin: 0;
+  max-width: 780px;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: var(--color-texto-secundario);
+}
+
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.secundario {
+  display: block;
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--color-texto-secundario);
+  overflow-wrap: anywhere;
+}
+
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 18px 20px;
+  border: 1px solid var(--color-borde);
+  border-radius: 14px;
+  background: var(--color-superficie);
+}
+
+.kpiTitulo {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-texto-secundario);
+}
+
+.kpiValor {
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--color-texto);
+}
+
+.barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.barra > * {
+  min-width: 0;
+}
+
+.busqueda {
+  flex: 1 1 220px;
+}
+
+.filtro {
+  flex: 0 1 160px;
+}
+
+.fecha {
+  flex: 0 1 150px;
+}
+
+.exportar {
+  margin-left: auto;
+}
+
+.tabla {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.leads {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+}
+
+.leads th {
+  padding: 8px;
+  border-bottom: 1px solid var(--color-borde);
+  text-align: left;
+  font-size: 0.75rem;
+  color: var(--color-texto-secundario);
+}
+
+.leads td {
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--color-borde);
+  vertical-align: top;
+}
+
+.empresa {
+  font-weight: 700;
+  color: var(--color-texto);
+  overflow-wrap: anywhere;
+}
+
+.whatsapp {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  font-weight: 700;
+  color: var(--color-primario-oscuro);
+}
+
+.vacio {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--color-texto-secundario);
+}
+
+.paginacion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+  font-size: 0.8125rem;
+  color: var(--color-texto-secundario);
+}
+
+.paginacionBotones {
+  display: flex;
+  gap: 8px;
+}
+
+/* Detalle */
+.volver {
+  justify-self: start;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-primario-oscuro);
+}
+
+.cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.titulo {
+  margin: 0;
+  font-size: 1.25rem;
+  overflow-wrap: anywhere;
+}
+
+.subtitulo {
+  margin: 0 0 12px;
+  font-size: 1rem;
+}
+
+.paneles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-items: start;
+}
+
+.columna {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+
+.datos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px 24px;
+  margin: 0 0 16px;
+}
+
+.datos dt {
+  font-size: 0.75rem;
+  color: var(--color-texto-secundario);
+}
+
+.datos dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.mensaje {
+  margin: 0 0 16px;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.botonWhatsapp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 10px;
+  background: #1b7f45;
+  color: #ffffff;
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.botonWhatsapp:focus-visible {
+  outline: 3px solid var(--color-primario-oscuro);
+  outline-offset: 2px;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.subformulario {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.etiquetaCampo {
+  display: block;
+  margin: 12px 0 6px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.textarea {
+  width: 100%;
+  min-height: 90px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-borde);
+  border-radius: 10px;
+  font: inherit;
+  resize: vertical;
+}
+
+.error {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--color-error-texto);
+}
+
+.notas {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nota {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.notaTexto {
+  margin: 0 0 4px;
+  font-size: 0.875rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 960px) {
+  .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .paneles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* 360 px: cada lead es una tarjeta con la etiqueta de cada dato. */
+@media (max-width: 720px) {
+  .exportar {
+    margin-left: 0;
+  }
+
+  .filtro,
+  .fecha,
+  .busqueda {
+    flex: 1 1 100%;
+  }
+
+  .leads thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .leads,
+  .leads tbody,
+  .leads tr,
+  .leads td {
+    display: block;
+    width: 100%;
+  }
+
+  .leads tr {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--color-borde);
+  }
+
+  .leads td {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 4px 12px;
+    padding: 4px 0;
+    border: 0;
+  }
+
+  .leads td[data-columna]::before {
+    content: attr(data-columna);
+    flex-shrink: 0;
+    font-size: 0.75rem;
+    color: var(--color-texto-secundario);
+  }
+
+  .leads td[data-columna='Empresa'] {
+    display: block;
+  }
+
+  .leads td[data-columna='Empresa']::before {
+    content: none;
+  }
+}
+
+@media (max-width: 400px) {
+  .kpis {
+    gap: 10px;
+  }
+
+  .kpi {
+    padding: 14px;
+  }
+
+  .kpiValor {
+    font-size: 1.25rem;
+  }
+}

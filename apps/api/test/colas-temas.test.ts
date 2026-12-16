@@ -42,6 +42,7 @@ import {
   TEMA_SINCRONIZACION_EMIFAST,
 } from '../src/integraciones/emifast/sincronizacion-emifast.service.js';
 import { TEMA_LOGROS_DIARIA, TEMA_LOGROS_RACHA } from '../src/logros/logros.tarea.js';
+import { TEMA_COTIZACION_LEADS } from '../src/leads/cotizacion-emifast.js';
 import { configuracionDePrueba } from './utilidades.js';
 
 // #141 (hallazgo A2 de la revisión de la etapa 0): en Vercel, un tema sin consumidor hacía que el
@@ -94,6 +95,7 @@ describe('Vercel Queues: todo tema registrado tiene ruta de entrega (#141)', () 
         TEMA_SIN_ARRANQUE,
         TEMA_LOGROS_RACHA,
         TEMA_LOGROS_DIARIA,
+        TEMA_COTIZACION_LEADS,
       ].sort(),
     );
     // Sin consumidores huérfanos: cada consumidor declarado tiene un procesador en la API.

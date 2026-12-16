@@ -10,6 +10,8 @@ describe('Configuración de la API', () => {
     expect(c.ARCHIVOS_DRIVER).toBe('local');
     expect(c.CORREO_DRIVER).toBe('local');
     expect(c.CORREO_PRUEBAS).toBeUndefined();
+    // HU-S03: en local y en CI el captcha es el de prueba.
+    expect(c.CAPTCHA_DRIVER).toBe('prueba');
   });
 
   it('CODIGOS_FIJOS=1 se acepta en local y se rechaza en producción', () => {
@@ -89,6 +91,14 @@ describe('Configuración de la API', () => {
         expect(() => cargarConfiguracion({ ...base, [variable]: undefined })).toThrow(mensaje);
       },
     );
+
+    it('HU-S03 · RN-LEA-01: el captcha de prueba no se permite en Vercel; por omisión, Turnstile', () => {
+      const base = { VERCEL: '1', APP_ENTORNO: 'pruebas', ...remotos };
+      expect(() => cargarConfiguracion({ ...base, CAPTCHA_DRIVER: 'prueba' })).toThrow(
+        /CAPTCHA_DRIVER: En Vercel CAPTCHA_DRIVER no puede ser «prueba»/,
+      );
+      expect(cargarConfiguracion(base).CAPTCHA_DRIVER).toBe('turnstile');
+    });
 
     it.each(['pruebas', 'produccion'])('acepta %s con servicios remotos', (entorno) => {
       const c = cargarConfiguracion({ VERCEL: '1', APP_ENTORNO: entorno, ...remotos });

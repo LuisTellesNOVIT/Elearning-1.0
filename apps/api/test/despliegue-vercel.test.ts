@@ -151,6 +151,7 @@ describe('Vercel Queues: cada tema tiene su consumidor (#141, T-36 #266, RN-USR-
       'banco-importacion',
       'calificaciones-exportacion',
       'rutas-matricula',
+      'leads-cotizacion',
     ]);
     expect(temas('r120')).toEqual([
       'usuarios-importacion',
