@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   cifrar,
   codigoSeisDigitos,
+  codigosFijosActivos,
   codigosRecuperacion,
   codigoTotp,
   descifrar,
@@ -58,6 +59,17 @@ describe('Criptografía del acceso (#59)', () => {
     expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(sha256(token)).toMatch(/^[0-9a-f]{64}$/);
     expect(tokenAleatorio()).not.toBe(token);
+  });
+
+  it('códigos fijos 000000 solo con CODIGOS_FIJOS=1 en local o pruebas (pedido de NOVIT)', () => {
+    expect(codigosFijosActivos({ CODIGOS_FIJOS: '1' })).toBe(true);
+    expect(codigosFijosActivos({ CODIGOS_FIJOS: '1', APP_ENTORNO: 'pruebas', VERCEL: '1' })).toBe(
+      true,
+    );
+    expect(codigosFijosActivos({ CODIGOS_FIJOS: '1', APP_ENTORNO: 'produccion' })).toBe(false);
+    expect(codigosFijosActivos({ CODIGOS_FIJOS: '1', VERCEL: '1' })).toBe(false);
+    expect(codigosFijosActivos({ APP_ENTORNO: 'local' })).toBe(false);
+    expect(codigosFijosActivos({ CODIGOS_FIJOS: '0', APP_ENTORNO: 'local' })).toBe(false);
   });
 
   it('RN-SEG-05: el código 2FA tiene 6 dígitos', () => {

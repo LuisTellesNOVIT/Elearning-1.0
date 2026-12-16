@@ -112,6 +112,8 @@ const esquema = z
     JWT_SECRETO: textoOpcional,
     /** Cifrado AES-256-GCM de usuario.totp_secreto (RN-SEG-04, decisión #7). Mínimo 32 caracteres. */
     TOTP_CLAVE_CIFRADO: textoOpcional,
+    /** Solo local y pruebas: los códigos por correo son 000000 (ver codigosFijosActivos). */
+    CODIGOS_FIJOS: z.enum(['0', '1']).optional(),
   })
   .superRefine((c, ctx) => {
     const enVercel = c.VERCEL !== undefined;
@@ -120,6 +122,16 @@ const esquema = z
         code: 'custom',
         path: ['APP_ENTORNO'],
         message: 'En Vercel define APP_ENTORNO como «pruebas» o «produccion».',
+      });
+    }
+    if (
+      c.CODIGOS_FIJOS === '1' &&
+      (c.APP_ENTORNO === 'produccion' || (enVercel && c.APP_ENTORNO === undefined))
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['CODIGOS_FIJOS'],
+        message: 'CODIGOS_FIJOS=1 no se permite en producción.',
       });
     }
     for (const variable of ['JWT_SECRETO', 'TOTP_CLAVE_CIFRADO'] as const) {
