@@ -6,6 +6,7 @@
  * envía al volver la conexión. La API se queda con el valor mayor, así que reenviar no hace daño.
  */
 import { type AvanceRecibido, textoUltimaSincronizacion, unirAvances } from '@novit/reglas';
+import { descartarPrecargas } from './precarga';
 import { llamarApi, type Respuesta, sesionSinRed, tokenVigente } from './sesion';
 
 export type TipoLeccion = 'video' | 'pdf' | 'presentacion' | 'texto' | 'scorm' | 'enlace';
@@ -105,8 +106,11 @@ async function conToken<T>(
   return llamarApi<T>(ruta, { metodo: 'GET', ...opciones, token: sesion.token });
 }
 
-export const reproducir = (leccionId: string) =>
-  conToken<Reproducir>(`/lecciones/${encodeURIComponent(leccionId)}/reproducir`);
+/** Ruta de GET /lecciones/{id}/reproducir (también la usa la precarga de la página, #400). */
+export const rutaReproducir = (leccionId: string) =>
+  `/lecciones/${encodeURIComponent(leccionId)}/reproducir`;
+
+export const reproducir = (leccionId: string) => conToken<Reproducir>(rutaReproducir(leccionId));
 
 const rutaProgreso = (matriculaId: string, leccionId: string) =>
   `/matriculas/${encodeURIComponent(matriculaId)}/lecciones/${encodeURIComponent(leccionId)}/progreso`;
@@ -258,6 +262,8 @@ let enviando: Promise<void> | null = null;
 export function enviarPendientes(): Promise<void> {
   enviando ??= (async () => {
     if (!hayPendientes() || (typeof navigator !== 'undefined' && !navigator.onLine)) return;
+    // #400: lo precargado al abrir la página es de antes de este avance; se vuelve a pedir.
+    descartarPrecargas();
     if ((await tokenVigente()) === null) return;
     for (const p of Object.values(leerPendientes())) {
       const r = await conToken<ProgresoGuardado>(rutaProgreso(p.matricula_id, p.leccion_id), {

@@ -48,7 +48,17 @@ const configuracion: NextConfig = {
   // límite de 10 MB de Next cortaba el cuerpo de un ZIP SCORM o un video más grande y la subida no
   // terminaba (CP-CUR-14, T-53 #372). Se admite hasta el máximo de RN-CUR-06 (video, 2048 MB). En
   // Vercel no aplica: el archivo va directo a Vercel Blob.
-  experimental: { proxyClientMaxBodySize: '2049mb' },
+  experimental: {
+    proxyClientMaxBodySize: '2049mb',
+    inlineCss: true,
+    // Bug #400 (§11, 3G): en 3G cada archivo cuesta más de medio segundo de latencia, así que las
+    // pantallas del trabajador se empaquetan en menos archivos de JavaScript.
+    turbopackChunking: {
+      priorityRoutes: [/^\/(inicio|mis-cursos|certificados|ingresar)$/, /^\/cursos\//, /^\/a\//],
+      requestCost: 300_000,
+      minChunkSize: 60_000,
+    },
+  },
   rewrites() {
     if (process.env.VERCEL) return Promise.resolve([]);
     return Promise.resolve([{ source: '/v1/:ruta*', destination: `${URL_API_LOCAL}/v1/:ruta*` }]);

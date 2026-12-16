@@ -138,11 +138,16 @@ export function catalogo(filtro: { q?: string; categoria_id?: string } = {}) {
   );
 }
 
-export const detalleCurso = (id: string) =>
-  conToken<CursoDetalle>(`/cursos/${encodeURIComponent(id)}`);
+/** Ruta de GET /cursos/{id} (también la usa la precarga de las páginas del curso, #400). */
+export const rutaCurso = (id: string) => `/cursos/${encodeURIComponent(id)}`;
 
-export const resenasCurso = (id: string, page = 1) =>
-  conToken<ListaResenas>(`/cursos/${encodeURIComponent(id)}/resenas?page=${page}&por_pagina=10`);
+/** Ruta de GET /cursos/{id}/resenas (también la usa la precarga de la página, #400). */
+export const rutaResenas = (id: string, page = 1) =>
+  `${rutaCurso(id)}/resenas?page=${page}&por_pagina=10`;
+
+export const detalleCurso = (id: string) => conToken<CursoDetalle>(rutaCurso(id));
+
+export const resenasCurso = (id: string, page = 1) => conToken<ListaResenas>(rutaResenas(id, page));
 
 export const guardarResena = (id: string, datos: { estrellas: number; comentario: string }) =>
   conToken<MiResena & { id: string; creada: boolean }>(`/cursos/${encodeURIComponent(id)}/resena`, {

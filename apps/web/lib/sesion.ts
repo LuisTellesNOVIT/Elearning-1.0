@@ -8,6 +8,13 @@
 // servicio «api» y en local la reenvía el rewrite de next.config.ts. Así las cookies del refresh
 // quedan en el mismo sitio y no hace falta CORS.
 
+import {
+  descartarPrecargas,
+  type ResultadoPrecarga,
+  tomarPrecarga,
+  tomarRefreshPrecargado,
+} from './precarga';
+
 export type Portal = 'trabajador' | 'admin' | 'consola';
 
 export interface Tokens {
@@ -40,11 +47,29 @@ let refreshSinRed = false;
 /** true si no se pudo comprobar la sesión por falta de red (el portal abre lo descargado). */
 export const sesionSinRed = (): boolean => refreshSinRed;
 
+/** Convierte una respuesta (de la red o precargada, #400) en el resultado de `llamarApi`. */
+function respuestaDe<T>(estado: number, texto: string): Respuesta<T> {
+  if (estado === 0) return { ok: false, estado: 0, error: ERROR_RED };
+  try {
+    const json: unknown = texto ? JSON.parse(texto) : null;
+    if (estado >= 200 && estado < 300) return { ok: true, estado, datos: json as T };
+    const error = (json as { error?: ErrorApi } | null)?.error;
+    return { ok: false, estado, error: error ?? ERROR_RED };
+  } catch {
+    return { ok: false, estado: 0, error: ERROR_RED };
+  }
+}
+
 /** Llama a la API con JSON y la cookie del refresh. Nunca lanza: devuelve el error de la API. */
 export async function llamarApi<T>(
   ruta: string,
   opciones: { metodo?: string; cuerpo?: unknown; token?: string } = {},
 ): Promise<Respuesta<T>> {
+  // #400: el GET que la pantalla hace al abrir puede venir ya pedido por el guion en línea.
+  if (opciones.metodo === 'GET') {
+    const precargada = await tomarPrecarga(ruta, opciones.token);
+    if (precargada) return respuestaDe<T>(precargada.estado, precargada.texto);
+  }
   try {
     const r = await fetch(`/v1${ruta}`, {
       method: opciones.metodo ?? 'POST',
@@ -55,21 +80,18 @@ export async function llamarApi<T>(
       },
       body: opciones.cuerpo !== undefined ? JSON.stringify(opciones.cuerpo) : undefined,
     });
-    const texto = await r.text();
-    const json: unknown = texto ? JSON.parse(texto) : null;
-    if (r.ok) return { ok: true, estado: r.status, datos: json as T };
-    const error = (json as { error?: ErrorApi } | null)?.error;
-    return { ok: false, estado: r.status, error: error ?? ERROR_RED };
+    return respuestaDe<T>(r.status, await r.text());
   } catch {
     return { ok: false, estado: 0, error: ERROR_RED };
   }
 }
 
-export function guardarTokens(tokens: Tokens): void {
+/** `recibida`: cuándo llegó la respuesta (Date.now()); el plazo del token se cuenta desde ahí. */
+export function guardarTokens(tokens: Tokens, recibida: number = Date.now()): void {
   // Se renueva 30 segundos antes de que venza.
   acceso = {
     token: tokens.access_token,
-    vence: Date.now() + (tokens.expira_en - 30) * 1000,
+    vence: recibida + (tokens.expira_en - 30) * 1000,
     tokens,
   };
 }
@@ -92,16 +114,32 @@ async function pedirRefresh(): Promise<Respuesta<Tokens>> {
   return pedir();
 }
 
+/**
+ * El refresh que ya pidió el guion en línea al cargar la página (#400), o uno nuevo. El precargado
+ * se espera siempre: ya rotó la cookie, y otro refresh en paralelo enviaría la anterior.
+ */
+async function refreshInicial(): Promise<{ r: Respuesta<Tokens>; recibida: number }> {
+  const precargado: ResultadoPrecarga | null = await (tomarRefreshPrecargado() ?? null);
+  if (precargado) {
+    return {
+      r: respuestaDe<Tokens>(precargado.estado, precargado.texto),
+      recibida: precargado.recibida,
+    };
+  }
+  const r = await pedirRefresh();
+  return { r, recibida: Date.now() };
+}
+
 /** Rota el refresh. Una sola llamada a la vez, también entre pestañas (#143, B3). */
 export function refrescar(): Promise<Tokens | null> {
-  refrescando ??= pedirRefresh().then((r) => {
+  refrescando ??= refreshInicial().then(({ r, recibida }) => {
     refrescando = null;
     refreshSinRed = !r.ok && r.estado === 0;
     if (!r.ok) {
       acceso = null;
       return null;
     }
-    guardarTokens(r.datos);
+    guardarTokens(r.datos, recibida);
     return r.datos;
   });
   return refrescando;
@@ -123,6 +161,8 @@ export async function cerrarSesion(): Promise<void> {
   const vigente = await tokenVigente();
   if (vigente) await llamarApi('/auth/logout', { token: vigente.token });
   acceso = null;
+  // #400: nada de lo precargado para esta sesión queda para la siguiente.
+  descartarPrecargas();
 }
 
 /** Pantalla de entrada de cada portal (documento funcional, sección 1). */

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { PantallaMisCursos } from './pantalla-mis-cursos';
+import { PrecargaApi } from '../../../components/precarga-api';
 
 export const metadata: Metadata = {
   title: 'Mis cursos · Escuela de Prevención',
@@ -8,5 +9,11 @@ export const metadata: Metadata = {
 
 /** Portal del trabajador › Mis cursos (HU-T03, #63). Los datos se cargan en el navegador. */
 export default function PaginaMisCursos() {
-  return <PantallaMisCursos />;
+  return (
+    <>
+      {/* Bug #400: los datos se piden mientras se descarga el JavaScript. */}
+      <PrecargaApi rutas={['/me/matriculas']} />
+      <PantallaMisCursos />
+    </>
+  );
 }

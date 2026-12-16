@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import { PantallaCurso } from './pantalla-curso';
+import { PrecargaApi } from '../../../../components/precarga-api';
+import { rutaCurso, rutaResenas } from '../../../../lib/cursos';
 
 export const metadata: Metadata = {
   title: 'Curso · Escuela de Prevención',
@@ -19,5 +21,11 @@ export default async function PaginaCurso({
   searchParams: Promise<{ resena?: string | string[] }>;
 }) {
   const [{ id }, { resena }] = await Promise.all([params, searchParams]);
-  return <PantallaCurso id={id} abrirResena={resena === '1'} />;
+  return (
+    <>
+      {/* Bug #400: los datos se piden mientras se descarga el JavaScript. */}
+      <PrecargaApi rutas={[rutaCurso(id), rutaResenas(id)]} />
+      <PantallaCurso id={id} abrirResena={resena === '1'} />
+    </>
+  );
 }

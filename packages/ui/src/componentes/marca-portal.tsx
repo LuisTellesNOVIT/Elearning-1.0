@@ -21,12 +21,18 @@ export interface LogoAseguradoraProps {
   /** Alto en píxeles; el ancho se calcula con la proporción real del archivo. */
   alto?: number;
   aseguradora?: MarcaAseguradora;
+  /**
+   * Carga diferida (`loading="lazy"`) para un logo que puede estar oculto, como el de la portada del
+   * login en el celular: oculto no se descarga (bug #400).
+   */
+  diferido?: boolean;
 }
 
 export function LogoAseguradora({
   variante = 'color',
   alto = 34,
   aseguradora = aseguradoraFeSeguros,
+  diferido = false,
 }: LogoAseguradoraProps) {
   const ancho = Math.round((alto * logosFeSeguros.ancho) / logosFeSeguros.alto);
   return (
@@ -36,6 +42,7 @@ export function LogoAseguradora({
       alt={aseguradora.razon_social}
       width={ancho}
       height={alto}
+      {...(diferido ? { loading: 'lazy' as const } : {})}
     />
   );
 }

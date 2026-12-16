@@ -84,8 +84,12 @@ async function conToken<T>(
 
 const id = encodeURIComponent;
 
+/** Ruta de GET /matriculas/{id}/evaluacion (también la usa la precarga de la página, #400). */
+export const rutaEvaluacionDeMatricula = (matriculaId: string) =>
+  `/matriculas/${id(matriculaId)}/evaluacion`;
+
 export const evaluacionDeMatricula = (matriculaId: string) =>
-  conToken<EvaluacionDeMatricula>(`/matriculas/${id(matriculaId)}/evaluacion`);
+  conToken<EvaluacionDeMatricula>(rutaEvaluacionDeMatricula(matriculaId));
 
 export const iniciarIntento = (matriculaId: string) =>
   conToken<Intento>(`/matriculas/${id(matriculaId)}/intentos`, { metodo: 'POST' });
