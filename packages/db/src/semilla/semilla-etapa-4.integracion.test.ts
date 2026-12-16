@@ -7,7 +7,13 @@ import {
   type PrismaClient,
 } from '../index.js';
 import { EMPRESA } from './datos-etapa-0.js';
-import { CARLOS_ASEGURADORA, DNI, LEADS, PLANTILLAS_ETAPA_4 } from './datos-etapa-4.js';
+import {
+  CARLOS_ASEGURADORA,
+  DNI,
+  LEADS,
+  PLANTILLAS_ETAPA_4,
+  PLANTILLAS_HU_S01,
+} from './datos-etapa-4.js';
 import { cargarSemillaEtapa0, type ClienteTransaccion } from './semilla.js';
 import { cargarSemillaEtapa1 } from './semilla-etapa-1.js';
 import { cargarSemillaEtapa2 } from './semilla-etapa-2.js';
@@ -121,7 +127,7 @@ describe('Carga de la semilla de la etapa 4 en PostgreSQL (#262)', { timeout: 60
             publicaciones: 12,
             ocultas: 3,
             leads: LEADS.length,
-            plantillas: PLANTILLAS_ETAPA_4.length,
+            plantillas: PLANTILLAS_ETAPA_4.length + PLANTILLAS_HU_S01.length,
           });
 
           const empresa = await tx.empresa.findUniqueOrThrow({ where: { ruc: EMPRESA.ruc } });

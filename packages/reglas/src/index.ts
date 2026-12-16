@@ -42,6 +42,7 @@ export * from './encuestas/index.js';
 export * from './rutas/index.js';
 export * from './notificaciones/index.js';
 export * from './empresa/personalizacion.js';
+export * from './empresa/consola.js';
 export * from './logros/index.js';
 export * from './comunidades/index.js';
 export * from './leads/index.js';

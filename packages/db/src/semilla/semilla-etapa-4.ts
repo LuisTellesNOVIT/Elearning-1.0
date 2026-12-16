@@ -16,6 +16,7 @@ import {
   EMPRESA_CONVERTIDA,
   LEADS,
   PLANTILLAS_ETAPA_4,
+  PLANTILLAS_HU_S01,
   PUBLICACIONES,
   type PublicacionSemilla,
 } from './datos-etapa-4.js';
@@ -532,7 +533,8 @@ async function cargarLeads(
 }
 
 async function cargarPlantillas(tx: Tx): Promise<number> {
-  for (const p of PLANTILLAS_ETAPA_4) {
+  const plantillas = [...PLANTILLAS_ETAPA_4, ...PLANTILLAS_HU_S01];
+  for (const p of plantillas) {
     const datos = { asunto: p.asunto, cuerpo: p.cuerpo, activa: p.activa };
     await tx.plantillaMensaje.upsert({
       where: { clave_canal: { clave: p.clave, canal: p.canal } },
@@ -540,5 +542,5 @@ async function cargarPlantillas(tx: Tx): Promise<number> {
       update: datos,
     });
   }
-  return PLANTILLAS_ETAPA_4.length;
+  return plantillas.length;
 }

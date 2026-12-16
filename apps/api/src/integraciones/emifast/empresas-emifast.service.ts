@@ -426,7 +426,7 @@ export class EmpresasEmifastService {
     // Admin inicial (RN-ORG-08, P-122 #221): se ignora si ya hay un admin activo o invitado.
     let admin: AdminRespuesta | undefined;
     let invitacion: InvitacionPendiente | null = null;
-    if (!(await empresaTieneAdmin(tx, empresaId))) {
+    if (!(await empresaTieneAdmin(tx, empresaId, ahora))) {
       const r = await this.crearAdmin(tx, contexto, empresaId, d.admin, ahora);
       if ('error' in r) admin = r.error;
       else {
