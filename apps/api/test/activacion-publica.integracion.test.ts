@@ -3,7 +3,7 @@ import { randomInt, randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import type { PrismaClient } from '@novit/db';
-import { MENSAJES_ACTIVACION } from '@novit/reglas';
+import { diaDeLima, MENSAJES_ACTIVACION } from '@novit/reglas';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sha256, tokenAleatorio } from '../src/acceso/criptografia.js';
@@ -77,7 +77,8 @@ const enviosA = (usuarioId: string, clave: string) =>
   bd.envioMensaje.findMany({ where: { usuario_id: usuarioId, plantilla: { clave } } });
 const letras = (n: number) =>
   Array.from({ length: n }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[randomInt(0, 24)]).join('');
-const hoy = () => new Date(new Date().toISOString().slice(0, 10) + 'T00:00:00Z');
+// Día de Lima, como la API (bug #329).
+const hoy = () => diaDeLima(new Date());
 const dias = (n: number) => new Date(hoy().getTime() + n * 86_400_000);
 
 /** DNI que no comparte 4 dígitos seguidos con los PIN de prueba (RN-ACT-07). */

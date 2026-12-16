@@ -45,6 +45,25 @@ describe('HU-A14 · estado del trabajador en el panel (RN-ACT-13, RN-ACT-04)', (
     expect(estadoTrabajadorActivacion({ ...base, charlas: [vieja] }, ahora)).toBe('sin_activar');
   });
 
+  it.each([
+    ['19:30', '2026-12-16T00:30:00Z'],
+    ['23:59', '2026-12-16T04:59:00Z'],
+  ])(
+    'CP-ACT-13 (bug #329): la charla cerrada hoy a las %s de Lima ya cuenta como charla',
+    (_hora, instante) => {
+      const noche = new Date(instante);
+      const charla = new Date(noche.getTime() - 10 * 60_000);
+      expect(estadoTrabajadorActivacion({ ...base, charlas: [charla] }, noche)).toBe('charla');
+    },
+  );
+
+  it('CP-ACT-13 (bug #329): una charla de mañana en Lima todavía no cuenta', () => {
+    // 15/12 a las 19:30 de Lima (16/12 en UTC); la charla es el 16/12 a las 00:30 de Lima.
+    const tarde = new Date('2026-12-16T00:30:00Z');
+    const manana = new Date('2026-12-16T05:30:00Z');
+    expect(estadoTrabajadorActivacion({ ...base, charlas: [manana] }, tarde)).toBe('sin_activar');
+  });
+
   it('activado: en curso hasta aprobar el curso base', () => {
     expect(estadoTrabajadorActivacion({ ...base, usuario_estado: 'activo' }, ahora)).toBe(
       'en_curso',
