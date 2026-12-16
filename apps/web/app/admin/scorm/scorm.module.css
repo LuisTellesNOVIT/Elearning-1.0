@@ -1,0 +1,222 @@
+/* Contenido SCORM del admin (T-49 #340, P-161 #339). Misma base visual que Certificados (HU-A09):
+   colores de la marca en variables de @novit/ui. A 360 px la tabla pasa a una tarjeta por paquete. */
+.pantalla {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  max-width: 1240px;
+  min-width: 0;
+}
+
+.pantalla p {
+  margin: 0;
+}
+
+.intro {
+  color: var(--color-texto-secundario);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.intro strong {
+  color: var(--color-texto);
+}
+
+.secundario {
+  display: block;
+  color: var(--color-texto-secundario);
+  font-size: 0.75rem;
+}
+
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.tarjeta {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-borde);
+  border-radius: 14px;
+  background: var(--color-superficie);
+}
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.titulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--color-texto);
+  font-size: 0.9375rem;
+  font-weight: 800;
+}
+
+.contador {
+  padding: 2px 9px;
+  border-radius: 20px;
+  background: var(--color-fondo);
+  color: var(--color-texto-secundario);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.motivo {
+  display: block;
+  max-width: 280px;
+  margin-top: 4px;
+  color: var(--color-error-texto);
+  font-size: 0.75rem;
+}
+
+.seleccion {
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+
+.vacio {
+  padding: 30px;
+  color: var(--color-texto-secundario);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.tablaContenedor {
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+}
+
+.tabla th {
+  padding: 8px 12px;
+  background: var(--color-fondo);
+  color: var(--color-texto-secundario);
+  font-size: 0.6875rem;
+  font-weight: 800;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.tabla td {
+  padding: 10px 12px;
+  border-top: 1px solid var(--color-borde);
+  vertical-align: top;
+}
+
+.tabla th:first-child,
+.tabla td:first-child {
+  padding-left: 18px;
+}
+
+.acciones {
+  white-space: nowrap;
+}
+
+.accion {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid var(--color-borde-control);
+  border-radius: 8px;
+  color: var(--color-primario-oscuro);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.accion:hover {
+  background: var(--color-fondo);
+}
+
+.accion:focus-visible {
+  outline: 3px solid var(--color-foco);
+  outline-offset: 2px;
+}
+
+.verMas {
+  width: 100%;
+  min-height: 44px;
+  padding: 12px;
+  border: none;
+  border-top: 1px solid var(--color-borde);
+  background: var(--color-superficie);
+  color: var(--color-primario-oscuro);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+@media (max-width: 720px) {
+  .seleccion {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .tabla thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .tabla,
+  .tabla tbody,
+  .tabla tr,
+  .tabla td {
+    display: block;
+  }
+
+  .tabla tr {
+    padding: 6px 0;
+    border-top: 1px solid var(--color-borde);
+  }
+
+  .tabla td,
+  .tabla td:first-child {
+    padding: 4px 14px;
+    border: none;
+  }
+
+  .tabla td[data-etiqueta]::before {
+    display: block;
+    color: var(--color-texto-secundario);
+    font-size: 0.6875rem;
+    content: attr(data-etiqueta);
+  }
+
+  .acciones {
+    display: flex !important;
+    flex-wrap: wrap;
+    gap: 6px;
+    white-space: normal;
+  }
+
+  .accion {
+    flex: 1;
+    justify-content: center;
+    min-height: 44px;
+  }
+}
