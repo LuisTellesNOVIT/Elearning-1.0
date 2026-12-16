@@ -347,5 +347,5 @@ export function generarCsvLeads(filas: readonly FilaCsvLead[]): string {
         .join(';'),
     );
   }
-  return `﻿${lineas.join('\r\n')}\r\n`;
+  return `\uFEFF${lineas.join('\r\n')}\r\n`;
 }

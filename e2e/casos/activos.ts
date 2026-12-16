@@ -164,7 +164,8 @@ export const CASOS_ACTIVOS: readonly string[] = [
   // por las pruebas de integración de la API (integraciones y notificaciones.integracion.test.ts):
   // CP-NOT-01, 02 y 03, CP-NOT-09, CP-INT-05 y CP-INT-10, porque necesitan fijar el reloj de las
   // notificaciones (de noche los avisos esperan a las 07:00), un proveedor que falle o mensajes que
-  // sigan en cola, y la API de la e2e no expone nada de eso. CP-INT-09 (leads) es de la etapa 4.
+  // sigan en cola, y la API de la e2e no expone nada de eso. CP-INT-09 (leads) va con HU-S03
+  // (#92), más abajo.
   'CP-INT-01',
   'CP-INT-02',
   'CP-INT-03',
@@ -380,4 +381,18 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-COM-19',
   'CP-COM-20',
   'CP-COM-21',
+  // HU-S03 · Leads (#92, P-137 #258, P-138 #259). Pasos en casos/pasos/leads.ts. El «a las 10:00» de
+  // CP-LEA-06 (RN-NOT-02) se prueba con el reloj fijo en apps/api/test/leads.integracion.test.ts.
+  'CP-LEA-01',
+  'CP-LEA-02',
+  'CP-LEA-03',
+  'CP-LEA-04',
+  'CP-LEA-05',
+  'CP-LEA-06',
+  'CP-LEA-07',
+  'CP-LEA-08',
+  'CP-LEA-09',
+  'CP-LEA-10',
+  'CP-LEA-11',
+  'CP-INT-09',
 ];

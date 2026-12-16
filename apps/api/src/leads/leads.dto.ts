@@ -166,11 +166,21 @@ export class AsesorDisponibleRespuesta extends PersonaLeadRespuesta {
 }
 
 export class EmpresaDelLeadRespuesta {
-  @ApiProperty({ format: 'uuid' })
-  id: string;
+  @ApiProperty({
+    format: 'uuid',
+    nullable: true,
+    type: String,
+    description: 'Null si la empresa es de otra aseguradora (RN-ORG-02).',
+  })
+  id: string | null;
 
-  @ApiProperty({ example: 'Empresa Andina S.A.C.' })
-  razon_social: string;
+  @ApiProperty({
+    example: 'Empresa Andina S.A.C.',
+    nullable: true,
+    type: String,
+    description: 'Null si la empresa es de otra aseguradora (RN-ORG-02).',
+  })
+  razon_social: string | null;
 
   @ApiProperty({ description: 'Si quien consulta la puede abrir en «Clientes» (RN-ORG-02).' })
   en_alcance: boolean;

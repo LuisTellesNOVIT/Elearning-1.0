@@ -627,13 +627,13 @@ function empresaDe(
   if (id === null) return null;
   const e = ctx.empresas.get(id);
   if (e === undefined) return null;
-  return {
-    id: e.id,
-    razon_social: e.razon_social,
-    en_alcance:
-      alcance.alcance === 'todo' ||
-      (alcance.alcance === 'aseguradora' && e.aseguradora_id === alcance.aseguradora_id),
-  };
+  const enAlcance =
+    alcance.alcance === 'todo' ||
+    (alcance.alcance === 'aseguradora' && e.aseguradora_id === alcance.aseguradora_id);
+  // La empresa de otra aseguradora no se nombra: solo se dice que el RUC ya es cliente (RN-ORG-02).
+  return enAlcance
+    ? { id: e.id, razon_social: e.razon_social, en_alcance: true }
+    : { id: null, razon_social: null, en_alcance: false };
 }
 
 function filaDe(l: FilaLead, ctx: Contexto, alcance: AlcanceSolicitud): DatosFila {

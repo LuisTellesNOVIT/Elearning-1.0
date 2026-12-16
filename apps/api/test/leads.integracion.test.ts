@@ -836,6 +836,25 @@ describe('CP-LEA-11 · cada aseguradora ve solo sus leads', () => {
     expect(c(ae).error.codigo).toBe('SIN_PERMISO');
     expect((await como(e.usuarios.adminAndina).get('/leads/exportar.csv')).status).toBe(403);
 
+    // Un RUC que es cliente de otra aseguradora: se marca, sin nombrar la empresa (RN-ORG-02).
+    const rucAjeno = rucValido();
+    await bd.empresa.create({
+      data: {
+        aseguradora_id: e.otraAseguradora,
+        razon_social: 'Cliente del Sur S.A.C.',
+        ruc: rucAjeno,
+        rubro: 'servicios',
+        origen: 'manual',
+        estado: 'activa',
+      },
+    });
+    const conRucAjeno = formulario({ ruc: rucAjeno });
+    expect((await enviar(conRucAjeno)).status).toBe(201);
+    const marcado = await leadPorCorreo(conRucAjeno.email);
+    const vista = await ana.get(`/leads/${marcado?.id ?? ''}`);
+    expect(c(vista).ya_es_cliente).toEqual({ id: null, razon_social: null, en_alcance: false });
+    expect(JSON.stringify(vista.body)).not.toContain('Cliente del Sur');
+
     // El superadmin ve los dos.
     const sa = await como(e.usuarios.superadmin).get('/leads?q=lead');
     const todos = (c(sa).datos as { id: string }[]).map((l) => l.id);

@@ -31,10 +31,13 @@ export function CamposAdmin({
   error,
   prefijo = '',
   campoApi = '',
+  inicial = {},
 }: {
   error: ErrorApi | null;
   prefijo?: string;
   campoApi?: string;
+  /** Valores precargados (p. ej. el contacto del lead al convertirlo, HU-S03 #92). */
+  inicial?: Partial<DatosAdmin>;
 }) {
   const campo = (nombre: string) => error?.campo(`${campoApi}${nombre}`) ?? null;
   return (
@@ -43,12 +46,13 @@ export function CamposAdmin({
         name={`${prefijo}tipo_documento`}
         etiqueta="Tipo de documento"
         opciones={TIPOS_DOCUMENTO}
-        defaultValue="dni"
+        defaultValue={inicial.tipo_documento ?? 'dni'}
         required
         error={campo('tipo_documento')}
       />
       <CampoTexto
         name={`${prefijo}nro_documento`}
+        defaultValue={inicial.nro_documento ?? undefined}
         etiqueta="Número de documento"
         autoComplete="off"
         required
@@ -56,6 +60,7 @@ export function CamposAdmin({
       />
       <CampoTexto
         name={`${prefijo}nombres`}
+        defaultValue={inicial.nombres ?? undefined}
         etiqueta="Nombres"
         autoComplete="off"
         required
@@ -63,6 +68,7 @@ export function CamposAdmin({
       />
       <CampoTexto
         name={`${prefijo}apellido_paterno`}
+        defaultValue={inicial.apellido_paterno ?? undefined}
         etiqueta="Apellido paterno"
         autoComplete="off"
         required
@@ -70,6 +76,7 @@ export function CamposAdmin({
       />
       <CampoTexto
         name={`${prefijo}apellido_materno`}
+        defaultValue={inicial.apellido_materno ?? undefined}
         etiqueta="Apellido materno"
         autoComplete="off"
         ayuda="Opcional."
@@ -77,6 +84,7 @@ export function CamposAdmin({
       />
       <CampoTexto
         name={`${prefijo}email`}
+        defaultValue={inicial.email ?? undefined}
         type="email"
         etiqueta="Correo"
         autoComplete="off"
@@ -86,6 +94,7 @@ export function CamposAdmin({
       />
       <CampoTexto
         name={`${prefijo}celular`}
+        defaultValue={inicial.celular ?? undefined}
         type="tel"
         etiqueta="Celular"
         inputMode="numeric"
