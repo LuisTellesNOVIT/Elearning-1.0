@@ -9,9 +9,9 @@ import {
   crearResena,
 } from '../casos/datos-cursos.js';
 
-// HU-T04 (#64): detalle del curso y reseña, en escritorio y en 360 px. Cubre los casos propuestos
-// CP-CUR-13 y CP-PRO-17 (#163, P-85), pendientes de aprobación de NOVIT: al aprobarse pasan a
-// cursos-y-progreso.feature y a casos/activos.ts. CP-PRO-05 y CP-PRO-06 están en casos/pasos.
+// HU-T04 (#64): detalle del curso y reseña, en escritorio y en 360 px. Cubre los casos CP-CUR-13 y
+// CP-PRO-17 (#163, P-85), ya aprobados en cursos-y-progreso.feature: pasan a casos/activos.ts cuando
+// se escriban sus pasos Gherkin. CP-PRO-05 y CP-PRO-06 están en casos/pasos.
 
 const trabajador = (empresa: string, nombres: string, paterno: string, puesto: string | null) =>
   crearUsuario(empresa, {
@@ -32,9 +32,7 @@ const ventana = (page: Page) => page.getByRole('dialog', { name: 'Deja tu reseñ
 test.describe('Detalle del curso y reseña (HU-T04 #64)', () => {
   test.skip(!process.env.DATABASE_URL, 'Necesita DATABASE_URL con la base de pruebas.');
 
-  test('CP-CUR-13 (propuesto): detalle con temario, avance, reseñas y «Continuar curso»', async ({
-    page,
-  }) => {
+  test('CP-CUR-13: detalle con temario, avance, reseñas y «Continuar curso»', async ({ page }) => {
     const andina = await crearAndina();
     const empresa = andina.empresa;
     const seguridad = await crearCategoria('Seguridad');
@@ -109,7 +107,7 @@ test.describe('Detalle del curso y reseña (HU-T04 #64)', () => {
     expect(await sinDesborde(page)).toBe(true);
   });
 
-  test('CP-PRO-17 (propuesto): sin avance no se reseña; el comentario admite hasta 600 caracteres', async ({
+  test('CP-PRO-17: sin avance no se reseña; el comentario admite hasta 600 caracteres', async ({
     page,
   }) => {
     const andina = await crearAndina();

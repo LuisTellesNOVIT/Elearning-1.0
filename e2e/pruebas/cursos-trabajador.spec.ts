@@ -4,8 +4,8 @@ import { api, iniciarSesionEnNavegador, tokenDe } from '../casos/datos-acceso.js
 import { crearCategoria, crearCurso, crearIntento, crearMatricula } from '../casos/datos-cursos.js';
 
 // HU-T03 (#63): Mis cursos y Catálogo del trabajador, en escritorio y en 360 px. Cubre los casos
-// propuestos CP-PRO-16, CP-CUR-11 y CP-CUR-12 (#163, P-85), pendientes de aprobación de NOVIT: al
-// aprobarse pasan a cursos-y-progreso.feature y a casos/activos.ts.
+// CP-PRO-16, CP-CUR-11 y CP-CUR-12 (#163, P-85), ya aprobados en cursos-y-progreso.feature: pasan a
+// casos/activos.ts cuando se escriban sus pasos Gherkin.
 
 const trabajador = (empresa: string, nombres: string, paterno: string) =>
   crearUsuario(empresa, {
@@ -27,7 +27,7 @@ const tarjeta = (page: Page, titulo: string) =>
 test.describe('Mis cursos y catálogo (HU-T03 #63)', () => {
   test.skip(!process.env.DATABASE_URL, 'Necesita DATABASE_URL con la base de pruebas.');
 
-  test('CP-PRO-16 (propuesto): Mis cursos con avance y estado', async ({ page }) => {
+  test('CP-PRO-16: Mis cursos con avance y estado', async ({ page }) => {
     const andina = await crearAndina();
     const empresa = andina.empresa;
     const seguridad = await crearCategoria('Seguridad');
@@ -108,9 +108,7 @@ test.describe('Mis cursos y catálogo (HU-T03 #63)', () => {
     await expect(page.getByRole('article')).toHaveCount(1);
   });
 
-  test('CP-CUR-11 (propuesto): catálogo con búsqueda, filtros e «Inscribirme»', async ({
-    page,
-  }) => {
+  test('CP-CUR-11: catálogo con búsqueda, filtros e «Inscribirme»', async ({ page }) => {
     const andina = await crearAndina();
     const empresa = andina.empresa;
     const seguridad = await crearCategoria('Seguridad');
@@ -177,9 +175,7 @@ test.describe('Mis cursos y catálogo (HU-T03 #63)', () => {
     expect(await sinDesborde(page)).toBe(true);
   });
 
-  test('CP-CUR-12 (propuesto): el catálogo muestra solo lo que el trabajador puede ver', async ({
-    page,
-  }) => {
+  test('CP-CUR-12: el catálogo muestra solo lo que el trabajador puede ver', async ({ page }) => {
     const andina = await crearAndina();
     const otra = await crearAndina();
     const empresa = andina.empresa;
