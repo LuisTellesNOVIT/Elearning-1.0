@@ -99,6 +99,15 @@ const esquema = z
     EMIFAST_DRIVER: z.enum(['local', 'http']).optional(),
     EMIFAST_LOCAL_DIRECTORIO: z.string().default('.local/emifast'),
 
+    /**
+     * Captcha del formulario de leads (RN-LEA-01, HU-S03 #92). «prueba»: acepta solo el token
+     * «prueba-captcha-ok», sin red (local y CI); «turnstile»: Cloudflare Turnstile, el sugerido en
+     * #46, con TURNSTILE_SECRETO. Por defecto «turnstile» en Vercel y en producción, donde «prueba»
+     * no se permite. Sin TURNSTILE_SECRETO todo captcha se rechaza.
+     */
+    CAPTCHA_DRIVER: z.enum(['prueba', 'turnstile']).optional(),
+    TURNSTILE_SECRETO: textoOpcional,
+
     /** PostgreSQL de la API (packages/db). Sin ella la API arranca, pero no consulta datos. */
     DATABASE_URL: textoOpcional,
     /** Clave con la que se cifran los secretos en reposo y el estado del SSO (RN-INT-02, #61). */
@@ -156,6 +165,13 @@ const esquema = z
         });
       }
     }
+    if (c.CAPTCHA_DRIVER === 'prueba') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['CAPTCHA_DRIVER'],
+        message: `${donde} CAPTCHA_DRIVER no puede ser «prueba»: cualquiera podría enviar leads. Usa «turnstile».`,
+      });
+    }
     for (const variable of ['COLAS_DRIVER', 'ARCHIVOS_DRIVER', 'CORREO_DRIVER'] as const) {
       if (c[variable] === 'local') {
         ctx.addIssue({
@@ -174,6 +190,7 @@ const esquema = z
       WHATSAPP_DRIVER: c.WHATSAPP_DRIVER ?? (real ? ('meta' as const) : ('local' as const)),
       DNS_DRIVER: c.DNS_DRIVER ?? (real ? ('real' as const) : ('local' as const)),
       EMIFAST_DRIVER: c.EMIFAST_DRIVER ?? (real ? ('http' as const) : ('local' as const)),
+      CAPTCHA_DRIVER: c.CAPTCHA_DRIVER ?? (real ? ('turnstile' as const) : ('prueba' as const)),
     };
   });
 
