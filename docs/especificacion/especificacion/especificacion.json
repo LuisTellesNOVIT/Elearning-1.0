@@ -6742,7 +6742,7 @@
     },
     {
      "codigo": "RN-ACT-12",
-     "regla": "Modo charla: supervisor o admin_empresa crea una charla (curso, sede, fecha, duración 5–240 min) y registra asistentes por documento (DNI, CE o pasaporte, decisión #39) de la planilla; un documento fuera de planilla se rechaza. Al cerrar la charla, la asistencia queda en el registro de capacitaciones. No emite certificado: el certificado exige aprobar la evaluación. La charla registra, según la decisión #40: tipo (induccion, capacitacion, entrenamiento o simulacro, como en la RM 050-2013-TR), tema (hasta 200 caracteres), capacitador (nombre, hasta 120) y las horas, que salen de duracion_min; el responsable es responsable_id. «Imprimir lista de asistencia» genera la hoja con los datos de la charla y los asistentes, lista para firmar. Al cerrarla, el responsable puede adjuntar la lista firmada escaneada (PDF o foto JPG o PNG, hasta 10 MB) con POST /charlas/{id}/lista-firmada; se guarda en el almacenamiento privado, se descarga desde la charla y desde el reporte de cumplimiento, y no es obligatoria para cerrar (P-119, #218). Gestión de las charlas (P-150, #303): GET /charlas, GET /charlas/{id}, DELETE /charlas/{id}/asistentes (204), POST /charlas/{id}/anular (solo si está abierta), GET /charlas/{id}/lista-asistencia (PDF para firmar) y POST · GET /charlas/{id}/lista-firmada (PDF o imagen, 10 MB como máximo), con el permiso charla.gestionar (SU de su sede, AE). Una charla cerrada no se edita: 409 TRANSICION_INVALIDA. Se mantiene el límite de 10 MB de la lista firmada; en Vercel, la API rechaza con 413 lo que pase de 4,5 MB, hasta que la subida directa a Blob llegue con #98. Sede de la charla (P-154, #316): si el supervisor tiene una sola sede, la API la toma sola; si tiene más de una, POST /charlas exige sede_id y la pantalla «Modo charla» muestra el campo obligatorio «Sede» solo con sus sedes. Sin sede_id y con varias sedes responde 422 VALIDACION; una sede que no es suya, 404 NO_ENCONTRADO. El admin_empresa crea la charla sin sede (toda la empresa) o con una sede de su empresa.",
+     "regla": "Modo charla: supervisor o admin_empresa crea una charla (curso, sede, fecha, duración 5–240 min) y registra asistentes por documento (DNI, CE o pasaporte, decisión #39) de la planilla; un documento fuera de planilla se rechaza. Al cerrar la charla, la asistencia queda en el registro de capacitaciones. No emite certificado: el certificado exige aprobar la evaluación. La charla registra, según la decisión #40: tipo (induccion, capacitacion, entrenamiento o simulacro, como en la RM 050-2013-TR), tema (hasta 200 caracteres), capacitador (nombre, hasta 120) y las horas, que salen de duracion_min; el responsable es responsable_id. «Imprimir lista de asistencia» genera la hoja con los datos de la charla y los asistentes, lista para firmar. Al cerrarla, el responsable puede adjuntar la lista firmada escaneada (PDF o foto JPG o PNG, hasta 10 MB) con POST /charlas/{id}/lista-firmada; se guarda en el almacenamiento privado, se descarga desde la charla y desde el reporte de cumplimiento, y no es obligatoria para cerrar (P-119, #218). Gestión de las charlas (P-150, #303): GET /charlas, GET /charlas/{id}, DELETE /charlas/{id}/asistentes (204), POST /charlas/{id}/anular (solo si está abierta), GET /charlas/{id}/lista-asistencia (PDF para firmar) y POST · GET /charlas/{id}/lista-firmada (PDF o imagen, 10 MB como máximo), con el permiso charla.gestionar (SU de su sede, AE). Una charla cerrada no se edita: 409 TRANSICION_INVALIDA. Se mantiene el límite de 10 MB de la lista firmada; en Vercel, la API rechaza con 413 lo que pase de 4,5 MB, hasta que la subida directa a Blob llegue con #98. Sede de la charla (P-154, #316): si el supervisor tiene una sola sede, la API la toma sola; si tiene más de una, POST /charlas exige sede_id y la pantalla «Modo charla» muestra el campo obligatorio «Sede» solo con sus sedes. Sin sede_id y con varias sedes responde 422 VALIDACION; una sede que no es suya, 404 NO_ENCONTRADO. El admin_empresa crea la charla sin sede (toda la empresa) o con una sede de su empresa. Asistentes de otras sedes (P-162, #336): una charla con sede admite asistentes de otras sedes del alcance de quien registra; la sede indica dónde se dictó la charla, no quiénes asisten. El aislamiento lo da RN-SEG-08: el supervisor solo registra trabajadores de sus sedes (uno de otra sede responde 404 NO_ENCONTRADO) y el admin_empresa, a cualquiera de su empresa.",
      "mensaje": "Mensaje: «No está en tu planilla SCTR. Pídele que solicite acceso desde el QR.» / Charla cerrada → 409 TRANSICION_INVALIDA / Lista firmada de más de 10 MB (en Vercel, de más de 4,5 MB hasta #98) → 413 ARCHIVO_GRANDE (P-150, #303) / Supervisor con varias sedes sin sede_id → VALIDACION: «Elige la sede de la charla.» (P-154, #316)",
      "capa": "API",
      "http": "422 / 409 / 413 / 404"
@@ -7292,6 +7292,13 @@
      "descripcion": "Curso en cualquier estado con módulos, lecciones, materiales y lo que falta para publicar (decisión #171).",
      "roles": "AE SA",
      "reglas": "RN-CUR-02, RN-SEG-08"
+    },
+    {
+     "metodo": "GET",
+     "ruta": "/gestion/scorm",
+     "descripcion": "«Contenido SCORM» del admin (P-161, #339): lista de solo lectura de los paquetes SCORM de las lecciones de los cursos de la empresa, sin los cursos eliminados; el superadmin ve los de todas las empresas y del catálogo general, con la empresa. Cada fila trae curso (código y título), lección (módulo y orden), versión (1.2 o 2004, solo con el paquete listo), tamaño del ZIP, fecha de subida y estado del procesamiento (procesando, listo o error, con el motivo; T-19 #184). Orden por curso, módulo y lección; filtro curso_id (un curso fuera del alcance o eliminado responde 404 NO_ENCONTRADO) y paginación de 50 (page). Trae los cursos con paquetes para el filtro. Subir y reemplazar siguen en el editor del curso (HU-A03): la pantalla /admin/scorm solo lleva a la lección con «Abrir en el editor».",
+     "roles": "AE SA",
+     "reglas": "RN-CUR-10, RN-SEG-08"
     },
     {
      "metodo": "GET",
@@ -10917,6 +10924,28 @@
       "Al guardar el banco ve «Este cambio aplica a todas las empresas. Quien ya está cursando conserva su versión.»"
      ],
      "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (P-140, #261). P-139 (#260), puntos 2 y 4."
+    },
+    {
+     "id": "CP-CUR-18",
+     "titulo": "Contenido SCORM lista los paquetes de la empresa",
+     "actor": "Admin empresa",
+     "reglas": "RN-CUR-10, RN-SEG-08",
+     "prioridad": "Media",
+     "datos": "SCORM 2004 listo · ZIP sin imsmanifest.xml",
+     "dado": "el curso «Trabajos en altura» de Empresa Andina con un paquete SCORM 2004 listo y otro con error, y un curso de otra empresa con un paquete SCORM",
+     "pasos": [
+      "La admin de Andina abre «Contenido SCORM»",
+      "Filtra por el curso «Trabajos en altura»",
+      "Elige «Abrir en el editor» en el paquete listo"
+     ],
+     "esperado": [
+      "Ve solo los paquetes de su empresa, con curso, lección, versión, tamaño, fecha de subida y estado",
+      "El paquete con error muestra «Con error» y su motivo, sin versión",
+      "Pedir los paquetes del curso de la otra empresa responde 404 NO_ENCONTRADO",
+      "El editor del curso se abre en esa lección",
+      "La pantalla no permite subir ni reemplazar paquetes y a 360 px no se desborda"
+     ],
+     "nota": "Caso propuesto (@propuesto): lo redactó T-49 (#340) a partir de la respuesta de NOVIT del 15/12/2026 a P-161 (#339). GET /gestion/scorm es de solo lectura; subir y reemplazar siguen en el editor (HU-A03). El estado y el motivo son los del procesamiento de T-19 (#184)."
     },
     {
      "id": "CP-RUT-01",
