@@ -586,11 +586,16 @@ elige la fecha y hora y restaura en una rama nueva (no sobre `main`). Sigue en e
    sesión. Actualiza también el secret `RESPALDO_DATABASE_URL` para que la copia siga a la base nueva.
 6. Deja constancia en un issue: fecha, copia usada, duración de cada paso y lo que se perdió.
 
-**Tiempos medidos** con la semilla de Empresa Andina (85 tablas, 16 560 filas, copia cifrada de
-2 MB): copia, 1 a 3 s; restauración y verificación, 3 s; simulacro completo con `migrate:verificar`
-y la API, 11 s (PostgreSQL local, 16/12/2026). En la CI con PostgreSQL 18: ver el resumen de la
-ejecución del PR #?. Con la base real, el tiempo crece con el tamaño y la red hasta Neon; el primer
-simulacro contra Neon lo mide.
+**Tiempos medidos** el 16/12/2026 con la semilla de Empresa Andina (85 tablas, copia cifrada de
+unos 2 MB):
+
+| Dónde                               | Filas  | Copia | Restaurar y verificar | Simulacro completo (con esquema y API) |
+| ----------------------------------- | ------ | ----- | --------------------- | -------------------------------------- |
+| CI, PostgreSQL 18.7 (PR #394)       | 34 145 | 1 s   | 1 s                   | 4 s                                    |
+| PostgreSQL local de una Mac (16.14) | 16 560 | 1-3 s | 3 s                   | 11 s                                   |
+
+Con la base real el tiempo crece con el tamaño y con la red hasta Neon; el primer simulacro
+contra la copia de producción lo mide y se anota en #381.
 
 ### Archivos de Vercel Blob
 
