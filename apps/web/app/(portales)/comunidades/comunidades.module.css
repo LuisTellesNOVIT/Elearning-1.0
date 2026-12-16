@@ -1,6 +1,9 @@
 /* Comunidades (HU-T09, #87), según el prototipo. Colores de la marca en variables (@novit/ui); desde 360 px. */
 .pantalla {
   display: grid;
+  /* Una sola columna que no crece con su contenido: la fila de comunidades se desplaza dentro de su
+     franja y no ensancha la página a 360 px (#353). */
+  grid-template-columns: minmax(0, 1fr);
   gap: 18px;
   max-width: 1180px;
   width: 100%;
@@ -11,6 +14,10 @@
   margin: 0;
   color: var(--color-texto-secundario);
   font-size: 0.9rem;
+}
+
+.navChips {
+  min-width: 0;
 }
 
 .chips {

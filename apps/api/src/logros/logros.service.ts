@@ -269,6 +269,41 @@ export class LogrosService {
   }
 
   /**
+   * RN-LOG-07 en la transacción de quien llama (#354): la semilla, fuera de producción, lo corre al
+   * terminar de cargar para que las insignias de lo ya hecho se vean sin esperar al job de las 00:30.
+   * Mismo proceso, sin avisos; deja la marca de registro_auditoria si aún no está, así el job no lo
+   * repite. Correrlo otra vez no duplica nada (únicos de registro_puntos e insignia_usuario).
+   * `empresas` limita a esas empresas (pruebas).
+   */
+  async retroactivoEnTransaccion(
+    tx: TransaccionPrisma,
+    ahora: Date,
+    empresas?: readonly string[],
+  ): Promise<ResumenRetroactivo> {
+    const porEmpresa = empresas === undefined ? {} : { empresa_id: { in: [...empresas] } };
+    const usuarios = await tx.usuario.findMany({
+      where: { ...porEmpresa, eliminado_en: null, matriculas: { some: {} } },
+      select: { id: true },
+      orderBy: { id: 'asc' },
+    });
+    const resumen: ResumenRetroactivo = { usuarios: 0, puntos: 0, insignias: 0 };
+    for (const { id } of usuarios) {
+      const r = await this.retroactivoDe(tx, id, ahora);
+      resumen.usuarios += 1;
+      resumen.puntos += r.puntos;
+      resumen.insignias += r.insignias;
+    }
+    if ((await tx.registroAuditoria.count({ where: { accion: ACCION_RETROACTIVO } })) === 0) {
+      await registrarAuditoria(tx, {
+        accion: ACCION_RETROACTIVO,
+        entidad: 'insignia',
+        despues: { ...resumen },
+      });
+    }
+    return resumen;
+  }
+
+  /**
    * RN-LOG-07 (P-133 #254, P-159 #323): +50 por cada lección completada y +200 por cada matrícula
    * aprobada (también las vencidas), con la fecha en que ocurrieron, y las insignias de lo ya hecho
    * menos «Colaborador destacado», sin avisos. Las rachas y la comunidad empiezan con el despliegue.
