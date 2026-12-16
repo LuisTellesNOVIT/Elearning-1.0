@@ -29,7 +29,8 @@ export type PermisoMenu =
   | 'sso.gestionar'
   | 'empresa.configurar'
   | 'empresa.listar'
-  | 'integracion.gestionar';
+  | 'integracion.gestionar'
+  | 'equipo.gestionar';
 
 export interface OpcionMenu {
   etiqueta: string;
@@ -162,6 +163,13 @@ export const menuConsola: readonly OpcionMenu[] = [
     ruta: '/consola/integraciones',
     icono: 'integraciones',
     permiso: 'integracion.gestionar',
+  },
+  /** «Equipo» (HU-S06 #325, P-157 #321): admin de aseguradora y superadmin. Solo el superadmin. */
+  {
+    etiqueta: 'Equipo',
+    ruta: '/consola/equipo',
+    icono: 'comunidades',
+    permiso: 'equipo.gestionar',
   },
 ];
 

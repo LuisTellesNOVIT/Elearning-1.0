@@ -5,6 +5,8 @@ import {
   claveNombre,
   correoObligatorio,
   dejaSinAdmin,
+  dejaSinSuperadmin,
+  esRolDeEquipo,
   MENSAJE_CELULAR_INVALIDO,
   MENSAJE_CORREO_INVALIDO,
   MENSAJE_CORREO_LIMITE,
@@ -15,6 +17,7 @@ import {
   MENSAJE_SUPERVISOR_SIN_CORREO,
   MENSAJE_SUPERVISOR_SIN_SEDE,
   MENSAJE_ULTIMO_ADMIN,
+  MENSAJE_ULTIMO_SUPERADMIN,
   mensajeEstructuraConUsuarios,
   normalizarApellido,
   normalizarCelular,
@@ -57,6 +60,7 @@ describe('Mensajes exactos de 06-reglas-de-negocio-y-validacion.md', () => {
     ['RN-USR-05', MENSAJE_LIMITE_REENVIO],
     ['RN-USR-08', MENSAJE_PROPIO_ACCESO],
     ['RN-USR-09', MENSAJE_ULTIMO_ADMIN],
+    ['RN-USR-08', MENSAJE_ULTIMO_SUPERADMIN],
   ])('%s usa «%s»', (regla, mensaje) => {
     const fila = RN.split('\n').find((l) => l.startsWith(`| **${regla}**`)) ?? '';
     expect(fila).toContain(mensaje);
@@ -310,6 +314,28 @@ describe('Roles y estados del usuario', () => {
         otrosAdminsActivos: 0,
       }).ok,
     ).toBe(true);
+  });
+
+  it('RN-USR-08 (P-157 #321, CP-USR-24): no deja a la plataforma sin superadmin activo', () => {
+    expect(dejaSinSuperadmin({ esSuperadminActivoHoy: true, otrosSuperadminsActivos: 0 })).toEqual({
+      ok: false,
+      error: { regla: 'RN-USR-08', codigo: 'CONFLICTO', mensaje: MENSAJE_ULTIMO_SUPERADMIN },
+    });
+    expect(dejaSinSuperadmin({ esSuperadminActivoHoy: true, otrosSuperadminsActivos: 1 }).ok).toBe(
+      true,
+    );
+    // Un superadmin invitado o un admin de aseguradora no cuentan para el mínimo.
+    expect(dejaSinSuperadmin({ esSuperadminActivoHoy: false, otrosSuperadminsActivos: 0 }).ok).toBe(
+      true,
+    );
+  });
+
+  it('HU-S06 (P-157 #321): el equipo de la consola son los admin_aseguradora y los superadmin', () => {
+    expect(esRolDeEquipo('admin_aseguradora')).toBe(true);
+    expect(esRolDeEquipo('superadmin')).toBe(true);
+    for (const otro of ['trabajador', 'supervisor', 'admin_empresa', '', null, 3]) {
+      expect(esRolDeEquipo(otro)).toBe(false);
+    }
   });
 
   it('08 · las transiciones de usuario.estado son las de la máquina de estados', () => {
