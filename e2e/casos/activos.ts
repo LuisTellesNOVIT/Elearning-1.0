@@ -345,4 +345,16 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-USR-18',
   'CP-USR-20',
   'CP-USR-21',
+  // HU-S01 · Consola de clientes (#90, P-136 #257, P-156 #320, P-160 #330). Pasos en
+  // casos/pasos/consola-clientes.ts. CP-ORG-18 y CP-ORG-19 siguen con @propuesto hasta que NOVIT
+  // los confirme en la puerta de la etapa 4 (#97).
+  'CP-ORG-01',
+  'CP-ORG-02',
+  'CP-ORG-10',
+  'CP-ORG-11',
+  'CP-ORG-15',
+  'CP-ORG-16',
+  'CP-ORG-17',
+  'CP-ORG-18',
+  'CP-ORG-19',
 ];

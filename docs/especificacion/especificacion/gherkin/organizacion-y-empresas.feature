@@ -176,3 +176,13 @@ Característica: Organización y empresas
     Y Al aceptarla queda activa y se le envía el Kit de arranque
     Y Empresa Andina responde 409 CONFLICTO «La empresa ya tiene un admin.»
     Y El nombramiento queda en registro_auditoria con quién lo hizo
+
+  @CP-ORG-19 @alta @propuesto
+  Escenario: Nombrar admin a una persona que ya tiene cuenta en la empresa
+    Dado tres empresas de FeSeguros sin admin: en una está Rosa, pre-matriculada; en otra, Juan, activo con PIN; y en la tercera, Carla, activa con contraseña
+    Cuando Un admin de FeSeguros nombra admin a Rosa y Rosa acepta la invitación
+    Y Nombra admin a Juan y Juan acepta la invitación
+    Y Nombra admin a Carla
+    Entonces Rosa y Juan reciben el rol admin_empresa en su misma cuenta, sin cuenta nueva, y el enlace de invitación de 7 días por correo
+    Y Al definir su contraseña Rosa pasa de pre_matriculado a activo, Juan sigue activo y ya no ingresa con su PIN
+    Y Carla recibe el rol admin_empresa y un aviso por correo, sin enlace, y sigue ingresando con su contraseña
