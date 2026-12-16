@@ -3,6 +3,7 @@ import { type ContextoRls, registrarAuditoria, type TransaccionPrisma } from '@n
 import {
   celularLocal,
   dejaSinAdmin,
+  ESTADOS_ABIERTOS,
   type EstadoUsuario,
   MENSAJE_CORREO_LIMITE,
   MENSAJE_LIMITE_REENVIO,
@@ -639,7 +640,8 @@ export class UsuariosService {
    * RN-USR-06: pasa a «inactivo» desde cualquier estado, no puede ingresar (se revocan sus sesiones)
    * y sus certificados se conservan. La invitación pendiente se anula (08, decisión #115). RN-USR-08:
    * nadie se desactiva a sí mismo. RN-USR-09: no se desactiva al último admin activo.
-   * Las matrículas abiertas se cerrarán sin nota cuando existan (etapa 1, decisión #10).
+   * Las matrículas abiertas pasan a cerrado, sin nota (08, decisión #10; CP-USR-05), y la inclusión
+   * SCTR pendiente, a descartado (RN-ACT-11), igual que la baja por Emifast.
    */
   async desactivar(
     alcance: AlcanceSolicitud,
@@ -667,6 +669,17 @@ export class UsuariosService {
       await tx.sesionAcceso.updateMany({
         where: { usuario_id: id, revocada_en: null },
         data: { revocada_en: ahora },
+      });
+      // CP-USR-05 (RN-USR-06, decisión #10): las matrículas abiertas se cierran sin nota y no se
+      // reabren; los certificados se conservan.
+      await tx.matricula.updateMany({
+        where: { usuario_id: id, estado: { in: [...ESTADOS_ABIERTOS] } },
+        data: { estado: 'cerrado' },
+      });
+      // RN-ACT-11: la inclusión SCTR pendiente de quien se da de baja pasa a descartado.
+      await tx.solicitudAcceso.updateMany({
+        where: { usuario_id: id, inclusion_sctr: { in: ['pendiente', 'enviada_emifast'] } },
+        data: { inclusion_sctr: 'descartado' },
       });
       await registrarAuditoria(tx, {
         usuario_id: alcance.usuario_id,
