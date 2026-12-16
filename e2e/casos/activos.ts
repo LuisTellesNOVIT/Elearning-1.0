@@ -171,12 +171,17 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-CER-17',
   // HU-S04 · Integraciones de la plataforma (#75). CP-NOT-04, 05 y 06 se activaron con T-30 (#245,
   // #95 B7): el job diario de certificados genera sus avisos. CP-NOT-08 usa un trabajador
-  // activo, como dice su «Dado» desde P-131 (#248; #95 M4). Pendientes, cubiertos
-  // por las pruebas de integración de la API (integraciones y notificaciones.integracion.test.ts):
-  // CP-NOT-01, 02 y 03, CP-NOT-09, CP-INT-05 y CP-INT-10, porque necesitan fijar el reloj de las
-  // notificaciones (de noche los avisos esperan a las 07:00), un proveedor que falle o mensajes que
-  // sigan en cola, y la API de la e2e no expone nada de eso. CP-INT-09 (leads) va con HU-S03
-  // (#92), más abajo.
+  // activo, como dice su «Dado» desde P-131 (#248; #95 M4). CP-NOT-01, 02, 03 y 09, CP-INT-05 y
+  // CP-INT-10 se activaron con T-55 (#374): corren en la API controlada del escenario
+  // (casos/api-controlada.ts), con el reloj de las notificaciones, la cola y los proveedores bajo
+  // control del paso; pasos en casos/pasos/notificaciones.ts y leads-e-integraciones.ts. CP-INT-09
+  // (leads) va con HU-S03 (#92), más abajo.
+  'CP-NOT-01',
+  'CP-NOT-02',
+  'CP-NOT-03',
+  'CP-NOT-09',
+  'CP-INT-05',
+  'CP-INT-10',
   'CP-INT-01',
   'CP-INT-02',
   'CP-INT-03',
@@ -326,11 +331,12 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-CUR-17',
   // HU-S06 · Equipo de la consola (#325, P-157 #321). Pasos en casos/pasos/equipo-consola.ts. Siguen
   // con @propuesto hasta que NOVIT confirme sus textos en la puerta de la etapa 4 (#97). CP-USR-24
-  // queda pendiente aquí: su carrera entre los dos últimos superadmin no se puede reproducir en la
-  // base compartida de la e2e (tiene los superadmin de los demás escenarios); se prueba en
-  // apps/api/test/equipo-consola.integracion.test.ts.
+  // se activó con T-55 (#374): la carrera entre los dos últimos superadmin corre en la API
+  // controlada del escenario, que cuenta solo a sus dos superadmin (la base compartida tiene los de
+  // los demás escenarios), con el candado y la consulta reales.
   'CP-USR-22',
   'CP-USR-23',
+  'CP-USR-24',
   'CP-USR-25',
   // T-48 · Selector «Sede» en Modo charla (#324, P-154 #316). Pasos en casos/pasos/activacion-admin.ts.
   // Sigue con @propuesto hasta que NOVIT lo confirme en la puerta de la etapa 4 (#97).

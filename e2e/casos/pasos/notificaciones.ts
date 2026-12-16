@@ -10,7 +10,7 @@
  * (RN-NOT-02) sale en la corrida, a cualquier hora real (#338), así que «llegan las 07:00» queda
  * cubierto cuando la cola se vacía.
  */
-import { createHmac } from 'node:crypto';
+import { createHmac, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { hash } from '@node-rs/argon2';
@@ -21,10 +21,11 @@ import {
   CLAVE_E2E,
   correoUnico,
   crearAndina,
+  credencialesDe,
   crearUsuario,
   dniAleatorio,
 } from '../datos.js';
-import { iniciarSesionEnNavegador, URL_API } from '../datos-acceso.js';
+import { api, iniciarSesionEnNavegador, URL_API } from '../datos-acceso.js';
 import {
   a005,
   a700,
@@ -34,7 +35,24 @@ import {
   matriculaAprobada,
   type ResumenTarea,
 } from '../datos-certificados.js';
+import { type ApiControlada, firmarAvisoCorreo, lima } from '../api-controlada.js';
+import {
+  Celular,
+  crearAprobado,
+  crearEmpresaConEnlace,
+  crearPrematriculado,
+  documentoLibre,
+  type EmpresaActivacion,
+  hastaCorreo,
+} from '../datos-activacion.js';
 import { conectarWhatsappEnBase, SECRETO_APP_META } from '../datos-integraciones.js';
+import {
+  correoConectado,
+  envio,
+  intentosPara,
+  recordatorio,
+  trabajadorConCorreo,
+} from '../datos-notificaciones.js';
 import { crearCursoReporte } from '../datos-reportes.js';
 import { CARPETA_WHATSAPP } from '../rutas.js';
 import { Cuando, Dado, Entonces, type Mundo } from './bdd.js';
@@ -208,9 +226,10 @@ const plantillaWhatsapp = (aprobada: boolean) =>
 
 /**
  * Genera un aviso de por vencer: un certificado que vence a 30 días del job (la alerta por defecto)
- * y el job de ese día de noviembre de 2026. Devuelve los envíos nuevos de la trabajadora.
+ * y el job de ese día de noviembre de 2026. Devuelve los envíos nuevos de la trabajadora. Con
+ * `controlada`, el job corre en la API controlada del escenario (CP-NOT-09).
  */
-async function generarAviso(e: ConWhatsapp): Promise<Aviso[]> {
+async function generarAviso(e: ConWhatsapp, controlada?: ApiControlada): Promise<Aviso[]> {
   // El «Dado» del escenario: WhatsApp conectado y la plantilla como la dejó el paso. Se vuelve a
   // fijar justo antes del job (el escenario tiene el bloqueo de las integraciones).
   const plantilla = await bd().plantillaMensaje.findUniqueOrThrow({
@@ -232,11 +251,14 @@ async function generarAviso(e: ConWhatsapp): Promise<Aviso[]> {
   });
   await certificarEn(m, { estado: 'vigente', emitido: dia(`2025-12-${d}`) });
   const antes = new Set(e.avisos.flat().map((a) => a.id));
-  const resumen = await correrTarea(
-    [e.andina.empresa],
-    a005(dia(`2026-11-${d}`)),
-    a700(dia(`2026-11-${d}`)),
-  );
+  // Con la API controlada (T-55 #374) el job corre en ella, con su reloj a las 07:00 de ese día.
+  const resumen =
+    controlada === undefined
+      ? await correrTarea([e.andina.empresa], a005(dia(`2026-11-${d}`)), a700(dia(`2026-11-${d}`)))
+      : await (async () => {
+          await controlada.reloj(new Date(a700(dia(`2026-11-${d}`))));
+          return controlada.certificados(new Date(a005(dia(`2026-11-${d}`))), [e.andina.empresa]);
+        })();
   expect(resumen.por_vencer).toBe(1);
   const envios = await bd().envioMensaje.findMany({
     where: { usuario_id: e.usuario },
@@ -430,3 +452,519 @@ Entonces(exacto('acepta_whatsapp = false'), async ({ mundo }) => {
 Entonces(exacto('La notificación no sale por WhatsApp'), ({ mundo }) => {
   salioPorCorreo(conWhatsapp(mundo).avisos[0] ?? []);
 });
+
+// ── Reloj y proveedor controlables: CP-NOT-01, 02, 03 y 09 (T-55 #374) ──────────
+//
+// Corren en la API controlada del escenario (casos/api-controlada.ts): su reloj de las
+// notificaciones lo fija cada paso (hora de Lima) y su cola entrega cuando ese reloj llega a la hora
+// de cada trabajo, así «de noche» y «al minuto, a los 5 y a los 30» no dependen de la hora real ni de
+// esperas fijas. Toman el bloqueo de las integraciones: el correo tiene que estar activo.
+
+/** Hora de Lima de un intento del proveedor («22:30»). */
+const horaLima = (iso: string): string =>
+  new Date(new Date(iso).getTime() - 5 * 3_600_000).toISOString().slice(11, 16);
+
+/**
+ * Entrega los reintentos de un envío (RN-NOT-03): lleva el reloj hasta un segundo antes de cada uno
+ * (no sale) y luego a su hora (sale). Termina cuando ya no queda ninguno en la cola.
+ */
+async function recorrerReintentos(api: ApiControlada, envioId: string): Promise<void> {
+  for (let n = 1; n <= 5; n++) {
+    const reintento = (await api.pendientes()).find((t) => t.carga.envio_id === envioId);
+    if (reintento === undefined) return;
+    const vence = new Date(reintento.vence);
+    await api.reloj(new Date(vence.getTime() - 1_000));
+    expect((await envio(envioId)).intentos, `antes del reintento ${String(n)}`).toBe(n);
+    await api.reloj(vence);
+  }
+  throw new Error('El envío siguió reintentando más de 4 veces.');
+}
+
+/** Segundos entre intentos consecutivos al proveedor. */
+function esperasEntre(momentos: readonly string[]): number[] {
+  return momentos.slice(1).map((m, i) => (Date.parse(m) - Date.parse(momentos[i] ?? m)) / 1000);
+}
+
+// CP-NOT-01 · Qué mensajes salen de noche (RN-NOT-02, excepción de #32)
+
+interface Noche {
+  api: ApiControlada;
+  e: EmpresaActivacion;
+  rosa: { id: string; email: string };
+  /** Recordatorios de Rosa por hora («20:59», «21:00», …): su envio_mensaje. */
+  recordatorios: Map<string, { id: string; momento: Date }>;
+  /** Lo que pidió cada persona a las 22:30: plantilla y correo de destino. */
+  pedidos: { plantilla: string; email: string }[];
+}
+
+function noche(mundo: Mundo): Noche {
+  const e = mundo.noche as Noche | undefined;
+  if (e === undefined) throw new Error('Falta el servicio de mensajes del escenario.');
+  return e;
+}
+
+async function recordatorioA(n: Noche, fecha: string, hora: string): Promise<void> {
+  const momento = lima(fecha, hora);
+  await n.api.reloj(momento);
+  const r = await n.api.enviar(recordatorio(n.rosa.id, n.e.empresa));
+  expect(r).toMatchObject({ canal: 'correo' });
+  n.recordatorios.set(hora, { id: r.envio_id ?? '', momento });
+}
+
+Dado(exacto('el servicio de mensajes activo'), async ({ mundo, integraciones, apiControlada }) => {
+  expect(integraciones).toBe('bloqueadas');
+  await correoConectado();
+  const e = await crearEmpresaConEnlace();
+  mundo.noche = {
+    api: await apiControlada(),
+    e,
+    rosa: await trabajadorConCorreo(e.empresa, 'Rosa', 'Quispe'),
+    recordatorios: new Map(),
+    pedidos: [],
+  } satisfies Noche;
+});
+
+Cuando(exacto('Se genera un recordatorio de curso a las 20:59'), async ({ mundo }) => {
+  await recordatorioA(noche(mundo), '2026-12-14', '20:59');
+});
+
+Cuando(exacto('Se generan recordatorios a las 21:00, 22:30 y 06:59'), async ({ mundo }) => {
+  const n = noche(mundo);
+  await recordatorioA(n, '2026-12-14', '21:00');
+  await recordatorioA(n, '2026-12-14', '22:30');
+  await recordatorioA(n, '2026-12-15', '06:59');
+});
+
+Cuando(
+  exacto(
+    'A las 22:30, distintas personas piden su código 2FA, su código de activación, recuperar su PIN, recuperar su contraseña, verificar su correo y el reenvío de su enlace de activación',
+  ),
+  async ({ mundo }) => {
+    const n = noche(mundo);
+    const { api: controlada, e } = n;
+    const base = controlada.url;
+    await controlada.reloj(lima('2026-12-14', '22:30'));
+
+    // 1. María, admin de Andina, ingresa: su código 2FA llega por correo.
+    const maria = credencialesDe(e.maria);
+    const login = await api('POST', '/auth/login', {
+      base,
+      cuerpo: { identificador: maria.email, clave: maria.clave },
+    });
+    expect(login.estado, JSON.stringify(login.cuerpo)).toBe(200);
+    expect(login.cuerpo.requiere_2fa).toBe(true);
+    n.pedidos.push({ plantilla: 'codigo_2fa', email: maria.email });
+
+    // 2. Juan se activa con el enlace de su empresa: el código de 6 dígitos a su correo.
+    const juan = await crearPrematriculado(e);
+    const cel = new Celular(base);
+    const desafio = await hastaCorreo(cel, e, juan);
+    const correoJuan = correoUnico('juan.quispe');
+    const c = await cel.post(`/${desafio}/correo`, { correo: correoJuan });
+    expect(c.estado, JSON.stringify(c.cuerpo)).toBe(200);
+    n.pedidos.push({ plantilla: 'activacion_codigo', email: correoJuan });
+
+    // 3. Pedro, ya activo con su PIN, pide «Olvidé mi PIN».
+    const pedro = await crearPrematriculado(e, { nombres: 'Pedro', paterno: 'Mamani' });
+    const correoPedro = correoUnico('pedro.mamani');
+    await bd().usuario.update({
+      where: { id: pedro.id },
+      data: {
+        estado: 'activo',
+        email: correoPedro,
+        correo_verificado_en: new Date(),
+        pin_hash: await hash('274915'),
+      },
+    });
+    await bd().activacion.create({
+      data: {
+        usuario_id: pedro.id,
+        enlace_id: e.enlace,
+        canal_origen: 'enlace_empresa',
+        paso: 'completada',
+        completada_en: new Date(),
+      },
+    });
+    const pin = await api('POST', '/auth/pin/recuperar', {
+      base,
+      cuerpo: { tipo_documento: 'dni', nro_documento: pedro.documento },
+    });
+    expect(pin.estado, JSON.stringify(pin.cuerpo)).toBe(202);
+    n.pedidos.push({ plantilla: 'pin_recuperacion', email: correoPedro });
+
+    // 4. Luis pide recuperar su contraseña.
+    const luis = await trabajadorConCorreo(e.empresa, 'Luis', 'Huaman');
+    const clave = await api('POST', '/auth/recuperar', { base, cuerpo: { correo: luis.email } });
+    expect(clave.estado, JSON.stringify(clave.cuerpo)).toBe(202);
+    n.pedidos.push({ plantilla: 'recuperacion_password', email: luis.email });
+
+    // 5. Ana, que no está en la planilla, verifica el correo de su solicitud de acceso.
+    const correoAna = correoUnico('ana.vega');
+    const solicitud = await new Celular(base).post(`/${e.codigo}/solicitudes/correo`, {
+      tipo_documento: 'dni',
+      nro_documento: documentoLibre('6', 8),
+      correo: correoAna,
+    });
+    expect(solicitud.estado, JSON.stringify(solicitud.cuerpo)).toBe(200);
+    n.pedidos.push({ plantilla: 'solicitud_codigo', email: correoAna });
+
+    // 6. Carla, aprobada por solicitud, pide que le reenvíen su enlace para crear el PIN.
+    const carla = await crearAprobado(e);
+    const reenvio = await new Celular(base).post(`/${e.codigo}/reenviar-enlace`, {
+      tipo_documento: 'dni',
+      nro_documento: carla.documento,
+    });
+    expect(reenvio.estado, JSON.stringify(reenvio.cuerpo)).toBe(202);
+    n.pedidos.push({ plantilla: 'solicitud_reenvio_enlace', email: carla.email });
+
+    await controlada.esperar();
+  },
+);
+
+Entonces(exacto('El recordatorio de las 20:59 sale'), async ({ mundo }) => {
+  const n = noche(mundo);
+  const r = n.recordatorios.get('20:59');
+  expect(await envio(r?.id ?? '')).toMatchObject({ estado: 'enviado', intentos: 1 });
+  const intentos = await intentosPara(n.api, n.rosa.email);
+  expect(intentos.map((i) => i.momento)).toEqual([lima('2026-12-14', '20:59').toISOString()]);
+});
+
+Entonces(
+  exacto('Los otros tres recordatorios no salen de noche y salen a las 07:00'),
+  async ({ mundo }) => {
+    const n = noche(mundo);
+    const tres = ['21:00', '22:30', '06:59'].map((h) => n.recordatorios.get(h)?.id ?? '');
+    const alas7 = lima('2026-12-15', '07:00').toISOString();
+    const pendientes = await n.api.pendientes();
+    for (const id of tres) {
+      // De noche ninguno se intentó: siguen en cola, esperando a las 07:00 (RN-NOT-02).
+      expect(await envio(id)).toMatchObject({ estado: 'en_cola', intentos: 0 });
+      expect(pendientes.find((t) => t.carga.envio_id === id)?.vence).toBe(alas7);
+    }
+    expect(await intentosPara(n.api, n.rosa.email)).toHaveLength(1);
+
+    // Un minuto antes no sale ninguno; a las 07:00 salen los tres.
+    await n.api.reloj(lima('2026-12-15', '06:59:59'));
+    for (const id of tres) expect((await envio(id)).estado).toBe('en_cola');
+    await n.api.reloj(lima('2026-12-15', '07:00'));
+    for (const id of tres) {
+      expect(await envio(id)).toMatchObject({ estado: 'enviado', intentos: 1 });
+    }
+    const intentos = await intentosPara(n.api, n.rosa.email);
+    expect(intentos.map((i) => horaLima(i.momento))).toEqual(['20:59', '07:00', '07:00', '07:00']);
+  },
+);
+
+Entonces(
+  exacto('Los seis códigos y enlaces que pidió la propia persona salen a las 22:30'),
+  async ({ mundo }) => {
+    const n = noche(mundo);
+    expect(n.pedidos.map((p) => p.plantilla)).toEqual([
+      'codigo_2fa',
+      'activacion_codigo',
+      'pin_recuperacion',
+      'recuperacion_password',
+      'solicitud_codigo',
+      'solicitud_reenvio_enlace',
+    ]);
+    const alas2230 = lima('2026-12-14', '22:30').toISOString();
+    for (const p of n.pedidos) {
+      const envios = await bd().envioMensaje.findMany({
+        where: { destino: p.email, plantilla: { clave: p.plantilla } },
+        select: { canal: true, estado: true },
+      });
+      // Solo por correo (RN-ACT-06) y ya enviado, sin esperar a las 07:00.
+      expect(envios, p.plantilla).toEqual([{ canal: 'correo', estado: 'enviado' }]);
+      const intentos = await intentosPara(n.api, p.email);
+      expect(
+        intentos.map((i) => i.momento),
+        p.plantilla,
+      ).toEqual([alas2230]);
+    }
+  },
+);
+
+// CP-NOT-02 · Reintentos ante fallo del proveedor (RN-NOT-03)
+
+const ERROR_TEMPORAL_CORREO = 'El proveedor de correo rechazó el envío (HTTP 503).';
+
+interface Reintentos {
+  api: ApiControlada;
+  empresa: string;
+  maria: string;
+  rosa: { id: string; email: string };
+  envio: string;
+}
+
+function reintentos(mundo: Mundo): Reintentos {
+  const e = mundo.reintentos as Reintentos | undefined;
+  if (e === undefined) throw new Error('Falta el correo en cola del escenario.');
+  return e;
+}
+
+Dado(
+  exacto('un correo en cola y el proveedor respondiendo con error temporal'),
+  async ({ mundo, integraciones, apiControlada }) => {
+    expect(integraciones).toBe('bloqueadas');
+    await correoConectado();
+    const andina = await crearAndina();
+    const rosa = await trabajadorConCorreo(andina.empresa, 'Rosa', 'Quispe');
+    const controlada = await apiControlada();
+    await controlada.reloj(lima('2026-12-14', '10:00'));
+    await controlada.pausar();
+    await controlada.fallar('correo', { mensaje: ERROR_TEMPORAL_CORREO, temporal: true });
+    const r = await controlada.enviar(recordatorio(rosa.id, andina.empresa));
+    expect(await envio(r.envio_id ?? '')).toMatchObject({ estado: 'en_cola', intentos: 0 });
+    mundo.reintentos = {
+      api: controlada,
+      empresa: andina.empresa,
+      maria: andina.maria,
+      rosa,
+      envio: r.envio_id ?? '',
+    } satisfies Reintentos;
+  },
+);
+
+Cuando(exacto('El primer envío falla'), async ({ mundo }) => {
+  const e = reintentos(mundo);
+  await e.api.reanudar();
+  expect(await envio(e.envio)).toMatchObject({
+    estado: 'en_cola',
+    intentos: 1,
+    error: ERROR_TEMPORAL_CORREO,
+  });
+});
+
+Cuando(exacto('Fallan también los reintentos'), async ({ mundo }) => {
+  const e = reintentos(mundo);
+  await recorrerReintentos(e.api, e.envio);
+});
+
+Entonces(exacto('Se reintenta 3 veces: al minuto, a los 5 y a los 30'), async ({ mundo }) => {
+  const e = reintentos(mundo);
+  const intentos = await intentosPara(e.api, e.rosa.email);
+  expect(intentos).toHaveLength(4);
+  expect(intentos.every((i) => i.error === ERROR_TEMPORAL_CORREO)).toBe(true);
+  expect(esperasEntre(intentos.map((i) => i.momento))).toEqual([60, 300, 1800]);
+});
+
+Entonces(exacto('No hay un cuarto reintento'), async ({ mundo }) => {
+  const e = reintentos(mundo);
+  expect((await e.api.pendientes()).filter((t) => t.carga.envio_id === e.envio)).toEqual([]);
+  // Ni al día siguiente.
+  await e.api.reloj(lima('2026-12-15', '10:00'));
+  expect(await intentosPara(e.api, e.rosa.email)).toHaveLength(4);
+});
+
+Entonces(
+  exacto('El envío queda fallido, con el error guardado, y se ve en la bitácora'),
+  async ({ page, mundo }) => {
+    const e = reintentos(mundo);
+    expect(await envio(e.envio)).toMatchObject({
+      estado: 'fallido',
+      intentos: 4,
+      error: ERROR_TEMPORAL_CORREO,
+    });
+    // La bitácora de envíos de María (HU-A08) lo muestra fallido.
+    await iniciarSesionEnNavegador(page, e.maria);
+    await page.goto('/admin/automatizaciones');
+    const bitacora = page.getByRole('region', { name: 'Bitácora de envíos' });
+    const fila = bitacora.getByRole('row').filter({ hasText: 'Rosa Quispe' });
+    await expect(fila).toHaveCount(1);
+    await expect(fila).toContainText('Correo');
+    await expect(fila).toContainText('Fallido');
+  },
+);
+
+// CP-NOT-03 · Rebote permanente del correo (RN-NOT-03, P-104 #202, P-106 #204)
+
+interface Rebote {
+  api: ApiControlada;
+  empresa: string;
+  persona: { id: string; email: string };
+  envio: string;
+  proveedor: string;
+  momento: Date;
+}
+
+function rebote(mundo: Mundo): Rebote {
+  const e = mundo.rebote as Rebote | undefined;
+  if (e === undefined) throw new Error('Falta el correo enviado del escenario.');
+  return e;
+}
+
+Dado(
+  exacto('un correo enviado a una dirección que no existe'),
+  async ({ mundo, integraciones, apiControlada }) => {
+    expect(integraciones).toBe('bloqueadas');
+    await correoConectado();
+    const andina = await crearAndina();
+    const persona = await trabajadorConCorreo(
+      andina.empresa,
+      'Oscar',
+      'Ramos',
+      correoUnico('no.existe'),
+    );
+    const controlada = await apiControlada();
+    const momento = lima('2026-12-14', '10:00');
+    await controlada.reloj(momento);
+    const r = await controlada.enviar(recordatorio(persona.id, andina.empresa, 'Oscar'));
+    const fila = await envio(r.envio_id ?? '');
+    expect(fila).toMatchObject({ estado: 'enviado', destino: persona.email });
+    mundo.rebote = {
+      api: controlada,
+      empresa: andina.empresa,
+      persona,
+      envio: fila.id,
+      proveedor: fila.proveedor_id ?? '',
+      momento,
+    } satisfies Rebote;
+  },
+);
+
+Cuando(exacto('El proveedor informa un rebote permanente'), async ({ mundo }) => {
+  const e = rebote(mundo);
+  // El aviso de Resend (firmado con Svix) que llega al webhook de la API.
+  const cuerpo = JSON.stringify({
+    type: 'email.bounced',
+    created_at: e.momento.toISOString(),
+    data: { email_id: e.proveedor, to: [e.persona.email], bounce: { type: 'Permanent' } },
+  });
+  const id = `msg_${randomUUID()}`;
+  const sello = String(Math.floor(e.momento.getTime() / 1000));
+  const r = await fetch(`${e.api.url}/v1/webhooks/correo`, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'svix-id': id,
+      'svix-timestamp': sello,
+      'svix-signature': firmarAvisoCorreo(id, sello, cuerpo),
+    },
+    body: cuerpo,
+  });
+  expect(r.status).toBe(204);
+});
+
+Entonces(exacto('El envío queda rebotado'), async ({ mundo }) => {
+  expect(await envio(rebote(mundo).envio)).toMatchObject({
+    estado: 'rebotado',
+    error: 'Rebote permanente: la dirección no existe o no acepta correo.',
+  });
+});
+
+Entonces(exacto('El correo del usuario queda marcado como no válido'), async ({ mundo }) => {
+  const e = rebote(mundo);
+  const u = await bd().usuario.findUniqueOrThrow({ where: { id: e.persona.id } });
+  expect(u.correo_invalido_en).toEqual(e.momento);
+  // Mientras esté marcado no se le envían más correos (P-104 #202).
+  const otro = await e.api.enviar(recordatorio(e.persona.id, e.empresa, 'Oscar'));
+  expect(otro).toMatchObject({ envio_id: null, motivo: 'correo_invalido' });
+  expect(await intentosPara(e.api, e.persona.email)).toHaveLength(1);
+});
+
+// CP-NOT-09 · Un WhatsApp que no puede salir va por correo (P-105 #203, RN-NOT-03)
+
+const ERROR_META = 'Meta no está disponible (HTTP 503).';
+
+function controladaDe(mundo: Mundo): ApiControlada {
+  const a = mundo.controlada as ApiControlada | undefined;
+  if (a === undefined) throw new Error('Falta la API controlada del escenario.');
+  return a;
+}
+
+Dado(
+  exacto(
+    'Norma con correo y acepta_whatsapp = true, y la plantilla de WhatsApp del aviso de por vencer sin aprobar en Meta',
+  ),
+  async ({ mundo, integraciones, apiControlada }) => {
+    expect(integraciones).toBe('bloqueadas');
+    await correoConectado();
+    await trabajadoraConCelular(mundo, true);
+    await plantillaWhatsapp(false);
+    mundo.controlada = await apiControlada();
+  },
+);
+
+Cuando(exacto('Se genera su aviso de por vencer'), async ({ mundo }) => {
+  await generarAviso(conWhatsapp(mundo), controladaDe(mundo));
+});
+
+Cuando(exacto('Se aprueba la plantilla y se genera otro aviso'), async ({ mundo }) => {
+  const controlada = controladaDe(mundo);
+  await plantillaWhatsapp(true);
+  // El WhatsApp queda en cola: el paso siguiente decide cómo responde Meta.
+  await controlada.pausar();
+  await generarAviso(conWhatsapp(mundo), controlada);
+});
+
+Cuando(
+  exacto('Meta rechaza ese WhatsApp con un error del proveedor tres veces'),
+  async ({ mundo }) => {
+    const e = conWhatsapp(mundo);
+    const controlada = controladaDe(mundo);
+    const [aviso] = e.avisos[1] ?? [];
+    expect(aviso).toMatchObject({ canal: 'whatsapp', estado: 'en_cola' });
+    // Meta responde con un error temporal (5xx) en el envío y en cada reintento.
+    await controlada.fallar('whatsapp', { mensaje: ERROR_META, temporal: true });
+    await controlada.reanudar();
+    await recorrerReintentos(controlada, aviso?.id ?? '');
+  },
+);
+
+Entonces(
+  exacto(
+    'El primer aviso sale por correo y la actividad de WhatsApp registra la plantilla sin aprobar',
+  ),
+  async ({ mundo }) => {
+    const e = conWhatsapp(mundo);
+    const [primero] = e.avisos[0] ?? [];
+    salioPorCorreo(e.avisos[0] ?? []);
+    expect((await envio(primero?.id ?? '')).estado).toBe('enviado');
+    const actividad = await bd().registroAuditoria.findMany({
+      where: { entidad_id: e.integracion, accion: 'integracion.plantilla_sin_aprobar' },
+      orderBy: { creado_en: 'desc' },
+      take: 1,
+    });
+    expect(actividad[0]?.despues).toMatchObject({
+      plantilla: 'certificado_por_vencer',
+      canal_usado: 'correo',
+    });
+  },
+);
+
+Entonces(exacto('El segundo se intenta por WhatsApp'), async ({ mundo }) => {
+  const e = conWhatsapp(mundo);
+  const [segundo] = e.avisos[1] ?? [];
+  expect(segundo).toMatchObject({ canal: 'whatsapp', plantilla: 'certificado_por_vencer' });
+  const { celular } = await bd().usuario.findUniqueOrThrow({ where: { id: e.usuario } });
+  const intentos = await intentosPara(controladaDe(mundo), `51${celular ?? ''}`);
+  expect(intentos.length).toBeGreaterThan(0);
+  expect(intentos.every((i) => i.plantilla === 'novit_certificado_por_vencer')).toBe(true);
+});
+
+Entonces(
+  exacto('Tras 3 reintentos queda fallido y no se reenvía por correo'),
+  async ({ mundo }) => {
+    const e = conWhatsapp(mundo);
+    const controlada = controladaDe(mundo);
+    const [segundo] = e.avisos[1] ?? [];
+    expect(await envio(segundo?.id ?? '')).toMatchObject({
+      canal: 'whatsapp',
+      estado: 'fallido',
+      intentos: 4,
+      error: ERROR_META,
+    });
+    const { celular, email } = await bd().usuario.findUniqueOrThrow({ where: { id: e.usuario } });
+    const intentos = await intentosPara(controlada, `51${celular ?? ''}`);
+    // El envío y sus 3 reintentos, al minuto, a los 5 y a los 30 (RN-NOT-03).
+    expect(esperasEntre(intentos.map((i) => i.momento))).toEqual([60, 300, 1800]);
+    expect((await controlada.pendientes()).find((t) => t.carga.envio_id === segundo?.id)).toBe(
+      undefined,
+    );
+    // No se reenvía por correo: el único correo de Norma es el del primer aviso.
+    expect(await intentosPara(controlada, email ?? '')).toHaveLength(1);
+    expect(
+      await bd().envioMensaje.count({ where: { usuario_id: e.usuario, canal: 'correo' } }),
+    ).toBe(1);
+  },
+);

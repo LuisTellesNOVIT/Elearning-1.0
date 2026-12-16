@@ -3,9 +3,9 @@
  * CP-INT-08 y CP-INT-11 a CP-INT-13.
  *
  * Las filas de integración son únicas: cada escenario usa el fixture `integraciones`, que toma su
- * bloqueo y al terminar las deja como estaban. Pendientes: CP-INT-05 y CP-INT-10 (en la etapa 2
- * ninguna acción de la API genera todavía un aviso; lo cubren las pruebas de integración de la API).
- * CP-INT-09 y los CP-LEA (HU-S03 #92) están en leads.ts.
+ * bloqueo y al terminar las deja como estaban. CP-INT-05 y CP-INT-10 (T-55 #374) generan sus avisos
+ * en la API controlada del escenario (casos/api-controlada.ts), con la cola y el reloj bajo control
+ * del paso. CP-INT-09 y los CP-LEA (HU-S03 #92) están en leads.ts.
  *
  * «Último 2FA hace 30 minutos» (CP-INT-01): la auditoría fija su fecha al insertar, así que el
  * superadmin entra con una sesión que no hizo 2FA en los últimos 10 minutos. «A los 3 minutos y
@@ -43,6 +43,15 @@ import {
   type Superadmin,
   superadminEnNavegador,
 } from '../datos-integraciones.js';
+import { type ApiControlada, lima } from '../api-controlada.js';
+import { crearAndina } from '../datos.js';
+import {
+  correoConectado,
+  envio,
+  intentosPara,
+  recordatorio,
+  trabajadorConCorreo,
+} from '../datos-notificaciones.js';
 import { Cuando, Dado, Entonces } from './bdd.js';
 
 /** Paso con el texto exacto del .feature (el texto trae «», →, / y signos). */
@@ -857,3 +866,193 @@ Entonces(
     expect(r.estado).toBe(200);
   },
 );
+
+// ── CP-INT-05 · Desactivar una integración (RN-INT-04, P-104 #202) ──────────
+
+interface Desactivar {
+  api: ApiControlada;
+  empresa: string;
+  norma: { id: string; email: string; celular: string };
+  enCola: string[];
+  nuevo?: { envio_id: string | null; canal?: string };
+  patch?: number;
+}
+
+Dado(
+  'la integración de WhatsApp conectada y 5 mensajes de WhatsApp en cola',
+  async ({ page, contexto, integraciones, apiControlada }) => {
+    expect(integraciones).toBe('bloqueadas');
+    await correoConectado();
+    // Conectada y con la plantilla del aviso de por vencer aprobada en Meta (RN-NOT-04).
+    await conectarWhatsappEnBase();
+    const andina = await crearAndina();
+    const norma = await trabajadorConCorreo(andina.empresa, 'Norma', 'Quispe');
+    const celular = `9${digitos(8)}`;
+    await bd().usuario.update({
+      where: { id: norma.id },
+      data: {
+        celular,
+        acepta_whatsapp: true,
+        fecha_aceptacion_whatsapp: new Date(),
+        whatsapp_registrado_por: andina.maria,
+      },
+    });
+    const controlada = await apiControlada();
+    await controlada.reloj(lima('2026-12-14', '10:00'));
+    // La cola retiene los 5 WhatsApp: siguen en cola cuando se desactiva la integración.
+    await controlada.pausar();
+    const enCola: string[] = [];
+    for (let i = 0; i < 5; i++) {
+      const r = await controlada.enviar(recordatorio(norma.id, andina.empresa, 'Norma'));
+      expect(r).toMatchObject({ canal: 'whatsapp' });
+      enCola.push(r.envio_id ?? '');
+    }
+    const filas = await bd().envioMensaje.findMany({ where: { id: { in: enCola } } });
+    expect(filas.map((f) => [f.canal, f.estado])).toEqual(Array(5).fill(['whatsapp', 'en_cola']));
+    contexto.set('desactivar', {
+      api: controlada,
+      empresa: andina.empresa,
+      norma: { ...norma, celular },
+      enCola,
+    } satisfies Desactivar);
+    contexto.set('superadmin', await superadminEnNavegador(page));
+    await abrirIntegracion(page, /WhatsApp Business/);
+  },
+);
+
+Cuando('Desactiva la integración', async ({ page, contexto }) => {
+  const d = leer<Desactivar>(contexto, 'desactivar');
+  const interruptor = page.getByRole('switch', { name: 'Activar o desactivar WhatsApp Business' });
+  await expect(interruptor).toHaveAttribute('aria-checked', 'true');
+  const [respuesta] = await Promise.all([
+    page.waitForResponse(
+      (r) => r.url().endsWith('/integraciones/whatsapp') && r.request().method() === 'PATCH',
+    ),
+    interruptor.click(),
+  ]);
+  d.patch = respuesta.status();
+  await expect(page.getByText('WhatsApp Business desactivado.')).toBeVisible();
+});
+
+Cuando('Se genera un nuevo WhatsApp', async ({ contexto }) => {
+  const d = leer<Desactivar>(contexto, 'desactivar');
+  // La cola sigue: lo que quedó en cola se entrega ahora, después de desactivar.
+  await d.api.reanudar();
+  d.nuevo = await d.api.enviar(recordatorio(d.norma.id, d.empresa, 'Norma'));
+});
+
+Entonces('La integración queda desactivada', async ({ page, contexto }) => {
+  const d = leer<Desactivar>(contexto, 'desactivar');
+  expect(d.patch).toBe(200);
+  expect(await integracion('whatsapp')).toMatchObject({ activa: false, estado: 'desactivada' });
+  await expect(
+    page.getByRole('switch', { name: 'Activar o desactivar WhatsApp Business' }),
+  ).toHaveAttribute('aria-checked', 'false');
+});
+
+Entonces('Los 5 mensajes quedan cancelados y no salen', async ({ contexto }) => {
+  const d = leer<Desactivar>(contexto, 'desactivar');
+  for (const id of d.enCola) {
+    expect(await envio(id)).toMatchObject({
+      canal: 'whatsapp',
+      estado: 'cancelado',
+      error: 'La integración está desactivada.',
+    });
+  }
+  expect(await d.api.pendientes()).toEqual([]);
+  expect(await intentosPara(d.api, `51${d.norma.celular}`)).toEqual([]);
+});
+
+Entonces('No sale ningún WhatsApp nuevo', async ({ contexto }) => {
+  const d = leer<Desactivar>(contexto, 'desactivar');
+  // El aviso nuevo va por correo (RN-NOT-01, P-105 #203): WhatsApp está desactivado.
+  expect(d.nuevo).toMatchObject({ canal: 'correo' });
+  expect(await envio(d.nuevo?.envio_id ?? '')).toMatchObject({
+    canal: 'correo',
+    estado: 'enviado',
+  });
+  expect(
+    await bd().envioMensaje.count({ where: { usuario_id: d.norma.id, canal: 'whatsapp' } }),
+  ).toBe(5);
+  expect((await d.api.intentos()).filter((i) => i.canal === 'whatsapp')).toEqual([]);
+});
+
+// ── CP-INT-10 · Remitente según quién recibe (RN-NOT-06) ────────────────────
+
+interface Remitentes {
+  api: ApiControlada;
+  dominio: string;
+  trabajador: string;
+  admin: string;
+}
+
+Dado(
+  'la integración de correo conectada en producción',
+  async ({ contexto, integraciones, apiControlada }) => {
+    expect(integraciones).toBe('bloqueadas');
+    // Conectada con los remitentes de la semilla, como en producción (RN-NOT-06).
+    await correoConectado();
+    const andina = await crearAndina();
+    const empresa = await bd().empresa.findUniqueOrThrow({
+      where: { id: andina.empresa },
+      select: { aseguradora: { select: { dominio: true } } },
+    });
+    const rosa = await trabajadorConCorreo(andina.empresa, 'Rosa', 'Quispe');
+    const controlada = await apiControlada();
+    // De día: los avisos salen en el acto (RN-NOT-02).
+    await controlada.reloj(lima('2026-12-14', '10:00'));
+    const maria = await bd().usuario.findUniqueOrThrow({ where: { id: andina.maria } });
+    contexto.set('remitentes', {
+      api: controlada,
+      dominio: empresa.aseguradora.dominio,
+      trabajador: rosa.email,
+      admin: maria.email ?? '',
+    } satisfies Remitentes);
+    contexto.set('andina', andina);
+    contexto.set('rosa', rosa.id);
+  },
+);
+
+Cuando('Sale un recordatorio a un trabajador', async ({ contexto }) => {
+  const r = leer<Remitentes>(contexto, 'remitentes');
+  const andina = leer<{ empresa: string }>(contexto, 'andina');
+  const e = await r.api.enviar(recordatorio(leer<string>(contexto, 'rosa'), andina.empresa));
+  expect(await envio(e.envio_id ?? '')).toMatchObject({ estado: 'enviado' });
+});
+
+Cuando('Sale un aviso a un admin de empresa', async ({ contexto }) => {
+  const r = leer<Remitentes>(contexto, 'remitentes');
+  const andina = leer<{ empresa: string; maria: string }>(contexto, 'andina');
+  // El resumen de certificados por vencer que recibe la admin de la empresa (HU-T08).
+  const e = await r.api.enviar({
+    plantilla: 'certificados_por_vencer_resumen',
+    usuario_id: andina.maria,
+    empresa_id: andina.empresa,
+    origen: 'aviso',
+    variables: {
+      nombre: 'María',
+      empresa: 'Empresa Andina S.A.C.',
+      cantidad: '14',
+      dias: '30',
+      enlace: 'https://escuela.e2e.test/admin/calificaciones',
+    },
+  });
+  expect(await envio(e.envio_id ?? '')).toMatchObject({ estado: 'enviado' });
+});
+
+Entonces(
+  'El del trabajador sale desde no-responder@ del dominio del portal',
+  async ({ contexto }) => {
+    const r = leer<Remitentes>(contexto, 'remitentes');
+    const intentos = await intentosPara(r.api, r.trabajador);
+    expect(intentos.map((i) => i.de)).toEqual([
+      `Escuela de Prevención <no-responder@${r.dominio}>`,
+    ]);
+  },
+);
+
+Entonces('El del admin sale desde notificaciones@novitlearning.pe', async ({ contexto }) => {
+  const r = leer<Remitentes>(contexto, 'remitentes');
+  const intentos = await intentosPara(r.api, r.admin);
+  expect(intentos.map((i) => i.de)).toEqual(['NOVIT Learning <notificaciones@novitlearning.pe>']);
+});

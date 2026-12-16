@@ -22,6 +22,10 @@ const claveCifrado = textoOpcional.refine(
   'SECRETOS_CLAVE_CIFRADO debe ser una clave de 32 bytes en base64.',
 );
 
+/** T-55 (#374). */
+export const MENSAJE_CONTROLES_PRUEBA =
+  'CONTROLES_PRUEBA=1 solo se permite con APP_ENTORNO=local, fuera de Vercel: el reloj y los proveedores controlables no existen en pruebas ni en producción.';
+
 const esquema = z
   .object({
     /** Vercel define VERCEL=1 en el build y en la ejecución. */
@@ -125,6 +129,11 @@ const esquema = z
     TOTP_CLAVE_CIFRADO: textoOpcional,
     /** Solo local y pruebas: los códigos por correo son 000000 (ver codigosFijosActivos). */
     CODIGOS_FIJOS: z.enum(['0', '1']).optional(),
+    /**
+     * T-55 (#374): reloj, cola y proveedores de mensajes controlables de la e2e
+     * (`dist/api-controlada.js`). Solo con APP_ENTORNO=local y fuera de Vercel.
+     */
+    CONTROLES_PRUEBA: z.enum(['0', '1']).optional(),
   })
   .superRefine((c, ctx) => {
     const enVercel = c.VERCEL !== undefined;
@@ -143,6 +152,18 @@ const esquema = z
         code: 'custom',
         path: ['CODIGOS_FIJOS'],
         message: 'CODIGOS_FIJOS=1 no se permite en producción.',
+      });
+    }
+    // T-55 (#374): el reloj y los proveedores controlables no existen en pruebas ni en producción,
+    // tampoco en el ambiente de calidad (Vercel con APP_ENTORNO=pruebas).
+    if (
+      c.CONTROLES_PRUEBA === '1' &&
+      (enVercel || (c.APP_ENTORNO !== undefined && c.APP_ENTORNO !== 'local'))
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['CONTROLES_PRUEBA'],
+        message: MENSAJE_CONTROLES_PRUEBA,
       });
     }
     for (const variable of ['JWT_SECRETO', 'TOTP_CLAVE_CIFRADO'] as const) {

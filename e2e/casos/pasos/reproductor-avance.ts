@@ -175,7 +175,9 @@ Cuando(
     await video(page).evaluate((x: HTMLVideoElement) => {
       x.muted = true;
       x.playbackRate = 2;
-      return x.play();
+      // Si el reproductor pausa justo después (p. ej. al guardar), play() se rechaza con AbortError:
+      // no se espera esa promesa; el poll de abajo comprueba que el video avanza (CP-PRO-18).
+      void x.play().catch(() => undefined);
     });
     // Con el video ya en el navegador se corta la señal: lo que mira queda pendiente.
     await expect
@@ -206,7 +208,7 @@ Cuando(
 Cuando(exacto('Vuelve al segundo 60, reproduce y cierra la lección'), async ({ page, mundo }) => {
   await video(page).evaluate((x: HTMLVideoElement) => {
     x.currentTime = 60;
-    return x.play();
+    void x.play().catch(() => undefined);
   });
   await expect.poll(() => tiempo(page), { timeout: 20_000 }).toBeGreaterThan(62);
   await page.getByRole('link', { name: '← Detalle del curso' }).first().click();

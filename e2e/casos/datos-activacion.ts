@@ -191,12 +191,22 @@ export class Celular {
     novit_activacion_equipo: `e2e${randomBytes(12).toString('hex')}`,
   };
 
+  /** `base`: otra API, p. ej. la API controlada del escenario (T-55 #374). */
+  constructor(private readonly base?: string) {}
+
   async post(ruta: string, cuerpo: unknown = {}): Promise<RespuestaApi> {
-    return api('POST', `/public/activacion${ruta}`, { cuerpo, galleta: this.galleta });
+    return api('POST', `/public/activacion${ruta}`, {
+      cuerpo,
+      galleta: this.galleta,
+      ...(this.base !== undefined ? { base: this.base } : {}),
+    });
   }
 
   async get(ruta: string): Promise<RespuestaApi> {
-    return api('GET', `/public/activacion${ruta}`, { galleta: this.galleta });
+    return api('GET', `/public/activacion${ruta}`, {
+      galleta: this.galleta,
+      ...(this.base !== undefined ? { base: this.base } : {}),
+    });
   }
 }
 
