@@ -63,6 +63,8 @@ describe('HU-T07 · Encuesta de satisfacción, lado trabajador (#84)', () => {
    */
   let ip = '';
   let ipsUsadas = 0;
+  /** Respuestas de CP-ENC-13 en esta corrida, una por minuto (ver la prueba). */
+  let comentariosEnc13 = 0;
   const ipNueva = (red: '203.0.113' | '198.51.100') => {
     ipsUsadas += 1;
     if (ipsUsadas > 254) throw new Error('Se acabaron las IP de prueba de este archivo.');
@@ -495,6 +497,10 @@ describe('HU-T07 · Encuesta de satisfacción, lado trabajador (#84)', () => {
   it('CP-ENC-13 · RN-ENC-11: lo respondido lo ve el admin de Andina con «Juan Q.»; el trabajador y la aseguradora no ven comentarios', async () => {
     const { id, token } = await envio();
     const enc = (await enlace.get(token)).body as EncuestaParaResponder;
+    // Responde después que todas las demás pruebas: los resultados traen los 20 comentarios más
+    // recientes y, con todos a la misma hora, este podía quedar fuera al repetir el archivo (T-68).
+    comentariosEnc13 += 1;
+    ahora = new Date(NOCHE.getTime() + DIA + comentariosEnc13 * 60_000);
     const comentario = `Faltó práctica con el extintor ${randomInt(1000, 9999)}`;
     expect(
       (await enlace.post(token, { respuestas: respuestasDe(enc.preguntas), comentario })).status,
