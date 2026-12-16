@@ -228,6 +228,33 @@ async function empresaSinAdmin(aseguradora: string, nombre: string): Promise<str
       estado: 'activa',
     },
   });
+  // Emifast crea la empresa con su póliza vigente y su enlace de activación: el Kit de arranque
+  // (RN-ACT-16) lleva ese enlace y sale al aceptar la invitación del admin.
+  const dia = (d: number) => {
+    const hoy = new Date();
+    return new Date(Date.UTC(hoy.getUTCFullYear(), hoy.getUTCMonth(), hoy.getUTCDate() + d));
+  };
+  const poliza = await bd().polizaSctr.create({
+    data: {
+      empresa_id: empresa.id,
+      numero: `SCTR-E2E-${randomUUID().slice(0, 8).toUpperCase()}`,
+      vigencia_desde: dia(-30),
+      vigencia_hasta: dia(300),
+      estado: 'vigente',
+      trabajadores_planilla: 0,
+    },
+  });
+  const codigo = `CLI-${randomUUID().slice(0, 8).toUpperCase()}`;
+  await bd().enlaceActivacion.create({
+    data: {
+      empresa_id: empresa.id,
+      poliza_id: poliza.id,
+      codigo,
+      url: `https://escuela.e2e.test/a/${codigo}`,
+      qr_png_key: `qr/${codigo}.png`,
+      activo: true,
+    },
+  });
   return empresa.id;
 }
 
@@ -267,7 +294,7 @@ Entonces(exacto(`Las tres veces responde 422 «${MENSAJE_RUC}»`), ({ mundo }) =
     expect(i.estado).toBe(422);
     expect(error(i).codigo).toBe('VALIDACION');
     const campos = (error(i) as { fields?: { campo: string; mensaje: string }[] }).fields ?? [];
-    expect(campos).toContainEqual({ campo: 'ruc', mensaje: MENSAJE_RUC });
+    expect(campos).toContainEqual(expect.objectContaining({ campo: 'ruc', mensaje: MENSAJE_RUC }));
   }
 });
 

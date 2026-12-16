@@ -8,6 +8,7 @@ import { randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { expect, type Page } from '@playwright/test';
 import type ExcelJS from 'exceljs';
+import type JSZip from 'jszip';
 import {
   type Andina,
   bd,
@@ -62,6 +63,25 @@ const RUTA = '/admin/calificaciones';
 
 /** exceljs se carga con require (ver datos.ts: el cargador ESM de playwright-bdd falla). */
 const excel = (): typeof ExcelJS => createRequire(import.meta.url)('exceljs') as typeof ExcelJS;
+const zip = (): typeof JSZip => createRequire(import.meta.url)('jszip') as typeof JSZip;
+
+/**
+ * Valor guardado (`<v>`) de cada celda de la columna `columna` de la primera hoja, por fila. exceljs
+ * pierde al leer el resultado 0 de una fórmula, aunque el archivo lo trae; aquí se lee del XML.
+ */
+async function valoresGuardados(archivo: Buffer, columna: string): Promise<Map<number, string>> {
+  const libro = await zip().loadAsync(archivo);
+  const xml = await exigir(libro.file('xl/worksheets/sheet1.xml') ?? undefined, 'la hoja').async(
+    'string',
+  );
+  const valores = new Map<number, string>();
+  const patron = new RegExp(`<c r="${columna}(\\d+)"[^>]*[^/]>(.*?)</c>`, 'g');
+  for (const [, fila, contenido] of xml.matchAll(patron)) {
+    const v = /<v>([^<]*)<\/v>/.exec(contenido ?? '')?.[1];
+    if (v !== undefined) valores.set(Number(fila), v);
+  }
+  return valores;
+}
 
 interface Resumen {
   indicadores: {
@@ -358,18 +378,21 @@ Entonces(
 );
 
 Entonces(exacto('«Días para vencer» calculado con la fecha de corte'), async ({ mundo }) => {
-  const hoja = await hojaDe(exigir(estado(mundo).archivo, 'el Excel'));
+  const archivo = exigir(estado(mundo).archivo, 'el Excel');
+  const hoja = await hojaDe(archivo);
+  const guardados = await valoresGuardados(archivo, 'M');
   expect(hoja.getCell('A3').text).toBe('Fecha de corte (editable)');
   const corte = hoja.getCell('C3').value as Date;
   let revisadas = 0;
   hoja.eachRow((fila, n) => {
     const vence = fila.getCell(12).value;
     if (n <= 5 || !(vence instanceof Date)) return;
-    const dias = fila.getCell(13).value as { formula: string; result?: number };
+    const dias = fila.getCell(13).value as { formula: string };
     expect(dias.formula).toBe(`IF(L${n}="","",L${n}-$C$3)`);
-    // exceljs no escribe el resultado guardado cuando es 0 (vence el mismo día del corte); Excel
-    // lo recalcula al abrir. Sin resultado guardado, vale 0.
-    expect(dias.result ?? 0).toBe(Math.round((vence.getTime() - corte.getTime()) / (24 * HORA)));
+    // Incluye el 0 del certificado que vence el mismo día del corte.
+    expect(Number(guardados.get(n))).toBe(
+      Math.round((vence.getTime() - corte.getTime()) / (24 * HORA)),
+    );
     revisadas++;
   });
   expect(revisadas).toBeGreaterThan(0);
