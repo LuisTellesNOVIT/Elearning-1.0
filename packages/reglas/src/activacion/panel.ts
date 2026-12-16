@@ -6,6 +6,7 @@
  */
 
 import { enUltimos12Meses } from './activacion-pct.js';
+import { diaDeLima } from './poliza.js';
 
 /** Mensajes exactos de 06 y los que propone HU-A14 donde la especificación no da el texto. */
 export const MENSAJES_PANEL = {
@@ -139,7 +140,8 @@ export function estadoTrabajadorActivacion(
   if (d.usuario_estado === 'activo' || d.usuario_estado === 'bloqueado') {
     return d.curso_base_aprobado ? 'aprobado' : 'en_curso';
   }
-  if (d.charlas.some((f) => enUltimos12Meses(f, ahora))) return 'charla';
+  const hoy = diaDeLima(ahora);
+  if (d.charlas.some((f) => enUltimos12Meses(f, hoy))) return 'charla';
   return activacionBloqueada(d.activacion, ahora) ? 'bloqueado' : 'sin_activar';
 }
 
