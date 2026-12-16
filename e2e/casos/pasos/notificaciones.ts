@@ -5,9 +5,10 @@
  * un pre-matriculado no ingresa ni puede tener un certificado (RN-ACT-01). NOVIT aprobó el texto del
  * «Dado» en P-131 (#248).
  *
- * El job diario de las 00:05 corre a mano (`tarea-certificados`, datos-certificados.ts) con un
- * momento pasado: el aviso que espera a las 07:00 (RN-NOT-02) ya puede salir, así que «llegan las
- * 07:00» queda cubierto cuando la cola se vacía.
+ * El job diario de las 00:05 corre a mano (`tarea-certificados`, datos-certificados.ts) con el reloj
+ * de las notificaciones en las 07:00 de ese día (`--envios`): el aviso que espera a las 07:00
+ * (RN-NOT-02) sale en la corrida, a cualquier hora real (#338), así que «llegan las 07:00» queda
+ * cubierto cuando la cola se vacía.
  */
 import { createHmac } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
@@ -26,6 +27,7 @@ import {
 import { iniciarSesionEnNavegador, URL_API } from '../datos-acceso.js';
 import {
   a005,
+  a700,
   certificarEn,
   correrTarea,
   dia,
@@ -102,7 +104,7 @@ Dado(
 
 Cuando(exacto('Corre el job diario y llegan las 07:00'), async ({ mundo }) => {
   const e = soloApp(mundo);
-  e.resumen = await correrTarea([e.empresa], a005(dia('2026-11-05')));
+  e.resumen = await correrTarea([e.empresa], a005(dia('2026-11-05')), a700(dia('2026-11-05')));
 });
 
 Entonces(exacto('No se crea ningún envío de correo ni de WhatsApp'), async ({ mundo }) => {
@@ -143,8 +145,8 @@ Entonces(exacto('El trabajador ve el aviso en la campana al ingresar'), async ({
 // que pasa a por vencer y corre el job de ese día, que manda el aviso «certificado_por_vencer» por
 // el canal de RN-NOT-01. Las filas de integración son únicas: estos escenarios usan el fixture
 // `integraciones`, que toma su bloqueo y al terminar las deja como estaban. El canal se decide al
-// crear el envío; de noche en Lima (RN-NOT-02) el envío espera a las 07:00 en la cola del job y la
-// salida no se puede comprobar.
+// crear el envío; el job corre con el reloj de las notificaciones en las 07:00 de ese día, así el
+// aviso sale en la corrida aunque la prueba corra de noche en Lima (RN-NOT-02, #338).
 
 interface Aviso {
   id: string;
@@ -168,18 +170,6 @@ function conWhatsapp(mundo: Mundo): ConWhatsapp {
   const e = mundo.conWhatsapp as ConWhatsapp | undefined;
   if (e === undefined) throw new Error('Falta el trabajador con WhatsApp del escenario.');
   return e;
-}
-
-/** RN-NOT-02: de 21:00 a 07:00 de Lima los avisos esperan a las 07:00 en la cola. */
-function esDeNocheEnLima(): boolean {
-  const hora = Number(
-    new Intl.DateTimeFormat('es-PE', {
-      timeZone: 'America/Lima',
-      hour: '2-digit',
-      hourCycle: 'h23',
-    }).format(new Date()),
-  );
-  return hora >= 21 || hora < 7;
 }
 
 /** Trabajadora con correo y celular, en una Empresa Andina nueva, y WhatsApp conectado. */
@@ -242,7 +232,11 @@ async function generarAviso(e: ConWhatsapp): Promise<Aviso[]> {
   });
   await certificarEn(m, { estado: 'vigente', emitido: dia(`2025-12-${d}`) });
   const antes = new Set(e.avisos.flat().map((a) => a.id));
-  const resumen = await correrTarea([e.andina.empresa], a005(dia(`2026-11-${d}`)));
+  const resumen = await correrTarea(
+    [e.andina.empresa],
+    a005(dia(`2026-11-${d}`)),
+    a700(dia(`2026-11-${d}`)),
+  );
   expect(resumen.por_vencer).toBe(1);
   const envios = await bd().envioMensaje.findMany({
     where: { usuario_id: e.usuario },
@@ -262,15 +256,11 @@ async function generarAviso(e: ConWhatsapp): Promise<Aviso[]> {
   return nuevos;
 }
 
-/** Comprueba el WhatsApp de un aviso: su plantilla aprobada y, de día, que salió (JSON local). */
+/** Comprueba el WhatsApp de un aviso: su plantilla aprobada y que salió (JSON local). */
 async function salioPorWhatsapp(avisos: readonly Aviso[]): Promise<void> {
   expect(avisos).toHaveLength(1);
   const [a] = avisos;
   expect(a).toMatchObject({ canal: 'whatsapp', plantilla: 'certificado_por_vencer' });
-  if (esDeNocheEnLima()) {
-    expect(['en_cola', 'enviado']).toContain(a?.estado);
-    return;
-  }
   expect(a?.estado).toBe('enviado');
   const mensaje = JSON.parse(
     await readFile(join(CARPETA_WHATSAPP, `${a?.proveedor_id ?? ''}.json`), 'utf8'),
