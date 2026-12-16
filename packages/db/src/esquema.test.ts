@@ -11,7 +11,7 @@ import {
 } from './pruebas/especificacion.js';
 
 // Conformidad del esquema Prisma con 03-modelo-de-datos.md y 05-enums-y-catalogos.md (#51, #164,
-// #192, #223). Si la especificación cambia una tabla de las etapas 0 a 3, esta prueba falla hasta que el
+// #192, #223, #262). Si la especificación cambia una tabla de las etapas 0 a 4, esta prueba falla hasta que el
 // esquema y una migración nueva la sigan.
 
 const modelo = tablasDelModelo();
@@ -30,8 +30,8 @@ const CAMPOS_ADICIONALES: Readonly<Record<string, readonly string[]>> = {
 /** rol_permiso tiene PK compuesta (rol_id, permiso_id) y no lleva id. */
 const SIN_ID = new Set(['rol_permiso']);
 
-describe('Esquema de las etapas 0 a 3 frente a 03-modelo-de-datos.md (#51, #164, #192, #223)', () => {
-  it('el esquema tiene exactamente las tablas de las etapas 0 a 3', () => {
+describe('Esquema de las etapas 0 a 4 frente a 03-modelo-de-datos.md (#51, #164, #192, #223, #262)', () => {
+  it('el esquema tiene exactamente las tablas de las etapas 0 a 4', () => {
     expect([...esquema.tablas.keys()].sort()).toEqual([...TABLAS_MIGRADAS].sort());
   });
 

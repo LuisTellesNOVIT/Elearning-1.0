@@ -82,7 +82,7 @@ export interface ResumenSemilla {
   cuentas_de_gestion: number;
 }
 
-interface PersonaACargar {
+export interface PersonaACargar {
   empresa_id: string | null;
   aseguradora_id: string | null;
   sede_id: string | null;
@@ -235,7 +235,7 @@ async function idPorNombre(
   return filas[0]?.id ?? null;
 }
 
-async function cargarPersona(tx: ClienteTransaccion, p: PersonaACargar): Promise<void> {
+export async function cargarPersona(tx: ClienteTransaccion, p: PersonaACargar): Promise<void> {
   const existente = await tx.usuario.findFirst({
     where: { empresa_id: p.empresa_id, tipo_documento: 'dni', nro_documento: p.nro_documento },
     select: { id: true, password_hash: true },

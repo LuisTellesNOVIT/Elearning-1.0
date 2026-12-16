@@ -1,4 +1,5 @@
-// Comando de la semilla (etapa 0, #54; etapa 1, #164; etapa 2, #192; etapa 3, #223): `pnpm --filter @novit/db semilla`.
+// Comando de la semilla (etapa 0, #54; etapa 1, #164; etapa 2, #192; etapa 3, #223;
+// etapa 4, #262): `pnpm --filter @novit/db semilla`.
 // Usa DATABASE_URL y exige APP_ENTORNO=local o pruebas. Nunca se corre en producción.
 // Corre como el usuario de DATABASE_URL, dueño de las tablas, que no está sujeto a la RLS (#52).
 // También funciona dentro de `aplicarAlcance(tx, CONTEXTO_SISTEMA)` (semilla.integracion.test.ts).
@@ -11,6 +12,7 @@ import { avisoSuperadminSemilla, cargarSemillaEtapa0, verificarEntornoSemilla } 
 import { cargarSemillaEtapa1 } from './semilla-etapa-1.js';
 import { cargarSemillaEtapa2 } from './semilla-etapa-2.js';
 import { cargarSemillaEtapa3 } from './semilla-etapa-3.js';
+import { cargarSemillaEtapa4 } from './semilla-etapa-4.js';
 
 // Igual que prisma.config.ts: el .env de la raíz si existe. Las variables ya definidas en el entorno
 // tienen prioridad sobre las del archivo.
@@ -25,12 +27,13 @@ async function principal(): Promise<void> {
   }
   const cliente = crearClientePrisma();
   try {
-    const { resumen, etapa1, etapa2, etapa3 } = await cliente.$transaction(
+    const { resumen, etapa1, etapa2, etapa3, etapa4 } = await cliente.$transaction(
       async (tx) => ({
         resumen: await cargarSemillaEtapa0(tx),
         etapa1: await cargarSemillaEtapa1(tx),
         etapa2: await cargarSemillaEtapa2(tx),
         etapa3: await cargarSemillaEtapa3(tx),
+        etapa4: await cargarSemillaEtapa4(tx),
       }),
       { timeout: 300_000 },
     );
@@ -55,6 +58,12 @@ async function principal(): Promise<void> {
         `${etapa3.trabajadores_nuevos} trabajadores nuevos de Emifast, ${etapa3.solicitudes} solicitudes, ` +
         `${etapa3.envios_encuesta} envíos de encuesta con ${etapa3.respuestas_encuesta} respuestas y ` +
         `${etapa3.plantillas} plantillas.`,
+    );
+    console.log(
+      `Semilla de la etapa 4 cargada: ${etapa4.comunidades} comunidades con ${etapa4.miembros} miembros, ` +
+        `${etapa4.publicaciones} publicaciones (${etapa4.ocultas} ocultas por reportes) y ` +
+        `${etapa4.comentarios} comentarios, ${etapa4.puntos} movimientos de puntos, ${etapa4.leads} leads ` +
+        `y ${etapa4.plantillas} plantillas.`,
     );
     // Riesgo documentado de la cuenta superadmin de prueba (#143, B4).
     console.warn(avisoSuperadminSemilla());

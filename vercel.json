@@ -131,6 +131,16 @@
       "schedule": "0 8 * * 1",
       "timezone": "America/Lima",
       "topic": "r300-activacion-seguimiento"
+    },
+    "logros-racha": {
+      "schedule": "15 0 * * 1",
+      "timezone": "America/Lima",
+      "topic": "r300-logros-racha"
+    },
+    "logros-diaria": {
+      "schedule": "30 0 * * *",
+      "timezone": "America/Lima",
+      "topic": "r300-logros-diaria"
     }
   },
   "rewrites": [
