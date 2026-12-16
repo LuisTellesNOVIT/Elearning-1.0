@@ -1,14 +1,17 @@
-import { randomInt, randomUUID } from 'node:crypto';
+import { randomBytes, randomInt, randomUUID } from 'node:crypto';
+import { createRequire } from 'node:module';
 import { expect, type Locator, type Page, type Response } from '@playwright/test';
 import { type Andina, bd, CLAVE_E2E, correoUnico, crearAndina, crearUsuario } from '../datos.js';
 import { iniciarSesionEnNavegador, tokenDe, URL_API } from '../datos-acceso.js';
 import { certificar } from '../datos-reportes.js';
+import type JSZip from 'jszip';
 import { Cuando, Dado, Entonces, type Mundo } from './bdd.js';
 
 // Casos CP-CUR de HU-A03 (#67): la parte del administrador de cursos-y-progreso.feature.
 // CP-CUR-05 se activó en T-20 (#185) con la autoinscripción (HU-T03) y el reproductor (HU-T05); T-26
 // (#233) agrega la matrícula por la admin (POST /matriculas, P-82 #160). Quedan pendientes CP-CUR-07
 // (HLS, #161) y CP-CUR-10 (el certificado es de HU-T07, etapa 2): sus pasos no se escriben aquí.
+// T-53 (#372) agrega CP-CUR-14 (paquete SCORM inválido o demasiado grande) en el editor.
 
 /** Paso con el texto exacto del .feature (trae «/», «(», «.» y «»»). */
 const exacto = (texto: string): RegExp =>
@@ -1155,3 +1158,202 @@ Entonces(exacto('El certificado del aprobado no cambia'), async ({ mundo }) => {
     descargable: true,
   });
 });
+
+// ── CP-CUR-14 · Paquete SCORM inválido o demasiado grande (RN-CUR-06, RN-CUR-10; T-53 #372) ───
+
+/** jszip se carga al usarse (ver `excel()` en datos.ts: el cargador ESM de los pasos). */
+const jszip = (): typeof JSZip => createRequire(import.meta.url)('jszip') as typeof JSZip;
+
+async function zipDe(archivos: Record<string, string | Buffer>): Promise<Buffer> {
+  const z = new (jszip())();
+  for (const [nombre, contenido] of Object.entries(archivos)) {
+    // Lo binario va sin comprimir, así el ZIP pesa lo que se quiere probar.
+    z.file(nombre, contenido, typeof contenido === 'string' ? {} : { compression: 'STORE' });
+  }
+  return z.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
+}
+
+const MANIFIESTO_SCORM_12 = `<?xml version="1.0"?>
+<manifest identifier="altura" xmlns:adlcp="http://www.adlnet.org/xsd/adlcp_rootv1p2">
+  <metadata><schema>ADL SCORM</schema><schemaversion>1.2</schemaversion></metadata>
+  <organizations default="org"><organization identifier="org"><title>Trabajos en altura</title>
+    <item identifier="i1" identifierref="r1"><title>Inicio</title></item></organization></organizations>
+  <resources><resource identifier="r1" type="webcontent" adlcp:scormtype="sco" href="contenido/index.html"/></resources>
+</manifest>`;
+
+const MENSAJE_SCORM_NO_LISTO = 'El paquete SCORM no está listo: revisa su estado en el editor.';
+
+interface IntentoScorm {
+  /** Lo que muestra el editor tras procesar el paquete. */
+  estado: string;
+  motivo: string | null;
+  /** Error al guardar la lección con ese paquete (null si se guardó). */
+  alGuardar: string | null;
+  recurso: string;
+}
+
+function intentosScorm(mundo: Mundo): Record<string, IntentoScorm> {
+  mundo.intentosScorm ??= {};
+  return mundo.intentosScorm as Record<string, IntentoScorm>;
+}
+
+Dado(exacto('el editor de una lección SCORM en un curso en borrador'), async ({ page, mundo }) => {
+  await cursoConLecciones(mundo, 0);
+  await abrirEditor(page, mundo);
+  await nuevaLeccion(page, 'Simulación de rescate', 'SCORM');
+  await expect(
+    formularioLeccion(page).getByText(
+      'ZIP SCORM 1.2 o 2004 de hasta 500 MB, con imsmanifest.xml en la raíz.',
+    ),
+  ).toBeVisible();
+});
+
+Cuando(exacto('Sube un ZIP de 510 MB'), async ({ mundo }) => {
+  // Como en CP-CUR-02: la web pide la subida firmada con el tamaño del archivo; un ZIP de 510 MB no
+  // se genera en la prueba, se pide la misma subida a la API.
+  const a = await andina(mundo);
+  guardar(
+    mundo,
+    'scorm',
+    await llamar(a.maria, 'POST', '/recursos/subidas', {
+      curso_id: exigir(estado(mundo).curso, 'el curso'),
+      tipo: 'scorm',
+      nombre: 'curso-completo.zip',
+      mime: 'application/zip',
+      bytes: 510 * 1024 * 1024,
+    }),
+  );
+});
+
+/**
+ * Sube el ZIP en el editor, espera a que la cola lo procese y trata de guardar la lección con él.
+ * Guarda lo que mostró el editor.
+ */
+async function subirScorm(page: Page, mundo: Mundo, nombre: string, contenido: Buffer) {
+  const f = formularioLeccion(page);
+  const registrado = page.waitForResponse(
+    (r) => r.request().method() === 'POST' && /\/v1\/scorm$/.test(r.url()),
+  );
+  await f
+    .locator('input[type="file"]')
+    .first()
+    .setInputFiles({ name: nombre, mimeType: 'application/zip', buffer: contenido });
+  const registro = await registrado;
+  expect(registro.status()).toBe(201);
+  const recurso = ((await registro.json()) as { id: string }).id;
+  // La cola procesa el paquete; el editor consulta su estado hasta que termina (RN-CUR-10).
+  await expect
+    .poll(
+      async () =>
+        (await bd().paqueteScorm.findFirst({ where: { recurso_id: recurso } }))?.estado ??
+        'procesando',
+      { timeout: 30_000 },
+    )
+    .not.toBe('procesando');
+  const paquete = await bd().paqueteScorm.findFirstOrThrow({ where: { recurso_id: recurso } });
+  await expect(f.getByText(nombre, { exact: true })).toBeVisible();
+  const estadoPaquete = f.getByRole('status').filter({
+    hasText: paquete.estado === 'listo' ? /SCORM .* listo/ : 'El paquete tiene errores',
+  });
+  await expect(estadoPaquete).toBeVisible({ timeout: 15_000 });
+  const textoEstado = (await estadoPaquete.textContent())?.replace(/^\s*·\s*/, '').trim() ?? '';
+  const alerta = f.getByRole('alert').filter({ hasText: /^Motivo/ });
+  if (paquete.estado === 'error') await expect(alerta).toContainText(paquete.error ?? '');
+  const motivo =
+    (await alerta.count()) > 0
+      ? ((await alerta.textContent()) ?? '').replace(/^Motivo/, '').trim()
+      : null;
+  const r = await guardarLeccion(page, f);
+  let alGuardar: string | null = null;
+  if (r.status() !== 201) {
+    await expect(f.getByText(MENSAJE_SCORM_NO_LISTO)).toBeVisible();
+    alGuardar = MENSAJE_SCORM_NO_LISTO;
+  } else {
+    await expect(page.getByText('Agregamos la lección.')).toBeVisible();
+  }
+  intentosScorm(mundo)[nombre] = { estado: textoEstado, motivo, alGuardar, recurso };
+}
+
+Cuando(exacto('Sube un ZIP sin imsmanifest.xml'), async ({ page, mundo }) => {
+  await subirScorm(page, mundo, 'sin-manifiesto.zip', await zipDe({ 'index.html': '<p>Hola</p>' }));
+});
+
+Cuando(
+  exacto('Sube un paquete xAPI (tincan.xml, sin imsmanifest.xml)'),
+  async ({ page, mundo }) => {
+    await subirScorm(
+      page,
+      mundo,
+      'xapi.zip',
+      await zipDe({ 'tincan.xml': '<tincan/>', 'index.html': '<p>xAPI</p>' }),
+    );
+  },
+);
+
+Cuando(exacto('Sube un ZIP SCORM 1.2 válido de 20 MB'), async ({ page, mundo }) => {
+  const contenido = await zipDe({
+    'imsmanifest.xml': MANIFIESTO_SCORM_12,
+    'contenido/index.html': '<h1>Trabajos en altura</h1>',
+    // Video del paquete: bytes al azar, que no se comprimen.
+    'contenido/video.bin': randomBytes(20 * 1024 * 1024 - 4096),
+  });
+  expect(contenido.length).toBeGreaterThan(19.9 * 1024 * 1024);
+  expect(contenido.length).toBeLessThanOrEqual(20 * 1024 * 1024);
+  await subirScorm(page, mundo, 'altura-scorm12.zip', contenido);
+});
+
+Entonces(
+  exacto('El de 510 MB se rechaza con «El archivo supera el máximo de 500 MB.»'),
+  async ({ mundo }) => {
+    const [r] = exigir(estado(mundo).respuestas.scorm, 'la subida');
+    expect(r?.estado).toBe(413);
+    expect(r?.cuerpo.error).toMatchObject({
+      codigo: 'ARCHIVO_GRANDE',
+      mensaje: 'El archivo supera el máximo de 500 MB.',
+    });
+    expect(await bd().recurso.count({ where: { nombre: 'curso-completo.zip' } })).toBe(0);
+  },
+);
+
+Entonces(
+  exacto(
+    'El ZIP sin manifiesto y el xAPI quedan en estado error, con el motivo visible en el editor, y no se pueden usar en la lección',
+  ),
+  async ({ mundo }) => {
+    const intentos = intentosScorm(mundo);
+    const esperado: Record<string, string> = {
+      'sin-manifiesto.zip': 'El paquete no tiene imsmanifest.xml en la raíz del ZIP.',
+      'xapi.zip': 'El paquete es xAPI (Tin Can) o cmi5: solo se admiten SCORM 1.2 y 2004.',
+    };
+    for (const [nombre, motivo] of Object.entries(esperado)) {
+      const i = exigir(intentos[nombre], `el intento con ${nombre}`);
+      expect(i.estado).toBe('El paquete tiene errores');
+      expect(i.motivo).toBe(motivo);
+      expect(i.alGuardar).toBe(MENSAJE_SCORM_NO_LISTO);
+      const paquete = await bd().paqueteScorm.findFirstOrThrow({
+        where: { recurso_id: i.recurso },
+      });
+      expect(paquete).toMatchObject({ estado: 'error', error: motivo });
+      expect(await bd().leccion.count({ where: { recurso_id: i.recurso } })).toBe(0);
+    }
+  },
+);
+
+Entonces(
+  exacto('El SCORM 1.2 queda listo, con su versión y su punto de entrada'),
+  async ({ mundo }) => {
+    const i = exigir(intentosScorm(mundo)['altura-scorm12.zip'], 'el SCORM 1.2');
+    expect(i.estado).toBe('SCORM 1.2 listo');
+    expect(i.motivo).toBeNull();
+    expect(i.alGuardar).toBeNull();
+    const paquete = await bd().paqueteScorm.findFirstOrThrow({ where: { recurso_id: i.recurso } });
+    expect(paquete).toMatchObject({
+      estado: 'listo',
+      version_scorm: 'v1_2',
+      punto_entrada: 'contenido/index.html',
+      error: null,
+    });
+    const leccion = await bd().leccion.findFirstOrThrow({ where: { recurso_id: i.recurso } });
+    expect(leccion).toMatchObject({ tipo: 'scorm', titulo: 'Simulación de rescate' });
+  },
+);

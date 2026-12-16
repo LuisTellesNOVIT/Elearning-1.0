@@ -48,19 +48,26 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-BAN-09',
   'CP-BAN-11',
   'CP-BAN-12',
-  // HU-T03 · Mis cursos y catálogo (#63). CP-PRO-16, CP-CUR-11 y CP-CUR-12 ya están aprobados en
-  // cursos-y-progreso.feature (#163); hasta escribir sus pasos Gherkin se prueban en
-  // pruebas/cursos-trabajador.spec.ts y no van en esta lista.
+  // HU-T03 · Mis cursos y catálogo (#63). CP-PRO-16, CP-CUR-11 y CP-CUR-12 se activaron con T-53
+  // (#372): pasos en casos/pasos/cursos-trabajador.ts.
   'CP-PRO-07',
   'CP-PRO-11',
   'CP-SEG-22',
-  // HU-T04 · Detalle del curso y reseña (#64). CP-CUR-13 y CP-PRO-17 ya están aprobados en
-  // cursos-y-progreso.feature (#163); hasta escribir sus pasos Gherkin se prueban en
-  // pruebas/detalle-curso.spec.ts y no van en esta lista.
+  'CP-PRO-16',
+  'CP-CUR-11',
+  'CP-CUR-12',
+  // HU-T02 · Inicio (#62). CP-PRO-14 y CP-PRO-15 (este también a 360 px) se activaron con T-53
+  // (#372): pasos en casos/pasos/cursos-trabajador.ts.
+  'CP-PRO-14',
+  'CP-PRO-15',
+  // HU-T04 · Detalle del curso y reseña (#64). CP-CUR-13 y CP-PRO-17 se activaron con T-53 (#372):
+  // pasos en casos/pasos/detalle-curso.ts.
   'CP-PRO-05',
   'CP-PRO-06',
+  'CP-CUR-13',
+  'CP-PRO-17',
   // HU-A03 · Cursos, editor y SCORM (#67). Pendiente: CP-CUR-07 (HLS, #161). CP-CUR-10 se activa
-  // con HU-T08 (#70), más abajo.
+  // con HU-T08 (#70), más abajo. CP-CUR-14 se activó con T-53 (#372) en casos/pasos/cursos-gestion.ts.
   'CP-CUR-01',
   'CP-CUR-02',
   'CP-CUR-03',
@@ -68,19 +75,23 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-CUR-06',
   'CP-CUR-08',
   'CP-CUR-09',
+  'CP-CUR-14',
   // HU-A05 · Evaluación final (configurar) (#69).
   'CP-EVA-09',
   'CP-BAN-10',
   'CP-BAN-14',
   // HU-T05 · Reproductor de lecciones (#65). CP-CUR-07 (HLS) espera a #161 y CP-PRO-04 (sin conexión)
-  // pasó a HU-T13 (#162). CP-PRO-18, 19 y 20 ya están en el .feature (#163); hasta escribir sus
-  // pasos Gherkin se prueban en pruebas/reproductor.spec.ts y no van en esta lista.
+  // pasó a HU-T13 (#162). CP-PRO-18, 19 y 20 se activaron con T-53 (#372): pasos en
+  // casos/pasos/reproductor-avance.ts.
   'CP-PRO-01',
   'CP-PRO-02',
   'CP-PRO-08',
   'CP-PRO-09',
   'CP-PRO-10',
   'CP-PRO-13',
+  'CP-PRO-18',
+  'CP-PRO-19',
+  'CP-PRO-20',
   // HU-T06 · Evaluación final (rendir) (#66). CP-EVA-05 se cierra con HU-A06 (#72) y CP-EVA-02 con
   // HU-T08 (#70), más abajo.
   'CP-PRO-03',

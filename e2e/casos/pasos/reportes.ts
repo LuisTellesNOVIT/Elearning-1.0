@@ -747,7 +747,13 @@ Entonces('Se puede guardar con Imprimir → Guardar como PDF', async ({ page }) 
   await page.emulateMedia({ media: 'screen' });
 });
 
-Entonces('La pantalla funciona en 360 px de ancho', async ({ page }) => {
+Entonces('La pantalla funciona en 360 px de ancho', async ({ page, mundo }) => {
+  // CP-PRO-15 (cursos-trabajador.ts, T-53 #372) usa el mismo paso con su propia revisión.
+  const propia = mundo.revisar360 as ((p: typeof page) => Promise<void>) | undefined;
+  if (propia !== undefined) {
+    await propia(page);
+    return;
+  }
   await page.setViewportSize({ width: 360, height: 740 });
   await expect(page.getByRole('button', { name: 'Imprimir / Guardar como PDF' })).toBeVisible();
   const ancho = await page.evaluate(() => document.documentElement.scrollWidth);
