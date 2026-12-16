@@ -2,7 +2,7 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
-334 casos de aceptación con pasos, resultado esperado y Gherkin listo para Playwright / Jest.
+335 casos de aceptación con pasos, resultado esperado y Gherkin listo para Playwright / Jest.
 
 
 ## Organización y empresas
@@ -2498,6 +2498,42 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
     Y Edita el banco de EPP
     Entonces Ve solo los 6 cursos generales con código, título, estado, versión, empresas con matrículas, matriculados y % aprobado
     Y Al guardar el banco ve «Este cambio aplica a todas las empresas. Quien ya está cursando conserva su versión.»
+```
+
+### CP-CUR-18 · Contenido SCORM lista los paquetes de la empresa
+
+**Actor:** Admin empresa · **Reglas:** RN-CUR-10, RN-SEG-08 · **Prioridad:** Media · **Datos:** SCORM 2004 listo · ZIP sin imsmanifest.xml
+
+**Dado** el curso «Trabajos en altura» de Empresa Andina con un paquete SCORM 2004 listo y otro con error, y un curso de otra empresa con un paquete SCORM
+
+**Pasos**
+
+1. La admin de Andina abre «Contenido SCORM»
+2. Filtra por el curso «Trabajos en altura»
+3. Elige «Abrir en el editor» en el paquete listo
+
+**Resultado esperado**
+
+- Ve solo los paquetes de su empresa, con curso, lección, versión, tamaño, fecha de subida y estado
+- El paquete con error muestra «Con error» y su motivo, sin versión
+- Pedir los paquetes del curso de la otra empresa responde 404 NO_ENCONTRADO
+- El editor del curso se abre en esa lección
+- La pantalla no permite subir ni reemplazar paquetes y a 360 px no se desborda
+
+**Nota:** Caso propuesto (@propuesto): lo redactó T-49 (#340) a partir de la respuesta de NOVIT del 15/12/2026 a P-161 (#339). GET /gestion/scorm es de solo lectura; subir y reemplazar siguen en el editor (HU-A03). El estado y el motivo son los del procesamiento de T-19 (#184).
+
+```gherkin
+  @CP-CUR-18 @media @propuesto
+  Escenario: Contenido SCORM lista los paquetes de la empresa
+    Dado el curso «Trabajos en altura» de Empresa Andina con un paquete SCORM 2004 listo y otro con error, y un curso de otra empresa con un paquete SCORM
+    Cuando La admin de Andina abre «Contenido SCORM»
+    Y Filtra por el curso «Trabajos en altura»
+    Y Elige «Abrir en el editor» en el paquete listo
+    Entonces Ve solo los paquetes de su empresa, con curso, lección, versión, tamaño, fecha de subida y estado
+    Y El paquete con error muestra «Con error» y su motivo, sin versión
+    Y Pedir los paquetes del curso de la otra empresa responde 404 NO_ENCONTRADO
+    Y El editor del curso se abre en esa lección
+    Y La pantalla no permite subir ni reemplazar paquetes y a 360 px no se desborda
 ```
 
 ### CP-RUT-01 · Cantidad de cursos de una ruta
@@ -9907,6 +9943,8 @@ NOVIT aprobó el 13/12/2026 los 77 casos que propuso Luis (analista funcional): 
 NOVIT aprobó el 14/12/2026 los 26 casos de la etapa 4 que propuso Luis (analista funcional) en P-140 (#261): CP-COM-16 a 20 (HU-T09), CP-LOG-01 a 07 (HU-T10, prefijo nuevo para RN-LOG), CP-USR-18 a 21 (HU-T12), CP-ORG-15 a 17 (HU-S01), CP-CUR-15 a 17 (HU-S02) y CP-LEA-08 a 11 (HU-S03). Usan las propuestas aprobadas de P-132 a P-139 (#253 a #260) y se incorporaron con #265; cada uno lo cita en su nota.
 
 T-47 (#326) agrega 8 casos con la etiqueta `@propuesto`, redactados a partir de las respuestas de NOVIT del 15/12/2026 a P-154 a P-159 (#316, #319 a #323): CP-ACT-38 (supervisor con dos sedes en la charla, T-48 #324), CP-ORG-18 (nombrar admin desde Clientes, HU-S01), CP-USR-22 a CP-USR-25 (equipo de la consola, HU-S06 #325), CP-COM-21 (supervisor en las comunidades de las sedes que supervisa, HU-T09) y CP-LOG-08 («Al día» y «Colaborador destacado», HU-T10). Completa CP-USR-19 con el cuarto pedido de la hora y «Olvidé mi PIN» al correo nuevo (P-155, #319) y precisa el Dado de CP-LOG-05 para que siga en 3 de 9 (P-159, #323). Ninguno está activo en `e2e/casos/activos.ts`: los activa la historia que los construye.
+
+T-49 (#340) agrega CP-CUR-18 con la etiqueta `@propuesto` («Contenido SCORM» del admin, P-161 #339) y lo activa en `e2e/casos/activos.ts`.
 
 | Módulo | Reglas | Con caso | Sin caso |
 | --- | --- | --- | --- |

@@ -2,7 +2,7 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
-187 endpoints en 17 dominios. Base `/v1`, JSON, JWT con refresh; OpenAPI 3 generado desde los DTO.
+188 endpoints en 17 dominios. Base `/v1`, JSON, JWT con refresh; OpenAPI 3 generado desde los DTO.
 
 ## Roles
 
@@ -79,6 +79,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 | DELETE | `/subtitulos/{id}` | Elimina una pista de subtítulos (decisión #159). | AE SA |  |
 | GET | `/gestion/cursos` | Lista del editor con q y estado: el admin_empresa ve los cursos de su empresa en todo estado y los del catálogo general publicados o archivados, solo de lectura; el superadmin, todos. Columnas MATRICULADOS (matrículas del curso en la empresa del admin) y FINALIZACIÓN (porcentaje de esas matrículas en aprobado; «—» sin matrículas) (decisión #171). Filtro catalogo=general (solo SA): solo los cursos generales, en todo estado, para «Catálogo global» de la consola, con código, título, estado, versión, empresas con matrículas, matriculados y % aprobado. Al abrir un curso, la consola usa las mismas pantallas del editor, del banco (con la importación desde Excel) y de la evaluación del portal del admin. No se construye «Compartir un curso»: un curso general publicado lo ven todas las empresas (P-139, #260). | AE SA | RN-SEG-08 |
 | GET | `/gestion/cursos/{id}` | Curso en cualquier estado con módulos, lecciones, materiales y lo que falta para publicar (decisión #171). | AE SA | RN-CUR-02, RN-SEG-08 |
+| GET | `/gestion/scorm` | «Contenido SCORM» del admin (P-161, #339): lista de solo lectura de los paquetes SCORM de las lecciones de los cursos de la empresa, sin los cursos eliminados; el superadmin ve los de todas las empresas y del catálogo general, con la empresa. Cada fila trae curso (código y título), lección (módulo y orden), versión (1.2 o 2004, solo con el paquete listo), tamaño del ZIP, fecha de subida y estado del procesamiento (procesando, listo o error, con el motivo; T-19 #184). Orden por curso, módulo y lección; filtro curso_id (un curso fuera del alcance o eliminado responde 404 NO_ENCONTRADO) y paginación de 50 (page). Trae los cursos con paquetes para el filtro. Subir y reemplazar siguen en el editor del curso (HU-A03): la pantalla /admin/scorm solo lleva a la lección con «Abrir en el editor». | AE SA | RN-CUR-10, RN-SEG-08 |
 | GET | `/gestion/categorias` | Categorías para el selector del editor (decisión #171). | AE SA |  |
 | GET | `/lecciones/{id}/reproducir` | Devuelve, según el tipo, la URL firmada del video (HLS) y sus subtítulos, del archivo (PDF y presentación) o del punto de entrada del paquete (SCORM), y el texto o el enlace (decisión #159), con los materiales y el avance. SU, AE y SA la ven como vista previa, sin guardar avance ni notas; con la matrícula cerrada responde 404 NO_ENCONTRADO como si no estuviera matriculado (decisión #178). | TR SU AE SA | RN-CUR-07, RN-SEG-08 |
 
