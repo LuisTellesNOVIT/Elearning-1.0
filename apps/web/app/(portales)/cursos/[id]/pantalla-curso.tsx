@@ -8,6 +8,9 @@
  * HU-T13 (#86, P-118 #217): sin conexión muestra la copia del curso descargado; la evaluación final,
  * las reseñas y la inscripción se ven deshabilitadas con «Necesitas conexión», y el temario enlaza
  * las lecciones descargadas.
+ *
+ * T-74 (#419): la tarjeta «Comunidad del curso» con «Ir a la comunidad», si el curso tiene una
+ * comunidad de tipo curso que el trabajador ve (RN-COM-09).
  */
 import { Alerta, BarraProgreso, Boton, Etiqueta, Tarjeta } from '@novit/ui';
 import Link from 'next/link';
@@ -27,6 +30,12 @@ import {
   rutaLeccion,
   tonoEstado,
 } from '../../../../lib/cursos';
+import {
+  type Comunidad,
+  comunidadDelCurso,
+  enlaceComunidad,
+  misComunidades,
+} from '../../../../lib/comunidades';
 import { ResumenResenas, SeccionResenas, VentanaResena } from './resenas-curso';
 
 const NIVEL: Record<string, string> = {
@@ -62,6 +71,7 @@ function DetalleCurso({
   const [resenas, setResenas] = useState<ListaResenas | null>(null);
   const [errorResenas, setErrorResenas] = useState<string | null>(null);
   const [cargandoMas, setCargandoMas] = useState(false);
+  const [comunidad, setComunidad] = useState<Comunidad | null>(null);
   // Desde la encuesta (HU-T07 #84) llega con la reseña abierta, si puede reseñar.
   const [ventanaAbierta, setVentanaAbierta] = useState(abrirResena);
 
@@ -86,6 +96,11 @@ function DetalleCurso({
         setError(
           r.estado === 404 ? 'Este curso no existe o no está disponible para ti.' : r.error.mensaje,
         );
+    });
+    // T-74 (#419): la comunidad del curso se pide aparte, sin precarga: en 3G no le quita una
+    // conexión a la carga del detalle (§11, #400).
+    void misComunidades().then((r) => {
+      if (vigente && r.ok) setComunidad(comunidadDelCurso(r.datos.datos, id));
     });
     void resenasCurso(id).then((r) => {
       if (!vigente) return;
@@ -315,6 +330,21 @@ function DetalleCurso({
           </ol>
         )}
       </Tarjeta>
+
+      {comunidad && !sinConexion ? (
+        <Tarjeta titulo="Comunidad del curso">
+          <p className={estilos.comunidadNombre}>{comunidad.nombre}</p>
+          <p className={estilos.meta}>
+            {plural(comunidad.miembros, 'miembro', 'miembros')}
+            {comunidad.sin_responder > 0
+              ? ` · ${plural(comunidad.sin_responder, 'pregunta sin responder', 'preguntas sin responder')}`
+              : ''}
+          </p>
+          <Link href={enlaceComunidad(comunidad.id)} className="fs-boton fs-boton--secundario">
+            Ir a la comunidad
+          </Link>
+        </Tarjeta>
+      ) : null}
 
       {sinConexion ? null : (
         <SeccionResenas

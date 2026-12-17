@@ -7,6 +7,9 @@
  * HU-T13 (#86, RN-PRO-07): sin conexión abre la lección descargada desde el celular y guarda el
  * avance para enviarlo al volver la señal; las no descargadas (SCORM, enlace o sin permite_offline)
  * y las notas dicen «Necesitas conexión».
+ *
+ * T-74 (#419): «💬 Preguntar en la comunidad» abre la comunidad del curso, si tiene una; y al llegar
+ * al 100 % aparece «Rendir evaluación →» (RN-PRO-05).
  */
 import { MENSAJES_DESCARGA } from '@novit/reglas';
 import { Alerta, BarraProgreso } from '@novit/ui';
@@ -31,6 +34,12 @@ import {
   duracion,
   rutaLeccion,
 } from '../../../../../../lib/cursos';
+import {
+  type Comunidad,
+  comunidadDelCurso,
+  enlaceComunidad,
+  misComunidades,
+} from '../../../../../../lib/comunidades';
 import {
   type AvanceEnviado,
   enviarPendientes,
@@ -77,6 +86,8 @@ function Leccion({
   const [error, setError] = useState<string | null>(null);
   const [progreso, setProgreso] = useState<ProgresoLeccion | null>(null);
   const [avance, setAvance] = useState<number | null>(null);
+  const [estadoMatricula, setEstadoMatricula] = useState<string | null>(null);
+  const [comunidad, setComunidad] = useState<Comunidad | null>(null);
   const [completadas, setCompletadas] = useState<Set<string>>(new Set());
   const [guardado, setGuardado] = useState<EstadoGuardado>(null);
   const [errorGuardado, setErrorGuardado] = useState<string | null>(null);
@@ -100,6 +111,7 @@ function Leccion({
       if (c) {
         setCurso(c);
         setAvance(c.mi_matricula?.avance_pct ?? null);
+        setEstadoMatricula(c.mi_matricula?.estado ?? null);
         setCompletadas(
           new Set(
             c.modulos.flatMap((m) =>
@@ -145,6 +157,7 @@ function Leccion({
       if (c.ok) {
         setCurso(c.datos);
         setAvance(c.datos.mi_matricula?.avance_pct ?? null);
+        setEstadoMatricula(c.datos.mi_matricula?.estado ?? null);
         setCompletadas(
           new Set(
             c.datos.modulos.flatMap((m) =>
@@ -158,6 +171,19 @@ function Leccion({
       activa = false;
     };
   }, [cursoId, leccionId, sinConexion]);
+
+  // T-74 (#419): la comunidad del curso se pide al hidratar, sin precarga ni esperar a la lección:
+  // en 3G no le quita una conexión a la carga de la pantalla (§11, #400). Sin conexión, no.
+  useEffect(() => {
+    if (sinConexion) return;
+    let activa = true;
+    void misComunidades().then((r) => {
+      if (activa && r.ok) setComunidad(comunidadDelCurso(r.datos.datos, cursoId));
+    });
+    return () => {
+      activa = false;
+    };
+  }, [cursoId, sinConexion]);
 
   // RN-PRO-06: al volver la señal se envía el avance guardado en el navegador.
   useEffect(() => {
@@ -194,6 +220,7 @@ function Leccion({
       const nuevo = { estado, posicion_seg, pct_visto, completada_en, enlace_abierto };
       setProgreso(nuevo);
       setAvance(matricula.avance_pct);
+      setEstadoMatricula(matricula.estado);
       if (nuevo.estado === 'completada') {
         setCompletadas((c) => (c.has(leccionId) ? c : new Set([...c, leccionId])));
       }
@@ -251,6 +278,17 @@ function Leccion({
   const descargadas = new Set(cursoDescargado(perfil.id, cursoId)?.lecciones ?? []);
   const completada = progreso?.estado === 'completada';
   const puedeGuardar = matriculaId !== null;
+  // RN-PRO-05: la evaluación final se habilita con el 100 %. Aprobado o vencido ya la rindió (el
+  // detalle del curso ofrece «Ver evaluación»); con el prerrequisito de su ruta sin aprobar
+  // (RN-RUT-04) o sin conexión (P-118), no se ofrece.
+  const puedeRendir =
+    puedeGuardar &&
+    avance === 100 &&
+    estadoMatricula !== null &&
+    estadoMatricula !== 'aprobado' &&
+    estadoMatricula !== 'vencido' &&
+    curso?.bloqueo.bloqueado !== true &&
+    !sinConexion;
   // cmi.learner_id: la matrícula, sin datos personales; cmi.learner_name: «Apellido, Nombres».
   const alumno = {
     id: matriculaId ?? '',
@@ -394,6 +432,14 @@ function Leccion({
               Siguiente →
             </Link>
           ) : null}
+          {puedeRendir ? (
+            <Link
+              href={`/cursos/${encodeURIComponent(datos.curso.id)}/evaluacion`}
+              className={`fs-boton fs-boton--primario ${estilos.rendir}`}
+            >
+              Rendir evaluación →
+            </Link>
+          ) : null}
           {puedeGuardar ? (
             <span className={estilos.estadoGuardado} role="status" aria-live="polite">
               {guardado === 'guardado'
@@ -407,7 +453,10 @@ function Leccion({
         {errorGuardado ? <Alerta tono="error">{errorGuardado}</Alerta> : null}
 
         <div className={estilos.complementos}>
-          <MaterialesLeccion materiales={datos.materiales} />
+          <MaterialesLeccion
+            materiales={datos.materiales}
+            comunidadHref={comunidad && !sinConexion ? enlaceComunidad(comunidad.id) : null}
+          />
           {puedeGuardar && sinConexion ? (
             <p className={estilos.meta}>
               Notas: <NecesitasConexion />
