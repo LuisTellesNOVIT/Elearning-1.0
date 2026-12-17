@@ -1,0 +1,250 @@
+'use client';
+/**
+ * Columna de Inicio con lo de la etapa 4 (T-73 #418; DF §4.2, decisión #155; prototipo `is.inicio`):
+ * «Próximo evento» con «Asistiré» o «Cancelar» (RN-COM-05), «Novedades de tus comunidades» y «Tus
+ * logros» (RN-LOG-05, RN-LOG-08). Cuántas novedades, qué evento y qué insignias, y los vacíos, siguen
+ * la propuesta de P-175 (#425).
+ *
+ * Rendimiento en 3G (§11, P-173): esta columna se monta cuando lo principal de Inicio ya está en
+ * pantalla, y mientras carga no dice «Cargando…»: deja su espacio con aria-busy.
+ */
+import { Alerta, Boton } from '@novit/ui';
+import Link from 'next/link';
+import { useCallback, useEffect, useState } from 'react';
+import { asistir } from '../../../lib/comunidades';
+import {
+  datosComunidadesInicio,
+  extracto,
+  fechaProximoEvento,
+  insigniasRecientes,
+  type Novedad,
+  verboNovedad,
+} from '../../../lib/inicio';
+import { cuandoFue, ICONO_INSIGNIA, type Logros, miles, misLogros } from '../../../lib/logros';
+import estilos from './inicio.module.css';
+
+const NO_CARGO = 'No pudimos cargar este bloque.';
+
+type Estado<T> =
+  { fase: 'cargando' } | { fase: 'error' } | { fase: 'oculto' } | { fase: 'listo'; datos: T };
+
+const enlacePublicacion = (n: Novedad) =>
+  `/comunidades?${new URLSearchParams({ comunidad: n.comunidad.id, publicacion: n.publicacion.id }).toString()}`;
+
+export function BloquesInicio({ ahora }: { ahora?: Date }) {
+  const [comunidad, setComunidad] = useState<
+    Estado<{ comunidades: number; novedades: Novedad[]; evento: Novedad | null }>
+  >({ fase: 'cargando' });
+  const [logros, setLogros] = useState<Estado<Logros>>({ fase: 'cargando' });
+
+  const cargarComunidades = useCallback(async () => {
+    const r = await datosComunidadesInicio(ahora);
+    setComunidad(r.ok ? { fase: 'listo', datos: r.datos } : { fase: 'error' });
+  }, [ahora]);
+
+  useEffect(() => {
+    let vigente = true;
+    void datosComunidadesInicio(ahora).then((r) => {
+      if (vigente) setComunidad(r.ok ? { fase: 'listo', datos: r.datos } : { fase: 'error' });
+    });
+    void misLogros().then((r) => {
+      if (!vigente) return;
+      // Sin el rol trabajador, GET /me/logros responde 403: el bloque no se muestra (RN-LOG-08).
+      if (r.ok) setLogros({ fase: 'listo', datos: r.datos });
+      else setLogros({ fase: r.estado === 403 ? 'oculto' : 'error' });
+    });
+    return () => {
+      vigente = false;
+    };
+  }, [ahora]);
+
+  return (
+    <div className={estilos.columna}>
+      <ProximoEvento estado={comunidad} recargar={cargarComunidades} />
+      <Novedades estado={comunidad} />
+      <TusLogros estado={logros} />
+    </div>
+  );
+}
+
+function ProximoEvento({
+  estado,
+  recargar,
+}: {
+  estado: Estado<{ evento: Novedad | null }>;
+  recargar: () => Promise<void>;
+}) {
+  const [ocupado, setOcupado] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const cambiar = async (id: string, asistire: boolean) => {
+    setOcupado(true);
+    setError(null);
+    const r = await asistir(id, asistire);
+    if (!r.ok) setError(r.error.mensaje);
+    await recargar();
+    setOcupado(false);
+  };
+
+  const evento = estado.fase === 'listo' ? estado.datos.evento : null;
+  const e = evento?.publicacion.evento ?? null;
+  const lleno = e !== null && e.cupos !== null && e.inscritos >= e.cupos;
+  return (
+    <section
+      className={estilos.tarjeta}
+      aria-labelledby="titulo-evento"
+      aria-busy={estado.fase === 'cargando'}
+    >
+      <h2 id="titulo-evento" className={estilos.antetitulo}>
+        Próximo evento
+      </h2>
+      {estado.fase === 'error' ? <p className={estilos.tarjetaTexto}>{NO_CARGO}</p> : null}
+      {estado.fase === 'listo' && (evento === null || e === null) ? (
+        <p className={estilos.tarjetaTexto}>No hay eventos próximos en tus comunidades.</p>
+      ) : null}
+      {evento && e ? (
+        <>
+          <p className={estilos.eventoTitulo}>{extracto(evento.publicacion.texto)}</p>
+          <p className={estilos.tarjetaTexto}>
+            {fechaProximoEvento(e.fecha)}
+            {e.lugar ? ` · ${e.lugar}` : ''}
+          </p>
+          <p className={estilos.tarjetaTexto}>
+            {evento.comunidad.nombre} ·{' '}
+            {e.cupos === null
+              ? `${String(e.inscritos)} ${e.inscritos === 1 ? 'inscrito' : 'inscritos'}`
+              : `${String(e.inscritos)} de ${String(e.cupos)} inscritos`}
+          </p>
+          {error ? <Alerta tono="error">{error}</Alerta> : null}
+          {e.asistire ? (
+            <p className={estilos.eventoAcciones}>
+              <span className={estilos.confirmado}>✓ Asistirás</span>
+              <Boton
+                variante="texto"
+                disabled={ocupado}
+                onClick={() => void cambiar(evento.publicacion.id, false)}
+              >
+                Cancelar
+              </Boton>
+            </p>
+          ) : lleno ? (
+            <p className={estilos.tarjetaTexto}>No quedan cupos.</p>
+          ) : (
+            <Boton
+              variante="primario"
+              disabled={ocupado}
+              onClick={() => void cambiar(evento.publicacion.id, true)}
+            >
+              Asistiré
+            </Boton>
+          )}
+        </>
+      ) : null}
+    </section>
+  );
+}
+
+function Novedades({ estado }: { estado: Estado<{ novedades: Novedad[] }> }) {
+  return (
+    <section
+      className={estilos.tarjeta}
+      aria-labelledby="titulo-novedades"
+      aria-busy={estado.fase === 'cargando'}
+    >
+      <div className={estilos.bloqueCabecera}>
+        <h2 id="titulo-novedades" className={estilos.antetitulo}>
+          Novedades de tus comunidades
+        </h2>
+        {estado.fase === 'listo' && estado.datos.novedades.length > 0 ? (
+          <Link href="/comunidades" className={estilos.verTodo}>
+            Ver comunidades
+          </Link>
+        ) : null}
+      </div>
+      {estado.fase === 'error' ? <p className={estilos.tarjetaTexto}>{NO_CARGO}</p> : null}
+      {estado.fase === 'listo' && estado.datos.novedades.length === 0 ? (
+        <div className={estilos.vacioCorto}>
+          <p>Aún no hay novedades en tus comunidades.</p>
+          <Link href="/comunidades" className="fs-boton fs-boton--secundario">
+            Ver comunidades
+          </Link>
+        </div>
+      ) : null}
+      {estado.fase === 'listo' && estado.datos.novedades.length > 0 ? (
+        <ul className={estilos.novedades} aria-labelledby="titulo-novedades">
+          {estado.datos.novedades.map((n) => (
+            <li key={n.publicacion.id} className={estilos.novedad}>
+              <span className={estilos.iniciales} aria-hidden="true">
+                {n.publicacion.autor.iniciales}
+              </span>
+              <div className={estilos.novedadCuerpo}>
+                <p className={estilos.novedadTexto}>
+                  <b>{n.publicacion.autor.nombre}</b> {verboNovedad(n.publicacion)}{' '}
+                  <b>{n.comunidad.nombre}</b>:{' '}
+                  <Link href={enlacePublicacion(n)}>«{extracto(n.publicacion.texto)}»</Link>
+                </p>
+                <p className={estilos.novedadCuando}>{cuandoFue(n.publicacion.creado_en)}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </section>
+  );
+}
+
+function TusLogros({ estado }: { estado: Estado<Logros> }) {
+  if (estado.fase === 'oculto') return null;
+  const datos = estado.fase === 'listo' ? estado.datos : null;
+  const recientes = datos ? insigniasRecientes(datos.insignias) : [];
+  return (
+    <section
+      className={estilos.tarjeta}
+      aria-labelledby="titulo-logros"
+      aria-busy={estado.fase === 'cargando'}
+    >
+      <div className={estilos.bloqueCabecera}>
+        <h2 id="titulo-logros" className={estilos.antetitulo}>
+          Tus logros
+        </h2>
+        {datos ? (
+          <Link href="/logros" className={estilos.verTodo}>
+            Ver mis logros
+          </Link>
+        ) : null}
+      </div>
+      {estado.fase === 'error' ? <p className={estilos.tarjetaTexto}>{NO_CARGO}</p> : null}
+      {datos ? (
+        <>
+          <div className={estilos.nivel}>
+            <span className={estilos.nivelNumero} aria-hidden="true">
+              {datos.nivel.numero}
+            </span>
+            <div>
+              <p className={estilos.nivelNombre}>
+                Nivel {datos.nivel.numero} · {datos.nivel.nombre}
+              </p>
+              <p className={estilos.tarjetaTexto}>
+                {miles(datos.puntos)} puntos
+                {datos.siguiente_nivel !== null && datos.faltan !== null
+                  ? ` · ${miles(datos.faltan)} pts para alcanzar el Nivel ${String(datos.siguiente_nivel.numero)}`
+                  : ' · Alcanzaste el nivel más alto'}
+              </p>
+            </div>
+          </div>
+          {recientes.length === 0 ? (
+            <p className={estilos.tarjetaTexto}>Aún no tienes insignias.</p>
+          ) : (
+            <ul className={estilos.insignias} aria-label="Insignias recientes">
+              {recientes.map((i) => (
+                <li key={i.clave} className={estilos.insignia}>
+                  <span aria-hidden="true">{ICONO_INSIGNIA[i.clave] ?? '🏅'}</span> {i.nombre}
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      ) : null}
+    </section>
+  );
+}

@@ -424,6 +424,27 @@ Característica: Cursos y progreso
     Y Ve «Aún no empiezas ningún curso.» con el botón «Ver catálogo»
     Y La pantalla funciona en 360 px de ancho
 
+  @CP-INI-01 @alta @propuesto
+  Escenario: Inicio con el próximo evento, las novedades de sus comunidades y sus logros
+    Dado Norma de Empresa Andina, miembro de «Seguridad y Salud» y «Trabajos en altura» con 4 publicaciones, un evento próximo con 20 cupos y 3 inscritos y otro ya pasado, 1,250 puntos y 4 insignias, y una comunidad de Minera del Sur con publicaciones
+    Cuando Ingresa a Inicio
+    Y Pulsa «Asistiré» en el próximo evento y luego «Cancelar»
+    Entonces Ve «Próximo evento» con el evento más cercano que no pasó, su día y hora de Lima, su lugar y «3 de 20 inscritos»
+    Y «Asistiré» la inscribe y muestra «✓ Asistirás» con «4 de 20 inscritos»; «Cancelar» retira su asistencia
+    Y Ve en «Novedades de tus comunidades» las 3 publicaciones más recientes de sus comunidades, con autor, comunidad y enlace a la publicación, sin las de Minera del Sur
+    Y Ve en «Tus logros» «Nivel 4 · Prevencionista», «1,250 puntos · 350 pts para alcanzar el Nivel 5», sus 3 insignias más recientes y «Ver mis logros»
+    Y La pantalla funciona en 360 px de ancho
+
+  @CP-INI-02 @media @propuesto
+  Escenario: Inicio sin comunidades ni insignias
+    Dado un trabajador de Empresa Andina sin comunidades, sin puntos ni insignias
+    Cuando Ingresa a Inicio
+    Entonces Ve «No hay eventos próximos en tus comunidades.»
+    Y Ve «Aún no hay novedades en tus comunidades.» con el enlace «Ver comunidades»
+    Y Ve «Nivel 1 · Aprendiz», «0 puntos · 300 pts para alcanzar el Nivel 2» y «Aún no tienes insignias.»
+    Y No ve «avance general» ni «Meta semanal»
+    Y La pantalla funciona en 360 px de ancho
+
   @CP-PRO-16 @alta
   Escenario: Mis cursos con avance y estado
     Dado Norma con SST en_curso con 3 de 7 lecciones completadas, EPP no_iniciado, ALT aprobado con nota 16.0, LOTO completado sin intentos, INC completado con un intento de 12.0 enviado hace 2 horas y RCP cerrado
