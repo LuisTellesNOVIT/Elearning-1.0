@@ -320,3 +320,16 @@
     min-height: 44px;
   }
 }
+
+/* T-79 (#434): «Recordar a los pendientes» (RN-NOT-07), sin el verde de WhatsApp del prototipo:
+   el canal lo decide RN-NOT-01 (P-180 #443, punto 6). */
+.recordar {
+  margin-left: auto;
+}
+
+@media (max-width: 640px) {
+  .recordar {
+    flex: 1 1 100%;
+    margin-left: 0;
+  }
+}

@@ -28,7 +28,14 @@ import {
   listarCertificados,
   reenviarCertificado,
   revocarCertificado,
+  trabajadoresPendientes,
 } from './api';
+import {
+  AvisoRecordatorio,
+  enviarRecordatorios,
+  preguntaRecordatorio,
+  type ResultadoRecordatorios,
+} from '../recordatorios';
 import estilos from './certificados.module.css';
 
 export function PantallaCertificadosAdmin({
@@ -72,6 +79,9 @@ function ContenidoCertificados({
   // En la consola la lista es de una sola empresa: no se repite su nombre en cada fila.
   const verEmpresa = empresaId === null && perfil.roles.includes('superadmin');
   const puedeRevocar = empresaId !== null && perfil.permisos.includes('certificado.revocar');
+  // RN-NOT-07 (T-79 #434): AE y SA, con automatizacion.gestionar (P-180 #443, punto 2).
+  const puedeRecordar = perfil.permisos.includes('automatizacion.gestionar');
+  const [recordatorio, setRecordatorio] = useState<ResultadoRecordatorios | null>(null);
   const [revocando, setRevocando] = useState<CertificadoAdmin | null>(null);
   const [filtros, setFiltros] = useState<FiltrosCertificados>(SIN_FILTROS);
   const [lista, setLista] = useState<ListaCertificados | null>(null);
@@ -143,6 +153,40 @@ function ContenidoCertificados({
     }
   }
 
+  /** «Recordar a los pendientes»: por vencer o vencidos con los filtros de la lista. */
+  async function recordarPendientes() {
+    setAviso(null);
+    setRecordatorio(null);
+    setOcupado('recordatorio');
+    try {
+      const ids = await trabajadoresPendientes(filtros, empresaId);
+      if (ids.length === 0) {
+        setAviso({
+          tono: 'error',
+          texto: 'No hay certificados por vencer ni vencidos con estos filtros.',
+        });
+        return;
+      }
+      if (
+        !window.confirm(
+          preguntaRecordatorio(ids.length, [
+            ' con su certificado por vencer o vencido',
+            ' con certificados por vencer o vencidos',
+          ]),
+        )
+      )
+        return;
+      setRecordatorio(await enviarRecordatorios(ids));
+    } catch (e) {
+      setAviso({
+        tono: 'error',
+        texto: e instanceof ErrorApi ? e.message : 'No pudimos enviar el recordatorio.',
+      });
+    } finally {
+      setOcupado(null);
+    }
+  }
+
   const hayFiltros =
     filtros.q.trim() !== '' ||
     filtros.estado !== 'todos' ||
@@ -169,6 +213,7 @@ function ContenidoCertificados({
 
       <div aria-live="polite">
         {aviso ? <Alerta tono={aviso.tono}>{aviso.texto}</Alerta> : null}
+        {recordatorio !== null ? <AvisoRecordatorio resultado={recordatorio} /> : null}
       </div>
       {error ? <Alerta tono="error">{error}</Alerta> : null}
 
@@ -240,6 +285,17 @@ function ContenidoCertificados({
                 </option>
               ))}
             </select>
+            {puedeRecordar ? (
+              <Boton
+                variante="secundario"
+                className={estilos.recordar}
+                cargando={ocupado === 'recordatorio'}
+                disabled={ocupado !== null}
+                onClick={() => void recordarPendientes()}
+              >
+                Recordar a los pendientes
+              </Boton>
+            ) : null}
           </div>
           <div className={estilos.chips} role="group" aria-label="Estado">
             {(lista?.estados ?? []).map((e) => (
