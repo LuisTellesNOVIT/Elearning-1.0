@@ -7615,7 +7615,7 @@
     {
      "metodo": "GET",
      "ruta": "/certificados",
-     "descripcion": "Certificados del alcance (AE su empresa, SA todo), paginados de a 50, por vence_en ascendente; filtros estado (vigente, por_vencer, vencido, revocado), curso_id, sede_id y q (nombre, documento o código, sin mayúsculas ni tildes). Cada fila trae trabajador, documento, sede, curso, código, nota, emisión, vencimiento y estado (P-98, #196).",
+     "descripcion": "Certificados del alcance (AE su empresa, SA todo), paginados de a 50, por vence_en ascendente; filtros estado (vigente, por_vencer, vencido, revocado), curso_id, sede_id y q (nombre, documento o código, sin mayúsculas ni tildes). Cada fila trae trabajador, documento, sede, curso, código, nota, emisión, vencimiento y estado (P-98, #196). SA acepta empresa_id para ver los de una empresa desde la consola; una empresa fuera del alcance o inexistente responde 404 (decisión #45, T-71 #412).",
      "roles": "AE SA",
      "reglas": "RN-CER-04, RN-SEG-08"
     },
