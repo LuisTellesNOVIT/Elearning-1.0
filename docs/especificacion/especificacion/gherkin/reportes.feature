@@ -108,3 +108,17 @@ Característica: Reportes
     Entonces El trabajador recibe 403 en todo
     Y La supervisora ve el reporte de Planta Lima, y el Excel y la programación le responden 403
     Y La admin y el admin de FeSeguros (con empresa_id) ven el reporte y generan el Excel
+
+  @CP-REP-12 @alta @propuesto
+  Escenario: El superadmin y el admin de aseguradora entran al Tablero consolidado después del login
+    Dado el admin de FeSeguros, el superadmin, Empresa Andina y Constructora Arequipa de FeSeguros con cursos obligatorios asignados, y Minera del Sur de otra aseguradora
+    Cuando El admin de FeSeguros ingresa con su correo, su contraseña y el código 2FA
+    Y Abre Empresa Andina desde la tabla «Cumplimiento por empresa» y vuelve al Tablero
+    Y Pulsa «⬇ PDF»
+    Y El superadmin ingresa con su correo, su contraseña y el código de su app autenticadora
+    Entonces El admin de FeSeguros llega a «Tablero», la primera opción del menú de la consola, y no a una pantalla de bienvenida
+    Y Ve el consolidado de sus empresas y el cumplimiento de Empresa Andina y Constructora Arequipa, sin Minera del Sur
+    Y Empresa Andina abre su detalle en Clientes
+    Y «⬇ PDF» abre la vista imprimible «Consolidado» con el mismo cumplimiento del Tablero
+    Y El superadmin también llega al Tablero, con el consolidado de todas las empresas
+    Y La pantalla funciona en 360 px de ancho

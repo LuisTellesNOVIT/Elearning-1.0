@@ -69,6 +69,14 @@ export class CursoCriticoRespuesta extends CumplimientoRespuesta {
   @ApiProperty() alto_riesgo: boolean;
 }
 
+/** Cumplimiento de una empresa del consolidado (T-69 #410): la tabla del Tablero de la consola. */
+export class EmpresaCumplimientoRespuesta extends CumplimientoRespuesta {
+  @ApiProperty({ format: 'uuid' }) empresa_id: string;
+  @ApiProperty({ example: 'Empresa Andina S.A.C.' }) razon_social: string;
+  @ApiProperty({ type: TrabajadoresAlDiaRespuesta }) trabajadores: TrabajadoresAlDiaRespuesta;
+  @ApiProperty({ type: VencimientosRespuesta }) vencimientos: VencimientosRespuesta;
+}
+
 /** GET /tablero (HU-A01, #71): indicadores de RN-REP-04 en el alcance del usuario. */
 export class TableroRespuesta {
   @ApiProperty({
@@ -106,4 +114,11 @@ export class TableroRespuesta {
       'Los 5 cursos obligatorios con menor cumplimiento; ante empate, primero los de alto riesgo.',
   })
   cursos_criticos: CursoCriticoRespuesta[];
+
+  @ApiProperty({
+    type: [EmpresaCumplimientoRespuesta],
+    description:
+      'Solo en el consolidado (AA o SA sin empresa_id; vacío en los demás): cada empresa del alcance con su cumplimiento, de mayor a menor; las que no tienen cursos obligatorios asignados van al final (T-69 #410).',
+  })
+  por_empresa: EmpresaCumplimientoRespuesta[];
 }

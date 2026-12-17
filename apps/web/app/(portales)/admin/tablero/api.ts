@@ -26,6 +26,14 @@ export interface CursoCritico extends Cumplimiento {
   alto_riesgo: boolean;
 }
 
+/** Cumplimiento de una empresa del consolidado (T-69 #410): la tabla del Tablero de la consola. */
+export interface EmpresaTablero extends Cumplimiento {
+  empresa_id: string;
+  razon_social: string;
+  trabajadores: { trabajadores: number; al_dia: number };
+  vencimientos: { vencidos: number; por_vencer: number };
+}
+
 export interface Tablero {
   fecha_corte: string;
   alcance: 'sede' | 'empresa' | 'aseguradora' | 'todo';
@@ -35,6 +43,8 @@ export interface Tablero {
   vencimientos: { vencidos: number; por_vencer: number };
   por_sede: SedeTablero[];
   cursos_criticos: CursoCritico[];
+  /** Solo en el consolidado (AA o SA sin empresa_id); vacío en los demás. */
+  por_empresa: EmpresaTablero[];
 }
 
 export const obtenerTablero = (empresaId: string | null = null): Promise<Tablero> =>

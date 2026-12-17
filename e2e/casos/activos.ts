@@ -133,6 +133,9 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-REP-09',
   'CP-REP-10',
   'CP-REP-11',
+  // T-69 · Tablero de la consola (#410, decisión de NOVIT en #45): pasos en
+  // casos/pasos/tablero-consola.ts. Sigue con @propuesto hasta la puerta de la etapa 5 (#386).
+  'CP-REP-12',
   // T-26 · Matrícula por la empresa: POST /matriculas y «Matricular trabajadores» (#233, P-82 #160).
   // CP-PRO-07 (arriba) matricula ahora con POST /matriculas.
   'CP-PRO-12',
@@ -167,8 +170,8 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-CER-12',
   'CP-CER-13',
   'CP-CER-14',
-  // HU-A09 · Certificados (admin) (#73). CP-CER-15 a 17 los aprobó NOVIT en P-108 (#206). En la
-  // etapa 2 el superadmin revoca (CP-CER-06) por la API; su pantalla llega con HU-S01 (P-98 #196).
+  // HU-A09 · Certificados (admin) (#73). CP-CER-15 a 17 los aprobó NOVIT en P-108 (#206). El
+  // superadmin revoca (CP-CER-06) en Consola › Clientes › Certificados (T-71 #412, decisión #45).
   'CP-CER-06',
   'CP-CER-15',
   'CP-CER-16',

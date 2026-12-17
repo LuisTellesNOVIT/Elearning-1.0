@@ -39,6 +39,12 @@ interface Tablero {
     empresa: string | null;
   } & Cumplimiento)[];
   cursos_criticos: ({ curso_id: string; titulo: string; alto_riesgo: boolean } & Cumplimiento)[];
+  por_empresa: ({
+    empresa_id: string;
+    razon_social: string;
+    trabajadores: { trabajadores: number; al_dia: number };
+    vencimientos: { vencidos: number; por_vencer: number };
+  } & Cumplimiento)[];
 }
 
 const CROCKFORD = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
@@ -294,6 +300,66 @@ describe('HU-A01 · Tablero (#71)', () => {
     const andina = await tableroDe(e.usuarios.adminFeSeguros, `?empresa_id=${e.andina}`);
     expect(andina.empresa?.id).toBe(e.andina);
     expect(andina.cumplimiento).toEqual({ asignados: 10, cumplen: 7, porcentaje: 70 });
+    // Con una empresa, sin tabla por empresa.
+    expect(andina.por_empresa).toEqual([]);
+  });
+
+  it('T-69 (#410) y CP-REP-12: el consolidado del admin de FeSeguros trae el cumplimiento de cada una de sus empresas, de mayor a menor', async () => {
+    const t = await tableroDe(e.usuarios.adminFeSeguros);
+    // Solo sus empresas (RN-SEG-08): Andina 7 de 10 y Arequipa 0 de 1; sin Minera del Sur.
+    expect(t.por_empresa.map((p) => p.razon_social)).toEqual([
+      'Empresa Andina S.A.C.',
+      'Constructora Arequipa S.A.',
+    ]);
+    expect(t.por_empresa[0]).toMatchObject({
+      empresa_id: e.andina,
+      asignados: 10,
+      cumplen: 7,
+      porcentaje: 70,
+    });
+    expect(t.por_empresa[1]).toMatchObject({
+      empresa_id: e.arequipa,
+      asignados: 1,
+      cumplen: 0,
+      porcentaje: 0,
+    });
+    // La suma por empresa es el consolidado (misma función de RN-REP-04).
+    expect(t.por_empresa.reduce((n, p) => n + p.asignados, 0)).toBe(t.cumplimiento.asignados);
+    expect(t.por_empresa.reduce((n, p) => n + p.cumplen, 0)).toBe(t.cumplimiento.cumplen);
+    expect(t.por_empresa.reduce((n, p) => n + p.vencimientos.vencidos, 0)).toBe(
+      t.vencimientos.vencidos,
+    );
+    // El admin de empresa y la supervisora no reciben la tabla.
+    expect((await tableroDe(e.usuarios.adminAndina)).por_empresa).toEqual([]);
+    expect((await tableroDe(e.usuarios.supervisorLima)).por_empresa).toEqual([]);
+  });
+
+  it('T-69 (#410): una empresa sin cursos obligatorios asignados aparece al final con porcentaje null', async () => {
+    const nueva = await bd.empresa.create({
+      data: {
+        aseguradora_id: (await bd.empresa.findUniqueOrThrow({ where: { id: e.andina } }))
+          .aseguradora_id,
+        razon_social: `Agrícola Sin Cursos ${e.sufijo}`,
+        ruc: `20${String(randomInt(100_000_000, 999_999_999))}`,
+        rubro: 'mineria',
+        origen: 'manual',
+        estado: 'activa',
+      },
+    });
+    const t = await tableroDe(e.usuarios.adminFeSeguros);
+    // Primero las que tienen asignados; al final las sin asignados, por razón social.
+    const nulos = t.por_empresa.findIndex((p) => p.porcentaje === null);
+    expect(nulos).toBeGreaterThan(0);
+    expect(t.por_empresa.slice(nulos).every((p) => p.porcentaje === null)).toBe(true);
+    const sinAsignados = t.por_empresa.slice(nulos).map((p) => p.razon_social);
+    expect(sinAsignados).toEqual([...sinAsignados].sort((a, b) => a.localeCompare(b, 'es')));
+    expect(t.por_empresa.find((p) => p.empresa_id === nueva.id)).toMatchObject({
+      empresa_id: nueva.id,
+      asignados: 0,
+      cumplen: 0,
+      porcentaje: null,
+      trabajadores: { trabajadores: 0, al_dia: 0 },
+    });
   });
 
   it('CP-REP-06 (propuesto): una empresa de otra aseguradora o inexistente responde 404 NO_ENCONTRADO', async () => {

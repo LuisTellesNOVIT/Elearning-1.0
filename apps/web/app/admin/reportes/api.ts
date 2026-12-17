@@ -99,6 +99,12 @@ export interface Programado {
 /** Vista imprimible del reporte (P-101, #199): «⬇ PDF» la abre en Reportes y en el Tablero. */
 export const RUTA_IMPRIMIBLE = '/admin/reportes/avance/imprimir';
 
+/**
+ * La vista imprimible «Consolidado» que abre el Tablero de la consola (T-69 #410): sin empresa_id,
+ * con el alcance del superadmin o del admin de aseguradora; «Volver» regresa al Tablero.
+ */
+export const RUTA_IMPRIMIBLE_CONSOLIDADO = `${RUTA_IMPRIMIBLE}?desde=consola`;
+
 /** La vista imprimible de una empresa: la consola de clientes la abre con `empresa_id` (HU-S01). */
 export const rutaImprimible = (empresaId: string | null): string =>
   empresaId === null

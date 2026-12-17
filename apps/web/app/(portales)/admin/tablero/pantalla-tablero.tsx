@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { PortalConSesion } from '../../../../components/portal-con-sesion';
 import {
   type CursoCritico,
+  type EmpresaTablero,
   ErrorApi,
   fechaCorta,
   numero,
@@ -13,7 +14,7 @@ import {
   type SedeTablero,
   type Tablero,
 } from './api';
-import { rutaImprimible } from '../../../admin/reportes/api';
+import { RUTA_IMPRIMIBLE_CONSOLIDADO, rutaImprimible } from '../../../admin/reportes/api';
 import estilos from './tablero.module.css';
 
 /**
@@ -21,21 +22,34 @@ import estilos from './tablero.module.css';
  * RN-REP-04: cumplimiento, trabajadores al día, vencidos y por vencer, avance por sede y cursos
  * críticos. El admin de empresa ve su empresa y el supervisor su sede (RN-SEG-08). «⬇ PDF» abre la
  * vista imprimible del reporte de avance (HU-A10 #74, P-101 #199, CP-REP-07).
+ *
+ * En la consola (T-69 #410, decisión de NOVIT en #45) es la pantalla de entrada: sin `empresaId`
+ * muestra el consolidado del alcance del superadmin o del admin de aseguradora, con la tabla de
+ * cumplimiento por empresa y «⬇ PDF» a la vista imprimible «Consolidado».
  */
 export function PantallaTablero({
   empresaId = null,
+  portal = empresaId === null ? 'admin' : 'consola',
 }: {
   /** Empresa que abre la consola de clientes (HU-S01, P-99 #197); null en el portal admin. */
   empresaId?: string | null;
+  /** Portal del marco; la consola sin empresa es el consolidado (T-69 #410). */
+  portal?: 'admin' | 'consola';
 } = {}) {
   return (
-    <PortalConSesion portal={empresaId === null ? 'admin' : 'consola'} titulo="Tablero de control">
-      {() => <ContenidoTablero empresaId={empresaId} />}
+    <PortalConSesion portal={portal} titulo="Tablero de control">
+      {() => <ContenidoTablero empresaId={empresaId} portal={portal} />}
     </PortalConSesion>
   );
 }
 
-function ContenidoTablero({ empresaId }: { empresaId: string | null }) {
+function ContenidoTablero({
+  empresaId,
+  portal,
+}: {
+  empresaId: string | null;
+  portal: 'admin' | 'consola';
+}) {
   const [tablero, setTablero] = useState<Tablero | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -64,11 +78,12 @@ function ContenidoTablero({ empresaId }: { empresaId: string | null }) {
       </p>
     );
   }
-  return <Indicadores tablero={tablero} empresaId={empresaId} />;
+  return <Indicadores tablero={tablero} empresaId={empresaId} portal={portal} />;
 }
 
 function alcanceTexto(t: Tablero): string {
-  const empresa = t.empresa?.razon_social ?? 'tus empresas';
+  const empresa =
+    t.empresa?.razon_social ?? (t.alcance === 'todo' ? 'todas las empresas' : 'tus empresas');
   if (t.alcance === 'sede') {
     const sedes = t.por_sede.map((s) => s.nombre).join(', ');
     return sedes === '' ? `tu sede de ${empresa}` : `${sedes} · ${empresa}`;
@@ -76,8 +91,17 @@ function alcanceTexto(t: Tablero): string {
   return empresa;
 }
 
-function Indicadores({ tablero: t, empresaId }: { tablero: Tablero; empresaId: string | null }) {
+function Indicadores({
+  tablero: t,
+  empresaId,
+  portal,
+}: {
+  tablero: Tablero;
+  empresaId: string | null;
+  portal: 'admin' | 'consola';
+}) {
   const sinAsignados = t.cumplimiento.asignados === 0;
+  const consolidado = portal === 'consola' && empresaId === null;
   return (
     <div className={estilos.pantalla}>
       <div className={estilos.cabecera}>
@@ -85,7 +109,10 @@ function Indicadores({ tablero: t, empresaId }: { tablero: Tablero; empresaId: s
           Visión centralizada del avance de capacitación de <strong>{alcanceTexto(t)}</strong>, con
           indicadores al {fechaCorta(t.fecha_corte)}.
         </p>
-        <Link className={estilos.botonPdf} href={rutaImprimible(empresaId)}>
+        <Link
+          className={estilos.botonPdf}
+          href={consolidado ? RUTA_IMPRIMIBLE_CONSOLIDADO : rutaImprimible(empresaId)}
+        >
           <span aria-hidden="true">⬇ </span>PDF
         </Link>
       </div>
@@ -133,6 +160,8 @@ function Indicadores({ tablero: t, empresaId }: { tablero: Tablero; empresaId: s
         </ul>
       </section>
 
+      {consolidado ? <TablaEmpresas empresas={t.por_empresa} /> : null}
+
       <div className={estilos.paneles}>
         <Tarjeta titulo="Avance por sede">
           <p className={estilos.ayuda}>Cumplimiento de los cursos obligatorios en cada sede</p>
@@ -170,6 +199,72 @@ function Indicadores({ tablero: t, empresaId }: { tablero: Tablero; empresaId: s
         </ul>
       </details>
     </div>
+  );
+}
+
+/** Cumplimiento por empresa del consolidado de la consola, con enlace al detalle de cada cliente. */
+function TablaEmpresas({ empresas }: { empresas: EmpresaTablero[] }) {
+  return (
+    <Tarjeta titulo="Cumplimiento por empresa">
+      <p className={estilos.ayuda}>
+        Cursos obligatorios al día en cada empresa, de mayor a menor cumplimiento
+      </p>
+      {empresas.length === 0 ? (
+        <p className={estilos.vacio}>Aún no hay empresas en tu alcance.</p>
+      ) : (
+        <table className={estilos.empresas}>
+          <caption className={estilos.oculto}>Cumplimiento por empresa</caption>
+          <thead>
+            <tr>
+              <th scope="col">Empresa</th>
+              <th scope="col">Cumplimiento</th>
+              <th scope="col">Cursos al día</th>
+              <th scope="col">Trabajadores al día</th>
+              <th scope="col">Vencidos</th>
+              <th scope="col">Por vencer</th>
+            </tr>
+          </thead>
+          <tbody>
+            {empresas.map((e) => (
+              <tr key={e.empresa_id}>
+                <td data-columna="Empresa">
+                  <Link
+                    className={estilos.nombreEmpresa}
+                    href={`/consola/clientes/${encodeURIComponent(e.empresa_id)}`}
+                  >
+                    {e.razon_social}
+                  </Link>
+                </td>
+                <td data-columna="Cumplimiento">
+                  <div className={estilos.celdaBarra}>
+                    <span className={estilos.mono}>{porcentaje(e.porcentaje)}</span>
+                    {e.porcentaje === null ? null : (
+                      <BarraProgreso
+                        valor={e.porcentaje}
+                        etiqueta={`Cumplimiento de ${e.razon_social}`}
+                        mostrarValor={false}
+                      />
+                    )}
+                  </div>
+                </td>
+                <td data-columna="Cursos al día" className={estilos.mono}>
+                  {numero(e.cumplen)} de {numero(e.asignados)}
+                </td>
+                <td data-columna="Trabajadores al día" className={estilos.mono}>
+                  {numero(e.trabajadores.al_dia)} de {numero(e.trabajadores.trabajadores)}
+                </td>
+                <td data-columna="Vencidos" className={estilos.mono}>
+                  {numero(e.vencimientos.vencidos)}
+                </td>
+                <td data-columna="Por vencer" className={estilos.mono}>
+                  {numero(e.vencimientos.por_vencer)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </Tarjeta>
   );
 }
 

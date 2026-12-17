@@ -22,7 +22,14 @@ import estilos from './imprimible.module.css';
  * menor cumplimiento, la nota de la Ley 29783 y «Plataforma operada por NOVIT Learning». El mismo
  * diseño que el PDF que genera el servidor (POST /reportes/avance/pdf).
  */
-export function PantallaImprimible({ empresaId = null }: { empresaId?: string | null } = {}) {
+export function PantallaImprimible({
+  empresaId = null,
+  desdeConsola = false,
+}: {
+  empresaId?: string | null;
+  /** El consolidado que abre el Tablero de la consola (T-69 #410): «Volver» regresa a él. */
+  desdeConsola?: boolean;
+} = {}) {
   const router = useRouter();
   const [reporte, setReporte] = useState<ReporteAvance | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -51,15 +58,19 @@ export function PantallaImprimible({ empresaId = null }: { empresaId?: string | 
   return (
     <main id="contenido" className={estilos.pagina}>
       <div className={estilos.barra}>
-        <Link
-          href={
-            empresaId === null
-              ? '/admin/reportes'
-              : `/consola/clientes/${encodeURIComponent(empresaId)}/reportes`
-          }
-        >
-          ← Volver a Reportes
-        </Link>
+        {desdeConsola && empresaId === null ? (
+          <Link href="/consola/tablero">← Volver al Tablero</Link>
+        ) : (
+          <Link
+            href={
+              empresaId === null
+                ? '/admin/reportes'
+                : `/consola/clientes/${encodeURIComponent(empresaId)}/reportes`
+            }
+          >
+            ← Volver a Reportes
+          </Link>
+        )}
         <Boton
           disabled={reporte === null}
           onClick={() => {

@@ -1,6 +1,7 @@
 /**
  * Cliente de Certificados del admin (HU-A09, #73): GET /certificados y POST
- * /certificados/{id}/reenviar (P-98, #196). La descarga del PDF usa lib/certificados.ts.
+ * /certificados/{id}/reenviar (P-98, #196). La descarga del PDF usa lib/certificados.ts. La consola
+ * del superadmin agrega empresa_id y POST /certificados/{id}/revocar (T-71, #412; RN-CER-06).
  */
 import type { EstadoCertificado } from '../../../lib/certificados';
 import { ErrorApi, pedir } from '../usuarios/api';
@@ -51,8 +52,19 @@ export interface Reenvio {
   mensaje: string;
 }
 
-export function listarCertificados(f: FiltrosCertificados, page: number) {
+export interface Revocacion {
+  id: string;
+  codigo: string;
+  estado: { codigo: EstadoCertificado; etiqueta: string };
+}
+
+export function listarCertificados(
+  f: FiltrosCertificados,
+  page: number,
+  empresaId: string | null = null,
+) {
   const p = new URLSearchParams();
+  if (empresaId !== null) p.set('empresa_id', empresaId);
   if (f.q.trim()) p.set('q', f.q.trim());
   if (f.estado !== 'todos') p.set('estado', f.estado);
   if (f.curso_id) p.set('curso_id', f.curso_id);
@@ -63,3 +75,9 @@ export function listarCertificados(f: FiltrosCertificados, page: number) {
 
 export const reenviarCertificado = (id: string) =>
   pedir<Reenvio>(`/certificados/${encodeURIComponent(id)}/reenviar`, { method: 'POST' });
+
+export const revocarCertificado = (id: string, motivo: string) =>
+  pedir<Revocacion>(`/certificados/${encodeURIComponent(id)}/revocar`, {
+    method: 'POST',
+    body: JSON.stringify({ motivo }),
+  });
