@@ -102,6 +102,8 @@ async function pantallas(): Promise<Pantalla[]> {
     { nombre: 'Ingresar', ruta: '/ingresar', conSesion: false },
     { nombre: 'Inicio', ruta: '/inicio', conSesion: true },
     { nombre: 'Mis cursos', ruta: '/mis-cursos', conSesion: true },
+    // T-76 (#421): el catálogo con su filtro por duración y orden.
+    { nombre: 'Catálogo', ruta: '/catalogo', conSesion: true },
     { nombre: 'Detalle del curso', ruta: `/cursos/${rcp}`, conSesion: true },
     {
       nombre: 'Reproductor (video)',
