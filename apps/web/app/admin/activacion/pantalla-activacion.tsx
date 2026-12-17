@@ -7,7 +7,7 @@
  * WhatsApp (RN-ACT-06, RN-ACT-16).
  */
 import { Alerta, Boton, Etiqueta, Pestanas } from '@novit/ui';
-import { type SubmitEvent, useCallback, useEffect, useRef, useState } from 'react';
+import { type ReactNode, type SubmitEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { type Perfil, PortalConSesion } from '../../../components/portal-con-sesion';
 import { limiteListaFirmada } from '@novit/reglas';
 import {
@@ -43,10 +43,24 @@ import {
 } from './api';
 import estilos from './activacion.module.css';
 
-export function PantallaActivacion() {
+export function PantallaActivacion({
+  empresaId = null,
+  encabezado = null,
+}: {
+  /**
+   * Empresa que abre la consola de clientes (T-72 #413, decisión de #45): Activación en solo
+   * lectura con `empresa_id` (resumen con sello, planilla, solicitudes, kit y «Reporte SUNAFIL»),
+   * sin desbloquear, reenviar, aprobar ni modo charla. null en el portal admin.
+   */
+  empresaId?: string | null;
+  /** Encabezado de la consola (volver al cliente y su razón social). */
+  encabezado?: ReactNode;
+} = {}) {
   return (
-    <PortalConSesion portal="admin" titulo="Activación">
-      {(perfil) => <ContenidoActivacion perfil={perfil} />}
+    <PortalConSesion portal={empresaId === null ? 'admin' : 'consola'} titulo="Activación">
+      {(perfil) => (
+        <ContenidoActivacion perfil={perfil} empresaId={empresaId} encabezado={encabezado} />
+      )}
     </PortalConSesion>
   );
 }
@@ -75,8 +89,17 @@ function parametro(nombre: string): string | null {
   return new URLSearchParams(window.location.search).get(nombre);
 }
 
-function ContenidoActivacion({ perfil }: { perfil: Perfil }) {
-  const empresa = parametro('empresa');
+function ContenidoActivacion({
+  perfil,
+  empresaId,
+  encabezado,
+}: {
+  perfil: Perfil;
+  empresaId: string | null;
+  encabezado: ReactNode;
+}) {
+  const soloLectura = empresaId !== null;
+  const empresa = empresaId ?? parametro('empresa');
   const [resumen, setResumen] = useState<Resumen | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<Aviso | null>(null);
@@ -104,16 +127,28 @@ function ContenidoActivacion({ perfil }: { perfil: Perfil }) {
   }, [empresa, version]);
 
   const puede = (p: string) => perfil.permisos.includes(p);
+  /** En la consola no se cambia nada de la empresa, aunque el superadmin tenga el permiso. */
+  const puedeCambiar = (p: string) => !soloLectura && puede(p);
   const avisar = (a: Aviso | null) => {
     setAviso(a);
   };
 
-  if (error) return <Alerta tono="error">{error}</Alerta>;
+  if (error) {
+    return (
+      <>
+        {encabezado}
+        <Alerta tono="error">{error}</Alerta>
+      </>
+    );
+  }
   if (resumen === null) {
     return (
-      <p role="status" aria-busy="true" className={estilos.vacio}>
-        Cargando la activación…
-      </p>
+      <>
+        {encabezado}
+        <p role="status" aria-busy="true" className={estilos.vacio}>
+          Cargando la activación…
+        </p>
+      </>
     );
   }
 
@@ -121,7 +156,14 @@ function ContenidoActivacion({ perfil }: { perfil: Perfil }) {
     {
       id: 'resumen',
       etiqueta: 'Resumen',
-      contenido: <PestanaResumen resumen={resumen} empresa={empresa} avisar={avisar} />,
+      contenido: (
+        <PestanaResumen
+          resumen={resumen}
+          empresa={empresa}
+          soloLectura={soloLectura}
+          avisar={avisar}
+        />
+      ),
     },
     {
       id: 'trabajadores',
@@ -129,8 +171,8 @@ function ContenidoActivacion({ perfil }: { perfil: Perfil }) {
       contenido: (
         <PestanaTrabajadores
           empresa={empresa}
-          puedeDesbloquear={puede('activacion.desbloquear')}
-          puedeReenviar={puede('activacion.reenviar_enlace')}
+          puedeDesbloquear={puedeCambiar('activacion.desbloquear')}
+          puedeReenviar={puedeCambiar('activacion.reenviar_enlace')}
           avisar={avisar}
           version={version}
           alCambiar={recargar}
@@ -140,9 +182,16 @@ function ContenidoActivacion({ perfil }: { perfil: Perfil }) {
     {
       id: 'solicitudes',
       etiqueta: `Solicitudes de acceso (${resumen.solicitudes_pendientes})`,
-      contenido: <PestanaSolicitudes empresa={empresa} avisar={avisar} alCambiar={recargar} />,
+      contenido: (
+        <PestanaSolicitudes
+          empresa={empresa}
+          soloLectura={soloLectura}
+          avisar={avisar}
+          alCambiar={recargar}
+        />
+      ),
     },
-    ...(puede('charla.gestionar')
+    ...(puedeCambiar('charla.gestionar')
       ? [
           {
             id: 'charla',
@@ -156,7 +205,7 @@ function ContenidoActivacion({ perfil }: { perfil: Perfil }) {
           {
             id: 'kit',
             etiqueta: 'Kit de arranque',
-            contenido: <PestanaKit empresa={empresa} avisar={avisar} />,
+            contenido: <PestanaKit empresa={empresa} soloLectura={soloLectura} avisar={avisar} />,
           },
         ]
       : []),
@@ -165,6 +214,7 @@ function ContenidoActivacion({ perfil }: { perfil: Perfil }) {
 
   return (
     <div className={estilos.pantalla}>
+      {encabezado}
       <div aria-live="polite">
         {aviso ? <Alerta tono={aviso.tono}>{aviso.texto}</Alerta> : null}
       </div>
@@ -187,10 +237,12 @@ function ContenidoActivacion({ perfil }: { perfil: Perfil }) {
 function PestanaResumen({
   resumen: r,
   empresa,
+  soloLectura,
   avisar,
 }: {
   resumen: Resumen;
   empresa: string | null;
+  soloLectura: boolean;
   avisar: (a: Aviso | null) => void;
 }) {
   const otorgado = r.sello.estado === 'otorgado';
@@ -215,8 +267,8 @@ function PestanaResumen({
       {r.solicitudes_pendientes > 0 ? (
         <a className={estilos.banner} href="?pestana=solicitudes">
           {r.solicitudes_pendientes === 1
-            ? '1 solicitud de acceso por revisar'
-            : `${r.solicitudes_pendientes} solicitudes de acceso por revisar`}
+            ? `1 solicitud de acceso ${soloLectura ? 'sin aprobar' : 'por revisar'}`
+            : `${r.solicitudes_pendientes} solicitudes de acceso ${soloLectura ? 'sin aprobar' : 'por revisar'}`}
         </a>
       ) : null}
       <section className={estilos.tarjeta} aria-labelledby="activados-titulo">
@@ -258,7 +310,9 @@ function PestanaResumen({
           <p>
             {otorgado
               ? 'Descarga el reporte de cumplimiento con el registro de capacitaciones de la Ley 29783.'
-              : 'Al llegar al 80 % de tu planilla SCTR activada recibes el sello y el reporte para una inspección.'}
+              : soloLectura
+                ? 'Al llegar al 80 % de su planilla SCTR activada, la empresa recibe el sello y el reporte para una inspección.'
+                : 'Al llegar al 80 % de tu planilla SCTR activada recibes el sello y el reporte para una inspección.'}
           </p>
         </div>
       </section>
@@ -287,25 +341,28 @@ function PestanaResumen({
           </h2>
           <p className={estilos.mensaje}>{r.recordatorio}</p>
           <div className={estilos.botones}>
-            <Boton
-              onClick={() =>
-                void copiar(r.recordatorio).then((ok) => {
-                  avisar(
-                    ok
-                      ? {
-                          tono: 'exito',
-                          texto: 'Recordatorio copiado. Pégalo en el grupo de WhatsApp de tu obra.',
-                        }
-                      : {
-                          tono: 'error',
-                          texto: 'No pudimos copiar el texto. Selecciónalo y cópialo.',
-                        },
-                  );
-                })
-              }
-            >
-              Copiar recordatorio para WhatsApp
-            </Boton>
+            {soloLectura ? null : (
+              <Boton
+                onClick={() =>
+                  void copiar(r.recordatorio).then((ok) => {
+                    avisar(
+                      ok
+                        ? {
+                            tono: 'exito',
+                            texto:
+                              'Recordatorio copiado. Pégalo en el grupo de WhatsApp de tu obra.',
+                          }
+                        : {
+                            tono: 'error',
+                            texto: 'No pudimos copiar el texto. Selecciónalo y cópialo.',
+                          },
+                    );
+                  })
+                }
+              >
+                Copiar recordatorio para WhatsApp
+              </Boton>
+            )}
             <a className={estilos.enlace} href="?pestana=trabajadores">
               Ver la lista de pendientes
             </a>
@@ -545,10 +602,13 @@ export function PestanaTrabajadores({
 
 export function PestanaSolicitudes({
   empresa,
+  soloLectura = false,
   avisar,
   alCambiar,
 }: {
   empresa: string | null;
+  /** Consola de clientes (T-72 #413): sin «Aprobar» ni «Rechazar». */
+  soloLectura?: boolean;
   avisar: (a: Aviso | null) => void;
   alCambiar: () => void;
 }) {
@@ -606,8 +666,9 @@ export function PestanaSolicitudes({
   return (
     <div className={estilos.columna}>
       <p className={estilos.info}>
-        Personas que no están en tu planilla SCTR y pidieron acceso desde el QR. Si apruebas,
-        FeSeguros te ayuda a incluirlas en tu póliza.
+        {soloLectura
+          ? 'Personas que no están en la planilla SCTR de la empresa y pidieron acceso desde el QR. Las aprueba o rechaza la empresa desde su portal.'
+          : 'Personas que no están en tu planilla SCTR y pidieron acceso desde el QR. Si apruebas, FeSeguros te ayuda a incluirlas en tu póliza.'}
       </p>
       {lista === null && !fallo ? (
         <p role="status" aria-busy="true" className={estilos.vacio}>
@@ -627,7 +688,7 @@ export function PestanaSolicitudes({
                 <span className={estilos.secundario}>{s.correo}</span>
               </div>
               {s.estado === 'pendiente' ? (
-                lista.puede_resolver ? (
+                lista.puede_resolver && !soloLectura ? (
                   <div className={estilos.botones}>
                     <Boton
                       variante="secundario"
@@ -1180,9 +1241,11 @@ function PestanaCharla({
 
 function PestanaKit({
   empresa,
+  soloLectura,
   avisar,
 }: {
   empresa: string | null;
+  soloLectura: boolean;
   avisar: (a: Aviso | null) => void;
 }) {
   const [kit, setKit] = useState<Kit | null>(null);
@@ -1243,7 +1306,7 @@ function PestanaKit({
       </section>
       <section className={estilos.tarjeta} aria-labelledby="kit-qr">
         <h2 id="kit-qr" className={estilos.titulo}>
-          QR de tu empresa
+          {soloLectura ? 'QR de la empresa' : 'QR de tu empresa'}
         </h2>
         {/* SVG generado por la API a partir del enlace de la empresa. */}
         <div
@@ -1253,7 +1316,9 @@ function PestanaKit({
           dangerouslySetInnerHTML={{ __html: kit.qr_svg }}
         />
         <p className={estilos.secundario}>
-          QR único de tu empresa. También va impreso en tu constancia SCTR.
+          {soloLectura
+            ? 'QR único de la empresa. También va impreso en su constancia SCTR.'
+            : 'QR único de tu empresa. También va impreso en tu constancia SCTR.'}
         </p>
         <div className={estilos.botones}>
           <button
