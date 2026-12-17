@@ -15,6 +15,7 @@ import { LogrosModule } from './logros/logros.module.js';
 import { InicioModule } from './inicio/inicio.module.js';
 import { InfraestructuraModule } from './infraestructura/infraestructura.module.js';
 import { IntegracionesModule } from './integraciones/integraciones.module.js';
+import { ObservabilidadModule } from './observabilidad/observabilidad.module.js';
 import { MatriculaModule } from './matricula/matricula.module.js';
 import { NotificacionesModule } from './notificaciones/notificaciones.module.js';
 import { OrganizacionModule } from './organizacion/organizacion.module.js';
@@ -39,6 +40,8 @@ export class AppModule {
       imports: [
         InfraestructuraModule.registrar(config),
         BaseDatosModule.registrar(config),
+        // T-61 (#380): alertas por correo al equipo NOVIT y vigilancia de los schedules.
+        ObservabilidadModule,
         CifradoModule.registrar(config),
         // RN-SEG-12: registro y depuración diaria a los 2 años (decisión #102, #141).
         AuditoriaModule,

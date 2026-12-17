@@ -278,34 +278,36 @@ migrate:despliegue` (`packages/db/src/despliegue/`), que:
   existe; si no, el `X-Request-Id` del cliente o un UUID nuevo). Fuera de local cada registro es
   una línea JSON con `request_id`, que se filtra en **Logs** del proyecto. Cada solicitud deja una
   línea `MÉTODO /ruta estado ms` sin la consulta (`?…`). Un 500 devuelve el mismo `request_id`.
+  Dónde verlos y qué alertas llegan: [Logs y alertas](#logs-y-alertas-t-61-380).
 
 ### Variables de entorno
 
 Se cargan en **Settings → Environment Variables** del proyecto, que las comparte con los dos
 servicios. «Ambos» significa Production y Preview. Nunca pongas valores reales en el repositorio.
 
-| Variable                          | Quién la pone                | Ambiente | Valor                                                                                        |
-| --------------------------------- | ---------------------------- | -------- | -------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`                    | Integración de Neon / A mano | Ambos    | URL con pooler; en Production, la de `novit_api` (#142); en cada vista previa, la de su rama |
-| `DATABASE_URL_UNPOOLED`           | Integración de Neon          | Ambos    | URL directa del dueño; la usan las migraciones                                               |
-| `PGHOST`, `PGUSER`, `POSTGRES_*`… | Integración de Neon          | Ambos    | Sin uso en el código                                                                         |
-| `BLOB_READ_WRITE_TOKEN`           | Blob store (al conectarlo)   | Ambos    | Token del store privado                                                                      |
-| `VERCEL_OIDC_TOKEN`               | Vercel                       | Ambos    | Autentica Vercel Queues; no se define                                                        |
-| `VERCEL`, `VERCEL_ENV`, `PORT`    | Vercel                       | Ambos    | No se definen                                                                                |
-| `API_URL`                         | Vercel (binding)             | Ambos    | URL interna de la API para la web; no se define                                              |
-| `ENABLE_EXPERIMENTAL_COREPACK`    | A mano                       | Ambos    | `1` (usa pnpm 11.4.0 de `packageManager`; sin esto Vercel usa pnpm 9 o 10)                   |
-| `APP_ENTORNO`                     | A mano                       | Ambos    | `pruebas`                                                                                    |
-| `BASE_DATOS_HOST_PRINCIPAL`       | A mano                       | Ambos    | Host directo de la rama principal de Neon, p. ej. `ep-xxx.us-east-1.aws.neon.tech`           |
-| `API_URL_PUBLICA`                 | A mano                       | Ambos    | `https://<proyecto>.vercel.app`                                                              |
-| `WEB_ORIGEN`                      | A mano                       | Ambos    | `https://<proyecto>.vercel.app`; es también el dominio del QR del certificado (ver abajo)    |
-| `COLAS_DRIVER`                    | A mano                       | Ambos    | `vercel`                                                                                     |
-| `ARCHIVOS_DRIVER`                 | A mano                       | Ambos    | `vercel`                                                                                     |
-| `CORREO_DRIVER`                   | A mano                       | Ambos    | `resend`                                                                                     |
-| `RESEND_API_KEY`                  | A mano (secreto)             | Ambos    | API key de Resend con permiso solo de envío                                                  |
-| `CORREO_REMITENTE`                | A mano                       | Ambos    | Remitente de un dominio verificado en Resend (ver abajo)                                     |
-| `CORREO_PRUEBAS`                  | A mano                       | Ambos    | Buzón de NOVIT: todo correo se redirige ahí                                                  |
-| `CORREO_WEBHOOK_SECRETO`          | A mano (secreto)             | Ambos    | Secreto `whsec_…` del webhook de Resend a `/v1/webhooks/correo`; sin él responde 401 siempre |
-| `SECRETOS_CLAVE_CIFRADO`          | A mano (secreto)             | Ambos    | 32 bytes en base64 (`openssl rand -base64 32`); sin ella no se guardan secretos ni SSO       |
+| Variable                          | Quién la pone                | Ambiente   | Valor                                                                                        |
+| --------------------------------- | ---------------------------- | ---------- | -------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                    | Integración de Neon / A mano | Ambos      | URL con pooler; en Production, la de `novit_api` (#142); en cada vista previa, la de su rama |
+| `DATABASE_URL_UNPOOLED`           | Integración de Neon          | Ambos      | URL directa del dueño; la usan las migraciones                                               |
+| `PGHOST`, `PGUSER`, `POSTGRES_*`… | Integración de Neon          | Ambos      | Sin uso en el código                                                                         |
+| `BLOB_READ_WRITE_TOKEN`           | Blob store (al conectarlo)   | Ambos      | Token del store privado                                                                      |
+| `VERCEL_OIDC_TOKEN`               | Vercel                       | Ambos      | Autentica Vercel Queues; no se define                                                        |
+| `VERCEL`, `VERCEL_ENV`, `PORT`    | Vercel                       | Ambos      | No se definen                                                                                |
+| `API_URL`                         | Vercel (binding)             | Ambos      | URL interna de la API para la web; no se define                                              |
+| `ENABLE_EXPERIMENTAL_COREPACK`    | A mano                       | Ambos      | `1` (usa pnpm 11.4.0 de `packageManager`; sin esto Vercel usa pnpm 9 o 10)                   |
+| `APP_ENTORNO`                     | A mano                       | Ambos      | `pruebas`                                                                                    |
+| `BASE_DATOS_HOST_PRINCIPAL`       | A mano                       | Ambos      | Host directo de la rama principal de Neon, p. ej. `ep-xxx.us-east-1.aws.neon.tech`           |
+| `API_URL_PUBLICA`                 | A mano                       | Ambos      | `https://<proyecto>.vercel.app`                                                              |
+| `WEB_ORIGEN`                      | A mano                       | Ambos      | `https://<proyecto>.vercel.app`; es también el dominio del QR del certificado (ver abajo)    |
+| `COLAS_DRIVER`                    | A mano                       | Ambos      | `vercel`                                                                                     |
+| `ARCHIVOS_DRIVER`                 | A mano                       | Ambos      | `vercel`                                                                                     |
+| `CORREO_DRIVER`                   | A mano                       | Ambos      | `resend`                                                                                     |
+| `RESEND_API_KEY`                  | A mano (secreto)             | Ambos      | API key de Resend con permiso solo de envío                                                  |
+| `CORREO_REMITENTE`                | A mano                       | Ambos      | Remitente de un dominio verificado en Resend (ver abajo)                                     |
+| `CORREO_PRUEBAS`                  | A mano                       | Ambos      | Buzón de NOVIT: todo correo se redirige ahí                                                  |
+| `CORREO_WEBHOOK_SECRETO`          | A mano (secreto)             | Ambos      | Secreto `whsec_…` del webhook de Resend a `/v1/webhooks/correo`; sin él responde 401 siempre |
+| `ALERTAS_CORREO`                  | A mano                       | Production | `ltelles@novit.pe` (decisión de NOVIT, #380): alertas al equipo NOVIT; varios, con comas     |
+| `SECRETOS_CLAVE_CIFRADO`          | A mano (secreto)             | Ambos      | 32 bytes en base64 (`openssl rand -base64 32`); sin ella no se guardan secretos ni SSO       |
 
 No se usan en Vercel: `API_PUERTO`, `ARCHIVOS_LOCAL_*`, `CORREO_LOCAL_DIRECTORIO` ni `S3_*`. Los
 secretos de JWT, 2FA y WhatsApp llegan con las historias que los usan (login, #98 para AWS) y se
@@ -490,6 +492,48 @@ proyecto en Vercel; PAX no tiene acceso.
 (_Deployment Retention_), deja: despliegues con error o cancelados, 1 semana; vistas previas,
 1 semana; producción, 1 mes. Con un despliegue por fusión a `main`, eso mantiene el almacenamiento
 muy por debajo del límite. El despliegue en línea nunca se borra por retención.
+
+## Logs y alertas (T-61 #380)
+
+§11 pide «logs estructurados con request_id, métricas de errores y alertas al equipo NOVIT». El
+piloto está en Vercel Hobby, que no envía logs a servicios externos (P-169 #369): la API manda las
+alertas por correo con su propio proveedor (Resend en Vercel; en local y en la CI, JSON en
+`CORREO_LOCAL_DIRECTORIO`, sin envío).
+
+**Dónde ver los logs.** Panel de Vercel → proyecto → **Logs** (_Runtime Logs_). Cada línea es un
+JSON con `level`, `context`, `message` y `request_id`:
+
+- en la API, el `request_id` es el `X-Request-Id` de la respuesta (el `x-vercel-id` de Vercel);
+- en las colas (servicios `cola-r60`, `cola-r120` y `cola-r300`), es `trabajo-<id del mensaje>`.
+
+Filtra por el `request_id` que trae la alerta o el error 500. Ningún registro lleva correos,
+celulares, documentos, tokens ni claves: `apps/api/src/comun/depurar-registro.ts` los reemplaza
+(`[correo]`, `[celular]`, `[documento]`, `[token]`, `[oculto]`) y lo comprueba
+`apps/api/test/observabilidad.e2e.test.ts`. El plan Hobby guarda los logs poco tiempo: por eso cada
+alerta trae lo necesario para empezar (request_id, ruta, error).
+
+**A quién llega cada alerta.** A los correos de `ALERTAS_CORREO` (hoy `ltelles@novit.pe`, decisión
+de NOVIT del 16/12/2026). No pasan por `CORREO_PRUEBAS` y no llevan datos personales (P-174 #406).
+Sin la variable, la alerta solo queda en **Logs** (nivel `warn`, contexto `Alertas`).
+
+| Alerta                                  | Cuándo                                                                                                           | Qué trae                                    |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| Error 5xx                               | Cada respuesta 5xx de la API (no hay umbral, P-174)                                                              | `request_id`, método, ruta, estado y error  |
+| Un schedule falló                       | Uno de los 12 schedules de vercel.json lanza un error                                                            | Schedule, cron y error                      |
+| Un schedule no corrió                   | Sin corrida correcta en su periodo (15 min, 6 h, 1 día o 1 semana) más 60 minutos                                | Schedule, cron y última corrida correcta    |
+| Un mensaje de cola agotó sus reintentos | Falla en su última entrega (perfil r60: 5, r120: 3, r300: 5; en memoria, 3)                                      | Tema, id del trabajo (`request_id`) y error |
+| Emifast requiere revisión               | La integración pasa a `requiere_revision` (RN-INT-15): planilla o bajas con errores, o sincronización con fallos | Integración, origen, lote o sincronización  |
+
+**Para no saturar.** La misma alerta (mismo tipo y ruta, schedule, tema o integración) no se repite
+en 30 minutos; las omitidas se cuentan en el siguiente correo de esa alerta. Como máximo salen 20
+correos de alerta por hora. La cuenta vive en `registro_auditoria` (acción `alerta.enviar`), así vale
+para todas las instancias; si la base no responde, cada instancia decide con su memoria.
+
+**Cómo se sabe que un schedule no corrió.** Con `ALERTAS_CORREO`, cada corrida correcta deja
+`programacion.ejecutar` en `registro_auditoria`. La revisión la hacen las corridas de los schedules y,
+de respaldo, las solicitudes a la API (una vez cada 30 minutos por instancia), así se nota aunque
+dejen de correr todos. Un schedule nuevo en `PROGRAMACIONES_VERCEL` necesita un cron que
+`periodoMaximoMs` entienda (lo exige su prueba) y correr su trabajo con `vigilar(...)`.
 
 ## Copia de seguridad (T-62 #381)
 

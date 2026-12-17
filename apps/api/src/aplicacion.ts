@@ -8,6 +8,8 @@ import { FiltroErrores } from './comun/filtro-errores.js';
 import { cuerpoEmifast } from './integraciones/emifast/cuerpo-emifast.js';
 import { crearRegistro } from './comun/registro.js';
 import { crearValidacionGlobal } from './comun/validacion.js';
+import { ServicioAlertas } from './observabilidad/alertas.service.js';
+import { MonitorProgramaciones } from './observabilidad/monitor-programaciones.js';
 import {
   advertenciasConfiguracion,
   cargarConfiguracion,
@@ -51,6 +53,18 @@ export async function crearAplicacion(
   return app;
 }
 
+/** Proveedor de la aplicación, o undefined si el módulo que lo trae no está cargado. */
+function obtenerOpcional<T>(
+  app: INestApplication,
+  tipo: new (...args: never[]) => T,
+): T | undefined {
+  try {
+    return app.get(tipo, { strict: false });
+  } catch {
+    return undefined;
+  }
+}
+
 /** Configuración HTTP global: request_id, prefijo, errores, validación, CORS y OpenAPI. */
 export function configurarAplicacion(app: NestExpressApplication, config: Configuracion): void {
   // T-52 (#366): el despliegue de producción de Vercel con APP_ENTORNO=pruebas arranca, pero avisa.
@@ -66,8 +80,22 @@ export function configurarAplicacion(app: NestExpressApplication, config: Config
   // Una planilla de Emifast trae hasta 1,000 trabajadores (RN-INT-18): sus rutas leen hasta 2 MB;
   // el resto de la API conserva el límite de 100 KB (HU-E01 #76).
   app.use(`/${PREFIJO_API}/emifast`, cuerpoEmifast);
+  // T-61 (#380): de respaldo, las solicitudes revisan si los schedules corrieron (una vez cada 30
+  // minutos por instancia, después de responder): así se nota aunque dejen de correr todos.
+  const monitor = obtenerOpcional(app, MonitorProgramaciones);
+  if (monitor !== undefined) {
+    app.use(
+      (_req: unknown, res: { on(evento: 'finish', fn: () => void): void }, next: () => void) => {
+        res.on('finish', () => {
+          void monitor.revisarSiCorresponde();
+        });
+        next();
+      },
+    );
+  }
   app.setGlobalPrefix(PREFIJO_API);
-  app.useGlobalFilters(new FiltroErrores());
+  // T-61 (#380): cada 5xx avisa por correo al equipo NOVIT con su request_id.
+  app.useGlobalFilters(new FiltroErrores(obtenerOpcional(app, ServicioAlertas)));
   app.useGlobalPipes(crearValidacionGlobal());
   app.enableCors({
     origin: config.WEB_ORIGEN,

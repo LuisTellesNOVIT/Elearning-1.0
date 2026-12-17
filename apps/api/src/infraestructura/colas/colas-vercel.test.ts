@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { requestIdActual } from '../../comun/contexto-solicitud.js';
 import { ColasVercel } from './colas-vercel.js';
 
 const entorno = { VERCEL: '1' };
@@ -116,5 +117,45 @@ describe('ColasVercel: nombre lógico y nombre físico (T-36 #266)', () => {
       { id: 'm', tema: 'banco-importacion', intento: 1 },
     );
     expect(procesador).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('ColasVercel: mensajes que agotan sus reintentos (T-61 #380)', () => {
+  function colasConObservador() {
+    const colas = new ColasVercel(
+      entorno,
+      new Map([['banco-importacion', 'r60-banco-importacion']]),
+      clienteFalso(),
+    );
+    const agotado = vi.fn(() => Promise.resolve());
+    colas.observar({ agotado });
+    return { colas, agotado };
+  }
+
+  it('avisa solo en la última entrega del perfil (r60: 5) y deja que Vercel la descarte', async () => {
+    const { colas, agotado } = colasConObservador();
+    let requestId: string | undefined;
+    colas.registrarProcesador('banco-importacion', () => {
+      requestId = requestIdActual();
+      return Promise.reject(new Error('falla'));
+    });
+    const meta = (intento: number) => ({ id: 'msg_7', tema: 'banco-importacion', intento });
+    await expect(colas.procesar('banco-importacion', {}, meta(4))).rejects.toThrow('falla');
+    expect(agotado).not.toHaveBeenCalled();
+    await expect(colas.procesar('banco-importacion', {}, meta(5))).rejects.toThrow('falla');
+    expect(agotado).toHaveBeenCalledWith({ ...meta(5), entregasMaximas: 5 }, expect.any(Error));
+    // Los registros del trabajo llevan su id como request_id.
+    expect(requestId).toBe('trabajo-msg_7');
+  });
+
+  it('una entrega correcta no avisa', async () => {
+    const { colas, agotado } = colasConObservador();
+    colas.registrarProcesador('banco-importacion', nada);
+    await colas.procesar(
+      'banco-importacion',
+      {},
+      { id: 'm', tema: 'banco-importacion', intento: 5 },
+    );
+    expect(agotado).not.toHaveBeenCalled();
   });
 });

@@ -88,6 +88,21 @@ const esquema = z
      * de RN-NOT-03; P-106 #204). Sin él, el webhook responde 401 a todo.
      */
     CORREO_WEBHOOK_SECRETO: textoOpcional,
+    /**
+     * T-61 (#380): destinatarios de las alertas al equipo NOVIT (5xx, schedules, colas y Emifast),
+     * separados por comas. Salen con el proveedor de correo de la API y no pasan por CORREO_PRUEBAS:
+     * no llevan datos personales (P-174 #406). Sin la variable, las alertas solo quedan en el log.
+     */
+    ALERTAS_CORREO: z
+      .string()
+      .optional()
+      .transform((v) =>
+        (v ?? '')
+          .split(',')
+          .map((c) => c.trim().toLowerCase())
+          .filter((c) => c !== ''),
+      )
+      .pipe(z.array(z.email('ALERTAS_CORREO debe ser una lista de correos separados por comas.'))),
 
     /**
      * WhatsApp Business (HU-S04 #75). «meta»: Cloud API de Meta; «local»: guarda cada mensaje como

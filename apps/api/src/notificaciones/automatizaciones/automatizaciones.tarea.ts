@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
-import { Inject, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
+import { Inject, Injectable, Logger, type OnModuleInit, Optional } from '@nestjs/common';
+import { MonitorProgramaciones, vigilar } from '../../observabilidad/monitor-programaciones.js';
 import { fechaDeLima } from '@novit/reglas';
 import { SERVICIO_COLAS, type ServicioColas } from '../../infraestructura/colas/servicio-colas.js';
 import {
@@ -53,6 +54,8 @@ export class AutomatizacionesTarea implements OnModuleInit {
   constructor(
     @Inject(SERVICIO_COLAS) private readonly colas: ServicioColas,
     private readonly ejecucion: EjecucionAutomatizacionesService,
+    // T-61 (#380): alerta si el schedule falla o deja de correr.
+    @Optional() private readonly monitor?: MonitorProgramaciones,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -66,11 +69,14 @@ export class AutomatizacionesTarea implements OnModuleInit {
     if (carga.evento !== undefined) {
       return this.ejecucion.alEvento(carga.evento, carga.matricula_ids ?? []);
     }
-    if (this.colas.tareasPeriodicasEnPlataforma) return this.ejecucion.barrer();
+    if (this.colas.tareasPeriodicasEnPlataforma)
+      return vigilar(this.monitor, 'automatizaciones-diarias', () => this.ejecucion.barrer());
     const programada = new Date(carga.programada_para ?? Date.now());
     const ahora = new Date();
     try {
-      return await this.ejecucion.barrer(ahora);
+      return await vigilar(this.monitor, 'automatizaciones-diarias', () =>
+        this.ejecucion.barrer(ahora),
+      );
     } finally {
       await this.programarSiguiente(programada > ahora ? programada : ahora).catch(
         (error: unknown) => {

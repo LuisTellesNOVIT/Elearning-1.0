@@ -49,6 +49,9 @@ export class ErrorProveedorCorreo extends Error {
 
 export const SERVICIO_CORREO = Symbol('SERVICIO_CORREO');
 
+/** Correo de las alertas al equipo NOVIT (T-61 #380): sin la redirección a CORREO_PRUEBAS. */
+export const SERVICIO_CORREO_ALERTAS = Symbol('SERVICIO_CORREO_ALERTAS');
+
 const PATRON_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function validarMensaje(mensaje: MensajeCorreo): void {

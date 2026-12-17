@@ -1,9 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { Logger } from '@nestjs/common';
+import { conRequestId } from '../../comun/contexto-solicitud.js';
 import {
   type MetadatosTrabajo,
+  type ObservadorColas,
   type OpcionesEncolado,
   type Procesador,
+  requestIdDeTrabajo,
   type ServicioColas,
   validarTema,
 } from './servicio-colas.js';
@@ -39,6 +42,7 @@ export class ColasMemoria implements ServicioColas {
   private readonly periodicos = new Set<NodeJS.Timeout>();
   private readonly intentosMaximos: number;
   private readonly esperaBaseMs: number;
+  private observador: ObservadorColas | undefined;
   /** Trabajos que agotaron sus intentos (para diagnóstico y pruebas). */
   readonly fallidos: { trabajo: Trabajo; error: unknown }[] = [];
   /** En memoria no hay planificador externo: las tareas periódicas se reprograman solas. */
@@ -93,6 +97,10 @@ export class ColasMemoria implements ServicioColas {
     }
   }
 
+  observar(observador: ObservadorColas): void {
+    this.observador = observador;
+  }
+
   /** Cancela los reintentos programados (al apagar la API). */
   detener(): void {
     for (const t of this.temporizadores.keys()) clearTimeout(t);
@@ -127,13 +135,22 @@ export class ColasMemoria implements ServicioColas {
       intento: trabajo.intento,
     };
     try {
-      await procesador(trabajo.carga, metadatos);
+      // Los registros del trabajo llevan su id como request_id (T-61 #380).
+      await conRequestId(requestIdDeTrabajo(trabajo.id), () =>
+        procesador(trabajo.carga, metadatos),
+      );
     } catch (error) {
       if (trabajo.intento >= this.intentosMaximos) {
         this.fallidos.push({ trabajo, error });
-        this.logger.error(
-          `Trabajo ${trabajo.id} del tema «${trabajo.tema}» falló ${trabajo.intento} veces y se descarta.`,
-        );
+        await conRequestId(requestIdDeTrabajo(trabajo.id), async () => {
+          this.logger.error(
+            `Trabajo ${trabajo.id} del tema «${trabajo.tema}» falló ${trabajo.intento} veces y se descarta.`,
+            error instanceof Error ? error.stack : String(error),
+          );
+          await this.observador
+            ?.agotado({ ...metadatos, entregasMaximas: this.intentosMaximos }, error)
+            .catch(() => undefined);
+        });
         return;
       }
       this.programar(trabajo, this.esperaBaseMs * 2 ** (trabajo.intento - 1));
