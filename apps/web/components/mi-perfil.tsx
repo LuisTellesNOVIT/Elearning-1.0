@@ -11,11 +11,16 @@
  * - Seguridad: «Cambiar contraseña» solo en las cuentas con contraseña y «Cambiar PIN» solo en las
  *   cuentas con PIN (RN-ACT-07); «Cerrar sesión».
  *
+ * - Resumen (T-78 #423, P-178 #431): solo con el rol trabajador, sus puntos (GET /me/logros), sus
+ *   cursos (GET /me/matriculas) y sus certificados vigentes (GET /me/certificados), como el prototipo.
+ *
  * Sin selector de idioma (decisión #47, CP-USR-16), sin foto, perfil público ni LinkedIn.
  */
 import { Alerta, Avatar, Boton, CampoTexto, Etiqueta, type Portal, Tarjeta } from '@novit/ui';
 import { type SubmitEvent, useCallback, useEffect, useState } from 'react';
 import { ErrorApi, pedir } from '../app/admin/usuarios/api';
+import type { CertificadoPropio } from '../lib/certificados';
+import type { Logros } from '../lib/logros';
 import estilos from './mi-perfil.module.css';
 import { type AccionesPortal, PortalConSesion } from './portal-con-sesion';
 
@@ -114,11 +119,76 @@ export function MiPerfil({ acciones }: { acciones: AccionesPortal }) {
           {datos.puesto !== null ? <p className={estilos.detalle}>{datos.puesto}</p> : null}
           {lugar !== '' ? <p className={estilos.detalle}>{lugar}</p> : null}
         </div>
+        {datos.roles.includes('trabajador') ? <ResumenTrabajador /> : null}
       </section>
       <MisDatosTarjeta datos={datos} recargar={cargar} conNotificaciones={conNotificaciones} />
       {conNotificaciones ? <Notificaciones celular={datos.celular} /> : null}
       <Seguridad ingreso={datos.ingreso} acciones={acciones} />
     </div>
+  );
+}
+
+// ── Resumen del trabajador (T-78 #423, P-178 #431) ─────────────────────────
+
+interface Resumen {
+  puntos: number;
+  cursos: number;
+  certificados: number;
+}
+
+const miles = (n: number) => new Intl.NumberFormat('es-PE').format(n);
+
+/** Certificados que cuentan en el resumen: vigentes o por vencer (como «Mi rendimiento»). */
+const CERTIFICADO_VIGENTE = new Set(['vigente', 'por_vencer']);
+
+/**
+ * Puntos, cursos y certificados vigentes del trabajador. Los tres endpoints son solo del rol
+ * trabajador (07 §3 y §8); si alguno falla, la tarjeta no se muestra y el perfil sigue igual.
+ */
+export function ResumenTrabajador() {
+  const [resumen, setResumen] = useState<Resumen | null>(null);
+
+  useEffect(() => {
+    let vigente = true;
+    Promise.all([
+      pedir<Logros>('/me/logros'),
+      pedir<{ total: number }>('/me/matriculas'),
+      pedir<{ datos: CertificadoPropio[] }>('/me/certificados'),
+    ]).then(
+      ([logros, matriculas, certificados]) => {
+        if (!vigente) return;
+        setResumen({
+          puntos: logros.puntos,
+          cursos: matriculas.total,
+          certificados: certificados.datos.filter((c) => CERTIFICADO_VIGENTE.has(c.estado.codigo))
+            .length,
+        });
+      },
+      () => undefined,
+    );
+    return () => {
+      vigente = false;
+    };
+  }, []);
+
+  if (resumen === null) return null;
+  const cifras: [string, number, string][] = [
+    ['puntos', resumen.puntos, 'puntos'],
+    ['cursos', resumen.cursos, 'cursos'],
+    ['certs.', resumen.certificados, 'certificados vigentes'],
+  ];
+  return (
+    <dl className={estilos.resumen} aria-label="Tu resumen">
+      {cifras.map(([etiqueta, valor, completo]) => (
+        <div key={etiqueta} className={estilos.cifra}>
+          <dt className={estilos.etiquetaCifra}>
+            <span aria-hidden="true">{etiqueta}</span>
+            <span className={estilos.oculto}>{completo}</span>
+          </dt>
+          <dd className={estilos.valor}>{miles(valor)}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 

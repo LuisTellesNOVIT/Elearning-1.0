@@ -1,7 +1,7 @@
 'use client';
 /**
  * Portal de administración › Rutas (HU-A07, #80): el «Constructor de rutas» del prototipo. Lista de
- * las rutas de la empresa con su estado, cursos, duración y asignaciones, y «Nueva ruta». Sin el
+ * las rutas de la empresa con su estado, cursos, horas de contenido (T-78 #423) y asignaciones, y «Nueva ruta». Sin el
  * tipo, el color ni la recertificación del prototipo: no están en el modelo de datos (03 §4.3); los
  * certificados duran 1 año (RN-CER-02).
  */
@@ -9,7 +9,7 @@ import { Alerta, Etiqueta } from '@novit/ui';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { PortalConSesion } from '../../../components/portal-con-sesion';
-import { duracionLegible, ErrorApi, ESTADOS_RUTA, listarRutas, plural, type Ruta } from './api';
+import { ErrorApi, ESTADOS_RUTA, horasDeContenido, listarRutas, plural, type Ruta } from './api';
 import estilos from './rutas.module.css';
 
 export function PantallaRutas() {
@@ -90,7 +90,8 @@ function ListaRutas() {
                     ) : null}
                   </td>
                   <td data-etiqueta="Contenido">
-                    {plural(r.cursos.length, 'curso', 'cursos')} · {duracionLegible(r.duracion_min)}
+                    {plural(r.cursos.length, 'curso', 'cursos')} ·{' '}
+                    {horasDeContenido(r.duracion_min)}
                   </td>
                   <td data-etiqueta="Asignaciones">
                     {r.asignaciones === 0

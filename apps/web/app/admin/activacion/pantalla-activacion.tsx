@@ -75,6 +75,13 @@ const EN_VERCEL = process.env.NEXT_PUBLIC_EN_VERCEL === '1';
 
 const mensajeDe = (e: unknown, defecto: string) => (e instanceof ErrorApi ? e.message : defecto);
 
+/**
+ * Enlace `wa.me` con el mensaje del kit (RN-ACT-16, P-116 #215): abre el WhatsApp del propio admin
+ * para que él elija el grupo. No pasa por la API de Meta ni registra envíos (CP-ACT-16).
+ */
+export const enlaceWhatsapp = (mensaje: string) =>
+  `https://wa.me/?text=${encodeURIComponent(mensaje)}`;
+
 async function copiar(texto: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(texto);
@@ -1239,7 +1246,7 @@ function PestanaCharla({
 
 // ── Kit de arranque ─────────────────────────────────────────────────────────
 
-function PestanaKit({
+export function PestanaKit({
   empresa,
   soloLectura,
   avisar,
@@ -1290,19 +1297,33 @@ function PestanaKit({
           Mensaje para el grupo de WhatsApp de la obra
         </h2>
         <p className={estilos.mensaje}>{kit.mensaje}</p>
-        <Boton
-          onClick={() =>
-            void copiar(kit.mensaje).then((ok) => {
-              avisar(
-                ok
-                  ? { tono: 'exito', texto: 'Mensaje copiado. Pégalo en el grupo de tu obra.' }
-                  : { tono: 'error', texto: 'No pudimos copiar el texto. Selecciónalo y cópialo.' },
-              );
-            })
-          }
-        >
-          Copiar mensaje
-        </Boton>
+        <div className={estilos.botones}>
+          <Boton
+            onClick={() =>
+              void copiar(kit.mensaje).then((ok) => {
+                avisar(
+                  ok
+                    ? { tono: 'exito', texto: 'Mensaje copiado. Pégalo en el grupo de tu obra.' }
+                    : {
+                        tono: 'error',
+                        texto: 'No pudimos copiar el texto. Selecciónalo y cópialo.',
+                      },
+                );
+              })
+            }
+          >
+            Copiar mensaje
+          </Boton>
+          {/* RN-ACT-16, P-116 (#215): se abre el WhatsApp del propio admin; la plataforma no envía nada. */}
+          <a
+            className="fs-boton fs-boton--secundario"
+            href={enlaceWhatsapp(kit.mensaje)}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Abrir en WhatsApp
+          </a>
+        </div>
       </section>
       <section className={estilos.tarjeta} aria-labelledby="kit-qr">
         <h2 id="kit-qr" className={estilos.titulo}>

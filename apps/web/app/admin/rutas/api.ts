@@ -86,6 +86,15 @@ export const TIPOS_ASIGNACION: Record<TipoAsignacion, string> = {
 };
 
 /** «2 h 30 min», «45 min». */
+/**
+ * Horas de contenido de la lista de Rutas, con un decimal, como el prototipo («2.5 h»; P-178 #431):
+ * 90 min → «1.5 h», 180 min → «3 h», 45 min → «0.8 h».
+ */
+export function horasDeContenido(minutos: number): string {
+  const horas = new Intl.NumberFormat('es-PE', { maximumFractionDigits: 1 }).format(minutos / 60);
+  return `${horas} h`;
+}
+
 export function duracionLegible(minutos: number): string {
   const h = Math.floor(minutos / 60);
   const m = minutos % 60;
