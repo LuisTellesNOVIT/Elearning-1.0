@@ -110,7 +110,7 @@ describe('Tablero de la consola (T-69 #410, CP-REP-12)', () => {
     const { unmount } = render(<PantallaTablero empresaId={ANDINA} />);
     expect(await screen.findByText('Cumplimiento general')).toBeTruthy();
     expect(screen.queryByRole('table', { name: 'Cumplimiento por empresa' })).toBeNull();
-    const pdf = screen.getByRole('link', { name: 'PDF' }) as HTMLAnchorElement;
+    const pdf = screen.getByRole<HTMLAnchorElement>('link', { name: 'PDF' });
     expect(new URL(pdf.href).searchParams.get('empresa_id')).toBe(ANDINA);
     unmount();
 

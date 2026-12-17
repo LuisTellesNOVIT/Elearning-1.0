@@ -59,7 +59,7 @@ describe('Clientes · accesos por fila (T-69 #410)', () => {
     apiConError(403, { '/empresas': lista });
     render(<PantallaClientes />);
     const accesos = await screen.findByRole('list', { name: 'Accesos de Empresa Andina S.A.C.' });
-    const enlaces = within(accesos).getAllByRole('link') as HTMLAnchorElement[];
+    const enlaces = within(accesos).getAllByRole<HTMLAnchorElement>('link');
     expect(enlaces.map((a) => [a.textContent, new URL(a.href).pathname])).toEqual([
       ['Tablero', `/consola/clientes/${ANDINA}/tablero`],
       ['Reportes', `/consola/clientes/${ANDINA}/reportes`],

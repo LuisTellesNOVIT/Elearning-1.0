@@ -337,18 +337,23 @@ describe('HU-A01 · Tablero (#71)', () => {
   it('T-69 (#410): una empresa sin cursos obligatorios asignados aparece al final con porcentaje null', async () => {
     const nueva = await bd.empresa.create({
       data: {
-        aseguradora_id: (await bd.empresa.findUniqueOrThrow({ where: { id: e4.andina } }))
+        aseguradora_id: (await bd.empresa.findUniqueOrThrow({ where: { id: e.andina } }))
           .aseguradora_id,
-        razon_social: `Agrícola Sin Cursos ${e4.sufijo}`,
+        razon_social: `Agrícola Sin Cursos ${e.sufijo}`,
         ruc: `20${String(randomInt(100_000_000, 999_999_999))}`,
         rubro: 'mineria',
         origen: 'manual',
         estado: 'activa',
       },
     });
-    const t = await tableroDe(e4.usuarios.adminFeSeguros);
-    const ultima = t.por_empresa.at(-1);
-    expect(ultima).toMatchObject({
+    const t = await tableroDe(e.usuarios.adminFeSeguros);
+    // Primero las que tienen asignados; al final las sin asignados, por razón social.
+    const nulos = t.por_empresa.findIndex((p) => p.porcentaje === null);
+    expect(nulos).toBeGreaterThan(0);
+    expect(t.por_empresa.slice(nulos).every((p) => p.porcentaje === null)).toBe(true);
+    const sinAsignados = t.por_empresa.slice(nulos).map((p) => p.razon_social);
+    expect(sinAsignados).toEqual([...sinAsignados].sort((a, b) => a.localeCompare(b, 'es')));
+    expect(t.por_empresa.find((p) => p.empresa_id === nueva.id)).toMatchObject({
       empresa_id: nueva.id,
       asignados: 0,
       cumplen: 0,
