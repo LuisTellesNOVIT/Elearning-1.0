@@ -13,13 +13,23 @@ export const adminAseguradora: Perfil = {
   nombres: 'Lucía',
   apellido_paterno: 'Paredes',
   roles: ['admin_aseguradora'],
-  // `encuesta.configurar` no es de la aseguradora: está para probar que la consola no lo usa.
+  // `encuesta.configurar`, `activacion.desbloquear`, `activacion.aprobar` y `charla.gestionar` no
+  // son de la aseguradora (el desbloqueo sí es del superadmin): están para probar que la consola no
+  // los usa (T-70 #411, T-72 #413).
   permisos: [
     'calificacion.ver',
     'calificacion.exportar',
     'encuesta.ver_resultados',
     'encuesta.configurar',
     'matricula.gestionar',
+    'empresa.configurar',
+    'activacion.ver',
+    'activacion.kit',
+    'reporte.exportar',
+    'activacion.desbloquear',
+    'activacion.reenviar_enlace',
+    'activacion.aprobar',
+    'charla.gestionar',
   ],
   portal: 'consola',
   debe_cambiar_password: false,

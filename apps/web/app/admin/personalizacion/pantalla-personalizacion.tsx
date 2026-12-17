@@ -10,12 +10,8 @@
  */
 import { LIMITES_EMPRESA, LIMITES_LOGO } from '@novit/reglas';
 import { Alerta, Boton, CampoTexto, MarcaPortal, Tarjeta } from '@novit/ui';
-import { useEffect, useId, useState } from 'react';
-import {
-  type AccionesPortal,
-  type Perfil,
-  PortalConSesion,
-} from '../../../components/portal-con-sesion';
+import { type ReactNode, useEffect, useId, useState } from 'react';
+import { type AccionesPortal, PortalConSesion } from '../../../components/portal-con-sesion';
 import {
   type CambiosEmpresa,
   type EmpresaConfiguracion,
@@ -27,10 +23,35 @@ import {
 } from './api';
 import estilos from './personalizacion.module.css';
 
-export function PantallaPersonalizacion() {
+export function PantallaPersonalizacion({
+  empresaId = null,
+  encabezado = null,
+}: {
+  /**
+   * Empresa que abre la consola de clientes (T-72 #413, decisión de #45): el admin de aseguradora y
+   * el superadmin cambian los parámetros y el nombre del portal y pueden quitar el logo, pero no lo
+   * suben (P-141 #269: POST /recursos/subidas es solo AE SA). null en el portal admin.
+   */
+  empresaId?: string | null;
+  /** Encabezado de la consola (volver al cliente y su razón social). */
+  encabezado?: ReactNode;
+} = {}) {
+  const enConsola = empresaId !== null;
   return (
-    <PortalConSesion portal="admin" titulo="Personalización del portal">
-      {(perfil, acciones) => <ContenidoPersonalizacion perfil={perfil} acciones={acciones} />}
+    <PortalConSesion
+      portal={enConsola ? 'consola' : 'admin'}
+      titulo={enConsola ? 'Personalización' : 'Personalización del portal'}
+    >
+      {(perfil, acciones) => (
+        <>
+          {encabezado}
+          <ContenidoPersonalizacion
+            empresaId={empresaId ?? perfil.empresa?.id ?? null}
+            enConsola={enConsola}
+            acciones={acciones}
+          />
+        </>
+      )}
     </PortalConSesion>
   );
 }
@@ -62,13 +83,14 @@ const numero = (texto: string): number | string => {
 };
 
 function ContenidoPersonalizacion({
-  perfil,
+  empresaId,
+  enConsola,
   acciones,
 }: {
-  perfil: Perfil;
+  empresaId: string | null;
+  enConsola: boolean;
   acciones: AccionesPortal;
 }) {
-  const empresaId = perfil.empresa?.id ?? null;
   const [empresa, setEmpresa] = useState<EmpresaConfiguracion | null>(null);
   const [formulario, setFormulario] = useState<Formulario | null>(null);
   const [logo, setLogo] = useState<Logo>({ tipo: 'actual' });
@@ -156,12 +178,15 @@ function ContenidoPersonalizacion({
       setFormulario(formularioDe(e));
       setLogo({ tipo: 'actual' });
       setErrores({});
-      acciones.actualizarEmpresa({
-        id: e.id,
-        razon_social: e.razon_social,
-        nombre_portal: e.nombre_portal,
-        logo_url: e.logo_url,
-      });
+      // En la consola la cabecera es la de la aseguradora: no cambia con la empresa del cliente.
+      if (!enConsola) {
+        acciones.actualizarEmpresa({
+          id: e.id,
+          razon_social: e.razon_social,
+          nombre_portal: e.nombre_portal,
+          logo_url: e.logo_url,
+        });
+      }
       setAviso({ tono: 'exito', texto: 'Se guardaron los cambios.' });
     } catch (e) {
       if (e instanceof ErrorApi && e.campos.length > 0) {
@@ -231,22 +256,26 @@ function ContenidoPersonalizacion({
                   )}
                 </div>
                 <div className={estilos.logoAcciones}>
-                  <label htmlFor={idLogo} className={estilos.botonArchivo}>
-                    {subiendo ? 'Subiendo…' : logoVista ? 'Cambiar logo' : 'Subir logo'}
-                  </label>
-                  <input
-                    id={idLogo}
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp"
-                    className={estilos.oculto}
-                    aria-labelledby={`${idLogo}-etiqueta`}
-                    aria-describedby={`${idLogo}-ayuda${errores.logo ? ` ${idLogo}-error` : ''}`}
-                    disabled={subiendo}
-                    onChange={(e) => {
-                      void elegirLogo(e.target.files?.[0]);
-                      e.target.value = '';
-                    }}
-                  />
+                  {enConsola ? null : (
+                    <>
+                      <label htmlFor={idLogo} className={estilos.botonArchivo}>
+                        {subiendo ? 'Subiendo…' : logoVista ? 'Cambiar logo' : 'Subir logo'}
+                      </label>
+                      <input
+                        id={idLogo}
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        className={estilos.oculto}
+                        aria-labelledby={`${idLogo}-etiqueta`}
+                        aria-describedby={`${idLogo}-ayuda${errores.logo ? ` ${idLogo}-error` : ''}`}
+                        disabled={subiendo}
+                        onChange={(e) => {
+                          void elegirLogo(e.target.files?.[0]);
+                          e.target.value = '';
+                        }}
+                      />
+                    </>
+                  )}
                   {logoVista ? (
                     <Boton
                       type="button"
@@ -263,9 +292,15 @@ function ContenidoPersonalizacion({
                 </div>
               </div>
               <p id={`${idLogo}-ayuda`} className="fs-campo__ayuda">
-                PNG, JPG o WebP de hasta {LIMITES_LOGO.bytes / 1024 / 1024} MB y de{' '}
-                {LIMITES_LOGO.ladoMinimo} a {LIMITES_LOGO.ladoMaximo.toLocaleString('en-US')}{' '}
-                píxeles por lado. Se muestra a la derecha del logo de FeSeguros.
+                {enConsola ? (
+                  'El logo lo sube la empresa desde su portal. Aquí solo se puede quitar.'
+                ) : (
+                  <>
+                    PNG, JPG o WebP de hasta {LIMITES_LOGO.bytes / 1024 / 1024} MB y de{' '}
+                    {LIMITES_LOGO.ladoMinimo} a {LIMITES_LOGO.ladoMaximo.toLocaleString('en-US')}{' '}
+                    píxeles por lado. Se muestra a la derecha del logo de FeSeguros.
+                  </>
+                )}
               </p>
               {errores.logo ? (
                 <p id={`${idLogo}-error`} className="fs-campo__error" role="alert">
@@ -328,7 +363,11 @@ function ContenidoPersonalizacion({
         <div className={estilos.vistaMarco} data-testid="vista-previa-marca">
           <MarcaPortal portal="admin" empresa={vistaPrevia} />
         </div>
-        <p className={estilos.vistaNota}>Así se verá la cabecera del portal de tu empresa.</p>
+        <p className={estilos.vistaNota}>
+          {enConsola
+            ? 'Así se verá la cabecera del portal de la empresa.'
+            : 'Así se verá la cabecera del portal de tu empresa.'}
+        </p>
       </aside>
     </form>
   );

@@ -115,7 +115,6 @@ function ContenidoDetalle({ id, perfil }: { id: string; perfil: Perfil }) {
 
   const d = detalle;
   const i = d.indicadores;
-  const consulta = `empresa_id=${encodeURIComponent(d.id)}`;
   return (
     <div className={estilos.pantalla}>
       {volver}
@@ -199,7 +198,12 @@ function ContenidoDetalle({ id, perfil }: { id: string; perfil: Perfil }) {
             </Link>
           </li>
           <li>
-            <Link className={estilos.enlace} href={`/consola/activacion?${consulta}`}>
+            <Link className={estilos.enlace} href={`/consola/clientes/${d.id}/personalizacion`}>
+              Personalización
+            </Link>
+          </li>
+          <li>
+            <Link className={estilos.enlace} href={`/consola/clientes/${d.id}/activacion`}>
               Activación
             </Link>
           </li>
