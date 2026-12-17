@@ -9,11 +9,14 @@ import {
 import {
   ESTADOS_MATRICULA_ACTIVA,
   faltantesParaPublicar,
+  historialDeVersiones,
   leerDimensionesImagen,
+  MENSAJES_FICHA,
   MENSAJE_CODIGO_DUPLICADO,
   MENSAJE_CODIGO_FIJO,
   MENSAJE_TITULO_DUPLICADO,
   mensajePublicacion,
+  normalizarFicha,
   normalizarTituloCurso,
   puedeCambiarCodigo,
   puedeEliminarCurso,
@@ -55,6 +58,7 @@ import type {
   EditarCursoDto,
   FaltanteRespuesta,
   FiltroCursosGestionDto,
+  HistorialVersionesRespuesta,
 } from './cursos-gestion.dto.js';
 
 /** Variables de entorno que deciden si se publica contenido «[MUESTRA]» (decisión #24). */
@@ -195,6 +199,7 @@ export class CursosGestionService {
         categoria: { select: { id: true, nombre: true } },
         banco: { select: { id: true } },
         evaluacion: { select: { cantidad_sorteo: true } },
+        video_presentacion: { select: { id: true, nombre: true, s3_key: true } },
         modulos: {
           orderBy: { orden: 'asc' },
           include: { lecciones: { orderBy: { orden: 'asc' }, include: INCLUIR_LECCION } },
@@ -234,6 +239,19 @@ export class CursosGestionService {
       editable,
       publicado_en: c.publicado_en?.toISOString() ?? null,
       descripcion: c.descripcion,
+      // Ficha del curso (T-80 #435, RN-CUR-11).
+      instructor_nombre: c.instructor_nombre,
+      instructor_cargo: c.instructor_nombre === null ? null : c.instructor_cargo,
+      aprendizajes: c.aprendizajes,
+      habilidades: c.habilidades,
+      video_presentacion:
+        c.video_presentacion === null
+          ? null
+          : {
+              id: c.video_presentacion.id,
+              nombre: c.video_presentacion.nombre,
+              url: await this.almacen.urlFirmada(c.video_presentacion.s3_key),
+            },
       banco_id: c.banco?.id ?? null,
       preguntas_en_banco: preguntas,
       cantidad_sorteo: c.evaluacion?.cantidad_sorteo ?? null,
@@ -342,6 +360,8 @@ export class CursosGestionService {
     return this.escribir(alcance, async (tx) => {
       const curso = await cursoParaEditar(tx, alcance, id);
       const datos: Record<string, unknown> = {};
+      // RN-CUR-11 (T-80 #435): la ficha del curso. No crea versión (decisión #158).
+      Object.assign(datos, await this.fichaValida(tx, alcance, curso, dto));
       if (titulo !== undefined && titulo !== curso.titulo) {
         await this.exigirTituloLibre(tx, curso.empresa_id, titulo, id);
         datos.titulo = titulo;
@@ -384,6 +404,100 @@ export class CursosGestionService {
       }
       return this.leer(tx, alcance, id);
     });
+  }
+
+  /**
+   * RN-CUR-11 (T-80 #435; P-178 #433, punto 2): instructor, «Lo que aprenderás», habilidades y
+   * video de presentación. Solo cambia lo enviado; null o vacío lo quita. El video es un recurso de
+   * tipo video ya subido de la misma empresa del curso (uno de otra empresa responde 404, como la
+   * portada).
+   */
+  private async fichaValida(
+    tx: TransaccionPrisma,
+    alcance: AlcanceSolicitud,
+    curso: { id: string; empresa_id: string | null },
+    dto: EditarCursoDto,
+  ): Promise<Record<string, unknown>> {
+    const tocaFicha =
+      dto.instructor_nombre !== undefined ||
+      dto.instructor_cargo !== undefined ||
+      dto.aprendizajes !== undefined ||
+      dto.habilidades !== undefined;
+    const datos: Record<string, unknown> = {};
+    if (tocaFicha) {
+      const actual = await tx.curso.findUniqueOrThrow({
+        where: { id: curso.id },
+        select: { instructor_nombre: true },
+      });
+      const ficha = normalizarFicha(
+        {
+          ...(dto.instructor_nombre === undefined
+            ? {}
+            : { instructor_nombre: dto.instructor_nombre }),
+          ...(dto.instructor_cargo === undefined ? {} : { instructor_cargo: dto.instructor_cargo }),
+          ...(dto.aprendizajes === undefined ? {} : { aprendizajes: dto.aprendizajes }),
+          ...(dto.habilidades === undefined ? {} : { habilidades: dto.habilidades }),
+        },
+        actual,
+      );
+      if (!ficha.ok) throw errorDeRegla(ficha.error, ficha.campo);
+      Object.assign(datos, ficha.valor);
+    }
+    if (dto.video_presentacion_recurso_id === null) {
+      datos.video_presentacion_recurso_id = null;
+    } else if (dto.video_presentacion_recurso_id !== undefined) {
+      const campo = 'video_presentacion_recurso_id';
+      const r = await recursoParaEditar(tx, alcance, dto.video_presentacion_recurso_id);
+      if (r.empresa_id !== curso.empresa_id) throw noEncontrado();
+      if (r.tipo !== 'video' || !(await this.almacen.existe(r.s3_key))) {
+        throw errorValidacion([{ campo, codigo: 'RN-CUR-11', mensaje: MENSAJES_FICHA.video }]);
+      }
+      datos.video_presentacion_recurso_id = r.id;
+    }
+    return datos;
+  }
+
+  /**
+   * «Historial de versiones» del editor (T-80 #435; P-178 #433, punto 12): solo lectura, con la
+   * versión y su fecha, de registro_auditoria. Ve el historial quien ve el curso en el editor
+   * (RN-SEG-08, decisión #21). Los registros de un curso del catálogo general no tienen empresa y la
+   * RLS no se los muestra al admin_empresa: ya comprobado el acceso al curso, se leen con el rol del
+   * sistema, solo las acciones de ese curso y solo la versión y la fecha.
+   */
+  async versiones(alcance: AlcanceSolicitud, id: string): Promise<HistorialVersionesRespuesta> {
+    const curso = await this.bd.conAlcance(alcance, async (tx) => {
+      const leido = await this.leer(tx, alcance, id);
+      const fila = await tx.curso.findUniqueOrThrow({
+        where: { id },
+        select: { creado_en: true, publicado_en: true },
+      });
+      return { version: leido.version, empresa_id: leido.empresa_id, ...fila };
+    });
+    const registros = await this.bd.conSistema((tx) =>
+      tx.registroAuditoria.findMany({
+        where: {
+          entidad: 'curso',
+          entidad_id: id,
+          empresa_id: curso.empresa_id,
+          accion: { in: ['curso.version', 'curso.publicar'] },
+        },
+        orderBy: { creado_en: 'asc' },
+        select: { accion: true, despues: true, creado_en: true },
+      }),
+    );
+    const primeraPublicacion =
+      registros.find((r) => r.accion === 'curso.publicar')?.creado_en ?? curso.publicado_en;
+    const cambios = registros
+      .filter((r) => r.accion === 'curso.version')
+      .map((r) => ({ version: versionDe(r.despues), fecha: r.creado_en }));
+    return {
+      datos: historialDeVersiones({
+        versionActual: curso.version,
+        creadoEn: curso.creado_en,
+        primeraPublicacion,
+        cambios,
+      }),
+    };
   }
 
   /**
@@ -681,4 +795,11 @@ function valor<T>(
 ): T {
   if (!r.ok) throw errorDeRegla(r.error, campo);
   return r.valor;
+}
+
+/** Versión que creó un registro curso.version (`despues.version`); 0 si no se puede leer. */
+function versionDe(despues: unknown): number {
+  if (typeof despues !== 'object' || despues === null) return 0;
+  const v = (despues as { version?: unknown }).version;
+  return typeof v === 'number' ? v : 0;
 }

@@ -120,6 +120,71 @@ export class EditarCursoDto {
   @IsOptional()
   @IsUUID('all', UUID_VALIDO)
   portada_recurso_id?: string;
+
+  // ── Ficha del curso (T-80 #435, P-178 #433, RN-CUR-11): opcional; null o vacío la quita ──
+
+  @ApiPropertyOptional({
+    nullable: true,
+    type: String,
+    maxLength: 120,
+    example: 'Ing. Lucía Paredes',
+    description: 'Instructor de la ficha (RN-CUR-11). Vacío o null lo quita, con su cargo.',
+  })
+  @IsOptional()
+  @IsString(TEXTO)
+  @MaxLength(500, { message: 'El texto es demasiado largo.' })
+  instructor_nombre?: string | null;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    type: String,
+    maxLength: 120,
+    example: 'Instructora · Especialista SST',
+    description: 'Línea bajo el nombre; exige el nombre del instructor (RN-CUR-11).',
+  })
+  @IsOptional()
+  @IsString(TEXTO)
+  @MaxLength(500, { message: 'El texto es demasiado largo.' })
+  instructor_cargo?: string | null;
+
+  @ApiPropertyOptional({
+    type: [String],
+    maxItems: 8,
+    example: ['Evaluar la escena antes de actuar', 'Aplicar RCP de alta calidad'],
+    description:
+      '«Lo que aprenderás»: hasta 8 puntos de hasta 200 caracteres; se quitan los vacíos y repetidos (RN-CUR-11). [] lo quita.',
+  })
+  @IsOptional()
+  @IsArray({ message: 'Debe ser una lista.' })
+  @ArrayMaxSize(50, { message: 'La lista es demasiado larga.' })
+  @IsString({ each: true, message: 'Cada punto debe ser un texto.' })
+  @MaxLength(1000, { each: true, message: 'El texto es demasiado largo.' })
+  aprendizajes?: string[];
+
+  @ApiPropertyOptional({
+    type: [String],
+    maxItems: 10,
+    example: ['Primeros auxilios', 'Uso del DEA'],
+    description:
+      '«Habilidades que ganarás»: hasta 10 de hasta 40 caracteres; se quitan los vacíos y repetidos (RN-CUR-11). [] las quita.',
+  })
+  @IsOptional()
+  @IsArray({ message: 'Debe ser una lista.' })
+  @ArrayMaxSize(50, { message: 'La lista es demasiado larga.' })
+  @IsString({ each: true, message: 'Cada habilidad debe ser un texto.' })
+  @MaxLength(1000, { each: true, message: 'El texto es demasiado largo.' })
+  habilidades?: string[];
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    nullable: true,
+    type: String,
+    description:
+      'Video de presentación: recurso de tipo video ya subido y confirmado del mismo curso (empresa) (RN-CUR-11). null lo quita.',
+  })
+  @IsOptional()
+  @IsUUID('all', UUID_VALIDO)
+  video_presentacion_recurso_id?: string | null;
 }
 
 export class FiltroCursosGestionDto {
@@ -255,9 +320,25 @@ export class CursoListaRespuesta extends CursoResumenRespuesta {
   empresas_con_matriculas: number;
 }
 
+export class VideoPresentacionGestionRespuesta {
+  @ApiProperty({ format: 'uuid' }) id: string;
+  @ApiProperty() nombre: string;
+  @ApiProperty({ description: 'URL firmada para la vista previa del editor.' }) url: string;
+}
+
 export class CursoGestionRespuesta extends CursoResumenRespuesta {
   @ApiProperty() descripcion: string;
   @ApiProperty() portada_url: string;
+  @ApiProperty({ nullable: true, type: String, description: 'RN-CUR-11.' })
+  instructor_nombre: string | null;
+  @ApiProperty({ nullable: true, type: String, description: 'RN-CUR-11.' })
+  instructor_cargo: string | null;
+  @ApiProperty({ type: [String], description: '«Lo que aprenderás» (RN-CUR-11).' })
+  aprendizajes: string[];
+  @ApiProperty({ type: [String], description: '«Habilidades que ganarás» (RN-CUR-11).' })
+  habilidades: string[];
+  @ApiProperty({ type: VideoPresentacionGestionRespuesta, nullable: true })
+  video_presentacion: VideoPresentacionGestionRespuesta | null;
   @ApiProperty({ format: 'uuid', nullable: true, type: String }) banco_id: string | null;
   @ApiProperty() preguntas_en_banco: number;
   @ApiProperty({ nullable: true, type: Number }) cantidad_sorteo: number | null;
@@ -475,4 +556,24 @@ export class CrearSubtituloDto {
   @IsString(TEXTO)
   @MaxLength(200_000, { message: 'La transcripción no puede pasar de 200,000 caracteres.' })
   transcripcion?: string;
+}
+
+// ── Historial de versiones (T-80 #435, P-178 #433 punto 12) ─────────────────
+
+export class VersionCursoRespuesta {
+  @ApiProperty({ example: 2 }) version: number;
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    format: 'date-time',
+    description:
+      'Versión 1: primera publicación (o creación, si nunca se publicó). Las demás: el registro curso.version que la creó. null si el registro ya se depuró (RN-SEG-12).',
+  })
+  fecha: string | null;
+  @ApiProperty({ description: 'Es la versión vigente del curso.' }) actual: boolean;
+}
+
+export class HistorialVersionesRespuesta {
+  @ApiProperty({ type: [VersionCursoRespuesta], description: 'De la más reciente a la primera.' })
+  datos: VersionCursoRespuesta[];
 }
