@@ -5,6 +5,7 @@
  * completada».
  */
 import { Boton } from '@novit/ui';
+import Link from 'next/link';
 import { useEffect, useId, useRef } from 'react';
 import type { Reproducir } from '../../../../../../lib/reproductor';
 import estilos from './reproductor.module.css';
@@ -107,7 +108,14 @@ function peso(bytes: number): string {
 }
 
 /** «Materiales de la lección»: imágenes, archivos y PDF de apoyo (leccion_material, RN-CUR-09). */
-export function MaterialesLeccion({ materiales }: { materiales: Reproducir['materiales'] }) {
+export function MaterialesLeccion({
+  materiales,
+  comunidadHref = null,
+}: {
+  materiales: Reproducir['materiales'];
+  /** Enlace a la comunidad del curso (T-74 #419): «Preguntar en la comunidad». */
+  comunidadHref?: string | null;
+}) {
   const id = useId();
   return (
     <section className={estilos.panel} aria-labelledby={`${id}-titulo`}>
@@ -126,6 +134,13 @@ export function MaterialesLeccion({ materiales }: { materiales: Reproducir['mate
           ))}
         </ul>
       )}
+      {comunidadHref !== null ? (
+        <p className={estilos.preguntar}>
+          <Link href={comunidadHref}>
+            <span aria-hidden="true">💬 </span>Preguntar en la comunidad
+          </Link>
+        </p>
+      ) : null}
     </section>
   );
 }

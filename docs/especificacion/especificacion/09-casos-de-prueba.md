@@ -2,7 +2,7 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
-338 casos de aceptación con pasos, resultado esperado y Gherkin listo para Playwright / Jest.
+339 casos de aceptación con pasos, resultado esperado y Gherkin listo para Playwright / Jest.
 
 Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca un caso que NOVIT todavía no aprobó. `@reemplazado` marca un caso que otro reemplazó: conserva su código, pero la e2e no lo ejecuta ni lo cuenta, y su nota dice qué caso lo reemplaza (CP-INT-12, T-58 #377).
 
@@ -6553,6 +6553,54 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
     Y No aparece como miembro de la comunidad de Unidad Minera Sur
 ```
 
+### CP-COM-22 · El curso y el reproductor llevan a la comunidad del curso y a la evaluación final
+
+**Actor:** Trabajador · **Reglas:** RN-COM-09, RN-PRO-05 · **Prioridad:** Media
+
+**Dado** un trabajador de Empresa Andina matriculado en «Trabajos en altura» (2 lecciones, la primera completada: avance 50 %), la comunidad de tipo curso de ese curso y «Espacios confinados», un curso sin comunidad en el que también está matriculado
+
+**Pasos**
+
+1. Abre el detalle de «Trabajos en altura» y pulsa «Ir a la comunidad»
+2. Abre la primera lección del curso
+3. Abre la última lección y la lee hasta el final
+4. Pulsa «💬 Preguntar en la comunidad»
+5. Vuelve a la última lección y pulsa «Rendir evaluación →»
+6. Abre el detalle de «Espacios confinados» y una de sus lecciones
+
+**Resultado esperado**
+
+- El detalle muestra la tarjeta «Comunidad del curso» con el nombre de la comunidad y sus miembros
+- «Ir a la comunidad» abre Comunidades con la comunidad del curso elegida
+- Con avance 50 % la lección no ofrece «Rendir evaluación →»
+- Al completar la última lección (avance 100 %) aparece «Rendir evaluación →»
+- «Preguntar en la comunidad» abre Comunidades con la comunidad del curso elegida
+- «Rendir evaluación →» lleva a la evaluación final del curso
+- «Espacios confinados» no muestra la tarjeta «Comunidad del curso» ni «Preguntar en la comunidad»
+- La pantalla funciona en 360 px de ancho
+
+**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-74 (#419) a partir del pedido de NOVIT del 16/12/2026 de completar el portal frente al prototipo (`is.curso`, `is.player`). La comunidad del curso es la de tipo curso con `curso_id` de ese curso entre las que trae GET /comunidades; sin ella no se muestran la tarjeta ni el enlace. Sin ranking de participantes, sesiones en vivo ni prerrequisito del curso (excluidos). La evaluación misma la cubren CP-PRO-03 y CP-EVA-01.
+
+```gherkin
+  @CP-COM-22 @media @propuesto
+  Escenario: El curso y el reproductor llevan a la comunidad del curso y a la evaluación final
+    Dado un trabajador de Empresa Andina matriculado en «Trabajos en altura» (2 lecciones, la primera completada: avance 50 %), la comunidad de tipo curso de ese curso y «Espacios confinados», un curso sin comunidad en el que también está matriculado
+    Cuando Abre el detalle de «Trabajos en altura» y pulsa «Ir a la comunidad»
+    Y Abre la primera lección del curso
+    Y Abre la última lección y la lee hasta el final
+    Y Pulsa «💬 Preguntar en la comunidad»
+    Y Vuelve a la última lección y pulsa «Rendir evaluación →»
+    Y Abre el detalle de «Espacios confinados» y una de sus lecciones
+    Entonces El detalle muestra la tarjeta «Comunidad del curso» con el nombre de la comunidad y sus miembros
+    Y «Ir a la comunidad» abre Comunidades con la comunidad del curso elegida
+    Y Con avance 50 % la lección no ofrece «Rendir evaluación →»
+    Y Al completar la última lección (avance 100 %) aparece «Rendir evaluación →»
+    Y «Preguntar en la comunidad» abre Comunidades con la comunidad del curso elegida
+    Y «Rendir evaluación →» lleva a la evaluación final del curso
+    Y «Espacios confinados» no muestra la tarjeta «Comunidad del curso» ni «Preguntar en la comunidad»
+    Y La pantalla funciona en 360 px de ancho
+```
+
 ## Logros
 
 ### CP-LOG-01 · Puntos por lección, una vez por lección y matrícula
@@ -10063,6 +10111,8 @@ T-59 (#378) agrega CP-ORG-20 con la etiqueta `@propuesto` (reenviar la invitaci�
 NOVIT aprobó el 16/12/2026, en la puerta de la etapa 4 (#97), los 10 casos que tenían `@propuesto` antes de T-59: CP-ACT-38, CP-CUR-18, CP-ORG-18, CP-ORG-19, CP-USR-22 a CP-USR-25, CP-COM-21 y CP-LOG-08, y los textos «Debe quedar al menos un superadmin activo.» (CP-USR-24) y «Ya pediste 3 códigos. Espera una hora.» (cambio de correo, CP-USR-19). T-58 (#377) les quita la etiqueta; CP-ORG-20 la conserva hasta la puerta de la etapa 5 (#386). También marca CP-INT-12 con `@reemplazado`: lo reemplaza CP-EMI-10 (HU-E01 #76), y NOVIT lo confirma en la puerta de la etapa 5 (#386). Siguen 337 códigos CP; la e2e cuenta 336.
 
 T-69 (#410) agrega CP-REP-12 con la etiqueta `@propuesto` (el superadmin y el admin de aseguradora entran al Tablero consolidado, decisión de NOVIT del 16/12/2026 en #45, opción A) y lo activa en `e2e/casos/activos.ts`: 338 códigos CP; la e2e cuenta 337.
+
+T-74 (#419) agrega CP-COM-22 con la etiqueta `@propuesto` (el curso y el reproductor llevan a la comunidad del curso y a la evaluación final, pedido de NOVIT del 16/12/2026) y lo activa en `e2e/casos/activos.ts`: 339 códigos CP; la e2e cuenta 338.
 
 | Módulo | Reglas | Con caso | Sin caso |
 | --- | --- | --- | --- |

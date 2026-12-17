@@ -146,7 +146,25 @@ async function pedir<T>(ruta: string, metodo = 'GET', cuerpo?: unknown): Promise
 
 const id = (valor: string) => encodeURIComponent(valor);
 
-export const misComunidades = () => pedir<{ datos: Comunidad[] }>('/comunidades');
+/** Ruta de GET /comunidades (también la precargan el curso y el reproductor, T-74 #419). */
+export const RUTA_MIS_COMUNIDADES = '/comunidades';
+
+export const misComunidades = () => pedir<{ datos: Comunidad[] }>(RUTA_MIS_COMUNIDADES);
+
+/**
+ * Comunidad del curso (T-74 #419): la de tipo curso con `curso_id` de ese curso, entre las que ve el
+ * usuario (la API ya filtra por empresa y membresía, RN-COM-09). Sin ninguna, null.
+ */
+export function comunidadDelCurso(lista: readonly Comunidad[], cursoId: string): Comunidad | null {
+  return (
+    lista.find((c) => c.tipo === 'curso' && c.estado === 'activa' && c.curso?.id === cursoId) ??
+    null
+  );
+}
+
+/** Enlace que abre Comunidades en esa comunidad (`?comunidad=`, el mismo de la campana). */
+export const enlaceComunidad = (comunidadId: string) =>
+  `/comunidades?comunidad=${encodeURIComponent(comunidadId)}`;
 
 export const ranking = () => pedir<{ datos: PosicionRanking[] }>('/comunidades/ranking');
 
