@@ -189,6 +189,16 @@ function ContenidoDetalle({ id, perfil }: { id: string; perfil: Perfil }) {
             </Link>
           </li>
           <li>
+            <Link className={estilos.enlace} href={`/consola/clientes/${d.id}/calificaciones`}>
+              Calificaciones
+            </Link>
+          </li>
+          <li>
+            <Link className={estilos.enlace} href={`/consola/clientes/${d.id}/encuestas`}>
+              Encuestas
+            </Link>
+          </li>
+          <li>
             <Link className={estilos.enlace} href={`/consola/activacion?${consulta}`}>
               Activación
             </Link>
