@@ -159,6 +159,40 @@ a:hover {
   font: inherit;
 }
 
+.fs-clave {
+  position: relative;
+}
+
+.fs-clave .fs-campo__control {
+  padding-right: 52px;
+}
+
+.fs-clave__boton {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 100%;
+  min-height: 44px;
+  border: 0;
+  border-radius: 0 10px 10px 0;
+  background: transparent;
+  color: var(--color-texto-secundario);
+  cursor: pointer;
+}
+
+.fs-clave__boton:hover {
+  color: var(--color-primario-oscuro);
+}
+
+.fs-clave__boton:focus-visible {
+  outline: 2px solid var(--color-primario);
+  outline-offset: -2px;
+}
+
 .fs-campo__control[aria-invalid='true'] {
   border: 2px solid var(--color-error-texto);
 }
