@@ -111,7 +111,13 @@ export interface ExportacionInforme {
   archivo: string | null;
 }
 
-export const obtenerResultados = () => pedir<Resultados>('/encuestas/resultados');
+/** La consola de clientes manda la empresa (T-70 #411); null en el portal admin. */
+export const obtenerResultados = (empresaId: string | null = null) =>
+  pedir<Resultados>(
+    empresaId === null
+      ? '/encuestas/resultados'
+      : `/encuestas/resultados?empresa_id=${encodeURIComponent(empresaId)}`,
+  );
 
 export const obtenerEncuesta = () => pedir<Encuesta>('/encuestas/actual');
 
@@ -123,8 +129,11 @@ export const listarCategorias = () => pedir<{ datos: Categoria[] }>('/encuestas/
 export const crearCategoria = (nombre: string) =>
   pedir<Categoria>('/encuestas/categorias', { method: 'POST', body: JSON.stringify({ nombre }) });
 
-export const pedirInforme = () =>
-  pedir<ExportacionInforme>('/encuestas/informe', { method: 'POST', body: JSON.stringify({}) });
+export const pedirInforme = (empresaId: string | null = null) =>
+  pedir<ExportacionInforme>('/encuestas/informe', {
+    method: 'POST',
+    body: JSON.stringify(empresaId === null ? {} : { empresa_id: empresaId }),
+  });
 
 export const obtenerExportacion = (id: string) =>
   pedir<ExportacionInforme>(`/exportaciones/${encodeURIComponent(id)}`);

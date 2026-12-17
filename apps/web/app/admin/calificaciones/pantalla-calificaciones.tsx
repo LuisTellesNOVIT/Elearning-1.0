@@ -8,7 +8,7 @@
  */
 import { Alerta, Avatar, Boton, Etiqueta } from '@novit/ui';
 import Link from 'next/link';
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { type Perfil, PortalConSesion } from '../../../components/portal-con-sesion';
 import {
   ErrorApi,
@@ -27,10 +27,31 @@ import {
 } from './api';
 import estilos from './calificaciones.module.css';
 
-export function PantallaCalificaciones({ busquedaInicial = '' }: { busquedaInicial?: string }) {
+/**
+ * `empresaId`: la empresa que abre la consola de clientes (T-70 #411, decisión de #45 y P-99 #197);
+ * el resumen, la lista y las exportaciones van con `empresa_id` y la API valida el alcance. null en
+ * el portal admin.
+ */
+export function PantallaCalificaciones({
+  busquedaInicial = '',
+  empresaId = null,
+  encabezado = null,
+}: {
+  busquedaInicial?: string;
+  empresaId?: string | null;
+  /** Encabezado de la consola (volver al cliente y su razón social). */
+  encabezado?: ReactNode;
+}) {
   return (
-    <PortalConSesion portal="admin" titulo="Calificaciones">
-      {(perfil) => <ContenidoCalificaciones perfil={perfil} busquedaInicial={busquedaInicial} />}
+    <PortalConSesion portal={empresaId === null ? 'admin' : 'consola'} titulo="Calificaciones">
+      {(perfil) => (
+        <ContenidoCalificaciones
+          perfil={perfil}
+          busquedaInicial={busquedaInicial}
+          empresaId={empresaId}
+          encabezado={encabezado}
+        />
+      )}
     </PortalConSesion>
   );
 }
@@ -75,12 +96,17 @@ interface EstadoExportacion {
 function ContenidoCalificaciones({
   perfil,
   busquedaInicial,
+  empresaId,
+  encabezado,
 }: {
   perfil: Perfil;
   busquedaInicial: string;
+  empresaId: string | null;
+  encabezado: ReactNode;
 }) {
   const puedeExportar = perfil.permisos.includes('calificacion.exportar');
-  const puedeMatricular = perfil.permisos.includes('matricula.gestionar');
+  // «Matriculados» del curso es del portal admin: la consola no enlaza ahí.
+  const puedeMatricular = empresaId === null && perfil.permisos.includes('matricula.gestionar');
   const [filtros, setFiltros] = useState<Filtros>({ ...SIN_FILTROS, q: busquedaInicial });
   const [vista, setVista] = useState<Vista>('trabajador');
   const [resumen, setResumen] = useState<Resumen | null>(null);
@@ -92,23 +118,26 @@ function ContenidoCalificaciones({
   const [exportacion, setExportacion] = useState<EstadoExportacion | null>(null);
   const consulta = useRef(0);
 
-  const cargar = useCallback(async (f: Filtros, v: Vista) => {
-    const n = ++consulta.current;
-    try {
-      const [r, lista] = await Promise.all([
-        obtenerResumen(f),
-        v === 'trabajador' ? listarTrabajadores(f, 1) : listarDetalle(f, 1),
-      ]);
-      if (n !== consulta.current) return;
-      setResumen(r);
-      if (v === 'trabajador') setTrabajadores(lista as Lista<TrabajadorCalificaciones>);
-      else setDetalle(lista as Lista<FilaCalificacion>);
-      setError(null);
-    } catch (e) {
-      if (n !== consulta.current) return;
-      setError(e instanceof ErrorApi ? e.message : 'No pudimos cargar las calificaciones.');
-    }
-  }, []);
+  const cargar = useCallback(
+    async (f: Filtros, v: Vista) => {
+      const n = ++consulta.current;
+      try {
+        const [r, lista] = await Promise.all([
+          obtenerResumen(f, empresaId),
+          v === 'trabajador' ? listarTrabajadores(f, 1, empresaId) : listarDetalle(f, 1, empresaId),
+        ]);
+        if (n !== consulta.current) return;
+        setResumen(r);
+        if (v === 'trabajador') setTrabajadores(lista as Lista<TrabajadorCalificaciones>);
+        else setDetalle(lista as Lista<FilaCalificacion>);
+        setError(null);
+      } catch (e) {
+        if (n !== consulta.current) return;
+        setError(e instanceof ErrorApi ? e.message : 'No pudimos cargar las calificaciones.');
+      }
+    },
+    [empresaId],
+  );
 
   useEffect(() => {
     const t = window.setTimeout(() => void cargar(filtros, vista), filtros.q ? 300 : 0);
@@ -125,10 +154,10 @@ function ContenidoCalificaciones({
     setCargandoMas(true);
     try {
       if (vista === 'trabajador' && trabajadores) {
-        const sig = await listarTrabajadores(filtros, trabajadores.page + 1);
+        const sig = await listarTrabajadores(filtros, trabajadores.page + 1, empresaId);
         setTrabajadores({ ...sig, datos: [...trabajadores.datos, ...sig.datos] });
       } else if (vista === 'detalle' && detalle) {
-        const sig = await listarDetalle(filtros, detalle.page + 1);
+        const sig = await listarDetalle(filtros, detalle.page + 1, empresaId);
         setDetalle({ ...sig, datos: [...detalle.datos, ...sig.datos] });
       }
     } catch (e) {
@@ -145,6 +174,7 @@ function ContenidoCalificaciones({
         tipo,
         tipo === 'calificaciones_csv' ? filtros : null,
         crypto.randomUUID(),
+        empresaId,
       );
       setExportacion({ tipo, exportacion: actual, error: null });
       // RN-CER-09: si va por correo, no hace falta esperar en la pantalla.
@@ -173,10 +203,14 @@ function ContenidoCalificaciones({
 
   return (
     <div className={estilos.pantalla}>
+      {encabezado}
       <div className={estilos.cabecera}>
         <p className={estilos.intro}>
-          Notas de todos tus trabajadores en todos los cursos. La nota final es la de la{' '}
-          <strong>evaluación final</strong> (0–20, aprueba con 14) y el certificado vence al año.
+          {empresaId === null
+            ? 'Notas de todos tus trabajadores en todos los cursos.'
+            : 'Notas de todos los trabajadores de la empresa en todos los cursos.'}{' '}
+          La nota final es la de la <strong>evaluación final</strong> (0–20, aprueba con 14) y el
+          certificado vence al año.
         </p>
         {puedeExportar ? (
           <Boton
