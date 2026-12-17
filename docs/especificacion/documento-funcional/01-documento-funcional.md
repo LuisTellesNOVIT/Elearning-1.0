@@ -333,7 +333,7 @@ Usa los endpoints de 07 §11 (`/comunidades`, `/comunidades/{id}/miembros`, `/co
 
 ## 6. Consola del superadmin NOVIT
 
-Menú: Clientes, Activación, Catálogo global (solo superadmin), Leads, Integraciones (solo superadmin) (decisión #120) y Equipo (solo superadmin, P-157 #321). El admin de FeSeguros (admin\_aseguradora) usa esta misma consola limitada a sus empresas.
+Menú: Tablero (T-69 #410, decisión #45), Clientes, Activación, Catálogo global (solo superadmin), Leads, Integraciones (solo superadmin) (decisión #120) y Equipo (solo superadmin, P-157 #321). El admin de FeSeguros (admin\_aseguradora) usa esta misma consola limitada a sus empresas. Después del login, el superadmin y el admin de aseguradora entran al Tablero (sección 6.8).
 
 ### 6.1 Consola de clientes (HU-S01)
 
@@ -344,6 +344,8 @@ Empresas con indicadores de uso y cumplimiento (RN-REP-04), origen (manual, Emif
 **Nombrar admin (P-156, #320):** si la empresa no tiene un admin de empresa activo o invitado (por ejemplo, llegó de Emifast sin admin o lo perdió con una baja), el detalle muestra «Nombrar admin» al admin de aseguradora (sus empresas) y al superadmin. Pide los mismos datos del admin inicial del alta manual (`POST /empresas/{id}/admin`). Si el documento ya es usuario de la empresa, se le agrega el rol admin de empresa y se le invita si no tiene contraseña; si no existe, se crea invitado. Al aceptar la invitación se le envía el Kit de arranque. Si la empresa ya tiene admin: 409 «La empresa ya tiene un admin.». Queda auditado (RN-ORG-08).
 
 **Detalle aprobado (P-163, #344):** «Usuarios activos» cuenta las cuentas no dadas de baja (pre-matriculadas, invitadas, activas y bloqueadas) y el % de ingreso en 30 días se calcula sobre ese total, redondeado al entero. La empresa «ya tiene admin» si tiene un admin de empresa activo, invitado o bloqueado, o un pre-matriculado con el rol y una invitación vigente. Al nombrar admin a quien ya tiene cuenta (P-160, #330) se conserva su correo, si lo tiene; con contraseña recibe solo el aviso «Ahora eres admin de {empresa}», sin Kit, y la aseguradora puede usar «Reenviar kit»; con PIN, al aceptar el enlace define su contraseña, su PIN deja de servir e ingresa con el 2FA de su rol. Si se autoactiva con el QR antes de aceptar el enlace, el enlace se anula y queda activo con PIN; el detalle le muestra entonces «Reenviar invitación» y «Copiar enlace» para emitirle un enlace nuevo (P-168, #368). Tablero y Reportes del detalle abren `/consola/clientes/{id}/tablero` y `/consola/clientes/{id}/reportes`, y Activación abre `/consola/activacion?empresa_id=` con «Ver todas las empresas». Los textos de error están en RN-ORG-03 y RN-ORG-08.
+
+**Accesos por fila (T-69 #410, decisión #45):** cada fila de la tabla de Clientes tiene accesos a Tablero, Reportes y Calificaciones de esa empresa (`/consola/clientes/{id}/tablero`, `/reportes` y `/calificaciones`), las mismas pantallas que enlaza su detalle.
 
 ### 6.2 Catálogo global de cursos (HU-S02)
 
@@ -407,6 +409,16 @@ Como superadmin de NOVIT, quiero crear, ver, desactivar y reinvitar a los admin 
 - **«Desactivar»** (RN-USR-06) y **«Reenviar invitación»** (RN-USR-05). Nadie se desactiva a sí mismo y no se puede desactivar al último superadmin activo: 409 «Debe quedar al menos un superadmin activo.» (texto aprobado por NOVIT en #97).
 
 El primer superadmin sigue creándose por comando en el despliegue (T-46, #313). Si su enlace vence sin usarse y no hay ningún superadmin activo, el mismo comando lo reemite con `--reemitir` (P-171, #371). Todo queda auditado. Endpoints: `GET · POST /consola/usuarios`, `POST /consola/usuarios/{id}/desactivar` y `POST /consola/usuarios/{id}/reenviar-invitacion` (SA). Reglas: RN-USR-01 a RN-USR-08, RN-SEG-04. Casos: CP-USR-22 a CP-USR-25.
+
+### 6.8 Tablero de la consola (T-69)
+
+Decisión de NOVIT del 16/12/2026 (#45, opción A). «Tablero» es la primera opción del menú de la consola (permiso `tablero.ver`) y la pantalla a la que llegan el superadmin y el admin de aseguradora después del login; ya no hay una pantalla de bienvenida. Es el mismo Tablero de la sección 5.1, consolidado en el alcance (RN-SEG-08): el admin de aseguradora ve sus empresas y el superadmin todas (`GET /tablero` sin `empresa_id`, RN-REP-01).
+
+- **Indicadores:** los de RN-REP-04 (cumplimiento general, trabajadores al día, vencidos y por vencer, avance por sede con la empresa de cada sede y cursos críticos), sin agregar otros (sección 5.1, #206).
+- **Cumplimiento por empresa:** una tabla con cada empresa del alcance, su % de cumplimiento, cursos obligatorios al día, trabajadores al día, vencidos y por vencer, de mayor a menor cumplimiento; las que no tienen cursos obligatorios asignados van al final con «—». La razón social abre el detalle del cliente (sección 6.1). Sale de `por_empresa` de `GET /tablero`.
+- **«⬇ PDF»:** abre la vista imprimible «Consolidado» del reporte de avance (`GET /reportes/avance` sin `empresa_id`, P-101 #199), que se guarda con Imprimir → Guardar como PDF. Sin Excel ni programación: esas exportaciones son por empresa (RN-REP-01, P-99 #197).
+
+Funciona en 360 px. Caso: CP-REP-12 (y la parte de UI de CP-REP-06).
 
 ## 7. Flujos principales
 

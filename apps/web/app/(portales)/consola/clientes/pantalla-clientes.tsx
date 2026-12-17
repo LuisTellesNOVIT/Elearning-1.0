@@ -241,6 +241,7 @@ function TablaClientes({
               <th scope="col">Ingreso 30 días</th>
               <th scope="col">Cumplimiento</th>
               <th scope="col">Alta</th>
+              <th scope="col">Accesos</th>
             </tr>
           </thead>
           <tbody>
@@ -280,6 +281,34 @@ function TablaClientes({
   );
 }
 
+/**
+ * Accesos por fila (T-69 #410, decisión de NOVIT en #45): Tablero, Reportes y Calificaciones de la
+ * empresa, las mismas pantallas que enlaza su detalle.
+ */
+const ACCESOS_CLIENTE = [
+  ['Tablero', 'tablero'],
+  ['Reportes', 'reportes'],
+  ['Calificaciones', 'calificaciones'],
+] as const;
+
+function AccesosCliente({ e }: { e: FilaCliente }) {
+  return (
+    <ul className={estilos.accesos} aria-label={`Accesos de ${e.razon_social}`}>
+      {ACCESOS_CLIENTE.map(([etiqueta, ruta]) => (
+        <li key={ruta}>
+          <Link
+            className={estilos.acceso}
+            href={`/consola/clientes/${encodeURIComponent(e.id)}/${ruta}`}
+            aria-label={`${etiqueta} de ${e.razon_social}`}
+          >
+            {etiqueta}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function Fila({ e }: { e: FilaCliente }) {
   return (
     <tr>
@@ -303,6 +332,9 @@ function Fila({ e }: { e: FilaCliente }) {
         {porcentaje(e.porcentaje_cumplimiento)}
       </td>
       <td data-columna="Alta">{fechaCorta(e.creado_en)}</td>
+      <td data-columna="Accesos">
+        <AccesosCliente e={e} />
+      </td>
     </tr>
   );
 }

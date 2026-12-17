@@ -7894,7 +7894,7 @@
     {
      "metodo": "GET",
      "ruta": "/tablero",
-     "descripcion": "Indicadores del tablero: cumplimiento, trabajadores al día, vencidos y por vencer, avance por sede y cursos críticos, según el alcance (decisión #30). AA y SA aceptan empresa_id; sin él consolidan las empresas del alcance, y una fuera del alcance responde 404 (P-99, #197). «de N activos» cuenta a los usuarios no dados de baja (P-127, #228).",
+     "descripcion": "Indicadores del tablero: cumplimiento, trabajadores al día, vencidos y por vencer, avance por sede y cursos críticos, según el alcance (decisión #30). AA y SA aceptan empresa_id; sin él consolidan las empresas del alcance, y una fuera del alcance responde 404 (P-99, #197). «de N activos» cuenta a los usuarios no dados de baja (P-127, #228). En el consolidado trae también por_empresa: cada empresa del alcance con su cumplimiento, trabajadores al día, vencidos y por vencer, de mayor a menor cumplimiento y las que no tienen asignados al final; vacío con empresa_id o para SU y AE. Es la tabla del Tablero de la consola (T-69 #410, decisión #45).",
      "roles": "SU AE AA SA",
      "reglas": "RN-REP-04, RN-SEG-08"
     }
@@ -14186,6 +14186,30 @@
      ],
      "datos": "",
      "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#206). P-99 (#197) y P-101 (#199)."
+    },
+    {
+     "id": "CP-REP-12",
+     "titulo": "El superadmin y el admin de aseguradora entran al Tablero consolidado después del login",
+     "actor": "Superadmin y admin aseguradora",
+     "reglas": "RN-REP-01, RN-REP-04, RN-SEG-08",
+     "prioridad": "Alta",
+     "datos": "",
+     "dado": "el admin de FeSeguros, el superadmin, Empresa Andina y Constructora Arequipa de FeSeguros con cursos obligatorios asignados, y Minera del Sur de otra aseguradora",
+     "pasos": [
+      "El admin de FeSeguros ingresa con su correo, su contraseña y el código 2FA",
+      "Abre Empresa Andina desde la tabla «Cumplimiento por empresa» y vuelve al Tablero",
+      "Pulsa «⬇ PDF»",
+      "El superadmin ingresa con su correo, su contraseña y el código de su app autenticadora"
+     ],
+     "esperado": [
+      "El admin de FeSeguros llega a «Tablero», la primera opción del menú de la consola, y no a una pantalla de bienvenida",
+      "Ve el consolidado de sus empresas y el cumplimiento de Empresa Andina y Constructora Arequipa, sin Minera del Sur",
+      "Empresa Andina abre su detalle en Clientes",
+      "«⬇ PDF» abre la vista imprimible «Consolidado» con el mismo cumplimiento del Tablero",
+      "El superadmin también llega al Tablero, con el consolidado de todas las empresas",
+      "La pantalla funciona en 360 px de ancho"
+     ],
+     "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-69 (#410) a partir de la decisión de NOVIT del 16/12/2026 en #45 (opción A). La tabla «Cumplimiento por empresa» sale de `por_empresa` de GET /tablero sin empresa_id. Cubre también la parte de UI de CP-REP-06. Sin Excel ni programación en el consolidado (RN-REP-01)."
     }
    ]
   },

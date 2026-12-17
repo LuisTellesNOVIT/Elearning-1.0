@@ -170,7 +170,9 @@ export function destinoDe(tokens: Pick<Tokens, 'portal' | 'debe_cambiar_password
   if (tokens.debe_cambiar_password) return '/cambiar-contrasena';
   switch (tokens.portal) {
     case 'consola':
-      return '/consola';
+      // T-69 (#410, decisión de NOVIT en #45): el superadmin y el admin de aseguradora entran al
+      // Tablero consolidado.
+      return '/consola/tablero';
     case 'admin':
       return '/admin/tablero';
     case 'trabajador':

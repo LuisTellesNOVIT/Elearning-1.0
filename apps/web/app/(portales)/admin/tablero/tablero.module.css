@@ -195,6 +195,43 @@
   padding-left: 20px;
 }
 
+/* Cumplimiento por empresa (consola, T-69 #410). */
+.empresas {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+}
+
+.empresas th {
+  padding: 8px;
+  border-bottom: 1px solid var(--color-borde);
+  text-align: left;
+  font-size: 0.75rem;
+  color: var(--color-texto-secundario);
+}
+
+.empresas td {
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--color-borde);
+  vertical-align: middle;
+}
+
+.nombreEmpresa {
+  font-weight: 700;
+  color: var(--color-texto);
+  overflow-wrap: anywhere;
+}
+
+.celdaBarra {
+  display: grid;
+  gap: 4px;
+  min-width: 120px;
+}
+
+.mono {
+  font-variant-numeric: tabular-nums;
+}
+
 @media (max-width: 960px) {
   .kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -202,6 +239,51 @@
 
   .paneles {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* 360 px: cada empresa es una tarjeta con la etiqueta de cada dato. */
+@media (max-width: 720px) {
+  .empresas thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .empresas,
+  .empresas tbody,
+  .empresas tr,
+  .empresas td {
+    display: block;
+    width: 100%;
+  }
+
+  .empresas tr {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--color-borde);
+  }
+
+  .empresas td {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 4px 0;
+    border-bottom: none;
+  }
+
+  .empresas td::before {
+    content: attr(data-columna);
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--color-texto-secundario);
+  }
+
+  .celdaBarra {
+    flex: 0 1 160px;
+    min-width: 0;
+    text-align: right;
   }
 }
 

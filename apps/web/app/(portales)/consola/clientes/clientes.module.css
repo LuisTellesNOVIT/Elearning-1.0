@@ -122,6 +122,34 @@
   overflow-wrap: anywhere;
 }
 
+.accesos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.acceso {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--color-borde);
+  border-radius: 8px;
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.acceso:hover {
+  background: var(--color-fondo);
+}
+
 .mono {
   font-variant-numeric: tabular-nums;
 }
@@ -307,6 +335,10 @@
   .empresas tr {
     padding: 10px 0;
     border-bottom: 1px solid var(--color-borde);
+  }
+
+  .acceso {
+    min-height: 44px;
   }
 
   .empresas td {

@@ -1,16 +1,9 @@
-'use client';
-import { Tarjeta } from '@novit/ui';
-import { PortalConSesion } from '../../../components/portal-con-sesion';
+import { redirect } from 'next/navigation';
 
-/** Entrada de la consola (superadmin y admin de aseguradora). Sus secciones llegan con su historia. */
-export default function PaginaConsola() {
-  return (
-    <PortalConSesion portal="consola" titulo="Consola">
-      {(perfil) => (
-        <Tarjeta titulo={`Hola, ${perfil.nombres}`}>
-          <p>Ya ingresaste a la consola de NOVIT Learning.</p>
-        </Tarjeta>
-      )}
-    </PortalConSesion>
-  );
+/**
+ * Entrada de la consola (superadmin y admin de aseguradora): el Tablero consolidado (T-69 #410,
+ * decisión de NOVIT en #45). Reemplaza la pantalla provisional «Hola, {nombre}».
+ */
+export default function PaginaConsola(): never {
+  redirect('/consola/tablero');
 }
