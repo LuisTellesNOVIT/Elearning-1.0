@@ -180,7 +180,7 @@ export function ResumenTrabajador() {
   return (
     <dl className={estilos.resumen} aria-label="Tu resumen">
       {cifras.map(([etiqueta, valor, completo]) => (
-        <div key={etiqueta} className={estilos.cifra}>
+        <div key={etiqueta} className={estilos.cifra} data-cifra={etiqueta}>
           <dt className={estilos.etiquetaCifra}>
             <span aria-hidden="true">{etiqueta}</span>
             <span className={estilos.oculto}>{completo}</span>

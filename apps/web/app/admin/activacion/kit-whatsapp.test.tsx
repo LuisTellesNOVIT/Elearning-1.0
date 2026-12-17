@@ -37,7 +37,10 @@ describe('Kit de arranque · «Abrir en WhatsApp» (T-78 #423, RN-ACT-16, P-116 
     expect(screen.getByRole('button', { name: 'Copiar mensaje' })).toBeTruthy();
     // Fuera de la sesión (POST /auth/refresh), solo se pidió el kit: nada se envía por WhatsApp.
     const llamadas = espia.mock.calls
-      .map(([u, o]) => [String(u), (o as RequestInit | undefined)?.method ?? 'GET'])
+      .map(([u, o]): [string, string] => [
+        String(u),
+        (o as RequestInit | undefined)?.method ?? 'GET',
+      ])
       .filter(([u]) => !u.startsWith('/v1/auth/'));
     expect(llamadas).toEqual([['/v1/activacion/kit', 'GET']]);
   });
