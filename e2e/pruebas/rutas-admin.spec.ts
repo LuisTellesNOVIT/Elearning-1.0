@@ -81,7 +81,8 @@ test.describe('Rutas del admin (HU-A07 #80)', () => {
 
     await page.goto('/admin/rutas');
     const fila = page.locator('tr[data-ruta="Inducción operativa"]');
-    await expect(fila).toContainText('2 cursos');
+    // Horas de contenido, como el prototipo: 90 + 90 min (T-78 #423, P-178 #431).
+    await expect(fila).toContainText('2 cursos · 3 h');
     await expect(fila).toContainText('1 asignación');
     await expect(fila).toContainText('Activa');
     expect(await sinDesborde(page)).toBe(true);

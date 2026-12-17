@@ -156,3 +156,45 @@
   font-size: 0.85rem;
   overflow-wrap: anywhere;
 }
+
+/* Resumen del trabajador (T-78 #423): puntos, cursos y certificados, como el prototipo. */
+.cabecera {
+  flex-wrap: wrap;
+}
+
+.resumen {
+  display: flex;
+  flex: 1 1 100%;
+  justify-content: center;
+  gap: 24px;
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-borde, #e4eaf2);
+}
+
+.cifra {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  min-width: 0;
+}
+
+.valor {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+
+.etiquetaCifra {
+  color: var(--color-texto-secundario);
+  font-size: 0.75rem;
+}
+
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

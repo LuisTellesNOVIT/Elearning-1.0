@@ -94,6 +94,33 @@ test.describe('Activación del admin de empresa (HU-A14 #78)', () => {
     expect(pestanas).toContain('Kit de arranque');
   });
 
+  test('RN-ACT-16 · CP-ACT-16 · «Abrir en WhatsApp» del kit abre wa.me con el mensaje, sin envíos (T-78 #423)', async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+    const { e } = await escenario();
+    await iniciarSesionEnNavegador(page, e.maria);
+    await page.goto('/admin/activacion?pestana=kit');
+    const mensaje = page.getByRole('region', {
+      name: 'Mensaje para el grupo de WhatsApp de la obra',
+    });
+    await expect(mensaje.getByRole('button', { name: 'Copiar mensaje' })).toBeVisible();
+    const abrir = mensaje.getByRole('link', { name: 'Abrir en WhatsApp' });
+    const href = await abrir.getAttribute('href');
+    const url = new URL(href ?? '');
+    expect(url.origin + url.pathname).toBe('https://wa.me/');
+    expect(url.searchParams.get('text')).toBe(
+      (await mensaje.locator('p').first().innerText()).trim(),
+    );
+    await expect(abrir).toHaveAttribute('target', '_blank');
+    expect(await sinDesborde(page)).toBe(true);
+    // El enlace solo abre el WhatsApp del propio admin: la plataforma no registra envíos.
+    const envios = await bd().envioMensaje.count({
+      where: { canal: 'whatsapp', usuario_id: e.maria },
+    });
+    expect(envios).toBe(0);
+  });
+
   test('A3 · las pestañas de Rosa (supervisora) no se salen de la pantalla', async ({ page }) => {
     test.setTimeout(90_000);
     const { e, rosa } = await escenario();
