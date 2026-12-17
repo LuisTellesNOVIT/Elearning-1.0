@@ -13576,6 +13576,34 @@
       "No aparece como miembro de la comunidad de Unidad Minera Sur"
      ],
      "nota": "Aprobado por NOVIT en #97 (16/12/2026). Lo redactó T-47 (#326) a partir de la respuesta de NOVIT del 15/12/2026 a P-158 (#322). CP-COM-13 no cambia: en la semilla las dos sedes del supervisor coinciden."
+    },
+    {
+     "id": "CP-COM-22",
+     "titulo": "El curso y el reproductor llevan a la comunidad del curso y a la evaluación final",
+     "actor": "Trabajador",
+     "reglas": "RN-COM-09, RN-PRO-05",
+     "prioridad": "Media",
+     "datos": "",
+     "dado": "un trabajador de Empresa Andina matriculado en «Trabajos en altura» (2 lecciones, la primera completada: avance 50 %), la comunidad de tipo curso de ese curso y «Espacios confinados», un curso sin comunidad en el que también está matriculado",
+     "pasos": [
+      "Abre el detalle de «Trabajos en altura» y pulsa «Ir a la comunidad»",
+      "Abre la primera lección del curso",
+      "Abre la última lección y la lee hasta el final",
+      "Pulsa «💬 Preguntar en la comunidad»",
+      "Vuelve a la última lección y pulsa «Rendir evaluación →»",
+      "Abre el detalle de «Espacios confinados» y una de sus lecciones"
+     ],
+     "esperado": [
+      "El detalle muestra la tarjeta «Comunidad del curso» con el nombre de la comunidad y sus miembros",
+      "«Ir a la comunidad» abre Comunidades con la comunidad del curso elegida",
+      "Con avance 50 % la lección no ofrece «Rendir evaluación →»",
+      "Al completar la última lección (avance 100 %) aparece «Rendir evaluación →»",
+      "«Preguntar en la comunidad» abre Comunidades con la comunidad del curso elegida",
+      "«Rendir evaluación →» lleva a la evaluación final del curso",
+      "«Espacios confinados» no muestra la tarjeta «Comunidad del curso» ni «Preguntar en la comunidad»",
+      "La pantalla funciona en 360 px de ancho"
+     ],
+     "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-74 (#419) a partir del pedido de NOVIT del 16/12/2026 de completar el portal frente al prototipo (`is.curso`, `is.player`). La comunidad del curso es la de tipo curso con `curso_id` de ese curso entre las que trae GET /comunidades; sin ella no se muestran la tarjeta ni el enlace. Sin ranking de participantes, sesiones en vivo ni prerrequisito del curso (excluidos). La evaluación misma la cubren CP-PRO-03 y CP-EVA-01."
     }
    ]
   },

@@ -215,3 +215,21 @@ Característica: Comunidades
     Y Ve el reporte de Unidad Minera Sur y la publicación vuelve a mostrarse
     Y En Planta Lima es un miembro más: el anuncio responde 403 SIN_PERMISO
     Y No aparece como miembro de la comunidad de Unidad Minera Sur
+
+  @CP-COM-22 @media @propuesto
+  Escenario: El curso y el reproductor llevan a la comunidad del curso y a la evaluación final
+    Dado un trabajador de Empresa Andina matriculado en «Trabajos en altura» (2 lecciones, la primera completada: avance 50 %), la comunidad de tipo curso de ese curso y «Espacios confinados», un curso sin comunidad en el que también está matriculado
+    Cuando Abre el detalle de «Trabajos en altura» y pulsa «Ir a la comunidad»
+    Y Abre la primera lección del curso
+    Y Abre la última lección y la lee hasta el final
+    Y Pulsa «💬 Preguntar en la comunidad»
+    Y Vuelve a la última lección y pulsa «Rendir evaluación →»
+    Y Abre el detalle de «Espacios confinados» y una de sus lecciones
+    Entonces El detalle muestra la tarjeta «Comunidad del curso» con el nombre de la comunidad y sus miembros
+    Y «Ir a la comunidad» abre Comunidades con la comunidad del curso elegida
+    Y Con avance 50 % la lección no ofrece «Rendir evaluación →»
+    Y Al completar la última lección (avance 100 %) aparece «Rendir evaluación →»
+    Y «Preguntar en la comunidad» abre Comunidades con la comunidad del curso elegida
+    Y «Rendir evaluación →» lleva a la evaluación final del curso
+    Y «Espacios confinados» no muestra la tarjeta «Comunidad del curso» ni «Preguntar en la comunidad»
+    Y La pantalla funciona en 360 px de ancho

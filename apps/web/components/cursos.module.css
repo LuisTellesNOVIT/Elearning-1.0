@@ -260,6 +260,16 @@
   font-size: 0.8rem;
 }
 
+/* Tarjeta «Comunidad del curso» (T-74 #419). */
+.comunidadNombre {
+  margin: 0 0 4px;
+  font-weight: 700;
+}
+
+.comunidadNombre + .meta {
+  margin-bottom: 10px;
+}
+
 .pie {
   display: grid;
   gap: 10px;

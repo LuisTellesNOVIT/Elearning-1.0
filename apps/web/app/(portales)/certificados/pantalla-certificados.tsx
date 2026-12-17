@@ -2,7 +2,9 @@
 /**
  * Mis certificados (HU-T08, #70; P-103 #201, punto 7): los certificados del trabajador con estado,
  * código, curso, emisión y vencimiento, y las acciones «Descargar PDF» y «Copiar enlace de
- * verificación». El revocado se muestra «Revocado», sin descarga ni vigencia (P-97 #195). Sin
+ * verificación». «Ver certificado» abre la verificación pública `/verificar/{codigo}` (T-76 #421,
+ * prototipo `is.certificados`). El revocado se muestra «Revocado», sin descarga, sin enlace ni
+ * «Ver certificado», y sin vigencia (P-97 #195). Sin
  * WhatsApp ni LinkedIn. Mientras haya una encuesta pendiente, el aviso «Cuéntanos tu experiencia»
  * (HU-T07 #84, P-114 #213); el recordatorio de la encuesta trae aquí (P-146 #284).
  */
@@ -125,6 +127,15 @@ function MisCertificados() {
               </p>
               <p className={estilos.codigo}>Código {c.codigo}</p>
               <div className={estilos.acciones}>
+                {c.estado.codigo !== 'revocado' ? (
+                  <Link
+                    href={`/verificar/${encodeURIComponent(c.codigo)}`}
+                    className={`fs-boton fs-boton--secundario ${estilos.recertificar}`}
+                    aria-label={`Ver certificado de ${c.curso.titulo}`}
+                  >
+                    Ver certificado
+                  </Link>
+                ) : null}
                 {c.descargable ? (
                   <Boton
                     cargando={descargando === c.id}

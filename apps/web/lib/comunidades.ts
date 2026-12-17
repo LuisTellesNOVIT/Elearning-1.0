@@ -148,6 +148,21 @@ const id = (valor: string) => encodeURIComponent(valor);
 
 export const misComunidades = () => pedir<{ datos: Comunidad[] }>('/comunidades');
 
+/**
+ * Comunidad del curso (T-74 #419): la de tipo curso con `curso_id` de ese curso, entre las que ve el
+ * usuario (la API ya filtra por empresa y membresía, RN-COM-09). Sin ninguna, null.
+ */
+export function comunidadDelCurso(lista: readonly Comunidad[], cursoId: string): Comunidad | null {
+  return (
+    lista.find((c) => c.tipo === 'curso' && c.estado === 'activa' && c.curso?.id === cursoId) ??
+    null
+  );
+}
+
+/** Enlace que abre Comunidades en esa comunidad (`?comunidad=`, el mismo de la campana). */
+export const enlaceComunidad = (comunidadId: string) =>
+  `/comunidades?comunidad=${encodeURIComponent(comunidadId)}`;
+
 export const ranking = () => pedir<{ datos: PosicionRanking[] }>('/comunidades/ranking');
 
 export function publicaciones(

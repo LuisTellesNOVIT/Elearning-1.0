@@ -416,6 +416,9 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-COM-19',
   'CP-COM-20',
   'CP-COM-21',
+  // T-74 · Comunidad del curso, «Preguntar en la comunidad» y «Rendir evaluación →» (#419): pasos en
+  // casos/pasos/comunidad-curso.ts. Sigue con @propuesto hasta que NOVIT lo confirme.
+  'CP-COM-22',
   // HU-S03 · Leads (#92, P-137 #258, P-138 #259). Pasos en casos/pasos/leads.ts. El «a las 10:00» de
   // CP-LEA-06 (RN-NOT-02) se prueba con el reloj fijo en apps/api/test/leads.integracion.test.ts.
   'CP-LEA-01',

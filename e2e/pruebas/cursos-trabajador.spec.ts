@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { CLAVE_E2E, correoUnico, crearAndina, crearUsuario } from '../casos/datos.js';
+import { bd, CLAVE_E2E, correoUnico, crearAndina, crearUsuario } from '../casos/datos.js';
 import { api, iniciarSesionEnNavegador, tokenDe } from '../casos/datos-acceso.js';
 import { crearCategoria, crearCurso, crearIntento, crearMatricula } from '../casos/datos-cursos.js';
 
@@ -120,6 +120,9 @@ test.describe('Mis cursos y catálogo (HU-T03 #63)', () => {
     const alt = await curso('Trabajos en altura AND', seguridad.id);
     const inc = await curso('Prevención y control de incendios AND', emergencias.id, true);
     const rcp = await curso('Primeros auxilios y RCP AND', emergencias.id);
+    // T-76 (#421): duraciones distintas para el filtro por duración.
+    await bd().curso.update({ where: { id: inc.id }, data: { duracion_min: 300 } });
+    await bd().curso.update({ where: { id: rcp.id }, data: { duracion_min: 45 } });
     await crearMatricula({
       empresa,
       usuario: norma,
@@ -161,6 +164,28 @@ test.describe('Mis cursos y catálogo (HU-T03 #63)', () => {
     await expect(page.getByRole('article')).toHaveCount(2);
     await expect(tarjeta(page, inc.titulo)).toBeVisible();
     await expect(tarjeta(page, rcp.titulo)).toBeVisible();
+
+    // T-76 (#421): filtro por duración y orden, en la pantalla (prototipo `is.catalogo`).
+    const enOrden = () =>
+      page.locator('article[data-curso]').evaluateAll((t) => t.map((a) => a.dataset.curso));
+    const duracion = page.getByLabel('Duración');
+    const orden = page.getByLabel('Ordenar por');
+    await duracion.selectOption({ label: 'Más de 4 h' });
+    await expect(page.getByRole('article')).toHaveCount(1);
+    await expect(tarjeta(page, inc.titulo)).toBeVisible();
+    await duracion.selectOption({ label: 'Menos de 2 h' });
+    await expect(page.getByRole('article')).toHaveCount(1);
+    await expect(tarjeta(page, rcp.titulo)).toBeVisible();
+    await duracion.selectOption({ label: '2 a 4 h' });
+    await expect(page.getByText('Sin resultados')).toBeVisible();
+    await duracion.selectOption({ label: 'Todas' });
+    await orden.selectOption({ label: 'Nombre A-Z' });
+    await expect.poll(enOrden).toEqual([inc.id, rcp.id]);
+    await orden.selectOption({ label: 'Obligatorios primero' });
+    await expect.poll(enOrden).toEqual([inc.id, rcp.id]);
+    await orden.selectOption({ label: 'Relevancia' });
+    expect(await sinDesborde(page)).toBe(true);
+
     await page.getByRole('button', { name: 'Todas', exact: true }).click();
     await expect(tarjeta(page, sst.titulo)).toBeVisible();
     await expect(tarjeta(page, alt.titulo)).toBeVisible();
