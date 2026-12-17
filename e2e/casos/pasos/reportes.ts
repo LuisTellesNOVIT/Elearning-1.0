@@ -708,7 +708,8 @@ Dado('la admin de Empresa Andina en el Tablero', async ({ page, mundo }) => {
 
 Cuando('Pulsa «⬇ PDF»', async ({ page }) => {
   await page.getByRole('link', { name: 'PDF', exact: true }).click();
-  await expect(page).toHaveURL(/\/admin\/reportes\/avance\/imprimir$/);
+  // El Tablero de la consola (CP-REP-12, T-69 #410) abre el «Consolidado» con ?desde=consola.
+  await expect(page).toHaveURL(/\/admin\/reportes\/avance\/imprimir(\?desde=consola)?$/);
   await expect(page.getByRole('heading', { name: '1. Indicadores clave (KPIs)' })).toBeVisible({
     timeout: 20_000,
   });

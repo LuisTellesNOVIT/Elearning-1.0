@@ -114,8 +114,9 @@ describe('Menús de los tres portales (T-09 #56)', () => {
     ]);
   });
 
-  it('consola: Clientes, Activación (6.6), Catálogo global (#120), Leads, Integraciones, Equipo (#325) y Mi perfil (#89)', () => {
+  it('consola: Tablero (#410), Clientes, Activación (6.6), Catálogo global (#120), Leads, Integraciones, Equipo (#325) y Mi perfil (#89)', () => {
     expect(etiquetas(menuConsola)).toEqual([
+      'Tablero',
       'Clientes',
       'Activación',
       'Catálogo global',
@@ -186,11 +187,24 @@ describe('Permisos por rol en los menús (Enums y catálogos §4)', () => {
 
   it('admin_aseguradora: consola sin Catálogo global ni Integraciones (solo el superadmin, #120)', () => {
     expect(etiquetas(filtrarMenu('consola', permisosPorRol.admin_aseguradora))).toEqual([
+      'Tablero',
       'Clientes',
       'Activación',
       'Leads',
       'Mi perfil',
     ]);
+  });
+
+  it('CP-REP-12 (T-69 #410): «Tablero» es la primera opción de la consola, con tablero.ver, para el superadmin y el admin de aseguradora', () => {
+    const tablero = menuConsola[0];
+    expect(tablero).toMatchObject({
+      etiqueta: 'Tablero',
+      ruta: '/consola/tablero',
+      permiso: 'tablero.ver',
+    });
+    for (const rol of ['superadmin', 'admin_aseguradora'] as const) {
+      expect(etiquetas(filtrarMenu('consola', permisosPorRol[rol]))[0]).toBe('Tablero');
+    }
   });
 
   it('CP-USR-22: solo el superadmin ve «Equipo» en la consola o en su portal', () => {

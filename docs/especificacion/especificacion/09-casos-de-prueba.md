@@ -2,7 +2,7 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
-337 casos de aceptación con pasos, resultado esperado y Gherkin listo para Playwright / Jest.
+338 casos de aceptación con pasos, resultado esperado y Gherkin listo para Playwright / Jest.
 
 Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca un caso que NOVIT todavía no aprobó. `@reemplazado` marca un caso que otro reemplazó: conserva su código, pero la e2e no lo ejecuta ni lo cuenta, y su nota dice qué caso lo reemplaza (CP-INT-12, T-58 #377).
 
@@ -7588,6 +7588,46 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
     Y La admin y el admin de FeSeguros (con empresa_id) ven el reporte y generan el Excel
 ```
 
+### CP-REP-12 · El superadmin y el admin de aseguradora entran al Tablero consolidado después del login
+
+**Actor:** Superadmin y admin aseguradora · **Reglas:** RN-REP-01, RN-REP-04, RN-SEG-08 · **Prioridad:** Alta
+
+**Dado** el admin de FeSeguros, el superadmin, Empresa Andina y Constructora Arequipa de FeSeguros con cursos obligatorios asignados, y Minera del Sur de otra aseguradora
+
+**Pasos**
+
+1. El admin de FeSeguros ingresa con su correo, su contraseña y el código 2FA
+2. Abre Empresa Andina desde la tabla «Cumplimiento por empresa» y vuelve al Tablero
+3. Pulsa «⬇ PDF»
+4. El superadmin ingresa con su correo, su contraseña y el código de su app autenticadora
+
+**Resultado esperado**
+
+- El admin de FeSeguros llega a «Tablero», la primera opción del menú de la consola, y no a una pantalla de bienvenida
+- Ve el consolidado de sus empresas y el cumplimiento de Empresa Andina y Constructora Arequipa, sin Minera del Sur
+- Empresa Andina abre su detalle en Clientes
+- «⬇ PDF» abre la vista imprimible «Consolidado» con el mismo cumplimiento del Tablero
+- El superadmin también llega al Tablero, con el consolidado de todas las empresas
+- La pantalla funciona en 360 px de ancho
+
+**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-69 (#410) a partir de la decisión de NOVIT del 16/12/2026 en #45 (opción A). La tabla «Cumplimiento por empresa» sale de `por_empresa` de GET /tablero sin empresa_id. Cubre también la parte de UI de CP-REP-06. Sin Excel ni programación en el consolidado (RN-REP-01).
+
+```gherkin
+  @CP-REP-12 @alta @propuesto
+  Escenario: El superadmin y el admin de aseguradora entran al Tablero consolidado después del login
+    Dado el admin de FeSeguros, el superadmin, Empresa Andina y Constructora Arequipa de FeSeguros con cursos obligatorios asignados, y Minera del Sur de otra aseguradora
+    Cuando El admin de FeSeguros ingresa con su correo, su contraseña y el código 2FA
+    Y Abre Empresa Andina desde la tabla «Cumplimiento por empresa» y vuelve al Tablero
+    Y Pulsa «⬇ PDF»
+    Y El superadmin ingresa con su correo, su contraseña y el código de su app autenticadora
+    Entonces El admin de FeSeguros llega a «Tablero», la primera opción del menú de la consola, y no a una pantalla de bienvenida
+    Y Ve el consolidado de sus empresas y el cumplimiento de Empresa Andina y Constructora Arequipa, sin Minera del Sur
+    Y Empresa Andina abre su detalle en Clientes
+    Y «⬇ PDF» abre la vista imprimible «Consolidado» con el mismo cumplimiento del Tablero
+    Y El superadmin también llega al Tablero, con el consolidado de todas las empresas
+    Y La pantalla funciona en 360 px de ancho
+```
+
 ## Activación por DNI
 
 ### CP-ACT-01 · Pre-matrícula sin contacto desde Emifast
@@ -10021,6 +10061,8 @@ T-49 (#340) agrega CP-CUR-18 con la etiqueta `@propuesto` («Contenido SCORM» d
 T-59 (#378) agrega CP-ORG-20 con la etiqueta `@propuesto` (reenviar la invitación al admin activo que solo tiene PIN, P-168 #368, aprobada por NOVIT el 16/12/2026) y lo activa en `e2e/casos/activos.ts`.
 
 NOVIT aprobó el 16/12/2026, en la puerta de la etapa 4 (#97), los 10 casos que tenían `@propuesto` antes de T-59: CP-ACT-38, CP-CUR-18, CP-ORG-18, CP-ORG-19, CP-USR-22 a CP-USR-25, CP-COM-21 y CP-LOG-08, y los textos «Debe quedar al menos un superadmin activo.» (CP-USR-24) y «Ya pediste 3 códigos. Espera una hora.» (cambio de correo, CP-USR-19). T-58 (#377) les quita la etiqueta; CP-ORG-20 la conserva hasta la puerta de la etapa 5 (#386). También marca CP-INT-12 con `@reemplazado`: lo reemplaza CP-EMI-10 (HU-E01 #76), y NOVIT lo confirma en la puerta de la etapa 5 (#386). Siguen 337 códigos CP; la e2e cuenta 336.
+
+T-69 (#410) agrega CP-REP-12 con la etiqueta `@propuesto` (el superadmin y el admin de aseguradora entran al Tablero consolidado, decisión de NOVIT del 16/12/2026 en #45, opción A) y lo activa en `e2e/casos/activos.ts`: 338 códigos CP; la e2e cuenta 337.
 
 | Módulo | Reglas | Con caso | Sin caso |
 | --- | --- | --- | --- |

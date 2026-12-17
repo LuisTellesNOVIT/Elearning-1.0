@@ -150,7 +150,9 @@ export const menuAdmin: readonly OpcionMenu[] = [
 
 /**
  * Consola del superadmin NOVIT (sección 6). El admin_aseguradora usa la misma consola,
- * limitada a sus empresas. «Activación» es la vista por empresa de la sección 6.6.
+ * limitada a sus empresas. «Tablero» es la primera opción y la pantalla de entrada: el consolidado
+ * del alcance (T-69 #410, decisión de NOVIT en #45). «Activación» es la vista por empresa de la
+ * sección 6.6.
  *
  * «Catálogo global» (HU-S02, decisión de NOVIT en #120) es solo del superadmin. §4 no tiene una
  * clave propia para el catálogo general; se usa `curso.gestionar`, que en la consola solo tiene
@@ -158,6 +160,7 @@ export const menuAdmin: readonly OpcionMenu[] = [
  * §4 ya reserva al superadmin los bancos del catálogo general (decisión #21).
  */
 export const menuConsola: readonly OpcionMenu[] = [
+  { etiqueta: 'Tablero', ruta: '/consola/tablero', icono: 'tablero', permiso: 'tablero.ver' },
   { etiqueta: 'Clientes', ruta: '/consola/clientes', icono: 'clientes', permiso: 'empresa.listar' },
   {
     etiqueta: 'Activación',
