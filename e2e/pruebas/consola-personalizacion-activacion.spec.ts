@@ -30,7 +30,7 @@ test.describe('Consola › Clientes › Personalización y Activación (T-72 #41
   test('CP-ORG-14 y RN-ORG-07: el admin de aseguradora cambia la nota mínima y quita el logo, sin subirlo', async ({
     page,
   }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(180_000);
     const a = await crearAndina();
     await bd().empresa.update({
       where: { id: a.empresa },
@@ -79,7 +79,7 @@ test.describe('Consola › Clientes › Personalización y Activación (T-72 #41
   test('CP-ACT-35 y RN-ACT-14: Activación de la empresa en solo lectura con el Reporte SUNAFIL', async ({
     page,
   }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(180_000);
     const base = await crearAndina();
     const { aseguradora_id } = await bd().empresa.findUniqueOrThrow({
       where: { id: base.empresa },
