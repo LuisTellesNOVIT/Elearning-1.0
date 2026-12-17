@@ -1,13 +1,6 @@
-import { LogoAseguradora, marca, PieOperador } from '@novit/ui';
+import { redirect } from 'next/navigation';
 
-// Página temporal de la base técnica (#49). Las pantallas de producto llegan con sus historias.
+// La raíz lleva al ingreso; /ingresar envía a su portal a quien ya tiene sesión.
 export default function Inicio() {
-  return (
-    <main className="contenedor">
-      <LogoAseguradora alto={46} />
-      <h1>{marca.nombrePortal}</h1>
-      <p>NOVIT Learning · base técnica en construcción.</p>
-      <PieOperador />
-    </main>
-  );
+  redirect('/ingresar');
 }
