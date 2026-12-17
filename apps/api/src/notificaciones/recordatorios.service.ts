@@ -168,7 +168,7 @@ export class RecordatoriosService {
     // Después de confirmar: si la transacción fallara, no sale ningún mensaje (#149). Un fallo de
     // la cola en un envío no detiene a los demás; se registra y se informa al final.
     const web = this.config.WEB_ORIGEN.replace(/\/$/, '');
-    let primerError: unknown = null;
+    let primerError: Error | null = null;
     for (const u of enviar) {
       try {
         await this.notificaciones.enviar({
@@ -187,7 +187,7 @@ export class RecordatoriosService {
         });
       } catch (error) {
         this.logger.error(`No se pudo encolar el recordatorio de ${u.id}.`, error);
-        primerError ??= error;
+        primerError ??= error instanceof Error ? error : new Error(String(error));
       }
     }
     if (primerError !== null) throw primerError;
