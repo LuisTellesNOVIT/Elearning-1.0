@@ -768,3 +768,123 @@
   align-items: center;
   gap: 8px;
 }
+
+/* Ficha del curso (T-80 #435, RN-CUR-11; prototipo is.curso). */
+.marcaVideo {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 1;
+  padding: 4px 10px;
+  border-radius: 20px;
+  background: rgb(16 42 67 / 62%);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.botonPresentacion {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  padding: 0 0 0 4px;
+  border: none;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 92%);
+  color: var(--color-primario-oscuro);
+  box-shadow: 0 6px 18px rgb(6 20 40 / 30%);
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+}
+
+.botonPresentacion:hover {
+  background: #fff;
+}
+
+.botonPresentacion:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
+.portadaVideo {
+  background: #000;
+}
+
+.portadaVideo::after {
+  content: none;
+}
+
+.videoPresentacion {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: #000;
+}
+
+.instructor {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.instructor p {
+  margin: 0;
+}
+
+.instructorNombre {
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.aprendizajes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 10px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.aprendizajes li {
+  display: flex;
+  gap: 8px;
+  line-height: 1.45;
+}
+
+.aprendizajeMarca {
+  color: var(--color-exito-texto);
+  font-weight: 800;
+}
+
+.habilidadesTitulo {
+  margin: 20px 0 10px;
+  color: var(--color-texto-secundario);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.habilidades {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.habilidades li {
+  padding: 5px 12px;
+  border-radius: 20px;
+  background: var(--color-fondo-resaltado);
+  color: var(--color-texto);
+  font-size: 0.8rem;
+  font-weight: 700;
+}

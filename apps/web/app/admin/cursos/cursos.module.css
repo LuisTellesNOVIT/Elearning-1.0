@@ -373,3 +373,85 @@
     margin-left: 0;
   }
 }
+
+/* Ficha del curso e «Historial de versiones» (T-80 #435, RN-CUR-11, P-178 #433). */
+.videoFicha {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.videoFicha video {
+  background: #000;
+}
+
+.botonEnlace {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 0.8rem;
+}
+
+.dialogo {
+  width: min(420px, calc(100vw - 24px));
+  max-height: calc(100vh - 24px);
+  padding: 16px;
+  border: none;
+  border-radius: 16px;
+  box-sizing: border-box;
+}
+
+.dialogo::backdrop {
+  background: rgb(27 58 75 / 55%);
+}
+
+.dialogoCabecera {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.dialogoTitulo {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.botonIcono {
+  padding: 4px 8px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--color-texto);
+  font: inherit;
+  cursor: pointer;
+}
+
+.versiones {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.versiones li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.versiones li:last-child {
+  border-bottom: none;
+}
+
+.versionNumero {
+  font-weight: 700;
+}
