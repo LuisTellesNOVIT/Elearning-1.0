@@ -184,6 +184,34 @@ Característica: Cursos y progreso
     Y El editor del curso se abre en esa lección
     Y La pantalla no permite subir ni reemplazar paquetes y a 360 px no se desborda
 
+  @CP-CUR-19 @media @propuesto
+  Escenario: La ficha del curso se guarda en el editor y se muestra solo con dato
+    Dado el curso publicado «Trabajos en altura» de Empresa Andina, con un trabajador matriculado, y «Espacios confinados», un curso sin ficha en el que también está matriculado
+    Cuando La admin de Andina guarda en «Ficha del curso» el instructor «Ing. Lucía Paredes», su cargo, 2 puntos de «Lo que aprenderás» y 2 habilidades
+    Y Intenta guardar 9 puntos en «Lo que aprenderás» y una habilidad de 41 caracteres
+    Y Sube el video de presentación del curso
+    Y El trabajador abre el detalle de «Trabajos en altura» y pulsa «Ver presentación»
+    Y Abre el detalle de «Espacios confinados»
+    Entonces La ficha se guarda y el curso sigue en la misma versión
+    Y Los 9 puntos responden «Escribe hasta 8 puntos en «Lo que aprenderás».» y la habilidad larga «Cada habilidad admite hasta 40 caracteres.»
+    Y El detalle muestra al instructor con sus iniciales y su cargo, «Lo que aprenderás» y «Habilidades que ganarás»
+    Y El video de presentación se pide solo al pulsar «Ver presentación»
+    Y «Espacios confinados» no muestra instructor, «Lo que aprenderás», habilidades ni video
+    Y La pantalla funciona en 360 px de ancho
+
+  @CP-CUR-20 @media @propuesto
+  Escenario: «Historial de versiones» muestra cada versión del curso con su fecha
+    Dado el curso publicado «Trabajos en altura» de Empresa Andina en la versión 1 y la admin de otra empresa
+    Cuando La admin de Andina cambia la ficha del curso
+    Y Agrega una lección al curso publicado
+    Y Abre «Historial de versiones» en el editor
+    Y La admin de la otra empresa pide el historial de ese curso
+    Entonces Cambiar la ficha no crea versión
+    Y El historial lista la versión 2 como actual y la versión 1, cada una con su fecha y hora de Lima
+    Y La lista es de solo lectura: no ofrece volver a una versión anterior
+    Y La otra empresa recibe 404 NO_ENCONTRADO
+    Y La pantalla funciona en 360 px de ancho
+
   @CP-RUT-01 @media
   Escenario: Cantidad de cursos de una ruta
     Dado el editor de rutas
