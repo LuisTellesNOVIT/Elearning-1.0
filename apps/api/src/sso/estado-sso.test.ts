@@ -27,7 +27,9 @@ describe('Estado del ingreso con SSO (RN-SEG-10)', () => {
     const sello = sellarEstado(cifrado, nuevoEstado('google'));
     const otra = CifradoSecretos.desdeClave(Buffer.alloc(32, 8).toString('base64'));
     expect(abrirEstado(otra, sello, 'google')).toBeNull();
-    expect(abrirEstado(cifrado, `${sello.slice(0, -2)}AA`, 'google')).toBeNull();
+    const alterado = `${sello.slice(0, -2)}${sello.endsWith('AA') ? 'BB' : 'AA'}`;
+    expect(alterado).not.toBe(sello);
+    expect(abrirEstado(cifrado, alterado, 'google')).toBeNull();
     expect(abrirEstado(cifrado, '', 'google')).toBeNull();
     expect(abrirEstado(cifrado, undefined, 'google')).toBeNull();
     const incompleto = cifrado.cifrarJson({ proveedor: 'google' }, 'sso:estado');
