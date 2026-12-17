@@ -5,9 +5,19 @@
  * código, filtros de curso y sede, y por fila «Descargar PDF» y «Reenviar». «Verificar un código»
  * abre la vista pública /verificar/{codigo}. Sin los indicadores de cumplimiento del prototipo: están
  * en el Tablero (RN-REP-04). El revocado se ve «Revocado», sin descarga ni reenvío (RN-CER-06, P-97).
+ *
+ * Con `empresaId` es Consola › Clientes › Certificados (T-71 #412, decisión #45): la misma lista con
+ * `empresa_id`, y el superadmin revoca un vigente o por vencer con motivo de 10 a 500 caracteres
+ * (RN-CER-06, 08 · Certificado).
  */
+import {
+  MOTIVO_REVOCACION_MAX,
+  MOTIVO_REVOCACION_MIN,
+  validarMotivoRevocacion,
+} from '@novit/reglas';
 import { Alerta, Boton, Etiqueta } from '@novit/ui';
-import { type SubmitEvent, useCallback, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { type SubmitEvent, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { type Perfil, PortalConSesion } from '../../../components/portal-con-sesion';
 import { descargarPdf, tonoCertificado } from '../../../lib/certificados';
 import {
@@ -17,16 +27,25 @@ import {
   type ListaCertificados,
   listarCertificados,
   reenviarCertificado,
+  revocarCertificado,
 } from './api';
 import estilos from './certificados.module.css';
 
-export function PantallaCertificadosAdmin() {
+export function PantallaCertificadosAdmin({
+  empresaId = null,
+}: {
+  /** Empresa que abre la consola de clientes (T-71, #412); null en el portal admin. */
+  empresaId?: string | null;
+} = {}) {
   return (
-    <PortalConSesion portal="admin" titulo="Certificados">
-      {(perfil) => <ContenidoCertificados perfil={perfil} />}
+    <PortalConSesion portal={empresaId === null ? 'admin' : 'consola'} titulo="Certificados">
+      {(perfil) => <ContenidoCertificados perfil={perfil} empresaId={empresaId} />}
     </PortalConSesion>
   );
 }
+
+/** RN-CER-06 (08 · Certificado): solo vigente y por_vencer pasan a revocado. */
+const REVOCABLES: readonly string[] = ['vigente', 'por_vencer'];
 
 const SIN_FILTROS: FiltrosCertificados = { q: '', estado: 'todos', curso_id: '', sede_id: '' };
 
@@ -43,8 +62,17 @@ interface Aviso {
   texto: string;
 }
 
-function ContenidoCertificados({ perfil }: { perfil: Perfil }) {
-  const verEmpresa = perfil.roles.includes('superadmin');
+function ContenidoCertificados({
+  perfil,
+  empresaId,
+}: {
+  perfil: Perfil;
+  empresaId: string | null;
+}) {
+  // En la consola la lista es de una sola empresa: no se repite su nombre en cada fila.
+  const verEmpresa = empresaId === null && perfil.roles.includes('superadmin');
+  const puedeRevocar = empresaId !== null && perfil.permisos.includes('certificado.revocar');
+  const [revocando, setRevocando] = useState<CertificadoAdmin | null>(null);
   const [filtros, setFiltros] = useState<FiltrosCertificados>(SIN_FILTROS);
   const [lista, setLista] = useState<ListaCertificados | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -53,18 +81,21 @@ function ContenidoCertificados({ perfil }: { perfil: Perfil }) {
   const [cargandoMas, setCargandoMas] = useState(false);
   const consulta = useRef(0);
 
-  const cargar = useCallback(async (f: FiltrosCertificados) => {
-    const n = ++consulta.current;
-    try {
-      const r = await listarCertificados(f, 1);
-      if (n !== consulta.current) return;
-      setLista(r);
-      setError(null);
-    } catch (e) {
-      if (n !== consulta.current) return;
-      setError(e instanceof ErrorApi ? e.message : 'No pudimos cargar los certificados.');
-    }
-  }, []);
+  const cargar = useCallback(
+    async (f: FiltrosCertificados) => {
+      const n = ++consulta.current;
+      try {
+        const r = await listarCertificados(f, 1, empresaId);
+        if (n !== consulta.current) return;
+        setLista(r);
+        setError(null);
+      } catch (e) {
+        if (n !== consulta.current) return;
+        setError(e instanceof ErrorApi ? e.message : 'No pudimos cargar los certificados.');
+      }
+    },
+    [empresaId],
+  );
 
   useEffect(() => {
     const t = window.setTimeout(() => void cargar(filtros), filtros.q ? 300 : 0);
@@ -81,7 +112,7 @@ function ContenidoCertificados({ perfil }: { perfil: Perfil }) {
     if (!lista) return;
     setCargandoMas(true);
     try {
-      const sig = await listarCertificados(filtros, lista.page + 1);
+      const sig = await listarCertificados(filtros, lista.page + 1, empresaId);
       setLista({ ...sig, datos: [...lista.datos, ...sig.datos] });
     } catch (e) {
       setError(e instanceof ErrorApi ? e.message : 'No pudimos cargar más certificados.');
@@ -120,10 +151,18 @@ function ContenidoCertificados({ perfil }: { perfil: Perfil }) {
 
   return (
     <div className={estilos.pantalla}>
+      {empresaId !== null ? (
+        <Link
+          className={estilos.volver}
+          href={`/consola/clientes/${encodeURIComponent(empresaId)}`}
+        >
+          ← Volver al cliente
+        </Link>
+      ) : null}
       <div className={estilos.cabecera}>
         <p className={estilos.intro}>
-          Certificados de tus trabajadores. Cada uno vence <strong>al año</strong> y se puede
-          verificar con su código o su QR.
+          {empresaId === null ? 'Certificados de tus trabajadores.' : 'Certificados de la empresa.'}{' '}
+          Cada uno vence <strong>al año</strong> y se puede verificar con su código o su QR.
         </p>
         <VerificarCodigo />
       </div>
@@ -132,6 +171,21 @@ function ContenidoCertificados({ perfil }: { perfil: Perfil }) {
         {aviso ? <Alerta tono={aviso.tono}>{aviso.texto}</Alerta> : null}
       </div>
       {error ? <Alerta tono="error">{error}</Alerta> : null}
+
+      {revocando !== null ? (
+        <RevocarCertificado
+          key={revocando.id}
+          certificado={revocando}
+          alCancelar={() => {
+            setRevocando(null);
+          }}
+          alRevocar={(codigo) => {
+            setRevocando(null);
+            setAviso({ tono: 'exito', texto: `Revocamos el certificado ${codigo}.` });
+            void cargar(filtros);
+          }}
+        />
+      ) : null}
 
       <section className={estilos.tarjeta} aria-label="Certificados">
         <div className={estilos.filtros}>
@@ -300,6 +354,20 @@ function ContenidoCertificados({ perfil }: { perfil: Perfil }) {
                       ) : (
                         <span className={estilos.secundario}>Revocado: sin descarga</span>
                       )}
+                      {puedeRevocar && REVOCABLES.includes(c.estado.codigo) ? (
+                        <Boton
+                          variante="peligro"
+                          className={estilos.accion}
+                          disabled={ocupado !== null || revocando !== null}
+                          aria-label={`Revocar el certificado ${c.codigo} de ${c.trabajador.nombre}`}
+                          onClick={() => {
+                            setAviso(null);
+                            setRevocando(c);
+                          }}
+                        >
+                          Revocar
+                        </Boton>
+                      ) : null}
                     </td>
                   </tr>
                 ))}
@@ -319,6 +387,104 @@ function ContenidoCertificados({ perfil }: { perfil: Perfil }) {
         ) : null}
       </section>
     </div>
+  );
+}
+
+/**
+ * «Revocar» (RN-CER-06; P-97 #195): solo el superadmin, con motivo de 10 a 500 caracteres. La
+ * matrícula sigue en aprobado, no se avisa al trabajador y la verificación pública muestra
+ * «Revocado». Un vencido o ya revocado responde 409 TRANSICION_INVALIDA: se muestra el mensaje.
+ */
+function RevocarCertificado({
+  certificado: c,
+  alCancelar,
+  alRevocar,
+}: {
+  certificado: CertificadoAdmin;
+  alCancelar: () => void;
+  alRevocar: (codigo: string) => void;
+}) {
+  const idMotivo = useId();
+  const [motivo, setMotivo] = useState('');
+  const [errorMotivo, setErrorMotivo] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [guardando, setGuardando] = useState(false);
+  async function confirmar(evento: SubmitEvent<HTMLFormElement>) {
+    evento.preventDefault();
+    setError(null);
+    setErrorMotivo(null);
+    const valido = validarMotivoRevocacion(motivo);
+    if (!valido.ok) {
+      setErrorMotivo(valido.error.mensaje);
+      return;
+    }
+    setGuardando(true);
+    try {
+      const r = await revocarCertificado(c.id, valido.valor);
+      alRevocar(r.codigo);
+    } catch (e) {
+      if (e instanceof ErrorApi && e.campo('motivo') !== null) setErrorMotivo(e.campo('motivo'));
+      else setError(e instanceof ErrorApi ? e.message : 'No pudimos revocar el certificado.');
+    } finally {
+      setGuardando(false);
+    }
+  }
+
+  const largo = motivo.trim().length;
+  return (
+    <form
+      className={estilos.revocar}
+      aria-labelledby={`${idMotivo}-titulo`}
+      noValidate
+      onSubmit={(evento) => {
+        void confirmar(evento);
+      }}
+    >
+      <h2 id={`${idMotivo}-titulo`} className={estilos.tituloRevocar}>
+        Revocar el certificado {c.codigo}
+      </h2>
+      <Alerta tono="advertencia" titulo={`¿Revocar el certificado de ${c.trabajador.nombre}?`}>
+        {c.curso.titulo}. La verificación pública mostrará «Revocado» y el certificado ya no se
+        podrá descargar ni reenviar. La matrícula sigue aprobada y no se avisa al trabajador.
+      </Alerta>
+      <label htmlFor={idMotivo} className={estilos.etiquetaCampo}>
+        Motivo *
+      </label>
+      <textarea
+        id={idMotivo}
+        className={estilos.textarea}
+        maxLength={MOTIVO_REVOCACION_MAX}
+        value={motivo}
+        autoFocus
+        aria-invalid={errorMotivo !== null ? true : undefined}
+        aria-describedby={`${idMotivo}-ayuda${errorMotivo !== null ? ` ${idMotivo}-error` : ''}`}
+        onChange={(evento) => {
+          setMotivo(evento.target.value);
+        }}
+      />
+      <p id={`${idMotivo}-ayuda`} className={estilos.secundario}>
+        De {MOTIVO_REVOCACION_MIN} a {MOTIVO_REVOCACION_MAX} caracteres · {largo}/
+        {MOTIVO_REVOCACION_MAX}
+      </p>
+      {errorMotivo !== null ? (
+        <p id={`${idMotivo}-error`} className={estilos.errorCampo}>
+          {errorMotivo}
+        </p>
+      ) : null}
+      {error !== null ? (
+        <Alerta tono="error" role="alert">
+          {error}
+        </Alerta>
+      ) : null}
+      <div className={estilos.botonesRevocar}>
+        <Boton type="submit" variante="peligro" cargando={guardando}>
+          Confirmar revocación
+        </Boton>
+        <Boton variante="secundario" disabled={guardando} onClick={alCancelar}>
+          Cancelar
+        </Boton>
+      </div>
+    </form>
   );
 }
 

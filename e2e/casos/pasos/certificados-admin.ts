@@ -5,7 +5,9 @@
  * - CP-CER-06 empieza con «un certificado vigente», el paso de CP-CER-09 (certificados.ts), que deja
  *   el certificado en `mundo.cert` y la empresa en `mundo.andina`. El código del .feature
  *   (FS-SST-2026-7KQ2M9XA) es de ejemplo: se abre /verificar con el código de ese certificado.
- * - El superadmin revoca por la API: su pantalla llega con la consola de clientes (P-99, #197).
+ * - El superadmin revoca en Consola › Clientes › Certificados (T-71 #412, decisión #45): entra por el
+ *   detalle del cliente, prueba sin motivo y luego con motivo. El 422 sin motivo se comprueba
+ *   también por la API, porque la pantalla no llega a enviarlo.
  * - El reenvío es un aviso (RN-NOT-02): de 21:00 a 07:00 de Lima espera en la cola. El contenido del
  *   correo (asunto, PDF adjunto y enlace) se comprueba aquí si ya salió y siempre en la integración
  *   (apps/api/test/certificados-admin.integracion.test.ts).
@@ -29,6 +31,7 @@ import {
   sumarDias,
 } from '../datos-certificados.js';
 import { crearCursoReporte, type CursoReporte, hoyLima } from '../datos-reportes.js';
+import { superadminEnNavegador } from '../datos-integraciones.js';
 import { CARPETA_CORREOS } from '../rutas.js';
 import { Cuando, Dado, Entonces, type Mundo } from './bdd.js';
 
@@ -51,6 +54,7 @@ interface Estado {
   tokenSa?: string;
   revocacionAe?: RespuestaApi;
   sinMotivo?: RespuestaApi;
+  sinMotivoUi?: string;
   conMotivo?: RespuestaApi;
   // CP-CER-15
   supervisora?: string;
@@ -170,20 +174,51 @@ Cuando(exacto('Un admin de empresa intenta revocarlo'), async ({ mundo }) => {
   );
 });
 
-Cuando(exacto('El superadmin lo revoca sin escribir el motivo'), async ({ mundo }) => {
+Cuando(exacto('El superadmin lo revoca sin escribir el motivo'), async ({ page, mundo }) => {
   const e = estado(mundo);
-  e.sinMotivo = await api('POST', `/certificados/${exigir(e.cert, 'el certificado').id}/revocar`, {
+  const cert = exigir(e.cert, 'el certificado');
+  e.sinMotivo = await api('POST', `/certificados/${cert.id}/revocar`, {
     token: await superadmin(mundo),
     cuerpo: {},
   });
+  // T-71 (#412): Consola › Clientes › detalle › «Certificados» › «Revocar».
+  await superadminEnNavegador(page);
+  await page.goto(`/consola/clientes/${(await andina(mundo)).empresa}`);
+  await page.getByRole('link', { name: 'Certificados', exact: true }).click();
+  await expect(page).toHaveURL(/\/consola\/clientes\/[^/]+\/certificados$/);
+  const fila = filaCertificado(page, cert.codigo);
+  await fila
+    .getByRole('button', { name: `Revocar el certificado ${cert.codigo}`, exact: false })
+    .click();
+  await page.getByRole('button', { name: 'Confirmar revocación' }).click();
+  const error = page.getByText('Escribe el motivo de la revocación.');
+  await expect(error).toBeVisible();
+  e.sinMotivoUi = (await error.textContent()) ?? '';
 });
 
-Cuando(exacto('El superadmin lo revoca con motivo'), async ({ mundo }) => {
+Cuando(exacto('El superadmin lo revoca con motivo'), async ({ page, mundo }) => {
   const e = estado(mundo);
-  e.conMotivo = await api('POST', `/certificados/${exigir(e.cert, 'el certificado').id}/revocar`, {
-    token: await superadmin(mundo),
-    cuerpo: { motivo: MOTIVO },
-  });
+  const cert = exigir(e.cert, 'el certificado');
+  await page.getByLabel('Motivo *').fill(MOTIVO);
+  const [respuesta] = await Promise.all([
+    page.waitForResponse(
+      (r) =>
+        r.url().endsWith(`/certificados/${cert.id}/revocar`) && r.request().method() === 'POST',
+    ),
+    page.getByRole('button', { name: 'Confirmar revocación' }).click(),
+  ]);
+  e.conMotivo = {
+    estado: respuesta.status(),
+    cuerpo: (await respuesta.json()) as Record<string, unknown>,
+    cookies: {},
+  };
+  await expect(page.getByText(`Revocamos el certificado ${cert.codigo}.`)).toBeVisible();
+  await expect(
+    filaCertificado(page, cert.codigo).getByText('Revocado', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    filaCertificado(page, cert.codigo).getByRole('button', { name: /^Revocar/ }),
+  ).toHaveCount(0);
 });
 
 Cuando(exacto('Se abre /verificar/FS-SST-2026-7KQ2M9XA'), async ({ page, mundo }) => {
@@ -200,6 +235,7 @@ Entonces(exacto('El admin de empresa recibe 403 SIN_PERMISO'), ({ mundo }) => {
 });
 
 Entonces(exacto('Sin motivo no se revoca'), ({ mundo }) => {
+  expect(estado(mundo).sinMotivoUi).toBe('Escribe el motivo de la revocación.');
   const r = estado(mundo).sinMotivo;
   expect(r?.estado).toBe(422);
   expect(r?.cuerpo.error).toMatchObject({

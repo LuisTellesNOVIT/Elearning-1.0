@@ -203,6 +203,14 @@ function ContenidoDetalle({ id, perfil }: { id: string; perfil: Perfil }) {
               Activación
             </Link>
           </li>
+          {/* T-71 #412: GET /certificados es de AE y SA; el admin de aseguradora no lo ve. */}
+          {perfil.roles.includes('superadmin') ? (
+            <li>
+              <Link className={estilos.enlace} href={`/consola/clientes/${d.id}/certificados`}>
+                Certificados
+              </Link>
+            </li>
+          ) : null}
         </ul>
       </nav>
 

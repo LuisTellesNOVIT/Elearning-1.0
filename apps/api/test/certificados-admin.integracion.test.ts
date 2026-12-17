@@ -39,6 +39,7 @@ interface FilaAdmin {
   estado: { codigo: string; etiqueta: string };
   trabajador: { id: string; nombre: string; nro_documento: string };
   sede: { id: string; nombre: string } | null;
+  empresa: { id: string; nombre: string };
   curso: { id: string; titulo: string };
   vence_en: string;
   descargable: boolean;
@@ -287,6 +288,45 @@ describe('HU-A09 · Certificados (admin) (#73)', () => {
       const sa = (await como(e.usuarios.superadmin).get(`/certificados?q=${dniNorma}`))
         .body as ListaAdmin;
       expect(sa.total).toBe(2);
+    });
+
+    it('T-71 #412 / CP-CER-15 / RN-SEG-08: SA filtra por empresa_id; AE solo la suya; otra o inexistente 404', async () => {
+      const sa = como(e.usuarios.superadmin);
+      const andina = await sa.get(`/certificados?empresa_id=${e.andina}`);
+      expect(andina.status, JSON.stringify(andina.body)).toBe(200);
+      const lista = andina.body as ListaAdmin;
+      expect(lista.datos.map((f) => f.id)).toContain(rcp.id);
+      expect(lista.datos.map((f) => f.id)).not.toContain(deArequipa.id);
+      expect(lista.datos.every((f) => f.empresa.id === e.andina)).toBe(true);
+      expect(Object.fromEntries(lista.estados.map((c) => [c.estado, c.cantidad]))).toEqual({
+        todos: 6,
+        vigente: 1,
+        por_vencer: 3,
+        vencido: 1,
+        revocado: 1,
+      });
+      const aqp = (await sa.get(`/certificados?empresa_id=${e.arequipa}`)).body as ListaAdmin;
+      expect(aqp.datos.map((f) => f.id)).toEqual([deArequipa.id]);
+      const conFiltro = (await sa.get(`/certificados?empresa_id=${e.andina}&estado=revocado`))
+        .body as ListaAdmin;
+      expect(conFiltro.total).toBe(1);
+      // Inexistente: 404; mal formado: 422.
+      const inexistente = await sa.get(`/certificados?empresa_id=${randomUUID()}`);
+      expect(inexistente.status).toBe(404);
+      expect((inexistente.body as { error: { codigo: string } }).error.codigo).toBe(
+        'NO_ENCONTRADO',
+      );
+      expect((await sa.get('/certificados?empresa_id=andina')).status).toBe(422);
+      // El admin de empresa: la suya responde igual que sin filtro; otra empresa, 404.
+      const propia = await como(e.usuarios.adminAndina).get(`/certificados?empresa_id=${e.andina}`);
+      expect((propia.body as ListaAdmin).total).toBe(6);
+      const ajena = await como(e.usuarios.adminAndina).get(
+        `/certificados?empresa_id=${e.arequipa}`,
+      );
+      expect(ajena.status).toBe(404);
+      // AA sigue sin acceso, aunque la empresa sea de su aseguradora.
+      const aa = await como(e.usuarios.adminFeSeguros).get(`/certificados?empresa_id=${e.andina}`);
+      expect(aa.status).toBe(403);
     });
 
     it('#95 B2: pagina en SQL, 50 por página, por vencimiento y sin repetir filas', async () => {
@@ -647,10 +687,15 @@ describe('HU-A09 · Certificados (admin) (#73)', () => {
 
   it('OpenAPI: lista, reenvío y revocación con sus respuestas y su seguridad', async () => {
     const r = await request(servidor).get('/v1/openapi.json').expect(200);
-    type Op = { security?: unknown[]; responses: Record<string, unknown> };
+    type Op = {
+      security?: unknown[];
+      parameters?: { name: string }[];
+      responses: Record<string, unknown>;
+    };
     const rutas = (r.body as { paths: Record<string, { get?: Op; post?: Op }> }).paths;
     const lista = rutas['/v1/certificados']?.get;
     expect(lista?.security).toEqual([{ bearer: [] }]);
+    expect(lista?.parameters?.map((p) => p.name)).toContain('empresa_id');
     expect(Object.keys(lista?.responses ?? {})).toEqual(
       expect.arrayContaining(['200', '401', '403', '404']),
     );
