@@ -2,11 +2,12 @@
 /**
  * Catálogo (HU-T03, #63; DF §4): cursos publicados visibles para la empresa del trabajador (catálogo
  * general + propios), con búsqueda sin mayúsculas ni tildes y filtro por categoría (GET /cursos).
- * «Inscribirme» en los no obligatorios sin matrícula (RN-PRO-10, #20, #154).
+ * «Inscribirme» en los no obligatorios sin matrícula (RN-PRO-10, #20, #154). Filtro por duración y
+ * orden (Relevancia, Nombre A-Z, Obligatorios primero) en la pantalla (T-76 #421, `is.catalogo`).
  */
 import { Alerta, Boton, Etiqueta } from '@novit/ui';
 import Link from 'next/link';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import estilos from '../../../components/cursos.module.css';
 import { PortalConSesion } from '../../../components/portal-con-sesion';
 import { IconoBuscar, TarjetaCurso } from '../../../components/tarjeta-curso';
@@ -19,6 +20,13 @@ import {
   inscribirme,
   tonoEstado,
 } from '../../../lib/cursos';
+import {
+  type FiltroDuracion,
+  filtrarYOrdenar,
+  OPCIONES_DURACION,
+  OPCIONES_ORDEN,
+  type OrdenCatalogo,
+} from './filtro-catalogo';
 
 export function PantallaCatalogo() {
   return (
@@ -40,7 +48,11 @@ function Catalogo() {
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<{ tono: 'exito' | 'error'; texto: string } | null>(null);
   const [inscribiendo, setInscribiendo] = useState<string | null>(null);
+  const [duracionFiltro, setDuracionFiltro] = useState<FiltroDuracion>('');
+  const [orden, setOrden] = useState<OrdenCatalogo>('relevancia');
   const idBusqueda = useId();
+  const idDuracion = useId();
+  const idOrden = useId();
 
   useEffect(() => {
     const espera = setTimeout(() => {
@@ -70,6 +82,11 @@ function Catalogo() {
       vigente = false;
     };
   }, [consulta, categoria, recarga]);
+
+  const visibles = useMemo(
+    () => (cursos === null ? null : filtrarYOrdenar(cursos, duracionFiltro, orden)),
+    [cursos, duracionFiltro, orden],
+  );
 
   async function alInscribirme(curso: CursoCatalogo) {
     setInscribiendo(curso.id);
@@ -106,28 +123,64 @@ function Catalogo() {
             placeholder="Buscar por curso o código (EPP, altura, RCP…)"
           />
         </div>
-        <ul className={estilos.chips} aria-label="Categorías">
-          {[{ id: '', nombre: 'Todas' }, ...categorias].map((c) => (
-            <li key={c.id || 'todas'}>
-              <button
-                type="button"
-                className={estilos.chip}
-                aria-pressed={categoria === c.id}
-                onClick={() => {
-                  setCategoria(c.id);
-                }}
-              >
-                {c.nombre}
-              </button>
-            </li>
-          ))}
-        </ul>
+        <div className={estilos.filtrosFila}>
+          <ul className={estilos.chips} aria-label="Categorías">
+            {[{ id: '', nombre: 'Todas' }, ...categorias].map((c) => (
+              <li key={c.id || 'todas'}>
+                <button
+                  type="button"
+                  className={estilos.chip}
+                  aria-pressed={categoria === c.id}
+                  onClick={() => {
+                    setCategoria(c.id);
+                  }}
+                >
+                  {c.nombre}
+                </button>
+              </li>
+            ))}
+          </ul>
+          <label htmlFor={idDuracion} className={estilos.oculto}>
+            Duración
+          </label>
+          <select
+            id={idDuracion}
+            className={estilos.selector}
+            value={duracionFiltro}
+            onChange={(e) => {
+              setDuracionFiltro(e.target.value as FiltroDuracion);
+            }}
+          >
+            {OPCIONES_DURACION.map((o) => (
+              <option key={o.valor || 'todas'} value={o.valor}>
+                {o.texto}
+              </option>
+            ))}
+          </select>
+          <label htmlFor={idOrden} className={estilos.oculto}>
+            Ordenar por
+          </label>
+          <select
+            id={idOrden}
+            className={estilos.selector}
+            value={orden}
+            onChange={(e) => {
+              setOrden(e.target.value as OrdenCatalogo);
+            }}
+          >
+            {OPCIONES_ORDEN.map((o) => (
+              <option key={o.valor} value={o.valor}>
+                {o.texto}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
 
       {aviso ? <Alerta tono={aviso.tono}>{aviso.texto}</Alerta> : null}
       {error ? <Alerta tono="error">{error}</Alerta> : null}
 
-      {cursos === null ? (
+      {visibles === null ? (
         error ? null : (
           <p role="status" aria-busy="true">
             Cargando el catálogo…
@@ -136,17 +189,17 @@ function Catalogo() {
       ) : (
         <>
           <p className={estilos.conteo} role="status">
-            <strong>{cursos.length}</strong>{' '}
-            {cursos.length === 1 ? 'curso encontrado' : 'cursos encontrados'}
+            <strong>{visibles.length}</strong>{' '}
+            {visibles.length === 1 ? 'curso encontrado' : 'cursos encontrados'}
           </p>
-          {cursos.length === 0 ? (
+          {visibles.length === 0 ? (
             <div className={estilos.vacio}>
               <p className={estilos.vacioTitulo}>Sin resultados</p>
               <p>Prueba con otra palabra o quita filtros.</p>
             </div>
           ) : (
             <ul className={estilos.grilla} aria-label="Cursos del catálogo">
-              {cursos.map((c) => (
+              {visibles.map((c) => (
                 <li key={c.id}>
                   <TarjetaCurso
                     id={c.id}
