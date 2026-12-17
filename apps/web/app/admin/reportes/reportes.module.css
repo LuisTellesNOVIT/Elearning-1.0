@@ -352,6 +352,9 @@
 }
 
 .tablaDesplazable {
+  /* T-79 (#434): contiene el texto oculto de la columna «Recordar» (position: absolute), que si no
+     escapa del desplazamiento y ensancha la página en 360 px. */
+  position: relative;
   overflow-x: auto;
 }
 
