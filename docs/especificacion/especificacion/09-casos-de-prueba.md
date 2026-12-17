@@ -2,7 +2,7 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
-338 casos de aceptación con pasos, resultado esperado y Gherkin listo para Playwright / Jest.
+340 casos de aceptación con pasos, resultado esperado y Gherkin listo para Playwright / Jest.
 
 Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca un caso que NOVIT todavía no aprobó. `@reemplazado` marca un caso que otro reemplazó: conserva su código, pero la e2e no lo ejecuta ni lo cuenta, y su nota dice qué caso lo reemplaza (CP-INT-12, T-58 #377).
 
@@ -3408,6 +3408,72 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
     Entonces Ve el saludo con su nombre
     Y Ve «No tienes cursos obligatorios pendientes.»
     Y Ve «Aún no empiezas ningún curso.» con el botón «Ver catálogo»
+    Y La pantalla funciona en 360 px de ancho
+```
+
+### CP-INI-01 · Inicio con el próximo evento, las novedades de sus comunidades y sus logros
+
+**Actor:** Trabajador · **Reglas:** RN-COM-05, RN-COM-07, RN-LOG-05, RN-LOG-08 · **Prioridad:** Alta
+
+**Dado** Norma de Empresa Andina, miembro de «Seguridad y Salud» y «Trabajos en altura» con 4 publicaciones, un evento próximo con 20 cupos y 3 inscritos y otro ya pasado, 1,250 puntos y 4 insignias, y una comunidad de Minera del Sur con publicaciones
+
+**Pasos**
+
+1. Ingresa a Inicio
+2. Pulsa «Asistiré» en el próximo evento y luego «Cancelar»
+
+**Resultado esperado**
+
+- Ve «Próximo evento» con el evento más cercano que no pasó, su día y hora de Lima, su lugar y «3 de 20 inscritos»
+- «Asistiré» la inscribe y muestra «✓ Asistirás» con «4 de 20 inscritos»; «Cancelar» retira su asistencia
+- Ve en «Novedades de tus comunidades» las 3 publicaciones más recientes de sus comunidades, con autor, comunidad y enlace a la publicación, sin las de Minera del Sur
+- Ve en «Tus logros» «Nivel 4 · Prevencionista», «1,250 puntos · 350 pts para alcanzar el Nivel 5», sus 3 insignias más recientes y «Ver mis logros»
+- La pantalla funciona en 360 px de ancho
+
+**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-73 (#418) a partir de DF §4.2 y la decisión #155 (etapa 4 de Inicio). Cuántas novedades, qué evento y qué insignias siguen la propuesta de P-175 (#425). Sin endpoint nuevo: GET /comunidades, GET /comunidades/{id}/publicaciones, POST y DELETE /publicaciones/{id}/asistencia y GET /me/logros. Los bloques se piden después de lo principal de Inicio (§11, P-173).
+
+```gherkin
+  @CP-INI-01 @alta @propuesto
+  Escenario: Inicio con el próximo evento, las novedades de sus comunidades y sus logros
+    Dado Norma de Empresa Andina, miembro de «Seguridad y Salud» y «Trabajos en altura» con 4 publicaciones, un evento próximo con 20 cupos y 3 inscritos y otro ya pasado, 1,250 puntos y 4 insignias, y una comunidad de Minera del Sur con publicaciones
+    Cuando Ingresa a Inicio
+    Y Pulsa «Asistiré» en el próximo evento y luego «Cancelar»
+    Entonces Ve «Próximo evento» con el evento más cercano que no pasó, su día y hora de Lima, su lugar y «3 de 20 inscritos»
+    Y «Asistiré» la inscribe y muestra «✓ Asistirás» con «4 de 20 inscritos»; «Cancelar» retira su asistencia
+    Y Ve en «Novedades de tus comunidades» las 3 publicaciones más recientes de sus comunidades, con autor, comunidad y enlace a la publicación, sin las de Minera del Sur
+    Y Ve en «Tus logros» «Nivel 4 · Prevencionista», «1,250 puntos · 350 pts para alcanzar el Nivel 5», sus 3 insignias más recientes y «Ver mis logros»
+    Y La pantalla funciona en 360 px de ancho
+```
+
+### CP-INI-02 · Inicio sin comunidades ni insignias
+
+**Actor:** Trabajador · **Reglas:** RN-LOG-05, RN-LOG-08 · **Prioridad:** Media
+
+**Dado** un trabajador de Empresa Andina sin comunidades, sin puntos ni insignias
+
+**Pasos**
+
+1. Ingresa a Inicio
+
+**Resultado esperado**
+
+- Ve «No hay eventos próximos en tus comunidades.»
+- Ve «Aún no hay novedades en tus comunidades.» con el enlace «Ver comunidades»
+- Ve «Nivel 1 · Aprendiz», «0 puntos · 300 pts para alcanzar el Nivel 2» y «Aún no tienes insignias.»
+- No ve «avance general» ni «Meta semanal»
+- La pantalla funciona en 360 px de ancho
+
+**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-73 (#418). Textos de los vacíos de P-175 (#425). «avance general» y «Meta semanal» del prototipo no se muestran: dependen de «Mi plan», fuera de alcance (decisión #155).
+
+```gherkin
+  @CP-INI-02 @media @propuesto
+  Escenario: Inicio sin comunidades ni insignias
+    Dado un trabajador de Empresa Andina sin comunidades, sin puntos ni insignias
+    Cuando Ingresa a Inicio
+    Entonces Ve «No hay eventos próximos en tus comunidades.»
+    Y Ve «Aún no hay novedades en tus comunidades.» con el enlace «Ver comunidades»
+    Y Ve «Nivel 1 · Aprendiz», «0 puntos · 300 pts para alcanzar el Nivel 2» y «Aún no tienes insignias.»
+    Y No ve «avance general» ni «Meta semanal»
     Y La pantalla funciona en 360 px de ancho
 ```
 
@@ -10063,6 +10129,8 @@ T-59 (#378) agrega CP-ORG-20 con la etiqueta `@propuesto` (reenviar la invitaci�
 NOVIT aprobó el 16/12/2026, en la puerta de la etapa 4 (#97), los 10 casos que tenían `@propuesto` antes de T-59: CP-ACT-38, CP-CUR-18, CP-ORG-18, CP-ORG-19, CP-USR-22 a CP-USR-25, CP-COM-21 y CP-LOG-08, y los textos «Debe quedar al menos un superadmin activo.» (CP-USR-24) y «Ya pediste 3 códigos. Espera una hora.» (cambio de correo, CP-USR-19). T-58 (#377) les quita la etiqueta; CP-ORG-20 la conserva hasta la puerta de la etapa 5 (#386). También marca CP-INT-12 con `@reemplazado`: lo reemplaza CP-EMI-10 (HU-E01 #76), y NOVIT lo confirma en la puerta de la etapa 5 (#386). Siguen 337 códigos CP; la e2e cuenta 336.
 
 T-69 (#410) agrega CP-REP-12 con la etiqueta `@propuesto` (el superadmin y el admin de aseguradora entran al Tablero consolidado, decisión de NOVIT del 16/12/2026 en #45, opción A) y lo activa en `e2e/casos/activos.ts`: 338 códigos CP; la e2e cuenta 337.
+
+T-73 (#418) agrega CP-INI-01 y CP-INI-02 con la etiqueta `@propuesto` (Inicio con el próximo evento, las novedades de sus comunidades y sus logros, DF §4.2 y decisión #155; textos de P-175, #425) y los activa en `e2e/casos/activos.ts`: 340 códigos CP; la e2e cuenta 339.
 
 | Módulo | Reglas | Con caso | Sin caso |
 | --- | --- | --- | --- |

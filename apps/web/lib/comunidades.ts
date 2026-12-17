@@ -152,9 +152,10 @@ export const ranking = () => pedir<{ datos: PosicionRanking[] }>('/comunidades/r
 
 export function publicaciones(
   comunidad: string,
-  filtro: { tipo?: TipoPublicacion; sin_responder?: boolean },
+  filtro: { tipo?: TipoPublicacion; sin_responder?: boolean; por_pagina?: number },
 ): Promise<Respuesta<Feed>> {
-  const consulta = new URLSearchParams({ por_pagina: '50' });
+  // Inicio (T-73 #418) pide pocas por comunidad; la pantalla de Comunidades, 50.
+  const consulta = new URLSearchParams({ por_pagina: String(filtro.por_pagina ?? 50) });
   if (filtro.tipo) consulta.set('tipo', filtro.tipo);
   if (filtro.sin_responder) consulta.set('sin_responder', 'true');
   return pedir<Feed>(`/comunidades/${id(comunidad)}/publicaciones?${consulta.toString()}`);

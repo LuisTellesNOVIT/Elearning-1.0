@@ -136,6 +136,10 @@ export const CASOS_ACTIVOS: readonly string[] = [
   // T-69 · Tablero de la consola (#410, decisión de NOVIT en #45): pasos en
   // casos/pasos/tablero-consola.ts. Sigue con @propuesto hasta la puerta de la etapa 5 (#386).
   'CP-REP-12',
+  // T-73 · Inicio con comunidades y logros (#418; DF §4.2, decisión #155; P-175 #425): pasos en
+  // casos/pasos/inicio-comunidades.ts. Siguen con @propuesto hasta que NOVIT los apruebe.
+  'CP-INI-01',
+  'CP-INI-02',
   // T-26 · Matrícula por la empresa: POST /matriculas y «Matricular trabajadores» (#233, P-82 #160).
   // CP-PRO-07 (arriba) matricula ahora con POST /matriculas.
   'CP-PRO-12',

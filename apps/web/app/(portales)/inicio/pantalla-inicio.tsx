@@ -5,13 +5,15 @@
  * retoma donde quedó, RN-PRO-06) y «Cursos obligatorios pendientes» con su fecha límite (#154).
  * Avance entero (RN-PRO-03) y estado visible (RN-CER-07) como en Mis cursos. En la etapa 2 suma
  * «Certificados por vencer» con «Recertificar» (HU-T08 #70; P-103 #201, punto 7), que solo se ve si
- * tiene alguno. Comunidades y logros llegan en la etapa 4; «avance general» y «meta del trimestre» no se
- * muestran («Mi plan» está fuera de alcance).
+ * tiene alguno. T-73 (#418) suma lo de la etapa 4 en una columna: próximo evento con «Asistiré»,
+ * novedades de sus comunidades y logros (bloques-inicio.tsx). «avance general», «meta del trimestre» y
+ * «Meta semanal» no se muestran («Mi plan» está fuera de alcance).
  */
 import { Alerta, BarraProgreso, Etiqueta } from '@novit/ui';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useConexion } from '../../../components/conexion';
+import { BloquesInicio } from './bloques-inicio';
 import { CursosDescargados, EstadoDescargas } from '../../../components/cursos-descargados';
 import { type Perfil, PortalConSesion } from '../../../components/portal-con-sesion';
 import { fechaCorta, type MiMatricula, rutaLeccion, tonoEstado } from '../../../lib/cursos';
@@ -79,12 +81,20 @@ function Inicio({ perfil }: { perfil: Perfil }) {
         </p>
       ) : null}
 
-      {datos ? (
-        <>
-          <PorVencer certificados={datos.certificados_por_vencer} />
-          <Continuar continuar={datos.continuar} />
-          <Pendientes pendientes={datos.pendientes} />
-        </>
+      {datos || error ? (
+        <div className={estilos.cuerpo}>
+          <div className={estilos.principal}>
+            {datos ? (
+              <>
+                <PorVencer certificados={datos.certificados_por_vencer} />
+                <Continuar continuar={datos.continuar} />
+                <Pendientes pendientes={datos.pendientes} />
+              </>
+            ) : null}
+          </div>
+          {/* §11 (P-173): la columna se pide cuando lo principal ya está en pantalla. */}
+          <BloquesInicio />
+        </div>
       ) : null}
     </div>
   );

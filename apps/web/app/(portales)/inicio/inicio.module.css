@@ -216,3 +216,159 @@
     flex-basis: 100%;
   }
 }
+
+/* ── T-73 (#418): columna de comunidades y logros (prototipo `is.inicio`) ── */
+.cuerpo {
+  display: grid;
+  gap: 20px;
+  align-items: start;
+}
+
+@media (width >= 1024px) {
+  .cuerpo {
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
+}
+
+.principal,
+.columna {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+.tarjeta {
+  display: grid;
+  gap: 10px;
+  padding: 16px 18px;
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: 14px;
+  min-width: 0;
+}
+
+/* Espacio reservado mientras carga, sin texto (§11, P-173). */
+.tarjeta[aria-busy='true'] {
+  min-height: 96px;
+}
+
+.tarjetaTexto {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--color-texto-secundario);
+  overflow-wrap: break-word;
+}
+
+.eventoTitulo,
+.nivelNombre {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 800;
+  overflow-wrap: break-word;
+}
+
+.eventoAcciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.confirmado {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--color-exito-texto);
+}
+
+.vacioCorto {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  font-size: 0.85rem;
+  color: var(--color-texto-secundario);
+}
+
+.vacioCorto p {
+  margin: 0;
+}
+
+.novedades {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.novedad {
+  display: flex;
+  gap: 10px;
+  min-width: 0;
+}
+
+.iniciales,
+.nivelNumero {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--color-primario-oscuro);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.nivelNumero {
+  width: 44px;
+  height: 44px;
+  font-size: 1.1rem;
+}
+
+.novedadCuerpo {
+  min-width: 0;
+}
+
+.novedadTexto {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.novedadTexto a {
+  color: var(--color-texto);
+}
+
+.novedadCuando {
+  margin: 2px 0 0;
+  font-size: 0.75rem;
+  color: var(--color-texto-secundario);
+}
+
+.nivel {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.insignias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.insignia {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--color-fondo);
+  border: 1px solid var(--color-borde);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
