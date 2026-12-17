@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { PantallaCurso } from './pantalla-curso';
 import { PrecargaApi } from '../../../../components/precarga-api';
-import { RUTA_MIS_COMUNIDADES } from '../../../../lib/comunidades';
 import { rutaCurso, rutaResenas } from '../../../../lib/cursos';
 
 export const metadata: Metadata = {
@@ -25,7 +24,7 @@ export default async function PaginaCurso({
   return (
     <>
       {/* Bug #400: los datos se piden mientras se descarga el JavaScript. */}
-      <PrecargaApi rutas={[rutaCurso(id), rutaResenas(id), RUTA_MIS_COMUNIDADES]} />
+      <PrecargaApi rutas={[rutaCurso(id), rutaResenas(id)]} />
       <PantallaCurso id={id} abrirResena={resena === '1'} />
     </>
   );

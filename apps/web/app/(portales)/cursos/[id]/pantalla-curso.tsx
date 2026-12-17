@@ -97,7 +97,8 @@ function DetalleCurso({
           r.estado === 404 ? 'Este curso no existe o no está disponible para ti.' : r.error.mensaje,
         );
     });
-    // T-74 (#419): la comunidad del curso llega aparte y no demora el detalle.
+    // T-74 (#419): la comunidad del curso se pide aparte, sin precarga: en 3G no le quita una
+    // conexión a la carga del detalle (§11, #400).
     void misComunidades().then((r) => {
       if (vigente && r.ok) setComunidad(comunidadDelCurso(r.datos.datos, id));
     });

@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { PantallaLeccion } from './pantalla-leccion';
 import { PrecargaApi } from '../../../../../../components/precarga-api';
-import { RUTA_MIS_COMUNIDADES } from '../../../../../../lib/comunidades';
 import { rutaCurso } from '../../../../../../lib/cursos';
 import { rutaReproducir } from '../../../../../../lib/reproductor';
 
@@ -20,7 +19,7 @@ export default async function PaginaLeccion({
   return (
     <>
       {/* Bug #400: los datos se piden mientras se descarga el JavaScript. */}
-      <PrecargaApi rutas={[rutaReproducir(leccionId), rutaCurso(id), RUTA_MIS_COMUNIDADES]} />
+      <PrecargaApi rutas={[rutaReproducir(leccionId), rutaCurso(id)]} />
       <PantallaLeccion cursoId={id} leccionId={leccionId} />
     </>
   );

@@ -172,7 +172,8 @@ function Leccion({
     };
   }, [cursoId, leccionId, sinConexion]);
 
-  // T-74 (#419): la comunidad del curso, aparte para no demorar la lección. Sin conexión, no.
+  // T-74 (#419): la comunidad del curso se pide al hidratar, sin precarga ni esperar a la lección:
+  // en 3G no le quita una conexión a la carga de la pantalla (§11, #400). Sin conexión, no.
   useEffect(() => {
     if (sinConexion) return;
     let activa = true;
