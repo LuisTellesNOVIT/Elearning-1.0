@@ -181,3 +181,26 @@ describe('Contenedores', () => {
     );
   });
 });
+
+describe('CampoTexto de contraseña o PIN', () => {
+  it('oculta lo escrito y el botón del ojo lo muestra y lo vuelve a ocultar', async () => {
+    const usuario = userEvent.setup();
+    render(<CampoTexto etiqueta="Contraseña o PIN" type="password" required />);
+    const campo = screen.getByLabelText(/Contraseña o PIN/);
+    expect(campo).toHaveProperty('type', 'password');
+
+    const mostrar = screen.getByRole('button', { name: 'Mostrar lo escrito' });
+    expect(mostrar).toHaveProperty('type', 'button');
+    await usuario.click(mostrar);
+    expect(campo).toHaveProperty('type', 'text');
+
+    const ocultar = screen.getByRole('button', { name: 'Ocultar lo escrito' });
+    await usuario.click(ocultar);
+    expect(campo).toHaveProperty('type', 'password');
+  });
+
+  it('no tiene violaciones de accesibilidad', async () => {
+    const { container } = render(<CampoTexto etiqueta="PIN de 6 dígitos" type="password" />);
+    expect(await violacionesAccesibilidad(container)).toEqual([]);
+  });
+});

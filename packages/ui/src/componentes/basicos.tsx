@@ -3,6 +3,7 @@
  * de servidor y de cliente. Los estilos están en `estilos.css` (clases `fs-…`).
  */
 import { useId } from 'react';
+import { ControlClave } from './control-clave.js';
 import type {
   ButtonHTMLAttributes,
   HTMLAttributes,
@@ -110,15 +111,26 @@ export function CampoTexto({
         {etiqueta}
         {required ? <span aria-hidden="true"> *</span> : null}
       </label>
-      <input
-        {...resto}
-        id={idCampo}
-        type={type}
-        required={required}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={descripciones(idCampo, ayuda, error)}
-        className="fs-campo__control"
-      />
+      {type === 'password' ? (
+        <ControlClave
+          {...resto}
+          id={idCampo}
+          required={required}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={descripciones(idCampo, ayuda, error)}
+          className="fs-campo__control"
+        />
+      ) : (
+        <input
+          {...resto}
+          id={idCampo}
+          type={type}
+          required={required}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={descripciones(idCampo, ayuda, error)}
+          className="fs-campo__control"
+        />
+      )}
       <PieCampo id={idCampo} ayuda={ayuda} error={error} />
     </div>
   );
