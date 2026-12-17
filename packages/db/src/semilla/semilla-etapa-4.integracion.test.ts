@@ -13,6 +13,7 @@ import {
   LEADS,
   PLANTILLAS_ETAPA_4,
   PLANTILLAS_HU_S01,
+  PLANTILLAS_T79,
 } from './datos-etapa-4.js';
 import { cargarSemillaEtapa0, type ClienteTransaccion } from './semilla.js';
 import { cargarSemillaEtapa1 } from './semilla-etapa-1.js';
@@ -127,7 +128,8 @@ describe('Carga de la semilla de la etapa 4 en PostgreSQL (#262)', { timeout: 60
             publicaciones: 12,
             ocultas: 3,
             leads: LEADS.length,
-            plantillas: PLANTILLAS_ETAPA_4.length + PLANTILLAS_HU_S01.length,
+            plantillas:
+              PLANTILLAS_ETAPA_4.length + PLANTILLAS_HU_S01.length + PLANTILLAS_T79.length,
           });
 
           const empresa = await tx.empresa.findUniqueOrThrow({ where: { ruc: EMPRESA.ruc } });

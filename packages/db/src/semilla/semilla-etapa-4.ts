@@ -17,6 +17,7 @@ import {
   LEADS,
   PLANTILLAS_ETAPA_4,
   PLANTILLAS_HU_S01,
+  PLANTILLAS_T79,
   PUBLICACIONES,
   type PublicacionSemilla,
 } from './datos-etapa-4.js';
@@ -533,7 +534,7 @@ async function cargarLeads(
 }
 
 async function cargarPlantillas(tx: Tx): Promise<number> {
-  const plantillas = [...PLANTILLAS_ETAPA_4, ...PLANTILLAS_HU_S01];
+  const plantillas = [...PLANTILLAS_ETAPA_4, ...PLANTILLAS_HU_S01, ...PLANTILLAS_T79];
   for (const p of plantillas) {
     const datos = { asunto: p.asunto, cuerpo: p.cuerpo, activa: p.activa };
     await tx.plantillaMensaje.upsert({

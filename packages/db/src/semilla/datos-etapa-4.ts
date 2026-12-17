@@ -584,3 +584,33 @@ export const PLANTILLAS_HU_S01: readonly PlantillaSemilla[] = [
     activa: true,
   },
 ];
+
+/**
+ * T-79 (#434; P-178 #433, P-180 #443): recordatorio manual del admin (RN-NOT-07), mensaje fijo del
+ * catálogo en correo y WhatsApp. La de WhatsApp queda inactiva y sin meta_template hasta que Meta la
+ * apruebe (RN-NOT-04): mientras tanto sale por correo (RN-NOT-01, P-105 #203). La migración
+ * 20261231000000_t79_recordatorios la inserta con este mismo texto (migracion-t79.test.ts).
+ */
+export const PLANTILLAS_T79: readonly PlantillaSemilla[] = [
+  {
+    clave: 'recordatorio_manual',
+    canal: 'correo',
+    asunto: '{{empresa}} te recuerda completar tus cursos',
+    cuerpo: [
+      'Hola, {{nombre}}.',
+      '',
+      '{{empresa}} te recuerda que tienes cursos pendientes en la Escuela de Prevención. Continúa aquí: {{enlace}}',
+      '',
+      PIE,
+    ].join('\n'),
+    activa: true,
+  },
+  {
+    clave: 'recordatorio_manual',
+    canal: 'whatsapp',
+    asunto: null,
+    cuerpo:
+      'Hola, {{nombre}}. {{empresa}} te recuerda que tienes cursos pendientes en la Escuela de Prevención. Continúa aquí: {{enlace}}',
+    activa: false,
+  },
+];
