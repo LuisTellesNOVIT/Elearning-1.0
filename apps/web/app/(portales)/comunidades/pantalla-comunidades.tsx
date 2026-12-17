@@ -23,6 +23,8 @@ import {
   type Comunidad,
   confirmarLectura,
   type ContenidoReportado,
+  type CursoRelacionable,
+  cursosParaPublicar,
   eliminarComentario,
   eliminarPublicacion,
   type Feed,
@@ -364,9 +366,22 @@ function Compositor({ comunidad, alPublicar }: { comunidad: Comunidad; alPublica
   const [lugar, setLugar] = useState('');
   const [cupos, setCupos] = useState('');
   const [imagen, setImagen] = useState<{ key: string; url: string; nombre: string } | null>(null);
+  const [cursos, setCursos] = useState<CursoRelacionable[]>([]);
+  const [curso, setCurso] = useState('');
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [mensaje, setMensaje] = useState<{ tono: 'error' | 'exito'; texto: string } | null>(null);
   const [enviando, setEnviando] = useState(false);
+
+  // «📘 Curso relacionado» (T-75 #420): los cursos del trabajador, una sola vez.
+  useEffect(() => {
+    let vigente = true;
+    void cursosParaPublicar().then((lista) => {
+      if (vigente) setCursos(lista);
+    });
+    return () => {
+      vigente = false;
+    };
+  }, []);
 
   if (permitidos.length === 0) return null;
   const moderadores = !permitidos.includes('anuncio');
@@ -378,6 +393,7 @@ function Compositor({ comunidad, alPublicar }: { comunidad: Comunidad; alPublica
     setLugar('');
     setCupos('');
     setImagen(null);
+    setCurso('');
     setErrores({});
   }
 
@@ -399,6 +415,7 @@ function Compositor({ comunidad, alPublicar }: { comunidad: Comunidad; alPublica
       tipo,
       texto: texto.trim(),
       ...(imagen ? { imagen_key: imagen.key } : {}),
+      ...(curso !== '' ? { curso_id: curso } : {}),
       ...(tipo === 'encuesta'
         ? {
             opciones: opciones.map((o) => o.trim()).filter((o) => o !== ''),
@@ -626,6 +643,29 @@ function Compositor({ comunidad, alPublicar }: { comunidad: Comunidad; alPublica
             {ayuda('imagen_key')}
           </div>
         )}
+        <div className={estilos.grupo}>
+          <label htmlFor={`${base}-curso`} className={estilos.etiqueta}>
+            <span aria-hidden="true">📘 </span>Curso relacionado
+          </label>
+          <select
+            id={`${base}-curso`}
+            className={estilos.campo}
+            value={curso}
+            aria-invalid={errores.curso_id ? true : undefined}
+            aria-describedby={describe('curso_id')}
+            onChange={(e) => {
+              setCurso(e.target.value);
+            }}
+          >
+            <option value="">Sin curso relacionado</option>
+            {cursos.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.titulo}
+              </option>
+            ))}
+          </select>
+          {ayuda('curso_id')}
+        </div>
         {mensaje && <Alerta tono={mensaje.tono}>{mensaje.texto}</Alerta>}
         <div>
           <Boton type="submit" cargando={enviando}>

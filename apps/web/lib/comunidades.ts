@@ -130,6 +130,8 @@ export interface NuevaPublicacion {
   evento_fecha?: string;
   evento_lugar?: string;
   evento_cupos?: number | null;
+  /** «📘 Curso relacionado» (T-75 #420): uno de los cursos del trabajador. */
+  curso_id?: string;
 }
 
 const SIN_SESION = {
@@ -174,6 +176,27 @@ export function publicaciones(
   if (filtro.tipo) consulta.set('tipo', filtro.tipo);
   if (filtro.sin_responder) consulta.set('sin_responder', 'true');
   return pedir<Feed>(`/comunidades/${id(comunidad)}/publicaciones?${consulta.toString()}`);
+}
+
+export interface CursoRelacionable {
+  id: string;
+  titulo: string;
+}
+
+/**
+ * Cursos que el trabajador puede relacionar al publicar (T-75 #420; prototipo `is.comunidades`): los de
+ * sus matrículas (GET /me/matriculas), una vez cada uno y por título. Sin el rol trabajador la API
+ * responde 403 y el selector queda solo con «Sin curso relacionado».
+ */
+export async function cursosParaPublicar(): Promise<CursoRelacionable[]> {
+  const r = await pedir<{ datos: { curso: CursoRelacionable }[] }>('/me/matriculas');
+  return r.ok ? cursosUnicos(r.datos.datos.map((m) => m.curso)) : [];
+}
+
+export function cursosUnicos(cursos: readonly CursoRelacionable[]): CursoRelacionable[] {
+  const porId = new Map<string, CursoRelacionable>();
+  for (const c of cursos) if (!porId.has(c.id)) porId.set(c.id, { id: c.id, titulo: c.titulo });
+  return [...porId.values()].sort((a, b) => a.titulo.localeCompare(b.titulo, 'es'));
 }
 
 export const publicar = (comunidad: string, cuerpo: NuevaPublicacion) =>
