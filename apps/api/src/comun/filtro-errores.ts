@@ -7,7 +7,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
-import type { ServicioAlertas } from '../observabilidad/alertas.service.js';
+import { resumenError, type ServicioAlertas } from '../observabilidad/alertas.service.js';
 import { requestIdActual } from './contexto-solicitud.js';
 import { type CuerpoError, ErrorApi } from './error-api.js';
 
@@ -96,10 +96,7 @@ export class FiltroErrores implements ExceptionFilter {
         request_id: requestId,
         Estado: estado,
         Solicitud: `${req.method} ${ruta}`,
-        Error:
-          excepcion instanceof Error
-            ? `${excepcion.name}: ${excepcion.message}`.slice(0, 300)
-            : 'desconocido',
+        Error: resumenError(excepcion),
       },
     });
   }

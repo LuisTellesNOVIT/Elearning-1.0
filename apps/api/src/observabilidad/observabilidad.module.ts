@@ -4,7 +4,7 @@ import {
   SERVICIO_COLAS,
   type ServicioColas,
 } from '../infraestructura/colas/servicio-colas.js';
-import { ServicioAlertas } from './alertas.service.js';
+import { resumenError, ServicioAlertas } from './alertas.service.js';
 import { MonitorProgramaciones } from './monitor-programaciones.js';
 
 /**
@@ -35,10 +35,7 @@ export class ObservabilidadModule implements OnModuleInit {
             Trabajo: metadatos.id,
             request_id: requestIdDeTrabajo(metadatos.id),
             Entregas: `${metadatos.intento} de ${metadatos.entregasMaximas}`,
-            Error:
-              error instanceof Error
-                ? `${error.name}: ${error.message}`.slice(0, 300)
-                : 'desconocido',
+            Error: resumenError(error),
             'Qué pasa ahora': 'El mensaje se descarta; no se vuelve a intentar.',
           },
         });

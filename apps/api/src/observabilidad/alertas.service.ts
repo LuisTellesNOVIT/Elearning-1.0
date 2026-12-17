@@ -78,6 +78,13 @@ export function fechaLima(momento: Date): string {
   }).format(momento);
 }
 
+/** Texto corto de un error para la alerta: «TypeError: …» o solo el mensaje si es un Error común. */
+export function resumenError(error: unknown): string {
+  if (!(error instanceof Error)) return 'desconocido';
+  const texto = error.name === 'Error' ? error.message : `${error.name}: ${error.message}`;
+  return texto.slice(0, 300);
+}
+
 class TiempoAgotado extends Error {}
 
 async function conLimite<T>(promesa: Promise<T>, ms: number): Promise<T> {

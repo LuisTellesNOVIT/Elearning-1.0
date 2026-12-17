@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 import { ColasMemoria } from './colas-memoria.js';
 import type { MetadatosTrabajo } from './servicio-colas.js';
@@ -137,5 +138,23 @@ describe('ColasMemoria (cola local)', () => {
     await colas.esperarVacia();
     expect(procesador).toHaveBeenCalledTimes(1);
     colas.detener();
+  });
+});
+
+describe('ColasMemoria: trabajos que agotan sus intentos (T-61 #380)', () => {
+  it('avisa al observador una sola vez, en el último intento', async () => {
+    const colas = new ColasMemoria({ intentosMaximos: 2, esperaBaseMs: 1 });
+    const agotado = vi.fn(() => Promise.resolve());
+    colas.observar({ agotado });
+    vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+    colas.registrarProcesador('prueba-agotado', () => Promise.reject(new Error('sin red')));
+    const { id } = await colas.encolar('prueba-agotado', {});
+    await colas.esperarVacia();
+    expect(agotado).toHaveBeenCalledTimes(1);
+    expect(agotado).toHaveBeenCalledWith(
+      { id, tema: 'prueba-agotado', intento: 2, entregasMaximas: 2 },
+      expect.any(Error),
+    );
+    vi.restoreAllMocks();
   });
 });

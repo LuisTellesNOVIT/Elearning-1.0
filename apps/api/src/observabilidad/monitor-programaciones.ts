@@ -5,7 +5,7 @@ import {
   PROGRAMACIONES_VERCEL,
   type ProgramacionVercel,
 } from '../infraestructura/colas/consumidores-vercel.js';
-import { ServicioAlertas } from './alertas.service.js';
+import { resumenError, ServicioAlertas } from './alertas.service.js';
 
 /**
  * Schedules que fallan o no corren (T-61 #380, P-174 #406).
@@ -112,10 +112,7 @@ export class MonitorProgramaciones {
         detalle: {
           Schedule: nombre,
           Cron: `${p.cron} (${p.zonaHoraria})`,
-          Error:
-            error instanceof Error
-              ? `${error.name}: ${error.message}`.slice(0, 300)
-              : 'desconocido',
+          Error: resumenError(error),
           'Qué pasa ahora':
             'La cola vuelve a intentarlo; si agota los reintentos llega otra alerta.',
         },

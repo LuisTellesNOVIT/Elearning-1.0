@@ -5,7 +5,8 @@
  * base con el valor de una columna única).
  */
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** Un UUID dentro del texto: los ids (y «trabajo-<uuid>», el request_id de las colas) se conservan. */
+const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
 
 /** Reemplazos en orden: primero lo más específico. */
 const REEMPLAZOS: readonly [RegExp, string | ((coincidencia: string) => string)][] = [
@@ -30,8 +31,12 @@ const REEMPLAZOS: readonly [RegExp, string | ((coincidencia: string) => string)]
   [/(?<![\w.-])(?:\+?51[\s-]?)?9\d{2}[\s-]?\d{3}[\s-]?\d{3}(?![\w.-])/g, '[celular]'],
   // Documentos: DNI (8 dígitos) y carné de extranjería o pasaporte numéricos (9 a 12 dígitos).
   [/(?<![\w.-])\d{8,12}(?![\w.-])/g, '[documento]'],
-  // Tokens opacos largos (enlaces de invitación o activación en la ruta), salvo los UUID.
-  [/(?<![A-Za-z0-9_-])[A-Za-z0-9_-]{32,}(?![A-Za-z0-9_-])/g, (t) => (UUID.test(t) ? t : '[token]')],
+  // Tokens opacos largos (enlaces de invitación o activación en la ruta), salvo los que llevan un UUID y el id de
+  // Vercel que sirve de request_id («iad1::iad1::abcde-1765912345678-…», va después de «::»).
+  [
+    /(?<![A-Za-z0-9_:-])[A-Za-z0-9_-]{32,}(?![A-Za-z0-9_-])/g,
+    (t) => (UUID.test(t) ? t : '[token]'),
+  ],
 ];
 
 /** Texto sin datos personales ni secretos. */
