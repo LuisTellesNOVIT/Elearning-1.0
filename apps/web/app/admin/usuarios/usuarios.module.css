@@ -1,0 +1,116 @@
+/* Selección múltiple de Admin › Usuarios y ventana «Asignar cursos» (T-77, #422). */
+.seleccion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-borde);
+  border-radius: 12px;
+  background: var(--color-superficie);
+  font-size: 0.875rem;
+}
+
+.seleccion p {
+  flex: 1 1 180px;
+  margin: 0;
+  font-weight: 700;
+  color: var(--color-primario-oscuro);
+}
+
+.casilla {
+  width: 44px;
+}
+
+.resultado {
+  margin: 4px 0 0;
+  padding-left: 20px;
+}
+
+.dialogo {
+  width: min(640px, calc(100vw - 24px));
+  max-height: calc(100vh - 24px);
+  padding: 24px;
+  border: none;
+  border-radius: 16px;
+  box-shadow: 0 20px 50px rgb(0 0 0 / 25%);
+  color: var(--color-texto);
+}
+
+.dialogo::backdrop {
+  background: rgb(16 42 67 / 45%);
+}
+
+.dialogo form {
+  display: grid;
+  gap: 14px;
+}
+
+.dialogo h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.dialogo p {
+  margin: 0;
+}
+
+.ayuda,
+.secundario {
+  color: var(--color-texto-secundario);
+  font-size: 0.875rem;
+}
+
+.secundario {
+  display: block;
+  font-size: 0.8125rem;
+}
+
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.listaCursos {
+  min-width: 0;
+  max-height: 300px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  border: 1px solid var(--color-borde);
+  border-radius: 10px;
+}
+
+.listaCursos ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.listaCursos li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.listaCursos li label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.listaCursos > p {
+  margin: 12px 14px;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}

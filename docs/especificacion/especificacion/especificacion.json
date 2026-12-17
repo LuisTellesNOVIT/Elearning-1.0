@@ -11504,6 +11504,47 @@
      "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#163). Textos de los vacíos de #180."
     },
     {
+     "id": "CP-INI-01",
+     "titulo": "Inicio con el próximo evento, las novedades de sus comunidades y sus logros",
+     "actor": "Trabajador",
+     "reglas": "RN-COM-05, RN-COM-07, RN-LOG-05, RN-LOG-08",
+     "prioridad": "Alta",
+     "dado": "Norma de Empresa Andina, miembro de «Seguridad y Salud» y «Trabajos en altura» con 4 publicaciones, un evento próximo con 20 cupos y 3 inscritos y otro ya pasado, 1,250 puntos y 4 insignias, y una comunidad de Minera del Sur con publicaciones",
+     "pasos": [
+      "Ingresa a Inicio",
+      "Pulsa «Asistiré» en el próximo evento y luego «Cancelar»"
+     ],
+     "esperado": [
+      "Ve «Próximo evento» con el evento más cercano que no pasó, su día y hora de Lima, su lugar y «3 de 20 inscritos»",
+      "«Asistiré» la inscribe y muestra «✓ Asistirás» con «4 de 20 inscritos»; «Cancelar» retira su asistencia",
+      "Ve en «Novedades de tus comunidades» las 3 publicaciones más recientes de sus comunidades, con autor, comunidad y enlace a la publicación, sin las de Minera del Sur",
+      "Ve en «Tus logros» «Nivel 4 · Prevencionista», «1,250 puntos · 350 pts para alcanzar el Nivel 5», sus 3 insignias más recientes y «Ver mis logros»",
+      "La pantalla funciona en 360 px de ancho"
+     ],
+     "datos": "",
+     "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-73 (#418) a partir de DF §4.2 y la decisión #155 (etapa 4 de Inicio). Cuántas novedades, qué evento y qué insignias siguen la propuesta de P-175 (#425). Sin endpoint nuevo: GET /comunidades, GET /comunidades/{id}/publicaciones, POST y DELETE /publicaciones/{id}/asistencia y GET /me/logros. Los bloques se piden después de lo principal de Inicio (§11, P-173)."
+    },
+    {
+     "id": "CP-INI-02",
+     "titulo": "Inicio sin comunidades ni insignias",
+     "actor": "Trabajador",
+     "reglas": "RN-LOG-05, RN-LOG-08",
+     "prioridad": "Media",
+     "dado": "un trabajador de Empresa Andina sin comunidades, sin puntos ni insignias",
+     "pasos": [
+      "Ingresa a Inicio"
+     ],
+     "esperado": [
+      "Ve «No hay eventos próximos en tus comunidades.»",
+      "Ve «Aún no hay novedades en tus comunidades.» con el enlace «Ver comunidades»",
+      "Ve «Nivel 1 · Aprendiz», «0 puntos · 300 pts para alcanzar el Nivel 2» y «Aún no tienes insignias.»",
+      "No ve «avance general» ni «Meta semanal»",
+      "La pantalla funciona en 360 px de ancho"
+     ],
+     "datos": "",
+     "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-73 (#418). Textos de los vacíos de P-175 (#425). «avance general» y «Meta semanal» del prototipo no se muestran: dependen de «Mi plan», fuera de alcance (decisión #155)."
+    },
+    {
      "id": "CP-PRO-16",
      "titulo": "Mis cursos con avance y estado",
      "actor": "Trabajador",
