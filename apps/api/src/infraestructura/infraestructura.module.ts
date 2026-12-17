@@ -10,12 +10,13 @@ import { ALMACEN_ARCHIVOS } from './archivos/almacen-archivos.js';
 import { ArchivosLocalesController } from './archivos/archivos-locales.controller.js';
 import { ColasMemoria } from './colas/colas-memoria.js';
 import { SERVICIO_COLAS, type ServicioColas } from './colas/servicio-colas.js';
-import { SERVICIO_CORREO } from './correo/servicio-correo.js';
+import { SERVICIO_CORREO, SERVICIO_CORREO_ALERTAS } from './correo/servicio-correo.js';
 import { VERIFICADOR_DNS } from './dns/verificador-dns.js';
 import {
   crearAlmacenArchivos,
   crearServicioColas,
   crearServicioCorreo,
+  crearServicioCorreoAlertas,
   crearServicioWhatsapp,
   crearVerificadorDns,
 } from './fabricas.js';
@@ -39,6 +40,8 @@ export class InfraestructuraModule implements OnApplicationShutdown {
         { provide: SERVICIO_COLAS, useFactory: () => crearServicioColas(config) },
         { provide: ALMACEN_ARCHIVOS, useFactory: () => crearAlmacenArchivos(config) },
         { provide: SERVICIO_CORREO, useFactory: () => crearServicioCorreo(config) },
+        // T-61 (#380): alertas al equipo NOVIT, sin la redirección a CORREO_PRUEBAS.
+        { provide: SERVICIO_CORREO_ALERTAS, useFactory: () => crearServicioCorreoAlertas(config) },
         // HU-S04 (#75): WhatsApp (Meta) y la verificación DNS del correo.
         { provide: SERVICIO_WHATSAPP, useFactory: () => crearServicioWhatsapp(config) },
         { provide: VERIFICADOR_DNS, useFactory: () => crearVerificadorDns(config) },
@@ -47,6 +50,7 @@ export class InfraestructuraModule implements OnApplicationShutdown {
         SERVICIO_COLAS,
         ALMACEN_ARCHIVOS,
         SERVICIO_CORREO,
+        SERVICIO_CORREO_ALERTAS,
         SERVICIO_WHATSAPP,
         VERIFICADOR_DNS,
       ],

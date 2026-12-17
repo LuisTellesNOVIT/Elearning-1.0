@@ -1,4 +1,5 @@
-import { Inject, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
+import { Inject, Injectable, Logger, type OnModuleInit, Optional } from '@nestjs/common';
+import { MonitorProgramaciones, vigilar } from '../observabilidad/monitor-programaciones.js';
 import { SERVICIO_COLAS, type ServicioColas } from '../infraestructura/colas/servicio-colas.js';
 import { IntentosService } from './intentos.service.js';
 
@@ -35,6 +36,8 @@ export class CierreIntentosTarea implements OnModuleInit {
   constructor(
     @Inject(SERVICIO_COLAS) private readonly colas: ServicioColas,
     private readonly intentos: IntentosService,
+    // T-61 (#380): alerta si el schedule falla o deja de correr.
+    @Optional() private readonly monitor?: MonitorProgramaciones,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -45,11 +48,16 @@ export class CierreIntentosTarea implements OnModuleInit {
   }
 
   async procesar(carga: CargaCierreIntentos): Promise<number> {
-    if (this.colas.tareasPeriodicasEnPlataforma) return this.intentos.cerrarIntentosVencidos();
+    if (this.colas.tareasPeriodicasEnPlataforma)
+      return vigilar(this.monitor, 'evaluacion-cierre', () =>
+        this.intentos.cerrarIntentosVencidos(),
+      );
     const programada = new Date(carga.programada_para ?? Date.now());
     const ahora = new Date();
     try {
-      return await this.intentos.cerrarIntentosVencidos(ahora);
+      return await vigilar(this.monitor, 'evaluacion-cierre', () =>
+        this.intentos.cerrarIntentosVencidos(ahora),
+      );
     } finally {
       await this.programarSiguiente(programada > ahora ? programada : ahora).catch(
         (error: unknown) => {
