@@ -65,7 +65,8 @@ describe('Clientes · accesos por fila (T-69 #410)', () => {
       ['Reportes', `/consola/clientes/${ANDINA}/reportes`],
       ['Calificaciones', `/consola/clientes/${ANDINA}/calificaciones`],
     ]);
-    expect(screen.getByRole('link', { name: 'Tablero de Empresa Andina S.A.C.' })).toBeTruthy();
+    // El nombre de la empresa sigue identificando un solo enlace: el de su detalle.
+    expect(screen.getAllByRole('link', { name: /Empresa Andina S\.A\.C\./ })).toHaveLength(1);
     expect(screen.getByRole('columnheader', { name: 'Accesos' })).toBeTruthy();
   });
 });

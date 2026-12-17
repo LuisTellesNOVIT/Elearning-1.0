@@ -283,7 +283,9 @@ function TablaClientes({
 
 /**
  * Accesos por fila (T-69 #410, decisión de NOVIT en #45): Tablero, Reportes y Calificaciones de la
- * empresa, las mismas pantallas que enlaza su detalle.
+ * empresa, las mismas pantallas que enlaza su detalle. La lista lleva el nombre de la empresa
+ * («Accesos de …», WCAG 2.4.4 por contexto); los enlaces no lo repiten, así el nombre de la empresa
+ * sigue identificando un solo enlace en la tabla.
  */
 const ACCESOS_CLIENTE = [
   ['Tablero', 'tablero'],
@@ -299,7 +301,6 @@ function AccesosCliente({ e }: { e: FilaCliente }) {
           <Link
             className={estilos.acceso}
             href={`/consola/clientes/${encodeURIComponent(e.id)}/${ruta}`}
-            aria-label={`${etiqueta} de ${e.razon_social}`}
           >
             {etiqueta}
           </Link>
