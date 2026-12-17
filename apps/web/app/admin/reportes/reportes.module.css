@@ -415,3 +415,37 @@
     justify-content: center;
   }
 }
+
+/* T-79 (#434): «Recordar a todos» y 💬 por trabajador (RN-NOT-07). Sin el verde de WhatsApp del
+   prototipo: el canal lo decide RN-NOT-01 (P-180 #443, punto 6). */
+.recordarTodos {
+  margin-left: auto;
+}
+
+.recordarUno {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--color-borde-control);
+  border-radius: 8px;
+  background: var(--color-superficie);
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.recordarUno:hover:not(:disabled) {
+  background: var(--color-fondo);
+}
+
+.recordarUno:focus-visible {
+  outline: 3px solid var(--color-foco);
+  outline-offset: 2px;
+}
+
+.recordarUno:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
