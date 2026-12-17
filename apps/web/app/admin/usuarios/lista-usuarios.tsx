@@ -1,5 +1,5 @@
 'use client';
-import { Alerta, Avatar, Boton, CampoSeleccion, CampoTexto, Etiqueta } from '@novit/ui';
+import { Alerta, Avatar, Boton, CampoSeleccion, CampoTexto, Casilla, Etiqueta } from '@novit/ui';
 import { useCallback, useEffect, useState } from 'react';
 import {
   type Area,
@@ -396,6 +396,15 @@ export function ListaUsuariosAdmin({ sedes, areas, puestos, puedeGestionar }: Pr
         <p className="usuarios-vacio">No hay usuarios con estos filtros.</p>
       ) : null}
 
+      {puedeGestionar && lista !== null && lista.datos.length > 0 ? (
+        <Casilla
+          etiqueta="Seleccionar los usuarios de esta página"
+          checked={todaLaPagina}
+          onChange={(e) => {
+            alternarPagina(e.target.checked);
+          }}
+        />
+      ) : null}
       {lista !== null && lista.datos.length > 0 ? (
         <table className="usuarios-tabla">
           <caption className="usuarios-oculto">Usuarios</caption>
@@ -403,15 +412,7 @@ export function ListaUsuariosAdmin({ sedes, areas, puestos, puedeGestionar }: Pr
             <tr>
               {puedeGestionar ? (
                 <th scope="col" className={estilos.casilla}>
-                  <input
-                    type="checkbox"
-                    className="fs-casilla__control"
-                    aria-label="Seleccionar los usuarios de esta página"
-                    checked={todaLaPagina}
-                    onChange={(e) => {
-                      alternarPagina(e.target.checked);
-                    }}
-                  />
+                  <span className="usuarios-oculto">Seleccionar</span>
                 </th>
               ) : null}
               <th scope="col">Usuario</th>

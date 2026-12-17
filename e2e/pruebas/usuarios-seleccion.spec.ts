@@ -72,16 +72,16 @@ test.describe('Usuarios: selección múltiple (T-77 #422)', () => {
 
     const ventana = page.getByRole('dialog', { name: 'Asignar cursos' });
     await expect(ventana).toBeVisible();
+    // Escape cierra sin matricular (antes de escribir: en un campo de búsqueda, Escape lo vacía).
+    await page.keyboard.press('Escape');
+    await expect(ventana).toBeHidden();
+    await asignar.click();
+    await expect(ventana).toBeVisible();
     await ventana.getByLabel('Buscar curso por título o código').fill(sufijo);
     await expect(ventana.getByText(`Trabajos en altura ${sufijo}`)).toBeVisible();
     // Un curso en borrador no se ofrece (P-129 #235).
     await expect(ventana.getByText(`Borrador ${sufijo}`)).toHaveCount(0);
     expect(await sinDesborde(page)).toBe(true);
-    // Escape cierra sin matricular.
-    await page.keyboard.press('Escape');
-    await expect(ventana).toBeHidden();
-    await asignar.click();
-    await ventana.getByLabel('Buscar curso por título o código').fill(sufijo);
     await ventana
       .getByRole('checkbox', { name: new RegExp(`Trabajos en altura ${sufijo}`) })
       .check();

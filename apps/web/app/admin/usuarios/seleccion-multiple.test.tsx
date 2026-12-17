@@ -113,7 +113,7 @@ describe('Asignar cursos (CP-PRO-07, CP-PRO-12; P-129 #235)', () => {
     const cuerpos: unknown[] = [];
     api((url, init) => {
       if (url !== '/v1/matriculas') return undefined;
-      const cuerpo = JSON.parse(String(init?.body)) as { curso_id: string };
+      const cuerpo = JSON.parse(init?.body as string) as { curso_id: string };
       cuerpos.push(cuerpo);
       return json(201, {
         creadas: cuerpo.curso_id === 'c1' ? 1 : 2,
@@ -159,7 +159,7 @@ describe('Asignar cursos (CP-PRO-07, CP-PRO-12; P-129 #235)', () => {
 
   it('CP-PRO-07: con una sola persona, el 409 es su motivo y el siguiente curso sigue', async () => {
     api((url, init) => {
-      const cuerpo = JSON.parse(String(init?.body)) as { curso_id: string };
+      const cuerpo = JSON.parse(init?.body as string) as { curso_id: string };
       if (url === '/v1/matriculas' && cuerpo.curso_id === 'c1') {
         return json(409, {
           error: { codigo: 'CONFLICTO', mensaje: 'Ya está matriculado en este curso.' },
@@ -239,7 +239,7 @@ describe('Pantalla: «Último acceso» y selección (T-77 #422)', () => {
   });
 
   it('RN-USR-09: «Desactivar» en lote muestra quién no se pudo desactivar y por qué', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const confirmar = vi.spyOn(window, 'confirm').mockReturnValue(true);
     api((url) => {
       if (url.startsWith('/v1/usuarios?')) return json(200, lista);
       if (url === '/v1/usuarios/u2/desactivar') {
@@ -257,7 +257,7 @@ describe('Pantalla: «Último acceso» y selección (T-77 #422)', () => {
       expect(screen.getByText('Se desactivó a 1 usuario.')).toBeTruthy();
     });
     expect(screen.getByText(`Rosa Quispe: ${MENSAJE_RN_USR_09}`)).toBeTruthy();
-    expect(window.confirm).toHaveBeenCalledWith(
+    expect(confirmar).toHaveBeenCalledWith(
       '¿Desactivar a 2 usuarios? Ya no podrán ingresar; su historial se conserva.',
     );
   });
