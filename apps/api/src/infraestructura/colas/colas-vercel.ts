@@ -1,7 +1,11 @@
+import { Logger } from '@nestjs/common';
 import { QueueClient } from '@vercel/queue';
-import { RUTAS_DE_ENTREGA } from './consumidores-vercel.js';
+import { conRequestId } from '../../comun/contexto-solicitud.js';
+import { CONSUMIDORES_VERCEL, RUTAS_DE_ENTREGA } from './consumidores-vercel.js';
 import {
   type MetadatosTrabajo,
+  type ObservadorColas,
+  requestIdDeTrabajo,
   type OpcionesEncolado,
   type Procesador,
   type ServicioColas,
@@ -28,6 +32,8 @@ type ClienteColas = Pick<QueueClient, 'send'>;
 export class ColasVercel implements ServicioColas {
   private readonly cliente: ClienteColas;
   private readonly procesadores = new Map<string, Procesador<unknown>>();
+  private readonly logger = new Logger('ColasVercel');
+  private observador: ObservadorColas | undefined;
   /** La depuración diaria la dispara `schedules` de vercel.json (PROGRAMACIONES_VERCEL). */
   readonly tareasPeriodicasEnPlataforma = true;
 
@@ -73,6 +79,10 @@ export class ColasVercel implements ServicioColas {
     this.procesadores.set(tema, procesador as Procesador<unknown>);
   }
 
+  observar(observador: ObservadorColas): void {
+    this.observador = observador;
+  }
+
   /** Temas con procesador registrado (para comprobar que todos tienen consumidor). */
   temasRegistrados(): string[] {
     return [...this.procesadores.keys()];
@@ -87,7 +97,25 @@ export class ColasVercel implements ServicioColas {
     if (!procesador) {
       throw new Error(`No hay procesador registrado para el tema «${tema}».`);
     }
-    await procesador(carga, metadatos);
+    // Los registros del trabajo llevan su id como request_id (T-61 #380).
+    await conRequestId(requestIdDeTrabajo(metadatos.id), async () => {
+      try {
+        await procesador(carga, metadatos);
+      } catch (error) {
+        const entregasMaximas =
+          CONSUMIDORES_VERCEL.find((c) => c.tema === tema)?.entregasMaximas ?? 1;
+        if (metadatos.intento >= entregasMaximas) {
+          this.logger.error(
+            `Trabajo ${metadatos.id} del tema «${tema}» falló en su entrega ${metadatos.intento} de ${entregasMaximas} y se descarta.`,
+            error instanceof Error ? error.stack : String(error),
+          );
+          await this.observador
+            ?.agotado({ ...metadatos, entregasMaximas }, error)
+            .catch(() => undefined);
+        }
+        throw error;
+      }
+    });
   }
 
   /** Nombre físico del tema; lanza si no tiene consumidor en Vercel. */

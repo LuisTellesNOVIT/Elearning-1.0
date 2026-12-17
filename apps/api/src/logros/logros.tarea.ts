@@ -1,4 +1,5 @@
-import { Inject, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
+import { Inject, Injectable, Logger, type OnModuleInit, Optional } from '@nestjs/common';
+import { MonitorProgramaciones, vigilar } from '../observabilidad/monitor-programaciones.js';
 import {
   semanaDeLima,
   semanaDeRachaPagada,
@@ -55,6 +56,8 @@ export class LogrosTareas implements OnModuleInit {
     private readonly puntos: PuntosService,
     private readonly membresia: MembresiaComunidades,
     private readonly logros: LogrosService,
+    // T-61 (#380): alerta si el schedule falla o deja de correr.
+    @Optional() private readonly monitor?: MonitorProgramaciones,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -77,13 +80,13 @@ export class LogrosTareas implements OnModuleInit {
     siguiente: (desde: Date) => Date,
   ): Promise<void> {
     if (this.colas.tareasPeriodicasEnPlataforma) {
-      await tarea(new Date());
+      await vigilar(this.monitor, tema, () => tarea(new Date()));
       return;
     }
     const programada = new Date(carga.programada_para ?? Date.now());
     const ahora = new Date();
     try {
-      await tarea(ahora);
+      await vigilar(this.monitor, tema, () => tarea(ahora));
     } finally {
       await this.programar(tema, siguiente(programada > ahora ? programada : ahora)).catch(
         (e: unknown) => {

@@ -15,6 +15,7 @@ import {
   validarMotivoRevocacion,
 } from '@novit/reglas';
 import { BaseDatos } from '../../base-datos/base-datos.js';
+import { exigirEmpresaEnAlcance } from '../calificaciones/calificaciones.service.js';
 import { ErrorApi } from '../../comun/error-api.js';
 import { conflicto, errorDeRegla } from '../../comun/errores-negocio.js';
 import { CONFIGURACION, type Configuracion } from '../../configuracion/configuracion.js';
@@ -102,8 +103,10 @@ export class CertificadosAdminService {
   ): Promise<ListaCertificadosAdminRespuesta> {
     exigirAdmin(alcance);
     const page = consulta.page ?? 1;
-    // «empresa» filtra por su empresa; «todo» (SA) no filtra. La RLS aísla igual.
-    const empresa = alcance.alcance === 'empresa' ? alcance.empresa_id : null;
+    // «empresa» filtra por su empresa; «todo» (SA) no filtra, salvo con empresa_id (consola del
+    // superadmin, T-71 #412). La RLS aísla igual.
+    const empresa =
+      consulta.empresa_id ?? (alcance.alcance === 'empresa' ? alcance.empresa_id : null);
     const curso = consulta.curso_id ?? null;
     const sedeId = consulta.sede_id ?? null;
     const q = normalizarBusqueda(consulta.q ?? '') || null;
@@ -112,6 +115,10 @@ export class CertificadosAdminService {
     const filas = await this.bd.conAlcance(
       alcance,
       async (tx) => {
+        // Una empresa fuera del alcance (otra para el admin de empresa) o inexistente: 404.
+        if (consulta.empresa_id !== undefined) {
+          await exigirEmpresaEnAlcance(tx, alcance, consulta.empresa_id);
+        }
         if (sedeId !== null) {
           const sede = await tx.sede.findFirst({
             where: { id: sedeId, ...filtroDeAlcance(alcance, { campoSede: 'id' }) },

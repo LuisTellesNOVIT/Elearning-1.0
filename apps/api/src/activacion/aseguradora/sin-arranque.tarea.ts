@@ -1,4 +1,5 @@
-import { Inject, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
+import { Inject, Injectable, Logger, type OnModuleInit, Optional } from '@nestjs/common';
+import { MonitorProgramaciones, vigilar } from '../../observabilidad/monitor-programaciones.js';
 import { diaDeLima } from '@novit/reglas';
 import { SERVICIO_COLAS, type ServicioColas } from '../../infraestructura/colas/servicio-colas.js';
 import {
@@ -38,6 +39,8 @@ export class SinArranqueTarea implements OnModuleInit {
   constructor(
     @Inject(SERVICIO_COLAS) private readonly colas: ServicioColas,
     private readonly servicio: ActivacionAseguradoraService,
+    // T-61 (#380): alerta si el schedule falla o deja de correr.
+    @Optional() private readonly monitor?: MonitorProgramaciones,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -48,11 +51,16 @@ export class SinArranqueTarea implements OnModuleInit {
   }
 
   async procesar(carga: CargaSinArranque): Promise<ResumenSinArranque> {
-    if (this.colas.tareasPeriodicasEnPlataforma) return this.servicio.revisarSinArranque();
+    if (this.colas.tareasPeriodicasEnPlataforma)
+      return vigilar(this.monitor, 'activacion-sin-arranque', () =>
+        this.servicio.revisarSinArranque(),
+      );
     const programada = new Date(carga.programada_para ?? Date.now());
     const ahora = new Date();
     try {
-      return await this.servicio.revisarSinArranque(ahora);
+      return await vigilar(this.monitor, 'activacion-sin-arranque', () =>
+        this.servicio.revisarSinArranque(ahora),
+      );
     } finally {
       await this.programarSiguiente(programada > ahora ? programada : ahora).catch(
         (error: unknown) => {

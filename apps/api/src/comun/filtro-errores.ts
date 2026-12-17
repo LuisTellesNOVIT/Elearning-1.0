@@ -6,7 +6,8 @@ import {
   HttpException,
   Logger,
 } from '@nestjs/common';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
+import { resumenError, type ServicioAlertas } from '../observabilidad/alertas.service.js';
 import { requestIdActual } from './contexto-solicitud.js';
 import { type CuerpoError, ErrorApi } from './error-api.js';
 
@@ -26,6 +27,22 @@ const CODIGO_POR_ESTADO: Record<number, { codigo: string; mensaje: string }> = {
   429: { codigo: 'LIMITE', mensaje: 'Demasiadas solicitudes. Inténtalo más tarde.' },
 };
 
+const UUID_EN_RUTA = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
+
+/**
+ * Ruta con que se agrupan las alertas de 5xx (T-61 #380): sin la consulta y con los UUID, los
+ * números y los tokens largos como «:id», así «GET /v1/cursos/:id» es una sola alerta.
+ */
+export function rutaDeAlerta(req: Pick<Request, 'originalUrl' | 'url'>): string {
+  const ruta = (req.originalUrl || req.url).split('?')[0] ?? '';
+  return ruta
+    .replace(UUID_EN_RUTA, ':id')
+    .split('/')
+    .map((parte) => (/^\d+$/.test(parte) || /^[A-Za-z0-9_-]{24,}$/.test(parte) ? ':id' : parte))
+    .join('/')
+    .slice(0, 150);
+}
+
 /** Estado HTTP de la excepción, o 500 si no es un error HTTP. */
 function estadoHttp(excepcion: unknown): number {
   const estado = excepcion instanceof HttpException ? excepcion.getStatus() : 500;
@@ -41,13 +58,47 @@ function estadoHttp(excepcion: unknown): number {
 export class FiltroErrores implements ExceptionFilter {
   private readonly logger = new Logger(FiltroErrores.name);
 
-  catch(excepcion: unknown, host: ArgumentsHost): void {
-    const respuesta = host.switchToHttp().getResponse<Response>();
+  /** `alertas`: avisa cada 5xx al equipo NOVIT con su request_id (T-61 #380). */
+  constructor(private readonly alertas?: Pick<ServicioAlertas, 'avisar'>) {}
+
+  catch(excepcion: unknown, host: ArgumentsHost): Promise<void> | void {
+    const http = host.switchToHttp();
+    const respuesta = http.getResponse<Response>();
     const { estado, cuerpo } = this.traducir(excepcion);
     if (excepcion instanceof ErrorApi && excepcion.encabezados !== undefined) {
       respuesta.set(excepcion.encabezados);
     }
-    respuesta.status(estado).json(cuerpo);
+    const responder = () => {
+      if (!respuesta.headersSent) respuesta.status(estado).json(cuerpo);
+    };
+    if (estado < 500 || this.alertas === undefined) {
+      responder();
+      return;
+    }
+    // La alerta sale antes de responder: en Vercel la función puede congelarse al terminar la
+    // respuesta. ServicioAlertas nunca lanza y espera como máximo unos segundos.
+    return this.alertar(excepcion, estado, cuerpo, http.getRequest<Request>()).finally(responder);
+  }
+
+  private async alertar(
+    excepcion: unknown,
+    estado: number,
+    cuerpo: CuerpoError,
+    req: Request,
+  ): Promise<void> {
+    const requestId = cuerpo.error.request_id ?? requestIdActual() ?? 'sin request_id';
+    const ruta = rutaDeAlerta(req);
+    await this.alertas?.avisar({
+      tipo: 'error_5xx',
+      clave: `error_5xx:${estado}:${req.method} ${ruta}`,
+      titulo: `Error ${estado} en ${req.method} ${ruta}`,
+      detalle: {
+        request_id: requestId,
+        Estado: estado,
+        Solicitud: `${req.method} ${ruta}`,
+        Error: resumenError(excepcion),
+      },
+    });
   }
 
   traducir(excepcion: unknown): { estado: number; cuerpo: CuerpoError } {

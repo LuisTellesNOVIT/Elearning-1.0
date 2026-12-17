@@ -379,3 +379,10 @@
     font-size: 1.25rem;
   }
 }
+
+/* Encabezado de las pantallas de una empresa (T-70 #411). */
+.encabezadoCliente {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}

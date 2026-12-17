@@ -1,5 +1,13 @@
 import { createHash } from 'node:crypto';
-import { HttpStatus, Inject, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
+import {
+  HttpStatus,
+  Inject,
+  Injectable,
+  Logger,
+  type OnModuleInit,
+  Optional,
+} from '@nestjs/common';
+import { MonitorProgramaciones, vigilar } from '../../observabilidad/monitor-programaciones.js';
 import { type TransaccionPrisma } from '@novit/db';
 import {
   esperaParaSincronizar,
@@ -104,6 +112,8 @@ export class SincronizacionEmifastService implements OnModuleInit {
     @Inject(CLIENTE_EMIFAST) private readonly cliente: ClienteEmifast,
     @Inject(SERVICIO_COLAS) private readonly colas: ServicioColas,
     @Inject(RELOJ_NOTIFICACIONES) private readonly reloj: RelojNotificaciones,
+    // T-61 (#380): alerta si el schedule falla o deja de correr.
+    @Optional() private readonly monitor?: MonitorProgramaciones,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -129,8 +139,10 @@ export class SincronizacionEmifastService implements OnModuleInit {
   ): Promise<void> {
     const ahora = this.reloj.ahora();
     try {
-      if (tarea === 'retorno') await this.retornoDiario(ahora);
-      else await this.sincronizacionProgramada(ahora);
+      await vigilar(this.monitor, TEMAS_TAREAS_EMIFAST[tarea], async () => {
+        if (tarea === 'retorno') await this.retornoDiario(ahora);
+        else await this.sincronizacionProgramada(ahora);
+      });
     } finally {
       if (!this.colas.tareasPeriodicasEnPlataforma) {
         const programada = new Date(carga?.programada_para ?? ahora.toISOString());
@@ -332,7 +344,13 @@ export class SincronizacionEmifastService implements OnModuleInit {
       );
       if (origen === 'manual') throw error;
     }
-    if (fallos > 0) await this.lotes.marcarRequiereRevision(i.id);
+    if (fallos > 0) {
+      await this.lotes.marcarRequiereRevision(i.id, {
+        tipo: 'sincronizacion',
+        id,
+        errores: fallos,
+      });
+    }
     const s = await this.bd.conContexto(contexto, (tx) =>
       tx.sincronizacionEmifast.findUniqueOrThrow({ where: { id } }),
     );

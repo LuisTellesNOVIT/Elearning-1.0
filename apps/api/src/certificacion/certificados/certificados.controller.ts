@@ -80,7 +80,7 @@ export class CertificadosController {
   @RequierePermiso('certificado.ver')
   @ApiOperation({
     summary:
-      'Certificados del alcance (AE su empresa, SA todo), por vence_en ascendente y de a 50; filtros estado, curso_id, sede_id y q (nombre, documento o código, sin mayúsculas ni tildes), con el conteo por estado para los chips (P-98, #196; RN-CER-04, RN-SEG-08). El trabajador, el supervisor y el admin de aseguradora reciben 403.',
+      'Certificados del alcance (AE su empresa, SA todo), por vence_en ascendente y de a 50; filtros estado, curso_id, sede_id y q (nombre, documento o código, sin mayúsculas ni tildes), con el conteo por estado para los chips (P-98, #196; RN-CER-04, RN-SEG-08). El superadmin acepta empresa_id para ver una empresa desde la consola (T-71, #412); una empresa fuera del alcance o inexistente responde 404. El trabajador, el supervisor y el admin de aseguradora reciben 403.',
   })
   @ApiOkResponse({ type: ListaCertificadosAdminRespuesta })
   listar(

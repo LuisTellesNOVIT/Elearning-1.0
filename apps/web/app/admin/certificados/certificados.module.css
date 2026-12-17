@@ -215,6 +215,55 @@
   cursor: pointer;
 }
 
+/* Consola › Clientes › Certificados (T-71 #412): volver al cliente y «Revocar» del superadmin. */
+.volver {
+  justify-self: start;
+  color: var(--color-primario-oscuro);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.revocar {
+  display: grid;
+  gap: 10px;
+  padding: 16px 18px;
+  border: 1px solid var(--color-borde);
+  border-radius: 14px;
+  background: var(--color-superficie);
+}
+
+.tituloRevocar {
+  margin: 0;
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.etiquetaCampo {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.textarea {
+  width: 100%;
+  min-height: 90px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-borde);
+  border-radius: 10px;
+  font: inherit;
+  resize: vertical;
+}
+
+.errorCampo {
+  color: var(--color-error-texto);
+  font-size: 0.8125rem;
+}
+
+.botonesRevocar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
 @media (max-width: 720px) {
   .buscar,
   .seleccion {

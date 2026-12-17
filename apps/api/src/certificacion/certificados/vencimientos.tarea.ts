@@ -1,4 +1,5 @@
-import { Inject, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
+import { Inject, Injectable, Logger, type OnModuleInit, Optional } from '@nestjs/common';
+import { MonitorProgramaciones, vigilar } from '../../observabilidad/monitor-programaciones.js';
 import { siguienteCorridaDiaria } from '@novit/reglas';
 import { SERVICIO_COLAS, type ServicioColas } from '../../infraestructura/colas/servicio-colas.js';
 import { type ResumenVencimientos, VencimientosService } from './vencimientos.service.js';
@@ -25,6 +26,8 @@ export class VencimientosTarea implements OnModuleInit {
   constructor(
     @Inject(SERVICIO_COLAS) private readonly colas: ServicioColas,
     private readonly vencimientos: VencimientosService,
+    // T-61 (#380): alerta si el schedule falla o deja de correr.
+    @Optional() private readonly monitor?: MonitorProgramaciones,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -35,11 +38,14 @@ export class VencimientosTarea implements OnModuleInit {
   }
 
   async procesar(carga: CargaVencimientos): Promise<ResumenVencimientos> {
-    if (this.colas.tareasPeriodicasEnPlataforma) return this.vencimientos.procesar();
+    if (this.colas.tareasPeriodicasEnPlataforma)
+      return vigilar(this.monitor, 'certificados-vencimientos', () => this.vencimientos.procesar());
     const programada = new Date(carga.programada_para ?? Date.now());
     const ahora = new Date();
     try {
-      return await this.vencimientos.procesar(ahora);
+      return await vigilar(this.monitor, 'certificados-vencimientos', () =>
+        this.vencimientos.procesar(ahora),
+      );
     } finally {
       await this.programarSiguiente(programada > ahora ? programada : ahora).catch(
         (error: unknown) => {

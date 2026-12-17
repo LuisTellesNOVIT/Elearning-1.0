@@ -10,6 +10,15 @@ const UUID_MENSAJE = 'Debe ser un identificador válido.';
 
 /** Filtros de GET /certificados (P-98, punto 1). */
 export class ConsultaCertificadosDto {
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description:
+      'Empresa (consola del superadmin, T-71 #412). Sin él, todo el alcance; una empresa fuera del alcance o inexistente responde 404.',
+  })
+  @IsOptional()
+  @IsUUID('all', { message: 'empresa_id debe ser un identificador válido.' })
+  empresa_id?: string;
+
   @ApiPropertyOptional({ enum: ESTADOS, description: 'Estado del certificado (RN-CER-04).' })
   @IsOptional()
   @IsIn(ESTADOS, { message: 'Elige un estado de la lista.' })

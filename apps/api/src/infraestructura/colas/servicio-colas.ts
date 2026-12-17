@@ -24,6 +24,14 @@ export interface MetadatosTrabajo {
 
 export type Procesador<T> = (carga: T, metadatos: MetadatosTrabajo) => Promise<void>;
 
+/**
+ * Quien vigila las colas (T-61 #380): se entera cuando un trabajo falla en su última entrega y no se
+ * volverá a intentar. Nunca debe lanzar.
+ */
+export interface ObservadorColas {
+  agotado(metadatos: MetadatosTrabajo & { entregasMaximas: number }, error: unknown): Promise<void>;
+}
+
 export interface ServicioColas {
   encolar(
     tema: string,
@@ -37,7 +45,15 @@ export interface ServicioColas {
    * reprograma sola con un trabajo retrasado.
    */
   readonly tareasPeriodicasEnPlataforma: boolean;
+  /** Fija quien se entera de los trabajos que agotan sus reintentos (T-61 #380). */
+  observar?(observador: ObservadorColas): void;
 }
+
+/**
+ * request_id de los registros de un trabajo de cola: el id del trabajo (T-61 #380). Así cada línea
+ * de un trabajo se encuentra en el panel de Vercel igual que las de una solicitud.
+ */
+export const requestIdDeTrabajo = (id: string): string => `trabajo-${id}`;
 
 export const SERVICIO_COLAS = Symbol('SERVICIO_COLAS');
 

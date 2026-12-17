@@ -1,4 +1,5 @@
-import { Inject, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
+import { Inject, Injectable, Logger, type OnModuleInit, Optional } from '@nestjs/common';
+import { MonitorProgramaciones, vigilar } from '../observabilidad/monitor-programaciones.js';
 import { depurarRegistroAuditoria, PLAZO_CONSERVACION_AUDITORIA_ANOS } from '@novit/db';
 import { SERVICIO_COLAS, type ServicioColas } from '../infraestructura/colas/servicio-colas.js';
 import { BaseDatos } from '../base-datos/base-datos.js';
@@ -53,6 +54,8 @@ export class DepuracionAuditoriaTarea implements OnModuleInit {
   constructor(
     @Inject(SERVICIO_COLAS) private readonly colas: ServicioColas,
     @Inject(BaseDatos) private readonly bd: BaseAuditoria,
+    // T-61 (#380): alerta si el schedule falla o deja de correr.
+    @Optional() private readonly monitor?: MonitorProgramaciones,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -67,11 +70,12 @@ export class DepuracionAuditoriaTarea implements OnModuleInit {
 
   /** Depura y, si la tarea se reprograma sola, programa la ejecución del día siguiente. */
   async procesar(carga: CargaDepuracionAuditoria): Promise<number> {
-    if (this.colas.tareasPeriodicasEnPlataforma) return this.depurar();
+    if (this.colas.tareasPeriodicasEnPlataforma)
+      return vigilar(this.monitor, 'auditoria-depuracion', () => this.depurar());
     const programada = new Date(carga.programada_para ?? Date.now());
     const ahora = new Date();
     try {
-      return await this.depurar();
+      return await vigilar(this.monitor, 'auditoria-depuracion', () => this.depurar());
     } finally {
       await this.programarSiguiente(programada > ahora ? programada : ahora);
     }

@@ -1,5 +1,12 @@
 import { randomUUID } from 'node:crypto';
-import { HttpStatus, Inject, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
+import {
+  HttpStatus,
+  Inject,
+  Injectable,
+  Logger,
+  type OnModuleInit,
+  Optional,
+} from '@nestjs/common';
 import { type ContextoRls, registrarAuditoria, type TransaccionPrisma } from '@novit/db';
 import {
   diaDeLima,
@@ -19,6 +26,7 @@ import {
   validarFilaEmifast,
 } from '@novit/reglas';
 import { BaseDatos } from '../../base-datos/base-datos.js';
+import { requestIdActual } from '../../comun/contexto-solicitud.js';
 import { encolarTrasConfirmar } from '../../comun/encolar-tras-confirmar.js';
 import { ErrorApi } from '../../comun/error-api.js';
 import { conflicto, errorValidacion, esViolacionUnica } from '../../comun/errores-negocio.js';
@@ -27,6 +35,7 @@ import {
   type AlmacenArchivos,
 } from '../../infraestructura/archivos/almacen-archivos.js';
 import { SERVICIO_COLAS, type ServicioColas } from '../../infraestructura/colas/servicio-colas.js';
+import { ServicioAlertas } from '../../observabilidad/alertas.service.js';
 import { MatriculaRutasService } from '../../rutas/matricula-rutas.service.js';
 import {
   RELOJ_NOTIFICACIONES,
@@ -127,6 +136,8 @@ export class LotesEmifastService implements OnModuleInit {
     @Inject(CLIENTE_EMIFAST) private readonly cliente: ClienteEmifast,
     @Inject(RELOJ_NOTIFICACIONES) private readonly reloj: RelojNotificaciones,
     private readonly rutas: MatriculaRutasService,
+    // T-61 (#380): alerta al equipo NOVIT cuando la integración pasa a requiere_revision.
+    @Optional() private readonly alertas?: ServicioAlertas,
   ) {}
 
   onModuleInit(): void {
@@ -461,7 +472,13 @@ export class LotesEmifastService implements OnModuleInit {
       },
       { timeout: TIEMPO_TRANSACCION_MS },
     );
-    if (guardados.length > 0) await this.marcarRequiereRevision(llamada.integracionId);
+    if (guardados.length > 0) {
+      await this.marcarRequiereRevision(llamada.integracionId, {
+        tipo: 'planilla',
+        id: lote.id,
+        errores: guardados.length,
+      });
+    }
     await this.webhookLote(llamada, {
       lote_id: lote.id,
       tipo: 'trabajadores',
@@ -557,9 +574,18 @@ export class LotesEmifastService implements OnModuleInit {
     return cerrados;
   }
 
-  /** RN-INT-15: con registros inválidos la integración pasa a requiere_revision (08 · Integración). */
-  async marcarRequiereRevision(integracionId: string): Promise<void> {
-    await this.bd.conSistema(async (tx) => {
+  /**
+   * RN-INT-15: con registros inválidos la integración pasa a requiere_revision (08 · Integración).
+   * Al pasar, avisa al equipo NOVIT (T-61 #380); si ya estaba en revisión no repite la alerta.
+   * `origen` dice qué lo provocó (planilla, bajas o sincronización), para la alerta.
+   */
+  async marcarRequiereRevision(
+    integracionId: string,
+    origen: { tipo: 'planilla' | 'bajas' | 'sincronizacion'; id?: string; errores?: number } = {
+      tipo: 'planilla',
+    },
+  ): Promise<void> {
+    const paso = await this.bd.conSistema(async (tx) => {
       const i = await tx.integracion.findUnique({
         where: { id: integracionId },
         select: { estado: true },
@@ -569,8 +595,26 @@ export class LotesEmifastService implements OnModuleInit {
           where: { id: integracionId },
           data: { estado: 'requiere_revision' },
         });
+        return true;
       }
+      return false;
     });
+    if (paso && this.alertas !== undefined) {
+      await this.alertas.avisar({
+        tipo: 'emifast_revision',
+        clave: `emifast_revision:${integracionId}`,
+        titulo: 'La integración de Emifast pasó a requiere_revision',
+        detalle: {
+          Integración: integracionId,
+          Origen: origen.tipo,
+          [origen.tipo === 'sincronizacion' ? 'Sincronización' : 'Lote']: origen.id,
+          'Registros con error': origen.errores,
+          request_id: requestIdActual(),
+          'Qué revisar':
+            'Consola › Integraciones › Emifast: errores de sincronización y lotes procesados con errores.',
+        },
+      });
+    }
   }
 
   /** Webhook lote.procesado (RN-INT-13). Si no llega, Emifast consulta GET /emifast/lotes/{id}. */
@@ -716,7 +760,12 @@ export class LotesEmifastService implements OnModuleInit {
       if (otro === null) throw conflicto(MENSAJES_EMIFAST.idempotencyKeyUsada);
       return this.obtener(llamada, otro.id);
     }
-    if (resultado.errores.length > 0) await this.marcarRequiereRevision(llamada.integracionId);
+    if (resultado.errores.length > 0) {
+      await this.marcarRequiereRevision(llamada.integracionId, {
+        tipo: 'bajas',
+        errores: resultado.errores.length,
+      });
+    }
     // RN-INT-12 (decisión #109): la baja se aplica igual; se avisa al admin de la aseguradora y a NOVIT.
     if (resultado.adminDeBaja && adminsAntes > 0) {
       const quedan = await this.bd.conContexto(contexto, (tx) => adminsActivos(tx, empresa.id));

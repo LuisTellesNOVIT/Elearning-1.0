@@ -1,4 +1,5 @@
-import { Inject, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
+import { Inject, Injectable, Logger, type OnModuleInit, Optional } from '@nestjs/common';
+import { MonitorProgramaciones, vigilar } from '../observabilidad/monitor-programaciones.js';
 import { fechaDeLima } from '@novit/reglas';
 import {
   type MetadatosTrabajo,
@@ -48,6 +49,8 @@ export class ReportesProgramadosTarea implements OnModuleInit {
     @Inject(SERVICIO_COLAS) private readonly colas: ServicioColas,
     private readonly exportaciones: ExportacionesReporteService,
     private readonly programados: ProgramadosService,
+    // T-61 (#380): alerta si el schedule falla o deja de correr.
+    @Optional() private readonly monitor?: MonitorProgramaciones,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -67,13 +70,13 @@ export class ReportesProgramadosTarea implements OnModuleInit {
       return;
     }
     if (this.colas.tareasPeriodicasEnPlataforma) {
-      await this.programados.barrer();
+      await vigilar(this.monitor, 'reportes-programados', () => this.programados.barrer());
       return;
     }
     const programada = new Date(carga.programada_para ?? Date.now());
     const ahora = new Date();
     try {
-      await this.programados.barrer(ahora);
+      await vigilar(this.monitor, 'reportes-programados', () => this.programados.barrer(ahora));
     } finally {
       await this.programarSiguiente(programada > ahora ? programada : ahora).catch(
         (error: unknown) => {

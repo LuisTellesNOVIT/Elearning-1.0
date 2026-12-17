@@ -107,6 +107,7 @@ export interface Exportacion {
   url: string | null;
 }
 
+/** Filtros de la pantalla. Sin `empresa_id`: el de la consola va aparte (P-99 #197, T-70 #411). */
 function parametros(f: Filtros): URLSearchParams {
   const p = new URLSearchParams();
   if (f.q.trim()) p.set('q', f.q.trim());
@@ -116,30 +117,49 @@ function parametros(f: Filtros): URLSearchParams {
   return p;
 }
 
-export const obtenerResumen = (f: Filtros) =>
-  pedir<Resumen>(`/calificaciones/resumen?${parametros(f)}`);
-
-export function listarTrabajadores(f: Filtros, page: number) {
+/** Filtros más la empresa que abre la consola de clientes (null en el portal admin). */
+function consulta(f: Filtros, empresaId: string | null): URLSearchParams {
   const p = parametros(f);
+  if (empresaId !== null) p.set('empresa_id', empresaId);
+  return p;
+}
+
+export const obtenerResumen = (f: Filtros, empresaId: string | null = null) =>
+  pedir<Resumen>(`/calificaciones/resumen?${consulta(f, empresaId)}`);
+
+export function listarTrabajadores(f: Filtros, page: number, empresaId: string | null = null) {
+  const p = consulta(f, empresaId);
   p.set('vista', 'trabajador');
   p.set('page', String(page));
   return pedir<Lista<TrabajadorCalificaciones>>(`/calificaciones?${p}`);
 }
 
-export function listarDetalle(f: Filtros, page: number) {
-  const p = parametros(f);
+export function listarDetalle(f: Filtros, page: number, empresaId: string | null = null) {
+  const p = consulta(f, empresaId);
   p.set('vista', 'detalle');
   p.set('page', String(page));
   return pedir<Lista<FilaCalificacion>>(`/calificaciones?${p}`);
 }
 
-/** POST /calificaciones/exportaciones (202). La Idempotency-Key evita duplicados al reintentar. */
-export function exportar(tipo: Exportacion['tipo'], f: Filtros | null, clave: string) {
+/**
+ * POST /calificaciones/exportaciones (202). La Idempotency-Key evita duplicados al reintentar. La
+ * consola manda la empresa del cliente: el admin de aseguradora y el superadmin la deben indicar.
+ */
+export function exportar(
+  tipo: Exportacion['tipo'],
+  f: Filtros | null,
+  clave: string,
+  empresaId: string | null = null,
+) {
   const filtros = f === null ? undefined : Object.fromEntries(parametros(f));
   return pedir<Exportacion>('/calificaciones/exportaciones', {
     method: 'POST',
     headers: { 'Idempotency-Key': clave },
-    body: JSON.stringify({ tipo, ...(filtros ? { filtros } : {}) }),
+    body: JSON.stringify({
+      tipo,
+      ...(filtros ? { filtros } : {}),
+      ...(empresaId === null ? {} : { empresa_id: empresaId }),
+    }),
   });
 }
 

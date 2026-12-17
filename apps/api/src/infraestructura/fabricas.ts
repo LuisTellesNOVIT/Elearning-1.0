@@ -54,11 +54,24 @@ export function crearAlmacenArchivos(config: Configuracion): AlmacenArchivos {
   }
 }
 
+/** Proveedor de correo de la API, sin la redirección de los ambientes que no son producción. */
+function crearCorreoBase(config: Configuracion): ServicioCorreo {
+  return config.CORREO_DRIVER === 'local'
+    ? new CorreoLocal(config.CORREO_LOCAL_DIRECTORIO)
+    : new CorreoResend(config.RESEND_API_KEY, config.CORREO_REMITENTE);
+}
+
+/**
+ * Correo de las alertas al equipo NOVIT (T-61 #380): el mismo proveedor, sin pasar por
+ * CORREO_PRUEBAS. Sus destinatarios son los de ALERTAS_CORREO (equipo NOVIT, nunca trabajadores ni
+ * clientes) y no llevan datos personales (P-174 #406).
+ */
+export function crearServicioCorreoAlertas(config: Configuracion): ServicioCorreo {
+  return crearCorreoBase(config);
+}
+
 export function crearServicioCorreo(config: Configuracion): ServicioCorreo {
-  const base: ServicioCorreo =
-    config.CORREO_DRIVER === 'local'
-      ? new CorreoLocal(config.CORREO_LOCAL_DIRECTORIO)
-      : new CorreoResend(config.RESEND_API_KEY, config.CORREO_REMITENTE);
+  const base = crearCorreoBase(config);
 
   if (config.APP_ENTORNO === 'produccion') return base;
 

@@ -1,6 +1,6 @@
 'use client';
 import { Alerta, Boton } from '@novit/ui';
-import { useEffect, useId, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { type Perfil, PortalConSesion } from '../../../components/portal-con-sesion';
 import {
   type Categoria,
@@ -25,10 +25,24 @@ import estilos from './encuestas.module.css';
  * de preguntas y envíos (RN-ENC-01 a RN-ENC-04, RN-ENC-07, RN-ENC-12), informe PDF (RN-REP-01) y
  * «Enviar por WhatsApp» desde el WhatsApp del propio admin (P-116, #215).
  */
-export function PantallaEncuestas() {
+export function PantallaEncuestas({
+  empresaId = null,
+  encabezado = null,
+}: {
+  /**
+   * Empresa que abre la consola de clientes (T-70 #411, decisión de #45): solo resultados e
+   * «⬇ Informe PDF» de esa empresa, sin «Configuración» ni «Enviar por WhatsApp». Los comentarios
+   * los oculta la API al admin de aseguradora (RN-ENC-11, decisión #58). null en el portal admin.
+   */
+  empresaId?: string | null;
+  /** Encabezado de la consola (volver al cliente y su razón social). */
+  encabezado?: ReactNode;
+} = {}) {
   return (
-    <PortalConSesion portal="admin" titulo="Encuestas">
-      {(perfil) => <ContenidoEncuestas perfil={perfil} />}
+    <PortalConSesion portal={empresaId === null ? 'admin' : 'consola'} titulo="Encuestas">
+      {(perfil) => (
+        <ContenidoEncuestas perfil={perfil} empresaId={empresaId} encabezado={encabezado} />
+      )}
     </PortalConSesion>
   );
 }
@@ -40,9 +54,18 @@ interface EstadoInforme {
   error: string | null;
 }
 
-function ContenidoEncuestas({ perfil }: { perfil: Perfil }) {
+function ContenidoEncuestas({
+  perfil,
+  empresaId,
+  encabezado,
+}: {
+  perfil: Perfil;
+  empresaId: string | null;
+  encabezado: ReactNode;
+}) {
+  const enConsola = empresaId !== null;
   const puedeVer = perfil.permisos.includes('encuesta.ver_resultados');
-  const puedeConfigurar = perfil.permisos.includes('encuesta.configurar');
+  const puedeConfigurar = !enConsola && perfil.permisos.includes('encuesta.configurar');
   const [pestana, setPestana] = useState<Pestana>(puedeVer ? 'dashboard' : 'configuracion');
   const [resultados, setResultados] = useState<Resultados | null>(null);
   const [encuesta, setEncuesta] = useState<Encuesta | null>(null);
@@ -57,7 +80,7 @@ function ContenidoEncuestas({ perfil }: { perfil: Perfil }) {
       if (montado.valor) setError(e instanceof ErrorApi ? e.message : texto);
     };
     if (puedeVer) {
-      obtenerResultados().then(
+      obtenerResultados(empresaId).then(
         (r) => {
           if (montado.valor) setResultados(r);
         },
@@ -81,12 +104,12 @@ function ContenidoEncuestas({ perfil }: { perfil: Perfil }) {
     return () => {
       montado.valor = false;
     };
-  }, [puedeVer, puedeConfigurar]);
+  }, [puedeVer, puedeConfigurar, empresaId]);
 
   async function recargarResultados() {
     if (!puedeVer) return;
     try {
-      setResultados(await obtenerResultados());
+      setResultados(await obtenerResultados(empresaId));
     } catch {
       // El dashboard conserva lo último que cargó.
     }
@@ -95,7 +118,7 @@ function ContenidoEncuestas({ perfil }: { perfil: Perfil }) {
   async function pedirPdf() {
     setInforme({ exportacion: null, error: null });
     try {
-      let actual = await pedirInforme();
+      let actual = await pedirInforme(empresaId);
       setInforme({ exportacion: actual, error: null });
       for (
         let i = 0;
@@ -126,6 +149,7 @@ function ContenidoEncuestas({ perfil }: { perfil: Perfil }) {
 
   return (
     <div className={estilos.pantalla}>
+      {encabezado}
       <div className={estilos.barra}>
         <div className={estilos.pestanas}>
           {puedeVer ? (
@@ -156,7 +180,7 @@ function ContenidoEncuestas({ perfil }: { perfil: Perfil }) {
         </div>
         {puedeVer ? (
           <div className={estilos.acciones}>
-            {resultados !== null ? (
+            {resultados !== null && !enConsola ? (
               <a
                 className={estilos.botonWhatsapp}
                 href={resultados.whatsapp.url}
