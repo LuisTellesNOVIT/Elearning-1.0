@@ -4,6 +4,7 @@ import { contrasteMinimo } from '../casos/contraste.js';
 import { correoUnico, crearAndina, crearUsuario } from '../casos/datos.js';
 import { iniciarSesionEnNavegador } from '../casos/datos-acceso.js';
 import { certificarEn, matriculaAprobada, sumarDias } from '../casos/datos-certificados.js';
+import { superadminEnNavegador } from '../casos/datos-integraciones.js';
 import { crearCursoReporte, hoyLima } from '../casos/datos-reportes.js';
 
 // HU-A09 (#73): pantalla Certificados del admin en escritorio y en 360 px (proyectos «escritorio» y
@@ -104,5 +105,55 @@ test.describe('Certificados del admin (HU-A09 #73)', () => {
     } finally {
       await soltar();
     }
+  });
+
+  // T-71 (#412, decisión #45): la misma lista en Consola › Clientes › Certificados, con «Revocar».
+  test('consola: el superadmin revoca con motivo, sin desborde a 360 px', async ({ page }) => {
+    test.setTimeout(120_000);
+    const a = await crearAndina();
+    const hoy = hoyLima();
+    const sst = await crearCursoReporte(a.empresa, 'Seguridad y Salud en el Trabajo');
+    const norma = await crearUsuario(a.empresa, {
+      nombres: 'Norma',
+      paterno: 'Quispe',
+      sede: a.sedes.lima,
+    });
+    const vigente = await certificarEn(
+      await matriculaAprobada({ empresa: a.empresa, usuario: norma, curso: sst.id }),
+      { estado: 'vigente', emitido: sumarDias(hoy, -30) },
+    );
+
+    await superadminEnNavegador(page);
+    await page.goto(`/consola/clientes/${a.empresa}/certificados`);
+    await expect(page.getByRole('heading', { name: 'Certificados', level: 1 })).toBeVisible();
+    const fila = page.locator(`tr[data-certificado="${vigente.codigo}"]`);
+    await expect(fila).toContainText('Norma Quispe');
+    await expect(page.locator('tr[data-certificado]')).toHaveCount(1);
+    await expect(page.getByRole('link', { name: '← Volver al cliente' })).toHaveAttribute(
+      'href',
+      `/consola/clientes/${a.empresa}`,
+    );
+
+    await fila.getByRole('button', { name: /^Revocar el certificado/ }).click();
+    const motivo = page.getByLabel('Motivo *');
+    await expect(motivo).toBeFocused();
+    expect(await sinDesborde(page)).toBe(true);
+    for (const control of [
+      motivo,
+      page.getByRole('button', { name: 'Confirmar revocación' }),
+      page.getByRole('button', { name: 'Cancelar' }),
+    ]) {
+      await expect(control).toBeInViewport({ ratio: 1 });
+    }
+    expect(
+      await contrasteMinimo(page.getByRole('form', { name: /^Revocar el certificado/ })),
+    ).toBeGreaterThanOrEqual(4.5);
+
+    await motivo.fill('Emitido por error en la carga');
+    await page.getByRole('button', { name: 'Confirmar revocación' }).click();
+    await expect(page.getByText(`Revocamos el certificado ${vigente.codigo}.`)).toBeVisible();
+    await expect(fila).toContainText('Revocado');
+    await expect(fila.getByRole('button')).toHaveCount(0);
+    expect(await sinDesborde(page)).toBe(true);
   });
 });
