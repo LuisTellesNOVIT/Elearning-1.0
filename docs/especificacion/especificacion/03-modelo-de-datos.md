@@ -295,8 +295,8 @@ Unidad de capacitación con evaluación final y certificado. · borrado lógico
 | `publicado_en` | TIMESTAMPTZ |  | S |  |
 | `instructor_nombre` | VARCHAR(120) |  | S | Ficha del curso: instructor que muestra el detalle del curso, por ejemplo «Ing. Lucía Paredes». Sin dato no se muestra (RN-CUR-11; P-178 #433, punto 2; T-80 #435). |
 | `instructor_cargo` | VARCHAR(120) |  | S | Línea bajo el nombre del instructor (cargo o especialidad). Exige instructor_nombre (RN-CUR-11, T-80 #435). |
-| `aprendizajes` | TEXT[] |  | S | «Lo que aprenderás»: hasta 8 puntos de hasta 200 caracteres, sin repetidos; por defecto vacío (CHECK de cantidad en SQL; RN-CUR-11, T-80 #435). |
-| `habilidades` | TEXT[] |  | S | «Habilidades que ganarás»: hasta 10 de hasta 40 caracteres, sin repetidos; por defecto vacío (CHECK de cantidad en SQL; RN-CUR-11, T-80 #435). |
+| `aprendizajes` | TEXT[] |  | N | «Lo que aprenderás»: hasta 8 puntos de hasta 200 caracteres, sin repetidos; sin dato, vacío (CHECK de cantidad en SQL; RN-CUR-11, T-80 #435). |
+| `habilidades` | TEXT[] |  | N | «Habilidades que ganarás»: hasta 10 de hasta 40 caracteres, sin repetidos; sin dato, vacío (CHECK de cantidad en SQL; RN-CUR-11, T-80 #435). |
 | `video_presentacion_recurso_id` | UUID | FK | S | → recurso de tipo video de la misma empresa del curso: video de presentación del detalle del curso. Se descarga solo cuando el trabajador lo reproduce (RN-CUR-11, T-80 #435). |
 
 Los campos de la ficha (instructor, aprendizajes, habilidades y video de presentación) son datos generales: cambiarlos no crea versión (decisión #158). El «Historial de versiones» del editor no agrega tablas: lee la versión 1 del primer registro curso.publicar (o curso.publicado_en, o curso.creado_en si nunca se publicó) y cada versión siguiente del registro curso.version de registro_auditoria (P-178 #433, punto 12; T-80 #435).

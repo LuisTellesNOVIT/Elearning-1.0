@@ -1075,15 +1075,15 @@
        "campo": "aprendizajes",
        "tipo": "TEXT[]",
        "llave": "",
-       "nulo": "S",
-       "notas": "«Lo que aprenderás»: hasta 8 puntos de hasta 200 caracteres, sin repetidos; por defecto vacío (CHECK de cantidad en SQL; RN-CUR-11, T-80 #435)."
+       "nulo": "N",
+       "notas": "«Lo que aprenderás»: hasta 8 puntos de hasta 200 caracteres, sin repetidos; sin dato, vacío (CHECK de cantidad en SQL; RN-CUR-11, T-80 #435)."
       },
       {
        "campo": "habilidades",
        "tipo": "TEXT[]",
        "llave": "",
-       "nulo": "S",
-       "notas": "«Habilidades que ganarás»: hasta 10 de hasta 40 caracteres, sin repetidos; por defecto vacío (CHECK de cantidad en SQL; RN-CUR-11, T-80 #435)."
+       "nulo": "N",
+       "notas": "«Habilidades que ganarás»: hasta 10 de hasta 40 caracteres, sin repetidos; sin dato, vacío (CHECK de cantidad en SQL; RN-CUR-11, T-80 #435)."
       },
       {
        "campo": "video_presentacion_recurso_id",

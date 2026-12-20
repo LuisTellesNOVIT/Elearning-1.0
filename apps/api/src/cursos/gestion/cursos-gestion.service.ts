@@ -581,6 +581,11 @@ export class CursosGestionService {
         verificarPublicacionSinMuestra(this.entorno, [
           c.titulo,
           c.descripcion,
+          // Ficha del curso (T-80 #435, RN-CUR-11): también se muestra al trabajador.
+          c.instructor_nombre,
+          c.instructor_cargo,
+          ...c.aprendizajes,
+          ...c.habilidades,
           c.banco?.nombre,
           ...c.modulos.map((m) => m.titulo),
           ...lecciones.flatMap((l) => [

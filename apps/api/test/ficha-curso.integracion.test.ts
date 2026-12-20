@@ -2,12 +2,13 @@ import 'reflect-metadata';
 import { randomInt, randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
-import { crearClientePrisma, type PrismaClient } from '@novit/db';
+import { crearClientePrisma, MENSAJE_CONTENIDO_MUESTRA, type PrismaClient } from '@novit/db';
 import { MENSAJES_FICHA } from '@novit/reglas';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { configurarAplicacion } from '../src/aplicacion.js';
 import { AppModule } from '../src/app.module.js';
+import { ENTORNO_MUESTRA } from '../src/cursos/gestion/cursos-gestion.service.js';
 import { crearEscenario, type Escenario } from './escenario.js';
 import { CABECERA_USUARIO_PRUEBA, configuracionDePrueba, tokenDesdeBase } from './utilidades.js';
 
@@ -347,5 +348,52 @@ describe('T-80 · Ficha del curso e historial de versiones (#435)', () => {
       { version: 2, fecha: expect.any(String), actual: true },
       { version: 1, fecha: expect.any(String), actual: false },
     ]);
+  });
+  it('decisión #24 · RN-CUR-11: la ficha con «[MUESTRA]» tampoco se publica donde no está permitido', async () => {
+    const curso = await crearCurso(e.usuarios.adminAndina);
+    const m = await como(e.usuarios.adminAndina).post(`/cursos/${curso.id}/modulos`, {
+      titulo: 'Escena',
+    });
+    await agregarTexto(e.usuarios.adminAndina, m.body.modulo.id as string, 1);
+    await bd.curso.update({
+      where: { id: curso.id },
+      data: { portada_url: '/muestra/cursos/rcp.jpg', habilidades: ['[MUESTRA] Rescate'] },
+    });
+    await bd.evaluacion.create({
+      data: {
+        curso_id: curso.id,
+        banco_id: curso.banco_id,
+        cantidad_sorteo: 1,
+        mostrar_respuestas: false,
+      },
+    });
+    await bd.pregunta.create({
+      data: {
+        banco_id: curso.banco_id,
+        tipo: 'verdadero_falso',
+        dificultad: 'facil',
+        enunciado: '¿Se llama primero a la brigada?',
+        origen: 'manual',
+      },
+    });
+    const modulo = await Test.createTestingModule({
+      imports: [AppModule.registrar(configuracionDePrueba({ DATABASE_URL: url }))],
+    })
+      .overrideProvider(ENTORNO_MUESTRA)
+      .useValue({ APP_ENTORNO: 'produccion' })
+      .compile();
+    const produccion = modulo.createNestApplication<NestExpressApplication>();
+    tokenDesdeBase(produccion, bd);
+    configurarAplicacion(produccion, configuracionDePrueba({ DATABASE_URL: url }));
+    await produccion.init();
+    try {
+      const r = await request(produccion.getHttpServer())
+        .post(`/v1/cursos/${curso.id}/publicar`)
+        .set(CABECERA_USUARIO_PRUEBA, e.usuarios.adminAndina);
+      expect(r.status).toBe(422);
+      expect(r.body.error.mensaje).toBe(MENSAJE_CONTENIDO_MUESTRA);
+    } finally {
+      await produccion.close();
+    }
   });
 });
