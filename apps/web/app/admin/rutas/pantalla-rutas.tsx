@@ -1,15 +1,23 @@
 'use client';
 /**
  * Portal de administración › Rutas (HU-A07, #80): el «Constructor de rutas» del prototipo. Lista de
- * las rutas de la empresa con su estado, cursos, horas de contenido (T-78 #423) y asignaciones, y «Nueva ruta». Sin el
+ * las rutas de la empresa con su estado, cursos, horas de contenido (T-78 #423), avance promedio de
+ * sus trabajadores (T-82 #437; P-178 #433, punto 3) y asignaciones, y «Nueva ruta». Sin el
  * tipo, el color ni la recertificación del prototipo: no están en el modelo de datos (03 §4.3); los
  * certificados duran 1 año (RN-CER-02).
  */
-import { Alerta, Etiqueta } from '@novit/ui';
+import { Alerta, BarraProgreso, Etiqueta } from '@novit/ui';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { PortalConSesion } from '../../../components/portal-con-sesion';
-import { ErrorApi, ESTADOS_RUTA, horasDeContenido, listarRutas, plural, type Ruta } from './api';
+import {
+  ErrorApi,
+  ESTADOS_RUTA,
+  horasDeContenido,
+  listarRutas,
+  plural,
+  type RutaDeLista,
+} from './api';
 import estilos from './rutas.module.css';
 
 export function PantallaRutas() {
@@ -21,7 +29,7 @@ export function PantallaRutas() {
 }
 
 function ListaRutas() {
-  const [rutas, setRutas] = useState<Ruta[] | null>(null);
+  const [rutas, setRutas] = useState<RutaDeLista[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -73,6 +81,7 @@ function ListaRutas() {
               <tr>
                 <th scope="col">Ruta</th>
                 <th scope="col">Contenido</th>
+                <th scope="col">Avance</th>
                 <th scope="col">Asignaciones</th>
                 <th scope="col">Estado</th>
                 <th scope="col">
@@ -92,6 +101,19 @@ function ListaRutas() {
                   <td data-etiqueta="Contenido">
                     {plural(r.cursos.length, 'curso', 'cursos')} ·{' '}
                     {horasDeContenido(r.duracion_min)}
+                  </td>
+                  <td data-etiqueta="Avance" className={estilos.avance}>
+                    {r.avance_pct === null ? (
+                      <>
+                        <span aria-hidden="true">—</span>
+                        <span className={estilos.oculto}>Sin trabajadores activos asignados</span>
+                      </>
+                    ) : (
+                      <BarraProgreso
+                        valor={r.avance_pct}
+                        etiqueta={`Avance promedio de ${r.nombre}`}
+                      />
+                    )}
                   </td>
                   <td data-etiqueta="Asignaciones">
                     {r.asignaciones === 0

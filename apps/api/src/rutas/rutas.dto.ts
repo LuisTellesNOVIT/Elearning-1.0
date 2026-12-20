@@ -171,8 +171,23 @@ export class RutaRespuesta {
   @ApiProperty() actualizado_en: string;
 }
 
+/** Ruta en GET /rutas, con el avance de sus trabajadores (T-82 #437; P-178 #433, punto 3). */
+export class RutaDeListaRespuesta extends RutaRespuesta {
+  @ApiProperty({
+    nullable: true,
+    type: Number,
+    minimum: 0,
+    maximum: 100,
+    example: 75,
+    description:
+      'Promedio, en entero, del avance de «Mis rutas» de los trabajadores activos asignados. ' +
+      'Nulo si la ruta no está activa o no tiene trabajadores activos asignados.',
+  })
+  avance_pct: number | null;
+}
+
 export class ListaRutasRespuesta {
-  @ApiProperty({ type: [RutaRespuesta] }) datos: RutaRespuesta[];
+  @ApiProperty({ type: [RutaDeListaRespuesta] }) datos: RutaDeListaRespuesta[];
   @ApiProperty() total: number;
 }
 

@@ -89,6 +89,10 @@
   overflow-wrap: anywhere;
 }
 
+.avance {
+  min-width: 150px;
+}
+
 .acciones {
   text-align: right;
 }

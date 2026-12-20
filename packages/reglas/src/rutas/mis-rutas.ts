@@ -36,3 +36,13 @@ export function avanceRuta(estados: readonly (EstadoVisible | null)[]): AvanceRu
     avance_pct: total === 0 ? 0 : Math.round((aprobados / total) * 100),
   };
 }
+
+/**
+ * P-178 (#433, punto 3; T-82 #437): avance de la ruta en la lista del admin = promedio, en entero,
+ * del avance que ve en «Mis rutas» cada trabajador activo que la tiene asignada. Sin ninguno no hay
+ * promedio: null, que la pantalla muestra como «—» y no como 0 %.
+ */
+export function promedioAvanceRuta(avances: readonly number[]): number | null {
+  if (avances.length === 0) return null;
+  return Math.round(avances.reduce((suma, a) => suma + a, 0) / avances.length);
+}

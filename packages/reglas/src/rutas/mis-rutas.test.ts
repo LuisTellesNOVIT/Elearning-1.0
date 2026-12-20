@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { avanceRuta, cuentaComoAprobadoEnRuta, MENSAJES_MIS_RUTAS } from '../index.js';
+import {
+  avanceRuta,
+  cuentaComoAprobadoEnRuta,
+  MENSAJES_MIS_RUTAS,
+  promedioAvanceRuta,
+} from '../index.js';
 
 describe('HU-T11 · avance de Mis rutas (#85, P-147 #293)', () => {
   it('CP-RUT-12: SST aprobado y ALT no iniciado dan 50 %', () => {
