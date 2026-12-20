@@ -207,10 +207,11 @@ export class UsuariosService {
         avances.set(c.usuario_id, [...(avances.get(c.usuario_id) ?? []), c.avance_pct]);
       }
       return {
-        datos: filas.map((u) => ({
-          ...aRespuesta(u as unknown as UsuarioCompleto),
-          avance_pct: avanceDeUsuario(avances.get(u.id) ?? []),
-        })),
+        datos: filas.map((u) =>
+          Object.assign(aRespuesta(u as unknown as UsuarioCompleto), {
+            avance_pct: avanceDeUsuario(avances.get(u.id) ?? []),
+          }),
+        ),
         total,
         page,
         por_pagina: porPagina,
@@ -228,11 +229,10 @@ export class UsuariosService {
       const filas = await this.calificaciones.filas(tx, alcance, undefined, undefined, [
         usuario.id,
       ]);
-      return {
-        ...usuario,
+      return Object.assign(usuario, {
         avance_pct: avanceDeUsuario(filas.map((f) => f.avance_pct)),
         matriculas: ordenarFilas(filas).map(aMatricula),
-      };
+      });
     });
   }
 
