@@ -264,7 +264,7 @@ Dashboard de las notas de todos los trabajadores en todos los cursos:
 
 ### 5.7 Rutas de aprendizaje (HU-A07)
 
-Crear rutas con cursos ordenados y prerrequisitos; asignarlas a puesto, área, sede o persona; la asignación matricula automáticamente (RN-RUT-01 a RN-RUT-04).
+Crear rutas con cursos ordenados y prerrequisitos; asignarlas a puesto, área, sede o persona; la asignación matricula automáticamente (RN-RUT-01 a RN-RUT-04). La lista muestra el «Avance» de cada ruta activa: el promedio del avance de «Mis rutas» (P-147 #293) de sus trabajadores activos asignados, o «—» si no tiene ninguno (P-178 #433, punto 3; P-181 #449; T-82 #437).
 
 **Detalle aprobado (P-109 #208, P-110 #209, P-111 #210):** la ruta pasa de borrador a activa y de activa a archivada (y vuelve); solo una activa se asigna y matricula. La asignación matricula a los trabajadores no inactivos que coinciden, también a los pre-matriculados e invitados y a los que lleguen después, sin duplicar; con plazo fija la fecha límite. Quitar una asignación o archivar la ruta no cierra matrículas. El prerrequisito debe ser un curso anterior de la misma ruta y bloquea las lecciones y la evaluación del curso siguiente hasta aprobar el previo.
 

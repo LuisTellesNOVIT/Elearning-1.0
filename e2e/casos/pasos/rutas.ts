@@ -1,11 +1,13 @@
 /**
  * CP-RUT-01 a CP-RUT-11 (cursos-y-progreso.feature): rutas de aprendizaje del lado admin
  * (HU-A07, #80). RN-RUT-01 a RN-RUT-04, RN-PRO-01, P-109 (#208), P-110 (#209), P-111 (#210) y la
- * propuesta de P-143 (#276). Al final, CP-RUT-12 y CP-RUT-13: Mis rutas del trabajador (HU-T11, #85).
+ * propuesta de P-143 (#276). Al final, CP-RUT-12 y CP-RUT-13: Mis rutas del trabajador (HU-T11, #85),
+ * y CP-RUT-14: avance promedio en la lista del admin (T-82, #437).
  */
 import { randomUUID } from 'node:crypto';
 import { expect, type Page } from '@playwright/test';
 import { api, iniciarSesionEnNavegador, tokenDe } from '../datos-acceso.js';
+import { certificarEn } from '../datos-certificados.js';
 import { bd, CLAVE_E2E, correoUnico, crearAndina, crearUsuario, dniAleatorio } from '../datos.js';
 import { crearCategoria, crearCurso, crearMatricula, type CursoE2e } from '../datos-cursos.js';
 import { Cuando, Dado, Entonces, type Mundo } from './bdd.js';
@@ -1183,3 +1185,107 @@ Entonces(
     );
   },
 );
+
+// ── CP-RUT-14 · Avance promedio en la lista del admin (T-82 #437, P-178 #433) ─
+
+/** Abre Rutas y devuelve lo que muestra «Avance» en cada ruta de la empresa. */
+async function avancesDeLaLista(page: Page): Promise<Record<string, string>> {
+  await page.goto('/admin/rutas');
+  await expect(page.locator('tr[data-ruta]')).toHaveCount(2);
+  const avances: Record<string, string> = {};
+  for (const nombre of ['Inducción operativa', 'Ruta nueva']) {
+    const celda = page.locator(`tr[data-ruta="${nombre}"] td[data-etiqueta="Avance"]`);
+    avances[nombre] = (await celda.locator('[aria-hidden="true"]').innerText()).trim();
+  }
+  return avances;
+}
+
+Dado(
+  exacto(
+    'María, admin de Empresa Andina, con la ruta activa «Inducción operativa» (SST y ALT) asignada al puesto Electricista: Juan aprobó los dos cursos, Rosa solo SST, Norma está pre-matriculada y Luis está inactivo; y la ruta en borrador «Ruta nueva»',
+  ),
+  async ({ mundo, $testInfo }) => {
+    $testInfo.setTimeout($testInfo.timeout + 30_000);
+    const e = await prepararAndina(mundo, ['SST', 'ALT']);
+    const p = await puesto(e, 'Electricista');
+    await trabajador(e, 'Juan', { puesto: p });
+    await trabajador(e, 'Rosa', { puesto: p });
+    await trabajador(e, 'Norma', { puesto: p, estado: 'pre_matriculado' });
+    await trabajador(e, 'Luis', { puesto: p, estado: 'inactivo' });
+    await crearRuta(e, 'Ruta nueva', ids(e, 'SST'), false);
+    await crearRuta(e, 'Inducción operativa', ids(e, 'SST', 'ALT'));
+    await asignar(e, { tipo: 'puesto', objetivo_id: p });
+    await esperarCola(e);
+    for (const [nombre, curso] of [
+      ['Juan', 'SST'],
+      ['Juan', 'ALT'],
+      ['Rosa', 'SST'],
+    ] as const) {
+      const m = await bd().matricula.findFirstOrThrow({
+        where: { usuario_id: e.usuarios[nombre], curso_id: (e.cursos[curso] as CursoE2e).id },
+      });
+      await bd().matricula.update({
+        where: { id: m.id },
+        data: { estado: 'aprobado', nota_final: 18, avance_pct: 100 },
+      });
+      await certificarEn(m.id, { estado: 'vigente', emitido: new Date('2026-06-01T00:00:00Z') });
+    }
+  },
+);
+
+Cuando(exacto('María abre Rutas'), async ({ page, mundo }) => {
+  const e = escena(mundo);
+  await iniciarSesionEnNavegador(page, e.maria);
+  e.extra.primera = await avancesDeLaLista(page);
+});
+
+Cuando(
+  exacto('El certificado de SST de Juan pasa a vencido y María vuelve a abrir Rutas'),
+  async ({ page, mundo }) => {
+    const e = escena(mundo);
+    const deSst = { usuario_id: e.usuarios.Juan, curso_id: (e.cursos.SST as CursoE2e).id };
+    await bd().certificado.updateMany({ where: deSst, data: { estado: 'vencido' } });
+    await bd().matricula.updateMany({ where: deSst, data: { estado: 'vencido' } });
+    e.extra.segunda = await avancesDeLaLista(page);
+    mundo.revisar360 = async (pagina: Page) => {
+      await pagina.setViewportSize(MOVIL);
+      await expect(
+        pagina.getByRole('progressbar', { name: 'Avance promedio de Inducción operativa' }),
+      ).toBeVisible();
+      expect(await pagina.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        MOVIL.width,
+      );
+    };
+  },
+);
+
+Entonces(
+  exacto(
+    'La primera vez, «Inducción operativa» muestra «75 %» en la columna «Avance», el promedio de Juan (100 %) y Rosa (50 %)',
+  ),
+  async ({ page, mundo }) => {
+    const primera = escena(mundo).extra.primera as Record<string, string>;
+    expect(primera['Inducción operativa']).toBe('75 %');
+    await expect(page.getByRole('columnheader', { name: 'Avance' })).toBeVisible();
+  },
+);
+
+Entonces(
+  exacto('La segunda vez muestra «50 %», el promedio de lo que Juan y Rosa ven en «Mis rutas»'),
+  async ({ mundo }) => {
+    const e = escena(mundo);
+    expect((e.extra.segunda as Record<string, string>)['Inducción operativa']).toBe('50 %');
+    for (const nombre of ['Juan', 'Rosa']) {
+      const r = await api('GET', '/me/rutas', {
+        token: await tokenDe(e.usuarios[nombre] as string),
+      });
+      expect((r.cuerpo.datos as MiRutaApi[]).map((d) => d.avance_pct)).toEqual([50]);
+    }
+  },
+);
+
+Entonces(exacto('«Ruta nueva» muestra «—»'), ({ mundo }) => {
+  const e = escena(mundo);
+  expect((e.extra.primera as Record<string, string>)['Ruta nueva']).toBe('—');
+  expect((e.extra.segunda as Record<string, string>)['Ruta nueva']).toBe('—');
+});
