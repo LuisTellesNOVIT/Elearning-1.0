@@ -14,6 +14,7 @@ import { empresaDestino, exigirEmpresa } from '../comun/empresa-destino.js';
 import { conflicto, errorDeRegla, errorValidacion } from '../comun/errores-negocio.js';
 import { noEncontrado } from '../seguridad/alcance.js';
 import type { AlcanceSolicitud } from '../seguridad/sesion.js';
+import { avancePorRuta } from './avance-rutas.js';
 import {
   ACCION_MATRICULA_RUTA,
   type CargaMatriculaRutas,
@@ -53,6 +54,7 @@ const SELECCION_RUTA = {
           duracion_min: true,
           estado: true,
           empresa_id: true,
+          eliminado_en: true,
         },
       },
     },
@@ -79,10 +81,14 @@ interface FilaRuta {
       duracion_min: number;
       estado: string;
       empresa_id: string | null;
+      eliminado_en: Date | null;
     };
   }[];
   _count: { asignaciones: number };
 }
+
+/** La lista del superadmin reúne las matrículas de rutas de todas las empresas (como #74). */
+const TIEMPO_LISTA_MS = 30_000;
 
 /** Filtro de las rutas que ve el alcance (RN-SEG-08): la RLS ya lo aplica, se repite aquí. */
 const filtroRutas = (alcance: AlcanceSolicitud): Record<string, unknown> =>
@@ -103,18 +109,36 @@ export class RutasService {
     private readonly matricula: MatriculaRutasService,
   ) {}
 
+  /** GET /rutas, con el avance promedio de cada ruta activa (T-82 #437; P-178 #433, punto 3). */
   async listar(alcance: AlcanceSolicitud): Promise<ListaRutasRespuesta> {
-    const filas = await this.bd.conAlcance(alcance, (tx) =>
-      tx.ruta.findMany({
-        where: filtroRutas(alcance),
-        orderBy: [{ actualizado_en: 'desc' }, { id: 'asc' }],
-        select: SELECCION_RUTA,
-      }),
+    const { filas, avances } = await this.bd.conAlcance(
+      alcance,
+      async (tx) => {
+        const filas: FilaRuta[] = await tx.ruta.findMany({
+          where: filtroRutas(alcance),
+          orderBy: [{ actualizado_en: 'desc' }, { id: 'asc' }],
+          select: SELECCION_RUTA,
+        });
+        const avances = await avancePorRuta(
+          tx,
+          filas
+            .filter((f) => f.estado === 'activa')
+            .map((f) => ({
+              id: f.id,
+              empresa_id: f.empresa_id,
+              curso_ids: f.cursos
+                .filter((c) => c.curso.eliminado_en === null)
+                .map((c) => c.curso_id),
+            })),
+        );
+        return { filas, avances };
+      },
+      { timeout: TIEMPO_LISTA_MS },
     );
     // Primero las activas, después los borradores y al final las archivadas.
     const orden: Record<string, number> = { activa: 0, borrador: 1, archivada: 2 };
     const datos = filas
-      .map(respuesta)
+      .map((f) => Object.assign(respuesta(f), { avance_pct: avances.get(f.id) ?? null }))
       .sort((a, b) => (orden[a.estado] ?? 3) - (orden[b.estado] ?? 3));
     return { datos, total: datos.length };
   }

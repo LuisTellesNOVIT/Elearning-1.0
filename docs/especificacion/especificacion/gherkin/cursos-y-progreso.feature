@@ -291,6 +291,16 @@ Característica: Cursos y progreso
     Cuando Abre «Mis rutas»
     Entonces Ve el mensaje «Todavía no tienes rutas asignadas.» y el enlace a Mis cursos
 
+  @CP-RUT-14 @media @propuesto
+  Escenario: Avance promedio de cada ruta en la lista del admin
+    Dado María, admin de Empresa Andina, con la ruta activa «Inducción operativa» (SST y ALT) asignada al puesto Electricista: Juan aprobó los dos cursos, Rosa solo SST, Norma está pre-matriculada y Luis está inactivo; y la ruta en borrador «Ruta nueva»
+    Cuando María abre Rutas
+    Y El certificado de SST de Juan pasa a vencido y María vuelve a abrir Rutas
+    Entonces La primera vez, «Inducción operativa» muestra «75 %» en la columna «Avance», el promedio de Juan (100 %) y Rosa (50 %)
+    Y La segunda vez muestra «50 %», el promedio de lo que Juan y Rosa ven en «Mis rutas»
+    Y «Ruta nueva» muestra «—»
+    Y La pantalla funciona en 360 px de ancho
+
   @CP-PRO-01 @alta
   Escenario: Lección de video se completa al 90 %
     Dado un curso de 10 lecciones sin avance
