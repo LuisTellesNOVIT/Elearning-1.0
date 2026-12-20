@@ -2,7 +2,7 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
-165 reglas en 17 módulos. Código RN-MÓDULO-NN; cada endpoint, prueba e historia de usuario las cita.
+166 reglas en 17 módulos. Código RN-MÓDULO-NN; cada endpoint, prueba e historia de usuario las cita.
 
 Capa: dónde se valida (UI, API, BD, JOB). HTTP: código de respuesta cuando se incumple.
 

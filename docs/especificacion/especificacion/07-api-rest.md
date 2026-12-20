@@ -2,7 +2,7 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
-189 endpoints en 17 dominios. Base `/v1`, JSON, JWT con refresh; OpenAPI 3 generado desde los DTO.
+192 endpoints en 17 dominios. Base `/v1`, JSON, JWT con refresh; OpenAPI 3 generado desde los DTO.
 
 ## Roles
 
@@ -202,6 +202,8 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 | Método | Ruta | Qué hace | Roles | Reglas |
 | --- | --- | --- | --- | --- |
 | GET | `/reportes/avance` | Datos del reporte de avance. Indicadores, cumplimiento por área, ranking de sedes, cursos críticos y detalle por trabajador de P-100 (#198). AA y SA aceptan empresa_id; sin él consolidan sus empresas (P-99, #197). La vista imprimible del portal usa estos datos (P-101, #199). | SU AE AA SA | RN-REP-01, RN-REP-04 |
+| GET | `/reportes/cursos` | Pestaña «Por curso» de Reportes (T-83 #438; P-178 #433, punto 4). Una fila por curso con al menos una matrícula no cerrada en el alcance: inscritos, avance (cumplimiento de RN-REP-04 del curso, nulo si nadie lo tiene asignado como obligatorio), evaluaciones, aprobacion_pct (filas con nota ≥ su nota mínima ÷ filas con nota, RN-CER-07 y P-107 #205; nulo sin notas) y nota_promedio. Primero los obligatorios, de menor a mayor avance; después los demás, por título. Mismo alcance y empresa_id que /reportes/avance (P-99, #197). Solo lectura, sin exportación ni envío programado (P-183, #454). | SU AE AA SA | RN-REP-01, RN-REP-04, RN-CER-07 |
+| GET | `/reportes/certificados` | Pestaña «Certificados y vencimientos» de Reportes (T-83 #438; P-178 #433, punto 4). Un certificado por trabajador no dado de baja y curso, el más reciente: vigentes (incluye los por vencer), por_vencer y vencidos, iguales a los de /reportes/avance; por_mes, los que vencen en el mes en curso (hora de Lima) y en los 11 siguientes, con 0 en los meses sin vencimientos, y despues, los que vencen más adelante. Mismo alcance y empresa_id que /reportes/avance (P-99, #197). Solo lectura, sin exportación ni envío programado (P-183, #454). | SU AE AA SA | RN-REP-01, RN-REP-04, RN-CER-04, RN-CER-07 |
 | POST | `/reportes/avance/pdf` | Genera el PDF en el servidor, con el diseño de la vista imprimible: crea una exportacion reporte_avance_pdf y responde 202; se consulta con GET /exportaciones/{id}. Lo usan los envíos programados y la API. Para AA y SA empresa_id es obligatorio (P-99 #197, P-101 #199). | AE AA SA | RN-REP-01, RN-REP-03 |
 | POST | `/reportes/avance/excel` | Genera el Excel del reporte con las hojas «Indicadores» y «Trabajadores» (detalle completo de P-100): crea una exportacion reporte_avance_xlsx y responde 202; el enlace vence a las 24 horas. Para AA y SA empresa_id es obligatorio (P-99 #197, P-101 #199). | AE AA SA | RN-REP-01, RN-REP-03 |
 | GET · POST · DELETE | `/reportes/programados` | Envíos programados. Solo el tipo avance y un canal por programación: correo (1 a 10 correos) o WhatsApp (1 a 10 celulares de usuarios activos de la empresa que aceptaron WhatsApp, con la integración conectada). Sin PATCH: se elimina y se crea otra (P-102, #200). | AE SA | RN-REP-02, RN-NOT-04, RN-NOT-05 |
