@@ -79,6 +79,14 @@ export class ListaCatalogoRespuesta {
       'Categorías con cursos visibles, para los filtros (sin aplicar q ni categoria_id).',
   })
   categorias: CategoriaRespuesta[];
+
+  @ApiProperty({
+    type: [String],
+    format: 'uuid',
+    description:
+      '«Recomendados para tu puesto» (RN-RUT-05, P-178 #433): id de los cursos de `datos` que están en rutas activas asignadas a mi puesto, en el orden de esas rutas. Vacío sin el rol trabajador, sin puesto o sin rutas para el puesto.',
+  })
+  recomendados: string[];
 }
 
 export class LeccionTemarioRespuesta {

@@ -439,6 +439,12 @@ export const CASOS_ACTIVOS: readonly string[] = [
   // casos/pasos/ficha-curso.ts. Siguen con @propuesto hasta que NOVIT los confirme.
   'CP-CUR-19',
   'CP-CUR-20',
+  // T-85 · Recomendados por puesto, buscador de la cabecera y «Descargar obligatorios» (#440; P-178
+  // #433, puntos 8 a 10): pasos en casos/pasos/recomendados-y-buscador.ts. Siguen con @propuesto
+  // hasta que NOVIT los confirme.
+  'CP-CUR-21',
+  'CP-CUR-22',
+  'CP-PRO-25',
   // HU-S03 · Leads (#92, P-137 #258, P-138 #259). Pasos en casos/pasos/leads.ts. El «a las 10:00» de
   // CP-LEA-06 (RN-NOT-02) se prueba con el reloj fijo en apps/api/test/leads.integracion.test.ts.
   'CP-LEA-01',

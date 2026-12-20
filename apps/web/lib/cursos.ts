@@ -141,10 +141,20 @@ export function catalogo(filtro: { q?: string; categoria_id?: string } = {}) {
   if (filtro.q?.trim()) query.set('q', filtro.q.trim());
   if (filtro.categoria_id) query.set('categoria_id', filtro.categoria_id);
   const texto = query.toString();
-  return conToken<{ datos: CursoCatalogo[]; total: number; categorias: Categoria[] }>(
-    `/cursos${texto ? `?${texto}` : ''}`,
-  );
+  return conToken<{
+    datos: CursoCatalogo[];
+    total: number;
+    categorias: Categoria[];
+    /** RN-RUT-05 (T-85 #440): id de los cursos de `datos` de las rutas de mi puesto, en su orden. */
+    recomendados?: string[];
+  }>(`/cursos${texto ? `?${texto}` : ''}`);
 }
+
+/** Largo máximo de la búsqueda `q` de GET /cursos (07 §4). */
+export const MAXIMO_BUSQUEDA = 80;
+
+/** Catálogo con la búsqueda de la cabecera (T-85 #440). */
+export const rutaCatalogo = (q: string) => `/catalogo?${new URLSearchParams({ q }).toString()}`;
 
 /** Ruta de GET /cursos/{id} (también la usa la precarga de las páginas del curso, #400). */
 export const rutaCurso = (id: string) => `/cursos/${encodeURIComponent(id)}`;

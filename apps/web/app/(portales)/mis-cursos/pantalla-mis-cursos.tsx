@@ -5,7 +5,7 @@
  * cerradas (#10). Etapa 2 (HU-T08 #70, P-96 #194): una tarjeta por curso, con «Por vencer» y la
  * fecha del certificado; la de recertificación lleva la acción de su matrícula. Búsqueda, categoría, obligatoriedad y pestañas por estado filtran en el navegador.
  * HU-T13 (#86, RN-PRO-07): «⬇ Descargar para ver offline» en cada tarjeta y, sin conexión, solo los
- * cursos descargados.
+ * cursos descargados. T-85 (#440; P-178 #433, punto 10): «⬇ Descargar obligatorios», en secuencia.
  */
 import { Alerta, BarraProgreso, Etiqueta } from '@novit/ui';
 import Link from 'next/link';
@@ -14,6 +14,7 @@ import estilos from '../../../components/cursos.module.css';
 import { useConexion } from '../../../components/conexion';
 import { CursosDescargados, EstadoDescargas } from '../../../components/cursos-descargados';
 import { DescargaCurso } from '../../../components/descarga-curso';
+import { DescargaObligatorios } from '../../../components/descarga-obligatorios';
 import { PortalConSesion } from '../../../components/portal-con-sesion';
 import { IconoBuscar, TarjetaCurso } from '../../../components/tarjeta-curso';
 import {
@@ -72,6 +73,10 @@ function MisCursos({ usuarioId }: { usuarioId: string }) {
   // Se vuelve a leer lo descargado tras descargar o quitar un curso.
   const [, setVersionDescargas] = useState(0);
   const descargados = cursosDescargados(usuarioId);
+  const alCambiarDescargas = () => {
+    setVersionDescargas((v) => v + 1);
+  };
+  const [descargandoObligatorios, setDescargandoObligatorios] = useState(false);
 
   useEffect(() => {
     let vigente = true;
@@ -200,6 +205,14 @@ function MisCursos({ usuarioId }: { usuarioId: string }) {
         })}
       </ul>
 
+      <DescargaObligatorios
+        usuarioId={usuarioId}
+        matriculas={datos}
+        descargados={descargados}
+        onEnMarcha={setDescargandoObligatorios}
+        onCambio={alCambiarDescargas}
+      />
+
       <p className={estilos.oculto} role="status">
         {visibles.length === 1 ? '1 curso' : `${visibles.length} cursos`}
       </p>
@@ -255,9 +268,8 @@ function MisCursos({ usuarioId }: { usuarioId: string }) {
                   // RN-PRO-07: con la matrícula vencida ya no se descarga.
                   descargables={m.estado === 'vencido' ? 0 : m.curso.lecciones_descargables}
                   descargado={descargados.find((d) => d.curso_id === m.curso.id) ?? null}
-                  onCambio={() => {
-                    setVersionDescargas((v) => v + 1);
-                  }}
+                  ocupado={descargandoObligatorios}
+                  onCambio={alCambiarDescargas}
                 />
               </TarjetaCurso>
             </li>

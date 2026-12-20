@@ -2,7 +2,7 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
-354 casos de aceptación con pasos, resultado esperado y Gherkin listo para Playwright / Jest.
+357 casos de aceptación con pasos, resultado esperado y Gherkin listo para Playwright / Jest.
 
 Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca un caso que NOVIT todavía no aprobó. `@reemplazado` marca un caso que otro reemplazó: conserva su código, pero la e2e no lo ejecuta ni lo cuenta, y su nota dice qué caso lo reemplaza (CP-INT-12, T-58 #377).
 
@@ -2756,6 +2756,78 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
     Y La pantalla funciona en 360 px de ancho
 ```
 
+### CP-CUR-21 · El catálogo recomienda los cursos de las rutas del puesto
+
+**Actor:** Trabajador · **Reglas:** RN-RUT-05, RN-SEG-08 · **Prioridad:** Media
+
+**Dado** Norma Quispe con el puesto Soldador de Empresa Andina, una ruta activa asignada a ese puesto con «Primeros auxilios» y «Trabajos en altura», en ese orden, y otra ruta activa asignada a otro puesto con «Riesgo eléctrico»
+
+**Pasos**
+
+1. Norma abre el catálogo
+2. Escribe «altura» en la búsqueda del catálogo
+3. Borra la búsqueda
+4. Un trabajador sin rutas para su puesto abre el catálogo
+
+**Resultado esperado**
+
+- «Recomendados para tu puesto» muestra el puesto, «Primeros auxilios» y «Trabajos en altura», en el orden de la ruta, y no «Riesgo eléctrico»
+- El catálogo completo sigue debajo con todos los cursos
+- Con la búsqueda los recomendados no se muestran y vuelven al borrarla
+- Quien no tiene rutas para su puesto no ve la sección
+- La pantalla funciona en 360 px de ancho
+
+**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-85 (#440) a partir de la decisión de NOVIT del 17/12/2026 en P-178 (#433, punto 8; prototipo `is.catalogo`). Las rutas asignadas a la sede, al área o a la persona, las que no están activas y las de otra empresa no recomiendan: lo cubren las pruebas de integración de la API.
+
+```gherkin
+  @CP-CUR-21 @media @propuesto
+  Escenario: El catálogo recomienda los cursos de las rutas del puesto
+    Dado Norma Quispe con el puesto Soldador de Empresa Andina, una ruta activa asignada a ese puesto con «Primeros auxilios» y «Trabajos en altura», en ese orden, y otra ruta activa asignada a otro puesto con «Riesgo eléctrico»
+    Cuando Norma abre el catálogo
+    Y Escribe «altura» en la búsqueda del catálogo
+    Y Borra la búsqueda
+    Y Un trabajador sin rutas para su puesto abre el catálogo
+    Entonces «Recomendados para tu puesto» muestra el puesto, «Primeros auxilios» y «Trabajos en altura», en el orden de la ruta, y no «Riesgo eléctrico»
+    Y El catálogo completo sigue debajo con todos los cursos
+    Y Con la búsqueda los recomendados no se muestran y vuelven al borrarla
+    Y Quien no tiene rutas para su puesto no ve la sección
+    Y La pantalla funciona en 360 px de ancho
+```
+
+### CP-CUR-22 · El buscador de la cabecera lleva al catálogo
+
+**Actor:** Trabajador · **Reglas:** RN-PRO-10, RN-SEG-08 · **Prioridad:** Media
+
+**Dado** Norma Quispe en Inicio y los cursos publicados «Trabajos en altura» y «Primeros auxilios» de Empresa Andina
+
+**Pasos**
+
+1. Busca «altura» en el buscador de la cabecera
+2. Con el catálogo abierto, busca «auxilios» en la cabecera
+3. En un celular de 360 px abre el buscador con la lupa y busca «altura»
+
+**Resultado esperado**
+
+- Se abre el catálogo con «altura» en la búsqueda y solo los cursos que coinciden
+- La segunda búsqueda reemplaza la primera
+- En 360 px el buscador se abre en su propia fila, sin desbordar la pantalla
+- El admin de empresa no ve este buscador
+
+**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-85 (#440) a partir de la decisión de NOVIT del 17/12/2026 en P-178 (#433, punto 9). Busca solo cursos, no personas como el prototipo, con el parámetro q de GET /cursos. Sin conexión el buscador no se muestra.
+
+```gherkin
+  @CP-CUR-22 @media @propuesto
+  Escenario: El buscador de la cabecera lleva al catálogo
+    Dado Norma Quispe en Inicio y los cursos publicados «Trabajos en altura» y «Primeros auxilios» de Empresa Andina
+    Cuando Busca «altura» en el buscador de la cabecera
+    Y Con el catálogo abierto, busca «auxilios» en la cabecera
+    Y En un celular de 360 px abre el buscador con la lupa y busca «altura»
+    Entonces Se abre el catálogo con «altura» en la búsqueda y solo los cursos que coinciden
+    Y La segunda búsqueda reemplaza la primera
+    Y En 360 px el buscador se abre en su propia fila, sin desbordar la pantalla
+    Y El admin de empresa no ve este buscador
+```
+
 ### CP-RUT-01 · Cantidad de cursos de una ruta
 
 **Actor:** Admin empresa · **Reglas:** RN-RUT-01 · **Prioridad:** Media · **Datos:** 0 · 1 · 30 · 31
@@ -3951,6 +4023,40 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
     Cuando Cierra sesión y Rosa inicia sesión en el mismo celular
     Entonces Rosa no ve ni abre las lecciones descargadas por Juan
     Y El avance pendiente de Juan que no se sincronizó se envía antes de cerrar la sesión o se le avisa que se perderá
+```
+
+### CP-PRO-25 · Descargar los cursos obligatorios en secuencia
+
+**Actor:** Trabajador · **Reglas:** RN-PRO-07, RN-RUT-04 · **Prioridad:** Media
+
+**Dado** Juan Quispe con dos cursos obligatorios con lecciones descargables, uno obligatorio bloqueado por un prerrequisito y uno opcional descargable
+
+**Pasos**
+
+1. Juan pulsa «⬇ Descargar obligatorios» en Mis cursos
+2. Confirma la descarga
+3. Corta la conexión y abre Mis cursos
+
+**Resultado esperado**
+
+- Antes de descargar ve el tamaño total, el de cada curso y que el bloqueado no se incluye
+- Los dos obligatorios se descargan uno por uno y quedan «✓ Disponible sin conexión»; el opcional y el bloqueado no se descargan
+- Sin conexión ve los dos cursos descargados
+- La pantalla funciona en 360 px de ancho
+
+**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-85 (#440) a partir de la decisión de NOVIT del 17/12/2026 en P-178 (#433, punto 10; prototipo `is.cursos`). Usa la misma descarga por curso de P-118 (#217). Si un curso falla, la secuencia se detiene y conserva los que ya terminaron: lo cubren las pruebas de la web.
+
+```gherkin
+  @CP-PRO-25 @media @propuesto
+  Escenario: Descargar los cursos obligatorios en secuencia
+    Dado Juan Quispe con dos cursos obligatorios con lecciones descargables, uno obligatorio bloqueado por un prerrequisito y uno opcional descargable
+    Cuando Juan pulsa «⬇ Descargar obligatorios» en Mis cursos
+    Y Confirma la descarga
+    Y Corta la conexión y abre Mis cursos
+    Entonces Antes de descargar ve el tamaño total, el de cada curso y que el bloqueado no se incluye
+    Y Los dos obligatorios se descargan uno por uno y quedan «✓ Disponible sin conexión»; el opcional y el bloqueado no se descargan
+    Y Sin conexión ve los dos cursos descargados
+    Y La pantalla funciona en 360 px de ancho
 ```
 
 ## Banco de preguntas
@@ -10600,7 +10706,7 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
 
 ## Cobertura de reglas
 
-165 reglas; las 165 aparecen en al menos un caso (campo «Reglas»). RN-USR-09 tiene su primer caso en CP-EMI-19 (#225), y RN-LOG-01 a RN-LOG-08 (P-133, #254), en CP-LOG-01 a CP-LOG-07.
+167 reglas; las 167 aparecen en al menos un caso (campo «Reglas»). RN-USR-09 tiene su primer caso en CP-EMI-19 (#225), y RN-LOG-01 a RN-LOG-08 (P-133, #254), en CP-LOG-01 a CP-LOG-07.
 
 CP-COM-14, CP-COM-15 y CP-ACT-25 están aprobados por NOVIT, y los casos que ya ejercían las reglas de la versión 2.3 citan su código (#128).
 
@@ -10636,13 +10742,15 @@ T-83 (#438) agrega CP-REP-13 a CP-REP-15 con la etiqueta `@propuesto` (pestañas
 
 T-81 (#436) agrega CP-USR-26 y CP-USR-27 con la etiqueta `@propuesto` («Ver perfil» y «Avance» en Usuarios, P-178 #433 punto 5, con P-184 #456, aprobada el 20/12/2026) y los activa en `e2e/casos/activos.ts`: 354 códigos CP; la e2e cuenta 353.
 
+T-85 (#440) agrega RN-RUT-05 («Recomendados para tu puesto») y CP-CUR-21, CP-CUR-22 y CP-PRO-25 con la etiqueta `@propuesto` (recomendados por puesto, buscador de cursos de la cabecera y «⬇ Descargar obligatorios», decisión de NOVIT en P-178 #433, puntos 8 a 10) y los activa en `e2e/casos/activos.ts`: 357 códigos CP; la e2e cuenta 356.
+
 | Módulo | Reglas | Con caso | Sin caso |
 | --- | --- | --- | --- |
 | ORG · Organización y empresas | 8 | 8 | — |
 | USR · Usuarios | 9 | 9 | — |
 | SEG · Acceso y seguridad | 14 | 14 | — |
 | CUR · Cursos y contenido | 11 | 11 | — |
-| RUT · Rutas de aprendizaje | 4 | 4 | — |
+| RUT · Rutas de aprendizaje | 5 | 5 | — |
 | PRO · Matrícula y progreso | 10 | 10 | — |
 | BAN · Banco de preguntas | 11 | 11 | — |
 | EVA · Evaluación final | 10 | 10 | — |
@@ -10655,4 +10763,4 @@ T-81 (#436) agrega CP-USR-26 y CP-USR-27 con la etiqueta `@propuesto` («Ver per
 | LEA · Leads FeSeguros | 5 | 5 | — |
 | ACT · Activación de trabajadores (autoservicio por DNI) | 16 | 16 | — |
 | INT · Integraciones | 18 | 18 | — |
-| **Total** | **166** | **166** | **0** |
+| **Total** | **167** | **167** | **0** |

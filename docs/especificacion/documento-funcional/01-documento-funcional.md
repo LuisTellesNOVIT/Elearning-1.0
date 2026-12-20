@@ -116,6 +116,8 @@ Saludo, cursos obligatorios pendientes con su fecha límite, curso en progreso p
 
 Lista de cursos matriculados con avance y estado; catálogo con búsqueda y filtros por categoría. Los cursos con prerrequisito aparecen bloqueados con «Primero aprueba X» (RN-RUT-04). El trabajador puede inscribirse solo, sin aprobación, en los cursos publicados de su empresa que no le son obligatorios (RN-PRO-10, decisión #20). Un curso es obligatorio para un trabajador cuando el curso está marcado obligatorio y la empresa le asignó la matrícula (ruta, admin, Emifast o recertificación); la marca «Obligatorio» se muestra solo en esas matrículas y un curso obligatorio que la empresa no le asignó aparece en el catálogo sin «Inscribirme», para no cambiar el cálculo de cumplimiento (decisión #154). Los rechazos de la autoinscripción tienen su mensaje (RN-PRO-01, RN-RUT-03, RN-PRO-10, RN-CUR-04, decisión #168). En la etapa 1 Mis cursos no muestra «Por vencer»: llega en la etapa 2 con los certificados (decisión #168).
 
+**Recomendados y buscador (P-178 #433, puntos 8 y 9; T-85 #440):** arriba del catálogo, «Recomendados para tu puesto» muestra los cursos de las rutas activas asignadas al puesto del trabajador (RN-RUT-05). El buscador de la cabecera del trabajador busca solo cursos y lleva al catálogo con esa búsqueda.
+
 ### 4.4 Detalle del curso y reseña (HU-T04)
 
 Portada (foto real), descripción, módulos y lecciones, duración, reseñas y botón continuar. **«Dejar reseña»** abre una ventana con estrellas y comentario; la reseña es pública con nombre y cargo, una por trabajador y curso (RN-PRO-09). Cada empresa ve solo las reseñas de sus trabajadores, con su promedio; una reseña oculta por moderación sigue oculta al editarla y su autor ve que «no se muestra a tus compañeros porque fue ocultada por moderación»; con avance 0 % se muestra «Podrás dejar tu reseña cuando avances en el curso.» en lugar de «Dejar reseña». Con todas las lecciones completadas, «Continuar curso» abre la primera lección (decisión #174).
@@ -193,6 +195,8 @@ Datos personales, contraseña y consentimiento para recibir WhatsApp (RN-NOT-05)
 PWA instalable; lecciones descargables para obra o mina sin señal; el avance se sincroniza al reconectar (RN-PRO-06, RN-PRO-07). La descarga de lecciones con `permite_offline`, su vencimiento a los 30 días y CP-PRO-04 son de esta historia (etapa 3); HU-T05 solo guarda el avance en el navegador cuando se corta la señal con la lección abierta (decisión #162). Todas las pantallas del trabajador funcionan en 360 px de ancho.
 
 **Detalle aprobado (P-118, #217):** «⬇ Descargar para ver offline» baja por curso las lecciones con `permite_offline` (video en MP4 de calidad media, PDF, presentación y texto; SCORM y enlace no), con el tamaño antes de confirmar y «3 de 5 lecciones disponibles sin conexión» si faltan algunas. Sin conexión no funcionan la evaluación, las reseñas, las notas ni la autoactivación («Necesitas conexión»). La descarga se borra a los 30 días, al pasar la matrícula a vencido o cerrado y al cerrar sesión; no se comparte entre usuarios del mismo celular.
+
+**Descargar obligatorios (P-178 #433, punto 10; T-85 #440):** «⬇ Descargar obligatorios», en Mis cursos, baja en secuencia los cursos obligatorios que aún no están en el celular, con la misma descarga por curso, y muestra antes el tamaño total (RN-PRO-07).
 
 ### 4.14 Autoactivación por DNI (HU-T14)
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  cursosObligatoriosPorDescargar,
   leccionDescargable,
   hayEspacio,
   MENSAJES_DESCARGA,
@@ -83,5 +84,35 @@ describe('P-118 · Espacio, tamaño y sincronización', () => {
 
   it('RN-PRO-06: «Última sincronización hh:mm» en la hora de Lima', () => {
     expect(textoUltimaSincronizacion('2026-12-13T14:38:00Z')).toBe('Última sincronización 9:38');
+  });
+});
+
+describe('RN-PRO-07 · «Descargar obligatorios» (T-85 #440, P-178 #433)', () => {
+  const m = (id: string, cambios: object = {}) => ({
+    obligatorio: true,
+    estado: 'en_curso',
+    bloqueo: { bloqueado: false },
+    curso: { id, lecciones_descargables: 2 },
+    ...cambios,
+  });
+  const ids = (lista: { curso: { id: string } }[]) => lista.map((x) => x.curso.id);
+
+  it('CP-PRO-25: entran los obligatorios con lecciones descargables que no están en el celular', () => {
+    const lista = [
+      m('sst'),
+      m('epp'),
+      m('alt', { obligatorio: false }),
+      m('scorm', { curso: { id: 'scorm', lecciones_descargables: 0 } }),
+    ];
+    expect(ids(cursosObligatoriosPorDescargar(lista, ['epp']))).toEqual(['sst']);
+  });
+
+  it('CP-PRO-25: no entran los vencidos ni los bloqueados por un prerrequisito (RN-RUT-04)', () => {
+    const lista = [
+      m('vencido', { estado: 'vencido' }),
+      m('bloqueado', { bloqueo: { bloqueado: true } }),
+      m('aprobado', { estado: 'aprobado' }),
+    ];
+    expect(ids(cursosObligatoriosPorDescargar(lista, []))).toEqual(['aprobado']);
   });
 });

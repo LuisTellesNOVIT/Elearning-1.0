@@ -1,13 +1,17 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as ModuloCursos from '../../../lib/cursos';
-import type { CursoCatalogo } from '../../../lib/cursos';
+import { catalogo, type CursoCatalogo } from '../../../lib/cursos';
 import { PantallaCatalogo } from './pantalla-catalogo';
 
 // T-76 (#421), CP-CUR-11: el catálogo filtra por duración y ordena (Relevancia, Nombre A-Z,
 // Obligatorios primero) en la pantalla, con lo que ya entrega GET /cursos.
 
 vi.mock('../../../components/portal-con-sesion', () => import('../../../pruebas/api-falsa'));
+
+// T-85 (#440): la búsqueda de la cabecera llega en `?q=`.
+const url = vi.hoisted(() => ({ busqueda: '' }));
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(url.busqueda) }));
 
 const categoria = { id: 'c1', nombre: 'Seguridad' };
 const curso = (id: string, titulo: string, duracion_min: number, obligatorio: boolean) =>
@@ -36,12 +40,20 @@ const DATOS = [
   curso('inc', 'Prevención y control de incendios', 120, true),
 ];
 
+// En el orden de las rutas del puesto, distinto del catálogo.
+const RECOMENDADOS = vi.hoisted((): string[] => []);
+
 vi.mock('../../../lib/cursos', async (original) => ({
   ...(await original<typeof ModuloCursos>()),
   catalogo: vi.fn(() =>
     Promise.resolve({
       ok: true,
-      datos: { datos: DATOS, total: DATOS.length, categorias: [categoria] },
+      datos: {
+        datos: DATOS,
+        total: DATOS.length,
+        categorias: [categoria],
+        recomendados: RECOMENDADOS,
+      },
     }),
   ),
 }));
@@ -108,5 +120,86 @@ describe('Catálogo · filtro por duración y orden (T-76 #421, CP-CUR-11)', () 
     fireEvent.change(screen.getByLabelText('Duración'), { target: { value: '2-4h' } });
     fireEvent.change(screen.getByLabelText('Ordenar por'), { target: { value: 'obligatorios' } });
     expect(mostrados()).toEqual(['inc', 'alt']);
+  });
+});
+
+describe('Catálogo · «Recomendados para tu puesto» (T-85 #440, RN-RUT-05, CP-CUR-21)', () => {
+  beforeEach(() => {
+    url.busqueda = '';
+    RECOMENDADOS.splice(0, RECOMENDADOS.length, 'inc', 'alt');
+  });
+  const recomendados = () =>
+    within(screen.getByRole('list', { name: 'Recomendados para tu puesto' }))
+      .getAllByRole('article')
+      .map((a) => a.getAttribute('data-curso'));
+
+  it('CP-CUR-21: muestra los recomendados en el orden de sus rutas y el catálogo completo debajo', async () => {
+    render(<PantallaCatalogo />);
+    await waitFor(() => {
+      expect(recomendados()).toEqual(['inc', 'alt']);
+    });
+    expect(mostrados()).toEqual(['alt', 'sst', 'esp', 'inc']);
+  });
+
+  it('CP-CUR-21: con un filtro o una búsqueda no se muestran, y vuelven al quitarlos', async () => {
+    render(<PantallaCatalogo />);
+    const titulo = () => screen.queryByRole('heading', { name: 'Recomendados para tu puesto' });
+    await waitFor(() => {
+      expect(titulo()).not.toBeNull();
+    });
+    const duracion = screen.getByLabelText('Duración');
+    fireEvent.change(duracion, { target: { value: 'mas-4h' } });
+    expect(titulo()).toBeNull();
+    fireEvent.change(duracion, { target: { value: '' } });
+    expect(titulo()).not.toBeNull();
+    fireEvent.change(screen.getByLabelText('Buscar cursos'), { target: { value: 'altura' } });
+    await waitFor(() => {
+      expect(titulo()).toBeNull();
+    });
+  });
+
+  it('CP-CUR-21: sin rutas para el puesto no aparece la sección', async () => {
+    RECOMENDADOS.length = 0;
+    render(<PantallaCatalogo />);
+    await waitFor(() => {
+      expect(mostrados()).toHaveLength(4);
+    });
+    expect(screen.queryByRole('heading', { name: 'Recomendados para tu puesto' })).toBeNull();
+  });
+});
+
+describe('Catálogo · búsqueda de la cabecera (T-85 #440, CP-CUR-22)', () => {
+  it('CP-CUR-22: abre con `q` de la URL, y otra búsqueda reemplaza la anterior y quita los filtros', async () => {
+    url.busqueda = 'q=altura';
+    vi.mocked(catalogo).mockClear();
+    const { rerender } = render(<PantallaCatalogo />);
+    await waitFor(() => {
+      expect(mostrados()).toHaveLength(4);
+    });
+    expect(vi.mocked(catalogo).mock.calls).toEqual([[{ q: 'altura', categoria_id: undefined }]]);
+    const campo = screen.getByLabelText<HTMLInputElement>('Buscar cursos');
+    expect(campo.value).toBe('altura');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Seguridad' }));
+    await waitFor(() => {
+      expect(catalogo).toHaveBeenLastCalledWith({ q: 'altura', categoria_id: 'c1' });
+    });
+    url.busqueda = 'q=epp';
+    rerender(<PantallaCatalogo />);
+    await waitFor(() => {
+      expect(catalogo).toHaveBeenLastCalledWith({ q: 'epp', categoria_id: undefined });
+    });
+    expect(campo.value).toBe('epp');
+  });
+
+  it('CP-CUR-22: al escribir en el catálogo la URL deja de llevar la búsqueda de la cabecera', async () => {
+    window.history.replaceState(null, '', '/catalogo?q=altura');
+    url.busqueda = 'q=altura';
+    render(<PantallaCatalogo />);
+    await waitFor(() => {
+      expect(mostrados()).toHaveLength(4);
+    });
+    fireEvent.change(screen.getByLabelText('Buscar cursos'), { target: { value: 'altur' } });
+    expect(window.location.pathname + window.location.search).toBe('/catalogo');
   });
 });
