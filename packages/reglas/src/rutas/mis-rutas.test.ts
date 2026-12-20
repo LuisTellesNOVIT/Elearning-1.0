@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { avanceRuta, cuentaComoAprobadoEnRuta, MENSAJES_MIS_RUTAS } from '../index.js';
+import {
+  avanceRuta,
+  cuentaComoAprobadoEnRuta,
+  MENSAJES_MIS_RUTAS,
+  promedioAvanceRuta,
+} from '../index.js';
 
 describe('HU-T11 · avance de Mis rutas (#85, P-147 #293)', () => {
   it('CP-RUT-12: SST aprobado y ALT no iniciado dan 50 %', () => {
@@ -22,6 +27,14 @@ describe('HU-T11 · avance de Mis rutas (#85, P-147 #293)', () => {
   it('redondea a entero y no divide entre cero', () => {
     expect(avanceRuta(['aprobado', 'aprobado', 'no_iniciado']).avance_pct).toBe(67);
     expect(avanceRuta([])).toEqual({ cursos_aprobados: 0, cursos_total: 0, avance_pct: 0 });
+  });
+
+  it('CP-RUT-14: el avance en la lista del admin es el promedio entero de sus trabajadores; sin ninguno, null', () => {
+    expect(promedioAvanceRuta([100, 50])).toBe(75);
+    expect(promedioAvanceRuta([33, 33, 0])).toBe(22);
+    expect(promedioAvanceRuta([67, 100])).toBe(84);
+    expect(promedioAvanceRuta([0, 0])).toBe(0);
+    expect(promedioAvanceRuta([])).toBeNull();
   });
 
   it('CP-RUT-13: texto del estado vacío', () => {

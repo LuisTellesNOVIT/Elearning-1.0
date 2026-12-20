@@ -41,6 +41,12 @@ export interface Ruta {
   actualizado_en: string;
 }
 
+/** Ruta en GET /rutas: con el avance promedio de sus trabajadores activos (T-82 #437). */
+export interface RutaDeLista extends Ruta {
+  /** Entero de 0 a 100; null si no está activa o no tiene trabajadores activos asignados. */
+  avance_pct: number | null;
+}
+
 export interface Omision {
   usuario_id: string;
   nombre: string;
@@ -105,7 +111,7 @@ export function duracionLegible(minutos: number): string {
 export const plural = (n: number, uno: string, varios: string) =>
   `${n.toLocaleString('es-PE')} ${n === 1 ? uno : varios}`;
 
-export const listarRutas = () => pedir<{ datos: Ruta[]; total: number }>('/rutas');
+export const listarRutas = () => pedir<{ datos: RutaDeLista[]; total: number }>('/rutas');
 
 export const obtenerRuta = (id: string) => pedir<Ruta>(`/rutas/${encodeURIComponent(id)}`);
 

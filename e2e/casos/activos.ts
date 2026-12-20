@@ -283,6 +283,9 @@ export const CASOS_ACTIVOS: readonly string[] = [
   // HU-T11 · Rutas, lado trabajador (#85).
   'CP-RUT-12',
   'CP-RUT-13',
+  // T-82 · Avance por ruta en la lista del admin (#437; P-178 #433, P-181 #449). Sigue con @propuesto
+  // hasta que NOVIT lo apruebe.
+  'CP-RUT-14',
   // HU-A08 · Automatizaciones (#81). Casos de P-125 (#237); la evaluación de las 07:00 y la segunda
   // entrega del evento corren con tarea-automatizaciones y el momento del escenario.
   'CP-NOT-10',
