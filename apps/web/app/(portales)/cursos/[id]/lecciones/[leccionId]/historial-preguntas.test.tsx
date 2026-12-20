@@ -64,12 +64,10 @@ function abrir({
   delCurso = [],
   deTema = [],
   totalTema,
-  conHistorial = true,
 }: {
   delCurso?: object[];
   deTema?: object[];
   totalTema?: number;
-  conHistorial?: boolean;
 } = {}) {
   const curso = comunidadDePrueba();
   const tema = comunidadDePrueba({ id: TEMA, nombre: 'Seguridad', tipo: 'tema', curso: null });
@@ -77,20 +75,16 @@ function abrir({
     [`/lecciones/${LECCION}/reproducir`]: reproducir,
     [`/lecciones/${LECCION}/notas`]: { datos: [] },
     [`/cursos/${CURSO}`]: cursoDePrueba(40, 'en_curso'),
-    ...(conHistorial
-      ? {
-          [`/comunidades/${COMUNIDAD}/publicaciones`]: {
-            comunidad: curso,
-            datos: delCurso,
-            total: delCurso.length,
-          },
-          [`/comunidades/${TEMA}/publicaciones`]: {
-            comunidad: tema,
-            datos: deTema,
-            total: totalTema ?? deTema.length,
-          },
-        }
-      : { [`/comunidades/${COMUNIDAD}/publicaciones`]: { comunidad: curso, datos: [], total: 0 } }),
+    [`/comunidades/${COMUNIDAD}/publicaciones`]: {
+      comunidad: curso,
+      datos: delCurso,
+      total: delCurso.length,
+    },
+    [`/comunidades/${TEMA}/publicaciones`]: {
+      comunidad: tema,
+      datos: deTema,
+      total: totalTema ?? deTema.length,
+    },
     '/comunidades': { datos: [curso, tema] },
   });
 }
@@ -157,13 +151,24 @@ describe('Reproductor · «📋 Historial» de mis preguntas (T-84 #439, P-178 #
   });
 
   it('CP-COM-23: si una comunidad falla, muestra el error y no un historial incompleto', async () => {
-    abrir({ conHistorial: false });
+    const espia = abrir({
+      delCurso: [pregunta('p1', '¿Cada cuánto se cambia el arnés?', '2026-12-10T15:00:00.000Z')],
+    });
+    const responder = espia.getMockImplementation() as (url: unknown) => Promise<Response>;
+    const mensaje = 'Ocurrió un error. Inténtalo de nuevo.';
+    vi.stubGlobal('fetch', (url: unknown) =>
+      String(url).includes(`/comunidades/${TEMA}/publicaciones`)
+        ? Promise.resolve(
+            new Response(JSON.stringify({ error: { codigo: 'ERROR_INTERNO', mensaje } }), {
+              status: 500,
+            }),
+          )
+        : responder(url),
+    );
     render(<PantallaLeccion cursoId={CURSO} leccionId={LECCION} />);
     fireEvent.click(await screen.findByRole('tab', { name: '📋 Historial' }));
-    expect((await screen.findByRole('alert')).textContent).toBe(
-      'Ocurrió un error. Inténtalo de nuevo.',
-    );
-    expect(screen.queryByText('Aún no tienes preguntas sobre este curso.')).toBeNull();
+    expect((await screen.findByRole('alert')).textContent).toBe(mensaje);
+    expect(screen.queryByText('¿Cada cuánto se cambia el arnés?')).toBeNull();
   });
 
   it('CP-COM-23: cambiar de pestaña no borra la nota a medio escribir', async () => {
