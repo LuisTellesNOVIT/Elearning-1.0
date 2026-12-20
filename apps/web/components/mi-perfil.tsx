@@ -185,7 +185,7 @@ export function ResumenTrabajador() {
             <span aria-hidden="true">{etiqueta}</span>
             <span className={estilos.oculto}>{completo}</span>
           </dt>
-          <dd className={estilos.valor}>{miles(valor)}</dd>
+          <dd className={estilos.valorCifra}>{miles(valor)}</dd>
         </div>
       ))}
     </dl>

@@ -27,6 +27,7 @@ const INTENTO_CALIFICADO = { in: ['enviado', 'expirado'] as ('enviado' | 'expira
  * - Evolución: las últimas 5 notas finales por fecha, con su nota mínima.
  * - Notas por curso: las tarjetas de Mis cursos (estado de RN-CER-07), con nota, intentos y fecha.
  * - Horas por mes de los últimos 6 meses.
+ * - Sustento: los datos que suman los cuatro indicadores, con los mismos filtros (por curso).
  * La fecha de una nota final es el envío del último intento calificado que la dio.
  */
 @Injectable()
@@ -79,12 +80,17 @@ export class RendimientoService {
       });
       let total = 0;
       let completadas = 0;
+      const avance: { curso: string; completadas: number; lecciones: number }[] = [];
       for (const m of abiertas) {
         const suyas = leccionesPorCurso.get(m.curso_id) ?? new Set<string>();
         total += suyas.size;
-        completadas += completadasAbiertas.filter(
+        const hechas = completadasAbiertas.filter(
           (p) => p.matricula_id === m.id && suyas.has(p.leccion_id),
         ).length;
+        completadas += hechas;
+        if (suyas.size > 0) {
+          avance.push({ curso: m.curso.titulo, completadas: hechas, lecciones: suyas.size });
+        }
       }
 
       const conNota = matriculas.filter((m) => m.nota_final !== null);
@@ -114,19 +120,28 @@ export class RendimientoService {
           completada_en: { gte: desde },
           matricula: { usuario_id: usuarioId, empresa_id: empresa },
         },
-        select: { completada_en: true, leccion: { select: { duracion_min: true } } },
+        select: {
+          completada_en: true,
+          leccion: { select: { duracion_min: true } },
+          matricula: { select: { curso: { select: { titulo: true } } } },
+        },
       });
 
-      const certificados = await tx.certificado.groupBy({
-        by: ['estado'],
+      const certificados = await tx.certificado.findMany({
         where: {
           usuario_id: usuarioId,
           empresa_id: empresa,
           estado: { in: ['vigente', 'por_vencer'] },
         },
-        _count: { _all: true },
+        select: {
+          codigo: true,
+          estado: true,
+          vence_en: true,
+          curso: { select: { titulo: true } },
+        },
+        orderBy: [{ vence_en: 'asc' }, { codigo: 'asc' }],
       });
-      return { matriculas, conNota, fechaDeNota, total, completadas, hechas, certificados };
+      return { matriculas, conNota, fechaDeNota, total, completadas, avance, hechas, certificados };
     });
 
     const notas = datos.conNota.flatMap((m) => {
@@ -147,11 +162,32 @@ export class RendimientoService {
     const lecciones = datos.hechas.flatMap((h) =>
       h.completada_en === null
         ? []
-        : [{ completada_en: h.completada_en, duracion_min: h.leccion.duracion_min }],
+        : [
+            {
+              completada_en: h.completada_en,
+              duracion_min: h.leccion.duracion_min,
+              curso: h.matricula.curso.titulo,
+            },
+          ],
     );
     const certificados = (estado: string) =>
-      datos.certificados.find((c) => c.estado === estado)?._count._all ?? 0;
+      datos.certificados.filter((c) => c.estado === estado).length;
     const evolucion = evolucionNotas(notas);
+    const horasPorCurso = new Map<string, { lecciones: number; minutos: number }>();
+    for (const l of lecciones) {
+      if (l.completada_en < anio.desde || l.completada_en >= anio.hasta) continue;
+      const previo = horasPorCurso.get(l.curso) ?? { lecciones: 0, minutos: 0 };
+      horasPorCurso.set(l.curso, {
+        lecciones: previo.lecciones + 1,
+        minutos: previo.minutos + l.duracion_min,
+      });
+    }
+    const notaVisible = (n: (typeof notas)[number]) => ({
+      curso: n.curso,
+      nota: n.nota,
+      nota_minima: n.nota_minima,
+      fecha: n.fecha.toISOString(),
+    });
 
     // Notas por curso: las tarjetas de Mis cursos, con el mismo estado (RN-CER-07, P-96).
     const tarjetas = (await this.matriculas.misMatriculas(alcance)).datos;
@@ -175,15 +211,23 @@ export class RendimientoService {
       evaluaciones_del_anio: delAnio.length,
       horas_anio: horasDelAnio(lecciones, ahora),
       certificados: { vigentes: certificados('vigente'), por_vencer: certificados('por_vencer') },
-      evolucion: evolucion.map((n) => ({
-        curso: n.curso,
-        nota: n.nota,
-        nota_minima: n.nota_minima,
-        fecha: n.fecha.toISOString(),
-      })),
+      evolucion: evolucion.map(notaVisible),
       nota_minima: evolucion.at(-1)?.nota_minima ?? null,
       notas_por_curso: notasPorCurso,
       horas_por_mes: horasPorMes(lecciones, ahora),
+      sustento: {
+        avance: datos.avance.sort((a, b) => a.curso.localeCompare(b.curso, 'es')),
+        notas: [...delAnio].sort((a, b) => b.fecha.getTime() - a.fecha.getTime()).map(notaVisible),
+        horas: [...horasPorCurso]
+          .map(([curso, h]) => ({ curso, ...h }))
+          .sort((a, b) => b.minutos - a.minutos || a.curso.localeCompare(b.curso, 'es')),
+        certificados: datos.certificados.map((c) => ({
+          curso: c.curso.titulo,
+          codigo: c.codigo,
+          estado: c.estado === 'por_vencer' ? ('por_vencer' as const) : ('vigente' as const),
+          vence_en: c.vence_en.toISOString().slice(0, 10),
+        })),
+      },
     };
   }
 }

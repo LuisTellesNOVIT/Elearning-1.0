@@ -56,6 +56,18 @@ export interface Rendimiento {
     fecha: string | null;
   }[];
   horas_por_mes: { mes: string; etiqueta: string; horas: number }[];
+  /** Los datos que suman cada indicador (se abren al tocarlo). */
+  sustento: {
+    avance: { curso: string; completadas: number; lecciones: number }[];
+    notas: { curso: string; nota: number; nota_minima: number; fecha: string }[];
+    horas: { curso: string; lecciones: number; minutos: number }[];
+    certificados: {
+      curso: string;
+      codigo: string;
+      estado: 'vigente' | 'por_vencer';
+      vence_en: string;
+    }[];
+  };
 }
 
 const SIN_SESION = {

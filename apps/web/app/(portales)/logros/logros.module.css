@@ -11,11 +11,13 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 18px;
-  padding: 22px;
-  border-radius: 16px;
+  padding: 24px;
+  border-radius: 18px;
   /* El color de fondo queda debajo del degradado: el contraste se mide contra él. */
   background-color: var(--color-primario-oscuro);
-  background-image: linear-gradient(135deg, var(--color-primario-oscuro), var(--color-texto));
+  background-image:
+    repeating-radial-gradient(circle at 100% 0, rgb(255 255 255 / 7%) 0 1px, transparent 1px 14px),
+    linear-gradient(120deg, var(--color-primario-oscuro), var(--color-texto));
   color: #fff;
 }
 
@@ -80,7 +82,7 @@
 
 .insignias {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 156px), 1fr));
   gap: 14px;
   margin: 0;
   padding: 0;
@@ -88,36 +90,91 @@
 }
 
 .insignia {
+  composes: caja from '../../../components/caja-viva.module.css';
+  --acento: var(--color-primario);
+  --medalla: #d9eef8;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  padding: 18px 14px;
+  padding: 22px 14px 18px;
   border: 1px solid var(--color-borde);
-  border-radius: 14px;
-  background: var(--color-superficie);
+  border-radius: 18px;
+  background-color: var(--color-superficie);
+  background-image: radial-gradient(circle at 50% 0, var(--medalla), transparent 62%);
   text-align: center;
+}
+
+/* Cada insignia tiene su color; al pasar el mouse, el borde y la sombra lo toman. */
+.insignia[data-insignia='racha_6_semanas'],
+.insignia[data-insignia='puntaje_perfecto'],
+.insignia[data-insignia='al_dia'] {
+  --acento: #c2410c;
+  --medalla: #fde6d8;
+}
+
+.insignia[data-insignia='a_la_primera'],
+.insignia[data-insignia='colaborador_destacado'],
+.insignia[data-insignia='ruta_completa'] {
+  --acento: #a16207;
+  --medalla: #fdf0c8;
+}
+
+.insignia[data-insignia='maratonista'],
+.insignia[data-insignia='mentor'] {
+  --acento: #0e7a56;
+  --medalla: #d8f3e8;
 }
 
 .porObtener {
   border-style: dashed;
-  background: var(--color-fondo);
-}
-
-.porObtener .icono {
-  filter: grayscale(1);
-  opacity: 0.55;
+  border-color: #c9d5e0;
+  background-image: none;
 }
 
 .icono {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 14px;
-  background: var(--color-fondo-resaltado);
-  font-size: 1.6rem;
+  width: 64px;
+  height: 64px;
+  border: 3px solid var(--color-superficie);
+  border-radius: 50%;
+  background: var(--medalla);
+  box-shadow:
+    0 0 0 2px var(--acento),
+    0 8px 16px -8px var(--acento);
+  font-size: 1.75rem;
+  transition:
+    transform 0.45s cubic-bezier(0.3, 1.6, 0.5, 1),
+    filter 0.3s ease,
+    opacity 0.3s ease;
+}
+
+.porObtener .icono {
+  box-shadow: 0 0 0 2px #c9d5e0;
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+
+@media (hover: hover) {
+  .insignia:hover .icono {
+    transform: scale(1.16) rotate(-8deg);
+  }
+
+  /* La que falta muestra sus colores: lo que se puede ganar. */
+  .porObtener:hover {
+    border-style: solid;
+    background-image: radial-gradient(circle at 50% 0, var(--medalla), transparent 62%);
+  }
+
+  .porObtener:hover .icono {
+    box-shadow:
+      0 0 0 2px var(--acento),
+      0 8px 16px -8px var(--acento);
+    filter: none;
+    opacity: 1;
+  }
 }
 
 .insigniaNombre {
@@ -162,6 +219,8 @@
 }
 
 .panel {
+  composes: caja from '../../../components/caja-viva.module.css';
+  --acento: var(--color-primario);
   padding: 18px 20px;
   border: 1px solid var(--color-borde);
   border-radius: 14px;
@@ -193,8 +252,14 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 10px 0;
+  margin: 0 -10px;
+  padding: 10px;
   border-top: 1px solid var(--color-borde);
+  transition: background-color 0.2s ease;
+}
+
+.movimiento:hover {
+  background-color: var(--color-fondo);
 }
 
 .movimiento:first-child {
@@ -223,7 +288,10 @@
 }
 
 .comoGanar {
+  composes: caja from '../../../components/caja-viva.module.css';
+  --acento: var(--color-primario);
   padding: 18px 20px;
+  border: 1px solid transparent;
   border-radius: 14px;
   background: var(--color-fondo-resaltado);
 }
