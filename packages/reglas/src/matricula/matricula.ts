@@ -42,6 +42,16 @@ export function avanceDeLecciones(completadas: number, total: number): number {
 }
 
 /**
+ * P-178 (#433, punto 5; T-81 #436): «Avance» de una persona en Admin › Usuarios = promedio, en
+ * entero, del avance de sus cursos (una vez cada curso). Sin cursos no hay promedio: null, que la
+ * pantalla muestra como «—» y no como 0 %.
+ */
+export function avanceDeUsuario(avances: readonly number[]): number | null {
+  if (avances.length === 0) return null;
+  return avanceEntero(avances.reduce((suma, a) => suma + a, 0) / avances.length);
+}
+
+/**
  * Pregunta #154 (P-76, propuesta conservadora): un curso es obligatorio para el trabajador cuando
  * `curso.obligatorio` y la matrícula la asignó la empresa (no la autoinscripción).
  */

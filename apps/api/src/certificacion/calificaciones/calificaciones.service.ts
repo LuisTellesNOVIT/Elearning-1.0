@@ -57,6 +57,7 @@ interface MatriculaLeida extends MatriculaDeCalificacion {
   avance_pct: number;
   nota_final: number | null;
   intentos_usados: number;
+  fecha_limite: Date | null;
   intentos: IntentoResumen[];
 }
 
@@ -139,20 +140,23 @@ export class CalificacionesService {
 
   /**
    * Todas las filas trabajador–curso del alcance (y de la empresa, si se indica). Sin matrículas
-   * `cerrado` ni trabajadores eliminados. `hoy` es el día de Lima para «Días para vencer».
+   * `cerrado` ni trabajadores eliminados. `hoy` es el día de Lima para «Días para vencer». Con
+   * `soloUsuarios`, solo las de esas personas, siempre dentro del alcance (Usuarios, T-81 #436).
    */
   async filas(
     tx: TransaccionPrisma,
     alcance: AlcanceSolicitud,
     empresaId?: string,
     hoy: Date = fechaDeLima(new Date()),
+    soloUsuarios?: readonly string[],
   ): Promise<FilaCalificaciones[]> {
+    if (soloUsuarios?.length === 0) return [];
     // RN-SEG-08 sin filtros por relación (usuario, empresa): con tablas recién cargadas, el plan de
     // PostgreSQL con la RLS por fila se vuelve muy lento. Primero las empresas y, para el supervisor,
     // los trabajadores de su sede (usuario.sede_id; decisión #58, P-107 punto 11).
     const delAlcance = await empresasDelAlcance(tx, alcance, empresaId);
     if (delAlcance !== null && delAlcance.length === 0) return [];
-    let deLaSede: string[] | null = null;
+    let personas: string[] | null = soloUsuarios === undefined ? null : [...soloUsuarios];
     if (alcance.alcance === 'sede' || alcance.alcance === 'propio') {
       const propios = await tx.usuario.findMany({
         where: {
@@ -161,16 +165,17 @@ export class CalificacionesService {
           ...(alcance.alcance === 'sede'
             ? { sede_id: { in: alcance.sedes } }
             : { id: alcance.usuario_id }),
+          ...(personas !== null ? { AND: { id: { in: personas } } } : {}),
         },
         select: { id: true },
       });
-      deLaSede = propios.map((u) => u.id);
-      if (deLaSede.length === 0) return [];
+      personas = propios.map((u) => u.id);
+      if (personas.length === 0) return [];
     }
     const matriculas = await tx.matricula.findMany({
       where: {
         ...(delAlcance !== null ? { empresa_id: { in: delAlcance } } : {}),
-        ...(deLaSede !== null ? { usuario_id: { in: deLaSede } } : {}),
+        ...(personas !== null ? { usuario_id: { in: personas } } : {}),
       },
       select: {
         id: true,
@@ -183,6 +188,7 @@ export class CalificacionesService {
         nota_final: true,
         nota_minima: true,
         intentos_usados: true,
+        fecha_limite: true,
         creado_en: true,
         intentos: {
           where: { estado: { in: ['enviado', 'expirado', 'anulado'] } },
@@ -204,6 +210,7 @@ export class CalificacionesService {
       avance_pct: Math.round(Number(m.avance_pct)),
       nota_final: m.nota_final === null ? null : Number(m.nota_final),
       intentos_usados: m.intentos_usados,
+      fecha_limite: m.fecha_limite,
       intentos: m.intentos.map((i) => ({
         estado: i.estado,
         nota: i.nota === null ? null : Number(i.nota),
@@ -310,6 +317,7 @@ export class CalificacionesService {
         nota_final: m.nota_final,
         nota_minima: m.nota_minima,
         intentos: m.intentos_usados,
+        fecha_limite: (recert ?? m).fecha_limite,
         estado: calificacion.estado,
         puede_rendir_desde: calificacion.puede_rendir_desde,
         fecha_evaluacion: certificado?.emitido_en ?? fechaDeEvaluacion(m.intentos),

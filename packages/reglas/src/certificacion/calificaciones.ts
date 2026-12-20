@@ -37,6 +37,8 @@ export interface FilaCalificaciones {
   /** matricula.nota_minima de la fila (RN-EVA-04, decisión #21; P-107, punto 3). */
   nota_minima: number;
   intentos: number;
+  /** Fecha límite de la matrícula que se cursa: la de recertificación, si está abierta. */
+  fecha_limite: Date | null;
   estado: EstadoVisible;
   /** «Puede volver a rendir el {fecha}» (RN-CER-07, decisión #29). */
   puede_rendir_desde: Date | null;

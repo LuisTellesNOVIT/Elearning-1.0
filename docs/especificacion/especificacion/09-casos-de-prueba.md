@@ -2,7 +2,7 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
-352 casos de aceptación con pasos, resultado esperado y Gherkin listo para Playwright / Jest.
+354 casos de aceptación con pasos, resultado esperado y Gherkin listo para Playwright / Jest.
 
 Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca un caso que NOVIT todavía no aprobó. `@reemplazado` marca un caso que otro reemplazó: conserva su código, pero la e2e no lo ejecuta ni lo cuenta, y su nota dice qué caso lo reemplaza (CP-INT-12, T-58 #377).
 
@@ -2025,6 +2025,76 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
     Y El segundo reenvío responde 429 LIMITE «Ya reenviaste la invitación. Podrás hacerlo de nuevo en una hora.»
     Y Al superadmin activo responde 409 CONFLICTO «Solo se reenvía la invitación a un usuario invitado.»
     Y Con el trabajador responde 404 NO_ENCONTRADO
+```
+
+### CP-USR-26 · «Ver perfil» muestra los cursos y el avance de un trabajador
+
+**Actor:** Admin empresa · **Reglas:** RN-CER-07, RN-PRO-03 · **Prioridad:** Media
+
+**Dado** María, admin de Empresa Andina, con Rosa, que aprobó «SST» con nota 16.0 y va en 43 % de «Trabajos en altura», y Elena, sin cursos
+
+**Pasos**
+
+1. María abre Usuarios
+2. Pulsa «Ver perfil» de Rosa
+
+**Resultado esperado**
+
+- La columna «Avance» muestra «72 %» para Rosa y «—» para Elena
+- El perfil muestra el documento, la sede, el puesto y el avance de 72 % de Rosa
+- Muestra «SST» Aprobado, con 100 % y nota 16.0, y «Trabajos en altura» En curso, con 43 %
+- El perfil no tiene botones para editar
+- La pantalla funciona en 360 px de ancho
+
+**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-81 (#436) a partir de P-178 (#433, punto 5), aprobada por NOVIT el 17/12/2026, con los detalles de P-184 (#456), aprobada el 20/12/2026. Prototipo `is.adminUsuarios`.
+
+```gherkin
+  @CP-USR-26 @media @propuesto
+  Escenario: «Ver perfil» muestra los cursos y el avance de un trabajador
+    Dado María, admin de Empresa Andina, con Rosa, que aprobó «SST» con nota 16.0 y va en 43 % de «Trabajos en altura», y Elena, sin cursos
+    Cuando María abre Usuarios
+    Y Pulsa «Ver perfil» de Rosa
+    Entonces La columna «Avance» muestra «72 %» para Rosa y «—» para Elena
+    Y El perfil muestra el documento, la sede, el puesto y el avance de 72 % de Rosa
+    Y Muestra «SST» Aprobado, con 100 % y nota 16.0, y «Trabajos en altura» En curso, con 43 %
+    Y El perfil no tiene botones para editar
+    Y La pantalla funciona en 360 px de ancho
+```
+
+### CP-USR-27 · El perfil de un usuario respeta el alcance de cada rol
+
+**Actor:** Supervisor · **Reglas:** RN-SEG-08 · **Prioridad:** Alta
+
+**Dado** Jorge, supervisor de Planta Lima, con Rosa en su sede, Elena en Planta Callao y José en otra empresa
+
+**Pasos**
+
+1. Jorge abre el perfil de Rosa desde Usuarios
+2. Abre la dirección del perfil de Elena
+3. Pide GET /v1/usuarios/{id} con el id de José
+4. Rosa pide GET /v1/usuarios/{id} con su propio id
+
+**Resultado esperado**
+
+- Ve el perfil de Rosa
+- El perfil de Elena muestra «El recurso no existe.», sin sus datos
+- La API responde 404 NO_ENCONTRADO con Elena, con José y con un id inexistente
+- A Rosa le responde 403 SIN_PERMISO
+
+**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-81 (#436) a partir de P-178 (#433, punto 5), aprobada por NOVIT el 17/12/2026, con los detalles de P-184 (#456), aprobada el 20/12/2026.
+
+```gherkin
+  @CP-USR-27 @alta @propuesto
+  Escenario: El perfil de un usuario respeta el alcance de cada rol
+    Dado Jorge, supervisor de Planta Lima, con Rosa en su sede, Elena en Planta Callao y José en otra empresa
+    Cuando Jorge abre el perfil de Rosa desde Usuarios
+    Y Abre la dirección del perfil de Elena
+    Y Pide GET /v1/usuarios/{id} con el id de José
+    Y Rosa pide GET /v1/usuarios/{id} con su propio id
+    Entonces Ve el perfil de Rosa
+    Y El perfil de Elena muestra «El recurso no existe.», sin sus datos
+    Y La API responde 404 NO_ENCONTRADO con Elena, con José y con un id inexistente
+    Y A Rosa le responde 403 SIN_PERMISO
 ```
 
 ## Cursos y progreso
@@ -6801,7 +6871,7 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
 - La API responde 422 VALIDACION «El filtro autor solo admite «yo».»
 - La pantalla funciona en 360 px de ancho
 
-**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-84 (#439) a partir de P-178 (#433, punto 6), aprobada por NOVIT el 17/12/2026, con los detalles propuestos en P-182 (#450). Prototipo `is.player`.
+**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-84 (#439) a partir de P-178 (#433, punto 6), aprobada por NOVIT el 17/12/2026, con los detalles de P-182 (#450), aprobada el 20/12/2026. Prototipo `is.player`.
 
 ```gherkin
   @CP-COM-23 @media @propuesto
@@ -6836,7 +6906,7 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
 - El resumen de «Planta Lima» no muestra «Moderan:»
 - La pantalla funciona en 360 px de ancho
 
-**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-84 (#439) a partir de P-178 (#433, punto 7), aprobada por NOVIT el 17/12/2026, con los detalles propuestos en P-182 (#450). Solo nombra a los moderadores que nombró el admin (miembro_comunidad.rol = moderador). Prototipo `is.comunidades`.
+**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-84 (#439) a partir de P-178 (#433, punto 7), aprobada por NOVIT el 17/12/2026, con los detalles de P-182 (#450), aprobada el 20/12/2026. Solo nombra a los moderadores que nombró el admin (miembro_comunidad.rol = moderador). Prototipo `is.comunidades`.
 
 ```gherkin
   @CP-COM-24 @baja @propuesto
@@ -10558,11 +10628,13 @@ T-79 (#434) agrega RN-NOT-07 (recordatorio manual, P-178 #433 punto 1, con la pr
 
 T-82 (#437) agrega CP-RUT-14 con la etiqueta `@propuesto` (avance promedio de cada ruta en la lista del admin, P-178 #433 punto 3, con P-181 #449, aprobada el 20/12/2026) y lo activa en `e2e/casos/activos.ts`: 345 códigos CP; la e2e cuenta 344.
 
-T-84 (#439) agrega CP-COM-23 y CP-COM-24 con la etiqueta `@propuesto` (historial de mis preguntas en el reproductor y «Moderan:», P-178 #433 puntos 6 y 7, con la propuesta de P-182 #450) y los activa en `e2e/casos/activos.ts`: 347 códigos CP; la e2e cuenta 346.
+T-84 (#439) agrega CP-COM-23 y CP-COM-24 con la etiqueta `@propuesto` (historial de mis preguntas en el reproductor y «Moderan:», P-178 #433 puntos 6 y 7, con P-182 #450, aprobada el 20/12/2026) y los activa en `e2e/casos/activos.ts`: 347 códigos CP; la e2e cuenta 346.
 
 T-80 (#435) agrega CP-CUR-19 y CP-CUR-20 con la etiqueta `@propuesto` (la ficha del curso, RN-CUR-11, y el «Historial de versiones», decisión de NOVIT en P-178 #433, puntos 2 y 12) y los activa en `e2e/casos/activos.ts`: 349 códigos CP; la e2e cuenta 348.
 
 T-83 (#438) agrega CP-REP-13 a CP-REP-15 con la etiqueta `@propuesto` (pestañas «Por curso» y «Certificados y vencimientos» de Reportes, P-178 #433 punto 4, con P-183 #454, aprobada el 20/12/2026) y los activa en `e2e/casos/activos.ts`: 352 códigos CP; la e2e cuenta 351.
+
+T-81 (#436) agrega CP-USR-26 y CP-USR-27 con la etiqueta `@propuesto` («Ver perfil» y «Avance» en Usuarios, P-178 #433 punto 5, con P-184 #456, aprobada el 20/12/2026) y los activa en `e2e/casos/activos.ts`: 354 códigos CP; la e2e cuenta 353.
 
 | Módulo | Reglas | Con caso | Sin caso |
 | --- | --- | --- | --- |

@@ -1,5 +1,15 @@
 'use client';
-import { Alerta, Avatar, Boton, CampoSeleccion, CampoTexto, Casilla, Etiqueta } from '@novit/ui';
+import {
+  Alerta,
+  Avatar,
+  BarraProgreso,
+  Boton,
+  CampoSeleccion,
+  CampoTexto,
+  Casilla,
+  Etiqueta,
+} from '@novit/ui';
+import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import {
   type Area,
@@ -85,7 +95,8 @@ const textoBaja = (n: number) =>
 
 /**
  * Lista de usuarios con búsqueda, filtros y acciones (HU-A02; RN-USR-05, RN-USR-06), «Último
- * acceso» y selección múltiple con «Asignar cursos» y «Desactivar» (T-77 #422; P-175 #424).
+ * acceso» y selección múltiple con «Asignar cursos» y «Desactivar» (T-77 #422; P-175 #424),
+ * «Avance» y «Ver perfil» (T-81 #436; P-178 #433, punto 5).
  */
 export function ListaUsuariosAdmin({ sedes, areas, puestos, puedeGestionar }: Props) {
   const [panel, setPanel] = useState<Panel>('lista');
@@ -441,7 +452,7 @@ export function ListaUsuariosAdmin({ sedes, areas, puestos, puedeGestionar }: Pr
         />
       ) : null}
       {lista !== null && lista.datos.length > 0 ? (
-        <table className="usuarios-tabla">
+        <table className={`usuarios-tabla ${estilos.tabla}`}>
           <caption className="usuarios-oculto">Usuarios</caption>
           <thead>
             <tr>
@@ -455,8 +466,9 @@ export function ListaUsuariosAdmin({ sedes, areas, puestos, puedeGestionar }: Pr
               <th scope="col">Sede / Puesto</th>
               <th scope="col">Rol</th>
               <th scope="col">Último acceso</th>
+              <th scope="col">Avance</th>
               <th scope="col">Estado</th>
-              {puedeGestionar ? <th scope="col">Acciones</th> : null}
+              <th scope="col">Acciones</th>
             </tr>
           </thead>
           <tbody>
@@ -500,47 +512,65 @@ export function ListaUsuariosAdmin({ sedes, areas, puestos, puedeGestionar }: Pr
                   {u.roles.map((r) => ROLES[r.clave] ?? r.clave).join(', ')}
                 </td>
                 <td data-titulo="Último acceso">{textoUltimoAcceso(u.ultimo_acceso)}</td>
+                <td data-titulo="Avance" className={estilos.avance}>
+                  {u.avance_pct === null ? (
+                    <>
+                      <span aria-hidden="true">—</span>
+                      <span className="usuarios-oculto">Sin cursos</span>
+                    </>
+                  ) : (
+                    <BarraProgreso
+                      valor={u.avance_pct}
+                      etiqueta={`Avance de ${nombreCompleto(u)}`}
+                    />
+                  )}
+                </td>
                 <td data-titulo="Estado">
                   <Etiqueta tono={ESTADOS[u.estado].tono}>{ESTADOS[u.estado].etiqueta}</Etiqueta>
                 </td>
-                {puedeGestionar ? (
-                  <td data-titulo="Acciones">
-                    <div className="usuarios-fila-acciones">
-                      {/* RN-USR-05 (P-168 #368): también al admin activo que solo tiene PIN. */}
-                      {u.puede_reenviar_invitacion && u.email !== null ? (
-                        <Boton
-                          variante="texto"
-                          onClick={() => {
-                            void accion(u, 'reenviar');
-                          }}
-                        >
-                          Reenviar invitación
-                        </Boton>
-                      ) : null}
-                      {u.puede_reenviar_invitacion ? (
-                        <Boton
-                          variante="texto"
-                          onClick={() => {
-                            void accion(u, 'copiar');
-                          }}
-                        >
-                          Copiar enlace
-                        </Boton>
-                      ) : null}
-                      {u.estado !== 'inactivo' ? (
-                        <Boton
-                          variante="texto"
-                          aria-label={`Desactivar a ${nombreCompleto(u)}`}
-                          onClick={() => {
-                            void accion(u, 'desactivar');
-                          }}
-                        >
-                          Desactivar
-                        </Boton>
-                      ) : null}
-                    </div>
-                  </td>
-                ) : null}
+                <td data-titulo="Acciones">
+                  <div className="usuarios-fila-acciones">
+                    <Link href={`/admin/usuarios/${u.id}`} className={estilos.enlacePerfil}>
+                      Ver perfil<span className="usuarios-oculto"> de {nombreCompleto(u)}</span>
+                    </Link>
+                    {puedeGestionar ? (
+                      <>
+                        {/* RN-USR-05 (P-168 #368): también al admin activo que solo tiene PIN. */}
+                        {u.puede_reenviar_invitacion && u.email !== null ? (
+                          <Boton
+                            variante="texto"
+                            onClick={() => {
+                              void accion(u, 'reenviar');
+                            }}
+                          >
+                            Reenviar invitación
+                          </Boton>
+                        ) : null}
+                        {u.puede_reenviar_invitacion ? (
+                          <Boton
+                            variante="texto"
+                            onClick={() => {
+                              void accion(u, 'copiar');
+                            }}
+                          >
+                            Copiar enlace
+                          </Boton>
+                        ) : null}
+                        {u.estado !== 'inactivo' ? (
+                          <Boton
+                            variante="texto"
+                            aria-label={`Desactivar a ${nombreCompleto(u)}`}
+                            onClick={() => {
+                              void accion(u, 'desactivar');
+                            }}
+                          >
+                            Desactivar
+                          </Boton>
+                        ) : null}
+                      </>
+                    ) : null}
+                  </div>
+                </td>
               </tr>
             ))}
           </tbody>

@@ -41,6 +41,7 @@ function fila(d: Partial<FilaCalificaciones> & { estado: EstadoVisible }): FilaC
     nota_final: null,
     nota_minima: 14,
     intentos: 0,
+    fecha_limite: null,
     puede_rendir_desde: null,
     fecha_evaluacion: null,
     vence_en: null,
