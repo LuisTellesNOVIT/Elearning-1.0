@@ -17,6 +17,12 @@ import {
   type Sede,
   type Usuario,
 } from './api';
+import {
+  AvisoRecordatorio,
+  enviarRecordatorios,
+  preguntaRecordatorio,
+  type ResultadoRecordatorios,
+} from '../recordatorios';
 import { AsignarCursos, type ResultadoCurso, textoResultadoCurso } from './asignar-cursos';
 import { EnlaceInvitacion } from './enlace-invitacion';
 import { FormularioUsuario } from './formulario-usuario';
@@ -94,6 +100,8 @@ export function ListaUsuariosAdmin({ sedes, areas, puestos, puedeGestionar }: Pr
   const [desactivando, setDesactivando] = useState(false);
   const [asignacion, setAsignacion] = useState<ResultadoCurso[] | null>(null);
   const [baja, setBaja] = useState<ResultadoBaja | null>(null);
+  const [recordando, setRecordando] = useState(false);
+  const [recordatorio, setRecordatorio] = useState<ResultadoRecordatorios | null>(null);
 
   const cargar = useCallback(async () => {
     const parametros = new URLSearchParams({
@@ -157,6 +165,7 @@ export function ListaUsuariosAdmin({ sedes, areas, puestos, puedeGestionar }: Pr
     setEnlace(null);
     setAsignacion(null);
     setBaja(null);
+    setRecordatorio(null);
   }
 
   function alternar(u: Usuario, marcado: boolean) {
@@ -196,6 +205,24 @@ export function ListaUsuariosAdmin({ sedes, areas, puestos, puedeGestionar }: Pr
       await cargar();
     } finally {
       setDesactivando(false);
+    }
+  }
+
+  /** «Enviar recordatorio» (RN-NOT-07, T-79 #434): mensaje fijo, uno al día por trabajador. */
+  async function recordarElegidos() {
+    limpiarAvisos();
+    if (!window.confirm(preguntaRecordatorio(elegidos.size))) return;
+    setRecordando(true);
+    try {
+      setRecordatorio(await enviarRecordatorios([...elegidos.keys()]));
+      setElegidos(new Map());
+    } catch (e) {
+      setAviso({
+        tono: 'error',
+        texto: e instanceof ErrorApi ? e.message : 'No pudimos enviar el recordatorio.',
+      });
+    } finally {
+      setRecordando(false);
     }
   }
 
@@ -324,6 +351,7 @@ export function ListaUsuariosAdmin({ sedes, areas, puestos, puedeGestionar }: Pr
             </ul>
           </Alerta>
         ) : null}
+        {recordatorio !== null ? <AvisoRecordatorio resultado={recordatorio} /> : null}
         {baja !== null ? (
           <Alerta
             tono={baja.rechazados.length > 0 ? 'advertencia' : 'exito'}
@@ -359,6 +387,13 @@ export function ListaUsuariosAdmin({ sedes, areas, puestos, puedeGestionar }: Pr
             }}
           >
             Asignar cursos
+          </Boton>
+          <Boton
+            variante="secundario"
+            cargando={recordando}
+            onClick={() => void recordarElegidos()}
+          >
+            Enviar recordatorio
           </Boton>
           <Boton
             variante="secundario"

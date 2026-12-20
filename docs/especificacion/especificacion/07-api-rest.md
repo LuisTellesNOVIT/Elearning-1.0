@@ -2,7 +2,7 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
-188 endpoints en 17 dominios. Base `/v1`, JSON, JWT con refresh; OpenAPI 3 generado desde los DTO.
+189 endpoints en 17 dominios. Base `/v1`, JSON, JWT con refresh; OpenAPI 3 generado desde los DTO.
 
 ## Roles
 
@@ -194,6 +194,7 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 | PATCH | `/me/preferencias` | Consentimiento WhatsApp (queda quién lo registró, decisión #12). El idioma de la interfaz es solo español (decisión #47). Pantalla mínima «Perfil» › «Notificaciones» con el interruptor «Acepto recibir mensajes por WhatsApp» y el celular sin editar (P-106, #204). GET /me/preferencias devuelve el consentimiento y el celular. La pantalla va en el portal del trabajador; el supervisor y el admin de empresa usan GET/PATCH /me/preferencias hasta que su portal tenga perfil (P-130, #239). Con HU-T12 agrega el rol AA, para que el admin de aseguradora acepte el aviso de leads por WhatsApp; el superadmin no recibe WhatsApp. «Notificaciones» va en Mi perfil de los portales de TR, SU, AE y AA (P-135, #256). | TR SU AE AA | RN-NOT-05 |
 | GET · POST · PATCH | `/automatizaciones` | Reglas de recordatorio. El admin elige el evento, dias (0 a 90; obligatorio de 1 a 90 en curso_por_vencer, certificado_por_vencer e inactividad; fuera de rango 422) y un mensaje del catálogo de ese evento, sin texto propio; la pantalla muestra la vista previa en correo y en WhatsApp. No hay DELETE: se desactiva con PATCH (activa = false). Cada empresa empieza sin ninguna (P-112 #211, P-113 #212). | AE SA | RN-NOT-01, RN-NOT-02 |
 | GET | `/envios` | Bitácora de envíos con estado de entrega. | AE SA | RN-NOT-03 |
+| POST | `/recordatorios` | Recordatorio manual (T-79 #434; P-178 #433, punto 1; P-180 #443). Cuerpo { usuario_ids } (1 a 500; la pantalla parte en tandas). Envía el mensaje fijo recordatorio_manual por el canal de RN-NOT-01, solo a usuarios activos con matrícula pendiente y como máximo 1 al día de Lima por trabajador; cada envío queda auditado (usuario.recordatorio). Responde 202 { enviados, omitidos: [{ usuario_id, nombre, motivo }], en_espera } (en_espera = true de 21:00 a 07:00, RN-NOT-02). Un usuario fuera del alcance: 404 NO_ENCONTRADO y no se envía a nadie. Lista vacía o de más de 500: 422 VALIDACION. | AE SA | RN-NOT-07, RN-NOT-01, RN-NOT-02 |
 
 ## 13. Reportes
 

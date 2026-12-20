@@ -13,6 +13,7 @@ import {
   LEADS,
   PLANTILLAS_ETAPA_4,
   PLANTILLAS_HU_S01,
+  PLANTILLAS_T79,
   PUBLICACIONES,
 } from './datos-etapa-4.js';
 import { inicioDiaLima } from './semilla-etapa-4.js';
@@ -119,6 +120,7 @@ describe('Semilla de la etapa 4 · leads (#262)', () => {
       ...PLANTILLAS_ETAPA_3,
       ...PLANTILLAS_ETAPA_4,
       ...PLANTILLAS_HU_S01,
+      ...PLANTILLAS_T79,
     ].map((p) => `${p.clave}|${p.canal}`);
     expect(new Set(claves).size).toBe(claves.length);
   });

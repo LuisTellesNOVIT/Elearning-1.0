@@ -29,6 +29,12 @@ import {
   rutaImprimible,
   type ReporteAvance,
 } from './api';
+import {
+  AvisoRecordatorio,
+  enviarRecordatorios,
+  preguntaRecordatorio,
+  type ResultadoRecordatorios,
+} from '../recordatorios';
 import estilos from './reportes.module.css';
 
 /**
@@ -219,7 +225,13 @@ function ContenidoReportes({ perfil, empresaId }: { perfil: Perfil; empresaId: s
           Cargando el reporte…
         </p>
       ) : null}
-      {reporte !== null ? <Reporte reporte={reporte} /> : null}
+      {reporte !== null ? (
+        <Reporte
+          reporte={reporte}
+          // RN-NOT-07 (T-79 #434): AE y SA, con automatizacion.gestionar (P-180 #443, punto 2).
+          puedeRecordar={perfil.permisos.includes('automatizacion.gestionar')}
+        />
+      ) : null}
     </div>
   );
 }
@@ -438,8 +450,23 @@ const TONO_ESTADO: Record<CodigoEstadoTrabajador, 'exito' | 'advertencia' | 'err
   vencido: 'error',
 };
 
-function Reporte({ reporte: r }: { reporte: ReporteAvance }) {
+/** «Recordar a todos» va a los atrasados o vencidos de la lista filtrada (P-180 #443, punto 6). */
+const REQUIEREN_RECORDATORIO: ReadonlySet<CodigoEstadoTrabajador> = new Set([
+  'atrasado',
+  'vencido',
+]);
+
+function Reporte({
+  reporte: r,
+  puedeRecordar = false,
+}: {
+  reporte: ReporteAvance;
+  puedeRecordar?: boolean;
+}) {
   const i = r.indicadores;
+  const [recordando, setRecordando] = useState<string | null>(null);
+  const [recordatorio, setRecordatorio] = useState<ResultadoRecordatorios | null>(null);
+  const [errorRecordatorio, setErrorRecordatorio] = useState<string | null>(null);
   const [sede, setSede] = useState('');
   const [estado, setEstado] = useState<'' | CodigoEstadoTrabajador>('');
   const idSede = useId();
@@ -453,6 +480,29 @@ function Reporte({ reporte: r }: { reporte: ReporteAvance }) {
       (sede === '' || (t.sede ?? 'Sin sede') === sede) &&
       (estado === '' || t.estado.codigo === estado),
   );
+  const atrasados = filtrados.filter((t) => REQUIEREN_RECORDATORIO.has(t.estado.codigo));
+
+  /** RN-NOT-07 (T-79 #434): mensaje fijo, uno al día por trabajador; el canal, RN-NOT-01. */
+  async function recordar(ids: string[], clave: string, pregunta: string) {
+    setRecordatorio(null);
+    setErrorRecordatorio(null);
+    if (ids.length === 0) {
+      setErrorRecordatorio('No hay trabajadores atrasados o vencidos con estos filtros.');
+      return;
+    }
+    if (!window.confirm(pregunta)) return;
+    setRecordando(clave);
+    try {
+      setRecordatorio(await enviarRecordatorios(ids));
+    } catch (e) {
+      setErrorRecordatorio(
+        e instanceof ErrorApi ? e.message : 'No pudimos enviar el recordatorio.',
+      );
+    } finally {
+      setRecordando(null);
+    }
+  }
+
   const kpis: { titulo: string; valor: string; nota: string; clase?: string | undefined }[] = [
     {
       titulo: 'Cumplimiento general',
@@ -600,6 +650,30 @@ function Reporte({ reporte: r }: { reporte: ReporteAvance }) {
             <option value="atrasado">Atrasado</option>
             <option value="vencido">Vencido</option>
           </select>
+          {puedeRecordar ? (
+            <Boton
+              variante="secundario"
+              className={estilos.recordarTodos}
+              cargando={recordando === 'todos'}
+              disabled={recordando !== null}
+              onClick={() =>
+                void recordar(
+                  atrasados.map((t) => t.usuario_id),
+                  'todos',
+                  preguntaRecordatorio(atrasados.length, [
+                    ' atrasado o vencido',
+                    ' atrasados o vencidos',
+                  ]),
+                )
+              }
+            >
+              Recordar a todos
+            </Boton>
+          ) : null}
+        </div>
+        <div aria-live="polite">
+          {recordatorio !== null ? <AvisoRecordatorio resultado={recordatorio} /> : null}
+          {errorRecordatorio !== null ? <Alerta tono="error">{errorRecordatorio}</Alerta> : null}
         </div>
         {filtrados.length === 0 ? (
           <p className={estilos.vacio}>Ningún trabajador con estos filtros.</p>
@@ -614,6 +688,11 @@ function Reporte({ reporte: r }: { reporte: ReporteAvance }) {
                   <th scope="col">Venc.</th>
                   <th scope="col">Nota</th>
                   <th scope="col">Estado</th>
+                  {puedeRecordar ? (
+                    <th scope="col">
+                      <span className={estilos.oculto}>Recordar</span>
+                    </th>
+                  ) : null}
                 </tr>
               </thead>
               <tbody>
@@ -632,6 +711,26 @@ function Reporte({ reporte: r }: { reporte: ReporteAvance }) {
                     <td>
                       <Etiqueta tono={TONO_ESTADO[t.estado.codigo]}>{t.estado.etiqueta}</Etiqueta>
                     </td>
+                    {puedeRecordar ? (
+                      <td>
+                        <button
+                          type="button"
+                          className={estilos.recordarUno}
+                          title={`Enviar recordatorio a ${t.nombre}`}
+                          aria-label={`Enviar recordatorio a ${t.nombre}`}
+                          disabled={recordando !== null}
+                          onClick={() =>
+                            void recordar(
+                              [t.usuario_id],
+                              t.usuario_id,
+                              `¿Enviar un recordatorio a ${t.nombre}? Le recordará completar sus cursos pendientes.`,
+                            )
+                          }
+                        >
+                          <span aria-hidden="true">💬</span>
+                        </button>
+                      </td>
+                    ) : null}
                   </tr>
                 ))}
               </tbody>
