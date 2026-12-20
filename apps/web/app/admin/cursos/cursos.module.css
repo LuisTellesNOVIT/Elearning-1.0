@@ -121,6 +121,10 @@
   min-width: 0;
 }
 
+.ayuda + .formulario {
+  margin-top: 12px;
+}
+
 .formularioLeccion {
   margin-top: 8px;
   padding: 14px;

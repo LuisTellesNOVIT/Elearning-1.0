@@ -783,6 +783,14 @@
   font-weight: 700;
 }
 
+/* En el celular una categoría larga ocupa la fila de arriba: la marca del video baja. */
+@media (max-width: 480px) {
+  .marcaVideo {
+    top: auto;
+    bottom: 12px;
+  }
+}
+
 .botonPresentacion {
   position: absolute;
   top: 50%;

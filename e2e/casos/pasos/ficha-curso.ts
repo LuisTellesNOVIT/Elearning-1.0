@@ -47,6 +47,7 @@ interface EscenarioFicha {
   trabajador: string;
   altura: CursoE2e;
   confinados: CursoE2e;
+  categoria: string;
   vio: {
     errores?: { aprendizajes: string; habilidad: string };
     detalle?: {
@@ -103,7 +104,14 @@ Dado(
         estado: 'en_curso',
       });
     }
-    const e: EscenarioFicha = { maria: andina.maria, trabajador, altura, confinados, vio: {} };
+    const e: EscenarioFicha = {
+      maria: andina.maria,
+      trabajador,
+      altura,
+      confinados,
+      categoria: categoria.nombre,
+      vio: {},
+    };
     mundo.fichaCurso = e;
     mundo.revisar360 = async (page: Page) => {
       const antes = page.viewportSize();
@@ -114,6 +122,13 @@ Dado(
           timeout: 20_000,
         });
         await expect(page.getByRole('button', { name: 'Ver presentación' })).toBeVisible();
+        // La marca del video no tapa la categoría, aunque su nombre sea largo.
+        const categoria = await page.getByText(e.categoria, { exact: true }).boundingBox();
+        const marca = await page.getByText('🎬 Video de presentación').boundingBox();
+        if (categoria === null || marca === null) throw new Error('Faltan las marcas de portada.');
+        const separadas =
+          marca.y >= categoria.y + categoria.height || marca.x >= categoria.x + categoria.width;
+        expect(separadas).toBe(true);
         expect(await sinDesborde(page)).toBe(true);
         await abrirEditor(page, e.maria, altura.id);
         expect(await sinDesborde(page)).toBe(true);
@@ -227,7 +242,7 @@ Cuando(exacto('Abre el detalle de «Espacios confinados»'), async ({ page, mund
     habilidades: await page.getByRole('heading', { name: 'Habilidades que ganarás' }).count(),
     video:
       (await page.getByRole('button', { name: 'Ver presentación' }).count()) +
-      (await page.getByText('Video de presentación', { exact: true }).count()),
+      (await page.getByText('🎬 Video de presentación').count()),
   };
 });
 
