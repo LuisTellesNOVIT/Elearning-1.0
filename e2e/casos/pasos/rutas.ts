@@ -1208,8 +1208,8 @@ Dado(
     $testInfo.setTimeout($testInfo.timeout + 30_000);
     const e = await prepararAndina(mundo, ['SST', 'ALT']);
     const p = await puesto(e, 'Electricista');
-    await trabajador(e, 'Juan', { puesto: p });
-    await trabajador(e, 'Rosa', { puesto: p });
+    await trabajador(e, 'Juan', { puesto: p, conClave: true });
+    await trabajador(e, 'Rosa', { puesto: p, conClave: true });
     await trabajador(e, 'Norma', { puesto: p, estado: 'pre_matriculado' });
     await trabajador(e, 'Luis', { puesto: p, estado: 'inactivo' });
     await crearRuta(e, 'Ruta nueva', ids(e, 'SST'), false);
