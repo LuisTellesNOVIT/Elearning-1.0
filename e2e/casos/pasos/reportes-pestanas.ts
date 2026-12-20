@@ -327,7 +327,9 @@ Cuando(
 );
 
 Cuando(
-  'El trabajador y el admin de la otra empresa piden GET /v1/reportes/cursos y GET /v1/reportes/certificados de Empresa Andina',
+  exacto(
+    'El trabajador y el admin de la otra empresa piden GET /v1/reportes/cursos y GET /v1/reportes/certificados de Empresa Andina',
+  ),
   async ({ mundo }) => {
     const e = estado(mundo);
     const cuentas = exigir(e.cuentas, 'las cuentas');
