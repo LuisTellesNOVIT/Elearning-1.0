@@ -107,6 +107,34 @@ export async function rutasActivasDe(
   return [...rutas.values()];
 }
 
+/**
+ * «Recomendados para tu puesto» (T-85 #440; P-178 #433, punto 8; RN-RUT-05): los cursos de las rutas
+ * activas asignadas al puesto del usuario, sin repetir, en el orden de las asignaciones y, dentro de
+ * cada ruta, en su orden. No cuentan las rutas asignadas a su área, a su sede o a su persona.
+ */
+export async function cursosDeRutasDelPuesto(
+  tx: TransaccionPrisma,
+  usuarioId: string,
+): Promise<string[]> {
+  const usuario = await tx.usuario.findFirst({
+    where: { id: usuarioId, eliminado_en: null },
+    select: { empresa_id: true, puesto_id: true },
+  });
+  if (usuario?.empresa_id == null || usuario.puesto_id === null) return [];
+  const asignaciones = await tx.rutaAsignacion.findMany({
+    where: {
+      tipo: 'puesto',
+      objetivo_id: usuario.puesto_id,
+      ruta: { empresa_id: usuario.empresa_id, estado: 'activa' },
+    },
+    orderBy: [{ creado_en: 'asc' }, { id: 'asc' }],
+    select: {
+      ruta: { select: { cursos: { orderBy: { orden: 'asc' }, select: { curso_id: true } } } },
+    },
+  });
+  return [...new Set(asignaciones.flatMap((a) => a.ruta.cursos.map((c) => c.curso_id)))];
+}
+
 /** Cursos con alguna matrícula aprobado o vencido del usuario (RN-RUT-04, P-109 #208). */
 export async function cursosAprobadosDe(
   tx: TransaccionPrisma,

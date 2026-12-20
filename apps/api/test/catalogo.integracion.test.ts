@@ -192,7 +192,12 @@ describe('HU-T03 · Mis cursos y catálogo (#63)', () => {
   const catalogo = async (usuario: string, query = '') => {
     const r = await como(usuario).get(`/cursos${query}`);
     expect(r.status).toBe(200);
-    return r.body as { datos: CursoCatalogo[]; total: number; categorias: { id: string }[] };
+    return r.body as {
+      datos: CursoCatalogo[];
+      total: number;
+      categorias: { id: string }[];
+      recomendados: string[];
+    };
   };
   const misCursos = async (usuario: string) => {
     const r = await como(usuario).get('/me/matriculas');
@@ -370,6 +375,124 @@ describe('HU-T03 · Mis cursos y catálogo (#63)', () => {
     }
     // RN-RUT-04: el campo de bloqueo viaja aunque todavía no haya rutas (etapa 3).
     expect(todos.datos.every((x) => !x.bloqueo.bloqueado)).toBe(true);
+  });
+
+  // ── RN-RUT-05 (T-85 #440): «Recomendados para tu puesto» ────────────────────
+
+  describe('RN-RUT-05 · Recomendados para tu puesto (T-85 #440, P-178 #433)', () => {
+    let ana: string;
+    let puesto: string;
+    let rutas: Record<'primera' | 'segunda', string>;
+
+    const ruta = async (
+      nombre: string,
+      cursos: CursoCreado[],
+      asignacion: { tipo: 'puesto' | 'sede' | 'usuario'; objetivo_id: string },
+      estado: 'activa' | 'borrador' | 'archivada' = 'activa',
+      empresa = e.andina,
+    ) => {
+      const r = await bd.ruta.create({
+        data: {
+          empresa_id: empresa,
+          nombre: `${nombre} ${e.sufijo}`,
+          estado,
+          cursos: { create: cursos.map((x, i) => ({ curso_id: x.id, orden: i + 1 })) },
+        },
+      });
+      await bd.rutaAsignacion.create({ data: { ruta_id: r.id, ...asignacion } });
+      return r.id;
+    };
+    const crearPuesto = async (nombre: string, empresa = e.andina) =>
+      (
+        await bd.puesto.create({
+          data: {
+            empresa_id: empresa,
+            nombre: `${nombre} ${e.sufijo}`,
+            nivel: 'operativo',
+            alto_riesgo: true,
+          },
+        })
+      ).id;
+
+    beforeAll(async () => {
+      puesto = await crearPuesto('Soldador');
+      const otro = await crearPuesto('Almacenero');
+      ana = (
+        await bd.usuario.create({
+          data: {
+            empresa_id: e.andina,
+            sede_id: e.sedes.lima,
+            puesto_id: puesto,
+            tipo_documento: 'dni',
+            nro_documento: String(Math.floor(10_000_000 + Math.random() * 89_999_999)),
+            nombres: 'Ana',
+            apellido_paterno: 'Flores',
+            estado: 'activo',
+            origen: 'manual',
+            debe_cambiar_password: false,
+          },
+        })
+      ).id;
+      await bd.usuarioRol.create({
+        data: {
+          usuario_id: ana,
+          rol_id: (await bd.rol.findUniqueOrThrow({ where: { clave: 'trabajador' } })).id,
+        },
+      });
+      const delPuesto = { tipo: 'puesto', objetivo_id: puesto } as const;
+      rutas = {
+        primera: await ruta('Soldadura', [c.rcp, c.alt, c.archivado], delPuesto),
+        segunda: await ruta('Planta', [c.alt, c.propio], delPuesto),
+      };
+      // Nada de esto cuenta: otro puesto, la sede, su persona, y rutas que no están activas.
+      await ruta('Almacén', [c.loto], { tipo: 'puesto', objetivo_id: otro });
+      await ruta('Sede', [c.libre], { tipo: 'sede', objetivo_id: e.sedes.lima });
+      await ruta('Personal', [c.libre2], { tipo: 'usuario', objetivo_id: ana });
+      await ruta('Borrador', [c.libre3], delPuesto, 'borrador');
+      await ruta('Archivada', [c.epp], delPuesto, 'archivada');
+    });
+
+    afterAll(async () => {
+      await bd.ruta.updateMany({
+        where: { empresa_id: e.andina, nombre: { endsWith: e.sufijo } },
+        data: { estado: 'archivada' },
+      });
+    });
+
+    it('CP-CUR-21: los cursos publicados de las rutas activas de mi puesto, sin repetir y en el orden de las rutas', async () => {
+      const r = await catalogo(ana);
+      expect(r.recomendados).toEqual([c.rcp.id, c.alt.id, c.propio.id]);
+      expect(ids(r.datos)).toEqual(expect.arrayContaining(r.recomendados));
+    });
+
+    it('CP-CUR-21: con una búsqueda solo lista los que están en la respuesta', async () => {
+      expect((await catalogo(ana, '?q=altura')).recomendados).toEqual([c.alt.id]);
+      expect((await catalogo(ana, `?categoria_id=${emergencias}`)).recomendados).toEqual([
+        c.rcp.id,
+      ]);
+    });
+
+    it('CP-CUR-21: sin puesto, sin el rol trabajador o en otra empresa, vacío (RN-SEG-08)', async () => {
+      for (const u of [norma, supervisorSolo, e.usuarios.adminAndina, e.usuarios.adminArequipa]) {
+        expect((await catalogo(u)).recomendados).toEqual([]);
+      }
+    });
+
+    it('RN-SEG-08: la ruta de otra empresa para un puesto del mismo nombre no recomienda nada', async () => {
+      await ruta(
+        'Ajena',
+        [c.sst],
+        { tipo: 'puesto', objetivo_id: e.puestos.soldadorArequipa },
+        'activa',
+        e.arequipa,
+      );
+      expect((await catalogo(ana)).recomendados).not.toContain(c.sst.id);
+    });
+
+    it('CP-CUR-21: al archivar la ruta sus cursos dejan de recomendarse', async () => {
+      await bd.ruta.update({ where: { id: rutas.primera }, data: { estado: 'archivada' } });
+      expect((await catalogo(ana)).recomendados).toEqual([c.alt.id, c.propio.id]);
+    });
   });
 
   // ── CP-PRO-11 y RN-PRO-10: autoinscripción ──────────────────────────────────

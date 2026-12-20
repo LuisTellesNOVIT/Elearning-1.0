@@ -545,6 +545,85 @@ a:hover {
   margin-left: auto;
 }
 
+/* Buscador de la cabecera (T-85 #440): campo fijo desde 1024 px; en menos, un botón lo abre en una
+   fila propia, porque no cabe junto al título y las acciones. */
+.fs-buscador {
+  display: flex;
+  flex: 0 1 260px;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin-left: auto;
+  padding: 0 12px;
+  border: 1px solid var(--color-borde-control);
+  border-radius: 10px;
+  background: var(--color-fondo);
+  color: var(--color-texto-secundario);
+}
+
+.fs-buscador:focus-within {
+  outline: 3px solid var(--color-foco);
+  outline-offset: 2px;
+}
+
+.fs-buscador svg {
+  flex: none;
+}
+
+.fs-buscador input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  border: none;
+  background: none;
+  color: var(--color-texto);
+  font: inherit;
+  font-size: 0.875rem;
+}
+
+.fs-buscador input:focus {
+  outline: none;
+}
+
+.fs-buscador + .fs-marco__acciones {
+  margin-left: 0;
+}
+
+.fs-buscador__boton {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-left: auto;
+  border: 1px solid var(--color-borde-control);
+  border-radius: 10px;
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  cursor: pointer;
+}
+
+@media (max-width: 1023px) {
+  .fs-marco__cabecera:has(.fs-buscador) {
+    flex-wrap: wrap;
+  }
+
+  .fs-buscador__boton {
+    display: inline-flex;
+  }
+
+  .fs-buscador {
+    order: 4;
+    flex: 1 1 100%;
+    margin: 4px 0;
+  }
+
+  .fs-buscador[data-abierto='false'] {
+    display: none;
+  }
+}
+
 .fs-marco__boton-menu,
 .fs-marco__cerrar-menu {
   display: none;

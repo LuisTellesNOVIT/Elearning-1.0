@@ -26,6 +26,8 @@ export const ESTADOS_SIN_DESCARGA: readonly string[] = ['vencido', 'cerrado'];
 
 export const MENSAJES_DESCARGA = {
   boton: '⬇ Descargar para ver offline',
+  botonObligatorios: '⬇ Descargar obligatorios',
+  obligatoriosListos: '✓ Tus cursos obligatorios están disponibles sin conexión.',
   disponible: '✓ Disponible sin conexión',
   sinEspacio: 'No hay espacio suficiente en tu celular para este curso.',
   necesitasConexion: 'Necesitas conexión',
@@ -47,6 +49,30 @@ export function leccionDescargable(leccion: { tipo: string; permite_offline: boo
 export function textoLeccionesDisponibles(descargables: number, total: number): string {
   if (total === 1 && descargables === 1) return '1 de 1 lección disponible sin conexión';
   return `${descargables} de ${total} lecciones disponibles sin conexión`;
+}
+
+/**
+ * «⬇ Descargar obligatorios» (T-85 #440; P-178 #433, punto 10): los cursos de Mis cursos que entran
+ * en la descarga en secuencia. Son los obligatorios con lecciones descargables que aún no están en el
+ * celular; no entran los vencidos (RN-PRO-07) ni los bloqueados por un prerrequisito, porque la API
+ * no entrega sus lecciones (RN-RUT-04).
+ */
+export function cursosObligatoriosPorDescargar<
+  T extends {
+    obligatorio: boolean;
+    estado: string;
+    bloqueo: { bloqueado: boolean };
+    curso: { id: string; lecciones_descargables: number };
+  },
+>(matriculas: readonly T[], descargados: readonly string[]): T[] {
+  return matriculas.filter(
+    (m) =>
+      m.obligatorio &&
+      m.curso.lecciones_descargables > 0 &&
+      !m.bloqueo.bloqueado &&
+      !ESTADOS_SIN_DESCARGA.includes(m.estado) &&
+      !descargados.includes(m.curso.id),
+  );
 }
 
 export type MotivoVencimiento = 'dias' | 'matricula' | null;

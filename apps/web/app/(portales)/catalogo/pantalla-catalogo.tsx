@@ -4,9 +4,14 @@
  * general + propios), con búsqueda sin mayúsculas ni tildes y filtro por categoría (GET /cursos).
  * «Inscribirme» en los no obligatorios sin matrícula (RN-PRO-10, #20, #154). Filtro por duración y
  * orden (Relevancia, Nombre A-Z, Obligatorios primero) en la pantalla (T-76 #421, `is.catalogo`).
+ *
+ * T-85 (#440; P-178 #433, puntos 8 y 9): sin búsqueda ni filtros, arriba van los «Recomendados para
+ * tu puesto» (RN-RUT-05), con los datos de la misma respuesta de GET /cursos; y `?q=` de la URL es la
+ * búsqueda que llega del buscador de la cabecera.
  */
 import { Alerta, Boton, Etiqueta } from '@novit/ui';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useEffect, useId, useMemo, useState } from 'react';
 import estilos from '../../../components/cursos.module.css';
 import { PortalConSesion } from '../../../components/portal-con-sesion';
@@ -18,6 +23,7 @@ import {
   type CursoCatalogo,
   duracion,
   inscribirme,
+  MAXIMO_BUSQUEDA,
   tonoEstado,
 } from '../../../lib/cursos';
 import {
@@ -31,7 +37,7 @@ import {
 export function PantallaCatalogo() {
   return (
     <PortalConSesion portal="trabajador" titulo="Catálogo">
-      {() => <Catalogo />}
+      {(perfil) => <Catalogo puesto={perfil.puesto ?? null} />}
     </PortalConSesion>
   );
 }
@@ -39,20 +45,36 @@ export function PantallaCatalogo() {
 /** Espera tras la última tecla antes de buscar. */
 const PAUSA_BUSQUEDA_MS = 300;
 
-function Catalogo() {
-  const [busqueda, setBusqueda] = useState('');
-  const [consulta, setConsulta] = useState('');
+function Catalogo({ puesto }: { puesto: string | null }) {
+  // Búsqueda de la cabecera (T-85 #440): llega en `?q=`.
+  const qUrl = (useSearchParams().get('q') ?? '').trim().slice(0, MAXIMO_BUSQUEDA);
+  const [qVista, setQVista] = useState(qUrl);
+  const [busqueda, setBusqueda] = useState(qUrl);
+  const [consulta, setConsulta] = useState(qUrl);
   const [categoria, setCategoria] = useState('');
   const [categorias, setCategorias] = useState<Categoria[]>([]);
   const [cursos, setCursos] = useState<CursoCatalogo[] | null>(null);
+  const [recomendados, setRecomendados] = useState<readonly string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<{ tono: 'exito' | 'error'; texto: string } | null>(null);
   const [inscribiendo, setInscribiendo] = useState<string | null>(null);
   const [duracionFiltro, setDuracionFiltro] = useState<FiltroDuracion>('');
   const [orden, setOrden] = useState<OrdenCatalogo>('relevancia');
   const idBusqueda = useId();
+  const idRecomendados = useId();
   const idDuracion = useId();
   const idOrden = useId();
+
+  // Otra búsqueda de la cabecera con el catálogo ya abierto: busca en todos los cursos, sin filtros.
+  if (qUrl !== qVista) {
+    setQVista(qUrl);
+    if (qUrl !== '') {
+      setBusqueda(qUrl);
+      setConsulta(qUrl);
+      setCategoria('');
+      setDuracionFiltro('');
+    }
+  }
 
   useEffect(() => {
     const espera = setTimeout(() => {
@@ -75,6 +97,7 @@ function Catalogo() {
       }
       setError(null);
       setCursos(r.datos.datos);
+      setRecomendados(r.datos.recomendados ?? []);
       // Las categorías de los filtros salen del catálogo completo (sin búsqueda ni categoría).
       setCategorias(r.datos.categorias);
     });
@@ -88,6 +111,22 @@ function Catalogo() {
     [cursos, duracionFiltro, orden],
   );
 
+  // RN-RUT-05: en el orden de las rutas del puesto; con una búsqueda o un filtro no se muestran.
+  const delPuesto = useMemo(() => {
+    if (cursos === null || consulta !== '' || categoria !== '' || duracionFiltro !== '') return [];
+    const porId = new Map(cursos.map((c) => [c.id, c]));
+    return recomendados.flatMap((id) => porId.get(id) ?? []);
+  }, [cursos, recomendados, consulta, categoria, duracionFiltro]);
+
+  function alEscribir(texto: string) {
+    setBusqueda(texto);
+    // Lo escrito aquí reemplaza la búsqueda de la cabecera: la URL deja de llevarla y así la misma
+    // búsqueda puede volver a llegar.
+    if (window.location.search !== '') {
+      window.history.replaceState(null, '', window.location.pathname);
+    }
+  }
+
   async function alInscribirme(curso: CursoCatalogo) {
     setInscribiendo(curso.id);
     setAviso(null);
@@ -100,6 +139,24 @@ function Catalogo() {
     setAviso({ tono: 'exito', texto: `Te inscribiste en ${curso.titulo}.` });
     setRecarga((n) => n + 1);
   }
+
+  const tarjeta = (c: CursoCatalogo, nivelTitulo: 2 | 3 = 2) => (
+    <TarjetaCurso
+      id={c.id}
+      titulo={c.titulo}
+      portada={c.portada_url}
+      categoria={c.categoria.nombre}
+      obligatorio={c.obligatorio}
+      meta={`${duracion(c.duracion_min)} · ${c.propio ? 'Curso de tu empresa' : 'Catálogo general'}`}
+      nivelTitulo={nivelTitulo}
+    >
+      <AccionCurso
+        curso={c}
+        inscribiendo={inscribiendo === c.id}
+        onInscribirme={() => void alInscribirme(c)}
+      />
+    </TarjetaCurso>
+  );
 
   return (
     <div className={estilos.pantalla}>
@@ -117,8 +174,9 @@ function Catalogo() {
             id={idBusqueda}
             type="search"
             value={busqueda}
+            maxLength={MAXIMO_BUSQUEDA}
             onChange={(e) => {
-              setBusqueda(e.target.value);
+              alEscribir(e.target.value);
             }}
             placeholder="Buscar por curso o código (EPP, altura, RCP…)"
           />
@@ -188,6 +246,25 @@ function Catalogo() {
         )
       ) : (
         <>
+          {delPuesto.length > 0 ? (
+            <section className={estilos.recomendados} aria-labelledby={idRecomendados}>
+              <div>
+                <h2 id={idRecomendados} className={estilos.recomendadosTitulo}>
+                  Recomendados para tu puesto
+                </h2>
+                {puesto ? (
+                  <p className={estilos.introduccion}>
+                    Cursos de las rutas de tu puesto: <strong>{puesto}</strong>.
+                  </p>
+                ) : null}
+              </div>
+              <ul className={estilos.grilla} aria-label="Recomendados para tu puesto">
+                {delPuesto.map((c) => (
+                  <li key={c.id}>{tarjeta(c, 3)}</li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
           <p className={estilos.conteo} role="status">
             <strong>{visibles.length}</strong>{' '}
             {visibles.length === 1 ? 'curso encontrado' : 'cursos encontrados'}
@@ -200,22 +277,7 @@ function Catalogo() {
           ) : (
             <ul className={estilos.grilla} aria-label="Cursos del catálogo">
               {visibles.map((c) => (
-                <li key={c.id}>
-                  <TarjetaCurso
-                    id={c.id}
-                    titulo={c.titulo}
-                    portada={c.portada_url}
-                    categoria={c.categoria.nombre}
-                    obligatorio={c.obligatorio}
-                    meta={`${duracion(c.duracion_min)} · ${c.propio ? 'Curso de tu empresa' : 'Catálogo general'}`}
-                  >
-                    <AccionCurso
-                      curso={c}
-                      inscribiendo={inscribiendo === c.id}
-                      onInscribirme={() => void alInscribirme(c)}
-                    />
-                  </TarjetaCurso>
-                </li>
+                <li key={c.id}>{tarjeta(c)}</li>
               ))}
             </ul>
           )}

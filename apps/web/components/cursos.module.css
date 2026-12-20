@@ -896,3 +896,86 @@
   font-size: 0.8rem;
   font-weight: 700;
 }
+
+/* ── Recomendados para tu puesto (T-85 #440) ── */
+.recomendados {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--color-borde);
+  border-radius: 14px;
+  background: var(--color-fondo-resaltado);
+}
+
+.recomendadosTitulo {
+  margin: 0 0 4px;
+  font-size: 1.0625rem;
+}
+
+/* ── «Modo offline para obra y mina» (T-85 #440; prototipo `is.cursos`) ── */
+.offline {
+  display: grid;
+  gap: 12px;
+  padding: 16px 20px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--color-texto), var(--color-primario-oscuro));
+  color: #fff;
+}
+
+.offlineFila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.offlineFila > div {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.offlineTitulo {
+  margin: 0;
+  color: #fff;
+  font-size: 0.9rem;
+}
+
+.offline p {
+  margin: 2px 0 0;
+  font-size: 0.8125rem;
+}
+
+.offlineBoton {
+  min-height: 44px;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--color-primario-oscuro);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.offlineBoton:disabled {
+  cursor: progress;
+}
+
+.offlineConfirmar {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--color-texto);
+}
+
+.offlineConfirmar ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-left: 18px;
+  font-size: 0.8125rem;
+}

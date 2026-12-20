@@ -6043,6 +6043,13 @@
      "mensaje": "UI: candado y texto «Primero aprueba X». API: «Primero aprueba {título del curso previo}.» (409 CONFLICTO, etapa 3, decisión #168). Con varios prerrequisitos pendientes: «Primero aprueba SST y ALT.» (títulos en el orden de la ruta, separados por coma y el último con «y», P-143 #276). / Al guardar la ruta: «El prerrequisito debe ser un curso anterior de la ruta.» (422 VALIDACION, P-109 #208)",
      "capa": "API+UI",
      "http": "409 / 422"
+    },
+    {
+     "codigo": "RN-RUT-05",
+     "regla": "«Recomendados para tu puesto» en el catálogo (P-178 #433, punto 8; T-85 #440): los cursos publicados y visibles de las rutas activas asignadas al puesto del trabajador, sin repetir, en el orden de las asignaciones y de cada ruta. No cuentan las rutas asignadas a su área, sede o persona. Se muestran arriba del catálogo completo, con la misma acción de cada curso (Continuar, Inscribirme, Ver curso o el candado de RN-RUT-04), solo sin búsqueda ni filtros; sin cursos recomendados la sección no aparece.",
+     "mensaje": "",
+     "capa": "API+UI",
+     "http": ""
     }
    ]
   },
@@ -6094,7 +6101,7 @@
     },
     {
      "codigo": "RN-PRO-07",
-     "regla": "Lecciones con permite_offline se pueden descargar a la PWA; la descarga vence a los 30 días o al vencer la matrícula. Se construye con HU-T13 en la etapa 3 (decisión #162). Detalle de HU-T13 (P-118, #217): «⬇ Descargar para ver offline» baja por curso todas las lecciones con permite_offline (si no tiene ninguna, el botón no aparece) y muestra antes el tamaño. Se descargan video (una versión MP4 de calidad media, no HLS), PDF, presentación y texto; SCORM y enlace no, y la tarjeta lo dice: «3 de 5 lecciones disponibles sin conexión». Sin conexión se ven las lecciones descargadas, el temario y el avance guardado; la evaluación final, las reseñas, las notas y la autoactivación se muestran deshabilitadas con «Necesitas conexión». Al reconectar se envía el avance pendiente y la API se queda con el valor mayor (RN-PRO-06); se muestra «última sincronización hh:mm». La descarga se borra a los 30 días, cuando la matrícula pasa a vencido o cerrado y al cerrar sesión; se comprueba al abrir la app con conexión. Las descargas usan URL firmadas al momento de descargar y quedan en el almacenamiento del navegador de esa sesión; no se comparten entre usuarios del mismo celular.",
+     "regla": "Lecciones con permite_offline se pueden descargar a la PWA; la descarga vence a los 30 días o al vencer la matrícula. Se construye con HU-T13 en la etapa 3 (decisión #162). Detalle de HU-T13 (P-118, #217): «⬇ Descargar para ver offline» baja por curso todas las lecciones con permite_offline (si no tiene ninguna, el botón no aparece) y muestra antes el tamaño. Se descargan video (una versión MP4 de calidad media, no HLS), PDF, presentación y texto; SCORM y enlace no, y la tarjeta lo dice: «3 de 5 lecciones disponibles sin conexión». Sin conexión se ven las lecciones descargadas, el temario y el avance guardado; la evaluación final, las reseñas, las notas y la autoactivación se muestran deshabilitadas con «Necesitas conexión». Al reconectar se envía el avance pendiente y la API se queda con el valor mayor (RN-PRO-06); se muestra «última sincronización hh:mm». La descarga se borra a los 30 días, cuando la matrícula pasa a vencido o cerrado y al cerrar sesión; se comprueba al abrir la app con conexión. Las descargas usan URL firmadas al momento de descargar y quedan en el almacenamiento del navegador de esa sesión; no se comparten entre usuarios del mismo celular. «⬇ Descargar obligatorios» en Mis cursos (P-178 #433, punto 10; T-85 #440): descarga en secuencia, curso por curso, los obligatorios (RN-PRO-10) con lecciones descargables que aún no están en el celular, y muestra antes el tamaño total y el de cada curso. No incluye los vencidos ni los bloqueados por un prerrequisito (RN-RUT-04). Si un curso falla, la secuencia se detiene, dice cuál fue y conserva los que ya terminaron.",
      "mensaje": "Sin espacio: «No hay espacio suficiente en tu celular para este curso.» (P-118, #217)",
      "capa": "UI",
      "http": ""
@@ -7240,9 +7247,9 @@
     {
      "metodo": "GET",
      "ruta": "/cursos",
-     "descripcion": "Catálogo visible para el usuario (general + propios de la empresa). Por defecto solo los publicados, para los 5 roles; búsqueda q (título y código, sin mayúsculas ni tildes) y filtro categoria_id, sin paginar. Quien tiene curso.gestionar (AE, SA) puede pedir ?estado=borrador|archivado: el admin_empresa ve así solo los propios de su empresa y el superadmin todos; para los demás roles ese filtro responde 403 SIN_PERMISO (decisión #168).",
+     "descripcion": "Catálogo visible para el usuario (general + propios de la empresa). Por defecto solo los publicados, para los 5 roles; búsqueda q (título y código, sin mayúsculas ni tildes) y filtro categoria_id, sin paginar. Quien tiene curso.gestionar (AE, SA) puede pedir ?estado=borrador|archivado: el admin_empresa ve así solo los propios de su empresa y el superadmin todos; para los demás roles ese filtro responde 403 SIN_PERMISO (decisión #168). Trae recomendados: los id de datos que están en rutas activas asignadas al puesto del trabajador, en el orden de esas rutas (RN-RUT-05, T-85 #440). El buscador de la cabecera del trabajador abre el catálogo con este q y busca solo cursos (P-178 #433, punto 9).",
      "roles": "TR SU AE AA SA",
-     "reglas": "RN-SEG-08, RN-PRO-10, RN-CUR-04"
+     "reglas": "RN-SEG-08, RN-PRO-10, RN-CUR-04, RN-RUT-05"
     },
     {
      "metodo": "POST",
@@ -11101,6 +11108,50 @@
      "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-80 (#435) a partir de la decisión de NOVIT del 17/12/2026 en P-178 (#433, punto 12). Las fechas salen de registro_auditoria: la versión 1, de la primera publicación; las demás, del registro curso.version que las creó (RN-CUR-05). Si un registro ya se depuró a los 2 años (RN-SEG-12), la versión se lista sin fecha."
     },
     {
+     "id": "CP-CUR-21",
+     "titulo": "El catálogo recomienda los cursos de las rutas del puesto",
+     "actor": "Trabajador",
+     "reglas": "RN-RUT-05, RN-SEG-08",
+     "prioridad": "Media",
+     "datos": "",
+     "dado": "Norma Quispe con el puesto Soldador de Empresa Andina, una ruta activa asignada a ese puesto con «Primeros auxilios» y «Trabajos en altura», en ese orden, y otra ruta activa asignada a otro puesto con «Riesgo eléctrico»",
+     "pasos": [
+      "Norma abre el catálogo",
+      "Escribe «altura» en la búsqueda del catálogo",
+      "Borra la búsqueda",
+      "Un trabajador sin rutas para su puesto abre el catálogo"
+     ],
+     "esperado": [
+      "«Recomendados para tu puesto» muestra el puesto, «Primeros auxilios» y «Trabajos en altura», en el orden de la ruta, y no «Riesgo eléctrico»",
+      "El catálogo completo sigue debajo con todos los cursos",
+      "Con la búsqueda los recomendados no se muestran y vuelven al borrarla",
+      "Quien no tiene rutas para su puesto no ve la sección",
+      "La pantalla funciona en 360 px de ancho"
+     ],
+     "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-85 (#440) a partir de la decisión de NOVIT del 17/12/2026 en P-178 (#433, punto 8; prototipo `is.catalogo`). Las rutas asignadas a la sede, al área o a la persona, las que no están activas y las de otra empresa no recomiendan: lo cubren las pruebas de integración de la API."
+    },
+    {
+     "id": "CP-CUR-22",
+     "titulo": "El buscador de la cabecera lleva al catálogo",
+     "actor": "Trabajador",
+     "reglas": "RN-PRO-10, RN-SEG-08",
+     "prioridad": "Media",
+     "datos": "",
+     "dado": "Norma Quispe en Inicio y los cursos publicados «Trabajos en altura» y «Primeros auxilios» de Empresa Andina",
+     "pasos": [
+      "Busca «altura» en el buscador de la cabecera",
+      "Con el catálogo abierto, busca «auxilios» en la cabecera",
+      "En un celular de 360 px abre el buscador con la lupa y busca «altura»"
+     ],
+     "esperado": [
+      "Se abre el catálogo con «altura» en la búsqueda y solo los cursos que coinciden",
+      "La segunda búsqueda reemplaza la primera",
+      "En 360 px el buscador se abre en su propia fila, sin desbordar la pantalla",
+      "El admin de empresa no ve este buscador"
+     ],
+     "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-85 (#440) a partir de la decisión de NOVIT del 17/12/2026 en P-178 (#433, punto 9). Busca solo cursos, no personas como el prototipo, con el parámetro q de GET /cursos. Sin conexión el buscador no se muestra."
+    },
+    {
      "id": "CP-RUT-01",
      "titulo": "Cantidad de cursos de una ruta",
      "actor": "Admin empresa",
@@ -11857,6 +11908,27 @@
      ],
      "datos": "",
      "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). Borrado al cerrar sesión, P-118 (#217)."
+    },
+    {
+     "id": "CP-PRO-25",
+     "titulo": "Descargar los cursos obligatorios en secuencia",
+     "actor": "Trabajador",
+     "reglas": "RN-PRO-07, RN-RUT-04",
+     "prioridad": "Media",
+     "datos": "",
+     "dado": "Juan Quispe con dos cursos obligatorios con lecciones descargables, uno obligatorio bloqueado por un prerrequisito y uno opcional descargable",
+     "pasos": [
+      "Juan pulsa «⬇ Descargar obligatorios» en Mis cursos",
+      "Confirma la descarga",
+      "Corta la conexión y abre Mis cursos"
+     ],
+     "esperado": [
+      "Antes de descargar ve el tamaño total, el de cada curso y que el bloqueado no se incluye",
+      "Los dos obligatorios se descargan uno por uno y quedan «✓ Disponible sin conexión»; el opcional y el bloqueado no se descargan",
+      "Sin conexión ve los dos cursos descargados",
+      "La pantalla funciona en 360 px de ancho"
+     ],
+     "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-85 (#440) a partir de la decisión de NOVIT del 17/12/2026 en P-178 (#433, punto 10; prototipo `is.cursos`). Usa la misma descarga por curso de P-118 (#217). Si un curso falla, la secuencia se detiene y conserva los que ya terminaron: lo cubren las pruebas de la web."
     }
    ]
   },

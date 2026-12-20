@@ -25,6 +25,7 @@ import {
 } from '../lib/descargas';
 import { enviarPendientes, hayPendientes } from '../lib/reproductor';
 import { cerrarSesion, destinoDe, llamarApi, sesionSinRed, tokenVigente } from '../lib/sesion';
+import { BuscadorCabecera } from './buscador-cabecera';
 import { CampanaConSesion } from './campana-con-sesion';
 import { EnlaceMenu } from './enlace-menu';
 import { completarCierrePendiente } from './cierre-pendiente';
@@ -38,6 +39,8 @@ export interface Perfil {
   permisos: string[];
   portal: Portal;
   debe_cambiar_password: boolean;
+  /** Nombre de su puesto; un perfil guardado para ver sin conexión puede no traerlo. */
+  puesto?: string | null;
   empresa: {
     id: string;
     razon_social: string;
@@ -220,6 +223,8 @@ export function PortalConSesion({
       }}
       empresa={portal === 'consola' ? null : perfil.empresa}
       Enlace={EnlaceMenu}
+      // T-85 (#440; P-178 #433, punto 9): el buscador es del trabajador y necesita conexión.
+      buscador={portal === 'trabajador' && !sinConexion ? <BuscadorCabecera /> : null}
       acciones={
         <>
           {sinConexion ? null : <CampanaConSesion />}

@@ -91,7 +91,12 @@ export interface MarcoPortalProps {
   empresa?: EmpresaMarca | null;
   aseguradora?: MarcaAseguradora;
   Enlace?: ComponenteEnlace;
-  /** Acciones de la barra superior (buscador, notificaciones…). */
+  /**
+   * Buscador de la barra superior (T-85 #440): un botón `fs-buscador__boton`, que se ve en menos de
+   * 1024 px, y el formulario `fs-buscador`, que ahí se abre en una fila propia.
+   */
+  buscador?: ReactNode;
+  /** Acciones de la barra superior (notificaciones, cerrar sesión…). */
   acciones?: ReactNode;
   children: ReactNode;
 }
@@ -105,6 +110,7 @@ export function MarcoPortal({
   empresa,
   aseguradora,
   Enlace = EnlaceNativo,
+  buscador,
   acciones,
   children,
 }: MarcoPortalProps) {
@@ -251,6 +257,7 @@ export function MarcoPortal({
             ) : null}
           </span>
           <h1 className="fs-marco__titulo">{titulo}</h1>
+          {buscador}
           {acciones ? <div className="fs-marco__acciones">{acciones}</div> : null}
         </header>
         <main id="contenido" tabIndex={-1} className="fs-marco__contenido">

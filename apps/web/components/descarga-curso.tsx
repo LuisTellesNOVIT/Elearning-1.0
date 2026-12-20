@@ -30,6 +30,7 @@ export function DescargaCurso({
   titulo,
   descargables,
   descargado,
+  ocupado = false,
   onCambio,
 }: {
   usuarioId: string;
@@ -37,6 +38,8 @@ export function DescargaCurso({
   titulo: string;
   descargables: number;
   descargado: CursoDescargado | null;
+  /** Hay una descarga de los obligatorios en marcha (T-85 #440). */
+  ocupado?: boolean;
   onCambio: () => void;
 }) {
   const [paso, setPaso] = useState<Paso>({ tipo: 'inicio' });
@@ -132,7 +135,7 @@ export function DescargaCurso({
           type="button"
           className={estilos.descargaBoton}
           aria-label={`Descargar ${titulo} para ver offline`}
-          disabled={paso.tipo !== 'inicio'}
+          disabled={ocupado || paso.tipo !== 'inicio'}
           onClick={() => void preparar()}
         >
           {paso.tipo === 'preparando'

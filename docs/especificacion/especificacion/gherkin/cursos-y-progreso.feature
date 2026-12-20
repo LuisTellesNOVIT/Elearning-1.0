@@ -212,6 +212,30 @@ Característica: Cursos y progreso
     Y La otra empresa recibe 404 NO_ENCONTRADO
     Y La pantalla funciona en 360 px de ancho
 
+  @CP-CUR-21 @media @propuesto
+  Escenario: El catálogo recomienda los cursos de las rutas del puesto
+    Dado Norma Quispe con el puesto Soldador de Empresa Andina, una ruta activa asignada a ese puesto con «Primeros auxilios» y «Trabajos en altura», en ese orden, y otra ruta activa asignada a otro puesto con «Riesgo eléctrico»
+    Cuando Norma abre el catálogo
+    Y Escribe «altura» en la búsqueda del catálogo
+    Y Borra la búsqueda
+    Y Un trabajador sin rutas para su puesto abre el catálogo
+    Entonces «Recomendados para tu puesto» muestra el puesto, «Primeros auxilios» y «Trabajos en altura», en el orden de la ruta, y no «Riesgo eléctrico»
+    Y El catálogo completo sigue debajo con todos los cursos
+    Y Con la búsqueda los recomendados no se muestran y vuelven al borrarla
+    Y Quien no tiene rutas para su puesto no ve la sección
+    Y La pantalla funciona en 360 px de ancho
+
+  @CP-CUR-22 @media @propuesto
+  Escenario: El buscador de la cabecera lleva al catálogo
+    Dado Norma Quispe en Inicio y los cursos publicados «Trabajos en altura» y «Primeros auxilios» de Empresa Andina
+    Cuando Busca «altura» en el buscador de la cabecera
+    Y Con el catálogo abierto, busca «auxilios» en la cabecera
+    Y En un celular de 360 px abre el buscador con la lupa y busca «altura»
+    Entonces Se abre el catálogo con «altura» en la búsqueda y solo los cursos que coinciden
+    Y La segunda búsqueda reemplaza la primera
+    Y En 360 px el buscador se abre en su propia fila, sin desbordar la pantalla
+    Y El admin de empresa no ve este buscador
+
   @CP-RUT-01 @media
   Escenario: Cantidad de cursos de una ruta
     Dado el editor de rutas
@@ -575,3 +599,14 @@ Característica: Cursos y progreso
     Cuando Cierra sesión y Rosa inicia sesión en el mismo celular
     Entonces Rosa no ve ni abre las lecciones descargadas por Juan
     Y El avance pendiente de Juan que no se sincronizó se envía antes de cerrar la sesión o se le avisa que se perderá
+
+  @CP-PRO-25 @media @propuesto
+  Escenario: Descargar los cursos obligatorios en secuencia
+    Dado Juan Quispe con dos cursos obligatorios con lecciones descargables, uno obligatorio bloqueado por un prerrequisito y uno opcional descargable
+    Cuando Juan pulsa «⬇ Descargar obligatorios» en Mis cursos
+    Y Confirma la descarga
+    Y Corta la conexión y abre Mis cursos
+    Entonces Antes de descargar ve el tamaño total, el de cada curso y que el bloqueado no se incluye
+    Y Los dos obligatorios se descargan uno por uno y quedan «✓ Disponible sin conexión»; el opcional y el bloqueado no se descargan
+    Y Sin conexión ve los dos cursos descargados
+    Y La pantalla funciona en 360 px de ancho

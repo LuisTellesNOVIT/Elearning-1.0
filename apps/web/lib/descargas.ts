@@ -159,6 +159,8 @@ export interface DescargaPreparada {
   lecciones: Reproducir[];
   total: number;
   bytes: number;
+  /** Cuándo se pidieron las URL firmadas (Date.now()): vencen a los 15 minutos. */
+  preparada_en: number;
 }
 
 /** Bytes de una lección: el archivo o el video, o el texto. Los subtítulos son pocos KB. */
@@ -191,6 +193,7 @@ export async function prepararDescarga(cursoId: string): Promise<DescargaPrepara
     lecciones,
     total: todas.length,
     bytes: lecciones.reduce((n, r) => n + bytesDe(r), 0),
+    preparada_en: Date.now(),
   };
 }
 
@@ -301,6 +304,66 @@ export async function descargarCurso(
   indice.cursos[curso.id] = descargado;
   escribirJson(CLAVE_INDICE, indice);
   return descargado;
+}
+
+/** Antigüedad desde la que se piden otra vez las URL firmadas antes de bajar un curso. */
+const RENOVAR_URL_MS = 5 * 60_000;
+
+/** Un curso de la secuencia no se pudo preparar o descargar: los anteriores quedan guardados. */
+export class ErrorSecuencia extends ErrorDescarga {
+  constructor(
+    readonly titulo: string,
+    mensaje: string,
+  ) {
+    super(mensaje);
+  }
+}
+
+const enSecuencia = async <T>(titulo: string, tarea: () => Promise<T>): Promise<T> => {
+  try {
+    return await tarea();
+  } catch (e) {
+    throw new ErrorSecuencia(
+      titulo,
+      e instanceof ErrorDescarga ? e.message : MENSAJES_DESCARGA.fallo,
+    );
+  }
+};
+
+/**
+ * «⬇ Descargar obligatorios» (T-85 #440; P-178 #433, punto 10): prepara los cursos uno por uno con
+ * la misma `prepararDescarga`, para mostrar el tamaño total antes de confirmar.
+ */
+export async function prepararCursos(
+  cursos: readonly { id: string; titulo: string }[],
+): Promise<DescargaPreparada[]> {
+  const preparadas: DescargaPreparada[] = [];
+  for (const c of cursos) {
+    preparadas.push(await enSecuencia(c.titulo, () => prepararDescarga(c.id)));
+  }
+  return preparadas;
+}
+
+/**
+ * Descarga los cursos preparados en secuencia, cada uno con `descargarCurso`. Se detiene en el primero
+ * que falla (`ErrorSecuencia`) y conserva los que ya terminaron. Si las URL firmadas de un curso se
+ * pidieron hace más de 5 minutos, se piden otra vez: pueden vencer mientras bajan los anteriores.
+ */
+export async function descargarCursos(
+  usuarioId: string,
+  preparadas: readonly DescargaPreparada[],
+  alEmpezar: (numero: number, titulo: string) => void,
+  alTerminar: () => void,
+): Promise<void> {
+  for (const [i, p] of preparadas.entries()) {
+    const { id, titulo } = p.detalle;
+    alEmpezar(i + 1, titulo);
+    await enSecuencia(titulo, async () => {
+      const vigente = Date.now() - p.preparada_en > RENOVAR_URL_MS ? await prepararDescarga(id) : p;
+      await descargarCurso(usuarioId, vigente);
+    });
+    alTerminar();
+  }
 }
 
 /** Borra la descarga de un curso: sus archivos y la copia de la API. */

@@ -22,7 +22,12 @@ import {
   type FilaMatricula,
   resumenMatricula,
 } from '../../matricula/presentacion.js';
-import { type Bloqueo, bloqueosDe, SIN_BLOQUEO } from '../../rutas/prerrequisitos.js';
+import {
+  type Bloqueo,
+  bloqueosDe,
+  cursosDeRutasDelPuesto,
+  SIN_BLOQUEO,
+} from '../../rutas/prerrequisitos.js';
 import { sinPermiso } from '../../seguridad/alcance.js';
 import type {
   CursoCatalogoRespuesta,
@@ -138,7 +143,12 @@ export class CatalogoService {
       const datos = elegidos.map((c) =>
         aRespuesta(c, propias, esTrabajador(roles), bloqueos.get(c.id) ?? SIN_BLOQUEO),
       );
-      return { datos, total: datos.length, categorias };
+      // T-85 (#440, RN-RUT-05): solo los que ya están en la respuesta, en el orden de sus rutas.
+      const enRespuesta = new Set(datos.map((c) => c.id));
+      const recomendados = esTrabajador(roles)
+        ? (await cursosDeRutasDelPuesto(tx, alcance.usuario_id)).filter((id) => enRespuesta.has(id))
+        : [];
+      return { datos, total: datos.length, categorias, recomendados };
     });
   }
 

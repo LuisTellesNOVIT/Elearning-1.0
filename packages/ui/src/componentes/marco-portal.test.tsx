@@ -129,6 +129,29 @@ function renderMarco(portal: 'trabajador' | 'consola' = 'trabajador') {
 }
 
 describe('MarcoPortal', () => {
+  it('T-85 (#440): el buscador va en la cabecera, antes de las acciones', async () => {
+    const { container } = render(
+      <MarcoPortal
+        portal="trabajador"
+        opciones={menuTrabajador}
+        rutaActual="/inicio"
+        titulo="Inicio"
+        usuario={{ nombre: 'Carlos Ramos', detalle: 'Operario de planta' }}
+        buscador={
+          <form role="search">
+            <input type="search" aria-label="Buscar en el catálogo" />
+          </form>
+        }
+        acciones={<button type="button">Cerrar sesión</button>}
+      >
+        <p>Contenido</p>
+      </MarcoPortal>,
+    );
+    const buscador = within(screen.getByRole('banner')).getByRole('search');
+    expect(buscador.nextElementSibling?.className).toBe('fs-marco__acciones');
+    expect(await violacionesAccesibilidad(container)).toEqual([]);
+  });
+
   it('tiene los puntos de referencia, un único h1 y no tiene fallas de accesibilidad', async () => {
     const { container } = renderMarco();
     expect(screen.getByRole('main').textContent).toBe('Contenido de la página');
