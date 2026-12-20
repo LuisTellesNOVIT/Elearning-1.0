@@ -2,7 +2,7 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
-344 casos de aceptación con pasos, resultado esperado y Gherkin listo para Playwright / Jest.
+345 casos de aceptación con pasos, resultado esperado y Gherkin listo para Playwright / Jest.
 
 Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca un caso que NOVIT todavía no aprobó. `@reemplazado` marca un caso que otro reemplazó: conserva su código, pero la e2e no lo ejecuta ni lo cuenta, y su nota dice qué caso lo reemplaza (CP-INT-12, T-58 #377).
 
@@ -2974,6 +2974,38 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
     Dado un trabajador sin rutas asignadas
     Cuando Abre «Mis rutas»
     Entonces Ve el mensaje «Todavía no tienes rutas asignadas.» y el enlace a Mis cursos
+```
+
+### CP-RUT-14 · Avance promedio de cada ruta en la lista del admin
+
+**Actor:** Admin de empresa · **Reglas:** RN-RUT-02, RN-SEG-08 · **Prioridad:** Media
+
+**Dado** María, admin de Empresa Andina, con la ruta activa «Inducción operativa» (SST y ALT) asignada al puesto Electricista: Juan aprobó los dos cursos, Rosa solo SST, Norma está pre-matriculada y Luis está inactivo; y la ruta en borrador «Ruta nueva»
+
+**Pasos**
+
+1. María abre Rutas
+2. El certificado de SST de Juan pasa a vencido y María vuelve a abrir Rutas
+
+**Resultado esperado**
+
+- La primera vez, «Inducción operativa» muestra «75 %» en la columna «Avance», el promedio de Juan (100 %) y Rosa (50 %)
+- La segunda vez muestra «50 %», el promedio de lo que Juan y Rosa ven en «Mis rutas»
+- «Ruta nueva» muestra «—»
+- La pantalla funciona en 360 px de ancho
+
+**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-82 (#437) a partir de P-178 (#433, punto 3), aprobada por NOVIT el 17/12/2026. El avance de cada trabajador es el de P-147 (#293). Quién cuenta como trabajador activo y el «—», según P-181 (#449), aprobada por NOVIT el 20/12/2026.
+
+```gherkin
+  @CP-RUT-14 @media @propuesto
+  Escenario: Avance promedio de cada ruta en la lista del admin
+    Dado María, admin de Empresa Andina, con la ruta activa «Inducción operativa» (SST y ALT) asignada al puesto Electricista: Juan aprobó los dos cursos, Rosa solo SST, Norma está pre-matriculada y Luis está inactivo; y la ruta en borrador «Ruta nueva»
+    Cuando María abre Rutas
+    Y El certificado de SST de Juan pasa a vencido y María vuelve a abrir Rutas
+    Entonces La primera vez, «Inducción operativa» muestra «75 %» en la columna «Avance», el promedio de Juan (100 %) y Rosa (50 %)
+    Y La segunda vez muestra «50 %», el promedio de lo que Juan y Rosa ven en «Mis rutas»
+    Y «Ruta nueva» muestra «—»
+    Y La pantalla funciona en 360 px de ancho
 ```
 
 ### CP-PRO-01 · Lección de video se completa al 90 %
@@ -10283,6 +10315,8 @@ T-73 (#418) agrega CP-INI-01 y CP-INI-02 con la etiqueta `@propuesto` (Inicio co
 T-74 (#419) agrega CP-COM-22 con la etiqueta `@propuesto` (el curso y el reproductor llevan a la comunidad del curso y a la evaluación final, pedido de NOVIT del 16/12/2026) y lo activa en `e2e/casos/activos.ts`: 341 códigos CP; la e2e cuenta 340.
 
 T-79 (#434) agrega RN-NOT-07 (recordatorio manual, P-178 #433 punto 1, con la propuesta de P-180 #443) y CP-NOT-16 a CP-NOT-18 con la etiqueta `@propuesto`, y los activa en `e2e/casos/activos.ts`: 344 códigos CP; la e2e cuenta 343.
+
+T-82 (#437) agrega CP-RUT-14 con la etiqueta `@propuesto` (avance promedio de cada ruta en la lista del admin, P-178 #433 punto 3, con P-181 #449, aprobada el 20/12/2026) y lo activa en `e2e/casos/activos.ts`: 345 códigos CP; la e2e cuenta 344.
 
 | Módulo | Reglas | Con caso | Sin caso |
 | --- | --- | --- | --- |
