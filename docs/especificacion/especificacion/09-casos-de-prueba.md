@@ -2,7 +2,7 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
-352 casos de aceptación con pasos, resultado esperado y Gherkin listo para Playwright / Jest.
+355 casos de aceptación con pasos, resultado esperado y Gherkin listo para Playwright / Jest.
 
 Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca un caso que NOVIT todavía no aprobó. `@reemplazado` marca un caso que otro reemplazó: conserva su código, pero la e2e no lo ejecuta ni lo cuenta, y su nota dice qué caso lo reemplaza (CP-INT-12, T-58 #377).
 
@@ -10636,7 +10636,7 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
 
 ## Cobertura de reglas
 
-165 reglas; las 165 aparecen en al menos un caso (campo «Reglas»). RN-USR-09 tiene su primer caso en CP-EMI-19 (#225), y RN-LOG-01 a RN-LOG-08 (P-133, #254), en CP-LOG-01 a CP-LOG-07.
+167 reglas; las 167 aparecen en al menos un caso (campo «Reglas»). RN-USR-09 tiene su primer caso en CP-EMI-19 (#225), y RN-LOG-01 a RN-LOG-08 (P-133, #254), en CP-LOG-01 a CP-LOG-07.
 
 CP-COM-14, CP-COM-15 y CP-ACT-25 están aprobados por NOVIT, y los casos que ya ejercían las reglas de la versión 2.3 citan su código (#128).
 
@@ -10670,13 +10670,15 @@ T-80 (#435) agrega CP-CUR-19 y CP-CUR-20 con la etiqueta `@propuesto` (la ficha 
 
 T-83 (#438) agrega CP-REP-13 a CP-REP-15 con la etiqueta `@propuesto` (pestañas «Por curso» y «Certificados y vencimientos» de Reportes, P-178 #433 punto 4, con P-183 #454, aprobada el 20/12/2026) y los activa en `e2e/casos/activos.ts`: 352 códigos CP; la e2e cuenta 351.
 
+T-85 (#440) agrega RN-RUT-05 («Recomendados para tu puesto») y CP-CUR-21, CP-CUR-22 y CP-PRO-25 con la etiqueta `@propuesto` (recomendados por puesto, buscador de cursos de la cabecera y «⬇ Descargar obligatorios», decisión de NOVIT en P-178 #433, puntos 8 a 10) y los activa en `e2e/casos/activos.ts`: 355 códigos CP; la e2e cuenta 354.
+
 | Módulo | Reglas | Con caso | Sin caso |
 | --- | --- | --- | --- |
 | ORG · Organización y empresas | 8 | 8 | — |
 | USR · Usuarios | 9 | 9 | — |
 | SEG · Acceso y seguridad | 14 | 14 | — |
 | CUR · Cursos y contenido | 11 | 11 | — |
-| RUT · Rutas de aprendizaje | 4 | 4 | — |
+| RUT · Rutas de aprendizaje | 5 | 5 | — |
 | PRO · Matrícula y progreso | 10 | 10 | — |
 | BAN · Banco de preguntas | 11 | 11 | — |
 | EVA · Evaluación final | 10 | 10 | — |
@@ -10689,4 +10691,4 @@ T-83 (#438) agrega CP-REP-13 a CP-REP-15 con la etiqueta `@propuesto` (pestañas
 | LEA · Leads FeSeguros | 5 | 5 | — |
 | ACT · Activación de trabajadores (autoservicio por DNI) | 16 | 16 | — |
 | INT · Integraciones | 18 | 18 | — |
-| **Total** | **166** | **166** | **0** |
+| **Total** | **167** | **167** | **0** |
