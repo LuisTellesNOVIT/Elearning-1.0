@@ -92,6 +92,14 @@ export interface CursoDetalle extends CursoCatalogo {
   continuar_leccion_id: string | null;
   puede_resenar: boolean;
   mi_resena: MiResena | null;
+  /**
+   * Ficha del curso (T-80 #435, RN-CUR-11): sin dato, null o [] y no se muestra. Opcionales: una
+   * copia descargada antes de T-80 no los trae (HU-T13).
+   */
+  instructor?: { nombre: string; cargo: string | null } | null;
+  aprendizajes?: string[];
+  habilidades?: string[];
+  video_presentacion?: { url: string; duracion_seg: number | null } | null;
 }
 
 export interface Resena {

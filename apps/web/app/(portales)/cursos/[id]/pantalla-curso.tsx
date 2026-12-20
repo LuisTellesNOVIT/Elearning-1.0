@@ -11,6 +11,9 @@
  *
  * T-74 (#419): la tarjeta «Comunidad del curso» con «Ir a la comunidad», si el curso tiene una
  * comunidad de tipo curso que el trabajador ve (RN-COM-09).
+ *
+ * T-80 (#435, RN-CUR-11): la ficha del curso (video de presentación, instructor, «Lo que
+ * aprenderás» y habilidades), solo con dato.
  */
 import { Alerta, BarraProgreso, Boton, Etiqueta, Tarjeta } from '@novit/ui';
 import Link from 'next/link';
@@ -36,6 +39,7 @@ import {
   enlaceComunidad,
   misComunidades,
 } from '../../../../lib/comunidades';
+import { InstructorCurso, LoQueAprenderas, PortadaCurso } from './ficha-curso';
 import { ResumenResenas, SeccionResenas, VentanaResena } from './resenas-curso';
 
 const NIVEL: Record<string, string> = {
@@ -174,16 +178,18 @@ function DetalleCurso({
     <div className={estilos.pantalla}>
       {volver}
       <section className={estilos.cabecera} aria-labelledby="titulo-curso">
-        <div className={estilos.portada}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={curso.portada_url} alt="" />
-          <div className={estilos.marcas}>
-            <span className={estilos.marcaCategoria}>{curso.categoria.nombre}</span>
-            {curso.obligatorio ? (
-              <span className={estilos.marcaObligatorio}>Obligatorio</span>
-            ) : null}
-          </div>
-        </div>
+        <PortadaCurso
+          curso={curso}
+          sinConexion={sinConexion}
+          marcas={
+            <div className={estilos.marcas}>
+              <span className={estilos.marcaCategoria}>{curso.categoria.nombre}</span>
+              {curso.obligatorio ? (
+                <span className={estilos.marcaObligatorio}>Obligatorio</span>
+              ) : null}
+            </div>
+          }
+        />
         <div className={estilos.cabeceraCuerpo}>
           <h2 id="titulo-curso">{curso.titulo}</h2>
           <p className={estilos.descripcion}>{curso.descripcion}</p>
@@ -196,6 +202,7 @@ function DetalleCurso({
               ...(curso.estado === 'archivado' ? ['Curso archivado'] : []),
             ].join(' · ')}
           </p>
+          <InstructorCurso instructor={curso.instructor} />
           <ResumenResenas lista={resenas} />
           {aviso ? (
             <div role="status">
@@ -330,6 +337,8 @@ function DetalleCurso({
           </ol>
         )}
       </Tarjeta>
+
+      <LoQueAprenderas aprendizajes={curso.aprendizajes} habilidades={curso.habilidades} />
 
       {comunidad && !sinConexion ? (
         <Tarjeta titulo="Comunidad del curso">

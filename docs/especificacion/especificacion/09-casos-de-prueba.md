@@ -2,7 +2,7 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
-350 casos de aceptación con pasos, resultado esperado y Gherkin listo para Playwright / Jest.
+352 casos de aceptación con pasos, resultado esperado y Gherkin listo para Playwright / Jest.
 
 Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca un caso que NOVIT todavía no aprobó. `@reemplazado` marca un caso que otro reemplazó: conserva su código, pero la e2e no lo ejecuta ni lo cuenta, y su nota dice qué caso lo reemplaza (CP-INT-12, T-58 #377).
 
@@ -2604,6 +2604,86 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
     Y Pedir los paquetes del curso de la otra empresa responde 404 NO_ENCONTRADO
     Y El editor del curso se abre en esa lección
     Y La pantalla no permite subir ni reemplazar paquetes y a 360 px no se desborda
+```
+
+### CP-CUR-19 · La ficha del curso se guarda en el editor y se muestra solo con dato
+
+**Actor:** Admin empresa y trabajador · **Reglas:** RN-CUR-11, RN-SEG-08 · **Prioridad:** Media · **Datos:** 9 puntos · habilidad de 41 caracteres
+
+**Dado** el curso publicado «Trabajos en altura» de Empresa Andina, con un trabajador matriculado, y «Espacios confinados», un curso sin ficha en el que también está matriculado
+
+**Pasos**
+
+1. La admin de Andina guarda en «Ficha del curso» el instructor «Ing. Lucía Paredes», su cargo, 2 puntos de «Lo que aprenderás» y 2 habilidades
+2. Intenta guardar 9 puntos en «Lo que aprenderás» y una habilidad de 41 caracteres
+3. Sube el video de presentación del curso
+4. El trabajador abre el detalle de «Trabajos en altura» y pulsa «Ver presentación»
+5. Abre el detalle de «Espacios confinados»
+
+**Resultado esperado**
+
+- La ficha se guarda y el curso sigue en la misma versión
+- Los 9 puntos responden «Escribe hasta 8 puntos en «Lo que aprenderás».» y la habilidad larga «Cada habilidad admite hasta 40 caracteres.»
+- El detalle muestra al instructor con sus iniciales y su cargo, «Lo que aprenderás» y «Habilidades que ganarás»
+- El video de presentación se pide solo al pulsar «Ver presentación»
+- «Espacios confinados» no muestra instructor, «Lo que aprenderás», habilidades ni video
+- La pantalla funciona en 360 px de ancho
+
+**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-80 (#435) a partir de la decisión de NOVIT del 17/12/2026 en P-178 (#433, punto 2; prototipo `is.curso` e `is.adminEditor`). Los campos son opcionales y no crean versión (decisión #158). El video de presentación usa el MP4 original hasta la migración a AWS (RN-CUR-07, #161). Un video de otra empresa responde 404 y el catálogo general solo lo edita el superadmin (decisión #21): lo cubren las pruebas de integración de la API.
+
+```gherkin
+  @CP-CUR-19 @media @propuesto
+  Escenario: La ficha del curso se guarda en el editor y se muestra solo con dato
+    Dado el curso publicado «Trabajos en altura» de Empresa Andina, con un trabajador matriculado, y «Espacios confinados», un curso sin ficha en el que también está matriculado
+    Cuando La admin de Andina guarda en «Ficha del curso» el instructor «Ing. Lucía Paredes», su cargo, 2 puntos de «Lo que aprenderás» y 2 habilidades
+    Y Intenta guardar 9 puntos en «Lo que aprenderás» y una habilidad de 41 caracteres
+    Y Sube el video de presentación del curso
+    Y El trabajador abre el detalle de «Trabajos en altura» y pulsa «Ver presentación»
+    Y Abre el detalle de «Espacios confinados»
+    Entonces La ficha se guarda y el curso sigue en la misma versión
+    Y Los 9 puntos responden «Escribe hasta 8 puntos en «Lo que aprenderás».» y la habilidad larga «Cada habilidad admite hasta 40 caracteres.»
+    Y El detalle muestra al instructor con sus iniciales y su cargo, «Lo que aprenderás» y «Habilidades que ganarás»
+    Y El video de presentación se pide solo al pulsar «Ver presentación»
+    Y «Espacios confinados» no muestra instructor, «Lo que aprenderás», habilidades ni video
+    Y La pantalla funciona en 360 px de ancho
+```
+
+### CP-CUR-20 · «Historial de versiones» muestra cada versión del curso con su fecha
+
+**Actor:** Admin empresa · **Reglas:** RN-CUR-05, RN-SEG-08 · **Prioridad:** Media
+
+**Dado** el curso publicado «Trabajos en altura» de Empresa Andina en la versión 1 y la admin de otra empresa
+
+**Pasos**
+
+1. La admin de Andina cambia la ficha del curso
+2. Agrega una lección al curso publicado
+3. Abre «Historial de versiones» en el editor
+4. La admin de la otra empresa pide el historial de ese curso
+
+**Resultado esperado**
+
+- Cambiar la ficha no crea versión
+- El historial lista la versión 2 como actual y la versión 1, cada una con su fecha y hora de Lima
+- La lista es de solo lectura: no ofrece volver a una versión anterior
+- La otra empresa recibe 404 NO_ENCONTRADO
+- La pantalla funciona en 360 px de ancho
+
+**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-80 (#435) a partir de la decisión de NOVIT del 17/12/2026 en P-178 (#433, punto 12). Las fechas salen de registro_auditoria: la versión 1, de la primera publicación; las demás, del registro curso.version que las creó (RN-CUR-05). Si un registro ya se depuró a los 2 años (RN-SEG-12), la versión se lista sin fecha.
+
+```gherkin
+  @CP-CUR-20 @media @propuesto
+  Escenario: «Historial de versiones» muestra cada versión del curso con su fecha
+    Dado el curso publicado «Trabajos en altura» de Empresa Andina en la versión 1 y la admin de otra empresa
+    Cuando La admin de Andina cambia la ficha del curso
+    Y Agrega una lección al curso publicado
+    Y Abre «Historial de versiones» en el editor
+    Y La admin de la otra empresa pide el historial de ese curso
+    Entonces Cambiar la ficha no crea versión
+    Y El historial lista la versión 2 como actual y la versión 1, cada una con su fecha y hora de Lima
+    Y La lista es de solo lectura: no ofrece volver a una versión anterior
+    Y La otra empresa recibe 404 NO_ENCONTRADO
+    Y La pantalla funciona en 360 px de ancho
 ```
 
 ### CP-RUT-01 · Cantidad de cursos de una ruta
@@ -7960,7 +8040,7 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
 - «Primeros auxilios» lleva la etiqueta «Opcional», con 1 inscrito y «—» en avance, aprobación y nota promedio
 - La pantalla funciona en 360 px de ancho
 
-**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-83 (#438) a partir de P-178 (#433, punto 4), aprobada por NOVIT el 17/12/2026. El avance es el cumplimiento de RN-REP-04 y la aprobación, la de Calificaciones (P-107 #205). Qué cursos se listan y el «—», según la propuesta de P-183 (#454).
+**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-83 (#438) a partir de P-178 (#433, punto 4), aprobada por NOVIT el 17/12/2026. El avance es el cumplimiento de RN-REP-04 y la aprobación, la de Calificaciones (P-107 #205). Qué cursos se listan y el «—», según P-183 (#454), aprobada por NOVIT el 20/12/2026.
 
 ```gherkin
   @CP-REP-13 @media @propuesto
@@ -7989,7 +8069,7 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
 - El de Elena se cuenta aparte, como «1 certificado vence después» del último mes
 - La pantalla funciona en 360 px de ancho
 
-**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-83 (#438) a partir de P-178 (#433, punto 4), aprobada por NOVIT el 17/12/2026. Que «Vigentes» incluya los por vencer, el primer mes y los que vencen después, según la propuesta de P-183 (#454).
+**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-83 (#438) a partir de P-178 (#433, punto 4), aprobada por NOVIT el 17/12/2026. Que «Vigentes» incluya los por vencer, el primer mes y los que vencen después, según P-183 (#454), aprobada por NOVIT el 20/12/2026.
 
 ```gherkin
   @CP-REP-14 @media @propuesto
@@ -10480,14 +10560,16 @@ T-82 (#437) agrega CP-RUT-14 con la etiqueta `@propuesto` (avance promedio de ca
 
 T-84 (#439) agrega CP-COM-23 y CP-COM-24 con la etiqueta `@propuesto` (historial de mis preguntas en el reproductor y «Moderan:», P-178 #433 puntos 6 y 7, con la propuesta de P-182 #450) y los activa en `e2e/casos/activos.ts`: 347 códigos CP; la e2e cuenta 346.
 
-T-83 (#438) agrega CP-REP-13 a CP-REP-15 con la etiqueta `@propuesto` (pestañas «Por curso» y «Certificados y vencimientos» de Reportes, P-178 #433 punto 4, con la propuesta de P-183 #454) y los activa en `e2e/casos/activos.ts`: 350 códigos CP; la e2e cuenta 349.
+T-80 (#435) agrega CP-CUR-19 y CP-CUR-20 con la etiqueta `@propuesto` (la ficha del curso, RN-CUR-11, y el «Historial de versiones», decisión de NOVIT en P-178 #433, puntos 2 y 12) y los activa en `e2e/casos/activos.ts`: 349 códigos CP; la e2e cuenta 348.
+
+T-83 (#438) agrega CP-REP-13 a CP-REP-15 con la etiqueta `@propuesto` (pestañas «Por curso» y «Certificados y vencimientos» de Reportes, P-178 #433 punto 4, con P-183 #454, aprobada el 20/12/2026) y los activa en `e2e/casos/activos.ts`: 352 códigos CP; la e2e cuenta 351.
 
 | Módulo | Reglas | Con caso | Sin caso |
 | --- | --- | --- | --- |
 | ORG · Organización y empresas | 8 | 8 | — |
 | USR · Usuarios | 9 | 9 | — |
 | SEG · Acceso y seguridad | 14 | 14 | — |
-| CUR · Cursos y contenido | 10 | 10 | — |
+| CUR · Cursos y contenido | 11 | 11 | — |
 | RUT · Rutas de aprendizaje | 4 | 4 | — |
 | PRO · Matrícula y progreso | 10 | 10 | — |
 | BAN · Banco de preguntas | 11 | 11 | — |
@@ -10501,4 +10583,4 @@ T-83 (#438) agrega CP-REP-13 a CP-REP-15 con la etiqueta `@propuesto` (pestañas
 | LEA · Leads FeSeguros | 5 | 5 | — |
 | ACT · Activación de trabajadores (autoservicio por DNI) | 16 | 16 | — |
 | INT · Integraciones | 18 | 18 | — |
-| **Total** | **164** | **164** | **0** |
+| **Total** | **166** | **166** | **0** |

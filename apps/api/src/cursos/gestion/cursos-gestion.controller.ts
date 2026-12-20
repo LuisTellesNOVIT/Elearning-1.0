@@ -38,6 +38,7 @@ import {
   EditarLeccionDto,
   EditarModuloDto,
   FiltroCursosGestionDto,
+  HistorialVersionesRespuesta,
   LeccionEditadaRespuesta,
   ModuloEditadoRespuesta,
   PedirSubidaDto,
@@ -99,6 +100,17 @@ export class CursosGestionController {
     return this.cursos.detalle(alcance, id);
   }
 
+  @Get('gestion/cursos/:id/versiones')
+  @RequierePermiso('curso.gestionar')
+  @ApiOperation({
+    summary:
+      '«Historial de versiones» del editor, de solo lectura: cada versión con su fecha, desde registro_auditoria (T-80 #435; P-178 #433, punto 12; RN-CUR-05). Mismo alcance que GET /gestion/cursos/{id}.',
+  })
+  @ApiOkResponse({ type: HistorialVersionesRespuesta })
+  versiones(@AlcanceActual() alcance: AlcanceSolicitud, @Param('id', IdPipe) id: string) {
+    return this.cursos.versiones(alcance, id);
+  }
+
   // ── Curso ──
 
   @Post('cursos')
@@ -126,11 +138,12 @@ export class CursosGestionController {
   @RequierePermiso('curso.gestionar')
   @ApiOperation({
     summary:
-      'Edita los datos generales y la portada (RN-CUR-01, RN-CUR-03, RN-CUR-08). El código solo cambia en borrador.',
+      'Edita los datos generales, la portada y la ficha del curso: instructor, «Lo que aprenderás», habilidades y video de presentación (RN-CUR-01, RN-CUR-03, RN-CUR-08, RN-CUR-11). No crea versión (decisión #158). El código solo cambia en borrador.',
   })
   @ApiOkResponse({ type: CursoGestionRespuesta })
   @ApiUnprocessableEntityResponse({
-    description: 'VALIDACION: portada fuera de RN-CUR-03, título o código.',
+    description:
+      'VALIDACION: portada fuera de RN-CUR-03, título, código o ficha fuera de RN-CUR-11.',
   })
   @ApiConflictResponse({
     description: 'CONFLICTO: título o código repetido, o código de un curso publicado.',
