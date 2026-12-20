@@ -2,7 +2,7 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
-343 casos de aceptación con pasos, resultado esperado y Gherkin listo para Playwright / Jest.
+346 casos de aceptación con pasos, resultado esperado y Gherkin listo para Playwright / Jest.
 
 Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca un caso que NOVIT todavía no aprobó. `@reemplazado` marca un caso que otro reemplazó: conserva su código, pero la e2e no lo ejecuta ni lo cuenta, y su nota dice qué caso lo reemplaza (CP-INT-12, T-58 #377).
 
@@ -7432,6 +7432,106 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
     Entonces A las 07:00 Juan recibe un WhatsApp, Rosa un correo y Pedro solo la notificación en la app
 ```
 
+### CP-NOT-16 · Recordatorio manual desde Usuarios, por el canal de RN-NOT-01 y uno al día
+
+**Actor:** Admin de empresa · **Reglas:** RN-NOT-07, RN-NOT-01, RN-NOT-02, RN-ACT-06 · **Prioridad:** Alta
+
+**Dado** María, admin de Empresa Andina, con WhatsApp conectado y la plantilla recordatorio_manual aprobada; Juan aceptó WhatsApp y tiene un curso en curso, Rosa solo tiene correo y un curso sin iniciar, Norma está pre-matriculada con WhatsApp aceptado y un curso sin iniciar, y Carlos tiene todos sus cursos aprobados
+
+**Pasos**
+
+1. En Usuarios elige a Juan, Rosa, Norma y Carlos, pulsa «Enviar recordatorio» y confirma
+2. Elige otra vez a Juan y pulsa «Enviar recordatorio» el mismo día
+
+**Resultado esperado**
+
+- Ve «Enviamos el recordatorio a 2 trabajadores.» y, en «No se envió a:», «Norma Quispe: Aún no activa su cuenta.» y «Carlos Quispe: No tiene cursos pendientes.»
+- A Juan le sale el recordatorio por WhatsApp y a Rosa por correo, con el mensaje fijo recordatorio_manual, y los dos ven «Tu empresa te recuerda completar tus cursos pendientes.» en la campana
+- Norma no recibe ningún WhatsApp, correo ni aviso en la campana
+- El segundo envío muestra «No se envió ningún recordatorio.» con «Juan Quispe: Ya recibió un recordatorio hoy.» y no sale otro mensaje
+- Cada recordatorio enviado queda en registro_auditoria como usuario.recordatorio
+
+**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-79 (#434) a partir de P-178 (#433, punto 1), aprobada por NOVIT el 17/12/2026. Destinatarios, motivos, textos y permiso según la propuesta de P-180 (#443). Nunca a quien no activó su cuenta: la activación va solo por correo (RN-ACT-06, CP-ACT-16). De 21:00 a 07:00 el mensaje espera a las 07:00 (RN-NOT-02).
+
+```gherkin
+  @CP-NOT-16 @alta @propuesto
+  Escenario: Recordatorio manual desde Usuarios, por el canal de RN-NOT-01 y uno al día
+    Dado María, admin de Empresa Andina, con WhatsApp conectado y la plantilla recordatorio_manual aprobada; Juan aceptó WhatsApp y tiene un curso en curso, Rosa solo tiene correo y un curso sin iniciar, Norma está pre-matriculada con WhatsApp aceptado y un curso sin iniciar, y Carlos tiene todos sus cursos aprobados
+    Cuando En Usuarios elige a Juan, Rosa, Norma y Carlos, pulsa «Enviar recordatorio» y confirma
+    Y Elige otra vez a Juan y pulsa «Enviar recordatorio» el mismo día
+    Entonces Ve «Enviamos el recordatorio a 2 trabajadores.» y, en «No se envió a:», «Norma Quispe: Aún no activa su cuenta.» y «Carlos Quispe: No tiene cursos pendientes.»
+    Y A Juan le sale el recordatorio por WhatsApp y a Rosa por correo, con el mensaje fijo recordatorio_manual, y los dos ven «Tu empresa te recuerda completar tus cursos pendientes.» en la campana
+    Y Norma no recibe ningún WhatsApp, correo ni aviso en la campana
+    Y El segundo envío muestra «No se envió ningún recordatorio.» con «Juan Quispe: Ya recibió un recordatorio hoy.» y no sale otro mensaje
+    Y Cada recordatorio enviado queda en registro_auditoria como usuario.recordatorio
+```
+
+### CP-NOT-17 · Recordatorios solo de la propia empresa y de quien puede enviarlos
+
+**Actor:** Admin de empresa · **Reglas:** RN-NOT-07, RN-SEG-08 · **Prioridad:** Alta
+
+**Dado** Rosa de Empresa Andina con un curso pendiente, José de otra empresa con un curso pendiente y un supervisor de Andina
+
+**Pasos**
+
+1. María pide POST /v1/recordatorios con Rosa y José
+2. María pide POST /v1/recordatorios con una lista vacía
+3. El supervisor pide POST /v1/recordatorios con Rosa
+
+**Resultado esperado**
+
+- El primer pedido responde 404 NO_ENCONTRADO y no se envía a nadie, tampoco a Rosa
+- El segundo responde 422 VALIDACION «Elige al menos un trabajador.»
+- El supervisor recibe 403 SIN_PERMISO
+
+**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-79 (#434). Envían el admin de empresa (su empresa) y el superadmin, con automatizacion.gestionar (P-180 #443, punto 2).
+
+```gherkin
+  @CP-NOT-17 @alta @propuesto
+  Escenario: Recordatorios solo de la propia empresa y de quien puede enviarlos
+    Dado Rosa de Empresa Andina con un curso pendiente, José de otra empresa con un curso pendiente y un supervisor de Andina
+    Cuando María pide POST /v1/recordatorios con Rosa y José
+    Y María pide POST /v1/recordatorios con una lista vacía
+    Y El supervisor pide POST /v1/recordatorios con Rosa
+    Entonces El primer pedido responde 404 NO_ENCONTRADO y no se envía a nadie, tampoco a Rosa
+    Y El segundo responde 422 VALIDACION «Elige al menos un trabajador.»
+    Y El supervisor recibe 403 SIN_PERMISO
+```
+
+### CP-NOT-18 · Recordar desde Reportes y Certificados
+
+**Actor:** Admin de empresa · **Reglas:** RN-NOT-07, RN-REP-04 · **Prioridad:** Media
+
+**Dado** Empresa Andina con el curso obligatorio «Uso correcto de EPP»: Juan lo tiene desaprobado, Rosa en curso con la fecha límite vencida, Pedro aprobado con su certificado vigente y Elena con su certificado por vencer y su recertificación sin iniciar
+
+**Pasos**
+
+1. María abre Reportes, pulsa «Recordar a todos» y confirma
+2. Pulsa 💬 en la fila de Pedro y confirma
+3. Abre Certificados, pulsa «Recordar a los pendientes» y confirma
+
+**Resultado esperado**
+
+- «Recordar a todos» pregunta por 2 trabajadores atrasados o vencidos y envía el recordatorio a Juan y Rosa
+- 💬 en la fila de Pedro muestra «Pedro Quispe: No tiene cursos pendientes.»
+- «Recordar a los pendientes» envía el recordatorio solo a Elena
+- La pantalla funciona en 360 px de ancho
+
+**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-79 (#434). «Recordar a todos» va a los atrasados o vencidos de la lista filtrada (RN-REP-04) y «Recordar a los pendientes», a los trabajadores con certificados por vencer o vencidos que cumplen los filtros (P-180 #443, punto 6).
+
+```gherkin
+  @CP-NOT-18 @media @propuesto
+  Escenario: Recordar desde Reportes y Certificados
+    Dado Empresa Andina con el curso obligatorio «Uso correcto de EPP»: Juan lo tiene desaprobado, Rosa en curso con la fecha límite vencida, Pedro aprobado con su certificado vigente y Elena con su certificado por vencer y su recertificación sin iniciar
+    Cuando María abre Reportes, pulsa «Recordar a todos» y confirma
+    Y Pulsa 💬 en la fila de Pedro y confirma
+    Y Abre Certificados, pulsa «Recordar a los pendientes» y confirma
+    Entonces «Recordar a todos» pregunta por 2 trabajadores atrasados o vencidos y envía el recordatorio a Juan y Rosa
+    Y 💬 en la fila de Pedro muestra «Pedro Quispe: No tiene cursos pendientes.»
+    Y «Recordar a los pendientes» envía el recordatorio solo a Elena
+    Y La pantalla funciona en 360 px de ancho
+```
+
 ## Reportes
 
 ### CP-REP-01 · Programación semanal y mensual
@@ -10238,7 +10338,7 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
 
 ## Cobertura de reglas
 
-164 reglas; las 164 aparecen en al menos un caso (campo «Reglas»). RN-USR-09 tiene su primer caso en CP-EMI-19 (#225), y RN-LOG-01 a RN-LOG-08 (P-133, #254), en CP-LOG-01 a CP-LOG-07.
+165 reglas; las 165 aparecen en al menos un caso (campo «Reglas»). RN-USR-09 tiene su primer caso en CP-EMI-19 (#225), y RN-LOG-01 a RN-LOG-08 (P-133, #254), en CP-LOG-01 a CP-LOG-07.
 
 CP-COM-14, CP-COM-15 y CP-ACT-25 están aprobados por NOVIT, y los casos que ya ejercían las reglas de la versión 2.3 citan su código (#128).
 
@@ -10262,7 +10362,9 @@ T-73 (#418) agrega CP-INI-01 y CP-INI-02 con la etiqueta `@propuesto` (Inicio co
 
 T-74 (#419) agrega CP-COM-22 con la etiqueta `@propuesto` (el curso y el reproductor llevan a la comunidad del curso y a la evaluación final, pedido de NOVIT del 16/12/2026) y lo activa en `e2e/casos/activos.ts`: 341 códigos CP; la e2e cuenta 340.
 
-T-80 (#435) agrega CP-CUR-19 y CP-CUR-20 con la etiqueta `@propuesto` (la ficha del curso, RN-CUR-11, y el «Historial de versiones», decisión de NOVIT en P-178 #433, puntos 2 y 12) y los activa en `e2e/casos/activos.ts`: 343 códigos CP; la e2e cuenta 342.
+T-79 (#434) agrega RN-NOT-07 (recordatorio manual, P-178 #433 punto 1, con la propuesta de P-180 #443) y CP-NOT-16 a CP-NOT-18 con la etiqueta `@propuesto`, y los activa en `e2e/casos/activos.ts`: 344 códigos CP; la e2e cuenta 343.
+
+T-80 (#435) agrega CP-CUR-19 y CP-CUR-20 con la etiqueta `@propuesto` (la ficha del curso, RN-CUR-11, y el «Historial de versiones», decisión de NOVIT en P-178 #433, puntos 2 y 12) y los activa en `e2e/casos/activos.ts`: 346 códigos CP; la e2e cuenta 345.
 
 | Módulo | Reglas | Con caso | Sin caso |
 | --- | --- | --- | --- |
@@ -10278,9 +10380,9 @@ T-80 (#435) agrega CP-CUR-19 y CP-CUR-20 con la etiqueta `@propuesto` (la ficha 
 | ENC · Encuestas de satisfacción | 12 | 12 | — |
 | COM · Comunidades | 10 | 10 | — |
 | LOG · Logros | 8 | 8 | — |
-| NOT · Notificaciones | 6 | 6 | — |
+| NOT · Notificaciones | 7 | 7 | — |
 | REP · Reportes | 4 | 4 | — |
 | LEA · Leads FeSeguros | 5 | 5 | — |
 | ACT · Activación de trabajadores (autoservicio por DNI) | 16 | 16 | — |
 | INT · Integraciones | 18 | 18 | — |
-| **Total** | **165** | **165** | **0** |
+| **Total** | **166** | **166** | **0** |

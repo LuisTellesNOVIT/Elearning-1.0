@@ -278,6 +278,8 @@ Reglas «cuando pasa X, enviar Y»: matrícula creada, curso por vencer, certifi
 
 **Detalle aprobado (P-112 #211, P-113 #212):** cada evento tiene su significado y sus días (0 a 90); el destinatario es siempre el trabajador activo de la matrícula o del certificado, y cada automatización envía como máximo un mensaje por matrícula o certificado (`envio_mensaje.automatizacion_id` y `referencia_id`). Un job diario a las 07:00 las evalúa. El admin elige un mensaje del catálogo del evento, no un canal ni un texto propio: el canal lo decide RN-NOT-01 en cada envío. Cada empresa empieza sin automatizaciones; no se borran, se desactivan.
 
+**Recordatorio manual (P-178 #433, punto 1; P-180 #443; T-79 #434):** además de las automatizaciones, el admin envía a mano un recordatorio fijo del catálogo, sin texto libre: «Enviar recordatorio» a los usuarios elegidos en Usuarios, «Recordar a todos» (atrasados o vencidos de la lista filtrada) y 💬 por trabajador en Reportes, y «Recordar a los pendientes» (certificados por vencer o vencidos con los filtros) en Certificados. Sale por el canal de RN-NOT-01, solo a usuarios activos con cursos pendientes, nunca a quien no activó su cuenta, y como máximo uno al día por trabajador; queda auditado (RN-NOT-07).
+
 ### 5.9 Certificados (HU-A09)
 
 Lista por estado con descarga y reenvío; verificación por código.

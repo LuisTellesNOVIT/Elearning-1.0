@@ -140,6 +140,11 @@ export const CASOS_ACTIVOS: readonly string[] = [
   // casos/pasos/inicio-comunidades.ts. Siguen con @propuesto hasta que NOVIT los apruebe.
   'CP-INI-01',
   'CP-INI-02',
+  // T-79 · Recordatorios manuales (#434; P-178 #433, P-180 #443): pasos en casos/pasos/recordatorios.ts.
+  // Siguen con @propuesto hasta que NOVIT los apruebe.
+  'CP-NOT-16',
+  'CP-NOT-17',
+  'CP-NOT-18',
   // T-26 · Matrícula por la empresa: POST /matriculas y «Matricular trabajadores» (#233, P-82 #160).
   // CP-PRO-07 (arriba) matricula ahora con POST /matriculas.
   'CP-PRO-12',

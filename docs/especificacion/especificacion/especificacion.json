@@ -6623,6 +6623,13 @@
      "mensaje": "",
      "capa": "JOB",
      "http": ""
+    },
+    {
+     "codigo": "RN-NOT-07",
+     "regla": "Recordatorio manual del admin (P-178 #433, punto 1; detalles de P-180 #443): «Enviar recordatorio» en Usuarios (barra de selección), «Recordar a todos» y 💬 por trabajador en Reportes y «Recordar a los pendientes» en Certificados llaman a POST /recordatorios con los trabajadores elegidos. Mensaje fijo del catálogo (plantilla recordatorio_manual, en correo y WhatsApp), sin texto libre; canal por RN-NOT-01 y, de 21:00 a 07:00, espera a las 07:00 (RN-NOT-02); en la campana: «Tu empresa te recuerda completar tus cursos pendientes.». Solo a usuarios activos con al menos una matrícula pendiente (no_iniciado, en_curso, completado, desaprobado o vencido); nunca a quien no activó su cuenta: la activación va solo por correo (RN-ACT-06, CP-ACT-16). Como máximo 1 al día de Lima por trabajador, venga de la pantalla que venga; cada envío queda en registro_auditoria como usuario.recordatorio. Envían el admin de empresa (su empresa) y el superadmin, con automatizacion.gestionar; un usuario fuera del alcance responde 404 y no se envía a nadie. «Recordar a todos» va a los atrasados o vencidos de la lista filtrada; «Recordar a los pendientes», a los trabajadores con certificados por vencer o vencidos que cumplen los filtros. Los botones no usan el verde de WhatsApp: el canal lo decide RN-NOT-01.",
+     "mensaje": "Omitidos en la respuesta 202, con su motivo: «Aún no activa su cuenta.» / «Su cuenta está bloqueada.» / «Está inactivo.» / «No tiene cursos pendientes.» / «Ya recibió un recordatorio hoy.» · 422 VALIDACION: «Elige al menos un trabajador.» / «Puedes enviar hasta 500 recordatorios a la vez.» · 404 NO_ENCONTRADO: un usuario de otra empresa",
+     "capa": "API+UI",
+     "http": "202 / 404 / 422"
     }
    ]
   },
@@ -7906,6 +7913,13 @@
      "descripcion": "Bitácora de envíos con estado de entrega.",
      "roles": "AE SA",
      "reglas": "RN-NOT-03"
+    },
+    {
+     "metodo": "POST",
+     "ruta": "/recordatorios",
+     "descripcion": "Recordatorio manual (T-79 #434; P-178 #433, punto 1; P-180 #443). Cuerpo { usuario_ids } (1 a 500; la pantalla parte en tandas). Envía el mensaje fijo recordatorio_manual por el canal de RN-NOT-01, solo a usuarios activos con matrícula pendiente y como máximo 1 al día de Lima por trabajador; cada envío queda auditado (usuario.recordatorio). Responde 202 { enviados, omitidos: [{ usuario_id, nombre, motivo }], en_espera } (en_espera = true de 21:00 a 07:00, RN-NOT-02). Un usuario fuera del alcance: 404 NO_ENCONTRADO y no se envía a nadie. Lista vacía o de más de 500: 422 VALIDACION.",
+     "roles": "AE SA",
+     "reglas": "RN-NOT-07, RN-NOT-01, RN-NOT-02"
     }
    ]
   },
@@ -14129,6 +14143,68 @@
      ],
      "datos": "",
      "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). Canal por envío, P-113 (#212) y P-105 (#203)."
+    },
+    {
+     "id": "CP-NOT-16",
+     "titulo": "Recordatorio manual desde Usuarios, por el canal de RN-NOT-01 y uno al día",
+     "actor": "Admin de empresa",
+     "reglas": "RN-NOT-07, RN-NOT-01, RN-NOT-02, RN-ACT-06",
+     "prioridad": "Alta",
+     "dado": "María, admin de Empresa Andina, con WhatsApp conectado y la plantilla recordatorio_manual aprobada; Juan aceptó WhatsApp y tiene un curso en curso, Rosa solo tiene correo y un curso sin iniciar, Norma está pre-matriculada con WhatsApp aceptado y un curso sin iniciar, y Carlos tiene todos sus cursos aprobados",
+     "pasos": [
+      "En Usuarios elige a Juan, Rosa, Norma y Carlos, pulsa «Enviar recordatorio» y confirma",
+      "Elige otra vez a Juan y pulsa «Enviar recordatorio» el mismo día"
+     ],
+     "esperado": [
+      "Ve «Enviamos el recordatorio a 2 trabajadores.» y, en «No se envió a:», «Norma Quispe: Aún no activa su cuenta.» y «Carlos Quispe: No tiene cursos pendientes.»",
+      "A Juan le sale el recordatorio por WhatsApp y a Rosa por correo, con el mensaje fijo recordatorio_manual, y los dos ven «Tu empresa te recuerda completar tus cursos pendientes.» en la campana",
+      "Norma no recibe ningún WhatsApp, correo ni aviso en la campana",
+      "El segundo envío muestra «No se envió ningún recordatorio.» con «Juan Quispe: Ya recibió un recordatorio hoy.» y no sale otro mensaje",
+      "Cada recordatorio enviado queda en registro_auditoria como usuario.recordatorio"
+     ],
+     "datos": "",
+     "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-79 (#434) a partir de P-178 (#433, punto 1), aprobada por NOVIT el 17/12/2026. Destinatarios, motivos, textos y permiso según la propuesta de P-180 (#443). Nunca a quien no activó su cuenta: la activación va solo por correo (RN-ACT-06, CP-ACT-16). De 21:00 a 07:00 el mensaje espera a las 07:00 (RN-NOT-02)."
+    },
+    {
+     "id": "CP-NOT-17",
+     "titulo": "Recordatorios solo de la propia empresa y de quien puede enviarlos",
+     "actor": "Admin de empresa",
+     "reglas": "RN-NOT-07, RN-SEG-08",
+     "prioridad": "Alta",
+     "dado": "Rosa de Empresa Andina con un curso pendiente, José de otra empresa con un curso pendiente y un supervisor de Andina",
+     "pasos": [
+      "María pide POST /v1/recordatorios con Rosa y José",
+      "María pide POST /v1/recordatorios con una lista vacía",
+      "El supervisor pide POST /v1/recordatorios con Rosa"
+     ],
+     "esperado": [
+      "El primer pedido responde 404 NO_ENCONTRADO y no se envía a nadie, tampoco a Rosa",
+      "El segundo responde 422 VALIDACION «Elige al menos un trabajador.»",
+      "El supervisor recibe 403 SIN_PERMISO"
+     ],
+     "datos": "",
+     "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-79 (#434). Envían el admin de empresa (su empresa) y el superadmin, con automatizacion.gestionar (P-180 #443, punto 2)."
+    },
+    {
+     "id": "CP-NOT-18",
+     "titulo": "Recordar desde Reportes y Certificados",
+     "actor": "Admin de empresa",
+     "reglas": "RN-NOT-07, RN-REP-04",
+     "prioridad": "Media",
+     "dado": "Empresa Andina con el curso obligatorio «Uso correcto de EPP»: Juan lo tiene desaprobado, Rosa en curso con la fecha límite vencida, Pedro aprobado con su certificado vigente y Elena con su certificado por vencer y su recertificación sin iniciar",
+     "pasos": [
+      "María abre Reportes, pulsa «Recordar a todos» y confirma",
+      "Pulsa 💬 en la fila de Pedro y confirma",
+      "Abre Certificados, pulsa «Recordar a los pendientes» y confirma"
+     ],
+     "esperado": [
+      "«Recordar a todos» pregunta por 2 trabajadores atrasados o vencidos y envía el recordatorio a Juan y Rosa",
+      "💬 en la fila de Pedro muestra «Pedro Quispe: No tiene cursos pendientes.»",
+      "«Recordar a los pendientes» envía el recordatorio solo a Elena",
+      "La pantalla funciona en 360 px de ancho"
+     ],
+     "datos": "",
+     "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-79 (#434). «Recordar a todos» va a los atrasados o vencidos de la lista filtrada (RN-REP-04) y «Recordar a los pendientes», a los trabajadores con certificados por vencer o vencidos que cumplen los filtros (P-180 #443, punto 6)."
     }
    ]
   },
@@ -16255,8 +16331,8 @@
    "AE": "empresa",
    "AA": "—",
    "SA": "todo",
-   "endpoints": "GET · POST · PATCH /automatizaciones, GET /envios",
-   "notas": ""
+   "endpoints": "GET · POST · PATCH /automatizaciones, GET /envios, POST /recordatorios",
+   "notas": "POST /recordatorios: recordatorio manual de Usuarios, Reportes y Certificados (RN-NOT-07, T-79 #434, P-180 #443)."
   },
   {
    "clave": "reporte.exportar",

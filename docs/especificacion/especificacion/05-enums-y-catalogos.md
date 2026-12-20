@@ -780,7 +780,7 @@ Matriz aprobada por NOVIT (decisión #58). Sin roles personalizados (decisión #
 | `ruta.gestionar` | — | — | empresa | — | todo | GET · POST · PATCH /rutas, POST /rutas/{id}/asignaciones, GET /rutas/{id}/asignaciones, DELETE /rutas/{id}/asignaciones/{asignacion_id} | P-111 (#210). |
 | `matricula.gestionar` | — | — | empresa | — | todo | POST /matriculas, GET /cursos/{id}/matriculas | GET /cursos/{id}/matriculas, decisión #182. |
 | `certificado.ver` | propio | — | empresa | — | todo | GET /certificados/{id}/pdf, GET /certificados, POST /certificados/{id}/reenviar | La lista y el reenvío del admin, sin dárselos al supervisor ni al admin_aseguradora (P-98, #196). |
-| `automatizacion.gestionar` | — | — | empresa | — | todo | GET · POST · PATCH /automatizaciones, GET /envios |  |
+| `automatizacion.gestionar` | — | — | empresa | — | todo | GET · POST · PATCH /automatizaciones, GET /envios, POST /recordatorios | POST /recordatorios: recordatorio manual de Usuarios, Reportes y Certificados (RN-NOT-07, T-79 #434, P-180 #443). |
 | `reporte.exportar` | — | — | empresa | aseguradora | todo | POST /reportes/avance/pdf, GET /reportes/cumplimiento-sunafil, POST /reportes/avance/excel | El supervisor no exporta (P-101, #199). Para el admin_aseguradora la exportación es de una empresa, con empresa_id (P-99, #197). |
 | `activacion.ver` | — | sede | empresa | aseguradora | todo | GET /activacion/resumen, GET /activacion/trabajadores, GET /activacion/solicitudes |  |
 | `activacion.desbloquear` | — | — | empresa | — | todo | POST /activacion/trabajadores/{usuario_id}/desbloquear |  |
