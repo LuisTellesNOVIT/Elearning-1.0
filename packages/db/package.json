@@ -26,6 +26,7 @@
     "migrate:despliegue": "node dist/despliegue/migrar-despliegue.js",
     "migrate:verificar": "prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code",
     "semilla": "pnpm --filter @novit/reglas run build && prisma generate && tsc -p tsconfig.build.json && node dist/semilla/ejecutar.js && pnpm --filter @novit/api run semilla:logros",
+    "semilla:catalogo": "pnpm --filter @novit/reglas run build && prisma generate && tsc -p tsconfig.build.json && node dist/semilla/ejecutar-catalogo.js",
     "crear-superadmin": "pnpm --filter @novit/reglas run build && prisma generate && tsc -p tsconfig.build.json && node dist/superadmin/crear-superadmin.js",
     "studio": "prisma studio"
   },

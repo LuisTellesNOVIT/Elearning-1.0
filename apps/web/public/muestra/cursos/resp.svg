@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+<defs>
+<linearGradient id="fondo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2A86AC"/><stop offset="1" stop-color="#0B4A82"/></linearGradient>
+<radialGradient id="luz" cx=".5" cy=".46" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".26"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+<pattern id="trama" width="40" height="40" patternUnits="userSpaceOnUse"><circle cx="20" cy="20" r="2" fill="#fff" opacity=".13"/></pattern>
+</defs>
+<rect width="1280" height="720" fill="url(#fondo)"/>
+<rect width="1280" height="720" fill="url(#trama)"/>
+<rect width="1280" height="720" fill="url(#luz)"/>
+<circle cx="640" cy="360" r="300" fill="#fff" opacity=".07"/>
+<path d="M0 610C220 540 380 650 640 606S1060 548 1280 600V720H0Z" fill="#0B4A82" opacity=".55"/>
+<path d="M0 660C260 610 460 700 760 654S1140 640 1280 668V720H0Z" fill="#8BE3D0" opacity=".28"/>
+<path d="M470 250 C540 200 740 200 810 250" fill="none" stroke="#ffffff" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" /><path d="M480 420 C440 380 440 300 470 250 M800 420 C840 380 840 300 810 250" fill="none" stroke="#ffffff" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" /><path d="M640 230 c70 0 100 60 112 130 c10 70-40 150-112 150 s-122-80-112-150 c12-70 42-130 112-130z" fill="#ffffff" /><circle cx="640" cy="400" r="44" fill="#0B4A82" /><circle cx="640" cy="400" r="44" fill="none" stroke="#8BE3D0" stroke-width="10"/><path d="M616 388h48M616 412h48" fill="none" stroke="#ffffff" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" style="stroke:#8BE3D0;stroke-width:8"/><circle cx="490" cy="430" r="72" fill="#8BE3D0" /><circle cx="490" cy="430" r="44" fill="#0B4A82" opacity=".55"/><circle cx="790" cy="430" r="72" fill="#8BE3D0" /><circle cx="790" cy="430" r="44" fill="#0B4A82" opacity=".55"/><circle cx="330" cy="230" r="10" fill="#ffffff" opacity=".45"/><circle cx="300" cy="300" r="16" fill="#ffffff" opacity=".45"/><circle cx="360" cy="330" r="8" fill="#ffffff" opacity=".45"/><circle cx="930" cy="240" r="14" fill="#ffffff" opacity=".45"/><circle cx="985" cy="310" r="9" fill="#ffffff" opacity=".45"/><circle cx="915" cy="330" r="7" fill="#ffffff" opacity=".45"/>
+</svg>

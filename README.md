@@ -129,6 +129,28 @@ misma marca en `registro_auditoria` que deja el job de las 00:30, que así no lo
   trae sigue las decisiones #122 y #123.
 - Corre como dueño de las tablas (el usuario de `DATABASE_URL`), que no está sujeto a la RLS.
 
+### Catálogo del prototipo: 18 cursos y tres rutas (#458)
+
+`pnpm --filter @novit/db semilla:catalogo` agrega, sobre la semilla ya cargada, los 12 cursos generales
+que faltan para los 18 del prototipo (con lecciones, banco de 20 preguntas y evaluación, todo
+«[MUESTRA]») y tres rutas de Empresa Andina, activas y **sin asignar**: asignarlas matricula y avisa a
+los trabajadores (RN-RUT-02). No forma parte de la semilla ni de la CI, que esperan 6 cursos.
+
+```bash
+APP_ENTORNO=pruebas DATABASE_URL='<URL directa del dueño>' pnpm --filter @novit/db semilla:catalogo --simular  # no guarda nada
+APP_ENTORNO=pruebas DATABASE_URL='<URL directa del dueño>' pnpm --filter @novit/db semilla:catalogo            # carga
+```
+
+- Todo va en una transacción: o se carga completo o no cambia nada. `--simular` hace la carga, la
+  deshace y muestra qué crearía. Contra Neon puede tardar varios minutos (límite: 15).
+- Aborta si no existe Empresa Andina o alguno de los 6 cursos de la semilla, o si otro curso ya usa uno
+  de los códigos o títulos. Igual que la semilla, nunca corre en producción.
+- Se puede repetir: no borra ni duplica filas. Reconoce sus cursos por un id fijo; si alguien editó el
+  curso, sus lecciones, su banco o su evaluación después de la carga, no lo vuelve a tocar. Una ruta
+  que ya existe tampoco se toca, ni sus asignaciones.
+- Los datos están en `datos-catalogo.ts` y `datos-catalogo-preguntas.ts`; las portadas, ilustraciones
+  propias en SVG, en `apps/web/public/muestra/cursos/`.
+
 ### Aislamiento por empresa (RLS, #52)
 
 La migración `20261213010000_rls_alcance` activa Row Level Security en todas las tablas y crea el rol

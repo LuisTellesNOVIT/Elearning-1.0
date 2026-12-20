@@ -22,6 +22,7 @@ import {
   muestra,
   type CursoSemilla,
   type FilaCalificacion,
+  type LeccionSemilla,
   type TipoLeccionSemilla,
 } from './datos-etapa-1.js';
 
@@ -55,10 +56,15 @@ interface PreguntaCargada {
   copia: { id: string; letra: string; texto: string; es_correcta: boolean }[];
 }
 
-interface CursoCargado {
+/** Un curso con sus módulos y lecciones ya armados: los 6 de la semilla o los 12 del catálogo (#458). */
+export interface CursoConContenido extends Omit<CursoSemilla, 'modulos'> {
+  contenido: readonly { titulo: string; lecciones: readonly LeccionSemilla[] }[];
+}
+
+export interface CursoCargado {
   id: string;
   evaluacion_id: string;
-  /** Ids de las 20 lecciones en orden, con su tipo. */
+  /** Ids de las lecciones en orden, con su tipo (20 en los cursos de la semilla). */
   lecciones: { id: string; tipo: TipoLeccionSemilla }[];
   preguntas: PreguntaCargada[];
 }
@@ -98,7 +104,14 @@ export async function cargarSemillaEtapa1(tx: Tx): Promise<ResumenSemillaEtapa1>
   for (const curso of CURSOS) {
     const categoriaId = categorias.get(curso.categoria);
     if (categoriaId === undefined) throw new Error(`Categoría «${curso.categoria}» no definida.`);
-    cursos.set(curso.codigo, await cargarCurso(tx, curso, categoriaId, recursos));
+    if (curso.modulos.length * LECCIONES_POR_MODULO !== LECCIONES_POR_CURSO) {
+      throw new Error(`El curso ${curso.codigo} debe tener ${LECCIONES_POR_CURSO} lecciones.`);
+    }
+    const contenido = curso.modulos.map((tema) => ({
+      titulo: muestra(tema),
+      lecciones: leccionesDelModulo(tema),
+    }));
+    cursos.set(curso.codigo, await cargarCurso(tx, { ...curso, contenido }, categoriaId, recursos));
   }
 
   // Decisión #16: el curso base de FeSeguros es SST.
@@ -155,11 +168,16 @@ export function duraciones(total: number, cantidad: number): number[] {
   return Array.from({ length: cantidad }, (_, i) => base + (i < resto ? 1 : 0));
 }
 
-async function cargarCurso(
+/**
+ * Crea o actualiza un curso del catálogo general con sus módulos, lecciones, banco y evaluación.
+ * `id` fija el id del curso al crearlo; sin él lo genera la base (semilla de la etapa 1).
+ */
+export async function cargarCurso(
   tx: Tx,
-  curso: CursoSemilla,
+  curso: CursoConContenido,
   categoriaId: string,
   recursos: { video: string; pdf: string },
+  id?: string,
 ): Promise<CursoCargado> {
   const datosCurso = {
     categoria_id: categoriaId,
@@ -185,7 +203,7 @@ async function cargarCurso(
   const { id: cursoId } =
     existente === null
       ? await tx.curso.create({
-          data: { ...datosCurso, empresa_id: null, codigo: curso.codigo },
+          data: { ...datosCurso, id, empresa_id: null, codigo: curso.codigo },
           select: { id: true },
         })
       : await tx.curso.update({
@@ -194,25 +212,25 @@ async function cargarCurso(
           select: { id: true },
         });
 
-  if (curso.modulos.length * LECCIONES_POR_MODULO !== LECCIONES_POR_CURSO) {
-    throw new Error(`El curso ${curso.codigo} debe tener ${LECCIONES_POR_CURSO} lecciones.`);
-  }
-  const minutos = duraciones(curso.duracion_min, LECCIONES_POR_CURSO);
+  const minutos = duraciones(
+    curso.duracion_min,
+    curso.contenido.reduce((n, m) => n + m.lecciones.length, 0),
+  );
   const lecciones: CursoCargado['lecciones'] = [];
-  for (const [i, tema] of curso.modulos.entries()) {
+  for (const [i, { titulo, lecciones: delModulo }] of curso.contenido.entries()) {
     const modulo = await tx.modulo.upsert({
       where: { curso_id_orden: { curso_id: cursoId, orden: i + 1 } },
-      create: { curso_id: cursoId, orden: i + 1, titulo: muestra(tema) },
-      update: { titulo: muestra(tema) },
+      create: { curso_id: cursoId, orden: i + 1, titulo },
+      update: { titulo },
       select: { id: true },
     });
-    for (const [j, leccion] of leccionesDelModulo(tema).entries()) {
+    for (const [j, leccion] of delModulo.entries()) {
       const recursoId =
         leccion.tipo === 'video' ? recursos.video : leccion.tipo === 'pdf' ? recursos.pdf : null;
       const datos = {
         titulo: leccion.titulo,
         tipo: leccion.tipo,
-        duracion_min: minutos[i * LECCIONES_POR_MODULO + j] ?? 0,
+        duracion_min: minutos[lecciones.length] ?? 0,
         recurso_id: recursoId,
         contenido_texto: leccion.contenido_texto,
         url: leccion.url,
