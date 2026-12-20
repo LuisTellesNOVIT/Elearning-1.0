@@ -81,3 +81,29 @@ export const revocarCertificado = (id: string, motivo: string) =>
     method: 'POST',
     body: JSON.stringify({ motivo }),
   });
+
+/**
+ * «Recordar a los pendientes» (RN-NOT-07; T-79 #434; P-180 #443, punto 6): los trabajadores con
+ * certificados por vencer o vencidos que cumplen los filtros de la lista (curso, sede y búsqueda).
+ * Con el chip «Vigente» o «Revocado» no hay pendientes. Recorre todas las páginas de 50.
+ */
+export async function trabajadoresPendientes(
+  f: FiltrosCertificados,
+  empresaId: string | null = null,
+): Promise<string[]> {
+  const estados: EstadoCertificado[] =
+    f.estado === 'todos'
+      ? ['por_vencer', 'vencido']
+      : f.estado === 'por_vencer' || f.estado === 'vencido'
+        ? [f.estado]
+        : [];
+  const ids = new Set<string>();
+  for (const estado of estados) {
+    for (let page = 1; ; page++) {
+      const r = await listarCertificados({ ...f, estado }, page, empresaId);
+      for (const c of r.datos) ids.add(c.trabajador.id);
+      if (r.datos.length === 0 || page * r.por_pagina >= r.total) break;
+    }
+  }
+  return [...ids];
+}

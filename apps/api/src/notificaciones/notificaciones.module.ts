@@ -6,6 +6,8 @@ import { CanalesPlataforma } from './canales-plataforma.js';
 import { Notificaciones, RELOJ_NOTIFICACIONES } from './notificaciones.service.js';
 import { WebhookCorreoController } from './webhook-correo.controller.js';
 import { PreferenciasController, PreferenciasService } from './preferencias.js';
+import { RecordatoriosController } from './recordatorios.controller.js';
+import { RecordatoriosService } from './recordatorios.service.js';
 import { WebhookCorreoService } from './webhook-correo.service.js';
 
 /**
@@ -18,7 +20,13 @@ import { WebhookCorreoService } from './webhook-correo.service.js';
 @Global()
 @Module({
   imports: [AutomatizacionesModule],
-  controllers: [CampanaController, WebhookCorreoController, PreferenciasController],
+  controllers: [
+    CampanaController,
+    WebhookCorreoController,
+    PreferenciasController,
+    // T-79 (#434): recordatorio manual del admin (RN-NOT-07).
+    RecordatoriosController,
+  ],
   providers: [
     Notificaciones,
     CampanaService,
@@ -26,6 +34,7 @@ import { WebhookCorreoService } from './webhook-correo.service.js';
     // HU-S04 (#75): estado del correo y de WhatsApp en cada envío, y el consentimiento.
     CanalesPlataforma,
     PreferenciasService,
+    RecordatoriosService,
     { provide: RELOJ_NOTIFICACIONES, useValue: { ahora: () => new Date() } },
   ],
   exports: [Notificaciones, RELOJ_NOTIFICACIONES],
