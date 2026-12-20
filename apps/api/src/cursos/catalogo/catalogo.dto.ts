@@ -113,8 +113,33 @@ export class ModuloTemarioRespuesta {
   @ApiProperty({ type: [LeccionTemarioRespuesta] }) lecciones: LeccionTemarioRespuesta[];
 }
 
+export class InstructorRespuesta {
+  @ApiProperty({ example: 'Ing. Lucía Paredes' }) nombre: string;
+  @ApiProperty({ nullable: true, type: String, example: 'Instructora · Especialista SST' })
+  cargo: string | null;
+}
+
+export class VideoPresentacionRespuesta {
+  @ApiProperty({ description: 'URL firmada del MP4 (RN-CUR-07: sin HLS hasta AWS, #161).' })
+  url: string;
+  @ApiProperty({ nullable: true, type: Number }) duracion_seg: number | null;
+}
+
 export class CursoDetalleRespuesta extends CursoCatalogoRespuesta {
   @ApiProperty({ type: [ModuloTemarioRespuesta] }) modulos: ModuloTemarioRespuesta[];
+
+  // Ficha del curso (T-80 #435, P-178 #433, RN-CUR-11): sin dato, null o [] y no se muestra.
+  @ApiProperty({ type: InstructorRespuesta, nullable: true })
+  instructor: InstructorRespuesta | null;
+  @ApiProperty({ type: [String], description: '«Lo que aprenderás».' }) aprendizajes: string[];
+  @ApiProperty({ type: [String], description: '«Habilidades que ganarás».' })
+  habilidades: string[];
+  @ApiProperty({
+    type: VideoPresentacionRespuesta,
+    nullable: true,
+    description: 'Video de presentación; se carga solo al pulsar «Ver presentación».',
+  })
+  video_presentacion: VideoPresentacionRespuesta | null;
 
   @ApiProperty({
     format: 'uuid',

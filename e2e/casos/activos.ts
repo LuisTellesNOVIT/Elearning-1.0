@@ -426,6 +426,10 @@ export const CASOS_ACTIVOS: readonly string[] = [
   // casos/pasos/historial-moderadores.ts. Siguen con @propuesto hasta que NOVIT los confirme.
   'CP-COM-23',
   'CP-COM-24',
+  // T-80 · Ficha del curso e historial de versiones (#435; P-178 #433, puntos 2 y 12): pasos en
+  // casos/pasos/ficha-curso.ts. Siguen con @propuesto hasta que NOVIT los confirme.
+  'CP-CUR-19',
+  'CP-CUR-20',
   // HU-S03 · Leads (#92, P-137 #258, P-138 #259). Pasos en casos/pasos/leads.ts. El «a las 10:00» de
   // CP-LEA-06 (RN-NOT-02) se prueba con el reloj fijo en apps/api/test/leads.integracion.test.ts.
   'CP-LEA-01',

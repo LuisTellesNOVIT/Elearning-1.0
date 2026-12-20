@@ -17,11 +17,16 @@ import {
 import estilos from '../cursos.module.css';
 import { useRutasEditor } from '../rutas-editor';
 import { EditorModulos } from './editor-modulos';
+import { FichaCurso } from './ficha-editor';
+import { HistorialVersiones } from './historial-versiones';
 import { SelectorArchivo } from './selector-archivo';
 
 export type Aviso = { tono: 'exito' | 'error' | 'info'; texto: string } | null;
 
-/** Editor del curso (HU-A03, #67): datos generales, portada, módulos y lecciones, y su estado. */
+/**
+ * Editor del curso (HU-A03, #67): datos generales, portada, módulos y lecciones, y su estado. T-80
+ * (#435): la ficha del curso (RN-CUR-11) y el «Historial de versiones» (P-178 #433).
+ */
 export function PantallaEditorCurso({ id }: { id: string }) {
   return (
     <PortalConSesion portal="admin" titulo="Editor de curso">
@@ -109,30 +114,34 @@ export function EditorCurso({ id }: { id: string }) {
         {publicadoAlgunaVez ? (
           <span className={estilos.detalle}>Versión {curso.version}</span>
         ) : null}
-        {editable ? (
-          <div className={estilos.cabeceraBotones}>
-            {curso.estado === 'borrador' ? (
-              <Boton variante="secundario" onClick={() => void cambiarEstado('eliminar')}>
-                Eliminar
-              </Boton>
-            ) : null}
-            {curso.estado === 'publicado' ? (
-              <Boton variante="secundario" onClick={() => void cambiarEstado('archivar')}>
-                Archivar
-              </Boton>
-            ) : null}
-            {curso.estado === 'archivado' && curso.matriculas_activas === 0 ? (
-              <Boton variante="secundario" onClick={() => void cambiarEstado('eliminar')}>
-                Eliminar
-              </Boton>
-            ) : null}
-            {curso.estado !== 'publicado' ? (
-              <Boton onClick={() => void cambiarEstado('publicar')}>
-                {curso.estado === 'archivado' ? 'Volver a publicar' : 'Publicar'}
-              </Boton>
-            ) : null}
-          </div>
-        ) : null}
+        <div className={estilos.cabeceraBotones}>
+          {/* T-80 (#435; P-178 #433, punto 12): solo lectura, desde la auditoría. */}
+          <HistorialVersiones cursoId={curso.id} />
+          {editable ? (
+            <>
+              {curso.estado === 'borrador' ? (
+                <Boton variante="secundario" onClick={() => void cambiarEstado('eliminar')}>
+                  Eliminar
+                </Boton>
+              ) : null}
+              {curso.estado === 'publicado' ? (
+                <Boton variante="secundario" onClick={() => void cambiarEstado('archivar')}>
+                  Archivar
+                </Boton>
+              ) : null}
+              {curso.estado === 'archivado' && curso.matriculas_activas === 0 ? (
+                <Boton variante="secundario" onClick={() => void cambiarEstado('eliminar')}>
+                  Eliminar
+                </Boton>
+              ) : null}
+              {curso.estado !== 'publicado' ? (
+                <Boton onClick={() => void cambiarEstado('publicar')}>
+                  {curso.estado === 'archivado' ? 'Volver a publicar' : 'Publicar'}
+                </Boton>
+              ) : null}
+            </>
+          ) : null}
+        </div>
       </div>
 
       <div aria-live="polite">
@@ -176,6 +185,15 @@ export function EditorCurso({ id }: { id: string }) {
             alGuardar={(nuevo) => {
               setCurso(nuevo);
               setAviso({ tono: 'exito', texto: 'Guardamos los cambios del curso.' });
+            }}
+          />
+          <FichaCurso
+            key={`ficha-${curso.id}`}
+            curso={curso}
+            editable={editable}
+            alGuardar={(nuevo, texto) => {
+              setCurso(nuevo);
+              setAviso({ tono: 'exito', texto });
             }}
           />
           <EditorModulos
