@@ -708,6 +708,15 @@ a:hover {
     object-fit: contain;
   }
 
+  /* En 360 px la lupa del buscador (T-85 #440) va en la primera línea, junto a los dos logos. */
+  .fs-marco__cabecera:has(.fs-buscador) {
+    column-gap: 8px;
+  }
+
+  .fs-marco__cabecera:has(.fs-buscador) .fs-marco__logo-empresa-movil {
+    max-width: 56px;
+  }
+
   .fs-marco__logo-movil .fs-logo {
     height: 24px;
     width: auto;

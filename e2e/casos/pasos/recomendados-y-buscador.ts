@@ -47,11 +47,10 @@ const usuario = (empresa: string, nombres: string, puesto: string | null, rol = 
 /** Puesto de la empresa; `crearAndina` ya crea algunos. */
 const crearPuesto = async (empresa: string, nombre: string) =>
   (
-    await bd().puesto.upsert({
-      where: { empresa_id_nombre: { empresa_id: empresa, nombre } },
-      create: { empresa_id: empresa, nombre, nivel: 'operativo', alto_riesgo: true },
-      update: {},
-    })
+    (await bd().puesto.findFirst({ where: { empresa_id: empresa, nombre } })) ??
+    (await bd().puesto.create({
+      data: { empresa_id: empresa, nombre, nivel: 'operativo', alto_riesgo: true },
+    }))
   ).id;
 
 /** Ruta activa asignada a un puesto; `previo` es el prerrequisito del último curso. */

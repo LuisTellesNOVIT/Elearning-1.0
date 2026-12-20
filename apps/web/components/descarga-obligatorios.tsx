@@ -105,6 +105,15 @@ export function DescargaObligatorios({
             {descargados.length === 1 ? 'descargado' : 'descargados'}
             {descargados.length > 0 ? ` · ${tamanoLegible(suma(descargados))}` : ''}
           </p>
+          <div role="status">
+            {paso.tipo === 'descargando' ? (
+              <p>
+                Descargando curso {paso.numero} de {paso.total}: {paso.titulo}…
+              </p>
+            ) : pendientes.length === 0 && bloqueados.length === 0 ? (
+              <p>{MENSAJES_DESCARGA.obligatoriosListos}</p>
+            ) : null}
+          </div>
         </div>
         {pendientes.length > 0 && (paso.tipo === 'inicio' || paso.tipo === 'preparando') ? (
           <button
@@ -117,15 +126,6 @@ export function DescargaObligatorios({
               ? 'Calculando el tamaño…'
               : MENSAJES_DESCARGA.botonObligatorios}
           </button>
-        ) : null}
-      </div>
-      <div role="status">
-        {paso.tipo === 'descargando' ? (
-          <p>
-            Descargando curso {paso.numero} de {paso.total}: {paso.titulo}…
-          </p>
-        ) : pendientes.length === 0 && bloqueados.length === 0 ? (
-          <p>{MENSAJES_DESCARGA.obligatoriosListos}</p>
         ) : null}
       </div>
       {paso.tipo === 'confirmar' ? (
