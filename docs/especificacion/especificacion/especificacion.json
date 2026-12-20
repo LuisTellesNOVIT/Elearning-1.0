@@ -1056,6 +1056,41 @@
        "llave": "",
        "nulo": "S",
        "notas": ""
+      },
+      {
+       "campo": "instructor_nombre",
+       "tipo": "VARCHAR(120)",
+       "llave": "",
+       "nulo": "S",
+       "notas": "Ficha del curso: instructor que muestra el detalle del curso, por ejemplo «Ing. Lucía Paredes». Sin dato no se muestra (RN-CUR-11; P-178 #433, punto 2; T-80 #435)."
+      },
+      {
+       "campo": "instructor_cargo",
+       "tipo": "VARCHAR(120)",
+       "llave": "",
+       "nulo": "S",
+       "notas": "Línea bajo el nombre del instructor (cargo o especialidad). Exige instructor_nombre (RN-CUR-11, T-80 #435)."
+      },
+      {
+       "campo": "aprendizajes",
+       "tipo": "TEXT[]",
+       "llave": "",
+       "nulo": "N",
+       "notas": "«Lo que aprenderás»: hasta 8 puntos de hasta 200 caracteres, sin repetidos; sin dato, vacío (CHECK de cantidad en SQL; RN-CUR-11, T-80 #435)."
+      },
+      {
+       "campo": "habilidades",
+       "tipo": "TEXT[]",
+       "llave": "",
+       "nulo": "N",
+       "notas": "«Habilidades que ganarás»: hasta 10 de hasta 40 caracteres, sin repetidos; sin dato, vacío (CHECK de cantidad en SQL; RN-CUR-11, T-80 #435)."
+      },
+      {
+       "campo": "video_presentacion_recurso_id",
+       "tipo": "UUID",
+       "llave": "FK",
+       "nulo": "S",
+       "notas": "→ recurso de tipo video de la misma empresa del curso: video de presentación del detalle del curso. Se descarga solo cuando el trabajador lo reproduce (RN-CUR-11, T-80 #435)."
       }
      ]
     },
@@ -5967,6 +6002,13 @@
      "mensaje": "Mensajes del paquete: «El paquete no tiene imsmanifest.xml en la raíz del ZIP.» / «El paquete es xAPI (Tin Can) o cmi5: solo se admiten SCORM 1.2 y 2004.» (decisión #171).",
      "capa": "API",
      "http": ""
+    },
+    {
+     "codigo": "RN-CUR-11",
+     "regla": "Ficha del curso (P-178 #433, punto 2; T-80 #435): instructor (nombre y cargo, hasta 120 caracteres cada uno; el cargo exige el nombre), «Lo que aprenderás» (hasta 8 puntos de hasta 200 caracteres), «Habilidades que ganarás» (hasta 10 de hasta 40 caracteres) y video de presentación (un recurso de tipo video ya subido de la misma empresa del curso). Todos son opcionales: sin dato no se muestran en el detalle del curso. Se quitan los espacios sobrantes, los vacíos y los repetidos (sin distinguir mayúsculas ni tildes). Son datos generales: cambiarlos no crea versión (decisión #158). El video no se descarga al abrir el detalle: solo cuando el trabajador lo reproduce.",
+     "mensaje": "Mensajes (422 VALIDACION, en el campo): «El nombre del instructor admite hasta 120 caracteres.» / «El cargo del instructor admite hasta 120 caracteres.» / «Escribe el nombre del instructor.» / «Escribe hasta 8 puntos en «Lo que aprenderás».» / «Cada punto de «Lo que aprenderás» admite hasta 200 caracteres.» / «Escribe hasta 10 habilidades.» / «Cada habilidad admite hasta 40 caracteres.» / «El video de presentación debe ser un video subido a este curso.» (propuestos en T-80 #435). Un video de otra empresa responde 404 NO_ENCONTRADO.",
+     "capa": "API+BD",
+     "http": "422 / 404"
     }
    ]
   },
@@ -7219,16 +7261,16 @@
     {
      "metodo": "GET",
      "ruta": "/cursos/{id}",
-     "descripcion": "Detalle con módulos, lecciones y estado del usuario. Un curso en borrador, eliminado o de otra empresa responde 404 NO_ENCONTRADO sin revelar que existe; uno archivado lo ven quienes tienen una matrícula de ese curso que no está cerrada y quien lo gestiona (decisión #168). Trae el avance por lección y la lección de «Continuar curso»: con todas completadas abre la primera (repaso) (decisión #174).",
+     "descripcion": "Detalle con módulos, lecciones y estado del usuario. Un curso en borrador, eliminado o de otra empresa responde 404 NO_ENCONTRADO sin revelar que existe; uno archivado lo ven quienes tienen una matrícula de ese curso que no está cerrada y quien lo gestiona (decisión #168). Trae el avance por lección y la lección de «Continuar curso»: con todas completadas abre la primera (repaso) (decisión #174). Trae la ficha del curso: instructor (nombre y cargo), aprendizajes, habilidades y video_presentacion (URL firmada y duración); sin dato, null o [] (RN-CUR-11, T-80 #435).",
      "roles": "TR SU AE AA SA",
-     "reglas": "RN-RUT-04, RN-CUR-04, RN-SEG-08"
+     "reglas": "RN-RUT-04, RN-CUR-04, RN-SEG-08, RN-CUR-11"
     },
     {
      "metodo": "PATCH",
      "ruta": "/cursos/{id}",
-     "descripcion": "Edita los datos del curso. Cambiar el título, la descripción o la portada no crea versión: la versión la crean los cambios de contenido de las lecciones (decisión #158).",
+     "descripcion": "Edita los datos del curso. Cambiar el título, la descripción o la portada no crea versión: la versión la crean los cambios de contenido de las lecciones (decisión #158). También edita la ficha del curso: instructor_nombre, instructor_cargo, aprendizajes, habilidades y video_presentacion_recurso_id; null o vacío lo quita y no crea versión (RN-CUR-11, P-178 #433, T-80 #435).",
      "roles": "AE SA",
-     "reglas": "RN-CUR-01, RN-CUR-03, RN-CUR-05, RN-CUR-08, RN-BAN-01"
+     "reglas": "RN-CUR-01, RN-CUR-03, RN-CUR-05, RN-CUR-08, RN-CUR-11, RN-BAN-01"
     },
     {
      "metodo": "DELETE",
@@ -7303,9 +7345,16 @@
     {
      "metodo": "GET",
      "ruta": "/gestion/cursos/{id}",
-     "descripcion": "Curso en cualquier estado con módulos, lecciones, materiales y lo que falta para publicar (decisión #171).",
+     "descripcion": "Curso en cualquier estado con módulos, lecciones, materiales y lo que falta para publicar (decisión #171). Trae la ficha del curso, con el video de presentación (id, nombre y URL firmada) (RN-CUR-11, T-80 #435).",
      "roles": "AE SA",
-     "reglas": "RN-CUR-02, RN-SEG-08"
+     "reglas": "RN-CUR-02, RN-SEG-08, RN-CUR-11"
+    },
+    {
+     "metodo": "GET",
+     "ruta": "/gestion/cursos/{id}/versiones",
+     "descripcion": "«Historial de versiones» del editor, de solo lectura (P-178 #433, punto 12; T-80 #435): datos con cada versión, de la más reciente a la primera, su fecha y si es la actual. La versión 1 lleva la fecha de la primera publicación (o la de creación, si nunca se publicó); cada versión siguiente, la del registro curso.version de registro_auditoria que la creó; si ese registro ya se depuró (RN-SEG-12), fecha null. Mismo alcance que GET /gestion/cursos/{id}: un curso de otra empresa responde 404 NO_ENCONTRADO; el admin_empresa ve también el historial de los cursos generales publicados. No permite volver a una versión anterior.",
+     "roles": "AE SA",
+     "reglas": "RN-CUR-05, RN-SEG-08"
     },
     {
      "metodo": "GET",
@@ -7890,6 +7939,20 @@
      "descripcion": "Datos del reporte de avance. Indicadores, cumplimiento por área, ranking de sedes, cursos críticos y detalle por trabajador de P-100 (#198). AA y SA aceptan empresa_id; sin él consolidan sus empresas (P-99, #197). La vista imprimible del portal usa estos datos (P-101, #199).",
      "roles": "SU AE AA SA",
      "reglas": "RN-REP-01, RN-REP-04"
+    },
+    {
+     "metodo": "GET",
+     "ruta": "/reportes/cursos",
+     "descripcion": "Pestaña «Por curso» de Reportes (T-83 #438; P-178 #433, punto 4). Una fila por curso con al menos una matrícula no cerrada en el alcance: inscritos, avance (cumplimiento de RN-REP-04 del curso, nulo si nadie lo tiene asignado como obligatorio), evaluaciones, aprobacion_pct (filas con nota ≥ su nota mínima ÷ filas con nota, RN-CER-07 y P-107 #205; nulo sin notas) y nota_promedio. Primero los obligatorios, de menor a mayor avance; después los demás, por título. Mismo alcance y empresa_id que /reportes/avance (P-99, #197). Solo lectura, sin exportación ni envío programado (P-183, #454).",
+     "roles": "SU AE AA SA",
+     "reglas": "RN-REP-01, RN-REP-04, RN-CER-07"
+    },
+    {
+     "metodo": "GET",
+     "ruta": "/reportes/certificados",
+     "descripcion": "Pestaña «Certificados y vencimientos» de Reportes (T-83 #438; P-178 #433, punto 4). Un certificado por trabajador no dado de baja y curso, el más reciente: vigentes (incluye los por vencer), por_vencer y vencidos, iguales a los de /reportes/avance; por_mes, los que vencen en el mes en curso (hora de Lima) y en los 11 siguientes, con 0 en los meses sin vencimientos, y despues, los que vencen más adelante. Mismo alcance y empresa_id que /reportes/avance (P-99, #197). Solo lectura, sin exportación ni envío programado (P-183, #454).",
+     "roles": "SU AE AA SA",
+     "reglas": "RN-REP-01, RN-REP-04, RN-CER-04, RN-CER-07"
     },
     {
      "metodo": "POST",
@@ -10664,7 +10727,7 @@
       "El perfil no tiene botones para editar",
       "La pantalla funciona en 360 px de ancho"
      ],
-     "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-81 (#436) a partir de P-178 (#433, punto 5), aprobada por NOVIT el 17/12/2026, con los detalles propuestos en P-184 (#456). Prototipo `is.adminUsuarios`."
+     "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-81 (#436) a partir de P-178 (#433, punto 5), aprobada por NOVIT el 17/12/2026, con los detalles de P-184 (#456), aprobada el 20/12/2026. Prototipo `is.adminUsuarios`."
     },
     {
      "id": "CP-USR-27",
@@ -10686,7 +10749,7 @@
       "La API responde 404 NO_ENCONTRADO con Elena, con José y con un id inexistente",
       "A Rosa le responde 403 SIN_PERMISO"
      ],
-     "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-81 (#436) a partir de P-178 (#433, punto 5), aprobada por NOVIT el 17/12/2026, con los detalles propuestos en P-184 (#456)."
+     "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-81 (#436) a partir de P-178 (#433, punto 5), aprobada por NOVIT el 17/12/2026, con los detalles de P-184 (#456), aprobada el 20/12/2026."
     }
    ]
   },
@@ -11052,6 +11115,54 @@
       "La pantalla no permite subir ni reemplazar paquetes y a 360 px no se desborda"
      ],
      "nota": "Aprobado por NOVIT en #97 (16/12/2026). Lo redactó T-49 (#340) a partir de la respuesta de NOVIT del 15/12/2026 a P-161 (#339). GET /gestion/scorm es de solo lectura; subir y reemplazar siguen en el editor (HU-A03). El estado y el motivo son los del procesamiento de T-19 (#184)."
+    },
+    {
+     "id": "CP-CUR-19",
+     "titulo": "La ficha del curso se guarda en el editor y se muestra solo con dato",
+     "actor": "Admin empresa y trabajador",
+     "reglas": "RN-CUR-11, RN-SEG-08",
+     "prioridad": "Media",
+     "datos": "9 puntos · habilidad de 41 caracteres",
+     "dado": "el curso publicado «Trabajos en altura» de Empresa Andina, con un trabajador matriculado, y «Espacios confinados», un curso sin ficha en el que también está matriculado",
+     "pasos": [
+      "La admin de Andina guarda en «Ficha del curso» el instructor «Ing. Lucía Paredes», su cargo, 2 puntos de «Lo que aprenderás» y 2 habilidades",
+      "Intenta guardar 9 puntos en «Lo que aprenderás» y una habilidad de 41 caracteres",
+      "Sube el video de presentación del curso",
+      "El trabajador abre el detalle de «Trabajos en altura» y pulsa «Ver presentación»",
+      "Abre el detalle de «Espacios confinados»"
+     ],
+     "esperado": [
+      "La ficha se guarda y el curso sigue en la misma versión",
+      "Los 9 puntos responden «Escribe hasta 8 puntos en «Lo que aprenderás».» y la habilidad larga «Cada habilidad admite hasta 40 caracteres.»",
+      "El detalle muestra al instructor con sus iniciales y su cargo, «Lo que aprenderás» y «Habilidades que ganarás»",
+      "El video de presentación se pide solo al pulsar «Ver presentación»",
+      "«Espacios confinados» no muestra instructor, «Lo que aprenderás», habilidades ni video",
+      "La pantalla funciona en 360 px de ancho"
+     ],
+     "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-80 (#435) a partir de la decisión de NOVIT del 17/12/2026 en P-178 (#433, punto 2; prototipo `is.curso` e `is.adminEditor`). Los campos son opcionales y no crean versión (decisión #158). El video de presentación usa el MP4 original hasta la migración a AWS (RN-CUR-07, #161). Un video de otra empresa responde 404 y el catálogo general solo lo edita el superadmin (decisión #21): lo cubren las pruebas de integración de la API."
+    },
+    {
+     "id": "CP-CUR-20",
+     "titulo": "«Historial de versiones» muestra cada versión del curso con su fecha",
+     "actor": "Admin empresa",
+     "reglas": "RN-CUR-05, RN-SEG-08",
+     "prioridad": "Media",
+     "datos": "",
+     "dado": "el curso publicado «Trabajos en altura» de Empresa Andina en la versión 1 y la admin de otra empresa",
+     "pasos": [
+      "La admin de Andina cambia la ficha del curso",
+      "Agrega una lección al curso publicado",
+      "Abre «Historial de versiones» en el editor",
+      "La admin de la otra empresa pide el historial de ese curso"
+     ],
+     "esperado": [
+      "Cambiar la ficha no crea versión",
+      "El historial lista la versión 2 como actual y la versión 1, cada una con su fecha y hora de Lima",
+      "La lista es de solo lectura: no ofrece volver a una versión anterior",
+      "La otra empresa recibe 404 NO_ENCONTRADO",
+      "La pantalla funciona en 360 px de ancho"
+     ],
+     "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-80 (#435) a partir de la decisión de NOVIT del 17/12/2026 en P-178 (#433, punto 12). Las fechas salen de registro_auditoria: la versión 1, de la primera publicación; las demás, del registro curso.version que las creó (RN-CUR-05). Si un registro ya se depuró a los 2 años (RN-SEG-12), la versión se lista sin fecha."
     },
     {
      "id": "CP-RUT-01",
@@ -13697,7 +13808,7 @@
       "La API responde 422 VALIDACION «El filtro autor solo admite «yo».»",
       "La pantalla funciona en 360 px de ancho"
      ],
-     "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-84 (#439) a partir de P-178 (#433, punto 6), aprobada por NOVIT el 17/12/2026, con los detalles propuestos en P-182 (#450). Prototipo `is.player`."
+     "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-84 (#439) a partir de P-178 (#433, punto 6), aprobada por NOVIT el 17/12/2026, con los detalles de P-182 (#450), aprobada el 20/12/2026. Prototipo `is.player`."
     },
     {
      "id": "CP-COM-24",
@@ -13716,7 +13827,7 @@
       "El resumen de «Planta Lima» no muestra «Moderan:»",
       "La pantalla funciona en 360 px de ancho"
      ],
-     "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-84 (#439) a partir de P-178 (#433, punto 7), aprobada por NOVIT el 17/12/2026, con los detalles propuestos en P-182 (#450). Solo nombra a los moderadores que nombró el admin (miembro_comunidad.rol = moderador). Prototipo `is.comunidades`."
+     "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-84 (#439) a partir de P-178 (#433, punto 7), aprobada por NOVIT el 17/12/2026, con los detalles de P-182 (#450), aprobada el 20/12/2026. Solo nombra a los moderadores que nombró el admin (miembro_comunidad.rol = moderador). Prototipo `is.comunidades`."
     }
    ]
   },
@@ -14468,6 +14579,63 @@
       "La pantalla funciona en 360 px de ancho"
      ],
      "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-69 (#410) a partir de la decisión de NOVIT del 16/12/2026 en #45 (opción A). La tabla «Cumplimiento por empresa» sale de `por_empresa` de GET /tablero sin empresa_id. Cubre también la parte de UI de CP-REP-06. Sin Excel ni programación en el consolidado (RN-REP-01)."
+    },
+    {
+     "id": "CP-REP-13",
+     "titulo": "Avance y aprobación por curso en Reportes",
+     "actor": "Admin de empresa",
+     "reglas": "RN-REP-04, RN-CER-07",
+     "prioridad": "Media",
+     "dado": "María, admin de Empresa Andina, con el curso obligatorio «Uso correcto de EPP»: Juan y Rosa lo aprobaron con 16 y 18 y tienen su certificado vigente, Pedro lo desaprobó con 10 y Elena no lo inició; y el curso opcional «Primeros auxilios», que Juan tiene en curso",
+     "pasos": [
+      "María abre Reportes y elige la pestaña «Por curso»"
+     ],
+     "esperado": [
+      "«Uso correcto de EPP» va primero, con 4 inscritos, avance «2/4 · 50 %», aprobación «67 %» y nota promedio «14.7/20»",
+      "«Primeros auxilios» lleva la etiqueta «Opcional», con 1 inscrito y «—» en avance, aprobación y nota promedio",
+      "La pantalla funciona en 360 px de ancho"
+     ],
+     "datos": "2 de 4 = 50 % · 2 de 3 = 67 %",
+     "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-83 (#438) a partir de P-178 (#433, punto 4), aprobada por NOVIT el 17/12/2026. El avance es el cumplimiento de RN-REP-04 y la aprobación, la de Calificaciones (P-107 #205). Qué cursos se listan y el «—», según P-183 (#454), aprobada por NOVIT el 20/12/2026."
+    },
+    {
+     "id": "CP-REP-14",
+     "titulo": "Certificados vigentes, por vencer y vencimientos por mes",
+     "actor": "Admin de empresa",
+     "reglas": "RN-CER-04, RN-CER-07, RN-REP-04",
+     "prioridad": "Media",
+     "dado": "María, admin de Empresa Andina, con el certificado de Juan por vencer dentro de 10 días, el de Rosa vigente por unos 6 meses más, el de Elena vigente hasta el mismo mes del próximo año y el de Pedro vencido",
+     "pasos": [
+      "María abre Reportes y elige la pestaña «Certificados y vencimientos»"
+     ],
+     "esperado": [
+      "Ve 3 vigentes, que incluyen el que está por vencer, 1 por vencer y 1 vencido, igual que los indicadores de «Cumplimiento»",
+      "El gráfico trae 12 meses desde el mes en curso, con 1 certificado en el mes de Juan, 1 en el de Rosa y 0 en los demás",
+      "El de Elena se cuenta aparte, como «1 certificado vence después» del último mes",
+      "La pantalla funciona en 360 px de ancho"
+     ],
+     "datos": "",
+     "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-83 (#438) a partir de P-178 (#433, punto 4), aprobada por NOVIT el 17/12/2026. Que «Vigentes» incluya los por vencer, el primer mes y los que vencen después, según P-183 (#454), aprobada por NOVIT el 20/12/2026."
+    },
+    {
+     "id": "CP-REP-15",
+     "titulo": "Alcance de «Por curso» y «Certificados y vencimientos»",
+     "actor": "Supervisor, superadmin, trabajador y admin de otra empresa",
+     "reglas": "RN-REP-01, RN-SEG-08",
+     "prioridad": "Alta",
+     "dado": "Empresa Andina con «Uso correcto de EPP» asignado a Juan, de Planta Lima, que tiene su certificado vigente, y a Rosa, de Planta Callao, que lo tiene en curso; la supervisora de Planta Lima, el superadmin, un trabajador de Andina y el admin de otra empresa",
+     "pasos": [
+      "La supervisora abre las dos pestañas de Reportes",
+      "El superadmin abre las dos pestañas de los Reportes de Empresa Andina en la consola",
+      "El trabajador y el admin de la otra empresa piden GET /v1/reportes/cursos y GET /v1/reportes/certificados de Empresa Andina"
+     ],
+     "esperado": [
+      "La supervisora ve solo Planta Lima: 1 inscrito con avance «1/1 · 100 %» y 1 certificado vigente",
+      "El superadmin ve toda Empresa Andina: 2 inscritos con avance «1/2 · 50 %» y 1 certificado vigente",
+      "El trabajador recibe 403 SIN_PERMISO y el admin de la otra empresa, 404 NO_ENCONTRADO"
+     ],
+     "datos": "",
+     "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-83 (#438) a partir de P-178 (#433, punto 4), aprobada por NOVIT el 17/12/2026. El alcance es el del reporte de avance (P-99 #197)."
     }
    ]
   },
@@ -16177,7 +16345,7 @@
    "AE": "empresa",
    "AA": "aseguradora",
    "SA": "todo",
-   "endpoints": "GET /reportes/avance",
+   "endpoints": "GET /reportes/avance, GET /reportes/cursos, GET /reportes/certificados",
    "notas": ""
   },
   {

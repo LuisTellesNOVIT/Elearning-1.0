@@ -138,6 +138,64 @@ export class ReporteAvanceRespuesta {
   trabajadores!: TrabajadorReporteRespuesta[];
 }
 
+// ── «Por curso» y «Certificados y vencimientos» (T-83 #438, P-178 #433) ───────
+
+export class FilaCursoReporteRespuesta {
+  @ApiProperty({ format: 'uuid' }) curso_id!: string;
+  @ApiProperty() titulo!: string;
+  @ApiProperty({ description: 'curso.obligatorio; los demás se muestran «Opcional».' })
+  obligatorio!: boolean;
+  @ApiProperty() alto_riesgo!: boolean;
+  @ApiProperty({
+    description: 'Trabajadores no dados de baja con una matrícula no cerrada del curso.',
+  })
+  inscritos!: number;
+  @ApiProperty({
+    type: CumplimientoRespuesta,
+    description: 'Cumplimiento del curso (RN-REP-04); porcentaje nulo sin asignación obligatoria.',
+  })
+  avance!: CumplimientoRespuesta;
+  @ApiProperty({ description: 'Filas con nota de Calificaciones.' }) evaluaciones!: number;
+  @ApiProperty({
+    nullable: true,
+    type: Number,
+    description: 'Con nota ≥ su nota mínima ÷ con nota, entero (RN-CER-07).',
+  })
+  aprobacion_pct!: number | null;
+  @ApiProperty({ nullable: true, type: Number }) nota_promedio!: number | null;
+}
+
+export class ReporteCursosRespuesta {
+  @ApiProperty({ format: 'date', description: 'Fecha de corte, día de Lima.' })
+  fecha_corte!: string;
+  @ApiProperty({
+    type: [FilaCursoReporteRespuesta],
+    description:
+      'Primero los obligatorios, de menor a mayor avance; después los demás, por título.',
+  })
+  cursos!: FilaCursoReporteRespuesta[];
+}
+
+export class VencimientosMesRespuesta {
+  @ApiProperty({ example: '2026-12', description: 'Mes de vence_en (AAAA-MM).' }) mes!: string;
+  @ApiProperty() cantidad!: number;
+}
+
+export class ReporteCertificadosRespuesta {
+  @ApiProperty({ format: 'date', description: 'Fecha de corte, día de Lima.' })
+  fecha_corte!: string;
+  @ApiProperty({ description: 'Certificados vigentes, incluidos los por vencer.' })
+  vigentes!: number;
+  @ApiProperty() por_vencer!: number;
+  @ApiProperty() vencidos!: number;
+  @ApiProperty({
+    type: [VencimientosMesRespuesta],
+    description: 'El mes en curso (Lima) y los 11 siguientes; sin vencimientos, 0.',
+  })
+  por_mes!: VencimientosMesRespuesta[];
+  @ApiProperty({ description: 'Vigentes que vencen después del último mes.' }) despues!: number;
+}
+
 // ── Envíos programados ───────────────────────────────────────────────────────
 
 export class CrearProgramadoDto {

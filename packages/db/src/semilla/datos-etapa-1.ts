@@ -85,6 +85,10 @@ export interface CursoSemilla {
   /** Foto de `prototipo/fe-img/` copiada en `apps/web/public/muestra/cursos/`. */
   portada: string;
   descripcion: string;
+  /** «Lo que aprenderás» de la ficha del curso (RN-CUR-11, T-80 #435): hasta 8 puntos. */
+  aprendizajes?: readonly string[];
+  /** «Habilidades que ganarás» (RN-CUR-11): hasta 10. */
+  habilidades?: readonly string[];
   /** 4 módulos; cada uno con 5 lecciones generadas a partir de su tema (ver leccionesDelModulo). */
   modulos: readonly string[];
   /** Banco de muestra con 20 preguntas: el intento sortea las 20, así la nota es el número de correctas. */
@@ -166,6 +170,14 @@ export const CURSOS: readonly CursoSemilla[] = [
     descripcion: muestra(
       'Conceptos básicos de seguridad y salud en el trabajo: peligros y riesgos, derechos y deberes del trabajador, el comité de SST y cómo reportar incidentes.',
     ),
+    // Ficha del curso (T-80 #435, RN-CUR-11): se muestra en el detalle del curso.
+    aprendizajes: [
+      'Reconocer las obligaciones del empleador y del trabajador (Ley 29783)',
+      'Identificar peligros y evaluar riesgos con la matriz IPERC',
+      'Reportar incidentes y condiciones inseguras a tiempo',
+      'Participar en el comité y en las inspecciones de SST',
+    ],
+    habilidades: ['Gestión de SST', 'IPERC', 'Reporte de incidentes'],
     modulos: [
       'Peligro, riesgo y accidente',
       'Derechos y deberes en SST',
@@ -365,6 +377,13 @@ export const CURSOS: readonly CursoSemilla[] = [
     descripcion: muestra(
       'Selección, uso, inspección y cuidado del equipo de protección personal: casco, lentes, guantes, protección auditiva, respiratoria y calzado de seguridad.',
     ),
+    // Ficha del curso (T-80 #435, RN-CUR-11): se muestra en el detalle del curso.
+    aprendizajes: [
+      'Elegir el EPP adecuado para cada tarea',
+      'Inspeccionar el EPP antes de usarlo',
+      'Usar, limpiar y guardar correctamente casco, lentes, guantes y calzado',
+    ],
+    habilidades: ['Uso de EPP', 'Inspección de equipos'],
     modulos: [
       'Qué es el EPP',
       'Protección de cabeza, ojos y oídos',
@@ -560,6 +579,14 @@ export const CURSOS: readonly CursoSemilla[] = [
     descripcion: muestra(
       'Prevención de caídas en trabajos en altura: permisos, sistemas de protección contra caídas, puntos de anclaje, escaleras, andamios y rescate.',
     ),
+    // Ficha del curso (T-80 #435, RN-CUR-11): se muestra en el detalle del curso.
+    aprendizajes: [
+      'Reconocer el riesgo de caída desde 1.8 m',
+      'Inspeccionar y colocarse el arnés de cuerpo completo',
+      'Elegir puntos de anclaje y líneas de vida',
+      'Actuar ante una caída con el plan de rescate',
+    ],
+    habilidades: ['Trabajo en altura', 'Sistemas de detención de caídas', 'Rescate'],
     modulos: [
       'Riesgos del trabajo en altura',
       'Sistema de protección contra caídas',
@@ -729,6 +756,13 @@ export const CURSOS: readonly CursoSemilla[] = [
     descripcion: muestra(
       'Riesgos de la energía eléctrica y de otras energías peligrosas, y el procedimiento de bloqueo y etiquetado (LOTO) para intervenir equipos de forma segura.',
     ),
+    // Ficha del curso (T-80 #435, RN-CUR-11): se muestra en el detalle del curso.
+    aprendizajes: [
+      'Reconocer los efectos de la corriente eléctrica',
+      'Aplicar el bloqueo y etiquetado paso a paso',
+      'Verificar la energía cero antes de intervenir',
+    ],
+    habilidades: ['Bloqueo y etiquetado (LOTO)', 'Riesgo eléctrico'],
     modulos: [
       'Riesgo eléctrico',
       'Energías peligrosas',
@@ -911,6 +945,13 @@ export const CURSOS: readonly CursoSemilla[] = [
     descripcion: muestra(
       'Cómo se produce un incendio, cómo prevenirlo, tipos de fuego y de extintores, uso del extintor y evacuación segura.',
     ),
+    // Ficha del curso (T-80 #435, RN-CUR-11): se muestra en el detalle del curso.
+    aprendizajes: [
+      'Reconocer las clases de fuego',
+      'Elegir y usar el extintor correcto',
+      'Seguir el plan de evacuación de tu sede',
+    ],
+    habilidades: ['Uso de extintores', 'Evacuación'],
     modulos: [
       'El fuego y sus causas',
       'Clases de fuego y extintores',
@@ -1082,6 +1123,14 @@ export const CURSOS: readonly CursoSemilla[] = [
     descripcion: muestra(
       'Atención inicial de lesionados en el trabajo: evaluación de la escena, reanimación cardiopulmonar (RCP), uso del DEA, hemorragias, quemaduras y fracturas.',
     ),
+    // Ficha del curso (T-80 #435, RN-CUR-11): se muestra en el detalle del curso.
+    aprendizajes: [
+      'Evaluar la escena antes de atender a un lesionado',
+      'Aplicar RCP de alta calidad en adultos',
+      'Usar el desfibrilador externo automático (DEA)',
+      'Controlar hemorragias y atender quemaduras',
+    ],
+    habilidades: ['Primeros auxilios', 'RCP', 'Uso del DEA'],
     modulos: [
       'Evaluación de la escena',
       'Reanimación cardiopulmonar',

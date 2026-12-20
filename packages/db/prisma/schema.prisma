@@ -905,32 +905,44 @@ model Categoria {
 /// Unidad de capacitación con evaluación final y certificado. Borrado lógico. empresa_id nulo = curso
 /// del catálogo general: lo lee cualquier empresa y solo lo escribe el superadmin (decisión #21).
 model Curso {
-  id             String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  empresa_id     String?     @db.Uuid
-  categoria_id   String      @db.Uuid
+  id                            String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  empresa_id                    String?     @db.Uuid
+  categoria_id                  String      @db.Uuid
   /// RN-CUR-08, decisión #15: 2 a 6 caracteres A-Z0-9 (CHECK en SQL). Único parcial en el catálogo
   /// general y único (empresa_id, codigo) en cada empresa.
-  codigo         String      @db.VarChar(6)
+  codigo                        String      @db.VarChar(6)
   /// RN-CUR-01: único por empresa; en SQL con NULLS NOT DISTINCT (el catálogo general tampoco repite).
-  titulo         String      @db.VarChar(120)
-  descripcion    String
+  titulo                        String      @db.VarChar(120)
+  descripcion                   String
   /// Foto real 16:9 (RN-CUR-03).
-  portada_url    String
+  portada_url                   String
   /// Suma de lecciones; recalculada al publicar.
-  duracion_min   Int         @db.SmallInt
-  nivel          CursoNivel
-  obligatorio    Boolean
-  alto_riesgo    Boolean
-  estado         CursoEstado
+  duracion_min                  Int         @db.SmallInt
+  nivel                         CursoNivel
+  obligatorio                   Boolean
+  alto_riesgo                   Boolean
+  estado                        CursoEstado
   /// RN-CUR-05, decisión #23.
-  version        Int         @default(1) @db.SmallInt
-  publicado_en   DateTime?   @db.Timestamptz(6)
-  creado_en      DateTime    @default(now()) @db.Timestamptz(6)
-  actualizado_en DateTime    @default(now()) @updatedAt @db.Timestamptz(6)
-  eliminado_en   DateTime?   @db.Timestamptz(6)
+  version                       Int         @default(1) @db.SmallInt
+  publicado_en                  DateTime?   @db.Timestamptz(6)
+  creado_en                     DateTime    @default(now()) @db.Timestamptz(6)
+  actualizado_en                DateTime    @default(now()) @updatedAt @db.Timestamptz(6)
+  eliminado_en                  DateTime?   @db.Timestamptz(6)
+  // Ficha del curso (T-80 #435, P-178 #433, RN-CUR-11): opcionales; solo se muestran con dato.
+  /// Nombre del instructor que muestra la ficha.
+  instructor_nombre             String?     @db.VarChar(120)
+  /// Línea bajo el nombre del instructor (cargo o especialidad).
+  instructor_cargo              String?     @db.VarChar(120)
+  /// «Lo que aprenderás»: hasta 8 puntos de hasta 200 caracteres (CHECK en SQL).
+  aprendizajes                  String[]    @default([])
+  /// «Habilidades que ganarás»: hasta 10 de hasta 40 caracteres (CHECK en SQL).
+  habilidades                   String[]    @default([])
+  /// → recurso de tipo video de la misma empresa del curso.
+  video_presentacion_recurso_id String?     @db.Uuid
 
-  empresa   Empresa?  @relation(fields: [empresa_id], references: [id], onDelete: Restrict)
-  categoria Categoria @relation(fields: [categoria_id], references: [id], onDelete: Restrict)
+  empresa            Empresa?  @relation(fields: [empresa_id], references: [id], onDelete: Restrict)
+  categoria          Categoria @relation(fields: [categoria_id], references: [id], onDelete: Restrict)
+  video_presentacion Recurso?  @relation("CursoVideoPresentacion", fields: [video_presentacion_recurso_id], references: [id], onDelete: Restrict)
 
   modulos               Modulo[]
   matriculas            Matricula[]
@@ -952,6 +964,7 @@ model Curso {
   @@unique([empresa_id, codigo])
   @@unique([empresa_id, titulo])
   @@index([categoria_id])
+  @@index([video_presentacion_recurso_id])
   @@index([estado])
   @@map("curso")
 }
@@ -1041,10 +1054,12 @@ model Recurso {
 
   empresa Empresa? @relation(fields: [empresa_id], references: [id], onDelete: Restrict)
 
-  lecciones  Leccion[]
-  materiales LeccionMaterial[]
-  subtitulos Subtitulo[]
-  paquetes   PaqueteScorm[]
+  lecciones           Leccion[]
+  materiales          LeccionMaterial[]
+  subtitulos          Subtitulo[]
+  paquetes            PaqueteScorm[]
+  // T-80 (#435): video de presentación de la ficha del curso.
+  cursos_presentacion Curso[]           @relation("CursoVideoPresentacion")
 
   @@index([empresa_id])
   @@map("recurso")

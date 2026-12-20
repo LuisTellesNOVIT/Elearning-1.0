@@ -1,5 +1,5 @@
 'use client';
-import { Alerta, BarraProgreso, Boton, Etiqueta, Tarjeta } from '@novit/ui';
+import { Alerta, BarraProgreso, Boton, Etiqueta, Pestanas, Tarjeta } from '@novit/ui';
 import Link from 'next/link';
 import { type SubmitEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { type Perfil, PortalConSesion } from '../../../components/portal-con-sesion';
@@ -35,12 +35,14 @@ import {
   preguntaRecordatorio,
   type ResultadoRecordatorios,
 } from '../recordatorios';
+import { CertificadosYVencimientos, PorCurso } from './pestanas-reportes';
 import estilos from './reportes.module.css';
 
 /**
  * Portal de administración › Reportes (HU-A10, #74; prototipo «Tableros y reportes de avance»).
  * El admin de empresa ve, exporta y programa; el supervisor ve su sede y la vista imprimible, sin
- * Excel ni programación (RN-REP-01, P-99 #197, P-101 #199).
+ * Excel ni programación (RN-REP-01, P-99 #197, P-101 #199). T-83 (#438) agrega las pestañas «Por
+ * curso» y «Certificados y vencimientos» (P-178 #433, punto 4), que piden sus datos al abrirse.
  */
 export function PantallaReportes({
   empresaId = null,
@@ -69,6 +71,7 @@ function ContenidoReportes({ perfil, empresaId }: { perfil: Perfil; empresaId: s
   const [exportacion, setExportacion] = useState<EstadoExportacion | null>(null);
   const [dialogoAbierto, setDialogoAbierto] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
+  const [visitadas, setVisitadas] = useState<ReadonlySet<string>>(new Set());
 
   const cargarProgramados = useCallback(async () => {
     if (!puedeProgramar) return;
@@ -220,18 +223,46 @@ function ContenidoReportes({ perfil, empresaId }: { perfil: Perfil; empresaId: s
         />
       ) : null}
 
-      {reporte === null && error === null ? (
-        <p role="status" aria-busy="true">
-          Cargando el reporte…
-        </p>
-      ) : null}
-      {reporte !== null ? (
-        <Reporte
-          reporte={reporte}
-          // RN-NOT-07 (T-79 #434): AE y SA, con automatizacion.gestionar (P-180 #443, punto 2).
-          puedeRecordar={perfil.permisos.includes('automatizacion.gestionar')}
-        />
-      ) : null}
+      <Pestanas
+        etiqueta="Tipo de reporte"
+        onCambio={(id) => {
+          setVisitadas((v) => new Set(v).add(id));
+        }}
+        pestanas={[
+          {
+            id: 'cumplimiento',
+            etiqueta: 'Cumplimiento',
+            contenido: (
+              <div className={estilos.panel}>
+                {reporte === null && error === null ? (
+                  <p role="status" aria-busy="true">
+                    Cargando el reporte…
+                  </p>
+                ) : null}
+                {reporte !== null ? (
+                  <Reporte
+                    reporte={reporte}
+                    // RN-NOT-07 (T-79 #434): AE y SA, con automatizacion.gestionar (P-180 #443, punto 2).
+                    puedeRecordar={perfil.permisos.includes('automatizacion.gestionar')}
+                  />
+                ) : null}
+              </div>
+            ),
+          },
+          {
+            id: 'cursos',
+            etiqueta: 'Por curso',
+            contenido: visitadas.has('cursos') ? <PorCurso empresaId={empresaId} /> : null,
+          },
+          {
+            id: 'certificados',
+            etiqueta: 'Certificados y vencimientos',
+            contenido: visitadas.has('certificados') ? (
+              <CertificadosYVencimientos empresaId={empresaId} />
+            ) : null,
+          },
+        ]}
+      />
     </div>
   );
 }

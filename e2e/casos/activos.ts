@@ -136,6 +136,11 @@ export const CASOS_ACTIVOS: readonly string[] = [
   // T-69 · Tablero de la consola (#410, decisión de NOVIT en #45): pasos en
   // casos/pasos/tablero-consola.ts. Sigue con @propuesto hasta la puerta de la etapa 5 (#386).
   'CP-REP-12',
+  // T-83 · «Por curso» y «Certificados y vencimientos» (#438; P-178 #433, P-183 #454). Siguen con
+  // @propuesto hasta que NOVIT los apruebe.
+  'CP-REP-13',
+  'CP-REP-14',
+  'CP-REP-15',
   // T-73 · Inicio con comunidades y logros (#418; DF §4.2, decisión #155; P-175 #425): pasos en
   // casos/pasos/inicio-comunidades.ts. Siguen con @propuesto hasta que NOVIT los apruebe.
   'CP-INI-01',
@@ -430,6 +435,10 @@ export const CASOS_ACTIVOS: readonly string[] = [
   // casos/pasos/historial-moderadores.ts. Siguen con @propuesto hasta que NOVIT los confirme.
   'CP-COM-23',
   'CP-COM-24',
+  // T-80 · Ficha del curso e historial de versiones (#435; P-178 #433, puntos 2 y 12): pasos en
+  // casos/pasos/ficha-curso.ts. Siguen con @propuesto hasta que NOVIT los confirme.
+  'CP-CUR-19',
+  'CP-CUR-20',
   // HU-S03 · Leads (#92, P-137 #258, P-138 #259). Pasos en casos/pasos/leads.ts. El «a las 10:00» de
   // CP-LEA-06 (RN-NOT-02) se prueba con el reloj fijo en apps/api/test/leads.integracion.test.ts.
   'CP-LEA-01',

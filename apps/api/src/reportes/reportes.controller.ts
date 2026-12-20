@@ -38,8 +38,11 @@ import {
   ListaProgramadosRespuesta,
   ProgramadoRespuesta,
   ReporteAvanceRespuesta,
+  ReporteCertificadosRespuesta,
+  ReporteCursosRespuesta,
 } from './reporte-avance.dto.js';
 import { ReporteAvanceService } from './reporte-avance.service.js';
+import { ReporteCursosService } from './reporte-cursos.service.js';
 
 /**
  * 07-api-rest.md §13, HU-A10 (#74): reporte de avance (RN-REP-01, RN-REP-03, RN-REP-04), su PDF y
@@ -50,6 +53,7 @@ import { ReporteAvanceService } from './reporte-avance.service.js';
 export class ReportesController {
   constructor(
     private readonly avance: ReporteAvanceService,
+    private readonly cursos: ReporteCursosService,
     private readonly exportaciones: ExportacionesReporteService,
     private readonly programados: ProgramadosService,
   ) {}
@@ -65,6 +69,32 @@ export class ReportesController {
   @ApiNotFoundResponse({ description: 'NO_ENCONTRADO: empresa fuera del alcance.' })
   obtener(@AlcanceActual() alcance: AlcanceSolicitud, @Query() filtro: FiltroReporteDto) {
     return this.avance.obtener(alcance, filtro.empresa_id);
+  }
+
+  @Get('cursos')
+  @RequierePermiso('reporte.ver')
+  @ApiOperation({
+    summary:
+      'Pestaña «Por curso» (T-83, P-178): avance de RN-REP-04 y aprobación de RN-CER-07 de cada curso con matrículas no cerradas, en el alcance del reporte de avance. Solo lectura.',
+  })
+  @ApiOkResponse({ type: ReporteCursosRespuesta })
+  @ApiForbiddenResponse({ description: 'SIN_PERMISO: el trabajador no ve el reporte (RN-REP-01).' })
+  @ApiNotFoundResponse({ description: 'NO_ENCONTRADO: empresa fuera del alcance.' })
+  porCurso(@AlcanceActual() alcance: AlcanceSolicitud, @Query() filtro: FiltroReporteDto) {
+    return this.cursos.porCurso(alcance, filtro.empresa_id);
+  }
+
+  @Get('certificados')
+  @RequierePermiso('reporte.ver')
+  @ApiOperation({
+    summary:
+      'Pestaña «Certificados y vencimientos» (T-83, P-178): certificados vigentes, por vencer y vencidos, y los que vencen en el mes en curso y los 11 siguientes, en el alcance del reporte de avance. Solo lectura.',
+  })
+  @ApiOkResponse({ type: ReporteCertificadosRespuesta })
+  @ApiForbiddenResponse({ description: 'SIN_PERMISO: el trabajador no ve el reporte (RN-REP-01).' })
+  @ApiNotFoundResponse({ description: 'NO_ENCONTRADO: empresa fuera del alcance.' })
+  certificados(@AlcanceActual() alcance: AlcanceSolicitud, @Query() filtro: FiltroReporteDto) {
+    return this.cursos.certificados(alcance, filtro.empresa_id);
   }
 
   @Post('avance/pdf')

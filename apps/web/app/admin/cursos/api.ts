@@ -104,11 +104,24 @@ export interface CursoLista extends CursoResumen {
 export interface Curso extends CursoResumen {
   descripcion: string;
   portada_url: string;
+  /** Ficha del curso (T-80 #435, RN-CUR-11). */
+  instructor_nombre: string | null;
+  instructor_cargo: string | null;
+  aprendizajes: string[];
+  habilidades: string[];
+  video_presentacion: { id: string; nombre: string; url: string } | null;
   banco_id: string | null;
   preguntas_en_banco: number;
   cantidad_sorteo: number | null;
   modulos: Modulo[];
   faltantes: Faltante[];
+}
+
+/** «Historial de versiones» (T-80 #435; P-178 #433, punto 12). */
+export interface VersionCurso {
+  version: number;
+  fecha: string | null;
+  actual: boolean;
 }
 
 export interface ResultadoEdicion {

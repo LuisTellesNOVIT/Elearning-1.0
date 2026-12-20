@@ -165,6 +165,9 @@ async function cargarCurso(
     categoria_id: categoriaId,
     titulo: curso.titulo,
     descripcion: curso.descripcion,
+    // Ficha del curso (T-80 #435, RN-CUR-11). Sin instructor ni video: los entrega NOVIT.
+    aprendizajes: [...(curso.aprendizajes ?? [])] as string[],
+    habilidades: [...(curso.habilidades ?? [])] as string[],
     portada_url: curso.portada,
     duracion_min: curso.duracion_min,
     nivel: curso.nivel,

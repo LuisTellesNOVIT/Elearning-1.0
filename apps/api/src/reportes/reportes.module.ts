@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ExportacionesReporteService } from './exportaciones-reporte.service.js';
 import { ProgramadosService } from './programados.service.js';
 import { ReporteAvanceService } from './reporte-avance.service.js';
+import { ReporteCursosService } from './reporte-cursos.service.js';
 import { ReportesController } from './reportes.controller.js';
 import { ReportesProgramadosTarea } from './reportes-programados.tarea.js';
 import { TableroController } from './tablero.controller.js';
@@ -18,6 +19,7 @@ import { TableroService } from './tablero.service.js';
   providers: [
     TableroService,
     ReporteAvanceService,
+    ReporteCursosService,
     ExportacionesReporteService,
     ProgramadosService,
     ReportesProgramadosTarea,

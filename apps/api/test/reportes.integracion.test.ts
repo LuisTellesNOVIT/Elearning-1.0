@@ -20,7 +20,12 @@ import { SERVICIO_CORREO } from '../src/infraestructura/correo/servicio-correo.j
 import { RELOJ_NOTIFICACIONES } from '../src/notificaciones/notificaciones.service.js';
 import { generarPdfReporteAvance } from '../src/reportes/pdf-reporte-avance.js';
 import { ProgramadosService } from '../src/reportes/programados.service.js';
-import type { ReporteAvanceRespuesta } from '../src/reportes/reporte-avance.dto.js';
+import { cargarCumplimiento } from '../src/reportes/pares-cumplimiento.js';
+import type {
+  ReporteAvanceRespuesta,
+  ReporteCertificadosRespuesta,
+  ReporteCursosRespuesta,
+} from '../src/reportes/reporte-avance.dto.js';
 import { crearCategoria, crearCurso, crearMatricula, type CursoCreado } from './cursos-apoyo.js';
 import { crearEscenario, type Escenario } from './escenario.js';
 import { CABECERA_USUARIO_PRUEBA, configuracionDePrueba, tokenDesdeBase } from './utilidades.js';
@@ -421,6 +426,162 @@ describe('HU-A10 · Reportes (#74)', () => {
     );
     expect(texto).toContain('Plataforma operada por NOVIT Learning');
     expect(texto).not.toContain('vs mes anterior');
+  });
+
+  // ── T-83 (#438) · «Por curso» y «Certificados y vencimientos» (P-178, P-183) ──
+
+  const cursosDe = async (usuario: string, consulta = '') => {
+    const r = await como(usuario).get(`/reportes/cursos${consulta}`);
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    return r.body as ReporteCursosRespuesta;
+  };
+  const certificadosDe = async (usuario: string, consulta = '') => {
+    const r = await como(usuario).get(`/reportes/certificados${consulta}`);
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    return r.body as ReporteCertificadosRespuesta;
+  };
+
+  it('CP-REP-13: por curso, el avance es el de «Cursos más críticos» y la aprobación, la de Calificaciones', async () => {
+    const r = await cursosDe(e.usuarios.adminAndina);
+    expect(r.fecha_corte).toBe(hoyIso());
+    // Primero el obligatorio; el opcional no tiene avance ni notas.
+    expect(r.cursos.map((c) => c.curso_id)).toEqual([sst.id, rcp.id]);
+    const avance = await reporteDe(e.usuarios.adminAndina);
+    expect(r.cursos).toHaveLength(avance.indicadores.cursos_activos.total);
+    expect(r.cursos[0]).toMatchObject({
+      obligatorio: true,
+      inscritos: 10,
+      avance: { asignados: 10, cumplen: 7, porcentaje: 70 },
+      nota_promedio: avance.cursos_criticos[0]?.nota_promedio,
+    });
+    expect(avance.cursos_criticos[0]).toMatchObject({ curso_id: sst.id, porcentaje: 70 });
+    expect(r.cursos[1]).toMatchObject({
+      obligatorio: false,
+      inscritos: 1,
+      avance: { asignados: 0, cumplen: 0, porcentaje: null },
+      evaluaciones: 0,
+      aprobacion_pct: null,
+      nota_promedio: null,
+    });
+    const resumen = await como(e.usuarios.adminAndina).get('/calificaciones/resumen');
+    expect(resumen.status).toBe(200);
+    const { por_curso } = resumen.body as {
+      por_curso: { id: string; evaluaciones: number; aprobacion_pct: number; promedio: number }[];
+    };
+    const enCalificaciones = por_curso.find((c) => c.id === sst.id);
+    expect(enCalificaciones?.evaluaciones).toBeGreaterThan(0);
+    expect(r.cursos[0]).toMatchObject({
+      evaluaciones: enCalificaciones?.evaluaciones,
+      aprobacion_pct: enCalificaciones?.aprobacion_pct,
+      nota_promedio: enCalificaciones?.promedio,
+    });
+  });
+
+  it('CP-REP-14: vigentes, por vencer y vencidos del reporte de avance; 12 meses desde el actual y la suma da los vigentes', async () => {
+    const r = await certificadosDe(e.usuarios.adminAndina);
+    const { indicadores } = await reporteDe(e.usuarios.adminAndina);
+    expect(r).toMatchObject({
+      vigentes: 7,
+      por_vencer: 1,
+      vencidos: 1,
+      // El que aprobó hoy vence en este mismo mes del próximo año.
+      despues: 1,
+    });
+    expect(r.vigentes).toBe(indicadores.certificados_vigentes);
+    expect({ vencidos: r.vencidos, por_vencer: r.por_vencer }).toEqual(indicadores.vencimientos);
+    expect(r.por_mes).toHaveLength(12);
+    expect(r.por_mes[0]?.mes).toBe(hoyIso().slice(0, 7));
+    expect(r.por_mes.reduce((suma, m) => suma + m.cantidad, 0) + r.despues).toBe(r.vigentes);
+  });
+
+  it('CP-REP-14: la recertificación pendiente no duplica el certificado de Juan (P-96)', async () => {
+    const r = await certificadosDe(e5.usuarios.adminAndina);
+    const { indicadores } = await reporteDe(e5.usuarios.adminAndina);
+    expect(r.vigentes).toBe(indicadores.certificados_vigentes);
+    const [curso] = (await cursosDe(e5.usuarios.adminAndina)).cursos;
+    expect(curso).toMatchObject({ curso_id: sst5.id, inscritos: 2 });
+  });
+
+  it('CP-REP-15: cada rol ve su alcance; otra empresa responde 404 y el trabajador, 403', async () => {
+    for (const ruta of ['/reportes/cursos', '/reportes/certificados']) {
+      const rosa = await como(e.usuarios.rosaLima).get(ruta);
+      expect(rosa.status).toBe(403);
+      expect(error(rosa).codigo).toBe('SIN_PERMISO');
+      for (const [usuario, empresa] of [
+        [e.usuarios.adminArequipa, e.andina],
+        [e.usuarios.supervisorLima, e.arequipa],
+        [e.usuarios.adminFeSeguros, e.mineraSur],
+        [e.usuarios.superadmin, randomUUID()],
+      ] as const) {
+        const otra = await como(usuario).get(`${ruta}?empresa_id=${empresa}`);
+        expect(otra.status).toBe(404);
+        expect(error(otra).codigo).toBe('NO_ENCONTRADO');
+      }
+      expect((await como(e.usuarios.superadmin).get(`${ruta}?empresa_id=x`)).status).toBe(422);
+    }
+
+    // Supervisora: solo Planta Lima (5 de los 10, todos aprobados).
+    const lima = await cursosDe(e.usuarios.supervisorLima);
+    expect(lima.cursos.find((c) => c.curso_id === sst.id)).toMatchObject({
+      inscritos: 5,
+      avance: { asignados: 5, cumplen: 5, porcentaje: 100 },
+    });
+    expect(await certificadosDe(e.usuarios.supervisorLima)).toMatchObject({
+      vigentes: 5,
+      por_vencer: 0,
+      vencidos: 0,
+    });
+
+    // El mismo curso en otra empresa: cada admin ve solo lo suyo.
+    const arequipa = await cursosDe(e.usuarios.adminArequipa);
+    expect(arequipa.cursos.find((c) => c.curso_id === sst.id)).toMatchObject({
+      inscritos: 1,
+      avance: { asignados: 1, cumplen: 0, porcentaje: 0 },
+    });
+    expect(await certificadosDe(e.usuarios.adminArequipa)).toMatchObject({
+      vigentes: 0,
+      vencidos: 1,
+    });
+
+    // FeSeguros y el superadmin: consolidado, o una empresa con empresa_id.
+    for (const usuario of [e.usuarios.adminFeSeguros, e.usuarios.superadmin]) {
+      const todas = await cursosDe(usuario);
+      expect(todas.cursos.find((c) => c.curso_id === sst.id)).toMatchObject({
+        inscritos: 11,
+        avance: { asignados: 11, cumplen: 7, porcentaje: 64 },
+      });
+      const andina = await cursosDe(usuario, `?empresa_id=${e.andina}`);
+      expect(andina).toEqual(await cursosDe(e.usuarios.adminAndina));
+      expect(await certificadosDe(usuario, `?empresa_id=${e.andina}`)).toEqual(
+        await certificadosDe(e.usuarios.adminAndina),
+      );
+    }
+  });
+
+  it('T-83: cuatro consultas para leer los pares, con uno o con varios cursos (sin N+1)', async () => {
+    const contar = async (empresa: string) => {
+      let consultas = 0;
+      const contador = bd.$extends({
+        query: {
+          $allModels: {
+            $allOperations: ({ args, query }) => {
+              consultas += 1;
+              return query(args);
+            },
+          },
+        },
+      });
+      const datos = await cargarCumplimiento(
+        contador as unknown as Parameters<typeof cargarCumplimiento>[0],
+        { empresa: null, empresaIds: [empresa], usuarioIds: null },
+      );
+      return { consultas, cursos: datos.cursosActivos.length };
+    };
+    const una = await contar(e5.andina);
+    const varias = await contar(e.andina);
+    expect(varias.cursos).toBeGreaterThan(una.cursos);
+    // Con intentos, que Prisma trae en la misma operación de matrículas.
+    expect([una.consultas, varias.consultas]).toEqual([4, 4]);
   });
 
   // ── CP-REP-11 · Quién ve y quién exporta (RN-REP-01, P-99, P-101) ─────────
@@ -926,6 +1087,15 @@ describe('HU-A10 · Reportes (#74)', () => {
         porcentaje: 50,
       });
       expect(deLaEmpresa.trabajadores).toHaveLength(6000);
+      // T-83 (#438): las dos pestañas nuevas, en el consolidado.
+      const t3 = Date.now();
+      expect((await cursosDe(sa)).cursos.length).toBeGreaterThan(0);
+      const msCursos = Date.now() - t3;
+      const t4 = Date.now();
+      expect((await certificadosDe(sa)).vigentes).toBeGreaterThanOrEqual(18_000);
+      const msCertificados = Date.now() - t4;
+      expect(msCursos).toBeLessThan(5000);
+      expect(msCertificados).toBeLessThan(5000);
       const tableroDeLaEmpresa = await tableroDe(sa, `?empresa_id=${empresa}`);
       expect(tableroDeLaEmpresa.cumplimiento).toEqual(deLaEmpresa.indicadores.cumplimiento);
       console.info(

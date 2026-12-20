@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import type { TransaccionPrisma } from '@novit/db';
 import {
   alcanceParaPermiso,
@@ -11,6 +11,11 @@ import {
   validarPuedeResenar,
 } from '@novit/reglas';
 import { BaseDatos } from '../../base-datos/base-datos.js';
+import {
+  ALMACEN_ARCHIVOS,
+  type AlmacenArchivos,
+  VIGENCIA_URL_SEGUNDOS,
+} from '../../infraestructura/archivos/almacen-archivos.js';
 import {
   ESPERA_HORAS_POR_DEFECTO,
   type FilaIntento,
@@ -60,6 +65,23 @@ interface FilaCurso {
   evaluacion: { espera_horas: number } | null;
 }
 
+/** Ficha del curso (T-80 #435, RN-CUR-11): solo la pide el detalle. */
+const SELECCION_FICHA = {
+  instructor_nombre: true,
+  instructor_cargo: true,
+  aprendizajes: true,
+  habilidades: true,
+  video_presentacion: { select: { s3_key: true, duracion_seg: true } },
+} as const;
+
+interface FilaFicha {
+  instructor_nombre: string | null;
+  instructor_cargo: string | null;
+  aprendizajes: string[] | null;
+  habilidades: string[] | null;
+  video_presentacion: { s3_key: string; duracion_seg: number | null } | null;
+}
+
 interface FilaMatriculaPropia extends FilaMatricula {
   curso_id: string;
   creado_en: Date;
@@ -71,7 +93,10 @@ interface FilaMatriculaPropia extends FilaMatricula {
  */
 @Injectable()
 export class CatalogoService {
-  constructor(private readonly bd: BaseDatos) {}
+  constructor(
+    private readonly bd: BaseDatos,
+    @Inject(ALMACEN_ARCHIVOS) private readonly almacen: AlmacenArchivos,
+  ) {}
 
   /**
    * GET /cursos: publicados visibles para el usuario, con búsqueda y filtro por categoría. Con el rol
@@ -126,7 +151,10 @@ export class CatalogoService {
     const { alcance, roles } = lector;
     const trabajador = esTrabajador(roles);
     return this.bd.conAlcance(alcance, async (tx) => {
-      const curso = await exigirCursoVisible<FilaCurso>(tx, lector, id, SELECCION);
+      const curso = await exigirCursoVisible<FilaCurso & FilaFicha>(tx, lector, id, {
+        ...SELECCION,
+        ...SELECCION_FICHA,
+      });
       const propias = await this.matriculasPropias(tx, lector, [curso]);
       const mia = matriculaVisible(propias.matriculas);
 
@@ -186,6 +214,7 @@ export class CatalogoService {
       const bloqueo = (await this.bloqueos(tx, lector, [curso])).get(curso.id) ?? SIN_BLOQUEO;
       return Object.assign(aRespuesta(curso, propias, trabajador, bloqueo), {
         modulos,
+        ...(await this.ficha(curso)),
         continuar_leccion_id: continuar,
         puede_resenar:
           trabajador &&
@@ -203,6 +232,29 @@ export class CatalogoService {
               },
       });
     });
+  }
+
+  /**
+   * Ficha del curso (T-80 #435; P-178 #433, punto 2; RN-CUR-11): lo que no tiene dato va null o []
+   * y la pantalla no lo muestra. El video va con URL firmada; la pantalla lo carga solo al pulsarlo.
+   */
+  private async ficha(c: FilaFicha) {
+    const nombre = c.instructor_nombre?.trim() ?? '';
+    return {
+      instructor: nombre === '' ? null : { nombre, cargo: c.instructor_cargo ?? null },
+      aprendizajes: c.aprendizajes ?? [],
+      habilidades: c.habilidades ?? [],
+      video_presentacion:
+        c.video_presentacion === null
+          ? null
+          : {
+              url: await this.almacen.urlFirmada(
+                c.video_presentacion.s3_key,
+                VIGENCIA_URL_SEGUNDOS,
+              ),
+              duracion_seg: c.video_presentacion.duracion_seg,
+            },
+    };
   }
 
   /** RN-RUT-04 (P-109, #208): prerrequisitos de ruta pendientes, solo para el rol trabajador. */
