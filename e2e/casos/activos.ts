@@ -422,6 +422,10 @@ export const CASOS_ACTIVOS: readonly string[] = [
   // T-74 · Comunidad del curso, «Preguntar en la comunidad» y «Rendir evaluación →» (#419): pasos en
   // casos/pasos/comunidad-curso.ts. Sigue con @propuesto hasta que NOVIT lo confirme.
   'CP-COM-22',
+  // T-84 · «📋 Historial» del reproductor y «Moderan:» (#439, P-178 #433): pasos en
+  // casos/pasos/historial-moderadores.ts. Siguen con @propuesto hasta que NOVIT los confirme.
+  'CP-COM-23',
+  'CP-COM-24',
   // T-80 · Ficha del curso e historial de versiones (#435; P-178 #433, puntos 2 y 12): pasos en
   // casos/pasos/ficha-curso.ts. Siguen con @propuesto hasta que NOVIT los confirme.
   'CP-CUR-19',

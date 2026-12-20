@@ -19,6 +19,8 @@ export interface Comunidad {
   sin_responder: number;
   soy_miembro: boolean;
   modero: boolean;
+  /** «Moderan: …» (P-178 #433, T-84 #439): nombres de los moderadores nombrados. */
+  moderadores: string[];
   tipos_permitidos: TipoPublicacion[];
 }
 
@@ -162,20 +164,76 @@ export function comunidadDelCurso(lista: readonly Comunidad[], cursoId: string):
 }
 
 /** Enlace que abre Comunidades en esa comunidad (`?comunidad=`, el mismo de la campana). */
-export const enlaceComunidad = (comunidadId: string) =>
-  `/comunidades?comunidad=${encodeURIComponent(comunidadId)}`;
+export const enlaceComunidad = (comunidadId: string, publicacionId?: string) =>
+  `/comunidades?comunidad=${encodeURIComponent(comunidadId)}${
+    publicacionId === undefined ? '' : `&publicacion=${encodeURIComponent(publicacionId)}`
+  }`;
 
 export const ranking = () => pedir<{ datos: PosicionRanking[] }>('/comunidades/ranking');
 
 export function publicaciones(
   comunidad: string,
-  filtro: { tipo?: TipoPublicacion; sin_responder?: boolean; por_pagina?: number },
+  filtro: {
+    tipo?: TipoPublicacion;
+    sin_responder?: boolean;
+    curso_id?: string;
+    autor?: 'yo';
+    por_pagina?: number;
+  },
 ): Promise<Respuesta<Feed>> {
   // Inicio (T-73 #418) pide pocas por comunidad; la pantalla de Comunidades, 50.
   const consulta = new URLSearchParams({ por_pagina: String(filtro.por_pagina ?? 50) });
   if (filtro.tipo) consulta.set('tipo', filtro.tipo);
   if (filtro.sin_responder) consulta.set('sin_responder', 'true');
+  if (filtro.curso_id) consulta.set('curso_id', filtro.curso_id);
+  if (filtro.autor) consulta.set('autor', filtro.autor);
   return pedir<Feed>(`/comunidades/${id(comunidad)}/publicaciones?${consulta.toString()}`);
+}
+
+export interface PreguntaHistorial {
+  publicacion: Publicacion;
+  comunidad: { id: string; nombre: string };
+}
+
+/** Preguntas que muestra el historial como máximo; la API trae hasta 50 por comunidad. */
+export const HISTORIAL_MAXIMO = 50;
+
+/**
+ * «📋 Historial» del reproductor (P-178 #433, T-84 #439): mis preguntas sobre el curso en todas mis
+ * comunidades, la más reciente primero. La comunidad del curso trae todas las mías; las demás, las
+ * que llevan ese curso relacionado (T-75). Falla si falla alguna: no muestra un historial incompleto.
+ */
+export async function misPreguntasDelCurso(
+  cursoId: string,
+): Promise<Respuesta<{ preguntas: PreguntaHistorial[]; total: number }>> {
+  const lista = await misComunidades();
+  if (!lista.ok) return lista;
+  const feeds = await Promise.all(
+    lista.datos.datos.map((c) =>
+      publicaciones(c.id, {
+        tipo: 'pregunta',
+        curso_id: cursoId,
+        autor: 'yo',
+        por_pagina: HISTORIAL_MAXIMO,
+      }),
+    ),
+  );
+  const preguntas: PreguntaHistorial[] = [];
+  let total = 0;
+  for (const f of feeds) {
+    if (!f.ok) return f;
+    total += f.datos.total;
+    const { id: comunidadId, nombre } = f.datos.comunidad;
+    for (const publicacion of f.datos.datos) {
+      preguntas.push({ publicacion, comunidad: { id: comunidadId, nombre } });
+    }
+  }
+  preguntas.sort((a, b) => b.publicacion.creado_en.localeCompare(a.publicacion.creado_en));
+  return {
+    ok: true,
+    estado: 200,
+    datos: { preguntas: preguntas.slice(0, HISTORIAL_MAXIMO), total },
+  };
 }
 
 export interface CursoRelacionable {

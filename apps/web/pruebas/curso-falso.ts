@@ -57,6 +57,7 @@ export const comunidadDePrueba = (cambios: Partial<Comunidad> = {}): Comunidad =
   sin_responder: 3,
   soy_miembro: true,
   modero: false,
+  moderadores: [],
   tipos_permitidos: ['pregunta'],
   ...cambios,
 });
