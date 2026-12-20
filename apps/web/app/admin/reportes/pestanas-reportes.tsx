@@ -109,6 +109,7 @@ function TablaCursos({ reporte: r }: { reporte: ReporteCursos }) {
                       <BarraProgreso
                         valor={c.avance.porcentaje}
                         etiqueta={`Avance de ${c.titulo}`}
+                        mostrarValor={false}
                       />
                     </div>
                   )}
@@ -170,7 +171,7 @@ function Certificados({ reporte: r }: { reporte: ReporteCertificados }) {
               <span aria-hidden="true" className={estilos.mesNombre}>
                 {mesCorto(m.mes)}
                 <br />
-                {i === 0 || m.mes.endsWith('-01') ? m.mes.slice(0, 4) : '\u00a0'}
+                {i === 0 || m.mes.endsWith('-01') ? `’${m.mes.slice(2, 4)}` : '\u00a0'}
               </span>
             </li>
           ))}
