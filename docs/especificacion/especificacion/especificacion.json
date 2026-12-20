@@ -7934,6 +7934,20 @@
      "reglas": "RN-REP-01, RN-REP-04"
     },
     {
+     "metodo": "GET",
+     "ruta": "/reportes/cursos",
+     "descripcion": "Pestaña «Por curso» de Reportes (T-83 #438; P-178 #433, punto 4). Una fila por curso con al menos una matrícula no cerrada en el alcance: inscritos, avance (cumplimiento de RN-REP-04 del curso, nulo si nadie lo tiene asignado como obligatorio), evaluaciones, aprobacion_pct (filas con nota ≥ su nota mínima ÷ filas con nota, RN-CER-07 y P-107 #205; nulo sin notas) y nota_promedio. Primero los obligatorios, de menor a mayor avance; después los demás, por título. Mismo alcance y empresa_id que /reportes/avance (P-99, #197). Solo lectura, sin exportación ni envío programado (P-183, #454).",
+     "roles": "SU AE AA SA",
+     "reglas": "RN-REP-01, RN-REP-04, RN-CER-07"
+    },
+    {
+     "metodo": "GET",
+     "ruta": "/reportes/certificados",
+     "descripcion": "Pestaña «Certificados y vencimientos» de Reportes (T-83 #438; P-178 #433, punto 4). Un certificado por trabajador no dado de baja y curso, el más reciente: vigentes (incluye los por vencer), por_vencer y vencidos, iguales a los de /reportes/avance; por_mes, los que vencen en el mes en curso (hora de Lima) y en los 11 siguientes, con 0 en los meses sin vencimientos, y despues, los que vencen más adelante. Mismo alcance y empresa_id que /reportes/avance (P-99, #197). Solo lectura, sin exportación ni envío programado (P-183, #454).",
+     "roles": "SU AE AA SA",
+     "reglas": "RN-REP-01, RN-REP-04, RN-CER-04, RN-CER-07"
+    },
+    {
      "metodo": "POST",
      "ruta": "/reportes/avance/pdf",
      "descripcion": "Genera el PDF en el servidor, con el diseño de la vista imprimible: crea una exportacion reporte_avance_pdf y responde 202; se consulta con GET /exportaciones/{id}. Lo usan los envíos programados y la API. Para AA y SA empresa_id es obligatorio (P-99 #197, P-101 #199).",
@@ -14515,6 +14529,63 @@
       "La pantalla funciona en 360 px de ancho"
      ],
      "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-69 (#410) a partir de la decisión de NOVIT del 16/12/2026 en #45 (opción A). La tabla «Cumplimiento por empresa» sale de `por_empresa` de GET /tablero sin empresa_id. Cubre también la parte de UI de CP-REP-06. Sin Excel ni programación en el consolidado (RN-REP-01)."
+    },
+    {
+     "id": "CP-REP-13",
+     "titulo": "Avance y aprobación por curso en Reportes",
+     "actor": "Admin de empresa",
+     "reglas": "RN-REP-04, RN-CER-07",
+     "prioridad": "Media",
+     "dado": "María, admin de Empresa Andina, con el curso obligatorio «Uso correcto de EPP»: Juan y Rosa lo aprobaron con 16 y 18 y tienen su certificado vigente, Pedro lo desaprobó con 10 y Elena no lo inició; y el curso opcional «Primeros auxilios», que Juan tiene en curso",
+     "pasos": [
+      "María abre Reportes y elige la pestaña «Por curso»"
+     ],
+     "esperado": [
+      "«Uso correcto de EPP» va primero, con 4 inscritos, avance «2/4 · 50 %», aprobación «67 %» y nota promedio «14.7/20»",
+      "«Primeros auxilios» lleva la etiqueta «Opcional», con 1 inscrito y «—» en avance, aprobación y nota promedio",
+      "La pantalla funciona en 360 px de ancho"
+     ],
+     "datos": "2 de 4 = 50 % · 2 de 3 = 67 %",
+     "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-83 (#438) a partir de P-178 (#433, punto 4), aprobada por NOVIT el 17/12/2026. El avance es el cumplimiento de RN-REP-04 y la aprobación, la de Calificaciones (P-107 #205). Qué cursos se listan y el «—», según P-183 (#454), aprobada por NOVIT el 20/12/2026."
+    },
+    {
+     "id": "CP-REP-14",
+     "titulo": "Certificados vigentes, por vencer y vencimientos por mes",
+     "actor": "Admin de empresa",
+     "reglas": "RN-CER-04, RN-CER-07, RN-REP-04",
+     "prioridad": "Media",
+     "dado": "María, admin de Empresa Andina, con el certificado de Juan por vencer dentro de 10 días, el de Rosa vigente por unos 6 meses más, el de Elena vigente hasta el mismo mes del próximo año y el de Pedro vencido",
+     "pasos": [
+      "María abre Reportes y elige la pestaña «Certificados y vencimientos»"
+     ],
+     "esperado": [
+      "Ve 3 vigentes, que incluyen el que está por vencer, 1 por vencer y 1 vencido, igual que los indicadores de «Cumplimiento»",
+      "El gráfico trae 12 meses desde el mes en curso, con 1 certificado en el mes de Juan, 1 en el de Rosa y 0 en los demás",
+      "El de Elena se cuenta aparte, como «1 certificado vence después» del último mes",
+      "La pantalla funciona en 360 px de ancho"
+     ],
+     "datos": "",
+     "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-83 (#438) a partir de P-178 (#433, punto 4), aprobada por NOVIT el 17/12/2026. Que «Vigentes» incluya los por vencer, el primer mes y los que vencen después, según P-183 (#454), aprobada por NOVIT el 20/12/2026."
+    },
+    {
+     "id": "CP-REP-15",
+     "titulo": "Alcance de «Por curso» y «Certificados y vencimientos»",
+     "actor": "Supervisor, superadmin, trabajador y admin de otra empresa",
+     "reglas": "RN-REP-01, RN-SEG-08",
+     "prioridad": "Alta",
+     "dado": "Empresa Andina con «Uso correcto de EPP» asignado a Juan, de Planta Lima, que tiene su certificado vigente, y a Rosa, de Planta Callao, que lo tiene en curso; la supervisora de Planta Lima, el superadmin, un trabajador de Andina y el admin de otra empresa",
+     "pasos": [
+      "La supervisora abre las dos pestañas de Reportes",
+      "El superadmin abre las dos pestañas de los Reportes de Empresa Andina en la consola",
+      "El trabajador y el admin de la otra empresa piden GET /v1/reportes/cursos y GET /v1/reportes/certificados de Empresa Andina"
+     ],
+     "esperado": [
+      "La supervisora ve solo Planta Lima: 1 inscrito con avance «1/1 · 100 %» y 1 certificado vigente",
+      "El superadmin ve toda Empresa Andina: 2 inscritos con avance «1/2 · 50 %» y 1 certificado vigente",
+      "El trabajador recibe 403 SIN_PERMISO y el admin de la otra empresa, 404 NO_ENCONTRADO"
+     ],
+     "datos": "",
+     "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-83 (#438) a partir de P-178 (#433, punto 4), aprobada por NOVIT el 17/12/2026. El alcance es el del reporte de avance (P-99 #197)."
     }
    ]
   },
@@ -16224,7 +16295,7 @@
    "AE": "empresa",
    "AA": "aseguradora",
    "SA": "todo",
-   "endpoints": "GET /reportes/avance",
+   "endpoints": "GET /reportes/avance, GET /reportes/cursos, GET /reportes/certificados",
    "notas": ""
   },
   {

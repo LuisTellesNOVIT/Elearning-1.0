@@ -2,7 +2,7 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
-349 casos de aceptación con pasos, resultado esperado y Gherkin listo para Playwright / Jest.
+352 casos de aceptación con pasos, resultado esperado y Gherkin listo para Playwright / Jest.
 
 Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca un caso que NOVIT todavía no aprobó. `@reemplazado` marca un caso que otro reemplazó: conserva su código, pero la e2e no lo ejecuta ni lo cuenta, y su nota dice qué caso lo reemplaza (CP-INT-12, T-58 #377).
 
@@ -8024,6 +8024,96 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
     Y La pantalla funciona en 360 px de ancho
 ```
 
+### CP-REP-13 · Avance y aprobación por curso en Reportes
+
+**Actor:** Admin de empresa · **Reglas:** RN-REP-04, RN-CER-07 · **Prioridad:** Media · **Datos:** 2 de 4 = 50 % · 2 de 3 = 67 %
+
+**Dado** María, admin de Empresa Andina, con el curso obligatorio «Uso correcto de EPP»: Juan y Rosa lo aprobaron con 16 y 18 y tienen su certificado vigente, Pedro lo desaprobó con 10 y Elena no lo inició; y el curso opcional «Primeros auxilios», que Juan tiene en curso
+
+**Pasos**
+
+1. María abre Reportes y elige la pestaña «Por curso»
+
+**Resultado esperado**
+
+- «Uso correcto de EPP» va primero, con 4 inscritos, avance «2/4 · 50 %», aprobación «67 %» y nota promedio «14.7/20»
+- «Primeros auxilios» lleva la etiqueta «Opcional», con 1 inscrito y «—» en avance, aprobación y nota promedio
+- La pantalla funciona en 360 px de ancho
+
+**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-83 (#438) a partir de P-178 (#433, punto 4), aprobada por NOVIT el 17/12/2026. El avance es el cumplimiento de RN-REP-04 y la aprobación, la de Calificaciones (P-107 #205). Qué cursos se listan y el «—», según P-183 (#454), aprobada por NOVIT el 20/12/2026.
+
+```gherkin
+  @CP-REP-13 @media @propuesto
+  Escenario: Avance y aprobación por curso en Reportes
+    Dado María, admin de Empresa Andina, con el curso obligatorio «Uso correcto de EPP»: Juan y Rosa lo aprobaron con 16 y 18 y tienen su certificado vigente, Pedro lo desaprobó con 10 y Elena no lo inició; y el curso opcional «Primeros auxilios», que Juan tiene en curso
+    Cuando María abre Reportes y elige la pestaña «Por curso»
+    Entonces «Uso correcto de EPP» va primero, con 4 inscritos, avance «2/4 · 50 %», aprobación «67 %» y nota promedio «14.7/20»
+    Y «Primeros auxilios» lleva la etiqueta «Opcional», con 1 inscrito y «—» en avance, aprobación y nota promedio
+    Y La pantalla funciona en 360 px de ancho
+```
+
+### CP-REP-14 · Certificados vigentes, por vencer y vencimientos por mes
+
+**Actor:** Admin de empresa · **Reglas:** RN-CER-04, RN-CER-07, RN-REP-04 · **Prioridad:** Media
+
+**Dado** María, admin de Empresa Andina, con el certificado de Juan por vencer dentro de 10 días, el de Rosa vigente por unos 6 meses más, el de Elena vigente hasta el mismo mes del próximo año y el de Pedro vencido
+
+**Pasos**
+
+1. María abre Reportes y elige la pestaña «Certificados y vencimientos»
+
+**Resultado esperado**
+
+- Ve 3 vigentes, que incluyen el que está por vencer, 1 por vencer y 1 vencido, igual que los indicadores de «Cumplimiento»
+- El gráfico trae 12 meses desde el mes en curso, con 1 certificado en el mes de Juan, 1 en el de Rosa y 0 en los demás
+- El de Elena se cuenta aparte, como «1 certificado vence después» del último mes
+- La pantalla funciona en 360 px de ancho
+
+**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-83 (#438) a partir de P-178 (#433, punto 4), aprobada por NOVIT el 17/12/2026. Que «Vigentes» incluya los por vencer, el primer mes y los que vencen después, según P-183 (#454), aprobada por NOVIT el 20/12/2026.
+
+```gherkin
+  @CP-REP-14 @media @propuesto
+  Escenario: Certificados vigentes, por vencer y vencimientos por mes
+    Dado María, admin de Empresa Andina, con el certificado de Juan por vencer dentro de 10 días, el de Rosa vigente por unos 6 meses más, el de Elena vigente hasta el mismo mes del próximo año y el de Pedro vencido
+    Cuando María abre Reportes y elige la pestaña «Certificados y vencimientos»
+    Entonces Ve 3 vigentes, que incluyen el que está por vencer, 1 por vencer y 1 vencido, igual que los indicadores de «Cumplimiento»
+    Y El gráfico trae 12 meses desde el mes en curso, con 1 certificado en el mes de Juan, 1 en el de Rosa y 0 en los demás
+    Y El de Elena se cuenta aparte, como «1 certificado vence después» del último mes
+    Y La pantalla funciona en 360 px de ancho
+```
+
+### CP-REP-15 · Alcance de «Por curso» y «Certificados y vencimientos»
+
+**Actor:** Supervisor, superadmin, trabajador y admin de otra empresa · **Reglas:** RN-REP-01, RN-SEG-08 · **Prioridad:** Alta
+
+**Dado** Empresa Andina con «Uso correcto de EPP» asignado a Juan, de Planta Lima, que tiene su certificado vigente, y a Rosa, de Planta Callao, que lo tiene en curso; la supervisora de Planta Lima, el superadmin, un trabajador de Andina y el admin de otra empresa
+
+**Pasos**
+
+1. La supervisora abre las dos pestañas de Reportes
+2. El superadmin abre las dos pestañas de los Reportes de Empresa Andina en la consola
+3. El trabajador y el admin de la otra empresa piden GET /v1/reportes/cursos y GET /v1/reportes/certificados de Empresa Andina
+
+**Resultado esperado**
+
+- La supervisora ve solo Planta Lima: 1 inscrito con avance «1/1 · 100 %» y 1 certificado vigente
+- El superadmin ve toda Empresa Andina: 2 inscritos con avance «1/2 · 50 %» y 1 certificado vigente
+- El trabajador recibe 403 SIN_PERMISO y el admin de la otra empresa, 404 NO_ENCONTRADO
+
+**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-83 (#438) a partir de P-178 (#433, punto 4), aprobada por NOVIT el 17/12/2026. El alcance es el del reporte de avance (P-99 #197).
+
+```gherkin
+  @CP-REP-15 @alta @propuesto
+  Escenario: Alcance de «Por curso» y «Certificados y vencimientos»
+    Dado Empresa Andina con «Uso correcto de EPP» asignado a Juan, de Planta Lima, que tiene su certificado vigente, y a Rosa, de Planta Callao, que lo tiene en curso; la supervisora de Planta Lima, el superadmin, un trabajador de Andina y el admin de otra empresa
+    Cuando La supervisora abre las dos pestañas de Reportes
+    Y El superadmin abre las dos pestañas de los Reportes de Empresa Andina en la consola
+    Y El trabajador y el admin de la otra empresa piden GET /v1/reportes/cursos y GET /v1/reportes/certificados de Empresa Andina
+    Entonces La supervisora ve solo Planta Lima: 1 inscrito con avance «1/1 · 100 %» y 1 certificado vigente
+    Y El superadmin ve toda Empresa Andina: 2 inscritos con avance «1/2 · 50 %» y 1 certificado vigente
+    Y El trabajador recibe 403 SIN_PERMISO y el admin de la otra empresa, 404 NO_ENCONTRADO
+```
+
 ## Activación por DNI
 
 ### CP-ACT-01 · Pre-matrícula sin contacto desde Emifast
@@ -10471,6 +10561,8 @@ T-82 (#437) agrega CP-RUT-14 con la etiqueta `@propuesto` (avance promedio de ca
 T-84 (#439) agrega CP-COM-23 y CP-COM-24 con la etiqueta `@propuesto` (historial de mis preguntas en el reproductor y «Moderan:», P-178 #433 puntos 6 y 7, con la propuesta de P-182 #450) y los activa en `e2e/casos/activos.ts`: 347 códigos CP; la e2e cuenta 346.
 
 T-80 (#435) agrega CP-CUR-19 y CP-CUR-20 con la etiqueta `@propuesto` (la ficha del curso, RN-CUR-11, y el «Historial de versiones», decisión de NOVIT en P-178 #433, puntos 2 y 12) y los activa en `e2e/casos/activos.ts`: 349 códigos CP; la e2e cuenta 348.
+
+T-83 (#438) agrega CP-REP-13 a CP-REP-15 con la etiqueta `@propuesto` (pestañas «Por curso» y «Certificados y vencimientos» de Reportes, P-178 #433 punto 4, con P-183 #454, aprobada el 20/12/2026) y los activa en `e2e/casos/activos.ts`: 352 códigos CP; la e2e cuenta 351.
 
 | Módulo | Reglas | Con caso | Sin caso |
 | --- | --- | --- | --- |

@@ -295,6 +295,8 @@ Reporte de avance de capacitación con **⬇ PDF** (abre el documento con marca 
 
 **Detalle aprobado (P-100 #198, P-101 #199, P-102 #200):** los indicadores, el periodo y el detalle por trabajador están en RN-REP-04; no lleva «vs mes anterior». «⬇ PDF» abre la vista imprimible `/admin/reportes/avance/imprimir`, que también ve el supervisor con su sede; el PDF en servidor y el Excel (`POST /reportes/avance/excel`, hojas «Indicadores» y «Trabajadores») responden 202. El supervisor no exporta. En la etapa 2 solo se programa el reporte de avance, con un canal: de 1 a 10 correos, o de 1 a 10 celulares de usuarios que aceptaron WhatsApp con la integración conectada; para cambiarlo se elimina y se crea otro.
 
+**«Por curso» y «Certificados y vencimientos» (P-178 #433, punto 4; T-83 #438, con los detalles de P-183 #454):** dos pestañas más en Reportes, también en la consola por empresa y con el mismo alcance del reporte de avance. «Por curso» muestra inscritos, avance (RN-REP-04), aprobación (RN-CER-07) y nota promedio de cada curso. «Certificados y vencimientos» muestra los certificados vigentes, por vencer y vencidos, y los vencimientos por mes a 12 meses. Son solo pantallas: sin exportación ni envío programado.
+
 ### 5.11 Encuestas (HU-A11)
 
 - **Dashboard:** NPS, satisfacción, tasa de respuesta, **promedio por categoría de evaluación**, cursos mejor y peor evaluados y comentarios. Botones **⬇ Informe PDF**, **💬 Enviar por WhatsApp** y **👁 Previsualizar**.

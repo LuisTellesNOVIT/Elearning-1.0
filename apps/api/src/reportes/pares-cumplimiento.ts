@@ -6,7 +6,7 @@ import {
   type EstadoMatricula,
   esObligatorioPara,
   type OrigenMatricula,
-  type ParReporte,
+  type ParReporteCurso,
 } from '@novit/reglas';
 import type { AlcanceReporte } from './alcance-reporte.js';
 
@@ -56,7 +56,7 @@ export interface FilaMatriculaCumplimiento {
 }
 
 /** Par de RN-REP-04 con la empresa del trabajador (consolidado del admin de aseguradora, P-99). */
-export interface ParConEmpresa extends ParReporte {
+export interface ParConEmpresa extends ParReporteCurso {
   empresa_id: string;
 }
 
@@ -90,6 +90,7 @@ export function paresDesdeMatriculas(filas: readonly FilaMatriculaCumplimiento[]
   const pares: ParConEmpresa[] = [];
   for (const grupo of grupos.values()) {
     const primera = grupo[0] as FilaMatriculaCumplimiento;
+    const certificados = grupo.flatMap((m) => m.certificados);
     const calificacion = calificacionTrabajadorCurso(
       grupo.map((m) => ({
         id: m.id,
@@ -103,7 +104,7 @@ export function paresDesdeMatriculas(filas: readonly FilaMatriculaCumplimiento[]
           enviado_en: i.enviado_en,
         })),
       })),
-      grupo.flatMap((m) => m.certificados),
+      certificados,
     );
     const abiertas = grupo
       .filter((m) => m.estado !== 'cerrado')
@@ -124,6 +125,8 @@ export function paresDesdeMatriculas(filas: readonly FilaMatriculaCumplimiento[]
       fecha_limite: deLaFila?.fecha_limite ?? null,
       area_id: primera.usuario.area_id ?? null,
       eliminado: primera.usuario.eliminado_en !== null,
+      nota_minima: numero((deLaFila ?? primera).nota_minima),
+      vence_en: certificados.find((c) => c.id === calificacion?.certificado_id)?.vence_en ?? null,
       nota:
         deLaFila?.nota_final === undefined || deLaFila.nota_final === null
           ? null
@@ -148,7 +151,10 @@ export interface UsuarioCumplimiento {
 export interface DatosCumplimiento {
   pares: ParConEmpresa[];
   usuarios: Map<string, UsuarioCumplimiento>;
-  cursos: Map<string, { id: string; titulo: string; obligatorio: boolean; duracion_min: number }>;
+  cursos: Map<
+    string,
+    { id: string; titulo: string; obligatorio: boolean; alto_riesgo: boolean; duracion_min: number }
+  >;
   /** Matrículas con certificado (no revocado): horas de capacitación del periodo (P-100). */
   aprobaciones: { usuario_id: string; emitido_en: Date; duracion_min: number }[];
   /** Cursos con al menos una matrícula no cerrada (P-100, «Cursos activos»). */

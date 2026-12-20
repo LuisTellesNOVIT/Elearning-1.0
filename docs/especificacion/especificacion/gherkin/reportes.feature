@@ -122,3 +122,30 @@ Característica: Reportes
     Y «⬇ PDF» abre la vista imprimible «Consolidado» con el mismo cumplimiento del Tablero
     Y El superadmin también llega al Tablero, con el consolidado de todas las empresas
     Y La pantalla funciona en 360 px de ancho
+
+  @CP-REP-13 @media @propuesto
+  Escenario: Avance y aprobación por curso en Reportes
+    Dado María, admin de Empresa Andina, con el curso obligatorio «Uso correcto de EPP»: Juan y Rosa lo aprobaron con 16 y 18 y tienen su certificado vigente, Pedro lo desaprobó con 10 y Elena no lo inició; y el curso opcional «Primeros auxilios», que Juan tiene en curso
+    Cuando María abre Reportes y elige la pestaña «Por curso»
+    Entonces «Uso correcto de EPP» va primero, con 4 inscritos, avance «2/4 · 50 %», aprobación «67 %» y nota promedio «14.7/20»
+    Y «Primeros auxilios» lleva la etiqueta «Opcional», con 1 inscrito y «—» en avance, aprobación y nota promedio
+    Y La pantalla funciona en 360 px de ancho
+
+  @CP-REP-14 @media @propuesto
+  Escenario: Certificados vigentes, por vencer y vencimientos por mes
+    Dado María, admin de Empresa Andina, con el certificado de Juan por vencer dentro de 10 días, el de Rosa vigente por unos 6 meses más, el de Elena vigente hasta el mismo mes del próximo año y el de Pedro vencido
+    Cuando María abre Reportes y elige la pestaña «Certificados y vencimientos»
+    Entonces Ve 3 vigentes, que incluyen el que está por vencer, 1 por vencer y 1 vencido, igual que los indicadores de «Cumplimiento»
+    Y El gráfico trae 12 meses desde el mes en curso, con 1 certificado en el mes de Juan, 1 en el de Rosa y 0 en los demás
+    Y El de Elena se cuenta aparte, como «1 certificado vence después» del último mes
+    Y La pantalla funciona en 360 px de ancho
+
+  @CP-REP-15 @alta @propuesto
+  Escenario: Alcance de «Por curso» y «Certificados y vencimientos»
+    Dado Empresa Andina con «Uso correcto de EPP» asignado a Juan, de Planta Lima, que tiene su certificado vigente, y a Rosa, de Planta Callao, que lo tiene en curso; la supervisora de Planta Lima, el superadmin, un trabajador de Andina y el admin de otra empresa
+    Cuando La supervisora abre las dos pestañas de Reportes
+    Y El superadmin abre las dos pestañas de los Reportes de Empresa Andina en la consola
+    Y El trabajador y el admin de la otra empresa piden GET /v1/reportes/cursos y GET /v1/reportes/certificados de Empresa Andina
+    Entonces La supervisora ve solo Planta Lima: 1 inscrito con avance «1/1 · 100 %» y 1 certificado vigente
+    Y El superadmin ve toda Empresa Andina: 2 inscritos con avance «1/2 · 50 %» y 1 certificado vigente
+    Y El trabajador recibe 403 SIN_PERMISO y el admin de la otra empresa, 404 NO_ENCONTRADO
