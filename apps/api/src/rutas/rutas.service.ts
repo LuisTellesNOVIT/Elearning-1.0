@@ -138,7 +138,7 @@ export class RutasService {
     // Primero las activas, después los borradores y al final las archivadas.
     const orden: Record<string, number> = { activa: 0, borrador: 1, archivada: 2 };
     const datos = filas
-      .map((f) => ({ ...respuesta(f), avance_pct: avances.get(f.id) ?? null }))
+      .map((f) => Object.assign(respuesta(f), { avance_pct: avances.get(f.id) ?? null }))
       .sort((a, b) => (orden[a.estado] ?? 3) - (orden[b.estado] ?? 3));
     return { datos, total: datos.length };
   }

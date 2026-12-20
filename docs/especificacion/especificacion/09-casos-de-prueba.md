@@ -2994,7 +2994,7 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
 - «Ruta nueva» muestra «—»
 - La pantalla funciona en 360 px de ancho
 
-**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-82 (#437) a partir de P-178 (#433, punto 3), aprobada por NOVIT el 17/12/2026. El avance de cada trabajador es el de P-147 (#293). Quién cuenta como trabajador activo y el «—», según la propuesta de P-181 (#449).
+**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-82 (#437) a partir de P-178 (#433, punto 3), aprobada por NOVIT el 17/12/2026. El avance de cada trabajador es el de P-147 (#293). Quién cuenta como trabajador activo y el «—», según P-181 (#449), aprobada por NOVIT el 20/12/2026.
 
 ```gherkin
   @CP-RUT-14 @media @propuesto
@@ -10316,7 +10316,7 @@ T-74 (#419) agrega CP-COM-22 con la etiqueta `@propuesto` (el curso y el reprodu
 
 T-79 (#434) agrega RN-NOT-07 (recordatorio manual, P-178 #433 punto 1, con la propuesta de P-180 #443) y CP-NOT-16 a CP-NOT-18 con la etiqueta `@propuesto`, y los activa en `e2e/casos/activos.ts`: 344 códigos CP; la e2e cuenta 343.
 
-T-82 (#437) agrega CP-RUT-14 con la etiqueta `@propuesto` (avance promedio de cada ruta en la lista del admin, P-178 #433 punto 3, con la propuesta de P-181 #449) y lo activa en `e2e/casos/activos.ts`: 345 códigos CP; la e2e cuenta 344.
+T-82 (#437) agrega CP-RUT-14 con la etiqueta `@propuesto` (avance promedio de cada ruta en la lista del admin, P-178 #433 punto 3, con P-181 #449, aprobada el 20/12/2026) y lo activa en `e2e/casos/activos.ts`: 345 códigos CP; la e2e cuenta 344.
 
 | Módulo | Reglas | Con caso | Sin caso |
 | --- | --- | --- | --- |
