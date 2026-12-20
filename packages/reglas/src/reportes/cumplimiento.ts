@@ -53,7 +53,7 @@ export const enUniverso = (p: ParTrabajadorCurso): boolean =>
   p.obligatorio && p.usuario_activo && p.estado !== null;
 
 /** Pares repetidos (mismo trabajador y curso) cuentan una sola vez: el primero que llega. */
-function unicos(pares: readonly ParTrabajadorCurso[]): ParTrabajadorCurso[] {
+export function unicos<P extends ParTrabajadorCurso>(pares: readonly P[]): P[] {
   const vistos = new Set<string>();
   return pares.filter((p) => {
     const clave = `${p.usuario_id}|${p.curso_id}`;

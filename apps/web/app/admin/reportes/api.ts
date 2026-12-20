@@ -173,3 +173,45 @@ export const ETIQUETA_FORMATO: Record<Formato, string> = {
   pdf_excel: 'PDF + Excel',
 };
 export const ETIQUETA_CANAL: Record<Canal, string> = { correo: 'correo', whatsapp: 'WhatsApp' };
+
+// ── «Por curso» y «Certificados y vencimientos» (T-83 #438; P-178 #433, P-183 #454) ──
+
+export interface FilaCursoReporte {
+  curso_id: string;
+  titulo: string;
+  obligatorio: boolean;
+  alto_riesgo: boolean;
+  inscritos: number;
+  /** RN-REP-04; porcentaje null sin asignación obligatoria. */
+  avance: Cumplimiento;
+  evaluaciones: number;
+  /** RN-CER-07; null sin notas. */
+  aprobacion_pct: number | null;
+  nota_promedio: number | null;
+}
+
+export interface ReporteCursos {
+  fecha_corte: string;
+  cursos: FilaCursoReporte[];
+}
+
+export interface ReporteCertificados {
+  fecha_corte: string;
+  /** Incluye los por vencer. */
+  vigentes: number;
+  por_vencer: number;
+  vencidos: number;
+  /** El mes en curso y los 11 siguientes («AAAA-MM»). */
+  por_mes: { mes: string; cantidad: number }[];
+  despues: number;
+}
+
+export const obtenerReporteCursos = (empresaId: string | null) =>
+  pedir<ReporteCursos>(`/reportes/cursos${conEmpresa(empresaId)}`);
+
+export const obtenerReporteCertificados = (empresaId: string | null) =>
+  pedir<ReporteCertificados>(`/reportes/certificados${conEmpresa(empresaId)}`);
+
+/** «2026-12» → «dic» y «dic 2026». */
+export const mesCorto = (mes: string): string => MESES[Number(mes.slice(5, 7)) - 1] ?? '';
+export const mesConAnio = (mes: string): string => `${mesCorto(mes)} ${mes.slice(0, 4)}`;
