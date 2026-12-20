@@ -22,6 +22,18 @@
   width: 44px;
 }
 
+.avance {
+  min-width: 130px;
+}
+
+.enlacePerfil {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color-primario-oscuro);
+  font-weight: 700;
+}
+
 .resultado {
   margin: 4px 0 0;
   padding-left: 20px;
@@ -113,4 +125,42 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
+}
+
+/* Con «Avance» y «Ver perfil» la tabla no entra junto al menú en una tableta: pasa a tarjetas antes
+   que las demás tablas de globals.css (T-81, #436). */
+@media (max-width: 1199px) {
+  .tabla,
+  .tabla tbody,
+  .tabla tr,
+  .tabla td {
+    display: block;
+    width: 100%;
+  }
+
+  .tabla thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .tabla tr {
+    padding: 8px 0;
+    border-bottom: 1px solid var(--color-borde);
+  }
+
+  .tabla td {
+    padding: 6px 14px;
+    border-bottom: 0;
+  }
+
+  .tabla td::before {
+    content: attr(data-titulo);
+    display: block;
+    color: var(--color-texto-secundario);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+  }
 }

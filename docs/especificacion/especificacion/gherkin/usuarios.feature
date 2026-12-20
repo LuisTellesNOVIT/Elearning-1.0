@@ -235,3 +235,26 @@ Característica: Usuarios
     Y El segundo reenvío responde 429 LIMITE «Ya reenviaste la invitación. Podrás hacerlo de nuevo en una hora.»
     Y Al superadmin activo responde 409 CONFLICTO «Solo se reenvía la invitación a un usuario invitado.»
     Y Con el trabajador responde 404 NO_ENCONTRADO
+
+  @CP-USR-26 @media @propuesto
+  Escenario: «Ver perfil» muestra los cursos y el avance de un trabajador
+    Dado María, admin de Empresa Andina, con Rosa, que aprobó «SST» con nota 16.0 y va en 43 % de «Trabajos en altura», y Elena, sin cursos
+    Cuando María abre Usuarios
+    Y Pulsa «Ver perfil» de Rosa
+    Entonces La columna «Avance» muestra «72 %» para Rosa y «—» para Elena
+    Y El perfil muestra el documento, la sede, el puesto y el avance de 72 % de Rosa
+    Y Muestra «SST» Aprobado, con 100 % y nota 16.0, y «Trabajos en altura» En curso, con 43 %
+    Y El perfil no tiene botones para editar
+    Y La pantalla funciona en 360 px de ancho
+
+  @CP-USR-27 @alta @propuesto
+  Escenario: El perfil de un usuario respeta el alcance de cada rol
+    Dado Jorge, supervisor de Planta Lima, con Rosa en su sede, Elena en Planta Callao y José en otra empresa
+    Cuando Jorge abre el perfil de Rosa desde Usuarios
+    Y Abre la dirección del perfil de Elena
+    Y Pide GET /v1/usuarios/{id} con el id de José
+    Y Rosa pide GET /v1/usuarios/{id} con su propio id
+    Entonces Ve el perfil de Rosa
+    Y El perfil de Elena muestra «El recurso no existe.», sin sus datos
+    Y La API responde 404 NO_ENCONTRADO con Elena, con José y con un id inexistente
+    Y A Rosa le responde 403 SIN_PERMISO

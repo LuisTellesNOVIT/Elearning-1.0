@@ -103,8 +103,35 @@ export interface Usuario {
   puede_reenviar_invitacion: boolean;
 }
 
+export type EstadoCurso =
+  'aprobado' | 'por_vencer' | 'vencido' | 'desaprobado' | 'en_curso' | 'no_iniciado';
+
+/** Un curso de la persona en «Ver perfil» (T-81 #436): la fila de Calificaciones. */
+export interface MatriculaDeUsuario {
+  id: string;
+  curso: { id: string; titulo: string };
+  estado: { codigo: EstadoCurso; etiqueta: string };
+  obligatorio: boolean;
+  avance_pct: number;
+  nota_final: number | null;
+  fecha_limite: string | null;
+  vence_en: string | null;
+  certificado_revocado: boolean;
+  recertificacion: { estado: { codigo: EstadoCurso; etiqueta: string }; avance_pct: number } | null;
+}
+
+/** Usuario de la lista con su «Avance»: promedio de sus cursos; null sin cursos (P-178 #433). */
+export interface UsuarioConAvance extends Usuario {
+  avance_pct: number | null;
+}
+
+/** GET /usuarios/{id} (T-81 #436). */
+export interface PerfilUsuario extends UsuarioConAvance {
+  matriculas: MatriculaDeUsuario[];
+}
+
 export interface ListaUsuarios {
-  datos: Usuario[];
+  datos: UsuarioConAvance[];
   total: number;
   page: number;
   por_pagina: number;

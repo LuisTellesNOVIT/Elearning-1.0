@@ -2,7 +2,7 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
-192 endpoints en 17 dominios. Base `/v1`, JSON, JWT con refresh; OpenAPI 3 generado desde los DTO.
+193 endpoints en 17 dominios. Base `/v1`, JSON, JWT con refresh; OpenAPI 3 generado desde los DTO.
 
 ## Roles
 
@@ -47,7 +47,8 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 
 | Método | Ruta | Qué hace | Roles | Reglas |
 | --- | --- | --- | --- | --- |
-| GET | `/usuarios` | Lista con búsqueda (nombre, DNI), filtros sede, área, puesto, estado, rol. | SU AE AA SA | RN-SEG-08 |
+| GET | `/usuarios` | Lista con búsqueda (nombre, DNI), filtros sede, área, puesto, estado, rol. Cada usuario trae avance_pct, el promedio en entero del avance de sus cursos, o null sin cursos («—») (P-178 #433, P-184 #456). | SU AE AA SA | RN-SEG-08 |
+| GET | `/usuarios/{id}` | «Ver perfil», solo lectura: datos del usuario, avance_pct y matriculas (P-178 #433, P-184 #456). Los cursos son los de Calificaciones: una fila por curso, sin las matrículas cerradas, con estado (RN-CER-07), avance, nota, fecha límite, vencimiento del certificado y la recertificación abierta; primero los que requieren acción. Un usuario fuera del alcance (empresa, sede del supervisor o aseguradora) responde 404 NO_ENCONTRADO. | SU AE AA SA | RN-SEG-08, RN-CER-07, RN-PRO-03 |
 | POST | `/usuarios` | Alta individual; la invitación sale por correo o, sin correo, el admin copia el enlace (decisión #12). Casilla «El trabajador aceptó recibir WhatsApp». Un correo que ya está en 2 cuentas responde 409 CORREO_LIMITE (decisión #117). Sin correo, la respuesta trae el enlace de invitación ({WEB_ORIGEN}/activar/{token}); la invitación del alta no cuenta en el límite de 1 por hora. Un correo repetido entre las cuentas con contraseña de la empresa responde 409 CONFLICTO (decisión #136). | AE SA | RN-USR-01..05, RN-NOT-05, RN-ACT-05 |
 | PATCH | `/usuarios/{id}` | Edita datos, puesto, sede y rol. El admin_empresa asigna o quita trabajador, supervisor y admin_empresa dentro de su empresa (decisión #100); habilita activacion.aprobar a un supervisor (decisión #58). No cambia el tipo ni el número de documento. El superadmin también asigna aquí solo los roles de empresa: admin_aseguradora y superadmin responden 403 SIN_PERMISO y se crean en la consola (decisión #136). | AE SA | RN-USR-08, RN-SEG-08, RN-USR-09 |
 | POST | `/usuarios/{id}/desactivar` | Baja lógica. | AE SA | RN-USR-06, RN-USR-09 |
