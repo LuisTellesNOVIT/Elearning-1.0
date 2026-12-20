@@ -1255,6 +1255,18 @@ Cuando(
       expect(await pagina.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
         MOVIL.width,
       );
+      // Junto al menú lateral, «Avance» no empuja «Editar» fuera de la tarjeta, que recorta lo que sobra.
+      for (const width of [800, 1024]) {
+        await pagina.setViewportSize({ width, height: 740 });
+        const editar = await pagina
+          .getByRole('link', { name: 'Editar Inducción operativa' })
+          .boundingBox();
+        const tarjeta = await pagina.getByRole('region', { name: 'Rutas' }).boundingBox();
+        expect(editar).not.toBeNull();
+        expect((editar?.x ?? 0) + (editar?.width ?? 0)).toBeLessThanOrEqual(
+          (tarjeta?.x ?? 0) + (tarjeta?.width ?? 0),
+        );
+      }
     };
   },
 );

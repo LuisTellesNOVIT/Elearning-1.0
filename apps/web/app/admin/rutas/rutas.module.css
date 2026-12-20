@@ -338,8 +338,8 @@
   }
 }
 
-/* En el celular la tabla pasa a tarjetas y los botones de cada paso bajan. */
-@media (max-width: 767px) {
+/* En el celular y la tableta la tabla pasa a tarjetas: con «Avance» no entra junto al menú (T-82). */
+@media (max-width: 1023px) {
   .tabla,
   .tabla tbody,
   .tabla tr,
@@ -377,7 +377,10 @@
   .acciones {
     text-align: left;
   }
+}
 
+/* En el celular los botones de cada paso bajan. */
+@media (max-width: 767px) {
   .paso,
   .asignacion {
     flex-wrap: wrap;
