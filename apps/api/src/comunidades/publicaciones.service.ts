@@ -103,7 +103,7 @@ interface ContextoPublicacion {
 /**
  * Publicaciones, comentarios e interacciones de una comunidad (HU-T09 #87; RN-COM-01 a RN-COM-09;
  * P-132 #253, P-142 #271, P-158 #322):
- * - feed con los filtros tipo y sin_responder; lo oculto solo lo ve su autor («Oculto por
+ * - feed con los filtros tipo, sin_responder, curso_id y autor=yo (P-178 #433); lo oculto solo lo ve su autor («Oculto por
  *   moderación») y lo eliminado no lo ve nadie;
  * - publicar (RN-COM-01, 02, 04, 05), comentar con un nivel de respuesta (RN-COM-08), «útil», voto,
  *   «Asistiré», «Leído» y mejor respuesta (RN-COM-03 a RN-COM-06);
@@ -139,8 +139,18 @@ export class PublicacionesService {
     const porPagina = filtro.por_pagina ?? 20;
     return this.bd.conAlcance(alcance, async (tx) => {
       const acceso = await comunidadVisible(tx, alcance, comunidadId);
+      // P-178 (#433, T-84 #439): curso_id deja lo de ese curso (su curso relacionado; en la comunidad
+      // de tipo curso de ese curso, todo) y autor=yo, lo que publicó la persona. Los conteos de las
+      // pestañas siguen estos dos filtros.
+      const c = acceso.comunidad;
+      const delCurso =
+        filtro.curso_id === undefined || (c.tipo === 'curso' && c.curso_id === filtro.curso_id)
+          ? {}
+          : { curso_id: filtro.curso_id };
       const visibles = {
         comunidad_id: comunidadId,
+        ...delCurso,
+        ...(filtro.autor === 'yo' ? { autor_id: alcance.usuario_id } : {}),
         OR: [
           { estado: 'publicada' as const },
           { estado: 'oculta' as const, autor_id: alcance.usuario_id },

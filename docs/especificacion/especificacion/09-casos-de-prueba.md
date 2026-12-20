@@ -2,7 +2,7 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
-348 casos de aceptación con pasos, resultado esperado y Gherkin listo para Playwright / Jest.
+350 casos de aceptación con pasos, resultado esperado y Gherkin listo para Playwright / Jest.
 
 Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca un caso que NOVIT todavía no aprobó. `@reemplazado` marca un caso que otro reemplazó: conserva su código, pero la e2e no lo ejecuta ni lo cuenta, y su nota dice qué caso lo reemplaza (CP-INT-12, T-58 #377).
 
@@ -6699,6 +6699,76 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
     Y La pantalla funciona en 360 px de ancho
 ```
 
+### CP-COM-23 · El reproductor muestra el historial de mis preguntas del curso
+
+**Actor:** Trabajador · **Reglas:** RN-COM-09, RN-SEG-08 · **Prioridad:** Media
+
+**Dado** Carlos y Rosa, trabajadores de Empresa Andina matriculados en «Trabajos en altura», que preguntaron en la comunidad de ese curso, y Carlos también en la comunidad «Seguridad en planta», una vez con ese curso relacionado y otra sin curso
+
+**Pasos**
+
+1. Carlos abre una lección de «Trabajos en altura»
+2. Pulsa la pestaña «📋 Historial»
+3. Pulsa su pregunta de «Seguridad en planta»
+4. Pide GET /v1/comunidades/{id}/publicaciones con autor igual al id de Rosa
+
+**Resultado esperado**
+
+- La lección abre en «📝 Mis notas» y no pide el historial hasta abrir su pestaña
+- El historial muestra sus 2 preguntas del curso, la más reciente primero, con su comunidad y «1 respuesta» en la que respondió Rosa
+- No muestra la pregunta de Rosa ni la suya sin curso relacionado
+- La pregunta abre Comunidades en «Seguridad en planta»
+- La API responde 422 VALIDACION «El filtro autor solo admite «yo».»
+- La pantalla funciona en 360 px de ancho
+
+**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-84 (#439) a partir de P-178 (#433, punto 6), aprobada por NOVIT el 17/12/2026, con los detalles propuestos en P-182 (#450). Prototipo `is.player`.
+
+```gherkin
+  @CP-COM-23 @media @propuesto
+  Escenario: El reproductor muestra el historial de mis preguntas del curso
+    Dado Carlos y Rosa, trabajadores de Empresa Andina matriculados en «Trabajos en altura», que preguntaron en la comunidad de ese curso, y Carlos también en la comunidad «Seguridad en planta», una vez con ese curso relacionado y otra sin curso
+    Cuando Carlos abre una lección de «Trabajos en altura»
+    Y Pulsa la pestaña «📋 Historial»
+    Y Pulsa su pregunta de «Seguridad en planta»
+    Y Pide GET /v1/comunidades/{id}/publicaciones con autor igual al id de Rosa
+    Entonces La lección abre en «📝 Mis notas» y no pide el historial hasta abrir su pestaña
+    Y El historial muestra sus 2 preguntas del curso, la más reciente primero, con su comunidad y «1 respuesta» en la que respondió Rosa
+    Y No muestra la pregunta de Rosa ni la suya sin curso relacionado
+    Y La pregunta abre Comunidades en «Seguridad en planta»
+    Y La API responde 422 VALIDACION «El filtro autor solo admite «yo».»
+    Y La pantalla funciona en 360 px de ancho
+```
+
+### CP-COM-24 · El resumen de la comunidad dice quiénes moderan
+
+**Actor:** Trabajador · **Reglas:** RN-COM-09 · **Prioridad:** Baja
+
+**Dado** Carlos, trabajador de Empresa Andina, miembro de «Seguridad en planta», donde el admin nombró moderadores a Rosa Delgado y Juan Pérez, y de «Planta Lima», sin moderadores nombrados
+
+**Pasos**
+
+1. Carlos abre Comunidades y elige «Seguridad en planta»
+2. Elige «Planta Lima»
+
+**Resultado esperado**
+
+- El resumen de «Seguridad en planta» muestra «Moderan: Juan Pérez, Rosa Delgado»
+- El resumen de «Planta Lima» no muestra «Moderan:»
+- La pantalla funciona en 360 px de ancho
+
+**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-84 (#439) a partir de P-178 (#433, punto 7), aprobada por NOVIT el 17/12/2026, con los detalles propuestos en P-182 (#450). Solo nombra a los moderadores que nombró el admin (miembro_comunidad.rol = moderador). Prototipo `is.comunidades`.
+
+```gherkin
+  @CP-COM-24 @baja @propuesto
+  Escenario: El resumen de la comunidad dice quiénes moderan
+    Dado Carlos, trabajador de Empresa Andina, miembro de «Seguridad en planta», donde el admin nombró moderadores a Rosa Delgado y Juan Pérez, y de «Planta Lima», sin moderadores nombrados
+    Cuando Carlos abre Comunidades y elige «Seguridad en planta»
+    Y Elige «Planta Lima»
+    Entonces El resumen de «Seguridad en planta» muestra «Moderan: Juan Pérez, Rosa Delgado»
+    Y El resumen de «Planta Lima» no muestra «Moderan:»
+    Y La pantalla funciona en 360 px de ancho
+```
+
 ## Logros
 
 ### CP-LOG-01 · Puntos por lección, una vez por lección y matrícula
@@ -10408,7 +10478,9 @@ T-79 (#434) agrega RN-NOT-07 (recordatorio manual, P-178 #433 punto 1, con la pr
 
 T-82 (#437) agrega CP-RUT-14 con la etiqueta `@propuesto` (avance promedio de cada ruta en la lista del admin, P-178 #433 punto 3, con P-181 #449, aprobada el 20/12/2026) y lo activa en `e2e/casos/activos.ts`: 345 códigos CP; la e2e cuenta 344.
 
-T-83 (#438) agrega CP-REP-13 a CP-REP-15 con la etiqueta `@propuesto` (pestañas «Por curso» y «Certificados y vencimientos» de Reportes, P-178 #433 punto 4, con la propuesta de P-183 #454) y los activa en `e2e/casos/activos.ts`: 348 códigos CP; la e2e cuenta 347.
+T-84 (#439) agrega CP-COM-23 y CP-COM-24 con la etiqueta `@propuesto` (historial de mis preguntas en el reproductor y «Moderan:», P-178 #433 puntos 6 y 7, con la propuesta de P-182 #450) y los activa en `e2e/casos/activos.ts`: 347 códigos CP; la e2e cuenta 346.
+
+T-83 (#438) agrega CP-REP-13 a CP-REP-15 con la etiqueta `@propuesto` (pestañas «Por curso» y «Certificados y vencimientos» de Reportes, P-178 #433 punto 4, con la propuesta de P-183 #454) y los activa en `e2e/casos/activos.ts`: 350 códigos CP; la e2e cuenta 349.
 
 | Módulo | Reglas | Con caso | Sin caso |
 | --- | --- | --- | --- |

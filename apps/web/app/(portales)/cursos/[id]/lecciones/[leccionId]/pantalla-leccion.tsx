@@ -10,13 +10,16 @@
  *
  * T-74 (#419): «💬 Preguntar en la comunidad» abre la comunidad del curso, si tiene una; y al llegar
  * al 100 % aparece «Rendir evaluación →» (RN-PRO-05).
+ *
+ * T-84 (#439): pestañas «📝 Mis notas» y «📋 Historial» (mis preguntas del curso, P-178 #433).
  */
 import { MENSAJES_DESCARGA } from '@novit/reglas';
-import { Alerta, BarraProgreso } from '@novit/ui';
+import { Alerta, BarraProgreso, Pestanas } from '@novit/ui';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import estilos from './reproductor.module.css';
 import { LeccionEnlace, LeccionTexto, MaterialesLeccion } from './contenidos';
+import { HistorialPreguntas } from './historial-preguntas';
 import { NotasLeccion } from './notas-leccion';
 import { type ControlVideo, ReproductorVideo } from './reproductor-video';
 import { VisorPdf } from './visor-pdf';
@@ -91,6 +94,7 @@ function Leccion({
   const [completadas, setCompletadas] = useState<Set<string>>(new Set());
   const [guardado, setGuardado] = useState<EstadoGuardado>(null);
   const [errorGuardado, setErrorGuardado] = useState<string | null>(null);
+  const [verHistorial, setVerHistorial] = useState(false);
   const [marcando, setMarcando] = useState(false);
   const control = useRef<ControlVideo | null>(null);
   const segundo = useRef(0);
@@ -462,12 +466,33 @@ function Leccion({
               Notas: <NecesitasConexion />
             </p>
           ) : puedeGuardar ? (
-            <NotasLeccion
-              leccionId={l.id}
-              esVideo={l.tipo === 'video'}
-              segundoActual={segundoActual}
-              onIr={(s) => control.current?.ir(s)}
-            />
+            <div className={estilos.panel}>
+              <Pestanas
+                etiqueta="Notas e historial"
+                onCambio={(pestana) => {
+                  setVerHistorial(pestana === 'historial');
+                }}
+                pestanas={[
+                  {
+                    id: 'notas',
+                    etiqueta: '📝 Mis notas',
+                    contenido: (
+                      <NotasLeccion
+                        leccionId={l.id}
+                        esVideo={l.tipo === 'video'}
+                        segundoActual={segundoActual}
+                        onIr={(s) => control.current?.ir(s)}
+                      />
+                    ),
+                  },
+                  {
+                    id: 'historial',
+                    etiqueta: '📋 Historial',
+                    contenido: verHistorial ? <HistorialPreguntas cursoId={cursoId} /> : null,
+                  },
+                ]}
+              />
+            </div>
           ) : null}
         </div>
       </div>

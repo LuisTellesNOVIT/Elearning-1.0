@@ -7723,7 +7723,7 @@
     {
      "metodo": "GET",
      "ruta": "/comunidades",
-     "descripcion": "Comunidades del usuario. Las archivadas no aparecen para TR y SU; el AE las ve con el filtro estado (decisión #112). El admin_empresa no es miembro, pero ve y administra todas las comunidades de su empresa y publica en ellas. Membresía: solo usuarios activo o bloqueado (P-132, #253). El supervisor ve además las comunidades de tipo sede de las sedes de sus roles (usuario_rol.sede_id), aunque no sea miembro (P-158, #322). Trae las activas por defecto; estado=archivada solo vale para el AE (CP-COM-14, P-166 #351).",
+     "descripcion": "Comunidades del usuario. Las archivadas no aparecen para TR y SU; el AE las ve con el filtro estado (decisión #112). El admin_empresa no es miembro, pero ve y administra todas las comunidades de su empresa y publica en ellas. Membresía: solo usuarios activo o bloqueado (P-132, #253). El supervisor ve además las comunidades de tipo sede de las sedes de sus roles (usuario_rol.sede_id), aunque no sea miembro (P-158, #322). Trae las activas por defecto; estado=archivada solo vale para el AE (CP-COM-14, P-166 #351). Cada comunidad trae moderadores: los nombres de los moderadores nombrados (miembro_comunidad.rol = moderador), en orden alfabético, para «Moderan: …» del resumen; sin ninguno, lista vacía (P-178 #433, P-182 #450, T-84 #439).",
      "roles": "TR SU AE",
      "reglas": "RN-COM-09"
     },
@@ -7765,7 +7765,7 @@
     {
      "metodo": "GET · POST",
      "ruta": "/comunidades/{id}/publicaciones",
-     "descripcion": "Feed (filtros tipo, sin_responder) y crear. La imagen se sube antes con POST /comunidades/{id}/imagenes y aquí se envía su imagen_key. Evento: fecha futura (si no, 422 «La fecha del evento debe ser futura.»); evento_cupos nulo = sin límite. Un anuncio con confirmación avisa a los miembros en la campana (P-132, #253). El supervisor lee y publica anuncios y eventos en las comunidades de tipo sede de las sedes que supervisa, aunque no sea miembro (P-158, #322). Pestañas del feed (P-166, #351): Todo, Preguntas, Sin responder (preguntas sin mejor respuesta), Anuncios y Eventos. La foto se permite en preguntas y prácticas. Un anuncio nace con requiere_confirmacion = true si no se indica. Mensajes de RN-COM-01, RN-COM-04 y RN-COM-05.",
+     "descripcion": "Feed (filtros tipo, sin_responder, curso_id y autor) y crear. La imagen se sube antes con POST /comunidades/{id}/imagenes y aquí se envía su imagen_key. Evento: fecha futura (si no, 422 «La fecha del evento debe ser futura.»); evento_cupos nulo = sin límite. Un anuncio con confirmación avisa a los miembros en la campana (P-132, #253). El supervisor lee y publica anuncios y eventos en las comunidades de tipo sede de las sedes que supervisa, aunque no sea miembro (P-158, #322). Pestañas del feed (P-166, #351): Todo, Preguntas, Sin responder (preguntas sin mejor respuesta), Anuncios y Eventos. La foto se permite en preguntas y prácticas. Un anuncio nace con requiere_confirmacion = true si no se indica. Mensajes de RN-COM-01, RN-COM-04 y RN-COM-05. Filtros de «📋 Historial» del reproductor (P-178 #433, P-182 #450, T-84 #439): curso_id trae lo que lleva ese curso relacionado y, en la comunidad de tipo curso de ese curso, todo; un curso de otra empresa no trae nada. autor solo admite «yo», lo que publicó quien consulta; otro valor responde 422 VALIDACION «El filtro autor solo admite «yo».». Los conteos siguen estos dos filtros.",
      "roles": "TR SU AE",
      "reglas": "RN-COM-01, RN-COM-02, RN-COM-09"
     },
@@ -13638,6 +13638,49 @@
       "La pantalla funciona en 360 px de ancho"
      ],
      "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-74 (#419) a partir del pedido de NOVIT del 16/12/2026 de completar el portal frente al prototipo (`is.curso`, `is.player`). La comunidad del curso es la de tipo curso con `curso_id` de ese curso entre las que trae GET /comunidades; sin ella no se muestran la tarjeta ni el enlace. Sin ranking de participantes, sesiones en vivo ni prerrequisito del curso (excluidos). La evaluación misma la cubren CP-PRO-03 y CP-EVA-01."
+    },
+    {
+     "id": "CP-COM-23",
+     "titulo": "El reproductor muestra el historial de mis preguntas del curso",
+     "actor": "Trabajador",
+     "reglas": "RN-COM-09, RN-SEG-08",
+     "prioridad": "Media",
+     "datos": "",
+     "dado": "Carlos y Rosa, trabajadores de Empresa Andina matriculados en «Trabajos en altura», que preguntaron en la comunidad de ese curso, y Carlos también en la comunidad «Seguridad en planta», una vez con ese curso relacionado y otra sin curso",
+     "pasos": [
+      "Carlos abre una lección de «Trabajos en altura»",
+      "Pulsa la pestaña «📋 Historial»",
+      "Pulsa su pregunta de «Seguridad en planta»",
+      "Pide GET /v1/comunidades/{id}/publicaciones con autor igual al id de Rosa"
+     ],
+     "esperado": [
+      "La lección abre en «📝 Mis notas» y no pide el historial hasta abrir su pestaña",
+      "El historial muestra sus 2 preguntas del curso, la más reciente primero, con su comunidad y «1 respuesta» en la que respondió Rosa",
+      "No muestra la pregunta de Rosa ni la suya sin curso relacionado",
+      "La pregunta abre Comunidades en «Seguridad en planta»",
+      "La API responde 422 VALIDACION «El filtro autor solo admite «yo».»",
+      "La pantalla funciona en 360 px de ancho"
+     ],
+     "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-84 (#439) a partir de P-178 (#433, punto 6), aprobada por NOVIT el 17/12/2026, con los detalles propuestos en P-182 (#450). Prototipo `is.player`."
+    },
+    {
+     "id": "CP-COM-24",
+     "titulo": "El resumen de la comunidad dice quiénes moderan",
+     "actor": "Trabajador",
+     "reglas": "RN-COM-09",
+     "prioridad": "Baja",
+     "datos": "",
+     "dado": "Carlos, trabajador de Empresa Andina, miembro de «Seguridad en planta», donde el admin nombró moderadores a Rosa Delgado y Juan Pérez, y de «Planta Lima», sin moderadores nombrados",
+     "pasos": [
+      "Carlos abre Comunidades y elige «Seguridad en planta»",
+      "Elige «Planta Lima»"
+     ],
+     "esperado": [
+      "El resumen de «Seguridad en planta» muestra «Moderan: Juan Pérez, Rosa Delgado»",
+      "El resumen de «Planta Lima» no muestra «Moderan:»",
+      "La pantalla funciona en 360 px de ancho"
+     ],
+     "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-84 (#439) a partir de P-178 (#433, punto 7), aprobada por NOVIT el 17/12/2026, con los detalles propuestos en P-182 (#450). Solo nombra a los moderadores que nombró el admin (miembro_comunidad.rol = moderador). Prototipo `is.comunidades`."
     }
    ]
   },

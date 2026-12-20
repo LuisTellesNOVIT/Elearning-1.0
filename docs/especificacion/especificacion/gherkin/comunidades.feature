@@ -233,3 +233,26 @@ Característica: Comunidades
     Y «Rendir evaluación →» lleva a la evaluación final del curso
     Y «Espacios confinados» no muestra la tarjeta «Comunidad del curso» ni «Preguntar en la comunidad»
     Y La pantalla funciona en 360 px de ancho
+
+  @CP-COM-23 @media @propuesto
+  Escenario: El reproductor muestra el historial de mis preguntas del curso
+    Dado Carlos y Rosa, trabajadores de Empresa Andina matriculados en «Trabajos en altura», que preguntaron en la comunidad de ese curso, y Carlos también en la comunidad «Seguridad en planta», una vez con ese curso relacionado y otra sin curso
+    Cuando Carlos abre una lección de «Trabajos en altura»
+    Y Pulsa la pestaña «📋 Historial»
+    Y Pulsa su pregunta de «Seguridad en planta»
+    Y Pide GET /v1/comunidades/{id}/publicaciones con autor igual al id de Rosa
+    Entonces La lección abre en «📝 Mis notas» y no pide el historial hasta abrir su pestaña
+    Y El historial muestra sus 2 preguntas del curso, la más reciente primero, con su comunidad y «1 respuesta» en la que respondió Rosa
+    Y No muestra la pregunta de Rosa ni la suya sin curso relacionado
+    Y La pregunta abre Comunidades en «Seguridad en planta»
+    Y La API responde 422 VALIDACION «El filtro autor solo admite «yo».»
+    Y La pantalla funciona en 360 px de ancho
+
+  @CP-COM-24 @baja @propuesto
+  Escenario: El resumen de la comunidad dice quiénes moderan
+    Dado Carlos, trabajador de Empresa Andina, miembro de «Seguridad en planta», donde el admin nombró moderadores a Rosa Delgado y Juan Pérez, y de «Planta Lima», sin moderadores nombrados
+    Cuando Carlos abre Comunidades y elige «Seguridad en planta»
+    Y Elige «Planta Lima»
+    Entonces El resumen de «Seguridad en planta» muestra «Moderan: Juan Pérez, Rosa Delgado»
+    Y El resumen de «Planta Lima» no muestra «Moderan:»
+    Y La pantalla funciona en 360 px de ancho
