@@ -306,8 +306,71 @@ export class UsuarioRespuesta {
   puede_reenviar_invitacion: boolean;
 }
 
+/** Usuario con su avance (P-178 #433, punto 5; T-81 #436). */
+export class UsuarioConAvanceRespuesta extends UsuarioRespuesta {
+  @ApiProperty({
+    nullable: true,
+    type: Number,
+    example: 72,
+    description:
+      'Promedio, en entero, del avance de sus cursos (los mismos de Calificaciones, sin las matrículas cerradas). Sin cursos: null («—»).',
+  })
+  avance_pct: number | null;
+}
+
+export class EstadoDeCursoRespuesta {
+  @ApiProperty({
+    enum: ['aprobado', 'por_vencer', 'vencido', 'desaprobado', 'en_curso', 'no_iniciado'],
+    description: 'RN-CER-07, decisión #29.',
+  })
+  codigo: string;
+  @ApiProperty({ example: 'En curso' }) etiqueta: string;
+}
+
+class CursoReferencia {
+  @ApiProperty({ format: 'uuid' }) id: string;
+  @ApiProperty() titulo: string;
+}
+
+class RecertificacionRespuesta {
+  @ApiProperty({ type: EstadoDeCursoRespuesta }) estado: EstadoDeCursoRespuesta;
+  @ApiProperty() avance_pct: number;
+}
+
+/** Un curso de la persona: la misma fila de Calificaciones (RN-CER-07, P-96 #194). */
+export class MatriculaDeUsuarioRespuesta {
+  @ApiProperty({ format: 'uuid' }) id: string;
+  @ApiProperty({ type: CursoReferencia }) curso: CursoReferencia;
+  @ApiProperty({ type: EstadoDeCursoRespuesta }) estado: EstadoDeCursoRespuesta;
+  @ApiProperty({ description: 'Obligatorio para la persona (#154).' }) obligatorio: boolean;
+  @ApiProperty({ description: 'Entero de 0 a 100 (RN-PRO-03).', example: 43 }) avance_pct: number;
+  @ApiProperty({ nullable: true, type: Number, example: 16 }) nota_final: number | null;
+  @ApiProperty({ nullable: true, type: String, format: 'date' }) fecha_limite: string | null;
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    format: 'date',
+    description: 'Vencimiento del certificado más reciente del curso.',
+  })
+  vence_en: string | null;
+  @ApiProperty({ description: 'El certificado más reciente está revocado (P-97, #195).' })
+  certificado_revocado: boolean;
+  @ApiProperty({
+    nullable: true,
+    type: RecertificacionRespuesta,
+    description: 'Recertificación abierta: «Recertificación: {estado} · {avance} %» (P-96).',
+  })
+  recertificacion: RecertificacionRespuesta | null;
+}
+
+/** GET /usuarios/{id}: «Ver perfil», solo lectura (P-178 #433, punto 5; T-81 #436). */
+export class PerfilUsuarioRespuesta extends UsuarioConAvanceRespuesta {
+  @ApiProperty({ type: [MatriculaDeUsuarioRespuesta] })
+  matriculas: MatriculaDeUsuarioRespuesta[];
+}
+
 export class ListaUsuariosRespuesta {
-  @ApiProperty({ type: [UsuarioRespuesta] }) datos: UsuarioRespuesta[];
+  @ApiProperty({ type: [UsuarioConAvanceRespuesta] }) datos: UsuarioConAvanceRespuesta[];
   @ApiProperty() total: number;
   @ApiProperty() page: number;
   @ApiProperty() por_pagina: number;

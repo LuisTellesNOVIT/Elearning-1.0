@@ -41,6 +41,7 @@ import {
   ImportarUsuariosDto,
   InvitacionRespuesta,
   ListaUsuariosRespuesta,
+  PerfilUsuarioRespuesta,
   ReenviarInvitacionDto,
   UsuarioRespuesta,
 } from './usuarios.dto.js';
@@ -115,7 +116,7 @@ export class UsuariosController {
   @RequierePermiso('usuario.ver')
   @ApiOperation({
     summary:
-      'Lista con búsqueda (nombre, documento) y filtros sede, área, puesto, estado y rol (RN-SEG-08).',
+      'Lista con búsqueda (nombre, documento) y filtros sede, área, puesto, estado y rol, con el avance de cada usuario (RN-SEG-08, P-178 #433).',
   })
   @ApiOkResponse({ type: ListaUsuariosRespuesta })
   listar(@AlcanceActual() alcance: AlcanceSolicitud, @Query() filtro: FiltroUsuariosDto) {
@@ -124,10 +125,13 @@ export class UsuariosController {
 
   @Get(':id')
   @RequierePermiso('usuario.ver')
-  @ApiOperation({ summary: 'Detalle; fuera del alcance responde 404 (CP-SEG-09, decisión #9).' })
-  @ApiOkResponse({ type: UsuarioRespuesta })
+  @ApiOperation({
+    summary:
+      '«Ver perfil»: datos, matrículas y avance, solo lectura (P-178 #433); fuera del alcance responde 404 (RN-SEG-08, CP-SEG-09, decisión #9).',
+  })
+  @ApiOkResponse({ type: PerfilUsuarioRespuesta })
   obtener(@AlcanceActual() alcance: AlcanceSolicitud, @Param('id', IdPipe) id: string) {
-    return this.servicio.obtener(alcance, id);
+    return this.servicio.perfil(alcance, id);
   }
 
   @Post()

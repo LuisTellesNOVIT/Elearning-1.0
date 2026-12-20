@@ -7151,9 +7151,16 @@
     {
      "metodo": "GET",
      "ruta": "/usuarios",
-     "descripcion": "Lista con búsqueda (nombre, DNI), filtros sede, área, puesto, estado, rol.",
+     "descripcion": "Lista con búsqueda (nombre, DNI), filtros sede, área, puesto, estado, rol. Cada usuario trae avance_pct, el promedio en entero del avance de sus cursos, o null sin cursos («—») (P-178 #433, P-184 #456).",
      "roles": "SU AE AA SA",
      "reglas": "RN-SEG-08"
+    },
+    {
+     "metodo": "GET",
+     "ruta": "/usuarios/{id}",
+     "descripcion": "«Ver perfil», solo lectura: datos del usuario, avance_pct y matriculas (P-178 #433, P-184 #456). Los cursos son los de Calificaciones: una fila por curso, sin las matrículas cerradas, con estado (RN-CER-07), avance, nota, fecha límite, vencimiento del certificado y la recertificación abierta; primero los que requieren acción. Un usuario fuera del alcance (empresa, sede del supervisor o aseguradora) responde 404 NO_ENCONTRADO.",
+     "roles": "SU AE AA SA",
+     "reglas": "RN-SEG-08, RN-CER-07, RN-PRO-03"
     },
     {
      "metodo": "POST",
@@ -10700,6 +10707,49 @@
       "Con el trabajador responde 404 NO_ENCONTRADO"
      ],
      "nota": "Aprobado por NOVIT en #97 (16/12/2026). Lo redactó T-47 (#326) a partir de la respuesta de NOVIT del 15/12/2026 a P-157 (#321). Lo construye HU-S06 (#325)."
+    },
+    {
+     "id": "CP-USR-26",
+     "titulo": "«Ver perfil» muestra los cursos y el avance de un trabajador",
+     "actor": "Admin empresa",
+     "reglas": "RN-CER-07, RN-PRO-03",
+     "prioridad": "Media",
+     "datos": "",
+     "dado": "María, admin de Empresa Andina, con Rosa, que aprobó «SST» con nota 16.0 y va en 43 % de «Trabajos en altura», y Elena, sin cursos",
+     "pasos": [
+      "María abre Usuarios",
+      "Pulsa «Ver perfil» de Rosa"
+     ],
+     "esperado": [
+      "La columna «Avance» muestra «72 %» para Rosa y «—» para Elena",
+      "El perfil muestra el documento, la sede, el puesto y el avance de 72 % de Rosa",
+      "Muestra «SST» Aprobado, con 100 % y nota 16.0, y «Trabajos en altura» En curso, con 43 %",
+      "El perfil no tiene botones para editar",
+      "La pantalla funciona en 360 px de ancho"
+     ],
+     "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-81 (#436) a partir de P-178 (#433, punto 5), aprobada por NOVIT el 17/12/2026, con los detalles de P-184 (#456), aprobada el 20/12/2026. Prototipo `is.adminUsuarios`."
+    },
+    {
+     "id": "CP-USR-27",
+     "titulo": "El perfil de un usuario respeta el alcance de cada rol",
+     "actor": "Supervisor",
+     "reglas": "RN-SEG-08",
+     "prioridad": "Alta",
+     "datos": "",
+     "dado": "Jorge, supervisor de Planta Lima, con Rosa en su sede, Elena en Planta Callao y José en otra empresa",
+     "pasos": [
+      "Jorge abre el perfil de Rosa desde Usuarios",
+      "Abre la dirección del perfil de Elena",
+      "Pide GET /v1/usuarios/{id} con el id de José",
+      "Rosa pide GET /v1/usuarios/{id} con su propio id"
+     ],
+     "esperado": [
+      "Ve el perfil de Rosa",
+      "El perfil de Elena muestra «El recurso no existe.», sin sus datos",
+      "La API responde 404 NO_ENCONTRADO con Elena, con José y con un id inexistente",
+      "A Rosa le responde 403 SIN_PERMISO"
+     ],
+     "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-81 (#436) a partir de P-178 (#433, punto 5), aprobada por NOVIT el 17/12/2026, con los detalles de P-184 (#456), aprobada el 20/12/2026."
     }
    ]
   },
@@ -13758,7 +13808,7 @@
       "La API responde 422 VALIDACION «El filtro autor solo admite «yo».»",
       "La pantalla funciona en 360 px de ancho"
      ],
-     "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-84 (#439) a partir de P-178 (#433, punto 6), aprobada por NOVIT el 17/12/2026, con los detalles propuestos en P-182 (#450). Prototipo `is.player`."
+     "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-84 (#439) a partir de P-178 (#433, punto 6), aprobada por NOVIT el 17/12/2026, con los detalles de P-182 (#450), aprobada el 20/12/2026. Prototipo `is.player`."
     },
     {
      "id": "CP-COM-24",
@@ -13777,7 +13827,7 @@
       "El resumen de «Planta Lima» no muestra «Moderan:»",
       "La pantalla funciona en 360 px de ancho"
      ],
-     "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-84 (#439) a partir de P-178 (#433, punto 7), aprobada por NOVIT el 17/12/2026, con los detalles propuestos en P-182 (#450). Solo nombra a los moderadores que nombró el admin (miembro_comunidad.rol = moderador). Prototipo `is.comunidades`."
+     "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-84 (#439) a partir de P-178 (#433, punto 7), aprobada por NOVIT el 17/12/2026, con los detalles de P-182 (#450), aprobada el 20/12/2026. Solo nombra a los moderadores que nombró el admin (miembro_comunidad.rol = moderador). Prototipo `is.comunidades`."
     }
    ]
   },

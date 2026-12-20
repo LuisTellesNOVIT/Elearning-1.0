@@ -34,6 +34,7 @@ const usuario = (id: string, nombres: string, extra: Record<string, unknown> = {
   puesto: null,
   roles: [{ clave: 'trabajador', sede_id: null, aprueba_activacion: false }],
   ultimo_acceso: null,
+  avance_pct: null,
   creado_en: '2026-12-01T15:00:00Z',
   puede_reenviar_invitacion: false,
   ...extra,
