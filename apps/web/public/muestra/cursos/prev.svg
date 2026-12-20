@@ -1,14 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
 <defs>
 <linearGradient id="fondo" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8B2E33"/><stop offset="1" stop-color="#5C1F23"/></linearGradient>
-<radialGradient id="luz" cx=".5" cy=".46" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".26"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+<radialGradient id="luz" cx=".6" cy=".5" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".26"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
 <pattern id="trama" width="40" height="40" patternUnits="userSpaceOnUse"><circle cx="20" cy="20" r="2" fill="#fff" opacity=".13"/></pattern>
 </defs>
 <rect width="1280" height="720" fill="url(#fondo)"/>
 <rect width="1280" height="720" fill="url(#trama)"/>
 <rect width="1280" height="720" fill="url(#luz)"/>
-<circle cx="640" cy="360" r="300" fill="#fff" opacity=".07"/>
+<circle cx="760" cy="372" r="250" fill="#fff" opacity=".07"/>
 <path d="M0 610C220 540 380 650 640 606S1060 548 1280 600V720H0Z" fill="#5C1F23" opacity=".55"/>
 <path d="M0 660C260 610 460 700 760 654S1140 640 1280 668V720H0Z" fill="#FFB84D" opacity=".28"/>
-<path d="M640 165 L835 505 a26 26 0 0 1-23 39 H468 a26 26 0 0 1-23-39 Z" fill="#FFB84D" /><path d="M640 225 L785 492 H495 Z" fill="#5C1F23" /><rect x="624" y="292" width="32" height="118" rx="16" fill="#ffffff" /><circle cx="640" cy="450" r="20" fill="#ffffff" /><rect x="330" y="470" width="70" height="74" rx="10" fill="#ffffff" opacity=".9"/><path d="M365 340 L392 470 H338 Z" fill="#FFB84D" /><path d="M352 400h26l5 26h-36z" fill="#ffffff" /><rect x="880" y="470" width="70" height="74" rx="10" fill="#ffffff" opacity=".9"/><path d="M915 340 L942 470 H888 Z" fill="#FFB84D" /><path d="M902 400h26l5 26h-36z" fill="#ffffff" />
+<g transform="translate(248 88) scale(.8)"><path d="M640 165 L835 505 a26 26 0 0 1-23 39 H468 a26 26 0 0 1-23-39 Z" fill="#FFB84D" /><path d="M640 225 L785 492 H495 Z" fill="#5C1F23" /><rect x="624" y="292" width="32" height="118" rx="16" fill="#ffffff" /><circle cx="640" cy="450" r="20" fill="#ffffff" /><rect x="330" y="470" width="70" height="74" rx="10" fill="#ffffff" opacity=".9"/><path d="M365 340 L392 470 H338 Z" fill="#FFB84D" /><path d="M352 400h26l5 26h-36z" fill="#ffffff" /><rect x="880" y="470" width="70" height="74" rx="10" fill="#ffffff" opacity=".9"/><path d="M915 340 L942 470 H888 Z" fill="#FFB84D" /><path d="M902 400h26l5 26h-36z" fill="#ffffff" /></g>
 </svg>
