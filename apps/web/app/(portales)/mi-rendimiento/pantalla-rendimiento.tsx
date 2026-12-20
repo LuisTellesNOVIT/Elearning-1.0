@@ -5,7 +5,7 @@
  * mínima, notas por curso y horas por mes de los últimos 6 meses. Solo datos propios del año en curso
  * (hora de Lima). Del prototipo quedan fuera las competencias, las comparaciones con la planta, el
  * top 10 %, «#3 en tu planta», la puntualidad y las variaciones mensuales; insignias y nivel van en
- * Logros.
+ * Logros. Cada indicador abre su detalle con los datos que lo sustentan (NOVIT, 20/12/2026).
  */
 import { Alerta, Etiqueta } from '@novit/ui';
 import Link from 'next/link';
@@ -13,6 +13,7 @@ import { useEffect, useState } from 'react';
 import { PortalConSesion } from '../../../components/portal-con-sesion';
 import { fechaLima, tonoEstado } from '../../../lib/cursos';
 import { conDecimal, miRendimiento, type Rendimiento } from '../../../lib/logros';
+import { DetalleIndicador, type Indicador } from './detalle-indicador';
 import estilos from './rendimiento.module.css';
 
 export function PantallaRendimiento() {
@@ -26,6 +27,7 @@ export function PantallaRendimiento() {
 function MiRendimiento() {
   const [datos, setDatos] = useState<Rendimiento | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [abierto, setAbierto] = useState<Indicador | null>(null);
 
   useEffect(() => {
     let vigente = true;
@@ -98,44 +100,102 @@ function MiRendimiento() {
       </section>
 
       <ul className={estilos.indicadores} aria-label="Indicadores del año">
-        <li className={estilos.indicador}>
-          <span className={estilos.indicadorEtiqueta}>Avance general</span>
-          <span className={estilos.indicadorValor} data-indicador="avance">
-            {datos.avance_general === null ? '—' : `${String(datos.avance_general)} %`}
-          </span>
+        <li>
+          <button
+            type="button"
+            className={estilos.indicador}
+            aria-haspopup="dialog"
+            onClick={() => {
+              setAbierto('avance');
+            }}
+          >
+            <span className={estilos.indicadorEtiqueta}>Avance general</span>
+            <span className={estilos.indicadorValor} data-indicador="avance">
+              {datos.avance_general === null ? '—' : `${String(datos.avance_general)} %`}
+            </span>
+            <span className={estilos.verDetalle} aria-hidden="true">
+              Ver detalle
+            </span>
+          </button>
         </li>
-        <li className={estilos.indicador}>
-          <span className={estilos.indicadorEtiqueta}>Promedio de notas</span>
-          <span className={estilos.indicadorValor} data-indicador="promedio">
-            {datos.promedio_notas === null ? '—' : conDecimal(datos.promedio_notas)}
-            <span className={estilos.unidad}> de 20</span>
-          </span>
-          <span className={estilos.indicadorDetalle}>
-            {datos.evaluaciones_del_anio === 1
-              ? '1 evaluación este año'
-              : `${String(datos.evaluaciones_del_anio)} evaluaciones este año`}
-          </span>
+        <li>
+          <button
+            type="button"
+            className={estilos.indicador}
+            aria-haspopup="dialog"
+            onClick={() => {
+              setAbierto('promedio');
+            }}
+          >
+            <span className={estilos.indicadorEtiqueta}>Promedio de notas</span>
+            <span className={estilos.indicadorValor} data-indicador="promedio">
+              {datos.promedio_notas === null ? '—' : conDecimal(datos.promedio_notas)}
+              <span className={estilos.unidad}> de 20</span>
+            </span>
+            <span className={estilos.indicadorDetalle}>
+              {datos.evaluaciones_del_anio === 1
+                ? '1 evaluación este año'
+                : `${String(datos.evaluaciones_del_anio)} evaluaciones este año`}
+            </span>
+            <span className={estilos.verDetalle} aria-hidden="true">
+              Ver detalle
+            </span>
+          </button>
         </li>
-        <li className={estilos.indicador}>
-          <span className={estilos.indicadorEtiqueta}>Horas del año</span>
-          <span className={estilos.indicadorValor} data-indicador="horas">
-            {conDecimal(datos.horas_anio)}
-            <span className={estilos.unidad}> h</span>
-          </span>
+        <li>
+          <button
+            type="button"
+            className={estilos.indicador}
+            aria-haspopup="dialog"
+            onClick={() => {
+              setAbierto('horas');
+            }}
+          >
+            <span className={estilos.indicadorEtiqueta}>Horas del año</span>
+            <span className={estilos.indicadorValor} data-indicador="horas">
+              {conDecimal(datos.horas_anio)}
+              <span className={estilos.unidad}> h</span>
+            </span>
+            <span className={estilos.verDetalle} aria-hidden="true">
+              Ver detalle
+            </span>
+          </button>
         </li>
-        <li className={estilos.indicador}>
-          <span className={estilos.indicadorEtiqueta}>Certificados</span>
-          <span className={estilos.indicadorValor} data-indicador="certificados">
-            {datos.certificados.vigentes}
-            <span className={estilos.unidad}> vigentes</span>
-          </span>
-          <span className={estilos.indicadorDetalle}>
-            {datos.certificados.por_vencer === 1
-              ? '1 por vencer'
-              : `${String(datos.certificados.por_vencer)} por vencer`}
-          </span>
+        <li>
+          <button
+            type="button"
+            className={estilos.indicador}
+            aria-haspopup="dialog"
+            onClick={() => {
+              setAbierto('certificados');
+            }}
+          >
+            <span className={estilos.indicadorEtiqueta}>Certificados</span>
+            <span className={estilos.indicadorValor} data-indicador="certificados">
+              {datos.certificados.vigentes}
+              <span className={estilos.unidad}> vigentes</span>
+            </span>
+            <span className={estilos.indicadorDetalle}>
+              {datos.certificados.por_vencer === 1
+                ? '1 por vencer'
+                : `${String(datos.certificados.por_vencer)} por vencer`}
+            </span>
+            <span className={estilos.verDetalle} aria-hidden="true">
+              Ver detalle
+            </span>
+          </button>
         </li>
       </ul>
+
+      {abierto === null ? null : (
+        <DetalleIndicador
+          indicador={abierto}
+          datos={datos}
+          onCerrar={() => {
+            setAbierto(null);
+          }}
+        />
+      )}
 
       <div className={estilos.columnas}>
         <section className={estilos.panel} aria-labelledby="titulo-evolucion">

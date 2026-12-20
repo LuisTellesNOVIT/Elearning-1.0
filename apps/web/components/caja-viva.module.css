@@ -1,0 +1,47 @@
+/*
+ * Efecto de las cajas del portal al pasar el mouse (pedido de NOVIT, 20/12/2026): la caja sube, su
+ * borde y su sombra toman el color de acento y un destello la recorre. Cada caja define `--acento`.
+ * Solo con mouse: en el celular no hay «pasar por encima» y el efecto quedaría pegado al tocar.
+ */
+.caja {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.28s ease,
+    border-color 0.28s ease;
+}
+
+.caja::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 38%, rgb(255 255 255 / 55%) 50%, transparent 62%);
+  transform: translateX(-110%);
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  .caja:hover {
+    transform: translateY(-6px);
+    border-color: var(--acento);
+    box-shadow:
+      0 0 0 1px var(--acento),
+      0 18px 36px -14px color-mix(in srgb, var(--acento) 55%, transparent);
+  }
+
+  .caja:hover::after {
+    transform: translateX(110%);
+    transition: transform 0.75s ease;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .caja:hover {
+    transform: none;
+  }
+
+  .caja::after {
+    display: none;
+  }
+}

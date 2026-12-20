@@ -65,6 +65,15 @@ test.describe('Logros y Mi rendimiento (HU-T10 #88)', () => {
       await expect(page.getByRole('heading', { name: 'Horas por mes' })).toBeVisible();
       expect(await sinDesborde(page)).toBe(true);
       expect(await contrasteMinimo(page.locator('main'))).toBeGreaterThanOrEqual(4.5);
+      // T-88 (#460): cada indicador abre su detalle con el sustento por curso.
+      await page.getByRole('button', { name: /^Certificados/ }).click();
+      const detalle = page.getByRole('dialog', { name: 'Certificados' });
+      await expect(detalle.getByRole('list', { name: 'Sustento de Certificados' })).toContainText(
+        sst.titulo,
+      );
+      expect(await contrasteMinimo(detalle)).toBeGreaterThanOrEqual(4.5);
+      await detalle.getByRole('button', { name: 'Cerrar' }).click();
+      await expect(detalle).toHaveCount(0);
     }
   });
 });

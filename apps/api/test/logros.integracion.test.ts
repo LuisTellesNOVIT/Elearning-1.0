@@ -680,6 +680,23 @@ describe('HU-T10 · Logros y Mi rendimiento (#88)', () => {
       intentos_usados: 0,
       fecha: '2026-01-01T04:00:00.000Z',
     });
+    // El sustento suma lo mismo que cada indicador, con sus mismos filtros.
+    const porCurso = (x: { curso: string }, y: { curso: string }) =>
+      x.curso.localeCompare(y.curso, 'es');
+    expect(r.sustento.avance).toEqual(
+      [
+        { curso: a.titulo, completadas: 2, lecciones: 4 },
+        { curso: b.titulo, completadas: 4, lecciones: 4 },
+      ].sort(porCurso),
+    );
+    expect(r.sustento.notas).toEqual([]); // la de 2025 no entra en el promedio de 2026
+    expect(r.sustento.horas).toEqual([
+      { curso: b.titulo, lecciones: 4, minutos: 20 },
+      { curso: a.titulo, lecciones: 2, minutos: 10 },
+    ]);
+    expect(r.sustento.certificados).toEqual([
+      expect.objectContaining({ curso: b.titulo, estado: 'vigente' }),
+    ]);
   });
 
   it('OpenAPI: GET /me/logros y /me/rendimiento con sus respuestas y su seguridad', async () => {

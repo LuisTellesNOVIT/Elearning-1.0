@@ -122,6 +122,35 @@ export class HorasMesRespuesta {
   @ApiProperty({ example: 2.5 }) horas: number;
 }
 
+export class SustentoAvanceRespuesta {
+  @ApiProperty({ example: 'Uso correcto de EPP' }) curso: string;
+  @ApiProperty({ example: 5 }) completadas: number;
+  @ApiProperty({ example: 8 }) lecciones: number;
+}
+
+export class SustentoHorasRespuesta {
+  @ApiProperty({ example: 'Uso correcto de EPP' }) curso: string;
+  @ApiProperty({ example: 5, description: 'Lecciones que completó en el año.' }) lecciones: number;
+  @ApiProperty({ example: 80, description: 'Suma de su duracion_min.' }) minutos: number;
+}
+
+export class SustentoCertificadoRespuesta {
+  @ApiProperty({ example: 'Uso correcto de EPP' }) curso: string;
+  @ApiProperty({ example: 'FS-EPP-2026-8GZ9RC5V' }) codigo: string;
+  @ApiProperty({ enum: ['vigente', 'por_vencer'] }) estado: 'vigente' | 'por_vencer';
+  @ApiProperty({ format: 'date' }) vence_en: string;
+}
+
+/** Los datos que suman cada indicador: el detalle que se abre al tocarlo. */
+export class SustentoRendimientoRespuesta {
+  @ApiProperty({ type: [SustentoAvanceRespuesta] }) avance: SustentoAvanceRespuesta[];
+  @ApiProperty({ type: [NotaEvolucionRespuesta], description: 'Notas finales del año.' })
+  notas: NotaEvolucionRespuesta[];
+  @ApiProperty({ type: [SustentoHorasRespuesta] }) horas: SustentoHorasRespuesta[];
+  @ApiProperty({ type: [SustentoCertificadoRespuesta] })
+  certificados: SustentoCertificadoRespuesta[];
+}
+
 export class RendimientoRespuesta {
   @ApiProperty({ example: 2026, description: 'Año de Lima de los indicadores.' }) anio: number;
   @ApiProperty({
@@ -163,4 +192,6 @@ export class RendimientoRespuesta {
   @ApiProperty({ type: [NotaPorCursoRespuesta] }) notas_por_curso: NotaPorCursoRespuesta[];
   @ApiProperty({ type: [HorasMesRespuesta], description: 'Últimos 6 meses de Lima.' })
   horas_por_mes: HorasMesRespuesta[];
+  @ApiProperty({ type: SustentoRendimientoRespuesta })
+  sustento: SustentoRendimientoRespuesta;
 }

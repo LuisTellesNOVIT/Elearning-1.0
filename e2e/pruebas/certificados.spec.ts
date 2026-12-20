@@ -75,12 +75,9 @@ test.describe('Certificados del trabajador (HU-T08 #70)', () => {
     await expect(tarjeta(revocado.codigo)).toContainText('Revocado');
     await expect(tarjeta(revocado.codigo).getByRole('button')).toHaveCount(0);
     await expect(tarjeta(revocado.codigo)).not.toContainText('Vence:');
-    // T-76 (#421): «Ver certificado» abre /verificar/{codigo}; el revocado no lo tiene (P-177 #430).
+    // «Ver certificado»: el vigente y el por vencer lo tienen; el revocado no (P-177 #430).
     await expect(
-      tarjeta(vigente.codigo).getByRole('link', { name: `Ver certificado de ${sst.titulo}` }),
-    ).toHaveAttribute('href', `/verificar/${vigente.codigo}`);
-    await expect(
-      tarjeta(porVencer.codigo).getByRole('link', { name: `Ver certificado de ${rcp.titulo}` }),
+      tarjeta(porVencer.codigo).getByRole('button', { name: `Ver certificado de ${rcp.titulo}` }),
     ).toBeVisible();
     await expect(tarjeta(revocado.codigo).getByRole('link')).toHaveCount(0);
     // Sin WhatsApp ni LinkedIn (P-103, punto 7).
@@ -92,6 +89,20 @@ test.describe('Certificados del trabajador (HU-T08 #70)', () => {
         page.locator('section').filter({ has: page.getByText('Recertificación anual') }),
       ),
     ).toBeGreaterThanOrEqual(4.5);
+    // T-88 (#460): «Ver certificado» muestra el PDF emitido y permite exportarlo.
+    await tarjeta(vigente.codigo)
+      .getByRole('button', { name: `Ver certificado de ${sst.titulo}` })
+      .click();
+    const visor = page.getByRole('dialog', { name: sst.titulo });
+    await expect(visor.getByText('Abriendo tu certificado…')).toHaveCount(0, { timeout: 20_000 });
+    await expect(visor.getByRole('alert')).toHaveCount(0);
+    await expect(visor.getByRole('img')).toHaveAttribute('aria-label', new RegExp(vigente.codigo));
+    expect(await sinDesborde(page)).toBe(true);
+    const descarga = page.waitForEvent('download');
+    await visor.getByRole('button', { name: 'Exportar a PDF' }).click();
+    expect((await descarga).suggestedFilename()).toBe(`Certificado-${vigente.codigo}.pdf`);
+    await visor.getByRole('button', { name: 'Cerrar' }).click();
+    await expect(visor).toHaveCount(0);
 
     // Inicio: el bloque «Certificados por vencer» con su fecha y «Recertificar».
     await page.goto('/inicio');
@@ -115,16 +126,6 @@ test.describe('Certificados del trabajador (HU-T08 #70)', () => {
     // Verificación pública, sin sesión. El límite por IP lo comparte con CP-CER-03 y CP-CER-09.
     const soltar = await tomarBloqueo('verificacion-publica');
     try {
-      // T-76 (#421), CP-CER-03: «Ver certificado» lleva a la verificación pública del certificado.
-      await page.goto('/certificados');
-      await tarjeta(vigente.codigo)
-        .getByRole('link', { name: `Ver certificado de ${sst.titulo}` })
-        .click();
-      await expect(page).toHaveURL(new RegExp(`/verificar/${vigente.codigo}$`));
-      await expect(
-        page.getByRole('heading', { name: 'Verificación de certificado', level: 1 }),
-      ).toBeVisible();
-      await expect(page.getByText('Vigente', { exact: true })).toBeVisible();
       await page.context().clearCookies();
       await page.goto(`/verificar/${vigente.codigo}`);
       await expect(

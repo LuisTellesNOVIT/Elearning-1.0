@@ -1,15 +1,88 @@
-/* Mis certificados (HU-T08, #70), según el prototipo. Colores de la marca en variables (@novit/ui). */
+/*
+ * Mis certificados (HU-T08, #70). Cada certificado es un diploma: papel con trama de seguridad, sello
+ * y el color de su estado (`--acento`). Colores de la marca en variables (@novit/ui); desde 360 px.
+ */
 .pantalla {
   display: grid;
-  gap: 16px;
+  gap: 20px;
   max-width: 1100px;
   width: 100%;
 }
 
-.introduccion {
-  margin: 0;
+/* ── Resumen ─────────────────────────────────────────────────────────── */
+.resumen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px 22px;
+  padding: 24px;
+  border-radius: 18px;
+  /* El color queda debajo del degradado: el contraste se mide contra él. */
+  background-color: var(--color-primario-oscuro);
+  background-image:
+    repeating-radial-gradient(circle at 100% 0, rgb(255 255 255 / 7%) 0 1px, transparent 1px 14px),
+    linear-gradient(120deg, var(--color-primario-oscuro), var(--color-texto));
+  color: #fff;
+}
+
+.resumenSello {
+  flex-shrink: 0;
+  width: 64px;
+  color: #ffd479;
+}
+
+.resumenSello svg,
+.sello svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.resumenTexto {
+  flex: 1 1 260px;
+  min-width: 0;
   font-size: 0.875rem;
-  color: var(--color-texto-secundario);
+}
+
+.resumenTexto p {
+  margin: 4px 0 0;
+}
+
+.resumenTitulo {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.cifras {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.cifra {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  min-width: 88px;
+  padding: 10px 8px;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 12%);
+}
+
+.cifra dt {
+  font-size: 0.75rem;
+}
+
+.cifra dd {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
 }
 
 .recertificacion {
@@ -35,23 +108,65 @@
   color: #92400e;
 }
 
+/* ── Diplomas ────────────────────────────────────────────────────────── */
 .grilla {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
-  gap: 16px;
+  gap: 20px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .tarjeta {
+  composes: caja from '../../../components/caja-viva.module.css';
+  --acento: var(--color-primario);
+  --papel: #eef7fb;
   display: flex;
   flex-direction: column;
-  padding: 20px;
   background: var(--color-superficie);
   border: 1px solid var(--color-borde);
-  border-radius: 14px;
+  border-radius: 18px;
   min-width: 0;
+}
+
+.tarjeta[data-estado='por_vencer'] {
+  --acento: var(--color-advertencia-texto);
+  --papel: #fef6e9;
+}
+
+.tarjeta[data-estado='vencido'] {
+  --acento: var(--color-error-texto);
+  --papel: #fdf2f2;
+}
+
+.tarjeta[data-estado='revocado'] {
+  --acento: var(--color-texto-secundario);
+  --papel: #f2f5f8;
+}
+
+.diploma {
+  position: relative;
+  flex: 1;
+  margin: 8px 8px 0;
+  padding: 16px;
+  border-radius: 12px;
+  /* Doble filete, como el marco de un diploma. */
+  border: 1px solid color-mix(in srgb, var(--acento) 35%, transparent);
+  outline: 1px solid color-mix(in srgb, var(--acento) 18%, transparent);
+  outline-offset: -5px;
+  background-color: var(--papel);
+  background-image:
+    repeating-radial-gradient(
+      circle at 110% 120%,
+      color-mix(in srgb, var(--acento) 13%, transparent) 0 1px,
+      transparent 1px 11px
+    ),
+    repeating-radial-gradient(
+      circle at 70% 160%,
+      color-mix(in srgb, var(--acento) 9%, transparent) 0 1px,
+      transparent 1px 11px
+    );
 }
 
 .cabecera {
@@ -61,54 +176,142 @@
   gap: 8px;
 }
 
-.icono {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 42px;
-  height: 42px;
-  border-radius: 12px;
-  background: var(--color-fondo-resaltado);
-  font-size: 1.125rem;
+.sello {
+  width: 58px;
+  color: var(--acento);
+  transition: transform 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.cinta {
+  fill: currentcolor;
+  opacity: 0.45;
+}
+
+.roseta {
+  fill: currentcolor;
+}
+
+.visto {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.resumenSello .visto {
+  stroke: var(--color-texto);
+}
+
+@media (hover: hover) {
+  .tarjeta:hover .sello {
+    transform: scale(1.14) rotate(-8deg);
+  }
 }
 
 .curso {
-  margin: 12px 0 0;
-  font-size: 0.95rem;
+  margin: 14px 0 0;
+  font-size: 1.125rem;
   font-weight: 700;
+  line-height: 1.3;
   overflow-wrap: break-word;
-}
-
-.fechas {
-  margin: 4px 0 0;
-  font-size: 0.8rem;
-  color: var(--color-texto-secundario);
+  text-wrap: balance;
 }
 
 .codigo {
-  margin: 4px 0 0;
+  margin: 6px 0 0;
   font-size: 0.75rem;
-  color: var(--color-texto-secundario);
+  font-variant-numeric: tabular-nums;
+  /* Más oscuro que el texto secundario: va sobre el papel de color. */
+  color: #48606f;
   overflow-wrap: anywhere;
+}
+
+.cuerpo {
+  padding: 14px 20px 14px;
+}
+
+.fechas {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--color-texto-secundario);
+}
+
+.vigencia {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.vigenciaTexto {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--color-texto);
+}
+
+.vigenciaPista {
+  display: block;
+  height: 6px;
+  border-radius: 6px;
+  background: var(--color-borde);
+  overflow: hidden;
+}
+
+.vigenciaBarra {
+  display: block;
+  height: 100%;
+  border-radius: 6px;
+  background: var(--acento);
 }
 
 .acciones {
   display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
-  margin-top: auto;
-  padding-top: 14px;
+  margin-top: 16px;
 }
 
 .acciones > * {
-  width: 100%;
-  justify-content: center;
+  padding-inline: 8px;
   text-align: center;
-}
-
-.recertificar {
   text-decoration: none;
 }
 
+/* Con recertificación hay tres botones: el principal ocupa toda la fila. */
+.acciones > a.principal {
+  grid-column: 1 / -1;
+}
+
+.copiar {
+  grid-column: 1 / -1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-primario-oscuro);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.copiar:hover {
+  background: var(--color-fondo-resaltado);
+}
+
+.copiar svg {
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/* ── Sin certificados ────────────────────────────────────────────────── */
 .vacio {
   padding: 40px 20px;
   border: 1px dashed var(--color-borde-control);
@@ -125,4 +328,84 @@
 .vacioTitulo {
   color: var(--color-texto);
   font-weight: 700;
+}
+
+/* La zona de avisos vacía no deja un hueco. */
+.pantalla > [aria-live]:empty {
+  position: absolute;
+}
+
+/* ── Visor del certificado emitido ───────────────────────────────────── */
+.visor {
+  width: min(980px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  border: 0;
+  border-radius: 18px;
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  box-shadow: 0 30px 70px -20px rgb(27 58 75 / 55%);
+}
+
+.visor::backdrop {
+  background: rgb(27 58 75 / 60%);
+}
+
+.visorContenido {
+  display: grid;
+  gap: 16px;
+  padding: 18px;
+}
+
+.visorCabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+
+.visorTitulos {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.visorTitulo {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  overflow-wrap: break-word;
+}
+
+.visorAcciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* La hoja es un A4 horizontal: reserva su espacio mientras el PDF llega. */
+.hoja {
+  position: relative;
+  aspect-ratio: 842 / 595;
+  overflow: hidden;
+  border: 1px solid var(--color-borde);
+  border-radius: 6px;
+  background: var(--color-fondo);
+  box-shadow: 0 12px 30px -18px rgb(27 58 75 / 60%);
+}
+
+.hoja canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.hojaCargando {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
 }
