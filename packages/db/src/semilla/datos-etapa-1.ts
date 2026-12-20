@@ -113,7 +113,7 @@ export const EVALUACION_SEMILLA = {
 export const LECCIONES_POR_MODULO = 5;
 export const LECCIONES_POR_CURSO = 20;
 
-const vf = (
+export const vf = (
   dificultad: Dificultad,
   enunciado: string,
   verdadero: boolean,
@@ -127,7 +127,7 @@ const vf = (
   retroalimentacion,
 });
 
-const unica = (
+export const unica = (
   dificultad: Dificultad,
   enunciado: string,
   alternativas: readonly string[],
@@ -142,7 +142,7 @@ const unica = (
   retroalimentacion,
 });
 
-const multiple = (
+export const multiple = (
   dificultad: Dificultad,
   enunciado: string,
   alternativas: readonly string[],
