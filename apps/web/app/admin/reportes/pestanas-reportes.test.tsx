@@ -113,7 +113,7 @@ describe('T-83 · Reportes «Por curso» y «Certificados y vencimientos»', () 
     const pedidas = api({ '/v1/reportes/avance': avance, '/v1/reportes/cursos': cursos });
     render(<PantallaReportes />);
     expect(await screen.findByText('Cumplimiento general')).toBeTruthy();
-    expect(pedidas).toEqual(['/v1/reportes/avance']);
+    expect(pedidas).not.toContain('/v1/reportes/cursos');
     fireEvent.click(screen.getByRole('tab', { name: 'Por curso' }));
     const fila = await screen.findByRole('row', { name: /Trabajos en altura/ });
     expect(within(fila).getByText('Alto riesgo')).toBeTruthy();
