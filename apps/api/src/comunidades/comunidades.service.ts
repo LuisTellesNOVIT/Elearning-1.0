@@ -81,10 +81,15 @@ export class ComunidadesService {
   /** Respuesta de una comunidad con sus conteos y lo que la persona puede hacer en ella. */
   async respuesta(tx: TransaccionPrisma, acceso: AccesoComunidad): Promise<ComunidadRespuesta> {
     const c = acceso.comunidad;
-    const [miembros, sinResponder] = await Promise.all([
+    const [miembros, sinResponder, moderadores] = await Promise.all([
       tx.miembroComunidad.count({ where: { comunidad_id: c.id } }),
       tx.publicacion.count({
         where: { comunidad_id: c.id, tipo: 'pregunta', resuelta: false, estado: 'publicada' },
+      }),
+      // «Moderan: …» (P-178 #433, T-84 #439): los moderadores nombrados, por nombre.
+      tx.miembroComunidad.findMany({
+        where: { comunidad_id: c.id, rol: 'moderador' },
+        select: { usuario: { select: { nombres: true, apellido_paterno: true } } },
       }),
     ]);
     return {
@@ -101,6 +106,9 @@ export class ComunidadesService {
       sin_responder: sinResponder,
       soy_miembro: acceso.rolMiembro !== null,
       modero: acceso.modera,
+      moderadores: moderadores
+        .map((m) => nombreDe(m.usuario))
+        .sort((a, b) => a.localeCompare(b, 'es')),
       tipos_permitidos: tiposPermitidos(acceso),
     };
   }
