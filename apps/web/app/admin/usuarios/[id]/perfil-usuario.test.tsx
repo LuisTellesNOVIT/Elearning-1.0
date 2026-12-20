@@ -96,7 +96,7 @@ describe('Ver perfil (T-81 #436)', () => {
   it('CP-USR-26, CP-USR-27: la lista trae «Avance» y «Ver perfil», también para el supervisor', async () => {
     responder(200, { datos: [rosa], total: 1, page: 1, por_pagina: 20 });
     render(<ListaUsuariosAdmin sedes={[]} areas={[]} puestos={[]} puedeGestionar={false} />);
-    const enlace = await screen.findByRole('link', { name: 'Ver perfil de Rosa Huamán' });
+    const enlace = await screen.findByRole('link', { name: /^Ver perfil\s*de Rosa Huamán$/ });
     expect(enlace.getAttribute('href')).toBe('/admin/usuarios/u1');
     expect(
       screen
