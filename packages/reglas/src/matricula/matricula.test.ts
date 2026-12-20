@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   avanceDeLecciones,
+  avanceDeUsuario,
   avanceEntero,
   coincideBusqueda,
   esMatriculaAbierta,
@@ -266,5 +267,13 @@ describe('T-26 (#233) · matrícula por la empresa (P-82 #160)', () => {
     expect(!archivado.ok && archivado.error.mensaje).toBe(MENSAJES_MATRICULA.archivado);
     const borrador = validarCursoParaMatricular({ estado: 'borrador' });
     expect(!borrador.ok && borrador.error.mensaje).toBe('Publica el curso antes de matricular.');
+  });
+});
+
+describe('avanceDeUsuario (P-178 #433, punto 5; T-81 #436)', () => {
+  it('CP-USR-26: promedio entero del avance de sus cursos; sin cursos, null («—»)', () => {
+    expect(avanceDeUsuario([100, 43])).toBe(72);
+    expect(avanceDeUsuario([0, 0, 0])).toBe(0);
+    expect(avanceDeUsuario([])).toBeNull();
   });
 });

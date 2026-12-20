@@ -1,0 +1,140 @@
+/* Admin › Usuarios › Ver perfil (T-81, #436). */
+.pantalla {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  max-width: 1180px;
+  min-width: 0;
+}
+
+.pantalla p {
+  margin: 0;
+}
+
+.enlace {
+  color: var(--color-primario-oscuro);
+  font-weight: 700;
+}
+
+.tarjeta {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--color-borde);
+  border-radius: 14px;
+  background: var(--color-superficie);
+}
+
+.cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.titulo {
+  min-width: 0;
+  margin: 0;
+  font-size: 1.125rem;
+  overflow-wrap: anywhere;
+}
+
+.datos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px 20px;
+  margin: 0;
+}
+
+.datos div {
+  min-width: 0;
+}
+
+.datos dt {
+  color: var(--color-texto-secundario);
+  font-size: 0.75rem;
+}
+
+.datos dd {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.secundario {
+  display: block;
+  color: var(--color-texto-secundario);
+  font-size: 0.8125rem;
+}
+
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.tabla th {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--color-borde);
+  color: var(--color-texto-secundario);
+  font-size: 0.75rem;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.tabla td {
+  padding: 12px;
+  border-bottom: 1px solid var(--color-borde);
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.avance {
+  min-width: 140px;
+}
+
+/* En el celular y la tableta, junto al menú, la tabla pasa a tarjetas. */
+@media (max-width: 1023px) {
+  .tabla,
+  .tabla tbody,
+  .tabla tr,
+  .tabla td {
+    display: block;
+    width: 100%;
+  }
+
+  .tabla thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .tabla tr {
+    padding: 8px 0;
+    border-bottom: 1px solid var(--color-borde);
+  }
+
+  .tabla td {
+    padding: 6px 0;
+    border-bottom: 0;
+  }
+
+  .tabla td::before {
+    content: attr(data-titulo);
+    display: block;
+    color: var(--color-texto-secundario);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+  }
+}

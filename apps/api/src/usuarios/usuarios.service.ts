@@ -2,10 +2,14 @@ import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { type ContextoRls, registrarAuditoria, type TransaccionPrisma } from '@novit/db';
 import {
   admiteReenvioInvitacion,
+  avanceDeUsuario,
   celularLocal,
   dejaSinAdmin,
   ESTADOS_ABIERTOS,
+  ETIQUETA_ESTADO_VISIBLE,
   type EstadoUsuario,
+  type EstadoVisible,
+  type FilaCalificaciones,
   MENSAJE_CORREO_LIMITE,
   MENSAJE_LIMITE_REENVIO,
   MENSAJE_PROPIO_ACCESO,
@@ -16,6 +20,7 @@ import {
   normalizarCelular,
   normalizarCorreo,
   normalizarNombres,
+  ordenarFilas,
   REENVIOS_POR_HORA,
   type RolNormalizado,
   rolesIguales,
@@ -24,6 +29,7 @@ import {
   validarRoles,
 } from '@novit/reglas';
 import { BaseDatos } from '../base-datos/base-datos.js';
+import { CalificacionesService } from '../certificacion/calificaciones/calificaciones.service.js';
 import { empresaDestino, exigirEmpresa } from '../comun/empresa-destino.js';
 import { encolarTrasConfirmar } from '../comun/encolar-tras-confirmar.js';
 import { ErrorApi, type ErrorDeCampo } from '../comun/error-api.js';
@@ -66,6 +72,8 @@ import type {
   FiltroUsuariosDto,
   InvitacionRespuesta,
   ListaUsuariosRespuesta,
+  MatriculaDeUsuarioRespuesta,
+  PerfilUsuarioRespuesta,
   ReenviarInvitacionDto,
   UsuarioRespuesta,
 } from './usuarios.dto.js';
@@ -144,6 +152,7 @@ export class UsuariosService {
     private readonly invitaciones: Invitaciones,
     private readonly rutas: MatriculaRutasService,
     private readonly membresia: MembresiaComunidades,
+    private readonly calificaciones: CalificacionesService,
   ) {}
 
   // ── Lectura ───────────────────────────────────────────────────────────────
@@ -185,11 +194,44 @@ export class UsuariosService {
         skip: (page - 1) * porPagina,
         take: porPagina,
       });
+      // «Avance» (P-178 #433, punto 5): una sola lectura para toda la página, sin N+1.
+      const cursos = await this.calificaciones.filas(
+        tx,
+        alcance,
+        undefined,
+        undefined,
+        filas.map((u) => u.id),
+      );
+      const avances = new Map<string, number[]>();
+      for (const c of cursos) {
+        avances.set(c.usuario_id, [...(avances.get(c.usuario_id) ?? []), c.avance_pct]);
+      }
       return {
-        datos: filas.map((u) => aRespuesta(u as unknown as UsuarioCompleto)),
+        datos: filas.map((u) => ({
+          ...aRespuesta(u as unknown as UsuarioCompleto),
+          avance_pct: avanceDeUsuario(avances.get(u.id) ?? []),
+        })),
         total,
         page,
         por_pagina: porPagina,
+      };
+    });
+  }
+
+  /**
+   * «Ver perfil» (P-178 #433, punto 5; T-81 #436): datos, cursos y avance, solo lectura. Los cursos
+   * son las filas de Calificaciones (RN-CER-07): una por curso, sin las matrículas cerradas.
+   */
+  perfil(alcance: AlcanceSolicitud, id: string): Promise<PerfilUsuarioRespuesta> {
+    return this.bd.conAlcance(alcance, async (tx) => {
+      const usuario = aRespuesta(await this.buscar(tx, alcance, id));
+      const filas = await this.calificaciones.filas(tx, alcance, undefined, undefined, [
+        usuario.id,
+      ]);
+      return {
+        ...usuario,
+        avance_pct: avanceDeUsuario(filas.map((f) => f.avance_pct)),
+        matriculas: ordenarFilas(filas).map(aMatricula),
       };
     });
   }
@@ -1020,6 +1062,31 @@ function aRespuesta(u: UsuarioCompleto): UsuarioRespuesta {
     ultimo_acceso: u.ultimo_acceso?.toISOString() ?? null,
     creado_en: u.creado_en.toISOString(),
     puede_reenviar_invitacion: admiteReenvio(u),
+  };
+}
+
+const fechaIso = (d: Date | null): string | null => d?.toISOString().slice(0, 10) ?? null;
+
+const estadoDeCurso = (e: EstadoVisible) => ({ codigo: e, etiqueta: ETIQUETA_ESTADO_VISIBLE[e] });
+
+function aMatricula(f: FilaCalificaciones): MatriculaDeUsuarioRespuesta {
+  return {
+    id: f.matricula_id,
+    curso: { id: f.curso_id, titulo: f.curso },
+    estado: estadoDeCurso(f.estado),
+    obligatorio: f.obligatorio,
+    avance_pct: f.avance_pct,
+    nota_final: f.nota_final,
+    fecha_limite: fechaIso(f.fecha_limite),
+    vence_en: fechaIso(f.vence_en),
+    certificado_revocado: f.certificado_revocado,
+    recertificacion:
+      f.recertificacion === null
+        ? null
+        : {
+            estado: estadoDeCurso(f.recertificacion.estado),
+            avance_pct: f.recertificacion.avance_pct,
+          },
   };
 }
 
