@@ -277,6 +277,18 @@ function ComunidadActual({
         />
       </div>
       <aside className={estilos.lateral} aria-label="Resumen de la comunidad">
+        <section className={estilos.panel} aria-labelledby="titulo-resumen">
+          <h2 id="titulo-resumen" className={estilos.compositorTitulo}>
+            {comunidad.nombre}
+          </h2>
+          {comunidad.descripcion !== null && (
+            <span className={estilos.textoCorto}>{comunidad.descripcion}</span>
+          )}
+          <span className={estilos.dato}>{plural(comunidad.miembros, 'miembro', 'miembros')}</span>
+          {comunidad.moderadores.length > 0 && (
+            <p className={estilos.nota}>Moderan: {comunidad.moderadores.join(', ')}</p>
+          )}
+        </section>
         <section className={estilos.panel} aria-labelledby="titulo-eventos">
           <h2 id="titulo-eventos" className={estilos.panelTitulo}>
             Próximos eventos

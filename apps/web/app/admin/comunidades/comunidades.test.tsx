@@ -70,6 +70,7 @@ const comunidad = (cambios: Partial<Comunidad>): Comunidad => ({
   sin_responder: 2,
   soy_miembro: false,
   modero: true,
+  moderadores: [],
   tipos_permitidos: ['pregunta', 'anuncio', 'encuesta', 'evento', 'practica'],
   ...cambios,
 });

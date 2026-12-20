@@ -31,6 +31,7 @@ const comunidad = (id: string, nombre: string): Comunidad => ({
   sin_responder: 0,
   soy_miembro: true,
   modero: false,
+  moderadores: [],
   tipos_permitidos: ['pregunta', 'practica'],
 });
 

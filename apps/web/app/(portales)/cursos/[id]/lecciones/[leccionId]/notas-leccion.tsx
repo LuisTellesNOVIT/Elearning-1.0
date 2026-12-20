@@ -1,8 +1,7 @@
 'use client';
 /**
  * «Mis notas» de la lección (HU-T05 #65, RN-PRO-08): privadas, de hasta 1,000 caracteres, ancladas
- * a un minuto del video o generales. El «Historial» de preguntas del prototipo es de Comunidades
- * (otra etapa) y no se muestra.
+ * a un minuto del video o generales. Van en la pestaña «📝 Mis notas», junto a «📋 Historial» (#439).
  */
 import { NOTA_MAXIMO, reloj, validarNota } from '@novit/reglas';
 import { Boton } from '@novit/ui';
@@ -138,8 +137,10 @@ export function NotasLeccion({
   };
 
   return (
-    <section className={`${estilos.panel} ${estilos.notas}`} aria-labelledby={`${id}-titulo`}>
-      <h2 id={`${id}-titulo`}>Mis notas</h2>
+    <section className={estilos.notas} aria-labelledby={`${id}-titulo`}>
+      <h2 id={`${id}-titulo`} className={estilos.oculto}>
+        Mis notas
+      </h2>
       <p className={estilos.meta}>Solo tú ves tus notas.</p>
       {esVideo
         ? campo(

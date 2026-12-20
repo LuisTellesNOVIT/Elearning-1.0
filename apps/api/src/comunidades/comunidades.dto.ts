@@ -25,6 +25,9 @@ const ENTERO = 'Debe ser un número entero.';
 export const TIPOS_COMUNIDAD = ['tema', 'sede', 'curso'] as const;
 export const ESTADOS_COMUNIDAD = ['activa', 'archivada'] as const;
 export const ESTADOS_REPORTE_RESUELTO = ['revisado', 'descartado'] as const;
+/** Filtro autor del feed (P-178 #433): solo «yo». */
+export const AUTORES_FEED = ['yo'] as const;
+export const MENSAJE_AUTOR_FEED = 'El filtro autor solo admite «yo».';
 
 // ── Comunidades (AE, RN-COM-09) ───────────────────────────────────────────────
 
@@ -150,6 +153,14 @@ export class ComunidadRespuesta {
   })
   modero: boolean;
   @ApiProperty({
+    type: String,
+    isArray: true,
+    example: ['Norma Quispe', 'Juan Pérez'],
+    description:
+      'Nombres de los moderadores nombrados (miembro_comunidad.rol = moderador), por nombre: «Moderan: …» del resumen (P-178 #433, T-84 #439).',
+  })
+  moderadores: string[];
+  @ApiProperty({
     enum: TIPOS_PUBLICACION,
     isArray: true,
     description: 'Tipos que puede publicar (RN-COM-02).',
@@ -217,6 +228,23 @@ export class FiltroPublicacionesDto {
   )
   @IsBoolean({ message: 'Debe ser true o false.' })
   sin_responder?: boolean;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description:
+      'Solo lo de ese curso: con ese curso relacionado o, en la comunidad de tipo curso de ese curso, todo (P-178 #433, T-84 #439).',
+  })
+  @IsOptional()
+  @IsUUID('all', { message: UUID })
+  curso_id?: string;
+
+  @ApiPropertyOptional({
+    enum: AUTORES_FEED,
+    description: 'yo: solo lo que publicó la persona («📋 Historial» del reproductor, P-178 #433).',
+  })
+  @IsOptional()
+  @IsIn(AUTORES_FEED, { message: MENSAJE_AUTOR_FEED })
+  autor?: (typeof AUTORES_FEED)[number];
 
   @ApiPropertyOptional({ default: 1, minimum: 1 })
   @IsOptional()

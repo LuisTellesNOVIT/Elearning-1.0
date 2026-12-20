@@ -27,6 +27,7 @@ interface Comunidad {
   miembros: number;
   soy_miembro: boolean;
   modero: boolean;
+  moderadores: string[];
   tipos_permitidos: string[];
 }
 interface Comentario {
@@ -39,6 +40,9 @@ interface Comentario {
 interface Publicacion {
   id: string;
   tipo: string;
+  autor: { id: string; nombre: string };
+  curso: { id: string; titulo: string } | null;
+  total_comentarios: number;
   texto: string;
   estado: string;
   resuelta: boolean;
@@ -49,6 +53,7 @@ interface Publicacion {
   anuncio: { lecturas: number; miembros: number; porcentaje_lectura: number | null } | null;
 }
 interface Feed {
+  comunidad: Comunidad;
   datos: Publicacion[];
   total: number;
   conteos: Record<string, number>;
@@ -942,6 +947,158 @@ describe('HU-T09 · Comunidades (#87)', () => {
       }
       // Su cola de moderación sí responde (P-158).
       expect((await s.get('/reportes-contenido')).status).toBe(200);
+    });
+  });
+
+  describe('T-84 · Historial de mis preguntas y «Moderan:» (#439, P-178 #433)', () => {
+    it('CP-COM-23: el feed con curso_id y autor=yo trae solo mis preguntas de ese curso', async () => {
+      const curso = await crearCurso(bd, {
+        categoria,
+        titulo: `Uso de EPP ${Math.random().toString(36).slice(2, 6)}`,
+        empresa: e.andina,
+      });
+      const otro = await crearCurso(bd, {
+        categoria,
+        titulo: `Orden y limpieza ${Math.random().toString(36).slice(2, 6)}`,
+        empresa: e.andina,
+      });
+      const delCurso = await crearComunidad({ tipo: 'curso', curso_id: curso.id });
+      for (const u of [norma, juan]) {
+        const m = await admin().post('/matriculas', { curso_id: curso.id, usuario_ids: [u] });
+        expect(m.status, JSON.stringify(m.body)).toBe(201);
+      }
+      const tema = await crearComunidad({ tipo: 'tema', abierta: true });
+
+      // En la comunidad del curso, todo es del curso aunque no lleve curso relacionado.
+      const p1 = await publicar(norma, delCurso.id, {
+        tipo: 'pregunta',
+        texto: '¿Cada cuánto se cambia la línea de vida?',
+      });
+      const p2 = await publicar(norma, delCurso.id, {
+        tipo: 'pregunta',
+        texto: '¿El casco vence?',
+        curso_id: curso.id,
+      });
+      await publicar(norma, delCurso.id, { tipo: 'practica', texto: 'Así guardo mi arnés.' });
+      await publicar(juan, delCurso.id, { tipo: 'pregunta', texto: '¿Y los guantes?' });
+      await comentar(juan, p1.id, 'Cada 6 meses.');
+      // En una comunidad de tema, solo lo que lleva ese curso relacionado.
+      const p3 = await publicar(norma, tema.id, {
+        tipo: 'pregunta',
+        texto: '¿Qué lentes uso en soldadura?',
+        curso_id: curso.id,
+      });
+      await publicar(norma, tema.id, { tipo: 'pregunta', texto: '¿Escoba o aspiradora?' });
+      await publicar(norma, tema.id, {
+        tipo: 'pregunta',
+        texto: '¿Dónde van los residuos?',
+        curso_id: otro.id,
+      });
+
+      const consulta = `?tipo=pregunta&autor=yo&curso_id=${curso.id}`;
+      const enCurso = await feed(norma, delCurso.id, consulta);
+      expect(enCurso.datos.map((p) => p.id)).toEqual([p2.id, p1.id]);
+      expect(enCurso.total).toBe(2);
+      expect(enCurso.datos.every((p) => p.autor.id === norma)).toBe(true);
+      expect(enCurso.datos.find((p) => p.id === p1.id)?.total_comentarios).toBe(1);
+      // Los conteos de las pestañas siguen curso_id y autor=yo: 2 preguntas y 1 práctica.
+      expect(enCurso.conteos.todo).toBe(3);
+      expect(enCurso.conteos.pregunta).toBe(2);
+      expect(enCurso.conteos.practica).toBe(1);
+
+      const enTema = await feed(norma, tema.id, consulta);
+      expect(enTema.datos.map((p) => p.id)).toEqual([p3.id]);
+      expect(enTema.datos[0]?.curso?.id).toBe(curso.id);
+
+      // Cada uno ve solo lo suyo (autor=yo es quien consulta, no un parámetro libre).
+      const deJuan = await feed(juan, delCurso.id, consulta);
+      expect(deJuan.datos.map((p) => p.texto)).toEqual(['¿Y los guantes?']);
+      // Sin autor=yo, el filtro curso_id trae lo de todos.
+      expect((await feed(juan, delCurso.id, `?tipo=pregunta&curso_id=${curso.id}`)).total).toBe(3);
+      // Sin curso_id, autor=yo trae todo lo mío de esa comunidad.
+      expect((await feed(norma, tema.id, '?autor=yo')).total).toBe(3);
+    });
+
+    it('CP-COM-23: mi pregunta oculta sigue en mi historial; filtros inválidos responden 422', async () => {
+      const curso = await crearCurso(bd, {
+        categoria,
+        titulo: `Extintores ${Math.random().toString(36).slice(2, 6)}`,
+        empresa: e.andina,
+      });
+      const tema = await crearComunidad({ tipo: 'tema', abierta: true });
+      const p = await publicar(carla, tema.id, {
+        tipo: 'pregunta',
+        texto: '¿Qué extintor uso en un tablero?',
+        curso_id: curso.id,
+      });
+      for (const u of [norma, juan, luis]) {
+        expect((await reportar(u, { publicacion_id: p.id })).status).toBe(201);
+      }
+      const consulta = `?tipo=pregunta&autor=yo&curso_id=${curso.id}`;
+      const mio = await feed(carla, tema.id, consulta);
+      expect(mio.datos.map((x) => [x.id, x.estado])).toEqual([[p.id, 'oculta']]);
+      expect((await feed(norma, tema.id, `?curso_id=${curso.id}`)).total).toBe(0);
+
+      const otroAutor = await como(carla).get(
+        `/comunidades/${tema.id}/publicaciones?autor=${juan}`,
+      );
+      expect(otroAutor.status).toBe(422);
+      expect(otroAutor.body.error.codigo).toBe('VALIDACION');
+      expect(JSON.stringify(otroAutor.body)).toContain('El filtro autor solo admite «yo».');
+      const malCurso = await como(carla).get(`/comunidades/${tema.id}/publicaciones?curso_id=x`);
+      expect(malCurso.status).toBe(422);
+    });
+
+    it('CP-COM-23 · RN-SEG-08: un curso de otra empresa no trae nada y la comunidad ajena es 404', async () => {
+      const ajeno = await crearCurso(bd, {
+        categoria,
+        titulo: `Obra Cayma ${Math.random().toString(36).slice(2, 6)}`,
+        empresa: e.arequipa,
+      });
+      const tema = await crearComunidad({ tipo: 'tema', abierta: true });
+      await publicar(norma, tema.id, { tipo: 'pregunta', texto: '¿Casco blanco?' });
+      const r = await feed(norma, tema.id, `?autor=yo&curso_id=${ajeno.id}`);
+      expect(r.total).toBe(0);
+      const deArequipa = await como(e.usuarios.adminArequipa).post('/comunidades', {
+        nombre: 'Cayma historial',
+        tipo: 'tema',
+        abierta: true,
+      });
+      expect(deArequipa.status).toBe(201);
+      const ajena = await como(norma).get(
+        `/comunidades/${(deArequipa.body as Comunidad).id}/publicaciones?autor=yo&curso_id=${ajeno.id}`,
+      );
+      expect(ajena.status).toBe(404);
+      expect(ajena.body.error.codigo).toBe('NO_ENCONTRADO');
+    });
+
+    it('CP-COM-24: GET /comunidades y el feed traen los nombres de los moderadores', async () => {
+      const c = await cerrada([norma, juan, carla]);
+      const sin = await cerrada([norma]);
+      for (const m of [juan, norma]) {
+        const r = await admin().post(`/comunidades/${c.id}/moderadores`, { usuario_id: m });
+        expect(r.status, JSON.stringify(r.body)).toBe(201);
+      }
+      const deCarla = (await como(carla).get('/comunidades')).body as { datos: Comunidad[] };
+      expect(deCarla.datos.find((x) => x.id === c.id)?.moderadores).toEqual([
+        'Juan Pérez',
+        'Norma Quispe',
+      ]);
+      expect((await feed(carla, c.id)).comunidad.moderadores).toEqual([
+        'Juan Pérez',
+        'Norma Quispe',
+      ]);
+      // Sin moderadores nombrados, la lista viene vacía; el admin ve la misma lista.
+      const deNorma = (await como(norma).get('/comunidades')).body as { datos: Comunidad[] };
+      expect(deNorma.datos.find((x) => x.id === sin.id)?.moderadores).toEqual([]);
+      const delAdmin = (await admin().get('/comunidades')).body as { datos: Comunidad[] };
+      expect(delAdmin.datos.find((x) => x.id === c.id)?.moderadores).toEqual([
+        'Juan Pérez',
+        'Norma Quispe',
+      ]);
+      // Quitar a un moderador lo saca de «Moderan:».
+      expect((await admin().del(`/comunidades/${c.id}/moderadores/${juan}`)).status).toBe(204);
+      expect((await feed(carla, c.id)).comunidad.moderadores).toEqual(['Norma Quispe']);
     });
   });
 
