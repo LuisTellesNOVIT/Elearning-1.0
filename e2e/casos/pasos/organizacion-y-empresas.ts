@@ -555,7 +555,9 @@ Entonces('Sin nombre se ve la razón social', ({ mundo }) => {
 });
 
 Entonces(
-  exacto('El de 60 se muestra como texto secundario, bajo «Escuela de Prevención»'),
+  exacto(
+    'El de 60 se muestra en negrita en la ficha del menú lateral, sobre «Escuela de Prevención»',
+  ),
   ({ mundo }) => {
     expect(dato(mundo, 'guardaSesenta')).toBe(200);
     // T-100 (#489, muestra aprobada; P-187 #491): el nombre visible va en negrita en la ficha del
@@ -825,7 +827,7 @@ async function logoJuntoAFeSeguros(page: Page, nombre: string, contenedor: strin
 }
 
 Entonces(
-  'El último se guarda y aparece a la derecha del logo de FeSeguros en la cabecera y en la activación por DNI de Andina',
+  'El último se guarda y aparece en la ficha del menú lateral, a la derecha del logo de FeSeguros en la barra superior del celular y en la activación por DNI de Andina',
   async ({ page, mundo }) => {
     expect(dato(mundo, 'logoEstado')).toBe(200);
     expect(dato(mundo, 'logoGuardado')).toBe(200);
@@ -839,6 +841,11 @@ Entonces(
     await expect
       .poll(() => enFicha.evaluate((i) => (i as HTMLImageElement).naturalWidth))
       .toBe(300);
+    // Barra superior del celular: a la derecha del logo de FeSeguros y más pequeño (P-187 #491).
+    const tamano = page.viewportSize();
+    await page.setViewportSize({ width: 360, height: 740 });
+    await logoJuntoAFeSeguros(page, 'Logo de Empresa Andina S.A.C.', '.fs-marco__logo-movil');
+    if (tamano) await page.setViewportSize(tamano);
     // Activación por DNI de Andina (/a/{codigo}), en otra pestaña.
     const enlace = await crearEmpresaConEnlace(andina);
     const activacion = await page.context().newPage();

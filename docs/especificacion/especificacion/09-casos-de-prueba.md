@@ -276,10 +276,10 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
 **Resultado esperado**
 
 - Sin nombre se ve la razón social
-- El de 60 se muestra como texto secundario, bajo «Escuela de Prevención»
+- El de 60 se muestra en negrita en la ficha del menú lateral, sobre «Escuela de Prevención»
 - El de 61 responde 422
 
-**Nota:** decisión #42. El 422 sale de «Códigos de error» de la API.
+**Nota:** decisión #42. El 422 sale de «Códigos de error» de la API. Orden de la ficha del menú aprobado por NOVIT en P-187 (#491), 21/12/2026.
 
 ```gherkin
   @CP-ORG-09 @media
@@ -289,7 +289,7 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
     Y Guarda un nombre de 60 caracteres
     Y Intenta guardar uno de 61
     Entonces Sin nombre se ve la razón social
-    Y El de 60 se muestra como texto secundario, bajo «Escuela de Prevención»
+    Y El de 60 se muestra en negrita en la ficha del menú lateral, sobre «Escuela de Prevención»
     Y El de 61 responde 422
 ```
 
@@ -395,10 +395,10 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
 **Resultado esperado**
 
 - Los cuatro primeros responden 422 con su mensaje y no cambian el logo
-- El último se guarda y aparece a la derecha del logo de FeSeguros en la cabecera y en la activación por DNI de Andina
+- El último se guarda y aparece en la ficha del menú lateral, a la derecha del logo de FeSeguros en la barra superior del celular y en la activación por DNI de Andina
 - La URL del logo es firmada y vence a los 15 minutos
 
-**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). Formato del logo, P-117 (#216).
+**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). Formato del logo, P-117 (#216). Orden de la ficha del menú aprobado por NOVIT en P-187 (#491), 21/12/2026.
 
 ```gherkin
   @CP-ORG-13 @media
@@ -407,7 +407,7 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
     Cuando Sube un SVG, un PNG de 1.2 MB, un PNG de 40 × 40 px y un archivo .png que en realidad es un PDF
     Y Sube un PNG de 300 × 120 px y 200 KB
     Entonces Los cuatro primeros responden 422 con su mensaje y no cambian el logo
-    Y El último se guarda y aparece a la derecha del logo de FeSeguros en la cabecera y en la activación por DNI de Andina
+    Y El último se guarda y aparece en la ficha del menú lateral, a la derecha del logo de FeSeguros en la barra superior del celular y en la activación por DNI de Andina
     Y La URL del logo es firmada y vence a los 15 minutos
 ```
 

@@ -86,7 +86,7 @@ Característica: Organización y empresas
     Y Guarda un nombre de 60 caracteres
     Y Intenta guardar uno de 61
     Entonces Sin nombre se ve la razón social
-    Y El de 60 se muestra como texto secundario, bajo «Escuela de Prevención»
+    Y El de 60 se muestra en negrita en la ficha del menú lateral, sobre «Escuela de Prevención»
     Y El de 61 responde 422
 
   @CP-ORG-10 @alta
@@ -121,7 +121,7 @@ Característica: Organización y empresas
     Cuando Sube un SVG, un PNG de 1.2 MB, un PNG de 40 × 40 px y un archivo .png que en realidad es un PDF
     Y Sube un PNG de 300 × 120 px y 200 KB
     Entonces Los cuatro primeros responden 422 con su mensaje y no cambian el logo
-    Y El último se guarda y aparece a la derecha del logo de FeSeguros en la cabecera y en la activación por DNI de Andina
+    Y El último se guarda y aparece en la ficha del menú lateral, a la derecha del logo de FeSeguros en la barra superior del celular y en la activación por DNI de Andina
     Y La URL del logo es firmada y vence a los 15 minutos
 
   @CP-ORG-14 @alta
