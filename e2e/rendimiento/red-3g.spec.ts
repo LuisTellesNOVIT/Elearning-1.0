@@ -117,6 +117,12 @@ async function pantallas(): Promise<Pantalla[]> {
     },
     { nombre: 'Evaluación', ruta: `/cursos/${await curso('INC')}/evaluacion`, conSesion: true },
     { nombre: 'Certificados', ruta: '/certificados', conSesion: true },
+    // T-86 (#445): el resto de pantallas del trabajador (P-173).
+    { nombre: 'Mis rutas', ruta: '/rutas', conSesion: true },
+    { nombre: 'Logros', ruta: '/logros', conSesion: true },
+    { nombre: 'Mi rendimiento', ruta: '/mi-rendimiento', conSesion: true },
+    { nombre: 'Perfil', ruta: '/perfil', conSesion: true },
+    { nombre: 'Comunidades', ruta: '/comunidades', conSesion: true },
   ];
 }
 
@@ -143,7 +149,24 @@ function contarBytes(cdp: CDPSession): () => { js: number; total: number; solici
   return () => ({ js, total, solicitudes });
 }
 
+/**
+ * T-86 (#445): con la CPU limitada, Chromium a veces devuelve vacío el valor de la espera
+ * («Unexpected end of JSON input» en jsonValue). Esa carga se repite una vez en un contexto nuevo.
+ */
 async function cargar(browser: Browser, pantalla: Pantalla, variante: Variante): Promise<Carga> {
+  try {
+    return await cargarUnaVez(browser, pantalla, variante);
+  } catch (e) {
+    if (!(e instanceof Error) || !e.message.includes('Unexpected end of JSON input')) throw e;
+    return cargarUnaVez(browser, pantalla, variante);
+  }
+}
+
+async function cargarUnaVez(
+  browser: Browser,
+  pantalla: Pantalla,
+  variante: Variante,
+): Promise<Carga> {
   const perfil = variante.red;
   const contexto = await browser.newContext({
     viewport: { width: 360, height: 740 },
