@@ -34,7 +34,11 @@ export default function PaginaComunidades() {
           },
         ]}
       />
-      <PrecargaApi rutas={[RUTA_COMUNIDADES, RUTA_RANKING]} />
+      {/*
+       * T-97 (#482, P-173): el ranking va con prioridad baja para no quitarle la conexión al
+       * JavaScript de la pantalla (lib/precarga.ts); igual llega antes que las publicaciones.
+       */}
+      <PrecargaApi rutas={[RUTA_COMUNIDADES, { ruta: RUTA_RANKING, prioridad: 'baja' }]} />
       <PantallaComunidades />
     </>
   );

@@ -323,6 +323,33 @@ describe('#400 precarga de la sesión y de los datos', () => {
     ]);
   });
 
+  it('T-97 (#482, P-173): una ruta con prioridad baja se pide con priority low; las demás, sin cambio', async () => {
+    const { RUTA_COMUNIDADES, RUTA_RANKING } = await import('./comunidades');
+    const espia = api({
+      ...API_NORMAL,
+      'GET /v1/comunidades': () => json(200, { datos: [] }),
+      'GET /v1/comunidades/ranking': () => json(200, { datos: [{ puesto: 1 }] }),
+    });
+    const { sesion, precarga } = await cargar();
+    ejecutar(
+      precarga.guionPedir([RUTA_COMUNIDADES, { ruta: RUTA_RANKING, prioridad: 'baja' }], true),
+    );
+    await sesion.tokenVigente();
+    // La pantalla toma lo precargado igual que antes.
+    const ranking = await sesion.llamarApi(RUTA_RANKING, { metodo: 'GET', token: 'token-norma' });
+    expect(ranking.ok && ranking.datos).toEqual({ datos: [{ puesto: 1 }] });
+    const prioridad = (url: string) =>
+      (espia.mock.calls.find(([u]) => String(u) === url)?.[1] as { priority?: string }).priority;
+    expect(prioridad('/v1/comunidades/ranking')).toBe('low');
+    expect(prioridad('/v1/comunidades')).toBeUndefined();
+    expect(prioridad('/v1/auth/refresh')).toBeUndefined();
+    expect(llamadas(espia)).toEqual([
+      'POST /v1/auth/refresh',
+      'GET /v1/comunidades',
+      'GET /v1/comunidades/ranking',
+    ]);
+  });
+
   it('T-86 (#445): con el parámetro de la campana (?comunidad=) no precarga nada de esa llamada', async () => {
     const espia = api(API_NORMAL);
     window.history.replaceState(null, '', '/comunidades?comunidad=k2&publicacion=p1');
