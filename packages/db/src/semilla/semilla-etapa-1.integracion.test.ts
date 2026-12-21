@@ -90,7 +90,7 @@ describe('Carga de la semilla de la etapa 1 en PostgreSQL (#164)', () => {
             categorias: 4,
             cursos: 6,
             lecciones: 120,
-            preguntas: 120,
+            preguntas: 360,
             matriculas: 247,
             intentos: expect.any(Number) as number,
           });
@@ -194,6 +194,16 @@ describe('Carga de la semilla de la etapa 1 en PostgreSQL (#164)', () => {
               OR (m.estado = 'aprobado' AND m.nota_final < m.nota_minima)
               OR (m.estado IN ('completado', 'desaprobado') AND m.nota_final >= m.nota_minima))`);
           expect(incoherentes).toEqual([]);
+
+          // P-188 (#496) y T-104 (#498): los intentos de una matrícula no repiten preguntas (RN-EVA-02).
+          const repetidas = await tx.$queryRawUnsafe<unknown[]>(`
+            SELECT i.matricula_id, p->>'pregunta_id' AS pregunta
+            FROM intento i JOIN matricula m ON m.id = i.matricula_id
+            JOIN empresa e ON e.id = m.empresa_id
+            CROSS JOIN LATERAL jsonb_array_elements(i.preguntas_sorteadas) AS p
+            WHERE e.ruc = '${EMPRESA.ruc}'
+            GROUP BY 1, 2 HAVING count(*) > 1`);
+          expect(repetidas).toEqual([]);
 
           // Una fila del Excel tal cual: Beatriz Ñahui, RCP, nota 19, 1 intento, vencido.
           const [beatriz] = CALIFICACIONES;
