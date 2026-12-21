@@ -209,7 +209,7 @@
        "tipo": "VARCHAR(60)",
        "llave": "",
        "nulo": "S",
-       "notas": "Nombre visible del portal de la empresa; se muestra como texto secundario bajo «Escuela de Prevención». Vacío = razón social (RN-ORG-07, decisión #42)."
+       "notas": "Nombre visible del portal de la empresa; en el menú lateral va en la ficha de la empresa y debajo va «Escuela de Prevención». Vacío = razón social (RN-ORG-07, decisión #42). Orden de la ficha aprobado por NOVIT en P-187 (#491), 21/12/2026."
       },
       {
        "campo": "nota_minima",
@@ -5749,7 +5749,7 @@
     },
     {
      "codigo": "RN-ORG-07",
-     "regla": "La marca del portal (logo, colores y nombre «Escuela de Prevención») la define la aseguradora. La empresa puede subir su logo, que se muestra junto al de la aseguradora, y definir el nombre visible de su portal (empresa.nombre_portal, hasta 60 caracteres, opcional; vacío = razón social), que se muestra como texto secundario bajo «Escuela de Prevención» (decisión #42). Logo de la empresa (P-117, #216): PNG, JPG o WebP de hasta 1 MB y de 64 a 2,000 px por lado, sin SVG; se valida el tipo real del archivo, no la extensión. Se sube con POST /recursos/subidas y se guarda con PATCH /empresas/{id} la clave del archivo, no una URL; «Quitar logo» lo deja vacío. Cada respuesta que lo necesita (sesión, GET /public/activacion/{codigo}, kit, afiche) trae una URL firmada nueva de 15 minutos. Se muestra a la derecha del de la aseguradora y más pequeño en la cabecera de los portales de esa empresa (trabajador, supervisor y admin), en la activación por DNI, en el afiche A4, en el Kit de arranque y en el reporte de cumplimiento SUNAFIL; también va en el certificado, con el diseño de RN-CER-01 (decisión #28; P-141, #269). El admin de aseguradora cambia por API los parámetros y el nombre y puede quitar el logo, pero no lo sube: POST /recursos/subidas es solo AE SA (P-141, #269). Lo cambian quienes tienen empresa.configurar, y queda auditado.",
+     "regla": "La marca del portal (logo, colores y nombre «Escuela de Prevención») la define la aseguradora. La empresa puede subir su logo, que se muestra junto al de la aseguradora, y definir el nombre visible de su portal (empresa.nombre_portal, hasta 60 caracteres, opcional; vacío = razón social), que se muestra como en negrita en la ficha del menú lateral, sobre «Escuela de Prevención» (decisión #42; orden aprobado por NOVIT en P-187, #491, 21/12/2026). Logo de la empresa (P-117, #216): PNG, JPG o WebP de hasta 1 MB y de 64 a 2,000 px por lado, sin SVG; se valida el tipo real del archivo, no la extensión. Se sube con POST /recursos/subidas y se guarda con PATCH /empresas/{id} la clave del archivo, no una URL; «Quitar logo» lo deja vacío. Cada respuesta que lo necesita (sesión, GET /public/activacion/{codigo}, kit, afiche) trae una URL firmada nueva de 15 minutos. En los portales de esa empresa (trabajador, supervisor y admin) se muestra en el cuadro de la ficha del menú lateral, bajo el logo de la aseguradora, y a la derecha de este y más pequeño en la barra superior del celular (P-187, #491), en la activación por DNI, en el afiche A4, en el Kit de arranque y en el reporte de cumplimiento SUNAFIL; también va en el certificado, con el diseño de RN-CER-01 (decisión #28; P-141, #269). El admin de aseguradora cambia por API los parámetros y el nombre y puede quitar el logo, pero no lo sube: POST /recursos/subidas es solo AE SA (P-141, #269). Lo cambian quienes tienen empresa.configurar, y queda auditado.",
      "mensaje": "Personalización de empresa no edita los colores ni el logo de la aseguradora. / Logo (422 VALIDACION, P-117 #216): «Sube un PNG, JPG o WebP.» / «El logo debe pesar hasta 1 MB.» / «El logo debe medir entre 64 y 2,000 píxeles por lado.» / Nombre del portal de más de 60 caracteres (422 VALIDACION, P-141 #269): «Usa hasta 60 caracteres.»",
      "capa": "UI+API",
      "http": "422"
@@ -9623,11 +9623,11 @@
      ],
      "esperado": [
       "Sin nombre se ve la razón social",
-      "El de 60 se muestra como texto secundario, bajo «Escuela de Prevención»",
+      "El de 60 se muestra en negrita en la ficha del menú lateral, sobre «Escuela de Prevención»",
       "El de 61 responde 422"
      ],
      "datos": "60 y 61 caracteres",
-     "nota": "decisión #42. El 422 sale de «Códigos de error» de la API."
+     "nota": "decisión #42. El 422 sale de «Códigos de error» de la API. Orden de la ficha del menú aprobado por NOVIT en P-187 (#491), 21/12/2026."
     },
     {
      "id": "CP-ORG-10",
@@ -9698,11 +9698,11 @@
      ],
      "esperado": [
       "Los cuatro primeros responden 422 con su mensaje y no cambian el logo",
-      "El último se guarda y aparece a la derecha del logo de FeSeguros en la cabecera y en la activación por DNI de Andina",
+      "El último se guarda y aparece en la ficha del menú lateral, a la derecha del logo de FeSeguros en la barra superior del celular y en la activación por DNI de Andina",
       "La URL del logo es firmada y vence a los 15 minutos"
      ],
      "datos": "",
-     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). Formato del logo, P-117 (#216)."
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). Formato del logo, P-117 (#216). Orden de la ficha del menú aprobado por NOVIT en P-187 (#491), 21/12/2026."
     },
     {
      "id": "CP-ORG-14",

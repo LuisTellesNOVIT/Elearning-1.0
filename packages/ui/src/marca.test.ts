@@ -3,6 +3,7 @@ import {
   combinacionesDeTexto,
   combinacionesNoTextuales,
   contraste,
+  inicialesEmpresa,
   marca,
   nombreVisibleEmpresa,
   variablesCss,
@@ -109,4 +110,28 @@ describe('RN-ORG-07 · Nombre visible del portal de la empresa', () => {
       ).toBe('Empresa Andina S.A.C.');
     },
   );
+});
+
+describe('T-100 (#489) · Iniciales de la empresa en la ficha del menú', () => {
+  it.each([
+    ['Empresa Andina S.A.C.', 'EA'],
+    ['Empresa Andina', 'EA'],
+    ['Transportes del Sur S.A.', 'TS'],
+    ['Inversiones La Unión E.I.R.L.', 'IU'],
+    ['Constructora Pérez S. A. C.', 'CP'],
+    ['Minera Ñaupa SRL', 'MÑ'],
+    ['  servicios   generales  sac ', 'SG'],
+    ['Andina Segura', 'AS'],
+    ['FeSeguros', 'F'],
+    ['NOVIT Learning', 'NL'],
+    ['Agrícola San José de los Andes S.A.A.', 'AS'],
+    ['Grupo Andino, S.A.C.', 'GA'],
+  ])('T-100: «%s» da «%s»', (nombre, iniciales) => {
+    expect(inicialesEmpresa(nombre)).toBe(iniciales);
+  });
+
+  it('T-100: las medidas de color de la ficha y de los grupos son las de la muestra aprobada', () => {
+    expect(marca.colores.menuGrupo).toBe('#7FA3B8');
+    expect(marca.colores.menuApoyo).toBe('#8FB3C7');
+  });
 });

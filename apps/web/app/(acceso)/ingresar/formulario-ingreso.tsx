@@ -336,11 +336,13 @@ export function FormularioIngreso({ inicial }: { inicial?: Paso } = {}) {
 
   return (
     <>
-      <h1 className="acceso__titulo">Bienvenido de nuevo</h1>
-      <p className="acceso__subtitulo">Ingresa con tu correo o con tu DNI.</p>
+      {/* T-102 (#494): título, subtítulo, campos con ícono y botón con flecha de la muestra. */}
+      <h1 className="acceso__titulo">Ingresar</h1>
+      <p className="acceso__subtitulo">Escribe tus datos para continuar.</p>
       {error ? <Alerta tono="error">{error}</Alerta> : null}
       <form className="acceso__form" onSubmit={(e) => void ingresar(e)} noValidate>
         <CampoTexto
+          className="acceso__campo--persona"
           etiqueta="Correo o DNI"
           autoComplete="username"
           value={identificador}
@@ -352,6 +354,7 @@ export function FormularioIngreso({ inicial }: { inicial?: Paso } = {}) {
           required
         />
         <CampoTexto
+          className="acceso__campo--escudo"
           etiqueta="Contraseña o PIN"
           type="password"
           autoComplete="current-password"
@@ -363,14 +366,21 @@ export function FormularioIngreso({ inicial }: { inicial?: Paso } = {}) {
           }}
           required
         />
+        <Boton type="submit" bloque cargando={cargando}>
+          {cargando ? (
+            'Ingresando…'
+          ) : (
+            <>
+              Ingresar
+              <Icono nombre="flecha" tamano={20} />
+            </>
+          )}
+        </Boton>
         <div className="acceso__fila">
           {/* RN-ACT-07 (HU-T14 #77): el trabajador autoactivado recupera su PIN con su documento. */}
           <Link href="/olvide-mi-pin">Olvidé mi PIN</Link>
           <Link href="/recuperar">¿Olvidaste tu contraseña?</Link>
         </div>
-        <Boton type="submit" bloque cargando={cargando}>
-          {cargando ? 'Ingresando…' : 'Ingresar'}
-        </Boton>
       </form>
       <PrimeraVez />
     </>
