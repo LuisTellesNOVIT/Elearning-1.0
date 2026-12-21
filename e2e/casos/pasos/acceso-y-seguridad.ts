@@ -179,7 +179,7 @@ Dado(
 Cuando(exacto('Abre el login del portal FeSeguros'), async ({ page }) => {
   await page.goto('/ingresar');
   await expect(page.getByRole('img', { name: 'FeSeguros' }).first()).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Bienvenido de nuevo' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Ingresar', level: 1 })).toBeVisible();
 });
 
 Cuando(/^Escribe (\S+) en «Correo o DNI»$/, async ({ page }, valor: string | number) => {

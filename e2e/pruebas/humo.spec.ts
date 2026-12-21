@@ -7,7 +7,7 @@ test.describe('Humo de la base técnica (T-02 #49)', () => {
     await page.goto('/');
     await expect(page).toHaveURL(/\/ingresar$/);
     await expect(page).toHaveTitle(/Escuela de Prevención/);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bienvenido de nuevo');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ingresar');
     await expect(page.locator('html')).toHaveAttribute('lang', 'es-PE');
     // Sin desborde horizontal (360 px en el proyecto móvil).
     const desborde = await page.evaluate(
