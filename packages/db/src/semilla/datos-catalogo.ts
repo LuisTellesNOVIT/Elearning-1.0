@@ -520,7 +520,9 @@ export const RUTAS_CATALOGO: readonly RutaCatalogoSemilla[] = [
     ),
     cursos: ['ERGO', 'RESP', 'RUIDO', 'FATIGA'],
   },
-  // T-103 (#497): rutas por cargo, aprobadas por NOVIT el 21/12/2026.
+  // T-103 (#497): rutas por cargo, aprobadas por NOVIT el 21/12/2026. En la del jefe, RCP va antes
+  // que INC, como en «Respuesta ante emergencias» (P-189 #500): con las dos rutas asignadas, un
+  // orden contrario cruzaría los prerrequisitos (RN-RUT-04).
   {
     id: '45800000-0000-4000-8000-000000000104',
     nombre: 'Ruta del operario · Seguridad en el puesto de trabajo',
@@ -535,7 +537,7 @@ export const RUTAS_CATALOGO: readonly RutaCatalogoSemilla[] = [
     descripcion: muestra(
       'Para jefes y supervisores: marco legal, reglamento interno, permisos de trabajo, emergencias y gestión de la fatiga del equipo.',
     ),
-    cursos: ['SST', 'RISST', 'TCAL', 'INC', 'RCP', 'EVAC', 'FATIGA'],
+    cursos: ['SST', 'RISST', 'TCAL', 'RCP', 'INC', 'EVAC', 'FATIGA'],
   },
   {
     id: '45800000-0000-4000-8000-000000000106',

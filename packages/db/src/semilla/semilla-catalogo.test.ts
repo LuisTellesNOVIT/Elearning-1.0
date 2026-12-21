@@ -130,7 +130,7 @@ describe('Rutas del catálogo (#458)', () => {
       ],
       [
         'Ruta del jefe · Liderazgo en prevención',
-        ['SST', 'RISST', 'TCAL', 'INC', 'RCP', 'EVAC', 'FATIGA'],
+        ['SST', 'RISST', 'TCAL', 'RCP', 'INC', 'EVAC', 'FATIGA'],
       ],
       [
         'Ruta del gerente · Gestión de la SST en la empresa',
@@ -142,6 +142,26 @@ describe('Rutas del catálogo (#458)', () => {
       for (const c of r.cursos) expect(codigos.has(c), c).toBe(true);
       expect(new Set(r.cursos).size).toBe(r.cursos.length);
     }
+  });
+});
+
+describe('Orden de los cursos entre rutas (P-189 #500, RN-RUT-04)', () => {
+  it('ningún par de cursos va en orden contrario en dos rutas (los prerrequisitos no se cruzan)', () => {
+    const cruces: string[] = [];
+    for (const [i, a] of RUTAS_CATALOGO.entries()) {
+      for (const b of RUTAS_CATALOGO.slice(i + 1)) {
+        const comunes = a.cursos.filter((c) => b.cursos.includes(c));
+        for (const [k, x] of comunes.entries()) {
+          for (const y of comunes.slice(k + 1)) {
+            // En `a`, x va antes que y; en `b` no puede ir después.
+            if (b.cursos.indexOf(x) > b.cursos.indexOf(y)) {
+              cruces.push(`${x} y ${y}: «${a.nombre}» y «${b.nombre}»`);
+            }
+          }
+        }
+      }
+    }
+    expect(cruces).toEqual([]);
   });
 });
 
