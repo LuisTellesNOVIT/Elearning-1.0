@@ -156,16 +156,33 @@ describe('Login con documento o correo (RN-SEG-01 a RN-SEG-03)', () => {
       return { ms: performance.now() - inicio, cuerpo: c(r) };
     };
     const otro = await crearCuenta(bd, { empresaId: andina.empresaId, rol: 'trabajador' });
-    const inexistente = await medir('nadie.existe@andina.pe');
-    const errada = await medir(otro.email ?? '');
-    expect(inexistente.cuerpo).toEqual({
-      error: { codigo: 'NO_AUTENTICADO', mensaje: 'Usuario o contraseña incorrectos.' },
-    });
-    expect(errada.cuerpo).toEqual(inexistente.cuerpo);
+    // Vuelve a 0 los intentos fallidos fuera de la medición: el 5.º bloquearía la cuenta (CP-SEG-03).
+    const sinIntentos = () =>
+      bd.usuario.update({ where: { id: otro.id }, data: { intentos_fallidos: 0 } });
+    const mediana = (xs: number[]) => {
+      const o = [...xs].sort((a, b) => a - b);
+      return o[Math.floor(o.length / 2)] ?? 0;
+    };
+    // Una vuelta de calentamiento sin medir; luego muestras alternadas de cada caso, para que una
+    // pausa del runner compartido de la CI no caiga toda en un solo lado (#502).
+    await medir('nadie.existe@andina.pe');
+    await medir(otro.email ?? '');
+    await sinIntentos();
+    const tiempos = { inexistente: [] as number[], errada: [] as number[] };
+    for (let i = 0; i < 9; i += 1) {
+      const inexistente = await medir('nadie.existe@andina.pe');
+      const errada = await medir(otro.email ?? '');
+      await sinIntentos();
+      expect(inexistente.cuerpo).toEqual({
+        error: { codigo: 'NO_AUTENTICADO', mensaje: 'Usuario o contraseña incorrectos.' },
+      });
+      expect(errada.cuerpo).toEqual(inexistente.cuerpo);
+      tiempos.inexistente.push(inexistente.ms);
+      tiempos.errada.push(errada.ms);
+    }
     // Las dos verifican un hash argon2id: ninguna responde en una fracción del tiempo de la otra.
-    expect(
-      Math.min(inexistente.ms, errada.ms) / Math.max(inexistente.ms, errada.ms),
-    ).toBeGreaterThan(0.25);
+    const [a, b] = [mediana(tiempos.inexistente), mediana(tiempos.errada)];
+    expect(Math.min(a, b) / Math.max(a, b)).toBeGreaterThan(0.25);
   });
 
   it('RN-SEG-01: valida los campos con 422 VALIDACION', async () => {

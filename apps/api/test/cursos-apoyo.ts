@@ -7,10 +7,45 @@ import type { PrismaClient } from '@novit/db';
  * ni con otras pruebas que compartan la base.
  */
 
-const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-/** Código de curso de 6 caracteres A-Z0-9 que no repite el de la semilla (RN-CUR-08). */
-export const codigoUnico = (): string =>
-  `Q${Array.from({ length: 5 }, () => LETRAS[randomInt(0, LETRAS.length)]).join('')}`;
+/** Códigos posibles detrás de la «Q»: 5 caracteres A-Z0-9 (36⁵ ≈ 60,5 millones). */
+const ESPACIO = 36 ** 5;
+/**
+ * Cada proceso de prueba arranca en un punto al azar del espacio y avanza de uno en uno: dentro del
+ * proceso los códigos no se repiten por construcción, y entre procesos (y corridas anteriores que
+ * dejaron cursos en la misma base) solo chocarían si sus tramos se solapan (#505, CP-CUR-13).
+ */
+let siguiente = randomInt(0, ESPACIO);
+
+/** Código de curso de 6 caracteres A-Z0-9 con «Q» delante, distinto de los de la semilla (RN-CUR-08). */
+export const codigoUnico = (): string => {
+  const n = siguiente;
+  siguiente = (siguiente + 1) % ESPACIO;
+  return `Q${n.toString(36).toUpperCase().padStart(5, '0')}`;
+};
+
+/** P2002 sobre curso_codigo_key o (empresa_id, codigo): el código ya existe. */
+const esCodigoRepetido = (e: unknown): boolean => {
+  const error = e as { code?: unknown; meta?: unknown } | null;
+  return (
+    error?.code === 'P2002' &&
+    /codigo/.test(`${JSON.stringify(error.meta ?? '')} ${e instanceof Error ? e.message : ''}`)
+  );
+};
+
+/**
+ * Crea un registro con un código de curso generado y, si la base lo rechaza por repetido (otro
+ * proceso o una corrida anterior ya lo usó), lo reintenta con el siguiente código (#505).
+ */
+export async function conCodigoUnico<T>(crear: (codigo: string) => Promise<T>): Promise<T> {
+  for (let intento = 1; ; intento += 1) {
+    const codigo = codigoUnico();
+    try {
+      return await crear(codigo);
+    } catch (e) {
+      if (intento >= 5 || !esCodigoRepetido(e)) throw e;
+    }
+  }
+}
 
 export async function crearCategoria(bd: PrismaClient, nombre: string): Promise<string> {
   const sufijo = randomUUID().slice(0, 8);
@@ -40,25 +75,28 @@ export interface CursoCreado {
 }
 
 export async function crearCurso(bd: PrismaClient, d: DatosCurso): Promise<CursoCreado> {
-  const codigo = d.codigo ?? codigoUnico();
   const estado = d.estado ?? 'publicado';
-  const curso = await bd.curso.create({
-    data: {
-      empresa_id: d.empresa ?? null,
-      categoria_id: d.categoria,
-      codigo,
-      titulo: d.titulo,
-      descripcion: `Curso de prueba ${d.titulo}.`,
-      portada_url: '/muestra/cursos/sst.jpg',
-      duracion_min: 60,
-      nivel: 'basico',
-      obligatorio: d.obligatorio ?? false,
-      alto_riesgo: false,
-      estado,
-      version: d.version ?? 1,
-      publicado_en: estado === 'borrador' ? null : new Date(),
-    },
-  });
+  const crear = (codigo: string) =>
+    bd.curso.create({
+      data: {
+        empresa_id: d.empresa ?? null,
+        categoria_id: d.categoria,
+        codigo,
+        titulo: d.titulo,
+        descripcion: `Curso de prueba ${d.titulo}.`,
+        portada_url: '/muestra/cursos/sst.jpg',
+        duracion_min: 60,
+        nivel: 'basico',
+        obligatorio: d.obligatorio ?? false,
+        alto_riesgo: false,
+        estado,
+        version: d.version ?? 1,
+        publicado_en: estado === 'borrador' ? null : new Date(),
+      },
+    });
+  // Un código pedido por la prueba no se cambia: si choca, la prueba debe enterarse.
+  const curso = d.codigo === undefined ? await conCodigoUnico(crear) : await crear(d.codigo);
+  const codigo = curso.codigo;
   let evaluacion: string | null = null;
   if (d.evaluacion !== undefined) {
     const banco = await bd.bancoPreguntas.create({
