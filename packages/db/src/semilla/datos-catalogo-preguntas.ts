@@ -5,6 +5,8 @@
 // R.M. 375-2008-TR, D.S. 015-2005-SA, Ley 29733 y NTP 399.010-1. NOVIT las reemplaza.
 
 import { multiple, unica, vf, type PreguntaSemilla } from './bancos/preguntas.js';
+import { AMPLIACION as AMPLIACION_RUIDO } from './bancos/ruido.js';
+import { AMPLIACION as AMPLIACION_RESP } from './bancos/resp.js';
 import { AMPLIACION as AMPLIACION_MANDEF } from './bancos/mandef.js';
 import { AMPLIACION as AMPLIACION_MATPEL } from './bancos/matpel.js';
 import { AMPLIACION as AMPLIACION_CONF } from './bancos/conf.js';
@@ -839,6 +841,8 @@ export const RESP: Banco = [
     [0, 1, 2],
     'El EPP es la última barrera de la jerarquía de controles.',
   ),
+  // T-104 (#498): 40 preguntas más, para 3 rondas de 20 sin repetir (P-188, #496).
+  ...AMPLIACION_RESP,
 ];
 
 export const RUIDO: Banco = [
@@ -994,6 +998,8 @@ export const RUIDO: Banco = [
     [0, 1, 2],
     'El ruido también eleva el riesgo de accidentes.',
   ),
+  // T-104 (#498): 40 preguntas más, para 3 rondas de 20 sin repetir (P-188, #496).
+  ...AMPLIACION_RUIDO,
 ];
 
 export const ERGO: Banco = [
