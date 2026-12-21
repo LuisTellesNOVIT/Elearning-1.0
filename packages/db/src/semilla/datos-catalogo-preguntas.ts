@@ -5,6 +5,8 @@
 // R.M. 375-2008-TR, D.S. 015-2005-SA, Ley 29733 y NTP 399.010-1. NOVIT las reemplaza.
 
 import { multiple, unica, vf, type PreguntaSemilla } from './bancos/preguntas.js';
+import { AMPLIACION as AMPLIACION_MANDEF } from './bancos/mandef.js';
+import { AMPLIACION as AMPLIACION_MATPEL } from './bancos/matpel.js';
 import { AMPLIACION as AMPLIACION_CONF } from './bancos/conf.js';
 import { AMPLIACION as AMPLIACION_PREV } from './bancos/prev.js';
 
@@ -486,6 +488,8 @@ export const MATPEL: Banco = [
     [0, 1, 3],
     'Las fuentes de ignición se mantienen lejos.',
   ),
+  // T-104 (#498): 40 preguntas más, para 3 rondas de 20 sin repetir (P-188, #496).
+  ...AMPLIACION_MATPEL,
 ];
 
 export const MANDEF: Banco = [
@@ -669,6 +673,8 @@ export const MANDEF: Banco = [
     [0, 1],
     'Son muros de contención al borde de las vías.',
   ),
+  // T-104 (#498): 40 preguntas más, para 3 rondas de 20 sin repetir (P-188, #496).
+  ...AMPLIACION_MANDEF,
 ];
 
 export const RESP: Banco = [

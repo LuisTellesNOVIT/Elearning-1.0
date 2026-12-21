@@ -1,0 +1,371 @@
+// MATPEL · Materiales peligrosos: 40 preguntas que amplían el banco de 20 a 60 (T-104, #498).
+// Fuentes: Ley 29783, D.S. 024-2016-EM, Ley 28256 (transporte de materiales y residuos peligrosos),
+// el Sistema Globalmente Armonizado (SGA), la NFPA 704 y la Guía de Respuesta en caso de Emergencia
+// (GRE). Todas son de muestra (decisión #24).
+
+import { multiple, unica, vf, type PreguntaSemilla } from './preguntas.js';
+
+export const AMPLIACION: readonly PreguntaSemilla[] = [
+  // Rombo NFPA y pictogramas
+  unica(
+    'facil',
+    'Un producto tiene un 3 en el cuadrante amarillo del rombo NFPA. ¿Qué te advierte?',
+    ['Que es muy inestable o reactivo', 'Que casi no arde', 'Que no tiene riesgo para la salud'],
+    0,
+    'Amarillo: inestabilidad. Rojo: inflamabilidad. Azul: salud. Blanco: riesgos especiales.',
+  ),
+  unica(
+    'facil',
+    '¿Cómo se lee la escala numérica de cada cuadrante del rombo NFPA?',
+    [
+      'De 0, riesgo mínimo, a 4, riesgo máximo',
+      'De 1, riesgo máximo, a 10, riesgo mínimo',
+      'Por letras de la A a la F',
+    ],
+    0,
+    'La escala va de 0 (riesgo mínimo) a 4 (riesgo máximo).',
+  ),
+  unica(
+    'facil',
+    '¿Qué indica el pictograma de una llama?',
+    ['Que el producto es inflamable', 'Que es corrosivo', 'Que es un gas a presión'],
+    0,
+    'La llama identifica productos inflamables: se alejan de chispas, llamas y fuentes de calor.',
+  ),
+  unica(
+    'facil',
+    '¿Qué indica el pictograma de una calavera con tibias cruzadas?',
+    [
+      'Toxicidad aguda: puede causar la muerte o daño grave',
+      'Que el producto es reciclable',
+      'Que es inflamable',
+    ],
+    0,
+    'La calavera advierte de productos que, en poca cantidad, pueden ser mortales por ingestión, contacto o inhalación.',
+  ),
+  vf(
+    'facil',
+    'Los pictogramas del SGA tienen forma de rombo con borde rojo.',
+    true,
+    'Los pictogramas del Sistema Globalmente Armonizado son rombos con borde rojo y símbolo negro sobre fondo blanco.',
+  ),
+  unica(
+    'media',
+    '¿Qué indican las letras OX en el cuadrante blanco del rombo NFPA?',
+    ['Que el producto es oxidante', 'Que tiene oxígeno puro', 'Que es seguro'],
+    0,
+    'Un oxidante puede avivar un incendio. Se almacena lejos de inflamables y combustibles.',
+  ),
+  unica(
+    'media',
+    'Un comburente, ¿con qué pictograma se identifica?',
+    ['Una llama sobre un círculo', 'Una calavera', 'Un cilindro de gas'],
+    0,
+    'La llama sobre un círculo identifica a los comburentes, que aportan oxígeno a la combustión.',
+  ),
+  unica(
+    'media',
+    '¿Qué palabras de advertencia usa la etiqueta del SGA?',
+    ['«Peligro» y «Atención»', '«Bueno» y «Malo»', '«Alto» y «Siga»'],
+    0,
+    '«Peligro» se usa para los peligros más graves y «Atención», para los menos graves.',
+  ),
+  multiple(
+    'media',
+    '¿Qué elementos lleva la etiqueta de un producto químico según el SGA? Marca todas las correctas.',
+    [
+      'El nombre del producto y del proveedor',
+      'Los pictogramas y la palabra de advertencia',
+      'Las indicaciones de peligro y los consejos de prudencia',
+      'El precio de venta',
+    ],
+    [0, 1, 2],
+    'La etiqueta resume los peligros y cómo protegerse; el detalle está en la hoja de seguridad.',
+  ),
+  unica(
+    'dificil',
+    '¿Qué peligro indica el pictograma de una silueta humana con una estrella en el pecho?',
+    [
+      'Peligro grave para la salud, como cáncer o daño a órganos',
+      'Riesgo de explosión',
+      'Riesgo para el medio ambiente',
+    ],
+    0,
+    'Este pictograma advierte efectos a largo plazo: cancerígenos, mutágenos, sensibilizantes respiratorios o tóxicos para órganos.',
+  ),
+  // Hoja de seguridad (MSDS)
+  unica(
+    'facil',
+    '¿En qué idioma debe estar la hoja de seguridad que usan los trabajadores?',
+    ['En español', 'Solo en inglés', 'En el idioma del fabricante, sin traducir'],
+    0,
+    'La información debe estar en un idioma que los trabajadores entiendan.',
+  ),
+  unica(
+    'facil',
+    '¿Dónde deben estar las hojas de seguridad de los productos?',
+    [
+      'Disponibles en el lugar donde se usan los productos',
+      'Guardadas bajo llave en la gerencia',
+      'Solo en la página web del proveedor',
+    ],
+    0,
+    'Ante una emergencia no hay tiempo de buscar: la hoja debe estar a la mano.',
+  ),
+  vf(
+    'facil',
+    'La hoja de seguridad indica el EPP necesario para manipular el producto.',
+    true,
+    'La sección 8 de la hoja de seguridad describe los controles de exposición y la protección personal.',
+  ),
+  unica(
+    'media',
+    '¿Qué sección de la hoja de seguridad consultas ante una salpicadura en la piel?',
+    ['Primeros auxilios', 'Información ecológica', 'Información sobre el transporte'],
+    0,
+    'La sección 4, de primeros auxilios, indica qué hacer en caso de contacto, inhalación o ingestión.',
+  ),
+  unica(
+    'media',
+    '¿Qué sección de la hoja de seguridad indica cómo almacenar el producto?',
+    ['Manipulación y almacenamiento', 'Identificación de peligros', 'Propiedades físicas'],
+    0,
+    'La sección 7 indica cómo manipular el producto y con qué no se debe almacenar.',
+  ),
+  vf(
+    'media',
+    'Si el proveedor cambia la fórmula del producto, la hoja de seguridad debe actualizarse.',
+    true,
+    'Siempre se usa la versión vigente de la hoja de seguridad del producto que se tiene.',
+  ),
+  unica(
+    'dificil',
+    '¿Qué sección de la hoja de seguridad indica qué hacer ante un derrame?',
+    [
+      'Medidas en caso de vertido accidental',
+      'Información toxicológica',
+      'Información reglamentaria',
+    ],
+    0,
+    'La sección 6 explica cómo contener y limpiar un derrame y qué protección usar.',
+  ),
+  unica(
+    'dificil',
+    '¿Qué sección de la hoja de seguridad indica el agente extintor adecuado?',
+    ['Medidas de lucha contra incendios', 'Primeros auxilios', 'Estabilidad y reactividad'],
+    0,
+    'La sección 5 indica los medios de extinción adecuados y los que no se deben usar.',
+  ),
+  // Almacenamiento y compatibilidad
+  unica(
+    'facil',
+    '¿Dónde se guardan los productos químicos?',
+    [
+      'En su envase original, etiquetado y en el almacén asignado',
+      'En cualquier envase disponible',
+      'Junto a los alimentos',
+    ],
+    0,
+    'El envase original está hecho para ese producto y su etiqueta informa los peligros.',
+  ),
+  vf(
+    'facil',
+    'Se pueden guardar alimentos en el mismo armario que los productos químicos si están tapados.',
+    false,
+    'Los alimentos y las bebidas nunca se guardan con productos químicos: se pueden contaminar.',
+  ),
+  unica(
+    'facil',
+    '¿En qué parte de un estante se guardan los corrosivos?',
+    ['En las repisas bajas', 'En la repisa más alta', 'Encima de la cabeza'],
+    0,
+    'Si un envase cae o gotea desde arriba, puede salpicar la cara y los ojos.',
+  ),
+  unica(
+    'media',
+    '¿Por qué se separan los ácidos de las bases en el almacén?',
+    [
+      'Porque al mezclarse reaccionan con calor y pueden salpicar o liberar gases',
+      'Porque tienen colores distintos',
+      'Porque así lo pide el proveedor por estética',
+    ],
+    0,
+    'Los productos incompatibles se separan físicamente para que una fuga no los mezcle.',
+  ),
+  unica(
+    'media',
+    '¿Por qué se conecta a tierra un tambor al trasvasar un líquido inflamable?',
+    [
+      'Para evitar chispas por electricidad estática',
+      'Para que el líquido salga más rápido',
+      'Para que el tambor no se mueva',
+    ],
+    0,
+    'El flujo del líquido genera carga estática. La conexión a tierra y el puente entre envases la descargan.',
+  ),
+  multiple(
+    'media',
+    '¿Con qué cuenta un almacén de corrosivos para responder a una emergencia? Marca todas las correctas.',
+    [
+      'Ducha de emergencia y lavaojos cerca',
+      'Bandejas o diques de contención',
+      'Ventilación adecuada',
+      'Estantes de metal sin protección contra la corrosión',
+    ],
+    [0, 1, 2],
+    'Los corrosivos dañan el metal; los estantes deben resistirlos. La ducha y el lavaojos se revisan periódicamente.',
+  ),
+  unica(
+    'media',
+    '¿Qué se hace con un envase de químico sin etiqueta?',
+    [
+      'No se usa: se aparta y se reporta para identificarlo',
+      'Se huele para saber qué es',
+      'Se mezcla con otro parecido',
+    ],
+    0,
+    'Un producto desconocido puede ser incompatible o muy tóxico. Nunca se huele ni se prueba.',
+  ),
+  unica(
+    'dificil',
+    '¿Qué peligro tiene almacenar un producto reactivo con el agua cerca de una tubería o un rociador?',
+    [
+      'Una fuga de agua puede causar una reacción violenta o liberar gases inflamables',
+      'Ninguno, porque está tapado',
+      'Que el producto se diluya y sea más seguro',
+    ],
+    0,
+    'Los productos con la W tachada en el rombo se guardan lejos de cualquier fuente de agua.',
+  ),
+  // EPP para químicos
+  unica(
+    'facil',
+    '¿Qué protección usas para los ojos al trasvasar un químico corrosivo?',
+    ['Gafas herméticas y careta facial', 'Lentes de sol', 'Ninguna si lo haces con cuidado'],
+    0,
+    'Las gafas herméticas impiden que el líquido entre por los costados; la careta protege la cara.',
+  ),
+  unica(
+    'facil',
+    '¿Qué haces si tu guante se rompe mientras manipulas un químico?',
+    [
+      'Me detengo, me lavo las manos y me cambio el guante',
+      'Sigo trabajando hasta terminar',
+      'Le pongo cinta adhesiva',
+    ],
+    0,
+    'El químico puede atravesar la piel. Se lava la zona y se usa un guante nuevo.',
+  ),
+  vf(
+    'facil',
+    'Después de manipular químicos, te lavas las manos antes de comer o fumar.',
+    true,
+    'Restos del producto en las manos pueden ingerirse o inhalarse.',
+  ),
+  unica(
+    'media',
+    '¿Cómo se quitan los guantes contaminados?',
+    [
+      'Sin tocar la parte externa con la piel, volteándolos hacia adentro',
+      'Jalándolos con los dientes',
+      'Sacudiéndolos con fuerza',
+    ],
+    0,
+    'Volteando el guante, la parte contaminada queda adentro y no toca la piel.',
+  ),
+  unica(
+    'media',
+    '¿Qué respirador se usa contra vapores de un solvente orgánico?',
+    [
+      'Un respirador con cartuchos para vapores orgánicos',
+      'Un respirador para polvo',
+      'Una mascarilla quirúrgica',
+    ],
+    0,
+    'Los filtros para partículas no retienen vapores. El cartucho debe ser el adecuado al contaminante.',
+  ),
+  unica(
+    'dificil',
+    '¿Por qué un guante de látex no sirve para todos los químicos?',
+    [
+      'Porque cada material de guante resiste solo a ciertos productos y por cierto tiempo',
+      'Porque es muy grueso',
+      'Porque es caro',
+    ],
+    0,
+    'Algunos químicos atraviesan el látex en minutos. La hoja de seguridad indica el material adecuado.',
+  ),
+  // Respuesta ante derrames
+  unica(
+    'dificil',
+    '¿Qué número identifica a una sustancia peligrosa en el transporte?',
+    ['El número ONU de 4 dígitos', 'El número de placa del camión', 'El RUC del proveedor'],
+    0,
+    'El número ONU permite buscar en la Guía de Respuesta en caso de Emergencia (GRE) qué hacer.',
+  ),
+  unica(
+    'facil',
+    '¿Qué haces con el agua usada para limpiar un derrame químico?',
+    [
+      'La recojo y la trato como residuo peligroso',
+      'La boto al desagüe',
+      'La dejo secar en el piso',
+    ],
+    0,
+    'Los químicos en el desagüe contaminan y pueden reaccionar en las tuberías.',
+  ),
+  vf(
+    'media',
+    'Ante un derrame, te acercas con el viento a tu espalda y desde un lugar más alto.',
+    true,
+    'Así los vapores se alejan de ti y el líquido no corre hacia donde estás.',
+  ),
+  unica(
+    'media',
+    '¿Qué es lo primero para controlar un derrame pequeño de un producto conocido?',
+    [
+      'Usar el EPP indicado y contener el líquido con material absorbente',
+      'Echarle agua a presión',
+      'Barrerlo hacia la canaleta',
+    ],
+    0,
+    'Primero se contiene para que no se extienda; luego se absorbe y se recoge como residuo peligroso.',
+  ),
+  multiple(
+    'media',
+    '¿Qué clases de mercancías peligrosas reconoce la ONU? Marca todas las correctas.',
+    [
+      'Clase 3: líquidos inflamables',
+      'Clase 8: sustancias corrosivas',
+      'Clase 2: gases',
+      'Clase 12: alimentos',
+    ],
+    [0, 1, 2],
+    'La ONU clasifica las mercancías peligrosas en 9 clases; no existe una clase 12.',
+  ),
+  unica(
+    'dificil',
+    '¿Qué ley peruana regula el transporte terrestre de materiales y residuos peligrosos?',
+    ['Ley 28256', 'Ley 29733', 'Ley 27444'],
+    0,
+    'La Ley 28256 y su reglamento regulan el transporte terrestre de materiales y residuos peligrosos.',
+  ),
+  multiple(
+    'dificil',
+    '¿Qué información da la Guía de Respuesta en caso de Emergencia (GRE)? Marca todas las correctas.',
+    [
+      'Los peligros potenciales del material',
+      'Las distancias de aislamiento inicial',
+      'Las acciones de primeros auxilios y ante incendio o derrame',
+      'El precio del material en el mercado',
+    ],
+    [0, 1, 2],
+    'La GRE orienta las primeras acciones de respuesta a partir del número ONU o del nombre del material.',
+  ),
+  vf(
+    'dificil',
+    'Los residuos peligrosos se rotulan y se almacenan aparte hasta que una empresa autorizada los recoja.',
+    true,
+    'Los residuos peligrosos los recoge y dispone una empresa operadora autorizada; no van al tacho común.',
+  ),
+];
