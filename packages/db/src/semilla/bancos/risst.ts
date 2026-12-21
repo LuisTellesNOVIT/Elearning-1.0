@@ -1,0 +1,388 @@
+// RISST · Reglamento Interno de SST: 40 preguntas que amplían el banco de 20 a 60 (T-104, #498).
+// Fuentes: Ley 29783 y D.S. 005-2012-TR (contenido, aprobación y entrega del reglamento interno,
+// registros y obligaciones). Todas son de muestra (decisión #24).
+
+import { multiple, unica, vf, type PreguntaSemilla } from './preguntas.js';
+
+export const AMPLIACION: readonly PreguntaSemilla[] = [
+  // Reglamento Interno de SST
+  unica(
+    'facil',
+    '¿Para qué sirve el Reglamento Interno de SST?',
+    [
+      'Para fijar los sueldos',
+      'Para establecer las reglas de seguridad y salud que todos deben cumplir en la empresa',
+      'Para organizar las vacaciones',
+    ],
+    1,
+    'El reglamento recoge los compromisos, las obligaciones, los estándares y la respuesta ante emergencias.',
+  ),
+  unica(
+    'facil',
+    '¿Cómo puede entregarse el reglamento a cada trabajador?',
+    [
+      'En físico o en digital, bajo cargo',
+      'Solo leyéndolo en voz alta una vez',
+      'No es necesario entregarlo',
+    ],
+    0,
+    'El D.S. 005-2012-TR permite entregarlo por medio físico o digital, dejando constancia de la entrega.',
+  ),
+  vf(
+    'facil',
+    'Los trabajadores de contratistas que trabajan en la empresa también deben conocer el reglamento.',
+    true,
+    'La entrega se extiende a contratistas, personal de intermediación, practicantes y a quienes prestan servicios en las instalaciones.',
+  ),
+  unica(
+    'facil',
+    '¿Qué haces si no entiendes una parte del reglamento?',
+    ['La ignoro', 'Firmo sin leer', 'Pregunto a mi supervisor o al comité de SST'],
+    2,
+    'Conocer el reglamento es tu derecho y tu deber. El supervisor o el comité pueden explicarte.',
+  ),
+  unica(
+    'media',
+    '¿Qué pasa con el reglamento cuando cambian los procesos de la empresa?',
+    ['Se mantiene igual para siempre', 'Se actualiza y se vuelve a dar a conocer', 'Se elimina'],
+    1,
+    'El reglamento debe reflejar los riesgos actuales. Sus modificaciones también se entregan a los trabajadores.',
+  ),
+  multiple(
+    'media',
+    '¿Qué contenidos exige el D.S. 005-2012-TR en el reglamento interno? Marca todas las correctas.',
+    [
+      'Objetivos y alcances',
+      'La lista de cumpleaños del personal',
+      'Atribuciones y obligaciones del empleador, los supervisores, el comité y los trabajadores',
+      'Preparación y respuesta ante emergencias',
+    ],
+    [0, 2, 3],
+    'También incluye el liderazgo y la política, y los estándares de seguridad de las operaciones y servicios.',
+  ),
+  unica(
+    'dificil',
+    'Una empresa con 15 trabajadores, ¿está obligada a tener un reglamento interno de SST?',
+    [
+      'No: la obligación es para empresas con 20 o más trabajadores',
+      'Sí, toda empresa debe tenerlo',
+      'Solo si es una empresa minera',
+    ],
+    0,
+    'La Ley 29783 exige el reglamento interno a partir de 20 trabajadores; las demás igual deben cumplir la ley.',
+  ),
+  unica(
+    'dificil',
+    '¿Qué entidad fiscaliza el cumplimiento de las normas de SST en las empresas?',
+    ['SUNAT', 'INDECOPI', 'SUNAFIL'],
+    2,
+    'La Superintendencia Nacional de Fiscalización Laboral (SUNAFIL) inspecciona y sanciona los incumplimientos en SST.',
+  ),
+  // Tus derechos y obligaciones
+  unica(
+    'facil',
+    '¿Qué derecho tienes sobre los riesgos de tu puesto?',
+    [
+      'Ninguno',
+      'Solo conocerlos si hay un accidente',
+      'Recibir información sobre los riesgos y sus controles',
+    ],
+    2,
+    'La Ley 29783 reconoce el derecho del trabajador a ser informado de los riesgos de su puesto.',
+  ),
+  unica(
+    'facil',
+    '¿Qué está prohibido según los reglamentos de SST?',
+    [
+      'Usar el EPP',
+      'Reportar incidentes',
+      'Retirar o anular los dispositivos de seguridad de los equipos',
+    ],
+    2,
+    'Desactivar una guarda o un sensor deja sin protección a quien usa el equipo.',
+  ),
+  vf(
+    'facil',
+    'Hacer bromas pesadas en el trabajo puede causar accidentes y está prohibido.',
+    true,
+    'Las bromas distraen y pueden terminar en lesiones. El reglamento las prohíbe.',
+  ),
+  unica(
+    'media',
+    '¿Qué haces si te asignan un equipo que no sabes operar?',
+    [
+      'Lo informo y no lo opero hasta estar capacitado y autorizado',
+      'Lo opero y aprendo sobre la marcha',
+      'Le pido a alguien que lo prenda y sigo',
+    ],
+    0,
+    'Solo se operan los equipos para los que estás capacitado y autorizado.',
+  ),
+  unica(
+    'media',
+    '¿Qué obligación tiene el trabajador con los exámenes médicos ocupacionales?',
+    [
+      'Pagar sus exámenes',
+      'Someterse a los exámenes que la ley o la empresa establecen como obligatorios',
+      'Hacerse los exámenes solo si quiere',
+    ],
+    1,
+    'La Ley 29783 obliga al trabajador a someterse a los exámenes médicos obligatorios.',
+  ),
+  unica(
+    'media',
+    '¿Qué obligación tiene el trabajador cuando se investiga un accidente?',
+    ['No decir nada', 'Cooperar y dar la información que conoce', 'Borrar las evidencias'],
+    1,
+    'La información de quienes vieron o vivieron el hecho es clave para encontrar las causas.',
+  ),
+  vf(
+    'media',
+    'El trabajador puede participar en la elección de sus representantes ante el comité de SST.',
+    true,
+    'Los trabajadores eligen a sus representantes, y también pueden ser candidatos.',
+  ),
+  multiple(
+    'media',
+    '¿Cuáles son derechos del trabajador en SST? Marca todas las correctas.',
+    [
+      'Trabajar sin seguir los procedimientos',
+      'Recibir capacitación en SST',
+      'Recibir el EPP sin costo',
+      'Participar en el comité de SST',
+    ],
+    [1, 2, 3],
+    'Seguir los procedimientos no es opcional: es una obligación del trabajador.',
+  ),
+  unica(
+    'media',
+    '¿Qué puede pasar si un trabajador incumple el reglamento?',
+    [
+      'Puede recibir una medida disciplinaria según lo que establece la empresa',
+      'Nada',
+      'Recibe un bono',
+    ],
+    0,
+    'El reglamento indica las consecuencias del incumplimiento; su fin es prevenir, no castigar.',
+  ),
+  unica(
+    'dificil',
+    '¿Qué medida exige la Ley 29783 para las trabajadoras gestantes o en lactancia?',
+    [
+      'Que trabajen horas extra',
+      'Que el empleador evite su exposición a labores que pongan en riesgo su salud o la del bebé',
+      'Ninguna medida especial',
+    ],
+    1,
+    'La Ley 29783 obliga al empleador a adoptar medidas para proteger a las trabajadoras en embarazo o lactancia.',
+  ),
+  vf(
+    'dificil',
+    'El reglamento interno también establece obligaciones para los supervisores.',
+    true,
+    'El reglamento define las atribuciones y obligaciones del empleador, los supervisores, el comité, los trabajadores y los contratistas.',
+  ),
+  unica(
+    'dificil',
+    '¿Qué es el plan anual de seguridad y salud en el trabajo?',
+    [
+      'El calendario de feriados',
+      'El documento con las actividades de SST del año, sus responsables y plazos, aprobado por el comité',
+      'La lista de compras del año',
+    ],
+    1,
+    'El plan anual organiza las acciones de prevención; el comité lo aprueba y le hace seguimiento.',
+  ),
+  // Estándares de seguridad (política y documentos)
+  unica(
+    'facil',
+    '¿Dónde debe estar la política de SST?',
+    [
+      'Guardada en un cajón',
+      'Publicada en un lugar visible y al alcance de los trabajadores',
+      'Solo en la computadora del gerente',
+    ],
+    1,
+    'La política se difunde para que todos conozcan el compromiso de la empresa.',
+  ),
+  unica(
+    'facil',
+    '¿Qué muestra el mapa de riesgos?',
+    [
+      'Los peligros de cada área de la empresa en un plano',
+      'Las rutas de los buses',
+      'La ubicación de las oficinas de venta',
+    ],
+    0,
+    'El mapa de riesgos ayuda a todos a ver de un vistazo los peligros de cada zona.',
+  ),
+  vf(
+    'dificil',
+    'Los visitantes reciben una inducción breve sobre los riesgos y las normas antes de ingresar a las áreas operativas.',
+    true,
+    'Quien no conoce el lugar no sabe dónde están los peligros ni qué hacer en una emergencia.',
+  ),
+  unica(
+    'media',
+    '¿Quién firma la política de SST?',
+    [
+      'Un trabajador al azar',
+      'El empleador, como máxima autoridad de la empresa',
+      'El proveedor de EPP',
+    ],
+    1,
+    'La firma del empleador expresa su compromiso con la seguridad y la salud de los trabajadores.',
+  ),
+  unica(
+    'media',
+    '¿Quién aprueba el programa anual de capacitación en SST?',
+    ['El área de ventas', 'El comité de SST', 'Cada trabajador por su cuenta'],
+    1,
+    'El comité aprueba el programa anual de capacitación y verifica que se cumpla.',
+  ),
+  multiple(
+    'media',
+    '¿Qué compromisos debe incluir la política de SST? Marca todas las correctas.',
+    [
+      'Reducir las capacitaciones',
+      'Proteger la seguridad y la salud de todos los trabajadores',
+      'Cumplir la normativa de SST',
+      'Garantizar la consulta y participación de los trabajadores',
+    ],
+    [1, 2, 3],
+    'La política también incluye la mejora continua del sistema de gestión de SST.',
+  ),
+  unica(
+    'dificil',
+    'Según el D.S. 005-2012-TR, ¿cuánto tiempo se conserva el registro de enfermedades ocupacionales?',
+    ['20 años', '1 año', '6 meses'],
+    0,
+    'El registro de enfermedades ocupacionales se conserva 20 años; el de accidentes e incidentes, 10 años; los demás, 5 años.',
+  ),
+  unica(
+    'dificil',
+    '¿Qué es la auditoría del sistema de gestión de SST?',
+    [
+      'Una revisión de las cuentas bancarias',
+      'Una inspección de limpieza',
+      'Una evaluación independiente que verifica si el sistema de gestión cumple y es eficaz',
+    ],
+    2,
+    'La auditoría la realiza un auditor independiente registrado y sus resultados se usan para mejorar.',
+  ),
+  unica(
+    'dificil',
+    '¿Qué es la línea de base del sistema de gestión de SST?',
+    [
+      'La primera fila del reglamento',
+      'El sueldo mínimo',
+      'La evaluación inicial del estado de la seguridad y salud en la empresa',
+    ],
+    2,
+    'El D.S. 005-2012-TR pide una evaluación inicial o línea de base para planificar el sistema de gestión.',
+  ),
+  // Emergencias y reporte
+  unica(
+    'facil',
+    '¿Qué información sobre emergencias trae el reglamento?',
+    [
+      'El menú del comedor',
+      'Las tallas del uniforme',
+      'Cómo actuar, a quién avisar y cuáles son las brigadas',
+    ],
+    2,
+    'Saber qué hacer antes de la emergencia ahorra minutos valiosos.',
+  ),
+  unica(
+    'media',
+    '¿Qué haces si en tu área no se cumple una norma del reglamento?',
+    [
+      'Lo comunico al supervisor o al comité de SST',
+      'No digo nada porque no es mi problema',
+      'Dejo de cumplirla yo también',
+    ],
+    0,
+    'Comunicarlo permite corregir la situación. El comité vigila el cumplimiento del reglamento.',
+  ),
+  vf(
+    'media',
+    'El reglamento indica que los simulacros de emergencia son solo para la brigada.',
+    false,
+    'Todos los trabajadores participan en los simulacros para practicar la respuesta.',
+  ),
+  unica(
+    'media',
+    '¿Qué se hace con los resultados de un simulacro?',
+    [
+      'Se archivan sin revisar',
+      'Se publican en redes sociales',
+      'Se evalúan para corregir lo que falló',
+    ],
+    2,
+    'El simulacro sirve para detectar demoras, rutas bloqueadas o fallas en la comunicación.',
+  ),
+  multiple(
+    'media',
+    '¿Qué brigadas de emergencia suelen conformarse en una empresa? Marca todas las correctas.',
+    ['Primeros auxilios', 'Evacuación', 'Ventas', 'Lucha contra incendios'],
+    [0, 1, 3],
+    'Las brigadas se capacitan y se presentan a todos los trabajadores.',
+  ),
+  unica(
+    'media',
+    'En una emergencia, ¿de quién recibes las indicaciones?',
+    [
+      'De la brigada y del responsable de la emergencia',
+      'De quien grite más fuerte',
+      'De nadie: cada uno hace lo que quiere',
+    ],
+    0,
+    'Seguir a la brigada evita confusión y permite una respuesta ordenada.',
+  ),
+  unica(
+    'dificil',
+    '¿Qué incidentes debe notificar el empleador a la autoridad dentro de las 24 horas?',
+    ['Todos los resfríos', 'Los accidentes mortales y los incidentes peligrosos', 'Las tardanzas'],
+    1,
+    'El D.S. 005-2012-TR exige notificar los accidentes mortales y los incidentes peligrosos en un plazo máximo de 24 horas.',
+  ),
+  vf(
+    'dificil',
+    'La investigación de un accidente la realiza el empleador con participación del comité o del supervisor de SST.',
+    true,
+    'El comité o el supervisor de SST participan en la investigación para identificar las causas y proponer medidas.',
+  ),
+  unica(
+    'dificil',
+    '¿Qué registro documenta los simulacros de emergencia?',
+    [
+      'El registro de ventas',
+      'El registro de inducción, capacitación, entrenamiento y simulacros de emergencia',
+      'El libro de reclamaciones',
+    ],
+    1,
+    'Es uno de los registros obligatorios del sistema de gestión de SST.',
+  ),
+  unica(
+    'facil',
+    '¿Qué haces si ves a un compañero en estado de ebriedad en el trabajo?',
+    [
+      'Lo dejo trabajar',
+      'Aviso al supervisor para que no realice tareas',
+      'Lo cubro para que no lo descubran',
+    ],
+    1,
+    'Una persona bajo los efectos del alcohol pone en riesgo su vida y la de los demás.',
+  ),
+  unica(
+    'facil',
+    '¿Dónde encuentras los números de emergencia de tu sede?',
+    [
+      'En el reglamento, en los paneles informativos y en las señales de la sede',
+      'En ninguna parte',
+      'Solo en la oficina del gerente',
+    ],
+    0,
+    'Conocer los números de antemano permite pedir ayuda sin perder tiempo.',
+  ),
+];

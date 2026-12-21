@@ -1,10 +1,24 @@
-// Bancos de muestra de los 12 cursos del catálogo del prototipo (T-87, #458): 20 preguntas por curso,
-// todas con «[MUESTRA]» (decisión #24) y con las reglas RN-BAN-02 a RN-BAN-05. Se usan las de
-// QS_BY_IC del prototipo donde existen (RISST, TCAL y el límite de 85 dB de RUIDO); las demás se
-// escribieron con la normativa peruana vigente: Ley 29783 y D.S. 005-2012-TR, D.S. 024-2016-EM,
-// R.M. 375-2008-TR, D.S. 015-2005-SA, Ley 29733 y NTP 399.010-1. NOVIT las reemplaza.
+// Bancos de muestra de los 12 cursos del catálogo del prototipo (T-87, #458): 60 preguntas por
+// curso, 20 de T-87 y 40 de T-104 (#498, en bancos/), para que las 3 rondas de 20 no repitan ninguna
+// (RN-EVA-02, P-188 #496). Todas llevan «[MUESTRA]» (decisión #24) y cumplen RN-BAN-02 a RN-BAN-05.
+// Se usan las de QS_BY_IC del prototipo donde existen (RISST, TCAL y el límite de 85 dB de RUIDO); las
+// demás se escribieron con la normativa peruana vigente: Ley 29783 y D.S. 005-2012-TR,
+// D.S. 024-2016-EM, R.M. 375-2008-TR, D.S. 015-2005-SA, Ley 29733 y NTP 399.010-1. NOVIT las
+// reemplaza.
 
-import { multiple, unica, vf, type PreguntaSemilla } from './datos-etapa-1.js';
+import { multiple, unica, vf, type PreguntaSemilla } from './bancos/preguntas.js';
+import { AMPLIACION as AMPLIACION_EVAC } from './bancos/evac.js';
+import { AMPLIACION as AMPLIACION_TCAL } from './bancos/tcal.js';
+import { AMPLIACION as AMPLIACION_RISST } from './bancos/risst.js';
+import { AMPLIACION as AMPLIACION_DATOS } from './bancos/datos.js';
+import { AMPLIACION as AMPLIACION_FATIGA } from './bancos/fatiga.js';
+import { AMPLIACION as AMPLIACION_ERGO } from './bancos/ergo.js';
+import { AMPLIACION as AMPLIACION_RUIDO } from './bancos/ruido.js';
+import { AMPLIACION as AMPLIACION_RESP } from './bancos/resp.js';
+import { AMPLIACION as AMPLIACION_MANDEF } from './bancos/mandef.js';
+import { AMPLIACION as AMPLIACION_MATPEL } from './bancos/matpel.js';
+import { AMPLIACION as AMPLIACION_CONF } from './bancos/conf.js';
+import { AMPLIACION as AMPLIACION_PREV } from './bancos/prev.js';
 
 type Banco = readonly PreguntaSemilla[];
 
@@ -158,6 +172,8 @@ export const PREV: Banco = [
     true,
     'Evitan golpes, caídas e incendios.',
   ),
+  // T-104 (#498): 40 preguntas más, para 3 rondas de 20 sin repetir (P-188, #496).
+  ...AMPLIACION_PREV,
 ];
 
 export const CONF: Banco = [
@@ -322,6 +338,8 @@ export const CONF: Banco = [
     [0, 1, 2],
     'La ventilación natural suele ser insuficiente.',
   ),
+  // T-104 (#498): 40 preguntas más, para 3 rondas de 20 sin repetir (P-188, #496).
+  ...AMPLIACION_CONF,
 ];
 
 export const MATPEL: Banco = [
@@ -480,6 +498,8 @@ export const MATPEL: Banco = [
     [0, 1, 3],
     'Las fuentes de ignición se mantienen lejos.',
   ),
+  // T-104 (#498): 40 preguntas más, para 3 rondas de 20 sin repetir (P-188, #496).
+  ...AMPLIACION_MATPEL,
 ];
 
 export const MANDEF: Banco = [
@@ -663,6 +683,8 @@ export const MANDEF: Banco = [
     [0, 1],
     'Son muros de contención al borde de las vías.',
   ),
+  // T-104 (#498): 40 preguntas más, para 3 rondas de 20 sin repetir (P-188, #496).
+  ...AMPLIACION_MANDEF,
 ];
 
 export const RESP: Banco = [
@@ -827,6 +849,8 @@ export const RESP: Banco = [
     [0, 1, 2],
     'El EPP es la última barrera de la jerarquía de controles.',
   ),
+  // T-104 (#498): 40 preguntas más, para 3 rondas de 20 sin repetir (P-188, #496).
+  ...AMPLIACION_RESP,
 ];
 
 export const RUIDO: Banco = [
@@ -982,6 +1006,8 @@ export const RUIDO: Banco = [
     [0, 1, 2],
     'El ruido también eleva el riesgo de accidentes.',
   ),
+  // T-104 (#498): 40 preguntas más, para 3 rondas de 20 sin repetir (P-188, #496).
+  ...AMPLIACION_RUIDO,
 ];
 
 export const ERGO: Banco = [
@@ -1137,6 +1163,8 @@ export const ERGO: Banco = [
     [0, 1, 2],
     'Planificar el levantamiento evita lesiones.',
   ),
+  // T-104 (#498): 40 preguntas más, para 3 rondas de 20 sin repetir (P-188, #496).
+  ...AMPLIACION_ERGO,
 ];
 
 export const FATIGA: Banco = [
@@ -1296,6 +1324,8 @@ export const FATIGA: Banco = [
     [0, 1, 3],
     'Sancionar hace que nadie reporte.',
   ),
+  // T-104 (#498): 40 preguntas más, para 3 rondas de 20 sin repetir (P-188, #496).
+  ...AMPLIACION_FATIGA,
 ];
 
 export const DATOS: Banco = [
@@ -1469,6 +1499,8 @@ export const DATOS: Banco = [
     [0, 1, 3],
     'Un papel olvidado también es una fuga de datos.',
   ),
+  // T-104 (#498): 40 preguntas más, para 3 rondas de 20 sin repetir (P-188, #496).
+  ...AMPLIACION_DATOS,
 ];
 
 export const RISST: Banco = [
@@ -1631,6 +1663,8 @@ export const RISST: Banco = [
     [0, 1, 2],
     'También la política y los objetivos de SST.',
   ),
+  // T-104 (#498): 40 preguntas más, para 3 rondas de 20 sin repetir (P-188, #496).
+  ...AMPLIACION_RISST,
 ];
 
 export const TCAL: Banco = [
@@ -1789,6 +1823,8 @@ export const TCAL: Banco = [
     [0, 1, 2],
     'El trabajo se comunica a las áreas vecinas.',
   ),
+  // T-104 (#498): 40 preguntas más, para 3 rondas de 20 sin repetir (P-188, #496).
+  ...AMPLIACION_TCAL,
 ];
 
 export const EVAC: Banco = [
@@ -1940,4 +1976,6 @@ export const EVAC: Banco = [
     [0, 1, 2],
     'Si te vas sin avisar, pueden buscarte en la zona de peligro.',
   ),
+  // T-104 (#498): 40 preguntas más, para 3 rondas de 20 sin repetir (P-188, #496).
+  ...AMPLIACION_EVAC,
 ];

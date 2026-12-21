@@ -285,12 +285,21 @@ export async function cargarCurso(
     update: { empresa_id: null, nombre: muestra(curso.titulo) },
     select: { id: true },
   });
-  const preguntas: PreguntaCargada[] = [];
-  for (const p of curso.preguntas) {
-    const [repetida] = await tx.$queryRaw<{ id: string }[]>`
-      SELECT id::text FROM pregunta
-      WHERE banco_id = ${banco.id}::uuid AND eliminado_en IS NULL
-        AND normalizar_enunciado(enunciado) = normalizar_enunciado(${p.enunciado})`;
+  // Preguntas y alternativas en lote (T-104, #498): con 60 por banco, una consulta por fila hacía
+  // lenta la carga. RN-BAN-05: una pregunta ya cargada se reconoce por su enunciado normalizado.
+  const enunciados = curso.preguntas.map((p) => p.enunciado);
+  const claves = await tx.$queryRaw<{ clave: string }[]>`
+    SELECT normalizar_enunciado(e) AS clave
+    FROM unnest(${enunciados}::text[]) WITH ORDINALITY AS t(e, n) ORDER BY n`;
+  const existentes = new Map(
+    (
+      await tx.$queryRaw<{ id: string; clave: string }[]>`
+        SELECT id::text, normalizar_enunciado(enunciado) AS clave FROM pregunta
+        WHERE banco_id = ${banco.id}::uuid AND eliminado_en IS NULL ORDER BY creado_en DESC, id DESC`
+    ).map((f) => [f.clave, f.id]),
+  );
+  const filas = curso.preguntas.map((p, i) => {
+    const existente = existentes.get(claves[i]?.clave ?? '');
     const datos = {
       tipo: p.tipo,
       dificultad: p.dificultad,
@@ -299,40 +308,50 @@ export async function cargarCurso(
       origen: 'manual',
       importacion_id: null,
     } as const;
-    const { id } =
-      repetida === undefined
-        ? await tx.pregunta.create({ data: { ...datos, banco_id: banco.id }, select: { id: true } })
-        : await tx.pregunta.update({
-            where: { id: repetida.id },
-            data: datos,
-            select: { id: true },
-          });
-    const alternativas: string[] = [];
-    const correctas: string[] = [];
-    const copia: PreguntaCargada['copia'] = [];
-    for (const [k, texto] of p.alternativas.entries()) {
+    return { p, id: existente ?? randomUUID(), nueva: existente === undefined, datos };
+  });
+  await tx.pregunta.createMany({
+    data: filas.filter((f) => f.nueva).map((f) => ({ ...f.datos, id: f.id, banco_id: banco.id })),
+  });
+  for (const f of filas.filter((x) => !x.nueva)) {
+    await tx.pregunta.update({ where: { id: f.id }, data: f.datos, select: { id: true } });
+  }
+  const alternativasPlanas = filas.flatMap((f) =>
+    f.p.alternativas.map((texto, k) => ({
+      pregunta_id: f.id,
+      letra: 'ABCD'[k] ?? 'D',
+      texto,
+      es_correcta: f.p.correctas.includes(k),
+    })),
+  );
+  const guardadas = await tx.$queryRaw<{ id: string; pregunta_id: string; letra: string }[]>`
+    INSERT INTO alternativa (pregunta_id, letra, texto, es_correcta)
+    SELECT * FROM unnest(
+      ${alternativasPlanas.map((a) => a.pregunta_id)}::uuid[],
+      ${alternativasPlanas.map((a) => a.letra)}::text[],
+      ${alternativasPlanas.map((a) => a.texto)}::text[],
+      ${alternativasPlanas.map((a) => a.es_correcta)}::boolean[])
+    ON CONFLICT (pregunta_id, letra) DO UPDATE
+      SET texto = EXCLUDED.texto, es_correcta = EXCLUDED.es_correcta, actualizado_en = now()
+    RETURNING id::text, pregunta_id::text, letra::text`;
+  const idAlternativa = new Map(guardadas.map((g) => [`${g.pregunta_id}|${g.letra}`, g.id]));
+  const preguntas: PreguntaCargada[] = filas.map(({ p, id }) => {
+    const copia = p.alternativas.map((texto, k) => {
       const letra = 'ABCD'[k] ?? 'D';
-      const es_correcta = p.correctas.includes(k);
-      const alternativa = await tx.alternativa.upsert({
-        where: { pregunta_id_letra: { pregunta_id: id, letra } },
-        create: { pregunta_id: id, letra, texto, es_correcta },
-        update: { texto, es_correcta },
-        select: { id: true },
-      });
-      alternativas.push(alternativa.id);
-      copia.push({ id: alternativa.id, letra, texto, es_correcta });
-      if (es_correcta) correctas.push(alternativa.id);
-    }
-    preguntas.push({
+      const alternativa = idAlternativa.get(`${id}|${letra}`);
+      if (alternativa === undefined) throw new Error(`Alternativa ${letra} de ${id} sin guardar.`);
+      return { id: alternativa, letra, texto, es_correcta: p.correctas.includes(k) };
+    });
+    return {
       id,
       tipo: p.tipo,
       enunciado: p.enunciado,
       retroalimentacion: p.retroalimentacion,
-      alternativas,
-      correctas,
+      alternativas: copia.map((c) => c.id),
+      correctas: copia.filter((c) => c.es_correcta).map((c) => c.id),
       copia,
-    });
-  }
+    };
+  });
 
   const evaluacion = await tx.evaluacion.upsert({
     where: { curso_id: cursoId },
@@ -522,14 +541,23 @@ async function cargarMatriculas(
       }
     }
 
-    // Intentos enviados con sus respuestas: el sorteo congela las 20 preguntas barajadas
-    // (RN-EVA-02) y la nota es el número de correctas (20 preguntas, RN-EVA-03).
+    // Intentos enviados con sus respuestas: cada intento congela 20 de las 60 preguntas del banco,
+    // barajadas y sin repetir las de los intentos anteriores de la matrícula (RN-EVA-02, P-188 #496),
+    // y la nota es el número de correctas (20 preguntas, RN-EVA-03).
     if (nota !== null && evaluado !== null) {
+      const sorteo = EVALUACION_SEMILLA.cantidad_sorteo;
+      const orden = barajar(curso.preguntas, aleatorio(`${dni}|${codigo}`));
       for (const [k, notaIntento] of notasDeIntentos(nota, n).entries()) {
         const azar = aleatorio(`${dni}|${codigo}|${k + 1}`);
         const enviado_en = new Date(evaluado.getTime() - (n - 1 - k) * 3 * DIA);
         const iniciado = new Date(enviado_en.getTime() - HORA / 3);
-        const sorteadas = barajar(curso.preguntas, azar).map((p) => ({
+        const delIntento = orden.slice(k * sorteo, (k + 1) * sorteo);
+        if (delIntento.length !== sorteo) {
+          throw new Error(
+            `El banco de ${codigo} no alcanza para ${String(k + 1)} intentos sin repetir.`,
+          );
+        }
+        const sorteadas = barajar(delIntento, azar).map((p) => ({
           pregunta: p,
           alternativas:
             p.tipo === 'verdadero_falso' ? p.alternativas : barajar(p.alternativas, azar),

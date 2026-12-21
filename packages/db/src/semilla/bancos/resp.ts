@@ -1,0 +1,373 @@
+// RESP · Protección respiratoria: 40 preguntas que amplían el banco de 20 a 60 (T-104, #498).
+// Fuentes: D.S. 015-2005-SA (valores límite permisibles de agentes químicos), D.S. 024-2016-EM,
+// Ley 29783 y la clasificación NIOSH de filtros y cartuchos. Todas son de muestra (decisión #24).
+
+import { multiple, unica, vf, type PreguntaSemilla } from './preguntas.js';
+
+export const AMPLIACION: readonly PreguntaSemilla[] = [
+  // Polvos, gases y vapores
+  unica(
+    'facil',
+    '¿Qué es un polvo en el ambiente de trabajo?',
+    [
+      'Partículas sólidas que se desprenden al moler, cortar o perforar',
+      'Un gas sin olor',
+      'Gotas de líquido muy pequeñas',
+    ],
+    0,
+    'El polvo se forma al romper materiales sólidos, como al cortar concreto o moler mineral.',
+  ),
+  unica(
+    'facil',
+    '¿Qué es una neblina?',
+    [
+      'Gotas muy pequeñas de líquido suspendidas en el aire',
+      'Partículas de metal fundido',
+      'Un gas que sale de un cilindro',
+    ],
+    0,
+    'Las neblinas se producen al pulverizar o rociar líquidos, como al pintar con pistola.',
+  ),
+  vf(
+    'facil',
+    'Las partículas más peligrosas para los pulmones suelen ser tan pequeñas que no se ven.',
+    true,
+    'Las partículas finas llegan a lo más profundo del pulmón. Que el aire se vea limpio no significa que lo esté.',
+  ),
+  unica(
+    'facil',
+    '¿Qué órgano daña principalmente el polvo que se respira?',
+    ['El hígado', 'Los oídos', 'Los pulmones'],
+    2,
+    'El polvo se acumula en los pulmones y puede causar enfermedades como la neumoconiosis.',
+  ),
+  unica(
+    'media',
+    '¿Qué enfermedad causa respirar fibras de asbesto?',
+    ['Asbestosis', 'Hipoacusia', 'Dermatitis'],
+    0,
+    'El asbesto causa asbestosis y cáncer. Su manejo requiere controles estrictos y personal especializado.',
+  ),
+  unica(
+    'media',
+    '¿Qué es un humo metálico?',
+    [
+      'El vapor de agua de una olla',
+      'Partículas sólidas muy finas que se forman cuando el metal se funde y se enfría',
+      'El polvo de una pista de tierra',
+    ],
+    1,
+    'Los humos metálicos de la soldadura son partículas muy finas que llegan a lo profundo del pulmón.',
+  ),
+  multiple(
+    'media',
+    '¿Cuáles son contaminantes en forma de partículas? Marca todas las correctas.',
+    ['Vapores de solvente', 'Polvos', 'Humos metálicos', 'Neblinas'],
+    [1, 2, 3],
+    'Los vapores son gases: no los retiene un filtro de partículas, sino un cartucho químico.',
+  ),
+  unica(
+    'dificil',
+    '¿Qué es una neumoconiosis?',
+    [
+      'Una infección del oído',
+      'Una enfermedad pulmonar causada por acumular polvo en los pulmones',
+      'Una alergia de la piel',
+    ],
+    1,
+    'Silicosis, asbestosis y la neumoconiosis de los mineros del carbón son neumoconiosis: irreversibles y prevenibles.',
+  ),
+  // Límites de exposición
+  unica(
+    'facil',
+    '¿Qué norma peruana fija los valores límite permisibles de los agentes químicos en el trabajo?',
+    ['D.S. 015-2005-SA', 'Ley 29733', 'R.M. 375-2008-TR'],
+    0,
+    'El D.S. 015-2005-SA aprueba el reglamento de valores límite permisibles para agentes químicos en el ambiente de trabajo.',
+  ),
+  vf(
+    'facil',
+    'Estar por debajo del valor límite significa que no hace falta ningún control.',
+    false,
+    'El valor límite es un máximo, no una meta. Se busca mantener la exposición lo más baja posible.',
+  ),
+  unica(
+    'media',
+    '¿Qué indica el valor límite de exposición para 8 horas (TWA)?',
+    [
+      'La concentración máxima de un segundo',
+      'La concentración que se mide en la casa',
+      'La concentración promedio a la que se puede estar expuesto en una jornada de 8 horas',
+    ],
+    2,
+    'Es un promedio ponderado en el tiempo para la jornada. Hay otros límites para exposiciones cortas.',
+  ),
+  unica(
+    'media',
+    '¿Qué indica el límite de exposición de corta duración (STEL)?',
+    [
+      'La concentración máxima permitida durante 15 minutos',
+      'El promedio de un año',
+      'La concentración en la que se debe evacuar siempre',
+    ],
+    0,
+    'El STEL protege de efectos que aparecen con exposiciones cortas pero altas.',
+  ),
+  unica(
+    'media',
+    '¿Cómo se sabe cuánto contaminante respira un trabajador?',
+    [
+      'Con un monitoreo con un equipo de muestreo colocado cerca de su zona de respiración',
+      'Preguntándole si siente olor',
+      'Mirando el color del aire',
+    ],
+    0,
+    'El monitoreo ocupacional mide la exposición real y la compara con el valor límite.',
+  ),
+  unica(
+    'dificil',
+    '¿Qué significa IDLH?',
+    [
+      'Un tipo de filtro para polvo',
+      'Una atmósfera inmediatamente peligrosa para la vida o la salud',
+      'Un examen médico',
+    ],
+    1,
+    'En una atmósfera IDLH solo se usan equipos que suministran aire, como el autónomo.',
+  ),
+  // Tipos de respirador y filtros
+  unica(
+    'facil',
+    '¿Qué diferencia hay entre un respirador purificador y uno con suministro de aire?',
+    [
+      'El purificador filtra el aire del ambiente; el otro da aire limpio de una fuente aparte',
+      'Son iguales',
+      'El purificador da oxígeno puro',
+    ],
+    0,
+    'El purificador depende del aire que hay. El de suministro sirve donde el aire no se puede filtrar.',
+  ),
+  unica(
+    'facil',
+    '¿Qué protege, además de las vías respiratorias, un respirador de cara completa?',
+    ['Los oídos', 'Las manos', 'Los ojos y la cara'],
+    2,
+    'La pieza de cara completa cubre ojos y cara; es útil con contaminantes que irritan los ojos.',
+  ),
+  vf(
+    'facil',
+    'Una mascarilla quirúrgica es un respirador para polvo en la industria.',
+    false,
+    'La mascarilla quirúrgica no sella en la cara. En la industria se usan respiradores certificados.',
+  ),
+  unica(
+    'facil',
+    '¿Cómo se sabe qué protege un cartucho?',
+    ['Por su etiqueta y su código de color', 'Por su tamaño', 'Por su olor'],
+    0,
+    'Cada cartucho indica en su etiqueta el contaminante y lleva un color según su tipo.',
+  ),
+  unica(
+    'media',
+    '¿Qué significa la letra R en un filtro R95?',
+    ['Que es resistente al aceite', 'Que es reutilizable sin límite', 'Que es para radiación'],
+    0,
+    'N: no resistente al aceite. R: resistente al aceite. P: a prueba de aceite.',
+  ),
+  unica(
+    'media',
+    'Según el código NIOSH, ¿de qué color es un filtro P100?',
+    ['Magenta', 'Negro', 'Verde'],
+    0,
+    'El magenta identifica a los filtros P100, de alta eficiencia contra partículas, incluso con aceite.',
+  ),
+  multiple(
+    'media',
+    '¿Qué debes considerar para elegir el respirador? Marca todas las correctas.',
+    [
+      'El tipo de contaminante',
+      'El color de tu ropa',
+      'Su concentración en el ambiente',
+      'El nivel de oxígeno',
+    ],
+    [0, 2, 3],
+    'El respirador se elige según el contaminante, su concentración y si hay oxígeno suficiente.',
+  ),
+  unica(
+    'dificil',
+    'Según el código NIOSH, ¿qué contaminante retiene un cartucho blanco?',
+    ['Vapores orgánicos', 'Gases ácidos', 'Amoníaco'],
+    1,
+    'Blanco: gases ácidos. Negro: vapores orgánicos. Verde: amoníaco. Confirma siempre la etiqueta.',
+  ),
+  vf(
+    'media',
+    'Un respirador de media cara protege más que uno de cara completa porque es más liviano.',
+    false,
+    'El de cara completa sella mejor y tiene un factor de protección mayor que el de media cara.',
+  ),
+  // Prueba de ajuste (fit test)
+  unica(
+    'facil',
+    '¿Cómo haces la verificación de presión negativa?',
+    [
+      'Soplo con fuerza sin tapar nada',
+      'Agito el respirador',
+      'Tapo las entradas de aire, inhalo y la pieza debe hundirse un poco sin fugas',
+    ],
+    2,
+    'Si la pieza se hunde y se mantiene, el sello es bueno. Si entra aire, se reajusta.',
+  ),
+  unica(
+    'facil',
+    'Tapas la válvula de exhalación y exhalas suave. ¿Qué debe pasar si el respirador sella bien?',
+    [
+      'La pieza se infla un poco y no sale aire por los bordes',
+      'El aire sale con fuerza por los costados',
+      'La válvula se suelta',
+    ],
+    0,
+    'Si el aire sale por los bordes, el respirador no sella y se debe reajustar.',
+  ),
+  vf(
+    'facil',
+    'Si cambias de modelo o de talla de respirador, necesitas una nueva prueba de ajuste.',
+    true,
+    'Cada modelo y talla se ajusta distinto a la cara. La prueba de ajuste se hace con el respirador que usarás.',
+  ),
+  unica(
+    'media',
+    '¿Qué es una prueba de ajuste cualitativa?',
+    [
+      'Una prueba de la vista',
+      'Una prueba en la que la persona indica si percibe un sabor u olor de prueba a través del respirador',
+      'Una medición del peso del respirador',
+    ],
+    1,
+    'Si la persona percibe el agente de prueba, el respirador no sella bien en su cara.',
+  ),
+  unica(
+    'media',
+    '¿Qué puede cambiar el ajuste de un respirador y requerir una nueva prueba?',
+    [
+      'Cambiar de turno',
+      'Un cambio de uniforme',
+      'Un cambio de peso importante o una cirugía dental o facial',
+    ],
+    2,
+    'Los cambios en la forma de la cara alteran el sello del respirador.',
+  ),
+  unica(
+    'dificil',
+    '¿Qué mide una prueba de ajuste cuantitativa?',
+    [
+      'El sabor que siente el trabajador',
+      'La presión arterial del trabajador',
+      'Cuántas partículas entran al respirador frente a las que hay afuera',
+    ],
+    2,
+    'La prueba cuantitativa da un factor de ajuste numérico con un equipo de medición.',
+  ),
+  multiple(
+    'dificil',
+    '¿Qué impide un buen sello del respirador? Marca todas las correctas.',
+    [
+      'La barba o el vello facial en la zona de sello',
+      'Las patillas de unos lentes que pasan por debajo del borde',
+      'Las bandas elásticas estiradas',
+      'Una cara afeitada y limpia',
+    ],
+    [0, 1, 2],
+    'Cualquier cosa que se interponga entre la piel y el borde deja pasar el contaminante.',
+  ),
+  // Limpieza y almacenamiento
+  unica(
+    'facil',
+    '¿Cuándo se limpia un respirador reutilizable?',
+    ['Después de cada uso', 'Una vez al año', 'Nunca'],
+    0,
+    'La limpieza diaria quita contaminantes y sudor, y evita irritaciones e infecciones.',
+  ),
+  unica(
+    'facil',
+    '¿Qué haces con los cartuchos nuevos hasta que los vayas a usar?',
+    [
+      'Los mantengo en su empaque sellado',
+      'Los abro para que se ventilen',
+      'Los guardo en el bolsillo sin empaque',
+    ],
+    0,
+    'Un cartucho abierto empieza a absorber contaminantes del aire y se satura antes.',
+  ),
+  vf(
+    'facil',
+    'Puedes dejar el respirador colgado del cuello en el área de trabajo durante el refrigerio.',
+    false,
+    'Expuesto al ambiente, el interior se contamina. Se guarda limpio y protegido fuera del área.',
+  ),
+  unica(
+    'media',
+    '¿Qué no se debe usar para limpiar la pieza facial?',
+    ['Agua tibia', 'Solventes o alcohol en exceso', 'Jabón neutro'],
+    1,
+    'Los solventes deterioran la goma y la silicona, y pueden irritar la piel.',
+  ),
+  unica(
+    'media',
+    '¿Cuándo cambias los cartuchos químicos?',
+    [
+      'Según el programa de cambio de la empresa, o antes si percibes olor o irritación',
+      'Solo cuando se rompan',
+      'Una vez al año',
+    ],
+    0,
+    'Los cartuchos se saturan con el uso. El programa de cambio define cada cuánto según la exposición.',
+  ),
+  multiple(
+    'media',
+    '¿Cómo guardas el respirador reutilizable? Marca todas las correctas.',
+    [
+      'Limpio y seco',
+      'En una bolsa o recipiente cerrado',
+      'Sin aplastar la pieza facial',
+      'En la caja de herramientas junto a solventes',
+    ],
+    [0, 1, 2],
+    'Aplastado se deforma y no sella; junto a solventes se contamina.',
+  ),
+  unica(
+    'media',
+    '¿Qué haces si la válvula de exhalación está deformada?',
+    ['La corto', 'La tapo con cinta', 'Retiro el respirador de uso y pido el repuesto o uno nuevo'],
+    2,
+    'Una válvula dañada deja entrar aire contaminado al inhalar.',
+  ),
+  unica(
+    'dificil',
+    '¿Qué es un programa de protección respiratoria?',
+    [
+      'La compra de respiradores',
+      'Un afiche sobre el respirador',
+      'El conjunto de evaluación del riesgo, selección, pruebas de ajuste, capacitación y mantenimiento de los respiradores',
+    ],
+    2,
+    'Entregar un respirador no basta: el programa asegura que sea el adecuado, que selle y que se mantenga.',
+  ),
+  vf(
+    'dificil',
+    'Antes de usar un respirador, el trabajador debe tener una evaluación médica que confirme que puede usarlo.',
+    true,
+    'Respirar a través de un respirador exige esfuerzo; algunas condiciones de salud lo impiden.',
+  ),
+  unica(
+    'dificil',
+    '¿Por qué un respirador desechable no se comparte ni se guarda para otro día si está sucio?',
+    [
+      'Porque es caro',
+      'Porque se contamina, pierde su forma y su filtro se satura',
+      'Porque cambia de color',
+    ],
+    1,
+    'El respirador desechable es personal. Se descarta cuando está sucio, dañado o cuesta respirar.',
+  ),
+];
