@@ -199,6 +199,12 @@ export class PosicionRankingRespuesta {
   @ApiProperty({ type: String, nullable: true, example: 'Planta Lima' }) sede: string | null;
   @ApiProperty({ example: 60 }) puntos: number;
   @ApiProperty({ description: 'Es la persona que consulta.' }) soy_yo: boolean;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Foto de perfil con URL firmada de 15 minutos; null sin foto (P-185 #464).',
+  })
+  foto_url: string | null;
 }
 
 export class RankingRespuesta {
@@ -402,6 +408,13 @@ export class AutorRespuesta {
     description: 'Distintivo en la comunidad.',
   })
   distintivo: string | null;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description:
+      'Foto de perfil con URL firmada de 15 minutos; null sin foto (iniciales) (P-185 #464).',
+  })
+  foto_url: string | null;
 }
 
 export class ComentarioRespuesta {

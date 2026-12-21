@@ -168,6 +168,22 @@ describe('Contenedores', () => {
     expect(container.firstElementChild?.getAttribute('aria-hidden')).toBe('true');
   });
 
+  it('P-185: Avatar con foto muestra la imagen (decorativa) y sin foto vuelve a las iniciales', () => {
+    const { container, rerender } = render(
+      <Avatar nombre="Carlos Ramos" foto="https://archivos.test/foto.jpg" tamano={72} />,
+    );
+    const avatar = container.firstElementChild as HTMLElement;
+    const img = avatar.querySelector('img');
+    expect(img?.getAttribute('src')).toBe('https://archivos.test/foto.jpg');
+    expect(img?.getAttribute('alt')).toBe('');
+    expect(avatar.className).toContain('fs-avatar--foto');
+    expect(avatar.style.width).toBe('72px');
+    expect(container.textContent).toBe('');
+    rerender(<Avatar nombre="Carlos Ramos" foto={null} />);
+    expect(container.querySelector('img')).toBeNull();
+    expect(container.textContent).toBe('CR');
+  });
+
   it('iniciales toma el primer y el último nombre', () => {
     expect(iniciales('maría  fuentes  ríos')).toBe('MR');
     expect(iniciales('Soporte')).toBe('S');

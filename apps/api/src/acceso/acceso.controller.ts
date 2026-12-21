@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -10,9 +11,14 @@ import {
   Query,
   Req,
   Res,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import {
   ApiAcceptedResponse,
+  ApiBody,
+  ApiConsumes,
   ApiConflictResponse,
   ApiForbiddenResponse,
   ApiGoneResponse,
@@ -28,6 +34,7 @@ import {
 } from '@nestjs/swagger';
 import {
   MENSAJE_CORREO_DUPLICADO,
+  MENSAJE_FOTO_INVALIDA,
   MENSAJE_PIN_TRIVIAL,
   MENSAJES_ACCESO,
   MENSAJES_ACTIVACION,
@@ -75,8 +82,15 @@ import {
   CambioCorreoPedidoRespuesta,
   ConfirmarCorreoDto,
   EditarPerfilDto,
+  FotoPerfilRespuesta,
 } from './perfil.dto.js';
 import { MENSAJE_PIN_ACTUAL_INCORRECTO, PerfilService } from './perfil.service.js';
+
+/**
+ * Tope de multer para POST /me/foto: mayor que 5 MB para que una foto un poco más grande reciba el
+ * 422 VALIDACION de P-185 y no un 413 (como POST /comunidades/{id}/imagenes).
+ */
+const TOPE_SUBIDA_FOTO_BYTES = 25 * 1024 * 1024;
 
 const TODOS = [
   'trabajador',
@@ -406,5 +420,46 @@ export class MiPerfilController {
   async cambiarPin(@Req() req: SolicitudConSesion, @Body() dto: CambiarPinDto): Promise<void> {
     if (!req.sesion) throw new Error('Ruta protegida sin sesión.');
     await this.perfil.cambiarPin(req.sesion, dto, req.ip ?? null);
+  }
+
+  @Post('foto')
+  @UseInterceptors(
+    FileInterceptor('archivo', { limits: { fileSize: TOPE_SUBIDA_FOTO_BYTES, files: 1 } }),
+  )
+  @ApiOperation({
+    summary:
+      'Sube la propia foto de perfil (JPG o PNG de hasta 5 MB por su contenido real; la web la ' +
+      'recorta en cuadrado) y reemplaza la anterior. Devuelve su URL firmada de 15 minutos (P-185 #464).',
+  })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['archivo'],
+      properties: { archivo: { type: 'string', format: 'binary' } },
+    },
+  })
+  @ApiOkResponse({ type: FotoPerfilRespuesta })
+  @ApiUnprocessableEntityResponse({
+    description: `VALIDACION en archivo: «${MENSAJE_FOTO_INVALIDA}» (manda sobre el 413).`,
+  })
+  @HttpCode(HttpStatus.OK)
+  subirFoto(
+    @Req() req: SolicitudConSesion,
+    @UploadedFile() archivo: { buffer: Buffer } | undefined,
+  ): Promise<FotoPerfilRespuesta> {
+    if (!req.sesion) throw new Error('Ruta protegida sin sesión.');
+    return this.perfil.subirFoto(req.sesion, archivo, req.ip ?? null);
+  }
+
+  @Delete('foto')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: 'Quita la propia foto de perfil: se vuelven a ver las iniciales (P-185 #464).',
+  })
+  @ApiNoContentResponse()
+  async quitarFoto(@Req() req: SolicitudConSesion): Promise<void> {
+    if (!req.sesion) throw new Error('Ruta protegida sin sesión.');
+    await this.perfil.quitarFoto(req.sesion, req.ip ?? null);
   }
 }

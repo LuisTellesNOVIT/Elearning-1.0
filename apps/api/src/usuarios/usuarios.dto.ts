@@ -367,6 +367,12 @@ export class MatriculaDeUsuarioRespuesta {
 export class PerfilUsuarioRespuesta extends UsuarioConAvanceRespuesta {
   @ApiProperty({ type: [MatriculaDeUsuarioRespuesta] })
   matriculas: MatriculaDeUsuarioRespuesta[];
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    description: 'Foto de perfil con URL firmada de 15 minutos; null sin foto (P-185 #464).',
+  })
+  foto_url: string | null;
 }
 
 export class ListaUsuariosRespuesta {

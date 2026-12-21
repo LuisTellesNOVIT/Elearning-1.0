@@ -311,10 +311,39 @@ export function iniciales(nombre: string): string {
   return (primera + ultima).toLocaleUpperCase('es-PE');
 }
 
-export function Avatar({ nombre }: { nombre: string }) {
+/**
+ * Círculo con la foto de perfil o, sin foto, con las iniciales (P-185 #464). Es decorativo: el
+ * nombre siempre va como texto al lado, así que queda oculto a los lectores de pantalla.
+ */
+export function Avatar({
+  nombre,
+  foto,
+  tamano,
+  className,
+}: {
+  nombre: string;
+  /** URL firmada de la foto; null o vacía muestra las iniciales. */
+  foto?: string | null;
+  /** Diámetro en px; por defecto 36 (CSS). */
+  tamano?: number;
+  className?: string;
+}) {
+  const estilo =
+    tamano === undefined
+      ? undefined
+      : { width: tamano, height: tamano, fontSize: Math.round(tamano * 0.36) };
+  const conFoto = foto !== undefined && foto !== null && foto !== '';
   return (
-    <span className="fs-avatar" aria-hidden="true">
-      {iniciales(nombre)}
+    <span
+      className={clases('fs-avatar', conFoto ? 'fs-avatar--foto' : undefined, className)}
+      style={estilo}
+      aria-hidden="true"
+    >
+      {conFoto ? (
+        <img className="fs-avatar__foto" src={foto} alt="" decoding="async" />
+      ) : (
+        iniciales(nombre)
+      )}
     </span>
   );
 }

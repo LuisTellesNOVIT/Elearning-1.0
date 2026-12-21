@@ -42,6 +42,7 @@ import {
 import { enmascararCorreo } from '../infraestructura/correo/correo-destino-pruebas.js';
 import { claveAfiche, claveQr, guardarQrYAfiche } from '../integraciones/emifast/enlace-emifast.js';
 import { urlLogoEmpresa } from '../organizacion/logo-empresa.js';
+import { urlFotoUsuario } from './foto-perfil.js';
 import type { SesionUsuario } from '../seguridad/sesion.js';
 import type {
   ActivarInvitacionDto,
@@ -1403,6 +1404,7 @@ export class AccesoService {
       puesto: cuenta.puesto?.nombre ?? null,
       ingreso: cuenta.pin_hash !== null ? 'pin' : 'password',
       correo_pendiente: pendiente,
+      foto_url: await urlFotoUsuario(this.almacen, cuenta.foto_url, this.logger),
     };
   }
 

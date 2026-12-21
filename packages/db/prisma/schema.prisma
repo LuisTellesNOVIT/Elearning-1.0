@@ -376,6 +376,9 @@ model Usuario {
   email                     String?       @db.VarChar(120)
   /// E.164 +519XXXXXXXX (RN-USR-04).
   celular                   String?       @db.VarChar(15)
+  /// Foto de perfil (P-185 #464): clave del archivo en el almacenamiento privado, no una URL. Cada
+  /// respuesta entrega una URL firmada de 15 minutos. Nula = sin foto (se ven las iniciales).
+  foto_url                  String?
   /// RN-ACT-06
   correo_verificado_en      DateTime?     @db.Timestamptz(6)
   /// RN-NOT-03 (propuesta de P-104, #202): rebote permanente. Mientras tenga valor no se le envían

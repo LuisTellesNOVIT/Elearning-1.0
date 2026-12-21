@@ -1,9 +1,14 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { registrarAuditoria, type TransaccionPrisma } from '@novit/db';
 import { debeMostrarse, type EstadoPublicacion } from '@novit/reglas';
+import { urlFotoUsuario } from '../acceso/foto-perfil.js';
 import { BaseDatos } from '../base-datos/base-datos.js';
 import { conflicto, errorValidacion } from '../comun/errores-negocio.js';
 import { noEncontrado, sinPermiso } from '../seguridad/alcance.js';
+import {
+  ALMACEN_ARCHIVOS,
+  type AlmacenArchivos,
+} from '../infraestructura/archivos/almacen-archivos.js';
 import type { AlcanceSolicitud } from '../seguridad/sesion.js';
 import {
   type AccesoComunidad,
@@ -26,7 +31,7 @@ interface Contenido {
   id: string;
   publicacion_id: string;
   comunidad_id: string;
-  autor: { id: string; nombres: string; apellido_paterno: string };
+  autor: { id: string; nombres: string; apellido_paterno: string; foto_url: string | null };
   texto: string;
   estado: EstadoPublicacion;
 }
@@ -44,7 +49,10 @@ interface Contenido {
  */
 @Injectable()
 export class ModeracionService {
-  constructor(private readonly bd: BaseDatos) {}
+  constructor(
+    private readonly bd: BaseDatos,
+    @Inject(ALMACEN_ARCHIVOS) private readonly almacen: AlmacenArchivos,
+  ) {}
 
   async listar(alcance: AlcanceSolicitud): Promise<ListaReportesRespuesta> {
     return this.bd.conAlcance(alcance, async (tx) => {
@@ -95,6 +103,7 @@ export class ModeracionService {
             nombre: nombreDe(contenido.autor),
             iniciales: inicialesDe(contenido.autor),
             distintivo: null,
+            foto_url: await urlFotoUsuario(this.almacen, contenido.autor.foto_url),
           },
           texto: contenido.texto,
           estado: contenido.estado,
@@ -211,7 +220,9 @@ export class ModeracionService {
     tx: TransaccionPrisma,
     ref: { publicacionId?: string; comentarioId?: string },
   ): Promise<Contenido | null> {
-    const autor = { select: { id: true, nombres: true, apellido_paterno: true } } as const;
+    const autor = {
+      select: { id: true, nombres: true, apellido_paterno: true, foto_url: true },
+    } as const;
     if (ref.publicacionId !== undefined) {
       const p = await tx.publicacion.findUnique({
         where: { id: ref.publicacionId },

@@ -337,6 +337,19 @@ a:hover {
   color: var(--color-superficie);
   font-size: 0.75rem;
   font-weight: 700;
+  overflow: hidden;
+}
+
+/* Foto de perfil (P-185 #464): recortada en círculo; sin foto, las iniciales. */
+.fs-avatar--foto {
+  background: var(--color-fondo-resaltado);
+}
+
+.fs-avatar__foto {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 /* ── Pestañas ────────────────────────────────────────────────────────── */
@@ -490,27 +503,219 @@ a:hover {
   overflow-y: auto;
 }
 
-.fs-marco__usuario {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+/* El pie «Plataforma operada por NOVIT Learning» queda abajo del menú lateral. */
+.fs-marco__lateral > .fs-pie-operador {
   margin-top: auto;
-  padding: 12px 10px 0;
+  padding-top: 12px;
   border-top: 1px solid var(--color-borde);
 }
 
-.fs-marco__usuario p {
-  margin: 0;
+/* ── Menú lateral plegado a íconos (T-89 #465), solo en escritorio ─────── */
+.fs-marco__boton-plegar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin-left: -8px;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  color: var(--color-texto);
+  cursor: pointer;
 }
 
-.fs-marco__usuario-nombre {
-  font-size: 0.8125rem;
+.fs-marco__boton-plegar:hover {
+  background: var(--color-fondo-resaltado);
+}
+
+.fs-marco__boton-plegar:focus-visible,
+.fs-usuario__boton:focus-visible,
+.fs-usuario__opcion:focus-visible {
+  outline: 3px solid var(--color-foco);
+  outline-offset: 2px;
+}
+
+@media (min-width: 768px) {
+  .fs-marco[data-plegado='true'] .fs-marco__lateral {
+    width: 72px;
+    padding: 16px 10px;
+    /* El globo con el nombre de cada opción sale del ancho del menú. */
+    overflow: visible;
+  }
+
+  .fs-marco[data-plegado='true'] .fs-marco__lateral > .fs-marca,
+  .fs-marco[data-plegado='true'] .fs-marco__lateral > .fs-pie-operador {
+    display: none;
+  }
+
+  /* Plegado, el logo de la aseguradora pasa a la barra superior, como en el celular. */
+  .fs-marco[data-plegado='true'] .fs-marco__logo-movil {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .fs-marco[data-plegado='true'] .fs-marco__logo-movil .fs-logo {
+    height: 24px;
+    width: auto;
+  }
+
+  .fs-marco[data-plegado='true'] .fs-marco__logo-empresa-movil {
+    display: block;
+    max-height: 18px;
+    max-width: 72px;
+    width: auto;
+    object-fit: contain;
+  }
+
+  .fs-marco[data-plegado='true'] .fs-menu__opcion {
+    position: relative;
+    justify-content: center;
+    padding: 10px 0;
+  }
+
+  /* El nombre sigue en el enlace (texto accesible) y se ve como globo con el mouse o el foco. */
+  .fs-marco[data-plegado='true'] .fs-menu__opcion > span {
+    position: absolute;
+    top: 50%;
+    left: calc(100% + 10px);
+    z-index: 50;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: var(--color-texto);
+    color: var(--color-superficie);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(-50%);
+    transition: opacity 0.12s;
+  }
+
+  .fs-marco[data-plegado='true'] .fs-menu__opcion:hover > span,
+  .fs-marco[data-plegado='true'] .fs-menu__opcion:focus-visible > span {
+    opacity: 1;
+  }
+}
+
+/* ── Menú de la cuenta en la cabecera (T-89 #465, P-185 #464) ────────────── */
+.fs-usuario {
+  position: relative;
+  flex: none;
+}
+
+.fs-usuario__boton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  max-width: 240px;
+  padding: 4px 8px 4px 4px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: none;
+  color: var(--color-texto);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.fs-usuario__boton:hover,
+.fs-usuario__boton[aria-expanded='true'] {
+  border-color: var(--color-borde);
+  background: var(--color-fondo-resaltado);
+}
+
+.fs-usuario__nombre {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fs-usuario__panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 45;
+  width: min(280px, calc(100vw - 24px));
+  padding: 8px;
+  border: 1px solid var(--color-borde);
+  border-radius: 14px;
+  background: var(--color-superficie);
+  box-shadow: 0 12px 36px rgb(16 42 67 / 18%);
+}
+
+.fs-usuario__panel[hidden] {
+  display: none;
+}
+
+.fs-usuario__cabecera {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 12px;
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.fs-usuario__textos {
+  min-width: 0;
+}
+
+.fs-usuario__panel-nombre,
+.fs-usuario__detalle {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.fs-usuario__panel-nombre {
+  font-size: 0.875rem;
   font-weight: 700;
 }
 
-.fs-marco__usuario-detalle {
-  font-size: 0.75rem;
+.fs-usuario__detalle {
   color: var(--color-texto-secundario);
+  font-size: 0.75rem;
+}
+
+.fs-usuario__menu {
+  display: grid;
+  gap: 2px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fs-usuario__opcion {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  color: var(--color-texto);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.fs-usuario__opcion:hover,
+.fs-usuario__opcion:focus {
+  background: var(--color-fondo-resaltado);
+}
+
+.fs-usuario__opcion--salir {
+  color: var(--color-error-texto);
 }
 
 .fs-marco__principal {
@@ -686,6 +891,29 @@ a:hover {
   .fs-marco__boton-menu,
   .fs-marco__cerrar-menu {
     display: inline-flex;
+  }
+
+  /* En el celular no se pliega: sigue el menú desplegable y el inferior. */
+  .fs-marco__boton-plegar {
+    display: none;
+  }
+
+  /* El nombre queda como texto accesible del botón; a la vista, solo la foto o las iniciales. */
+  .fs-usuario__nombre {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .fs-usuario__boton {
+    padding: 4px;
+  }
+
+  .fs-usuario__boton .fs-icono {
+    display: none;
   }
 
   .fs-marco__cerrar-menu {

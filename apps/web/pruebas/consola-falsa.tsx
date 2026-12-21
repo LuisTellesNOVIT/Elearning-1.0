@@ -42,6 +42,7 @@ export const portalesPedidos: string[] = [];
 const acciones: AccionesPortal = {
   actualizarEmpresa: () => undefined,
   cerrarSesion: () => undefined,
+  actualizarFoto: () => undefined,
 };
 
 export function PortalConSesion({

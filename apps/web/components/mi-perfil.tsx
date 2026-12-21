@@ -14,13 +14,22 @@
  * - Resumen (T-78 #423, P-178 #431): solo con el rol trabajador, sus puntos (GET /me/logros), sus
  *   cursos (GET /me/matriculas) y sus certificados vigentes (GET /me/certificados), como el prototipo.
  *
- * Sin selector de idioma (decisión #47, CP-USR-16), sin foto, perfil público ni LinkedIn.
+ * T-89 (#465; P-185 #464): cabecera con el color de la marca, la foto (o las iniciales), el nombre,
+ * el puesto, la sede y la empresa. En escritorio, dos columnas: «Mis datos» a la izquierda y
+ * «Contacto», «Notificaciones» y «Seguridad» a la derecha; el celular aparece una sola vez (se edita
+ * en Contacto). Las cifras del resumen abren su detalle (DetalleResumen) sin llamadas nuevas.
+ * «Subir foto», «Cambiar foto» y «Quitar foto» (FotoPerfil).
+ *
+ * Sin selector de idioma (decisión #47, CP-USR-16), perfil público ni LinkedIn.
  */
 import { Alerta, Avatar, Boton, CampoTexto, Etiqueta, type Portal, Tarjeta } from '@novit/ui';
 import { type SubmitEvent, useCallback, useEffect, useState } from 'react';
 import { ErrorApi, pedir } from '../app/admin/usuarios/api';
 import type { CertificadoPropio } from '../lib/certificados';
-import type { Logros } from '../lib/logros';
+import type { MiMatricula } from '../lib/cursos';
+import { type Logros, miles } from '../lib/logros';
+import { type CifraPerfil, DetalleResumen, type DatosResumen } from './detalle-resumen';
+import { FotoPerfil } from './foto-perfil';
 import estilos from './mi-perfil.module.css';
 import { type AccionesPortal, PortalConSesion } from './portal-con-sesion';
 
@@ -28,9 +37,18 @@ import { type AccionesPortal, PortalConSesion } from './portal-con-sesion';
 export function PantallaMiPerfil({ portal }: { portal: Portal }) {
   return (
     <PortalConSesion portal={portal} titulo="Mi perfil">
-      {(_perfil, acciones) => <MiPerfil acciones={acciones} />}
+      {(perfil, acciones) => <MiPerfil acciones={acciones} inicial={datosCompletos(perfil)} />}
     </PortalConSesion>
   );
+}
+
+/**
+ * El marco ya pidió GET /me: Mi perfil usa esa respuesta y no la pide otra vez, un viaje menos en
+ * 3G (P-173, T-89 #465). El perfil guardado para ver sin conexión no trae «Mis datos»: entonces
+ * se pide.
+ */
+function datosCompletos(perfil: object): MisDatos | null {
+  return 'tipo_documento' in perfil && 'ingreso' in perfil ? (perfil as MisDatos) : null;
 }
 
 /** GET /me con los datos de «Mis datos». */
@@ -49,6 +67,8 @@ export interface MisDatos {
   ingreso: 'password' | 'pin';
   correo_pendiente: string | null;
   empresa: { razon_social: string } | null;
+  /** Foto de perfil con URL firmada de 15 minutos; null sin foto (P-185 #464). */
+  foto_url?: string | null;
 }
 
 interface PreferenciasApi {
@@ -69,8 +89,16 @@ const mensajeDe = (e: unknown, porDefecto: string) =>
 const errorDeCampo = (e: unknown, campo: string, porDefecto: string) =>
   e instanceof ErrorApi ? (e.campo(campo) ?? e.message) : porDefecto;
 
-export function MiPerfil({ acciones }: { acciones: AccionesPortal }) {
-  const [datos, setDatos] = useState<MisDatos | null>(null);
+export function MiPerfil({
+  acciones,
+  inicial = null,
+}: {
+  acciones: AccionesPortal;
+  /** GET /me que ya pidió el marco; sin él, Mi perfil lo pide. */
+  inicial?: MisDatos | null;
+}) {
+  const [datos, setDatos] = useState<MisDatos | null>(inicial);
+  const yaCargado = inicial !== null;
   const [error, setError] = useState<string | null>(null);
 
   const cargar = useCallback(async () => {
@@ -82,6 +110,7 @@ export function MiPerfil({ acciones }: { acciones: AccionesPortal }) {
   }, []);
 
   useEffect(() => {
+    if (yaCargado) return;
     const montado = { valor: true };
     void (async () => {
       try {
@@ -94,7 +123,7 @@ export function MiPerfil({ acciones }: { acciones: AccionesPortal }) {
     return () => {
       montado.valor = false;
     };
-  }, []);
+  }, [yaCargado]);
 
   if (datos === null) {
     return error !== null ? (
@@ -110,58 +139,78 @@ export function MiPerfil({ acciones }: { acciones: AccionesPortal }) {
     .join(' ');
   const conNotificaciones = datos.roles.some((r) => ROLES_CON_NOTIFICACIONES.includes(r));
   const lugar = [datos.sede, datos.empresa?.razon_social].filter(Boolean).join(' · ');
+  const nombreCorto = `${datos.nombres} ${datos.apellido_paterno}`;
+  const foto = datos.foto_url ?? null;
   return (
     <div className={estilos.pantalla}>
       <section className={estilos.cabecera} aria-label="Resumen del perfil">
-        <Avatar nombre={`${datos.nombres} ${datos.apellido_paterno}`} />
-        <div className={estilos.identidad}>
-          <h2 className={estilos.nombre}>{nombre}</h2>
-          {datos.puesto !== null ? <p className={estilos.detalle}>{datos.puesto}</p> : null}
-          {lugar !== '' ? <p className={estilos.detalle}>{lugar}</p> : null}
+        <div className={estilos.persona}>
+          <Avatar nombre={nombreCorto} foto={foto} tamano={72} className={estilos.avatarGrande} />
+          <div className={estilos.identidad}>
+            <h2 className={estilos.nombre}>{nombre}</h2>
+            {datos.puesto !== null ? <p className={estilos.detalle}>{datos.puesto}</p> : null}
+            {lugar !== '' ? <p className={estilos.detalle}>{lugar}</p> : null}
+          </div>
         </div>
+        <FotoPerfil
+          nombre={nombreCorto}
+          foto={foto}
+          alCambiar={(foto_url) => {
+            setDatos((actual) => (actual === null ? actual : { ...actual, foto_url }));
+            acciones.actualizarFoto(foto_url);
+          }}
+        />
         {datos.roles.includes('trabajador') ? <ResumenTrabajador /> : null}
       </section>
-      <MisDatosTarjeta datos={datos} recargar={cargar} conNotificaciones={conNotificaciones} />
-      {conNotificaciones ? <Notificaciones celular={datos.celular} /> : null}
-      <Seguridad ingreso={datos.ingreso} acciones={acciones} />
+      <div className={estilos.columnas}>
+        <div className={estilos.columna}>
+          <MisDatosTarjeta datos={datos} />
+        </div>
+        <div className={estilos.columna}>
+          <Contacto datos={datos} recargar={cargar} conNotificaciones={conNotificaciones} />
+          {conNotificaciones ? <Notificaciones celular={datos.celular} /> : null}
+          <Seguridad ingreso={datos.ingreso} acciones={acciones} />
+        </div>
+      </div>
     </div>
   );
 }
 
-// ── Resumen del trabajador (T-78 #423, P-178 #431) ─────────────────────────
-
-interface Resumen {
-  puntos: number;
-  cursos: number;
-  certificados: number;
-}
-
-const miles = (n: number) => new Intl.NumberFormat('es-PE').format(n);
+// ── Resumen del trabajador (T-78 #423, P-178 #431; detalle T-89 #465) ──────
 
 /** Certificados que cuentan en el resumen: vigentes o por vencer (como «Mi rendimiento»). */
 const CERTIFICADO_VIGENTE = new Set(['vigente', 'por_vencer']);
 
+const CIFRAS: { clave: CifraPerfil; corta: string; completa: string }[] = [
+  { clave: 'puntos', corta: 'puntos', completa: 'puntos' },
+  { clave: 'cursos', corta: 'cursos', completa: 'cursos' },
+  { clave: 'certificados', corta: 'certs.', completa: 'certificados vigentes' },
+];
+
 /**
  * Puntos, cursos y certificados vigentes del trabajador. Los tres endpoints son solo del rol
  * trabajador (07 §3 y §8); si alguno falla, la tarjeta no se muestra y el perfil sigue igual.
+ * Cada cifra abre su detalle con los mismos datos (NOVIT, 20/12/2026): sin llamadas nuevas.
  */
 export function ResumenTrabajador() {
-  const [resumen, setResumen] = useState<Resumen | null>(null);
+  const [datos, setDatos] = useState<DatosResumen | null>(null);
+  const [abierta, setAbierta] = useState<CifraPerfil | null>(null);
 
   useEffect(() => {
     let vigente = true;
     Promise.all([
       pedir<Logros>('/me/logros'),
-      pedir<{ total: number }>('/me/matriculas'),
+      pedir<{ datos: MiMatricula[]; total: number }>('/me/matriculas'),
       pedir<{ datos: CertificadoPropio[] }>('/me/certificados'),
     ]).then(
       ([logros, matriculas, certificados]) => {
         if (!vigente) return;
-        setResumen({
-          puntos: logros.puntos,
-          cursos: matriculas.total,
-          certificados: certificados.datos.filter((c) => CERTIFICADO_VIGENTE.has(c.estado.codigo))
-            .length,
+        setDatos({
+          logros,
+          matriculas: matriculas.datos,
+          totalCursos: matriculas.total,
+          certificados: certificados.datos.filter((c) => CERTIFICADO_VIGENTE.has(c.estado.codigo)),
+          ahora: Date.now(),
         });
       },
       () => undefined,
@@ -171,38 +220,54 @@ export function ResumenTrabajador() {
     };
   }, []);
 
-  if (resumen === null) return null;
-  const cifras: [string, number, string][] = [
-    ['puntos', resumen.puntos, 'puntos'],
-    ['cursos', resumen.cursos, 'cursos'],
-    ['certs.', resumen.certificados, 'certificados vigentes'],
-  ];
+  if (datos === null) return null;
+  const valor: Record<CifraPerfil, number> = {
+    puntos: datos.logros.puntos,
+    cursos: datos.totalCursos,
+    certificados: datos.certificados.length,
+  };
   return (
-    <dl className={estilos.resumen} aria-label="Tu resumen">
-      {cifras.map(([etiqueta, valor, completo]) => (
-        <div key={etiqueta} className={estilos.cifra} data-cifra={etiqueta}>
-          <dt className={estilos.etiquetaCifra}>
-            <span aria-hidden="true">{etiqueta}</span>
-            <span className={estilos.oculto}>{completo}</span>
-          </dt>
-          <dd className={estilos.valorCifra}>{miles(valor)}</dd>
-        </div>
-      ))}
-    </dl>
+    <>
+      <ul className={estilos.resumen} aria-label="Tu resumen">
+        {CIFRAS.map((c) => (
+          <li key={c.clave}>
+            <button
+              type="button"
+              className={estilos.cifra}
+              data-cifra={c.corta}
+              aria-haspopup="dialog"
+              onClick={() => {
+                setAbierta(c.clave);
+              }}
+            >
+              <span className={estilos.valorCifra}>{miles(valor[c.clave])}</span>{' '}
+              <span className={estilos.etiquetaCifra}>
+                <span aria-hidden="true">{c.corta}</span>
+                <span className={estilos.oculto}>{c.completa}</span>
+              </span>
+              <span className={estilos.verDetalle} aria-hidden="true">
+                Ver detalle
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {abierta === null ? null : (
+        <DetalleResumen
+          cifra={abierta}
+          datos={datos}
+          onCerrar={() => {
+            setAbierta(null);
+          }}
+        />
+      )}
+    </>
   );
 }
 
 // ── Mis datos ────────────────────────────────────────────────────────────────
 
-function MisDatosTarjeta({
-  datos,
-  recargar,
-  conNotificaciones,
-}: {
-  datos: MisDatos;
-  recargar: () => Promise<void>;
-  conNotificaciones: boolean;
-}) {
+function MisDatosTarjeta({ datos }: { datos: MisDatos }) {
   const apellidos = [datos.apellido_paterno, datos.apellido_materno].filter(Boolean).join(' ');
   const filas: [string, string | null][] = [
     ['Nombres', datos.nombres],
@@ -234,6 +299,25 @@ function MisDatosTarjeta({
             Si alguno de estos datos no es correcto, pide a tu administrador que lo corrija.
           </p>
         ) : null}
+      </div>
+    </Tarjeta>
+  );
+}
+
+// ── Contacto: correo y celular, lo único que edita la persona ──────────────
+
+function Contacto({
+  datos,
+  recargar,
+  conNotificaciones,
+}: {
+  datos: MisDatos;
+  recargar: () => Promise<void>;
+  conNotificaciones: boolean;
+}) {
+  return (
+    <Tarjeta titulo="Contacto" aria-label="Contacto">
+      <div className={estilos.contenido}>
         <CambioCorreo datos={datos} recargar={recargar} />
         <CambioCelular datos={datos} recargar={recargar} conNotificaciones={conNotificaciones} />
       </div>
@@ -524,12 +608,11 @@ function Notificaciones({ celular }: { celular: string | null }) {
         ) : null}
         {datos !== null ? (
           <>
-            <CampoTexto
-              etiqueta="Celular"
-              value={datos.celular ?? 'Sin celular registrado'}
-              readOnly
-              ayuda="Para cambiarlo, edítalo en Mis datos."
-            />
+            {/* El celular se edita en Contacto; aquí solo se muestra (T-89 #465). */}
+            <p className={estilos.lineaCelular} data-celular-notificaciones>
+              <span className={estilos.etiqueta}>Celular</span>
+              <span>{datos.celular ?? 'Sin celular registrado'}</span>
+            </p>
             <div className={estilos.fila}>
               <span id="etiqueta-whatsapp" className={estilos.etiquetaInterruptor}>
                 Acepto recibir mensajes por WhatsApp

@@ -60,6 +60,7 @@ export function apiConError(
 const acciones: AccionesPortal = {
   actualizarEmpresa: () => undefined,
   cerrarSesion: () => undefined,
+  actualizarFoto: () => undefined,
 };
 
 /** Sustituto de `PortalConSesion` para `vi.mock`: entrega el perfil del supervisor. */

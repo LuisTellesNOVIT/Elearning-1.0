@@ -82,7 +82,7 @@ test.describe('Personalización del portal (HU-A13 #83)', () => {
     await page.reload();
     await expect(page.getByLabel('Nota mínima aprobatoria')).toBeVisible();
     if ((page.viewportSize()?.width ?? 1280) < 768) {
-      await page.getByRole('button', { name: 'Menú' }).click();
+      await page.getByRole('button', { name: 'Menú', exact: true }).click();
     }
     const marca = page.locator('.fs-marca__logos').filter({ visible: true }).first();
     const logo = marca.getByRole('img', { name: 'Logo de Empresa Andina S.A.C.' });

@@ -63,3 +63,13 @@ export class CambioCorreoPedidoRespuesta {
   @ApiProperty({ description: 'Minutos de vigencia del código (RN-ACT-06).', example: 10 })
   vigencia_min: number;
 }
+
+/** POST /me/foto (P-185 #464). */
+export class FotoPerfilRespuesta {
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    description: 'URL firmada de 15 minutos de la foto recién guardada.',
+  })
+  foto_url: string | null;
+}

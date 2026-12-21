@@ -234,7 +234,8 @@ Cuando(
 );
 
 Cuando(exacto('Cambia su celular a 912345678'), async ({ page }) => {
-  const datos = region(page, 'Mis datos');
+  // T-89 (#465): el correo y el celular se editan en «Contacto».
+  const datos = region(page, 'Contacto');
   await datos.getByLabel('Celular').fill('912345678');
   const r = await conRespuesta(page, 'PATCH', '/me', () =>
     datos.getByRole('button', { name: 'Guardar celular' }).click(),
@@ -299,7 +300,10 @@ Entonces(
       whatsapp_registrado_por: persona.id,
     });
     const notificaciones = region(page, 'Notificaciones');
-    await expect(notificaciones.getByLabel('Celular')).toHaveValue('+51912345678');
+    // T-89 (#465): en Notificaciones el celular es una línea de texto, ya no un campo.
+    await expect(notificaciones.locator('[data-celular-notificaciones]')).toContainText(
+      '+51912345678',
+    );
     await expect(
       notificaciones.getByRole('switch', { name: 'Acepto recibir mensajes por WhatsApp' }),
     ).toHaveAttribute('aria-checked', 'false');
@@ -348,7 +352,8 @@ Dado(
 
 Cuando(exacto('Pide cambiarlo a norma.ruiz@andina.test'), async ({ page, mundo }) => {
   const e = estado(mundo);
-  const datos = region(page, 'Mis datos');
+  // T-89 (#465): el correo y el celular se editan en «Contacto».
+  const datos = region(page, 'Contacto');
   await datos.getByRole('button', { name: 'Cambiar correo' }).click();
   await datos.getByLabel('Correo nuevo').fill(exigir(e.nuevo, 'el correo nuevo'));
   const desde = Date.now();
@@ -363,7 +368,8 @@ Cuando(exacto('Escribe un código errado y luego el código correcto'), async ({
   const e = estado(mundo);
   const persona = exigir(e.persona, 'Norma');
   const codigo = await ultimoCodigo(exigir(e.nuevo, 'el correo nuevo'));
-  const datos = region(page, 'Mis datos');
+  // T-89 (#465): el correo y el celular se editan en «Contacto».
+  const datos = region(page, 'Contacto');
   const campo = datos.getByLabel('Código');
   await campo.fill(codigo === '111111' ? '222222' : '111111');
   const errado = await conRespuesta(page, 'POST', '/me/correo/confirmar', () =>

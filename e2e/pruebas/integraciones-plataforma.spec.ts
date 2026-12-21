@@ -60,11 +60,13 @@ test.describe('Integraciones de la plataforma (HU-S04 #75)', () => {
     await iniciarSesionEnNavegador(page, id);
     await page.goto('/perfil');
     await expect(page.getByRole('heading', { level: 1, name: 'Mi perfil' })).toBeVisible();
-    // HU-T12 (#89): «Notificaciones» muestra el celular sin editar; se edita en «Mis datos».
+    // HU-T12 (#89), T-89 (#465): «Notificaciones» muestra el celular sin editar (una línea, sin
+    // campo); se edita en «Contacto».
     const notificaciones = page.getByRole('region', { name: 'Notificaciones' });
-    const celular = notificaciones.getByLabel('Celular');
-    await expect(celular).toHaveValue('+51987003003');
-    await expect(celular).toHaveAttribute('readonly', '');
+    await expect(notificaciones.locator('[data-celular-notificaciones]')).toContainText(
+      '+51987003003',
+    );
+    await expect(notificaciones.getByRole('textbox')).toHaveCount(0);
     const interruptor = notificaciones.getByRole('switch', {
       name: 'Acepto recibir mensajes por WhatsApp',
     });
