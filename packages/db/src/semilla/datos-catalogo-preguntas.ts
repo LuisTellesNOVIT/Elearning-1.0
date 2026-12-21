@@ -5,6 +5,8 @@
 // R.M. 375-2008-TR, D.S. 015-2005-SA, Ley 29733 y NTP 399.010-1. NOVIT las reemplaza.
 
 import { multiple, unica, vf, type PreguntaSemilla } from './bancos/preguntas.js';
+import { AMPLIACION as AMPLIACION_FATIGA } from './bancos/fatiga.js';
+import { AMPLIACION as AMPLIACION_ERGO } from './bancos/ergo.js';
 import { AMPLIACION as AMPLIACION_RUIDO } from './bancos/ruido.js';
 import { AMPLIACION as AMPLIACION_RESP } from './bancos/resp.js';
 import { AMPLIACION as AMPLIACION_MANDEF } from './bancos/mandef.js';
@@ -1155,6 +1157,8 @@ export const ERGO: Banco = [
     [0, 1, 2],
     'Planificar el levantamiento evita lesiones.',
   ),
+  // T-104 (#498): 40 preguntas más, para 3 rondas de 20 sin repetir (P-188, #496).
+  ...AMPLIACION_ERGO,
 ];
 
 export const FATIGA: Banco = [
@@ -1314,6 +1318,8 @@ export const FATIGA: Banco = [
     [0, 1, 3],
     'Sancionar hace que nadie reporte.',
   ),
+  // T-104 (#498): 40 preguntas más, para 3 rondas de 20 sin repetir (P-188, #496).
+  ...AMPLIACION_FATIGA,
 ];
 
 export const DATOS: Banco = [
