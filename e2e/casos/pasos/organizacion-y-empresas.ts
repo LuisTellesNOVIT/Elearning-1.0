@@ -263,7 +263,7 @@ interface Personalizacion {
   inicial: Parametros;
   fuera: Guardado[];
   limites: Guardado[];
-  subtituloSinNombre: string;
+  nombreSinNombre: string;
   sesenta: string;
   guardaSesenta: number;
   marcaSesenta: { titulo: string; subtitulo: string; tituloArriba: boolean };
@@ -460,18 +460,11 @@ Cuando(exacto('Envía a PATCH /v1/empresas/{id} un color distinto'), async ({ mu
 Entonces('El logo de la empresa aparece junto al de FeSeguros', async ({ page, mundo }) => {
   expect(dato(mundo, 'logoEstado')).toBe(200);
   expect(dato(mundo, 'logoGuardado')).toBe(200);
-  const logos = page.locator('.fs-marca__logos').first();
-  const fe = logos.locator('img.fs-logo');
-  const empresa = logos.getByRole('img', { name: 'Logo de Empresa Andina S.A.C.' });
-  await expect(empresa).toBeVisible();
-  // Cargó de verdad (URL firmada) y va a la derecha del de FeSeguros, más pequeño (P-117).
+  // T-100 (#489, P-187 #491): va en el cuadro de la ficha, bajo el logo de FeSeguros y más pequeño.
+  const empresa = await logoEnLaFicha(page, 'Logo de Empresa Andina S.A.C.');
   await expect
     .poll(() => empresa.evaluate((i) => (i as HTMLImageElement).naturalWidth))
     .toBeGreaterThan(0);
-  const cajaFe = await fe.boundingBox();
-  const cajaEmpresa = await empresa.boundingBox();
-  expect(cajaEmpresa && cajaFe && cajaEmpresa.x > cajaFe.x + cajaFe.width - 1).toBe(true);
-  expect(cajaEmpresa && cajaFe && cajaEmpresa.height < cajaFe.height).toBe(true);
 });
 
 Entonces('La pantalla no ofrece esos cambios', async ({ page, mundo }) => {
@@ -500,7 +493,7 @@ Entonces('El color y el logo de FeSeguros no cambian', async ({ page, mundo }) =
   expect(await bd().aseguradora.findUniqueOrThrow({ where: { id: antes.id } })).toEqual(antes);
   // El logo de FeSeguros en su copia para pantalla (bug #400); el original es el de los PDF. Desde
   // la renovación visual (T-92 #470) el menú lateral va en azul noche y usa la copia blanca.
-  await expect(page.locator('.fs-marca__logos img.fs-logo').first()).toHaveAttribute(
+  await expect(page.locator('.fs-marca img.fs-logo').first()).toHaveAttribute(
     'src',
     '/marca/feseguros-logo-blanco-pantalla.png',
   );
@@ -531,7 +524,7 @@ Dado(
 
 Cuando('Abre el portal', async ({ page, mundo }) => {
   await page.goto('/admin/tablero');
-  per(mundo).subtituloSinNombre = (await marcaDelMenu(page)).subtitulo;
+  per(mundo).nombreSinNombre = (await marcaDelMenu(page)).titulo;
   await abrirPersonalizacion(page);
 });
 
@@ -558,16 +551,18 @@ Cuando('Intenta guardar uno de 61', async ({ page, mundo }) => {
 });
 
 Entonces('Sin nombre se ve la razón social', ({ mundo }) => {
-  expect(dato(mundo, 'subtituloSinNombre')).toBe('Empresa Andina S.A.C.');
+  expect(dato(mundo, 'nombreSinNombre')).toBe('Empresa Andina S.A.C.');
 });
 
 Entonces(
   exacto('El de 60 se muestra como texto secundario, bajo «Escuela de Prevención»'),
   ({ mundo }) => {
     expect(dato(mundo, 'guardaSesenta')).toBe(200);
+    // T-100 (#489, muestra aprobada; P-187 #491): el nombre visible va en negrita en la ficha del
+    // menú y «Escuela de Prevención» debajo, como texto de apoyo.
     expect(dato(mundo, 'marcaSesenta')).toEqual({
-      titulo: 'Escuela de Prevención',
-      subtitulo: dato(mundo, 'sesenta'),
+      titulo: dato(mundo, 'sesenta'),
+      subtitulo: 'Escuela de Prevención',
       tituloArriba: true,
     });
   },
@@ -801,6 +796,22 @@ Entonces('Los cuatro primeros responden 422 con su mensaje y no cambian el logo'
 });
 
 /** El logo de la empresa cargó y va a la derecha del de FeSeguros, más pequeño (P-117 #216). */
+/**
+ * T-100 (#489, P-187 #491): en el menú lateral, el logo de la empresa va en el cuadro de 32 px de la
+ * ficha, bajo el logo de FeSeguros y más pequeño que él.
+ */
+async function logoEnLaFicha(page: Page, nombre: string) {
+  const marca = page.locator('.fs-marca').filter({ visible: true }).first();
+  const empresa = marca.locator('.fs-marca__cuadro').getByRole('img', { name: nombre });
+  await expect(empresa).toBeVisible();
+  const fe = await marca.getByRole('img', { name: 'FeSeguros' }).boundingBox();
+  const propio = await empresa.boundingBox();
+  expect(propio && fe && propio.y >= fe.y + fe.height - 1).toBe(true);
+  expect(propio && fe && propio.height < fe.height).toBe(true);
+  expect(propio && propio.width <= 32 && propio.height <= 32).toBe(true);
+  return empresa;
+}
+
 async function logoJuntoAFeSeguros(page: Page, nombre: string, contenedor: string) {
   const zona = page.locator(contenedor).filter({ visible: true }).first();
   const empresa = zona.getByRole('img', { name: nombre });
@@ -824,7 +835,10 @@ Entonces(
     // Cabecera del portal, tras recargar con la sesión.
     await page.reload();
     await expect(page.getByLabel(NOTA)).toBeVisible();
-    await logoJuntoAFeSeguros(page, 'Logo de Empresa Andina S.A.C.', '.fs-marca__logos');
+    const enFicha = await logoEnLaFicha(page, 'Logo de Empresa Andina S.A.C.');
+    await expect
+      .poll(() => enFicha.evaluate((i) => (i as HTMLImageElement).naturalWidth))
+      .toBe(300);
     // Activación por DNI de Andina (/a/{codigo}), en otra pestaña.
     const enlace = await crearEmpresaConEnlace(andina);
     const activacion = await page.context().newPage();
@@ -833,7 +847,7 @@ Entonces(
       const img = await logoJuntoAFeSeguros(activacion, 'Logo de Empresa Andina S.A.C.', 'header');
       mundo.urlsLogo = [
         (await page
-          .locator('.fs-marca__logos')
+          .locator('.fs-marca__cuadro')
           .filter({ visible: true })
           .first()
           .getByRole('img', { name: 'Logo de Empresa Andina S.A.C.' })

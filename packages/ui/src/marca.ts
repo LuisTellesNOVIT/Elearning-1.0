@@ -29,8 +29,15 @@ export const marca = {
     textoSecundario: '#52697B',
     /** Texto de las opciones del menú lateral oscuro (10.75:1 sobre noche). */
     menuTexto: '#C9DEEA',
-    /** Títulos de grupo del menú lateral oscuro (6.71:1 sobre noche). */
-    menuGrupo: '#8FB3C7',
+    /** Títulos de grupo del menú lateral oscuro, como en la muestra aprobada (T-100 #489). */
+    menuGrupo: '#7FA3B8',
+    /** «Escuela de Prevención» bajo el nombre de la empresa, en la ficha del menú (T-100 #489). */
+    menuApoyo: '#8FB3C7',
+    /**
+     * Ficha de la empresa del menú lateral: `rgb(255 255 255 / 6%)` sobre el azul noche, ya mezclado
+     * (T-100 #489). Sirve para comprobar el contraste del texto que va encima.
+     */
+    menuFicha: '#1A3746',
     /** Bordes decorativos (tarjetas, separadores). No sirve para límites de controles. */
     borde: '#E3EAF1',
     /** Borde de campos y casillas: 3.34:1 sobre blanco (WCAG 1.4.11, mínimo 3:1). */
@@ -135,6 +142,35 @@ export function nombreVisibleEmpresa(empresa: EmpresaMarca): string {
   return nombre === '' ? empresa.razon_social.trim() : nombre;
 }
 
+/** Formas societarias que no cuentan para las iniciales (S.A.C., S.A., E.I.R.L., S.R.L.…). */
+const FORMA_SOCIETARIA =
+  /[\s,]+(?:s\.?\s*a\.?\s*c\.?\s*s\.?|s\.?\s*a\.?\s*[ac]\.?|s\.?\s*c\.?\s*r\.?\s*l\.?|s\.?\s*r\.?\s*l\.?|e\.?\s*i\.?\s*r\.?\s*l\.?|s\.?\s*a\.?|s\.?\s*en\s*c\.?|ltda\.?|c[ií]a\.?)\s*$/iu;
+
+/** Palabras que no son significativas para las iniciales. */
+const PALABRAS_VACIAS = new Set(['de', 'del', 'la', 'las', 'el', 'los', 'y', 'e', 'en', '&']);
+
+/**
+ * Iniciales que se muestran en la ficha del menú lateral cuando la empresa no tiene logo
+ * (T-100 #489): la primera letra de las dos primeras palabras significativas de su nombre visible,
+ * sin la forma societaria («S.A.C.», «S.A.», «E.I.R.L.»…) ni artículos o preposiciones.
+ * «Empresa Andina S.A.C.» → «EA»; un nombre de una sola palabra da una sola inicial.
+ */
+export function inicialesEmpresa(nombre: string): string {
+  let limpio = nombre.trim();
+  for (let previo = ''; previo !== limpio;) {
+    previo = limpio;
+    limpio = limpio.replace(FORMA_SOCIETARIA, '').trim();
+  }
+  const iniciales = limpio
+    .split(/[\s\-–—/]+/u)
+    .filter((palabra) => !PALABRAS_VACIAS.has(palabra.toLocaleLowerCase('es-PE')))
+    .map((palabra) => /[\p{L}\p{N}]/u.exec(palabra)?.[0])
+    .filter((letra): letra is string => letra !== undefined)
+    .slice(0, 2)
+    .join('');
+  return iniciales.toLocaleUpperCase('es-PE');
+}
+
 function aKebab(nombre: string): string {
   return nombre.replace(/[A-Z]/g, (letra) => `-${letra.toLowerCase()}`);
 }
@@ -188,6 +224,9 @@ export const combinacionesDeTexto: readonly (readonly [ColorMarca, ColorMarca, s
   ['claro', 'profundo', 'Texto de apoyo sobre el azul profundo'],
   ['menuTexto', 'noche', 'Opciones del menú lateral oscuro'],
   ['menuGrupo', 'noche', 'Títulos de grupo del menú lateral oscuro'],
+  ['superficie', 'menuFicha', 'Nombre de la empresa en la ficha del menú lateral'],
+  ['menuApoyo', 'menuFicha', '«Escuela de Prevención» en la ficha del menú lateral'],
+  ['profundo', 'superficie', 'Iniciales de la empresa en el cuadro blanco de la ficha'],
   ['primarioOscuro', 'velo', 'Etiqueta informativa y enlaces sobre el velo'],
   ['texto', 'fondo', 'Texto sobre el fondo de página'],
   ['textoSecundario', 'superficie', 'Texto secundario sobre blanco'],

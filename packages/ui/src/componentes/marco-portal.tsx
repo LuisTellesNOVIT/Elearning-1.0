@@ -19,6 +19,9 @@
  * con el logo blanco; el del admin se agrupa en Resumen, Personas, Formación, Seguimiento y Empresa;
  * el menú inferior del trabajador lleva Inicio, Cursos, Catálogo, Certificados y «Más», que abre
  * Comunidades, Logros, Rutas, Mi rendimiento y Perfil.
+ *
+ * T-100 (#489): la marca del menú lateral es la ficha de la muestra aprobada (logo o iniciales de la
+ * empresa, su nombre en negrita y «Escuela de Prevención»); plegado, la ficha queda en su cuadro.
  */
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import type { ComponentType, ReactNode } from 'react';
@@ -285,6 +288,8 @@ export interface MarcoPortalProps {
   usuario: UsuarioMarco;
   empresa?: EmpresaMarca | null;
   aseguradora?: MarcaAseguradora;
+  /** En la consola, de quién es la ficha del menú: NOVIT o la aseguradora (T-100 #489). */
+  consola?: 'novit' | 'aseguradora';
   Enlace?: ComponenteEnlace;
   /**
    * Buscador de la barra superior (T-85 #440): un botón `fs-buscador__boton`, que se ve en menos de
@@ -306,6 +311,7 @@ export function MarcoPortal({
   usuario,
   empresa,
   aseguradora,
+  consola,
   Enlace = EnlaceNativo,
   buscador,
   acciones,
@@ -398,7 +404,13 @@ export function MarcoPortal({
           <Icono nombre="cerrar" tamano={20} />
           <span>Cerrar menú</span>
         </button>
-        <MarcaPortal portal={portal} empresa={empresa} aseguradora={aseguradora} tema="oscuro" />
+        <MarcaPortal
+          portal={portal}
+          empresa={empresa}
+          aseguradora={aseguradora}
+          consola={consola}
+          tema="oscuro"
+        />
         <MenuLateral
           opciones={opciones}
           rutaActual={rutaActual}

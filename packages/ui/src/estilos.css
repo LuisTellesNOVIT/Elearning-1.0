@@ -613,8 +613,8 @@ a:hover {
 }
 
 /* ── Marca del portal ────────────────────────────────────────────────── */
-.fs-logo,
-.fs-marca__logo-empresa {
+/* Medidas de la muestra aprobada (T-100 #489): `.lateral img`, `.empresa` y `.logo-emp`. */
+.fs-logo {
   display: block;
   max-width: 100%;
   height: auto;
@@ -623,44 +623,66 @@ a:hover {
 .fs-marca {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 6px 10px 16px;
 }
 
-.fs-marca__logos {
+.fs-marca > .fs-logo {
+  align-self: flex-start;
+  height: 30px;
+  width: auto;
+  margin: 0 8px 6px;
+}
+
+/* Ficha de la empresa: cuadro de 32 px con su logo o iniciales, su nombre y «Escuela de Prevención». */
+.fs-marca__ficha {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+  margin: 10px 4px 14px;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--color-velo);
 }
 
-.fs-marca__logos .fs-logo {
-  height: 34px;
-  width: auto;
+.fs-marca__cuadro {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--color-superficie);
+  color: var(--color-profundo);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1;
 }
 
 .fs-marca__logo-empresa {
-  /* Más pequeño que el de la aseguradora y a su derecha (RN-ORG-07, P-117 #216). */
-  max-height: 26px;
-  max-width: 120px;
-  width: auto;
+  display: block;
+  width: 26px;
+  height: 26px;
   object-fit: contain;
 }
 
-.fs-marca__titulo,
-.fs-marca__subtitulo {
-  margin: 0;
+.fs-marca__textos {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .fs-marca__titulo {
+  color: var(--color-texto);
   font-size: 0.8125rem;
   font-weight: 700;
-  color: var(--color-primario-oscuro);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
 }
 
 .fs-marca__subtitulo {
-  font-size: 0.75rem;
   color: var(--color-texto-secundario);
-  overflow-wrap: anywhere;
+  font-size: 0.6875rem;
+  line-height: 1.4;
 }
 
 .fs-pie-operador {
@@ -669,21 +691,17 @@ a:hover {
   color: var(--color-texto-secundario);
 }
 
-/* Marca sobre el menú lateral azul noche (T-92 #470). */
+/* Marca sobre el menú lateral azul noche (T-92 #470), como en la muestra (T-100 #489). */
+.fs-marca--oscuro .fs-marca__ficha {
+  background: rgb(255 255 255 / 6%);
+}
+
 .fs-marca--oscuro .fs-marca__titulo {
   color: var(--color-superficie);
 }
 
 .fs-marca--oscuro .fs-marca__subtitulo {
-  color: var(--color-claro);
-}
-
-/* El logo de la empresa va en una ficha blanca para que se vea sobre el azul. */
-.fs-marca--oscuro .fs-marca__logo-empresa {
-  padding: 3px 6px;
-  border-radius: 8px;
-  background: var(--color-superficie);
-  max-height: 30px;
+  color: var(--color-menu-apoyo);
 }
 
 /* ── Menú lateral ────────────────────────────────────────────────────── */
@@ -697,17 +715,14 @@ a:hover {
 }
 
 /* Títulos de grupo del menú del admin (T-92 #470): Resumen, Personas, Formación… */
+/* Medidas de la muestra aprobada (T-100 #489): `.grupo`. */
 .fs-menu__grupo {
   margin: 14px 10px 4px;
   color: var(--color-menu-grupo);
-  font-size: 0.6875rem;
+  font-size: 0.65625rem;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-}
-
-.fs-menu__seccion:first-child .fs-menu__grupo {
-  margin-top: 4px;
 }
 
 .fs-menu__seccion--sin-grupo {
@@ -722,13 +737,13 @@ a:hover {
   gap: 2px;
 }
 
+/* Medidas de la muestra aprobada (T-100 #489): `.lateral a`, con íconos de 18 px. */
 .fs-menu__opcion {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 44px;
-  padding: 10px 12px;
-  border-radius: var(--radio-s, 10px);
+  padding: 8px 10px;
+  border-radius: 10px;
   color: var(--color-menu-texto);
   font-size: 0.875rem;
   font-weight: 400;
@@ -741,6 +756,13 @@ a:hover {
 .fs-menu__opcion:hover {
   background: rgb(255 255 255 / 6%);
   color: var(--color-superficie);
+}
+
+/* En el celular, el menú desplegable conserva el objetivo táctil de 44 px. */
+@media (max-width: 767px) {
+  .fs-menu__opcion {
+    min-height: 44px;
+  }
 }
 
 /* Opción actual: el azul FeSeguros con texto blanco (4.63:1), como en la muestra aprobada. */
@@ -821,9 +843,26 @@ a:hover {
     overflow: visible;
   }
 
-  .fs-marco[data-plegado='true'] .fs-marco__lateral > .fs-marca,
-  .fs-marco[data-plegado='true'] .fs-marco__lateral > .fs-pie-operador {
+  .fs-marco[data-plegado='true'] .fs-marco__lateral > .fs-pie-operador,
+  .fs-marco[data-plegado='true'] .fs-marca > .fs-logo {
     display: none;
+  }
+
+  /* Plegada, la ficha se reduce a su cuadro de 32 px (T-100 #489); el nombre queda como texto accesible. */
+  .fs-marco[data-plegado='true'] .fs-marca__ficha {
+    justify-content: center;
+    margin: 0 0 6px;
+    padding: 0;
+    background: none;
+  }
+
+  .fs-marco[data-plegado='true'] .fs-marca__textos {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   /* Plegado, el logo de la aseguradora pasa a la barra superior, como en el celular. */
@@ -849,7 +888,7 @@ a:hover {
   .fs-marco[data-plegado='true'] .fs-menu__opcion {
     position: relative;
     justify-content: center;
-    padding: 10px 0;
+    padding: 8px 0;
   }
 
   /* Plegado, los grupos se separan con una línea; su nombre sigue como texto accesible. */
