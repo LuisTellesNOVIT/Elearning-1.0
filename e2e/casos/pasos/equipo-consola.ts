@@ -628,18 +628,36 @@ Cuando(
 );
 
 Entonces(
-  'Solo una desactivación pasa; la otra responde 409 CONFLICTO «Debe quedar al menos un superadmin activo.» y queda un superadmin activo',
+  'Solo una desactivación pasa; la otra responde 409 CONFLICTO «Debe quedar al menos un superadmin activo.» (401 si la cuenta ya quedó inactiva antes de autenticarse) y queda un superadmin activo',
   async ({ mundo }) => {
     const e = estado(mundo);
     const carrera = exigir(e.carrera, 'las dos desactivaciones');
-    expect(carrera.map((r) => r.estado).sort()).toEqual([200, 409]);
-    const rechazo = carrera.find((r) => r.estado === 409);
-    expect(rechazo?.cuerpo.error).toMatchObject({
-      codigo: 'CONFLICTO',
-      mensaje: 'Debe quedar al menos un superadmin activo.',
+    // Exactamente una pasa. La otra responde 409 si llega al candado, o 401 si su cuenta ya quedó
+    // inactiva antes de autenticarse (aprobado por NOVIT el 21/12/2026, #463).
+    expect(carrera.filter((r) => r.estado === 200)).toHaveLength(1);
+    const rechazo = exigir(
+      carrera.find((r) => r.estado !== 200),
+      'la desactivación rechazada',
+    );
+    expect([401, 409]).toContain(rechazo.estado);
+    if (rechazo.estado === 409) {
+      expect(rechazo.cuerpo.error).toMatchObject({
+        codigo: 'CONFLICTO',
+        mensaje: 'Debe quedar al menos un superadmin activo.',
+      });
+    } else {
+      expect(rechazo.cuerpo.error).toMatchObject({ codigo: 'NO_AUTENTICADO' });
+    }
+    const ana = exigir(e.superadmin, 'el superadmin').id;
+    const beto = exigir(e.otroSuperadmin, 'el otro');
+    const ids = [ana, beto];
+    // RN-USR-08: queda activo el superadmin cuya desactivación pasó (la primera es la de Ana).
+    const ganador = carrera[0]?.estado === 200 ? ana : beto;
+    const activos = await bd().usuario.findMany({
+      where: { id: { in: ids }, estado: 'activo' },
+      select: { id: true },
     });
-    const ids = [exigir(e.superadmin, 'el superadmin').id, exigir(e.otroSuperadmin, 'el otro')];
-    expect(await bd().usuario.count({ where: { id: { in: ids }, estado: 'activo' } })).toBe(1);
+    expect(activos.map((u) => u.id)).toEqual([ganador]);
     // La que pasó quedó auditada una sola vez.
     expect(
       await bd().registroAuditoria.count({
