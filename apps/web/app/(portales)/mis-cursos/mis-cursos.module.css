@@ -1,0 +1,47 @@
+/*
+ * Mis cursos · efecto al pasar el mouse (T-90 #466, pedido de NOVIT del 20/12/2026): el mismo de
+ * Logros y Certificados (`caja-viva`). La tarjeta sube y su borde y su sombra toman el color de su
+ * estado; la portada se acerca un poco dentro de su marco. Solo con mouse y sin movimiento con
+ * «reducir movimiento».
+ */
+.viva {
+  composes: caja from '../../../components/caja-viva.module.css';
+  --acento: var(--color-primario);
+}
+
+.viva[data-estado='aprobado'] {
+  --acento: var(--color-exito-texto);
+}
+
+.viva[data-estado='vencido'],
+.viva[data-estado='desaprobado'] {
+  --acento: var(--color-error-texto);
+}
+
+.viva[data-estado='por_vencer'] {
+  --acento: var(--color-advertencia-texto);
+}
+
+.viva[data-estado='no_iniciado'] {
+  --acento: var(--color-texto-secundario);
+}
+
+.viva img {
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (hover: hover) {
+  .viva:hover img {
+    transform: scale(1.04);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .viva img {
+    transition: none;
+  }
+
+  .viva:hover img {
+    transform: none;
+  }
+}

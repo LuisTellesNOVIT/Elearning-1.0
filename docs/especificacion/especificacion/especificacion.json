@@ -6101,7 +6101,7 @@
     },
     {
      "codigo": "RN-PRO-07",
-     "regla": "Lecciones con permite_offline se pueden descargar a la PWA; la descarga vence a los 30 días o al vencer la matrícula. Se construye con HU-T13 en la etapa 3 (decisión #162). Detalle de HU-T13 (P-118, #217): «⬇ Descargar para ver offline» baja por curso todas las lecciones con permite_offline (si no tiene ninguna, el botón no aparece) y muestra antes el tamaño. Se descargan video (una versión MP4 de calidad media, no HLS), PDF, presentación y texto; SCORM y enlace no, y la tarjeta lo dice: «3 de 5 lecciones disponibles sin conexión». Sin conexión se ven las lecciones descargadas, el temario y el avance guardado; la evaluación final, las reseñas, las notas y la autoactivación se muestran deshabilitadas con «Necesitas conexión». Al reconectar se envía el avance pendiente y la API se queda con el valor mayor (RN-PRO-06); se muestra «última sincronización hh:mm». La descarga se borra a los 30 días, cuando la matrícula pasa a vencido o cerrado y al cerrar sesión; se comprueba al abrir la app con conexión. Las descargas usan URL firmadas al momento de descargar y quedan en el almacenamiento del navegador de esa sesión; no se comparten entre usuarios del mismo celular. «⬇ Descargar obligatorios» en Mis cursos (P-178 #433, punto 10; T-85 #440): descarga en secuencia, curso por curso, los obligatorios (RN-PRO-10) con lecciones descargables que aún no están en el celular, y muestra antes el tamaño total y el de cada curso. No incluye los vencidos ni los bloqueados por un prerrequisito (RN-RUT-04). Si un curso falla, la secuencia se detiene, dice cuál fue y conserva los que ya terminaron.",
+     "regla": "Lecciones con permite_offline se pueden descargar a la PWA; la descarga vence a los 30 días o al vencer la matrícula. Se construye con HU-T13 en la etapa 3 (decisión #162). Detalle de HU-T13 (P-118, #217): «⬇ Descargar para ver offline» baja por curso todas las lecciones con permite_offline (si no tiene ninguna, el botón no aparece) y muestra antes el tamaño. El botón está en el detalle del curso (/cursos/{id}), junto a la acción principal y solo para quien tiene matrícula del curso; no en las tarjetas de Mis cursos (decisión de NOVIT del 20/12/2026, T-90 #466). Se descargan video (una versión MP4 de calidad media, no HLS), PDF, presentación y texto; SCORM y enlace no, y la tarjeta lo dice: «3 de 5 lecciones disponibles sin conexión». Sin conexión se ven las lecciones descargadas, el temario y el avance guardado; la evaluación final, las reseñas, las notas y la autoactivación se muestran deshabilitadas con «Necesitas conexión». Al reconectar se envía el avance pendiente y la API se queda con el valor mayor (RN-PRO-06); se muestra «última sincronización hh:mm». La descarga se borra a los 30 días, cuando la matrícula pasa a vencido o cerrado y al cerrar sesión; se comprueba al abrir la app con conexión. Las descargas usan URL firmadas al momento de descargar y quedan en el almacenamiento del navegador de esa sesión; no se comparten entre usuarios del mismo celular. «⬇ Descargar obligatorios» en Mis cursos (P-178 #433, punto 10; T-85 #440): descarga en secuencia, curso por curso, los obligatorios (RN-PRO-10) con lecciones descargables que aún no están en el celular, y muestra antes el tamaño total y el de cada curso. No incluye los vencidos ni los bloqueados por un prerrequisito (RN-RUT-04). Si un curso falla, la secuencia se detiene, dice cuál fue y conserva los que ya terminaron.",
      "mensaje": "Sin espacio: «No hay espacio suficiente en tu celular para este curso.» (P-118, #217)",
      "capa": "UI",
      "http": ""
@@ -11928,7 +11928,7 @@
      "prioridad": "Media",
      "dado": "el curso EPP con 5 lecciones: 3 con permite_offline (video, PDF y texto), 1 SCORM y 1 enlace",
      "pasos": [
-      "Juan pulsa «⬇ Descargar para ver offline» y ve el tamaño antes de confirmar",
+      "Juan pulsa «⬇ Descargar para ver offline» en el detalle del curso y ve el tamaño antes de confirmar",
       "Corta la conexión y abre las lecciones"
      ],
      "esperado": [
@@ -11936,7 +11936,7 @@
       "Las 3 descargadas se ven sin conexión; el SCORM, el enlace y la evaluación final dicen «Necesitas conexión»"
      ],
      "datos": "",
-     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). Descarga por curso, P-118 (#217)."
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). Descarga por curso, P-118 (#217). El botón está en el detalle del curso, no en la tarjeta de Mis cursos (decisión de NOVIT del 20/12/2026, T-90 #466)."
     },
     {
      "id": "CP-PRO-23",
