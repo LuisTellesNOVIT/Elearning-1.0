@@ -99,7 +99,7 @@ function Datos({ perfil }: { perfil: PerfilUsuario }) {
   return (
     <section className={estilos.tarjeta} aria-labelledby="nombre-usuario">
       <div className={estilos.cabecera}>
-        <Avatar nombre={nombre} />
+        <Avatar nombre={nombre} foto={perfil.foto_url} tamano={56} />
         <h2 id="nombre-usuario" className={estilos.titulo}>
           {nombre}
         </h2>

@@ -23,6 +23,7 @@ vi.mock('../../../components/portal-con-sesion', () => ({
         {children(perfil.actual, {
           actualizarEmpresa: () => undefined,
           cerrarSesion: () => undefined,
+          actualizarFoto: () => undefined,
         })}
       </>
     );

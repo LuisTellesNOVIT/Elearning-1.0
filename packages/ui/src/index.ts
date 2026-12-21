@@ -58,7 +58,14 @@ export type { LogoAseguradoraProps, MarcaPortalProps } from './componentes/marca
 export { Pestanas } from './componentes/pestanas.js';
 export type { Pestana, PestanasProps } from './componentes/pestanas.js';
 
-export { MarcoPortal, MenuLateral } from './componentes/marco-portal.js';
+export {
+  CLAVE_MENU_PLEGADO,
+  MarcoPortal,
+  MenuLateral,
+  RUTA_PERFIL,
+} from './componentes/marco-portal.js';
+export { MenuUsuario } from './componentes/menu-usuario.js';
+export type { MenuUsuarioProps } from './componentes/menu-usuario.js';
 export type {
   ComponenteEnlace,
   MarcoPortalProps,

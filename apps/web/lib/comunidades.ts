@@ -29,6 +29,8 @@ export interface Autor {
   nombre: string;
   iniciales: string;
   distintivo: 'Admin' | 'Supervisor' | 'Moderador' | null;
+  /** Foto de perfil con URL firmada (P-185 #464); null sin foto. */
+  foto_url?: string | null;
 }
 
 export interface Comentario {
@@ -106,6 +108,8 @@ export interface PosicionRanking {
   sede: string | null;
   puntos: number;
   soy_yo: boolean;
+  /** Foto de perfil con URL firmada (P-185 #464); null sin foto. */
+  foto_url?: string | null;
 }
 
 export interface ContenidoReportado {

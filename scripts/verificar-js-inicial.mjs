@@ -35,6 +35,8 @@ export const PANTALLAS_TRABAJADOR = [
   { nombre: 'Reproductor', ruta: '(portales)/cursos/[id]/lecciones/[leccionId]' },
   { nombre: 'Evaluación', ruta: '(portales)/cursos/[id]/evaluacion' },
   { nombre: 'Certificados', ruta: '(portales)/certificados' },
+  // T-89 (#465): Mi perfil con el resumen y la foto (P-173).
+  { nombre: 'Perfil', ruta: '(portales)/perfil' },
 ];
 
 /** Lee el manifiesto de cliente de una página (un script que llena globalThis.__RSC_MANIFEST). */

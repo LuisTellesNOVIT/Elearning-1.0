@@ -7,9 +7,12 @@
  * HU-T13 (#86, P-118 #217): sin red el portal del trabajador abre con el perfil guardado y el aviso
  * «Estás sin conexión»; al volver la señal envía el avance pendiente (RN-PRO-06). Cerrar sesión borra
  * las descargas de este celular y, si queda avance sin enviar sin red, avisa que se perderá (CP-PRO-24).
+ *
+ * T-89 (#465; P-185 #464): la foto (o las iniciales) y el nombre van arriba a la derecha, con el menú
+ * «Mi perfil» y «Cerrar sesión» del marco.
  */
 import { MENSAJES_DESCARGA } from '@novit/reglas';
-import { Alerta, Boton, filtrarMenu, MarcoPortal, type Portal } from '@novit/ui';
+import { Alerta, filtrarMenu, MarcoPortal, type Portal } from '@novit/ui';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
@@ -41,6 +44,8 @@ export interface Perfil {
   debe_cambiar_password: boolean;
   /** Nombre de su puesto; un perfil guardado para ver sin conexión puede no traerlo. */
   puesto?: string | null;
+  /** Foto de perfil con URL firmada de 15 minutos (P-185 #464); sin foto, null. */
+  foto_url?: string | null;
   empresa: {
     id: string;
     razon_social: string;
@@ -56,6 +61,8 @@ export interface AccionesPortal {
   actualizarEmpresa: (empresa: NonNullable<Perfil['empresa']>) => void;
   /** «Cerrar sesión» del marco, con el aviso del avance sin enviar (Mi perfil, HU-T12 #89). */
   cerrarSesion: () => void;
+  /** Cambia la foto de la cabecera al subirla o quitarla en Mi perfil (P-185 #464). */
+  actualizarFoto: (fotoUrl: string | null) => void;
 }
 
 const NOMBRE_ROL: Record<string, string> = {
@@ -220,19 +227,15 @@ export function PortalConSesion({
       usuario={{
         nombre: `${perfil.nombres} ${perfil.apellido_paterno}`,
         detalle: NOMBRE_ROL[rolPrincipal] ?? '',
+        // Sin red la URL firmada ya venció: se ven las iniciales.
+        foto: sinConexion ? null : (perfil.foto_url ?? null),
       }}
       empresa={portal === 'consola' ? null : perfil.empresa}
       Enlace={EnlaceMenu}
       // T-85 (#440; P-178 #433, punto 9): el buscador es del trabajador y necesita conexión.
       buscador={portal === 'trabajador' && !sinConexion ? <BuscadorCabecera /> : null}
-      acciones={
-        <>
-          {sinConexion ? null : <CampanaConSesion />}
-          <Boton variante="secundario" onClick={() => void salir()}>
-            Cerrar sesión
-          </Boton>
-        </>
-      }
+      acciones={sinConexion ? null : <CampanaConSesion />}
+      alCerrarSesion={() => void salir()}
     >
       {sinConexion ? (
         <p className="aviso-red" role="status">
@@ -246,6 +249,9 @@ export function PortalConSesion({
             setPerfil((actual) => (actual === null ? actual : { ...actual, empresa }));
           },
           cerrarSesion: () => void salir(),
+          actualizarFoto: (foto_url) => {
+            setPerfil((actual) => (actual === null ? actual : { ...actual, foto_url }));
+          },
         })}
       </ContextoConexion.Provider>
     </MarcoPortal>

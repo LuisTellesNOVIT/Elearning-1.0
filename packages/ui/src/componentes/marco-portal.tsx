@@ -8,20 +8,30 @@
  * el foco entra al menú, Tab no sale de él y el resto de la página queda `inert`. Se cierra con
  * Escape, «Cerrar menú», el velo o al elegir una opción (en los tres primeros casos el foco
  * vuelve al botón), y también al pasar a escritorio.
+ *
+ * T-89 (#465; P-185 #464): arriba a la derecha, la foto (o las iniciales) y el nombre de la persona
+ * abren el menú de la cuenta con «Mi perfil» y «Cerrar sesión». En escritorio, la hamburguesa
+ * «Ocultar menú» pliega el menú lateral a solo íconos (cada opción conserva su nombre como texto
+ * accesible y lo muestra en un globo al pasar el mouse o al enfocarla); la elección se guarda en el
+ * navegador. En el celular no cambia: sigue el menú inferior.
  */
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import type { ComponentType, ReactNode } from 'react';
 import { Icono } from '../iconos.js';
 import { type EmpresaMarca, type MarcaAseguradora, nombreVisibleEmpresa } from '../marca.js';
 import { esRutaActiva, opcionesMenuInferior, type OpcionMenu, type Portal } from '../menus.js';
-import { Avatar, EnlaceSaltar } from './basicos.js';
+import { EnlaceSaltar } from './basicos.js';
 import { LogoAseguradora, MarcaPortal, PieOperador } from './marca-portal.js';
+import { MenuUsuario } from './menu-usuario.js';
 
 /** Propiedades mínimas que recibe el componente de enlace (por defecto, `<a>`; en la web, `next/link`). */
 export interface PropsEnlace {
   href: string;
   className?: string;
   'aria-current'?: 'page';
+  /** Opción de un menú (menú de la cuenta, T-89 #465). */
+  role?: 'menuitem';
+  tabIndex?: number;
   onClick?: () => void;
   children: ReactNode;
 }
@@ -35,11 +45,57 @@ function EnlaceNativo({ children, ...resto }: PropsEnlace) {
 /** Ancho desde el que se muestra el menú lateral fijo (igual que en `estilos.css`). */
 export const CONSULTA_ESCRITORIO = '(min-width: 768px)';
 
+/** Clave del navegador donde se guarda el menú lateral plegado (T-89 #465). */
+export const CLAVE_MENU_PLEGADO = 'novit.menu-plegado';
+
+/** Ruta de «Mi perfil» de cada portal (menú de la cuenta). */
+export const RUTA_PERFIL: Readonly<Record<Portal, string>> = {
+  trabajador: '/perfil',
+  admin: '/admin/perfil',
+  consola: '/consola/perfil',
+};
+
 export interface UsuarioMarco {
   nombre: string;
   /** Rol o cargo que se muestra bajo el nombre, p. ej. «Operario de planta». */
   detalle: string;
+  /** URL firmada de la foto de perfil (P-185 #464); sin foto, las iniciales. */
+  foto?: string | null;
 }
+
+function leerPlegado(): boolean {
+  try {
+    return window.localStorage.getItem(CLAVE_MENU_PLEGADO) === 'si';
+  } catch {
+    return false;
+  }
+}
+
+/** Si el navegador no guarda (modo privado estricto), la elección vale mientras dure la página. */
+let plegadoSinAlmacen: boolean | null = null;
+const oyentesPlegado = new Set<() => void>();
+
+function guardarPlegado(plegado: boolean): void {
+  try {
+    if (plegado) window.localStorage.setItem(CLAVE_MENU_PLEGADO, 'si');
+    else window.localStorage.removeItem(CLAVE_MENU_PLEGADO);
+    plegadoSinAlmacen = null;
+  } catch {
+    plegadoSinAlmacen = plegado;
+  }
+  for (const oyente of oyentesPlegado) oyente();
+}
+
+function suscribirPlegado(oyente: () => void): () => void {
+  oyentesPlegado.add(oyente);
+  return () => {
+    oyentesPlegado.delete(oyente);
+  };
+}
+
+/** El servidor no conoce el navegador: dibuja el menú desplegado y el cliente lo ajusta. */
+const plegadoEnServidor = () => false;
+const plegadoEnNavegador = () => plegadoSinAlmacen ?? leerPlegado();
 
 export interface MenuLateralProps {
   opciones: readonly OpcionMenu[];
@@ -96,8 +152,10 @@ export interface MarcoPortalProps {
    * 1024 px, y el formulario `fs-buscador`, que ahí se abre en una fila propia.
    */
   buscador?: ReactNode;
-  /** Acciones de la barra superior (notificaciones, cerrar sesión…). */
+  /** Acciones de la barra superior, antes del menú de la cuenta (p. ej. notificaciones). */
   acciones?: ReactNode;
+  /** «Cerrar sesión» del menú de la cuenta (T-89 #465). */
+  alCerrarSesion?: () => void;
   children: ReactNode;
 }
 
@@ -112,9 +170,11 @@ export function MarcoPortal({
   Enlace = EnlaceNativo,
   buscador,
   acciones,
+  alCerrarSesion,
   children,
 }: MarcoPortalProps) {
   const [abierto, setAbierto] = useState(false);
+  const plegado = useSyncExternalStore(suscribirPlegado, plegadoEnNavegador, plegadoEnServidor);
   const idMenu = useId();
   const boton = useRef<HTMLButtonElement>(null);
   const lateral = useRef<HTMLElement>(null);
@@ -182,7 +242,7 @@ export function MarcoPortal({
   const inferior = portal === 'trabajador' ? opcionesMenuInferior(opciones) : [];
 
   return (
-    <div className={`fs-marco fs-marco--${portal}`}>
+    <div className={`fs-marco fs-marco--${portal}`} data-plegado={plegado}>
       <EnlaceSaltar />
       <aside
         ref={lateral}
@@ -210,13 +270,6 @@ export function MarcoPortal({
             cerrar(false);
           }}
         />
-        <div className="fs-marco__usuario">
-          <Avatar nombre={usuario.nombre} />
-          <div>
-            <p className="fs-marco__usuario-nombre">{usuario.nombre}</p>
-            <p className="fs-marco__usuario-detalle">{usuario.detalle}</p>
-          </div>
-        </div>
         <PieOperador />
       </aside>
       {abierto ? (
@@ -244,6 +297,19 @@ export function MarcoPortal({
             <Icono nombre="menu" tamano={20} />
             <span>Menú</span>
           </button>
+          {/* Escritorio: pliega el menú lateral a solo íconos y lo vuelve a desplegar. */}
+          <button
+            type="button"
+            className="fs-marco__boton-plegar"
+            aria-expanded={!plegado}
+            aria-controls={idMenu}
+            onClick={() => {
+              guardarPlegado(!plegado);
+            }}
+          >
+            <Icono nombre="menu" tamano={20} />
+            <span className="fs-solo-lector">{plegado ? 'Mostrar menú' : 'Ocultar menú'}</span>
+          </button>
           <span className="fs-marco__logo-movil">
             <LogoAseguradora aseguradora={aseguradora} alto={24} />
             {/* Logo de la empresa a la derecha y más pequeño (RN-ORG-07, P-117 #216). */}
@@ -258,7 +324,17 @@ export function MarcoPortal({
           </span>
           <h1 className="fs-marco__titulo">{titulo}</h1>
           {buscador}
-          {acciones ? <div className="fs-marco__acciones">{acciones}</div> : null}
+          <div className="fs-marco__acciones">
+            {acciones}
+            <MenuUsuario
+              nombre={usuario.nombre}
+              detalle={usuario.detalle}
+              foto={usuario.foto}
+              rutaPerfil={RUTA_PERFIL[portal]}
+              alCerrarSesion={alCerrarSesion}
+              Enlace={Enlace}
+            />
+          </div>
         </header>
         <main id="contenido" tabIndex={-1} className="fs-marco__contenido">
           {children}

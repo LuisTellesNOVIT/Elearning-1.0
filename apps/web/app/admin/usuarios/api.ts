@@ -3,6 +3,7 @@
  * en el mismo dominio (next.config.ts y vercel.json), con el token de acceso del inicio de sesión
  * (HU-T01, #59; #139). Sin sesión, la API responde 401.
  */
+import { tomarPrecarga } from '../../../lib/precarga';
 import { tokenVigente } from '../../../lib/sesion';
 
 export interface CampoConError {
@@ -39,11 +40,22 @@ export async function pedir<T>(ruta: string, opciones: RequestInit = {}): Promis
   }
   let respuesta: Response;
   try {
-    respuesta = await fetch(`/v1${ruta}`, {
-      ...opciones,
-      headers: encabezados,
-      credentials: 'same-origin',
-    });
+    // #400 y T-89 (#465): el GET que la pantalla hace al abrir puede venir ya pedido por el guion en
+    // línea (PrecargaApi), como en llamarApi.
+    const precargada =
+      (opciones.method ?? 'GET') === 'GET' && opciones.body === undefined
+        ? await tomarPrecarga(ruta, sesion?.token)
+        : null;
+    if (precargada && precargada.estado === 0) throw new Error('sin red');
+    respuesta = precargada
+      ? new Response(precargada.estado === 204 ? null : precargada.texto, {
+          status: precargada.estado,
+        })
+      : await fetch(`/v1${ruta}`, {
+          ...opciones,
+          headers: encabezados,
+          credentials: 'same-origin',
+        });
   } catch {
     throw new ErrorApi(
       0,
@@ -127,6 +139,8 @@ export interface UsuarioConAvance extends Usuario {
 
 /** GET /usuarios/{id} (T-81 #436). */
 export interface PerfilUsuario extends UsuarioConAvance {
+  /** Foto de perfil con URL firmada (P-185 #464); null sin foto. */
+  foto_url?: string | null;
   matriculas: MatriculaDeUsuario[];
 }
 

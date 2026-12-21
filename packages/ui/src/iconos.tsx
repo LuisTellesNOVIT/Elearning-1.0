@@ -34,6 +34,9 @@ const trazos = {
   integraciones:
     'M12 2v4 M12 18v4 M4.9 4.9l2.8 2.8 M16.3 16.3l2.8 2.8 M2 12h4 M18 12h4 M4.9 19.1l2.8-2.8 M16.3 7.7l2.8-2.8',
   menu: 'M3 6h18 M3 12h18 M3 18h18',
+  // Menú de la cuenta en la cabecera (T-89 #465, P-185 #464).
+  abajo: 'M6 9l6 6 6-6',
+  salir: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4 M16 17l5-5-5-5 M21 12H9',
   cerrar: 'M18 6 6 18 M6 6l12 12',
   // Campana de notificaciones de la cabecera (prototipo NOVIT Learning, T-24 #193).
   campana: 'M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9 M13.7 21a2 2 0 0 1-3.4 0',
