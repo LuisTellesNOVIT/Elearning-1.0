@@ -275,14 +275,21 @@ export function Indicador({
   );
 }
 
-/** Cuadrícula de indicadores: 4 en escritorio y 2 × 2 en 360 px. */
+/**
+ * Cuadrícula de indicadores: 4 en escritorio y 2 × 2 en 360 px. Con `destacado`, el primero (el del
+ * anillo) es más ancho en escritorio y ocupa la fila entera en el celular.
+ */
 export function CuadriculaIndicadores({
+  destacado = false,
   className,
   children,
   ...resto
-}: HTMLAttributes<HTMLDivElement>) {
+}: HTMLAttributes<HTMLDivElement> & { destacado?: boolean }) {
   return (
-    <div {...resto} className={clases('fs-indicadores', className)}>
+    <div
+      {...resto}
+      className={clases('fs-indicadores', destacado && 'fs-indicadores--destacado', className)}
+    >
       {children}
     </div>
   );

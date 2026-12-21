@@ -147,7 +147,14 @@ export function MenuLateral({
           {secciones.map((seccion, indice) => {
             const idGrupo = `${base}-grupo-${indice}`;
             return (
-              <li key={seccion.grupo ?? 'otros'} className="fs-menu__seccion">
+              <li
+                key={seccion.grupo ?? 'otros'}
+                className={
+                  seccion.grupo
+                    ? 'fs-menu__seccion'
+                    : 'fs-menu__seccion fs-menu__seccion--sin-grupo'
+                }
+              >
                 {seccion.grupo ? (
                   <p id={idGrupo} className="fs-menu__grupo">
                     {seccion.grupo}

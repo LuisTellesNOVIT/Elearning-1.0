@@ -79,7 +79,7 @@ export default async function Vitrina({ params }: { params: Promise<{ portal: st
         </Alerta>
 
         {/* Piezas comunes de la renovación visual (T-92 #470). */}
-        <CuadriculaIndicadores>
+        <CuadriculaIndicadores destacado>
           <Indicador
             etiqueta="Cumplimiento"
             valor="Meta 80 %"
