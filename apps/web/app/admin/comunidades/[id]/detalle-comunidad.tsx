@@ -44,6 +44,7 @@ import {
   reactivarComunidad,
 } from '../api';
 import estilos from '../comunidades.module.css';
+import '../../comun/tabla-adaptable.css';
 import tabla from '../../comun/tabla.module.css';
 import { fechaHora, plural } from '../formato';
 

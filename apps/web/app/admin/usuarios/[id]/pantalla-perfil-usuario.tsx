@@ -30,6 +30,7 @@ import {
 } from '../api';
 import { textoUltimoAcceso } from '../ultimo-acceso';
 import estilos from './perfil-usuario.module.css';
+import '../../comun/tabla-adaptable.css';
 
 const TONO: Record<EstadoCurso, 'exito' | 'advertencia' | 'error' | 'info' | 'neutro'> = {
   aprobado: 'exito',

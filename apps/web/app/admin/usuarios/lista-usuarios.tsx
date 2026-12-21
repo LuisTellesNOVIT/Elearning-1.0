@@ -45,6 +45,7 @@ import { ImportarUsuarios } from './importar-usuarios';
 import { textoUltimoAcceso } from './ultimo-acceso';
 import { CabeceraPantalla } from '../comun/cabecera-pantalla';
 import estilos from './usuarios.module.css';
+import '../comun/tabla-adaptable.css';
 
 interface Props {
   sedes: readonly Sede[];

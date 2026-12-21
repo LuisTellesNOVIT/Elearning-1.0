@@ -19,6 +19,7 @@ import {
   type RutaDeLista,
 } from './api';
 import estilos from './rutas.module.css';
+import '../comun/tabla-adaptable.css';
 import tabla from '../comun/tabla.module.css';
 
 export function PantallaRutas() {
@@ -78,7 +79,7 @@ function ListaRutas() {
         ) : null}
         {rutas !== null && rutas.length > 0 ? (
           <div className={`fs-tabla-contenedor ${tabla.interior}`}>
-            <table className="fs-tabla">
+            <table className={`fs-tabla ${estilos.tabla}`}>
               <caption className={estilos.oculto}>Rutas de la empresa</caption>
               <thead>
                 <tr>
