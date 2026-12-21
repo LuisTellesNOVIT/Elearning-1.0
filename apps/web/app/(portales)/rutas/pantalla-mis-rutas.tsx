@@ -8,7 +8,7 @@
  * la especificación no tiene.
  */
 import { MENSAJES_MIS_RUTAS } from '@novit/reglas';
-import { Alerta, BarraProgreso, Etiqueta } from '@novit/ui';
+import { Alerta, BarraProgreso, Cargando, Etiqueta, Silueta, Vacio } from '@novit/ui';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import cursos from '../../../components/cursos.module.css';
@@ -50,19 +50,26 @@ function MisRutas() {
   if (error) return <Alerta tono="error">{error}</Alerta>;
   if (datos === null) {
     return (
-      <p role="status" aria-busy="true">
-        Cargando tus rutas…
-      </p>
+      <Cargando texto="Cargando tus rutas…">
+        <span className={estilos.grilla}>
+          {[0, 1].map((i) => (
+            <Silueta key={i} forma="tarjeta" alto={320} />
+          ))}
+        </span>
+      </Cargando>
     );
   }
   if (datos.length === 0) {
     return (
-      <div className={cursos.vacio}>
-        <p className={cursos.vacioTitulo}>{MENSAJES_MIS_RUTAS.sinRutas}</p>
-        <p>
-          Revisa <Link href="/mis-cursos">Mis cursos</Link>.
-        </p>
-      </div>
+      <Vacio
+        icono="rutas"
+        texto={MENSAJES_MIS_RUTAS.sinRutas}
+        detalle={
+          <>
+            Revisa <Link href="/mis-cursos">Mis cursos</Link>.
+          </>
+        }
+      />
     );
   }
 

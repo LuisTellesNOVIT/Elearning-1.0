@@ -9,7 +9,7 @@
  * pasó al detalle del curso y cada tarjeta se eleva y se resalta con el color de su estado al pasar
  * el mouse (el efecto de Logros y Certificados).
  */
-import { Alerta, BarraProgreso, Etiqueta } from '@novit/ui';
+import { Alerta, BarraProgreso, Cargando, Etiqueta, Vacio } from '@novit/ui';
 import Link from 'next/link';
 import { useEffect, useId, useMemo, useState } from 'react';
 import estilos from '../../../components/cursos.module.css';
@@ -17,7 +17,7 @@ import { useConexion } from '../../../components/conexion';
 import { CursosDescargados, EstadoDescargas } from '../../../components/cursos-descargados';
 import { DescargaObligatorios } from '../../../components/descarga-obligatorios';
 import { PortalConSesion } from '../../../components/portal-con-sesion';
-import { IconoBuscar, TarjetaCurso } from '../../../components/tarjeta-curso';
+import { IconoBuscar, SiluetaTarjetas, TarjetaCurso } from '../../../components/tarjeta-curso';
 import {
   accionMatricula,
   type CodigoEstadoVisible,
@@ -114,26 +114,29 @@ function MisCursos({ usuarioId }: { usuarioId: string }) {
   if (error) return <Alerta tono="error">{error}</Alerta>;
   if (datos === null) {
     return (
-      <p role="status" aria-busy="true">
-        Cargando tus cursos…
-      </p>
+      <Cargando texto="Cargando tus cursos…">
+        <SiluetaTarjetas />
+      </Cargando>
     );
   }
   if (datos.length === 0) {
     return (
-      <div className={estilos.vacio}>
-        <p className={estilos.vacioTitulo}>Aún no tienes cursos.</p>
-        <p>
-          Revisa el <Link href="/catalogo">catálogo</Link> para inscribirte.
-        </p>
-      </div>
+      <Vacio
+        icono="cursos"
+        texto="Aún no tienes cursos."
+        detalle={
+          <>
+            Revisa el <Link href="/catalogo">catálogo</Link> para inscribirte.
+          </>
+        }
+      />
     );
   }
 
   return (
     <div className={estilos.pantalla}>
       <EstadoDescargas cursos={descargados} />
-      <div className={estilos.filtrosFila}>
+      <div className={`${estilos.filtrosFila} ${estilos.herramientas}`}>
         <div className={estilos.busqueda}>
           <IconoBuscar />
           <label htmlFor={idBusqueda} className={estilos.oculto}>
@@ -218,10 +221,11 @@ function MisCursos({ usuarioId }: { usuarioId: string }) {
       </p>
 
       {visibles.length === 0 ? (
-        <div className={estilos.vacio}>
-          <p className={estilos.vacioTitulo}>Sin resultados</p>
-          <p>Prueba con otra palabra o quita filtros.</p>
-        </div>
+        <Vacio
+          icono="lupa"
+          texto={<strong>Sin resultados</strong>}
+          detalle="Prueba con otra palabra o quita filtros."
+        />
       ) : (
         <ul className={estilos.grilla} aria-label="Mis cursos">
           {visibles.map((m) => (

@@ -12,7 +12,7 @@
  * vencimiento, y cada certificado como un diploma con su sello, la vigencia que le queda y una sola
  * acción principal (recertificar si hace falta; si no, descargar).
  */
-import { Alerta, Boton, Etiqueta } from '@novit/ui';
+import { Alerta, Boton, Cargando, Etiqueta, Icono, Silueta, Vacio } from '@novit/ui';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { AvisosEncuesta } from '../../../components/encuestas-pendientes';
@@ -81,9 +81,14 @@ function MisCertificados() {
   if (error) return <Alerta tono="error">{error}</Alerta>;
   if (datos === null) {
     return (
-      <p role="status" aria-busy="true">
-        Cargando tus certificados…
-      </p>
+      <Cargando texto="Cargando tus certificados…" className={estilos.carga}>
+        <Silueta forma="tarjeta" alto={120} />
+        <span className={estilos.grilla}>
+          {[0, 1, 2].map((i) => (
+            <Silueta key={i} forma="tarjeta" alto={260} />
+          ))}
+        </span>
+      </Cargando>
     );
   }
 
@@ -95,31 +100,39 @@ function MisCertificados() {
       <AvisosEncuesta />
       {porVencer > 0 ? (
         <section className={estilos.recertificacion} aria-labelledby="titulo-recertificacion">
-          <h2 id="titulo-recertificacion" className={estilos.recertificacionTitulo}>
-            Recertificación anual
-          </h2>
-          <p>
-            Las certificaciones de seguridad vencen cada 12 meses. Tienes{' '}
-            <strong>
-              {porVencer === 1
-                ? '1 certificado por vencer'
-                : `${porVencer} certificados por vencer`}
-            </strong>{' '}
-            — renuévalo antes de la fecha para mantener tu cumplimiento.
-          </p>
+          <span className={estilos.recertificacionIcono} aria-hidden="true">
+            <Icono nombre="alerta" tamano={20} />
+          </span>
+          <div>
+            <h2 id="titulo-recertificacion" className={estilos.recertificacionTitulo}>
+              Recertificación anual
+            </h2>
+            <p>
+              Las certificaciones de seguridad vencen cada 12 meses. Tienes{' '}
+              <strong>
+                {porVencer === 1
+                  ? '1 certificado por vencer'
+                  : `${porVencer} certificados por vencer`}
+              </strong>{' '}
+              — renuévalo antes de la fecha para mantener tu cumplimiento.
+            </p>
+          </div>
         </section>
       ) : null}
       <div aria-live="polite">
         {aviso ? <Alerta tono={aviso.tono}>{aviso.texto}</Alerta> : null}
       </div>
       {datos.length === 0 ? (
-        <div className={estilos.vacio}>
-          <p className={estilos.vacioTitulo}>Aún no tienes certificados.</p>
-          <p>
-            Aprueba la evaluación final de un curso para obtenerlo. Revisa{' '}
-            <Link href="/mis-cursos">tus cursos</Link>.
-          </p>
-        </div>
+        <Vacio
+          icono="certificados"
+          texto="Aún no tienes certificados."
+          detalle={
+            <>
+              Aprueba la evaluación final de un curso para obtenerlo. Revisa{' '}
+              <Link href="/mis-cursos">tus cursos</Link>.
+            </>
+          }
+        />
       ) : (
         <ul className={estilos.grilla} aria-label="Mis certificados">
           {datos.map((c) => (

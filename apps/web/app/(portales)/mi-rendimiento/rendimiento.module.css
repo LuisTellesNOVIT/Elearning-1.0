@@ -13,10 +13,11 @@
   align-items: center;
   gap: 20px;
   padding: 22px;
-  border-radius: 16px;
+  border-radius: var(--radio-l, 16px);
   /* El color de fondo queda debajo del degradado: el contraste se mide contra él. */
-  background-color: var(--color-primario-oscuro);
-  background-image: linear-gradient(135deg, var(--color-primario-oscuro), var(--color-texto));
+  background-color: var(--color-profundo);
+  background-image: linear-gradient(140deg, var(--color-noche), var(--color-profundo));
+  box-shadow: var(--sombra-alta);
   color: #fff;
 }
 
@@ -88,10 +89,11 @@
   font-weight: 700;
 }
 
+/* Indicadores como en el Tablero de la muestra (T-93 #471): 2 × 2 en 360 px y 4 en fila. */
 .indicadores {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -110,19 +112,36 @@
   text-align: left;
   cursor: pointer;
   border: 1px solid var(--color-borde);
-  border-radius: 14px;
+  border-radius: var(--radio-l, 16px);
   background: var(--color-superficie);
+  box-shadow: var(--sombra-suave);
 }
 
 .indicadorEtiqueta {
-  font-size: 0.8rem;
-  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8125rem;
+  font-weight: 500;
   color: var(--color-texto-secundario);
 }
 
+.indicadorIcono {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--color-velo);
+  color: var(--color-primario-oscuro);
+}
+
 .indicadorValor {
-  font-size: 1.6rem;
-  font-weight: 800;
+  font-size: var(--texto-cifra, 1.875rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
   color: var(--color-texto);
 }
 
@@ -165,8 +184,14 @@
   min-width: 0;
   padding: 18px 20px;
   border: 1px solid var(--color-borde);
-  border-radius: 14px;
+  border-radius: var(--radio-l, 16px);
   background: var(--color-superficie);
+  box-shadow: var(--sombra-suave);
+}
+
+.carga {
+  display: grid;
+  gap: 18px;
 }
 
 .panelTitulo {
@@ -393,4 +418,37 @@
   flex-shrink: 0;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+}
+
+@media (width >= 900px) {
+  .indicadores {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+  }
+}
+
+@media (width < 480px) {
+  .indicador {
+    padding: 14px;
+  }
+
+  .indicadorValor {
+    font-size: 1.5rem;
+  }
+}
+
+/* La tabla «Notas por curso» pasa a tarjetas en el celular (fs-tabla de @novit/ui). */
+@media (max-width: 767px) {
+  .tabla {
+    min-width: 0;
+  }
+
+  .tabla tbody th {
+    display: block;
+    width: 100%;
+    padding: 6px 0 8px;
+    border: 0;
+    color: var(--color-texto);
+    font-size: 0.9375rem;
+  }
 }

@@ -447,15 +447,19 @@ export function Activacion({ codigo, origen, token }: PropsActivacion) {
   return (
     <div className={estilos.fondo}>
       <main className={estilos.pantalla} id="contenido">
+        {/* T-93 (#471): encabezado azul noche con el logo blanco y la barra de 5 pasos (DF 4.14). */}
         <header className={estilos.cabecera}>
-          <LogoAseguradora alto={24} />
+          <LogoAseguradora variante="blanco" alto={24} />
           {enlace?.logo_url ? (
-            // eslint-disable-next-line @next/next/no-img-element -- URL firmada del almacenamiento (P-117).
-            <img
-              className={estilos.logoEmpresa}
-              src={enlace.logo_url}
-              alt={`Logo de ${empresaVisible}`}
-            />
+            // La placa blanca va en un contenedor: el logo sigue más pequeño que el de FeSeguros (P-117).
+            <span className={estilos.placaLogo}>
+              {/* eslint-disable-next-line @next/next/no-img-element -- URL firmada del almacenamiento (P-117). */}
+              <img
+                className={estilos.logoEmpresa}
+                src={enlace.logo_url}
+                alt={`Logo de ${empresaVisible}`}
+              />
+            </span>
           ) : null}
           {enlace ? (
             <p className={estilos.empresa}>

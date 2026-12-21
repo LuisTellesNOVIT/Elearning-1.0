@@ -6,7 +6,7 @@
  * «#3 en tu planta»: los demás solo ven el ranking de comunidad (RN-LOG-08).
  */
 import { COMO_GANAR_PUNTOS, PUNTOS_POR_MOTIVO } from '@novit/reglas';
-import { Alerta, BarraProgreso } from '@novit/ui';
+import { Alerta, Anillo, BarraProgreso, Cargando, Silueta, Vacio } from '@novit/ui';
 import { useEffect, useState } from 'react';
 import { PortalConSesion } from '../../../components/portal-con-sesion';
 import { fechaLima } from '../../../lib/cursos';
@@ -40,9 +40,15 @@ function MisLogros() {
   if (error) return <Alerta tono="error">{error}</Alerta>;
   if (datos === null) {
     return (
-      <p role="status" aria-busy="true">
-        Cargando tus logros…
-      </p>
+      <Cargando texto="Cargando tus logros…" className={estilos.carga}>
+        <Silueta forma="tarjeta" alto={140} />
+        <Silueta ancho="45%" alto={20} />
+        <span className={estilos.insignias}>
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <Silueta key={i} forma="tarjeta" alto={150} />
+          ))}
+        </span>
+      </Cargando>
     );
   }
 
@@ -55,9 +61,16 @@ function MisLogros() {
   return (
     <div className={estilos.pantalla}>
       <section className={estilos.nivel} aria-labelledby="titulo-nivel">
-        <div className={estilos.insigniaNivel} aria-hidden="true">
-          {nivel.numero}
-        </div>
+        {/* Anillo del nivel de la muestra: decorativo, la barra y el texto dicen lo mismo. */}
+        <span className={estilos.insigniaNivel} aria-hidden="true">
+          <Anillo
+            valor={avanceNivel}
+            etiqueta="Avance del nivel"
+            centro={nivel.numero}
+            tamano={88}
+            tema="oscuro"
+          />
+        </span>
         <div className={estilos.nivelTexto}>
           <h2 id="titulo-nivel" className={estilos.nivelTitulo}>
             Nivel {nivel.numero} · {nivel.nombre}
@@ -124,9 +137,10 @@ function MisLogros() {
             Puntos recientes
           </h2>
           {datos.movimientos.length === 0 ? (
-            <p className={estilos.vacio}>
-              Aún no tienes puntos. Completa una lección para empezar a sumar.
-            </p>
+            <Vacio
+              icono="logros"
+              texto="Aún no tienes puntos. Completa una lección para empezar a sumar."
+            />
           ) : (
             <ul className={estilos.movimientos} aria-label="Puntos recientes">
               {datos.movimientos.map((m) => (

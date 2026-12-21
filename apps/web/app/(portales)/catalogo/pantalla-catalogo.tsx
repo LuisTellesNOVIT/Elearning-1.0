@@ -9,13 +9,13 @@
  * tu puesto» (RN-RUT-05), con los datos de la misma respuesta de GET /cursos; y `?q=` de la URL es la
  * búsqueda que llega del buscador de la cabecera.
  */
-import { Alerta, Boton, Etiqueta } from '@novit/ui';
+import { Alerta, Boton, Cargando, Etiqueta, Vacio } from '@novit/ui';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useId, useMemo, useState } from 'react';
 import estilos from '../../../components/cursos.module.css';
 import { PortalConSesion } from '../../../components/portal-con-sesion';
-import { IconoBuscar, TarjetaCurso } from '../../../components/tarjeta-curso';
+import { IconoBuscar, SiluetaTarjetas, TarjetaCurso } from '../../../components/tarjeta-curso';
 import {
   accionMatricula,
   type Categoria,
@@ -240,9 +240,9 @@ function Catalogo({ puesto }: { puesto: string | null }) {
 
       {visibles === null ? (
         error ? null : (
-          <p role="status" aria-busy="true">
-            Cargando el catálogo…
-          </p>
+          <Cargando texto="Cargando el catálogo…">
+            <SiluetaTarjetas />
+          </Cargando>
         )
       ) : (
         <>
@@ -270,10 +270,11 @@ function Catalogo({ puesto }: { puesto: string | null }) {
             {visibles.length === 1 ? 'curso encontrado' : 'cursos encontrados'}
           </p>
           {visibles.length === 0 ? (
-            <div className={estilos.vacio}>
-              <p className={estilos.vacioTitulo}>Sin resultados</p>
-              <p>Prueba con otra palabra o quita filtros.</p>
-            </div>
+            <Vacio
+              icono="lupa"
+              texto={<strong>Sin resultados</strong>}
+              detalle="Prueba con otra palabra o quita filtros."
+            />
           ) : (
             <ul className={estilos.grilla} aria-label="Cursos del catálogo">
               {visibles.map((c) => (
@@ -317,7 +318,7 @@ function AccionCurso({
   if (curso.puede_inscribirse) {
     return (
       <Boton
-        variante="primario"
+        variante="secundario"
         bloque
         cargando={inscribiendo}
         onClick={onInscribirme}

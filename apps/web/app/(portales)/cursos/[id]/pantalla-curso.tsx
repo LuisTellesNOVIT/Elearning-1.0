@@ -19,7 +19,17 @@
  * curso», para quien tiene matrícula del curso (antes estaba en cada tarjeta de Mis cursos).
  */
 import { leccionDescargable } from '@novit/reglas';
-import { Alerta, BarraProgreso, Boton, Etiqueta, Tarjeta } from '@novit/ui';
+import {
+  Alerta,
+  BarraProgreso,
+  Boton,
+  Cargando,
+  Etiqueta,
+  Icono,
+  type NombreIcono,
+  Silueta,
+  Tarjeta,
+} from '@novit/ui';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import estilos from '../../../../components/cursos.module.css';
@@ -172,9 +182,19 @@ function DetalleCurso({
   }
   if (!curso) {
     return (
-      <p role="status" aria-busy="true">
-        Cargando el curso…
-      </p>
+      <Cargando texto="Cargando el curso…" className={estilos.cargaDetalle}>
+        <span className={`${estilos.cabecera} ${estilos.siluetaCabecera}`}>
+          <Silueta forma="bloque" className={estilos.siluetaPortadaDetalle} />
+          <span className={estilos.cabeceraCuerpo}>
+            <Silueta ancho="70%" alto={22} />
+            <Silueta lineas={2} />
+            <Silueta forma="bloque" alto={48} />
+          </span>
+        </span>
+        <Silueta forma="tarjeta" alto={72} />
+        <Silueta forma="tarjeta" alto={72} />
+        <Silueta forma="tarjeta" alto={72} />
+      </Cargando>
     );
   }
 
@@ -204,7 +224,6 @@ function DetalleCurso({
         />
         <div className={estilos.cabeceraCuerpo}>
           <h2 id="titulo-curso">{curso.titulo}</h2>
-          <p className={estilos.descripcion}>{curso.descripcion}</p>
           <p className={estilos.meta}>
             {[
               duracion(curso.duracion_min),
@@ -222,7 +241,7 @@ function DetalleCurso({
             </div>
           ) : null}
           {m ? (
-            <>
+            <div className={estilos.avanceCurso}>
               <BarraProgreso valor={m.avance_pct} etiqueta={`Avance de ${curso.titulo}`} />
               <div className={estilos.pieFila}>
                 <Etiqueta tono={tonoEstado(m.estado_visible.codigo)}>
@@ -302,7 +321,7 @@ function DetalleCurso({
                   Tu reseña no se muestra a tus compañeros porque fue ocultada por moderación.
                 </p>
               ) : null}
-            </>
+            </div>
           ) : curso.bloqueo.bloqueado && curso.bloqueo.mensaje ? (
             <p className={estilos.aviso}>{curso.bloqueo.mensaje}</p>
           ) : curso.puede_inscribirse && !sinConexion ? (
@@ -314,77 +333,90 @@ function DetalleCurso({
           ) : curso.obligatorio ? (
             <p className={estilos.meta}>Este curso lo asigna tu empresa.</p>
           ) : null}
+          <p className={estilos.descripcion}>{curso.descripcion}</p>
         </div>
       </section>
 
-      <Tarjeta titulo="Programa del curso">
-        {curso.modulos.length === 0 ? (
-          <p className={estilos.meta}>El curso aún no tiene módulos.</p>
-        ) : (
-          <ol className={estilos.temario}>
-            {curso.modulos.map((mod) => (
-              <li key={mod.id} className={estilos.modulo}>
-                <h3>{mod.titulo}</h3>
-                <ol className={estilos.lecciones}>
-                  {mod.lecciones.map((l) => (
-                    <li
-                      key={l.id}
-                      className={
-                        l.mi_progreso === 'completada' ? estilos.leccionCompletada : undefined
-                      }
-                    >
-                      <span>
-                        {sinConexion && descargado?.lecciones.includes(l.id) ? (
-                          <Link href={rutaLeccion(curso.id, l.id)}>{l.titulo}</Link>
-                        ) : (
-                          l.titulo
-                        )}{' '}
-                        · {duracion(l.duracion_min)}
-                      </span>
-                      {sinConexion && !descargado?.lecciones.includes(l.id) ? (
-                        <NecesitasConexion />
-                      ) : null}
-                      {l.mi_progreso === 'completada' ? (
-                        <span className={estilos.marcaCompletada}>
-                          <span aria-hidden="true">✓</span> Completada
-                        </span>
-                      ) : l.mi_progreso === 'en_curso' ? (
-                        <span className={estilos.marcaEnCurso}>En curso</span>
-                      ) : null}
-                    </li>
-                  ))}
-                </ol>
-              </li>
-            ))}
-          </ol>
-        )}
-      </Tarjeta>
+      {/* T-93 (#471): dos columnas en escritorio (programa y reseñas; comunidad y habilidades). */}
+      <div className={estilos.columnasDetalle}>
+        <div className={estilos.columnaDetalle}>
+          <Tarjeta titulo="Programa del curso">
+            {curso.modulos.length === 0 ? (
+              <p className={estilos.meta}>El curso aún no tiene módulos.</p>
+            ) : (
+              <ol className={estilos.temario}>
+                {curso.modulos.map((mod) => (
+                  <li key={mod.id} className={estilos.modulo}>
+                    <h3>{mod.titulo}</h3>
+                    <ol className={estilos.lecciones}>
+                      {mod.lecciones.map((l) => (
+                        <li
+                          key={l.id}
+                          className={
+                            l.mi_progreso === 'completada' ? estilos.leccionCompletada : undefined
+                          }
+                        >
+                          <span className={estilos.leccionTipo} aria-hidden="true">
+                            <Icono
+                              nombre={l.mi_progreso === 'completada' ? 'check' : iconoTipo(l.tipo)}
+                              tamano={16}
+                            />
+                          </span>
+                          <span className={estilos.leccionNombre}>
+                            {sinConexion && descargado?.lecciones.includes(l.id) ? (
+                              <Link href={rutaLeccion(curso.id, l.id)}>{l.titulo}</Link>
+                            ) : (
+                              l.titulo
+                            )}{' '}
+                            · {duracion(l.duracion_min)}
+                          </span>
+                          {sinConexion && !descargado?.lecciones.includes(l.id) ? (
+                            <NecesitasConexion />
+                          ) : null}
+                          {l.mi_progreso === 'completada' ? (
+                            <span className={estilos.marcaCompletada}>
+                              <span aria-hidden="true">✓</span> Completada
+                            </span>
+                          ) : l.mi_progreso === 'en_curso' ? (
+                            <span className={estilos.marcaEnCurso}>En curso</span>
+                          ) : null}
+                        </li>
+                      ))}
+                    </ol>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </Tarjeta>
 
-      <LoQueAprenderas aprendizajes={curso.aprendizajes} habilidades={curso.habilidades} />
+          {sinConexion ? null : (
+            <SeccionResenas
+              lista={resenas}
+              error={errorResenas}
+              cargandoMas={cargandoMas}
+              onVerMas={() => void alVerMas()}
+            />
+          )}
+        </div>
+        <div className={estilos.columnaDetalle}>
+          {comunidad && !sinConexion ? (
+            <Tarjeta titulo="Comunidad del curso">
+              <p className={estilos.comunidadNombre}>{comunidad.nombre}</p>
+              <p className={estilos.meta}>
+                {plural(comunidad.miembros, 'miembro', 'miembros')}
+                {comunidad.sin_responder > 0
+                  ? ` · ${plural(comunidad.sin_responder, 'pregunta sin responder', 'preguntas sin responder')}`
+                  : ''}
+              </p>
+              <Link href={enlaceComunidad(comunidad.id)} className="fs-boton fs-boton--secundario">
+                Ir a la comunidad
+              </Link>
+            </Tarjeta>
+          ) : null}
 
-      {comunidad && !sinConexion ? (
-        <Tarjeta titulo="Comunidad del curso">
-          <p className={estilos.comunidadNombre}>{comunidad.nombre}</p>
-          <p className={estilos.meta}>
-            {plural(comunidad.miembros, 'miembro', 'miembros')}
-            {comunidad.sin_responder > 0
-              ? ` · ${plural(comunidad.sin_responder, 'pregunta sin responder', 'preguntas sin responder')}`
-              : ''}
-          </p>
-          <Link href={enlaceComunidad(comunidad.id)} className="fs-boton fs-boton--secundario">
-            Ir a la comunidad
-          </Link>
-        </Tarjeta>
-      ) : null}
-
-      {sinConexion ? null : (
-        <SeccionResenas
-          lista={resenas}
-          error={errorResenas}
-          cargandoMas={cargandoMas}
-          onVerMas={() => void alVerMas()}
-        />
-      )}
+          <LoQueAprenderas aprendizajes={curso.aprendizajes} habilidades={curso.habilidades} />
+        </div>
+      </div>
 
       {curso.puede_resenar ? (
         <VentanaResena
@@ -399,4 +431,22 @@ function DetalleCurso({
       ) : null}
     </div>
   );
+}
+
+/** Ícono del tipo de lección en el programa (decorativo). */
+function iconoTipo(tipo: string): NombreIcono {
+  switch (tipo) {
+    case 'video':
+      return 'play';
+    case 'pdf':
+    case 'presentacion':
+    case 'texto':
+      return 'documento';
+    case 'scorm':
+      return 'libro';
+    case 'sesion_vivo':
+      return 'calendario';
+    default:
+      return 'flecha';
+  }
 }
