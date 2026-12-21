@@ -491,7 +491,9 @@ a:hover {
   height: 36px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--color-primario), var(--color-profundo));
+  /* Color de fondo de respaldo bajo el degradado: el texto blanco llega a 4.63:1 en su punto más claro. */
+  background: var(--color-primario-oscuro)
+    linear-gradient(135deg, var(--color-primario), var(--color-profundo));
   color: var(--color-superficie);
   font-size: 0.75rem;
   font-weight: 700;
@@ -521,6 +523,8 @@ a:hover {
   display: flex;
   gap: 4px;
   overflow-x: auto;
+  /* La fila de pestañas no aporta su ancho a la página: se desplaza dentro de su espacio. */
+  contain: inline-size;
   border-bottom: 1px solid var(--color-borde);
   scrollbar-width: thin;
 }
@@ -600,6 +604,7 @@ a:hover {
   margin: 0;
   padding: 2px 2px 6px;
   overflow-x: auto;
+  contain: inline-size;
   list-style: none;
 }
 
@@ -1887,7 +1892,8 @@ a:hover {
 .fs-indicador--destacado {
   align-items: center;
   border: 0;
-  background: linear-gradient(135deg, var(--color-profundo), var(--color-primario));
+  background: var(--color-profundo)
+    linear-gradient(135deg, var(--color-profundo), var(--color-primario));
   color: var(--color-superficie);
 }
 
@@ -1937,6 +1943,7 @@ a:hover {
   min-width: 0;
   max-width: 100%;
   overflow-x: auto;
+  contain: inline-size;
 }
 
 .fs-tabla {
