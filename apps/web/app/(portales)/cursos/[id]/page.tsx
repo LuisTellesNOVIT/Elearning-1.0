@@ -24,7 +24,8 @@ export default async function PaginaCurso({
   return (
     <>
       {/* Bug #400: los datos se piden mientras se descarga el JavaScript. */}
-      <PrecargaApi rutas={[rutaCurso(id), rutaResenas(id)]} />
+      {/* T-98 (#485): las reseñas van con prioridad baja para no quitarle la conexión al JavaScript. */}
+      <PrecargaApi rutas={[rutaCurso(id), { ruta: rutaResenas(id), prioridad: 'baja' }]} />
       <PantallaCurso id={id} abrirResena={resena === '1'} />
     </>
   );
