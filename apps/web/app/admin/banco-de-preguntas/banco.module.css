@@ -16,19 +16,31 @@
 
 .introduccion {
   flex: 1 1 420px;
+  max-width: 760px;
   margin: 0;
-  padding: 12px 14px;
-  border-radius: 10px;
-  background: var(--color-fondo-resaltado);
-  color: var(--color-texto);
+  color: var(--color-texto-secundario);
   font-size: 0.875rem;
 }
 
+.introduccion b {
+  color: var(--color-texto);
+}
+
+/* Acciones a la derecha: la primaria («+ Nueva pregunta») primero (T-94 #472). */
 .acciones {
   display: flex;
+  flex-direction: row-reverse;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+}
+
+@media (max-width: 479px) {
+  .acciones {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    width: 100%;
+  }
 }
 
 .columnas {
@@ -39,10 +51,11 @@
 }
 
 .bancos {
-  padding: 12px;
+  padding: 14px;
   border: 1px solid var(--color-borde);
-  border-radius: 12px;
+  border-radius: var(--radio-l, 16px);
   background: var(--color-superficie);
+  box-shadow: var(--sombra-suave);
 }
 
 .rotulo {
@@ -68,7 +81,7 @@
   width: 100%;
   padding: 10px;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--radio-m, 12px);
   background: none;
   color: var(--color-texto);
   font: inherit;
@@ -101,6 +114,11 @@
 }
 
 .bancoFalta {
+  justify-self: start;
+  margin-top: 4px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--color-advertencia-fondo);
   font-size: 0.75rem;
   font-weight: 700;
   color: var(--color-advertencia-texto);
@@ -120,11 +138,12 @@
 
 .resumen {
   display: grid;
-  gap: 6px;
-  padding: 14px;
+  gap: 10px;
+  padding: 18px 20px;
   border: 1px solid var(--color-borde);
-  border-radius: 12px;
+  border-radius: var(--radio-l, 16px);
   background: var(--color-superficie);
+  box-shadow: var(--sombra-suave);
 }
 
 .resumenTitulo {
@@ -151,19 +170,41 @@
   white-space: nowrap;
 }
 
+/* Resumen del banco como indicadores: total, opción única, múltiple y V/F (T-94 #472). */
 .conteos {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 14px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
   margin: 0;
   font-size: 0.8125rem;
+}
+
+.conteos > span {
+  padding: 10px 12px;
+  border-radius: var(--radio-m, 12px);
+  background: var(--color-velo);
+  color: var(--color-texto-secundario);
+  font-variant-numeric: tabular-nums;
+}
+
+.conteos b {
+  display: block;
+  color: var(--color-texto);
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+
+@media (max-width: 767px) {
+  .conteos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .sorteoOk,
 .sorteoFalta {
   margin: 0;
-  padding: 8px 10px;
-  border-radius: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radio-m, 12px);
   font-size: 0.8125rem;
 }
 
