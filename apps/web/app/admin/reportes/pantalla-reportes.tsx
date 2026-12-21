@@ -1,5 +1,15 @@
 'use client';
-import { Alerta, BarraProgreso, Boton, Etiqueta, Pestanas, Tarjeta } from '@novit/ui';
+import {
+  Alerta,
+  BarraProgreso,
+  Boton,
+  Cargando,
+  Etiqueta,
+  Icono,
+  Pestanas,
+  Silueta,
+  Tarjeta,
+} from '@novit/ui';
 import Link from 'next/link';
 import { type SubmitEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { type Perfil, PortalConSesion } from '../../../components/portal-con-sesion';
@@ -37,6 +47,7 @@ import {
 } from '../recordatorios';
 import { CertificadosYVencimientos, PorCurso } from './pestanas-reportes';
 import estilos from './reportes.module.css';
+import { CabeceraPantalla } from '../comun/cabecera-pantalla';
 
 /**
  * Portal de administración › Reportes (HU-A10, #74; prototipo «Tableros y reportes de avance»).
@@ -142,36 +153,43 @@ function ContenidoReportes({ perfil, empresaId }: { perfil: Perfil; empresaId: s
 
   return (
     <div className={estilos.pantalla}>
-      <div className={estilos.cabecera}>
-        <div>
-          <h2 className={estilos.tituloSeccion}>Tableros y reportes de avance</h2>
-          <p className={estilos.intro}>
-            Control del avance de capacitación de tus trabajadores. Emite reportes para tu cliente y
-            para auditorías SUNAFIL.
-          </p>
-        </div>
-        <div className={estilos.acciones}>
-          {puedeProgramar ? (
-            <Boton
-              variante="secundario"
-              onClick={() => {
-                setAviso(null);
-                setDialogoAbierto(true);
-              }}
-            >
-              <span aria-hidden="true">🗓 </span>Programar envío
-            </Boton>
-          ) : null}
-          {puedeExportar ? (
-            <Boton variante="secundario" disabled={preparando} onClick={() => void pedirExcel()}>
-              <span aria-hidden="true">⬇ </span>Excel
-            </Boton>
-          ) : null}
-          <Link className={estilos.botonPdf} href={rutaImprimible(empresaId)}>
-            <span aria-hidden="true">⬇ </span>PDF
-          </Link>
-        </div>
-      </div>
+      <CabeceraPantalla
+        descripcion={
+          <>
+            <h2 className={estilos.tituloSeccion}>Tableros y reportes de avance</h2>
+            <p className={estilos.intro}>
+              Control del avance de capacitación de tus trabajadores. Emite reportes para tu cliente
+              y para auditorías SUNAFIL.
+            </p>
+          </>
+        }
+        acciones={
+          <>
+            <Link className="fs-boton fs-boton--primario" href={rutaImprimible(empresaId)}>
+              <Icono nombre="bajar" />
+              PDF
+            </Link>
+            {puedeExportar ? (
+              <Boton variante="secundario" disabled={preparando} onClick={() => void pedirExcel()}>
+                <Icono nombre="bajar" />
+                Excel
+              </Boton>
+            ) : null}
+            {puedeProgramar ? (
+              <Boton
+                variante="secundario"
+                onClick={() => {
+                  setAviso(null);
+                  setDialogoAbierto(true);
+                }}
+              >
+                <Icono nombre="calendario" />
+                Programar envío
+              </Boton>
+            ) : null}
+          </>
+        }
+      />
 
       <AvisoExportacion estado={exportacion} />
       <div aria-live="polite">{aviso ? <Alerta tono="exito">{aviso}</Alerta> : null}</div>
@@ -180,7 +198,8 @@ function ContenidoReportes({ perfil, empresaId }: { perfil: Perfil; empresaId: s
       {puedeProgramar && programados.length > 0 ? (
         <section className={estilos.programados} aria-labelledby="titulo-programados">
           <h2 id="titulo-programados" className={estilos.programadosTitulo}>
-            <span aria-hidden="true">🗓 </span>Envíos automáticos activos
+            <Icono nombre="calendario" />
+            Envíos automáticos activos
           </h2>
           <ul className={estilos.listaProgramados}>
             {programados.map((p) => (
@@ -200,7 +219,7 @@ function ContenidoReportes({ perfil, empresaId }: { perfil: Perfil; empresaId: s
                   aria-label={`Cancelar el envío ${ETIQUETA_FRECUENCIA[p.frecuencia].toLowerCase()} a ${p.destinatarios.join(', ')}`}
                   onClick={() => void cancelarProgramado(p)}
                 >
-                  ✕
+                  <Icono nombre="cerrar" tamano={14} />
                 </button>
               </li>
             ))}
@@ -235,9 +254,10 @@ function ContenidoReportes({ perfil, empresaId }: { perfil: Perfil; empresaId: s
             contenido: (
               <div className={estilos.panel}>
                 {reporte === null && error === null ? (
-                  <p role="status" aria-busy="true">
-                    Cargando el reporte…
-                  </p>
+                  <Cargando texto="Cargando el reporte…">
+                    <Silueta forma="bloque" alto={56} />
+                    <Silueta lineas={3} />
+                  </Cargando>
                 ) : null}
                 {reporte !== null ? (
                   <Reporte
@@ -618,8 +638,8 @@ function Reporte({
         {r.cursos_criticos.length === 0 ? (
           <p className={estilos.vacio}>Sin cursos obligatorios asignados.</p>
         ) : (
-          <div className={estilos.tablaDesplazable}>
-            <table className={estilos.tabla}>
+          <div className={`fs-tabla-contenedor ${estilos.tablaDesplazable}`}>
+            <table className={`fs-tabla ${estilos.tabla}`}>
               <thead>
                 <tr>
                   <th scope="col">Curso</th>
@@ -640,9 +660,9 @@ function Reporte({
                         </>
                       ) : null}
                     </th>
-                    <td>{numero(c.inscritos)}</td>
-                    <td>{porcentaje(c.porcentaje)}</td>
-                    <td>{nota(c.nota_promedio)}</td>
+                    <td data-columna="Inscritos">{numero(c.inscritos)}</td>
+                    <td data-columna="Cumplimiento">{porcentaje(c.porcentaje)}</td>
+                    <td data-columna="Nota promedio">{nota(c.nota_promedio)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -709,8 +729,8 @@ function Reporte({
         {filtrados.length === 0 ? (
           <p className={estilos.vacio}>Ningún trabajador con estos filtros.</p>
         ) : (
-          <div className={estilos.tablaDesplazable}>
-            <table className={estilos.tabla}>
+          <div className={`fs-tabla-contenedor ${estilos.tablaDesplazable}`}>
+            <table className={`fs-tabla ${estilos.tabla}`}>
               <thead>
                 <tr>
                   <th scope="col">Trabajador</th>
@@ -733,13 +753,13 @@ function Reporte({
                       <span className={estilos.nombre}>{t.nombre}</span>
                       <span className={estilos.cargo}>{t.cargo ?? 'Sin cargo'}</span>
                     </th>
-                    <td>{t.sede ?? 'Sin sede'}</td>
-                    <td>
+                    <td data-columna="Sede">{t.sede ?? 'Sin sede'}</td>
+                    <td data-columna="Avance">
                       {t.avance.cumplen}/{t.avance.asignados} · {porcentaje(t.avance.porcentaje)}
                     </td>
-                    <td>{t.por_vencer}</td>
-                    <td>{nota(t.nota_promedio)}</td>
-                    <td>
+                    <td data-columna="Venc.">{t.por_vencer}</td>
+                    <td data-columna="Nota">{nota(t.nota_promedio)}</td>
+                    <td data-columna="Estado">
                       <Etiqueta tono={TONO_ESTADO[t.estado.codigo]}>{t.estado.etiqueta}</Etiqueta>
                     </td>
                     {puedeRecordar ? (
@@ -758,7 +778,7 @@ function Reporte({
                             )
                           }
                         >
-                          <span aria-hidden="true">💬</span>
+                          <Icono nombre="comunidades" tamano={16} />
                         </button>
                       </td>
                     ) : null}
@@ -790,7 +810,11 @@ function ListaGrupos({ grupos, ranking }: { grupos: GrupoReporte[]; ranking: boo
               <span className={estilos.nombre}>{g.nombre}</span>
               <span className={estilos.cifra}>{porcentaje(g.porcentaje)}</span>
             </div>
-            <BarraProgreso valor={g.porcentaje ?? 0} etiqueta={`Cumplimiento de ${g.nombre}`} />
+            <BarraProgreso
+              valor={g.porcentaje ?? 0}
+              etiqueta={`Cumplimiento de ${g.nombre}`}
+              mostrarValor={false}
+            />
             <span className={estilos.cargo}>
               {numero(g.trabajadores)} trabajadores · {numero(g.vencidos)} vencidos · nota{' '}
               {nota(g.nota_promedio)}

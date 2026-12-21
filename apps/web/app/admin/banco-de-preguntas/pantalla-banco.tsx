@@ -8,7 +8,7 @@
  * «+ Nuevo banco» del prototipo no se construye: el banco se crea con el curso (#159, punto 4).
  */
 import type { DificultadPregunta, TipoPregunta } from '@novit/reglas';
-import { Alerta, Boton } from '@novit/ui';
+import { Alerta, Boton, Cargando, Silueta, Vacio } from '@novit/ui';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { PortalConSesion } from '../../../components/portal-con-sesion';
@@ -125,13 +125,20 @@ export function ContenidoBanco({ cursoInicial = null }: { cursoInicial?: string 
           {error}
         </Alerta>
       ) : null}
-      {bancos === null && error === null ? <p className={estilos.vacio}>Cargando bancos…</p> : null}
+      {bancos === null && error === null ? (
+        <Cargando texto="Cargando bancos…">
+          <Silueta forma="tarjeta" alto={180} />
+        </Cargando>
+      ) : null}
       {bancos !== null && bancos.length === 0 ? (
-        <p className={estilos.vacio}>
-          {catalogoGlobal
-            ? 'Aún no hay bancos del catálogo general. Cada curso tiene su banco: se crea al crear el curso.'
-            : 'Aún no hay bancos. Cada curso de tu empresa tiene su banco: se crea al crear el curso.'}
-        </p>
+        <Vacio
+          icono="banco"
+          texto={
+            catalogoGlobal
+              ? 'Aún no hay bancos del catálogo general. Cada curso tiene su banco: se crea al crear el curso.'
+              : 'Aún no hay bancos. Cada curso de tu empresa tiene su banco: se crea al crear el curso.'
+          }
+        />
       ) : null}
 
       {bancos !== null && bancos.length > 0 ? (

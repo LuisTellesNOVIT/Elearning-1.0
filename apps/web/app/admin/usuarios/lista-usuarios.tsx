@@ -6,8 +6,13 @@ import {
   Boton,
   CampoSeleccion,
   CampoTexto,
+  Cargando,
   Casilla,
   Etiqueta,
+  Icono,
+  Paginacion,
+  Silueta,
+  Vacio,
 } from '@novit/ui';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
@@ -38,7 +43,9 @@ import { EnlaceInvitacion } from './enlace-invitacion';
 import { FormularioUsuario } from './formulario-usuario';
 import { ImportarUsuarios } from './importar-usuarios';
 import { textoUltimoAcceso } from './ultimo-acceso';
+import { CabeceraPantalla } from '../comun/cabecera-pantalla';
 import estilos from './usuarios.module.css';
+import '../comun/tabla-adaptable.css';
 
 interface Props {
   sedes: readonly Sede[];
@@ -258,8 +265,32 @@ export function ListaUsuariosAdmin({ sedes, areas, puestos, puedeGestionar }: Pr
   const totalPaginas = lista === null ? 1 : Math.max(1, Math.ceil(lista.total / lista.por_pagina));
 
   return (
-    <div className="usuarios">
-      <div className="usuarios-barra">
+    <div className={`usuarios ${estilos.pantalla}`}>
+      {puedeGestionar ? (
+        <CabeceraPantalla
+          acciones={
+            <>
+              <Boton
+                onClick={() => {
+                  setPanel('nuevo');
+                }}
+              >
+                + Crear usuario
+              </Boton>
+              <Boton
+                variante="secundario"
+                aria-expanded={panel === 'importar'}
+                onClick={() => {
+                  setPanel(panel === 'importar' ? 'lista' : 'importar');
+                }}
+              >
+                Importar Excel
+              </Boton>
+            </>
+          }
+        />
+      ) : null}
+      <div className={`fs-filtros ${estilos.filtros}`}>
         <CampoTexto
           type="search"
           etiqueta="Buscar"
@@ -296,26 +327,6 @@ export function ListaUsuariosAdmin({ sedes, areas, puestos, puedeGestionar }: Pr
             cambiarFiltro('estado', evento.target.value);
           }}
         />
-        {puedeGestionar ? (
-          <div className="usuarios-barra__botones">
-            <Boton
-              variante="secundario"
-              aria-expanded={panel === 'importar'}
-              onClick={() => {
-                setPanel(panel === 'importar' ? 'lista' : 'importar');
-              }}
-            >
-              Importar Excel
-            </Boton>
-            <Boton
-              onClick={() => {
-                setPanel('nuevo');
-              }}
-            >
-              + Crear usuario
-            </Boton>
-          </div>
-        ) : null}
       </div>
 
       {panel === 'importar' ? (
@@ -384,8 +395,185 @@ export function ListaUsuariosAdmin({ sedes, areas, puestos, puedeGestionar }: Pr
         ) : null}
       </div>
 
+      {puedeGestionar ? (
+        <AsignarCursos
+          abierto={asignando}
+          personas={new Map([...elegidos].map(([id, e]) => [id, e.nombre]))}
+          onCerrar={() => {
+            setAsignando(false);
+          }}
+          onHecho={(resultados) => {
+            setAsignando(false);
+            setAsignacion(resultados);
+            setElegidos(new Map());
+          }}
+        />
+      ) : null}
+
+      {lista === null && error === null ? (
+        <Cargando texto="Cargando usuarios…">
+          <Silueta forma="bloque" alto={44} />
+          <Silueta lineas={6} />
+        </Cargando>
+      ) : null}
+
+      {lista !== null && lista.datos.length === 0 ? (
+        <Vacio texto="No hay usuarios con estos filtros." icono="perfil" />
+      ) : null}
+
+      {lista !== null && lista.datos.length > 0 ? (
+        <div className={`fs-tarjeta ${estilos.tarjetaTabla}`}>
+          {puedeGestionar ? (
+            <div className={estilos.seleccionarPagina}>
+              <Casilla
+                etiqueta="Seleccionar los usuarios de esta página"
+                checked={todaLaPagina}
+                onChange={(e) => {
+                  alternarPagina(e.target.checked);
+                }}
+              />
+            </div>
+          ) : null}
+          <div className="fs-tabla-contenedor">
+            <table className={`fs-tabla ${estilos.tabla}`}>
+              <caption className="usuarios-oculto">Usuarios</caption>
+              <thead>
+                <tr>
+                  {puedeGestionar ? (
+                    <th scope="col" className={estilos.casilla}>
+                      <span className="usuarios-oculto">Seleccionar</span>
+                    </th>
+                  ) : null}
+                  <th scope="col">Usuario</th>
+                  <th scope="col">Sede / Puesto</th>
+                  <th scope="col">Rol</th>
+                  <th scope="col">Último acceso</th>
+                  <th scope="col">Avance</th>
+                  <th scope="col">Estado</th>
+                  <th scope="col">
+                    <span className="usuarios-oculto">Acciones</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {lista.datos.map((u) => (
+                  <tr key={u.id}>
+                    {puedeGestionar ? (
+                      <td data-titulo="Seleccionar" className={estilos.casilla}>
+                        <input
+                          type="checkbox"
+                          className="fs-casilla__control"
+                          aria-label={`Seleccionar a ${nombreCompleto(u)}`}
+                          checked={elegidos.has(u.id)}
+                          onChange={(e) => {
+                            alternar(u, e.target.checked);
+                          }}
+                        />
+                      </td>
+                    ) : null}
+                    {/* Avatar, nombre y documento en la primera columna (T-94 #472). */}
+                    <td data-titulo="Usuario" className={estilos.persona}>
+                      <div className="usuarios-persona">
+                        <Avatar nombre={nombreCompleto(u)} />
+                        <div className={estilos.personaTextos}>
+                          <div className="usuarios-persona__nombre">{nombreCompleto(u)}</div>
+                          <div className="usuarios-persona__detalle">
+                            {u.tipo_documento.toUpperCase()} {u.nro_documento} ·{' '}
+                            {ORIGENES[u.origen] ?? u.origen}
+                          </div>
+                          <div className={`usuarios-persona__detalle ${estilos.contacto}`}>
+                            {u.email ?? u.celular ?? 'Sin contacto'}
+                          </div>
+                        </div>
+                      </div>
+                    </td>
+                    <td data-titulo="Sede / Puesto" data-columna="Sede / Puesto">
+                      <div>
+                        {u.sede?.nombre ?? 'Sin sede'}
+                        <div className="usuarios-persona__detalle">
+                          {u.puesto?.nombre ?? 'Sin puesto'}
+                        </div>
+                      </div>
+                    </td>
+                    <td data-titulo="Rol" data-columna="Rol">
+                      {u.roles.map((r) => ROLES[r.clave] ?? r.clave).join(', ')}
+                    </td>
+                    <td data-titulo="Último acceso" data-columna="Último acceso">
+                      {textoUltimoAcceso(u.ultimo_acceso)}
+                    </td>
+                    <td data-titulo="Avance" data-columna="Avance" className={estilos.avance}>
+                      {u.avance_pct === null ? (
+                        <span>
+                          <span aria-hidden="true">—</span>
+                          <span className="usuarios-oculto">Sin cursos</span>
+                        </span>
+                      ) : (
+                        <BarraProgreso
+                          valor={u.avance_pct}
+                          etiqueta={`Avance de ${nombreCompleto(u)}`}
+                        />
+                      )}
+                    </td>
+                    <td data-titulo="Estado" data-columna="Estado">
+                      <Etiqueta tono={ESTADOS[u.estado].tono}>
+                        {ESTADOS[u.estado].etiqueta}
+                      </Etiqueta>
+                    </td>
+                    <td data-titulo="Acciones" className={estilos.accionesFila}>
+                      <div className="usuarios-fila-acciones">
+                        <Link href={`/admin/usuarios/${u.id}`} className={estilos.enlacePerfil}>
+                          Ver perfil<span className="usuarios-oculto"> de {nombreCompleto(u)}</span>
+                        </Link>
+                        {puedeGestionar ? (
+                          <>
+                            {/* RN-USR-05 (P-168 #368): también al admin activo que solo tiene PIN. */}
+                            {u.puede_reenviar_invitacion && u.email !== null ? (
+                              <Boton
+                                variante="texto"
+                                onClick={() => {
+                                  void accion(u, 'reenviar');
+                                }}
+                              >
+                                Reenviar invitación
+                              </Boton>
+                            ) : null}
+                            {u.puede_reenviar_invitacion ? (
+                              <Boton
+                                variante="texto"
+                                onClick={() => {
+                                  void accion(u, 'copiar');
+                                }}
+                              >
+                                Copiar enlace
+                              </Boton>
+                            ) : null}
+                            {u.estado !== 'inactivo' ? (
+                              <Boton
+                                variante="texto"
+                                aria-label={`Desactivar a ${nombreCompleto(u)}`}
+                                onClick={() => {
+                                  void accion(u, 'desactivar');
+                                }}
+                              >
+                                Desactivar
+                              </Boton>
+                            ) : null}
+                          </>
+                        ) : null}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Barra de selección fija al pie mientras hay elegidos (T-94 #472). */}
       {puedeGestionar && elegidos.size > 0 ? (
         <div className={estilos.seleccion} role="region" aria-label="Usuarios seleccionados">
+          <Icono nombre="check" />
           <p role="status">
             {elegidos.size === 1
               ? '1 usuario seleccionado'
@@ -423,184 +611,19 @@ export function ListaUsuariosAdmin({ sedes, areas, puestos, puedeGestionar }: Pr
           </Boton>
         </div>
       ) : null}
-      {puedeGestionar ? (
-        <AsignarCursos
-          abierto={asignando}
-          personas={new Map([...elegidos].map(([id, e]) => [id, e.nombre]))}
-          onCerrar={() => {
-            setAsignando(false);
-          }}
-          onHecho={(resultados) => {
-            setAsignando(false);
-            setAsignacion(resultados);
-            setElegidos(new Map());
-          }}
-        />
-      ) : null}
-
-      {lista !== null && lista.datos.length === 0 ? (
-        <p className="usuarios-vacio">No hay usuarios con estos filtros.</p>
-      ) : null}
-
-      {puedeGestionar && lista !== null && lista.datos.length > 0 ? (
-        <Casilla
-          etiqueta="Seleccionar los usuarios de esta página"
-          checked={todaLaPagina}
-          onChange={(e) => {
-            alternarPagina(e.target.checked);
-          }}
-        />
-      ) : null}
-      {lista !== null && lista.datos.length > 0 ? (
-        <table className={`usuarios-tabla ${estilos.tabla}`}>
-          <caption className="usuarios-oculto">Usuarios</caption>
-          <thead>
-            <tr>
-              {puedeGestionar ? (
-                <th scope="col" className={estilos.casilla}>
-                  <span className="usuarios-oculto">Seleccionar</span>
-                </th>
-              ) : null}
-              <th scope="col">Usuario</th>
-              <th scope="col">Documento</th>
-              <th scope="col">Sede / Puesto</th>
-              <th scope="col">Rol</th>
-              <th scope="col">Último acceso</th>
-              <th scope="col">Avance</th>
-              <th scope="col">Estado</th>
-              <th scope="col">Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            {lista.datos.map((u) => (
-              <tr key={u.id}>
-                {puedeGestionar ? (
-                  <td data-titulo="Seleccionar" className={estilos.casilla}>
-                    <input
-                      type="checkbox"
-                      className="fs-casilla__control"
-                      aria-label={`Seleccionar a ${nombreCompleto(u)}`}
-                      checked={elegidos.has(u.id)}
-                      onChange={(e) => {
-                        alternar(u, e.target.checked);
-                      }}
-                    />
-                  </td>
-                ) : null}
-                <td data-titulo="Usuario">
-                  <div className="usuarios-persona">
-                    <Avatar nombre={nombreCompleto(u)} />
-                    <div>
-                      <div className="usuarios-persona__nombre">{nombreCompleto(u)}</div>
-                      <div className="usuarios-persona__detalle">
-                        {u.email ?? u.celular ?? 'Sin contacto'}
-                      </div>
-                    </div>
-                  </div>
-                </td>
-                <td data-titulo="Documento">
-                  {u.tipo_documento.toUpperCase()} {u.nro_documento}
-                  <div className="usuarios-persona__detalle">{ORIGENES[u.origen] ?? u.origen}</div>
-                </td>
-                <td data-titulo="Sede / Puesto">
-                  {u.sede?.nombre ?? 'Sin sede'}
-                  <div className="usuarios-persona__detalle">
-                    {u.puesto?.nombre ?? 'Sin puesto'}
-                  </div>
-                </td>
-                <td data-titulo="Rol">
-                  {u.roles.map((r) => ROLES[r.clave] ?? r.clave).join(', ')}
-                </td>
-                <td data-titulo="Último acceso">{textoUltimoAcceso(u.ultimo_acceso)}</td>
-                <td data-titulo="Avance" className={estilos.avance}>
-                  {u.avance_pct === null ? (
-                    <>
-                      <span aria-hidden="true">—</span>
-                      <span className="usuarios-oculto">Sin cursos</span>
-                    </>
-                  ) : (
-                    <BarraProgreso
-                      valor={u.avance_pct}
-                      etiqueta={`Avance de ${nombreCompleto(u)}`}
-                    />
-                  )}
-                </td>
-                <td data-titulo="Estado">
-                  <Etiqueta tono={ESTADOS[u.estado].tono}>{ESTADOS[u.estado].etiqueta}</Etiqueta>
-                </td>
-                <td data-titulo="Acciones">
-                  <div className="usuarios-fila-acciones">
-                    <Link href={`/admin/usuarios/${u.id}`} className={estilos.enlacePerfil}>
-                      Ver perfil<span className="usuarios-oculto"> de {nombreCompleto(u)}</span>
-                    </Link>
-                    {puedeGestionar ? (
-                      <>
-                        {/* RN-USR-05 (P-168 #368): también al admin activo que solo tiene PIN. */}
-                        {u.puede_reenviar_invitacion && u.email !== null ? (
-                          <Boton
-                            variante="texto"
-                            onClick={() => {
-                              void accion(u, 'reenviar');
-                            }}
-                          >
-                            Reenviar invitación
-                          </Boton>
-                        ) : null}
-                        {u.puede_reenviar_invitacion ? (
-                          <Boton
-                            variante="texto"
-                            onClick={() => {
-                              void accion(u, 'copiar');
-                            }}
-                          >
-                            Copiar enlace
-                          </Boton>
-                        ) : null}
-                        {u.estado !== 'inactivo' ? (
-                          <Boton
-                            variante="texto"
-                            aria-label={`Desactivar a ${nombreCompleto(u)}`}
-                            onClick={() => {
-                              void accion(u, 'desactivar');
-                            }}
-                          >
-                            Desactivar
-                          </Boton>
-                        ) : null}
-                      </>
-                    ) : null}
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      ) : null}
-
       {lista !== null && lista.total > 0 ? (
-        <nav className="usuarios-paginacion" aria-label="Páginas de usuarios">
-          <span>
-            Mostrando {lista.datos.length} de {lista.total.toLocaleString('es-PE')} usuarios
-          </span>
-          <Boton
-            variante="secundario"
-            disabled={pagina <= 1}
-            onClick={() => {
-              setPagina(pagina - 1);
-            }}
-          >
-            Anterior
-          </Boton>
-          <Boton
-            variante="secundario"
-            disabled={pagina >= totalPaginas}
-            onClick={() => {
-              setPagina(pagina + 1);
-            }}
-          >
-            Siguiente
-          </Boton>
-        </nav>
+        <Paginacion
+          etiqueta="Páginas de usuarios"
+          texto={`Mostrando ${lista.datos.length} de ${lista.total.toLocaleString('es-PE')} usuarios`}
+          hayAnterior={pagina > 1}
+          haySiguiente={pagina < totalPaginas}
+          alAnterior={() => {
+            setPagina(pagina - 1);
+          }}
+          alSiguiente={() => {
+            setPagina(pagina + 1);
+          }}
+        />
       ) : null}
     </div>
   );

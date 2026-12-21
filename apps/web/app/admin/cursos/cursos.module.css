@@ -24,31 +24,6 @@
   margin-left: auto;
 }
 
-.tabla {
-  width: 100%;
-  border-collapse: collapse;
-  background: var(--color-superficie);
-  border: 1px solid var(--color-borde);
-  border-radius: 14px;
-  overflow: hidden;
-  font-size: 0.875rem;
-}
-
-.tabla th {
-  padding: 10px 14px;
-  text-align: left;
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  color: var(--color-texto-secundario);
-  border-bottom: 1px solid var(--color-borde);
-}
-
-.tabla td {
-  padding: 12px 14px;
-  border-bottom: 1px solid var(--color-borde);
-  vertical-align: middle;
-}
-
 .cursoCelda {
   display: flex;
   align-items: center;
@@ -168,11 +143,19 @@
   font: inherit;
 }
 
+/* Cabecera fija del editor: «← Cursos», estado y acciones (T-94 #472). */
 .cabecera {
+  position: sticky;
+  top: 0;
+  z-index: 4;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
+  margin: -8px -8px 0;
+  padding: 8px;
+  border-radius: var(--radio-m, 12px);
+  background: var(--color-fondo);
 }
 
 .cabeceraBotones {
@@ -189,7 +172,7 @@
 
 .columnas {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 260px;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 320px);
   gap: 16px;
   align-items: start;
 }
@@ -202,7 +185,7 @@
 
 .lateral {
   position: sticky;
-  top: 16px;
+  top: 76px;
 }
 
 .resumen {
@@ -332,47 +315,14 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .lateral {
+  .lateral,
+  .cabecera {
     position: static;
   }
 }
 
 /* En el celular la tabla pasa a tarjetas: cada celda muestra su título. */
 @media (max-width: 767px) {
-  .tabla,
-  .tabla tbody,
-  .tabla tr,
-  .tabla td {
-    display: block;
-    width: 100%;
-  }
-
-  .tabla thead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-  }
-
-  .tabla tr {
-    padding: 8px 0;
-    border-bottom: 1px solid var(--color-borde);
-  }
-
-  .tabla td {
-    padding: 6px 14px;
-    border-bottom: 0;
-  }
-
-  .tabla td[data-etiqueta]:not(:first-child)::before {
-    content: attr(data-etiqueta);
-    display: block;
-    font-size: 0.7rem;
-    text-transform: uppercase;
-    color: var(--color-texto-secundario);
-  }
-
   .barraBotones {
     margin-left: 0;
   }

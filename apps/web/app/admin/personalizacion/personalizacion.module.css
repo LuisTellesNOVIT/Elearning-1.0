@@ -117,7 +117,7 @@
 .vistaMarco {
   padding: 14px;
   border: 1px solid var(--color-borde);
-  border-radius: 14px;
+  border-radius: var(--radio-l, 16px);
   background: var(--color-superficie);
   box-shadow: 0 4px 20px rgb(16 42 67 / 6%);
 }

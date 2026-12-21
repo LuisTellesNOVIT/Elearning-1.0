@@ -1,41 +1,18 @@
-/* Tablero (HU-A01, #71). Colores de la marca en variables (@novit/ui). */
+/*
+ * Tablero (HU-A01, #71), renovado según la muestra aprobada por NOVIT el 20/12/2026 (T-94 #472):
+ * descripción y «PDF» arriba, 4 indicadores (el primero destacado con anillo) y 2 paneles. Las
+ * piezas comunes (fs-indicadores, fs-indicador, fs-boton, fs-tabla) vienen de @novit/ui (T-92).
+ */
 .pantalla {
   display: grid;
-  gap: 18px;
+  gap: 20px;
   width: 100%;
   max-width: 1240px;
   min-width: 0;
 }
 
-.cabecera {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px 18px;
-}
-
-.botonPdf {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 18px;
-  border-radius: 10px;
-  background: var(--color-primario);
-  color: var(--color-superficie);
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.botonPdf:hover {
-  background: var(--color-primario-oscuro);
-}
-
 .intro {
-  margin: 0;
   max-width: 680px;
-  font-size: 0.875rem;
-  color: var(--color-texto-secundario);
 }
 
 .oculto {
@@ -43,58 +20,74 @@
   width: 1px;
   height: 1px;
   overflow: hidden;
-  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
   white-space: nowrap;
 }
 
-.kpis {
+/* ── Carga: silueta de los 4 indicadores y de los 2 paneles ─────────── */
+.cargando {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
+  gap: 20px;
+}
+
+.siluetaKpis {
+  display: grid;
+  grid-template-columns: 1.3fr repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.siluetaPaneles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+/* ── Indicadores ─────────────────────────────────────────────────────── */
+.kpis {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .kpi {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
   min-width: 0;
-  padding: 18px 20px;
-  border: 1px solid var(--color-borde);
-  border-radius: 14px;
-  background: var(--color-superficie);
 }
 
-.kpiDestacado {
-  border-color: transparent;
-  background: var(--color-primario-oscuro);
-  color: #fff;
+.kpiCuerpo {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.kpiEtiqueta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.kpiEtiqueta i {
+  font-style: normal;
 }
 
 .kpiTitulo {
-  font-size: 0.75rem;
-  font-weight: 600;
   color: var(--color-texto-secundario);
+  font-size: 0.8125rem;
 }
 
 .kpiValor {
-  font-size: 1.875rem;
-  font-weight: 800;
+  font-size: var(--texto-cifra, 1.875rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
   line-height: 1.15;
-  color: var(--color-texto);
 }
 
 .kpiNota {
-  font-size: 0.75rem;
   color: var(--color-texto-secundario);
-}
-
-.kpiDestacado .kpiTitulo,
-.kpiDestacado .kpiValor,
-.kpiDestacado .kpiNota {
-  color: #fff;
+  font-size: 0.75rem;
 }
 
 .kpiPeligro {
@@ -105,70 +98,124 @@
   color: var(--color-advertencia-texto);
 }
 
+/*
+ * Destacado: el anillo es la propia cifra (un solo <span>), con el nombre arriba y la nota abajo a
+ * su derecha. El fondo y el texto blanco vienen de .fs-indicador--destacado.
+ */
+.kpi:first-child .kpiCuerpo {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'anillo titulo'
+    'anillo nota';
+  align-items: center;
+  column-gap: 18px;
+  row-gap: 4px;
+}
+
+.kpi:first-child .kpiTitulo {
+  grid-area: titulo;
+  align-self: end;
+  color: var(--color-claro);
+}
+
+.kpi:first-child .kpiNota {
+  grid-area: nota;
+  align-self: start;
+  color: var(--color-claro);
+  font-size: 0.8125rem;
+}
+
+.anillo {
+  display: grid;
+  grid-area: anillo;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      closest-side,
+      var(--color-profundo) 0 calc(100% - 9px),
+      transparent calc(100% - 8px)
+    ),
+    conic-gradient(
+      var(--color-superficie) 0 var(--anillo-valor),
+      rgb(255 255 255 / 20%) var(--anillo-valor) 100%
+    );
+  color: var(--color-superficie);
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ── Paneles ─────────────────────────────────────────────────────────── */
 .paneles {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 18px;
+  align-items: start;
 }
 
 .ayuda {
-  margin: -6px 0 16px;
+  margin: -6px 0 14px;
   font-size: 0.75rem;
   color: var(--color-texto-secundario);
 }
 
 .lista {
   display: grid;
-  gap: 14px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/* Fila: nombre · barra · cifra, como «Avance por sede» de la muestra. */
 .fila {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 11rem) minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
   min-width: 0;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-borde);
+  font-size: 0.875rem;
 }
 
-.puesto {
-  display: grid;
-  flex-shrink: 0;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: var(--color-fondo-resaltado);
-  font-size: 0.8125rem;
-  font-weight: 800;
-  color: var(--color-primario-oscuro);
-}
-
-.detalle {
-  display: grid;
-  flex: 1;
-  gap: 5px;
-  min-width: 0;
-}
-
-.encabezadoFila {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 4px 10px;
-  font-size: 0.8125rem;
+.fila:last-child {
+  border-bottom: 0;
 }
 
 .nombre {
   min-width: 0;
-  font-weight: 700;
+  font-weight: 500;
   overflow-wrap: anywhere;
 }
 
+.nombre :global(.fs-etiqueta) {
+  margin-top: 2px;
+}
+
+.barra {
+  min-width: 0;
+}
+
 .cifra {
-  color: var(--color-texto-secundario);
+  display: grid;
+  justify-items: end;
+  min-width: 3.5rem;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.cifra strong {
+  font-weight: 700;
+}
+
+.cifra small {
+  color: var(--color-texto-secundario);
+  font-size: 0.75rem;
 }
 
 .vacio {
@@ -177,45 +224,31 @@
   color: var(--color-texto-secundario);
 }
 
+/* «¿Cómo se calculan los indicadores?» al final, como enlace de texto. */
 .formulas {
   font-size: 0.8125rem;
   color: var(--color-texto-secundario);
 }
 
 .formulas summary {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
   cursor: pointer;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--color-primario-oscuro);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .formulas ul {
   display: grid;
   gap: 6px;
-  margin: 10px 0 0;
+  margin: 6px 0 0;
   padding-left: 20px;
 }
 
 /* Cumplimiento por empresa (consola, T-69 #410). */
-.empresas {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.8125rem;
-}
-
-.empresas th {
-  padding: 8px;
-  border-bottom: 1px solid var(--color-borde);
-  text-align: left;
-  font-size: 0.75rem;
-  color: var(--color-texto-secundario);
-}
-
-.empresas td {
-  padding: 10px 8px;
-  border-bottom: 1px solid var(--color-borde);
-  vertical-align: middle;
-}
-
 .nombreEmpresa {
   font-weight: 700;
   color: var(--color-texto);
@@ -232,54 +265,18 @@
   font-variant-numeric: tabular-nums;
 }
 
-@media (max-width: 960px) {
-  .kpis {
+@media (max-width: 1023px) {
+  .siluetaKpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .paneles {
+  .paneles,
+  .siluetaPaneles {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
-/* 360 px: cada empresa es una tarjeta con la etiqueta de cada dato. */
-@media (max-width: 720px) {
-  .empresas thead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-  }
-
-  .empresas,
-  .empresas tbody,
-  .empresas tr,
-  .empresas td {
-    display: block;
-    width: 100%;
-  }
-
-  .empresas tr {
-    padding: 10px 0;
-    border-bottom: 1px solid var(--color-borde);
-  }
-
-  .empresas td {
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 4px 0;
-    border-bottom: none;
-  }
-
-  .empresas td::before {
-    content: attr(data-columna);
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: var(--color-texto-secundario);
-  }
-
+@media (max-width: 767px) {
   .celdaBarra {
     flex: 0 1 160px;
     min-width: 0;
@@ -287,16 +284,30 @@
   }
 }
 
-@media (max-width: 400px) {
-  .kpis {
-    gap: 10px;
+@media (max-width: 479px) {
+  .fila {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'nombre cifra'
+      'barra barra';
+    row-gap: 6px;
   }
 
-  .kpi {
-    padding: 14px;
+  .nombre {
+    grid-area: nombre;
   }
 
-  .kpiValor {
-    font-size: 1.5rem;
+  .cifra {
+    grid-area: cifra;
+  }
+
+  .barra {
+    grid-area: barra;
+  }
+
+  .anillo {
+    width: 80px;
+    height: 80px;
+    font-size: 1.125rem;
   }
 }

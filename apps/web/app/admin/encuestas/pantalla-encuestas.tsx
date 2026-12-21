@@ -1,5 +1,5 @@
 'use client';
-import { Alerta, Boton } from '@novit/ui';
+import { Alerta, Boton, Cargando, Silueta } from '@novit/ui';
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { type Perfil, PortalConSesion } from '../../../components/portal-con-sesion';
 import {
@@ -213,9 +213,10 @@ function ContenidoEncuestas({
       {pestana === 'dashboard' && puedeVer ? (
         resultados === null ? (
           error ? null : (
-            <p className={estilos.cargando} role="status">
-              Cargando resultados…
-            </p>
+            <Cargando texto="Cargando resultados…">
+              <Silueta forma="bloque" alto={56} />
+              <Silueta lineas={3} />
+            </Cargando>
           )
         ) : (
           <Dashboard r={resultados} />
@@ -225,9 +226,10 @@ function ContenidoEncuestas({
       {pestana === 'configuracion' && puedeConfigurar ? (
         encuesta === null ? (
           error ? null : (
-            <p className={estilos.cargando} role="status">
-              Cargando la encuesta…
-            </p>
+            <Cargando texto="Cargando la encuesta…">
+              <Silueta forma="bloque" alto={56} />
+              <Silueta lineas={3} />
+            </Cargando>
           )
         ) : (
           <Configuracion

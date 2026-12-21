@@ -1,7 +1,16 @@
 'use client';
-import { Alerta, BarraProgreso, Etiqueta, Tarjeta } from '@novit/ui';
+import {
+  Alerta,
+  BarraProgreso,
+  Cargando,
+  Etiqueta,
+  Icono,
+  Silueta,
+  TablaAdaptable,
+  Tarjeta,
+} from '@novit/ui';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { type CSSProperties, type ReactNode, useEffect, useState } from 'react';
 import { PortalConSesion } from '../../../../components/portal-con-sesion';
 import {
   type CursoCritico,
@@ -15,6 +24,7 @@ import {
   type Tablero,
 } from './api';
 import { RUTA_IMPRIMIBLE_CONSOLIDADO, rutaImprimible } from '../../../admin/reportes/api';
+import { CabeceraPantalla } from '../../../admin/comun/cabecera-pantalla';
 import estilos from './tablero.module.css';
 
 /**
@@ -73,9 +83,17 @@ function ContenidoTablero({
   if (error !== null) return <Alerta tono="error">{error}</Alerta>;
   if (tablero === null) {
     return (
-      <p role="status" aria-busy="true">
-        Cargando indicadores…
-      </p>
+      <Cargando texto="Cargando indicadores…" className={estilos.cargando}>
+        <span className={estilos.siluetaKpis}>
+          {[0, 1, 2, 3].map((i) => (
+            <Silueta key={i} forma="tarjeta" alto={120} />
+          ))}
+        </span>
+        <span className={estilos.siluetaPaneles}>
+          <Silueta forma="tarjeta" alto={220} />
+          <Silueta forma="tarjeta" alto={220} />
+        </span>
+      </Cargando>
     );
   }
   return <Indicadores tablero={tablero} empresaId={empresaId} portal={portal} />;
@@ -104,18 +122,23 @@ function Indicadores({
   const consolidado = portal === 'consola' && empresaId === null;
   return (
     <div className={estilos.pantalla}>
-      <div className={estilos.cabecera}>
-        <p className={estilos.intro}>
-          Visión centralizada del avance de capacitación de <strong>{alcanceTexto(t)}</strong>, con
-          indicadores al {fechaCorta(t.fecha_corte)}.
-        </p>
-        <Link
-          className={estilos.botonPdf}
-          href={consolidado ? RUTA_IMPRIMIBLE_CONSOLIDADO : rutaImprimible(empresaId)}
-        >
-          <span aria-hidden="true">⬇ </span>PDF
-        </Link>
-      </div>
+      <CabeceraPantalla
+        descripcion={
+          <p className={estilos.intro}>
+            Visión centralizada del avance de capacitación de <strong>{alcanceTexto(t)}</strong>,
+            con indicadores al {fechaCorta(t.fecha_corte)}.
+          </p>
+        }
+        acciones={
+          <Link
+            className="fs-boton fs-boton--primario"
+            href={consolidado ? RUTA_IMPRIMIBLE_CONSOLIDADO : rutaImprimible(empresaId)}
+          >
+            <Icono nombre="bajar" />
+            PDF
+          </Link>
+        }
+      />
 
       {sinAsignados ? (
         <Alerta tono="info">
@@ -127,35 +150,80 @@ function Indicadores({
         <h2 id="titulo-indicadores" className={estilos.oculto}>
           Indicadores
         </h2>
-        <ul className={estilos.kpis}>
-          <li className={`${estilos.kpi} ${estilos.kpiDestacado}`}>
-            <span className={estilos.kpiTitulo}>Cumplimiento general</span>
-            <span className={estilos.kpiValor}>{porcentaje(t.cumplimiento.porcentaje)}</span>
-            <span className={estilos.kpiNota}>
-              {numero(t.cumplimiento.cumplen)} de {numero(t.cumplimiento.asignados)} cursos
-              obligatorios al día
-            </span>
+        {/*
+          Fila de 4 indicadores de la muestra aprobada (T-94 #472): el primero destacado con el
+          anillo del cumplimiento. En cada uno el primer <span> es el nombre y el segundo la cifra
+          (los e2e los leen así); los íconos son SVG decorativos.
+        */}
+        <ul className={`fs-indicadores fs-indicadores--destacado ${estilos.kpis}`}>
+          <li className={`fs-indicador fs-indicador--destacado ${estilos.kpi}`}>
+            <div className={estilos.kpiCuerpo}>
+              <span className={estilos.kpiTitulo}>Cumplimiento general</span>
+              <span
+                className={estilos.anillo}
+                style={
+                  {
+                    '--anillo-valor': `${Math.min(100, Math.max(0, t.cumplimiento.porcentaje ?? 0))}%`,
+                  } as CSSProperties
+                }
+              >
+                {porcentaje(t.cumplimiento.porcentaje)}
+              </span>
+              <span className={estilos.kpiNota}>
+                {numero(t.cumplimiento.cumplen)} de {numero(t.cumplimiento.asignados)} cursos
+                obligatorios al día
+              </span>
+            </div>
           </li>
-          <li className={estilos.kpi}>
-            <span className={estilos.kpiTitulo}>Trabajadores al día</span>
-            <span className={estilos.kpiValor}>{numero(t.trabajadores.al_dia)}</span>
-            <span className={estilos.kpiNota}>
-              de {numero(t.trabajadores.trabajadores)} activos
-            </span>
+          <li className={`fs-indicador ${estilos.kpi}`}>
+            <div className={estilos.kpiCuerpo}>
+              <p className={estilos.kpiEtiqueta}>
+                <i className="fs-indicador__icono fs-indicador__icono--exito">
+                  <Icono nombre="check" />
+                </i>
+                <span className={estilos.kpiTitulo}>Trabajadores al día</span>
+              </p>
+              <span className={estilos.kpiValor}>{numero(t.trabajadores.al_dia)}</span>
+              <span className={estilos.kpiNota}>
+                de {numero(t.trabajadores.trabajadores)} activos
+              </span>
+              {t.trabajadores.trabajadores > 0 ? (
+                <BarraProgreso
+                  valor={Math.round((t.trabajadores.al_dia / t.trabajadores.trabajadores) * 100)}
+                  etiqueta="Trabajadores al día"
+                  tono="exito"
+                  mostrarValor={false}
+                />
+              ) : null}
+            </div>
           </li>
-          <li className={estilos.kpi}>
-            <span className={estilos.kpiTitulo}>Cursos vencidos</span>
-            <span className={`${estilos.kpiValor} ${estilos.kpiPeligro}`}>
-              {numero(t.vencimientos.vencidos)}
-            </span>
-            <span className={`${estilos.kpiNota} ${estilos.kpiPeligro}`}>requieren acción</span>
+          <li className={`fs-indicador ${estilos.kpi}`}>
+            <div className={estilos.kpiCuerpo}>
+              <p className={estilos.kpiEtiqueta}>
+                <i className="fs-indicador__icono fs-indicador__icono--error">
+                  <Icono nombre="alerta" />
+                </i>
+                <span className={estilos.kpiTitulo}>Cursos vencidos</span>
+              </p>
+              <span className={`${estilos.kpiValor} ${estilos.kpiPeligro}`}>
+                {numero(t.vencimientos.vencidos)}
+              </span>
+              <span className={estilos.kpiNota}>requieren acción</span>
+            </div>
           </li>
-          <li className={estilos.kpi}>
-            <span className={estilos.kpiTitulo}>Por vencer</span>
-            <span className={`${estilos.kpiValor} ${estilos.kpiAdvertencia}`}>
-              {numero(t.vencimientos.por_vencer)}
-            </span>
-            <span className={estilos.kpiNota}>certificados por renovar</span>
+          <li className={`fs-indicador ${estilos.kpi}`}>
+            <div className={estilos.kpiCuerpo}>
+              <p className={estilos.kpiEtiqueta}>
+                <i className="fs-indicador__icono fs-indicador__icono--advertencia">
+                  <Icono nombre="reloj" />
+                </i>
+                <span className={estilos.kpiTitulo}>Por vencer</span>
+              </p>
+              <span className={`${estilos.kpiValor} ${estilos.kpiAdvertencia}`}>
+                {numero(t.vencimientos.por_vencer)}
+              </span>
+              <span className={estilos.kpiNota}>certificados por renovar</span>
+            </div>
           </li>
         </ul>
       </section>
@@ -163,11 +231,11 @@ function Indicadores({
       {consolidado ? <TablaEmpresas empresas={t.por_empresa} /> : null}
 
       <div className={estilos.paneles}>
-        <Tarjeta titulo="Avance por sede">
+        <Tarjeta titulo="Avance por sede" variante="panel">
           <p className={estilos.ayuda}>Cumplimiento de los cursos obligatorios en cada sede</p>
           <ListaSedes sedes={t.por_sede} consolidado={t.empresa === null} />
         </Tarjeta>
-        <Tarjeta titulo="Cursos críticos">
+        <Tarjeta titulo="Cursos críticos" variante="panel">
           <p className={estilos.ayuda}>
             Los 5 cursos obligatorios con menor cumplimiento; ante empate, primero los de alto
             riesgo
@@ -205,15 +273,14 @@ function Indicadores({
 /** Cumplimiento por empresa del consolidado de la consola, con enlace al detalle de cada cliente. */
 function TablaEmpresas({ empresas }: { empresas: EmpresaTablero[] }) {
   return (
-    <Tarjeta titulo="Cumplimiento por empresa">
+    <Tarjeta titulo="Cumplimiento por empresa" variante="panel">
       <p className={estilos.ayuda}>
         Cursos obligatorios al día en cada empresa, de mayor a menor cumplimiento
       </p>
       {empresas.length === 0 ? (
         <p className={estilos.vacio}>Aún no hay empresas en tu alcance.</p>
       ) : (
-        <table className={estilos.empresas}>
-          <caption className={estilos.oculto}>Cumplimiento por empresa</caption>
+        <TablaAdaptable titulo="Cumplimiento por empresa" ocultarTitulo>
           <thead>
             <tr>
               <th scope="col">Empresa</th>
@@ -262,9 +329,54 @@ function TablaEmpresas({ empresas }: { empresas: EmpresaTablero[] }) {
               </tr>
             ))}
           </tbody>
-        </table>
+        </TablaAdaptable>
       )}
     </Tarjeta>
+  );
+}
+
+/**
+ * Color de la barra según el % (solo visual, no es una regla): verde desde 80 %, ámbar bajo 60 % y
+ * azul en medio, como en la muestra aprobada (T-94 #472).
+ */
+function tonoBarra(valor: number | null): 'normal' | 'exito' | 'advertencia' {
+  if (valor === null) return 'normal';
+  if (valor >= 80) return 'exito';
+  if (valor < 60) return 'advertencia';
+  return 'normal';
+}
+
+function FilaAvance({
+  nombre,
+  etiqueta,
+  valor,
+  cumplen,
+  asignados,
+}: {
+  nombre: ReactNode;
+  etiqueta: string;
+  valor: number | null;
+  cumplen: number;
+  asignados: number;
+}) {
+  return (
+    <>
+      <span className={estilos.nombre}>{nombre}</span>
+      <span className={estilos.barra}>
+        <BarraProgreso
+          valor={valor ?? 0}
+          etiqueta={`Cumplimiento de ${etiqueta}`}
+          tono={tonoBarra(valor)}
+          mostrarValor={false}
+        />
+      </span>
+      <span className={estilos.cifra}>
+        <strong>{porcentaje(valor)}</strong>
+        <small>
+          {numero(cumplen)} de {numero(asignados)}
+        </small>
+      </span>
+    </>
   );
 }
 
@@ -273,22 +385,17 @@ function ListaSedes({ sedes, consolidado }: { sedes: SedeTablero[]; consolidado:
     return <p className={estilos.vacio}>Sin cursos obligatorios asignados.</p>;
   return (
     <ol className={estilos.lista}>
-      {sedes.map((s, i) => {
+      {sedes.map((s) => {
         const nombre = consolidado && s.empresa !== null ? `${s.nombre} · ${s.empresa}` : s.nombre;
         return (
           <li key={`${s.empresa_id ?? ''}-${s.sede_id ?? 'sin-sede'}`} className={estilos.fila}>
-            <span className={estilos.puesto} aria-hidden="true">
-              {i + 1}
-            </span>
-            <div className={estilos.detalle}>
-              <div className={estilos.encabezadoFila}>
-                <span className={estilos.nombre}>{nombre}</span>
-                <span className={estilos.cifra}>
-                  {numero(s.cumplen)} de {numero(s.asignados)}
-                </span>
-              </div>
-              <BarraProgreso valor={s.porcentaje ?? 0} etiqueta={`Cumplimiento de ${nombre}`} />
-            </div>
+            <FilaAvance
+              nombre={nombre}
+              etiqueta={nombre}
+              valor={s.porcentaje}
+              cumplen={s.cumplen}
+              asignados={s.asignados}
+            />
           </li>
         );
       })}
@@ -303,9 +410,9 @@ function ListaCursos({ cursos }: { cursos: CursoCritico[] }) {
     <ol className={estilos.lista}>
       {cursos.map((c) => (
         <li key={c.curso_id} className={estilos.fila}>
-          <div className={estilos.detalle}>
-            <div className={estilos.encabezadoFila}>
-              <span className={estilos.nombre}>
+          <FilaAvance
+            nombre={
+              <>
                 {c.titulo}
                 {c.alto_riesgo ? (
                   <>
@@ -313,13 +420,13 @@ function ListaCursos({ cursos }: { cursos: CursoCritico[] }) {
                     <Etiqueta tono="advertencia">Alto riesgo</Etiqueta>
                   </>
                 ) : null}
-              </span>
-              <span className={estilos.cifra}>
-                {numero(c.cumplen)} de {numero(c.asignados)}
-              </span>
-            </div>
-            <BarraProgreso valor={c.porcentaje ?? 0} etiqueta={`Cumplimiento de ${c.titulo}`} />
-          </div>
+              </>
+            }
+            etiqueta={c.titulo}
+            valor={c.porcentaje}
+            cumplen={c.cumplen}
+            asignados={c.asignados}
+          />
         </li>
       ))}
     </ol>

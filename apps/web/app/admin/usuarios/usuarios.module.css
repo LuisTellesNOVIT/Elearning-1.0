@@ -1,21 +1,30 @@
 /* Selección múltiple de Admin › Usuarios y ventana «Asignar cursos» (T-77, #422). */
 .seleccion {
+  position: sticky;
+  bottom: 12px;
+  z-index: 5;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
-  padding: 10px 14px;
-  border: 1px solid var(--color-borde);
-  border-radius: 12px;
-  background: var(--color-superficie);
+  padding: 10px 16px;
+  border: 0;
+  border-radius: var(--radio-l, 16px);
+  background: var(--color-noche);
+  box-shadow: var(--sombra-alta);
+  color: var(--color-superficie);
   font-size: 0.875rem;
 }
 
+.seleccion :global(.fs-boton--texto) {
+  color: var(--color-superficie);
+}
+
 .seleccion p {
-  flex: 1 1 180px;
+  flex: 1 1 160px;
   margin: 0;
   font-weight: 700;
-  color: var(--color-primario-oscuro);
+  color: var(--color-superficie);
 }
 
 .casilla {
@@ -127,9 +136,20 @@
   gap: 8px;
 }
 
-/* Con «Avance» y «Ver perfil» la tabla no entra junto al menú en una tableta: pasa a tarjetas antes
-   que las demás tablas de globals.css (T-81, #436). */
+/* Con «Avance» y «Ver perfil» la tabla no entra junto al menú en una tableta: pasa a tarjetas desde
+   1199 px, antes que las demás (T-81, #436), con el estilo de la tabla adaptable (T-94 #472). */
 @media (max-width: 1199px) {
+  .tarjetaTabla {
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .seleccionarPagina {
+    border: 0;
+  }
+
   .tabla,
   .tabla tbody,
   .tabla tr,
@@ -143,24 +163,128 @@
     width: 1px;
     height: 1px;
     overflow: hidden;
-    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
   }
 
   .tabla tr {
-    padding: 8px 0;
-    border-bottom: 1px solid var(--color-borde);
+    position: relative;
+    margin-bottom: 10px;
+    padding: 8px 14px;
+    border: 1px solid var(--color-borde);
+    border-radius: var(--radio-l, 16px);
+    background: var(--color-superficie);
+    box-shadow: var(--sombra-suave);
   }
 
   .tabla td {
-    padding: 6px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 12px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--color-borde);
+    overflow-wrap: anywhere;
+  }
+
+  .tabla td:last-child {
     border-bottom: 0;
   }
 
-  .tabla td::before {
-    content: attr(data-titulo);
-    display: block;
-    color: var(--color-texto-secundario);
-    font-size: 0.7rem;
-    text-transform: uppercase;
+  .tabla tbody tr:hover td {
+    background: none;
   }
+
+  /* La casilla va arriba a la derecha de la tarjeta. */
+  .tabla td.casilla {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    width: auto;
+    padding: 0;
+    border: 0;
+  }
+
+  .tabla td.persona {
+    padding-right: 40px;
+  }
+
+  .tabla td.avance {
+    min-width: 0;
+  }
+
+  .tabla td.avance > :global(.fs-progreso) {
+    flex: 0 1 180px;
+  }
+
+  .contacto {
+    max-width: 100%;
+  }
+}
+
+/* ── Renovación visual (T-94 #472) ─────────────────────────────────────── */
+.pantalla {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.filtros {
+  align-items: flex-end;
+}
+
+.filtros > * {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+.tarjetaTabla {
+  min-width: 0;
+  padding: 8px 16px 12px;
+}
+
+.seleccionarPagina {
+  padding: 4px 0 8px;
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.persona {
+  min-width: 220px;
+}
+
+.personaTextos {
+  min-width: 0;
+}
+
+.contacto {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.accionesFila :global(.usuarios-fila-acciones) {
+  flex-wrap: wrap;
+  gap: 0 4px;
+}
+
+.accionesFila :global(.fs-boton--texto) {
+  min-height: 36px;
+  padding: 6px 8px;
+  font-size: 0.8125rem;
+}
+
+.enlacePerfil {
+  min-height: 36px;
+  padding: 0 8px 0 0;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+/* Roles y permisos en tarjetas de solo lectura (T-94 #472). */
+.roles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 16px;
+  align-items: start;
 }

@@ -16,6 +16,7 @@ import {
   pedir,
 } from './api';
 import estilos from './cursos.module.css';
+import tabla from '../comun/tabla.module.css';
 import { useRutasEditor } from './rutas-editor';
 
 const OPCIONES_ESTADO = (Object.keys(ESTADOS) as EstadoCurso[]).map((e) => ({
@@ -112,60 +113,62 @@ function ListaCursos() {
       ) : null}
 
       {cursos !== null && cursos.length > 0 ? (
-        <table className={estilos.tabla}>
-          <caption className={estilos.oculto}>Cursos</caption>
-          <thead>
-            <tr>
-              <th scope="col">Curso</th>
-              <th scope="col">Categoría</th>
-              <th scope="col">Matriculados</th>
-              <th scope="col">Finalización</th>
-              <th scope="col">Estado</th>
-              <th scope="col">
-                <span className={estilos.oculto}>Acciones</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {cursos.map((c) => (
-              <tr key={c.id}>
-                <td data-etiqueta="Curso">
-                  <div className={estilos.cursoCelda}>
-                    {c.portada !== null ? (
-                      // eslint-disable-next-line @next/next/no-img-element -- URL firmada del almacenamiento.
-                      <img className={estilos.miniatura} src={c.portada} alt="" />
-                    ) : (
-                      <span className={estilos.miniatura} aria-hidden="true" />
-                    )}
-                    <span>
-                      <span className={estilos.cursoTitulo}>{c.titulo}</span>
-                      <span className={estilos.cursoDetalle}>
-                        {c.codigo}
-                        {c.empresa_id === null ? ' · Catálogo general' : ''}
-                      </span>
-                    </span>
-                  </div>
-                </td>
-                <td data-etiqueta="Categoría">{c.categoria.nombre}</td>
-                <td data-etiqueta="Matriculados">
-                  {c.matriculados === 0 ? '—' : c.matriculados.toLocaleString('es-PE')}
-                </td>
-                <td data-etiqueta="Finalización">
-                  {c.finalizacion_pct === null ? '—' : `${String(c.finalizacion_pct)}%`}
-                </td>
-                <td data-etiqueta="Estado">
-                  <Etiqueta tono={ESTADOS[c.estado].tono}>{ESTADOS[c.estado].etiqueta}</Etiqueta>
-                </td>
-                <td>
-                  <Link href={`/admin/cursos/${c.id}`} className={estilos.enlace}>
-                    {c.editable ? 'Editar' : 'Ver'}
-                    <span className={estilos.oculto}> {c.titulo}</span>
-                  </Link>
-                </td>
+        <div className={`fs-tabla-contenedor ${tabla.tarjeta}`}>
+          <table className="fs-tabla">
+            <caption className={estilos.oculto}>Cursos</caption>
+            <thead>
+              <tr>
+                <th scope="col">Curso</th>
+                <th scope="col">Categoría</th>
+                <th scope="col">Matriculados</th>
+                <th scope="col">Finalización</th>
+                <th scope="col">Estado</th>
+                <th scope="col">
+                  <span className={estilos.oculto}>Acciones</span>
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {cursos.map((c) => (
+                <tr key={c.id}>
+                  <td data-etiqueta="Curso">
+                    <div className={estilos.cursoCelda}>
+                      {c.portada !== null ? (
+                        // eslint-disable-next-line @next/next/no-img-element -- URL firmada del almacenamiento.
+                        <img className={estilos.miniatura} src={c.portada} alt="" />
+                      ) : (
+                        <span className={estilos.miniatura} aria-hidden="true" />
+                      )}
+                      <span>
+                        <span className={estilos.cursoTitulo}>{c.titulo}</span>
+                        <span className={estilos.cursoDetalle}>
+                          {c.codigo}
+                          {c.empresa_id === null ? ' · Catálogo general' : ''}
+                        </span>
+                      </span>
+                    </div>
+                  </td>
+                  <td data-etiqueta="Categoría">{c.categoria.nombre}</td>
+                  <td data-etiqueta="Matriculados">
+                    {c.matriculados === 0 ? '—' : c.matriculados.toLocaleString('es-PE')}
+                  </td>
+                  <td data-etiqueta="Finalización">
+                    {c.finalizacion_pct === null ? '—' : `${String(c.finalizacion_pct)}%`}
+                  </td>
+                  <td data-etiqueta="Estado">
+                    <Etiqueta tono={ESTADOS[c.estado].tono}>{ESTADOS[c.estado].etiqueta}</Etiqueta>
+                  </td>
+                  <td>
+                    <Link href={`/admin/cursos/${c.id}`} className={estilos.enlace}>
+                      {c.editable ? 'Editar' : 'Ver'}
+                      <span className={estilos.oculto}> {c.titulo}</span>
+                    </Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       ) : null}
     </div>
   );

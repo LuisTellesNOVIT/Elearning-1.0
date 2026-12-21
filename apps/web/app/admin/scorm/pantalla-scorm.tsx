@@ -6,7 +6,7 @@
  * curso y «Abrir en el editor», que lleva a la lección. Subir y reemplazar siguen en el editor del
  * curso (HU-A03, RN-CUR-10). A 360 px la tabla pasa a una tarjeta por paquete.
  */
-import { Alerta, Etiqueta } from '@novit/ui';
+import { Alerta, Cargando, Etiqueta, Silueta } from '@novit/ui';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { type Perfil, PortalConSesion } from '../../../components/portal-con-sesion';
@@ -20,6 +20,7 @@ import {
   tonoPaquete,
 } from './api';
 import estilos from './scorm.module.css';
+import tabla from '../comun/tabla.module.css';
 
 export function PantallaContenidoScorm() {
   return (
@@ -107,9 +108,10 @@ function ContenidoScorm({ perfil }: { perfil: Perfil }) {
 
         {/* #343: si la primera carga falla, queda solo la alerta, sin «Cargando…» sin fin. */}
         {lista === null && error === null ? (
-          <p role="status" aria-busy="true" className={estilos.vacio}>
-            Cargando paquetes SCORM…
-          </p>
+          <Cargando texto="Cargando paquetes SCORM…">
+            <Silueta forma="bloque" alto={56} />
+            <Silueta lineas={3} />
+          </Cargando>
         ) : lista === null ? null : lista.total === 0 ? (
           <p className={estilos.vacio}>
             {cursoId
@@ -117,8 +119,8 @@ function ContenidoScorm({ perfil }: { perfil: Perfil }) {
               : 'Aún no hay paquetes SCORM. Súbelos desde el editor del curso, en una lección de tipo SCORM.'}
           </p>
         ) : (
-          <div className={estilos.tablaContenedor}>
-            <table className={estilos.tabla}>
+          <div className={`fs-tabla-contenedor ${tabla.interior}`}>
+            <table className="fs-tabla">
               <caption className={estilos.oculto}>
                 Paquetes SCORM ({lista.total}), ordenados por curso y lección
               </caption>

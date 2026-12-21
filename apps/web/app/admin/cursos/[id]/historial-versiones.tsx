@@ -4,7 +4,7 @@
  * lista de solo lectura con cada versión del curso y su fecha, desde la auditoría
  * (GET /gestion/cursos/{id}/versiones). No permite volver a una versión anterior.
  */
-import { Alerta } from '@novit/ui';
+import { Alerta, Cargando, Silueta } from '@novit/ui';
 import { useEffect, useId, useRef, useState } from 'react';
 import { ErrorApi, pedir, type VersionCurso } from '../api';
 import estilos from '../cursos.module.css';
@@ -100,9 +100,10 @@ function DialogoVersiones({ cursoId, onCerrar }: { cursoId: string; onCerrar: ()
           {error}
         </Alerta>
       ) : versiones === null ? (
-        <p className={estilos.vacio} role="status">
-          Cargando el historial…
-        </p>
+        <Cargando texto="Cargando el historial…">
+          <Silueta forma="bloque" alto={56} />
+          <Silueta lineas={3} />
+        </Cargando>
       ) : (
         <ol className={estilos.versiones} aria-label="Versiones del curso">
           {versiones.map((v) => (

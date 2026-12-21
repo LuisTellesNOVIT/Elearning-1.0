@@ -1,5 +1,15 @@
 'use client';
-import { Alerta, Boton, CampoSeleccion, CampoTexto, Casilla, Etiqueta, Tarjeta } from '@novit/ui';
+import {
+  Alerta,
+  Boton,
+  CampoSeleccion,
+  CampoTexto,
+  Cargando,
+  Casilla,
+  Etiqueta,
+  Silueta,
+  Tarjeta,
+} from '@novit/ui';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type SubmitEvent, useCallback, useEffect, useId, useState } from 'react';
@@ -66,7 +76,10 @@ export function EditorCurso({ id }: { id: string }) {
         {error}
       </Alerta>
     ) : (
-      <p className={estilos.vacio}>Cargando el curso…</p>
+      <Cargando texto="Cargando el curso…">
+        <Silueta forma="bloque" alto={48} />
+        <Silueta forma="tarjeta" alto={320} />
+      </Cargando>
     );
   }
 

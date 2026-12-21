@@ -9,7 +9,17 @@
  * - Pestaña «Contenido reportado»: la cola de moderación (RN-COM-07). El supervisor (comunidad.moderar
  *   en su sede, P-158 #322) ve solo esta cola.
  */
-import { Alerta, Boton, CampoSeleccion, CampoTexto, Casilla, Etiqueta, Pestanas } from '@novit/ui';
+import {
+  Alerta,
+  Boton,
+  CampoSeleccion,
+  CampoTexto,
+  Cargando,
+  Casilla,
+  Etiqueta,
+  Pestanas,
+  Silueta,
+} from '@novit/ui';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type SubmitEvent, useCallback, useEffect, useRef, useState } from 'react';
@@ -30,6 +40,7 @@ import {
 } from './api';
 import { ColaModeracion } from './cola-moderacion';
 import estilos from './comunidades.module.css';
+import tabla from '../comun/tabla.module.css';
 import { plural } from './formato';
 
 export function PantallaComunidadesAdmin() {
@@ -161,9 +172,10 @@ function ListaComunidades() {
           )}
         </div>
         {lista === null && error === null ? (
-          <p role="status" aria-busy="true" className={estilos.vacio}>
-            Cargando comunidades…
-          </p>
+          <Cargando texto="Cargando comunidades…">
+            <Silueta forma="bloque" alto={56} />
+            <Silueta lineas={3} />
+          </Cargando>
         ) : lista === null ? null : lista.length === 0 ? (
           <p className={estilos.vacio}>
             {estado === 'activa'
@@ -171,8 +183,8 @@ function ListaComunidades() {
               : 'No hay comunidades archivadas.'}
           </p>
         ) : (
-          <div className={estilos.tablaContenedor}>
-            <table className={estilos.tabla}>
+          <div className={`fs-tabla-contenedor ${tabla.interior}`}>
+            <table className="fs-tabla">
               <caption className={estilos.oculto}>
                 Comunidades {estado === 'activa' ? 'activas' : 'archivadas'} ({lista.length})
               </caption>

@@ -8,7 +8,7 @@
  * reportes de su propio contenido.
  */
 import { ETIQUETA_MOTIVO_REPORTE } from '@novit/reglas';
-import { Alerta, Boton, Etiqueta } from '@novit/ui';
+import { Alerta, Boton, Cargando, Etiqueta, Silueta } from '@novit/ui';
 import { useCallback, useEffect, useState } from 'react';
 import { type ContenidoReportado, contenidoReportado, ErrorApi, resolverReportes } from './api';
 import estilos from './comunidades.module.css';
@@ -79,9 +79,10 @@ export function ColaModeracion() {
       </div>
       {error ? <Alerta tono="error">{error}</Alerta> : null}
       {datos === null && error === null ? (
-        <p role="status" aria-busy="true" className={estilos.vacio}>
-          Cargando contenido reportado…
-        </p>
+        <Cargando texto="Cargando contenido reportado…">
+          <Silueta forma="bloque" alto={56} />
+          <Silueta lineas={3} />
+        </Cargando>
       ) : datos === null ? null : datos.length === 0 ? (
         <p className={estilos.vacio}>No hay contenido reportado pendiente de revisión.</p>
       ) : (

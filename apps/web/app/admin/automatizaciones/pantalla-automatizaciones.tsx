@@ -11,7 +11,7 @@
  * La API valida los días y el mensaje (422) y la pantalla muestra su mensaje bajo el campo.
  */
 import { textoCuando } from '@novit/reglas';
-import { Alerta, Boton, CampoSeleccion, CampoTexto, Etiqueta } from '@novit/ui';
+import { Alerta, Boton, CampoSeleccion, CampoTexto, Cargando, Etiqueta, Silueta } from '@novit/ui';
 import { type SubmitEvent, useEffect, useMemo, useState } from 'react';
 import { PortalConSesion } from '../../../components/portal-con-sesion';
 import {
@@ -29,6 +29,7 @@ import {
   vistaPrevia,
 } from './api';
 import estilos from './automatizaciones.module.css';
+import tabla from '../comun/tabla.module.css';
 
 export function PantallaAutomatizaciones() {
   return (
@@ -149,16 +150,17 @@ function ContenidoAutomatizaciones() {
         </h2>
         {/* #343: si la primera carga falla, queda solo la alerta, sin «Cargando…» sin fin. */}
         {datos === null && error === null ? (
-          <p role="status" aria-busy="true" className={estilos.vacio}>
-            Cargando automatizaciones…
-          </p>
+          <Cargando texto="Cargando automatizaciones…">
+            <Silueta forma="bloque" alto={56} />
+            <Silueta lineas={3} />
+          </Cargando>
         ) : datos === null ? null : datos.length === 0 ? (
           <p className={estilos.vacio}>
             Aún no hay automatizaciones. Crea la primera con «Crear nueva regla».
           </p>
         ) : (
-          <div className={estilos.tablaContenedor}>
-            <table className={estilos.tabla}>
+          <div className={`fs-tabla-contenedor ${tabla.interior}`}>
+            <table className="fs-tabla">
               <caption className={estilos.oculto}>Automatizaciones ({datos.length})</caption>
               <thead>
                 <tr>
@@ -492,14 +494,15 @@ function Bitacora({
       {error ? <Alerta tono="error">{error}</Alerta> : null}
       {/* #343: si la primera carga falla, queda solo la alerta, sin «Cargando…» sin fin. */}
       {lista === null && error === null ? (
-        <p role="status" aria-busy="true" className={estilos.vacio}>
-          Cargando envíos…
-        </p>
+        <Cargando texto="Cargando envíos…">
+          <Silueta forma="bloque" alto={56} />
+          <Silueta lineas={3} />
+        </Cargando>
       ) : lista === null ? null : lista.total === 0 ? (
         <p className={estilos.vacio}>Aún no hay envíos.</p>
       ) : (
-        <div className={estilos.tablaContenedor}>
-          <table className={estilos.tabla}>
+        <div className={`fs-tabla-contenedor ${tabla.interior}`}>
+          <table className="fs-tabla">
             <caption className={estilos.oculto}>
               Envíos ({lista.total}), del más reciente al más antiguo
             </caption>

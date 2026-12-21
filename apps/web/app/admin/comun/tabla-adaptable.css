@@ -1,0 +1,15 @@
+/*
+ * Barras de avance dentro de la tabla adaptable (T-94 #472). En la tarjeta de menos de 768 px cada
+ * celda es un flex (y en la tableta, en las tablas que pasan antes a tarjetas) con «etiqueta: valor»; sin un ancho base la barra se encogía hasta 0 px y quedaba
+ * oculta. Consolidar en @novit/ui (.fs-tabla) cuando termine T-93.
+ */
+.fs-tabla td > .fs-progreso {
+  flex: 1 1 140px;
+  min-width: 120px;
+}
+
+@media (max-width: 1199px) {
+  .fs-tabla td > .fs-progreso {
+    max-width: 220px;
+  }
+}

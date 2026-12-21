@@ -1,0 +1,36 @@
+/*
+ * Tarjeta que envuelve las tablas adaptables del admin (T-94 #472): en escritorio la tabla va en una
+ * tarjeta blanca; en menos de 768 px cada fila ya es su propia tarjeta (.fs-tabla de @novit/ui), así
+ * que el envoltorio se vuelve transparente.
+ */
+.tarjeta {
+  padding: 6px 16px;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-l, 16px);
+  background: var(--color-superficie);
+  box-shadow: var(--sombra-suave);
+}
+
+.tarjeta :global(.fs-tabla th) {
+  padding-top: 12px;
+}
+
+@media (max-width: 767px) {
+  .tarjeta {
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+}
+
+/* Tabla dentro de una tarjeta que ya existe: solo el margen lateral, sin otra tarjeta. */
+.interior {
+  padding: 0 16px 6px;
+}
+
+@media (max-width: 767px) {
+  .interior {
+    padding: 8px 12px;
+  }
+}

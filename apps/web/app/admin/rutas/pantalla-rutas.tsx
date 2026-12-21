@@ -6,7 +6,7 @@
  * tipo, el color ni la recertificación del prototipo: no están en el modelo de datos (03 §4.3); los
  * certificados duran 1 año (RN-CER-02).
  */
-import { Alerta, BarraProgreso, Etiqueta } from '@novit/ui';
+import { Alerta, BarraProgreso, Cargando, Etiqueta, Silueta } from '@novit/ui';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { PortalConSesion } from '../../../components/portal-con-sesion';
@@ -19,6 +19,8 @@ import {
   type RutaDeLista,
 } from './api';
 import estilos from './rutas.module.css';
+import '../comun/tabla-adaptable.css';
+import tabla from '../comun/tabla.module.css';
 
 export function PantallaRutas() {
   return (
@@ -64,9 +66,10 @@ function ListaRutas() {
           {rutas !== null ? <span className={estilos.contador}>{rutas.length}</span> : null}
         </div>
         {rutas === null && error === null ? (
-          <p role="status" aria-busy="true" className={estilos.vacio}>
-            Cargando rutas…
-          </p>
+          <Cargando texto="Cargando rutas…">
+            <Silueta forma="bloque" alto={56} />
+            <Silueta lineas={3} />
+          </Cargando>
         ) : null}
         {rutas !== null && rutas.length === 0 ? (
           <div className={estilos.vacio}>
@@ -75,65 +78,67 @@ function ListaRutas() {
           </div>
         ) : null}
         {rutas !== null && rutas.length > 0 ? (
-          <table className={estilos.tabla}>
-            <caption className={estilos.oculto}>Rutas de la empresa</caption>
-            <thead>
-              <tr>
-                <th scope="col">Ruta</th>
-                <th scope="col">Contenido</th>
-                <th scope="col">Avance</th>
-                <th scope="col">Asignaciones</th>
-                <th scope="col">Estado</th>
-                <th scope="col">
-                  <span className={estilos.oculto}>Acciones</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {rutas.map((r) => (
-                <tr key={r.id} data-ruta={r.nombre}>
-                  <td data-etiqueta="Ruta">
-                    <span className={estilos.rutaNombre}>{r.nombre}</span>
-                    {r.descripcion ? (
-                      <span className={estilos.secundario}>{r.descripcion}</span>
-                    ) : null}
-                  </td>
-                  <td data-etiqueta="Contenido">
-                    {plural(r.cursos.length, 'curso', 'cursos')} ·{' '}
-                    {horasDeContenido(r.duracion_min)}
-                  </td>
-                  <td data-etiqueta="Avance" className={estilos.avance}>
-                    {r.avance_pct === null ? (
-                      <>
-                        <span aria-hidden="true">—</span>
-                        <span className={estilos.oculto}>Sin trabajadores activos asignados</span>
-                      </>
-                    ) : (
-                      <BarraProgreso
-                        valor={r.avance_pct}
-                        etiqueta={`Avance promedio de ${r.nombre}`}
-                      />
-                    )}
-                  </td>
-                  <td data-etiqueta="Asignaciones">
-                    {r.asignaciones === 0
-                      ? 'Sin asignar'
-                      : plural(r.asignaciones, 'asignación', 'asignaciones')}
-                  </td>
-                  <td data-etiqueta="Estado">
-                    <Etiqueta tono={ESTADOS_RUTA[r.estado].tono}>
-                      {ESTADOS_RUTA[r.estado].etiqueta}
-                    </Etiqueta>
-                  </td>
-                  <td className={estilos.acciones}>
-                    <Link href={`/admin/rutas/${r.id}`} className={estilos.enlace}>
-                      Editar<span className={estilos.oculto}> {r.nombre}</span>
-                    </Link>
-                  </td>
+          <div className={`fs-tabla-contenedor ${tabla.interior}`}>
+            <table className={`fs-tabla ${estilos.tabla}`}>
+              <caption className={estilos.oculto}>Rutas de la empresa</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Ruta</th>
+                  <th scope="col">Contenido</th>
+                  <th scope="col">Avance</th>
+                  <th scope="col">Asignaciones</th>
+                  <th scope="col">Estado</th>
+                  <th scope="col">
+                    <span className={estilos.oculto}>Acciones</span>
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {rutas.map((r) => (
+                  <tr key={r.id} data-ruta={r.nombre}>
+                    <td data-etiqueta="Ruta">
+                      <span className={estilos.rutaNombre}>{r.nombre}</span>
+                      {r.descripcion ? (
+                        <span className={estilos.secundario}>{r.descripcion}</span>
+                      ) : null}
+                    </td>
+                    <td data-etiqueta="Contenido">
+                      {plural(r.cursos.length, 'curso', 'cursos')} ·{' '}
+                      {horasDeContenido(r.duracion_min)}
+                    </td>
+                    <td data-etiqueta="Avance" className={estilos.avance}>
+                      {r.avance_pct === null ? (
+                        <>
+                          <span aria-hidden="true">—</span>
+                          <span className={estilos.oculto}>Sin trabajadores activos asignados</span>
+                        </>
+                      ) : (
+                        <BarraProgreso
+                          valor={r.avance_pct}
+                          etiqueta={`Avance promedio de ${r.nombre}`}
+                        />
+                      )}
+                    </td>
+                    <td data-etiqueta="Asignaciones">
+                      {r.asignaciones === 0
+                        ? 'Sin asignar'
+                        : plural(r.asignaciones, 'asignación', 'asignaciones')}
+                    </td>
+                    <td data-etiqueta="Estado">
+                      <Etiqueta tono={ESTADOS_RUTA[r.estado].tono}>
+                        {ESTADOS_RUTA[r.estado].etiqueta}
+                      </Etiqueta>
+                    </td>
+                    <td className={estilos.acciones}>
+                      <Link href={`/admin/rutas/${r.id}`} className={estilos.enlace}>
+                        Editar<span className={estilos.oculto}> {r.nombre}</span>
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         ) : null}
       </section>
     </div>

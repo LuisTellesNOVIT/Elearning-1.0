@@ -5,7 +5,7 @@
  * dice «En cola» hasta que termina y después cuántas matrículas creó y a quiénes omitió, con el
  * motivo. «Quitar» deja de matricular a quienes lleguen después y no cierra matrículas.
  */
-import { Alerta, Boton, CampoSeleccion, CampoTexto } from '@novit/ui';
+import { Alerta, Boton, CampoSeleccion, CampoTexto, Cargando, Silueta } from '@novit/ui';
 import { type SubmitEvent, useCallback, useEffect, useRef, useState } from 'react';
 import type { Referencia } from '../../usuarios/api';
 import {
@@ -115,9 +115,10 @@ export function Asignaciones({ ruta }: { ruta: Ruta }) {
 
       {/* #343: si la primera carga falla, queda solo la alerta, sin «Cargando…» sin fin. */}
       {lista === null && error === null ? (
-        <p role="status" aria-busy="true" className={estilos.secundario}>
-          Cargando asignaciones…
-        </p>
+        <Cargando texto="Cargando asignaciones…">
+          <Silueta forma="bloque" alto={56} />
+          <Silueta lineas={3} />
+        </Cargando>
       ) : lista === null ? null : lista.length === 0 ? (
         <p className={estilos.secundario}>Todavía no asignaste esta ruta.</p>
       ) : (

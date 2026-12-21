@@ -6,7 +6,7 @@
  * RR.HH. y «API y Webhooks» del prototipo no están en la especificación (P-69, #131).
  * Sesión, usuario y menú: los del inicio de sesión (PortalConSesion, #59; #139).
  */
-import { Alerta, Boton, CampoTexto, Etiqueta, Tarjeta } from '@novit/ui';
+import { Alerta, Boton, CampoTexto, Cargando, Etiqueta, Silueta, Tarjeta } from '@novit/ui';
 import { useCallback, useEffect, useState } from 'react';
 import { PortalConSesion } from '../../../components/portal-con-sesion';
 import {
@@ -163,7 +163,10 @@ function ContenidoIntegraciones() {
               ) : null}
             </Alerta>
           ) : conexiones === null ? (
-            <p role="status">Cargando conexiones…</p>
+            <Cargando texto="Cargando conexiones…">
+              <Silueta forma="bloque" alto={56} />
+              <Silueta lineas={3} />
+            </Cargando>
           ) : (
             <ul className={estilos.proveedores}>
               {PROVEEDORES.map((p) => {

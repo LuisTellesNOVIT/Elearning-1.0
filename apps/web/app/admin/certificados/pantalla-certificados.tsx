@@ -15,7 +15,7 @@ import {
   MOTIVO_REVOCACION_MIN,
   validarMotivoRevocacion,
 } from '@novit/reglas';
-import { Alerta, Boton, Etiqueta } from '@novit/ui';
+import { Alerta, Boton, Cargando, Etiqueta, Icono, Silueta } from '@novit/ui';
 import Link from 'next/link';
 import { type SubmitEvent, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { type Perfil, PortalConSesion } from '../../../components/portal-con-sesion';
@@ -37,6 +37,7 @@ import {
   type ResultadoRecordatorios,
 } from '../recordatorios';
 import estilos from './certificados.module.css';
+import tabla from '../comun/tabla.module.css';
 
 export function PantallaCertificadosAdmin({
   empresaId = null,
@@ -327,16 +328,17 @@ function ContenidoCertificados({
 
         {/* #343: si la primera carga falla, queda solo la alerta, sin «Cargando…» sin fin. */}
         {lista === null && error === null ? (
-          <p role="status" aria-busy="true" className={estilos.vacio}>
-            Cargando certificados…
-          </p>
+          <Cargando texto="Cargando certificados…">
+            <Silueta forma="bloque" alto={56} />
+            <Silueta lineas={3} />
+          </Cargando>
         ) : lista === null ? null : lista.total === 0 ? (
           <p className={estilos.vacio}>
             {hayFiltros ? 'No hay certificados con esos filtros.' : 'Aún no hay certificados.'}
           </p>
         ) : (
-          <div className={estilos.tablaContenedor}>
-            <table className={estilos.tabla}>
+          <div className={`fs-tabla-contenedor ${tabla.interior}`}>
+            <table className="fs-tabla">
               <caption className={estilos.oculto}>
                 Certificados ({lista.total}), ordenados por vencimiento
               </caption>
@@ -394,7 +396,8 @@ function ContenidoCertificados({
                             aria-label={`Descargar PDF del certificado ${c.codigo}`}
                             onClick={() => void descargar(c)}
                           >
-                            <span aria-hidden="true">⬇ </span>Descargar PDF
+                            <Icono nombre="bajar" />
+                            <span className={estilos.textoAccion}>PDF</span>
                           </Boton>
                           <Boton
                             variante="secundario"
@@ -404,7 +407,8 @@ function ContenidoCertificados({
                             aria-label={`Reenviar el certificado ${c.codigo} a ${c.trabajador.nombre}`}
                             onClick={() => void reenviar(c)}
                           >
-                            <span aria-hidden="true">✉ </span>Reenviar
+                            <Icono nombre="flecha" />
+                            <span className={estilos.textoAccion}>Reenviar</span>
                           </Boton>
                         </>
                       ) : (

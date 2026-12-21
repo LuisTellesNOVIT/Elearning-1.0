@@ -9,7 +9,7 @@
  * mínima, vigencia del certificado y días de alerta. La vista previa usa la misma marca del menú.
  */
 import { LIMITES_EMPRESA, LIMITES_LOGO } from '@novit/reglas';
-import { Alerta, Boton, CampoTexto, MarcaPortal, Tarjeta } from '@novit/ui';
+import { Alerta, Boton, CampoTexto, Cargando, MarcaPortal, Silueta, Tarjeta } from '@novit/ui';
 import { type ReactNode, useEffect, useId, useState } from 'react';
 import { type AccionesPortal, PortalConSesion } from '../../../components/portal-con-sesion';
 import {
@@ -125,9 +125,10 @@ function ContenidoPersonalizacion({
   if (errorCarga !== null) return <Alerta tono="error">{errorCarga}</Alerta>;
   if (empresa === null || formulario === null) {
     return (
-      <p role="status" aria-busy="true">
-        Cargando…
-      </p>
+      <Cargando texto="Cargando…">
+        <Silueta forma="bloque" alto={56} />
+        <Silueta lineas={3} />
+      </Cargando>
     );
   }
 
