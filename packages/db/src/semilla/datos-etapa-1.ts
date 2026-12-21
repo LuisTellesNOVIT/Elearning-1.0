@@ -12,8 +12,17 @@
 //
 // Todo es ficticio y de prueba. Los enunciados son de muestra: NOVIT los reemplaza antes de la puerta 1.
 
-import type { CursoNivel, Dificultad, PreguntaTipo } from '../generado/client.js';
+import type { CursoNivel } from '../generado/client.js';
 import { MARCA_MUESTRA } from '../contenido-muestra.js';
+import { multiple, unica, vf, type PreguntaSemilla } from './bancos/preguntas.js';
+import { AMPLIACION as AMPLIACION_LOTO } from './bancos/loto.js';
+import { AMPLIACION as AMPLIACION_ALT } from './bancos/alt.js';
+import { AMPLIACION as AMPLIACION_EPP } from './bancos/epp.js';
+import { AMPLIACION as AMPLIACION_SST } from './bancos/sst.js';
+
+// Los helpers de las preguntas viven en bancos/preguntas.ts para que los bancos ampliados (T-104)
+// puedan usarlos sin importar este archivo.
+export { multiple, unica, vf, type PreguntaSemilla };
 
 /** Prefijo de lo que ve el trabajador en el contenido de muestra (decisión #24). */
 export const muestra = (texto: string): string => `${MARCA_MUESTRA} ${texto}`;
@@ -61,17 +70,6 @@ export const SUBTITULO_MUESTRA = {
 /** URL de las lecciones de tipo enlace (https obligatorio, RN-CUR-09). */
 export const URL_ENLACE_MUESTRA = 'https://www.gob.pe/mtpe';
 
-export interface PreguntaSemilla {
-  tipo: PreguntaTipo;
-  dificultad: Dificultad;
-  enunciado: string;
-  /** Textos de las alternativas en orden: A, B, C, D. En V/F, «Verdadero» y «Falso». */
-  alternativas: readonly string[];
-  /** Índices de las correctas. */
-  correctas: readonly number[];
-  retroalimentacion: string;
-}
-
 export interface CursoSemilla {
   codigo: string;
   /** Título del Excel de calificaciones, tal cual. */
@@ -91,14 +89,18 @@ export interface CursoSemilla {
   habilidades?: readonly string[];
   /** 4 módulos; cada uno con 5 lecciones generadas a partir de su tema (ver leccionesDelModulo). */
   modulos: readonly string[];
-  /** Banco de muestra con 20 preguntas: el intento sortea las 20, así la nota es el número de correctas. */
+  /**
+   * Banco de muestra con 60 preguntas (T-104, #498): cada intento sortea 20, así la nota es el número
+   * de correctas y las 3 rondas no repiten preguntas (RN-EVA-02, P-188 #496).
+   */
   preguntas: readonly PreguntaSemilla[];
 }
 
 /**
- * La evaluación final de los cursos de la semilla (RN-EVA-01 a RN-EVA-05). Se sortean las 20 preguntas
- * del banco: con 20 preguntas la nota (correctas / total × 20, RN-EVA-03) es el número de correctas,
- * y así caben todas las notas del Excel (de 10 a 20, también las impares).
+ * La evaluación final de los cursos de la semilla (RN-EVA-01 a RN-EVA-05). Cada intento sortea 20 de
+ * las 60 preguntas del banco: con 20 preguntas la nota (correctas / total × 20, RN-EVA-03) es el número
+ * de correctas, y así caben todas las notas del Excel (de 10 a 20, también las impares). Con 60 en el
+ * banco, las 3 rondas (RN-EVA-05) no repiten ninguna pregunta (RN-EVA-02, P-188 #496).
  */
 export const EVALUACION_SEMILLA = {
   cantidad_sorteo: 20,
@@ -112,50 +114,6 @@ export const EVALUACION_SEMILLA = {
 /** Lecciones por módulo y por curso: 4 × 5 = 20. El avance del Excel va de 5 en 5 % (RN-PRO-03). */
 export const LECCIONES_POR_MODULO = 5;
 export const LECCIONES_POR_CURSO = 20;
-
-export const vf = (
-  dificultad: Dificultad,
-  enunciado: string,
-  verdadero: boolean,
-  retroalimentacion: string,
-): PreguntaSemilla => ({
-  tipo: 'verdadero_falso',
-  dificultad,
-  enunciado: muestra(enunciado),
-  alternativas: ['Verdadero', 'Falso'],
-  correctas: [verdadero ? 0 : 1],
-  retroalimentacion,
-});
-
-export const unica = (
-  dificultad: Dificultad,
-  enunciado: string,
-  alternativas: readonly string[],
-  correcta: number,
-  retroalimentacion: string,
-): PreguntaSemilla => ({
-  tipo: 'unica',
-  dificultad,
-  enunciado: muestra(enunciado),
-  alternativas,
-  correctas: [correcta],
-  retroalimentacion,
-});
-
-export const multiple = (
-  dificultad: Dificultad,
-  enunciado: string,
-  alternativas: readonly string[],
-  correctas: readonly number[],
-  retroalimentacion: string,
-): PreguntaSemilla => ({
-  tipo: 'multiple',
-  dificultad,
-  enunciado: muestra(enunciado),
-  alternativas,
-  correctas,
-  retroalimentacion,
-});
 
 export const CURSOS: readonly CursoSemilla[] = [
   {
@@ -363,6 +321,8 @@ export const CURSOS: readonly CursoSemilla[] = [
         [0, 1, 3],
         'El reporte describe los hechos; no busca culpables.',
       ),
+      // T-104 (#498): 40 preguntas más, para 3 rondas de 20 sin repetir (P-188, #496).
+      ...AMPLIACION_SST,
     ],
   },
   {
@@ -565,6 +525,8 @@ export const CURSOS: readonly CursoSemilla[] = [
         [0, 1, 3],
         'Se reemplaza por saturación o daño, no por turno.',
       ),
+      // T-104 (#498): 40 preguntas más, para 3 rondas de 20 sin repetir (P-188, #496).
+      ...AMPLIACION_EPP,
     ],
   },
   {
@@ -742,6 +704,8 @@ export const CURSOS: readonly CursoSemilla[] = [
         [0, 1, 2],
         'Las ruedas se frenan antes de subir.',
       ),
+      // T-104 (#498): 40 preguntas más, para 3 rondas de 20 sin repetir (P-188, #496).
+      ...AMPLIACION_ALT,
     ],
   },
   {
@@ -931,6 +895,8 @@ export const CURSOS: readonly CursoSemilla[] = [
         [0, 1, 2],
         'Ninguna guarda se retira sin bloqueo.',
       ),
+      // T-104 (#498): 40 preguntas más, para 3 rondas de 20 sin repetir (P-188, #496).
+      ...AMPLIACION_LOTO,
     ],
   },
   {

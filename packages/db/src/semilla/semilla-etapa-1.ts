@@ -522,14 +522,23 @@ async function cargarMatriculas(
       }
     }
 
-    // Intentos enviados con sus respuestas: el sorteo congela las 20 preguntas barajadas
-    // (RN-EVA-02) y la nota es el número de correctas (20 preguntas, RN-EVA-03).
+    // Intentos enviados con sus respuestas: cada intento congela 20 de las 60 preguntas del banco,
+    // barajadas y sin repetir las de los intentos anteriores de la matrícula (RN-EVA-02, P-188 #496),
+    // y la nota es el número de correctas (20 preguntas, RN-EVA-03).
     if (nota !== null && evaluado !== null) {
+      const sorteo = EVALUACION_SEMILLA.cantidad_sorteo;
+      const orden = barajar(curso.preguntas, aleatorio(`${dni}|${codigo}`));
       for (const [k, notaIntento] of notasDeIntentos(nota, n).entries()) {
         const azar = aleatorio(`${dni}|${codigo}|${k + 1}`);
         const enviado_en = new Date(evaluado.getTime() - (n - 1 - k) * 3 * DIA);
         const iniciado = new Date(enviado_en.getTime() - HORA / 3);
-        const sorteadas = barajar(curso.preguntas, azar).map((p) => ({
+        const delIntento = orden.slice(k * sorteo, (k + 1) * sorteo);
+        if (delIntento.length !== sorteo) {
+          throw new Error(
+            `El banco de ${codigo} no alcanza para ${String(k + 1)} intentos sin repetir.`,
+          );
+        }
+        const sorteadas = barajar(delIntento, azar).map((p) => ({
           pregunta: p,
           alternativas:
             p.tipo === 'verdadero_falso' ? p.alternativas : barajar(p.alternativas, azar),
