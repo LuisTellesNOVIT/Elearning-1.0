@@ -133,6 +133,8 @@ function consulta(f: FiltrosClientes): string {
 export const apiClientes = {
   listar: (f: FiltrosClientes) => pedir<ListaClientes>(`/empresas${consulta(f)}`),
   detalle: (id: string) => pedir<DetalleCliente>(`/empresas/${id}`),
+  /** Roles de la sesión: la cabecera del cliente muestra «Certificados» solo al superadmin (T-71). */
+  roles: () => pedir<{ roles: string[] }>('/me').then((p) => p.roles),
   crear: (datos: NuevoCliente) =>
     pedir<{ empresa: FilaCliente; admin: AdminNombrado }>('/empresas', enviarJson('POST', datos)),
   suspender: (id: string, accion: 'suspender' | 'reactivar', motivo?: string) =>
@@ -160,6 +162,7 @@ export const ESTADOS_EMPRESA = (['activa', 'suspendida'] as const).map((valor) =
   etiqueta: ETIQUETAS_ESTADO_EMPRESA[valor],
 }));
 export { ETIQUETAS_ESTADO_EMPRESA, ETIQUETAS_ORIGEN, ETIQUETAS_RUBRO };
+export type { EstadoEmpresa };
 
 export const TIPOS_DOCUMENTO = [
   { valor: 'dni', etiqueta: 'DNI' },

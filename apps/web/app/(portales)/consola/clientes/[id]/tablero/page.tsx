@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { PantallaTablero } from '../../../../admin/tablero/pantalla-tablero';
+import { EncabezadoCliente } from '../../encabezado-cliente';
 
 export const metadata: Metadata = {
   title: 'Tablero del cliente · NOVIT Learning',
@@ -16,5 +17,5 @@ export default async function PaginaTableroCliente({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  return <PantallaTablero empresaId={id} />;
+  return <PantallaTablero empresaId={id} encabezado={<EncabezadoCliente id={id} />} />;
 }

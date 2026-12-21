@@ -1,5 +1,20 @@
 'use client';
-import { Alerta, Boton, CampoSeleccion, CampoTexto, Etiqueta, Tarjeta } from '@novit/ui';
+import {
+  Alerta,
+  BarraFiltros,
+  Boton,
+  CampoSeleccion,
+  CampoTexto,
+  Cargando,
+  CuadriculaIndicadores,
+  Etiqueta,
+  Icono,
+  Indicador,
+  type NombreIcono,
+  Paginacion,
+  Silueta,
+  Vacio,
+} from '@novit/ui';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { type Perfil, PortalConSesion } from '../../../../components/portal-con-sesion';
@@ -17,6 +32,8 @@ import {
   OPCIONES_RANGO,
   tonoLead,
 } from './api';
+import { CabeceraPantalla } from '../../../admin/comun/cabecera-pantalla';
+import tabla from '../../../admin/comun/tabla.module.css';
 import estilos from './leads.module.css';
 
 /**
@@ -84,15 +101,32 @@ function ContenidoLeads({ perfil }: { perfil: Perfil }) {
 
   return (
     <div className={estilos.pantalla}>
-      <p className={estilos.intro}>
-        Solicitudes que llegan desde el formulario del sitio de FeSeguros. Contacta a cada empresa
-        por WhatsApp y registra el seguimiento.
-      </p>
+      {/* T-95 (#473, ficha D6; prototipo `is.saLeads`): indicadores, filtros con «Exportar CSV» y
+          la tabla adaptable «Leads recibidos». */}
+      <CabeceraPantalla
+        descripcion={
+          <p>
+            Solicitudes que llegan desde el formulario del sitio de FeSeguros. Contacta a cada
+            empresa por WhatsApp y registra el seguimiento.
+          </p>
+        }
+        acciones={
+          <Boton
+            variante="secundario"
+            cargando={exportando}
+            onClick={() => {
+              void exportar();
+            }}
+          >
+            <Icono nombre="bajar" />
+            Exportar CSV
+          </Boton>
+        }
+      />
       {error !== null ? <Alerta tono="error">{error}</Alerta> : null}
       {lista !== null ? <Indicadores lista={lista} /> : null}
 
       <form
-        className={estilos.barra}
         role="search"
         aria-label="Buscar leads"
         onSubmit={(evento) => {
@@ -100,100 +134,94 @@ function ContenidoLeads({ perfil }: { perfil: Perfil }) {
           filtrar({ q: busqueda.trim() });
         }}
       >
-        <CampoTexto
-          className={estilos.busqueda}
-          etiqueta="Buscar"
-          name="q"
-          type="search"
-          placeholder="Empresa, RUC o contacto"
-          value={busqueda}
-          onChange={(evento) => {
-            setBusqueda(evento.target.value);
-          }}
-        />
-        <CampoSeleccion
-          className={estilos.filtro}
-          etiqueta="Estado"
-          marcador="Todos los estados"
-          opciones={OPCIONES_ESTADO}
-          value={filtros.estado ?? ''}
-          onChange={(evento) => {
-            filtrar({ estado: evento.target.value });
-          }}
-        />
-        <CampoSeleccion
-          className={estilos.filtro}
-          etiqueta="Asesor"
-          marcador="Todos"
-          opciones={asesores}
-          value={filtros.asesor ?? ''}
-          onChange={(evento) => {
-            filtrar({ asesor: evento.target.value });
-          }}
-        />
-        <CampoSeleccion
-          className={estilos.filtro}
-          etiqueta="Trabajadores"
-          marcador="Todos"
-          opciones={OPCIONES_RANGO}
-          value={filtros.rango ?? ''}
-          onChange={(evento) => {
-            filtrar({ rango: evento.target.value });
-          }}
-        />
-        <CampoSeleccion
-          className={estilos.filtro}
-          etiqueta="Ya es cliente"
-          marcador="Todos"
-          opciones={[
-            { valor: 'si', etiqueta: 'Sí' },
-            { valor: 'no', etiqueta: 'No' },
-          ]}
-          value={filtros.ya_es_cliente ?? ''}
-          onChange={(evento) => {
-            filtrar({ ya_es_cliente: evento.target.value });
-          }}
-        />
-        <CampoTexto
-          className={estilos.fecha}
-          etiqueta="Recibido desde"
-          name="desde"
-          type="date"
-          value={filtros.desde ?? ''}
-          onChange={(evento) => {
-            filtrar({ desde: evento.target.value });
-          }}
-        />
-        <CampoTexto
-          className={estilos.fecha}
-          etiqueta="Hasta"
-          name="hasta"
-          type="date"
-          value={filtros.hasta ?? ''}
-          onChange={(evento) => {
-            filtrar({ hasta: evento.target.value });
-          }}
-        />
-        <Boton type="submit" variante="secundario">
-          Buscar
-        </Boton>
-        <Boton
-          className={estilos.exportar}
-          variante="secundario"
-          cargando={exportando}
-          onClick={() => {
-            void exportar();
-          }}
-        >
-          Exportar CSV
-        </Boton>
+        <BarraFiltros className={estilos.barra}>
+          <CampoTexto
+            className={estilos.busqueda}
+            etiqueta="Buscar"
+            name="q"
+            type="search"
+            placeholder="Empresa, RUC o contacto"
+            value={busqueda}
+            onChange={(evento) => {
+              setBusqueda(evento.target.value);
+            }}
+          />
+          <CampoSeleccion
+            className={estilos.filtro}
+            etiqueta="Estado"
+            marcador="Todos los estados"
+            opciones={OPCIONES_ESTADO}
+            value={filtros.estado ?? ''}
+            onChange={(evento) => {
+              filtrar({ estado: evento.target.value });
+            }}
+          />
+          <CampoSeleccion
+            className={estilos.filtro}
+            etiqueta="Asesor"
+            marcador="Todos"
+            opciones={asesores}
+            value={filtros.asesor ?? ''}
+            onChange={(evento) => {
+              filtrar({ asesor: evento.target.value });
+            }}
+          />
+          <CampoSeleccion
+            className={estilos.filtro}
+            etiqueta="Trabajadores"
+            marcador="Todos"
+            opciones={OPCIONES_RANGO}
+            value={filtros.rango ?? ''}
+            onChange={(evento) => {
+              filtrar({ rango: evento.target.value });
+            }}
+          />
+          <CampoSeleccion
+            className={estilos.filtro}
+            etiqueta="Ya es cliente"
+            marcador="Todos"
+            opciones={[
+              { valor: 'si', etiqueta: 'Sí' },
+              { valor: 'no', etiqueta: 'No' },
+            ]}
+            value={filtros.ya_es_cliente ?? ''}
+            onChange={(evento) => {
+              filtrar({ ya_es_cliente: evento.target.value });
+            }}
+          />
+          <CampoTexto
+            className={estilos.fecha}
+            etiqueta="Recibido desde"
+            name="desde"
+            type="date"
+            value={filtros.desde ?? ''}
+            onChange={(evento) => {
+              filtrar({ desde: evento.target.value });
+            }}
+          />
+          <CampoTexto
+            className={estilos.fecha}
+            etiqueta="Hasta"
+            name="hasta"
+            type="date"
+            value={filtros.hasta ?? ''}
+            onChange={(evento) => {
+              filtrar({ hasta: evento.target.value });
+            }}
+          />
+          <Boton type="submit" variante="secundario" className={estilos.buscar}>
+            <Icono nombre="lupa" />
+            Buscar
+          </Boton>
+        </BarraFiltros>
       </form>
       {errorCsv !== null ? <Alerta tono="error">{errorCsv}</Alerta> : null}
 
       {lista === null && error === null ? (
-        <p role="status" aria-busy="true">
-          Cargando leads…
-        </p>
+        <Cargando texto="Cargando leads…">
+          <Silueta forma="tarjeta" alto={56} />
+          <Silueta lineas={5} />
+        </Cargando>
       ) : null}
       {lista !== null ? (
         <TablaLeads
@@ -209,25 +237,34 @@ function ContenidoLeads({ perfil }: { perfil: Perfil }) {
 
 function Indicadores({ lista }: { lista: ListaLeads }) {
   const i = lista.indicadores;
-  const kpis = [
-    { titulo: 'Leads recibidos', valor: i.recibidos },
-    { titulo: 'Sin atender', valor: i.sin_atender },
-    { titulo: 'En seguimiento', valor: i.en_seguimiento },
-    { titulo: 'Convertidos', valor: i.convertidos },
+  const kpis: {
+    titulo: string;
+    valor: number;
+    icono: NombreIcono;
+    tono: 'info' | 'advertencia' | 'exito';
+  }[] = [
+    { titulo: 'Leads recibidos', valor: i.recibidos, icono: 'leads', tono: 'info' },
+    { titulo: 'Sin atender', valor: i.sin_atender, icono: 'alerta', tono: 'advertencia' },
+    { titulo: 'En seguimiento', valor: i.en_seguimiento, icono: 'reloj', tono: 'info' },
+    { titulo: 'Convertidos', valor: i.convertidos, icono: 'check', tono: 'exito' },
   ];
   return (
     <section aria-labelledby="titulo-indicadores-leads">
       <h2 id="titulo-indicadores-leads" className={estilos.oculto}>
         Indicadores
       </h2>
-      <ul className={estilos.kpis}>
+      <CuadriculaIndicadores role="list">
         {kpis.map((k) => (
-          <li key={k.titulo} className={estilos.kpi}>
-            <span className={estilos.kpiTitulo}>{k.titulo}</span>
-            <span className={estilos.kpiValor}>{k.valor.toLocaleString('es-PE')}</span>
-          </li>
+          <Indicador
+            role="listitem"
+            key={k.titulo}
+            etiqueta={k.titulo}
+            valor={k.valor.toLocaleString('es-PE')}
+            icono={k.icono}
+            tono={k.tono}
+          />
         ))}
-      </ul>
+      </CuadriculaIndicadores>
     </section>
   );
 }
@@ -241,60 +278,51 @@ function TablaLeads({
 }) {
   const paginas = Math.max(1, Math.ceil(lista.total / lista.por_pagina));
   return (
-    <Tarjeta className={estilos.tabla}>
+    <div className={estilos.tabla}>
       {lista.datos.length === 0 ? (
-        <p className={estilos.vacio}>
-          {lista.indicadores.recibidos === 0
-            ? 'Aún no hay leads recibidos. Los formularios enviados desde la web de FeSeguros aparecerán aquí.'
-            : 'No hay leads que coincidan con la búsqueda.'}
-        </p>
+        <Vacio
+          icono="leads"
+          texto={
+            lista.indicadores.recibidos === 0
+              ? 'Aún no hay leads recibidos. Los formularios enviados desde la web de FeSeguros aparecerán aquí.'
+              : 'No hay leads que coincidan con la búsqueda.'
+          }
+        />
       ) : (
-        <table className={estilos.leads}>
-          <caption className={estilos.oculto}>Leads recibidos</caption>
-          <thead>
-            <tr>
-              <th scope="col">Empresa / contacto</th>
-              <th scope="col">Trabajadores</th>
-              <th scope="col">Contacto</th>
-              <th scope="col">Estado</th>
-              <th scope="col">Asesor</th>
-              <th scope="col">Fecha</th>
-            </tr>
-          </thead>
-          <tbody>
-            {lista.datos.map((l) => (
-              <Fila key={l.id} l={l} />
-            ))}
-          </tbody>
-        </table>
-      )}
-      <nav className={estilos.paginacion} aria-label="Páginas de leads">
-        <span>
-          {lista.total.toLocaleString('es-PE')} lead{lista.total === 1 ? '' : 's'} · página{' '}
-          {lista.pagina} de {paginas}
-        </span>
-        <div className={estilos.paginacionBotones}>
-          <Boton
-            variante="secundario"
-            disabled={lista.pagina <= 1}
-            onClick={() => {
-              irAPagina(lista.pagina - 1);
-            }}
-          >
-            Anterior
-          </Boton>
-          <Boton
-            variante="secundario"
-            disabled={lista.pagina >= paginas}
-            onClick={() => {
-              irAPagina(lista.pagina + 1);
-            }}
-          >
-            Siguiente
-          </Boton>
+        <div className={`fs-tabla-contenedor ${tabla.tarjeta}`}>
+          <table className={`fs-tabla ${estilos.leads}`}>
+            <caption className={estilos.oculto}>Leads recibidos</caption>
+            <thead>
+              <tr>
+                <th scope="col">Empresa / contacto</th>
+                <th scope="col">Trabajadores</th>
+                <th scope="col">Contacto</th>
+                <th scope="col">Estado</th>
+                <th scope="col">Asesor</th>
+                <th scope="col">Fecha</th>
+              </tr>
+            </thead>
+            <tbody>
+              {lista.datos.map((l) => (
+                <Fila key={l.id} l={l} />
+              ))}
+            </tbody>
+          </table>
         </div>
-      </nav>
-    </Tarjeta>
+      )}
+      <Paginacion
+        etiqueta="Páginas de leads"
+        texto={`${lista.total.toLocaleString('es-PE')} lead${lista.total === 1 ? '' : 's'} · página ${String(lista.pagina)} de ${String(paginas)}`}
+        hayAnterior={lista.pagina > 1}
+        haySiguiente={lista.pagina < paginas}
+        alAnterior={() => {
+          irAPagina(lista.pagina - 1);
+        }}
+        alSiguiente={() => {
+          irAPagina(lista.pagina + 1);
+        }}
+      />
+    </div>
   );
 }
 

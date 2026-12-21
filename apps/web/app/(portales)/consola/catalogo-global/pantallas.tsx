@@ -5,7 +5,17 @@
  * las mismas pantallas del editor, del banco y de la evaluación del portal del admin. No se
  * construye «Compartir un curso»: un curso general publicado lo ven todas las empresas.
  */
-import { Alerta, Boton, CampoSeleccion, CampoTexto, Etiqueta } from '@novit/ui';
+import {
+  Alerta,
+  BarraFiltros,
+  Boton,
+  CampoSeleccion,
+  CampoTexto,
+  Cargando,
+  Etiqueta,
+  Silueta,
+  Vacio,
+} from '@novit/ui';
 import Link from 'next/link';
 import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import { PortalConSesion } from '../../../../components/portal-con-sesion';
@@ -19,6 +29,8 @@ import {
   type EstadoCurso,
   pedir,
 } from '../../../admin/cursos/api';
+import { CabeceraPantalla } from '../../../admin/comun/cabecera-pantalla';
+import tabla from '../../../admin/comun/tabla.module.css';
 import estilos from '../../../admin/cursos/cursos.module.css';
 import { FormularioCurso } from '../../../admin/cursos/pantalla-cursos';
 import { ProveedorRutasEditor, RUTAS_CONSOLA } from '../../../admin/cursos/rutas-editor';
@@ -114,14 +126,26 @@ function ListaCatalogoGlobal() {
 
   return (
     <div className={estilos.pantalla}>
-      <div>
-        <h2 className={estilos.subtitulo}>Catálogo global de cursos</h2>
-        <p className={estilos.ayuda}>
-          Cursos de NOVIT para todas las empresas. Un curso publicado aparece en el catálogo de
-          todas; su banco de preguntas y su evaluación los edita solo NOVIT.
-        </p>
-      </div>
-      <div className={estilos.barra}>
+      {/* T-95 (#473, ficha D5): como la lista de Cursos de T-94: cabecera con «+ Crear curso»,
+          filtros en fila y la tabla adaptable en tarjeta. */}
+      <CabeceraPantalla
+        descripcion={
+          <p>
+            Cursos de NOVIT para todas las empresas. Un curso publicado aparece en el catálogo de
+            todas; su banco de preguntas y su evaluación los edita solo NOVIT.
+          </p>
+        }
+        acciones={
+          <Boton
+            onClick={() => {
+              setCreando(true);
+            }}
+          >
+            + Crear curso
+          </Boton>
+        }
+      />
+      <BarraFiltros>
         <CampoTexto
           type="search"
           etiqueta="Buscar"
@@ -140,16 +164,7 @@ function ListaCatalogoGlobal() {
             setFiltros((f) => ({ ...f, estado: evento.target.value }));
           }}
         />
-        <div className={estilos.barraBotones}>
-          <Boton
-            onClick={() => {
-              setCreando(true);
-            }}
-          >
-            + Crear curso
-          </Boton>
-        </div>
-      </div>
+      </BarraFiltros>
 
       {error !== null ? (
         <Alerta tono="error" role="alert">
@@ -157,59 +172,64 @@ function ListaCatalogoGlobal() {
         </Alerta>
       ) : null}
       {cursos === null && error === null ? (
-        <p className={estilos.vacio} role="status">
-          Cargando el catálogo global…
-        </p>
+        <Cargando texto="Cargando el catálogo global…">
+          <Silueta forma="tarjeta" alto={56} />
+          <Silueta lineas={5} />
+        </Cargando>
       ) : null}
       {cursos !== null && cursos.length === 0 ? (
-        <p className={estilos.vacio}>No hay cursos generales con estos filtros.</p>
+        <Vacio texto="No hay cursos generales con estos filtros." icono="cursos" />
       ) : null}
 
       {cursos !== null && cursos.length > 0 ? (
-        <table className="fs-tabla">
-          <caption className={estilos.oculto}>Cursos del catálogo global</caption>
-          <thead>
-            <tr>
-              <th scope="col">Código</th>
-              <th scope="col">Curso</th>
-              <th scope="col">Estado</th>
-              <th scope="col">Versión</th>
-              <th scope="col">Empresas con matrículas</th>
-              <th scope="col">Matriculados</th>
-              <th scope="col">% aprobado</th>
-              <th scope="col">
-                <span className={estilos.oculto}>Acciones</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {cursos.map((c) => (
-              <tr key={c.id}>
-                <td data-etiqueta="Código">
-                  <span className={estilos.cursoDetalle}>{c.codigo}</span>
-                </td>
-                <td data-etiqueta="Curso">
-                  <span className={estilos.cursoTitulo}>{c.titulo}</span>
-                </td>
-                <td data-etiqueta="Estado">
-                  <Etiqueta tono={ESTADOS[c.estado].tono}>{ESTADOS[c.estado].etiqueta}</Etiqueta>
-                </td>
-                <td data-etiqueta="Versión">{c.version}</td>
-                <td data-etiqueta="Empresas con matrículas">{numero(c.empresas_con_matriculas)}</td>
-                <td data-etiqueta="Matriculados">{numero(c.matriculados)}</td>
-                <td data-etiqueta="% aprobado">
-                  {c.finalizacion_pct === null ? '—' : `${String(c.finalizacion_pct)}%`}
-                </td>
-                <td>
-                  <Link href={RUTAS_CONSOLA.curso(c.id)} className={estilos.enlace}>
-                    Abrir
-                    <span className={estilos.oculto}> {c.titulo}</span>
-                  </Link>
-                </td>
+        <div className={`fs-tabla-contenedor ${tabla.tarjeta}`}>
+          <table className="fs-tabla">
+            <caption className={estilos.oculto}>Cursos del catálogo global</caption>
+            <thead>
+              <tr>
+                <th scope="col">Código</th>
+                <th scope="col">Curso</th>
+                <th scope="col">Estado</th>
+                <th scope="col">Versión</th>
+                <th scope="col">Empresas con matrículas</th>
+                <th scope="col">Matriculados</th>
+                <th scope="col">% aprobado</th>
+                <th scope="col">
+                  <span className={estilos.oculto}>Acciones</span>
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {cursos.map((c) => (
+                <tr key={c.id}>
+                  <td data-etiqueta="Código">
+                    <span className={estilos.cursoDetalle}>{c.codigo}</span>
+                  </td>
+                  <td data-etiqueta="Curso">
+                    <span className={estilos.cursoTitulo}>{c.titulo}</span>
+                  </td>
+                  <td data-etiqueta="Estado">
+                    <Etiqueta tono={ESTADOS[c.estado].tono}>{ESTADOS[c.estado].etiqueta}</Etiqueta>
+                  </td>
+                  <td data-etiqueta="Versión">{c.version}</td>
+                  <td data-etiqueta="Empresas con matrículas">
+                    {numero(c.empresas_con_matriculas)}
+                  </td>
+                  <td data-etiqueta="Matriculados">{numero(c.matriculados)}</td>
+                  <td data-etiqueta="% aprobado">
+                    {c.finalizacion_pct === null ? '—' : `${String(c.finalizacion_pct)}%`}
+                  </td>
+                  <td>
+                    <Link href={RUTAS_CONSOLA.curso(c.id)} className={estilos.enlace}>
+                      Abrir
+                      <span className={estilos.oculto}> {c.titulo}</span>
+                    </Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       ) : null}
     </div>
   );

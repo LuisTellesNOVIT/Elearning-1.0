@@ -1,5 +1,22 @@
 'use client';
-import { Alerta, Boton, CampoSeleccion, CampoTexto, Etiqueta, Tarjeta } from '@novit/ui';
+import {
+  Alerta,
+  Avatar,
+  BarraFiltros,
+  BarraProgreso,
+  Boton,
+  CampoSeleccion,
+  CampoTexto,
+  Cargando,
+  CuadriculaIndicadores,
+  Etiqueta,
+  Icono,
+  Indicador,
+  type NombreIcono,
+  Paginacion,
+  Silueta,
+  Vacio,
+} from '@novit/ui';
 import Link from 'next/link';
 import { type SubmitEvent, useEffect, useState } from 'react';
 import { type Perfil, PortalConSesion } from '../../../../components/portal-con-sesion';
@@ -20,6 +37,8 @@ import {
   tonoEstado,
 } from './api';
 import { CamposAdmin, leerAdmin } from './campos-admin';
+import { CabeceraPantalla } from '../../../admin/comun/cabecera-pantalla';
+import tabla from '../../../admin/comun/tabla.module.css';
 import estilos from './clientes.module.css';
 
 /**
@@ -91,14 +110,31 @@ function ContenidoClientes({ perfil }: { perfil: Perfil }) {
 
   return (
     <div className={estilos.pantalla}>
-      <p className={estilos.intro}>
-        Empresas clientes con su uso de la plataforma y su cumplimiento de los cursos obligatorios.
-      </p>
+      {/* T-95 (#473): cabecera común (descripción y acción principal), indicadores de @novit/ui y
+          tabla adaptable con la barra de cumplimiento (prototipo `is.saClientes`). */}
+      <CabeceraPantalla
+        descripcion={
+          <p>
+            Empresas clientes con su uso de la plataforma y su cumplimiento de los cursos
+            obligatorios.
+          </p>
+        }
+        acciones={
+          puedeCrear ? (
+            <Boton
+              onClick={() => {
+                setCreando(true);
+              }}
+            >
+              + Crear cliente
+            </Boton>
+          ) : null
+        }
+      />
       {error !== null ? <Alerta tono="error">{error}</Alerta> : null}
       {lista !== null ? <Indicadores lista={lista} /> : null}
 
       <form
-        className={estilos.barra}
         role="search"
         aria-label="Buscar clientes"
         onSubmit={(evento) => {
@@ -106,66 +142,60 @@ function ContenidoClientes({ perfil }: { perfil: Perfil }) {
           filtrar({ q: busqueda.trim() });
         }}
       >
-        <CampoTexto
-          className={estilos.busqueda}
-          etiqueta="Buscar"
-          name="q"
-          type="search"
-          placeholder="Razón social o RUC"
-          value={busqueda}
-          onChange={(evento) => {
-            setBusqueda(evento.target.value);
-          }}
-        />
-        <CampoSeleccion
-          className={estilos.filtro}
-          etiqueta="Estado"
-          marcador="Todos"
-          opciones={ESTADOS_EMPRESA}
-          value={filtros.estado ?? ''}
-          onChange={(evento) => {
-            filtrar({ estado: evento.target.value });
-          }}
-        />
-        <CampoSeleccion
-          className={estilos.filtro}
-          etiqueta="Rubro"
-          marcador="Todos"
-          opciones={RUBROS}
-          value={filtros.rubro ?? ''}
-          onChange={(evento) => {
-            filtrar({ rubro: evento.target.value });
-          }}
-        />
-        <CampoSeleccion
-          className={estilos.filtro}
-          etiqueta="Origen"
-          marcador="Todos"
-          opciones={ORIGENES}
-          value={filtros.origen ?? ''}
-          onChange={(evento) => {
-            filtrar({ origen: evento.target.value });
-          }}
-        />
-        <Boton type="submit" variante="secundario">
-          Buscar
-        </Boton>
-        {puedeCrear ? (
-          <Boton
-            className={estilos.crear}
-            onClick={() => {
-              setCreando(true);
+        <BarraFiltros className={estilos.barra}>
+          <CampoTexto
+            className={estilos.busqueda}
+            etiqueta="Buscar"
+            name="q"
+            type="search"
+            placeholder="Razón social o RUC"
+            value={busqueda}
+            onChange={(evento) => {
+              setBusqueda(evento.target.value);
             }}
-          >
-            + Crear cliente
+          />
+          <CampoSeleccion
+            className={estilos.filtro}
+            etiqueta="Estado"
+            marcador="Todos"
+            opciones={ESTADOS_EMPRESA}
+            value={filtros.estado ?? ''}
+            onChange={(evento) => {
+              filtrar({ estado: evento.target.value });
+            }}
+          />
+          <CampoSeleccion
+            className={estilos.filtro}
+            etiqueta="Rubro"
+            marcador="Todos"
+            opciones={RUBROS}
+            value={filtros.rubro ?? ''}
+            onChange={(evento) => {
+              filtrar({ rubro: evento.target.value });
+            }}
+          />
+          <CampoSeleccion
+            className={estilos.filtro}
+            etiqueta="Origen"
+            marcador="Todos"
+            opciones={ORIGENES}
+            value={filtros.origen ?? ''}
+            onChange={(evento) => {
+              filtrar({ origen: evento.target.value });
+            }}
+          />
+          <Boton type="submit" variante="secundario" className={estilos.buscar}>
+            <Icono nombre="lupa" />
+            Buscar
           </Boton>
-        ) : null}
+        </BarraFiltros>
       </form>
 
       {lista === null && error === null ? (
-        <p role="status" aria-busy="true">
-          Cargando clientes…
-        </p>
+        <Cargando texto="Cargando clientes…">
+          <Silueta forma="tarjeta" alto={56} />
+          <Silueta lineas={5} />
+        </Cargando>
       ) : null}
       {lista !== null ? (
         <TablaClientes
@@ -181,22 +211,30 @@ function ContenidoClientes({ perfil }: { perfil: Perfil }) {
 
 function Indicadores({ lista }: { lista: ListaClientes }) {
   const i = lista.indicadores;
-  const kpis = [
-    { titulo: 'Clientes activos', valor: numero(i.clientes_activos), nota: 'empresas activas' },
+  const kpis: { titulo: string; valor: string; nota: string; icono: NombreIcono }[] = [
+    {
+      titulo: 'Clientes activos',
+      valor: numero(i.clientes_activos),
+      nota: 'empresas activas',
+      icono: 'clientes',
+    },
     {
       titulo: 'Usuarios activos totales',
       valor: numero(i.usuarios_activos),
       nota: 'no dados de baja',
+      icono: 'perfil',
     },
     {
       titulo: 'Ingresaron en 30 días',
       valor: porcentaje(i.porcentaje_ingreso_30d),
       nota: `${numero(i.usuarios_ingreso_30d)} usuario${i.usuarios_ingreso_30d === 1 ? '' : 's'}`,
+      icono: 'calendario',
     },
     {
       titulo: 'Cumplimiento',
       valor: porcentaje(i.cumplimiento.porcentaje),
       nota: `${numero(i.cumplimiento.cumplen)} de ${numero(i.cumplimiento.asignados)} cursos obligatorios al día`,
+      icono: 'escudo',
     },
   ];
   return (
@@ -204,15 +242,19 @@ function Indicadores({ lista }: { lista: ListaClientes }) {
       <h2 id="titulo-indicadores-clientes" className={estilos.oculto}>
         Indicadores
       </h2>
-      <ul className={estilos.kpis}>
+      <CuadriculaIndicadores role="list">
         {kpis.map((k) => (
-          <li key={k.titulo} className={estilos.kpi}>
-            <span className={estilos.kpiTitulo}>{k.titulo}</span>
-            <span className={estilos.kpiValor}>{k.valor}</span>
-            <span className={estilos.kpiNota}>{k.nota}</span>
-          </li>
+          <Indicador
+            role="listitem"
+            key={k.titulo}
+            etiqueta={k.titulo}
+            valor={k.valor}
+            pie={k.nota}
+            icono={k.icono}
+            tono={k.titulo === 'Cumplimiento' ? 'exito' : 'info'}
+          />
         ))}
-      </ul>
+      </CuadriculaIndicadores>
     </section>
   );
 }
@@ -226,58 +268,50 @@ function TablaClientes({
 }) {
   const paginas = Math.max(1, Math.ceil(lista.total / lista.por_pagina));
   return (
-    <Tarjeta className={estilos.tabla}>
+    <div className={estilos.tabla}>
       {lista.datos.length === 0 ? (
-        <p className={estilos.vacio}>No hay empresas que coincidan con la búsqueda.</p>
+        <Vacio
+          texto="No hay empresas que coincidan con la búsqueda."
+          detalle="Prueba con otra razón social, otro RUC o quita filtros."
+          icono="lupa"
+        />
       ) : (
-        <table className={estilos.empresas}>
-          <caption className={estilos.oculto}>Empresas clientes</caption>
-          <thead>
-            <tr>
-              <th scope="col">Empresa</th>
-              <th scope="col">Origen</th>
-              <th scope="col">Estado</th>
-              <th scope="col">Usuarios activos</th>
-              <th scope="col">Ingreso 30 días</th>
-              <th scope="col">Cumplimiento</th>
-              <th scope="col">Alta</th>
-              <th scope="col">Accesos</th>
-            </tr>
-          </thead>
-          <tbody>
-            {lista.datos.map((e) => (
-              <Fila key={e.id} e={e} />
-            ))}
-          </tbody>
-        </table>
-      )}
-      <nav className={estilos.paginacion} aria-label="Páginas de clientes">
-        <span>
-          {numero(lista.total)} empresa{lista.total === 1 ? '' : 's'} · página {lista.pagina} de{' '}
-          {paginas}
-        </span>
-        <div className={estilos.paginacionBotones}>
-          <Boton
-            variante="secundario"
-            disabled={lista.pagina <= 1}
-            onClick={() => {
-              irAPagina(lista.pagina - 1);
-            }}
-          >
-            Anterior
-          </Boton>
-          <Boton
-            variante="secundario"
-            disabled={lista.pagina >= paginas}
-            onClick={() => {
-              irAPagina(lista.pagina + 1);
-            }}
-          >
-            Siguiente
-          </Boton>
+        <div className={`fs-tabla-contenedor ${tabla.tarjeta}`}>
+          <table className={`fs-tabla ${estilos.empresas}`}>
+            <caption className={estilos.oculto}>Empresas clientes</caption>
+            <thead>
+              <tr>
+                <th scope="col">Empresa</th>
+                <th scope="col">Origen</th>
+                <th scope="col">Estado</th>
+                <th scope="col">Usuarios activos</th>
+                <th scope="col">Ingreso 30 días</th>
+                <th scope="col">Cumplimiento</th>
+                <th scope="col">Alta</th>
+                <th scope="col">Accesos</th>
+              </tr>
+            </thead>
+            <tbody>
+              {lista.datos.map((e) => (
+                <Fila key={e.id} e={e} />
+              ))}
+            </tbody>
+          </table>
         </div>
-      </nav>
-    </Tarjeta>
+      )}
+      <Paginacion
+        etiqueta="Páginas de clientes"
+        texto={`${numero(lista.total)} empresa${lista.total === 1 ? '' : 's'} · página ${String(lista.pagina)} de ${String(paginas)}`}
+        hayAnterior={lista.pagina > 1}
+        haySiguiente={lista.pagina < paginas}
+        alAnterior={() => {
+          irAPagina(lista.pagina - 1);
+        }}
+        alSiguiente={() => {
+          irAPagina(lista.pagina + 1);
+        }}
+      />
+    </div>
   );
 }
 
@@ -314,10 +348,15 @@ function Fila({ e }: { e: FilaCliente }) {
   return (
     <tr>
       <td data-columna="Empresa">
-        <Link className={estilos.empresa} href={`/consola/clientes/${e.id}`}>
-          {e.razon_social}
-        </Link>
-        <span className={estilos.secundario}>RUC {e.ruc}</span>
+        <div className={estilos.celdaEmpresa}>
+          <Avatar nombre={e.razon_social} className={estilos.logo} />
+          <span className={estilos.textosEmpresa}>
+            <Link className={estilos.empresa} href={`/consola/clientes/${e.id}`}>
+              {e.razon_social}
+            </Link>
+            <span className={estilos.secundario}>RUC {e.ruc}</span>
+          </span>
+        </div>
       </td>
       <td data-columna="Origen">{ETIQUETAS_ORIGEN[e.origen]}</td>
       <td data-columna="Estado">
@@ -330,7 +369,15 @@ function Fila({ e }: { e: FilaCliente }) {
         {porcentaje(e.porcentaje_ingreso_30d)}
       </td>
       <td data-columna="Cumplimiento" className={estilos.mono}>
-        {porcentaje(e.porcentaje_cumplimiento)}
+        {e.porcentaje_cumplimiento === null ? (
+          porcentaje(e.porcentaje_cumplimiento)
+        ) : (
+          <BarraProgreso
+            valor={e.porcentaje_cumplimiento}
+            etiqueta={`Cumplimiento de ${e.razon_social}`}
+            tono={e.porcentaje_cumplimiento >= 80 ? 'exito' : 'normal'}
+          />
+        )}
       </td>
       <td data-columna="Alta">{fechaCorta(e.creado_en)}</td>
       <td data-columna="Accesos">
@@ -387,7 +434,7 @@ function FormularioCliente({
 
   if (creado !== null) {
     return (
-      <div className="usuarios-formulario" aria-live="polite">
+      <div className={`usuarios-formulario ${estilos.formularioTarjeta}`} aria-live="polite">
         <Alerta tono="exito" titulo="Cliente creado">
           {creado.empresa.razon_social} quedó activa. Enviamos a {creado.email} el enlace para
           activar la cuenta de su admin; vence en 7 días.
@@ -409,7 +456,7 @@ function FormularioCliente({
 
   return (
     <form
-      className="usuarios-formulario"
+      className={`usuarios-formulario ${estilos.formularioTarjeta}`}
       aria-labelledby="titulo-crear-cliente"
       noValidate
       onSubmit={(evento) => {
