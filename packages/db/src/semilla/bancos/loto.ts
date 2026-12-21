@@ -38,8 +38,8 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
   unica(
     'facil',
     '¿Cómo debe estar la puerta de un tablero eléctrico?',
-    ['Cerrada y señalizada', 'Abierta para ventilar', 'Sin puerta, para acceder rápido'],
-    0,
+    ['Abierta para ventilar', 'Sin puerta, para acceder rápido', 'Cerrada y señalizada'],
+    2,
     'El tablero cerrado evita contactos accidentales con partes energizadas.',
   ),
   unica(
@@ -53,34 +53,34 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'media',
     '¿Para qué sirve el interruptor diferencial?',
     [
-      'Para cortar la energía cuando detecta una fuga de corriente, como la que pasa por una persona',
       'Para aumentar el voltaje',
+      'Para cortar la energía cuando detecta una fuga de corriente, como la que pasa por una persona',
       'Para encender las luces de emergencia',
     ],
-    0,
+    1,
     'El diferencial detecta fugas a tierra y corta la energía en milisegundos, lo que puede evitar una electrocución.',
   ),
   unica(
     'media',
     '¿Para qué sirve la puesta a tierra de un equipo?',
     [
-      'Para desviar a tierra la corriente de una falla y proteger a las personas',
       'Para que el equipo consuma menos energía',
       'Para que el equipo no se mueva',
+      'Para desviar a tierra la corriente de una falla y proteger a las personas',
     ],
-    0,
+    2,
     'Si la carcasa se energiza por una falla, la puesta a tierra conduce la corriente y hace actuar las protecciones.',
   ),
   multiple(
     'media',
     '¿Cuáles son las cinco reglas de oro del trabajo eléctrico? Marca todas las correctas.',
     [
+      'Trabajar rápido para estar menos tiempo expuesto',
       'Cortar todas las fuentes de tensión y bloquear',
       'Verificar la ausencia de tensión',
       'Poner a tierra y en cortocircuito, y señalizar la zona',
-      'Trabajar rápido para estar menos tiempo expuesto',
     ],
-    [0, 1, 2],
+    [1, 2, 3],
     'Las cinco reglas son: corte efectivo, bloqueo, verificación de ausencia de tensión, puesta a tierra y en cortocircuito, y señalización de la zona.',
   ),
   vf(
@@ -93,22 +93,22 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'dificil',
     '¿Qué indica la clasificación en cal/cm² de la ropa de protección contra arco eléctrico?',
     [
-      'La energía térmica del arco que la prenda puede soportar',
       'El peso de la prenda',
       'La talla de la prenda',
+      'La energía térmica del arco que la prenda puede soportar',
     ],
-    0,
+    2,
     'La ropa se elige según la energía incidente calculada para la tarea: a mayor energía, mayor clasificación.',
   ),
   unica(
     'dificil',
     '¿Cómo se identifican las herramientas aisladas para trabajos eléctricos?',
     [
-      'Con el símbolo del doble triángulo y la tensión máxima, por ejemplo 1000 V',
       'Por tener mango de color rojo',
       'Por ser de metal brillante',
+      'Con el símbolo del doble triángulo y la tensión máxima, por ejemplo 1000 V',
     ],
-    0,
+    2,
     'Las herramientas aisladas certificadas llevan el símbolo y la tensión de uso. El mango de color no garantiza aislamiento.',
   ),
   // Energías peligrosas
@@ -116,18 +116,18 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'facil',
     '¿Qué es una energía peligrosa?',
     [
-      'Cualquier energía que pueda poner en marcha un equipo o liberarse y causar daño',
       'Solo la electricidad de alta tensión',
       'La energía de las personas al trabajar',
+      'Cualquier energía que pueda poner en marcha un equipo o liberarse y causar daño',
     ],
-    0,
+    2,
     'Además de la eléctrica, hay energía mecánica, hidráulica, neumática, térmica, química y gravitacional.',
   ),
   unica(
     'facil',
     '¿Qué energía tiene una carga suspendida o un brazo hidráulico levantado?',
-    ['Gravitacional', 'Química', 'Luminosa'],
-    0,
+    ['Química', 'Gravitacional', 'Luminosa'],
+    1,
     'Una carga en altura puede caer por su propio peso. Se baja o se bloquea mecánicamente.',
   ),
   vf(
@@ -140,22 +140,22 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'media',
     '¿Cómo se controla la energía neumática de un equipo?',
     [
-      'Cerrando y bloqueando la válvula de suministro y purgando el aire',
       'Desconectando solo la luz',
+      'Cerrando y bloqueando la válvula de suministro y purgando el aire',
       'Tapando la salida con la mano',
     ],
-    0,
+    1,
     'Con la válvula bloqueada, todavía puede quedar aire a presión en las líneas: se purga antes de intervenir.',
   ),
   unica(
     'media',
     '¿Qué se hace con un resorte comprimido antes de intervenir un equipo?',
     [
-      'Liberarlo o bloquearlo para que no se suelte',
       'Dejarlo como está',
+      'Liberarlo o bloquearlo para que no se suelte',
       'Engrasarlo para que se mueva mejor',
     ],
-    0,
+    1,
     'Los resortes guardan energía mecánica que puede liberarse de golpe.',
   ),
   multiple(
@@ -163,11 +163,11 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     '¿Cuáles son formas de energía residual? Marca todas las correctas.',
     [
       'Presión en una línea hidráulica',
+      'El color de la máquina',
       'Carga en un condensador',
       'Una pieza que sigue girando por inercia',
-      'El color de la máquina',
     ],
-    [0, 1, 2],
+    [0, 2, 3],
     'Después de cortar la fuente, la energía residual se libera o se bloquea antes de intervenir.',
   ),
   unica(
@@ -185,8 +185,8 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
   unica(
     'facil',
     '¿Qué dice la tarjeta de bloqueo?',
-    ['«Peligro: no operar»', '«Equipo nuevo»', '«En venta»'],
-    0,
+    ['«Equipo nuevo»', '«Peligro: no operar»', '«En venta»'],
+    1,
     'La tarjeta advierte que el equipo está bloqueado y quién lo bloqueó. No reemplaza al candado.',
   ),
   unica(
@@ -228,22 +228,22 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'media',
     '¿Cómo se bloquea un interruptor termomagnético?',
     [
-      'Con un dispositivo de bloqueo que impide subirlo, más el candado y la tarjeta',
       'Con cinta adhesiva',
       'Avisando de palabra que no lo suban',
+      'Con un dispositivo de bloqueo que impide subirlo, más el candado y la tarjeta',
     ],
-    0,
+    2,
     'El dispositivo de bloqueo permite colocar el candado en interruptores que no tienen dónde ponerlo.',
   ),
   unica(
     'media',
     'Termina tu turno y el trabajo sigue. ¿Qué pasa con el bloqueo?',
     [
-      'Se transfiere según el procedimiento: el que entra coloca su candado antes de que retires el tuyo',
       'Retiras tu candado y te vas',
+      'Se transfiere según el procedimiento: el que entra coloca su candado antes de que retires el tuyo',
       'Dejas tu candado y te llevas la llave a casa sin avisar',
     ],
-    0,
+    1,
     'El equipo nunca queda sin protección: el bloqueo se transfiere de forma ordenada.',
   ),
   vf(
@@ -255,8 +255,8 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
   unica(
     'facil',
     'Ves a alguien intentando retirar un candado de bloqueo que no es suyo. ¿Qué haces?',
-    ['Le pido que se detenga y aviso al supervisor', 'Lo ayudo a retirarlo', 'No digo nada'],
-    0,
+    ['Lo ayudo a retirarlo', 'No digo nada', 'Le pido que se detenga y aviso al supervisor'],
+    2,
     'Retirar un candado ajeno puede energizar el equipo con una persona expuesta. Solo lo retira quien lo colocó.',
   ),
   unica(
@@ -298,22 +298,22 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'facil',
     '¿Qué significa energía cero?',
     [
-      'Que el equipo no tiene ninguna energía que lo mueva o que pueda liberarse',
       'Que el equipo está apagado desde el botón',
       'Que el equipo no tiene combustible',
+      'Que el equipo no tiene ninguna energía que lo mueva o que pueda liberarse',
     ],
-    0,
+    2,
     'Energía cero es la condición que se verifica antes de intervenir; apagar desde el botón no basta.',
   ),
   unica(
     'facil',
     '¿Cómo compruebas que una máquina bloqueada no arranca?',
     [
-      'Intento arrancarla desde sus mandos, con todos fuera de peligro, y luego regreso los mandos a apagado',
       'La miro y confío',
       'Pregunto a otro si está apagada',
+      'Intento arrancarla desde sus mandos, con todos fuera de peligro, y luego regreso los mandos a apagado',
     ],
-    0,
+    2,
     'La prueba de arranque confirma que el aislamiento funciona. Después se dejan los mandos en apagado.',
   ),
   vf(
@@ -337,11 +337,11 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'media',
     '¿Qué se mide para verificar la ausencia de tensión en un circuito trifásico?',
     [
-      'Entre todas las fases y entre cada fase y tierra',
       'Solo una fase',
+      'Entre todas las fases y entre cada fase y tierra',
       'Solo la temperatura del cable',
     ],
-    0,
+    1,
     'Se verifican todas las combinaciones, porque una sola fase energizada basta para electrocutar.',
   ),
   multiple(
@@ -350,21 +350,21 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     [
       'Que el trabajo terminó y las guardas están puestas',
       'Que las herramientas fueron retiradas',
-      'Que todas las personas están fuera de la zona de peligro',
       'Que nadie avisó a los operadores',
+      'Que todas las personas están fuera de la zona de peligro',
     ],
-    [0, 1, 2],
+    [0, 1, 3],
     'Antes de energizar se avisa a las personas afectadas y se confirma que nadie está expuesto.',
   ),
   unica(
     'media',
     'Al verificar, el equipo intenta moverse. ¿Qué haces?',
     [
-      'Detengo todo, no intervengo y reviso el aislamiento con el supervisor',
       'Sigo con el trabajo con más cuidado',
       'Retiro mi candado',
+      'Detengo todo, no intervengo y reviso el aislamiento con el supervisor',
     ],
-    0,
+    2,
     'Si el equipo responde, alguna energía no está aislada. No se interviene hasta corregirlo.',
   ),
   unica(
@@ -388,11 +388,11 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'dificil',
     '¿Qué peligro tiene un condensador grande después de cortar la energía?',
     [
-      'Puede conservar una carga que da una descarga eléctrica',
       'Ninguno: se descarga al apagar',
+      'Puede conservar una carga que da una descarga eléctrica',
       'Puede explotar siempre',
     ],
-    0,
+    1,
     'Los condensadores se descargan con el método indicado y se verifica la ausencia de tensión antes de tocarlos.',
   ),
 ];

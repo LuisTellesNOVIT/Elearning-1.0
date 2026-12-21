@@ -10,8 +10,8 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
   unica(
     'facil',
     '¿Qué elemento se agrega al triángulo para formar el tetraedro del fuego?',
-    ['La reacción en cadena', 'El humo', 'La ceniza'],
-    0,
+    ['El humo', 'La ceniza', 'La reacción en cadena'],
+    2,
     'El tetraedro suma la reacción en cadena al combustible, el oxígeno y el calor. Si falta uno, el fuego se apaga.',
   ),
   unica(
@@ -35,36 +35,36 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'facil',
     '¿Dónde se botan los trapos con aceite o solvente?',
     [
-      'En un recipiente metálico con tapa, destinado para eso',
       'En el tacho de papeles',
+      'En un recipiente metálico con tapa, destinado para eso',
       'Debajo de la mesa de trabajo',
     ],
-    0,
+    1,
     'Los trapos con aceite pueden calentarse y encenderse solos. Se guardan en recipientes metálicos cerrados.',
   ),
   unica(
     'facil',
     '¿Qué haces si sientes olor a gas en una cocina o un almacén?',
     [
-      'No enciendo luces ni equipos, ventilo si puedo y aviso',
       'Prendo la luz para buscar la fuga',
       'Enciendo un fósforo para ver mejor',
+      'No enciendo luces ni equipos, ventilo si puedo y aviso',
     ],
-    0,
+    2,
     'Una chispa de un interruptor puede encender el gas. Se sale del lugar y se avisa para cortar el suministro.',
   ),
   unica(
     'media',
     '¿Qué método de extinción actúa quitando el oxígeno al fuego?',
-    ['Sofocación', 'Enfriamiento', 'Eliminación del combustible'],
-    0,
+    ['Enfriamiento', 'Eliminación del combustible', 'Sofocación'],
+    2,
     'Cubrir el fuego con una manta o con espuma lo sofoca, porque impide que le llegue el oxígeno.',
   ),
   unica(
     'media',
     '¿Cómo se propaga el calor de un incendio por una viga metálica?',
-    ['Por conducción', 'Por radiación', 'Por convección'],
-    0,
+    ['Por radiación', 'Por conducción', 'Por convección'],
+    1,
     'En la conducción, el calor viaja a través de un material sólido, como el metal, y puede encender combustibles lejos del foco.',
   ),
   multiple(
@@ -73,10 +73,10 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     [
       'Enfriar el combustible',
       'Quitar el oxígeno',
-      'Interrumpir la reacción en cadena',
       'Agregar más combustible',
+      'Interrumpir la reacción en cadena',
     ],
-    [0, 1, 2],
+    [0, 1, 3],
     'Cada método ataca un lado del tetraedro del fuego: calor, oxígeno, combustible o reacción en cadena.',
   ),
   vf(
@@ -100,11 +100,11 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'dificil',
     '¿Por qué el humo caliente se acumula primero en el techo?',
     [
-      'Porque los gases calientes son menos densos y suben por convección',
       'Porque el techo atrae el humo',
+      'Porque los gases calientes son menos densos y suben por convección',
       'Porque el piso está más caliente',
     ],
-    0,
+    1,
     'Por eso, con humo, se avanza agachado: cerca del piso el aire es más limpio y fresco.',
   ),
   // Clases de fuego y extintores
@@ -118,8 +118,8 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
   unica(
     'facil',
     '¿Qué clase de fuego involucra metales combustibles como el magnesio?',
-    ['Clase D', 'Clase B', 'Clase A'],
-    0,
+    ['Clase B', 'Clase A', 'Clase D'],
+    2,
     'Los metales combustibles requieren agentes especiales de clase D; el agua puede empeorar el fuego.',
   ),
   vf(
@@ -138,19 +138,19 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
   unica(
     'media',
     '¿Para qué clases de fuego es adecuado un extintor de CO₂?',
-    ['B y C', 'Solo A', 'Solo D'],
-    0,
+    ['Solo A', 'Solo D', 'B y C'],
+    2,
     'El CO₂ desplaza el oxígeno y no deja residuos ni conduce la electricidad. En fuegos de clase A puede reavivarse la brasa.',
   ),
   unica(
     'media',
     '¿Por qué no se usa agua en un fuego de aceite o gasolina?',
     [
-      'Porque esparce el líquido encendido y agranda el fuego',
       'Porque el agua se evapora muy rápido',
       'Porque mancha el piso',
+      'Porque esparce el líquido encendido y agranda el fuego',
     ],
-    0,
+    2,
     'El líquido inflamable flota sobre el agua y se esparce. Se usa PQS, espuma o CO₂.',
   ),
   unica(
@@ -170,10 +170,10 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     [
       'En un lugar visible y señalizado',
       'Sin obstáculos que impidan tomarlo',
-      'Cerca de los riesgos que protege',
       'Bajo llave en una oficina',
+      'Cerca de los riesgos que protege',
     ],
-    [0, 1, 2],
+    [0, 1, 3],
     'El extintor debe estar a la mano en segundos. La señal roja indica su ubicación.',
   ),
   vf(
@@ -186,22 +186,22 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'dificil',
     '¿Qué registra la tarjeta de inspección del extintor?',
     [
-      'Las fechas de inspección, recarga y mantenimiento, y quién las hizo',
       'Los nombres de quienes lo usaron',
+      'Las fechas de inspección, recarga y mantenimiento, y quién las hizo',
       'El precio del extintor',
     ],
-    0,
+    1,
     'La tarjeta permite comprobar que el extintor se inspecciona y mantiene según la NTP 350.043-1.',
   ),
   unica(
     'dificil',
     '¿Por qué un extintor de PQS ABC sirve para fuegos de clase A?',
     [
-      'Porque su polvo de fosfato forma una capa que aísla la brasa del oxígeno',
       'Porque enfría como el agua',
       'Porque tiene más presión',
+      'Porque su polvo de fosfato forma una capa que aísla la brasa del oxígeno',
     ],
-    0,
+    2,
     'El fosfato monoamónico se funde sobre el material sólido y evita que la brasa se reavive.',
   ),
   // Uso del extintor
@@ -216,11 +216,11 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'facil',
     '¿Qué haces con un extintor después de usarlo, aunque sea un poco?',
     [
-      'Aviso para que lo recarguen',
       'Lo devuelvo a su lugar sin avisar',
+      'Aviso para que lo recarguen',
       'Lo guardo en mi casillero',
     ],
-    0,
+    1,
     'Un extintor usado parcialmente puede quedarse sin presión. Se reporta para recargarlo.',
   ),
   vf(
@@ -233,11 +233,11 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'facil',
     'Un compañero intenta apagar el fuego solo. ¿Qué haces?',
     [
-      'Aviso a la brigada y acerco otro extintor si es seguro',
       'Me quedo grabando con el celular',
+      'Aviso a la brigada y acerco otro extintor si es seguro',
       'Abro las ventanas para que entre más aire',
     ],
-    0,
+    1,
     'Se da la alarma y se apoya sin exponerse. Abrir ventanas aviva el fuego.',
   ),
   unica(
@@ -268,11 +268,11 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'media',
     '¿Qué indica la aguja del manómetro en la zona roja?',
     [
-      'Que el extintor no tiene presión suficiente o tiene sobrepresión',
       'Que está listo para usar',
       'Que está recién recargado',
+      'Que el extintor no tiene presión suficiente o tiene sobrepresión',
     ],
-    0,
+    2,
     'Solo la zona verde indica presión correcta. Si la aguja está fuera, se reporta el extintor.',
   ),
   multiple(
@@ -281,10 +281,10 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     [
       'Cuando el fuego ya se extendió al techo o a varias áreas',
       'Cuando no sabes qué clase de fuego es',
-      'Cuando el humo te impide respirar o ver',
       'Cuando tienes una salida a tu espalda y el fuego es pequeño',
+      'Cuando el humo te impide respirar o ver',
     ],
-    [0, 1, 2],
+    [0, 1, 3],
     'Con un fuego pequeño y una salida a la espalda sí se puede intentar. En los demás casos, se evacúa.',
   ),
   // Evacuación
@@ -303,11 +303,11 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'facil',
     '¿Qué haces al salir de una oficina en un incendio, si es seguro?',
     [
-      'Cierro la puerta al salir, sin llave',
       'Dejo la puerta abierta',
+      'Cierro la puerta al salir, sin llave',
       'Cierro la puerta con llave',
     ],
-    0,
+    1,
     'La puerta cerrada retrasa el paso del fuego y del humo. Sin llave, la brigada puede revisar el ambiente.',
   ),
   vf(

@@ -21,8 +21,8 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
   unica(
     'facil',
     '¿Qué lugar ocupa el EPP en la jerarquía de controles?',
-    ['El primero', 'El último', 'Reemplaza a todos los demás'],
-    1,
+    ['El último', 'El primero', 'Reemplaza a todos los demás'],
+    0,
     'El EPP es la última barrera: se usa cuando la eliminación, la sustitución, la ingeniería y los controles administrativos no bastan.',
   ),
   vf(
@@ -35,11 +35,11 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'facil',
     '¿Cómo se decide qué EPP usar en una tarea?',
     [
-      'Según los peligros identificados en el IPERC de la tarea',
       'Según el color que más te guste',
+      'Según los peligros identificados en el IPERC de la tarea',
       'Según lo que use el compañero de al lado',
     ],
-    0,
+    1,
     'El IPERC identifica los peligros de la tarea y define el EPP necesario para cada uno.',
   ),
   vf(
@@ -75,22 +75,22 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     '¿Qué condiciones debe cumplir un buen EPP? Marca todas las correctas.',
     [
       'Ser adecuado al riesgo de la tarea',
+      'Ser del mismo color para todas las áreas',
       'Quedar bien a la talla del trabajador',
       'Contar con certificación de una norma técnica',
-      'Ser del mismo color para todas las áreas',
     ],
-    [0, 1, 2],
+    [0, 2, 3],
     'El color no define la protección. El EPP debe proteger del riesgo, ajustarse bien y estar certificado.',
   ),
   unica(
     'dificil',
     'Dos EPP se usan juntos y uno reduce la protección del otro. ¿Qué se hace?',
     [
-      'Se eligen equipos compatibles entre sí',
       'Se usa solo el más barato',
+      'Se eligen equipos compatibles entre sí',
       'Se usan igual, aunque no se ajusten',
     ],
-    0,
+    1,
     'Por ejemplo, unos lentes gruesos rompen el sello de las orejeras. Los EPP combinados deben ser compatibles.',
   ),
   // Protección de cabeza, ojos y oídos
@@ -98,11 +98,11 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'facil',
     '¿Para qué sirve el barbiquejo del casco?',
     [
-      'Para que el casco no se caiga en caso de golpe o al agacharte',
       'Para colgar el casco en el vestuario',
+      'Para que el casco no se caiga en caso de golpe o al agacharte',
       'Para decorar el casco',
     ],
-    0,
+    1,
     'El barbiquejo mantiene el casco en su lugar, sobre todo en altura o con viento.',
   ),
   vf(
@@ -114,15 +114,15 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
   unica(
     'facil',
     '¿Qué marca llevan los lentes de seguridad certificados según la norma ANSI?',
-    ['Z87', 'CE-100', 'NFPA'],
-    0,
+    ['CE-100', 'Z87', 'NFPA'],
+    1,
     'Los lentes que cumplen ANSI Z87.1 llevan grabada la marca «Z87» en la montura o en la luna.',
   ),
   unica(
     'facil',
     '¿Cuándo se usan lentes de seguridad oscuros?',
-    ['En trabajos al aire libre con sol intenso', 'En interiores con poca luz', 'De noche'],
-    0,
+    ['En interiores con poca luz', 'De noche', 'En trabajos al aire libre con sol intenso'],
+    2,
     'Los lentes oscuros reducen la visión en lugares con poca luz. En interiores se usan lentes claros.',
   ),
   unica(
@@ -158,11 +158,11 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'media',
     '¿Cómo se ajusta la suspensión del casco?',
     [
-      'Para que quede firme sin apretar y con espacio entre la cabeza y el casco',
       'Lo más suelta posible',
+      'Para que quede firme sin apretar y con espacio entre la cabeza y el casco',
       'Se retira para que el casco sea más liviano',
     ],
-    0,
+    1,
     'El espacio entre la suspensión y el casco absorbe el impacto. Sin suspensión, el casco no protege.',
   ),
   vf(
@@ -175,22 +175,22 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'dificil',
     '¿Qué indica el NRR de un protector auditivo?',
     [
-      'Cuántos decibeles reduce en condiciones de laboratorio',
       'La fecha de vencimiento del protector',
       'El nivel de ruido del área',
+      'Cuántos decibeles reduce en condiciones de laboratorio',
     ],
-    0,
+    2,
     'El NRR es la reducción medida en laboratorio. En el uso real se protege menos, por eso es clave colocarlo bien.',
   ),
   unica(
     'dificil',
     '¿Qué protección ocular se usa al soldar con arco eléctrico?',
     [
-      'Careta de soldar con filtro de tono adecuado y lentes de seguridad debajo',
       'Lentes de sol comunes',
+      'Careta de soldar con filtro de tono adecuado y lentes de seguridad debajo',
       'Lentes claros de seguridad solamente',
     ],
-    0,
+    1,
     'El arco emite radiación ultravioleta e infrarroja. El filtro de la careta debe tener el tono adecuado al proceso.',
   ),
   // Protección de manos, pies y vías respiratorias
@@ -204,8 +204,8 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
   unica(
     'facil',
     '¿Qué calzado usas en un área con agua o barro?',
-    ['Botas de jebe con puntera de seguridad', 'Zapatillas de tela', 'Sandalias'],
-    0,
+    ['Zapatillas de tela', 'Botas de jebe con puntera de seguridad', 'Sandalias'],
+    1,
     'Las botas de jebe con puntera protegen de la humedad y de la caída de objetos.',
   ),
   vf(
@@ -232,22 +232,22 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'media',
     '¿Cómo se revisan los guantes dieléctricos antes de usarlos?',
     [
-      'Se inflan con aire para detectar agujeros y se revisan por fuera',
       'Se mojan para ver si gotean',
+      'Se inflan con aire para detectar agujeros y se revisan por fuera',
       'No se revisan: vienen sellados',
     ],
-    0,
+    1,
     'La prueba de inflado revela agujeros pequeños. Un guante dieléctrico con un poro no protege.',
   ),
   unica(
     'media',
     '¿Qué calzado se usa para trabajos con riesgo eléctrico?',
     [
-      'Calzado dieléctrico sin partes metálicas expuestas',
       'Botas con clavos',
+      'Calzado dieléctrico sin partes metálicas expuestas',
       'Zapatillas mojadas',
     ],
-    0,
+    1,
     'El calzado dieléctrico aísla al trabajador del suelo. Debe estar seco y en buen estado.',
   ),
   multiple(
@@ -255,11 +255,11 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     '¿Cuándo se cambia un par de guantes de trabajo? Marca todas las correctas.',
     [
       'Cuando tienen cortes o agujeros',
+      'Cuando cambia el turno, aunque estén bien',
       'Cuando están impregnados de un químico',
       'Cuando han perdido el agarre',
-      'Cuando cambia el turno, aunque estén bien',
     ],
-    [0, 1, 2],
+    [0, 2, 3],
     'Un guante dañado o contaminado ya no protege; si está en buen estado y limpio, se sigue usando.',
   ),
   unica(
@@ -291,11 +291,11 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'dificil',
     '¿Por qué un respirador purificador de aire no sirve donde falta oxígeno?',
     [
-      'Porque solo filtra el aire del ambiente: no agrega oxígeno',
       'Porque se tapa con el oxígeno',
+      'Porque solo filtra el aire del ambiente: no agrega oxígeno',
       'Porque pesa demasiado',
     ],
-    0,
+    1,
     'El purificador limpia el aire que hay. Con menos de 19.5 % de oxígeno se usa un equipo que suministra aire.',
   ),
   // Inspección y cuidado
@@ -314,11 +314,11 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'facil',
     '¿Qué haces si pierdes tu EPP durante el turno?',
     [
-      'Aviso al supervisor y no continúo la tarea sin él',
       'Sigo trabajando sin EPP',
       'Uso el de un compañero sin avisar',
+      'Aviso al supervisor y no continúo la tarea sin él',
     ],
-    0,
+    2,
     'Sin el EPP requerido no se continúa la tarea. El supervisor gestiona la reposición.',
   ),
   vf(
@@ -331,11 +331,11 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'media',
     '¿Cómo se guarda el arnés de seguridad?',
     [
-      'Colgado, en un lugar seco y lejos del sol y de los químicos',
       'Enrollado en la caja de herramientas con aceite',
+      'Colgado, en un lugar seco y lejos del sol y de los químicos',
       'En el suelo del vehículo',
     ],
-    0,
+    1,
     'La humedad, el sol, los químicos y los objetos con filo dañan las correas del arnés.',
   ),
   unica(
@@ -355,10 +355,10 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     [
       'Que las lunas no estén rayadas ni rotas',
       'Que la montura esté completa',
-      'Que tengan protección lateral si la tarea lo exige',
       'Que tengan el logo de tu equipo de fútbol',
+      'Que tengan protección lateral si la tarea lo exige',
     ],
-    [0, 1, 2],
+    [0, 1, 3],
     'Lunas rayadas, monturas rotas o sin protección lateral dejan pasar partículas.',
   ),
   unica(
@@ -376,11 +376,11 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'dificil',
     'Tu protector auditivo te molesta y te lo quitas a ratos. ¿Por qué es un problema?',
     [
-      'Porque unos minutos sin protección en zona de ruido reducen mucho la protección total del turno',
       'Porque se ensucia más',
+      'Porque unos minutos sin protección en zona de ruido reducen mucho la protección total del turno',
       'No es un problema si son pocos minutos',
     ],
-    0,
+    1,
     'La dosis de ruido se acumula. Quitarte el protector unos minutos puede anular buena parte de su efecto; si te molesta, pide otro modelo.',
   ),
 ];

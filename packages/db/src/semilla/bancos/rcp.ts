@@ -9,8 +9,8 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
   unica(
     'facil',
     '¿Qué significa la regla PAS en primeros auxilios?',
-    ['Proteger, avisar y socorrer', 'Parar, abrir y soplar', 'Pedir, atender y salir'],
-    0,
+    ['Parar, abrir y soplar', 'Proteger, avisar y socorrer', 'Pedir, atender y salir'],
+    1,
     'Primero te proteges a ti y al lesionado, luego avisas a la emergencia y después socorres.',
   ),
   unica(
@@ -34,41 +34,41 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'facil',
     '¿Qué haces si una persona consciente no quiere que la atiendas?',
     [
-      'Respeto su decisión, me quedo cerca y pido ayuda profesional',
       'La atiendo a la fuerza',
       'Me voy sin avisar',
+      'Respeto su decisión, me quedo cerca y pido ayuda profesional',
     ],
-    0,
+    2,
     'Se pide permiso a la persona consciente. Si no acepta, se avisa a emergencias y se la acompaña.',
   ),
   unica(
     'media',
     '¿Cuánto tiempo como máximo usas para comprobar si una persona respira?',
-    ['No más de 10 segundos', 'Un minuto', 'Cinco minutos'],
-    0,
+    ['Un minuto', 'No más de 10 segundos', 'Cinco minutos'],
+    1,
     'Si en 10 segundos no ves una respiración normal, se inicia la RCP. Perder tiempo reduce la supervivencia.',
   ),
   unica(
     'dificil',
     '¿Qué es la respiración agónica (boqueo)?',
     [
-      'Jadeos lentos e irregulares que no son una respiración normal',
       'Una respiración tranquila y profunda',
+      'Jadeos lentos e irregulares que no son una respiración normal',
       'Un ronquido de una persona dormida',
     ],
-    0,
+    1,
     'El boqueo aparece en un paro cardíaco. No se confunde con respirar: se inicia la RCP.',
   ),
   multiple(
     'media',
     '¿Qué eslabones tiene la cadena de supervivencia del paro cardíaco? Marca todas las correctas.',
     [
+      'Esperar a que la persona despierte sola',
       'Reconocer el paro y llamar a emergencias',
       'Iniciar la RCP de inmediato',
       'Usar el DEA lo antes posible',
-      'Esperar a que la persona despierte sola',
     ],
-    [0, 1, 2],
+    [1, 2, 3],
     'Cada minuto sin RCP ni desfibrilación reduce mucho la probabilidad de sobrevivir.',
   ),
   unica(
@@ -121,19 +121,19 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
   unica(
     'media',
     'Si hay dos reanimadores, ¿cada cuánto se cambian las compresiones?',
-    ['Cada 2 minutos, aproximadamente', 'Cada 30 minutos', 'Nunca'],
-    0,
+    ['Cada 30 minutos', 'Cada 2 minutos, aproximadamente', 'Nunca'],
+    1,
     'El cansancio reduce la calidad de las compresiones. Se cambia cada 2 minutos, en menos de 10 segundos.',
   ),
   unica(
     'media',
     '¿Cómo abres la vía aérea de una persona inconsciente sin lesión de columna?',
     [
-      'Inclinando la cabeza hacia atrás y levantando el mentón',
       'Doblando la cabeza hacia el pecho',
+      'Inclinando la cabeza hacia atrás y levantando el mentón',
       'Metiendo los dedos en la garganta',
     ],
-    0,
+    1,
     'La maniobra frente-mentón separa la lengua de la parte de atrás de la garganta.',
   ),
   vf(
@@ -146,12 +146,12 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'media',
     '¿Qué caracteriza a una RCP de alta calidad? Marca todas las correctas.',
     [
+      'Hacer pausas largas para descansar',
       'Comprimir a 100 a 120 por minuto',
       'Comprimir al menos 5 cm en un adulto',
       'Permitir que el pecho regrese por completo',
-      'Hacer pausas largas para descansar',
     ],
-    [0, 1, 2],
+    [1, 2, 3],
     'La RCP de alta calidad también minimiza las interrupciones y evita ventilar en exceso.',
   ),
   unica(
@@ -187,8 +187,8 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
   unica(
     'media',
     '¿Qué haces mientras el DEA analiza el ritmo?',
-    ['Nadie toca a la persona', 'Sigo con las compresiones', 'Le doy ventilaciones'],
-    0,
+    ['Sigo con las compresiones', 'Nadie toca a la persona', 'Le doy ventilaciones'],
+    1,
     'El movimiento altera el análisis y, si descarga, puede afectar a quien toca a la persona.',
   ),
   vf(
@@ -200,8 +200,8 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
   unica(
     'dificil',
     'La persona tiene el pecho mojado. ¿Qué haces antes de pegar los parches del DEA?',
-    ['Seco el pecho rápidamente', 'Pego los parches igual', 'No uso el DEA'],
-    0,
+    ['Pego los parches igual', 'No uso el DEA', 'Seco el pecho rápidamente'],
+    2,
     'El agua desvía la corriente por la piel. Se seca el pecho y se retiran los parches de medicamentos que estorben.',
   ),
   // Hemorragias y quemaduras
@@ -209,22 +209,22 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'facil',
     '¿Qué haces si la gasa de una herida se empapa de sangre?',
     [
-      'Pongo otra gasa encima y sigo presionando',
       'Retiro la gasa empapada para ver la herida',
       'Dejo de presionar',
+      'Pongo otra gasa encima y sigo presionando',
     ],
-    0,
+    2,
     'Retirar la gasa arranca el coágulo que se está formando. Se agregan más gasas encima.',
   ),
   unica(
     'facil',
     '¿Qué haces ante un sangrado por la nariz?',
     [
-      'Inclino la cabeza hacia adelante y presiono las fosas nasales',
       'Echo la cabeza hacia atrás',
       'Me acuesto boca arriba',
+      'Inclino la cabeza hacia adelante y presiono las fosas nasales',
     ],
-    0,
+    2,
     'Con la cabeza atrás, la sangre pasa a la garganta y puede causar vómitos o atragantamiento.',
   ),
   vf(
@@ -237,11 +237,11 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'facil',
     'Un compañero tiene un objeto clavado en el brazo. ¿Qué haces?',
     [
-      'No lo retiro: lo fijo con gasas alrededor y pido ayuda',
       'Lo saco de un tirón',
       'Lo muevo para ver qué tan profundo está',
+      'No lo retiro: lo fijo con gasas alrededor y pido ayuda',
     ],
-    0,
+    2,
     'El objeto puede estar taponando la hemorragia. Lo retira el personal de salud.',
   ),
   unica(
@@ -258,19 +258,19 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
   unica(
     'media',
     '¿Cuánto tiempo se enfría una quemadura con agua?',
-    ['Al menos 10 minutos', 'Unos segundos', 'No se enfría'],
-    0,
+    ['Unos segundos', 'No se enfría', 'Al menos 10 minutos'],
+    2,
     'Enfriar con agua limpia a temperatura ambiente durante al menos 10 minutos reduce el daño. No se usa hielo.',
   ),
   unica(
     'media',
     '¿Qué haces ante una quemadura con un producto químico en la piel?',
     [
-      'Retiro la ropa contaminada y lavo con abundante agua corriente',
       'Froto la piel con un trapo seco',
       'Aplico otro químico para neutralizar',
+      'Retiro la ropa contaminada y lavo con abundante agua corriente',
     ],
-    0,
+    2,
     'El agua abundante arrastra el químico. Se revisa la hoja de seguridad del producto y se busca atención médica.',
   ),
   unica(
@@ -288,23 +288,23 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'media',
     '¿Cuáles son signos de shock en un lesionado? Marca todas las correctas.',
     [
+      'Mejillas rojas y calientes con pulso lento',
       'Piel pálida, fría y sudorosa',
       'Pulso rápido y débil',
       'Confusión o agitación',
-      'Mejillas rojas y calientes con pulso lento',
     ],
-    [0, 1, 2],
+    [1, 2, 3],
     'El shock es grave: se llama a emergencias, se abriga a la persona y se la mantiene acostada.',
   ),
   unica(
     'dificil',
     'Al colocar un torniquete, ¿qué más se hace?',
     [
-      'Se anota la hora en que se colocó y no se afloja',
       'Se afloja cada minuto',
+      'Se anota la hora en que se colocó y no se afloja',
       'Se cubre para que nadie lo vea',
     ],
-    0,
+    1,
     'El personal de salud necesita saber cuánto tiempo lleva el torniquete. Solo ellos lo retiran.',
   ),
   // Fracturas y traslado
@@ -312,11 +312,11 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'facil',
     '¿Qué haces ante una fractura con el hueso expuesto?',
     [
-      'Cubro la herida con una gasa limpia, sin meter el hueso, e inmovilizo',
       'Empujo el hueso hacia adentro',
+      'Cubro la herida con una gasa limpia, sin meter el hueso, e inmovilizo',
       'Lavo el hueso con jabón',
     ],
-    0,
+    1,
     'Meter el hueso causa infección y más daño. Se cubre, se controla el sangrado y se inmoviliza.',
   ),
   unica(
@@ -336,33 +336,33 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'media',
     'Una persona tiene una convulsión. ¿Qué haces?',
     [
-      'Retiro los objetos cercanos y protejo su cabeza, sin sujetarla',
       'Le pongo algo en la boca para que no se muerda',
       'La sujeto con fuerza',
+      'Retiro los objetos cercanos y protejo su cabeza, sin sujetarla',
     ],
-    0,
+    2,
     'No se mete nada en la boca ni se sujeta. Al terminar, se la coloca de costado y se pide ayuda.',
   ),
   unica(
     'media',
     'Un compañero se desmaya y respira normalmente. ¿Qué haces?',
     [
-      'Lo coloco en posición lateral de seguridad y vigilo su respiración',
       'Lo siento de inmediato',
+      'Lo coloco en posición lateral de seguridad y vigilo su respiración',
       'Le doy agua',
     ],
-    0,
+    1,
     'De costado, la vía aérea queda libre si vomita. Se vigila la respiración hasta que llegue la ayuda.',
   ),
   unica(
     'media',
     '¿Cómo se traslada a un lesionado con posible lesión de columna?',
     [
-      'Sobre una camilla rígida, moviéndolo en bloque entre varias personas',
       'Cargado en brazos por una persona',
       'Sentado en una silla',
+      'Sobre una camilla rígida, moviéndolo en bloque entre varias personas',
     ],
-    0,
+    2,
     'Moverlo en bloque mantiene alineados la cabeza, el cuello y el tronco.',
   ),
   vf(

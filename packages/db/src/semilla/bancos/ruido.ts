@@ -20,8 +20,8 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
   unica(
     'facil',
     '¿Qué daño causa el ruido excesivo al oído con el tiempo?',
-    ['Una pérdida auditiva permanente', 'Una mejor audición', 'Ninguno, el oído se acostumbra'],
-    0,
+    ['Una mejor audición', 'Ninguno, el oído se acostumbra', 'Una pérdida auditiva permanente'],
+    2,
     'El oído no se acostumbra: lo que pasa es que va perdiendo audición poco a poco.',
   ),
   vf(
@@ -51,27 +51,27 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
   multiple(
     'media',
     '¿Cuáles son fuentes comunes de ruido en el trabajo? Marca todas las correctas.',
-    ['Compresoras', 'Esmeriles y amoladoras', 'Martillos neumáticos', 'Un archivador cerrado'],
-    [0, 1, 2],
+    ['Compresoras', 'Un archivador cerrado', 'Esmeriles y amoladoras', 'Martillos neumáticos'],
+    [0, 2, 3],
     'Las máquinas que golpean, cortan o comprimen aire suelen superar los 85 dB.',
   ),
   unica(
     'dificil',
     '¿Qué es un agente ototóxico?',
     [
-      'Una sustancia, como algunos solventes, que puede dañar el oído y sumarse al efecto del ruido',
       'Un tipo de tapón auditivo',
+      'Una sustancia, como algunos solventes, que puede dañar el oído y sumarse al efecto del ruido',
       'Un sonido muy agudo',
     ],
-    0,
+    1,
     'La exposición a ciertos solventes o metales junto con el ruido aumenta el riesgo de pérdida auditiva.',
   ),
   // Medición y límites (85 dB)
   unica(
     'facil',
     '¿Qué equipo mide el ruido que recibe un trabajador durante toda su jornada?',
-    ['El dosímetro de ruido', 'El termómetro', 'El multímetro'],
-    0,
+    ['El termómetro', 'El multímetro', 'El dosímetro de ruido'],
+    2,
     'El dosímetro se lleva puesto y registra la dosis de ruido de la jornada.',
   ),
   unica(
@@ -133,22 +133,22 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'dificil',
     '¿Qué indica un resultado del dosímetro del 200 %?',
     [
-      'Que el trabajador recibió el doble de la dosis de ruido permitida',
       'Que el ruido fue la mitad del límite',
       'Que el equipo está fallando',
+      'Que el trabajador recibió el doble de la dosis de ruido permitida',
     ],
-    0,
+    2,
     'El 100 % es la dosis máxima permitida en la jornada. Más del 100 % exige controles adicionales.',
   ),
   unica(
     'dificil',
     '¿Qué pasa con el nivel de ruido al alejarte de una máquina al aire libre?',
     [
-      'Disminuye: al duplicar la distancia baja alrededor de 6 dB',
       'Aumenta',
       'Se mantiene igual a cualquier distancia',
+      'Disminuye: al duplicar la distancia baja alrededor de 6 dB',
     ],
-    0,
+    2,
     'Alejarse de la fuente es un control sencillo; en interiores, las paredes reflejan el sonido y la reducción es menor.',
   ),
   // Tapones y orejeras
@@ -156,11 +156,11 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'facil',
     '¿Cuál es una ventaja de los tapones auditivos?',
     [
-      'Son livianos y se usan cómodamente con casco y lentes',
       'No hace falta colocarlos bien',
       'Sirven sin limpiar las manos',
+      'Son livianos y se usan cómodamente con casco y lentes',
     ],
-    0,
+    2,
     'Los tapones son cómodos con otros EPP, pero deben insertarse bien y con las manos limpias.',
   ),
   unica(
@@ -195,49 +195,49 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'media',
     '¿Qué orejeras se usan con el casco de seguridad?',
     [
-      'Orejeras con adaptador para casco',
       'Orejeras con diadema sobre el casco',
+      'Orejeras con adaptador para casco',
       'Ninguna: no se pueden combinar',
     ],
-    0,
+    1,
     'Las orejeras con adaptador se acoplan al casco y mantienen el sello sin desplazarlo.',
   ),
   multiple(
     'media',
     '¿Qué tipos de protectores auditivos existen? Marca todas las correctas.',
     [
+      'Algodón en los oídos',
       'Tapones de espuma desechables',
       'Tapones premoldeados reutilizables',
       'Orejeras',
-      'Algodón en los oídos',
     ],
-    [0, 1, 2],
+    [1, 2, 3],
     'El algodón no es un protector auditivo: casi no reduce el ruido.',
   ),
   unica(
     'dificil',
     '¿Cómo te comunicas en un área con ruido alto sin quitarte la protección?',
     [
-      'Con señas acordadas o con radios compatibles con la protección auditiva',
       'Me quito la protección un momento',
       'Grito al oído del compañero sin protección',
+      'Con señas acordadas o con radios compatibles con la protección auditiva',
     ],
-    0,
+    2,
     'Quitarte la protección, aunque sea un momento, te expone. Se acuerdan señas o se usan equipos de comunicación.',
   ),
   // Uso y mantenimiento
   unica(
     'facil',
     '¿Cómo limpias los tapones reutilizables?',
-    ['Con agua y jabón suave, y los dejo secar', 'Con thinner', 'No se limpian'],
-    0,
+    ['Con thinner', 'No se limpian', 'Con agua y jabón suave, y los dejo secar'],
+    2,
     'Los tapones limpios evitan infecciones en el oído. Se guardan secos en su estuche.',
   ),
   unica(
     'facil',
     '¿Qué haces con un tapón de espuma desechable al terminar el turno?',
-    ['Lo boto', 'Lo guardo en el bolsillo para mañana', 'Se lo presto a un compañero'],
-    0,
+    ['Lo guardo en el bolsillo para mañana', 'Se lo presto a un compañero', 'Lo boto'],
+    2,
     'Los tapones desechables pierden su forma y se ensucian. Se usa uno nuevo en cada jornada.',
   ),
   vf(
@@ -268,11 +268,11 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'facil',
     '¿Qué haces si los tapones te causan dolor o irritación?',
     [
-      'Lo reporto para probar otro tipo o talla de protector',
       'Dejo de usarlos',
       'Los corto por la mitad',
+      'Lo reporto para probar otro tipo o talla de protector',
     ],
-    0,
+    2,
     'Existen distintos modelos y tallas. Un protector cómodo se usa todo el tiempo.',
   ),
   vf(
@@ -305,11 +305,11 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'media',
     '¿Para qué sirven las audiometrías periódicas?',
     [
-      'Para detectar a tiempo una pérdida auditiva y reforzar los controles',
       'Para medir el ruido de la máquina',
+      'Para detectar a tiempo una pérdida auditiva y reforzar los controles',
       'Para aprobar la capacitación',
     ],
-    0,
+    1,
     'Comparar las audiometrías muestra si los controles funcionan o si un trabajador está perdiendo audición.',
   ),
   vf(
@@ -322,11 +322,11 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'media',
     'Antes de la audiometría, ¿qué se recomienda?',
     [
-      'Evitar exposiciones a ruido alto en las horas previas',
       'Escuchar música fuerte para preparar el oído',
+      'Evitar exposiciones a ruido alto en las horas previas',
       'Usar tapones durante la prueba',
     ],
-    0,
+    1,
     'El ruido reciente puede bajar temporalmente la audición y alterar el resultado.',
   ),
   multiple(
@@ -335,21 +335,21 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     [
       'Instalar silenciadores',
       'Colocar soportes antivibratorios',
-      'Encerrar la máquina en una cabina acústica',
       'Entregar más tapones',
+      'Encerrar la máquina en una cabina acústica',
     ],
-    [0, 1, 2],
+    [0, 1, 3],
     'Los tapones son EPP. Los controles de ingeniería reducen el ruido en la fuente o en su camino.',
   ),
   unica(
     'dificil',
     '¿Por qué el mantenimiento de las máquinas ayuda a controlar el ruido?',
     [
-      'Porque las piezas sueltas, gastadas o sin lubricar hacen más ruido',
       'Porque las máquinas nuevas no hacen ruido',
       'No tiene relación con el ruido',
+      'Porque las piezas sueltas, gastadas o sin lubricar hacen más ruido',
     ],
-    0,
+    2,
     'Ajustar, lubricar y reemplazar piezas reduce el ruido y las vibraciones en la fuente.',
   ),
   vf(
@@ -362,11 +362,11 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'dificil',
     'Una audiometría muestra que tu audición bajó respecto de la anterior. ¿Qué debe pasar?',
     [
-      'El médico ocupacional te evalúa y se revisan los controles y tu protector',
       'Nada, es normal con la edad',
       'Dejas de usar protección porque ya no sirve',
+      'El médico ocupacional te evalúa y se revisan los controles y tu protector',
     ],
-    0,
+    2,
     'Un cambio en la audiometría es una alerta: se investiga la causa y se refuerzan los controles.',
   ),
 ];

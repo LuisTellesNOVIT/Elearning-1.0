@@ -8,19 +8,19 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
   unica(
     'facil',
     '¿Cuál de estos es un ejemplo de peligro?',
-    ['Una escalera con un peldaño roto', 'Un trabajador capacitado', 'Un extintor cargado'],
-    0,
+    ['Un trabajador capacitado', 'Un extintor cargado', 'Una escalera con un peldaño roto'],
+    2,
     'El peldaño roto puede causar daño: es una fuente de peligro. Los otros son medidas de seguridad.',
   ),
   unica(
     'facil',
     '¿Qué es un accidente de trabajo?',
     [
-      'Un suceso repentino por causa o con ocasión del trabajo que produce una lesión',
       'Cualquier discusión entre compañeros',
+      'Un suceso repentino por causa o con ocasión del trabajo que produce una lesión',
       'Una falla de un equipo sin consecuencias',
     ],
-    0,
+    1,
     'Según el glosario del D.S. 005-2012-TR, el accidente ocurre por causa o con ocasión del trabajo y produce una lesión, una invalidez o la muerte.',
   ),
   vf(
@@ -54,8 +54,8 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
   unica(
     'media',
     '¿Cómo se clasifica un accidente que deja al trabajador con descanso médico?',
-    ['Accidente leve', 'Accidente incapacitante', 'Incidente'],
-    1,
+    ['Accidente incapacitante', 'Accidente leve', 'Incidente'],
+    0,
     'El accidente incapacitante genera descanso médico. El leve solo requiere un descanso breve y la persona vuelve a sus labores al día siguiente.',
   ),
   unica(
@@ -69,19 +69,19 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'media',
     '¿Cuáles son tipos de peligro que se identifican en el IPERC? Marca todas las correctas.',
     [
+      'El horario del comedor',
       'Físicos, como el ruido',
       'Químicos, como los solventes',
       'Ergonómicos, como las posturas forzadas',
-      'El horario del comedor',
     ],
-    [0, 1, 2],
+    [1, 2, 3],
     'El IPERC revisa peligros físicos, químicos, biológicos, ergonómicos, psicosociales, mecánicos y locativos, entre otros.',
   ),
   unica(
     'dificil',
     'Después de aplicar controles, ¿cómo se llama el riesgo que todavía queda?',
-    ['Riesgo residual', 'Riesgo cero', 'Riesgo inicial'],
-    0,
+    ['Riesgo cero', 'Riesgo inicial', 'Riesgo residual'],
+    2,
     'Ningún control elimina todo: el riesgo residual se revisa para decidir si es aceptable o si hacen falta más controles.',
   ),
   vf(
@@ -94,8 +94,8 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
   unica(
     'facil',
     '¿Quién paga el equipo de protección personal del trabajador?',
-    ['El trabajador', 'El empleador', 'El comité de SST'],
-    1,
+    ['El trabajador', 'El comité de SST', 'El empleador'],
+    2,
     'La Ley 29783 obliga al empleador a entregar el EPP adecuado, sin costo para el trabajador.',
   ),
   vf(
@@ -108,11 +108,11 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'facil',
     'Un trabajador nuevo empieza hoy. ¿Qué debe recibir antes de iniciar sus labores?',
     [
-      'Una inducción sobre los peligros y controles de su puesto',
       'Solo su fotocheck',
       'Nada: aprende mirando a los demás',
+      'Una inducción sobre los peligros y controles de su puesto',
     ],
-    0,
+    2,
     'La Ley 29783 exige capacitar al trabajador al ser contratado, antes de exponerlo a los peligros de su puesto.',
   ),
   unica(
@@ -120,10 +120,10 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     '¿Qué haces si no entiendes cómo hacer una tarea de forma segura?',
     [
       'La hago como pueda',
-      'Pregunto a mi supervisor antes de empezar',
       'Espero a que otro la haga',
+      'Pregunto a mi supervisor antes de empezar',
     ],
-    1,
+    2,
     'Tienes derecho a recibir información e instrucciones claras antes de iniciar una tarea.',
   ),
   vf(
@@ -138,50 +138,50 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     [
       'Identificar los peligros y evaluar los riesgos',
       'Capacitar a los trabajadores',
-      'Entregar el EPP adecuado',
       'Cobrar a los trabajadores por los exámenes médicos',
+      'Entregar el EPP adecuado',
     ],
-    [0, 1, 2],
+    [0, 1, 3],
     'Los exámenes médicos ocupacionales los paga el empleador; no se cobran al trabajador.',
   ),
   unica(
     'media',
     'Según la Ley 29783, ¿cuántas capacitaciones en SST como mínimo debe recibir el trabajador al año?',
-    ['Una', 'Cuatro', 'Doce'],
-    1,
+    ['Cuatro', 'Una', 'Doce'],
+    0,
     'La Ley 29783 exige al menos cuatro capacitaciones al año en materia de SST.',
   ),
   unica(
     'dificil',
     '¿Qué principio de la Ley 29783 señala que el empleador asume las consecuencias de un accidente o enfermedad en el trabajo?',
     [
-      'Principio de responsabilidad',
       'Principio de cooperación',
       'Principio de primacía de la realidad',
+      'Principio de responsabilidad',
     ],
-    0,
+    2,
     'Por el principio de responsabilidad, el empleador asume las implicancias económicas, legales y de otra índole de los accidentes y enfermedades del trabajo.',
   ),
   unica(
     'dificil',
     '¿Qué principio de la Ley 29783 obliga a que el empleador garantice condiciones que protejan la vida y la salud de los trabajadores?',
-    ['Principio de prevención', 'Principio de información', 'Principio de gestión integral'],
-    0,
+    ['Principio de información', 'Principio de gestión integral', 'Principio de prevención'],
+    2,
     'El principio de prevención obliga al empleador a garantizar los medios y condiciones que protejan la vida, la salud y el bienestar de los trabajadores.',
   ),
   // Comité y supervisor de SST
   unica(
     'facil',
     'En una empresa pequeña, ¿quién elige al supervisor de SST?',
-    ['Los trabajadores', 'El dueño de la empresa', 'El Ministerio de Trabajo'],
-    0,
+    ['El dueño de la empresa', 'El Ministerio de Trabajo', 'Los trabajadores'],
+    2,
     'Donde no hay comité (menos de 20 trabajadores), los propios trabajadores eligen a su supervisor de SST.',
   ),
   unica(
     'facil',
     '¿Cómo se eligen los representantes de los trabajadores ante el comité de SST?',
-    ['Por votación de los trabajadores', 'Los designa el gerente', 'Por sorteo entre los jefes'],
-    0,
+    ['Los designa el gerente', 'Por votación de los trabajadores', 'Por sorteo entre los jefes'],
+    1,
     'Los representantes de los trabajadores los eligen los propios trabajadores, por votación secreta.',
   ),
   vf(
@@ -209,11 +209,11 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     '¿Cuáles son funciones del comité de SST? Marca todas las correctas.',
     [
       'Realizar inspecciones periódicas',
+      'Fijar los sueldos de los trabajadores',
       'Aprobar el plan anual de SST',
       'Participar en la investigación de accidentes',
-      'Fijar los sueldos de los trabajadores',
     ],
-    [0, 1, 2],
+    [0, 2, 3],
     'El comité vigila la SST: inspecciona, aprueba los planes y analiza los accidentes. Los sueldos no son su función.',
   ),
   unica(
@@ -226,16 +226,16 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
   unica(
     'dificil',
     '¿Cuánto dura el mandato de los representantes de los trabajadores en el comité de SST?',
-    ['De uno a dos años', 'Un mes', 'De por vida'],
-    0,
+    ['Un mes', 'De por vida', 'De uno a dos años'],
+    2,
     'El D.S. 005-2012-TR fija un mandato de un año como mínimo y dos años como máximo.',
   ),
   // Reporte de incidentes
   unica(
     'facil',
     '¿Cuándo reportas un incidente?',
-    ['De inmediato, apenas ocurre', 'A fin de mes', 'Solo si alguien se lastimó'],
-    0,
+    ['A fin de mes', 'De inmediato, apenas ocurre', 'Solo si alguien se lastimó'],
+    1,
     'Reportar de inmediato permite controlar el peligro y evitar que alguien se lastime después.',
   ),
   vf(
@@ -249,43 +249,43 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'Un compañero resbala y no se lastima. ¿Qué haces?',
     [
       'Nada, porque no pasó nada',
-      'Reporto el incidente a mi supervisor',
       'Me río y sigo trabajando',
+      'Reporto el incidente a mi supervisor',
     ],
-    1,
+    2,
     'Aunque no haya lesión, el incidente se reporta para corregir la causa del resbalón.',
   ),
   unica(
     'facil',
     '¿Qué haces primero si un compañero sufre un accidente?',
     [
-      'Aviso a la brigada o al supervisor y aseguro la zona',
       'Lo muevo sin evaluar la escena',
       'Le tomo una foto para el chat',
+      'Aviso a la brigada o al supervisor y aseguro la zona',
     ],
-    0,
+    2,
     'Primero se protege la escena y se pide ayuda; luego se atiende al lesionado sin exponerse.',
   ),
   unica(
     'facil',
     '¿Qué es una condición insegura?',
     [
-      'Una situación del lugar de trabajo que puede causar un accidente',
       'Una conducta del trabajador',
+      'Una situación del lugar de trabajo que puede causar un accidente',
       'Un día con mucho trabajo',
     ],
-    0,
+    1,
     'La condición está en el entorno (un piso roto, un cable pelado); el acto inseguro lo comete una persona.',
   ),
   unica(
     'media',
     '¿Para qué se investiga un incidente aunque nadie se haya lastimado?',
     [
-      'Para encontrar sus causas y corregirlas',
       'Para buscar a quién sancionar',
+      'Para encontrar sus causas y corregirlas',
       'Porque lo exige el seguro solo en caso de lesión',
     ],
-    0,
+    1,
     'La investigación busca las causas, no culpables. Corregirlas evita que se repita con consecuencias peores.',
   ),
   multiple(
@@ -294,10 +294,10 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     [
       'Registro de accidentes, incidentes y enfermedades ocupacionales',
       'Registro de exámenes médicos ocupacionales',
-      'Registro de inspecciones internas de SST',
       'Registro de cumpleaños del personal',
+      'Registro de inspecciones internas de SST',
     ],
-    [0, 1, 2],
+    [0, 1, 3],
     'El sistema de gestión lleva registros de accidentes, exámenes médicos, monitoreos, inspecciones, estadísticas, equipos, capacitaciones y auditorías.',
   ),
   vf(
@@ -321,11 +321,11 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'media',
     '¿Qué es una causa básica de un accidente?',
     [
-      'La razón de fondo que permitió el acto o la condición insegura',
       'La hora en que ocurrió el accidente',
+      'La razón de fondo que permitió el acto o la condición insegura',
       'El nombre del lesionado',
     ],
-    0,
+    1,
     'Las causas básicas son factores personales o del trabajo, como la falta de capacitación o de mantenimiento.',
   ),
   unica(
@@ -351,11 +351,11 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'dificil',
     '¿Qué se hace con las medidas correctivas que salen de una investigación?',
     [
-      'Se asignan responsables y plazos, y se verifica que se cumplan',
       'Se archivan en el informe',
+      'Se asignan responsables y plazos, y se verifica que se cumplan',
       'Se comunican solo al gerente',
     ],
-    0,
+    1,
     'Una medida sin responsable ni seguimiento no previene nada. El comité verifica que se cumplan.',
   ),
 ];

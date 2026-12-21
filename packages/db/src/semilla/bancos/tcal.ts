@@ -10,11 +10,11 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'facil',
     '¿Qué tienen en común soldar, esmerilar y calentar con soplete?',
     [
-      'Producen llama, chispas o calor capaz de encender materiales',
       'Se hacen solo de noche',
+      'Producen llama, chispas o calor capaz de encender materiales',
       'No requieren ningún control',
     ],
-    0,
+    1,
     'Por eso son trabajos en caliente y se controlan con el procedimiento y el permiso.',
   ),
   unica(
@@ -38,11 +38,11 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'facil',
     '¿Qué es lo primero que se pregunta antes de planificar un trabajo en caliente?',
     [
-      'Si la tarea puede hacerse sin calor, por ejemplo con un corte en frío o una unión con pernos',
       'Qué color de careta usar',
+      'Si la tarea puede hacerse sin calor, por ejemplo con un corte en frío o una unión con pernos',
       'A qué hora termina el turno',
     ],
-    0,
+    1,
     'Eliminar el trabajo en caliente es el mejor control. Si no se puede, se aplica el permiso y sus controles.',
   ),
   unica(
@@ -59,19 +59,19 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
   multiple(
     'media',
     '¿Qué peligros tiene un trabajo en caliente? Marca todas las correctas.',
-    ['Incendio o explosión', 'Quemaduras', 'Humos y gases tóxicos', 'Hipotermia'],
-    [0, 1, 2],
+    ['Incendio o explosión', 'Hipotermia', 'Quemaduras', 'Humos y gases tóxicos'],
+    [0, 2, 3],
     'Además, la radiación del arco daña los ojos y la piel.',
   ),
   unica(
     'dificil',
     '¿Por qué se mide la atmósfera antes de un trabajo en caliente en un área con inflamables?',
     [
-      'Para confirmar que no hay gases o vapores inflamables que una chispa pueda encender',
       'Para medir la temperatura del sol',
+      'Para confirmar que no hay gases o vapores inflamables que una chispa pueda encender',
       'Para saber cuántas personas hay',
     ],
-    0,
+    1,
     'Con presencia de gases inflamables, el trabajo no se autoriza hasta eliminarlos.',
   ),
   // Antes de empezar
@@ -89,8 +89,8 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
   unica(
     'facil',
     '¿Cómo buscas fugas en las mangueras del equipo de oxicorte?',
-    ['Con agua jabonosa', 'Con un encendedor', 'Oliendo de cerca'],
-    0,
+    ['Con un encendedor', 'Con agua jabonosa', 'Oliendo de cerca'],
+    1,
     'Las burbujas muestran la fuga. Nunca se busca una fuga con llama.',
   ),
   vf(
@@ -102,15 +102,15 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
   unica(
     'facil',
     '¿Cómo se abre la válvula de un cilindro de gas?',
-    ['Lentamente', 'De golpe', 'Con un martillo'],
-    0,
+    ['De golpe', 'Lentamente', 'Con un martillo'],
+    1,
     'Abrir de golpe somete al regulador a un golpe de presión que puede dañarlo.',
   ),
   unica(
     'facil',
     '¿Qué protege a las personas cercanas de la luz del arco de soldadura?',
-    ['Biombos o cortinas de soldadura', 'Una cinta amarilla', 'Nada: la luz no daña'],
-    0,
+    ['Una cinta amarilla', 'Nada: la luz no daña', 'Biombos o cortinas de soldadura'],
+    2,
     'La radiación del arco puede dañar los ojos de quienes pasan cerca, no solo los del soldador.',
   ),
   unica(
@@ -139,12 +139,12 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'media',
     '¿Qué EPP usa el soldador? Marca todas las correctas.',
     [
+      'Ropa de material sintético',
       'Careta con filtro adecuado',
       'Guantes y mandil de cuero',
       'Escarpines o polainas',
-      'Ropa de material sintético',
     ],
-    [0, 1, 2],
+    [1, 2, 3],
     'La ropa sintética se derrite con el calor y se pega a la piel.',
   ),
   vf(
@@ -157,11 +157,11 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'media',
     '¿Dónde se coloca la pinza de masa al soldar con arco?',
     [
-      'Lo más cerca posible del punto de soldadura',
       'En cualquier estructura de la planta',
+      'Lo más cerca posible del punto de soldadura',
       'En una tubería de gas',
     ],
-    0,
+    1,
     'Si la masa está lejos, la corriente puede buscar otros caminos y causar chispas o daños.',
   ),
   unica(
@@ -175,22 +175,22 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'dificil',
     '¿Cómo se almacenan los cilindros de oxígeno respecto de los de gas combustible?',
     [
-      'Separados por una distancia segura o por una barrera resistente al fuego',
       'Juntos y amarrados entre sí',
+      'Separados por una distancia segura o por una barrera resistente al fuego',
       'Acostados uno sobre otro',
     ],
-    0,
+    1,
     'El oxígeno aviva cualquier fuego. La separación evita que un incendio involucre a ambos.',
   ),
   unica(
     'dificil',
     '¿Qué riesgo tiene soldar o cortar piezas galvanizadas?',
     [
-      'Los humos de zinc pueden causar la fiebre de humos metálicos',
       'Ninguno especial',
+      'Los humos de zinc pueden causar la fiebre de humos metálicos',
       'Que la pieza se oxide',
     ],
-    0,
+    1,
     'La fiebre de humos metálicos causa síntomas como de gripe. Se controla con extracción y protección respiratoria.',
   ),
   multiple(
@@ -199,10 +199,10 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     [
       'Que los reguladores y manómetros funcionen',
       'Que tenga las válvulas antirretorno y los arrestallamas',
-      'Que las mangueras estén en buen estado',
       'Que las conexiones tengan grasa para sellar',
+      'Que las mangueras estén en buen estado',
     ],
-    [0, 1, 2],
+    [0, 1, 3],
     'La grasa en contacto con oxígeno puede inflamarse de forma violenta.',
   ),
   // Vigía de fuego
@@ -210,18 +210,18 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'facil',
     '¿Qué tiene a la mano el vigía de fuego?',
     [
-      'Un extintor adecuado y un medio para dar la alarma',
       'Su celular para distraerse',
       'Las herramientas del soldador',
+      'Un extintor adecuado y un medio para dar la alarma',
     ],
-    0,
+    2,
     'El vigía actúa de inmediato ante una chispa o un fuego pequeño, y da la alarma.',
   ),
   unica(
     'facil',
     '¿Puede el vigía de fuego hacer otra tarea mientras vigila?',
-    ['No, se dedica solo a vigilar', 'Sí, si es una tarea rápida', 'Sí, puede soldar también'],
-    0,
+    ['Sí, si es una tarea rápida', 'No, se dedica solo a vigilar', 'Sí, puede soldar también'],
+    1,
     'Si el vigía se distrae, un fuego pequeño puede crecer sin que nadie lo vea.',
   ),
   vf(
@@ -252,22 +252,22 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'media',
     '¿Qué revisa el vigía después de terminar la soldadura?',
     [
-      'El área y los niveles de abajo y alrededor, buscando brasas o humo',
       'Solo que el soldador se fue',
       'Nada: su trabajo terminó',
+      'El área y los niveles de abajo y alrededor, buscando brasas o humo',
     ],
-    0,
+    2,
     'Las brasas pueden encender un fuego horas después. El vigía se queda el tiempo que fija el procedimiento.',
   ),
   unica(
     'media',
     '¿Desde dónde vigila el vigía cuando las chispas caen a otro nivel?',
     [
-      'Se coloca un vigía adicional en el nivel donde caen las chispas',
       'Desde la oficina',
+      'Se coloca un vigía adicional en el nivel donde caen las chispas',
       'Nadie vigila el otro nivel',
     ],
-    0,
+    1,
     'Si las chispas pueden llegar a otro nivel o al otro lado de un muro, se vigila también ahí.',
   ),
   vf(
@@ -303,11 +303,11 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'dificil',
     '¿Por qué el vigía se queda vigilando un tiempo después de terminado el trabajo?',
     [
-      'Porque los materiales pueden arder sin llama y encenderse después',
       'Porque así lo pagan más',
       'Para guardar las herramientas',
+      'Porque los materiales pueden arder sin llama y encenderse después',
     ],
-    0,
+    2,
     'Un material puede quedar ardiendo sin llama dentro de una grieta o un aislamiento y encenderse más tarde.',
   ),
   // Cierre y emergencia
@@ -326,11 +326,11 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'dificil',
     '¿Qué haces si se incendia una manguera de oxicorte?',
     [
-      'Cierro las válvulas de los cilindros si es seguro y doy la alarma',
       'Jalo la manguera',
       'La piso para apagarla',
+      'Cierro las válvulas de los cilindros si es seguro y doy la alarma',
     ],
-    0,
+    2,
     'Cortar el suministro de gas detiene el fuego. Luego se usa el extintor si hace falta.',
   ),
   vf(
@@ -343,11 +343,11 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'media',
     '¿Qué es un retroceso de llama en el oxicorte?',
     [
-      'Cuando la llama regresa por la manguera hacia el equipo',
       'Cuando la llama se apaga por el viento',
+      'Cuando la llama regresa por la manguera hacia el equipo',
       'Cuando el soldador retrocede',
     ],
-    0,
+    1,
     'Las válvulas antirretorno y los arrestallamas detienen el retroceso y evitan que llegue al cilindro.',
   ),
   multiple(
@@ -356,21 +356,21 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     [
       'Que no queden brasas ni puntos calientes',
       'Que los equipos estén apagados y los cilindros cerrados',
-      'Que el vigía haya cumplido su tiempo de vigilancia',
       'Que el soldador se haya retirado antes de la revisión',
+      'Que el vigía haya cumplido su tiempo de vigilancia',
     ],
-    [0, 1, 2],
+    [0, 1, 3],
     'El cierre se hace con quienes ejecutaron el trabajo, para revisar juntos el área.',
   ),
   unica(
     'dificil',
     '¿Qué daño causa mirar el arco de soldadura sin protección?',
     [
-      'Una inflamación dolorosa de la córnea, conocida como «ojo de arco»',
       'Mejora la visión nocturna',
       'Ninguno si es por pocos segundos',
+      'Una inflamación dolorosa de la córnea, conocida como «ojo de arco»',
     ],
-    0,
+    2,
     'Incluso una exposición breve puede causar dolor y sensación de arena en los ojos horas después.',
   ),
   unica(

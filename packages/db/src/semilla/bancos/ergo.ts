@@ -9,8 +9,8 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
   unica(
     'facil',
     '¿Qué norma peruana regula la ergonomía en el trabajo?',
-    ['R.M. 375-2008-TR', 'Ley 29733', 'D.S. 015-2005-SA'],
-    0,
+    ['Ley 29733', 'D.S. 015-2005-SA', 'R.M. 375-2008-TR'],
+    2,
     'La R.M. 375-2008-TR es la norma básica de ergonomía y de evaluación del riesgo disergonómico.',
   ),
   unica(
@@ -44,19 +44,19 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
   unica(
     'media',
     '¿Qué lesión puede causar el uso repetitivo de la muñeca doblada?',
-    ['Síndrome del túnel carpiano', 'Hipoacusia', 'Conjuntivitis'],
-    0,
+    ['Hipoacusia', 'Síndrome del túnel carpiano', 'Conjuntivitis'],
+    1,
     'El túnel carpiano produce hormigueo y dolor en la mano. Se previene con la muñeca recta y pausas.',
   ),
   unica(
     'media',
     '¿Qué riesgo ergonómico tienen los operadores de equipos pesados?',
     [
-      'La vibración de cuerpo entero y la postura sentada prolongada',
       'El contacto con virus',
+      'La vibración de cuerpo entero y la postura sentada prolongada',
       'La caída de objetos desde altura',
     ],
-    0,
+    1,
     'La vibración y las horas sentado afectan la columna. Ayudan un asiento con suspensión bien regulado y las pausas.',
   ),
   multiple(
@@ -64,11 +64,11 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     '¿Qué señales pueden indicar un trastorno musculoesquelético? Marca todas las correctas.',
     [
       'Dolor que no se va con el descanso',
+      'Mejor flexibilidad',
       'Hormigueo o adormecimiento en las manos',
       'Pérdida de fuerza',
-      'Mejor flexibilidad',
     ],
-    [0, 1, 2],
+    [0, 2, 3],
     'Estas señales se reportan al médico ocupacional para evaluar el puesto y tratar a tiempo.',
   ),
   unica(
@@ -92,8 +92,8 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
   unica(
     'facil',
     '¿Cómo deben estar los pies cuando trabajas sentado?',
-    ['Apoyados en el suelo o en un reposapiés', 'Colgando sin apoyo', 'Cruzados todo el tiempo'],
-    0,
+    ['Colgando sin apoyo', 'Cruzados todo el tiempo', 'Apoyados en el suelo o en un reposapiés'],
+    2,
     'Los pies apoyados alivian la presión en los muslos y ayudan a mantener la espalda apoyada.',
   ),
   unica(
@@ -156,8 +156,8 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
   multiple(
     'media',
     '¿Qué regulaciones debe tener una silla de trabajo de oficina? Marca todas las correctas.',
-    ['Altura del asiento', 'Inclinación del respaldo', 'Soporte lumbar', 'Un color llamativo'],
-    [0, 1, 2],
+    ['Un color llamativo', 'Altura del asiento', 'Inclinación del respaldo', 'Soporte lumbar'],
+    [1, 2, 3],
     'La silla se adapta a la persona, no la persona a la silla.',
   ),
   unica(
@@ -175,11 +175,11 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'dificil',
     '¿Para qué sirven métodos como REBA o RULA?',
     [
-      'Para evaluar el riesgo de las posturas de una tarea',
       'Para medir el ruido',
       'Para calcular el sueldo',
+      'Para evaluar el riesgo de las posturas de una tarea',
     ],
-    0,
+    2,
     'Son métodos de evaluación ergonómica que puntúan las posturas y orientan las mejoras del puesto.',
   ),
   // Levantamiento seguro
@@ -187,22 +187,22 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'facil',
     '¿Qué haces antes de levantar una caja cuyo peso no conoces?',
     [
-      'Pruebo su peso moviéndola un poco antes de levantarla',
       'La levanto de golpe',
       'La pateo para ver si se mueve',
+      'Pruebo su peso moviéndola un poco antes de levantarla',
     ],
-    0,
+    2,
     'Probar el peso evita sorpresas que causan tirones en la espalda.',
   ),
   unica(
     'dificil',
     'Al elegir una herramienta manual, ¿qué significa adaptar el trabajo a la persona?',
     [
-      'Elegir mangos del tamaño de la mano que permitan mantener la muñeca recta',
       'Usar siempre la herramienta más pesada',
       'Usar la misma herramienta para todas las tareas',
+      'Elegir mangos del tamaño de la mano que permitan mantener la muñeca recta',
     ],
-    0,
+    2,
     'Una herramienta bien diseñada reduce la fuerza de agarre y las posturas forzadas de la muñeca.',
   ),
   unica(
@@ -226,22 +226,22 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'media',
     'Dos personas levantan juntas una carga larga. ¿Qué es lo más importante?',
     [
-      'Coordinar: una da la voz para levantar, avanzar y bajar al mismo tiempo',
       'Que cada una levante cuando quiera',
+      'Coordinar: una da la voz para levantar, avanzar y bajar al mismo tiempo',
       'Que la más fuerte cargue casi todo el peso',
     ],
-    0,
+    1,
     'Si una persona se adelanta, la otra recibe todo el peso de golpe.',
   ),
   unica(
     'media',
     '¿Por qué no se levanta una carga por encima de los hombros?',
     [
-      'Porque aumenta el esfuerzo de hombros y espalda y el riesgo de que caiga',
       'Porque así se ve mejor',
       'Porque no hay ningún problema',
+      'Porque aumenta el esfuerzo de hombros y espalda y el riesgo de que caiga',
     ],
-    0,
+    2,
     'Si hace falta, se usa una plataforma o una escalera adecuada para trabajar a la altura correcta.',
   ),
   multiple(
@@ -249,11 +249,11 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     '¿Qué hace más pesado el esfuerzo de levantar una carga? Marca todas las correctas.',
     [
       'Levantarla muchas veces por hora',
+      'Llevarla pegada al cuerpo',
       'Llevarla lejos del cuerpo',
       'Levantarla desde el suelo hasta arriba de los hombros',
-      'Llevarla pegada al cuerpo',
     ],
-    [0, 1, 2],
+    [0, 2, 3],
     'La frecuencia, la distancia al cuerpo y el recorrido vertical aumentan el riesgo, aunque el peso sea el mismo.',
   ),
   vf(
@@ -266,11 +266,11 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'dificil',
     '¿Por qué el límite de 25 kg de la R.M. 375-2008-TR no significa que siempre sea seguro levantar 25 kg?',
     [
-      'Porque la frecuencia, la postura y la distancia pueden hacer riesgosa una carga menor',
       'Porque el límite real es 50 kg',
+      'Porque la frecuencia, la postura y la distancia pueden hacer riesgosa una carga menor',
       'Porque solo se aplica a mujeres',
     ],
-    0,
+    1,
     'El límite asume buenas condiciones. Con repeticiones, giros o cargas lejos del cuerpo, el peso aceptable baja.',
   ),
   // Ayudas mecánicas
@@ -289,11 +289,11 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'facil',
     '¿Quién puede operar un montacargas?',
     [
-      'Solo personal capacitado y autorizado',
       'Cualquier trabajador que sepa manejar auto',
       'El primero que llegue',
+      'Solo personal capacitado y autorizado',
     ],
-    0,
+    2,
     'El montacargas tiene riesgos propios, como el vuelco o el atropello: lo opera personal autorizado.',
   ),
   vf(
@@ -324,30 +324,30 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'dificil',
     '¿Qué ayuda evita que el trabajador se agache una y otra vez a recoger piezas del suelo?',
     [
-      'Una mesa elevadora o un estante que deje las piezas a la altura de la cintura',
       'Un banco más bajo',
+      'Una mesa elevadora o un estante que deje las piezas a la altura de la cintura',
       'Una faja lumbar',
     ],
-    0,
+    1,
     'Rediseñar el puesto para trabajar a la altura de la cintura elimina la flexión repetida de la espalda.',
   ),
   // Pausas activas
   unica(
     'facil',
     '¿Cuánto suele durar una pausa activa?',
-    ['Unos pocos minutos', 'Dos horas', 'Todo el turno'],
-    0,
+    ['Dos horas', 'Todo el turno', 'Unos pocos minutos'],
+    2,
     'Unos minutos de movimiento suave bastan para relajar los músculos y recuperar la atención.',
   ),
   unica(
     'facil',
     '¿Qué ejercicio forma parte de una pausa activa?',
     [
-      'Estiramientos suaves de cuello, hombros y manos',
       'Levantar pesas',
+      'Estiramientos suaves de cuello, hombros y manos',
       'Correr a toda velocidad',
     ],
-    0,
+    1,
     'Los ejercicios de la pausa activa son suaves y no deben causar dolor.',
   ),
   vf(
@@ -360,23 +360,23 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'media',
     '¿Qué beneficio tienen las pausas activas?',
     [
-      'Reducen la fatiga muscular y mejoran la circulación',
       'Reemplazan el rediseño del puesto',
       'Permiten trabajar más horas sin descanso',
+      'Reducen la fatiga muscular y mejoran la circulación',
     ],
-    0,
+    2,
     'Las pausas ayudan, pero no reemplazan a un puesto bien diseñado.',
   ),
   multiple(
     'dificil',
     '¿Qué medidas organizativas reducen el riesgo ergonómico? Marca todas las correctas.',
     [
+      'Aumentar el ritmo para terminar antes',
       'Rotar entre tareas que usan distintos grupos musculares',
       'Programar pausas durante la jornada',
       'Capacitar en técnicas de trabajo',
-      'Aumentar el ritmo para terminar antes',
     ],
-    [0, 1, 2],
+    [1, 2, 3],
     'Aumentar el ritmo suma repeticiones y fatiga. Las medidas organizativas reparten el esfuerzo.',
   ),
   unica(

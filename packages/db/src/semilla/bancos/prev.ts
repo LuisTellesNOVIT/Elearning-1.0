@@ -9,8 +9,8 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
   unica(
     'facil',
     'Un trabajador levanta sacos de cemento todo el día. ¿Qué tipo de riesgo tiene principalmente?',
-    ['Ergonómico', 'Biológico', 'Eléctrico'],
-    0,
+    ['Biológico', 'Eléctrico', 'Ergonómico'],
+    2,
     'Los riesgos ergonómicos vienen de las posturas, los movimientos repetitivos y el esfuerzo físico.',
   ),
   unica(
@@ -23,8 +23,8 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
   unica(
     'facil',
     'La sobrecarga de trabajo y el acoso laboral, ¿qué tipo de riesgo son?',
-    ['Psicosocial', 'Físico', 'Locativo'],
-    0,
+    ['Físico', 'Locativo', 'Psicosocial'],
+    2,
     'Los riesgos psicosociales vienen de la organización del trabajo y de las relaciones, y afectan la salud.',
   ),
   vf(
@@ -50,8 +50,8 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
   multiple(
     'media',
     '¿Cuáles son riesgos físicos? Marca todas las correctas.',
-    ['La vibración', 'La radiación', 'Las temperaturas extremas', 'Los hongos'],
-    [0, 1, 2],
+    ['La vibración', 'La radiación', 'Los hongos', 'Las temperaturas extremas'],
+    [0, 1, 3],
     'Los hongos son agentes biológicos. Ruido, vibración, radiación y temperatura son agentes físicos.',
   ),
   unica(
@@ -69,22 +69,22 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
   unica(
     'facil',
     '¿Qué indica una señal verde con una cruz blanca?',
-    ['Primeros auxilios', 'Prohibido el paso', 'Riesgo eléctrico'],
-    0,
+    ['Prohibido el paso', 'Riesgo eléctrico', 'Primeros auxilios'],
+    2,
     'Las señales verdes informan sobre condiciones de seguridad: salidas, primeros auxilios y puntos de reunión.',
   ),
   unica(
     'facil',
     '¿Qué indica una cinta roja que delimita un área?',
-    ['Peligro: prohibido el ingreso', 'Área libre para todos', 'Zona de descanso'],
-    0,
+    ['Área libre para todos', 'Zona de descanso', 'Peligro: prohibido el ingreso'],
+    2,
     'La cinta roja marca un peligro inminente: solo ingresa el personal autorizado para esa tarea.',
   ),
   unica(
     'media',
     '¿Qué indica una cinta amarilla en una obra?',
-    ['Precaución: hay un riesgo en la zona', 'Zona de comida', 'Área terminada'],
-    0,
+    ['Zona de comida', 'Precaución: hay un riesgo en la zona', 'Área terminada'],
+    1,
     'La cinta amarilla advierte de un riesgo potencial: se ingresa con precaución y con autorización.',
   ),
   vf(
@@ -120,8 +120,8 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
   unica(
     'dificil',
     'Según la NTP 399.010-1, ¿qué color de seguridad indica prohibición y también equipos contra incendios?',
-    ['Rojo', 'Verde', 'Azul'],
-    0,
+    ['Verde', 'Azul', 'Rojo'],
+    2,
     'El rojo se usa para prohibición, para detener y para identificar el equipo contra incendios.',
   ),
   // Controles y barreras
@@ -129,22 +129,22 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'facil',
     '¿Qué es una barrera dura?',
     [
-      'Una protección física resistente, como una baranda o un muro',
       'Una cinta de señalización',
       'Una charla de seguridad',
+      'Una protección física resistente, como una baranda o un muro',
     ],
-    0,
+    2,
     'La barrera dura detiene físicamente; la cinta o el cono solo advierten (barrera blanda).',
   ),
   unica(
     'facil',
     '¿En qué lugar de la jerarquía de controles está el EPP?',
     [
-      'En el último lugar',
       'En el primer lugar, porque es el más efectivo',
+      'En el último lugar',
       'Junto con los controles de ingeniería',
     ],
-    0,
+    1,
     'El EPP protege a una persona y depende de que se use bien: por eso es la última barrera.',
   ),
   vf(
@@ -175,18 +175,18 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'media',
     'Elige el ejemplo de control administrativo.',
     [
-      'Un procedimiento escrito de trabajo seguro (PETS)',
       'Una guarda fija en la máquina',
       'Un casco',
+      'Un procedimiento escrito de trabajo seguro (PETS)',
     ],
-    0,
+    2,
     'Los controles administrativos organizan cómo se hace el trabajo: procedimientos, permisos, capacitación y señalización.',
   ),
   multiple(
     'media',
     '¿Cuáles son barreras de protección colectiva? Marca todas las correctas.',
-    ['Barandas', 'Redes de seguridad', 'Guardas de máquinas', 'Guantes'],
-    [0, 1, 2],
+    ['Guantes', 'Barandas', 'Redes de seguridad', 'Guardas de máquinas'],
+    [1, 2, 3],
     'Las protecciones colectivas protegen a todos los que están en el área; los guantes son EPP.',
   ),
   unica(
@@ -210,11 +210,11 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'dificil',
     '¿Por qué se retira la guarda de una máquina solo con la máquina bloqueada?',
     [
-      'Porque sin la guarda las partes en movimiento pueden atrapar a la persona',
       'Porque la guarda es cara',
+      'Porque sin la guarda las partes en movimiento pueden atrapar a la persona',
       'Porque lo pide el área de compras',
     ],
-    0,
+    1,
     'Quitar la guarda con la máquina en marcha elimina el control de ingeniería. Primero se bloquean las energías.',
   ),
   // Permisos de trabajo
@@ -222,11 +222,11 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'facil',
     '¿Qué significa PETAR?',
     [
-      'Permiso escrito para trabajo de alto riesgo',
       'Plan de entrenamiento técnico anual',
+      'Permiso escrito para trabajo de alto riesgo',
       'Programa de evaluación de trabajadores',
     ],
-    0,
+    1,
     'El PETAR autoriza una tarea de alto riesgo después de verificar sus controles.',
   ),
   unica(
@@ -250,11 +250,11 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'dificil',
     '¿Qué diferencia hay entre el PETS y el PETAR?',
     [
-      'El PETS describe cómo hacer la tarea paso a paso; el PETAR la autoriza en un lugar y momento concretos',
       'Son el mismo documento',
+      'El PETS describe cómo hacer la tarea paso a paso; el PETAR la autoriza en un lugar y momento concretos',
       'El PETS es solo para oficinas',
     ],
-    0,
+    1,
     'El PETS es el procedimiento de la tarea; el PETAR es el permiso que se emite cada vez que se ejecuta una tarea de alto riesgo.',
   ),
   multiple(
@@ -263,21 +263,21 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     [
       'Trabajos en espacios confinados',
       'Trabajos en caliente',
-      'Trabajos en altura',
       'Ordenar archivos en la oficina',
+      'Trabajos en altura',
     ],
-    [0, 1, 2],
+    [0, 1, 3],
     'El D.S. 024-2016-EM exige PETAR para espacios confinados, trabajos en caliente, en altura y excavaciones, entre otros.',
   ),
   unica(
     'media',
     'Uno de los controles del permiso no está disponible. ¿Qué haces?',
     [
-      'No inicio la tarea hasta que el control esté implementado',
       'Inicio igual y tengo más cuidado',
+      'No inicio la tarea hasta que el control esté implementado',
       'Lo tacho del permiso',
     ],
-    0,
+    1,
     'El permiso solo es válido si todos sus controles están en el lugar.',
   ),
   unica(
@@ -295,11 +295,11 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'dificil',
     'La tarea de alto riesgo se pasa al siguiente turno. ¿Qué pasa con el permiso?',
     [
-      'El nuevo equipo revisa las condiciones y se emite o revalida el permiso según el procedimiento',
       'Sigue valiendo sin revisar',
       'Se continúa sin permiso porque ya empezó',
+      'El nuevo equipo revisa las condiciones y se emite o revalida el permiso según el procedimiento',
     ],
-    0,
+    2,
     'Cambian las personas y pueden cambiar las condiciones: el permiso se revisa con quienes ejecutan la tarea.',
   ),
   // Ante una condición insegura
@@ -307,22 +307,22 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'facil',
     'Ves un cable eléctrico en un charco de agua. ¿Qué haces?',
     [
-      'No me acerco, aviso y aíslo la zona',
       'Retiro el cable con la mano',
+      'No me acerco, aviso y aíslo la zona',
       'Paso por encima con cuidado',
     ],
-    0,
+    1,
     'El agua puede estar energizada. Solo el personal autorizado corta la energía y retira el cable.',
   ),
   unica(
     'facil',
     '¿Qué es un acto inseguro?',
     [
-      'Una acción de una persona que la expone a un accidente',
       'Un defecto del piso',
+      'Una acción de una persona que la expone a un accidente',
       'Una máquina sin mantenimiento',
     ],
-    0,
+    1,
     'El acto lo comete la persona; la condición insegura está en el entorno.',
   ),
   vf(
@@ -334,8 +334,8 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
   unica(
     'media',
     'Un compañero te pide hacer una tarea sin el permiso para ganar tiempo. ¿Qué haces?',
-    ['Me niego y aviso al supervisor', 'Acepto si es rápido', 'Lo hago y luego lleno el permiso'],
-    0,
+    ['Acepto si es rápido', 'Me niego y aviso al supervisor', 'Lo hago y luego lleno el permiso'],
+    1,
     'Ninguna urgencia justifica saltarse los controles de una tarea de alto riesgo.',
   ),
   multiple(
@@ -343,22 +343,22 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     '¿Qué datos lleva un buen reporte de una condición insegura? Marca todas las correctas.',
     [
       'El lugar exacto',
+      'El nombre de un culpable',
       'Qué se observó y el riesgo que implica',
       'La acción inmediata que se tomó',
-      'El nombre de un culpable',
     ],
-    [0, 1, 2],
+    [0, 2, 3],
     'El reporte busca corregir el riesgo, no culpar. Una foto también ayuda.',
   ),
   unica(
     'dificil',
     'Corregiste una condición insegura de inmediato. ¿Igual la reportas?',
     [
-      'Sí, para que se analice por qué ocurrió y no se repita',
       'No, ya está resuelta',
+      'Sí, para que se analice por qué ocurrió y no se repita',
       'Solo si alguien se lastimó',
     ],
-    0,
+    1,
     'El reporte permite encontrar la causa (por ejemplo, falta de mantenimiento) y evitar que vuelva a pasar.',
   ),
 ];

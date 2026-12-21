@@ -10,22 +10,22 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'facil',
     '¿Qué se coloca alrededor de la entrada abierta de un espacio confinado?',
     [
-      'Barreras y señalización, para que nadie caiga ni ingrese sin autorización',
       'Nada, si hay un vigía',
       'Los materiales que se van a usar',
+      'Barreras y señalización, para que nadie caiga ni ingrese sin autorización',
     ],
-    0,
+    2,
     'La entrada abierta es un peligro de caída y de ingreso no autorizado. Se delimita y se mantiene libre.',
   ),
   unica(
     'facil',
     '¿Qué característica tiene un espacio confinado?',
     [
-      'Entradas y salidas limitadas y ventilación natural deficiente',
       'Muchas puertas amplias',
       'Aire acondicionado permanente',
+      'Entradas y salidas limitadas y ventilación natural deficiente',
     ],
-    0,
+    2,
     'Lo que define un espacio confinado es su acceso limitado, su mala ventilación y que no está hecho para trabajar ahí de forma continua.',
   ),
   vf(
@@ -48,8 +48,8 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
   unica(
     'facil',
     '¿Qué haces si encuentras abierta la tapa de un buzón sin señalizar?',
-    ['No ingreso, señalizo el lugar y aviso', 'Me asomo para ver qué hay', 'Bajo a revisar'],
-    0,
+    ['Me asomo para ver qué hay', 'Bajo a revisar', 'No ingreso, señalizo el lugar y aviso'],
+    2,
     'Asomarse o ingresar sin controles puede exponerte a gases tóxicos o a una caída.',
   ),
   unica(
@@ -66,8 +66,8 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
   multiple(
     'media',
     '¿Cuáles suelen ser espacios confinados? Marca todas las correctas.',
-    ['Tanques de almacenamiento', 'Pozos y cámaras subterráneas', 'Tolvas', 'Un comedor ventilado'],
-    [0, 1, 2],
+    ['Tanques de almacenamiento', 'Un comedor ventilado', 'Pozos y cámaras subterráneas', 'Tolvas'],
+    [0, 2, 3],
     'El comedor está diseñado para que las personas permanezcan en él y tiene ventilación.',
   ),
   // Peligros atmosféricos
@@ -75,11 +75,11 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'facil',
     '¿Cómo detectas el monóxido de carbono (CO)?',
     [
-      'Solo con un detector de gases, porque no tiene color ni olor',
       'Por su olor fuerte',
+      'Solo con un detector de gases, porque no tiene color ni olor',
       'Por su color oscuro',
     ],
-    0,
+    1,
     'El CO es incoloro e inodoro. Sin un detector no hay forma de saber que está presente.',
   ),
   vf(
@@ -91,8 +91,8 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
   unica(
     'dificil',
     '¿Qué produce un motor de combustión encendido cerca de la entrada de un espacio confinado?',
-    ['Monóxido de carbono que puede ingresar al espacio', 'Oxígeno adicional', 'Aire limpio'],
-    0,
+    ['Oxígeno adicional', 'Monóxido de carbono que puede ingresar al espacio', 'Aire limpio'],
+    1,
     'Los gases de escape de motores y generadores se ubican lejos de la entrada y de la toma de aire.',
   ),
   unica(
@@ -109,8 +109,8 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
   unica(
     'media',
     '¿Dónde tiende a acumularse el sulfuro de hidrógeno, que es más pesado que el aire?',
-    ['En las partes bajas del espacio', 'En la parte alta', 'Se reparte siempre igual'],
-    0,
+    ['En la parte alta', 'En las partes bajas del espacio', 'Se reparte siempre igual'],
+    1,
     'Los gases más pesados que el aire se acumulan abajo; por eso se mide a varias alturas.',
   ),
   unica(
@@ -142,11 +142,11 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'dificil',
     '¿Por qué la soldadura dentro de un espacio confinado cambia su atmósfera?',
     [
-      'Porque genera humos y gases y consume oxígeno',
       'Porque enfría el aire',
+      'Porque genera humos y gases y consume oxígeno',
       'Porque limpia el aire',
     ],
-    0,
+    1,
     'Durante la tarea la atmósfera cambia: por eso el monitoreo es continuo y la ventilación se mantiene.',
   ),
   // Monitoreo de gases
@@ -154,22 +154,22 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'facil',
     '¿Qué se hace antes de usar el detector de gases?',
     [
-      'Una prueba de respuesta con gas de calibración, según el fabricante',
       'Se agita para activarlo',
+      'Una prueba de respuesta con gas de calibración, según el fabricante',
       'Nada: funciona siempre',
     ],
-    0,
+    1,
     'La prueba de respuesta (bump test) confirma que los sensores reaccionan al gas.',
   ),
   unica(
     'facil',
     '¿Desde dónde se hace la primera medición de la atmósfera?',
     [
-      'Desde afuera, con una sonda o manguera de muestreo',
       'Entrando con el detector en la mano',
+      'Desde afuera, con una sonda o manguera de muestreo',
       'Abriendo la tapa y oliendo',
     ],
-    0,
+    1,
     'Antes de ingresar se mide desde afuera, para no exponer a nadie a una atmósfera desconocida.',
   ),
   vf(
@@ -182,33 +182,33 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'facil',
     '¿Quién mide la atmósfera del espacio confinado?',
     [
-      'Una persona capacitada en el uso del detector',
       'Cualquier visitante',
       'El primero que llega',
+      'Una persona capacitada en el uso del detector',
     ],
-    0,
+    2,
     'Medir mal es tan peligroso como no medir. Lo hace una persona capacitada.',
   ),
   unica(
     'media',
     '¿Por qué se mide primero el oxígeno?',
     [
-      'Porque los sensores de inflamables necesitan oxígeno para medir bien',
       'Porque es el más barato',
       'Porque es el más pesado',
+      'Porque los sensores de inflamables necesitan oxígeno para medir bien',
     ],
-    0,
+    2,
     'Con poco oxígeno, la lectura de gases inflamables puede salir falsamente baja.',
   ),
   unica(
     'media',
     '¿Qué se hace si la medición no es aceptable?',
     [
-      'No se ingresa: se ventila y se vuelve a medir',
       'Se ingresa rápido',
       'Se ingresa con una mascarilla de tela',
+      'No se ingresa: se ventila y se vuelve a medir',
     ],
-    0,
+    2,
     'Solo se ingresa con valores aceptables de oxígeno, inflamables y tóxicos.',
   ),
   vf(
@@ -221,11 +221,11 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'dificil',
     '¿Por qué se espera unos segundos por cada metro de manguera al medir con sonda?',
     [
-      'Porque la muestra tarda en llegar al sensor',
       'Porque el detector debe enfriarse',
       'Porque así se ahorra batería',
+      'Porque la muestra tarda en llegar al sensor',
     ],
-    0,
+    2,
     'Si se lee antes de tiempo, la lectura corresponde al aire de la manguera y no al del espacio.',
   ),
   // Permiso de ingreso y vigía
@@ -233,22 +233,22 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'facil',
     '¿Qué tiene el vigía a la mano durante el trabajo?',
     [
-      'Un medio de comunicación y la forma de activar el rescate',
       'Las herramientas de los entrantes',
       'Su celular para hacer otras tareas',
+      'Un medio de comunicación y la forma de activar el rescate',
     ],
-    0,
+    2,
     'El vigía se dedica solo a vigilar y comunicarse con los entrantes.',
   ),
   unica(
     'facil',
     '¿Cómo se controla quién está dentro del espacio confinado?',
     [
-      'Con un registro de ingreso y salida que lleva el vigía',
       'Contando a ojo al final del día',
+      'Con un registro de ingreso y salida que lleva el vigía',
       'No se controla',
     ],
-    0,
+    1,
     'El vigía debe saber en todo momento cuántas personas y quiénes están dentro.',
   ),
   vf(
@@ -272,22 +272,22 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'media',
     '¿Qué iluminación se usa en un espacio confinado con posible atmósfera inflamable?',
     [
-      'Equipos a prueba de explosión aprobados para esa atmósfera',
       'Una lámpara común de casa',
       'Una vela',
+      'Equipos a prueba de explosión aprobados para esa atmósfera',
     ],
-    0,
+    2,
     'Una chispa de un equipo común puede encender los gases inflamables.',
   ),
   unica(
     'media',
     'Un entrante te dice que se siente mareado. ¿Qué haces como vigía?',
     [
-      'Ordeno la salida de todos y aviso al supervisor',
       'Le digo que descanse dentro',
+      'Ordeno la salida de todos y aviso al supervisor',
       'Ingreso a ayudarlo',
     ],
-    0,
+    1,
     'El mareo puede ser una señal de atmósfera peligrosa. Todos salen y se revisa la medición.',
   ),
   multiple(
@@ -296,32 +296,32 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     [
       'Los nombres de los entrantes y del vigía',
       'Los resultados de la medición de gases',
-      'Los bloqueos aplicados y el plan de rescate',
       'El menú del comedor',
+      'Los bloqueos aplicados y el plan de rescate',
     ],
-    [0, 1, 2],
+    [0, 1, 3],
     'El permiso reúne todo lo que se verificó antes de autorizar el ingreso.',
   ),
   unica(
     'dificil',
     '¿Qué herramientas se usan en un espacio con riesgo de atmósfera inflamable?',
     [
-      'Herramientas antichispa y equipos certificados para esa atmósfera',
       'Esmeriles comunes',
+      'Herramientas antichispa y equipos certificados para esa atmósfera',
       'Cualquier herramienta de acero',
     ],
-    0,
+    1,
     'Las chispas por golpe o fricción pueden encender los gases. Lo ideal es que la atmósfera no sea inflamable.',
   ),
   unica(
     'dificil',
     'Durante el trabajo, el detector marca 19 % de oxígeno. ¿Qué se hace?',
     [
-      'Se evacúa el espacio, porque está por debajo del mínimo de 19.5 %',
       'Se continúa porque la diferencia es pequeña',
       'Se abre una botella de oxígeno puro',
+      'Se evacúa el espacio, porque está por debajo del mínimo de 19.5 %',
     ],
-    0,
+    2,
     'Por debajo de 19.5 % la atmósfera es deficiente en oxígeno. Se sale y se ventila con aire limpio.',
   ),
   // Plan de rescate
@@ -329,11 +329,11 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'facil',
     '¿Por qué un compañero no debe entrar a rescatar sin equipo?',
     [
-      'Porque la misma atmósfera puede desmayarlo y se convierte en otra víctima',
       'Porque ensucia el espacio',
+      'Porque la misma atmósfera puede desmayarlo y se convierte en otra víctima',
       'Porque no le corresponde a nadie',
     ],
-    0,
+    1,
     'Muchas víctimas de espacios confinados son personas que intentaron rescatar sin protección.',
   ),
   unica(
@@ -353,11 +353,11 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'media',
     '¿Qué equipo respiratorio usa un rescatista que ingresa a una atmósfera peligrosa?',
     [
-      'Un equipo de respiración autónomo o con suministro de aire',
       'Un respirador desechable para polvo',
+      'Un equipo de respiración autónomo o con suministro de aire',
       'Una mascarilla de tela',
     ],
-    0,
+    1,
     'En atmósferas con poco oxígeno o tóxicas no sirven los filtros: se necesita aire independiente.',
   ),
   multiple(
@@ -382,11 +382,11 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'dificil',
     'Tras sacar a un trabajador desmayado de un tanque, ¿qué se hace?',
     [
-      'Se lleva a un lugar con aire limpio, se evalúa su respiración y se pide atención médica',
       'Se le deja descansar dentro del tanque',
+      'Se lleva a un lugar con aire limpio, se evalúa su respiración y se pide atención médica',
       'Se le da café',
     ],
-    0,
+    1,
     'Si no respira con normalidad, se inicia la RCP. Siempre se le traslada para evaluación médica.',
   ),
 ];
