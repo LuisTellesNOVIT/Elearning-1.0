@@ -79,7 +79,7 @@ function TablaCursos({ reporte: r }: { reporte: ReporteCursos }) {
       {r.cursos.length === 0 ? (
         <p className={estilos.vacio}>Sin cursos con trabajadores matriculados.</p>
       ) : (
-        <table className={`${estilos.tabla ?? ''} ${estilos.tablaCursos ?? ''}`}>
+        <table className={`fs-tabla ${estilos.tabla ?? ''} ${estilos.tablaCursos ?? ''}`}>
           <thead>
             <tr>
               <th scope="col">Curso</th>
