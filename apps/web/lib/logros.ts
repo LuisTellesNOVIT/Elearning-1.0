@@ -76,16 +76,20 @@ const SIN_SESION = {
   error: { codigo: 'NO_AUTENTICADO', mensaje: 'Debes iniciar sesión.' },
 };
 
+/** Rutas de la API de Logros y Mi rendimiento; las pide también la precarga (T-86 #445). */
+export const RUTA_MIS_LOGROS = '/me/logros';
+export const RUTA_MI_RENDIMIENTO = '/me/rendimiento';
+
 export async function misLogros(): Promise<Respuesta<Logros>> {
   const sesion = await tokenVigente();
   if (!sesion) return SIN_SESION;
-  return llamarApi('/me/logros', { metodo: 'GET', token: sesion.token });
+  return llamarApi(RUTA_MIS_LOGROS, { metodo: 'GET', token: sesion.token });
 }
 
 export async function miRendimiento(): Promise<Respuesta<Rendimiento>> {
   const sesion = await tokenVigente();
   if (!sesion) return SIN_SESION;
-  return llamarApi('/me/rendimiento', { metodo: 'GET', token: sesion.token });
+  return llamarApi(RUTA_MI_RENDIMIENTO, { metodo: 'GET', token: sesion.token });
 }
 
 /** Ícono de cada insignia por su clave (RN-LOG-06: el ícono se elige en la web). */

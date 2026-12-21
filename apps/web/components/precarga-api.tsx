@@ -13,9 +13,14 @@ export function GuionPrecarga() {
 export function PrecargaApi({
   rutas,
   conSesion = true,
+  sinParametro,
 }: {
   rutas: RutaPrecarga[];
   conSesion?: boolean;
+  /** T-86 (#445): no precargar si la URL trae este parámetro de consulta. */
+  sinParametro?: string;
 }) {
-  return <script dangerouslySetInnerHTML={{ __html: guionPedir(rutas, conSesion) }} />;
+  return (
+    <script dangerouslySetInnerHTML={{ __html: guionPedir(rutas, conSesion, sinParametro) }} />
+  );
 }
