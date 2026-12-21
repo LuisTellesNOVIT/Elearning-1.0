@@ -1,8 +1,10 @@
-// Bancos de muestra de los 12 cursos del catálogo del prototipo (T-87, #458): 20 preguntas por curso,
-// todas con «[MUESTRA]» (decisión #24) y con las reglas RN-BAN-02 a RN-BAN-05. Se usan las de
-// QS_BY_IC del prototipo donde existen (RISST, TCAL y el límite de 85 dB de RUIDO); las demás se
-// escribieron con la normativa peruana vigente: Ley 29783 y D.S. 005-2012-TR, D.S. 024-2016-EM,
-// R.M. 375-2008-TR, D.S. 015-2005-SA, Ley 29733 y NTP 399.010-1. NOVIT las reemplaza.
+// Bancos de muestra de los 12 cursos del catálogo del prototipo (T-87, #458): 60 preguntas por
+// curso, 20 de T-87 y 40 de T-104 (#498, en bancos/), para que las 3 rondas de 20 no repitan ninguna
+// (RN-EVA-02, P-188 #496). Todas llevan «[MUESTRA]» (decisión #24) y cumplen RN-BAN-02 a RN-BAN-05.
+// Se usan las de QS_BY_IC del prototipo donde existen (RISST, TCAL y el límite de 85 dB de RUIDO); las
+// demás se escribieron con la normativa peruana vigente: Ley 29783 y D.S. 005-2012-TR,
+// D.S. 024-2016-EM, R.M. 375-2008-TR, D.S. 015-2005-SA, Ley 29733 y NTP 399.010-1. NOVIT las
+// reemplaza.
 
 import { multiple, unica, vf, type PreguntaSemilla } from './bancos/preguntas.js';
 import { AMPLIACION as AMPLIACION_EVAC } from './bancos/evac.js';

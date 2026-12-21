@@ -184,7 +184,7 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     'media',
     '¿Cómo compruebas que el tapón quedó bien colocado?',
     [
-      'Mi propia voz se oye más grave y el ruido del ambiente baja notablemente',
+      'Mi propia voz se oye más fuerte y hueca, y el ruido del ambiente baja notablemente',
       'El tapón sobresale casi por completo',
       'Me duele el oído',
     ],

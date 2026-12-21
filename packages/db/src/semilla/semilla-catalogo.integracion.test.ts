@@ -138,7 +138,8 @@ describe('Carga del catálogo del prototipo en PostgreSQL (#458)', () => {
         expect(lecciones.reduce((s, l) => s + l.duracion_min, 0)).toBe(curso.duracion_min);
         for (const l of lecciones) expect(l.recurso_id !== null).toBe(l.tipo !== 'texto');
         expect(curso.banco?.empresa_id).toBeNull();
-        expect(curso.banco?.preguntas).toHaveLength(20);
+        // T-104 (#498): 60 preguntas por banco, para 3 rondas de 20 sin repetir (P-188).
+        expect(curso.banco?.preguntas).toHaveLength(60);
         expect({
           ...curso.evaluacion,
           nota_minima: Number(curso.evaluacion?.nota_minima),

@@ -252,7 +252,7 @@ export const AMPLIACION: readonly PreguntaSemilla[] = [
     '¿Cómo bajas por las escaleras durante una evacuación?',
     [
       'Corriendo y saltando escalones',
-      'Con calma, por mi derecha y sujetándome del pasamanos',
+      'Con calma, sin detenerme y sujetándome del pasamanos',
       'Empujando a quien va adelante',
     ],
     1,

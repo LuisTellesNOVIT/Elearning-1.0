@@ -91,11 +91,11 @@ describe('Cursos del catálogo del prototipo (#458)', () => {
   );
 
   it.each(CURSOS_CATALOGO.map((c) => [c.codigo, c] as const))(
-    '%s: banco de 20 preguntas válidas (RN-BAN-02 a 05) que alcanza para el sorteo (RN-BAN-07)',
+    '%s: banco de 60 preguntas válidas (RN-BAN-02 a 05) que alcanza para 3 sorteos sin repetir (RN-BAN-07, T-104)',
     (_codigo, { preguntas }) => {
-      expect(preguntas).toHaveLength(20);
+      expect(preguntas).toHaveLength(60);
       expect(preguntas.length).toBeGreaterThanOrEqual(EVALUACION_SEMILLA.cantidad_sorteo);
-      expect(new Set(preguntas.map((p) => normalizar(p.enunciado))).size).toBe(20);
+      expect(new Set(preguntas.map((p) => normalizar(p.enunciado))).size).toBe(60);
       for (const p of preguntas) {
         expect(p.enunciado).toMatch(/^\[MUESTRA\] .{10,480}$/);
         expect(p.retroalimentacion.length).toBeLessThanOrEqual(500);
