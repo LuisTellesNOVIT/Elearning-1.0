@@ -68,7 +68,7 @@ test.describe('HU-A12 · Integraciones de la empresa', () => {
       page.getByRole('banner').locator('button[aria-haspopup="menu"]'),
     ).toHaveAccessibleName('María Fuentes');
     if (info.project.name === 'movil-360') {
-      await page.getByRole('button', { name: 'Menú' }).click();
+      await page.getByRole('button', { name: 'Menú', exact: true }).click();
     }
     await expect(page.getByRole('link', { name: 'Integraciones' })).toHaveAttribute(
       'aria-current',
