@@ -6,7 +6,7 @@
  * y RN-CER-09, con las propuestas de P-96 (#194), P-97 (#195) y P-107 (#205). Solo lectura: el
  * intento extra se da en «Matriculados» del curso (HU-T06; propuesta de P-82, #160).
  */
-import { Alerta, Avatar, Boton, Etiqueta } from '@novit/ui';
+import { Alerta, Avatar, Boton, Cargando, Etiqueta, Silueta } from '@novit/ui';
 import Link from 'next/link';
 import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { type Perfil, PortalConSesion } from '../../../components/portal-con-sesion';
@@ -228,9 +228,10 @@ function ContenidoCalificaciones({
 
       {/* #343: si la primera carga falla, queda solo la alerta, sin «Cargando…» sin fin. */}
       {!resumen && !error ? (
-        <p role="status" aria-busy="true">
-          Cargando calificaciones…
-        </p>
+        <Cargando texto="Cargando calificaciones…">
+          <Silueta forma="bloque" alto={56} />
+          <Silueta lineas={3} />
+        </Cargando>
       ) : !resumen ? null : (
         <>
           <Indicadores resumen={resumen} />
@@ -381,9 +382,10 @@ function ContenidoCalificaciones({
             ) : vista === 'detalle' && detalle ? (
               <VistaDetalle lista={detalle} puedeMatricular={puedeMatricular} />
             ) : (
-              <p role="status" aria-busy="true" className={estilos.vacio}>
-                Cargando…
-              </p>
+              <Cargando texto="Cargando…">
+                <Silueta forma="bloque" alto={56} />
+                <Silueta lineas={3} />
+              </Cargando>
             )}
             {lista && lista.datos.length < lista.total ? (
               <button

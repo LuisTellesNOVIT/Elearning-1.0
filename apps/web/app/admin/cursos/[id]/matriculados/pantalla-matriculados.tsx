@@ -7,7 +7,7 @@
  * publicado, «Matricular trabajadores» (POST /matriculas, T-26 #233).
  */
 import { MOTIVO_MAXIMO, validarMotivo } from '@novit/reglas';
-import { Alerta, Boton, Etiqueta } from '@novit/ui';
+import { Alerta, Boton, Cargando, Etiqueta, Silueta } from '@novit/ui';
 import Link from 'next/link';
 import { type SubmitEvent, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { PortalConSesion } from '../../../../../components/portal-con-sesion';
@@ -149,9 +149,10 @@ function ContenidoMatriculados({
       {error ? <Alerta tono="error">{error}</Alerta> : null}
       {/* #343: si la primera carga falla, queda solo la alerta, sin «Cargando…» sin fin. */}
       {!lista && !error ? (
-        <p role="status" aria-busy="true">
-          Cargando matriculados…
-        </p>
+        <Cargando texto="Cargando matriculados…">
+          <Silueta forma="bloque" alto={56} />
+          <Silueta lineas={3} />
+        </Cargando>
       ) : !lista ? null : lista.datos.length === 0 ? (
         <p className={estilos.ayuda}>No hay matriculados que coincidan.</p>
       ) : (

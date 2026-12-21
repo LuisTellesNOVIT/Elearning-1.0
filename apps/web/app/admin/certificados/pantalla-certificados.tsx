@@ -15,7 +15,7 @@ import {
   MOTIVO_REVOCACION_MIN,
   validarMotivoRevocacion,
 } from '@novit/reglas';
-import { Alerta, Boton, Etiqueta } from '@novit/ui';
+import { Alerta, Boton, Cargando, Etiqueta, Silueta } from '@novit/ui';
 import Link from 'next/link';
 import { type SubmitEvent, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { type Perfil, PortalConSesion } from '../../../components/portal-con-sesion';
@@ -327,9 +327,10 @@ function ContenidoCertificados({
 
         {/* #343: si la primera carga falla, queda solo la alerta, sin «Cargando…» sin fin. */}
         {lista === null && error === null ? (
-          <p role="status" aria-busy="true" className={estilos.vacio}>
-            Cargando certificados…
-          </p>
+          <Cargando texto="Cargando certificados…">
+            <Silueta forma="bloque" alto={56} />
+            <Silueta lineas={3} />
+          </Cargando>
         ) : lista === null ? null : lista.total === 0 ? (
           <p className={estilos.vacio}>
             {hayFiltros ? 'No hay certificados con esos filtros.' : 'Aún no hay certificados.'}

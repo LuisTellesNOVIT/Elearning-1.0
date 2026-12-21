@@ -1,5 +1,5 @@
 'use client';
-import { Alerta, BarraProgreso, Etiqueta, Tarjeta } from '@novit/ui';
+import { Alerta, BarraProgreso, Cargando, Etiqueta, Silueta, Tarjeta } from '@novit/ui';
 import { type ReactNode, useEffect, useState } from 'react';
 import {
   ErrorApi,
@@ -48,9 +48,10 @@ function Cargar<T>({
   if (error !== null) return <Alerta tono="error">{error}</Alerta>;
   if (datos === null) {
     return (
-      <p role="status" aria-busy="true">
-        Cargando el reporte…
-      </p>
+      <Cargando texto="Cargando el reporte…">
+        <Silueta forma="bloque" alto={56} />
+        <Silueta lineas={3} />
+      </Cargando>
     );
   }
   return children(datos);

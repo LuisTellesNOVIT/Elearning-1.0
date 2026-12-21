@@ -6,7 +6,7 @@
  * tipo, el color ni la recertificación del prototipo: no están en el modelo de datos (03 §4.3); los
  * certificados duran 1 año (RN-CER-02).
  */
-import { Alerta, BarraProgreso, Etiqueta } from '@novit/ui';
+import { Alerta, BarraProgreso, Cargando, Etiqueta, Silueta } from '@novit/ui';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { PortalConSesion } from '../../../components/portal-con-sesion';
@@ -64,9 +64,10 @@ function ListaRutas() {
           {rutas !== null ? <span className={estilos.contador}>{rutas.length}</span> : null}
         </div>
         {rutas === null && error === null ? (
-          <p role="status" aria-busy="true" className={estilos.vacio}>
-            Cargando rutas…
-          </p>
+          <Cargando texto="Cargando rutas…">
+            <Silueta forma="bloque" alto={56} />
+            <Silueta lineas={3} />
+          </Cargando>
         ) : null}
         {rutas !== null && rutas.length === 0 ? (
           <div className={estilos.vacio}>

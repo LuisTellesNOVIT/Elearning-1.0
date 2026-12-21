@@ -1,5 +1,14 @@
 'use client';
-import { Alerta, BarraProgreso, Boton, Etiqueta, Pestanas, Tarjeta } from '@novit/ui';
+import {
+  Alerta,
+  BarraProgreso,
+  Boton,
+  Cargando,
+  Etiqueta,
+  Pestanas,
+  Silueta,
+  Tarjeta,
+} from '@novit/ui';
 import Link from 'next/link';
 import { type SubmitEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { type Perfil, PortalConSesion } from '../../../components/portal-con-sesion';
@@ -235,9 +244,10 @@ function ContenidoReportes({ perfil, empresaId }: { perfil: Perfil; empresaId: s
             contenido: (
               <div className={estilos.panel}>
                 {reporte === null && error === null ? (
-                  <p role="status" aria-busy="true">
-                    Cargando el reporte…
-                  </p>
+                  <Cargando texto="Cargando el reporte…">
+                    <Silueta forma="bloque" alto={56} />
+                    <Silueta lineas={3} />
+                  </Cargando>
                 ) : null}
                 {reporte !== null ? (
                   <Reporte

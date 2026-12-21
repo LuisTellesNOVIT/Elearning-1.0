@@ -11,7 +11,16 @@
  * - Anuncios con su % de lectura, que no cuenta al autor (RN-COM-06, CP-COM-07).
  * Los errores muestran el mensaje de la API tal cual (MENSAJES_COMUNIDAD, P-166 punto 1).
  */
-import { Alerta, BarraProgreso, Boton, Casilla, CampoTexto, Etiqueta } from '@novit/ui';
+import {
+  Alerta,
+  BarraProgreso,
+  Boton,
+  CampoTexto,
+  Cargando,
+  Casilla,
+  Etiqueta,
+  Silueta,
+} from '@novit/ui';
 import Link from 'next/link';
 import { type SubmitEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { PortalConSesion } from '../../../../components/portal-con-sesion';
@@ -112,9 +121,10 @@ function Detalle({ id }: { id: string }) {
         {error ? (
           <Alerta tono="error">{error}</Alerta>
         ) : (
-          <p role="status" aria-busy="true" className={estilos.vacio}>
-            Cargando comunidad…
-          </p>
+          <Cargando texto="Cargando comunidad…">
+            <Silueta forma="bloque" alto={56} />
+            <Silueta lineas={3} />
+          </Cargando>
         )}
       </div>
     );
@@ -384,9 +394,10 @@ function Miembros({
         />
       ) : null}
       {miembros === null ? (
-        <p role="status" aria-busy="true" className={estilos.vacio}>
-          Cargando miembros…
-        </p>
+        <Cargando texto="Cargando miembros…">
+          <Silueta forma="bloque" alto={56} />
+          <Silueta lineas={3} />
+        </Cargando>
       ) : miembros.length === 0 ? (
         <p className={estilos.vacio}>Esta comunidad aún no tiene miembros.</p>
       ) : (
