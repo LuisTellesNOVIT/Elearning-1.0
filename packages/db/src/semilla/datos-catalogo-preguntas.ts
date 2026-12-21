@@ -4,7 +4,9 @@
 // escribieron con la normativa peruana vigente: Ley 29783 y D.S. 005-2012-TR, D.S. 024-2016-EM,
 // R.M. 375-2008-TR, D.S. 015-2005-SA, Ley 29733 y NTP 399.010-1. NOVIT las reemplaza.
 
-import { multiple, unica, vf, type PreguntaSemilla } from './datos-etapa-1.js';
+import { multiple, unica, vf, type PreguntaSemilla } from './bancos/preguntas.js';
+import { AMPLIACION as AMPLIACION_CONF } from './bancos/conf.js';
+import { AMPLIACION as AMPLIACION_PREV } from './bancos/prev.js';
 
 type Banco = readonly PreguntaSemilla[];
 
@@ -158,6 +160,8 @@ export const PREV: Banco = [
     true,
     'Evitan golpes, caídas e incendios.',
   ),
+  // T-104 (#498): 40 preguntas más, para 3 rondas de 20 sin repetir (P-188, #496).
+  ...AMPLIACION_PREV,
 ];
 
 export const CONF: Banco = [
@@ -322,6 +326,8 @@ export const CONF: Banco = [
     [0, 1, 2],
     'La ventilación natural suele ser insuficiente.',
   ),
+  // T-104 (#498): 40 preguntas más, para 3 rondas de 20 sin repetir (P-188, #496).
+  ...AMPLIACION_CONF,
 ];
 
 export const MATPEL: Banco = [
