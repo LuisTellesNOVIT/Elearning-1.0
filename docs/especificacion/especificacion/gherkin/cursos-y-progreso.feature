@@ -580,7 +580,7 @@ Característica: Cursos y progreso
   @CP-PRO-22 @media
   Escenario: Descargar un curso y estudiar sin conexión
     Dado el curso EPP con 5 lecciones: 3 con permite_offline (video, PDF y texto), 1 SCORM y 1 enlace
-    Cuando Juan pulsa «⬇ Descargar para ver offline» y ve el tamaño antes de confirmar
+    Cuando Juan pulsa «⬇ Descargar para ver offline» en el detalle del curso y ve el tamaño antes de confirmar
     Y Corta la conexión y abre las lecciones
     Entonces La tarjeta dice «3 de 5 lecciones disponibles sin conexión»
     Y Las 3 descargadas se ven sin conexión; el SCORM, el enlace y la evaluación final dicen «Necesitas conexión»

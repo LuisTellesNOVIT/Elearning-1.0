@@ -37,8 +37,8 @@ export function DescargaObligatorios({
   usuarioId: string;
   matriculas: readonly MiMatricula[];
   descargados: readonly CursoDescargado[];
-  /** Avisa si la descarga está en marcha, para no bajar el mismo curso desde su tarjeta. */
-  onEnMarcha: (enMarcha: boolean) => void;
+  /** Avisa si la descarga está en marcha (opcional; T-90 #466 sacó la descarga de las tarjetas). */
+  onEnMarcha?: (enMarcha: boolean) => void;
   onCambio: () => void;
 }) {
   const [paso, setPaso] = useState<Paso>({ tipo: 'inicio' });
@@ -65,13 +65,13 @@ export function DescargaObligatorios({
   async function preparar() {
     setError(null);
     setPaso({ tipo: 'preparando' });
-    onEnMarcha(true);
+    onEnMarcha?.(true);
     try {
       const preparadas = await prepararCursos(pendientes.map((m) => m.curso));
       setPaso({ tipo: 'confirmar', preparadas });
     } catch (e) {
       fallo(e);
-      onEnMarcha(false);
+      onEnMarcha?.(false);
     }
   }
 
@@ -89,7 +89,7 @@ export function DescargaObligatorios({
     } catch (e) {
       fallo(e);
     } finally {
-      onEnMarcha(false);
+      onEnMarcha?.(false);
     }
   }
 
@@ -167,7 +167,7 @@ export function DescargaObligatorios({
               className="fs-boton fs-boton--secundario"
               onClick={() => {
                 setPaso({ tipo: 'inicio' });
-                onEnMarcha(false);
+                onEnMarcha?.(false);
               }}
             >
               Cancelar

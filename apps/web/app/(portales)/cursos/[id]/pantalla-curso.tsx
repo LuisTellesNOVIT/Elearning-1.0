@@ -14,12 +14,17 @@
  *
  * T-80 (#435, RN-CUR-11): la ficha del curso (video de presentación, instructor, «Lo que
  * aprenderás» y habilidades), solo con dato.
+ *
+ * T-90 (#466, RN-PRO-07, P-118 #217): «⬇ Descargar para ver offline» está aquí, junto a «Continuar
+ * curso», para quien tiene matrícula del curso (antes estaba en cada tarjeta de Mis cursos).
  */
+import { leccionDescargable } from '@novit/reglas';
 import { Alerta, BarraProgreso, Boton, Etiqueta, Tarjeta } from '@novit/ui';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import estilos from '../../../../components/cursos.module.css';
 import { NecesitasConexion, useConexion } from '../../../../components/conexion';
+import { DescargaCurso } from '../../../../components/descarga-curso';
 import { PortalConSesion } from '../../../../components/portal-con-sesion';
 import { cursoDescargado, detalleDescargado } from '../../../../lib/descargas';
 import {
@@ -81,6 +86,8 @@ function DetalleCurso({
 
   // Se vuelven a pedir el curso y sus reseñas tras inscribirse o reseñar.
   const [recarga, setRecarga] = useState(0);
+  // Se vuelve a leer lo descargado tras descargar o quitar el curso (T-90 #466).
+  const [, setVersionDescarga] = useState(0);
   useEffect(() => {
     let vigente = true;
     if (soloDescargas) {
@@ -174,6 +181,11 @@ function DetalleCurso({
   const m = curso.mi_matricula;
   const descargado = cursoDescargado(usuarioId, curso.id);
   const lecciones = curso.modulos.reduce((n, mod) => n + mod.lecciones.length, 0);
+  // RN-PRO-07: con la matrícula vencida ya no se descarga; sin red, solo se ve lo ya descargado.
+  const descargables =
+    !m || m.estado === 'vencido' || sinConexion
+      ? 0
+      : curso.modulos.flatMap((mod) => mod.lecciones).filter(leccionDescargable).length;
   return (
     <div className={estilos.pantalla}>
       {volver}
@@ -273,6 +285,16 @@ function DetalleCurso({
                   </Boton>
                 ) : null}
               </div>
+              <DescargaCurso
+                usuarioId={usuarioId}
+                cursoId={curso.id}
+                titulo={curso.titulo}
+                descargables={descargables}
+                descargado={descargado}
+                onCambio={() => {
+                  setVersionDescarga((v) => v + 1);
+                }}
+              />
               {!curso.puede_resenar ? (
                 <p className={estilos.meta}>Podrás dejar tu reseña cuando avances en el curso.</p>
               ) : curso.mi_resena?.estado === 'oculta' ? (

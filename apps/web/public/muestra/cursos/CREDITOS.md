@@ -1,0 +1,24 @@
+# Créditos de las portadas de muestra
+
+Fotos de [Unsplash](https://unsplash.com), con la [licencia de Unsplash](https://unsplash.com/license): uso gratuito, también comercial, sin obligación de citar al autor. Son de muestra (decisión #24): NOVIT o FeSeguros pueden reemplazarlas por fotos propias. Elegidas el 20/12/2026 (T-91), en 1024 × 576.
+
+| Archivo      | Foto                                                         |
+| ------------ | ------------------------------------------------------------ |
+| `sst.jpg`    | https://images.unsplash.com/photo-1742112125567-3e8967bad60f |
+| `epp.jpg`    | https://images.unsplash.com/photo-1628147529780-36964fbb8d54 |
+| `alt.jpg`    | https://images.unsplash.com/photo-1593313637552-29c2c0dacd35 |
+| `loto.jpg`   | https://images.unsplash.com/photo-1615774925655-a0e97fc85c14 |
+| `inc.jpg`    | https://images.unsplash.com/photo-1633092228879-d6a88c22e7bc |
+| `rcp.jpg`    | https://images.unsplash.com/photo-1755549746563-a7c0a391af36 |
+| `prev.jpg`   | https://images.unsplash.com/photo-1748256086767-8974ee677f77 |
+| `conf.jpg`   | https://images.unsplash.com/photo-1709086566068-3a5d99097f7f |
+| `matpel.jpg` | https://images.unsplash.com/photo-1558617867-659c667b6809    |
+| `mandef.jpg` | https://images.unsplash.com/photo-1786209273914-e97850089a8a |
+| `resp.jpg`   | https://images.unsplash.com/photo-1645947124804-4824d2621a17 |
+| `ruido.jpg`  | https://images.unsplash.com/photo-1747999703278-ef065c39cb18 |
+| `ergo.jpg`   | https://images.unsplash.com/photo-1573207535342-8c0f9506112e |
+| `fatiga.jpg` | https://images.unsplash.com/photo-1758520144795-299f212ccba0 |
+| `datos.jpg`  | https://images.unsplash.com/photo-1614064641938-3bbee52942c7 |
+| `risst.jpg`  | https://images.unsplash.com/photo-1742203100287-a2bdab844414 |
+| `tcal.jpg`   | https://images.unsplash.com/photo-1504328345606-18bbc8c9d7d1 |
+| `evac.jpg`   | https://images.unsplash.com/photo-1561715608-5659baeccfb4    |

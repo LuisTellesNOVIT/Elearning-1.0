@@ -8,7 +8,8 @@
 // - «Alto riesgo» no es una categoría del modelo: es Seguridad con alto_riesgo = true.
 // - Las lecciones «Presentación» del prototipo son de texto (decisión #18).
 // - Los tres cursos de lectura (`pdfCourse`) tienen 3 lecciones cortas.
-// - Las portadas son ilustraciones propias en SVG: el prototipo solo trae 6 fotos.
+// - Las portadas son fotos de Unsplash (licencia gratuita de uso comercial; créditos en
+//   apps/web/public/muestra/cursos/CREDITOS.md), elegidas por NOVIT el 20/12/2026 (T-91).
 
 import { MARCA_MUESTRA } from '../contenido-muestra.js';
 import { muestra, type LeccionSemilla } from './datos-etapa-1.js';
@@ -61,7 +62,7 @@ export const CURSOS_CATALOGO: readonly CursoCatalogoSemilla[] = [
     obligatorio: true,
     alto_riesgo: false,
     duracion_min: 180,
-    portada: '/muestra/cursos/prev.svg',
+    portada: '/muestra/cursos/prev.jpg',
     descripcion: muestra(
       'Cómo prevenir los riesgos laborales más frecuentes en obra y planta, y qué hacer ante una condición insegura.',
     ),
@@ -99,7 +100,7 @@ export const CURSOS_CATALOGO: readonly CursoCatalogoSemilla[] = [
     obligatorio: true,
     alto_riesgo: true,
     duracion_min: 210,
-    portada: '/muestra/cursos/conf.svg',
+    portada: '/muestra/cursos/conf.jpg',
     descripcion: muestra(
       'Ingreso seguro a espacios confinados: monitoreo de atmósfera, permisos y roles de vigía.',
     ),
@@ -137,7 +138,7 @@ export const CURSOS_CATALOGO: readonly CursoCatalogoSemilla[] = [
     obligatorio: false,
     alto_riesgo: false,
     duracion_min: 300,
-    portada: '/muestra/cursos/matpel.svg',
+    portada: '/muestra/cursos/matpel.jpg',
     descripcion: muestra(
       'Manejo seguro de materiales peligrosos: identificación, hojas de seguridad (MSDS) y respuesta a derrames.',
     ),
@@ -171,7 +172,7 @@ export const CURSOS_CATALOGO: readonly CursoCatalogoSemilla[] = [
     obligatorio: false,
     alto_riesgo: false,
     duracion_min: 210,
-    portada: '/muestra/cursos/mandef.svg',
+    portada: '/muestra/cursos/mandef.jpg',
     descripcion: muestra(
       'Conducción defensiva de vehículos y equipo pesado en vías de unidad minera.',
     ),
@@ -209,7 +210,7 @@ export const CURSOS_CATALOGO: readonly CursoCatalogoSemilla[] = [
     obligatorio: false,
     alto_riesgo: false,
     duracion_min: 105,
-    portada: '/muestra/cursos/resp.svg',
+    portada: '/muestra/cursos/resp.jpg',
     descripcion: muestra(
       'Protección respiratoria: selección del respirador correcto y prueba de ajuste.',
     ),
@@ -247,7 +248,7 @@ export const CURSOS_CATALOGO: readonly CursoCatalogoSemilla[] = [
     obligatorio: false,
     alto_riesgo: false,
     duracion_min: 90,
-    portada: '/muestra/cursos/ruido.svg',
+    portada: '/muestra/cursos/ruido.jpg',
     descripcion: muestra('Protección auditiva y control del ruido ocupacional en planta.'),
     aprendizajes: [
       'Reconocer cuándo el ruido daña la audición',
@@ -279,7 +280,7 @@ export const CURSOS_CATALOGO: readonly CursoCatalogoSemilla[] = [
     obligatorio: false,
     alto_riesgo: false,
     duracion_min: 120,
-    portada: '/muestra/cursos/ergo.svg',
+    portada: '/muestra/cursos/ergo.jpg',
     descripcion: muestra('Ergonomía y prevención de lesiones musculoesqueléticas en el trabajo.'),
     aprendizajes: [
       'Reconocer los factores de riesgo ergonómico',
@@ -311,7 +312,7 @@ export const CURSOS_CATALOGO: readonly CursoCatalogoSemilla[] = [
     obligatorio: false,
     alto_riesgo: false,
     duracion_min: 75,
-    portada: '/muestra/cursos/fatiga.svg',
+    portada: '/muestra/cursos/fatiga.jpg',
     descripcion: muestra('Prevención de la fatiga y la somnolencia para operadores y conductores.'),
     aprendizajes: [
       'Identificar las causas de la fatiga',
@@ -343,7 +344,7 @@ export const CURSOS_CATALOGO: readonly CursoCatalogoSemilla[] = [
     obligatorio: true,
     alto_riesgo: false,
     duracion_min: 105,
-    portada: '/muestra/cursos/datos.svg',
+    portada: '/muestra/cursos/datos.jpg',
     descripcion: muestra(
       'Protección de datos personales y ciberseguridad básica en el entorno laboral.',
     ),
@@ -385,7 +386,7 @@ export const CURSOS_CATALOGO: readonly CursoCatalogoSemilla[] = [
     obligatorio: true,
     alto_riesgo: false,
     duracion_min: 45,
-    portada: '/muestra/cursos/risst.svg',
+    portada: '/muestra/cursos/risst.jpg',
     descripcion: muestra(
       'Lectura guiada del Reglamento Interno de Seguridad y Salud en el Trabajo: compromisos, obligaciones y qué hacer ante una emergencia.',
     ),
@@ -422,7 +423,7 @@ export const CURSOS_CATALOGO: readonly CursoCatalogoSemilla[] = [
     obligatorio: false,
     alto_riesgo: false,
     duracion_min: 30,
-    portada: '/muestra/cursos/tcal.svg',
+    portada: '/muestra/cursos/tcal.jpg',
     descripcion: muestra(
       'Presentación del procedimiento para soldar, cortar y esmerilar sin provocar incendios: permiso, control del área y vigía de fuego.',
     ),
@@ -459,7 +460,7 @@ export const CURSOS_CATALOGO: readonly CursoCatalogoSemilla[] = [
     obligatorio: true,
     alto_riesgo: false,
     duracion_min: 20,
-    portada: '/muestra/cursos/evac.svg',
+    portada: '/muestra/cursos/evac.jpg',
     descripcion: muestra(
       'Lectura rápida sobre señales de seguridad, rutas de evacuación y cómo actuar en un sismo o un incendio.',
     ),
