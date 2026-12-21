@@ -222,7 +222,7 @@ Característica: Usuarios
     Y Los dos superadmin se desactivan uno al otro al mismo tiempo
     Entonces Desactivarse a sí mismo responde 403 «No puedes cambiar tu propio acceso.»
     Y El admin de FeSeguros queda inactivo, no puede ingresar y su historial se conserva
-    Y Solo una desactivación pasa; la otra responde 409 CONFLICTO «Debe quedar al menos un superadmin activo.» y queda un superadmin activo
+    Y Solo una desactivación pasa; la otra responde 409 CONFLICTO «Debe quedar al menos un superadmin activo.» (401 si la cuenta ya quedó inactiva antes de autenticarse) y queda un superadmin activo
 
   @CP-USR-25 @media
   Escenario: Reenviar la invitación del equipo solo a un invitado y una vez por hora

@@ -430,7 +430,7 @@ describe('HU-S06 · Equipo de la consola (#325)', () => {
     expect(c(otra).error.codigo).toBe('TRANSICION_INVALIDA');
   });
 
-  it('CP-USR-24, RN-USR-08: dos superadmin que se desactivan uno al otro a la vez: pasa una y la otra responde 409', async () => {
+  it('CP-USR-24, RN-USR-08: dos superadmin que se desactivan uno al otro a la vez: pasa una y la otra responde 409, o 401 si su cuenta ya quedó inactiva', async () => {
     const a = await superadminActivo('Ana');
     const b = await superadminActivo('Beto');
     // La base de pruebas tiene más superadmin (otras pruebas en paralelo): el conteo se limita a
@@ -446,17 +446,44 @@ describe('HU-S06 · Equipo de la consola (#325)', () => {
         como(a).post(`/consola/usuarios/${b}/desactivar`),
         como(b).post(`/consola/usuarios/${a}/desactivar`),
       ]);
-      expect([ra.status, rb.status].sort()).toEqual([200, 409]);
-      const rechazo = ra.status === 409 ? ra : rb;
-      expect(c(rechazo).error).toMatchObject({
-        codigo: 'CONFLICTO',
-        mensaje: MENSAJE_ULTIMO_SUPERADMIN,
+      // Exactamente una pasa. La otra responde 409 si llega al candado, o 401 si la primera ya
+      // desactivó su cuenta antes de autenticarse (aprobado por NOVIT el 21/12/2026, #463).
+      const estados = [ra.status, rb.status];
+      expect(estados.filter((s) => s === 200)).toHaveLength(1);
+      const rechazo = ra.status === 200 ? rb : ra;
+      expect([401, 409]).toContain(rechazo.status);
+      if (rechazo.status === 409) {
+        expect(c(rechazo).error).toMatchObject({
+          codigo: 'CONFLICTO',
+          mensaje: MENSAJE_ULTIMO_SUPERADMIN,
+        });
+      } else {
+        expect(c(rechazo).error.codigo).toBe('NO_AUTENTICADO');
+      }
+      // RN-USR-08: queda un superadmin activo, el que hizo la desactivación que pasó.
+      const ganador = ra.status === 200 ? a : b;
+      const activos = await bd.usuario.findMany({
+        where: { id: { in: [a, b] }, estado: 'activo' },
+        select: { id: true },
       });
-      const activos = await bd.usuario.count({ where: { id: { in: [a, b] }, estado: 'activo' } });
-      expect(activos).toBe(1);
+      expect(activos.map((u) => u.id)).toEqual([ganador]);
     } finally {
       espia.mockRestore();
     }
+  });
+
+  it('CP-USR-24, RN-USR-08: si la otra desactivación llega cuando su cuenta ya quedó inactiva, responde 401 y queda un superadmin activo', async () => {
+    const a = await superadminActivo('Ana');
+    const b = await superadminActivo('Beto');
+    await como(a).post(`/consola/usuarios/${b}/desactivar`).expect(200);
+    const tarde = await como(b).post(`/consola/usuarios/${a}/desactivar`);
+    expect(tarde.status).toBe(401);
+    expect(c(tarde).error.codigo).toBe('NO_AUTENTICADO');
+    const activos = await bd.usuario.findMany({
+      where: { id: { in: [a, b] }, estado: 'activo' },
+      select: { id: true },
+    });
+    expect(activos.map((u) => u.id)).toEqual([a]);
   });
 
   it('07 §3: un id que no es admin de aseguradora ni superadmin responde 404', async () => {

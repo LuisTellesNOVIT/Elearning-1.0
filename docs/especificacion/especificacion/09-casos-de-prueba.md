@@ -1975,9 +1975,9 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
 
 - Desactivarse a sí mismo responde 403 «No puedes cambiar tu propio acceso.»
 - El admin de FeSeguros queda inactivo, no puede ingresar y su historial se conserva
-- Solo una desactivación pasa; la otra responde 409 CONFLICTO «Debe quedar al menos un superadmin activo.» y queda un superadmin activo
+- Solo una desactivación pasa; la otra responde 409 CONFLICTO «Debe quedar al menos un superadmin activo.» (401 si la cuenta ya quedó inactiva antes de autenticarse) y queda un superadmin activo
 
-**Nota:** Aprobado por NOVIT en #97 (16/12/2026). Lo redactó T-47 (#326) a partir de la respuesta de NOVIT del 15/12/2026 a P-157 (#321). Lo construye HU-S06 (#325). NOVIT aprobó el texto del 409 en #97.
+**Nota:** Aprobado por NOVIT en #97 (16/12/2026). Lo redactó T-47 (#326) a partir de la respuesta de NOVIT del 15/12/2026 a P-157 (#321). Lo construye HU-S06 (#325). NOVIT aprobó el texto del 409 en #97. La nota «401 si la cuenta ya quedó inactiva antes de autenticarse» la aprobó NOVIT el 21/12/2026 en #463.
 
 ```gherkin
   @CP-USR-24 @alta
@@ -1988,7 +1988,7 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
     Y Los dos superadmin se desactivan uno al otro al mismo tiempo
     Entonces Desactivarse a sí mismo responde 403 «No puedes cambiar tu propio acceso.»
     Y El admin de FeSeguros queda inactivo, no puede ingresar y su historial se conserva
-    Y Solo una desactivación pasa; la otra responde 409 CONFLICTO «Debe quedar al menos un superadmin activo.» y queda un superadmin activo
+    Y Solo una desactivación pasa; la otra responde 409 CONFLICTO «Debe quedar al menos un superadmin activo.» (401 si la cuenta ya quedó inactiva antes de autenticarse) y queda un superadmin activo
 ```
 
 ### CP-USR-25 · Reenviar la invitación del equipo solo a un invitado y una vez por hora
