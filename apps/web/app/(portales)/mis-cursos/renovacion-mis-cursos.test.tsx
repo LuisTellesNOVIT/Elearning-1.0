@@ -21,7 +21,10 @@ afterEach(() => {
 
 describe('Mis cursos · renovación visual (T-93 #471)', () => {
   it('T-93: la carga muestra 6 tarjetas de silueta dentro de role="status" con «Cargando tus cursos…»', () => {
-    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => undefined)));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise<Response>(() => undefined)),
+    );
     const { container } = render(<PantallaMisCursos />);
     const estado = screen.getByRole('status');
     expect(estado.getAttribute('aria-busy')).toBe('true');
