@@ -22,6 +22,7 @@ import {
 } from './api';
 import { MatricularTrabajadores, textoResultado } from './matricular-trabajadores';
 import estilos from './matriculados.module.css';
+import tabla from '../../../comun/tabla.module.css';
 
 export function PantallaMatriculados({
   cursoId,
@@ -156,8 +157,8 @@ function ContenidoMatriculados({
       ) : !lista ? null : lista.datos.length === 0 ? (
         <p className={estilos.ayuda}>No hay matriculados que coincidan.</p>
       ) : (
-        <div className={estilos.tablaContenedor}>
-          <table className={estilos.tabla}>
+        <div className={`fs-tabla-contenedor ${tabla.interior}`}>
+          <table className="fs-tabla">
             <caption className={estilos.oculto}>Matriculados del curso ({lista.total})</caption>
             <thead>
               <tr>

@@ -718,8 +718,8 @@ function VistaTrabajadores({
               </button>
               {abierto ? (
                 <div id={panel} className={estilos.panel}>
-                  <div className={estilos.tablaContenedor}>
-                    <table className={estilos.tabla}>
+                  <div className={`fs-tabla-contenedor ${estilos.tablaContenedor}`}>
+                    <table className={`fs-tabla ${estilos.tabla}`}>
                       <caption className={estilos.oculto}>Cursos de {t.usuario.nombre}</caption>
                       <thead>
                         <tr>
@@ -772,8 +772,8 @@ function VistaDetalle({
   puedeMatricular: boolean;
 }) {
   return (
-    <div className={estilos.tablaContenedor}>
-      <table className={`${estilos.tabla} ${estilos.tablaDetalle}`}>
+    <div className={`fs-tabla-contenedor ${estilos.tablaContenedor}`}>
+      <table className={`fs-tabla ${estilos.tablaDetalle}`}>
         <caption className={estilos.oculto}>Calificaciones ({lista.total})</caption>
         <thead>
           <tr>

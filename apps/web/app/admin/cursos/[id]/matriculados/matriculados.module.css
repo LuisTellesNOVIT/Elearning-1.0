@@ -60,29 +60,6 @@
   overflow-x: auto;
 }
 
-.tabla {
-  width: 100%;
-  border-collapse: collapse;
-  background: var(--color-superficie);
-  border: 1px solid var(--color-borde);
-  font-size: 0.875rem;
-}
-
-.tabla th {
-  padding: 10px 14px;
-  text-align: left;
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  color: var(--color-texto-secundario);
-  border-bottom: 1px solid var(--color-borde);
-}
-
-.tabla td {
-  padding: 12px 14px;
-  border-bottom: 1px solid var(--color-borde);
-  vertical-align: middle;
-}
-
 .acciones {
   display: flex;
   flex-wrap: wrap;
@@ -185,37 +162,6 @@
 }
 
 @media (max-width: 720px) {
-  .tabla thead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-  }
-
-  .tabla,
-  .tabla tbody,
-  .tabla tr,
-  .tabla td {
-    display: block;
-  }
-
-  .tabla tr {
-    border-bottom: 1px solid var(--color-borde);
-  }
-
-  .tabla td {
-    padding: 6px 14px;
-    border: none;
-  }
-
-  .tabla td[data-etiqueta]::before {
-    display: block;
-    color: var(--color-texto-secundario);
-    font-size: 0.75rem;
-    content: attr(data-etiqueta);
-  }
-
   .acciones {
     justify-content: flex-start;
     padding-bottom: 12px !important;

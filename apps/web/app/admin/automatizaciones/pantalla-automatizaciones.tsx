@@ -29,6 +29,7 @@ import {
   vistaPrevia,
 } from './api';
 import estilos from './automatizaciones.module.css';
+import tabla from '../comun/tabla.module.css';
 
 export function PantallaAutomatizaciones() {
   return (
@@ -158,8 +159,8 @@ function ContenidoAutomatizaciones() {
             Aún no hay automatizaciones. Crea la primera con «Crear nueva regla».
           </p>
         ) : (
-          <div className={estilos.tablaContenedor}>
-            <table className={estilos.tabla}>
+          <div className={`fs-tabla-contenedor ${tabla.interior}`}>
+            <table className="fs-tabla">
               <caption className={estilos.oculto}>Automatizaciones ({datos.length})</caption>
               <thead>
                 <tr>
@@ -500,8 +501,8 @@ function Bitacora({
       ) : lista === null ? null : lista.total === 0 ? (
         <p className={estilos.vacio}>Aún no hay envíos.</p>
       ) : (
-        <div className={estilos.tablaContenedor}>
-          <table className={estilos.tabla}>
+        <div className={`fs-tabla-contenedor ${tabla.interior}`}>
+          <table className="fs-tabla">
             <caption className={estilos.oculto}>
               Envíos ({lista.total}), del más reciente al más antiguo
             </caption>

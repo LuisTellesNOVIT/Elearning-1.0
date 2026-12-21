@@ -40,6 +40,7 @@ import {
 } from './api';
 import { ColaModeracion } from './cola-moderacion';
 import estilos from './comunidades.module.css';
+import tabla from '../comun/tabla.module.css';
 import { plural } from './formato';
 
 export function PantallaComunidadesAdmin() {
@@ -182,8 +183,8 @@ function ListaComunidades() {
               : 'No hay comunidades archivadas.'}
           </p>
         ) : (
-          <div className={estilos.tablaContenedor}>
-            <table className={estilos.tabla}>
+          <div className={`fs-tabla-contenedor ${tabla.interior}`}>
+            <table className="fs-tabla">
               <caption className={estilos.oculto}>
                 Comunidades {estado === 'activa' ? 'activas' : 'archivadas'} ({lista.length})
               </caption>

@@ -44,6 +44,7 @@ import {
   reactivarComunidad,
 } from '../api';
 import estilos from '../comunidades.module.css';
+import tabla from '../../comun/tabla.module.css';
 import { fechaHora, plural } from '../formato';
 
 export function PantallaDetalleComunidad({ id }: { id: string }) {
@@ -401,8 +402,8 @@ function Miembros({
       ) : miembros.length === 0 ? (
         <p className={estilos.vacio}>Esta comunidad aún no tiene miembros.</p>
       ) : (
-        <div className={estilos.tablaContenedor}>
-          <table className={estilos.tabla}>
+        <div className={`fs-tabla-contenedor ${tabla.interior}`}>
+          <table className="fs-tabla">
             <caption className={estilos.oculto}>Miembros ({miembros.length})</caption>
             <thead>
               <tr>

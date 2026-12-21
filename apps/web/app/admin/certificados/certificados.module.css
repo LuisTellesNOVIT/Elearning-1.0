@@ -160,33 +160,6 @@
   overflow-x: auto;
 }
 
-.tabla {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.8125rem;
-}
-
-.tabla th {
-  padding: 8px 12px;
-  background: var(--color-fondo);
-  color: var(--color-texto-secundario);
-  font-size: 0.6875rem;
-  font-weight: 800;
-  text-align: left;
-  text-transform: uppercase;
-}
-
-.tabla td {
-  padding: 10px 12px;
-  border-top: 1px solid var(--color-borde);
-  vertical-align: top;
-}
-
-.tabla th:first-child,
-.tabla td:first-child {
-  padding-left: 18px;
-}
-
 .acciones {
   white-space: nowrap;
 }
@@ -271,39 +244,6 @@
     width: 100%;
   }
 
-  .tabla thead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-  }
-
-  .tabla,
-  .tabla tbody,
-  .tabla tr,
-  .tabla td {
-    display: block;
-  }
-
-  .tabla tr {
-    padding: 6px 0;
-    border-top: 1px solid var(--color-borde);
-  }
-
-  .tabla td,
-  .tabla td:first-child {
-    padding: 4px 14px;
-    border: none;
-  }
-
-  .tabla td[data-etiqueta]::before {
-    display: block;
-    color: var(--color-texto-secundario);
-    font-size: 0.6875rem;
-    content: attr(data-etiqueta);
-  }
-
   .acciones {
     display: flex !important;
     flex-wrap: wrap;
@@ -332,4 +272,30 @@
     flex: 1 1 100%;
     margin-left: 0;
   }
+}
+
+/* ── Renovación visual (T-94 #472) ─────────────────────────────────────── */
+/* «Verificar un código» en una sola fila a la derecha de la descripción. */
+@media (min-width: 768px) {
+  .verificar {
+    width: min(420px, 100%);
+  }
+
+  .filaVerificar {
+    flex-wrap: nowrap;
+  }
+}
+
+/* Acciones por fila como botones de ícono compactos; el nombre accesible es su aria-label. */
+.acciones {
+  white-space: nowrap;
+}
+
+.textoAccion {
+  font-size: 0.75rem;
+}
+
+.tarjeta {
+  border-radius: var(--radio-l, 16px);
+  box-shadow: var(--sombra-suave);
 }

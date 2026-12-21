@@ -20,6 +20,7 @@ import {
   tonoPaquete,
 } from './api';
 import estilos from './scorm.module.css';
+import tabla from '../comun/tabla.module.css';
 
 export function PantallaContenidoScorm() {
   return (
@@ -118,8 +119,8 @@ function ContenidoScorm({ perfil }: { perfil: Perfil }) {
               : 'Aún no hay paquetes SCORM. Súbelos desde el editor del curso, en una lección de tipo SCORM.'}
           </p>
         ) : (
-          <div className={estilos.tablaContenedor}>
-            <table className={estilos.tabla}>
+          <div className={`fs-tabla-contenedor ${tabla.interior}`}>
+            <table className="fs-tabla">
               <caption className={estilos.oculto}>
                 Paquetes SCORM ({lista.total}), ordenados por curso y lección
               </caption>
