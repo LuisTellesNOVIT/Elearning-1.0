@@ -1,6 +1,16 @@
 'use client';
 import { LARGOS_LEAD } from '@novit/reglas';
-import { Alerta, Boton, CampoSeleccion, CampoTexto, Etiqueta, Tarjeta } from '@novit/ui';
+import {
+  Alerta,
+  Boton,
+  CampoSeleccion,
+  CampoTexto,
+  Cargando,
+  Etiqueta,
+  Icono,
+  Silueta,
+  Tarjeta,
+} from '@novit/ui';
 import Link from 'next/link';
 import { type SubmitEvent, useEffect, useId, useState } from 'react';
 import { PortalConSesion } from '../../../../../components/portal-con-sesion';
@@ -70,9 +80,10 @@ function ContenidoDetalle({ id }: { id: string }) {
         {error !== null ? (
           <Alerta tono="error">{error}</Alerta>
         ) : (
-          <p role="status" aria-busy="true">
-            Cargando el lead…
-          </p>
+          <Cargando texto="Cargando el lead…">
+            <Silueta forma="linea" ancho="40%" alto={28} />
+            <Silueta forma="tarjeta" alto={220} />
+          </Cargando>
         )}
       </div>
     );
@@ -89,9 +100,17 @@ function ContenidoDetalle({ id }: { id: string }) {
       <Link className={estilos.volver} href="/consola/leads">
         ← Volver a Leads
       </Link>
+      {/* T-95 (#473, ficha D6): cabecera de detalle con la empresa, la etiqueta de estado y el
+          contacto; las acciones del lead siguen en «Seguimiento». */}
       <div className={estilos.cabecera}>
-        <h2 className={estilos.titulo}>{lead.empresa_nombre}</h2>
-        <Etiqueta tono={tonoLead(lead.estado)}>{ETIQUETAS_ESTADO_LEAD[lead.estado]}</Etiqueta>
+        <div className={estilos.tituloConEstado}>
+          <h2 className={estilos.titulo}>{lead.empresa_nombre}</h2>
+          <Etiqueta tono={tonoLead(lead.estado)}>{ETIQUETAS_ESTADO_LEAD[lead.estado]}</Etiqueta>
+        </div>
+        <p className={estilos.secundario}>
+          {lead.contacto_nombre}
+          {lead.cargo !== null ? ` · ${lead.cargo}` : ''} · Recibido el {fechaHora(lead.creado_en)}
+        </p>
       </div>
       {aviso !== null ? <Alerta tono="exito">{aviso}</Alerta> : null}
       {lead.ya_es_cliente !== null ? (
@@ -192,6 +211,7 @@ function ContenidoDetalle({ id }: { id: string }) {
             target="_blank"
             rel="noopener noreferrer"
           >
+            <Icono nombre="celular" />
             Contactar por WhatsApp
             <span className={estilos.oculto}> (se abre en otra pestaña)</span>
           </a>

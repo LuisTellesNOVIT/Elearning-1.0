@@ -7,14 +7,6 @@
   min-width: 0;
 }
 
-.intro {
-  margin: 0;
-  max-width: 780px;
-  font-size: 0.875rem;
-  line-height: 1.55;
-  color: var(--color-texto-secundario);
-}
-
 .oculto {
   position: absolute;
   width: 1px;
@@ -32,44 +24,11 @@
   overflow-wrap: anywhere;
 }
 
-.kpis {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.kpi {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-  padding: 18px 20px;
-  border: 1px solid var(--color-borde);
-  border-radius: 14px;
-  background: var(--color-superficie);
-}
-
-.kpiTitulo {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--color-texto-secundario);
-}
-
-.kpiValor {
-  font-size: 1.5rem;
-  font-weight: 800;
-  line-height: 1.15;
-  color: var(--color-texto);
-}
-
+/* Fila flexible: la búsqueda más ancha y «Buscar» al final de la misma fila en escritorio. */
 .barra {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 10px;
 }
 
 .barra > * {
@@ -77,44 +36,31 @@
 }
 
 .busqueda {
-  flex: 1 1 220px;
+  flex: 2 1 220px;
 }
 
 .filtro {
-  flex: 0 1 160px;
+  flex: 1 1 150px;
 }
 
 .fecha {
-  flex: 0 1 150px;
+  flex: 1 1 150px;
 }
 
-.exportar {
-  margin-left: auto;
+.buscar {
+  flex: 0 0 auto;
 }
 
 .tabla {
+  display: grid;
+  gap: 12px;
   min-width: 0;
-  overflow: hidden;
 }
 
-.leads {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.8125rem;
-}
-
-.leads th {
-  padding: 8px;
-  border-bottom: 1px solid var(--color-borde);
-  text-align: left;
-  font-size: 0.75rem;
-  color: var(--color-texto-secundario);
-}
-
-.leads td {
-  padding: 10px 8px;
-  border-bottom: 1px solid var(--color-borde);
-  vertical-align: top;
+.leads td[data-columna='Empresa'] {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
 }
 
 .empresa {
@@ -137,40 +83,39 @@
   color: var(--color-texto-secundario);
 }
 
-.paginacion {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-top: 12px;
-  font-size: 0.8125rem;
-  color: var(--color-texto-secundario);
-}
-
-.paginacionBotones {
-  display: flex;
-  gap: 8px;
-}
-
 /* Detalle */
 .volver {
+  display: inline-flex;
+  align-items: center;
   justify-self: start;
+  min-height: 44px;
   font-size: 0.875rem;
   font-weight: 600;
   color: var(--color-primario-oscuro);
+  text-decoration: none;
+}
+
+.volver:hover {
+  text-decoration: underline;
 }
 
 .cabecera {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.tituloConEstado {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 8px 12px;
 }
 
 .titulo {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: 1.375rem;
+  line-height: 1.25;
   overflow-wrap: anywhere;
 }
 
@@ -221,10 +166,11 @@
 .botonWhatsapp {
   display: inline-flex;
   align-items: center;
+  gap: 8px;
   justify-content: center;
   min-height: 44px;
   padding: 0 18px;
-  border-radius: 10px;
+  border-radius: var(--radio-m, 12px);
   background: #1b7f45;
   color: #ffffff;
   font-size: 0.875rem;
@@ -294,84 +240,24 @@
 }
 
 @media (max-width: 960px) {
-  .kpis {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   .paneles {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
-/* 360 px: cada lead es una tarjeta con la etiqueta de cada dato. */
-@media (max-width: 720px) {
-  .exportar {
-    margin-left: 0;
-  }
-
+@media (max-width: 767px) {
   .filtro,
   .fecha,
-  .busqueda {
+  .busqueda,
+  .buscar {
     flex: 1 1 100%;
-  }
-
-  .leads thead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-  }
-
-  .leads,
-  .leads tbody,
-  .leads tr,
-  .leads td {
-    display: block;
-    width: 100%;
-  }
-
-  .leads tr {
-    padding: 10px 0;
-    border-bottom: 1px solid var(--color-borde);
-  }
-
-  .leads td {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 4px 12px;
-    padding: 4px 0;
-    border: 0;
-  }
-
-  .leads td[data-columna]::before {
-    content: attr(data-columna);
-    flex-shrink: 0;
-    font-size: 0.75rem;
-    color: var(--color-texto-secundario);
-  }
-
-  .leads td[data-columna='Empresa'] {
-    display: block;
   }
 
   .leads td[data-columna='Empresa']::before {
     content: none;
   }
-}
 
-@media (max-width: 400px) {
-  .kpis {
-    gap: 10px;
-  }
-
-  .kpi {
-    padding: 14px;
-  }
-
-  .kpiValor {
-    font-size: 1.25rem;
+  .whatsapp {
+    min-height: 44px;
   }
 }

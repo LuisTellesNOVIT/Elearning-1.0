@@ -17,7 +17,15 @@ import {
 } from '@novit/reglas';
 import { Alerta, Boton, Cargando, Etiqueta, Icono, Silueta } from '@novit/ui';
 import Link from 'next/link';
-import { type SubmitEvent, useCallback, useEffect, useId, useRef, useState } from 'react';
+import {
+  type ReactNode,
+  type SubmitEvent,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from 'react';
 import { type Perfil, PortalConSesion } from '../../../components/portal-con-sesion';
 import { descargarPdf, tonoCertificado } from '../../../lib/certificados';
 import {
@@ -37,17 +45,32 @@ import {
   type ResultadoRecordatorios,
 } from '../recordatorios';
 import estilos from './certificados.module.css';
+import { ConEncabezado } from '../comun/con-encabezado';
 import tabla from '../comun/tabla.module.css';
 
 export function PantallaCertificadosAdmin({
   empresaId = null,
+  encabezado = null,
 }: {
   /** Empresa que abre la consola de clientes (T-71, #412); null en el portal admin. */
   empresaId?: string | null;
+  /**
+   * Encabezado del cliente en la consola (T-95 #473), con «← Volver al cliente»; sin él, la pantalla
+   * pone solo ese enlace.
+   */
+  encabezado?: ReactNode;
 } = {}) {
   return (
     <PortalConSesion portal={empresaId === null ? 'admin' : 'consola'} titulo="Certificados">
-      {(perfil) => <ContenidoCertificados perfil={perfil} empresaId={empresaId} />}
+      {(perfil) => (
+        <ConEncabezado encabezado={encabezado}>
+          <ContenidoCertificados
+            perfil={perfil}
+            empresaId={empresaId}
+            conEncabezado={encabezado !== null}
+          />
+        </ConEncabezado>
+      )}
     </PortalConSesion>
   );
 }
@@ -73,9 +96,11 @@ interface Aviso {
 function ContenidoCertificados({
   perfil,
   empresaId,
+  conEncabezado,
 }: {
   perfil: Perfil;
   empresaId: string | null;
+  conEncabezado: boolean;
 }) {
   // En la consola la lista es de una sola empresa: no se repite su nombre en cada fila.
   const verEmpresa = empresaId === null && perfil.roles.includes('superadmin');
@@ -196,7 +221,7 @@ function ContenidoCertificados({
 
   return (
     <div className={estilos.pantalla}>
-      {empresaId !== null ? (
+      {empresaId !== null && !conEncabezado ? (
         <Link
           className={estilos.volver}
           href={`/consola/clientes/${encodeURIComponent(empresaId)}`}

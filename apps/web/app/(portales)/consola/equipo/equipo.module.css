@@ -1,0 +1,50 @@
+/* Consola › Equipo (HU-S06 #325). T-95 (#473): tabla adaptable y formulario en tarjeta. */
+.equipo td[data-columna='Nombre'] :global(.usuarios-persona) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.acciones :global(.usuarios-fila-acciones) {
+  justify-content: flex-end;
+}
+
+/* «Agregar al equipo»: formulario en tarjeta; la rejilla pasa a una columna en 360 px. */
+.formulario {
+  max-width: 880px;
+  padding: 20px 22px;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-l, 16px);
+  background: var(--color-superficie);
+  box-shadow: var(--sombra-suave);
+}
+
+.formulario :global(.usuarios-rejilla) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 767px) {
+  .equipo td[data-columna='Nombre'] {
+    display: block;
+  }
+
+  .equipo td[data-columna='Nombre']::before {
+    content: none;
+  }
+
+  .acciones :global(.usuarios-fila-acciones) {
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 599px) {
+  .formulario {
+    padding: 16px;
+  }
+
+  .formulario :global(.usuarios-rejilla) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

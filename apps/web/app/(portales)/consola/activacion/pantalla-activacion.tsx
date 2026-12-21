@@ -1,5 +1,18 @@
 'use client';
-import { Alerta, BarraProgreso, Boton, Casilla, Etiqueta, Tarjeta } from '@novit/ui';
+import {
+  Alerta,
+  BarraProgreso,
+  Boton,
+  Cargando,
+  Casilla,
+  CuadriculaIndicadores,
+  Etiqueta,
+  Icono,
+  Indicador,
+  type NombreIcono,
+  Silueta,
+  Vacio,
+} from '@novit/ui';
 import { type SubmitEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import { PortalConSesion } from '../../../../components/portal-con-sesion';
 import {
@@ -18,6 +31,8 @@ import {
   reenviarKit,
   TIPO_DOCUMENTO,
 } from './api';
+import { CabeceraPantalla } from '../../../admin/comun/cabecera-pantalla';
+import tabla from '../../../admin/comun/tabla.module.css';
 import estilos from './activacion.module.css';
 
 /**
@@ -106,19 +121,26 @@ function ContenidoActivacion() {
   if (error !== null && datos === null) return <Alerta tono="error">{error}</Alerta>;
   if (datos === null) {
     return (
-      <p role="status" aria-busy="true">
-        Cargando activación…
-      </p>
+      <Cargando texto="Cargando activación…">
+        <Silueta forma="tarjeta" alto={96} />
+        <Silueta lineas={6} />
+      </Cargando>
     );
   }
   const consolidado = datos.alcance === 'todo';
   return (
     <div className={estilos.pantalla}>
-      <p className={estilos.intro}>
-        Cada póliza SCTR emitida en Emifast crea la empresa y pre-matricula a sus trabajadores. Aquí
-        FeSeguros ve qué empresas arrancan, cuáles no y qué trabajadores fuera de planilla hay que
-        incluir en la póliza.
-      </p>
+      {/* T-95 (#473, ficha D4; prototipo `is.saActiva`): texto introductorio, indicadores, las
+          inclusiones como alerta de aviso y la tabla adaptable con la marca del 80 %. */}
+      <CabeceraPantalla
+        descripcion={
+          <p>
+            Cada póliza SCTR emitida en Emifast crea la empresa y pre-matricula a sus trabajadores.
+            Aquí FeSeguros ve qué empresas arrancan, cuáles no y qué trabajadores fuera de planilla
+            hay que incluir en la póliza.
+          </p>
+        }
+      />
       <div aria-live="polite">
         {aviso !== null ? <Alerta tono={aviso.tono}>{aviso.texto}</Alerta> : null}
       </div>
@@ -177,23 +199,37 @@ function ContenidoActivacion() {
 
 function Indicadores({ d }: { d: ActivacionAseguradora }) {
   const i = d.indicadores;
-  const kpis = [
+  const kpis: {
+    titulo: string;
+    valor: string;
+    nota: string;
+    icono: NombreIcono;
+    tono: 'info' | 'exito';
+  }[] = [
     {
+      icono: 'clientes',
+      tono: 'info',
       titulo: 'Empresas con póliza activa',
       valor: numero(i.empresas_con_poliza),
       nota: `${numero(i.emitidas_semana)} emitida${i.emitidas_semana === 1 ? '' : 's'} esta semana`,
     },
     {
+      icono: 'perfil',
+      tono: 'info',
       titulo: 'Trabajadores pre-matriculados',
       valor: numero(i.pre_matriculados),
       nota: 'desde planillas Emifast',
     },
     {
+      icono: 'activacion',
+      tono: 'info',
       titulo: 'Activados',
       valor: `${i.porcentaje} %`,
       nota: `${numero(i.activados)} trabajador${i.activados === 1 ? '' : 'es'}`,
     },
     {
+      icono: 'escudo',
+      tono: 'exito',
       titulo: 'Empresas con sello',
       valor: numero(i.empresas_con_sello),
       nota: '80 % o más activado',
@@ -204,15 +240,19 @@ function Indicadores({ d }: { d: ActivacionAseguradora }) {
       <h2 id="titulo-indicadores" className={estilos.oculto}>
         Indicadores
       </h2>
-      <ul className={estilos.kpis}>
+      <CuadriculaIndicadores role="list">
         {kpis.map((k) => (
-          <li key={k.titulo} className={estilos.kpi}>
-            <span className={estilos.kpiTitulo}>{k.titulo}</span>
-            <span className={estilos.kpiValor}>{k.valor}</span>
-            <span className={estilos.kpiNota}>{k.nota}</span>
-          </li>
+          <Indicador
+            role="listitem"
+            key={k.titulo}
+            etiqueta={k.titulo}
+            valor={k.valor}
+            pie={k.nota}
+            icono={k.icono}
+            tono={k.tono}
+          />
         ))}
-      </ul>
+      </CuadriculaIndicadores>
     </section>
   );
 }
@@ -275,8 +315,8 @@ function AlertaInclusiones({
   return (
     <section className={estilos.alerta} aria-labelledby="titulo-inclusiones">
       <div className={estilos.alertaCabecera}>
-        <span className={estilos.alertaIcono} aria-hidden="true">
-          🛡️
+        <span className={estilos.alertaIcono}>
+          <Icono nombre="alerta" tamano={22} />
         </span>
         <div className={estilos.alertaTexto}>
           <h2 id="titulo-inclusiones" className={estilos.alertaTitulo}>
@@ -464,9 +504,11 @@ function TablaEmpresas({
 }) {
   const visibles = empresas.filter((e) => filtro === 'todas' || e.estado === filtro);
   return (
-    <Tarjeta className={estilos.tabla}>
+    <section className={estilos.tabla} aria-labelledby="titulo-activacion-empresas">
       <div className={estilos.tablaCabecera}>
-        <h2 className={estilos.tablaTitulo}>Activación por empresa</h2>
+        <h2 id="titulo-activacion-empresas" className={estilos.tablaTitulo}>
+          Activación por empresa
+        </h2>
         <div className={estilos.filtros} role="group" aria-label="Filtrar empresas">
           {FILTROS.map((f) => (
             <button
@@ -489,36 +531,42 @@ function TablaEmpresas({
         </div>
       </div>
       {visibles.length === 0 ? (
-        <p className={estilos.vacio}>
-          {verTodas !== null
-            ? 'Esta empresa no tiene póliza vigente.'
-            : filtro === 'todas'
-              ? 'Aún no hay empresas con póliza vigente.'
-              : `No hay empresas «${filtro === 'sin_arranque' ? 'Sin arranque' : 'Con sello'}».`}
-        </p>
+        <Vacio
+          icono="clientes"
+          texto={
+            verTodas !== null
+              ? 'Esta empresa no tiene póliza vigente.'
+              : filtro === 'todas'
+                ? 'Aún no hay empresas con póliza vigente.'
+                : `No hay empresas «${filtro === 'sin_arranque' ? 'Sin arranque' : 'Con sello'}».`
+          }
+        />
       ) : (
-        <table className={estilos.empresas}>
-          <thead>
-            <tr>
-              <th scope="col">Empresa</th>
-              <th scope="col">Póliza</th>
-              <th scope="col">Planilla</th>
-              <th scope="col">Activados</th>
-              <th scope="col">Fuera</th>
-              <th scope="col">Estado</th>
-              <th scope="col">
-                <span className={estilos.oculto}>Acción</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {visibles.map((e) => (
-              <FilaEmpresa key={e.empresa_id} e={e} consolidado={consolidado} avisar={avisar} />
-            ))}
-          </tbody>
-        </table>
+        <div className={`fs-tabla-contenedor ${tabla.tarjeta}`}>
+          <table className={`fs-tabla ${estilos.empresas}`}>
+            <caption className={estilos.oculto}>Activación por empresa</caption>
+            <thead>
+              <tr>
+                <th scope="col">Empresa</th>
+                <th scope="col">Póliza</th>
+                <th scope="col">Planilla</th>
+                <th scope="col">Activados</th>
+                <th scope="col">Fuera de planilla</th>
+                <th scope="col">Estado</th>
+                <th scope="col">
+                  <span className={estilos.oculto}>Acciones</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {visibles.map((e) => (
+                <FilaEmpresa key={e.empresa_id} e={e} consolidado={consolidado} avisar={avisar} />
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
-    </Tarjeta>
+    </section>
   );
 }
 
@@ -561,9 +609,21 @@ function FilaEmpresa({
         </td>
         <td data-columna="Planilla">{numero(e.trabajadores_planilla)}</td>
         <td data-columna="Activados" className={estilos.celdaBarra}>
-          <BarraProgreso valor={e.porcentaje} etiqueta={`Activación de ${e.razon_social}`} />
+          <BarraProgreso
+            valor={e.porcentaje}
+            etiqueta={`Activación de ${e.razon_social}`}
+            tono={
+              e.estado === 'con_sello'
+                ? 'exito'
+                : e.estado === 'sin_arranque'
+                  ? 'advertencia'
+                  : 'normal'
+            }
+            meta={80}
+            etiquetaMeta="Meta 80 %"
+          />
         </td>
-        <td data-columna="Fuera">
+        <td data-columna="Fuera de planilla">
           {e.fuera_de_planilla > 0 ? `${numero(e.fuera_de_planilla)} pend.` : '—'}
         </td>
         <td data-columna="Estado">
@@ -578,6 +638,7 @@ function FilaEmpresa({
                 setContacto((v) => !v);
               }}
             >
+              <Icono nombre="celular" />
               Llamar al contacto
             </Boton>
           ) : (

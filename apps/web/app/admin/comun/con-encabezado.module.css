@@ -1,0 +1,8 @@
+/* Encabezado del cliente sobre una pantalla del admin en la consola (T-95 #473). */
+.pila {
+  display: grid;
+  gap: 18px;
+  width: 100%;
+  max-width: 1240px;
+  min-width: 0;
+}

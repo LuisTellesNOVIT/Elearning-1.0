@@ -1,5 +1,5 @@
 'use client';
-import { Alerta, Boton, CampoTexto, Etiqueta } from '@novit/ui';
+import { Alerta, Boton, CampoTexto, Cargando, Etiqueta, Silueta } from '@novit/ui';
 import { useCallback, useEffect, useState } from 'react';
 import { PortalConSesion } from '../../../../components/portal-con-sesion';
 import {
@@ -14,6 +14,7 @@ import {
   ORIGEN_SINCRONIZACION,
   type Sincronizacion,
 } from './api';
+import { CabeceraPantalla } from '../../../admin/comun/cabecera-pantalla';
 import estilos from './integraciones.module.css';
 
 /**
@@ -87,18 +88,27 @@ function ContenidoIntegraciones() {
   }
   if (lista === null) {
     return (
-      <p role="status" aria-busy="true">
-        Cargando integraciones…
-      </p>
+      <Cargando texto="Cargando integraciones…">
+        <div className={estilos.distribucion}>
+          <Silueta forma="tarjeta" alto={260} />
+          <Silueta forma="tarjeta" alto={260} />
+        </div>
+      </Cargando>
     );
   }
   const actual = lista.find((i) => i.id === seleccion) ?? lista[0];
   return (
     <div className={estilos.pantalla}>
-      <p className={estilos.introduccion}>
-        Servicios externos que usa toda la plataforma. Las credenciales se guardan cifradas y solo
-        el superadmin NOVIT puede verlas o cambiarlas.
-      </p>
+      {/* T-95 (#473, ficha D7; prototipo `is.saInteg`): servicios a la izquierda con su etiqueta
+          de estado y el detalle en tarjetas a la derecha; en 360 px, la lista arriba. */}
+      <CabeceraPantalla
+        descripcion={
+          <p>
+            Servicios externos que usa toda la plataforma. Las credenciales se guardan cifradas y
+            solo el superadmin NOVIT puede verlas o cambiarlas.
+          </p>
+        }
+      />
       <div className={estilos.distribucion}>
         <nav aria-label="Integraciones" className={estilos.lista}>
           {lista.map((i) => (
@@ -596,7 +606,7 @@ function Sincronizaciones({
       {error !== null ? (
         <p className={estilos.nota}>{error}</p>
       ) : filas === null ? (
-        <p className={estilos.nota}>Cargando…</p>
+        <Cargando texto="Cargando sincronizaciones…" />
       ) : filas.length === 0 ? (
         <p className={estilos.nota}>Todavía no hay sincronizaciones.</p>
       ) : (

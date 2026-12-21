@@ -4,7 +4,19 @@ import {
   MENSAJE_CONFIRMAR_SUSPENSION,
   MENSAJE_MOTIVO_SUSPENSION,
 } from '@novit/reglas';
-import { Alerta, Boton, Etiqueta, Tarjeta } from '@novit/ui';
+import {
+  Alerta,
+  Avatar,
+  Boton,
+  Cargando,
+  CuadriculaIndicadores,
+  Etiqueta,
+  Indicador,
+  Silueta,
+  Tarjeta,
+  Vacio,
+  Ventana,
+} from '@novit/ui';
 import Link from 'next/link';
 import { type SubmitEvent, useCallback, useEffect, useId, useState } from 'react';
 import { type Perfil, PortalConSesion } from '../../../../../components/portal-con-sesion';
@@ -17,15 +29,14 @@ import {
   type DetalleCliente,
   dia,
   ErrorApi,
-  ETIQUETAS_ESTADO_EMPRESA,
   ETIQUETAS_ORIGEN,
   ETIQUETAS_RUBRO,
   fechaCorta,
   numero,
   porcentaje,
-  tonoEstado,
 } from '../api';
 import { CamposAdmin, leerAdmin } from '../campos-admin';
+import { CabeceraCliente } from '../encabezado-cliente';
 import estilos from '../clientes.module.css';
 
 /**
@@ -105,9 +116,11 @@ function ContenidoDetalle({ id, perfil }: { id: string; perfil: Perfil }) {
         {error !== null ? (
           <Alerta tono="error">{error}</Alerta>
         ) : (
-          <p role="status" aria-busy="true">
-            Cargando la empresa…
-          </p>
+          <Cargando texto="Cargando la empresa…">
+            <Silueta forma="linea" ancho="40%" alto={28} />
+            <Silueta forma="tarjeta" alto={96} />
+            <Silueta lineas={4} />
+          </Cargando>
         )}
       </div>
     );
@@ -117,17 +130,32 @@ function ContenidoDetalle({ id, perfil }: { id: string; perfil: Perfil }) {
   const i = d.indicadores;
   return (
     <div className={estilos.pantalla}>
-      {volver}
-      <div className={estilos.cabecera}>
-        <div>
-          <h2 className={estilos.titulo}>{d.razon_social}</h2>
-          <span className={estilos.secundario}>
+      {/* T-95 (#473, ficha D3): cabecera de detalle compartida con las subpáginas, con las secciones
+          de la empresa como pestañas de navegación y «Suspender» o «Reactivar» como acción. */}
+      <CabeceraCliente
+        id={d.id}
+        razonSocial={d.razon_social}
+        estado={d.estado}
+        volver={{ ruta: '/consola/clientes', texto: '← Volver a Clientes' }}
+        detalle={
+          <>
             RUC {d.ruc} · {ETIQUETAS_RUBRO[d.rubro]} · {ETIQUETAS_ORIGEN[d.origen]} · alta el{' '}
             {fechaCorta(d.creado_en)}
-          </span>
-        </div>
-        <Etiqueta tono={tonoEstado(d.estado)}>{ETIQUETAS_ESTADO_EMPRESA[d.estado]}</Etiqueta>
-      </div>
+          </>
+        }
+        acciones={
+          puedeSuspender && d.estado !== 'baja' ? (
+            <CambioEstado
+              detalle={d}
+              alCambiar={(texto) => {
+                setAviso(texto);
+                void cargar();
+              }}
+            />
+          ) : null
+        }
+        conCertificados={perfil.roles.includes('superadmin')}
+      />
       <div aria-live="polite">
         {aviso !== null ? <Alerta tono="exito">{aviso}</Alerta> : null}
         {enlace !== null ? (
@@ -145,127 +173,91 @@ function ContenidoDetalle({ id, perfil }: { id: string; perfil: Perfil }) {
         <h3 id="titulo-indicadores-empresa" className={estilos.oculto}>
           Indicadores
         </h3>
-        <ul className={estilos.kpis}>
-          <li className={estilos.kpi}>
-            <span className={estilos.kpiTitulo}>Usuarios activos</span>
-            <span className={estilos.kpiValor}>{numero(i.usuarios_activos)}</span>
-            <span className={estilos.kpiNota}>no dados de baja</span>
-          </li>
-          <li className={estilos.kpi}>
-            <span className={estilos.kpiTitulo}>Ingresaron en 30 días</span>
-            <span className={estilos.kpiValor}>{porcentaje(i.porcentaje_ingreso_30d)}</span>
-            <span className={estilos.kpiNota}>
-              {numero(i.usuarios_ingreso_30d)} usuario{i.usuarios_ingreso_30d === 1 ? '' : 's'}
-            </span>
-          </li>
-          <li className={estilos.kpi}>
-            <span className={estilos.kpiTitulo}>Cumplimiento</span>
-            <span className={estilos.kpiValor}>{porcentaje(i.cumplimiento.porcentaje)}</span>
-            <span className={estilos.kpiNota}>
-              {numero(i.cumplimiento.cumplen)} de {numero(i.cumplimiento.asignados)} al día
-            </span>
-          </li>
-          <li className={estilos.kpi}>
-            <span className={estilos.kpiTitulo}>Planilla SCTR</span>
-            <span className={estilos.kpiValor}>
-              {d.poliza_vigente === null ? '—' : numero(d.poliza_vigente.trabajadores_planilla)}
-            </span>
-            <span className={estilos.kpiNota}>trabajadores en la póliza vigente</span>
-          </li>
-        </ul>
+        <CuadriculaIndicadores role="list">
+          <Indicador
+            role="listitem"
+            etiqueta="Usuarios activos"
+            valor={numero(i.usuarios_activos)}
+            pie="no dados de baja"
+            icono="perfil"
+          />
+          <Indicador
+            role="listitem"
+            etiqueta="Ingresaron en 30 días"
+            valor={porcentaje(i.porcentaje_ingreso_30d)}
+            pie={`${numero(i.usuarios_ingreso_30d)} usuario${i.usuarios_ingreso_30d === 1 ? '' : 's'}`}
+            icono="calendario"
+          />
+          <Indicador
+            role="listitem"
+            etiqueta="Cumplimiento"
+            valor={porcentaje(i.cumplimiento.porcentaje)}
+            pie={`${numero(i.cumplimiento.cumplen)} de ${numero(i.cumplimiento.asignados)} al día`}
+            icono="escudo"
+            tono="exito"
+          />
+          <Indicador
+            role="listitem"
+            etiqueta="Planilla SCTR"
+            valor={d.poliza_vigente === null ? '—' : numero(d.poliza_vigente.trabajadores_planilla)}
+            pie="trabajadores en la póliza vigente"
+            icono="documento"
+            tono="neutro"
+          />
+        </CuadriculaIndicadores>
       </section>
 
-      <nav aria-label={`Ver más de ${d.razon_social}`}>
-        <ul className={estilos.enlaces}>
-          <li>
-            <Link className={estilos.enlace} href={`/consola/clientes/${d.id}/tablero`}>
-              Tablero
-            </Link>
-          </li>
-          <li>
-            <Link className={estilos.enlace} href={`/consola/clientes/${d.id}/reportes`}>
-              Reportes
-            </Link>
-          </li>
-          <li>
-            <Link className={estilos.enlace} href={`/consola/clientes/${d.id}/calificaciones`}>
-              Calificaciones
-            </Link>
-          </li>
-          <li>
-            <Link className={estilos.enlace} href={`/consola/clientes/${d.id}/encuestas`}>
-              Encuestas
-            </Link>
-          </li>
-          <li>
-            <Link className={estilos.enlace} href={`/consola/clientes/${d.id}/personalizacion`}>
-              Personalización
-            </Link>
-          </li>
-          <li>
-            <Link className={estilos.enlace} href={`/consola/clientes/${d.id}/activacion`}>
-              Activación
-            </Link>
-          </li>
-          {/* T-71 #412: GET /certificados es de AE y SA; el admin de aseguradora no lo ve. */}
-          {perfil.roles.includes('superadmin') ? (
-            <li>
-              <Link className={estilos.enlace} href={`/consola/clientes/${d.id}/certificados`}>
-                Certificados
-              </Link>
-            </li>
-          ) : null}
-        </ul>
-      </nav>
-
       <div className={estilos.paneles}>
-        <Tarjeta titulo="Admins de la empresa" nivelTitulo={3}>
+        <Tarjeta titulo="Admins de la empresa" nivelTitulo={3} variante="panel">
           {d.admins.length === 0 ? (
-            <p className={estilos.vacio}>La empresa aún no tiene admin.</p>
+            <Vacio texto="La empresa aún no tiene admin." icono="perfil" />
           ) : (
             <ul className={estilos.lista}>
               {d.admins.map((a) => (
                 <li key={a.id} className={estilos.persona}>
-                  <strong>{nombreDe(a)}</strong>
-                  <span>{a.email ?? 'Sin correo'}</span>
-                  {a.celular !== null ? <span>Celular {a.celular}</span> : null}
-                  <span>
-                    <Etiqueta tono={ESTADOS_USUARIO[a.estado].tono}>
-                      {ESTADOS_USUARIO[a.estado].etiqueta}
-                    </Etiqueta>
-                  </span>
-                  {a.puede_reenviar_invitacion ? (
-                    <span className={estilos.accionesAdmin}>
-                      {a.email !== null ? (
+                  <Avatar nombre={nombreDe(a)} />
+                  <div className={estilos.personaTextos}>
+                    <span className={estilos.personaNombre}>
+                      <strong>{nombreDe(a)}</strong>
+                      <Etiqueta tono={ESTADOS_USUARIO[a.estado].tono}>
+                        {ESTADOS_USUARIO[a.estado].etiqueta}
+                      </Etiqueta>
+                    </span>
+                    <span>{a.email ?? 'Sin correo'}</span>
+                    {a.celular !== null ? <span>Celular {a.celular}</span> : null}
+                    {a.puede_reenviar_invitacion ? (
+                      <span className={estilos.accionesAdmin}>
+                        {a.email !== null ? (
+                          <Boton
+                            variante="texto"
+                            aria-label={`Reenviar invitación a ${nombreDe(a)}`}
+                            onClick={() => {
+                              void reenviar(a, 'correo');
+                            }}
+                          >
+                            Reenviar invitación
+                          </Boton>
+                        ) : null}
                         <Boton
                           variante="texto"
-                          aria-label={`Reenviar invitación a ${nombreDe(a)}`}
+                          aria-label={`Copiar enlace de ${nombreDe(a)}`}
                           onClick={() => {
-                            void reenviar(a, 'correo');
+                            void reenviar(a, 'copiar');
                           }}
                         >
-                          Reenviar invitación
+                          Copiar enlace
                         </Boton>
-                      ) : null}
-                      <Boton
-                        variante="texto"
-                        aria-label={`Copiar enlace de ${nombreDe(a)}`}
-                        onClick={() => {
-                          void reenviar(a, 'copiar');
-                        }}
-                      >
-                        Copiar enlace
-                      </Boton>
-                    </span>
-                  ) : null}
+                      </span>
+                    ) : null}
+                  </div>
                 </li>
               ))}
             </ul>
           )}
         </Tarjeta>
-        <Tarjeta titulo="Póliza SCTR vigente" nivelTitulo={3}>
+        <Tarjeta titulo="Póliza SCTR vigente" nivelTitulo={3} variante="panel">
           {d.poliza_vigente === null ? (
-            <p className={estilos.vacio}>La empresa no tiene póliza vigente.</p>
+            <Vacio texto="La empresa no tiene póliza vigente." icono="documento" />
           ) : (
             <dl className={estilos.datos}>
               <div>
@@ -296,16 +288,6 @@ function ContenidoDetalle({ id, perfil }: { id: string; perfil: Perfil }) {
                 ? `Listo. ${r.email} ya tenía contraseña: le avisamos por correo que ahora es admin.`
                 : `Listo. Enviamos a ${r.email} el enlace para activar su cuenta de admin; vence en 7 días.`,
             );
-            void cargar();
-          }}
-        />
-      ) : null}
-
-      {puedeSuspender && d.estado !== 'baja' ? (
-        <CambioEstado
-          detalle={d}
-          alCambiar={(texto) => {
-            setAviso(texto);
             void cargar();
           }}
         />
@@ -365,7 +347,7 @@ function NombrarAdmin({
   const errorGeneral = error !== null && error.campos.length === 0 ? error.message : null;
   return (
     <form
-      className="usuarios-formulario"
+      className={`usuarios-formulario ${estilos.formularioTarjeta}`}
       aria-labelledby="titulo-nombrar-admin"
       noValidate
       onSubmit={(evento) => {
@@ -455,41 +437,67 @@ function CambioEstado({
     }
   }
 
+  const cerrar = () => {
+    setAbierto(false);
+    setMotivo('');
+    setErrorMotivo(null);
+    setError(null);
+  };
+  const idFormulario = `${idMotivo}-formulario`;
+
+  // T-95 (#473): «Suspender» como botón de peligro en la cabecera, con la confirmación en una Ventana.
   return (
-    <Tarjeta titulo={suspender ? 'Suspender la empresa' : 'Reactivar la empresa'} nivelTitulo={3}>
-      {!abierto ? (
-        <div className={estilos.acciones}>
-          <Boton
-            variante={suspender ? 'peligro' : 'primario'}
-            onClick={() => {
-              setAbierto(true);
-            }}
-          >
-            {suspender ? 'Suspender' : 'Reactivar'}
-          </Boton>
-        </div>
-      ) : (
+    <>
+      <Boton
+        variante={suspender ? 'peligro' : 'primario'}
+        onClick={() => {
+          setAbierto(true);
+        }}
+      >
+        {suspender ? 'Suspender' : 'Reactivar'}
+      </Boton>
+      <Ventana
+        abierta={abierto}
+        variante={suspender ? 'peligro' : 'normal'}
+        titulo={
+          suspender ? `¿Suspender ${detalle.razon_social}?` : `¿Reactivar ${detalle.razon_social}?`
+        }
+        descripcion={
+          suspender
+            ? MENSAJE_CONFIRMAR_SUSPENSION
+            : 'Sus usuarios vuelven a ingresar y a recibir mensajes.'
+        }
+        alCerrar={cerrar}
+        acciones={
+          <>
+            <Boton variante="secundario" onClick={cerrar}>
+              Cancelar
+            </Boton>
+            <Boton
+              type="submit"
+              form={idFormulario}
+              variante={suspender ? 'peligro' : 'primario'}
+              cargando={guardando}
+            >
+              {suspender ? 'Confirmar suspensión' : 'Confirmar reactivación'}
+            </Boton>
+          </>
+        }
+      >
         <form
+          id={idFormulario}
+          className={estilos.formularioMotivo}
           noValidate
           onSubmit={(evento) => {
             void confirmar(evento);
           }}
         >
-          {suspender ? (
-            <Alerta tono="advertencia" titulo={`¿Suspender ${detalle.razon_social}?`}>
-              {MENSAJE_CONFIRMAR_SUSPENSION}
-            </Alerta>
-          ) : (
-            <Alerta tono="info" titulo={`¿Reactivar ${detalle.razon_social}?`}>
-              Sus usuarios vuelven a ingresar y a recibir mensajes.
-            </Alerta>
-          )}
           <label htmlFor={idMotivo} className={estilos.etiquetaCampo}>
             Motivo{suspender ? ' *' : ' (opcional)'}
           </label>
           <textarea
             id={idMotivo}
-            className={estilos.textarea}
+            className={`fs-campo__control ${estilos.textarea}`}
             maxLength={LIMITES_MOTIVO_SUSPENSION.maximo}
             value={motivo}
             aria-invalid={errorMotivo !== null ? true : undefined}
@@ -508,23 +516,8 @@ function CambioEstado({
               {error}
             </Alerta>
           ) : null}
-          <div className={estilos.acciones}>
-            <Boton type="submit" variante={suspender ? 'peligro' : 'primario'} cargando={guardando}>
-              {suspender ? 'Confirmar suspensión' : 'Confirmar reactivación'}
-            </Boton>
-            <Boton
-              variante="secundario"
-              onClick={() => {
-                setAbierto(false);
-                setMotivo('');
-                setErrorMotivo(null);
-              }}
-            >
-              Cancelar
-            </Boton>
-          </div>
         </form>
-      )}
-    </Tarjeta>
+      </Ventana>
+    </>
   );
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { PantallaCertificadosAdmin } from '../../../../../admin/certificados/pantalla-certificados';
+import { EncabezadoCliente } from '../../encabezado-cliente';
 
 export const metadata: Metadata = {
   title: 'Certificados del cliente · NOVIT Learning',
@@ -17,5 +18,5 @@ export default async function PaginaCertificadosCliente({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  return <PantallaCertificadosAdmin empresaId={id} />;
+  return <PantallaCertificadosAdmin empresaId={id} encabezado={<EncabezadoCliente id={id} />} />;
 }
