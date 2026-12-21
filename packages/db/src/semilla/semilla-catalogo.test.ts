@@ -8,6 +8,7 @@ import { verificarEntornoSemilla } from './semilla.js';
 // Datos del catálogo del prototipo (T-87, #458) frente a la especificación y al prototipo.
 
 const raiz = resolve(import.meta.dirname, '../../../..');
+const creditos = readFileSync(resolve(raiz, 'apps/web/public/muestra/cursos/CREDITOS.md'), 'utf8');
 const prototipo = readFileSync(
   resolve(raiz, 'docs/especificacion/prototipo/NOVIT Learning.dc.html'),
   'utf8',
@@ -80,9 +81,12 @@ describe('Cursos del catálogo del prototipo (#458)', () => {
       }
       const portada = resolve(raiz, 'apps/web/public', `.${c.portada}`);
       expect(existsSync(portada), c.portada).toBe(true);
-      const svg = readFileSync(portada, 'utf8');
-      expect(svg).toContain('viewBox="0 0 1280 720"');
-      expect(svg).not.toMatch(/<text|<script|<image|href=/);
+      // T-91: foto JPEG liviana (< 150 KB) con su crédito en CREDITOS.md.
+      expect(c.portada).toMatch(/^\/muestra\/cursos\/[a-z]+\.jpg$/);
+      const foto = readFileSync(portada);
+      expect([...foto.subarray(0, 3)]).toEqual([0xff, 0xd8, 0xff]);
+      expect(foto.length).toBeLessThan(150_000);
+      expect(creditos).toContain(`\`${c.portada.split('/').pop() ?? ''}\``);
     },
   );
 
