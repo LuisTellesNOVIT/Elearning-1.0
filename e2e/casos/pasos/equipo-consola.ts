@@ -628,7 +628,8 @@ Cuando(
 );
 
 Entonces(
-  'Solo una desactivación pasa; la otra responde 409 CONFLICTO «Debe quedar al menos un superadmin activo.» (401 si la cuenta ya quedó inactiva antes de autenticarse) y queda un superadmin activo',
+  // Expresión regular: en una expresión de Cucumber los paréntesis marcan texto opcional.
+  /^Solo una desactivación pasa; la otra responde 409 CONFLICTO «Debe quedar al menos un superadmin activo\.» \(401 si la cuenta ya quedó inactiva antes de autenticarse\) y queda un superadmin activo$/,
   async ({ mundo }) => {
     const e = estado(mundo);
     const carrera = exigir(e.carrera, 'las dos desactivaciones');
