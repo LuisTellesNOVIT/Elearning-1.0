@@ -19,7 +19,11 @@ export default async function PaginaLeccion({
   return (
     <>
       {/* Bug #400: los datos se piden mientras se descarga el JavaScript. */}
-      <PrecargaApi rutas={[rutaReproducir(leccionId), rutaCurso(id)]} />
+      {/* T-98 (#485): el detalle del curso (temario y avance) va con prioridad baja para no quitarle
+          la conexión al JavaScript del reproductor. */}
+      <PrecargaApi
+        rutas={[rutaReproducir(leccionId), { ruta: rutaCurso(id), prioridad: 'baja' }]}
+      />
       <PantallaLeccion cursoId={id} leccionId={leccionId} />
     </>
   );

@@ -51,6 +51,13 @@ const configuracion: NextConfig = {
   experimental: {
     proxyClientMaxBodySize: '2049mb',
     inlineCss: true,
+    // T-98 (#485, P-173): con `inlineCss` y el modo por defecto, Turbopack juntaba el CSS de casi
+    // todas las pantallas (portal, admin y consola) en un archivo de ~119 KB que iba dos veces en el
+    // HTML de cada pantalla, y la precarga empezaba después de ese <style>. Por grafo, cada pantalla
+    // lleva solo los estilos de los módulos que usa: `requestCost` bajo porque con `inlineCss` el CSS
+    // no cuesta solicitudes, y `weightDistribution` 1 para que una pantalla pequeña no cargue estilos
+    // ajenos. El orden de los estilos se mantiene (el algoritmo respeta el orden de importación).
+    cssChunking: { type: 'graph', requestCost: 1000, weightDistribution: 1 },
     // Bug #400 (§11, 3G): en 3G cada archivo cuesta más de medio segundo de latencia, así que las
     // pantallas del trabajador se empaquetan en menos archivos de JavaScript.
     turbopackChunking: {
