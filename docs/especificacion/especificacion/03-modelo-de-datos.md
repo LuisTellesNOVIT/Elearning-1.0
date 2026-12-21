@@ -78,7 +78,7 @@ Empresa asegurada que capacita a sus trabajadores. Unidad de aislamiento de dato
 | `emifast_id` | VARCHAR(40) | UQ | S | Id de la empresa en Emifast. |
 | `estado` | enum empresa_estado | IX | N | activa · suspendida · baja. Máquina en 08-maquinas-de-estado.md: activa ⇄ suspendida con POST /empresas/{id}/suspender, solo el superadmin; baja no se alcanza desde la consola (P-136, #257). |
 | `logo_url` | TEXT |  | S | Logo propio (Personalización). Guarda la clave del archivo en el almacenamiento privado, no una URL; cada respuesta entrega una URL firmada de 15 minutos. PNG, JPG o WebP de hasta 1 MB y de 64 a 2,000 px por lado (RN-ORG-07, P-117 #216). |
-| `nombre_portal` | VARCHAR(60) |  | S | Nombre visible del portal de la empresa; se muestra como texto secundario bajo «Escuela de Prevención». Vacío = razón social (RN-ORG-07, decisión #42). |
+| `nombre_portal` | VARCHAR(60) |  | S | Nombre visible del portal de la empresa; en el menú lateral va en la ficha de la empresa y debajo va «Escuela de Prevención». Vacío = razón social (RN-ORG-07, decisión #42). Orden de la ficha aprobado por NOVIT en P-187 (#491), 21/12/2026. |
 | `nota_minima` | NUMERIC(4,1) |  | N | Default 14.0 (RN-EVA-04). |
 | `vigencia_certificado_meses` | SMALLINT |  | N | Default 12 (RN-CER-02). |
 | `alerta_vencimiento_dias` | SMALLINT |  | N | Default 30. |

@@ -84,13 +84,16 @@ test.describe('Personalización del portal (HU-A13 #83)', () => {
     if ((page.viewportSize()?.width ?? 1280) < 768) {
       await page.getByRole('button', { name: 'Menú', exact: true }).click();
     }
-    const marca = page.locator('.fs-marca__logos').filter({ visible: true }).first();
-    const logo = marca.getByRole('img', { name: 'Logo de Empresa Andina S.A.C.' });
+    const marca = page.locator('.fs-marca').filter({ visible: true }).first();
+    // T-100 (#489): el logo de la empresa va en el cuadro de la ficha, bajo el de FeSeguros.
+    const logo = marca
+      .locator('.fs-marca__cuadro')
+      .getByRole('img', { name: 'Logo de Empresa Andina S.A.C.' });
     await expect(logo).toBeVisible();
     await expect.poll(() => logo.evaluate((i) => (i as HTMLImageElement).naturalWidth)).toBe(300);
     const fe = await marca.locator('img.fs-logo').boundingBox();
     const propio = await logo.boundingBox();
-    expect(propio && fe && propio.x >= fe.x + fe.width).toBe(true);
+    expect(propio && fe && propio.y >= fe.y + fe.height).toBe(true);
     expect(propio && fe && propio.height < fe.height).toBe(true);
     const enlace = new URL((await logo.getAttribute('src')) ?? '');
     const vence = Number(enlace.searchParams.get('expira')) - Date.now() / 1000;

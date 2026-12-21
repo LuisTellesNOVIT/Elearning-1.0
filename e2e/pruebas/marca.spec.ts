@@ -189,3 +189,67 @@ test('T-92 (#470): el menú del admin se agrupa en Resumen, Personas, Formación
   await expect(menu.getByRole('link')).toHaveCount(16);
   expect(await sinDesbordeHorizontal(page)).toBe(true);
 });
+
+test('T-100 (#489): el menú lateral tiene las medidas de la muestra aprobada', async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== 'escritorio', 'Medidas del menú lateral de escritorio');
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/vitrina/admin');
+  const lateral = page.getByRole('complementary', { name: 'Menú del portal' });
+
+  // Logo de FeSeguros de 30 px de alto.
+  await expect(lateral.getByRole('img', { name: 'FeSeguros' })).toHaveCSS('height', '30px');
+
+  // Ficha: fondo blanco al 6 %, radio de 12 px y padding de 10 px; cuadro blanco de 32 px con las
+  // iniciales en azul oscuro; nombre en negrita blanca de 13 px y «Escuela de Prevención» de 11 px.
+  const ficha = lateral.locator('.fs-marca__ficha');
+  await expect(ficha).toHaveCSS('background-color', 'rgba(255, 255, 255, 0.06)');
+  await expect(ficha).toHaveCSS('border-radius', '12px');
+  await expect(ficha).toHaveCSS('padding', '10px');
+  const cuadro = ficha.locator('.fs-marca__cuadro');
+  await expect(cuadro).toHaveText('EA');
+  await expect(cuadro).toHaveCSS('width', '32px');
+  await expect(cuadro).toHaveCSS('height', '32px');
+  await expect(cuadro).toHaveCSS('border-radius', '8px');
+  await expect(cuadro).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  await expect(cuadro).toHaveCSS('color', 'rgb(18, 63, 85)');
+  const nombre = ficha.locator('.fs-marca__titulo');
+  await expect(nombre).toHaveText('Empresa Andina S.A.C.');
+  await expect(nombre).toHaveCSS('font-size', '13px');
+  await expect(nombre).toHaveCSS('font-weight', '700');
+  await expect(nombre).toHaveCSS('color', 'rgb(255, 255, 255)');
+  const apoyo = ficha.locator('.fs-marca__subtitulo');
+  await expect(apoyo).toHaveText('Escuela de Prevención');
+  await expect(apoyo).toHaveCSS('font-size', '11px');
+  await expect(apoyo).toHaveCSS('color', 'rgb(143, 179, 199)');
+
+  // Opciones: 14 px, íconos de 18 px, gap de 10 px, padding de 8 × 10 px y radio de 10 px.
+  const opcion = lateral.getByRole('link', { name: 'Usuarios' });
+  await expect(opcion).toHaveCSS('font-size', '14px');
+  await expect(opcion).toHaveCSS('gap', '10px');
+  await expect(opcion).toHaveCSS('padding', '8px 10px');
+  await expect(opcion).toHaveCSS('border-radius', '10px');
+  // Sin el min-height de 44 px que la hacía más alta que en la muestra.
+  expect((await opcion.boundingBox())?.height).toBeLessThan(40);
+  await expect(opcion.locator('svg')).toHaveCSS('width', '18px');
+
+  // Títulos de grupo: 10.5 px, peso 700, espaciado de .1em, #7FA3B8 y margen 14px 10px 4px.
+  const grupo = lateral.locator('.fs-menu__grupo').first();
+  await expect(grupo).toHaveCSS('font-size', '10.5px');
+  await expect(grupo).toHaveCSS('font-weight', '700');
+  await expect(grupo).toHaveCSS('letter-spacing', '1.05px');
+  await expect(grupo).toHaveCSS('color', 'rgb(127, 163, 184)');
+  await expect(grupo).toHaveCSS('margin', '14px 10px 4px');
+
+  // Plegado, la ficha se reduce a su cuadro de 32 px y el pie se oculta.
+  await page.getByRole('button', { name: 'Ocultar menú' }).click();
+  await expect(cuadro).toBeVisible();
+  await expect(lateral.getByRole('img', { name: 'FeSeguros' })).toBeHidden();
+  await expect(ficha.locator('.fs-marca__textos')).toHaveCSS('position', 'absolute');
+  const caja = await ficha.boundingBox();
+  expect(caja?.width).toBeLessThanOrEqual(52);
+  expect(caja?.height).toBe(32);
+  await expect(lateral.getByText('Plataforma operada por NOVIT Learning')).toBeHidden();
+  await page.getByRole('button', { name: 'Mostrar menú' }).click();
+});
