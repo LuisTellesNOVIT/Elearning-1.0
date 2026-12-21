@@ -41,14 +41,21 @@
   color: #fff;
 }
 
-/* El logo de la empresa va sobre una placa blanca: su arte puede ser oscuro. */
-.logoEmpresa {
-  max-height: 28px;
-  max-width: 104px;
-  object-fit: contain;
+/* El logo de la empresa va sobre una placa blanca (su arte puede ser oscuro) y sigue más pequeño
+   que el de FeSeguros, de 24 px (P-117 #216, CP-ORG-13). */
+.placaLogo {
+  display: inline-flex;
+  align-items: center;
   padding: 4px 8px;
   border-radius: var(--radio-s, 10px);
   background: var(--color-superficie);
+}
+
+.logoEmpresa {
+  display: block;
+  max-height: 20px;
+  max-width: 96px;
+  object-fit: contain;
 }
 
 .empresa {
