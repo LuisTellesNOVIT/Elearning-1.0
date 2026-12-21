@@ -5,7 +5,7 @@
  * retorno del SSO (#139) lo abre directamente en el paso del código o del selector de empresa.
  */
 import { MENSAJES_ACCESO, validarIdentificadorWeb } from '@novit/reglas';
-import { Alerta, Boton, CampoTexto, Casilla } from '@novit/ui';
+import { Alerta, Boton, CampoTexto, Casilla, Icono } from '@novit/ui';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type SubmitEvent, useEffect, useRef, useState } from 'react';
@@ -372,6 +372,29 @@ export function FormularioIngreso({ inicial }: { inicial?: Paso } = {}) {
           {cargando ? 'Ingresando…' : 'Ingresar'}
         </Boton>
       </form>
+      <PrimeraVez />
     </>
+  );
+}
+
+/**
+ * «¿Primera vez?» bajo el formulario (HU-T01 #59, HU-T14; P-186 #477, aprobado por NOVIT el
+ * 21/12/2026): bloque informativo sin enlace ni botón, como en la muestra aprobada
+ * (docs/diseno/muestra-renovacion.html, sección 3). La activación solo existe con el código de la
+ * empresa (`/a/{codigo}`, RN-ACT-03), por eso aquí no se lleva a ninguna pantalla.
+ */
+export function PrimeraVez() {
+  return (
+    <section className="acceso__primera-vez" aria-labelledby="acceso-primera-vez">
+      <h2 className="acceso__separador" id="acceso-primera-vez">
+        ¿Primera vez?
+      </h2>
+      <p className="acceso__activar">
+        <span className="acceso__activar-icono">
+          <Icono nombre="activacion" tamano={20} />
+        </span>
+        <span>Escanea el QR de tu empresa o abre su enlace para activar tu cuenta con tu DNI.</span>
+      </p>
+    </section>
   );
 }
