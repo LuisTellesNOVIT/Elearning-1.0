@@ -251,7 +251,12 @@ function ComunidadActual({
         texto={`No hay publicaciones de este tipo en ${comunidad.nombre}. ¡Sé el primero en publicar!`}
       />
     ) : (
-      <ul className={estilos.feed} aria-label={`Publicaciones de ${comunidad.nombre}`}>
+      <ul
+        // T-97 (#482): sin publicación destacada, las tarjetas fuera de la pantalla no se dibujan
+        // hasta acercarse a ella (comunidades.module.css, `.diferido`).
+        className={destacada === null ? `${estilos.feed} ${estilos.diferido}` : estilos.feed}
+        aria-label={`Publicaciones de ${comunidad.nombre}`}
+      >
         {feed.datos.map((p) => (
           <li key={p.id}>
             <TarjetaPublicacion
@@ -284,7 +289,10 @@ function ComunidadActual({
           }))}
         />
       </div>
-      <aside className={estilos.lateral} aria-label="Resumen de la comunidad">
+      <aside
+        className={`${estilos.lateral} ${estilos.diferido}`}
+        aria-label="Resumen de la comunidad"
+      >
         <section className={estilos.panel} aria-labelledby="titulo-resumen">
           <h2 id="titulo-resumen" className={estilos.compositorTitulo}>
             {comunidad.nombre}

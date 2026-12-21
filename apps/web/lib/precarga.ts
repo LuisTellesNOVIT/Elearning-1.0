@@ -34,7 +34,19 @@ export interface ResultadoPrecarga {
  * `plantilla` con ese valor en lugar de `__valor__` (T-86 #445: varias a la vez, como Comunidades).
  */
 export type RutaPrecarga =
-  string | { ruta: string; siguiente?: { campo: string; plantilla: string | string[] } };
+  | string
+  | {
+      ruta: string;
+      siguiente?: { campo: string; plantilla: string | string[] };
+      /**
+       * T-97 (#482): `baja` pide la ruta con prioridad baja (`fetch` con `priority: 'low'`). En 3G,
+       * con HTTP/1.1, el navegador abre 6 conexiones por servidor y da cada conexión libre a la
+       * solicitud de más prioridad: los GET de prioridad alta se adelantaban al JavaScript de la
+       * pantalla, que se pidió antes, y la pantalla hidrataba después de recibir sus datos. Para
+       * datos que no hacen falta antes que ese JavaScript (p. ej. el ranking de Comunidades).
+       */
+      prioridad?: 'baja';
+    };
 
 /** Lugar del valor en la `plantilla` de una solicitud que depende de otra. */
 export const VALOR_PRECARGA = '__valor__';
@@ -71,10 +83,12 @@ export const VIGENCIA_PRECARGA_MS = 20_000;
 export const GUION_PRECARGA = `(function () {
   var w = window;
   if (w.__novitPrecarga) return;
-  function pedirApi(metodo, ruta, token) {
+  function pedirApi(metodo, ruta, token, baja) {
     var cabeceras = {};
     if (token) cabeceras.Authorization = 'Bearer ' + token;
-    return fetch('/v1' + ruta, { method: metodo, credentials: 'same-origin', headers: cabeceras })
+    var opciones = { method: metodo, credentials: 'same-origin', headers: cabeceras };
+    if (baja) opciones.priority = 'low';
+    return fetch('/v1' + ruta, opciones)
       .then(function (r) {
         return r.text().then(function (t) {
           return { estado: r.status, texto: t, recibida: Date.now(), token: token || null };
@@ -155,7 +169,7 @@ export const GUION_PRECARGA = `(function () {
     var siguiente = entrada.siguiente;
     var resultado = token.then(function (t) {
       if (conSesion && !t) return null;
-      return pedirApi('GET', ruta, t).then(function (r) {
+      return pedirApi('GET', ruta, t, entrada.prioridad === 'baja').then(function (r) {
         // La solicitud que depende de esta (p. ej. la evaluación necesita el id de la matrícula)
         // queda registrada antes de que la pantalla reciba esta respuesta.
         if (siguiente && r.estado >= 200 && r.estado <= 299) {

@@ -127,6 +127,20 @@
   min-width: 0;
 }
 
+/*
+ * T-97 (#482, P-173): en 360 px el resumen y casi todas las publicaciones quedan fuera de la
+ * pantalla. Con `content-visibility: auto` el navegador no calcula su diseño hasta que se acercan
+ * (con la CPU ×4, el último diseño antes de mostrar la pantalla tardaba ~160 ms). Se aplica a cada
+ * tarjeta y no a su contenedor: la contención recorta lo que sobresale del elemento, pero no su
+ * propia sombra. `auto` recuerda la altura real una vez dibujada. Se ve igual (a lo más, 1 px de
+ * redondeo en el resumen lateral en escritorio).
+ */
+.diferido > li > .tarjeta,
+.diferido > .panel {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 240px;
+}
+
 .compositorTitulo,
 .panelTitulo {
   margin: 0 0 10px;
