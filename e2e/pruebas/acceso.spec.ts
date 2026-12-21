@@ -20,8 +20,8 @@ test.describe('Pantallas de acceso (HU-T01 #59)', () => {
   }, info) => {
     await page.goto('/ingresar');
     await expect(page).toHaveTitle('Ingresar · Escuela de Prevención');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bienvenido de nuevo');
-    await expect(page.getByText('Ingresa con tu correo o con tu DNI.')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ingresar');
+    await expect(page.getByText('Escribe tus datos para continuar.')).toBeVisible();
     await expect(page.getByLabel('Correo o DNI')).toBeVisible();
     await expect(page.getByLabel('Contraseña o PIN')).toHaveAttribute('type', 'password');
     await expect(page.getByRole('link', { name: '¿Olvidaste tu contraseña?' })).toHaveAttribute(
@@ -36,10 +36,45 @@ test.describe('Pantallas de acceso (HU-T01 #59)', () => {
       'href',
       'https://wa.me/51949153262',
     );
+    await expect(page.getByText('Plataforma operada por')).toBeVisible();
     const lema = page.getByText('Capacitación que te protege a ti y a tu familia');
+    const panel = page.getByRole('region', { name: 'Escuela de Prevención FeSeguros' });
+    const logoFormulario = page.locator('.acceso__formulario > img');
+    // T-102 (#494): campos y botón de 50 px de la muestra aprobada.
+    for (const campo of [page.getByLabel('Correo o DNI'), page.getByLabel('Contraseña o PIN')]) {
+      expect((await campo.boundingBox())?.height).toBe(50);
+    }
+    const boton = page.getByRole('button', { name: 'Ingresar' });
+    expect((await boton.boundingBox())?.height).toBe(50);
+    // Los enlaces de recuperación van debajo del botón.
+    const enlace = await page.getByRole('link', { name: 'Olvidé mi PIN' }).boundingBox();
+    expect(enlace?.y ?? 0).toBeGreaterThan(
+      ((await boton.boundingBox())?.y ?? 0) + ((await boton.boundingBox())?.height ?? 0),
+    );
     // El panel de la marca se oculta bajo 768 px (acceso.css): 360 px y el iPhone de WebKit (T-66 #385).
-    if ((page.viewportSize()?.width ?? 1280) < 768) await expect(lema).toBeHidden();
-    else await expect(lema).toBeVisible();
+    if ((page.viewportSize()?.width ?? 1280) < 768) {
+      await expect(lema).toBeHidden();
+      // Sin panel, el logo va sobre el formulario.
+      await expect(logoFormulario).toBeVisible();
+    } else {
+      await expect(lema).toBeVisible();
+      await expect(
+        panel.getByText(
+          'Escuela de Prevención: tus cursos de seguridad y salud en el trabajo, desde tu celular.',
+        ),
+      ).toBeVisible();
+      for (const ventaja of ['Desde tu celular', 'Certificado con QR', 'Datos protegidos']) {
+        await expect(panel.getByRole('listitem').filter({ hasText: ventaja })).toBeVisible();
+      }
+      await expect(panel.locator('svg.acceso__ilustracion')).toHaveAttribute('aria-hidden', 'true');
+      // T-102: el logo blanco de 36 px va arriba a la izquierda y sale del formulario.
+      const logo = await panel.getByRole('img', { name: 'FeSeguros' }).boundingBox();
+      const caja = await panel.boundingBox();
+      expect(logo?.height).toBe(36);
+      expect((logo?.y ?? 0) - (caja?.y ?? 0)).toBe(44);
+      expect((logo?.x ?? 0) - (caja?.x ?? 0)).toBe(44);
+      await expect(logoFormulario).toBeHidden();
+    }
     expect(await sinDesborde(page)).toBe(true);
     if (capturas) await page.screenshot({ path: `${capturas}/login-${info.project.name}.png` });
   });
