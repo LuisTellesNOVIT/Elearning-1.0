@@ -411,12 +411,25 @@ Cuando(exacto('Confirma la descarga'), async ({ page }) => {
 
 Cuando(exacto('Corta la conexión y abre Mis cursos'), async ({ page, mundo }) => {
   const c = leer(mundo, 'descargas');
+  // T-90 (#466): las tarjetas de Mis cursos ya no llevan la descarga por curso; lo descargado se lee
+  // del índice del celular y «✓ Disponible sin conexión» se ve en el detalle de cada curso.
+  const enCelular = await page.evaluate(() => {
+    const texto = localStorage.getItem('novit-descargas');
+    return Object.keys(
+      texto ? (JSON.parse(texto) as { cursos: Record<string, unknown> }).cursos : {},
+    );
+  });
+  const descargado = (x: { id: string }) => (enCelular.includes(x.id) ? 1 : 0);
   mundo.disponibles = {
-    sst: await tarjeta(page, c.sst).getByText(DISPONIBLE).count(),
-    epp: await tarjeta(page, c.epp).getByText(DISPONIBLE).count(),
-    bloqueado: await tarjeta(page, c.bloqueado).getByText(DISPONIBLE).count(),
-    opcional: await tarjeta(page, c.opcional).getByText(DISPONIBLE).count(),
+    sst: descargado(c.sst),
+    epp: descargado(c.epp),
+    bloqueado: descargado(c.bloqueado),
+    opcional: descargado(c.opcional),
   };
+  await page.goto(`/cursos/${c.sst.id}`);
+  await expect(page.getByText(DISPONIBLE)).toBeVisible();
+  await page.goto('/mis-cursos');
+  await expect(tarjeta(page, c.sst)).toBeVisible();
   await expect(page.getByRole('button', { name: '⬇ Descargar obligatorios' })).toHaveCount(0);
   await page.context().setOffline(true);
   await page.goto('/mis-cursos');

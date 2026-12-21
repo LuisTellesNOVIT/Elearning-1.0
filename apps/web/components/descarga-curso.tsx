@@ -1,6 +1,6 @@
 'use client';
 /**
- * «⬇ Descargar para ver offline» en la tarjeta del curso (HU-T13 #86, RN-PRO-07; P-118 #217). Muestra
+ * «⬇ Descargar para ver offline» en el detalle del curso (HU-T13 #86, RN-PRO-07; P-118 #217; T-90 #466). Muestra
  * el tamaño antes de confirmar, el avance de la descarga y, al terminar, «✓ Disponible sin conexión»
  * con «3 de 5 lecciones disponibles sin conexión». Si el curso no tiene lecciones descargables, no
  * aparece.
