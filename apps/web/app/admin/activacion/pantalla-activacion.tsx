@@ -6,7 +6,17 @@
  * salen solo por correo: el recordatorio y el mensaje del kit los reenvía la propia empresa desde su
  * WhatsApp (RN-ACT-06, RN-ACT-16).
  */
-import { Alerta, Boton, Etiqueta, Pestanas } from '@novit/ui';
+import {
+  Alerta,
+  Boton,
+  Cargando,
+  Etiqueta,
+  Icono,
+  type NombreIcono,
+  Pestanas,
+  Silueta,
+  Vacio,
+} from '@novit/ui';
 import { type ReactNode, type SubmitEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { type Perfil, PortalConSesion } from '../../../components/portal-con-sesion';
 import { limiteListaFirmada } from '@novit/reglas';
@@ -152,9 +162,10 @@ function ContenidoActivacion({
     return (
       <>
         {encabezado}
-        <p role="status" aria-busy="true" className={estilos.vacio}>
-          Cargando la activación…
-        </p>
+        <Cargando texto="Cargando la activación…">
+          <Silueta forma="tarjeta" alto={140} />
+          <Silueta lineas={4} />
+        </Cargando>
       </>
     );
   }
@@ -329,13 +340,16 @@ function PestanaResumen({
           Del SCTR al certificado
         </h2>
         <ul className={estilos.embudo}>
-          {embudo.map((p) => (
+          {embudo.map((p, i) => (
             <li key={p.etiqueta}>
+              <span className={estilos.pasoEmbudo} aria-hidden="true">
+                {i + 1}
+              </span>
+              <strong>{p.valor}</strong>
               <span>{p.etiqueta}</span>
               <span className={estilos.barraEmbudo}>
                 <span style={{ width: `${(p.valor / maximo) * 100}%` }} />
               </span>
-              <strong>{p.valor}</strong>
             </li>
           ))}
         </ul>
@@ -384,6 +398,9 @@ function PestanaResumen({
         <ul className={estilos.canales}>
           {r.canales.map((c) => (
             <li key={c.canal}>
+              <i className="fs-indicador__icono fs-indicador__icono--info">
+                <Icono nombre={ICONO_CANAL[c.canal] ?? 'activacion'} />
+              </i>
               <span>{c.etiqueta}</span>
               <strong>{c.cantidad}</strong>
             </li>
@@ -393,6 +410,17 @@ function PestanaResumen({
     </div>
   );
 }
+
+/** Ícono de cada canal de «¿Por dónde se activaron?» (solo visual, T-94 #472). */
+const ICONO_CANAL: Readonly<Record<string, NombreIcono | undefined>> = {
+  qr_constancia: 'activacion',
+  enlace_empresa: 'flecha',
+  afiche: 'documento',
+  charla: 'comunidades',
+  directo: 'flecha',
+  solicitud: 'perfil',
+  cuenta_previa: 'check',
+};
 
 // ── Trabajadores ────────────────────────────────────────────────────────────
 
@@ -535,14 +563,15 @@ export function PestanaTrabajadores({
         </div>
       </div>
       {lista === null && !fallo ? (
-        <p role="status" aria-busy="true" className={estilos.vacio}>
-          Cargando la planilla…
-        </p>
+        <Cargando texto="Cargando la planilla…">
+          <Silueta forma="tarjeta" alto={140} />
+          <Silueta lineas={4} />
+        </Cargando>
       ) : lista === null ? null : lista.datos.length === 0 ? (
-        <p className={estilos.vacio}>No hay trabajadores con ese filtro.</p>
+        <Vacio texto="No hay trabajadores con ese filtro." icono="filtro" />
       ) : (
-        <div className={estilos.tablaContenedor}>
-          <table className={estilos.tabla}>
+        <div className="fs-tabla-contenedor">
+          <table className="fs-tabla">
             <caption className={estilos.oculto}>Trabajadores ({lista.total})</caption>
             <thead>
               <tr>
@@ -560,8 +589,10 @@ export function PestanaTrabajadores({
               {lista.datos.map((t) => (
                 <tr key={t.usuario_id} data-documento={t.nro_documento}>
                   <td data-etiqueta="Trabajador">
-                    <strong>{t.nombre}</strong>
-                    {t.sede ? <span className={estilos.secundario}>{t.sede}</span> : null}
+                    <span className={estilos.celdaPersona}>
+                      <strong>{t.nombre}</strong>
+                      {t.sede ? <span className={estilos.secundario}>{t.sede}</span> : null}
+                    </span>
                   </td>
                   <td data-etiqueta="DNI">{t.nro_documento}</td>
                   <td data-etiqueta="Cargo">{t.cargo ?? '—'}</td>
@@ -678,11 +709,12 @@ export function PestanaSolicitudes({
           : 'Personas que no están en tu planilla SCTR y pidieron acceso desde el QR. Si apruebas, FeSeguros te ayuda a incluirlas en tu póliza.'}
       </p>
       {lista === null && !fallo ? (
-        <p role="status" aria-busy="true" className={estilos.vacio}>
-          Cargando solicitudes…
-        </p>
+        <Cargando texto="Cargando solicitudes…">
+          <Silueta forma="tarjeta" alto={140} />
+          <Silueta lineas={4} />
+        </Cargando>
       ) : lista === null ? null : lista.datos.length === 0 ? (
-        <p className={estilos.vacio}>No hay solicitudes de acceso.</p>
+        <Vacio texto="No hay solicitudes de acceso." icono="perfil" />
       ) : (
         <ul className={estilos.solicitudes}>
           {lista.datos.map((s) => (
@@ -977,9 +1009,10 @@ function PestanaCharla({
         evaluación.
       </p>
       {charlas === null || sedes === null ? (
-        <p role="status" aria-busy="true" className={estilos.vacio}>
-          Cargando charlas…
-        </p>
+        <Cargando texto="Cargando charlas…">
+          <Silueta forma="tarjeta" alto={140} />
+          <Silueta lineas={4} />
+        </Cargando>
       ) : charla === null ? (
         <form
           className={`${estilos.tarjeta} ${estilos.formulario}`}
@@ -1276,9 +1309,10 @@ export function PestanaKit({
   if (error) return <Alerta tono="error">{error}</Alerta>;
   if (!kit) {
     return (
-      <p role="status" aria-busy="true" className={estilos.vacio}>
-        Cargando el kit…
-      </p>
+      <Cargando texto="Cargando el kit…">
+        <Silueta forma="tarjeta" alto={140} />
+        <Silueta lineas={4} />
+      </Cargando>
     );
   }
 

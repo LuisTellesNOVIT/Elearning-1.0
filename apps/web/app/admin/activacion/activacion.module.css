@@ -28,10 +28,11 @@
   display: grid;
   gap: 12px;
   min-width: 0;
-  padding: 16px 18px;
+  padding: 18px 20px;
   border: 1px solid var(--color-borde);
-  border-radius: 14px;
+  border-radius: var(--radio-l, 16px);
   background: var(--color-superficie);
+  box-shadow: var(--sombra-suave);
 }
 
 .tarjetaAviso {
@@ -145,29 +146,88 @@
   list-style: none;
 }
 
+/* Embudo «Del SCTR al certificado»: 4 pasos en fila; en 360 px, en columna (T-94 #472). */
+.embudo {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
 .embudo li {
-  display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  padding: 14px;
+  border-radius: var(--radio-m, 12px);
+  background: var(--color-velo);
   font-size: 0.8125rem;
+}
+
+.embudo li strong {
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.pasoEmbudo {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--color-primario-oscuro);
+  color: var(--color-superficie);
+  font-size: 0.75rem;
+  font-weight: 700;
 }
 
 .barraEmbudo {
   display: block;
-  height: 10px;
-  border-radius: 6px;
-  background: var(--color-fondo);
+  align-self: stretch;
+  height: 8px;
+  margin-top: auto;
+  border-radius: 99px;
+  background: var(--color-superficie);
 }
 
 .barraEmbudo span {
   display: block;
   height: 100%;
-  border-radius: 6px;
+  border-radius: 99px;
   background: var(--color-primario);
 }
 
-.canales li,
+/* Canales con ícono y cifra. */
+.canales {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: 10px;
+}
+
+.canales li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-m, 12px);
+  font-size: 0.875rem;
+}
+
+.canales li i {
+  font-style: normal;
+}
+
+.canales li span {
+  flex: 1;
+  min-width: 0;
+}
+
+.canales li strong {
+  font-size: 1.125rem;
+  font-variant-numeric: tabular-nums;
+}
+
 .asistentes li {
   display: flex;
   justify-content: space-between;
@@ -177,11 +237,27 @@
   font-size: 0.875rem;
 }
 
+/* Solicitudes en tarjetas con sus dos acciones. */
+.solicitudes {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 12px;
+}
+
 .solicitudes > li {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  flex-direction: column;
   justify-content: space-between;
+}
+
+.solicitudes > li > div:first-child {
+  display: grid;
+  gap: 2px;
+}
+
+@media (max-width: 767px) {
+  .embudo {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .mensaje {
@@ -378,33 +454,6 @@
   overflow-x: auto;
 }
 
-.tabla {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.8125rem;
-}
-
-.tabla th {
-  padding: 8px 12px;
-  background: var(--color-fondo);
-  color: var(--color-texto-secundario);
-  font-size: 0.6875rem;
-  font-weight: 800;
-  text-align: left;
-  text-transform: uppercase;
-}
-
-.tabla td {
-  padding: 10px 12px;
-  border-top: 1px solid var(--color-borde);
-  vertical-align: top;
-}
-
-.tabla th:first-child,
-.tabla td:first-child {
-  padding-left: 18px;
-}
-
 .acciones {
   white-space: nowrap;
 }
@@ -440,39 +489,6 @@
     width: 100%;
   }
 
-  .tabla thead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-  }
-
-  .tabla,
-  .tabla tbody,
-  .tabla tr,
-  .tabla td {
-    display: block;
-  }
-
-  .tabla tr {
-    padding: 6px 0;
-    border-top: 1px solid var(--color-borde);
-  }
-
-  .tabla td,
-  .tabla td:first-child {
-    padding: 4px 14px;
-    border: none;
-  }
-
-  .tabla td[data-etiqueta]::before {
-    display: block;
-    color: var(--color-texto-secundario);
-    font-size: 0.6875rem;
-    content: attr(data-etiqueta);
-  }
-
   .acciones {
     display: flex !important;
     flex-wrap: wrap;
@@ -487,5 +503,17 @@
   .accion {
     flex: 1;
     min-height: 44px;
+  }
+}
+
+.celdaPersona {
+  display: grid;
+  gap: 2px;
+}
+
+@media (max-width: 767px) {
+  .celdaPersona {
+    justify-items: end;
+    text-align: right;
   }
 }
