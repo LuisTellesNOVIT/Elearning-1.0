@@ -15,6 +15,10 @@ export interface TarjetaCursoProps {
   meta: string;
   /** Nivel del título según la jerarquía de la pantalla. */
   nivelTitulo?: 2 | 3;
+  /** Clase extra de la pantalla, p. ej. el efecto al pasar el mouse de Mis cursos (T-90 #466). */
+  clase?: string;
+  /** Código del estado visible, para el color de acento de la tarjeta (T-90 #466). */
+  estado?: string;
   children?: ReactNode;
 }
 
@@ -26,11 +30,17 @@ export function TarjetaCurso({
   obligatorio,
   meta,
   nivelTitulo = 2,
+  clase,
+  estado,
   children,
 }: TarjetaCursoProps) {
   const Titulo = `h${nivelTitulo}` as const;
   return (
-    <article className={estilos.tarjeta} data-curso={id}>
+    <article
+      className={clase ? `${estilos.tarjeta} ${clase}` : estilos.tarjeta}
+      data-curso={id}
+      data-estado={estado}
+    >
       <div className={estilos.portada}>
         {/* La portada es decorativa: el título ya nombra el curso. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}

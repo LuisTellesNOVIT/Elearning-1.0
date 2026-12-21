@@ -172,10 +172,24 @@ async function misCursos(page: Page, titulo: string): Promise<void> {
   await conServiceWorker(page);
 }
 
-/** Pulsa «⬇ Descargar para ver offline», lee el tamaño y confirma. Devuelve el tamaño mostrado. */
+/**
+ * Abre con red el detalle del curso, donde está «⬇ Descargar para ver offline» (T-90 #466), y
+ * devuelve la cabecera del curso con su acción principal.
+ */
+async function detalleDelCurso(page: Page, c: CursoOffline) {
+  await page.goto(`/cursos/${c.id}`);
+  const cabecera = page.getByRole('region', { name: c.titulo });
+  await expect(cabecera.getByRole('heading', { name: c.titulo, level: 2 })).toBeVisible();
+  await conServiceWorker(page);
+  return cabecera;
+}
+
+/**
+ * Pulsa «⬇ Descargar para ver offline» en el detalle del curso, lee el tamaño y confirma. Devuelve
+ * el tamaño mostrado.
+ */
 async function descargar(page: Page, c: CursoOffline): Promise<string> {
-  await misCursos(page, c.titulo);
-  const t = tarjeta(page, c.titulo);
+  const t = await detalleDelCurso(page, c);
   await t.getByRole('button', { name: `Descargar ${c.titulo} para ver offline` }).click();
   const confirmar = t.getByRole('button', { name: /^Descargar \d/ });
   await expect(confirmar).toBeVisible();
@@ -358,13 +372,24 @@ Dado(
 );
 
 Cuando(
-  exacto('Juan pulsa «⬇ Descargar para ver offline» y ve el tamaño antes de confirmar'),
+  exacto(
+    'Juan pulsa «⬇ Descargar para ver offline» en el detalle del curso y ve el tamaño antes de confirmar',
+  ),
   async ({ page, mundo }) => {
     const c = leer(mundo, 'epp');
+    // T-90 (#466): el botón ya no está en la tarjeta de Mis cursos, sino en el detalle del curso.
     await misCursos(page, c.titulo);
-    const t = tarjeta(page, c.titulo);
+    await expect(
+      tarjeta(page, c.titulo).getByRole('button', { name: /para ver offline/ }),
+    ).toHaveCount(0);
+    const t = await detalleDelCurso(page, c);
+    await expect(t.getByRole('link', { name: 'Continuar curso' })).toBeVisible();
     const boton = t.getByRole('button', { name: `Descargar ${c.titulo} para ver offline` });
     await expect(boton).toHaveText('⬇ Descargar para ver offline');
+    // 360 px: el detalle con la descarga no se sale de la pantalla (T-90 #466).
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      MOVIL.width,
+    );
     await boton.click();
     // El tamaño se ve antes de descargar nada.
     await expect(
@@ -498,8 +523,7 @@ Entonces(
       .not.toContain(c.id);
     const claves = await clavesGuardadas(page);
     for (const l of c.lecciones) expect(claves.join('\n')).not.toContain(l);
-    await misCursos(page, c.titulo);
-    const t = tarjeta(page, c.titulo);
+    const t = await detalleDelCurso(page, c);
     await expect(t.getByText('✓ Disponible sin conexión')).toHaveCount(0);
     await expect(
       t.getByRole('button', { name: `Descargar ${c.titulo} para ver offline` }),
