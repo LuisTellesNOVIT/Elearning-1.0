@@ -125,3 +125,21 @@ Característica: Evaluación final
     Entonces El trabajador puede rendir sin esperar
     Y Se habilitan de uno en uno y sin tope
     Y Cada uno queda auditado con su motivo
+
+  @CP-EVA-17 @alta @propuesto
+  Escenario: Tres intentos sin repetir preguntas
+    Dado un trabajador con avance 100 %, un banco de 60 preguntas y un sorteo de 20
+    Cuando Rinde el intento 1 y desaprueba
+    Y Rinde el intento 2 después de 24 horas y desaprueba
+    Y Rinde el intento 3 después de 24 horas
+    Entonces Cada uno de los 3 intentos tiene 20 preguntas
+    Y Los 3 intentos no repiten ninguna pregunta
+    Y Entre los 3 intentos salen las 60 preguntas del banco
+
+  @CP-EVA-18 @media @propuesto
+  Escenario: Con un banco chico, completa con las preguntas ya vistas
+    Dado un trabajador con avance 100 %, un banco de 25 preguntas, un sorteo de 20 y el intento 1 desaprobado hace 25 horas
+    Cuando Inicia el intento 2
+    Entonces El intento 2 trae las 5 preguntas que no salieron en el intento 1
+    Y Lo completa con 15 preguntas del intento 1
+    Y No repite ninguna pregunta dentro del intento

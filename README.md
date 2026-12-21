@@ -129,11 +129,12 @@ misma marca en `registro_auditoria` que deja el job de las 00:30, que así no lo
   trae sigue las decisiones #122 y #123.
 - Corre como dueño de las tablas (el usuario de `DATABASE_URL`), que no está sujeto a la RLS.
 
-### Catálogo del prototipo: 18 cursos y tres rutas (#458)
+### Catálogo del prototipo: 18 cursos y seis rutas (#458, #497)
 
 `pnpm --filter @novit/db semilla:catalogo` agrega, sobre la semilla ya cargada, los 12 cursos generales
 que faltan para los 18 del prototipo (con lecciones, banco de 20 preguntas y evaluación, todo
-«[MUESTRA]») y tres rutas de Empresa Andina, activas y **sin asignar**: asignarlas matricula y avisa a
+«[MUESTRA]») y seis rutas de Empresa Andina (las tres del prototipo y una por cargo: operario, jefe y
+gerente, T-103 #497), activas y **sin asignar**: asignarlas matricula y avisa a
 los trabajadores (RN-RUT-02). No forma parte de la semilla ni de la CI, que esperan 6 cursos.
 
 ```bash

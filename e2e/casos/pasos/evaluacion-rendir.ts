@@ -1,6 +1,6 @@
 /**
  * Pasos de HU-T06 · Evaluación final (rendir) (#66): CP-PRO-03 (cursos-y-progreso.feature), CP-EVA-01
- * a 08 y 10 a 16 (evaluacion-final.feature) y CP-BAN-13 (banco-de-preguntas.feature). El trabajador
+ * a 08 y 10 a 18 (evaluacion-final.feature; CP-EVA-17 y 18 de T-103 #497, P-188) y CP-BAN-13 (banco-de-preguntas.feature). El trabajador
  * rinde en la pantalla «Evaluación final» o con la API; María Fuentes (admin de Empresa Andina)
  * habilita el intento extra en «Matriculados» y anula con la API. Las horas se simulan corriendo
  * hacia atrás las fechas de los intentos.
@@ -204,6 +204,103 @@ Entonces(exacto('El conjunto u orden difiere entre intentos'), ({ mundo }) => {
   expect(dos?.preguntas.map((p) => p.pregunta_id)).not.toEqual(
     uno?.preguntas.map((p) => p.pregunta_id),
   );
+});
+
+// ── CP-EVA-17 y CP-EVA-18 · Sorteo sin repetir entre intentos (RN-EVA-02, P-188 #496) ──────
+
+const idsDe = (i: IntentoVisto | undefined): string[] =>
+  i?.preguntas.map((p) => p.pregunta_id) ?? [];
+
+Dado(
+  exacto('un trabajador con avance 100 %, un banco de 60 preguntas y un sorteo de 20'),
+  async ({ mundo }) => {
+    await preparar(mundo, { preguntas: 60, sorteo: 20 });
+  },
+);
+
+Cuando(exacto('Rinde el intento 1 y desaprueba'), async ({ mundo }) => {
+  const intento = await rendir(rendicion(mundo), 3);
+  expect(intento.resultado?.aprobado).toBe(false);
+  estado(mundo).intentos.push(intento);
+});
+
+Cuando(exacto('Rinde el intento 2 después de 24 horas y desaprueba'), async ({ mundo }) => {
+  const r = rendicion(mundo);
+  await retroceder(r.matricula, 25);
+  const intento = await rendir(r, 3);
+  expect(intento.resultado?.aprobado).toBe(false);
+  estado(mundo).intentos.push(intento);
+});
+
+Cuando(exacto('Rinde el intento 3 después de 24 horas'), async ({ mundo }) => {
+  const r = rendicion(mundo);
+  await retroceder(r.matricula, 25);
+  estado(mundo).intentos.push(await rendir(r, 3));
+});
+
+Entonces(exacto('Cada uno de los 3 intentos tiene 20 preguntas'), ({ mundo }) => {
+  const intentos = estado(mundo).intentos;
+  expect(intentos.map((i) => [i.nro, i.preguntas.length])).toEqual([
+    [1, 20],
+    [2, 20],
+    [3, 20],
+  ]);
+});
+
+Entonces(exacto('Los 3 intentos no repiten ninguna pregunta'), ({ mundo }) => {
+  const vistas = estado(mundo).intentos.flatMap(idsDe);
+  expect(vistas).toHaveLength(60);
+  expect(new Set(vistas).size).toBe(60);
+});
+
+Entonces(exacto('Entre los 3 intentos salen las 60 preguntas del banco'), ({ mundo }) => {
+  const vistas = estado(mundo).intentos.flatMap(idsDe);
+  expect([...vistas].sort()).toEqual([...rendicion(mundo).preguntas].sort());
+});
+
+Dado(
+  exacto(
+    'un trabajador con avance 100 %, un banco de 25 preguntas, un sorteo de 20 y el intento 1 desaprobado hace 25 horas',
+  ),
+  async ({ mundo }) => {
+    const r = await preparar(mundo, { preguntas: 25, sorteo: 20 });
+    const uno = await rendir(r, 3);
+    expect(uno.resultado?.aprobado).toBe(false);
+    await retroceder(r.matricula, 25);
+    estado(mundo).intentos.push(uno);
+  },
+);
+
+Cuando(exacto('Inicia el intento 2'), async ({ mundo }) => {
+  const r = rendicion(mundo);
+  const dos = await iniciar(r.usuario, r.matricula);
+  expect(dos.nro).toBe(2);
+  estado(mundo).intentos.push(dos);
+});
+
+Entonces(
+  exacto('El intento 2 trae las 5 preguntas que no salieron en el intento 1'),
+  ({ mundo }) => {
+    const [uno, dos] = estado(mundo).intentos;
+    const noVistas = rendicion(mundo).preguntas.filter((id) => !idsDe(uno).includes(id));
+    expect(noVistas).toHaveLength(5);
+    expect(
+      idsDe(dos)
+        .filter((id) => noVistas.includes(id))
+        .sort(),
+    ).toEqual([...noVistas].sort());
+  },
+);
+
+Entonces(exacto('Lo completa con 15 preguntas del intento 1'), ({ mundo }) => {
+  const [uno, dos] = estado(mundo).intentos;
+  expect(idsDe(dos)).toHaveLength(20);
+  expect(idsDe(dos).filter((id) => idsDe(uno).includes(id))).toHaveLength(15);
+});
+
+Entonces(exacto('No repite ninguna pregunta dentro del intento'), ({ mundo }) => {
+  const dos = estado(mundo).intentos[1];
+  expect(new Set(idsDe(dos)).size).toBe(idsDe(dos).length);
 });
 
 // ── CP-EVA-02 · Cálculo de nota (RN-EVA-03) ──────────────────────────────────

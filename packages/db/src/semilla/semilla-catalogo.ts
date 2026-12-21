@@ -1,5 +1,5 @@
 // Catálogo del prototipo (T-87, #458): carga aditiva, aparte de la semilla base, de los 12 cursos
-// generales y las 3 rutas de `datos-catalogo.ts`. Debe correr dentro de una transacción.
+// generales y las 6 rutas de `datos-catalogo.ts`. Debe correr dentro de una transacción.
 //
 // - Nunca borra filas ni toca usuarios, matrículas, los 6 cursos de la semilla u otras rutas.
 // - Reconoce lo suyo por el id fijo del curso. Si el código o el título ya son de otro curso, lanza.
