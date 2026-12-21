@@ -126,7 +126,7 @@ Característica: Evaluación final
     Y Se habilitan de uno en uno y sin tope
     Y Cada uno queda auditado con su motivo
 
-  @CP-EVA-17 @alta @propuesto
+  @CP-EVA-17 @alta
   Escenario: Tres intentos sin repetir preguntas
     Dado un trabajador con avance 100 %, un banco de 60 preguntas y un sorteo de 20
     Cuando Rinde el intento 1 y desaprueba
@@ -136,7 +136,7 @@ Característica: Evaluación final
     Y Los 3 intentos no repiten ninguna pregunta
     Y Entre los 3 intentos salen las 60 preguntas del banco
 
-  @CP-EVA-18 @media @propuesto
+  @CP-EVA-18 @media
   Escenario: Con un banco chico, completa con las preguntas ya vistas
     Dado un trabajador con avance 100 %, un banco de 25 preguntas, un sorteo de 20 y el intento 1 desaprobado hace 25 horas
     Cuando Inicia el intento 2

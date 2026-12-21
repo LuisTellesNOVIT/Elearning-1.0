@@ -4965,10 +4965,10 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
 - Los 3 intentos no repiten ninguna pregunta
 - Entre los 3 intentos salen las 60 preguntas del banco
 
-**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-103 (#497) a partir de P-188 (#496), aprobada por NOVIT el 21/12/2026.
+**Nota:** Propuesto por PAX en T-103 (#497) a partir de P-188 (#496) y aprobado por NOVIT el 21/12/2026.
 
 ```gherkin
-  @CP-EVA-17 @alta @propuesto
+  @CP-EVA-17 @alta
   Escenario: Tres intentos sin repetir preguntas
     Dado un trabajador con avance 100 %, un banco de 60 preguntas y un sorteo de 20
     Cuando Rinde el intento 1 y desaprueba
@@ -4995,10 +4995,10 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
 - Lo completa con 15 preguntas del intento 1
 - No repite ninguna pregunta dentro del intento
 
-**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-103 (#497) a partir de P-188 (#496), aprobada por NOVIT el 21/12/2026.
+**Nota:** Propuesto por PAX en T-103 (#497) a partir de P-188 (#496) y aprobado por NOVIT el 21/12/2026.
 
 ```gherkin
-  @CP-EVA-18 @media @propuesto
+  @CP-EVA-18 @media
   Escenario: Con un banco chico, completa con las preguntas ya vistas
     Dado un trabajador con avance 100 %, un banco de 25 preguntas, un sorteo de 20 y el intento 1 desaprobado hace 25 horas
     Cuando Inicia el intento 2
@@ -10904,7 +10904,7 @@ T-85 (#440) agrega RN-RUT-05 («Recomendados para tu puesto») y CP-CUR-21, CP-C
 
 T-89 (#465) agrega CP-USR-28 a CP-USR-30 con la etiqueta `@propuesto` (foto de perfil: subirla, rechazar otro tipo o más de 5 MB, quitarla y verla solo en la propia empresa; P-185 #464, aprobada el 20/12/2026) y los activa en `e2e/casos/activos.ts`: 360 códigos CP; la e2e cuenta 359.
 
-T-103 (#497) agrega CP-EVA-17 y CP-EVA-18 con la etiqueta `@propuesto` (el sorteo no repite las preguntas que la matrícula ya vio y, con un banco chico, completa con las vistas hace más tiempo; RN-EVA-02 ajustada por P-188 #496, aprobada el 21/12/2026) y los activa en `e2e/casos/activos.ts`: 362 códigos CP; la e2e cuenta 361.
+T-103 (#497) agrega CP-EVA-17 y CP-EVA-18 con la etiqueta `@propuesto` (el sorteo no repite las preguntas que la matrícula ya vio y, con un banco chico, completa con las vistas hace más tiempo; RN-EVA-02 ajustada por P-188 #496, aprobada el 21/12/2026) y los activa en `e2e/casos/activos.ts`: 362 códigos CP; la e2e cuenta 361. NOVIT aprobó el texto de los dos casos el 21/12/2026 y dejan `@propuesto`.
 
 | Módulo | Reglas | Con caso | Sin caso |
 | --- | --- | --- | --- |
