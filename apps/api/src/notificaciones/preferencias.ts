@@ -17,7 +17,7 @@ import type { AlcanceSolicitud } from '../seguridad/sesion.js';
 import { noEncontrado } from '../seguridad/index.js';
 
 export const MENSAJE_SIN_CELULAR =
-  'Para recibir WhatsApp necesitas un celular registrado. Agrégalo en Mis datos.';
+  'Para recibir WhatsApp necesitas un celular registrado. Agrégalo en Contacto.';
 
 export class PreferenciasDto {
   @ApiProperty({ description: 'Acepto recibir mensajes por WhatsApp (RN-NOT-05).' })

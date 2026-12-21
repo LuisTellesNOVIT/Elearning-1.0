@@ -162,6 +162,55 @@
   text-align: center;
 }
 
+/* «¿Primera vez?» (P-186 #477): separador con líneas y bloque informativo sobre el velo, sin enlace. */
+.acceso__primera-vez {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.acceso__separador {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--color-texto-secundario);
+}
+
+.acceso__separador::before,
+.acceso__separador::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--color-borde);
+}
+
+.acceso__activar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 14px;
+  border-radius: var(--radio-l, 14px);
+  background: var(--color-velo);
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--color-texto);
+}
+
+.acceso__activar-icono {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radio-m, 12px);
+  background: var(--color-superficie);
+  color: var(--color-primario);
+}
+
 .acceso__qr {
   align-self: center;
   width: 200px;
