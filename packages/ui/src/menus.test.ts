@@ -2,11 +2,14 @@ import { describe, expect, it } from 'vitest';
 import {
   esRutaActiva,
   filtrarMenu,
+  gruposMenu,
   menuAdmin,
   menuConsola,
   menuTrabajador,
   nombresIconos,
   opcionesMenuInferior,
+  opcionesMenuMas,
+  seccionesMenu,
   type OpcionMenu,
 } from './index.js';
 
@@ -235,13 +238,57 @@ describe('Permisos por rol en los menús (Enums y catálogos §4)', () => {
 });
 
 describe('Menú inferior y opción activa', () => {
-  it('el menú inferior del trabajador tiene Inicio, Cursos, Comunidad y Perfil', () => {
+  it('T-92 (#470): el menú inferior del trabajador tiene Inicio, Cursos, Catálogo y Certificados', () => {
     expect(opcionesMenuInferior(menuTrabajador).map((o) => o.etiquetaCorta)).toEqual([
       'Inicio',
       'Cursos',
-      'Comunidad',
+      'Catálogo',
+      'Certificados',
+    ]);
+  });
+
+  it('T-92 (#470): «Más» lleva Comunidades, Logros, Rutas, Mi rendimiento y Perfil', () => {
+    expect(etiquetas(opcionesMenuMas(menuTrabajador))).toEqual([
+      'Comunidades',
+      'Logros',
+      'Rutas',
+      'Mi rendimiento',
       'Perfil',
     ]);
+  });
+});
+
+describe('T-92 (#470) · Menú del admin agrupado', () => {
+  it('agrupa las mismas opciones en Resumen, Personas, Formación, Seguimiento y Empresa; «Mi perfil» al final', () => {
+    const secciones = seccionesMenu(menuAdmin);
+    expect(secciones.map((s) => [s.grupo, etiquetas(s.opciones)])).toEqual([
+      ['Resumen', ['Tablero', 'Activación']],
+      ['Personas', ['Usuarios', 'Comunidades']],
+      ['Formación', ['Cursos', 'Contenido SCORM', 'Banco de preguntas', 'Calificaciones', 'Rutas']],
+      ['Seguimiento', ['Automatizaciones', 'Certificados', 'Reportes', 'Encuestas']],
+      ['Empresa', ['Integraciones', 'Personalización']],
+      [null, ['Mi perfil']],
+    ]);
+    // Mismas opciones: ninguna se pierde ni se repite.
+    const todas = secciones.flatMap((s) => s.opciones);
+    expect(todas).toHaveLength(menuAdmin.length);
+    expect(new Set(todas)).toEqual(new Set(menuAdmin));
+  });
+
+  it('respeta los permisos: el supervisor solo ve los grupos con opciones que su sede le permite', () => {
+    const secciones = seccionesMenu(filtrarMenu('admin', permisosPorRol.supervisor));
+    expect(secciones.flatMap((s) => etiquetas(s.opciones))).toEqual(
+      seccionesMenu(menuAdmin)
+        .flatMap((s) => etiquetas(s.opciones))
+        .filter((e) => etiquetas(filtrarMenu('admin', permisosPorRol.supervisor)).includes(e)),
+    );
+    expect(secciones.every((s) => s.opciones.length > 0)).toBe(true);
+  });
+
+  it('el trabajador y la consola no tienen grupos', () => {
+    expect(seccionesMenu(menuTrabajador)).toEqual([{ grupo: null, opciones: [...menuTrabajador] }]);
+    expect(seccionesMenu(menuConsola)).toEqual([{ grupo: null, opciones: [...menuConsola] }]);
+    expect(gruposMenu).toEqual(['Resumen', 'Personas', 'Formación', 'Seguimiento', 'Empresa']);
   });
 
   it('marca activa la ruta exacta y sus subrutas, no las que solo empiezan igual', () => {

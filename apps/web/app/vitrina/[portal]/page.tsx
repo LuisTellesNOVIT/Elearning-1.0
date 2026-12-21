@@ -2,14 +2,21 @@ import {
   Alerta,
   BarraProgreso,
   Boton,
+  CabeceraBloque,
   CampoSeleccion,
   CampoTexto,
+  Cargando,
   Casilla,
+  CuadriculaIndicadores,
   Etiqueta,
+  Indicador,
   MarcoPortal,
   menusPorPortal,
   Pestanas,
+  Silueta,
+  TablaAdaptable,
   Tarjeta,
+  Vacio,
   type Portal,
 } from '@novit/ui';
 import type { Metadata } from 'next';
@@ -71,9 +78,99 @@ export default async function Vitrina({ params }: { params: Promise<{ portal: st
           Datos de ejemplo de Empresa Andina S.A.C. para revisar la marca FeSeguros.
         </Alerta>
 
+        {/* Piezas comunes de la renovación visual (T-92 #470). */}
+        <CuadriculaIndicadores destacado>
+          <Indicador
+            etiqueta="Cumplimiento"
+            valor="Meta 80 %"
+            pie="Cursos obligatorios aprobados y vigentes"
+            anillo={{ valor: 78, etiqueta: 'Cumplimiento' }}
+          />
+          <Indicador
+            etiqueta="Al día"
+            icono="check"
+            tono="exito"
+            valor={
+              <>
+                48 <small>de 62 activos</small>
+              </>
+            }
+            extra={<BarraProgreso valor={77} etiqueta="Al día" tono="exito" mostrarValor={false} />}
+          />
+          <Indicador
+            etiqueta="Por vencer"
+            icono="reloj"
+            tono="advertencia"
+            valor="7"
+            pie="Certificados en los próximos 30 días"
+          />
+          <Indicador
+            etiqueta="Vencidos"
+            icono="alerta"
+            tono="error"
+            valor="3"
+            pie="Requieren acción"
+          />
+        </CuadriculaIndicadores>
+
+        <Alerta tono="advertencia" titulo="Trabajos en altura" accion={<Boton>Recertificar</Boton>}>
+          Vence el 01/01/2027
+        </Alerta>
+
+        <Tarjeta
+          titulo="Cursos críticos"
+          variante="panel"
+          accion={<a href="#contenido">Ver reporte</a>}
+        >
+          <TablaAdaptable titulo="Cursos críticos" ocultarTitulo>
+            <thead>
+              <tr>
+                <th scope="col">Curso</th>
+                <th scope="col">Avance</th>
+                <th scope="col">Pendientes</th>
+                <th scope="col">Estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td data-columna="Curso">Trabajos en altura</td>
+                <td data-columna="Avance">48 %</td>
+                <td data-columna="Pendientes">14</td>
+                <td data-columna="Estado">
+                  <Etiqueta tono="error">Vencido</Etiqueta>
+                </td>
+              </tr>
+              <tr>
+                <td data-columna="Curso">Uso correcto del EPP</td>
+                <td data-columna="Avance">72 %</td>
+                <td data-columna="Pendientes">6</td>
+                <td data-columna="Estado">
+                  <Etiqueta tono="advertencia">Por vencer</Etiqueta>
+                </td>
+              </tr>
+            </tbody>
+          </TablaAdaptable>
+        </Tarjeta>
+
+        <section>
+          <CabeceraBloque titulo="Esperas y vacíos" />
+          <div className="vitrina__fila">
+            <Cargando texto="Cargando cursos…">
+              <Silueta forma="tarjeta" ancho={220} />
+              <Silueta lineas={2} ancho={220} />
+            </Cargando>
+            <Vacio
+              texto="Aún no tienes certificados."
+              accion={<Boton variante="secundario">Ver catálogo</Boton>}
+            />
+          </div>
+        </section>
+
         <Tarjeta titulo="Continúa aprendiendo">
           <p>Uso correcto de EPP</p>
           <BarraProgreso valor={45} etiqueta="Avance de Uso correcto de EPP" />
+          <BarraProgreso valor={30} etiqueta="Avance de Primeros auxilios" tono="advertencia" />
+          <BarraProgreso valor={78} etiqueta="Activación" meta={80} etiquetaMeta="Meta 80 %" />
           <div className="vitrina__fila">
             <Etiqueta tono="info">En progreso</Etiqueta>
             <Etiqueta tono="exito">Vigente</Etiqueta>
@@ -86,6 +183,7 @@ export default async function Vitrina({ params }: { params: Promise<{ portal: st
         <Tarjeta titulo="Mis cursos">
           <Pestanas
             etiqueta="Estado de los cursos"
+            variante="pildora"
             pestanas={[
               { id: 'todos', etiqueta: 'Todos · 6', contenido: <p>Seis cursos matriculados.</p> },
               {

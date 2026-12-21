@@ -285,17 +285,86 @@ describe('MarcoPortal', () => {
     expect(lateral.getAttribute('data-abierto')).toBe('false');
   });
 
-  it('el trabajador tiene menú inferior con Inicio, Cursos, Comunidad y Perfil', () => {
+  it('T-92 (#470): el trabajador tiene menú inferior con Inicio, Cursos, Catálogo, Certificados y «Más»', () => {
     renderMarco('trabajador');
     const inferior = screen.getByRole('navigation', { name: 'Menú inferior' });
     expect(
       within(inferior)
         .getAllByRole('link')
         .map((e) => e.textContent),
-    ).toEqual(['Inicio', 'Cursos', 'Comunidad', 'Perfil']);
+    ).toEqual(['Inicio', 'Cursos', 'Catálogo', 'Certificados']);
     expect(
       within(inferior).getByRole('link', { name: 'Inicio' }).getAttribute('aria-current'),
     ).toBe('page');
+    const mas = within(inferior).getByRole('button', { name: 'Más' });
+    expect(mas.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('T-92 (#470): «Más» abre Comunidades, Logros, Rutas, Mi rendimiento y Perfil; Escape lo cierra y devuelve el foco', async () => {
+    const usuario = userEvent.setup();
+    renderMarco('trabajador');
+    const inferior = screen.getByRole('navigation', { name: 'Menú inferior' });
+    const mas = within(inferior).getByRole('button', { name: 'Más' });
+    await usuario.click(mas);
+    expect(mas.getAttribute('aria-expanded')).toBe('true');
+    const panel = document.getElementById(mas.getAttribute('aria-controls') ?? '');
+    expect(panel).not.toBeNull();
+    const enlaces = within(panel as HTMLElement).getAllByRole('link');
+    expect(enlaces.map((e) => e.textContent)).toEqual([
+      'Comunidades',
+      'Logros',
+      'Rutas',
+      'Mi rendimiento',
+      'Perfil',
+    ]);
+    expect(document.activeElement).toBe(enlaces[0]);
+    await usuario.keyboard('{Escape}');
+    expect(mas.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(mas);
+    // Elegir una opción cierra el panel.
+    await usuario.click(mas);
+    await usuario.click(within(panel as HTMLElement).getByRole('link', { name: 'Logros' }));
+    expect(mas.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('T-92 (#470): «Más» se ve activo cuando la pantalla actual está dentro de él', () => {
+    render(
+      <MarcoPortal
+        portal="trabajador"
+        opciones={menuTrabajador}
+        rutaActual="/logros"
+        titulo="Logros"
+        usuario={{ nombre: 'Carlos Ramos', detalle: 'Operario de planta' }}
+      >
+        <p>Contenido</p>
+      </MarcoPortal>,
+    );
+    const inferior = screen.getByRole('navigation', { name: 'Menú inferior' });
+    expect(within(inferior).getByRole('button', { name: 'Más' }).getAttribute('data-actual')).toBe(
+      'true',
+    );
+    expect(within(inferior).queryByRole('link', { current: 'page' })).toBeNull();
+  });
+
+  it('T-92 (#470): el menú del admin muestra los grupos con su nombre y las mismas opciones', () => {
+    render(
+      <MenuLateral
+        opciones={filtrarMenu('admin', ['tablero.ver', 'usuario.ver', 'reporte.ver'])}
+        rutaActual="/admin/tablero"
+      />,
+    );
+    const nav = screen.getByRole('navigation', { name: 'Menú principal' });
+    expect(within(nav).getByRole('list', { name: 'Resumen' })).toBeTruthy();
+    expect(within(nav).getByRole('list', { name: 'Personas' })).toBeTruthy();
+    expect(within(nav).getByRole('list', { name: 'Seguimiento' })).toBeTruthy();
+    // Sin opciones permitidas en Formación ni Empresa, esos grupos no aparecen.
+    expect(within(nav).queryByText('Formación')).toBeNull();
+    expect(within(nav).queryByText('Empresa')).toBeNull();
+    expect(
+      within(nav)
+        .getAllByRole('link')
+        .map((e) => e.textContent),
+    ).toEqual(['Tablero', 'Usuarios', 'Reportes', 'Mi perfil']);
   });
 
   it('la consola no tiene menú inferior y muestra solo las opciones permitidas', () => {

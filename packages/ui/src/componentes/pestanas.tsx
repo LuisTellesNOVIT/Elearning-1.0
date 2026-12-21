@@ -18,9 +18,20 @@ export interface PestanasProps {
   etiqueta: string;
   seleccionInicial?: string;
   onCambio?: (id: string) => void;
+  /**
+   * `linea`: subrayado (por defecto). `pildora`: filtros en píldora con contador («Todos · 5»),
+   * desplazables en 360 px (T-92 #470).
+   */
+  variante?: 'linea' | 'pildora';
 }
 
-export function Pestanas({ pestanas, etiqueta, seleccionInicial, onCambio }: PestanasProps) {
+export function Pestanas({
+  pestanas,
+  etiqueta,
+  seleccionInicial,
+  onCambio,
+  variante = 'linea',
+}: PestanasProps) {
   const base = useId();
   const [activa, setActiva] = useState(seleccionInicial ?? pestanas[0]?.id ?? '');
   const botones = useRef(new Map<string, HTMLButtonElement>());
@@ -48,7 +59,7 @@ export function Pestanas({ pestanas, etiqueta, seleccionInicial, onCambio }: Pes
   }
 
   return (
-    <div className="fs-pestanas">
+    <div className={variante === 'pildora' ? 'fs-pestanas fs-pestanas--pildora' : 'fs-pestanas'}>
       <div role="tablist" aria-label={etiqueta} className="fs-pestanas__lista">
         {pestanas.map((pestana, indice) => {
           const seleccionada = pestana.id === activa;

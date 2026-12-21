@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="es-PE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Escuela de Prevención · Muestra de la renovación visual</title>
+<style>
+  :root{
+    --azul-50:#EEF6FA; --azul-100:#D6EAF3; --azul-200:#AED4E6; --azul-500:#287DA1; --azul-600:#1F6283; --azul-800:#123F55; --azul-900:#0B2A3A;
+    --texto:#132F3E; --texto-2:#52697B; --borde:#E3EAF1; --fondo:#F3F6F9; --blanco:#fff;
+    --exito:#0E7A56; --exito-fondo:#E3F6EF; --exito-barra:#16A673;
+    --aviso:#9A4A07; --aviso-fondo:#FFF3E0; --aviso-barra:#F59E0B;
+    --error:#B4303A; --error-fondo:#FDECEE;
+    --radio:16px; --radio-s:10px;
+    --sombra:0 1px 2px rgba(11,42,58,.06),0 6px 20px rgba(11,42,58,.06);
+    --sombra-alta:0 2px 4px rgba(11,42,58,.08),0 16px 40px rgba(11,42,58,.12);
+    --fuente:'Roboto','Helvetica Neue',Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:var(--fuente);color:var(--texto);background:#E9EEF3;line-height:1.5}
+  h1,h2,h3,p{margin:0}
+  .num{font-variant-numeric:tabular-nums}
+  svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+
+  /* ── Página de la muestra ── */
+  .doc{max-width:1320px;margin:0 auto;padding:40px 24px 80px}
+  .doc-cab{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;margin-bottom:28px}
+  .doc-cab h1{font-size:30px;font-weight:700;letter-spacing:-.02em}
+  .doc-cab p{color:var(--texto-2);max-width:640px;margin-top:6px}
+  .marca-agua{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--aviso);background:var(--aviso-fondo);padding:6px 12px;border-radius:999px}
+  .seccion{margin-top:48px}
+  .seccion > h2{font-size:13px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--azul-600);margin-bottom:6px}
+  .seccion > p{color:var(--texto-2);margin-bottom:20px;max-width:780px}
+
+  /* ── Guía de estilo ── */
+  .guia{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}
+  .guia .tarjeta{padding:22px}
+  .paleta{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .muestra{width:52px}
+  .muestra span{display:block;height:52px;border-radius:12px;border:1px solid rgba(0,0,0,.05)}
+  .muestra small{display:block;font-size:11px;color:var(--texto-2);margin-top:4px}
+  .tipos p{margin-top:8px}
+  .botones{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+
+  /* ── Componentes comunes ── */
+  .tarjeta{background:var(--blanco);border:1px solid var(--borde);border-radius:var(--radio);box-shadow:var(--sombra)}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 18px;border-radius:12px;border:1px solid transparent;font:500 15px var(--fuente);cursor:pointer;text-decoration:none;transition:background .15s,box-shadow .15s,transform .15s}
+  .btn-p{background:var(--azul-500);color:#fff;box-shadow:0 4px 12px rgba(40,125,161,.28)}
+  .btn-p:hover{background:var(--azul-600);transform:translateY(-1px)}
+  .btn-s{background:var(--blanco);color:var(--azul-600);border-color:var(--azul-200)}
+  .btn-s:hover{background:var(--azul-50)}
+  .btn-t{background:transparent;color:var(--azul-600)}
+  .btn-t:hover{background:var(--azul-50)}
+  .chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;padding:3px 10px;border-radius:999px}
+  .chip::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+  .chip-ok{color:var(--exito);background:var(--exito-fondo)}
+  .chip-aviso{color:var(--aviso);background:var(--aviso-fondo)}
+  .chip-error{color:var(--error);background:var(--error-fondo)}
+  .chip-info{color:var(--azul-600);background:var(--azul-50)}
+  .barra{height:8px;border-radius:99px;background:var(--azul-50);overflow:hidden}
+  .barra span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--azul-500),#3BA3C9)}
+  .barra.ok span{background:var(--exito-barra)}
+  .barra.aviso span{background:var(--aviso-barra)}
+  .esqueleto{height:12px;border-radius:6px;background:linear-gradient(90deg,#EEF2F6 25%,#F7F9FB 50%,#EEF2F6 75%);background-size:200% 100%;animation:brillo 1.4s infinite}
+  @keyframes brillo{to{background-position:-200% 0}}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+  /* ── Pantallas ── */
+  .pantallas{display:grid;grid-template-columns:400px 1fr;gap:32px;align-items:start}
+  @media (max-width:1100px){.pantallas{grid-template-columns:1fr}}
+  .rotulo{font-size:13px;font-weight:500;color:var(--texto-2);margin-bottom:10px;display:flex;gap:8px;align-items:center}
+  .rotulo b{color:var(--texto)}
+
+  /* Teléfono */
+  .telefono{width:384px;margin:0 auto;padding:12px;border-radius:44px;background:#0E1A22;box-shadow:var(--sombra-alta)}
+  .tel-pantalla{width:360px;height:760px;border-radius:34px;overflow:hidden;background:var(--fondo);position:relative;display:flex;flex-direction:column}
+  .tel-estado{height:30px;display:flex;justify-content:space-between;align-items:center;padding:0 22px;font-size:12px;font-weight:500;color:#fff;background:var(--azul-900)}
+  .tel-scroll{flex:1;overflow-y:auto;scrollbar-width:none}
+  .tel-scroll::-webkit-scrollbar{display:none}
+  .app-cab{display:flex;align-items:center;justify-content:space-between;padding:12px 16px 14px;background:var(--azul-900);color:#fff}
+  .app-cab img{height:26px}
+  .app-cab .acciones{display:flex;gap:6px}
+  .icono-btn{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(255,255,255,.08);color:#fff;position:relative;border:0}
+  .icono-btn .punto{position:absolute;top:9px;right:10px;width:8px;height:8px;border-radius:50%;background:#F59E0B;border:2px solid var(--azul-900)}
+  .heroe{background:linear-gradient(180deg,var(--azul-900) 0%,var(--azul-800) 62%,var(--fondo) 62%);padding:4px 16px 0}
+  .heroe h2{color:#fff;font-size:24px;font-weight:700;letter-spacing:-.01em}
+  .heroe .sub{color:var(--azul-200);font-size:14px;margin:2px 0 16px}
+  .continuar{padding:14px;display:grid;grid-template-columns:72px 1fr;gap:12px;align-items:center}
+  .portada{width:72px;height:72px;border-radius:14px;background:linear-gradient(135deg,#F97316,#B91C1C);display:grid;place-items:center;color:#fff}
+  .portada svg{width:34px;height:34px}
+  .antetitulo{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--azul-600)}
+  .continuar h3{font-size:16px;font-weight:700;line-height:1.3;margin:2px 0}
+  .continuar .leccion{font-size:13px;color:var(--texto-2)}
+  .continuar .fila{grid-column:1/-1;display:flex;align-items:center;gap:12px}
+  .continuar .fila .barra{flex:1}
+  .continuar .fila small{font-size:12px;font-weight:700;color:var(--azul-600)}
+  .continuar .btn{grid-column:1/-1;height:48px;font-size:16px}
+  .bloque{padding:20px 16px 0}
+  .bloque-cab{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+  .bloque-cab h3{font-size:17px;font-weight:700}
+  .bloque-cab a{font-size:13px;font-weight:500;color:var(--azul-600);text-decoration:none}
+  .aviso-cert{display:flex;gap:12px;align-items:center;padding:14px;border-radius:var(--radio);background:var(--aviso-fondo);border:1px solid #FBD9A6}
+  .aviso-cert .ic{width:40px;height:40px;border-radius:12px;background:#FDE3B8;color:var(--aviso);display:grid;place-items:center}
+  .aviso-cert div.t{flex:1}
+  .aviso-cert b{display:block;font-size:14px}
+  .aviso-cert small{font-size:12px;color:var(--aviso)}
+  .aviso-cert .btn{height:36px;padding:0 12px;font-size:13px}
+  .lista{display:flex;flex-direction:column;gap:10px}
+  .pend{padding:14px;display:flex;flex-direction:column;gap:8px}
+  .pend .arriba{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+  .pend h4{font-size:15px;font-weight:500;line-height:1.3;margin:0}
+  .pend .meta{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--texto-2)}
+  .pend .meta svg{width:15px;height:15px}
+  .evento{padding:14px;display:flex;gap:12px;align-items:center}
+  .fecha{width:52px;text-align:center;border-radius:12px;background:var(--azul-50);color:var(--azul-600);padding:6px 0}
+  .fecha b{display:block;font-size:20px;line-height:1}
+  .fecha small{font-size:11px;font-weight:700;text-transform:uppercase}
+  .evento .t{flex:1}
+  .evento .t b{font-size:14px;display:block}
+  .evento .t small{font-size:12px;color:var(--texto-2)}
+  .evento .btn{height:36px;padding:0 12px;font-size:13px}
+  .logros-mini{padding:14px;display:flex;align-items:center;gap:14px}
+  .nivel{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--azul-500) 0 68%,var(--azul-50) 68% 100%);}
+  .nivel span{width:44px;height:44px;border-radius:50%;background:#fff;display:grid;place-items:center;font-weight:700;color:var(--azul-600)}
+  .insignias{display:flex;gap:6px;margin-top:6px}
+  .insignias i{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-style:normal;font-size:14px}
+  .tel-nav{display:grid;grid-template-columns:repeat(5,1fr);background:#fff;border-top:1px solid var(--borde);padding:6px 4px 14px}
+  .tel-nav a{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:500;color:var(--texto-2);text-decoration:none;padding:6px 0;border-radius:12px}
+  .tel-nav a svg{width:22px;height:22px}
+  .tel-nav a.activo{color:var(--azul-600)}
+  .tel-nav a.activo svg{background:var(--azul-50);border-radius:999px;padding:3px 14px;width:52px;height:28px}
+
+  /* Escritorio */
+  .ventana{border-radius:14px;overflow:hidden;box-shadow:var(--sombra-alta);background:#fff}
+  .ventana-barra{height:34px;background:#DCE3EA;display:flex;align-items:center;gap:7px;padding:0 14px}
+  .ventana-barra i{width:11px;height:11px;border-radius:50%;background:#fff;opacity:.8}
+  .ventana-barra span{margin-left:16px;font-size:12px;color:var(--texto-2);background:#fff;padding:3px 14px;border-radius:6px}
+  .admin{display:grid;grid-template-columns:236px 1fr;min-height:720px;background:var(--fondo)}
+  .lateral{background:var(--azul-900);color:#C9DEEA;padding:18px 12px;display:flex;flex-direction:column;gap:2px}
+  .lateral img{height:30px;margin:0 8px 6px;align-self:flex-start}
+  .lateral .empresa{display:flex;align-items:center;gap:10px;margin:10px 4px 14px;padding:10px;border-radius:12px;background:rgba(255,255,255,.06)}
+  .lateral .empresa b{display:block;color:#fff;font-size:13px}
+  .lateral .empresa small{font-size:11px;color:#8FB3C7}
+  .logo-emp{width:32px;height:32px;border-radius:8px;background:#fff;color:var(--azul-800);display:grid;place-items:center;font-weight:700;font-size:13px}
+  .grupo{font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#7FA3B8;margin:14px 10px 4px}
+  .lateral a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;color:#C9DEEA;text-decoration:none;font-size:14px}
+  .lateral a:hover{background:rgba(255,255,255,.06);color:#fff}
+  .lateral a.activo{background:var(--azul-500);color:#fff;font-weight:500;box-shadow:0 4px 12px rgba(0,0,0,.2)}
+  .lateral a svg{width:18px;height:18px}
+  .principal{display:flex;flex-direction:column}
+  .barra-sup{display:flex;align-items:center;gap:16px;padding:14px 28px;background:#fff;border-bottom:1px solid var(--borde)}
+  .migas{font-size:13px;color:var(--texto-2)}
+  .migas b{color:var(--texto);font-weight:500}
+  .buscador{margin-left:auto;display:flex;align-items:center;gap:8px;width:300px;height:40px;padding:0 12px;border-radius:12px;background:var(--fondo);border:1px solid var(--borde);color:var(--texto-2);font-size:14px}
+  .buscador kbd{margin-left:auto;font:500 11px var(--fuente);border:1px solid var(--borde);border-radius:6px;padding:1px 6px;background:#fff}
+  .icono-claro{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--texto-2);border:1px solid var(--borde);background:#fff;position:relative}
+  .icono-claro .punto{position:absolute;top:8px;right:9px;width:8px;height:8px;border-radius:50%;background:#F59E0B;border:2px solid #fff}
+  .avatar{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--azul-500),var(--azul-800));color:#fff;display:grid;place-items:center;font-weight:500;font-size:14px}
+  .contenido{padding:26px 28px 32px;display:flex;flex-direction:column;gap:20px}
+  .titulo-pag{display:flex;align-items:flex-end;justify-content:space-between;gap:16px}
+  .titulo-pag h1{font-size:26px;font-weight:700;letter-spacing:-.02em}
+  .titulo-pag p{color:var(--texto-2);font-size:14px}
+  .titulo-pag .acciones{display:flex;gap:10px}
+  .kpis{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:16px}
+  .kpi{padding:18px 20px;display:flex;flex-direction:column;gap:6px;transition:transform .15s,box-shadow .15s}
+  .kpi:hover{transform:translateY(-2px);box-shadow:var(--sombra-alta)}
+  .kpi .et{font-size:13px;color:var(--texto-2);display:flex;align-items:center;gap:8px}
+  .kpi .et .ic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center}
+  .kpi .valor{font-size:30px;font-weight:700;letter-spacing:-.02em}
+  .kpi .valor small{font-size:14px;font-weight:400;color:var(--texto-2)}
+  .kpi .pie{font-size:12px;color:var(--texto-2)}
+  .kpi-cumpl{flex-direction:row;align-items:center;gap:18px;background:linear-gradient(135deg,var(--azul-800),var(--azul-500));color:#fff;border:0}
+  .kpi-cumpl .et,.kpi-cumpl .pie{color:var(--azul-100)}
+  .anillo{width:92px;height:92px;border-radius:50%;background:conic-gradient(#fff 0 78%,rgba(255,255,255,.2) 78% 100%);display:grid;place-items:center;flex-shrink:0}
+  .anillo span{width:74px;height:74px;border-radius:50%;background:var(--azul-800);display:grid;place-items:center;font-size:22px;font-weight:700}
+  .fila2{display:grid;grid-template-columns:1fr 1.25fr;gap:16px}
+  .panel{padding:20px}
+  .panel-cab{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+  .panel-cab h3{font-size:16px;font-weight:700}
+  .panel-cab a{font-size:13px;font-weight:500;color:var(--azul-600);text-decoration:none}
+  .sede{display:grid;grid-template-columns:130px 1fr 44px;align-items:center;gap:12px;padding:9px 0;font-size:14px}
+  .sede .barra{height:10px}
+  .sede b{text-align:right;font-size:14px}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th{text-align:left;font-size:12px;font-weight:500;color:var(--texto-2);padding:0 10px 10px;border-bottom:1px solid var(--borde)}
+  td{padding:12px 10px;border-bottom:1px solid var(--borde)}
+  tr:last-child td{border-bottom:0}
+  tbody tr:hover td{background:var(--azul-50)}
+  td .barra{width:110px;display:inline-block;vertical-align:middle;margin-right:8px}
+
+  /* Ingresar */
+  .ingresar{display:grid;grid-template-columns:1.05fr 1fr;min-height:640px}
+  .ing-lado{position:relative;overflow:hidden;background:radial-gradient(circle at 20% 15%,#2F8DB4 0,transparent 45%),linear-gradient(160deg,var(--azul-800),var(--azul-900));color:#fff;padding:44px;display:flex;flex-direction:column;justify-content:space-between}
+  .ing-lado img{height:36px;align-self:flex-start}
+  .ing-lado h2{font-size:34px;font-weight:700;line-height:1.15;letter-spacing:-.02em;max-width:420px}
+  .ing-lado p{color:var(--azul-100);margin-top:12px;max-width:400px}
+  .ing-lado .ilustracion{position:absolute;right:-40px;bottom:70px;width:320px;opacity:.95}
+  .ventajas{display:flex;gap:10px;flex-wrap:wrap;position:relative}
+  .ventajas span{font-size:13px;padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);display:inline-flex;gap:6px;align-items:center}
+  .ventajas svg{width:16px;height:16px}
+  .ing-form{display:flex;align-items:center;justify-content:center;padding:44px;background:#fff}
+  .formulario{width:100%;max-width:380px;display:flex;flex-direction:column;gap:18px}
+  .formulario h1{font-size:28px;font-weight:700;letter-spacing:-.02em}
+  .formulario .sub{color:var(--texto-2);margin-top:4px}
+  .campo label{display:block;font-size:14px;font-weight:500;margin-bottom:6px}
+  .entrada{display:flex;align-items:center;gap:10px;height:50px;padding:0 14px;border:1.5px solid #8A9DB0;border-radius:12px;color:var(--texto-2);background:#fff}
+  .entrada.foco{border-color:var(--azul-500);box-shadow:0 0 0 4px rgba(40,125,161,.18);color:var(--texto)}
+  .entrada span{flex:1;font-size:15px}
+  .entrada .ojo{color:var(--texto-2)}
+  .formulario .btn-p{height:50px;font-size:16px;width:100%}
+  .enlaces{display:flex;justify-content:space-between;font-size:14px}
+  .enlaces a{color:var(--azul-600);font-weight:500;text-decoration:none}
+  .separador{display:flex;align-items:center;gap:12px;color:var(--texto-2);font-size:13px}
+  .separador::before,.separador::after{content:"";flex:1;height:1px;background:var(--borde)}
+  .qr{display:flex;gap:12px;align-items:center;padding:14px;border-radius:14px;background:var(--azul-50);font-size:14px}
+  .qr .ic{width:40px;height:40px;border-radius:12px;background:#fff;color:var(--azul-600);display:grid;place-items:center}
+  .pie-op{font-size:12px;color:var(--texto-2);text-align:center}
+
+  /* Cambios */
+  .cambios{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+  .cambio{padding:18px}
+  .cambio b{display:block;margin-bottom:4px}
+  .cambio p{font-size:14px;color:var(--texto-2)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-inicio" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-cursos" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2z"/><path d="M4 20a2 2 0 0 0 2 2h13v-4"/><path d="M9 7h6"/></symbol>
+    <symbol id="i-catalogo" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
+    <symbol id="i-cert" viewBox="0 0 24 24"><circle cx="12" cy="9" r="6"/><path d="m8.5 14 -1.5 7 5-3 5 3-1.5-7"/></symbol>
+    <symbol id="i-perfil" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+    <symbol id="i-campana" viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4v16l13-8z" fill="currentColor"/></symbol>
+    <symbol id="i-reloj" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-alerta" viewBox="0 0 24 24"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></symbol>
+    <symbol id="i-fuego" viewBox="0 0 24 24"><path d="M12 22a7 7 0 0 0 7-7c0-5-5-7-5-12-3 2-6 6-6 10a3 3 0 0 1-2-2 7 7 0 0 0 6 11z"/></symbol>
+    <symbol id="i-tablero" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="10" rx="2"/><rect x="13" y="3" width="8" height="6" rx="2"/><rect x="13" y="11" width="8" height="10" rx="2"/><rect x="3" y="15" width="8" height="6" rx="2"/></symbol>
+    <symbol id="i-activ" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></symbol>
+    <symbol id="i-usuarios" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3"/></symbol>
+    <symbol id="i-ruta" viewBox="0 0 24 24"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h8"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5 10 17 19 7"/></symbol>
+    <symbol id="i-reporte" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+    <symbol id="i-encuesta" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></symbol>
+    <symbol id="i-rayo" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
+    <symbol id="i-enchufe" viewBox="0 0 24 24"><path d="M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0zM12 18v4"/></symbol>
+    <symbol id="i-pincel" viewBox="0 0 24 24"><path d="M18 3 9 12l3 3 9-9a2.1 2.1 0 0 0-3-3zM9 12c-3 0-5 2-5 5 0 2-1 3-2 4 4 0 8-1 9-5"/></symbol>
+    <symbol id="i-libro" viewBox="0 0 24 24"><path d="M2 4h7a3 3 0 0 1 3 3v14a2 2 0 0 0-2-2H2zM22 4h-7a3 3 0 0 0-3 3v14a2 2 0 0 1 2-2h8z"/></symbol>
+    <symbol id="i-lupa" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+    <symbol id="i-bajar" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></symbol>
+    <symbol id="i-ojo" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-escudo" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-celular" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 10h18M8 2v4M16 2v4"/></symbol>
+    <symbol id="i-flecha" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  </defs>
+</svg>
+
+<div class="doc">
+  <header class="doc-cab">
+    <div>
+      <h1>Renovación visual · Muestra para aprobación</h1>
+      <p>Tres pantallas con el nuevo estilo, dentro de la marca FeSeguros (azul, logo y letra Roboto). Mismas funciones y mismos textos de hoy: cambia cómo se ve y cómo se navega.</p>
+    </div>
+    <span class="marca-agua">Datos de ejemplo · [MUESTRA]</span>
+  </header>
+
+  <!-- ═════════ Guía ═════════ -->
+  <section class="seccion">
+    <h2>1 · Base visual común</h2>
+    <p>Se define una sola vez y la usan todas las pantallas de los tres portales.</p>
+    <div class="guia">
+      <div class="tarjeta">
+        <b>Colores</b>
+        <div class="paleta">
+          <div class="muestra"><span style="background:#0B2A3A"></span><small>Noche</small></div>
+          <div class="muestra"><span style="background:#123F55"></span><small>Profundo</small></div>
+          <div class="muestra"><span style="background:#287DA1"></span><small>FeSeguros</small></div>
+          <div class="muestra"><span style="background:#AED4E6"></span><small>Claro</small></div>
+          <div class="muestra"><span style="background:#EEF6FA"></span><small>Velo</small></div>
+        </div>
+        <div class="paleta">
+          <div class="muestra"><span style="background:#16A673"></span><small>Al día</small></div>
+          <div class="muestra"><span style="background:#F59E0B"></span><small>Por vencer</small></div>
+          <div class="muestra"><span style="background:#B4303A"></span><small>Vencido</small></div>
+          <div class="muestra"><span style="background:#F3F6F9"></span><small>Fondo</small></div>
+        </div>
+      </div>
+      <div class="tarjeta tipos">
+        <b>Letra Roboto, con jerarquía clara</b>
+        <p style="font-size:28px;font-weight:700;letter-spacing:-.02em">Título de pantalla</p>
+        <p style="font-size:17px;font-weight:700">Título de bloque</p>
+        <p style="font-size:15px">Texto normal para leer cómodo en el celular.</p>
+        <p style="font-size:12px;color:var(--texto-2)">Texto de apoyo y fechas</p>
+      </div>
+      <div class="tarjeta">
+        <b>Botones, estados y esperas</b>
+        <div class="botones">
+          <a class="btn btn-p" href="#">Reanudar</a>
+          <a class="btn btn-s" href="#">Ver curso</a>
+          <a class="btn btn-t" href="#">Cancelar</a>
+        </div>
+        <div class="botones">
+          <span class="chip chip-ok">Aprobado</span>
+          <span class="chip chip-aviso">Por vencer</span>
+          <span class="chip chip-error">Vencido</span>
+          <span class="chip chip-info">En curso</span>
+        </div>
+        <div style="margin-top:14px;display:flex;flex-direction:column;gap:8px">
+          <div class="esqueleto" style="width:70%"></div>
+          <div class="esqueleto" style="width:45%"></div>
+        </div>
+        <p style="font-size:12px;color:var(--texto-2);margin-top:6px">Siluetas animadas en lugar de «Cargando…».</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═════════ Pantallas ═════════ -->
+  <section class="seccion">
+    <h2>2 · Inicio del trabajador y tablero del administrador</h2>
+    <p>El trabajador ve primero lo que le toca hoy. El administrador ve el cumplimiento de un vistazo y navega con un menú agrupado por temas.</p>
+    <div class="pantallas">
+      <div>
+        <div class="rotulo"><b>Inicio · celular</b> 360 px, con la barra inferior</div>
+        <div class="telefono">
+          <div class="tel-pantalla">
+            <div class="tel-estado"><span>9:41</span><span>4G ▪▪▪</span></div>
+            <div class="tel-scroll">
+              <div class="app-cab">
+                <img src="../../apps/web/public/marca/feseguros-logo-blanco-pantalla.png" alt="FeSeguros">
+                <div class="acciones">
+                  <button class="icono-btn" aria-label="Buscar cursos"><svg class="i"><use href="#i-lupa"/></svg></button>
+                  <button class="icono-btn" aria-label="Avisos"><svg class="i"><use href="#i-campana"/></svg><span class="punto"></span></button>
+                </div>
+              </div>
+              <div class="heroe">
+                <h2>Hola, Norma</h2>
+                <p class="sub">Tienes 2 cursos obligatorios pendientes.</p>
+                <div class="tarjeta continuar">
+                  <div class="portada"><svg class="i"><use href="#i-fuego"/></svg></div>
+                  <div>
+                    <p class="antetitulo">Continúa donde lo dejaste</p>
+                    <h3>Prevención y control de incendios</h3>
+                    <p class="leccion">Módulo 2 · Uso del extintor</p>
+                  </div>
+                  <div class="fila"><div class="barra"><span style="width:62%"></span></div><small class="num">62 %</small></div>
+                  <a class="btn btn-p" href="#"><svg class="i"><use href="#i-play"/></svg> Reanudar</a>
+                </div>
+              </div>
+
+              <div class="bloque">
+                <div class="aviso-cert">
+                  <div class="ic"><svg class="i"><use href="#i-alerta"/></svg></div>
+                  <div class="t"><b>Trabajos en altura</b><small>Tu certificado vence en 12 días</small></div>
+                  <a class="btn btn-p" href="#">Recertificar</a>
+                </div>
+              </div>
+
+              <div class="bloque">
+                <div class="bloque-cab"><h3>Cursos obligatorios pendientes</h3><a href="#">Ver todos</a></div>
+                <div class="lista">
+                  <div class="tarjeta pend">
+                    <div class="arriba"><h4>Uso correcto del EPP</h4><span class="chip chip-aviso">Atrasado</span></div>
+                    <div class="barra aviso"><span style="width:30%"></span></div>
+                    <div class="meta"><svg class="i"><use href="#i-reloj"/></svg> Fecha límite: 18/12/2026 · 30 %</div>
+                  </div>
+                  <div class="tarjeta pend">
+                    <div class="arriba"><h4>Primeros auxilios y RCP</h4><span class="chip chip-info">En curso</span></div>
+                    <div class="barra"><span style="width:45%"></span></div>
+                    <div class="meta"><svg class="i"><use href="#i-reloj"/></svg> Fecha límite: 15/01/2027 · 45 %</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="bloque">
+                <div class="bloque-cab"><h3>Próximo evento</h3></div>
+                <div class="tarjeta evento">
+                  <div class="fecha"><b class="num">08</b><small>ene</small></div>
+                  <div class="t"><b>Simulacro de sismo</b><small>Planta Lurín · 10:00</small></div>
+                  <a class="btn btn-s" href="#">Asistiré</a>
+                </div>
+              </div>
+
+              <div class="bloque" style="padding-bottom:20px">
+                <div class="bloque-cab"><h3>Tus logros</h3><a href="#">Ver logros</a></div>
+                <div class="tarjeta logros-mini">
+                  <div class="nivel"><span class="num">4</span></div>
+                  <div>
+                    <b style="font-size:14px">Nivel 4 · Prevencionista</b>
+                    <div class="insignias">
+                      <i style="background:#E3F6EF">🏅</i><i style="background:#EEF6FA">🎯</i><i style="background:#FFF3E0">🔥</i>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <nav class="tel-nav" aria-label="Menú inferior">
+              <a class="activo" href="#"><svg class="i"><use href="#i-inicio"/></svg>Inicio</a>
+              <a href="#"><svg class="i"><use href="#i-cursos"/></svg>Cursos</a>
+              <a href="#"><svg class="i"><use href="#i-catalogo"/></svg>Catálogo</a>
+              <a href="#"><svg class="i"><use href="#i-cert"/></svg>Certificados</a>
+              <a href="#"><svg class="i"><use href="#i-menu"/></svg>Más</a>
+            </nav>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="rotulo"><b>Tablero · administrador de empresa</b> escritorio, 1280 px</div>
+        <div class="ventana">
+          <div class="ventana-barra"><i></i><i></i><i></i><span>novit-learning.vercel.app/admin/tablero</span></div>
+          <div class="admin">
+            <aside class="lateral" aria-label="Menú del administrador">
+              <img src="../../apps/web/public/marca/feseguros-logo-blanco-pantalla.png" alt="FeSeguros">
+              <div class="empresa"><span class="logo-emp">EA</span><div><b>Empresa Andina</b><small>Escuela de Prevención</small></div></div>
+              <p class="grupo">Resumen</p>
+              <a class="activo" href="#"><svg class="i"><use href="#i-tablero"/></svg>Tablero</a>
+              <a href="#"><svg class="i"><use href="#i-activ"/></svg>Activación</a>
+              <p class="grupo">Personas</p>
+              <a href="#"><svg class="i"><use href="#i-usuarios"/></svg>Usuarios</a>
+              <a href="#"><svg class="i"><use href="#i-encuesta"/></svg>Comunidades</a>
+              <p class="grupo">Formación</p>
+              <a href="#"><svg class="i"><use href="#i-libro"/></svg>Cursos</a>
+              <a href="#"><svg class="i"><use href="#i-ruta"/></svg>Rutas</a>
+              <a href="#"><svg class="i"><use href="#i-check"/></svg>Calificaciones</a>
+              <p class="grupo">Seguimiento</p>
+              <a href="#"><svg class="i"><use href="#i-cert"/></svg>Certificados</a>
+              <a href="#"><svg class="i"><use href="#i-reporte"/></svg>Reportes</a>
+              <a href="#"><svg class="i"><use href="#i-rayo"/></svg>Automatizaciones</a>
+              <p class="grupo">Empresa</p>
+              <a href="#"><svg class="i"><use href="#i-enchufe"/></svg>Integraciones</a>
+              <a href="#"><svg class="i"><use href="#i-pincel"/></svg>Personalización</a>
+            </aside>
+            <div class="principal">
+              <div class="barra-sup">
+                <p class="migas">Admin › <b>Tablero</b></p>
+                <div class="buscador"><svg class="i"><use href="#i-lupa"/></svg>Buscar trabajador o curso<kbd>⌘K</kbd></div>
+                <span class="icono-claro"><svg class="i"><use href="#i-campana"/></svg><span class="punto"></span></span>
+                <span class="avatar">MR</span>
+              </div>
+              <div class="contenido">
+                <div class="titulo-pag">
+                  <div><h1>Tablero</h1><p>Cumplimiento de capacitación de Empresa Andina · actualizado hoy, 08:00</p></div>
+                  <div class="acciones"><a class="btn btn-s" href="#">Todas las sedes ▾</a><a class="btn btn-p" href="#"><svg class="i"><use href="#i-bajar"/></svg> PDF</a></div>
+                </div>
+                <div class="kpis">
+                  <div class="tarjeta kpi kpi-cumpl">
+                    <div class="anillo"><span class="num">78 %</span></div>
+                    <div><p class="et">Cumplimiento</p><p class="valor num" style="font-size:20px">Meta 80 %</p><p class="pie">Cursos obligatorios aprobados y vigentes</p></div>
+                  </div>
+                  <div class="tarjeta kpi">
+                    <p class="et"><span class="ic" style="background:var(--exito-fondo);color:var(--exito)"><svg class="i"><use href="#i-check"/></svg></span>Al día</p>
+                    <p class="valor num">48 <small>de 62 activos</small></p>
+                    <div class="barra ok"><span style="width:77%"></span></div>
+                  </div>
+                  <div class="tarjeta kpi">
+                    <p class="et"><span class="ic" style="background:var(--aviso-fondo);color:var(--aviso)"><svg class="i"><use href="#i-reloj"/></svg></span>Por vencer</p>
+                    <p class="valor num">7</p>
+                    <p class="pie">Certificados en los próximos 30 días</p>
+                  </div>
+                  <div class="tarjeta kpi">
+                    <p class="et"><span class="ic" style="background:var(--error-fondo);color:var(--error)"><svg class="i"><use href="#i-alerta"/></svg></span>Vencidos</p>
+                    <p class="valor num">3</p>
+                    <p class="pie">Requieren acción</p>
+                  </div>
+                </div>
+                <div class="fila2">
+                  <div class="tarjeta panel">
+                    <div class="panel-cab"><h3>Avance por sede</h3></div>
+                    <div class="sede"><span>Planta Lurín</span><div class="barra ok"><span style="width:86%"></span></div><b class="num">86 %</b></div>
+                    <div class="sede"><span>Mina Huancayo</span><div class="barra"><span style="width:74%"></span></div><b class="num">74 %</b></div>
+                    <div class="sede"><span>Almacén Callao</span><div class="barra"><span style="width:69%"></span></div><b class="num">69 %</b></div>
+                    <div class="sede"><span>Oficina Lima</span><div class="barra aviso"><span style="width:52%"></span></div><b class="num">52 %</b></div>
+                  </div>
+                  <div class="tarjeta panel">
+                    <div class="panel-cab"><h3>Cursos críticos</h3><a href="#">Ver reporte →</a></div>
+                    <table>
+                      <thead><tr><th>Curso</th><th>Avance</th><th>Pendientes</th><th>Estado</th></tr></thead>
+                      <tbody>
+                        <tr><td>Trabajos en altura</td><td><span class="barra aviso"><span style="width:48%"></span></span><span class="num">48 %</span></td><td class="num">14</td><td><span class="chip chip-error">Crítico</span></td></tr>
+                        <tr><td>Bloqueo y etiquetado (LOTO)</td><td><span class="barra aviso"><span style="width:61%"></span></span><span class="num">61 %</span></td><td class="num">9</td><td><span class="chip chip-aviso">En riesgo</span></td></tr>
+                        <tr><td>Uso correcto del EPP</td><td><span class="barra"><span style="width:72%"></span></span><span class="num">72 %</span></td><td class="num">6</td><td><span class="chip chip-aviso">En riesgo</span></td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="seccion">
+    <h2>3 · Ingresar</h2>
+    <p>Más amplia y clara: el formulario a la derecha, la marca y el mensaje a la izquierda, y la activación con el QR a la vista para quien entra por primera vez.</p>
+    <div class="ventana">
+      <div class="ventana-barra"><i></i><i></i><i></i><span>novit-learning.vercel.app/ingresar</span></div>
+      <div class="ingresar">
+        <div class="ing-lado">
+          <img src="../../apps/web/public/marca/feseguros-logo-blanco-pantalla.png" alt="FeSeguros">
+          <div style="position:relative">
+            <h2>Capacitación que te protege a ti y a tu familia</h2>
+            <p>Escuela de Prevención: tus cursos de seguridad y salud en el trabajo, desde tu celular.</p>
+          </div>
+          <svg class="ilustracion" viewBox="0 0 320 260" aria-hidden="true">
+            <circle cx="170" cy="140" r="120" fill="rgba(255,255,255,.06)"/>
+            <path d="M80 150a90 90 0 0 1 180 0z" fill="#F5B82E"/>
+            <path d="M150 62h40v92h-40z" fill="#E9A714"/>
+            <rect x="60" y="150" width="220" height="22" rx="11" fill="#F5B82E"/>
+            <path d="M170 182s46-20 46-58v-34l-46-17-46 17v34c0 38 46 58 46 58z" fill="#fff" opacity=".95" transform="translate(70 40) scale(.55)"/>
+            <path d="m146 112 12 12 24-24" stroke="#287DA1" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round" transform="translate(70 40) scale(.55)"/>
+          </svg>
+          <div class="ventajas">
+            <span><svg class="i"><use href="#i-celular"/></svg>Desde tu celular</span>
+            <span><svg class="i"><use href="#i-cert"/></svg>Certificado con QR</span>
+            <span><svg class="i"><use href="#i-escudo"/></svg>Datos protegidos</span>
+          </div>
+        </div>
+        <div class="ing-form">
+          <div class="formulario">
+            <div><h1>Ingresar</h1><p class="sub">Escribe tus datos para continuar.</p></div>
+            <div class="campo"><label>DNI o correo</label><div class="entrada foco"><svg class="i"><use href="#i-perfil"/></svg><span>45392423</span></div></div>
+            <div class="campo"><label>Contraseña o PIN</label><div class="entrada"><svg class="i"><use href="#i-escudo"/></svg><span>••••••</span><svg class="i ojo"><use href="#i-ojo"/></svg></div></div>
+            <a class="btn btn-p" href="#">Ingresar <svg class="i"><use href="#i-flecha"/></svg></a>
+            <div class="enlaces"><a href="#">Olvidé mi PIN</a><a href="#">Olvidé mi contraseña</a></div>
+            <div class="separador">¿Primera vez?</div>
+            <div class="qr"><span class="ic"><svg class="i"><use href="#i-activ"/></svg></span><span>Escanea el QR de tu empresa o abre su enlace para activar tu cuenta con tu DNI.</span></div>
+            <p class="pie-op">Plataforma operada por NOVIT Learning</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="seccion">
+    <h2>4 · Qué cambia y qué se mantiene</h2>
+    <div class="cambios">
+      <div class="tarjeta cambio"><b>Inicio centrado en «qué me toca hoy»</b><p>El curso a continuar con un botón grande, lo urgente en color y después los pendientes, el evento y los logros.</p></div>
+      <div class="tarjeta cambio"><b>Barra inferior con 5 accesos</b><p>Inicio, Cursos, Catálogo, Certificados y «Más» (Comunidades, Logros, Rutas, Mi rendimiento y Perfil).</p></div>
+      <div class="tarjeta cambio"><b>Menú del administrador por temas</b><p>Las mismas opciones de hoy, agrupadas en Resumen, Personas, Formación, Seguimiento y Empresa, con la ubicación siempre visible.</p></div>
+      <div class="tarjeta cambio"><b>Lo que no cambia</b><p>Funciones, textos, permisos y reglas. Contraste accesible, celular de 360 px y menos de 3 s en 3G.</p></div>
+    </div>
+  </section>
+</div>
+</body>
+</html>

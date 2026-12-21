@@ -20,7 +20,45 @@ describe('Marca FeSeguros (T-09 #56)', () => {
     expect(css).toContain('--color-primario: #287DA1;');
     expect(css).toContain('--color-primario-oscuro: #1F6283;');
     expect(css).toContain("--fuente-base: 'Roboto'");
-    expect(css.split('\n')).toHaveLength(Object.keys(marca.colores).length + 1);
+    const total =
+      Object.keys(marca.colores).length +
+      1 +
+      Object.keys(marca.tipografia.tamanos).length +
+      Object.keys(marca.radios).length +
+      Object.keys(marca.sombras).length +
+      Object.keys(marca.espacios).length;
+    expect(css.split('\n')).toHaveLength(total);
+  });
+
+  it('T-92 (#470): trae la escala del azul FeSeguros, radios de 10 a 20 px y espaciado de 4/8', () => {
+    expect(marca.colores).toMatchObject({
+      noche: '#0B2A3A',
+      profundo: '#123F55',
+      primario: '#287DA1',
+      claro: '#AED4E6',
+      velo: '#EEF6FA',
+    });
+    const css = variablesCss();
+    expect(css).toContain('--color-noche: #0B2A3A;');
+    expect(css).toContain('--radio-m: 12px;');
+    expect(css).toContain('--radio-xl: 20px;');
+    expect(css).toContain('--espacio-2: 8px;');
+    expect(css).toContain('--sombra-suave:');
+    expect(css).toContain('--texto-titulo:');
+    for (const radio of Object.values(marca.radios)) {
+      const px = Number.parseInt(radio, 10);
+      expect(px).toBeGreaterThanOrEqual(10);
+      expect(px).toBeLessThanOrEqual(20);
+    }
+    for (const espacio of Object.values(marca.espacios)) {
+      expect(Number.parseInt(espacio, 10) % 4).toBe(0);
+    }
+  });
+
+  it('RN-ORG-07: variablesCss acepta la marca de otra aseguradora con su propio azul', () => {
+    const otra = { ...marca, colores: { ...marca.colores, primario: '#005B96' } };
+    const css = variablesCss(otra as unknown as typeof marca);
+    expect(css).toContain('--color-primario: #005B96;');
   });
 });
 
@@ -35,10 +73,7 @@ describe('Contraste WCAG 2.1 AA', () => {
     expect(() => contraste('azul', '#FFFFFF')).toThrow('Color no válido');
   });
 
-  it('B1 (#185): el texto secundario no llega a 4.5:1 sobre el fondo resaltado; el ítem activo usa el azul oscuro', () => {
-    expect(contraste(marca.colores.textoSecundario, marca.colores.fondoResaltado)).toBeLessThan(
-      4.5,
-    );
+  it('B1 (#185): el ítem activo y la etiqueta informativa usan el azul oscuro sobre el velo', () => {
     expect(
       contraste(marca.colores.primarioOscuro, marca.colores.fondoResaltado),
     ).toBeGreaterThanOrEqual(4.5);

@@ -498,10 +498,11 @@ Entonces('El color y el logo de FeSeguros no cambian', async ({ page, mundo }) =
   });
   const antes = dato(mundo, 'aseguradoraAntes') as { id: string };
   expect(await bd().aseguradora.findUniqueOrThrow({ where: { id: antes.id } })).toEqual(antes);
-  // El logo de FeSeguros en su copia para pantalla (bug #400); el original es el de los PDF.
+  // El logo de FeSeguros en su copia para pantalla (bug #400); el original es el de los PDF. Desde
+  // la renovación visual (T-92 #470) el menú lateral va en azul noche y usa la copia blanca.
   await expect(page.locator('.fs-marca__logos img.fs-logo').first()).toHaveAttribute(
     'src',
-    '/marca/feseguros-logo-pantalla.png',
+    '/marca/feseguros-logo-blanco-pantalla.png',
   );
 });
 

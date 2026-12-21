@@ -14,13 +14,16 @@ export type { ColorMarca, EmpresaMarca, Marca, MarcaAseguradora } from './marca.
 export {
   esRutaActiva,
   filtrarMenu,
+  gruposMenu,
   menuAdmin,
   menuConsola,
   menusPorPortal,
   menuTrabajador,
   opcionesMenuInferior,
+  opcionesMenuMas,
+  seccionesMenu,
 } from './menus.js';
-export type { OpcionMenu, PermisoMenu, Portal } from './menus.js';
+export type { GrupoMenu, OpcionMenu, PermisoMenu, Portal, SeccionMenu } from './menus.js';
 
 export { Icono, nombresIconos } from './iconos.js';
 export type { NombreIcono } from './iconos.js';
@@ -31,6 +34,7 @@ export {
   BarraProgreso,
   Boton,
   CampoSeleccion,
+  clasesBoton,
   CampoTexto,
   Casilla,
   EnlaceSaltar,
@@ -43,6 +47,8 @@ export type {
   BarraProgresoProps,
   BotonProps,
   CampoSeleccionProps,
+  OpcionesBoton,
+  TamanoBoton,
   CampoTextoProps,
   CasillaProps,
   EtiquetaProps,
@@ -54,6 +60,42 @@ export type {
 
 export { LogoAseguradora, MarcaPortal, PieOperador } from './componentes/marca-portal.js';
 export type { LogoAseguradoraProps, MarcaPortalProps } from './componentes/marca-portal.js';
+
+export {
+  Anillo,
+  BarraFiltros,
+  CabeceraBloque,
+  CabeceraDetalle,
+  Cargando,
+  CuadriculaIndicadores,
+  Indicador,
+  NavegacionPildoras,
+  Paginacion,
+  PlantillaPagina,
+  Silueta,
+  TablaAdaptable,
+  Vacio,
+  VerMas,
+} from './componentes/estructura.js';
+export type {
+  AnilloProps,
+  CabeceraBloqueProps,
+  CabeceraDetalleProps,
+  CargandoProps,
+  IndicadorProps,
+  Miga,
+  NavegacionPildorasProps,
+  PaginacionProps,
+  Pildora,
+  PlantillaPaginaProps,
+  SiluetaProps,
+  TablaAdaptableProps,
+  VacioProps,
+  VerMasProps,
+} from './componentes/estructura.js';
+
+export { Ventana } from './componentes/ventana.js';
+export type { VentanaProps } from './componentes/ventana.js';
 
 export { Pestanas } from './componentes/pestanas.js';
 export type { Pestana, PestanasProps } from './componentes/pestanas.js';

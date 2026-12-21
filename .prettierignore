@@ -1,5 +1,7 @@
 # Especificación e instrucciones: no se reformatean.
 docs/especificacion/
+# Muestra de la renovación visual aprobada por NOVIT el 20/12/2026 (T-92 #470): se guarda tal cual.
+docs/diseno/
 CLAUDE.md
 *.zip
 .claude/

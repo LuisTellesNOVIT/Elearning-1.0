@@ -52,6 +52,11 @@ export interface MarcaPortalProps {
   /** Empresa del usuario (portales del trabajador y del admin). */
   empresa?: EmpresaMarca | null;
   aseguradora?: MarcaAseguradora;
+  /**
+   * `oscuro`: sobre el menú lateral azul noche (T-92 #470), con el logo blanco en carga diferida
+   * para que el celular, donde el menú está oculto, no lo descargue (bug #400).
+   */
+  tema?: 'claro' | 'oscuro';
 }
 
 /** Bloque de marca del menú lateral: logos, nombre del portal y nombre de la empresa. */
@@ -59,6 +64,7 @@ export function MarcaPortal({
   portal,
   empresa,
   aseguradora = aseguradoraFeSeguros,
+  tema = 'claro',
 }: MarcaPortalProps) {
   const enConsola = portal === 'consola';
   const titulo = enConsola ? `${marca.operador} · Consola` : aseguradora.nombre_portal;
@@ -70,9 +76,13 @@ export function MarcaPortal({
   const logoEmpresa = !enConsola && empresa?.logo_url ? empresa.logo_url : null;
 
   return (
-    <div className="fs-marca">
+    <div className={tema === 'oscuro' ? 'fs-marca fs-marca--oscuro' : 'fs-marca'}>
       <div className="fs-marca__logos">
-        <LogoAseguradora aseguradora={aseguradora} />
+        <LogoAseguradora
+          aseguradora={aseguradora}
+          variante={tema === 'oscuro' ? 'blanco' : 'color'}
+          diferido={tema === 'oscuro'}
+        />
         {logoEmpresa && empresa ? (
           <img
             className="fs-marca__logo-empresa"
