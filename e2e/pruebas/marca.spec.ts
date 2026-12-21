@@ -77,16 +77,23 @@ for (const { portal, titulo, marca, sub } of portales) {
         await expect(botonMenu).toBeHidden();
       }
 
+      // T-92 (#470): el menú lateral va en azul noche con el logo blanco, en carga diferida.
       const logo = lateral.getByRole('img', { name: 'FeSeguros' });
       await expect(logo).toBeVisible();
-      expect(await logo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+      await expect(logo).toHaveAttribute('src', /feseguros-logo-blanco/);
+      await expect
+        .poll(() => logo.evaluate((img: HTMLImageElement) => img.naturalWidth))
+        .toBeGreaterThan(0);
+      await expect(lateral).toHaveCSS('background-color', 'rgb(11, 42, 58)');
       await expect(lateral.getByText(marca, { exact: true })).toBeVisible();
       await expect(lateral.getByText(sub, { exact: true })).toBeVisible();
       await expect(lateral.getByText('Plataforma operada por NOVIT Learning')).toBeVisible();
 
+      // La opción actual: texto blanco sobre el azul FeSeguros (4.63:1).
       const actual = lateral.locator('a[aria-current="page"]');
       await expect(actual).toHaveCount(1);
-      await expect(actual).toHaveCSS('color', 'rgb(31, 98, 131)');
+      await expect(actual).toHaveCSS('color', 'rgb(255, 255, 255)');
+      await expect(actual).toHaveCSS('background-color', 'rgb(40, 125, 161)');
 
       if (info.project.name === 'movil-360') {
         await page.keyboard.press('Escape');
@@ -126,7 +133,9 @@ test('B2: al pasar a escritorio con el menú abierto, se cierra y libera el foco
   expect(await lateral.evaluate((nodo) => nodo.contains(document.activeElement))).toBe(false);
 });
 
-test('el trabajador tiene menú inferior solo en el celular', async ({ page }, info) => {
+test('T-92 (#470): el trabajador tiene menú inferior con «Más» solo en el celular', async ({
+  page,
+}, info) => {
   await page.goto('/vitrina/trabajador');
   const inferior = page.getByRole('navigation', { name: 'Menú inferior' });
   if (info.project.name === 'movil-360') {
@@ -134,10 +143,49 @@ test('el trabajador tiene menú inferior solo en el celular', async ({ page }, i
     await expect(inferior.getByRole('link')).toHaveText([
       'Inicio',
       'Cursos',
-      'Comunidad',
+      'Catálogo',
+      'Certificados',
+    ]);
+    const mas = inferior.getByRole('button', { name: 'Más' });
+    await expect(mas).toHaveAttribute('aria-expanded', 'false');
+    await mas.click();
+    await expect(inferior.getByRole('link')).toHaveText([
+      'Inicio',
+      'Cursos',
+      'Catálogo',
+      'Certificados',
+      'Comunidades',
+      'Logros',
+      'Rutas',
+      'Mi rendimiento',
       'Perfil',
     ]);
+    await expect(inferior.getByRole('link', { name: 'Comunidades' })).toBeFocused();
+    expect(await sinDesbordeHorizontal(page)).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect(mas).toHaveAttribute('aria-expanded', 'false');
+    await expect(mas).toBeFocused();
   } else {
     await expect(inferior).toBeHidden();
   }
+});
+
+test('T-92 (#470): el menú del admin se agrupa en Resumen, Personas, Formación, Seguimiento y Empresa', async ({
+  page,
+}, info) => {
+  await page.goto('/vitrina/admin');
+  if (info.project.name === 'movil-360') {
+    await page.getByRole('button', { name: 'Menú', exact: true }).click();
+  }
+  const menu = page.getByRole('navigation', { name: 'Menú principal' });
+  for (const grupo of ['Resumen', 'Personas', 'Formación', 'Seguimiento', 'Empresa']) {
+    await expect(menu.getByRole('list', { name: grupo })).toBeVisible();
+  }
+  await expect(menu.getByRole('list', { name: 'Resumen' }).getByRole('link')).toHaveText([
+    'Tablero',
+    'Activación',
+  ]);
+  // Mismas opciones de siempre: 15 del admin y «Mi perfil».
+  await expect(menu.getByRole('link')).toHaveCount(16);
+  expect(await sinDesbordeHorizontal(page)).toBe(true);
 });

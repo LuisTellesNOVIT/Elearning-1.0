@@ -16,29 +16,64 @@ export const marca = {
     primario: '#287DA1',
     /** Hover de botones, enlaces y texto de la opción activa del menú (6.70:1 sobre blanco). */
     primarioOscuro: '#1F6283',
-    texto: '#1B3A4B',
-    textoSecundario: '#5A7184',
+    /**
+     * Escala del azul FeSeguros de la renovación visual (T-92 #470, aprobada por NOVIT el
+     * 20/12/2026): noche y profundo para el menú lateral y los encabezados oscuros; claro y velo
+     * para fondos suaves, pistas de barra y la opción resaltada.
+     */
+    noche: '#0B2A3A',
+    profundo: '#123F55',
+    claro: '#AED4E6',
+    velo: '#EEF6FA',
+    texto: '#132F3E',
+    textoSecundario: '#52697B',
+    /** Texto de las opciones del menú lateral oscuro (10.75:1 sobre noche). */
+    menuTexto: '#C9DEEA',
+    /** Títulos de grupo del menú lateral oscuro (6.71:1 sobre noche). */
+    menuGrupo: '#8FB3C7',
     /** Bordes decorativos (tarjetas, separadores). No sirve para límites de controles. */
-    borde: '#E4EAF2',
+    borde: '#E3EAF1',
     /** Borde de campos y casillas: 3.34:1 sobre blanco (WCAG 1.4.11, mínimo 3:1). */
     bordeControl: '#7A8FA3',
     superficie: '#FFFFFF',
-    fondo: '#F6F8FB',
-    fondoResaltado: '#E6F3FB',
+    fondo: '#F3F6F9',
+    /** Fondo de la opción activa, chips informativos y filas resaltadas: el velo. */
+    fondoResaltado: '#EEF6FA',
     /** Verde de barras completas. Solo para elementos no textuales (3.12:1). */
     exito: '#16A673',
     exitoTexto: '#0E7A56',
     exitoFondo: '#E3F6EF',
-    advertenciaTexto: '#B45309',
-    advertenciaFondo: '#FEF3E2',
-    errorTexto: '#C03840',
-    errorFondo: '#FDEAEB',
+    /** Ámbar de barras «aviso» y puntos. Solo para elementos no textuales. */
+    advertencia: '#F59E0B',
+    advertenciaTexto: '#9A4A07',
+    advertenciaFondo: '#FFF3E0',
+    errorTexto: '#B4303A',
+    errorFondo: '#FDECEE',
     /** Indicador de foco del teclado. */
     foco: '#1F6283',
   },
   tipografia: {
     familia: "'Roboto', 'Helvetica Neue', Arial, sans-serif",
+    /** Jerarquía de la muestra aprobada: título de pantalla, de bloque, texto y apoyo. */
+    tamanos: {
+      titulo: '1.625rem',
+      tituloMovil: '1.375rem',
+      bloque: '1.0625rem',
+      texto: '0.9375rem',
+      apoyo: '0.75rem',
+      cifra: '1.875rem',
+    },
   },
+  /** Radios de 10 a 20 px (controles pequeños, botones y campos, tarjetas, ventanas). */
+  radios: { s: '10px', m: '12px', l: '16px', xl: '20px' },
+  /** Sombras suaves con el azul noche. */
+  sombras: {
+    suave: '0 1px 2px rgb(11 42 58 / 6%), 0 6px 20px rgb(11 42 58 / 6%)',
+    alta: '0 2px 4px rgb(11 42 58 / 8%), 0 16px 40px rgb(11 42 58 / 12%)',
+    primario: '0 4px 12px rgb(40 125 161 / 28%)',
+  },
+  /** Espaciado en pasos de 4 y 8 px. */
+  espacios: { 1: '4px', 2: '8px', 3: '12px', 4: '16px', 5: '20px', 6: '24px', 8: '32px' },
 } as const;
 
 export type Marca = typeof marca;
@@ -104,12 +139,21 @@ function aKebab(nombre: string): string {
   return nombre.replace(/[A-Z]/g, (letra) => `-${letra.toLowerCase()}`);
 }
 
-/** Variables CSS de la marca (`--color-…` y `--fuente-base`), para inyectarlas en `:root`. */
+/**
+ * Variables CSS de la marca para inyectarlas en `:root`: `--color-…`, `--fuente-base` y, desde la
+ * renovación visual (T-92 #470), `--texto-…` (tamaños), `--radio-…`, `--sombra-…` y `--espacio-…`.
+ */
 export function variablesCss(m: Marca = marca): string {
-  const colores = Object.entries(m.colores).map(
-    ([nombre, valor]) => `--color-${aKebab(nombre)}: ${valor};`,
-  );
-  return [...colores, `--fuente-base: ${m.tipografia.familia};`].join('\n');
+  const grupo = (prefijo: string, valores: Record<string, string>) =>
+    Object.entries(valores).map(([nombre, valor]) => `--${prefijo}-${aKebab(nombre)}: ${valor};`);
+  return [
+    ...grupo('color', m.colores),
+    `--fuente-base: ${m.tipografia.familia};`,
+    ...grupo('texto', m.tipografia.tamanos),
+    ...grupo('radio', m.radios),
+    ...grupo('sombra', m.sombras),
+    ...grupo('espacio', m.espacios),
+  ].join('\n');
 }
 
 function luminancia(hex: string): number {
@@ -136,6 +180,15 @@ export function contraste(primerPlano: string, fondo: string): number {
  */
 export const combinacionesDeTexto: readonly (readonly [ColorMarca, ColorMarca, string])[] = [
   ['texto', 'superficie', 'Texto sobre blanco'],
+  ['texto', 'velo', 'Texto sobre el velo'],
+  ['textoSecundario', 'velo', 'Texto secundario sobre el velo (pista, tarjeta resaltada)'],
+  ['superficie', 'noche', 'Texto blanco sobre el menú lateral y los encabezados oscuros'],
+  ['superficie', 'profundo', 'Texto blanco sobre el encabezado profundo'],
+  ['claro', 'noche', 'Texto de apoyo sobre el encabezado oscuro'],
+  ['claro', 'profundo', 'Texto de apoyo sobre el azul profundo'],
+  ['menuTexto', 'noche', 'Opciones del menú lateral oscuro'],
+  ['menuGrupo', 'noche', 'Títulos de grupo del menú lateral oscuro'],
+  ['primarioOscuro', 'velo', 'Etiqueta informativa y enlaces sobre el velo'],
   ['texto', 'fondo', 'Texto sobre el fondo de página'],
   ['textoSecundario', 'superficie', 'Texto secundario sobre blanco'],
   ['textoSecundario', 'fondo', 'Texto secundario sobre el fondo de página'],
@@ -161,4 +214,6 @@ export const combinacionesNoTextuales: readonly (readonly [ColorMarca, ColorMarc
   ['foco', 'fondo', 'Indicador de foco sobre el fondo de página'],
   ['primario', 'superficie', 'Barra de progreso'],
   ['exito', 'superficie', 'Barra de progreso completa'],
+  ['primario', 'velo', 'Barra de progreso sobre su pista'],
+  ['bordeControl', 'velo', 'Borde de campos sobre el velo'],
 ];

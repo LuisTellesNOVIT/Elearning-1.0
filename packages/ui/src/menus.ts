@@ -33,14 +33,26 @@ export type PermisoMenu =
   | 'integracion.gestionar'
   | 'equipo.gestionar';
 
+/**
+ * Grupos del menú del admin (T-92 #470, renovación visual aprobada por NOVIT el 20/12/2026): las
+ * mismas opciones, ordenadas por tema. Una opción sin grupo va al final, sin título.
+ */
+export const gruposMenu = ['Resumen', 'Personas', 'Formación', 'Seguimiento', 'Empresa'] as const;
+export type GrupoMenu = (typeof gruposMenu)[number];
+
 export interface OpcionMenu {
   etiqueta: string;
   ruta: string;
   icono: NombreIcono;
   /** Permiso que la habilita. `null`: la ve todo usuario que entra al portal. */
   permiso: PermisoMenu | null;
-  /** Etiqueta del menú inferior en el celular (solo portal del trabajador). */
+  /**
+   * Etiqueta del menú inferior en el celular (solo portal del trabajador). Las opciones sin ella
+   * van en «Más» (T-92 #470).
+   */
   etiquetaCorta?: string;
+  /** Grupo del menú lateral (solo portal del admin, T-92 #470). */
+  grupo?: GrupoMenu;
 }
 
 /** Portal del trabajador (sección 4). Sus opciones no dependen de una clave de permiso. */
@@ -53,73 +65,119 @@ export const menuTrabajador: readonly OpcionMenu[] = [
     permiso: null,
     etiquetaCorta: 'Cursos',
   },
-  { etiqueta: 'Catálogo', ruta: '/catalogo', icono: 'catalogo', permiso: null },
   {
-    etiqueta: 'Comunidades',
-    ruta: '/comunidades',
-    icono: 'comunidades',
+    etiqueta: 'Catálogo',
+    ruta: '/catalogo',
+    icono: 'catalogo',
     permiso: null,
-    etiquetaCorta: 'Comunidad',
+    etiquetaCorta: 'Catálogo',
   },
-  { etiqueta: 'Certificados', ruta: '/certificados', icono: 'certificados', permiso: null },
+  { etiqueta: 'Comunidades', ruta: '/comunidades', icono: 'comunidades', permiso: null },
+  {
+    etiqueta: 'Certificados',
+    ruta: '/certificados',
+    icono: 'certificados',
+    permiso: null,
+    etiquetaCorta: 'Certificados',
+  },
   { etiqueta: 'Logros', ruta: '/logros', icono: 'logros', permiso: null },
   { etiqueta: 'Rutas', ruta: '/rutas', icono: 'rutas', permiso: null },
   { etiqueta: 'Mi rendimiento', ruta: '/mi-rendimiento', icono: 'rendimiento', permiso: null },
-  { etiqueta: 'Perfil', ruta: '/perfil', icono: 'perfil', permiso: null, etiquetaCorta: 'Perfil' },
+  { etiqueta: 'Perfil', ruta: '/perfil', icono: 'perfil', permiso: null },
 ];
 
 /**
  * Portal del admin corporativo (sección 5): admin_empresa y supervisor (este último, limitado
  * por sus permisos). «Activación» va justo debajo de Tablero (5.14). Sin «Leads»: los leads son
  * de la aseguradora y se ven en la consola (decisión de NOVIT en #120).
+ *
+ * T-92 (#470): el menú lateral las muestra agrupadas en Resumen, Personas, Formación, Seguimiento y
+ * Empresa (renovación visual aprobada por NOVIT el 20/12/2026); «Mi perfil» va al final, sin grupo.
  */
 export const menuAdmin: readonly OpcionMenu[] = [
-  { etiqueta: 'Tablero', ruta: '/admin/tablero', icono: 'tablero', permiso: 'tablero.ver' },
+  {
+    etiqueta: 'Tablero',
+    ruta: '/admin/tablero',
+    icono: 'tablero',
+    permiso: 'tablero.ver',
+    grupo: 'Resumen',
+  },
   {
     etiqueta: 'Activación',
     ruta: '/admin/activacion',
     icono: 'activacion',
     permiso: 'activacion.ver',
+    grupo: 'Resumen',
   },
-  { etiqueta: 'Usuarios', ruta: '/admin/usuarios', icono: 'comunidades', permiso: 'usuario.ver' },
-  { etiqueta: 'Cursos', ruta: '/admin/cursos', icono: 'cursos', permiso: 'curso.gestionar' },
+  {
+    etiqueta: 'Usuarios',
+    ruta: '/admin/usuarios',
+    icono: 'comunidades',
+    permiso: 'usuario.ver',
+    grupo: 'Personas',
+  },
+  {
+    etiqueta: 'Cursos',
+    ruta: '/admin/cursos',
+    icono: 'cursos',
+    permiso: 'curso.gestionar',
+    grupo: 'Formación',
+  },
   {
     etiqueta: 'Contenido SCORM',
     ruta: '/admin/scorm',
     icono: 'scorm',
     permiso: 'curso.gestionar',
+    grupo: 'Formación',
   },
   {
     etiqueta: 'Banco de preguntas',
     ruta: '/admin/banco-de-preguntas',
     icono: 'banco',
     permiso: 'banco.gestionar',
+    grupo: 'Formación',
   },
   {
     etiqueta: 'Calificaciones',
     ruta: '/admin/calificaciones',
     icono: 'calificaciones',
     permiso: 'calificacion.ver',
+    grupo: 'Formación',
   },
-  { etiqueta: 'Rutas', ruta: '/admin/rutas', icono: 'rutasAdmin', permiso: 'ruta.gestionar' },
+  {
+    etiqueta: 'Rutas',
+    ruta: '/admin/rutas',
+    icono: 'rutasAdmin',
+    permiso: 'ruta.gestionar',
+    grupo: 'Formación',
+  },
   {
     etiqueta: 'Automatizaciones',
     ruta: '/admin/automatizaciones',
     icono: 'automatizaciones',
     permiso: 'automatizacion.gestionar',
+    grupo: 'Seguimiento',
   },
   {
     etiqueta: 'Certificados',
     ruta: '/admin/certificados',
     icono: 'certificados',
     permiso: 'certificado.ver',
+    grupo: 'Seguimiento',
   },
-  { etiqueta: 'Reportes', ruta: '/admin/reportes', icono: 'reportes', permiso: 'reporte.ver' },
+  {
+    etiqueta: 'Reportes',
+    ruta: '/admin/reportes',
+    icono: 'reportes',
+    permiso: 'reporte.ver',
+    grupo: 'Seguimiento',
+  },
   {
     etiqueta: 'Encuestas',
     ruta: '/admin/encuestas',
     icono: 'encuestas',
     permiso: 'encuesta.ver_resultados',
+    grupo: 'Seguimiento',
   },
   /**
    * «Comunidades» (T-50 #361, P-166 #351 punto 11): el admin de empresa crea, edita, archiva y
@@ -131,18 +189,21 @@ export const menuAdmin: readonly OpcionMenu[] = [
     ruta: '/admin/comunidades',
     icono: 'comunidades',
     permiso: 'comunidad.moderar',
+    grupo: 'Personas',
   },
   {
     etiqueta: 'Integraciones',
     ruta: '/admin/integraciones',
     icono: 'integracionesAdmin',
     permiso: 'sso.gestionar',
+    grupo: 'Empresa',
   },
   {
     etiqueta: 'Personalización',
     ruta: '/admin/personalizacion',
     icono: 'personalizacion',
     permiso: 'empresa.configurar',
+    grupo: 'Empresa',
   },
   /** «Mi perfil» (HU-T12 #89, P-135 #256): supervisor y admin de empresa. */
   { etiqueta: 'Mi perfil', ruta: '/admin/perfil', icono: 'perfil', permiso: null },
@@ -209,6 +270,34 @@ export function filtrarMenu(portal: Portal, permisos: Iterable<string>): OpcionM
 /** Opciones del menú inferior del celular: las que tienen etiqueta corta. */
 export function opcionesMenuInferior(opciones: readonly OpcionMenu[]): OpcionMenu[] {
   return opciones.filter((opcion) => opcion.etiquetaCorta !== undefined);
+}
+
+/** Opciones de «Más» en el menú inferior del celular: las que no tienen etiqueta corta (T-92 #470). */
+export function opcionesMenuMas(opciones: readonly OpcionMenu[]): OpcionMenu[] {
+  return opciones.filter((opcion) => opcion.etiquetaCorta === undefined);
+}
+
+export interface SeccionMenu {
+  /** `null`: opciones sin grupo, al final y sin título. */
+  grupo: GrupoMenu | null;
+  opciones: OpcionMenu[];
+}
+
+/**
+ * Secciones del menú lateral en el orden de `gruposMenu` (T-92 #470), sin las vacías (las opciones
+ * ya vienen filtradas por permisos). Dentro de cada grupo se conserva el orden del menú. Si
+ * ninguna opción tiene grupo (trabajador y consola), devuelve una sola sección sin título.
+ */
+export function seccionesMenu(opciones: readonly OpcionMenu[]): SeccionMenu[] {
+  const secciones: SeccionMenu[] = gruposMenu.map((grupo) => ({
+    grupo,
+    opciones: opciones.filter((opcion) => opcion.grupo === grupo),
+  }));
+  secciones.push({
+    grupo: null,
+    opciones: opciones.filter((opcion) => opcion.grupo === undefined),
+  });
+  return secciones.filter((seccion) => seccion.opciones.length > 0);
 }
 
 /** La opción activa es la de la ruta actual o la de la sección que la contiene. */

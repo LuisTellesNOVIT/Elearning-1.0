@@ -79,17 +79,21 @@ a:hover {
   justify-content: center;
   gap: 8px;
   min-height: 44px; /* objetivo táctil cómodo en el celular */
-  padding: 10px 20px;
-  border: 2px solid transparent;
-  border-radius: 10px;
+  padding: 10px 18px;
+  border: 1px solid transparent;
+  border-radius: var(--radio-m, 12px);
   font: inherit;
   font-size: 0.9375rem;
-  font-weight: 700;
+  font-weight: 500;
   line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
   cursor: pointer;
   transition:
     background 0.15s ease,
-    border-color 0.15s ease;
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.15s ease;
 }
 
 .fs-boton:disabled {
@@ -100,20 +104,23 @@ a:hover {
 .fs-boton--primario {
   background: var(--color-primario);
   color: var(--color-superficie);
+  box-shadow: var(--sombra-primario);
 }
 
 .fs-boton--primario:hover:not(:disabled) {
   background: var(--color-primario-oscuro);
+  transform: translateY(-1px);
 }
 
 .fs-boton--secundario {
   background: var(--color-superficie);
-  border-color: var(--color-primario-oscuro);
+  border-color: var(--color-claro);
   color: var(--color-primario-oscuro);
 }
 
 .fs-boton--secundario:hover:not(:disabled) {
-  background: var(--color-fondo-resaltado);
+  background: var(--color-velo);
+  border-color: var(--color-primario);
 }
 
 .fs-boton--peligro {
@@ -121,14 +128,30 @@ a:hover {
   color: var(--color-superficie);
 }
 
+.fs-boton--peligro:hover:not(:disabled) {
+  filter: brightness(0.92);
+}
+
 .fs-boton--texto {
   background: transparent;
   color: var(--color-primario-oscuro);
-  padding-inline: 8px;
+  padding-inline: 10px;
 }
 
 .fs-boton--texto:hover:not(:disabled) {
-  text-decoration: underline;
+  background: var(--color-velo);
+}
+
+/* Acción principal: 48 px en el celular y 50 px desde la tableta (Reanudar, Ingresar). */
+.fs-boton--grande {
+  min-height: 48px;
+  font-size: 1rem;
+}
+
+@media (min-width: 768px) {
+  .fs-boton--grande {
+    min-height: 50px;
+  }
 }
 
 .fs-boton--bloque {
@@ -141,6 +164,7 @@ a:hover {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-width: 0;
 }
 
 .fs-campo__etiqueta {
@@ -152,11 +176,30 @@ a:hover {
   width: 100%;
   min-height: 44px;
   padding: 10px 12px;
-  border: 1px solid var(--color-borde-control);
-  border-radius: 10px;
+  border: 1.5px solid var(--color-borde-control);
+  border-radius: var(--radio-m, 12px);
   background: var(--color-superficie);
   color: var(--color-texto);
   font: inherit;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+/* Foco azul de la muestra: borde FeSeguros y halo suave. */
+.fs-campo__control:focus-visible,
+.fs-campo__control:focus {
+  border-color: var(--color-primario);
+  outline: 2px solid var(--color-foco);
+  outline-offset: 1px;
+  box-shadow: 0 0 0 4px rgb(40 125 161 / 18%);
+}
+
+/* Campo grande de 50 px (Ingresar, activación por DNI). */
+.fs-campo--grande .fs-campo__control {
+  min-height: 50px;
+  padding: 12px 14px;
+  font-size: 1rem;
 }
 
 .fs-clave {
@@ -178,7 +221,7 @@ a:hover {
   height: 100%;
   min-height: 44px;
   border: 0;
-  border-radius: 0 10px 10px 0;
+  border-radius: 0 var(--radio-m, 12px) var(--radio-m, 12px) 0;
   background: transparent;
   color: var(--color-texto-secundario);
   cursor: pointer;
@@ -231,16 +274,63 @@ a:hover {
   grid-column: 2;
 }
 
+/* Barra de filtros: buscador, selectores y casillas; en 360 px, uno debajo del otro. */
+.fs-filtros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 12px;
+  align-items: end;
+}
+
 /* ── Alertas y etiquetas ─────────────────────────────────────────────── */
 .fs-alerta {
-  padding: 12px 16px;
-  border-left: 4px solid currentColor;
-  border-radius: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-radius: var(--radio-l, 16px);
+}
+
+.fs-alerta__icono {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radio-m, 12px);
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.fs-alerta__cuerpo {
+  flex: 1 1 200px;
+  min-width: 0;
+  align-self: center;
+  color: var(--color-texto);
 }
 
 .fs-alerta__titulo {
-  margin: 0 0 4px;
+  margin: 0 0 2px;
   font-weight: 700;
+}
+
+.fs-alerta__accion {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-self: center;
+}
+
+/* En 360 px la acción baja a una fila propia, a lo ancho. */
+@media (max-width: 479px) {
+  .fs-alerta__accion {
+    flex-basis: 100%;
+  }
+
+  .fs-alerta__accion > * {
+    flex: 1 1 auto;
+  }
 }
 
 .fs-alerta--info,
@@ -267,12 +357,26 @@ a:hover {
   color: var(--color-error-texto);
 }
 
+/* Etiqueta de estado con punto (T-92 #470). El texto lleva el significado. */
 .fs-etiqueta {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 3px 10px;
   border-radius: 999px;
   font-size: 0.75rem;
-  font-weight: 700;
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.fs-etiqueta::before {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
 }
 
 .fs-etiqueta--neutro {
@@ -288,41 +392,95 @@ a:hover {
 }
 
 .fs-progreso__pista {
+  position: relative;
   flex: 1;
   height: 8px;
-  border-radius: 8px;
-  background: var(--color-borde);
-  overflow: hidden;
+  border-radius: 99px;
+  background: var(--color-velo);
 }
 
 .fs-progreso__barra {
   height: 100%;
-  border-radius: 8px;
+  border-radius: 99px;
   background: var(--color-primario);
 }
 
-.fs-progreso__barra--completa {
+.fs-progreso__barra--completa,
+.fs-progreso--exito .fs-progreso__barra {
   background: var(--color-exito);
+}
+
+.fs-progreso--advertencia .fs-progreso__barra {
+  background: var(--color-advertencia);
+}
+
+/* Marca de la meta (p. ej. el 80 % de Activación). */
+.fs-progreso__meta {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--color-noche);
+  transform: translateX(-1px);
 }
 
 .fs-progreso__valor {
   font-size: 0.8125rem;
   font-weight: 700;
-  color: var(--color-texto-secundario);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-primario-oscuro);
 }
 
 /* ── Tarjeta y avatar ────────────────────────────────────────────────── */
 .fs-tarjeta {
   padding: 18px 20px;
   border: 1px solid var(--color-borde);
-  border-radius: 14px;
+  border-radius: var(--radio-l, 16px);
   background: var(--color-superficie);
+  box-shadow: var(--sombra-suave);
+}
+
+.fs-tarjeta--panel {
+  padding: 20px;
+}
+
+.fs-tarjeta--velo {
+  border-color: transparent;
+  background: var(--color-velo);
+  box-shadow: none;
 }
 
 .fs-tarjeta__titulo {
   margin: 0 0 12px;
-  font-size: 1rem;
+  font-size: var(--texto-bloque, 1.0625rem);
   font-weight: 700;
+}
+
+.fs-tarjeta__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-bottom: 12px;
+}
+
+.fs-tarjeta__cabecera .fs-tarjeta__titulo {
+  margin: 0;
+}
+
+.fs-tarjeta__accion a,
+.fs-bloque-cabecera__accion a {
+  color: var(--color-primario-oscuro);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.fs-tarjeta__accion a:hover,
+.fs-bloque-cabecera__accion a:hover {
+  text-decoration: underline;
 }
 
 .fs-avatar {
@@ -333,7 +491,7 @@ a:hover {
   height: 36px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: var(--color-texto);
+  background: linear-gradient(135deg, var(--color-primario), var(--color-profundo));
   color: var(--color-superficie);
   font-size: 0.75rem;
   font-weight: 700;
@@ -364,6 +522,7 @@ a:hover {
   gap: 4px;
   overflow-x: auto;
   border-bottom: 1px solid var(--color-borde);
+  scrollbar-width: thin;
 }
 
 .fs-pestanas__pestana {
@@ -376,17 +535,76 @@ a:hover {
   color: var(--color-texto-secundario);
   font: inherit;
   font-size: 0.875rem;
-  font-weight: 700;
+  font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
+}
+
+.fs-pestanas__pestana:hover {
+  color: var(--color-primario-oscuro);
 }
 
 .fs-pestanas__pestana[aria-selected='true'] {
   border-bottom-color: var(--color-primario);
   color: var(--color-primario-oscuro);
+  font-weight: 700;
 }
 
 .fs-pestanas__panel {
   padding-top: 16px;
+}
+
+/* Filtros en píldora con contador («Todos · 5»), desplazables en 360 px (T-92 #470). */
+.fs-pestanas--pildora .fs-pestanas__lista {
+  gap: 8px;
+  padding: 2px 2px 6px;
+  border-bottom: 0;
+}
+
+.fs-pestanas--pildora .fs-pestanas__pestana,
+.fs-pildora {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 8px 16px;
+  border: 1px solid var(--color-borde);
+  border-radius: 999px;
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.fs-pestanas--pildora .fs-pestanas__pestana:hover,
+.fs-pildora:hover {
+  border-color: var(--color-claro);
+  background: var(--color-velo);
+}
+
+.fs-pestanas--pildora .fs-pestanas__pestana[aria-selected='true'],
+.fs-pildora[aria-current='page'] {
+  border-color: var(--color-primario-oscuro);
+  background: var(--color-primario-oscuro);
+  color: var(--color-superficie);
+}
+
+.fs-pildoras {
+  min-width: 0;
+}
+
+.fs-pildoras__lista {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 2px 2px 6px;
+  overflow-x: auto;
+  list-style: none;
+}
+
+.fs-pildoras__lista li {
+  flex: none;
 }
 
 /* ── Marca del portal ────────────────────────────────────────────────── */
@@ -446,12 +664,51 @@ a:hover {
   color: var(--color-texto-secundario);
 }
 
+/* Marca sobre el menú lateral azul noche (T-92 #470). */
+.fs-marca--oscuro .fs-marca__titulo {
+  color: var(--color-superficie);
+}
+
+.fs-marca--oscuro .fs-marca__subtitulo {
+  color: var(--color-claro);
+}
+
+/* El logo de la empresa va en una ficha blanca para que se vea sobre el azul. */
+.fs-marca--oscuro .fs-marca__logo-empresa {
+  padding: 3px 6px;
+  border-radius: 8px;
+  background: var(--color-superficie);
+  max-height: 30px;
+}
+
 /* ── Menú lateral ────────────────────────────────────────────────────── */
 .fs-menu__lista,
-.fs-menu-inferior__lista {
+.fs-menu__secciones,
+.fs-menu-inferior__lista,
+.fs-menu-mas__lista {
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/* Títulos de grupo del menú del admin (T-92 #470): Resumen, Personas, Formación… */
+.fs-menu__grupo {
+  margin: 14px 10px 4px;
+  color: var(--color-menu-grupo);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.fs-menu__seccion:first-child .fs-menu__grupo {
+  margin-top: 4px;
+}
+
+.fs-menu__seccion + .fs-menu__seccion:not(:has(.fs-menu__grupo)) {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgb(255 255 255 / 12%);
 }
 
 .fs-menu__lista {
@@ -466,21 +723,27 @@ a:hover {
   gap: 10px;
   min-height: 44px;
   padding: 10px 12px;
-  border-radius: 10px;
-  color: var(--color-texto);
+  border-radius: var(--radio-s, 10px);
+  color: var(--color-menu-texto);
   font-size: 0.875rem;
-  font-weight: 500;
+  font-weight: 400;
   text-decoration: none;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
 }
 
 .fs-menu__opcion:hover {
-  background: var(--color-fondo-resaltado);
+  background: rgb(255 255 255 / 6%);
+  color: var(--color-superficie);
 }
 
+/* Opción actual: el azul FeSeguros con texto blanco (4.63:1), como en la muestra aprobada. */
 .fs-menu__opcion[aria-current='page'] {
-  background: var(--color-fondo-resaltado);
-  color: var(--color-primario-oscuro);
-  font-weight: 700;
+  background: var(--color-primario);
+  color: var(--color-superficie);
+  font-weight: 500;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 20%);
 }
 
 /* ── Marco del portal ────────────────────────────────────────────────── */
@@ -497,17 +760,25 @@ a:hover {
   height: 100vh;
   width: 240px;
   flex-shrink: 0;
-  padding: 16px 12px;
-  border-right: 1px solid var(--color-borde);
-  background: var(--color-superficie);
+  padding: 18px 12px;
+  background: var(--color-noche);
+  color: var(--color-menu-texto);
   overflow-y: auto;
+  scrollbar-color: rgb(255 255 255 / 20%) transparent;
+  scrollbar-width: thin;
+}
+
+/* Sobre el azul noche, el foco del teclado va en azul claro (9.5:1). */
+.fs-marco__lateral :focus-visible {
+  outline-color: var(--color-claro);
 }
 
 /* El pie «Plataforma operada por NOVIT Learning» queda abajo del menú lateral. */
 .fs-marco__lateral > .fs-pie-operador {
   margin-top: auto;
   padding-top: 12px;
-  border-top: 1px solid var(--color-borde);
+  border-top: 1px solid rgb(255 255 255 / 12%);
+  color: var(--color-claro);
 }
 
 /* ── Menú lateral plegado a íconos (T-89 #465), solo en escritorio ─────── */
@@ -576,6 +847,22 @@ a:hover {
     padding: 10px 0;
   }
 
+  /* Plegado, los grupos se separan con una línea; su nombre sigue como texto accesible. */
+  .fs-marco[data-plegado='true'] .fs-menu__grupo {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .fs-marco[data-plegado='true'] .fs-menu__seccion + .fs-menu__seccion {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid rgb(255 255 255 / 12%);
+  }
+
   /* El nombre sigue en el enlace (texto accesible) y se ve como globo con el mouse o el foco. */
   .fs-marco[data-plegado='true'] .fs-menu__opcion > span {
     position: absolute;
@@ -584,10 +871,11 @@ a:hover {
     z-index: 50;
     padding: 6px 10px;
     border-radius: 8px;
-    background: var(--color-texto);
+    background: var(--color-noche);
+    box-shadow: var(--sombra-alta);
     color: var(--color-superficie);
     font-size: 0.8125rem;
-    font-weight: 600;
+    font-weight: 500;
     white-space: nowrap;
     opacity: 0;
     pointer-events: none;
@@ -729,8 +1017,8 @@ a:hover {
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 58px;
-  padding: 8px 24px;
+  min-height: 64px;
+  padding: 10px 28px;
   border-bottom: 1px solid var(--color-borde);
   background: var(--color-superficie);
 }
@@ -837,7 +1125,7 @@ a:hover {
   min-height: 44px;
   padding: 8px 12px;
   border: 1px solid var(--color-borde-control);
-  border-radius: 10px;
+  border-radius: var(--radio-m, 12px);
   background: var(--color-superficie);
   color: var(--color-texto);
   font: inherit;
@@ -848,7 +1136,7 @@ a:hover {
 
 .fs-marco__contenido {
   flex: 1;
-  padding: 24px;
+  padding: 26px 28px 32px;
   min-width: 0;
 }
 
@@ -877,7 +1165,7 @@ a:hover {
     inset: 0 auto 0 0;
     z-index: 40;
     width: min(300px, 85vw);
-    box-shadow: 0 12px 36px rgb(16 42 67 / 25%);
+    box-shadow: var(--sombra-alta);
   }
 
   .fs-marco__velo {
@@ -885,7 +1173,7 @@ a:hover {
     position: fixed;
     inset: 0;
     z-index: 30;
-    background: rgb(16 42 67 / 40%);
+    background: rgb(11 42 58 / 45%);
   }
 
   .fs-marco__boton-menu,
@@ -919,6 +1207,9 @@ a:hover {
   .fs-marco__cerrar-menu {
     align-self: flex-end;
     margin-bottom: 4px;
+    border-color: rgb(255 255 255 / 35%);
+    background: transparent;
+    color: var(--color-superficie);
   }
 
   /* Sin el menú lateral a la vista, la barra superior conserva el logo de la aseguradora. */
@@ -982,24 +1273,25 @@ a:hover {
   }
 
   .fs-marco--trabajador .fs-marco__contenido {
-    padding-bottom: 88px;
+    padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
   }
 
+  /* Menú inferior del trabajador (T-92 #470): Inicio, Cursos, Catálogo, Certificados y «Más». */
   .fs-menu-inferior {
     display: block;
     position: fixed;
     inset: auto 0 0 0;
     z-index: 20;
+    padding: 6px 4px max(10px, env(safe-area-inset-bottom, 0px));
     border-top: 1px solid var(--color-borde);
     background: var(--color-superficie);
+    box-shadow: 0 -4px 16px rgb(11 42 58 / 6%);
   }
 
   .fs-menu-inferior__lista {
-    display: flex;
-  }
-
-  .fs-menu-inferior__lista li {
-    flex: 1;
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
   }
 
   .fs-menu-inferior__opcion {
@@ -1007,15 +1299,81 @@ a:hover {
     flex-direction: column;
     align-items: center;
     gap: 2px;
-    min-height: 56px;
-    padding: 8px 4px;
+    width: 100%;
+    min-height: 52px;
+    padding: 4px 2px;
+    border: 0;
+    border-radius: var(--radio-m, 12px);
+    background: none;
     color: var(--color-texto-secundario);
-    font-size: 0.75rem;
+    font: inherit;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .fs-menu-inferior__opcion .fs-icono {
+    width: 52px;
+    height: 28px;
+    padding: 3px 15px;
+    border-radius: 999px;
+  }
+
+  .fs-menu-inferior__opcion[aria-current='page'],
+  .fs-menu-inferior__opcion[data-actual='true'],
+  .fs-menu-inferior__opcion[aria-expanded='true'] {
+    color: var(--color-primario-oscuro);
+    font-weight: 700;
+  }
+
+  .fs-menu-inferior__opcion[aria-current='page'] .fs-icono,
+  .fs-menu-inferior__opcion[data-actual='true'] .fs-icono,
+  .fs-menu-inferior__opcion[aria-expanded='true'] .fs-icono {
+    background: var(--color-velo);
+  }
+
+  /* Panel de «Más», encima de la barra. */
+  .fs-menu-mas {
+    position: absolute;
+    right: 8px;
+    bottom: calc(100% + 8px);
+    left: 8px;
+    padding: 8px;
+    border: 1px solid var(--color-borde);
+    border-radius: var(--radio-l, 16px);
+    background: var(--color-superficie);
+    box-shadow: var(--sombra-alta);
+  }
+
+  .fs-menu-mas[hidden] {
+    display: none;
+  }
+
+  .fs-menu-mas__lista {
+    display: grid;
+    gap: 2px;
+  }
+
+  .fs-menu-mas__opcion {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 48px;
+    padding: 10px 12px;
+    border-radius: var(--radio-m, 12px);
+    color: var(--color-texto);
+    font-size: 0.9375rem;
     font-weight: 500;
     text-decoration: none;
   }
 
-  .fs-menu-inferior__opcion[aria-current='page'] {
+  .fs-menu-mas__opcion:hover {
+    background: var(--color-velo);
+  }
+
+  .fs-menu-mas__opcion[aria-current='page'] {
+    background: var(--color-velo);
     color: var(--color-primario-oscuro);
     font-weight: 700;
   }
@@ -1209,4 +1567,677 @@ a:hover {
     width: auto;
     max-width: none;
   }
+}
+
+/* ══ Piezas comunes de la renovación visual (T-92 #470, aprobada por NOVIT el 20/12/2026) ══════ */
+
+/* Cifras alineadas en tablas, indicadores y barras. */
+.fs-cifra {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Silueta de carga ────────────────────────────────────────────────── */
+.fs-cargando {
+  display: grid;
+  gap: 12px;
+}
+
+.fs-silueta,
+.fs-silueta-grupo {
+  display: block;
+}
+
+.fs-silueta-grupo {
+  display: grid;
+  gap: 8px;
+}
+
+.fs-silueta {
+  width: 100%;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #eef2f6 25%, #f7f9fb 50%, #eef2f6 75%);
+  background-size: 200% 100%;
+  animation: fs-brillo 1.4s ease-in-out infinite;
+}
+
+.fs-silueta--linea {
+  height: 12px;
+}
+
+.fs-silueta--bloque {
+  height: 120px;
+  border-radius: var(--radio-m, 12px);
+}
+
+.fs-silueta--circulo {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+}
+
+.fs-silueta--tarjeta {
+  height: 140px;
+  border-radius: var(--radio-l, 16px);
+}
+
+@keyframes fs-brillo {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* ── Cabecera de bloque ──────────────────────────────────────────────── */
+.fs-bloque-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-bottom: 10px;
+}
+
+.fs-bloque-cabecera__titulo {
+  margin: 0;
+  font-size: var(--texto-bloque, 1.0625rem);
+  font-weight: 700;
+}
+
+/* ── Vacío ───────────────────────────────────────────────────────────── */
+.fs-vacio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 28px 16px;
+  border: 1px dashed var(--color-borde);
+  border-radius: var(--radio-l, 16px);
+  background: var(--color-superficie);
+  text-align: center;
+}
+
+.fs-vacio__icono {
+  display: inline-grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radio-l, 16px);
+  background: var(--color-velo);
+  color: var(--color-primario-oscuro);
+}
+
+.fs-vacio__texto {
+  margin: 0;
+  font-weight: 500;
+}
+
+.fs-vacio__detalle {
+  margin: 0;
+  color: var(--color-texto-secundario);
+  font-size: 0.875rem;
+}
+
+.fs-vacio__accion {
+  margin-top: 4px;
+}
+
+/* ── Plantilla de página ─────────────────────────────────────────────── */
+.fs-pagina {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.fs-pagina__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+
+.fs-pagina__textos {
+  min-width: 0;
+}
+
+.fs-pagina__titulo {
+  margin: 0;
+  font-size: var(--texto-titulo, 1.625rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.fs-pagina__descripcion {
+  margin: 4px 0 0;
+  color: var(--color-texto-secundario);
+  font-size: 0.875rem;
+}
+
+.fs-pagina__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.fs-migas__lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 0 4px;
+  padding: 0;
+  color: var(--color-texto-secundario);
+  font-size: 0.8125rem;
+  list-style: none;
+}
+
+.fs-migas__lista li + li::before {
+  content: '›';
+  margin-right: 4px;
+}
+
+.fs-migas__lista a {
+  color: var(--color-texto-secundario);
+}
+
+.fs-migas__lista [aria-current='page'] {
+  color: var(--color-texto);
+  font-weight: 500;
+}
+
+/* ── Anillo e indicadores ────────────────────────────────────────────── */
+.fs-anillo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: conic-gradient(
+    var(--fs-anillo-color) 0 var(--fs-anillo-valor),
+    var(--fs-anillo-pista) var(--fs-anillo-valor) 100%
+  );
+}
+
+.fs-anillo--claro {
+  --fs-anillo-color: var(--color-primario);
+  --fs-anillo-pista: var(--color-velo);
+  --fs-anillo-fondo: var(--color-superficie);
+}
+
+.fs-anillo--oscuro {
+  --fs-anillo-color: var(--color-superficie);
+  --fs-anillo-pista: rgb(255 255 255 / 20%);
+  --fs-anillo-fondo: var(--color-profundo);
+}
+
+.fs-anillo__centro {
+  display: grid;
+  place-items: center;
+  width: 80%;
+  height: 80%;
+  border-radius: 50%;
+  background: var(--fs-anillo-fondo);
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.fs-anillo--claro .fs-anillo__centro {
+  color: var(--color-primario-oscuro);
+}
+
+.fs-indicadores {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.fs-indicadores:has(.fs-indicador--destacado) {
+  grid-template-columns: 1.3fr repeat(3, minmax(0, 1fr));
+}
+
+.fs-indicador {
+  display: flex;
+  gap: 18px;
+  min-width: 0;
+  padding: 18px 20px;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-l, 16px);
+  background: var(--color-superficie);
+  box-shadow: var(--sombra-suave);
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.fs-indicador__cuerpo {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.fs-indicador__etiqueta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--color-texto-secundario);
+  font-size: 0.8125rem;
+}
+
+.fs-indicador__icono {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+}
+
+.fs-indicador__icono--info {
+  background: var(--color-velo);
+  color: var(--color-primario-oscuro);
+}
+
+.fs-indicador__icono--exito {
+  background: var(--color-exito-fondo);
+  color: var(--color-exito-texto);
+}
+
+.fs-indicador__icono--advertencia {
+  background: var(--color-advertencia-fondo);
+  color: var(--color-advertencia-texto);
+}
+
+.fs-indicador__icono--error {
+  background: var(--color-error-fondo);
+  color: var(--color-error-texto);
+}
+
+.fs-indicador__icono--neutro {
+  background: var(--color-fondo);
+  color: var(--color-texto-secundario);
+}
+
+.fs-indicador__valor {
+  margin: 0;
+  font-size: var(--texto-cifra, 1.875rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.fs-indicador__valor small {
+  color: var(--color-texto-secundario);
+  font-size: 0.875rem;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.fs-indicador__pie {
+  margin: 0;
+  color: var(--color-texto-secundario);
+  font-size: 0.75rem;
+}
+
+/* Destacado (cumplimiento del Tablero, nivel de Logros): profundo → FeSeguros con anillo. */
+.fs-indicador--destacado {
+  align-items: center;
+  border: 0;
+  background: linear-gradient(135deg, var(--color-profundo), var(--color-primario));
+  color: var(--color-superficie);
+}
+
+.fs-indicador--destacado .fs-indicador__etiqueta,
+.fs-indicador--destacado .fs-indicador__pie {
+  color: var(--color-claro);
+}
+
+.fs-indicador--destacado .fs-indicador__valor {
+  font-size: 1.25rem;
+}
+
+@media (hover: hover) {
+  .fs-indicador:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--sombra-alta);
+  }
+}
+
+@media (max-width: 1023px) {
+  .fs-indicadores,
+  .fs-indicadores:has(.fs-indicador--destacado) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .fs-indicador--destacado {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 479px) {
+  .fs-indicadores {
+    gap: 10px;
+  }
+
+  .fs-indicador {
+    padding: 14px;
+  }
+
+  .fs-indicador__valor {
+    font-size: 1.5rem;
+  }
+}
+
+/* ── Tabla adaptable ─────────────────────────────────────────────────── */
+.fs-tabla-contenedor {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.fs-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.fs-tabla__titulo {
+  margin-bottom: 10px;
+  font-size: var(--texto-bloque, 1.0625rem);
+  font-weight: 700;
+  text-align: left;
+}
+
+.fs-tabla th {
+  padding: 0 10px 10px;
+  border-bottom: 1px solid var(--color-borde);
+  color: var(--color-texto-secundario);
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-align: left;
+}
+
+.fs-tabla td {
+  padding: 12px 10px;
+  border-bottom: 1px solid var(--color-borde);
+  vertical-align: middle;
+}
+
+.fs-tabla tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.fs-tabla tbody tr:hover td {
+  background: var(--color-velo);
+}
+
+/* En menos de 768 px cada fila pasa a tarjeta y cada celda muestra «etiqueta: valor». */
+@media (max-width: 767px) {
+  .fs-tabla,
+  .fs-tabla tbody,
+  .fs-tabla tr,
+  .fs-tabla td {
+    display: block;
+    width: 100%;
+  }
+
+  .fs-tabla thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .fs-tabla tr {
+    margin-bottom: 10px;
+    padding: 8px 14px;
+    border: 1px solid var(--color-borde);
+    border-radius: var(--radio-l, 16px);
+    background: var(--color-superficie);
+    box-shadow: var(--sombra-suave);
+  }
+
+  .fs-tabla td {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 12px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--color-borde);
+    overflow-wrap: anywhere;
+  }
+
+  .fs-tabla tbody tr:hover td {
+    background: none;
+  }
+
+  .fs-tabla td:last-child {
+    border-bottom: 0;
+  }
+
+  .fs-tabla td[data-columna]::before {
+    content: attr(data-columna);
+  }
+
+  .fs-tabla td[data-etiqueta]::before {
+    content: attr(data-etiqueta);
+  }
+
+  .fs-tabla td[data-columna]::before,
+  .fs-tabla td[data-etiqueta]::before {
+    color: var(--color-texto-secundario);
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+}
+
+/* ── Paginación ──────────────────────────────────────────────────────── */
+.fs-paginacion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.fs-paginacion__texto {
+  color: var(--color-texto-secundario);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.fs-ver-mas {
+  display: flex;
+  justify-content: center;
+}
+
+@media (max-width: 479px) {
+  .fs-paginacion__texto {
+    order: -1;
+    flex-basis: 100%;
+    text-align: center;
+  }
+
+  .fs-paginacion > .fs-boton,
+  .fs-ver-mas > .fs-boton {
+    flex: 1 1 0;
+  }
+}
+
+/* ── Cabecera de detalle ─────────────────────────────────────────────── */
+.fs-detalle {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fs-detalle__volver {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: var(--color-primario-oscuro);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.fs-detalle__volver:hover {
+  text-decoration: underline;
+}
+
+.fs-detalle__fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+
+.fs-detalle__textos {
+  min-width: 0;
+}
+
+.fs-detalle__titulo-fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.fs-detalle__titulo {
+  margin: 0;
+  font-size: 1.375rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.fs-detalle__detalle {
+  margin: 4px 0 0;
+  color: var(--color-texto-secundario);
+  font-size: 0.875rem;
+}
+
+.fs-detalle__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* ── Ventana ─────────────────────────────────────────────────────────── */
+.fs-ventana {
+  width: min(560px, calc(100vw - 24px));
+  max-height: calc(100dvh - 48px);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radio-xl, 20px);
+  background: var(--color-superficie);
+  box-shadow: var(--sombra-alta);
+  color: var(--color-texto);
+  overflow: auto;
+}
+
+.fs-ventana::backdrop {
+  background: rgb(11 42 58 / 45%);
+}
+
+.fs-ventana__cabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 20px 0;
+}
+
+.fs-ventana__titulo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.fs-ventana__icono-peligro {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radio-m, 12px);
+  background: var(--color-error-fondo);
+  color: var(--color-error-texto);
+}
+
+.fs-ventana__cerrar {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -8px -8px 0 0;
+  border: 0;
+  border-radius: var(--radio-m, 12px);
+  background: none;
+  color: var(--color-texto-secundario);
+  cursor: pointer;
+}
+
+.fs-ventana__cerrar:hover {
+  background: var(--color-velo);
+  color: var(--color-texto);
+}
+
+.fs-ventana__descripcion {
+  padding: 6px 20px 0;
+  color: var(--color-texto-secundario);
+  font-size: 0.9375rem;
+}
+
+.fs-ventana__cuerpo {
+  padding: 16px 20px;
+}
+
+.fs-ventana__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 12px 20px 20px;
+}
+
+@media (max-width: 479px) {
+  .fs-ventana__acciones {
+    flex-direction: column-reverse;
+  }
+
+  .fs-ventana__acciones > * {
+    width: 100%;
+  }
+
+  /* A pantalla completa en el celular (visor de certificados). */
+  .fs-ventana--completa {
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    border-radius: 0;
+  }
+}
+
+/* ── Rejilla alineada (tarjetas de igual alto con la acción al pie) ──── */
+.fs-rejilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 16px;
+  align-items: stretch;
 }

@@ -14,12 +14,24 @@
  * «Ocultar menú» pliega el menú lateral a solo íconos (cada opción conserva su nombre como texto
  * accesible y lo muestra en un globo al pasar el mouse o al enfocarla); la elección se guarda en el
  * navegador. En el celular no cambia: sigue el menú inferior.
+ *
+ * T-92 (#470, renovación visual aprobada por NOVIT el 20/12/2026): el menú lateral va en azul noche
+ * con el logo blanco; el del admin se agrupa en Resumen, Personas, Formación, Seguimiento y Empresa;
+ * el menú inferior del trabajador lleva Inicio, Cursos, Catálogo, Certificados y «Más», que abre
+ * Comunidades, Logros, Rutas, Mi rendimiento y Perfil.
  */
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import type { ComponentType, ReactNode } from 'react';
 import { Icono } from '../iconos.js';
 import { type EmpresaMarca, type MarcaAseguradora, nombreVisibleEmpresa } from '../marca.js';
-import { esRutaActiva, opcionesMenuInferior, type OpcionMenu, type Portal } from '../menus.js';
+import {
+  esRutaActiva,
+  opcionesMenuInferior,
+  opcionesMenuMas,
+  seccionesMenu,
+  type OpcionMenu,
+  type Portal,
+} from '../menus.js';
 import { EnlaceSaltar } from './basicos.js';
 import { LogoAseguradora, MarcaPortal, PieOperador } from './marca-portal.js';
 import { MenuUsuario } from './menu-usuario.js';
@@ -112,26 +124,146 @@ export function MenuLateral({
   alElegir,
   etiqueta = 'Menú principal',
 }: MenuLateralProps) {
+  const base = useId();
+  const secciones = seccionesMenu(opciones);
+  const item = (opcion: OpcionMenu) => (
+    <li key={opcion.ruta}>
+      <Enlace
+        href={opcion.ruta}
+        className="fs-menu__opcion"
+        aria-current={esRutaActiva(opcion.ruta, rutaActual) ? 'page' : undefined}
+        onClick={alElegir}
+      >
+        <Icono nombre={opcion.icono} />
+        <span>{opcion.etiqueta}</span>
+      </Enlace>
+    </li>
+  );
+  const agrupado = secciones.some((seccion) => seccion.grupo !== null);
   return (
     <nav aria-label={etiqueta} className="fs-menu">
-      <ul className="fs-menu__lista">
-        {opciones.map((opcion) => {
-          const activa = esRutaActiva(opcion.ruta, rutaActual);
-          return (
-            <li key={opcion.ruta}>
-              <Enlace
-                href={opcion.ruta}
-                className="fs-menu__opcion"
-                aria-current={activa ? 'page' : undefined}
-                onClick={alElegir}
-              >
-                <Icono nombre={opcion.icono} />
-                <span>{opcion.etiqueta}</span>
-              </Enlace>
-            </li>
-          );
-        })}
+      {agrupado ? (
+        <ul className="fs-menu__secciones">
+          {secciones.map((seccion, indice) => {
+            const idGrupo = `${base}-grupo-${indice}`;
+            return (
+              <li key={seccion.grupo ?? 'otros'} className="fs-menu__seccion">
+                {seccion.grupo ? (
+                  <p id={idGrupo} className="fs-menu__grupo">
+                    {seccion.grupo}
+                  </p>
+                ) : null}
+                <ul
+                  className="fs-menu__lista"
+                  aria-labelledby={seccion.grupo ? idGrupo : undefined}
+                >
+                  {seccion.opciones.map(item)}
+                </ul>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <ul className="fs-menu__lista">{opciones.map(item)}</ul>
+      )}
+    </nav>
+  );
+}
+
+interface MenuInferiorProps {
+  opciones: readonly OpcionMenu[];
+  rutaActual: string;
+  Enlace: ComponenteEnlace;
+}
+
+/**
+ * Menú inferior del trabajador en el celular (T-92 #470): cuatro accesos y «Más», un botón que abre
+ * las demás opciones encima de la barra. Se cierra con Escape (el foco vuelve a «Más»), al tocar
+ * fuera o al elegir una opción. Si la pantalla actual está en «Más», el botón se ve activo.
+ */
+function MenuInferior({ opciones, rutaActual, Enlace }: MenuInferiorProps) {
+  const [abierto, setAbierto] = useState(false);
+  const idPanel = useId();
+  const contenedor = useRef<HTMLElement>(null);
+  const boton = useRef<HTMLButtonElement>(null);
+  const principales = opcionesMenuInferior(opciones);
+  const mas = opcionesMenuMas(opciones);
+  const masActiva = mas.some((opcion) => esRutaActiva(opcion.ruta, rutaActual));
+
+  useEffect(() => {
+    if (!abierto) return;
+    contenedor.current?.querySelector<HTMLElement>('.fs-menu-mas a[href]')?.focus();
+    function alPulsarFuera(evento: PointerEvent) {
+      if (!contenedor.current?.contains(evento.target as Node)) setAbierto(false);
+    }
+    function alPresionarTecla(evento: globalThis.KeyboardEvent) {
+      if (evento.key !== 'Escape') return;
+      setAbierto(false);
+      boton.current?.focus();
+    }
+    document.addEventListener('pointerdown', alPulsarFuera);
+    document.addEventListener('keydown', alPresionarTecla);
+    return () => {
+      document.removeEventListener('pointerdown', alPulsarFuera);
+      document.removeEventListener('keydown', alPresionarTecla);
+    };
+  }, [abierto]);
+
+  return (
+    <nav ref={contenedor} aria-label="Menú inferior" className="fs-menu-inferior">
+      <ul className="fs-menu-inferior__lista">
+        {principales.map((opcion) => (
+          <li key={opcion.ruta}>
+            <Enlace
+              href={opcion.ruta}
+              className="fs-menu-inferior__opcion"
+              aria-current={esRutaActiva(opcion.ruta, rutaActual) ? 'page' : undefined}
+            >
+              <Icono nombre={opcion.icono} tamano={22} />
+              <span>{opcion.etiquetaCorta}</span>
+            </Enlace>
+          </li>
+        ))}
+        {mas.length > 0 ? (
+          <li>
+            <button
+              ref={boton}
+              type="button"
+              className="fs-menu-inferior__opcion"
+              aria-expanded={abierto}
+              aria-controls={idPanel}
+              data-actual={masActiva}
+              onClick={() => {
+                setAbierto((valor) => !valor);
+              }}
+            >
+              <Icono nombre="mas" tamano={22} />
+              <span>Más</span>
+            </button>
+          </li>
+        ) : null}
       </ul>
+      {mas.length > 0 ? (
+        <div id={idPanel} className="fs-menu-mas" hidden={!abierto}>
+          <ul className="fs-menu-mas__lista">
+            {mas.map((opcion) => (
+              <li key={opcion.ruta}>
+                <Enlace
+                  href={opcion.ruta}
+                  className="fs-menu-mas__opcion"
+                  aria-current={esRutaActiva(opcion.ruta, rutaActual) ? 'page' : undefined}
+                  onClick={() => {
+                    setAbierto(false);
+                  }}
+                >
+                  <Icono nombre={opcion.icono} tamano={20} />
+                  <span>{opcion.etiqueta}</span>
+                </Enlace>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
     </nav>
   );
 }
@@ -239,8 +371,6 @@ export function MarcoPortal({
     };
   }, [abierto, cerrar]);
 
-  const inferior = portal === 'trabajador' ? opcionesMenuInferior(opciones) : [];
-
   return (
     <div className={`fs-marco fs-marco--${portal}`} data-plegado={plegado}>
       <EnlaceSaltar />
@@ -261,7 +391,7 @@ export function MarcoPortal({
           <Icono nombre="cerrar" tamano={20} />
           <span>Cerrar menú</span>
         </button>
-        <MarcaPortal portal={portal} empresa={empresa} aseguradora={aseguradora} />
+        <MarcaPortal portal={portal} empresa={empresa} aseguradora={aseguradora} tema="oscuro" />
         <MenuLateral
           opciones={opciones}
           rutaActual={rutaActual}
@@ -339,23 +469,8 @@ export function MarcoPortal({
         <main id="contenido" tabIndex={-1} className="fs-marco__contenido">
           {children}
         </main>
-        {inferior.length > 0 ? (
-          <nav aria-label="Menú inferior" className="fs-menu-inferior">
-            <ul className="fs-menu-inferior__lista">
-              {inferior.map((opcion) => (
-                <li key={opcion.ruta}>
-                  <Enlace
-                    href={opcion.ruta}
-                    className="fs-menu-inferior__opcion"
-                    aria-current={esRutaActiva(opcion.ruta, rutaActual) ? 'page' : undefined}
-                  >
-                    <Icono nombre={opcion.icono} tamano={20} />
-                    <span>{opcion.etiquetaCorta}</span>
-                  </Enlace>
-                </li>
-              ))}
-            </ul>
-          </nav>
+        {portal === 'trabajador' && opciones.length > 0 ? (
+          <MenuInferior opciones={opciones} rutaActual={rutaActual} Enlace={Enlace} />
         ) : null}
       </div>
     </div>
