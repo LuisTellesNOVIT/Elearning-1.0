@@ -35,7 +35,7 @@ Variables:
 | Variable                  | Por defecto | Uso                                                                                          |
 | ------------------------- | ----------- | -------------------------------------------------------------------------------------------- |
 | `E2E_REPETICIONES`        | 3           | Cargas medidas por pantalla y perfil (se informa la mediana).                                |
-| `E2E_PANTALLAS`           | todas       | Rutas a medir, separadas por comas (`/rutas,/logros`). T-86 (#445).                          |
+| `E2E_PANTALLAS`           | todas       | Rutas o nombres, separados por comas (`/rutas,Perfil`). T-86 (#445).                         |
 | `E2E_VARIANTES`           | todas       | Red y CPU a medir: `3g-rapido-1`, `3g-rapido-4`, `3g-4`. T-86 (#445).                        |
 | `E2E_DETALLE`             | —           | Con `1`, `red-3g.json` guarda cada solicitud de cada carga (URL, tipo, bytes, inicio y fin). |
 | `E2E_ESCALA_EMPRESAS`     | 50          | Empresas que genera la prueba de escala.                                                     |

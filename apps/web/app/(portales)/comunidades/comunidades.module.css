@@ -479,7 +479,8 @@
 
 .puesto {
   display: grid;
-  grid-template-columns: 26px minmax(0, 1fr) auto;
+  /* Posición, foto o iniciales (P-185 #464), nombre y puntos. */
+  grid-template-columns: 26px 28px minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px;
   padding: 6px 8px;
@@ -520,4 +521,10 @@
 .chip[aria-pressed='true'] .chipDato,
 .yo .dato {
   color: var(--color-primario-oscuro);
+}
+
+/* Foto o iniciales del autor de un comentario (P-185 #464). */
+.autor :global(.fs-avatar) {
+  margin-right: 2px;
+  vertical-align: middle;
 }

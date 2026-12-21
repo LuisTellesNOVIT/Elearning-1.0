@@ -236,6 +236,17 @@ function MisCursos({ usuarioId }: { usuarioId: string }) {
                 obligatorio={m.obligatorio}
                 meta={metaDe(m)}
               >
+                {m.bloqueo.bloqueado ? (
+                  <p className={estilos.bloqueo}>
+                    <span aria-hidden="true">🔒 </span>
+                    {m.bloqueo.mensaje}
+                  </p>
+                ) : null}
+                {m.puede_rendir_desde ? (
+                  <p className={estilos.aviso}>
+                    Puede volver a rendir el {fechaLima(m.puede_rendir_desde)}
+                  </p>
+                ) : null}
                 <BarraProgreso valor={m.avance_pct} etiqueta={`Avance de ${m.curso.titulo}`} />
                 <div className={estilos.pieFila}>
                   <Etiqueta tono={tonoEstado(m.estado_visible.codigo)}>
@@ -252,17 +263,6 @@ function MisCursos({ usuarioId }: { usuarioId: string }) {
                     {accionMatricula(m)} →
                   </Link>
                 </div>
-                {m.bloqueo.bloqueado ? (
-                  <p className={estilos.bloqueo}>
-                    <span aria-hidden="true">🔒 </span>
-                    {m.bloqueo.mensaje}
-                  </p>
-                ) : null}
-                {m.puede_rendir_desde ? (
-                  <p className={estilos.aviso}>
-                    Puede volver a rendir el {fechaLima(m.puede_rendir_desde)}
-                  </p>
-                ) : null}
               </TarjetaCurso>
             </li>
           ))}

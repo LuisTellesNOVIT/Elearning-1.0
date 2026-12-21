@@ -4,7 +4,13 @@ import { describe, expect, it, vi } from 'vitest';
 import { menuConsola, menuTrabajador, filtrarMenu } from '../menus.js';
 import { violacionesAccesibilidad } from '../pruebas/axe.js';
 import { LogoAseguradora, MarcaPortal, PieOperador } from './marca-portal.js';
-import { CONSULTA_ESCRITORIO, MarcoPortal, MenuLateral, type PropsEnlace } from './marco-portal.js';
+import {
+  CLAVE_MENU_PLEGADO,
+  CONSULTA_ESCRITORIO,
+  MarcoPortal,
+  MenuLateral,
+  type PropsEnlace,
+} from './marco-portal.js';
 
 const andina = { razon_social: 'Empresa Andina S.A.C.', nombre_portal: null, logo_url: null };
 
@@ -110,7 +116,10 @@ function EnlaceSinNavegar({ children, onClick, ...resto }: PropsEnlace) {
   );
 }
 
-function renderMarco(portal: 'trabajador' | 'consola' = 'trabajador') {
+function renderMarco(
+  portal: 'trabajador' | 'consola' = 'trabajador',
+  extra: { foto?: string | null; alCerrarSesion?: () => void } = {},
+) {
   const opciones =
     portal === 'trabajador' ? menuTrabajador : filtrarMenu('consola', ['lead.gestionar']);
   return render(
@@ -119,9 +128,10 @@ function renderMarco(portal: 'trabajador' | 'consola' = 'trabajador') {
       opciones={opciones}
       rutaActual={portal === 'trabajador' ? '/inicio' : '/consola/leads'}
       titulo="Inicio"
-      usuario={{ nombre: 'Carlos Ramos', detalle: 'Operario de planta' }}
+      usuario={{ nombre: 'Carlos Ramos', detalle: 'Operario de planta', foto: extra.foto }}
       empresa={andina}
       Enlace={EnlaceSinNavegar}
+      alCerrarSesion={extra.alCerrarSesion}
     >
       <p>Contenido de la página</p>
     </MarcoPortal>,
@@ -160,8 +170,15 @@ describe('MarcoPortal', () => {
     expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual([
       'Inicio',
     ]);
-    expect(screen.getByText('Carlos Ramos')).toBeTruthy();
-    expect(screen.getByText('Operario de planta')).toBeTruthy();
+    // T-89 (#465): el nombre va en la cabecera (menú de la cuenta), ya no en el menú lateral.
+    const lateral = screen.getByRole('complementary', { name: 'Menú del portal' });
+    expect(within(lateral).queryByText('Carlos Ramos')).toBeNull();
+    expect(lateral.querySelector('.fs-pie-operador')?.textContent).toBe(
+      'Plataforma operada por NOVIT Learning',
+    );
+    expect(
+      within(screen.getByRole('banner')).getByRole('button', { name: 'Carlos Ramos' }),
+    ).toBeTruthy();
     expect(await violacionesAccesibilidad(container)).toEqual([]);
   });
 
@@ -291,5 +308,118 @@ describe('MarcoPortal', () => {
         .map((e) => e.textContent),
     ).toEqual(['Leads', 'Mi perfil']);
     expect(screen.getByText('NOVIT Learning · Consola')).toBeTruthy();
+  });
+
+  it('el menú de la cuenta tiene un solo «Cerrar sesión» y ya no hay otro suelto en la cabecera', () => {
+    renderMarco('trabajador', { alCerrarSesion: () => undefined });
+    expect(screen.queryAllByRole('button', { name: 'Cerrar sesión' })).toHaveLength(0);
+    expect(screen.getAllByRole('menuitem', { hidden: true }).map((o) => o.textContent)).toEqual([
+      'Mi perfil',
+      'Cerrar sesión',
+    ]);
+  });
+});
+
+describe('T-89 · Menú de la cuenta en la cabecera (P-185 #464)', () => {
+  it('muestra la foto y el nombre; el menú abre «Mi perfil» del portal y «Cerrar sesión»', async () => {
+    const usuario = userEvent.setup();
+    const alCerrarSesion = vi.fn();
+    const { container } = renderMarco('trabajador', {
+      foto: 'https://archivos.test/carlos.jpg',
+      alCerrarSesion,
+    });
+    const cabecera = screen.getByRole('banner');
+    const boton = within(cabecera).getByRole('button', { name: 'Carlos Ramos' });
+    expect(boton.getAttribute('aria-haspopup')).toBe('menu');
+    expect(boton.getAttribute('aria-expanded')).toBe('false');
+    expect(boton.querySelector('img')?.getAttribute('src')).toBe(
+      'https://archivos.test/carlos.jpg',
+    );
+
+    await usuario.click(boton);
+    expect(boton.getAttribute('aria-expanded')).toBe('true');
+    const menu = screen.getByRole('menu', { name: 'Cuenta de Carlos Ramos' });
+    expect(boton.getAttribute('aria-controls')).toBe(menu.id);
+    const perfil = within(menu).getByRole('menuitem', { name: 'Mi perfil' });
+    expect(perfil.getAttribute('href')).toBe('/perfil');
+    expect(document.activeElement).toBe(perfil);
+    expect(screen.getByText('Operario de planta')).toBeTruthy();
+    expect(await violacionesAccesibilidad(container)).toEqual([]);
+
+    await usuario.click(within(menu).getByRole('menuitem', { name: 'Cerrar sesión' }));
+    expect(alCerrarSesion).toHaveBeenCalledTimes(1);
+    expect(boton.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('se recorre con el teclado; Escape cierra y devuelve el foco; Tab y un clic fuera cierran', async () => {
+    const usuario = userEvent.setup();
+    renderMarco('consola', { alCerrarSesion: () => undefined });
+    const boton = screen.getByRole('button', { name: 'Carlos Ramos' });
+    boton.focus();
+    await usuario.keyboard('{Enter}');
+    const menu = screen.getByRole('menu');
+    const [perfil, salir] = within(menu).getAllByRole('menuitem');
+    expect(perfil?.getAttribute('href')).toBe('/consola/perfil');
+    expect(document.activeElement).toBe(perfil);
+    await usuario.keyboard('{ArrowDown}');
+    expect(document.activeElement).toBe(salir);
+    await usuario.keyboard('{ArrowDown}');
+    expect(document.activeElement).toBe(perfil);
+    await usuario.keyboard('{End}');
+    expect(document.activeElement).toBe(salir);
+    await usuario.keyboard('{Home}');
+    expect(document.activeElement).toBe(perfil);
+    await usuario.keyboard('{Escape}');
+    expect(boton.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(boton);
+
+    // Flecha arriba en el botón abre en la última opción.
+    await usuario.keyboard('{ArrowUp}');
+    expect(document.activeElement).toBe(salir);
+    await usuario.tab();
+    expect(boton.getAttribute('aria-expanded')).toBe('false');
+
+    await usuario.click(boton);
+    expect(boton.getAttribute('aria-expanded')).toBe('true');
+    await usuario.click(screen.getByRole('main'));
+    expect(boton.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('sin foto muestra las iniciales', () => {
+    renderMarco('trabajador', { foto: null });
+    const boton = screen.getByRole('button', { name: 'Carlos Ramos' });
+    expect(boton.querySelector('img')).toBeNull();
+    expect(boton.querySelector('.fs-avatar')?.textContent).toBe('CR');
+  });
+});
+
+describe('T-89 · Menú lateral plegable (#465)', () => {
+  it('la hamburguesa pliega el menú a íconos, cambia su nombre y lo recuerda en el navegador', async () => {
+    window.localStorage.removeItem(CLAVE_MENU_PLEGADO);
+    const usuario = userEvent.setup();
+    const { container, unmount } = renderMarco();
+    const marco = container.querySelector('.fs-marco');
+    const lateral = screen.getByRole('complementary', { name: 'Menú del portal' });
+    const ocultar = screen.getByRole('button', { name: 'Ocultar menú' });
+    expect(ocultar.getAttribute('aria-expanded')).toBe('true');
+    expect(ocultar.getAttribute('aria-controls')).toBe(lateral.id);
+    expect(marco?.getAttribute('data-plegado')).toBe('false');
+
+    await usuario.click(ocultar);
+    const mostrar = screen.getByRole('button', { name: 'Mostrar menú' });
+    expect(mostrar.getAttribute('aria-expanded')).toBe('false');
+    expect(marco?.getAttribute('data-plegado')).toBe('true');
+    expect(window.localStorage.getItem(CLAVE_MENU_PLEGADO)).toBe('si');
+    // Plegado, cada opción conserva su nombre accesible (se muestra en un globo).
+    const nav = within(lateral).getByRole('navigation', { name: 'Menú principal' });
+    expect(within(nav).getByRole('link', { name: 'Mis cursos' })).toBeTruthy();
+    expect(await violacionesAccesibilidad(container)).toEqual([]);
+    unmount();
+
+    // Al volver a abrir el portal sigue plegado.
+    renderMarco();
+    expect(screen.getByRole('button', { name: 'Mostrar menú' })).toBeTruthy();
+    await usuario.click(screen.getByRole('button', { name: 'Mostrar menú' }));
+    expect(window.localStorage.getItem(CLAVE_MENU_PLEGADO)).toBeNull();
   });
 });

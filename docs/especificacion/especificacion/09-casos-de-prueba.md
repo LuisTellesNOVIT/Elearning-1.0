@@ -2,7 +2,7 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
-357 casos de aceptación con pasos, resultado esperado y Gherkin listo para Playwright / Jest.
+360 casos de aceptación con pasos, resultado esperado y Gherkin listo para Playwright / Jest.
 
 Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca un caso que NOVIT todavía no aprobó. `@reemplazado` marca un caso que otro reemplazó: conserva su código, pero la e2e no lo ejecuta ni lo cuenta, y su nota dice qué caso lo reemplaza (CP-INT-12, T-58 #377).
 
@@ -2095,6 +2095,104 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
     Y El perfil de Elena muestra «El recurso no existe.», sin sus datos
     Y La API responde 404 NO_ENCONTRADO con Elena, con José y con un id inexistente
     Y A Rosa le responde 403 SIN_PERMISO
+```
+
+### CP-USR-28 · Subir la foto de perfil y verla en la cabecera
+
+**Actor:** Trabajador · **Reglas:** RN-SEG-08 · **Prioridad:** Media
+
+**Dado** Rosa, trabajadora de Empresa Andina, sin foto de perfil
+
+**Pasos**
+
+1. Abre Mi perfil
+2. Elige «Subir foto» con una foto JPG de 1200 × 800 px
+3. Pulsa «Guardar foto»
+
+**Resultado esperado**
+
+- Antes de guardar ve la vista previa de la foto recortada en cuadrado
+- Mi perfil y la cabecera del portal muestran su foto en lugar de las iniciales
+- La foto guardada mide 512 × 512 px
+- El cambio de foto queda en la auditoría
+
+**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-89 (#465) a partir de P-185 (#464), aprobada por NOVIT el 20/12/2026.
+
+```gherkin
+  @CP-USR-28 @media @propuesto
+  Escenario: Subir la foto de perfil y verla en la cabecera
+    Dado Rosa, trabajadora de Empresa Andina, sin foto de perfil
+    Cuando Abre Mi perfil
+    Y Elige «Subir foto» con una foto JPG de 1200 × 800 px
+    Y Pulsa «Guardar foto»
+    Entonces Antes de guardar ve la vista previa de la foto recortada en cuadrado
+    Y Mi perfil y la cabecera del portal muestran su foto en lugar de las iniciales
+    Y La foto guardada mide 512 × 512 px
+    Y El cambio de foto queda en la auditoría
+```
+
+### CP-USR-29 · Una foto de otro tipo o de más de 5 MB se rechaza
+
+**Actor:** Trabajador · **Reglas:** RN-SEG-08 · **Prioridad:** Media
+
+**Dado** Rosa, trabajadora de Empresa Andina, sin foto de perfil
+
+**Pasos**
+
+1. Abre Mi perfil y elige «Subir foto» con un archivo GIF
+2. Pide POST /v1/me/foto con un PNG de 6 MB
+
+**Resultado esperado**
+
+- Ve «La foto debe ser JPG o PNG de hasta 5 MB.» y no se abre la vista previa
+- La API responde 422 VALIDACION con el mismo mensaje
+- Rosa sigue sin foto
+
+**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-89 (#465) a partir de P-185 (#464), aprobada por NOVIT el 20/12/2026.
+
+```gherkin
+  @CP-USR-29 @media @propuesto
+  Escenario: Una foto de otro tipo o de más de 5 MB se rechaza
+    Dado Rosa, trabajadora de Empresa Andina, sin foto de perfil
+    Cuando Abre Mi perfil y elige «Subir foto» con un archivo GIF
+    Y Pide POST /v1/me/foto con un PNG de 6 MB
+    Entonces Ve «La foto debe ser JPG o PNG de hasta 5 MB.» y no se abre la vista previa
+    Y La API responde 422 VALIDACION con el mismo mensaje
+    Y Rosa sigue sin foto
+```
+
+### CP-USR-30 · Quitar la foto y verla solo en la propia empresa
+
+**Actor:** Admin empresa · **Reglas:** RN-SEG-08 · **Prioridad:** Alta
+
+**Dado** Rosa, trabajadora de Empresa Andina con foto de perfil, María, admin de Empresa Andina, y José, admin de otra empresa
+
+**Pasos**
+
+1. María abre «Ver perfil» de Rosa
+2. José pide GET /v1/usuarios/{id} con el id de Rosa
+3. Rosa pulsa «Quitar foto» en Mi perfil
+
+**Resultado esperado**
+
+- María ve la foto de Rosa
+- A José le responde 404 NO_ENCONTRADO
+- Rosa ve sus iniciales en Mi perfil y en la cabecera
+- La pantalla funciona en 360 px de ancho
+
+**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-89 (#465) a partir de P-185 (#464), aprobada por NOVIT el 20/12/2026.
+
+```gherkin
+  @CP-USR-30 @alta @propuesto
+  Escenario: Quitar la foto y verla solo en la propia empresa
+    Dado Rosa, trabajadora de Empresa Andina con foto de perfil, María, admin de Empresa Andina, y José, admin de otra empresa
+    Cuando María abre «Ver perfil» de Rosa
+    Y José pide GET /v1/usuarios/{id} con el id de Rosa
+    Y Rosa pulsa «Quitar foto» en Mi perfil
+    Entonces María ve la foto de Rosa
+    Y A José le responde 404 NO_ENCONTRADO
+    Y Rosa ve sus iniciales en Mi perfil y en la cabecera
+    Y La pantalla funciona en 360 px de ancho
 ```
 
 ## Cursos y progreso
@@ -10743,6 +10841,8 @@ T-83 (#438) agrega CP-REP-13 a CP-REP-15 con la etiqueta `@propuesto` (pestañas
 T-81 (#436) agrega CP-USR-26 y CP-USR-27 con la etiqueta `@propuesto` («Ver perfil» y «Avance» en Usuarios, P-178 #433 punto 5, con P-184 #456, aprobada el 20/12/2026) y los activa en `e2e/casos/activos.ts`: 354 códigos CP; la e2e cuenta 353.
 
 T-85 (#440) agrega RN-RUT-05 («Recomendados para tu puesto») y CP-CUR-21, CP-CUR-22 y CP-PRO-25 con la etiqueta `@propuesto` (recomendados por puesto, buscador de cursos de la cabecera y «⬇ Descargar obligatorios», decisión de NOVIT en P-178 #433, puntos 8 a 10) y los activa en `e2e/casos/activos.ts`: 357 códigos CP; la e2e cuenta 356.
+
+T-89 (#465) agrega CP-USR-28 a CP-USR-30 con la etiqueta `@propuesto` (foto de perfil: subirla, rechazar otro tipo o más de 5 MB, quitarla y verla solo en la propia empresa; P-185 #464, aprobada el 20/12/2026) y los activa en `e2e/casos/activos.ts`: 360 códigos CP; la e2e cuenta 359.
 
 | Módulo | Reglas | Con caso | Sin caso |
 | --- | --- | --- | --- |

@@ -23,6 +23,7 @@ import {
 } from '../datos-acceso.js';
 import { crearConexionSso, type ProveedorSso, URL_OIDC, usuariosConCorreo } from '../datos-sso.js';
 import { Cuando, Dado, Entonces } from './bdd.js';
+import { cerrarSesionDesdeMenu } from '../menu-cuenta.js';
 
 const MENSAJE_RN_SEG_10 = 'Tu cuenta no está registrada en esta empresa.';
 const DOMINIO = 'andina.test';
@@ -292,7 +293,7 @@ Cuando(
 Cuando(
   exacto('Cierra sesión e ingresa otra vez con Microsoft desde el mismo navegador'),
   async ({ page, contexto }) => {
-    await page.getByRole('button', { name: 'Cerrar sesión' }).first().click();
+    await cerrarSesionDesdeMenu(page);
     await expect(page).toHaveURL(/\/ingresar$/);
     const { email } = leer(contexto, 'cuenta');
     const retorno = await pasarPorProveedor(page, 'microsoft', email);

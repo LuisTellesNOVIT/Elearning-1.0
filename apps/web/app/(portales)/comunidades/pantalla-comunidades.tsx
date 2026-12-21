@@ -13,7 +13,7 @@ import {
   type MotivoReporte,
   type TipoPublicacion,
 } from '@novit/reglas';
-import { Alerta, Boton, Pestanas } from '@novit/ui';
+import { Alerta, Avatar, Boton, Pestanas } from '@novit/ui';
 import { type SubmitEvent, useCallback, useEffect, useId, useState } from 'react';
 import { PortalConSesion } from '../../../components/portal-con-sesion';
 import {
@@ -345,6 +345,7 @@ function ComunidadActual({
                   className={r.soy_yo ? `${estilos.puesto} ${estilos.yo}` : estilos.puesto}
                 >
                   <span className={estilos.posicion}>{r.posicion}</span>
+                  <Avatar nombre={r.nombre} foto={r.foto_url} tamano={28} />
                   <span className={estilos.puestoNombre}>
                     {r.nombre}
                     {r.soy_yo ? ' (tú)' : ''}
@@ -739,9 +740,14 @@ function TarjetaPublicacion({
       data-tipo={p.tipo}
     >
       <header className={estilos.cabecera}>
-        <span className={estilos.avatar} aria-hidden="true">
-          {p.autor.iniciales}
-        </span>
+        {/* P-185 (#464): la foto del autor; sin foto, sus iniciales como hasta ahora. */}
+        {p.autor.foto_url ? (
+          <Avatar nombre={p.autor.nombre} foto={p.autor.foto_url} tamano={38} />
+        ) : (
+          <span className={estilos.avatar} aria-hidden="true">
+            {p.autor.iniciales}
+          </span>
+        )}
         <div className={estilos.quien}>
           <span id={`${base}-autor`} className={estilos.autor}>
             {p.autor.nombre} <Distintivo valor={p.autor.distintivo} />
@@ -998,7 +1004,8 @@ function ItemComentario({
       }
     >
       <p className={estilos.autor}>
-        {c.autor.nombre} <Distintivo valor={c.autor.distintivo} />{' '}
+        <Avatar nombre={c.autor.nombre} foto={c.autor.foto_url} tamano={24} /> {c.autor.nombre}{' '}
+        <Distintivo valor={c.autor.distintivo} />{' '}
         <span className={estilos.dato}>· {cuandoFue(c.creado_en)}</span>
         {c.es_mejor_respuesta && <span className={estilos.resuelta}>★ Mejor respuesta</span>}
       </p>

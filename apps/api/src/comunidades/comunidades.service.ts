@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { registrarAuditoria, type TransaccionPrisma } from '@novit/db';
 import { ESTADOS_MIEMBRO, MENSAJES_COMUNIDAD, validarImagen } from '@novit/reglas';
+import { urlsFotos } from '../acceso/foto-perfil.js';
 import { BaseDatos } from '../base-datos/base-datos.js';
 import { errorValidacion, conflicto } from '../comun/errores-negocio.js';
 import {
@@ -137,6 +138,12 @@ export class ComunidadesService {
           puntos: number;
         }[]
       >`SELECT * FROM comunidad_ranking(${empresa}::uuid, ${ahora}::timestamptz)`;
+      // P-185 (#464): foto de cada persona del ranking (todas de la empresa de quien consulta).
+      const conFoto = await tx.usuario.findMany({
+        where: { id: { in: filas.map((f) => f.usuario_id) }, empresa_id: empresa },
+        select: { id: true, foto_url: true },
+      });
+      const fotos = await urlsFotos(this.almacen, conFoto);
       return {
         datos: filas.map((f) => ({
           posicion: f.posicion,
@@ -144,6 +151,7 @@ export class ComunidadesService {
           sede: f.sede,
           puntos: f.puntos,
           soy_yo: f.usuario_id === alcance.usuario_id,
+          foto_url: fotos.get(f.usuario_id) ?? null,
         })),
       };
     });

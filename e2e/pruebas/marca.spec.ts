@@ -53,7 +53,7 @@ for (const { portal, titulo, marca, sub } of portales) {
     test('el menú lateral muestra la marca y se usa con el teclado', async ({ page }, info) => {
       await page.goto(`/vitrina/${portal}`);
       const lateral = page.getByRole('complementary', { name: 'Menú del portal' });
-      const botonMenu = page.getByRole('button', { name: 'Menú' });
+      const botonMenu = page.getByRole('button', { name: 'Menú', exact: true });
 
       if (info.project.name === 'movil-360') {
         await expect(lateral).toBeHidden();
@@ -91,7 +91,7 @@ for (const { portal, titulo, marca, sub } of portales) {
       if (info.project.name === 'movil-360') {
         await page.keyboard.press('Escape');
         await expect(lateral).toBeHidden();
-        await expect(page.getByRole('button', { name: 'Menú' })).toBeFocused();
+        await expect(page.getByRole('button', { name: 'Menú', exact: true })).toBeFocused();
       }
       expect(await sinDesbordeHorizontal(page)).toBe(true);
     });
@@ -114,7 +114,7 @@ test('B2: al pasar a escritorio con el menú abierto, se cierra y libera el foco
   test.skip(info.project.name !== 'movil-360', 'Parte del ancho del celular');
   await page.goto('/vitrina/admin');
   const lateral = page.getByRole('complementary', { name: 'Menú del portal' });
-  await page.getByRole('button', { name: 'Menú' }).click();
+  await page.getByRole('button', { name: 'Menú', exact: true }).click();
   await expect(lateral).toHaveAttribute('data-abierto', 'true');
 
   await page.setViewportSize({ width: 1024, height: 740 });

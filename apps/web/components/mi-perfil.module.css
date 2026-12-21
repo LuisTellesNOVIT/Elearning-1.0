@@ -2,7 +2,7 @@
 .pantalla {
   display: grid;
   gap: 16px;
-  max-width: 720px;
+  max-width: 1080px;
   width: 100%;
   min-width: 0;
 }
@@ -22,36 +22,6 @@
 .etiquetaInterruptor {
   flex: 1 1 200px;
   font-weight: 600;
-}
-
-.cabecera {
-  display: flex;
-  gap: 14px;
-  align-items: center;
-  padding: 16px;
-  border: 1px solid var(--color-borde, #e4eaf2);
-  border-radius: 16px;
-  background: var(--color-superficie, #fff);
-  min-width: 0;
-}
-
-.identidad {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-
-.nombre {
-  margin: 0;
-  font-size: 1.1rem;
-  overflow-wrap: anywhere;
-}
-
-.detalle {
-  margin: 0;
-  color: var(--color-texto-secundario);
-  font-size: 0.9rem;
-  overflow-wrap: anywhere;
 }
 
 .datos {
@@ -157,39 +127,6 @@
   overflow-wrap: anywhere;
 }
 
-/* Resumen del trabajador (T-78 #423): puntos, cursos y certificados, como el prototipo. */
-.cabecera {
-  flex-wrap: wrap;
-}
-
-.resumen {
-  display: flex;
-  flex: 1 1 100%;
-  justify-content: center;
-  gap: 24px;
-  margin: 0;
-  padding-top: 12px;
-  border-top: 1px solid var(--color-borde, #e4eaf2);
-}
-
-.cifra {
-  display: flex;
-  flex-direction: column-reverse;
-  align-items: center;
-  min-width: 0;
-}
-
-.valorCifra {
-  margin: 0;
-  font-size: 1.125rem;
-  font-weight: 800;
-}
-
-.etiquetaCifra {
-  color: var(--color-texto-secundario);
-  font-size: 0.75rem;
-}
-
 .oculto {
   position: absolute;
   width: 1px;
@@ -197,4 +134,376 @@
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+/* El primer bloque de una tarjeta no lleva la línea de arriba (Contacto empieza con el correo). */
+.contenido > .bloque:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.lineaCelular {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ── Renovación de «Mi perfil» (T-89 #465, NOVIT 20/12/2026) ─────────────── */
+
+/* Cabecera con el degradado de la marca. Todo su texto es blanco: sobre #123f55 da 11:1 y sobre el
+   primario de FeSeguros (#287DA1), su punto más claro, 4.6:1 (WCAG AA). Los botones y las cifras
+   oscurecen el fondo (negro al 18 %) en vez de aclararlo, para no bajar de 4.5:1. */
+.cabecera {
+  position: relative;
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  padding: 24px;
+  border-radius: 20px;
+  /* El color sólido es el más claro del degradado: con él, el blanco tiene 4.63:1 (WCAG AA). */
+  background-color: var(--color-primario);
+  background-image: linear-gradient(135deg, #123f55 0%, var(--color-primario) 100%);
+  color: #fff;
+  box-shadow: 0 10px 30px rgb(18 63 85 / 22%);
+}
+
+.persona {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  min-width: 0;
+}
+
+.cabecera .avatarGrande {
+  flex-shrink: 0;
+  border: 3px solid rgb(255 255 255 / 85%);
+  background: rgb(255 255 255 / 16%);
+  color: #fff;
+  font-weight: 700;
+}
+
+.identidad {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.nombre {
+  margin: 0;
+  font-size: 1.5rem;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.cabecera .detalle {
+  margin: 0;
+  color: #fff;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+/* Foto de perfil (P-185 #464). */
+.foto {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+
+.accionesFoto {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.botonFoto {
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid rgb(255 255 255 / 70%);
+  border-radius: 999px;
+  background: rgb(0 0 0 / 18%);
+  color: #fff;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.botonFoto:hover {
+  background: rgb(0 0 0 / 30%);
+}
+
+.botonFoto:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+.botonFoto:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.notaFoto,
+.avisoFoto,
+.errorFoto {
+  margin: 0;
+  color: #fff;
+  font-size: 0.8rem;
+}
+
+.avisoFoto,
+.errorFoto {
+  color: #fff;
+  font-weight: 600;
+}
+
+.errorFoto {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgb(120 20 20 / 55%);
+}
+
+.vistaFoto {
+  justify-self: center;
+  width: 200px;
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 0 0 4px var(--color-fondo-resaltado);
+}
+
+/* Resumen del trabajador: tres tarjetas translúcidas que abren su detalle. */
+.resumen {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cifra {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  min-height: 44px;
+  padding: 14px 16px;
+  border: 1px solid rgb(255 255 255 / 35%);
+  border-radius: 16px;
+  background: rgb(0 0 0 / 18%);
+  color: #fff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    transform 0.15s;
+}
+
+.cifra:hover {
+  background: rgb(0 0 0 / 30%);
+  transform: translateY(-2px);
+}
+
+.cifra:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+.valorCifra {
+  font-size: 1.6rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.etiquetaCifra {
+  color: #fff;
+  font-size: 0.85rem;
+}
+
+.verDetalle {
+  margin-top: 4px;
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cifra {
+    transition: none;
+  }
+
+  .cifra:hover {
+    transform: none;
+  }
+}
+
+/* Dos columnas en escritorio: Mis datos | Contacto, Notificaciones y Seguridad. */
+.columnas {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+  min-width: 0;
+}
+
+.columna {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+@media (width >= 960px) {
+  .columnas {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  }
+
+  .cabecera {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .foto {
+    justify-items: end;
+    text-align: right;
+  }
+
+  .resumen {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (width < 480px) {
+  .cabecera {
+    padding: 18px;
+  }
+
+  .nombre {
+    font-size: 1.25rem;
+  }
+
+  .resumen {
+    gap: 8px;
+  }
+
+  .cifra {
+    padding: 12px 10px;
+  }
+
+  .valorCifra {
+    font-size: 1.25rem;
+  }
+}
+
+/* Ventana del detalle de cada cifra y de la vista previa de la foto. */
+.ventana {
+  width: min(560px, calc(100vw - 24px));
+  max-height: calc(100dvh - 48px);
+  padding: 0;
+  border: 0;
+  border-radius: 20px;
+  box-shadow: 0 24px 60px rgb(11 42 58 / 30%);
+}
+
+.ventana::backdrop {
+  background: rgb(11 42 58 / 55%);
+}
+
+.ventanaContenido {
+  display: grid;
+  gap: 14px;
+  padding: 24px;
+}
+
+.ventanaTitulo {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.ventanaSubtitulo {
+  margin: 4px 0 0;
+  font-size: 1rem;
+}
+
+.ventanaValor {
+  margin: 0;
+  color: var(--color-primario-oscuro);
+  font-size: 1.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.nivel {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--color-fondo-resaltado);
+}
+
+.nivel p {
+  margin: 0;
+}
+
+.pista {
+  display: block;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: #fff;
+}
+
+.pista span {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--color-primario);
+}
+
+.conteos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sustento {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--color-borde);
+}
+
+.sustento li {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.sustentoTexto {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.sustentoNota {
+  color: var(--color-texto-secundario);
+  font-size: 0.82rem;
+}
+
+.sustentoValor {
+  flex-shrink: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }

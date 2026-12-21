@@ -464,3 +464,30 @@ describe('#400 precarga de la sesión y de los datos', () => {
     });
   });
 });
+
+describe('T-89 (#465, P-173): pedir() de Mi perfil también toma lo precargado', () => {
+  it('el resumen y las preferencias del trabajador no se piden dos veces', async () => {
+    const LOGROS = { puntos: 10 };
+    const espia = api({
+      ...API_NORMAL,
+      'GET /v1/me/logros': () => json(200, LOGROS),
+      'GET /v1/me/preferencias': () =>
+        json(403, { error: { codigo: 'SIN_PERMISO', mensaje: 'No.' } }),
+    });
+    const { pedir } = await cargar();
+    pedir(['/me/logros', '/me/preferencias']);
+    await vi.waitFor(() => {
+      expect(espia).toHaveBeenCalledTimes(3);
+    });
+    const api2 = await import('../app/admin/usuarios/api');
+    expect(await api2.pedir('/me/logros')).toEqual(LOGROS);
+    await expect(api2.pedir('/me/preferencias')).rejects.toMatchObject({
+      estado: 403,
+      codigo: 'SIN_PERMISO',
+    });
+    expect(espia).toHaveBeenCalledTimes(3);
+    // La segunda vez va a la red, y un POST nunca usa lo precargado.
+    expect(await api2.pedir('/me/logros')).toEqual(LOGROS);
+    expect(espia).toHaveBeenCalledTimes(4);
+  });
+});

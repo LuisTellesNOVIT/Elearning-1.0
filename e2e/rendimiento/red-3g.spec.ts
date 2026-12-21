@@ -290,7 +290,10 @@ test('§11: pantallas del trabajador en menos de 3 s en 3G (T-66 #385)', async (
   test.skip(browserName !== 'chromium', 'La red y la CPU se limitan con CDP, solo en Chromium.');
   test.setTimeout(30 * 60_000);
   const lista = (await pantallas()).filter(
-    (p) => !PANTALLAS_ELEGIDAS || PANTALLAS_ELEGIDAS.includes(p.ruta),
+    (p) =>
+      !PANTALLAS_ELEGIDAS ||
+      PANTALLAS_ELEGIDAS.includes(p.ruta) ||
+      PANTALLAS_ELEGIDAS.includes(p.nombre),
   );
   const variantes = VARIANTES.filter(
     (v) => !VARIANTES_ELEGIDAS || VARIANTES_ELEGIDAS.includes(claveVariante(v)),

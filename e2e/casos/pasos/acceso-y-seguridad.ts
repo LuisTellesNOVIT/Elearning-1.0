@@ -39,6 +39,7 @@ import { CLAVE_E2E, correoUnico, crearAndina, crearUsuario } from '../datos.js';
 import { crearCategoria, crearCurso, crearMatricula } from '../datos-cursos.js';
 import { ARCHIVO_LOG_API } from '../rutas.js';
 import { Cuando, Dado, Entonces } from './bdd.js';
+import { cerrarSesionDesdeMenu } from '../menu-cuenta.js';
 
 const BLOQUEO = 'Demasiados intentos. Vuelve a intentar en 15 minutos.';
 const GENERICO = 'Usuario o contraseña incorrectos.';
@@ -486,7 +487,7 @@ Dado(exacto('un ingreso con «Recordar dispositivo» marcado'), async ({ page, c
 });
 
 async function cerrarSesion(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Cerrar sesión' }).first().click();
+  await cerrarSesionDesdeMenu(page);
   await expect(page).toHaveURL(/\/ingresar$/);
 }
 

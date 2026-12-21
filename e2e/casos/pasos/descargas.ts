@@ -20,6 +20,7 @@ import {
   pdf,
 } from '../datos-reproductor.js';
 import { Cuando, Dado, Entonces, type Mundo } from './bdd.js';
+import { cerrarSesionDesdeMenu } from '../menu-cuenta.js';
 
 /** Paso con el texto exacto del .feature. */
 const exacto = (texto: string): RegExp =>
@@ -577,7 +578,7 @@ Cuando(
       dialogos.push(d.message());
       void d.dismiss();
     });
-    await page.getByRole('button', { name: 'Cerrar sesión' }).click();
+    await cerrarSesionDesdeMenu(page);
     await expect.poll(() => dialogos.length).toBe(1);
     mundo.dialogo = dialogos[0] ?? null;
     await expect(page.getByRole('heading', { name: 'Lección 1', level: 2 })).toBeVisible();
@@ -585,7 +586,7 @@ Cuando(
 
     // Con señal, el avance pendiente se envía antes de cerrar la sesión.
     await conConexion(page);
-    await page.getByRole('button', { name: 'Cerrar sesión' }).click();
+    await cerrarSesionDesdeMenu(page);
     await page.waitForURL('**/ingresar');
 
     await iniciarSesionEnNavegador(page, leer(mundo, 'rosa'));

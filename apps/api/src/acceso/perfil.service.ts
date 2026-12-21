@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import {
   aplicarAlcance,
@@ -13,12 +14,17 @@ import {
   MENSAJES_ACTIVACION,
   normalizarCelular,
   normalizarCorreo,
+  validarFotoPerfil,
   validarPin,
 } from '@novit/reglas';
 import { encolarTrasConfirmar } from '../comun/encolar-tras-confirmar.js';
 import { ErrorApi } from '../comun/error-api.js';
 import { conflicto, errorValidacion } from '../comun/errores-negocio.js';
 import { BaseDatos } from '../base-datos/base-datos.js';
+import {
+  ALMACEN_ARCHIVOS,
+  type AlmacenArchivos,
+} from '../infraestructura/archivos/almacen-archivos.js';
 import { Notificaciones } from '../notificaciones/notificaciones.service.js';
 import type { SesionUsuario } from '../seguridad/sesion.js';
 import { correoEnLimite } from '../usuarios/alta.js';
@@ -36,6 +42,7 @@ import type {
   ConfirmarCorreoDto,
   EditarPerfilDto,
 } from './perfil.dto.js';
+import { prefijoFoto, urlFotoUsuario } from './foto-perfil.js';
 import { SECRETOS_ACCESO, type SecretosAcceso } from './secretos.js';
 
 /** Un PIN actual errado en POST /me/pin (422 en pin_actual, P-135 #256). */
@@ -45,6 +52,9 @@ const VIGENCIA_MS = LIMITES_ACTIVACION.vigenciaCodigoMin * 60_000;
 const VENTANA_MS = LIMITES_ACTIVACION.ventanaHoraMs;
 /** P-155 (#319): máximo 3 pedidos por hora por usuario; el cuarto responde 429. */
 export const PEDIDOS_CORREO_POR_HORA = LIMITES_ACTIVACION.codigosPorHora;
+
+const noAutenticadoPerfil = (): ErrorApi =>
+  new ErrorApi('NO_AUTENTICADO', 'Debes iniciar sesión.', HttpStatus.UNAUTHORIZED);
 
 const codigoIncorrecto = (): ErrorApi =>
   errorValidacion([
@@ -107,7 +117,86 @@ export class PerfilService {
     private readonly acceso: AccesoService,
     private readonly notificaciones: Notificaciones,
     @Inject(SECRETOS_ACCESO) private readonly secretos: SecretosAcceso,
+    @Inject(ALMACEN_ARCHIVOS) private readonly almacen: AlmacenArchivos,
   ) {}
+
+  // ── Foto de perfil (P-185 #464; T-89 #465) ───────────────────────────────
+
+  /**
+   * POST /me/foto: JPG o PNG de hasta 5 MB por su contenido real (la web la recorta en cuadrado).
+   * Se guarda en el almacenamiento privado y reemplaza la anterior, que se borra. Queda en
+   * registro_auditoria como usuario.editar_perfil. Devuelve la URL firmada de 15 minutos.
+   */
+  async subirFoto(
+    sesion: SesionUsuario,
+    archivo: { buffer: Buffer } | undefined,
+    ip: string | null,
+  ): Promise<{ foto_url: string | null }> {
+    const bytes = archivo?.buffer ?? new Uint8Array();
+    const tipo = validarFotoPerfil(bytes);
+    if (!tipo.ok) {
+      throw errorValidacion([
+        { campo: 'archivo', codigo: tipo.error.regla, mensaje: tipo.error.mensaje },
+      ]);
+    }
+    const yo = await this.bd.conContexto(contextoPropio(sesion), (tx) =>
+      tx.usuario.findFirst({
+        where: { id: sesion.usuario_id, eliminado_en: null },
+        select: { id: true, empresa_id: true },
+      }),
+    );
+    if (yo === null) throw noAutenticadoPerfil();
+    const extension = tipo.valor === 'image/png' ? 'png' : 'jpg';
+    const clave = `${prefijoFoto(yo)}${randomUUID()}.${extension}`;
+    await this.almacen.guardar(clave, bytes, tipo.valor);
+    const anterior = await this.cambiarFoto(sesion, clave, ip);
+    await this.borrarArchivo(anterior);
+    return { foto_url: await urlFotoUsuario(this.almacen, clave, this.logger) };
+  }
+
+  /** DELETE /me/foto: quita la foto (vuelven las iniciales). Sin foto no hace nada. */
+  async quitarFoto(sesion: SesionUsuario, ip: string | null): Promise<void> {
+    const anterior = await this.cambiarFoto(sesion, null, ip);
+    await this.borrarArchivo(anterior);
+  }
+
+  /** Guarda la clave nueva (o null) y devuelve la anterior. */
+  private cambiarFoto(
+    sesion: SesionUsuario,
+    clave: string | null,
+    ip: string | null,
+  ): Promise<string | null> {
+    return this.bd.conContexto(contextoPropio(sesion), async (tx) => {
+      const cuenta = await tx.usuario.findFirst({
+        where: { id: sesion.usuario_id, eliminado_en: null },
+        select: { id: true, empresa_id: true, foto_url: true },
+      });
+      if (cuenta === null) throw noAutenticadoPerfil();
+      if (cuenta.foto_url === clave) return null;
+      await tx.usuario.update({ where: { id: cuenta.id }, data: { foto_url: clave } });
+      await registrarAuditoria(tx, {
+        usuario_id: cuenta.id,
+        empresa_id: cuenta.empresa_id,
+        accion: 'usuario.editar_perfil',
+        entidad: 'usuario',
+        entidad_id: cuenta.id,
+        antes: { foto: cuenta.foto_url !== null },
+        despues: { foto: clave !== null, origen: 'perfil' },
+        ip,
+      });
+      return cuenta.foto_url;
+    });
+  }
+
+  /** La foto anterior se borra del almacenamiento; si falla, solo se anota (no se ve más). */
+  private async borrarArchivo(clave: string | null): Promise<void> {
+    if (clave === null) return;
+    try {
+      await this.almacen.eliminar(clave);
+    } catch (error) {
+      this.logger.warn(`No se pudo borrar la foto anterior: ${String(error)}`);
+    }
+  }
 
   private cuenta(tx: TransaccionPrisma, id: string): Promise<CuentaPerfil | null> {
     return tx.usuario.findFirst({

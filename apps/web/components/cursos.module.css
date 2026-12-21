@@ -240,9 +240,17 @@
 }
 
 .titulo {
+  display: -webkit-box;
+  /* Dos líneas siempre reservadas: así la duración, el avance y las acciones quedan a la misma
+     altura en todas las tarjetas de una fila (pedido de NOVIT del 20/12/2026). */
+  min-height: calc(2 * 1.35em);
   margin: 0;
+  overflow: hidden;
   font-size: 0.95rem;
   line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 
 .titulo a {
