@@ -262,4 +262,11 @@ export class PerfilRespuesta {
       'Correo nuevo pedido con PATCH /me cuyo código sigue vigente, aún sin confirmar (P-155 #319).',
   })
   correo_pendiente: string | null;
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    description:
+      'Foto de perfil con URL firmada de 15 minutos; null sin foto (se muestran las iniciales) (P-185 #464).',
+  })
+  foto_url: string | null;
 }

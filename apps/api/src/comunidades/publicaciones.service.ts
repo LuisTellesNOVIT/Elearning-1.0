@@ -26,6 +26,7 @@ import {
 } from '../infraestructura/archivos/almacen-archivos.js';
 import { LogrosService } from '../logros/logros.service.js';
 import { PuntosService } from '../logros/puntos.service.js';
+import { urlsFotos } from '../acceso/foto-perfil.js';
 import { ErrorApi } from '../comun/error-api.js';
 import { noEncontrado } from '../seguridad/alcance.js';
 import type { AlcanceSolicitud } from '../seguridad/sesion.js';
@@ -65,6 +66,8 @@ const SELECCION_AUTOR = {
   id: true,
   nombres: true,
   apellido_paterno: true,
+  /** P-185 (#464): foto de perfil (clave); se entrega firmada. */
+  foto_url: true,
   roles: { select: { sede_id: true, rol: { select: { clave: true } } } },
 } as const;
 
@@ -72,6 +75,7 @@ interface FilaAutor {
   id: string;
   nombres: string;
   apellido_paterno: string;
+  foto_url: string | null;
   roles: { sede_id: string | null; rol: { clave: string } }[];
 }
 
@@ -259,11 +263,18 @@ export class PublicacionesService {
       }),
     ]);
     const idsModeradores = new Set(moderadores.map((m) => m.usuario_id));
+    // P-185 (#464): la foto del autor con URL firmada; la ven solo los de la comunidad (su empresa).
+    const fotos = await urlsFotos(
+      this.almacen,
+      [p.autor, ...comentarios.map((c) => c.autor)],
+      this.logger,
+    );
     const autor = (a: FilaAutor): AutorRespuesta => ({
       id: a.id,
       nombre: nombreDe(a),
       iniciales: inicialesDe(a),
       distintivo: distintivo(a, acceso, idsModeradores),
+      foto_url: fotos.get(a.id) ?? null,
     });
     const misReportes = new Set(
       (

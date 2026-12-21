@@ -1,4 +1,4 @@
-import { HttpStatus, Injectable, Logger } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import { type ContextoRls, registrarAuditoria, type TransaccionPrisma } from '@novit/db';
 import {
   admiteReenvioInvitacion,
@@ -28,7 +28,12 @@ import {
   validarContacto,
   validarRoles,
 } from '@novit/reglas';
+import { urlFotoUsuario } from '../acceso/foto-perfil.js';
 import { BaseDatos } from '../base-datos/base-datos.js';
+import {
+  ALMACEN_ARCHIVOS,
+  type AlmacenArchivos,
+} from '../infraestructura/archivos/almacen-archivos.js';
 import { CalificacionesService } from '../certificacion/calificaciones/calificaciones.service.js';
 import { empresaDestino, exigirEmpresa } from '../comun/empresa-destino.js';
 import { encolarTrasConfirmar } from '../comun/encolar-tras-confirmar.js';
@@ -99,6 +104,8 @@ interface UsuarioCompleto {
   apellido_materno: string | null;
   email: string | null;
   celular: string | null;
+  /** P-185 (#464): clave de la foto de perfil en el almacenamiento privado. */
+  foto_url: string | null;
   estado: EstadoUsuario;
   origen: string;
   acepta_whatsapp: boolean;
@@ -153,6 +160,7 @@ export class UsuariosService {
     private readonly rutas: MatriculaRutasService,
     private readonly membresia: MembresiaComunidades,
     private readonly calificaciones: CalificacionesService,
+    @Inject(ALMACEN_ARCHIVOS) private readonly almacen: AlmacenArchivos,
   ) {}
 
   // ── Lectura ───────────────────────────────────────────────────────────────
@@ -225,13 +233,16 @@ export class UsuariosService {
    */
   perfil(alcance: AlcanceSolicitud, id: string): Promise<PerfilUsuarioRespuesta> {
     return this.bd.conAlcance(alcance, async (tx) => {
-      const usuario = aRespuesta(await this.buscar(tx, alcance, id));
+      const fila = await this.buscar(tx, alcance, id);
+      const usuario = aRespuesta(fila);
       const filas = await this.calificaciones.filas(tx, alcance, undefined, undefined, [
         usuario.id,
       ]);
       return Object.assign(usuario, {
         avance_pct: avanceDeUsuario(filas.map((f) => f.avance_pct)),
         matriculas: ordenarFilas(filas).map(aMatricula),
+        // P-185 (#464): la foto la ven la misma empresa y quienes la administran (RN-SEG-08).
+        foto_url: await urlFotoUsuario(this.almacen, fila.foto_url, this.logger),
       });
     });
   }
