@@ -166,7 +166,7 @@ function ListaCatalogoGlobal() {
       ) : null}
 
       {cursos !== null && cursos.length > 0 ? (
-        <table className={estilos.tabla}>
+        <table className="fs-tabla">
           <caption className={estilos.oculto}>Cursos del catálogo global</caption>
           <thead>
             <tr>
