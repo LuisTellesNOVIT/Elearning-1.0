@@ -117,6 +117,8 @@ async function pantallas(): Promise<Pantalla[]> {
     },
     { nombre: 'Evaluación', ruta: `/cursos/${await curso('INC')}/evaluacion`, conSesion: true },
     { nombre: 'Certificados', ruta: '/certificados', conSesion: true },
+    // T-89 (#465): Mi perfil con el resumen, la foto y el menú de la cuenta (P-173).
+    { nombre: 'Perfil', ruta: '/perfil', conSesion: true },
   ];
 }
 
@@ -213,7 +215,11 @@ test('§11: pantallas del trabajador en menos de 3 s en 3G (T-66 #385)', async (
 }) => {
   test.skip(browserName !== 'chromium', 'La red y la CPU se limitan con CDP, solo en Chromium.');
   test.setTimeout(30 * 60_000);
-  const lista = await pantallas();
+  // E2E_PANTALLAS (nombres separados por comas) mide solo esas pantallas, p. ej. «Inicio,Perfil».
+  const elegidas = process.env.E2E_PANTALLAS?.split(',').map((n) => n.trim());
+  const lista = (await pantallas()).filter(
+    (p) => elegidas === undefined || elegidas.includes(p.nombre),
+  );
   const filas: Record<string, string | number>[] = [];
   const resultado: Record<string, unknown>[] = [];
   for (const variante of VARIANTES) {

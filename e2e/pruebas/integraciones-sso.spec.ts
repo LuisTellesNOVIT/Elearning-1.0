@@ -63,8 +63,10 @@ test.describe('HU-A12 · Integraciones de la empresa', () => {
     await expect(tarjeta(page, 'Microsoft').getByText(e.dominio)).toBeVisible();
     await expect(tarjeta(page, 'Google').getByText('No conectado')).toBeVisible();
     // El usuario del marco es el de la sesión (GET /me), no uno genérico.
-    // (En 360 px el nombre va dentro del menú plegado.)
-    await expect(page.locator('.fs-marco__usuario-nombre').first()).toHaveText('María Fuentes');
+    // El botón de la cuenta, en la cabecera, lleva su nombre (T-89 #465).
+    await expect(
+      page.getByRole('banner').locator('button[aria-haspopup="menu"]'),
+    ).toHaveAccessibleName('María Fuentes');
     if (info.project.name === 'movil-360') {
       await page.getByRole('button', { name: 'Menú' }).click();
     }

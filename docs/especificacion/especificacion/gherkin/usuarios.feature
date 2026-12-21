@@ -258,3 +258,34 @@ Característica: Usuarios
     Y El perfil de Elena muestra «El recurso no existe.», sin sus datos
     Y La API responde 404 NO_ENCONTRADO con Elena, con José y con un id inexistente
     Y A Rosa le responde 403 SIN_PERMISO
+
+  @CP-USR-28 @media @propuesto
+  Escenario: Subir la foto de perfil y verla en la cabecera
+    Dado Rosa, trabajadora de Empresa Andina, sin foto de perfil
+    Cuando Abre Mi perfil
+    Y Elige «Subir foto» con una foto JPG de 1200 × 800 px
+    Y Pulsa «Guardar foto»
+    Entonces Antes de guardar ve la vista previa de la foto recortada en cuadrado
+    Y Mi perfil y la cabecera del portal muestran su foto en lugar de las iniciales
+    Y La foto guardada mide 512 × 512 px
+    Y El cambio de foto queda en la auditoría
+
+  @CP-USR-29 @media @propuesto
+  Escenario: Una foto de otro tipo o de más de 5 MB se rechaza
+    Dado Rosa, trabajadora de Empresa Andina, sin foto de perfil
+    Cuando Abre Mi perfil y elige «Subir foto» con un archivo GIF
+    Y Pide POST /v1/me/foto con un PNG de 6 MB
+    Entonces Ve «La foto debe ser JPG o PNG de hasta 5 MB.» y no se abre la vista previa
+    Y La API responde 422 VALIDACION con el mismo mensaje
+    Y Rosa sigue sin foto
+
+  @CP-USR-30 @alta @propuesto
+  Escenario: Quitar la foto y verla solo en la propia empresa
+    Dado Rosa, trabajadora de Empresa Andina con foto de perfil, María, admin de Empresa Andina, y José, admin de otra empresa
+    Cuando María abre «Ver perfil» de Rosa
+    Y José pide GET /v1/usuarios/{id} con el id de Rosa
+    Y Rosa pulsa «Quitar foto» en Mi perfil
+    Entonces María ve la foto de Rosa
+    Y A José le responde 404 NO_ENCONTRADO
+    Y Rosa ve sus iniciales en Mi perfil y en la cabecera
+    Y La pantalla funciona en 360 px de ancho

@@ -32,11 +32,12 @@ Los resultados quedan en `e2e/test-results/rendimiento/` (`red-3g.md`, `red-3g.j
 
 Variables:
 
-| Variable                  | Por defecto | Uso                                                           |
-| ------------------------- | ----------- | ------------------------------------------------------------- |
-| `E2E_REPETICIONES`        | 3           | Cargas medidas por pantalla y perfil (se informa la mediana). |
-| `E2E_ESCALA_EMPRESAS`     | 50          | Empresas que genera la prueba de escala.                      |
-| `E2E_ESCALA_TRABAJADORES` | 200         | Trabajadores por empresa.                                     |
+| Variable                  | Por defecto | Uso                                                                                          |
+| ------------------------- | ----------- | -------------------------------------------------------------------------------------------- |
+| `E2E_REPETICIONES`        | 3           | Cargas medidas por pantalla y perfil (se informa la mediana).                                |
+| `E2E_PANTALLAS`           | todas       | Pantallas de red-3g que se miden, por nombre y separadas por comas (p. ej. `Inicio,Perfil`). |
+| `E2E_ESCALA_EMPRESAS`     | 50          | Empresas que genera la prueba de escala.                                                     |
+| `E2E_ESCALA_TRABAJADORES` | 200         | Trabajadores por empresa.                                                                    |
 
 ## Perfiles de red
 
