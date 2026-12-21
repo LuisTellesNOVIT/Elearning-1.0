@@ -786,7 +786,7 @@ const fechaCharla = (iso: string) =>
     year: 'numeric',
   });
 
-function PestanaCharla({
+export function PestanaCharla({
   resumen,
   avisar,
   alCambiar,
@@ -1014,11 +1014,14 @@ function PestanaCharla({
           <Silueta lineas={4} />
         </Cargando>
       ) : charla === null ? (
+        /* T-95 (#473): «Nueva charla» pensada primero para el celular en obra: campos en una columna
+           y «Empezar charla» primario a todo el ancho. */
         <form
-          className={`${estilos.tarjeta} ${estilos.formulario}`}
+          className={`${estilos.tarjeta} ${estilos.formularioCharla}`}
           aria-label="Nueva charla"
           onSubmit={(e) => void iniciar(e)}
         >
+          <h2 className={estilos.titulo}>Nueva charla</h2>
           <label className={estilos.campo}>
             <span>Curso de la charla</span>
             <input
@@ -1101,6 +1104,7 @@ function PestanaCharla({
             <input
               className="fs-campo__control"
               type="number"
+              inputMode="numeric"
               min={5}
               max={240}
               required
@@ -1110,22 +1114,41 @@ function PestanaCharla({
               }}
             />
           </label>
-          <Boton type="submit" cargando={ocupado}>
+          <Boton type="submit" bloque tamano="grande" cargando={ocupado}>
             Empezar charla
           </Boton>
         </form>
       ) : (
-        <section className={estilos.tarjeta} aria-label="Charla en curso">
-          <p className={estilos.secundario}>
-            {charla.curso} · {charla.tema} · {charla.horas}
-          </p>
+        <section className={`${estilos.tarjeta} ${estilos.enCurso}`} aria-label="Charla en curso">
+          {/* Cabecera fija (T-95 #473): el curso, el contador y la acción principal siempre a mano
+              mientras se registra la asistencia en el celular. */}
+          <div className={estilos.cabeceraCharla}>
+            <div className={estilos.datosCharla}>
+              <Etiqueta tono="info">En curso</Etiqueta>
+              <strong className={estilos.cursoCharla}>{charla.curso}</strong>
+              <span className={estilos.secundario}>
+                {charla.tema} · {charla.horas}
+              </span>
+            </div>
+            <p className={estilos.contadorCharla} aria-live="polite">
+              <strong>{charla.asistentes.length}</strong>{' '}
+              {charla.asistentes.length === 1 ? 'asistente' : 'asistentes'}
+            </p>
+            <Boton
+              className={estilos.cerrarCharla}
+              disabled={ocupado || charla.asistentes.length === 0}
+              onClick={() => void cerrar()}
+            >
+              Cerrar charla y guardar asistencia
+            </Boton>
+          </div>
           <form className={estilos.filaDni} onSubmit={(e) => void agregar(e)}>
             <label className={estilos.campoCorto}>
               <span>Tipo de documento</span>
               {/* Nombre explícito: dentro de la etiqueta, el nombre incluiría la opción elegida. */}
               <select
                 aria-label="Tipo de documento"
-                className="fs-campo__control"
+                className={`fs-campo__control ${estilos.controlGrande}`}
                 value={tipoDocumento}
                 onChange={(e) => {
                   setTipoDocumento(e.target.value as TipoDocumento);
@@ -1136,23 +1159,31 @@ function PestanaCharla({
                 <option value="pasaporte">Pasaporte</option>
               </select>
             </label>
-            <label className={estilos.campo}>
-              <span>Número de documento del asistente</span>
-              <input
-                className="fs-campo__control"
-                inputMode={tipoDocumento === 'dni' ? 'numeric' : 'text'}
-                maxLength={12}
-                value={documento}
-                aria-invalid={errorDni !== null}
-                aria-describedby={errorDni ? 'error-dni' : undefined}
-                onChange={(e) => {
-                  setDocumento(e.target.value);
-                }}
-              />
-            </label>
-            <Boton type="submit" disabled={ocupado || documento.trim() === ''}>
-              Agregar
-            </Boton>
+            <div className={estilos.documentoYAgregar}>
+              <label className={estilos.campo}>
+                <span>Número de documento del asistente</span>
+                <input
+                  className={`fs-campo__control ${estilos.controlGrande}`}
+                  inputMode={tipoDocumento === 'dni' ? 'numeric' : 'text'}
+                  autoComplete="off"
+                  maxLength={12}
+                  value={documento}
+                  aria-invalid={errorDni !== null}
+                  aria-describedby={errorDni ? 'error-dni' : undefined}
+                  onChange={(e) => {
+                    setDocumento(e.target.value);
+                  }}
+                />
+              </label>
+              <Boton
+                type="submit"
+                tamano="grande"
+                className={estilos.agregar}
+                disabled={ocupado || documento.trim() === ''}
+              >
+                Agregar
+              </Boton>
+            </div>
           </form>
           {errorDni ? (
             <p id="error-dni" className={estilos.error} role="alert">
@@ -1161,75 +1192,78 @@ function PestanaCharla({
           ) : null}
           <h3 className={estilos.subtitulo}>Asistentes ({charla.asistentes.length})</h3>
           {charla.asistentes.length === 0 ? (
-            <p className={estilos.vacio}>Aún no hay asistentes.</p>
+            <p className={estilos.vacioCharla}>Aún no hay asistentes.</p>
           ) : (
             <ul className={estilos.asistentes}>
               {charla.asistentes.map((a) => (
                 <li key={a.usuario_id}>
-                  <span>
-                    {a.nombre}{' '}
+                  <span className={estilos.asistente}>
+                    <span className={estilos.nombreAsistente}>{a.nombre}</span>
                     <span className={estilos.secundario}>
                       {etiquetaDocumento(a.tipo_documento)} {a.nro_documento}
                     </span>
                   </span>
-                  <button
-                    type="button"
-                    className={estilos.enlaceBoton}
+                  <Boton
+                    variante="texto"
                     disabled={ocupado}
+                    aria-label={`Quitar a ${a.nombre}`}
                     onClick={() => void quitar(charla, a)}
                   >
                     Quitar
-                  </button>
+                  </Boton>
                 </li>
               ))}
             </ul>
           )}
-          <div className={estilos.botones}>
-            <button
-              type="button"
-              className={estilos.enlaceBoton}
+          <div className={estilos.accionesCharla}>
+            <Boton
+              variante="secundario"
               onClick={() =>
                 void bajar(`/charlas/${charla.id}/lista-asistencia`, 'lista-asistencia.pdf')
               }
             >
+              <Icono nombre="bajar" />
               Imprimir lista de asistencia
-            </button>
-            <Boton variante="secundario" disabled={ocupado} onClick={() => void anular()}>
-              Anular charla
             </Boton>
-            <Boton
-              disabled={ocupado || charla.asistentes.length === 0}
-              onClick={() => void cerrar()}
-            >
-              Cerrar charla y guardar asistencia
+            <Boton variante="peligro" disabled={ocupado} onClick={() => void anular()}>
+              Anular charla
             </Boton>
           </div>
         </section>
       )}
       {anteriores.length > 0 ? (
-        <section className={estilos.tarjeta} aria-labelledby="charlas-anteriores">
+        <section className={estilos.columna} aria-labelledby="charlas-anteriores">
           <h2 id="charlas-anteriores" className={estilos.titulo}>
             Charlas anteriores
           </h2>
           <ul className={estilos.listaCharlas}>
             {anteriores.map((c) => (
-              <li key={c.id} className={estilos.charlaAnterior} data-charla={c.id}>
-                <div>
-                  <strong>{c.tema}</strong>
-                  <span className={estilos.secundario}>
-                    {fechaCharla(c.fecha)} · {c.asistentes.length}{' '}
-                    {c.asistentes.length === 1 ? 'asistente' : 'asistentes'}
-                    {c.sede ? ` · ${c.sede}` : ''}
-                  </span>
-                </div>
-                {c.estado === 'anulada' ? (
-                  <Etiqueta tono="neutro">Anulada</Etiqueta>
-                ) : (
-                  <div className={estilos.botones}>
+              <li
+                key={c.id}
+                className={`${estilos.tarjeta} ${estilos.charlaAnterior}`}
+                data-charla={c.id}
+              >
+                <div className={estilos.cabeceraAnterior}>
+                  <div>
+                    <strong>{c.tema}</strong>
+                    <span className={estilos.secundario}>
+                      {fechaCharla(c.fecha)} · {c.asistentes.length}{' '}
+                      {c.asistentes.length === 1 ? 'asistente' : 'asistentes'}
+                      {c.sede ? ` · ${c.sede}` : ''}
+                    </span>
+                  </div>
+                  {c.estado === 'anulada' ? (
+                    <Etiqueta tono="neutro">Anulada</Etiqueta>
+                  ) : (
                     <Etiqueta tono={c.lista_firmada ? 'exito' : 'advertencia'}>
                       {c.lista_firmada ? 'Lista firmada adjunta' : 'Sin lista firmada'}
                     </Etiqueta>
-                    <label className={estilos.enlace}>
+                  )}
+                </div>
+                {c.estado === 'anulada' ? null : (
+                  <div className={estilos.botones}>
+                    <label className={`fs-boton fs-boton--secundario ${estilos.adjuntar}`}>
+                      <Icono nombre="documento" />
                       {c.lista_firmada ? 'Reemplazar lista firmada' : 'Adjuntar lista firmada'}
                       <input
                         type="file"
@@ -1244,9 +1278,8 @@ function PestanaCharla({
                       />
                     </label>
                     {c.lista_firmada ? (
-                      <button
-                        type="button"
-                        className={estilos.enlaceBoton}
+                      <Boton
+                        variante="texto"
                         onClick={() =>
                           void bajar(
                             `/charlas/${c.id}/lista-firmada`,
@@ -1255,17 +1288,16 @@ function PestanaCharla({
                         }
                       >
                         Descargar lista firmada
-                      </button>
+                      </Boton>
                     ) : null}
-                    <button
-                      type="button"
-                      className={estilos.enlaceBoton}
+                    <Boton
+                      variante="texto"
                       onClick={() =>
                         void bajar(`/charlas/${c.id}/lista-asistencia`, 'lista-asistencia.pdf')
                       }
                     >
                       Imprimir lista de asistencia
-                    </button>
+                    </Boton>
                   </div>
                 )}
               </li>
@@ -1331,7 +1363,7 @@ export function PestanaKit({
           Mensaje para el grupo de WhatsApp de la obra
         </h2>
         <p className={estilos.mensaje}>{kit.mensaje}</p>
-        <div className={estilos.botones}>
+        <div className={estilos.botonesKit}>
           <Boton
             onClick={() =>
               void copiar(kit.mensaje).then((ok) => {
@@ -1346,6 +1378,7 @@ export function PestanaKit({
               })
             }
           >
+            <Icono nombre="documento" />
             Copiar mensaje
           </Boton>
           {/* RN-ACT-16, P-116 (#215): se abre el WhatsApp del propio admin; la plataforma no envía nada. */}
@@ -1359,7 +1392,7 @@ export function PestanaKit({
           </a>
         </div>
       </section>
-      <section className={estilos.tarjeta} aria-labelledby="kit-qr">
+      <section className={`${estilos.tarjeta} ${estilos.tarjetaQr}`} aria-labelledby="kit-qr">
         <h2 id="kit-qr" className={estilos.titulo}>
           {soloLectura ? 'QR de la empresa' : 'QR de tu empresa'}
         </h2>
@@ -1375,21 +1408,19 @@ export function PestanaKit({
             ? 'QR único de la empresa. También va impreso en su constancia SCTR.'
             : 'QR único de tu empresa. También va impreso en tu constancia SCTR.'}
         </p>
-        <div className={estilos.botones}>
-          <button
-            type="button"
-            className={estilos.enlaceBoton}
-            onClick={() => void bajar('afiche')}
-          >
+        <div className={estilos.botonesKit}>
+          <Boton variante="secundario" onClick={() => void bajar('afiche')}>
+            <Icono nombre="bajar" />
             Afiche A4
-          </button>
-          <button type="button" className={estilos.enlaceBoton} onClick={() => void bajar('qr')}>
+          </Boton>
+          <Boton variante="secundario" onClick={() => void bajar('qr')}>
+            <Icono nombre="bajar" />
             QR para la constancia SCTR
-          </button>
-          <a className={estilos.enlace} href={kit.enlace} target="_blank" rel="noopener noreferrer">
-            Ver lo que ve el trabajador
-          </a>
+          </Boton>
         </div>
+        <a className={estilos.enlace} href={kit.enlace} target="_blank" rel="noopener noreferrer">
+          Ver lo que ve el trabajador
+        </a>
       </section>
     </div>
   );
