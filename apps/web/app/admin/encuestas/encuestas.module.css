@@ -138,7 +138,7 @@
   min-width: 0;
   padding: 18px 20px;
   border: 1px solid var(--color-borde);
-  border-radius: 14px;
+  border-radius: var(--radio-l, 16px);
   background: var(--color-superficie);
 }
 
@@ -239,7 +239,7 @@
   min-width: 0;
   padding: 18px 20px;
   border: 1px solid var(--color-borde);
-  border-radius: 14px;
+  border-radius: var(--radio-l, 16px);
   background: var(--color-superficie);
 }
 
@@ -340,7 +340,7 @@
   justify-content: space-between;
   padding: 14px 18px;
   border: 1px solid var(--color-borde);
-  border-radius: 14px;
+  border-radius: var(--radio-l, 16px);
   background: var(--color-superficie);
 }
 
@@ -463,7 +463,7 @@
   min-width: 0;
   padding: 16px 18px;
   border: 1px solid var(--color-borde);
-  border-radius: 14px;
+  border-radius: var(--radio-l, 16px);
   background: var(--color-superficie);
 }
 
@@ -569,7 +569,7 @@
 .agregar {
   min-height: 48px;
   border: 2px dashed var(--color-borde-control);
-  border-radius: 14px;
+  border-radius: var(--radio-l, 16px);
   background: none;
   color: var(--color-primario-oscuro);
   font: inherit;
@@ -731,7 +731,7 @@
 
 .celularCabecera {
   padding: 12px;
-  border-radius: 14px;
+  border-radius: var(--radio-l, 16px);
   background: var(--color-primario-oscuro);
   color: #fff;
 }

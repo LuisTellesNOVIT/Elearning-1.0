@@ -143,11 +143,19 @@
   font: inherit;
 }
 
+/* Cabecera fija del editor: «← Cursos», estado y acciones (T-94 #472). */
 .cabecera {
+  position: sticky;
+  top: 0;
+  z-index: 4;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
+  margin: -8px -8px 0;
+  padding: 8px;
+  border-radius: var(--radio-m, 12px);
+  background: var(--color-fondo);
 }
 
 .cabeceraBotones {
@@ -164,7 +172,7 @@
 
 .columnas {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 260px;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 320px);
   gap: 16px;
   align-items: start;
 }
@@ -177,7 +185,7 @@
 
 .lateral {
   position: sticky;
-  top: 16px;
+  top: 76px;
 }
 
 .resumen {
@@ -307,7 +315,8 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .lateral {
+  .lateral,
+  .cabecera {
     position: static;
   }
 }

@@ -167,3 +167,16 @@
     padding-bottom: 12px !important;
   }
 }
+
+/* T-94 (#472): nombre y documento juntos; en tarjeta (menos de 768 px), alineados a la derecha. */
+.persona {
+  display: grid;
+  gap: 2px;
+}
+
+@media (max-width: 767px) {
+  .persona {
+    justify-items: end;
+    text-align: right;
+  }
+}

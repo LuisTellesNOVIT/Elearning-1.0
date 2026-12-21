@@ -24,7 +24,7 @@
 .tarjeta {
   background: var(--color-superficie);
   border: 1px solid var(--color-borde);
-  border-radius: 14px;
+  border-radius: var(--radio-l, 16px);
   overflow: hidden;
 }
 
@@ -122,7 +122,7 @@
   padding: 16px;
   background: var(--color-superficie);
   border: 1px solid var(--color-borde);
-  border-radius: 14px;
+  border-radius: var(--radio-l, 16px);
 }
 
 .subtitulo {
@@ -201,7 +201,7 @@
   display: grid;
   gap: 6px;
   padding: 18px;
-  border-radius: 14px;
+  border-radius: var(--radio-l, 16px);
   background: var(--color-primario-oscuro);
   color: #fff;
 }
@@ -227,7 +227,7 @@
   padding: 16px;
   background: var(--color-superficie);
   border: 1px solid var(--color-borde);
-  border-radius: 14px;
+  border-radius: var(--radio-l, 16px);
   min-width: 0;
 }
 

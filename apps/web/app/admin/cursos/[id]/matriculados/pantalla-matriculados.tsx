@@ -7,7 +7,7 @@
  * publicado, «Matricular trabajadores» (POST /matriculas, T-26 #233).
  */
 import { MOTIVO_MAXIMO, validarMotivo } from '@novit/reglas';
-import { Alerta, Boton, Cargando, Etiqueta, Silueta } from '@novit/ui';
+import { Alerta, Boton, Cargando, Etiqueta, Icono, Silueta, Vacio } from '@novit/ui';
 import Link from 'next/link';
 import { type SubmitEvent, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { PortalConSesion } from '../../../../../components/portal-con-sesion';
@@ -91,7 +91,10 @@ function ContenidoMatriculados({
   return (
     <div className={estilos.pantalla}>
       <p>
-        <Link href={`/admin/cursos/${cursoId}`}>← Volver al curso</Link>
+        <Link href={`/admin/cursos/${cursoId}`} className="fs-detalle__volver">
+          <Icono nombre="atras" tamano={16} />
+          Volver al curso
+        </Link>
       </p>
       <div className={estilos.encabezado}>
         <div>
@@ -155,9 +158,9 @@ function ContenidoMatriculados({
           <Silueta lineas={3} />
         </Cargando>
       ) : !lista ? null : lista.datos.length === 0 ? (
-        <p className={estilos.ayuda}>No hay matriculados que coincidan.</p>
+        <Vacio texto="No hay matriculados que coincidan." icono="perfil" />
       ) : (
-        <div className={`fs-tabla-contenedor ${tabla.interior}`}>
+        <div className={`fs-tabla-contenedor ${tabla.tarjeta}`}>
           <table className="fs-tabla">
             <caption className={estilos.oculto}>Matriculados del curso ({lista.total})</caption>
             <thead>
@@ -176,10 +179,12 @@ function ContenidoMatriculados({
               {lista.datos.map((m) => (
                 <tr key={m.id}>
                   <td data-etiqueta="Trabajador">
-                    <strong>{m.usuario.nombre}</strong>
-                    <span className={estilos.secundario}>
-                      DNI {m.usuario.nro_documento}
-                      {m.usuario.sede ? ` · ${m.usuario.sede}` : ''}
+                    <span className={estilos.persona}>
+                      <strong>{m.usuario.nombre}</strong>
+                      <span className={estilos.secundario}>
+                        DNI {m.usuario.nro_documento}
+                        {m.usuario.sede ? ` · ${m.usuario.sede}` : ''}
+                      </span>
                     </span>
                   </td>
                   <td data-etiqueta="Estado">
@@ -197,31 +202,33 @@ function ContenidoMatriculados({
                       </span>
                     ) : null}
                   </td>
-                  <td className={estilos.acciones}>
-                    {m.admite_intento_extra ? (
-                      <Boton
-                        variante="secundario"
-                        aria-label={`Habilitar intento extra a ${m.usuario.nombre}`}
-                        onClick={() => {
-                          setExito(null);
-                          setAccion({ tipo: 'extra', matricula: m });
-                        }}
-                      >
-                        Habilitar intento extra
-                      </Boton>
-                    ) : null}
-                    {m.intento_en_curso ? (
-                      <Boton
-                        variante="peligro"
-                        aria-label={`Anular intento en curso de ${m.usuario.nombre}`}
-                        onClick={() => {
-                          setExito(null);
-                          setAccion({ tipo: 'anular', matricula: m });
-                        }}
-                      >
-                        Anular intento
-                      </Boton>
-                    ) : null}
+                  <td>
+                    <div className={estilos.acciones}>
+                      {m.admite_intento_extra ? (
+                        <Boton
+                          variante="secundario"
+                          aria-label={`Habilitar intento extra a ${m.usuario.nombre}`}
+                          onClick={() => {
+                            setExito(null);
+                            setAccion({ tipo: 'extra', matricula: m });
+                          }}
+                        >
+                          Habilitar intento extra
+                        </Boton>
+                      ) : null}
+                      {m.intento_en_curso ? (
+                        <Boton
+                          variante="peligro"
+                          aria-label={`Anular intento en curso de ${m.usuario.nombre}`}
+                          onClick={() => {
+                            setExito(null);
+                            setAccion({ tipo: 'anular', matricula: m });
+                          }}
+                        >
+                          Anular intento
+                        </Boton>
+                      ) : null}
+                    </div>
                   </td>
                 </tr>
               ))}

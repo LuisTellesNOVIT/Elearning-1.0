@@ -53,7 +53,7 @@
   min-width: 0;
   padding: 16px 18px;
   border: 1px solid var(--color-borde);
-  border-radius: 14px;
+  border-radius: var(--radio-l, 16px);
   background: var(--color-superficie);
 }
 
@@ -61,7 +61,7 @@
   min-width: 0;
   overflow: hidden;
   border: 1px solid var(--color-borde);
-  border-radius: 14px;
+  border-radius: var(--radio-l, 16px);
   background: var(--color-superficie);
 }
 
