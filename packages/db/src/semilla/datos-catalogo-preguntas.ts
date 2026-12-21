@@ -5,6 +5,8 @@
 // R.M. 375-2008-TR, D.S. 015-2005-SA, Ley 29733 y NTP 399.010-1. NOVIT las reemplaza.
 
 import { multiple, unica, vf, type PreguntaSemilla } from './bancos/preguntas.js';
+import { AMPLIACION as AMPLIACION_EVAC } from './bancos/evac.js';
+import { AMPLIACION as AMPLIACION_TCAL } from './bancos/tcal.js';
 import { AMPLIACION as AMPLIACION_RISST } from './bancos/risst.js';
 import { AMPLIACION as AMPLIACION_DATOS } from './bancos/datos.js';
 import { AMPLIACION as AMPLIACION_FATIGA } from './bancos/fatiga.js';
@@ -1819,6 +1821,8 @@ export const TCAL: Banco = [
     [0, 1, 2],
     'El trabajo se comunica a las áreas vecinas.',
   ),
+  // T-104 (#498): 40 preguntas más, para 3 rondas de 20 sin repetir (P-188, #496).
+  ...AMPLIACION_TCAL,
 ];
 
 export const EVAC: Banco = [
@@ -1970,4 +1974,6 @@ export const EVAC: Banco = [
     [0, 1, 2],
     'Si te vas sin avisar, pueden buscarte en la zona de peligro.',
   ),
+  // T-104 (#498): 40 preguntas más, para 3 rondas de 20 sin repetir (P-188, #496).
+  ...AMPLIACION_EVAC,
 ];
