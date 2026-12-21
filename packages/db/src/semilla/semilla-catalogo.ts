@@ -43,7 +43,19 @@ export interface ResumenSemillaCatalogo {
 
 const SIN_BASE = 'Carga primero la semilla base (pnpm --filter @novit/db semilla).';
 
-export async function cargarSemillaCatalogo(tx: Tx): Promise<ResumenSemillaCatalogo> {
+/**
+ * Qué cargar. Por omisión, el catálogo completo; las pruebas pasan un subconjunto para no recargar
+ * los 12 cursos en cada caso.
+ */
+export interface OpcionesSemillaCatalogo {
+  cursos?: readonly CursoCatalogoSemilla[];
+  rutas?: typeof RUTAS_CATALOGO;
+}
+
+export async function cargarSemillaCatalogo(
+  tx: Tx,
+  { cursos = CURSOS_CATALOGO, rutas = RUTAS_CATALOGO }: OpcionesSemillaCatalogo = {},
+): Promise<ResumenSemillaCatalogo> {
   const empresa = await tx.empresa.findUnique({
     where: { ruc: EMPRESA.ruc },
     select: { id: true },
@@ -62,10 +74,10 @@ export async function cargarSemillaCatalogo(tx: Tx): Promise<ResumenSemillaCatal
     video: await recursoBase(tx, RECURSOS_MUESTRA.video.s3_key),
     pdf: await recursoBase(tx, RECURSOS_MUESTRA.pdf.s3_key),
   };
-  await verificarSinChoques(tx);
+  await verificarSinChoques(tx, cursos);
 
   const resumen: ResumenSemillaCatalogo = { cursos: [], rutas: [] };
-  for (const curso of CURSOS_CATALOGO) {
+  for (const curso of cursos) {
     const categoriaId = categorias.get(curso.categoria);
     if (categoriaId === undefined) {
       throw new Error(`No existe la categoría «${curso.categoria}». ${SIN_BASE}`);
@@ -88,7 +100,7 @@ export async function cargarSemillaCatalogo(tx: Tx): Promise<ResumenSemillaCatal
       agregadas: faltan.length,
     });
   }
-  resumen.rutas = await cargarRutas(tx, empresa.id, ids);
+  resumen.rutas = await cargarRutas(tx, empresa.id, ids, rutas);
   return resumen;
 }
 
@@ -118,9 +130,9 @@ async function recursoBase(tx: Tx, s3_key: string): Promise<string> {
  * RN-CUR-01 y RN-CUR-08: si un curso general ajeno ya usa uno de los títulos (sin mayúsculas ni
  * tildes), o cualquier curso ajeno, también de una empresa, uno de los códigos, no se carga nada.
  */
-async function verificarSinChoques(tx: Tx): Promise<void> {
+async function verificarSinChoques(tx: Tx, cursos: readonly CursoCatalogoSemilla[]): Promise<void> {
   const choques: string[] = [];
-  for (const c of CURSOS_CATALOGO) {
+  for (const c of cursos) {
     const filas = await tx.$queryRaw<{ codigo: string; titulo: string }[]>`
       SELECT codigo, titulo FROM curso
       WHERE id <> ${c.id}::uuid
@@ -263,9 +275,10 @@ async function cargarRutas(
   tx: Tx,
   empresaId: string,
   ids: ReadonlyMap<string, string>,
+  aCargar: typeof RUTAS_CATALOGO,
 ): Promise<ResumenSemillaCatalogo['rutas']> {
   const rutas: ResumenSemillaCatalogo['rutas'] = [];
-  for (const { id, nombre, descripcion, cursos } of RUTAS_CATALOGO) {
+  for (const { id, nombre, descripcion, cursos } of aCargar) {
     const existentes = await tx.$queryRaw<{ id: string }[]>`
       SELECT id::text FROM ruta
       WHERE id = ${id}::uuid OR (empresa_id = ${empresaId}::uuid
