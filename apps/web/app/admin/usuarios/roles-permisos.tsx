@@ -1,7 +1,8 @@
 'use client';
-import { Alerta, Tarjeta } from '@novit/ui';
+import { Alerta, Cargando, Silueta, Tarjeta } from '@novit/ui';
 import { useEffect, useState } from 'react';
 import { ErrorApi, pedir, type PermisoCatalogo, type RolCatalogo } from './api';
+import estilos from './usuarios.module.css';
 
 /**
  * Roles del sistema y sus permisos (decisiones #6 y #58). Solo lectura: no hay roles
@@ -24,7 +25,12 @@ export function RolesPermisos() {
   }, []);
 
   if (error !== null) return <Alerta tono="error">{error}</Alerta>;
-  if (roles === null) return <p className="usuarios-vacio">Cargando roles…</p>;
+  if (roles === null)
+    return (
+      <Cargando texto="Cargando roles…">
+        <Silueta forma="tarjeta" alto={140} />
+      </Cargando>
+    );
 
   return (
     <div className="usuarios-roles">
@@ -32,19 +38,23 @@ export function RolesPermisos() {
         Los roles son fijos. Un usuario puede tener varios; el supervisor ve solo los datos de su
         sede.
       </p>
-      {roles.map((rol) => (
-        <Tarjeta key={rol.clave} titulo={rol.nombre} nivelTitulo={2}>
-          {rol.permisos.length === 0 ? (
-            <p className="usuarios-persona__detalle">Ve su propio avance, cursos y certificados.</p>
-          ) : (
-            <ul className="usuarios-roles__permisos">
-              {rol.permisos.map((clave) => (
-                <li key={clave}>{permisos.get(clave) ?? clave}</li>
-              ))}
-            </ul>
-          )}
-        </Tarjeta>
-      ))}
+      <div className={estilos.roles}>
+        {roles.map((rol) => (
+          <Tarjeta key={rol.clave} titulo={rol.nombre} nivelTitulo={2}>
+            {rol.permisos.length === 0 ? (
+              <p className="usuarios-persona__detalle">
+                Ve su propio avance, cursos y certificados.
+              </p>
+            ) : (
+              <ul className="usuarios-roles__permisos">
+                {rol.permisos.map((clave) => (
+                  <li key={clave}>{permisos.get(clave) ?? clave}</li>
+                ))}
+              </ul>
+            )}
+          </Tarjeta>
+        ))}
+      </div>
     </div>
   );
 }

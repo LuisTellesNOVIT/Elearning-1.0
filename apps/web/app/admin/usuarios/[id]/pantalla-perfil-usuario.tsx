@@ -4,7 +4,16 @@
  * y avance de una persona, solo lectura. Los cursos y su estado son los de Calificaciones
  * (RN-CER-07). Fuera del alcance la API responde 404 (RN-SEG-08).
  */
-import { Alerta, Avatar, BarraProgreso, Etiqueta } from '@novit/ui';
+import {
+  Alerta,
+  Avatar,
+  BarraProgreso,
+  Cargando,
+  Etiqueta,
+  Icono,
+  Silueta,
+  Vacio,
+} from '@novit/ui';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { PortalConSesion } from '../../../../components/portal-con-sesion';
@@ -60,8 +69,9 @@ export function ContenidoPerfilUsuario({ usuarioId }: { usuarioId: string }) {
   return (
     <div className={estilos.pantalla}>
       <p>
-        <Link href="/admin/usuarios" className={estilos.enlace}>
-          ← Volver a Usuarios
+        <Link href="/admin/usuarios" className={`fs-detalle__volver ${estilos.enlace}`}>
+          <Icono nombre="atras" tamano={16} />
+          Volver a Usuarios
         </Link>
       </p>
       {error !== null ? (
@@ -70,9 +80,10 @@ export function ContenidoPerfilUsuario({ usuarioId }: { usuarioId: string }) {
         </Alerta>
       ) : null}
       {perfil === null && error === null ? (
-        <p role="status" aria-busy="true">
-          Cargando perfil…
-        </p>
+        <Cargando texto="Cargando perfil…">
+          <Silueta forma="tarjeta" alto={160} />
+          <Silueta forma="tarjeta" alto={220} />
+        </Cargando>
       ) : null}
       {perfil !== null ? (
         <>
@@ -137,51 +148,57 @@ function Cursos({ matriculas }: { matriculas: readonly MatriculaDeUsuario[] }) {
         Cursos{matriculas.length > 0 ? ` (${matriculas.length})` : ''}
       </h2>
       {matriculas.length === 0 ? (
-        <p className={estilos.secundario}>Aún no tiene cursos asignados.</p>
+        <Vacio texto="Aún no tiene cursos asignados." icono="cursos" />
       ) : (
-        <table className={estilos.tabla}>
-          <caption className={estilos.oculto}>Cursos y avance</caption>
-          <thead>
-            <tr>
-              <th scope="col">Curso</th>
-              <th scope="col">Avance</th>
-              <th scope="col">Estado</th>
-              <th scope="col">Nota</th>
-              <th scope="col">Fecha límite</th>
-              <th scope="col">Vence</th>
-            </tr>
-          </thead>
-          <tbody>
-            {matriculas.map((m) => (
-              <tr key={m.id}>
-                <td data-titulo="Curso">
-                  <strong>{m.curso.titulo}</strong>
-                  {m.obligatorio ? <span className={estilos.secundario}>Obligatorio</span> : null}
-                  {m.recertificacion !== null ? (
-                    <span className={estilos.secundario}>
-                      Recertificación: {m.recertificacion.estado.etiqueta} ·{' '}
-                      {m.recertificacion.avance_pct} %
-                    </span>
-                  ) : null}
-                </td>
-                <td data-titulo="Avance" className={estilos.avance}>
-                  <BarraProgreso valor={m.avance_pct} etiqueta={`Avance en ${m.curso.titulo}`} />
-                </td>
-                <td data-titulo="Estado">
-                  <Etiqueta tono={TONO[m.estado.codigo]}>{m.estado.etiqueta}</Etiqueta>
-                  {m.certificado_revocado ? (
-                    <span className={estilos.secundario}>Revocado</span>
-                  ) : null}
-                </td>
-                <td data-titulo="Nota">{m.nota_final === null ? '—' : m.nota_final.toFixed(1)}</td>
-                <td data-titulo="Fecha límite">
-                  {m.fecha_limite === null ? '—' : fechaCorta(m.fecha_limite)}
-                </td>
-                <td data-titulo="Vence">{m.vence_en === null ? '—' : fechaCorta(m.vence_en)}</td>
+        <div className="fs-tabla-contenedor">
+          <table className={`fs-tabla ${estilos.tabla}`}>
+            <caption className={estilos.oculto}>Cursos y avance</caption>
+            <thead>
+              <tr>
+                <th scope="col">Curso</th>
+                <th scope="col">Avance</th>
+                <th scope="col">Estado</th>
+                <th scope="col">Nota</th>
+                <th scope="col">Fecha límite</th>
+                <th scope="col">Vence</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {matriculas.map((m) => (
+                <tr key={m.id}>
+                  <td data-titulo="Curso" data-columna="Curso">
+                    <strong>{m.curso.titulo}</strong>
+                    {m.obligatorio ? <span className={estilos.secundario}>Obligatorio</span> : null}
+                    {m.recertificacion !== null ? (
+                      <span className={estilos.secundario}>
+                        Recertificación: {m.recertificacion.estado.etiqueta} ·{' '}
+                        {m.recertificacion.avance_pct} %
+                      </span>
+                    ) : null}
+                  </td>
+                  <td data-titulo="Avance" data-columna="Avance" className={estilos.avance}>
+                    <BarraProgreso valor={m.avance_pct} etiqueta={`Avance en ${m.curso.titulo}`} />
+                  </td>
+                  <td data-titulo="Estado" data-columna="Estado">
+                    <Etiqueta tono={TONO[m.estado.codigo]}>{m.estado.etiqueta}</Etiqueta>
+                    {m.certificado_revocado ? (
+                      <span className={estilos.secundario}>Revocado</span>
+                    ) : null}
+                  </td>
+                  <td data-titulo="Nota" data-columna="Nota">
+                    {m.nota_final === null ? '—' : m.nota_final.toFixed(1)}
+                  </td>
+                  <td data-titulo="Fecha límite" data-columna="Fecha límite">
+                    {m.fecha_limite === null ? '—' : fechaCorta(m.fecha_limite)}
+                  </td>
+                  <td data-titulo="Vence" data-columna="Vence">
+                    {m.vence_en === null ? '—' : fechaCorta(m.vence_en)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   );
