@@ -15,6 +15,8 @@
 import type { CursoNivel } from '../generado/client.js';
 import { MARCA_MUESTRA } from '../contenido-muestra.js';
 import { multiple, unica, vf, type PreguntaSemilla } from './bancos/preguntas.js';
+import { AMPLIACION as AMPLIACION_RCP } from './bancos/rcp.js';
+import { AMPLIACION as AMPLIACION_INC } from './bancos/inc.js';
 import { AMPLIACION as AMPLIACION_LOTO } from './bancos/loto.js';
 import { AMPLIACION as AMPLIACION_ALT } from './bancos/alt.js';
 import { AMPLIACION as AMPLIACION_EPP } from './bancos/epp.js';
@@ -1075,6 +1077,8 @@ export const CURSOS: readonly CursoSemilla[] = [
         [0, 1, 3],
         'En una emergencia no se usan ascensores.',
       ),
+      // T-104 (#498): 40 preguntas más, para 3 rondas de 20 sin repetir (P-188, #496).
+      ...AMPLIACION_INC,
     ],
   },
   {
@@ -1261,6 +1265,8 @@ export const CURSOS: readonly CursoSemilla[] = [
         [0, 1, 3],
         'La RCP y el DEA salvan vidas.',
       ),
+      // T-104 (#498): 40 preguntas más, para 3 rondas de 20 sin repetir (P-188, #496).
+      ...AMPLIACION_RCP,
     ],
   },
 ];
