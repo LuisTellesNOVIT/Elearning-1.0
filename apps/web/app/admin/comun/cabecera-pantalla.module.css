@@ -1,0 +1,30 @@
+/* Cabecera de las pantallas del admin (T-94 #472). */
+.cabecera {
+  align-items: center;
+}
+
+.descripcion {
+  flex: 1 1 320px;
+  max-width: 720px;
+  margin: 0;
+}
+
+.descripcion p {
+  margin: 0;
+}
+
+.acciones {
+  justify-content: flex-end;
+}
+
+@media (max-width: 479px) {
+  .acciones {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+  }
+
+  .acciones > * {
+    width: 100%;
+  }
+}
