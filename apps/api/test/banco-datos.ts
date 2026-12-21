@@ -1,5 +1,6 @@
-import { randomInt, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import type { PrismaClient } from '@novit/db';
+import { conCodigoUnico } from './cursos-apoyo.js';
 
 /**
  * Cursos con banco y evaluación para las pruebas de HU-A04 (#68), creados como dueño de las tablas
@@ -22,10 +23,6 @@ export interface CursoConBanco {
   preguntas: string[];
 }
 
-const LETRAS_CODIGO = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-const codigoUnico = (): string =>
-  Array.from({ length: 6 }, () => LETRAS_CODIGO[randomInt(0, LETRAS_CODIGO.length)]).join('');
-
 async function categoria(bd: PrismaClient): Promise<string> {
   const c = await bd.categoria.upsert({
     where: { nombre: 'Seguridad' },
@@ -47,22 +44,25 @@ export async function crearCursoConBanco(
   },
 ): Promise<CursoConBanco> {
   const titulo = `${d.titulo} ${randomUUID().slice(0, 6)}`;
-  const curso = await bd.curso.create({
-    data: {
-      empresa_id: d.empresa,
-      categoria_id: await categoria(bd),
-      codigo: codigoUnico(),
-      titulo,
-      descripcion: 'Curso de prueba de la Escuela de Prevención.',
-      portada_url: '/muestra/cursos/loto.jpg',
-      duracion_min: 60,
-      nivel: 'basico',
-      obligatorio: true,
-      alto_riesgo: true,
-      estado: 'borrador',
-    },
-    select: { id: true },
-  });
+  const categoriaId = await categoria(bd);
+  const curso = await conCodigoUnico((codigo) =>
+    bd.curso.create({
+      data: {
+        empresa_id: d.empresa,
+        categoria_id: categoriaId,
+        codigo,
+        titulo,
+        descripcion: 'Curso de prueba de la Escuela de Prevención.',
+        portada_url: '/muestra/cursos/loto.jpg',
+        duracion_min: 60,
+        nivel: 'basico',
+        obligatorio: true,
+        alto_riesgo: true,
+        estado: 'borrador',
+      },
+      select: { id: true },
+    }),
+  );
   const banco = await bd.bancoPreguntas.create({
     data: { empresa_id: d.empresa, curso_id: curso.id, nombre: d.titulo },
     select: { id: true },

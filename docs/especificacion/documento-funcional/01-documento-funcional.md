@@ -325,9 +325,9 @@ Inicio de sesión con Microsoft o Google por dominio (`conexion_sso`, RN-SEG-10)
 
 ### 5.13 Personalización (HU-A13)
 
-Logo de la empresa (se muestra junto al de FeSeguros), nombre visible del portal de la empresa y parámetros: nota mínima, vigencia del certificado y días de alerta (RN-ORG-06, RN-ORG-07).
+Logo de la empresa, nombre visible del portal de la empresa y parámetros: nota mínima, vigencia del certificado y días de alerta (RN-ORG-06, RN-ORG-07). En el menú lateral de los portales de la empresa, la ficha muestra el logo de la empresa (o sus iniciales, si no tiene logo) en un cuadro bajo el logo de FeSeguros, y el nombre de la empresa en negrita sobre «Escuela de Prevención»; en la barra superior del celular, el logo de la empresa va a la derecha del de FeSeguros (P-187, #491).
 
-**Detalle aprobado (P-117, #216):** PNG, JPG o WebP de hasta 1 MB y de 64 a 2,000 px por lado, sin SVG; se entrega con URL firmada de 15 minutos. Va a la derecha del logo de FeSeguros y más pequeño en la cabecera de los portales de la empresa, la activación por DNI, el afiche, el Kit de arranque y el reporte SUNAFIL, y también en el certificado, con el diseño de RN-CER-01 (P-141, #269). Textos de los parámetros y del nombre del portal según P-141 (#269). Lo cambian el admin de empresa, el admin de aseguradora y el superadmin, con auditoría.
+**Detalle aprobado (P-117, #216):** PNG, JPG o WebP de hasta 1 MB y de 64 a 2,000 px por lado, sin SVG; se entrega con URL firmada de 15 minutos. En los portales de la empresa va en el cuadro de la ficha del menú lateral, bajo el logo de FeSeguros, y a la derecha de este y más pequeño en la barra superior del celular (P-187, #491). También va en la activación por DNI, el afiche, el Kit de arranque, el reporte SUNAFIL y el certificado, con el diseño de RN-CER-01 (P-141, #269). Textos de los parámetros y del nombre del portal según P-141 (#269). Lo cambian el admin de empresa, el admin de aseguradora y el superadmin, con auditoría.
 
 ### 5.14 Activación de trabajadores (HU-A14)
 
