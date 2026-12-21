@@ -271,6 +271,80 @@ describe('#400 precarga de la sesión y de los datos', () => {
     ]);
   });
 
+  it('T-86 (#445, P-173): Comunidades precarga las publicaciones de la primera comunidad', async () => {
+    const { rutaPublicaciones, RUTA_COMUNIDADES, RUTA_RANKING } = await import('./comunidades');
+    const feed = (n: number) => ({ datos: [], total: n });
+    const espia = api({
+      ...API_NORMAL,
+      'GET /v1/comunidades': () => json(200, { datos: [{ id: 'k/1' }, { id: 'k2' }] }),
+      'GET /v1/comunidades/ranking': () => json(200, { datos: [] }),
+      'GET /v1/comunidades/k%2F1/publicaciones?por_pagina=50': () => json(200, feed(1)),
+      'GET /v1/comunidades/k%2F1/publicaciones?por_pagina=50&tipo=evento': () => json(200, feed(2)),
+      'GET /v1/comunidades/k%2F1/publicaciones?por_pagina=50&sin_responder=true': () =>
+        json(200, feed(3)),
+    });
+    const { sesion, precarga } = await cargar();
+    const filtros = [{}, { tipo: 'evento' as const }, { sin_responder: true }];
+    ejecutar(
+      precarga.guionPedir(
+        [
+          {
+            ruta: RUTA_COMUNIDADES,
+            siguiente: {
+              campo: 'datos.0.id',
+              plantilla: filtros.map((f) => rutaPublicaciones(precarga.VALOR_PRECARGA, f)),
+            },
+          },
+          RUTA_RANKING,
+        ],
+        true,
+        'comunidad',
+      ),
+    );
+    await sesion.tokenVigente();
+    await sesion.llamarApi(RUTA_COMUNIDADES, { metodo: 'GET', token: 'token-norma' });
+    // La pantalla pide las mismas rutas (lib/comunidades.ts) y toma lo precargado.
+    const respuestas = await Promise.all(
+      filtros.map((f) =>
+        sesion.llamarApi(rutaPublicaciones('k/1', f), { metodo: 'GET', token: 'token-norma' }),
+      ),
+    );
+    expect(respuestas.map((r) => (r.ok ? (r.datos as { total: number }).total : null))).toEqual([
+      1, 2, 3,
+    ]);
+    await sesion.llamarApi(RUTA_RANKING, { metodo: 'GET', token: 'token-norma' });
+    expect(llamadas(espia)).toEqual([
+      'POST /v1/auth/refresh',
+      'GET /v1/comunidades',
+      'GET /v1/comunidades/ranking',
+      'GET /v1/comunidades/k%2F1/publicaciones?por_pagina=50',
+      'GET /v1/comunidades/k%2F1/publicaciones?por_pagina=50&tipo=evento',
+      'GET /v1/comunidades/k%2F1/publicaciones?por_pagina=50&sin_responder=true',
+    ]);
+  });
+
+  it('T-86 (#445): con el parámetro de la campana (?comunidad=) no precarga nada de esa llamada', async () => {
+    const espia = api(API_NORMAL);
+    window.history.replaceState(null, '', '/comunidades?comunidad=k2&publicacion=p1');
+    try {
+      const { precarga } = await cargar();
+      ejecutar(precarga.guionPedir(['/me'], true, 'comunidad'));
+      await new Promise((listo) => setTimeout(listo, 20));
+      expect(espia).not.toHaveBeenCalled();
+      expect(window.__novitPrecarga?.rutas['/me']).toBeUndefined();
+    } finally {
+      window.history.replaceState(null, '', '/');
+    }
+  });
+
+  it('T-86 (#445): solo acepta un nombre de parámetro simple (no se puede inyectar código)', async () => {
+    const { precarga } = await cargar();
+    expect(() => precarga.guionPedir(['/me'], true, 'a=/.test(x)||alert(1)||/')).toThrow();
+    expect(precarga.guionPedir(['/me'], true, 'comunidad')).toMatch(
+      /^if\(!\/\[\?&\]comunidad=\/\.test\(location\.search\)\)\{/,
+    );
+  });
+
   it('sin matrícula en la respuesta no pide la solicitud dependiente', async () => {
     const espia = api({
       ...API_NORMAL,

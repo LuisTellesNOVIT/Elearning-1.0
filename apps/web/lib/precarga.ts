@@ -29,12 +29,12 @@ export interface ResultadoPrecarga {
 }
 
 /**
- * Ruta que se precarga. `siguiente` es una solicitud que depende de su respuesta: cuando llega, se
- * toma el texto de `campo` (con puntos, p. ej. `mi_matricula.id`) y se pide `plantilla` con ese
- * valor en lugar de `__valor__`.
+ * Ruta que se precarga. `siguiente` son las solicitudes que dependen de su respuesta: cuando llega,
+ * se toma el texto de `campo` (con puntos, p. ej. `mi_matricula.id` o `datos.0.id`) y se pide cada
+ * `plantilla` con ese valor en lugar de `__valor__` (T-86 #445: varias a la vez, como Comunidades).
  */
 export type RutaPrecarga =
-  string | { ruta: string; siguiente?: { campo: string; plantilla: string } };
+  string | { ruta: string; siguiente?: { campo: string; plantilla: string | string[] } };
 
 /** Lugar del valor en la `plantilla` de una solicitud que depende de otra. */
 export const VALOR_PRECARGA = '__valor__';
@@ -160,9 +160,10 @@ export const GUION_PRECARGA = `(function () {
         // queda registrada antes de que la pantalla reciba esta respuesta.
         if (siguiente && r.estado >= 200 && r.estado <= 299) {
           var valor = campo(r.texto, siguiente.campo);
-          if (valor !== null) {
+          var plantillas = [].concat(siguiente.plantilla);
+          for (var k = 0; valor !== null && k < plantillas.length; k++) {
             registrar(
-              { ruta: siguiente.plantilla.split('__valor__').join(encodeURIComponent(valor)) },
+              { ruta: String(plantillas[k]).split('__valor__').join(encodeURIComponent(valor)) },
               conSesion,
               Promise.resolve(t),
             );
@@ -178,18 +179,31 @@ export const GUION_PRECARGA = `(function () {
 })();`;
 
 /**
- * Llamada en línea que precarga las rutas de una pantalla. El texto va dentro de un <script>: se
+ * Llamada en línea que precarga las rutas de una pantalla. Con `sinParametro`, solo si la URL no trae
+ * ese parámetro de consulta (solo letras minúsculas y `_`). El texto va dentro de un <script>: se
  * escapan `<`, `>`, `&` y los separadores de línea de JavaScript para que un id de la URL no pueda
  * cerrar la etiqueta.
  */
-export function guionPedir(rutas: RutaPrecarga[], conSesion: boolean): string {
+export function guionPedir(
+  rutas: RutaPrecarga[],
+  conSesion: boolean,
+  sinParametro?: string,
+): string {
+  if (sinParametro !== undefined && !/^[a-z_]+$/.test(sinParametro)) {
+    throw new Error(`Parámetro de consulta no válido para la precarga: ${sinParametro}`);
+  }
   const json = JSON.stringify(rutas)
     .replace(/</g, '\\u003c')
     .replace(/>/g, '\\u003e')
     .replace(/&/g, '\\u0026')
     .replace(/\u2028/g, '\\u2028')
     .replace(/\u2029/g, '\\u2029');
-  return `window.__novitPrecarga&&window.__novitPrecarga.pedir(${json},${conSesion ? 'true' : 'false'});`;
+  const llamada = `window.__novitPrecarga&&window.__novitPrecarga.pedir(${json},${conSesion ? 'true' : 'false'});`;
+  // T-86 (#445): solo si la URL no trae ese parámetro (p. ej. Comunidades abierta desde la campana
+  // con `?comunidad=`: la pantalla no abre la primera comunidad y lo precargado no le serviría).
+  return sinParametro === undefined
+    ? llamada
+    : `if(!/[?&]${sinParametro}=/.test(location.search)){${llamada}}`;
 }
 
 function estadoPrecarga(): EstadoPrecarga | undefined {

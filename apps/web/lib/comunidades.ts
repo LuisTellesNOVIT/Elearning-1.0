@@ -150,7 +150,11 @@ async function pedir<T>(ruta: string, metodo = 'GET', cuerpo?: unknown): Promise
 
 const id = (valor: string) => encodeURIComponent(valor);
 
-export const misComunidades = () => pedir<{ datos: Comunidad[] }>('/comunidades');
+/** Rutas que pide la pantalla de Comunidades al abrir; las pide también la precarga (T-86 #445). */
+export const RUTA_COMUNIDADES = '/comunidades';
+export const RUTA_RANKING = '/comunidades/ranking';
+
+export const misComunidades = () => pedir<{ datos: Comunidad[] }>(RUTA_COMUNIDADES);
 
 /**
  * Comunidad del curso (T-74 #419): la de tipo curso con `curso_id` de ese curso, entre las que ve el
@@ -169,25 +173,32 @@ export const enlaceComunidad = (comunidadId: string, publicacionId?: string) =>
     publicacionId === undefined ? '' : `&publicacion=${encodeURIComponent(publicacionId)}`
   }`;
 
-export const ranking = () => pedir<{ datos: PosicionRanking[] }>('/comunidades/ranking');
+export const ranking = () => pedir<{ datos: PosicionRanking[] }>(RUTA_RANKING);
+
+export interface FiltroPublicaciones {
+  tipo?: TipoPublicacion;
+  sin_responder?: boolean;
+  curso_id?: string;
+  autor?: 'yo';
+  por_pagina?: number;
+}
 
 export function publicaciones(
   comunidad: string,
-  filtro: {
-    tipo?: TipoPublicacion;
-    sin_responder?: boolean;
-    curso_id?: string;
-    autor?: 'yo';
-    por_pagina?: number;
-  },
+  filtro: FiltroPublicaciones,
 ): Promise<Respuesta<Feed>> {
+  return pedir<Feed>(rutaPublicaciones(comunidad, filtro));
+}
+
+/** Ruta de la API de las publicaciones de una comunidad (la usa también la precarga, T-86 #445). */
+export function rutaPublicaciones(comunidad: string, filtro: FiltroPublicaciones): string {
   // Inicio (T-73 #418) pide pocas por comunidad; la pantalla de Comunidades, 50.
   const consulta = new URLSearchParams({ por_pagina: String(filtro.por_pagina ?? 50) });
   if (filtro.tipo) consulta.set('tipo', filtro.tipo);
   if (filtro.sin_responder) consulta.set('sin_responder', 'true');
   if (filtro.curso_id) consulta.set('curso_id', filtro.curso_id);
   if (filtro.autor) consulta.set('autor', filtro.autor);
-  return pedir<Feed>(`/comunidades/${id(comunidad)}/publicaciones?${consulta.toString()}`);
+  return `/comunidades/${id(comunidad)}/publicaciones?${consulta.toString()}`;
 }
 
 export interface PreguntaHistorial {

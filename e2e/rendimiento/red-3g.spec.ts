@@ -59,6 +59,20 @@ const VARIANTES: Variante[] = [
   { red: RED_3G, cpu: 4 },
 ];
 const nombreVariante = (v: Variante) => `${v.red.nombre}, CPU ×${v.cpu}`;
+/**
+ * T-86 (#445): filtros opcionales para medir solo una parte. `E2E_VARIANTES` con claves como
+ * `3g-rapido-4,3g-4` (red y CPU) y `E2E_PANTALLAS` con rutas separadas por comas (`/rutas,/logros`).
+ */
+const claveVariante = (v: Variante) => `${v.red.clave}-${v.cpu}`;
+const filtro = (nombre: string) =>
+  process.env[nombre]
+    ?.split(',')
+    .map((v) => v.trim())
+    .filter(Boolean);
+const VARIANTES_ELEGIDAS = filtro('E2E_VARIANTES');
+const PANTALLAS_ELEGIDAS = filtro('E2E_PANTALLAS');
+/** T-86 (#445): con E2E_DETALLE=1 se guarda cada solicitud de cada carga (URL, tipo, bytes, tiempos). */
+const DETALLE = process.env.E2E_DETALLE === '1';
 const REPETICIONES = Number(process.env.E2E_REPETICIONES ?? 3);
 const LIMITE_MS = 3000;
 const DNI_NORMA = '45392423';
@@ -126,27 +140,59 @@ async function pantallas(): Promise<Pantalla[]> {
   ];
 }
 
+interface Solicitud {
+  url: string;
+  tipo: string;
+  bytes: number;
+  /** Milisegundos desde el inicio de la navegación. */
+  inicioMs: number;
+  finMs: number;
+}
+
 interface Carga {
   listaMs: number;
   lcpMs: number | null;
   jsBytes: number;
   totalBytes: number;
   solicitudes: number;
+  detalle?: Solicitud[];
 }
 
 /** Bytes transferidos por tipo de recurso, según Network.loadingFinished. */
-function contarBytes(cdp: CDPSession): () => { js: number; total: number; solicitudes: number } {
+function contarBytes(cdp: CDPSession): () => {
+  js: number;
+  total: number;
+  solicitudes: number;
+  detalle: Solicitud[];
+} {
   const tipos = new Map<string, string>();
+  const pedidas = new Map<string, { url: string; inicio: number }>();
+  const detalle: Solicitud[] = [];
+  let primera: number | null = null;
   let js = 0;
   let total = 0;
   let solicitudes = 0;
+  cdp.on('Network.requestWillBeSent', (e) => {
+    primera ??= e.timestamp;
+    pedidas.set(e.requestId, { url: e.request.url, inicio: e.timestamp });
+  });
   cdp.on('Network.responseReceived', (e) => tipos.set(e.requestId, e.type));
   cdp.on('Network.loadingFinished', (e) => {
     solicitudes += 1;
     total += e.encodedDataLength;
     if (tipos.get(e.requestId) === 'Script') js += e.encodedDataLength;
+    const pedida = pedidas.get(e.requestId);
+    if (pedida && primera !== null) {
+      detalle.push({
+        url: pedida.url.replace(/^https?:\/\/[^/]+/, ''),
+        tipo: tipos.get(e.requestId) ?? '',
+        bytes: e.encodedDataLength,
+        inicioMs: Math.round((pedida.inicio - primera) * 1000),
+        finMs: Math.round((e.timestamp - primera) * 1000),
+      });
+    }
   });
-  return () => ({ js, total, solicitudes });
+  return () => ({ js, total, solicitudes, detalle });
 }
 
 /**
@@ -224,7 +270,14 @@ async function cargarUnaVez(
         }),
     );
     const b = bytes();
-    return { listaMs, lcpMs, jsBytes: b.js, totalBytes: b.total, solicitudes: b.solicitudes };
+    return {
+      listaMs,
+      lcpMs,
+      jsBytes: b.js,
+      totalBytes: b.total,
+      solicitudes: b.solicitudes,
+      ...(DETALLE ? { detalle: b.detalle } : {}),
+    };
   } finally {
     await contexto.close();
   }
@@ -236,10 +289,15 @@ test('§11: pantallas del trabajador en menos de 3 s en 3G (T-66 #385)', async (
 }) => {
   test.skip(browserName !== 'chromium', 'La red y la CPU se limitan con CDP, solo en Chromium.');
   test.setTimeout(30 * 60_000);
-  const lista = await pantallas();
+  const lista = (await pantallas()).filter(
+    (p) => !PANTALLAS_ELEGIDAS || PANTALLAS_ELEGIDAS.includes(p.ruta),
+  );
+  const variantes = VARIANTES.filter(
+    (v) => !VARIANTES_ELEGIDAS || VARIANTES_ELEGIDAS.includes(claveVariante(v)),
+  );
   const filas: Record<string, string | number>[] = [];
   const resultado: Record<string, unknown>[] = [];
-  for (const variante of VARIANTES) {
+  for (const variante of variantes) {
     for (const pantalla of lista) {
       // Una carga previa sin medir calienta el servidor (compilación JIT, conexiones a la base).
       await cargar(browser, pantalla, { red: RED_3G_RAPIDO, cpu: 1 });

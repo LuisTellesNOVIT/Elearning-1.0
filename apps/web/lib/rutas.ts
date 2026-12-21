@@ -38,10 +38,13 @@ const SIN_SESION = {
   error: { codigo: 'NO_AUTENTICADO', mensaje: 'Debes iniciar sesión.' },
 };
 
+/** Ruta de la API de «Mis rutas»; la pide también la precarga de la página (T-86 #445). */
+export const RUTA_MIS_RUTAS = '/me/rutas';
+
 export async function misRutas(): Promise<Respuesta<{ datos: MiRuta[]; total: number }>> {
   const sesion = await tokenVigente();
   if (!sesion) return SIN_SESION;
-  return llamarApi('/me/rutas', { metodo: 'GET', token: sesion.token });
+  return llamarApi(RUTA_MIS_RUTAS, { metodo: 'GET', token: sesion.token });
 }
 
 /** P-147 (#293): cuenta en el avance como en la API (Aprobado o Por vencer). */
