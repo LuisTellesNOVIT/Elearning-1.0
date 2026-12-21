@@ -7,7 +7,7 @@
  * top 10 %, «#3 en tu planta», la puntualidad y las variaciones mensuales; insignias y nivel van en
  * Logros. Cada indicador abre su detalle con los datos que lo sustentan (NOVIT, 20/12/2026).
  */
-import { Alerta, Etiqueta } from '@novit/ui';
+import { Alerta, Cargando, Etiqueta, Icono, type NombreIcono, Silueta } from '@novit/ui';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { PortalConSesion } from '../../../components/portal-con-sesion';
@@ -44,9 +44,15 @@ function MiRendimiento() {
   if (error) return <Alerta tono="error">{error}</Alerta>;
   if (datos === null) {
     return (
-      <p role="status" aria-busy="true">
-        Cargando tu rendimiento…
-      </p>
+      <Cargando texto="Cargando tu rendimiento…" className={estilos.carga}>
+        <Silueta forma="tarjeta" alto={150} />
+        <span className={estilos.indicadores}>
+          {[0, 1, 2, 3].map((i) => (
+            <Silueta key={i} forma="tarjeta" alto={110} />
+          ))}
+        </span>
+        <Silueta forma="tarjeta" alto={240} />
+      </Cargando>
     );
   }
 
@@ -109,7 +115,10 @@ function MiRendimiento() {
               setAbierto('avance');
             }}
           >
-            <span className={estilos.indicadorEtiqueta}>Avance general</span>
+            <span className={estilos.indicadorEtiqueta}>
+              <IconoIndicador nombre="rendimiento" />
+              Avance general
+            </span>
             <span className={estilos.indicadorValor} data-indicador="avance">
               {datos.avance_general === null ? '—' : `${String(datos.avance_general)} %`}
             </span>
@@ -127,7 +136,10 @@ function MiRendimiento() {
               setAbierto('promedio');
             }}
           >
-            <span className={estilos.indicadorEtiqueta}>Promedio de notas</span>
+            <span className={estilos.indicadorEtiqueta}>
+              <IconoIndicador nombre="calificaciones" />
+              Promedio de notas
+            </span>
             <span className={estilos.indicadorValor} data-indicador="promedio">
               {datos.promedio_notas === null ? '—' : conDecimal(datos.promedio_notas)}
               <span className={estilos.unidad}> de 20</span>
@@ -151,7 +163,10 @@ function MiRendimiento() {
               setAbierto('horas');
             }}
           >
-            <span className={estilos.indicadorEtiqueta}>Horas del año</span>
+            <span className={estilos.indicadorEtiqueta}>
+              <IconoIndicador nombre="reloj" />
+              Horas del año
+            </span>
             <span className={estilos.indicadorValor} data-indicador="horas">
               {conDecimal(datos.horas_anio)}
               <span className={estilos.unidad}> h</span>
@@ -170,7 +185,10 @@ function MiRendimiento() {
               setAbierto('certificados');
             }}
           >
-            <span className={estilos.indicadorEtiqueta}>Certificados</span>
+            <span className={estilos.indicadorEtiqueta}>
+              <IconoIndicador nombre="certificados" />
+              Certificados
+            </span>
             <span className={estilos.indicadorValor} data-indicador="certificados">
               {datos.certificados.vigentes}
               <span className={estilos.unidad}> vigentes</span>
@@ -242,7 +260,7 @@ function MiRendimiento() {
             aria-labelledby="titulo-notas"
             tabIndex={0}
           >
-            <table className={estilos.tabla}>
+            <table className={`fs-tabla ${estilos.tabla}`}>
               <thead>
                 <tr>
                   <th scope="col">Curso</th>
@@ -258,12 +276,14 @@ function MiRendimiento() {
                     <th scope="row" className={estilos.celdaCurso}>
                       <Link href={`/cursos/${n.curso.id}`}>{n.curso.titulo}</Link>
                     </th>
-                    <td>
+                    <td data-columna="Estado">
                       <Etiqueta tono={tonoEstado(n.estado.codigo)}>{n.estado.etiqueta}</Etiqueta>
                     </td>
-                    <td>{n.nota_final === null ? '—' : conDecimal(n.nota_final)}</td>
-                    <td>{n.intentos_usados}</td>
-                    <td>{n.fecha === null ? '—' : fechaLima(n.fecha)}</td>
+                    <td data-columna="Nota">
+                      {n.nota_final === null ? '—' : conDecimal(n.nota_final)}
+                    </td>
+                    <td data-columna="Intentos">{n.intentos_usados}</td>
+                    <td data-columna="Fecha">{n.fecha === null ? '—' : fechaLima(n.fecha)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -272,6 +292,15 @@ function MiRendimiento() {
         )}
       </section>
     </div>
+  );
+}
+
+/** Ícono de cada indicador (decorativo), como en el Tablero de la muestra (T-93 #471). */
+function IconoIndicador({ nombre }: { nombre: NombreIcono }) {
+  return (
+    <span className={estilos.indicadorIcono} aria-hidden="true">
+      <Icono nombre={nombre} tamano={18} />
+    </span>
   );
 }
 

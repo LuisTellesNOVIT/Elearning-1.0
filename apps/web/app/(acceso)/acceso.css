@@ -1,4 +1,8 @@
-/* Pantallas de acceso (HU-T01, #59), según el login del prototipo. */
+/*
+ * Pantallas de acceso (HU-T01, #59). Renovación visual T-93 (#471) según la muestra aprobada
+ * (docs/diseno/muestra-renovacion.html, sección 3): panel izquierdo profundo → noche con el lema
+ * grande, formulario de hasta 380 px con campos de 50 px y foco azul, y el pie del operador centrado.
+ */
 .acceso {
   display: flex;
   min-height: 100vh;
@@ -12,11 +16,14 @@
   flex-direction: column;
   justify-content: center;
   gap: 22px;
-  padding: 64px;
+  padding: 56px 64px 88px;
+  overflow: hidden;
   color: #fff;
-  background:
-    linear-gradient(135deg, rgba(23, 78, 105, 0.92), rgba(40, 125, 161, 0.82)),
-    url('/marca/obra.jpg') center / cover;
+  /* El color queda debajo del degradado: el contraste se mide contra él. */
+  background-color: var(--color-noche);
+  background-image:
+    radial-gradient(circle at 20% 15%, #2f8db4 0, transparent 45%),
+    linear-gradient(160deg, var(--color-profundo), var(--color-noche));
 }
 
 .acceso__portada .fs-logo {
@@ -25,32 +32,33 @@
 
 .acceso__antetitulo {
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   font-weight: 700;
-  letter-spacing: 2px;
-  color: #d3eaf5;
+  letter-spacing: 0.1em;
+  color: var(--color-claro);
 }
 
 .acceso__lema {
   margin: 0;
-  max-width: 520px;
-  font-size: 2.375rem;
+  max-width: 440px;
+  font-size: 2.125rem;
   font-weight: 700;
+  letter-spacing: -0.02em;
   line-height: 1.15;
   text-wrap: pretty;
 }
 
 .acceso__descripcion {
   margin: 0;
-  max-width: 460px;
+  max-width: 420px;
   font-size: 1rem;
   line-height: 1.6;
-  color: #e6f3fb;
+  color: #d6eaf3;
 }
 
 .acceso__operador {
   position: absolute;
-  bottom: 24px;
+  bottom: 28px;
   left: 64px;
 }
 
@@ -64,13 +72,14 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 32px 16px;
+  padding: 32px 20px;
+  background: var(--color-superficie);
 }
 
 .acceso__formulario {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 18px;
   width: 100%;
   max-width: 380px;
 }
@@ -81,21 +90,41 @@
 
 .acceso__titulo {
   margin: 6px 0 0;
-  font-size: 1.5rem;
+  font-size: 1.75rem;
   font-weight: 700;
-  color: var(--color-primario-oscuro);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: var(--color-texto);
 }
 
 .acceso__subtitulo {
-  margin: -8px 0 0;
-  font-size: 0.875rem;
+  margin: -12px 0 0;
+  font-size: 0.9375rem;
   color: var(--color-texto-secundario);
 }
 
 .acceso__form {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
+}
+
+/* Campos de 50 px con el foco azul de la muestra, e «Ingresar» de ancho completo y 50 px. */
+.acceso__form .fs-campo__control {
+  min-height: 50px;
+  font-size: 0.9375rem;
+}
+
+.acceso__form .fs-campo__control:focus,
+.acceso__form .fs-campo__control:focus-visible {
+  border-color: var(--color-primario);
+  box-shadow: 0 0 0 4px rgb(40 125 161 / 18%);
+}
+
+.acceso__form .fs-boton--primario,
+.acceso__formulario > .fs-boton--primario {
+  min-height: 50px;
+  font-size: 1rem;
 }
 
 .acceso__fila {
@@ -104,12 +133,22 @@
   justify-content: space-between;
   align-items: center;
   gap: 8px;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
+}
+
+.acceso__fila a {
+  color: var(--color-primario-oscuro);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.acceso__fila a:hover {
+  text-decoration: underline;
 }
 
 .acceso__ayuda {
   margin: 0;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   text-align: center;
   color: var(--color-texto-secundario);
 }
@@ -149,7 +188,8 @@
   padding: 12px 16px;
   list-style: none;
   border: 1px solid var(--color-borde);
-  border-radius: 10px;
+  border-radius: var(--radio-m, 12px);
+  background: var(--color-velo);
 }
 
 .acceso__empresas {
@@ -164,6 +204,10 @@
 @media (min-width: 768px) {
   .acceso__portada {
     display: flex;
+  }
+
+  .acceso__panel {
+    padding: 44px;
   }
 
   .acceso__operador-movil {

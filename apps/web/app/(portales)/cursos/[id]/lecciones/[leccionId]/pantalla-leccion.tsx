@@ -14,7 +14,7 @@
  * T-84 (#439): pestañas «📝 Mis notas» y «📋 Historial» (mis preguntas del curso, P-178 #433).
  */
 import { MENSAJES_DESCARGA } from '@novit/reglas';
-import { Alerta, BarraProgreso, Pestanas } from '@novit/ui';
+import { Alerta, BarraProgreso, Cargando, Pestanas, Silueta } from '@novit/ui';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import estilos from './reproductor.module.css';
@@ -272,9 +272,11 @@ function Leccion({
   }
   if (!datos) {
     return (
-      <p role="status" aria-busy="true">
-        Cargando la lección…
-      </p>
+      <Cargando texto="Cargando la lección…" className={estilos.carga}>
+        <Silueta ancho="60%" alto={22} />
+        <Silueta forma="bloque" className={estilos.siluetaVideo} />
+        <Silueta lineas={2} />
+      </Cargando>
     );
   }
 
@@ -344,6 +346,17 @@ function Leccion({
           </div>
         ))}
       </nav>
+
+      {/* Barra superior delgada del celular (T-93 #471): en escritorio lo muestra el temario. */}
+      <div className={estilos.barraSuperior}>
+        <Link href={`/cursos/${encodeURIComponent(datos.curso.id)}`}>← Detalle del curso</Link>
+        <p className={estilos.barraCurso}>{datos.curso.titulo}</p>
+        {avance !== null ? (
+          <span className={estilos.barraAvance} aria-hidden="true">
+            {avance} %
+          </span>
+        ) : null}
+      </div>
 
       <div className={estilos.principal}>
         <div className={estilos.cabecera}>

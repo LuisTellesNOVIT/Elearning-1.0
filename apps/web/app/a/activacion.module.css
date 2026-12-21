@@ -25,25 +25,30 @@
   .pantalla {
     min-height: auto;
     border: 1px solid var(--color-borde);
-    border-radius: 20px;
+    border-radius: var(--radio-xl, 20px);
+    box-shadow: var(--sombra-alta);
     overflow: hidden;
   }
 }
 
+/* Encabezado azul noche: logo, empresa y la barra de los 5 pasos (T-93 #471). */
 .cabecera {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 12px 18px;
-  border-bottom: 1px solid var(--color-borde);
+  padding: 14px 18px 12px;
+  background: var(--color-noche);
+  color: #fff;
 }
 
+/* El logo de la empresa va sobre una placa blanca: su arte puede ser oscuro. */
 .logoEmpresa {
-  max-height: 20px;
-  max-width: 96px;
+  max-height: 28px;
+  max-width: 104px;
   object-fit: contain;
-  padding-left: 10px;
-  border-left: 1px solid var(--color-borde);
+  padding: 4px 8px;
+  border-radius: var(--radio-s, 10px);
+  background: var(--color-superficie);
 }
 
 .empresa {
@@ -51,55 +56,78 @@
   font-size: 0.6875rem;
   line-height: 1.3;
   text-align: right;
-  color: var(--color-texto-secundario);
+  /* Claro sobre noche: 10.4:1. */
+  color: var(--color-claro);
   overflow-wrap: anywhere;
 }
 
 .progreso {
   display: flex;
-  gap: 5px;
-  padding: 12px 18px 0;
+  gap: 6px;
+  padding: 4px 18px 0;
+  background: var(--color-noche);
 }
 
 .segmento {
   flex: 1;
-  height: 5px;
-  border-radius: 3px;
-  background: var(--color-borde);
+  height: 6px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 22%);
 }
 
 .segmentoHecho {
-  background: var(--color-primario);
+  background: var(--color-claro);
 }
 
 .etiquetaPaso {
   margin: 0;
-  padding: 6px 18px 0;
+  padding: 8px 18px 14px;
+  background: var(--color-noche);
   font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--color-texto-secundario);
+  font-weight: 500;
+  color: var(--color-claro);
 }
 
 .cuerpo {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 12px;
-  padding: 16px 20px 20px;
+  gap: 14px;
+  padding: 20px 20px 24px;
 }
 
 .formulario {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
+}
+
+/* Campo grande (50 px) con el foco azul de la muestra y botón primario de ancho completo. */
+.formulario :global(.fs-campo__control) {
+  min-height: 50px;
+  font-size: 1rem;
+}
+
+.formulario :global(.fs-campo__control:focus),
+.formulario :global(.fs-campo__control:focus-visible) {
+  border-color: var(--color-primario);
+  box-shadow: 0 0 0 4px rgb(40 125 161 / 18%);
+}
+
+.formulario :global(.fs-boton--primario),
+.cuerpo > :global(.fs-boton--primario) {
+  min-height: 50px;
+  font-size: 1rem;
 }
 
 .bienvenida {
   padding: 16px;
-  border-radius: 16px;
+  border-radius: var(--radio-l, 16px);
   color: #fff;
-  background: linear-gradient(135deg, #174e69, var(--color-primario));
+  /* El color queda debajo del degradado: el contraste se mide contra él. */
+  background-color: var(--color-profundo);
+  background-image: linear-gradient(140deg, var(--color-profundo), var(--color-primario-oscuro));
 }
 
 .bienvenida p {
@@ -129,10 +157,11 @@
 }
 
 .titulo {
-  margin: 6px 0 0;
-  font-size: 1.25rem;
+  margin: 2px 0 0;
+  font-size: 1.375rem;
   font-weight: 700;
-  color: var(--color-primario-oscuro);
+  letter-spacing: -0.01em;
+  color: var(--color-texto);
 }
 
 .texto {
@@ -158,14 +187,15 @@
   color: var(--color-texto-secundario);
 }
 
+/* «¿Eres tú?»: el nombre enmascarado destacado. */
 .tarjetaNombre {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 16px;
-  border: 1px solid var(--color-borde);
-  border-radius: 14px;
-  background: var(--color-fondo);
+  gap: 14px;
+  padding: 18px 16px;
+  border: 1px solid var(--color-claro);
+  border-radius: var(--radio-l, 16px);
+  background: var(--color-velo);
 }
 
 .iniciales {
@@ -173,19 +203,21 @@
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 46px;
-  height: 46px;
+  width: 52px;
+  height: 52px;
   border-radius: 50%;
-  font-weight: 800;
+  font-weight: 700;
   color: #fff;
-  background: var(--color-primario);
+  background-color: var(--color-profundo);
+  background-image: linear-gradient(135deg, var(--color-primario), var(--color-profundo));
 }
 
 .nombre {
   margin: 0;
-  font-size: 1.0625rem;
-  font-weight: 800;
-  letter-spacing: 0.5px;
+  font-size: 1.375rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--color-texto);
   overflow-wrap: anywhere;
 }
 
@@ -203,12 +235,12 @@
 .aviso {
   margin-top: auto;
   padding: 10px 12px;
-  border: 1px solid #f5ddaa;
-  border-radius: 12px;
+  border: 1px solid #fbd9a6;
+  border-radius: var(--radio-m, 12px);
   font-size: 0.75rem;
   line-height: 1.5;
-  color: #7a5212;
-  background: #fefaf2;
+  color: var(--color-advertencia-texto);
+  background: var(--color-advertencia-fondo);
 }
 
 .codigo input {

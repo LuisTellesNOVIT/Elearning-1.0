@@ -28,14 +28,26 @@
   padding: 14px 16px;
   background: var(--color-superficie);
   border: 1px solid var(--color-borde);
-  border-radius: 14px;
+  border-radius: var(--radio-l, 16px);
+  box-shadow: var(--sombra-suave);
+  min-width: 0;
+}
+
+/* Barra de herramientas de Mis cursos: buscador y dos selectores (T-93 #471). */
+.herramientas {
+  padding: 12px;
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-l, 16px);
+  box-shadow: var(--sombra-suave);
 }
 
 .filtrosFila {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 10px 12px;
   align-items: center;
+  min-width: 0;
 }
 
 .busqueda {
@@ -44,15 +56,20 @@
   align-items: center;
   gap: 8px;
   min-width: 0;
-  padding: 0 12px;
+  padding: 0 14px;
   background: var(--color-fondo);
-  border: 1px solid var(--color-borde-control);
-  border-radius: 10px;
+  border: 1.5px solid var(--color-borde-control);
+  border-radius: var(--radio-m, 12px);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
+/* Foco azul de la muestra (borde FeSeguros y halo). */
 .busqueda:focus-within {
-  outline: 3px solid var(--color-foco);
-  outline-offset: 2px;
+  border-color: var(--color-primario);
+  box-shadow: 0 0 0 4px rgb(40 125 161 / 18%);
+  outline: 3px solid transparent;
 }
 
 .busqueda svg {
@@ -76,10 +93,11 @@
 }
 
 .selector {
+  flex: 1 1 180px;
   min-height: 44px;
   padding: 8px 12px;
-  border: 1px solid var(--color-borde-control);
-  border-radius: 10px;
+  border: 1.5px solid var(--color-borde-control);
+  border-radius: var(--radio-m, 12px);
   background: var(--color-superficie);
   font: inherit;
   font-size: 0.875rem;
@@ -87,61 +105,66 @@
   max-width: 100%;
 }
 
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.chip {
-  min-height: 36px;
-  padding: 6px 14px;
-  border: 1px solid var(--color-borde-control);
-  border-radius: 20px;
-  background: var(--color-superficie);
-  color: var(--color-texto);
-  font: inherit;
-  font-size: 0.8rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.chip[aria-pressed='true'] {
-  border-color: var(--color-texto);
-  background: var(--color-texto);
-  color: #fff;
-}
-
+/* Categorías y estados como píldoras (T-93 #471): en 360 px se desplazan en horizontal. */
+.chips,
 .pestanas {
   display: flex;
-  gap: 4px;
+  gap: 8px;
   margin: 0;
-  padding: 0;
+  padding: 2px 2px 6px;
   overflow-x: auto;
   list-style: none;
-  border-bottom: 1px solid var(--color-borde);
+  contain: inline-size;
+  scrollbar-width: thin;
 }
 
+.chips {
+  flex: 1 1 100%;
+}
+
+.chips > li,
+.pestanas > li {
+  flex: none;
+}
+
+.chip,
 .pestana {
-  min-height: 44px;
-  padding: 10px 14px;
-  border: none;
-  border-bottom: 3px solid transparent;
-  background: none;
+  min-height: 40px;
+  padding: 8px 16px;
+  border: 1px solid var(--color-borde);
+  border-radius: 999px;
+  background: var(--color-superficie);
   color: var(--color-texto-secundario);
   font: inherit;
   font-size: 0.875rem;
-  font-weight: 700;
+  font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
 }
 
-.pestana[aria-pressed='true'] {
+.chip:hover,
+.pestana:hover {
+  border-color: var(--color-claro);
+  background: var(--color-velo);
   color: var(--color-primario-oscuro);
-  border-bottom-color: var(--color-primario);
+}
+
+.chip[aria-pressed='true'],
+.pestana[aria-pressed='true'] {
+  border-color: var(--color-primario-oscuro);
+  background: var(--color-primario-oscuro);
+  color: #fff;
+  box-shadow: var(--sombra-primario);
+}
+
+.chip:focus-visible,
+.pestana:focus-visible {
+  outline: 3px solid var(--color-foco);
+  outline-offset: 2px;
 }
 
 .conteo {
@@ -155,13 +178,39 @@
 }
 
 /* ── Tarjetas de curso ── */
+/*
+ * Cuadrícula alineada (T-93 #471; pedido de NOVIT del 20/12/2026): 1 columna en 360 px, 2 desde
+ * 768 px y 3 desde 1100 px; todas las tarjetas de una fila con el mismo alto y la acción al pie.
+ */
 .grilla {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+@media (width >= 768px) {
+  .grilla {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (width >= 1100px) {
+  .grilla {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.grilla > li {
+  display: flex;
+  min-width: 0;
+}
+
+.grilla > li > * {
+  flex: 1;
+  min-width: 0;
 }
 
 .tarjeta {
@@ -171,13 +220,14 @@
   overflow: hidden;
   background: var(--color-superficie);
   border: 1px solid var(--color-borde);
-  border-radius: 14px;
+  border-radius: var(--radio-l, 16px);
+  box-shadow: var(--sombra-suave);
 }
 
 .portada {
   position: relative;
-  height: 108px;
-  background: linear-gradient(135deg, var(--color-primario), var(--color-texto));
+  aspect-ratio: 16 / 9;
+  background: linear-gradient(135deg, var(--color-primario), var(--color-profundo));
   overflow: hidden;
 }
 
@@ -214,13 +264,13 @@
 .marcaCategoria,
 .marcaObligatorio {
   padding: 4px 10px;
-  border-radius: 20px;
+  border-radius: 999px;
   font-size: 0.7rem;
   font-weight: 700;
 }
 
 .marcaCategoria {
-  background: rgb(16 42 67 / 80%);
+  background: rgb(11 42 58 / 82%);
   color: #fff;
 }
 
@@ -236,7 +286,7 @@
   flex: 1;
   flex-direction: column;
   gap: 8px;
-  padding: 14px 16px;
+  padding: 14px 16px 16px;
 }
 
 .titulo {
@@ -246,7 +296,8 @@
   min-height: calc(2 * 1.35em);
   margin: 0;
   overflow: hidden;
-  font-size: 0.95rem;
+  font-size: 0.9375rem;
+  font-weight: 700;
   line-height: 1.35;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -265,7 +316,7 @@
 .meta {
   margin: 0;
   color: var(--color-texto-secundario);
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
 }
 
 /* Tarjeta «Comunidad del curso» (T-74 #419). */
@@ -282,6 +333,7 @@
   display: grid;
   gap: 10px;
   margin-top: auto;
+  padding-top: 4px;
 }
 
 .pieFila {
@@ -292,10 +344,24 @@
   gap: 8px;
 }
 
+/* Acción de la tarjeta («Continuar», «Iniciar», «Ver curso»): botón de texto al pie. */
 .accion {
-  font-size: 0.85rem;
-  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: var(--radio-m, 12px);
+  background: var(--color-velo);
   color: var(--color-primario-oscuro);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background 0.15s ease;
+}
+
+.accion:hover {
+  background: var(--color-fondo-resaltado);
+  text-decoration: underline;
 }
 
 .bloqueo {
@@ -314,7 +380,7 @@
 .vacio {
   padding: 40px 20px;
   border: 1px dashed var(--color-borde-control);
-  border-radius: 14px;
+  border-radius: var(--radio-l, 16px);
   background: var(--color-superficie);
   text-align: center;
   color: var(--color-texto-secundario);
@@ -338,6 +404,7 @@
 }
 
 .cabecera .portada {
+  aspect-ratio: auto;
   height: 200px;
 }
 
@@ -917,17 +984,63 @@
 
 .recomendadosTitulo {
   margin: 0 0 4px;
-  font-size: 1.0625rem;
+  font-size: var(--texto-bloque, 1.0625rem);
+}
+
+/* Recomendados en una fila desplazable con las mismas tarjetas (T-93 #471). */
+.recomendados {
+  min-width: 0;
+  border-radius: var(--radio-l, 16px);
+}
+
+.recomendados .grilla {
+  grid-auto-columns: minmax(260px, 300px);
+  grid-auto-flow: column;
+  grid-template-columns: none;
+  padding-bottom: 6px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  contain: inline-size;
+}
+
+.recomendados .grilla > li {
+  scroll-snap-align: start;
+}
+
+@media (width < 480px) {
+  .recomendados .grilla {
+    grid-auto-columns: 82%;
+  }
+}
+
+.cargaTarjetas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+@media (width >= 768px) {
+  .cargaTarjetas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (width >= 1100px) {
+  .cargaTarjetas {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 /* ── «Modo offline para obra y mina» (T-85 #440; prototipo `is.cursos`) ── */
+/* Aviso offline como tarjeta de color velo (T-93 #471). */
 .offline {
   display: grid;
   gap: 12px;
   padding: 16px 20px;
-  border-radius: 14px;
-  background: linear-gradient(135deg, var(--color-texto), var(--color-primario-oscuro));
-  color: #fff;
+  border: 1px solid var(--color-claro);
+  border-radius: var(--radio-l, 16px);
+  background: var(--color-velo);
+  color: var(--color-texto);
 }
 
 .offlineFila {
@@ -945,8 +1058,8 @@
 
 .offlineTitulo {
   margin: 0;
-  color: #fff;
-  font-size: 0.9rem;
+  color: var(--color-texto);
+  font-size: 0.9375rem;
 }
 
 .offline p {
@@ -958,9 +1071,10 @@
   min-height: 44px;
   padding: 10px 16px;
   border: none;
-  border-radius: 10px;
-  background: #fff;
-  color: var(--color-primario-oscuro);
+  border-radius: var(--radio-m, 12px);
+  background: var(--color-primario);
+  color: #fff;
+  box-shadow: var(--sombra-primario);
   font: inherit;
   font-size: 0.8125rem;
   font-weight: 700;
@@ -986,4 +1100,159 @@
   margin: 0;
   padding-left: 18px;
   font-size: 0.8125rem;
+}
+
+/* Silueta de las tarjetas mientras carga (T-93 #471). */
+.siluetaTarjeta {
+  box-shadow: none;
+}
+
+.siluetaPortada {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: 0;
+}
+
+/* ── Detalle del curso renovado (T-93 #471; prototipo `is.curso`) ── */
+.cabecera {
+  box-shadow: var(--sombra-suave);
+  border-radius: var(--radio-l, 16px);
+}
+
+@media (width >= 900px) {
+  .cabecera {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+
+  .cabecera .portada {
+    height: 100%;
+    min-height: 280px;
+  }
+}
+
+.cabeceraCuerpo h2 {
+  font-size: var(--texto-titulo-movil, 1.375rem);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  overflow-wrap: break-word;
+}
+
+/* Tarjeta de avance con la acción principal: va arriba, antes de la descripción. */
+.avanceCurso {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border-radius: var(--radio-l, 16px);
+  background: var(--color-velo);
+}
+
+.avanceCurso .accionesCurso > :first-child {
+  flex: 1 1 200px;
+}
+
+@media (width < 560px) {
+  .accionesCurso > * {
+    flex: 1 1 100%;
+  }
+}
+
+.columnasDetalle {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+  min-width: 0;
+}
+
+@media (width >= 1024px) {
+  .columnasDetalle {
+    grid-template-columns: minmax(0, 1fr) 340px;
+  }
+}
+
+.columnaDetalle {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.columnaDetalle:empty {
+  display: none;
+}
+
+.modulo {
+  padding: 14px 16px;
+  border-radius: var(--radio-m, 12px);
+  background: var(--color-superficie);
+}
+
+.modulo h3 {
+  margin: 0 0 8px;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.lecciones {
+  gap: 2px;
+  padding-left: 0;
+  list-style: none;
+}
+
+.lecciones > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-height: 36px;
+  padding: 4px 0;
+  border-top: 1px solid var(--color-borde);
+}
+
+.lecciones > li:first-child {
+  border-top: 0;
+}
+
+.leccionTipo {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radio-s, 10px);
+  background: var(--color-velo);
+  color: var(--color-primario-oscuro);
+}
+
+.leccionCompletada .leccionTipo {
+  background: var(--color-exito-fondo);
+  color: var(--color-exito-texto);
+}
+
+.leccionNombre {
+  flex: 1 1 160px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.marcaCompletada,
+.marcaEnCurso {
+  margin-left: 0;
+}
+
+.cargaDetalle {
+  display: grid;
+  gap: 16px;
+}
+
+.siluetaCabecera {
+  display: block;
+}
+
+.siluetaPortadaDetalle {
+  display: block;
+  width: 100%;
+  height: 200px;
+  border-radius: 0;
 }

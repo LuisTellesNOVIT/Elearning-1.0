@@ -12,13 +12,17 @@
   align-items: center;
   min-height: 44px;
   padding: 0 14px;
-  border: 1px solid var(--color-borde-control);
-  border-radius: 10px;
+  border: 1px solid var(--color-claro);
+  border-radius: var(--radio-m, 12px);
   background: var(--color-superficie);
   color: var(--color-primario-oscuro);
-  font-size: 0.85rem;
-  font-weight: 700;
+  font-size: 0.875rem;
+  font-weight: 500;
   text-decoration: none;
+}
+
+.enlaceCatalogo:hover {
+  background: var(--color-velo);
 }
 
 .grilla {
@@ -37,24 +41,27 @@
   overflow: hidden;
   background: var(--color-superficie);
   border: 1px solid var(--color-borde);
-  border-radius: 16px;
+  border-radius: var(--radio-l, 16px);
+  box-shadow: var(--sombra-suave);
 }
 
 .cabecera {
   display: grid;
   gap: 2px;
   padding: 18px;
-  background: linear-gradient(135deg, var(--color-primario), var(--color-texto));
+  /* El color queda debajo del degradado: el contraste se mide contra él. */
+  background-color: var(--color-profundo);
+  background-image: linear-gradient(140deg, var(--color-noche), var(--color-profundo));
   color: #fff;
 }
 
 .marca {
   margin: 0;
-  font-size: 0.7rem;
-  font-weight: 800;
+  font-size: 0.6875rem;
+  font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  opacity: 0.85;
+  color: var(--color-claro);
 }
 
 .titulo {
@@ -66,8 +73,8 @@
 
 .meta {
   margin: 0;
-  font-size: 0.8rem;
-  opacity: 0.9;
+  font-size: 0.8125rem;
+  color: var(--color-claro);
 }
 
 .cuerpo {
@@ -119,14 +126,14 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 20px;
+  width: 28px;
+  height: 28px;
   border: 2px solid var(--color-borde-control);
   border-radius: 50%;
   background: var(--color-superficie);
   color: var(--color-texto-secundario);
-  font-size: 0.6rem;
-  font-weight: 800;
+  font-size: 0.75rem;
+  font-weight: 700;
 }
 
 .nodo[data-estado='aprobado'] {
@@ -140,7 +147,11 @@
   min-width: 2px;
   height: 3px;
   border-radius: 3px;
-  background: var(--color-borde);
+  background: var(--color-velo);
+}
+
+.nodo[data-estado='aprobado'] + .conector {
+  background: var(--color-primario);
 }
 
 .avance {
@@ -229,12 +240,17 @@ a.cursoTitulo {
   align-items: center;
   min-height: 44px;
   padding: 0 16px;
-  border-radius: 10px;
-  background: var(--color-primario-oscuro);
+  border-radius: var(--radio-m, 12px);
+  background: var(--color-primario);
+  box-shadow: var(--sombra-primario);
   color: #fff;
-  font-size: 0.85rem;
-  font-weight: 700;
+  font-size: 0.9375rem;
+  font-weight: 500;
   text-decoration: none;
+}
+
+.boton:hover {
+  background: var(--color-primario-oscuro);
 }
 
 .completada {
@@ -242,7 +258,7 @@ a.cursoTitulo {
   align-items: center;
   min-height: 44px;
   padding: 0 16px;
-  border-radius: 10px;
+  border-radius: var(--radio-m, 12px);
   background: var(--color-exito-fondo);
   color: var(--color-exito-texto);
   font-size: 0.85rem;

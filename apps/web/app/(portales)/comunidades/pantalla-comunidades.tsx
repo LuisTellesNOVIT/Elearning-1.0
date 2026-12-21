@@ -13,7 +13,7 @@ import {
   type MotivoReporte,
   type TipoPublicacion,
 } from '@novit/reglas';
-import { Alerta, Avatar, Boton, Pestanas } from '@novit/ui';
+import { Alerta, Avatar, Boton, Cargando, Pestanas, Silueta, Vacio } from '@novit/ui';
 import { type SubmitEvent, useCallback, useEffect, useId, useState } from 'react';
 import { PortalConSesion } from '../../../components/portal-con-sesion';
 import {
@@ -108,9 +108,15 @@ function Comunidades() {
   if (error) return <Alerta tono="error">{error}</Alerta>;
   if (lista === null) {
     return (
-      <p role="status" aria-busy="true">
-        Cargando tus comunidades…
-      </p>
+      <Cargando texto="Cargando tus comunidades…" className={estilos.carga}>
+        <span className={estilos.siluetaChips}>
+          {[0, 1, 2].map((i) => (
+            <Silueta key={i} forma="bloque" ancho={150} alto={40} />
+          ))}
+        </span>
+        <Silueta forma="tarjeta" alto={120} />
+        <Silueta forma="tarjeta" alto={160} />
+      </Cargando>
     );
   }
 
@@ -235,13 +241,15 @@ function ComunidadActual({
     error !== null ? (
       <Alerta tono="error">{error}</Alerta>
     ) : feed === null ? (
-      <p role="status" aria-busy="true">
-        Cargando publicaciones…
-      </p>
+      <Cargando texto="Cargando publicaciones…" className={estilos.carga}>
+        <Silueta forma="tarjeta" alto={160} />
+        <Silueta forma="tarjeta" alto={160} />
+      </Cargando>
     ) : feed.datos.length === 0 ? (
-      <p className={estilos.vacio}>
-        No hay publicaciones de este tipo en {comunidad.nombre}. ¡Sé el primero en publicar!
-      </p>
+      <Vacio
+        icono="comunidades"
+        texto={`No hay publicaciones de este tipo en ${comunidad.nombre}. ¡Sé el primero en publicar!`}
+      />
     ) : (
       <ul className={estilos.feed} aria-label={`Publicaciones de ${comunidad.nombre}`}>
         {feed.datos.map((p) => (
