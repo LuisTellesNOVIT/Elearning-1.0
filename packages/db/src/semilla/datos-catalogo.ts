@@ -1,5 +1,5 @@
 // Catálogo del prototipo (T-87, #458): los 12 cursos generales que faltan para llegar a los 18 del
-// prototipo y tres rutas de Empresa Andina. Se cargan aparte de la semilla base, con
+// prototipo y seis rutas de Empresa Andina (tres del prototipo y tres por cargo, T-103 #497). Se cargan aparte de la semilla base, con
 // `pnpm --filter @novit/db semilla:catalogo` (semilla-catalogo.ts).
 //
 // Fuentes: `prototipo/NOVIT Learning.dc.html` (COURSES, SYLLABI, LEARN, SKILLS y routes). Lo que el
@@ -491,8 +491,9 @@ export const CURSOS_CATALOGO: readonly CursoCatalogoSemilla[] = [
 ];
 
 /**
- * Tres rutas de Empresa Andina, en el orden del prototipo. Quedan activas y sin asignar: asignarlas
- * matricula y avisa a los trabajadores (RN-RUT-02), y eso lo decide NOVIT.
+ * Rutas de Empresa Andina: las tres del prototipo y, desde T-103 (#497), una por cargo (operario,
+ * jefe y gerente). Quedan activas y sin asignar: asignarlas matricula y avisa a los trabajadores
+ * (RN-RUT-02), y eso lo decide NOVIT.
  */
 export const RUTAS_CATALOGO: readonly RutaCatalogoSemilla[] = [
   {
@@ -518,5 +519,30 @@ export const RUTAS_CATALOGO: readonly RutaCatalogoSemilla[] = [
       'Para cuidar tu salud en planta: ergonomía, protección respiratoria y auditiva, y prevención de la fatiga.',
     ),
     cursos: ['ERGO', 'RESP', 'RUIDO', 'FATIGA'],
+  },
+  // T-103 (#497): rutas por cargo, aprobadas por NOVIT el 21/12/2026.
+  {
+    id: '45800000-0000-4000-8000-000000000104',
+    nombre: 'Ruta del operario · Seguridad en el puesto de trabajo',
+    descripcion: muestra(
+      'Para operarios de obra, planta y mina: los riesgos del día a día y las tareas de alto riesgo.',
+    ),
+    cursos: ['PREV', 'EPP', 'ALT', 'LOTO', 'CONF', 'MANDEF', 'MATPEL'],
+  },
+  {
+    id: '45800000-0000-4000-8000-000000000105',
+    nombre: 'Ruta del jefe · Liderazgo en prevención',
+    descripcion: muestra(
+      'Para jefes y supervisores: marco legal, reglamento interno, permisos de trabajo, emergencias y gestión de la fatiga del equipo.',
+    ),
+    cursos: ['SST', 'RISST', 'TCAL', 'INC', 'RCP', 'EVAC', 'FATIGA'],
+  },
+  {
+    id: '45800000-0000-4000-8000-000000000106',
+    nombre: 'Ruta del gerente · Gestión de la SST en la empresa',
+    descripcion: muestra(
+      'Para gerentes: obligaciones del empleador (Ley 29783), protección de datos y salud ocupacional.',
+    ),
+    cursos: ['SST', 'RISST', 'DATOS', 'ERGO', 'RESP', 'RUIDO'],
   },
 ];

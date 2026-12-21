@@ -55,26 +55,72 @@ export function barajar<T>(lista: readonly T[], azar: () => number = Math.random
 }
 
 /**
- * RN-EVA-02: sortea `cantidad` preguntas al azar y baraja el orden de las preguntas y de sus
- * alternativas; en verdadero o falso las alternativas quedan en su orden (Verdadero, Falso).
+ * RN-EVA-02 (ajustada por P-188, #496): sortea `cantidad` preguntas y baraja el orden de las
+ * preguntas y de sus alternativas; en verdadero o falso las alternativas quedan en su orden
+ * (Verdadero, Falso).
+ *
+ * `anteriores` trae, del más antiguo al más reciente, los ids de las preguntas de cada intento
+ * anterior de la matrícula (enviados, expirados o anulados). El sorteo elige primero entre las
+ * preguntas que la matrícula no vio; si no alcanzan, completa con las ya vistas, empezando por las
+ * que vio hace más tiempo (la última vez que salieron).
  */
 export function sortearPreguntas(
   banco: readonly PreguntaDelBanco[],
   cantidad: number,
   azar: () => number = Math.random,
+  anteriores: readonly (readonly string[])[] = [],
 ): PreguntaSorteada[] {
-  return barajar(banco, azar)
-    .slice(0, cantidad)
-    .map((p) => ({
-      pregunta_id: p.id,
-      tipo: p.tipo,
-      enunciado: p.enunciado,
-      retroalimentacion: p.retroalimentacion,
-      alternativas:
-        p.tipo === 'verdadero_falso'
-          ? [...p.alternativas].sort((a, b) => a.letra.localeCompare(b.letra))
-          : barajar(p.alternativas, azar),
-    }));
+  return elegirPreguntas(banco, cantidad, azar, anteriores).map((p) => ({
+    pregunta_id: p.id,
+    tipo: p.tipo,
+    enunciado: p.enunciado,
+    retroalimentacion: p.retroalimentacion,
+    alternativas:
+      p.tipo === 'verdadero_falso'
+        ? [...p.alternativas].sort((a, b) => a.letra.localeCompare(b.letra))
+        : barajar(p.alternativas, azar),
+  }));
+}
+
+/** RN-EVA-02 (P-188): las no vistas primero; luego las vistas hace más tiempo. */
+function elegirPreguntas(
+  banco: readonly PreguntaDelBanco[],
+  cantidad: number,
+  azar: () => number,
+  anteriores: readonly (readonly string[])[],
+): PreguntaDelBanco[] {
+  // Índice del intento más reciente en que salió cada pregunta.
+  const ultimaVez = new Map<string, number>();
+  anteriores.forEach((ids, k) => {
+    for (const id of ids) ultimaVez.set(id, k);
+  });
+  const noVistas = barajar(
+    banco.filter((p) => !ultimaVez.has(p.id)),
+    azar,
+  );
+  if (noVistas.length >= cantidad) return noVistas.slice(0, cantidad);
+  // Barajar antes de ordenar deja al azar las que se vieron por última vez en el mismo intento.
+  const vistas = barajar(
+    banco.filter((p) => ultimaVez.has(p.id)),
+    azar,
+  ).sort((a, b) => (ultimaVez.get(a.id) ?? 0) - (ultimaVez.get(b.id) ?? 0));
+  return barajar([...noVistas, ...vistas.slice(0, cantidad - noVistas.length)], azar);
+}
+
+/**
+ * Ids de las preguntas de `intento.preguntas_sorteadas`, en el formato actual (copia completa) o en
+ * el anterior a HU-T06 (solo ids y orden). Para RN-EVA-02 (P-188): qué preguntas ya vio la matrícula.
+ */
+export function idsSorteados(json: unknown): string[] {
+  if (!Array.isArray(json)) return [];
+  return (json as unknown[]).flatMap((p) => {
+    if (typeof p === 'string') return [p];
+    if (typeof p === 'object' && p !== null) {
+      const id = (p as Record<string, unknown>).pregunta_id;
+      if (typeof id === 'string') return [id];
+    }
+    return [];
+  });
 }
 
 const esTexto = (v: unknown): v is string => typeof v === 'string';

@@ -5,6 +5,7 @@ import {
   calificarIntento,
   esRespuestaCorrecta,
   estadoTrasCalificar,
+  idsSorteados,
   intentoVencido,
   intentosRestantes,
   leerSorteo,
@@ -57,6 +58,53 @@ describe('Rendir la evaluación final (HU-T06, #66)', () => {
     expect(dos).toHaveLength(10);
     expect(new Set(uno.map((p) => p.pregunta_id)).size).toBe(10);
     expect(uno.map((p) => p.pregunta_id)).not.toEqual(dos.map((p) => p.pregunta_id));
+  });
+
+  it('CP-EVA-17 · RN-EVA-02 (P-188): banco de 60 y sorteo de 20, los 3 intentos no repiten', () => {
+    const banco60 = Array.from({ length: 60 }, (_, i) => pregunta(i + 1));
+    for (let s = 1; s <= 25; s += 1) {
+      const azar = semilla(s);
+      const anteriores: string[][] = [];
+      for (let k = 0; k < 3; k += 1) {
+        anteriores.push(sortearPreguntas(banco60, 20, azar, anteriores).map((p) => p.pregunta_id));
+      }
+      expect(anteriores.every((ids) => ids.length === 20)).toBe(true);
+      expect(new Set(anteriores.flat()).size).toBe(60);
+    }
+  });
+
+  it('CP-EVA-18 · RN-EVA-02 (P-188): banco de 25 y sorteo de 20, completa con las vistas hace más tiempo', () => {
+    const banco25 = Array.from({ length: 25 }, (_, i) => pregunta(i + 1));
+    for (let s = 1; s <= 25; s += 1) {
+      const azar = semilla(s);
+      const uno = sortearPreguntas(banco25, 20, azar).map((p) => p.pregunta_id);
+      const noVistas = banco25.map((p) => p.id).filter((id) => !uno.includes(id));
+      const dos = sortearPreguntas(banco25, 20, azar, [uno]).map((p) => p.pregunta_id);
+      expect(dos).toHaveLength(20);
+      expect(new Set(dos).size).toBe(20);
+      // Las 5 no vistas más 15 de las vistas en el intento 1.
+      expect(dos.filter((id) => noVistas.includes(id)).sort()).toEqual([...noVistas].sort());
+      expect(dos.filter((id) => uno.includes(id))).toHaveLength(15);
+      // Intento 3: primero las 5 que salieron solo en el intento 1 (vistas hace más tiempo).
+      const soloEnUno = uno.filter((id) => !dos.includes(id));
+      expect(soloEnUno).toHaveLength(5);
+      const tres = sortearPreguntas(banco25, 20, azar, [uno, dos]).map((p) => p.pregunta_id);
+      expect(tres).toHaveLength(20);
+      expect(soloEnUno.every((id) => tres.includes(id))).toBe(true);
+    }
+  });
+
+  it('RN-EVA-02 (P-188): un intento anterior con el formato viejo (solo ids) también cuenta', () => {
+    expect(idsSorteados([{ pregunta_id: 'p1', alternativas: ['x'] }, 'p2', 3, null])).toEqual([
+      'p1',
+      'p2',
+    ]);
+    expect(idsSorteados(null)).toEqual([]);
+    const ids = sortearPreguntas(banco, 10, semilla(4), [idsSorteados(['p1', 'p2'])]).map(
+      (p) => p.pregunta_id,
+    );
+    expect(ids).not.toContain('p1');
+    expect(ids).not.toContain('p2');
   });
 
   it('RN-EVA-02: baraja las alternativas salvo en verdadero o falso', () => {

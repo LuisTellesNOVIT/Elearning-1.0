@@ -16,7 +16,7 @@ import { CABECERA_USUARIO_PRUEBA, configuracionDePrueba, tokenDesdeBase } from '
 
 // HU-T06 (#66) contra PostgreSQL real, con la RLS (#52) y la API conectada como novit_api (#142).
 // RN-PRO-05, RN-EVA-02 a RN-EVA-10, RN-BAN-06, RN-SEG-12 y los estados de 08 (intento y
-// matrícula). Casos CP-PRO-03, CP-EVA-01 a 08, 10 a 16 y CP-BAN-13. La calificación de CP-EVA-13
+// matrícula). Casos CP-PRO-03, CP-EVA-01 a 08, 10 a 18 y CP-BAN-13 (CP-EVA-17 y 18: P-188, #496). La calificación de CP-EVA-13
 // cierra el caso que quedó pendiente en HU-A05 (#69).
 
 type Servidor = Parameters<typeof request>[0];
@@ -291,6 +291,68 @@ describe('HU-T06 · Evaluación final (rendir) (#66)', () => {
     expect(ids(uno)).not.toEqual(ids(dos));
     // Las preguntas sorteadas son del banco del curso.
     for (const id of [...ids(uno), ...ids(dos)]) expect(p.preguntas).toContain(id);
+  });
+
+  const idsDe = (i: Intento) => i.preguntas.map((q) => q.pregunta_id);
+
+  it('CP-EVA-17 · RN-EVA-02 (P-188): banco de 60 y sorteo de 20, los 3 intentos no repiten', async () => {
+    const p = await preparar({ preguntas: preguntasNumeradas(60, 'Pregunta de EPP'), sorteo: 20 });
+    const intentos: Intento[] = [];
+    for (let k = 0; k < 3; k += 1) {
+      if (k > 0) await retrocederTodos(p.matricula, 25);
+      intentos.push(await rendir(p, 3));
+    }
+    expect(intentos.map((i) => [i.nro, i.total])).toEqual([
+      [1, 20],
+      [2, 20],
+      [3, 20],
+    ]);
+    const vistas = intentos.flatMap(idsDe);
+    expect(new Set(vistas).size).toBe(60);
+    expect([...vistas].sort()).toEqual([...p.preguntas].sort());
+  });
+
+  it('CP-EVA-17 · RN-EVA-02 (P-188): las preguntas de un intento anulado tampoco se repiten', async () => {
+    const p = await preparar({ preguntas: preguntasNumeradas(60, 'Pregunta de EPP'), sorteo: 20 });
+    const uno = await rendir(p, 3);
+    await retrocederTodos(p.matricula, 25);
+    const abierto = await como(p.usuario).post(`/matriculas/${p.matricula}/intentos`);
+    expect(abierto.status).toBe(201);
+    const anulado = abierto.body as Intento;
+    expect(
+      (await admin().post(`/intentos/${anulado.id}/anular`, { motivo: 'Falla de red en la obra' }))
+        .status,
+    ).toBe(200);
+    const nuevo = await como(p.usuario).post(`/matriculas/${p.matricula}/intentos`);
+    expect(nuevo.status, JSON.stringify(nuevo.body)).toBe(201);
+    const tres = nuevo.body as Intento;
+    expect(tres.nro).toBe(2);
+    const antes = new Set([...idsDe(uno), ...idsDe(anulado)]);
+    expect(antes.size).toBe(40);
+    expect(idsDe(tres).filter((id) => antes.has(id))).toEqual([]);
+  });
+
+  it('CP-EVA-18 · RN-EVA-02 (P-188): banco de 25 y sorteo de 20, el intento 2 trae las 5 no vistas y 15 vistas', async () => {
+    const p = await preparar({ preguntas: preguntasNumeradas(25, 'Pregunta de EPP'), sorteo: 20 });
+    const uno = await rendir(p, 3);
+    const noVistas = p.preguntas.filter((id) => !idsDe(uno).includes(id));
+    expect(noVistas).toHaveLength(5);
+    await retrocederTodos(p.matricula, 25);
+    const dos = await rendir(p, 3);
+    expect(dos.total).toBe(20);
+    expect(new Set(idsDe(dos)).size).toBe(20);
+    expect(
+      idsDe(dos)
+        .filter((id) => noVistas.includes(id))
+        .sort(),
+    ).toEqual([...noVistas].sort());
+    expect(idsDe(dos).filter((id) => idsDe(uno).includes(id))).toHaveLength(15);
+    // El intento 3 empieza por las 5 que solo salieron en el intento 1 (vistas hace más tiempo).
+    const soloEnUno = idsDe(uno).filter((id) => !idsDe(dos).includes(id));
+    expect(soloEnUno).toHaveLength(5);
+    await retrocederTodos(p.matricula, 25);
+    const tres = await rendir(p, 3);
+    for (const id of soloEnUno) expect(idsDe(tres)).toContain(id);
   });
 
   it('RN-EVA-02 · CP-EVA-12: al iniciar no trae las correctas y guarda la copia de lo sorteado', async () => {
