@@ -25,6 +25,7 @@ import {
 } from './api';
 import { RUTA_IMPRIMIBLE_CONSOLIDADO, rutaImprimible } from '../../../admin/reportes/api';
 import { CabeceraPantalla } from '../../../admin/comun/cabecera-pantalla';
+import { ConEncabezado } from '../../../admin/comun/con-encabezado';
 import estilos from './tablero.module.css';
 
 /**
@@ -40,15 +41,22 @@ import estilos from './tablero.module.css';
 export function PantallaTablero({
   empresaId = null,
   portal = empresaId === null ? 'admin' : 'consola',
+  encabezado = null,
 }: {
   /** Empresa que abre la consola de clientes (HU-S01, P-99 #197); null en el portal admin. */
   empresaId?: string | null;
   /** Portal del marco; la consola sin empresa es el consolidado (T-69 #410). */
   portal?: 'admin' | 'consola';
+  /** Encabezado del cliente en la consola (T-95 #473); null en el portal admin. */
+  encabezado?: ReactNode;
 } = {}) {
   return (
     <PortalConSesion portal={portal} titulo="Tablero de control">
-      {() => <ContenidoTablero empresaId={empresaId} portal={portal} />}
+      {() => (
+        <ConEncabezado encabezado={encabezado}>
+          <ContenidoTablero empresaId={empresaId} portal={portal} />
+        </ConEncabezado>
+      )}
     </PortalConSesion>
   );
 }

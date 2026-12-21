@@ -1,5 +1,15 @@
 'use client';
-import { Alerta, Avatar, Boton, CampoSeleccion, CampoTexto, Etiqueta } from '@novit/ui';
+import {
+  Alerta,
+  Avatar,
+  Boton,
+  CampoSeleccion,
+  CampoTexto,
+  Cargando,
+  Etiqueta,
+  Silueta,
+  Vacio,
+} from '@novit/ui';
 import { type SubmitEvent, useCallback, useEffect, useState } from 'react';
 import { type Perfil, PortalConSesion } from '../../../../components/portal-con-sesion';
 import { ESTADOS, nombreCompleto } from '../../../admin/usuarios/api';
@@ -12,6 +22,9 @@ import {
   type RolEquipo,
   ROLES_EQUIPO,
 } from './api';
+import { CabeceraPantalla } from '../../../admin/comun/cabecera-pantalla';
+import tabla from '../../../admin/comun/tabla.module.css';
+import estilos from './equipo.module.css';
 
 /**
  * Consola › Equipo (HU-S06 #325, P-157 #321; DF §6.7). Admin de aseguradora y superadmin: lista,
@@ -106,12 +119,16 @@ function ContenidoEquipo({ perfil }: { perfil: Perfil }) {
 
   return (
     <div className="usuarios">
-      <div className="usuarios-barra">
-        <p className="usuarios-persona__detalle">
-          Admin de aseguradora y superadmin de la consola. Cada persona edita sus datos en «Mi
-          perfil».
-        </p>
-        <div className="usuarios-barra__botones">
+      {/* T-95 (#473, ficha D8): cabecera común con «+ Agregar», tabla adaptable con avatar y
+          etiqueta de estado, vacío y silueta comunes. */}
+      <CabeceraPantalla
+        descripcion={
+          <p>
+            Admin de aseguradora y superadmin de la consola. Cada persona edita sus datos en «Mi
+            perfil».
+          </p>
+        }
+        acciones={
           <Boton
             onClick={() => {
               setAviso(null);
@@ -120,84 +137,92 @@ function ContenidoEquipo({ perfil }: { perfil: Perfil }) {
           >
             + Agregar
           </Boton>
-        </div>
-      </div>
+        }
+      />
 
       <div aria-live="polite">
         {aviso !== null ? <Alerta tono={aviso.tono}>{aviso.texto}</Alerta> : null}
       </div>
       {error !== null ? <Alerta tono="error">{error}</Alerta> : null}
 
+      {lista === null && error === null ? (
+        <Cargando texto="Cargando el equipo…">
+          <Silueta forma="tarjeta" alto={56} />
+          <Silueta lineas={4} />
+        </Cargando>
+      ) : null}
       {lista !== null && lista.datos.length === 0 ? (
-        <p className="usuarios-vacio">Todavía no hay nadie en el equipo.</p>
+        <Vacio texto="Todavía no hay nadie en el equipo." icono="perfil" />
       ) : null}
 
       {lista !== null && lista.datos.length > 0 ? (
-        <table className="usuarios-tabla">
-          <caption className="usuarios-oculto">Equipo de la consola</caption>
-          <thead>
-            <tr>
-              <th scope="col">Nombre</th>
-              <th scope="col">Documento</th>
-              <th scope="col">Rol</th>
-              <th scope="col">Aseguradora</th>
-              <th scope="col">Estado</th>
-              <th scope="col">Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            {lista.datos.map((m) => (
-              <tr key={m.id}>
-                <td data-titulo="Nombre">
-                  <div className="usuarios-persona">
-                    <Avatar nombre={nombreCompleto(m)} />
-                    <div>
-                      <div className="usuarios-persona__nombre">
-                        {nombreCompleto(m)}
-                        {m.es_propio ? ' (tú)' : ''}
-                      </div>
-                      <div className="usuarios-persona__detalle">{m.email ?? 'Sin correo'}</div>
-                    </div>
-                  </div>
-                </td>
-                <td data-titulo="Documento">
-                  {m.tipo_documento.toUpperCase()} {m.nro_documento}
-                </td>
-                <td data-titulo="Rol">{ROLES_EQUIPO[m.rol]}</td>
-                <td data-titulo="Aseguradora">{m.aseguradora?.razon_social ?? '—'}</td>
-                <td data-titulo="Estado">
-                  <Etiqueta tono={ESTADOS[m.estado].tono}>{ESTADOS[m.estado].etiqueta}</Etiqueta>
-                </td>
-                <td data-titulo="Acciones">
-                  <div className="usuarios-fila-acciones">
-                    {m.estado === 'invitado' ? (
-                      <Boton
-                        variante="texto"
-                        aria-label={`Reenviar invitación a ${nombreCompleto(m)}`}
-                        onClick={() => {
-                          void accion(m, 'reenviar');
-                        }}
-                      >
-                        Reenviar invitación
-                      </Boton>
-                    ) : null}
-                    {m.estado !== 'inactivo' && !m.es_propio ? (
-                      <Boton
-                        variante="texto"
-                        aria-label={`Desactivar a ${nombreCompleto(m)}`}
-                        onClick={() => {
-                          void accion(m, 'desactivar');
-                        }}
-                      >
-                        Desactivar
-                      </Boton>
-                    ) : null}
-                  </div>
-                </td>
+        <div className={`fs-tabla-contenedor ${tabla.tarjeta}`}>
+          <table className={`fs-tabla ${estilos.equipo}`}>
+            <caption className="usuarios-oculto">Equipo de la consola</caption>
+            <thead>
+              <tr>
+                <th scope="col">Nombre</th>
+                <th scope="col">Documento</th>
+                <th scope="col">Rol</th>
+                <th scope="col">Aseguradora</th>
+                <th scope="col">Estado</th>
+                <th scope="col">Acciones</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {lista.datos.map((m) => (
+                <tr key={m.id}>
+                  <td data-columna="Nombre">
+                    <div className="usuarios-persona">
+                      <Avatar nombre={nombreCompleto(m)} />
+                      <div>
+                        <div className="usuarios-persona__nombre">
+                          {nombreCompleto(m)}
+                          {m.es_propio ? ' (tú)' : ''}
+                        </div>
+                        <div className="usuarios-persona__detalle">{m.email ?? 'Sin correo'}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td data-columna="Documento">
+                    {m.tipo_documento.toUpperCase()} {m.nro_documento}
+                  </td>
+                  <td data-columna="Rol">{ROLES_EQUIPO[m.rol]}</td>
+                  <td data-columna="Aseguradora">{m.aseguradora?.razon_social ?? '—'}</td>
+                  <td data-columna="Estado">
+                    <Etiqueta tono={ESTADOS[m.estado].tono}>{ESTADOS[m.estado].etiqueta}</Etiqueta>
+                  </td>
+                  <td className={estilos.acciones}>
+                    <div className="usuarios-fila-acciones">
+                      {m.estado === 'invitado' ? (
+                        <Boton
+                          variante="texto"
+                          aria-label={`Reenviar invitación a ${nombreCompleto(m)}`}
+                          onClick={() => {
+                            void accion(m, 'reenviar');
+                          }}
+                        >
+                          Reenviar invitación
+                        </Boton>
+                      ) : null}
+                      {m.estado !== 'inactivo' && !m.es_propio ? (
+                        <Boton
+                          variante="texto"
+                          aria-label={`Desactivar a ${nombreCompleto(m)}`}
+                          onClick={() => {
+                            void accion(m, 'desactivar');
+                          }}
+                        >
+                          Desactivar
+                        </Boton>
+                      ) : null}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       ) : null}
     </div>
   );
@@ -271,7 +296,7 @@ function FormularioMiembro({
 
   if (creado !== null) {
     return (
-      <div className="usuarios-formulario" aria-live="polite">
+      <div className={`usuarios-formulario ${estilos.formulario}`} aria-live="polite">
         <Alerta tono="exito" titulo="Invitación enviada">
           {nombreCompleto(creado)} quedó invitado ({ROLES_EQUIPO[creado.rol]}). Le enviamos por
           correo el enlace para activar su cuenta; vence en 7 días.
@@ -297,7 +322,7 @@ function FormularioMiembro({
 
   return (
     <form
-      className="usuarios-formulario"
+      className={`usuarios-formulario ${estilos.formulario}`}
       aria-labelledby="titulo-agregar-equipo"
       noValidate
       onSubmit={(evento) => {

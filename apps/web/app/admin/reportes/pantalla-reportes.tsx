@@ -11,7 +11,16 @@ import {
   Tarjeta,
 } from '@novit/ui';
 import Link from 'next/link';
-import { type SubmitEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import {
+  type ReactNode,
+  type SubmitEvent,
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { type Perfil, PortalConSesion } from '../../../components/portal-con-sesion';
 import {
   type Canal,
@@ -48,6 +57,7 @@ import {
 import { CertificadosYVencimientos, PorCurso } from './pestanas-reportes';
 import estilos from './reportes.module.css';
 import { CabeceraPantalla } from '../comun/cabecera-pantalla';
+import { ConEncabezado } from '../comun/con-encabezado';
 
 /**
  * Portal de administración › Reportes (HU-A10, #74; prototipo «Tableros y reportes de avance»).
@@ -57,13 +67,20 @@ import { CabeceraPantalla } from '../comun/cabecera-pantalla';
  */
 export function PantallaReportes({
   empresaId = null,
+  encabezado = null,
 }: {
   /** Empresa que abre la consola de clientes (HU-S01, P-99 #197); null en el portal admin. */
   empresaId?: string | null;
+  /** Encabezado del cliente en la consola (T-95 #473); null en el portal admin. */
+  encabezado?: ReactNode;
 } = {}) {
   return (
     <PortalConSesion portal={empresaId === null ? 'admin' : 'consola'} titulo="Reportes">
-      {(perfil) => <ContenidoReportes perfil={perfil} empresaId={empresaId} />}
+      {(perfil) => (
+        <ConEncabezado encabezado={encabezado}>
+          <ContenidoReportes perfil={perfil} empresaId={empresaId} />
+        </ConEncabezado>
+      )}
     </PortalConSesion>
   );
 }

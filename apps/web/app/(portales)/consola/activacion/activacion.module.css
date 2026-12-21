@@ -7,14 +7,6 @@
   min-width: 0;
 }
 
-.intro {
-  margin: 0;
-  max-width: 780px;
-  font-size: 0.875rem;
-  line-height: 1.55;
-  color: var(--color-texto-secundario);
-}
-
 .oculto {
   position: absolute;
   width: 1px;
@@ -26,44 +18,6 @@
 
 .secundario {
   display: block;
-  font-size: 0.75rem;
-  color: var(--color-texto-secundario);
-}
-
-.kpis {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.kpi {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-  padding: 18px 20px;
-  border: 1px solid var(--color-borde);
-  border-radius: 14px;
-  background: var(--color-superficie);
-}
-
-.kpiTitulo {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--color-texto-secundario);
-}
-
-.kpiValor {
-  font-size: 1.875rem;
-  font-weight: 800;
-  line-height: 1.15;
-  color: var(--color-texto);
-}
-
-.kpiNota {
   font-size: 0.75rem;
   color: var(--color-texto-secundario);
 }
@@ -85,7 +39,14 @@
 }
 
 .alertaIcono {
-  font-size: 1.5rem;
+  display: inline-grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--color-superficie);
+  color: var(--color-advertencia-texto);
 }
 
 .alertaTexto {
@@ -197,8 +158,9 @@
 }
 
 .tabla {
+  display: grid;
+  gap: 12px;
   min-width: 0;
-  overflow: hidden;
 }
 
 .tablaCabecera {
@@ -207,14 +169,14 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-bottom: 12px;
 }
 
 .tablaTitulo {
   margin: 0;
-  font-size: 1rem;
+  font-size: 1.0625rem;
 }
 
+/* Filtros en píldoras (T-95 #473). */
 .filtros {
   display: flex;
   flex-wrap: wrap;
@@ -222,41 +184,31 @@
 }
 
 .filtro {
-  min-height: 44px;
-  padding: 0 14px;
+  min-height: 40px;
+  padding: 0 16px;
   border: 1px solid var(--color-borde);
   border-radius: 999px;
   background: var(--color-superficie);
   color: var(--color-texto);
-  font-size: 0.8125rem;
-  font-weight: 600;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
   cursor: pointer;
+}
+
+.filtro:hover {
+  background: var(--color-velo);
 }
 
 .filtro[aria-pressed='true'] {
   border-color: var(--color-primario-oscuro);
   background: var(--color-primario-oscuro);
-  color: #fff;
+  color: var(--color-superficie);
 }
 
-.empresas {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.8125rem;
-}
-
-.empresas th {
-  padding: 8px;
-  border-bottom: 1px solid var(--color-borde);
-  text-align: left;
-  font-size: 0.75rem;
-  color: var(--color-texto-secundario);
-}
-
-.empresas td {
-  padding: 10px 8px;
-  border-bottom: 1px solid var(--color-borde);
-  vertical-align: middle;
+.empresas td[data-columna='Empresa'] > strong {
+  display: block;
+  overflow-wrap: anywhere;
 }
 
 .mono {
@@ -269,6 +221,11 @@
 
 .celdaAccion {
   text-align: right;
+}
+
+.celdaAccion :global(.fs-boton),
+.empresas td[data-columna='Póliza'] {
+  white-space: nowrap;
 }
 
 .filaContacto td {
@@ -311,51 +268,7 @@
   align-items: center;
 }
 
-@media (max-width: 960px) {
-  .kpis {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-/* 360 px: cada empresa es una tarjeta con la etiqueta de cada dato. */
-@media (max-width: 720px) {
-  .empresas thead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-  }
-
-  .empresas,
-  .empresas tbody,
-  .empresas tr,
-  .empresas td {
-    display: block;
-    width: 100%;
-  }
-
-  .empresas tr {
-    padding: 10px 0;
-    border-bottom: 1px solid var(--color-borde);
-  }
-
-  .empresas td {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    padding: 4px 0;
-    border: 0;
-  }
-
-  .empresas td[data-columna]::before {
-    content: attr(data-columna);
-    flex-shrink: 0;
-    font-size: 0.75rem;
-    color: var(--color-texto-secundario);
-  }
-
+@media (max-width: 767px) {
   .empresas td[data-columna='Empresa'] {
     display: block;
   }
@@ -368,6 +281,19 @@
     text-align: left;
   }
 
+  .celdaAccion :global(.fs-boton) {
+    width: 100%;
+    white-space: normal;
+  }
+
+  .celdaBarra {
+    min-width: 0;
+  }
+
+  .filtro {
+    min-height: 44px;
+  }
+
   .inclusion {
     grid-template-columns: 32px minmax(0, 1fr);
   }
@@ -375,19 +301,5 @@
   .inclusionEstado {
     grid-column: 1 / -1;
     justify-content: flex-start;
-  }
-}
-
-@media (max-width: 400px) {
-  .kpis {
-    gap: 10px;
-  }
-
-  .kpi {
-    padding: 14px;
-  }
-
-  .kpiValor {
-    font-size: 1.5rem;
   }
 }
