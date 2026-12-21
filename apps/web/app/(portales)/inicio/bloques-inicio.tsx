@@ -8,7 +8,7 @@
  * Rendimiento en 3G (§11, P-173): esta columna se monta cuando lo principal de Inicio ya está en
  * pantalla, y mientras carga no dice «Cargando…»: deja su espacio con aria-busy.
  */
-import { Alerta, Boton } from '@novit/ui';
+import { Alerta, Anillo, Boton, Vacio } from '@novit/ui';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { asistir } from '../../../lib/comunidades';
@@ -27,6 +27,21 @@ const NO_CARGO = 'No pudimos cargar este bloque.';
 
 type Estado<T> =
   { fase: 'cargando' } | { fase: 'error' } | { fase: 'oculto' } | { fase: 'listo'; datos: T };
+
+/** Día y mes del evento para la caja de fecha decorativa de la muestra (la fecha completa va al lado). */
+function cajaFecha(fechaHora: string): { dia: string; mes: string } {
+  const fecha = new Date(fechaHora);
+  const parte = (o: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat('es-PE', { timeZone: 'America/Lima', ...o }).format(fecha);
+  return { dia: parte({ day: 'numeric' }), mes: parte({ month: 'short' }).replace('.', '') };
+}
+
+/** Avance hacia el siguiente nivel (0 a 100), como la barra de Logros. */
+export function avanceDelNivel(d: Logros): number {
+  const siguiente = d.siguiente_nivel;
+  if (siguiente === null) return 100;
+  return ((d.puntos - d.nivel.desde) / (siguiente.desde - d.nivel.desde)) * 100;
+}
 
 const enlacePublicacion = (n: Novedad) =>
   `/comunidades?${new URLSearchParams({ comunidad: n.comunidad.id, publicacion: n.publicacion.id }).toString()}`;
@@ -100,27 +115,40 @@ function ProximoEvento({
       </h2>
       {estado.fase === 'error' ? <p className={estilos.tarjetaTexto}>{NO_CARGO}</p> : null}
       {estado.fase === 'listo' && (evento === null || e === null) ? (
-        <p className={estilos.tarjetaTexto}>No hay eventos próximos en tus comunidades.</p>
+        <Vacio
+          className={estilos.vacioCompacto}
+          icono="calendario"
+          texto="No hay eventos próximos en tus comunidades."
+        />
       ) : null}
       {evento && e ? (
         <>
-          <p className={estilos.eventoTitulo}>{extracto(evento.publicacion.texto)}</p>
-          <p className={estilos.tarjetaTexto}>
-            {fechaProximoEvento(e.fecha)}
-            {e.lugar ? ` · ${e.lugar}` : ''}
-          </p>
-          <p className={estilos.tarjetaTexto}>
-            {evento.comunidad.nombre} ·{' '}
-            {e.cupos === null
-              ? `${String(e.inscritos)} ${e.inscritos === 1 ? 'inscrito' : 'inscritos'}`
-              : `${String(e.inscritos)} de ${String(e.cupos)} inscritos`}
-          </p>
+          <div className={estilos.evento}>
+            <span className={estilos.fecha} aria-hidden="true">
+              <b>{cajaFecha(e.fecha).dia}</b>
+              <small>{cajaFecha(e.fecha).mes}</small>
+            </span>
+            <div className={estilos.eventoDatos}>
+              <p className={estilos.eventoTitulo}>{extracto(evento.publicacion.texto)}</p>
+              <p className={estilos.tarjetaTexto}>
+                {fechaProximoEvento(e.fecha)}
+                {e.lugar ? ` · ${e.lugar}` : ''}
+              </p>
+              <p className={estilos.tarjetaTexto}>
+                {evento.comunidad.nombre} ·{' '}
+                {e.cupos === null
+                  ? `${String(e.inscritos)} ${e.inscritos === 1 ? 'inscrito' : 'inscritos'}`
+                  : `${String(e.inscritos)} de ${String(e.cupos)} inscritos`}
+              </p>
+            </div>
+          </div>
           {error ? <Alerta tono="error">{error}</Alerta> : null}
           {e.asistire ? (
             <p className={estilos.eventoAcciones}>
               <span className={estilos.confirmado}>✓ Asistirás</span>
               <Boton
                 variante="texto"
+                className={estilos.eventoBoton}
                 disabled={ocupado}
                 onClick={() => void cambiar(evento.publicacion.id, false)}
               >
@@ -132,6 +160,7 @@ function ProximoEvento({
           ) : (
             <Boton
               variante="primario"
+              className={estilos.eventoBoton}
               disabled={ocupado}
               onClick={() => void cambiar(evento.publicacion.id, true)}
             >
@@ -163,12 +192,16 @@ function Novedades({ estado }: { estado: Estado<{ novedades: Novedad[] }> }) {
       </div>
       {estado.fase === 'error' ? <p className={estilos.tarjetaTexto}>{NO_CARGO}</p> : null}
       {estado.fase === 'listo' && estado.datos.novedades.length === 0 ? (
-        <div className={estilos.vacioCorto}>
-          <p>Aún no hay novedades en tus comunidades.</p>
-          <Link href="/comunidades" className="fs-boton fs-boton--secundario">
-            Ver comunidades
-          </Link>
-        </div>
+        <Vacio
+          className={estilos.vacioCompacto}
+          icono="comunidades"
+          texto="Aún no hay novedades en tus comunidades."
+          accion={
+            <Link href="/comunidades" className="fs-boton fs-boton--secundario">
+              Ver comunidades
+            </Link>
+          }
+        />
       ) : null}
       {estado.fase === 'listo' && estado.datos.novedades.length > 0 ? (
         <ul className={estilos.novedades} aria-labelledby="titulo-novedades">
@@ -217,8 +250,14 @@ function TusLogros({ estado }: { estado: Estado<Logros> }) {
       {datos ? (
         <>
           <div className={estilos.nivel}>
-            <span className={estilos.nivelNumero} aria-hidden="true">
-              {datos.nivel.numero}
+            {/* El anillo es decorativo: el nivel y los puntos se leen al lado. */}
+            <span className={estilos.nivelAnillo} aria-hidden="true">
+              <Anillo
+                valor={avanceDelNivel(datos)}
+                etiqueta="Avance del nivel"
+                centro={datos.nivel.numero}
+                tamano={56}
+              />
             </span>
             <div>
               <p className={estilos.nivelNombre}>
@@ -233,7 +272,11 @@ function TusLogros({ estado }: { estado: Estado<Logros> }) {
             </div>
           </div>
           {recientes.length === 0 ? (
-            <p className={estilos.tarjetaTexto}>Aún no tienes insignias.</p>
+            <Vacio
+              className={estilos.vacioCompacto}
+              icono="logros"
+              texto="Aún no tienes insignias."
+            />
           ) : (
             <ul className={estilos.insignias} aria-label="Insignias recientes">
               {recientes.map((i) => (

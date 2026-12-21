@@ -10,7 +10,7 @@ import {
 } from '../../../lib/inicio';
 import type { InsigniaLogros, Logros } from '../../../lib/logros';
 import type * as Sesion from '../../../lib/sesion';
-import { BloquesInicio } from './bloques-inicio';
+import { avanceDelNivel, BloquesInicio } from './bloques-inicio';
 
 // T-73 (#418; DF §4.2, decisión #155; P-175 #425): novedades y próximo evento de sus comunidades y
 // bloque de logros en Inicio. CP-INI-01 (bloques con datos) y CP-INI-02 (vacíos con «Ver comunidades»).
@@ -378,5 +378,32 @@ describe('Columna de Inicio (T-73 #418)', () => {
     expect(container.querySelectorAll('[aria-busy="true"]').length).toBeGreaterThan(0);
     await screen.findByText('No pudimos cargar este bloque.');
     expect(screen.getByText('Aún no hay novedades en tus comunidades.')).toBeTruthy();
+  });
+});
+
+describe('Inicio · renovación visual (T-93 #471)', () => {
+  it('T-93: el anillo del nivel es decorativo y su avance es el de la barra de Logros', async () => {
+    api({ comunidades: [], logros: logros() });
+    render(<BloquesInicio ahora={AHORA} />);
+    const bloque = await screen.findByRole('region', { name: 'Tus logros' });
+    await within(bloque).findByText('Nivel 4 · Prevencionista');
+    // El anillo no se lee: el nivel y los puntos ya están en el texto.
+    expect(within(bloque).queryByRole('img')).toBeNull();
+    const anillo = bloque.querySelector('.fs-anillo');
+    expect(anillo?.closest('[aria-hidden="true"]')).not.toBeNull();
+    expect(avanceDelNivel(logros())).toBeCloseTo((50 / 400) * 100);
+    expect(avanceDelNivel(logros({ siguiente_nivel: null, faltan: null }))).toBe(100);
+  });
+
+  it('T-93: la caja de fecha del próximo evento es decorativa; la fecha completa se lee al lado', async () => {
+    api({
+      comunidades: [SST],
+      eventos: { [SST.id]: [evento('2026-12-22T15:00:00Z')] },
+    });
+    render(<BloquesInicio ahora={AHORA} />);
+    const bloque = await screen.findByRole('region', { name: 'Próximo evento' });
+    await within(bloque).findByText(/Martes 22 de diciembre · 10:00/);
+    const caja = bloque.querySelector('[aria-hidden="true"] b');
+    expect(caja?.textContent).toBe('22');
   });
 });

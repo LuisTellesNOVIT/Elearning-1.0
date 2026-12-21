@@ -7,7 +7,7 @@
  * si tiene la encuesta pendiente, «Responder encuesta del curso (1 min)» (HU-T07 #84, decisión #156).
  * HU-T13 (#86, P-118 #217): sin conexión no se puede rendir: «Necesitas conexión».
  */
-import { Alerta, BarraProgreso, Boton } from '@novit/ui';
+import { Alerta, BarraProgreso, Boton, Cargando, Silueta } from '@novit/ui';
 import Link from 'next/link';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useConexion } from '../../../../../components/conexion';
@@ -135,9 +135,18 @@ function EvaluacionFinal({ cursoId }: { cursoId: string }) {
   }
   if (!estado) {
     return (
-      <p role="status" aria-busy="true">
-        Cargando la evaluación…
-      </p>
+      <div className={estilos.pantalla}>
+        <Cargando texto="Cargando la evaluación…" className={estilos.tarjeta}>
+          <Silueta ancho="70%" alto={24} />
+          <Silueta lineas={2} />
+          <span className={estilos.siluetaDatos}>
+            {[0, 1, 2, 3].map((i) => (
+              <Silueta key={i} forma="bloque" alto={72} />
+            ))}
+          </span>
+          <Silueta forma="bloque" alto={48} />
+        </Cargando>
+      </div>
     );
   }
   if (intento?.estado === 'en_curso') {
@@ -376,24 +385,27 @@ function Rendir({
       <h2 id={`${id}-curso`} className={estilos.oculto}>
         Evaluación final: {intento.curso.titulo}
       </h2>
-      <div className={estilos.encabezado}>
-        <span>
-          Pregunta {indice + 1} de {total}
-        </span>
-        {conLimite ? (
-          <span role="timer" aria-label="Tiempo restante" className={estilos.reloj}>
-            <span aria-hidden="true">⏱</span> {reloj(restante)} restantes
+      {/* T-93 (#471): «Pregunta N de M», el reloj y la barra quedan fijos arriba. */}
+      <div className={estilos.barraFija}>
+        <div className={estilos.encabezado}>
+          <span>
+            Pregunta {indice + 1} de {total}
           </span>
-        ) : null}
+          {conLimite ? (
+            <span role="timer" aria-label="Tiempo restante" className={estilos.reloj}>
+              <span aria-hidden="true">⏱</span> {reloj(restante)} restantes
+            </span>
+          ) : null}
+        </div>
+        <BarraProgreso
+          valor={((indice + 1) / total) * 100}
+          etiqueta={`Pregunta ${indice + 1} de ${total}`}
+          mostrarValor={false}
+        />
       </div>
       <p className={estilos.oculto} aria-live="assertive">
         {anuncio}
       </p>
-      <BarraProgreso
-        valor={((indice + 1) / total) * 100}
-        etiqueta={`Pregunta ${indice + 1} de ${total}`}
-        mostrarValor={false}
-      />
       <fieldset className={estilos.pregunta} disabled={enviando}>
         <legend>
           <span className={estilos.tipo}>{TIPO[pregunta.tipo]}</span>
@@ -515,15 +527,17 @@ function Resultado({
         <span>{formatoNota(r.nota)}</span>
         <span className={estilos.sobre}>/20</span>
       </p>
-      <h2 id="titulo-resultado">
-        {r.aprobado ? '¡Aprobaste la evaluación!' : 'Aún no alcanzas la nota mínima'}
-      </h2>
-      <p className={estilos.texto}>
-        <strong>{r.aprobado ? 'Aprobado' : 'Desaprobado'}</strong> ·{' '}
-        {r.aprobado
-          ? `Respondiste ${r.correctas} de ${r.total} correctamente.`
-          : `Respondiste ${r.correctas} de ${r.total}. Necesitas ${formatoNota(r.nota_minima)}/20. Repasa las lecciones.`}
-      </p>
+      <div className={r.aprobado ? estilos.veredictoExito : estilos.veredictoError}>
+        <h2 id="titulo-resultado">
+          {r.aprobado ? '¡Aprobaste la evaluación!' : 'Aún no alcanzas la nota mínima'}
+        </h2>
+        <p className={estilos.texto}>
+          <strong>{r.aprobado ? 'Aprobado' : 'Desaprobado'}</strong> ·{' '}
+          {r.aprobado
+            ? `Respondiste ${r.correctas} de ${r.total} correctamente.`
+            : `Respondiste ${r.correctas} de ${r.total}. Necesitas ${formatoNota(r.nota_minima)}/20. Repasa las lecciones.`}
+        </p>
+      </div>
       {intento.estado === 'expirado' ? (
         <Alerta tono="advertencia">
           Se acabó el tiempo: calificamos lo que respondiste. Las preguntas sin responder cuentan

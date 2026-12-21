@@ -1,13 +1,19 @@
 /* Encuesta de satisfacción (HU-T07, #84). Colores de la marca en variables; funciona en 360 px. */
+/* Una tarjeta centrada (T-93 #471). */
 .encuesta {
   width: 100%;
   max-width: 680px;
+  margin-inline: auto;
+  border-radius: var(--radio-l, 16px);
+  box-shadow: var(--sombra-suave);
 }
 
 .cabecera {
   padding: 22px 24px;
-  border-radius: 16px 16px 0 0;
-  background: linear-gradient(135deg, var(--color-primario), var(--color-primario-oscuro));
+  border-radius: var(--radio-l, 16px) var(--radio-l, 16px) 0 0;
+  /* El color queda debajo del degradado: el contraste se mide contra él. */
+  background-color: var(--color-profundo);
+  background-image: linear-gradient(140deg, var(--color-noche), var(--color-profundo));
   color: #fff;
 }
 
@@ -36,7 +42,7 @@
   padding: 8px 24px 24px;
   border: 1px solid var(--color-borde);
   border-top: none;
-  border-radius: 0 0 16px 16px;
+  border-radius: 0 0 var(--radio-l, 16px) var(--radio-l, 16px);
   background: var(--color-superficie);
 }
 
@@ -126,20 +132,29 @@
   transform: scale(1.15);
 }
 
+/* La escala como botones grandes. */
 .numero {
-  min-width: 40px;
-  min-height: 40px;
-  border: 1px solid var(--color-borde-control);
+  min-width: 44px;
+  min-height: 44px;
+  border: 1.5px solid var(--color-borde-control);
+  border-radius: var(--radio-m, 12px);
   background: var(--color-superficie);
   color: var(--color-texto);
-  font-size: 0.85rem;
+  font-size: 0.9375rem;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.numero:hover {
+  border-color: var(--color-primario);
+  background: var(--color-velo);
 }
 
 .numero.elegida {
   border-color: var(--color-primario-oscuro);
   background: var(--color-primario-oscuro);
   color: #fff;
+  box-shadow: var(--sombra-primario);
 }
 
 .estrella:has(input:focus-visible),
@@ -193,9 +208,11 @@
   gap: 8px;
   width: 100%;
   max-width: 680px;
+  margin-inline: auto;
   padding: 40px 24px;
   border: 1px solid var(--color-borde);
-  border-radius: 16px;
+  border-radius: var(--radio-l, 16px);
+  box-shadow: var(--sombra-suave);
   background: var(--color-superficie);
   text-align: center;
 }
@@ -240,4 +257,19 @@
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+/* En 360 px, «Enviar» primario de ancho completo (T-93 #471). */
+@media (width < 600px) {
+  .enviar > :global(.fs-boton) {
+    width: 100%;
+  }
+
+  .cabecera {
+    padding: 18px 16px;
+  }
+
+  .cuerpo {
+    padding: 8px 16px 20px;
+  }
 }

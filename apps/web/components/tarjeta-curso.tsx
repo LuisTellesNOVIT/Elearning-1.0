@@ -2,6 +2,7 @@
  * Tarjeta de un curso en Mis cursos y en el catálogo (HU-T03, #63), con la estructura del prototipo:
  * portada con la categoría y la marca «Obligatorio», título, datos y pie con el avance o la acción.
  */
+import { Silueta } from '@novit/ui';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import estilos from './cursos.module.css';
@@ -58,6 +59,24 @@ export function TarjetaCurso({
         <div className={estilos.pie}>{children}</div>
       </div>
     </article>
+  );
+}
+
+/** Silueta de 6 tarjetas de curso (T-93 #471), con la misma cuadrícula que las tarjetas. */
+export function SiluetaTarjetas({ cantidad = 6 }: { cantidad?: number }) {
+  return (
+    <span className={estilos.cargaTarjetas}>
+      {Array.from({ length: cantidad }, (_, i) => (
+        <span key={i} className={`${estilos.tarjeta} ${estilos.siluetaTarjeta}`}>
+          <Silueta forma="bloque" className={estilos.siluetaPortada} />
+          <span className={estilos.cuerpo}>
+            <Silueta lineas={2} />
+            <Silueta ancho="40%" />
+            <Silueta forma="bloque" alto={8} />
+          </span>
+        </span>
+      ))}
+    </span>
   );
 }
 

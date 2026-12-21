@@ -22,16 +22,25 @@
   padding: 24px;
   background: var(--color-superficie);
   border: 1px solid var(--color-borde);
-  border-radius: 16px;
+  border-radius: var(--radio-l, 16px);
+  box-shadow: var(--sombra-suave);
 }
 
 .tarjeta h2 {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: var(--texto-titulo-movil, 1.375rem);
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 .icono {
-  font-size: 2.5rem;
+  display: inline-grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radio-l, 16px);
+  background: var(--color-velo);
+  font-size: 1.75rem;
 }
 
 .texto {
@@ -47,13 +56,17 @@
   margin: 0;
 }
 
+/* Cuatro indicadores (T-93 #471): preguntas, tiempo, intentos y nota mínima. */
 .datos div {
   display: flex;
   flex-direction: column-reverse;
   gap: 2px;
-  padding: 12px;
-  background: var(--color-fondo);
-  border-radius: 12px;
+  padding: 14px 12px;
+  border: 1px solid var(--color-borde);
+  border-top: 3px solid var(--color-primario);
+  border-radius: var(--radio-m, 12px);
+  background: var(--color-superficie);
+  box-shadow: var(--sombra-suave);
   text-align: center;
 }
 
@@ -64,9 +77,31 @@
 
 .datos dd {
   margin: 0;
-  color: var(--color-texto);
-  font-size: 1.25rem;
-  font-weight: 800;
+  color: var(--color-primario-oscuro);
+  font-size: 1.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+.siluetaDatos {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+/* Barra fija arriba durante la prueba: «Pregunta N de M», el reloj y el avance. */
+.barraFija {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: grid;
+  gap: 8px;
+  margin: -24px -24px 0;
+  padding: 14px 24px 12px;
+  border-bottom: 1px solid var(--color-borde);
+  border-radius: var(--radio-l, 16px) var(--radio-l, 16px) 0 0;
+  background: var(--color-superficie);
 }
 
 /* ── Pregunta ── */
@@ -81,6 +116,9 @@
 }
 
 .reloj {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--color-velo);
   color: var(--color-texto);
   font-variant-numeric: tabular-nums;
 }
@@ -119,30 +157,41 @@
   gap: 10px;
 }
 
+/* Opciones como tarjetas grandes y tocables, con el radio visible. */
 .opcion,
 .opcionMarcada {
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-height: 48px;
-  padding: 12px 16px;
+  gap: 14px;
+  min-height: 56px;
+  padding: 14px 16px;
   border: 1.5px solid var(--color-borde-control);
-  border-radius: 12px;
+  border-radius: var(--radio-l, 16px);
   background: var(--color-superficie);
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.opcion:hover {
+  border-color: var(--color-primario);
+  background: var(--color-velo);
 }
 
 .opcionMarcada {
   border: 2px solid var(--color-primario);
-  background: var(--color-fondo-resaltado);
+  background: var(--color-velo);
+  box-shadow: 0 0 0 4px rgb(40 125 161 / 12%);
 }
 
 .opcion input,
 .opcionMarcada input {
   flex: none;
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   accent-color: var(--color-primario);
 }
 
@@ -233,13 +282,17 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 112px;
-  height: 112px;
+  gap: 2px;
+  width: 132px;
+  height: 132px;
   margin: 0 auto;
   border-radius: 50%;
   color: #fff;
-  font-size: 1.75rem;
-  font-weight: 800;
+  font-size: 2.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  box-shadow: var(--sombra-alta);
 }
 
 .notaAprobada {
@@ -255,9 +308,39 @@
   font-weight: 700;
 }
 
-.tarjeta:has(.notaAprobada) h2,
-.tarjeta:has(.notaDesaprobada) h2 {
+/* Veredicto como alerta de éxito o de error (T-93 #471). */
+.veredictoExito,
+.veredictoError {
+  display: grid;
+  gap: 6px;
+  padding: 16px;
+  border: 1px solid;
+  border-radius: var(--radio-l, 16px);
   text-align: center;
+}
+
+.veredictoExito {
+  border-color: #b7e0ce;
+  background: var(--color-exito-fondo);
+}
+
+.veredictoExito h2 {
+  color: var(--color-exito-texto);
+}
+
+.veredictoError {
+  border-color: #f3c3c8;
+  background: var(--color-error-fondo);
+}
+
+.veredictoError h2 {
+  color: var(--color-error-texto);
+}
+
+/* Texto secundario sobre los fondos de éxito y de error: el del texto principal (contraste AA). */
+.veredictoExito .texto,
+.veredictoError .texto {
+  color: var(--color-texto);
 }
 
 .retro {
@@ -304,8 +387,14 @@
     padding: 16px;
   }
 
-  .datos {
+  .datos,
+  .siluetaDatos {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .barraFija {
+    margin: -16px -16px 0;
+    padding: 12px 16px 10px;
   }
 
   .navegacion {
