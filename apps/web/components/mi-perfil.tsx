@@ -558,7 +558,7 @@ function Notificaciones({ celular }: { celular: string | null }) {
   const [aviso, setAviso] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
 
-  // Se vuelve a leer cuando cambia el celular en Mis datos (el consentimiento pudo retirarse).
+  // Se vuelve a leer cuando cambia el celular en Contacto (el consentimiento pudo retirarse).
   useEffect(() => {
     const montado = { valor: true };
     void (async () => {
@@ -639,7 +639,7 @@ function Notificaciones({ celular }: { celular: string | null }) {
             <p className={estilos.nota}>
               {datos.celular !== null
                 ? 'Te enviamos por WhatsApp los avisos de tus cursos y certificados. Para dejar de recibirlos también puedes responder «BAJA».'
-                : 'Para recibir WhatsApp necesitas un celular registrado. Agrégalo en Mis datos.'}
+                : 'Para recibir WhatsApp necesitas un celular registrado. Agrégalo en Contacto.'}
             </p>
             {datos.acepta_whatsapp && datos.fecha_aceptacion_whatsapp !== null ? (
               <p className={estilos.nota}>
