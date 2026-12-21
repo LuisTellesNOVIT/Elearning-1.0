@@ -112,6 +112,9 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-EVA-14',
   'CP-EVA-15',
   'CP-EVA-16',
+  // T-103 · Sorteo sin repetir entre intentos (#497, P-188 #496, RN-EVA-02).
+  'CP-EVA-17',
+  'CP-EVA-18',
   'CP-BAN-13',
   // T-20 · Hallazgos M3 de la revisión de la etapa 1 (#185, #94). CP-CUR-05 prueba la matrícula
   // nueva con la autoinscripción y con la del admin (POST /matriculas, T-26 #233).

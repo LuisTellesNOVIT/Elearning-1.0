@@ -6,6 +6,7 @@ export {
   logosFeSeguros,
   marca,
   NOMBRE_PORTAL_EMPRESA_MAX,
+  inicialesEmpresa,
   nombreVisibleEmpresa,
   variablesCss,
 } from './marca.js';

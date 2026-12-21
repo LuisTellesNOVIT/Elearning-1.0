@@ -179,28 +179,23 @@
 
 /* ── Tarjetas de curso ── */
 /*
- * Cuadrícula alineada (T-93 #471; pedido de NOVIT del 20/12/2026): 1 columna en 360 px, 2 desde
- * 768 px y 3 desde 1100 px; todas las tarjetas de una fila con el mismo alto y la acción al pie.
+ * Cuadrícula alineada (T-93 #471; pedido de NOVIT del 20/12/2026): todas las tarjetas de una fila
+ * con el mismo alto y la acción al pie. T-101 (#493; pedido de NOVIT del 21/12/2026): tarjetas a
+ * la mitad, de 260 px como mínimo; entran 4 o 5 por fila entre 1440 y 1920 px y una sola en 360 px.
+ * El min() evita el desborde si el área queda por debajo de 260 px. La silueta de carga
+ * (.cargaTarjetas) usa la misma cuadrícula.
  */
-.grilla {
+.grilla,
+.cargaTarjetas {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
   gap: 16px;
+}
+
+.grilla {
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-@media (width >= 768px) {
-  .grilla {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (width >= 1100px) {
-  .grilla {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
 }
 
 .grilla > li {
@@ -375,6 +370,76 @@
   margin: 0;
   color: var(--color-error-texto);
   font-size: 0.8rem;
+}
+
+/*
+ * Tarjeta compacta (T-101 #493): marcas, textos, pie y acción a la medida de la tarjeta reducida.
+ * Todo va dentro de .tarjeta para no cambiar el detalle del curso, que usa las mismas clases.
+ */
+.tarjeta .marcas {
+  top: 8px;
+  left: 8px;
+  gap: 4px;
+}
+
+.tarjeta .marcaCategoria,
+.tarjeta .marcaObligatorio {
+  padding: 3px 8px;
+  font-size: 0.6875rem;
+}
+
+.tarjeta .cuerpo {
+  gap: 6px;
+  padding: 12px 14px 14px;
+}
+
+.tarjeta .titulo {
+  font-size: 0.875rem;
+}
+
+.tarjeta .meta,
+.tarjeta .bloqueo,
+.tarjeta .aviso {
+  font-size: 0.75rem;
+}
+
+.tarjeta .pie {
+  gap: 8px;
+  padding-top: 2px;
+}
+
+/*
+ * En la tarjeta angosta (menos de 320 px, la de escritorio) el estado y la acción no siempre caben
+ * en una fila («Aprobado · Nota 17.0», «Por vencer · vence el…»): van uno debajo del otro, para
+ * que todas las tarjetas de una fila tengan el mismo pie y queden alineadas. En 360 px la tarjeta
+ * ocupa todo el ancho y se queda como antes.
+ */
+.tarjeta {
+  container-type: inline-size;
+}
+
+@container (width < 320px) {
+  .tarjeta .pieFila {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .tarjeta .pieFila > :empty {
+    display: none;
+  }
+
+  /* Área táctil de 40 px como mínimo (la de .accion), a todo el ancho de la tarjeta. */
+  .tarjeta .pieFila > .accion {
+    align-self: stretch;
+    justify-content: center;
+  }
+}
+
+.tarjeta .accion {
+  padding: 6px 12px;
+  font-size: 0.8125rem;
 }
 
 .vacio {
@@ -1010,24 +1075,6 @@
 @media (width < 480px) {
   .recomendados .grilla {
     grid-auto-columns: 82%;
-  }
-}
-
-.cargaTarjetas {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
-}
-
-@media (width >= 768px) {
-  .cargaTarjetas {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (width >= 1100px) {
-  .cargaTarjetas {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 

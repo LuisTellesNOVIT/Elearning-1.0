@@ -1,22 +1,22 @@
 /*
- * Pantallas de acceso (HU-T01, #59). Renovación visual T-93 (#471) según la muestra aprobada
- * (docs/diseno/muestra-renovacion.html, sección 3): panel izquierdo profundo → noche con el lema
- * grande, formulario de hasta 380 px con campos de 50 px y foco azul, y el pie del operador centrado.
+ * Pantallas de acceso (HU-T01, #59). T-102 (#494): medidas de la muestra aprobada
+ * (docs/diseno/muestra-renovacion.html, sección 3, líneas 192-217): paneles 1.05fr / 1fr, panel de
+ * la marca con 44 px de relleno, logo de 36 px arriba, ilustración y ventajas al pie; formulario de
+ * hasta 380 px con 18 px entre bloques, campos de 50 px con ícono y botón de 50 px con flecha.
  */
 .acceso {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   min-height: 100vh;
   background: var(--color-superficie);
 }
 
 .acceso__portada {
   position: relative;
-  flex: 1.1;
   display: none;
   flex-direction: column;
-  justify-content: center;
-  gap: 22px;
-  padding: 56px 64px 88px;
+  justify-content: space-between;
+  padding: 44px;
   overflow: hidden;
   color: #fff;
   /* El color queda debajo del degradado: el contraste se mide contra él. */
@@ -28,19 +28,17 @@
 
 .acceso__portada .fs-logo {
   align-self: flex-start;
+  height: 36px;
+  width: auto;
 }
 
-.acceso__antetitulo {
-  margin: 0;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  color: var(--color-claro);
+.acceso__mensaje {
+  position: relative;
 }
 
 .acceso__lema {
   margin: 0;
-  max-width: 440px;
+  max-width: 420px;
   font-size: 2.125rem;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -49,26 +47,41 @@
 }
 
 .acceso__descripcion {
-  margin: 0;
-  max-width: 420px;
-  font-size: 1rem;
-  line-height: 1.6;
+  margin: 12px 0 0;
+  max-width: 400px;
   color: #d6eaf3;
 }
 
-.acceso__operador {
+.acceso__ilustracion {
   position: absolute;
-  bottom: 28px;
-  left: 64px;
+  right: -40px;
+  bottom: 70px;
+  width: 320px;
+  opacity: 0.95;
 }
 
-.acceso__operador .fs-pie-operador,
-.acceso__operador .fs-pie-operador strong {
-  color: #fff;
+.acceso__ventajas {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.acceso__ventajas li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border: 1px solid rgb(255 255 255 / 15%);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 10%);
+  font-size: 0.8125rem;
 }
 
 .acceso__panel {
-  flex: 1;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -89,7 +102,7 @@
 }
 
 .acceso__titulo {
-  margin: 6px 0 0;
+  margin: 0;
   font-size: 1.75rem;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -97,21 +110,23 @@
   color: var(--color-texto);
 }
 
+/* El subtítulo queda a 4 px del título, como en la muestra (18 px de separación − 14 px). */
 .acceso__subtitulo {
-  margin: -12px 0 0;
-  font-size: 0.9375rem;
+  margin: -14px 0 0;
   color: var(--color-texto-secundario);
 }
 
 .acceso__form {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 18px;
 }
 
-/* Campos de 50 px con el foco azul de la muestra, e «Ingresar» de ancho completo y 50 px. */
+/* Campos de 50 px, radio de 12 px y el foco azul de la muestra; «Ingresar» de 50 px. */
 .acceso__form .fs-campo__control {
   min-height: 50px;
+  padding: 0 14px;
+  border-radius: 12px;
   font-size: 0.9375rem;
 }
 
@@ -121,10 +136,45 @@
   box-shadow: 0 0 0 4px rgb(40 125 161 / 18%);
 }
 
+/*
+ * Ícono a la izquierda del campo (T-102 #494): persona en «Correo o DNI» y escudo en «Contraseña o
+ * PIN», de 20 px a 14 px del borde y a 10 px del texto. Es fondo del control: no se anuncia ni se
+ * puede pulsar, y la etiqueta del campo no cambia. Gris secundario; al enfocar, color del texto.
+ */
+.acceso__campo--persona .fs-campo__control,
+.acceso__campo--escudo .fs-campo__control {
+  padding-left: 44px;
+  background-repeat: no-repeat;
+  background-position: 14px center;
+  background-size: 20px 20px;
+}
+
+.acceso__campo--persona .fs-campo__control {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2352697B' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21a8 8 0 0 1 16 0'/%3E%3C/svg%3E");
+}
+
+.acceso__campo--persona .fs-campo__control:focus {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23132F3E' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21a8 8 0 0 1 16 0'/%3E%3C/svg%3E");
+}
+
+.acceso__campo--escudo .fs-campo__control {
+  padding-right: 52px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2352697B' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z'/%3E%3Cpath d='m9 12 2 2 4-4'/%3E%3C/svg%3E");
+}
+
+.acceso__campo--escudo .fs-campo__control:focus {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23132F3E' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z'/%3E%3Cpath d='m9 12 2 2 4-4'/%3E%3C/svg%3E");
+}
+
 .acceso__form .fs-boton--primario,
 .acceso__formulario > .fs-boton--primario {
   min-height: 50px;
   font-size: 1rem;
+}
+
+.acceso__form .fs-boton--primario .fs-icono {
+  width: 20px;
+  height: 20px;
 }
 
 .acceso__fila {
@@ -158,8 +208,13 @@
   white-space: nowrap;
 }
 
-.acceso__operador-movil {
+/* Pie del operador al final del formulario, centrado y de 12 px (muestra, `.pie-op`). */
+.acceso__operador {
   text-align: center;
+}
+
+.acceso__operador .fs-pie-operador {
+  margin: 0;
 }
 
 /* «¿Primera vez?» (P-186 #477): separador con líneas y bloque informativo sobre el velo, sin enlace. */
@@ -251,15 +306,21 @@
 }
 
 @media (min-width: 768px) {
+  .acceso {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  }
+
   .acceso__portada {
     display: flex;
   }
 
   .acceso__panel {
     padding: 44px;
+    background: #fff;
   }
 
-  .acceso__operador-movil {
+  /* En escritorio el logo va en el panel de la marca, no sobre el formulario (T-102 #494). */
+  .acceso__formulario > .fs-logo {
     display: none;
   }
 }

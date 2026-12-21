@@ -80,12 +80,12 @@ describe('Carga del catálogo del prototipo en PostgreSQL (#458)', () => {
     }
   }
 
-  it('agrega 12 cursos y 3 rutas sin cambiar nada más, y la segunda carga deja todo igual', async () => {
+  it('agrega 12 cursos y 6 rutas sin cambiar nada más, y la segunda carga deja todo igual', async () => {
     await deshaciendo(async (tx) => {
       const antes = await foto(tx);
       const resumen = await cargarSemillaCatalogo(tx);
       expect(resumen.cursos.map((c) => c.accion)).toEqual(Array(12).fill('creado'));
-      expect(resumen.rutas.map((r) => r.accion)).toEqual(Array(3).fill('creada'));
+      expect(resumen.rutas.map((r) => r.accion)).toEqual(Array(6).fill('creada'));
 
       // Solo hay filas nuevas en las tablas de cursos y rutas; las que había siguen idénticas.
       const primera = await foto(tx);
@@ -103,7 +103,7 @@ describe('Carga del catálogo del prototipo en PostgreSQL (#458)', () => {
 
       const segunda = await cargarSemillaCatalogo(tx);
       expect(segunda.cursos.map((c) => c.accion)).toEqual(Array(12).fill('al_dia'));
-      expect(segunda.rutas.map((r) => r.accion)).toEqual(Array(3).fill('existente'));
+      expect(segunda.rutas.map((r) => r.accion)).toEqual(Array(6).fill('existente'));
       expect(await foto(tx)).toEqual(primera);
     });
   }, 300_000);
@@ -210,7 +210,7 @@ describe('Carga del catálogo del prototipo en PostgreSQL (#458)', () => {
         'editado',
         ...Array<string>(10).fill('al_dia'),
       ]);
-      expect(resumen.rutas.map((r) => r.accion)).toEqual(Array(3).fill('existente'));
+      expect(resumen.rutas.map((r) => r.accion)).toEqual(Array(6).fill('existente'));
       expect(await foto(tx)).toEqual(editado);
     });
   }, 300_000);
@@ -222,7 +222,14 @@ describe('Carga del catálogo del prototipo en PostgreSQL (#458)', () => {
         data: { empresa_id: empresa.id, nombre: 'SALUD  ocupacional', estado: 'borrador' },
       });
       const { rutas } = await cargarSemillaCatalogo(tx);
-      expect(rutas.map((r) => r.accion)).toEqual(['creada', 'creada', 'existente']);
+      expect(rutas.map((r) => r.accion)).toEqual([
+        'creada',
+        'creada',
+        'existente',
+        'creada',
+        'creada',
+        'creada',
+      ]);
     });
   }, 300_000);
 

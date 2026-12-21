@@ -52,7 +52,7 @@ describe('Cursos del catálogo del prototipo (#458)', () => {
     expect(new Set(codigos).size).toBe(18);
     for (const codigo of codigos) expect(codigo).toMatch(/^[A-Z0-9]{2,6}$/);
     const ids = [...CURSOS_CATALOGO, ...RUTAS_CATALOGO].map((x) => x.id);
-    expect(new Set(ids).size).toBe(15);
+    expect(new Set(ids).size).toBe(18);
     const categorias: string[] = CATEGORIAS.map((c) => c.nombre);
     for (const c of CURSOS_CATALOGO) expect(categorias).toContain(c.categoria);
   });
@@ -119,17 +119,49 @@ describe('Cursos del catálogo del prototipo (#458)', () => {
 });
 
 describe('Rutas del catálogo (#458)', () => {
-  it('son tres, en el orden del pedido, con cursos que existen y sin repetir (RN-RUT-01)', () => {
+  it('son seis, en el orden del pedido, con cursos que existen y sin repetir (RN-RUT-01, T-103 #497)', () => {
     expect(RUTAS_CATALOGO.map((r) => [r.nombre, r.cursos])).toEqual([
       ['Seguridad en construcción', ['EPP', 'ALT', 'LOTO', 'SST']],
       ['Respuesta ante emergencias', ['RCP', 'INC', 'EVAC']],
       ['Salud ocupacional', ['ERGO', 'RESP', 'RUIDO', 'FATIGA']],
+      [
+        'Ruta del operario · Seguridad en el puesto de trabajo',
+        ['PREV', 'EPP', 'ALT', 'LOTO', 'CONF', 'MANDEF', 'MATPEL'],
+      ],
+      [
+        'Ruta del jefe · Liderazgo en prevención',
+        ['SST', 'RISST', 'TCAL', 'RCP', 'INC', 'EVAC', 'FATIGA'],
+      ],
+      [
+        'Ruta del gerente · Gestión de la SST en la empresa',
+        ['SST', 'RISST', 'DATOS', 'ERGO', 'RESP', 'RUIDO'],
+      ],
     ]);
     const codigos = new Set([...CURSOS, ...CURSOS_CATALOGO].map((c) => c.codigo));
     for (const r of RUTAS_CATALOGO) {
       for (const c of r.cursos) expect(codigos.has(c), c).toBe(true);
       expect(new Set(r.cursos).size).toBe(r.cursos.length);
     }
+  });
+});
+
+describe('Orden de los cursos entre rutas (P-189 #500, RN-RUT-04)', () => {
+  it('ningún par de cursos va en orden contrario en dos rutas (los prerrequisitos no se cruzan)', () => {
+    const cruces: string[] = [];
+    for (const [i, a] of RUTAS_CATALOGO.entries()) {
+      for (const b of RUTAS_CATALOGO.slice(i + 1)) {
+        const comunes = a.cursos.filter((c) => b.cursos.includes(c));
+        for (const [k, x] of comunes.entries()) {
+          for (const y of comunes.slice(k + 1)) {
+            // En `a`, x va antes que y; en `b` no puede ir después.
+            if (b.cursos.indexOf(x) > b.cursos.indexOf(y)) {
+              cruces.push(`${x} y ${y}: «${a.nombre}» y «${b.nombre}»`);
+            }
+          }
+        }
+      }
+    }
+    expect(cruces).toEqual([]);
   });
 });
 

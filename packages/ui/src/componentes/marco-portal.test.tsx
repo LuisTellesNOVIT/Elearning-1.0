@@ -15,16 +15,28 @@ import {
 const andina = { razon_social: 'Empresa Andina S.A.C.', nombre_portal: null, logo_url: null };
 
 describe('RN-ORG-07 · Marca del portal', () => {
-  it('RN-ORG-07: muestra el logo de FeSeguros, «Escuela de Prevención» y la razón social si no hay nombre visible', () => {
-    render(<MarcaPortal portal="trabajador" empresa={andina} />);
+  it('RN-ORG-07, T-100: la ficha muestra las iniciales, el nombre visible en negrita y «Escuela de Prevención»', () => {
+    const { container } = render(<MarcaPortal portal="trabajador" empresa={andina} />);
     const logo = screen.getByRole('img', { name: 'FeSeguros' });
     expect(logo.getAttribute('src')).toBe('/marca/feseguros-logo-pantalla.png');
-    expect(screen.getByText('Escuela de Prevención')).toBeTruthy();
-    expect(screen.getByText('Empresa Andina S.A.C.').className).toBe('fs-marca__subtitulo');
+    // Logo de FeSeguros de 30 px de alto, como en la muestra aprobada.
+    expect(logo.getAttribute('height')).toBe('30');
+    const ficha = container.querySelector('.fs-marca__ficha');
+    expect(ficha?.querySelector('.fs-marca__cuadro')?.textContent).toBe('EA');
+    expect(ficha?.querySelector('.fs-marca__cuadro [aria-hidden="true"]')).not.toBeNull();
+    // Sin nombre visible, la razón social; arriba el nombre y debajo «Escuela de Prevención».
+    expect(screen.getByText('Empresa Andina S.A.C.').className).toBe('fs-marca__titulo');
+    expect(screen.getByText('Escuela de Prevención').className).toBe('fs-marca__subtitulo');
+    const textos = ficha?.querySelector('.fs-marca__textos')?.textContent;
+    expect(textos).toBe('Empresa Andina S.A.C.Escuela de Prevención');
+    // El logo de FeSeguros va antes que la ficha.
+    expect(
+      logo.compareDocumentPosition(ficha as Element) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
-  it('RN-ORG-07: el logo de la empresa va junto al de la aseguradora y su nombre visible como texto secundario', () => {
-    render(
+  it('RN-ORG-07, T-100: con logo, el de la empresa va en el cuadro de la ficha y su nombre visible al lado', () => {
+    const { container } = render(
       <MarcaPortal
         portal="admin"
         empresa={{ ...andina, nombre_portal: 'Andina Segura', logo_url: '/archivos/andina.png' }}
@@ -32,18 +44,36 @@ describe('RN-ORG-07 · Marca del portal', () => {
     );
     const logos = screen.getAllByRole('img');
     expect(logos.map((l) => l.getAttribute('alt'))).toEqual(['FeSeguros', 'Logo de Andina Segura']);
-    expect(screen.getByText('Andina Segura').className).toBe('fs-marca__subtitulo');
+    expect(logos[1]?.closest('.fs-marca__cuadro')).not.toBeNull();
+    // Con logo no hay iniciales.
+    expect(container.querySelector('.fs-marca__cuadro')?.textContent).toBe('');
+    expect(screen.getByText('Andina Segura').className).toBe('fs-marca__titulo');
     // El nombre de la aseguradora no cambia con la personalización de la empresa.
-    expect(screen.getByText('Escuela de Prevención').className).toBe('fs-marca__titulo');
+    expect(screen.getByText('Escuela de Prevención').className).toBe('fs-marca__subtitulo');
   });
 
-  it('RN-ORG-07: la consola muestra NOVIT Learning · Consola y no usa el logo de una empresa', () => {
-    render(
+  it('RN-ORG-07, T-100: la consola de NOVIT muestra «NOVIT Learning · Consola» y no usa el logo de una empresa', () => {
+    const { container } = render(
       <MarcaPortal portal="consola" empresa={{ ...andina, logo_url: '/archivos/andina.png' }} />,
     );
-    expect(screen.getByText('NOVIT Learning · Consola')).toBeTruthy();
-    expect(screen.getByText('Portal FeSeguros')).toBeTruthy();
+    expect(screen.getByText('NOVIT Learning · Consola').className).toBe('fs-marca__titulo');
+    expect(screen.getByText('Portal FeSeguros').className).toBe('fs-marca__subtitulo');
+    expect(container.querySelector('.fs-marca__cuadro')?.textContent).toBe('NL');
     expect(screen.getAllByRole('img')).toHaveLength(1);
+  });
+
+  it('T-100: en la consola del admin de aseguradora, la ficha muestra la aseguradora', () => {
+    const { container } = render(<MarcaPortal portal="consola" consola="aseguradora" />);
+    expect(screen.getByText('FeSeguros').className).toBe('fs-marca__titulo');
+    expect(screen.getByText('Escuela de Prevención').className).toBe('fs-marca__subtitulo');
+    expect(container.querySelector('.fs-marca__cuadro')?.textContent).toBe('F');
+    expect(screen.queryByText('NOVIT Learning · Consola')).toBeNull();
+  });
+
+  it('T-100: la ficha sobre el menú oscuro no tiene problemas de accesibilidad', async () => {
+    const { container } = render(<MarcaPortal portal="admin" empresa={andina} tema="oscuro" />);
+    expect(container.querySelector('.fs-marca--oscuro .fs-marca__ficha')).not.toBeNull();
+    expect(await violacionesAccesibilidad(container)).toEqual([]);
   });
 
   it('el logo blanco sirve para fondos oscuros y reserva su espacio', () => {
@@ -482,6 +512,9 @@ describe('T-89 · Menú lateral plegable (#465)', () => {
     // Plegado, cada opción conserva su nombre accesible (se muestra en un globo).
     const nav = within(lateral).getByRole('navigation', { name: 'Menú principal' });
     expect(within(nav).getByRole('link', { name: 'Mis cursos' })).toBeTruthy();
+    // T-100 (#489): plegada, la ficha sigue con su cuadro de iniciales y el nombre accesible.
+    expect(lateral.querySelector('.fs-marca__ficha .fs-marca__cuadro')?.textContent).toBe('EA');
+    expect(within(lateral).getByText('Empresa Andina S.A.C.')).toBeTruthy();
     expect(await violacionesAccesibilidad(container)).toEqual([]);
     unmount();
 

@@ -13,6 +13,7 @@ import {
   estadoTrasCalificar,
   estadoVisible,
   ETIQUETA_ESTADO_VISIBLE,
+  idsSorteados,
   type IntentoResumen,
   intentoVencido,
   intentosConsumidos,
@@ -128,7 +129,7 @@ type Vista = 'trabajador' | 'admin';
 
 /**
  * Rendir la evaluación final (HU-T06, #66; 07 §8). Inicia el intento con el sorteo congelado
- * (RN-EVA-02, RN-BAN-06), guarda las respuestas, califica en el servidor (RN-EVA-03, RN-EVA-04,
+ * (RN-EVA-02 sin repetir lo ya visto, P-188; RN-BAN-06), guarda las respuestas, califica en el servidor (RN-EVA-03, RN-EVA-04,
  * RN-EVA-08) con el tiempo límite medido en el servidor (RN-EVA-06) y mueve la matrícula y el
  * intento según 08. El admin habilita el intento extra y anula intentos en curso, con motivo y
  * auditoría (RN-EVA-05, RN-EVA-10, RN-SEG-12).
@@ -277,7 +278,14 @@ export class IntentosService {
         });
         if (!inicio.ok) throw errorDeRegla(inicio.error);
         const evaluacion = ev as Evaluacion;
-        const sorteadas = sortearPreguntas(banco, evaluacion.cantidad_sorteo);
+        // RN-EVA-02 (P-188, #496): no repite lo que la matrícula vio en sus intentos anteriores,
+        // sean enviados, expirados o anulados; `intentosDe` los trae del más antiguo al más reciente.
+        const sorteadas = sortearPreguntas(
+          banco,
+          evaluacion.cantidad_sorteo,
+          Math.random,
+          intentos.map((i) => idsSorteados(i.preguntas_sorteadas)),
+        );
         const creado = await tx.intento.create({
           data: {
             evaluacion_id: evaluacion.id,

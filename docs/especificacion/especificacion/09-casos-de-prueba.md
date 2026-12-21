@@ -2,7 +2,7 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
-360 casos de aceptación con pasos, resultado esperado y Gherkin listo para Playwright / Jest.
+362 casos de aceptación con pasos, resultado esperado y Gherkin listo para Playwright / Jest.
 
 Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca un caso que NOVIT todavía no aprobó. `@reemplazado` marca un caso que otro reemplazó: conserva su código, pero la e2e no lo ejecuta ni lo cuenta, y su nota dice qué caso lo reemplaza (CP-INT-12, T-58 #377).
 
@@ -276,10 +276,10 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
 **Resultado esperado**
 
 - Sin nombre se ve la razón social
-- El de 60 se muestra como texto secundario, bajo «Escuela de Prevención»
+- El de 60 se muestra en negrita en la ficha del menú lateral, sobre «Escuela de Prevención»
 - El de 61 responde 422
 
-**Nota:** decisión #42. El 422 sale de «Códigos de error» de la API.
+**Nota:** decisión #42. El 422 sale de «Códigos de error» de la API. Orden de la ficha del menú aprobado por NOVIT en P-187 (#491), 21/12/2026.
 
 ```gherkin
   @CP-ORG-09 @media
@@ -289,7 +289,7 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
     Y Guarda un nombre de 60 caracteres
     Y Intenta guardar uno de 61
     Entonces Sin nombre se ve la razón social
-    Y El de 60 se muestra como texto secundario, bajo «Escuela de Prevención»
+    Y El de 60 se muestra en negrita en la ficha del menú lateral, sobre «Escuela de Prevención»
     Y El de 61 responde 422
 ```
 
@@ -395,10 +395,10 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
 **Resultado esperado**
 
 - Los cuatro primeros responden 422 con su mensaje y no cambian el logo
-- El último se guarda y aparece a la derecha del logo de FeSeguros en la cabecera y en la activación por DNI de Andina
+- El último se guarda y aparece en la ficha del menú lateral, a la derecha del logo de FeSeguros en la barra superior del celular y en la activación por DNI de Andina
 - La URL del logo es firmada y vence a los 15 minutos
 
-**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). Formato del logo, P-117 (#216).
+**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (#225). Formato del logo, P-117 (#216). Orden de la ficha del menú aprobado por NOVIT en P-187 (#491), 21/12/2026.
 
 ```gherkin
   @CP-ORG-13 @media
@@ -407,7 +407,7 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
     Cuando Sube un SVG, un PNG de 1.2 MB, un PNG de 40 × 40 px y un archivo .png que en realidad es un PDF
     Y Sube un PNG de 300 × 120 px y 200 KB
     Entonces Los cuatro primeros responden 422 con su mensaje y no cambian el logo
-    Y El último se guarda y aparece a la derecha del logo de FeSeguros en la cabecera y en la activación por DNI de Andina
+    Y El último se guarda y aparece en la ficha del menú lateral, a la derecha del logo de FeSeguros en la barra superior del celular y en la activación por DNI de Andina
     Y La URL del logo es firmada y vence a los 15 minutos
 ```
 
@@ -4945,6 +4945,66 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
     Entonces El trabajador puede rendir sin esperar
     Y Se habilitan de uno en uno y sin tope
     Y Cada uno queda auditado con su motivo
+```
+
+### CP-EVA-17 · Tres intentos sin repetir preguntas
+
+**Actor:** Trabajador · **Reglas:** RN-EVA-02 · **Prioridad:** Alta · **Datos:** 60 preguntas · sorteo de 20
+
+**Dado** un trabajador con avance 100 %, un banco de 60 preguntas y un sorteo de 20
+
+**Pasos**
+
+1. Rinde el intento 1 y desaprueba
+2. Rinde el intento 2 después de 24 horas y desaprueba
+3. Rinde el intento 3 después de 24 horas
+
+**Resultado esperado**
+
+- Cada uno de los 3 intentos tiene 20 preguntas
+- Los 3 intentos no repiten ninguna pregunta
+- Entre los 3 intentos salen las 60 preguntas del banco
+
+**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-103 (#497) a partir de P-188 (#496), aprobada por NOVIT el 21/12/2026.
+
+```gherkin
+  @CP-EVA-17 @alta @propuesto
+  Escenario: Tres intentos sin repetir preguntas
+    Dado un trabajador con avance 100 %, un banco de 60 preguntas y un sorteo de 20
+    Cuando Rinde el intento 1 y desaprueba
+    Y Rinde el intento 2 después de 24 horas y desaprueba
+    Y Rinde el intento 3 después de 24 horas
+    Entonces Cada uno de los 3 intentos tiene 20 preguntas
+    Y Los 3 intentos no repiten ninguna pregunta
+    Y Entre los 3 intentos salen las 60 preguntas del banco
+```
+
+### CP-EVA-18 · Con un banco chico, completa con las preguntas ya vistas
+
+**Actor:** Trabajador · **Reglas:** RN-EVA-02 · **Prioridad:** Media · **Datos:** 25 preguntas · sorteo de 20
+
+**Dado** un trabajador con avance 100 %, un banco de 25 preguntas, un sorteo de 20 y el intento 1 desaprobado hace 25 horas
+
+**Pasos**
+
+1. Inicia el intento 2
+
+**Resultado esperado**
+
+- El intento 2 trae las 5 preguntas que no salieron en el intento 1
+- Lo completa con 15 preguntas del intento 1
+- No repite ninguna pregunta dentro del intento
+
+**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-103 (#497) a partir de P-188 (#496), aprobada por NOVIT el 21/12/2026.
+
+```gherkin
+  @CP-EVA-18 @media @propuesto
+  Escenario: Con un banco chico, completa con las preguntas ya vistas
+    Dado un trabajador con avance 100 %, un banco de 25 preguntas, un sorteo de 20 y el intento 1 desaprobado hace 25 horas
+    Cuando Inicia el intento 2
+    Entonces El intento 2 trae las 5 preguntas que no salieron en el intento 1
+    Y Lo completa con 15 preguntas del intento 1
+    Y No repite ninguna pregunta dentro del intento
 ```
 
 ## Calificaciones y certificados
@@ -10843,6 +10903,8 @@ T-81 (#436) agrega CP-USR-26 y CP-USR-27 con la etiqueta `@propuesto` («Ver per
 T-85 (#440) agrega RN-RUT-05 («Recomendados para tu puesto») y CP-CUR-21, CP-CUR-22 y CP-PRO-25 con la etiqueta `@propuesto` (recomendados por puesto, buscador de cursos de la cabecera y «⬇ Descargar obligatorios», decisión de NOVIT en P-178 #433, puntos 8 a 10) y los activa en `e2e/casos/activos.ts`: 357 códigos CP; la e2e cuenta 356.
 
 T-89 (#465) agrega CP-USR-28 a CP-USR-30 con la etiqueta `@propuesto` (foto de perfil: subirla, rechazar otro tipo o más de 5 MB, quitarla y verla solo en la propia empresa; P-185 #464, aprobada el 20/12/2026) y los activa en `e2e/casos/activos.ts`: 360 códigos CP; la e2e cuenta 359.
+
+T-103 (#497) agrega CP-EVA-17 y CP-EVA-18 con la etiqueta `@propuesto` (el sorteo no repite las preguntas que la matrícula ya vio y, con un banco chico, completa con las vistas hace más tiempo; RN-EVA-02 ajustada por P-188 #496, aprobada el 21/12/2026) y los activa en `e2e/casos/activos.ts`: 362 códigos CP; la e2e cuenta 361.
 
 | Módulo | Reglas | Con caso | Sin caso |
 | --- | --- | --- | --- |

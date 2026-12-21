@@ -231,6 +231,8 @@ export function PortalConSesion({
         foto: sinConexion ? null : (perfil.foto_url ?? null),
       }}
       empresa={portal === 'consola' ? null : perfil.empresa}
+      // T-100 (#489): en la consola, la ficha del admin de aseguradora muestra la aseguradora.
+      consola={perfil.roles.includes('superadmin') ? 'novit' : 'aseguradora'}
       Enlace={EnlaceMenu}
       // T-85 (#440; P-178 #433, punto 9): el buscador es del trabajador y necesita conexión.
       buscador={portal === 'trabajador' && !sinConexion ? <BuscadorCabecera /> : null}
