@@ -5,6 +5,8 @@
 // R.M. 375-2008-TR, D.S. 015-2005-SA, Ley 29733 y NTP 399.010-1. NOVIT las reemplaza.
 
 import { multiple, unica, vf, type PreguntaSemilla } from './bancos/preguntas.js';
+import { AMPLIACION as AMPLIACION_RISST } from './bancos/risst.js';
+import { AMPLIACION as AMPLIACION_DATOS } from './bancos/datos.js';
 import { AMPLIACION as AMPLIACION_FATIGA } from './bancos/fatiga.js';
 import { AMPLIACION as AMPLIACION_ERGO } from './bancos/ergo.js';
 import { AMPLIACION as AMPLIACION_RUIDO } from './bancos/ruido.js';
@@ -1493,6 +1495,8 @@ export const DATOS: Banco = [
     [0, 1, 3],
     'Un papel olvidado también es una fuga de datos.',
   ),
+  // T-104 (#498): 40 preguntas más, para 3 rondas de 20 sin repetir (P-188, #496).
+  ...AMPLIACION_DATOS,
 ];
 
 export const RISST: Banco = [
@@ -1655,6 +1659,8 @@ export const RISST: Banco = [
     [0, 1, 2],
     'También la política y los objetivos de SST.',
   ),
+  // T-104 (#498): 40 preguntas más, para 3 rondas de 20 sin repetir (P-188, #496).
+  ...AMPLIACION_RISST,
 ];
 
 export const TCAL: Banco = [
