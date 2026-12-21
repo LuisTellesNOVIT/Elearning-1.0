@@ -6,18 +6,27 @@
 // - Lo que NOVIT cambió después de cargarlo se respeta: al terminar, la carga deja
 //   actualizado_en = creado_en en las filas del curso; si alguna difiere, o hay filas de más o de
 //   menos, el curso no se vuelve a tocar. Así la segunda carga no deshace ediciones.
+// - Excepción (T-105, #504): si ninguna fila está editada y solo faltan preguntas del banco de la
+//   semilla (las 40 que T-104 agregó a cada banco), la carga agrega las que faltan con sus
+//   alternativas y no toca las que ya existen. La pregunta se reconoce por su enunciado normalizado
+//   (RN-BAN-05), igual que en semilla-etapa-1.ts.
 // - Una ruta que ya existe no se toca: ni sus cursos, ni su estado, ni sus asignaciones.
 
+import { randomUUID } from 'node:crypto';
 import { Prisma } from '../generado/client.js';
 import { EMPRESA } from './datos-etapa-0.js';
 import { CURSOS, RECURSOS_MUESTRA } from './datos-etapa-1.js';
 import { CURSOS_CATALOGO, RUTAS_CATALOGO, type CursoCatalogoSemilla } from './datos-catalogo.js';
+import type { PreguntaSemilla } from './bancos/preguntas.js';
 import { cargarCurso } from './semilla-etapa-1.js';
 
 type Tx = Prisma.TransactionClient;
 
-/** Qué hizo la carga con cada curso: crearlo, dejarlo al día o respetar lo que editó NOVIT. */
-export type AccionCurso = 'creado' | 'al_dia' | 'editado';
+/**
+ * Qué hizo la carga con cada curso: crearlo, dejarlo al día, agregarle las preguntas que le faltaban
+ * (T-105) o respetar lo que editó NOVIT.
+ */
+export type AccionCurso = 'creado' | 'al_dia' | 'completado' | 'editado';
 
 export interface ResumenSemillaCatalogo {
   cursos: {
@@ -26,6 +35,8 @@ export interface ResumenSemillaCatalogo {
     accion: AccionCurso;
     lecciones: number;
     preguntas: number;
+    /** Preguntas que la carga agregó a un banco ya cargado (acción `completado`); si no, 0. */
+    agregadas: number;
   }[];
   rutas: { nombre: string; accion: 'creada' | 'existente'; cursos: readonly string[] }[];
 }
@@ -59,9 +70,12 @@ export async function cargarSemillaCatalogo(tx: Tx): Promise<ResumenSemillaCatal
     if (categoriaId === undefined) {
       throw new Error(`No existe la categoría «${curso.categoria}». ${SIN_BASE}`);
     }
-    const accion = await accionCurso(tx, curso);
-    if (accion !== 'editado') {
+    const { accion, faltan } = await accionCurso(tx, curso);
+    if (accion === 'creado' || accion === 'al_dia') {
       await cargarCurso(tx, curso, categoriaId, recursos, curso.id);
+      await sellarCurso(tx, curso.id);
+    } else if (accion === 'completado') {
+      await agregarPreguntas(tx, curso.id, faltan);
       await sellarCurso(tx, curso.id);
     }
     ids.set(curso.codigo, curso.id);
@@ -71,6 +85,7 @@ export async function cargarSemillaCatalogo(tx: Tx): Promise<ResumenSemillaCatal
       accion,
       lecciones: curso.contenido.reduce((n, m) => n + m.lecciones.length, 0),
       preguntas: curso.preguntas.length,
+      agregadas: faltan.length,
     });
   }
   resumen.rutas = await cargarRutas(tx, empresa.id, ids);
@@ -151,13 +166,77 @@ export function filasEsperadas(curso: CursoCatalogoSemilla): number {
   );
 }
 
-async function accionCurso(tx: Tx, curso: CursoCatalogoSemilla): Promise<AccionCurso> {
+/** Filas de una pregunta: ella y sus alternativas. */
+const filasDePregunta = (p: PreguntaSemilla): number => 1 + p.alternativas.length;
+
+/**
+ * Decide qué hacer con el curso. `faltan` son las preguntas de la semilla que no están en su banco;
+ * solo se agregan (acción `completado`) si ninguna fila está editada y lo único que falta en el curso
+ * son esas preguntas con sus alternativas. Cualquier otra diferencia es una edición de NOVIT.
+ */
+async function accionCurso(
+  tx: Tx,
+  curso: CursoCatalogoSemilla,
+): Promise<{ accion: AccionCurso; faltan: readonly PreguntaSemilla[] }> {
   const [fila] = await tx.$queryRaw<{ filas: number; editadas: number }[]>`
     SELECT count(*)::int AS filas,
            count(*) FILTER (WHERE actualizado_en <> creado_en)::int AS editadas
     FROM (${filasDelCurso(curso.id)}) AS t`;
-  if (fila === undefined || fila.filas === 0) return 'creado';
-  return fila.editadas === 0 && fila.filas === filasEsperadas(curso) ? 'al_dia' : 'editado';
+  if (fila === undefined || fila.filas === 0) return { accion: 'creado', faltan: [] };
+  const esperadas = filasEsperadas(curso);
+  if (fila.editadas > 0) return { accion: 'editado', faltan: [] };
+  if (fila.filas === esperadas) return { accion: 'al_dia', faltan: [] };
+  if (fila.filas > esperadas) return { accion: 'editado', faltan: [] };
+
+  // RN-BAN-05: misma clave que semilla-etapa-1.ts, el enunciado normalizado.
+  const ausentes = await tx.$queryRaw<{ n: number }[]>`
+    SELECT t.n::int AS n
+    FROM unnest(${curso.preguntas.map((p) => p.enunciado)}::text[]) WITH ORDINALITY AS t(e, n)
+    WHERE NOT EXISTS (
+      SELECT 1 FROM pregunta p JOIN banco_preguntas b ON b.id = p.banco_id
+      WHERE b.curso_id = ${curso.id}::uuid AND p.eliminado_en IS NULL
+        AND normalizar_enunciado(p.enunciado) = normalizar_enunciado(t.e))
+    ORDER BY t.n`;
+  const faltan = ausentes.flatMap(({ n }) => curso.preguntas[n - 1] ?? []);
+  const sinLasQueFaltan = esperadas - faltan.reduce((s, p) => s + filasDePregunta(p), 0);
+  return faltan.length > 0 && fila.filas === sinLasQueFaltan
+    ? { accion: 'completado', faltan }
+    : { accion: 'editado', faltan: [] };
+}
+
+/** Agrega al banco del curso las preguntas que le faltan, con sus alternativas (T-105, #504). */
+async function agregarPreguntas(
+  tx: Tx,
+  cursoId: string,
+  faltan: readonly PreguntaSemilla[],
+): Promise<void> {
+  const banco = await tx.bancoPreguntas.findUniqueOrThrow({
+    where: { curso_id: cursoId },
+    select: { id: true },
+  });
+  const nuevas = faltan.map((p) => ({ p, id: randomUUID() }));
+  await tx.pregunta.createMany({
+    data: nuevas.map(({ p, id }) => ({
+      id,
+      banco_id: banco.id,
+      tipo: p.tipo,
+      dificultad: p.dificultad,
+      enunciado: p.enunciado,
+      retroalimentacion: p.retroalimentacion,
+      origen: 'manual',
+      importacion_id: null,
+    })),
+  });
+  await tx.alternativa.createMany({
+    data: nuevas.flatMap(({ p, id }) =>
+      p.alternativas.map((texto, k) => ({
+        pregunta_id: id,
+        letra: 'ABCD'[k] ?? 'D',
+        texto,
+        es_correcta: p.correctas.includes(k),
+      })),
+    ),
+  });
 }
 
 /** Deja actualizado_en = creado_en en las filas del curso: es la marca de «sin ediciones». */

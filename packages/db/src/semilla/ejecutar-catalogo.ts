@@ -19,6 +19,7 @@ class Simulacion extends Error {
 const ACCION_CURSO = {
   creado: 'nuevo',
   al_dia: 'ya cargado, al día',
+  completado: 'ya cargado, sin ediciones: se agregan las preguntas que faltaban',
   editado: 'editado después de cargarlo: no se toca',
 } as const;
 
@@ -26,7 +27,8 @@ function imprimir(r: ResumenSemillaCatalogo): void {
   for (const c of r.cursos) {
     console.log(
       `  Curso ${c.codigo.padEnd(6)} ${c.titulo} (${ACCION_CURSO[c.accion]})` +
-        (c.accion === 'creado' ? `: ${c.lecciones} lecciones y ${c.preguntas} preguntas` : ''),
+        (c.accion === 'creado' ? `: ${c.lecciones} lecciones y ${c.preguntas} preguntas` : '') +
+        (c.accion === 'completado' ? `: ${c.agregadas} preguntas agregadas` : ''),
     );
   }
   for (const ruta of r.rutas) {
@@ -38,7 +40,11 @@ function imprimir(r: ResumenSemillaCatalogo): void {
   }
   const nuevos = r.cursos.filter((c) => c.accion === 'creado').length;
   const nuevas = r.rutas.filter((x) => x.accion === 'creada').length;
-  console.log(`  Total: ${nuevos} cursos nuevos y ${nuevas} rutas nuevas.`);
+  const agregadas = r.cursos.reduce((n, c) => n + c.agregadas, 0);
+  console.log(
+    `  Total: ${nuevos} cursos nuevos, ${agregadas} preguntas agregadas a bancos ya cargados ` +
+      `y ${nuevas} rutas nuevas.`,
+  );
 }
 
 async function principal(): Promise<void> {

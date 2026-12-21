@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { Prisma } from '../generado/client.js';
 import { aplicarAlcance, crearClientePrisma, type PrismaClient } from '../index.js';
 import { serializarSemilla } from '../pruebas/semilla.js';
 import { EMPRESA } from './datos-etapa-0.js';
@@ -211,6 +212,114 @@ describe('Carga del catálogo del prototipo en PostgreSQL (#458)', () => {
         ...Array<string>(10).fill('al_dia'),
       ]);
       expect(resumen.rutas.map((r) => r.accion)).toEqual(Array(6).fill('existente'));
+      expect(await foto(tx)).toEqual(editado);
+    });
+  }, 300_000);
+
+  /**
+   * Deja el banco del curso como lo cargó T-87: sin las 40 preguntas que T-104 agregó (las 40 últimas
+   * de la semilla). Borra directo en la base, así las 20 que quedan siguen sin editar.
+   */
+  async function comoAntesDeT104(tx: ClienteTransaccion, cursoId: string): Promise<void> {
+    const curso = CURSOS_CATALOGO.find((c) => c.id === cursoId) ?? expect.fail('sin curso');
+    const ampliacion = curso.preguntas.slice(20).map((p) => p.enunciado);
+    const borrar = Prisma.sql`
+      SELECT p.id FROM pregunta p JOIN banco_preguntas b ON b.id = p.banco_id
+      WHERE b.curso_id = ${cursoId}::uuid AND p.enunciado = ANY(${ampliacion}::text[])`;
+    await tx.$executeRaw`DELETE FROM alternativa WHERE pregunta_id IN (${borrar})`;
+    expect(await tx.$executeRaw`DELETE FROM pregunta WHERE id IN (${borrar})`).toBe(40);
+  }
+
+  /** Preguntas del banco del curso con sus alternativas, como texto, y si alguna quedó «editada». */
+  async function banco(tx: ClienteTransaccion, cursoId: string) {
+    const filas = await tx.$queryRaw<{ f: string; editada: boolean }[]>`
+      SELECT row(p.*, a.*)::text AS f,
+             (p.actualizado_en <> p.creado_en OR a.actualizado_en <> a.creado_en) AS editada
+      FROM pregunta p JOIN banco_preguntas b ON b.id = p.banco_id
+      JOIN alternativa a ON a.pregunta_id = p.id
+      WHERE b.curso_id = ${cursoId}::uuid ORDER BY 1`;
+    const preguntas = await tx.pregunta.count({ where: { banco: { curso_id: cursoId } } });
+    return { preguntas, filas: filas.map((x) => x.f), editadas: filas.filter((x) => x.editada) };
+  }
+
+  it('T-105: completa con 40 preguntas un banco de 20 sin ediciones, sin tocar las 20, y la segunda carga no agrega nada', async () => {
+    await deshaciendo(async (tx) => {
+      await cargarSemillaCatalogo(tx);
+      await comoAntesDeT104(tx, CURSO.id);
+      const antes = await banco(tx, CURSO.id);
+      expect(antes.preguntas).toBe(20);
+
+      const resumen = await cargarSemillaCatalogo(tx);
+      expect(resumen.cursos.map((c) => [c.accion, c.agregadas])).toEqual([
+        ['completado', 40],
+        ...Array<[string, number]>(11).fill(['al_dia', 0]),
+      ]);
+      const despues = await banco(tx, CURSO.id);
+      expect(despues.preguntas).toBe(60);
+      // Las 20 que ya existían quedan idénticas y todo el curso sigue marcado «sin ediciones».
+      const conjunto = new Set(despues.filas);
+      expect(antes.filas.filter((f) => !conjunto.has(f))).toEqual([]);
+      expect(despues.editadas).toEqual([]);
+      const enunciados = await tx.pregunta.findMany({
+        where: { banco: { curso_id: CURSO.id } },
+        select: { enunciado: true, alternativas: { select: { letra: true, es_correcta: true } } },
+      });
+      expect(enunciados.map((p) => p.enunciado).sort()).toEqual(
+        CURSO.preguntas.map((p) => p.enunciado).sort(),
+      );
+      for (const p of enunciados) {
+        const semilla = CURSO.preguntas.find((x) => x.enunciado === p.enunciado);
+        expect(p.alternativas.map((a) => a.letra).sort()).toEqual(
+          semilla?.alternativas.map((_, k) => 'ABCD'[k]),
+        );
+        expect(p.alternativas.filter((a) => a.es_correcta)).toHaveLength(
+          semilla?.correctas.length ?? -1,
+        );
+      }
+
+      // Idempotencia: la segunda carga lo encuentra al día y no cambia nada.
+      const completo = await foto(tx);
+      const segunda = await cargarSemillaCatalogo(tx);
+      expect(segunda.cursos.map((c) => [c.accion, c.agregadas])).toEqual(
+        Array<[string, number]>(12).fill(['al_dia', 0]),
+      );
+      expect(await foto(tx)).toEqual(completo);
+    });
+  }, 300_000);
+
+  it('T-105: un banco de 20 con una pregunta editada por NOVIT queda «editado» y no se le agrega nada', async () => {
+    await deshaciendo(async (tx) => {
+      await cargarSemillaCatalogo(tx);
+      await comoAntesDeT104(tx, CURSO.id);
+      const pregunta = await tx.pregunta.findFirstOrThrow({
+        where: { banco: { curso_id: CURSO.id } },
+      });
+      await tx.pregunta.update({
+        where: { id: pregunta.id },
+        data: { retroalimentacion: 'Retroalimentación de NOVIT' },
+      });
+      const editado = await foto(tx);
+
+      const resumen = await cargarSemillaCatalogo(tx);
+      expect(resumen.cursos[0]).toMatchObject({ accion: 'editado', agregadas: 0 });
+      expect((await banco(tx, CURSO.id)).preguntas).toBe(20);
+      expect(await foto(tx)).toEqual(editado);
+    });
+  }, 300_000);
+
+  it('T-105: un banco con una pregunta ajena y sin las de T-104 queda «editado»', async () => {
+    await deshaciendo(async (tx) => {
+      await cargarSemillaCatalogo(tx);
+      await comoAntesDeT104(tx, CURSO.id);
+      // Una pregunta que no es de la semilla, sellada como si la hubiera dejado la carga.
+      await tx.$executeRaw`
+        INSERT INTO pregunta (banco_id, tipo, dificultad, enunciado, origen, creado_en, actualizado_en)
+        SELECT id, 'verdadero_falso', 'facil', 'Pregunta propia de NOVIT', 'manual', now(), now()
+        FROM banco_preguntas WHERE curso_id = ${CURSO.id}::uuid`;
+      const editado = await foto(tx);
+
+      const resumen = await cargarSemillaCatalogo(tx);
+      expect(resumen.cursos[0]).toMatchObject({ accion: 'editado', agregadas: 0 });
       expect(await foto(tx)).toEqual(editado);
     });
   }, 300_000);
