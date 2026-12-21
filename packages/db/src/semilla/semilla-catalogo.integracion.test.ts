@@ -215,6 +215,105 @@ describe('Carga del catálogo del prototipo en PostgreSQL (#458)', () => {
     });
   }, 300_000);
 
+  /**
+   * Carga solo el curso de prueba como lo dejó T-87: con las 20 primeras preguntas de su banco, sin
+   * las 40 de T-104. Solo un curso y sin rutas, para no recargar el catálogo completo en cada caso.
+   */
+  const SOLO_CURSO = { cursos: [CURSO], rutas: [] };
+  async function comoT87(tx: ClienteTransaccion): Promise<void> {
+    const { cursos } = await cargarSemillaCatalogo(tx, {
+      cursos: [{ ...CURSO, preguntas: CURSO.preguntas.slice(0, 20) }],
+      rutas: [],
+    });
+    expect(cursos.map((c) => c.accion)).toEqual(['creado']);
+  }
+
+  /** Preguntas del banco del curso con sus alternativas, como texto, y si alguna quedó «editada». */
+  async function banco(tx: ClienteTransaccion) {
+    const filas = await tx.$queryRaw<{ f: string; editada: boolean }[]>`
+      SELECT row(p.*, a.*)::text AS f,
+             (p.actualizado_en <> p.creado_en OR a.actualizado_en <> a.creado_en) AS editada
+      FROM pregunta p JOIN banco_preguntas b ON b.id = p.banco_id
+      JOIN alternativa a ON a.pregunta_id = p.id
+      WHERE b.curso_id = ${CURSO.id}::uuid ORDER BY 1`;
+    const preguntas = await tx.pregunta.count({ where: { banco: { curso_id: CURSO.id } } });
+    return { preguntas, filas: filas.map((x) => x.f), editadas: filas.filter((x) => x.editada) };
+  }
+
+  it('T-105: completa con 40 preguntas un banco de 20 sin ediciones, sin tocar las 20, y la segunda carga no agrega nada', async () => {
+    await deshaciendo(async (tx) => {
+      await comoT87(tx);
+      const antes = await banco(tx);
+      expect(antes.preguntas).toBe(20);
+
+      const resumen = await cargarSemillaCatalogo(tx, SOLO_CURSO);
+      expect(resumen.cursos.map((c) => [c.accion, c.agregadas])).toEqual([['completado', 40]]);
+      const despues = await banco(tx);
+      expect(despues.preguntas).toBe(60);
+      // Las 20 que ya existían quedan idénticas y todo el curso sigue marcado «sin ediciones».
+      const conjunto = new Set(despues.filas);
+      expect(antes.filas.filter((f) => !conjunto.has(f))).toEqual([]);
+      expect(despues.editadas).toEqual([]);
+      const cargadas = await tx.pregunta.findMany({
+        where: { banco: { curso_id: CURSO.id } },
+        select: { enunciado: true, alternativas: { select: { letra: true, es_correcta: true } } },
+      });
+      expect(cargadas.map((p) => p.enunciado).sort()).toEqual(
+        CURSO.preguntas.map((p) => p.enunciado).sort(),
+      );
+      for (const p of cargadas) {
+        const semilla = CURSO.preguntas.find((x) => x.enunciado === p.enunciado);
+        expect(p.alternativas.map((a) => a.letra).sort()).toEqual(
+          semilla?.alternativas.map((_, k) => 'ABCD'[k]),
+        );
+        expect(p.alternativas.filter((a) => a.es_correcta)).toHaveLength(
+          semilla?.correctas.length ?? -1,
+        );
+      }
+
+      // Idempotencia: la segunda carga lo encuentra al día y no cambia nada.
+      const completo = await foto(tx);
+      const segunda = await cargarSemillaCatalogo(tx, SOLO_CURSO);
+      expect(segunda.cursos.map((c) => [c.accion, c.agregadas])).toEqual([['al_dia', 0]]);
+      expect(await foto(tx)).toEqual(completo);
+    });
+  }, 300_000);
+
+  it('T-105: un banco de 20 con una pregunta editada por NOVIT queda «editado» y no se le agrega nada', async () => {
+    await deshaciendo(async (tx) => {
+      await comoT87(tx);
+      const pregunta = await tx.pregunta.findFirstOrThrow({
+        where: { banco: { curso_id: CURSO.id } },
+      });
+      await tx.pregunta.update({
+        where: { id: pregunta.id },
+        data: { retroalimentacion: 'Retroalimentación de NOVIT' },
+      });
+      const editado = await foto(tx);
+
+      const resumen = await cargarSemillaCatalogo(tx, SOLO_CURSO);
+      expect(resumen.cursos).toMatchObject([{ accion: 'editado', agregadas: 0 }]);
+      expect((await banco(tx)).preguntas).toBe(20);
+      expect(await foto(tx)).toEqual(editado);
+    });
+  }, 300_000);
+
+  it('T-105: un banco con una pregunta ajena y sin las de T-104 queda «editado»', async () => {
+    await deshaciendo(async (tx) => {
+      await comoT87(tx);
+      // Una pregunta que no es de la semilla, sellada como si la hubiera dejado la carga.
+      await tx.$executeRaw`
+        INSERT INTO pregunta (banco_id, tipo, dificultad, enunciado, origen, creado_en, actualizado_en)
+        SELECT id, 'verdadero_falso', 'facil', 'Pregunta propia de NOVIT', 'manual', now(), now()
+        FROM banco_preguntas WHERE curso_id = ${CURSO.id}::uuid`;
+      const editado = await foto(tx);
+
+      const resumen = await cargarSemillaCatalogo(tx, SOLO_CURSO);
+      expect(resumen.cursos).toMatchObject([{ accion: 'editado', agregadas: 0 }]);
+      expect(await foto(tx)).toEqual(editado);
+    });
+  }, 300_000);
+
   it('no duplica una ruta de la empresa con el mismo nombre', async () => {
     await deshaciendo(async (tx) => {
       const empresa = await tx.empresa.findUniqueOrThrow({ where: { ruc: EMPRESA.ruc } });
