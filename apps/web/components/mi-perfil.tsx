@@ -36,7 +36,7 @@ import { type AccionesPortal, PortalConSesion } from './portal-con-sesion';
 /** «Mi perfil» dentro del marco de cada portal (trabajador, admin o consola). */
 export function PantallaMiPerfil({ portal }: { portal: Portal }) {
   return (
-    <PortalConSesion portal={portal} titulo="Mi perfil">
+    <PortalConSesion portal={portal} titulo="Mi perfil" esperarPerfil>
       {(perfil, acciones) => <MiPerfil acciones={acciones} inicial={datosCompletos(perfil)} />}
     </PortalConSesion>
   );

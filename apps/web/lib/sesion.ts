@@ -41,6 +41,19 @@ const ERROR_RED: ErrorApi = {
 
 let acceso: { token: string; vence: number; tokens: Tokens } | null = null;
 let refrescando: Promise<Tokens | null> | null = null;
+/** T-110 (#517): perfil de la sesión actual (GET /me), solo en memoria. */
+let perfilDeSesion: unknown = null;
+
+/**
+ * Recuerda el perfil mientras dura la sesión: al cambiar de pantalla el marco se muestra de inmediato
+ * y GET /me se repite en segundo plano. Se borra al terminar la sesión y al ingresar otra persona.
+ */
+export function recordarPerfilDeSesion(perfil: unknown): void {
+  perfilDeSesion = perfil;
+}
+
+/** Perfil recordado, solo si hay sesión en memoria (al recargar la página no la hay). */
+export const perfilEnMemoria = (): unknown => (acceso === null ? null : perfilDeSesion);
 /** HU-T13 (#86): el último refresh falló por falta de red, no porque la sesión terminó. */
 let refreshSinRed = false;
 
@@ -88,6 +101,8 @@ export async function llamarApi<T>(
 
 /** `recibida`: cuándo llegó la respuesta (Date.now()); el plazo del token se cuenta desde ahí. */
 export function guardarTokens(tokens: Tokens, recibida: number = Date.now()): void {
+  // Un ingreso nuevo puede ser de otra persona; `refrescar` conserva el perfil de la misma sesión.
+  perfilDeSesion = null;
   // Se renueva 30 segundos antes de que venza.
   acceso = {
     token: tokens.access_token,
@@ -137,9 +152,12 @@ export function refrescar(): Promise<Tokens | null> {
     refreshSinRed = !r.ok && r.estado === 0;
     if (!r.ok) {
       acceso = null;
+      perfilDeSesion = null;
       return null;
     }
+    const perfil = perfilDeSesion;
     guardarTokens(r.datos, recibida);
+    perfilDeSesion = perfil;
     return r.datos;
   });
   return refrescando;
@@ -161,6 +179,7 @@ export async function cerrarSesion(): Promise<void> {
   const vigente = await tokenVigente();
   if (vigente) await llamarApi('/auth/logout', { token: vigente.token });
   acceso = null;
+  perfilDeSesion = null;
   // #400: nada de lo precargado para esta sesión queda para la siguiente.
   descartarPrecargas();
 }
