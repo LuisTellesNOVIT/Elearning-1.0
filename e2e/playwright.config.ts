@@ -79,6 +79,10 @@ const casosCp = defineBddConfig({
 });
 
 // Levanta la web y la API ya compiladas (`pnpm e2e` en la raíz compila antes).
+const INICIO_API = process.env.E2E_API_VERCEL
+  ? 'pnpm --filter @novit/api exec node salida-vercel/main.js'
+  : 'pnpm --filter @novit/api start';
+
 export default defineConfig({
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
@@ -109,7 +113,8 @@ export default defineConfig({
   webServer: [
     {
       // La salida se copia a ARCHIVO_LOG_API, que revisa CP-SEG-11 (#59).
-      command: `mkdir -p '${CARPETA_LOCAL}' && pnpm --filter @novit/api start 2>&1 | tee '${ARCHIVO_LOG_API}'`,
+      // T-119 (#528): con E2E_API_VERCEL=1 corre el paquete que se publica en Vercel (empaquetar:vercel).
+      command: `mkdir -p '${CARPETA_LOCAL}' && ${INICIO_API} 2>&1 | tee '${ARCHIVO_LOG_API}'`,
       url: `${URL_API}/v1/salud`,
       reuseExistingServer: !process.env.CI,
       timeout: 60_000,

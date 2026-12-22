@@ -33,55 +33,14 @@
   letter-spacing: -0.01em;
 }
 
-.icono {
-  display: inline-grid;
-  place-items: center;
-  width: 56px;
-  height: 56px;
-  border-radius: var(--radio-l, 16px);
-  background: var(--color-velo);
-  font-size: 1.75rem;
-}
-
 .texto {
   margin: 0;
   color: var(--color-texto-secundario);
 }
 
-/* ── Introducción ── */
-.datos {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-  margin: 0;
-}
-
-/* Cuatro indicadores (T-93 #471): preguntas, tiempo, intentos y nota mínima. */
-.datos div {
-  display: flex;
-  flex-direction: column-reverse;
-  gap: 2px;
-  padding: 14px 12px;
-  border: 1px solid var(--color-borde);
-  border-top: 3px solid var(--color-primario);
-  border-radius: var(--radio-m, 12px);
-  background: var(--color-superficie);
-  box-shadow: var(--sombra-suave);
-  text-align: center;
-}
-
-.datos dt {
-  color: var(--color-texto-secundario);
-  font-size: 0.8125rem;
-}
-
-.datos dd {
-  margin: 0;
-  color: var(--color-primario-oscuro);
-  font-size: 1.5rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.01em;
+/* ── Introducción (su diseño, en introduccion.module.css) ── */
+.ancha {
+  max-width: 980px;
 }
 
 .siluetaDatos {
@@ -387,7 +346,6 @@
     padding: 16px;
   }
 
-  .datos,
   .siluetaDatos {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
