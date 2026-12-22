@@ -96,7 +96,11 @@ describe('Cursos de la semilla de la etapa 1 (#164)', () => {
     'T-112, T-121: el video de %s y sus subtítulos existen, con el tamaño del recurso y su lección en el curso',
     (_, v) => {
       const archivo = (clave: string) =>
-        resolve(raiz, 'packages/db', clave.replace('muestra/', 'muestras/'));
+        resolve(
+          raiz,
+          clave.endsWith('.mp4') ? 'apps/web/public/muestra/videos' : 'packages/db/muestras',
+          clave.replace('muestra/', ''),
+        );
       expect(BigInt(statSync(archivo(v.s3_key)).size)).toBe(v.bytes);
       const vtt = readFileSync(archivo(v.vtt_key), 'utf8');
       expect(vtt.startsWith('WEBVTT')).toBe(true);

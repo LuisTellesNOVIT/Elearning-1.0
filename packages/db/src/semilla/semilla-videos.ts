@@ -2,7 +2,7 @@
 // pedidos de NOVIT del 22/12/2026). Aditivo: crea cada recurso y sus subtítulos y los pone en su lección.
 // Lo usan la semilla base y `pnpm --filter @novit/db semilla:videos`, para una base ya cargada.
 // Si la lección ya tiene otro recurso (NOVIT la editó), no se toca. Los archivos están en
-// `packages/db/muestras/`; sus créditos, en `apps/web/public/muestra/cursos/CREDITOS.md`.
+// `apps/web/public/muestra/videos/`; sus créditos, en `apps/web/public/muestra/cursos/CREDITOS.md`.
 import type { Prisma } from '../generado/client.js';
 import { RECURSOS_MUESTRA } from './datos-etapa-1.js';
 import { VIDEOS, type VideoSemilla } from './datos-videos.js';
