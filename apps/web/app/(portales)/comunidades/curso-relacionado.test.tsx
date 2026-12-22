@@ -63,6 +63,11 @@ function abrir(matriculas: unknown[] | null) {
   });
 }
 
+/** El formulario se abre al elegir un tipo (T-107 #511). */
+async function abrirFormulario() {
+  fireEvent.click(await screen.findByRole('button', { name: 'Pregunta' }));
+}
+
 type Espia = ReturnType<typeof apiConError>;
 
 function cuerpoPublicado(espia: Espia): Record<string, unknown> | undefined {
@@ -84,6 +89,7 @@ describe('Comunidades · Curso relacionado y apertura por enlace (T-75 #420)', (
       matricula(CURSO, 'Espacios confinados'),
     ]);
     render(<PantallaComunidades />);
+    await abrirFormulario();
     const selector = await screen.findByRole('combobox', { name: 'Curso relacionado' });
     await waitFor(() => {
       expect(within(selector).getAllByRole('option')).toHaveLength(3);
@@ -99,6 +105,7 @@ describe('Comunidades · Curso relacionado y apertura por enlace (T-75 #420)', (
   it('envía curso_id con el curso elegido y el selector vuelve a «Sin curso relacionado»', async () => {
     const espia = abrir([matricula(CURSO, 'Trabajos en altura')]);
     render(<PantallaComunidades />);
+    await abrirFormulario();
     const selector = await screen.findByRole('combobox', { name: 'Curso relacionado' });
     await screen.findByRole('option', { name: 'Trabajos en altura' });
     fireEvent.change(selector, { target: { value: CURSO } });
@@ -112,12 +119,18 @@ describe('Comunidades · Curso relacionado y apertura por enlace (T-75 #420)', (
       texto: '¿Cada cuánto se revisa el arnés?',
       curso_id: CURSO,
     });
-    expect((selector as HTMLSelectElement).value).toBe('');
+    // Al publicar se cierra; al abrirlo de nuevo empieza vacío.
+    expect(screen.queryByRole('combobox', { name: 'Curso relacionado' })).toBeNull();
+    await abrirFormulario();
+    expect(
+      screen.getByRole<HTMLSelectElement>('combobox', { name: 'Curso relacionado' }).value,
+    ).toBe('');
   });
 
   it('sin curso elegido no envía curso_id', async () => {
     const espia = abrir([matricula(CURSO, 'Trabajos en altura')]);
     render(<PantallaComunidades />);
+    await abrirFormulario();
     await screen.findByRole('option', { name: 'Trabajos en altura' });
     fireEvent.change(screen.getByLabelText('Tu pregunta'), {
       target: { value: 'Comparto el check list de EPP.' },
@@ -130,6 +143,7 @@ describe('Comunidades · Curso relacionado y apertura por enlace (T-75 #420)', (
   it('sin el rol trabajador (403 en /me/matriculas) el selector queda solo con «Sin curso relacionado»', async () => {
     abrir(null);
     render(<PantallaComunidades />);
+    await abrirFormulario();
     const selector = await screen.findByRole('combobox', { name: 'Curso relacionado' });
     await waitFor(() => {
       expect(within(selector).getAllByRole('option')).toHaveLength(1);

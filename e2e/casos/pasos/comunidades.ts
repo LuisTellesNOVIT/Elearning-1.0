@@ -259,6 +259,8 @@ Entonces(
     const tipos = page.getByRole('group', { name: 'Tipo de publicación' });
     await expect(tipos.getByRole('button', { name: /Anuncio/ })).toHaveCount(0);
     await expect(tipos.getByRole('button', { name: /Evento/ })).toHaveCount(0);
+    // La nota va en el formulario, que se abre al elegir un tipo (T-107 #511).
+    await tipos.getByRole('button', { name: /Pregunta/ }).click();
     await expect(
       page.getByText('Los anuncios y eventos los publican los moderadores de la comunidad.'),
     ).toBeVisible();
