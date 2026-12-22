@@ -1,7 +1,9 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { apiConError } from '../pruebas/api-falsa';
-import { ResumenTrabajador } from './mi-perfil';
+import { ResumenTrabajador, useResumenTrabajador } from './mi-perfil';
+
+const Resumen = () => <ResumenTrabajador resumen={useResumenTrabajador(true)} />;
 
 beforeAll(() => {
   // jsdom no implementa la ventana nativa (como en Mi rendimiento).
@@ -54,7 +56,7 @@ const API = {
 describe('Mi perfil · resumen del trabajador (T-78 #423, P-178 #431; T-89 #465)', () => {
   it('HU-T12 · muestra puntos, cursos y solo los certificados vigentes o por vencer', async () => {
     apiConError(403, API);
-    render(<ResumenTrabajador />);
+    render(<Resumen />);
     const resumen = await screen.findByRole('list', { name: 'Tu resumen' });
     const cifra = (c: string) => resumen.querySelector(`[data-cifra="${c}"]`);
     expect(cifra('puntos')?.textContent).toContain('1,250');
@@ -65,7 +67,7 @@ describe('Mi perfil · resumen del trabajador (T-78 #423, P-178 #431; T-89 #465)
 
   it('T-89: cada cifra es un botón que abre su detalle en una ventana, sin llamadas nuevas a la API', async () => {
     const espia = apiConError(403, API);
-    render(<ResumenTrabajador />);
+    render(<Resumen />);
     const resumen = await screen.findByRole('list', { name: 'Tu resumen' });
     const llamadas = espia.mock.calls.length;
     const puntos = within(resumen).getByRole('button', { name: /1,250 puntos/ });
@@ -90,11 +92,13 @@ describe('Mi perfil · resumen del trabajador (T-78 #423, P-178 #431; T-89 #465)
 
   it('RN-SEG · sin el rol trabajador (403) no muestra la tarjeta', async () => {
     const espia = apiConError(403);
-    const { container } = render(<ResumenTrabajador />);
+    const { container } = render(<Resumen />);
     await waitFor(() => {
       const rutas = espia.mock.calls.map(([u]) => String(u)).filter((u) => u.startsWith('/v1/me/'));
       expect(rutas).toHaveLength(3);
     });
-    expect(container.textContent).toBe('');
+    await waitFor(() => {
+      expect(container.childElementCount).toBe(0);
+    });
   });
 });

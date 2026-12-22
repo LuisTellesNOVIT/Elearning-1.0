@@ -26,3 +26,5 @@ Fotos de [Unsplash](https://unsplash.com), con la [licencia de Unsplash](https:/
 `packages/db/muestras/practica-orden-epp.jpg` (la práctica de muestra de Comunidades, T-107 #511) es `epp.jpg` en 800 × 450.
 
 `apps/web/public/marca/ingresar.jpg` (pantalla de Ingresar, T-108 #513) es la foto de `sst.jpg` recortada a 1650 × 1125. Descargada el 22/12/2026 con el visto bueno de NOVIT.
+
+`apps/web/public/marca/perfil.jpg` y `perfil-celular.jpg` (portada de Mi perfil, T-111 #518) son recortes de `ingresar.jpg`.

@@ -236,6 +236,8 @@ Cuando(
 Cuando(exacto('Cambia su celular a 912345678'), async ({ page }) => {
   // T-89 (#465): el correo y el celular se editan en «Contacto».
   const datos = region(page, 'Contacto');
+  // T-111: el campo se abre con «Cambiar celular» (o «Agregar celular» si no tenía).
+  await datos.getByRole('button', { name: /^(Cambiar|Agregar) celular$/ }).click();
   await datos.getByLabel('Celular').fill('912345678');
   const r = await conRespuesta(page, 'PATCH', '/me', () =>
     datos.getByRole('button', { name: 'Guardar celular' }).click(),
