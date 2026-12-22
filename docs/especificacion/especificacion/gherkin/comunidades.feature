@@ -216,7 +216,7 @@ Característica: Comunidades
     Y En Planta Lima es un miembro más: el anuncio responde 403 SIN_PERMISO
     Y No aparece como miembro de la comunidad de Unidad Minera Sur
 
-  @CP-COM-22 @media @propuesto
+  @CP-COM-22 @media
   Escenario: El curso y el reproductor llevan a la comunidad del curso y a la evaluación final
     Dado un trabajador de Empresa Andina matriculado en «Trabajos en altura» (2 lecciones, la primera completada: avance 50 %), la comunidad de tipo curso de ese curso y «Espacios confinados», un curso sin comunidad en el que también está matriculado
     Cuando Abre el detalle de «Trabajos en altura» y pulsa «Ir a la comunidad»
@@ -234,7 +234,7 @@ Característica: Comunidades
     Y «Espacios confinados» no muestra la tarjeta «Comunidad del curso» ni «Preguntar en la comunidad»
     Y La pantalla funciona en 360 px de ancho
 
-  @CP-COM-23 @media @propuesto
+  @CP-COM-23 @media
   Escenario: El reproductor muestra el historial de mis preguntas del curso
     Dado Carlos y Rosa, trabajadores de Empresa Andina matriculados en «Trabajos en altura», que preguntaron en la comunidad de ese curso, y Carlos también en la comunidad «Seguridad en planta», una vez con ese curso relacionado y otra sin curso
     Cuando Carlos abre una lección de «Trabajos en altura»
@@ -248,7 +248,7 @@ Característica: Comunidades
     Y La API responde 422 VALIDACION «El filtro autor solo admite «yo».»
     Y La pantalla funciona en 360 px de ancho
 
-  @CP-COM-24 @baja @propuesto
+  @CP-COM-24 @baja
   Escenario: El resumen de la comunidad dice quiénes moderan
     Dado Carlos, trabajador de Empresa Andina, miembro de «Seguridad en planta», donde el admin nombró moderadores a Rosa Delgado y Juan Pérez, y de «Planta Lima», sin moderadores nombrados
     Cuando Carlos abre Comunidades y elige «Seguridad en planta»

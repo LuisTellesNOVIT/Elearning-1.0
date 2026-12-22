@@ -129,7 +129,7 @@ Característica: Notificaciones
     Cuando Los tres quedan desaprobados a las 22:30
     Entonces A las 07:00 Juan recibe un WhatsApp, Rosa un correo y Pedro solo la notificación en la app
 
-  @CP-NOT-16 @alta @propuesto
+  @CP-NOT-16 @alta
   Escenario: Recordatorio manual desde Usuarios, por el canal de RN-NOT-01 y uno al día
     Dado María, admin de Empresa Andina, con WhatsApp conectado y la plantilla recordatorio_manual aprobada; Juan aceptó WhatsApp y tiene un curso en curso, Rosa solo tiene correo y un curso sin iniciar, Norma está pre-matriculada con WhatsApp aceptado y un curso sin iniciar, y Carlos tiene todos sus cursos aprobados
     Cuando En Usuarios elige a Juan, Rosa, Norma y Carlos, pulsa «Enviar recordatorio» y confirma
@@ -140,7 +140,7 @@ Característica: Notificaciones
     Y El segundo envío muestra «No se envió ningún recordatorio.» con «Juan Quispe: Ya recibió un recordatorio hoy.» y no sale otro mensaje
     Y Cada recordatorio enviado queda en registro_auditoria como usuario.recordatorio
 
-  @CP-NOT-17 @alta @propuesto
+  @CP-NOT-17 @alta
   Escenario: Recordatorios solo de la propia empresa y de quien puede enviarlos
     Dado Rosa de Empresa Andina con un curso pendiente, José de otra empresa con un curso pendiente y un supervisor de Andina
     Cuando María pide POST /v1/recordatorios con Rosa y José
@@ -150,7 +150,7 @@ Característica: Notificaciones
     Y El segundo responde 422 VALIDACION «Elige al menos un trabajador.»
     Y El supervisor recibe 403 SIN_PERMISO
 
-  @CP-NOT-18 @media @propuesto
+  @CP-NOT-18 @media
   Escenario: Recordar desde Reportes y Certificados
     Dado Empresa Andina con el curso obligatorio «Uso correcto de EPP»: Juan lo tiene desaprobado, Rosa en curso con la fecha límite vencida, Pedro aprobado con su certificado vigente y Elena con su certificado por vencer y su recertificación sin iniciar
     Cuando María abre Reportes, pulsa «Recordar a todos» y confirma

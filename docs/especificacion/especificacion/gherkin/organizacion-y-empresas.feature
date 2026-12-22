@@ -187,7 +187,7 @@ Característica: Organización y empresas
     Y Al definir su contraseña Rosa pasa de pre_matriculado a activo, Juan sigue activo y ya no ingresa con su PIN
     Y Carla recibe el rol admin_empresa y un aviso por correo, sin enlace, y sigue ingresando con su contraseña
 
-  @CP-ORG-20 @alta @propuesto
+  @CP-ORG-20 @alta
   Escenario: Reenviar la invitación al admin activo que solo tiene PIN
     Dado una empresa de FeSeguros cuyo admin, Juan, se autoactivó con el QR antes de aceptar la invitación y quedó activo con PIN, y Rosa, trabajadora activa con PIN
     Cuando Un admin de FeSeguros abre el detalle de la empresa en Clientes y usa «Reenviar invitación» para Juan
