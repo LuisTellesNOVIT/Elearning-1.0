@@ -9,13 +9,8 @@ import { Alerta, Boton, CampoTexto } from '@novit/ui';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type SubmitEvent, useState } from 'react';
-import {
-  destinoDe,
-  guardarTokens,
-  llamarApi,
-  mensajeDe,
-  type Tokens,
-} from '../../../../lib/sesion';
+import { prepararEntrada } from '../../../../lib/entrada';
+import { guardarTokens, llamarApi, mensajeDe, type Tokens } from '../../../../lib/sesion';
 import { FormularioIngreso, type Paso } from '../../ingresar/formulario-ingreso';
 
 interface RespuestaActivar extends Partial<Tokens> {
@@ -72,7 +67,7 @@ export function FormularioActivar({ token }: { token: string }) {
       });
     } else if (d.access_token) {
       guardarTokens(d as Tokens);
-      router.push(destinoDe(d as Tokens));
+      router.push(prepararEntrada(d as Tokens));
     } else {
       setCargando(false);
       router.push('/ingresar');

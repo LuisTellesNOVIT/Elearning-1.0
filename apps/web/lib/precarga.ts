@@ -32,6 +32,7 @@ export interface ResultadoPrecarga {
  * Ruta que se precarga. `siguiente` son las solicitudes que dependen de su respuesta: cuando llega,
  * se toma el texto de `campo` (con puntos, p. ej. `mi_matricula.id` o `datos.0.id`) y se pide cada
  * `plantilla` con ese valor en lugar de `__valor__` (T-86 #445: varias a la vez, como Comunidades).
+ * Con `*` en el camino (`datos.*.id`) se pide para cada elemento, hasta 5 (T-115 #523: Inicio).
  */
 export type RutaPrecarga =
   | string
@@ -64,6 +65,8 @@ interface EstadoPrecarga {
   /** Todas las solicitudes que pidió el guion, tomadas o no (para `esperarPrecargas`). */
   todas: Promise<unknown>[];
   pedir: (rutas: RutaPrecarga[], conSesion: boolean) => void;
+  /** T-115 (#523): pide las rutas con un token ya recibido (recién ingresó), sin refresh. */
+  adelantar: (rutas: RutaPrecarga[], token: string) => void;
 }
 
 declare global {
@@ -148,19 +151,37 @@ export const GUION_PRECARGA = `(function () {
         if (entrada) registrar(entrada, conSesion, token);
       }
     },
+    adelantar: function (rutas, token) {
+      if (sinRed()) return;
+      for (var i = 0; i < rutas.length; i++) {
+        var entrada = typeof rutas[i] === 'string' ? { ruta: rutas[i] } : rutas[i];
+        // Lo que quedara de otra sesión no sirve: se pide de nuevo con este token.
+        estado.rutas[entrada.ruta] = undefined;
+        registrar(entrada, true, Promise.resolve(token));
+      }
+    },
   };
   function rutaValida(ruta) {
     return typeof ruta === 'string' && ruta.charAt(0) === '/' && ruta.charAt(1) !== '/';
   }
-  /** Valor de un campo («a.b») de una respuesta JSON, si es texto. */
-  function campo(texto, camino) {
+  /** Valores de texto de un campo («a.b», o «a.*.b» para los 5 primeros de una lista). */
+  function valores(texto, camino) {
     try {
-      var valor = JSON.parse(texto);
-      var partes = camino.split('.');
-      for (var j = 0; j < partes.length; j++) valor = valor == null ? null : valor[partes[j]];
-      return typeof valor === 'string' ? valor : null;
+      var actuales = [JSON.parse(texto)];
+      camino.split('.').forEach(function (parte) {
+        var nuevos = [];
+        actuales.forEach(function (v) {
+          if (v == null) return;
+          if (parte !== '*') nuevos.push(v[parte]);
+          else if (Array.isArray(v)) nuevos = nuevos.concat(v.slice(0, 5));
+        });
+        actuales = nuevos;
+      });
+      return actuales.filter(function (v) {
+        return typeof v === 'string';
+      });
     } catch (e) {
-      return null;
+      return [];
     }
   }
   function registrar(entrada, conSesion, token) {
@@ -173,15 +194,18 @@ export const GUION_PRECARGA = `(function () {
         // La solicitud que depende de esta (p. ej. la evaluación necesita el id de la matrícula)
         // queda registrada antes de que la pantalla reciba esta respuesta.
         if (siguiente && r.estado >= 200 && r.estado <= 299) {
-          var valor = campo(r.texto, siguiente.campo);
-          var plantillas = [].concat(siguiente.plantilla);
-          for (var k = 0; valor !== null && k < plantillas.length; k++) {
-            registrar(
-              { ruta: String(plantillas[k]).split('__valor__').join(encodeURIComponent(valor)) },
-              conSesion,
-              Promise.resolve(t),
-            );
-          }
+          valores(r.texto, siguiente.campo).forEach(function (valor) {
+            [].concat(siguiente.plantilla).forEach(function (plantilla) {
+              registrar(
+                {
+                  ruta: String(plantilla).split('__valor__').join(encodeURIComponent(valor)),
+                  prioridad: entrada.prioridad,
+                },
+                conSesion,
+                Promise.resolve(t),
+              );
+            });
+          });
         }
         return r;
       });
@@ -218,6 +242,11 @@ export function guionPedir(
   return sinParametro === undefined
     ? llamada
     : `if(!/[?&]${sinParametro}=/.test(location.search)){${llamada}}`;
+}
+
+/** T-115 (#523): pide ya las rutas de la pantalla que se va a abrir, con el token recién recibido. */
+export function adelantar(rutas: RutaPrecarga[], token: string): void {
+  estadoPrecarga()?.adelantar(rutas, token);
 }
 
 function estadoPrecarga(): EstadoPrecarga | undefined {

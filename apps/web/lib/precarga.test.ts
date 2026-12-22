@@ -323,6 +323,67 @@ describe('#400 precarga de la sesión y de los datos', () => {
     ]);
   });
 
+  it('T-115 (#523): al ingresar pide a la vez el perfil, Inicio y su columna, sin refresh ni pedidos repetidos', async () => {
+    const espia = api({
+      ...API_NORMAL,
+      'GET /v1/me/inicio': () => json(200, { pendientes: [] }),
+      'GET /v1/me/logros': () => json(200, {}),
+      'GET /v1/comunidades': () =>
+        json(200, {
+          datos: [
+            { id: 'k1', nombre: 'A', estado: 'activa' },
+            { id: 'k2', nombre: 'B', estado: 'activa' },
+          ],
+        }),
+      ...Object.fromEntries(
+        ['k1', 'k2'].flatMap((k) =>
+          ['por_pagina=3', 'por_pagina=20&tipo=evento'].map((q) => [
+            `GET /v1/comunidades/${k}/publicaciones?${q}`,
+            () => json(200, { comunidad: { id: k, nombre: k }, datos: [], total: 0 }),
+          ]),
+        ),
+      ),
+    });
+    const { sesion } = await cargar();
+    const { prepararEntrada } = await import('./entrada');
+    const inicio = await import('./inicio');
+    const { misLogros } = await import('./logros');
+    const tokens = { ...TOKENS, token_type: 'Bearer' as const, portal: 'trabajador' as const };
+    sesion.guardarTokens(tokens);
+    expect(prepararEntrada(tokens)).toBe('/inicio');
+    await Promise.resolve();
+    // Los cuatro salen antes de que llegue ninguna respuesta.
+    expect(llamadas(espia)).toEqual([
+      'GET /v1/me',
+      'GET /v1/me/inicio',
+      'GET /v1/comunidades',
+      'GET /v1/me/logros',
+    ]);
+    expect((await sesion.llamarApi('/me', { metodo: 'GET', token: 'token-norma' })).ok).toBe(true);
+    expect((await inicio.datosInicio()).ok).toBe(true);
+    expect((await inicio.datosComunidadesInicio()).ok).toBe(true);
+    expect((await misLogros()).ok).toBe(true);
+    // La pantalla tomó lo adelantado: 4 pedidos y 2 por cada comunidad, ninguno repetido.
+    expect(espia).toHaveBeenCalledTimes(8);
+    expect(new Set(llamadas(espia)).size).toBe(8);
+  });
+
+  it('T-115 (#523): con la contraseña por cambiar no adelanta datos', async () => {
+    const espia = api(API_NORMAL);
+    await cargar();
+    const { prepararEntrada } = await import('./entrada');
+    expect(
+      prepararEntrada({
+        ...TOKENS,
+        token_type: 'Bearer',
+        portal: 'trabajador',
+        debe_cambiar_password: true,
+      }),
+    ).toBe('/cambiar-contrasena');
+    await Promise.resolve();
+    expect(espia).not.toHaveBeenCalled();
+  });
+
   it('T-97 (#482, P-173): una ruta con prioridad baja se pide con priority low; las demás, sin cambio', async () => {
     const { RUTA_COMUNIDADES, RUTA_RANKING } = await import('./comunidades');
     const espia = api({

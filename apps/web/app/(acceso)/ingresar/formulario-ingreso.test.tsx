@@ -6,7 +6,7 @@ import { FormularioIngreso } from './formulario-ingreso';
 // (docs/diseno/muestra-renovacion.html, sección 3) sin cambiar sus funciones (HU-T01 #59).
 
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),
 }));
 
 const SIGUE = Node.DOCUMENT_POSITION_FOLLOWING;

@@ -10,7 +10,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type SubmitEvent, useEffect, useRef, useState } from 'react';
 import { completarCierrePendiente } from '../../../components/cierre-pendiente';
-import { destinoDe, guardarTokens, llamarApi, mensajeDe, type Tokens } from '../../../lib/sesion';
+import { despertarApi, prepararEntrada } from '../../../lib/entrada';
+import { guardarTokens, llamarApi, mensajeDe, type Tokens } from '../../../lib/sesion';
 
 export interface EmpresaOpcion {
   id: string | null;
@@ -71,6 +72,12 @@ export function FormularioIngreso({ inicial }: { inicial?: Paso } = {}) {
     cierre.current = completarCierrePendiente();
   }, []);
 
+  // T-115 (#523): la API despierta y la pantalla de entrada baja mientras se escribe la clave.
+  useEffect(() => {
+    despertarApi();
+    router.prefetch('/inicio');
+  }, [router]);
+
   useEffect(() => {
     if (espera <= 0) return;
     const t = setTimeout(() => {
@@ -83,7 +90,7 @@ export function FormularioIngreso({ inicial }: { inicial?: Paso } = {}) {
 
   function entrar(tokens: Tokens) {
     guardarTokens(tokens);
-    router.push(destinoDe(tokens));
+    router.push(prepararEntrada(tokens));
   }
 
   function procesar(r: RespuestaLogin) {
