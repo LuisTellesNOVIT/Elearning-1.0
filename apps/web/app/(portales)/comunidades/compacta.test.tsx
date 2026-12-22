@@ -130,6 +130,10 @@ describe('Comunidades compacta (T-107 #511)', () => {
     const lista = screen.getByRole('list', { name: 'Ranking de participación' });
     expect(within(lista).getAllByRole('listitem')).toHaveLength(4);
     within(lista).getByText(/Persona 7 \(tú\)/);
+    // T-109 (#515): podio en los tres primeros; el orden para lectores de pantalla no cambia.
+    const filas = within(lista).getAllByRole('listitem');
+    expect(filas.map((f) => f.className.includes('podio'))).toEqual([true, true, true, false]);
+    expect(filas[0]?.textContent).toMatch(/^1/);
     fireEvent.click(screen.getByRole('button', { name: 'Ver los 8' }));
     expect(within(lista).getAllByRole('listitem')).toHaveLength(8);
   });

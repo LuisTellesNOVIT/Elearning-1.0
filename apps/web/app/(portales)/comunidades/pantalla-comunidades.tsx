@@ -367,6 +367,28 @@ function ComunidadActual({
 }
 
 /** Los 3 primeros y la propia posición; los demás de los 10 (RN-COM-10), a pedido (T-107 #511). */
+/** Un color por persona, siempre el mismo, para distinguir a cada quien (T-109 #515). */
+const TONOS = 6;
+function tonoDe(nombre: string): string {
+  let suma = 0;
+  for (const letra of nombre) suma = (suma * 31 + (letra.codePointAt(0) ?? 0)) % 9973;
+  return estilos[`tono${String(suma % TONOS)}`] ?? '';
+}
+
+/** Oro, plata y bronce de los tres primeros. */
+const PODIO = ['oro', 'plata', 'bronce'] as const;
+
+function clasePuesto(r: PosicionRanking, indice: number): string {
+  const podio = PODIO[indice];
+  return [
+    estilos.puesto,
+    podio ? `${estilos.podio ?? ''} ${estilos[podio] ?? ''}` : '',
+    r.soy_yo ? estilos.yo : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
 function Ranking({ puestos }: { puestos: PosicionRanking[] | null }) {
   const [completo, setCompleto] = useState(false);
   const todos = (puestos ?? []).slice(0, 10);
@@ -374,6 +396,9 @@ function Ranking({ puestos }: { puestos: PosicionRanking[] | null }) {
   return (
     <section className={estilos.panel} aria-labelledby="titulo-ranking">
       <h2 id="titulo-ranking" className={estilos.panelTitulo}>
+        <span className={estilos.trofeo}>
+          <Icono nombre="logros" tamano={16} />
+        </span>
         Ranking de participación
       </h2>
       {puestos === null ? null : todos.length === 0 ? (
@@ -382,13 +407,15 @@ function Ranking({ puestos }: { puestos: PosicionRanking[] | null }) {
         </p>
       ) : (
         <ol className={estilos.ranking} aria-label="Ranking de participación">
-          {visibles.map((r) => (
-            <li
-              key={`${String(r.posicion)}-${r.nombre}`}
-              className={r.soy_yo ? `${estilos.puesto} ${estilos.yo}` : estilos.puesto}
-            >
+          {visibles.map((r, i) => (
+            <li key={`${String(r.posicion)}-${r.nombre}`} className={clasePuesto(r, i)}>
               <span className={estilos.posicion}>{r.posicion}</span>
-              <Avatar nombre={r.nombre} foto={r.foto_url} tamano={28} />
+              <Avatar
+                nombre={r.nombre}
+                foto={r.foto_url}
+                tamano={i < PODIO.length ? 44 : 28}
+                className={tonoDe(r.nombre)}
+              />
               <span className={estilos.puestoNombre}>
                 {r.nombre}
                 {r.soy_yo ? ' (tú)' : ''}
@@ -845,7 +872,7 @@ function TarjetaPublicacion({
         {p.autor.foto_url ? (
           <Avatar nombre={p.autor.nombre} foto={p.autor.foto_url} tamano={38} />
         ) : (
-          <span className={estilos.avatar} aria-hidden="true">
+          <span className={`${estilos.avatar ?? ''} ${tonoDe(p.autor.nombre)}`} aria-hidden="true">
             {p.autor.iniciales}
           </span>
         )}
@@ -1157,8 +1184,13 @@ function ItemComentario({
       }
     >
       <p className={estilos.autor}>
-        <Avatar nombre={c.autor.nombre} foto={c.autor.foto_url} tamano={24} /> {c.autor.nombre}{' '}
-        <Distintivo valor={c.autor.distintivo} />{' '}
+        <Avatar
+          nombre={c.autor.nombre}
+          foto={c.autor.foto_url}
+          tamano={24}
+          className={tonoDe(c.autor.nombre)}
+        />{' '}
+        {c.autor.nombre} <Distintivo valor={c.autor.distintivo} />{' '}
         <span className={estilos.dato}>· {cuandoFue(c.creado_en)}</span>
         {c.es_mejor_respuesta && <span className={estilos.resuelta}>Mejor respuesta</span>}
       </p>
