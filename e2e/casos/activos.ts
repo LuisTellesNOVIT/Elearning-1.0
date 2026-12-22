@@ -137,19 +137,17 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-REP-10',
   'CP-REP-11',
   // T-69 · Tablero de la consola (#410, decisión de NOVIT en #45): pasos en
-  // casos/pasos/tablero-consola.ts. Sigue con @propuesto hasta la puerta de la etapa 5 (#386).
+  // casos/pasos/tablero-consola.ts.
   'CP-REP-12',
-  // T-83 · «Por curso» y «Certificados y vencimientos» (#438; P-178 #433, P-183 #454). Siguen con
-  // @propuesto hasta que NOVIT los apruebe.
+  // T-83 · «Por curso» y «Certificados y vencimientos» (#438; P-178 #433, P-183 #454).
   'CP-REP-13',
   'CP-REP-14',
   'CP-REP-15',
   // T-73 · Inicio con comunidades y logros (#418; DF §4.2, decisión #155; P-175 #425): pasos en
-  // casos/pasos/inicio-comunidades.ts. Siguen con @propuesto hasta que NOVIT los apruebe.
+  // casos/pasos/inicio-comunidades.ts.
   'CP-INI-01',
   'CP-INI-02',
   // T-79 · Recordatorios manuales (#434; P-178 #433, P-180 #443): pasos en casos/pasos/recordatorios.ts.
-  // Siguen con @propuesto hasta que NOVIT los apruebe.
   'CP-NOT-16',
   'CP-NOT-17',
   'CP-NOT-18',
@@ -291,8 +289,7 @@ export const CASOS_ACTIVOS: readonly string[] = [
   // HU-T11 · Rutas, lado trabajador (#85).
   'CP-RUT-12',
   'CP-RUT-13',
-  // T-82 · Avance por ruta en la lista del admin (#437; P-178 #433, P-181 #449). Sigue con @propuesto
-  // hasta que NOVIT lo apruebe.
+  // T-82 · Avance por ruta en la lista del admin (#437; P-178 #433, P-181 #449).
   'CP-RUT-14',
   // HU-A08 · Automatizaciones (#81). Casos de P-125 (#237); la evaluación de las 07:00 y la segunda
   // entrega del evento corren con tarea-automatizaciones y el momento del escenario.
@@ -356,8 +353,7 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-CUR-15',
   'CP-CUR-16',
   'CP-CUR-17',
-  // HU-S06 · Equipo de la consola (#325, P-157 #321). Pasos en casos/pasos/equipo-consola.ts. Siguen
-  // con @propuesto hasta que NOVIT confirme sus textos en la puerta de la etapa 4 (#97). CP-USR-24
+  // HU-S06 · Equipo de la consola (#325, P-157 #321). Pasos en casos/pasos/equipo-consola.ts. CP-USR-24
   // se activó con T-55 (#374): la carrera entre los dos últimos superadmin corre en la API
   // controlada del escenario, que cuenta solo a sus dos superadmin (la base compartida tiene los de
   // los demás escenarios), con el candado y la consulta reales.
@@ -366,21 +362,18 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-USR-24',
   'CP-USR-25',
   // T-81 · «Ver perfil» y «Avance» en Usuarios (#436; P-178 #433, P-184 #456): pasos en
-  // casos/pasos/perfil-usuario.ts. Siguen con @propuesto hasta que NOVIT los apruebe.
+  // casos/pasos/perfil-usuario.ts.
   'CP-USR-26',
   'CP-USR-27',
-  // T-89 · Foto de perfil (#465, P-185 #464, @propuesto). Pasos en casos/pasos/foto-perfil.ts.
+  // T-89 · Foto de perfil (#465, P-185 #464). Pasos en casos/pasos/foto-perfil.ts.
   'CP-USR-28',
   'CP-USR-29',
   'CP-USR-30',
   // T-48 · Selector «Sede» en Modo charla (#324, P-154 #316). Pasos en casos/pasos/activacion-admin.ts.
-  // Sigue con @propuesto hasta que NOVIT lo confirme en la puerta de la etapa 4 (#97).
   'CP-ACT-38',
   // T-49 · Contenido SCORM del admin (#340, P-161 #339). Pasos en casos/pasos/contenido-scorm.ts.
-  // Sigue con @propuesto hasta que NOVIT lo confirme.
   'CP-CUR-18',
-  // HU-T10 · Logros y Mi rendimiento (#88; P-159 #323). Pasos en casos/pasos/logros.ts. CP-LOG-08
-  // sigue con @propuesto hasta la puerta de la etapa 4 (#97). CP-LOG-03 (tope diario de comunidad)
+  // HU-T10 · Logros y Mi rendimiento (#88; P-159 #323). Pasos en casos/pasos/logros.ts. CP-LOG-03 (tope diario de comunidad)
   // usa las publicaciones y los comentarios de HU-T09 (#87).
   'CP-LOG-01',
   'CP-LOG-02',
@@ -398,8 +391,7 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-USR-20',
   'CP-USR-21',
   // HU-S01 · Consola de clientes (#90, P-136 #257, P-156 #320, P-160 #330). Pasos en
-  // casos/pasos/consola-clientes.ts. CP-ORG-18 y CP-ORG-19 siguen con @propuesto hasta que NOVIT
-  // los confirme en la puerta de la etapa 4 (#97).
+  // casos/pasos/consola-clientes.ts.
   'CP-ORG-01',
   'CP-ORG-02',
   'CP-ORG-10',
@@ -410,10 +402,9 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-ORG-18',
   'CP-ORG-19',
   // T-59 · Reenvío de la invitación al admin activo con PIN (#378, P-168 #368). Pasos en
-  // casos/pasos/reenvio-admin-pin.ts. Sigue con @propuesto hasta la puerta de la etapa 5 (#386).
+  // casos/pasos/reenvio-admin-pin.ts.
   'CP-ORG-20',
   // HU-T09 · Comunidades (#87; P-132 #253, P-158 #322). Pasos en casos/pasos/comunidades.ts.
-  // CP-COM-21 sigue con @propuesto hasta que NOVIT lo confirme en la puerta de la etapa 4 (#97).
   'CP-COM-01',
   'CP-COM-02',
   'CP-COM-03',
@@ -436,19 +427,18 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-COM-20',
   'CP-COM-21',
   // T-74 · Comunidad del curso, «Preguntar en la comunidad» y «Rendir evaluación →» (#419): pasos en
-  // casos/pasos/comunidad-curso.ts. Sigue con @propuesto hasta que NOVIT lo confirme.
+  // casos/pasos/comunidad-curso.ts.
   'CP-COM-22',
   // T-84 · «📋 Historial» del reproductor y «Moderan:» (#439, P-178 #433): pasos en
-  // casos/pasos/historial-moderadores.ts. Siguen con @propuesto hasta que NOVIT los confirme.
+  // casos/pasos/historial-moderadores.ts.
   'CP-COM-23',
   'CP-COM-24',
   // T-80 · Ficha del curso e historial de versiones (#435; P-178 #433, puntos 2 y 12): pasos en
-  // casos/pasos/ficha-curso.ts. Siguen con @propuesto hasta que NOVIT los confirme.
+  // casos/pasos/ficha-curso.ts.
   'CP-CUR-19',
   'CP-CUR-20',
   // T-85 · Recomendados por puesto, buscador de la cabecera y «Descargar obligatorios» (#440; P-178
-  // #433, puntos 8 a 10): pasos en casos/pasos/recomendados-y-buscador.ts. Siguen con @propuesto
-  // hasta que NOVIT los confirme.
+  // #433, puntos 8 a 10): pasos en casos/pasos/recomendados-y-buscador.ts.
   'CP-CUR-21',
   'CP-CUR-22',
   'CP-PRO-25',
