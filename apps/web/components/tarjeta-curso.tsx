@@ -1,11 +1,12 @@
 /**
- * Tarjeta de un curso en Mis cursos y en el catálogo (HU-T03, #63), con la estructura del prototipo:
- * portada con la categoría y la marca «Obligatorio», título, datos y pie con el avance o la acción.
+ * Tarjeta compacta de un curso en Mis cursos, el catálogo y los cursos descargados (HU-T03, #63;
+ * T-109 #515, opción A aprobada por NOVIT el 22/12/2026): foto a la izquierda y, a la derecha,
+ * categoría, «Obligatorio», título, datos, avisos y el pie con el avance, el estado y la acción.
  */
-import { Silueta } from '@novit/ui';
+import { BarraProgreso, Silueta } from '@novit/ui';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import estilos from './cursos.module.css';
+import estilos from './tarjeta-curso.module.css';
 
 export interface TarjetaCursoProps {
   id: string;
@@ -13,13 +14,17 @@ export interface TarjetaCursoProps {
   portada: string;
   categoria: string;
   obligatorio: boolean;
-  meta: string;
+  /** Líneas de datos: duración, lecciones, nota mínima, fecha límite… */
+  datos: string[];
+  /** Avance de la matrícula; sin él no se muestra la barra. */
+  avance?: number;
   /** Nivel del título según la jerarquía de la pantalla. */
   nivelTitulo?: 2 | 3;
-  /** Clase extra de la pantalla, p. ej. el efecto al pasar el mouse de Mis cursos (T-90 #466). */
-  clase?: string;
-  /** Código del estado visible, para el color de acento de la tarjeta (T-90 #466). */
+  /** Código del estado visible, para el color de acento al pasar el mouse (T-90 #466). */
   estado?: string;
+  /** Avisos debajo de los datos: prerrequisito, fecha para volver a rendir. */
+  avisos?: ReactNode;
+  /** Fila del pie: estado a la izquierda y acción a la derecha. */
   children?: ReactNode;
 }
 
@@ -29,34 +34,41 @@ export function TarjetaCurso({
   portada,
   categoria,
   obligatorio,
-  meta,
+  datos,
+  avance,
   nivelTitulo = 2,
-  clase,
   estado,
+  avisos,
   children,
 }: TarjetaCursoProps) {
   const Titulo = `h${nivelTitulo}` as const;
   return (
-    <article
-      className={clase ? `${estilos.tarjeta} ${clase}` : estilos.tarjeta}
-      data-curso={id}
-      data-estado={estado}
-    >
-      <div className={estilos.portada}>
+    <article className={estilos.tarjeta} data-curso={id} data-estado={estado}>
+      <div className={estilos.foto}>
         {/* La portada es decorativa: el título ya nombra el curso. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={portada} alt="" loading="lazy" />
-        <div className={estilos.marcas}>
-          <span className={estilos.marcaCategoria}>{categoria}</span>
-          {obligatorio ? <span className={estilos.marcaObligatorio}>Obligatorio</span> : null}
-        </div>
       </div>
       <div className={estilos.cuerpo}>
+        <div className={estilos.marcas}>
+          <span className={estilos.categoria}>{categoria}</span>
+          {obligatorio ? <span className={estilos.obligatorio}>Obligatorio</span> : null}
+        </div>
         <Titulo className={estilos.titulo}>
           <Link href={`/cursos/${id}`}>{titulo}</Link>
         </Titulo>
-        <p className={estilos.meta}>{meta}</p>
-        <div className={estilos.pie}>{children}</div>
+        {datos.map((d) => (
+          <p key={d} className={estilos.dato}>
+            {d}
+          </p>
+        ))}
+        {avisos}
+        <div className={estilos.pie}>
+          {avance === undefined ? null : (
+            <BarraProgreso valor={avance} etiqueta={`Avance de ${titulo}`} />
+          )}
+          <div className={estilos.pieFila}>{children}</div>
+        </div>
       </div>
     </article>
   );
@@ -65,13 +77,13 @@ export function TarjetaCurso({
 /** Silueta de 6 tarjetas de curso (T-93 #471), con la misma cuadrícula que las tarjetas. */
 export function SiluetaTarjetas({ cantidad = 6 }: { cantidad?: number }) {
   return (
-    <span className={estilos.cargaTarjetas}>
+    <span className={estilos.grilla}>
       {Array.from({ length: cantidad }, (_, i) => (
-        <span key={i} className={`${estilos.tarjeta} ${estilos.siluetaTarjeta}`}>
-          <Silueta forma="bloque" className={estilos.siluetaPortada} />
+        <span key={i} className={estilos.silueta}>
+          <Silueta forma="bloque" className={estilos.siluetaFoto} />
           <span className={estilos.cuerpo}>
-            <Silueta lineas={2} />
             <Silueta ancho="40%" />
+            <Silueta lineas={2} />
             <Silueta forma="bloque" alto={8} />
           </span>
         </span>

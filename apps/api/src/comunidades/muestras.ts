@@ -10,8 +10,26 @@ import {
 /** Prefijo de las claves de muestra de la semilla (RECURSOS_MUESTRA, `muestra/…`). */
 export const PREFIJO_MUESTRA = 'muestra/';
 
-/** Carpeta `packages/db/muestras` del monorepo (igual desde src y desde dist). */
-const CARPETA_MUESTRAS = resolve(import.meta.dirname, '../../../../packages/db/muestras');
+/**
+ * Dónde buscar las muestras: `packages/db/muestras` del monorepo (igual desde src y desde dist) y
+ * `muestras/` junto a main.js en la función de Vercel, que no lleva el monorepo
+ * (scripts/empaquetar-vercel.mjs, T-107 #511).
+ */
+const CARPETAS_MUESTRAS = [
+  resolve(import.meta.dirname, '../../../../packages/db/muestras'),
+  resolve(import.meta.dirname, '../muestras'),
+];
+
+async function leerMuestra(nombre: string): Promise<Buffer> {
+  for (const carpeta of CARPETAS_MUESTRAS) {
+    try {
+      return await readFile(resolve(carpeta, nombre));
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+    }
+  }
+  throw new Error(`No se encontró la muestra «${nombre}».`);
+}
 
 const TIPOS: Readonly<Record<string, string>> = {
   jpg: 'image/jpeg',
@@ -40,7 +58,7 @@ export class MuestrasComunidad {
         const nombre = basename(clave);
         const tipo = TIPOS[nombre.split('.').pop() ?? ''];
         if (tipo === undefined) return;
-        const contenido = await readFile(resolve(CARPETA_MUESTRAS, nombre));
+        const contenido = await leerMuestra(nombre);
         await this.almacen.guardar(clave, contenido, tipo);
       }
       this.listas.add(clave);

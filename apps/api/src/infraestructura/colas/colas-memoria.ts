@@ -83,11 +83,13 @@ export class ColasMemoria implements ServicioColas {
   }
 
   /**
-   * Espera a que no queden trabajos en curso ni programados para los próximos 5 minutos. Los trabajos
-   * con un retraso mayor (p. ej. la depuración diaria de la auditoría, #141) ni las tareas
-   * periódicas que se reprograman solas (el cierre de intentos, #66) no se esperan.
+   * Espera a que no queden trabajos en curso ni programados para los próximos 10 segundos (alcanza
+   * para los reintentos). No se esperan los trabajos con un retraso mayor (p. ej. la depuración diaria
+   * de la auditoría, #141) ni las tareas periódicas que se reprograman solas (el cierre de intentos,
+   * #66). Con 5 minutos, las pruebas que corrían entre las 06:55 y las 07:00 de Lima esperaban los
+   * avisos retenidos de noche (RN-NOT-02) y fallaban por tiempo (T-109 #515).
    */
-  async esperarVacia(horizonteMs = 300_000): Promise<void> {
+  async esperarVacia(horizonteMs = 10_000): Promise<void> {
     const limite = Date.now() + horizonteMs;
     const pendientes = () =>
       [...this.temporizadores].some(([t, vence]) => !this.periodicos.has(t) && vence < limite);

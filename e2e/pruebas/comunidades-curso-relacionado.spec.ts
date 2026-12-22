@@ -68,6 +68,9 @@ test.describe('Comunidades · Curso relacionado (T-75 #420)', () => {
         .locator('button[aria-pressed="true"]'),
     ).toContainText('Seguridad en planta');
 
+    // El formulario se abre al elegir un tipo (T-107 #511).
+    const tipos = page.getByRole('group', { name: 'Tipo de publicación' });
+    await tipos.getByRole('button', { name: 'Pregunta' }).click();
     const selector = page.getByRole('combobox', { name: 'Curso relacionado' });
     await expect(selector).toHaveValue('');
     await expect(selector.getByRole('option')).toHaveText([
@@ -77,8 +80,10 @@ test.describe('Comunidades · Curso relacionado (T-75 #420)', () => {
     ]);
     await selector.selectOption({ label: 'Trabajos en altura' });
     await page.getByLabel('Tu pregunta').fill('¿Cada cuánto se inspecciona la línea de vida?');
-    await page.getByRole('button', { name: 'Publicar' }).click();
+    await page.getByRole('button', { name: 'Publicar', exact: true }).click();
     await expect(page.getByText('Tu publicación ya está en la comunidad.')).toBeVisible();
+    await expect(selector).toBeHidden();
+    await tipos.getByRole('button', { name: 'Pregunta' }).click();
     await expect(selector).toHaveValue('');
 
     const publicada = await bd().publicacion.findFirst({

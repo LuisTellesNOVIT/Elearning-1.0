@@ -13,7 +13,7 @@ export type FiltroDuracion = '' | 'menos-2h' | '2-4h' | 'mas-4h';
 export type OrdenCatalogo = 'relevancia' | 'nombre' | 'obligatorios';
 
 export const OPCIONES_DURACION: readonly { valor: FiltroDuracion; texto: string }[] = [
-  { valor: '', texto: 'Todas' },
+  { valor: '', texto: 'Duración' },
   { valor: 'menos-2h', texto: 'Menos de 2 h' },
   { valor: '2-4h', texto: '2 a 4 h' },
   { valor: 'mas-4h', texto: 'Más de 4 h' },

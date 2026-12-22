@@ -1,8 +1,8 @@
 /*
- * Pantallas de acceso (HU-T01, #59). T-102 (#494): medidas de la muestra aprobada
- * (docs/diseno/muestra-renovacion.html, sección 3, líneas 192-217): paneles 1.05fr / 1fr, panel de
- * la marca con 44 px de relleno, logo de 36 px arriba, ilustración y ventajas al pie; formulario de
- * hasta 380 px con 18 px entre bloques, campos de 50 px con ícono y botón de 50 px con flecha.
+ * Pantallas de acceso (HU-T01, #59). T-108 (#513): opción A aprobada por NOVIT el 22/12/2026. Desde
+ * 768 px, foto a todo el panel con velo azul noche, logo de FeSeguros, dos tarjetas de la
+ * plataforma, lema y logo de NOVIT; en el celular solo el formulario, sin descargar la foto (bug
+ * #400). El formulario conserva los campos de 50 px con ícono de T-102 (#494).
  */
 .acceso {
   display: grid;
@@ -16,19 +16,17 @@
   display: none;
   flex-direction: column;
   justify-content: space-between;
-  padding: 44px;
+  gap: 24px;
+  padding: 48px 56px 40px;
   overflow: hidden;
   color: #fff;
-  /* El color queda debajo del degradado: el contraste se mide contra él. */
+  /* El color queda debajo de la foto: el contraste se mide contra él. */
   background-color: var(--color-noche);
-  background-image:
-    radial-gradient(circle at 20% 15%, #2f8db4 0, transparent 45%),
-    linear-gradient(160deg, var(--color-profundo), var(--color-noche));
 }
 
 .acceso__portada .fs-logo {
   align-self: flex-start;
-  height: 36px;
+  height: 44px;
   width: auto;
 }
 
@@ -38,47 +36,76 @@
 
 .acceso__lema {
   margin: 0;
-  max-width: 420px;
-  font-size: 2.125rem;
+  max-width: 680px;
+  font-size: clamp(2.125rem, 4vw, 3.625rem);
   font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
-  text-wrap: pretty;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  text-wrap: balance;
 }
 
 .acceso__descripcion {
-  margin: 12px 0 0;
-  max-width: 400px;
-  color: #d6eaf3;
+  margin: 18px 0 0;
+  max-width: 620px;
+  color: #e3f0f6;
+  font-size: clamp(1rem, 1.3vw, 1.1875rem);
+  line-height: 1.45;
 }
 
-.acceso__ilustracion {
-  position: absolute;
-  right: -40px;
-  bottom: 70px;
-  width: 320px;
-  opacity: 0.95;
-}
-
-.acceso__ventajas {
-  position: relative;
+.acceso__novit {
   display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  align-items: center;
+  gap: 12px;
+  margin: 32px 0 0;
+  color: #e3f0f6;
+  font-size: 0.8125rem;
 }
 
-.acceso__ventajas li {
-  display: inline-flex;
+/* La plataforma en dos tarjetas, solo donde caben sin tapar los rostros. */
+.acceso__vista {
+  position: absolute;
+  top: 41%;
+  right: 40px;
+  display: none;
+  gap: 28px;
+  width: 250px;
+}
+
+.acceso__tarjeta {
+  display: grid;
+  gap: 2px;
+  padding: 16px 18px;
+  border-radius: 18px;
+  background: var(--color-superficie);
+  box-shadow: 0 20px 50px rgb(5 25 36 / 35%);
+  color: var(--color-texto);
+}
+
+.acceso__tarjeta--fila {
+  display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 7px 12px;
-  border: 1px solid rgb(255 255 255 / 15%);
-  border-radius: 999px;
-  background: rgb(255 255 255 / 10%);
+  gap: 14px;
+}
+
+.acceso__tarjeta-titulo,
+.acceso__tarjeta-apoyo {
+  display: block;
+}
+
+.acceso__tarjeta-titulo {
+  font-weight: 700;
+}
+
+.acceso__tarjeta-apoyo {
+  color: var(--color-texto-secundario);
   font-size: 0.8125rem;
+}
+
+.acceso__barra {
+  height: 8px;
+  margin-top: 8px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--color-primario) 80%, #dbeaf1 80%);
 }
 
 .acceso__panel {
@@ -94,7 +121,7 @@
   flex-direction: column;
   gap: 18px;
   width: 100%;
-  max-width: 380px;
+  max-width: 400px;
 }
 
 .acceso__formulario > .fs-logo {
@@ -169,6 +196,7 @@
 .acceso__form .fs-boton--primario,
 .acceso__formulario > .fs-boton--primario {
   min-height: 50px;
+  background-image: linear-gradient(90deg, #1b6f93, var(--color-primario));
   font-size: 1rem;
 }
 
@@ -307,11 +335,31 @@
 
 @media (min-width: 768px) {
   .acceso {
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.57fr) minmax(460px, 1fr);
   }
 
+  /* La foto se pide solo aquí: en el celular no se descarga. */
   .acceso__portada {
     display: flex;
+    background-image:
+      linear-gradient(
+        180deg,
+        rgb(11 42 58 / 94%) 0,
+        rgb(11 42 58 / 70%) 12%,
+        rgb(11 42 58 / 12%) 34%,
+        rgb(11 42 58 / 74%) 62%,
+        rgb(11 42 58 / 90%) 80%,
+        rgb(11 42 58 / 96%)
+      ),
+      url('/marca/ingresar.jpg');
+    background-position:
+      center,
+      58% 30%;
+    background-size: auto, cover;
+  }
+
+  .acceso__operador {
+    display: none;
   }
 
   .acceso__panel {
@@ -322,5 +370,30 @@
   /* En escritorio el logo va en el panel de la marca, no sobre el formulario (T-102 #494). */
   .acceso__formulario > .fs-logo {
     display: none;
+  }
+}
+
+/* Entre 768 y 1023 px el panel es angosto: menos relleno y el formulario conserva su ancho. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .acceso {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .acceso__portada {
+    padding: 40px 28px 32px;
+    /* Un trabajador completo en lugar de dos a medias. */
+    background-position:
+      center,
+      33% 30%;
+  }
+
+  .acceso__panel {
+    padding: 32px;
+  }
+}
+
+@media (min-width: 1200px) and (min-height: 800px) {
+  .acceso__vista {
+    display: grid;
   }
 }

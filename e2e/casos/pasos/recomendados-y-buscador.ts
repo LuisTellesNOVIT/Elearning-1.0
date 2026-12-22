@@ -379,6 +379,8 @@ const confirmacion = (page: Page) =>
 
 Cuando(exacto('Juan pulsa «⬇ Descargar obligatorios» en Mis cursos'), async ({ page, mundo }) => {
   const c = leer(mundo, 'descargas');
+  // T-109 (#515): el panel de descarga se abre con «Sin señal», en los filtros.
+  await page.getByRole('button', { name: /^Sin señal/ }).click();
   await page.getByRole('button', { name: '⬇ Descargar obligatorios' }).click();
   const grupo = confirmacion(page);
   await expect(

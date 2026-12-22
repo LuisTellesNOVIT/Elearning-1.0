@@ -11,6 +11,7 @@ import { type CursoDescargado, cursosDescargados } from '../lib/descargas';
 import { EVENTO_SINCRONIZACION, ultimaSincronizacion } from '../lib/reproductor';
 import estilos from './cursos.module.css';
 import { TarjetaCurso } from './tarjeta-curso';
+import tarjetas from './tarjeta-curso.module.css';
 
 function suscribir(avisar: () => void): () => void {
   window.addEventListener(EVENTO_SINCRONIZACION, avisar);
@@ -64,7 +65,7 @@ export function CursosDescargados({ usuarioId }: { usuarioId: string }) {
   return (
     <div className={estilos.pantalla}>
       <EstadoDescargas cursos={cursos} />
-      <ul className={estilos.grilla} aria-label="Cursos descargados">
+      <ul className={tarjetas.grilla} aria-label="Cursos descargados">
         {cursos.map((c) => (
           <li key={c.curso_id}>
             <TarjetaCurso
@@ -73,14 +74,14 @@ export function CursosDescargados({ usuarioId }: { usuarioId: string }) {
               portada={c.portada_url}
               categoria={c.categoria}
               obligatorio={c.obligatorio}
-              meta={textoLeccionesDisponibles(c.lecciones.length, c.lecciones_total)}
+              datos={[textoLeccionesDisponibles(c.lecciones.length, c.lecciones_total)]}
             >
-              <p className={estilos.descargaLista}>
+              <p className={tarjetas.descargado}>
                 {MENSAJES_DESCARGA.disponible}
-                <span className={estilos.descargaDetalle}>{tamanoLegible(c.bytes)}</span>
+                {` · ${tamanoLegible(c.bytes)}`}
               </p>
               <Link
-                className={estilos.accion}
+                className={tarjetas.accion}
                 href={`/cursos/${c.curso_id}`}
                 aria-label={`Abrir ${c.titulo}`}
               >

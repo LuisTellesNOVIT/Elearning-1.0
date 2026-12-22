@@ -5,6 +5,8 @@
  * comentarios de un nivel, «Útil», votos, asistencia, confirmación de lectura, reportes, mejor
  * respuesta, el ranking de 30 días y, para quien modera, la cola de contenido reportado.
  * Pestañas del DF (Todo, Preguntas, Sin responder, Anuncios, Eventos), no las 7 del prototipo.
+ * T-107 (#511): el compositor se abre al usarlo, cada tarjeta muestra una sola respuesta y el resto se
+ * abre a pedido, y el resumen lateral solo enseña los bloques que tienen contenido.
  */
 import {
   ETIQUETA_MOTIVO_REPORTE,
@@ -13,8 +15,18 @@ import {
   type MotivoReporte,
   type TipoPublicacion,
 } from '@novit/reglas';
-import { Alerta, Avatar, Boton, Cargando, Pestanas, Silueta, Vacio } from '@novit/ui';
-import { type SubmitEvent, useCallback, useEffect, useId, useState } from 'react';
+import {
+  Alerta,
+  Avatar,
+  Boton,
+  Cargando,
+  Icono,
+  type NombreIcono,
+  Pestanas,
+  Silueta,
+  Vacio,
+} from '@novit/ui';
+import { type SubmitEvent, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { PortalConSesion } from '../../../components/portal-con-sesion';
 import {
   asistir,
@@ -48,12 +60,12 @@ import { cuandoFue, miles } from '../../../lib/logros';
 import type { Respuesta } from '../../../lib/sesion';
 import estilos from './comunidades.module.css';
 
-const ETIQUETA_TIPO: Readonly<Record<TipoPublicacion, { icono: string; nombre: string }>> = {
-  pregunta: { icono: '❓', nombre: 'Pregunta' },
-  practica: { icono: '✅', nombre: 'Buena práctica' },
-  encuesta: { icono: '📊', nombre: 'Encuesta' },
-  anuncio: { icono: '📢', nombre: 'Anuncio' },
-  evento: { icono: '📅', nombre: 'Evento' },
+const ETIQUETA_TIPO: Readonly<Record<TipoPublicacion, { icono: NombreIcono; nombre: string }>> = {
+  pregunta: { icono: 'banco', nombre: 'Pregunta' },
+  practica: { icono: 'escudo', nombre: 'Buena práctica' },
+  encuesta: { icono: 'rendimiento', nombre: 'Encuesta' },
+  anuncio: { icono: 'megafono', nombre: 'Anuncio' },
+  evento: { icono: 'calendario', nombre: 'Evento' },
 };
 
 type Pestana = 'todo' | 'pregunta' | 'sin_responder' | 'anuncio' | 'evento';
@@ -64,6 +76,9 @@ const PESTANAS: readonly { id: Pestana; etiqueta: string }[] = [
   { id: 'anuncio', etiqueta: 'Anuncios' },
   { id: 'evento', etiqueta: 'Eventos' },
 ];
+
+/** Puestos del ranking a la vista antes de «Ver los N» (T-107). */
+const PUESTOS_VISIBLES = 3;
 
 const plural = (n: number, uno: string, varios: string) => `${miles(n)} ${n === 1 ? uno : varios}`;
 
@@ -125,9 +140,6 @@ function Comunidades() {
 
   return (
     <div className={estilos.pantalla}>
-      <p className={estilos.subtitulo}>
-        Pregunta, comparte buenas prácticas y entérate de los avisos de seguridad de tu empresa.
-      </p>
       {lista.length === 0 ? (
         <Alerta tono="info">
           Aún no perteneces a ninguna comunidad. Tu empresa te agrega a las de tu sede y tus cursos.
@@ -147,11 +159,13 @@ function Comunidades() {
                   }}
                 >
                   <span className={estilos.chipNombre}>{c.nombre}</span>
-                  <span className={estilos.chipDato}>
-                    {plural(c.miembros, 'miembro', 'miembros')}
-                    {c.sin_responder > 0 ? ` · ${String(c.sin_responder)} sin responder` : ''}
-                    {c.modero ? ' · Moderas' : ''}
-                  </span>
+                  {c.modero && <span className={estilos.chipDato}>Moderas</span>}
+                  {c.sin_responder > 0 && (
+                    <span className={estilos.chipCuenta} title="Preguntas sin responder">
+                      {c.sin_responder}
+                      <span className={estilos.oculto}> sin responder</span>
+                    </span>
+                  )}
                 </button>
               </li>
             ))}
@@ -159,18 +173,18 @@ function Comunidades() {
         </nav>
       )}
 
-      {comunidad !== null && (
-        <ComunidadActual
-          key={comunidad.id}
-          comunidad={comunidad}
-          destacada={destacada}
+      {modera && (
+        <Moderacion
           alCambiar={() => {
             setVersion((v) => v + 1);
           }}
         />
       )}
-      {modera && (
-        <Moderacion
+      {comunidad !== null && (
+        <ComunidadActual
+          key={comunidad.id}
+          comunidad={comunidad}
+          destacada={destacada}
           alCambiar={() => {
             setVersion((v) => v + 1);
           }}
@@ -305,34 +319,35 @@ function ComunidadActual({
             <p className={estilos.nota}>Moderan: {comunidad.moderadores.join(', ')}</p>
           )}
         </section>
-        <section className={estilos.panel} aria-labelledby="titulo-eventos">
-          <h2 id="titulo-eventos" className={estilos.panelTitulo}>
-            Próximos eventos
-          </h2>
-          {eventos.length === 0 ? (
-            <p className={estilos.panelVacio}>No hay eventos programados.</p>
-          ) : (
+        {eventos.length > 0 && (
+          <section className={estilos.panel} aria-labelledby="titulo-eventos">
+            <h2 id="titulo-eventos" className={estilos.panelTitulo}>
+              Próximos eventos
+            </h2>
             <ul className={estilos.lista}>
               {eventos.slice(0, 3).map((p) => (
-                <li key={p.id}>
-                  <a href={`#publicacion-${p.id}`} className={estilos.enlace}>
-                    {p.texto.slice(0, 80)}
-                  </a>
-                  <span className={estilos.dato}>
-                    {p.evento ? fechaEvento(p.evento.fecha) : ''}
+                <li key={p.id} className={estilos.eventoFila}>
+                  <span className={estilos.eventoIcono}>
+                    <Icono nombre="calendario" />
+                  </span>
+                  <span className={estilos.eventoDatos}>
+                    <a href={`#publicacion-${p.id}`} className={estilos.enlace}>
+                      {p.texto.slice(0, 80)}
+                    </a>
+                    <span className={estilos.dato}>
+                      {p.evento ? fechaEvento(p.evento.fecha) : ''}
+                    </span>
                   </span>
                 </li>
               ))}
             </ul>
-          )}
-        </section>
-        <section className={estilos.panel} aria-labelledby="titulo-pendientes">
-          <h2 id="titulo-pendientes" className={estilos.panelTitulo}>
-            Preguntas sin responder
-          </h2>
-          {pendientes.length === 0 ? (
-            <p className={estilos.panelVacio}>✔ Todas las preguntas tienen respuesta.</p>
-          ) : (
+          </section>
+        )}
+        {pendientes.length > 0 && (
+          <section className={estilos.panel} aria-labelledby="titulo-pendientes">
+            <h2 id="titulo-pendientes" className={estilos.panelTitulo}>
+              Preguntas sin responder
+            </h2>
             <ul className={estilos.lista}>
               {pendientes.slice(0, 3).map((p) => (
                 <li key={p.id}>
@@ -343,42 +358,94 @@ function ComunidadActual({
                 </li>
               ))}
             </ul>
-          )}
-        </section>
-        <section className={estilos.panel} aria-labelledby="titulo-ranking">
-          <h2 id="titulo-ranking" className={estilos.panelTitulo}>
-            Ranking de participación
-          </h2>
-          {puestos === null ? null : puestos.length === 0 ? (
-            <p className={estilos.panelVacio}>
-              Aún nadie suma puntos este mes. Publica o responde para aparecer aquí.
-            </p>
-          ) : (
-            <ol className={estilos.ranking} aria-label="Ranking de participación">
-              {puestos.slice(0, 10).map((r) => (
-                <li
-                  key={`${String(r.posicion)}-${r.nombre}`}
-                  className={r.soy_yo ? `${estilos.puesto} ${estilos.yo}` : estilos.puesto}
-                >
-                  <span className={estilos.posicion}>{r.posicion}</span>
-                  <Avatar nombre={r.nombre} foto={r.foto_url} tamano={28} />
-                  <span className={estilos.puestoNombre}>
-                    {r.nombre}
-                    {r.soy_yo ? ' (tú)' : ''}
-                    {r.sede !== null && <span className={estilos.dato}>{r.sede}</span>}
-                  </span>
-                  <span className={estilos.puestoPuntos}>{miles(r.puntos)} pts</span>
-                </li>
-              ))}
-            </ol>
-          )}
-          <p className={estilos.nota}>
-            Puntos de comunidad de los últimos 30 días en tu empresa: +15 por publicar o responder,
-            hasta 5 aportes al día.
-          </p>
-        </section>
+          </section>
+        )}
+        <Ranking puestos={puestos} />
       </aside>
     </div>
+  );
+}
+
+/** Los 3 primeros y la propia posición; los demás de los 10 (RN-COM-10), a pedido (T-107 #511). */
+/** Un color por persona, siempre el mismo, para distinguir a cada quien (T-109 #515). */
+const TONOS = 6;
+function tonoDe(nombre: string): string {
+  let suma = 0;
+  for (const letra of nombre) suma = (suma * 31 + (letra.codePointAt(0) ?? 0)) % 9973;
+  return estilos[`tono${String(suma % TONOS)}`] ?? '';
+}
+
+/** Oro, plata y bronce de los tres primeros. */
+const PODIO = ['oro', 'plata', 'bronce'] as const;
+
+function clasePuesto(r: PosicionRanking, indice: number): string {
+  const podio = PODIO[indice];
+  return [
+    estilos.puesto,
+    podio ? `${estilos.podio ?? ''} ${estilos[podio] ?? ''}` : '',
+    r.soy_yo ? estilos.yo : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
+
+function Ranking({ puestos }: { puestos: PosicionRanking[] | null }) {
+  const [completo, setCompleto] = useState(false);
+  const todos = (puestos ?? []).slice(0, 10);
+  const visibles = completo ? todos : todos.filter((r, i) => i < PUESTOS_VISIBLES || r.soy_yo);
+  return (
+    <section className={estilos.panel} aria-labelledby="titulo-ranking">
+      <h2 id="titulo-ranking" className={estilos.panelTitulo}>
+        <span className={estilos.trofeo}>
+          <Icono nombre="logros" tamano={16} />
+        </span>
+        Ranking de participación
+      </h2>
+      {puestos === null ? null : todos.length === 0 ? (
+        <p className={estilos.panelVacio}>
+          Aún nadie suma puntos este mes. Publica o responde para aparecer aquí.
+        </p>
+      ) : (
+        <ol className={estilos.ranking} aria-label="Ranking de participación">
+          {visibles.map((r, i) => (
+            <li key={`${String(r.posicion)}-${r.nombre}`} className={clasePuesto(r, i)}>
+              <span className={estilos.posicion}>{r.posicion}</span>
+              <Avatar
+                nombre={r.nombre}
+                foto={r.foto_url}
+                tamano={i < PODIO.length ? 44 : 28}
+                className={tonoDe(r.nombre)}
+              />
+              <span className={estilos.puestoNombre}>
+                {r.nombre}
+                {r.soy_yo ? ' (tú)' : ''}
+                {r.sede !== null && <span className={estilos.dato}>{r.sede}</span>}
+              </span>
+              <span className={estilos.puestoPuntos}>{miles(r.puntos)} pts</span>
+            </li>
+          ))}
+        </ol>
+      )}
+      {(completo || visibles.length < todos.length) && (
+        <button
+          type="button"
+          className={estilos.verMas}
+          aria-expanded={completo}
+          onClick={() => {
+            setCompleto(!completo);
+          }}
+        >
+          {completo ? 'Ver menos' : `Ver los ${String(todos.length)}`}
+        </button>
+      )}
+      <details className={estilos.detalle}>
+        <summary>¿Cómo se suman los puntos?</summary>
+        <p className={estilos.nota}>
+          Puntos de comunidad de los últimos 30 días en tu empresa: +15 por publicar o responder,
+          hasta 5 aportes al día.
+        </p>
+      </details>
+    </section>
   );
 }
 
@@ -388,6 +455,8 @@ function Compositor({ comunidad, alPublicar }: { comunidad: Comunidad; alPublica
   const base = useId();
   const permitidos = comunidad.tipos_permitidos;
   const [tipo, setTipo] = useState<TipoPublicacion>(permitidos[0] ?? 'pregunta');
+  const [abierto, setAbierto] = useState(false);
+  const areaTexto = useRef<HTMLTextAreaElement>(null);
   const [texto, setTexto] = useState('');
   const [opciones, setOpciones] = useState(['', '']);
   const [cierre, setCierre] = useState(String(LIMITES_COMUNIDAD.cierrePorDefectoDias));
@@ -401,8 +470,10 @@ function Compositor({ comunidad, alPublicar }: { comunidad: Comunidad; alPublica
   const [mensaje, setMensaje] = useState<{ tono: 'error' | 'exito'; texto: string } | null>(null);
   const [enviando, setEnviando] = useState(false);
 
-  // «📘 Curso relacionado» (T-75 #420): los cursos del trabajador, una sola vez.
+  // «Curso relacionado» (T-75 #420): los cursos del trabajador, al abrir el formulario (T-107).
   useEffect(() => {
+    if (!abierto) return;
+    areaTexto.current?.focus();
     let vigente = true;
     void cursosParaPublicar().then((lista) => {
       if (vigente) setCursos(lista);
@@ -410,7 +481,7 @@ function Compositor({ comunidad, alPublicar }: { comunidad: Comunidad; alPublica
     return () => {
       vigente = false;
     };
-  }, []);
+  }, [abierto]);
 
   if (permitidos.length === 0) return null;
   const moderadores = !permitidos.includes('anuncio');
@@ -424,6 +495,13 @@ function Compositor({ comunidad, alPublicar }: { comunidad: Comunidad; alPublica
     setImagen(null);
     setCurso('');
     setErrores({});
+  }
+
+  function abrir(elegido: TipoPublicacion) {
+    setTipo(elegido);
+    setErrores({});
+    setMensaje(null);
+    setAbierto(true);
   }
 
   async function alElegirImagen(archivo: File | undefined) {
@@ -462,6 +540,7 @@ function Compositor({ comunidad, alPublicar }: { comunidad: Comunidad; alPublica
     setEnviando(false);
     if (r.ok) {
       limpiar();
+      setAbierto(false);
       setMensaje({ tono: 'exito', texto: 'Tu publicación ya está en la comunidad.' });
       alPublicar();
       return;
@@ -481,227 +560,254 @@ function Compositor({ comunidad, alPublicar }: { comunidad: Comunidad; alPublica
 
   return (
     <section className={estilos.compositor} aria-labelledby={`${base}-titulo`}>
-      <h2 id={`${base}-titulo`} className={estilos.compositorTitulo}>
+      <h2 id={`${base}-titulo`} className={estilos.oculto}>
         Publicar en {comunidad.nombre} como
       </h2>
+      {!abierto && (
+        <button
+          type="button"
+          className={estilos.invitacion}
+          onClick={() => {
+            abrir(tipo);
+          }}
+        >
+          <Icono nombre="editar" />
+          ¿Qué quieres compartir con {comunidad.nombre}?
+        </button>
+      )}
       <div className={estilos.tipos} role="group" aria-label="Tipo de publicación">
         {permitidos.map((t) => (
           <button
             key={t}
             type="button"
             className={estilos.tipo}
-            aria-pressed={t === tipo}
+            data-tipo={t}
+            aria-pressed={abierto && t === tipo}
             onClick={() => {
-              setTipo(t);
-              setErrores({});
+              abrir(t);
             }}
           >
-            <span aria-hidden="true">{ETIQUETA_TIPO[t].icono} </span>
+            <Icono nombre={ETIQUETA_TIPO[t].icono} />
             {ETIQUETA_TIPO[t].nombre}
           </button>
         ))}
       </div>
-      {moderadores && (
+      {mensaje && <Alerta tono={mensaje.tono}>{mensaje.texto}</Alerta>}
+      {abierto && moderadores && (
         <p className={estilos.nota}>
           Los anuncios y eventos los publican los moderadores de la comunidad.
         </p>
       )}
-      <form onSubmit={(e) => void enviar(e)} className={estilos.formulario} noValidate>
-        <label htmlFor={`${base}-texto`} className={estilos.etiqueta}>
-          {tipo === 'pregunta'
-            ? 'Tu pregunta'
-            : tipo === 'encuesta'
-              ? 'Pregunta de la encuesta'
-              : tipo === 'evento'
-                ? 'Descripción del evento'
-                : tipo === 'anuncio'
-                  ? 'Texto del anuncio'
-                  : 'Cuenta tu buena práctica'}
-        </label>
-        <textarea
-          id={`${base}-texto`}
-          className={estilos.areaTexto}
-          rows={3}
-          maxLength={LIMITES_COMUNIDAD.textoPublicacion}
-          value={texto}
-          aria-invalid={errores.texto ? true : undefined}
-          aria-describedby={describe('texto') ?? `${base}-contador`}
-          onChange={(e) => {
-            setTexto(e.target.value);
-          }}
-        />
-        <span id={`${base}-contador`} className={estilos.dato}>
-          {miles(texto.length)} de {miles(LIMITES_COMUNIDAD.textoPublicacion)} caracteres
-        </span>
-        {ayuda('texto')}
+      {abierto && (
+        <form onSubmit={(e) => void enviar(e)} className={estilos.formulario} noValidate>
+          <label htmlFor={`${base}-texto`} className={estilos.etiqueta}>
+            {tipo === 'pregunta'
+              ? 'Tu pregunta'
+              : tipo === 'encuesta'
+                ? 'Pregunta de la encuesta'
+                : tipo === 'evento'
+                  ? 'Descripción del evento'
+                  : tipo === 'anuncio'
+                    ? 'Texto del anuncio'
+                    : 'Cuenta tu buena práctica'}
+          </label>
+          <textarea
+            ref={areaTexto}
+            id={`${base}-texto`}
+            className={estilos.areaTexto}
+            rows={3}
+            maxLength={LIMITES_COMUNIDAD.textoPublicacion}
+            value={texto}
+            aria-invalid={errores.texto ? true : undefined}
+            aria-describedby={describe('texto') ?? `${base}-contador`}
+            onChange={(e) => {
+              setTexto(e.target.value);
+            }}
+          />
+          <span id={`${base}-contador`} className={estilos.dato}>
+            {miles(texto.length)} de {miles(LIMITES_COMUNIDAD.textoPublicacion)} caracteres
+          </span>
+          {ayuda('texto')}
 
-        {tipo === 'encuesta' && (
-          <fieldset className={estilos.grupo}>
-            <legend className={estilos.etiqueta}>Opciones (de 2 a 4)</legend>
-            {opciones.map((o, i) => (
-              <div key={i} className={estilos.fila}>
-                <label htmlFor={`${base}-opcion-${String(i)}`} className={estilos.oculto}>
-                  Opción {i + 1}
-                </label>
-                <input
-                  id={`${base}-opcion-${String(i)}`}
-                  className={estilos.campo}
-                  placeholder={`Opción ${String(i + 1)}`}
-                  maxLength={LIMITES_COMUNIDAD.opcion}
-                  value={o}
-                  onChange={(e) => {
-                    setOpciones(opciones.map((x, j) => (j === i ? e.target.value : x)));
-                  }}
-                />
-                {opciones.length > 2 && (
-                  <Boton
-                    variante="texto"
-                    aria-label={`Quitar la opción ${String(i + 1)}`}
-                    onClick={() => {
-                      setOpciones(opciones.filter((_, j) => j !== i));
+          {tipo === 'encuesta' && (
+            <fieldset className={estilos.grupo}>
+              <legend className={estilos.etiqueta}>Opciones (de 2 a 4)</legend>
+              {opciones.map((o, i) => (
+                <div key={i} className={estilos.fila}>
+                  <label htmlFor={`${base}-opcion-${String(i)}`} className={estilos.oculto}>
+                    Opción {i + 1}
+                  </label>
+                  <input
+                    id={`${base}-opcion-${String(i)}`}
+                    className={estilos.campo}
+                    placeholder={`Opción ${String(i + 1)}`}
+                    maxLength={LIMITES_COMUNIDAD.opcion}
+                    value={o}
+                    onChange={(e) => {
+                      setOpciones(opciones.map((x, j) => (j === i ? e.target.value : x)));
                     }}
-                  >
-                    Quitar
-                  </Boton>
-                )}
-              </div>
-            ))}
-            {opciones.length < LIMITES_COMUNIDAD.opcionesMax && (
-              <Boton
-                variante="secundario"
-                onClick={() => {
-                  setOpciones([...opciones, '']);
-                }}
-              >
-                Agregar opción
-              </Boton>
-            )}
-            {ayuda('opciones')}
-            <label htmlFor={`${base}-cierre`} className={estilos.etiqueta}>
-              Cierra en (días)
-            </label>
-            <input
-              id={`${base}-cierre`}
-              className={estilos.campoCorto}
-              type="number"
-              min={1}
-              max={30}
-              value={cierre}
-              aria-describedby={describe('cierre_dias')}
-              onChange={(e) => {
-                setCierre(e.target.value);
-              }}
-            />
-            {ayuda('cierre_dias')}
-          </fieldset>
-        )}
-
-        {tipo === 'evento' && (
-          <fieldset className={estilos.grupo}>
-            <legend className={estilos.etiqueta}>Datos del evento</legend>
-            <label htmlFor={`${base}-fecha`} className={estilos.etiqueta}>
-              Fecha y hora
-            </label>
-            <input
-              id={`${base}-fecha`}
-              className={estilos.campo}
-              type="datetime-local"
-              value={fecha}
-              aria-invalid={errores.evento_fecha ? true : undefined}
-              aria-describedby={describe('evento_fecha')}
-              onChange={(e) => {
-                setFecha(e.target.value);
-              }}
-            />
-            {ayuda('evento_fecha')}
-            <label htmlFor={`${base}-lugar`} className={estilos.etiqueta}>
-              Lugar (opcional)
-            </label>
-            <input
-              id={`${base}-lugar`}
-              className={estilos.campo}
-              maxLength={LIMITES_COMUNIDAD.lugar}
-              value={lugar}
-              onChange={(e) => {
-                setLugar(e.target.value);
-              }}
-            />
-            <label htmlFor={`${base}-cupos`} className={estilos.etiqueta}>
-              Cupos (vacío = sin límite)
-            </label>
-            <input
-              id={`${base}-cupos`}
-              className={estilos.campoCorto}
-              type="number"
-              min={1}
-              value={cupos}
-              aria-describedby={describe('evento_cupos')}
-              onChange={(e) => {
-                setCupos(e.target.value);
-              }}
-            />
-            {ayuda('evento_cupos')}
-          </fieldset>
-        )}
-
-        {(tipo === 'practica' || tipo === 'pregunta') && (
-          <div className={estilos.grupo}>
-            <label htmlFor={`${base}-imagen`} className={estilos.etiqueta}>
-              Foto (opcional, JPG o PNG de hasta 5 MB)
-            </label>
-            <input
-              id={`${base}-imagen`}
-              type="file"
-              accept="image/jpeg,image/png"
-              aria-describedby={describe('imagen_key')}
-              onChange={(e) => void alElegirImagen(e.target.files?.[0])}
-            />
-            {imagen && (
-              <p className={estilos.dato}>
-                Foto lista: {imagen.nombre}{' '}
+                  />
+                  {opciones.length > 2 && (
+                    <Boton
+                      variante="texto"
+                      aria-label={`Quitar la opción ${String(i + 1)}`}
+                      onClick={() => {
+                        setOpciones(opciones.filter((_, j) => j !== i));
+                      }}
+                    >
+                      Quitar
+                    </Boton>
+                  )}
+                </div>
+              ))}
+              {opciones.length < LIMITES_COMUNIDAD.opcionesMax && (
                 <Boton
-                  variante="texto"
+                  variante="secundario"
                   onClick={() => {
-                    setImagen(null);
+                    setOpciones([...opciones, '']);
                   }}
                 >
-                  Quitar foto
+                  Agregar opción
                 </Boton>
-              </p>
+              )}
+              {ayuda('opciones')}
+              <label htmlFor={`${base}-cierre`} className={estilos.etiqueta}>
+                Cierra en (días)
+              </label>
+              <input
+                id={`${base}-cierre`}
+                className={estilos.campoCorto}
+                type="number"
+                min={1}
+                max={30}
+                value={cierre}
+                aria-describedby={describe('cierre_dias')}
+                onChange={(e) => {
+                  setCierre(e.target.value);
+                }}
+              />
+              {ayuda('cierre_dias')}
+            </fieldset>
+          )}
+
+          {tipo === 'evento' && (
+            <fieldset className={estilos.grupo}>
+              <legend className={estilos.etiqueta}>Datos del evento</legend>
+              <label htmlFor={`${base}-fecha`} className={estilos.etiqueta}>
+                Fecha y hora
+              </label>
+              <input
+                id={`${base}-fecha`}
+                className={estilos.campo}
+                type="datetime-local"
+                value={fecha}
+                aria-invalid={errores.evento_fecha ? true : undefined}
+                aria-describedby={describe('evento_fecha')}
+                onChange={(e) => {
+                  setFecha(e.target.value);
+                }}
+              />
+              {ayuda('evento_fecha')}
+              <label htmlFor={`${base}-lugar`} className={estilos.etiqueta}>
+                Lugar (opcional)
+              </label>
+              <input
+                id={`${base}-lugar`}
+                className={estilos.campo}
+                maxLength={LIMITES_COMUNIDAD.lugar}
+                value={lugar}
+                onChange={(e) => {
+                  setLugar(e.target.value);
+                }}
+              />
+              <label htmlFor={`${base}-cupos`} className={estilos.etiqueta}>
+                Cupos (vacío = sin límite)
+              </label>
+              <input
+                id={`${base}-cupos`}
+                className={estilos.campoCorto}
+                type="number"
+                min={1}
+                value={cupos}
+                aria-describedby={describe('evento_cupos')}
+                onChange={(e) => {
+                  setCupos(e.target.value);
+                }}
+              />
+              {ayuda('evento_cupos')}
+            </fieldset>
+          )}
+
+          <div className={estilos.extras}>
+            {(tipo === 'practica' || tipo === 'pregunta') && (
+              <div className={estilos.grupo}>
+                <label htmlFor={`${base}-imagen`} className={estilos.etiqueta}>
+                  Foto (opcional, JPG o PNG de hasta 5 MB)
+                </label>
+                <input
+                  id={`${base}-imagen`}
+                  type="file"
+                  accept="image/jpeg,image/png"
+                  aria-describedby={describe('imagen_key')}
+                  onChange={(e) => void alElegirImagen(e.target.files?.[0])}
+                />
+                {imagen && (
+                  <p className={estilos.dato}>
+                    Foto lista: {imagen.nombre}{' '}
+                    <Boton
+                      variante="texto"
+                      onClick={() => {
+                        setImagen(null);
+                      }}
+                    >
+                      Quitar foto
+                    </Boton>
+                  </p>
+                )}
+                {ayuda('imagen_key')}
+              </div>
             )}
-            {ayuda('imagen_key')}
+            <div className={estilos.grupo}>
+              <label htmlFor={`${base}-curso`} className={estilos.etiqueta}>
+                Curso relacionado
+              </label>
+              <select
+                id={`${base}-curso`}
+                className={estilos.campo}
+                value={curso}
+                aria-invalid={errores.curso_id ? true : undefined}
+                aria-describedby={describe('curso_id')}
+                onChange={(e) => {
+                  setCurso(e.target.value);
+                }}
+              >
+                <option value="">Sin curso relacionado</option>
+                {cursos.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.titulo}
+                  </option>
+                ))}
+              </select>
+              {ayuda('curso_id')}
+            </div>
           </div>
-        )}
-        <div className={estilos.grupo}>
-          <label htmlFor={`${base}-curso`} className={estilos.etiqueta}>
-            <span aria-hidden="true">📘 </span>Curso relacionado
-          </label>
-          <select
-            id={`${base}-curso`}
-            className={estilos.campo}
-            value={curso}
-            aria-invalid={errores.curso_id ? true : undefined}
-            aria-describedby={describe('curso_id')}
-            onChange={(e) => {
-              setCurso(e.target.value);
-            }}
-          >
-            <option value="">Sin curso relacionado</option>
-            {cursos.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.titulo}
-              </option>
-            ))}
-          </select>
-          {ayuda('curso_id')}
-        </div>
-        {mensaje && <Alerta tono={mensaje.tono}>{mensaje.texto}</Alerta>}
-        <div>
-          <Boton type="submit" cargando={enviando}>
-            Publicar
-          </Boton>
-        </div>
-      </form>
+          <div className={estilos.pieFormulario}>
+            <Boton
+              variante="texto"
+              onClick={() => {
+                setAbierto(false);
+                setErrores({});
+                setMensaje(null);
+              }}
+            >
+              Cancelar
+            </Boton>
+            <Boton type="submit" cargando={enviando}>
+              Publicar
+            </Boton>
+          </div>
+        </form>
+      )}
     </section>
   );
 }
@@ -740,6 +846,12 @@ function TarjetaPublicacion({
   const { error, ocupado, ejecutar } = useAccion(alCambiar);
   const [respuesta, setRespuesta] = useState('');
   const [confirmarEliminar, setConfirmarEliminar] = useState(false);
+  const [opciones, setOpciones] = useState(false);
+  const [fotoFallida, setFotoFallida] = useState<string | null>(null);
+  // Con el enlace de la campana, la conversación se muestra completa.
+  const [conversacion, setConversacion] = useState(destacada);
+  const vistaPrevia = p.comentarios.find((c) => c.es_mejor_respuesta) ?? p.comentarios.at(-1);
+  const comentariosVisibles = conversacion ? p.comentarios : vistaPrevia ? [vistaPrevia] : [];
   const oculta = p.estado === 'oculta';
   const tipo = ETIQUETA_TIPO[p.tipo];
 
@@ -760,7 +872,7 @@ function TarjetaPublicacion({
         {p.autor.foto_url ? (
           <Avatar nombre={p.autor.nombre} foto={p.autor.foto_url} tamano={38} />
         ) : (
-          <span className={estilos.avatar} aria-hidden="true">
+          <span className={`${estilos.avatar ?? ''} ${tonoDe(p.autor.nombre)}`} aria-hidden="true">
             {p.autor.iniciales}
           </span>
         )}
@@ -769,8 +881,11 @@ function TarjetaPublicacion({
             {p.autor.nombre} <Distintivo valor={p.autor.distintivo} />
           </span>
           <span className={estilos.dato}>
-            <span aria-hidden="true">{tipo.icono} </span>
-            {tipo.nombre} · {cuandoFue(p.creado_en)}
+            <span className={estilos.tipoNombre}>
+              <Icono nombre={tipo.icono} tamano={14} />
+              {tipo.nombre}
+            </span>{' '}
+            · {cuandoFue(p.creado_en)}
             {p.curso ? ` · ${p.curso.titulo}` : ''}
           </span>
         </div>
@@ -780,6 +895,20 @@ function TarjetaPublicacion({
           ) : (
             <span className={estilos.sinResponder}>Sin responder</span>
           ))}
+        {(p.puede_reportar || p.puede_eliminar) && (
+          <button
+            type="button"
+            className={estilos.masOpciones}
+            aria-label={`Más opciones de la publicación de ${p.autor.nombre}`}
+            aria-expanded={opciones}
+            onClick={() => {
+              setOpciones(!opciones);
+              setConfirmarEliminar(false);
+            }}
+          >
+            <Icono nombre="mas" />
+          </button>
+        )}
       </header>
 
       {oculta ? (
@@ -789,16 +918,26 @@ function TarjetaPublicacion({
       ) : (
         <>
           <p className={estilos.texto}>{p.texto}</p>
-          {p.imagen_url && (
+          {p.imagen_url && fotoFallida === p.imagen_url && (
+            <p className={estilos.dato}>La foto no está disponible.</p>
+          )}
+          {p.imagen_url && fotoFallida !== p.imagen_url && (
             // URL firmada de 15 minutos (P-132): no pasa por el optimizador de imágenes.
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={p.imagen_url} alt={`Foto de ${p.autor.nombre}`} className={estilos.imagen} />
+            <img
+              src={p.imagen_url}
+              alt={`Foto de ${p.autor.nombre}`}
+              className={estilos.imagen}
+              loading="lazy"
+              onError={() => {
+                setFotoFallida(p.imagen_url);
+              }}
+            />
           )}
           {p.encuesta && <BloqueEncuesta publicacion={p} ejecutar={ejecutar} ocupado={ocupado} />}
           {p.evento && (
             <div className={estilos.bloque}>
               <p className={estilos.eventoFecha}>
-                <span aria-hidden="true">📅 </span>
                 {fechaEvento(p.evento.fecha)}
                 {p.evento.lugar ? ` · ${p.evento.lugar}` : ''}
               </p>
@@ -865,56 +1004,75 @@ function TarjetaPublicacion({
             disabled={ocupado || p.propia}
             onClick={() => void ejecutar(() => marcarUtil(p.id, !p.marque_util))}
           >
-            <span aria-hidden="true">👍 </span>Útil · {p.utiles}
+            <Icono nombre="pulgar" tamano={16} />
+            Útil · {p.utiles}
           </button>
         )}
-        <span className={estilos.dato}>
-          {plural(
-            p.total_comentarios,
-            p.tipo === 'pregunta' ? 'respuesta' : 'comentario',
-            p.tipo === 'pregunta' ? 'respuestas' : 'comentarios',
-          )}
-        </span>
-        {p.puede_reportar && (
-          <Reportar
-            reportado={p.reportada}
-            alReportar={(motivo) => ejecutar(() => reportar({ publicacion_id: p.id }, motivo))}
-          />
+        {!oculta && (
+          <button
+            type="button"
+            className={estilos.accion}
+            aria-expanded={conversacion}
+            onClick={() => {
+              setConversacion(!conversacion);
+            }}
+          >
+            <Icono nombre="encuestas" tamano={16} />
+            {p.total_comentarios === 0
+              ? p.tipo === 'pregunta'
+                ? 'Responder'
+                : 'Comentar'
+              : plural(
+                  p.total_comentarios,
+                  p.tipo === 'pregunta' ? 'respuesta' : 'comentario',
+                  p.tipo === 'pregunta' ? 'respuestas' : 'comentarios',
+                )}
+          </button>
         )}
-        {p.puede_eliminar &&
-          (confirmarEliminar ? (
-            <span className={estilos.fila} role="group" aria-label="Confirmar eliminación">
-              <span>¿Eliminar esta publicación?</span>
-              <Boton
-                variante="peligro"
-                disabled={ocupado}
-                onClick={() => void ejecutar(() => eliminarPublicacion(p.id))}
-              >
-                Sí, eliminar
-              </Boton>
+      </div>
+      {opciones && (
+        <div className={estilos.opciones} role="group" aria-label="Opciones de la publicación">
+          {p.puede_reportar && (
+            <Reportar
+              reportado={p.reportada}
+              alReportar={(motivo) => ejecutar(() => reportar({ publicacion_id: p.id }, motivo))}
+            />
+          )}
+          {p.puede_eliminar &&
+            (confirmarEliminar ? (
+              <span className={estilos.fila} role="group" aria-label="Confirmar eliminación">
+                <span>¿Eliminar esta publicación?</span>
+                <Boton
+                  variante="peligro"
+                  disabled={ocupado}
+                  onClick={() => void ejecutar(() => eliminarPublicacion(p.id))}
+                >
+                  Sí, eliminar
+                </Boton>
+                <Boton
+                  variante="texto"
+                  onClick={() => {
+                    setConfirmarEliminar(false);
+                  }}
+                >
+                  No
+                </Boton>
+              </span>
+            ) : (
               <Boton
                 variante="texto"
                 onClick={() => {
-                  setConfirmarEliminar(false);
+                  setConfirmarEliminar(true);
                 }}
               >
-                No
+                Eliminar
               </Boton>
-            </span>
-          ) : (
-            <Boton
-              variante="texto"
-              onClick={() => {
-                setConfirmarEliminar(true);
-              }}
-            >
-              Eliminar
-            </Boton>
-          ))}
-      </div>
+            ))}
+        </div>
+      )}
       {error && <Alerta tono="error">{error}</Alerta>}
 
-      {!oculta && (
+      {!oculta && (conversacion || comentariosVisibles.length > 0) && (
         <section className={estilos.comentarios} aria-label="Respuestas">
           {p.comentarios.length === 0 ? (
             <p className={estilos.dato}>
@@ -924,10 +1082,11 @@ function TarjetaPublicacion({
             </p>
           ) : (
             <ul className={estilos.listaComentarios}>
-              {p.comentarios.map((c) => (
+              {comentariosVisibles.map((c) => (
                 <li key={c.id}>
                   <ItemComentario
                     comentario={c}
+                    resumido={!conversacion}
                     publicacion={p}
                     ejecutar={ejecutar}
                     ocupado={ocupado}
@@ -936,24 +1095,26 @@ function TarjetaPublicacion({
               ))}
             </ul>
           )}
-          <form className={estilos.responder} onSubmit={(e) => void responder(e)}>
-            <label htmlFor={`${base}-respuesta`} className={estilos.oculto}>
-              Tu respuesta
-            </label>
-            <input
-              id={`${base}-respuesta`}
-              className={estilos.campo}
-              placeholder="Tu respuesta"
-              maxLength={LIMITES_COMUNIDAD.textoComentario}
-              value={respuesta}
-              onChange={(e) => {
-                setRespuesta(e.target.value);
-              }}
-            />
-            <Boton type="submit" disabled={ocupado || respuesta.trim() === ''}>
-              Responder
-            </Boton>
-          </form>
+          {conversacion && (
+            <form className={estilos.responder} onSubmit={(e) => void responder(e)}>
+              <label htmlFor={`${base}-respuesta`} className={estilos.oculto}>
+                Tu respuesta
+              </label>
+              <input
+                id={`${base}-respuesta`}
+                className={estilos.campo}
+                placeholder="Tu respuesta"
+                maxLength={LIMITES_COMUNIDAD.textoComentario}
+                value={respuesta}
+                onChange={(e) => {
+                  setRespuesta(e.target.value);
+                }}
+              />
+              <Boton type="submit" disabled={ocupado || respuesta.trim() === ''}>
+                Responder
+              </Boton>
+            </form>
+          )}
         </section>
       )}
     </article>
@@ -1001,11 +1162,14 @@ function BloqueEncuesta({
 
 function ItemComentario({
   comentario: c,
+  resumido = false,
   publicacion: p,
   ejecutar,
   ocupado,
 }: {
   comentario: Comentario;
+  /** Vista previa en la tarjeta: solo el texto, sin acciones ni respuestas (T-107 #511). */
+  resumido?: boolean;
   publicacion: Publicacion;
   ejecutar: (a: () => Promise<Respuesta<unknown>>) => Promise<boolean>;
   ocupado: boolean;
@@ -1020,54 +1184,61 @@ function ItemComentario({
       }
     >
       <p className={estilos.autor}>
-        <Avatar nombre={c.autor.nombre} foto={c.autor.foto_url} tamano={24} /> {c.autor.nombre}{' '}
-        <Distintivo valor={c.autor.distintivo} />{' '}
+        <Avatar
+          nombre={c.autor.nombre}
+          foto={c.autor.foto_url}
+          tamano={24}
+          className={tonoDe(c.autor.nombre)}
+        />{' '}
+        {c.autor.nombre} <Distintivo valor={c.autor.distintivo} />{' '}
         <span className={estilos.dato}>· {cuandoFue(c.creado_en)}</span>
-        {c.es_mejor_respuesta && <span className={estilos.resuelta}>★ Mejor respuesta</span>}
+        {c.es_mejor_respuesta && <span className={estilos.resuelta}>Mejor respuesta</span>}
       </p>
       <p className={estilos.texto}>
         {c.estado === 'oculta'
           ? 'Oculto por moderación: tiene reportes de la comunidad. Solo tú lo ves mientras se revisa.'
           : c.texto}
       </p>
-      <div className={estilos.acciones}>
-        {c.puede_marcar_mejor && !c.es_mejor_respuesta && (
-          <Boton
-            variante="texto"
-            disabled={ocupado}
-            onClick={() => void ejecutar(() => mejorRespuesta(p.id, c.id))}
-          >
-            ★ Marcar como mejor respuesta
-          </Boton>
-        )}
-        {c.padre_id === null && c.estado === 'publicada' && (
-          <Boton
-            variante="texto"
-            aria-expanded={abierto}
-            onClick={() => {
-              setAbierto(!abierto);
-            }}
-          >
-            Responder a {c.autor.nombre.split(' ')[0]}
-          </Boton>
-        )}
-        {c.puede_reportar && (
-          <Reportar
-            reportado={c.reportado}
-            alReportar={(motivo) => ejecutar(() => reportar({ comentario_id: c.id }, motivo))}
-          />
-        )}
-        {c.puede_eliminar && (
-          <Boton
-            variante="texto"
-            disabled={ocupado}
-            onClick={() => void ejecutar(() => eliminarComentario(c.id))}
-          >
-            Eliminar
-          </Boton>
-        )}
-      </div>
-      {abierto && (
+      {!resumido && (
+        <div className={estilos.acciones}>
+          {c.puede_marcar_mejor && !c.es_mejor_respuesta && (
+            <Boton
+              variante="texto"
+              disabled={ocupado}
+              onClick={() => void ejecutar(() => mejorRespuesta(p.id, c.id))}
+            >
+              ★ Marcar como mejor respuesta
+            </Boton>
+          )}
+          {c.padre_id === null && c.estado === 'publicada' && (
+            <Boton
+              variante="texto"
+              aria-expanded={abierto}
+              onClick={() => {
+                setAbierto(!abierto);
+              }}
+            >
+              Responder a {c.autor.nombre.split(' ')[0]}
+            </Boton>
+          )}
+          {c.puede_reportar && (
+            <Reportar
+              reportado={c.reportado}
+              alReportar={(motivo) => ejecutar(() => reportar({ comentario_id: c.id }, motivo))}
+            />
+          )}
+          {c.puede_eliminar && (
+            <Boton
+              variante="texto"
+              disabled={ocupado}
+              onClick={() => void ejecutar(() => eliminarComentario(c.id))}
+            >
+              Eliminar
+            </Boton>
+          )}
+        </div>
+      )}
+      {!resumido && abierto && (
         <form
           className={estilos.responder}
           onSubmit={(e) => {
@@ -1098,7 +1269,7 @@ function ItemComentario({
           </Boton>
         </form>
       )}
-      {c.respuestas.length > 0 && (
+      {!resumido && c.respuestas.length > 0 && (
         <ul className={estilos.listaComentarios}>
           {c.respuestas.map((r) => (
             <li key={r.id}>
@@ -1210,11 +1381,18 @@ function Moderacion({ alCambiar }: { alCambiar: () => void }) {
     }
   }
 
+  // Sin reportes pendientes no ocupa espacio (T-107 #511).
+  if (error === null && (datos === null || datos.length === 0)) return null;
+
   return (
-    <section className={estilos.panel} aria-labelledby="titulo-moderacion">
-      <h2 id="titulo-moderacion" className={estilos.panelTitulo}>
-        Contenido reportado en las comunidades que moderas
-      </h2>
+    <details className={`${estilos.panel} ${estilos.moderacion}`}>
+      <summary>
+        <Icono nombre="escudo" />
+        <h2 className={estilos.moderacionTitulo}>
+          Contenido reportado en las comunidades que moderas
+        </h2>
+        {datos !== null && <span className={estilos.chipCuenta}>{datos.length}</span>}
+      </summary>
       {error && <Alerta tono="error">{error}</Alerta>}
       {datos === null ? null : datos.length === 0 ? (
         <p className={estilos.panelVacio}>No hay reportes pendientes.</p>
@@ -1248,6 +1426,6 @@ function Moderacion({ alCambiar }: { alCambiar: () => void }) {
           ))}
         </ul>
       )}
-    </section>
+    </details>
   );
 }

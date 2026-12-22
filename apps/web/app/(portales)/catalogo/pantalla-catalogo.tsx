@@ -7,15 +7,18 @@
  *
  * T-85 (#440; P-178 #433, puntos 8 y 9): sin búsqueda ni filtros, arriba van los «Recomendados para
  * tu puesto» (RN-RUT-05), con los datos de la misma respuesta de GET /cursos; y `?q=` de la URL es la
- * búsqueda que llega del buscador de la cabecera.
+ * búsqueda que llega del buscador de la cabecera. T-109 (#515): los filtros en una línea y las
+ * tarjetas compactas de Mis cursos (NOVIT, 22/12/2026).
  */
 import { Alerta, Boton, Cargando, Etiqueta, Vacio } from '@novit/ui';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useId, useMemo, useState } from 'react';
 import estilos from '../../../components/cursos.module.css';
+import filtros from '../../../components/filtros-cursos.module.css';
 import { PortalConSesion } from '../../../components/portal-con-sesion';
 import { IconoBuscar, SiluetaTarjetas, TarjetaCurso } from '../../../components/tarjeta-curso';
+import tarjetas from '../../../components/tarjeta-curso.module.css';
 import {
   accionMatricula,
   type Categoria,
@@ -41,6 +44,13 @@ export function PantallaCatalogo() {
     </PortalConSesion>
   );
 }
+
+/** Nivel del curso en minúsculas, para «Nivel básico». */
+const NIVEL: Record<string, string> = {
+  basico: 'básico',
+  intermedio: 'intermedio',
+  avanzado: 'avanzado',
+};
 
 /** Espera tras la última tecla antes de buscar. */
 const PAUSA_BUSQUEDA_MS = 300;
@@ -147,8 +157,21 @@ function Catalogo({ puesto }: { puesto: string | null }) {
       portada={c.portada_url}
       categoria={c.categoria.nombre}
       obligatorio={c.obligatorio}
-      meta={`${duracion(c.duracion_min)} · ${c.propio ? 'Curso de tu empresa' : 'Catálogo general'}`}
+      datos={[
+        `${duracion(c.duracion_min)} · Nivel ${NIVEL[c.nivel] ?? c.nivel}`,
+        c.propio ? 'Curso de tu empresa' : 'Catálogo general',
+      ]}
+      avance={c.mi_matricula?.avance_pct}
+      estado={c.mi_matricula?.estado_visible.codigo}
       nivelTitulo={nivelTitulo}
+      avisos={
+        c.bloqueo.bloqueado && c.bloqueo.mensaje ? (
+          <p className={tarjetas.bloqueo}>
+            <span aria-hidden="true">🔒 </span>
+            {c.bloqueo.mensaje}
+          </p>
+        ) : null
+      }
     >
       <AccionCurso
         curso={c}
@@ -159,51 +182,51 @@ function Catalogo({ puesto }: { puesto: string | null }) {
   );
 
   return (
-    <div className={estilos.pantalla}>
+    <div className={filtros.pantalla}>
       <p className={estilos.introduccion}>
         Cursos disponibles para tu empresa. Inscríbete en los que te interesen.
       </p>
 
-      <div className={estilos.filtros} role="search">
-        <div className={estilos.busqueda}>
-          <IconoBuscar />
-          <label htmlFor={idBusqueda} className={estilos.oculto}>
-            Buscar cursos
-          </label>
-          <input
-            id={idBusqueda}
-            type="search"
-            value={busqueda}
-            maxLength={MAXIMO_BUSQUEDA}
-            onChange={(e) => {
-              alEscribir(e.target.value);
-            }}
-            placeholder="Buscar por curso o código (EPP, altura, RCP…)"
-          />
-        </div>
-        <div className={estilos.filtrosFila}>
-          <ul className={estilos.chips} aria-label="Categorías">
-            {[{ id: '', nombre: 'Todas' }, ...categorias].map((c) => (
-              <li key={c.id || 'todas'}>
-                <button
-                  type="button"
-                  className={estilos.chip}
-                  aria-pressed={categoria === c.id}
-                  onClick={() => {
-                    setCategoria(c.id);
-                  }}
-                >
-                  {c.nombre}
-                </button>
-              </li>
-            ))}
-          </ul>
-          <label htmlFor={idDuracion} className={estilos.oculto}>
+      <div className={filtros.barra} role="search">
+        <ul className={filtros.pestanas} aria-label="Categorías">
+          {[{ id: '', nombre: 'Todas' }, ...categorias].map((c) => (
+            <li key={c.id || 'todas'}>
+              <button
+                type="button"
+                className={filtros.pestana}
+                aria-pressed={categoria === c.id}
+                onClick={() => {
+                  setCategoria(c.id);
+                }}
+              >
+                {c.nombre}
+              </button>
+            </li>
+          ))}
+        </ul>
+        <div className={filtros.filtros}>
+          <div className={filtros.busqueda}>
+            <IconoBuscar />
+            <label htmlFor={idBusqueda} className={filtros.oculto}>
+              Buscar cursos
+            </label>
+            <input
+              id={idBusqueda}
+              type="search"
+              value={busqueda}
+              maxLength={MAXIMO_BUSQUEDA}
+              onChange={(e) => {
+                alEscribir(e.target.value);
+              }}
+              placeholder="Curso o código (EPP, RCP…)"
+            />
+          </div>
+          <label htmlFor={idDuracion} className={filtros.oculto}>
             Duración
           </label>
           <select
             id={idDuracion}
-            className={estilos.selector}
+            className={filtros.control}
             value={duracionFiltro}
             onChange={(e) => {
               setDuracionFiltro(e.target.value as FiltroDuracion);
@@ -215,12 +238,12 @@ function Catalogo({ puesto }: { puesto: string | null }) {
               </option>
             ))}
           </select>
-          <label htmlFor={idOrden} className={estilos.oculto}>
+          <label htmlFor={idOrden} className={filtros.oculto}>
             Ordenar por
           </label>
           <select
             id={idOrden}
-            className={estilos.selector}
+            className={filtros.control}
             value={orden}
             onChange={(e) => {
               setOrden(e.target.value as OrdenCatalogo);
@@ -258,7 +281,7 @@ function Catalogo({ puesto }: { puesto: string | null }) {
                   </p>
                 ) : null}
               </div>
-              <ul className={estilos.grilla} aria-label="Recomendados para tu puesto">
+              <ul className={tarjetas.grilla} aria-label="Recomendados para tu puesto">
                 {delPuesto.map((c) => (
                   <li key={c.id}>{tarjeta(c, 3)}</li>
                 ))}
@@ -276,7 +299,7 @@ function Catalogo({ puesto }: { puesto: string | null }) {
               detalle="Prueba con otra palabra o quita filtros."
             />
           ) : (
-            <ul className={estilos.grilla} aria-label="Cursos del catálogo">
+            <ul className={tarjetas.grilla} aria-label="Cursos del catálogo">
               {visibles.map((c) => (
                 <li key={c.id}>{tarjeta(c)}</li>
               ))}
@@ -298,28 +321,25 @@ function AccionCurso({
   onInscribirme: () => void;
 }) {
   const m = curso.mi_matricula;
-  if (curso.bloqueo.bloqueado && curso.bloqueo.mensaje) {
-    return <p className={estilos.aviso}>{curso.bloqueo.mensaje}</p>;
-  }
+  if (curso.bloqueo.bloqueado && curso.bloqueo.mensaje) return null;
   if (m) {
     return (
-      <div className={estilos.pieFila}>
+      <>
         <Etiqueta tono={tonoEstado(m.estado_visible.codigo)}>{m.estado_visible.etiqueta}</Etiqueta>
         <Link
-          className={estilos.accion}
+          className={tarjetas.accion}
           href={`/cursos/${curso.id}`}
           aria-label={`${accionMatricula(m)}: ${curso.titulo}`}
         >
           {accionMatricula(m)} →
         </Link>
-      </div>
+      </>
     );
   }
   if (curso.puede_inscribirse) {
     return (
       <Boton
         variante="secundario"
-        bloque
         cargando={inscribiendo}
         onClick={onInscribirme}
         aria-label={`Inscribirme en ${curso.titulo}`}
@@ -329,15 +349,15 @@ function AccionCurso({
     );
   }
   return (
-    <div className={estilos.pieFila}>
-      {curso.obligatorio ? <span className={estilos.meta}>Lo asigna tu empresa</span> : <span />}
+    <>
+      {curso.obligatorio ? <span className={tarjetas.dato}>Lo asigna tu empresa</span> : null}
       <Link
-        className={estilos.accion}
+        className={tarjetas.accion}
         href={`/cursos/${curso.id}`}
         aria-label={`Ver curso: ${curso.titulo}`}
       >
         Ver curso →
       </Link>
-    </div>
+    </>
   );
 }

@@ -1,0 +1,224 @@
+/*
+ * Filtros en una línea de Mis cursos y del Catálogo (T-109 #515, opción A aprobada por NOVIT el
+ * 22/12/2026): pestañas con su cantidad a la izquierda y controles compactos a la derecha.
+ */
+.pantalla {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  max-width: 1600px;
+}
+
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ── Filtros ── */
+.barra {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+  min-width: 0;
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.pestanas {
+  display: flex;
+  gap: 20px;
+  max-width: 100%;
+  margin: 0 0 -1px;
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+
+.pestanas > li {
+  flex: none;
+}
+
+.pestana {
+  position: relative;
+  min-height: 46px;
+  padding: 0 2px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--color-texto-secundario);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.pestana:hover {
+  border-bottom-color: var(--color-claro);
+  color: var(--color-primario-oscuro);
+}
+
+.pestana[aria-pressed='true'] {
+  border-bottom-color: var(--color-primario);
+  color: var(--color-primario-oscuro);
+  font-weight: 700;
+}
+
+.pestana:focus-visible {
+  outline: 3px solid var(--color-foco);
+  outline-offset: -3px;
+}
+
+.cantidad {
+  display: inline-block;
+  min-width: 20px;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--color-borde);
+  color: var(--color-primario-oscuro);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.pestana[aria-pressed='true'] .cantidad {
+  background: var(--color-primario-oscuro);
+  color: #fff;
+}
+
+.filtros {
+  display: flex;
+  flex: 1 1 540px;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+  padding-bottom: 8px;
+}
+
+.busqueda,
+.control {
+  min-height: 40px;
+  border: 1px solid var(--color-borde-control);
+  border-radius: var(--radio-s, 10px);
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  font: inherit;
+  font-size: 0.8125rem;
+}
+
+.busqueda {
+  display: flex;
+  flex: 1 1 150px;
+  max-width: 340px;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 12px;
+}
+
+.busqueda:focus-within {
+  border-color: var(--color-primario);
+  box-shadow: 0 0 0 3px rgb(40 125 161 / 18%);
+  outline: 3px solid transparent;
+}
+
+.busqueda svg {
+  flex: none;
+  color: var(--color-texto-secundario);
+}
+
+.busqueda input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 38px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+.busqueda input:focus {
+  outline: none;
+}
+
+.control {
+  flex: none;
+  max-width: 100%;
+  padding: 0 12px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+
+select.control {
+  max-width: 150px;
+  text-overflow: ellipsis;
+  padding-right: 30px;
+  appearance: none;
+  background: var(--color-superficie)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%2352697b' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M2 4l4 4 4-4'/%3E%3C/svg%3E")
+    no-repeat right 11px center;
+}
+
+.control:hover {
+  border-color: var(--color-primario);
+}
+
+.control[aria-pressed='true'] {
+  border-color: var(--color-primario-oscuro);
+  background: var(--color-primario-oscuro);
+  color: #fff;
+  font-weight: 700;
+}
+
+.control:focus-visible {
+  outline: 3px solid var(--color-foco);
+  outline-offset: 2px;
+}
+
+@media (width < 1024px) {
+  .busqueda {
+    max-width: none;
+  }
+}
+
+/* En el celular: el buscador ocupa su fila y los demás filtros comparten la siguiente. */
+@media (width < 560px) {
+  .filtros {
+    flex-basis: 100%;
+    flex-wrap: wrap;
+    gap: 8px 6px;
+  }
+
+  .busqueda {
+    flex-basis: 100%;
+  }
+
+  .control {
+    flex: 1 0 auto;
+    padding-inline: 8px;
+    font-size: 0.75rem;
+  }
+
+  select.control {
+    flex: 1 1 84px;
+    width: 84px;
+    max-width: none;
+    padding-right: 24px;
+    background-position: right 8px center;
+  }
+}

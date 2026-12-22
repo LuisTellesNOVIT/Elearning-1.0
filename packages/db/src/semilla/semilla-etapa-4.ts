@@ -298,7 +298,7 @@ async function cargarPublicacion(
     evento_fecha:
       p.evento_en_dias === undefined
         ? null
-        : new Date(hoy.getTime() + p.evento_en_dias * DIA + 5 * 3_600_000),
+        : new Date(hoy.getTime() + p.evento_en_dias * DIA + 10 * 3_600_000),
     evento_lugar: p.evento_lugar ?? null,
     evento_cupos: p.evento_cupos ?? null,
     requiere_confirmacion: p.requiere_confirmacion ?? false,

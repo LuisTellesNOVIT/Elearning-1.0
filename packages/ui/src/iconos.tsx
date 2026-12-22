@@ -93,6 +93,11 @@ const trazos = {
   eliminar: 'M3 6h18 M8 6V4h8v2 M19 6l-1 14H6L5 6 M10 11v6 M14 11v6',
   agregar: 'M12 5v14 M5 12h14',
   filtro: 'M3 5h18l-7 8v6l-4 2v-8z',
+  // ── Comunidades (T-107 #511) ─────────────────────────────────────────────
+  megafono:
+    'M3 10v4a1 1 0 0 0 1 1h3l9 5V4L7 9H4a1 1 0 0 0-1 1z M19.5 9a4 4 0 0 1 0 6 M8 15v5h3v-3.5',
+  pulgar:
+    'M7 11v10H4a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1z M7 11l4-8a2.5 2.5 0 0 1 2.5 2.5V9H19a2 2 0 0 1 2 2.3l-1.2 8A2 2 0 0 1 17.8 21H7',
   vacio: `${rect(3, 5, 18, 14, 3)} M3 13h5l2 3h4l2-3h5`,
 } as const satisfies Record<string, string>;
 
