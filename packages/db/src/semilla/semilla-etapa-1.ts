@@ -5,7 +5,7 @@
 // trabajador y curso y vuelve a los datos del Excel, con su progreso, intentos y respuestas rehechos.
 // Correr la carga dos veces deja la base igual. No borra nada que no cuelgue de sus propias matrículas.
 
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import type { MatriculaEstado, Prisma } from '../generado/client.js';
 import { EMPRESA, ASEGURADORA } from './datos-etapa-0.js';
 import {

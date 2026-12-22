@@ -14,7 +14,7 @@ export const VIDEO_RCP = {
   nombre: muestra('Video de RCP en adultos'),
   mime: 'video/mp4',
   /** Tamaño real de `packages/db/muestras/video-rcp.mp4`. */
-  bytes: 5873341n,
+  bytes: 2379818n,
   duracion_seg: 74,
 } as const;
 
