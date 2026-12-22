@@ -52,3 +52,4 @@ apps/api/.despliegue-vercel/
 
 # Servidor MCP de Neon: configuración local, no se versiona (PAX y calidad no usan Neon)
 .mcp.json
+.vercel/
