@@ -1,5 +1,5 @@
-// Comando del video de RCP (T-112, #519): `pnpm --filter @novit/db semilla:video-rcp`.
-// Pone el video de muestra en su lección de una base ya cargada, sin correr la semilla base. Con
+// Comando de los videos de los cursos (T-112 #519, T-121 #532): `pnpm --filter @novit/db semilla:videos`.
+// Pone cada video de muestra en su lección de una base ya cargada, sin correr la semilla base. Con
 // `--simular` lo hace y lo deshace. Usa DATABASE_URL (el dueño de las tablas) y exige
 // APP_ENTORNO=local o pruebas.
 
@@ -7,21 +7,29 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { crearClientePrisma } from '../conexion.js';
 import { contenidoMuestraPermitido } from '../contenido-muestra.js';
-import { type AccionVideoRcp, cargarVideoRcp, LECCION_RCP } from './semilla-video-rcp.js';
+import { type AccionVideo, cargarVideos, type ResultadoVideo } from './semilla-videos.js';
 import { verificarEntornoSemilla } from './semilla.js';
 
 class Simulacion extends Error {
-  constructor(readonly accion: AccionVideoRcp) {
+  constructor(readonly resultado: ResultadoVideo[]) {
     super('Simulación: no se guardó nada.');
   }
 }
 
-const TEXTO = {
+const TEXTO: Record<AccionVideo, string> = {
   puesto: 'video puesto en la lección',
+  creada: 'lección agregada con su video',
   al_dia: 'la lección ya tiene el video, al día',
   editada: 'la lección tiene otro recurso: no se toca',
-  sin_leccion: 'no existe la lección: no se cambió nada',
-} as const;
+  con_avance: 'hay trabajadores con avance: agrega la lección desde la consola',
+  sin_leccion: 'no existe el curso o la lección: no se cambió nada',
+};
+
+function informar(resultado: ResultadoVideo[]): void {
+  for (const { video, accion } of resultado) {
+    console.log(`${video.curso} · ${video.leccion}: ${TEXTO[accion]}.`);
+  }
+}
 
 async function principal(): Promise<void> {
   const argumentos = process.argv.slice(2).filter((a) => a !== '--');
@@ -33,23 +41,24 @@ async function principal(): Promise<void> {
   if (existsSync(envRaiz)) process.loadEnvFile(envRaiz);
   verificarEntornoSemilla(process.env);
   if (!contenidoMuestraPermitido(process.env)) {
-    throw new Error('El video es contenido de muestra y CONTENIDO_MUESTRA_PERMITIDO=false.');
+    throw new Error('Los videos son contenido de muestra y CONTENIDO_MUESTRA_PERMITIDO=false.');
   }
 
   const cliente = crearClientePrisma();
   try {
-    const accion = await cliente.$transaction(
+    const resultado = await cliente.$transaction(
       async (tx) => {
-        const r = await cargarVideoRcp(tx);
+        const r = await cargarVideos(tx);
         if (argumentos.includes('--simular')) throw new Simulacion(r);
         return r;
       },
       { timeout: 60_000, maxWait: 30_000 },
     );
-    console.log(`${LECCION_RCP.titulo}: ${TEXTO[accion]}.`);
+    informar(resultado);
   } catch (error) {
     if (!(error instanceof Simulacion)) throw error;
-    console.log(`Simulación, no se guardó nada. ${LECCION_RCP.titulo}: ${TEXTO[error.accion]}.`);
+    console.log('Simulación, no se guardó nada:');
+    informar(error.resultado);
   } finally {
     await cliente.$disconnect();
   }

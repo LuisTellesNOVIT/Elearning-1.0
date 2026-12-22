@@ -11,7 +11,8 @@ import { CALIFICACIONES } from './datos-etapa-1.js';
 import { cargarSemillaEtapa0, type ClienteTransaccion } from './semilla.js';
 import { RECURSOS_MUESTRA } from './datos-etapa-1.js';
 import { cargarSemillaEtapa1 } from './semilla-etapa-1.js';
-import { cargarVideoRcp, LECCION_RCP, VIDEO_RCP } from './semilla-video-rcp.js';
+import { VIDEOS, type VideoSemilla } from './datos-videos.js';
+import { cargarVideos } from './semilla-videos.js';
 
 // Carga real de la semilla de la etapa 1 (#164) sobre la de la etapa 0, dos veces, en una transacción
 // que se deshace al final. Comprueba que es idempotente y que cumple las reglas de la especificación.
@@ -126,21 +127,54 @@ describe('Carga de la semilla de la etapa 1 en PostgreSQL (#164)', () => {
           expect(cursos).toHaveLength(6);
           // T-112 (#519): el video de RCP queda en su lección; repetir no cambia nada y una lección
           // con otro recurso se respeta.
+          const videoRcp = VIDEOS[0] as VideoSemilla;
+          const cargarVideo = async (v: VideoSemilla) => (await cargarVideos(tx, [v]))[0]?.accion;
           const leccionRcp = await tx.leccion.findFirstOrThrow({
-            where: { titulo: LECCION_RCP.titulo, modulo: { curso: { codigo: LECCION_RCP.curso } } },
+            where: { titulo: videoRcp.leccion, modulo: { curso: { codigo: videoRcp.curso } } },
             include: { recurso: { include: { subtitulos: true } } },
           });
-          expect(leccionRcp.recurso?.s3_key).toBe(VIDEO_RCP.s3_key);
+          expect(leccionRcp.recurso?.s3_key).toBe(videoRcp.s3_key);
           expect(leccionRcp.recurso?.subtitulos).toHaveLength(1);
-          expect(await cargarVideoRcp(tx)).toBe('al_dia');
+          expect(await cargarVideo(videoRcp)).toBe('al_dia');
           const pdf = await tx.recurso.findUniqueOrThrow({
             where: { s3_key: RECURSOS_MUESTRA.pdf.s3_key },
           });
           const ponerRecurso = (recurso_id: string | null) =>
             tx.leccion.update({ where: { id: leccionRcp.id }, data: { recurso_id } });
           await ponerRecurso(pdf.id);
-          expect(await cargarVideoRcp(tx)).toBe('editada');
+          expect(await cargarVideo(videoRcp)).toBe('editada');
           await ponerRecurso(leccionRcp.recurso_id);
+          // T-121 (#532): sin lección de video, la agrega y sube la versión (RN-CUR-05) solo si nadie
+          // tiene avance.
+          const nueva = {
+            ...videoRcp,
+            leccion: '[MUESTRA] Video: Prueba',
+            crearLeccion: true,
+          } as const;
+          expect(await cargarVideo(nueva)).toBe('con_avance');
+          const vacio = await tx.curso.create({
+            data: {
+              ...(await tx.curso.findFirstOrThrow({
+                where: { codigo: 'RCP' },
+                omit: { id: true },
+              })),
+              habilidades: undefined,
+              codigo: 'VACIO',
+              titulo: 'Curso sin avance de prueba',
+              version: 1,
+              duracion_min: 20,
+              modulos: { create: { titulo: 'Módulo', orden: 1 } },
+            },
+          });
+          expect(await cargarVideo({ ...nueva, curso: 'VACIO' })).toBe('creada');
+          expect(await cargarVideo({ ...nueva, curso: 'VACIO' })).toBe('al_dia');
+          expect(await tx.curso.findUniqueOrThrow({ where: { id: vacio.id } })).toMatchObject({
+            version: 2,
+            duracion_min: 21,
+          });
+          await tx.leccion.deleteMany({ where: { modulo: { curso_id: vacio.id } } });
+          await tx.modulo.deleteMany({ where: { curso_id: vacio.id } });
+          await tx.curso.delete({ where: { id: vacio.id } });
           for (const curso of cursos) {
             expect(curso.estado).toBe('publicado');
             expect(curso.descripcion.startsWith('[MUESTRA]')).toBe(true);

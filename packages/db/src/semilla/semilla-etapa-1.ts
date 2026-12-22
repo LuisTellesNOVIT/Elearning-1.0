@@ -26,7 +26,7 @@ import {
   type TipoLeccionSemilla,
 } from './datos-etapa-1.js';
 import { huellaLeccion } from './huella-leccion.js';
-import { cargarVideoRcp } from './semilla-video-rcp.js';
+import { cargarVideos } from './semilla-videos.js';
 
 type Tx = Prisma.TransactionClient;
 
@@ -116,7 +116,7 @@ export async function cargarSemillaEtapa1(tx: Tx): Promise<ResumenSemillaEtapa1>
     cursos.set(curso.codigo, await cargarCurso(tx, { ...curso, contenido }, categoriaId, recursos));
   }
 
-  await cargarVideoRcp(tx);
+  await cargarVideos(tx);
 
   // Decisión #16: el curso base de FeSeguros es SST.
   const base = cursos.get(CODIGO_CURSO_BASE);

@@ -11,7 +11,8 @@ import {
   leccionesDelModulo,
 } from './datos-etapa-1.js';
 import { duraciones, estadoMatricula, notasDeIntentos } from './semilla-etapa-1.js';
-import { LECCION_RCP, SUBTITULO_RCP, VIDEO_RCP } from './semilla-video-rcp.js';
+import { CURSOS_CATALOGO } from './datos-catalogo.js';
+import { VIDEOS } from './datos-videos.js';
 
 // Datos de la semilla de la etapa 1 (#164) frente a la especificación y al Excel (DF §12).
 
@@ -91,18 +92,29 @@ describe('Cursos de la semilla de la etapa 1 (#164)', () => {
     expect(BigInt(statSync(pdf).size)).toBe(RECURSOS_MUESTRA.pdf.bytes);
   });
 
-  it('T-112: el video de RCP y sus subtítulos existen, con el tamaño del recurso y su lección en el curso', () => {
-    const video = resolve(raiz, 'packages/db', VIDEO_RCP.s3_key.replace('muestra/', 'muestras/'));
-    expect(BigInt(statSync(video).size)).toBe(VIDEO_RCP.bytes);
-    const vtt = readFileSync(
-      resolve(raiz, 'packages/db', SUBTITULO_RCP.vtt_key.replace('muestra/', 'muestras/')),
-      'utf8',
-    );
-    expect(vtt.startsWith('WEBVTT')).toBe(true);
-    const rcp = CURSOS.find((c) => c.codigo === LECCION_RCP.curso);
-    const titulos = rcp?.modulos.flatMap((m) => leccionesDelModulo(m).map((l) => l.titulo));
-    expect(titulos).toContain(LECCION_RCP.titulo);
-  });
+  it.each(VIDEOS.map((v) => [v.curso, v] as const))(
+    'T-112, T-121: el video de %s y sus subtítulos existen, con el tamaño del recurso y su lección en el curso',
+    (_, v) => {
+      const archivo = (clave: string) =>
+        resolve(
+          raiz,
+          clave.endsWith('.mp4') ? 'apps/web/public/muestra/videos' : 'packages/db/muestras',
+          clave.replace('muestra/', ''),
+        );
+      expect(BigInt(statSync(archivo(v.s3_key)).size)).toBe(v.bytes);
+      const vtt = readFileSync(archivo(v.vtt_key), 'utf8');
+      expect(vtt.startsWith('WEBVTT')).toBe(true);
+      expect(v.transcripcion).toMatch(/Voz generada por computadora\.$/);
+      const base = CURSOS.find((c) => c.codigo === v.curso);
+      const titulos =
+        base?.modulos.flatMap((m) => leccionesDelModulo(m).map((l) => l.titulo)) ??
+        CURSOS_CATALOGO.find((c) => c.codigo === v.curso)?.contenido.flatMap((m) =>
+          m.lecciones.map((l) => l.titulo),
+        );
+      if (v.crearLeccion === true) expect(titulos).not.toContain(v.leccion);
+      else expect(titulos).toContain(v.leccion);
+    },
+  );
 });
 
 describe('Matrículas de Empresa Andina según el Excel (#164)', () => {
