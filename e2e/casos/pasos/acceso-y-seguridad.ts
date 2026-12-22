@@ -213,7 +213,9 @@ Entonces(
 Dado(exacto('el login abierto'), { tags: '@CP-SEG-02' }, async ({ page, contexto }) => {
   const llamadas: string[] = [];
   page.on('request', (r) => {
-    if (new URL(r.url()).pathname.startsWith('/v1/')) llamadas.push(r.url());
+    const ruta = new URL(r.url()).pathname;
+    // GET /v1/salud despierta la API al abrir el login (T-115 #523): no lleva datos de la persona.
+    if (ruta.startsWith('/v1/') && ruta !== '/v1/salud') llamadas.push(r.url());
   });
   contexto.set('llamadas', llamadas);
   await page.goto('/ingresar');

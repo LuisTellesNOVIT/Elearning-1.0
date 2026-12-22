@@ -13,7 +13,8 @@ import { Alerta } from '@novit/ui';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { destinoDe, refrescar } from '../../../../lib/sesion';
+import { prepararEntrada } from '../../../../lib/entrada';
+import { refrescar } from '../../../../lib/sesion';
 import { type EmpresaOpcion, FormularioIngreso, type Paso } from '../formulario-ingreso';
 
 /** Mensajes de los errores con los que vuelve el SSO. */
@@ -95,7 +96,7 @@ export function RetornoSso() {
     let montado = true;
     void refrescar().then((tokens) => {
       if (!montado) return;
-      if (tokens) router.replace(destinoDe(tokens));
+      if (tokens) router.replace(prepararEntrada(tokens));
       else setVista({ tipo: 'error', mensaje: MENSAJE_SSO_GENERICO });
     });
     return () => {

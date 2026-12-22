@@ -1,4 +1,4 @@
-// Video de muestra de la lección de RCP (T-112, #519; pedido de NOVIT del 22/12/2026). Aditivo: crea el
+// Video de muestra de la lección de RCP (T-112, #519; voz, T-114 #522; pedido de NOVIT del 22/12/2026). Aditivo: crea el
 // recurso y sus subtítulos y los pone en la lección «Video: Reanimación cardiopulmonar» del curso RCP.
 // Lo usan la semilla base y `pnpm --filter @novit/db semilla:video-rcp`, para una base ya cargada.
 // Si la lección ya tiene otro recurso (NOVIT la editó), no se toca. Los archivos están en
@@ -14,14 +14,14 @@ export const VIDEO_RCP = {
   nombre: muestra('Video de RCP en adultos'),
   mime: 'video/mp4',
   /** Tamaño real de `packages/db/muestras/video-rcp.mp4`. */
-  bytes: 2379818n,
+  bytes: 2616386n,
   duracion_seg: 74,
 } as const;
 
 export const SUBTITULO_RCP = {
   vtt_key: 'muestra/video-rcp.es.vtt',
   transcripcion: muestra(
-    'RCP en adultos. Qué hacer mientras llega la ayuda médica. Mira antes de acercarte. Comprueba que el lugar sea seguro para ti: electricidad, tránsito, caídas o gases. ¿Responde? ¿Respira? Tócale los hombros y háblale fuerte. Si no responde y no respira con normalidad, actúa. Pide ayuda. Llama y activa el altavoz. Pide que traigan un desfibrilador (DEA). SAMU 106, Bomberos 116. Coloca las manos. Talón de una mano en el centro del pecho y la otra encima. Brazos rectos, hombros sobre las manos. Comprime fuerte y rápido. Sigue este ritmo y deja que el pecho vuelva a subir cada vez. Hunde de 5 a 6 cm, de 100 a 120 veces por minuto. 30 y 2, sin demoras. Si sabes dar ventilaciones: 30 compresiones y 2 ventilaciones. Si no, comprime sin parar. Usa el DEA apenas llegue. Enciéndelo y sigue sus indicaciones. Nadie toca a la persona durante la descarga. No te detengas. Continúa hasta que llegue la ayuda, la persona reaccione o ya no puedas seguir. Video de muestra. No reemplaza la práctica con un instructor certificado.',
+    'Reanimación cardiopulmonar en adultos: qué hacer mientras llega la ayuda médica. Primero, tu seguridad. Mira antes de acercarte: ¿hay electricidad, tránsito, riesgo de caídas o gases? ¿Responde? ¿Respira? Tócale los hombros y háblale fuerte. Si no responde y no respira con normalidad, ¡actúa ya! Pide ayuda. Llama al 106 o al 116 y activa el altavoz. Pide que traigan un desfibrilador. Coloca el talón de una mano en el centro del pecho y la otra encima. Brazos rectos, hombros sobre las manos. Comprime fuerte y rápido: hunde de 5 a 6 cm, de 100 a 120 veces por minuto. Sigue este ritmo, y deja que el pecho vuelva a subir cada vez. Si sabes dar ventilaciones, haz 30 compresiones y 2 ventilaciones. Si no sabes, comprime sin parar hasta que llegue la ayuda. Usa el desfibrilador apenas llegue. Enciéndelo y sigue sus indicaciones. Nadie toca a la persona durante la descarga. ¡No te detengas! Continúa hasta que llegue la ayuda, la persona reaccione o ya no puedas seguir. Video de muestra. No reemplaza la práctica con un instructor certificado. Voz generada por computadora.',
   ),
 } as const;
 

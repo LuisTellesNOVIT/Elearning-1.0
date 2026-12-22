@@ -2,9 +2,17 @@
  * Cliente de Inicio del trabajador (HU-T02, #62): GET /me/inicio con los cursos obligatorios
  * pendientes (#154) y «Continúa donde lo dejaste» (#155).
  */
-import { type Comunidad, misComunidades, type Publicacion, publicaciones } from './comunidades';
+import {
+  type Comunidad,
+  misComunidades,
+  type Publicacion,
+  publicaciones,
+  RUTA_COMUNIDADES,
+  rutaPublicaciones,
+} from './comunidades';
 import type { MiMatricula } from './cursos';
-import type { InsigniaLogros } from './logros';
+import { type InsigniaLogros, RUTA_MIS_LOGROS } from './logros';
+import { type RutaPrecarga, VALOR_PRECARGA } from './precarga';
 import { llamarApi, type Respuesta, tokenVigente } from './sesion';
 
 export interface LeccionParaReanudar {
@@ -33,6 +41,8 @@ export interface DatosInicio {
   certificados_por_vencer: CertificadoPorVencer[];
 }
 
+export const RUTA_INICIO = '/me/inicio';
+
 export async function datosInicio(): Promise<Respuesta<DatosInicio>> {
   const sesion = await tokenVigente();
   if (!sesion) {
@@ -42,7 +52,7 @@ export async function datosInicio(): Promise<Respuesta<DatosInicio>> {
       error: { codigo: 'NO_AUTENTICADO', mensaje: 'Debes iniciar sesión.' },
     };
   }
-  return llamarApi<DatosInicio>('/me/inicio', { metodo: 'GET', token: sesion.token });
+  return llamarApi<DatosInicio>(RUTA_INICIO, { metodo: 'GET', token: sesion.token });
 }
 
 // ── T-73 (#418): novedades y eventos de sus comunidades y bloque de logros (DF §4.2, #155) ──
@@ -53,6 +63,28 @@ export async function datosInicio(): Promise<Respuesta<DatosInicio>> {
 export const NOVEDADES_INICIO = 3;
 /** Insignias recientes del bloque de logros (P-175, punto 3). */
 export const INSIGNIAS_INICIO = 3;
+const FILTRO_NOVEDADES = { por_pagina: NOVEDADES_INICIO } as const;
+const FILTRO_EVENTOS = { tipo: 'evento', por_pagina: 20 } as const;
+
+/**
+ * Lo que la columna de Inicio pide después de lo principal (T-115 #523): se adelanta con prioridad
+ * baja para que esté listo cuando la columna aparece, sin quitarle la conexión a lo principal.
+ */
+export const RUTAS_COLUMNA_INICIO: RutaPrecarga[] = [
+  {
+    ruta: RUTA_COMUNIDADES,
+    prioridad: 'baja',
+    siguiente: {
+      campo: 'datos.*.id',
+      plantilla: [
+        rutaPublicaciones(VALOR_PRECARGA, FILTRO_NOVEDADES),
+        rutaPublicaciones(VALOR_PRECARGA, FILTRO_EVENTOS),
+      ],
+    },
+  },
+  { ruta: RUTA_MIS_LOGROS, prioridad: 'baja' },
+];
+
 /** Largo del extracto de cada novedad. */
 export const LARGO_EXTRACTO = 120;
 
@@ -156,8 +188,8 @@ export async function datosComunidadesInicio(
   const comunidades = lista.datos.datos.filter((c) => c.estado === 'activa');
   const feeds = await Promise.all(
     comunidades.flatMap((c) => [
-      publicaciones(c.id, { por_pagina: NOVEDADES_INICIO }),
-      publicaciones(c.id, { tipo: 'evento', por_pagina: 20 }),
+      publicaciones(c.id, FILTRO_NOVEDADES),
+      publicaciones(c.id, FILTRO_EVENTOS),
     ]),
   );
   for (const r of feeds) if (!r.ok) return r;

@@ -7,7 +7,7 @@ import { FormularioIngreso } from './formulario-ingreso';
 // muestra aprobada (docs/diseno/muestra-renovacion.html, sección 3).
 
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),
 }));
 
 const TEXTO = 'Escanea el QR de tu empresa o abre su enlace para activar tu cuenta con tu DNI.';

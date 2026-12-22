@@ -4,7 +4,8 @@ import { validarPassword } from '@novit/reglas';
 import { Alerta, Boton, CampoTexto } from '@novit/ui';
 import { useRouter } from 'next/navigation';
 import { type SubmitEvent, useEffect, useState } from 'react';
-import { destinoDe, llamarApi, refrescar, tokenVigente } from '../../../lib/sesion';
+import { prepararEntrada } from '../../../lib/entrada';
+import { llamarApi, refrescar, tokenVigente } from '../../../lib/sesion';
 
 export function FormularioCambio() {
   const router = useRouter();
@@ -50,7 +51,7 @@ export function FormularioCambio() {
       return;
     }
     const tokens = await refrescar();
-    router.push(tokens ? destinoDe(tokens) : '/ingresar');
+    router.push(tokens ? prepararEntrada(tokens) : '/ingresar');
   }
 
   return (
