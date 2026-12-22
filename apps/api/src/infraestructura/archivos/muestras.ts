@@ -15,6 +15,8 @@ export const PREFIJO_MUESTRA = 'muestra/';
 export const carpetasMuestras = (desde: string): string[] => [
   resolve(desde, '../../../../../packages/db/muestras'),
   resolve(desde, '../../muestras'),
+  // La API unida (T-119 #528) corre toda desde main.js.
+  resolve(desde, 'muestras'),
 ];
 const CARPETAS_MUESTRAS = carpetasMuestras(import.meta.dirname);
 

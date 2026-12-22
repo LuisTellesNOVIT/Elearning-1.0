@@ -136,6 +136,8 @@ jobs:
         run: pnpm e2e
         env:
           E2E_NAVEGADOR: chromium
+          # T-119 (#528): las pruebas usan la API tal como se publica en Vercel.
+          E2E_API_VERCEL: '1'
           # Los casos CP (#59, #60) crean sus datos en la base de la CI.
           DATABASE_URL: postgresql://ci:solo_ci@localhost:55432/ci
       - name: Guardar trazas si falla

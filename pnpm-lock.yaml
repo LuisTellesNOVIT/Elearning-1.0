@@ -141,6 +141,9 @@ importers:
       pdfjs-dist:
         specifier: 5.4.149
         version: 5.4.149
+      rolldown:
+        specifier: 1.4.0
+        version: 1.4.0
       supertest:
         specifier: 7.3.2
         version: 7.3.2
