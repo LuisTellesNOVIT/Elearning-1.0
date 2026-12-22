@@ -106,7 +106,8 @@ export function configurarAplicacion(app: NestExpressApplication, config: Config
 
   // El contrato describe toda la API: en producción no se publica.
   if (config.APP_ENTORNO === 'produccion') return;
-  SwaggerModule.setup(`${PREFIJO_API}/openapi`, app, crearDocumentoOpenApi(app), {
+  // Se arma recién cuando alguien lo abre: hacerlo en cada arranque frío alargaba el primer ingreso.
+  SwaggerModule.setup(`${PREFIJO_API}/openapi`, app, () => crearDocumentoOpenApi(app), {
     jsonDocumentUrl: `${PREFIJO_API}/openapi.json`,
   });
 }
