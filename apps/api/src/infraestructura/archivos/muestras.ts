@@ -2,10 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { basename, resolve } from 'node:path';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { esProduccion } from '@novit/db';
-import {
-  ALMACEN_ARCHIVOS,
-  type AlmacenArchivos,
-} from '../infraestructura/archivos/almacen-archivos.js';
+import { ALMACEN_ARCHIVOS, type AlmacenArchivos } from './almacen-archivos.js';
 
 /** Prefijo de las claves de muestra de la semilla (RECURSOS_MUESTRA, `muestra/…`). */
 export const PREFIJO_MUESTRA = 'muestra/';
@@ -16,11 +13,11 @@ export const PREFIJO_MUESTRA = 'muestra/';
  * (scripts/empaquetar-vercel.mjs, T-107 #511).
  */
 const CARPETAS_MUESTRAS = [
-  resolve(import.meta.dirname, '../../../../packages/db/muestras'),
+  resolve(import.meta.dirname, '../../../../../packages/db/muestras'),
   resolve(import.meta.dirname, '../muestras'),
 ];
 
-async function leerMuestra(nombre: string): Promise<Buffer> {
+async function leerMuestra(nombre: string): Promise<Buffer | null> {
   for (const carpeta of CARPETAS_MUESTRAS) {
     try {
       return await readFile(resolve(carpeta, nombre));
@@ -28,24 +25,27 @@ async function leerMuestra(nombre: string): Promise<Buffer> {
       if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
     }
   }
-  throw new Error(`No se encontró la muestra «${nombre}».`);
+  return null;
 }
 
 const TIPOS: Readonly<Record<string, string>> = {
   jpg: 'image/jpeg',
   png: 'image/png',
+  mp4: 'video/mp4',
+  vtt: 'text/vtt',
+  pdf: 'application/pdf',
 };
 
 /**
- * Imágenes de muestra de la semilla de la etapa 4 (T-33 #262, corregido en HU-T09 #87): la práctica
- * con foto de la semilla apunta a `muestra/practica-orden-epp.jpg`, que vive en
+ * Archivos de muestra de la semilla: la foto de la práctica de Comunidades (T-33 #262, HU-T09 #87) y
+ * el video, los subtítulos y el PDF de las lecciones (T-112 #519), que viven en
  * `packages/db/muestras/`. La semilla no escribe en el almacenamiento (corre con la base, sin la
- * API), así que la primera vez que el feed firma esa clave, fuera de producción, la sube desde el
+ * API), así que la primera vez que se firma una de esas claves, fuera de producción, se sube desde el
  * repositorio. En producción nunca hay contenido de muestra (decisión #24).
  */
 @Injectable()
-export class MuestrasComunidad {
-  private readonly logger = new Logger('MuestrasComunidad');
+export class ArchivosMuestra {
+  private readonly logger = new Logger('ArchivosMuestra');
   private readonly listas = new Set<string>();
 
   constructor(@Inject(ALMACEN_ARCHIVOS) private readonly almacen: AlmacenArchivos) {}
@@ -59,11 +59,12 @@ export class MuestrasComunidad {
         const tipo = TIPOS[nombre.split('.').pop() ?? ''];
         if (tipo === undefined) return;
         const contenido = await leerMuestra(nombre);
-        await this.almacen.guardar(clave, contenido, tipo);
+        if (contenido === null) this.logger.warn(`No existe la muestra «${nombre}».`);
+        else await this.almacen.guardar(clave, contenido, tipo);
       }
       this.listas.add(clave);
     } catch (error) {
-      this.logger.warn(`No se pudo preparar la imagen de muestra «${clave}».`, error);
+      this.logger.warn(`No se pudo preparar la muestra «${clave}».`, error);
     }
   }
 }

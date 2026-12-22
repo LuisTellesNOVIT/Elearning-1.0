@@ -5,7 +5,7 @@
 // trabajador y curso y vuelve a los datos del Excel, con su progreso, intentos y respuestas rehechos.
 // Correr la carga dos veces deja la base igual. No borra nada que no cuelgue de sus propias matrículas.
 
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import type { MatriculaEstado, Prisma } from '../generado/client.js';
 import { EMPRESA, ASEGURADORA } from './datos-etapa-0.js';
 import {
@@ -25,6 +25,8 @@ import {
   type LeccionSemilla,
   type TipoLeccionSemilla,
 } from './datos-etapa-1.js';
+import { huellaLeccion } from './huella-leccion.js';
+import { cargarVideoRcp } from './semilla-video-rcp.js';
 
 type Tx = Prisma.TransactionClient;
 
@@ -114,6 +116,8 @@ export async function cargarSemillaEtapa1(tx: Tx): Promise<ResumenSemillaEtapa1>
     cursos.set(curso.codigo, await cargarCurso(tx, { ...curso, contenido }, categoriaId, recursos));
   }
 
+  await cargarVideoRcp(tx);
+
   // Decisión #16: el curso base de FeSeguros es SST.
   const base = cursos.get(CODIGO_CURSO_BASE);
   if (base === undefined) throw new Error('Falta el curso base en la semilla.');
@@ -154,11 +158,6 @@ async function recursoGeneral(
     select: { id: true },
   });
   return fila.id;
-}
-
-/** Huella del contenido de la lección (RN-CUR-05, decisión #23): SHA-256 en hexadecimal. */
-export function huellaLeccion(datos: Record<string, unknown>): string {
-  return createHash('sha256').update(JSON.stringify(datos)).digest('hex');
 }
 
 /** Reparte los minutos del curso entre sus lecciones; la suma es exactamente duracion_min. */

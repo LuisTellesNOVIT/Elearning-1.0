@@ -1,4 +1,4 @@
-import { existsSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { TRABAJADORES } from './datos-etapa-0.js';
@@ -11,6 +11,7 @@ import {
   leccionesDelModulo,
 } from './datos-etapa-1.js';
 import { duraciones, estadoMatricula, notasDeIntentos } from './semilla-etapa-1.js';
+import { LECCION_RCP, SUBTITULO_RCP, VIDEO_RCP } from './semilla-video-rcp.js';
 
 // Datos de la semilla de la etapa 1 (#164) frente a la especificación y al Excel (DF §12).
 
@@ -88,6 +89,19 @@ describe('Cursos de la semilla de la etapa 1 (#164)', () => {
   it('el PDF de muestra existe y su tamaño es el del recurso', () => {
     const pdf = resolve(raiz, 'packages/db/muestras/documento-muestra.pdf');
     expect(BigInt(statSync(pdf).size)).toBe(RECURSOS_MUESTRA.pdf.bytes);
+  });
+
+  it('T-112: el video de RCP y sus subtítulos existen, con el tamaño del recurso y su lección en el curso', () => {
+    const video = resolve(raiz, 'packages/db', VIDEO_RCP.s3_key.replace('muestra/', 'muestras/'));
+    expect(BigInt(statSync(video).size)).toBe(VIDEO_RCP.bytes);
+    const vtt = readFileSync(
+      resolve(raiz, 'packages/db', SUBTITULO_RCP.vtt_key.replace('muestra/', 'muestras/')),
+      'utf8',
+    );
+    expect(vtt.startsWith('WEBVTT')).toBe(true);
+    const rcp = CURSOS.find((c) => c.codigo === LECCION_RCP.curso);
+    const titulos = rcp?.modulos.flatMap((m) => leccionesDelModulo(m).map((l) => l.titulo));
+    expect(titulos).toContain(LECCION_RCP.titulo);
   });
 });
 

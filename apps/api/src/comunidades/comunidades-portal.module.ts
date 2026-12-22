@@ -1,10 +1,10 @@
 import { Module } from '@nestjs/common';
+import { ArchivosMuestra } from '../infraestructura/archivos/muestras.js';
 import { LogrosModule } from '../logros/logros.module.js';
 import { ComunidadesController } from './comunidades.controller.js';
 import { ComunidadesModule } from './comunidades.module.js';
 import { ComunidadesService } from './comunidades.service.js';
 import { ModeracionService } from './moderacion.service.js';
-import { MuestrasComunidad } from './muestras.js';
 import { PublicacionesController } from './publicaciones.controller.js';
 import { PublicacionesService } from './publicaciones.service.js';
 
@@ -16,6 +16,6 @@ import { PublicacionesService } from './publicaciones.service.js';
 @Module({
   imports: [ComunidadesModule, LogrosModule],
   controllers: [ComunidadesController, PublicacionesController],
-  providers: [ComunidadesService, PublicacionesService, ModeracionService, MuestrasComunidad],
+  providers: [ComunidadesService, PublicacionesService, ModeracionService, ArchivosMuestra],
 })
 export class ComunidadesPortalModule {}

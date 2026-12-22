@@ -10,6 +10,7 @@ import {
   type AlmacenArchivos,
   VIGENCIA_URL_SEGUNDOS,
 } from '../infraestructura/archivos/almacen-archivos.js';
+import { ArchivosMuestra } from '../infraestructura/archivos/muestras.js';
 import { abrirLeccion } from './acceso-leccion.js';
 import type { ProgresoLeccionRespuesta, ReproducirRespuesta } from './progreso.dto.js';
 
@@ -47,6 +48,7 @@ export class ReproductorService {
   constructor(
     private readonly bd: BaseDatos,
     @Inject(ALMACEN_ARCHIVOS) private readonly almacen: AlmacenArchivos,
+    private readonly muestras: ArchivosMuestra,
     @Inject(FIRMA_CONTENIDO_SCORM) private readonly firmaScorm: FirmaContenidoScorm,
   ) {}
 
@@ -131,7 +133,10 @@ export class ReproductorService {
     });
 
     const { abierta, l, progreso, ejecucion } = datos;
-    const firmar = (clave: string) => this.almacen.urlFirmada(clave, VIGENCIA_URL_SEGUNDOS);
+    const firmar = async (clave: string) => {
+      await this.muestras.asegurar(clave);
+      return this.almacen.urlFirmada(clave, VIGENCIA_URL_SEGUNDOS);
+    };
     const vence = new Date(Date.now() + VIGENCIA_URL_SEGUNDOS * 1000);
     const r = l.recurso;
 
