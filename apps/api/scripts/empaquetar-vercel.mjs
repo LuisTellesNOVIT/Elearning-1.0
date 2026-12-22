@@ -86,6 +86,23 @@ execFileSync(
 if (estadoPrevio) await writeFile(estadoWorkspace, estadoPrevio);
 
 /**
+ * Traza la salida como lo hace Vercel, desde la raíz del monorepo, y falla si usa algo de fuera de
+ * ella (un enlace de pnpm en apps/api/node_modules): Vercel rechaza esa función (T-113 #521).
+ */
+async function comprobarSinEnlaces(destinoSalida, entrada) {
+  const { fileList } = await nodeFileTrace([path.join(destinoSalida, entrada)], { base: raiz });
+  const dentro = path.relative(raiz, destinoSalida) + path.sep;
+  const fuera = [...fileList].filter(
+    (archivo) => !archivo.startsWith(dentro) && archivo.split(path.sep).includes('node_modules'),
+  );
+  if (fuera.length > 0) {
+    throw new Error(
+      `La salida ${dentro} usa archivos de fuera, que Vercel no acepta: ${fuera.slice(0, 5).join(', ')}`,
+    );
+  }
+}
+
+/**
  * Traza con nft los archivos que usa `entrada` (relativa a la copia desplegada) y los copia a
  * `destinoSalida`: dist/ va a la raíz y node_modules/ queda igual. Devuelve los archivos copiados.
  */
@@ -119,6 +136,17 @@ async function empaquetar(entrada, destinoSalida) {
     await cp(origen, final);
     archivos.push(path.relative(destinoSalida, final));
   }
+  // @nestjs/mapped-types también nombra `class-transformer/storage`, que la 0.5 ya no trae. Vercel
+  // vuelve a trazar esta carpeta y, al no hallarlo, sube al node_modules de apps/api y agrega su
+  // enlace de pnpm: la función queda con la carpeta y el enlace, y Vercel la rechaza (T-113 #521).
+  const transformer = path.join(destinoSalida, 'node_modules/class-transformer');
+  if (existsSync(path.join(transformer, 'cjs/storage.js'))) {
+    await writeFile(
+      path.join(transformer, 'storage.js'),
+      "module.exports = require('./cjs/storage.js');\n",
+    );
+    archivos.push('node_modules/class-transformer/storage.js');
+  }
   await writeFile(
     path.join(destinoSalida, 'package.json'),
     `${JSON.stringify({ type: 'module' }, null, 2)}\n`,
@@ -143,6 +171,7 @@ for (const archivo of ARCHIVOS_SWAGGER_UI) {
 await cp(path.join(raiz, 'packages/db/muestras'), path.join(salida, 'muestras'), {
   recursive: true,
 });
+await comprobarSinEnlaces(salida, 'main.js');
 console.log(`[empaquetar-vercel] ${archivosApi.length} archivos en ${path.relative(raiz, salida)}`);
 
 // 2. Un consumidor de Vercel Queues por perfil de reintento (servicios «cola-<perfil>», #141, T-36
@@ -168,6 +197,8 @@ for (const perfil of perfiles) {
   if (!archivos.includes('index.js') || archivos.includes('main.js')) {
     throw new Error(`La salida del consumidor «${perfil}» debe tener index.js y no main.js.`);
   }
+  // Los consumidores solo difieren en el perfil: basta comprobar el primero.
+  if (perfil === perfiles[0]) await comprobarSinEnlaces(destinoConsumidor, 'index.js');
   console.log(
     `[empaquetar-vercel] ${archivos.length} archivos en ${path.relative(raiz, destinoConsumidor)}`,
   );
