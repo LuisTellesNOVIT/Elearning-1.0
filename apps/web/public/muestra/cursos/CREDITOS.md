@@ -26,3 +26,11 @@ Fotos de [Unsplash](https://unsplash.com), con la [licencia de Unsplash](https:/
 `packages/db/muestras/practica-orden-epp.jpg` (la práctica de muestra de Comunidades, T-107 #511) es `epp.jpg` en 800 × 450.
 
 `apps/web/public/marca/ingresar.jpg` (pantalla de Ingresar, T-108 #513) es la foto de `sst.jpg` recortada a 1650 × 1125. Descargada el 22/12/2026 con el visto bueno de NOVIT.
+
+`apps/web/public/marca/perfil.jpg` y `perfil-celular.jpg` (portada de Mi perfil, T-111 #518) son recortes de `ingresar.jpg`.
+
+`packages/db/muestras/video-rcp.mp4` (lección de RCP, T-112 #519) usa cuatro fotos de Unsplash (licencia de Unsplash), descargadas el 22/12/2026 con el visto bueno de NOVIT. El sonido es propio, generado por programa.
+
+- Frederick Shaw: https://images.unsplash.com/photo-1755549746563-a7c0a391af36 y https://images.unsplash.com/photo-1755549746560-f56c7bd0c82f
+- Jacob Narkiewicz: https://images.unsplash.com/photo-1780570348966-051be4416237
+- Rhii Photography: https://images.unsplash.com/photo-1782835430497-19223e7432cc

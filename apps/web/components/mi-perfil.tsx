@@ -20,13 +20,25 @@
  * en Contacto). Las cifras del resumen abren su detalle (DetalleResumen) sin llamadas nuevas.
  * «Subir foto», «Cambiar foto» y «Quitar foto» (FotoPerfil).
  *
+ * T-111 (opción A aprobada por NOVIT el 22/12/2026): portada con foto, nivel y su avance alrededor de
+ * la foto de la persona (GET /me/logros), cifras en color, insignias y filas con ícono.
+ *
  * Sin selector de idioma (decisión #47, CP-USR-16), perfil público ni LinkedIn.
  */
-import { Alerta, Avatar, Boton, CampoTexto, Etiqueta, type Portal, Tarjeta } from '@novit/ui';
-import { type SubmitEvent, useCallback, useEffect, useState } from 'react';
+import {
+  Alerta,
+  Boton,
+  CampoTexto,
+  Icono,
+  type NombreIcono,
+  type Portal,
+  Tarjeta,
+} from '@novit/ui';
+import Link from 'next/link';
+import { type ReactNode, type SubmitEvent, useCallback, useEffect, useState } from 'react';
 import { ErrorApi, pedir } from '../app/admin/usuarios/api';
 import type { CertificadoPropio } from '../lib/certificados';
-import type { MiMatricula } from '../lib/cursos';
+import { fechaLima, type MiMatricula } from '../lib/cursos';
 import { type Logros, miles } from '../lib/logros';
 import { type CifraPerfil, DetalleResumen, type DatosResumen } from './detalle-resumen';
 import { FotoPerfil } from './foto-perfil';
@@ -36,7 +48,7 @@ import { type AccionesPortal, PortalConSesion } from './portal-con-sesion';
 /** «Mi perfil» dentro del marco de cada portal (trabajador, admin o consola). */
 export function PantallaMiPerfil({ portal }: { portal: Portal }) {
   return (
-    <PortalConSesion portal={portal} titulo="Mi perfil">
+    <PortalConSesion portal={portal} titulo="Mi perfil" esperarPerfil>
       {(perfil, acciones) => <MiPerfil acciones={acciones} inicial={datosCompletos(perfil)} />}
     </PortalConSesion>
   );
@@ -99,6 +111,8 @@ export function MiPerfil({
 }) {
   const [datos, setDatos] = useState<MisDatos | null>(inicial);
   const yaCargado = inicial !== null;
+  const esTrabajador = datos?.roles.includes('trabajador') ?? false;
+  const resumen = useResumenTrabajador(esTrabajador);
   const [error, setError] = useState<string | null>(null);
 
   const cargar = useCallback(async () => {
@@ -138,40 +152,177 @@ export function MiPerfil({
     .filter(Boolean)
     .join(' ');
   const conNotificaciones = datos.roles.some((r) => ROLES_CON_NOTIFICACIONES.includes(r));
-  const lugar = [datos.sede, datos.empresa?.razon_social].filter(Boolean).join(' · ');
+  const detalle = [datos.puesto, datos.sede, datos.empresa?.razon_social]
+    .filter(Boolean)
+    .join(' · ');
   const nombreCorto = `${datos.nombres} ${datos.apellido_paterno}`;
-  const foto = datos.foto_url ?? null;
+  const logros = resumen?.logros ?? null;
   return (
     <div className={estilos.pantalla}>
       <section className={estilos.cabecera} aria-label="Resumen del perfil">
-        <div className={estilos.persona}>
-          <Avatar nombre={nombreCorto} foto={foto} tamano={72} className={estilos.avatarGrande} />
-          <div className={estilos.identidad}>
-            <h2 className={estilos.nombre}>{nombre}</h2>
-            {datos.puesto !== null ? <p className={estilos.detalle}>{datos.puesto}</p> : null}
-            {lugar !== '' ? <p className={estilos.detalle}>{lugar}</p> : null}
-          </div>
-        </div>
         <FotoPerfil
           nombre={nombreCorto}
-          foto={foto}
+          foto={datos.foto_url ?? null}
+          avance={logros === null ? null : avanceNivel(logros)}
           alCambiar={(foto_url) => {
             setDatos((actual) => (actual === null ? actual : { ...actual, foto_url }));
             acciones.actualizarFoto(foto_url);
           }}
         />
-        {datos.roles.includes('trabajador') ? <ResumenTrabajador /> : null}
+        <div className={estilos.identidad}>
+          {logros === null ? null : (
+            <p className={estilos.nivelActual}>
+              Nivel {logros.nivel.numero} · {logros.nivel.nombre}
+            </p>
+          )}
+          <h2 className={estilos.nombre}>{nombre}</h2>
+          {detalle !== '' ? <p className={estilos.detalle}>{detalle}</p> : null}
+          {logros === null ? null : <AvanceNivel logros={logros} />}
+        </div>
       </section>
+      {esTrabajador ? <ResumenTrabajador resumen={resumen} /> : null}
       <div className={estilos.columnas}>
         <div className={estilos.columna}>
+          {logros === null ? null : <Insignias logros={logros} />}
           <MisDatosTarjeta datos={datos} />
         </div>
         <div className={estilos.columna}>
           <Contacto datos={datos} recargar={cargar} conNotificaciones={conNotificaciones} />
-          {conNotificaciones ? <Notificaciones celular={datos.celular} /> : null}
-          <Seguridad ingreso={datos.ingreso} acciones={acciones} />
+          <Tarjeta titulo={conNotificaciones ? 'Avisos y seguridad' : 'Seguridad'}>
+            {conNotificaciones ? <Notificaciones celular={datos.celular} /> : null}
+            <Seguridad ingreso={datos.ingreso} acciones={acciones} />
+          </Tarjeta>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Avance (0 a 100) dentro del nivel actual; en el último nivel, 100. */
+function avanceNivel({ puntos, nivel, siguiente_nivel }: Logros): number {
+  if (siguiente_nivel === null) return 100;
+  const tramo = siguiente_nivel.desde - nivel.desde;
+  return Math.min(100, Math.max(0, Math.round(((puntos - nivel.desde) / tramo) * 100)));
+}
+
+function AvanceNivel({ logros }: { logros: Logros }) {
+  const { siguiente_nivel: siguiente, faltan } = logros;
+  return (
+    <div className={estilos.avanceNivel}>
+      <span className={estilos.pistaNivel} aria-hidden="true">
+        <span style={{ width: `${String(avanceNivel(logros))}%` }} />
+      </span>
+      <span>
+        {siguiente === null || faltan === null ? (
+          'Llegaste al nivel más alto'
+        ) : (
+          <>
+            <strong>{miles(faltan)} puntos</strong> para el nivel {siguiente.numero}
+          </>
+        )}
+      </span>
+    </div>
+  );
+}
+
+// ── Insignias (T-111; los datos son los de Logros, RN-LOG-06) ───────────────
+
+/** Ícono y color de cada insignia del catálogo. */
+const INSIGNIA: Record<string, [NombreIcono, string | undefined]> = {
+  primer_certificado: ['certificados', estilos.azul],
+  racha_6_semanas: ['fuego', estilos.coral],
+  maratonista: ['cursos', estilos.morado],
+  a_la_primera: ['check', estilos.verde],
+  puntaje_perfecto: ['logros', estilos.oro],
+  mentor: ['comunidades', estilos.morado],
+  ruta_completa: ['rutas', estilos.azul],
+  colaborador_destacado: ['pulgar', estilos.oro],
+  al_dia: ['escudo', estilos.verde],
+};
+
+/** Primero las obtenidas; en total, las que caben en una fila. */
+const INSIGNIAS_VISIBLES = 6;
+
+function Insignias({ logros }: { logros: Logros }) {
+  const visibles = [...logros.insignias]
+    .sort((a, b) => Number(b.obtenida) - Number(a.obtenida))
+    .slice(0, INSIGNIAS_VISIBLES);
+  if (visibles.length === 0) return null;
+  return (
+    <Tarjeta
+      aria-label="Mis insignias"
+      titulo={<TituloConIcono icono="logros" tono={estilos.oro} texto="Mis insignias" />}
+      accion={
+        <Link href="/logros" className={estilos.enlace}>
+          Ver logros →
+        </Link>
+      }
+    >
+      <ul className={estilos.insignias} aria-label="Insignias">
+        {visibles.map((i) => {
+          const [icono, tono] = INSIGNIA[i.clave] ?? ['logros', estilos.oro];
+          return (
+            <li key={i.clave} title={i.descripcion} data-obtenida={i.obtenida}>
+              <span className={`${estilos.medalla ?? ''} ${i.obtenida ? (tono ?? '') : ''}`}>
+                <Icono nombre={icono} tamano={24} />
+              </span>
+              {i.nombre}
+              <span className={estilos.oculto}>{i.obtenida ? ' (obtenida)' : ' (pendiente)'}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </Tarjeta>
+  );
+}
+
+function TituloConIcono({
+  icono,
+  tono,
+  texto,
+}: {
+  icono: NombreIcono;
+  tono: string | undefined;
+  texto: string;
+}) {
+  return (
+    <span className={estilos.tituloIcono}>
+      <span className={`${estilos.icono ?? ''} ${tono ?? ''}`}>
+        <Icono nombre={icono} />
+      </span>
+      {texto}
+    </span>
+  );
+}
+
+/** Fila de Contacto y de Avisos y seguridad: ícono, dato y acción a la derecha. */
+function Fila({
+  icono,
+  tono,
+  titulo,
+  idTitulo,
+  detalle,
+  children,
+}: {
+  icono: NombreIcono;
+  tono: string | undefined;
+  titulo: string;
+  idTitulo?: string;
+  detalle?: ReactNode;
+  children?: ReactNode;
+}) {
+  return (
+    <div className={estilos.fila}>
+      <span className={`${estilos.icono ?? ''} ${tono ?? ''}`}>
+        <Icono nombre={icono} />
+      </span>
+      <span className={estilos.filaTexto}>
+        <span id={idTitulo} className={estilos.filaTitulo}>
+          {titulo}
+        </span>
+        {detalle === undefined ? null : <span className={estilos.filaDetalle}>{detalle}</span>}
+      </span>
+      {children}
     </div>
   );
 }
@@ -181,22 +332,33 @@ export function MiPerfil({
 /** Certificados que cuentan en el resumen: vigentes o por vencer (como «Mi rendimiento»). */
 const CERTIFICADO_VIGENTE = new Set(['vigente', 'por_vencer']);
 
-const CIFRAS: { clave: CifraPerfil; corta: string; completa: string }[] = [
-  { clave: 'puntos', corta: 'puntos', completa: 'puntos' },
-  { clave: 'cursos', corta: 'cursos', completa: 'cursos' },
-  { clave: 'certificados', corta: 'certs.', completa: 'certificados vigentes' },
+const CIFRAS: {
+  clave: CifraPerfil;
+  corta: string;
+  completa: string;
+  icono: NombreIcono;
+  tono: string | undefined;
+}[] = [
+  { clave: 'puntos', corta: 'puntos', completa: 'puntos', icono: 'logros', tono: estilos.oro },
+  { clave: 'cursos', corta: 'cursos', completa: 'cursos', icono: 'cursos', tono: estilos.azul },
+  {
+    clave: 'certificados',
+    corta: 'certs.',
+    completa: 'certificados vigentes',
+    icono: 'certificados',
+    tono: estilos.verde,
+  },
 ];
 
 /**
- * Puntos, cursos y certificados vigentes del trabajador. Los tres endpoints son solo del rol
- * trabajador (07 §3 y §8); si alguno falla, la tarjeta no se muestra y el perfil sigue igual.
- * Cada cifra abre su detalle con los mismos datos (NOVIT, 20/12/2026): sin llamadas nuevas.
+ * Datos del resumen: `undefined` mientras cargan y null si no hay (otro rol o falló una llamada). Los
+ * tres endpoints son solo del rol trabajador (07 §3 y §8).
  */
-export function ResumenTrabajador() {
-  const [datos, setDatos] = useState<DatosResumen | null>(null);
-  const [abierta, setAbierta] = useState<CifraPerfil | null>(null);
+export function useResumenTrabajador(activo: boolean): DatosResumen | null | undefined {
+  const [datos, setDatos] = useState<DatosResumen | null | undefined>(undefined);
 
   useEffect(() => {
+    if (!activo) return;
     let vigente = true;
     Promise.all([
       pedir<Logros>('/me/logros'),
@@ -213,14 +375,39 @@ export function ResumenTrabajador() {
           ahora: Date.now(),
         });
       },
-      () => undefined,
+      () => {
+        if (vigente) setDatos(null);
+      },
     );
     return () => {
       vigente = false;
     };
-  }, []);
+  }, [activo]);
+
+  return activo ? datos : null;
+}
+
+/**
+ * Puntos, cursos y certificados vigentes del trabajador. Cada cifra abre su detalle con los mismos
+ * datos (NOVIT, 20/12/2026), sin llamadas nuevas. Mientras cargan se reserva su espacio.
+ */
+export function ResumenTrabajador({
+  resumen: datos,
+}: {
+  resumen: DatosResumen | null | undefined;
+}) {
+  const [abierta, setAbierta] = useState<CifraPerfil | null>(null);
 
   if (datos === null) return null;
+  if (datos === undefined) {
+    return (
+      <div className={estilos.resumen} aria-hidden="true">
+        {CIFRAS.map((c) => (
+          <span key={c.clave} className={`${estilos.cifra ?? ''} ${c.tono ?? ''}`} />
+        ))}
+      </div>
+    );
+  }
   const valor: Record<CifraPerfil, number> = {
     puntos: datos.logros.puntos,
     cursos: datos.totalCursos,
@@ -233,7 +420,7 @@ export function ResumenTrabajador() {
           <li key={c.clave}>
             <button
               type="button"
-              className={estilos.cifra}
+              className={`${estilos.cifra ?? ''} ${c.tono ?? ''}`}
               data-cifra={c.corta}
               aria-haspopup="dialog"
               onClick={() => {
@@ -242,11 +429,16 @@ export function ResumenTrabajador() {
             >
               <span className={estilos.valorCifra}>{miles(valor[c.clave])}</span>{' '}
               <span className={estilos.etiquetaCifra}>
-                <span aria-hidden="true">{c.corta}</span>
-                <span className={estilos.oculto}>{c.completa}</span>
+                <span className={estilos.etiquetaCorta} aria-hidden="true">
+                  {c.corta}
+                </span>
+                <span className={estilos.etiquetaLarga}>{c.completa}</span>
+              </span>
+              <span className={estilos.iconoCifra} aria-hidden="true">
+                <Icono nombre={c.icono} tamano={22} />
               </span>
               <span className={estilos.verDetalle} aria-hidden="true">
-                Ver detalle
+                Ver detalle →
               </span>
             </button>
           </li>
@@ -282,7 +474,10 @@ function MisDatosTarjeta({ datos }: { datos: MisDatos }) {
     ['Puesto', datos.puesto],
   ];
   return (
-    <Tarjeta titulo="Mis datos" aria-label="Mis datos">
+    <Tarjeta
+      titulo={<TituloConIcono icono="perfil" tono={estilos.azul} texto="Mis datos" />}
+      aria-label="Mis datos"
+    >
       <div className={estilos.contenido}>
         <dl className={estilos.datos}>
           {filas
@@ -387,11 +582,12 @@ function CambioCorreo({ datos, recargar }: { datos: MisDatos; recargar: () => Pr
 
   return (
     <div className={estilos.bloque}>
-      <div className={estilos.fila}>
-        <div className={estilos.valor}>
-          <span className={estilos.etiqueta}>Correo</span>
-          <span>{datos.email ?? 'Sin correo registrado'}</span>
-        </div>
+      <Fila
+        icono="correo"
+        tono={estilos.azul}
+        titulo="Correo"
+        detalle={datos.email ?? 'Sin correo registrado'}
+      >
         {!abierto && pendiente === null ? (
           <Boton
             variante="secundario"
@@ -403,7 +599,7 @@ function CambioCorreo({ datos, recargar }: { datos: MisDatos; recargar: () => Pr
             Cambiar correo
           </Boton>
         ) : null}
-      </div>
+      </Fila>
       {aviso !== null ? (
         <Alerta tono="exito" role="status">
           {aviso}
@@ -487,6 +683,7 @@ function CambioCelular({
   conNotificaciones: boolean;
 }) {
   const actual = datos.celular?.startsWith('+51') ? datos.celular.slice(3) : (datos.celular ?? '');
+  const [abierto, setAbierto] = useState(false);
   const [celular, setCelular] = useState(actual);
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -499,6 +696,7 @@ function CambioCelular({
     setAviso(null);
     try {
       await pedir('/me', { method: 'PATCH', body: JSON.stringify({ celular }) });
+      setAbierto(false);
       setAviso(
         conNotificaciones
           ? 'Listo. Guardamos tu celular. Para recibir WhatsApp en este número, acéptalo en Notificaciones.'
@@ -513,40 +711,68 @@ function CambioCelular({
   }
 
   return (
-    <form className={estilos.formulario} onSubmit={(e) => void guardar(e)} noValidate>
-      <CampoTexto
-        etiqueta="Celular"
-        type="tel"
-        inputMode="numeric"
-        autoComplete="tel-national"
-        maxLength={9}
-        value={celular}
-        onChange={(e) => {
-          setCelular(e.target.value.replace(/\D/g, ''));
-        }}
-        ayuda={
-          conNotificaciones
-            ? '9 dígitos que empiezan con 9. Si lo cambias, tendrás que volver a aceptar WhatsApp.'
-            : '9 dígitos que empiezan con 9.'
-        }
-        error={error ?? undefined}
-      />
+    <div className={estilos.bloque}>
+      <Fila
+        icono="celular"
+        tono={estilos.coral}
+        titulo="Celular"
+        detalle={datos.celular ?? 'Sin celular registrado'}
+      >
+        {!abierto ? (
+          <Boton
+            variante="secundario"
+            aria-expanded={false}
+            onClick={() => {
+              setAbierto(true);
+              setCelular(actual);
+              setAviso(null);
+            }}
+          >
+            {datos.celular === null ? 'Agregar celular' : 'Cambiar celular'}
+          </Boton>
+        ) : null}
+      </Fila>
       {aviso !== null ? (
         <Alerta tono="exito" role="status">
           {aviso}
         </Alerta>
       ) : null}
-      <div className={estilos.botones}>
-        <Boton
-          type="submit"
-          variante="secundario"
-          cargando={guardando}
-          disabled={celular === actual}
-        >
-          Guardar celular
-        </Boton>
-      </div>
-    </form>
+      {abierto ? (
+        <form className={estilos.formulario} onSubmit={(e) => void guardar(e)} noValidate>
+          <CampoTexto
+            etiqueta="Celular"
+            type="tel"
+            inputMode="numeric"
+            autoComplete="tel-national"
+            maxLength={9}
+            value={celular}
+            onChange={(e) => {
+              setCelular(e.target.value.replace(/\D/g, ''));
+            }}
+            ayuda={
+              conNotificaciones
+                ? '9 dígitos que empiezan con 9. Si lo cambias, tendrás que volver a aceptar WhatsApp.'
+                : '9 dígitos que empiezan con 9.'
+            }
+            error={error ?? undefined}
+          />
+          <div className={estilos.botones}>
+            <Boton type="submit" cargando={guardando} disabled={celular === actual}>
+              Guardar celular
+            </Boton>
+            <Boton
+              variante="texto"
+              onClick={() => {
+                setAbierto(false);
+                setError(null);
+              }}
+            >
+              Cancelar
+            </Boton>
+          </div>
+        </form>
+      ) : null}
+    </div>
   );
 }
 
@@ -597,66 +823,58 @@ function Notificaciones({ celular }: { celular: string | null }) {
   }
 
   return (
-    <Tarjeta titulo="Notificaciones" aria-label="Notificaciones">
-      <div className={estilos.contenido}>
-        {error !== null ? <Alerta tono="error">{error}</Alerta> : null}
-        {aviso !== null ? <Alerta tono="exito">{aviso}</Alerta> : null}
-        {datos === null && error === null ? (
-          <p role="status" aria-busy="true">
-            Cargando tus preferencias…
+    <section className={estilos.bloque} aria-label="Notificaciones">
+      {error !== null ? <Alerta tono="error">{error}</Alerta> : null}
+      {aviso !== null ? <Alerta tono="exito">{aviso}</Alerta> : null}
+      {datos === null && error === null ? (
+        <p role="status" aria-busy="true">
+          Cargando tus preferencias…
+        </p>
+      ) : null}
+      {datos !== null ? (
+        <>
+          <Fila
+            icono="campana"
+            tono={estilos.verde}
+            titulo="Acepto recibir mensajes por WhatsApp"
+            idTitulo="etiqueta-whatsapp"
+            detalle={
+              <>
+                {datos.acepta_whatsapp
+                  ? datos.fecha_aceptacion_whatsapp !== null
+                    ? `Activo desde el ${fechaLima(datos.fecha_aceptacion_whatsapp)}`
+                    : 'Activo'
+                  : 'Inactivo'}
+                {' · '}
+                {/* El celular se edita en Contacto; aquí solo se muestra (T-89 #465). */}
+                <span data-celular-notificaciones>{datos.celular ?? 'Sin celular registrado'}</span>
+              </>
+            }
+          >
+            <button
+              type="button"
+              role="switch"
+              aria-checked={datos.acepta_whatsapp}
+              aria-labelledby="etiqueta-whatsapp"
+              disabled={guardando}
+              className={
+                datos.acepta_whatsapp
+                  ? `${estilos.interruptor} ${estilos.encendido}`
+                  : estilos.interruptor
+              }
+              onClick={() => void cambiar(!datos.acepta_whatsapp)}
+            >
+              <span className={estilos.perilla} aria-hidden="true" />
+            </button>
+          </Fila>
+          <p className={estilos.nota}>
+            {datos.celular !== null
+              ? 'Te enviamos por WhatsApp los avisos de tus cursos y certificados. Para dejar de recibirlos también puedes responder «BAJA».'
+              : 'Para recibir WhatsApp necesitas un celular registrado. Agrégalo en Contacto.'}
           </p>
-        ) : null}
-        {datos !== null ? (
-          <>
-            {/* El celular se edita en Contacto; aquí solo se muestra (T-89 #465). */}
-            <p className={estilos.lineaCelular} data-celular-notificaciones>
-              <span className={estilos.etiqueta}>Celular</span>
-              <span>{datos.celular ?? 'Sin celular registrado'}</span>
-            </p>
-            <div className={estilos.fila}>
-              <span id="etiqueta-whatsapp" className={estilos.etiquetaInterruptor}>
-                Acepto recibir mensajes por WhatsApp
-              </span>
-              <Etiqueta tono={datos.acepta_whatsapp ? 'exito' : 'neutro'}>
-                {datos.acepta_whatsapp ? 'Activo' : 'Inactivo'}
-              </Etiqueta>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={datos.acepta_whatsapp}
-                aria-labelledby="etiqueta-whatsapp"
-                disabled={guardando}
-                className={
-                  datos.acepta_whatsapp
-                    ? `${estilos.interruptor} ${estilos.encendido}`
-                    : estilos.interruptor
-                }
-                onClick={() => void cambiar(!datos.acepta_whatsapp)}
-              >
-                <span className={estilos.perilla} aria-hidden="true" />
-              </button>
-            </div>
-            <p className={estilos.nota}>
-              {datos.celular !== null
-                ? 'Te enviamos por WhatsApp los avisos de tus cursos y certificados. Para dejar de recibirlos también puedes responder «BAJA».'
-                : 'Para recibir WhatsApp necesitas un celular registrado. Agrégalo en Contacto.'}
-            </p>
-            {datos.acepta_whatsapp && datos.fecha_aceptacion_whatsapp !== null ? (
-              <p className={estilos.nota}>
-                Aceptaste el{' '}
-                {new Date(datos.fecha_aceptacion_whatsapp).toLocaleDateString('es-PE', {
-                  timeZone: 'America/Lima',
-                  day: '2-digit',
-                  month: '2-digit',
-                  year: 'numeric',
-                })}
-                .
-              </p>
-            ) : null}
-          </>
-        ) : null}
-      </div>
-    </Tarjeta>
+        </>
+      ) : null}
+    </section>
   );
 }
 
@@ -721,91 +939,96 @@ function Seguridad({
   }
 
   return (
-    <Tarjeta titulo="Seguridad" aria-label="Seguridad">
-      <div className={estilos.contenido}>
-        {aviso !== null ? (
-          <Alerta tono="exito" role="status">
-            {aviso}
-          </Alerta>
-        ) : null}
-        {abierto ? (
-          <form
-            className={estilos.formulario}
-            onSubmit={(e) => void guardar(e)}
-            aria-label={titulo}
-            noValidate
-          >
-            {errores.general !== undefined ? <Alerta tono="error">{errores.general}</Alerta> : null}
-            <CampoTexto
-              etiqueta={conPin ? 'PIN actual' : 'Contraseña actual'}
-              type="password"
-              inputMode={conPin ? 'numeric' : undefined}
-              autoComplete="current-password"
-              maxLength={conPin ? 6 : 128}
-              value={actual}
-              onChange={(e) => {
-                setActual(e.target.value);
-              }}
-              error={errores.actual}
-              required
-            />
-            <CampoTexto
-              etiqueta={conPin ? 'PIN nuevo' : 'Contraseña nueva'}
-              type="password"
-              inputMode={conPin ? 'numeric' : undefined}
-              autoComplete="new-password"
-              maxLength={conPin ? 6 : 128}
-              value={nueva}
-              onChange={(e) => {
-                setNueva(e.target.value);
-              }}
-              ayuda={
-                conPin
-                  ? '6 dígitos, sin repetir el mismo número, sin secuencias y sin 4 dígitos seguidos de tu documento.'
-                  : undefined
-              }
-              error={errores.nueva}
-              required
-            />
-            <div className={estilos.botones}>
-              <Boton type="submit" cargando={guardando} disabled={actual === '' || nueva === ''}>
-                {conPin ? 'Guardar PIN' : 'Guardar contraseña'}
-              </Boton>
-              <Boton
-                variante="texto"
-                onClick={() => {
-                  setAbierto(false);
-                  setErrores({});
-                }}
-              >
-                Cancelar
-              </Boton>
-            </div>
-          </form>
-        ) : null}
-        <div className={estilos.botones}>
-          {!abierto ? (
-            <Boton
-              variante="secundario"
-              aria-expanded={false}
-              onClick={() => {
-                setAbierto(true);
-                setAviso(null);
-              }}
-            >
-              {titulo}
-            </Boton>
-          ) : null}
+    <section className={estilos.bloque} aria-label="Seguridad">
+      <Fila
+        icono="candado"
+        tono={estilos.morado}
+        titulo={conPin ? 'PIN de ingreso' : 'Contraseña'}
+        detalle={conPin ? 'Solo tú lo conoces' : 'Solo tú la conoces'}
+      >
+        {!abierto ? (
           <Boton
-            variante="peligro"
+            variante="secundario"
+            aria-expanded={false}
             onClick={() => {
-              acciones.cerrarSesion();
+              setAbierto(true);
+              setAviso(null);
             }}
           >
-            Cerrar sesión
+            {titulo}
           </Boton>
-        </div>
+        ) : null}
+      </Fila>
+      {aviso !== null ? (
+        <Alerta tono="exito" role="status">
+          {aviso}
+        </Alerta>
+      ) : null}
+      {abierto ? (
+        <form
+          className={estilos.formulario}
+          onSubmit={(e) => void guardar(e)}
+          aria-label={titulo}
+          noValidate
+        >
+          {errores.general !== undefined ? <Alerta tono="error">{errores.general}</Alerta> : null}
+          <CampoTexto
+            etiqueta={conPin ? 'PIN actual' : 'Contraseña actual'}
+            type="password"
+            inputMode={conPin ? 'numeric' : undefined}
+            autoComplete="current-password"
+            maxLength={conPin ? 6 : 128}
+            value={actual}
+            onChange={(e) => {
+              setActual(e.target.value);
+            }}
+            error={errores.actual}
+            required
+          />
+          <CampoTexto
+            etiqueta={conPin ? 'PIN nuevo' : 'Contraseña nueva'}
+            type="password"
+            inputMode={conPin ? 'numeric' : undefined}
+            autoComplete="new-password"
+            maxLength={conPin ? 6 : 128}
+            value={nueva}
+            onChange={(e) => {
+              setNueva(e.target.value);
+            }}
+            ayuda={
+              conPin
+                ? '6 dígitos, sin repetir el mismo número, sin secuencias y sin 4 dígitos seguidos de tu documento.'
+                : undefined
+            }
+            error={errores.nueva}
+            required
+          />
+          <div className={estilos.botones}>
+            <Boton type="submit" cargando={guardando} disabled={actual === '' || nueva === ''}>
+              {conPin ? 'Guardar PIN' : 'Guardar contraseña'}
+            </Boton>
+            <Boton
+              variante="texto"
+              onClick={() => {
+                setAbierto(false);
+                setErrores({});
+              }}
+            >
+              Cancelar
+            </Boton>
+          </div>
+        </form>
+      ) : null}
+      <div className={estilos.salida}>
+        <Boton
+          variante="secundario"
+          onClick={() => {
+            acciones.cerrarSesion();
+          }}
+        >
+          Cerrar sesión
+        </Boton>
       </div>
-    </Tarjeta>
+    </section>
   );
 }

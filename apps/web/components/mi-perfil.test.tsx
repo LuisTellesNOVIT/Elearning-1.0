@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { apiConError } from '../pruebas/api-falsa';
 import { MiPerfil, type MisDatos } from './mi-perfil';
@@ -59,6 +59,9 @@ describe('T-89 · Mi perfil renovado (#465)', () => {
     expect(within(datos).queryByRole('button')).toBeNull();
     const contacto = screen.getByRole('region', { name: 'Contacto' });
     expect(within(contacto).getByRole('button', { name: 'Cambiar correo' })).toBeTruthy();
+    // T-111: el campo se abre con «Cambiar celular».
+    expect(within(contacto).queryByLabelText('Celular')).toBeNull();
+    fireEvent.click(within(contacto).getByRole('button', { name: 'Cambiar celular' }));
     expect(within(contacto).getByLabelText('Celular')).toBeTruthy();
     expect(within(contacto).getByRole('button', { name: 'Guardar celular' })).toBeTruthy();
 

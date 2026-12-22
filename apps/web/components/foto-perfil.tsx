@@ -3,10 +3,11 @@
  * Foto de perfil en «Mi perfil» (P-185 #464; T-89 #465): «Subir foto» o «Cambiar foto» abre el
  * selector de archivos; la foto elegida se recorta en cuadrado al centro en el navegador (hasta
  * 512 × 512, JPG) y se muestra en una ventana para confirmarla con «Guardar foto» (POST /me/foto).
+ * T-111: la foto va dentro de un anillo con el avance del nivel y la cámara encima.
  * «Quitar foto» la borra (DELETE /me/foto) y vuelven las iniciales.
  */
-import { Alerta, Boton } from '@novit/ui';
-import { type ChangeEvent, useEffect, useRef, useState } from 'react';
+import { Alerta, Avatar, Boton, Icono } from '@novit/ui';
+import { type ChangeEvent, type CSSProperties, useEffect, useRef, useState } from 'react';
 import { ErrorApi, pedir } from '../app/admin/usuarios/api';
 import { errorDeFoto, recortarFoto } from '../lib/recorte-foto';
 import estilos from './mi-perfil.module.css';
@@ -22,10 +23,13 @@ const mensajeDe = (e: unknown, porDefecto: string) =>
 export function FotoPerfil({
   nombre,
   foto,
+  avance = null,
   alCambiar,
 }: {
   nombre: string;
   foto: string | null;
+  /** Avance del nivel (0 a 100) alrededor de la foto; null sin nivel. */
+  avance?: number | null;
   alCambiar: (fotoUrl: string | null) => void;
 }) {
   const selector = useRef<HTMLInputElement>(null);
@@ -80,27 +84,32 @@ export function FotoPerfil({
         aria-hidden="true"
         onChange={(e) => void elegir(e)}
       />
-      <div className={estilos.accionesFoto}>
+      <div
+        className={estilos.anillo}
+        style={{ '--avance': `${String(avance ?? 0)}%` } as CSSProperties}
+      >
+        <Avatar nombre={nombre} foto={foto} tamano={136} className={estilos.avatarGrande} />
+        <button
+          type="button"
+          className={estilos.botonCamara}
+          aria-label={foto === null ? 'Subir foto' : 'Cambiar foto'}
+          title={`${foto === null ? 'Subir foto' : 'Cambiar foto'}: JPG o PNG de hasta 5 MB. La recortamos en cuadrado.`}
+          onClick={() => selector.current?.click()}
+        >
+          <Icono nombre="camara" tamano={20} />
+        </button>
+      </div>
+      {foto !== null ? (
         <button
           type="button"
           className={estilos.botonFoto}
-          onClick={() => selector.current?.click()}
+          disabled={quitando}
+          aria-busy={quitando}
+          onClick={() => void quitar()}
         >
-          {foto === null ? 'Subir foto' : 'Cambiar foto'}
+          Quitar foto
         </button>
-        {foto !== null ? (
-          <button
-            type="button"
-            className={estilos.botonFoto}
-            disabled={quitando}
-            aria-busy={quitando}
-            onClick={() => void quitar()}
-          >
-            Quitar foto
-          </button>
-        ) : null}
-      </div>
-      <p className={estilos.notaFoto}>JPG o PNG de hasta 5 MB. La recortamos en cuadrado.</p>
+      ) : null}
       {error !== null ? (
         <p className={estilos.errorFoto} role="alert">
           {error}

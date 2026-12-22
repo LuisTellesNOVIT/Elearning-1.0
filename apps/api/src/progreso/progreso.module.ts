@@ -5,6 +5,7 @@ import {
   FIRMA_CONTENIDO_SCORM,
 } from '../cursos/gestion/contenido-scorm.js';
 import { EncuestasModule } from '../encuestas/encuestas.module.js';
+import { ArchivosMuestra } from '../infraestructura/archivos/muestras.js';
 import { LogrosModule } from '../logros/logros.module.js';
 import { NotasService } from './notas.service.js';
 import { LeccionesController, ProgresoController } from './progreso.controller.js';
@@ -22,6 +23,7 @@ import { ReproductorService } from './reproductor.service.js';
   controllers: [LeccionesController, ProgresoController],
   providers: [
     ReproductorService,
+    ArchivosMuestra,
     ProgresoService,
     NotasService,
     {

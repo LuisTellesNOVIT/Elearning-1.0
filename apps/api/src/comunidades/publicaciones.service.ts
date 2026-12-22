@@ -54,7 +54,7 @@ import type {
   ReporteContenidoRespuesta,
 } from './comunidades.dto.js';
 import { ComunidadesService, prefijoImagenes } from './comunidades.service.js';
-import { MuestrasComunidad } from './muestras.js';
+import { ArchivosMuestra } from '../infraestructura/archivos/muestras.js';
 
 const TIPO_AVISO = 'comunidad';
 const ENLACE = (comunidadId: string, publicacionId: string) =>
@@ -127,7 +127,7 @@ export class PublicacionesService {
     private readonly comunidades: ComunidadesService,
     private readonly puntos: PuntosService,
     private readonly logros: LogrosService,
-    private readonly muestras: MuestrasComunidad,
+    private readonly muestras: ArchivosMuestra,
     @Inject(ALMACEN_ARCHIVOS) private readonly almacen: AlmacenArchivos,
   ) {}
 

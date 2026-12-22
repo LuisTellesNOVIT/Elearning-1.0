@@ -192,7 +192,7 @@ export const PUBLICACIONES: readonly PublicacionSemilla[] = [
     texto: 'Así dejamos ordenada la zona de EPP al terminar el turno.',
     dias: 1,
     // Archivo de packages/db/muestras/; la API lo sube al almacenamiento fuera de producción
-    // la primera vez que lo firma (HU-T09 #87, MuestrasComunidad).
+    // la primera vez que lo firma (HU-T09 #87, ArchivosMuestra).
     imagen_key: 'muestra/practica-orden-epp.jpg',
     reacciones: ['luis', 'pedro', 'gloria', 'rosa', 'norma', 'juan', 'lucia'],
     comentarios: [

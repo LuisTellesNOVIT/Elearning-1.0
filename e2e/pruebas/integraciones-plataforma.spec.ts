@@ -73,7 +73,8 @@ test.describe('Integraciones de la plataforma (HU-S04 #75)', () => {
     await expect(interruptor).toHaveAttribute('aria-checked', 'false');
     await interruptor.click();
     await expect(interruptor).toHaveAttribute('aria-checked', 'true');
-    await expect(notificaciones.getByText('Activo', { exact: true })).toBeVisible();
+    // T-111 (#518): el estado dice desde cuándo.
+    await expect(notificaciones.getByText(/^Activo desde el \d{2}\/\d{2}\/\d{4}/)).toBeVisible();
     expect(await sinDesborde(page)).toBe(true);
     const u = await bd().usuario.findUniqueOrThrow({ where: { id } });
     expect(u.acepta_whatsapp).toBe(true);

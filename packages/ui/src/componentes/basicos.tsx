@@ -370,7 +370,7 @@ export function BarraProgreso({
 // ── Contenedores ─────────────────────────────────────────────────────────────
 
 export interface TarjetaProps extends HTMLAttributes<HTMLElement> {
-  titulo?: string;
+  titulo?: ReactNode;
   /** Nivel del encabezado del título, para respetar la jerarquía de la página. */
   nivelTitulo?: 2 | 3 | 4;
   /** Enlace o botón a la derecha del título, p. ej. «Ver reporte» (T-92 #470). */

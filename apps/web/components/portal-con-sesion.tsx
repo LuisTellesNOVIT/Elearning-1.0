@@ -10,6 +10,9 @@
  *
  * T-89 (#465; P-185 #464): la foto (o las iniciales) y el nombre van arriba a la derecha, con el menú
  * «Mi perfil» y «Cerrar sesión» del marco.
+ *
+ * T-110 (#517): al cambiar de pantalla el marco usa el perfil recordado en memoria; antes quedaba en
+ * blanco hasta recibir otra vez GET /me y recién entonces se pedían los datos.
  */
 import { MENSAJES_DESCARGA } from '@novit/reglas';
 import { Alerta, filtrarMenu, MarcoPortal, type Portal } from '@novit/ui';
@@ -27,7 +30,15 @@ import {
   sinRed,
 } from '../lib/descargas';
 import { enviarPendientes, hayPendientes } from '../lib/reproductor';
-import { cerrarSesion, destinoDe, llamarApi, sesionSinRed, tokenVigente } from '../lib/sesion';
+import {
+  cerrarSesion,
+  destinoDe,
+  llamarApi,
+  perfilEnMemoria,
+  recordarPerfilDeSesion,
+  sesionSinRed,
+  tokenVigente,
+} from '../lib/sesion';
 import { BuscadorCabecera } from './buscador-cabecera';
 import { CampanaConSesion } from './campana-con-sesion';
 import { EnlaceMenu } from './enlace-menu';
@@ -81,18 +92,28 @@ const ORDEN_ROLES = [
   'trabajador',
 ];
 
+/** El perfil recordado, si es de este portal y puede usarlo. */
+function perfilRecordado(portal: Portal): Perfil | null {
+  const p = perfilEnMemoria() as Perfil | null;
+  return p?.portal === portal && !p.debe_cambiar_password ? p : null;
+}
+
 export function PortalConSesion({
   portal,
   titulo,
+  esperarPerfil = false,
   children,
 }: {
   portal: Portal;
   titulo: string;
+  /** La pantalla edita el propio perfil: espera el GET /me fresco dentro del marco (Mi perfil). */
+  esperarPerfil?: boolean;
   children: (perfil: Perfil, acciones: AccionesPortal) => ReactNode;
 }) {
   const router = useRouter();
   const ruta = usePathname();
-  const [perfil, setPerfil] = useState<Perfil | null>(null);
+  const [perfil, setPerfil] = useState<Perfil | null>(() => perfilRecordado(portal));
+  const [fresco, setFresco] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Abrió sin comprobar la sesión (sin red) o el navegador perdió la conexión después.
   const [abrioSinRed, setAbrioSinRed] = useState(false);
@@ -110,6 +131,7 @@ export function PortalConSesion({
         await revisarVencimientos(guardado.id, null);
         if (!vigente()) return;
         setPerfil(guardado);
+        setFresco(true);
         setAbrioSinRed(true);
       } else {
         setError(`${MENSAJES_DESCARGA.sinConexion}. Conéctate para ingresar.`);
@@ -155,7 +177,9 @@ export function PortalConSesion({
         }
       }
       if (!vigente()) return;
+      recordarPerfilDeSesion(r.datos);
       setPerfil(r.datos);
+      setFresco(true);
       // RN-PRO-06: lo que quedó pendiente sin conexión se envía al entrar con red.
       void enviarPendientes();
     })();
@@ -184,6 +208,12 @@ export function PortalConSesion({
     () => ({ sinConexion, soloDescargas: abrioSinRed, usuarioId: perfil?.id ?? null }),
     [sinConexion, abrioSinRed, perfil?.id],
   );
+
+  function actualizarPerfil(cambio: Partial<Perfil>) {
+    setPerfil((actual) => (actual === null ? actual : { ...actual, ...cambio }));
+    const recordado = perfilRecordado(portal);
+    if (recordado) recordarPerfilDeSesion({ ...recordado, ...cambio });
+  }
 
   async function salir() {
     // CP-PRO-24: el avance pendiente se envía antes de cerrar; si no se puede, se avisa.
@@ -246,15 +276,21 @@ export function PortalConSesion({
         </p>
       ) : null}
       <ContextoConexion.Provider value={conexion}>
-        {children(perfil, {
-          actualizarEmpresa: (empresa) => {
-            setPerfil((actual) => (actual === null ? actual : { ...actual, empresa }));
-          },
-          cerrarSesion: () => void salir(),
-          actualizarFoto: (foto_url) => {
-            setPerfil((actual) => (actual === null ? actual : { ...actual, foto_url }));
-          },
-        })}
+        {esperarPerfil && !fresco ? (
+          <p role="status" aria-busy="true">
+            Cargando tu perfil…
+          </p>
+        ) : (
+          children(perfil, {
+            actualizarEmpresa: (empresa) => {
+              actualizarPerfil({ empresa });
+            },
+            cerrarSesion: () => void salir(),
+            actualizarFoto: (foto_url) => {
+              actualizarPerfil({ foto_url });
+            },
+          })
+        )}
       </ContextoConexion.Provider>
     </MarcoPortal>
   );
