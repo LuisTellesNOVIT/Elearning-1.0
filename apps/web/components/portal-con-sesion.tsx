@@ -24,6 +24,7 @@ import {
   anotarCierrePendiente,
   borrarDatosSinConexion,
   cursosDescargados,
+  hayCierrePendiente,
   perfilSinConexion,
   recordarPerfil,
   revisarVencimientos,
@@ -33,11 +34,13 @@ import { enviarPendientes, hayPendientes } from '../lib/reproductor';
 import {
   cerrarSesion,
   destinoDe,
+  haySesionEnMemoria,
   llamarApi,
   perfilEnMemoria,
   recordarPerfilDeSesion,
   sesionSinRed,
   tokenVigente,
+  usuarioDeSesion,
 } from '../lib/sesion';
 import { BuscadorCabecera } from './buscador-cabecera';
 import { CampanaConSesion } from './campana-con-sesion';
@@ -98,16 +101,31 @@ function perfilRecordado(portal: Portal): Perfil | null {
   return p?.portal === portal && !p.debe_cambiar_password ? p : null;
 }
 
+/**
+ * T-116 (#525): perfil guardado para abrir Inicio sin esperar. Si alguien acaba de ingresar, solo vale
+ * si es suyo. Sus URL firmadas (foto y logo) ya vencieron: llegan con GET /me.
+ */
+function perfilGuardado(portal: Portal): Perfil | null {
+  if (hayCierrePendiente()) return null;
+  const p = perfilSinConexion() as Perfil | null;
+  if (p?.portal !== portal || p.debe_cambiar_password) return null;
+  if (haySesionEnMemoria() && usuarioDeSesion() !== p.id) return null;
+  return { ...p, foto_url: null, empresa: p.empresa && { ...p.empresa, logo_url: null } };
+}
+
 export function PortalConSesion({
   portal,
   titulo,
   esperarPerfil = false,
+  mostrarGuardado = false,
   children,
 }: {
   portal: Portal;
   titulo: string;
   /** La pantalla edita el propio perfil: espera el GET /me fresco dentro del marco (Mi perfil). */
   esperarPerfil?: boolean;
+  /** T-116 (#525): abre con el perfil guardado mientras se comprueba la sesión (Inicio). */
+  mostrarGuardado?: boolean;
   children: (perfil: Perfil, acciones: AccionesPortal) => ReactNode;
 }) {
   const router = useRouter();
@@ -137,7 +155,13 @@ export function PortalConSesion({
         setError(`${MENSAJES_DESCARGA.sinConexion}. Conéctate para ingresar.`);
       }
     };
+    /** T-116 (#525): en el efecto y no al crear el estado, porque el HTML del servidor no lo tiene. */
+    const abrirConGuardado = () => {
+      const guardado = mostrarGuardado ? perfilGuardado(portal) : null;
+      if (guardado) setPerfil((actual) => actual ?? guardado);
+    };
     void (async () => {
+      abrirConGuardado();
       // CP-PRO-24: un cierre de sesión hecho sin red se completa al volver la señal.
       if (await completarCierrePendiente()) {
         router.replace('/ingresar');
@@ -186,7 +210,7 @@ export function PortalConSesion({
     return () => {
       montado.valor = false;
     };
-  }, [portal, router]);
+  }, [portal, router, mostrarGuardado]);
 
   // RN-PRO-06: al volver la señal se envía el avance pendiente.
   useEffect(() => {

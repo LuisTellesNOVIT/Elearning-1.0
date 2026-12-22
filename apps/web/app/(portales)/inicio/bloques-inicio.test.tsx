@@ -267,7 +267,7 @@ describe('Columna de Inicio (T-73 #418)', () => {
         return [200, { ok: true }];
       },
     });
-    render(<BloquesInicio ahora={AHORA} />);
+    render(<BloquesInicio usuarioId="u1" ahora={AHORA} />);
 
     const bloqueEvento = await screen.findByRole('region', { name: 'Próximo evento' });
     await within(bloqueEvento).findByText(proximo.texto);
@@ -318,7 +318,7 @@ describe('Columna de Inicio (T-73 #418)', () => {
   it('CP-INI-01 · RN-COM-05: con los cupos llenos no ofrece «Asistiré» y muestra el 409 de la API', async () => {
     const lleno = evento('2026-12-24T15:00:00Z', { cupos: 2, inscritos: 2 });
     api({ comunidades: [SST], eventos: { [SST.id]: [lleno] } });
-    render(<BloquesInicio ahora={AHORA} />);
+    render(<BloquesInicio usuarioId="u1" ahora={AHORA} />);
     const bloque = await screen.findByRole('region', { name: 'Próximo evento' });
     await within(bloque).findByText('No quedan cupos.');
     expect(within(bloque).queryByRole('button', { name: 'Asistiré' })).toBeNull();
@@ -331,7 +331,7 @@ describe('Columna de Inicio (T-73 #418)', () => {
       eventos: { [SST.id]: [ultimo] },
       asistencia: () => [409, { error: { codigo: 'CONFLICTO', mensaje: 'No quedan cupos.' } }],
     });
-    render(<BloquesInicio ahora={new Date(AHORA)} />);
+    render(<BloquesInicio usuarioId="u1" ahora={new Date(AHORA)} />);
     const otros = await screen.findAllByRole('region', { name: 'Próximo evento' });
     const segundo = otros[1] as HTMLElement;
     fireEvent.click(await within(segundo).findByRole('button', { name: 'Asistiré' }));
@@ -351,7 +351,7 @@ describe('Columna de Inicio (T-73 #418)', () => {
         insignias_obtenidas: 0,
       }),
     });
-    render(<BloquesInicio ahora={AHORA} />);
+    render(<BloquesInicio usuarioId="u1" ahora={AHORA} />);
     await screen.findByText('No hay eventos próximos en tus comunidades.');
     expect(screen.getByText('Aún no hay novedades en tus comunidades.')).toBeTruthy();
     const novedades = screen.getByRole('region', { name: 'Novedades de tus comunidades' });
@@ -364,7 +364,7 @@ describe('Columna de Inicio (T-73 #418)', () => {
 
   it('RN-LOG-08: sin el rol trabajador (403 en /me/logros) el bloque de logros no se muestra', async () => {
     api({ comunidades: [], logros: 403 });
-    render(<BloquesInicio ahora={AHORA} />);
+    render(<BloquesInicio usuarioId="u1" ahora={AHORA} />);
     await screen.findByText('Aún no hay novedades en tus comunidades.');
     await vi.waitFor(() => {
       expect(screen.queryByRole('region', { name: 'Tus logros' })).toBeNull();
@@ -373,7 +373,7 @@ describe('Columna de Inicio (T-73 #418)', () => {
 
   it('§11 (P-173): mientras carga no dice «Cargando…» y si un bloque falla, el resto sigue', async () => {
     api({ comunidades: [], logros: 500 });
-    const { container } = render(<BloquesInicio ahora={AHORA} />);
+    const { container } = render(<BloquesInicio usuarioId="u1" ahora={AHORA} />);
     expect(container.textContent).not.toMatch(/Cargando/);
     expect(container.querySelectorAll('[aria-busy="true"]').length).toBeGreaterThan(0);
     await screen.findByText('No pudimos cargar este bloque.');
@@ -384,7 +384,7 @@ describe('Columna de Inicio (T-73 #418)', () => {
 describe('Inicio · renovación visual (T-93 #471)', () => {
   it('T-93: el anillo del nivel es decorativo y su avance es el de la barra de Logros', async () => {
     api({ comunidades: [], logros: logros() });
-    render(<BloquesInicio ahora={AHORA} />);
+    render(<BloquesInicio usuarioId="u1" ahora={AHORA} />);
     const bloque = await screen.findByRole('region', { name: 'Tus logros' });
     await within(bloque).findByText('Nivel 4 · Prevencionista');
     // El anillo no se lee: el nivel y los puntos ya están en el texto.
@@ -400,7 +400,7 @@ describe('Inicio · renovación visual (T-93 #471)', () => {
       comunidades: [SST],
       eventos: { [SST.id]: [evento('2026-12-22T15:00:00Z')] },
     });
-    render(<BloquesInicio ahora={AHORA} />);
+    render(<BloquesInicio usuarioId="u1" ahora={AHORA} />);
     const bloque = await screen.findByRole('region', { name: 'Próximo evento' });
     await within(bloque).findByText(/Martes 22 de diciembre · 10:00/);
     const caja = bloque.querySelector('[aria-hidden="true"] b');

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AlmacenArchivos } from './almacen-archivos.js';
-import { ArchivosMuestra } from './muestras.js';
+import { ArchivosMuestra, carpetasMuestras } from './muestras.js';
 
 /** Almacén en memoria: solo lo que usa ArchivosMuestra. */
 function almacenDePrueba() {
@@ -23,8 +23,8 @@ describe('Archivos de muestra (T-107 #511, T-112 #519, decisión #24)', () => {
     vi.stubEnv('APP_ENTORNO', 'pruebas');
     const { muestras, guardados, existe } = almacenDePrueba();
     const tipos = {
-      'muestra/video-rcp.mp4': 'video/mp4',
-      'muestra/video-rcp.es.vtt': 'text/vtt',
+      'muestra/video-rcp-animado.mp4': 'video/mp4',
+      'muestra/video-rcp-animado.es.vtt': 'text/vtt',
       'muestra/documento-muestra.pdf': 'application/pdf',
     };
     for (const [clave, tipo] of Object.entries(tipos)) {
@@ -45,12 +45,16 @@ describe('Archivos de muestra (T-107 #511, T-112 #519, decisión #24)', () => {
     expect(existe).toHaveBeenCalledTimes(1);
   });
 
+  it('en la función de Vercel busca en muestras/, junto a main.js (T-118 #527)', () => {
+    expect(carpetasMuestras('/var/task/infraestructura/archivos')).toContain('/var/task/muestras');
+  });
+
   it('no toca los archivos de las empresas ni sube muestras en producción', async () => {
     const { muestras, existe } = almacenDePrueba();
     vi.stubEnv('APP_ENTORNO', 'pruebas');
     await muestras.asegurar('empresas/1/video.mp4');
     vi.stubEnv('APP_ENTORNO', 'produccion');
-    await muestras.asegurar('muestra/video-rcp.mp4');
+    await muestras.asegurar('muestra/video-rcp-animado.mp4');
     expect(existe).not.toHaveBeenCalled();
   });
 });
