@@ -152,13 +152,15 @@ APP_ENTORNO=pruebas DATABASE_URL='<URL directa del dueño>' pnpm --filter @novit
 - Los datos están en `datos-catalogo.ts` y `datos-catalogo-preguntas.ts`; las portadas, ilustraciones
   propias en SVG, en `apps/web/public/muestra/cursos/`.
 
-### Video de muestra de RCP (#519)
+### Videos de muestra de los cursos (#519, #532)
 
-`pnpm --filter @novit/db semilla:video-rcp` (con `--simular` no guarda nada) pone el video corto de RCP en
-la lección «Video: Reanimación cardiopulmonar» de una base ya cargada, sin correr la semilla base. Se
-puede repetir y no toca la lección si ya tiene otro recurso. El video, los subtítulos y el PDF de muestra
-están en `packages/db/muestras/`; la API los sube al almacenamiento la primera vez que se abren, nunca en
-producción. Un especialista debe validar el contenido antes de usarlo en una capacitación real.
+`pnpm --filter @novit/db semilla:videos` (con `--simular` no guarda nada) pone el video corto de cada curso
+en su lección de una base ya cargada, sin correr la semilla base. Se puede repetir y no toca una lección
+que ya tiene otro recurso. La guía de evacuación (`EVAC`) no trae lección de video: la agrega y sube la
+versión del curso (RN-CUR-05), solo si nadie tiene avance. Los videos, los subtítulos y el PDF de muestra
+están en `packages/db/muestras/` y su lista en `datos-videos.ts`; la API los sube al almacenamiento la
+primera vez que se abren, nunca en producción. Un especialista debe validar el contenido antes de usarlo
+en una capacitación real.
 
 ### Aislamiento por empresa (RLS, #52)
 
