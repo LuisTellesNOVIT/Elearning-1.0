@@ -1,0 +1,386 @@
+/* Entrada a la evaluación final (T-120). Marca: RN-ORG-07. */
+.tarjeta {
+  overflow: hidden;
+  border: 1px solid var(--color-borde);
+  border-radius: 20px;
+  background: var(--color-superficie);
+  box-shadow: var(--sombra-suave);
+}
+
+.cabecera {
+  position: relative;
+  display: grid;
+  align-items: end;
+  min-height: 220px;
+  background: #0b2a3a;
+}
+
+.foto {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 58%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cabecera::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #0b2a3a 43%, rgb(11 42 58 / 45%) 64%, rgb(11 42 58 / 0%) 88%);
+  content: '';
+}
+
+.titular {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  max-width: 560px;
+  padding: 28px;
+  color: #fff;
+}
+
+.titular p {
+  margin: 0;
+}
+
+.titular h2 {
+  margin: 0;
+  color: #fff;
+  font-size: clamp(1.5rem, 1.1rem + 1.6vw, 2.125rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.titular h2 span {
+  display: block;
+  margin-bottom: 4px;
+  color: #cfe3ed;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.situacion {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.pendiente {
+  background: #f5b520;
+  color: #2b1d00;
+}
+
+.lista {
+  background: #c9f0dc;
+  color: #0d5132;
+}
+
+/* ── Datos de la prueba: una sola franja, no cuatro cajas ── */
+.datos {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.datos > div {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: center;
+  align-items: center;
+  column-gap: 12px;
+  padding: 18px 20px;
+}
+
+.datos > div + div {
+  border-left: 1px solid var(--color-borde);
+}
+
+.marca {
+  display: grid;
+  grid-row: 1 / 3;
+  grid-column: 1;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--tono-fondo);
+  color: var(--tono-texto);
+  place-items: center;
+}
+
+.datos dd {
+  grid-row: 1;
+  grid-column: 2;
+  margin: 0;
+  color: var(--color-texto);
+  font-size: 1.25rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.datos dt {
+  grid-row: 2;
+  grid-column: 2;
+  color: var(--color-texto-secundario);
+  font-size: 0.8125rem;
+}
+
+.azul {
+  --tono-fondo: #e4f1f7;
+  --tono-texto: var(--color-primario-oscuro);
+}
+
+.morado {
+  --tono-fondo: #f0ebfa;
+  --tono-texto: #5a3e9b;
+}
+
+.oro {
+  --tono-fondo: #ffe9a8;
+  --tono-texto: #7a5200;
+}
+
+.verde {
+  --tono-fondo: #ddf3e8;
+  --tono-texto: #146c43;
+}
+
+/* ── Qué hacer ahora y cómo funciona ── */
+.cuerpo {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+  padding: 28px;
+}
+
+.cuerpo > :only-child {
+  grid-column: 1 / -1;
+}
+
+.accion {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+}
+
+.accion > * {
+  max-width: 100%;
+}
+
+.cuerpo h3 {
+  margin: 0;
+  font-size: 1.1875rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.accion > p {
+  margin: 0;
+  color: var(--color-texto-secundario);
+  line-height: 1.5;
+}
+
+.accion > .historial {
+  color: var(--color-texto);
+  font-weight: 600;
+}
+
+.avance {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+
+.avance > span {
+  flex: 1;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e3ebef;
+}
+
+.avance i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #f5b520;
+}
+
+.avance b {
+  font-variant-numeric: tabular-nums;
+}
+
+.lecciones {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lecciones a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 8px 14px 8px 8px;
+  border: 1px solid var(--color-borde);
+  border-radius: 14px;
+  color: var(--color-texto);
+  text-decoration: none;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.15s ease;
+}
+
+.lecciones a:hover {
+  border-color: var(--color-primario);
+  box-shadow: 0 8px 20px rgb(11 42 58 / 12%);
+  transform: translateY(-1px);
+}
+
+.tipo {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: #ffe9a8;
+  color: #7a5200;
+  place-items: center;
+}
+
+.leccion {
+  display: grid;
+  gap: 2px;
+}
+
+.leccion b {
+  overflow-wrap: anywhere;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.leccion small {
+  color: var(--color-texto-secundario);
+  font-size: 0.8125rem;
+}
+
+.mas {
+  font-weight: 600;
+}
+
+.reglas {
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+  border-radius: 16px;
+  background: #f3f7f9;
+}
+
+.reglas h3 {
+  font-size: 1rem;
+}
+
+.reglas ul {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reglas li {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 10px;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+.reglas svg {
+  margin-top: 2px;
+  color: var(--color-primario-oscuro);
+}
+
+@media (max-width: 860px) {
+  .cuerpo {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 20px;
+  }
+
+  .datos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .datos > div {
+    padding: 14px 16px;
+  }
+
+  .datos > div:nth-child(3) {
+    border-left: 0;
+  }
+
+  .datos > div:nth-child(n + 3) {
+    border-top: 1px solid var(--color-borde);
+  }
+}
+
+@media (max-width: 560px) {
+  .cabecera {
+    min-height: 0;
+    padding-top: 110px;
+  }
+
+  .foto {
+    width: 100%;
+    height: 170px;
+  }
+
+  .cabecera::after {
+    background: linear-gradient(180deg, rgb(11 42 58 / 10%), #0b2a3a 165px);
+  }
+
+  .titular {
+    padding: 16px 20px 20px;
+  }
+
+  .datos > div {
+    column-gap: 10px;
+    padding: 12px;
+  }
+
+  .marca {
+    width: 36px;
+    height: 36px;
+  }
+
+  .accion > :global(.fs-boton) {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lecciones a {
+    transition: none;
+  }
+
+  .lecciones a:hover {
+    transform: none;
+  }
+}

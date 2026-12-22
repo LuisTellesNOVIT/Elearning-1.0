@@ -28,6 +28,7 @@ import {
   verIntento,
 } from '../../../../../lib/evaluacion';
 import estilos from './evaluacion.module.css';
+import { type CursoDeEvaluacion, Introduccion } from './introduccion';
 
 export function PantallaEvaluacionFinal({ cursoId }: { cursoId: string }) {
   return (
@@ -59,11 +60,10 @@ const TIPO: Record<PreguntaIntento['tipo'], string> = {
   verdadero_falso: 'Verdadero o falso',
 };
 
-const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
-
 function EvaluacionFinal({ cursoId }: { cursoId: string }) {
   const [matriculaId, setMatriculaId] = useState<string | null>(null);
   const [estado, setEstado] = useState<EvaluacionDeMatricula | null>(null);
+  const [curso, setCurso] = useState<CursoDeEvaluacion | null>(null);
   const [intento, setIntento] = useState<Intento | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -91,6 +91,7 @@ function EvaluacionFinal({ cursoId }: { cursoId: string }) {
         return;
       }
       setMatriculaId(m.id);
+      setCurso(r.datos);
       await cargarEstado(m.id);
     });
     return () => {
@@ -133,12 +134,11 @@ function EvaluacionFinal({ cursoId }: { cursoId: string }) {
       </div>
     );
   }
-  if (!estado) {
+  if (!estado || !curso) {
     return (
-      <div className={estilos.pantalla}>
+      <div className={`${estilos.pantalla} ${estilos.ancha}`}>
         <Cargando texto="Cargando la evaluación…" className={estilos.tarjeta}>
-          <Silueta ancho="70%" alto={24} />
-          <Silueta lineas={2} />
+          <Silueta forma="bloque" alto={180} />
           <span className={estilos.siluetaDatos}>
             {[0, 1, 2, 3].map((i) => (
               <Silueta key={i} forma="bloque" alto={72} />
@@ -174,96 +174,16 @@ function EvaluacionFinal({ cursoId }: { cursoId: string }) {
     );
   }
   return (
-    <div className={estilos.pantalla}>
+    <div className={`${estilos.pantalla} ${estilos.ancha}`}>
       {volver}
       <Introduccion
         estado={estado}
+        curso={curso}
         abriendo={abriendo}
         aviso={aviso}
         onAbrir={() => void abrir()}
       />
     </div>
-  );
-}
-
-function Introduccion({
-  estado,
-  abriendo,
-  aviso,
-  onAbrir,
-}: {
-  estado: EvaluacionDeMatricula;
-  abriendo: boolean;
-  aviso: string | null;
-  onAbrir: () => void;
-}) {
-  const ev = estado.evaluacion;
-  const m = estado.matricula;
-  const abierto = estado.intento_en_curso;
-  return (
-    <section className={estilos.tarjeta} aria-labelledby="titulo-evaluacion">
-      <span className={estilos.icono} aria-hidden="true">
-        📝
-      </span>
-      <h2 id="titulo-evaluacion">Evaluación final: {estado.curso.titulo}</h2>
-      <p className={estilos.texto}>
-        Demuestra lo aprendido. Puedes volver a intentarlo si no apruebas.
-      </p>
-      {ev ? (
-        <dl className={estilos.datos}>
-          <div>
-            <dt>preguntas</dt>
-            <dd>{ev.cantidad_sorteo}</dd>
-          </div>
-          <div>
-            <dt>tiempo disponible</dt>
-            <dd>{ev.tiempo_limite_min === null ? 'Sin límite' : `${ev.tiempo_limite_min} min`}</dd>
-          </div>
-          <div>
-            <dt>intentos disponibles</dt>
-            <dd>{m.intentos_restantes}</dd>
-          </div>
-          <div>
-            <dt>nota mínima</dt>
-            <dd>{formatoNota(m.nota_minima)}/20</dd>
-          </div>
-        </dl>
-      ) : null}
-      {m.intentos_usados > 0 || m.nota_final !== null ? (
-        <p className={estilos.texto}>
-          {plural(m.intentos_usados, 'intento usado', 'intentos usados')}
-          {m.nota_final !== null ? ` · Mejor nota: ${formatoNota(m.nota_final)}` : ''}
-        </p>
-      ) : null}
-      {aviso ? <Alerta tono="error">{aviso}</Alerta> : null}
-      {estado.aprobado ? (
-        <>
-          <Alerta tono="exito">
-            Aprobaste esta evaluación
-            {estado.mejor_nota !== null ? ` con ${formatoNota(estado.mejor_nota)}` : ''}.{' '}
-            <Link href="/certificados">Ver mi certificado</Link>
-          </Alerta>
-          <BotonEncuestaDelCurso cursoId={estado.curso.id} />
-        </>
-      ) : !abierto && estado.motivo ? (
-        <Alerta tono="advertencia">{estado.motivo.mensaje}</Alerta>
-      ) : null}
-      {abierto ? (
-        <>
-          <p className={estilos.texto}>
-            Tienes un intento en curso. Puedes continuarlo aquí aunque lo hayas empezado en otro
-            dispositivo.
-          </p>
-          <Boton cargando={abriendo} onClick={onAbrir}>
-            Continuar evaluación
-          </Boton>
-        </>
-      ) : estado.habilitada ? (
-        <Boton cargando={abriendo} onClick={onAbrir}>
-          Comenzar evaluación
-        </Boton>
-      ) : null}
-    </section>
   );
 }
 
