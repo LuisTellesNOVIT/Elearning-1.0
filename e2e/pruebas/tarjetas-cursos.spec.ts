@@ -6,6 +6,7 @@ import { crearCategoria, crearCurso, crearMatricula } from '../casos/datos-curso
 // T-101 (#493; pedido de NOVIT del 21/12/2026): las tarjetas de Mis cursos y del catálogo, a la
 // mitad. En 1440 px entran 4 por fila, de 260 a 300 px de ancho, con la foto en 16:9 y las tarjetas
 // de cada fila alineadas (T-96); en 360 px, una sola columna con la acción de 40 px como mínimo.
+// T-109 (#515): las dos pantallas pasan a tarjetas compactas con la foto a la izquierda, 3 por fila.
 
 interface Medida {
   x: number;
@@ -95,8 +96,11 @@ test.describe('Tarjetas de cursos al 50 % (T-101 #493)', () => {
     return { norma, ids };
   }
 
-  for (const ruta of ['/mis-cursos', '/catalogo']) {
-    test(`T-101: en 1440 px, ${ruta} muestra 4 tarjetas por fila, de 260 a 300 px y alineadas`, async ({
+  for (const [ruta, porFila, minimo, maximo] of [
+    ['/mis-cursos', 3, 340, 400],
+    ['/catalogo', 3, 340, 400],
+  ] as const) {
+    test(`T-101, T-109: en 1440 px, ${ruta} muestra ${porFila} tarjetas por fila y alineadas`, async ({
       page,
     }, info) => {
       test.skip(info.project.name !== 'escritorio', 'Solo en escritorio.');
@@ -105,14 +109,14 @@ test.describe('Tarjetas de cursos al 50 % (T-101 #493)', () => {
       await iniciarSesionEnNavegador(page, norma);
       await page.goto(ruta);
       await expect(page.locator(`article[data-curso="${ids[4]}"]`)).toBeVisible();
-      expect(await columnas(page)).toBe(4);
+      expect(await columnas(page)).toBe(porFila);
       const medidas = await medir(page, ids);
       expect(medidas).toHaveLength(5);
       for (const m of medidas) {
-        expect(m.ancho).toBeGreaterThanOrEqual(260);
-        expect(m.ancho).toBeLessThanOrEqual(300);
-        // La foto sigue en 16:9.
-        expect(Math.abs(m.foto.alto - (m.foto.ancho * 9) / 16)).toBeLessThan(2);
+        expect(m.ancho).toBeGreaterThanOrEqual(minimo);
+        expect(m.ancho).toBeLessThanOrEqual(maximo);
+        // La foto ocupa todo el alto de la tarjeta.
+        expect(m.alto - m.foto.alto).toBeLessThanOrEqual(2);
       }
       // T-96: en cada fila, el mismo alto, la barra y la acción a la misma altura.
       for (const fila of filas(medidas)) {

@@ -45,6 +45,9 @@ const pintar = (matriculas: MiMatricula[], descargados: CursoDescargado[] = []) 
       onCambio={onCambio}
     />,
   );
+  // T-109 (#515): el panel se abre con «Sin señal», en los filtros.
+  const abrir = screen.queryByRole('button', { name: /^Sin señal/ });
+  if (abrir) fireEvent.click(abrir);
   return { onCambio, onEnMarcha };
 };
 const boton = () => screen.queryByRole('button', { name: '⬇ Descargar obligatorios' });
@@ -124,5 +127,20 @@ describe('«Descargar obligatorios» (T-85 #440, RN-PRO-07, CP-PRO-25)', () => {
   it('CP-PRO-25: sin obligatorios descargables no aparece', () => {
     pintar([matricula('alt', { obligatorio: false })]);
     expect(screen.queryByText('Modo offline para obra y mina')).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Sin señal/ })).toBeNull();
+  });
+
+  it('T-109: «Sin señal» dice cuántos hay descargados y se cierra con Escape o al pulsar fuera', () => {
+    pintar([matricula('sst'), matricula('epp')], [descargado('sst', 3 * MB)]);
+    const abrir = screen.getByRole('button', { name: 'Sin señal · 1' });
+    expect(abrir.getAttribute('aria-expanded')).toBe('true');
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(abrir.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(abrir);
+    expect(boton()).toBeNull();
+    fireEvent.click(abrir);
+    expect(boton()).not.toBeNull();
+    fireEvent(document.body, new Event('pointerdown', { bubbles: true }));
+    expect(abrir.getAttribute('aria-expanded')).toBe('false');
   });
 });

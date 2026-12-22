@@ -21,152 +21,6 @@
   white-space: nowrap;
 }
 
-/* ── Filtros ── */
-.filtros {
-  display: grid;
-  gap: 12px;
-  padding: 14px 16px;
-  background: var(--color-superficie);
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio-l, 16px);
-  box-shadow: var(--sombra-suave);
-  min-width: 0;
-}
-
-/* Barra de herramientas de Mis cursos: buscador y dos selectores (T-93 #471). */
-.herramientas {
-  padding: 12px;
-  background: var(--color-superficie);
-  border: 1px solid var(--color-borde);
-  border-radius: var(--radio-l, 16px);
-  box-shadow: var(--sombra-suave);
-}
-
-.filtrosFila {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 12px;
-  align-items: center;
-  min-width: 0;
-}
-
-.busqueda {
-  display: flex;
-  flex: 1 1 260px;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  padding: 0 14px;
-  background: var(--color-fondo);
-  border: 1.5px solid var(--color-borde-control);
-  border-radius: var(--radio-m, 12px);
-  transition:
-    border-color 0.15s ease,
-    box-shadow 0.15s ease;
-}
-
-/* Foco azul de la muestra (borde FeSeguros y halo). */
-.busqueda:focus-within {
-  border-color: var(--color-primario);
-  box-shadow: 0 0 0 4px rgb(40 125 161 / 18%);
-  outline: 3px solid transparent;
-}
-
-.busqueda svg {
-  flex: none;
-  color: var(--color-texto-secundario);
-}
-
-.busqueda input {
-  flex: 1;
-  min-width: 0;
-  min-height: 44px;
-  border: none;
-  background: none;
-  font: inherit;
-  font-size: 0.9rem;
-  color: var(--color-texto);
-}
-
-.busqueda input:focus {
-  outline: none;
-}
-
-.selector {
-  flex: 1 1 180px;
-  min-height: 44px;
-  padding: 8px 12px;
-  border: 1.5px solid var(--color-borde-control);
-  border-radius: var(--radio-m, 12px);
-  background: var(--color-superficie);
-  font: inherit;
-  font-size: 0.875rem;
-  color: var(--color-texto);
-  max-width: 100%;
-}
-
-/* Categorías y estados como píldoras (T-93 #471): en 360 px se desplazan en horizontal. */
-.chips,
-.pestanas {
-  display: flex;
-  gap: 8px;
-  margin: 0;
-  padding: 2px 2px 6px;
-  overflow-x: auto;
-  list-style: none;
-  contain: inline-size;
-  scrollbar-width: thin;
-}
-
-.chips {
-  flex: 1 1 100%;
-}
-
-.chips > li,
-.pestanas > li {
-  flex: none;
-}
-
-.chip,
-.pestana {
-  min-height: 40px;
-  padding: 8px 16px;
-  border: 1px solid var(--color-borde);
-  border-radius: 999px;
-  background: var(--color-superficie);
-  color: var(--color-texto-secundario);
-  font: inherit;
-  font-size: 0.875rem;
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    background 0.15s ease,
-    color 0.15s ease,
-    border-color 0.15s ease;
-}
-
-.chip:hover,
-.pestana:hover {
-  border-color: var(--color-claro);
-  background: var(--color-velo);
-  color: var(--color-primario-oscuro);
-}
-
-.chip[aria-pressed='true'],
-.pestana[aria-pressed='true'] {
-  border-color: var(--color-primario-oscuro);
-  background: var(--color-primario-oscuro);
-  color: #fff;
-  box-shadow: var(--sombra-primario);
-}
-
-.chip:focus-visible,
-.pestana:focus-visible {
-  outline: 3px solid var(--color-foco);
-  outline-offset: 2px;
-}
-
 .conteo {
   margin: 0;
   color: var(--color-texto-secundario);
@@ -185,8 +39,7 @@
  * El min() evita el desborde si el área queda por debajo de 260 px. La silueta de carga
  * (.cargaTarjetas) usa la misma cuadrícula.
  */
-.grilla,
-.cargaTarjetas {
+.grilla {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
   gap: 16px;
@@ -1079,15 +932,59 @@
 }
 
 /* ── «Modo offline para obra y mina» (T-85 #440; prototipo `is.cursos`) ── */
-/* Aviso offline como tarjeta de color velo (T-93 #471). */
+/* Botón «Sin señal» de los filtros y su panel, que flota debajo de ellos (T-109 #515). */
+.offlineRaiz {
+  display: flex;
+}
+
+.offlineAbrir {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--color-borde-control);
+  border-radius: var(--radio-s, 10px);
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  font: inherit;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.offlineAbrir:hover,
+.offlineAbrir[aria-expanded='true'] {
+  border-color: var(--color-primario);
+  background: var(--color-velo);
+  color: var(--color-primario-oscuro);
+}
+
+.offlineAbrir:focus-visible {
+  outline: 3px solid var(--color-foco);
+  outline-offset: 2px;
+}
+
 .offline {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 5;
   display: grid;
   gap: 12px;
+  width: min(440px, 100%);
   padding: 16px 20px;
   border: 1px solid var(--color-claro);
   border-radius: var(--radio-l, 16px);
   background: var(--color-velo);
+  box-shadow: 0 18px 44px rgb(11 42 58 / 20%);
   color: var(--color-texto);
+}
+
+.offline[hidden] {
+  display: none;
 }
 
 .offlineFila {
@@ -1147,18 +1044,6 @@
   margin: 0;
   padding-left: 18px;
   font-size: 0.8125rem;
-}
-
-/* Silueta de las tarjetas mientras carga (T-93 #471). */
-.siluetaTarjeta {
-  box-shadow: none;
-}
-
-.siluetaPortada {
-  width: 100%;
-  height: auto;
-  aspect-ratio: 16 / 9;
-  border-radius: 0;
 }
 
 /* ── Detalle del curso renovado (T-93 #471; prototipo `is.curso`) ── */

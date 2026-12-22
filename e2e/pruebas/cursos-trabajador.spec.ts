@@ -102,7 +102,7 @@ test.describe('Mis cursos y catálogo (HU-T03 #63)', () => {
     await page.getByRole('button', { name: 'En curso · 2' }).click();
     await expect(page.getByRole('article')).toHaveCount(2);
     await page.getByRole('button', { name: 'Todos · 5' }).click();
-    await page.getByLabel('Obligatoriedad').selectOption('si');
+    await page.getByRole('button', { name: 'Solo obligatorios' }).click();
     await expect(page.getByRole('article')).toHaveCount(3);
     await page.getByLabel('Buscar en mis cursos').fill('incendios');
     await expect(page.getByRole('article')).toHaveCount(1);
@@ -178,7 +178,7 @@ test.describe('Mis cursos y catálogo (HU-T03 #63)', () => {
     await expect(tarjeta(page, rcp.titulo)).toBeVisible();
     await duracion.selectOption({ label: '2 a 4 h' });
     await expect(page.getByText('Sin resultados')).toBeVisible();
-    await duracion.selectOption({ label: 'Todas' });
+    await duracion.selectOption({ label: 'Duración' });
     await orden.selectOption({ label: 'Nombre A-Z' });
     await expect.poll(enOrden).toEqual([inc.id, rcp.id]);
     await orden.selectOption({ label: 'Obligatorios primero' });

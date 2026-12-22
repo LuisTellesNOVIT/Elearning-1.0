@@ -74,7 +74,7 @@ describe('Catálogo · filtro por duración y orden (T-76 #421, CP-CUR-11)', () 
       within(duracion)
         .getAllByRole('option')
         .map((o) => o.textContent),
-    ).toEqual(['Todas', 'Menos de 2 h', '2 a 4 h', 'Más de 4 h']);
+    ).toEqual(['Duración', 'Menos de 2 h', '2 a 4 h', 'Más de 4 h']);
 
     fireEvent.change(duracion, { target: { value: 'menos-2h' } });
     expect(mostrados()).toEqual(['sst']);
