@@ -1,8 +1,8 @@
-// Video de muestra de la lección de RCP (T-112, #519; voz, T-114 #522; pedido de NOVIT del 22/12/2026). Aditivo: crea el
+// Video de muestra de la lección de RCP (T-112, #519; voz, T-114 #522; animado, T-118 #527; pedido de NOVIT del 22/12/2026). Aditivo: crea el
 // recurso y sus subtítulos y los pone en la lección «Video: Reanimación cardiopulmonar» del curso RCP.
 // Lo usan la semilla base y `pnpm --filter @novit/db semilla:video-rcp`, para una base ya cargada.
 // Si la lección ya tiene otro recurso (NOVIT la editó), no se toca. Los archivos están en
-// `packages/db/muestras/`; las fotos y su licencia, en `apps/web/public/muestra/cursos/CREDITOS.md`.
+// `packages/db/muestras/`; sus créditos, en `apps/web/public/muestra/cursos/CREDITOS.md`.
 import type { Prisma } from '../generado/client.js';
 import { muestra, RECURSOS_MUESTRA } from './datos-etapa-1.js';
 import { huellaLeccion } from './huella-leccion.js';
@@ -14,14 +14,14 @@ export const VIDEO_RCP = {
   nombre: muestra('Video de RCP en adultos'),
   mime: 'video/mp4',
   /** Tamaño real de `packages/db/muestras/video-rcp.mp4`. */
-  bytes: 2616386n,
-  duracion_seg: 74,
+  bytes: 2433010n,
+  duracion_seg: 62,
 } as const;
 
 export const SUBTITULO_RCP = {
   vtt_key: 'muestra/video-rcp.es.vtt',
   transcripcion: muestra(
-    'Reanimación cardiopulmonar en adultos: qué hacer mientras llega la ayuda médica. Primero, tu seguridad. Mira antes de acercarte: ¿hay electricidad, tránsito, riesgo de caídas o gases? ¿Responde? ¿Respira? Tócale los hombros y háblale fuerte. Si no responde y no respira con normalidad, ¡actúa ya! Pide ayuda. Llama al 106 o al 116 y activa el altavoz. Pide que traigan un desfibrilador. Coloca el talón de una mano en el centro del pecho y la otra encima. Brazos rectos, hombros sobre las manos. Comprime fuerte y rápido: hunde de 5 a 6 cm, de 100 a 120 veces por minuto. Sigue este ritmo, y deja que el pecho vuelva a subir cada vez. Si sabes dar ventilaciones, haz 30 compresiones y 2 ventilaciones. Si no sabes, comprime sin parar hasta que llegue la ayuda. Usa el desfibrilador apenas llegue. Enciéndelo y sigue sus indicaciones. Nadie toca a la persona durante la descarga. ¡No te detengas! Continúa hasta que llegue la ayuda, la persona reaccione o ya no puedas seguir. Video de muestra. No reemplaza la práctica con un instructor certificado. Voz generada por computadora.',
+    '¡Un compañero se desploma! Cada minuto cuenta, y tú puedes salvarle la vida. Uno: asegura la zona. Hay un cable con corriente. ¡No lo toques! Pide que corten la energía, y acércate solo cuando sea seguro. Dos: comprueba. Toca sus hombros y háblale fuerte. Si no responde y no respira normal, o solo da bocanadas, actúa. Tres: pide ayuda. Llama al 106 o al 116, activa el altavoz y manda traer el desfibrilador. Cuatro: ubica tus manos. Talón de una mano en el centro del pecho, la otra encima, y brazos rectos. Cinco: comprime fuerte y rápido. Hunde de 5 a 6 cm, de 100 a 120 veces por minuto, y deja que el pecho vuelva a subir. Seis: usa el desfibrilador apenas llegue. Enciéndelo, pega los parches y sigue su voz. ¡Que nadie toque a la persona! Sigue comprimiendo hasta que llegue la ayuda. Recuerda: asegura, llama y comprime. ¡Tus manos salvan vidas! Video de muestra. No reemplaza la práctica con un instructor certificado. Voz generada por computadora.',
   ),
 } as const;
 
