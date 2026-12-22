@@ -36,7 +36,7 @@ test.describe('Pantallas de acceso (HU-T01 #59)', () => {
       'href',
       'https://wa.me/51949153262',
     );
-    await expect(page.getByText('Plataforma operada por')).toBeVisible();
+    await expect(page.getByText('Plataforma operada por').filter({ visible: true })).toHaveCount(1);
     const lema = page.getByText('Capacitación que te protege a ti y a tu familia');
     const panel = page.getByRole('region', { name: 'Escuela de Prevención FeSeguros' });
     const logoFormulario = page.locator('.acceso__formulario > img');
@@ -63,16 +63,15 @@ test.describe('Pantallas de acceso (HU-T01 #59)', () => {
           'Escuela de Prevención: tus cursos de seguridad y salud en el trabajo, desde tu celular.',
         ),
       ).toBeVisible();
-      for (const ventaja of ['Desde tu celular', 'Certificado con QR', 'Datos protegidos']) {
-        await expect(panel.getByRole('listitem').filter({ hasText: ventaja })).toBeVisible();
-      }
-      await expect(panel.locator('svg.acceso__ilustracion')).toHaveAttribute('aria-hidden', 'true');
-      // T-102: el logo blanco de 36 px va arriba a la izquierda y sale del formulario.
+      // T-108 (#513): la plataforma, decorativa, y NOVIT como operador con su logo.
+      await expect(panel.locator('.acceso__vista')).toHaveAttribute('aria-hidden', 'true');
+      await expect(panel.getByRole('img', { name: 'NOVIT Learning' })).toBeVisible();
+      // T-108: el logo blanco de 44 px va arriba a la izquierda y sale del formulario.
       const logo = await panel.getByRole('img', { name: 'FeSeguros' }).boundingBox();
       const caja = await panel.boundingBox();
-      expect(logo?.height).toBe(36);
-      expect((logo?.y ?? 0) - (caja?.y ?? 0)).toBe(44);
-      expect((logo?.x ?? 0) - (caja?.x ?? 0)).toBe(44);
+      expect(logo?.height).toBe(44);
+      expect((logo?.y ?? 0) - (caja?.y ?? 0)).toBe(48);
+      expect((logo?.x ?? 0) - (caja?.x ?? 0)).toBe(56);
       await expect(logoFormulario).toBeHidden();
     }
     expect(await sinDesborde(page)).toBe(true);

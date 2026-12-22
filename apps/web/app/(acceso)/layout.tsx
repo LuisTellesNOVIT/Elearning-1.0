@@ -1,4 +1,4 @@
-import { Icono, LogoAseguradora, type NombreIcono, PieOperador } from '@novit/ui';
+import { LogoAseguradora, PieOperador } from '@novit/ui';
 import type { ReactNode } from 'react';
 import './acceso.css';
 
@@ -8,66 +8,68 @@ import './acceso.css';
  */
 const WHATSAPP_AYUDA = { visible: '949 153 262', enlace: 'https://wa.me/51949153262' };
 
-/** Ventajas al pie del panel de la marca (T-102 #494, muestra aprobada, sección 3). */
-const VENTAJAS: readonly { icono: NombreIcono; texto: string }[] = [
-  { icono: 'celular', texto: 'Desde tu celular' },
-  { icono: 'certificados', texto: 'Certificado con QR' },
-  { icono: 'escudo', texto: 'Datos protegidos' },
-];
+/** Logo de NOVIT en blanco con su punto turquesa, para fondos oscuros (`public/marca/`). */
+const LOGO_NOVIT = { url: '/marca/novit-logo-blanco.png', ancho: 80, alto: 32 };
 
-/** Casco y escudo con check de la muestra aprobada (docs/diseno/muestra-renovacion.html). */
-function Ilustracion() {
+/**
+ * La plataforma de un vistazo (T-108 #513): el avance de un curso y el certificado con QR. Son un
+ * dibujo, no datos de la persona: los lectores de pantalla no los anuncian.
+ */
+function VistaPlataforma() {
   return (
-    <svg className="acceso__ilustracion" viewBox="0 0 320 260" aria-hidden="true" focusable="false">
-      <circle cx="170" cy="140" r="120" fill="rgba(255,255,255,.06)" />
-      <path d="M80 150a90 90 0 0 1 180 0z" fill="#F5B82E" />
-      <path d="M150 62h40v92h-40z" fill="#E9A714" />
-      <rect x="60" y="150" width="220" height="22" rx="11" fill="#F5B82E" />
-      <path
-        d="M170 182s46-20 46-58v-34l-46-17-46 17v34c0 38 46 58 46 58z"
-        fill="#fff"
-        opacity=".95"
-        transform="translate(70 40) scale(.55)"
-      />
-      <path
-        d="m146 112 12 12 24-24"
-        stroke="#287DA1"
-        strokeWidth="7"
-        fill="none"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        transform="translate(70 40) scale(.55)"
-      />
-    </svg>
+    <div className="acceso__vista" aria-hidden="true">
+      <div className="acceso__tarjeta">
+        <span className="acceso__tarjeta-apoyo">Trabajos en altura</span>
+        <span className="acceso__tarjeta-titulo">Tu avance: 80%</span>
+        <span className="acceso__barra" />
+      </div>
+      <div className="acceso__tarjeta acceso__tarjeta--fila">
+        <svg width="54" height="54" viewBox="0 0 7 7" focusable="false">
+          <path
+            fill="#0B2A3A"
+            fillRule="evenodd"
+            d="M0 0h3v3H0zM.5.5v2h2v-2zM4 0h3v3H4zM4.5.5v2h2v-2zM0 4h3v3H0zM.5 4.5v2h2v-2zM1 1h1v1H1zM5 1h1v1H5zM1 5h1v1H1zM4 4h1v1H4zM6 4h1v1H6zM5 5h1v1H5zM4 6h1v1H4zM6 6h1v1H6z"
+          />
+        </svg>
+        <span>
+          <span className="acceso__tarjeta-titulo">Certificado</span>
+          <span className="acceso__tarjeta-apoyo">Se verifica con QR</span>
+        </span>
+      </div>
+    </div>
   );
 }
 
 /**
- * Pantallas de acceso con la marca FeSeguros (HU-T01 #59). T-102 (#494): igual a la sección 3 de
- * la muestra aprobada: logo blanco arriba, lema, ilustración y ventajas a la izquierda; formulario a
- * la derecha con el pie del operador al final.
+ * Pantallas de acceso con la marca FeSeguros (HU-T01 #59). T-108 (#513), opción A aprobada por NOVIT
+ * el 22/12/2026: foto de trabajadores a todo el panel, con el logo de FeSeguros arriba, la
+ * plataforma en dos tarjetas, el lema y el logo de NOVIT como operador; el formulario, a la derecha.
  */
 export default function LayoutAcceso({ children }: { children: ReactNode }) {
   return (
     <div className="acceso">
       <section className="acceso__portada" aria-label="Escuela de Prevención FeSeguros">
         {/* En el celular la portada está oculta: el logo blanco no se descarga (bug #400). */}
-        <LogoAseguradora variante="blanco" alto={36} diferido />
+        <LogoAseguradora variante="blanco" alto={44} diferido />
+        <VistaPlataforma />
         <div className="acceso__mensaje">
           <p className="acceso__lema">Capacitación que te protege a ti y a tu familia</p>
           <p className="acceso__descripcion">
             Escuela de Prevención: tus cursos de seguridad y salud en el trabajo, desde tu celular.
           </p>
+          <p className="acceso__novit">
+            Plataforma operada por
+            {/* PNG de 18 KB en carga diferida: no pasa por el optimizador, como el logo de FeSeguros. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={LOGO_NOVIT.url}
+              alt="NOVIT Learning"
+              width={LOGO_NOVIT.ancho}
+              height={LOGO_NOVIT.alto}
+              loading="lazy"
+            />
+          </p>
         </div>
-        <Ilustracion />
-        <ul className="acceso__ventajas">
-          {VENTAJAS.map((v) => (
-            <li key={v.texto}>
-              <Icono nombre={v.icono} tamano={16} />
-              {v.texto}
-            </li>
-          ))}
-        </ul>
       </section>
       <main className="acceso__panel" id="contenido">
         <div className="acceso__formulario">
@@ -80,6 +82,7 @@ export default function LayoutAcceso({ children }: { children: ReactNode }) {
               {WHATSAPP_AYUDA.visible}
             </a>
           </p>
+          {/* En escritorio el operador va en el panel de la marca, con su logo. */}
           <div className="acceso__operador">
             <PieOperador />
           </div>
