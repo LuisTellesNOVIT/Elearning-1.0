@@ -13,6 +13,10 @@
 //   4. Hace lo mismo para el consumidor de cada perfil de PERFILES_COLAS, con un index.js que lo
 //      exporta, en `salida-colas/<perfil>/` (outputDirectory del servicio `cola-<perfil>`, #266).
 //
+// No unas la API en un solo archivo (T-119 #528): Vercel engancha el servidor al cargar el paquete
+// @nestjs/core; si va dentro de main.js, la función termina con «Invalid export found in module» y
+// todas las rutas responden 500. En local y en la CI no se nota.
+//
 // Con `--si-falta` no hace nada si todas las salidas ya existen: lo usan los servicios de colas,
 // que Vercel construye en la misma copia del repositorio que la API.
 import { execFileSync } from 'node:child_process';
