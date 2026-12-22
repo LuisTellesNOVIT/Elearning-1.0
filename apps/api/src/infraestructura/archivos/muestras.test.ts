@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AlmacenArchivos } from './almacen-archivos.js';
-import { ArchivosMuestra } from './muestras.js';
+import { ArchivosMuestra, carpetasMuestras } from './muestras.js';
 
 /** Almacén en memoria: solo lo que usa ArchivosMuestra. */
 function almacenDePrueba() {
@@ -43,6 +43,10 @@ describe('Archivos de muestra (T-107 #511, T-112 #519, decisión #24)', () => {
     await muestras.asegurar('muestra/no-existe.mp4');
     expect(guardados.size).toBe(0);
     expect(existe).toHaveBeenCalledTimes(1);
+  });
+
+  it('en la función de Vercel busca en muestras/, junto a main.js (T-118 #527)', () => {
+    expect(carpetasMuestras('/var/task/infraestructura/archivos')).toContain('/var/task/muestras');
   });
 
   it('no toca los archivos de las empresas ni sube muestras en producción', async () => {

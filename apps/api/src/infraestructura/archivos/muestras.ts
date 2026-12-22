@@ -8,14 +8,15 @@ import { ALMACEN_ARCHIVOS, type AlmacenArchivos } from './almacen-archivos.js';
 export const PREFIJO_MUESTRA = 'muestra/';
 
 /**
- * Dónde buscar las muestras: `packages/db/muestras` del monorepo (igual desde src y desde dist) y
- * `muestras/` junto a main.js en la función de Vercel, que no lleva el monorepo
- * (scripts/empaquetar-vercel.mjs, T-107 #511).
+ * Dónde buscar las muestras, desde la carpeta de este archivo: `packages/db/muestras` del monorepo
+ * (igual desde src y desde dist) y `muestras/` junto a main.js en la función de Vercel, que no lleva el
+ * monorepo (scripts/empaquetar-vercel.mjs, T-107 #511).
  */
-const CARPETAS_MUESTRAS = [
-  resolve(import.meta.dirname, '../../../../../packages/db/muestras'),
-  resolve(import.meta.dirname, '../muestras'),
+export const carpetasMuestras = (desde: string): string[] => [
+  resolve(desde, '../../../../../packages/db/muestras'),
+  resolve(desde, '../../muestras'),
 ];
+const CARPETAS_MUESTRAS = carpetasMuestras(import.meta.dirname);
 
 async function leerMuestra(nombre: string): Promise<Buffer | null> {
   for (const carpeta of CARPETAS_MUESTRAS) {
