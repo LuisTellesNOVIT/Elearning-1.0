@@ -23,8 +23,8 @@ describe('Archivos de muestra (T-107 #511, T-112 #519, decisión #24)', () => {
     vi.stubEnv('APP_ENTORNO', 'pruebas');
     const { muestras, guardados, existe } = almacenDePrueba();
     const tipos = {
-      'muestra/video-rcp.mp4': 'video/mp4',
-      'muestra/video-rcp.es.vtt': 'text/vtt',
+      'muestra/video-rcp-animado.mp4': 'video/mp4',
+      'muestra/video-rcp-animado.es.vtt': 'text/vtt',
       'muestra/documento-muestra.pdf': 'application/pdf',
     };
     for (const [clave, tipo] of Object.entries(tipos)) {
@@ -50,7 +50,7 @@ describe('Archivos de muestra (T-107 #511, T-112 #519, decisión #24)', () => {
     vi.stubEnv('APP_ENTORNO', 'pruebas');
     await muestras.asegurar('empresas/1/video.mp4');
     vi.stubEnv('APP_ENTORNO', 'produccion');
-    await muestras.asegurar('muestra/video-rcp.mp4');
+    await muestras.asegurar('muestra/video-rcp-animado.mp4');
     expect(existe).not.toHaveBeenCalled();
   });
 });

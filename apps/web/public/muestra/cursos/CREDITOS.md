@@ -29,7 +29,7 @@ Fotos de [Unsplash](https://unsplash.com), con la [licencia de Unsplash](https:/
 
 `apps/web/public/marca/perfil.jpg` y `perfil-celular.jpg` (portada de Mi perfil, T-111 #518) son recortes de `ingresar.jpg`.
 
-`packages/db/muestras/video-rcp.mp4` (lección de RCP, T-112 #519) es una animación propia, sin fotos (T-118 #527). La música y el ritmo son propios, generados por programa. La voz (T-114 #522) está generada por computadora con Supertonic 3, voz M3 (modelo con licencia OpenRAIL-M, https://huggingface.co/Supertone/supertonic-3); el video y la transcripción lo indican, como pide la licencia.
+`packages/db/muestras/video-rcp-animado.mp4` (lección de RCP, T-112 #519) es una animación propia, sin fotos (T-118 #527). La música y el ritmo son propios, generados por programa. La voz (T-114 #522) está generada por computadora con Supertonic 3, voz M3 (modelo con licencia OpenRAIL-M, https://huggingface.co/Supertone/supertonic-3); el video y la transcripción lo indican, como pide la licencia.
 
 - Frederick Shaw: https://images.unsplash.com/photo-1755549746563-a7c0a391af36 y https://images.unsplash.com/photo-1755549746560-f56c7bd0c82f
 - Jacob Narkiewicz: https://images.unsplash.com/photo-1780570348966-051be4416237
