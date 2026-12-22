@@ -256,16 +256,20 @@ async function sellarCurso(tx: Tx, id: string): Promise<void> {
   const modulos = Prisma.sql`SELECT id FROM modulo WHERE curso_id = ${id}::uuid`;
   const lecciones = Prisma.sql`SELECT id FROM leccion WHERE modulo_id IN (${modulos})`;
   const bancos = Prisma.sql`SELECT id FROM banco_preguntas WHERE curso_id = ${id}::uuid`;
-  const preguntas = Prisma.sql`SELECT id FROM pregunta WHERE banco_id IN (${bancos})`;
+  // Los id van como lista y no como subconsulta: si PostgreSQL recalcula sus estadísticas a mitad de la
+  // carga, con la subconsulta recorría alternativa entera por cada pregunta (más de 8 s por curso).
+  const filas = await tx.$queryRaw<{ id: string }[]>`
+    SELECT id::text FROM pregunta WHERE banco_id IN (${bancos})`;
+  const preguntas = filas.map((f) => f.id);
   await tx.$executeRaw`UPDATE curso SET actualizado_en = creado_en WHERE id = ${id}::uuid`;
   await tx.$executeRaw`UPDATE modulo SET actualizado_en = creado_en WHERE id IN (${modulos})`;
   await tx.$executeRaw`UPDATE leccion SET actualizado_en = creado_en WHERE id IN (${lecciones})`;
   await tx.$executeRaw`
     UPDATE leccion_material SET actualizado_en = creado_en WHERE leccion_id IN (${lecciones})`;
   await tx.$executeRaw`UPDATE banco_preguntas SET actualizado_en = creado_en WHERE id IN (${bancos})`;
-  await tx.$executeRaw`UPDATE pregunta SET actualizado_en = creado_en WHERE id IN (${preguntas})`;
+  await tx.$executeRaw`UPDATE pregunta SET actualizado_en = creado_en WHERE id = ANY(${preguntas}::uuid[])`;
   await tx.$executeRaw`
-    UPDATE alternativa SET actualizado_en = creado_en WHERE pregunta_id IN (${preguntas})`;
+    UPDATE alternativa SET actualizado_en = creado_en WHERE pregunta_id = ANY(${preguntas}::uuid[])`;
   await tx.$executeRaw`
     UPDATE evaluacion SET actualizado_en = creado_en WHERE curso_id = ${id}::uuid`;
 }
