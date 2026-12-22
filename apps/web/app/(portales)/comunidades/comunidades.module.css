@@ -10,12 +10,6 @@
   min-width: 0;
 }
 
-.subtitulo {
-  margin: 0;
-  color: var(--color-texto-secundario);
-  font-size: 0.9rem;
-}
-
 .navChips {
   min-width: 0;
 }
@@ -38,10 +32,10 @@
 
 .chip {
   display: inline-flex;
-  flex-direction: column;
-  gap: 0;
+  align-items: center;
+  gap: 8px;
   min-height: 44px;
-  padding: 6px 18px;
+  padding: 6px 16px;
   border: 1px solid var(--color-borde);
   border-radius: 999px;
   background: var(--color-superficie);
@@ -53,6 +47,21 @@
   transition:
     background 0.15s ease,
     border-color 0.15s ease;
+}
+
+/* Preguntas sin responder: un número, no una segunda línea (T-107 #511). */
+.chipCuenta {
+  display: inline-grid;
+  place-items: center;
+  position: relative;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--color-advertencia-fondo);
+  color: var(--color-advertencia-texto);
+  font-size: 0.75rem;
+  font-weight: 700;
 }
 
 .chip:hover {
@@ -79,6 +88,10 @@
 }
 
 .chip:focus-visible,
+.invitacion:focus-visible,
+.masOpciones:focus-visible,
+.verMas:focus-visible,
+.detalle > summary:focus-visible,
 .tipo:focus-visible,
 .accion:focus-visible {
   outline: 3px solid var(--color-primario-oscuro);
@@ -156,39 +169,133 @@
   color: var(--color-primario-oscuro);
 }
 
+/* El compositor cerrado es una línea; el formulario se abre al usarlo (T-107 #511). */
+.compositor {
+  display: grid;
+  gap: 10px;
+}
+
+.invitacion {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid var(--color-borde);
+  border-radius: 999px;
+  background: var(--color-fondo);
+  color: var(--color-texto-secundario);
+  font: inherit;
+  font-size: 0.9rem;
+  text-align: left;
+  cursor: text;
+}
+
+.invitacion:hover {
+  border-color: var(--color-primario);
+  background: var(--color-superficie);
+}
+
 .tipos {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 4px;
+}
+
+/* Un color por tipo, el mismo en el compositor y en la tarjeta (4.5:1 o más sobre su fondo). */
+.tipo,
+.tarjeta {
+  --tipo-texto: var(--color-primario-oscuro);
+  --tipo-fondo: var(--color-velo);
+}
+
+.tipo[data-tipo='pregunta'],
+.tarjeta[data-tipo='pregunta'] {
+  --tipo-texto: #8a4b00;
+  --tipo-fondo: #fff3df;
+}
+
+.tipo[data-tipo='practica'],
+.tarjeta[data-tipo='practica'] {
+  --tipo-texto: #17653a;
+  --tipo-fondo: #e6f5ec;
+}
+
+.tipo[data-tipo='encuesta'],
+.tarjeta[data-tipo='encuesta'] {
+  --tipo-texto: #5a3e9b;
+  --tipo-fondo: #f0ebfa;
 }
 
 .tipo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   min-height: 40px;
-  padding: 8px 14px;
-  border: 1px solid var(--color-borde);
+  padding: 6px 12px;
+  border: 1px solid transparent;
   border-radius: 999px;
-  background: var(--color-superficie);
+  background: transparent;
   color: var(--color-texto);
   font: inherit;
-  font-size: 0.875rem;
+  font-size: 0.85rem;
   font-weight: 500;
   cursor: pointer;
 }
 
+.tipo svg {
+  color: var(--tipo-texto);
+}
+
 .tipo:hover {
-  background: var(--color-velo);
+  background: var(--tipo-fondo);
 }
 
 .tipo[aria-pressed='true'] {
-  border-color: var(--color-primario-oscuro);
-  background: var(--color-primario-oscuro);
-  color: #fff;
+  border-color: var(--tipo-texto);
+  background: var(--tipo-fondo);
+  color: var(--tipo-texto);
+  font-weight: 700;
 }
 
 .formulario {
   display: grid;
   gap: 8px;
-  margin-top: 12px;
+}
+
+.extras {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+.extras input[type='file'] {
+  width: 100%;
+  min-height: 44px;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--color-texto-secundario);
+}
+
+.extras input[type='file']::file-selector-button {
+  min-height: 44px;
+  margin-right: 10px;
+  padding: 0 14px;
+  border: 1px solid var(--color-borde-control);
+  border-radius: 10px;
+  background: var(--color-superficie);
+  color: var(--color-primario-oscuro);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pieFormulario {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
 }
 
 .grupo {
@@ -390,10 +497,49 @@
 
 .imagen {
   display: block;
-  max-width: 100%;
-  max-height: 360px;
+  width: 100%;
+  max-height: 260px;
   border-radius: 10px;
   object-fit: cover;
+}
+
+.tipoNombre {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--tipo-fondo);
+  color: var(--tipo-texto);
+  font-weight: 700;
+}
+
+.masOpciones {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-texto-secundario);
+  cursor: pointer;
+}
+
+.masOpciones:hover,
+.masOpciones[aria-expanded='true'] {
+  background: var(--color-velo);
+  color: var(--color-primario-oscuro);
+}
+
+.opciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: var(--color-fondo);
 }
 
 .bloque {
@@ -459,8 +605,11 @@
 }
 
 .accion {
-  min-height: 36px;
-  padding: 6px 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 14px;
   border: 1px solid var(--color-borde);
   border-radius: 999px;
   background: var(--color-superficie);
@@ -469,6 +618,11 @@
   font-size: 0.8rem;
   font-weight: 700;
   cursor: pointer;
+}
+
+.accion:hover:not(:disabled) {
+  border-color: var(--color-claro);
+  background: var(--color-velo);
 }
 
 .accion[aria-pressed='true'] {
@@ -585,4 +739,114 @@
 .autor :global(.fs-avatar) {
   margin-right: 2px;
   vertical-align: middle;
+}
+
+/* Resumen lateral (T-107 #511). */
+.eventoFila {
+  display: flex;
+  gap: 10px;
+}
+
+.eventoIcono {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--color-velo);
+  color: var(--color-primario-oscuro);
+}
+
+.eventoDatos {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.verMas {
+  width: 100%;
+  min-height: 40px;
+  margin-top: 6px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-primario-oscuro);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.verMas:hover {
+  background: var(--color-velo);
+}
+
+.detalle {
+  margin-top: 6px;
+  font-size: 0.78rem;
+  color: var(--color-texto-secundario);
+}
+
+.detalle > summary {
+  padding: 6px 0;
+  cursor: pointer;
+}
+
+/* La cola de moderación es una línea con su número; se abre para revisarla. */
+.moderacion {
+  padding: 4px 16px;
+  border-color: var(--color-advertencia-texto);
+}
+
+.moderacion > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: var(--color-advertencia-texto);
+  cursor: pointer;
+  list-style: none;
+}
+
+.moderacion > summary::-webkit-details-marker {
+  display: none;
+}
+
+.moderacion > summary:focus-visible {
+  outline: 3px solid var(--color-primario-oscuro);
+  outline-offset: 2px;
+}
+
+.moderacion[open] {
+  padding-bottom: 16px;
+}
+
+.moderacionTitulo {
+  flex: 1;
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--color-texto);
+}
+
+/* En el celular los tipos van en una sola fila que se desplaza. */
+@media (width < 600px) {
+  .tipos {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    contain: inline-size;
+    scrollbar-width: none;
+  }
+
+  .tipo {
+    flex: none;
+  }
+}
+
+/* Dentro de los bloques la separación la da la cuadrícula, no los márgenes de cada párrafo. */
+.bloque p,
+.encuesta p,
+.reporte p {
+  margin: 0;
 }

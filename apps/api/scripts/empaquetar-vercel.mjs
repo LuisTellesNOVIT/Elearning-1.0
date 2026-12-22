@@ -138,6 +138,14 @@ for (const archivo of ARCHIVOS_SWAGGER_UI) {
   }
   await cp(origen, path.join(salida, 'node_modules/swagger-ui-dist', archivo));
 }
+// La foto de muestra de Comunidades se lee del disco la primera vez que se firma (MuestrasComunidad,
+// T-107 #511); nft no la ve y el monorepo no va en la función.
+const MUESTRA_COMUNIDAD = 'practica-orden-epp.jpg';
+await mkdir(path.join(salida, 'muestras'), { recursive: true });
+await cp(
+  path.join(raiz, 'packages/db/muestras', MUESTRA_COMUNIDAD),
+  path.join(salida, 'muestras', MUESTRA_COMUNIDAD),
+);
 console.log(`[empaquetar-vercel] ${archivosApi.length} archivos en ${path.relative(raiz, salida)}`);
 
 // 2. Un consumidor de Vercel Queues por perfil de reintento (servicios «cola-<perfil>», #141, T-36

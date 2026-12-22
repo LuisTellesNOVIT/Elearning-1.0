@@ -22,3 +22,5 @@ Fotos de [Unsplash](https://unsplash.com), con la [licencia de Unsplash](https:/
 | `risst.jpg`  | https://images.unsplash.com/photo-1742203100287-a2bdab844414 |
 | `tcal.jpg`   | https://images.unsplash.com/photo-1504328345606-18bbc8c9d7d1 |
 | `evac.jpg`   | https://images.unsplash.com/photo-1561715608-5659baeccfb4    |
+
+`packages/db/muestras/practica-orden-epp.jpg` (la práctica de muestra de Comunidades, T-107 #511) es `epp.jpg` en 800 × 450.
