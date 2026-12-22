@@ -54,6 +54,27 @@ export function recordarPerfilDeSesion(perfil: unknown): void {
 
 /** Perfil recordado, solo si hay sesión en memoria (al recargar la página no la hay). */
 export const perfilEnMemoria = (): unknown => (acceso === null ? null : perfilDeSesion);
+
+/**
+ * Id del usuario de la sesión en memoria, leído de su token (T-116 #525). Solo sirve para no mostrar lo
+ * guardado de otra persona a quien acaba de ingresar; los permisos los decide siempre la API.
+ */
+export function usuarioDeSesion(): string | null {
+  if (acceso === null) return null;
+  try {
+    const cuerpo = acceso.token.split('.')[1] ?? '';
+    const datos = JSON.parse(atob(cuerpo.replace(/-/g, '+').replace(/_/g, '/'))) as {
+      sub?: unknown;
+    };
+    return typeof datos.sub === 'string' ? datos.sub : null;
+  } catch {
+    return null;
+  }
+}
+
+/** true si hay un token de acceso en memoria (al recargar la página no lo hay). */
+export const haySesionEnMemoria = (): boolean => acceso !== null;
+
 /** HU-T13 (#86): el último refresh falló por falta de red, no porque la sesión terminó. */
 let refreshSinRed = false;
 

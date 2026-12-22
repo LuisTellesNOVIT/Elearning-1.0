@@ -26,13 +26,13 @@ import { BloquesInicio } from './bloques-inicio';
 import { CursosDescargados, EstadoDescargas } from '../../../components/cursos-descargados';
 import { type Perfil, PortalConSesion } from '../../../components/portal-con-sesion';
 import { fechaCorta, type MiMatricula, rutaLeccion, tonoEstado } from '../../../lib/cursos';
-import { cursosDescargados } from '../../../lib/descargas';
+import { cursosDescargados, inicioVisto, recordarInicio } from '../../../lib/descargas';
 import { type CertificadoPorVencer, type DatosInicio, datosInicio } from '../../../lib/inicio';
 import estilos from './inicio.module.css';
 
 export function PantallaInicio() {
   return (
-    <PortalConSesion portal="trabajador" titulo="Inicio">
+    <PortalConSesion portal="trabajador" titulo="Inicio" mostrarGuardado>
       {(perfil) => <InicioSegunConexion perfil={perfil} />}
     </PortalConSesion>
   );
@@ -56,20 +56,25 @@ function InicioSegunConexion({ perfil }: { perfil: Perfil }) {
 }
 
 function Inicio({ perfil }: { perfil: Perfil }) {
-  const [datos, setDatos] = useState<DatosInicio | null>(null);
+  // T-116 (#525): lo último que vio, al instante; se reemplaza apenas responde la API.
+  const [datos, setDatos] = useState<DatosInicio | null>(
+    () => inicioVisto(perfil.id, 'principal') as DatosInicio | null,
+  );
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let vigente = true;
     void datosInicio().then((r) => {
       if (!vigente) return;
-      if (r.ok) setDatos(r.datos);
-      else setError(r.error.mensaje);
+      if (r.ok) {
+        setDatos(r.datos);
+        recordarInicio(perfil.id, 'principal', r.datos);
+      } else setError(r.error.mensaje);
     });
     return () => {
       vigente = false;
     };
-  }, []);
+  }, [perfil.id]);
 
   return (
     <div className={estilos.pantalla}>
@@ -113,7 +118,7 @@ function Inicio({ perfil }: { perfil: Perfil }) {
               )}
             </div>
             {/* §11 (P-173): la columna se pide cuando lo principal ya está en pantalla. */}
-            <BloquesInicio />
+            <BloquesInicio usuarioId={perfil.id} />
           </div>
         ) : null}
       </div>

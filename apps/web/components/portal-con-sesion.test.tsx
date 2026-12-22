@@ -1,5 +1,11 @@
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  anotarCierrePendiente,
+  inicioVisto,
+  recordarInicio,
+  recordarPerfil,
+} from '../lib/descargas';
 import { cerrarSesion, guardarTokens, perfilEnMemoria, type Tokens } from '../lib/sesion';
 import { type Perfil, PortalConSesion } from './portal-con-sesion';
 
@@ -129,5 +135,57 @@ describe('PortalConSesion recuerda el perfil (T-110 #517)', () => {
     await esperarPedido();
     await contestar(401, { error: { codigo: 'NO_AUTENTICADO', mensaje: 'x' } });
     expect(navegar.replace).toHaveBeenCalledWith('/ingresar');
+  });
+});
+
+/** Token con el id del usuario, como el de la API. */
+const tokenDe = (id: string) => `x.${btoa(JSON.stringify({ sub: id }))}.x`;
+
+describe('Inicio abre con lo guardado (T-116 #525)', () => {
+  const abrirInicio = () =>
+    render(
+      <PortalConSesion portal="trabajador" titulo="Inicio" mostrarGuardado>
+        {(p) => <p>Hola, {p.nombres}</p>}
+      </PortalConSesion>,
+    );
+
+  beforeEach(async () => {
+    window.localStorage.clear();
+    await recordarPerfil(perfil('Norma'));
+    recordarInicio('Norma', 'principal', { visto: 1 });
+  });
+
+  it('muestra de inmediato el perfil guardado de quien ingresó y luego lo actualiza', async () => {
+    guardarTokens(tokens(tokenDe('Norma')));
+    abrirInicio();
+    screen.getByText('Hola, Norma');
+    await esperarPedido();
+    await contestar(200, { ...perfil('Norma'), nombres: 'Norma Elena' });
+    screen.getByText('Hola, Norma Elena');
+    expect(inicioVisto('Norma', 'principal')).toEqual({ visto: 1 });
+  });
+
+  it('RN-SEG-08: quien acaba de ingresar no ve lo de otra persona, y se borra', async () => {
+    guardarTokens(tokens(tokenDe('Rosa')));
+    abrirInicio();
+    expect(screen.queryByText('Hola, Norma')).toBeNull();
+    await esperarPedido();
+    await contestar(200, perfil('Rosa'));
+    screen.getByText('Hola, Rosa');
+    expect(inicioVisto('Norma', 'principal')).toBeNull();
+    expect(window.localStorage.getItem('novit-inicio-visto')).toBeNull();
+  });
+
+  it('CP-PRO-24: con un cierre de sesión pendiente no muestra lo guardado', () => {
+    guardarTokens(tokens(tokenDe('Norma')));
+    anotarCierrePendiente();
+    abrirInicio();
+    expect(screen.queryByText('Hola, Norma')).toBeNull();
+  });
+
+  it('las demás pantallas esperan la sesión como antes', () => {
+    guardarTokens(tokens(tokenDe('Norma')));
+    abrir();
+    expect(screen.queryByText('Hola, Norma')).toBeNull();
   });
 });

@@ -12,6 +12,7 @@ import { Alerta, Anillo, Boton, Vacio } from '@novit/ui';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { asistir } from '../../../lib/comunidades';
+import { inicioVisto, recordarInicio } from '../../../lib/descargas';
 import {
   datosComunidadesInicio,
   extracto,
@@ -46,32 +47,55 @@ export function avanceDelNivel(d: Logros): number {
 const enlacePublicacion = (n: Novedad) =>
   `/comunidades?${new URLSearchParams({ comunidad: n.comunidad.id, publicacion: n.publicacion.id }).toString()}`;
 
-export function BloquesInicio({ ahora }: { ahora?: Date }) {
-  const [comunidad, setComunidad] = useState<
-    Estado<{ comunidades: number; novedades: Novedad[]; evento: Novedad | null }>
-  >({ fase: 'cargando' });
-  const [logros, setLogros] = useState<Estado<Logros>>({ fase: 'cargando' });
+interface ComunidadesInicio {
+  comunidades: number;
+  novedades: Novedad[];
+  evento: Novedad | null;
+}
+
+/** T-116 (#525): lo último que vio; un evento que ya pasó no se muestra. */
+function comunidadesVistas(usuarioId: string): Estado<ComunidadesInicio> {
+  const datos = inicioVisto(usuarioId, 'comunidades') as ComunidadesInicio | null;
+  if (datos === null) return { fase: 'cargando' };
+  const fecha = datos.evento?.publicacion.evento?.fecha;
+  const vigente = fecha !== undefined && new Date(fecha).getTime() > Date.now();
+  return { fase: 'listo', datos: vigente ? datos : { ...datos, evento: null } };
+}
+
+function logrosVistos(usuarioId: string): Estado<Logros> {
+  const datos = inicioVisto(usuarioId, 'logros') as Logros | null;
+  return datos === null ? { fase: 'cargando' } : { fase: 'listo', datos };
+}
+
+export function BloquesInicio({ usuarioId, ahora }: { usuarioId: string; ahora?: Date }) {
+  const [comunidad, setComunidad] = useState(() => comunidadesVistas(usuarioId));
+  const [logros, setLogros] = useState(() => logrosVistos(usuarioId));
 
   const cargarComunidades = useCallback(async () => {
     const r = await datosComunidadesInicio(ahora);
     setComunidad(r.ok ? { fase: 'listo', datos: r.datos } : { fase: 'error' });
-  }, [ahora]);
+    if (r.ok) recordarInicio(usuarioId, 'comunidades', r.datos);
+  }, [ahora, usuarioId]);
 
   useEffect(() => {
     let vigente = true;
     void datosComunidadesInicio(ahora).then((r) => {
-      if (vigente) setComunidad(r.ok ? { fase: 'listo', datos: r.datos } : { fase: 'error' });
+      if (!vigente) return;
+      setComunidad(r.ok ? { fase: 'listo', datos: r.datos } : { fase: 'error' });
+      if (r.ok) recordarInicio(usuarioId, 'comunidades', r.datos);
     });
     void misLogros().then((r) => {
       if (!vigente) return;
       // Sin el rol trabajador, GET /me/logros responde 403: el bloque no se muestra (RN-LOG-08).
-      if (r.ok) setLogros({ fase: 'listo', datos: r.datos });
-      else setLogros({ fase: r.estado === 403 ? 'oculto' : 'error' });
+      if (r.ok) {
+        setLogros({ fase: 'listo', datos: r.datos });
+        recordarInicio(usuarioId, 'logros', r.datos);
+      } else setLogros({ fase: r.estado === 403 ? 'oculto' : 'error' });
     });
     return () => {
       vigente = false;
     };
-  }, [ahora]);
+  }, [ahora, usuarioId]);
 
   return (
     <div className={estilos.columna}>

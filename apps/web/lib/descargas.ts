@@ -24,6 +24,7 @@ const CACHE_DESCARGAS = 'novit-descargas';
 const CACHE_PAGINAS = 'novit-paginas';
 const CLAVE_INDICE = 'novit-descargas';
 const CLAVE_PERFIL = 'novit-perfil-sin-conexion';
+const CLAVE_INICIO = 'novit-inicio-visto';
 const CLAVE_CIERRE = 'novit-cierre-pendiente';
 const CLAVE_PENDIENTES = 'novit-avance-pendiente';
 const PREFIJO = '/__descargas';
@@ -117,6 +118,39 @@ export function cursoDescargado(usuarioId: string, cursoId: string): CursoDescar
   return leerIndice(usuarioId).cursos[cursoId] ?? null;
 }
 
+// ── Lo último que vio en Inicio (T-116 #525) ──────────────────────────────────
+
+/** Pasado este plazo lo guardado no se muestra: Inicio espera los datos nuevos. */
+export const VIGENCIA_INICIO_MS = 7 * 24 * 60 * 60 * 1000;
+
+interface InicioGuardado {
+  usuario_id: string;
+  partes: Record<string, { guardado: number; datos: unknown } | undefined>;
+}
+
+/** Lo último que este usuario vio en una parte de Inicio; null si no hay, venció o es de otro. */
+export function inicioVisto(usuarioId: string, parte: string): unknown {
+  const guardado = leerJson(CLAVE_INICIO) as InicioGuardado | null;
+  if (guardado?.usuario_id !== usuarioId) return null;
+  const vista = guardado.partes[parte];
+  return vista && Date.now() - vista.guardado <= VIGENCIA_INICIO_MS ? vista.datos : null;
+}
+
+/**
+ * Guarda lo que muestra Inicio para verlo al instante la próxima vez (aprobado por NOVIT). Se borra con
+ * lo demás en `borrarDatosSinConexion`; una respuesta que llega después de cerrar sesión no se guarda,
+ * porque el perfil de su dueño ya no está.
+ */
+export function recordarInicio(usuarioId: string, parte: string, datos: unknown): void {
+  if (perfilSinConexion()?.id !== usuarioId) return;
+  const previo = leerJson(CLAVE_INICIO) as InicioGuardado | null;
+  const partes = previo?.usuario_id === usuarioId ? previo.partes : {};
+  escribirJson(CLAVE_INICIO, {
+    usuario_id: usuarioId,
+    partes: { ...partes, [parte]: { guardado: Date.now(), datos } },
+  });
+}
+
 // ── Cierre de sesión sin red (CP-PRO-24) ──────────────────────────────────────
 
 /**
@@ -128,7 +162,13 @@ export async function borrarDatosSinConexion(): Promise<void> {
     await Promise.all([caches.delete(CACHE_DESCARGAS), caches.delete(CACHE_PAGINAS)]);
   }
   if (!hayNavegador()) return;
-  for (const clave of [CLAVE_INDICE, CLAVE_PERFIL, CLAVE_SINCRONIZACION, CLAVE_PENDIENTES]) {
+  for (const clave of [
+    CLAVE_INDICE,
+    CLAVE_PERFIL,
+    CLAVE_INICIO,
+    CLAVE_SINCRONIZACION,
+    CLAVE_PENDIENTES,
+  ]) {
     escribirJson(clave, null);
   }
 }
