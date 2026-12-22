@@ -9847,7 +9847,7 @@
       "El reenvío a Rosa responde 409 CONFLICTO «Solo se reenvía la invitación a un usuario invitado.»",
       "El reenvío queda en registro_auditoria con quién lo hizo"
      ],
-     "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-59 (#378) a partir de la respuesta de NOVIT del 16/12/2026 a P-168 (#368). El admin de otra aseguradora recibe 404 NO_ENCONTRADO y un segundo reenvío en la misma hora, 429 LIMITE."
+     "nota": "Lo redactó PAX en T-59 (#378) a partir de la respuesta de NOVIT del 16/12/2026 a P-168 (#368). El admin de otra aseguradora recibe 404 NO_ENCONTRADO y un segundo reenvío en la misma hora, 429 LIMITE. Aprobado por NOVIT el 22/12/2026 (#386)."
     }
    ]
   },
@@ -10755,7 +10755,7 @@
       "El perfil no tiene botones para editar",
       "La pantalla funciona en 360 px de ancho"
      ],
-     "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-81 (#436) a partir de P-178 (#433, punto 5), aprobada por NOVIT el 17/12/2026, con los detalles de P-184 (#456), aprobada el 20/12/2026. Prototipo `is.adminUsuarios`."
+     "nota": "Lo redactó PAX en T-81 (#436) a partir de P-178 (#433, punto 5), aprobada por NOVIT el 17/12/2026, con los detalles de P-184 (#456), aprobada el 20/12/2026. Prototipo `is.adminUsuarios`. Aprobado por NOVIT el 22/12/2026 (#386)."
     },
     {
      "id": "CP-USR-27",
@@ -10777,7 +10777,7 @@
       "La API responde 404 NO_ENCONTRADO con Elena, con José y con un id inexistente",
       "A Rosa le responde 403 SIN_PERMISO"
      ],
-     "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-81 (#436) a partir de P-178 (#433, punto 5), aprobada por NOVIT el 17/12/2026, con los detalles de P-184 (#456), aprobada el 20/12/2026."
+     "nota": "Lo redactó PAX en T-81 (#436) a partir de P-178 (#433, punto 5), aprobada por NOVIT el 17/12/2026, con los detalles de P-184 (#456), aprobada el 20/12/2026. Aprobado por NOVIT el 22/12/2026 (#386)."
     },
     {
      "id": "CP-USR-28",
@@ -10798,7 +10798,7 @@
       "La foto guardada mide 512 × 512 px",
       "El cambio de foto queda en la auditoría"
      ],
-     "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-89 (#465) a partir de P-185 (#464), aprobada por NOVIT el 20/12/2026."
+     "nota": "Lo redactó PAX en T-89 (#465) a partir de P-185 (#464), aprobada por NOVIT el 20/12/2026. Aprobado por NOVIT el 22/12/2026 (#386)."
     },
     {
      "id": "CP-USR-29",
@@ -10817,7 +10817,7 @@
       "La API responde 422 VALIDACION con el mismo mensaje",
       "Rosa sigue sin foto"
      ],
-     "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-89 (#465) a partir de P-185 (#464), aprobada por NOVIT el 20/12/2026."
+     "nota": "Lo redactó PAX en T-89 (#465) a partir de P-185 (#464), aprobada por NOVIT el 20/12/2026. Aprobado por NOVIT el 22/12/2026 (#386)."
     },
     {
      "id": "CP-USR-30",
@@ -10838,7 +10838,7 @@
       "Rosa ve sus iniciales en Mi perfil y en la cabecera",
       "La pantalla funciona en 360 px de ancho"
      ],
-     "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-89 (#465) a partir de P-185 (#464), aprobada por NOVIT el 20/12/2026."
+     "nota": "Lo redactó PAX en T-89 (#465) a partir de P-185 (#464), aprobada por NOVIT el 20/12/2026. Aprobado por NOVIT el 22/12/2026 (#386)."
     }
    ]
   },
@@ -11228,7 +11228,7 @@
       "«Espacios confinados» no muestra instructor, «Lo que aprenderás», habilidades ni video",
       "La pantalla funciona en 360 px de ancho"
      ],
-     "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-80 (#435) a partir de la decisión de NOVIT del 17/12/2026 en P-178 (#433, punto 2; prototipo `is.curso` e `is.adminEditor`). Los campos son opcionales y no crean versión (decisión #158). El video de presentación usa el MP4 original hasta la migración a AWS (RN-CUR-07, #161). Un video de otra empresa responde 404 y el catálogo general solo lo edita el superadmin (decisión #21): lo cubren las pruebas de integración de la API."
+     "nota": "Lo redactó PAX en T-80 (#435) a partir de la decisión de NOVIT del 17/12/2026 en P-178 (#433, punto 2; prototipo `is.curso` e `is.adminEditor`). Los campos son opcionales y no crean versión (decisión #158). El video de presentación usa el MP4 original hasta la migración a AWS (RN-CUR-07, #161). Un video de otra empresa responde 404 y el catálogo general solo lo edita el superadmin (decisión #21): lo cubren las pruebas de integración de la API. Aprobado por NOVIT el 22/12/2026 (#386)."
     },
     {
      "id": "CP-CUR-20",
@@ -11251,7 +11251,7 @@
       "La otra empresa recibe 404 NO_ENCONTRADO",
       "La pantalla funciona en 360 px de ancho"
      ],
-     "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-80 (#435) a partir de la decisión de NOVIT del 17/12/2026 en P-178 (#433, punto 12). Las fechas salen de registro_auditoria: la versión 1, de la primera publicación; las demás, del registro curso.version que las creó (RN-CUR-05). Si un registro ya se depuró a los 2 años (RN-SEG-12), la versión se lista sin fecha."
+     "nota": "Lo redactó PAX en T-80 (#435) a partir de la decisión de NOVIT del 17/12/2026 en P-178 (#433, punto 12). Las fechas salen de registro_auditoria: la versión 1, de la primera publicación; las demás, del registro curso.version que las creó (RN-CUR-05). Si un registro ya se depuró a los 2 años (RN-SEG-12), la versión se lista sin fecha. Aprobado por NOVIT el 22/12/2026 (#386)."
     },
     {
      "id": "CP-CUR-21",
@@ -11274,7 +11274,7 @@
       "Quien no tiene rutas para su puesto no ve la sección",
       "La pantalla funciona en 360 px de ancho"
      ],
-     "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-85 (#440) a partir de la decisión de NOVIT del 17/12/2026 en P-178 (#433, punto 8; prototipo `is.catalogo`). Las rutas asignadas a la sede, al área o a la persona, las que no están activas y las de otra empresa no recomiendan: lo cubren las pruebas de integración de la API."
+     "nota": "Lo redactó PAX en T-85 (#440) a partir de la decisión de NOVIT del 17/12/2026 en P-178 (#433, punto 8; prototipo `is.catalogo`). Las rutas asignadas a la sede, al área o a la persona, las que no están activas y las de otra empresa no recomiendan: lo cubren las pruebas de integración de la API. Aprobado por NOVIT el 22/12/2026 (#386)."
     },
     {
      "id": "CP-CUR-22",
@@ -11295,7 +11295,7 @@
       "En 360 px el buscador se abre en su propia fila, sin desbordar la pantalla",
       "El admin de empresa no ve este buscador"
      ],
-     "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-85 (#440) a partir de la decisión de NOVIT del 17/12/2026 en P-178 (#433, punto 9). Busca solo cursos, no personas como el prototipo, con el parámetro q de GET /cursos. Sin conexión el buscador no se muestra."
+     "nota": "Lo redactó PAX en T-85 (#440) a partir de la decisión de NOVIT del 17/12/2026 en P-178 (#433, punto 9). Busca solo cursos, no personas como el prototipo, con el parámetro q de GET /cursos. Sin conexión el buscador no se muestra. Aprobado por NOVIT el 22/12/2026 (#386)."
     },
     {
      "id": "CP-RUT-01",
@@ -11552,7 +11552,7 @@
       "La pantalla funciona en 360 px de ancho"
      ],
      "datos": "",
-     "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-82 (#437) a partir de P-178 (#433, punto 3), aprobada por NOVIT el 17/12/2026. El avance de cada trabajador es el de P-147 (#293). Quién cuenta como trabajador activo y el «—», según P-181 (#449), aprobada por NOVIT el 20/12/2026."
+     "nota": "Lo redactó PAX en T-82 (#437) a partir de P-178 (#433, punto 3), aprobada por NOVIT el 17/12/2026. El avance de cada trabajador es el de P-147 (#293). Quién cuenta como trabajador activo y el «—», según P-181 (#449), aprobada por NOVIT el 20/12/2026. Aprobado por NOVIT el 22/12/2026 (#386)."
     },
     {
      "id": "CP-PRO-01",
@@ -11850,7 +11850,7 @@
       "La pantalla funciona en 360 px de ancho"
      ],
      "datos": "",
-     "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-73 (#418) a partir de DF §4.2 y la decisión #155 (etapa 4 de Inicio). Cuántas novedades, qué evento y qué insignias siguen la propuesta de P-175 (#425). Sin endpoint nuevo: GET /comunidades, GET /comunidades/{id}/publicaciones, POST y DELETE /publicaciones/{id}/asistencia y GET /me/logros. Los bloques se piden después de lo principal de Inicio (§11, P-173)."
+     "nota": "Lo redactó PAX en T-73 (#418) a partir de DF §4.2 y la decisión #155 (etapa 4 de Inicio). Cuántas novedades, qué evento y qué insignias siguen la propuesta de P-175 (#425). Sin endpoint nuevo: GET /comunidades, GET /comunidades/{id}/publicaciones, POST y DELETE /publicaciones/{id}/asistencia y GET /me/logros. Los bloques se piden después de lo principal de Inicio (§11, P-173). Aprobado por NOVIT el 22/12/2026 (#386)."
     },
     {
      "id": "CP-INI-02",
@@ -11870,7 +11870,7 @@
       "La pantalla funciona en 360 px de ancho"
      ],
      "datos": "",
-     "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-73 (#418). Textos de los vacíos de P-175 (#425). «avance general» y «Meta semanal» del prototipo no se muestran: dependen de «Mi plan», fuera de alcance (decisión #155)."
+     "nota": "Lo redactó PAX en T-73 (#418). Textos de los vacíos de P-175 (#425). «avance general» y «Meta semanal» del prototipo no se muestran: dependen de «Mi plan», fuera de alcance (decisión #155). Aprobado por NOVIT el 22/12/2026 (#386)."
     },
     {
      "id": "CP-PRO-16",
@@ -12074,7 +12074,7 @@
       "Sin conexión ve los dos cursos descargados",
       "La pantalla funciona en 360 px de ancho"
      ],
-     "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-85 (#440) a partir de la decisión de NOVIT del 17/12/2026 en P-178 (#433, punto 10; prototipo `is.cursos`). Usa la misma descarga por curso de P-118 (#217). Si un curso falla, la secuencia se detiene y conserva los que ya terminaron: lo cubren las pruebas de la web."
+     "nota": "Lo redactó PAX en T-85 (#440) a partir de la decisión de NOVIT del 17/12/2026 en P-178 (#433, punto 10; prototipo `is.cursos`). Usa la misma descarga por curso de P-118 (#217). Si un curso falla, la secuencia se detiene y conserva los que ya terminaron: lo cubren las pruebas de la web. Aprobado por NOVIT el 22/12/2026 (#386)."
     }
    ]
   },
@@ -13976,7 +13976,7 @@
       "«Espacios confinados» no muestra la tarjeta «Comunidad del curso» ni «Preguntar en la comunidad»",
       "La pantalla funciona en 360 px de ancho"
      ],
-     "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-74 (#419) a partir del pedido de NOVIT del 16/12/2026 de completar el portal frente al prototipo (`is.curso`, `is.player`). La comunidad del curso es la de tipo curso con `curso_id` de ese curso entre las que trae GET /comunidades; sin ella no se muestran la tarjeta ni el enlace. Sin ranking de participantes, sesiones en vivo ni prerrequisito del curso (excluidos). La evaluación misma la cubren CP-PRO-03 y CP-EVA-01."
+     "nota": "Lo redactó PAX en T-74 (#419) a partir del pedido de NOVIT del 16/12/2026 de completar el portal frente al prototipo (`is.curso`, `is.player`). La comunidad del curso es la de tipo curso con `curso_id` de ese curso entre las que trae GET /comunidades; sin ella no se muestran la tarjeta ni el enlace. Sin ranking de participantes, sesiones en vivo ni prerrequisito del curso (excluidos). La evaluación misma la cubren CP-PRO-03 y CP-EVA-01. Aprobado por NOVIT el 22/12/2026 (#386)."
     },
     {
      "id": "CP-COM-23",
@@ -14000,7 +14000,7 @@
       "La API responde 422 VALIDACION «El filtro autor solo admite «yo».»",
       "La pantalla funciona en 360 px de ancho"
      ],
-     "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-84 (#439) a partir de P-178 (#433, punto 6), aprobada por NOVIT el 17/12/2026, con los detalles de P-182 (#450), aprobada el 20/12/2026. Prototipo `is.player`."
+     "nota": "Lo redactó PAX en T-84 (#439) a partir de P-178 (#433, punto 6), aprobada por NOVIT el 17/12/2026, con los detalles de P-182 (#450), aprobada el 20/12/2026. Prototipo `is.player`. Aprobado por NOVIT el 22/12/2026 (#386)."
     },
     {
      "id": "CP-COM-24",
@@ -14019,7 +14019,7 @@
       "El resumen de «Planta Lima» no muestra «Moderan:»",
       "La pantalla funciona en 360 px de ancho"
      ],
-     "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-84 (#439) a partir de P-178 (#433, punto 7), aprobada por NOVIT el 17/12/2026, con los detalles de P-182 (#450), aprobada el 20/12/2026. Solo nombra a los moderadores que nombró el admin (miembro_comunidad.rol = moderador). Prototipo `is.comunidades`."
+     "nota": "Lo redactó PAX en T-84 (#439) a partir de P-178 (#433, punto 7), aprobada por NOVIT el 17/12/2026, con los detalles de P-182 (#450), aprobada el 20/12/2026. Solo nombra a los moderadores que nombró el admin (miembro_comunidad.rol = moderador). Prototipo `is.comunidades`. Aprobado por NOVIT el 22/12/2026 (#386)."
     }
    ]
   },
@@ -14482,7 +14482,7 @@
       "Cada recordatorio enviado queda en registro_auditoria como usuario.recordatorio"
      ],
      "datos": "",
-     "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-79 (#434) a partir de P-178 (#433, punto 1), aprobada por NOVIT el 17/12/2026. Destinatarios, motivos, textos y permiso según la propuesta de P-180 (#443). Nunca a quien no activó su cuenta: la activación va solo por correo (RN-ACT-06, CP-ACT-16). De 21:00 a 07:00 el mensaje espera a las 07:00 (RN-NOT-02)."
+     "nota": "Lo redactó PAX en T-79 (#434) a partir de P-178 (#433, punto 1), aprobada por NOVIT el 17/12/2026. Destinatarios, motivos, textos y permiso según la propuesta de P-180 (#443). Nunca a quien no activó su cuenta: la activación va solo por correo (RN-ACT-06, CP-ACT-16). De 21:00 a 07:00 el mensaje espera a las 07:00 (RN-NOT-02). Aprobado por NOVIT el 22/12/2026 (#386)."
     },
     {
      "id": "CP-NOT-17",
@@ -14502,7 +14502,7 @@
       "El supervisor recibe 403 SIN_PERMISO"
      ],
      "datos": "",
-     "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-79 (#434). Envían el admin de empresa (su empresa) y el superadmin, con automatizacion.gestionar (P-180 #443, punto 2)."
+     "nota": "Lo redactó PAX en T-79 (#434). Envían el admin de empresa (su empresa) y el superadmin, con automatizacion.gestionar (P-180 #443, punto 2). Aprobado por NOVIT el 22/12/2026 (#386)."
     },
     {
      "id": "CP-NOT-18",
@@ -14523,7 +14523,7 @@
       "La pantalla funciona en 360 px de ancho"
      ],
      "datos": "",
-     "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-79 (#434). «Recordar a todos» va a los atrasados o vencidos de la lista filtrada (RN-REP-04) y «Recordar a los pendientes», a los trabajadores con certificados por vencer o vencidos que cumplen los filtros (P-180 #443, punto 6)."
+     "nota": "Lo redactó PAX en T-79 (#434). «Recordar a todos» va a los atrasados o vencidos de la lista filtrada (RN-REP-04) y «Recordar a los pendientes», a los trabajadores con certificados por vencer o vencidos que cumplen los filtros (P-180 #443, punto 6). Aprobado por NOVIT el 22/12/2026 (#386)."
     }
    ]
   },
@@ -14770,7 +14770,7 @@
       "El superadmin también llega al Tablero, con el consolidado de todas las empresas",
       "La pantalla funciona en 360 px de ancho"
      ],
-     "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-69 (#410) a partir de la decisión de NOVIT del 16/12/2026 en #45 (opción A). La tabla «Cumplimiento por empresa» sale de `por_empresa` de GET /tablero sin empresa_id. Cubre también la parte de UI de CP-REP-06. Sin Excel ni programación en el consolidado (RN-REP-01)."
+     "nota": "Lo redactó PAX en T-69 (#410) a partir de la decisión de NOVIT del 16/12/2026 en #45 (opción A). La tabla «Cumplimiento por empresa» sale de `por_empresa` de GET /tablero sin empresa_id. Cubre también la parte de UI de CP-REP-06. Sin Excel ni programación en el consolidado (RN-REP-01). Aprobado por NOVIT el 22/12/2026 (#386)."
     },
     {
      "id": "CP-REP-13",
@@ -14788,7 +14788,7 @@
       "La pantalla funciona en 360 px de ancho"
      ],
      "datos": "2 de 4 = 50 % · 2 de 3 = 67 %",
-     "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-83 (#438) a partir de P-178 (#433, punto 4), aprobada por NOVIT el 17/12/2026. El avance es el cumplimiento de RN-REP-04 y la aprobación, la de Calificaciones (P-107 #205). Qué cursos se listan y el «—», según P-183 (#454), aprobada por NOVIT el 20/12/2026."
+     "nota": "Lo redactó PAX en T-83 (#438) a partir de P-178 (#433, punto 4), aprobada por NOVIT el 17/12/2026. El avance es el cumplimiento de RN-REP-04 y la aprobación, la de Calificaciones (P-107 #205). Qué cursos se listan y el «—», según P-183 (#454), aprobada por NOVIT el 20/12/2026. Aprobado por NOVIT el 22/12/2026 (#386)."
     },
     {
      "id": "CP-REP-14",
@@ -14807,7 +14807,7 @@
       "La pantalla funciona en 360 px de ancho"
      ],
      "datos": "",
-     "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-83 (#438) a partir de P-178 (#433, punto 4), aprobada por NOVIT el 17/12/2026. Que «Vigentes» incluya los por vencer, el primer mes y los que vencen después, según P-183 (#454), aprobada por NOVIT el 20/12/2026."
+     "nota": "Lo redactó PAX en T-83 (#438) a partir de P-178 (#433, punto 4), aprobada por NOVIT el 17/12/2026. Que «Vigentes» incluya los por vencer, el primer mes y los que vencen después, según P-183 (#454), aprobada por NOVIT el 20/12/2026. Aprobado por NOVIT el 22/12/2026 (#386)."
     },
     {
      "id": "CP-REP-15",
@@ -14827,7 +14827,7 @@
       "El trabajador recibe 403 SIN_PERMISO y el admin de la otra empresa, 404 NO_ENCONTRADO"
      ],
      "datos": "",
-     "nota": "Caso propuesto (@propuesto): lo redactó PAX en T-83 (#438) a partir de P-178 (#433, punto 4), aprobada por NOVIT el 17/12/2026. El alcance es el del reporte de avance (P-99 #197)."
+     "nota": "Lo redactó PAX en T-83 (#438) a partir de P-178 (#433, punto 4), aprobada por NOVIT el 17/12/2026. El alcance es el del reporte de avance (P-99 #197). Aprobado por NOVIT el 22/12/2026 (#386)."
     }
    ]
   },

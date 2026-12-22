@@ -629,10 +629,10 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
 - El reenvío a Rosa responde 409 CONFLICTO «Solo se reenvía la invitación a un usuario invitado.»
 - El reenvío queda en registro_auditoria con quién lo hizo
 
-**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-59 (#378) a partir de la respuesta de NOVIT del 16/12/2026 a P-168 (#368). El admin de otra aseguradora recibe 404 NO_ENCONTRADO y un segundo reenvío en la misma hora, 429 LIMITE.
+**Nota:** Lo redactó PAX en T-59 (#378) a partir de la respuesta de NOVIT del 16/12/2026 a P-168 (#368). El admin de otra aseguradora recibe 404 NO_ENCONTRADO y un segundo reenvío en la misma hora, 429 LIMITE. Aprobado por NOVIT el 22/12/2026 (#386).
 
 ```gherkin
-  @CP-ORG-20 @alta @propuesto
+  @CP-ORG-20 @alta
   Escenario: Reenviar la invitación al admin activo que solo tiene PIN
     Dado una empresa de FeSeguros cuyo admin, Juan, se autoactivó con el QR antes de aceptar la invitación y quedó activo con PIN, y Rosa, trabajadora activa con PIN
     Cuando Un admin de FeSeguros abre el detalle de la empresa en Clientes y usa «Reenviar invitación» para Juan
@@ -2046,10 +2046,10 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
 - El perfil no tiene botones para editar
 - La pantalla funciona en 360 px de ancho
 
-**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-81 (#436) a partir de P-178 (#433, punto 5), aprobada por NOVIT el 17/12/2026, con los detalles de P-184 (#456), aprobada el 20/12/2026. Prototipo `is.adminUsuarios`.
+**Nota:** Lo redactó PAX en T-81 (#436) a partir de P-178 (#433, punto 5), aprobada por NOVIT el 17/12/2026, con los detalles de P-184 (#456), aprobada el 20/12/2026. Prototipo `is.adminUsuarios`. Aprobado por NOVIT el 22/12/2026 (#386).
 
 ```gherkin
-  @CP-USR-26 @media @propuesto
+  @CP-USR-26 @media
   Escenario: «Ver perfil» muestra los cursos y el avance de un trabajador
     Dado María, admin de Empresa Andina, con Rosa, que aprobó «SST» con nota 16.0 y va en 43 % de «Trabajos en altura», y Elena, sin cursos
     Cuando María abre Usuarios
@@ -2081,10 +2081,10 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
 - La API responde 404 NO_ENCONTRADO con Elena, con José y con un id inexistente
 - A Rosa le responde 403 SIN_PERMISO
 
-**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-81 (#436) a partir de P-178 (#433, punto 5), aprobada por NOVIT el 17/12/2026, con los detalles de P-184 (#456), aprobada el 20/12/2026.
+**Nota:** Lo redactó PAX en T-81 (#436) a partir de P-178 (#433, punto 5), aprobada por NOVIT el 17/12/2026, con los detalles de P-184 (#456), aprobada el 20/12/2026. Aprobado por NOVIT el 22/12/2026 (#386).
 
 ```gherkin
-  @CP-USR-27 @alta @propuesto
+  @CP-USR-27 @alta
   Escenario: El perfil de un usuario respeta el alcance de cada rol
     Dado Jorge, supervisor de Planta Lima, con Rosa en su sede, Elena en Planta Callao y José en otra empresa
     Cuando Jorge abre el perfil de Rosa desde Usuarios
@@ -2116,10 +2116,10 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
 - La foto guardada mide 512 × 512 px
 - El cambio de foto queda en la auditoría
 
-**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-89 (#465) a partir de P-185 (#464), aprobada por NOVIT el 20/12/2026.
+**Nota:** Lo redactó PAX en T-89 (#465) a partir de P-185 (#464), aprobada por NOVIT el 20/12/2026. Aprobado por NOVIT el 22/12/2026 (#386).
 
 ```gherkin
-  @CP-USR-28 @media @propuesto
+  @CP-USR-28 @media
   Escenario: Subir la foto de perfil y verla en la cabecera
     Dado Rosa, trabajadora de Empresa Andina, sin foto de perfil
     Cuando Abre Mi perfil
@@ -2148,10 +2148,10 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
 - La API responde 422 VALIDACION con el mismo mensaje
 - Rosa sigue sin foto
 
-**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-89 (#465) a partir de P-185 (#464), aprobada por NOVIT el 20/12/2026.
+**Nota:** Lo redactó PAX en T-89 (#465) a partir de P-185 (#464), aprobada por NOVIT el 20/12/2026. Aprobado por NOVIT el 22/12/2026 (#386).
 
 ```gherkin
-  @CP-USR-29 @media @propuesto
+  @CP-USR-29 @media
   Escenario: Una foto de otro tipo o de más de 5 MB se rechaza
     Dado Rosa, trabajadora de Empresa Andina, sin foto de perfil
     Cuando Abre Mi perfil y elige «Subir foto» con un archivo GIF
@@ -2180,10 +2180,10 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
 - Rosa ve sus iniciales en Mi perfil y en la cabecera
 - La pantalla funciona en 360 px de ancho
 
-**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-89 (#465) a partir de P-185 (#464), aprobada por NOVIT el 20/12/2026.
+**Nota:** Lo redactó PAX en T-89 (#465) a partir de P-185 (#464), aprobada por NOVIT el 20/12/2026. Aprobado por NOVIT el 22/12/2026 (#386).
 
 ```gherkin
-  @CP-USR-30 @alta @propuesto
+  @CP-USR-30 @alta
   Escenario: Quitar la foto y verla solo en la propia empresa
     Dado Rosa, trabajadora de Empresa Andina con foto de perfil, María, admin de Empresa Andina, y José, admin de otra empresa
     Cuando María abre «Ver perfil» de Rosa
@@ -2797,10 +2797,10 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
 - «Espacios confinados» no muestra instructor, «Lo que aprenderás», habilidades ni video
 - La pantalla funciona en 360 px de ancho
 
-**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-80 (#435) a partir de la decisión de NOVIT del 17/12/2026 en P-178 (#433, punto 2; prototipo `is.curso` e `is.adminEditor`). Los campos son opcionales y no crean versión (decisión #158). El video de presentación usa el MP4 original hasta la migración a AWS (RN-CUR-07, #161). Un video de otra empresa responde 404 y el catálogo general solo lo edita el superadmin (decisión #21): lo cubren las pruebas de integración de la API.
+**Nota:** Lo redactó PAX en T-80 (#435) a partir de la decisión de NOVIT del 17/12/2026 en P-178 (#433, punto 2; prototipo `is.curso` e `is.adminEditor`). Los campos son opcionales y no crean versión (decisión #158). El video de presentación usa el MP4 original hasta la migración a AWS (RN-CUR-07, #161). Un video de otra empresa responde 404 y el catálogo general solo lo edita el superadmin (decisión #21): lo cubren las pruebas de integración de la API. Aprobado por NOVIT el 22/12/2026 (#386).
 
 ```gherkin
-  @CP-CUR-19 @media @propuesto
+  @CP-CUR-19 @media
   Escenario: La ficha del curso se guarda en el editor y se muestra solo con dato
     Dado el curso publicado «Trabajos en altura» de Empresa Andina, con un trabajador matriculado, y «Espacios confinados», un curso sin ficha en el que también está matriculado
     Cuando La admin de Andina guarda en «Ficha del curso» el instructor «Ing. Lucía Paredes», su cargo, 2 puntos de «Lo que aprenderás» y 2 habilidades
@@ -2837,10 +2837,10 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
 - La otra empresa recibe 404 NO_ENCONTRADO
 - La pantalla funciona en 360 px de ancho
 
-**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-80 (#435) a partir de la decisión de NOVIT del 17/12/2026 en P-178 (#433, punto 12). Las fechas salen de registro_auditoria: la versión 1, de la primera publicación; las demás, del registro curso.version que las creó (RN-CUR-05). Si un registro ya se depuró a los 2 años (RN-SEG-12), la versión se lista sin fecha.
+**Nota:** Lo redactó PAX en T-80 (#435) a partir de la decisión de NOVIT del 17/12/2026 en P-178 (#433, punto 12). Las fechas salen de registro_auditoria: la versión 1, de la primera publicación; las demás, del registro curso.version que las creó (RN-CUR-05). Si un registro ya se depuró a los 2 años (RN-SEG-12), la versión se lista sin fecha. Aprobado por NOVIT el 22/12/2026 (#386).
 
 ```gherkin
-  @CP-CUR-20 @media @propuesto
+  @CP-CUR-20 @media
   Escenario: «Historial de versiones» muestra cada versión del curso con su fecha
     Dado el curso publicado «Trabajos en altura» de Empresa Andina en la versión 1 y la admin de otra empresa
     Cuando La admin de Andina cambia la ficha del curso
@@ -2875,10 +2875,10 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
 - Quien no tiene rutas para su puesto no ve la sección
 - La pantalla funciona en 360 px de ancho
 
-**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-85 (#440) a partir de la decisión de NOVIT del 17/12/2026 en P-178 (#433, punto 8; prototipo `is.catalogo`). Las rutas asignadas a la sede, al área o a la persona, las que no están activas y las de otra empresa no recomiendan: lo cubren las pruebas de integración de la API.
+**Nota:** Lo redactó PAX en T-85 (#440) a partir de la decisión de NOVIT del 17/12/2026 en P-178 (#433, punto 8; prototipo `is.catalogo`). Las rutas asignadas a la sede, al área o a la persona, las que no están activas y las de otra empresa no recomiendan: lo cubren las pruebas de integración de la API. Aprobado por NOVIT el 22/12/2026 (#386).
 
 ```gherkin
-  @CP-CUR-21 @media @propuesto
+  @CP-CUR-21 @media
   Escenario: El catálogo recomienda los cursos de las rutas del puesto
     Dado Norma Quispe con el puesto Soldador de Empresa Andina, una ruta activa asignada a ese puesto con «Primeros auxilios» y «Trabajos en altura», en ese orden, y otra ruta activa asignada a otro puesto con «Riesgo eléctrico»
     Cuando Norma abre el catálogo
@@ -2911,10 +2911,10 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
 - En 360 px el buscador se abre en su propia fila, sin desbordar la pantalla
 - El admin de empresa no ve este buscador
 
-**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-85 (#440) a partir de la decisión de NOVIT del 17/12/2026 en P-178 (#433, punto 9). Busca solo cursos, no personas como el prototipo, con el parámetro q de GET /cursos. Sin conexión el buscador no se muestra.
+**Nota:** Lo redactó PAX en T-85 (#440) a partir de la decisión de NOVIT del 17/12/2026 en P-178 (#433, punto 9). Busca solo cursos, no personas como el prototipo, con el parámetro q de GET /cursos. Sin conexión el buscador no se muestra. Aprobado por NOVIT el 22/12/2026 (#386).
 
 ```gherkin
-  @CP-CUR-22 @media @propuesto
+  @CP-CUR-22 @media
   Escenario: El buscador de la cabecera lleva al catálogo
     Dado Norma Quispe en Inicio y los cursos publicados «Trabajos en altura» y «Primeros auxilios» de Empresa Andina
     Cuando Busca «altura» en el buscador de la cabecera
@@ -3314,10 +3314,10 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
 - «Ruta nueva» muestra «—»
 - La pantalla funciona en 360 px de ancho
 
-**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-82 (#437) a partir de P-178 (#433, punto 3), aprobada por NOVIT el 17/12/2026. El avance de cada trabajador es el de P-147 (#293). Quién cuenta como trabajador activo y el «—», según P-181 (#449), aprobada por NOVIT el 20/12/2026.
+**Nota:** Lo redactó PAX en T-82 (#437) a partir de P-178 (#433, punto 3), aprobada por NOVIT el 17/12/2026. El avance de cada trabajador es el de P-147 (#293). Quién cuenta como trabajador activo y el «—», según P-181 (#449), aprobada por NOVIT el 20/12/2026. Aprobado por NOVIT el 22/12/2026 (#386).
 
 ```gherkin
-  @CP-RUT-14 @media @propuesto
+  @CP-RUT-14 @media
   Escenario: Avance promedio de cada ruta en la lista del admin
     Dado María, admin de Empresa Andina, con la ruta activa «Inducción operativa» (SST y ALT) asignada al puesto Electricista: Juan aprobó los dos cursos, Rosa solo SST, Norma está pre-matriculada y Luis está inactivo; y la ruta en borrador «Ruta nueva»
     Cuando María abre Rutas
@@ -3782,10 +3782,10 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
 - Ve en «Tus logros» «Nivel 4 · Prevencionista», «1,250 puntos · 350 pts para alcanzar el Nivel 5», sus 3 insignias más recientes y «Ver mis logros»
 - La pantalla funciona en 360 px de ancho
 
-**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-73 (#418) a partir de DF §4.2 y la decisión #155 (etapa 4 de Inicio). Cuántas novedades, qué evento y qué insignias siguen la propuesta de P-175 (#425). Sin endpoint nuevo: GET /comunidades, GET /comunidades/{id}/publicaciones, POST y DELETE /publicaciones/{id}/asistencia y GET /me/logros. Los bloques se piden después de lo principal de Inicio (§11, P-173).
+**Nota:** Lo redactó PAX en T-73 (#418) a partir de DF §4.2 y la decisión #155 (etapa 4 de Inicio). Cuántas novedades, qué evento y qué insignias siguen la propuesta de P-175 (#425). Sin endpoint nuevo: GET /comunidades, GET /comunidades/{id}/publicaciones, POST y DELETE /publicaciones/{id}/asistencia y GET /me/logros. Los bloques se piden después de lo principal de Inicio (§11, P-173). Aprobado por NOVIT el 22/12/2026 (#386).
 
 ```gherkin
-  @CP-INI-01 @alta @propuesto
+  @CP-INI-01 @alta
   Escenario: Inicio con el próximo evento, las novedades de sus comunidades y sus logros
     Dado Norma de Empresa Andina, miembro de «Seguridad y Salud» y «Trabajos en altura» con 4 publicaciones, un evento próximo con 20 cupos y 3 inscritos y otro ya pasado, 1,250 puntos y 4 insignias, y una comunidad de Minera del Sur con publicaciones
     Cuando Ingresa a Inicio
@@ -3815,10 +3815,10 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
 - No ve «avance general» ni «Meta semanal»
 - La pantalla funciona en 360 px de ancho
 
-**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-73 (#418). Textos de los vacíos de P-175 (#425). «avance general» y «Meta semanal» del prototipo no se muestran: dependen de «Mi plan», fuera de alcance (decisión #155).
+**Nota:** Lo redactó PAX en T-73 (#418). Textos de los vacíos de P-175 (#425). «avance general» y «Meta semanal» del prototipo no se muestran: dependen de «Mi plan», fuera de alcance (decisión #155). Aprobado por NOVIT el 22/12/2026 (#386).
 
 ```gherkin
-  @CP-INI-02 @media @propuesto
+  @CP-INI-02 @media
   Escenario: Inicio sin comunidades ni insignias
     Dado un trabajador de Empresa Andina sin comunidades, sin puntos ni insignias
     Cuando Ingresa a Inicio
@@ -4142,10 +4142,10 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
 - Sin conexión ve los dos cursos descargados
 - La pantalla funciona en 360 px de ancho
 
-**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-85 (#440) a partir de la decisión de NOVIT del 17/12/2026 en P-178 (#433, punto 10; prototipo `is.cursos`). Usa la misma descarga por curso de P-118 (#217). Si un curso falla, la secuencia se detiene y conserva los que ya terminaron: lo cubren las pruebas de la web.
+**Nota:** Lo redactó PAX en T-85 (#440) a partir de la decisión de NOVIT del 17/12/2026 en P-178 (#433, punto 10; prototipo `is.cursos`). Usa la misma descarga por curso de P-118 (#217). Si un curso falla, la secuencia se detiene y conserva los que ya terminaron: lo cubren las pruebas de la web. Aprobado por NOVIT el 22/12/2026 (#386).
 
 ```gherkin
-  @CP-PRO-25 @media @propuesto
+  @CP-PRO-25 @media
   Escenario: Descargar los cursos obligatorios en secuencia
     Dado Juan Quispe con dos cursos obligatorios con lecciones descargables, uno obligatorio bloqueado por un prerrequisito y uno opcional descargable
     Cuando Juan pulsa «⬇ Descargar obligatorios» en Mis cursos
@@ -7091,10 +7091,10 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
 - «Espacios confinados» no muestra la tarjeta «Comunidad del curso» ni «Preguntar en la comunidad»
 - La pantalla funciona en 360 px de ancho
 
-**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-74 (#419) a partir del pedido de NOVIT del 16/12/2026 de completar el portal frente al prototipo (`is.curso`, `is.player`). La comunidad del curso es la de tipo curso con `curso_id` de ese curso entre las que trae GET /comunidades; sin ella no se muestran la tarjeta ni el enlace. Sin ranking de participantes, sesiones en vivo ni prerrequisito del curso (excluidos). La evaluación misma la cubren CP-PRO-03 y CP-EVA-01.
+**Nota:** Lo redactó PAX en T-74 (#419) a partir del pedido de NOVIT del 16/12/2026 de completar el portal frente al prototipo (`is.curso`, `is.player`). La comunidad del curso es la de tipo curso con `curso_id` de ese curso entre las que trae GET /comunidades; sin ella no se muestran la tarjeta ni el enlace. Sin ranking de participantes, sesiones en vivo ni prerrequisito del curso (excluidos). La evaluación misma la cubren CP-PRO-03 y CP-EVA-01. Aprobado por NOVIT el 22/12/2026 (#386).
 
 ```gherkin
-  @CP-COM-22 @media @propuesto
+  @CP-COM-22 @media
   Escenario: El curso y el reproductor llevan a la comunidad del curso y a la evaluación final
     Dado un trabajador de Empresa Andina matriculado en «Trabajos en altura» (2 lecciones, la primera completada: avance 50 %), la comunidad de tipo curso de ese curso y «Espacios confinados», un curso sin comunidad en el que también está matriculado
     Cuando Abre el detalle de «Trabajos en altura» y pulsa «Ir a la comunidad»
@@ -7135,10 +7135,10 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
 - La API responde 422 VALIDACION «El filtro autor solo admite «yo».»
 - La pantalla funciona en 360 px de ancho
 
-**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-84 (#439) a partir de P-178 (#433, punto 6), aprobada por NOVIT el 17/12/2026, con los detalles de P-182 (#450), aprobada el 20/12/2026. Prototipo `is.player`.
+**Nota:** Lo redactó PAX en T-84 (#439) a partir de P-178 (#433, punto 6), aprobada por NOVIT el 17/12/2026, con los detalles de P-182 (#450), aprobada el 20/12/2026. Prototipo `is.player`. Aprobado por NOVIT el 22/12/2026 (#386).
 
 ```gherkin
-  @CP-COM-23 @media @propuesto
+  @CP-COM-23 @media
   Escenario: El reproductor muestra el historial de mis preguntas del curso
     Dado Carlos y Rosa, trabajadores de Empresa Andina matriculados en «Trabajos en altura», que preguntaron en la comunidad de ese curso, y Carlos también en la comunidad «Seguridad en planta», una vez con ese curso relacionado y otra sin curso
     Cuando Carlos abre una lección de «Trabajos en altura»
@@ -7170,10 +7170,10 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
 - El resumen de «Planta Lima» no muestra «Moderan:»
 - La pantalla funciona en 360 px de ancho
 
-**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-84 (#439) a partir de P-178 (#433, punto 7), aprobada por NOVIT el 17/12/2026, con los detalles de P-182 (#450), aprobada el 20/12/2026. Solo nombra a los moderadores que nombró el admin (miembro_comunidad.rol = moderador). Prototipo `is.comunidades`.
+**Nota:** Lo redactó PAX en T-84 (#439) a partir de P-178 (#433, punto 7), aprobada por NOVIT el 17/12/2026, con los detalles de P-182 (#450), aprobada el 20/12/2026. Solo nombra a los moderadores que nombró el admin (miembro_comunidad.rol = moderador). Prototipo `is.comunidades`. Aprobado por NOVIT el 22/12/2026 (#386).
 
 ```gherkin
-  @CP-COM-24 @baja @propuesto
+  @CP-COM-24 @baja
   Escenario: El resumen de la comunidad dice quiénes moderan
     Dado Carlos, trabajador de Empresa Andina, miembro de «Seguridad en planta», donde el admin nombró moderadores a Rosa Delgado y Juan Pérez, y de «Planta Lima», sin moderadores nombrados
     Cuando Carlos abre Comunidades y elige «Seguridad en planta»
@@ -7887,10 +7887,10 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
 - El segundo envío muestra «No se envió ningún recordatorio.» con «Juan Quispe: Ya recibió un recordatorio hoy.» y no sale otro mensaje
 - Cada recordatorio enviado queda en registro_auditoria como usuario.recordatorio
 
-**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-79 (#434) a partir de P-178 (#433, punto 1), aprobada por NOVIT el 17/12/2026. Destinatarios, motivos, textos y permiso según la propuesta de P-180 (#443). Nunca a quien no activó su cuenta: la activación va solo por correo (RN-ACT-06, CP-ACT-16). De 21:00 a 07:00 el mensaje espera a las 07:00 (RN-NOT-02).
+**Nota:** Lo redactó PAX en T-79 (#434) a partir de P-178 (#433, punto 1), aprobada por NOVIT el 17/12/2026. Destinatarios, motivos, textos y permiso según la propuesta de P-180 (#443). Nunca a quien no activó su cuenta: la activación va solo por correo (RN-ACT-06, CP-ACT-16). De 21:00 a 07:00 el mensaje espera a las 07:00 (RN-NOT-02). Aprobado por NOVIT el 22/12/2026 (#386).
 
 ```gherkin
-  @CP-NOT-16 @alta @propuesto
+  @CP-NOT-16 @alta
   Escenario: Recordatorio manual desde Usuarios, por el canal de RN-NOT-01 y uno al día
     Dado María, admin de Empresa Andina, con WhatsApp conectado y la plantilla recordatorio_manual aprobada; Juan aceptó WhatsApp y tiene un curso en curso, Rosa solo tiene correo y un curso sin iniciar, Norma está pre-matriculada con WhatsApp aceptado y un curso sin iniciar, y Carlos tiene todos sus cursos aprobados
     Cuando En Usuarios elige a Juan, Rosa, Norma y Carlos, pulsa «Enviar recordatorio» y confirma
@@ -7920,10 +7920,10 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
 - El segundo responde 422 VALIDACION «Elige al menos un trabajador.»
 - El supervisor recibe 403 SIN_PERMISO
 
-**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-79 (#434). Envían el admin de empresa (su empresa) y el superadmin, con automatizacion.gestionar (P-180 #443, punto 2).
+**Nota:** Lo redactó PAX en T-79 (#434). Envían el admin de empresa (su empresa) y el superadmin, con automatizacion.gestionar (P-180 #443, punto 2). Aprobado por NOVIT el 22/12/2026 (#386).
 
 ```gherkin
-  @CP-NOT-17 @alta @propuesto
+  @CP-NOT-17 @alta
   Escenario: Recordatorios solo de la propia empresa y de quien puede enviarlos
     Dado Rosa de Empresa Andina con un curso pendiente, José de otra empresa con un curso pendiente y un supervisor de Andina
     Cuando María pide POST /v1/recordatorios con Rosa y José
@@ -7953,10 +7953,10 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
 - «Recordar a los pendientes» envía el recordatorio solo a Elena
 - La pantalla funciona en 360 px de ancho
 
-**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-79 (#434). «Recordar a todos» va a los atrasados o vencidos de la lista filtrada (RN-REP-04) y «Recordar a los pendientes», a los trabajadores con certificados por vencer o vencidos que cumplen los filtros (P-180 #443, punto 6).
+**Nota:** Lo redactó PAX en T-79 (#434). «Recordar a todos» va a los atrasados o vencidos de la lista filtrada (RN-REP-04) y «Recordar a los pendientes», a los trabajadores con certificados por vencer o vencidos que cumplen los filtros (P-180 #443, punto 6). Aprobado por NOVIT el 22/12/2026 (#386).
 
 ```gherkin
-  @CP-NOT-18 @media @propuesto
+  @CP-NOT-18 @media
   Escenario: Recordar desde Reportes y Certificados
     Dado Empresa Andina con el curso obligatorio «Uso correcto de EPP»: Juan lo tiene desaprobado, Rosa en curso con la fecha límite vencida, Pedro aprobado con su certificado vigente y Elena con su certificado por vencer y su recertificación sin iniciar
     Cuando María abre Reportes, pulsa «Recordar a todos» y confirma
@@ -8340,10 +8340,10 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
 - El superadmin también llega al Tablero, con el consolidado de todas las empresas
 - La pantalla funciona en 360 px de ancho
 
-**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-69 (#410) a partir de la decisión de NOVIT del 16/12/2026 en #45 (opción A). La tabla «Cumplimiento por empresa» sale de `por_empresa` de GET /tablero sin empresa_id. Cubre también la parte de UI de CP-REP-06. Sin Excel ni programación en el consolidado (RN-REP-01).
+**Nota:** Lo redactó PAX en T-69 (#410) a partir de la decisión de NOVIT del 16/12/2026 en #45 (opción A). La tabla «Cumplimiento por empresa» sale de `por_empresa` de GET /tablero sin empresa_id. Cubre también la parte de UI de CP-REP-06. Sin Excel ni programación en el consolidado (RN-REP-01). Aprobado por NOVIT el 22/12/2026 (#386).
 
 ```gherkin
-  @CP-REP-12 @alta @propuesto
+  @CP-REP-12 @alta
   Escenario: El superadmin y el admin de aseguradora entran al Tablero consolidado después del login
     Dado el admin de FeSeguros, el superadmin, Empresa Andina y Constructora Arequipa de FeSeguros con cursos obligatorios asignados, y Minera del Sur de otra aseguradora
     Cuando El admin de FeSeguros ingresa con su correo, su contraseña y el código 2FA
@@ -8374,10 +8374,10 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
 - «Primeros auxilios» lleva la etiqueta «Opcional», con 1 inscrito y «—» en avance, aprobación y nota promedio
 - La pantalla funciona en 360 px de ancho
 
-**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-83 (#438) a partir de P-178 (#433, punto 4), aprobada por NOVIT el 17/12/2026. El avance es el cumplimiento de RN-REP-04 y la aprobación, la de Calificaciones (P-107 #205). Qué cursos se listan y el «—», según P-183 (#454), aprobada por NOVIT el 20/12/2026.
+**Nota:** Lo redactó PAX en T-83 (#438) a partir de P-178 (#433, punto 4), aprobada por NOVIT el 17/12/2026. El avance es el cumplimiento de RN-REP-04 y la aprobación, la de Calificaciones (P-107 #205). Qué cursos se listan y el «—», según P-183 (#454), aprobada por NOVIT el 20/12/2026. Aprobado por NOVIT el 22/12/2026 (#386).
 
 ```gherkin
-  @CP-REP-13 @media @propuesto
+  @CP-REP-13 @media
   Escenario: Avance y aprobación por curso en Reportes
     Dado María, admin de Empresa Andina, con el curso obligatorio «Uso correcto de EPP»: Juan y Rosa lo aprobaron con 16 y 18 y tienen su certificado vigente, Pedro lo desaprobó con 10 y Elena no lo inició; y el curso opcional «Primeros auxilios», que Juan tiene en curso
     Cuando María abre Reportes y elige la pestaña «Por curso»
@@ -8403,10 +8403,10 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
 - El de Elena se cuenta aparte, como «1 certificado vence después» del último mes
 - La pantalla funciona en 360 px de ancho
 
-**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-83 (#438) a partir de P-178 (#433, punto 4), aprobada por NOVIT el 17/12/2026. Que «Vigentes» incluya los por vencer, el primer mes y los que vencen después, según P-183 (#454), aprobada por NOVIT el 20/12/2026.
+**Nota:** Lo redactó PAX en T-83 (#438) a partir de P-178 (#433, punto 4), aprobada por NOVIT el 17/12/2026. Que «Vigentes» incluya los por vencer, el primer mes y los que vencen después, según P-183 (#454), aprobada por NOVIT el 20/12/2026. Aprobado por NOVIT el 22/12/2026 (#386).
 
 ```gherkin
-  @CP-REP-14 @media @propuesto
+  @CP-REP-14 @media
   Escenario: Certificados vigentes, por vencer y vencimientos por mes
     Dado María, admin de Empresa Andina, con el certificado de Juan por vencer dentro de 10 días, el de Rosa vigente por unos 6 meses más, el de Elena vigente hasta el mismo mes del próximo año y el de Pedro vencido
     Cuando María abre Reportes y elige la pestaña «Certificados y vencimientos»
@@ -8434,10 +8434,10 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
 - El superadmin ve toda Empresa Andina: 2 inscritos con avance «1/2 · 50 %» y 1 certificado vigente
 - El trabajador recibe 403 SIN_PERMISO y el admin de la otra empresa, 404 NO_ENCONTRADO
 
-**Nota:** Caso propuesto (@propuesto): lo redactó PAX en T-83 (#438) a partir de P-178 (#433, punto 4), aprobada por NOVIT el 17/12/2026. El alcance es el del reporte de avance (P-99 #197).
+**Nota:** Lo redactó PAX en T-83 (#438) a partir de P-178 (#433, punto 4), aprobada por NOVIT el 17/12/2026. El alcance es el del reporte de avance (P-99 #197). Aprobado por NOVIT el 22/12/2026 (#386).
 
 ```gherkin
-  @CP-REP-15 @alta @propuesto
+  @CP-REP-15 @alta
   Escenario: Alcance de «Por curso» y «Certificados y vencimientos»
     Dado Empresa Andina con «Uso correcto de EPP» asignado a Juan, de Planta Lima, que tiene su certificado vigente, y a Rosa, de Planta Callao, que lo tiene en curso; la supervisora de Planta Lima, el superadmin, un trabajador de Andina y el admin de otra empresa
     Cuando La supervisora abre las dos pestañas de Reportes
@@ -10905,6 +10905,8 @@ T-85 (#440) agrega RN-RUT-05 («Recomendados para tu puesto») y CP-CUR-21, CP-C
 T-89 (#465) agrega CP-USR-28 a CP-USR-30 con la etiqueta `@propuesto` (foto de perfil: subirla, rechazar otro tipo o más de 5 MB, quitarla y verla solo en la propia empresa; P-185 #464, aprobada el 20/12/2026) y los activa en `e2e/casos/activos.ts`: 360 códigos CP; la e2e cuenta 359.
 
 T-103 (#497) agrega CP-EVA-17 y CP-EVA-18 con la etiqueta `@propuesto` (el sorteo no repite las preguntas que la matrícula ya vio y, con un banco chico, completa con las vistas hace más tiempo; RN-EVA-02 ajustada por P-188 #496, aprobada el 21/12/2026) y los activa en `e2e/casos/activos.ts`: 362 códigos CP; la e2e cuenta 361. NOVIT aprobó el texto de los dos casos el 21/12/2026 y dejan `@propuesto`.
+
+NOVIT aprobó el 22/12/2026, para la puerta de la etapa 5 (#386), los 24 casos que seguían con `@propuesto`: CP-COM-22, CP-COM-23, CP-COM-24, CP-CUR-19, CP-CUR-20, CP-CUR-21, CP-CUR-22, CP-INI-01, CP-INI-02, CP-NOT-16, CP-NOT-17, CP-NOT-18, CP-ORG-20, CP-PRO-25, CP-REP-12, CP-REP-13, CP-REP-14, CP-REP-15, CP-RUT-14, CP-USR-26, CP-USR-27, CP-USR-28, CP-USR-29, CP-USR-30. Dejan la etiqueta; los totales no cambian.
 
 | Módulo | Reglas | Con caso | Sin caso |
 | --- | --- | --- | --- |

@@ -236,7 +236,7 @@ Característica: Usuarios
     Y Al superadmin activo responde 409 CONFLICTO «Solo se reenvía la invitación a un usuario invitado.»
     Y Con el trabajador responde 404 NO_ENCONTRADO
 
-  @CP-USR-26 @media @propuesto
+  @CP-USR-26 @media
   Escenario: «Ver perfil» muestra los cursos y el avance de un trabajador
     Dado María, admin de Empresa Andina, con Rosa, que aprobó «SST» con nota 16.0 y va en 43 % de «Trabajos en altura», y Elena, sin cursos
     Cuando María abre Usuarios
@@ -247,7 +247,7 @@ Característica: Usuarios
     Y El perfil no tiene botones para editar
     Y La pantalla funciona en 360 px de ancho
 
-  @CP-USR-27 @alta @propuesto
+  @CP-USR-27 @alta
   Escenario: El perfil de un usuario respeta el alcance de cada rol
     Dado Jorge, supervisor de Planta Lima, con Rosa en su sede, Elena en Planta Callao y José en otra empresa
     Cuando Jorge abre el perfil de Rosa desde Usuarios
@@ -259,7 +259,7 @@ Característica: Usuarios
     Y La API responde 404 NO_ENCONTRADO con Elena, con José y con un id inexistente
     Y A Rosa le responde 403 SIN_PERMISO
 
-  @CP-USR-28 @media @propuesto
+  @CP-USR-28 @media
   Escenario: Subir la foto de perfil y verla en la cabecera
     Dado Rosa, trabajadora de Empresa Andina, sin foto de perfil
     Cuando Abre Mi perfil
@@ -270,7 +270,7 @@ Característica: Usuarios
     Y La foto guardada mide 512 × 512 px
     Y El cambio de foto queda en la auditoría
 
-  @CP-USR-29 @media @propuesto
+  @CP-USR-29 @media
   Escenario: Una foto de otro tipo o de más de 5 MB se rechaza
     Dado Rosa, trabajadora de Empresa Andina, sin foto de perfil
     Cuando Abre Mi perfil y elige «Subir foto» con un archivo GIF
@@ -279,7 +279,7 @@ Característica: Usuarios
     Y La API responde 422 VALIDACION con el mismo mensaje
     Y Rosa sigue sin foto
 
-  @CP-USR-30 @alta @propuesto
+  @CP-USR-30 @alta
   Escenario: Quitar la foto y verla solo en la propia empresa
     Dado Rosa, trabajadora de Empresa Andina con foto de perfil, María, admin de Empresa Andina, y José, admin de otra empresa
     Cuando María abre «Ver perfil» de Rosa

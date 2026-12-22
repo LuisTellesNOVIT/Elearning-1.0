@@ -184,7 +184,7 @@ Característica: Cursos y progreso
     Y El editor del curso se abre en esa lección
     Y La pantalla no permite subir ni reemplazar paquetes y a 360 px no se desborda
 
-  @CP-CUR-19 @media @propuesto
+  @CP-CUR-19 @media
   Escenario: La ficha del curso se guarda en el editor y se muestra solo con dato
     Dado el curso publicado «Trabajos en altura» de Empresa Andina, con un trabajador matriculado, y «Espacios confinados», un curso sin ficha en el que también está matriculado
     Cuando La admin de Andina guarda en «Ficha del curso» el instructor «Ing. Lucía Paredes», su cargo, 2 puntos de «Lo que aprenderás» y 2 habilidades
@@ -199,7 +199,7 @@ Característica: Cursos y progreso
     Y «Espacios confinados» no muestra instructor, «Lo que aprenderás», habilidades ni video
     Y La pantalla funciona en 360 px de ancho
 
-  @CP-CUR-20 @media @propuesto
+  @CP-CUR-20 @media
   Escenario: «Historial de versiones» muestra cada versión del curso con su fecha
     Dado el curso publicado «Trabajos en altura» de Empresa Andina en la versión 1 y la admin de otra empresa
     Cuando La admin de Andina cambia la ficha del curso
@@ -212,7 +212,7 @@ Característica: Cursos y progreso
     Y La otra empresa recibe 404 NO_ENCONTRADO
     Y La pantalla funciona en 360 px de ancho
 
-  @CP-CUR-21 @media @propuesto
+  @CP-CUR-21 @media
   Escenario: El catálogo recomienda los cursos de las rutas del puesto
     Dado Norma Quispe con el puesto Soldador de Empresa Andina, una ruta activa asignada a ese puesto con «Primeros auxilios» y «Trabajos en altura», en ese orden, y otra ruta activa asignada a otro puesto con «Riesgo eléctrico»
     Cuando Norma abre el catálogo
@@ -225,7 +225,7 @@ Característica: Cursos y progreso
     Y Quien no tiene rutas para su puesto no ve la sección
     Y La pantalla funciona en 360 px de ancho
 
-  @CP-CUR-22 @media @propuesto
+  @CP-CUR-22 @media
   Escenario: El buscador de la cabecera lleva al catálogo
     Dado Norma Quispe en Inicio y los cursos publicados «Trabajos en altura» y «Primeros auxilios» de Empresa Andina
     Cuando Busca «altura» en el buscador de la cabecera
@@ -343,7 +343,7 @@ Característica: Cursos y progreso
     Cuando Abre «Mis rutas»
     Entonces Ve el mensaje «Todavía no tienes rutas asignadas.» y el enlace a Mis cursos
 
-  @CP-RUT-14 @media @propuesto
+  @CP-RUT-14 @media
   Escenario: Avance promedio de cada ruta en la lista del admin
     Dado María, admin de Empresa Andina, con la ruta activa «Inducción operativa» (SST y ALT) asignada al puesto Electricista: Juan aprobó los dos cursos, Rosa solo SST, Norma está pre-matriculada y Luis está inactivo; y la ruta en borrador «Ruta nueva»
     Cuando María abre Rutas
@@ -486,7 +486,7 @@ Característica: Cursos y progreso
     Y Ve «Aún no empiezas ningún curso.» con el botón «Ver catálogo»
     Y La pantalla funciona en 360 px de ancho
 
-  @CP-INI-01 @alta @propuesto
+  @CP-INI-01 @alta
   Escenario: Inicio con el próximo evento, las novedades de sus comunidades y sus logros
     Dado Norma de Empresa Andina, miembro de «Seguridad y Salud» y «Trabajos en altura» con 4 publicaciones, un evento próximo con 20 cupos y 3 inscritos y otro ya pasado, 1,250 puntos y 4 insignias, y una comunidad de Minera del Sur con publicaciones
     Cuando Ingresa a Inicio
@@ -497,7 +497,7 @@ Característica: Cursos y progreso
     Y Ve en «Tus logros» «Nivel 4 · Prevencionista», «1,250 puntos · 350 pts para alcanzar el Nivel 5», sus 3 insignias más recientes y «Ver mis logros»
     Y La pantalla funciona en 360 px de ancho
 
-  @CP-INI-02 @media @propuesto
+  @CP-INI-02 @media
   Escenario: Inicio sin comunidades ni insignias
     Dado un trabajador de Empresa Andina sin comunidades, sin puntos ni insignias
     Cuando Ingresa a Inicio
@@ -600,7 +600,7 @@ Característica: Cursos y progreso
     Entonces Rosa no ve ni abre las lecciones descargadas por Juan
     Y El avance pendiente de Juan que no se sincronizó se envía antes de cerrar la sesión o se le avisa que se perderá
 
-  @CP-PRO-25 @media @propuesto
+  @CP-PRO-25 @media
   Escenario: Descargar los cursos obligatorios en secuencia
     Dado Juan Quispe con dos cursos obligatorios con lecciones descargables, uno obligatorio bloqueado por un prerrequisito y uno opcional descargable
     Cuando Juan pulsa «⬇ Descargar obligatorios» en Mis cursos

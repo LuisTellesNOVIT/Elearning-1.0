@@ -109,7 +109,7 @@ Característica: Reportes
     Y La supervisora ve el reporte de Planta Lima, y el Excel y la programación le responden 403
     Y La admin y el admin de FeSeguros (con empresa_id) ven el reporte y generan el Excel
 
-  @CP-REP-12 @alta @propuesto
+  @CP-REP-12 @alta
   Escenario: El superadmin y el admin de aseguradora entran al Tablero consolidado después del login
     Dado el admin de FeSeguros, el superadmin, Empresa Andina y Constructora Arequipa de FeSeguros con cursos obligatorios asignados, y Minera del Sur de otra aseguradora
     Cuando El admin de FeSeguros ingresa con su correo, su contraseña y el código 2FA
@@ -123,7 +123,7 @@ Característica: Reportes
     Y El superadmin también llega al Tablero, con el consolidado de todas las empresas
     Y La pantalla funciona en 360 px de ancho
 
-  @CP-REP-13 @media @propuesto
+  @CP-REP-13 @media
   Escenario: Avance y aprobación por curso en Reportes
     Dado María, admin de Empresa Andina, con el curso obligatorio «Uso correcto de EPP»: Juan y Rosa lo aprobaron con 16 y 18 y tienen su certificado vigente, Pedro lo desaprobó con 10 y Elena no lo inició; y el curso opcional «Primeros auxilios», que Juan tiene en curso
     Cuando María abre Reportes y elige la pestaña «Por curso»
@@ -131,7 +131,7 @@ Característica: Reportes
     Y «Primeros auxilios» lleva la etiqueta «Opcional», con 1 inscrito y «—» en avance, aprobación y nota promedio
     Y La pantalla funciona en 360 px de ancho
 
-  @CP-REP-14 @media @propuesto
+  @CP-REP-14 @media
   Escenario: Certificados vigentes, por vencer y vencimientos por mes
     Dado María, admin de Empresa Andina, con el certificado de Juan por vencer dentro de 10 días, el de Rosa vigente por unos 6 meses más, el de Elena vigente hasta el mismo mes del próximo año y el de Pedro vencido
     Cuando María abre Reportes y elige la pestaña «Certificados y vencimientos»
@@ -140,7 +140,7 @@ Característica: Reportes
     Y El de Elena se cuenta aparte, como «1 certificado vence después» del último mes
     Y La pantalla funciona en 360 px de ancho
 
-  @CP-REP-15 @alta @propuesto
+  @CP-REP-15 @alta
   Escenario: Alcance de «Por curso» y «Certificados y vencimientos»
     Dado Empresa Andina con «Uso correcto de EPP» asignado a Juan, de Planta Lima, que tiene su certificado vigente, y a Rosa, de Planta Callao, que lo tiene en curso; la supervisora de Planta Lima, el superadmin, un trabajador de Andina y el admin de otra empresa
     Cuando La supervisora abre las dos pestañas de Reportes
