@@ -26,8 +26,9 @@ const TEXTO: Record<AccionVideo, string> = {
 };
 
 function informar(resultado: ResultadoVideo[]): void {
-  for (const { video, accion } of resultado) {
-    console.log(`${video.curso} · ${video.leccion}: ${TEXTO[accion]}.`);
+  for (const { video, accion, presentacion } of resultado) {
+    const extra = presentacion ? '; puesto como presentación del curso' : '';
+    console.log(`${video.curso} · ${video.leccion}: ${TEXTO[accion]}${extra}.`);
   }
 }
 

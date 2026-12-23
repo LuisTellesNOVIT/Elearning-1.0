@@ -2,7 +2,7 @@ import { readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AlmacenArchivos } from './almacen-archivos.js';
-import { ArchivosMuestra, carpetasMuestras } from './muestras.js';
+import { ArchivosMuestra, carpetasMuestras, urlWebDeVideo } from './muestras.js';
 
 /** Claves y tipo de las muestras de una carpeta del repositorio. */
 const archivos = (carpeta: string, extension: string, tipo: string) =>
@@ -78,6 +78,18 @@ describe('Archivos de muestra (T-107 #511, T-112 #519, decisión #24)', () => {
       new URL('https://web.prueba/muestra/videos/video-solo-web.mp4'),
       expect.anything(),
     );
+  });
+
+  it('la presentación del curso usa el video de la web, salvo en producción (T-122 #536, RN-CUR-11)', () => {
+    const config = { WEB_ORIGEN: 'https://web.prueba' };
+    vi.stubEnv('APP_ENTORNO', 'pruebas');
+    expect(urlWebDeVideo('muestra/video-sst.mp4', config)).toBe(
+      'https://web.prueba/muestra/videos/video-sst.mp4',
+    );
+    expect(urlWebDeVideo('empresas/1/video-sst.mp4', config)).toBeNull();
+    expect(urlWebDeVideo('muestra/documento-muestra.pdf', config)).toBeNull();
+    vi.stubEnv('APP_ENTORNO', 'produccion');
+    expect(urlWebDeVideo('muestra/video-sst.mp4', config)).toBeNull();
   });
 
   it('una muestra que no existe no interrumpe la lección ni se vuelve a buscar', async () => {

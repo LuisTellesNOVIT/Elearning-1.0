@@ -157,7 +157,8 @@ APP_ENTORNO=pruebas DATABASE_URL='<URL directa del dueño>' pnpm --filter @novit
 `pnpm --filter @novit/db semilla:videos` (con `--simular` no guarda nada) pone el video corto de cada curso
 en su lección de una base ya cargada, sin correr la semilla base. Se puede repetir y no toca una lección
 que ya tiene otro recurso. La guía de evacuación (`EVAC`) no trae lección de video: la agrega y sube la
-versión del curso (RN-CUR-05), solo si nadie tiene avance. Los videos
+versión del curso (RN-CUR-05), solo si nadie tiene avance. El mismo video queda como presentación del
+curso (RN-CUR-11, #536), si el curso no tiene otra. Los videos
 están en `apps/web/public/muestra/videos/`; los subtítulos y el PDF de muestra, en `packages/db/muestras/`,
 y la lista, en `datos-videos.ts`. La API los sube al almacenamiento la primera vez que se abren, nunca en
 producción; los videos los trae de la web (`WEB_ORIGEN`), porque no caben en su función de Vercel. Un especialista debe validar el contenido antes de usarlo

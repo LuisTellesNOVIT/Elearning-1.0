@@ -11,11 +11,13 @@ import {
   validarPuedeResenar,
 } from '@novit/reglas';
 import { BaseDatos } from '../../base-datos/base-datos.js';
+import { CONFIGURACION, type Configuracion } from '../../configuracion/configuracion.js';
 import {
   ALMACEN_ARCHIVOS,
   type AlmacenArchivos,
   VIGENCIA_URL_SEGUNDOS,
 } from '../../infraestructura/archivos/almacen-archivos.js';
+import { urlWebDeVideo } from '../../infraestructura/archivos/muestras.js';
 import {
   ESPERA_HORAS_POR_DEFECTO,
   type FilaIntento,
@@ -101,6 +103,7 @@ export class CatalogoService {
   constructor(
     private readonly bd: BaseDatos,
     @Inject(ALMACEN_ARCHIVOS) private readonly almacen: AlmacenArchivos,
+    @Inject(CONFIGURACION) private readonly config: Configuracion,
   ) {}
 
   /**
@@ -258,10 +261,9 @@ export class CatalogoService {
         c.video_presentacion === null
           ? null
           : {
-              url: await this.almacen.urlFirmada(
-                c.video_presentacion.s3_key,
-                VIGENCIA_URL_SEGUNDOS,
-              ),
+              url:
+                urlWebDeVideo(c.video_presentacion.s3_key, this.config) ??
+                (await this.almacen.urlFirmada(c.video_presentacion.s3_key, VIGENCIA_URL_SEGUNDOS)),
               duracion_seg: c.video_presentacion.duracion_seg,
             },
     };

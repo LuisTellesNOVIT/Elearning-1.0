@@ -136,6 +136,23 @@ describe('Carga de la semilla de la etapa 1 en PostgreSQL (#164)', () => {
           expect(leccionRcp.recurso?.s3_key).toBe(videoRcp.s3_key);
           expect(leccionRcp.recurso?.subtitulos).toHaveLength(1);
           expect(await cargarVideo(videoRcp)).toBe('al_dia');
+          // T-122 (#536): también es la presentación del curso, salvo que el curso ya tenga otra.
+          const cursoRcp = await tx.curso.findFirstOrThrow({
+            where: { codigo: videoRcp.curso, empresa_id: null },
+          });
+          expect(cursoRcp.video_presentacion_recurso_id).toBe(leccionRcp.recurso_id);
+          const ponerPresentacion = (video_presentacion_recurso_id: string | null) =>
+            tx.curso.update({
+              where: { id: cursoRcp.id },
+              data: { video_presentacion_recurso_id },
+            });
+          const otro = await tx.recurso.findUniqueOrThrow({
+            where: { s3_key: RECURSOS_MUESTRA.video.s3_key },
+          });
+          await ponerPresentacion(otro.id);
+          expect((await cargarVideos(tx, [videoRcp]))[0]?.presentacion).toBe(false);
+          await ponerPresentacion(null);
+          expect((await cargarVideos(tx, [videoRcp]))[0]?.presentacion).toBe(true);
           const pdf = await tx.recurso.findUniqueOrThrow({
             where: { s3_key: RECURSOS_MUESTRA.pdf.s3_key },
           });

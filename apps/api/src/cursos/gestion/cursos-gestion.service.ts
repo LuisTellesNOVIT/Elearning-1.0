@@ -35,10 +35,12 @@ import {
   errorValidacion,
   esViolacionUnica,
 } from '../../comun/errores-negocio.js';
+import { CONFIGURACION, type Configuracion } from '../../configuracion/configuracion.js';
 import {
   ALMACEN_ARCHIVOS,
   type AlmacenArchivos,
 } from '../../infraestructura/archivos/almacen-archivos.js';
+import { urlWebDeVideo } from '../../infraestructura/archivos/muestras.js';
 import { noEncontrado, sinPermiso } from '../../seguridad/alcance.js';
 import type { AlcanceSolicitud } from '../../seguridad/sesion.js';
 import {
@@ -80,6 +82,7 @@ export class CursosGestionService {
     @Inject(ALMACEN_ARCHIVOS) private readonly almacen: AlmacenArchivos,
     @Inject(ENTORNO_MUESTRA) private readonly entorno: EntornoMuestra,
     @Inject(FIRMA_CONTENIDO_SCORM) private readonly firmaScorm: FirmaContenidoScorm,
+    @Inject(CONFIGURACION) private readonly config: Configuracion,
   ) {}
 
   // ── Lectura del editor ─────────────────────────────────────────────────────
@@ -250,7 +253,9 @@ export class CursosGestionService {
           : {
               id: c.video_presentacion.id,
               nombre: c.video_presentacion.nombre,
-              url: await this.almacen.urlFirmada(c.video_presentacion.s3_key),
+              url:
+                urlWebDeVideo(c.video_presentacion.s3_key, this.config) ??
+                (await this.almacen.urlFirmada(c.video_presentacion.s3_key)),
             },
       banco_id: c.banco?.id ?? null,
       preguntas_en_banco: preguntas,

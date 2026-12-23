@@ -23,6 +23,18 @@ export const carpetasMuestras = (desde: string): string[] => [
 ];
 const CARPETAS_MUESTRAS = carpetasMuestras(import.meta.dirname);
 
+/**
+ * URL de un video de muestra en la web, que ya lo publica: la página del curso lo muestra sin subirlo
+ * antes ni firmarlo (T-122 #536). Null para cualquier otro archivo y en producción (decisión #24).
+ */
+export function urlWebDeVideo(
+  clave: string,
+  config: Pick<Configuracion, 'WEB_ORIGEN'>,
+): string | null {
+  if (!/^muestra\/video-[a-z0-9-]+\.mp4$/.test(clave) || esProduccion(process.env)) return null;
+  return new URL(`/muestra/videos/${basename(clave)}`, config.WEB_ORIGEN).href;
+}
+
 async function leerMuestra(nombre: string): Promise<Buffer | null> {
   for (const carpeta of CARPETAS_MUESTRAS) {
     try {

@@ -15,6 +15,8 @@ export type AccionVideo = 'puesto' | 'creada' | 'al_dia' | 'editada' | 'con_avan
 export interface ResultadoVideo {
   video: VideoSemilla;
   accion: AccionVideo;
+  /** El video también quedó como presentación del curso (RN-CUR-11, T-122 #536). */
+  presentacion: boolean;
 }
 
 export async function cargarVideos(
@@ -22,8 +24,33 @@ export async function cargarVideos(
   videos: readonly VideoSemilla[] = VIDEOS,
 ): Promise<ResultadoVideo[]> {
   const resultado: ResultadoVideo[] = [];
-  for (const video of videos) resultado.push({ video, accion: await cargarVideo(tx, video) });
+  for (const video of videos) {
+    const accion = await cargarVideo(tx, video);
+    resultado.push({ video, accion, presentacion: await ponerPresentacion(tx, video) });
+  }
   return resultado;
+}
+
+/**
+ * Presentación del curso (RN-CUR-11, T-122 #536): el video se ve al entrar, sin buscar su lección. Solo
+ * si el curso no tiene otra y el video ya está cargado. No cambia la versión: no es contenido.
+ */
+async function ponerPresentacion(tx: Tx, video: VideoSemilla): Promise<boolean> {
+  const recurso = await tx.recurso.findUnique({
+    where: { s3_key: video.s3_key },
+    select: { id: true },
+  });
+  if (recurso === null) return false;
+  const { count } = await tx.curso.updateMany({
+    where: {
+      codigo: video.curso,
+      empresa_id: null,
+      eliminado_en: null,
+      video_presentacion_recurso_id: null,
+    },
+    data: { video_presentacion_recurso_id: recurso.id },
+  });
+  return count > 0;
 }
 
 async function cargarVideo(tx: Tx, video: VideoSemilla): Promise<AccionVideo> {
