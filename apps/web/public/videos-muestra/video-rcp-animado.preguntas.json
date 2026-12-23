@@ -1,0 +1,34 @@
+[
+  {
+    "momento": 5,
+    "pregunta": "Tu compañero está en el suelo, junto a un cable. ¿Qué haces primero?",
+    "opciones": ["Corro a moverlo", "Pido que corten la energía", "Le echo agua en la cara"],
+    "correcta": 1,
+    "bien": "Si tú también te accidentas, nadie podrá ayudarlo.",
+    "mal": "La corriente también puede alcanzarte. Primero, asegura la zona."
+  },
+  {
+    "momento": 21,
+    "pregunta": "No responde y solo da bocanadas. ¿Qué haces ahora?",
+    "opciones": [
+      "Espero a ver si mejora",
+      "Lo siento y le doy agua",
+      "Llamo al 106 o al 116 con el altavoz"
+    ],
+    "correcta": 2,
+    "bien": "Con el altavoz tienes las manos libres para comprimir.",
+    "mal": "Esas bocanadas no son respiración normal. Pide ayuda ya."
+  },
+  {
+    "momento": 45,
+    "pregunta": "¿A qué ritmo debes comprimir el pecho?",
+    "opciones": [
+      "De 100 a 120 veces por minuto",
+      "De 40 a 60 veces por minuto",
+      "Lo más lento posible"
+    ],
+    "correcta": 0,
+    "bien": "Fuerte y rápido, y deja que el pecho vuelva a subir.",
+    "mal": "Muy lento no hace circular la sangre. Comprime de 100 a 120 veces por minuto."
+  }
+]

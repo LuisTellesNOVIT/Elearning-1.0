@@ -1,0 +1,26 @@
+[
+  {
+    "momento": 16.5,
+    "pregunta": "¿Qué indica una señal verde?",
+    "opciones": ["Una salida o zona segura", "Una prohibición", "Un equipo contra incendio"],
+    "correcta": 0,
+    "bien": "Sigue las señales verdes para salir.",
+    "mal": "Lo rojo es prohibición o equipo contra incendio. Lo verde, salidas y zonas seguras."
+  },
+  {
+    "momento": 32.9,
+    "pregunta": "¿Por dónde sales en una evacuación?",
+    "opciones": ["Por el ascensor", "Por la ruta señalizada", "Por la ventana más cercana"],
+    "correcta": 1,
+    "bien": "Camina rápido, sin correr y sin empujar.",
+    "mal": "Puede ser una trampa. Sal por la ruta señalizada."
+  },
+  {
+    "momento": 51.7,
+    "pregunta": "Ya estás en el punto de reunión. ¿Qué haces?",
+    "opciones": ["Regreso por mis cosas", "Me voy a mi casa", "Me quedo para el conteo"],
+    "correcta": 2,
+    "bien": "Así saben si falta alguien. Vuelve solo cuando lo autoricen.",
+    "mal": "Si te vas, creerán que sigues adentro. Quédate para el conteo."
+  }
+]

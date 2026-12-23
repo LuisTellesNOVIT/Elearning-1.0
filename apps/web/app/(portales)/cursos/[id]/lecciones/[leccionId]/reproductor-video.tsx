@@ -21,6 +21,7 @@ import {
 } from '@novit/reglas';
 import { type RefObject, useEffect, useId, useImperativeHandle, useRef, useState } from 'react';
 import type { AvanceEnviado, Reproducir } from '../../../../../../lib/reproductor';
+import { BarraVideo, usePreguntas, VentanaPregunta } from './preguntas-video';
 import estilos from './reproductor.module.css';
 
 export interface ControlVideo {
@@ -64,6 +65,13 @@ export function ReproductorVideo({
   const [aviso, setAviso] = useState('');
   const [pistas, setPistas] = useState<Record<string, string>>({});
   const id = useId();
+  // Preguntas dentro del video (T-124): con ellas el video lleva su propia línea de tiempo.
+  const preguntas = usePreguntas(video.url);
+  const conPreguntas = preguntas !== null && preguntas.length > 0;
+  const [respondidas, setRespondidas] = useState<ReadonlySet<number>>(new Set());
+  const [abierta, setAbierta] = useState<number | null>(null);
+  const marco = useRef<HTMLDivElement>(null);
+  const botonVer = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     completadaRef.current = completada;
@@ -239,6 +247,66 @@ export function ReproductorVideo({
     };
   }, [posicionInicial]);
 
+  // Al pasar por el momento de una pregunta sin responder, el video se pausa y la abre.
+  useEffect(() => {
+    const v = ref.current;
+    if (!v || !conPreguntas) return;
+    let previo = v.currentTime;
+    const alAvanzar = () => {
+      const t = v.currentTime;
+      if (v.seeking || v.paused) return;
+      const i = preguntas.findIndex(
+        (p, n) => !respondidas.has(n) && previo < p.momento && p.momento <= t,
+      );
+      previo = t;
+      if (i < 0) return;
+      v.pause();
+      setAbierta(i);
+    };
+    const alBuscar = () => {
+      previo = v.currentTime;
+    };
+    // El teclado multimedia no salta la pregunta.
+    const alReproducir = () => {
+      if (abierta !== null) v.pause();
+    };
+    v.addEventListener('timeupdate', alAvanzar);
+    v.addEventListener('seeked', alBuscar);
+    v.addEventListener('play', alReproducir);
+    return () => {
+      v.removeEventListener('timeupdate', alAvanzar);
+      v.removeEventListener('seeked', alBuscar);
+      v.removeEventListener('play', alReproducir);
+    };
+  }, [preguntas, conPreguntas, respondidas, abierta]);
+
+  /** Marca de la línea de tiempo: va a la pregunta y la abre, si ya se llegó a ella (RN-PRO-04). */
+  function abrirPregunta(i: number) {
+    const v = ref.current;
+    const momento = preguntas?.[i]?.momento;
+    if (!v || momento === undefined) return;
+    if (posicionPermitida(momento, maximo.current, completadaRef.current) < momento) {
+      setAviso('Esta pregunta se abrirá cuando el video llegue a ese punto.');
+      return;
+    }
+    v.pause();
+    v.currentTime = momento;
+    setAviso('');
+    setAbierta(i);
+  }
+
+  function continuar(i: number) {
+    setRespondidas((r) => new Set(r).add(i));
+    setAbierta(null);
+    botonVer.current?.focus();
+  }
+  // Sigue el video cuando la pregunta ya se cerró: antes, alReproducir lo volvería a pausar.
+  const huboPregunta = useRef(false);
+  useEffect(() => {
+    if (abierta === null && huboPregunta.current) void ref.current?.play().catch(() => undefined);
+    huboPregunta.current = abierta !== null;
+  }, [abierta]);
+
   function cambiarVelocidad(v: number) {
     setVelocidad(v);
     if (ref.current) ref.current.playbackRate = velocidadPermitida(v);
@@ -251,17 +319,20 @@ export function ReproductorVideo({
 
   return (
     <>
-      <div className={estilos.marcoVideo}>
+      <div ref={marco} className={estilos.marcoVideo}>
         <video
           ref={ref}
           src={video.url}
-          controls
+          controls={preguntas?.length === 0}
           playsInline
           preload="metadata"
           controlsList="nodownload noplaybackrate"
           disablePictureInPicture
           aria-label={`Video: ${titulo}`}
           aria-describedby={`${id}-ayuda`}
+          onClick={() => {
+            if (conPreguntas && abierta === null) botonVer.current?.click();
+          }}
         >
           {video.subtitulos.map((s) =>
             pistas[s.idioma] ? (
@@ -275,6 +346,34 @@ export function ReproductorVideo({
             ) : null,
           )}
         </video>
+        {conPreguntas ? (
+          <BarraVideo
+            video={ref}
+            marco={marco}
+            botonVer={botonVer}
+            preguntas={preguntas}
+            respondidas={respondidas}
+            bloqueada={abierta !== null}
+            onMarca={abrirPregunta}
+            onBuscar={(segundo) => {
+              if (ref.current) ref.current.currentTime = segundo;
+            }}
+            onSilenciar={(mudo) => {
+              if (ref.current) ref.current.muted = mudo;
+            }}
+          />
+        ) : null}
+        {abierta !== null && preguntas?.[abierta] ? (
+          <VentanaPregunta
+            key={abierta}
+            pregunta={preguntas[abierta]}
+            numero={abierta + 1}
+            total={preguntas.length}
+            onContinuar={() => {
+              continuar(abierta);
+            }}
+          />
+        ) : null}
       </div>
       <p id={`${id}-ayuda`} className={estilos.oculto}>
         La primera vez puedes retroceder, pero no adelantar más allá de lo que ya viste.

@@ -1,0 +1,26 @@
+[
+  {
+    "momento": 15.3,
+    "pregunta": "Antes de bloquear la máquina, ¿qué debes identificar?",
+    "opciones": ["Solo la energía eléctrica", "Todas sus energías", "Quién la usó ayer"],
+    "correcta": 1,
+    "bien": "Puede haber energía eléctrica, neumática, hidráulica y mecánica.",
+    "mal": "No solo hay electricidad: también presión y partes que se mueven."
+  },
+  {
+    "momento": 29.7,
+    "pregunta": "¿Quién debe tener la llave de tu candado?",
+    "opciones": ["Solo yo", "Cualquier compañero", "Queda puesta en el candado"],
+    "correcta": 0,
+    "bien": "Una persona, un candado, una llave.",
+    "mal": "Si otro puede abrirlo, tu vida queda en riesgo. La llave la tienes solo tú."
+  },
+  {
+    "momento": 46,
+    "pregunta": "Ya bloqueaste y midieron que no hay tensión. ¿Qué falta?",
+    "opciones": ["Empezar de inmediato", "Quitar el candado", "Intentar encender la máquina"],
+    "correcta": 2,
+    "bien": "Si no arranca, recién puedes trabajar.",
+    "mal": "Primero intenta encenderla. Solo si no arranca puedes trabajar."
+  }
+]

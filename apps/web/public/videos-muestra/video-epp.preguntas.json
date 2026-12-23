@@ -1,0 +1,30 @@
+[
+  {
+    "momento": 14.4,
+    "pregunta": "Tu casco tiene una rajadura. ¿Qué haces?",
+    "opciones": ["Lo uso solo por hoy", "No lo uso y pido el cambio", "Lo pego con cinta"],
+    "correcta": 1,
+    "bien": "Un equipo dañado no te protege. El cambio no te cuesta nada.",
+    "mal": "Un casco rajado puede fallar en el golpe. No lo uses y pide el cambio."
+  },
+  {
+    "momento": 29,
+    "pregunta": "¿Cómo se coloca bien el tapón de oído?",
+    "opciones": [
+      "Lo enrollo y jalo la oreja hacia arriba",
+      "Lo empujo sin enrollarlo",
+      "Lo dejo apoyado por fuera"
+    ],
+    "correcta": 0,
+    "bien": "Así el tapón entra bien y sella el oído.",
+    "mal": "Primero enróllalo. Luego jala tu oreja hacia arriba y colócalo."
+  },
+  {
+    "momento": 44.7,
+    "pregunta": "Trabajas cerca de partes que giran. ¿Qué pasa con los guantes?",
+    "opciones": ["Siempre protegen más", "Pueden atraparte la mano", "Da lo mismo usarlos"],
+    "correcta": 1,
+    "bien": "Por eso los guantes se eligen según la tarea.",
+    "mal": "Una parte que gira puede jalar el guante y tu mano con él."
+  }
+]
