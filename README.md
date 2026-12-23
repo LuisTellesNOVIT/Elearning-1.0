@@ -158,10 +158,10 @@ APP_ENTORNO=pruebas DATABASE_URL='<URL directa del dueño>' pnpm --filter @novit
 en su lección de una base ya cargada, sin correr la semilla base. Se puede repetir y no toca una lección
 que ya tiene otro recurso. La guía de evacuación (`EVAC`) no trae lección de video: la agrega y sube la
 versión del curso (RN-CUR-05), solo si nadie tiene avance. Los videos
-están en `apps/web/public/muestra/videos/`; los subtítulos y el PDF de muestra, en `packages/db/muestras/`,
-y la lista, en `datos-videos.ts`. La API los sube al almacenamiento la primera vez que se abren, nunca en
-producción; los videos los trae de la web (`WEB_ORIGEN`), porque no caben en su función de Vercel. Un especialista debe validar el contenido antes de usarlo
-en una capacitación real.
+están en `apps/web/public/videos-muestra/`; los subtítulos y el PDF de muestra, en `packages/db/muestras/`,
+y la lista, en `datos-videos.ts`. La API entrega el video desde la web (`WEB_ORIGEN`) y sube
+los demás al almacenamiento la primera vez que se abren; nunca en producción
+(`APP_ENTORNO=produccion`). Un especialista debe validar el contenido antes de usarlo en una capacitación real.
 
 ### Aislamiento por empresa (RLS, #52)
 

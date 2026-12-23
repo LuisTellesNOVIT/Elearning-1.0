@@ -1,7 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { basename, resolve } from 'node:path';
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { esProduccion } from '@novit/db';
 import { CONFIGURACION, type Configuracion } from '../../configuracion/configuracion.js';
 import { ALMACEN_ARCHIVOS, type AlmacenArchivos } from './almacen-archivos.js';
 
@@ -18,8 +17,6 @@ export const carpetasMuestras = (desde: string): string[] => [
   resolve(desde, '../../muestras'),
   // La API unida (T-119 #528) corre toda desde main.js.
   resolve(desde, 'muestras'),
-  // Los videos viven en la web y no van en la función (T-121 #532); en el monorepo se leen del disco.
-  resolve(desde, '../../../../../apps/web/public/muestra/videos'),
 ];
 const CARPETAS_MUESTRAS = carpetasMuestras(import.meta.dirname);
 
@@ -34,24 +31,37 @@ async function leerMuestra(nombre: string): Promise<Buffer | null> {
   return null;
 }
 
-/** Más que lo que tarda un video de 3 MB y menos que la espera del reproductor. */
-const ESPERA_VIDEO_MS = 15_000;
+type EntornoMuestras = Pick<Configuracion, 'APP_ENTORNO' | 'WEB_ORIGEN'>;
+
+/**
+ * El contenido de muestra no se entrega en producción (decisión #24). Se decide con APP_ENTORNO y no con
+ * VERCEL_ENV: el ambiente de pruebas es el despliegue «production» de Vercel (T-52 #366), y por eso
+ * ningún video de muestra se veía ahí (T-123 #538).
+ */
+const muestrasPermitidas = (config: EntornoMuestras) => config.APP_ENTORNO !== 'produccion';
+
+/**
+ * URL de un video de muestra en la web, que ya lo publica (`apps/web/public/videos-muestra/`): en la
+ * función de Vercel pasaría su límite de tamaño (T-121 #532). Null para cualquier otro archivo.
+ */
+export function urlWebDeVideo(clave: string, config: EntornoMuestras): string | null {
+  if (!/^muestra\/video-(?!muestra\.)[a-z0-9-]+\.mp4$/.test(clave)) return null;
+  if (!muestrasPermitidas(config)) return null;
+  return new URL(`/videos-muestra/${basename(clave)}`, config.WEB_ORIGEN).href;
+}
 
 const TIPOS: Readonly<Record<string, string>> = {
   jpg: 'image/jpeg',
   png: 'image/png',
-  mp4: 'video/mp4',
   vtt: 'text/vtt',
   pdf: 'application/pdf',
 };
 
 /**
- * Archivos de muestra de la semilla: la foto de la práctica de Comunidades (T-33 #262, HU-T09 #87) y
- * el video, los subtítulos y el PDF de las lecciones (T-112 #519), que viven en
- * `packages/db/muestras/`. La semilla no escribe en el almacenamiento (corre con la base, sin la
- * API), así que la primera vez que se firma una de esas claves, fuera de producción, se sube desde el
- * repositorio. Los videos se traen de la web (`/muestra/videos/`): dentro de la función pasarían su
- * límite de tamaño y harían más lento el arranque (T-121 #532). En producción nunca hay contenido de muestra (decisión #24).
+ * Archivos de muestra de la semilla: la foto de la práctica de Comunidades (T-33 #262, HU-T09 #87) y los
+ * subtítulos y el PDF de las lecciones (T-112 #519), que viven en `packages/db/muestras/`. La semilla no
+ * escribe en el almacenamiento (corre con la base, sin la API), así que la primera vez que se firma una
+ * de esas claves, fuera de producción, se sube desde el repositorio. Los videos no: urlWebDeVideo.
  */
 @Injectable()
 export class ArchivosMuestra {
@@ -60,32 +70,18 @@ export class ArchivosMuestra {
 
   constructor(
     @Inject(ALMACEN_ARCHIVOS) private readonly almacen: AlmacenArchivos,
-    @Inject(CONFIGURACION) private readonly config: Pick<Configuracion, 'WEB_ORIGEN'>,
+    @Inject(CONFIGURACION) private readonly config: EntornoMuestras,
   ) {}
-
-  /** Un video de muestra publicado por la web, o null si no existe ahí. */
-  private async traerVideo(nombre: string): Promise<Buffer | null> {
-    const url = new URL(`/muestra/videos/${encodeURIComponent(nombre)}`, this.config.WEB_ORIGEN);
-    const r = await fetch(url, { signal: AbortSignal.timeout(ESPERA_VIDEO_MS) });
-    if (r.status === 404) return null;
-    // Una página de acceso también responde 200: solo vale si es el video.
-    if (!r.ok || !r.headers.get('content-type')?.startsWith('video/')) {
-      throw new Error(`La web respondió ${r.status} al pedir ${url.pathname}.`);
-    }
-    return Buffer.from(await r.arrayBuffer());
-  }
 
   async asegurar(clave: string): Promise<void> {
     if (!clave.startsWith(PREFIJO_MUESTRA) || this.listas.has(clave)) return;
-    if (esProduccion(process.env)) return;
+    if (!muestrasPermitidas(this.config)) return;
+    const nombre = basename(clave);
+    const tipo = TIPOS[nombre.split('.').pop() ?? ''];
+    if (tipo === undefined) return;
     try {
       if (!(await this.almacen.existe(clave))) {
-        const nombre = basename(clave);
-        const tipo = TIPOS[nombre.split('.').pop() ?? ''];
-        if (tipo === undefined) return;
-        const contenido =
-          (await leerMuestra(nombre)) ??
-          (tipo === 'video/mp4' ? await this.traerVideo(nombre) : null);
+        const contenido = await leerMuestra(nombre);
         if (contenido === null) this.logger.warn(`No existe la muestra «${nombre}».`);
         else await this.almacen.guardar(clave, contenido, tipo);
       }

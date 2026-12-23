@@ -10,7 +10,8 @@ import {
   type AlmacenArchivos,
   VIGENCIA_URL_SEGUNDOS,
 } from '../infraestructura/archivos/almacen-archivos.js';
-import { ArchivosMuestra } from '../infraestructura/archivos/muestras.js';
+import { CONFIGURACION, type Configuracion } from '../configuracion/configuracion.js';
+import { ArchivosMuestra, urlWebDeVideo } from '../infraestructura/archivos/muestras.js';
 import { abrirLeccion } from './acceso-leccion.js';
 import type { ProgresoLeccionRespuesta, ReproducirRespuesta } from './progreso.dto.js';
 
@@ -50,6 +51,7 @@ export class ReproductorService {
     @Inject(ALMACEN_ARCHIVOS) private readonly almacen: AlmacenArchivos,
     private readonly muestras: ArchivosMuestra,
     @Inject(FIRMA_CONTENIDO_SCORM) private readonly firmaScorm: FirmaContenidoScorm,
+    @Inject(CONFIGURACION) private readonly config: Configuracion,
   ) {}
 
   async reproducir(lector: Lector, leccionId: string): Promise<ReproducirRespuesta> {
@@ -143,7 +145,7 @@ export class ReproductorService {
     const video =
       l.tipo === 'video' && r !== null
         ? {
-            url: await firmar(r.s3_key),
+            url: urlWebDeVideo(r.s3_key, this.config) ?? (await firmar(r.s3_key)),
             // RN-CUR-07: sin servicio de video elegido (#161) no hay lista HLS; se usa el MP4.
             hls: null,
             duracion_seg: r.duracion_seg,
