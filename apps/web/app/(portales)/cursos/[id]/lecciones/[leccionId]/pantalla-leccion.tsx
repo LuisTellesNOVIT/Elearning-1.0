@@ -18,11 +18,14 @@ import { Alerta, BarraProgreso, Cargando, Pestanas, Silueta } from '@novit/ui';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import estilos from './reproductor.module.css';
+import { CasoPractico } from './caso-practico';
 import { LeccionEnlace, LeccionTexto, MaterialesLeccion } from './contenidos';
 import { HistorialPreguntas } from './historial-preguntas';
 import { NotasLeccion } from './notas-leccion';
 import { type ControlVideo, ReproductorVideo } from './reproductor-video';
 import { VisorPdf } from './visor-pdf';
+import { EtiquetaClase, FichaClase } from '../../../../../../components/clase-leccion';
+import { claseLeccion, esMuestra, tituloLimpio } from '../../../../../../lib/clase-leccion';
 import { VisorScorm } from '../../../../../../components/visor-scorm';
 import { NecesitasConexion, useConexion } from '../../../../../../components/conexion';
 import { type Perfil, PortalConSesion } from '../../../../../../components/portal-con-sesion';
@@ -52,15 +55,6 @@ import {
   type Reproducir,
   reproducir,
 } from '../../../../../../lib/reproductor';
-
-const TIPO: Record<string, string> = {
-  video: 'Video',
-  pdf: 'PDF',
-  presentacion: 'Presentación',
-  texto: 'Lectura',
-  scorm: 'Contenido interactivo (SCORM)',
-  enlace: 'Enlace',
-};
 
 type EstadoGuardado = 'guardado' | 'pendiente' | null;
 
@@ -281,6 +275,7 @@ function Leccion({
   }
 
   const l = datos.leccion;
+  const clase = claseLeccion(l);
   const descargadas = new Set(cursoDescargado(perfil.id, cursoId)?.lecciones ?? []);
   const completada = progreso?.estado === 'completada';
   const puedeGuardar = matriculaId !== null;
@@ -311,9 +306,9 @@ function Leccion({
         ) : null}
         {curso?.modulos.map((m) => (
           <div key={m.id}>
-            <h3 className={estilos.temarioModulo}>{m.titulo}</h3>
+            <h3 className={estilos.temarioModulo}>{tituloLimpio(m.titulo)}</h3>
             <ol className={estilos.temarioLista}>
-              {m.lecciones.map((x, i) => {
+              {m.lecciones.map((x) => {
                 const hecha = completadas.has(x.id);
                 return (
                   <li key={x.id}>
@@ -322,16 +317,11 @@ function Leccion({
                       className={estilos.temarioLeccion}
                       aria-current={x.id === l.id ? 'page' : undefined}
                     >
-                      <span
-                        className={`${estilos.punto} ${hecha ? estilos.puntoCompletado : ''}`}
-                        aria-hidden="true"
-                      >
-                        {hecha ? '✓' : i + 1}
-                      </span>
+                      <FichaClase clase={claseLeccion(x)} hecha={hecha} />
                       <span className={estilos.temarioTexto}>
-                        <span>{x.titulo}</span>
+                        <span>{tituloLimpio(x.titulo)}</span>
                         <span className={estilos.temarioTipo}>
-                          {TIPO[x.tipo] ?? x.tipo} · {duracion(x.duracion_min)}
+                          <EtiquetaClase clase={claseLeccion(x)} /> {duracion(x.duracion_min)}
                           {hecha ? ' · Completada' : ''}
                           {sinConexion && !descargadas.has(x.id)
                             ? ` · ${MENSAJES_DESCARGA.necesitasConexion}`
@@ -345,6 +335,22 @@ function Leccion({
             </ol>
           </div>
         ))}
+        {curso && puedeGuardar && !sinConexion ? (
+          <Link
+            href={`/cursos/${encodeURIComponent(datos.curso.id)}/evaluacion`}
+            className={`${estilos.temarioLeccion} ${estilos.temarioEvaluacion}`}
+          >
+            <FichaClase clase="evaluacion" />
+            <span className={estilos.temarioTexto}>
+              <span>Evaluación final</span>
+              <span className={estilos.temarioTipo}>
+                {avance === 100
+                  ? 'La única que cuenta para tu nota'
+                  : 'Se habilita al completar las lecciones'}
+              </span>
+            </span>
+          </Link>
+        ) : null}
       </nav>
 
       {/* Barra superior delgada del celular (T-93 #471): en escritorio lo muestra el temario. */}
@@ -360,9 +366,10 @@ function Leccion({
 
       <div className={estilos.principal}>
         <div className={estilos.cabecera}>
-          <h2>{l.titulo}</h2>
+          <h2>{tituloLimpio(l.titulo)}</h2>
           <p className={estilos.meta}>
-            {TIPO[l.tipo] ?? l.tipo} · {duracion(l.duracion_min)}
+            <EtiquetaClase clase={clase} /> {duracion(l.duracion_min)}
+            {esMuestra(l.titulo) ? ' · Contenido de muestra' : ''}
           </p>
         </div>
         {!puedeGuardar ? (
@@ -372,7 +379,7 @@ function Leccion({
         {l.tipo === 'video' && datos.video ? (
           <ReproductorVideo
             video={datos.video}
-            titulo={l.titulo}
+            titulo={tituloLimpio(l.titulo)}
             posicionInicial={datos.progreso?.posicion_seg ?? 0}
             completada={completada}
             onAvance={alAvanceVideo}
@@ -390,7 +397,11 @@ function Leccion({
           />
         ) : null}
         {l.tipo === 'texto' && l.contenido_texto !== null ? (
-          <LeccionTexto html={l.contenido_texto} onFinal={alFinal} />
+          clase === 'caso' ? (
+            <CasoPractico html={l.contenido_texto} onFinal={alFinal} />
+          ) : (
+            <LeccionTexto html={l.contenido_texto} onFinal={alFinal} />
+          )
         ) : null}
         {l.tipo === 'enlace' && l.url !== null ? (
           <LeccionEnlace
@@ -414,7 +425,7 @@ function Leccion({
           datos.scorm ? (
             <VisorScorm
               scorm={datos.scorm}
-              titulo={l.titulo}
+              titulo={tituloLimpio(l.titulo)}
               alumno={alumno}
               onAvance={alAvanceScorm}
             />

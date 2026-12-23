@@ -405,7 +405,9 @@ Entonces(
   async ({ page, mundo }) => {
     const archivado = curso(mundo, 'archivado') as CursoE2e;
     await expect(page.getByText(/Curso archivado/)).toBeVisible();
-    await expect(page.getByText('Lección 3 · 10 min')).toBeVisible();
+    await expect(
+      page.getByRole('listitem').filter({ hasText: /^Lección 3\s*Lectura\s*10 min/ }),
+    ).toBeVisible();
     await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '33');
     // Sigue con sus lecciones: la API le entrega la lección del curso archivado.
     const r = await api('GET', `/lecciones/${archivado.lecciones[0] ?? ''}/reproducir`, {

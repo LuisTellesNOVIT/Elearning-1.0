@@ -92,6 +92,10 @@ const trazos = {
   celular: `${rect(6, 2, 12, 20, 3)} M11 18h2`,
   fuego: 'M12 22a7 7 0 0 0 7-7c0-5-5-7-5-12-3 2-6 6-6 10a3 3 0 0 1-2-2 7 7 0 0 0 6 11z',
   documento: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6 M8 13h8 M8 17h5',
+  /** Caso práctico (T-125). */
+  casco: 'M3 17h18v3H3z M5 17v-2a7 7 0 0 1 14 0v2 M9.5 8.5V5h5v3.5 M9.5 5v7 M14.5 5v7',
+  /** Evaluación final (T-125): hoja con preguntas. */
+  evaluacion: `${rect(5, 4, 14, 18, 2)} M9 2h6v4H9z M9 11h.01 M12 11h4 M9 15h.01 M12 15h4 M9 19h.01 M12 19h3`,
   editar: 'M12 20h9 M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',
   eliminar: 'M3 6h18 M8 6V4h8v2 M19 6l-1 14H6L5 6 M10 11v6 M14 11v6',
   agregar: 'M12 5v14 M5 12h14',

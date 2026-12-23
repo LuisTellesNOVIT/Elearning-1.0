@@ -1,0 +1,77 @@
+/* Un color por tipo de lección (T-125): texto y fondo con contraste de 4.5:1 o más. */
+.ficha,
+.etiqueta {
+  --tinta: #1b5e7b;
+  --fondo: #dceff7;
+  color: var(--tinta);
+  background: var(--fondo);
+}
+
+.ficha[data-clase='lectura'],
+.etiqueta[data-clase='lectura'],
+.ficha[data-clase='presentacion'],
+.etiqueta[data-clase='presentacion'] {
+  --tinta: #56389b;
+  --fondo: #ece6f9;
+}
+
+.ficha[data-clase='caso'],
+.etiqueta[data-clase='caso'] {
+  --tinta: #7a4300;
+  --fondo: #ffe9b8;
+}
+
+.ficha[data-clase='interactivo'],
+.etiqueta[data-clase='interactivo'] {
+  --tinta: #0d5f52;
+  --fondo: #d5f1ea;
+}
+
+.ficha[data-clase='enlace'],
+.etiqueta[data-clase='enlace'] {
+  --tinta: #45545e;
+  --fondo: #e8edf0;
+}
+
+.ficha[data-clase='evaluacion'],
+.etiqueta[data-clase='evaluacion'] {
+  --tinta: #a02a46;
+  --fondo: #fde3e9;
+}
+
+.ficha {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+}
+
+.hecha {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  color: #fff;
+  font-size: 0.625rem;
+  font-weight: 800;
+  line-height: 1;
+  background: var(--color-exito-texto);
+  border: 2px solid var(--color-superficie);
+  border-radius: 50%;
+}
+
+.etiqueta {
+  display: inline-block;
+  padding: 1px 8px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1.6;
+  white-space: nowrap;
+  border-radius: 999px;
+}

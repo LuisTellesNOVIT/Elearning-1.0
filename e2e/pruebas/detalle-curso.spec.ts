@@ -77,7 +77,9 @@ test.describe('Detalle del curso y reseña (HU-T04 #64)', () => {
       'Módulo 2',
       'Módulo 3',
     ]);
-    const lecciones = page.getByRole('listitem').filter({ hasText: /^Lección \d+ · 10 min/ });
+    const lecciones = page.getByRole('listitem').filter({
+      hasText: /^Lección \d+\s*(Video|Lectura|Presentación|Enlace|Interactivo)\s*10 min/,
+    });
     await expect(lecciones).toHaveCount(10);
     for (let i = 0; i < 10; i += 1) {
       const marca = lecciones.nth(i).getByText('Completada');
