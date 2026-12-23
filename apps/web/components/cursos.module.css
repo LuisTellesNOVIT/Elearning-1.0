@@ -1136,9 +1136,9 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 8px;
+  gap: 4px 12px;
   min-height: 36px;
-  padding: 4px 0;
+  padding: 8px 0;
   border-top: 1px solid var(--color-borde);
 }
 
@@ -1146,20 +1146,16 @@
   border-top: 0;
 }
 
-.leccionTipo {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: var(--radio-s, 10px);
-  background: var(--color-velo);
-  color: var(--color-primario-oscuro);
+.leccionDatos {
+  display: block;
+  color: var(--color-texto-secundario);
+  font-size: 0.75rem;
 }
 
-.leccionCompletada .leccionTipo {
-  background: var(--color-exito-fondo);
-  color: var(--color-exito-texto);
+.moduloEvaluacion {
+  display: flex;
+  gap: 10px;
+  align-items: center;
 }
 
 .leccionNombre {

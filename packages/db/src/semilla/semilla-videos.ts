@@ -95,7 +95,7 @@ async function crearLeccion(tx: Tx, curso_id: string, video: VideoSemilla): Prom
   return 'creada';
 }
 
-async function guardarRecurso(tx: Tx, video: VideoSemilla): Promise<string> {
+export async function guardarRecurso(tx: Tx, video: VideoSemilla): Promise<string> {
   const datos = {
     s3_key: video.s3_key,
     nombre: video.nombre,

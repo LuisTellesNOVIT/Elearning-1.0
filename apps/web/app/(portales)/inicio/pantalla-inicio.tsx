@@ -9,6 +9,7 @@
  * novedades de sus comunidades y logros (bloques-inicio.tsx). «avance general», «meta del trimestre» y
  * «Meta semanal» no se muestran («Mi plan» está fuera de alcance).
  */
+import { tituloLimpio } from '../../../lib/clase-leccion';
 import {
   Alerta,
   BarraProgreso,
@@ -176,7 +177,7 @@ function Continuar({ continuar }: { continuar: DatosInicio['continuar'] }) {
         </p>
         {leccion ? (
           <p className={estilos.continuarLeccion}>
-            {leccion.modulo.titulo} · {leccion.titulo}
+            {tituloLimpio(leccion.modulo.titulo)} · {tituloLimpio(leccion.titulo)}
           </p>
         ) : null}
       </div>
@@ -186,7 +187,7 @@ function Continuar({ continuar }: { continuar: DatosInicio['continuar'] }) {
       <Link
         href={destino}
         className={`fs-boton fs-boton--primario fs-boton--grande fs-boton--bloque ${estilos.reanudar}`}
-        aria-label={`Reanudar ${leccion ? leccion.titulo : m.curso.titulo}`}
+        aria-label={`Reanudar ${leccion ? tituloLimpio(leccion.titulo) : m.curso.titulo}`}
       >
         <span aria-hidden="true">▶</span> Reanudar
       </Link>

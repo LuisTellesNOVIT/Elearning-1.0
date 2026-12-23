@@ -1,0 +1,30 @@
+[
+  {
+    "momento": 21.2,
+    "pregunta": "La gasa se moja mientras presionas. ¿Qué haces?",
+    "opciones": [
+      "La cambio por una nueva",
+      "Pongo otra encima y sigo presionando",
+      "Dejo de presionar para mirar"
+    ],
+    "correcta": 1,
+    "bien": "Así no arrancas el coágulo que se está formando.",
+    "mal": "Al soltar o retirar la gasa, la herida vuelve a sangrar. Pon otra encima."
+  },
+  {
+    "momento": 29.2,
+    "pregunta": "¿Con qué enfrías una quemadura?",
+    "opciones": ["Con agua corriente", "Con hielo", "Con pasta dental"],
+    "correcta": 0,
+    "bien": "Al menos 10 minutos, para reducir el daño.",
+    "mal": "Eso daña más la piel. Usa agua corriente, al menos 10 minutos."
+  },
+  {
+    "momento": 43.6,
+    "pregunta": "¿Qué haces ante una posible fractura?",
+    "opciones": ["La acomodo con cuidado", "Le pido que la mueva", "La inmovilizo como está"],
+    "correcta": 2,
+    "bien": "Sin acomodarla, evitas dañar más el hueso.",
+    "mal": "Moverla puede causar más daño. Inmovilízala en la posición en que está."
+  }
+]

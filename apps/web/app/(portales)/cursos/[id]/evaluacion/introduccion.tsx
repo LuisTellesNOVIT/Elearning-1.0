@@ -3,6 +3,7 @@
  * punto está el trabajador, qué le falta (con el enlace a cada lección pendiente) y cómo es la prueba.
  * Si puede rendirla lo decide la API (RN-PRO-05, RN-EVA-05): aquí solo se muestra.
  */
+import { tituloLimpio } from '../../../../../lib/clase-leccion';
 import { Alerta, Boton, Icono, type NombreIcono } from '@novit/ui';
 import Link from 'next/link';
 import { BotonEncuestaDelCurso } from '../../../../../components/encuestas-pendientes';
@@ -251,7 +252,7 @@ function Pendientes({
                     <Icono nombre={ICONO_TIPO[l.tipo] ?? 'libro'} tamano={18} />
                   </span>
                   <span className={estilos.leccion}>
-                    <b>{l.titulo}</b>
+                    <b>{tituloLimpio(l.titulo)}</b>
                     <small>
                       {l.modulo} · {l.duracion_min} min
                       {l.mi_progreso === 'en_curso' ? ' · Empezada' : ''}

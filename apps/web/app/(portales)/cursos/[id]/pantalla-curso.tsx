@@ -19,23 +19,15 @@
  * curso», para quien tiene matrícula del curso (antes estaba en cada tarjeta de Mis cursos).
  */
 import { leccionDescargable } from '@novit/reglas';
-import {
-  Alerta,
-  BarraProgreso,
-  Boton,
-  Cargando,
-  Etiqueta,
-  Icono,
-  type NombreIcono,
-  Silueta,
-  Tarjeta,
-} from '@novit/ui';
+import { Alerta, BarraProgreso, Boton, Cargando, Etiqueta, Silueta, Tarjeta } from '@novit/ui';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import estilos from '../../../../components/cursos.module.css';
 import { NecesitasConexion, useConexion } from '../../../../components/conexion';
+import { EtiquetaClase, FichaClase } from '../../../../components/clase-leccion';
 import { DescargaCurso } from '../../../../components/descarga-curso';
 import { PortalConSesion } from '../../../../components/portal-con-sesion';
+import { claseLeccion, esMuestra, tituloLimpio } from '../../../../lib/clase-leccion';
 import { cursoDescargado, detalleDescargado } from '../../../../lib/descargas';
 import {
   type CursoDetalle,
@@ -347,7 +339,7 @@ function DetalleCurso({
               <ol className={estilos.temario}>
                 {curso.modulos.map((mod) => (
                   <li key={mod.id} className={estilos.modulo}>
-                    <h3>{mod.titulo}</h3>
+                    <h3>{tituloLimpio(mod.titulo)}</h3>
                     <ol className={estilos.lecciones}>
                       {mod.lecciones.map((l) => (
                         <li
@@ -356,19 +348,18 @@ function DetalleCurso({
                             l.mi_progreso === 'completada' ? estilos.leccionCompletada : undefined
                           }
                         >
-                          <span className={estilos.leccionTipo} aria-hidden="true">
-                            <Icono
-                              nombre={l.mi_progreso === 'completada' ? 'check' : iconoTipo(l.tipo)}
-                              tamano={16}
-                            />
-                          </span>
+                          <FichaClase clase={claseLeccion(l)} />
                           <span className={estilos.leccionNombre}>
                             {sinConexion && descargado?.lecciones.includes(l.id) ? (
-                              <Link href={rutaLeccion(curso.id, l.id)}>{l.titulo}</Link>
+                              <Link href={rutaLeccion(curso.id, l.id)}>
+                                {tituloLimpio(l.titulo)}
+                              </Link>
                             ) : (
-                              l.titulo
-                            )}{' '}
-                            · {duracion(l.duracion_min)}
+                              tituloLimpio(l.titulo)
+                            )}
+                            <span className={estilos.leccionDatos}>
+                              <EtiquetaClase clase={claseLeccion(l)} /> {duracion(l.duracion_min)}
+                            </span>
                           </span>
                           {sinConexion && !descargado?.lecciones.includes(l.id) ? (
                             <NecesitasConexion />
@@ -385,8 +376,20 @@ function DetalleCurso({
                     </ol>
                   </li>
                 ))}
+                <li className={`${estilos.modulo} ${estilos.moduloEvaluacion}`}>
+                  <FichaClase clase="evaluacion" />
+                  <span>
+                    <strong>Evaluación final</strong>
+                    <span className={estilos.leccionDatos}>
+                      Se habilita al completar las lecciones. Es la única que cuenta para tu nota.
+                    </span>
+                  </span>
+                </li>
               </ol>
             )}
+            {curso.modulos.some((mod) => esMuestra(mod.titulo)) ? (
+              <p className={estilos.meta}>Este curso tiene contenido de muestra.</p>
+            ) : null}
           </Tarjeta>
 
           {sinConexion ? null : (
@@ -431,22 +434,4 @@ function DetalleCurso({
       ) : null}
     </div>
   );
-}
-
-/** Ícono del tipo de lección en el programa (decorativo). */
-function iconoTipo(tipo: string): NombreIcono {
-  switch (tipo) {
-    case 'video':
-      return 'play';
-    case 'pdf':
-    case 'presentacion':
-    case 'texto':
-      return 'documento';
-    case 'scorm':
-      return 'libro';
-    case 'sesion_vivo':
-      return 'calendario';
-    default:
-      return 'flecha';
-  }
 }

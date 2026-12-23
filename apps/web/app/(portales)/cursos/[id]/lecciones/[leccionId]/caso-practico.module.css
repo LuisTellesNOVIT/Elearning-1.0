@@ -1,0 +1,220 @@
+/* Caso práctico por decisiones (T-125). Ámbar: el color de su tipo. */
+.caso {
+  overflow: hidden;
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-l, 16px);
+  box-shadow: var(--sombra-suave);
+}
+
+.situacion {
+  display: flex;
+  gap: 16px;
+  padding: 20px 22px;
+  color: #3d2500;
+  line-height: 1.55;
+  background: linear-gradient(120deg, #ffedc4, #ffdf9b);
+}
+
+.situacion h3 {
+  margin: 0 0 4px;
+  font-size: 1.0625rem;
+}
+
+.situacion p {
+  margin: 0;
+}
+
+.icono {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  color: #7a4300;
+  background: #fff;
+  border-radius: 15px;
+}
+
+.pasos {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 16px 22px 0;
+  list-style: none;
+}
+
+.pasos li {
+  flex: 1;
+  height: 6px;
+  background: var(--color-borde);
+  border-radius: 3px;
+}
+
+.pasos li[data-estado='actual'] {
+  background: #f5b520;
+}
+
+.pasos li[data-estado='hecho'] {
+  background: var(--color-exito-texto);
+}
+
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.decision,
+.cierre {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  padding: 16px 22px 22px;
+}
+
+.numero {
+  margin: 0;
+  color: #7a4300;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.decision h3,
+.cierre h3 {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.3;
+  outline: none;
+}
+
+.opciones {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+
+.opciones button {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-height: 52px;
+  padding: 10px 14px;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  background: var(--color-superficie);
+  border: 2px solid var(--color-borde-control);
+  border-radius: 13px;
+  cursor: pointer;
+}
+
+.opciones button > span {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  color: #7a4300;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  background: #ffe9b8;
+  border-radius: 9px;
+}
+
+.opciones button:not([data-estado]):hover:enabled {
+  background: #fffaf0;
+  border-color: #b87400;
+}
+
+.opciones button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.opciones button:focus-visible {
+  outline: 3px solid var(--color-foco);
+  outline-offset: 2px;
+}
+
+.opciones button[data-estado='bien'] {
+  background: #e3f5ec;
+  border-color: #167a4f;
+}
+
+.opciones button[data-estado='mal'] {
+  background: #fdeceb;
+  border-color: #b3261e;
+}
+
+.respuesta {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.respuesta:empty {
+  display: none;
+}
+
+.respuesta strong {
+  color: #11643f;
+}
+
+.respuesta[data-estado='mal'] strong {
+  color: #a3211a;
+}
+
+.cierre ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cierre li::before {
+  margin-right: 10px;
+  color: var(--color-exito-texto);
+  font-weight: 800;
+  content: '✓' / '';
+}
+
+.cierre p {
+  margin: 0;
+  line-height: 1.55;
+}
+
+/* En el celular, las barras fijas de arriba y de abajo no tapan lo que recibe el foco. */
+.decision > *,
+.cierre > * {
+  scroll-margin-block: 96px 210px;
+}
+
+@media (max-width: 600px) {
+  .situacion {
+    gap: 12px;
+    padding: 16px;
+  }
+
+  .icono {
+    width: 42px;
+    height: 42px;
+  }
+
+  .pasos {
+    padding: 14px 16px 0;
+  }
+
+  .decision,
+  .cierre {
+    padding: 14px 16px 18px;
+  }
+
+  .decision h3 {
+    font-size: 1.125rem;
+  }
+}

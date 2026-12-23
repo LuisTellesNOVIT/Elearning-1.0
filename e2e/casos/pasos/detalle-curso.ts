@@ -141,10 +141,14 @@ Entonces(
       'Módulo 2',
       'Módulo 3',
     ]);
-    const lecciones = p.getByRole('listitem').filter({ hasText: /^Lección \d+ · 10 min/ });
+    const lecciones = p.getByRole('listitem').filter({
+      hasText: /^Lección \d+\s*(Video|Lectura|Presentación|Enlace|Interactivo)\s*10 min/,
+    });
     await expect(lecciones).toHaveCount(10);
     for (let i = 0; i < 10; i += 1) {
-      await expect(lecciones.nth(i)).toContainText(`Lección ${i + 1} · 10 min`);
+      await expect(lecciones.nth(i)).toContainText(
+        new RegExp(`Lección ${i + 1}\\s*(Video|Lectura|Presentación|Enlace|Interactivo)\\s*10 min`),
+      );
     }
     // La API entrega el mismo temario, en orden.
     const r = respuesta(mundo, 'detalle');
@@ -159,7 +163,9 @@ Entonces(
 Entonces(exacto('Las lecciones 1 a 4 tienen ✓'), async ({ mundo }) => {
   const lecciones = detalle(mundo)
     .getByRole('listitem')
-    .filter({ hasText: /^Lección \d+ · 10 min/ });
+    .filter({
+      hasText: /^Lección \d+\s*(Video|Lectura|Presentación|Enlace|Interactivo)\s*10 min/,
+    });
   for (let i = 0; i < 10; i += 1) {
     const marca = lecciones.nth(i).getByText('✓');
     if (i < 4) {
