@@ -1,0 +1,26 @@
+[
+  {
+    "momento": 13.3,
+    "pregunta": "Ves fuego en el taller. ¿Qué haces primero?",
+    "opciones": ["Doy la alarma", "Busco mis cosas", "Abro las ventanas"],
+    "correcta": 0,
+    "bien": "Avisa a todos y llama a los bomberos, al 116.",
+    "mal": "Primero avisa a todos y llama al 116."
+  },
+  {
+    "momento": 31,
+    "pregunta": "Se quema un tablero eléctrico. ¿Qué NO debes usar?",
+    "opciones": ["Polvo químico", "Agua", "Dióxido de carbono"],
+    "correcta": 1,
+    "bien": "El agua conduce la electricidad.",
+    "mal": "Ese extintor sí sirve. Lo que nunca debes usar es agua."
+  },
+  {
+    "momento": 51.6,
+    "pregunta": "El fuego crece y hay mucho humo. ¿Qué haces?",
+    "opciones": ["Sigo con el extintor", "Busco otro extintor", "Dejo todo y salgo"],
+    "correcta": 2,
+    "bien": "Ninguna máquina vale más que tu vida.",
+    "mal": "Ya no es un fuego pequeño. Deja todo y sal."
+  }
+]

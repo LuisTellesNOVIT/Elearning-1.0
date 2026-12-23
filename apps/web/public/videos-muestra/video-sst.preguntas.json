@@ -1,0 +1,30 @@
+[
+  {
+    "momento": 13.5,
+    "pregunta": "¿Cuál de estos es un peligro?",
+    "opciones": ["Un cable pelado en el piso", "Un extintor en su lugar", "Un pasillo despejado"],
+    "correcta": 0,
+    "bien": "Un peligro es todo lo que puede causar daño.",
+    "mal": "Busca lo que puede causar daño: el cable pelado."
+  },
+  {
+    "momento": 29.5,
+    "pregunta": "Encuentras un peligro. ¿Qué se intenta primero?",
+    "opciones": ["Usar guantes y seguir", "Eliminar el peligro", "Avisar al final del turno"],
+    "correcta": 1,
+    "bien": "Si no se puede eliminar, se aísla y se señaliza.",
+    "mal": "El equipo de protección es la última barrera. Primero, elimina el peligro."
+  },
+  {
+    "momento": 45.2,
+    "pregunta": "El peligro es inminente. ¿Qué haces?",
+    "opciones": [
+      "Termino rápido la tarea",
+      "Sigo con más cuidado",
+      "Me detengo y salgo de la zona"
+    ],
+    "correcta": 2,
+    "bien": "La ley te respalda para parar hasta que la zona sea segura.",
+    "mal": "Seguir puede costarte la vida. Detente y sal de la zona."
+  }
+]

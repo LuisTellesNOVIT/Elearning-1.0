@@ -1,0 +1,241 @@
+/* Preguntas dentro del video y su línea de tiempo (T-124). */
+.barra {
+  display: flex;
+  grid-area: barra;
+  gap: 4px 10px;
+  align-items: center;
+  padding: 6px 12px;
+  color: #fff;
+  background: var(--color-noche);
+}
+
+.boton {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: #fff;
+  background: none;
+  border: 0;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.boton:hover {
+  background: rgb(255 255 255 / 14%);
+}
+
+.barra :focus-visible {
+  outline: 3px solid #f5b520;
+  outline-offset: 2px;
+}
+
+.tiempo {
+  flex: none;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.linea {
+  position: relative;
+  flex: 1;
+  height: 44px;
+}
+
+.linea input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background: none;
+  cursor: pointer;
+  appearance: none;
+}
+
+.linea input::-webkit-slider-runnable-track {
+  height: 6px;
+  background: linear-gradient(to right, #f5b520 var(--visto), rgb(255 255 255 / 34%) var(--visto));
+  border-radius: 3px;
+}
+
+.linea input::-moz-range-track {
+  height: 6px;
+  background: linear-gradient(to right, #f5b520 var(--visto), rgb(255 255 255 / 34%) var(--visto));
+  border-radius: 3px;
+}
+
+.linea input::-webkit-slider-thumb {
+  width: 16px;
+  height: 16px;
+  margin-top: -5px;
+  background: #fff;
+  border-radius: 50%;
+  appearance: none;
+}
+
+.linea input::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  background: #fff;
+  border: 0;
+  border-radius: 50%;
+}
+
+/* El centro del cursor recorre el ancho menos sus 16 px. */
+.marca {
+  position: absolute;
+  top: 50%;
+  left: calc(8px + (100% - 16px) * var(--en));
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  color: #0b2a3a;
+  font-size: 0.875rem;
+  font-weight: 800;
+  line-height: 1;
+  background: #f5b520;
+  border: 2px solid var(--color-noche);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+}
+
+.marca:hover {
+  transform: translate(-50%, -50%) scale(1.15);
+}
+
+.marca[data-respondida='true'] {
+  color: #fff;
+  background: #167a4f;
+}
+
+.velo {
+  z-index: 1;
+  display: grid;
+  grid-area: video;
+  place-items: center;
+  padding: 16px;
+  background: rgb(11 42 58 / 62%);
+}
+
+.ventana {
+  display: grid;
+  gap: 12px;
+  width: min(100%, 560px);
+  padding: 20px 22px;
+  color: var(--color-texto);
+  background: var(--color-superficie);
+  border-radius: 16px;
+  box-shadow: 0 18px 50px rgb(0 0 0 / 35%);
+}
+
+.paso {
+  margin: 0;
+  color: var(--color-texto-secundario);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.ventana h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.3;
+  outline: none;
+}
+
+.opciones {
+  display: grid;
+  gap: 8px;
+}
+
+.opcion {
+  min-height: 46px;
+  padding: 10px 14px;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  background: var(--color-superficie);
+  border: 2px solid var(--color-borde-control);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.opcion:not([data-estado]):hover:enabled {
+  border-color: var(--color-primario);
+}
+
+.opcion:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.opcion:focus-visible {
+  outline: 3px solid var(--color-foco);
+  outline-offset: 2px;
+}
+
+.opcion[data-estado='bien'] {
+  background: #e3f5ec;
+  border-color: #167a4f;
+}
+
+.opcion[data-estado='mal'] {
+  background: #fdeceb;
+  border-color: #b3261e;
+}
+
+.respuesta {
+  margin: 0;
+  line-height: 1.45;
+}
+
+.respuesta:empty {
+  display: none;
+}
+
+.respuesta strong {
+  color: #11643f;
+}
+
+.respuesta[data-estado='mal'] strong {
+  color: #a3211a;
+}
+
+.ventana :global(.fs-boton) {
+  justify-self: start;
+}
+
+@media (max-width: 600px) {
+  .barra {
+    flex-wrap: wrap;
+    padding: 2px 10px 6px;
+  }
+
+  /* La línea va arriba, a todo el ancho: así las marcas no se juntan. */
+  .linea {
+    flex: 1 0 100%;
+    order: -1;
+  }
+
+  .tiempo {
+    flex: 1;
+  }
+
+  .velo {
+    padding: 10px;
+  }
+
+  .ventana {
+    padding: 16px;
+  }
+
+  .ventana h2 {
+    font-size: 1.0625rem;
+  }
+}
