@@ -178,11 +178,25 @@ const FUERA_DE_LA_UNION = [
   /^@opentelemetry\/api$/,
 ];
 
-/** Une dist/main.js y sus dependencias en `dist-unido/` de la copia desplegada. */
+/** Lo que importa main.js, sin la extensión. */
+const ENTRADAS_UNION = [
+  'app.module',
+  'aplicacion',
+  'cargar-entorno',
+  'configuracion/configuracion',
+];
+
+/**
+ * Une lo que importa dist/main.js en `dist-unido/` de la copia desplegada. main.js queda igual, sin
+ * unir: Vercel reconoce la entrada de NestJS por ese archivo y, unida, la función no arranca con «Invalid
+ * export found in module» (comprobado en una copia de Vercel el 22/12/2026).
+ */
 async function unirApi() {
   const avisos = [];
   const union = await rolldown({
-    input: path.join(temporal, 'dist/main.js'),
+    input: Object.fromEntries(
+      ENTRADAS_UNION.map((n) => [n, path.join(temporal, 'dist', `${n}.js`)]),
+    ),
     platform: 'node',
     // dist ya está compilado; el tsconfig de la copia apunta a un archivo que no se copia.
     tsconfig: false,
@@ -195,7 +209,8 @@ async function unirApi() {
   await union.write({
     dir: path.join(temporal, 'dist-unido'),
     format: 'esm',
-    entryFileNames: 'main.js',
+    entryFileNames: '[name].js',
+    chunkFileNames: '[name]-[hash].js',
     // NestJS usa los nombres de las clases para sus módulos y proveedores.
     keepNames: true,
   });
@@ -203,6 +218,7 @@ async function unirApi() {
   if (avisos.length > 0) {
     throw new Error(`La API unida no encuentra paquetes:\n${avisos.join('\n')}`);
   }
+  await cp(path.join(temporal, 'dist/main.js'), path.join(temporal, 'dist-unido/main.js'));
 }
 
 // 1. La API (servicio «api»): main.js y lo que usa, más Swagger UI.
