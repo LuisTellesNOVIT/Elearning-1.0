@@ -66,6 +66,35 @@
   border-radius: 50%;
 }
 
+.paso {
+  display: inline-grid;
+  flex: none;
+  grid-auto-flow: column;
+  place-content: center;
+  width: 24px;
+  height: 24px;
+  color: var(--color-primario-oscuro);
+  font-size: 0.75rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  background: var(--color-superficie);
+  border: 2px solid var(--color-primario);
+  border-radius: 50%;
+}
+
+.paso[data-hecho] {
+  color: #fff;
+  background: var(--color-exito-texto);
+  border-color: var(--color-exito-texto);
+}
+
+[aria-current='page'] > .paso {
+  color: #fff;
+  background: var(--color-primario-oscuro);
+  border-color: var(--color-primario-oscuro);
+}
+
 .etiqueta {
   display: inline-block;
   padding: 1px 8px;

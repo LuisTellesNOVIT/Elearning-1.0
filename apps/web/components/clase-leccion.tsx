@@ -12,6 +12,16 @@ export function FichaClase({ clase, hecha = false }: { clase: ClaseLeccion; hech
   );
 }
 
+/** Número de secuencia del paso (T-127): guía el orden, no lo obliga. */
+export function NumeroPaso({ numero, hecho = false }: { numero: number; hecho?: boolean }) {
+  return (
+    <span className={estilos.paso} data-hecho={hecho || undefined}>
+      <span className="fs-solo-lector">Paso </span>
+      {numero}
+    </span>
+  );
+}
+
 export function EtiquetaClase({ clase }: { clase: ClaseLeccion }) {
   return (
     <span className={estilos.etiqueta} data-clase={clase}>

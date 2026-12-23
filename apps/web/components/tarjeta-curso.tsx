@@ -1,6 +1,6 @@
 /**
  * Tarjeta compacta de un curso en Mis cursos, el catálogo y los cursos descargados (HU-T03, #63;
- * T-109 #515, opción A aprobada por NOVIT el 22/12/2026): foto a la izquierda y, a la derecha,
+ * T-109 #515; T-128, pedido de NOVIT del 23/12/2026): foto horizontal arriba y, debajo,
  * categoría, «Obligatorio», título, datos, avisos y el pie con el avance, el estado y la acción.
  */
 import { BarraProgreso, Silueta } from '@novit/ui';

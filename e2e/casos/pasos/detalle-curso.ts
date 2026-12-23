@@ -142,7 +142,7 @@ Entonces(
       'Módulo 3',
     ]);
     const lecciones = p.getByRole('listitem').filter({
-      hasText: /^Lección \d+\s*(Video|Lectura|Presentación|Enlace|Interactivo)\s*10 min/,
+      hasText: /^Paso \d+\s*Lección \d+\s*(Video|Lectura|Presentación|Enlace|Interactivo)\s*10 min/,
     });
     await expect(lecciones).toHaveCount(10);
     for (let i = 0; i < 10; i += 1) {
@@ -164,7 +164,7 @@ Entonces(exacto('Las lecciones 1 a 4 tienen ✓'), async ({ mundo }) => {
   const lecciones = detalle(mundo)
     .getByRole('listitem')
     .filter({
-      hasText: /^Lección \d+\s*(Video|Lectura|Presentación|Enlace|Interactivo)\s*10 min/,
+      hasText: /^Paso \d+\s*Lección \d+\s*(Video|Lectura|Presentación|Enlace|Interactivo)\s*10 min/,
     });
   for (let i = 0; i < 10; i += 1) {
     const marca = lecciones.nth(i).getByText('✓');

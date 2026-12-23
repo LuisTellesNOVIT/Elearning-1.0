@@ -24,8 +24,13 @@ import { HistorialPreguntas } from './historial-preguntas';
 import { NotasLeccion } from './notas-leccion';
 import { type ControlVideo, ReproductorVideo } from './reproductor-video';
 import { VisorPdf } from './visor-pdf';
-import { EtiquetaClase, FichaClase } from '../../../../../../components/clase-leccion';
-import { claseLeccion, esMuestra, tituloLimpio } from '../../../../../../lib/clase-leccion';
+import { EtiquetaClase, FichaClase, NumeroPaso } from '../../../../../../components/clase-leccion';
+import {
+  claseLeccion,
+  esMuestra,
+  pasosDelCurso,
+  tituloLimpio,
+} from '../../../../../../lib/clase-leccion';
 import { VisorScorm } from '../../../../../../components/visor-scorm';
 import { NecesitasConexion, useConexion } from '../../../../../../components/conexion';
 import { type Perfil, PortalConSesion } from '../../../../../../components/portal-con-sesion';
@@ -276,6 +281,8 @@ function Leccion({
 
   const l = datos.leccion;
   const clase = claseLeccion(l);
+  const pasos = pasosDelCurso(curso?.modulos ?? []);
+  const paso = pasos.numero.get(l.id);
   const descargadas = new Set(cursoDescargado(perfil.id, cursoId)?.lecciones ?? []);
   const completada = progreso?.estado === 'completada';
   const puedeGuardar = matriculaId !== null;
@@ -317,6 +324,7 @@ function Leccion({
                       className={estilos.temarioLeccion}
                       aria-current={x.id === l.id ? 'page' : undefined}
                     >
+                      <NumeroPaso numero={pasos.numero.get(x.id) ?? 0} hecho={hecha} />
                       <FichaClase clase={claseLeccion(x)} hecha={hecha} />
                       <span className={estilos.temarioTexto}>
                         <span>{tituloLimpio(x.titulo)}</span>
@@ -340,6 +348,7 @@ function Leccion({
             href={`/cursos/${encodeURIComponent(datos.curso.id)}/evaluacion`}
             className={`${estilos.temarioLeccion} ${estilos.temarioEvaluacion}`}
           >
+            <NumeroPaso numero={pasos.evaluacion} />
             <FichaClase clase="evaluacion" />
             <span className={estilos.temarioTexto}>
               <span>Evaluación final</span>
@@ -368,6 +377,7 @@ function Leccion({
         <div className={estilos.cabecera}>
           <h2>{tituloLimpio(l.titulo)}</h2>
           <p className={estilos.meta}>
+            {paso ? <strong>{`Paso ${paso} de ${pasos.evaluacion} · `}</strong> : null}
             <EtiquetaClase clase={clase} /> {duracion(l.duracion_min)}
             {esMuestra(l.titulo) ? ' · Contenido de muestra' : ''}
           </p>

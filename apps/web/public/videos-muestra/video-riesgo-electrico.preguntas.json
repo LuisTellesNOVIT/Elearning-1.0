@@ -1,0 +1,30 @@
+[
+  {
+    "momento": 13.6,
+    "pregunta": "Ves una extensión con el cable pelado. ¿Qué haces?",
+    "opciones": [
+      "La envuelvo con cinta y sigo",
+      "La retiro de uso y la reporto",
+      "La uso con cuidado"
+    ],
+    "correcta": 1,
+    "bien": "Así nadie más se expone.",
+    "mal": "Sigue siendo peligrosa. Retírala de uso y repórtala."
+  },
+  {
+    "momento": 45.9,
+    "pregunta": "La máquina está apagada. ¿Ya es segura?",
+    "opciones": ["Sí, si la luz está apagada", "Sí, si nadie la usa", "No, puede guardar energía"],
+    "correcta": 2,
+    "bien": "Falta aislar, bloquear y verificar.",
+    "mal": "Condensadores, resortes y tuberías pueden guardar energía."
+  },
+  {
+    "momento": 52.5,
+    "pregunta": "Alguien recibe una descarga y sigue en contacto. ¿Qué haces?",
+    "opciones": ["Corto la energía primero", "Lo jalo del brazo", "Le echo agua"],
+    "correcta": 0,
+    "bien": "Solo así puedes ayudar sin riesgo.",
+    "mal": "La corriente pasaría por ti. Corta la energía primero."
+  }
+]

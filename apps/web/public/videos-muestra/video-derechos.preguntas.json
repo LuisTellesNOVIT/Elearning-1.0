@@ -1,0 +1,26 @@
+[
+  {
+    "momento": 21.6,
+    "pregunta": "No entiendes cómo hacer una tarea. ¿Qué haces?",
+    "opciones": ["Pregunto antes de empezar", "La hago despacio", "Copio a un compañero"],
+    "correcta": 0,
+    "bien": "Preguntar a tiempo evita un accidente.",
+    "mal": "Podrías lesionarte. Pregunta a tu supervisor antes de empezar."
+  },
+  {
+    "momento": 44.6,
+    "pregunta": "Un compañero resbala y no se lastima. ¿Se reporta?",
+    "opciones": ["No, porque no hubo lesión", "Solo si se repite", "Sí, de inmediato"],
+    "correcta": 2,
+    "bien": "La próxima vez podría ser grave.",
+    "mal": "Todo incidente se reporta, aunque nadie se lastime."
+  },
+  {
+    "momento": 52.4,
+    "pregunta": "¿Qué se busca al investigar un accidente?",
+    "opciones": ["Un culpable", "Las causas", "Cerrar el caso"],
+    "correcta": 1,
+    "bien": "Así se corrigen y no se repite.",
+    "mal": "Se buscan las causas para que no vuelva a ocurrir."
+  }
+]
