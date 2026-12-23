@@ -200,6 +200,59 @@ test.describe('Mis cursos y catálogo (HU-T03 #63)', () => {
     expect(await sinDesborde(page)).toBe(true);
   });
 
+  test('T-126: toda la tarjeta abre el detalle del curso, en Mis cursos y en el catálogo', async ({
+    page,
+  }) => {
+    const { empresa } = await crearAndina();
+    const categoria = await crearCategoria('Seguridad');
+    const norma = await trabajador(empresa, 'Norma', 'Quispe');
+    const mio = await crearCurso({
+      titulo: 'Trabajos en altura',
+      categoria: categoria.id,
+      empresa,
+    });
+    const libre = await crearCurso({
+      titulo: 'Orden y limpieza en el taller',
+      categoria: categoria.id,
+      empresa,
+    });
+    await crearMatricula({
+      empresa,
+      usuario: norma,
+      curso: mio.id,
+      estado: 'en_curso',
+      avance: 40,
+    });
+    await iniciarSesionEnNavegador(page, norma);
+
+    for (const [ruta, curso] of [
+      ['/mis-cursos', mio],
+      ['/catalogo', libre],
+    ] as const) {
+      await page.goto(ruta);
+      const t = tarjeta(page, curso.titulo);
+      await expect(t).toBeVisible();
+      const caja = await t.boundingBox();
+      if (!caja) throw new Error('La tarjeta no se dibujó.');
+      // La foto y una zona sin texto.
+      for (const position of [
+        { x: 30, y: caja.height / 2 },
+        { x: caja.width - 12, y: caja.height / 2 },
+      ]) {
+        await t.click({ position });
+        await expect(page).toHaveURL(new RegExp(`/cursos/${curso.id}$`));
+        await page.goBack();
+        await expect(t).toBeVisible();
+      }
+    }
+    // El botón conserva su acción: inscribe sin salir del catálogo.
+    await tarjeta(page, libre.titulo)
+      .getByRole('button', { name: /Inscribirme/ })
+      .click();
+    await expect(page.getByText(`Te inscribiste en ${libre.titulo}.`)).toBeVisible();
+    await expect(page).toHaveURL(/\/catalogo$/);
+  });
+
   test('CP-CUR-12: el catálogo muestra solo lo que el trabajador puede ver', async ({ page }) => {
     const andina = await crearAndina();
     const otra = await crearAndina();
