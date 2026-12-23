@@ -98,7 +98,7 @@ describe('Cursos de la semilla de la etapa 1 (#164)', () => {
       const archivo = (clave: string) =>
         resolve(
           raiz,
-          clave.endsWith('.mp4') ? 'apps/web/public/muestra/videos' : 'packages/db/muestras',
+          clave.endsWith('.mp4') ? 'apps/web/public/videos-muestra' : 'packages/db/muestras',
           clave.replace('muestra/', ''),
         );
       expect(BigInt(statSync(archivo(v.s3_key)).size)).toBe(v.bytes);

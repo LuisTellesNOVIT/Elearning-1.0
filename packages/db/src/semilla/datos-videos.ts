@@ -1,5 +1,5 @@
 // Videos de muestra de los cursos y su lección (los carga semilla-videos.ts). `bytes` es el tamaño real
-// de cada archivo de `apps/web/public/muestra/videos/`; los subtítulos van en `packages/db/muestras/`.
+// de cada archivo de `apps/web/public/videos-muestra/`; los subtítulos van en `packages/db/muestras/`.
 import { muestra } from './datos-etapa-1.js';
 
 export interface VideoSemilla {

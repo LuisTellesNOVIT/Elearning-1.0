@@ -2,7 +2,7 @@ import { readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AlmacenArchivos } from './almacen-archivos.js';
-import { ArchivosMuestra, carpetasMuestras } from './muestras.js';
+import { ArchivosMuestra, carpetasMuestras, urlWebDeVideo } from './muestras.js';
 
 /** Claves y tipo de las muestras de una carpeta del repositorio. */
 const archivos = (carpeta: string, extension: string, tipo: string) =>
@@ -11,7 +11,7 @@ const archivos = (carpeta: string, extension: string, tipo: string) =>
     .map((n) => [`muestra/${n}`, tipo] as const);
 
 /** Almacén en memoria: solo lo que usa ArchivosMuestra. */
-function almacenDePrueba() {
+function almacenDePrueba(APP_ENTORNO: 'pruebas' | 'produccion' = 'pruebas') {
   const guardados = new Map<string, { bytes: number; tipo: string }>();
   const existe = vi.fn((clave: string) => Promise.resolve(guardados.has(clave)));
   const almacen = {
@@ -22,29 +22,20 @@ function almacenDePrueba() {
     },
   } as unknown as AlmacenArchivos;
   return {
-    muestras: new ArchivosMuestra(almacen, { WEB_ORIGEN: 'https://web.prueba' }),
+    muestras: new ArchivosMuestra(almacen, { APP_ENTORNO, WEB_ORIGEN: 'https://web.prueba' }),
     guardados,
     existe,
   };
 }
 
 describe('Archivos de muestra (T-107 #511, T-112 #519, decisión #24)', () => {
-  beforeEach(() =>
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(() => Promise.resolve(new Response('', { status: 404 }))),
-    ),
-  );
-  afterEach(() => {
-    vi.unstubAllEnvs();
-    vi.unstubAllGlobals();
-  });
+  // El ambiente de pruebas es el despliegue «production» de Vercel (T-123 #538).
+  beforeEach(() => vi.stubEnv('VERCEL_ENV', 'production'));
+  afterEach(() => vi.unstubAllEnvs());
 
-  it('sube el video, los subtítulos y el PDF la primera vez, con su tipo, y no vuelve a consultar', async () => {
-    vi.stubEnv('APP_ENTORNO', 'pruebas');
+  it('sube los subtítulos y el PDF la primera vez, con su tipo, y no vuelve a consultar', async () => {
     const { muestras, guardados, existe } = almacenDePrueba();
     const tipos = {
-      ...Object.fromEntries(archivos('apps/web/public/muestra/videos', '.mp4', 'video/mp4')),
       ...Object.fromEntries(archivos('packages/db/muestras', '.vtt', 'text/vtt')),
       'muestra/documento-muestra.pdf': 'application/pdf',
     };
@@ -55,36 +46,31 @@ describe('Archivos de muestra (T-107 #511, T-112 #519, decisión #24)', () => {
       expect(guardados.get(clave)?.bytes, clave).toBeGreaterThan(0);
     }
     expect(existe).toHaveBeenCalledTimes(Object.keys(tipos).length);
-    expect(fetch).not.toHaveBeenCalled();
   });
 
-  it('en Vercel trae el video de la web y, si la web falla, lo intenta de nuevo (T-121 #532)', async () => {
-    vi.stubEnv('APP_ENTORNO', 'pruebas');
-    const { muestras, guardados } = almacenDePrueba();
-    const clave = 'muestra/video-solo-web.mp4';
-    const responder = (cuerpo: string, status: number, tipo: string) =>
-      vi
-        .mocked(fetch)
-        .mockResolvedValueOnce(new Response(cuerpo, { status, headers: { 'content-type': tipo } }));
-    responder('error', 503, 'text/plain');
-    await muestras.asegurar(clave);
-    responder('<html>', 200, 'text/html');
-    await muestras.asegurar(clave);
-    expect(guardados.size).toBe(0);
-    responder('video', 200, 'video/mp4');
-    await muestras.asegurar(clave);
-    expect(guardados.get(clave)).toEqual({ bytes: 5, tipo: 'video/mp4' });
-    expect(fetch).toHaveBeenLastCalledWith(
-      new URL('https://web.prueba/muestra/videos/video-solo-web.mp4'),
-      expect.anything(),
-    );
+  it('la lección usa el video que publica la web, también en el ambiente de pruebas de Vercel (T-123 #538)', () => {
+    const config = { APP_ENTORNO: 'pruebas', WEB_ORIGEN: 'https://web.prueba' } as const;
+    const videos = archivos('apps/web/public/videos-muestra', '.mp4', 'video/mp4');
+    expect(videos).toHaveLength(7);
+    for (const [clave] of videos) {
+      expect(urlWebDeVideo(clave, config)).toBe(
+        clave.replace('muestra/', 'https://web.prueba/videos-muestra/'),
+      );
+      expect(urlWebDeVideo(clave, { ...config, APP_ENTORNO: 'produccion' })).toBeNull();
+    }
+    // Sin archivo en la web: el video vacío de la semilla, los de las empresas y los demás tipos.
+    for (const clave of [
+      'muestra/video-muestra.mp4',
+      'empresas/1/video-sst.mp4',
+      'muestra/documento-muestra.pdf',
+    ])
+      expect(urlWebDeVideo(clave, config)).toBeNull();
   });
 
   it('una muestra que no existe no interrumpe la lección ni se vuelve a buscar', async () => {
-    vi.stubEnv('APP_ENTORNO', 'pruebas');
     const { muestras, guardados, existe } = almacenDePrueba();
-    await muestras.asegurar('muestra/no-existe.mp4');
-    await muestras.asegurar('muestra/no-existe.mp4');
+    await muestras.asegurar('muestra/no-existe.pdf');
+    await muestras.asegurar('muestra/no-existe.pdf');
     expect(guardados.size).toBe(0);
     expect(existe).toHaveBeenCalledTimes(1);
   });
@@ -95,11 +81,11 @@ describe('Archivos de muestra (T-107 #511, T-112 #519, decisión #24)', () => {
   });
 
   it('no toca los archivos de las empresas ni sube muestras en producción', async () => {
-    const { muestras, existe } = almacenDePrueba();
-    vi.stubEnv('APP_ENTORNO', 'pruebas');
-    await muestras.asegurar('empresas/1/video.mp4');
-    vi.stubEnv('APP_ENTORNO', 'produccion');
-    await muestras.asegurar('muestra/video-rcp-animado.mp4');
-    expect(existe).not.toHaveBeenCalled();
+    const pruebas = almacenDePrueba();
+    await pruebas.muestras.asegurar('empresas/1/video.mp4');
+    expect(pruebas.existe).not.toHaveBeenCalled();
+    const produccion = almacenDePrueba('produccion');
+    await produccion.muestras.asegurar('muestra/documento-muestra.pdf');
+    expect(produccion.existe).not.toHaveBeenCalled();
   });
 });
