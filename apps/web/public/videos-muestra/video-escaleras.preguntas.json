@@ -1,0 +1,26 @@
+[
+  {
+    "momento": 22.7,
+    "pregunta": "La escalera llega a 4 metros de altura. ¿A qué distancia va su base?",
+    "opciones": ["A 1 metro de la pared", "Pegada a la pared", "A 3 metros de la pared"],
+    "correcta": 0,
+    "bien": "Es la relación 4 a 1.",
+    "mal": "Por cada 4 metros de altura, sepárala 1 metro de la pared."
+  },
+  {
+    "momento": 35.7,
+    "pregunta": "El andamio no tiene tarjeta de inspección. ¿Subes?",
+    "opciones": ["Sí, si se ve firme", "No, pido que lo inspeccionen", "Sí, pero con arnés"],
+    "correcta": 1,
+    "bien": "Sin tarjeta no se usa.",
+    "mal": "A simple vista no se ven todas las fallas. No subas."
+  },
+  {
+    "momento": 51.7,
+    "pregunta": "Un compañero queda colgado del arnés. ¿Qué haces?",
+    "opciones": ["Espero a que suba solo", "Corto la línea", "Activo el rescate de inmediato"],
+    "correcta": 2,
+    "bien": "Cada minuto suspendido lo pone en peligro.",
+    "mal": "Hay que bajarlo cuanto antes, con el plan de rescate."
+  }
+]

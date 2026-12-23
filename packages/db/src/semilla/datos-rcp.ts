@@ -3,6 +3,7 @@
 // evaluación final. En los casos, la opción correcta va en negrita y cada una explica por qué.
 import { muestra } from './datos-etapa-1.js';
 import type { VideoSemilla } from './datos-videos.js';
+import { type CursoEnPartes, decision } from './partes.js';
 
 export const VIDEO_HERIDAS: VideoSemilla = {
   curso: 'RCP',
@@ -16,14 +17,6 @@ export const VIDEO_HERIDAS: VideoSemilla = {
     'Un corte, una quemadura, un golpe fuerte. Lo que haces en los primeros minutos puede evitar un daño mayor. Uno: protégete y pide ayuda. Asegura la zona, ponte guantes y llama al 106. Dos: si sangra, presiona fuerte con una gasa o tela limpia. No la retires: si se moja, pon otra encima. Tres: si es una quemadura, enfríala al menos diez minutos con agua corriente. ¡Nada de hielo, cremas ni pasta dental! Cuatro: cubre la quemadura con un paño limpio, sin apretar. No revientes las ampollas ni jales la ropa pegada. Cinco: ¿posible fractura? No intentes acomodarla. Inmovilízala en la posición en que está. Seis: si se golpeó la cabeza, el cuello o la espalda, no lo muevas, salvo peligro inmediato. Acompáñalo hasta que llegue la ayuda. Recuerda: presiona, enfría e inmoviliza. ¡Con calma y sin demora! Video de muestra. No reemplaza la capacitación práctica de tu empresa. Voz generada por computadora.',
   ),
 };
-
-const decision = (pregunta: string, opciones: [texto: string, porque: string][], ok: number) =>
-  `<h3>${pregunta}</h3><ol>${opciones
-    .map(
-      ([texto, porque], i) =>
-        `<li>${i === ok ? `<strong>${texto}</strong>` : texto}<blockquote>${porque}</blockquote></li>`,
-    )
-    .join('')}</ol>`;
 
 const LECTURA_REANIMA = `<p>Ante una emergencia, sigue la regla <strong>PAS: proteger, avisar y socorrer</strong>. Siempre en ese orden.</p>
 <h3>1. Protege: primero tu seguridad</h3>
@@ -135,22 +128,7 @@ const CASO_HERIDAS =
   ) +
   `<p>Controlaste el sangrado e inmovilizaste la muñeca. Acompaña a Carmen, háblale con calma y vigílala hasta que la atienda el personal de salud.</p>`;
 
-export interface LeccionRcp {
-  /** Título de la lección actual que se reutiliza: conserva su avance y sus notas. */
-  desde: string;
-  titulo: string;
-  duracion_min: number;
-  /** Texto nuevo; sin él, la lección es un video. */
-  contenido_texto?: string;
-  /** Video nuevo; sin él ni texto, la lección no cambia de contenido y conserva todo su avance. */
-  video?: VideoSemilla;
-}
-
-export const PARTES_RCP: readonly {
-  desde: string;
-  titulo: string;
-  lecciones: readonly LeccionRcp[];
-}[] = [
+export const PARTES_RCP: CursoEnPartes['partes'] = [
   {
     desde: muestra('Reanimación cardiopulmonar'),
     titulo: muestra('Parte 1 · Asegura y reanima'),

@@ -6,7 +6,8 @@ import { crearCategoria, crearCurso, crearMatricula } from '../casos/datos-curso
 // T-101 (#493; pedido de NOVIT del 21/12/2026): las tarjetas de Mis cursos y del catálogo, a la
 // mitad. En 1440 px entran 4 por fila, de 260 a 300 px de ancho, con la foto en 16:9 y las tarjetas
 // de cada fila alineadas (T-96); en 360 px, una sola columna con la acción de 40 px como mínimo.
-// T-109 (#515): las dos pantallas pasan a tarjetas compactas con la foto a la izquierda, 3 por fila.
+// T-128 (#547; pedido de NOVIT del 23/12/2026): la foto vuelve a ir arriba, completa, con el texto
+// debajo; reemplaza la foto a la izquierda de T-109 (#515).
 
 interface Medida {
   x: number;
@@ -97,10 +98,10 @@ test.describe('Tarjetas de cursos al 50 % (T-101 #493)', () => {
   }
 
   for (const [ruta, porFila, minimo, maximo] of [
-    ['/mis-cursos', 3, 340, 400],
-    ['/catalogo', 3, 340, 400],
+    ['/mis-cursos', 4, 260, 300],
+    ['/catalogo', 4, 260, 300],
   ] as const) {
-    test(`T-101, T-109: en 1440 px, ${ruta} muestra ${porFila} tarjetas por fila y alineadas`, async ({
+    test(`T-101, T-128: en 1440 px, ${ruta} muestra ${porFila} tarjetas por fila y alineadas`, async ({
       page,
     }, info) => {
       test.skip(info.project.name !== 'escritorio', 'Solo en escritorio.');
@@ -115,8 +116,9 @@ test.describe('Tarjetas de cursos al 50 % (T-101 #493)', () => {
       for (const m of medidas) {
         expect(m.ancho).toBeGreaterThanOrEqual(minimo);
         expect(m.ancho).toBeLessThanOrEqual(maximo);
-        // La foto ocupa todo el alto de la tarjeta.
-        expect(m.alto - m.foto.alto).toBeLessThanOrEqual(2);
+        // Foto horizontal 16:9 a todo el ancho.
+        expect(m.ancho - m.foto.ancho).toBeLessThanOrEqual(2);
+        expect(m.foto.ancho / m.foto.alto).toBeCloseTo(16 / 9, 1);
       }
       // T-96: en cada fila, el mismo alto, la barra y la acción a la misma altura.
       for (const fila of filas(medidas)) {

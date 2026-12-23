@@ -323,7 +323,7 @@ test.describe('Mis cursos y catálogo (HU-T03 #63)', () => {
     await expect(page.getByRole('heading', { name: archivado.titulo, level: 2 })).toBeVisible();
     await expect(page.getByText(/Curso archivado/)).toBeVisible();
     await expect(
-      page.getByRole('listitem').filter({ hasText: /^Lección 3\s*Lectura\s*10 min/ }),
+      page.getByRole('listitem').filter({ hasText: /^Paso \d+\s*Lección 3\s*Lectura\s*10 min/ }),
     ).toBeVisible();
     await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '33');
     expect(await sinDesborde(page)).toBe(true);

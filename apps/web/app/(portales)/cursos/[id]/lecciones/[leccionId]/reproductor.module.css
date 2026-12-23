@@ -95,8 +95,8 @@
 .temarioLeccion {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 5px 8px;
+  gap: 8px;
+  padding: 5px 6px;
   color: var(--color-texto);
   text-decoration: none;
   border-radius: 10px;
@@ -371,7 +371,17 @@
   padding: 9px 12px;
   text-align: left;
   vertical-align: top;
+  /* Las columnas no se achican hasta partir palabras. */
+  overflow-wrap: break-word;
   border: 1px solid var(--color-borde);
+}
+
+@media (max-width: 600px) {
+  .texto :is(th, td) {
+    padding: 7px 6px;
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
 }
 
 .texto th {

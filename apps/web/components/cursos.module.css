@@ -346,7 +346,7 @@
 .temario {
   display: grid;
   gap: 10px;
-  margin: 0;
+  margin: 10px 0;
   padding: 0;
   list-style: none;
 }

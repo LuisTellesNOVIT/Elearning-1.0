@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { claseLeccion, esMuestra, tituloLimpio } from './clase-leccion';
+import { claseLeccion, esMuestra, pasosDelCurso, tituloLimpio } from './clase-leccion';
 
 describe('T-125 · clase de cada lección', () => {
   it('sale del tipo; el caso práctico, del título', () => {
@@ -18,5 +18,20 @@ describe('T-125 · clase de cada lección', () => {
     expect(tituloLimpio('[MUESTRA] Puntos clave: RCP')).toBe('Puntos clave: RCP');
     expect(esMuestra('[MUESTRA] X')).toBe(true);
     expect(esMuestra('X')).toBe(false);
+  });
+});
+
+describe('T-127 · pasos numerados', () => {
+  it('sigue la cuenta entre partes y la evaluación es el último paso', () => {
+    const pasos = pasosDelCurso([
+      { lecciones: [{ id: 'a' }, { id: 'b' }] },
+      { lecciones: [{ id: 'c' }] },
+    ]);
+    expect([...pasos.numero]).toEqual([
+      ['a', 1],
+      ['b', 2],
+      ['c', 3],
+    ]);
+    expect(pasos.evaluacion).toBe(4);
   });
 });

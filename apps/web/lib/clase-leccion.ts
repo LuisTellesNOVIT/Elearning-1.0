@@ -28,6 +28,12 @@ export function claseLeccion({ tipo, titulo }: { tipo: string; titulo: string })
   return CASO.test(titulo.replace(MUESTRA, '')) ? 'caso' : 'lectura';
 }
 
+/** Número de paso de cada lección en todo el curso (T-127). La evaluación final es el último paso. */
+export function pasosDelCurso(modulos: readonly { lecciones: readonly { id: string }[] }[]) {
+  const ids = modulos.flatMap((m) => m.lecciones.map((l) => l.id));
+  return { numero: new Map(ids.map((id, i) => [id, i + 1])), evaluacion: ids.length + 1 };
+}
+
 /** Título sin «[MUESTRA]» ni el tipo repetido: la etiqueta ya lo dice. */
 export function tituloLimpio(titulo: string): string {
   const sinMarca = titulo.replace(MUESTRA, '');

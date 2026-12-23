@@ -24,10 +24,15 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import estilos from '../../../../components/cursos.module.css';
 import { NecesitasConexion, useConexion } from '../../../../components/conexion';
-import { EtiquetaClase, FichaClase } from '../../../../components/clase-leccion';
+import { EtiquetaClase, FichaClase, NumeroPaso } from '../../../../components/clase-leccion';
 import { DescargaCurso } from '../../../../components/descarga-curso';
 import { PortalConSesion } from '../../../../components/portal-con-sesion';
-import { claseLeccion, esMuestra, tituloLimpio } from '../../../../lib/clase-leccion';
+import {
+  claseLeccion,
+  esMuestra,
+  pasosDelCurso,
+  tituloLimpio,
+} from '../../../../lib/clase-leccion';
 import { cursoDescargado, detalleDescargado } from '../../../../lib/descargas';
 import {
   type CursoDetalle,
@@ -192,6 +197,7 @@ function DetalleCurso({
 
   const m = curso.mi_matricula;
   const descargado = cursoDescargado(usuarioId, curso.id);
+  const pasos = pasosDelCurso(curso.modulos);
   const lecciones = curso.modulos.reduce((n, mod) => n + mod.lecciones.length, 0);
   // RN-PRO-07: con la matrícula vencida ya no se descarga; sin red, solo se ve lo ya descargado.
   const descargables =
@@ -336,56 +342,66 @@ function DetalleCurso({
             {curso.modulos.length === 0 ? (
               <p className={estilos.meta}>El curso aún no tiene módulos.</p>
             ) : (
-              <ol className={estilos.temario}>
-                {curso.modulos.map((mod) => (
-                  <li key={mod.id} className={estilos.modulo}>
-                    <h3>{tituloLimpio(mod.titulo)}</h3>
-                    <ol className={estilos.lecciones}>
-                      {mod.lecciones.map((l) => (
-                        <li
-                          key={l.id}
-                          className={
-                            l.mi_progreso === 'completada' ? estilos.leccionCompletada : undefined
-                          }
-                        >
-                          <FichaClase clase={claseLeccion(l)} />
-                          <span className={estilos.leccionNombre}>
-                            {sinConexion && descargado?.lecciones.includes(l.id) ? (
-                              <Link href={rutaLeccion(curso.id, l.id)}>
-                                {tituloLimpio(l.titulo)}
-                              </Link>
-                            ) : (
-                              tituloLimpio(l.titulo)
-                            )}
-                            <span className={estilos.leccionDatos}>
-                              <EtiquetaClase clase={claseLeccion(l)} /> {duracion(l.duracion_min)}
+              <>
+                <p className={estilos.meta}>
+                  Sigue los pasos del 1 al {pasos.evaluacion}, en orden.
+                </p>
+                <ol className={estilos.temario}>
+                  {curso.modulos.map((mod) => (
+                    <li key={mod.id} className={estilos.modulo}>
+                      <h3>{tituloLimpio(mod.titulo)}</h3>
+                      <ol className={estilos.lecciones}>
+                        {mod.lecciones.map((l) => (
+                          <li
+                            key={l.id}
+                            className={
+                              l.mi_progreso === 'completada' ? estilos.leccionCompletada : undefined
+                            }
+                          >
+                            <NumeroPaso
+                              numero={pasos.numero.get(l.id) ?? 0}
+                              hecho={l.mi_progreso === 'completada'}
+                            />
+                            <FichaClase clase={claseLeccion(l)} />
+                            <span className={estilos.leccionNombre}>
+                              {sinConexion && descargado?.lecciones.includes(l.id) ? (
+                                <Link href={rutaLeccion(curso.id, l.id)}>
+                                  {tituloLimpio(l.titulo)}
+                                </Link>
+                              ) : (
+                                tituloLimpio(l.titulo)
+                              )}
+                              <span className={estilos.leccionDatos}>
+                                <EtiquetaClase clase={claseLeccion(l)} /> {duracion(l.duracion_min)}
+                              </span>
                             </span>
-                          </span>
-                          {sinConexion && !descargado?.lecciones.includes(l.id) ? (
-                            <NecesitasConexion />
-                          ) : null}
-                          {l.mi_progreso === 'completada' ? (
-                            <span className={estilos.marcaCompletada}>
-                              <span aria-hidden="true">✓</span> Completada
-                            </span>
-                          ) : l.mi_progreso === 'en_curso' ? (
-                            <span className={estilos.marcaEnCurso}>En curso</span>
-                          ) : null}
-                        </li>
-                      ))}
-                    </ol>
-                  </li>
-                ))}
-                <li className={`${estilos.modulo} ${estilos.moduloEvaluacion}`}>
-                  <FichaClase clase="evaluacion" />
-                  <span>
-                    <strong>Evaluación final</strong>
-                    <span className={estilos.leccionDatos}>
-                      Se habilita al completar las lecciones. Es la única que cuenta para tu nota.
+                            {sinConexion && !descargado?.lecciones.includes(l.id) ? (
+                              <NecesitasConexion />
+                            ) : null}
+                            {l.mi_progreso === 'completada' ? (
+                              <span className={estilos.marcaCompletada}>
+                                <span aria-hidden="true">✓</span> Completada
+                              </span>
+                            ) : l.mi_progreso === 'en_curso' ? (
+                              <span className={estilos.marcaEnCurso}>En curso</span>
+                            ) : null}
+                          </li>
+                        ))}
+                      </ol>
+                    </li>
+                  ))}
+                  <li className={`${estilos.modulo} ${estilos.moduloEvaluacion}`}>
+                    <NumeroPaso numero={pasos.evaluacion} />
+                    <FichaClase clase="evaluacion" />
+                    <span>
+                      <strong>Evaluación final</strong>
+                      <span className={estilos.leccionDatos}>
+                        Se habilita al completar las lecciones. Es la única que cuenta para tu nota.
+                      </span>
                     </span>
-                  </span>
-                </li>
-              </ol>
+                  </li>
+                </ol>
+              </>
             )}
             {curso.modulos.some((mod) => esMuestra(mod.titulo)) ? (
               <p className={estilos.meta}>Este curso tiene contenido de muestra.</p>
