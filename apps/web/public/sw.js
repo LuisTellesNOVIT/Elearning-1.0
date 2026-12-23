@@ -93,6 +93,8 @@ async function pagina(solicitud) {
 self.addEventListener('fetch', (evento) => {
   const solicitud = evento.request;
   if (solicitud.method !== 'GET') return;
+  // Los videos se piden por partes (206) y la caché no las admite: guardarlas cortaba el video (#536).
+  if (solicitud.headers.has('range')) return;
   const url = new URL(solicitud.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/v1/')) return;
