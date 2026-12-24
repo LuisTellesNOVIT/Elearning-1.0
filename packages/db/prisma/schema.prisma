@@ -225,10 +225,12 @@ model Aseguradora {
 
   curso_base Curso? @relation("CursoBaseDeAseguradora", fields: [curso_base_id], references: [id], onDelete: Restrict)
 
-  empresas      Empresa[]
-  usuarios      Usuario[]
-  integraciones Integracion[]
-  leads         Lead[]
+  empresas          Empresa[]
+  usuarios          Usuario[]
+  integraciones     Integracion[]
+  leads             Lead[]
+  // T-135 (#562)
+  ajustes_plantilla PlantillaAjuste[]
 
   @@index([curso_base_id])
   @@map("aseguradora")
@@ -291,6 +293,8 @@ model Empresa {
   comunidades           Comunidad[]
   leads_convertidos     Lead[]                @relation("LeadEmpresaCreada")
   leads_existentes      Lead[]                @relation("LeadEmpresaExistente")
+  // T-135 (#562)
+  ajustes_plantilla     PlantillaAjuste[]
 
   @@index([aseguradora_id])
   @@index([nro_poliza_sctr])
@@ -461,6 +465,8 @@ model Usuario {
   leads_asesorados       Lead[]
   notas_lead             LeadNota[]
   cambios_correo         CambioCorreo[]
+  // T-135 (#562)
+  ajustes_plantilla      PlantillaAjuste[]
 
   // RN-USR-01: en SQL se crea con NULLS NOT DISTINCT.
   @@unique([empresa_id, tipo_documento, nro_documento])
@@ -1625,9 +1631,42 @@ model PlantillaMensaje {
 
   envios           EnvioMensaje[]
   automatizaciones Automatizacion[]
+  ajustes          PlantillaAjuste[]
 
   @@unique([clave, canal])
   @@map("plantilla_mensaje")
+}
+
+/// Lo que NOVIT, la aseguradora o la empresa cambian de un correo del catálogo (T-135 #562, RN-NOT-08 y
+/// RN-NOT-09). Sin empresa ni aseguradora es la fila de la plataforma, la única con texto (CHECK).
+model PlantillaAjuste {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  plantilla_id    String   @db.Uuid
+  empresa_id      String?  @db.Uuid
+  aseguradora_id  String?  @db.Uuid
+  /// Nulo = el del catálogo.
+  asunto          String?  @db.VarChar(150)
+  mensaje         String?
+  boton           String?  @db.VarChar(40)
+  /// Nulo = no lo cambió: manda el nivel siguiente.
+  activa          Boolean?
+  /// Momento de envío: { tipo, valor } o { tipo, frecuencia, dia, hora }.
+  config          Json?    @db.JsonB
+  actualizado_por String   @db.Uuid
+  creado_en       DateTime @default(now()) @db.Timestamptz(6)
+  actualizado_en  DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  plantilla   PlantillaMensaje @relation(fields: [plantilla_id], references: [id], onDelete: Restrict)
+  empresa     Empresa?         @relation(fields: [empresa_id], references: [id], onDelete: Restrict)
+  aseguradora Aseguradora?     @relation(fields: [aseguradora_id], references: [id], onDelete: Restrict)
+  usuario     Usuario          @relation(fields: [actualizado_por], references: [id], onDelete: Restrict)
+
+  /// En SQL, con NULLS NOT DISTINCT: una sola fila de la plataforma por plantilla.
+  @@unique([plantilla_id, empresa_id, aseguradora_id])
+  @@index([empresa_id])
+  @@index([aseguradora_id])
+  @@index([actualizado_por])
+  @@map("plantilla_ajuste")
 }
 
 /// Campana del usuario. Cada persona ve solo las suyas (RLS).
@@ -2102,6 +2141,8 @@ model Automatizacion {
   /// Variante de correo del mensaje del catálogo (RN-NOT-01, P-113 #212).
   plantilla_id   String               @db.Uuid
   activa         Boolean
+  /// T-135 (#562): desde cuándo cuenta lo que ocurre; nulo = creado_en. Evita avisar por hechos antiguos.
+  vigente_desde  DateTime?            @db.Timestamptz(6)
   creado_en      DateTime             @default(now()) @db.Timestamptz(6)
   actualizado_en DateTime             @default(now()) @updatedAt @db.Timestamptz(6)
 

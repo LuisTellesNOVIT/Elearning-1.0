@@ -128,13 +128,17 @@ export const TABLAS_ETAPA_4 = [
   'cambio_correo',
 ] as const;
 
-/** Tablas que crean las migraciones hasta hoy (etapas 0 a 4). */
+/** T-135 (#562): plantillas de correo por rol (4.10; RN-NOT-08 y RN-NOT-09). */
+export const TABLAS_T135 = ['plantilla_ajuste'] as const;
+
+/** Tablas que crean las migraciones hasta hoy (etapas 0 a 4 y T-135). */
 export const TABLAS_MIGRADAS = [
   ...TABLAS_ETAPA_0,
   ...TABLAS_ETAPA_1,
   ...TABLAS_ETAPA_2,
   ...TABLAS_ETAPA_3,
   ...TABLAS_ETAPA_4,
+  ...TABLAS_T135,
 ] as const;
 
 /**

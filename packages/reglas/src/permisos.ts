@@ -98,6 +98,12 @@ export const MATRIZ_PERMISOS = {
   'matricula.gestionar': E,
   'certificado.ver': { trabajador: 'propio', admin_empresa: 'empresa', superadmin: 'todo' },
   'automatizacion.gestionar': E,
+  /** T-135 (#562, RN-NOT-08): plantillas de correo, cada uno en su alcance; el texto, solo NOVIT. */
+  'plantilla.gestionar': {
+    admin_empresa: 'empresa',
+    admin_aseguradora: 'aseguradora',
+    superadmin: 'todo',
+  },
   'reporte.exportar': {
     admin_empresa: 'empresa',
     admin_aseguradora: 'aseguradora',

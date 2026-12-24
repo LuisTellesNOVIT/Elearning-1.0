@@ -21,7 +21,7 @@ describe('Plantillas de correo por rol (RN-NOT-08, T-135)', () => {
     expect(`${r.asunto}${r.texto}${r.html}`).not.toMatch(/\{\{|undefined|NaN/);
     expect(p.asunto.length).toBeLessThanOrEqual(150);
     expect(p.boton === null).toBe(!r.html.includes('text-decoration:none'));
-    if (p.boton !== null) expect(r.texto).toContain('https://ejemplo.test/ingresar');
+    if (p.boton !== null) expect(r.texto).toContain('https://ejemplo.test/');
     if (p.diseno === 'codigo') expect(r.html).toContain('482915');
   });
 

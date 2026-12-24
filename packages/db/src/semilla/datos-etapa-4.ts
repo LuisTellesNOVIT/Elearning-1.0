@@ -5,6 +5,7 @@
 // etapa 0; las fechas de la comunidad se cuentan desde el día de la carga, para que el ranking de los
 // últimos 30 días (RN-COM-10) siempre tenga datos.
 
+import { CATALOGO_CORREOS } from '@novit/reglas';
 import type { PlantillaSemilla } from './datos-etapa-2.js';
 import type { CuentaSemilla } from './datos-etapa-0.js';
 
@@ -614,3 +615,24 @@ export const PLANTILLAS_T79: readonly PlantillaSemilla[] = [
     activa: false,
   },
 ];
+
+/**
+ * T-135 (#562): los 20 correos nuevos del catálogo (CATALOGO_CORREOS de @novit/reglas), solo de canal
+ * correo. El correo se arma con el catálogo y el ajuste de NOVIT (RN-NOT-08); esta fila da la clave de
+ * envio_mensaje y un texto de respaldo. La migración 20270102000000_t135_plantillas_correo las inserta
+ * con este mismo texto (migracion-t135.test.ts).
+ */
+export const PLANTILLAS_T135: readonly PlantillaSemilla[] = CATALOGO_CORREOS.filter(
+  (p) => p.nueva,
+).map((p) => ({
+  clave: p.clave,
+  canal: 'correo',
+  asunto: p.asunto,
+  cuerpo: [
+    ...(p.saludo ? ['Hola, {{nombre}}.'] : []),
+    p.mensaje,
+    ...(p.boton === null ? [] : [`${p.boton}: {{enlace}}`]),
+    PIE,
+  ].join('\n\n'),
+  activa: true,
+}));

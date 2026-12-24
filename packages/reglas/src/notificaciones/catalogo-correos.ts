@@ -1,3 +1,4 @@
+import { rutaDeMuestra } from './destinos-correo.js';
 import type { RolCorreo, DisenoCorreo } from './correo-html.js';
 
 /** Momento de envío que se puede configurar (RN-NOT-09). */
@@ -1103,5 +1104,7 @@ export function plantillaCorreo(clave: string): PlantillaCorreo | undefined {
 
 /** Variables de ejemplo de una plantilla. */
 export function ejemploCorreo(p: PlantillaCorreo): Record<string, string> {
-  return { ...EJEMPLO_CORREO, enlace: 'https://ejemplo.test/ingresar', ...p.ejemplo };
+  // Un enlace personal (con token) no se inventa: la muestra lleva una dirección que lo dice.
+  const enlace = `https://ejemplo.test${rutaDeMuestra(p.clave) ?? '/enlace-personal'}`;
+  return { ...EJEMPLO_CORREO, enlace, ...p.ejemplo };
 }

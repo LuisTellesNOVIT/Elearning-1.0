@@ -335,13 +335,22 @@ function bloque(c: CorreoParaArmar, base: string): { arriba: string; dentro: str
         dentro: '',
       };
     }
-    case 'encuesta':
+    case 'encuesta': {
+      // Cada número abre la misma encuesta, sin elegir la respuesta por el trabajador.
+      const url = /^https?:\/\/[^\s<>"]+$/.test(v.enlace ?? '') ? e('enlace') : null;
+      const numero = (n: number): string => {
+        const estilo = `display:block;background:#ffffff;border-radius:12px;line-height:50px;${LETRA}font-size:20px;font-weight:900;color:${C.oscuro};text-align:center`;
+        return url === null
+          ? `<div style="${estilo}">${String(n)}</div>`
+          : `<a href="${url}" style="${estilo};text-decoration:none">${String(n)}</a>`;
+      };
       return {
         arriba: '',
         dentro: panel(
-          `${tabla('', `<tr>${[1, 2, 3, 4, 5].map((n) => `<td align="center" style="padding:0 4px"><div style="background:#ffffff;border-radius:12px;line-height:50px;${LETRA}font-size:20px;font-weight:900;color:${C.oscuro};text-align:center">${String(n)}</div></td>`).join('')}</tr>`)}${tabla('margin-top:8px', `<tr><td style="${LETRA}">${chico('Nada útil')}</td><td align="right" style="${LETRA}">${chico('Muy útil')}</td></tr>`)}`,
+          `${tabla('', `<tr>${[1, 2, 3, 4, 5].map((n) => `<td align="center" style="padding:0 4px">${numero(n)}</td>`).join('')}</tr>`)}${tabla('margin-top:8px', `<tr><td style="${LETRA}">${chico('Nada útil')}</td><td align="right" style="${LETRA}">${chico('Muy útil')}</td></tr>`)}`,
         ),
       };
+    }
     case 'archivo':
       return {
         arriba: '',
