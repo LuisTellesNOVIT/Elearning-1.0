@@ -3,6 +3,7 @@ import { registrarAuditoria } from '@novit/db';
 import {
   ACCION_RECORDATORIO,
   claveRecordatorio,
+  enlaceDelCorreo,
   ESTADOS_MATRICULA_PENDIENTE,
   fechaDeLima,
   MENSAJES_RECORDATORIO,
@@ -167,7 +168,6 @@ export class RecordatoriosService {
 
     // Después de confirmar: si la transacción fallara, no sale ningún mensaje (#149). Un fallo de
     // la cola en un envío no detiene a los demás; se registra y se informa al final.
-    const web = this.config.WEB_ORIGEN.replace(/\/$/, '');
     let primerError: Error | null = null;
     for (const u of enviar) {
       try {
@@ -175,7 +175,11 @@ export class RecordatoriosService {
           plantilla: PLANTILLA_RECORDATORIO,
           usuario_id: u.id,
           empresa_id: u.empresa_id,
-          variables: { nombre: u.nombres, empresa: u.empresa, enlace: `${web}/mis-cursos` },
+          variables: {
+            nombre: u.nombres,
+            empresa: u.empresa,
+            enlace: enlaceDelCorreo('recordatorio_manual', this.config.WEB_ORIGEN),
+          },
           origen: 'aviso',
           audiencia: 'trabajador',
           campana: {

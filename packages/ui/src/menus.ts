@@ -23,6 +23,7 @@ export type PermisoMenu =
   | 'calificacion.ver'
   | 'ruta.gestionar'
   | 'automatizacion.gestionar'
+  | 'plantilla.gestionar'
   | 'certificado.ver'
   | 'reporte.ver'
   | 'encuesta.ver_resultados'
@@ -158,6 +159,14 @@ export const menuAdmin: readonly OpcionMenu[] = [
     permiso: 'automatizacion.gestionar',
     grupo: 'Seguimiento',
   },
+  /** «Plantillas de correo» (T-135 #562, RN-NOT-08): el admin de empresa activa y ajusta los días. */
+  {
+    etiqueta: 'Plantillas de correo',
+    ruta: '/admin/plantillas-correo',
+    icono: 'correo',
+    permiso: 'plantilla.gestionar',
+    grupo: 'Seguimiento',
+  },
   {
     etiqueta: 'Certificados',
     ruta: '/admin/certificados',
@@ -241,6 +250,13 @@ export const menuConsola: readonly OpcionMenu[] = [
     ruta: '/consola/integraciones',
     icono: 'integraciones',
     permiso: 'integracion.gestionar',
+  },
+  /** «Plantillas de correo» (T-135 #562, RN-NOT-08): admin de aseguradora y superadmin. */
+  {
+    etiqueta: 'Plantillas de correo',
+    ruta: '/consola/plantillas-correo',
+    icono: 'correo',
+    permiso: 'plantilla.gestionar',
   },
   /** «Equipo» (HU-S06 #325, P-157 #321): admin de aseguradora y superadmin. Solo el superadmin. */
   {

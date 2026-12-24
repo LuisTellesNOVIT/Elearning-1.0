@@ -15,7 +15,6 @@ import { configurarAplicacion } from '../src/aplicacion.js';
 import { BaseDatos } from '../src/base-datos/base-datos.js';
 import { SERVICIO_COLAS, type ServicioColas } from '../src/infraestructura/colas/servicio-colas.js';
 import type { CorreoLocal } from '../src/infraestructura/correo/correo-local.js';
-import { SERVICIO_CORREO } from '../src/infraestructura/correo/servicio-correo.js';
 import {
   type CuentaPrueba,
   clienteDuenio,
@@ -24,7 +23,12 @@ import {
   dniAleatorio,
   URL_PRUEBAS,
 } from './datos-acceso.js';
-import { candadoIntegraciones, configuracionDePrueba, JWT_SECRETO_PRUEBAS } from './utilidades.js';
+import {
+  candadoIntegraciones,
+  configuracionDePrueba,
+  JWT_SECRETO_PRUEBAS,
+  correoLocalDe,
+} from './utilidades.js';
 
 // T-14 (#143): ajustes del acceso tras la revisión de calidad de la etapa 0 (comentario en #93).
 // A3: empresa suspendida (RN-ORG-03, CP-ORG-03) y los menores B1, B2, B3, B5 y B6 contra
@@ -65,7 +69,7 @@ beforeAll(async () => {
   configurarAplicacion(app, configuracionDePrueba());
   await app.init();
   servidor = app.getHttpServer();
-  correo = app.get<CorreoLocal>(SERVICIO_CORREO);
+  correo = correoLocalDe(app);
 });
 
 afterAll(async () => {

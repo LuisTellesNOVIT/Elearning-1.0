@@ -13,6 +13,7 @@ import {
   MENSAJES_ACCESO,
   MENSAJES_INTEGRACION,
   mensajeCodigoIncorrecto,
+  plantillaCorreo,
   secretoVigente,
   type TipoIntegracion,
   transicionIntegracionValida,
@@ -31,7 +32,7 @@ import {
   SERVICIO_WHATSAPP,
   type ServicioWhatsapp,
 } from '../infraestructura/whatsapp/servicio-whatsapp.js';
-import { PLANTILLAS_DE_SOLICITUD } from '../notificaciones/reglas-envio.js';
+import { NOMBRE_REMITENTE, PLANTILLAS_DE_SOLICITUD } from '../notificaciones/reglas-envio.js';
 import {
   RELOJ_NOTIFICACIONES,
   type RelojNotificaciones,
@@ -417,17 +418,21 @@ export class IntegracionesService {
     return plantillas.map((p) => {
       const base = p.clave;
       const clave = claveFlujoMensaje(f.tipo === 'correo' ? 'correo' : 'whatsapp', p.clave);
-      const titulo = TITULOS_MENSAJES[base] ?? base;
+      const titulo = TITULOS_MENSAJES[base] ?? plantillaCorreo(base)?.nombre ?? base;
       if (f.tipo === 'correo') {
         const solicitud = PLANTILLAS_DE_SOLICITUD.has(p.clave);
+        // RN-NOT-08: los 12 correos fijos no se desactivan tampoco desde aquí.
+        const fija = plantillaCorreo(p.clave)?.fija === true;
         return {
           clave,
           titulo,
           detalle: solicitud
             ? 'Lo pide la propia persona: siempre activo'
-            : 'Aviso de la plataforma (de 07:00 a 21:00)',
-          activo: solicitud ? true : (valores.get(clave) ?? true),
-          editable: !solicitud,
+            : fija
+              ? 'De seguridad y acceso: siempre activo'
+              : 'Aviso de la plataforma (de 07:00 a 21:00)',
+          activo: solicitud || fija ? true : (valores.get(clave) ?? true),
+          editable: !solicitud && !fija,
         };
       }
       const aprobada = p.activa && p.meta_template !== null;
@@ -636,7 +641,7 @@ export class IntegracionesService {
     }
 
     const configAntes = configCompleta(tipo, antes.config);
-    let configNueva: Record<string, unknown> = { ...configAntes, ...cambiosConfig };
+    const configNueva: Record<string, unknown> = { ...configAntes, ...cambiosConfig };
 
     // Interruptor (08 · Integración).
     let estadoNuevo: EstadoIntegracion = antes.estado;
@@ -663,7 +668,6 @@ export class IntegracionesService {
             },
           ]);
         }
-        configNueva = { ...configNueva, ...prueba.config };
         estadoNuevo = 'conectada';
         activaNueva = true;
       } else {
@@ -674,6 +678,7 @@ export class IntegracionesService {
     }
 
     await this.bd.conAlcance(alcance, async (tx) => {
+      await tx.$queryRaw`SELECT id FROM integracion WHERE id = ${antes.id}::uuid FOR UPDATE`;
       const actual = (await tx.integracion.findUnique({
         where: { id: antes.id },
         select: CAMPOS_FILA,
@@ -707,7 +712,13 @@ export class IntegracionesService {
       await tx.integracion.update({
         where: { id: antes.id },
         data: {
-          config: json(configNueva),
+          // Sobre lo guardado ahora: el modo de pruebas del correo (RN-NOT-10) pudo cambiar mientras
+          // tanto y no debe volver al valor anterior.
+          config: json({
+            ...configCompleta(tipo, actual.config),
+            ...cambiosConfig,
+            ...prueba?.config,
+          }),
           activa: activaNueva,
           estado: estadoNuevo,
           ...(prueba !== null ? { ultima_prueba_en: ahora, ultima_prueba_ok: true } : {}),
@@ -843,6 +854,7 @@ export class IntegracionesService {
     ip: string | undefined,
   ): Promise<EstadoIntegracion> {
     return this.bd.conAlcance(alcance, async (tx) => {
+      await tx.$queryRaw`SELECT id FROM integracion WHERE id = ${f.id}::uuid FOR UPDATE`;
       const actual = await tx.integracion.findUniqueOrThrow({
         where: { id: f.id },
         select: { estado: true, config: true },
@@ -905,7 +917,7 @@ export class IntegracionesService {
       try {
         await this.correo.enviar({
           para: [destino],
-          de: `NOVIT Learning <${String(config.remitente_administrador)}>`,
+          de: `${NOMBRE_REMITENTE} <${String(config.remitente_administrador)}>`,
           asunto: 'Correo de prueba · NOVIT Learning',
           texto:
             'Este es un correo de prueba de la integración de correo de NOVIT Learning. Si lo recibiste, la conexión funciona.',
@@ -1097,7 +1109,7 @@ export class IntegracionesService {
       try {
         await this.correo.enviar({
           para: [await this.correoDePrueba(alcance, config)],
-          de: `NOVIT Learning <${String(config.remitente_administrador)}>`,
+          de: `${NOMBRE_REMITENTE} <${String(config.remitente_administrador)}>`,
           asunto: 'Prueba de la clave nueva · NOVIT Learning',
           texto:
             'Este correo prueba la clave nueva del proveedor de correo. Si lo recibiste, la clave funciona.',

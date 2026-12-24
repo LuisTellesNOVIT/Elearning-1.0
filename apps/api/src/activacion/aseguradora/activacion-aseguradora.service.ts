@@ -1,8 +1,9 @@
 import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import { registrarAuditoria, type TransaccionPrisma } from '@novit/db';
 import {
-  DIAS_SIN_ARRANQUE,
   diaDeLima,
+  DIAS_SIN_ARRANQUE,
+  enlaceDelCorreo,
   INCLUSIONES_ABIERTAS,
   MENSAJES_INCLUSION,
   polizaVigente,
@@ -474,7 +475,6 @@ export class ActivacionAseguradoraService {
       return { revisadas: todas.length, calculadas, admins };
     });
 
-    const web = this.config.WEB_ORIGEN.replace(/\/$/, '');
     let avisos = 0;
     for (const e of calculadas) {
       for (const u of admins.filter((a) => a.aseguradora_id === e.aseguradora.id)) {
@@ -501,7 +501,9 @@ export class ActivacionAseguradoraService {
               activados: String(e.activados),
               total: String(e.trabajadores_planilla),
               contacto: textoContacto(e),
-              enlace: `${web}${RUTA_SIN_ARRANQUE}`,
+              enlace: enlaceDelCorreo('activacion_sin_arranque', this.config.WEB_ORIGEN, {
+                empresa_id: e.empresa_id,
+              }),
             },
           });
           avisos += 1;

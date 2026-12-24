@@ -1,17 +1,21 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import type { TransaccionPrisma } from '@novit/db';
+import { asegurarAutomatizacionesBase, type TransaccionPrisma } from '@novit/db';
 import {
   type CandidatoAutomatizacion,
   diasDeLima,
+  enlaceDelCorreo,
   ESTADOS_EN_MARCHA,
   type EventoAutomatizacion,
   fechaCorta,
   fechaDeLima,
+  plantillaCorreo,
   seDispara,
 } from '@novit/reglas';
 import { BaseDatos } from '../../base-datos/base-datos.js';
 import { esViolacionUnica } from '../../comun/errores-negocio.js';
 import { CONFIGURACION, type Configuracion } from '../../configuracion/configuracion.js';
+import { imagenDeCurso } from '../imagen-curso.js';
+import { automatizacionesVigentes } from '../plantillas/momento-correo.js';
 import { idDeClave, Notificaciones } from '../notificaciones.service.js';
 import { armarMensaje } from '../reglas-envio.js';
 
@@ -33,6 +37,7 @@ interface Automatizacion {
   evento: EventoAutomatizacion;
   dias: number | null;
   creado_en: Date;
+  vigente_desde: Date | null;
   plantilla: { clave: string; asunto: string | null };
 }
 
@@ -43,6 +48,10 @@ interface Candidato extends CandidatoAutomatizacion {
   nombres: string;
   curso_id: string;
   curso: string;
+  /** T-135 (#562): datos que aprovecha el diseño del correo. */
+  duracion_min: number;
+  portada: string | null;
+  avance_pct?: number;
 }
 
 const RESUMEN_VACIO: ResumenAutomatizaciones = {
@@ -57,6 +66,9 @@ const DIA_MS = 86_400_000;
 /** Trabajador destinatario (P-112, punto 2): activo y sin borrar. */
 const TRABAJADOR_ACTIVO = { estado: 'activo', eliminado_en: null } as const;
 
+/** Matrículas que no hace la empresa: la autoinscripción y la recertificación automática. */
+const SIN_EMPRESA = ['autoinscripcion', 'recertificacion'] as const;
+
 const SELECCION_MATRICULA = {
   id: true,
   estado: true,
@@ -65,7 +77,8 @@ const SELECCION_MATRICULA = {
   usuario_id: true,
   curso_id: true,
   usuario: { select: { nombres: true } },
-  curso: { select: { titulo: true } },
+  avance_pct: true,
+  curso: { select: { titulo: true, duracion_min: true, portada_url: true } },
 } as const;
 
 /**
@@ -101,11 +114,13 @@ export class EjecucionAutomatizacionesService {
     ahora: Date = new Date(),
     empresas?: readonly string[],
   ): Promise<ResumenAutomatizaciones> {
-    const automatizaciones = await this.bd.conSistema((tx) =>
-      leerAutomatizaciones(tx, {
+    const automatizaciones = await this.bd.conSistema(async (tx) => {
+      // T-135 (#562): completa las automatizaciones de base que falten, sin avisar por lo anterior.
+      await asegurarAutomatizacionesBase(tx, ahora, empresas);
+      return leerAutomatizaciones(tx, {
         ...(empresas === undefined ? {} : { empresa_id: { in: [...empresas] } }),
-      }),
-    );
+      });
+    });
     const resumen = { ...RESUMEN_VACIO, automatizaciones: automatizaciones.length };
     for (const a of automatizaciones) {
       try {
@@ -136,17 +151,17 @@ export class EjecucionAutomatizacionesService {
       const automatizaciones =
         empresas.length === 0
           ? []
-          : await leerAutomatizaciones(tx, {
-              empresa_id: { in: empresas },
-              evento,
-              OR: [{ dias: 0 }, { dias: null }],
-            });
+          : (await leerAutomatizaciones(tx, { empresa_id: { in: empresas }, evento })).filter(
+              (a) => (a.dias ?? 0) === 0,
+            );
       return { automatizaciones, matriculas };
     });
     const resumen = { ...RESUMEN_VACIO, automatizaciones: automatizaciones.length };
     for (const a of automatizaciones) {
       const suyas = matriculas.filter((m) => m.empresa_id === a.empresa_id);
-      const candidatos = suyas.filter((c) => seDispara(a.evento, a.dias, c, a.creado_en, ahora));
+      const candidatos = suyas.filter((c) =>
+        seDispara(a.evento, a.dias, c, a.creado_en, ahora, a.vigente_desde),
+      );
       await this.pedirPara(a, candidatos, ahora, resumen);
     }
     return resumen;
@@ -166,10 +181,16 @@ export class EjecucionAutomatizacionesService {
       const variables = {
         nombre: c.nombres,
         curso: c.curso,
-        enlace: `${web}${enlace}`,
+        enlace:
+          plantillaCorreo(a.plantilla.clave) === undefined
+            ? `${web}${enlace}`
+            : enlaceDelCorreo(a.plantilla.clave, web, { curso_id: c.curso_id }),
         fecha_limite: c.fecha_limite == null ? '' : fechaCorta(c.fecha_limite),
         vence_en: c.vence_en == null ? '' : fechaCorta(c.vence_en),
         dias: String(diasDelMensaje(a, c, ahora)),
+        duracion: String(c.duracion_min),
+        ...(c.avance_pct !== undefined ? { avance: String(Math.round(c.avance_pct)) } : {}),
+        ...imagenDeCurso(c.portada),
       };
       try {
         const r = await this.notificaciones.enviar({
@@ -209,24 +230,34 @@ export class EjecucionAutomatizacionesService {
 
 // ── Lecturas ────────────────────────────────────────────────────────────────
 
-/** Automatizaciones activas de empresas activas (RN-ORG-03, decisión #146). */
+/**
+ * Automatizaciones activas de empresas activas (RN-ORG-03, decisión #146). Las de base que la empresa no
+ * cambió, con el estado y los días vigentes de NOVIT (RN-NOT-09).
+ */
 async function leerAutomatizaciones(
   tx: TransaccionPrisma,
   where: Record<string, unknown>,
 ): Promise<Automatizacion[]> {
   const filas = await tx.automatizacion.findMany({
-    where: { ...where, activa: true, empresa: { estado: 'activa', eliminado_en: null } },
+    where: {
+      ...where,
+      OR: [{ activa: true }, { de_base: true }],
+      empresa: { estado: 'activa', eliminado_en: null },
+    },
     orderBy: [{ creado_en: 'asc' }, { id: 'asc' }],
     select: {
       id: true,
       empresa_id: true,
       evento: true,
+      activa: true,
+      de_base: true,
       dias: true,
       creado_en: true,
+      vigente_desde: true,
       plantilla: { select: { clave: true, asunto: true } },
     },
   });
-  return filas;
+  return (await automatizacionesVigentes(tx, filas)).filter((a) => a.corre);
 }
 
 /** Matrículas del evento con lo que necesita seDispara, de trabajadores activos. */
@@ -236,7 +267,12 @@ async function leerMatriculas(
   where: Record<string, unknown>,
 ): Promise<(Candidato & { empresa_id: string })[]> {
   const filas = await tx.matricula.findMany({
-    where: { ...where, usuario: TRABAJADOR_ACTIVO },
+    where: {
+      ...where,
+      usuario: TRABAJADOR_ACTIVO,
+      // «Tu empresa te matriculó…»: solo cuando lo matricula la empresa (RN-NOT-08, T-135 #562).
+      ...(evento === 'matricula_creada' ? { AND: [{ origen: { notIn: [...SIN_EMPRESA] } }] } : {}),
+    },
     select: { ...SELECCION_MATRICULA, empresa_id: true },
   });
   const ids = filas.map((f) => f.id);
@@ -265,6 +301,9 @@ async function leerMatriculas(
     nombres: f.usuario.nombres,
     curso_id: f.curso_id,
     curso: f.curso.titulo,
+    duracion_min: f.curso.duracion_min,
+    portada: f.curso.portada_url,
+    avance_pct: Number(f.avance_pct),
     estado: f.estado,
     creado_en: f.creado_en,
     fecha_limite: f.fecha_limite,
@@ -288,7 +327,10 @@ async function candidatosDe(
       candidatos = await leerMatriculas(tx, a.evento, {
         ...base,
         estado: { in: [...ESTADOS_EN_MARCHA] },
-        creado_en: { gte: a.creado_en },
+        creado_en: { gte: a.vigente_desde ?? a.creado_en },
+        // T-135 (#562): una ruta avisa con un solo correo (ruta_asignada), no uno por curso. Con días
+        // es otro mensaje (un recordatorio posterior) y sale igual.
+        ...((a.dias ?? 0) === 0 ? { origen: { not: 'ruta' } } : {}),
       });
       break;
     case 'curso_por_vencer':
@@ -310,14 +352,16 @@ async function candidatosDe(
       candidatos = await leerMatriculas(tx, a.evento, {
         ...base,
         estado: 'desaprobado',
-        actualizado_en: { gte: a.creado_en },
+        actualizado_en: { gte: a.vigente_desde ?? a.creado_en },
       });
       break;
     case 'certificado_por_vencer':
       candidatos = await leerCertificados(tx, a.empresa_id, hoy, hasta);
       break;
   }
-  return candidatos.filter((c) => seDispara(a.evento, a.dias, c, a.creado_en, ahora));
+  return candidatos.filter((c) =>
+    seDispara(a.evento, a.dias, c, a.creado_en, ahora, a.vigente_desde),
+  );
 }
 
 /** Certificados vigentes o por vencer que vencen entre hoy y `hasta`, de trabajadores activos. */
@@ -342,7 +386,7 @@ async function leerCertificados(
       usuario_id: true,
       curso_id: true,
       usuario: { select: { nombres: true } },
-      curso: { select: { titulo: true } },
+      curso: { select: { titulo: true, duracion_min: true, portada_url: true } },
     },
   });
   // P-112, punto 1: sin aviso si ya hay un certificado más nuevo del mismo curso (recertificó).
@@ -363,6 +407,8 @@ async function leerCertificados(
     nombres: f.usuario.nombres,
     curso_id: f.curso_id,
     curso: f.curso.titulo,
+    duracion_min: f.curso.duracion_min,
+    portada: f.curso.portada_url,
     estado: f.estado,
     vence_en: f.vence_en,
     renovado: nuevos.some(

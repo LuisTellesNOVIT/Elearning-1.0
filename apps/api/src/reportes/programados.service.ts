@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { registrarAuditoria, type TransaccionPrisma } from '@novit/db';
 import {
   celularWhatsapp,
+  enlaceDelCorreo,
   type EstadoTrabajo,
   fechaDeLima,
   MENSAJES_REPORTE,
@@ -364,7 +365,7 @@ export class ProgramadosService {
       const variables = {
         empresa: p.empresa.razon_social,
         periodo: textoPeriodo(reporte.periodo),
-        enlace: `${this.config.WEB_ORIGEN.replace(/\/$/, '')}${RUTA_REPORTES}`,
+        enlace: enlaceDelCorreo('reporte_programado', this.config.WEB_ORIGEN),
       };
       if (p.canal === 'correo') {
         await enviarATodos(p.destinatarios, (destino) =>

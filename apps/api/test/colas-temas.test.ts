@@ -7,6 +7,8 @@ import {
   TEMA_ACTIVACION_SEGUIMIENTO,
 } from '../src/activacion/empresa/activacion.tarea.js';
 import { AppModule } from '../src/app.module.js';
+import { TEMA_AVISOS_HECHO } from '../src/notificaciones/avisos-hecho/avisos-hecho.tarea.js';
+import { TEMA_AVISOS } from '../src/notificaciones/avisos-programados/avisos-programados.tarea.js';
 import { TEMA_AUTOMATIZACIONES } from '../src/notificaciones/automatizaciones/automatizaciones.tarea.js';
 import { TEMA_DEPURACION_AUDITORIA } from '../src/auditoria/depuracion-auditoria.tarea.js';
 import {
@@ -86,6 +88,7 @@ describe('Vercel Queues: todo tema registrado tiene ruta de entrega (#141)', () 
         TEMA_REPORTES,
         TEMA_ENCUESTAS,
         TEMA_MATRICULA_RUTAS,
+        TEMA_AVISOS_HECHO,
         TEMA_AUTOMATIZACIONES,
         TEMA_LOTES_EMIFAST,
         TEMA_SINCRONIZACION_EMIFAST,
@@ -96,6 +99,7 @@ describe('Vercel Queues: todo tema registrado tiene ruta de entrega (#141)', () 
         TEMA_LOGROS_RACHA,
         TEMA_LOGROS_DIARIA,
         TEMA_COTIZACION_LEADS,
+        TEMA_AVISOS,
       ].sort(),
     );
     // Sin consumidores huérfanos: cada consumidor declarado tiene un procesador en la API.

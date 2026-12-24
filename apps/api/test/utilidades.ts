@@ -9,6 +9,9 @@ import { join } from 'node:path';
 import { firmarJwt, type ReclamosAcceso } from '../src/acceso/criptografia.js';
 import type { VigenciaSesion } from '../src/acceso/middleware-sesion.js';
 import { cargarConfiguracion, type Configuracion } from '../src/configuracion/configuracion.js';
+import type { CorreoLocal } from '../src/infraestructura/correo/correo-local.js';
+import { CorreoConModoPruebas } from '../src/infraestructura/correo/modo-pruebas.js';
+import { SERVICIO_CORREO } from '../src/infraestructura/correo/servicio-correo.js';
 import type { SesionUsuario } from '../src/seguridad/sesion.js';
 
 export function directorioTemporal(prefijo: string): string {
@@ -161,4 +164,10 @@ export async function candadoIntegraciones(
     await transaccion;
     await bd.$disconnect();
   };
+}
+
+/** El CorreoLocal que está debajo del modo de pruebas (RN-NOT-10): sus `enviados` son los correos. */
+export function correoLocalDe(app: Pick<INestApplication, 'get'>): CorreoLocal {
+  const correo: unknown = app.get(SERVICIO_CORREO);
+  return (correo instanceof CorreoConModoPruebas ? correo.interno : correo) as CorreoLocal;
 }

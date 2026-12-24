@@ -81,6 +81,14 @@ const esquema = z
       .optional()
       .transform((v) => (v === undefined || v.trim() === '' ? undefined : v.trim().toLowerCase()))
       .pipe(z.email('CORREO_PRUEBAS debe ser un correo válido.').optional()),
+    /**
+     * T-135 (#562, RN-NOT-10): «1» cuando el dominio de los remitentes está verificado en el proveedor
+     * (#382). Sin ella no se puede apagar el modo de pruebas del correo.
+     */
+    CORREO_DOMINIO_VERIFICADO: z.preprocess(
+      (v) => (v === '' ? undefined : v),
+      z.enum(['0', '1']).optional(),
+    ),
     CORREO_LOCAL_DIRECTORIO: z.string().default('.local/correos'),
     RESEND_API_KEY: textoOpcional,
     /**

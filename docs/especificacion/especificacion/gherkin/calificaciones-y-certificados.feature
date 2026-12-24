@@ -111,7 +111,7 @@ Característica: Calificaciones y certificados
     Y El código cumple FS-EPP-2026-<8 caracteres>
     Y La pantalla de resultado muestra «Ver mi certificado», que abre Mis certificados
     Y En la campana aparece «Ya tienes tu certificado de Uso correcto de EPP»
-    Y No se envía ningún correo
+    Y El único correo que sale es «¡Aprobaste Uso correcto de EPP!» (RN-NOT-08)
 
   @CP-CER-13 @media
   Escenario: Certificados por vencer en Inicio

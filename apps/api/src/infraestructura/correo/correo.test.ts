@@ -98,14 +98,22 @@ describe('Correo', () => {
     await expect(correo.enviar(mensaje)).rejects.toThrow(/rechazó el envío \(HTTP 422\)/);
   });
 
-  it('la fábrica redirige a CORREO_PRUEBAS fuera de producción', () => {
+  it('RN-NOT-10: la fábrica redirige a CORREO_PRUEBAS sin configuración guardada', async () => {
+    const directorio = directorioTemporal('correo');
     const servicio = crearServicioCorreo(
-      configuracionDePrueba({ CORREO_PRUEBAS: 'pruebas@novit.test' }),
+      configuracionDePrueba({
+        CORREO_PRUEBAS: 'pruebas@novit.test',
+        CORREO_LOCAL_DIRECTORIO: directorio,
+      }),
     );
-    expect(servicio).toBeInstanceOf(CorreoDestinoPruebas);
+    const { id } = await servicio.enviar(mensaje);
+    const guardado = JSON.parse(
+      readFileSync(join(directorio, `${id}.json`), 'utf8'),
+    ) as typeof mensaje;
+    expect(guardado.para).toEqual(['pruebas@novit.test']);
   });
 
-  it('la fábrica exige CORREO_PRUEBAS para un proveedor real fuera de producción', () => {
+  it('la fábrica exige CORREO_PRUEBAS para un proveedor real', () => {
     expect(() =>
       crearServicioCorreo(
         configuracionDePrueba({
@@ -117,7 +125,7 @@ describe('Correo', () => {
     ).toThrow(/exige CORREO_PRUEBAS/);
   });
 
-  describe('destinatario según APP_ENTORNO (decisión del issue #2)', () => {
+  describe('RN-NOT-10: modo de pruebas (#562, decisión del issue #2)', () => {
     const resend = {
       CORREO_DRIVER: 'resend',
       RESEND_API_KEY: 're_prueba',
@@ -140,12 +148,19 @@ describe('Correo', () => {
       return enviado(red).to;
     }
 
-    it.each(['local', 'pruebas'])('%s: solo llega a CORREO_PRUEBAS', async (entorno) => {
+    const APAGADO = { modo_pruebas: false };
+    const VERIFICADO = { CORREO_DOMINIO_VERIFICADO: '1' };
+
+    it.each([
+      ['local', { APP_ENTORNO: 'local' }],
+      ['pruebas', { APP_ENTORNO: 'pruebas' }],
+      ['produccion', produccion],
+    ])('%s: sin configuración solo llega a CORREO_PRUEBAS', async (_entorno, ambiente) => {
       const red = interceptarRed();
       const correo = crearServicioCorreo(
         configuracionDePrueba({
           ...resend,
-          APP_ENTORNO: entorno,
+          ...ambiente,
           CORREO_PRUEBAS: 'pruebas@novit.test',
         }),
       );
@@ -154,16 +169,42 @@ describe('Correo', () => {
       expect(destinatarios(red)).toEqual(['pruebas@novit.test']);
     });
 
-    it.each([
-      ['pruebas', { APP_ENTORNO: 'pruebas' }, resend.CORREO_REMITENTE],
-      ['produccion', produccion, 'Portal <no-responder@portal.test>'],
-    ])('%s: remitente del mensaje (RN-NOT-06)', async (_entorno, ambiente, esperado) => {
+    const LEER = (config: unknown) => () => Promise.resolve(config);
+
+    it.each<[string, Record<string, string>, () => Promise<unknown>]>([
+      ['no hay fila', VERIFICADO, LEER(null)],
+      ['falta el valor', VERIFICADO, LEER({ dominio: 'novit.test' })],
+      ['el valor no es booleano', VERIFICADO, LEER({ modo_pruebas: 'false' })],
+      ['la configuración es una lista', VERIFICADO, LEER([])],
+      ['no se puede leer', VERIFICADO, () => Promise.reject(new Error('base caída'))],
+      ['el dominio no está verificado', {}, LEER(APAGADO)],
+    ])('RN-NOT-10: en producción sigue encendido si %s', async (_caso, entorno, leer) => {
       const red = interceptarRed();
       const correo = crearServicioCorreo(
-        configuracionDePrueba({ ...resend, ...ambiente, CORREO_PRUEBAS: 'pruebas@novit.test' }),
+        configuracionDePrueba({
+          ...resend,
+          ...produccion,
+          ...entorno,
+          CORREO_PRUEBAS: 'pruebas@novit.test',
+        }),
+        leer,
       );
       await correo.enviar({ ...mensaje, de: 'Portal <no-responder@portal.test>' });
-      expect(enviado(red).from).toBe(esperado);
+      expect(destinatarios(red)).toEqual(['pruebas@novit.test']);
+      // T-134: en pruebas, el remitente es CORREO_REMITENTE.
+      expect(enviado(red).from).toBe(resend.CORREO_REMITENTE);
+    });
+
+    it('RN-NOT-10: va al buzón que guardó NOVIT; uno mal escrito no se usa', async () => {
+      const red = interceptarRed();
+      const config = configuracionDePrueba({ ...resend, CORREO_PRUEBAS: 'pruebas@novit.test' });
+      await crearServicioCorreo(config, LEER({ correo_pruebas: 'buzon@novit.test' })).enviar(
+        mensaje,
+      );
+      expect(destinatarios(red)).toEqual(['buzon@novit.test']);
+      red.mockClear();
+      await crearServicioCorreo(config, LEER({ correo_pruebas: 'buzon' })).enviar(mensaje);
+      expect(destinatarios(red)).toEqual(['pruebas@novit.test']);
     });
 
     it('pruebas: un proveedor real sin CORREO_PRUEBAS no arranca', () => {
@@ -172,13 +213,35 @@ describe('Correo', () => {
       ).toThrow(/APP_ENTORNO=pruebas.*exige CORREO_PRUEBAS/);
     });
 
-    it('produccion: llega al destinatario real aunque CORREO_PRUEBAS esté definido', async () => {
+    it('RN-NOT-10, RN-NOT-06: apagado con el dominio verificado, llega al destinatario y sale del remitente del mensaje', async () => {
       const red = interceptarRed();
       const correo = crearServicioCorreo(
-        configuracionDePrueba({ ...resend, ...produccion, CORREO_PRUEBAS: 'pruebas@novit.test' }),
+        configuracionDePrueba({
+          ...resend,
+          ...produccion,
+          ...VERIFICADO,
+          CORREO_PRUEBAS: 'pruebas@novit.test',
+        }),
+        LEER(APAGADO),
+      );
+      await correo.enviar({ ...mensaje, de: 'Escuela de Prevención <no-responder@novit.pe>' });
+      expect(destinatarios(red)).toEqual(mensaje.para);
+      expect(enviado(red).from).toBe('Escuela de Prevención <no-responder@novit.pe>');
+      expect(JSON.stringify(enviado(red))).not.toContain('PRUEBAS');
+    });
+
+    it('RN-NOT-10: el cambio rige desde el siguiente correo', async () => {
+      const red = interceptarRed();
+      let config: unknown = APAGADO;
+      const correo = crearServicioCorreo(
+        configuracionDePrueba({ ...resend, ...VERIFICADO, CORREO_PRUEBAS: 'pruebas@novit.test' }),
+        () => Promise.resolve(config),
       );
       await correo.enviar(mensaje);
-      expect(destinatarios(red)).toEqual(mensaje.para);
+      config = { modo_pruebas: true };
+      await correo.enviar(mensaje);
+      const a = red.mock.calls.map((c) => (JSON.parse(c[1]?.body as string) as { to: unknown }).to);
+      expect(a).toEqual([mensaje.para, ['pruebas@novit.test']]);
     });
   });
 

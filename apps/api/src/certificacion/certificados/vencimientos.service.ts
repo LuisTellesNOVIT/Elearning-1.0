@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { TransaccionPrisma } from '@novit/db';
 import {
+  enlaceDelCorreo,
   type EstadoCertificado,
   fechaCorta,
   fechaDeLima,
@@ -11,6 +12,7 @@ import {
 import { BaseDatos } from '../../base-datos/base-datos.js';
 import { errorDeRegla } from '../../comun/errores-negocio.js';
 import { CONFIGURACION, type Configuracion } from '../../configuracion/configuracion.js';
+import { AvisosPorHecho } from '../../notificaciones/avisos-hecho/avisos-hecho.tarea.js';
 import { Notificaciones } from '../../notificaciones/notificaciones.service.js';
 import { CertificadosService } from './certificados.service.js';
 import { crearRecertificacion, emitirCertificado, vencerMatricula } from './emision.js';
@@ -70,6 +72,7 @@ export class VencimientosService {
     private readonly bd: BaseDatos,
     private readonly certificados: CertificadosService,
     private readonly notificaciones: Notificaciones,
+    private readonly avisos: AvisosPorHecho,
     @Inject(CONFIGURACION) private readonly config: Configuracion,
   ) {}
 
@@ -98,7 +101,8 @@ export class VencimientosService {
   /**
    * P-103, punto 2: certificados de lo aprobado antes de la etapa 2. emitido_en es la fecha del
    * intento aprobado; el estado, el que corresponde a hoy, con su recertificación si queda por vencer
-   * o vencido. Sin avisos ni campana. Idempotente: la segunda corrida no crea nada (CP-CER-14).
+   * o vencido. Sin avisos ni campana, salvo el correo curso_aprobado de lo aprobado desde que ese
+   * correo existe (T-135 #562): el certificado se emitió después y sale ahora. Idempotente: la segunda corrida no crea nada (CP-CER-14).
    */
   async emitirPendientes(ahora: Date, ambito: AmbitoVencimientos = {}): Promise<number> {
     const hoy = fechaDeLima(ahora);
@@ -115,24 +119,40 @@ export class VencimientosService {
     );
     let emitidos = 0;
     const nuevos: string[] = [];
+    const porAvisar: string[] = [];
+    const desde = pendientes.length === 0 ? null : await this.avisoDeAprobadoDesde();
     for (const { id } of pendientes) {
       try {
         const c = await this.bd.conSistema(async (tx) => {
           await bloquearMatricula(tx, id);
           const aprobado_en = await momentoDeAprobacion(tx, id);
           if (aprobado_en === null) return null;
-          return emitirCertificado(tx, id, { aprobado_en, hoy });
+          const emitido = await emitirCertificado(tx, id, { aprobado_en, hoy });
+          return emitido === null ? null : { ...emitido, aprobado_en };
         });
         if (c !== null) {
           emitidos += 1;
           nuevos.push(c.id);
+          if (desde !== null && c.aprobado_en >= desde) porAvisar.push(id);
         }
       } catch (error) {
         this.logger.error(`No se pudo emitir el certificado de la matrícula ${id}.`, error);
       }
     }
     for (const id of nuevos) await this.certificados.encolarPdf(id);
+    await this.avisos.cursosAprobados(porAvisar);
     return emitidos;
+  }
+
+  /** Desde cuándo existe el correo curso_aprobado: lo aprobado antes no avisa (T-135 #562). */
+  private async avisoDeAprobadoDesde(): Promise<Date | null> {
+    const p = await this.bd.conSistema((tx) =>
+      tx.plantillaMensaje.findUnique({
+        where: { clave_canal: { clave: 'curso_aprobado', canal: 'correo' } },
+        select: { creado_en: true },
+      }),
+    );
+    return p?.creado_en ?? null;
   }
 
   private async aplicarTransiciones(
@@ -206,7 +226,6 @@ export class VencimientosService {
         )
       ).map((u) => [u.id, u.nombres]),
     );
-    const web = this.config.WEB_ORIGEN.replace(/\/$/, '');
     let avisos = 0;
     for (const empresa of empresas) {
       // #146: las empresas suspendidas o dadas de baja no reciben avisos.
@@ -223,7 +242,9 @@ export class VencimientosService {
               nombre: trabajadores.get(p.usuario_id) ?? '',
               curso: p.curso,
               vence_en: fechaCorta(p.vence_en),
-              enlace: `${web}${enlace}`,
+              enlace: enlaceDelCorreo('certificado_por_vencer', this.config.WEB_ORIGEN, {
+                curso_id: p.curso_id,
+              }),
             },
             origen: 'aviso',
             audiencia: 'trabajador',
@@ -246,7 +267,7 @@ export class VencimientosService {
               empresa: empresa.razon_social,
               cantidad: String(suyos.length),
               dias: String(empresa.alerta_vencimiento_dias),
-              enlace: `${web}/admin/calificaciones`,
+              enlace: enlaceDelCorreo('certificados_por_vencer_resumen', this.config.WEB_ORIGEN),
             },
             origen: 'aviso',
             audiencia: 'administracion',

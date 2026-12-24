@@ -893,9 +893,21 @@ Entonces(
   },
 );
 
-Entonces(exacto('No se envía ningún correo'), async ({ mundo }) => {
-  expect(await avisosDe(exigir(estado(mundo).r, 'el trabajador').usuario)).toEqual([]);
-});
+Entonces(
+  exacto('El único correo que sale es «¡Aprobaste Uso correcto de EPP!» (RN-NOT-08)'),
+  async ({ mundo }) => {
+    const { usuario } = exigir(estado(mundo).r, 'el trabajador');
+    // Va en cola (T-135 #562); de noche queda programado para las 07:00.
+    const claves = async () =>
+      (
+        await bd().envioMensaje.findMany({
+          where: { usuario_id: usuario },
+          select: { plantilla: { select: { clave: true } } },
+        })
+      ).map((x) => x.plantilla.clave);
+    await expect.poll(claves, { timeout: 15_000 }).toEqual(['curso_aprobado']);
+  },
+);
 
 // ── CP-CER-13 · Certificados por vencer en Inicio (P-103, punto 7) ────────────
 

@@ -306,6 +306,58 @@ describe('Row Level Security por empresa en PostgreSQL 18 (#52)', () => {
     });
   });
 
+  it('RN-NOT-08, CP-NOT-19: plantilla_ajuste: todos leen la fila de NOVIT, cada uno escribe solo la suya', async () => {
+    await enTransaccion(async (tx) => {
+      await datos(tx);
+      const [p] = await tx.$queryRawUnsafe<{ id: string }[]>(
+        `INSERT INTO plantilla_mensaje (clave, canal, asunto, cuerpo, activa)
+         VALUES ('rls_t135', 'correo', 'Asunto', 'Cuerpo', true) RETURNING id::text`,
+      );
+      const plantilla = p?.id ?? '';
+      const fila = (empresa: string | null, aseguradora: string | null, asunto: string | null) => {
+        const v = (x: string | null) => (x === null ? 'NULL' : `'${x}'`);
+        return `INSERT INTO plantilla_ajuste (plantilla_id, empresa_id, aseguradora_id, asunto, activa, actualizado_por)
+                VALUES ('${plantilla}', ${v(empresa)}, ${v(aseguradora)}, ${v(asunto)}, false, '${CARLOS}')`;
+      };
+      for (const f of [
+        fila(null, null, 'De NOVIT'),
+        fila(AREQUIPA, null, null),
+        fila(null, SUR, null),
+      ])
+        await tx.$executeRawUnsafe(f);
+      // Una sola fila de la plataforma, un solo alcance por fila y el texto solo en la de NOVIT.
+      await esperaRechazo(tx, fila(null, null, null), /23505|unique/i);
+      await esperaRechazo(tx, fila(ANDINA, FESEGUROS, null), /23514|check/i);
+      await esperaRechazo(tx, fila(ANDINA, null, 'Hola'), /23514|check/i);
+
+      const visibles = () =>
+        filas(
+          tx,
+          `SELECT coalesce(empresa_id::text, aseguradora_id::text, 'novit') AS id
+           FROM plantilla_ajuste WHERE plantilla_id = '${plantilla}'`,
+        );
+      const cambiar = (donde: string) =>
+        tx.$executeRawUnsafe(
+          `UPDATE plantilla_ajuste SET activa = true WHERE plantilla_id = '${plantilla}' AND ${donde}`,
+        );
+      await como(tx, ctxAndina, async () => {
+        expect(await visibles()).toEqual(['novit']);
+        await esperaRechazo(tx, fila(AREQUIPA, null, null), RLS);
+        await esperaRechazo(tx, fila(null, FESEGUROS, null), RLS);
+        expect(await cambiar('empresa_id IS NULL')).toBe(0);
+        expect(await tx.$executeRawUnsafe(fila(ANDINA, null, null))).toBe(1);
+        expect(await cambiar(`empresa_id = '${ANDINA}'`)).toBe(1);
+      });
+      await como(tx, ctxFeSeguros, async () => {
+        expect(await visibles()).toEqual([ANDINA, AREQUIPA, 'novit'].sort());
+        // Ve lo de sus empresas, pero no decide por ellas ni por NOVIT.
+        expect(await cambiar('aseguradora_id IS NULL')).toBe(0);
+        await esperaRechazo(tx, fila(null, SUR, null), RLS);
+        expect(await tx.$executeRawUnsafe(fila(null, FESEGUROS, null))).toBe(1);
+      });
+    });
+  });
+
   it('RN-ORG-02: el admin de FeSeguros ve solo las empresas de su aseguradora y sus datos', async () => {
     await enTransaccion(async (tx) => {
       await datos(tx);

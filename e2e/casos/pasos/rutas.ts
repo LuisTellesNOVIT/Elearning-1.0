@@ -1146,7 +1146,8 @@ Entonces(
 
 Entonces(exacto('No ve la ruta archivada'), async ({ page, mundo }) => {
   const e = escena(mundo);
-  await expect(page.getByText('Ruta archivada')).toHaveCount(0);
+  // En la campana sí queda «Tienes una ruta nueva: Ruta archivada», de cuando se la asignaron (#562).
+  await expect(page.getByRole('main').getByText('Ruta archivada')).toHaveCount(0);
   await expect(page.locator(`[data-ruta="${String(e.extra.archivada)}"]`)).toHaveCount(0);
 });
 

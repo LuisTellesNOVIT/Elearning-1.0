@@ -10,6 +10,7 @@ import {
 import {
   admiteReenvioInvitacion,
   CLIENTES_POR_PAGINA,
+  enlaceDelCorreo,
   fechaDeLima,
   indicadoresCumplimiento,
   ingresoReciente,
@@ -621,7 +622,7 @@ export class ClientesService {
         variables: {
           nombre: a.aviso.nombres,
           empresa: empresa.razon_social,
-          enlace: `${this.config.WEB_ORIGEN.replace(/\/$/, '')}/ingresar`,
+          enlace: enlaceDelCorreo('admin_nombrado', this.config.WEB_ORIGEN),
         },
       });
     }
@@ -641,6 +642,7 @@ export class ClientesService {
       await tx.tokenAcceso.deleteMany({ where: { usuario_id: usuarioId } });
       await tx.usuarioRol.deleteMany({ where: { usuario_id: usuarioId } });
       await tx.usuario.delete({ where: { id: usuarioId } });
+      await tx.automatizacion.deleteMany({ where: { empresa_id: empresaId } });
       await tx.empresa.delete({ where: { id: empresaId } });
       await registrarAuditoria(tx, {
         usuario_id: actorId,

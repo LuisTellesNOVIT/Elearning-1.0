@@ -76,8 +76,11 @@ export const INTENTOS_MAXIMOS = 1 + ESPERAS_REINTENTO_SEGUNDOS.length;
 /** Para quién es el mensaje: decide el remitente (RN-NOT-06, P-126 #227 punto 2). */
 export type AudienciaEnvio = 'trabajador' | 'administracion';
 
+/** Nombre visible de todos los correos, también a administradores (NOVIT, 24/12/2026, T-135 #562). */
+export const NOMBRE_REMITENTE = 'Escuela de Prevención';
+
 /** Avisos a administradores e internos (decisión #31). */
-export const REMITENTE_ADMINISTRACION = 'NOVIT Learning <notificaciones@novitlearning.pe>';
+export const REMITENTE_ADMINISTRACION = `${NOMBRE_REMITENTE} <notificaciones@novitlearning.pe>`;
 
 /** Lo que recibe el trabajador: no-responder@ del dominio de su portal (RN-ACT-06, decisión #31). */
 export function remitenteTrabajador(portal: { dominio: string; nombre_portal: string }): string {

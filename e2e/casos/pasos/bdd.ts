@@ -24,7 +24,7 @@ export const test = base.extend<{
   bloquear: (nombre: string) => Promise<void>;
   /** 'bloqueadas' mientras el escenario tiene el bloqueo de las integraciones. */
   integraciones: 'bloqueadas';
-  apiControlada: () => Promise<ApiControlada>;
+  apiControlada: (extra?: Record<string, string>) => Promise<ApiControlada>;
 }>({
   // eslint-disable-next-line no-empty-pattern -- Playwright exige desestructurar los fixtures.
   mundo: async ({}, usar) => {
@@ -45,7 +45,7 @@ export const test = base.extend<{
   // eslint-disable-next-line no-empty-pattern -- Playwright exige desestructurar los fixtures.
   apiControlada: async ({}, usar, testInfo) => {
     const estado: { abierta?: Promise<ApiControlada> } = {};
-    await usar(() => (estado.abierta ??= ApiControlada.abrir()));
+    await usar((extra) => (estado.abierta ??= ApiControlada.abrir(extra)));
     if (estado.abierta === undefined) return;
     const api = await estado.abierta;
     if (testInfo.status !== testInfo.expectedStatus) {

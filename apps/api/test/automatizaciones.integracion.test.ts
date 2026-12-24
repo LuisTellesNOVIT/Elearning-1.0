@@ -660,7 +660,8 @@ describe('HU-A08 · ejecución de las automatizaciones (P-112 #211)', () => {
     await avance(mRosa, c.lecciones[0] ?? '', new Date('2027-01-14T15:00:00Z'));
 
     const primero = await ejecucion.barrer(ahora, [empresa]);
-    expect(primero).toMatchObject({ automatizaciones: 1, pedidos: 1, fallidos: 0 });
+    // Además de la suya, las de base de los otros eventos (RN-NOT-09): no piden nada.
+    expect(primero).toMatchObject({ pedidos: 1, fallidos: 0 });
     // El mismo día, otra corrida (la cola reentrega la programación): nada nuevo.
     expect((await ejecucion.barrer(new Date(ahora.getTime() + 60_000), [empresa])).pedidos).toBe(0);
     // Al día siguiente, Rosa ya avanzó: sigue sin cumplir.
@@ -717,7 +718,6 @@ describe('HU-A08 · ejecución de las automatizaciones (P-112 #211)', () => {
       data: { creado_en: new Date('2027-01-01T15:00:00Z') },
     });
     expect(await ejecucion.barrer(new Date('2027-01-20T12:00:00Z'), [empresa])).toMatchObject({
-      automatizaciones: 0,
       pedidos: 0,
     });
     expect(await enviosDe(a)).toHaveLength(0);

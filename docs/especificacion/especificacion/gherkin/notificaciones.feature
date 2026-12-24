@@ -160,3 +160,214 @@ Característica: Notificaciones
     Y 💬 en la fila de Pedro muestra «Pedro Quispe: No tiene cursos pendientes.»
     Y «Recordar a los pendientes» envía el recordatorio solo a Elena
     Y La pantalla funciona en 360 px de ancho
+
+  @CP-NOT-19 @alta @propuesto
+  Escenario: Cada rol gestiona sus plantillas de correo
+    Dado Empresa Andina y otra empresa de FeSeguros, con las plantillas del catálogo
+    Cuando El superadmin, el admin de aseguradora, María (admin de Andina) y un supervisor piden GET /v1/plantillas-correo
+    Y María desactiva «Restablecer contraseña», que es fija
+    Y María cambia el asunto de «Curso desaprobado»
+    Y María desactiva «Curso desaprobado»
+    Entonces El superadmin recibe 56 plantillas, el admin de aseguradora solo las suyas y las de todos, y María, las del trabajador, el supervisor, las suyas y las de todos
+    Y El supervisor recibe 403 SIN_PERMISO
+    Y Desactivar la fija responde 409 «Este correo es de seguridad y acceso: no se puede desactivar.»
+    Y Cambiar el asunto responde 403 SIN_PERMISO
+    Y «Curso desaprobado» queda inactiva solo en Andina: en la otra empresa sigue activa
+
+  @CP-NOT-20 @alta @propuesto
+  Escenario: Correo desactivado: queda la campana
+    Dado María, admin de Empresa Andina, desactivó el correo «Recordatorio de la empresa» y Juan, con correo, tiene un curso pendiente
+    Cuando María envía un recordatorio a Juan
+    Entonces No sale ningún correo a Juan
+    Y Juan ve «Tu empresa te recuerda completar tus cursos pendientes.» en la campana
+
+  @CP-NOT-21 @alta @propuesto
+  Escenario: NOVIT edita el texto de un correo
+    Dado la plantilla «Recordatorio de la empresa» con su texto original y Juan, de Empresa Andina, con un curso pendiente
+    Cuando Guarda un mensaje con {{documento}}, que ese correo no tiene
+    Y Guarda el asunto «Retoma tus cursos»
+    Y María envía un recordatorio a Juan
+    Y Restablece la plantilla y abre el historial
+    Entonces El mensaje con {{documento}} responde 422 «{{documento}} no existe en este correo.»
+    Y El correo de Juan sale con el asunto «Retoma tus cursos»
+    Y La plantilla vuelve a su texto original
+    Y El historial muestra la edición y el restablecimiento, con quién los hizo
+
+  @CP-NOT-22 @media @propuesto
+  Escenario: Momento de envío configurable
+    Dado Empresa Andina con sus correos del catálogo
+    Cuando María pone 91 días en «Curso por vencer»
+    Y María pone 5 días en «Curso por vencer»
+    Y María pone las 06:30 como hora de su resumen semanal
+    Entonces 91 días responde 422 «Los días van de 1 a 90.»
+    Y Con 5 días se guarda, y su automatización de curso por vencer queda en 5 días
+    Y Las 06:30 responde 422 «La hora va de 07:00 a 20:00.»
+
+  @CP-NOT-23 @alta @propuesto
+  Escenario: Una empresa empieza con sus automatizaciones y sin avisos atrasados
+    Dado una empresa sin automatizaciones, con una matrícula de hace 30 días sin avanzar
+    Cuando Corre la evaluación diaria de las 07:00
+    Y Se matricula a otro trabajador
+    Y Corre otra vez la evaluación diaria
+    Entonces La empresa queda con una automatización por cada uno de los 5 eventos
+    Y No sale ningún mensaje por la matrícula de hace 30 días
+    Y El trabajador nuevo recibe su correo de curso asignado una sola vez
+
+  @CP-NOT-24 @crítica @propuesto
+  Escenario: Modo de pruebas del correo
+    Dado la plataforma con el modo de pruebas encendido, pruebas@novit.test como buzón y el dominio de correo sin verificar, y Juan con un curso pendiente
+    Cuando María envía un recordatorio a Juan
+    Y El superadmin intenta apagar el modo de pruebas
+    Entonces El correo del recordatorio llega solo a pruebas@novit.test, con el asunto «[PRUEBAS → j***@dominio] …»
+    Y Ningún correo sale a Juan
+    Y Apagarlo responde 409 «El modo de pruebas no se puede apagar: el dominio de correo aún no está verificado.» y sigue encendido
+
+  @CP-NOT-25 @media @propuesto
+  Escenario: El botón del correo lleva a la página de su asunto
+    Dado la plantilla «Curso por vencer», cuyo botón abre un curso, y la de la encuesta, con enlace personal
+    Cuando Se envía una prueba de «Curso por vencer»
+    Y Se envía una prueba de la encuesta
+    Entonces El botón de la primera lleva a /mis-cursos, sin inventar un curso
+    Y La segunda dice que es una muestra y no trae ningún enlace de encuesta
+
+  @CP-NOT-26 @media @propuesto
+  Escenario: Bienvenida al activar la cuenta
+    Dado Juan, pre-matriculado en Empresa Andina, con 2 cursos pendientes
+    Cuando Juan activa su cuenta con el código de su correo y su PIN
+    Entonces Juan recibe un solo correo «¡Bienvenido a la Escuela de Prevención, Juan!», con sus 2 cursos y el enlace a /mis-cursos
+    Y El mismo aviso queda en su campana
+
+  @CP-NOT-27 @media @propuesto
+  Escenario: Una ruta asignada, un solo correo
+    Dado Juan, activo en Empresa Andina, y una ruta activa con 2 cursos que él no tiene
+    Cuando María asigna la ruta al puesto de Juan
+    Y Corre la evaluación diaria después de la asignación
+    Entonces Juan queda matriculado en los 2 cursos y recibe un solo correo, «Tienes una ruta nueva», con el enlace a la ruta
+    Y No recibe ningún correo de curso asignado por esos cursos
+
+  @CP-NOT-28 @media @propuesto
+  Escenario: Curso aprobado, con su certificado
+    Dado Juan, de Empresa Andina, con la evaluación final de un curso por rendir
+    Cuando Juan aprueba la evaluación
+    Entonces Juan recibe un solo correo «¡Aprobaste …!», con su nota, el vencimiento del certificado y el enlace a /certificados
+    Y En la campana hay un solo aviso de ese curso: «Ya tienes tu certificado de …»
+
+  @CP-NOT-29 @media @propuesto
+  Escenario: Ruta completada al aprobar el último curso
+    Dado Juan, de Empresa Andina, con una ruta de 2 cursos y solo el primero aprobado
+    Cuando Juan aprueba la evaluación
+    Entonces Juan recibe un solo correo «¡Completaste la ruta …!», con el enlace a /logros
+
+  @CP-NOT-30 @media @propuesto
+  Escenario: Sin más intentos: avisa a su supervisor y a su empresa
+    Dado Juan, de Planta Lima, con 2 intentos desaprobados, y un supervisor en Planta Lima y otro en Planta Callao
+    Cuando Juan desaprueba su tercer intento
+    Entonces El supervisor de Planta Lima recibe un solo correo, con el enlace a la ficha de Juan
+    Y María, admin de la empresa, recibe un solo correo, con el enlace a los matriculados del curso
+    Y El supervisor de Planta Callao no recibe nada
+
+  @CP-NOT-31 @media @propuesto
+  Escenario: Importación terminada
+    Dado María con un Excel de 3 trabajadores, uno de ellos con una sede que no existe
+    Cuando María importa el Excel
+    Entonces María recibe un solo correo «Tu importación terminó: 2 trabajadores cargados», que dice que 1 fila tiene errores, con el enlace a /admin/usuarios
+    Y Otro admin de la empresa no recibe ese correo
+
+  @CP-NOT-32 @media @propuesto
+  Escenario: El interruptor de Integraciones no detiene los correos fijos
+    Dado la integración de correo de la plataforma, con su interruptor por mensaje
+    Cuando El superadmin abre los mensajes de la integración de correo
+    Y Intenta apagar ahí «Restablecer contraseña»
+    Entonces Los 12 correos fijos figuran siempre activos y sin interruptor
+    Y Apagarlo responde 422 VALIDACION y sigue activo
+
+  @CP-NOT-33 @media @propuesto
+  Escenario: Una automatización sin cambios sigue a NOVIT
+    Dado Empresa Andina y otra empresa, con sus automatizaciones de base sin cambios
+    Cuando María, admin de Andina, pone 5 días en «Certificado por vencer (segundo aviso)»
+    Y El superadmin pone 12 días en ese mismo correo
+    Entonces La otra empresa ve 12 días en Plantillas y en Automatizaciones
+    Y Andina sigue con los 5 días que eligió
+
+  @CP-NOT-36 @alta @propuesto
+  Escenario: Resumen semanal del supervisor y del admin de empresa
+    Dado la empresa Andina con 2 trabajadores activos con cursos obligatorios: Rosa, de Planta Lima, atrasada, y Elena, de Planta Callao, al día; y los dos resúmenes en su momento original, los lunes a las 08:00
+    Cuando Llega el lunes a las 08:00
+    Y La tarea vuelve a correr a las 08:15
+    Entonces El admin de Andina recibe un correo con el % de cumplimiento, los trabajadores al día y los atrasados de su Tablero
+    Y El supervisor de Planta Lima recibe un correo con «0 % al día» y 1 trabajador atrasado: no cuenta a Elena
+    Y Nadie recibe un segundo correo esa semana
+    Y Una empresa sin trabajadores con cursos obligatorios no recibe ninguno
+
+  @CP-NOT-37 @alta @propuesto
+  Escenario: Atrasados: solo cuando hay casos nuevos
+    Dado Rosa, de Planta Lima, con un curso obligatorio que vence el 04/03
+    Cuando Llegan las 08:00 del 05/03
+    Y Llegan las 08:00 del 06/03 sin nuevos atrasos
+    Entonces El 05/03 el supervisor de Planta Lima y el admin de la empresa reciben el aviso con el total de atrasados de su Tablero
+    Y El 06/03 no sale ninguno
+    Y El supervisor de otra sede no recibe nada
+
+  @CP-NOT-38 @alta @propuesto
+  Escenario: Certificados vencidos y del equipo por vencer
+    Dado Rosa, de Planta Lima, con un certificado que vence el 04/03 y otro que vence el 05/04, y la empresa con 30 días de alerta de vencimiento
+    Cuando Llegan las 08:00 del 05/03
+    Y Llegan las 08:00 del 06/03
+    Entonces El 05/03 Rosa recibe «Tu certificado de {{curso}} venció», con la fecha 04/03 y el botón al curso
+    Y El 06/03 el supervisor recibe «1 certificados de tu equipo vencen pronto»
+    Y Ninguno se repite al día siguiente
+    Y Si Rosa ya se recertificó, no recibe el aviso
+
+  @CP-NOT-39 @alta @propuesto
+  Escenario: Pólizas SCTR por vencer
+    Dado la póliza de Andina, que vence el 05/04, sin renovar, y el aviso con 30 días
+    Cuando Llegan las 08:00 del 06/03
+    Y Llegan las 08:00 del 07/03
+    Entonces El 06/03 el admin de Andina recibe el aviso con el número y la fecha de la póliza
+    Y El admin de la aseguradora recibe un solo correo con la cantidad de sus empresas
+    Y El 07/03 no sale ninguno
+    Y Una póliza renovada sin cortes no se avisa
+
+  @CP-NOT-40 @alta @propuesto
+  Escenario: Avisos del admin de aseguradora
+    Dado la aseguradora FeSeguros con dos empresas activas y el umbral de bajo cumplimiento en 60 %
+    Cuando Llega el día 1 del mes a las 08:00
+    Y Andina baja de 100 % a 0 % de cumplimiento y llegan las 08:00
+    Y Llegan las 08:00 del día siguiente
+    Entonces El día 1 recibe el resumen del mes anterior, con el cumplimiento de su Tablero y las empresas que necesitan seguimiento
+    Y Al bajar Andina recibe un aviso con su nombre, su % y el botón a sus reportes
+    Y Al día siguiente no se repite; vuelve a salir solo si Andina sube del umbral y baja otra vez
+    Y El admin de otra aseguradora no recibe nada de estas empresas
+
+  @CP-NOT-41 @alta @propuesto
+  Escenario: Integración caída: un aviso por caída
+    Dado la integración de Emifast en «Conectada»
+    Cuando La integración pasa a «Requiere revisión»
+    Y La tarea corre otras dos veces
+    Y La integración vuelve a «Conectada» y cae otra vez
+    Entonces El superadmin recibe un aviso con la integración, la fecha y el motivo
+    Y Las corridas siguientes no lo repiten
+    Y La segunda caída genera otro aviso
+    Y Si la que cae es la de correo, el aviso queda solo en la campana
+
+  @CP-NOT-42 @media @propuesto
+  Escenario: Correos fallidos y resumen de la plataforma
+    Dado 2 correos de ayer que no llegaron y un aviso de correos fallidos que también falló
+    Cuando Llegan las 08:00
+    Y Llega el lunes a las 08:00
+    Entonces El superadmin recibe «2 correos no llegaron ayer»: el propio aviso no cuenta
+    Y Un día sin fallos no sale ninguno
+    Y El lunes recibe el resumen con empresas activas, trabajadores activos, cursos aprobados y correos enviados
+
+  @CP-NOT-43 @alta @propuesto
+  Escenario: La tarea corre tarde, dos veces o falla
+    Dado la plataforma recién desplegada, con trabajadores atrasados desde antes
+    Cuando La tarea corre por primera vez
+    Y El lunes la tarea no corre a las 08:00 y vuelve a las 22:00
+    Y Llegan las 07:00 del martes
+    Y Dos corridas coinciden
+    Entonces La primera corrida no envía nada
+    Y A las 22:00 no sale ningún correo
+    Y A las 07:00 salen los resúmenes del lunes, uno por persona
+    Y Dos corridas a la vez no envían dos veces
+    Y Un aviso desactivado no sale por correo y queda en la campana

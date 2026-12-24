@@ -634,7 +634,7 @@ export function Configuracion({
             {vista === 'correo' ? (
               <div className={estilos.previaCorreo}>
                 <p className={estilos.previaCabecera}>
-                  <strong>De:</strong> NOVIT Learning &lt;notificaciones@novitlearning.pe&gt;
+                  <strong>De:</strong> Escuela de Prevención &lt;notificaciones@novitlearning.pe&gt;
                   <br />
                   <strong>Asunto:</strong> Carlos, ¿qué te pareció «Uso correcto de EPP»? (1 min)
                 </p>

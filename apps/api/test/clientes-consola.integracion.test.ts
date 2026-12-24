@@ -18,11 +18,15 @@ import { AppModule } from '../src/app.module.js';
 import type { ColasMemoria } from '../src/infraestructura/colas/colas-memoria.js';
 import { SERVICIO_COLAS } from '../src/infraestructura/colas/servicio-colas.js';
 import type { CorreoLocal } from '../src/infraestructura/correo/correo-local.js';
-import { SERVICIO_CORREO } from '../src/infraestructura/correo/servicio-correo.js';
 import { MENSAJE_FALTA_ADMIN } from '../src/organizacion/admin-inicial.js';
 import { crearCategoria, crearCurso, crearMatricula } from './cursos-apoyo.js';
 import { crearEscenario, type Escenario } from './escenario.js';
-import { CABECERA_USUARIO_PRUEBA, configuracionDePrueba, tokenDesdeBase } from './utilidades.js';
+import {
+  CABECERA_USUARIO_PRUEBA,
+  configuracionDePrueba,
+  tokenDesdeBase,
+  correoLocalDe,
+} from './utilidades.js';
 
 // HU-S01 (#90): consola de clientes contra PostgreSQL, con la RLS (#52) y la API como novit_api.
 // Cubre CP-ORG-01, 02, 10, 11, 15, 16, 17 y 18, el caso propuesto CP-ORG-19 (P-160 #330),
@@ -71,7 +75,7 @@ describe('HU-S01 · Consola de clientes (#90)', () => {
     configurarAplicacion(app, config);
     await app.init();
     servidor = app.getHttpServer();
-    correo = app.get(SERVICIO_CORREO);
+    correo = correoLocalDe(app);
     colas = app.get(SERVICIO_COLAS);
     rolTrabajador = (await bd.rol.findUniqueOrThrow({ where: { clave: 'trabajador' } })).id;
   }, 60_000);

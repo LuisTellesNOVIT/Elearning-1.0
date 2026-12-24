@@ -2,7 +2,7 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
-195 endpoints en 17 dominios. Base `/v1`, JSON, JWT con refresh; OpenAPI 3 generado desde los DTO.
+202 endpoints en 17 dominios. Base `/v1`, JSON, JWT con refresh; OpenAPI 3 generado desde los DTO.
 
 ## Roles
 
@@ -197,9 +197,16 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 | --- | --- | --- | --- | --- |
 | GET | `/me/notificaciones` | Campana; PATCH /me/notificaciones/{id}/leida. Devuelve las 20 más recientes y el total de no leídas; «Marcar todo como leído» marca las que se ven con PATCH /me/notificaciones/{id}/leida, sin una ruta nueva (P-126, #227). | TR SU AE AA SA |  |
 | PATCH | `/me/preferencias` | Consentimiento WhatsApp (queda quién lo registró, decisión #12). El idioma de la interfaz es solo español (decisión #47). Pantalla mínima «Perfil» › «Notificaciones» con el interruptor «Acepto recibir mensajes por WhatsApp» y el celular sin editar (P-106, #204). GET /me/preferencias devuelve el consentimiento y el celular. La pantalla va en el portal del trabajador; el supervisor y el admin de empresa usan GET/PATCH /me/preferencias hasta que su portal tenga perfil (P-130, #239). Con HU-T12 agrega el rol AA, para que el admin de aseguradora acepte el aviso de leads por WhatsApp; el superadmin no recibe WhatsApp. «Notificaciones» va en Mi perfil de los portales de TR, SU, AE y AA (P-135, #256). | TR SU AE AA | RN-NOT-05 |
-| GET · POST · PATCH | `/automatizaciones` | Reglas de recordatorio. El admin elige el evento, dias (0 a 90; obligatorio de 1 a 90 en curso_por_vencer, certificado_por_vencer e inactividad; fuera de rango 422) y un mensaje del catálogo de ese evento, sin texto propio; la pantalla muestra la vista previa en correo y en WhatsApp. No hay DELETE: se desactiva con PATCH (activa = false). Cada empresa empieza sin ninguna (P-112 #211, P-113 #212). | AE SA | RN-NOT-01, RN-NOT-02 |
+| GET · POST · PATCH | `/automatizaciones` | Reglas de recordatorio. El admin elige el evento, dias (0 a 90; obligatorio de 1 a 90 en curso_por_vencer, certificado_por_vencer e inactividad; fuera de rango 422) y un mensaje del catálogo de ese evento, sin texto propio; la pantalla muestra la vista previa en correo y en WhatsApp. No hay DELETE: se desactiva con PATCH (activa = false). Cada empresa empieza con una por evento, según el catálogo de correos (RN-NOT-09, T-135 #562; antes empezaba sin ninguna, P-112 #211, P-113 #212). | AE SA | RN-NOT-01, RN-NOT-02 |
 | GET | `/envios` | Bitácora de envíos con estado de entrega. | AE SA | RN-NOT-03 |
 | POST | `/recordatorios` | Recordatorio manual (T-79 #434; P-178 #433, punto 1; P-180 #443). Cuerpo { usuario_ids } (1 a 500; la pantalla parte en tandas). Envía el mensaje fijo recordatorio_manual por el canal de RN-NOT-01, solo a usuarios activos con matrícula pendiente y como máximo 1 al día de Lima por trabajador; cada envío queda auditado (usuario.recordatorio). Responde 202 { enviados, omitidos: [{ usuario_id, nombre, motivo }], en_espera } (en_espera = true de 21:00 a 07:00, RN-NOT-02). Un usuario fuera del alcance: 404 NO_ENCONTRADO y no se envía a nadie. Lista vacía o de más de 500: 422 VALIDACION. | AE SA | RN-NOT-07, RN-NOT-01, RN-NOT-02 |
+| GET | `/plantillas-correo` | Correos por rol (T-135 #562): modo_pruebas { activo, correo, se_puede_apagar } y plantillas, cada una con su texto vigente, el original, si está activa, su momento de envío, las variables que admite, un ejemplo y lo que puede hacer quien consulta. El superadmin ve los 56; AA, los suyos y los de todos; AE, los del trabajador, el supervisor, los suyos y los de todos. Solo el superadmin ve completo el buzón de pruebas. | AE AA SA | RN-NOT-08, RN-NOT-09, RN-NOT-10 |
+| PATCH | `/plantillas-correo` | Activa o desactiva los correos de un rol. Cuerpo { rol, activa }. Salta los 12 fijos y los que NOVIT desactivó; un rol fuera del alcance responde 403. Responde como el GET. | AE AA SA | RN-NOT-08 |
+| PATCH | `/plantillas-correo/{clave}` | Cuerpo { asunto?, mensaje?, boton?, activa?, config? }. El texto, solo SA. El estado y el momento valen en el alcance de quien edita; en los correos de automatización de una empresa se guardan en su automatización. | AE AA SA | RN-NOT-08, RN-NOT-09 |
+| POST | `/plantillas-correo/{clave}/restablecer` | Vuelve al texto y al momento originales de la plataforma. No cambia si está activa. | SA | RN-NOT-08 |
+| POST | `/plantillas-correo/{clave}/prueba` | Envía el correo con datos de ejemplo al buzón de pruebas o, con el modo de pruebas apagado, al correo de quien lo pide. No crea enlaces personales. Responde { destino, mensaje } con el correo enmascarado. | AE AA SA | RN-NOT-08, RN-NOT-10 |
+| PATCH | `/plantillas-correo/modo-pruebas` | Enciende o apaga el modo de pruebas y elige el buzón. Cuerpo { activo, correo? }. Apagarlo sin el dominio verificado responde 409. | SA | RN-NOT-10 |
+| GET | `/plantillas-correo/historial` | Los últimos 50 cambios y pruebas: quién, cuándo, en qué empresa, antes y después. | SA | RN-NOT-08 |
 
 ## 13. Reportes
 

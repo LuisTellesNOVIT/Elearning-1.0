@@ -9,13 +9,16 @@ import {
   EVENTOS_CON_DIAS_OBLIGATORIOS,
   type EventoAutomatizacion,
   MENSAJES_AUTOMATIZACION,
+  plantillaCorreo,
   textoCuando,
+  textoDelCorreo,
   validarAutomatizacion,
 } from '@novit/reglas';
 import { BaseDatos } from '../../base-datos/base-datos.js';
 import { errorValidacion } from '../../comun/errores-negocio.js';
 import { noEncontrado } from '../../seguridad/alcance.js';
 import type { AlcanceSolicitud } from '../../seguridad/sesion.js';
+import { ajustesDePlataforma, automatizacionesVigentes } from '../plantillas/momento-correo.js';
 import type {
   ActualizarAutomatizacionDto,
   AutomatizacionRespuesta,
@@ -48,6 +51,8 @@ const SELECCION = {
   dias: true,
   plantilla_id: true,
   activa: true,
+  vigente_desde: true,
+  de_base: true,
   creado_en: true,
 } as const;
 
@@ -59,6 +64,8 @@ interface AutomatizacionLeida {
   dias: number | null;
   plantilla_id: string;
   activa: boolean;
+  vigente_desde: Date | null;
+  de_base: boolean;
   creado_en: Date;
 }
 
@@ -80,7 +87,7 @@ interface PlantillaCatalogo {
  *   #58). Otra empresa responde 404 (RN-SEG-08); el RLS por empresa de T-25 (#223) lo respalda.
  * - El admin elige el evento, los días y un mensaje del catálogo del evento, sin texto propio ni
  *   canal: el canal lo decide RN-NOT-01 en cada envío. No hay DELETE: se desactiva con PATCH.
- * - Cada empresa empieza sin automatizaciones. Crear, cambiar y desactivar quedan en la auditoría.
+ * - Cada empresa empieza con una por evento del catálogo (T-135 #562, RN-NOT-08). Crear, cambiar y desactivar quedan en la auditoría.
  */
 @Injectable()
 export class AutomatizacionesService {
@@ -93,11 +100,14 @@ export class AutomatizacionesService {
   ): Promise<ListaAutomatizacionesRespuesta> {
     return this.bd.conAlcance(alcance, async (tx) => {
       const empresaId = await empresaDelFiltro(tx, alcance, empresaPedida);
-      const filas = await tx.automatizacion.findMany({
-        where: empresaId === undefined ? {} : { empresa_id: empresaId },
-        orderBy: [{ creado_en: 'asc' }, { id: 'asc' }],
-        select: SELECCION,
-      });
+      const filas = await automatizacionesVigentes(
+        tx,
+        await tx.automatizacion.findMany({
+          where: empresaId === undefined ? {} : { empresa_id: empresaId },
+          orderBy: [{ creado_en: 'asc' }, { id: 'asc' }],
+          select: SELECCION,
+        }),
+      );
       const plantillas = await leerCatalogo(tx);
       const envios = await tx.envioMensaje.groupBy({
         by: ['automatizacion_id'],
@@ -165,8 +175,9 @@ export class AutomatizacionesService {
     ip: string | null,
   ): Promise<AutomatizacionRespuesta> {
     return this.bd.conAlcance(alcance, async (tx) => {
-      const actual = await tx.automatizacion.findFirst({ where: { id }, select: SELECCION });
-      if (actual === null || !enAlcance(alcance, actual.empresa_id)) throw noEncontrado();
+      const guardada = await tx.automatizacion.findFirst({ where: { id }, select: SELECCION });
+      const [actual] = await automatizacionesVigentes(tx, guardada === null ? [] : [guardada]);
+      if (actual === undefined || !enAlcance(alcance, actual.empresa_id)) throw noEncontrado();
       const nombre = dto.nombre ?? actual.nombre;
       const dias = dto.dias === undefined ? actual.dias : diasNormalizados(actual.evento, dto.dias);
       exigirValida({
@@ -178,16 +189,28 @@ export class AutomatizacionesService {
       if (dto.plantilla_id !== undefined) {
         exigirMensajeDelEvento(plantillas, dto.plantilla_id, actual.evento);
       }
-      const nueva = await tx.automatizacion.update({
+      // RN-NOT-09 (T-135 #562): guardar lo mismo que ya rige no hace suya una de base.
+      const sigueDeBase =
+        actual.de_base &&
+        nombre.trim() === actual.nombre &&
+        dias === actual.dias &&
+        (dto.plantilla_id ?? actual.plantilla_id).toLowerCase() === actual.plantilla_id &&
+        dto.activa !== false &&
+        (dto.activa === undefined || actual.activa);
+      const escrita = await tx.automatizacion.update({
         where: { id },
         data: {
           nombre: nombre.trim(),
-          dias,
+          ...(sigueDeBase ? {} : { de_base: false, dias, activa: dto.activa ?? actual.corre }),
           ...(dto.plantilla_id !== undefined ? { plantilla_id: dto.plantilla_id } : {}),
-          ...(dto.activa !== undefined ? { activa: dto.activa } : {}),
+          // T-135 (#562): al volver a activar una de base, no avisa por lo ocurrido mientras tanto.
+          ...(dto.activa === true && !actual.corre && actual.vigente_desde !== null
+            ? { vigente_desde: new Date() }
+            : {}),
         },
         select: SELECCION,
       });
+      const [nueva = escrita] = await automatizacionesVigentes(tx, [escrita]);
       await registrarAuditoria(tx, {
         usuario_id: alcance.usuario_id,
         empresa_id: nueva.empresa_id,
@@ -318,8 +341,8 @@ async function empresaDelFiltro(
 // ── Catálogo (P-113 #212) ───────────────────────────────────────────────────
 
 /** Plantillas del catálogo de las automatizaciones: claves automatizacion_<evento>, ambos canales. */
-function leerCatalogo(tx: TransaccionPrisma): Promise<PlantillaCatalogo[]> {
-  return tx.plantillaMensaje.findMany({
+async function leerCatalogo(tx: TransaccionPrisma): Promise<PlantillaCatalogo[]> {
+  const filas = await tx.plantillaMensaje.findMany({
     where: { clave: { startsWith: 'automatizacion_' } },
     orderBy: { clave: 'asc' },
     select: {
@@ -331,6 +354,22 @@ function leerCatalogo(tx: TransaccionPrisma): Promise<PlantillaCatalogo[]> {
       activa: true,
       meta_template: true,
     },
+  });
+  // T-135 (#562): la vista previa del correo es el texto que se envía (RN-NOT-08).
+  const ajustes = await ajustesDePlataforma(tx);
+  return filas.map((f) => {
+    const p = f.canal === 'correo' ? plantillaCorreo(f.clave) : undefined;
+    if (p === undefined) return f;
+    const t = textoDelCorreo(p, ajustes.get(p.clave) ?? null);
+    return {
+      ...f,
+      asunto: t.asunto,
+      cuerpo: [
+        ...(p.saludo ? ['Hola, {{nombre}}:'] : []),
+        t.mensaje,
+        ...(t.boton === null ? [] : [`${t.boton}: {{enlace}}`]),
+      ].join('\n\n'),
+    };
   });
 }
 

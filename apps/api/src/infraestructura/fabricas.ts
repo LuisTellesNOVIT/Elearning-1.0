@@ -6,9 +6,9 @@ import { AlmacenVercelBlob } from './archivos/almacen-vercel-blob.js';
 import { ColasMemoria } from './colas/colas-memoria.js';
 import { ColasVercel } from './colas/colas-vercel.js';
 import type { ServicioColas } from './colas/servicio-colas.js';
-import { CorreoDestinoPruebas } from './correo/correo-destino-pruebas.js';
 import { CorreoLocal } from './correo/correo-local.js';
 import { CorreoResend } from './correo/correo-resend.js';
+import { CorreoConModoPruebas, type LectorConfigCorreo } from './correo/modo-pruebas.js';
 import type { ServicioCorreo } from './correo/servicio-correo.js';
 import {
   type VerificadorDns,
@@ -70,25 +70,22 @@ export function crearServicioCorreoAlertas(config: Configuracion): ServicioCorre
   return crearCorreoBase(config);
 }
 
-export function crearServicioCorreo(config: Configuracion): ServicioCorreo {
-  const base = crearCorreoBase(config);
-
-  if (config.APP_ENTORNO === 'produccion') return base;
-
-  if (config.CORREO_PRUEBAS) {
-    return new CorreoDestinoPruebas(
-      base,
-      config.CORREO_PRUEBAS,
-      config.CORREO_DRIVER === 'local' ? undefined : config.CORREO_REMITENTE,
-    );
-  }
-  if (config.CORREO_DRIVER !== 'local') {
+/**
+ * Correo de la plataforma. RN-NOT-10 (T-135 #562): en todo ambiente, con el modo de pruebas encendido
+ * cada correo va solo al buzón de pruebas; se apaga desde la consola, no con APP_ENTORNO. Sin
+ * `leerConfig` el modo está siempre encendido.
+ */
+export function crearServicioCorreo(
+  config: Configuracion,
+  leerConfig: LectorConfigCorreo = () => Promise.resolve(null),
+): ServicioCorreo {
+  if (config.CORREO_DRIVER !== 'local' && !config.CORREO_PRUEBAS) {
     throw new Error(
-      `Fuera de producción (APP_ENTORNO=${config.APP_ENTORNO}) un proveedor de correo real exige ` +
-        'CORREO_PRUEBAS: todos los correos se redirigen a ese buzón.',
+      `Un proveedor de correo real (APP_ENTORNO=${config.APP_ENTORNO}) exige CORREO_PRUEBAS: ` +
+        'con el modo de pruebas encendido, todos los correos se redirigen a ese buzón.',
     );
   }
-  return base;
+  return new CorreoConModoPruebas(crearCorreoBase(config), config, leerConfig);
 }
 
 /** WhatsApp (HU-S04 #75): Meta en los ambientes reales; fuera de producción, al celular de pruebas. */

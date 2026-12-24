@@ -122,6 +122,35 @@ describe('P-112 (#211): cuándo se dispara cada evento', () => {
     ).toBe(false);
   });
 
+  it('RN-NOT-09: una automatización de base no escribe por lo que pasó antes de ponerla en marcha', () => {
+    const vigente = new Date('2026-12-24T15:00:00Z');
+    const vieja = new Date('2026-12-20T15:00:00Z');
+    const nueva = new Date('2026-12-25T15:00:00Z');
+    const en = (dia: string, creado_en: Date) =>
+      seDispara(
+        'matricula_creada',
+        0,
+        { estado: 'no_iniciado', creado_en },
+        CREADA,
+        a07(dia),
+        vigente,
+      );
+    expect(en('2026-12-26', vieja)).toBe(false);
+    expect(en('2026-12-26', nueva)).toBe(true);
+    // Inactividad: quien ya llevaba más de 7 días al ponerla en marcha no recibe el aviso.
+    const inactivo = (desde: Date, dia: string) =>
+      seDispara(
+        'inactividad',
+        7,
+        { estado: 'en_curso', creado_en: desde, ultimo_avance: desde },
+        CREADA,
+        a07(dia),
+        vigente,
+      );
+    expect(inactivo(new Date('2026-10-01T15:00:00Z'), '2026-12-25')).toBe(false);
+    expect(inactivo(vieja, '2026-12-27')).toBe(true);
+  });
+
   it('CP-NOT-11: inactividad con 7 días: el último avance hace 7 días sí, hace 6 no', () => {
     const ahora = a07('2027-01-20');
     const juan = {

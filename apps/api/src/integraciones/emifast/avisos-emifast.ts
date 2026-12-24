@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { type ContextoRls, CONTEXTO_SISTEMA } from '@novit/db';
-import { VIGENCIA_INVITACION_DIAS } from '@novit/reglas';
+import { enlaceDelCorreo, VIGENCIA_INVITACION_DIAS } from '@novit/reglas';
 import { BaseDatos } from '../../base-datos/base-datos.js';
 import { CONFIGURACION, type Configuracion } from '../../configuracion/configuracion.js';
 import { idDeClave, Notificaciones } from '../../notificaciones/notificaciones.service.js';
@@ -146,7 +146,6 @@ export class AvisosEmifast {
         orderBy: { creado_en: 'asc' },
       }),
     );
-    const web = this.config.WEB_ORIGEN.replace(/\/$/, '');
     for (const u of destinatarios) {
       try {
         await this.notificaciones.enviar({
@@ -161,9 +160,9 @@ export class AvisosEmifast {
             empresa: d.razonSocial,
             ruc: d.ruc,
             motivo: d.motivo,
-            // La consola de clientes (HU-S01) y la de la aseguradora (HU-S05) llegan después: por ahora,
-            // el ingreso a la plataforma.
-            enlace: `${web}/ingresar`,
+            enlace: enlaceDelCorreo('empresa_sin_admin', this.config.WEB_ORIGEN, {
+              empresa_id: d.empresaId,
+            }),
           },
         });
       } catch (error) {

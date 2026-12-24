@@ -3201,6 +3201,76 @@
      ]
     },
     {
+     "nombre": "plantilla_ajuste",
+     "titulo": "Ajuste de plantilla de correo",
+     "descripcion": "Lo que NOVIT, una aseguradora o una empresa cambian de un correo del catálogo (RN-NOT-08 y RN-NOT-09, T-135 #562). Sin fila vale el catálogo.",
+     "columnas": [
+      {
+       "campo": "plantilla_id",
+       "tipo": "UUID",
+       "llave": "FK",
+       "nulo": "N",
+       "notas": "→ plantilla_mensaje (canal correo). UQ (plantilla_id, empresa_id, aseguradora_id) NULLS NOT DISTINCT."
+      },
+      {
+       "campo": "empresa_id",
+       "tipo": "UUID",
+       "llave": "FK",
+       "nulo": "S",
+       "notas": "Fila de una empresa."
+      },
+      {
+       "campo": "aseguradora_id",
+       "tipo": "UUID",
+       "llave": "FK",
+       "nulo": "S",
+       "notas": "Fila de una aseguradora. CHECK: nunca con empresa_id; ambas nulas = fila de la plataforma (NOVIT)."
+      },
+      {
+       "campo": "asunto",
+       "tipo": "VARCHAR(150)",
+       "llave": "",
+       "nulo": "S",
+       "notas": "Solo en la fila de la plataforma (CHECK). Nulo = el del catálogo."
+      },
+      {
+       "campo": "mensaje",
+       "tipo": "TEXT",
+       "llave": "",
+       "nulo": "S",
+       "notas": "Solo en la fila de la plataforma (CHECK). De 1 a 2,000 caracteres."
+      },
+      {
+       "campo": "boton",
+       "tipo": "VARCHAR(40)",
+       "llave": "",
+       "nulo": "S",
+       "notas": "Solo en la fila de la plataforma (CHECK)."
+      },
+      {
+       "campo": "activa",
+       "tipo": "BOOLEAN",
+       "llave": "",
+       "nulo": "S",
+       "notas": "Nulo = sin cambio. En los correos de automatización de una empresa manda automatizacion.activa."
+      },
+      {
+       "campo": "config",
+       "tipo": "JSONB",
+       "llave": "",
+       "nulo": "S",
+       "notas": "Momento de envío (RN-NOT-09): { tipo, valor } o { tipo, frecuencia, dia, hora }."
+      },
+      {
+       "campo": "actualizado_por",
+       "tipo": "UUID",
+       "llave": "FK",
+       "nulo": "N",
+       "notas": "→ usuario que hizo el último cambio."
+      }
+     ]
+    },
+    {
      "nombre": "notificacion",
      "titulo": "Notificación en la app",
      "descripcion": "Campana del usuario.",
@@ -3372,6 +3442,20 @@
        "llave": "",
        "nulo": "N",
        "notas": "No hay DELETE: se desactiva con activa = false (P-112, #211)."
+      },
+      {
+       "campo": "vigente_desde",
+       "tipo": "TIMESTAMPTZ",
+       "llave": "",
+       "nulo": "S",
+       "notas": "Solo en las automatizaciones de base (RN-NOT-09): no se envía por lo ocurrido antes de este momento. Nulo en las que crea el admin: cuentan desde su creación (T-135 #562)."
+      },
+      {
+       "campo": "de_base",
+       "tipo": "BOOLEAN",
+       "llave": "",
+       "nulo": "N",
+       "notas": "Solo en las automatizaciones de base (RN-NOT-09): true mientras la empresa no la cambie; su estado y sus días son los vigentes de NOVIT o del catálogo. Por defecto false (T-135 #562)."
       }
      ]
     }
@@ -5811,7 +5895,7 @@
     },
     {
      "codigo": "RN-USR-07",
-     "regla": "Importación masiva de usuarios: solo .xlsx con la plantilla oficial (hojas Instrucciones, Usuarios y Ejemplo), hasta 5,000 filas. Columnas: tipo de documento (DNI/CE/Pasaporte), número, nombres, apellido paterno, apellido materno, celular, correo, sede, área (opcional), puesto y acepta WhatsApp (Sí/No). La sede, el área y el puesto deben existir; si no, es error de fila. El nivel del puesto decide si el correo es obligatorio (RN-USR-03) y el celular es obligatorio si no hay correo (RN-USR-04). Todos entran con rol trabajador. «Acepta WhatsApp» se guarda desde la etapa 0 con quién lo registró (RN-NOT-05). Mismas validaciones que el alta individual; las filas con error no se importan y se descargan en un Excel de errores (decisión #11). No hay tabla de importaciones de usuarios: el archivo, el resultado por fila y el Excel de errores se guardan en el almacenamiento privado (importaciones-usuarios/{id}/), y la importación queda en registro_auditoria como usuario.importar (decisión #136).",
+     "regla": "Importación masiva de usuarios: solo .xlsx con la plantilla oficial (hojas Instrucciones, Usuarios y Ejemplo), hasta 5,000 filas. Columnas: tipo de documento (DNI/CE/Pasaporte), número, nombres, apellido paterno, apellido materno, celular, correo, sede, área (opcional), puesto y acepta WhatsApp (Sí/No). La sede, el área y el puesto deben existir; si no, es error de fila. El nivel del puesto decide si el correo es obligatorio (RN-USR-03) y el celular es obligatorio si no hay correo (RN-USR-04). Todos entran con rol trabajador. «Acepta WhatsApp» se guarda desde la etapa 0 con quién lo registró (RN-NOT-05). Mismas validaciones que el alta individual; las filas con error no se importan y se descargan en un Excel de errores (decisión #11). No hay tabla de importaciones de usuarios: el archivo, el resultado por fila y el Excel de errores se guardan en el almacenamiento privado (importaciones-usuarios/{id}/), y la importación queda en registro_auditoria como usuario.importar (decisión #136). Al terminar, quien la subió recibe importacion_lista (RN-NOT-08; T-135 #562).",
      "mensaje": "Proceso en cola; resultado por fila. Mensajes: «El archivo no usa la plantilla oficial. Descárgala y vuelve a intentarlo.», «La plantilla admite hasta 5,000 filas por archivo.», «La hoja Usuarios no tiene filas para importar.»; por fila: «La sede no existe en la empresa.», «El puesto no existe en la empresa.», «El documento se repite en el archivo.», «Escribe DNI, CE o Pasaporte.», «Escribe Sí o No.» (decisión #136).",
      "capa": "JOB",
      "http": ""
@@ -6032,7 +6116,7 @@
     },
     {
      "codigo": "RN-RUT-02",
-     "regla": "Asignar una ruta (a un puesto, área, sede o usuario) matricula automáticamente a los trabajadores que coinciden con la asignación y a los que lleguen después. Coinciden todos los usuarios con rol trabajador de la empresa que no están inactivo (pre_matriculado, invitado, activo o bloqueado; no se espera a que se activen) con ese usuario.puesto_id, area_id o sede_id, o esa persona (P-110, #209). Se matricula en cola al crear la asignación y después al crear un usuario (alta manual, Excel, Emifast o solicitud aprobada) y al cambiarle el puesto, el área o la sede; sin duplicar, con RN-PRO-01 y RN-RUT-03, y con origen ruta. Si la asignación tiene plazo_dias, matricula.fecha_limite = fecha en que se crea la matrícula + plazo_dias; sin plazo queda nula; si la misma matrícula viene de dos asignaciones vale la primera que la creó. Al cambiar de puesto, las matrículas de la ruta anterior no se cierran ni se borran (P-110, #209). Agregar un curso a una ruta activa matricula en él, en cola, a quienes la tienen asignada; quitar un curso o cambiar el orden no cierra matrículas. Archivar la ruta o quitar una asignación (DELETE /rutas/{id}/asignaciones/{asignacion_id}) deja de matricular a quienes lleguen después y no cierra matrículas; la ruta archivada deja de verse en «Mis rutas» (P-111, #210). Resultado de la asignación (P-143, #276): el job guarda el resultado de cada corrida en registro_auditoria (acción ruta.asignacion_matricular, entidad ruta_asignacion): matrículas creadas y omitidas con su motivo, los mismos de POST /matriculas (P-129 #235): «Ya está matriculado en este curso.» y «Ya aprobó este curso y sigue vigente.». Sin columnas nuevas en el modelo de datos. Para la fecha límite, el día de creación se cuenta en hora de Lima (05/01/2027 + 30 = 04/02/2027).",
+     "regla": "Asignar una ruta (a un puesto, área, sede o usuario) matricula automáticamente a los trabajadores que coinciden con la asignación y a los que lleguen después. Coinciden todos los usuarios con rol trabajador de la empresa que no están inactivo (pre_matriculado, invitado, activo o bloqueado; no se espera a que se activen) con ese usuario.puesto_id, area_id o sede_id, o esa persona (P-110, #209). Se matricula en cola al crear la asignación y después al crear un usuario (alta manual, Excel, Emifast o solicitud aprobada) y al cambiarle el puesto, el área o la sede; sin duplicar, con RN-PRO-01 y RN-RUT-03, y con origen ruta. Si la asignación tiene plazo_dias, matricula.fecha_limite = fecha en que se crea la matrícula + plazo_dias; sin plazo queda nula; si la misma matrícula viene de dos asignaciones vale la primera que la creó. Al cambiar de puesto, las matrículas de la ruta anterior no se cierran ni se borran (P-110, #209). Agregar un curso a una ruta activa matricula en él, en cola, a quienes la tienen asignada; quitar un curso o cambiar el orden no cierra matrículas. Archivar la ruta o quitar una asignación (DELETE /rutas/{id}/asignaciones/{asignacion_id}) deja de matricular a quienes lleguen después y no cierra matrículas; la ruta archivada deja de verse en «Mis rutas» (P-111, #210). Quien recibe la ruta tiene un solo correo, ruta_asignada (RN-NOT-08), y no un aviso de curso asignado por cada curso; un curso agregado después a la ruta sí avisa como curso asignado (T-135 #562). Resultado de la asignación (P-143, #276): el job guarda el resultado de cada corrida en registro_auditoria (acción ruta.asignacion_matricular, entidad ruta_asignacion): matrículas creadas y omitidas con su motivo, los mismos de POST /matriculas (P-129 #235): «Ya está matriculado en este curso.» y «Ya aprobó este curso y sigue vigente.». Sin columnas nuevas en el modelo de datos. Para la fecha límite, el día de creación se cuenta en hora de Lima (05/01/2027 + 30 = 04/02/2027).",
      "mensaje": "Job + evento usuario.puesto_cambiado.",
      "capa": "JOB",
      "http": ""
@@ -6301,7 +6385,7 @@
    "reglas": [
     {
      "codigo": "RN-CER-01",
-     "regla": "Al aprobar se emite el certificado en PDF con código único y QR de verificación pública (muestra nombre, curso, fecha y vigencia; no muestra documento completo). Diseño: A4 horizontal con la marca FeSeguros (#287DA1, Roboto) y el logo de la empresa; nombre completo, documento parcialmente oculto, curso, horas (duracion_min), nota, emisión, vencimiento y código; QR a /verificar/{codigo} en el dominio del portal; firma escaneada y cargo del firmante que define FeSeguros (decisión #28; firmante y logos pendientes de FeSeguros). El certificado se crea en la misma transacción que aprueba la matrícula (POST /intentos/{id}/enviar o el cierre de un intento expirado), con el código de RN-CER-03 (se genera otro si choca), emitido_en = fecha de aprobación en hora de Lima, vence_en = emitido_en + empresa.vigencia_certificado_meses, estado vigente y hash_verificacion = SHA-256 de código, documento, curso, nota, emisión y vencimiento. pdf_key es una ruta fija (certificados/{id}.pdf); el PDF se genera en cola y, si alguien lo pide antes, GET /certificados/{id}/pdf lo genera en ese momento. Al aprobar, la pantalla de resultado muestra «Ver mi certificado» (#156) y la campana «Ya tienes tu certificado de {curso}»; no se envía correo al emitir. Las matrículas aprobado o vencido sin certificado al desplegar la etapa 2 reciben uno con una tarea única: emitido_en = fecha del intento aprobado, el estado que corresponda a hoy y, si queda por vencer o vencido, su matrícula de recertificación, sin avisos (P-103, #201). Mis certificados (GET /me/certificados) lista estado, código, curso, emisión y vencimiento, con «Descargar PDF» y «Copiar enlace de verificación»; no se construyen «Enviar por WhatsApp» ni «Compartir en LinkedIn» del prototipo (P-103, #201). Certificados del admin (HU-A09): GET /certificados para AE (su empresa) y SA, y POST /certificados/{id}/reenviar, que envía «Tu certificado de {curso}» con el PDF adjunto y el enlace de verificación por el canal de RN-NOT-01 y queda en la bitácora de envíos (P-98, #196).",
+     "regla": "Al aprobar se emite el certificado en PDF con código único y QR de verificación pública (muestra nombre, curso, fecha y vigencia; no muestra documento completo). Diseño: A4 horizontal con la marca FeSeguros (#287DA1, Roboto) y el logo de la empresa; nombre completo, documento parcialmente oculto, curso, horas (duracion_min), nota, emisión, vencimiento y código; QR a /verificar/{codigo} en el dominio del portal; firma escaneada y cargo del firmante que define FeSeguros (decisión #28; firmante y logos pendientes de FeSeguros). El certificado se crea en la misma transacción que aprueba la matrícula (POST /intentos/{id}/enviar o el cierre de un intento expirado), con el código de RN-CER-03 (se genera otro si choca), emitido_en = fecha de aprobación en hora de Lima, vence_en = emitido_en + empresa.vigencia_certificado_meses, estado vigente y hash_verificacion = SHA-256 de código, documento, curso, nota, emisión y vencimiento. pdf_key es una ruta fija (certificados/{id}.pdf); el PDF se genera en cola y, si alguien lo pide antes, GET /certificados/{id}/pdf lo genera en ese momento. Al aprobar, la pantalla de resultado muestra «Ver mi certificado» (#156) y la campana «Ya tienes tu certificado de {curso}», y sale el correo curso_aprobado «¡Aprobaste {curso}!» si está activo (RN-NOT-08; T-135 #562). Si el certificado se emite después de aprobar, el correo sale al emitirlo; no sale por cursos aprobados antes de que existiera este correo. Las matrículas aprobado o vencido sin certificado al desplegar la etapa 2 reciben uno con una tarea única: emitido_en = fecha del intento aprobado, el estado que corresponda a hoy y, si queda por vencer o vencido, su matrícula de recertificación, sin avisos (P-103, #201). Mis certificados (GET /me/certificados) lista estado, código, curso, emisión y vencimiento, con «Descargar PDF» y «Copiar enlace de verificación»; no se construyen «Enviar por WhatsApp» ni «Compartir en LinkedIn» del prototipo (P-103, #201). Certificados del admin (HU-A09): GET /certificados para AE (su empresa) y SA, y POST /certificados/{id}/reenviar, que envía «Tu certificado de {curso}» con el PDF adjunto y el enlace de verificación por el canal de RN-NOT-01 y queda en la bitácora de envíos (P-98, #196).",
      "mensaje": "Reenvío (P-98, #196): sin correo ni WhatsApp → 409 CONFLICTO «El trabajador no tiene correo ni WhatsApp registrado.» / revocado → 409 «El certificado fue revocado.» / más de 3 reenvíos del mismo certificado en un día → 429 LIMITE",
      "capa": "API+JOB",
      "http": "409 / 429"
@@ -6412,7 +6496,7 @@
     },
     {
      "codigo": "RN-ENC-07",
-     "regla": "Recordatorio opcional a los 2, 3 o 5 días si no respondió; máximo 1. El recordatorio lleva a «Mis certificados» de la plataforma (/certificados), donde el trabajador responde dentro de la plataforma (P-114); no se crea un segundo token (P-146, #284).",
+     "regla": "Recordatorio opcional a los 2, 3 o 5 días si no respondió; máximo 1. El recordatorio lleva a la encuesta dentro de la plataforma (/encuestas/{envio_id}), donde el trabajador responde con su sesión (P-114; decisión de NOVIT del 24/12/2026, T-135 #562; antes, «Mis certificados»); no se crea un segundo token (P-146, #284).",
      "mensaje": "",
      "capa": "JOB",
      "http": ""
@@ -6633,7 +6717,7 @@
     },
     {
      "codigo": "RN-NOT-06",
-     "regla": "Remitentes de correo: no-responder@ del dominio del portal para todo lo que recibe el trabajador (RN-ACT-06) y notificaciones@novitlearning.pe para los avisos a administradores y los avisos internos (decisión #31). El remitente lo decide el mensaje, no los roles de la persona: no-responder@ del dominio del portal (aseguradora.dominio) para los avisos al trabajador, incluido el supervisor cuando recibe sus avisos de trabajador; notificaciones@novitlearning.pe para los avisos a administradores (resumen de vencimientos, reportes, exportaciones) y los internos. La invitación, el 2FA y la recuperación salen desde no-responder@ si la persona solo es trabajador o supervisor, y desde notificaciones@ si tiene un rol de administración (P-126, #227).",
+     "regla": "Remitentes de correo: no-responder@ del dominio del portal para todo lo que recibe el trabajador (RN-ACT-06) y notificaciones@novitlearning.pe para los avisos a administradores y los avisos internos (decisión #31). El remitente lo decide el mensaje, no los roles de la persona: no-responder@ del dominio del portal (aseguradora.dominio) para los avisos al trabajador, incluido el supervisor cuando recibe sus avisos de trabajador; notificaciones@novitlearning.pe para los avisos a administradores (resumen de vencimientos, reportes, exportaciones) y los internos. La invitación, el 2FA y la recuperación salen desde no-responder@ si la persona solo es trabajador o supervisor, y desde notificaciones@ si tiene un rol de administración (P-126, #227). Mientras el dominio del portal no exista, el remitente es no-responder@novit.pe («Escuela de Prevención») para todos los avisos, desde que novit.pe esté verificado en el proveedor de correo; se configura en la integración de correo (remitente_trabajador y remitente_administrador). El nombre visible del remitente es «Escuela de Prevención» para todos, también para administradores y avisos internos; en los del trabajador, el nombre del portal de su aseguradora si lo cambió (RN-ORG-07) (decisión de NOVIT del 24/12/2026, T-135 #562). Hasta entonces sigue el modo de pruebas (RN-NOT-10), que envía desde CORREO_REMITENTE (decisión de NOVIT del 24/12/2026, T-135 #562).",
      "mensaje": "",
      "capa": "JOB",
      "http": ""
@@ -6644,6 +6728,34 @@
      "mensaje": "Omitidos en la respuesta 202, con su motivo: «Aún no activa su cuenta.» / «Su cuenta está bloqueada.» / «Está inactivo.» / «No tiene cursos pendientes.» / «Ya recibió un recordatorio hoy.» · 422 VALIDACION: «Elige al menos un trabajador.» / «Puedes enviar hasta 500 recordatorios a la vez.» · 404 NO_ENCONTRADO: un usuario de otra empresa",
      "capa": "API+UI",
      "http": "202 / 404 / 422"
+    },
+    {
+     "codigo": "RN-NOT-08",
+     "regla": "Plantillas de correo por rol (T-135 #562, aprobado por NOVIT el 24/12/2026): catálogo de 56 correos agrupados por quien los recibe (trabajador, supervisor, admin de empresa, admin de aseguradora, superadmin y todos), cada uno con su asunto, su mensaje, su botón y su diseño. El superadmin ve los 56 y es el único que edita el texto; el admin de aseguradora ve los suyos y los de todos, y el admin de empresa, los del trabajador, el supervisor, los suyos y los de todos (permiso plantilla.gestionar). Cada uno activa o desactiva los de su alcance: lo que decide una empresa vale solo para ella. Si NOVIT desactiva un correo, no sale en ninguna empresa. 12 son fijos, de seguridad y acceso: siempre salen, y el interruptor por mensaje de Integraciones (RN-INT-04) tampoco los detiene. Desactivar toda la integración de correo (RN-INT-04) es distinto: detiene también los fijos que son avisos, a propósito. Un correo desactivado no se envía, pero el aviso queda en la campana. El texto admite solo las variables del original y {{nombre}} si lleva saludo; asunto de 1 a 150 caracteres, mensaje de 1 a 2,000 y botón de 1 a 40, solo si el original lo tiene. «Restablecer» vuelve al texto y al momento originales. El botón de cada correo lleva a la página de su asunto, nunca al ingreso; en un correo de prueba, a la página real sin datos inventados y, si el enlace es personal, el correo lo dice y no se crea ninguno. Todo cambio y toda prueba quedan en registro_auditoria (plantilla_correo.*). El texto de WhatsApp no cambia: es el aprobado por Meta (RN-NOT-04). Una URL escrita dentro de un dato no sale como enlace activo. «Curso asignado» (automatizacion_matricula_creada) sale solo cuando la empresa matricula al trabajador: ni por autoinscripción ni por la recertificación automática. Avisos por hecho: bienvenida, al activar la cuenta (solo por correo, RN-ACT-06); ruta_asignada, al recibir una ruta; curso_aprobado, al aprobar, cuando existe el certificado; ruta_completada, al aprobar el último curso de la ruta; supervisor_sin_intentos, a los supervisores de la sede del trabajador, y empresa_sin_intentos, a los admins de su empresa, al agotar los intentos (quien tiene los dos roles recibe solo el de admin); importacion_lista, a quien subió el archivo. Cada hecho avisa una sola vez, en cola, sin demorar ni hacer fallar la acción de la persona, y solo a personas activas. Los hechos anteriores a la puesta en marcha no avisan.",
+     "mensaje": "409 CONFLICTO: «Este correo es de seguridad y acceso: no se puede desactivar.» / «NOVIT desactivó este correo en toda la plataforma.» · 422 VALIDACION: «El asunto lleva de 1 a 150 caracteres.» / «El mensaje lleva de 1 a 2000 caracteres.» / «El botón lleva de 1 a 40 caracteres.» / «Este correo no lleva botón.» / «{{dato}} no existe en este correo.» · 403 SIN_PERMISO: editar el texto sin ser superadmin · 404 NO_ENCONTRADO: una plantilla fuera del alcance",
+     "capa": "UI+API+BD",
+     "http": "403 / 404 / 409 / 422"
+    },
+    {
+     "codigo": "RN-NOT-09",
+     "regla": "Momento de envío configurable (T-135 #562): los correos que dependen de un plazo tienen días (1 a 90), un porcentaje (1 a 100) o una frecuencia (cada día; cada semana, de lunes a viernes; o cada mes, el día 1 o el 15) con hora de Lima de 07:00 a 20:00. Vale lo que configuró la empresa o la aseguradora; si no, lo de NOVIT; si no, lo del catálogo. Los cinco correos de automatización usan los días y el estado de la automatización de la empresa. Mientras la empresa no cambie una automatización de base (automatizacion.de_base), rigen los días y el estado vigentes de NOVIT o, si no los tocó, los del catálogo, en lo que se muestra y en lo que se envía; al cambiarla, en Plantillas o en Automatizaciones, pasa a ser suya. Las que ya existían son de la empresa. Cada empresa, nueva o anterior, tiene una automatización por cada evento, activa según el catálogo, si no tenía una de ese evento. Una automatización de base no envía por lo ocurrido antes de ponerla en marcha (automatizacion.vigente_desde): ni por matrículas o evaluaciones anteriores, ni a quien ya superaba los días sin avanzar. El seguimiento de la activación sigue los lunes a las 08:00 (RN-ACT-15).",
+     "mensaje": "422 VALIDACION: «Los días van de 1 a 90.» / «El porcentaje va de 1 a 100.» / «La hora va de 07:00 a 20:00.» / «Elige un día de lunes a viernes.» / «Elige el día 1 o el 15.» / «Este correo no tiene un momento de envío configurable.»",
+     "capa": "UI+API+JOB",
+     "http": "422"
+    },
+    {
+     "codigo": "RN-NOT-10",
+     "regla": "Modo de pruebas del correo (T-135 #562): encendido, todo correo de la plataforma va solo al buzón de pruebas, en cualquier ambiente, con el asunto «[PRUEBAS → j***@dominio] …». Lo enciende, lo apaga y elige el buzón solo el superadmin; se guarda en la integración de correo (config.modo_pruebas y config.correo_pruebas) y rige desde el siguiente correo. Viene encendido, con el buzón del entorno (CORREO_PRUEBAS). Solo se apaga cuando el dominio de correo está verificado (CORREO_DOMINIO_VERIFICADO = 1); apagado, cada correo llega a su destinatario con los remitentes de RN-NOT-06. Ante cualquier duda (sin configuración, un valor que no vale o la base sin responder) queda encendido. Las alertas técnicas a NOVIT (ALERTAS_CORREO) no cambian.",
+     "mensaje": "409 CONFLICTO: «El modo de pruebas no se puede apagar: el dominio de correo aún no está verificado.» · 422 VALIDACION: «Escribe un correo válido.» / «Escribe el correo de pruebas.»",
+     "capa": "API+JOB",
+     "http": "409 / 422"
+    },
+    {
+     "codigo": "RN-NOT-12",
+     "regla": "Avisos programados (T-135 #562, aprobado por NOVIT el 24/12/2026): 13 correos del catálogo salen solos, con su aviso en la campana. Trabajador: certificado_vencido. Supervisor, solo con los trabajadores de sus sedes (RN-SEG-08): supervisor_resumen, supervisor_atrasados y supervisor_certificados. Admin de empresa: empresa_resumen, obligatorios_vencidos y poliza_por_vencer. Admin de aseguradora, solo con sus empresas: cartera_resumen, empresa_bajo_cumplimiento y polizas_por_vencer. Superadmin: integracion_caida, correos_fallidos y plataforma_resumen. Momento: el configurado (RN-NOT-09), en hora de Lima; los que no tienen frecuencia se revisan cada día a las 08:00, e integracion_caida, cada 15 minutos. De 21:00 a 07:00 no salen (RN-NOT-02). Una vez: cada aviso sale una sola vez por destinatario y periodo, aunque la tarea corra tarde o dos veces; si estuvo detenida, envía uno solo con lo pendiente, no uno por día. La primera corrida solo deja la marca: nada de lo ocurrido antes del despliegue se avisa. Cifras: las del Tablero (RN-REP-04) en ese momento. «Atrasados» son los trabajadores que no están al día; el % del supervisor es el de trabajadores al día y el de la empresa y la cartera, el cumplimiento. Sin nada que decir no sale: empresa o equipo sin trabajadores con cursos obligatorios, 0 atrasados, 0 pólizas, 0 correos fallidos. Los de atrasados y los de certificados y pólizas por vencer salen solo cuando hay un caso nuevo y cuentan todos los vigentes. certificado_vencido sale el día en que el certificado pasa a «Vencido» (RN-CER-04), no si ya se recertificó. supervisor_certificados usa los días configurados sin pasar de empresa.alerta_vencimiento_dias, cuando el certificado pasa a «Por vencer». Una póliza renovada sin cortes no se avisa; poliza_por_vencer sale una vez por póliza. empresa_bajo_cumplimiento sale al pasar de estar sobre el umbral a estar en él o por debajo; no se repite hasta que suba y vuelva a bajar. En cartera_resumen, las empresas que necesitan seguimiento son las que están en ese umbral o por debajo. integracion_caida sale una vez por caída, cuando la integración queda en «Requiere revisión» o sus 3 últimos envíos fallaron en 2 horas; si lo que cae es el correo, el aviso queda solo en la campana. correos_fallidos no cuenta los fallos de los avisos correos_fallidos e integracion_caida, para que no se avise a sí mismo. No reciben avisos las empresas suspendidas (RN-ORG-03) ni las personas inactivas; un aviso desactivado no sale por correo y queda en la campana (RN-NOT-08).",
+     "mensaje": "",
+     "capa": "JOB",
+     "http": ""
     }
    ]
   },
@@ -6867,7 +6979,7 @@
     },
     {
      "codigo": "RN-INT-04",
-     "regla": "Desactivar una integración detiene sus envíos y sincronizaciones; los mensajes en cola quedan cancelados. Sus envíos en_cola pasan a cancelado y no se reintentan ni se reactivan al volver a activarla (P-104, #202). El correo desactivado detiene los avisos (recordatorios, certificados, reportes); los códigos 2FA, la recuperación de clave y las invitaciones siguen saliendo, para no dejar a nadie fuera (P-130, #239). Si Emifast envía con su flujo de entrada desactivado en la consola, la API responde 409 CONFLICTO «Este flujo de Emifast está desactivado en NOVIT Learning.», sin guardar nada (P-145, #281).",
+     "regla": "Desactivar una integración detiene sus envíos y sincronizaciones; los mensajes en cola quedan cancelados. Sus envíos en_cola pasan a cancelado y no se reintentan ni se reactivan al volver a activarla (P-104, #202). El correo desactivado detiene los avisos (recordatorios, certificados, reportes); los códigos 2FA, la recuperación de clave y las invitaciones siguen saliendo, para no dejar a nadie fuera (P-130, #239). Entre los avisos que se detienen están los fijos correo_cambio_aviso y activacion_alerta_identidad: desactivar toda la integración es intencional (T-135 #562). Si Emifast envía con su flujo de entrada desactivado en la consola, la API responde 409 CONFLICTO «Este flujo de Emifast está desactivado en NOVIT Learning.», sin guardar nada (P-145, #281).",
      "mensaje": "",
      "capa": "API",
      "http": ""
@@ -7938,7 +8050,7 @@
     {
      "metodo": "GET · POST · PATCH",
      "ruta": "/automatizaciones",
-     "descripcion": "Reglas de recordatorio. El admin elige el evento, dias (0 a 90; obligatorio de 1 a 90 en curso_por_vencer, certificado_por_vencer e inactividad; fuera de rango 422) y un mensaje del catálogo de ese evento, sin texto propio; la pantalla muestra la vista previa en correo y en WhatsApp. No hay DELETE: se desactiva con PATCH (activa = false). Cada empresa empieza sin ninguna (P-112 #211, P-113 #212).",
+     "descripcion": "Reglas de recordatorio. El admin elige el evento, dias (0 a 90; obligatorio de 1 a 90 en curso_por_vencer, certificado_por_vencer e inactividad; fuera de rango 422) y un mensaje del catálogo de ese evento, sin texto propio; la pantalla muestra la vista previa en correo y en WhatsApp. No hay DELETE: se desactiva con PATCH (activa = false). Cada empresa empieza con una por evento, según el catálogo de correos (RN-NOT-09, T-135 #562; antes empezaba sin ninguna, P-112 #211, P-113 #212).",
      "roles": "AE SA",
      "reglas": "RN-NOT-01, RN-NOT-02"
     },
@@ -7955,6 +8067,55 @@
      "descripcion": "Recordatorio manual (T-79 #434; P-178 #433, punto 1; P-180 #443). Cuerpo { usuario_ids } (1 a 500; la pantalla parte en tandas). Envía el mensaje fijo recordatorio_manual por el canal de RN-NOT-01, solo a usuarios activos con matrícula pendiente y como máximo 1 al día de Lima por trabajador; cada envío queda auditado (usuario.recordatorio). Responde 202 { enviados, omitidos: [{ usuario_id, nombre, motivo }], en_espera } (en_espera = true de 21:00 a 07:00, RN-NOT-02). Un usuario fuera del alcance: 404 NO_ENCONTRADO y no se envía a nadie. Lista vacía o de más de 500: 422 VALIDACION.",
      "roles": "AE SA",
      "reglas": "RN-NOT-07, RN-NOT-01, RN-NOT-02"
+    },
+    {
+     "metodo": "GET",
+     "ruta": "/plantillas-correo",
+     "descripcion": "Correos por rol (T-135 #562): modo_pruebas { activo, correo, se_puede_apagar } y plantillas, cada una con su texto vigente, el original, si está activa, su momento de envío, las variables que admite, un ejemplo y lo que puede hacer quien consulta. El superadmin ve los 56; AA, los suyos y los de todos; AE, los del trabajador, el supervisor, los suyos y los de todos. Solo el superadmin ve completo el buzón de pruebas.",
+     "roles": "AE AA SA",
+     "reglas": "RN-NOT-08, RN-NOT-09, RN-NOT-10"
+    },
+    {
+     "metodo": "PATCH",
+     "ruta": "/plantillas-correo",
+     "descripcion": "Activa o desactiva los correos de un rol. Cuerpo { rol, activa }. Salta los 12 fijos y los que NOVIT desactivó; un rol fuera del alcance responde 403. Responde como el GET.",
+     "roles": "AE AA SA",
+     "reglas": "RN-NOT-08"
+    },
+    {
+     "metodo": "PATCH",
+     "ruta": "/plantillas-correo/{clave}",
+     "descripcion": "Cuerpo { asunto?, mensaje?, boton?, activa?, config? }. El texto, solo SA. El estado y el momento valen en el alcance de quien edita; en los correos de automatización de una empresa se guardan en su automatización.",
+     "roles": "AE AA SA",
+     "reglas": "RN-NOT-08, RN-NOT-09"
+    },
+    {
+     "metodo": "POST",
+     "ruta": "/plantillas-correo/{clave}/restablecer",
+     "descripcion": "Vuelve al texto y al momento originales de la plataforma. No cambia si está activa.",
+     "roles": "SA",
+     "reglas": "RN-NOT-08"
+    },
+    {
+     "metodo": "POST",
+     "ruta": "/plantillas-correo/{clave}/prueba",
+     "descripcion": "Envía el correo con datos de ejemplo al buzón de pruebas o, con el modo de pruebas apagado, al correo de quien lo pide. No crea enlaces personales. Responde { destino, mensaje } con el correo enmascarado.",
+     "roles": "AE AA SA",
+     "reglas": "RN-NOT-08, RN-NOT-10"
+    },
+    {
+     "metodo": "PATCH",
+     "ruta": "/plantillas-correo/modo-pruebas",
+     "descripcion": "Enciende o apaga el modo de pruebas y elige el buzón. Cuerpo { activo, correo? }. Apagarlo sin el dominio verificado responde 409.",
+     "roles": "SA",
+     "reglas": "RN-NOT-10"
+    },
+    {
+     "metodo": "GET",
+     "ruta": "/plantillas-correo/historial",
+     "descripcion": "Los últimos 50 cambios y pruebas: quién, cuándo, en qué empresa, antes y después.",
+     "roles": "SA",
+     "reglas": "RN-NOT-08"
     }
    ]
   },
@@ -12866,10 +13027,10 @@
       "El código cumple FS-EPP-2026-<8 caracteres>",
       "La pantalla de resultado muestra «Ver mi certificado», que abre Mis certificados",
       "En la campana aparece «Ya tienes tu certificado de Uso correcto de EPP»",
-      "No se envía ningún correo"
+      "El único correo que sale es «¡Aprobaste Uso correcto de EPP!» (RN-NOT-08)"
      ],
      "datos": "",
-     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#206). Emisión en la misma transacción que aprueba la matrícula, P-103 (#201); «Ver mi certificado» de #156."
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#206). Emisión en la misma transacción que aprueba la matrícula, P-103 (#201); «Ver mi certificado» de #156. El último resultado decía «No se envía ningún correo»: lo cambió T-135 (#562), aprobada por NOVIT el 24/12/2026."
     },
     {
      "id": "CP-CER-13",
@@ -13265,7 +13426,7 @@
       "Se envía 1 recordatorio a los 3 días y ninguno más"
      ],
      "datos": "",
-     "nota": "P-146 (#284): el recordatorio lleva a «Mis certificados» (/certificados), donde el trabajador responde dentro de la plataforma; no se crea un segundo token."
+     "nota": "P-146 (#284): no se crea un segundo token. El recordatorio lleva a la encuesta dentro de la plataforma (/encuestas/{envio_id}), decisión de NOVIT del 24/12/2026 (T-135 #562); antes llevaba a «Mis certificados»."
     },
     {
      "id": "CP-ENC-07",
@@ -14524,6 +14685,447 @@
      ],
      "datos": "",
      "nota": "Lo redactó PAX en T-79 (#434). «Recordar a todos» va a los atrasados o vencidos de la lista filtrada (RN-REP-04) y «Recordar a los pendientes», a los trabajadores con certificados por vencer o vencidos que cumplen los filtros (P-180 #443, punto 6). Aprobado por NOVIT el 22/12/2026 (#386)."
+    },
+    {
+     "id": "CP-NOT-19",
+     "titulo": "Cada rol gestiona sus plantillas de correo",
+     "actor": "Superadmin, admin de aseguradora y admin de empresa",
+     "reglas": "RN-NOT-08, RN-SEG-08",
+     "prioridad": "Alta",
+     "dado": "Empresa Andina y otra empresa de FeSeguros, con las plantillas del catálogo",
+     "pasos": [
+      "El superadmin, el admin de aseguradora, María (admin de Andina) y un supervisor piden GET /v1/plantillas-correo",
+      "María desactiva «Restablecer contraseña», que es fija",
+      "María cambia el asunto de «Curso desaprobado»",
+      "María desactiva «Curso desaprobado»"
+     ],
+     "esperado": [
+      "El superadmin recibe 56 plantillas, el admin de aseguradora solo las suyas y las de todos, y María, las del trabajador, el supervisor, las suyas y las de todos",
+      "El supervisor recibe 403 SIN_PERMISO",
+      "Desactivar la fija responde 409 «Este correo es de seguridad y acceso: no se puede desactivar.»",
+      "Cambiar el asunto responde 403 SIN_PERMISO",
+      "«Curso desaprobado» queda inactiva solo en Andina: en la otra empresa sigue activa"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-NOT-20",
+     "titulo": "Correo desactivado: queda la campana",
+     "actor": "Sistema",
+     "reglas": "RN-NOT-08",
+     "prioridad": "Alta",
+     "dado": "María, admin de Empresa Andina, desactivó el correo «Recordatorio de la empresa» y Juan, con correo, tiene un curso pendiente",
+     "pasos": [
+      "María envía un recordatorio a Juan"
+     ],
+     "esperado": [
+      "No sale ningún correo a Juan",
+      "Juan ve «Tu empresa te recuerda completar tus cursos pendientes.» en la campana"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-NOT-21",
+     "titulo": "NOVIT edita el texto de un correo",
+     "actor": "Superadmin",
+     "reglas": "RN-NOT-08",
+     "prioridad": "Alta",
+     "dado": "la plantilla «Recordatorio de la empresa» con su texto original y Juan, de Empresa Andina, con un curso pendiente",
+     "pasos": [
+      "Guarda un mensaje con {{documento}}, que ese correo no tiene",
+      "Guarda el asunto «Retoma tus cursos»",
+      "María envía un recordatorio a Juan",
+      "Restablece la plantilla y abre el historial"
+     ],
+     "esperado": [
+      "El mensaje con {{documento}} responde 422 «{{documento}} no existe en este correo.»",
+      "El correo de Juan sale con el asunto «Retoma tus cursos»",
+      "La plantilla vuelve a su texto original",
+      "El historial muestra la edición y el restablecimiento, con quién los hizo"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-NOT-22",
+     "titulo": "Momento de envío configurable",
+     "actor": "Admin de empresa",
+     "reglas": "RN-NOT-09",
+     "prioridad": "Media",
+     "dado": "Empresa Andina con sus correos del catálogo",
+     "pasos": [
+      "María pone 91 días en «Curso por vencer»",
+      "María pone 5 días en «Curso por vencer»",
+      "María pone las 06:30 como hora de su resumen semanal"
+     ],
+     "esperado": [
+      "91 días responde 422 «Los días van de 1 a 90.»",
+      "Con 5 días se guarda, y su automatización de curso por vencer queda en 5 días",
+      "Las 06:30 responde 422 «La hora va de 07:00 a 20:00.»"
+     ],
+     "datos": "91 · 5 · 06:30",
+     "nota": "Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-NOT-23",
+     "titulo": "Una empresa empieza con sus automatizaciones y sin avisos atrasados",
+     "actor": "Sistema",
+     "reglas": "RN-NOT-09, RN-NOT-02",
+     "prioridad": "Alta",
+     "dado": "una empresa sin automatizaciones, con una matrícula de hace 30 días sin avanzar",
+     "pasos": [
+      "Corre la evaluación diaria de las 07:00",
+      "Se matricula a otro trabajador",
+      "Corre otra vez la evaluación diaria"
+     ],
+     "esperado": [
+      "La empresa queda con una automatización por cada uno de los 5 eventos",
+      "No sale ningún mensaje por la matrícula de hace 30 días",
+      "El trabajador nuevo recibe su correo de curso asignado una sola vez"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-NOT-24",
+     "titulo": "Modo de pruebas del correo",
+     "actor": "Superadmin",
+     "reglas": "RN-NOT-10",
+     "prioridad": "Crítica",
+     "dado": "la plataforma con el modo de pruebas encendido, pruebas@novit.test como buzón y el dominio de correo sin verificar, y Juan con un curso pendiente",
+     "pasos": [
+      "María envía un recordatorio a Juan",
+      "El superadmin intenta apagar el modo de pruebas"
+     ],
+     "esperado": [
+      "El correo del recordatorio llega solo a pruebas@novit.test, con el asunto «[PRUEBAS → j***@dominio] …»",
+      "Ningún correo sale a Juan",
+      "Apagarlo responde 409 «El modo de pruebas no se puede apagar: el dominio de correo aún no está verificado.» y sigue encendido"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-NOT-25",
+     "titulo": "El botón del correo lleva a la página de su asunto",
+     "actor": "Superadmin",
+     "reglas": "RN-NOT-08",
+     "prioridad": "Media",
+     "dado": "la plantilla «Curso por vencer», cuyo botón abre un curso, y la de la encuesta, con enlace personal",
+     "pasos": [
+      "Se envía una prueba de «Curso por vencer»",
+      "Se envía una prueba de la encuesta"
+     ],
+     "esperado": [
+      "El botón de la primera lleva a /mis-cursos, sin inventar un curso",
+      "La segunda dice que es una muestra y no trae ningún enlace de encuesta"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-NOT-26",
+     "titulo": "Bienvenida al activar la cuenta",
+     "actor": "Trabajador",
+     "reglas": "RN-NOT-08, RN-ACT-06",
+     "prioridad": "Media",
+     "dado": "Juan, pre-matriculado en Empresa Andina, con 2 cursos pendientes",
+     "pasos": [
+      "Juan activa su cuenta con el código de su correo y su PIN"
+     ],
+     "esperado": [
+      "Juan recibe un solo correo «¡Bienvenido a la Escuela de Prevención, Juan!», con sus 2 cursos y el enlace a /mis-cursos",
+      "El mismo aviso queda en su campana"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-NOT-27",
+     "titulo": "Una ruta asignada, un solo correo",
+     "actor": "Admin empresa",
+     "reglas": "RN-NOT-08, RN-RUT-02",
+     "prioridad": "Media",
+     "dado": "Juan, activo en Empresa Andina, y una ruta activa con 2 cursos que él no tiene",
+     "pasos": [
+      "María asigna la ruta al puesto de Juan",
+      "Corre la evaluación diaria después de la asignación"
+     ],
+     "esperado": [
+      "Juan queda matriculado en los 2 cursos y recibe un solo correo, «Tienes una ruta nueva», con el enlace a la ruta",
+      "No recibe ningún correo de curso asignado por esos cursos"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-NOT-28",
+     "titulo": "Curso aprobado, con su certificado",
+     "actor": "Trabajador",
+     "reglas": "RN-NOT-08, RN-CER-01",
+     "prioridad": "Media",
+     "dado": "Juan, de Empresa Andina, con la evaluación final de un curso por rendir",
+     "pasos": [
+      "Juan aprueba la evaluación"
+     ],
+     "esperado": [
+      "Juan recibe un solo correo «¡Aprobaste …!», con su nota, el vencimiento del certificado y el enlace a /certificados",
+      "En la campana hay un solo aviso de ese curso: «Ya tienes tu certificado de …»"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-NOT-29",
+     "titulo": "Ruta completada al aprobar el último curso",
+     "actor": "Trabajador",
+     "reglas": "RN-NOT-08, RN-RUT-02",
+     "prioridad": "Media",
+     "dado": "Juan, de Empresa Andina, con una ruta de 2 cursos y solo el primero aprobado",
+     "pasos": [
+      "Juan aprueba la evaluación"
+     ],
+     "esperado": [
+      "Juan recibe un solo correo «¡Completaste la ruta …!», con el enlace a /logros"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-NOT-30",
+     "titulo": "Sin más intentos: avisa a su supervisor y a su empresa",
+     "actor": "Supervisor · Admin empresa",
+     "reglas": "RN-NOT-08, RN-EVA-05, RN-SEG-08",
+     "prioridad": "Media",
+     "dado": "Juan, de Planta Lima, con 2 intentos desaprobados, y un supervisor en Planta Lima y otro en Planta Callao",
+     "pasos": [
+      "Juan desaprueba su tercer intento"
+     ],
+     "esperado": [
+      "El supervisor de Planta Lima recibe un solo correo, con el enlace a la ficha de Juan",
+      "María, admin de la empresa, recibe un solo correo, con el enlace a los matriculados del curso",
+      "El supervisor de Planta Callao no recibe nada"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-NOT-31",
+     "titulo": "Importación terminada",
+     "actor": "Admin empresa",
+     "reglas": "RN-NOT-08, RN-USR-07",
+     "prioridad": "Media",
+     "dado": "María con un Excel de 3 trabajadores, uno de ellos con una sede que no existe",
+     "pasos": [
+      "María importa el Excel"
+     ],
+     "esperado": [
+      "María recibe un solo correo «Tu importación terminó: 2 trabajadores cargados», que dice que 1 fila tiene errores, con el enlace a /admin/usuarios",
+      "Otro admin de la empresa no recibe ese correo"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-NOT-32",
+     "titulo": "El interruptor de Integraciones no detiene los correos fijos",
+     "actor": "Superadmin",
+     "reglas": "RN-NOT-08, RN-INT-04",
+     "prioridad": "Media",
+     "dado": "la integración de correo de la plataforma, con su interruptor por mensaje",
+     "pasos": [
+      "El superadmin abre los mensajes de la integración de correo",
+      "Intenta apagar ahí «Restablecer contraseña»"
+     ],
+     "esperado": [
+      "Los 12 correos fijos figuran siempre activos y sin interruptor",
+      "Apagarlo responde 422 VALIDACION y sigue activo"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-NOT-33",
+     "titulo": "Una automatización sin cambios sigue a NOVIT",
+     "actor": "Superadmin · Admin empresa",
+     "reglas": "RN-NOT-09",
+     "prioridad": "Media",
+     "dado": "Empresa Andina y otra empresa, con sus automatizaciones de base sin cambios",
+     "pasos": [
+      "María, admin de Andina, pone 5 días en «Certificado por vencer (segundo aviso)»",
+      "El superadmin pone 12 días en ese mismo correo"
+     ],
+     "esperado": [
+      "La otra empresa ve 12 días en Plantillas y en Automatizaciones",
+      "Andina sigue con los 5 días que eligió"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-NOT-36",
+     "titulo": "Resumen semanal del supervisor y del admin de empresa",
+     "actor": "Sistema",
+     "reglas": "RN-NOT-12, RN-NOT-09, RN-REP-04",
+     "prioridad": "Alta",
+     "dado": "la empresa Andina con 2 trabajadores activos con cursos obligatorios: Rosa, de Planta Lima, atrasada, y Elena, de Planta Callao, al día; y los dos resúmenes en su momento original, los lunes a las 08:00",
+     "pasos": [
+      "Llega el lunes a las 08:00",
+      "La tarea vuelve a correr a las 08:15"
+     ],
+     "esperado": [
+      "El admin de Andina recibe un correo con el % de cumplimiento, los trabajadores al día y los atrasados de su Tablero",
+      "El supervisor de Planta Lima recibe un correo con «0 % al día» y 1 trabajador atrasado: no cuenta a Elena",
+      "Nadie recibe un segundo correo esa semana",
+      "Una empresa sin trabajadores con cursos obligatorios no recibe ninguno"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-NOT-37",
+     "titulo": "Atrasados: solo cuando hay casos nuevos",
+     "actor": "Sistema",
+     "reglas": "RN-NOT-12, RN-SEG-08",
+     "prioridad": "Alta",
+     "dado": "Rosa, de Planta Lima, con un curso obligatorio que vence el 04/03",
+     "pasos": [
+      "Llegan las 08:00 del 05/03",
+      "Llegan las 08:00 del 06/03 sin nuevos atrasos"
+     ],
+     "esperado": [
+      "El 05/03 el supervisor de Planta Lima y el admin de la empresa reciben el aviso con el total de atrasados de su Tablero",
+      "El 06/03 no sale ninguno",
+      "El supervisor de otra sede no recibe nada"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-NOT-38",
+     "titulo": "Certificados vencidos y del equipo por vencer",
+     "actor": "Sistema",
+     "reglas": "RN-NOT-12, RN-CER-04",
+     "prioridad": "Alta",
+     "dado": "Rosa, de Planta Lima, con un certificado que vence el 04/03 y otro que vence el 05/04, y la empresa con 30 días de alerta de vencimiento",
+     "pasos": [
+      "Llegan las 08:00 del 05/03",
+      "Llegan las 08:00 del 06/03"
+     ],
+     "esperado": [
+      "El 05/03 Rosa recibe «Tu certificado de {{curso}} venció», con la fecha 04/03 y el botón al curso",
+      "El 06/03 el supervisor recibe «1 certificados de tu equipo vencen pronto»",
+      "Ninguno se repite al día siguiente",
+      "Si Rosa ya se recertificó, no recibe el aviso"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-NOT-39",
+     "titulo": "Pólizas SCTR por vencer",
+     "actor": "Sistema",
+     "reglas": "RN-NOT-12, RN-NOT-09, RN-ACT-02",
+     "prioridad": "Alta",
+     "dado": "la póliza de Andina, que vence el 05/04, sin renovar, y el aviso con 30 días",
+     "pasos": [
+      "Llegan las 08:00 del 06/03",
+      "Llegan las 08:00 del 07/03"
+     ],
+     "esperado": [
+      "El 06/03 el admin de Andina recibe el aviso con el número y la fecha de la póliza",
+      "El admin de la aseguradora recibe un solo correo con la cantidad de sus empresas",
+      "El 07/03 no sale ninguno",
+      "Una póliza renovada sin cortes no se avisa"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-NOT-40",
+     "titulo": "Avisos del admin de aseguradora",
+     "actor": "Sistema",
+     "reglas": "RN-NOT-12, RN-REP-04",
+     "prioridad": "Alta",
+     "dado": "la aseguradora FeSeguros con dos empresas activas y el umbral de bajo cumplimiento en 60 %",
+     "pasos": [
+      "Llega el día 1 del mes a las 08:00",
+      "Andina baja de 100 % a 0 % de cumplimiento y llegan las 08:00",
+      "Llegan las 08:00 del día siguiente"
+     ],
+     "esperado": [
+      "El día 1 recibe el resumen del mes anterior, con el cumplimiento de su Tablero y las empresas que necesitan seguimiento",
+      "Al bajar Andina recibe un aviso con su nombre, su % y el botón a sus reportes",
+      "Al día siguiente no se repite; vuelve a salir solo si Andina sube del umbral y baja otra vez",
+      "El admin de otra aseguradora no recibe nada de estas empresas"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-NOT-41",
+     "titulo": "Integración caída: un aviso por caída",
+     "actor": "Sistema",
+     "reglas": "RN-NOT-12, RN-INT-04",
+     "prioridad": "Alta",
+     "dado": "la integración de Emifast en «Conectada»",
+     "pasos": [
+      "La integración pasa a «Requiere revisión»",
+      "La tarea corre otras dos veces",
+      "La integración vuelve a «Conectada» y cae otra vez"
+     ],
+     "esperado": [
+      "El superadmin recibe un aviso con la integración, la fecha y el motivo",
+      "Las corridas siguientes no lo repiten",
+      "La segunda caída genera otro aviso",
+      "Si la que cae es la de correo, el aviso queda solo en la campana"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-NOT-42",
+     "titulo": "Correos fallidos y resumen de la plataforma",
+     "actor": "Sistema",
+     "reglas": "RN-NOT-12",
+     "prioridad": "Media",
+     "dado": "2 correos de ayer que no llegaron y un aviso de correos fallidos que también falló",
+     "pasos": [
+      "Llegan las 08:00",
+      "Llega el lunes a las 08:00"
+     ],
+     "esperado": [
+      "El superadmin recibe «2 correos no llegaron ayer»: el propio aviso no cuenta",
+      "Un día sin fallos no sale ninguno",
+      "El lunes recibe el resumen con empresas activas, trabajadores activos, cursos aprobados y correos enviados"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-NOT-43",
+     "titulo": "La tarea corre tarde, dos veces o falla",
+     "actor": "Sistema",
+     "reglas": "RN-NOT-12, RN-NOT-02, RN-NOT-08",
+     "prioridad": "Alta",
+     "dado": "la plataforma recién desplegada, con trabajadores atrasados desde antes",
+     "pasos": [
+      "La tarea corre por primera vez",
+      "El lunes la tarea no corre a las 08:00 y vuelve a las 22:00",
+      "Llegan las 07:00 del martes",
+      "Dos corridas coinciden"
+     ],
+     "esperado": [
+      "La primera corrida no envía nada",
+      "A las 22:00 no sale ningún correo",
+      "A las 07:00 salen los resúmenes del lunes, uno por persona",
+      "Dos corridas a la vez no envían dos veces",
+      "Un aviso desactivado no sale por correo y queda en la campana"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
     }
    ]
   },
@@ -16709,6 +17311,16 @@
    "SA": "todo",
    "endpoints": "GET · POST · PATCH /automatizaciones, GET /envios, POST /recordatorios",
    "notas": "POST /recordatorios: recordatorio manual de Usuarios, Reportes y Certificados (RN-NOT-07, T-79 #434, P-180 #443)."
+  },
+  {
+   "clave": "plantilla.gestionar",
+   "TR": "—",
+   "SU": "—",
+   "AE": "empresa",
+   "AA": "aseguradora",
+   "SA": "todo",
+   "endpoints": "GET · PATCH /plantillas-correo, PATCH /plantillas-correo/{clave}, POST /plantillas-correo/{clave}/prueba, POST /plantillas-correo/{clave}/restablecer, PATCH /plantillas-correo/modo-pruebas, GET /plantillas-correo/historial",
+   "notas": "Correos por rol (RN-NOT-08, T-135 #562). El texto, restablecer, el modo de pruebas y el historial, solo el superadmin."
   },
   {
    "clave": "reporte.exportar",

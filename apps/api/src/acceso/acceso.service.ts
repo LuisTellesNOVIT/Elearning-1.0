@@ -30,6 +30,7 @@ import { randomUUID } from 'node:crypto';
 import QRCode from 'qrcode';
 import { registrarDosPasos } from './dos-pasos-reciente.js';
 import { encolarTrasConfirmar } from '../comun/encolar-tras-confirmar.js';
+import { AvisosPorHecho } from '../notificaciones/avisos-hecho/avisos-hecho.tarea.js';
 import { Notificaciones } from '../notificaciones/notificaciones.service.js';
 import { ErrorApi } from '../comun/error-api.js';
 import { conflicto, esViolacionUnica } from '../comun/errores-negocio.js';
@@ -205,6 +206,7 @@ export class AccesoService {
     private readonly notificaciones: Notificaciones,
     @Inject(ALMACEN_ARCHIVOS) private readonly almacen: AlmacenArchivos,
     private readonly membresia: MembresiaComunidades,
+    private readonly avisos: AvisosPorHecho,
   ) {}
 
   // ── Sesión del token de acceso ─────────────────────────────────────────────
@@ -1202,6 +1204,10 @@ export class AccesoService {
     // RN-COM-09 (HU-T09 #87): activo, entra a las comunidades que le tocan.
     await this.membresia.trasCambio(cuenta.empresa_id);
     await this.kitAlAceptarInvitacion(cuenta.id);
+    // T-135 (#562): la cuenta que ya estaba activa (nombrada admin, P-160) no recibe la bienvenida.
+    if (cuenta.estado === 'invitado' || cuenta.estado === 'pre_matriculado') {
+      await this.avisos.cuentaActivada(cuenta.id);
+    }
     return this.ingresarTrasActivacion(cuenta.id, contexto);
   }
 

@@ -186,6 +186,11 @@ export interface CandidatoAutomatizacion {
  * Los días se cuentan en días calendario de Lima. Lo que ocurre por un hecho (la matrícula creada y
  * el desaprobado) solo cuenta si pasó cuando la automatización ya existía: una automatización nueva
  * no le da la bienvenida a matrículas antiguas. `creada_en` es automatizacion.creado_en.
+ *
+ * T-135 (#562): `vigente_desde` (automatizacion.vigente_desde) es el día en que la automatización de
+ * base se creó o se volvió a activar, y reemplaza a `creada_en`. Con él, la inactividad solo cuenta a
+ * quien cumple los días desde esa fecha: quien ya llevaba más tiempo parado no recibe un correo de
+ * golpe el día en que se enciende.
  */
 export function seDispara(
   evento: EventoAutomatizacion,
@@ -193,14 +198,16 @@ export function seDispara(
   c: CandidatoAutomatizacion,
   creada_en: Date,
   ahora: Date,
+  vigente_desde: Date | null = null,
 ): boolean {
   const d = dias ?? 0;
+  const inicio = vigente_desde ?? creada_en;
   switch (evento) {
     case 'matricula_creada':
       return (
         c.creado_en !== undefined &&
         ESTADOS_EN_MARCHA.includes(c.estado) &&
-        c.creado_en.getTime() >= creada_en.getTime() &&
+        c.creado_en.getTime() >= inicio.getTime() &&
         diasDeLima(c.creado_en, ahora) >= d
       );
     case 'curso_por_vencer': {
@@ -217,14 +224,17 @@ export function seDispara(
     case 'inactividad': {
       const desde = c.ultimo_avance ?? c.creado_en;
       return (
-        desde !== undefined && ESTADOS_EN_MARCHA.includes(c.estado) && diasDeLima(desde, ahora) >= d
+        desde !== undefined &&
+        ESTADOS_EN_MARCHA.includes(c.estado) &&
+        diasDeLima(desde, ahora) >= d &&
+        (vigente_desde === null || diasDeLima(desde, vigente_desde) <= d)
       );
     }
     case 'curso_desaprobado':
       return (
         c.estado === 'desaprobado' &&
         c.desaprobado_en != null &&
-        c.desaprobado_en.getTime() >= creada_en.getTime() &&
+        c.desaprobado_en.getTime() >= inicio.getTime() &&
         diasDeLima(c.desaprobado_en, ahora) >= d
       );
   }

@@ -9,6 +9,7 @@ import {
   type CanalActivacion,
   canalDeOrigen,
   elegirPrimerCurso,
+  enlaceDelCorreo,
   enmascararNombre,
   LIMITES_ACTIVACION,
   MAXIMO_CUENTAS_POR_CORREO,
@@ -41,6 +42,7 @@ import {
   ALMACEN_ARCHIVOS,
   type AlmacenArchivos,
 } from '../../infraestructura/archivos/almacen-archivos.js';
+import { AvisosPorHecho } from '../../notificaciones/avisos-hecho/avisos-hecho.tarea.js';
 import { Notificaciones } from '../../notificaciones/notificaciones.service.js';
 import { urlLogoEmpresa } from '../../organizacion/logo-empresa.js';
 import type {
@@ -206,6 +208,7 @@ export class ActivacionPublicoService {
     @Inject(CONFIGURACION) private readonly config: Configuracion,
     @Inject(ALMACEN_ARCHIVOS) private readonly archivos: AlmacenArchivos,
     private readonly membresia: MembresiaComunidades,
+    private readonly avisos: AvisosPorHecho,
   ) {}
 
   /** Secreto de la cookie de la activación (sesion-activacion.ts). */
@@ -545,6 +548,7 @@ export class ActivacionPublicoService {
             empresa,
             motivo,
             minutos: String(LIMITES_ACTIVACION.bloqueoIdentidadMs / 60_000),
+            enlace: enlaceDelCorreo('activacion_alerta_identidad', this.config.WEB_ORIGEN),
           },
           campana: {
             tipo: 'activacion',
@@ -758,7 +762,10 @@ export class ActivacionPublicoService {
           empresa_id: empresaId,
           origen: 'aviso',
           audiencia: 'administracion',
-          variables: { documento: datos.documento },
+          variables: {
+            documento: datos.documento,
+            enlace: enlaceDelCorreo('activacion_correo_limite', this.config.WEB_ORIGEN),
+          },
         });
       }
     } catch (e) {
@@ -949,6 +956,7 @@ export class ActivacionPublicoService {
     });
     // RN-COM-09 (HU-T09 #87): activo, entra a las comunidades que le tocan.
     await this.membresia.trasCambio(empresaId);
+    await this.avisos.cuentaActivada(resultado.usuarioId);
     const login = await this.acceso.ingresarTrasActivacion(resultado.usuarioId, contexto);
     return { login, primer: resultado.primer };
   }
@@ -1377,7 +1385,7 @@ export class ActivacionPublicoService {
   ): Promise<void> {
     try {
       const { admins } = await this.datosParaAdmin(empresaId, null);
-      const enlace = `${this.config.WEB_ORIGEN.replace(/\/$/, '')}/admin/activacion?pestana=solicitudes`;
+      const enlace = enlaceDelCorreo('solicitud_recibida', this.config.WEB_ORIGEN);
       for (const admin of admins) {
         await this.notificaciones.enviar({
           plantilla: 'solicitud_recibida',

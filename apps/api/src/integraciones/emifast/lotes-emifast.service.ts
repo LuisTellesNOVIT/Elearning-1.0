@@ -391,6 +391,7 @@ export class LotesEmifastService implements OnModuleInit {
         if (s.r.creado) creados += 1;
         if (s.r.actualizado) actualizados += 1;
         matriculas += s.r.matriculas;
+        await this.rutas.avisarTrasConfirmar(s.r.corridasRuta);
         if (s.r.invitacion !== null) invitaciones.push(s.r.invitacion);
         for (const e of s.r.errores) errores.push({ fila: s.fila, ...e });
       }
@@ -948,6 +949,7 @@ export class LotesEmifastService implements OnModuleInit {
       },
       { timeout: TIEMPO_TRANSACCION_MS },
     );
+    await this.rutas.avisarTrasConfirmar(r.corridasRuta);
     if (r.invitacion !== null) {
       await this.avisos.invitacion(
         contexto,

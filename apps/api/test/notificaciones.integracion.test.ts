@@ -310,9 +310,9 @@ describe('RN-NOT-02 · CP-NOT-01: qué mensajes salen de noche', () => {
     await cola.entregarEnvios();
     const [enviado] = correo.para(cuenta.email ?? '');
     expect(enviado?.asunto).toBe('Restablece tu contraseña · Escuela de Prevención');
-    // Mismo texto de la etapa 0 (#143): solo cambia que ahora pasa por el servicio.
+    // Texto del catálogo de correos (T-135 #562); pasa por el servicio.
     expect(enviado?.texto).toMatch(
-      /^Recibimos un pedido para restablecer tu contraseña\.\n\nUsa este enlace para crear una contraseña nueva:\n\nhttp:\/\/localhost:3000\/restablecer\?token=\S+\n\nEl enlace vence en 1 hora/,
+      /^Hola:\n\nRecibimos un pedido para restablecer tu contraseña\.\n\nEl enlace vence en 1 hora[^\n]*\n\nCrear contraseña nueva: http:\/\/localhost:3000\/restablecer\?token=\S+\n/,
     );
   });
 });
@@ -424,7 +424,9 @@ describe('RN-NOT-06 · CP-INT-10: remitente según quién recibe', () => {
       `Escuela de Prevención <no-responder@${aseguradora.dominio}>`,
     );
     expect(correo.para(adminAndina.email ?? '').at(-1)?.de).toBe(REMITENTE_ADMINISTRACION);
-    expect(REMITENTE_ADMINISTRACION).toBe('NOVIT Learning <notificaciones@novitlearning.pe>');
+    expect(REMITENTE_ADMINISTRACION).toBe(
+      'Escuela de Prevención <notificaciones@novitlearning.pe>',
+    );
   });
 
   it('CP-INT-10: un aviso interno (sin empresa ni usuario) sale de notificaciones@', async () => {

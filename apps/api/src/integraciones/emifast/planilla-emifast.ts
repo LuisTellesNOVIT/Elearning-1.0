@@ -14,6 +14,7 @@ import { MatriculaService } from '../../matricula/matricula.service.js';
 import type {
   EventoUsuarioRuta,
   MatriculaRutasService,
+  ResultadoCorrida,
 } from '../../rutas/matricula-rutas.service.js';
 import { correoEnLimiteEnTransaccion, emitirInvitacion } from '../../usuarios/alta.js';
 import type { InvitacionPendiente } from './avisos-emifast.js';
@@ -73,6 +74,8 @@ export interface ResultadoFila {
   matriculas: number;
   errores: Omit<ErrorFilaEmifast, 'fila'>[];
   invitacion: InvitacionPendiente | null;
+  /** Rutas que le llegaron con esta fila: se avisan al confirmar la transacción (T-135 #562). */
+  corridasRuta: (readonly [string, ResultadoCorrida])[];
 }
 
 const SELECCION_CURSO = {
@@ -231,6 +234,7 @@ export async function procesarFila(
     matriculas: 0,
     errores: [],
     invitacion: null,
+    corridasRuta: [],
   };
   if (!v.ok) {
     return {
@@ -444,6 +448,7 @@ export async function procesarFila(
   if (eventoRuta !== null) {
     const corridas = await c.rutas.matricularUsuarioEnTransaccion(tx, usuario.id, eventoRuta);
     for (const corrida of corridas.values()) r.matriculas += corrida.creadas;
+    r.corridasRuta = [...corridas];
   }
   return r;
 }
@@ -478,6 +483,7 @@ export async function procesarFilaAislada(
       matriculas: 0,
       errores: [error(v.nro_documento, 'FILA_INVALIDA')],
       invitacion: null,
+      corridasRuta: [],
     };
   }
 }

@@ -7,6 +7,7 @@ export {
   valoresDelContexto,
 } from './alcance.js';
 export type { ContextoRls, NivelRls, TransaccionPrisma } from './alcance.js';
+export { asegurarAutomatizacionesBase, type EventoBase } from './automatizaciones-base.js';
 export { crearClientePrisma, validarUrlBaseDatos } from './conexion.js';
 export {
   ContenidoMuestraNoPermitido,
@@ -35,6 +36,7 @@ export {
   VALOR_OMITIDO,
 } from './auditoria.js';
 export { PrismaClient } from './generado/client.js';
+export { JSON_NULO } from './json-nulo.js';
 export {
   emitirInvitacion,
   enlaceInvitacion,

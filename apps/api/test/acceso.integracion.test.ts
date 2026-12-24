@@ -10,7 +10,6 @@ import { codigoTotp, firmarJwt, type ReclamosAcceso } from '../src/acceso/cripto
 import { AppModule } from '../src/app.module.js';
 import { configurarAplicacion } from '../src/aplicacion.js';
 import type { CorreoLocal } from '../src/infraestructura/correo/correo-local.js';
-import { SERVICIO_CORREO } from '../src/infraestructura/correo/servicio-correo.js';
 import {
   type CuentaPrueba,
   clienteDuenio,
@@ -19,7 +18,7 @@ import {
   dniAleatorio,
   URL_PRUEBAS,
 } from './datos-acceso.js';
-import { candadoIntegraciones, configuracionDePrueba } from './utilidades.js';
+import { candadoIntegraciones, configuracionDePrueba, correoLocalDe } from './utilidades.js';
 
 // HU-T01 (#59): acceso e inicio de sesión contra PostgreSQL 18. Corre con `pnpm test:integracion`
 // y DATABASE_URL_PRUEBAS (en la CI, la base de GitHub; en local, una base temporal).
@@ -69,7 +68,7 @@ beforeAll(async () => {
   configurarAplicacion(app, configuracionDePrueba());
   await app.init();
   servidor = app.getHttpServer();
-  correo = app.get<CorreoLocal>(SERVICIO_CORREO);
+  correo = correoLocalDe(app);
 });
 
 afterAll(async () => {

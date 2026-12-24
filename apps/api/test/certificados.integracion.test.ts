@@ -250,7 +250,7 @@ describe('HU-T08 · Certificados (trabajador) (#70)', () => {
 
   // ── Emisión al aprobar (CP-EVA-02, CP-CER-12, CP-CER-04) ─────────────────────
 
-  it('CP-EVA-02 / CP-CER-12: aprobar emite el certificado en la misma respuesta, sin correo', async () => {
+  it('CP-EVA-02 / CP-CER-12: aprobar emite el certificado en la misma respuesta y sale un solo correo', async () => {
     const c = await cursoConEvaluacion(e.andina);
     const usuario = await trabajador(e.andina, 'Norma', { email: `norma.${e.sufijo}@prueba.pe` });
     const matricula = await crearMatricula(bd, {
@@ -287,14 +287,19 @@ describe('HU-T08 · Certificados (trabajador) (#70)', () => {
     expect(cert.hash_verificacion).toMatch(/^[0-9a-f]{64}$/);
 
     await colas.esperarVacia();
-    // P-103, punto 5: campana «Ya tienes tu certificado de {curso}» y ningún correo. Los avisos de
+    // P-103, punto 5: campana «Ya tienes tu certificado de {curso}»; el correo es curso_aprobado (RN-NOT-08, T-135 #562). Los avisos de
     // insignias y nivel de HU-T10 (#88) van aparte (tipo insignia y nivel).
     const avisos = await bd.notificacion.findMany({
       where: { usuario_id: usuario, tipo: 'certificado' },
     });
     expect(avisos.map((a) => a.titulo)).toEqual([`Ya tienes tu certificado de ${c.titulo}`]);
     expect(avisos[0]?.enlace).toBe('/certificados');
-    expect(await bd.envioMensaje.count({ where: { usuario_id: usuario } })).toBe(0);
+    expect(
+      await bd.envioMensaje.findMany({
+        where: { usuario_id: usuario },
+        select: { plantilla: { select: { clave: true } } },
+      }),
+    ).toEqual([{ plantilla: { clave: 'curso_aprobado' } }]);
     // RN-CER-01: el PDF se genera en cola y queda en pdf_key.
     expect(await almacen.existe(cert.pdf_key)).toBe(true);
   });
