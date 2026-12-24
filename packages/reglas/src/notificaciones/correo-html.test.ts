@@ -67,6 +67,17 @@ describe('Plantillas de correo por rol (RN-NOT-08, T-135)', () => {
     expect(r.html).toContain('href="https://a.test/1"');
   });
 
+  it('una URL en el nombre de un curso, una ruta o una persona tampoco se activa en ningún correo', () => {
+    const malo = 'Alturas https://malo.test/x www.malo.test';
+    const nombres = ['nombre', 'nombre_completo', 'curso', 'cursos', 'ruta', 'empresa', 'poliza'];
+    for (const p of CATALOGO_CORREOS) {
+      const ejemplo = ejemploCorreo(p);
+      const cambios = Object.fromEntries(nombres.filter((n) => n in ejemplo).map((n) => [n, malo]));
+      const { html } = armar(p.clave, { variables: { ...ejemplo, ...cambios } });
+      expect(html, p.clave).not.toMatch(/https?:\/\/malo|www\.malo/);
+    }
+  });
+
   it('falla si falta una variable del texto', () => {
     expect(() => armar('bienvenida', { variables: { nombre: 'Ana' } })).toThrow(
       /Falta la variable/,
