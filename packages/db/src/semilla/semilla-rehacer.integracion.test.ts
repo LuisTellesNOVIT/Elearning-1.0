@@ -59,6 +59,25 @@ describe('Cursos del catálogo rehechos en 2 partes (T-130, RN-CUR-05)', () => {
           expect((await rehacerCurso(tx, plan)).accion, plan.codigo).toBe('distinto');
           await tx.matricula.update({ where: { id: matricula_id }, data: { avance_pct: 0 } });
 
+          // Vio parte de un video: tampoco.
+          const leccion = await tx.leccion.findFirstOrThrow({
+            where: { modulo: { curso_id: antes.id } },
+          });
+          const { id: progreso_id } = await tx.progresoLeccion.create({
+            data: { matricula_id, leccion_id: leccion.id, estado: 'en_curso', posicion_seg: 5 },
+          });
+          expect((await rehacerCurso(tx, plan)).accion, plan.codigo).toBe('distinto');
+
+          // Solo la abrió, con 0 %: se reorganiza y la matrícula sigue en curso.
+          await tx.progresoLeccion.update({
+            where: { id: progreso_id },
+            data: { posicion_seg: 0 },
+          });
+          await tx.matricula.update({
+            where: { id: matricula_id },
+            data: { estado: 'en_curso', iniciado_en: new Date() },
+          });
+
           expect(await rehacerCurso(tx, plan), plan.codigo).toMatchObject({
             accion: 'reorganizado',
             lecciones: 6,
@@ -86,6 +105,7 @@ describe('Cursos del catálogo rehechos en 2 partes (T-130, RN-CUR-05)', () => {
           ]);
           const matricula = await tx.matricula.findUniqueOrThrow({ where: { id: matricula_id } });
           expect(matricula.version_curso).toBe(antes.version + 1);
+          expect(matricula.estado).toBe('en_curso');
 
           expect((await rehacerCurso(tx, plan)).accion).toBe('al_dia');
           await tx.modulo.update({

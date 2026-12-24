@@ -1,0 +1,26 @@
+[
+  {
+    "momento": 19.9,
+    "pregunta": "¿Cuál es un dato sensible?",
+    "opciones": ["El nombre", "La salud", "El cargo"],
+    "correcta": 1,
+    "bien": "Exige más cuidado.",
+    "mal": "La salud es un dato sensible: exige permiso por escrito."
+  },
+  {
+    "momento": 29.8,
+    "pregunta": "¿Para qué puedes usar los datos que pediste?",
+    "opciones": ["Para lo que informé", "Para lo que haga falta", "Para publicidad"],
+    "correcta": 0,
+    "bien": "Solo para esa finalidad.",
+    "mal": "Solo para lo que informaste a la persona."
+  },
+  {
+    "momento": 42.5,
+    "pregunta": "Vas a botar una hoja con datos. ¿Qué haces?",
+    "opciones": ["La doblo", "La dejo en la mesa", "La destruyo antes"],
+    "correcta": 2,
+    "bien": "Así nadie los lee.",
+    "mal": "Destrúyela antes: cualquiera podría leerla."
+  }
+]

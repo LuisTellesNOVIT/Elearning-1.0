@@ -1,16 +1,21 @@
-// Cursos del catálogo en 2 partes: grupos 1 (T-130 #551) y 2 (T-131 #553) del plan que NOVIT aprobó el 24/12/2026.
+// Cursos del catálogo en 2 partes: grupos 1 (T-130 #551), 2 (T-131 #553) y 3 (T-132 #555) del plan que
+// NOVIT aprobó el 24/12/2026.
+import { CASOS_CUMPLIMIENTO } from './casos-cumplimiento.js';
 import { CASOS_RIESGO } from './casos-riesgo.js';
 import { CASOS_SALUD } from './casos-salud.js';
 import { muestra } from './datos-etapa-1.js';
 import { VIDEOS, type VideoSemilla } from './datos-videos.js';
+import { LECTURAS_CUMPLIMIENTO } from './lecturas-cumplimiento.js';
 import { LECTURAS_RIESGO } from './lecturas-riesgo.js';
 import { LECTURAS_SALUD } from './lecturas-salud.js';
 import type { CursoRehecho } from './partes.js';
+import { VIDEOS_CUMPLIMIENTO } from './videos-cumplimiento.js';
+import { VIDEOS_PARTES } from './videos-partes.js';
 import { VIDEOS_RIESGO } from './videos-riesgo.js';
 import { VIDEOS_SALUD } from './videos-salud.js';
 
-const LECTURAS = { ...LECTURAS_SALUD, ...LECTURAS_RIESGO };
-const CASOS = { ...CASOS_SALUD, ...CASOS_RIESGO };
+const LECTURAS = { ...LECTURAS_SALUD, ...LECTURAS_RIESGO, ...LECTURAS_CUMPLIMIENTO };
+const CASOS = { ...CASOS_SALUD, ...CASOS_RIESGO, ...CASOS_CUMPLIMIENTO };
 
 interface Parte {
   titulo: string;
@@ -47,9 +52,12 @@ const curso = (
   }),
 });
 
-const evacuacion = VIDEOS.find((v) => v.s3_key === 'muestra/video-evac.mp4');
-if (evacuacion === undefined) throw new Error('Falta el video de evacuación.');
-const V = { ...VIDEOS_SALUD, ...VIDEOS_RIESGO };
+const deLaBase = (archivo: string): VideoSemilla => {
+  const video = VIDEOS.find((v) => v.s3_key === `muestra/${archivo}`);
+  if (video === undefined) throw new Error(`Falta el video ${archivo}.`);
+  return video;
+};
+const V = { ...VIDEOS_SALUD, ...VIDEOS_RIESGO, ...VIDEOS_CUMPLIMIENTO };
 
 export const CURSOS_REHECHOS: readonly CursoRehecho[] = [
   curso('RESP', [
@@ -113,7 +121,7 @@ export const CURSOS_REHECHOS: readonly CursoRehecho[] = [
     [
       {
         titulo: 'Conoce las señales y evacúa',
-        video: evacuacion,
+        video: deLaBase('video-evac.mp4'),
         lectura: 'Las señales y tu ruta de salida',
         caso: 'Humo en el pasillo',
       },
@@ -182,4 +190,54 @@ export const CURSOS_REHECHOS: readonly CursoRehecho[] = [
       caso: 'Un camión minero adelante',
     },
   ]),
+  curso('DATOS', [
+    {
+      titulo: 'Cuida los datos personales',
+      video: V.datos,
+      lectura: 'Qué son y cómo se usan bien',
+      caso: 'La lista para el seguro',
+    },
+    {
+      titulo: 'Protege tus cuentas y equipos',
+      video: V.engano,
+      lectura: 'Reconoce el engaño y avisa',
+      caso: 'Un pago urgente',
+    },
+  ]),
+  curso(
+    'RISST',
+    [
+      {
+        titulo: 'Conoce tu reglamento',
+        video: V.reglamento,
+        lectura: 'Qué trae el reglamento y cuál es tu parte',
+        caso: 'El primer día de Diego',
+      },
+      {
+        titulo: 'Ejerce tus derechos y reporta',
+        video: VIDEOS_PARTES.SST,
+        lectura: 'Derechos, comité y emergencias',
+        caso: 'La caja que cayó',
+      },
+    ],
+    'Reglamento Interno de SST',
+  ),
+  curso(
+    'TCAL',
+    [
+      {
+        titulo: 'Prepara el trabajo',
+        video: V.caliente,
+        lectura: 'Del permiso a la primera chispa',
+        caso: 'Una baranda en el almacén',
+      },
+      {
+        titulo: 'Vigila y responde',
+        video: deLaBase('video-inc.mp4'),
+        lectura: 'El vigía de fuego y el cierre',
+        caso: 'Eres el vigía de fuego',
+      },
+    ],
+    'Procedimiento de Trabajos en Caliente',
+  ),
 ];

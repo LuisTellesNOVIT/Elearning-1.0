@@ -1,0 +1,26 @@
+[
+  {
+    "momento": 17.7,
+    "pregunta": "Hiciste clic en un enlace raro. ¿Qué haces?",
+    "opciones": ["Espero", "Borro el correo", "Aviso de inmediato"],
+    "correcta": 2,
+    "bien": "Así contienen el daño.",
+    "mal": "Avisa ya. Callar le da tiempo al atacante."
+  },
+  {
+    "momento": 28.3,
+    "pregunta": "Tecnología te pide tu clave. ¿Se la das?",
+    "opciones": ["Sí, son de la empresa", "No, a nadie", "Solo por correo"],
+    "correcta": 1,
+    "bien": "Nadie debe pedírtela.",
+    "mal": "Nunca se la des a nadie."
+  },
+  {
+    "momento": 40.8,
+    "pregunta": "Encuentras una memoria USB. ¿Qué haces?",
+    "opciones": ["La entrego sin conectarla", "Miro qué tiene", "La uso"],
+    "correcta": 0,
+    "bien": "Puede traer un virus.",
+    "mal": "No la conectes: entrégala a Tecnología."
+  }
+]

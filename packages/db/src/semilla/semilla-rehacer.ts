@@ -48,7 +48,8 @@ export async function rehacerCurso(
             include: {
               recurso: { select: { s3_key: true } },
               materiales: true,
-              _count: { select: { ejecuciones: true, progresos: true, notas_personales: true } },
+              progresos: true,
+              _count: { select: { ejecuciones: true, notas_personales: true } },
             },
           },
         },
@@ -62,15 +63,26 @@ export async function rehacerCurso(
   }
   const actuales = curso.modulos.flatMap((m) => m.lecciones);
   const estructura = curso.modulos.map((m) => [m.titulo, m.lecciones.map((l) => l.titulo)]);
+  // Abrir una lección sin avanzar deja la matrícula en curso con 0 %: no hay nada que perder y la
+  // matrícula sigue en curso. Cualquier avance, nota o ejecución sí detiene el cambio.
   const empezado =
-    curso.matriculas.some((m) => m.estado !== 'no_iniciado' || Number(m.avance_pct) > 0) ||
-    actuales.some((l) => l._count.ejecuciones + l._count.progresos + l._count.notas_personales > 0);
+    curso.matriculas.some(
+      (m) => !['no_iniciado', 'en_curso'].includes(m.estado) || Number(m.avance_pct) > 0,
+    ) ||
+    actuales.some(
+      (l) =>
+        l._count.ejecuciones + l._count.notas_personales > 0 ||
+        l.progresos.some(
+          (p) => Number(p.pct_visto) > 0 || p.posicion_seg > 0 || p.completada_en !== null,
+        ),
+    );
   if (JSON.stringify(estructura) !== estructuraOriginal(codigo) || empezado) {
     return { accion: 'distinto', ...NADA };
   }
 
   const ids = actuales.map((l) => l.id);
   await tx.leccionMaterial.deleteMany({ where: { leccion_id: { in: ids } } });
+  await tx.progresoLeccion.deleteMany({ where: { leccion_id: { in: ids } } });
   await tx.leccion.deleteMany({ where: { id: { in: ids } } });
   await tx.modulo.deleteMany({ where: { curso_id: curso.id } });
 

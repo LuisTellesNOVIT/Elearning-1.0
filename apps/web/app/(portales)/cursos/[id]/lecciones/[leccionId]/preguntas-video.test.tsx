@@ -144,7 +144,7 @@ describe('T-124 · preguntas dentro del video', () => {
     const carpeta = resolve(import.meta.dirname, '../../../../../../public/videos-muestra');
     const archivos = readdirSync(carpeta);
     const videos = archivos.filter((a) => a.endsWith('.mp4'));
-    expect(videos).toHaveLength(29);
+    expect(videos).toHaveLength(33);
     for (const video of videos) {
       const lista = JSON.parse(
         readFileSync(resolve(carpeta, video.replace('.mp4', '.preguntas.json')), 'utf8'),
