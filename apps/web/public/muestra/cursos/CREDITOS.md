@@ -21,7 +21,9 @@ Fotos de [Unsplash](https://unsplash.com), con la [licencia de Unsplash](https:/
 | `datos.jpg`  | https://images.unsplash.com/photo-1614064641938-3bbee52942c7 |
 | `risst.jpg`  | https://images.unsplash.com/photo-1742203100287-a2bdab844414 |
 | `tcal.jpg`   | https://images.unsplash.com/photo-1504328345606-18bbc8c9d7d1 |
-| `evac.jpg`   | https://images.unsplash.com/photo-1561715608-5659baeccfb4    |
+| `evac.jpg`   | https://images.unsplash.com/photo-1797954011196-07b079bc78da |
+
+`evac.jpg` (T-129) es de Andreas Conrad. Se cambió el 23/12/2026 a pedido de NOVIT y se retocó para borrar los textos en turco de los chalecos y carteles.
 
 `packages/db/muestras/practica-orden-epp.jpg` (la práctica de muestra de Comunidades, T-107 #511) es `epp.jpg` en 800 × 450.
 
