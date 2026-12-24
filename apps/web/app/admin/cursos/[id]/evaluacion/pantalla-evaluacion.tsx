@@ -14,6 +14,7 @@ import { PortalConSesion } from '../../../../../components/portal-con-sesion';
 import { AVISO_CATALOGO_GLOBAL, useRutasEditor } from '../../rutas-editor';
 import { type CuerpoEvaluacion, ErrorApi, type Evaluacion, pedir } from './api';
 import estilos from './evaluacion.module.css';
+import { SelectorPreguntas } from './selector-preguntas';
 
 export function PantallaEvaluacion({ cursoId }: { cursoId: string }) {
   return (
@@ -38,7 +39,7 @@ interface Formulario {
 }
 
 const aFormulario = (e: Evaluacion): Formulario => ({
-  sorteo: e.cantidad_sorteo === null ? '' : String(e.cantidad_sorteo),
+  sorteo: String(e.cantidad_sorteo ?? e.cantidad_sugerida),
   nota: e.nota_minima.toFixed(1),
   sinLimite: e.tiempo_limite_min === null,
   tiempo: e.tiempo_limite_min === null ? '' : String(e.tiempo_limite_min),
@@ -220,19 +221,16 @@ export function ContenidoEvaluacion({ cursoId }: { cursoId: string }) {
           <h2 id="configuracion-evaluacion" className={estilos.rotulo}>
             CONFIGURACIÓN DE LA EVALUACIÓN
           </h2>
+          <SelectorPreguntas
+            valor={formulario.sorteo}
+            enBanco={banco.preguntas}
+            notaMinima={numero(formulario.nota)}
+            error={errorDe('cantidad_sorteo')}
+            alCambiar={(sorteo) => {
+              cambiar({ sorteo });
+            }}
+          />
           <div className={estilos.campos}>
-            <CampoTexto
-              etiqueta="Preguntas por intento"
-              name="cantidad_sorteo"
-              inputMode="numeric"
-              required
-              value={formulario.sorteo}
-              ayuda={`De 5 a 50, sin pasar de las ${banco.preguntas} preguntas del banco.`}
-              error={errorDe('cantidad_sorteo')}
-              onChange={(e) => {
-                cambiar({ sorteo: e.target.value });
-              }}
-            />
             <CampoTexto
               etiqueta="Nota mínima (sobre 20)"
               name="nota_minima"

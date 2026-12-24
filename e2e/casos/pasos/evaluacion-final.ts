@@ -65,6 +65,7 @@ async function abrirEditor(page: Page, mundo: Mundo, c: CursoConBanco): Promise<
 }
 
 async function guardarEnPantalla(page: Page, n: number): Promise<void> {
+  await page.getByRole('radio', { name: 'Otra cantidad' }).check();
   await page.getByLabel('Preguntas por intento').fill(String(n));
   await page.getByRole('button', { name: 'Guardar evaluación' }).click();
 }

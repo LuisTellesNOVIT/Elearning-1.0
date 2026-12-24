@@ -6,6 +6,7 @@ import {
   MENSAJES_EVALUACION,
   MOSTRAR_RESPUESTAS_POR_DEFECTO,
   NOTA_MINIMA_EVALUACION_POR_DEFECTO,
+  OPCIONES_SORTEO,
   origenNotaMinima,
   validarEvaluacion,
 } from '@novit/reglas';
@@ -14,7 +15,11 @@ import { ErrorApi } from '../comun/error-api.js';
 import { conflicto, esViolacionUnica } from '../comun/errores-negocio.js';
 import { exigirEnAlcance, noEncontrado, sinPermiso } from '../seguridad/alcance.js';
 import type { AlcanceSolicitud } from '../seguridad/sesion.js';
-import type { EvaluacionDto, EvaluacionRespuesta } from './evaluacion.dto.js';
+import type {
+  CantidadPreguntasRespuesta,
+  EvaluacionDto,
+  EvaluacionRespuesta,
+} from './evaluacion.dto.js';
 
 const numero = (d: { toString(): string }): number => Number(d.toString());
 
@@ -54,7 +59,11 @@ export class EvaluacionService {
   async obtener(alcance: AlcanceSolicitud, cursoId: string): Promise<EvaluacionRespuesta> {
     return this.bd.conAlcance(alcance, async (tx) => {
       const curso = await cursoConfigurable(tx, alcance, cursoId);
-      return respuesta(curso, await preguntasVigentes(tx, curso.banco?.id ?? null));
+      return respuesta(
+        curso,
+        await preguntasVigentes(tx, curso.banco?.id ?? null),
+        await cantidadSugerida(tx),
+      );
     });
   }
 
@@ -92,7 +101,7 @@ export class EvaluacionService {
           update: datos,
           select: SELECCION_CURSO.evaluacion.select,
         });
-        return respuesta({ ...curso, evaluacion }, preguntas);
+        return respuesta({ ...curso, evaluacion }, preguntas, await cantidadSugerida(tx));
       });
     } catch (error) {
       // Dos primeras configuraciones a la vez: la segunda choca con evaluacion_curso_id_key.
@@ -102,6 +111,75 @@ export class EvaluacionService {
       throw error;
     }
   }
+
+  /** GET /evaluaciones/cantidad-preguntas: la de los cursos del catálogo general. */
+  async cantidadGeneral(alcance: AlcanceSolicitud): Promise<CantidadPreguntasRespuesta> {
+    if (alcance.alcance !== 'todo') throw sinPermiso();
+    return this.bd.conAlcance(alcance, async (tx) => resumenGeneral(await generales(tx), []));
+  }
+
+  /**
+   * PUT: la misma cantidad en todos los cursos del catálogo general (NOVIT, 24/12/2026, #565). Los
+   * intentos ya iniciados conservan sus preguntas (RN-EVA-02). Un banco que no alcanza no cambia.
+   */
+  async cambiarCantidadGeneral(
+    alcance: AlcanceSolicitud,
+    cantidad: number,
+  ): Promise<CantidadPreguntasRespuesta> {
+    if (alcance.alcance !== 'todo') throw sinPermiso();
+    return this.bd.conAlcance(alcance, async (tx) => {
+      const antes = await generales(tx);
+      const alcanza = antes.filter((e) => e.banco._count.preguntas >= cantidad);
+      await tx.evaluacion.updateMany({
+        where: { id: { in: alcanza.map((e) => e.id) } },
+        data: { cantidad_sorteo: cantidad },
+      });
+      const sinCambio = antes
+        .filter((e) => e.banco._count.preguntas < cantidad)
+        .map((e) => ({
+          id: e.curso.id,
+          titulo: e.curso.titulo,
+          preguntas: e.banco._count.preguntas,
+        }));
+      return resumenGeneral(await generales(tx), sinCambio);
+    });
+  }
+}
+
+function generales(tx: TransaccionPrisma) {
+  return tx.evaluacion.findMany({
+    where: { curso: { empresa_id: null, eliminado_en: null } },
+    select: {
+      id: true,
+      cantidad_sorteo: true,
+      curso: { select: { id: true, titulo: true } },
+      banco: { select: { _count: { select: { preguntas: { where: { eliminado_en: null } } } } } },
+    },
+    orderBy: { curso: { titulo: 'asc' } },
+  });
+}
+
+function resumenGeneral(
+  evaluaciones: { cantidad_sorteo: number }[],
+  sinCambio: CantidadPreguntasRespuesta['sin_cambio'],
+): CantidadPreguntasRespuesta {
+  const distintas = new Set(evaluaciones.map((e) => e.cantidad_sorteo));
+  return {
+    cursos: evaluaciones.length,
+    cantidad_sorteo: distintas.size === 1 ? (evaluaciones[0]?.cantidad_sorteo ?? null) : null,
+    sin_cambio: sinCambio,
+  };
+}
+
+/** Para un curso nuevo: la que más usan los cursos del catálogo general (#565). */
+async function cantidadSugerida(tx: TransaccionPrisma): Promise<number> {
+  const grupos = await tx.evaluacion.groupBy({
+    by: ['cantidad_sorteo'],
+    where: { curso: { empresa_id: null, eliminado_en: null } },
+    _count: { _all: true },
+  });
+  grupos.sort((a, b) => b._count._all - a._count._all || a.cantidad_sorteo - b.cantidad_sorteo);
+  return grupos[0]?.cantidad_sorteo ?? OPCIONES_SORTEO[0];
 }
 
 type CursoLeido = NonNullable<Awaited<ReturnType<typeof leerCurso>>>;
@@ -145,7 +223,7 @@ function notaPorDefecto(curso: CursoLeido): number {
     : numero(curso.empresa.nota_minima);
 }
 
-function respuesta(curso: CursoLeido, preguntas: number): EvaluacionRespuesta {
+function respuesta(curso: CursoLeido, preguntas: number, sugerida: number): EvaluacionRespuesta {
   const e = curso.evaluacion;
   return {
     curso: {
@@ -158,6 +236,7 @@ function respuesta(curso: CursoLeido, preguntas: number): EvaluacionRespuesta {
     banco: curso.banco === null ? null : { ...curso.banco, preguntas },
     configurada: e !== null,
     cantidad_sorteo: e?.cantidad_sorteo ?? null,
+    cantidad_sugerida: sugerida,
     nota_minima: e === null ? notaPorDefecto(curso) : numero(e.nota_minima),
     intentos_max: e?.intentos_max ?? LIMITES_EVALUACION.intentos,
     espera_horas: e?.espera_horas ?? LIMITES_EVALUACION.esperaHoras,
