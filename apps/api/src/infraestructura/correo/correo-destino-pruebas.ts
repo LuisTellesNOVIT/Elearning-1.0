@@ -5,11 +5,15 @@ import { type MensajeCorreo, type ServicioCorreo, validarMensaje } from './servi
  * (CORREO_PRUEBAS), nunca a los destinatarios reales (decisión de NOVIT en el issue #2).
  * El destinatario original queda en el asunto, enmascarado («j***@empresa.pe»), para poder
  * revisar el flujo sin exponer el correo completo del trabajador.
+ *
+ * Con un proveedor real también se reemplaza el remitente por el de pruebas (CORREO_REMITENTE): los
+ * de RN-NOT-06 son de dominios que aún no están verificados (#382) y el proveedor los rechaza.
  */
 export class CorreoDestinoPruebas implements ServicioCorreo {
   constructor(
     private readonly interno: ServicioCorreo,
     private readonly correoPruebas: string,
+    private readonly remitentePruebas?: string,
   ) {}
 
   async enviar(mensaje: MensajeCorreo): Promise<{ id: string }> {
@@ -18,6 +22,7 @@ export class CorreoDestinoPruebas implements ServicioCorreo {
     return this.interno.enviar({
       ...mensaje,
       para: [this.correoPruebas],
+      ...(this.remitentePruebas !== undefined ? { de: this.remitentePruebas } : {}),
       asunto: `[PRUEBAS → ${mensaje.para.map(enmascararCorreo).join(', ')}] ${mensaje.asunto}`,
     });
   }
