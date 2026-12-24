@@ -7,24 +7,24 @@
 // Este script:
 //   1. Hace `pnpm deploy --prod` de la API con node-linker=hoisted: un node_modules plano, sin
 //      enlaces, con @novit/db y @novit/reglas copiados.
-//   2. Traza con @vercel/nft los archivos que dist/main.js usa al ejecutarse.
-//   3. Copia solo esos archivos a `salida-vercel/`, más los estáticos de Swagger UI que la página
-//      usa (ARCHIVOS_SWAGGER_UI, T-65 #384) y un package.json con "type": "module".
-//   4. Hace lo mismo para el consumidor de cada perfil de PERFILES_COLAS, con un index.js que lo
+//   2. Une la API y sus paquetes, NestJS incluido, en unos 40 archivos (`unirApi`, T-119 #528). Antes
+//      la función abría unos 3 400 al despertar y cada copia que Vercel abre repite ese arranque.
+//   3. Los deja en `salida-vercel/` con main.js sin unir, los paquetes con binarios que traza
+//      @vercel/nft, los estáticos de Swagger UI que la página usa (ARCHIVOS_SWAGGER_UI, T-65 #384)
+//      y un package.json con "type": "module".
+//   4. Copia, sin unir, lo que usa el consumidor de cada perfil de PERFILES_COLAS, con un index.js que lo
 //      exporta, en `salida-colas/<perfil>/` (outputDirectory del servicio `cola-<perfil>`, #266).
-//
-// No unas la API en un solo archivo (T-119 #528): Vercel engancha el servidor al cargar el paquete
-// @nestjs/core; si va dentro de main.js, la función termina con «Invalid export found in module» y
-// todas las rutas responden 500. En local y en la CI no se nota.
 //
 // Con `--si-falta` no hace nada si todas las salidas ya existen: lo usan los servicios de colas,
 // que Vercel construye en la misma copia del repositorio que la API.
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { cp, lstat, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { nodeFileTrace } from '@vercel/nft';
+import { rolldown } from 'rolldown';
 
 /**
  * Archivos de swagger-ui-dist que usa la documentación de la API (/v1/openapi): los que enlaza la
@@ -107,13 +107,14 @@ async function comprobarSinEnlaces(destinoSalida, entrada) {
 }
 
 /**
- * Traza con nft los archivos que usa `entrada` (relativa a la copia desplegada) y los copia a
+ * Traza con nft los archivos que usan `entradas` (relativas a la copia desplegada) y los copia a
  * `destinoSalida`: dist/ va a la raíz y node_modules/ queda igual. Devuelve los archivos copiados.
  */
-async function empaquetar(entrada, destinoSalida) {
-  const { fileList, warnings } = await nodeFileTrace([path.join(temporal, entrada)], {
-    base: temporal,
-  });
+async function empaquetar(entradas, destinoSalida) {
+  const { fileList, warnings } = await nodeFileTrace(
+    entradas.map((entrada) => path.join(temporal, entrada)),
+    { base: temporal },
+  );
   for (const aviso of warnings) {
     const texto = String(aviso?.message ?? aviso);
     if (texto.includes('Failed to resolve dependency'))
@@ -127,7 +128,8 @@ async function empaquetar(entrada, destinoSalida) {
   for (const relativa of [...fileList].sort()) {
     const partes = relativa.split(path.sep);
     let final;
-    if (partes[0] === 'dist') final = path.join(destinoSalida, ...partes.slice(1));
+    if (partes[0] === 'dist' || partes[0] === 'dist-unido')
+      final = path.join(destinoSalida, ...partes.slice(1));
     else if (partes[0] === 'node_modules') final = path.join(destinoSalida, relativa);
     else continue;
     const origen = path.join(temporal, relativa);
@@ -158,8 +160,124 @@ async function empaquetar(entrada, destinoSalida) {
   return archivos;
 }
 
+/**
+ * Quedan fuera de la unión los paquetes que traen binarios o leen archivos de su carpeta, y los
+ * opcionales que esta API no instala (NestJS y @vercel/queue los buscan y siguen sin ellos).
+ */
+const FUERA_DE_LA_UNION = [
+  /^@node-rs\//,
+  /\.node$/,
+  /^swagger-ui-dist/,
+  /^pg-native$/,
+  /^@fastify\//,
+  /^@nestjs\/(microservices|websockets)(\/|$)/,
+  // Opcional de @vercel/queue.
+  /^@opentelemetry\/api$/,
+];
+
+/** Lo que importa main.js de la API, sin la extensión. */
+const ENTRADAS_UNION = [
+  'app.module',
+  'aplicacion',
+  'cargar-entorno',
+  'configuracion/configuracion',
+];
+
+/**
+ * Paquetes que main.js importa por su nombre o que NestJS busca por su nombre al arrancar. En
+ * `node_modules/` queda, en su lugar, un archivo que lleva a la copia unida: todos comparten una sola
+ * copia, que es la que guarda los metadatos de las clases. `require`: NestJS lo pide con require(), y
+ * también sus `subrutas` (de ahí PartialType y OmitType copian las transformaciones).
+ */
+const FACHADAS = [
+  { paquete: 'reflect-metadata' },
+  { paquete: '@nestjs/common' },
+  { paquete: '@nestjs/core' },
+  { paquete: 'class-validator', require: true },
+  { paquete: 'class-transformer', require: true, subrutas: ['cjs/storage'] },
+];
+
+const archivoUnido = (nombre) => `paquetes/${nombre.replace('@', '').replaceAll('/', '-')}`;
+const nombresDe = ({ paquete, subrutas = [] }) => [
+  paquete,
+  ...subrutas.map((s) => `${paquete}/${s}`),
+];
+
+/**
+ * Une la API y sus paquetes en pocos archivos dentro de `destinoSalida` (T-119 #528). main.js queda
+ * igual, sin unir, y sigue importando el paquete @nestjs/core: Vercel reconoce la entrada de NestJS
+ * por ese archivo y, unida, la función no arranca con «Invalid export found in module» (comprobado en
+ * una copia de Vercel el 22/12/2026). Devuelve cuántos archivos de código escribió.
+ */
+async function unirApi(destinoSalida) {
+  const avisos = [];
+  const requerir = createRequire(path.join(temporal, 'dist/main.js'));
+  const union = await rolldown({
+    input: {
+      ...Object.fromEntries(ENTRADAS_UNION.map((n) => [n, path.join(temporal, 'dist', `${n}.js`)])),
+      ...Object.fromEntries(
+        FACHADAS.flatMap(nombresDe).map((n) => [archivoUnido(n), requerir.resolve(n)]),
+      ),
+    },
+    platform: 'node',
+    // dist ya está compilado; el tsconfig de la copia apunta a un archivo que no se copia.
+    tsconfig: false,
+    external: FUERA_DE_LA_UNION,
+    onLog(nivel, aviso) {
+      if (aviso.code === 'UNRESOLVED_IMPORT') avisos.push(aviso.message);
+      else if (nivel === 'warn') console.warn(`[empaquetar-vercel] ${aviso.message}`);
+    },
+  });
+  const unido = path.join(temporal, 'dist-unido');
+  const { output } = await union.write({
+    dir: unido,
+    format: 'esm',
+    entryFileNames: '[name].js',
+    chunkFileNames: '[name]-[hash].js',
+    // NestJS usa los nombres de las clases para sus módulos y proveedores.
+    keepNames: true,
+  });
+  await union.close();
+  if (avisos.length > 0) {
+    throw new Error(`La API unida no encuentra paquetes:\n${avisos.join('\n')}`);
+  }
+
+  // Los paquetes que quedaron fuera de la unión.
+  const externos = await empaquetar(
+    output.map((o) => path.join('dist-unido', o.fileName)),
+    destinoSalida,
+  );
+  await cp(path.join(temporal, 'dist/main.js'), path.join(destinoSalida, 'main.js'));
+  for (const fachada of FACHADAS) {
+    const { paquete } = fachada;
+    const carpeta = path.join(destinoSalida, 'node_modules', paquete);
+    if (existsSync(carpeta)) throw new Error(`${paquete} quedó dos veces en la salida de la API.`);
+    await mkdir(carpeta, { recursive: true });
+    const { version } = JSON.parse(
+      await readFile(path.join(temporal, 'node_modules', paquete, 'package.json'), 'utf8'),
+    );
+    const exportaciones = {};
+    for (const nombre of nombresDe(fachada)) {
+      const archivo = `${path.basename(archivoUnido(nombre))}.js`;
+      exportaciones[`.${nombre.slice(paquete.length)}`] = `./${archivo}`;
+      const unida = JSON.stringify(
+        path.relative(carpeta, path.join(destinoSalida, `${archivoUnido(nombre)}.js`)),
+      );
+      await writeFile(
+        path.join(carpeta, archivo),
+        fachada.require
+          ? `import paquete from ${unida};\nexport { paquete as 'module.exports' };\n`
+          : `export * from ${unida};\n`,
+      );
+    }
+    const manifiesto = { name: paquete, version, type: 'module', exports: exportaciones };
+    await writeFile(path.join(carpeta, 'package.json'), `${JSON.stringify(manifiesto, null, 2)}\n`);
+  }
+  return externos.length + 1 + FACHADAS.length;
+}
+
 // 1. La API (servicio «api»): main.js y lo que usa, más Swagger UI.
-const archivosApi = await empaquetar('dist/main.js', salida);
+const archivosApi = await unirApi(salida);
 // Swagger UI sirve sus archivos estáticos desde disco; nft no los ve. Solo van los que pide la
 // página de @nestjs/swagger: el paquete completo pesa 12 MB, casi todo mapas de fuentes y las
 // variantes es-bundle que nadie carga (T-65 #384).
@@ -176,7 +294,7 @@ await cp(path.join(raiz, 'packages/db/muestras'), path.join(salida, 'muestras'),
   recursive: true,
 });
 await comprobarSinEnlaces(salida, 'main.js');
-console.log(`[empaquetar-vercel] ${archivosApi.length} archivos en ${path.relative(raiz, salida)}`);
+console.log(`[empaquetar-vercel] ${archivosApi} archivos en ${path.relative(raiz, salida)}`);
 
 // 2. Un consumidor de Vercel Queues por perfil de reintento (servicios «cola-<perfil>», #141, T-36
 //    #266). Vercel toma el index.js de la raíz de su outputDirectory y solo lo acepta si importa
@@ -197,7 +315,7 @@ for (const perfil of perfiles) {
     ].join('\n'),
   );
   const destinoConsumidor = path.join(api, salidaConsumidor(perfil));
-  const archivos = await empaquetar(entrada, destinoConsumidor);
+  const archivos = await empaquetar([entrada], destinoConsumidor);
   if (!archivos.includes('index.js') || archivos.includes('main.js')) {
     throw new Error(`La salida del consumidor «${perfil}» debe tener index.js y no main.js.`);
   }
