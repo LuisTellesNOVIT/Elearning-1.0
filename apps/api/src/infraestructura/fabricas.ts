@@ -75,7 +75,13 @@ export function crearServicioCorreo(config: Configuracion): ServicioCorreo {
 
   if (config.APP_ENTORNO === 'produccion') return base;
 
-  if (config.CORREO_PRUEBAS) return new CorreoDestinoPruebas(base, config.CORREO_PRUEBAS);
+  if (config.CORREO_PRUEBAS) {
+    return new CorreoDestinoPruebas(
+      base,
+      config.CORREO_PRUEBAS,
+      config.CORREO_DRIVER === 'local' ? undefined : config.CORREO_REMITENTE,
+    );
+  }
   if (config.CORREO_DRIVER !== 'local') {
     throw new Error(
       `Fuera de producción (APP_ENTORNO=${config.APP_ENTORNO}) un proveedor de correo real exige ` +

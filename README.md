@@ -400,7 +400,8 @@ como pasos de cada envío en el tema `encuestas`, sin schedule.
 
 **Remitente.** Resend no envía desde `*.vercel.app` (no se pueden publicar SPF ni DKIM ahí). Para
 pruebas usa el dominio de prueba de Resend o un dominio de NOVIT verificado en Resend. Como todo
-correo se redirige a `CORREO_PRUEBAS`, no sale a trabajadores reales. RN-ACT-06 y RN-NOT-06
+correo se redirige a `CORREO_PRUEBAS`, no sale a trabajadores reales, y sale siempre desde
+`CORREO_REMITENTE`, aunque el mensaje pida otro remitente. RN-ACT-06 y RN-NOT-06
 («no-responder@ del dominio del portal», SPF, DKIM y DMARC) se cumplen recién cuando FeSeguros
 publique esos registros (#31, #98); hasta entonces «no caer en spam» no está probado.
 
