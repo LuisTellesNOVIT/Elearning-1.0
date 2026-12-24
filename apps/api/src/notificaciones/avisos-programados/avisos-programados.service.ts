@@ -144,15 +144,23 @@ export class AvisosProgramadosService {
     });
     if (esHorarioNocturno(ahora)) return resumen();
 
-    await this.integraciones(ahora, ambito, avance);
+    const anterior = await this.ultimaCorrida(ambito);
+    if (anterior === null) {
+      // Lo que ya estaba caído solo se registra. Si no se pudo, sin marca: la siguiente vuelve a ser la primera.
+      if (await this.integraciones(ahora, ambito, avance, true)) {
+        await this.guardar(ambito, {
+          inicio: ahora,
+          hasta: ahora,
+          reintentos: 0,
+          cumplimiento: {},
+        });
+      }
+      return resumen();
+    }
+    await this.integraciones(ahora, ambito, avance, false);
     // Un aviso de integración que falla se reintenta solo: su episodio no queda registrado.
     const fallosIntegracion = avance.fallos;
 
-    const anterior = await this.ultimaCorrida(ambito);
-    if (anterior === null) {
-      await this.guardar(ambito, { inicio: ahora, hasta: ahora, reintentos: 0, cumplimiento: {} });
-      return resumen();
-    }
     const contexto = await this.leer((tx) => leerContexto(tx, ambito));
     const turnos = turnosPendientes(contexto, anterior.hasta, ahora);
     if (turnos.length === 0) return resumen();
@@ -261,9 +269,14 @@ export class AvisosProgramadosService {
     ahora: Date,
     ambito: AmbitoAvisos | undefined,
     avance: Avance,
-  ): Promise<void> {
-    await this.intentar('la revisión de integraciones', avance, async () => {
+    primera: boolean,
+  ): Promise<boolean> {
+    return this.intentar('la revisión de integraciones', avance, async () => {
       const cambios = await this.leer((tx) => cambiosDeIntegraciones(tx, ahora, ambito));
+      if (primera) {
+        for (const c of cambios) await this.leer((tx) => registrarCambio(tx, c));
+        return;
+      }
       if (cambios.length === 0) return;
       const { contexto, superadmins } = await this.leer(async (tx) => ({
         contexto: await leerContexto(tx, { aseguradoras: [], superadmins: [], serie: '' }),

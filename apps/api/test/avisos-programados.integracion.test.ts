@@ -624,6 +624,24 @@ describe('CP-NOT-41 / RN-NOT-12: integración caída', () => {
     expect(await asuntos(e.usuarios.superadmin)).toEqual([asunto, asunto]);
   });
 
+  it('la que ya estaba caída al desplegar no se avisa; si se recupera y vuelve a caer, sí', async () => {
+    const i = await emifast('requiere_revision');
+    const poner = (estado: 'conectada' | 'requiere_revision') =>
+      bd.integracion.update({ where: { id: i.id }, data: { estado } });
+    await correr('2031-03-04 09:00');
+    await correr('2031-03-04 09:15');
+    expect(enviados).toEqual([]);
+    expect(await campana(e.usuarios.superadmin)).toEqual([]);
+    await poner('conectada');
+    await correr('2031-03-04 09:30');
+    await poner('requiere_revision');
+    await correr('2031-03-04 09:45');
+    await correr('2031-03-04 10:00');
+    expect(await asuntos(e.usuarios.superadmin)).toEqual([
+      'La integración de Emifast necesita revisión',
+    ]);
+  });
+
   it('si cae el correo, el aviso queda solo en la campana', async () => {
     const plantilla = await bd.plantillaMensaje.findFirstOrThrow({
       where: { clave: 'recordatorio_manual', canal: 'correo' },
