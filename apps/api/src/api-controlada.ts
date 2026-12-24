@@ -13,6 +13,8 @@ import {
   ProveedoresControlables,
 } from './controles-prueba/proveedores-controlables.js';
 import { RelojControlable } from './controles-prueba/reloj-controlable.js';
+import { BaseDatos } from './base-datos/base-datos.js';
+import { lectorConfigCorreo } from './infraestructura/correo/modo-pruebas.js';
 import { crearServicioCorreo, crearServicioWhatsapp } from './infraestructura/fabricas.js';
 import { SERVICIO_COLAS } from './infraestructura/colas/servicio-colas.js';
 import { SERVICIO_CORREO } from './infraestructura/correo/servicio-correo.js';
@@ -74,7 +76,11 @@ async function ejecutar(): Promise<void> {
     .overrideProvider(SERVICIO_COLAS)
     .useValue(colas)
     .overrideProvider(SERVICIO_CORREO)
-    .useValue(proveedores.correo(crearServicioCorreo(config)))
+    .useFactory({
+      factory: (bd: BaseDatos) =>
+        proveedores.correo(crearServicioCorreo(config, lectorConfigCorreo(bd))),
+      inject: [BaseDatos],
+    })
     .overrideProvider(SERVICIO_WHATSAPP)
     .useValue(proveedores.whatsapp(crearServicioWhatsapp(config)))
     .compile();

@@ -16,7 +16,6 @@ import {
 import type { ColasMemoria } from '../src/infraestructura/colas/colas-memoria.js';
 import { SERVICIO_COLAS } from '../src/infraestructura/colas/servicio-colas.js';
 import type { CorreoLocal } from '../src/infraestructura/correo/correo-local.js';
-import { SERVICIO_CORREO } from '../src/infraestructura/correo/servicio-correo.js';
 import { RELOJ_NOTIFICACIONES } from '../src/notificaciones/notificaciones.service.js';
 import { generarPdfReporteAvance } from '../src/reportes/pdf-reporte-avance.js';
 import { ProgramadosService } from '../src/reportes/programados.service.js';
@@ -28,7 +27,12 @@ import type {
 } from '../src/reportes/reporte-avance.dto.js';
 import { crearCategoria, crearCurso, crearMatricula, type CursoCreado } from './cursos-apoyo.js';
 import { crearEscenario, type Escenario } from './escenario.js';
-import { CABECERA_USUARIO_PRUEBA, configuracionDePrueba, tokenDesdeBase } from './utilidades.js';
+import {
+  CABECERA_USUARIO_PRUEBA,
+  configuracionDePrueba,
+  tokenDesdeBase,
+  correoLocalDe,
+} from './utilidades.js';
 
 // HU-A10 · Reportes (#74) contra PostgreSQL real, con la RLS y la API como novit_api: GET
 // /reportes/avance, POST /reportes/avance/pdf y /excel, GET · POST · DELETE /reportes/programados y
@@ -283,7 +287,7 @@ describe('HU-A10 · Reportes (#74)', () => {
     await app.init();
     servidor = app.getHttpServer();
     colas = app.get(SERVICIO_COLAS);
-    correo = app.get(SERVICIO_CORREO);
+    correo = correoLocalDe(app);
     archivos = app.get(ALMACEN_ARCHIVOS);
   }, 180_000);
 

@@ -14,14 +14,18 @@ import { CONFIGURACION, type Configuracion } from '../src/configuracion/configur
 import type { ColasMemoria } from '../src/infraestructura/colas/colas-memoria.js';
 import { SERVICIO_COLAS } from '../src/infraestructura/colas/servicio-colas.js';
 import type { CorreoLocal } from '../src/infraestructura/correo/correo-local.js';
-import { SERVICIO_CORREO } from '../src/infraestructura/correo/servicio-correo.js';
 import { TEMA_IMPORTACION } from '../src/usuarios/importaciones.service.js';
 import { TEMA_ENVIO } from '../src/notificaciones/notificaciones.service.js';
 import { hashToken } from '../src/usuarios/alta.js';
 import { generarLibroUsuarios, generarPlantilla } from '../src/usuarios/plantilla-usuarios.js';
 import { crearCategoria, crearCurso, crearMatricula } from './cursos-apoyo.js';
 import { crearEscenario, type Escenario } from './escenario.js';
-import { CABECERA_USUARIO_PRUEBA, configuracionDePrueba, tokenDesdeBase } from './utilidades.js';
+import {
+  CABECERA_USUARIO_PRUEBA,
+  configuracionDePrueba,
+  tokenDesdeBase,
+  correoLocalDe,
+} from './utilidades.js';
 
 // HU-A02 (#60) contra PostgreSQL real, con la RLS de #52 y tokens de acceso como los del login (#139).
 // Cubre RN-USR-01 a RN-USR-09, RN-ORG-04, RN-ORG-05, RN-SEG-08 y los casos CP-USR-01 a CP-USR-06,
@@ -53,7 +57,7 @@ describe('HU-A02 · Usuarios, sedes y puestos (#60)', () => {
     await app.init();
     servidor = app.getHttpServer();
     colas = app.get(SERVICIO_COLAS);
-    correo = app.get(SERVICIO_CORREO);
+    correo = correoLocalDe(app);
   }, 60_000);
 
   afterAll(async () => {

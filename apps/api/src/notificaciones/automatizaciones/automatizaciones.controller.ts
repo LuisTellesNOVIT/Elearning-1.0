@@ -39,7 +39,7 @@ export class AutomatizacionesController {
   @RequierePermiso('automatizacion.gestionar')
   @ApiOperation({
     summary:
-      'Automatizaciones de la empresa, con sus envíos, y el catálogo de mensajes de cada evento con la vista previa en correo y en WhatsApp (P-113). Cada empresa empieza sin ninguna. El superadmin ve todas o filtra por empresa_id.',
+      'Automatizaciones de la empresa, con sus envíos, y el catálogo de mensajes de cada evento con la vista previa en correo y en WhatsApp (P-113). Cada empresa empieza con una por evento (T-135). El superadmin ve todas o filtra por empresa_id.',
   })
   @ApiOkResponse({ type: ListaAutomatizacionesRespuesta })
   @ApiForbiddenResponse({ description: SIN_PERMISO })

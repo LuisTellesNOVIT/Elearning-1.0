@@ -5,11 +5,13 @@ import {
   Module,
   type OnApplicationShutdown,
 } from '@nestjs/common';
+import { BaseDatos } from '../base-datos/base-datos.js';
 import type { Configuracion } from '../configuracion/configuracion.js';
 import { ALMACEN_ARCHIVOS } from './archivos/almacen-archivos.js';
 import { ArchivosLocalesController } from './archivos/archivos-locales.controller.js';
 import { ColasMemoria } from './colas/colas-memoria.js';
 import { SERVICIO_COLAS, type ServicioColas } from './colas/servicio-colas.js';
+import { lectorConfigCorreo } from './correo/modo-pruebas.js';
 import { SERVICIO_CORREO, SERVICIO_CORREO_ALERTAS } from './correo/servicio-correo.js';
 import { VERIFICADOR_DNS } from './dns/verificador-dns.js';
 import {
@@ -39,7 +41,12 @@ export class InfraestructuraModule implements OnApplicationShutdown {
       providers: [
         { provide: SERVICIO_COLAS, useFactory: () => crearServicioColas(config) },
         { provide: ALMACEN_ARCHIVOS, useFactory: () => crearAlmacenArchivos(config) },
-        { provide: SERVICIO_CORREO, useFactory: () => crearServicioCorreo(config) },
+        {
+          provide: SERVICIO_CORREO,
+          // RN-NOT-10 (T-135 #562): el modo de pruebas se lee de la integración en cada envío.
+          useFactory: (bd: BaseDatos) => crearServicioCorreo(config, lectorConfigCorreo(bd)),
+          inject: [BaseDatos],
+        },
         // T-61 (#380): alertas al equipo NOVIT, sin la redirección a CORREO_PRUEBAS.
         { provide: SERVICIO_CORREO_ALERTAS, useFactory: () => crearServicioCorreoAlertas(config) },
         // HU-S04 (#75): WhatsApp (Meta) y la verificación DNS del correo.

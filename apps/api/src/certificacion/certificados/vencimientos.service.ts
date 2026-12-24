@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { TransaccionPrisma } from '@novit/db';
 import {
+  enlaceDelCorreo,
   type EstadoCertificado,
   fechaCorta,
   fechaDeLima,
@@ -206,7 +207,6 @@ export class VencimientosService {
         )
       ).map((u) => [u.id, u.nombres]),
     );
-    const web = this.config.WEB_ORIGEN.replace(/\/$/, '');
     let avisos = 0;
     for (const empresa of empresas) {
       // #146: las empresas suspendidas o dadas de baja no reciben avisos.
@@ -223,7 +223,9 @@ export class VencimientosService {
               nombre: trabajadores.get(p.usuario_id) ?? '',
               curso: p.curso,
               vence_en: fechaCorta(p.vence_en),
-              enlace: `${web}${enlace}`,
+              enlace: enlaceDelCorreo('certificado_por_vencer', this.config.WEB_ORIGEN, {
+                curso_id: p.curso_id,
+              }),
             },
             origen: 'aviso',
             audiencia: 'trabajador',
@@ -246,7 +248,7 @@ export class VencimientosService {
               empresa: empresa.razon_social,
               cantidad: String(suyos.length),
               dias: String(empresa.alerta_vencimiento_dias),
-              enlace: `${web}/admin/calificaciones`,
+              enlace: enlaceDelCorreo('certificados_por_vencer_resumen', this.config.WEB_ORIGEN),
             },
             origen: 'aviso',
             audiencia: 'administracion',

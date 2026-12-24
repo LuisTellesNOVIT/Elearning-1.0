@@ -4,6 +4,7 @@ import type { TransaccionPrisma } from '@novit/db';
 import {
   type DisparadorEncuesta,
   disparadorQueCrea,
+  enlaceDelCorreo,
   ENVIO_PENDIENTE,
   type EstadoEnvioEncuesta,
   fechaDeLima,
@@ -238,8 +239,7 @@ export class EnviosEncuestaService {
   }
 
   /**
-   * RN-ENC-07: el recordatorio lleva a Mis certificados, donde el trabajador responde dentro de la
-   * plataforma (P-114): el token del primer mensaje no se guarda y no se puede repetir.
+   * RN-ENC-07: el recordatorio lleva a la encuesta dentro de la plataforma (P-114; T-135 #562): el token del primer mensaje no se guarda y no se puede repetir.
    */
   private async enviarRecordatorio(envio: EnvioLeido): Promise<void> {
     try {
@@ -247,7 +247,12 @@ export class EnviosEncuestaService {
         plantilla: PLANTILLA_RECORDATORIO,
         usuario_id: envio.usuario_id,
         empresa_id: envio.encuesta.empresa_id,
-        variables: { ...this.variables(envio), enlace: `${this.origen()}/certificados` },
+        variables: {
+          ...this.variables(envio),
+          enlace: enlaceDelCorreo(PLANTILLA_RECORDATORIO, this.config.WEB_ORIGEN, {
+            envio_id: envio.id,
+          }),
+        },
         origen: 'aviso',
         audiencia: 'trabajador',
         canales: envio.encuesta.canales,

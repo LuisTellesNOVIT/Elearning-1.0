@@ -16,11 +16,15 @@ import {
 import type { ColasMemoria } from '../src/infraestructura/colas/colas-memoria.js';
 import { SERVICIO_COLAS } from '../src/infraestructura/colas/servicio-colas.js';
 import type { CorreoLocal } from '../src/infraestructura/correo/correo-local.js';
-import { SERVICIO_CORREO } from '../src/infraestructura/correo/servicio-correo.js';
 import { RELOJ_NOTIFICACIONES } from '../src/notificaciones/notificaciones.service.js';
 import { crearCategoria, crearCurso, type CursoCreado } from './cursos-apoyo.js';
 import { crearEscenario, type Escenario } from './escenario.js';
-import { CABECERA_USUARIO_PRUEBA, configuracionDePrueba, tokenDesdeBase } from './utilidades.js';
+import {
+  CABECERA_USUARIO_PRUEBA,
+  configuracionDePrueba,
+  tokenDesdeBase,
+  correoLocalDe,
+} from './utilidades.js';
 
 // HU-A06 · Calificaciones (#72) contra PostgreSQL real, con la RLS (#52) y la API conectada como
 // novit_api (#142). RN-CER-07, RN-CER-08, RN-CER-09, RN-SEG-08 y RN-SEG-12. Casos CP-CAL-01 a 07,
@@ -153,7 +157,7 @@ describe('HU-A06 · Calificaciones (#72)', () => {
     await app.init();
     servidor = app.getHttpServer();
     colas = app.get(SERVICIO_COLAS);
-    correo = app.get(SERVICIO_CORREO);
+    correo = correoLocalDe(app);
     archivos = app.get(ALMACEN_ARCHIVOS);
   }, 120_000);
 

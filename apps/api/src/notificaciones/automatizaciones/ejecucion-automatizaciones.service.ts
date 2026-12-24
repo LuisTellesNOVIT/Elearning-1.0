@@ -1,12 +1,14 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import type { TransaccionPrisma } from '@novit/db';
+import { asegurarAutomatizacionesBase, type TransaccionPrisma } from '@novit/db';
 import {
   type CandidatoAutomatizacion,
   diasDeLima,
+  enlaceDelCorreo,
   ESTADOS_EN_MARCHA,
   type EventoAutomatizacion,
   fechaCorta,
   fechaDeLima,
+  plantillaCorreo,
   seDispara,
 } from '@novit/reglas';
 import { BaseDatos } from '../../base-datos/base-datos.js';
@@ -33,6 +35,7 @@ interface Automatizacion {
   evento: EventoAutomatizacion;
   dias: number | null;
   creado_en: Date;
+  vigente_desde: Date | null;
   plantilla: { clave: string; asunto: string | null };
 }
 
@@ -43,6 +46,10 @@ interface Candidato extends CandidatoAutomatizacion {
   nombres: string;
   curso_id: string;
   curso: string;
+  /** T-135 (#562): datos que aprovecha el diseño del correo. */
+  duracion_min: number;
+  portada: string | null;
+  avance_pct?: number;
 }
 
 const RESUMEN_VACIO: ResumenAutomatizaciones = {
@@ -65,7 +72,8 @@ const SELECCION_MATRICULA = {
   usuario_id: true,
   curso_id: true,
   usuario: { select: { nombres: true } },
-  curso: { select: { titulo: true } },
+  avance_pct: true,
+  curso: { select: { titulo: true, duracion_min: true, portada_url: true } },
 } as const;
 
 /**
@@ -101,11 +109,13 @@ export class EjecucionAutomatizacionesService {
     ahora: Date = new Date(),
     empresas?: readonly string[],
   ): Promise<ResumenAutomatizaciones> {
-    const automatizaciones = await this.bd.conSistema((tx) =>
-      leerAutomatizaciones(tx, {
+    const automatizaciones = await this.bd.conSistema(async (tx) => {
+      // T-135 (#562): completa las automatizaciones de base que falten, sin avisar por lo anterior.
+      await asegurarAutomatizacionesBase(tx, ahora, empresas);
+      return leerAutomatizaciones(tx, {
         ...(empresas === undefined ? {} : { empresa_id: { in: [...empresas] } }),
-      }),
-    );
+      });
+    });
     const resumen = { ...RESUMEN_VACIO, automatizaciones: automatizaciones.length };
     for (const a of automatizaciones) {
       try {
@@ -146,7 +156,9 @@ export class EjecucionAutomatizacionesService {
     const resumen = { ...RESUMEN_VACIO, automatizaciones: automatizaciones.length };
     for (const a of automatizaciones) {
       const suyas = matriculas.filter((m) => m.empresa_id === a.empresa_id);
-      const candidatos = suyas.filter((c) => seDispara(a.evento, a.dias, c, a.creado_en, ahora));
+      const candidatos = suyas.filter((c) =>
+        seDispara(a.evento, a.dias, c, a.creado_en, ahora, a.vigente_desde),
+      );
       await this.pedirPara(a, candidatos, ahora, resumen);
     }
     return resumen;
@@ -166,10 +178,16 @@ export class EjecucionAutomatizacionesService {
       const variables = {
         nombre: c.nombres,
         curso: c.curso,
-        enlace: `${web}${enlace}`,
+        enlace:
+          plantillaCorreo(a.plantilla.clave) === undefined
+            ? `${web}${enlace}`
+            : enlaceDelCorreo(a.plantilla.clave, web, { curso_id: c.curso_id }),
         fecha_limite: c.fecha_limite == null ? '' : fechaCorta(c.fecha_limite),
         vence_en: c.vence_en == null ? '' : fechaCorta(c.vence_en),
         dias: String(diasDelMensaje(a, c, ahora)),
+        duracion: String(c.duracion_min),
+        ...(c.avance_pct !== undefined ? { avance: String(Math.round(c.avance_pct)) } : {}),
+        ...imagenDeCurso(c.portada),
       };
       try {
         const r = await this.notificaciones.enviar({
@@ -223,6 +241,7 @@ async function leerAutomatizaciones(
       evento: true,
       dias: true,
       creado_en: true,
+      vigente_desde: true,
       plantilla: { select: { clave: true, asunto: true } },
     },
   });
@@ -265,6 +284,9 @@ async function leerMatriculas(
     nombres: f.usuario.nombres,
     curso_id: f.curso_id,
     curso: f.curso.titulo,
+    duracion_min: f.curso.duracion_min,
+    portada: f.curso.portada_url,
+    avance_pct: Number(f.avance_pct),
     estado: f.estado,
     creado_en: f.creado_en,
     fecha_limite: f.fecha_limite,
@@ -288,7 +310,7 @@ async function candidatosDe(
       candidatos = await leerMatriculas(tx, a.evento, {
         ...base,
         estado: { in: [...ESTADOS_EN_MARCHA] },
-        creado_en: { gte: a.creado_en },
+        creado_en: { gte: a.vigente_desde ?? a.creado_en },
       });
       break;
     case 'curso_por_vencer':
@@ -310,14 +332,16 @@ async function candidatosDe(
       candidatos = await leerMatriculas(tx, a.evento, {
         ...base,
         estado: 'desaprobado',
-        actualizado_en: { gte: a.creado_en },
+        actualizado_en: { gte: a.vigente_desde ?? a.creado_en },
       });
       break;
     case 'certificado_por_vencer':
       candidatos = await leerCertificados(tx, a.empresa_id, hoy, hasta);
       break;
   }
-  return candidatos.filter((c) => seDispara(a.evento, a.dias, c, a.creado_en, ahora));
+  return candidatos.filter((c) =>
+    seDispara(a.evento, a.dias, c, a.creado_en, ahora, a.vigente_desde),
+  );
 }
 
 /** Certificados vigentes o por vencer que vencen entre hoy y `hasta`, de trabajadores activos. */
@@ -342,7 +366,7 @@ async function leerCertificados(
       usuario_id: true,
       curso_id: true,
       usuario: { select: { nombres: true } },
-      curso: { select: { titulo: true } },
+      curso: { select: { titulo: true, duracion_min: true, portada_url: true } },
     },
   });
   // P-112, punto 1: sin aviso si ya hay un certificado más nuevo del mismo curso (recertificó).
@@ -363,6 +387,8 @@ async function leerCertificados(
     nombres: f.usuario.nombres,
     curso_id: f.curso_id,
     curso: f.curso.titulo,
+    duracion_min: f.curso.duracion_min,
+    portada: f.curso.portada_url,
     estado: f.estado,
     vence_en: f.vence_en,
     renovado: nuevos.some(
@@ -412,6 +438,16 @@ function diasDelMensaje(a: Automatizacion, c: Candidato, ahora: Date): number {
   if (a.evento !== 'inactividad') return a.dias ?? 0;
   const desde = c.ultimo_avance ?? c.creado_en;
   return desde === undefined ? (a.dias ?? 0) : diasDeLima(desde, ahora);
+}
+
+/**
+ * T-135 (#562): foto del curso para el correo. Solo las rutas públicas de la web («/muestra/cursos/»):
+ * las portadas subidas viven en el almacén privado y su enlace vence.
+ */
+function imagenDeCurso(portada: string | null): { imagen?: string } {
+  return portada !== null && /^\/muestra\/cursos\/[\w-]+\.jpg$/.test(portada)
+    ? { imagen: portada }
+    : {};
 }
 
 function recortar(texto: string, largo: number): string {

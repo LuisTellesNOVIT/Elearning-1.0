@@ -1,6 +1,7 @@
 import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import { rangoTrabajadoresBase } from '@novit/db';
 import {
+  enlaceDelCorreo,
   ETIQUETAS_RANGO_TRABAJADORES,
   MENSAJE_CAPTCHA_LEAD,
   MENSAJE_LEAD_RECIBIDO,
@@ -164,7 +165,6 @@ export class LeadsPublicoService {
     });
     const cliente = lead.empresa_existente_id !== null;
     const plantilla = cliente ? 'lead_nuevo_cliente' : 'lead_nuevo';
-    const web = this.config.WEB_ORIGEN.replace(/\/$/, '');
     const rango = ETIQUETAS_RANGO_TRABAJADORES[rangoTrabajadoresBase(lead.rango_trabajadores)];
     const titulo = recortar(
       cliente
@@ -183,7 +183,7 @@ export class LeadsPublicoService {
         celular: lead.celular,
         correo: lead.email,
         rango,
-        enlace: `${web}${RUTA_LEADS}/${leadId}`,
+        enlace: enlaceDelCorreo('lead_nuevo', this.config.WEB_ORIGEN, { lead_id: leadId }),
       };
       for (const canal of ['correo', 'whatsapp'] as const) {
         try {

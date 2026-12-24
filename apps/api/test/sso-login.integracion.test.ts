@@ -1,4 +1,4 @@
-import { candadoIntegraciones } from './utilidades.js';
+import { candadoIntegraciones, correoLocalDe } from './utilidades.js';
 import 'reflect-metadata';
 import { randomUUID } from 'node:crypto';
 import type { PrismaClient } from '@novit/db';
@@ -7,7 +7,6 @@ import type { ColasMemoria } from '../src/infraestructura/colas/colas-memoria.js
 import { SERVICIO_COLAS as COLAS_APP } from '../src/infraestructura/colas/servicio-colas.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { CorreoLocal } from '../src/infraestructura/correo/correo-local.js';
-import { SERVICIO_CORREO } from '../src/infraestructura/correo/servicio-correo.js';
 import { type CuentaPrueba, clienteDuenio, crearCuenta, crearEmpresa } from './datos-acceso.js';
 import { type AppSso, crearAppSso, ingresarConSso, type OpcionesIngresoSso } from './sso-apoyo.js';
 
@@ -121,7 +120,7 @@ beforeAll(async () => {
     { DATABASE_URL: process.env.DATABASE_URL_PRUEBAS ?? '', WEB_ORIGEN: WEB },
     { inicioReal: true },
   );
-  correo = sso.app.get<CorreoLocal>(SERVICIO_CORREO);
+  correo = correoLocalDe(sso.app);
 });
 
 afterAll(async () => {

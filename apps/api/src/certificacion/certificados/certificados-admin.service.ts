@@ -1,8 +1,9 @@
 import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import { registrarAuditoria } from '@novit/db';
 import {
-  type EstadoCertificado,
+  enlaceDelCorreo,
   esDescargable,
+  type EstadoCertificado,
   ETIQUETA_ESTADO_CERTIFICADO,
   fechaCorta,
   fechaDeLima,
@@ -303,6 +304,7 @@ export class CertificadosAdminService {
           empresa_id: true,
           usuario_id: true,
           vence_en: true,
+          nota: true,
           pdf_key: true,
           curso: { select: { titulo: true } },
         },
@@ -364,7 +366,6 @@ export class CertificadosAdminService {
       return previos + 1;
     });
 
-    const web = this.config.WEB_ORIGEN.replace(/\/$/, '');
     const nombre = nombreCompleto(u);
     let envioId: string | null;
     try {
@@ -374,10 +375,14 @@ export class CertificadosAdminService {
         empresa_id: c.empresa_id,
         variables: {
           nombre: u.nombres,
+          nombre_completo: nombre,
+          nota: String(Number(c.nota)),
           curso: c.curso.titulo,
           codigo: c.codigo,
           vence_en: fechaCorta(c.vence_en),
-          enlace: `${web}/verificar/${c.codigo}`,
+          enlace: enlaceDelCorreo('certificado_reenvio', this.config.WEB_ORIGEN, {
+            codigo: c.codigo,
+          }),
         },
         adjuntos: [
           {

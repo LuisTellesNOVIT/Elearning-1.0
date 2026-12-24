@@ -12,8 +12,7 @@ import type { ColasMemoria } from '../src/infraestructura/colas/colas-memoria.js
 import { SERVICIO_COLAS } from '../src/infraestructura/colas/servicio-colas.js';
 import { Notificaciones } from '../src/notificaciones/notificaciones.service.js';
 import type { CorreoLocal } from '../src/infraestructura/correo/correo-local.js';
-import { SERVICIO_CORREO } from '../src/infraestructura/correo/servicio-correo.js';
-import { candadoIntegraciones, configuracionDePrueba } from './utilidades.js';
+import { candadoIntegraciones, configuracionDePrueba, correoLocalDe } from './utilidades.js';
 import {
   clienteDuenio,
   crearCuenta,
@@ -49,7 +48,7 @@ beforeAll(async () => {
   configurarAplicacion(app, configuracionDePrueba());
   await app.init();
   servidor = app.getHttpServer();
-  correo = app.get<CorreoLocal>(SERVICIO_CORREO);
+  correo = correoLocalDe(app);
 }, 900_000);
 
 afterAll(async () => {

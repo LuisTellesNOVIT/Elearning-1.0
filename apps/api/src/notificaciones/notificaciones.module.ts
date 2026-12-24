@@ -4,6 +4,8 @@ import { CampanaController } from './campana.controller.js';
 import { CampanaService } from './campana.service.js';
 import { CanalesPlataforma } from './canales-plataforma.js';
 import { Notificaciones, RELOJ_NOTIFICACIONES } from './notificaciones.service.js';
+import { PlantillasCorreoController } from './plantillas/plantillas-correo.controller.js';
+import { PlantillasCorreoService } from './plantillas/plantillas-correo.service.js';
 import { WebhookCorreoController } from './webhook-correo.controller.js';
 import { PreferenciasController, PreferenciasService } from './preferencias.js';
 import { RecordatoriosController } from './recordatorios.controller.js';
@@ -26,6 +28,8 @@ import { WebhookCorreoService } from './webhook-correo.service.js';
     PreferenciasController,
     // T-79 (#434): recordatorio manual del admin (RN-NOT-07).
     RecordatoriosController,
+    // T-135 (#562): plantillas de correo por rol y modo de pruebas (RN-NOT-08 a RN-NOT-10).
+    PlantillasCorreoController,
   ],
   providers: [
     Notificaciones,
@@ -35,6 +39,7 @@ import { WebhookCorreoService } from './webhook-correo.service.js';
     CanalesPlataforma,
     PreferenciasService,
     RecordatoriosService,
+    PlantillasCorreoService,
     { provide: RELOJ_NOTIFICACIONES, useValue: { ahora: () => new Date() } },
   ],
   exports: [Notificaciones, RELOJ_NOTIFICACIONES],

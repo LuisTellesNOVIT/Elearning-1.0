@@ -1,8 +1,8 @@
 import { type MensajeCorreo, type ServicioCorreo, validarMensaje } from './servicio-correo.js';
 
 /**
- * Fuera de producción, todo correo se redirige al buzón de pruebas de NOVIT
- * (CORREO_PRUEBAS), nunca a los destinatarios reales (decisión de NOVIT en el issue #2).
+ * Con el modo de pruebas encendido (RN-NOT-10, T-135 #562), todo correo se redirige al buzón de
+ * pruebas de NOVIT, nunca a los destinatarios reales (decisión de NOVIT en el issue #2).
  * El destinatario original queda en el asunto, enmascarado («j***@empresa.pe»), para poder
  * revisar el flujo sin exponer el correo completo del trabajador.
  *

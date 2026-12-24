@@ -1,4 +1,4 @@
-import type { ContextoRls, TransaccionPrisma } from '@novit/db';
+import { asegurarAutomatizacionesBase, type ContextoRls, type TransaccionPrisma } from '@novit/db';
 import type { TipoDocumento } from '@novit/reglas';
 import {
   correoEnLimiteEnTransaccion,
@@ -245,7 +245,7 @@ export async function crearEmpresa(
   tx: TransaccionPrisma,
   datos: DatosEmpresaNueva,
 ): Promise<{ id: string }> {
-  return tx.empresa.create({
+  const empresa = await tx.empresa.create({
     data: {
       aseguradora_id: datos.aseguradora_id,
       ruc: datos.ruc,
@@ -256,4 +256,7 @@ export async function crearEmpresa(
     },
     select: { id: true },
   });
+  // T-135 (#562): cada empresa empieza con las automatizaciones del catálogo.
+  await asegurarAutomatizacionesBase(tx, new Date(), [empresa.id]);
+  return empresa;
 }

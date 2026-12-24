@@ -1,3 +1,4 @@
+import { enlaceDelCorreo, rutaDelCorreo } from '@novit/reglas';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { BaseDatos } from '../../base-datos/base-datos.js';
 import { CONFIGURACION, type Configuracion } from '../../configuracion/configuracion.js';
@@ -14,11 +15,12 @@ export interface DatosAvisoExportacion {
 export const PLANTILLA_EXPORTACION_LISTA = 'exportacion_lista';
 
 /** Ruta de la web que pide GET /exportaciones/{id} con la sesión y descarga el archivo. */
-export const rutaExportacion = (id: string): string => `/exportaciones/${id}`;
+export const rutaExportacion = (id: string): string =>
+  rutaDelCorreo('exportacion_lista', { exportacion_id: id });
 
 /** Enlace del correo: la ruta en la web pública. */
 export const enlaceExportacion = (webOrigen: string, id: string): string =>
-  `${webOrigen.replace(/\/$/, '')}${rutaExportacion(id)}`;
+  enlaceDelCorreo('exportacion_lista', webOrigen, { exportacion_id: id });
 
 /**
  * Aviso de RN-CER-09 (CP-CAL-06; P-128, #231): la exportación de más de 5,000 filas está lista. Sale

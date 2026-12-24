@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import {
   aplicarAlcance,
+  asegurarAutomatizacionesBase,
   type ContextoRls,
   CONTEXTO_SISTEMA,
   type TransaccionPrisma,
@@ -313,6 +314,8 @@ export class EmpresasEmifastService {
         select: { id: true },
       });
       empresaId = creada.id;
+      // T-135 (#562): cada empresa empieza con las automatizaciones del catálogo.
+      await asegurarAutomatizacionesBase(tx, new Date(), [creada.id]);
     } else {
       // RN-INT-10: se actualizan razón social, rubro y póliza; el estado no cambia (RN-ORG-03).
       await tx.empresa.update({

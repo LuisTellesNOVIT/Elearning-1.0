@@ -14,7 +14,6 @@ import { BaseDatos } from '../src/base-datos/base-datos.js';
 import type { ColasMemoria } from '../src/infraestructura/colas/colas-memoria.js';
 import { SERVICIO_COLAS } from '../src/infraestructura/colas/servicio-colas.js';
 import type { CorreoLocal } from '../src/infraestructura/correo/correo-local.js';
-import { SERVICIO_CORREO } from '../src/infraestructura/correo/servicio-correo.js';
 import { PLANTILLAS_DE_SOLICITUD } from '../src/notificaciones/reglas-envio.js';
 import { crearCategoria, crearCurso, crearMatricula } from './cursos-apoyo.js';
 import {
@@ -24,7 +23,7 @@ import {
   dniAleatorio,
   URL_PRUEBAS,
 } from './datos-acceso.js';
-import { candadoIntegraciones, configuracionDePrueba } from './utilidades.js';
+import { candadoIntegraciones, configuracionDePrueba, correoLocalDe } from './utilidades.js';
 
 // HU-T14 (#77): activación por DNI sin sesión contra PostgreSQL, con la API conectada como
 // novit_api y la RLS activa. Cada caso crea su propia empresa, póliza, enlace y trabajadores.
@@ -53,7 +52,7 @@ beforeAll(async () => {
   configurarAplicacion(app, configuracionDePrueba());
   await app.init();
   servidor = app.getHttpServer();
-  correo = app.get<CorreoLocal>(SERVICIO_CORREO);
+  correo = correoLocalDe(app);
 }, 900_000);
 
 afterAll(async () => {

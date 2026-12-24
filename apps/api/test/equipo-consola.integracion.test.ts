@@ -20,10 +20,14 @@ import { AppModule } from '../src/app.module.js';
 import type { ColasMemoria } from '../src/infraestructura/colas/colas-memoria.js';
 import { SERVICIO_COLAS } from '../src/infraestructura/colas/servicio-colas.js';
 import type { CorreoLocal } from '../src/infraestructura/correo/correo-local.js';
-import { SERVICIO_CORREO } from '../src/infraestructura/correo/servicio-correo.js';
 import { EquipoService, MENSAJE_ELIGE_ASEGURADORA } from '../src/usuarios/equipo.service.js';
 import { crearEscenario, type Escenario } from './escenario.js';
-import { CABECERA_USUARIO_PRUEBA, configuracionDePrueba, tokenDesdeBase } from './utilidades.js';
+import {
+  CABECERA_USUARIO_PRUEBA,
+  configuracionDePrueba,
+  tokenDesdeBase,
+  correoLocalDe,
+} from './utilidades.js';
 
 // HU-S06 (#325, P-157 #321): «Equipo» de la consola contra PostgreSQL, con la RLS (#52) y la API
 // conectada como novit_api. Cubre CP-USR-22 a CP-USR-25, RN-USR-01 a RN-USR-06, RN-USR-08,
@@ -60,7 +64,7 @@ describe('HU-S06 · Equipo de la consola (#325)', () => {
     configurarAplicacion(app, config);
     await app.init();
     servidor = app.getHttpServer();
-    correo = app.get(SERVICIO_CORREO);
+    correo = correoLocalDe(app);
     colas = app.get(SERVICIO_COLAS);
   }, 60_000);
 

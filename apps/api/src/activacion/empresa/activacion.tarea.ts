@@ -2,8 +2,9 @@ import { Inject, Injectable, Logger, type OnModuleInit, Optional } from '@nestjs
 import { MonitorProgramaciones, vigilar } from '../../observabilidad/monitor-programaciones.js';
 import {
   enlaceConCanal,
-  lunesDeLima,
+  enlaceDelCorreo,
   LIMITES_PANEL,
+  lunesDeLima,
   mensajeSeguimiento,
   siguienteCorridaActivacion,
   siguienteSeguimiento,
@@ -73,7 +74,7 @@ export class ActivacionTareas implements OnModuleInit {
   ) {}
 
   private get panelUrl(): string {
-    return `${this.config.WEB_ORIGEN.replace(/\/$/, '')}/admin/activacion`;
+    return enlaceDelCorreo('activacion_seguimiento', this.config.WEB_ORIGEN);
   }
 
   async onModuleInit(): Promise<void> {
@@ -230,7 +231,7 @@ export class ActivacionTareas implements OnModuleInit {
         },
       }),
     );
-    const enlace = `${this.panelUrl}?pestana=solicitudes`;
+    const enlace = enlaceDelCorreo('solicitud_recordatorio', this.config.WEB_ORIGEN);
     for (const s of recordar) {
       for (const admin of await this.admins(s.empresa_id)) {
         try {

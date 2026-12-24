@@ -216,6 +216,7 @@ describe('Exposición según APP_ENTORNO', () => {
         CORREO_DRIVER: 'resend',
         RESEND_API_KEY: 're_prueba',
         CORREO_REMITENTE: 'no-responder@novit.test',
+        CORREO_PRUEBAS: 'pruebas@novit.test',
       }),
     );
     try {

@@ -11,9 +11,13 @@ import { AppModule } from '../src/app.module.js';
 import type { ColasMemoria } from '../src/infraestructura/colas/colas-memoria.js';
 import { SERVICIO_COLAS } from '../src/infraestructura/colas/servicio-colas.js';
 import type { CorreoLocal } from '../src/infraestructura/correo/correo-local.js';
-import { SERVICIO_CORREO } from '../src/infraestructura/correo/servicio-correo.js';
 import { crearEscenario, type Escenario } from './escenario.js';
-import { CABECERA_USUARIO_PRUEBA, configuracionDePrueba, tokenDesdeBase } from './utilidades.js';
+import {
+  CABECERA_USUARIO_PRUEBA,
+  configuracionDePrueba,
+  tokenDesdeBase,
+  correoLocalDe,
+} from './utilidades.js';
 
 // T-59 (#378) · P-168 (#368), aprobada por NOVIT el 16/12/2026: «Reenviar invitación» y «Copiar
 // enlace» para el admin_empresa que quedó activo con PIN y sin contraseña porque se autoactivó con
@@ -49,7 +53,7 @@ describe('T-59 · Reenvío de la invitación al admin activo con PIN (P-168 #368
     configurarAplicacion(app, config);
     await app.init();
     servidor = app.getHttpServer();
-    correo = app.get(SERVICIO_CORREO);
+    correo = correoLocalDe(app);
     colas = app.get(SERVICIO_COLAS);
     for (const r of await bd.rol.findMany()) roles[r.clave] = r.id;
   }, 60_000);

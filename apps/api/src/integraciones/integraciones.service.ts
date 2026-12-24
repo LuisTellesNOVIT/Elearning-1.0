@@ -13,6 +13,7 @@ import {
   MENSAJES_ACCESO,
   MENSAJES_INTEGRACION,
   mensajeCodigoIncorrecto,
+  plantillaCorreo,
   secretoVigente,
   type TipoIntegracion,
   transicionIntegracionValida,
@@ -417,7 +418,7 @@ export class IntegracionesService {
     return plantillas.map((p) => {
       const base = p.clave;
       const clave = claveFlujoMensaje(f.tipo === 'correo' ? 'correo' : 'whatsapp', p.clave);
-      const titulo = TITULOS_MENSAJES[base] ?? base;
+      const titulo = TITULOS_MENSAJES[base] ?? plantillaCorreo(base)?.nombre ?? base;
       if (f.tipo === 'correo') {
         const solicitud = PLANTILLAS_DE_SOLICITUD.has(p.clave);
         return {
@@ -636,7 +637,7 @@ export class IntegracionesService {
     }
 
     const configAntes = configCompleta(tipo, antes.config);
-    let configNueva: Record<string, unknown> = { ...configAntes, ...cambiosConfig };
+    const configNueva: Record<string, unknown> = { ...configAntes, ...cambiosConfig };
 
     // Interruptor (08 · Integración).
     let estadoNuevo: EstadoIntegracion = antes.estado;
@@ -663,7 +664,6 @@ export class IntegracionesService {
             },
           ]);
         }
-        configNueva = { ...configNueva, ...prueba.config };
         estadoNuevo = 'conectada';
         activaNueva = true;
       } else {
@@ -674,6 +674,7 @@ export class IntegracionesService {
     }
 
     await this.bd.conAlcance(alcance, async (tx) => {
+      await tx.$queryRaw`SELECT id FROM integracion WHERE id = ${antes.id}::uuid FOR UPDATE`;
       const actual = (await tx.integracion.findUnique({
         where: { id: antes.id },
         select: CAMPOS_FILA,
@@ -707,7 +708,13 @@ export class IntegracionesService {
       await tx.integracion.update({
         where: { id: antes.id },
         data: {
-          config: json(configNueva),
+          // Sobre lo guardado ahora: el modo de pruebas del correo (RN-NOT-10) pudo cambiar mientras
+          // tanto y no debe volver al valor anterior.
+          config: json({
+            ...configCompleta(tipo, actual.config),
+            ...cambiosConfig,
+            ...prueba?.config,
+          }),
           activa: activaNueva,
           estado: estadoNuevo,
           ...(prueba !== null ? { ultima_prueba_en: ahora, ultima_prueba_ok: true } : {}),
@@ -843,6 +850,7 @@ export class IntegracionesService {
     ip: string | undefined,
   ): Promise<EstadoIntegracion> {
     return this.bd.conAlcance(alcance, async (tx) => {
+      await tx.$queryRaw`SELECT id FROM integracion WHERE id = ${f.id}::uuid FOR UPDATE`;
       const actual = await tx.integracion.findUniqueOrThrow({
         where: { id: f.id },
         select: { estado: true, config: true },
