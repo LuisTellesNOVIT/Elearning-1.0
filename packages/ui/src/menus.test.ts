@@ -35,6 +35,7 @@ const permisosPorRol = {
     'calificacion.ver',
     'ruta.gestionar',
     'automatizacion.gestionar',
+    'plantilla.gestionar',
     'certificado.ver',
     'reporte.ver',
     'encuesta.ver_resultados',
@@ -54,6 +55,7 @@ const permisosPorRol = {
     'encuesta.ver_resultados',
     'empresa.listar',
     'empresa.configurar',
+    'plantilla.gestionar',
   ],
   superadmin: [
     'tablero.ver',
@@ -66,6 +68,7 @@ const permisosPorRol = {
     'calificacion.ver',
     'ruta.gestionar',
     'automatizacion.gestionar',
+    'plantilla.gestionar',
     'certificado.ver',
     'reporte.ver',
     'encuesta.ver_resultados',
@@ -106,6 +109,8 @@ describe('Menús de los tres portales (T-09 #56)', () => {
       'Calificaciones',
       'Rutas',
       'Automatizaciones',
+      // T-135 (#562, RN-NOT-08).
+      'Plantillas de correo',
       'Certificados',
       'Reportes',
       'Encuestas',
@@ -117,7 +122,7 @@ describe('Menús de los tres portales (T-09 #56)', () => {
     ]);
   });
 
-  it('consola: Tablero (#410), Clientes, Activación (6.6), Catálogo global (#120), Leads, Integraciones, Equipo (#325) y Mi perfil (#89)', () => {
+  it('consola: Tablero (#410), Clientes, Activación (6.6), Catálogo global (#120), Leads, Integraciones, Plantillas de correo (#562), Equipo (#325) y Mi perfil (#89)', () => {
     expect(etiquetas(menuConsola)).toEqual([
       'Tablero',
       'Clientes',
@@ -125,6 +130,7 @@ describe('Menús de los tres portales (T-09 #56)', () => {
       'Catálogo global',
       'Leads',
       'Integraciones',
+      'Plantillas de correo',
       'Equipo',
       'Mi perfil',
     ]);
@@ -194,6 +200,7 @@ describe('Permisos por rol en los menús (Enums y catálogos §4)', () => {
       'Clientes',
       'Activación',
       'Leads',
+      'Plantillas de correo',
       'Mi perfil',
     ]);
   });
@@ -265,7 +272,10 @@ describe('T-92 (#470) · Menú del admin agrupado', () => {
       ['Resumen', ['Tablero', 'Activación']],
       ['Personas', ['Usuarios', 'Comunidades']],
       ['Formación', ['Cursos', 'Contenido SCORM', 'Banco de preguntas', 'Calificaciones', 'Rutas']],
-      ['Seguimiento', ['Automatizaciones', 'Certificados', 'Reportes', 'Encuestas']],
+      [
+        'Seguimiento',
+        ['Automatizaciones', 'Plantillas de correo', 'Certificados', 'Reportes', 'Encuestas'],
+      ],
       ['Empresa', ['Integraciones', 'Personalización']],
       [null, ['Mi perfil']],
     ]);
