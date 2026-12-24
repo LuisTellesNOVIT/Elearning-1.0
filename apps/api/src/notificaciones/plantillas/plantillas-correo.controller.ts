@@ -66,6 +66,7 @@ export class PlantillasCorreoController {
   @ApiOkResponse({ type: ListaPlantillasCorreoRespuesta })
   @ApiForbiddenResponse({ description: SIN_PERMISO })
   @ApiConflictResponse({ description: 'CONFLICTO: todos los correos del rol son fijos.' })
+  @ApiUnprocessableEntityResponse({ description: 'VALIDACION: «Elige el rol.».' })
   actualizarRol(
     @AlcanceActual() alcance: AlcanceSolicitud,
     @Body() dto: ActualizarRolPlantillasDto,
