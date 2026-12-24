@@ -7,14 +7,13 @@
 // Este script:
 //   1. Hace `pnpm deploy --prod` de la API con node-linker=hoisted: un node_modules plano, sin
 //      enlaces, con @novit/db y @novit/reglas copiados.
-//   2. Traza con @vercel/nft los archivos que dist/main.js usa al ejecutarse.
-//   3. Copia solo esos archivos a `salida-vercel/`, más los estáticos de Swagger UI que la página
-//      usa (ARCHIVOS_SWAGGER_UI, T-65 #384) y un package.json con "type": "module".
-//   4. Hace lo mismo para el consumidor de cada perfil de PERFILES_COLAS, con un index.js que lo
+//   2. Une la API y sus paquetes, NestJS incluido, en unos 40 archivos (`unirApi`, T-119 #528). Antes
+//      la función abría unos 3 400 al despertar y cada copia que Vercel abre repite ese arranque.
+//   3. Los deja en `salida-vercel/` con main.js sin unir, los paquetes con binarios que traza
+//      @vercel/nft, los estáticos de Swagger UI que la página usa (ARCHIVOS_SWAGGER_UI, T-65 #384)
+//      y un package.json con "type": "module".
+//   4. Copia, sin unir, lo que usa el consumidor de cada perfil de PERFILES_COLAS, con un index.js que lo
 //      exporta, en `salida-colas/<perfil>/` (outputDirectory del servicio `cola-<perfil>`, #266).
-//
-// La API va además unida en pocos archivos (T-119 #528): al despertar, la función abría unos 3 400 y
-// tardaba 5,3 s en responder; cada copia que Vercel abre repite ese arranque.
 //
 // Con `--si-falta` no hace nada si todas las salidas ya existen: lo usan los servicios de colas,
 // que Vercel construye en la misma copia del repositorio que la API.
