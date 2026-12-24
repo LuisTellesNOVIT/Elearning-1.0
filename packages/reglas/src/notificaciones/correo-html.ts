@@ -188,7 +188,7 @@ const TITULO_CIFRA: Readonly<Record<string, string>> = {
 /** Bloque propio de cada diseño: lo que va sobre el título y lo que va bajo el saludo. */
 function bloque(c: CorreoParaArmar, base: string): { arriba: string; dentro: string } {
   const v = c.variables;
-  const e = (n: string): string => escaparCorreo(v[n] ?? '');
+  const e = (n: string): string => dato(v[n] ?? '');
   const nada = { arriba: '', dentro: '' };
   // La foto solo sale de la propia web; `imagen` es una ruta («/muestra/cursos/alt.jpg»).
   const foto = (defecto: string, alt: string): string => {
@@ -246,7 +246,7 @@ function bloque(c: CorreoParaArmar, base: string): { arriba: string; dentro: str
                   cursos
                     .map(
                       (t, i) =>
-                        `<tr><td width="38" valign="top" style="padding:7px 0;${LETRA}font-size:18px;font-weight:900;color:${lista ? '#0E7A56' : C.primario}">${lista ? '✓' : String(i + 1)}</td><td style="padding:7px 0;${LETRA}font-size:15px;line-height:20px;color:${C.texto}"><strong>${escaparCorreo(t)}</strong><br>${chico(lista ? 'Aprobado' : i === 0 ? 'Empieza aquí' : 'Se abre al aprobar el anterior')}</td></tr>`,
+                        `<tr><td width="38" valign="top" style="padding:7px 0;${LETRA}font-size:18px;font-weight:900;color:${lista ? '#0E7A56' : C.primario}">${lista ? '✓' : String(i + 1)}</td><td style="padding:7px 0;${LETRA}font-size:15px;line-height:20px;color:${C.texto}"><strong>${dato(t)}</strong><br>${chico(lista ? 'Aprobado' : i === 0 ? 'Empieza aquí' : 'Se abre al aprobar el anterior')}</td></tr>`,
                     )
                     .join(''),
                 ),
@@ -281,7 +281,7 @@ function bloque(c: CorreoParaArmar, base: string): { arriba: string; dentro: str
             `<tr><td width="84">${tabla(
               'background:#ffffff;border-radius:11px',
               `<tr><td align="center" bgcolor="${tono}" style="background:${tono};border-radius:11px 11px 0 0;padding:4px;${LETRA}font-size:13px;font-weight:700;color:#ffffff">${MESES[Number(f[2]) - 1] ?? ''} ${f[3] ?? ''}</td></tr><tr><td align="center" style="${LETRA}font-size:34px;line-height:46px;font-weight:900;color:${C.texto}">${f[1] ?? ''}</td></tr>`,
-            )}</td><td style="padding-left:18px;${LETRA}font-size:16px;line-height:23px;color:${C.texto}"><strong>${escaparCorreo(que)}</strong><br>${vencido ? 'Venció este día' : v.fecha_limite === undefined ? 'Fecha de vencimiento' : 'Último día para terminar'}</td></tr>`,
+            )}</td><td style="padding-left:18px;${LETRA}font-size:16px;line-height:23px;color:${C.texto}"><strong>${dato(que)}</strong><br>${vencido ? 'Venció este día' : v.fecha_limite === undefined ? 'Fecha de vencimiento' : 'Último día para terminar'}</td></tr>`,
           ),
         ),
       };
@@ -345,7 +345,9 @@ function bloque(c: CorreoParaArmar, base: string): { arriba: string; dentro: str
     }
     case 'encuesta': {
       // Cada número abre la misma encuesta, sin elegir la respuesta por el trabajador.
-      const url = /^https?:\/\/[^\s<>"]+$/.test(v.enlace ?? '') ? e('enlace') : null;
+      const url = /^https?:\/\/[^\s<>"]+$/.test(v.enlace ?? '')
+        ? escaparCorreo(v.enlace ?? '')
+        : null;
       const numero = (n: number): string => {
         const estilo = `display:block;background:#ffffff;border-radius:12px;line-height:50px;${LETRA}font-size:20px;font-weight:900;color:${C.oscuro};text-align:center`;
         return url === null
@@ -430,6 +432,6 @@ export function armarCorreo(c: CorreoParaArmar): CorreoArmado {
     : enlaces.length > 0 && c.boton !== null
       ? enlaces.map((l) => p(enriquecido('{{enlace}}', { enlace: l }))).join('')
       : '';
-  const html = `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${escaparCorreo(asunto)}</title></head><body style="margin:0;padding:0;background:#E9EFF4"><div style="display:none;max-height:0;overflow:hidden">${escaparCorreo(plano(parrafos[0] ?? '', v).slice(0, 140))}</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#E9EFF4" style="background:#E9EFF4"><tr><td align="center" style="padding:24px 10px"><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="width:100%;max-width:600px;background:#ffffff;border-radius:16px;overflow:hidden"><tr><td style="padding:18px 28px">${tabla('', `<tr><td><img src="${base}/marca/feseguros-logo-pantalla.png" width="140" alt="FeSeguros" style="display:block;border:0;width:140px;height:auto"></td><td align="right" style="${LETRA}">${chico('Escuela de<br>Prevención')}</td></tr>`)}</td></tr>${arriba}<tr><td style="padding:28px 28px 30px"><h1 style="margin:0 0 16px;${LETRA}font-size:26px;line-height:32px;font-weight:900;color:${C.texto}">${dato(asunto)}</h1>${p(dato(saludo))}${dentro}${parrafos.map((x) => p(enriquecido(x, v))).join('')}${accion}</td></tr><tr><td bgcolor="${C.noche}" style="background:${C.noche};padding:20px 28px">${tabla('', `<tr><td style="${LETRA}">${chico('Escuela de Prevención FeSeguros<br>Plataforma operada por NOVIT Learning', '#C9DEEA')}</td><td align="right" width="90"><img src="${base}/marca/novit-logo-blanco.png" width="80" alt="NOVIT" style="display:block;border:0;width:80px;height:auto"></td></tr>`)}</td></tr></table></td></tr></table></body></html>`;
+  const html = `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${dato(asunto)}</title></head><body style="margin:0;padding:0;background:#E9EFF4"><div style="display:none;max-height:0;overflow:hidden">${dato(plano(parrafos[0] ?? '', v).slice(0, 140))}</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#E9EFF4" style="background:#E9EFF4"><tr><td align="center" style="padding:24px 10px"><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="width:100%;max-width:600px;background:#ffffff;border-radius:16px;overflow:hidden"><tr><td style="padding:18px 28px">${tabla('', `<tr><td><img src="${base}/marca/feseguros-logo-pantalla.png" width="140" alt="FeSeguros" style="display:block;border:0;width:140px;height:auto"></td><td align="right" style="${LETRA}">${chico('Escuela de<br>Prevención')}</td></tr>`)}</td></tr>${arriba}<tr><td style="padding:28px 28px 30px"><h1 style="margin:0 0 16px;${LETRA}font-size:26px;line-height:32px;font-weight:900;color:${C.texto}">${dato(asunto)}</h1>${p(dato(saludo))}${dentro}${parrafos.map((x) => p(enriquecido(x, v))).join('')}${accion}</td></tr><tr><td bgcolor="${C.noche}" style="background:${C.noche};padding:20px 28px">${tabla('', `<tr><td style="${LETRA}">${chico('Escuela de Prevención FeSeguros<br>Plataforma operada por NOVIT Learning', '#C9DEEA')}</td><td align="right" width="90"><img src="${base}/marca/novit-logo-blanco.png" width="80" alt="NOVIT" style="display:block;border:0;width:80px;height:auto"></td></tr>`)}</td></tr></table></td></tr></table></body></html>`;
   return { asunto, texto, html };
 }
