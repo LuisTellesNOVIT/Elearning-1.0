@@ -696,9 +696,9 @@
   }
 }
 
-@container tablero (min-width: 1020px) {
+@container tablero (min-width: 920px) {
   .cuerpo {
-    grid-template-columns: 280px minmax(0, 1fr);
+    grid-template-columns: clamp(230px, 24cqi, 280px) minmax(0, 1fr);
   }
 
   /* La lista se desplaza dentro del alto del editor. */
@@ -713,7 +713,7 @@
   }
 
   .trabajo {
-    grid-template-columns: minmax(0, 1fr) 350px;
+    grid-template-columns: minmax(0, 1fr) clamp(310px, 32cqi, 350px);
   }
 }
 
