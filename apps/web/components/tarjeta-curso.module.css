@@ -46,6 +46,23 @@
   object-fit: cover;
 }
 
+/* Lugar del curso en su ruta (T-133). */
+.paso {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 2px solid var(--color-superficie);
+  border-radius: 50%;
+  background: var(--color-profundo);
+  color: var(--color-superficie);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
 .silueta {
   display: flex;
   flex-direction: column;
