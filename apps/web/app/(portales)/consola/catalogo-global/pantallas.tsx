@@ -34,6 +34,7 @@ import tabla from '../../../admin/comun/tabla.module.css';
 import estilos from '../../../admin/cursos/cursos.module.css';
 import { FormularioCurso } from '../../../admin/cursos/pantalla-cursos';
 import { ProveedorRutasEditor, RUTAS_CONSOLA } from '../../../admin/cursos/rutas-editor';
+import { CantidadPreguntas } from './cantidad-preguntas';
 
 /** Fila de «Catálogo global»: GET /gestion/cursos?catalogo=general. */
 export interface CursoGlobal extends CursoLista {
@@ -145,6 +146,7 @@ function ListaCatalogoGlobal() {
           </Boton>
         }
       />
+      <CantidadPreguntas />
       <BarraFiltros>
         <CampoTexto
           type="search"

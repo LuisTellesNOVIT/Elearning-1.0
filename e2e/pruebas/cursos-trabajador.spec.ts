@@ -200,6 +200,61 @@ test.describe('Mis cursos y catálogo (HU-T03 #63)', () => {
     expect(await sinDesborde(page)).toBe(true);
   });
 
+  test('T-133: Mis cursos se agrupa por rutas, en su orden, y se puede plegar cada una', async ({
+    page,
+  }) => {
+    const { empresa } = await crearAndina();
+    const categoria = await crearCategoria('Seguridad');
+    const norma = await trabajador(empresa, 'Norma', 'Quispe');
+    const titulos = ['Trabajos en altura', 'Uso correcto de EPP', 'Orden y limpieza'];
+    const cursos: string[] = [];
+    for (const titulo of titulos) {
+      const c = await crearCurso({ titulo, categoria: categoria.id, empresa });
+      await crearMatricula({
+        empresa,
+        usuario: norma,
+        curso: c.id,
+        estado: 'en_curso',
+        avance: 40,
+      });
+      cursos.push(c.id);
+    }
+    const [altura, epp] = cursos as [string, string, string];
+    await bd().ruta.create({
+      data: {
+        empresa_id: empresa,
+        nombre: 'Inducción operativa',
+        estado: 'activa',
+        cursos: {
+          create: [
+            { curso_id: epp, orden: 1 },
+            { curso_id: altura, orden: 2 },
+          ],
+        },
+        asignaciones: { create: { tipo: 'usuario', objetivo_id: norma } },
+      },
+    });
+    await iniciarSesionEnNavegador(page, norma);
+    await page.goto('/mis-cursos');
+
+    const ruta = page.getByRole('list', { name: 'Cursos de Inducción operativa' });
+    await expect(ruta.getByRole('heading', { level: 3 })).toHaveText([
+      'Uso correcto de EPP',
+      'Trabajos en altura',
+    ]);
+    await expect(
+      page.getByRole('list', { name: 'Cursos de Otros cursos' }).getByRole('heading', { level: 3 }),
+    ).toHaveText(['Orden y limpieza']);
+    await expect(page.getByText('0 de 2 aprobados')).toBeVisible();
+    expect(await sinDesborde(page)).toBe(true);
+
+    await page.getByRole('heading', { name: 'Inducción operativa' }).click();
+    await expect(ruta).toBeHidden();
+    await page.getByRole('heading', { name: 'Inducción operativa' }).click();
+    await ruta.getByRole('link', { name: 'Uso correcto de EPP', exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`/cursos/${epp}$`));
+  });
+
   test('T-126: toda la tarjeta abre el detalle del curso, en Mis cursos y en el catálogo', async ({
     page,
   }) => {

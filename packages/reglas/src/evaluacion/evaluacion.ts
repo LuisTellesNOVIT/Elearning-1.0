@@ -9,6 +9,12 @@ import { avisoSorteo } from '../banco/banco.js';
  * «mostrar respuestas» apagado por defecto. Los textos que la regla no trae siguen P-91 (#176).
  */
 
+/**
+ * Cantidades que ofrece la pantalla (NOVIT, 24/12/2026, #565). RN-EVA-01 sigue aceptando de 5 a 50.
+ * La primera es la sugerida cuando el catálogo general aún no tiene evaluaciones.
+ */
+export const OPCIONES_SORTEO = [5, 10, 20] as const;
+
 export const LIMITES_EVALUACION = {
   /** RN-EVA-01 */
   sorteoMinimo: 5,

@@ -38,7 +38,16 @@ export function datoDe(m: MiMatricula): string {
     : `Nota mínima para aprobar: ${m.nota_minima}`;
 }
 
-export function TarjetaMiCurso({ matricula: m }: { matricula: MiMatricula }) {
+export function TarjetaMiCurso({
+  matricula: m,
+  paso = null,
+  nivelTitulo = 2,
+}: {
+  matricula: MiMatricula;
+  /** Lugar del curso en su ruta (T-133). */
+  paso?: number | null;
+  nivelTitulo?: 2 | 3;
+}) {
   const { curso } = m;
   const { codigo } = m.estado_visible;
   const accion = accionMatricula(m);
@@ -46,6 +55,8 @@ export function TarjetaMiCurso({ matricula: m }: { matricula: MiMatricula }) {
     <TarjetaCurso
       id={curso.id}
       titulo={curso.titulo}
+      nivelTitulo={nivelTitulo}
+      paso={paso}
       portada={curso.portada_url}
       categoria={curso.categoria.nombre}
       obligatorio={m.obligatorio}

@@ -120,6 +120,8 @@ Lista de cursos matriculados con avance y estado; catálogo con búsqueda y filt
 
 **Mis cursos (NOVIT, 22/12/2026; T-109 #515):** los filtros van en una línea: los estados con su cantidad (los que no tienen cursos no aparecen), el buscador, la categoría, «Solo obligatorios» y «Sin señal», que abre el panel de «⬇ Descargar obligatorios» (RN-PRO-07). Cada tarjeta muestra la duración, las lecciones y la vigencia del certificado o, si no lo hay, la fecha límite y la nota mínima. El catálogo usa la misma línea de filtros (categorías, buscador, duración y orden) y las mismas tarjetas, con el nivel del curso.
 
+**Mis cursos por ruta (NOVIT, 24/12/2026; T-133 #557):** los cursos se agrupan por las rutas activas del trabajador, en el orden de «Mis rutas». Cada bloque muestra el nombre, los cursos aprobados y el avance de la ruta (P-147 #293), se puede plegar y lleva sus cursos en orden, con su número. Un curso que está en varias rutas aparece en cada una, pero cuenta una sola vez en los filtros. Los cursos que no son de ninguna ruta van al final, en «Otros cursos». Los filtros se aplican dentro de cada bloque y el que queda sin cursos no se muestra. Sin rutas asignadas, la lista va sin agrupar.
+
 **Recomendados y buscador (P-178 #433, puntos 8 y 9; T-85 #440):** arriba del catálogo, «Recomendados para tu puesto» muestra los cursos de las rutas activas asignadas al puesto del trabajador (RN-RUT-05). El buscador de la cabecera del trabajador busca solo cursos y lleva al catálogo con esa búsqueda.
 
 ### 4.4 Detalle del curso y reseña (HU-T04)

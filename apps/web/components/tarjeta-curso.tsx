@@ -20,6 +20,8 @@ export interface TarjetaCursoProps {
   avance?: number;
   /** Nivel del título según la jerarquía de la pantalla. */
   nivelTitulo?: 2 | 3;
+  /** Lugar del curso en su ruta, sobre la foto (T-133). */
+  paso?: number | null;
   /** Código del estado visible, para el color de acento al pasar el mouse (T-90 #466). */
   estado?: string;
   /** Avisos debajo de los datos: prerrequisito, fecha para volver a rendir. */
@@ -37,6 +39,7 @@ export function TarjetaCurso({
   datos,
   avance,
   nivelTitulo = 2,
+  paso = null,
   estado,
   avisos,
   children,
@@ -48,6 +51,12 @@ export function TarjetaCurso({
         {/* La portada es decorativa: el título ya nombra el curso. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={portada} alt="" loading="lazy" />
+        {/* Decorativo: la lista numerada ya dice el lugar. */}
+        {paso === null ? null : (
+          <span className={estilos.paso} aria-hidden="true">
+            {paso}
+          </span>
+        )}
       </div>
       <div className={estilos.cuerpo}>
         <div className={estilos.marcas}>

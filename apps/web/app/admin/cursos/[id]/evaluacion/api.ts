@@ -17,6 +17,7 @@ export interface Evaluacion {
   banco: { id: string; nombre: string; preguntas: number } | null;
   configurada: boolean;
   cantidad_sorteo: number | null;
+  cantidad_sugerida: number;
   nota_minima: number;
   intentos_max: number;
   espera_horas: number;

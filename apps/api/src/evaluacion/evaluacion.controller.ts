@@ -11,7 +11,12 @@ import {
 import { IdPipe } from '../comun/id-pipe.js';
 import { AlcanceActual, RequierePermiso } from '../seguridad/decoradores.js';
 import type { AlcanceSolicitud } from '../seguridad/sesion.js';
-import { EvaluacionDto, EvaluacionRespuesta } from './evaluacion.dto.js';
+import {
+  CantidadPreguntasDto,
+  CantidadPreguntasRespuesta,
+  EvaluacionDto,
+  EvaluacionRespuesta,
+} from './evaluacion.dto.js';
 import { EvaluacionService } from './evaluacion.service.js';
 
 /** Evaluación final del curso (07 §8, HU-A05 #69). Roles AE SA, permiso `evaluacion.configurar`. */
@@ -61,5 +66,36 @@ export class EvaluacionController {
     @Body() dto: EvaluacionDto,
   ) {
     return this.evaluaciones.guardar(alcance, id, dto);
+  }
+}
+
+/** Cantidad de preguntas de todos los cursos del catálogo general a la vez (#565). Solo el superadmin. */
+@ApiTags('evaluación final')
+@Controller('evaluaciones')
+export class CantidadPreguntasController {
+  constructor(private readonly evaluaciones: EvaluacionService) {}
+
+  @Get('cantidad-preguntas')
+  @RequierePermiso('evaluacion.configurar')
+  @ApiOperation({
+    summary: 'Preguntas por evaluación que usan hoy los cursos del catálogo general (RN-EVA-01).',
+  })
+  @ApiOkResponse({ type: CantidadPreguntasRespuesta })
+  @ApiForbiddenResponse({ description: 'SIN_PERMISO: solo el superadmin.' })
+  cantidad(@AlcanceActual() alcance: AlcanceSolicitud) {
+    return this.evaluaciones.cantidadGeneral(alcance);
+  }
+
+  @Put('cantidad-preguntas')
+  @RequierePermiso('evaluacion.configurar')
+  @ApiOperation({
+    summary:
+      'Pone 5, 10 o 20 preguntas en todos los cursos del catálogo general (RN-EVA-01). Vale para los próximos intentos. No cambia los cursos cuyo banco no alcanza ni los propios de una empresa.',
+  })
+  @ApiOkResponse({ type: CantidadPreguntasRespuesta })
+  @ApiUnprocessableEntityResponse({ description: 'VALIDACION: la cantidad no es 5, 10 ni 20.' })
+  @ApiForbiddenResponse({ description: 'SIN_PERMISO: solo el superadmin.' })
+  cambiarCantidad(@AlcanceActual() alcance: AlcanceSolicitud, @Body() dto: CantidadPreguntasDto) {
+    return this.evaluaciones.cambiarCantidadGeneral(alcance, dto.cantidad_sorteo);
   }
 }
