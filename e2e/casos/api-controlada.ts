@@ -108,7 +108,8 @@ export class ApiControlada {
     proceso.stderr?.on('data', guardar);
   }
 
-  static async abrir(): Promise<ApiControlada> {
+  /** `extra`: variables de entorno propias del escenario, p. ej. CORREO_PRUEBAS (CP-NOT-24). */
+  static async abrir(extra: Record<string, string> = {}): Promise<ApiControlada> {
     const puerto = await puertoLibre();
     const url = `http://localhost:${String(puerto)}`;
     const proceso = fork(SCRIPT, [], {
@@ -119,6 +120,7 @@ export class ApiControlada {
         API_PUERTO: String(puerto),
         API_URL_PUBLICA: url,
         CORREO_WEBHOOK_SECRETO: SECRETO_WEBHOOK_CORREO_E2E,
+        ...extra,
       },
       stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
     });

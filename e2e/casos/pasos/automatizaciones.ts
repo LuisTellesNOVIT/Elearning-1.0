@@ -505,7 +505,8 @@ Entonces(exacto('Las dos primeras responden 422'), async ({ page, mundo }) => {
 Entonces(exacto('La automatización desactivada no envía nada'), async ({ mundo }) => {
   const e = escenario(mundo);
   const juan = exigir(e.juan, 'Juan');
-  expect(e.resumenes[0]).toMatchObject({ automatizaciones: 0, pedidos: 0 });
+  // Las de base de los otros eventos sí se evalúan (RN-NOT-09), pero no piden nada.
+  expect(e.resumenes[0]).toMatchObject({ pedidos: 0 });
   expect(await enviosDe(e.automatizacion, juan.id)).toHaveLength(0);
   expect(await campanasDe(juan.id)).toBe(0);
 });
