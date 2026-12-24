@@ -1,0 +1,26 @@
+[
+  {
+    "momento": 20.3,
+    "pregunta": "¿Por qué la barba es un problema?",
+    "opciones": ["Rompe el sello", "Da calor", "Ensucia el filtro"],
+    "correcta": 0,
+    "bien": "Por ahí entra el aire contaminado.",
+    "mal": "La barba abre espacios en el borde y rompe el sello."
+  },
+  {
+    "momento": 35.1,
+    "pregunta": "Tapas las entradas e inhalas. ¿Qué debe pasar?",
+    "opciones": ["Nada", "La pieza se hunde un poco", "Entra aire por los bordes"],
+    "correcta": 1,
+    "bien": "Eso indica que sella bien.",
+    "mal": "Si sella bien, la pieza se hunde un poco."
+  },
+  {
+    "momento": 42.3,
+    "pregunta": "Sientes olor a solvente. ¿Qué haces?",
+    "opciones": ["Lo ajusto y sigo", "Respiro por la boca", "Salgo y cambio el cartucho"],
+    "correcta": 2,
+    "bien": "Puede estar saturado.",
+    "mal": "Sal de la zona y cambia el cartucho."
+  }
+]

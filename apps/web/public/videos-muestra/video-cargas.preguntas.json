@@ -1,0 +1,26 @@
+[
+  {
+    "momento": 19.8,
+    "pregunta": "Una caja pesa 40 kg. ¿Qué haces?",
+    "opciones": ["La levanto despacio", "Pido ayuda o uso un equipo", "Me pongo una faja"],
+    "correcta": 1,
+    "bien": "Supera el límite.",
+    "mal": "Supera el límite. Pide ayuda o usa un equipo."
+  },
+  {
+    "momento": 31.3,
+    "pregunta": "¿Con qué haces la fuerza?",
+    "opciones": ["Con la espalda", "Con los brazos", "Con las piernas"],
+    "correcta": 2,
+    "bien": "Y la carga, pegada al cuerpo.",
+    "mal": "La fuerza la hacen las piernas."
+  },
+  {
+    "momento": 38.8,
+    "pregunta": "¿Cómo cambias de dirección con la carga?",
+    "opciones": ["Muevo los pies", "Giro el tronco", "Estiro los brazos"],
+    "correcta": 0,
+    "bien": "Así cuidas tu espalda.",
+    "mal": "No gires el tronco: mueve los pies."
+  }
+]

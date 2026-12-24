@@ -18,6 +18,14 @@ export interface CursoEnPartes {
   partes: readonly { desde: string; titulo: string; lecciones: readonly LeccionParte[] }[];
 }
 
+/** Curso del catálogo que se rehace completo (T-130): nadie lo ha empezado, así que nada se reutiliza. */
+export interface CursoRehecho {
+  codigo: string;
+  /** Nombre nuevo del curso, si cambia. */
+  titulo?: string;
+  partes: readonly { titulo: string; lecciones: readonly Omit<LeccionParte, 'desde'>[] }[];
+}
+
 /** Decisión de un caso práctico: la opción correcta va en negrita y cada una explica por qué. */
 export const decision = (
   pregunta: string,

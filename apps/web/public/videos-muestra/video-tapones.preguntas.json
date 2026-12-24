@@ -1,0 +1,26 @@
+[
+  {
+    "momento": 24.5,
+    "pregunta": "¿Cómo sabes que el tapón quedó bien?",
+    "opciones": ["Se ve completo desde afuera", "Mi voz suena hueca", "Entra sin enrollarlo"],
+    "correcta": 1,
+    "bien": "Y el ruido baja.",
+    "mal": "Tu voz debe sonar hueca y el ruido, bajar."
+  },
+  {
+    "momento": 31.1,
+    "pregunta": "¿Qué haces con el cabello al usar orejeras?",
+    "opciones": ["Lo dejo debajo de la copa", "No importa", "Lo retiro para que selle"],
+    "correcta": 2,
+    "bien": "La copa debe sellar alrededor.",
+    "mal": "El cabello rompe el sello. Retíralo."
+  },
+  {
+    "momento": 38.4,
+    "pregunta": "Quieres conversar. ¿Qué haces?",
+    "opciones": ["Salgo de la zona de ruido", "Me quito un tapón", "Grito más fuerte"],
+    "correcta": 0,
+    "bien": "Así no te expones.",
+    "mal": "Unos minutos sin protección cuentan. Sal de la zona."
+  }
+]
