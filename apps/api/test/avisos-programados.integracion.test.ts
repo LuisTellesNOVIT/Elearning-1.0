@@ -104,9 +104,14 @@ beforeAll(async () => {
   avisos = app.get(AvisosProgramadosService);
   tablero = app.get(TableroService);
   categoria = await crearCategoria(bd, 'Avisos');
+  await borrarFallidos();
 }, 180_000);
 
+/** Envíos de prueba que cuentan para toda la plataforma: sin borrarlos, repetir el archivo los sumaría. */
+const borrarFallidos = () => bd.envioMensaje.deleteMany({ where: { destino: 'nadie@prueba.pe' } });
+
 afterAll(async () => {
+  await borrarFallidos();
   await app.close();
   await bd.$disconnect();
   await soltar();
@@ -623,20 +628,23 @@ describe('CP-NOT-41 / RN-NOT-12: integración caída', () => {
     const plantilla = await bd.plantillaMensaje.findFirstOrThrow({
       where: { clave: 'recordatorio_manual', canal: 'correo' },
     });
-    const fallar = async (cuando: string) => {
-      await bd.envioMensaje.create({
+    const crear = (cuando: string, estado: 'fallido' | 'enviado') =>
+      bd.envioMensaje.create({
         data: {
           empresa_id: e.andina,
           plantilla_id: plantilla.id,
           canal: 'correo',
           destino: 'nadie@prueba.pe',
-          estado: 'fallido',
-          intentos: 4,
-          error: 'El proveedor de correo respondió 503.',
+          estado,
+          intentos: 1,
+          error: estado === 'fallido' ? 'El proveedor de correo respondió 503.' : null,
           actualizado_en: lima(cuando),
         },
       });
-    };
+    const fallar = (cuando: string) => crear(cuando, 'fallido');
+    // La fila es de la plataforma: si una corrida anterior de este archivo se cortó, cierra su episodio.
+    await crear('2031-05-06 08:50', 'enviado');
+    await correr('2031-05-06 09:00');
     const correoInt = await bd.integracion.findFirstOrThrow({
       where: { tipo: 'correo', aseguradora_id: null },
     });
@@ -656,16 +664,7 @@ describe('CP-NOT-41 / RN-NOT-12: integración caída', () => {
       },
     ]);
     // Cierra el episodio para no dejar abierta la fila de la plataforma.
-    await bd.envioMensaje.create({
-      data: {
-        empresa_id: e.andina,
-        plantilla_id: plantilla.id,
-        canal: 'correo',
-        destino: 'nadie@prueba.pe',
-        estado: 'enviado',
-        actualizado_en: lima('2031-05-06 09:50'),
-      },
-    });
+    await crear('2031-05-06 09:50', 'enviado');
     await correr('2031-05-06 10:00');
     expect(await campana(e.usuarios.superadmin)).toHaveLength(1);
   });
