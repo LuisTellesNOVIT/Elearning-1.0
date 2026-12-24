@@ -1,0 +1,26 @@
+[
+  {
+    "momento": 20.9,
+    "pregunta": "¿Por qué se alejan los motores de la entrada?",
+    "opciones": ["Hacen ruido", "Su humo puede entrar al espacio", "Ocupan sitio"],
+    "correcta": 1,
+    "bien": "Ese humo es tóxico.",
+    "mal": "Su humo tóxico puede entrar al espacio."
+  },
+  {
+    "momento": 34.4,
+    "pregunta": "¿Puede el vigía dejar su puesto un minuto?",
+    "opciones": ["Sí, si todo está tranquilo", "Sí, si avisa", "No, nunca"],
+    "correcta": 2,
+    "bien": "Es quien cuida a los de adentro.",
+    "mal": "El vigía nunca deja su puesto."
+  },
+  {
+    "momento": 48.0,
+    "pregunta": "Un compañero se desmaya adentro. ¿Qué haces?",
+    "opciones": ["Activo el rescate desde afuera", "Entro por él", "Entro con otro compañero"],
+    "correcta": 0,
+    "bien": "Así no hay otra víctima.",
+    "mal": "No entres: activa el rescate desde afuera."
+  }
+]

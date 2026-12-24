@@ -1,0 +1,26 @@
+[
+  {
+    "momento": 12.8,
+    "pregunta": "¿Qué haces antes de subir?",
+    "opciones": ["Enciendo el motor", "Doy la vuelta completa", "Pregunto si está bien"],
+    "correcta": 1,
+    "bien": "Ves fugas, llantas y personas cerca.",
+    "mal": "Da la vuelta completa antes de subir."
+  },
+  {
+    "momento": 30.7,
+    "pregunta": "Los frenos fallan en la revisión. ¿Qué haces?",
+    "opciones": ["Voy despacio", "Salgo si es cerca", "No salgo y lo reporto"],
+    "correcta": 2,
+    "bien": "Queda fuera de servicio.",
+    "mal": "No salgas, ni despacio. Repórtalo."
+  },
+  {
+    "momento": 44.4,
+    "pregunta": "¿Cómo te estacionas?",
+    "opciones": ["En retroceso, con freno y tacos", "De frente y sin tacos", "Donde haya sitio"],
+    "correcta": 0,
+    "bien": "Y en una zona autorizada.",
+    "mal": "En retroceso, con freno de mano y tacos, en zona autorizada."
+  }
+]

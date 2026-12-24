@@ -37,6 +37,8 @@ Fotos de [Unsplash](https://unsplash.com), con la [licencia de Unsplash](https:/
 
 Lo mismo vale para los nueve videos de T-130 (#551): `video-polvos-gases.mp4`, `video-respirador.mp4`, `video-ruido.mp4`, `video-tapones.mp4`, `video-posturas.mp4`, `video-cargas.mp4`, `video-fatiga.mp4`, `video-descanso.mp4` y `video-sismo.mp4`.
 
+Y para los ocho de T-131 (#553): `video-riesgos.mp4`, `video-controles.mp4`, `video-espacio-confinado.mp4`, `video-vigia-rescate.mp4`, `video-etiqueta-quimicos.mp4`, `video-derrame.mp4`, `video-inspeccion-vehiculo.mp4` y `video-manejo-defensivo.mp4`.
+
 - Frederick Shaw: https://images.unsplash.com/photo-1755549746563-a7c0a391af36 y https://images.unsplash.com/photo-1755549746560-f56c7bd0c82f
 - Jacob Narkiewicz: https://images.unsplash.com/photo-1780570348966-051be4416237
 - Rhii Photography: https://images.unsplash.com/photo-1782835430497-19223e7432cc

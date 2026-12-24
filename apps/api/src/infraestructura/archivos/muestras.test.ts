@@ -51,7 +51,7 @@ describe('Archivos de muestra (T-107 #511, T-112 #519, decisión #24)', () => {
   it('la lección usa el video que publica la web, también en el ambiente de pruebas de Vercel (T-123 #538)', () => {
     const config = { APP_ENTORNO: 'pruebas', WEB_ORIGEN: 'https://web.prueba' } as const;
     const videos = archivos('apps/web/public/videos-muestra', '.mp4', 'video/mp4');
-    expect(videos).toHaveLength(21);
+    expect(videos).toHaveLength(29);
     for (const [clave] of videos) {
       expect(urlWebDeVideo(clave, config)).toBe(
         clave.replace('muestra/', 'https://web.prueba/videos-muestra/'),
