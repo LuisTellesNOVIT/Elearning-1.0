@@ -135,6 +135,9 @@ export const CONSUMIDORES_VERCEL: readonly ConsumidorVercel[] = [
   // RN-INT-16 (HU-S03 #92, P-138 #259): cotización SCTR de un lead nuevo hacia CotizacionEmifast.
   // Idempotente: la implementación sin conexión no repite la actividad del mismo lead.
   consumidor('leads-cotizacion', 'r60'),
+  // RN-NOT-12 (T-135 #562): avisos programados. Sin programación propia: los encola evaluacion-cierre,
+  // que corre cada 15 minutos. Idempotente: cada aviso lleva su clave por destinatario y periodo.
+  consumidor('avisos-programados', 'r300'),
 ];
 
 /**
