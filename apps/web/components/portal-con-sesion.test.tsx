@@ -7,6 +7,7 @@ import {
   recordarPerfil,
 } from '../lib/descargas';
 import { cerrarSesion, guardarTokens, perfilEnMemoria, type Tokens } from '../lib/sesion';
+import { tomarDestino } from '../lib/volver';
 import { type Perfil, PortalConSesion } from './portal-con-sesion';
 
 /** T-110 (#517): al cambiar de pantalla el marco no desaparece mientras se repite GET /me. */
@@ -135,6 +136,15 @@ describe('PortalConSesion recuerda el perfil (T-110 #517)', () => {
     await esperarPedido();
     await contestar(401, { error: { codigo: 'NO_AUTENTICADO', mensaje: 'x' } });
     expect(navegar.replace).toHaveBeenCalledWith('/ingresar');
+  });
+
+  it('al pedir el ingreso recuerda la página para volver a ella (T-136)', async () => {
+    window.history.replaceState(null, '', '/certificados?ver=1');
+    abrir();
+    await esperarPedido();
+    await contestar(401, { error: { codigo: 'NO_AUTENTICADO', mensaje: 'x' } });
+    expect(tomarDestino('trabajador')).toBe('/certificados?ver=1');
+    window.history.replaceState(null, '', '/');
   });
 });
 

@@ -42,6 +42,7 @@ import {
   tokenVigente,
   usuarioDeSesion,
 } from '../lib/sesion';
+import { olvidarDestino, recordarDestino } from '../lib/volver';
 import { BuscadorCabecera } from './buscador-cabecera';
 import { CampanaConSesion } from './campana-con-sesion';
 import { EnlaceMenu } from './enlace-menu';
@@ -176,6 +177,7 @@ export function PortalConSesion({
         }
         // La sesión terminó: lo descargado en este celular ya no es de nadie (CP-PRO-24).
         await borrarDatosSinConexion();
+        recordarDestino();
         router.replace('/ingresar');
         return;
       }
@@ -183,8 +185,10 @@ export function PortalConSesion({
       if (!vigente()) return;
       if (!r.ok) {
         if (r.estado === 0) await abrirSinRed();
-        else if (r.estado === 401) router.replace('/ingresar');
-        else setError(r.error.mensaje);
+        else if (r.estado === 401) {
+          recordarDestino();
+          router.replace('/ingresar');
+        } else setError(r.error.mensaje);
         return;
       }
       // Cada portal es de sus roles; otro rol va a su propia entrada.
@@ -243,6 +247,7 @@ export function PortalConSesion({
     // CP-PRO-24: el avance pendiente se envía antes de cerrar; si no se puede, se avisa.
     if (hayPendientes()) await enviarPendientes();
     if (hayPendientes() && !window.confirm(MENSAJES_DESCARGA.avancePendiente)) return;
+    olvidarDestino();
     await borrarDatosSinConexion();
     if (sinRed()) {
       anotarCierrePendiente();
