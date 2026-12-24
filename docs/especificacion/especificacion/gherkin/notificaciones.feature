@@ -229,3 +229,86 @@ Característica: Notificaciones
     Y Se envía una prueba de la encuesta
     Entonces El botón de la primera lleva a /mis-cursos, sin inventar un curso
     Y La segunda dice que es una muestra y no trae ningún enlace de encuesta
+
+  @CP-NOT-36 @alta @propuesto
+  Escenario: Resumen semanal del supervisor y del admin de empresa
+    Dado la empresa Andina con 2 trabajadores activos con cursos obligatorios: Rosa, de Planta Lima, atrasada, y Elena, de Planta Callao, al día; y los dos resúmenes en su momento original, los lunes a las 08:00
+    Cuando Llega el lunes a las 08:00
+    Y La tarea vuelve a correr a las 08:15
+    Entonces El admin de Andina recibe un correo con el % de cumplimiento, los trabajadores al día y los atrasados de su Tablero
+    Y El supervisor de Planta Lima recibe un correo con «0 % al día» y 1 trabajador atrasado: no cuenta a Elena
+    Y Nadie recibe un segundo correo esa semana
+    Y Una empresa sin trabajadores con cursos obligatorios no recibe ninguno
+
+  @CP-NOT-37 @alta @propuesto
+  Escenario: Atrasados: solo cuando hay casos nuevos
+    Dado Rosa, de Planta Lima, con un curso obligatorio que vence el 04/03
+    Cuando Llegan las 08:00 del 05/03
+    Y Llegan las 08:00 del 06/03 sin nuevos atrasos
+    Entonces El 05/03 el supervisor de Planta Lima y el admin de la empresa reciben el aviso con el total de atrasados de su Tablero
+    Y El 06/03 no sale ninguno
+    Y El supervisor de otra sede no recibe nada
+
+  @CP-NOT-38 @alta @propuesto
+  Escenario: Certificados vencidos y del equipo por vencer
+    Dado Rosa, de Planta Lima, con un certificado que vence el 04/03 y otro que vence el 05/04, y la empresa con 30 días de alerta de vencimiento
+    Cuando Llegan las 08:00 del 05/03
+    Y Llegan las 08:00 del 06/03
+    Entonces El 05/03 Rosa recibe «Tu certificado de {{curso}} venció», con la fecha 04/03 y el botón al curso
+    Y El 06/03 el supervisor recibe «1 certificados de tu equipo vencen pronto»
+    Y Ninguno se repite al día siguiente
+    Y Si Rosa ya se recertificó, no recibe el aviso
+
+  @CP-NOT-39 @alta @propuesto
+  Escenario: Pólizas SCTR por vencer
+    Dado la póliza de Andina, que vence el 05/04, sin renovar, y el aviso con 30 días
+    Cuando Llegan las 08:00 del 06/03
+    Y Llegan las 08:00 del 07/03
+    Entonces El 06/03 el admin de Andina recibe el aviso con el número y la fecha de la póliza
+    Y El admin de la aseguradora recibe un solo correo con la cantidad de sus empresas
+    Y El 07/03 no sale ninguno
+    Y Una póliza renovada sin cortes no se avisa
+
+  @CP-NOT-40 @alta @propuesto
+  Escenario: Avisos del admin de aseguradora
+    Dado la aseguradora FeSeguros con dos empresas activas y el umbral de bajo cumplimiento en 60 %
+    Cuando Llega el día 1 del mes a las 08:00
+    Y Andina baja de 100 % a 0 % de cumplimiento y llegan las 08:00
+    Y Llegan las 08:00 del día siguiente
+    Entonces El día 1 recibe el resumen del mes anterior, con el cumplimiento de su Tablero y las empresas que necesitan seguimiento
+    Y Al bajar Andina recibe un aviso con su nombre, su % y el botón a sus reportes
+    Y Al día siguiente no se repite; vuelve a salir solo si Andina sube del umbral y baja otra vez
+    Y El admin de otra aseguradora no recibe nada de estas empresas
+
+  @CP-NOT-41 @alta @propuesto
+  Escenario: Integración caída: un aviso por caída
+    Dado la integración de Emifast en «Conectada»
+    Cuando La integración pasa a «Requiere revisión»
+    Y La tarea corre otras dos veces
+    Y La integración vuelve a «Conectada» y cae otra vez
+    Entonces El superadmin recibe un aviso con la integración, la fecha y el motivo
+    Y Las corridas siguientes no lo repiten
+    Y La segunda caída genera otro aviso
+    Y Si la que cae es la de correo, el aviso queda solo en la campana
+
+  @CP-NOT-42 @media @propuesto
+  Escenario: Correos fallidos y resumen de la plataforma
+    Dado 2 correos de ayer que no llegaron y un aviso de correos fallidos que también falló
+    Cuando Llegan las 08:00
+    Y Llega el lunes a las 08:00
+    Entonces El superadmin recibe «2 correos no llegaron ayer»: el propio aviso no cuenta
+    Y Un día sin fallos no sale ninguno
+    Y El lunes recibe el resumen con empresas activas, trabajadores activos, cursos aprobados y correos enviados
+
+  @CP-NOT-43 @alta @propuesto
+  Escenario: La tarea corre tarde, dos veces o falla
+    Dado la plataforma recién desplegada, con trabajadores atrasados desde antes
+    Cuando La tarea corre por primera vez
+    Y El lunes la tarea no corre a las 08:00 y vuelve a las 22:00
+    Y Llegan las 07:00 del martes
+    Y Dos corridas coinciden
+    Entonces La primera corrida no envía nada
+    Y A las 22:00 no sale ningún correo
+    Y A las 07:00 salen los resúmenes del lunes, uno por persona
+    Y Dos corridas a la vez no envían dos veces
+    Y Un aviso desactivado no sale por correo y queda en la campana
