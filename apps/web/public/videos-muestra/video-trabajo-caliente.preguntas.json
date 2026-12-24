@@ -1,0 +1,26 @@
+[
+  {
+    "momento": 16.1,
+    "pregunta": "¿Qué buscas primero?",
+    "opciones": ["Hacerlo rápido", "Hacerlo sin calor", "Hacerlo solo"],
+    "correcta": 1,
+    "bien": "Sin calor no hay chispas.",
+    "mal": "Si se puede hacer en frío, es lo más seguro."
+  },
+  {
+    "momento": 23.5,
+    "pregunta": "Hay cartón a cinco metros. ¿Qué haces?",
+    "opciones": ["Lo dejo ahí", "Lo mojo", "Lo retiro o lo cubro"],
+    "correcta": 2,
+    "bien": "Así no se enciende.",
+    "mal": "Retíralo a 11 m o cúbrelo con una manta ignífuga."
+  },
+  {
+    "momento": 43.1,
+    "pregunta": "Terminó la soldadura. ¿Qué hace el vigía?",
+    "opciones": ["Se queda vigilando", "Se va", "Guarda el extintor"],
+    "correcta": 0,
+    "bien": "Puede quedar una brasa.",
+    "mal": "Se queda: una brasa puede encenderse después."
+  }
+]

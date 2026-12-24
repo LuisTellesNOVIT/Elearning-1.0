@@ -1,0 +1,26 @@
+[
+  {
+    "momento": 15.9,
+    "pregunta": "¿Quién debe cumplir el reglamento?",
+    "opciones": ["Solo los operarios", "Todos", "Solo los jefes"],
+    "correcta": 1,
+    "bien": "También contratistas y visitantes.",
+    "mal": "Es para todos: también contratistas y visitantes."
+  },
+  {
+    "momento": 35.7,
+    "pregunta": "Te piden operar un equipo sin autorización. ¿Qué haces?",
+    "opciones": ["No lo opero y aviso", "Lo opero despacio", "Pruebo un momento"],
+    "correcta": 0,
+    "bien": "Primero, capacitación y autorización.",
+    "mal": "No lo operes: avisa y pide capacitación."
+  },
+  {
+    "momento": 40.8,
+    "pregunta": "No entiendes una regla. ¿Qué haces?",
+    "opciones": ["La salto", "Firmo igual", "Pregunto"],
+    "correcta": 2,
+    "bien": "A tu supervisor o al comité.",
+    "mal": "Pregunta a tu supervisor o al comité."
+  }
+]
