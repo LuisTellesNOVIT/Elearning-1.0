@@ -11622,9 +11622,9 @@ T-135 (#562) agrega RN-NOT-08 a RN-NOT-10 (plantillas de correo por rol, momento
 | ENC · Encuestas de satisfacción | 12 | 12 | — |
 | COM · Comunidades | 10 | 10 | — |
 | LOG · Logros | 8 | 8 | — |
-| NOT · Notificaciones | 10 | 10 | — |
+| NOT · Notificaciones | 11 | 11 | — |
 | REP · Reportes | 4 | 4 | — |
 | LEA · Leads FeSeguros | 5 | 5 | — |
 | ACT · Activación de trabajadores (autoservicio por DNI) | 16 | 16 | — |
 | INT · Integraciones | 18 | 18 | — |
-| **Total** | **170** | **170** | **0** |
+| **Total** | **171** | **171** | **0** |
