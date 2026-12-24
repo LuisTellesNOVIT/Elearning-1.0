@@ -1,4 +1,4 @@
-// Comando de los cursos en 2 partes (T-125, T-127): `pnpm --filter @novit/db semilla:partes -- --respaldo=ARCHIVO`.
+// Comando de los cursos en 2 partes (T-125, T-127, T-130): `pnpm --filter @novit/db semilla:partes -- --respaldo=ARCHIVO`.
 // Con `--simular` lo hace y lo deshace. Sin simular exige `--respaldo`: antes de confirmar escribe ahí
 // las lecciones, los avances, las notas y las matrículas que había. Usa DATABASE_URL (el dueño de las
 // tablas) y exige APP_ENTORNO=local o pruebas.
@@ -8,7 +8,9 @@ import { resolve } from 'node:path';
 import { crearClientePrisma } from '../conexion.js';
 import { contenidoMuestraPermitido } from '../contenido-muestra.js';
 import { CURSOS_EN_PARTES } from './datos-partes.js';
+import { CURSOS_REHECHOS } from './datos-rehacer.js';
 import { reorganizarCurso, type ResultadoPartes } from './semilla-partes.js';
+import { rehacerCurso } from './semilla-rehacer.js';
 import { verificarEntornoSemilla } from './semilla.js';
 
 type Resultados = Record<string, ResultadoPartes>;
@@ -22,7 +24,7 @@ class Simulacion extends Error {
 const TEXTO = {
   reorganizado: 'curso reorganizado en 2 partes',
   al_dia: 'el curso ya tiene 2 partes: no se cambió nada',
-  distinto: 'el curso no tiene la estructura original: no se cambió nada',
+  distinto: 'el curso no tiene la estructura original o ya lo empezaron: no se cambió nada',
 } as const;
 
 function informar(resultados: Resultados): void {
@@ -54,6 +56,7 @@ async function principal(): Promise<void> {
       async (tx) => {
         const r: Resultados = {};
         for (const c of CURSOS_EN_PARTES) r[c.codigo] = await reorganizarCurso(tx, c);
+        for (const c of CURSOS_REHECHOS) r[c.codigo] = await rehacerCurso(tx, c);
         const cambiados = Object.entries(r).filter(([, x]) => x.accion === 'reorganizado');
         if (respaldo && cambiados.length > 0) {
           // `wx`: no reemplaza un respaldo anterior. Si no se puede escribir, no se guarda nada.

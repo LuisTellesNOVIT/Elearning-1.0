@@ -1,14 +1,16 @@
 // Lecturas de los cursos en 2 partes (T-127). Contenido de muestra: cubren lo que pregunta la evaluación
 // final y un especialista en seguridad las valida antes del uso real (#386).
-const lista = (...items: string[]) => `<ul>${items.map((i) => `<li>${i}</li>`).join('')}</ul>`;
-const tabla = (cabeza: string[], ...filas: string[][]) =>
+export const lista = (...items: string[]) =>
+  `<ul>${items.map((i) => `<li>${i}</li>`).join('')}</ul>`;
+export const tabla = (cabeza: string[], ...filas: string[][]) =>
   `<table><thead><tr>${cabeza.map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>${filas
     .map((f) => `<tr>${f.map((c) => `<td>${c}</td>`).join('')}</tr>`)
     .join('')}</tbody></table>`;
-const seccion = (titulo: string, ...cuerpo: string[]) => `<h3>${titulo}</h3>${cuerpo.join('')}`;
-const parrafo = (texto: string) => `<p>${texto}</p>`;
-const aviso = (texto: string) => `<blockquote><p>${texto}</p></blockquote>`;
-const MAS = parrafo(
+export const seccion = (titulo: string, ...cuerpo: string[]) =>
+  `<h3>${titulo}</h3>${cuerpo.join('')}`;
+export const parrafo = (texto: string) => `<p>${texto}</p>`;
+export const aviso = (texto: string) => `<blockquote><p>${texto}</p></blockquote>`;
+export const MAS = parrafo(
   'Para saber más: <a href="https://www.gob.pe/mtpe">Ministerio de Trabajo y Promoción del Empleo</a>.',
 );
 

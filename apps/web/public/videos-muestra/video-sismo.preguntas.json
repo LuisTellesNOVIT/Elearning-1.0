@@ -1,0 +1,26 @@
+[
+  {
+    "momento": 27.7,
+    "pregunta": "Tiembla y no llegas a la zona segura. ¿Qué haces?",
+    "opciones": ["Corro a la salida", "Me agacho, me cubro y me sujeto", "Bajo por la escalera"],
+    "correcta": 1,
+    "bien": "Hasta que pase el movimiento.",
+    "mal": "No corras: agáchate, cúbrete y sujétate."
+  },
+  {
+    "momento": 34.9,
+    "pregunta": "Terminó el sismo. ¿Por dónde bajas?",
+    "opciones": ["Por el ascensor", "Por donde haya menos gente", "Por la escalera señalizada"],
+    "correcta": 2,
+    "bien": "Con calma y sin correr.",
+    "mal": "Usa la escalera. El ascensor puede detenerse."
+  },
+  {
+    "momento": 42.5,
+    "pregunta": "Huele a gas al salir. ¿Qué evitas?",
+    "opciones": ["Encender luces o fósforos", "Caminar", "Avisar a la brigada"],
+    "correcta": 0,
+    "bien": "Una chispa puede encenderlo.",
+    "mal": "No enciendas luces ni fósforos: una chispa puede encender el gas."
+  }
+]

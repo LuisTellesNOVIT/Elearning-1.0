@@ -35,6 +35,8 @@ Fotos de [Unsplash](https://unsplash.com), con la [licencia de Unsplash](https:/
 
 `video-sst.mp4`, `video-epp.mp4`, `video-alt.mp4`, `video-loto.mp4`, `video-inc.mp4` y `video-evac.mp4`, en la misma carpeta (T-121 #532), son animaciones propias hechas con el mismo método: sin fotos, con música y efectos propios y la misma voz (Supertonic 3, M3).
 
+Lo mismo vale para los nueve videos de T-130 (#551): `video-polvos-gases.mp4`, `video-respirador.mp4`, `video-ruido.mp4`, `video-tapones.mp4`, `video-posturas.mp4`, `video-cargas.mp4`, `video-fatiga.mp4`, `video-descanso.mp4` y `video-sismo.mp4`.
+
 - Frederick Shaw: https://images.unsplash.com/photo-1755549746563-a7c0a391af36 y https://images.unsplash.com/photo-1755549746560-f56c7bd0c82f
 - Jacob Narkiewicz: https://images.unsplash.com/photo-1780570348966-051be4416237
 - Rhii Photography: https://images.unsplash.com/photo-1782835430497-19223e7432cc

@@ -1,0 +1,30 @@
+[
+  {
+    "momento": 11.9,
+    "pregunta": "¿Cómo notas que hay demasiado ruido?",
+    "opciones": [
+      "Me duelen los oídos",
+      "Debo gritar para que me oigan a un metro",
+      "Se mueve el piso"
+    ],
+    "correcta": 1,
+    "bien": "Es una señal práctica de alerta.",
+    "mal": "El ruido daña sin doler. La señal es tener que gritar."
+  },
+  {
+    "momento": 21.0,
+    "pregunta": "Con 88 dB, ¿cuánto tiempo se permite?",
+    "opciones": ["8 horas", "6 horas", "4 horas"],
+    "correcta": 2,
+    "bien": "3 dB más: la mitad del tiempo.",
+    "mal": "Con 3 dB más, el tiempo baja a la mitad: 4 horas."
+  },
+  {
+    "momento": 43.5,
+    "pregunta": "Te zumban los oídos al salir. ¿Qué haces?",
+    "opciones": ["Lo reporto", "Espero a acostumbrarme", "Subo la música"],
+    "correcta": 0,
+    "bien": "Es una alerta de tu cuerpo.",
+    "mal": "El zumbido es una alerta. Repórtalo."
+  }
+]

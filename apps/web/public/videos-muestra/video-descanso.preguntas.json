@@ -1,0 +1,26 @@
+[
+  {
+    "momento": 11.8,
+    "pregunta": "¿Cuántas horas necesita dormir un adulto?",
+    "opciones": ["De 4 a 5", "De 7 a 9", "Las que pueda"],
+    "correcta": 1,
+    "bien": "El sueño que falta se acumula.",
+    "mal": "Un adulto necesita de 7 a 9 horas."
+  },
+  {
+    "momento": 38.9,
+    "pregunta": "¿Cuánto dura una buena siesta en el descanso?",
+    "opciones": ["1 hora", "2 horas", "De 15 a 20 minutos"],
+    "correcta": 2,
+    "bien": "Recuperas la atención.",
+    "mal": "De 15 a 20 minutos. Más larga puede dejarte torpe."
+  },
+  {
+    "momento": 46.3,
+    "pregunta": "Tomaste un medicamento que da sueño. ¿Qué haces?",
+    "opciones": ["Aviso antes de operar", "Lo guardo en secreto", "Tomo café y opero"],
+    "correcta": 0,
+    "bien": "Reportar no es una falta.",
+    "mal": "Dilo antes de operar."
+  }
+]

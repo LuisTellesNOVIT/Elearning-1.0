@@ -1,0 +1,26 @@
+[
+  {
+    "momento": 21.2,
+    "pregunta": "¿A qué altura conviene trabajar?",
+    "opciones": ["A la altura de los codos", "Por encima de los hombros", "Cerca del piso"],
+    "correcta": 0,
+    "bien": "Así tu cuerpo no se fuerza.",
+    "mal": "Trabaja a la altura de los codos."
+  },
+  {
+    "momento": 41.2,
+    "pregunta": "Un estiramiento te duele. ¿Qué haces?",
+    "opciones": ["Lo fuerzo un poco más", "Lo hago más rápido", "Me detengo"],
+    "correcta": 2,
+    "bien": "Debes sentir tensión, nunca dolor.",
+    "mal": "Si duele, detente."
+  },
+  {
+    "momento": 47.3,
+    "pregunta": "Sientes hormigueo en la mano. ¿Qué haces?",
+    "opciones": ["Espero a que pase", "Aviso pronto", "Cambio de mano y sigo"],
+    "correcta": 1,
+    "bien": "Es más fácil de tratar a tiempo.",
+    "mal": "Esperar lo empeora. Avisa pronto."
+  }
+]

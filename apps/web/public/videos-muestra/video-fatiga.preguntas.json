@@ -1,0 +1,26 @@
+[
+  {
+    "momento": 21.7,
+    "pregunta": "¿Cuál es una señal de fatiga?",
+    "opciones": ["Tener hambre", "No recordar los últimos metros", "Tener frío"],
+    "correcta": 1,
+    "bien": "Detente y avisa.",
+    "mal": "No recordar los últimos metros es una señal grave."
+  },
+  {
+    "momento": 36.7,
+    "pregunta": "¿A qué hora hay más riesgo de sueño?",
+    "opciones": ["De 8 a 10 de la mañana", "De 6 a 8 de la noche", "De 2 a 6 de la mañana"],
+    "correcta": 2,
+    "bien": "Tu cuerpo está hecho para dormir a esa hora.",
+    "mal": "El mayor riesgo es de 2 a 6 de la mañana."
+  },
+  {
+    "momento": 44.0,
+    "pregunta": "Tienes sueño al conducir. ¿Qué lo elimina?",
+    "opciones": ["Dormir", "Subir la música", "Tomar café"],
+    "correcta": 0,
+    "bien": "Lo demás solo lo esconde un rato.",
+    "mal": "Eso solo lo esconde. Lo único que lo elimina es dormir."
+  }
+]

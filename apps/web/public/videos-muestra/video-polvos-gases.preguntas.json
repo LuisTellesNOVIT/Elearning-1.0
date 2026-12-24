@@ -1,0 +1,30 @@
+[
+  {
+    "momento": 27.0,
+    "pregunta": "Vas a usar solvente. ¿Te sirve un filtro para polvo?",
+    "opciones": ["Sí, si está nuevo", "No, los vapores lo atraviesan", "Sí, por poco tiempo"],
+    "correcta": 1,
+    "bien": "Necesitas un cartucho químico.",
+    "mal": "Los vapores atraviesan un filtro para polvo."
+  },
+  {
+    "momento": 42.9,
+    "pregunta": "Hay polvo al cortar concreto. ¿Qué haces primero?",
+    "opciones": ["Controlar el polvo con agua", "Repartir respiradores", "Trabajar más rápido"],
+    "correcta": 0,
+    "bien": "Se controla donde nace.",
+    "mal": "El respirador es la última barrera. Primero, controla el polvo."
+  },
+  {
+    "momento": 51.1,
+    "pregunta": "Falta oxígeno en un tanque. ¿Quién entra?",
+    "opciones": [
+      "Quien tenga filtros nuevos",
+      "Quien aguante la respiración",
+      "Solo quien está autorizado y lleva su propio aire"
+    ],
+    "correcta": 2,
+    "bien": "Ningún filtro agrega oxígeno.",
+    "mal": "Los filtros no agregan oxígeno. No entres."
+  }
+]
