@@ -1,0 +1,34 @@
+[
+  {
+    "momento": 13.5,
+    "pregunta": "¿Cuándo te acercas a un camión minero?",
+    "opciones": [
+      "Cuando toco la bocina",
+      "Cuando lo veo detenido",
+      "Cuando me autorizan por radio"
+    ],
+    "correcta": 2,
+    "bien": "El operador debe saber que estás ahí.",
+    "mal": "Pide autorización por radio y espera la respuesta."
+  },
+  {
+    "momento": 34.6,
+    "pregunta": "¿Cómo bajas una pendiente larga?",
+    "opciones": [
+      "Con marcha baja y freno de motor",
+      "En neutro",
+      "Pisando el freno todo el tiempo"
+    ],
+    "correcta": 0,
+    "bien": "Así no recalientas los frenos.",
+    "mal": "Usa marcha baja y freno de motor. Nunca neutro."
+  },
+  {
+    "momento": 49.4,
+    "pregunta": "Rozaste una berma y no hay daños. ¿Qué haces?",
+    "opciones": ["Sigo mi camino", "Lo reporto", "Lo cuento otro día"],
+    "correcta": 1,
+    "bien": "Ayuda a evitar el siguiente accidente.",
+    "mal": "Se reporta siempre, aunque no haya daños."
+  }
+]

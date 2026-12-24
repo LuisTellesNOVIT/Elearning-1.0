@@ -1,0 +1,26 @@
+[
+  {
+    "momento": 10.2,
+    "pregunta": "¿Qué control buscas primero?",
+    "opciones": ["Usar casco", "Eliminar el peligro", "Poner un cartel"],
+    "correcta": 1,
+    "bien": "Es el más efectivo.",
+    "mal": "Primero, elimina el peligro. El casco es la última barrera."
+  },
+  {
+    "momento": 23.0,
+    "pregunta": "¿Qué hace la guarda de una máquina?",
+    "opciones": ["Avisa del peligro", "Hace más rápido el trabajo", "Me separa del peligro"],
+    "correcta": 2,
+    "bien": "Te protege aunque te distraigas.",
+    "mal": "La guarda te separa del peligro."
+  },
+  {
+    "momento": 39.3,
+    "pregunta": "Falta firmar el permiso. ¿Qué haces?",
+    "opciones": ["No empiezo", "Empiezo y lo firman luego", "Trabajo con cuidado"],
+    "correcta": 0,
+    "bien": "Sin permiso no se empieza.",
+    "mal": "El permiso se firma antes de empezar."
+  }
+]

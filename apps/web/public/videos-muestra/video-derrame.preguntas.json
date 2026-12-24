@@ -1,0 +1,26 @@
+[
+  {
+    "momento": 13.5,
+    "pregunta": "¿Qué no se guarda junto a un inflamable?",
+    "opciones": ["Un oxidante", "Un extintor", "Una señal"],
+    "correcta": 0,
+    "bien": "El oxidante aviva el fuego.",
+    "mal": "Un oxidante aviva el fuego. Sepáralos."
+  },
+  {
+    "momento": 35.4,
+    "pregunta": "Hay un derrame y no sabes qué es. ¿Qué haces?",
+    "opciones": ["Lo limpio rápido", "Me alejo, aviso y aíslo", "Le echo agua"],
+    "correcta": 1,
+    "bien": "Primero protégete.",
+    "mal": "No lo toques: aléjate, avisa y aísla la zona."
+  },
+  {
+    "momento": 51.2,
+    "pregunta": "Te salpicó los ojos. ¿Cuánto tiempo los lavas?",
+    "opciones": ["Unos segundos", "Hasta que no arda", "Al menos 15 minutos"],
+    "correcta": 2,
+    "bien": "Luego pide atención médica.",
+    "mal": "Lávalos al menos 15 minutos y pide atención médica."
+  }
+]

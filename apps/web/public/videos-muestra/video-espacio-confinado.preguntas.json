@@ -1,0 +1,30 @@
+[
+  {
+    "momento": 27.7,
+    "pregunta": "El tanque no huele a nada. ¿Es seguro?",
+    "opciones": ["Sí, si está vacío", "Sí, si entro rápido", "No se sabe hasta medir"],
+    "correcta": 2,
+    "bien": "Muchos gases no huelen.",
+    "mal": "Tu nariz no detecta el peligro. Hay que medir."
+  },
+  {
+    "momento": 35.7,
+    "pregunta": "¿Dónde se mide el aire de un tanque?",
+    "opciones": ["Arriba, al medio y abajo", "Solo en la entrada", "Solo en el fondo"],
+    "correcta": 0,
+    "bien": "Y siempre desde afuera.",
+    "mal": "Los gases se acumulan a distinta altura. Mide en las tres."
+  },
+  {
+    "momento": 52.9,
+    "pregunta": "La medición no es buena. ¿Qué se hace?",
+    "opciones": [
+      "Echar oxígeno puro",
+      "Ventilar con aire limpio y medir otra vez",
+      "Entrar por poco tiempo"
+    ],
+    "correcta": 1,
+    "bien": "Nadie entra hasta que sea seguro.",
+    "mal": "Nadie entra. Se ventila con aire limpio y se vuelve a medir."
+  }
+]
