@@ -90,6 +90,7 @@ const trazos = {
   camara: `M4 8h4l2-3h4l2 3h4v11H4z ${circulo(12, 13, 3)}`,
   candado: `${rect(5, 11, 14, 9, 2)} M8 11V8a4 4 0 0 1 8 0v3`,
   celular: `${rect(6, 2, 12, 20, 3)} M11 18h2`,
+  computadora: `${rect(3, 4, 18, 12, 2)} M12 16v4 M8 20h8`,
   fuego: 'M12 22a7 7 0 0 0 7-7c0-5-5-7-5-12-3 2-6 6-6 10a3 3 0 0 1-2-2 7 7 0 0 0 6 11z',
   documento: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6 M8 13h8 M8 17h5',
   /** Caso práctico (T-125). */
