@@ -160,6 +160,10 @@ erDiagram
 ```mermaid
 erDiagram
     empresa ||--o{ automatizacion : "empresa_id"
+    plantilla_mensaje ||--o{ plantilla_ajuste : "plantilla_id"
+    empresa |o--o{ plantilla_ajuste : "empresa_id"
+    aseguradora |o--o{ plantilla_ajuste : "aseguradora_id"
+    usuario ||--o{ plantilla_ajuste : "actualizado_por"
     empresa ||--o{ envio_mensaje : "empresa_id"
     usuario ||--o{ envio_mensaje : "usuario_id"
     usuario ||--o{ notificacion : "usuario_id"

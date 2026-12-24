@@ -160,3 +160,72 @@ Característica: Notificaciones
     Y 💬 en la fila de Pedro muestra «Pedro Quispe: No tiene cursos pendientes.»
     Y «Recordar a los pendientes» envía el recordatorio solo a Elena
     Y La pantalla funciona en 360 px de ancho
+
+  @CP-NOT-19 @alta @propuesto
+  Escenario: Cada rol gestiona sus plantillas de correo
+    Dado Empresa Andina y otra empresa de FeSeguros, con las plantillas del catálogo
+    Cuando El superadmin, el admin de aseguradora, María (admin de Andina) y un supervisor piden GET /v1/plantillas-correo
+    Y María desactiva «Restablecer contraseña», que es fija
+    Y María cambia el asunto de «Curso desaprobado»
+    Y María desactiva «Curso desaprobado»
+    Entonces El superadmin recibe 56 plantillas, el admin de aseguradora solo las suyas y las de todos, y María, las del trabajador, el supervisor, las suyas y las de todos
+    Y El supervisor recibe 403 SIN_PERMISO
+    Y Desactivar la fija responde 409 «Este correo es de seguridad y acceso: no se puede desactivar.»
+    Y Cambiar el asunto responde 403 SIN_PERMISO
+    Y «Curso desaprobado» queda inactiva solo en Andina: en la otra empresa sigue activa
+
+  @CP-NOT-20 @alta @propuesto
+  Escenario: Correo desactivado: queda la campana
+    Dado María, admin de Empresa Andina, desactivó el correo «Recordatorio de la empresa» y Juan, con correo, tiene un curso pendiente
+    Cuando María envía un recordatorio a Juan
+    Entonces No sale ningún correo a Juan
+    Y Juan ve «Tu empresa te recuerda completar tus cursos pendientes.» en la campana
+
+  @CP-NOT-21 @alta @propuesto
+  Escenario: NOVIT edita el texto de un correo
+    Dado la plantilla «Recordatorio de la empresa» con su texto original y Juan, de Empresa Andina, con un curso pendiente
+    Cuando Guarda un mensaje con {{documento}}, que ese correo no tiene
+    Y Guarda el asunto «Retoma tus cursos»
+    Y María envía un recordatorio a Juan
+    Y Restablece la plantilla y abre el historial
+    Entonces El mensaje con {{documento}} responde 422 «{{documento}} no existe en este correo.»
+    Y El correo de Juan sale con el asunto «Retoma tus cursos»
+    Y La plantilla vuelve a su texto original
+    Y El historial muestra la edición y el restablecimiento, con quién los hizo
+
+  @CP-NOT-22 @media @propuesto
+  Escenario: Momento de envío configurable
+    Dado Empresa Andina con sus correos del catálogo
+    Cuando María pone 91 días en «Curso por vencer»
+    Y María pone 5 días en «Curso por vencer»
+    Y María pone las 06:30 como hora de su resumen semanal
+    Entonces 91 días responde 422 «Los días van de 1 a 90.»
+    Y Con 5 días se guarda, y su automatización de curso por vencer queda en 5 días
+    Y Las 06:30 responde 422 «La hora va de 07:00 a 20:00.»
+
+  @CP-NOT-23 @alta @propuesto
+  Escenario: Una empresa empieza con sus automatizaciones y sin avisos atrasados
+    Dado una empresa sin automatizaciones, con una matrícula de hace 30 días sin avanzar
+    Cuando Corre la evaluación diaria de las 07:00
+    Y Se matricula a otro trabajador
+    Y Corre otra vez la evaluación diaria
+    Entonces La empresa queda con una automatización por cada uno de los 5 eventos
+    Y No sale ningún mensaje por la matrícula de hace 30 días
+    Y El trabajador nuevo recibe su correo de curso asignado una sola vez
+
+  @CP-NOT-24 @crítica @propuesto
+  Escenario: Modo de pruebas del correo
+    Dado la plataforma con el modo de pruebas encendido, pruebas@novit.test como buzón y el dominio de correo sin verificar, y Juan con un curso pendiente
+    Cuando María envía un recordatorio a Juan
+    Y El superadmin intenta apagar el modo de pruebas
+    Entonces El correo del recordatorio llega solo a pruebas@novit.test, con el asunto «[PRUEBAS → j***@dominio] …»
+    Y Ningún correo sale a Juan
+    Y Apagarlo responde 409 «El modo de pruebas no se puede apagar: el dominio de correo aún no está verificado.» y sigue encendido
+
+  @CP-NOT-25 @media @propuesto
+  Escenario: El botón del correo lleva a la página de su asunto
+    Dado la plantilla «Curso por vencer», cuyo botón abre un curso, y la de la encuesta, con enlace personal
+    Cuando Se envía una prueba de «Curso por vencer»
+    Y Se envía una prueba de la encuesta
+    Entonces El botón de la primera lleva a /mis-cursos, sin inventar un curso
+    Y La segunda dice que es una muestra y no trae ningún enlace de encuesta

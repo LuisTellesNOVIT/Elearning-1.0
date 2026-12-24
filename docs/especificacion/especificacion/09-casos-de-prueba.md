@@ -2,7 +2,7 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
-362 casos de aceptación con pasos, resultado esperado y Gherkin listo para Playwright / Jest.
+369 casos de aceptación con pasos, resultado esperado y Gherkin listo para Playwright / Jest.
 
 Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca un caso que NOVIT todavía no aprobó. `@reemplazado` marca un caso que otro reemplazó: conserva su código, pero la e2e no lo ejecuta ni lo cuenta, y su nota dice qué caso lo reemplaza (CP-INT-12, T-58 #377).
 
@@ -5977,7 +5977,7 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
 
 - Se envía 1 recordatorio a los 3 días y ninguno más
 
-**Nota:** P-146 (#284): el recordatorio lleva a «Mis certificados» (/certificados), donde el trabajador responde dentro de la plataforma; no se crea un segundo token.
+**Nota:** P-146 (#284): no se crea un segundo token. El recordatorio lleva a la encuesta dentro de la plataforma (/encuestas/{envio_id}), decisión de NOVIT del 24/12/2026 (T-135 #562); antes llevaba a «Mis certificados».
 
 ```gherkin
   @CP-ENC-06 @media
@@ -7966,6 +7966,228 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
     Y 💬 en la fila de Pedro muestra «Pedro Quispe: No tiene cursos pendientes.»
     Y «Recordar a los pendientes» envía el recordatorio solo a Elena
     Y La pantalla funciona en 360 px de ancho
+```
+
+### CP-NOT-19 · Cada rol gestiona sus plantillas de correo
+
+**Actor:** Superadmin, admin de aseguradora y admin de empresa · **Reglas:** RN-NOT-08, RN-SEG-08 · **Prioridad:** Alta
+
+**Dado** Empresa Andina y otra empresa de FeSeguros, con las plantillas del catálogo
+
+**Pasos**
+
+1. El superadmin, el admin de aseguradora, María (admin de Andina) y un supervisor piden GET /v1/plantillas-correo
+2. María desactiva «Restablecer contraseña», que es fija
+3. María cambia el asunto de «Curso desaprobado»
+4. María desactiva «Curso desaprobado»
+
+**Resultado esperado**
+
+- El superadmin recibe 56 plantillas, el admin de aseguradora solo las suyas y las de todos, y María, las del trabajador, el supervisor, las suyas y las de todos
+- El supervisor recibe 403 SIN_PERMISO
+- Desactivar la fija responde 409 «Este correo es de seguridad y acceso: no se puede desactivar.»
+- Cambiar el asunto responde 403 SIN_PERMISO
+- «Curso desaprobado» queda inactiva solo en Andina: en la otra empresa sigue activa
+
+**Nota:** Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso.
+
+```gherkin
+  @CP-NOT-19 @alta @propuesto
+  Escenario: Cada rol gestiona sus plantillas de correo
+    Dado Empresa Andina y otra empresa de FeSeguros, con las plantillas del catálogo
+    Cuando El superadmin, el admin de aseguradora, María (admin de Andina) y un supervisor piden GET /v1/plantillas-correo
+    Y María desactiva «Restablecer contraseña», que es fija
+    Y María cambia el asunto de «Curso desaprobado»
+    Y María desactiva «Curso desaprobado»
+    Entonces El superadmin recibe 56 plantillas, el admin de aseguradora solo las suyas y las de todos, y María, las del trabajador, el supervisor, las suyas y las de todos
+    Y El supervisor recibe 403 SIN_PERMISO
+    Y Desactivar la fija responde 409 «Este correo es de seguridad y acceso: no se puede desactivar.»
+    Y Cambiar el asunto responde 403 SIN_PERMISO
+    Y «Curso desaprobado» queda inactiva solo en Andina: en la otra empresa sigue activa
+```
+
+### CP-NOT-20 · Correo desactivado: queda la campana
+
+**Actor:** Sistema · **Reglas:** RN-NOT-08 · **Prioridad:** Alta
+
+**Dado** María, admin de Empresa Andina, desactivó el correo «Recordatorio de la empresa» y Juan, con correo, tiene un curso pendiente
+
+**Pasos**
+
+1. María envía un recordatorio a Juan
+
+**Resultado esperado**
+
+- No sale ningún correo a Juan
+- Juan ve «Tu empresa te recuerda completar tus cursos pendientes.» en la campana
+
+**Nota:** Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso.
+
+```gherkin
+  @CP-NOT-20 @alta @propuesto
+  Escenario: Correo desactivado: queda la campana
+    Dado María, admin de Empresa Andina, desactivó el correo «Recordatorio de la empresa» y Juan, con correo, tiene un curso pendiente
+    Cuando María envía un recordatorio a Juan
+    Entonces No sale ningún correo a Juan
+    Y Juan ve «Tu empresa te recuerda completar tus cursos pendientes.» en la campana
+```
+
+### CP-NOT-21 · NOVIT edita el texto de un correo
+
+**Actor:** Superadmin · **Reglas:** RN-NOT-08 · **Prioridad:** Alta
+
+**Dado** la plantilla «Recordatorio de la empresa» con su texto original y Juan, de Empresa Andina, con un curso pendiente
+
+**Pasos**
+
+1. Guarda un mensaje con {{documento}}, que ese correo no tiene
+2. Guarda el asunto «Retoma tus cursos»
+3. María envía un recordatorio a Juan
+4. Restablece la plantilla y abre el historial
+
+**Resultado esperado**
+
+- El mensaje con {{documento}} responde 422 «{{documento}} no existe en este correo.»
+- El correo de Juan sale con el asunto «Retoma tus cursos»
+- La plantilla vuelve a su texto original
+- El historial muestra la edición y el restablecimiento, con quién los hizo
+
+**Nota:** Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso.
+
+```gherkin
+  @CP-NOT-21 @alta @propuesto
+  Escenario: NOVIT edita el texto de un correo
+    Dado la plantilla «Recordatorio de la empresa» con su texto original y Juan, de Empresa Andina, con un curso pendiente
+    Cuando Guarda un mensaje con {{documento}}, que ese correo no tiene
+    Y Guarda el asunto «Retoma tus cursos»
+    Y María envía un recordatorio a Juan
+    Y Restablece la plantilla y abre el historial
+    Entonces El mensaje con {{documento}} responde 422 «{{documento}} no existe en este correo.»
+    Y El correo de Juan sale con el asunto «Retoma tus cursos»
+    Y La plantilla vuelve a su texto original
+    Y El historial muestra la edición y el restablecimiento, con quién los hizo
+```
+
+### CP-NOT-22 · Momento de envío configurable
+
+**Actor:** Admin de empresa · **Reglas:** RN-NOT-09 · **Prioridad:** Media · **Datos:** 91 · 5 · 06:30
+
+**Dado** Empresa Andina con sus correos del catálogo
+
+**Pasos**
+
+1. María pone 91 días en «Curso por vencer»
+2. María pone 5 días en «Curso por vencer»
+3. María pone las 06:30 como hora de su resumen semanal
+
+**Resultado esperado**
+
+- 91 días responde 422 «Los días van de 1 a 90.»
+- Con 5 días se guarda, y su automatización de curso por vencer queda en 5 días
+- Las 06:30 responde 422 «La hora va de 07:00 a 20:00.»
+
+**Nota:** Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso.
+
+```gherkin
+  @CP-NOT-22 @media @propuesto
+  Escenario: Momento de envío configurable
+    Dado Empresa Andina con sus correos del catálogo
+    Cuando María pone 91 días en «Curso por vencer»
+    Y María pone 5 días en «Curso por vencer»
+    Y María pone las 06:30 como hora de su resumen semanal
+    Entonces 91 días responde 422 «Los días van de 1 a 90.»
+    Y Con 5 días se guarda, y su automatización de curso por vencer queda en 5 días
+    Y Las 06:30 responde 422 «La hora va de 07:00 a 20:00.»
+```
+
+### CP-NOT-23 · Una empresa empieza con sus automatizaciones y sin avisos atrasados
+
+**Actor:** Sistema · **Reglas:** RN-NOT-09, RN-NOT-02 · **Prioridad:** Alta
+
+**Dado** una empresa sin automatizaciones, con una matrícula de hace 30 días sin avanzar
+
+**Pasos**
+
+1. Corre la evaluación diaria de las 07:00
+2. Se matricula a otro trabajador
+3. Corre otra vez la evaluación diaria
+
+**Resultado esperado**
+
+- La empresa queda con una automatización por cada uno de los 5 eventos
+- No sale ningún mensaje por la matrícula de hace 30 días
+- El trabajador nuevo recibe su correo de curso asignado una sola vez
+
+**Nota:** Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso.
+
+```gherkin
+  @CP-NOT-23 @alta @propuesto
+  Escenario: Una empresa empieza con sus automatizaciones y sin avisos atrasados
+    Dado una empresa sin automatizaciones, con una matrícula de hace 30 días sin avanzar
+    Cuando Corre la evaluación diaria de las 07:00
+    Y Se matricula a otro trabajador
+    Y Corre otra vez la evaluación diaria
+    Entonces La empresa queda con una automatización por cada uno de los 5 eventos
+    Y No sale ningún mensaje por la matrícula de hace 30 días
+    Y El trabajador nuevo recibe su correo de curso asignado una sola vez
+```
+
+### CP-NOT-24 · Modo de pruebas del correo
+
+**Actor:** Superadmin · **Reglas:** RN-NOT-10 · **Prioridad:** Crítica
+
+**Dado** la plataforma con el modo de pruebas encendido, pruebas@novit.test como buzón y el dominio de correo sin verificar, y Juan con un curso pendiente
+
+**Pasos**
+
+1. María envía un recordatorio a Juan
+2. El superadmin intenta apagar el modo de pruebas
+
+**Resultado esperado**
+
+- El correo del recordatorio llega solo a pruebas@novit.test, con el asunto «[PRUEBAS → j***@dominio] …»
+- Ningún correo sale a Juan
+- Apagarlo responde 409 «El modo de pruebas no se puede apagar: el dominio de correo aún no está verificado.» y sigue encendido
+
+**Nota:** Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso.
+
+```gherkin
+  @CP-NOT-24 @crítica @propuesto
+  Escenario: Modo de pruebas del correo
+    Dado la plataforma con el modo de pruebas encendido, pruebas@novit.test como buzón y el dominio de correo sin verificar, y Juan con un curso pendiente
+    Cuando María envía un recordatorio a Juan
+    Y El superadmin intenta apagar el modo de pruebas
+    Entonces El correo del recordatorio llega solo a pruebas@novit.test, con el asunto «[PRUEBAS → j***@dominio] …»
+    Y Ningún correo sale a Juan
+    Y Apagarlo responde 409 «El modo de pruebas no se puede apagar: el dominio de correo aún no está verificado.» y sigue encendido
+```
+
+### CP-NOT-25 · El botón del correo lleva a la página de su asunto
+
+**Actor:** Superadmin · **Reglas:** RN-NOT-08 · **Prioridad:** Media
+
+**Dado** la plantilla «Curso por vencer», cuyo botón abre un curso, y la de la encuesta, con enlace personal
+
+**Pasos**
+
+1. Se envía una prueba de «Curso por vencer»
+2. Se envía una prueba de la encuesta
+
+**Resultado esperado**
+
+- El botón de la primera lleva a /mis-cursos, sin inventar un curso
+- La segunda dice que es una muestra y no trae ningún enlace de encuesta
+
+**Nota:** Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso.
+
+```gherkin
+  @CP-NOT-25 @media @propuesto
+  Escenario: El botón del correo lleva a la página de su asunto
+    Dado la plantilla «Curso por vencer», cuyo botón abre un curso, y la de la encuesta, con enlace personal
+    Cuando Se envía una prueba de «Curso por vencer»
+    Y Se envía una prueba de la encuesta
+    Entonces El botón de la primera lleva a /mis-cursos, sin inventar un curso
+    Y La segunda dice que es una muestra y no trae ningún enlace de encuesta
 ```
 
 ## Reportes
@@ -10864,7 +11086,7 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
 
 ## Cobertura de reglas
 
-167 reglas; las 167 aparecen en al menos un caso (campo «Reglas»). RN-USR-09 tiene su primer caso en CP-EMI-19 (#225), y RN-LOG-01 a RN-LOG-08 (P-133, #254), en CP-LOG-01 a CP-LOG-07.
+170 reglas; las 170 aparecen en al menos un caso (campo «Reglas»). RN-USR-09 tiene su primer caso en CP-EMI-19 (#225), y RN-LOG-01 a RN-LOG-08 (P-133, #254), en CP-LOG-01 a CP-LOG-07.
 
 CP-COM-14, CP-COM-15 y CP-ACT-25 están aprobados por NOVIT, y los casos que ya ejercían las reglas de la versión 2.3 citan su código (#128).
 
@@ -10908,6 +11130,8 @@ T-103 (#497) agrega CP-EVA-17 y CP-EVA-18 con la etiqueta `@propuesto` (el sorte
 
 NOVIT aprobó el 22/12/2026, para la puerta de la etapa 5 (#386), los 24 casos que seguían con `@propuesto`: CP-COM-22, CP-COM-23, CP-COM-24, CP-CUR-19, CP-CUR-20, CP-CUR-21, CP-CUR-22, CP-INI-01, CP-INI-02, CP-NOT-16, CP-NOT-17, CP-NOT-18, CP-ORG-20, CP-PRO-25, CP-REP-12, CP-REP-13, CP-REP-14, CP-REP-15, CP-RUT-14, CP-USR-26, CP-USR-27, CP-USR-28, CP-USR-29, CP-USR-30. Dejan la etiqueta; los totales no cambian.
 
+T-135 (#562) agrega RN-NOT-08 a RN-NOT-10 (plantillas de correo por rol, momento de envío y modo de pruebas, aprobado por NOVIT el 24/12/2026) y CP-NOT-19 a CP-NOT-25 con la etiqueta `@propuesto`, y los activa en `e2e/casos/activos.ts`: 369 códigos CP; la e2e cuenta 368. Ajusta RN-CER-01, RN-ENC-07 y RN-NOT-06.
+
 | Módulo | Reglas | Con caso | Sin caso |
 | --- | --- | --- | --- |
 | ORG · Organización y empresas | 8 | 8 | — |
@@ -10922,9 +11146,9 @@ NOVIT aprobó el 22/12/2026, para la puerta de la etapa 5 (#386), los 24 casos q
 | ENC · Encuestas de satisfacción | 12 | 12 | — |
 | COM · Comunidades | 10 | 10 | — |
 | LOG · Logros | 8 | 8 | — |
-| NOT · Notificaciones | 7 | 7 | — |
+| NOT · Notificaciones | 10 | 10 | — |
 | REP · Reportes | 4 | 4 | — |
 | LEA · Leads FeSeguros | 5 | 5 | — |
 | ACT · Activación de trabajadores (autoservicio por DNI) | 16 | 16 | — |
 | INT · Integraciones | 18 | 18 | — |
-| **Total** | **167** | **167** | **0** |
+| **Total** | **170** | **170** | **0** |

@@ -2,7 +2,7 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
-15 módulos y 84 tablas en PostgreSQL 18 (Prisma). Cada módulo corresponde a un módulo de NestJS.
+15 módulos y 85 tablas en PostgreSQL 18 (Prisma). Cada módulo corresponde a un módulo de NestJS.
 
 ## 1. Stack
 
@@ -891,6 +891,22 @@ Texto de cada mensaje por canal. Las de WhatsApp deben estar aprobadas por Meta.
 | `meta_template` | VARCHAR(80) |  | S | Nombre aprobado en Meta. Lo registra NOVIT al desplegar o desde la base; la consola solo lo muestra y, mientras no esté aprobado, el aviso sale por correo (P-105; P-130, #239). |
 | `activa` | BOOLEAN |  | N |  |
 
+#### `plantilla_ajuste` — Ajuste de plantilla de correo
+
+Lo que NOVIT, una aseguradora o una empresa cambian de un correo del catálogo (RN-NOT-08 y RN-NOT-09, T-135 #562). Sin fila vale el catálogo.
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `plantilla_id` | UUID | FK | N | → plantilla_mensaje (canal correo). UQ (plantilla_id, empresa_id, aseguradora_id) NULLS NOT DISTINCT. |
+| `empresa_id` | UUID | FK | S | Fila de una empresa. |
+| `aseguradora_id` | UUID | FK | S | Fila de una aseguradora. CHECK: nunca con empresa_id; ambas nulas = fila de la plataforma (NOVIT). |
+| `asunto` | VARCHAR(150) |  | S | Solo en la fila de la plataforma (CHECK). Nulo = el del catálogo. |
+| `mensaje` | TEXT |  | S | Solo en la fila de la plataforma (CHECK). De 1 a 2,000 caracteres. |
+| `boton` | VARCHAR(40) |  | S | Solo en la fila de la plataforma (CHECK). |
+| `activa` | BOOLEAN |  | S | Nulo = sin cambio. En los correos de automatización de una empresa manda automatizacion.activa. |
+| `config` | JSONB |  | S | Momento de envío (RN-NOT-09): { tipo, valor } o { tipo, frecuencia, dia, hora }. |
+| `actualizado_por` | UUID | FK | N | → usuario que hizo el último cambio. |
+
 #### `notificacion` — Notificación en la app
 
 Campana del usuario.
@@ -933,6 +949,7 @@ Regla «cuando pasa X, enviar Y».
 | `dias` | SMALLINT |  | S | Desfase en días, de 0 a 90: 0 = en el momento en matricula_creada y curso_desaprobado; obligatorio de 1 a 90 en curso_por_vencer, certificado_por_vencer e inactividad (P-112, #211). |
 | `plantilla_id` | UUID | FK | N | → variante de correo del mensaje elegido del catálogo del evento; el canal se decide en cada envío entre las variantes de esa clave (RN-NOT-01, P-113 #212). |
 | `activa` | BOOLEAN |  | N | No hay DELETE: se desactiva con activa = false (P-112, #211). |
+| `vigente_desde` | TIMESTAMPTZ |  | S | Solo en las automatizaciones de base (RN-NOT-09): no se envía por lo ocurrido antes de este momento. Nulo en las que crea el admin: cuentan desde su creación (T-135 #562). |
 
 ### 4.11 Reportes
 

@@ -3201,6 +3201,76 @@
      ]
     },
     {
+     "nombre": "plantilla_ajuste",
+     "titulo": "Ajuste de plantilla de correo",
+     "descripcion": "Lo que NOVIT, una aseguradora o una empresa cambian de un correo del catálogo (RN-NOT-08 y RN-NOT-09, T-135 #562). Sin fila vale el catálogo.",
+     "columnas": [
+      {
+       "campo": "plantilla_id",
+       "tipo": "UUID",
+       "llave": "FK",
+       "nulo": "N",
+       "notas": "→ plantilla_mensaje (canal correo). UQ (plantilla_id, empresa_id, aseguradora_id) NULLS NOT DISTINCT."
+      },
+      {
+       "campo": "empresa_id",
+       "tipo": "UUID",
+       "llave": "FK",
+       "nulo": "S",
+       "notas": "Fila de una empresa."
+      },
+      {
+       "campo": "aseguradora_id",
+       "tipo": "UUID",
+       "llave": "FK",
+       "nulo": "S",
+       "notas": "Fila de una aseguradora. CHECK: nunca con empresa_id; ambas nulas = fila de la plataforma (NOVIT)."
+      },
+      {
+       "campo": "asunto",
+       "tipo": "VARCHAR(150)",
+       "llave": "",
+       "nulo": "S",
+       "notas": "Solo en la fila de la plataforma (CHECK). Nulo = el del catálogo."
+      },
+      {
+       "campo": "mensaje",
+       "tipo": "TEXT",
+       "llave": "",
+       "nulo": "S",
+       "notas": "Solo en la fila de la plataforma (CHECK). De 1 a 2,000 caracteres."
+      },
+      {
+       "campo": "boton",
+       "tipo": "VARCHAR(40)",
+       "llave": "",
+       "nulo": "S",
+       "notas": "Solo en la fila de la plataforma (CHECK)."
+      },
+      {
+       "campo": "activa",
+       "tipo": "BOOLEAN",
+       "llave": "",
+       "nulo": "S",
+       "notas": "Nulo = sin cambio. En los correos de automatización de una empresa manda automatizacion.activa."
+      },
+      {
+       "campo": "config",
+       "tipo": "JSONB",
+       "llave": "",
+       "nulo": "S",
+       "notas": "Momento de envío (RN-NOT-09): { tipo, valor } o { tipo, frecuencia, dia, hora }."
+      },
+      {
+       "campo": "actualizado_por",
+       "tipo": "UUID",
+       "llave": "FK",
+       "nulo": "N",
+       "notas": "→ usuario que hizo el último cambio."
+      }
+     ]
+    },
+    {
      "nombre": "notificacion",
      "titulo": "Notificación en la app",
      "descripcion": "Campana del usuario.",
@@ -3372,6 +3442,13 @@
        "llave": "",
        "nulo": "N",
        "notas": "No hay DELETE: se desactiva con activa = false (P-112, #211)."
+      },
+      {
+       "campo": "vigente_desde",
+       "tipo": "TIMESTAMPTZ",
+       "llave": "",
+       "nulo": "S",
+       "notas": "Solo en las automatizaciones de base (RN-NOT-09): no se envía por lo ocurrido antes de este momento. Nulo en las que crea el admin: cuentan desde su creación (T-135 #562)."
       }
      ]
     }
@@ -6301,7 +6378,7 @@
    "reglas": [
     {
      "codigo": "RN-CER-01",
-     "regla": "Al aprobar se emite el certificado en PDF con código único y QR de verificación pública (muestra nombre, curso, fecha y vigencia; no muestra documento completo). Diseño: A4 horizontal con la marca FeSeguros (#287DA1, Roboto) y el logo de la empresa; nombre completo, documento parcialmente oculto, curso, horas (duracion_min), nota, emisión, vencimiento y código; QR a /verificar/{codigo} en el dominio del portal; firma escaneada y cargo del firmante que define FeSeguros (decisión #28; firmante y logos pendientes de FeSeguros). El certificado se crea en la misma transacción que aprueba la matrícula (POST /intentos/{id}/enviar o el cierre de un intento expirado), con el código de RN-CER-03 (se genera otro si choca), emitido_en = fecha de aprobación en hora de Lima, vence_en = emitido_en + empresa.vigencia_certificado_meses, estado vigente y hash_verificacion = SHA-256 de código, documento, curso, nota, emisión y vencimiento. pdf_key es una ruta fija (certificados/{id}.pdf); el PDF se genera en cola y, si alguien lo pide antes, GET /certificados/{id}/pdf lo genera en ese momento. Al aprobar, la pantalla de resultado muestra «Ver mi certificado» (#156) y la campana «Ya tienes tu certificado de {curso}»; no se envía correo al emitir. Las matrículas aprobado o vencido sin certificado al desplegar la etapa 2 reciben uno con una tarea única: emitido_en = fecha del intento aprobado, el estado que corresponda a hoy y, si queda por vencer o vencido, su matrícula de recertificación, sin avisos (P-103, #201). Mis certificados (GET /me/certificados) lista estado, código, curso, emisión y vencimiento, con «Descargar PDF» y «Copiar enlace de verificación»; no se construyen «Enviar por WhatsApp» ni «Compartir en LinkedIn» del prototipo (P-103, #201). Certificados del admin (HU-A09): GET /certificados para AE (su empresa) y SA, y POST /certificados/{id}/reenviar, que envía «Tu certificado de {curso}» con el PDF adjunto y el enlace de verificación por el canal de RN-NOT-01 y queda en la bitácora de envíos (P-98, #196).",
+     "regla": "Al aprobar se emite el certificado en PDF con código único y QR de verificación pública (muestra nombre, curso, fecha y vigencia; no muestra documento completo). Diseño: A4 horizontal con la marca FeSeguros (#287DA1, Roboto) y el logo de la empresa; nombre completo, documento parcialmente oculto, curso, horas (duracion_min), nota, emisión, vencimiento y código; QR a /verificar/{codigo} en el dominio del portal; firma escaneada y cargo del firmante que define FeSeguros (decisión #28; firmante y logos pendientes de FeSeguros). El certificado se crea en la misma transacción que aprueba la matrícula (POST /intentos/{id}/enviar o el cierre de un intento expirado), con el código de RN-CER-03 (se genera otro si choca), emitido_en = fecha de aprobación en hora de Lima, vence_en = emitido_en + empresa.vigencia_certificado_meses, estado vigente y hash_verificacion = SHA-256 de código, documento, curso, nota, emisión y vencimiento. pdf_key es una ruta fija (certificados/{id}.pdf); el PDF se genera en cola y, si alguien lo pide antes, GET /certificados/{id}/pdf lo genera en ese momento. Al aprobar, la pantalla de resultado muestra «Ver mi certificado» (#156) y la campana «Ya tienes tu certificado de {curso}», y sale el correo curso_aprobado «¡Aprobaste {curso}!» si está activo (RN-NOT-08; T-135 #562). La tarea única que emite certificados anteriores no envía correos. Las matrículas aprobado o vencido sin certificado al desplegar la etapa 2 reciben uno con una tarea única: emitido_en = fecha del intento aprobado, el estado que corresponda a hoy y, si queda por vencer o vencido, su matrícula de recertificación, sin avisos (P-103, #201). Mis certificados (GET /me/certificados) lista estado, código, curso, emisión y vencimiento, con «Descargar PDF» y «Copiar enlace de verificación»; no se construyen «Enviar por WhatsApp» ni «Compartir en LinkedIn» del prototipo (P-103, #201). Certificados del admin (HU-A09): GET /certificados para AE (su empresa) y SA, y POST /certificados/{id}/reenviar, que envía «Tu certificado de {curso}» con el PDF adjunto y el enlace de verificación por el canal de RN-NOT-01 y queda en la bitácora de envíos (P-98, #196).",
      "mensaje": "Reenvío (P-98, #196): sin correo ni WhatsApp → 409 CONFLICTO «El trabajador no tiene correo ni WhatsApp registrado.» / revocado → 409 «El certificado fue revocado.» / más de 3 reenvíos del mismo certificado en un día → 429 LIMITE",
      "capa": "API+JOB",
      "http": "409 / 429"
@@ -6412,7 +6489,7 @@
     },
     {
      "codigo": "RN-ENC-07",
-     "regla": "Recordatorio opcional a los 2, 3 o 5 días si no respondió; máximo 1. El recordatorio lleva a «Mis certificados» de la plataforma (/certificados), donde el trabajador responde dentro de la plataforma (P-114); no se crea un segundo token (P-146, #284).",
+     "regla": "Recordatorio opcional a los 2, 3 o 5 días si no respondió; máximo 1. El recordatorio lleva a la encuesta dentro de la plataforma (/encuestas/{envio_id}), donde el trabajador responde con su sesión (P-114; decisión de NOVIT del 24/12/2026, T-135 #562; antes, «Mis certificados»); no se crea un segundo token (P-146, #284).",
      "mensaje": "",
      "capa": "JOB",
      "http": ""
@@ -6633,7 +6710,7 @@
     },
     {
      "codigo": "RN-NOT-06",
-     "regla": "Remitentes de correo: no-responder@ del dominio del portal para todo lo que recibe el trabajador (RN-ACT-06) y notificaciones@novitlearning.pe para los avisos a administradores y los avisos internos (decisión #31). El remitente lo decide el mensaje, no los roles de la persona: no-responder@ del dominio del portal (aseguradora.dominio) para los avisos al trabajador, incluido el supervisor cuando recibe sus avisos de trabajador; notificaciones@novitlearning.pe para los avisos a administradores (resumen de vencimientos, reportes, exportaciones) y los internos. La invitación, el 2FA y la recuperación salen desde no-responder@ si la persona solo es trabajador o supervisor, y desde notificaciones@ si tiene un rol de administración (P-126, #227).",
+     "regla": "Remitentes de correo: no-responder@ del dominio del portal para todo lo que recibe el trabajador (RN-ACT-06) y notificaciones@novitlearning.pe para los avisos a administradores y los avisos internos (decisión #31). El remitente lo decide el mensaje, no los roles de la persona: no-responder@ del dominio del portal (aseguradora.dominio) para los avisos al trabajador, incluido el supervisor cuando recibe sus avisos de trabajador; notificaciones@novitlearning.pe para los avisos a administradores (resumen de vencimientos, reportes, exportaciones) y los internos. La invitación, el 2FA y la recuperación salen desde no-responder@ si la persona solo es trabajador o supervisor, y desde notificaciones@ si tiene un rol de administración (P-126, #227). Mientras el dominio del portal no exista, el remitente es no-responder@novit.pe («Escuela de Prevención») para todos los avisos, desde que novit.pe esté verificado en el proveedor de correo; se configura en la integración de correo (remitente_trabajador y remitente_administrador). Hasta entonces sigue el modo de pruebas (RN-NOT-10), que envía desde CORREO_REMITENTE (decisión de NOVIT del 24/12/2026, T-135 #562).",
      "mensaje": "",
      "capa": "JOB",
      "http": ""
@@ -6644,6 +6721,27 @@
      "mensaje": "Omitidos en la respuesta 202, con su motivo: «Aún no activa su cuenta.» / «Su cuenta está bloqueada.» / «Está inactivo.» / «No tiene cursos pendientes.» / «Ya recibió un recordatorio hoy.» · 422 VALIDACION: «Elige al menos un trabajador.» / «Puedes enviar hasta 500 recordatorios a la vez.» · 404 NO_ENCONTRADO: un usuario de otra empresa",
      "capa": "API+UI",
      "http": "202 / 404 / 422"
+    },
+    {
+     "codigo": "RN-NOT-08",
+     "regla": "Plantillas de correo por rol (T-135 #562, aprobado por NOVIT el 24/12/2026): catálogo de 56 correos agrupados por quien los recibe (trabajador, supervisor, admin de empresa, admin de aseguradora, superadmin y todos), cada uno con su asunto, su mensaje, su botón y su diseño. El superadmin ve los 56 y es el único que edita el texto; el admin de aseguradora ve los suyos y los de todos, y el admin de empresa, los del trabajador, el supervisor, los suyos y los de todos (permiso plantilla.gestionar). Cada uno activa o desactiva los de su alcance: lo que decide una empresa vale solo para ella. Si NOVIT desactiva un correo, no sale en ninguna empresa. 12 son fijos, de seguridad y acceso: siempre salen. Un correo desactivado no se envía, pero el aviso queda en la campana. El texto admite solo las variables del original y {{nombre}} si lleva saludo; asunto de 1 a 150 caracteres, mensaje de 1 a 2,000 y botón de 1 a 40, solo si el original lo tiene. «Restablecer» vuelve al texto y al momento originales. El botón de cada correo lleva a la página de su asunto, nunca al ingreso; en un correo de prueba, a la página real sin datos inventados y, si el enlace es personal, el correo lo dice y no se crea ninguno. Todo cambio y toda prueba quedan en registro_auditoria (plantilla_correo.*). El texto de WhatsApp no cambia: es el aprobado por Meta (RN-NOT-04).",
+     "mensaje": "409 CONFLICTO: «Este correo es de seguridad y acceso: no se puede desactivar.» / «NOVIT desactivó este correo en toda la plataforma.» · 422 VALIDACION: «El asunto lleva de 1 a 150 caracteres.» / «El mensaje lleva de 1 a 2000 caracteres.» / «El botón lleva de 1 a 40 caracteres.» / «Este correo no lleva botón.» / «{{dato}} no existe en este correo.» · 403 SIN_PERMISO: editar el texto sin ser superadmin · 404 NO_ENCONTRADO: una plantilla fuera del alcance",
+     "capa": "UI+API+BD",
+     "http": "403 / 404 / 409 / 422"
+    },
+    {
+     "codigo": "RN-NOT-09",
+     "regla": "Momento de envío configurable (T-135 #562): los correos que dependen de un plazo tienen días (1 a 90), un porcentaje (1 a 100) o una frecuencia (cada día; cada semana, de lunes a viernes; o cada mes, el día 1 o el 15) con hora de Lima de 07:00 a 20:00. Vale lo que configuró la empresa o la aseguradora; si no, lo de NOVIT; si no, lo del catálogo. Los cinco correos de automatización usan los días y el estado de la automatización de la empresa. Cada empresa, nueva o anterior, tiene una automatización por cada evento, activa según el catálogo, si no tenía una de ese evento. Una automatización de base no envía por lo ocurrido antes de ponerla en marcha (automatizacion.vigente_desde): ni por matrículas o evaluaciones anteriores, ni a quien ya superaba los días sin avanzar. El seguimiento de la activación sigue los lunes a las 08:00 (RN-ACT-15).",
+     "mensaje": "422 VALIDACION: «Los días van de 1 a 90.» / «El porcentaje va de 1 a 100.» / «La hora va de 07:00 a 20:00.» / «Elige un día de lunes a viernes.» / «Elige el día 1 o el 15.» / «Este correo no tiene un momento de envío configurable.»",
+     "capa": "UI+API+JOB",
+     "http": "422"
+    },
+    {
+     "codigo": "RN-NOT-10",
+     "regla": "Modo de pruebas del correo (T-135 #562): encendido, todo correo de la plataforma va solo al buzón de pruebas, en cualquier ambiente, con el asunto «[PRUEBAS → j***@dominio] …». Lo enciende, lo apaga y elige el buzón solo el superadmin; se guarda en la integración de correo (config.modo_pruebas y config.correo_pruebas) y rige desde el siguiente correo. Viene encendido, con el buzón del entorno (CORREO_PRUEBAS). Solo se apaga cuando el dominio de correo está verificado (CORREO_DOMINIO_VERIFICADO = 1); apagado, cada correo llega a su destinatario con los remitentes de RN-NOT-06. Ante cualquier duda (sin configuración, un valor que no vale o la base sin responder) queda encendido. Las alertas técnicas a NOVIT (ALERTAS_CORREO) no cambian.",
+     "mensaje": "409 CONFLICTO: «El modo de pruebas no se puede apagar: el dominio de correo aún no está verificado.» · 422 VALIDACION: «Escribe un correo válido.» / «Escribe el correo de pruebas.»",
+     "capa": "API+JOB",
+     "http": "409 / 422"
     }
    ]
   },
@@ -7938,7 +8036,7 @@
     {
      "metodo": "GET · POST · PATCH",
      "ruta": "/automatizaciones",
-     "descripcion": "Reglas de recordatorio. El admin elige el evento, dias (0 a 90; obligatorio de 1 a 90 en curso_por_vencer, certificado_por_vencer e inactividad; fuera de rango 422) y un mensaje del catálogo de ese evento, sin texto propio; la pantalla muestra la vista previa en correo y en WhatsApp. No hay DELETE: se desactiva con PATCH (activa = false). Cada empresa empieza sin ninguna (P-112 #211, P-113 #212).",
+     "descripcion": "Reglas de recordatorio. El admin elige el evento, dias (0 a 90; obligatorio de 1 a 90 en curso_por_vencer, certificado_por_vencer e inactividad; fuera de rango 422) y un mensaje del catálogo de ese evento, sin texto propio; la pantalla muestra la vista previa en correo y en WhatsApp. No hay DELETE: se desactiva con PATCH (activa = false). Cada empresa empieza con una por evento, según el catálogo de correos (RN-NOT-09, T-135 #562; antes empezaba sin ninguna, P-112 #211, P-113 #212).",
      "roles": "AE SA",
      "reglas": "RN-NOT-01, RN-NOT-02"
     },
@@ -7955,6 +8053,55 @@
      "descripcion": "Recordatorio manual (T-79 #434; P-178 #433, punto 1; P-180 #443). Cuerpo { usuario_ids } (1 a 500; la pantalla parte en tandas). Envía el mensaje fijo recordatorio_manual por el canal de RN-NOT-01, solo a usuarios activos con matrícula pendiente y como máximo 1 al día de Lima por trabajador; cada envío queda auditado (usuario.recordatorio). Responde 202 { enviados, omitidos: [{ usuario_id, nombre, motivo }], en_espera } (en_espera = true de 21:00 a 07:00, RN-NOT-02). Un usuario fuera del alcance: 404 NO_ENCONTRADO y no se envía a nadie. Lista vacía o de más de 500: 422 VALIDACION.",
      "roles": "AE SA",
      "reglas": "RN-NOT-07, RN-NOT-01, RN-NOT-02"
+    },
+    {
+     "metodo": "GET",
+     "ruta": "/plantillas-correo",
+     "descripcion": "Correos por rol (T-135 #562): modo_pruebas { activo, correo, se_puede_apagar } y plantillas, cada una con su texto vigente, el original, si está activa, su momento de envío, las variables que admite, un ejemplo y lo que puede hacer quien consulta. El superadmin ve los 56; AA, los suyos y los de todos; AE, los del trabajador, el supervisor, los suyos y los de todos. Solo el superadmin ve completo el buzón de pruebas.",
+     "roles": "AE AA SA",
+     "reglas": "RN-NOT-08, RN-NOT-09, RN-NOT-10"
+    },
+    {
+     "metodo": "PATCH",
+     "ruta": "/plantillas-correo",
+     "descripcion": "Activa o desactiva los correos de un rol. Cuerpo { rol, activa }. Salta los 12 fijos y los que NOVIT desactivó; un rol fuera del alcance responde 403. Responde como el GET.",
+     "roles": "AE AA SA",
+     "reglas": "RN-NOT-08"
+    },
+    {
+     "metodo": "PATCH",
+     "ruta": "/plantillas-correo/{clave}",
+     "descripcion": "Cuerpo { asunto?, mensaje?, boton?, activa?, config? }. El texto, solo SA. El estado y el momento valen en el alcance de quien edita; en los correos de automatización de una empresa se guardan en su automatización.",
+     "roles": "AE AA SA",
+     "reglas": "RN-NOT-08, RN-NOT-09"
+    },
+    {
+     "metodo": "POST",
+     "ruta": "/plantillas-correo/{clave}/restablecer",
+     "descripcion": "Vuelve al texto y al momento originales de la plataforma. No cambia si está activa.",
+     "roles": "SA",
+     "reglas": "RN-NOT-08"
+    },
+    {
+     "metodo": "POST",
+     "ruta": "/plantillas-correo/{clave}/prueba",
+     "descripcion": "Envía el correo con datos de ejemplo al buzón de pruebas o, con el modo de pruebas apagado, al correo de quien lo pide. No crea enlaces personales. Responde { destino, mensaje } con el correo enmascarado.",
+     "roles": "AE AA SA",
+     "reglas": "RN-NOT-08, RN-NOT-10"
+    },
+    {
+     "metodo": "PATCH",
+     "ruta": "/plantillas-correo/modo-pruebas",
+     "descripcion": "Enciende o apaga el modo de pruebas y elige el buzón. Cuerpo { activo, correo? }. Apagarlo sin el dominio verificado responde 409.",
+     "roles": "SA",
+     "reglas": "RN-NOT-10"
+    },
+    {
+     "metodo": "GET",
+     "ruta": "/plantillas-correo/historial",
+     "descripcion": "Los últimos 50 cambios y pruebas: quién, cuándo, en qué empresa, antes y después.",
+     "roles": "SA",
+     "reglas": "RN-NOT-08"
     }
    ]
   },
@@ -13265,7 +13412,7 @@
       "Se envía 1 recordatorio a los 3 días y ninguno más"
      ],
      "datos": "",
-     "nota": "P-146 (#284): el recordatorio lleva a «Mis certificados» (/certificados), donde el trabajador responde dentro de la plataforma; no se crea un segundo token."
+     "nota": "P-146 (#284): no se crea un segundo token. El recordatorio lleva a la encuesta dentro de la plataforma (/encuestas/{envio_id}), decisión de NOVIT del 24/12/2026 (T-135 #562); antes llevaba a «Mis certificados»."
     },
     {
      "id": "CP-ENC-07",
@@ -14524,6 +14671,145 @@
      ],
      "datos": "",
      "nota": "Lo redactó PAX en T-79 (#434). «Recordar a todos» va a los atrasados o vencidos de la lista filtrada (RN-REP-04) y «Recordar a los pendientes», a los trabajadores con certificados por vencer o vencidos que cumplen los filtros (P-180 #443, punto 6). Aprobado por NOVIT el 22/12/2026 (#386)."
+    },
+    {
+     "id": "CP-NOT-19",
+     "titulo": "Cada rol gestiona sus plantillas de correo",
+     "actor": "Superadmin, admin de aseguradora y admin de empresa",
+     "reglas": "RN-NOT-08, RN-SEG-08",
+     "prioridad": "Alta",
+     "dado": "Empresa Andina y otra empresa de FeSeguros, con las plantillas del catálogo",
+     "pasos": [
+      "El superadmin, el admin de aseguradora, María (admin de Andina) y un supervisor piden GET /v1/plantillas-correo",
+      "María desactiva «Restablecer contraseña», que es fija",
+      "María cambia el asunto de «Curso desaprobado»",
+      "María desactiva «Curso desaprobado»"
+     ],
+     "esperado": [
+      "El superadmin recibe 56 plantillas, el admin de aseguradora solo las suyas y las de todos, y María, las del trabajador, el supervisor, las suyas y las de todos",
+      "El supervisor recibe 403 SIN_PERMISO",
+      "Desactivar la fija responde 409 «Este correo es de seguridad y acceso: no se puede desactivar.»",
+      "Cambiar el asunto responde 403 SIN_PERMISO",
+      "«Curso desaprobado» queda inactiva solo en Andina: en la otra empresa sigue activa"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-NOT-20",
+     "titulo": "Correo desactivado: queda la campana",
+     "actor": "Sistema",
+     "reglas": "RN-NOT-08",
+     "prioridad": "Alta",
+     "dado": "María, admin de Empresa Andina, desactivó el correo «Recordatorio de la empresa» y Juan, con correo, tiene un curso pendiente",
+     "pasos": [
+      "María envía un recordatorio a Juan"
+     ],
+     "esperado": [
+      "No sale ningún correo a Juan",
+      "Juan ve «Tu empresa te recuerda completar tus cursos pendientes.» en la campana"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-NOT-21",
+     "titulo": "NOVIT edita el texto de un correo",
+     "actor": "Superadmin",
+     "reglas": "RN-NOT-08",
+     "prioridad": "Alta",
+     "dado": "la plantilla «Recordatorio de la empresa» con su texto original y Juan, de Empresa Andina, con un curso pendiente",
+     "pasos": [
+      "Guarda un mensaje con {{documento}}, que ese correo no tiene",
+      "Guarda el asunto «Retoma tus cursos»",
+      "María envía un recordatorio a Juan",
+      "Restablece la plantilla y abre el historial"
+     ],
+     "esperado": [
+      "El mensaje con {{documento}} responde 422 «{{documento}} no existe en este correo.»",
+      "El correo de Juan sale con el asunto «Retoma tus cursos»",
+      "La plantilla vuelve a su texto original",
+      "El historial muestra la edición y el restablecimiento, con quién los hizo"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-NOT-22",
+     "titulo": "Momento de envío configurable",
+     "actor": "Admin de empresa",
+     "reglas": "RN-NOT-09",
+     "prioridad": "Media",
+     "dado": "Empresa Andina con sus correos del catálogo",
+     "pasos": [
+      "María pone 91 días en «Curso por vencer»",
+      "María pone 5 días en «Curso por vencer»",
+      "María pone las 06:30 como hora de su resumen semanal"
+     ],
+     "esperado": [
+      "91 días responde 422 «Los días van de 1 a 90.»",
+      "Con 5 días se guarda, y su automatización de curso por vencer queda en 5 días",
+      "Las 06:30 responde 422 «La hora va de 07:00 a 20:00.»"
+     ],
+     "datos": "91 · 5 · 06:30",
+     "nota": "Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-NOT-23",
+     "titulo": "Una empresa empieza con sus automatizaciones y sin avisos atrasados",
+     "actor": "Sistema",
+     "reglas": "RN-NOT-09, RN-NOT-02",
+     "prioridad": "Alta",
+     "dado": "una empresa sin automatizaciones, con una matrícula de hace 30 días sin avanzar",
+     "pasos": [
+      "Corre la evaluación diaria de las 07:00",
+      "Se matricula a otro trabajador",
+      "Corre otra vez la evaluación diaria"
+     ],
+     "esperado": [
+      "La empresa queda con una automatización por cada uno de los 5 eventos",
+      "No sale ningún mensaje por la matrícula de hace 30 días",
+      "El trabajador nuevo recibe su correo de curso asignado una sola vez"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-NOT-24",
+     "titulo": "Modo de pruebas del correo",
+     "actor": "Superadmin",
+     "reglas": "RN-NOT-10",
+     "prioridad": "Crítica",
+     "dado": "la plataforma con el modo de pruebas encendido, pruebas@novit.test como buzón y el dominio de correo sin verificar, y Juan con un curso pendiente",
+     "pasos": [
+      "María envía un recordatorio a Juan",
+      "El superadmin intenta apagar el modo de pruebas"
+     ],
+     "esperado": [
+      "El correo del recordatorio llega solo a pruebas@novit.test, con el asunto «[PRUEBAS → j***@dominio] …»",
+      "Ningún correo sale a Juan",
+      "Apagarlo responde 409 «El modo de pruebas no se puede apagar: el dominio de correo aún no está verificado.» y sigue encendido"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-NOT-25",
+     "titulo": "El botón del correo lleva a la página de su asunto",
+     "actor": "Superadmin",
+     "reglas": "RN-NOT-08",
+     "prioridad": "Media",
+     "dado": "la plantilla «Curso por vencer», cuyo botón abre un curso, y la de la encuesta, con enlace personal",
+     "pasos": [
+      "Se envía una prueba de «Curso por vencer»",
+      "Se envía una prueba de la encuesta"
+     ],
+     "esperado": [
+      "El botón de la primera lleva a /mis-cursos, sin inventar un curso",
+      "La segunda dice que es una muestra y no trae ningún enlace de encuesta"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
     }
    ]
   },
@@ -16709,6 +16995,16 @@
    "SA": "todo",
    "endpoints": "GET · POST · PATCH /automatizaciones, GET /envios, POST /recordatorios",
    "notas": "POST /recordatorios: recordatorio manual de Usuarios, Reportes y Certificados (RN-NOT-07, T-79 #434, P-180 #443)."
+  },
+  {
+   "clave": "plantilla.gestionar",
+   "TR": "—",
+   "SU": "—",
+   "AE": "empresa",
+   "AA": "aseguradora",
+   "SA": "todo",
+   "endpoints": "GET · PATCH /plantillas-correo, PATCH /plantillas-correo/{clave}, POST /plantillas-correo/{clave}/prueba, POST /plantillas-correo/{clave}/restablecer, PATCH /plantillas-correo/modo-pruebas, GET /plantillas-correo/historial",
+   "notas": "Correos por rol (RN-NOT-08, T-135 #562). El texto, restablecer, el modo de pruebas y el historial, solo el superadmin."
   },
   {
    "clave": "reporte.exportar",

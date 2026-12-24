@@ -260,7 +260,9 @@ Si a una implementación le falta configuración, la API no arranca y dice qué 
   disparador en `vercel.json`; mientras no existan, encolar o registrar un procesador falla.
 - En Vercel ningún servicio puede ser `local`, y `APP_ENTORNO` debe ser `pruebas` o `produccion`:
   si falta o no es válido, la API no arranca. Fuera de Vercel, por defecto es `local`.
-- Fuera de producción, todo correo real se redirige al buzón de `CORREO_PRUEBAS`.
+- Con el modo de pruebas encendido (RN-NOT-10), en cualquier ambiente, todo correo real se redirige al
+  buzón de `CORREO_PRUEBAS` o al que NOVIT fije en la plataforma. Solo se apaga con
+  `CORREO_DOMINIO_VERIFICADO=1`.
 
 ## Despliegue en Vercel
 
@@ -339,6 +341,7 @@ servicios. «Ambos» significa Production y Preview. Nunca pongas valores reales
 | `RESEND_API_KEY`                  | A mano (secreto)             | Ambos      | API key de Resend con permiso solo de envío                                                  |
 | `CORREO_REMITENTE`                | A mano                       | Ambos      | Remitente de un dominio verificado en Resend (ver abajo)                                     |
 | `CORREO_PRUEBAS`                  | A mano                       | Ambos      | Buzón de NOVIT: todo correo se redirige ahí                                                  |
+| `CORREO_DOMINIO_VERIFICADO`       | A mano                       | Ambos      | `1` con los dominios verificados (#382); sin ella el modo de pruebas no se apaga             |
 | `CORREO_WEBHOOK_SECRETO`          | A mano (secreto)             | Ambos      | Secreto `whsec_…` del webhook de Resend a `/v1/webhooks/correo`; sin él responde 401 siempre |
 | `ALERTAS_CORREO`                  | A mano                       | Production | `ltelles@novit.pe` (decisión de NOVIT, #380): alertas al equipo NOVIT; varios, con comas     |
 | `SECRETOS_CLAVE_CIFRADO`          | A mano (secreto)             | Ambos      | 32 bytes en base64 (`openssl rand -base64 32`); sin ella no se guardan secretos ni SSO       |
@@ -399,9 +402,13 @@ de las solicitudes van en `activacion-diaria`, y los de las encuestas (RN-ENC-06
 como pasos de cada envío en el tema `encuestas`, sin schedule.
 
 **Remitente.** Resend no envía desde `*.vercel.app` (no se pueden publicar SPF ni DKIM ahí). Para
-pruebas usa el dominio de prueba de Resend o un dominio de NOVIT verificado en Resend. Como todo
-correo se redirige a `CORREO_PRUEBAS`, no sale a trabajadores reales, y sale siempre desde
-`CORREO_REMITENTE`, aunque el mensaje pida otro remitente. RN-ACT-06 y RN-NOT-06
+pruebas usa el dominio de prueba de Resend o un dominio de NOVIT verificado en Resend. Mientras el
+modo de pruebas esté encendido (RN-NOT-10, T-135 #562), en cualquier ambiente todo correo se redirige
+a `CORREO_PRUEBAS` o al buzón que guarde NOVIT, no sale a trabajadores reales, y sale siempre desde
+`CORREO_REMITENTE`, aunque el mensaje pida otro remitente. Se apaga con
+`PATCH /plantillas-correo/modo-pruebas`, y solo con `CORREO_DOMINIO_VERIFICADO=1`: entonces cada correo
+llega a su destinatario desde los remitentes de la integración de correo (`no-responder@novit.pe` cuando
+`novit.pe` esté verificado en Resend, RN-NOT-06). RN-ACT-06 y RN-NOT-06
 («no-responder@ del dominio del portal», SPF, DKIM y DMARC) se cumplen recién cuando FeSeguros
 publique esos registros (#31, #98); hasta entonces «no caer en spam» no está probado.
 
