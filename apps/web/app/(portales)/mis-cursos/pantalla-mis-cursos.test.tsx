@@ -156,3 +156,86 @@ describe('Mis cursos · filtros en una línea y tarjetas compactas (T-109 #515)'
     expect((await tarjeta('Trabajos en altura')).textContent).toContain('1 h · 5 lecciones');
   });
 });
+
+describe('Mis cursos · agrupados por ruta (T-133)', () => {
+  const enRuta = (n: number, orden: number) => ({
+    id: `c${n}`,
+    codigo: `C-${n}`,
+    titulo: `Curso ${n}`,
+    duracion_min: 60,
+    orden,
+    prerrequisito_curso_id: null,
+    matricula_id: `m${n}`,
+    estado_visible: { codigo: 'en_curso', etiqueta: 'En curso' },
+    avance_pct: 40,
+    fecha_limite: null,
+    certificado: null,
+    bloqueo: { bloqueado: false, mensaje: null },
+  });
+  const ruta = (id: string, nombre: string, cursos: number[]) => ({
+    id,
+    nombre,
+    descripcion: null,
+    duracion_min: 60 * cursos.length,
+    cursos_aprobados: 1,
+    cursos_total: cursos.length,
+    avance_pct: 50,
+    cursos: cursos.map((n, i) => enRuta(n, i + 1)),
+  });
+  const estado = (texto: string) => {
+    const lista = within(screen.getByRole('list', { name: 'Estado de los cursos' }));
+    const boton = lista.getAllByRole('button').find((b) => b.textContent === texto);
+    if (!boton) throw new Error(`Falta el estado «${texto}».`);
+    return boton;
+  };
+  const titulosDe = (nombre: string) =>
+    within(screen.getByRole('list', { name: `Cursos de ${nombre}` }))
+      .getAllByRole('heading', { level: 3 })
+      .map((h) => h.textContent);
+
+  beforeEach(() => {
+    const datos = [ruta('r1', 'Inducción', [2, 1]), ruta('r2', 'Emergencias', [4, 1])];
+    apiConError(403, {
+      '/me/matriculas': { datos: MATRICULAS, total: MATRICULAS.length },
+      '/me/rutas': { datos, total: datos.length },
+    });
+  });
+
+  it('T-133: un bloque por ruta, con sus cursos en el orden de la ruta, y «Otros cursos» al final', async () => {
+    render(<PantallaMisCursos />);
+    await screen.findByRole('heading', { level: 2, name: 'Inducción' });
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
+      'Inducción',
+      'Emergencias',
+      'Otros cursos',
+    ]);
+    expect(titulosDe('Inducción')).toEqual(['Uso correcto de EPP', 'Trabajos en altura']);
+    // «Trabajos en altura» está en las dos rutas y se ve en las dos.
+    expect(titulosDe('Emergencias')).toEqual(['Primeros auxilios', 'Trabajos en altura']);
+    expect(titulosDe('Otros cursos')).toEqual(['Espacios confinados', 'Orden y limpieza']);
+    // El contador y el aviso cuentan cada curso una sola vez.
+    expect(estado('Todos · 5')).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toBe('5 cursos');
+  });
+
+  it('T-133: los filtros se aplican dentro de cada ruta y ocultan las que quedan sin cursos', async () => {
+    render(<PantallaMisCursos />);
+    await screen.findByRole('heading', { level: 2, name: 'Inducción' });
+    fireEvent.click(estado('Aprobado · 1'));
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
+      'Inducción',
+    ]);
+    fireEvent.click(estado('En curso · 1'));
+    // Conserva su lugar en la ruta aunque el curso anterior no se vea.
+    const altura = within(screen.getByRole('list', { name: 'Cursos de Inducción' }));
+    expect(altura.getByRole('listitem').getAttribute('value')).toBe('2');
+  });
+
+  it('T-133: si las rutas no cargan o no tiene ninguna, la lista va sin agrupar', async () => {
+    apiConError(403, { '/me/matriculas': { datos: MATRICULAS, total: MATRICULAS.length } });
+    render(<PantallaMisCursos />);
+    await tarjeta('Trabajos en altura');
+    expect(screen.queryByText('Otros cursos')).toBeNull();
+    expect(screen.getAllByRole('article')).toHaveLength(5);
+  });
+});

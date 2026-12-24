@@ -9,6 +9,7 @@
  * pasó al detalle del curso y cada tarjeta se eleva y se resalta con el color de su estado al pasar
  * el mouse (el efecto de Logros y Certificados). T-109 (#515), opción A aprobada por NOVIT el
  * 22/12/2026: filtros en una línea, «Sin señal» como botón y tarjetas compactas con más datos.
+ * T-133 (pedido de NOVIT del 24/12/2026): los cursos se agrupan por ruta; sin rutas, la lista de siempre.
  */
 import { Alerta, Cargando, Vacio } from '@novit/ui';
 import Link from 'next/link';
@@ -22,6 +23,8 @@ import { IconoBuscar, SiluetaTarjetas } from '../../../components/tarjeta-curso'
 import tarjetas from '../../../components/tarjeta-curso.module.css';
 import { type CodigoEstadoVisible, type MiMatricula, misMatriculas } from '../../../lib/cursos';
 import { cursosDescargados } from '../../../lib/descargas';
+import { type MiRuta, misRutas } from '../../../lib/rutas';
+import { agruparPorRuta, GruposPorRuta } from './grupos-por-ruta';
 import { TarjetaMiCurso } from './tarjeta-mi-curso';
 
 const PESTANAS: { id: 'todos' | CodigoEstadoVisible; etiqueta: string }[] = [
@@ -59,6 +62,7 @@ function MisCursosSegunConexion({ usuarioId }: { usuarioId: string }) {
 
 function MisCursos({ usuarioId }: { usuarioId: string }) {
   const [datos, setDatos] = useState<MiMatricula[] | null>(null);
+  const [rutas, setRutas] = useState<MiRuta[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busqueda, setBusqueda] = useState('');
   const [categoria, setCategoria] = useState('');
@@ -75,8 +79,10 @@ function MisCursos({ usuarioId }: { usuarioId: string }) {
 
   useEffect(() => {
     let vigente = true;
-    void misMatriculas().then((r) => {
+    // Llegan juntas para que las tarjetas no cambien de lugar; si fallan las rutas, van sin agrupar.
+    void Promise.all([misMatriculas(), misRutas()]).then(([r, deRutas]) => {
       if (!vigente) return;
+      if (deRutas.ok) setRutas(deRutas.datos.datos);
       if (r.ok) setDatos(r.datos.datos);
       else setError(r.error.mensaje);
     });
@@ -214,6 +220,8 @@ function MisCursos({ usuarioId }: { usuarioId: string }) {
           texto={<strong>Sin resultados</strong>}
           detalle="Prueba con otra palabra o quita filtros."
         />
+      ) : rutas.length > 0 ? (
+        <GruposPorRuta grupos={agruparPorRuta(visibles, rutas)} />
       ) : (
         <ul className={tarjetas.grilla} aria-label="Mis cursos">
           {visibles.map((m) => (
