@@ -5888,7 +5888,7 @@
     },
     {
      "codigo": "RN-USR-07",
-     "regla": "Importación masiva de usuarios: solo .xlsx con la plantilla oficial (hojas Instrucciones, Usuarios y Ejemplo), hasta 5,000 filas. Columnas: tipo de documento (DNI/CE/Pasaporte), número, nombres, apellido paterno, apellido materno, celular, correo, sede, área (opcional), puesto y acepta WhatsApp (Sí/No). La sede, el área y el puesto deben existir; si no, es error de fila. El nivel del puesto decide si el correo es obligatorio (RN-USR-03) y el celular es obligatorio si no hay correo (RN-USR-04). Todos entran con rol trabajador. «Acepta WhatsApp» se guarda desde la etapa 0 con quién lo registró (RN-NOT-05). Mismas validaciones que el alta individual; las filas con error no se importan y se descargan en un Excel de errores (decisión #11). No hay tabla de importaciones de usuarios: el archivo, el resultado por fila y el Excel de errores se guardan en el almacenamiento privado (importaciones-usuarios/{id}/), y la importación queda en registro_auditoria como usuario.importar (decisión #136).",
+     "regla": "Importación masiva de usuarios: solo .xlsx con la plantilla oficial (hojas Instrucciones, Usuarios y Ejemplo), hasta 5,000 filas. Columnas: tipo de documento (DNI/CE/Pasaporte), número, nombres, apellido paterno, apellido materno, celular, correo, sede, área (opcional), puesto y acepta WhatsApp (Sí/No). La sede, el área y el puesto deben existir; si no, es error de fila. El nivel del puesto decide si el correo es obligatorio (RN-USR-03) y el celular es obligatorio si no hay correo (RN-USR-04). Todos entran con rol trabajador. «Acepta WhatsApp» se guarda desde la etapa 0 con quién lo registró (RN-NOT-05). Mismas validaciones que el alta individual; las filas con error no se importan y se descargan en un Excel de errores (decisión #11). No hay tabla de importaciones de usuarios: el archivo, el resultado por fila y el Excel de errores se guardan en el almacenamiento privado (importaciones-usuarios/{id}/), y la importación queda en registro_auditoria como usuario.importar (decisión #136). Al terminar, quien la subió recibe importacion_lista (RN-NOT-08; T-135 #562).",
      "mensaje": "Proceso en cola; resultado por fila. Mensajes: «El archivo no usa la plantilla oficial. Descárgala y vuelve a intentarlo.», «La plantilla admite hasta 5,000 filas por archivo.», «La hoja Usuarios no tiene filas para importar.»; por fila: «La sede no existe en la empresa.», «El puesto no existe en la empresa.», «El documento se repite en el archivo.», «Escribe DNI, CE o Pasaporte.», «Escribe Sí o No.» (decisión #136).",
      "capa": "JOB",
      "http": ""
@@ -6109,7 +6109,7 @@
     },
     {
      "codigo": "RN-RUT-02",
-     "regla": "Asignar una ruta (a un puesto, área, sede o usuario) matricula automáticamente a los trabajadores que coinciden con la asignación y a los que lleguen después. Coinciden todos los usuarios con rol trabajador de la empresa que no están inactivo (pre_matriculado, invitado, activo o bloqueado; no se espera a que se activen) con ese usuario.puesto_id, area_id o sede_id, o esa persona (P-110, #209). Se matricula en cola al crear la asignación y después al crear un usuario (alta manual, Excel, Emifast o solicitud aprobada) y al cambiarle el puesto, el área o la sede; sin duplicar, con RN-PRO-01 y RN-RUT-03, y con origen ruta. Si la asignación tiene plazo_dias, matricula.fecha_limite = fecha en que se crea la matrícula + plazo_dias; sin plazo queda nula; si la misma matrícula viene de dos asignaciones vale la primera que la creó. Al cambiar de puesto, las matrículas de la ruta anterior no se cierran ni se borran (P-110, #209). Agregar un curso a una ruta activa matricula en él, en cola, a quienes la tienen asignada; quitar un curso o cambiar el orden no cierra matrículas. Archivar la ruta o quitar una asignación (DELETE /rutas/{id}/asignaciones/{asignacion_id}) deja de matricular a quienes lleguen después y no cierra matrículas; la ruta archivada deja de verse en «Mis rutas» (P-111, #210). Resultado de la asignación (P-143, #276): el job guarda el resultado de cada corrida en registro_auditoria (acción ruta.asignacion_matricular, entidad ruta_asignacion): matrículas creadas y omitidas con su motivo, los mismos de POST /matriculas (P-129 #235): «Ya está matriculado en este curso.» y «Ya aprobó este curso y sigue vigente.». Sin columnas nuevas en el modelo de datos. Para la fecha límite, el día de creación se cuenta en hora de Lima (05/01/2027 + 30 = 04/02/2027).",
+     "regla": "Asignar una ruta (a un puesto, área, sede o usuario) matricula automáticamente a los trabajadores que coinciden con la asignación y a los que lleguen después. Coinciden todos los usuarios con rol trabajador de la empresa que no están inactivo (pre_matriculado, invitado, activo o bloqueado; no se espera a que se activen) con ese usuario.puesto_id, area_id o sede_id, o esa persona (P-110, #209). Se matricula en cola al crear la asignación y después al crear un usuario (alta manual, Excel, Emifast o solicitud aprobada) y al cambiarle el puesto, el área o la sede; sin duplicar, con RN-PRO-01 y RN-RUT-03, y con origen ruta. Si la asignación tiene plazo_dias, matricula.fecha_limite = fecha en que se crea la matrícula + plazo_dias; sin plazo queda nula; si la misma matrícula viene de dos asignaciones vale la primera que la creó. Al cambiar de puesto, las matrículas de la ruta anterior no se cierran ni se borran (P-110, #209). Agregar un curso a una ruta activa matricula en él, en cola, a quienes la tienen asignada; quitar un curso o cambiar el orden no cierra matrículas. Archivar la ruta o quitar una asignación (DELETE /rutas/{id}/asignaciones/{asignacion_id}) deja de matricular a quienes lleguen después y no cierra matrículas; la ruta archivada deja de verse en «Mis rutas» (P-111, #210). Quien recibe la ruta tiene un solo correo, ruta_asignada (RN-NOT-08), y no un aviso de curso asignado por cada curso; un curso agregado después a la ruta sí avisa como curso asignado (T-135 #562). Resultado de la asignación (P-143, #276): el job guarda el resultado de cada corrida en registro_auditoria (acción ruta.asignacion_matricular, entidad ruta_asignacion): matrículas creadas y omitidas con su motivo, los mismos de POST /matriculas (P-129 #235): «Ya está matriculado en este curso.» y «Ya aprobó este curso y sigue vigente.». Sin columnas nuevas en el modelo de datos. Para la fecha límite, el día de creación se cuenta en hora de Lima (05/01/2027 + 30 = 04/02/2027).",
      "mensaje": "Job + evento usuario.puesto_cambiado.",
      "capa": "JOB",
      "http": ""
@@ -6378,7 +6378,7 @@
    "reglas": [
     {
      "codigo": "RN-CER-01",
-     "regla": "Al aprobar se emite el certificado en PDF con código único y QR de verificación pública (muestra nombre, curso, fecha y vigencia; no muestra documento completo). Diseño: A4 horizontal con la marca FeSeguros (#287DA1, Roboto) y el logo de la empresa; nombre completo, documento parcialmente oculto, curso, horas (duracion_min), nota, emisión, vencimiento y código; QR a /verificar/{codigo} en el dominio del portal; firma escaneada y cargo del firmante que define FeSeguros (decisión #28; firmante y logos pendientes de FeSeguros). El certificado se crea en la misma transacción que aprueba la matrícula (POST /intentos/{id}/enviar o el cierre de un intento expirado), con el código de RN-CER-03 (se genera otro si choca), emitido_en = fecha de aprobación en hora de Lima, vence_en = emitido_en + empresa.vigencia_certificado_meses, estado vigente y hash_verificacion = SHA-256 de código, documento, curso, nota, emisión y vencimiento. pdf_key es una ruta fija (certificados/{id}.pdf); el PDF se genera en cola y, si alguien lo pide antes, GET /certificados/{id}/pdf lo genera en ese momento. Al aprobar, la pantalla de resultado muestra «Ver mi certificado» (#156) y la campana «Ya tienes tu certificado de {curso}», y sale el correo curso_aprobado «¡Aprobaste {curso}!» si está activo (RN-NOT-08; T-135 #562). La tarea única que emite certificados anteriores no envía correos. Las matrículas aprobado o vencido sin certificado al desplegar la etapa 2 reciben uno con una tarea única: emitido_en = fecha del intento aprobado, el estado que corresponda a hoy y, si queda por vencer o vencido, su matrícula de recertificación, sin avisos (P-103, #201). Mis certificados (GET /me/certificados) lista estado, código, curso, emisión y vencimiento, con «Descargar PDF» y «Copiar enlace de verificación»; no se construyen «Enviar por WhatsApp» ni «Compartir en LinkedIn» del prototipo (P-103, #201). Certificados del admin (HU-A09): GET /certificados para AE (su empresa) y SA, y POST /certificados/{id}/reenviar, que envía «Tu certificado de {curso}» con el PDF adjunto y el enlace de verificación por el canal de RN-NOT-01 y queda en la bitácora de envíos (P-98, #196).",
+     "regla": "Al aprobar se emite el certificado en PDF con código único y QR de verificación pública (muestra nombre, curso, fecha y vigencia; no muestra documento completo). Diseño: A4 horizontal con la marca FeSeguros (#287DA1, Roboto) y el logo de la empresa; nombre completo, documento parcialmente oculto, curso, horas (duracion_min), nota, emisión, vencimiento y código; QR a /verificar/{codigo} en el dominio del portal; firma escaneada y cargo del firmante que define FeSeguros (decisión #28; firmante y logos pendientes de FeSeguros). El certificado se crea en la misma transacción que aprueba la matrícula (POST /intentos/{id}/enviar o el cierre de un intento expirado), con el código de RN-CER-03 (se genera otro si choca), emitido_en = fecha de aprobación en hora de Lima, vence_en = emitido_en + empresa.vigencia_certificado_meses, estado vigente y hash_verificacion = SHA-256 de código, documento, curso, nota, emisión y vencimiento. pdf_key es una ruta fija (certificados/{id}.pdf); el PDF se genera en cola y, si alguien lo pide antes, GET /certificados/{id}/pdf lo genera en ese momento. Al aprobar, la pantalla de resultado muestra «Ver mi certificado» (#156) y la campana «Ya tienes tu certificado de {curso}», y sale el correo curso_aprobado «¡Aprobaste {curso}!» si está activo (RN-NOT-08; T-135 #562). Si el certificado se emite después de aprobar, el correo sale al emitirlo; no sale por cursos aprobados antes de que existiera este correo. Las matrículas aprobado o vencido sin certificado al desplegar la etapa 2 reciben uno con una tarea única: emitido_en = fecha del intento aprobado, el estado que corresponda a hoy y, si queda por vencer o vencido, su matrícula de recertificación, sin avisos (P-103, #201). Mis certificados (GET /me/certificados) lista estado, código, curso, emisión y vencimiento, con «Descargar PDF» y «Copiar enlace de verificación»; no se construyen «Enviar por WhatsApp» ni «Compartir en LinkedIn» del prototipo (P-103, #201). Certificados del admin (HU-A09): GET /certificados para AE (su empresa) y SA, y POST /certificados/{id}/reenviar, que envía «Tu certificado de {curso}» con el PDF adjunto y el enlace de verificación por el canal de RN-NOT-01 y queda en la bitácora de envíos (P-98, #196).",
      "mensaje": "Reenvío (P-98, #196): sin correo ni WhatsApp → 409 CONFLICTO «El trabajador no tiene correo ni WhatsApp registrado.» / revocado → 409 «El certificado fue revocado.» / más de 3 reenvíos del mismo certificado en un día → 429 LIMITE",
      "capa": "API+JOB",
      "http": "409 / 429"
@@ -6710,7 +6710,7 @@
     },
     {
      "codigo": "RN-NOT-06",
-     "regla": "Remitentes de correo: no-responder@ del dominio del portal para todo lo que recibe el trabajador (RN-ACT-06) y notificaciones@novitlearning.pe para los avisos a administradores y los avisos internos (decisión #31). El remitente lo decide el mensaje, no los roles de la persona: no-responder@ del dominio del portal (aseguradora.dominio) para los avisos al trabajador, incluido el supervisor cuando recibe sus avisos de trabajador; notificaciones@novitlearning.pe para los avisos a administradores (resumen de vencimientos, reportes, exportaciones) y los internos. La invitación, el 2FA y la recuperación salen desde no-responder@ si la persona solo es trabajador o supervisor, y desde notificaciones@ si tiene un rol de administración (P-126, #227). Mientras el dominio del portal no exista, el remitente es no-responder@novit.pe («Escuela de Prevención») para todos los avisos, desde que novit.pe esté verificado en el proveedor de correo; se configura en la integración de correo (remitente_trabajador y remitente_administrador). Hasta entonces sigue el modo de pruebas (RN-NOT-10), que envía desde CORREO_REMITENTE (decisión de NOVIT del 24/12/2026, T-135 #562).",
+     "regla": "Remitentes de correo: no-responder@ del dominio del portal para todo lo que recibe el trabajador (RN-ACT-06) y notificaciones@novitlearning.pe para los avisos a administradores y los avisos internos (decisión #31). El remitente lo decide el mensaje, no los roles de la persona: no-responder@ del dominio del portal (aseguradora.dominio) para los avisos al trabajador, incluido el supervisor cuando recibe sus avisos de trabajador; notificaciones@novitlearning.pe para los avisos a administradores (resumen de vencimientos, reportes, exportaciones) y los internos. La invitación, el 2FA y la recuperación salen desde no-responder@ si la persona solo es trabajador o supervisor, y desde notificaciones@ si tiene un rol de administración (P-126, #227). Mientras el dominio del portal no exista, el remitente es no-responder@novit.pe («Escuela de Prevención») para todos los avisos, desde que novit.pe esté verificado en el proveedor de correo; se configura en la integración de correo (remitente_trabajador y remitente_administrador). El nombre visible del remitente es «Escuela de Prevención» para todos, también para administradores y avisos internos; en los del trabajador, el nombre del portal de su aseguradora si lo cambió (RN-ORG-07) (decisión de NOVIT del 24/12/2026, T-135 #562). Hasta entonces sigue el modo de pruebas (RN-NOT-10), que envía desde CORREO_REMITENTE (decisión de NOVIT del 24/12/2026, T-135 #562).",
      "mensaje": "",
      "capa": "JOB",
      "http": ""
@@ -6724,7 +6724,7 @@
     },
     {
      "codigo": "RN-NOT-08",
-     "regla": "Plantillas de correo por rol (T-135 #562, aprobado por NOVIT el 24/12/2026): catálogo de 56 correos agrupados por quien los recibe (trabajador, supervisor, admin de empresa, admin de aseguradora, superadmin y todos), cada uno con su asunto, su mensaje, su botón y su diseño. El superadmin ve los 56 y es el único que edita el texto; el admin de aseguradora ve los suyos y los de todos, y el admin de empresa, los del trabajador, el supervisor, los suyos y los de todos (permiso plantilla.gestionar). Cada uno activa o desactiva los de su alcance: lo que decide una empresa vale solo para ella. Si NOVIT desactiva un correo, no sale en ninguna empresa. 12 son fijos, de seguridad y acceso: siempre salen. Un correo desactivado no se envía, pero el aviso queda en la campana. El texto admite solo las variables del original y {{nombre}} si lleva saludo; asunto de 1 a 150 caracteres, mensaje de 1 a 2,000 y botón de 1 a 40, solo si el original lo tiene. «Restablecer» vuelve al texto y al momento originales. El botón de cada correo lleva a la página de su asunto, nunca al ingreso; en un correo de prueba, a la página real sin datos inventados y, si el enlace es personal, el correo lo dice y no se crea ninguno. Todo cambio y toda prueba quedan en registro_auditoria (plantilla_correo.*). El texto de WhatsApp no cambia: es el aprobado por Meta (RN-NOT-04).",
+     "regla": "Plantillas de correo por rol (T-135 #562, aprobado por NOVIT el 24/12/2026): catálogo de 56 correos agrupados por quien los recibe (trabajador, supervisor, admin de empresa, admin de aseguradora, superadmin y todos), cada uno con su asunto, su mensaje, su botón y su diseño. El superadmin ve los 56 y es el único que edita el texto; el admin de aseguradora ve los suyos y los de todos, y el admin de empresa, los del trabajador, el supervisor, los suyos y los de todos (permiso plantilla.gestionar). Cada uno activa o desactiva los de su alcance: lo que decide una empresa vale solo para ella. Si NOVIT desactiva un correo, no sale en ninguna empresa. 12 son fijos, de seguridad y acceso: siempre salen, y el interruptor por mensaje de Integraciones (RN-INT-04) tampoco los detiene. Un correo desactivado no se envía, pero el aviso queda en la campana. El texto admite solo las variables del original y {{nombre}} si lleva saludo; asunto de 1 a 150 caracteres, mensaje de 1 a 2,000 y botón de 1 a 40, solo si el original lo tiene. «Restablecer» vuelve al texto y al momento originales. El botón de cada correo lleva a la página de su asunto, nunca al ingreso; en un correo de prueba, a la página real sin datos inventados y, si el enlace es personal, el correo lo dice y no se crea ninguno. Todo cambio y toda prueba quedan en registro_auditoria (plantilla_correo.*). El texto de WhatsApp no cambia: es el aprobado por Meta (RN-NOT-04). Avisos por hecho: bienvenida, al activar la cuenta (solo por correo, RN-ACT-06); ruta_asignada, al recibir una ruta; curso_aprobado, al aprobar, cuando existe el certificado; ruta_completada, al aprobar el último curso de la ruta; supervisor_sin_intentos, a los supervisores de la sede del trabajador, y empresa_sin_intentos, a los admins de su empresa, al agotar los intentos (quien tiene los dos roles recibe solo el de admin); importacion_lista, a quien subió el archivo. Cada hecho avisa una sola vez, en cola, sin demorar ni hacer fallar la acción de la persona, y solo a personas activas. Los hechos anteriores a la puesta en marcha no avisan.",
      "mensaje": "409 CONFLICTO: «Este correo es de seguridad y acceso: no se puede desactivar.» / «NOVIT desactivó este correo en toda la plataforma.» · 422 VALIDACION: «El asunto lleva de 1 a 150 caracteres.» / «El mensaje lleva de 1 a 2000 caracteres.» / «El botón lleva de 1 a 40 caracteres.» / «Este correo no lleva botón.» / «{{dato}} no existe en este correo.» · 403 SIN_PERMISO: editar el texto sin ser superadmin · 404 NO_ENCONTRADO: una plantilla fuera del alcance",
      "capa": "UI+API+BD",
      "http": "403 / 404 / 409 / 422"
@@ -13013,10 +13013,10 @@
       "El código cumple FS-EPP-2026-<8 caracteres>",
       "La pantalla de resultado muestra «Ver mi certificado», que abre Mis certificados",
       "En la campana aparece «Ya tienes tu certificado de Uso correcto de EPP»",
-      "No se envía ningún correo"
+      "El único correo que sale es «¡Aprobaste Uso correcto de EPP!» (RN-NOT-08)"
      ],
      "datos": "",
-     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#206). Emisión en la misma transacción que aprueba la matrícula, P-103 (#201); «Ver mi certificado» de #156."
+     "nota": "propuesto por Luis (analista funcional) y aprobado por NOVIT (#206). Emisión en la misma transacción que aprueba la matrícula, P-103 (#201); «Ver mi certificado» de #156. El último resultado decía «No se envía ningún correo»: lo cambió T-135 (#562), aprobada por NOVIT el 24/12/2026."
     },
     {
      "id": "CP-CER-13",
@@ -14807,6 +14807,127 @@
      "esperado": [
       "El botón de la primera lleva a /mis-cursos, sin inventar un curso",
       "La segunda dice que es una muestra y no trae ningún enlace de encuesta"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-NOT-26",
+     "titulo": "Bienvenida al activar la cuenta",
+     "actor": "Trabajador",
+     "reglas": "RN-NOT-08, RN-ACT-06",
+     "prioridad": "Media",
+     "dado": "Juan, pre-matriculado en Empresa Andina, con 2 cursos pendientes",
+     "pasos": [
+      "Juan activa su cuenta con el código de su correo y su PIN"
+     ],
+     "esperado": [
+      "Juan recibe un solo correo «¡Bienvenido a la Escuela de Prevención, Juan!», con sus 2 cursos y el enlace a /mis-cursos",
+      "El mismo aviso queda en su campana"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-NOT-27",
+     "titulo": "Una ruta asignada, un solo correo",
+     "actor": "Admin empresa",
+     "reglas": "RN-NOT-08, RN-RUT-02",
+     "prioridad": "Media",
+     "dado": "Juan, activo en Empresa Andina, y una ruta activa con 2 cursos que él no tiene",
+     "pasos": [
+      "María asigna la ruta al puesto de Juan",
+      "Corre la evaluación diaria después de la asignación"
+     ],
+     "esperado": [
+      "Juan queda matriculado en los 2 cursos y recibe un solo correo, «Tienes una ruta nueva», con el enlace a la ruta",
+      "No recibe ningún correo de curso asignado por esos cursos"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-NOT-28",
+     "titulo": "Curso aprobado, con su certificado",
+     "actor": "Trabajador",
+     "reglas": "RN-NOT-08, RN-CER-01",
+     "prioridad": "Media",
+     "dado": "Juan, de Empresa Andina, con la evaluación final de un curso por rendir",
+     "pasos": [
+      "Juan aprueba la evaluación"
+     ],
+     "esperado": [
+      "Juan recibe un solo correo «¡Aprobaste …!», con su nota, el vencimiento del certificado y el enlace a /certificados",
+      "En la campana hay un solo aviso de ese curso: «Ya tienes tu certificado de …»"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-NOT-29",
+     "titulo": "Ruta completada al aprobar el último curso",
+     "actor": "Trabajador",
+     "reglas": "RN-NOT-08, RN-RUT-02",
+     "prioridad": "Media",
+     "dado": "Juan, de Empresa Andina, con una ruta de 2 cursos y solo el primero aprobado",
+     "pasos": [
+      "Juan aprueba la evaluación"
+     ],
+     "esperado": [
+      "Juan recibe un solo correo «¡Completaste la ruta …!», con el enlace a /logros"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-NOT-30",
+     "titulo": "Sin más intentos: avisa a su supervisor y a su empresa",
+     "actor": "Supervisor · Admin empresa",
+     "reglas": "RN-NOT-08, RN-EVA-05, RN-SEG-08",
+     "prioridad": "Media",
+     "dado": "Juan, de Planta Lima, con 2 intentos desaprobados, y un supervisor en Planta Lima y otro en Planta Callao",
+     "pasos": [
+      "Juan desaprueba su tercer intento"
+     ],
+     "esperado": [
+      "El supervisor de Planta Lima recibe un solo correo, con el enlace a la ficha de Juan",
+      "María, admin de la empresa, recibe un solo correo, con el enlace a los matriculados del curso",
+      "El supervisor de Planta Callao no recibe nada"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-NOT-31",
+     "titulo": "Importación terminada",
+     "actor": "Admin empresa",
+     "reglas": "RN-NOT-08, RN-USR-07",
+     "prioridad": "Media",
+     "dado": "María con un Excel de 3 trabajadores, uno de ellos con una sede que no existe",
+     "pasos": [
+      "María importa el Excel"
+     ],
+     "esperado": [
+      "María recibe un solo correo «Tu importación terminó: 2 trabajadores cargados», que dice que 1 fila tiene errores, con el enlace a /admin/usuarios",
+      "Otro admin de la empresa no recibe ese correo"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-NOT-32",
+     "titulo": "El interruptor de Integraciones no detiene los correos fijos",
+     "actor": "Superadmin",
+     "reglas": "RN-NOT-08, RN-INT-04",
+     "prioridad": "Media",
+     "dado": "la integración de correo de la plataforma, con su interruptor por mensaje",
+     "pasos": [
+      "El superadmin abre los mensajes de la integración de correo",
+      "Intenta apagar ahí «Restablecer contraseña»"
+     ],
+     "esperado": [
+      "Los 12 correos fijos figuran siempre activos y sin interruptor",
+      "Apagarlo responde 422 VALIDACION y sigue activo"
      ],
      "datos": "",
      "nota": "Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."

@@ -44,7 +44,7 @@ import {
 import { noEncontrado, sinPermiso } from '../../seguridad/alcance.js';
 import type { AlcanceSolicitud } from '../../seguridad/sesion.js';
 import { CanalesPlataforma } from '../canales-plataforma.js';
-import { REMITENTE_ADMINISTRACION } from '../reglas-envio.js';
+import { NOMBRE_REMITENTE, REMITENTE_ADMINISTRACION } from '../reglas-envio.js';
 import { type AjustePropio, ajustesDePlataforma, ajustesPropios } from './momento-correo.js';
 import type {
   ActualizarModoPruebasDto,
@@ -232,7 +232,7 @@ export class PlantillasCorreoService {
         de:
           estado.remitenteAdministrador === null
             ? REMITENTE_ADMINISTRACION
-            : `NOVIT Learning <${estado.remitenteAdministrador}>`,
+            : `${NOMBRE_REMITENTE} <${estado.remitenteAdministrador}>`,
         ...armarMuestraCorreo(p, ajuste, this.config.WEB_ORIGEN),
         ...(estado.credencial !== undefined ? { credencial: estado.credencial } : {}),
       });

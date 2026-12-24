@@ -105,6 +105,9 @@ export const CONSUMIDORES_VERCEL: readonly ConsumidorVercel[] = [
   // matricula_creada y curso_desaprobado. Idempotente: cada automatización avisa una sola vez por
   // matrícula o certificado (automatizacion_id + referencia_id) y la campana tiene id fijo.
   consumidor('automatizaciones', 'r300'),
+  // T-135 (#562): avisos por hecho (bienvenida, ruta asignada, curso aprobado, ruta completada, sin
+  // intentos e importación terminada). Idempotente: cada aviso lleva su clave y no se repite.
+  consumidor('avisos-hecho', 'r60'),
   // RN-INT-11 y RN-INT-15 (HU-E01, #76): procesa la planilla de un lote de Emifast. Idempotente: solo
   // toma el lote en «recibido» o retoma uno «procesando»; cada fila se crea o actualiza por documento.
   consumidor('emifast-lotes', 'r120'),

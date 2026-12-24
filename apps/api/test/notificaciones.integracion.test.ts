@@ -424,7 +424,9 @@ describe('RN-NOT-06 · CP-INT-10: remitente según quién recibe', () => {
       `Escuela de Prevención <no-responder@${aseguradora.dominio}>`,
     );
     expect(correo.para(adminAndina.email ?? '').at(-1)?.de).toBe(REMITENTE_ADMINISTRACION);
-    expect(REMITENTE_ADMINISTRACION).toBe('NOVIT Learning <notificaciones@novitlearning.pe>');
+    expect(REMITENTE_ADMINISTRACION).toBe(
+      'Escuela de Prevención <notificaciones@novitlearning.pe>',
+    );
   });
 
   it('CP-INT-10: un aviso interno (sin empresa ni usuario) sale de notificaciones@', async () => {

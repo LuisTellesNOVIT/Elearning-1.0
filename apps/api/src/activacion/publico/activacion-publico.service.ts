@@ -42,6 +42,7 @@ import {
   ALMACEN_ARCHIVOS,
   type AlmacenArchivos,
 } from '../../infraestructura/archivos/almacen-archivos.js';
+import { AvisosPorHecho } from '../../notificaciones/avisos-hecho/avisos-hecho.tarea.js';
 import { Notificaciones } from '../../notificaciones/notificaciones.service.js';
 import { urlLogoEmpresa } from '../../organizacion/logo-empresa.js';
 import type {
@@ -207,6 +208,7 @@ export class ActivacionPublicoService {
     @Inject(CONFIGURACION) private readonly config: Configuracion,
     @Inject(ALMACEN_ARCHIVOS) private readonly archivos: AlmacenArchivos,
     private readonly membresia: MembresiaComunidades,
+    private readonly avisos: AvisosPorHecho,
   ) {}
 
   /** Secreto de la cookie de la activación (sesion-activacion.ts). */
@@ -954,6 +956,7 @@ export class ActivacionPublicoService {
     });
     // RN-COM-09 (HU-T09 #87): activo, entra a las comunidades que le tocan.
     await this.membresia.trasCambio(empresaId);
+    await this.avisos.cuentaActivada(resultado.usuarioId);
     const login = await this.acceso.ingresarTrasActivacion(resultado.usuarioId, contexto);
     return { login, primer: resultado.primer };
   }

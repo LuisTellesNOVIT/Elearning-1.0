@@ -159,6 +159,14 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-NOT-23',
   'CP-NOT-24',
   'CP-NOT-25',
+  // Avisos por hecho (#562): pasos en casos/pasos/avisos-por-hecho.ts.
+  'CP-NOT-26',
+  'CP-NOT-27',
+  'CP-NOT-28',
+  'CP-NOT-29',
+  'CP-NOT-30',
+  'CP-NOT-31',
+  'CP-NOT-32',
   // T-26 · Matrícula por la empresa: POST /matriculas y «Matricular trabajadores» (#233, P-82 #160).
   // CP-PRO-07 (arriba) matricula ahora con POST /matriculas.
   'CP-PRO-12',

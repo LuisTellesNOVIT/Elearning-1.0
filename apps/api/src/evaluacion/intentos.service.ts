@@ -46,6 +46,7 @@ import {
 } from '../comun/errores-negocio.js';
 import { EnviosEncuestaService } from '../encuestas/envios.service.js';
 import { LogrosService } from '../logros/logros.service.js';
+import { AvisosPorHecho } from '../notificaciones/avisos-hecho/avisos-hecho.tarea.js';
 import { EventosAutomatizacion } from '../notificaciones/automatizaciones/automatizaciones.tarea.js';
 import { filtroDeAlcance, noEncontrado } from '../seguridad/alcance.js';
 import type { AlcanceSolicitud } from '../seguridad/sesion.js';
@@ -148,6 +149,7 @@ export class IntentosService {
     private readonly encuestas: EnviosEncuestaService,
     private readonly automatizaciones: EventosAutomatizacion,
     private readonly logros: LogrosService,
+    private readonly avisos: AvisosPorHecho,
   ) {}
 
   /**
@@ -185,6 +187,10 @@ export class IntentosService {
       })),
     );
     await this.automatizaciones.matriculasDesaprobadas(desaprobadas);
+    // T-135 (#562): «Aprobaste» y «Completaste la ruta» al trabajador; «sin más intentos» a su
+    // supervisor y a los admins de su empresa.
+    await this.avisos.cursosAprobados(emitidos.map((c) => c.matricula_id));
+    await this.avisos.sinIntentos(desaprobadas);
     return resultado;
   }
 

@@ -2,7 +2,7 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
-369 casos de aceptación con pasos, resultado esperado y Gherkin listo para Playwright / Jest.
+376 casos de aceptación con pasos, resultado esperado y Gherkin listo para Playwright / Jest.
 
 Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca un caso que NOVIT todavía no aprobó. `@reemplazado` marca un caso que otro reemplazó: conserva su código, pero la e2e no lo ejecuta ni lo cuenta, y su nota dice qué caso lo reemplaza (CP-INT-12, T-58 #377).
 
@@ -5354,9 +5354,9 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
 - El código cumple FS-EPP-2026-<8 caracteres>
 - La pantalla de resultado muestra «Ver mi certificado», que abre Mis certificados
 - En la campana aparece «Ya tienes tu certificado de Uso correcto de EPP»
-- No se envía ningún correo
+- El único correo que sale es «¡Aprobaste Uso correcto de EPP!» (RN-NOT-08)
 
-**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (#206). Emisión en la misma transacción que aprueba la matrícula, P-103 (#201); «Ver mi certificado» de #156.
+**Nota:** propuesto por Luis (analista funcional) y aprobado por NOVIT (#206). Emisión en la misma transacción que aprueba la matrícula, P-103 (#201); «Ver mi certificado» de #156. El último resultado decía «No se envía ningún correo»: lo cambió T-135 (#562), aprobada por NOVIT el 24/12/2026.
 
 ```gherkin
   @CP-CER-12 @crítica
@@ -5368,7 +5368,7 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
     Y El código cumple FS-EPP-2026-<8 caracteres>
     Y La pantalla de resultado muestra «Ver mi certificado», que abre Mis certificados
     Y En la campana aparece «Ya tienes tu certificado de Uso correcto de EPP»
-    Y No se envía ningún correo
+    Y El único correo que sale es «¡Aprobaste Uso correcto de EPP!» (RN-NOT-08)
 ```
 
 ### CP-CER-13 · Certificados por vencer en Inicio
@@ -8188,6 +8188,192 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
     Y Se envía una prueba de la encuesta
     Entonces El botón de la primera lleva a /mis-cursos, sin inventar un curso
     Y La segunda dice que es una muestra y no trae ningún enlace de encuesta
+```
+
+### CP-NOT-26 · Bienvenida al activar la cuenta
+
+**Actor:** Trabajador · **Reglas:** RN-NOT-08, RN-ACT-06 · **Prioridad:** Media
+
+**Dado** Juan, pre-matriculado en Empresa Andina, con 2 cursos pendientes
+
+**Pasos**
+
+1. Juan activa su cuenta con el código de su correo y su PIN
+
+**Resultado esperado**
+
+- Juan recibe un solo correo «¡Bienvenido a la Escuela de Prevención, Juan!», con sus 2 cursos y el enlace a /mis-cursos
+- El mismo aviso queda en su campana
+
+**Nota:** Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso.
+
+```gherkin
+  @CP-NOT-26 @media @propuesto
+  Escenario: Bienvenida al activar la cuenta
+    Dado Juan, pre-matriculado en Empresa Andina, con 2 cursos pendientes
+    Cuando Juan activa su cuenta con el código de su correo y su PIN
+    Entonces Juan recibe un solo correo «¡Bienvenido a la Escuela de Prevención, Juan!», con sus 2 cursos y el enlace a /mis-cursos
+    Y El mismo aviso queda en su campana
+```
+
+### CP-NOT-27 · Una ruta asignada, un solo correo
+
+**Actor:** Admin empresa · **Reglas:** RN-NOT-08, RN-RUT-02 · **Prioridad:** Media
+
+**Dado** Juan, activo en Empresa Andina, y una ruta activa con 2 cursos que él no tiene
+
+**Pasos**
+
+1. María asigna la ruta al puesto de Juan
+2. Corre la evaluación diaria después de la asignación
+
+**Resultado esperado**
+
+- Juan queda matriculado en los 2 cursos y recibe un solo correo, «Tienes una ruta nueva», con el enlace a la ruta
+- No recibe ningún correo de curso asignado por esos cursos
+
+**Nota:** Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso.
+
+```gherkin
+  @CP-NOT-27 @media @propuesto
+  Escenario: Una ruta asignada, un solo correo
+    Dado Juan, activo en Empresa Andina, y una ruta activa con 2 cursos que él no tiene
+    Cuando María asigna la ruta al puesto de Juan
+    Y Corre la evaluación diaria después de la asignación
+    Entonces Juan queda matriculado en los 2 cursos y recibe un solo correo, «Tienes una ruta nueva», con el enlace a la ruta
+    Y No recibe ningún correo de curso asignado por esos cursos
+```
+
+### CP-NOT-28 · Curso aprobado, con su certificado
+
+**Actor:** Trabajador · **Reglas:** RN-NOT-08, RN-CER-01 · **Prioridad:** Media
+
+**Dado** Juan, de Empresa Andina, con la evaluación final de un curso por rendir
+
+**Pasos**
+
+1. Juan aprueba la evaluación
+
+**Resultado esperado**
+
+- Juan recibe un solo correo «¡Aprobaste …!», con su nota, el vencimiento del certificado y el enlace a /certificados
+- En la campana hay un solo aviso de ese curso: «Ya tienes tu certificado de …»
+
+**Nota:** Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso.
+
+```gherkin
+  @CP-NOT-28 @media @propuesto
+  Escenario: Curso aprobado, con su certificado
+    Dado Juan, de Empresa Andina, con la evaluación final de un curso por rendir
+    Cuando Juan aprueba la evaluación
+    Entonces Juan recibe un solo correo «¡Aprobaste …!», con su nota, el vencimiento del certificado y el enlace a /certificados
+    Y En la campana hay un solo aviso de ese curso: «Ya tienes tu certificado de …»
+```
+
+### CP-NOT-29 · Ruta completada al aprobar el último curso
+
+**Actor:** Trabajador · **Reglas:** RN-NOT-08, RN-RUT-02 · **Prioridad:** Media
+
+**Dado** Juan, de Empresa Andina, con una ruta de 2 cursos y solo el primero aprobado
+
+**Pasos**
+
+1. Juan aprueba la evaluación
+
+**Resultado esperado**
+
+- Juan recibe un solo correo «¡Completaste la ruta …!», con el enlace a /logros
+
+**Nota:** Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso.
+
+```gherkin
+  @CP-NOT-29 @media @propuesto
+  Escenario: Ruta completada al aprobar el último curso
+    Dado Juan, de Empresa Andina, con una ruta de 2 cursos y solo el primero aprobado
+    Cuando Juan aprueba la evaluación
+    Entonces Juan recibe un solo correo «¡Completaste la ruta …!», con el enlace a /logros
+```
+
+### CP-NOT-30 · Sin más intentos: avisa a su supervisor y a su empresa
+
+**Actor:** Supervisor · Admin empresa · **Reglas:** RN-NOT-08, RN-EVA-05, RN-SEG-08 · **Prioridad:** Media
+
+**Dado** Juan, de Planta Lima, con 2 intentos desaprobados, y un supervisor en Planta Lima y otro en Planta Callao
+
+**Pasos**
+
+1. Juan desaprueba su tercer intento
+
+**Resultado esperado**
+
+- El supervisor de Planta Lima recibe un solo correo, con el enlace a la ficha de Juan
+- María, admin de la empresa, recibe un solo correo, con el enlace a los matriculados del curso
+- El supervisor de Planta Callao no recibe nada
+
+**Nota:** Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso.
+
+```gherkin
+  @CP-NOT-30 @media @propuesto
+  Escenario: Sin más intentos: avisa a su supervisor y a su empresa
+    Dado Juan, de Planta Lima, con 2 intentos desaprobados, y un supervisor en Planta Lima y otro en Planta Callao
+    Cuando Juan desaprueba su tercer intento
+    Entonces El supervisor de Planta Lima recibe un solo correo, con el enlace a la ficha de Juan
+    Y María, admin de la empresa, recibe un solo correo, con el enlace a los matriculados del curso
+    Y El supervisor de Planta Callao no recibe nada
+```
+
+### CP-NOT-31 · Importación terminada
+
+**Actor:** Admin empresa · **Reglas:** RN-NOT-08, RN-USR-07 · **Prioridad:** Media
+
+**Dado** María con un Excel de 3 trabajadores, uno de ellos con una sede que no existe
+
+**Pasos**
+
+1. María importa el Excel
+
+**Resultado esperado**
+
+- María recibe un solo correo «Tu importación terminó: 2 trabajadores cargados», que dice que 1 fila tiene errores, con el enlace a /admin/usuarios
+- Otro admin de la empresa no recibe ese correo
+
+**Nota:** Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso.
+
+```gherkin
+  @CP-NOT-31 @media @propuesto
+  Escenario: Importación terminada
+    Dado María con un Excel de 3 trabajadores, uno de ellos con una sede que no existe
+    Cuando María importa el Excel
+    Entonces María recibe un solo correo «Tu importación terminó: 2 trabajadores cargados», que dice que 1 fila tiene errores, con el enlace a /admin/usuarios
+    Y Otro admin de la empresa no recibe ese correo
+```
+
+### CP-NOT-32 · El interruptor de Integraciones no detiene los correos fijos
+
+**Actor:** Superadmin · **Reglas:** RN-NOT-08, RN-INT-04 · **Prioridad:** Media
+
+**Dado** la integración de correo de la plataforma, con su interruptor por mensaje
+
+**Pasos**
+
+1. El superadmin abre los mensajes de la integración de correo
+2. Intenta apagar ahí «Restablecer contraseña»
+
+**Resultado esperado**
+
+- Los 12 correos fijos figuran siempre activos y sin interruptor
+- Apagarlo responde 422 VALIDACION y sigue activo
+
+**Nota:** Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso.
+
+```gherkin
+  @CP-NOT-32 @media @propuesto
+  Escenario: El interruptor de Integraciones no detiene los correos fijos
+    Dado la integración de correo de la plataforma, con su interruptor por mensaje
+    Cuando El superadmin abre los mensajes de la integración de correo
+    Y Intenta apagar ahí «Restablecer contraseña»
+    Entonces Los 12 correos fijos figuran siempre activos y sin interruptor
+    Y Apagarlo responde 422 VALIDACION y sigue activo
 ```
 
 ## Reportes
@@ -11130,7 +11316,7 @@ T-103 (#497) agrega CP-EVA-17 y CP-EVA-18 con la etiqueta `@propuesto` (el sorte
 
 NOVIT aprobó el 22/12/2026, para la puerta de la etapa 5 (#386), los 24 casos que seguían con `@propuesto`: CP-COM-22, CP-COM-23, CP-COM-24, CP-CUR-19, CP-CUR-20, CP-CUR-21, CP-CUR-22, CP-INI-01, CP-INI-02, CP-NOT-16, CP-NOT-17, CP-NOT-18, CP-ORG-20, CP-PRO-25, CP-REP-12, CP-REP-13, CP-REP-14, CP-REP-15, CP-RUT-14, CP-USR-26, CP-USR-27, CP-USR-28, CP-USR-29, CP-USR-30. Dejan la etiqueta; los totales no cambian.
 
-T-135 (#562) agrega RN-NOT-08 a RN-NOT-10 (plantillas de correo por rol, momento de envío y modo de pruebas, aprobado por NOVIT el 24/12/2026) y CP-NOT-19 a CP-NOT-25 con la etiqueta `@propuesto`, y los activa en `e2e/casos/activos.ts`: 369 códigos CP; la e2e cuenta 368. Ajusta RN-CER-01, RN-ENC-07 y RN-NOT-06.
+T-135 (#562) agrega RN-NOT-08 a RN-NOT-10 (plantillas de correo por rol, momento de envío y modo de pruebas, aprobado por NOVIT el 24/12/2026) y CP-NOT-19 a CP-NOT-32 con la etiqueta `@propuesto`, y los activa en `e2e/casos/activos.ts`: 376 códigos CP; la e2e cuenta 375. Cambia el último resultado de CP-CER-12 (ya sale el correo de curso aprobado). Ajusta RN-CER-01, RN-ENC-07, RN-NOT-06, RN-RUT-02 y RN-USR-07.
 
 | Módulo | Reglas | Con caso | Sin caso |
 | --- | --- | --- | --- |

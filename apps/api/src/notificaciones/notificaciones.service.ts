@@ -45,6 +45,7 @@ import {
   esHorarioNocturno,
   esperaHastaApertura,
   PLANTILLAS_DE_SOLICITUD,
+  NOMBRE_REMITENTE,
   REMITENTE_ADMINISTRACION,
   remitente,
   textoDeError,
@@ -351,7 +352,9 @@ export class Notificaciones implements OnModuleInit {
       const correoPermitido =
         solicitud.origen === 'solicitud' ||
         (correo.activa &&
-          (correo.flujos.get(claveFlujoMensaje('correo', solicitud.plantilla)) ?? true));
+          // RN-NOT-08: los 12 correos fijos no tienen interruptor (NOVIT, 24/12/2026).
+          (correoCatalogo?.fija === true ||
+            (correo.flujos.get(claveFlujoMensaje('correo', solicitud.plantilla)) ?? true)));
       const conCorreo = solicitud.canales?.includes('correo') ?? true;
       const conWhatsapp = solicitud.canales?.includes('whatsapp') ?? true;
 
@@ -813,7 +816,7 @@ export class Notificaciones implements OnModuleInit {
     }
     if (audiencia === 'administracion' || portal === null) {
       return correo?.remitenteAdministrador
-        ? `NOVIT Learning <${correo.remitenteAdministrador}>`
+        ? `${NOMBRE_REMITENTE} <${correo.remitenteAdministrador}>`
         : REMITENTE_ADMINISTRACION;
     }
     return remitente(audiencia, portal);

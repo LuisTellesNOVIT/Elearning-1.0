@@ -32,7 +32,7 @@ import {
   SERVICIO_WHATSAPP,
   type ServicioWhatsapp,
 } from '../infraestructura/whatsapp/servicio-whatsapp.js';
-import { PLANTILLAS_DE_SOLICITUD } from '../notificaciones/reglas-envio.js';
+import { NOMBRE_REMITENTE, PLANTILLAS_DE_SOLICITUD } from '../notificaciones/reglas-envio.js';
 import {
   RELOJ_NOTIFICACIONES,
   type RelojNotificaciones,
@@ -421,14 +421,18 @@ export class IntegracionesService {
       const titulo = TITULOS_MENSAJES[base] ?? plantillaCorreo(base)?.nombre ?? base;
       if (f.tipo === 'correo') {
         const solicitud = PLANTILLAS_DE_SOLICITUD.has(p.clave);
+        // RN-NOT-08: los 12 correos fijos no se desactivan tampoco desde aquí.
+        const fija = plantillaCorreo(p.clave)?.fija === true;
         return {
           clave,
           titulo,
           detalle: solicitud
             ? 'Lo pide la propia persona: siempre activo'
-            : 'Aviso de la plataforma (de 07:00 a 21:00)',
-          activo: solicitud ? true : (valores.get(clave) ?? true),
-          editable: !solicitud,
+            : fija
+              ? 'De seguridad y acceso: siempre activo'
+              : 'Aviso de la plataforma (de 07:00 a 21:00)',
+          activo: solicitud || fija ? true : (valores.get(clave) ?? true),
+          editable: !solicitud && !fija,
         };
       }
       const aprobada = p.activa && p.meta_template !== null;
@@ -913,7 +917,7 @@ export class IntegracionesService {
       try {
         await this.correo.enviar({
           para: [destino],
-          de: `NOVIT Learning <${String(config.remitente_administrador)}>`,
+          de: `${NOMBRE_REMITENTE} <${String(config.remitente_administrador)}>`,
           asunto: 'Correo de prueba · NOVIT Learning',
           texto:
             'Este es un correo de prueba de la integración de correo de NOVIT Learning. Si lo recibiste, la conexión funciona.',
@@ -1105,7 +1109,7 @@ export class IntegracionesService {
       try {
         await this.correo.enviar({
           para: [await this.correoDePrueba(alcance, config)],
-          de: `NOVIT Learning <${String(config.remitente_administrador)}>`,
+          de: `${NOMBRE_REMITENTE} <${String(config.remitente_administrador)}>`,
           asunto: 'Prueba de la clave nueva · NOVIT Learning',
           texto:
             'Este correo prueba la clave nueva del proveedor de correo. Si lo recibiste, la clave funciona.',

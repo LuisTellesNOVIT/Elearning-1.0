@@ -229,3 +229,54 @@ Característica: Notificaciones
     Y Se envía una prueba de la encuesta
     Entonces El botón de la primera lleva a /mis-cursos, sin inventar un curso
     Y La segunda dice que es una muestra y no trae ningún enlace de encuesta
+
+  @CP-NOT-26 @media @propuesto
+  Escenario: Bienvenida al activar la cuenta
+    Dado Juan, pre-matriculado en Empresa Andina, con 2 cursos pendientes
+    Cuando Juan activa su cuenta con el código de su correo y su PIN
+    Entonces Juan recibe un solo correo «¡Bienvenido a la Escuela de Prevención, Juan!», con sus 2 cursos y el enlace a /mis-cursos
+    Y El mismo aviso queda en su campana
+
+  @CP-NOT-27 @media @propuesto
+  Escenario: Una ruta asignada, un solo correo
+    Dado Juan, activo en Empresa Andina, y una ruta activa con 2 cursos que él no tiene
+    Cuando María asigna la ruta al puesto de Juan
+    Y Corre la evaluación diaria después de la asignación
+    Entonces Juan queda matriculado en los 2 cursos y recibe un solo correo, «Tienes una ruta nueva», con el enlace a la ruta
+    Y No recibe ningún correo de curso asignado por esos cursos
+
+  @CP-NOT-28 @media @propuesto
+  Escenario: Curso aprobado, con su certificado
+    Dado Juan, de Empresa Andina, con la evaluación final de un curso por rendir
+    Cuando Juan aprueba la evaluación
+    Entonces Juan recibe un solo correo «¡Aprobaste …!», con su nota, el vencimiento del certificado y el enlace a /certificados
+    Y En la campana hay un solo aviso de ese curso: «Ya tienes tu certificado de …»
+
+  @CP-NOT-29 @media @propuesto
+  Escenario: Ruta completada al aprobar el último curso
+    Dado Juan, de Empresa Andina, con una ruta de 2 cursos y solo el primero aprobado
+    Cuando Juan aprueba la evaluación
+    Entonces Juan recibe un solo correo «¡Completaste la ruta …!», con el enlace a /logros
+
+  @CP-NOT-30 @media @propuesto
+  Escenario: Sin más intentos: avisa a su supervisor y a su empresa
+    Dado Juan, de Planta Lima, con 2 intentos desaprobados, y un supervisor en Planta Lima y otro en Planta Callao
+    Cuando Juan desaprueba su tercer intento
+    Entonces El supervisor de Planta Lima recibe un solo correo, con el enlace a la ficha de Juan
+    Y María, admin de la empresa, recibe un solo correo, con el enlace a los matriculados del curso
+    Y El supervisor de Planta Callao no recibe nada
+
+  @CP-NOT-31 @media @propuesto
+  Escenario: Importación terminada
+    Dado María con un Excel de 3 trabajadores, uno de ellos con una sede que no existe
+    Cuando María importa el Excel
+    Entonces María recibe un solo correo «Tu importación terminó: 2 trabajadores cargados», que dice que 1 fila tiene errores, con el enlace a /admin/usuarios
+    Y Otro admin de la empresa no recibe ese correo
+
+  @CP-NOT-32 @media @propuesto
+  Escenario: El interruptor de Integraciones no detiene los correos fijos
+    Dado la integración de correo de la plataforma, con su interruptor por mensaje
+    Cuando El superadmin abre los mensajes de la integración de correo
+    Y Intenta apagar ahí «Restablecer contraseña»
+    Entonces Los 12 correos fijos figuran siempre activos y sin interruptor
+    Y Apagarlo responde 422 VALIDACION y sigue activo

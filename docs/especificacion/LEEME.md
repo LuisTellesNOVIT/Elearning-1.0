@@ -23,7 +23,7 @@ Plataforma de capacitación SST «Escuela de Prevención» que FeSeguros ofrece 
 | 5 | `especificacion/06-reglas-de-negocio-y-validacion.md` | 167 reglas RN-MÓDULO-NN con mensaje, capa y código HTTP |
 | 6 | `especificacion/07-api-rest.md` | 195 endpoints en 17 dominios, integración Emifast con ejemplos y códigos de error |
 | 7 | `especificacion/08-maquinas-de-estado.md` | 19 entidades con estados y transiciones permitidas (Mermaid) |
-| 8 | `especificacion/09-casos-de-prueba.md` | 362 casos de aceptación con pasos, resultado esperado y Gherkin, y la cobertura de las reglas |
+| 8 | `especificacion/09-casos-de-prueba.md` | 376 casos de aceptación con pasos, resultado esperado y Gherkin, y la cobertura de las reglas |
 | — | `especificacion/gherkin/*.feature` | Los mismos casos en Gherkin, uno por módulo, para Playwright o Jest |
 | — | `especificacion/especificacion.json` | Todo lo anterior en JSON, para leerlo por programa |
 | — | `prototipo/Índice.dc.html` | Prototipos navegables. Abrir con doble clic en Chrome o Edge; funcionan sin internet, salvo las fuentes |

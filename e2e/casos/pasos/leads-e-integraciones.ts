@@ -1054,5 +1054,7 @@ Entonces(
 Entonces('El del admin sale desde notificaciones@novitlearning.pe', async ({ contexto }) => {
   const r = leer<Remitentes>(contexto, 'remitentes');
   const intentos = await intentosPara(r.api, r.admin);
-  expect(intentos.map((i) => i.de)).toEqual(['NOVIT Learning <notificaciones@novitlearning.pe>']);
+  expect(intentos.map((i) => i.de)).toEqual([
+    'Escuela de Prevención <notificaciones@novitlearning.pe>',
+  ]);
 });

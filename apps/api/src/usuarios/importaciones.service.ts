@@ -16,6 +16,7 @@ import {
   type AlmacenArchivos,
 } from '../infraestructura/archivos/almacen-archivos.js';
 import { SERVICIO_COLAS, type ServicioColas } from '../infraestructura/colas/servicio-colas.js';
+import { AvisosPorHecho } from '../notificaciones/avisos-hecho/avisos-hecho.tarea.js';
 import { exigirEnAlcance, noEncontrado } from '../seguridad/alcance.js';
 import type { AlcanceSolicitud } from '../seguridad/sesion.js';
 import { validarAlta } from './alta.js';
@@ -113,6 +114,7 @@ export class ImportacionesService implements OnModuleInit {
     private readonly usuarios: UsuariosService,
     @Inject(ALMACEN_ARCHIVOS) private readonly archivos: AlmacenArchivos,
     @Inject(SERVICIO_COLAS) private readonly colas: ServicioColas,
+    private readonly avisos: AvisosPorHecho,
   ) {}
 
   /** En Vercel el consumidor del tema (servicio `cola-usuarios-importacion`, #141) llama a este procesador. */
@@ -367,6 +369,13 @@ export class ImportacionesService implements OnModuleInit {
       }),
     );
     await this.guardar(final);
+    // T-135 (#562): «Tu importación terminó», a quien subió el archivo.
+    await this.avisos.importacionTerminada({
+      importacion_id: resultado.id,
+      usuario_id: resultado.emitido_por,
+      correctos: final.creados,
+      errores: final.con_error,
+    });
   }
 
   /** Compensación de `iniciar`: borra el archivo y el resultado de una importación no encolada. */

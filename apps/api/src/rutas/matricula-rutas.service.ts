@@ -8,6 +8,8 @@ import {
 } from '@novit/reglas';
 import { BaseDatos } from '../base-datos/base-datos.js';
 import { SERVICIO_COLAS, type ServicioColas } from '../infraestructura/colas/servicio-colas.js';
+import { AvisosPorHecho } from '../notificaciones/avisos-hecho/avisos-hecho.tarea.js';
+import { EventosAutomatizacion } from '../notificaciones/automatizaciones/automatizaciones.tarea.js';
 import { MatriculaService } from '../matricula/matricula.service.js';
 import { asignacionesDe } from './prerrequisitos.js';
 
@@ -62,6 +64,10 @@ export interface ResultadoCorrida {
   creadas: number;
   omitidas: number;
   omitidos: OmisionRuta[];
+  /** Personas a las que esta corrida les dio la ruta: reciben un solo aviso (T-135 #562). */
+  asignados: string[];
+  /** Matrículas de cursos agregados a una ruta que ya tenían: avisan como curso asignado. */
+  agregadas: string[];
 }
 
 interface AsignacionACorrer {
@@ -69,6 +75,7 @@ interface AsignacionACorrer {
   tipo: TipoAsignacion;
   objetivo_id: string;
   plazo_dias: number | null;
+  creado_en: Date;
 }
 
 const SELECCION_CURSO = {
@@ -95,6 +102,8 @@ export class MatriculaRutasService implements OnModuleInit {
   constructor(
     private readonly bd: BaseDatos,
     @Inject(SERVICIO_COLAS) private readonly colas: ServicioColas,
+    private readonly avisos: AvisosPorHecho,
+    private readonly automatizaciones: EventosAutomatizacion,
   ) {}
 
   onModuleInit(): void {
@@ -139,7 +148,7 @@ export class MatriculaRutasService implements OnModuleInit {
 
   /** Procesador del tema. Devuelve el resultado de cada asignación que corrió (para las pruebas). */
   async procesar(carga: CargaMatriculaRutas): Promise<Map<string, ResultadoCorrida>> {
-    return this.bd.conContexto(
+    const resultados = await this.bd.conContexto(
       CONTEXTO_SISTEMA,
       async (tx) => {
         switch (carga.tipo) {
@@ -153,11 +162,27 @@ export class MatriculaRutasService implements OnModuleInit {
       },
       { timeout: 120_000 },
     );
+    await this.avisarTrasConfirmar(resultados);
+    return resultados;
+  }
+
+  /**
+   * T-135 (#562): después de confirmar, un correo por la ruta («Tienes una ruta nueva»), no uno por
+   * curso. Los cursos agregados después a una ruta que ya tenían avisan cada uno como asignado.
+   */
+  async avisarTrasConfirmar(
+    corridas: Iterable<readonly [string, Pick<ResultadoCorrida, 'asignados' | 'agregadas'>]>,
+  ): Promise<void> {
+    for (const [asignacionId, r] of corridas) {
+      await this.avisos.rutaAsignada(asignacionId, r.asignados);
+      await this.automatizaciones.matriculasCreadas(r.agregadas);
+    }
   }
 
   /**
    * Para quien ya tiene una transacción abierta con el usuario recién creado o cambiado (Emifast,
-   * solicitud aprobada): matricula en ella, sin cola.
+   * solicitud aprobada): matricula en ella, sin cola. Al confirmar, quien llama pasa el resultado a
+   * `avisarTrasConfirmar`.
    */
   async matricularUsuarioEnTransaccion(
     tx: TransaccionPrisma,
@@ -175,7 +200,14 @@ export class MatriculaRutasService implements OnModuleInit {
     // Una asignación quitada antes de que corra la cola ya no matricula (P-111, #210).
     const a = await tx.rutaAsignacion.findUnique({
       where: { id: asignacionId },
-      select: { id: true, tipo: true, objetivo_id: true, plazo_dias: true, ruta_id: true },
+      select: {
+        id: true,
+        tipo: true,
+        objetivo_id: true,
+        plazo_dias: true,
+        ruta_id: true,
+        creado_en: true,
+      },
     });
     if (a === null) return resultados;
     const ruta = await this.rutaActiva(tx, a.ruta_id);
@@ -201,10 +233,13 @@ export class MatriculaRutasService implements OnModuleInit {
     const asignaciones = await tx.rutaAsignacion.findMany({
       where: { ruta_id: ruta.id },
       orderBy: [{ creado_en: 'asc' }, { id: 'asc' }],
-      select: { id: true, tipo: true, objetivo_id: true, plazo_dias: true },
+      select: { id: true, tipo: true, objetivo_id: true, plazo_dias: true, creado_en: true },
     });
     for (const a of asignaciones) {
-      resultados.set(a.id, await this.correr(tx, ruta, a, cursos, null, 'ruta'));
+      resultados.set(
+        a.id,
+        await this.correr(tx, ruta, a, cursos, null, 'ruta', { agregados: cursoIds !== undefined }),
+      );
     }
     return resultados;
   }
@@ -224,7 +259,14 @@ export class MatriculaRutasService implements OnModuleInit {
     const asignaciones = await tx.rutaAsignacion.findMany({
       where: { ruta: { empresa_id: u.empresa_id, estado: 'activa' }, OR: asignacionesDe(u) },
       orderBy: [{ creado_en: 'asc' }, { id: 'asc' }],
-      select: { id: true, tipo: true, objetivo_id: true, plazo_dias: true, ruta_id: true },
+      select: {
+        id: true,
+        tipo: true,
+        objetivo_id: true,
+        plazo_dias: true,
+        ruta_id: true,
+        creado_en: true,
+      },
     });
     const rutas = new Map<string, Awaited<ReturnType<MatriculaRutasService['rutaActiva']>>>();
     for (const a of asignaciones) {
@@ -273,7 +315,7 @@ export class MatriculaRutasService implements OnModuleInit {
     }[],
     soloUsuarios: readonly string[] | null,
     evento: ResultadoCorrida['evento'],
-    opciones: { siempre?: boolean } = {},
+    opciones: { siempre?: boolean; agregados?: boolean } = {},
   ): Promise<ResultadoCorrida> {
     const campos: Record<TipoAsignacion, string> = {
       puesto: 'puesto_id',
@@ -297,6 +339,9 @@ export class MatriculaRutasService implements OnModuleInit {
         nombres: true,
         apellido_paterno: true,
         apellido_materno: true,
+        puesto_id: true,
+        area_id: true,
+        sede_id: true,
       },
       orderBy: [{ apellido_paterno: 'asc' }, { nombres: 'asc' }, { id: 'asc' }],
     });
@@ -305,6 +350,8 @@ export class MatriculaRutasService implements OnModuleInit {
     const ids = usuarios.map((u) => u.id);
     let creadas = 0;
     const omitidos: OmisionRuta[] = [];
+    const matriculados = new Set<string>();
+    const creadasIds: string[] = [];
     for (const curso of cursos) {
       if (ids.length === 0) break;
       const omitir = (u: (typeof usuarios)[number], regla: string, motivo: string) => {
@@ -345,6 +392,10 @@ export class MatriculaRutasService implements OnModuleInit {
         fecha_limite: fechaLimite,
       });
       creadas += nuevas.length;
+      for (const m of nuevas) {
+        matriculados.add(m.usuario_id);
+        creadasIds.push(m.id);
+      }
       // RN-PRO-01: otra corrida se adelantó con alguno; el índice único lo saltó.
       const hechas = new Set(nuevas.map((m) => m.usuario_id));
       for (const t of aCrear) {
@@ -354,11 +405,36 @@ export class MatriculaRutasService implements OnModuleInit {
         }
       }
     }
+    // T-135 (#562): a quién le llega la ruta. Al asignarla, a quienes no la tenían ya por otra
+    // asignación; en los demás casos (cambio de puesto, ruta reactivada), a quienes matriculó.
+    const otras =
+      evento === 'asignacion'
+        ? await tx.rutaAsignacion.findMany({
+            where: { ruta_id: ruta.id, creado_en: { lt: a.creado_en }, id: { not: a.id } },
+            select: { tipo: true, objetivo_id: true },
+          })
+        : [];
+    const yaLaTenia = (u: (typeof usuarios)[number]): boolean =>
+      asignacionesDe({ ...u, empresa_id: ruta.empresa_id }).some((v) =>
+        otras.some((o) => o.tipo === v.tipo && o.objetivo_id === v.objetivo_id),
+      );
+    const asignados =
+      opciones.agregados === true
+        ? []
+        : usuarios
+            .filter(
+              (u) =>
+                u.estado === 'activo' &&
+                (evento === 'asignacion' ? !yaLaTenia(u) : matriculados.has(u.id)),
+            )
+            .map((u) => u.id);
     const resultado: ResultadoCorrida = {
       evento,
       creadas,
       omitidas: omitidos.length,
       omitidos: omitidos.slice(0, OMITIDOS_GUARDADOS),
+      asignados,
+      agregadas: opciones.agregados === true ? creadasIds : [],
     };
     if (opciones.siempre === true || creadas > 0) {
       await registrarAuditoria(tx, {

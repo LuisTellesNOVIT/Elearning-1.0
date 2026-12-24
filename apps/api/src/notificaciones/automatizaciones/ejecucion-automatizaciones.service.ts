@@ -14,6 +14,7 @@ import {
 import { BaseDatos } from '../../base-datos/base-datos.js';
 import { esViolacionUnica } from '../../comun/errores-negocio.js';
 import { CONFIGURACION, type Configuracion } from '../../configuracion/configuracion.js';
+import { imagenDeCurso } from '../imagen-curso.js';
 import { idDeClave, Notificaciones } from '../notificaciones.service.js';
 import { armarMensaje } from '../reglas-envio.js';
 
@@ -311,6 +312,9 @@ async function candidatosDe(
         ...base,
         estado: { in: [...ESTADOS_EN_MARCHA] },
         creado_en: { gte: a.vigente_desde ?? a.creado_en },
+        // T-135 (#562): una ruta avisa con un solo correo (ruta_asignada), no uno por curso. Con días
+        // es otro mensaje (un recordatorio posterior) y sale igual.
+        ...((a.dias ?? 0) === 0 ? { origen: { not: 'ruta' } } : {}),
       });
       break;
     case 'curso_por_vencer':
@@ -438,16 +442,6 @@ function diasDelMensaje(a: Automatizacion, c: Candidato, ahora: Date): number {
   if (a.evento !== 'inactividad') return a.dias ?? 0;
   const desde = c.ultimo_avance ?? c.creado_en;
   return desde === undefined ? (a.dias ?? 0) : diasDeLima(desde, ahora);
-}
-
-/**
- * T-135 (#562): foto del curso para el correo. Solo las rutas públicas de la web («/muestra/cursos/»):
- * las portadas subidas viven en el almacén privado y su enlace vence.
- */
-function imagenDeCurso(portada: string | null): { imagen?: string } {
-  return portada !== null && /^\/muestra\/cursos\/[\w-]+\.jpg$/.test(portada)
-    ? { imagen: portada }
-    : {};
 }
 
 function recortar(texto: string, largo: number): string {
