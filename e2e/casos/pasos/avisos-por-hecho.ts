@@ -63,7 +63,6 @@ interface Flujo {
   clave: string;
   activo: boolean;
   editable: boolean;
-  detalle: string;
 }
 
 const exigir = <T>(valor: T | undefined, que: string): T => {
@@ -466,6 +465,20 @@ Entonces(exacto('Otro admin de la empresa no recibe ese correo'), async ({ mundo
 // ── CP-NOT-32 · Los correos fijos no se apagan en Integraciones ──────────────
 
 const FIJO = 'correo.recuperacion_password';
+const FIJOS = [
+  'activacion_enlace',
+  'activacion_codigo',
+  'pin_recuperacion',
+  'solicitud_codigo',
+  'solicitud_aprobada',
+  'solicitud_reenvio_enlace',
+  'activacion_alerta_identidad',
+  'invitacion',
+  'codigo_2fa',
+  'recuperacion_password',
+  'correo_cambio_codigo',
+  'correo_cambio_aviso',
+].map((clave) => `correo.${clave}`);
 async function flujosDelCorreo(): Promise<Flujo[]> {
   const r = await api('GET', '/integraciones', { token: await tokenSuperadmin() });
   expect(r.estado, JSON.stringify(r.cuerpo)).toBe(200);
@@ -495,12 +508,8 @@ Cuando(exacto('Intenta apagar ahí «Restablecer contraseña»'), async ({ mundo
   });
 });
 Entonces(exacto('Los 12 correos fijos figuran siempre activos y sin interruptor'), ({ mundo }) => {
-  const fijos = exigir(escena(mundo).flujos, 'los mensajes').filter(
-    (f) => f.detalle === 'De seguridad y acceso: siempre activo',
-  );
-  expect(fijos.map((f) => f.clave)).toEqual(
-    expect.arrayContaining([FIJO, 'correo.activacion_alerta_identidad']),
-  );
+  const fijos = exigir(escena(mundo).flujos, 'los mensajes').filter((f) => FIJOS.includes(f.clave));
+  expect(fijos.map((f) => f.clave).sort()).toEqual([...FIJOS].sort());
   for (const f of fijos) expect(f).toMatchObject({ activo: true, editable: false });
 });
 Entonces(exacto('Apagarlo responde 422 VALIDACION y sigue activo'), async ({ mundo }) => {
