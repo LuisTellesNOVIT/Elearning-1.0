@@ -2,7 +2,7 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
-377 casos de aceptación con pasos, resultado esperado y Gherkin listo para Playwright / Jest.
+385 casos de aceptación con pasos, resultado esperado y Gherkin listo para Playwright / Jest.
 
 Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca un caso que NOVIT todavía no aprobó. `@reemplazado` marca un caso que otro reemplazó: conserva su código, pero la e2e no lo ejecuta ni lo cuenta, y su nota dice qué caso lo reemplaza (CP-INT-12, T-58 #377).
 
@@ -8404,6 +8404,268 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
     Y Andina sigue con los 5 días que eligió
 ```
 
+### CP-NOT-36 · Resumen semanal del supervisor y del admin de empresa
+
+**Actor:** Sistema · **Reglas:** RN-NOT-12, RN-NOT-09, RN-REP-04 · **Prioridad:** Alta
+
+**Dado** la empresa Andina con 2 trabajadores activos con cursos obligatorios: Rosa, de Planta Lima, atrasada, y Elena, de Planta Callao, al día; y los dos resúmenes en su momento original, los lunes a las 08:00
+
+**Pasos**
+
+1. Llega el lunes a las 08:00
+2. La tarea vuelve a correr a las 08:15
+
+**Resultado esperado**
+
+- El admin de Andina recibe un correo con el % de cumplimiento, los trabajadores al día y los atrasados de su Tablero
+- El supervisor de Planta Lima recibe un correo con «0 % al día» y 1 trabajador atrasado: no cuenta a Elena
+- Nadie recibe un segundo correo esa semana
+- Una empresa sin trabajadores con cursos obligatorios no recibe ninguno
+
+**Nota:** Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso.
+
+```gherkin
+  @CP-NOT-36 @alta @propuesto
+  Escenario: Resumen semanal del supervisor y del admin de empresa
+    Dado la empresa Andina con 2 trabajadores activos con cursos obligatorios: Rosa, de Planta Lima, atrasada, y Elena, de Planta Callao, al día; y los dos resúmenes en su momento original, los lunes a las 08:00
+    Cuando Llega el lunes a las 08:00
+    Y La tarea vuelve a correr a las 08:15
+    Entonces El admin de Andina recibe un correo con el % de cumplimiento, los trabajadores al día y los atrasados de su Tablero
+    Y El supervisor de Planta Lima recibe un correo con «0 % al día» y 1 trabajador atrasado: no cuenta a Elena
+    Y Nadie recibe un segundo correo esa semana
+    Y Una empresa sin trabajadores con cursos obligatorios no recibe ninguno
+```
+
+### CP-NOT-37 · Atrasados: solo cuando hay casos nuevos
+
+**Actor:** Sistema · **Reglas:** RN-NOT-12, RN-SEG-08 · **Prioridad:** Alta
+
+**Dado** Rosa, de Planta Lima, con un curso obligatorio que vence el 04/03
+
+**Pasos**
+
+1. Llegan las 08:00 del 05/03
+2. Llegan las 08:00 del 06/03 sin nuevos atrasos
+
+**Resultado esperado**
+
+- El 05/03 el supervisor de Planta Lima y el admin de la empresa reciben el aviso con el total de atrasados de su Tablero
+- El 06/03 no sale ninguno
+- El supervisor de otra sede no recibe nada
+
+**Nota:** Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso.
+
+```gherkin
+  @CP-NOT-37 @alta @propuesto
+  Escenario: Atrasados: solo cuando hay casos nuevos
+    Dado Rosa, de Planta Lima, con un curso obligatorio que vence el 04/03
+    Cuando Llegan las 08:00 del 05/03
+    Y Llegan las 08:00 del 06/03 sin nuevos atrasos
+    Entonces El 05/03 el supervisor de Planta Lima y el admin de la empresa reciben el aviso con el total de atrasados de su Tablero
+    Y El 06/03 no sale ninguno
+    Y El supervisor de otra sede no recibe nada
+```
+
+### CP-NOT-38 · Certificados vencidos y del equipo por vencer
+
+**Actor:** Sistema · **Reglas:** RN-NOT-12, RN-CER-04 · **Prioridad:** Alta
+
+**Dado** Rosa, de Planta Lima, con un certificado que vence el 04/03 y otro que vence el 05/04, y la empresa con 30 días de alerta de vencimiento
+
+**Pasos**
+
+1. Llegan las 08:00 del 05/03
+2. Llegan las 08:00 del 06/03
+
+**Resultado esperado**
+
+- El 05/03 Rosa recibe «Tu certificado de {{curso}} venció», con la fecha 04/03 y el botón al curso
+- El 06/03 el supervisor recibe «1 certificados de tu equipo vencen pronto»
+- Ninguno se repite al día siguiente
+- Si Rosa ya se recertificó, no recibe el aviso
+
+**Nota:** Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso.
+
+```gherkin
+  @CP-NOT-38 @alta @propuesto
+  Escenario: Certificados vencidos y del equipo por vencer
+    Dado Rosa, de Planta Lima, con un certificado que vence el 04/03 y otro que vence el 05/04, y la empresa con 30 días de alerta de vencimiento
+    Cuando Llegan las 08:00 del 05/03
+    Y Llegan las 08:00 del 06/03
+    Entonces El 05/03 Rosa recibe «Tu certificado de {{curso}} venció», con la fecha 04/03 y el botón al curso
+    Y El 06/03 el supervisor recibe «1 certificados de tu equipo vencen pronto»
+    Y Ninguno se repite al día siguiente
+    Y Si Rosa ya se recertificó, no recibe el aviso
+```
+
+### CP-NOT-39 · Pólizas SCTR por vencer
+
+**Actor:** Sistema · **Reglas:** RN-NOT-12, RN-NOT-09, RN-ACT-02 · **Prioridad:** Alta
+
+**Dado** la póliza de Andina, que vence el 05/04, sin renovar, y el aviso con 30 días
+
+**Pasos**
+
+1. Llegan las 08:00 del 06/03
+2. Llegan las 08:00 del 07/03
+
+**Resultado esperado**
+
+- El 06/03 el admin de Andina recibe el aviso con el número y la fecha de la póliza
+- El admin de la aseguradora recibe un solo correo con la cantidad de sus empresas
+- El 07/03 no sale ninguno
+- Una póliza renovada sin cortes no se avisa
+
+**Nota:** Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso.
+
+```gherkin
+  @CP-NOT-39 @alta @propuesto
+  Escenario: Pólizas SCTR por vencer
+    Dado la póliza de Andina, que vence el 05/04, sin renovar, y el aviso con 30 días
+    Cuando Llegan las 08:00 del 06/03
+    Y Llegan las 08:00 del 07/03
+    Entonces El 06/03 el admin de Andina recibe el aviso con el número y la fecha de la póliza
+    Y El admin de la aseguradora recibe un solo correo con la cantidad de sus empresas
+    Y El 07/03 no sale ninguno
+    Y Una póliza renovada sin cortes no se avisa
+```
+
+### CP-NOT-40 · Avisos del admin de aseguradora
+
+**Actor:** Sistema · **Reglas:** RN-NOT-12, RN-REP-04 · **Prioridad:** Alta
+
+**Dado** la aseguradora FeSeguros con dos empresas activas y el umbral de bajo cumplimiento en 60 %
+
+**Pasos**
+
+1. Llega el día 1 del mes a las 08:00
+2. Andina baja de 100 % a 0 % de cumplimiento y llegan las 08:00
+3. Llegan las 08:00 del día siguiente
+
+**Resultado esperado**
+
+- El día 1 recibe el resumen del mes anterior, con el cumplimiento de su Tablero y las empresas que necesitan seguimiento
+- Al bajar Andina recibe un aviso con su nombre, su % y el botón a sus reportes
+- Al día siguiente no se repite; vuelve a salir solo si Andina sube del umbral y baja otra vez
+- El admin de otra aseguradora no recibe nada de estas empresas
+
+**Nota:** Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso.
+
+```gherkin
+  @CP-NOT-40 @alta @propuesto
+  Escenario: Avisos del admin de aseguradora
+    Dado la aseguradora FeSeguros con dos empresas activas y el umbral de bajo cumplimiento en 60 %
+    Cuando Llega el día 1 del mes a las 08:00
+    Y Andina baja de 100 % a 0 % de cumplimiento y llegan las 08:00
+    Y Llegan las 08:00 del día siguiente
+    Entonces El día 1 recibe el resumen del mes anterior, con el cumplimiento de su Tablero y las empresas que necesitan seguimiento
+    Y Al bajar Andina recibe un aviso con su nombre, su % y el botón a sus reportes
+    Y Al día siguiente no se repite; vuelve a salir solo si Andina sube del umbral y baja otra vez
+    Y El admin de otra aseguradora no recibe nada de estas empresas
+```
+
+### CP-NOT-41 · Integración caída: un aviso por caída
+
+**Actor:** Sistema · **Reglas:** RN-NOT-12, RN-INT-04 · **Prioridad:** Alta
+
+**Dado** la integración de Emifast en «Conectada»
+
+**Pasos**
+
+1. La integración pasa a «Requiere revisión»
+2. La tarea corre otras dos veces
+3. La integración vuelve a «Conectada» y cae otra vez
+
+**Resultado esperado**
+
+- El superadmin recibe un aviso con la integración, la fecha y el motivo
+- Las corridas siguientes no lo repiten
+- La segunda caída genera otro aviso
+- Si la que cae es la de correo, el aviso queda solo en la campana
+
+**Nota:** Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso.
+
+```gherkin
+  @CP-NOT-41 @alta @propuesto
+  Escenario: Integración caída: un aviso por caída
+    Dado la integración de Emifast en «Conectada»
+    Cuando La integración pasa a «Requiere revisión»
+    Y La tarea corre otras dos veces
+    Y La integración vuelve a «Conectada» y cae otra vez
+    Entonces El superadmin recibe un aviso con la integración, la fecha y el motivo
+    Y Las corridas siguientes no lo repiten
+    Y La segunda caída genera otro aviso
+    Y Si la que cae es la de correo, el aviso queda solo en la campana
+```
+
+### CP-NOT-42 · Correos fallidos y resumen de la plataforma
+
+**Actor:** Sistema · **Reglas:** RN-NOT-12 · **Prioridad:** Media
+
+**Dado** 2 correos de ayer que no llegaron y un aviso de correos fallidos que también falló
+
+**Pasos**
+
+1. Llegan las 08:00
+2. Llega el lunes a las 08:00
+
+**Resultado esperado**
+
+- El superadmin recibe «2 correos no llegaron ayer»: el propio aviso no cuenta
+- Un día sin fallos no sale ninguno
+- El lunes recibe el resumen con empresas activas, trabajadores activos, cursos aprobados y correos enviados
+
+**Nota:** Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso.
+
+```gherkin
+  @CP-NOT-42 @media @propuesto
+  Escenario: Correos fallidos y resumen de la plataforma
+    Dado 2 correos de ayer que no llegaron y un aviso de correos fallidos que también falló
+    Cuando Llegan las 08:00
+    Y Llega el lunes a las 08:00
+    Entonces El superadmin recibe «2 correos no llegaron ayer»: el propio aviso no cuenta
+    Y Un día sin fallos no sale ninguno
+    Y El lunes recibe el resumen con empresas activas, trabajadores activos, cursos aprobados y correos enviados
+```
+
+### CP-NOT-43 · La tarea corre tarde, dos veces o falla
+
+**Actor:** Sistema · **Reglas:** RN-NOT-12, RN-NOT-02, RN-NOT-08 · **Prioridad:** Alta
+
+**Dado** la plataforma recién desplegada, con trabajadores atrasados desde antes
+
+**Pasos**
+
+1. La tarea corre por primera vez
+2. El lunes la tarea no corre a las 08:00 y vuelve a las 22:00
+3. Llegan las 07:00 del martes
+4. Dos corridas coinciden
+
+**Resultado esperado**
+
+- La primera corrida no envía nada
+- A las 22:00 no sale ningún correo
+- A las 07:00 salen los resúmenes del lunes, uno por persona
+- Dos corridas a la vez no envían dos veces
+- Un aviso desactivado no sale por correo y queda en la campana
+
+**Nota:** Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso.
+
+```gherkin
+  @CP-NOT-43 @alta @propuesto
+  Escenario: La tarea corre tarde, dos veces o falla
+    Dado la plataforma recién desplegada, con trabajadores atrasados desde antes
+    Cuando La tarea corre por primera vez
+    Y El lunes la tarea no corre a las 08:00 y vuelve a las 22:00
+    Y Llegan las 07:00 del martes
+    Y Dos corridas coinciden
+    Entonces La primera corrida no envía nada
+    Y A las 22:00 no sale ningún correo
+    Y A las 07:00 salen los resúmenes del lunes, uno por persona
+    Y Dos corridas a la vez no envían dos veces
+    Y Un aviso desactivado no sale por correo y queda en la campana
+```
+
 ## Reportes
 
 ### CP-REP-01 · Programación semanal y mensual
@@ -11300,7 +11562,7 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
 
 ## Cobertura de reglas
 
-170 reglas; las 170 aparecen en al menos un caso (campo «Reglas»). RN-USR-09 tiene su primer caso en CP-EMI-19 (#225), y RN-LOG-01 a RN-LOG-08 (P-133, #254), en CP-LOG-01 a CP-LOG-07.
+171 reglas; las 171 aparecen en al menos un caso (campo «Reglas»). RN-USR-09 tiene su primer caso en CP-EMI-19 (#225), y RN-LOG-01 a RN-LOG-08 (P-133, #254), en CP-LOG-01 a CP-LOG-07.
 
 CP-COM-14, CP-COM-15 y CP-ACT-25 están aprobados por NOVIT, y los casos que ya ejercían las reglas de la versión 2.3 citan su código (#128).
 
@@ -11344,7 +11606,7 @@ T-103 (#497) agrega CP-EVA-17 y CP-EVA-18 con la etiqueta `@propuesto` (el sorte
 
 NOVIT aprobó el 22/12/2026, para la puerta de la etapa 5 (#386), los 24 casos que seguían con `@propuesto`: CP-COM-22, CP-COM-23, CP-COM-24, CP-CUR-19, CP-CUR-20, CP-CUR-21, CP-CUR-22, CP-INI-01, CP-INI-02, CP-NOT-16, CP-NOT-17, CP-NOT-18, CP-ORG-20, CP-PRO-25, CP-REP-12, CP-REP-13, CP-REP-14, CP-REP-15, CP-RUT-14, CP-USR-26, CP-USR-27, CP-USR-28, CP-USR-29, CP-USR-30. Dejan la etiqueta; los totales no cambian.
 
-T-135 (#562) agrega RN-NOT-08 a RN-NOT-10 (plantillas de correo por rol, momento de envío y modo de pruebas, aprobado por NOVIT el 24/12/2026) y CP-NOT-19 a CP-NOT-33 con la etiqueta `@propuesto`, y los activa en `e2e/casos/activos.ts`: 377 códigos CP; la e2e cuenta 376. Cambia el último resultado de CP-CER-12 (ya sale el correo de curso aprobado). Ajusta RN-CER-01, RN-ENC-07, RN-NOT-06, RN-RUT-02 y RN-USR-07.
+T-135 (#562) agrega RN-NOT-08 a RN-NOT-10 (plantillas de correo por rol, momento de envío y modo de pruebas, aprobado por NOVIT el 24/12/2026) y CP-NOT-19 a CP-NOT-33 con la etiqueta `@propuesto`, y los activa en `e2e/casos/activos.ts`: 377 códigos CP; la e2e cuenta 376. Cambia el último resultado de CP-CER-12 (ya sale el correo de curso aprobado). Ajusta RN-CER-01, RN-ENC-07, RN-NOT-06, RN-RUT-02 y RN-USR-07. Agrega también RN-NOT-12 (avisos programados) y CP-NOT-36 a CP-NOT-43 con `@propuesto`, que se prueban en la integración de la API y no se activan en la e2e: en total, 385 códigos CP; la e2e cuenta 384 y ejecuta 376.
 
 | Módulo | Reglas | Con caso | Sin caso |
 | --- | --- | --- | --- |

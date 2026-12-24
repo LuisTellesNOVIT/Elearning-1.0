@@ -307,7 +307,7 @@ function bloque(c: CorreoParaArmar, base: string): { arriba: string; dentro: str
       return {
         arriba: franja(
           C.oscuro,
-          `<strong style="font-size:60px;line-height:64px;letter-spacing:-2px">${e('porcentaje')} %</strong><br><span style="font-size:16px;line-height:24px">${c.clave === 'activacion_seguimiento' ? 'de activación' : 'de cumplimiento'}</span><div style="height:14px;line-height:14px;font-size:0">&nbsp;</div>${barra(Number(v.porcentaje), '#ffffff', '#4C819C')}<div style="height:16px;line-height:16px;font-size:0">&nbsp;</div>${columnas(hechos, '#DCEBF3')}`,
+          `<strong style="font-size:60px;line-height:64px;letter-spacing:-2px">${e('porcentaje')} %</strong><br><span style="font-size:16px;line-height:24px">${c.clave === 'activacion_seguimiento' ? 'de activación' : c.clave === 'supervisor_resumen' ? 'del equipo al día' : 'de cumplimiento'}</span><div style="height:14px;line-height:14px;font-size:0">&nbsp;</div>${barra(Number(v.porcentaje), '#ffffff', '#4C819C')}<div style="height:16px;line-height:16px;font-size:0">&nbsp;</div>${columnas(hechos, '#DCEBF3')}`,
         ),
         dentro: '',
       };

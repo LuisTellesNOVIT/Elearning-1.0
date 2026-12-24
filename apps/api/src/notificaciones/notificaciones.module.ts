@@ -1,6 +1,7 @@
 import { Global, Module } from '@nestjs/common';
 import { AvisosHechoModule } from './avisos-hecho/avisos-hecho.module.js';
 import { AutomatizacionesModule } from './automatizaciones/automatizaciones.module.js';
+import { AvisosProgramadosModule } from './avisos-programados/avisos-programados.module.js';
 import { CampanaController } from './campana.controller.js';
 import { CampanaService } from './campana.service.js';
 import { CanalesPlataforma } from './canales-plataforma.js';
@@ -22,7 +23,7 @@ import { WebhookCorreoService } from './webhook-correo.service.js';
  */
 @Global()
 @Module({
-  imports: [AutomatizacionesModule, AvisosHechoModule],
+  imports: [AutomatizacionesModule, AvisosHechoModule, AvisosProgramadosModule],
   controllers: [
     CampanaController,
     WebhookCorreoController,

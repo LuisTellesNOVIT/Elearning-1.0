@@ -6749,6 +6749,13 @@
      "mensaje": "409 CONFLICTO: «El modo de pruebas no se puede apagar: el dominio de correo aún no está verificado.» · 422 VALIDACION: «Escribe un correo válido.» / «Escribe el correo de pruebas.»",
      "capa": "API+JOB",
      "http": "409 / 422"
+    },
+    {
+     "codigo": "RN-NOT-12",
+     "regla": "Avisos programados (T-135 #562, aprobado por NOVIT el 24/12/2026): 13 correos del catálogo salen solos, con su aviso en la campana. Trabajador: certificado_vencido. Supervisor, solo con los trabajadores de sus sedes (RN-SEG-08): supervisor_resumen, supervisor_atrasados y supervisor_certificados. Admin de empresa: empresa_resumen, obligatorios_vencidos y poliza_por_vencer. Admin de aseguradora, solo con sus empresas: cartera_resumen, empresa_bajo_cumplimiento y polizas_por_vencer. Superadmin: integracion_caida, correos_fallidos y plataforma_resumen. Momento: el configurado (RN-NOT-09), en hora de Lima; los que no tienen frecuencia se revisan cada día a las 08:00, e integracion_caida, cada 15 minutos. De 21:00 a 07:00 no salen (RN-NOT-02). Una vez: cada aviso sale una sola vez por destinatario y periodo, aunque la tarea corra tarde o dos veces; si estuvo detenida, envía uno solo con lo pendiente, no uno por día. La primera corrida solo deja la marca: nada de lo ocurrido antes del despliegue se avisa. Cifras: las del Tablero (RN-REP-04) en ese momento. «Atrasados» son los trabajadores que no están al día; el % del supervisor es el de trabajadores al día y el de la empresa y la cartera, el cumplimiento. Sin nada que decir no sale: empresa o equipo sin trabajadores con cursos obligatorios, 0 atrasados, 0 pólizas, 0 correos fallidos. Los de atrasados y los de certificados y pólizas por vencer salen solo cuando hay un caso nuevo y cuentan todos los vigentes. certificado_vencido sale el día en que el certificado pasa a «Vencido» (RN-CER-04), no si ya se recertificó. supervisor_certificados usa los días configurados sin pasar de empresa.alerta_vencimiento_dias, cuando el certificado pasa a «Por vencer». Una póliza renovada sin cortes no se avisa; poliza_por_vencer sale una vez por póliza. empresa_bajo_cumplimiento sale al pasar de estar sobre el umbral a estar en él o por debajo; no se repite hasta que suba y vuelva a bajar. En cartera_resumen, las empresas que necesitan seguimiento son las que están en ese umbral o por debajo. integracion_caida sale una vez por caída, cuando la integración queda en «Requiere revisión» o sus 3 últimos envíos fallaron en 2 horas; si lo que cae es el correo, el aviso queda solo en la campana. correos_fallidos no cuenta los fallos de los avisos correos_fallidos e integracion_caida, para que no se avise a sí mismo. No reciben avisos las empresas suspendidas (RN-ORG-03) ni las personas inactivas; un aviso desactivado no sale por correo y queda en la campana (RN-NOT-08).",
+     "mensaje": "",
+     "capa": "JOB",
+     "http": ""
     }
    ]
   },
@@ -14953,6 +14960,169 @@
      "esperado": [
       "La otra empresa ve 12 días en Plantillas y en Automatizaciones",
       "Andina sigue con los 5 días que eligió"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-NOT-36",
+     "titulo": "Resumen semanal del supervisor y del admin de empresa",
+     "actor": "Sistema",
+     "reglas": "RN-NOT-12, RN-NOT-09, RN-REP-04",
+     "prioridad": "Alta",
+     "dado": "la empresa Andina con 2 trabajadores activos con cursos obligatorios: Rosa, de Planta Lima, atrasada, y Elena, de Planta Callao, al día; y los dos resúmenes en su momento original, los lunes a las 08:00",
+     "pasos": [
+      "Llega el lunes a las 08:00",
+      "La tarea vuelve a correr a las 08:15"
+     ],
+     "esperado": [
+      "El admin de Andina recibe un correo con el % de cumplimiento, los trabajadores al día y los atrasados de su Tablero",
+      "El supervisor de Planta Lima recibe un correo con «0 % al día» y 1 trabajador atrasado: no cuenta a Elena",
+      "Nadie recibe un segundo correo esa semana",
+      "Una empresa sin trabajadores con cursos obligatorios no recibe ninguno"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-NOT-37",
+     "titulo": "Atrasados: solo cuando hay casos nuevos",
+     "actor": "Sistema",
+     "reglas": "RN-NOT-12, RN-SEG-08",
+     "prioridad": "Alta",
+     "dado": "Rosa, de Planta Lima, con un curso obligatorio que vence el 04/03",
+     "pasos": [
+      "Llegan las 08:00 del 05/03",
+      "Llegan las 08:00 del 06/03 sin nuevos atrasos"
+     ],
+     "esperado": [
+      "El 05/03 el supervisor de Planta Lima y el admin de la empresa reciben el aviso con el total de atrasados de su Tablero",
+      "El 06/03 no sale ninguno",
+      "El supervisor de otra sede no recibe nada"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-NOT-38",
+     "titulo": "Certificados vencidos y del equipo por vencer",
+     "actor": "Sistema",
+     "reglas": "RN-NOT-12, RN-CER-04",
+     "prioridad": "Alta",
+     "dado": "Rosa, de Planta Lima, con un certificado que vence el 04/03 y otro que vence el 05/04, y la empresa con 30 días de alerta de vencimiento",
+     "pasos": [
+      "Llegan las 08:00 del 05/03",
+      "Llegan las 08:00 del 06/03"
+     ],
+     "esperado": [
+      "El 05/03 Rosa recibe «Tu certificado de {{curso}} venció», con la fecha 04/03 y el botón al curso",
+      "El 06/03 el supervisor recibe «1 certificados de tu equipo vencen pronto»",
+      "Ninguno se repite al día siguiente",
+      "Si Rosa ya se recertificó, no recibe el aviso"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-NOT-39",
+     "titulo": "Pólizas SCTR por vencer",
+     "actor": "Sistema",
+     "reglas": "RN-NOT-12, RN-NOT-09, RN-ACT-02",
+     "prioridad": "Alta",
+     "dado": "la póliza de Andina, que vence el 05/04, sin renovar, y el aviso con 30 días",
+     "pasos": [
+      "Llegan las 08:00 del 06/03",
+      "Llegan las 08:00 del 07/03"
+     ],
+     "esperado": [
+      "El 06/03 el admin de Andina recibe el aviso con el número y la fecha de la póliza",
+      "El admin de la aseguradora recibe un solo correo con la cantidad de sus empresas",
+      "El 07/03 no sale ninguno",
+      "Una póliza renovada sin cortes no se avisa"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-NOT-40",
+     "titulo": "Avisos del admin de aseguradora",
+     "actor": "Sistema",
+     "reglas": "RN-NOT-12, RN-REP-04",
+     "prioridad": "Alta",
+     "dado": "la aseguradora FeSeguros con dos empresas activas y el umbral de bajo cumplimiento en 60 %",
+     "pasos": [
+      "Llega el día 1 del mes a las 08:00",
+      "Andina baja de 100 % a 0 % de cumplimiento y llegan las 08:00",
+      "Llegan las 08:00 del día siguiente"
+     ],
+     "esperado": [
+      "El día 1 recibe el resumen del mes anterior, con el cumplimiento de su Tablero y las empresas que necesitan seguimiento",
+      "Al bajar Andina recibe un aviso con su nombre, su % y el botón a sus reportes",
+      "Al día siguiente no se repite; vuelve a salir solo si Andina sube del umbral y baja otra vez",
+      "El admin de otra aseguradora no recibe nada de estas empresas"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-NOT-41",
+     "titulo": "Integración caída: un aviso por caída",
+     "actor": "Sistema",
+     "reglas": "RN-NOT-12, RN-INT-04",
+     "prioridad": "Alta",
+     "dado": "la integración de Emifast en «Conectada»",
+     "pasos": [
+      "La integración pasa a «Requiere revisión»",
+      "La tarea corre otras dos veces",
+      "La integración vuelve a «Conectada» y cae otra vez"
+     ],
+     "esperado": [
+      "El superadmin recibe un aviso con la integración, la fecha y el motivo",
+      "Las corridas siguientes no lo repiten",
+      "La segunda caída genera otro aviso",
+      "Si la que cae es la de correo, el aviso queda solo en la campana"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-NOT-42",
+     "titulo": "Correos fallidos y resumen de la plataforma",
+     "actor": "Sistema",
+     "reglas": "RN-NOT-12",
+     "prioridad": "Media",
+     "dado": "2 correos de ayer que no llegaron y un aviso de correos fallidos que también falló",
+     "pasos": [
+      "Llegan las 08:00",
+      "Llega el lunes a las 08:00"
+     ],
+     "esperado": [
+      "El superadmin recibe «2 correos no llegaron ayer»: el propio aviso no cuenta",
+      "Un día sin fallos no sale ninguno",
+      "El lunes recibe el resumen con empresas activas, trabajadores activos, cursos aprobados y correos enviados"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-NOT-43",
+     "titulo": "La tarea corre tarde, dos veces o falla",
+     "actor": "Sistema",
+     "reglas": "RN-NOT-12, RN-NOT-02, RN-NOT-08",
+     "prioridad": "Alta",
+     "dado": "la plataforma recién desplegada, con trabajadores atrasados desde antes",
+     "pasos": [
+      "La tarea corre por primera vez",
+      "El lunes la tarea no corre a las 08:00 y vuelve a las 22:00",
+      "Llegan las 07:00 del martes",
+      "Dos corridas coinciden"
+     ],
+     "esperado": [
+      "La primera corrida no envía nada",
+      "A las 22:00 no sale ningún correo",
+      "A las 07:00 salen los resúmenes del lunes, uno por persona",
+      "Dos corridas a la vez no envían dos veces",
+      "Un aviso desactivado no sale por correo y queda en la campana"
      ],
      "datos": "",
      "nota": "Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."

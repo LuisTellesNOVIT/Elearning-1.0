@@ -380,7 +380,7 @@ El plan Hobby da unas 5,000 ejecuciones programadas al mes; hoy hay 12 y usan un
 
 | Schedule                    | Cuándo               | Ejecuciones al mes | Qué hace                                                                                       |
 | --------------------------- | -------------------- | ------------------ | ---------------------------------------------------------------------------------------------- |
-| `evaluacion-cierre`         | Cada 15 minutos      | ~2,880             | Cierra y califica los intentos vencidos (RN-EVA-06)                                            |
+| `evaluacion-cierre`         | Cada 15 minutos      | ~2,880             | Cierra los intentos vencidos (RN-EVA-06) y encola los avisos programados (RN-NOT-12)           |
 | `emifast-sincronizacion`    | Cada 6 horas         | ~120               | Sincronización con Emifast (RN-INT-14)                                                         |
 | `logros-diaria`             | 00:30 todos los días | ~30                | Miembros de las comunidades (RN-COM-09) e insignias diarias (P-159)                            |
 | `certificados-vencimientos` | 00:05 todos los días | ~30                | Por vencer, vencidos, recertificación y avisos (HU-T08)                                        |
@@ -399,7 +399,9 @@ Un schedule nuevo debe sumarse a esta tabla. Si el total se acerca al límite, c
 (`maxDeliveries`) no cuentan como ejecuciones programadas. Las tareas de la etapa 3 que propuso
 T-25 (#223) ya están en esta tabla o dentro de otra tarea: el recordatorio a 48 h y el vencimiento
 de las solicitudes van en `activacion-diaria`, y los de las encuestas (RN-ENC-06/07) se encolan
-como pasos de cada envío en el tema `encuestas`, sin schedule.
+como pasos de cada envío en el tema `encuestas`, sin schedule. Los 13 avisos programados
+(RN-NOT-12, T-135 #562) tampoco tienen schedule propio: `evaluacion-cierre` los encola en el tema
+`avisos-programados` en cada corrida, de 07:00 a 21:00; si se espacia, esos correos salen más tarde.
 
 **Remitente.** Resend no envía desde `*.vercel.app` (no se pueden publicar SPF ni DKIM ahí). Para
 pruebas usa el dominio de prueba de Resend o un dominio de NOVIT verificado en Resend. Mientras el

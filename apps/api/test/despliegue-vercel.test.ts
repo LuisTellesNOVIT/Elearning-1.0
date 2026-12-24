@@ -183,6 +183,8 @@ describe('Vercel Queues: cada tema tiene su consumidor (#141, T-36 #266, RN-USR-
       // T-33 (#262): racha de los lunes (RN-LOG-04) y job diario de logros (P-159 #323).
       'logros-racha',
       'logros-diaria',
+      // T-135 (#562): avisos programados (RN-NOT-12); los encola evaluacion-cierre.
+      'avisos-programados',
     ]);
   });
 
