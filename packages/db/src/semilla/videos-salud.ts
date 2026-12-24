@@ -34,7 +34,7 @@ export const VIDEOS_SALUD = {
     s3_key: 'muestra/video-ruido.mp4',
     vtt_key: 'muestra/video-ruido.es.vtt',
     nombre: muestra('Video del ruido en el trabajo'),
-    bytes: 2945885n,
+    bytes: 2945960n,
     duracion_seg: 56,
     transcripcion: muestra(
       'El ruido no duele, pero puede quitarte la audición para siempre. Y lo que se pierde no se recupera. Uno: haz la prueba. Si debes gritar para que te oigan a un metro, hay demasiado ruido. Dos: conoce el límite. Son 85 dB en 8 horas. Con 3 más, el tiempo baja a la mitad: solo 4 horas. Tres: mira la señal. El círculo azul con orejeras obliga a usar protección, aunque el ruido no te moleste. Cuatro: primero, la máquina. Encerrarla, ponerle silenciador y darle mantenimiento reduce el ruido para todos. Cinco: escucha a tu cuerpo. Un zumbido o los oídos tapados al salir del turno son una alerta. Repórtalo. Seis: ve a tu audiometría. Detecta a tiempo una pérdida que tú todavía no notas. Recuerda: mide, controla y protégete. ¡Tu audición no vuelve! Video de muestra. No reemplaza la capacitación práctica de tu empresa. Voz generada por computadora.',
@@ -82,7 +82,7 @@ export const VIDEOS_SALUD = {
     s3_key: 'muestra/video-fatiga.mp4',
     vtt_key: 'muestra/video-fatiga.es.vtt',
     nombre: muestra('Video de señales de fatiga'),
-    bytes: 3031639n,
+    bytes: 3031931n,
     duracion_seg: 58,
     transcripcion: muestra(
       'Tres segundos con los ojos cerrados bastan. A 80 km/h, avanzas más de 60 m a ciegas. Uno: conoce la causa. Dormir poco, turnos largos, calor y tomar poca agua te van quitando reflejos. Dos: mira las señales. Bostezos seguidos, ojos pesados, cabeceo, mal humor. O no recordar los últimos metros. Tres: cuidado con el microsueño. Llega sin avisar, aunque te esfuerces. La experiencia no te protege. Cuatro: atento a la hora. El mayor riesgo es entre las 2 y las 6 de la mañana. También después de almorzar. Cinco: no te engañes. La música, el aire frío o el café no eliminan el sueño. Solo lo esconden un rato. Seis: si aparece el sueño, detente en un lugar seguro y avisa. No sigas unos minutos más. Recuerda: reconoce, detente y avisa. ¡Contra el sueño no se pelea! Video de muestra. No reemplaza la capacitación práctica de tu empresa. Voz generada por computadora.',
