@@ -9,7 +9,7 @@ import {
 } from './banco.controller.js';
 import { BancoService } from './banco.service.js';
 import { CierreIntentosTarea } from './cierre-intentos.tarea.js';
-import { EvaluacionController } from './evaluacion.controller.js';
+import { CantidadPreguntasController, EvaluacionController } from './evaluacion.controller.js';
 import { EvaluacionService } from './evaluacion.service.js';
 import { ImportacionesBancoService } from './importaciones-banco.service.js';
 import { IntentosController } from './intentos.controller.js';
@@ -28,6 +28,7 @@ import { IntentosService } from './intentos.service.js';
     PreguntasController,
     ImportacionesBancoController,
     EvaluacionController,
+    CantidadPreguntasController,
     IntentosController,
   ],
   providers: [

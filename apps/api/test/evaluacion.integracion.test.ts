@@ -212,6 +212,7 @@ describe('HU-A05 · Evaluación final (configurar) (#69)', () => {
       banco: { id: arequipa.banco, nombre: 'Espacios confinados', preguntas: 10 },
       configurada: false,
       cantidad_sorteo: null,
+      cantidad_sugerida: expect.any(Number) as number,
       nota_minima: 15,
       intentos_max: 3,
       espera_horas: 24,
@@ -290,6 +291,31 @@ describe('HU-A05 · Evaluación final (configurar) (#69)', () => {
     });
     expect((await leer(sst))?.cantidad_sorteo).toBe(8);
     expect((await superadmin().get(ruta(sst))).status).toBe(200);
+  });
+
+  it('#565 · RN-EVA-01: el superadmin pone 5, 10 o 20 en todo el catálogo general; el admin no', async () => {
+    const general = '/evaluaciones/cantidad-preguntas';
+    const propioAntes = await leer(loto);
+    expect((await admin().get(general)).status).toBe(403);
+    expect((await admin().put(general, { cantidad_sorteo: 5 })).status).toBe(403);
+    expect((await superadmin().put(general, { cantidad_sorteo: 7 })).status).toBe(422);
+
+    const cinco = await superadmin().put(general, { cantidad_sorteo: 5 });
+    expect(cinco.status).toBe(200);
+    expect(cinco.body).toMatchObject({ cantidad_sorteo: 5, sin_cambio: [] });
+    expect((await leer(sst))?.cantidad_sorteo).toBe(5);
+    expect((await admin().get(ruta(alt))).body).toMatchObject({ cantidad_sugerida: 5 });
+
+    // El banco de SST tiene 8 preguntas: con 20 se queda como estaba y se informa.
+    const veinte = await superadmin().put(general, { cantidad_sorteo: 20 });
+    expect(veinte.body).toMatchObject({
+      sin_cambio: expect.arrayContaining([
+        expect.objectContaining({ id: sst.curso, preguntas: 8 }),
+      ]) as unknown,
+    });
+    expect((await leer(sst))?.cantidad_sorteo).toBe(5);
+    expect(await leer(loto)).toEqual(propioAntes);
+    await superadmin().put(ruta(sst), { cantidad_sorteo: 8, mostrar_respuestas: true });
   });
 
   it('RN-SEG-08: aislamiento entre empresas y permisos por rol', async () => {

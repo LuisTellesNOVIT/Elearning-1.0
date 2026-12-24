@@ -45,6 +45,7 @@ test.describe('Editor de evaluación (HU-A05 #69)', () => {
     expect(await sinDesborde()).toBe(true);
 
     // Errores de la regla bajo cada campo, sin guardar.
+    await page.getByRole('radio', { name: 'Otra cantidad' }).check();
     await page.getByLabel('Preguntas por intento').fill('4');
     await page.getByLabel('Nota mínima (sobre 20)').fill('10');
     await page.getByLabel('Sin tiempo límite').uncheck();
@@ -65,7 +66,7 @@ test.describe('Editor de evaluación (HU-A05 #69)', () => {
     expect(await sinDesborde()).toBe(true);
     expect(await bd().evaluacion.findUnique({ where: { curso_id: curso.curso } })).toBeNull();
 
-    await page.getByLabel('Preguntas por intento').fill('10');
+    await page.getByRole('radio', { name: '10 preguntas' }).check();
     await page.getByLabel('Nota mínima (sobre 20)').fill('15,5');
     await page.getByLabel('Minutos').fill('15');
     await page

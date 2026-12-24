@@ -1,0 +1,69 @@
+.panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 16px 18px;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-l, 16px);
+  background: var(--color-fondo-resaltado);
+}
+
+.texto {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.texto h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.texto p {
+  margin: 4px 0 0;
+  color: var(--color-texto-secundario);
+  font-size: 0.875rem;
+}
+
+.opciones {
+  display: flex;
+  gap: 8px;
+}
+
+.opcion {
+  min-width: 64px;
+  min-height: 48px;
+  border: 2px solid var(--color-borde);
+  border-radius: 12px;
+  background: var(--color-superficie);
+  color: var(--color-primario-oscuro);
+  font: inherit;
+  font-size: 1.125rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+
+.opcion:hover {
+  border-color: var(--color-primario);
+  box-shadow: 0 6px 14px rgb(11 42 60 / 14%);
+}
+
+.opcion:focus-visible {
+  outline: 3px solid var(--color-primario);
+  outline-offset: 2px;
+}
+
+.opcion[aria-pressed='true'] {
+  border-color: var(--color-primario);
+  background: var(--color-primario);
+  color: #fff;
+  cursor: default;
+}
+
+.aviso {
+  flex-basis: 100%;
+}
