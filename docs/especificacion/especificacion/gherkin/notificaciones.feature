@@ -280,3 +280,11 @@ Característica: Notificaciones
     Y Intenta apagar ahí «Restablecer contraseña»
     Entonces Los 12 correos fijos figuran siempre activos y sin interruptor
     Y Apagarlo responde 422 VALIDACION y sigue activo
+
+  @CP-NOT-33 @media @propuesto
+  Escenario: Una automatización sin cambios sigue a NOVIT
+    Dado Empresa Andina y otra empresa, con sus automatizaciones de base sin cambios
+    Cuando María, admin de Andina, pone 5 días en «Certificado por vencer (segundo aviso)»
+    Y El superadmin pone 12 días en ese mismo correo
+    Entonces La otra empresa ve 12 días en Plantillas y en Automatizaciones
+    Y Andina sigue con los 5 días que eligió

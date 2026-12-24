@@ -18,7 +18,7 @@ import { BaseDatos } from '../../base-datos/base-datos.js';
 import { errorValidacion } from '../../comun/errores-negocio.js';
 import { noEncontrado } from '../../seguridad/alcance.js';
 import type { AlcanceSolicitud } from '../../seguridad/sesion.js';
-import { ajustesDePlataforma } from '../plantillas/momento-correo.js';
+import { ajustesDePlataforma, automatizacionesVigentes } from '../plantillas/momento-correo.js';
 import type {
   ActualizarAutomatizacionDto,
   AutomatizacionRespuesta,
@@ -52,6 +52,7 @@ const SELECCION = {
   plantilla_id: true,
   activa: true,
   vigente_desde: true,
+  de_base: true,
   creado_en: true,
 } as const;
 
@@ -64,6 +65,7 @@ interface AutomatizacionLeida {
   plantilla_id: string;
   activa: boolean;
   vigente_desde: Date | null;
+  de_base: boolean;
   creado_en: Date;
 }
 
@@ -98,11 +100,14 @@ export class AutomatizacionesService {
   ): Promise<ListaAutomatizacionesRespuesta> {
     return this.bd.conAlcance(alcance, async (tx) => {
       const empresaId = await empresaDelFiltro(tx, alcance, empresaPedida);
-      const filas = await tx.automatizacion.findMany({
-        where: empresaId === undefined ? {} : { empresa_id: empresaId },
-        orderBy: [{ creado_en: 'asc' }, { id: 'asc' }],
-        select: SELECCION,
-      });
+      const filas = await automatizacionesVigentes(
+        tx,
+        await tx.automatizacion.findMany({
+          where: empresaId === undefined ? {} : { empresa_id: empresaId },
+          orderBy: [{ creado_en: 'asc' }, { id: 'asc' }],
+          select: SELECCION,
+        }),
+      );
       const plantillas = await leerCatalogo(tx);
       const envios = await tx.envioMensaje.groupBy({
         by: ['automatizacion_id'],
@@ -170,8 +175,9 @@ export class AutomatizacionesService {
     ip: string | null,
   ): Promise<AutomatizacionRespuesta> {
     return this.bd.conAlcance(alcance, async (tx) => {
-      const actual = await tx.automatizacion.findFirst({ where: { id }, select: SELECCION });
-      if (actual === null || !enAlcance(alcance, actual.empresa_id)) throw noEncontrado();
+      const guardada = await tx.automatizacion.findFirst({ where: { id }, select: SELECCION });
+      const [actual] = await automatizacionesVigentes(tx, guardada === null ? [] : [guardada]);
+      if (actual === undefined || !enAlcance(alcance, actual.empresa_id)) throw noEncontrado();
       const nombre = dto.nombre ?? actual.nombre;
       const dias = dto.dias === undefined ? actual.dias : diasNormalizados(actual.evento, dto.dias);
       exigirValida({
@@ -183,20 +189,28 @@ export class AutomatizacionesService {
       if (dto.plantilla_id !== undefined) {
         exigirMensajeDelEvento(plantillas, dto.plantilla_id, actual.evento);
       }
-      const nueva = await tx.automatizacion.update({
+      // RN-NOT-09 (T-135 #562): guardar lo mismo que ya rige no hace suya una de base.
+      const sigueDeBase =
+        actual.de_base &&
+        nombre.trim() === actual.nombre &&
+        dias === actual.dias &&
+        (dto.plantilla_id ?? actual.plantilla_id).toLowerCase() === actual.plantilla_id &&
+        dto.activa !== false &&
+        (dto.activa === undefined || actual.activa);
+      const escrita = await tx.automatizacion.update({
         where: { id },
         data: {
           nombre: nombre.trim(),
-          dias,
+          ...(sigueDeBase ? {} : { de_base: false, dias, activa: dto.activa ?? actual.corre }),
           ...(dto.plantilla_id !== undefined ? { plantilla_id: dto.plantilla_id } : {}),
-          ...(dto.activa !== undefined ? { activa: dto.activa } : {}),
           // T-135 (#562): al volver a activar una de base, no avisa por lo ocurrido mientras tanto.
-          ...(dto.activa === true && !actual.activa && actual.vigente_desde !== null
+          ...(dto.activa === true && !actual.corre && actual.vigente_desde !== null
             ? { vigente_desde: new Date() }
             : {}),
         },
         select: SELECCION,
       });
+      const [nueva = escrita] = await automatizacionesVigentes(tx, [escrita]);
       await registrarAuditoria(tx, {
         usuario_id: alcance.usuario_id,
         empresa_id: nueva.empresa_id,

@@ -245,8 +245,36 @@ export function textoDelCorreo(
 }
 
 /**
+ * Un envío que se encoló con una versión anterior puede no traer una variable nueva: sale sin la frase que
+ * la usa, para no perder el aviso ni mostrar «{{…}}». El código y el enlace no se omiten así.
+ */
+function sinFrasesAusentes(t: TextoCorreo, v: Readonly<Record<string, string>>): TextoCorreo {
+  const completa = (x: string) => variablesDeCorreo(x).every((n) => v[n] !== undefined);
+  const corto = (x: string) =>
+    x
+      .replace(/\{\{(\w+)\}\}/g, (m, n: string) => (v[n] === undefined ? '' : m))
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+  return {
+    asunto: completa(t.asunto) ? t.asunto : corto(t.asunto),
+    mensaje: t.mensaje
+      .split(/\n{2,}/)
+      .map((p) =>
+        p
+          .split(/(?<=[.!?])\s+/)
+          .filter(completa)
+          .join(' '),
+      )
+      .filter((p) => p !== '')
+      .join('\n\n'),
+    boton: t.boton === null || completa(t.boton) ? t.boton : corto(t.boton),
+  };
+}
+
+/**
  * Arma el correo con el texto vigente. Si el texto editado usa una variable que este envío no trae
- * (se editó con el correo en cola), sale con el original: un aviso no se pierde por una edición.
+ * (se editó con el correo en cola), sale con el original: un aviso no se pierde por una edición. Si
+ * tampoco trae las del original, sale sin esas frases.
  */
 export function armarCorreoDePlantilla(
   p: PlantillaCorreo,
@@ -261,7 +289,7 @@ export function armarCorreoDePlantilla(
     clave: p.clave,
     diseno: p.diseno,
     saludo: p.saludo,
-    ...(completo ? editado : textoDelCorreo(p, null)),
+    ...(completo ? editado : sinFrasesAusentes(textoDelCorreo(p, null), datos.variables)),
     ...datos,
   });
 }

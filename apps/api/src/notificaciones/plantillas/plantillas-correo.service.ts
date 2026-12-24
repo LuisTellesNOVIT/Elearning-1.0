@@ -45,7 +45,12 @@ import { noEncontrado, sinPermiso } from '../../seguridad/alcance.js';
 import type { AlcanceSolicitud } from '../../seguridad/sesion.js';
 import { CanalesPlataforma } from '../canales-plataforma.js';
 import { NOMBRE_REMITENTE, REMITENTE_ADMINISTRACION } from '../reglas-envio.js';
-import { type AjustePropio, ajustesDePlataforma, ajustesPropios } from './momento-correo.js';
+import {
+  type AjustePropio,
+  ajustesDePlataforma,
+  ajustesPropios,
+  automatizacionesVigentes,
+} from './momento-correo.js';
 import type {
   ActualizarModoPruebasDto,
   ActualizarPlantillaCorreoDto,
@@ -418,6 +423,13 @@ export class PlantillasCorreoService {
         data: { ...cambios, actualizado_por: alcance.usuario_id },
       });
     }
+    // Un correo que el catálogo trae apagado y NOVIT enciende no avisa por lo ocurrido mientras tanto.
+    if (evento !== null && !p.inicia && momento.activa === true && fila?.activa !== true) {
+      await tx.automatizacion.updateMany({
+        where: { evento, de_base: true },
+        data: { vigente_desde: new Date() },
+      });
+    }
     const previo = fila === null ? null : auditable(fila);
     await this.auditar(
       tx,
@@ -448,30 +460,36 @@ export class PlantillasCorreoService {
   ): Promise<void> {
     const ahora = new Date();
     await asegurarAutomatizacionesBase(tx, ahora, [empresaId]);
-    const [principal] = await tx.automatizacion.findMany({
-      where: { empresa_id: empresaId, evento },
-      orderBy: [{ activa: 'desc' }, { creado_en: 'asc' }, { id: 'asc' }],
-      select: { id: true, activa: true, dias: true },
-      take: 1,
-    });
+    const filas = await automatizacionesVigentes(
+      tx,
+      await tx.automatizacion.findMany({
+        where: { empresa_id: empresaId, evento },
+        orderBy: [{ creado_en: 'asc' }, { id: 'asc' }],
+        select: { id: true, evento: true, de_base: true, activa: true, dias: true },
+      }),
+    );
+    const principal = filas.find((f) => f.activa) ?? filas[0];
     if (principal === undefined) throw noEncontrado();
     const dias = momento.config?.tipo === 'dias' ? momento.config.valor : undefined;
-    if (momento.activa === false) {
-      // La empresa pudo crear varias del mismo evento: apagado, no sale ninguna.
-      await tx.automatizacion.updateMany({
-        where: { empresa_id: empresaId, evento },
-        data: { activa: false },
+    // La empresa pudo crear varias del mismo evento: apagado, no sale ninguna.
+    const cambian = momento.activa === false ? filas : [principal];
+    for (const f of cambian) {
+      const suDias = f === principal && dias !== undefined ? dias : f.dias;
+      // Pedir lo que ya rige no la hace suya: sigue lo que configure NOVIT (RN-NOT-09).
+      if (f.de_base && momento.activa !== false && suDias === f.dias) {
+        if (momento.activa === undefined || f.activa) continue;
+      }
+      await tx.automatizacion.update({
+        where: { id: f.id },
+        data: {
+          de_base: false,
+          activa: momento.activa ?? f.corre,
+          dias: suDias,
+          // Al encenderla no avisa por lo ocurrido antes.
+          ...(momento.activa === true && !f.corre ? { vigente_desde: ahora } : {}),
+        },
       });
     }
-    await tx.automatizacion.update({
-      where: { id: principal.id },
-      data: {
-        ...(momento.activa !== undefined ? { activa: momento.activa } : {}),
-        ...(dias !== undefined ? { dias } : {}),
-        // Al encenderla no avisa por lo ocurrido antes.
-        ...(momento.activa === true && !principal.activa ? { vigente_desde: ahora } : {}),
-      },
-    });
     await this.auditar(
       tx,
       alcance,

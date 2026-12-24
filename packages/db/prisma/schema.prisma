@@ -2143,6 +2143,8 @@ model Automatizacion {
   activa         Boolean
   /// T-135 (#562): desde cuándo cuenta lo que ocurre; nulo = creado_en. Evita avisar por hechos antiguos.
   vigente_desde  DateTime?            @db.Timestamptz(6)
+  /// T-135 (#562): de base y sin cambios de la empresa: su estado y sus días son los de NOVIT o el catálogo.
+  de_base        Boolean              @default(false)
   creado_en      DateTime             @default(now()) @db.Timestamptz(6)
   actualizado_en DateTime             @default(now()) @updatedAt @db.Timestamptz(6)
 

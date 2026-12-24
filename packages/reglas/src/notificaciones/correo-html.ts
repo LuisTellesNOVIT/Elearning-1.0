@@ -83,18 +83,26 @@ const plano = (texto: string, v: Vars): string =>
 
 const URL_WEB = /https?:\/\/[^\s<>"]+/g;
 
-/** Texto escapado, con cada variable en negrita y los enlaces activos. */
+/**
+ * Dato escapado. Una URL escrita dentro de un dato (p. ej. el contacto de un lead público) se lee, pero
+ * no es un enlace: el espacio de ancho cero evita también que el programa de correo la active solo.
+ */
+const dato = (x: string): string =>
+  escaparCorreo(x).replace(/(?:https?:\/\/|www\.)[^\s<>"]+/gi, (u) =>
+    u.replace(/:\/\/|\./g, (s) => `${s}&#8203;`),
+  );
+
+/** Texto escapado, con cada variable en negrita. Solo el enlace propio del correo queda activo. */
 function enriquecido(texto: string, v: Vars): string {
   return escaparCorreo(texto)
     .replace(VARIABLE, (_m, n: string) => {
-      const x = escaparCorreo(valor(v, n));
-      if (x.includes('http')) {
-        return x.replace(
+      if (n === 'enlace') {
+        return escaparCorreo(valor(v, n)).replace(
           URL_WEB,
           (u) => `<a href="${u}" style="color:${C.oscuro};word-break:break-all">${u}</a>`,
         );
       }
-      return `<strong>${x}</strong>`;
+      return `<strong>${dato(valor(v, n))}</strong>`;
     })
     .replaceAll('\n', '<br>');
 }
@@ -148,7 +156,7 @@ const filas = (xs: readonly (readonly [string, string | undefined])[]): string =
         hay
           .map(
             ([a, b], i) =>
-              `<tr><td style="padding:11px 16px;${LETRA}font-size:15px;color:${C.apoyo};${i > 0 ? `border-top:1px solid ${C.borde}` : ''}">${a}</td><td align="right" style="padding:11px 16px;${LETRA}font-size:15px;font-weight:700;color:${C.texto};${i > 0 ? `border-top:1px solid ${C.borde}` : ''}">${escaparCorreo(b)}</td></tr>`,
+              `<tr><td style="padding:11px 16px;${LETRA}font-size:15px;color:${C.apoyo};${i > 0 ? `border-top:1px solid ${C.borde}` : ''}">${a}</td><td align="right" style="padding:11px 16px;${LETRA}font-size:15px;font-weight:700;color:${C.texto};${i > 0 ? `border-top:1px solid ${C.borde}` : ''}">${dato(b)}</td></tr>`,
           )
           .join(''),
       );
@@ -420,8 +428,8 @@ export function armarCorreo(c: CorreoParaArmar): CorreoArmado {
         `<tr><td align="center" bgcolor="${C.primario}" style="background:${C.primario};border-radius:12px"><a href="${escaparCorreo(unico ?? '')}" style="display:block;padding:16px 20px;${LETRA}font-size:17px;line-height:22px;font-weight:700;color:#ffffff;text-decoration:none">${escaparCorreo(plano(c.boton ?? '', v))}</a></td></tr>`,
       )
     : enlaces.length > 0 && c.boton !== null
-      ? enlaces.map((l) => p(enriquecido('{{l}}', { l }))).join('')
+      ? enlaces.map((l) => p(enriquecido('{{enlace}}', { enlace: l }))).join('')
       : '';
-  const html = `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${escaparCorreo(asunto)}</title></head><body style="margin:0;padding:0;background:#E9EFF4"><div style="display:none;max-height:0;overflow:hidden">${escaparCorreo(plano(parrafos[0] ?? '', v).slice(0, 140))}</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#E9EFF4" style="background:#E9EFF4"><tr><td align="center" style="padding:24px 10px"><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="width:100%;max-width:600px;background:#ffffff;border-radius:16px;overflow:hidden"><tr><td style="padding:18px 28px">${tabla('', `<tr><td><img src="${base}/marca/feseguros-logo-pantalla.png" width="140" alt="FeSeguros" style="display:block;border:0;width:140px;height:auto"></td><td align="right" style="${LETRA}">${chico('Escuela de<br>Prevención')}</td></tr>`)}</td></tr>${arriba}<tr><td style="padding:28px 28px 30px"><h1 style="margin:0 0 16px;${LETRA}font-size:26px;line-height:32px;font-weight:900;color:${C.texto}">${escaparCorreo(asunto)}</h1>${p(escaparCorreo(saludo))}${dentro}${parrafos.map((x) => p(enriquecido(x, v))).join('')}${accion}</td></tr><tr><td bgcolor="${C.noche}" style="background:${C.noche};padding:20px 28px">${tabla('', `<tr><td style="${LETRA}">${chico('Escuela de Prevención FeSeguros<br>Plataforma operada por NOVIT Learning', '#C9DEEA')}</td><td align="right" width="90"><img src="${base}/marca/novit-logo-blanco.png" width="80" alt="NOVIT" style="display:block;border:0;width:80px;height:auto"></td></tr>`)}</td></tr></table></td></tr></table></body></html>`;
+  const html = `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${escaparCorreo(asunto)}</title></head><body style="margin:0;padding:0;background:#E9EFF4"><div style="display:none;max-height:0;overflow:hidden">${escaparCorreo(plano(parrafos[0] ?? '', v).slice(0, 140))}</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#E9EFF4" style="background:#E9EFF4"><tr><td align="center" style="padding:24px 10px"><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="width:100%;max-width:600px;background:#ffffff;border-radius:16px;overflow:hidden"><tr><td style="padding:18px 28px">${tabla('', `<tr><td><img src="${base}/marca/feseguros-logo-pantalla.png" width="140" alt="FeSeguros" style="display:block;border:0;width:140px;height:auto"></td><td align="right" style="${LETRA}">${chico('Escuela de<br>Prevención')}</td></tr>`)}</td></tr>${arriba}<tr><td style="padding:28px 28px 30px"><h1 style="margin:0 0 16px;${LETRA}font-size:26px;line-height:32px;font-weight:900;color:${C.texto}">${dato(asunto)}</h1>${p(dato(saludo))}${dentro}${parrafos.map((x) => p(enriquecido(x, v))).join('')}${accion}</td></tr><tr><td bgcolor="${C.noche}" style="background:${C.noche};padding:20px 28px">${tabla('', `<tr><td style="${LETRA}">${chico('Escuela de Prevención FeSeguros<br>Plataforma operada por NOVIT Learning', '#C9DEEA')}</td><td align="right" width="90"><img src="${base}/marca/novit-logo-blanco.png" width="80" alt="NOVIT" style="display:block;border:0;width:80px;height:auto"></td></tr>`)}</td></tr></table></td></tr></table></body></html>`;
   return { asunto, texto, html };
 }

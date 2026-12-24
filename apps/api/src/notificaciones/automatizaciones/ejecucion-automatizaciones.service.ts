@@ -15,6 +15,7 @@ import { BaseDatos } from '../../base-datos/base-datos.js';
 import { esViolacionUnica } from '../../comun/errores-negocio.js';
 import { CONFIGURACION, type Configuracion } from '../../configuracion/configuracion.js';
 import { imagenDeCurso } from '../imagen-curso.js';
+import { automatizacionesVigentes } from '../plantillas/momento-correo.js';
 import { idDeClave, Notificaciones } from '../notificaciones.service.js';
 import { armarMensaje } from '../reglas-envio.js';
 
@@ -64,6 +65,9 @@ const DIA_MS = 86_400_000;
 
 /** Trabajador destinatario (P-112, punto 2): activo y sin borrar. */
 const TRABAJADOR_ACTIVO = { estado: 'activo', eliminado_en: null } as const;
+
+/** Matrículas que no hace la empresa: la autoinscripción y la recertificación automática. */
+const SIN_EMPRESA = ['autoinscripcion', 'recertificacion'] as const;
 
 const SELECCION_MATRICULA = {
   id: true,
@@ -147,11 +151,9 @@ export class EjecucionAutomatizacionesService {
       const automatizaciones =
         empresas.length === 0
           ? []
-          : await leerAutomatizaciones(tx, {
-              empresa_id: { in: empresas },
-              evento,
-              OR: [{ dias: 0 }, { dias: null }],
-            });
+          : (await leerAutomatizaciones(tx, { empresa_id: { in: empresas }, evento })).filter(
+              (a) => (a.dias ?? 0) === 0,
+            );
       return { automatizaciones, matriculas };
     });
     const resumen = { ...RESUMEN_VACIO, automatizaciones: automatizaciones.length };
@@ -228,25 +230,34 @@ export class EjecucionAutomatizacionesService {
 
 // ── Lecturas ────────────────────────────────────────────────────────────────
 
-/** Automatizaciones activas de empresas activas (RN-ORG-03, decisión #146). */
+/**
+ * Automatizaciones activas de empresas activas (RN-ORG-03, decisión #146). Las de base que la empresa no
+ * cambió, con el estado y los días vigentes de NOVIT (RN-NOT-09).
+ */
 async function leerAutomatizaciones(
   tx: TransaccionPrisma,
   where: Record<string, unknown>,
 ): Promise<Automatizacion[]> {
   const filas = await tx.automatizacion.findMany({
-    where: { ...where, activa: true, empresa: { estado: 'activa', eliminado_en: null } },
+    where: {
+      ...where,
+      OR: [{ activa: true }, { de_base: true }],
+      empresa: { estado: 'activa', eliminado_en: null },
+    },
     orderBy: [{ creado_en: 'asc' }, { id: 'asc' }],
     select: {
       id: true,
       empresa_id: true,
       evento: true,
+      activa: true,
+      de_base: true,
       dias: true,
       creado_en: true,
       vigente_desde: true,
       plantilla: { select: { clave: true, asunto: true } },
     },
   });
-  return filas;
+  return (await automatizacionesVigentes(tx, filas)).filter((a) => a.corre);
 }
 
 /** Matrículas del evento con lo que necesita seDispara, de trabajadores activos. */
@@ -256,7 +267,12 @@ async function leerMatriculas(
   where: Record<string, unknown>,
 ): Promise<(Candidato & { empresa_id: string })[]> {
   const filas = await tx.matricula.findMany({
-    where: { ...where, usuario: TRABAJADOR_ACTIVO },
+    where: {
+      ...where,
+      usuario: TRABAJADOR_ACTIVO,
+      // «Tu empresa te matriculó…»: solo cuando lo matricula la empresa (RN-NOT-08, T-135 #562).
+      ...(evento === 'matricula_creada' ? { AND: [{ origen: { notIn: [...SIN_EMPRESA] } }] } : {}),
+    },
     select: { ...SELECCION_MATRICULA, empresa_id: true },
   });
   const ids = filas.map((f) => f.id);

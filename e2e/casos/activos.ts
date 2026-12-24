@@ -167,6 +167,7 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-NOT-30',
   'CP-NOT-31',
   'CP-NOT-32',
+  'CP-NOT-33',
   // T-26 · Matrícula por la empresa: POST /matriculas y «Matricular trabajadores» (#233, P-82 #160).
   // CP-PRO-07 (arriba) matricula ahora con POST /matriculas.
   'CP-PRO-12',

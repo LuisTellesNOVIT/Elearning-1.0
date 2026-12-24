@@ -35,6 +35,7 @@ export const AUTOMATIZACIONES_BASE: readonly EventoBase[] = CATALOGO_CORREOS.fla
  * T-135 (#562): crea en cada empresa las automatizaciones de base que le faltan, sin tocar los eventos
  * que ya tienen una. Se llama al crear una empresa y al empezar la evaluación diaria, que completa a
  * las que existían. `vigente_desde` = `ahora`: ninguna avisa por lo ocurrido antes de crearse.
+ * Quedan `de_base`: mientras la empresa no las cambie, rigen el estado y los días de NOVIT.
  * Idempotente; el bloqueo evita que dos evaluaciones a la vez las dupliquen. Devuelve cuántas creó.
  */
 export async function asegurarAutomatizacionesBase(
@@ -85,6 +86,7 @@ export async function asegurarAutomatizacionesBase(
         dias: config?.tipo === 'dias' ? config.valor : base.dias,
         activa: ajuste?.activa ?? base.activa,
         vigente_desde: ahora,
+        de_base: true,
       },
     ];
   });

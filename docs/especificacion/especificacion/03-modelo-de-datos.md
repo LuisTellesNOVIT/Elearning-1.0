@@ -950,6 +950,7 @@ Regla «cuando pasa X, enviar Y».
 | `plantilla_id` | UUID | FK | N | → variante de correo del mensaje elegido del catálogo del evento; el canal se decide en cada envío entre las variantes de esa clave (RN-NOT-01, P-113 #212). |
 | `activa` | BOOLEAN |  | N | No hay DELETE: se desactiva con activa = false (P-112, #211). |
 | `vigente_desde` | TIMESTAMPTZ |  | S | Solo en las automatizaciones de base (RN-NOT-09): no se envía por lo ocurrido antes de este momento. Nulo en las que crea el admin: cuentan desde su creación (T-135 #562). |
+| `de_base` | BOOLEAN |  | N | Solo en las automatizaciones de base (RN-NOT-09): true mientras la empresa no la cambie; su estado y sus días son los vigentes de NOVIT o del catálogo. Por defecto false (T-135 #562). |
 
 ### 4.11 Reportes
 

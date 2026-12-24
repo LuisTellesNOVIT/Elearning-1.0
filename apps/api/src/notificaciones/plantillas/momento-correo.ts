@@ -51,10 +51,51 @@ export async function ajustesDePlataforma(
   return new Map(filas.map(({ plantilla, ...f }) => [plantilla.clave, f]));
 }
 
+/** Clave del correo del catálogo de un evento de automatización. */
+const claveDelEvento = (evento: EventoAutomatizacion): string => `automatizacion_${evento}`;
+
+/** Lo guardado de una automatización que decide si sale y cuándo. */
+export interface AutomatizacionGuardada {
+  evento: EventoAutomatizacion;
+  de_base: boolean;
+  activa: boolean;
+  dias: number | null;
+}
+
+/**
+ * RN-NOT-09 (T-135 #562): automatizaciones con su estado y sus días vigentes. Una `de_base` que la
+ * empresa no ha cambiado usa los de NOVIT o, si no los tocó, los del catálogo; las demás, los suyos.
+ * `corre`: si la evaluación la toma. Es `activa`, salvo que NOVIT haya apagado un correo que el catálogo
+ * trae encendido: el correo no sale, pero el aviso sigue en la campana (RN-NOT-08).
+ */
+export async function automatizacionesVigentes<T extends AutomatizacionGuardada>(
+  tx: TransaccionPrisma,
+  filas: readonly T[],
+): Promise<(T & { corre: boolean })[]> {
+  const claves = [...new Set(filas.filter((f) => f.de_base).map((f) => claveDelEvento(f.evento)))];
+  const ajustes =
+    claves.length === 0
+      ? new Map<string, AjustePlataforma>()
+      : await ajustesDePlataforma(tx, claves);
+  return filas.map((f) => {
+    const p = f.de_base ? plantillaCorreo(claveDelEvento(f.evento)) : undefined;
+    if (p === undefined) return { ...f, corre: f.activa };
+    const novit = ajustes.get(p.clave) ?? null;
+    const config = configDelCorreo(p, novit, null);
+    const activa = correoActivo(p, novit, null);
+    return {
+      ...f,
+      activa,
+      dias: config?.tipo === 'dias' ? config.valor : f.dias,
+      corre: activa || (novit?.activa === false && p.inicia),
+    };
+  });
+}
+
 /**
  * Ajustes propios de las empresas o aseguradoras `ids`, por id y clave. En los correos de
  * automatización de una empresa manda su automatización (HU-A08): la activa más antigua del evento o,
- * si no hay ninguna activa, la más antigua.
+ * si no hay ninguna activa, la más antigua. Si esa es de base y sin cambios, no hay ajuste propio.
  */
 export async function ajustesPropios(
   tx: TransaccionPrisma,
@@ -87,14 +128,21 @@ export async function ajustesPropios(
     if (evento !== null) eventos.set(evento, p.clave);
   }
   if (eventos.size === 0) return mapa;
-  const automatizaciones = await tx.automatizacion.findMany({
+  const guardadas = await tx.automatizacion.findMany({
     where: { empresa_id: { in: [...ids] }, evento: { in: [...eventos.keys()] } },
-    // La última escrita gana: la activa más antigua.
-    orderBy: [{ activa: 'asc' }, { creado_en: 'desc' }, { id: 'desc' }],
-    select: { empresa_id: true, evento: true, activa: true, dias: true },
+    orderBy: [{ creado_en: 'desc' }, { id: 'desc' }],
+    select: { empresa_id: true, evento: true, de_base: true, activa: true, dias: true },
   });
+  const automatizaciones = await automatizacionesVigentes(tx, guardadas);
+  // La última escrita gana: la activa más antigua.
+  automatizaciones.sort((a, b) => Number(a.activa) - Number(b.activa));
   for (const a of automatizaciones) {
-    mapa.get(a.empresa_id)?.set(eventos.get(a.evento) ?? '', {
+    const clave = eventos.get(a.evento) ?? '';
+    if (a.de_base) {
+      mapa.get(a.empresa_id)?.delete(clave);
+      continue;
+    }
+    mapa.get(a.empresa_id)?.set(clave, {
       activa: a.activa,
       config: a.dias === null ? null : { tipo: 'dias', valor: a.dias },
     });

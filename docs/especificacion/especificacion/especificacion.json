@@ -3449,6 +3449,13 @@
        "llave": "",
        "nulo": "S",
        "notas": "Solo en las automatizaciones de base (RN-NOT-09): no se envía por lo ocurrido antes de este momento. Nulo en las que crea el admin: cuentan desde su creación (T-135 #562)."
+      },
+      {
+       "campo": "de_base",
+       "tipo": "BOOLEAN",
+       "llave": "",
+       "nulo": "N",
+       "notas": "Solo en las automatizaciones de base (RN-NOT-09): true mientras la empresa no la cambie; su estado y sus días son los vigentes de NOVIT o del catálogo. Por defecto false (T-135 #562)."
       }
      ]
     }
@@ -6724,14 +6731,14 @@
     },
     {
      "codigo": "RN-NOT-08",
-     "regla": "Plantillas de correo por rol (T-135 #562, aprobado por NOVIT el 24/12/2026): catálogo de 56 correos agrupados por quien los recibe (trabajador, supervisor, admin de empresa, admin de aseguradora, superadmin y todos), cada uno con su asunto, su mensaje, su botón y su diseño. El superadmin ve los 56 y es el único que edita el texto; el admin de aseguradora ve los suyos y los de todos, y el admin de empresa, los del trabajador, el supervisor, los suyos y los de todos (permiso plantilla.gestionar). Cada uno activa o desactiva los de su alcance: lo que decide una empresa vale solo para ella. Si NOVIT desactiva un correo, no sale en ninguna empresa. 12 son fijos, de seguridad y acceso: siempre salen, y el interruptor por mensaje de Integraciones (RN-INT-04) tampoco los detiene. Un correo desactivado no se envía, pero el aviso queda en la campana. El texto admite solo las variables del original y {{nombre}} si lleva saludo; asunto de 1 a 150 caracteres, mensaje de 1 a 2,000 y botón de 1 a 40, solo si el original lo tiene. «Restablecer» vuelve al texto y al momento originales. El botón de cada correo lleva a la página de su asunto, nunca al ingreso; en un correo de prueba, a la página real sin datos inventados y, si el enlace es personal, el correo lo dice y no se crea ninguno. Todo cambio y toda prueba quedan en registro_auditoria (plantilla_correo.*). El texto de WhatsApp no cambia: es el aprobado por Meta (RN-NOT-04). Avisos por hecho: bienvenida, al activar la cuenta (solo por correo, RN-ACT-06); ruta_asignada, al recibir una ruta; curso_aprobado, al aprobar, cuando existe el certificado; ruta_completada, al aprobar el último curso de la ruta; supervisor_sin_intentos, a los supervisores de la sede del trabajador, y empresa_sin_intentos, a los admins de su empresa, al agotar los intentos (quien tiene los dos roles recibe solo el de admin); importacion_lista, a quien subió el archivo. Cada hecho avisa una sola vez, en cola, sin demorar ni hacer fallar la acción de la persona, y solo a personas activas. Los hechos anteriores a la puesta en marcha no avisan.",
+     "regla": "Plantillas de correo por rol (T-135 #562, aprobado por NOVIT el 24/12/2026): catálogo de 56 correos agrupados por quien los recibe (trabajador, supervisor, admin de empresa, admin de aseguradora, superadmin y todos), cada uno con su asunto, su mensaje, su botón y su diseño. El superadmin ve los 56 y es el único que edita el texto; el admin de aseguradora ve los suyos y los de todos, y el admin de empresa, los del trabajador, el supervisor, los suyos y los de todos (permiso plantilla.gestionar). Cada uno activa o desactiva los de su alcance: lo que decide una empresa vale solo para ella. Si NOVIT desactiva un correo, no sale en ninguna empresa. 12 son fijos, de seguridad y acceso: siempre salen, y el interruptor por mensaje de Integraciones (RN-INT-04) tampoco los detiene. Desactivar toda la integración de correo (RN-INT-04) es distinto: detiene también los fijos que son avisos, a propósito. Un correo desactivado no se envía, pero el aviso queda en la campana. El texto admite solo las variables del original y {{nombre}} si lleva saludo; asunto de 1 a 150 caracteres, mensaje de 1 a 2,000 y botón de 1 a 40, solo si el original lo tiene. «Restablecer» vuelve al texto y al momento originales. El botón de cada correo lleva a la página de su asunto, nunca al ingreso; en un correo de prueba, a la página real sin datos inventados y, si el enlace es personal, el correo lo dice y no se crea ninguno. Todo cambio y toda prueba quedan en registro_auditoria (plantilla_correo.*). El texto de WhatsApp no cambia: es el aprobado por Meta (RN-NOT-04). Una URL escrita dentro de un dato no sale como enlace activo. «Curso asignado» (automatizacion_matricula_creada) sale solo cuando la empresa matricula al trabajador: ni por autoinscripción ni por la recertificación automática. Avisos por hecho: bienvenida, al activar la cuenta (solo por correo, RN-ACT-06); ruta_asignada, al recibir una ruta; curso_aprobado, al aprobar, cuando existe el certificado; ruta_completada, al aprobar el último curso de la ruta; supervisor_sin_intentos, a los supervisores de la sede del trabajador, y empresa_sin_intentos, a los admins de su empresa, al agotar los intentos (quien tiene los dos roles recibe solo el de admin); importacion_lista, a quien subió el archivo. Cada hecho avisa una sola vez, en cola, sin demorar ni hacer fallar la acción de la persona, y solo a personas activas. Los hechos anteriores a la puesta en marcha no avisan.",
      "mensaje": "409 CONFLICTO: «Este correo es de seguridad y acceso: no se puede desactivar.» / «NOVIT desactivó este correo en toda la plataforma.» · 422 VALIDACION: «El asunto lleva de 1 a 150 caracteres.» / «El mensaje lleva de 1 a 2000 caracteres.» / «El botón lleva de 1 a 40 caracteres.» / «Este correo no lleva botón.» / «{{dato}} no existe en este correo.» · 403 SIN_PERMISO: editar el texto sin ser superadmin · 404 NO_ENCONTRADO: una plantilla fuera del alcance",
      "capa": "UI+API+BD",
      "http": "403 / 404 / 409 / 422"
     },
     {
      "codigo": "RN-NOT-09",
-     "regla": "Momento de envío configurable (T-135 #562): los correos que dependen de un plazo tienen días (1 a 90), un porcentaje (1 a 100) o una frecuencia (cada día; cada semana, de lunes a viernes; o cada mes, el día 1 o el 15) con hora de Lima de 07:00 a 20:00. Vale lo que configuró la empresa o la aseguradora; si no, lo de NOVIT; si no, lo del catálogo. Los cinco correos de automatización usan los días y el estado de la automatización de la empresa. Cada empresa, nueva o anterior, tiene una automatización por cada evento, activa según el catálogo, si no tenía una de ese evento. Una automatización de base no envía por lo ocurrido antes de ponerla en marcha (automatizacion.vigente_desde): ni por matrículas o evaluaciones anteriores, ni a quien ya superaba los días sin avanzar. El seguimiento de la activación sigue los lunes a las 08:00 (RN-ACT-15).",
+     "regla": "Momento de envío configurable (T-135 #562): los correos que dependen de un plazo tienen días (1 a 90), un porcentaje (1 a 100) o una frecuencia (cada día; cada semana, de lunes a viernes; o cada mes, el día 1 o el 15) con hora de Lima de 07:00 a 20:00. Vale lo que configuró la empresa o la aseguradora; si no, lo de NOVIT; si no, lo del catálogo. Los cinco correos de automatización usan los días y el estado de la automatización de la empresa. Mientras la empresa no cambie una automatización de base (automatizacion.de_base), rigen los días y el estado vigentes de NOVIT o, si no los tocó, los del catálogo, en lo que se muestra y en lo que se envía; al cambiarla, en Plantillas o en Automatizaciones, pasa a ser suya. Las que ya existían son de la empresa. Cada empresa, nueva o anterior, tiene una automatización por cada evento, activa según el catálogo, si no tenía una de ese evento. Una automatización de base no envía por lo ocurrido antes de ponerla en marcha (automatizacion.vigente_desde): ni por matrículas o evaluaciones anteriores, ni a quien ya superaba los días sin avanzar. El seguimiento de la activación sigue los lunes a las 08:00 (RN-ACT-15).",
      "mensaje": "422 VALIDACION: «Los días van de 1 a 90.» / «El porcentaje va de 1 a 100.» / «La hora va de 07:00 a 20:00.» / «Elige un día de lunes a viernes.» / «Elige el día 1 o el 15.» / «Este correo no tiene un momento de envío configurable.»",
      "capa": "UI+API+JOB",
      "http": "422"
@@ -6965,7 +6972,7 @@
     },
     {
      "codigo": "RN-INT-04",
-     "regla": "Desactivar una integración detiene sus envíos y sincronizaciones; los mensajes en cola quedan cancelados. Sus envíos en_cola pasan a cancelado y no se reintentan ni se reactivan al volver a activarla (P-104, #202). El correo desactivado detiene los avisos (recordatorios, certificados, reportes); los códigos 2FA, la recuperación de clave y las invitaciones siguen saliendo, para no dejar a nadie fuera (P-130, #239). Si Emifast envía con su flujo de entrada desactivado en la consola, la API responde 409 CONFLICTO «Este flujo de Emifast está desactivado en NOVIT Learning.», sin guardar nada (P-145, #281).",
+     "regla": "Desactivar una integración detiene sus envíos y sincronizaciones; los mensajes en cola quedan cancelados. Sus envíos en_cola pasan a cancelado y no se reintentan ni se reactivan al volver a activarla (P-104, #202). El correo desactivado detiene los avisos (recordatorios, certificados, reportes); los códigos 2FA, la recuperación de clave y las invitaciones siguen saliendo, para no dejar a nadie fuera (P-130, #239). Entre los avisos que se detienen están los fijos correo_cambio_aviso y activacion_alerta_identidad: desactivar toda la integración es intencional (T-135 #562). Si Emifast envía con su flujo de entrada desactivado en la consola, la API responde 409 CONFLICTO «Este flujo de Emifast está desactivado en NOVIT Learning.», sin guardar nada (P-145, #281).",
      "mensaje": "",
      "capa": "API",
      "http": ""
@@ -14928,6 +14935,24 @@
      "esperado": [
       "Los 12 correos fijos figuran siempre activos y sin interruptor",
       "Apagarlo responde 422 VALIDACION y sigue activo"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-NOT-33",
+     "titulo": "Una automatización sin cambios sigue a NOVIT",
+     "actor": "Superadmin · Admin empresa",
+     "reglas": "RN-NOT-09",
+     "prioridad": "Media",
+     "dado": "Empresa Andina y otra empresa, con sus automatizaciones de base sin cambios",
+     "pasos": [
+      "María, admin de Andina, pone 5 días en «Certificado por vencer (segundo aviso)»",
+      "El superadmin pone 12 días en ese mismo correo"
+     ],
+     "esperado": [
+      "La otra empresa ve 12 días en Plantillas y en Automatizaciones",
+      "Andina sigue con los 5 días que eligió"
      ],
      "datos": "",
      "nota": "Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."

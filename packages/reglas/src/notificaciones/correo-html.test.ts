@@ -53,6 +53,20 @@ describe('Plantillas de correo por rol (RN-NOT-08, T-135)', () => {
     expect(r.html).toContain('href="https://a.test/2"');
   });
 
+  it('una URL escrita en un dato se lee, pero no es un enlace', () => {
+    const contacto = 'Ana https://malo.test/x?a=1&b=2 www.malo.test';
+    const p = CATALOGO_CORREOS.find((x) => x.mensaje.includes('{{contacto}}'));
+    if (p === undefined) throw new Error('Falta un correo con {{contacto}}.');
+    const r = armar(p.clave, {
+      variables: { ...ejemploCorreo(p), contacto, nombre: contacto, enlace: 'https://a.test/1' },
+    });
+    expect(r.html).not.toMatch(/href="[^"]*malo/);
+    // Tampoco queda escrita como la reconocería el programa de correo.
+    expect(r.html).not.toMatch(/https?:\/\/malo|www\.malo/);
+    expect(r.html).toContain('malo');
+    expect(r.html).toContain('href="https://a.test/1"');
+  });
+
   it('falla si falta una variable del texto', () => {
     expect(() => armar('bienvenida', { variables: { nombre: 'Ana' } })).toThrow(
       /Falta la variable/,

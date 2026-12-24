@@ -155,4 +155,28 @@ describe('T-135 (#562): armado y enlaces', () => {
     });
     expect(malo.html).not.toMatch(/>1<\/a>/);
   });
+
+  it.each([
+    ['automatizacion_matricula_creada', 'duracion', 'Tu empresa te matriculó en el curso EPP.'],
+    ['automatizacion_curso_por_vencer', 'avance', 'Retómalo donde lo dejaste.'],
+  ])('%s encolado sin «%s» sale sin esa frase', (clave, falta, queda) => {
+    const x = p(clave);
+    const variables: Record<string, string> = {
+      ...x.ejemplo,
+      nombre: 'Ana',
+      curso: 'EPP',
+      fecha_limite: '31/12/2026',
+      enlace: `${WEB}/cursos/1`,
+    };
+    expect(
+      armarCorreoDePlantilla(x, null, {
+        variables: { ...variables, [falta]: '25' },
+        webOrigen: WEB,
+      }).texto,
+    ).toContain('25');
+    const viejas = Object.fromEntries(Object.entries(variables).filter(([k]) => k !== falta));
+    const r = armarCorreoDePlantilla(x, null, { variables: viejas, webOrigen: WEB });
+    expect(r.texto).toContain(queda);
+    expect(`${r.asunto}${r.texto}${r.html}`).not.toMatch(/\{\{|undefined|Toma |Ya llevas/);
+  });
 });

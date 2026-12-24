@@ -2,7 +2,7 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
-376 casos de aceptación con pasos, resultado esperado y Gherkin listo para Playwright / Jest.
+377 casos de aceptación con pasos, resultado esperado y Gherkin listo para Playwright / Jest.
 
 Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca un caso que NOVIT todavía no aprobó. `@reemplazado` marca un caso que otro reemplazó: conserva su código, pero la e2e no lo ejecuta ni lo cuenta, y su nota dice qué caso lo reemplaza (CP-INT-12, T-58 #377).
 
@@ -8376,6 +8376,34 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
     Y Apagarlo responde 422 VALIDACION y sigue activo
 ```
 
+### CP-NOT-33 · Una automatización sin cambios sigue a NOVIT
+
+**Actor:** Superadmin · Admin empresa · **Reglas:** RN-NOT-09 · **Prioridad:** Media
+
+**Dado** Empresa Andina y otra empresa, con sus automatizaciones de base sin cambios
+
+**Pasos**
+
+1. María, admin de Andina, pone 5 días en «Certificado por vencer (segundo aviso)»
+2. El superadmin pone 12 días en ese mismo correo
+
+**Resultado esperado**
+
+- La otra empresa ve 12 días en Plantillas y en Automatizaciones
+- Andina sigue con los 5 días que eligió
+
+**Nota:** Lo redactó PAX en T-135 (#562), aprobada por NOVIT el 24/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso.
+
+```gherkin
+  @CP-NOT-33 @media @propuesto
+  Escenario: Una automatización sin cambios sigue a NOVIT
+    Dado Empresa Andina y otra empresa, con sus automatizaciones de base sin cambios
+    Cuando María, admin de Andina, pone 5 días en «Certificado por vencer (segundo aviso)»
+    Y El superadmin pone 12 días en ese mismo correo
+    Entonces La otra empresa ve 12 días en Plantillas y en Automatizaciones
+    Y Andina sigue con los 5 días que eligió
+```
+
 ## Reportes
 
 ### CP-REP-01 · Programación semanal y mensual
@@ -11316,7 +11344,7 @@ T-103 (#497) agrega CP-EVA-17 y CP-EVA-18 con la etiqueta `@propuesto` (el sorte
 
 NOVIT aprobó el 22/12/2026, para la puerta de la etapa 5 (#386), los 24 casos que seguían con `@propuesto`: CP-COM-22, CP-COM-23, CP-COM-24, CP-CUR-19, CP-CUR-20, CP-CUR-21, CP-CUR-22, CP-INI-01, CP-INI-02, CP-NOT-16, CP-NOT-17, CP-NOT-18, CP-ORG-20, CP-PRO-25, CP-REP-12, CP-REP-13, CP-REP-14, CP-REP-15, CP-RUT-14, CP-USR-26, CP-USR-27, CP-USR-28, CP-USR-29, CP-USR-30. Dejan la etiqueta; los totales no cambian.
 
-T-135 (#562) agrega RN-NOT-08 a RN-NOT-10 (plantillas de correo por rol, momento de envío y modo de pruebas, aprobado por NOVIT el 24/12/2026) y CP-NOT-19 a CP-NOT-32 con la etiqueta `@propuesto`, y los activa en `e2e/casos/activos.ts`: 376 códigos CP; la e2e cuenta 375. Cambia el último resultado de CP-CER-12 (ya sale el correo de curso aprobado). Ajusta RN-CER-01, RN-ENC-07, RN-NOT-06, RN-RUT-02 y RN-USR-07.
+T-135 (#562) agrega RN-NOT-08 a RN-NOT-10 (plantillas de correo por rol, momento de envío y modo de pruebas, aprobado por NOVIT el 24/12/2026) y CP-NOT-19 a CP-NOT-33 con la etiqueta `@propuesto`, y los activa en `e2e/casos/activos.ts`: 377 códigos CP; la e2e cuenta 376. Cambia el último resultado de CP-CER-12 (ya sale el correo de curso aprobado). Ajusta RN-CER-01, RN-ENC-07, RN-NOT-06, RN-RUT-02 y RN-USR-07.
 
 | Módulo | Reglas | Con caso | Sin caso |
 | --- | --- | --- | --- |

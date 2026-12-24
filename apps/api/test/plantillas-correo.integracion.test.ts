@@ -3,6 +3,7 @@ import { randomInt } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import { asegurarAutomatizacionesBase, type PrismaClient } from '@novit/db';
+import { fechaDeLima } from '@novit/reglas';
 import { CATALOGO_CORREOS } from '@novit/reglas';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -422,6 +423,132 @@ describe('CP-NOT-23 · automatizaciones de base sin avisos atrasados (RN-NOT-09)
   });
 });
 
+describe('CP-NOT-33 · una automatización sin cambios sigue a NOVIT (RN-NOT-09)', () => {
+  const CERTIFICADO = 'automatizacion_certificado_por_vencer';
+  const deBase = async (empresa: string): Promise<void> => {
+    await bd.automatizacion.deleteMany({ where: { empresa_id: empresa } });
+    await bd.$transaction((tx) => asegurarAutomatizacionesBase(tx, new Date(), [empresa]));
+  };
+  const novit = async (clave: string, cuerpo: Record<string, unknown>) => {
+    const r = await pedir(e.usuarios.superadmin, 'patch', `/${clave}`, cuerpo);
+    expect(r.status, mensajeDe(r)).toBe(200);
+  };
+  const enLista = async (quien: string, evento: string) => {
+    const r = await request(servidor)
+      .get('/v1/automatizaciones')
+      .set(CABECERA_USUARIO_PRUEBA, quien);
+    expect(r.status).toBe(200);
+    const datos = (
+      r.body as { datos: { id: string; evento: string; dias: number; activa: boolean }[] }
+    ).datos;
+    const a = datos.find((x) => x.evento === evento);
+    if (a === undefined) throw new Error(`Falta ${evento}`);
+    return a;
+  };
+
+  it('muestra los días y el estado de NOVIT; al cambiarla, pasa a ser de la empresa', async () => {
+    await deBase(e.andina);
+    await deBase(e.arequipa);
+    const { adminAndina, adminArequipa } = e.usuarios;
+    await novit(POR_VENCER, { config: { valor: 9 } });
+    await novit(CERTIFICADO, { activa: true });
+    expect(await una(adminAndina, POR_VENCER)).toMatchObject({
+      activa: true,
+      config: { valor: 9 },
+    });
+    expect(await enLista(adminAndina, 'curso_por_vencer')).toMatchObject({ dias: 9, activa: true });
+    expect((await una(adminAndina, CERTIFICADO)).activa).toBe(true);
+    expect((await enLista(adminAndina, 'certificado_por_vencer')).activa).toBe(true);
+
+    // Andina, en Plantillas; Arequipa, en Automatizaciones.
+    await pedir(adminAndina, 'patch', `/${POR_VENCER}`, { config: { valor: 5 } });
+    const { id } = await enLista(adminArequipa, 'curso_por_vencer');
+    const cambiar = (cuerpo: Record<string, unknown>) =>
+      request(servidor)
+        .patch(`/v1/automatizaciones/${id}`)
+        .set(CABECERA_USUARIO_PRUEBA, adminArequipa)
+        .send(cuerpo);
+    // Guardar lo mismo que ya rige no la hace suya.
+    expect((await cambiar({ dias: 9, activa: true })).status).toBe(200);
+    expect((await bd.automatizacion.findUniqueOrThrow({ where: { id } })).de_base).toBe(true);
+    expect((await cambiar({ activa: false })).body).toMatchObject({ activa: false, dias: 9 });
+    await novit(POR_VENCER, { config: { valor: 20 }, activa: true });
+    expect(await una(adminAndina, POR_VENCER)).toMatchObject({
+      activa: true,
+      config: { valor: 5 },
+    });
+    expect(await una(adminArequipa, POR_VENCER)).toMatchObject({
+      activa: false,
+      config: { valor: 9 },
+    });
+    // Desactivar una que ya estaba apagada también es una decisión de la empresa.
+    await novit(CERTIFICADO, { activa: false });
+    await pedir(adminAndina, 'patch', `/${CERTIFICADO}`, { activa: false });
+    await novit(CERTIFICADO, { activa: true });
+    expect((await una(adminAndina, CERTIFICADO)).activa).toBe(false);
+    expect((await una(adminArequipa, CERTIFICADO)).activa).toBe(true);
+  });
+
+  it('la evaluación usa los días de NOVIT; apagado por NOVIT, queda solo la campana', async () => {
+    await deBase(e.andina);
+    const c = await crearCurso(bd, { categoria, titulo: `Izaje ${e.sufijo}`, modulos: [1] });
+    const ahora = new Date();
+    const ejecucion = app.get(EjecucionAutomatizacionesService);
+    const vence = async (dias: number): Promise<string> => {
+      const { id } = await trabajador();
+      const m = await crearMatricula(bd, {
+        empresa: e.andina,
+        usuario: id,
+        curso: c.id,
+        estado: 'en_curso',
+        origen: 'ruta',
+      });
+      await bd.matricula.update({
+        where: { id: m },
+        data: { fecha_limite: new Date(fechaDeLima(ahora).getTime() + dias * 86_400_000) },
+      });
+      return id;
+    };
+    const juan = await vence(8);
+    await ejecucion.barrer(ahora, [e.andina]);
+    expect(await bd.envioMensaje.count({ where: { usuario_id: juan } })).toBe(0);
+    await novit(POR_VENCER, { config: { valor: 9 } });
+    await ejecucion.barrer(ahora, [e.andina]);
+    await ejecucion.barrer(ahora, [e.andina]);
+    expect(await bd.envioMensaje.count({ where: { usuario_id: juan } })).toBe(1);
+
+    await novit(POR_VENCER, { activa: false });
+    const rosa = await vence(8);
+    await ejecucion.barrer(ahora, [e.andina]);
+    expect(await bd.envioMensaje.count({ where: { usuario_id: rosa } })).toBe(0);
+    expect(await bd.notificacion.count({ where: { usuario_id: rosa } })).toBe(1);
+  });
+
+  it('«Curso asignado» solo sale cuando lo matricula la empresa', async () => {
+    await deBase(e.arequipa);
+    const c = await crearCurso(bd, { categoria, titulo: `Grúas ${e.sufijo}`, modulos: [1] });
+    const ejecucion = app.get(EjecucionAutomatizacionesService);
+    for (const [origen, sale] of [
+      ['admin', 1],
+      ['emifast', 1],
+      ['autoinscripcion', 0],
+      ['recertificacion', 0],
+    ] as const) {
+      const { id } = await trabajador(e.arequipa);
+      const m = await crearMatricula(bd, {
+        empresa: e.arequipa,
+        usuario: id,
+        curso: c.id,
+        estado: 'no_iniciado',
+        origen,
+      });
+      await ejecucion.alEvento('matricula_creada', [m]);
+      await ejecucion.barrer(new Date(), [e.arequipa]);
+      expect(await bd.notificacion.count({ where: { usuario_id: id } }), origen).toBe(sale);
+    }
+  });
+});
+
 describe('CP-NOT-24 · modo de pruebas (RN-NOT-10)', () => {
   it('encendido: solo al buzón que guardó NOVIT; no se apaga sin el dominio verificado', async () => {
     const sa = e.usuarios.superadmin;
@@ -450,6 +577,17 @@ describe('CP-NOT-24 · modo de pruebas (RN-NOT-10)', () => {
       correo: 'o***@novit.test',
       se_puede_apagar: false,
     });
+  });
+
+  it('un buzón que no serviría al enviar no se guarda', async () => {
+    for (const buzon of ['ñandu@novit.test', 'no-es', `${'a'.repeat(120)}@novit.test`]) {
+      const r = await pedir(e.usuarios.superadmin, 'patch', '/modo-pruebas', {
+        activo: true,
+        correo: buzon,
+      });
+      expect(r.status, buzon).toBe(422);
+      expect(mensajeDe(r)).toContain('Escribe un correo válido.');
+    }
   });
 
   it('con el dominio verificado se apaga y el correo llega a su destinatario', async () => {

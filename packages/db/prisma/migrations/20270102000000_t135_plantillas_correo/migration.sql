@@ -295,12 +295,15 @@ ON CONFLICT ("clave", "canal") DO NOTHING;
 -- 5. Automatizaciones de base: una por evento en cada empresa que no tenga ya una de ese evento.
 -- vigente_desde: desde cuándo cuenta lo que ocurre, para no avisar por hechos antiguos.
 ALTER TABLE "automatizacion" ADD COLUMN "vigente_desde" TIMESTAMPTZ(6);
+-- de_base: la empresa no la ha cambiado, así que su estado y sus días son los vigentes de NOVIT o del
+-- catálogo (RN-NOT-09). Las que ya existían son de la empresa: quedan en false.
+ALTER TABLE "automatizacion" ADD COLUMN "de_base" BOOLEAN NOT NULL DEFAULT false;
 
 -- Falta «inactividad» a propósito: el código anterior no conoce vigente_desde y le escribiría de golpe
 -- a toda matrícula parada hace más de 7 días. La crea la primera evaluación diaria del código nuevo
 -- (asegurarAutomatizacionesBase).
-INSERT INTO "automatizacion" ("empresa_id", "nombre", "evento", "dias", "plantilla_id", "activa", "vigente_desde")
-SELECT e."id", b."nombre", b."evento", b."dias", p."id", b."activa", CURRENT_TIMESTAMP
+INSERT INTO "automatizacion" ("empresa_id", "nombre", "evento", "dias", "plantilla_id", "activa", "vigente_desde", "de_base")
+SELECT e."id", b."nombre", b."evento", b."dias", p."id", b."activa", CURRENT_TIMESTAMP, true
 FROM (VALUES
     ('automatizacion_matricula_creada', 'matricula_creada'::"evento_automatizacion", 'Curso asignado', 0, true),
     ('automatizacion_curso_por_vencer', 'curso_por_vencer'::"evento_automatizacion", 'Curso por vencer', 3, true),

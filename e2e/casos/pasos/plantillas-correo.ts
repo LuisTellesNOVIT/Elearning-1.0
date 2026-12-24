@@ -53,6 +53,7 @@ interface Escenario {
   enBuzon: number;
   respuestas: Record<string, RespuestaApi>;
   resumenes: ResumenAutomatizaciones[];
+  dias?: Record<'andina' | 'otra', (number | null | undefined)[]>;
 }
 
 function escenario(mundo: Mundo): Escenario {
@@ -395,6 +396,60 @@ Entonces(exacto('Las 06:30 responde 422 «La hora va de 07:00 a 20:00.»'), ({ m
   const r = respuesta(escenario(mundo), 'hora');
   expect(r.estado).toBe(422);
   expect(JSON.stringify(r.cuerpo)).toContain('La hora va de 07:00 a 20:00.');
+});
+
+// ── CP-NOT-33 · Una automatización sin cambios sigue a NOVIT ─────────────────
+
+const SEGUNDO_AVISO = 'automatizacion_certificado_por_vencer';
+
+Dado(
+  exacto('Empresa Andina y otra empresa, con sus automatizaciones de base sin cambios'),
+  async ({ mundo, bloquear }) => {
+    // Los días de NOVIT valen para toda la plataforma: un escenario a la vez, y se restablecen.
+    await bloquear('plantilla-segundo-aviso');
+    const e = await nuevoEscenario(mundo);
+    e.otra = await crearAndina();
+    expect((await comoNovit(e, 'POST', `/${SEGUNDO_AVISO}/restablecer`)).estado).toBe(200);
+    // La evaluación diaria completa las automatizaciones de base (RN-NOT-09).
+    await correrAutomatizaciones({
+      ahora: new Date(),
+      empresas: [e.andina.empresa, e.otra.empresa],
+    });
+  },
+);
+Cuando(
+  exacto('María, admin de Andina, pone 5 días en «Certificado por vencer (segundo aviso)»'),
+  async ({ mundo }) => {
+    const r = await comoMaria(escenario(mundo), SEGUNDO_AVISO, { config: { valor: 5 } });
+    expect(r.estado, JSON.stringify(r.cuerpo)).toBe(200);
+  },
+);
+/** Días que ve el admin de esa empresa en Plantillas y en Automatizaciones. */
+async function diasQueVe(a: Andina): Promise<(number | null | undefined)[]> {
+  const token = await tokenDe(a.maria);
+  const plantillas = plantillasDe(await api('GET', '/plantillas-correo', { token }));
+  const lista = await api('GET', '/automatizaciones', { token });
+  const datos = lista.cuerpo.datos as { evento: string; dias: number | null }[];
+  return [
+    plantillas.find((p) => p.clave === SEGUNDO_AVISO)?.config?.valor,
+    datos.find((d) => d.evento === 'certificado_por_vencer')?.dias,
+  ];
+}
+Cuando(exacto('El superadmin pone 12 días en ese mismo correo'), async ({ mundo }) => {
+  const e = escenario(mundo);
+  const r = await comoNovit(e, 'PATCH', `/${SEGUNDO_AVISO}`, { config: { valor: 12 } });
+  expect(r.estado, JSON.stringify(r.cuerpo)).toBe(200);
+  e.dias = {
+    andina: await diasQueVe(e.andina),
+    otra: await diasQueVe(exigir(e.otra, 'la otra empresa')),
+  };
+  expect((await comoNovit(e, 'POST', `/${SEGUNDO_AVISO}/restablecer`)).estado).toBe(200);
+});
+Entonces(exacto('La otra empresa ve 12 días en Plantillas y en Automatizaciones'), ({ mundo }) => {
+  expect(escenario(mundo).dias?.otra).toEqual([12, 12]);
+});
+Entonces(exacto('Andina sigue con los 5 días que eligió'), ({ mundo }) => {
+  expect(escenario(mundo).dias?.andina).toEqual([5, 5]);
 });
 
 // ── CP-NOT-23 · Automatizaciones de base sin avisos atrasados ────────────────

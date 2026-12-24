@@ -4,15 +4,16 @@ import { Type } from 'class-transformer';
 import {
   IsBoolean,
   IsDefined,
-  IsEmail,
   IsIn,
   IsInt,
   IsOptional,
   IsString,
   MaxLength,
+  ValidateBy,
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
+import { esBuzonValido } from '../../infraestructura/correo/modo-pruebas.js';
 
 // T-135 (#562): DTO de /plantillas-correo (07 §12; RN-NOT-08, RN-NOT-09 y RN-NOT-10). Los textos y los
 // rangos se validan en el servicio con las reglas de @novit/reglas, para dar el mismo 422 que la
@@ -156,8 +157,10 @@ export class ActualizarModoPruebasDto {
   })
   @IsOptional()
   @ValidateIf((_o, v) => v !== null)
-  @IsEmail({}, { message: 'Escribe un correo válido.' })
-  @MaxLength(120, { message: 'Escribe un correo válido.' })
+  @ValidateBy(
+    { name: 'buzonValido', validator: { validate: esBuzonValido } },
+    { message: 'Escribe un correo válido.' },
+  )
   correo?: string | null;
 }
 

@@ -17,6 +17,10 @@ export interface ModoPruebas {
   correo: string | null;
 }
 
+const BUZON = z.email().max(120);
+/** RN-NOT-10: un solo criterio de buzón válido, al guardarlo y al usarlo. */
+export const esBuzonValido = (valor: unknown): valor is string => BUZON.safeParse(valor).success;
+
 /** Lee `integracion.config` de la integración de correo; null si no hay fila. */
 export type LectorConfigCorreo = () => Promise<unknown>;
 
@@ -31,10 +35,9 @@ export const sePuedeApagar = (entorno: Pick<EntornoCorreo, 'CORREO_DOMINIO_VERIF
 export function resolverModoPruebas(config: unknown, entorno: EntornoCorreo): ModoPruebas {
   const c =
     typeof config === 'object' && config !== null ? (config as Record<string, unknown>) : {};
-  const guardado = z.email().safeParse(c.correo_pruebas);
   return {
     activo: !(c.modo_pruebas === false && sePuedeApagar(entorno)),
-    correo: guardado.success ? guardado.data : (entorno.CORREO_PRUEBAS ?? null),
+    correo: esBuzonValido(c.correo_pruebas) ? c.correo_pruebas : (entorno.CORREO_PRUEBAS ?? null),
   };
 }
 
