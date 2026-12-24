@@ -14,6 +14,7 @@ import {
   porcentaje,
   type ReporteAvance,
 } from '../../api';
+import { recordarDestino } from '../../../../../lib/volver';
 import estilos from './imprimible.module.css';
 
 /**
@@ -38,6 +39,7 @@ export function PantallaImprimible({
     const montado = { valor: true };
     void (async () => {
       if ((await tokenVigente()) === null) {
+        recordarDestino();
         router.replace('/ingresar');
         return;
       }
@@ -46,8 +48,10 @@ export function PantallaImprimible({
         if (montado.valor) setReporte(r);
       } catch (e) {
         if (!montado.valor) return;
-        if (e instanceof ErrorApi && e.estado === 401) router.replace('/ingresar');
-        else setError(e instanceof ErrorApi ? e.message : 'No pudimos cargar el reporte.');
+        if (e instanceof ErrorApi && e.estado === 401) {
+          recordarDestino();
+          router.replace('/ingresar');
+        } else setError(e instanceof ErrorApi ? e.message : 'No pudimos cargar el reporte.');
       }
     })();
     return () => {

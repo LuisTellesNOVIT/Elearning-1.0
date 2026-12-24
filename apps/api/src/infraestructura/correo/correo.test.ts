@@ -132,9 +132,12 @@ describe('Correo', () => {
         .mockImplementation(() => Promise.resolve(new Response('{"id":"msg_1"}')));
     }
 
+    function enviado(red: ReturnType<typeof interceptarRed>): { to: unknown; from: unknown } {
+      return JSON.parse(red.mock.calls[0]?.[1]?.body as string) as { to: unknown; from: unknown };
+    }
+
     function destinatarios(red: ReturnType<typeof interceptarRed>): unknown {
-      const cuerpo = JSON.parse(red.mock.calls[0]?.[1]?.body as string) as { to: unknown };
-      return cuerpo.to;
+      return enviado(red).to;
     }
 
     it.each(['local', 'pruebas'])('%s: solo llega a CORREO_PRUEBAS', async (entorno) => {
@@ -149,6 +152,18 @@ describe('Correo', () => {
       await correo.enviar({ ...mensaje, para: ['uno@andina.test', 'dos@andina.test'] });
       expect(red).toHaveBeenCalledTimes(1);
       expect(destinatarios(red)).toEqual(['pruebas@novit.test']);
+    });
+
+    it.each([
+      ['pruebas', { APP_ENTORNO: 'pruebas' }, resend.CORREO_REMITENTE],
+      ['produccion', produccion, 'Portal <no-responder@portal.test>'],
+    ])('%s: remitente del mensaje (RN-NOT-06)', async (_entorno, ambiente, esperado) => {
+      const red = interceptarRed();
+      const correo = crearServicioCorreo(
+        configuracionDePrueba({ ...resend, ...ambiente, CORREO_PRUEBAS: 'pruebas@novit.test' }),
+      );
+      await correo.enviar({ ...mensaje, de: 'Portal <no-responder@portal.test>' });
+      expect(enviado(red).from).toBe(esperado);
     });
 
     it('pruebas: un proveedor real sin CORREO_PRUEBAS no arranca', () => {

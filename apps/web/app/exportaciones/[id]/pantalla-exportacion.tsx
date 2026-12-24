@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { tokenVigente } from '../../../lib/sesion';
 import { ErrorApi, type Exportacion, obtenerExportacion } from '../../admin/calificaciones/api';
+import { recordarDestino } from '../../../lib/volver';
 
 export function PantallaExportacion({ id }: { id: string }) {
   const router = useRouter();
@@ -16,6 +17,7 @@ export function PantallaExportacion({ id }: { id: string }) {
     const montado = { valor: true };
     void (async () => {
       if ((await tokenVigente()) === null) {
+        recordarDestino();
         router.replace('/ingresar');
         return;
       }
@@ -24,8 +26,10 @@ export function PantallaExportacion({ id }: { id: string }) {
         if (montado.valor) setExportacion(e);
       } catch (e) {
         if (!montado.valor) return;
-        if (e instanceof ErrorApi && e.estado === 401) router.replace('/ingresar');
-        else setError(e instanceof ErrorApi ? e.message : 'No pudimos abrir la exportación.');
+        if (e instanceof ErrorApi && e.estado === 401) {
+          recordarDestino();
+          router.replace('/ingresar');
+        } else setError(e instanceof ErrorApi ? e.message : 'No pudimos abrir la exportación.');
       }
     })();
     return () => {
