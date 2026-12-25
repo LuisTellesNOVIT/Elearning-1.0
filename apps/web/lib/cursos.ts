@@ -91,6 +91,8 @@ export interface CursoDetalle extends CursoCatalogo {
   }[];
   continuar_leccion_id: string | null;
   puede_resenar: boolean;
+  /** «Volver a empezar (solo pruebas)» (RN-PRO-11); una copia descargada antes no lo trae. */
+  puede_reiniciar?: boolean;
   mi_resena: MiResena | null;
   /**
    * Ficha del curso (T-80 #435, RN-CUR-11): sin dato, null o [] y no se muestra. Opcionales: una
@@ -188,6 +190,13 @@ export const misMatriculas = () =>
 
 export const inscribirme = (cursoId: string) =>
   conToken<MiMatricula>('/me/matriculas', { metodo: 'POST', cuerpo: { curso_id: cursoId } });
+
+/** RN-PRO-11 (T-151 #586): no existe en producción. */
+export const reiniciarCurso = (cursoId: string) =>
+  conToken<{ id: string }>('/me/matriculas/reinicio', {
+    metodo: 'POST',
+    cuerpo: { curso_id: cursoId },
+  });
 
 /** «2 h 30 min», «45 min». */
 export function duracion(minutos: number): string {

@@ -79,6 +79,8 @@ stateDiagram-v2
 | `completado` | `cerrado` | baja del trabajador (RN-USR-06, decisión #10) |
 | `desaprobado` | `cerrado` | baja del trabajador (RN-USR-06, decisión #10) |
 
+Solo fuera de producción, cualquier estado pasa a `cerrado` con «Volver a empezar (solo pruebas)» (RN-PRO-11, T-151 #586).
+
 ## Intento de evaluación · `intento.estado`
 
 Una rendición del examen final (RN-EVA-02..07).
