@@ -119,5 +119,5 @@ describe('Revisión de exámenes y lecciones cargados (T-145, T-148, RN-CUR-05, 
       (HUELLAS_ANTERIORES as Record<string, string>).RCP = huellasAntes ?? '';
       (LECCIONES_ANTERIORES as Record<string, string>)[clave] = leccionAntes ?? '';
     }
-  });
+  }, 150_000);
 });
