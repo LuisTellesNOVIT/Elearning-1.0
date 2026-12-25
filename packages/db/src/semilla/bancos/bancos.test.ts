@@ -72,3 +72,29 @@ describe('Bancos de muestra de 60 preguntas (T-104, #498)', () => {
     },
   );
 });
+
+// T-145 (#578): la respuesta no se adivina por su forma. Antes, en 81 % de las preguntas de opción
+// única la correcta era la alternativa más larga.
+describe('Bancos sin pistas en la forma de las alternativas (T-145, #578)', () => {
+  it.each(BANCOS)('%s: la correcta no destaca por largo ni por posición', (_codigo, preguntas) => {
+    const unicas = preguntas.filter((p) => p.tipo === 'unica');
+    const correcta = (p: (typeof unicas)[number]) => p.correctas[0] ?? 0;
+    const extremo = (elige: (...n: number[]) => number) =>
+      unicas.filter((p) => {
+        const largos = p.alternativas.map((a) => a.length);
+        const tope = elige(...largos);
+        return largos[correcta(p)] === tope && largos.filter((l) => l === tope).length === 1;
+      }).length / unicas.length;
+    expect(extremo(Math.max)).toBeLessThanOrEqual(0.4);
+    expect(extremo(Math.min)).toBeLessThanOrEqual(0.4);
+    for (const posicion of [0, 1, 2]) {
+      const parte = unicas.filter((p) => correcta(p) === posicion).length / unicas.length;
+      expect(parte).toBeGreaterThanOrEqual(0.25);
+      expect(parte).toBeLessThanOrEqual(0.42);
+    }
+    const vf = preguntas.filter((p) => p.tipo === 'verdadero_falso');
+    const verdaderas = vf.filter((p) => p.correctas[0] === 0).length / vf.length;
+    expect(verdaderas).toBeGreaterThanOrEqual(0.35);
+    expect(verdaderas).toBeLessThanOrEqual(0.65);
+  });
+});

@@ -1,0 +1,341 @@
+/* Guía de la charla de 5 minutos (T-147 #580): pensada primero para 360 px y para leerla en obra. */
+.guia {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  min-width: 0;
+  color: var(--color-texto);
+  font-size: 1rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.guia p,
+.hoja p {
+  margin: 0;
+}
+
+.cabecera {
+  display: grid;
+  gap: 4px;
+}
+
+.antetitulo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-primario-oscuro);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.titulo {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.seccion {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.idea {
+  display: grid;
+  gap: 6px;
+  padding: 16px 18px;
+  border-radius: var(--radio-m, 12px);
+  background: var(--color-primario-oscuro);
+  color: var(--color-superficie);
+}
+
+.idea .seccion {
+  font-size: 0.8125rem;
+}
+
+.idea p {
+  font-size: 1.125rem;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.bloque {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.mostrar {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mostrar li {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 10px;
+}
+
+.mostrar svg {
+  margin-top: 3px;
+  color: var(--color-exito-texto);
+}
+
+/* Línea de tiempo: un punto por paso, unido al siguiente. */
+.guion {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.guion li {
+  position: relative;
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  padding: 0 0 18px 28px;
+}
+
+.guion li:last-child {
+  padding-bottom: 0;
+}
+
+.guion li::before {
+  position: absolute;
+  top: 6px;
+  left: 0;
+  width: 14px;
+  height: 14px;
+  border: 3px solid var(--color-primario-oscuro);
+  border-radius: 50%;
+  background: var(--color-superficie);
+  content: '';
+}
+
+.guion li:not(:last-child)::after {
+  position: absolute;
+  top: 20px;
+  bottom: -6px;
+  left: 6px;
+  width: 2px;
+  background: var(--color-claro);
+  content: '';
+}
+
+.minuto {
+  padding: 2px 10px;
+  border-radius: 99px;
+  background: var(--color-velo);
+  color: var(--color-primario-oscuro);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.paso {
+  font-weight: 700;
+}
+
+.preguntas {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+.preguntas > div {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-m, 12px);
+}
+
+.preguntas dt {
+  font-weight: 700;
+}
+
+.preguntas dd {
+  margin: 0;
+  color: var(--color-texto-secundario);
+}
+
+.cierre {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.parar,
+.compromiso {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: var(--radio-m, 12px);
+}
+
+.parar > div,
+.compromiso > div {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+}
+
+.parar {
+  border: 1px solid var(--color-error-texto);
+  background: var(--color-error-fondo);
+}
+
+.parar svg,
+.parar .seccion {
+  color: var(--color-error-texto);
+}
+
+.compromiso {
+  border: 1px solid var(--color-exito-texto);
+  background: var(--color-exito-fondo);
+}
+
+.compromiso svg,
+.compromiso .seccion {
+  color: var(--color-exito-texto);
+}
+
+.imprimir {
+  justify-self: start;
+}
+
+@media (max-width: 479px) {
+  .imprimir {
+    justify-self: stretch;
+  }
+}
+
+/* La hoja solo existe para imprimir. */
+.hoja {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+
+  .imprimiendo {
+    background: var(--color-superficie);
+  }
+
+  .imprimiendo > :not(.hoja) {
+    display: none !important;
+  }
+
+  .hoja {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9pt;
+    color: var(--color-texto);
+    font-size: 10pt;
+    line-height: 1.35;
+    print-color-adjust: exact;
+  }
+
+  .hoja .titulo {
+    font-size: 16pt;
+  }
+
+  .hoja .seccion {
+    font-size: 10.5pt;
+  }
+
+  .hoja .antetitulo,
+  .hoja .minuto {
+    font-size: 9pt;
+  }
+
+  /* Sin fondo lleno, para gastar menos tinta. */
+  .hoja .idea {
+    gap: 2pt;
+    padding: 6pt 10pt;
+    border-left: 4pt solid var(--color-primario-oscuro);
+    border-radius: 0;
+    background: var(--color-velo);
+    color: var(--color-texto);
+  }
+
+  .hoja .idea p {
+    font-size: 11.5pt;
+  }
+
+  .hoja .bloque {
+    gap: 5pt;
+  }
+
+  .hoja .mostrar {
+    gap: 2pt;
+  }
+
+  .hoja .mostrar svg {
+    margin-top: 0;
+  }
+
+  /* El minuto va a la izquierda: la hoja queda más corta. */
+  .hoja .guion li {
+    grid-template-columns: 76pt minmax(0, 1fr);
+    gap: 1pt 6pt;
+    padding-bottom: 7pt;
+  }
+
+  .hoja .guion li > * {
+    grid-column: 2;
+  }
+
+  .hoja .guion .minuto {
+    grid-column: 1;
+    white-space: nowrap;
+  }
+
+  .hoja .guion li:last-child {
+    padding-bottom: 0;
+  }
+
+  .hoja .preguntas,
+  .hoja .cierre {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7pt;
+  }
+
+  .hoja .preguntas > div,
+  .hoja .parar,
+  .hoja .compromiso {
+    align-content: start;
+    padding: 6pt 8pt;
+  }
+
+  .hoja .guion li,
+  .hoja .preguntas > div,
+  .hoja .cierre,
+  .firmas {
+    break-inside: avoid;
+  }
+
+  .firmas {
+    display: grid;
+    grid-template-columns: 2fr 1.4fr 1fr;
+    gap: 14pt;
+    padding-top: 34pt;
+  }
+
+  .firmas span {
+    padding-top: 3pt;
+    border-top: 1px solid var(--color-texto);
+    font-size: 9pt;
+  }
+}

@@ -496,7 +496,7 @@ export const LECTURAS_SALUD = {
         lista(
           'Busca el plano «Usted está aquí»: muestra tu ubicación y la salida. Aprende también la <strong>ruta alterna</strong>.',
           'Mantén libres las rutas y no tapes las señales.',
-          'Las puertas abren hacia afuera y no se cierran con llave durante la jornada.',
+          'Las puertas de evacuación no se cierran con llave durante la jornada. En ambientes con más de 50 personas abren en el sentido de la salida.',
           'El punto de reunión está en un lugar abierto, lejos de edificios, cables y tránsito.',
         ),
       ),
