@@ -49,6 +49,11 @@ test.describe('Leads (HU-S03 #92)', () => {
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
     expect(await sinDesborde(page)).toBe(true);
 
+    // Sin NEXT_PUBLIC_LEADS_PRIVACIDAD_URL no hay enlace roto en el pie.
+    for (const a of await page.locator('footer a').all()) {
+      expect(await a.getAttribute('href')).toMatch(/^(#|\/|https:\/\/)/);
+    }
+
     const formulario = page.getByRole('form', { name: 'Cotización para mi empresa' });
     await formulario.getByLabel('RUC de tu empresa').fill('20123');
     await formulario.getByLabel('Celular').fill('987654321');

@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { LogoAseguradora, PieOperador } from '@novit/ui';
-import { URL_PRIVACIDAD } from '../../lib/envio-lead';
 import { Cotizacion } from './cotizacion';
 import estilos from './landing.module.css';
 
@@ -15,6 +14,8 @@ export const metadata: Metadata = {
 
 /** Sitio de FeSeguros para el seguro de sepelio, que atiende a las familias. */
 const URL_SEPELIO = 'https://confiaenfeseguros.com.pe';
+// Se lee aquí y no de lib/envio-lead: una constante de un módulo «use client» no llega al servidor.
+const URL_PRIVACIDAD = process.env.NEXT_PUBLIC_LEADS_PRIVACIDAD_URL ?? '';
 /** Número de WhatsApp de ventas, con código de país. Sin él no se muestra el botón. */
 const WHATSAPP = (process.env.NEXT_PUBLIC_LANDING_WHATSAPP ?? '').replace(/\D/g, '');
 
