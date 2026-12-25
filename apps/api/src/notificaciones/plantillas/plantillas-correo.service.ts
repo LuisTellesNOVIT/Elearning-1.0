@@ -79,7 +79,7 @@ interface CambiosMomento {
 /**
  * Plantillas de correo por rol (T-135 #562; 07 §12; RN-NOT-08, RN-NOT-09 y RN-NOT-10).
  *
- * - `plantilla.gestionar`: NOVIT ve las 56 y edita el texto; el admin de aseguradora y el de empresa
+ * - `plantilla.gestionar`: NOVIT ve las 57 y edita el texto; el admin de aseguradora y el de empresa
  *   ven las de sus roles y las activan o configuran solo en su alcance (el RLS lo respalda).
  * - En los correos de automatización de una empresa, el estado y los días son los de su automatización
  *   (HU-A08): las dos pantallas muestran lo mismo.

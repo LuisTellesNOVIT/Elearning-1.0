@@ -210,6 +210,12 @@ export class ImportacionesService implements OnModuleInit {
         estado: 'fallida',
         terminado_en: new Date().toISOString(),
       });
+      // T-143 (#575): que quien subió el archivo se entere aunque haya cerrado la pantalla.
+      await this.avisos.importacionFallida({
+        importacion_id: id,
+        usuario_id: resultado.emitido_por,
+        archivo: resultado.archivo,
+      });
     }
   }
 

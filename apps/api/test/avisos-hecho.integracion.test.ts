@@ -5,7 +5,7 @@ import { Test } from '@nestjs/testing';
 import type { PrismaClient } from '@novit/db';
 import { leerSorteo } from '@novit/reglas';
 import request from 'supertest';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sha256, tokenAleatorio } from '../src/acceso/criptografia.js';
 import { configurarAplicacion } from '../src/aplicacion.js';
 import { AppModule } from '../src/app.module.js';
@@ -25,6 +25,7 @@ import {
 } from '../src/notificaciones/notificaciones.service.js';
 import { MatriculaRutasService } from '../src/rutas/matricula-rutas.service.js';
 import { generarLibroUsuarios } from '../src/usuarios/plantilla-usuarios.js';
+import { UsuariosService } from '../src/usuarios/usuarios.service.js';
 import { crearPregunta, preguntasNumeradas } from './banco-datos.js';
 import { crearCategoria, crearCurso, crearMatricula } from './cursos-apoyo.js';
 import { clienteDuenio, URL_PRUEBAS } from './datos-acceso.js';
@@ -643,7 +644,8 @@ describe('CP-NOT-31 · importación terminada, a quien la subió (RN-USR-07)', (
     expect(await enviosDe(quien)).toEqual(['importacion_lista']);
     expect(await enviosDe(otro)).toEqual([]);
     const c = correoCon('Tu importación terminó: 2 trabajadores cargados');
-    expect(c.texto).toContain('1 filas tienen errores');
+    // T-144 (#576): una sola fila, en singular.
+    expect(c.texto).toContain('1 fila tiene errores');
     expect(c.texto).toContain(`${WEB}/admin/usuarios`);
     expect(c.de).toContain('Escuela de Prevención <');
     await app.get(AvisosPorHecho).importacionTerminada({
@@ -651,6 +653,31 @@ describe('CP-NOT-31 · importación terminada, a quien la subió (RN-USR-07)', (
       usuario_id: quien,
       correctos: 2,
       errores: 1,
+    });
+    await colas.esperarVacia();
+    expect(await enviosDe(quien)).toHaveLength(1);
+  });
+
+  it('T-143 (#575): si la carga se detiene, avisa una sola vez a quien la subió', async () => {
+    const quien = await persona({ rol: 'admin_empresa' });
+    const espia = vi
+      .spyOn(app.get(UsuariosService), 'insertarAlta')
+      .mockRejectedValue(new Error('caída'));
+    let id: string;
+    try {
+      id = await importar(quien);
+    } finally {
+      espia.mockRestore();
+    }
+    expect(await enviosDe(quien)).toEqual(['importacion_fallida']);
+    const c = correoCon('No pudimos terminar tu importación de trabajadores');
+    expect(c.texto).toContain('algunos trabajadores sí se hayan cargado');
+    expect(c.texto).toContain(`${WEB}/admin/usuarios`);
+    expect(c.html).toContain('usuarios.xlsx');
+    await app.get(AvisosPorHecho).importacionFallida({
+      importacion_id: id,
+      usuario_id: quien,
+      archivo: 'usuarios.xlsx',
     });
     await colas.esperarVacia();
     expect(await enviosDe(quien)).toHaveLength(1);

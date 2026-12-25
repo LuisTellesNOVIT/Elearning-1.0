@@ -179,7 +179,7 @@ async function hasta(condicion: () => boolean): Promise<void> {
 describe('CP-NOT-19 · cada rol gestiona sus plantillas (RN-NOT-08, RN-SEG-08)', () => {
   it('cada uno ve las suyas; el supervisor y el trabajador, 403; sin sesión, 401', async () => {
     const roles = (ps: Plantilla[]) => [...new Set(ps.map((p) => p.rol))].sort();
-    expect(await lista(e.usuarios.superadmin)).toHaveLength(56);
+    expect(await lista(e.usuarios.superadmin)).toHaveLength(57);
     expect(roles(await lista(e.usuarios.adminFeSeguros))).toEqual(['admin_aseguradora', 'todos']);
     expect(roles(await lista(e.usuarios.adminAndina))).toEqual([
       'admin_empresa',
@@ -630,11 +630,11 @@ describe('CP-NOT-25 · «Enviarme una prueba» (RN-NOT-08)', () => {
     expect(encuesta?.texto).not.toContain('/e/');
   });
 
-  it('las 56 se pueden probar', async () => {
+  it('las 57 se pueden probar', async () => {
     for (const p of CATALOGO_CORREOS) {
       const r = await pedir(e.usuarios.superadmin, 'post', `/${p.clave}/prueba`);
       expect(r.status, p.clave).toBe(200);
     }
-    expect(correo.enviados).toHaveLength(56);
+    expect(correo.enviados).toHaveLength(57);
   });
 });

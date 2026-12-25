@@ -616,15 +616,7 @@ export const PLANTILLAS_T79: readonly PlantillaSemilla[] = [
   },
 ];
 
-/**
- * T-135 (#562): los 20 correos nuevos del catálogo (CATALOGO_CORREOS de @novit/reglas), solo de canal
- * correo. El correo se arma con el catálogo y el ajuste de NOVIT (RN-NOT-08); esta fila da la clave de
- * envio_mensaje y un texto de respaldo. La migración 20270102000000_t135_plantillas_correo las inserta
- * con este mismo texto (migracion-t135.test.ts).
- */
-export const PLANTILLAS_T135: readonly PlantillaSemilla[] = CATALOGO_CORREOS.filter(
-  (p) => p.nueva,
-).map((p) => ({
+const NUEVAS: readonly PlantillaSemilla[] = CATALOGO_CORREOS.filter((p) => p.nueva).map((p) => ({
   clave: p.clave,
   canal: 'correo',
   asunto: p.asunto,
@@ -636,3 +628,14 @@ export const PLANTILLAS_T135: readonly PlantillaSemilla[] = CATALOGO_CORREOS.fil
   ].join('\n\n'),
   activa: true,
 }));
+
+/**
+ * T-135 (#562): los 20 correos nuevos del catálogo (CATALOGO_CORREOS de @novit/reglas), solo de canal
+ * correo. El correo se arma con el catálogo y el ajuste de NOVIT (RN-NOT-08); esta fila da la clave de
+ * envio_mensaje y un texto de respaldo. La migración 20270102000000_t135_plantillas_correo las inserta
+ * con este mismo texto (migracion-t135.test.ts).
+ */
+export const PLANTILLAS_T135 = NUEVAS.filter((p) => p.clave !== 'importacion_fallida');
+
+/** T-143 (#575): migración 20270103000000_t143_importacion_fallida, con este mismo texto. */
+export const PLANTILLAS_T143 = NUEVAS.filter((p) => p.clave === 'importacion_fallida');

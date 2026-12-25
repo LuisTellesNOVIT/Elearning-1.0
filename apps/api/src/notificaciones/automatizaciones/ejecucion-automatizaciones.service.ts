@@ -312,6 +312,33 @@ async function leerMatriculas(
   }));
 }
 
+/** La bienvenida que no llegó no cuenta: el trabajador aún no sabe de sus cursos. */
+const NO_LLEGO = ['fallido', 'rebotado', 'cancelado'] as const;
+
+/**
+ * T-144 (#576): la bienvenida ya dice cuántos cursos esperan al trabajador, así que «Curso asignado» no
+ * se repite por los que tenía cuando se pidió. Si la bienvenida no salió, el aviso sale igual.
+ */
+async function sinBienvenida(
+  tx: TransaccionPrisma,
+  candidatos: readonly Candidato[],
+): Promise<Candidato[]> {
+  if (candidatos.length === 0) return [];
+  const envios = await tx.envioMensaje.findMany({
+    where: {
+      usuario_id: { in: [...new Set(candidatos.map((c) => c.usuario_id))] },
+      plantilla: { clave: 'bienvenida' },
+      estado: { notIn: [...NO_LLEGO] },
+    },
+    select: { usuario_id: true, creado_en: true },
+  });
+  const bienvenida = new Map(envios.map((e) => [e.usuario_id, e.creado_en]));
+  return candidatos.filter((c) => {
+    const cuando = bienvenida.get(c.usuario_id);
+    return cuando === undefined || c.creado_en == null || c.creado_en > cuando;
+  });
+}
+
 /** Candidatos de una automatización que cumplen su condición hoy (P-112, punto 1). */
 async function candidatosDe(
   tx: TransaccionPrisma,
@@ -332,6 +359,7 @@ async function candidatosDe(
         // es otro mensaje (un recordatorio posterior) y sale igual.
         ...((a.dias ?? 0) === 0 ? { origen: { not: 'ruta' } } : {}),
       });
+      if ((a.dias ?? 0) === 0) candidatos = await sinBienvenida(tx, candidatos);
       break;
     case 'curso_por_vencer':
       candidatos = await leerMatriculas(tx, a.evento, {
