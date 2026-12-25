@@ -49,18 +49,24 @@ describe('Correo', () => {
     const correo = new CorreoDestinoPruebas(interno, 'pruebas@novit.test');
     await correo.enviar(mensaje);
     expect(interno.enviados[0]?.para).toEqual(['pruebas@novit.test']);
-    expect(interno.enviados[0]?.asunto).toBe(
-      '[PRUEBAS → t***@andina.test] Tu código de verificación',
+    // T-150 (#585): el asunto se ve igual que en producción; el destinatario va al final.
+    expect(interno.enviados[0]?.asunto).toBe(mensaje.asunto);
+    expect(interno.enviados[0]?.texto).toBe(
+      `${mensaje.texto}\n\nCorreo de prueba. En producción le llega a t***@andina.test.`,
     );
-    expect(interno.enviados[0]?.asunto).not.toContain('trabajador@');
+    expect(interno.enviados[0]?.texto).not.toContain('trabajador@');
   });
 
-  it('CorreoDestinoPruebas enmascara cada destinatario del asunto', async () => {
+  it('CorreoDestinoPruebas enmascara cada destinatario y pone la nota al final del HTML', async () => {
     const interno = new CorreoLocal(directorioTemporal('correo'));
     const correo = new CorreoDestinoPruebas(interno, 'pruebas@novit.test');
-    await correo.enviar({ ...mensaje, para: ['juan.quispe@empresa.pe', 'r@andina.test'] });
-    expect(interno.enviados[0]?.asunto).toBe(
-      '[PRUEBAS → j***@empresa.pe, r***@andina.test] Tu código de verificación',
+    await correo.enviar({
+      ...mensaje,
+      html: '<html><body><p>Hola</p></body></html>',
+      para: ['juan.quispe@empresa.pe', 'r@andina.test'],
+    });
+    expect(interno.enviados[0]?.html).toMatch(
+      /^<html><body><p>Hola<\/p><p style="[^"]+">Correo de prueba\. En producción le llega a j\*\*\*@empresa\.pe, r\*\*\*@andina\.test\.<\/p><\/body><\/html>$/,
     );
   });
 

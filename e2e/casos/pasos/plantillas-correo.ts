@@ -550,14 +550,15 @@ Cuando(exacto('El superadmin intenta apagar el modo de pruebas'), async ({ mundo
 });
 Entonces(
   exacto(
-    'El correo del recordatorio llega solo a pruebas@novit.test, con el asunto «[PRUEBAS → j***@dominio] …»',
+    'El correo del recordatorio llega solo a pruebas@novit.test, con su asunto de siempre y la nota «Correo de prueba. En producción le llega a j***@dominio.» al final',
   ),
   async ({ mundo }) => {
     const e = escenario(mundo);
     // Solo la API controlada de este escenario usa ese buzón.
     expect(await correosPara(BUZON)).toHaveLength(e.enBuzon + 1);
     for (const c of await correosPara(BUZON)) {
-      expect(c.asunto.startsWith('[PRUEBAS → j***@andina.test] ')).toBe(true);
+      expect(c.asunto).not.toContain('PRUEBAS');
+      expect(c.texto).toContain('Correo de prueba. En producción le llega a j***@andina.test.');
     }
   },
 );

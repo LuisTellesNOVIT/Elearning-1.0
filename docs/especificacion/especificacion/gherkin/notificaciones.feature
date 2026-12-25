@@ -218,7 +218,7 @@ Característica: Notificaciones
     Dado la plataforma con el modo de pruebas encendido, pruebas@novit.test como buzón y el dominio de correo sin verificar, y Juan con un curso pendiente
     Cuando María envía un recordatorio a Juan
     Y El superadmin intenta apagar el modo de pruebas
-    Entonces El correo del recordatorio llega solo a pruebas@novit.test, con el asunto «[PRUEBAS → j***@dominio] …»
+    Entonces El correo del recordatorio llega solo a pruebas@novit.test, con su asunto de siempre y la nota «Correo de prueba. En producción le llega a j***@dominio.» al final
     Y Ningún correo sale a Juan
     Y Apagarlo responde 409 «El modo de pruebas no se puede apagar: el dominio de correo aún no está verificado.» y sigue encendido
 
