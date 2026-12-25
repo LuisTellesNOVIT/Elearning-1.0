@@ -9,72 +9,42 @@
     "puntos": [
       {
         "nombre": "Afiche",
-        "caja": [
-          11.3,
-          22.6,
-          17.2,
-          32.6
-        ],
+        "caja": [11.3, 22.6, 17.2, 32.6],
         "peligro": true,
         "titulo": "El afiche se burla de las mujeres.",
         "texto": "Presentar a alguien como inferior por su sexo es una conducta sexista. Avisa para que lo retiren."
       },
       {
         "nombre": "Celular de Iván",
-        "caja": [
-          81.8,
-          68.8,
-          17.7,
-          41.7
-        ],
+        "caja": [81.8, 68.8, 17.7, 41.7],
         "peligro": true,
         "titulo": "Le llegan mensajes que no desea.",
         "texto": "También cuenta por el celular, aunque él no responda. Puede guardarlos y pedir apoyo."
       },
       {
         "nombre": "Grupo que se burla",
-        "caja": [
-          18.5,
-          68.1,
-          35.2,
-          43.1
-        ],
+        "caja": [18.5, 68.1, 35.2, 43.1],
         "peligro": true,
         "titulo": "Dos se burlan y otro mira a un lado.",
         "texto": "Si todos callan, continúa. Acércate a la persona afectada y avisa."
       },
       {
         "nombre": "Panel de quejas",
-        "caja": [
-          66.3,
-          23,
-          17.8,
-          32.6
-        ],
+        "caja": [66.3, 23, 17.8, 32.6],
         "peligro": true,
         "titulo": "Taparon el canal de quejas.",
         "texto": "Debe estar a la vista de todos. Pide que lo despejen hoy."
       },
       {
         "nombre": "Dos colegas y un plano",
-        "caja": [
-          45.9,
-          68.1,
-          18.8,
-          43.1
-        ],
+        "caja": [45.9, 68.1, 18.8, 43.1],
         "peligro": false,
         "titulo": "Trabajan juntos y con respeto.",
         "texto": "Se escuchan y guardan su espacio. Sigue buscando."
       },
       {
         "nombre": "Recursos Humanos",
-        "caja": [
-          88.3,
-          27.1,
-          22.7,
-          37.5
-        ],
+        "caja": [88.3, 27.1, 22.7, 37.5],
         "peligro": false,
         "titulo": "Escuchan a una persona con reserva.",
         "texto": "La puerta está cerrada y la atienden con calma. Aquí no está el problema."

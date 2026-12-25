@@ -1,0 +1,151 @@
+{
+  "codigo": "COMITE",
+  "peligros": {
+    "titulo": "Encuentra 4 peligros en la inspección",
+    "intro": "Hoy el comité recorre la carpintería.",
+    "pista": "Mira la salida, el extintor, la electricidad y lo que está apilado.",
+    "imagen": "peligros.webp",
+    "alt": "Carpintería con una puerta de salida, un extintor, un enchufe, tablones, una sierra con guarda y una integrante del comité",
+    "puntos": [
+      {
+        "nombre": "Puerta de salida",
+        "caja": [8, 36, 14.5, 64],
+        "peligro": true,
+        "titulo": "La salida está cerrada con candado.",
+        "texto": "En una emergencia nadie podría salir. Se abre ahora mismo y se avisa."
+      },
+      {
+        "nombre": "Extintor",
+        "caja": [26.5, 47.5, 13.8, 79],
+        "peligro": true,
+        "titulo": "Las cajas tapan el extintor.",
+        "texto": "En un incendio se perdería tiempo. Se retiran las cajas y se deja libre el acceso."
+      },
+      {
+        "nombre": "Enchufe",
+        "caja": [59.5, 24, 24, 40],
+        "peligro": true,
+        "titulo": "Un solo enchufe alimenta demasiados equipos.",
+        "texto": "Puede calentarse y causar un incendio. Se desconecta y se avisa al electricista."
+      },
+      {
+        "nombre": "Pila de tablones",
+        "caja": [87, 64.5, 25.5, 50],
+        "peligro": true,
+        "titulo": "Los tablones están por caer al pasillo.",
+        "texto": "Pueden golpear a quien pase. Se cierra el paso y se apilan de nuevo, con base firme."
+      },
+      {
+        "nombre": "Sierra de mesa",
+        "caja": [60.5, 71, 24, 38],
+        "peligro": false,
+        "titulo": "La sierra tiene su guarda puesta.",
+        "texto": "Está apagada y la guarda cubre el disco. Sigue buscando."
+      },
+      {
+        "nombre": "Teresa, del comité",
+        "caja": [40.6, 65, 13.4, 52],
+        "peligro": false,
+        "titulo": "Teresa registra lo que ve.",
+        "texto": "Lleva casco, lentes y su distintivo. Aquí no está el problema."
+      }
+    ]
+  },
+  "pasos": {
+    "titulo": "¿Qué va primero en una inspección?",
+    "intro": "Te toca inspeccionar la cocina del comedor.",
+    "cierre": "Ahora sí terminó la inspección.",
+    "pasos": [
+      {
+        "titulo": "Prepárate",
+        "texto": "Define la ruta y lee la inspección anterior",
+        "porque": "Antes de entrar, averigua qué quedó pendiente y qué vas a mirar."
+      },
+      {
+        "titulo": "Recorre y anota",
+        "texto": "Mira, escucha y registra el lugar exacto",
+        "porque": "Ya estás preparado. Ve al lugar: sin hallazgos no hay nada que ordenar."
+      },
+      {
+        "titulo": "Ordena los hallazgos",
+        "texto": "Primero, el riesgo más alto",
+        "porque": "Ya tienes la lista. Decide qué no puede esperar antes de repartir las tareas."
+      },
+      {
+        "titulo": "Acuerda las medidas",
+        "texto": "Cada una con responsable y fecha",
+        "porque": "Ya sabes qué va primero. Falta decidir qué se hará, quién y para cuándo."
+      },
+      {
+        "titulo": "Vuelve y comprueba",
+        "texto": "Mira en el lugar si la medida funciona",
+        "porque": "La fecha ya venció. Antes de cerrar, mira si el peligro está controlado."
+      },
+      {
+        "titulo": "Cierra e informa",
+        "texto": "Anota el resultado y cuéntalo al área",
+        "porque": "Ya comprobaste que funciona. Déjalo registrado y avisa a quienes trabajan ahí."
+      }
+    ]
+  },
+  "decidir": {
+    "decisiones": [
+      {
+        "pregunta": "Llegas a inspeccionar el taller en la fecha acordada. El encargado te pide: «Ven otro día, hoy está desordenado». ¿Qué haces?",
+        "imagen": "d1.webp",
+        "alt": "Una integrante del comité conversa con el encargado en la entrada de un taller",
+        "opciones": [
+          {
+            "texto": "Hago el recorrido y anoto lo que encuentre",
+            "correcta": true,
+            "titulo": "Encontraste algo que un taller arreglado esconde.",
+            "porque": "Se inspecciona el trabajo como es de verdad. No buscas sancionar, sino prevenir.",
+            "imagen": "d1-a.webp"
+          },
+          {
+            "texto": "Le doy una semana para que ordene y regreso",
+            "correcta": false,
+            "titulo": "Todo brillaba, pero el peligro volvió al día siguiente.",
+            "porque": "Viste el taller arreglado para la visita. El problema de todos los días quedó sin registrar.",
+            "imagen": "d1-b.webp"
+          },
+          {
+            "texto": "Le dejo la lista para que él mismo la llene",
+            "correcta": false,
+            "titulo": "La lista volvió con todo marcado como conforme.",
+            "porque": "Con apuro, es fácil no ver lo propio. Una inspección necesita que alguien vaya y mire.",
+            "imagen": "d1-c.webp"
+          }
+        ]
+      },
+      {
+        "pregunta": "En la reunión, la guarda del ventilador lleva tres meses como «pendiente». Proponen quitarla de la lista. ¿Qué dices?",
+        "imagen": "d2.webp",
+        "alt": "Cuatro integrantes del comité reunidos alrededor de un libro de actas",
+        "opciones": [
+          {
+            "texto": "Que la quitemos, porque ya nadie la reclama",
+            "correcta": false,
+            "titulo": "Salió de la lista, pero el ventilador sigue sin guarda.",
+            "porque": "Que nadie reclame no quiere decir que el peligro se fue.",
+            "imagen": "d2-a.webp"
+          },
+          {
+            "texto": "Que la dejemos como está para el próximo mes",
+            "correcta": false,
+            "titulo": "Pasó otro mes y nada cambió.",
+            "porque": "Sin responsable ni fecha, un pendiente solo cambia de página.",
+            "imagen": "d2-b.webp"
+          },
+          {
+            "texto": "Que pidamos a la gerencia un responsable y una fecha",
+            "correcta": true,
+            "titulo": "La gerencia respondió y la guarda ya está puesta.",
+            "porque": "La empresa debe garantizar que los acuerdos se cumplan. Quedó en el acta y lo comprobaste.",
+            "imagen": "d2-c.webp"
+          }
+        ]
+      }
+    ]
+  }
+}

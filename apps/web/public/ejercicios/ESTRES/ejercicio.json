@@ -9,72 +9,42 @@
     "puntos": [
       {
         "nombre": "Mesa de empaque",
-        "caja": [
-          16,
-          72.5,
-          31,
-          50
-        ],
+        "caja": [16, 72.5, 31, 50],
         "peligro": true,
         "titulo": "Una sola persona para demasiados pedidos.",
         "texto": "Es una carga excesiva. Hay que decidir qué va primero y repartir el resto."
       },
       {
         "nombre": "Pizarra de turnos",
-        "caja": [
-          16.7,
-          24,
-          32.4,
-          45
-        ],
+        "caja": [16.7, 24, 32.4, 45],
         "peligro": true,
         "titulo": "Cambiaron los turnos una y otra vez.",
         "texto": "Sin aviso no se puede descansar ni organizar la familia. Los turnos se publican con tiempo."
       },
       {
         "nombre": "Supervisor",
-        "caja": [
-          49.5,
-          70,
-          24,
-          56
-        ],
+        "caja": [49.5, 70, 24, 56],
         "peligro": true,
         "titulo": "Le grita a un trabajador delante de todos.",
         "texto": "El maltrato daña la salud. Se corrige en privado y con respeto; si ocurre, se avisa."
       },
       {
         "nombre": "Dos indicaciones",
-        "caja": [
-          82,
-          74.5,
-          34,
-          50
-        ],
+        "caja": [82, 74.5, 34, 50],
         "peligro": true,
         "titulo": "Dos jefes le piden cosas opuestas.",
         "texto": "Las funciones confusas desgastan. Hay que definir quién da la indicación."
       },
       {
         "nombre": "Zona de descanso",
-        "caja": [
-          82.5,
-          27.5,
-          30,
-          41
-        ],
+        "caja": [82.5, 27.5, 30, 41],
         "peligro": false,
         "titulo": "Dos compañeros toman su pausa.",
         "texto": "El descanso se respeta. Aquí no está el problema. Sigue buscando."
       },
       {
         "nombre": "Panel de ayuda",
-        "caja": [
-          48.2,
-          16,
-          20,
-          24
-        ],
+        "caja": [48.2, 16, 20, 24],
         "peligro": false,
         "titulo": "El número de ayuda está a la vista.",
         "texto": "La Línea 113 orienta gratis las 24 horas. Sigue buscando."

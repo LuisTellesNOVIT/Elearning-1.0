@@ -82,7 +82,7 @@ export const VIDEOS_GESTION = {
     s3_key: 'muestra/video-comite-sst.mp4',
     vtt_key: 'muestra/video-comite-sst.es.vtt',
     nombre: muestra('Video del comité de SST'),
-    bytes: 1n,
+    bytes: 2886166n,
     duracion_seg: 55,
     transcripcion: muestra(
       'Un comité que solo existe en el papel no evita ningún accidente. El tuyo puede hacer mucho más. Uno: con 20 trabajadores o más, hay un comité. Con menos, los trabajadores eligen a un supervisor de seguridad y salud. Dos: tú eliges a tus representantes con voto secreto. Son tantos como los de la empresa, y puedes ser candidato. Tres: el comité vigila que se cumpla el reglamento, inspecciona y propone medidas. No está para sancionar a nadie. Cuatro: se reúne una vez al mes, dentro del horario de trabajo. Para empezar, necesita a la mitad más uno de sus miembros. Cinco: busca primero el consenso. Si no lo logra, vota. Un buen acuerdo dice qué, quién y cuándo. Seis: todo queda en el libro de actas. En la siguiente reunión, revisan qué se cumplió y qué sigue pendiente. Recuerda: elige, participa y pregunta. ¡Un comité activo nos cuida a todos los trabajadores! Video de muestra. No reemplaza la capacitación práctica de tu empresa. Voz generada por computadora.',
@@ -94,7 +94,7 @@ export const VIDEOS_GESTION = {
     s3_key: 'muestra/video-inspeccion-interna.mp4',
     vtt_key: 'muestra/video-inspeccion-interna.es.vtt',
     nombre: muestra('Video de inspecciones internas'),
-    bytes: 1n,
+    bytes: 2972270n,
     duracion_seg: 56,
     transcripcion: muestra(
       'El informe decía: cambiar la escalera rota. Seis meses después, la escalera seguía ahí. ¿Qué faltó? Uno: prepárate. Elige el área, lee la inspección anterior, usa tu equipo de protección y lleva tu lista de verificación. Dos: recorre toda el área. Mira arriba, abajo y detrás. La lista es una guía: anota también lo que no está en ella. Tres: escucha. Pregunta a quien hace la tarea qué es lo más difícil o peligroso ahí. No busques culpables. Cuatro: registra hechos, no opiniones, y el lugar exacto. Si el peligro es inminente, no esperes al informe: que paren ya. Cinco: cada hallazgo lleva una medida, un responsable y una fecha. Atiende primero lo más grave. Seis: vuelve y comprueba. Que te digan «ya está» no basta. Si la medida no funciona, el hallazgo sigue abierto. Recuerda: mira, registra y vuelve. ¡La inspección termina cuando el peligro está controlado! Video de muestra. No reemplaza la capacitación práctica de tu empresa. Voz generada por computadora.',

@@ -9,72 +9,42 @@
     "puntos": [
       {
         "nombre": "Cables eléctricos",
-        "caja": [
-          50,
-          18,
-          100,
-          23
-        ],
+        "caja": [50, 18, 100, 23],
         "peligro": true,
         "titulo": "Hay cables muy cerca del andamio.",
         "texto": "Alguien puede tocarlos con el cuerpo o con el letrero. No se sube: se avisa y se busca un control."
       },
       {
         "nombre": "Ruedas del andamio",
-        "caja": [
-          45,
-          87,
-          30.6,
-          19
-        ],
+        "caja": [45, 87, 30.6, 19],
         "peligro": true,
         "titulo": "Las ruedas no tienen el freno puesto.",
         "texto": "El andamio puede moverse con alguien arriba. Se frenan todas antes de subir."
       },
       {
         "nombre": "Taladro en el borde",
-        "caja": [
-          28.5,
-          43,
-          17.6,
-          21.6
-        ],
+        "caja": [28.5, 43, 17.6, 21.6],
         "peligro": true,
         "titulo": "Dejaron un taladro al borde de la plataforma.",
         "texto": "Puede caer sobre alguien. Las herramientas se guardan o se amarran."
       },
       {
         "nombre": "Vereda abierta",
-        "caja": [
-          77.5,
-          68,
-          23,
-          46
-        ],
+        "caja": [77.5, 68, 23, 46],
         "peligro": true,
         "titulo": "La gente pasa por la zona de trabajo.",
         "texto": "Lo que caiga de arriba puede golpearla. Se cierra el paso con barreras y se marca un desvío."
       },
       {
         "nombre": "Panel con el ATS",
-        "caja": [
-          23.3,
-          72.4,
-          12.4,
-          36
-        ],
+        "caja": [23.3, 72.4, 12.4, 36],
         "peligro": false,
         "titulo": "El ATS está en el lugar de la tarea.",
         "texto": "Bien: ahí todos pueden leerlo y corregirlo. Sigue buscando."
       },
       {
         "nombre": "Rosario, técnica",
-        "caja": [
-          7.5,
-          68,
-          13.5,
-          50
-        ],
+        "caja": [7.5, 68, 13.5, 50],
         "peligro": false,
         "titulo": "Rosario lleva su arnés bien ajustado.",
         "texto": "También usa casco con barbiquejo y guantes. Aquí no está el problema."

@@ -156,8 +156,9 @@ APP_ENTORNO=pruebas DATABASE_URL='<URL directa del dueño>' pnpm --filter @novit
 
 `pnpm --filter @novit/db semilla:nuevos` (con `-- --simular` no guarda nada) agrega a una base ya cargada los
 ocho cursos que no están en el prototipo (MANOS, ORDEN, SOL, INCID, IPERC, ESTRES, HOSTIG y COMITE), con sus
-2 partes, sus ejercicios, su banco de 60 preguntas y su evaluación, sin asignar a nadie. Se puede repetir y respeta lo que se edite en la
-consola. Los datos están en `datos-nuevos.ts`, `nuevos/`, `bancos/` y `videos-nuevos.ts`.
+2 partes, sus ejercicios, su banco de 60 preguntas y su evaluación, sin asignar a nadie. Se puede repetir y
+respeta lo que se edite en la consola. Los datos están en `datos-nuevos.ts`, `nuevos/`, `bancos/`,
+`videos-nuevos.ts` y `videos-gestion.ts`.
 
 ### Videos de muestra de los cursos (#519, #532)
 
