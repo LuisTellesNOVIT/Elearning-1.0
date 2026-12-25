@@ -9,72 +9,42 @@
     "puntos": [
       {
         "nombre": "Escalera",
-        "caja": [
-          10,
-          57,
-          11,
-          60
-        ],
+        "caja": [10, 57, 11, 60],
         "peligro": true,
         "titulo": "La escalera tiene un peldaño roto.",
         "texto": "Quien suba puede caer. Retírala del uso, señalízala y repórtala."
       },
       {
         "nombre": "Abertura en el piso",
-        "caja": [
-          34,
-          87.5,
-          26,
-          14
-        ],
+        "caja": [34, 87.5, 26, 14],
         "peligro": true,
         "titulo": "El hueco está abierto y sin señalizar.",
         "texto": "Cualquiera puede caer. Señaliza, avisa y pide que coloquen la tapa."
       },
       {
         "nombre": "Cable en el piso",
-        "caja": [
-          62.4,
-          80.5,
-          12.8,
-          21
-        ],
+        "caja": [62.4, 80.5, 12.8, 21],
         "peligro": true,
         "titulo": "El cable está pelado y echa chispas.",
         "texto": "Puede causar una descarga o un incendio. No lo toques: aísla la zona y avisa."
       },
       {
         "nombre": "Cajas en lo alto",
-        "caja": [
-          86,
-          29,
-          16,
-          20
-        ],
+        "caja": [86, 29, 16, 20],
         "peligro": true,
         "titulo": "La caja está a punto de caer.",
         "texto": "Puede golpear a quien pase por debajo. Aleja a las personas y avisa para que la aseguren."
       },
       {
         "nombre": "Extintor",
-        "caja": [
-          23.5,
-          51,
-          9,
-          34
-        ],
+        "caja": [23.5, 51, 9, 34],
         "peligro": false,
         "titulo": "El extintor está bien.",
         "texto": "Está en su lugar, señalizado y sin nada que lo tape. Sigue buscando."
       },
       {
         "nombre": "Inés, trabajadora",
-        "caja": [
-          73.4,
-          60,
-          9,
-          52
-        ],
+        "caja": [73.4, 60, 9, 52],
         "peligro": false,
         "titulo": "Inés usa su casco, sus lentes y su chaleco.",
         "texto": "Aquí no está el problema. Mira lo que la rodea."

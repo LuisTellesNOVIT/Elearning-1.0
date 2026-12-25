@@ -9,72 +9,42 @@
     "puntos": [
       {
         "nombre": "Escalera de mano",
-        "caja": [
-          9.7,
-          50,
-          13,
-          76
-        ],
+        "caja": [9.7, 50, 13, 76],
         "peligro": true,
         "titulo": "La escalera tiene un peldaño roto.",
         "texto": "El pie cae en el vacío. Retírala de uso, señalízala y repórtala."
       },
       {
         "nombre": "Abertura en el piso",
-        "caja": [
-          33.2,
-          88.5,
-          16,
-          14
-        ],
+        "caja": [33.2, 88.5, 16, 14],
         "peligro": true,
         "titulo": "La abertura del piso no tiene tapa.",
         "texto": "Cualquiera puede caer. Se cubre con una tapa resistente y fija."
       },
       {
         "nombre": "Línea del arnés",
-        "caja": [
-          54.5,
-          31.5,
-          12,
-          38
-        ],
+        "caja": [54.5, 31.5, 12, 38],
         "peligro": true,
         "titulo": "Tiene arnés, pero la línea está suelta.",
         "texto": "Sin anclar, el arnés no detiene la caída. Hay que estar conectado siempre."
       },
       {
         "nombre": "Plataforma del andamio",
-        "caja": [
-          69.5,
-          53,
-          11,
-          22
-        ],
+        "caja": [69.5, 53, 11, 22],
         "peligro": true,
         "titulo": "A la plataforma le falta una tabla.",
         "texto": "La plataforma debe estar completa. No se usa hasta que la repare personal capacitado."
       },
       {
         "nombre": "Zona de abajo",
-        "caja": [
-          63.5,
-          86,
-          36,
-          19
-        ],
+        "caja": [63.5, 86, 36, 19],
         "peligro": false,
         "titulo": "La zona de abajo está bien delimitada.",
         "texto": "Los conos y la cinta alejan a la gente de lo que pueda caer. Sigue buscando."
       },
       {
         "nombre": "Supervisora",
-        "caja": [
-          92,
-          65,
-          13,
-          56
-        ],
+        "caja": [92, 65, 13, 56],
         "peligro": false,
         "titulo": "La supervisora está bien ubicada.",
         "texto": "Lleva casco con barbiquejo y está fuera de la zona delimitada. Sigue buscando."

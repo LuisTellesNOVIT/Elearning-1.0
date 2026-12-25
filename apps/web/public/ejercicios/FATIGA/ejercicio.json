@@ -9,72 +9,42 @@
     "puntos": [
       {
         "nombre": "Ventana",
-        "caja": [
-          54.7,
-          28,
-          16.5,
-          36
-        ],
+        "caja": [54.7, 28, 16.5, 36],
         "peligro": true,
         "titulo": "Entra toda la luz del sol.",
         "texto": "Con luz, el sueño es más difícil. Para dormir de día hay que oscurecer el cuarto."
       },
       {
         "nombre": "Radio",
-        "caja": [
-          40.2,
-          54.5,
-          10,
-          19
-        ],
+        "caja": [40.2, 54.5, 10, 19],
         "peligro": true,
         "titulo": "La radio quedó encendida.",
         "texto": "El ruido no deja descansar bien. Antes de acostarse, se apaga."
       },
       {
         "nombre": "Celular",
-        "caja": [
-          64.5,
-          56,
-          11,
-          18
-        ],
+        "caja": [64.5, 56, 11, 18],
         "peligro": true,
         "titulo": "Usa el celular en la cama.",
         "texto": "Las pantallas antes de dormir quitan el sueño. El celular se deja lejos."
       },
       {
         "nombre": "Banquito",
-        "caja": [
-          95,
-          68,
-          9.4,
-          28
-        ],
+        "caja": [95, 68, 9.4, 28],
         "peligro": true,
         "titulo": "Hay café justo antes de dormir.",
         "texto": "Su efecto dura varias horas. Se evita en las horas previas al descanso."
       },
       {
         "nombre": "Puerta",
-        "caja": [
-          8.4,
-          50,
-          12,
-          46
-        ],
+        "caja": [8.4, 50, 12, 46],
         "peligro": false,
         "titulo": "La familia ya está avisada.",
         "texto": "El aviso en la puerta ayuda a que no haya ruido. Sigue buscando."
       },
       {
         "nombre": "Ventilador",
-        "caja": [
-          30.4,
-          54.5,
-          9.4,
-          24
-        ],
+        "caja": [30.4, 54.5, 9.4, 24],
         "peligro": false,
         "titulo": "El ventilador está bien.",
         "texto": "Un cuarto fresco ayuda a dormir. Sigue buscando."

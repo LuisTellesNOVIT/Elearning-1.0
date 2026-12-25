@@ -9,72 +9,42 @@
     "puntos": [
       {
         "nombre": "Cilindros",
-        "caja": [
-          9.5,
-          63,
-          18,
-          50
-        ],
+        "caja": [9.5, 63, 18, 50],
         "peligro": true,
         "titulo": "Los cilindros están sueltos y uno se ladea.",
         "texto": "Si uno cae, puede romperse la válvula. Van de pie y sujetos con cadena."
       },
       {
         "nombre": "Manguera",
-        "caja": [
-          28.5,
-          86,
-          14,
-          20
-        ],
+        "caja": [28.5, 86, 14, 20],
         "peligro": true,
         "titulo": "La manguera está dañada y pierde gas.",
         "texto": "No se repara con cinta: se reemplaza antes de empezar."
       },
       {
         "nombre": "Abertura en el piso",
-        "caja": [
-          56,
-          92,
-          20,
-          14
-        ],
+        "caja": [56, 92, 20, 14],
         "peligro": true,
         "titulo": "La abertura del piso está destapada.",
         "texto": "La escoria puede caer al nivel de abajo y encender algo. Tápala antes de cortar."
       },
       {
         "nombre": "Envases junto a la mesa",
-        "caja": [
-          74,
-          76,
-          16,
-          19
-        ],
+        "caja": [74, 76, 16, 19],
         "peligro": true,
         "titulo": "Hay productos inflamables junto a la mesa.",
         "texto": "Una chispa los puede encender. Retíralos a 11 metros."
       },
       {
         "nombre": "Tomás, soldador",
-        "caja": [
-          45.8,
-          57,
-          12,
-          55
-        ],
+        "caja": [45.8, 57, 12, 55],
         "peligro": false,
         "titulo": "Tomás lleva careta, guantes y mandil de cuero.",
         "texto": "Su equipo está completo. Sigue buscando."
       },
       {
         "nombre": "Vigía de fuego",
-        "caja": [
-          91,
-          64,
-          14,
-          48
-        ],
+        "caja": [91, 64, 14, 48],
         "peligro": false,
         "titulo": "El vigía está atento, con su extintor.",
         "texto": "Solo se dedica a vigilar. Aquí todo está bien."

@@ -9,72 +9,42 @@
     "puntos": [
       {
         "nombre": "Trabajadora del celular",
-        "caja": [
-          21,
-          57,
-          13,
-          62
-        ],
+        "caja": [21, 57, 13, 62],
         "peligro": true,
         "titulo": "Usa audífonos de música.",
         "texto": "No protegen del ruido y suman más sonido. Usa tapones u orejeras."
       },
       {
         "nombre": "Orejeras en la mesa",
-        "caja": [
-          37.7,
-          51,
-          16,
-          22.5
-        ],
+        "caja": [37.7, 51, 16, 22.5],
         "peligro": true,
         "titulo": "Las orejeras están rotas.",
         "texto": "La almohadilla y la copa están dañadas: el ruido entra. No las uses y pide el cambio."
       },
       {
         "nombre": "Trabajador de casco verde",
-        "caja": [
-          54.5,
-          58,
-          11,
-          56
-        ],
+        "caja": [54.5, 58, 11, 56],
         "peligro": true,
         "titulo": "Lleva las orejeras en el cuello.",
         "texto": "Así no lo protegen. Quitárselas unos minutos ya reduce mucho su efecto."
       },
       {
         "nombre": "Cabina de la compresora",
-        "caja": [
-          80.5,
-          58,
-          33,
-          58
-        ],
+        "caja": [80.5, 58, 33, 58],
         "peligro": true,
         "titulo": "La cabina quedó abierta.",
         "texto": "El ruido sale y llega a todos. La cabina protege solo si está cerrada."
       },
       {
         "nombre": "Señal azul",
-        "caja": [
-          37.8,
-          27,
-          14,
-          25
-        ],
+        "caja": [37.8, 27, 14, 25],
         "peligro": false,
         "titulo": "La señal está visible.",
         "texto": "El círculo azul indica que la protección auditiva es obligatoria. Sigue buscando."
       },
       {
         "nombre": "Dispensador",
-        "caja": [
-          7.5,
-          36,
-          11,
-          28
-        ],
+        "caja": [7.5, 36, 11, 28],
         "peligro": false,
         "titulo": "Hay tapones nuevos a la mano.",
         "texto": "Cualquiera puede tomar un par limpio antes de entrar. Aquí todo está bien."

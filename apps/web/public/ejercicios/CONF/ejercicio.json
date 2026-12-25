@@ -9,72 +9,42 @@
     "puntos": [
       {
         "nombre": "Tablero eléctrico",
-        "caja": [
-          8.9,
-          36,
-          13,
-          41
-        ],
+        "caja": [8.9, 36, 13, 41],
         "peligro": true,
         "titulo": "El tablero sigue encendido y sin candado.",
         "texto": "Alguien puede activar la energía con Tomás adentro. Bloquea y etiqueta antes de entrar."
       },
       {
         "nombre": "Vigía",
-        "caja": [
-          36.3,
-          36,
-          9,
-          40
-        ],
+        "caja": [36.3, 36, 9, 40],
         "peligro": true,
         "titulo": "El vigía mira su celular.",
         "texto": "Le da la espalda a la entrada y no vería una emergencia. Solo se dedica a vigilar."
       },
       {
         "nombre": "Generador",
-        "caja": [
-          71.8,
-          42,
-          19,
-          30
-        ],
+        "caja": [71.8, 42, 19, 30],
         "peligro": true,
         "titulo": "El humo del motor entra a la cámara.",
         "texto": "Lleva monóxido de carbono, que no tiene color ni olor. Aleja los motores de la entrada."
       },
       {
         "nombre": "Tomás, en la cámara",
-        "caja": [
-          54,
-          74.5,
-          15,
-          33
-        ],
+        "caja": [54, 74.5, 15, 33],
         "peligro": true,
         "titulo": "Tomás no tiene arnés ni línea.",
         "texto": "Si se desmaya, no podrán sacarlo desde afuera. Debe estar conectado al trípode."
       },
       {
         "nombre": "Letrero y barrera",
-        "caja": [
-          23.7,
-          38.5,
-          16,
-          35
-        ],
+        "caja": [23.7, 38.5, 16, 35],
         "peligro": false,
         "titulo": "La entrada está señalizada.",
         "texto": "El letrero y la barrera avisan que nadie debe acercarse. Sigue buscando."
       },
       {
         "nombre": "Equipo de rescate",
-        "caja": [
-          92,
-          42,
-          14,
-          30
-        ],
+        "caja": [92, 42, 14, 30],
         "peligro": false,
         "titulo": "El equipo de rescate está listo.",
         "texto": "Los equipos autónomos dan aire limpio y están a la mano. Aquí todo está bien."

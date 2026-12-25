@@ -9,72 +9,42 @@
     "puntos": [
       {
         "nombre": "Brazo quemado",
-        "caja": [
-          15,
-          62,
-          11,
-          24
-        ],
+        "caja": [15, 62, 11, 24],
         "peligro": true,
         "titulo": "Le ponen pasta dental en la quemadura.",
         "texto": "Ni pasta, ni cremas, ni hielo. Va agua corriente al menos 10 minutos."
       },
       {
         "nombre": "Nariz que sangra",
-        "caja": [
-          32,
-          58,
-          13,
-          24
-        ],
+        "caja": [32, 58, 13, 24],
         "peligro": true,
         "titulo": "Tiene la cabeza hacia atrás.",
         "texto": "Se inclina hacia adelante y se presionan las fosas nasales."
       },
       {
         "nombre": "Lesionado de la caída",
-        "caja": [
-          68,
-          83,
-          18,
-          21
-        ],
+        "caja": [68, 83, 18, 21],
         "peligro": true,
         "titulo": "Lo jalan después de un golpe en la espalda.",
         "texto": "No lo muevas, salvo peligro inmediato. El traslado se hace en bloque y con camilla rígida."
       },
       {
         "nombre": "Carga en alto",
-        "caja": [
-          78.5,
-          23,
-          21,
-          30
-        ],
+        "caja": [78.5, 23, 21, 30],
         "peligro": true,
         "titulo": "Hay una carga colgada sobre ellos.",
         "texto": "La zona no es segura. Primero protege: que aseguren la carga antes de ayudar."
       },
       {
         "nombre": "Botiquín",
-        "caja": [
-          48.5,
-          60,
-          12,
-          20
-        ],
+        "caja": [48.5, 60, 12, 20],
         "peligro": false,
         "titulo": "El botiquín está abierto y completo.",
         "texto": "Tiene gasas, vendas y guantes a la mano. Sigue buscando."
       },
       {
         "nombre": "Persona al teléfono",
-        "caja": [
-          92.5,
-          52,
-          13,
-          28
-        ],
+        "caja": [92.5, 52, 13, 28],
         "peligro": false,
         "titulo": "Ya están avisando al 106.",
         "texto": "Usa el altavoz y no cuelga hasta que se lo indiquen. Sigue buscando."

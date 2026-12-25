@@ -9,72 +9,42 @@
     "puntos": [
       {
         "nombre": "Guante sobre la mesa",
-        "caja": [
-          38,
-          58,
-          11,
-          24
-        ],
+        "caja": [38, 58, 11, 24],
         "peligro": true,
         "titulo": "El guante tiene huecos.",
         "texto": "Un guante roto ya no protege. No lo uses: repórtalo y pide el cambio."
       },
       {
         "nombre": "Manos y plancha",
-        "caja": [
-          61.2,
-          58,
-          12.6,
-          25
-        ],
+        "caja": [61.2, 58, 12.6, 25],
         "peligro": true,
         "titulo": "Carga una plancha con filo sin guantes.",
         "texto": "El borde puede cortar. Para esta tarea se usan guantes anticorte."
       },
       {
         "nombre": "Respirador",
-        "caja": [
-          65.5,
-          89.5,
-          16,
-          17
-        ],
+        "caja": [65.5, 89.5, 16, 17],
         "peligro": true,
         "titulo": "El respirador quedó en el piso sucio.",
         "texto": "Sucio o deformado no protege. Se guarda en un lugar limpio, seco y designado."
       },
       {
         "nombre": "Oídos del operador",
-        "caja": [
-          76.7,
-          50,
-          12,
-          20
-        ],
+        "caja": [76.7, 50, 12, 20],
         "peligro": true,
         "titulo": "Lleva las orejeras en el cuello.",
         "texto": "Junto a una máquina ruidosa deben cubrir los oídos todo el tiempo, no solo a ratos."
       },
       {
         "nombre": "Casillero",
-        "caja": [
-          10.2,
-          66.5,
-          17.5,
-          48
-        ],
+        "caja": [10.2, 66.5, 17.5, 48],
         "peligro": false,
         "titulo": "El casillero está ordenado.",
         "texto": "El equipo está limpio, seco y en su lugar. Sigue buscando."
       },
       {
         "nombre": "Supervisor",
-        "caja": [
-          26.6,
-          66.5,
-          10.5,
-          48
-        ],
+        "caja": [26.6, 66.5, 10.5, 48],
         "peligro": false,
         "titulo": "El supervisor lleva su equipo completo.",
         "texto": "Casco, lentes, orejeras bien puestas y chaleco. Sigue buscando."

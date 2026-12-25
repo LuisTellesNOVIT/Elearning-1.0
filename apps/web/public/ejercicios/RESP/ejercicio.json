@@ -9,72 +9,42 @@
     "puntos": [
       {
         "nombre": "Lata en la mesa",
-        "caja": [
-          10,
-          51,
-          16,
-          28
-        ],
+        "caja": [10, 51, 16, 28],
         "peligro": true,
         "titulo": "El solvente está destapado.",
         "texto": "Suelta vapores que respira todo el taller. Tápalo o trabaja con extracción."
       },
       {
         "nombre": "Trabajador del espejo",
-        "caja": [
-          31.5,
-          40.3,
-          26,
-          39
-        ],
+        "caja": [31.5, 40.3, 26, 39],
         "peligro": true,
         "titulo": "La barba no deja sellar el respirador.",
         "texto": "El aire contaminado entra por los bordes. La cara debe estar afeitada donde sella."
       },
       {
         "nombre": "Trabajador de casco azul",
-        "caja": [
-          50,
-          52,
-          9.5,
-          46
-        ],
+        "caja": [50, 52, 9.5, 46],
         "peligro": true,
         "titulo": "Lleva el respirador en el cuello.",
         "texto": "Hay polvo en el aire y no lo protege. Debe cubrir la nariz y el mentón."
       },
       {
         "nombre": "Corte del bloque",
-        "caja": [
-          63,
-          47,
-          15.5,
-          34
-        ],
+        "caja": [63, 47, 15.5, 34],
         "peligro": true,
         "titulo": "Cortan el bloque en seco.",
         "texto": "El polvo de concreto daña los pulmones de todos. Humedece el corte o usa extracción."
       },
       {
         "nombre": "Bolsa en la repisa",
-        "caja": [
-          10,
-          20,
-          14,
-          23
-        ],
+        "caja": [10, 20, 14, 23],
         "peligro": false,
         "titulo": "Este respirador está bien guardado.",
         "texto": "Está limpio y en una bolsa cerrada. Sigue buscando."
       },
       {
         "nombre": "Extractor",
-        "caja": [
-          90.5,
-          38,
-          15,
-          48
-        ],
+        "caja": [90.5, 38, 15, 48],
         "peligro": false,
         "titulo": "El extractor se lleva los vapores.",
         "texto": "Los atrapa donde salen, antes de que los respires. Aquí todo está bien."

@@ -9,72 +9,42 @@
     "puntos": [
       {
         "nombre": "Repisa de arriba",
-        "caja": [
-          13.5,
-          41,
-          21,
-          24
-        ],
+        "caja": [13.5, 41, 21, 24],
         "peligro": true,
         "titulo": "Hay comida junto a los químicos.",
         "texto": "Se contamina aunque esté tapada. Los alimentos y las bebidas van en otro lugar."
       },
       {
         "nombre": "Envases en la mesa",
-        "caja": [
-          34.7,
-          48,
-          17,
-          28
-        ],
+        "caja": [34.7, 48, 17, 28],
         "peligro": true,
         "titulo": "El ácido está junto a la lejía.",
         "texto": "Si se mezclan, sueltan gas cloro, que es tóxico. Guárdalos separados."
       },
       {
         "nombre": "Tambor",
-        "caja": [
-          72.4,
-          75.5,
-          14.4,
-          30
-        ],
+        "caja": [72.4, 75.5, 14.4, 30],
         "peligro": true,
         "titulo": "El tambor gotea y no tiene bandeja.",
         "texto": "Es corrosivo y ya llegó al piso. Aléjate, avisa y aísla la zona."
       },
       {
         "nombre": "Solvente y estufa",
-        "caja": [
-          89.8,
-          67,
-          19.5,
-          36
-        ],
+        "caja": [89.8, 67, 19.5, 36],
         "peligro": true,
         "titulo": "El solvente está al lado de una estufa.",
         "texto": "El calor puede encender sus vapores. Los inflamables van lejos de toda fuente de calor."
       },
       {
         "nombre": "Lavaojos",
-        "caja": [
-          49.9,
-          52,
-          11,
-          66
-        ],
+        "caja": [49.9, 52, 11, 66],
         "peligro": false,
         "titulo": "El lavaojos está libre y señalizado.",
         "texto": "Se puede llegar rápido si algo salpica. Sigue buscando."
       },
       {
         "nombre": "Lucía, trabajadora",
-        "caja": [
-          60.1,
-          57,
-          9.2,
-          58
-        ],
+        "caja": [60.1, 57, 9.2, 58],
         "peligro": false,
         "titulo": "Lucía lleva guantes, gafas y careta.",
         "texto": "Está bien protegida. Mira lo que la rodea."

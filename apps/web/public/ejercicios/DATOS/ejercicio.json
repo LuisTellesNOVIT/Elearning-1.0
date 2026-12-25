@@ -9,72 +9,42 @@
     "puntos": [
       {
         "nombre": "Impresora",
-        "caja": [
-          8.6,
-          70,
-          14,
-          40
-        ],
+        "caja": [8.6, 70, 14, 40],
         "peligro": true,
         "titulo": "Hay hojas olvidadas en la impresora.",
         "texto": "Tienen datos de personas y cualquiera puede verlas. Recógelas apenas salen."
       },
       {
         "nombre": "Papel en el monitor",
-        "caja": [
-          28.5,
-          54,
-          18,
-          24
-        ],
+        "caja": [28.5, 54, 18, 24],
         "peligro": true,
         "titulo": "La clave está pegada en el monitor.",
         "texto": "Quien pase por ahí puede usarla. Tu clave no se escribe en un papel ni se comparte."
       },
       {
         "nombre": "Escritorio vacío",
-        "caja": [
-          54.5,
-          54,
-          16,
-          24
-        ],
+        "caja": [54.5, 54, 16, 24],
         "peligro": true,
         "titulo": "La computadora quedó abierta y sola.",
         "texto": "La ficha de una persona está a la vista. Bloquea la pantalla cada vez que te levantas."
       },
       {
         "nombre": "Tacho",
-        "caja": [
-          69.5,
-          72,
-          9.5,
-          26
-        ],
+        "caja": [69.5, 72, 9.5, 26],
         "peligro": true,
         "titulo": "Botaron hojas enteras con datos.",
         "texto": "Alguien puede sacarlas y leerlas. Los papeles con datos se destruyen antes de botarlos."
       },
       {
         "nombre": "Trituradora",
-        "caja": [
-          84,
-          68,
-          9.5,
-          34
-        ],
+        "caja": [84, 68, 9.5, 34],
         "peligro": false,
         "titulo": "La trituradora está bien usada.",
         "texto": "Los papeles con datos se destruyen antes de ir a la basura. Sigue buscando."
       },
       {
         "nombre": "Archivador",
-        "caja": [
-          94,
-          63,
-          10.5,
-          42
-        ],
+        "caja": [94, 63, 10.5, 42],
         "peligro": false,
         "titulo": "El archivador está cerrado con candado.",
         "texto": "Los papeles con datos se guardan bajo llave. Sigue buscando."

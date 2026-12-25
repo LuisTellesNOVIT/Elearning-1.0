@@ -9,72 +9,42 @@
     "puntos": [
       {
         "nombre": "Extintor",
-        "caja": [
-          33.2,
-          67,
-          16,
-          39
-        ],
+        "caja": [33.2, 67, 16, 39],
         "peligro": true,
         "titulo": "Las cajas tapan el extintor.",
         "texto": "En una emergencia no llegarías a tiempo. Debe estar visible y sin obstáculos."
       },
       {
         "nombre": "Detector de humo",
-        "caja": [
-          57.2,
-          14,
-          14,
-          18
-        ],
+        "caja": [57.2, 14, 14, 18],
         "peligro": true,
         "titulo": "El detector de humo está tapado.",
         "texto": "Así no puede dar el aviso temprano. Nunca se cubre: retira la bolsa y repórtalo."
       },
       {
         "nombre": "Trapos en el piso",
-        "caja": [
-          55.5,
-          85,
-          19,
-          18
-        ],
+        "caja": [55.5, 85, 19, 18],
         "peligro": true,
         "titulo": "Hay trapos con aceite en el piso.",
         "texto": "Arden con facilidad. Van en un recipiente metálico con tapa."
       },
       {
         "nombre": "Toma de corriente",
-        "caja": [
-          71.5,
-          42.5,
-          13,
-          32
-        ],
+        "caja": [71.5, 42.5, 13, 32],
         "peligro": true,
         "titulo": "La toma está sobrecargada.",
         "texto": "Demasiados equipos juntos la calientan. No la uses así: avisa para que la revisen."
       },
       {
         "nombre": "Salida",
-        "caja": [
-          10.2,
-          45,
-          14,
-          44
-        ],
+        "caja": [10.2, 45, 14, 44],
         "peligro": false,
         "titulo": "La salida está libre.",
         "texto": "Tiene señal y nada bloquea el paso. Sigue buscando."
       },
       {
         "nombre": "Recipiente metálico",
-        "caja": [
-          81.3,
-          80.5,
-          10,
-          21
-        ],
+        "caja": [81.3, 80.5, 10, 21],
         "peligro": false,
         "titulo": "El recipiente está bien cerrado.",
         "texto": "Es metálico y tiene tapa: ahí van los trapos con aceite. Sigue buscando."

@@ -9,72 +9,42 @@
     "puntos": [
       {
         "nombre": "Máquina de la izquierda",
-        "caja": [
-          13.5,
-          65,
-          20,
-          28
-        ],
+        "caja": [13.5, 65, 20, 28],
         "peligro": true,
         "titulo": "Los engranajes giran sin guarda.",
         "texto": "Pueden atrapar una mano o la ropa. Es un riesgo mecánico: la guarda debe estar en su lugar."
       },
       {
         "nombre": "Lata sobre la mesa",
-        "caja": [
-          35.5,
-          48,
-          10,
-          26
-        ],
+        "caja": [35.5, 48, 10, 26],
         "peligro": true,
         "titulo": "El solvente quedó destapado.",
         "texto": "Sus vapores se respiran aunque no los notes. Es un riesgo químico."
       },
       {
         "nombre": "Abertura en el piso",
-        "caja": [
-          37.5,
-          91.5,
-          27,
-          14
-        ],
+        "caja": [37.5, 91.5, 27, 14],
         "peligro": true,
         "titulo": "Hay un hueco abierto y sin aviso.",
         "texto": "Cualquiera puede caer. Es un riesgo locativo: se tapa, se protege y se señaliza."
       },
       {
         "nombre": "Trabajador con la caja",
-        "caja": [
-          64.7,
-          71,
-          18,
-          42
-        ],
+        "caja": [64.7, 71, 18, 42],
         "peligro": true,
         "titulo": "Levanta la caja con la espalda doblada.",
         "texto": "El esfuerzo lastima la espalda. Es un riesgo ergonómico."
       },
       {
         "nombre": "Máquina de la derecha",
-        "caja": [
-          86.7,
-          66,
-          21,
-          40
-        ],
+        "caja": [86.7, 66, 21, 40],
         "peligro": false,
         "titulo": "Esta máquina tiene su guarda.",
         "texto": "La malla impide tocar los engranajes. Sigue buscando."
       },
       {
         "nombre": "Supervisora",
-        "caja": [
-          50.4,
-          58,
-          9.6,
-          48
-        ],
+        "caja": [50.4, 58, 9.6, 48],
         "peligro": false,
         "titulo": "La supervisora trabaja con cuidado.",
         "texto": "Usa su equipo y registra lo que encuentra. Sigue buscando."

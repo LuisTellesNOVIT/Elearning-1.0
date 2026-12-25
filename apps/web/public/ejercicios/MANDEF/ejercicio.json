@@ -9,72 +9,42 @@
     "puntos": [
       {
         "nombre": "Tolva",
-        "caja": [
-          22.5,
-          52,
-          13,
-          19
-        ],
+        "caja": [22.5, 52, 13, 19],
         "peligro": true,
         "titulo": "Una persona viaja en la tolva.",
         "texto": "Ahí no hay asiento ni cinturón. Todos van sentados en la cabina, aunque el trayecto sea corto."
       },
       {
         "nombre": "Llanta trasera",
-        "caja": [
-          26.5,
-          75,
-          12,
-          21
-        ],
+        "caja": [26.5, 75, 12, 21],
         "peligro": true,
         "titulo": "La llanta tiene un corte profundo.",
         "texto": "Puede reventar en la vía. La camioneta queda fuera de servicio hasta su reparación."
       },
       {
         "nombre": "Debajo del motor",
-        "caja": [
-          47.5,
-          82,
-          15,
-          17
-        ],
+        "caja": [47.5, 82, 15, 17],
         "peligro": true,
         "titulo": "Hay una fuga debajo.",
         "texto": "Puede ser líquido de frenos. No se sale: se reporta y se espera la reparación."
       },
       {
         "nombre": "Conductor",
-        "caja": [
-          54.5,
-          53,
-          15,
-          17
-        ],
+        "caja": [54.5, 53, 15, 17],
         "peligro": true,
         "titulo": "El conductor mira el celular.",
         "texto": "Con el motor encendido, su atención va en la vía. El celular no se usa al conducir."
       },
       {
         "nombre": "Pértiga",
-        "caja": [
-          28.6,
-          21,
-          11,
-          16
-        ],
+        "caja": [28.6, 21, 11, 16],
         "peligro": false,
         "titulo": "La pértiga con banderín está bien.",
         "texto": "Ayuda a que los equipos pesados vean la camioneta. Sigue buscando."
       },
       {
         "nombre": "Equipo de emergencia",
-        "caja": [
-          90,
-          80,
-          18,
-          24
-        ],
+        "caja": [90, 80, 18, 24],
         "peligro": false,
         "titulo": "El equipo de emergencia está listo.",
         "texto": "Tiene extintor, botiquín y cono. Se revisa al inicio de cada turno. Sigue buscando."
