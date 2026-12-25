@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { expect, type Page, test } from '@playwright/test';
 import { CLAVE_E2E, correoUnico, crearAndina, crearUsuario } from '../casos/datos.js';
 import { bd, iniciarSesionEnNavegador } from '../casos/datos-acceso.js';
+import { crearPregunta, preguntasNumeradas } from '../casos/datos-banco.js';
 import { crearCategoria, crearCurso, crearMatricula } from '../casos/datos-cursos.js';
 
 // T-151 (#586, RN-PRO-11), T-152 (#587) y T-155 (#592, RN-PRO-02), en escritorio y en 360 px.
@@ -195,5 +196,40 @@ test.describe('Ejercicios interactivos y «Volver a empezar» (T-151, T-152, T-1
     });
     expect(filas.map((m) => m.estado)).toEqual(['cerrado', 'no_iniciado']);
     expect(Number(filas[1]?.avance_pct)).toBe(0);
+  });
+
+  test('RN-PRO-11: volver a rendir conserva las lecciones y habilita la evaluación', async ({
+    page,
+  }) => {
+    const e = await escenario({ estado: 'aprobado', titulos: ['Lectura: Energías'] });
+    await bd().progresoLeccion.create({
+      data: {
+        matricula_id: e.matricula,
+        leccion_id: e.curso.lecciones[0] ?? '',
+        estado: 'completada',
+      },
+    });
+    const { banco_id } = await bd().evaluacion.findFirstOrThrow({
+      where: { curso_id: e.curso.id },
+    });
+    for (const p of preguntasNumeradas(12, 'Bloqueo')) await crearPregunta(banco_id, p);
+    await iniciarSesionEnNavegador(page, e.norma);
+    await page.goto(`/cursos/${e.curso.id}/evaluacion`);
+    await boton(page, 'Volver a rendir (solo pruebas)').click();
+    await expect(page.getByText(/Tus lecciones siguen hechas/)).toBeVisible();
+    await sinDesborde(page);
+    await boton(page, /^Volver a rendir$/).click();
+    await expect(boton(page, 'Comenzar evaluación')).toBeVisible();
+    await expect(boton(page, 'Volver a rendir (solo pruebas)')).toHaveCount(0);
+    await sinDesborde(page);
+
+    const filas = await bd().matricula.findMany({
+      where: { usuario_id: e.norma, curso_id: e.curso.id },
+      orderBy: { creado_en: 'asc' },
+    });
+    expect(filas.map((m) => [m.estado, Number(m.avance_pct)])).toEqual([
+      ['cerrado', 100],
+      ['completado', 100],
+    ]);
   });
 });

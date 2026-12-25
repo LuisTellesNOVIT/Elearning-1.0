@@ -14,6 +14,7 @@ import {
   AutoinscripcionDto,
   ListaMatriculasRespuesta,
   MatriculaRespuesta,
+  ReinicioDto,
   ReinicioRespuesta,
 } from './matricula.dto.js';
 import { MatriculaService } from './matricula.service.js';
@@ -62,13 +63,13 @@ export class MisMatriculasController {
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
     summary:
-      '«Volver a empezar (solo pruebas)»: cierra mi matrícula del curso, revoca su certificado y abre una nueva en 0 %. No existe en producción (RN-PRO-11).',
+      '«Volver a empezar (solo pruebas)»: cierra mi matrícula del curso, revoca su certificado y abre una nueva en 0 % o, con conservar_avance, con sus lecciones hechas. No existe en producción (RN-PRO-11).',
   })
   @ApiCreatedResponse({ type: ReinicioRespuesta })
   @ApiNotFoundResponse({
     description: 'NO_ENCONTRADO: en producción, sin matrícula del curso o curso no visible.',
   })
-  reiniciar(@AlcanceActual() alcance: AlcanceSolicitud, @Body() dto: AutoinscripcionDto) {
-    return this.reinicio.reiniciar(alcance, dto.curso_id);
+  reiniciar(@AlcanceActual() alcance: AlcanceSolicitud, @Body() dto: ReinicioDto) {
+    return this.reinicio.reiniciar(alcance, dto.curso_id, dto.conservar_avance);
   }
 }
