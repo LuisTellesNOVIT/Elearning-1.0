@@ -25,7 +25,8 @@ describe('T-152 · ejercicios de LOTO', () => {
     const onFinal = vi.fn();
     render(<EjercicioLoto ejercicio="peligros" onFinal={onFinal} />);
     tocar('Extintor');
-    expect(screen.getByRole('status').textContent).toContain('El extintor está bien.');
+    expect(screen.getByRole('status').textContent).toContain('Esto no es un peligro.');
+    expect(screen.queryByRole('list', { name: 'Peligros encontrados' })).toBeNull();
     tocar('Tablero eléctrico');
     tocar('Válvula de aire');
     tocar('Manómetro');
@@ -33,6 +34,10 @@ describe('T-152 · ejercicios de LOTO', () => {
     expect(onFinal).not.toHaveBeenCalled();
     tocar('Carga levantada');
     expect(screen.getByText('✓ Encontraste los 4 peligros')).toBeTruthy();
+    // Los encontrados van en verde y numerados, con su explicación; lo que está bien, en gris.
+    expect(screen.getAllByRole('listitem')).toHaveLength(4);
+    expect(screen.getByRole('button', { name: 'Manómetro' }).textContent).toBe('3');
+    expect(screen.getByRole('button', { name: 'Extintor' }).dataset.tono).toBe('neutro');
     expect(onFinal).toHaveBeenCalledTimes(1);
     tocar('Repetir el ejercicio');
     expect(screen.getByText('0 de 4 peligros')).toBeTruthy();

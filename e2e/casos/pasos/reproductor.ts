@@ -546,15 +546,9 @@ Entonces(exacto('La segunda ofrece solo español'), ({ mundo }) => {
 Entonces(exacto('Los textos de la pantalla siguen en español'), async ({ page, mundo }) => {
   await abrir(page, mundo, 0, TITULOS_VIDEO[0] ?? '');
   await subtitulos(page).selectOption({ label: 'Quechua' });
-  await expect
-    .poll(() =>
-      video(page).evaluate((v: HTMLVideoElement) =>
-        Array.from(v.textTracks)
-          .filter((t) => t.mode === 'showing')
-          .map((t) => t.language),
-      ),
-    )
-    .toEqual(['qu']);
+  // El texto se lee sobre el video, no basta con que la pista esté elegida (T-153 #589).
+  await expect(page.getByTestId('subtitulo')).toBeVisible();
+  await expect(page.getByTestId('subtitulo')).toHaveText('Cascota qhaway manaraq churakuspa.');
   await expect(page.locator('html')).toHaveAttribute('lang', 'es-PE');
   await expect(page.getByRole('group', { name: 'Velocidad' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Mis notas' })).toBeVisible();

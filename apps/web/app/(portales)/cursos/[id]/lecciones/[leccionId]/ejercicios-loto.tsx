@@ -11,7 +11,7 @@ import { useEffect, useRef, useState } from 'react';
 import estilos from './ejercicios-loto.module.css';
 import { ESCENA_PELIGROS, escenaDecision } from './escenas-loto';
 
-type Tono = 'mal' | 'bien' | undefined;
+type Tono = 'mal' | 'bien' | 'neutro' | undefined;
 
 function Aviso({ tono, titulo, texto }: { tono?: Tono; titulo: string; texto: string }) {
   const caja = useRef<HTMLParagraphElement>(null);
@@ -108,14 +108,18 @@ const PELIGROS = PUNTOS.filter((p) => p.peligro).length;
 function Peligros({ onFinal }: { onFinal: () => void }) {
   const [tocados, setTocados] = useState<readonly Punto[]>([]);
   const [ultimo, setUltimo] = useState<Punto | null>(null);
-  const hallados = tocados.filter((p) => p.peligro).length;
+  const encontrados = tocados.filter((p) => p.peligro);
+  const hallados = encontrados.length;
   const resuelto = hallados === PELIGROS;
   useFinal(resuelto, onFinal);
 
   return (
     <>
       <h3>Hay 4 peligros antes de empezar el trabajo</h3>
-      <p>Elena va a cambiar la faja del transportador. Toca en la escena todo lo que está mal.</p>
+      <p>
+        Elena va a cambiar la faja del transportador. Toca en la escena lo que puede causar un
+        accidente: cada peligro que encuentres quedará en verde y con su número.
+      </p>
       <div className={estilos.escena}>
         <svg
           viewBox="0 0 800 460"
@@ -132,27 +136,42 @@ function Peligros({ onFinal }: { onFinal: () => void }) {
               type="button"
               aria-label={p.nombre}
               aria-pressed={visto}
-              data-tono={visto ? (p.peligro ? 'mal' : 'bien') : undefined}
+              data-tono={visto ? (p.peligro ? 'bien' : 'neutro') : undefined}
               style={{ left: `${x}%`, top: `${y}%`, width: `${ancho}%`, height: `${alto}%` }}
               onClick={() => {
                 setUltimo(p);
                 if (!visto) setTocados([...tocados, p]);
               }}
             >
-              {visto ? <span aria-hidden="true">{p.peligro ? '!' : '✓'}</span> : null}
+              {visto && p.peligro ? (
+                <span aria-hidden="true">{encontrados.indexOf(p) + 1}</span>
+              ) : null}
             </button>
           );
         })}
       </div>
       {ultimo ? (
         <Aviso
-          tono={ultimo.peligro ? 'mal' : undefined}
-          titulo={ultimo.titulo}
-          texto={ultimo.texto}
+          tono={ultimo.peligro ? 'bien' : 'neutro'}
+          titulo={
+            ultimo.peligro ? `✓ Peligro encontrado: ${ultimo.nombre}.` : 'Esto no es un peligro.'
+          }
+          texto={`${ultimo.titulo} ${ultimo.texto}`}
         />
       ) : (
         <Aviso titulo="Mira con calma." texto="Empieza por donde entra la energía." />
       )}
+      {hallados > 0 ? (
+        <ol className={estilos.lista} aria-label="Peligros encontrados">
+          {encontrados.map((p) => (
+            <li key={p.nombre}>
+              <div>
+                <strong>{p.nombre}.</strong> {p.titulo} <span>{p.texto}</span>
+              </div>
+            </li>
+          ))}
+        </ol>
+      ) : null}
       <Pie
         texto={resuelto ? '✓ Encontraste los 4 peligros' : `${hallados} de ${PELIGROS} peligros`}
         onRepetir={

@@ -45,8 +45,12 @@ export function usePreguntas(url: string): PreguntaVideo[] | null {
   return cargadas?.url === url ? cargadas.lista : null;
 }
 
+/** Portada del video de muestra: un cuadro suyo, en una imagen junto a él (T-154 #590). */
+export const portadaDe = (url: string): string | undefined =>
+  VIDEO_CON_PREGUNTAS.test(url) ? url.replace(/\.mp4$/, '.jpg') : undefined;
+
 /** «1:05». */
-const reloj = (s: number) =>
+export const reloj = (s: number) =>
   `${String(Math.floor(s / 60))}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 const ICONOS = {
