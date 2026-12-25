@@ -218,7 +218,7 @@ test.describe('Activación del admin de empresa (HU-A14 #78)', () => {
     });
     await iniciarSesionEnNavegador(page, e.maria);
     await page.goto('/admin/activacion?pestana=charla');
-    const titulo = 'Riesgo eléctrico y bloqueo LOTO';
+    const titulo = 'Bloquea, etiqueta y comprueba';
     const nueva = page.getByRole('form', { name: 'Nueva charla' });
     await nueva.getByLabel('Guía de 5 minutos').selectOption({ label: titulo });
     await expect(nueva.getByLabel('Tema')).toHaveValue(titulo);
