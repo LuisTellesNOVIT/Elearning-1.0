@@ -17,13 +17,13 @@ Plataforma de capacitación SST «Escuela de Prevención» que FeSeguros ofrece 
 | Orden | Archivo | Qué es |
 | --- | --- | --- |
 | 1 | `documento-funcional/01-documento-funcional.md` (también `.docx` y `.pdf`) | **Fuente de verdad.** Alcance, roles, historias de usuario con criterios de aceptación, flujos, stack, fases y no funcionales |
-| 2 | `especificacion/03-modelo-de-datos.md` | Stack, convenciones, 15 módulos y 85 tablas con campos, tipos y llaves |
+| 2 | `especificacion/03-modelo-de-datos.md` | Stack, convenciones, 15 módulos y 87 tablas con campos, tipos y llaves |
 | 3 | `especificacion/04-diagrama-er.md` | Diagrama entidad-relación por módulo (Mermaid) |
-| 4 | `especificacion/05-enums-y-catalogos.md` | Roles, 67 enums con el significado de cada valor y la matriz de permisos por rol (decisión #58) |
-| 5 | `especificacion/06-reglas-de-negocio-y-validacion.md` | 167 reglas RN-MÓDULO-NN con mensaje, capa y código HTTP |
-| 6 | `especificacion/07-api-rest.md` | 195 endpoints en 17 dominios, integración Emifast con ejemplos y códigos de error |
-| 7 | `especificacion/08-maquinas-de-estado.md` | 19 entidades con estados y transiciones permitidas (Mermaid) |
-| 8 | `especificacion/09-casos-de-prueba.md` | 385 casos de aceptación con pasos, resultado esperado y Gherkin, y la cobertura de las reglas |
+| 4 | `especificacion/05-enums-y-catalogos.md` | Roles, 69 enums con el significado de cada valor y la matriz de permisos por rol (decisión #58) |
+| 5 | `especificacion/06-reglas-de-negocio-y-validacion.md` | 178 reglas RN-MÓDULO-NN con mensaje, capa y código HTTP |
+| 6 | `especificacion/07-api-rest.md` | 206 endpoints en 17 dominios, integración Emifast con ejemplos y códigos de error |
+| 7 | `especificacion/08-maquinas-de-estado.md` | 20 entidades con estados y transiciones permitidas (Mermaid) |
+| 8 | `especificacion/09-casos-de-prueba.md` | 392 casos de aceptación con pasos, resultado esperado y Gherkin, y la cobertura de las reglas |
 | — | `especificacion/gherkin/*.feature` | Los mismos casos en Gherkin, uno por módulo, para Playwright o Jest |
 | — | `especificacion/especificacion.json` | Todo lo anterior en JSON, para leerlo por programa |
 | — | `prototipo/Índice.dc.html` | Prototipos navegables. Abrir con doble clic en Chrome o Edge; funcionan sin internet, salvo las fuentes |

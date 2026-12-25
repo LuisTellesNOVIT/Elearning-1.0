@@ -131,7 +131,10 @@ export const TABLAS_ETAPA_4 = [
 /** T-135 (#562): plantillas de correo por rol (4.10; RN-NOT-08 y RN-NOT-09). */
 export const TABLAS_T135 = ['plantilla_ajuste'] as const;
 
-/** Tablas que crean las migraciones hasta hoy (etapas 0 a 4 y T-135). */
+/** T-160 (#601): repaso configurable después de aprobar (4.5; RN-RPS-01 a RN-RPS-07). */
+export const TABLAS_T160 = ['repaso_config', 'repaso'] as const;
+
+/** Tablas que crean las migraciones hasta hoy (etapas 0 a 4, T-135 y T-160). */
 export const TABLAS_MIGRADAS = [
   ...TABLAS_ETAPA_0,
   ...TABLAS_ETAPA_1,
@@ -139,6 +142,7 @@ export const TABLAS_MIGRADAS = [
   ...TABLAS_ETAPA_3,
   ...TABLAS_ETAPA_4,
   ...TABLAS_T135,
+  ...TABLAS_T160,
 ] as const;
 
 /**

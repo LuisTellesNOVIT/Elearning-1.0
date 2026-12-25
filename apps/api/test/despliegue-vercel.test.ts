@@ -185,6 +185,8 @@ describe('Vercel Queues: cada tema tiene su consumidor (#141, T-36 #266, RN-USR-
       'logros-diaria',
       // T-135 (#562): avisos programados (RN-NOT-12); los encola evaluacion-cierre.
       'avisos-programados',
+      // T-160 (#601): repasos del día (RN-RPS-03); los encola evaluacion-cierre.
+      'repasos',
     ]);
   });
 

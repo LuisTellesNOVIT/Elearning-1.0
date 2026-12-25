@@ -487,4 +487,11 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-USR-05',
   'CP-USR-12',
   'CP-USR-17',
+  // T-160 · Repaso después de aprobar (#601): pasos en casos/pasos/repasos.ts. CP-RPS-06 y CP-RPS-07 se
+  // prueban con el reloj fijo en apps/api/test/repasos.integracion.test.ts.
+  'CP-RPS-01',
+  'CP-RPS-02',
+  'CP-RPS-03',
+  'CP-RPS-04',
+  'CP-RPS-05',
 ];

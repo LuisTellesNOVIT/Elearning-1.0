@@ -2,7 +2,7 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
-19 entidades. Cualquier transición no listada se rechaza con 409 TRANSICION_INVALIDA.
+20 entidades. Cualquier transición no listada se rechaza con 409 TRANSICION_INVALIDA.
 
 
 ## Curso · `curso.estado`
@@ -122,6 +122,24 @@ stateDiagram-v2
 | `por_vencer` | `vencido` | pasa vence_en; la matrícula que lo obtuvo pasa a vencido (job 00:05, P-103 #201) |
 | `vigente` | `revocado` | superadmin revoca con motivo; la matrícula sigue en aprobado (P-97, #195) |
 | `por_vencer` | `revocado` | superadmin revoca con motivo; la matrícula sigue en aprobado (P-97, #195) |
+
+## Repaso · `repaso.estado`
+
+Repaso después de aprobar (RN-RPS-03 a RN-RPS-05).
+
+Estados: `pendiente` (inicial), `respondido` (ok), `no_respondido` (bad)
+
+```mermaid
+stateDiagram-v2
+    [*] --> pendiente
+    pendiente --> respondido : responde la última pregunta
+    pendiente --> no_respondido : pasa el plazo
+```
+
+| De | A | Cuándo |
+| --- | --- | --- |
+| `pendiente` | `respondido` | responde la última pregunta |
+| `pendiente` | `no_respondido` | pasa el plazo |
 
 ## Importación de banco · `importacion_banco.estado`
 

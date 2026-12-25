@@ -1,0 +1,408 @@
+/* Repasos (T-160 #601), según la muestra aprobada por NOVIT el 25/12/2026: configuración, celular de
+   ejemplo y calendario. */
+.pantalla,
+.configuracion,
+.resultados {
+  display: grid;
+  gap: 18px;
+  width: 100%;
+  min-width: 0;
+}
+
+.pantalla p,
+.pantalla h2 {
+  margin: 0;
+}
+
+.configuracion,
+.resultados {
+  padding-top: 4px;
+}
+
+.descripcion {
+  max-width: 68ch;
+  color: var(--color-texto-secundario);
+}
+
+.origen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--color-velo);
+  color: var(--color-noche);
+}
+
+.origen > span {
+  flex: 1 1 240px;
+}
+
+.dos {
+  display: grid;
+  gap: 20px;
+  align-items: start;
+  min-width: 0;
+}
+
+.panel {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  padding: 18px 20px;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-xl, 20px);
+  background: var(--color-superficie);
+}
+
+.dos > .panel {
+  gap: 0;
+  padding-block: 4px 18px;
+}
+
+.fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px 16px;
+  align-items: center;
+  padding: 16px 0;
+}
+
+.fila[data-debajo] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.opciones > .fila {
+  border-top: 1px solid var(--color-borde);
+}
+
+.fila strong,
+.fila small {
+  display: block;
+  line-height: 1.4;
+}
+
+.fila small,
+.apoyo {
+  color: var(--color-texto-secundario);
+  font-size: 0.875rem;
+}
+
+.opciones[data-apagado] {
+  opacity: 0.45;
+}
+
+.grupo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.grupo > button,
+.dia {
+  display: inline-flex;
+  align-items: center;
+  min-width: 48px;
+  min-height: 44px;
+  justify-content: center;
+  padding: 0 16px;
+  border: 1.5px solid var(--color-borde-control);
+  border-radius: 12px;
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  font: inherit;
+  cursor: pointer;
+}
+
+.grupo > button:hover {
+  border-color: var(--color-primario);
+}
+
+.grupo > button[aria-pressed='true'] {
+  border-color: var(--color-noche);
+  background: var(--color-noche);
+  color: #fff;
+}
+
+.dia {
+  gap: 2px;
+  padding-right: 0;
+  border-color: transparent;
+  background: var(--color-velo);
+  color: var(--color-noche);
+  font-weight: 700;
+  cursor: default;
+}
+
+.dia button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.nuevoDia {
+  display: flex;
+  gap: 8px;
+}
+
+.nuevoDia input {
+  width: 84px;
+}
+
+.error {
+  color: var(--color-error-texto);
+  font-size: 0.875rem;
+}
+
+.cursos {
+  display: grid;
+  max-height: 300px;
+  margin: 0;
+  padding: 0 14px;
+  overflow-y: auto;
+  border: 1px solid var(--color-borde);
+  border-radius: 12px;
+}
+
+.cursos legend {
+  padding: 0 6px;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.cursos label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.cursos input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--color-primario);
+}
+
+.cursos small {
+  display: inline;
+}
+
+.guardar {
+  display: grid;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-borde);
+}
+
+.botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* ── Celular de ejemplo ── */
+.celular {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  width: 100%;
+  max-width: 380px;
+  min-height: 460px;
+  justify-self: center;
+  padding: 22px 18px;
+  border: 8px solid #04141c;
+  border-radius: 36px;
+  background: var(--color-fondo);
+}
+
+/* Noche (#0B2A3A) sobre ámbar (#FFB52E): 8.4:1. */
+.paso {
+  justify-self: start;
+  padding: 3px 10px;
+  border-radius: 8px;
+  background: #ffb52e;
+  color: var(--color-noche);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.ejemploPregunta {
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.ejemplo {
+  display: grid;
+  gap: 8px;
+}
+
+.ejemplo button {
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1.5px solid var(--color-borde-control);
+  border-radius: 12px;
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ejemplo [data-estado='buena'] {
+  border-color: var(--color-exito-texto);
+  background: var(--color-exito-fondo);
+  font-weight: 700;
+}
+
+.ejemplo [data-estado='mala'] {
+  border-color: var(--color-error-texto);
+  background: var(--color-error-fondo);
+}
+
+/* ── Calendario ── */
+.subtitulo {
+  font-size: var(--texto-bloque, 1.0625rem);
+  font-weight: 700;
+}
+
+.calendario {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: 10px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.calendario li {
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--color-noche);
+  color: var(--color-claro);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.calendario strong {
+  display: block;
+  color: #fff;
+  font-size: 1.25rem;
+}
+
+.calendario [data-hoy] {
+  background: var(--color-exito-texto);
+  color: #fff;
+}
+
+/* ── Resultados ── */
+.cifras {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.cifras > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--color-velo);
+  color: var(--color-noche);
+}
+
+.cifras dt {
+  font-size: 0.875rem;
+}
+
+.cifras dd {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.cifras small {
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.falladas {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.falladas li {
+  display: grid;
+  gap: 4px;
+  max-width: 80ch;
+  padding: 14px 0;
+  border-top: 1px solid var(--color-borde);
+  line-height: 1.5;
+}
+
+.falladas li:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.fallas {
+  color: var(--color-advertencia-texto);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.porCurso {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.porCurso li {
+  display: grid;
+  gap: 6px 20px;
+  align-items: center;
+}
+
+.porCurso strong,
+.porCurso span small {
+  display: block;
+}
+
+.porCurso small {
+  color: var(--color-texto-secundario);
+  font-size: 0.875rem;
+}
+
+@media (width >= 700px) {
+  .cifras {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .porCurso li {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+@media (width >= 1100px) {
+  .dos {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  }
+}

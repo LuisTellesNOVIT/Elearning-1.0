@@ -14,6 +14,7 @@ import type { MiMatricula } from './cursos';
 import { RUTA_ENCUESTAS_PENDIENTES } from './encuestas';
 import { type InsigniaLogros, type Logros, RUTA_MIS_LOGROS } from './logros';
 import { type RutaPrecarga, VALOR_PRECARGA } from './precarga';
+import type { RepasoPendiente } from './repasos';
 import { cursoAprobado, type MiRuta, RUTA_MIS_RUTAS } from './rutas';
 import { llamarApi, type Respuesta, tokenVigente } from './sesion';
 
@@ -50,11 +51,13 @@ export interface DatosInicio {
     certificados_vigentes: number;
     proximo_vencimiento: string | null;
   };
+  /** T-160 (#601): repasos por responder. */
+  repasos: RepasoPendiente[];
 }
 
-/** Lo guardado con la pantalla anterior a T-159 no trae `situacion`: no sirve para esta. */
+/** Lo guardado con una pantalla anterior no trae `situacion` (T-159) ni `repasos` (T-160): no sirve. */
 export const esInicioVigente = (d: unknown): d is DatosInicio =>
-  typeof d === 'object' && d !== null && 'situacion' in d;
+  typeof d === 'object' && d !== null && 'situacion' in d && 'repasos' in d;
 
 export const RUTA_INICIO = '/me/inicio';
 

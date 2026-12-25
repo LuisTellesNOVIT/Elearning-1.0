@@ -41,6 +41,7 @@ const datos: DatosInicio = {
     certificados_vigentes: 1,
     proximo_vencimiento: '2027-03-12',
   },
+  repasos: [],
 };
 
 const curso = (id: string, codigo: string, avance = 0) =>

@@ -13,6 +13,17 @@ interface Frase {
 }
 
 const FRASES: readonly Frase[] = [
+  // repaso_disponible
+  {
+    variable: 'dias',
+    de: 'Ya pasaron {{dias}} días desde que aprobaste',
+    uno: 'Ya pasó {{dias}} día desde que aprobaste',
+  },
+  {
+    variable: 'cantidad',
+    de: 'con {{cantidad}} preguntas cortas',
+    uno: 'con {{cantidad}} pregunta corta',
+  },
   // bienvenida
   {
     variable: 'cantidad',

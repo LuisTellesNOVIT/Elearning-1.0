@@ -108,10 +108,10 @@ describe('Enums frente a 05-enums-y-catalogos.md (#51)', () => {
     },
   );
 
-  it('después de corregir, ningún valor de los 67 enums lleva espacios ni paréntesis', () => {
+  it('después de corregir, ningún valor de los 69 enums lleva espacios ni paréntesis', () => {
     // 64 de #51, más token_acceso_tipo (decisión #115), comunidad_estado (decisión #112) y
     // charla_tipo (decisión #40, P-119 #218, que T-25 #223 pasó a su sección).
-    expect(documento.size).toBe(67);
+    expect(documento.size).toBe(69);
     for (const [nombre, valores] of documento) {
       for (const valor of valores.map(corregirValor)) {
         expect(valor, nombre).toMatch(/^[a-z0-9_.]+$/);

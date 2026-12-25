@@ -35,7 +35,7 @@ const MENU: Partial<Record<RolCorreo, readonly OpcionMenu[]>> = {
   superadmin: menuConsola,
 };
 /** Páginas del trabajador o públicas que no están en su menú. */
-const FUERA_DEL_MENU = new Set(['/cursos/[]', '/encuestas/[]', '/verificar/[]']);
+const FUERA_DEL_MENU = new Set(['/cursos/[]', '/encuestas/[]', '/repasos/[]', '/verificar/[]']);
 
 describe('T-135 (#562): el botón de cada correo lleva a la página de su asunto', () => {
   it.each(CATALOGO_CORREOS.map((p) => [p.clave, p] as const))('%s', (clave, p) => {
@@ -49,7 +49,9 @@ describe('T-135 (#562): el botón de cada correo lleva a la página de su asunto
     expect(d.lista).not.toMatch(/[{}]/);
     for (const ruta of [soloRuta(d.ruta), soloRuta(d.lista)]) {
       expect(EXISTENTES, ruta).toContain(ruta);
-      expect(['/', '/ingresar', '/inicio', '/consola']).not.toContain(ruta);
+      // Los repasos por responder están en Inicio («¿Te acuerdas?», T-160 #601).
+      if (clave !== 'repaso_disponible' || ruta !== '/inicio')
+        expect(['/', '/ingresar', '/inicio', '/consola']).not.toContain(ruta);
       // exportacion_lista es de quien pidió el archivo, de cualquier rol.
       if (p.rol === 'todos' || FUERA_DEL_MENU.has(ruta)) continue;
       const opcion = (MENU[p.rol] ?? []).find(

@@ -168,7 +168,7 @@ Característica: Notificaciones
     Y María desactiva «Restablecer contraseña», que es fija
     Y María cambia el asunto de «Curso desaprobado»
     Y María desactiva «Curso desaprobado»
-    Entonces El superadmin recibe 57 plantillas, el admin de aseguradora solo las suyas y las de todos, y María, las del trabajador, el supervisor, las suyas y las de todos
+    Entonces El superadmin recibe 58 plantillas, el admin de aseguradora solo las suyas y las de todos, y María, las del trabajador, el supervisor, las suyas y las de todos
     Y El supervisor recibe 403 SIN_PERMISO
     Y Desactivar la fija responde 409 «Este correo es de seguridad y acceso: no se puede desactivar.»
     Y Cambiar el asunto responde 403 SIN_PERMISO
