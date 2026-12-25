@@ -66,6 +66,8 @@ export function ReproductorVideo({
   const [verTranscripcion, setVerTranscripcion] = useState(false);
   const [aviso, setAviso] = useState('');
   const [pistas, setPistas] = useState<Record<string, { url: string; lineas: Linea[] }>>({});
+  /** Las pistas ya se leyeron: si falta la elegida, se avisa en vez de no mostrar nada (T-163). */
+  const [pistasListas, setPistasListas] = useState(false);
   const [subtitulo, setSubtitulo] = useState('');
   const id = useId();
   // Preguntas dentro del video (T-124): con ellas el video lleva su propia línea de tiempo.
@@ -111,7 +113,9 @@ export function ReproductorVideo({
         }
       }),
     ).then((pares) => {
-      if (vigente) setPistas(Object.fromEntries(pares.filter((p) => p !== null)));
+      if (!vigente) return;
+      setPistas(Object.fromEntries(pares.filter((p) => p !== null)));
+      setPistasListas(true);
     });
     return () => {
       vigente = false;
@@ -456,6 +460,12 @@ export function ReproductorVideo({
       <p role="status" aria-live="polite" className={aviso ? estilos.meta : estilos.oculto}>
         {aviso}
       </p>
+      {idioma !== '' && pistasListas && !pistas[idioma]?.lineas.length ? (
+        <p role="status" className={estilos.meta}>
+          No pudimos cargar los subtítulos de este video. Vuelve a abrir la lección para intentarlo
+          otra vez.
+        </p>
+      ) : null}
       <div className={estilos.controles}>
         <fieldset className={estilos.velocidades}>
           <legend>Velocidad</legend>

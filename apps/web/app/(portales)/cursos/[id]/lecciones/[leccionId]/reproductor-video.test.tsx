@@ -220,6 +220,22 @@ describe('T-153 · subtítulos sobre el video (CP-PRO-13)', () => {
     ir(6);
     expect(screen.queryByTestId('subtitulo')).toBeNull();
     expect(descargas.mock.calls.filter(([url]) => url === '/x.vtt')).toHaveLength(0);
+    expect(screen.queryByText(/No pudimos cargar los subtítulos/)).toBeNull();
+  });
+
+  it('T-163: si el archivo no llega, avisa al elegir el idioma en vez de no mostrar nada', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('', { status: 404 }));
+    montar(0, {
+      ...VIDEO,
+      subtitulos: [
+        { idioma: 'es', etiqueta: 'Español', url: '/x.vtt', vtt: null, transcripcion: null },
+      ],
+    });
+    expect(screen.queryByText(/No pudimos cargar los subtítulos/)).toBeNull();
+    fireEvent.change(screen.getByRole('combobox', { name: 'Subtítulos' }), {
+      target: { value: 'es' },
+    });
+    expect(await screen.findByText(/No pudimos cargar los subtítulos/)).toBeTruthy();
   });
 });
 

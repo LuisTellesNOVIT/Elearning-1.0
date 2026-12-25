@@ -9,7 +9,7 @@ import {
   type S3ClientConfig,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
-import { head } from '@vercel/blob';
+import { BlobNotFoundError, head } from '@vercel/blob';
 import { generateClientTokenFromReadWriteToken } from '@vercel/blob/client';
 import type { Configuracion } from '../../configuracion/configuracion.js';
 import { validarClave } from '../../infraestructura/archivos/almacen-archivos.js';
@@ -183,7 +183,7 @@ export class SubidasVercelBlob implements SubidasFirmadas {
     try {
       return (await head(clave, { token: this.token })).size;
     } catch (error) {
-      if (error instanceof Error && error.name === 'BlobNotFoundError') return null;
+      if (error instanceof BlobNotFoundError) return null;
       throw error;
     }
   }

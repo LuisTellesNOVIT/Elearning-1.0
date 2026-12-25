@@ -48,6 +48,18 @@ describe('Archivos de muestra (T-107 #511, T-112 #519, decisión #24)', () => {
     expect(existe).toHaveBeenCalledTimes(Object.keys(tipos).length);
   });
 
+  it('T-163: entrega el texto de cada subtítulo sin depender del almacenamiento; nunca en producción', async () => {
+    const { muestras, existe } = almacenDePrueba();
+    const claves = archivos('packages/db/muestras', '.vtt', 'text/vtt').map(([clave]) => clave);
+    expect(claves.length).toBeGreaterThanOrEqual(44);
+    for (const clave of claves) {
+      expect((await muestras.leer(clave))?.toString('utf8'), clave).toMatch(/^WEBVTT[\s\S]+-->/);
+      expect(await almacenDePrueba('produccion').muestras.leer(clave)).toBeNull();
+    }
+    expect(await muestras.leer('empresas/1/video.es.vtt')).toBeNull();
+    expect(existe).not.toHaveBeenCalled();
+  });
+
   it('la lección usa el video que publica la web, también en el ambiente de pruebas de Vercel (T-123 #538)', () => {
     const config = { APP_ENTORNO: 'pruebas', WEB_ORIGEN: 'https://web.prueba' } as const;
     const videos = archivos('apps/web/public/videos-muestra', '.mp4', 'video/mp4');
