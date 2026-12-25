@@ -1,4 +1,4 @@
-import { del, get, head, issueSignedToken, presignUrl, put } from '@vercel/blob';
+import { BlobNotFoundError, del, get, head, issueSignedToken, presignUrl, put } from '@vercel/blob';
 import { type AlmacenArchivos, VIGENCIA_URL_SEGUNDOS, validarClave } from './almacen-archivos.js';
 
 /**
@@ -45,7 +45,8 @@ export class AlmacenVercelBlob implements AlmacenArchivos {
       await head(clave, { token: this.token });
       return true;
     } catch (error) {
-      if (error instanceof Error && error.name === 'BlobNotFoundError') return false;
+      // Por clase: el paquete deja `name` en «Error» y comparar el nombre nunca acertaba (T-163).
+      if (error instanceof BlobNotFoundError) return false;
       throw error;
     }
   }

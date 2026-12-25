@@ -148,7 +148,9 @@ export class ReproductorService {
     /** El texto viaja con la lección: el almacenamiento es otro dominio y puede no dejar leerlo (T-153). */
     const leerVtt = async (clave: string): Promise<string | null> => {
       try {
-        return (await this.almacen.leer(clave))?.toString('utf8') ?? null;
+        const contenido = (await this.muestras.leer(clave)) ?? (await this.almacen.leer(clave));
+        if (contenido === null) this.logger.warn(`El subtítulo «${clave}» no está guardado.`);
+        return contenido?.toString('utf8') ?? null;
       } catch (error) {
         this.logger.warn(`No se pudo leer el subtítulo «${clave}».`, error);
         return null;
