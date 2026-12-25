@@ -1,6 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { MENSAJES_PROGRESO, validarNota } from '@novit/reglas';
 import { BaseDatos } from '../base-datos/base-datos.js';
+import { CONFIGURACION, type Configuracion } from '../configuracion/configuracion.js';
+import { permiteReinicioPrueba } from '../matricula/permite-reinicio.js';
 import { errorDeRegla } from '../comun/errores-negocio.js';
 import type { Lector } from '../cursos/catalogo/visibilidad.js';
 import { noEncontrado } from '../seguridad/alcance.js';
@@ -30,12 +32,18 @@ const respuesta = (n: {
  */
 @Injectable()
 export class NotasService {
-  constructor(private readonly bd: BaseDatos) {}
+  constructor(
+    private readonly bd: BaseDatos,
+    @Inject(CONFIGURACION) private readonly config: Configuracion,
+  ) {}
 
   async listar(lector: Lector, leccionId: string): Promise<ListaNotasRespuesta> {
     const { alcance } = lector;
     return this.bd.conAlcance(alcance, async (tx) => {
-      await abrirLeccion(tx, lector, leccionId, { vistaPrevia: false });
+      await abrirLeccion(tx, lector, leccionId, {
+        vistaPrevia: false,
+        tras_reinicio: permiteReinicioPrueba(this.config),
+      });
       const notas = await tx.notaPersonal.findMany({
         where: { leccion_id: leccionId, usuario_id: alcance.usuario_id },
         // Las ancladas por minuto del video, luego las generales; las más antiguas primero.
@@ -56,7 +64,10 @@ export class NotasService {
     }
     const { alcance } = lector;
     return this.bd.conAlcance(alcance, async (tx) => {
-      await abrirLeccion(tx, lector, leccionId, { vistaPrevia: false });
+      await abrirLeccion(tx, lector, leccionId, {
+        vistaPrevia: false,
+        tras_reinicio: permiteReinicioPrueba(this.config),
+      });
       const nota = await tx.notaPersonal.create({
         data: {
           usuario_id: alcance.usuario_id,
@@ -73,7 +84,10 @@ export class NotasService {
   async eliminar(lector: Lector, leccionId: string, notaId: string): Promise<void> {
     const { alcance } = lector;
     await this.bd.conAlcance(alcance, async (tx) => {
-      await abrirLeccion(tx, lector, leccionId, { vistaPrevia: false });
+      await abrirLeccion(tx, lector, leccionId, {
+        vistaPrevia: false,
+        tras_reinicio: permiteReinicioPrueba(this.config),
+      });
       const borradas = await tx.notaPersonal.deleteMany({
         where: { id: notaId, leccion_id: leccionId, usuario_id: alcance.usuario_id },
       });

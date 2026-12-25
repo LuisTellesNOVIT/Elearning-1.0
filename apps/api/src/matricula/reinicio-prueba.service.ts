@@ -6,13 +6,10 @@ import { CONFIGURACION, type Configuracion } from '../configuracion/configuracio
 import { noEncontrado } from '../seguridad/alcance.js';
 import type { AlcanceSolicitud } from '../seguridad/sesion.js';
 import { MatriculaService } from './matricula.service.js';
+import { permiteReinicioPrueba } from './permite-reinicio.js';
 
 /** Acción de registro_auditoria (RN-SEG-12). */
 export const ACCION_REINICIO_PRUEBA = 'matricula.reinicio_prueba';
-
-/** RN-PRO-11: nunca en producción. */
-export const permiteReinicioPrueba = (config: Pick<Configuracion, 'APP_ENTORNO'>): boolean =>
-  config.APP_ENTORNO !== 'produccion';
 
 /**
  * «Volver a empezar (solo pruebas)» (RN-PRO-11, T-151 #586, NOVIT 25/12/2026): el trabajador repite
@@ -20,7 +17,8 @@ export const permiteReinicioPrueba = (config: Pick<Configuracion, 'APP_ENTORNO'>
  *
  * No borra nada: cierra sus matrículas del curso, revoca los certificados de esas matrículas y abre
  * una matrícula nueva. Con `conservarAvance` («Volver a rendir», T-157 #594) la nueva copia las
- * lecciones hechas y solo se repite la evaluación. No avisa por correo.
+ * lecciones hechas y solo se repite la evaluación. No avisa por correo. El curso reiniciado queda sin
+ * el candado de RN-RUT-04 (T-162: ver `bloqueosDe`).
  */
 @Injectable()
 export class ReinicioPruebaService {

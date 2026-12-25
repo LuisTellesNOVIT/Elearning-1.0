@@ -23,7 +23,7 @@ import {
   type FilaMatricula,
   resumenMatricula,
 } from '../../matricula/presentacion.js';
-import { permiteReinicioPrueba } from '../../matricula/reinicio-prueba.service.js';
+import { permiteReinicioPrueba } from '../../matricula/permite-reinicio.js';
 import {
   type Bloqueo,
   bloqueosDe,
@@ -283,6 +283,7 @@ export class CatalogoService {
       tx,
       lector.alcance.usuario_id,
       cursos.map((c) => c.id),
+      { tras_reinicio: permiteReinicioPrueba(this.config) },
     );
   }
 
