@@ -319,7 +319,7 @@ describe('CP-NOT-21 · el correo sale con el texto vigente (RN-NOT-08)', () => {
     await hasta(() => correo.enviados.length > 0);
     expect(correo.enviados).toHaveLength(1);
     expect(correo.enviados[0]).toMatchObject({ para: [BUZON] });
-    expect(correo.enviados[0]?.asunto).toMatch(/^\[PRUEBAS → .+\] Crea tu contraseña nueva$/);
+    expect(correo.enviados[0]?.asunto).toBe('Crea tu contraseña nueva');
     expect(correo.enviados[0]?.texto).toContain(enlace);
     expect(correo.enviados[0]?.html).toContain(`href="${enlace}"`);
   });
@@ -562,7 +562,8 @@ describe('CP-NOT-24 · modo de pruebas (RN-NOT-10)', () => {
     expect(prueba.status).toBe(200);
     expect(prueba.body).toMatchObject({ destino: 'o***@novit.test' });
     expect(correo.enviados.map((m) => m.para)).toEqual([['otro@novit.test']]);
-    expect(correo.enviados[0]?.asunto).toMatch(/^\[PRUEBAS → .\*\*\*@.+\] /);
+    expect(correo.enviados[0]?.asunto).not.toContain('PRUEBAS');
+    expect(correo.enviados[0]?.html).toMatch(/En producción le llega a .\*\*\*@.+\.<\/p><\/body>/);
 
     const apagar = await pedir(sa, 'patch', '/modo-pruebas', { activo: false });
     expect(apagar.status).toBe(409);
@@ -601,7 +602,7 @@ describe('CP-NOT-24 · modo de pruebas (RN-NOT-10)', () => {
       const { email } = await bd.usuario.findUniqueOrThrow({ where: { id: sa } });
       await pedir(sa, 'post', '/recordatorio_manual/prueba');
       expect(correo.enviados.map((m) => m.para)).toEqual([[email]]);
-      expect(correo.enviados[0]?.asunto).not.toContain('PRUEBAS');
+      expect(correo.enviados[0]?.html).not.toContain('Correo de prueba');
       const guardada = await bd.integracion.findUniqueOrThrow({ where: { id: previa.id } });
       // Lo demás de la integración sigue igual.
       expect(guardada.config).toMatchObject({

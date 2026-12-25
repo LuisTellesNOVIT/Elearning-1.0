@@ -31,6 +31,7 @@ import {
   claseLeccion,
   esMuestra,
   pasosDelCurso,
+  sinMarcaMuestra,
   tituloLimpio,
 } from '../../../../lib/clase-leccion';
 import { cursoDescargado, detalleDescargado } from '../../../../lib/descargas';
@@ -196,6 +197,8 @@ function DetalleCurso({
   }
 
   const m = curso.mi_matricula;
+  // T-149: con la evaluación aprobada, el último paso también se ve terminado.
+  const aprobado = m?.estado === 'aprobado';
   const descargado = cursoDescargado(usuarioId, curso.id);
   const pasos = pasosDelCurso(curso.modulos);
   const lecciones = curso.modulos.reduce((n, mod) => n + mod.lecciones.length, 0);
@@ -331,7 +334,7 @@ function DetalleCurso({
           ) : curso.obligatorio ? (
             <p className={estilos.meta}>Este curso lo asigna tu empresa.</p>
           ) : null}
-          <p className={estilos.descripcion}>{curso.descripcion}</p>
+          <p className={estilos.descripcion}>{sinMarcaMuestra(curso.descripcion)}</p>
         </div>
       </section>
 
@@ -391,19 +394,26 @@ function DetalleCurso({
                     </li>
                   ))}
                   <li className={`${estilos.modulo} ${estilos.moduloEvaluacion}`}>
-                    <NumeroPaso numero={pasos.evaluacion} />
+                    <NumeroPaso numero={pasos.evaluacion} hecho={aprobado} />
                     <FichaClase clase="evaluacion" />
-                    <span>
+                    <span className={estilos.leccionNombre}>
                       <strong>Evaluación final</strong>
                       <span className={estilos.leccionDatos}>
-                        Se habilita al completar las lecciones. Es la única que cuenta para tu nota.
+                        {aprobado
+                          ? 'Es la única que cuenta para tu nota.'
+                          : 'Se habilita al completar las lecciones. Es la única que cuenta para tu nota.'}
                       </span>
                     </span>
+                    {aprobado ? (
+                      <span className={estilos.marcaCompletada}>
+                        <span aria-hidden="true">✓</span> Aprobada
+                      </span>
+                    ) : null}
                   </li>
                 </ol>
               </>
             )}
-            {curso.modulos.some((mod) => esMuestra(mod.titulo)) ? (
+            {esMuestra(curso.descripcion) || curso.modulos.some((mod) => esMuestra(mod.titulo)) ? (
               <p className={estilos.meta}>Este curso tiene contenido de muestra.</p>
             ) : null}
           </Tarjeta>
