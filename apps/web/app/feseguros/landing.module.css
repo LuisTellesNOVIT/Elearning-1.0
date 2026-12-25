@@ -1,0 +1,594 @@
+/* Landing de FeSeguros (T-161, #603): azul de la marca y ámbar para la acción de cotizar. */
+.pagina {
+  --ambar: #ffb52e;
+  overflow-x: clip;
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+.pagina :is(h1, h2, h3, p, dl, dd, ol, ul, figure) {
+  margin: 0;
+  padding: 0;
+}
+
+.pagina h2 {
+  font-size: clamp(1.625rem, 3.2vw, 2.375rem);
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.pagina h3 {
+  font-size: 1.1875rem;
+  line-height: 1.3;
+}
+
+.pagina :is(a, summary, input):focus-visible {
+  outline: 3px solid var(--ambar);
+  outline-offset: 3px;
+}
+
+.pagina [id] {
+  scroll-margin-top: 88px;
+}
+
+.ancho {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 clamp(16px, 4vw, 40px);
+}
+
+.saltar {
+  position: absolute;
+  left: -9999px;
+}
+
+.saltar:focus {
+  top: 8px;
+  left: 8px;
+  z-index: 30;
+  padding: 10px 14px;
+  background: var(--color-superficie);
+}
+
+.cabecera {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--color-superficie);
+  box-shadow: 0 1px 0 var(--color-borde);
+}
+
+.cabecera .ancho {
+  display: flex;
+  gap: 28px;
+  align-items: center;
+  min-height: 72px;
+}
+
+.cabecera nav {
+  display: none;
+  gap: 24px;
+  margin-left: auto;
+}
+
+.cabecera nav a {
+  padding: 12px 0;
+  color: var(--color-texto);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.cabecera nav a:hover {
+  color: var(--color-primario-oscuro);
+  text-decoration: underline;
+}
+
+.ingresar,
+.boton,
+.botonClaro,
+.botonOscuro {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 48px;
+  padding: 10px 22px;
+  border-radius: 12px;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+}
+
+.ingresar {
+  min-height: 44px;
+  margin-left: auto;
+  padding: 8px 16px;
+  background: var(--color-primario-oscuro);
+  color: #fff;
+}
+
+@media (max-width: 479px) {
+  .ingresar span {
+    display: none;
+  }
+}
+
+.boton {
+  background: var(--ambar);
+  color: var(--color-noche);
+}
+
+.botonClaro {
+  border: 2px solid var(--color-primario-oscuro);
+  color: var(--color-primario-oscuro);
+}
+
+.botonOscuro {
+  border: 2px solid #fff;
+  color: #fff;
+}
+
+:is(.ingresar, .boton, .botonClaro, .botonOscuro):hover {
+  filter: brightness(1.08);
+}
+
+.portada {
+  display: grid;
+  background: var(--color-profundo);
+  color: #fff;
+}
+
+.foto {
+  min-height: 230px;
+  background: url('/marca/ingresar.jpg') 50% 18% / cover;
+}
+
+.mensaje {
+  display: grid;
+  gap: 16px;
+  align-content: center;
+  padding: 28px clamp(16px, 4vw, 40px) 36px;
+}
+
+.mensaje h1 {
+  font-size: clamp(2rem, 4.1vw, 3.125rem);
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.mensaje > p {
+  color: var(--color-menu-texto);
+  font-size: 1.125rem;
+}
+
+.formulario {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+  border-radius: 16px;
+  background: var(--color-superficie);
+  color: var(--color-texto);
+}
+
+.par {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 14px;
+  align-items: start;
+}
+
+.resto {
+  display: grid;
+  gap: 16px;
+}
+
+.resto[hidden] {
+  display: none;
+}
+
+.casi {
+  font-weight: 700;
+}
+
+.formulario .enviar {
+  min-height: 50px;
+  background: var(--ambar);
+  color: var(--color-noche);
+  font-size: 1.0625rem;
+  box-shadow: none;
+}
+
+.intereses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.intereses legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.intereses label {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--color-borde-control);
+  border-radius: 12px;
+}
+
+.intereses label:has(:checked) {
+  border-color: var(--color-primario-oscuro);
+  background: var(--color-velo);
+}
+
+.intereses input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--color-primario-oscuro);
+}
+
+.acceso {
+  background: var(--color-primario-oscuro);
+  color: #fff;
+}
+
+.acceso .ancho {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 16px;
+  padding-bottom: 16px;
+}
+
+.acceso a {
+  padding: 10px 0;
+  color: #fff;
+  font-weight: 700;
+}
+
+.banda,
+.escuela,
+.preguntas,
+.cierre {
+  padding: clamp(40px, 6vw, 80px) 0;
+}
+
+.caminos {
+  display: grid;
+  gap: 20px;
+  margin-top: 28px;
+}
+
+.caminos article {
+  display: grid;
+  gap: 18px;
+  align-content: start;
+  justify-items: start;
+  padding: clamp(22px, 3vw, 36px);
+  border-radius: 20px;
+  background: var(--color-velo);
+}
+
+.caminos article:first-child {
+  background: var(--color-claro);
+}
+
+.caminos h3 {
+  font-size: 1.5rem;
+}
+
+.caminos dt {
+  font-weight: 700;
+}
+
+.caminos dd {
+  margin-bottom: 12px;
+}
+
+.caminos article > a {
+  margin-top: auto;
+}
+
+.titular {
+  display: grid;
+  gap: 10px;
+  max-width: 720px;
+}
+
+.titular p {
+  font-size: 1.125rem;
+}
+
+.escuela {
+  background: var(--color-profundo);
+  color: #fff;
+}
+
+.escuela .titular p,
+.pasos p {
+  color: var(--color-menu-texto);
+}
+
+.pasos {
+  display: grid;
+  gap: 22px;
+  margin-top: 32px;
+  counter-reset: paso;
+  list-style: none;
+}
+
+.pagina .pasos {
+  margin-top: 32px;
+}
+
+.pasos li {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  column-gap: 14px;
+  counter-increment: paso;
+}
+
+.pasos li::before {
+  display: grid;
+  grid-row: span 2;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--ambar);
+  color: var(--color-noche);
+  font-size: 1.125rem;
+  font-weight: 700;
+  content: counter(paso);
+}
+
+.pantallas {
+  display: grid;
+  gap: 28px;
+  align-items: end;
+  margin: 40px 0 32px;
+}
+
+.pantallas img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.pantallas figcaption {
+  margin-top: 12px;
+  color: var(--color-menu-texto);
+  font-size: 0.9375rem;
+}
+
+.celular {
+  justify-self: center;
+  width: min(100%, 270px);
+}
+
+.celular img {
+  box-sizing: border-box;
+  border: 7px solid var(--color-noche);
+  border-radius: 32px;
+}
+
+/* En el celular se amplía la parte con los indicadores. */
+.tablero img {
+  aspect-ratio: 1;
+  object-fit: cover;
+  object-position: 0 60%;
+  border-radius: 14px;
+}
+
+.cursos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
+  gap: 18px;
+  list-style: none;
+}
+
+.pagina .cursos {
+  margin: 28px 0;
+}
+
+.cursos a {
+  display: grid;
+  gap: 10px;
+  color: var(--color-texto);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.cursos img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: 14px;
+  object-fit: cover;
+}
+
+.cursos a:hover span {
+  color: var(--color-primario-oscuro);
+  text-decoration: underline;
+}
+
+.pagina .nota {
+  margin-top: 12px;
+  color: var(--color-texto-secundario);
+  font-size: 0.9375rem;
+}
+
+.preguntas {
+  background: var(--color-velo);
+}
+
+.preguntas .ancho {
+  display: grid;
+  gap: 24px;
+}
+
+.preguntas details {
+  border-bottom: 1px solid var(--color-claro);
+}
+
+.preguntas summary {
+  padding: 16px 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.preguntas details p {
+  max-width: 66ch;
+  padding-bottom: 18px;
+}
+
+.cierre {
+  background: var(--color-primario-oscuro);
+  color: #fff;
+}
+
+.cierre .ancho,
+.cierre .ancho > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cierre h2 {
+  max-width: 17em;
+}
+
+.pie {
+  padding: 28px 0;
+}
+
+.pie .ancho,
+.pie nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  align-items: center;
+}
+
+.pie .ancho {
+  justify-content: space-between;
+}
+
+.pie nav a {
+  padding: 10px 0;
+  color: var(--color-primario-oscuro);
+}
+
+/* Deja sitio al botón fijo de WhatsApp. */
+.pagina:has(.whatsapp) .pie {
+  padding-bottom: 96px;
+}
+
+.whatsapp {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 15;
+  padding: 13px 20px;
+  border-radius: 99px;
+  background: #0f6b3a;
+  box-shadow: var(--sombra-alta);
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+@media (min-width: 700px) {
+  .caminos {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  }
+
+  .pasos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pantallas {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+  }
+
+  .tablero img {
+    aspect-ratio: auto;
+  }
+
+  .cursos {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 22px;
+  }
+}
+
+@media (min-width: 960px) {
+  .cabecera nav {
+    display: flex;
+  }
+
+  .ingresar {
+    margin-left: 0;
+  }
+
+  .portada {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    min-height: min(680px, calc(100vh - 140px));
+  }
+
+  .foto {
+    order: 2;
+    align-self: start;
+    height: 100%;
+    max-height: 680px;
+  }
+
+  .mensaje {
+    box-sizing: border-box;
+    justify-self: end;
+    width: 100%;
+    max-width: 620px;
+    padding: 48px 40px;
+  }
+
+  .pasos {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .pasos li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .pasos li::before {
+    grid-row: auto;
+  }
+
+  .preguntas .ancho {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :global(html):has(.pagina) {
+    scroll-behavior: smooth;
+  }
+}
