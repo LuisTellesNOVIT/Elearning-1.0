@@ -56,6 +56,12 @@ describe('Configuración de la evaluación final (HU-A05, #69)', () => {
       ['espera_horas', MENSAJES_EVALUACION.espera],
     ]);
     expect(
+      validarEvaluacion({ cantidad_sorteo: 10, espera_horas: 0 }, 20, undefined, true),
+    ).toMatchObject({ ok: true, evaluacion: { espera_horas: 0 } });
+    expect(
+      validarEvaluacion({ cantidad_sorteo: 10, espera_horas: 12 }, 20, undefined, true).ok,
+    ).toBe(false);
+    expect(
       validarEvaluacion({ cantidad_sorteo: 10, intentos_max: 3, espera_horas: 24 }, 20).ok,
     ).toBe(true);
   });

@@ -64,7 +64,7 @@ import {
 } from '../../../../../../lib/reproductor';
 
 // Se carga solo en las lecciones de ejercicio (T-152 #587): no pesa en las demás.
-const EjercicioLoto = dynamic(() => import('./ejercicios-loto').then((m) => m.EjercicioLoto), {
+const Ejercicio = dynamic(() => import('./ejercicios').then((m) => m.Ejercicio), {
   loading: () => <Silueta forma="bloque" className={estilos.siluetaVideo} />,
 });
 
@@ -416,7 +416,12 @@ function Leccion({
         ) : null}
         {l.tipo === 'texto' && l.contenido_texto !== null ? (
           ejercicio !== null ? (
-            <EjercicioLoto ejercicio={ejercicio} onFinal={alFinal} />
+            <Ejercicio
+              codigo={datos.curso.codigo ?? ''}
+              ejercicio={ejercicio}
+              html={l.contenido_texto}
+              onFinal={alFinal}
+            />
           ) : clase === 'caso' ? (
             <CasoPractico html={l.contenido_texto} onFinal={alFinal} />
           ) : (

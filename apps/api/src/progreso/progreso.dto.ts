@@ -129,8 +129,8 @@ export class LeccionReproducir {
 
 export class ReproducirRespuesta {
   @ApiProperty({ type: LeccionReproducir }) leccion: LeccionReproducir;
-  @ApiProperty({ example: { id: '…', titulo: 'Trabajos en altura' } })
-  curso: { id: string; titulo: string };
+  @ApiProperty({ example: { id: '…', codigo: 'ALT', titulo: 'Trabajos en altura' } })
+  curso: { id: string; codigo: string; titulo: string };
   @ApiProperty({
     type: String,
     nullable: true,

@@ -252,7 +252,11 @@ export function ContenidoEvaluacion({ cursoId }: { cursoId: string }) {
             </div>
             <div>
               <dt>Espera entre intentos</dt>
-              <dd>{evaluacion.espera_horas} horas</dd>
+              <dd>
+                {evaluacion.espera_horas === 0
+                  ? 'Sin espera (solo pruebas)'
+                  : `${evaluacion.espera_horas} horas`}
+              </dd>
             </div>
           </dl>
           {errorDe('intentos_max') || errorDe('espera_horas') ? (

@@ -28,6 +28,8 @@ const EJERCICIOS = {
   'decide y mira': 'decidir',
 } as const;
 
+export type claveEjercicio = (typeof EJERCICIOS)[keyof typeof EJERCICIOS];
+
 export function ejercicioDe({ tipo, titulo }: { tipo: string; titulo: string }) {
   const limpio = titulo.replace(MUESTRA, '');
   if (tipo !== 'texto' || !EJERCICIO.test(limpio)) return null;

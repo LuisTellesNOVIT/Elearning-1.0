@@ -1,0 +1,176 @@
+{
+  "codigo": "FATIGA",
+  "peligros": {
+    "titulo": "Hay 4 peligros para el descanso",
+    "intro": "Andrés trabaja de noche y va a dormir de día.",
+    "pista": "Piensa en la luz, el ruido y lo que quita el sueño.",
+    "imagen": "peligros.webp",
+    "alt": "Dormitorio de día con una puerta, un ventilador, una radio, una ventana y una persona sentada en la cama",
+    "puntos": [
+      {
+        "nombre": "Ventana",
+        "caja": [
+          54.7,
+          28,
+          16.5,
+          36
+        ],
+        "peligro": true,
+        "titulo": "Entra toda la luz del sol.",
+        "texto": "Con luz, el sueño es más difícil. Para dormir de día hay que oscurecer el cuarto."
+      },
+      {
+        "nombre": "Radio",
+        "caja": [
+          40.2,
+          54.5,
+          10,
+          19
+        ],
+        "peligro": true,
+        "titulo": "La radio quedó encendida.",
+        "texto": "El ruido no deja descansar bien. Antes de acostarse, se apaga."
+      },
+      {
+        "nombre": "Celular",
+        "caja": [
+          64.5,
+          56,
+          11,
+          18
+        ],
+        "peligro": true,
+        "titulo": "Usa el celular en la cama.",
+        "texto": "Las pantallas antes de dormir quitan el sueño. El celular se deja lejos."
+      },
+      {
+        "nombre": "Banquito",
+        "caja": [
+          95,
+          68,
+          9.4,
+          28
+        ],
+        "peligro": true,
+        "titulo": "Hay café justo antes de dormir.",
+        "texto": "Su efecto dura varias horas. Se evita en las horas previas al descanso."
+      },
+      {
+        "nombre": "Puerta",
+        "caja": [
+          8.4,
+          50,
+          12,
+          46
+        ],
+        "peligro": false,
+        "titulo": "La familia ya está avisada.",
+        "texto": "El aviso en la puerta ayuda a que no haya ruido. Sigue buscando."
+      },
+      {
+        "nombre": "Ventilador",
+        "caja": [
+          30.4,
+          54.5,
+          9.4,
+          24
+        ],
+        "peligro": false,
+        "titulo": "El ventilador está bien.",
+        "texto": "Un cuarto fresco ayuda a dormir. Sigue buscando."
+      }
+    ]
+  },
+  "pasos": {
+    "titulo": "¿Qué haces primero?",
+    "intro": "Dormiste mal y hoy te toca operar un cargador.",
+    "cierre": "Avisaste a tiempo. Reportar no es una falta.",
+    "pasos": [
+      {
+        "titulo": "Reconoce",
+        "texto": "Cuenta cuántas horas dormiste y mira tus señales",
+        "porque": "Antes de hablar con alguien, date cuenta de cómo estás: horas de sueño, bostezos, ojos pesados."
+      },
+      {
+        "titulo": "Avisa",
+        "texto": "Díselo a tu supervisor, sin subir al equipo",
+        "porque": "Ya sabes que no estás bien. Dilo antes de operar, no después."
+      },
+      {
+        "titulo": "Responde la evaluación",
+        "texto": "Di la verdad sobre tu sueño y tu nivel de alerta",
+        "porque": "Tu supervisor ya lo sabe. Ahora necesita datos reales para decidir."
+      },
+      {
+        "titulo": "Cumple la indicación",
+        "texto": "Un descanso, otra tarea o el médico",
+        "porque": "Ya te evaluaron. Toca hacer lo que te indicaron, sin volver al cargador por tu cuenta."
+      },
+      {
+        "titulo": "Recupera el sueño",
+        "texto": "En casa, duerme de 7 a 9 horas",
+        "porque": "La jornada ya terminó. Lo único que quita el sueño es dormir."
+      }
+    ]
+  },
+  "decidir": {
+    "decisiones": [
+      {
+        "pregunta": "Llega tu descanso programado del turno de noche. Falta poco para terminar el lote. ¿Qué haces?",
+        "imagen": "d1.webp",
+        "alt": "Un trabajador frente a una prensa, con el reloj de la pared marcando las dos",
+        "opciones": [
+          {
+            "texto": "Me lo salto y así termino antes",
+            "correcta": false,
+            "titulo": "Una hora después, cabeceas frente a la máquina.",
+            "porque": "El descanso recupera la atención antes de que baje. Saltarlo sale más caro que parar.",
+            "imagen": "d1-a.webp"
+          },
+          {
+            "texto": "Tomo un energizante y sigo de largo",
+            "correcta": false,
+            "titulo": "Los bostezos vuelven y sigues operando.",
+            "porque": "El energizante esconde el cansancio un rato. No lo quita.",
+            "imagen": "d1-b.webp"
+          },
+          {
+            "texto": "Paro y hago una siesta corta",
+            "correcta": true,
+            "titulo": "Descansas y vuelves con más atención.",
+            "porque": "Una siesta de 15 a 20 minutos ayuda. Una más larga puede dejarte torpe al despertar.",
+            "imagen": "d1-c.webp"
+          }
+        ]
+      },
+      {
+        "pregunta": "De noche, en ruta, suena el detector de fatiga de tu cabina. Tú crees que estás bien. ¿Qué haces?",
+        "imagen": "d2.webp",
+        "alt": "Un conductor en la cabina de un camión, de noche, con una alarma encendida en el tablero",
+        "opciones": [
+          {
+            "texto": "Lo apago: con mi experiencia no me duermo",
+            "correcta": false,
+            "titulo": "Te sales del carril sin darte cuenta.",
+            "porque": "Puede ser un microsueño: dura segundos y llega sin aviso. La experiencia no protege.",
+            "imagen": "d2-a.webp"
+          },
+          {
+            "texto": "Me detengo en un lugar seguro y aviso",
+            "correcta": true,
+            "titulo": "El camión está detenido y ya saben de ti.",
+            "porque": "La fatiga afecta tu juicio sin que lo notes. Paras, avisas y descansas.",
+            "imagen": "d2-b.webp"
+          },
+          {
+            "texto": "Me mojo la cara con agua y sigo la ruta",
+            "correcta": false,
+            "titulo": "A los pocos minutos vuelves a cabecear.",
+            "porque": "El agua solo despierta un rato. Lo único que quita el sueño es dormir.",
+            "imagen": "d2-c.webp"
+          }
+        ]
+      }
+    ]
+  }
+}

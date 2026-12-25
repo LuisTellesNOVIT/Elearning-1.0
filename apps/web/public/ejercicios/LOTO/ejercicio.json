@@ -1,0 +1,151 @@
+{
+  "codigo": "LOTO",
+  "peligros": {
+    "titulo": "Hay 4 peligros antes de empezar el trabajo",
+    "intro": "Elena va a cambiar la faja del transportador.",
+    "pista": "Empieza por donde entra la energía.",
+    "imagen": "peligros.svg",
+    "alt": "Taller con un tablero eléctrico, una tubería de aire, un transportador, una carga suspendida y una técnica",
+    "puntos": [
+      {
+        "nombre": "Tablero eléctrico",
+        "caja": [12.5, 42, 19, 47],
+        "peligro": true,
+        "titulo": "Hay tarjeta, pero no hay candado.",
+        "texto": "La tarjeta avisa, pero no impide que alguien suba el interruptor."
+      },
+      {
+        "nombre": "Válvula de aire",
+        "caja": [32.5, 46.5, 14, 23],
+        "peligro": true,
+        "titulo": "La llave quedó puesta en el candado.",
+        "texto": "Cualquiera puede abrirlo. La llave la tiene solo quien puso el candado."
+      },
+      {
+        "nombre": "Manómetro",
+        "caja": [32.5, 17.6, 12, 20],
+        "peligro": true,
+        "titulo": "Todavía hay presión en la línea.",
+        "texto": "Falta liberar la energía acumulada: el aire puede mover el equipo aunque no haya corriente."
+      },
+      {
+        "nombre": "Carga levantada",
+        "caja": [63, 36, 19, 29],
+        "peligro": true,
+        "titulo": "La carga quedó suspendida, sin asegurar.",
+        "texto": "El peso también es energía. Hay que asegurar lo que pueda caer."
+      },
+      {
+        "nombre": "Extintor",
+        "caja": [94, 62, 9, 30],
+        "peligro": false,
+        "titulo": "El extintor está bien.",
+        "texto": "Está en su lugar y a la vista. Sigue buscando."
+      },
+      {
+        "nombre": "Elena, técnica",
+        "caja": [81.5, 67, 13, 50],
+        "peligro": false,
+        "titulo": "Elena usa su casco y su chaleco.",
+        "texto": "Aquí no está el problema. Mira lo que la rodea."
+      }
+    ]
+  },
+  "pasos": {
+    "titulo": "¿Qué haces primero?",
+    "intro": "Vas a bloquear un equipo para repararlo.",
+    "cierre": "Recién ahora puedes trabajar.",
+    "pasos": [
+      {
+        "titulo": "Prepárate",
+        "texto": "Identifica todas las energías y avisa al equipo",
+        "porque": "Primero identifica las energías y avisa. Si no, podrías olvidar una."
+      },
+      {
+        "titulo": "Apaga",
+        "texto": "Detén el equipo con su parada normal",
+        "porque": "Antes de cortar la energía, detén el equipo con su parada normal."
+      },
+      {
+        "titulo": "Aísla",
+        "texto": "Corta cada fuente de energía",
+        "porque": "El candado va sobre una fuente ya cortada. Falta aislar."
+      },
+      {
+        "titulo": "Bloquea y etiqueta",
+        "texto": "Pon tu candado y tu tarjeta",
+        "porque": "La fuente ya está aislada. Asegúrala antes de seguir, para que nadie la conecte."
+      },
+      {
+        "titulo": "Libera",
+        "texto": "Descarga la energía acumulada",
+        "porque": "Todavía puede quedar presión, un resorte tenso o carga eléctrica. Libérala antes de verificar."
+      },
+      {
+        "titulo": "Verifica",
+        "texto": "Mide e intenta arrancar, con todos lejos",
+        "porque": "Falta comprobar que el equipo no arranca."
+      }
+    ]
+  },
+  "decidir": {
+    "decisiones": [
+      {
+        "pregunta": "El candado de Raúl sigue puesto, pero Raúl ya se fue. Producción te pide encender la faja ahora.",
+        "imagen": "decision-1.svg",
+        "alt": "La faja está detenida y bloqueada",
+        "opciones": [
+          {
+            "texto": "Corto el candado y enciendo la faja",
+            "correcta": false,
+            "titulo": "Raúl estaba detrás de la faja.",
+            "porque": "No se había ido: volvió por una herramienta. Al cortar su candado, le quitaste su única protección.",
+            "imagen": "decision-1-a.svg"
+          },
+          {
+            "texto": "Pido que ubiquen a Raúl y aviso al supervisor",
+            "correcta": true,
+            "titulo": "La faja sigue detenida y nadie queda expuesto.",
+            "porque": "Ubican a Raúl, revisan la zona y el supervisor autoriza el retiro especial después de verificar.",
+            "imagen": "decision-1.svg"
+          },
+          {
+            "texto": "Enciendo desde otro tablero, sin tocar el candado",
+            "correcta": false,
+            "titulo": "La faja arranca con el candado puesto.",
+            "porque": "Quien confió en ese bloqueo quedó expuesto. El candado se respeta en todas las fuentes.",
+            "imagen": "decision-1-c.svg"
+          }
+        ]
+      },
+      {
+        "pregunta": "Termina tu turno y el trabajo sigue. Llega Elena para reemplazarte.",
+        "imagen": "decision-2.svg",
+        "alt": "La faja está detenida y bloqueada",
+        "opciones": [
+          {
+            "texto": "Le entrego mi llave a Elena y me voy",
+            "correcta": false,
+            "titulo": "Elena trabaja sin candado propio.",
+            "porque": "La llave es personal. Si alguien retira tu candado, nada protege a Elena.",
+            "imagen": "decision-2-a.svg"
+          },
+          {
+            "texto": "Retiro mi candado para que ella ponga el suyo",
+            "correcta": false,
+            "titulo": "El equipo quedó sin bloqueo por un momento.",
+            "porque": "Alguien lo encendió justo en ese momento. Ese vacío es el que hay que evitar.",
+            "imagen": "decision-2-b.svg"
+          },
+          {
+            "texto": "Espero a que ponga el suyo y retiro el mío",
+            "correcta": true,
+            "titulo": "El equipo nunca quedó sin bloqueo.",
+            "porque": "Elena ya está protegida cuando tú retiras tu candado.",
+            "imagen": "decision-2.svg"
+          }
+        ]
+      }
+    ]
+  }
+}

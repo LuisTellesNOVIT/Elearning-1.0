@@ -24,7 +24,7 @@ export interface MatriculaDeLeccion {
 
 export interface LeccionAbierta {
   leccion: { id: string; curso_id: string };
-  curso: { id: string; titulo: string };
+  curso: { id: string; codigo: string; titulo: string };
   matricula: MatriculaDeLeccion | null;
 }
 
@@ -71,8 +71,9 @@ export async function abrirLeccion(
     id: string;
     empresa_id: string | null;
     estado: string;
+    codigo: string;
     titulo: string;
-  }>(tx, lector, fila.modulo.curso_id, { titulo: true });
+  }>(tx, lector, fila.modulo.curso_id, { codigo: true, titulo: true });
   const matricula = await matriculaPropia(tx, lector, curso.id);
   if (matricula === null) {
     const previa =
@@ -83,7 +84,7 @@ export async function abrirLeccion(
   }
   return {
     leccion: { id: fila.id, curso_id: curso.id },
-    curso: { id: curso.id, titulo: curso.titulo },
+    curso: { id: curso.id, codigo: curso.codigo, titulo: curso.titulo },
     matricula,
   };
 }
