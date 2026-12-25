@@ -151,23 +151,42 @@ export async function cursosAprobadosDe(
 /**
  * Bloqueo de cada curso pedido para el usuario. Con las rutas y los aprobados ya leídos (Mis rutas
  * los necesita también) se pueden pasar para no leerlos otra vez.
+ *
+ * `tras_reinicio` (RN-PRO-11, T-162): solo fuera de producción. El curso que el trabajador reinició
+ * queda abierto, y un curso previo que ya había aprobado sigue contando aunque lo haya reiniciado.
  */
 export async function bloqueosDe(
   tx: TransaccionPrisma,
   usuarioId: string,
   cursoIds: readonly string[],
-  leidos?: { rutas: readonly RutaDelTrabajador[]; aprobados: ReadonlySet<string> },
+  opciones: {
+    tras_reinicio: boolean;
+    leidos?: { rutas: readonly RutaDelTrabajador[]; aprobados: ReadonlySet<string> };
+  },
 ): Promise<Map<string, Bloqueo>> {
   const resultado = new Map<string, Bloqueo>(cursoIds.map((id) => [id, SIN_BLOQUEO]));
   if (cursoIds.length === 0) return resultado;
+  const { leidos } = opciones;
   const rutas = leidos?.rutas ?? (await rutasActivasDe(tx, usuarioId));
   const conPrerrequisito = rutas.some((r) =>
     r.cursos.some((c) => c.prerrequisito_curso_id !== null && cursoIds.includes(c.curso_id)),
   );
   if (!conPrerrequisito) return resultado;
-  const aprobados = leidos?.aprobados ?? (await cursosAprobadosDe(tx, usuarioId));
+  const aprobados = new Set(leidos?.aprobados ?? (await cursosAprobadosDe(tx, usuarioId)));
+  const abiertos = new Set<string>();
+  if (opciones.tras_reinicio) {
+    const cerradas = await tx.matricula.findMany({
+      where: { usuario_id: usuarioId, estado: 'cerrado' },
+      select: { curso_id: true, nota_final: true, nota_minima: true },
+    });
+    for (const m of cerradas) {
+      abiertos.add(m.curso_id);
+      if (m.nota_final !== null && m.nota_final.gte(m.nota_minima)) aprobados.add(m.curso_id);
+    }
+  }
   const pendientes = new Map<string, string[]>();
   for (const id of new Set(cursoIds)) {
+    if (abiertos.has(id)) continue;
     const faltan = prerrequisitosPendientes(id, rutas, aprobados);
     if (faltan.length > 0) pendientes.set(id, faltan);
   }
@@ -194,8 +213,9 @@ export async function bloqueoDe(
   tx: TransaccionPrisma,
   usuarioId: string,
   cursoId: string,
+  opciones: { tras_reinicio: boolean },
 ): Promise<Bloqueo> {
-  return (await bloqueosDe(tx, usuarioId, [cursoId])).get(cursoId) ?? SIN_BLOQUEO;
+  return (await bloqueosDe(tx, usuarioId, [cursoId], opciones)).get(cursoId) ?? SIN_BLOQUEO;
 }
 
 /**
@@ -206,7 +226,8 @@ export async function exigirSinPrerrequisitos(
   tx: TransaccionPrisma,
   usuarioId: string,
   cursoId: string,
+  opciones: { tras_reinicio: boolean },
 ): Promise<void> {
-  const bloqueo = await bloqueoDe(tx, usuarioId, cursoId);
+  const bloqueo = await bloqueoDe(tx, usuarioId, cursoId, opciones);
   if (bloqueo.bloqueado) throw conflicto(bloqueo.mensaje ?? mensajePrimeroApruebaVarios([]));
 }

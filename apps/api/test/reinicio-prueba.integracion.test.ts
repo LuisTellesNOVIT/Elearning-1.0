@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppModule } from '../src/app.module.js';
 import { configurarAplicacion } from '../src/aplicacion.js';
 import type { Configuracion } from '../src/configuracion/configuracion.js';
-import { permiteReinicioPrueba } from '../src/matricula/reinicio-prueba.service.js';
+import { permiteReinicioPrueba } from '../src/matricula/permite-reinicio.js';
 import { crearCategoria, crearCurso, crearMatricula } from './cursos-apoyo.js';
 import { crearEscenario, type Escenario } from './escenario.js';
 import { CABECERA_USUARIO_PRUEBA, configuracionDePrueba, tokenDesdeBase } from './utilidades.js';
@@ -203,6 +203,79 @@ describe('T-151 · POST /me/matriculas/reinicio (RN-PRO-11)', () => {
     const nueva = await matricula((r.body as { id: string }).id);
     expect(nueva.estado).not.toBe('completado');
     expect(Number(nueva.avance_pct)).toBe(50);
+  });
+
+  it('T-162 · RN-RUT-04: el curso reiniciado queda sin candado y reiniciar el previo no cierra el siguiente', async () => {
+    const [previo, siguiente] = [await curso(), await curso({ modulos: [1] })];
+    const rosa = e.usuarios.rosaLima;
+    await bd.ruta.create({
+      data: {
+        empresa_id: e.andina,
+        nombre: `Reinicio ${e.sufijo}`,
+        estado: 'activa',
+        cursos: {
+          create: [
+            { curso_id: previo.id, orden: 1 },
+            { curso_id: siguiente.id, orden: 2, prerrequisito_curso_id: previo.id },
+          ],
+        },
+        asignaciones: { create: { tipo: 'usuario', objetivo_id: rosa } },
+      },
+    });
+    const candado = async () =>
+      (
+        (
+          await request(servidor)
+            .get(`/v1/cursos/${siguiente.id}`)
+            .set(CABECERA_USUARIO_PRUEBA, rosa)
+        ).body as { bloqueo: { bloqueado: boolean } }
+      ).bloqueo.bloqueado;
+    const leccion = await bd.leccion.findFirstOrThrow({
+      where: { modulo: { curso_id: siguiente.id } },
+    });
+    const abrir = async () =>
+      (
+        await request(servidor)
+          .get(`/v1/lecciones/${leccion.id}/reproducir`)
+          .set(CABECERA_USUARIO_PRUEBA, rosa)
+      ).status;
+    const base = { empresa: e.andina, usuario: rosa };
+    await crearMatricula(bd, { ...base, curso: siguiente.id, estado: 'no_iniciado' });
+    expect(await candado()).toBe(true);
+    expect(await abrir()).toBe(409);
+
+    // Con el previo aprobado se abre, y reiniciar el previo no lo vuelve a cerrar.
+    await crearMatricula(bd, {
+      ...base,
+      curso: previo.id,
+      estado: 'aprobado',
+      avance: 100,
+      nota_final: 18,
+    });
+    expect(await candado()).toBe(false);
+    expect((await reiniciar(rosa, previo.id)).status).toBe(201);
+    expect(await candado()).toBe(false);
+
+    // Sin el previo aprobado, «Volver a empezar» abre el curso.
+    await bd.matricula.updateMany({
+      where: { usuario_id: rosa, curso_id: previo.id },
+      data: { nota_final: null },
+    });
+    expect(await candado()).toBe(true);
+    expect((await reiniciar(rosa, siguiente.id)).status).toBe(201);
+    expect(await candado()).toBe(false);
+    expect(await abrir()).toBe(200);
+
+    // En producción el candado se mantiene.
+    const editable = config as { APP_ENTORNO?: string };
+    const entorno = editable.APP_ENTORNO;
+    editable.APP_ENTORNO = 'produccion';
+    try {
+      expect(await candado()).toBe(true);
+      expect(await abrir()).toBe(409);
+    } finally {
+      editable.APP_ENTORNO = entorno;
+    }
   });
 
   it('solo lo propio: sin matrícula del curso responde 404 y no toca la de otro', async () => {
