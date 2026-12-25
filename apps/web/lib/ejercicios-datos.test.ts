@@ -4,14 +4,14 @@ import { type EjerciciosCurso, mezclar } from './ejercicios';
 
 const CARPETA = 'public/ejercicios';
 const CODIGOS = [
-  'ALT CONF DATOS EPP ERGO EVAC FATIGA INC INCID LOTO',
+  'ALT COMITE CONF DATOS EPP ERGO ESTRES EVAC FATIGA HOSTIG INC INCID IPERC LOTO',
   'MANDEF MANOS MATPEL ORDEN PREV RCP RESP RISST RUIDO SOL SST TCAL',
 ]
   .join(' ')
   .split(' ');
 
 describe('T-155 #592 · datos de los ejercicios interactivos', () => {
-  it('los 22 cursos tienen ejercicios', () => {
+  it('los 26 cursos tienen ejercicios', () => {
     expect(readdirSync(CARPETA).sort()).toEqual(CODIGOS);
   });
 

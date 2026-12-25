@@ -1,0 +1,30 @@
+[
+  {
+    "momento": 11.9,
+    "pregunta": "¿Cómo te acercas a un compañero que notas distinto?",
+    "opciones": [
+      "En privado, y le digo lo que noté",
+      "En el grupo, para que todos lo animen",
+      "Espero a que él lo cuente"
+    ],
+    "correcta": 0,
+    "bien": "Así se siente más seguro para hablar.",
+    "mal": "En público se avergüenza, y esperar puede dejarlo solo. Acércate en privado."
+  },
+  {
+    "momento": 25.5,
+    "pregunta": "Alguien te cuenta que está agotado. ¿Qué haces?",
+    "opciones": ["Le cuento un caso peor", "Le digo que ya pasará", "Escucho sin interrumpir"],
+    "correcta": 2,
+    "bien": "Primero necesita sentirse escuchado.",
+    "mal": "Comparar o quitarle importancia hace que se calle. Escucha."
+  },
+  {
+    "momento": 41.3,
+    "pregunta": "Eres jefe y falta gente en un turno. ¿Qué va primero?",
+    "opciones": ["Pedir más ganas", "Repartir mejor las tareas", "Dar una charla para relajarse"],
+    "correcta": 1,
+    "bien": "Corriges la causa del desgaste.",
+    "mal": "El trabajo sigue mal repartido. Primero se corrige la causa."
+  }
+]

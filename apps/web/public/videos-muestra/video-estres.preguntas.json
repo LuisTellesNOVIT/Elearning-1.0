@@ -1,0 +1,30 @@
+[
+  {
+    "momento": 12.2,
+    "pregunta": "¿Qué es el estrés?",
+    "opciones": ["Una falta de carácter", "Una reacción natural", "Una excusa para faltar"],
+    "correcta": 1,
+    "bien": "Le pasa a cualquiera. Preocupa cuando dura mucho.",
+    "mal": "No es debilidad ni excusa: es una reacción natural ante la presión."
+  },
+  {
+    "momento": 26.1,
+    "pregunta": "¿Cuál es un factor de riesgo psicosocial?",
+    "opciones": [
+      "Turnos que cambian sin aviso",
+      "Un piso mojado",
+      "Una escalera sin topes de goma"
+    ],
+    "correcta": 0,
+    "bien": "Viene de cómo se organiza el trabajo.",
+    "mal": "Ese es un peligro del lugar. El psicosocial viene de la organización y del trato."
+  },
+  {
+    "momento": 41.2,
+    "pregunta": "¿Quién puede diagnosticar a un compañero?",
+    "opciones": ["Su supervisor", "Quien ya pasó por lo mismo", "Un profesional de la salud"],
+    "correcta": 2,
+    "bien": "Los demás podemos escuchar y acompañar.",
+    "mal": "Podemos notar señales, pero el diagnóstico lo hace un profesional de la salud."
+  }
+]

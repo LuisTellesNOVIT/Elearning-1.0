@@ -1,0 +1,176 @@
+{
+  "codigo": "HOSTIG",
+  "peligros": {
+    "titulo": "Hay 4 peligros para un trato digno",
+    "intro": "Recorre el taller y la oficina. El respeto también se ve.",
+    "pista": "Mira las paredes, los celulares y cómo se tratan las personas.",
+    "imagen": "peligros.webp",
+    "alt": "Taller y oficina con un afiche, un panel de avisos, personas conversando y un trabajador que mira su celular",
+    "puntos": [
+      {
+        "nombre": "Afiche",
+        "caja": [
+          11.3,
+          22.6,
+          17.2,
+          32.6
+        ],
+        "peligro": true,
+        "titulo": "El afiche se burla de las mujeres.",
+        "texto": "Presentar a alguien como inferior por su sexo es una conducta sexista. Avisa para que lo retiren."
+      },
+      {
+        "nombre": "Celular de Iván",
+        "caja": [
+          81.8,
+          68.8,
+          17.7,
+          41.7
+        ],
+        "peligro": true,
+        "titulo": "Le llegan mensajes que no desea.",
+        "texto": "También cuenta por el celular, aunque él no responda. Puede guardarlos y pedir apoyo."
+      },
+      {
+        "nombre": "Grupo que se burla",
+        "caja": [
+          18.5,
+          68.1,
+          35.2,
+          43.1
+        ],
+        "peligro": true,
+        "titulo": "Dos se burlan y otro mira a un lado.",
+        "texto": "Si todos callan, continúa. Acércate a la persona afectada y avisa."
+      },
+      {
+        "nombre": "Panel de quejas",
+        "caja": [
+          66.3,
+          23,
+          17.8,
+          32.6
+        ],
+        "peligro": true,
+        "titulo": "Taparon el canal de quejas.",
+        "texto": "Debe estar a la vista de todos. Pide que lo despejen hoy."
+      },
+      {
+        "nombre": "Dos colegas y un plano",
+        "caja": [
+          45.9,
+          68.1,
+          18.8,
+          43.1
+        ],
+        "peligro": false,
+        "titulo": "Trabajan juntos y con respeto.",
+        "texto": "Se escuchan y guardan su espacio. Sigue buscando."
+      },
+      {
+        "nombre": "Recursos Humanos",
+        "caja": [
+          88.3,
+          27.1,
+          22.7,
+          37.5
+        ],
+        "peligro": false,
+        "titulo": "Escuchan a una persona con reserva.",
+        "texto": "La puerta está cerrada y la atienden con calma. Aquí no está el problema."
+      }
+    ]
+  },
+  "pasos": {
+    "titulo": "¿Qué plazo vence primero?",
+    "intro": "Hoy se recibió una queja. Ordena lo que hace la empresa según su plazo máximo.",
+    "cierre": "Primero se protege a la persona. La investigación sigue mientras tanto.",
+    "pasos": [
+      {
+        "titulo": "Ofrece atención",
+        "texto": "Médica y psicológica, en 1 día hábil",
+        "porque": "Lo más urgente es cuidar a la persona: el plazo es de 1 día hábil."
+      },
+      {
+        "titulo": "Dicta la protección",
+        "texto": "Medidas en 3 días hábiles",
+        "porque": "Ya se ofreció atención. Ahora hay que evitar que el daño continúe."
+      },
+      {
+        "titulo": "Informa al Ministerio",
+        "texto": "De Trabajo, en 6 días hábiles",
+        "porque": "Ya hay medidas de protección: se informa la queja y qué medidas se dieron."
+      },
+      {
+        "titulo": "Informe del Comité",
+        "texto": "En 15 días calendario",
+        "porque": "El Ministerio ya fue informado. El Comité termina de investigar."
+      },
+      {
+        "titulo": "Decide",
+        "texto": "En 10 días calendario desde el informe",
+        "porque": "Ya está el informe del Comité. Recursos Humanos puede decidir."
+      }
+    ]
+  },
+  "decidir": {
+    "decisiones": [
+      {
+        "pregunta": "En el grupo del turno alguien envía un chiste sexual sobre Mónica. Varios ponen risas. ¿Qué haces?",
+        "imagen": "d1.webp",
+        "alt": "Una mano sostiene un celular con un grupo de mensajes",
+        "opciones": [
+          {
+            "texto": "Salgo del grupo sin decir nada",
+            "correcta": false,
+            "titulo": "El grupo siguió igual.",
+            "porque": "Tú ya no lo ves, pero Mónica sigue expuesta y nadie avisó.",
+            "imagen": "d1-a.webp"
+          },
+          {
+            "texto": "Se lo reenvío a Mónica para que lo sepa",
+            "correcta": false,
+            "titulo": "Mónica lo recibió sola y de golpe.",
+            "porque": "Reenviarlo repite el daño. Es mejor hablar con ella en privado.",
+            "imagen": "d1-b.webp"
+          },
+          {
+            "texto": "Digo que no corresponde y lo informo",
+            "correcta": true,
+            "titulo": "Las risas pararon y la empresa actuó.",
+            "porque": "Pusiste un límite y avisaste. No hace falta ser la víctima.",
+            "imagen": "d1-c.webp"
+          }
+        ]
+      },
+      {
+        "pregunta": "Viaje de trabajo. Después de la cena, un jefe le hace a Sara un comentario sexual. Ella se aparta. ¿Qué haces?",
+        "imagen": "d2.webp",
+        "alt": "Vestíbulo de un hotel: una trabajadora se aparta de un grupo",
+        "opciones": [
+          {
+            "texto": "Voy con ella y le ofrezco acompañarla",
+            "correcta": true,
+            "titulo": "Sara no quedó sola y decidió denunciar.",
+            "porque": "Le preguntaste qué necesitaba. El viaje y la hora no cambian lo que pasó.",
+            "imagen": "d2-a.webp"
+          },
+          {
+            "texto": "Espero a volver, porque ya no es horario",
+            "correcta": false,
+            "titulo": "Sara pasó el resto del viaje sola.",
+            "porque": "Fuera del horario también es hostigamiento. Esperar la deja sin apoyo.",
+            "imagen": "d2-b.webp"
+          },
+          {
+            "texto": "Le digo que no le dé importancia",
+            "correcta": false,
+            "titulo": "Sara pensó que nadie le creería.",
+            "porque": "Querías calmarla, pero le quitaste importancia a lo que vivió.",
+            "imagen": "d2-c.webp"
+          }
+        ]
+      }
+    ]
+  }
+}

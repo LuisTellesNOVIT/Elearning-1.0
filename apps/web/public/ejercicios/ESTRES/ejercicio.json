@@ -1,0 +1,181 @@
+{
+  "codigo": "ESTRES",
+  "peligros": {
+    "titulo": "Hay 4 peligros para la salud mental",
+    "intro": "Aquí nadie está enfermo, pero algo está mal organizado.",
+    "pista": "Mira cuánto trabajo tiene cada uno, los turnos y cómo se tratan.",
+    "imagen": "peligros.webp",
+    "alt": "Centro de distribución con una mesa llena de paquetes, una pizarra de turnos, dos grupos de personas conversando, una zona de descanso y un panel de ayuda",
+    "puntos": [
+      {
+        "nombre": "Mesa de empaque",
+        "caja": [
+          16,
+          72.5,
+          31,
+          50
+        ],
+        "peligro": true,
+        "titulo": "Una sola persona para demasiados pedidos.",
+        "texto": "Es una carga excesiva. Hay que decidir qué va primero y repartir el resto."
+      },
+      {
+        "nombre": "Pizarra de turnos",
+        "caja": [
+          16.7,
+          24,
+          32.4,
+          45
+        ],
+        "peligro": true,
+        "titulo": "Cambiaron los turnos una y otra vez.",
+        "texto": "Sin aviso no se puede descansar ni organizar la familia. Los turnos se publican con tiempo."
+      },
+      {
+        "nombre": "Supervisor",
+        "caja": [
+          49.5,
+          70,
+          24,
+          56
+        ],
+        "peligro": true,
+        "titulo": "Le grita a un trabajador delante de todos.",
+        "texto": "El maltrato daña la salud. Se corrige en privado y con respeto; si ocurre, se avisa."
+      },
+      {
+        "nombre": "Dos indicaciones",
+        "caja": [
+          82,
+          74.5,
+          34,
+          50
+        ],
+        "peligro": true,
+        "titulo": "Dos jefes le piden cosas opuestas.",
+        "texto": "Las funciones confusas desgastan. Hay que definir quién da la indicación."
+      },
+      {
+        "nombre": "Zona de descanso",
+        "caja": [
+          82.5,
+          27.5,
+          30,
+          41
+        ],
+        "peligro": false,
+        "titulo": "Dos compañeros toman su pausa.",
+        "texto": "El descanso se respeta. Aquí no está el problema. Sigue buscando."
+      },
+      {
+        "nombre": "Panel de ayuda",
+        "caja": [
+          48.2,
+          16,
+          20,
+          24
+        ],
+        "peligro": false,
+        "titulo": "El número de ayuda está a la vista.",
+        "texto": "La Línea 113 orienta gratis las 24 horas. Sigue buscando."
+      }
+    ]
+  },
+  "pasos": {
+    "titulo": "¿Cómo ayudas a alguien de tu equipo?",
+    "intro": "Eres jefe. Notas a Gladys distinta hace dos semanas.",
+    "cierre": "Así se ayuda: escuchas, cambias algo y vuelves a mirar.",
+    "pasos": [
+      {
+        "titulo": "Busca un lugar privado",
+        "texto": "Elige un momento sin apuro",
+        "porque": "Todavía están frente a todos. Primero busca dónde hablar con calma."
+      },
+      {
+        "titulo": "Di lo que notaste",
+        "texto": "Y pregunta: «¿Cómo estás?»",
+        "porque": "Ya están a solas. Empieza por lo que viste, sin juzgar."
+      },
+      {
+        "titulo": "Escucha",
+        "texto": "No interrumpas ni pongas etiquetas",
+        "porque": "Ya preguntaste. Ahora deja que cuente antes de proponer algo."
+      },
+      {
+        "titulo": "Acuerden un cambio",
+        "texto": "Por ejemplo, repartir una tarea",
+        "porque": "Ya sabes qué le pesa. Decidan juntos qué se puede mejorar."
+      },
+      {
+        "titulo": "Haz el cambio",
+        "texto": "Cumple lo que acordaron",
+        "porque": "El acuerdo solo está en palabras. Falta cumplirlo."
+      },
+      {
+        "titulo": "Vuelvan a hablar",
+        "texto": "Revisen en la fecha acordada",
+        "porque": "El cambio ya está hecho. Falta saber si de verdad ayudó."
+      }
+    ]
+  },
+  "decidir": {
+    "decisiones": [
+      {
+        "pregunta": "Domingo, 9 de la noche. Eres jefa y recuerdas un pendiente para el miércoles. ¿Qué haces?",
+        "imagen": "d1.webp",
+        "alt": "Una mujer en su sala con el celular en la mano, de noche",
+        "opciones": [
+          {
+            "texto": "Lo escribo en el grupo y aclaro que no es urgente",
+            "correcta": false,
+            "titulo": "Cuatro personas se pusieron a trabajar.",
+            "porque": "Aunque lo aclares, muchos sienten que deben responder. El descanso se corta igual.",
+            "imagen": "d1-a.webp"
+          },
+          {
+            "texto": "Llamo solo a Percy, que siempre me contesta",
+            "correcta": false,
+            "titulo": "Percy no volvió a desconectarse.",
+            "porque": "Quien siempre responde termina con más carga que los demás.",
+            "imagen": "d1-b.webp"
+          },
+          {
+            "texto": "Lo anoto y lo digo el lunes, en el horario",
+            "correcta": true,
+            "titulo": "El equipo descansó y el trabajo salió a tiempo.",
+            "porque": "El pendiente podía esperar. Respetar el descanso también es organizar bien.",
+            "imagen": "d1-c.webp"
+          }
+        ]
+      },
+      {
+        "pregunta": "Walter, tu compañero, almuerza aparte desde hace días y casi no come. ¿Qué haces?",
+        "imagen": "d2.webp",
+        "alt": "Comedor: un trabajador solo en una mesa, con el plato casi lleno",
+        "opciones": [
+          {
+            "texto": "Le digo desde mi mesa que se anime y venga",
+            "correcta": false,
+            "titulo": "Todos voltearon y Walter se fue.",
+            "porque": "Quisiste ayudar, pero lo expusiste. Es mejor acercarse en privado.",
+            "imagen": "d2-a.webp"
+          },
+          {
+            "texto": "Me siento con él y le pregunto cómo está",
+            "correcta": true,
+            "titulo": "Walter contó que hace días no duerme bien.",
+            "porque": "Lo escuchaste sin apurarlo. Ahora puedes ofrecerle acompañarlo a pedir ayuda.",
+            "imagen": "d2-b.webp"
+          },
+          {
+            "texto": "Aviso en el grupo que Walter anda mal",
+            "correcta": false,
+            "titulo": "Ahora todos comentan y él ya no habla.",
+            "porque": "Contar lo de otro sin su permiso rompe la confianza. Habla primero con él.",
+            "imagen": "d2-c.webp"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -5,6 +5,10 @@ import { PREGUNTAS as BANCO_INCID } from './bancos/incid.js';
 import { PREGUNTAS as BANCO_MANOS } from './bancos/manos.js';
 import { PREGUNTAS as BANCO_ORDEN } from './bancos/orden.js';
 import { PREGUNTAS as BANCO_SOL } from './bancos/sol.js';
+import { PREGUNTAS as BANCO_IPERC } from './bancos/iperc.js';
+import { PREGUNTAS as BANCO_ESTRES } from './bancos/estres.js';
+import { PREGUNTAS as BANCO_HOSTIG } from './bancos/hostig.js';
+import { PREGUNTAS as BANCO_COMITE } from './bancos/comite.js';
 import type { PreguntaSemilla } from './bancos/preguntas.js';
 import type { CursoCatalogoSemilla } from './datos-catalogo.js';
 import { muestra } from './datos-etapa-1.js';
@@ -14,7 +18,12 @@ import * as INCID from './nuevos/incid.js';
 import * as MANOS from './nuevos/manos.js';
 import * as ORDEN from './nuevos/orden.js';
 import * as SOL from './nuevos/sol.js';
+import * as IPERC from './nuevos/iperc.js';
+import * as ESTRES from './nuevos/estres.js';
+import * as HOSTIG from './nuevos/hostig.js';
+import * as COMITE from './nuevos/comite.js';
 import type { CursoRehecho } from './partes.js';
+import { VIDEOS_GESTION as C } from './videos-gestion.js';
 import { VIDEOS_NUEVOS as V } from './videos-nuevos.js';
 
 interface Contenido {
@@ -83,6 +92,63 @@ const CURSOS = [
   curso(INCID, BANCO_INCID, [
     ['Reporta a tiempo', V.reporte, 'Qué se reporta y cómo se cuenta', 'El portón que cayó'],
     ['Investiga y corrige', V.investiga, 'De las evidencias a la medida', 'La grada del comedor'],
+  ]),
+  // T-164 (#609): gestión y cumplimiento, aprobados por NOVIT el 25/12/2026.
+  curso(IPERC, BANCO_IPERC, [
+    [
+      'Identifica, evalúa y controla',
+      C.iperc,
+      'Del peligro al control, en tu puesto',
+      'Las bandejas del horno',
+    ],
+    [
+      'Haz tu ATS y actualízalo',
+      C.ats,
+      'Llena el ATS y detente si algo cambia',
+      'La salida del colegio',
+    ],
+  ]),
+  curso(ESTRES, BANCO_ESTRES, [
+    [
+      'Reconoce lo que te desgasta',
+      C.estres,
+      'Lo que desgasta y sus señales',
+      'Tres puestos en una',
+    ],
+    [
+      'Conversa, corrige y acompaña',
+      C.apoyo,
+      'Escuchar, organizar y pedir ayuda',
+      'El turno de Edwin',
+    ],
+  ]),
+  curso(HOSTIG, BANCO_HOSTIG, [
+    [
+      'Reconócelo sin excusas',
+      C.hostigamiento,
+      'Qué es y qué no es excusa',
+      'Las primeras semanas de Karina',
+    ],
+    [
+      'Denuncia con respaldo',
+      C.denuncia,
+      'La queja, los plazos y la protección',
+      'Lo que contó Elías',
+    ],
+  ]),
+  curso(COMITE, BANCO_COMITE, [
+    [
+      'Un comité que funciona',
+      C.comite,
+      'Elecciones, reuniones y libro de actas',
+      'La primera reunión de Nilda',
+    ],
+    [
+      'Inspecciona y haz seguimiento',
+      C.inspeccion,
+      'Del recorrido a la solución',
+      'Hugo recorre la lavandería',
+    ],
   ]),
 ];
 

@@ -1,0 +1,26 @@
+[
+  {
+    "momento": 19.8,
+    "pregunta": "¿Quién elige a los representantes de los trabajadores?",
+    "opciones": ["La gerencia", "Los trabajadores", "El sindicato y la gerencia"],
+    "correcta": 1,
+    "bien": "Con voto secreto y directo.",
+    "mal": "Los eligen los propios trabajadores, con su voto."
+  },
+  {
+    "momento": 34.6,
+    "pregunta": "Un comité tiene 6 miembros. ¿Con cuántos puede empezar la reunión?",
+    "opciones": ["Con 2", "Con 3", "Con 4"],
+    "correcta": 2,
+    "bien": "Es la mitad más uno.",
+    "mal": "La mitad es 3. Falta uno más: son 4."
+  },
+  {
+    "momento": 47.5,
+    "pregunta": "¿Qué se revisa en la siguiente reunión?",
+    "opciones": ["Si se cumplieron los acuerdos", "Quién votó en contra", "Quién cometió la falta"],
+    "correcta": 0,
+    "bien": "Así los acuerdos no se quedan en el papel.",
+    "mal": "Se revisa si cada acuerdo se cumplió."
+  }
+]

@@ -1358,6 +1358,272 @@ export const GUIAS_CHARLA: readonly GuiaCharla[] = [
     parar: 'ocurrió un incidente y la zona todavía no está asegurada.',
     compromiso: 'Si algo pasó o pudo pasar, aviso en ese momento y cuento solo los hechos.',
   },
+  {
+    codigo: 'IPERC',
+    titulo: 'Los peligros de hoy se miran hoy',
+    idea: 'El IPERC y el ATS protegen cuando describen la tarea real y se corrigen si algo cambia.',
+    mostrar: [
+      'El IPERC del puesto o el mapa de riesgos del área',
+      'El formato de ATS de la empresa, en blanco',
+    ],
+    guion: [
+      {
+        minuto: '0:00 – 1:00',
+        titulo: 'Empieza con la tarea de hoy',
+        decir: [
+          'Nombra una tarea que el grupo hará hoy.',
+          'Pregunta: ¿qué es distinto hoy: el lugar, el clima, el equipo o las personas?',
+        ],
+      },
+      {
+        minuto: '1:00 – 2:00',
+        titulo: 'Peligro, riesgo y control',
+        decir: [
+          'El peligro es lo que puede causar daño. El riesgo es lo que puede pasar.',
+          'Atendemos primero lo más probable y lo más grave.',
+          'Primero buscamos eliminar el peligro. El EPP es la última barrera.',
+        ],
+      },
+      {
+        minuto: '2:00 – 3:00',
+        titulo: 'Controles que se comprueban',
+        decir: [
+          '«Tener cuidado» no se puede verificar. «Cerrar el paso con barreras», sí.',
+          'Antes de empezar, miramos que cada control esté puesto.',
+        ],
+      },
+      {
+        minuto: '3:00 – 4:00',
+        titulo: 'Practiquemos',
+        decir: [
+          'Con la tarea de hoy, el grupo dice un paso, un peligro y un control.',
+          'Comparen con el IPERC del puesto. ¿Falta algo? Anótenlo y avisen.',
+        ],
+      },
+      {
+        minuto: '4:00 – 5:00',
+        titulo: 'Pregunta y cierra',
+        decir: [
+          'Haz las dos preguntas de abajo y escucha antes de responder.',
+          'Lean juntos el compromiso.',
+        ],
+      },
+    ],
+    preguntas: [
+      {
+        pregunta: 'El ATS ya está firmado y empieza a llover. ¿Qué hacemos?',
+        respuesta:
+          'Paramos, revisamos el ATS y aseguramos los controles antes de seguir. Las condiciones cambiaron.',
+      },
+      {
+        pregunta: '¿Cada cuánto se actualiza el IPERC?',
+        respuesta:
+          'Una vez al año como mínimo, y también cuando cambian las condiciones de trabajo o cuando hubo daños a la salud.',
+      },
+    ],
+    parar: 'cambió algo que el ATS no consideró o falta un control.',
+    compromiso: 'Miro mi tarea antes de empezar y, si algo cambia, paro y aviso.',
+  },
+  {
+    codigo: 'ESTRES',
+    titulo: 'Hablemos de lo que nos desgasta en el trabajo',
+    idea: 'El estrés no es debilidad. Si el trabajo desgasta, primero se corrige el trabajo.',
+    mostrar: [
+      'La programación de turnos o de tareas de la semana',
+      'Un cartel con la Línea 113, opción 5',
+    ],
+    guion: [
+      {
+        minuto: '0:00 – 1:00',
+        titulo: 'Empieza con respeto',
+        decir: [
+          'Hoy hablamos del trabajo, no de la vida privada de nadie.',
+          'Nadie está obligado a contar algo personal.',
+          'El estrés le puede pasar a cualquiera.',
+        ],
+      },
+      {
+        minuto: '1:00 – 2:00',
+        titulo: 'Lo que desgasta',
+        decir: [
+          'Demasiada carga, turnos sin aviso, funciones confusas, poco apoyo, gritos o burlas.',
+          'Son factores de riesgo psicosocial: se corrigen, igual que una guarda que falta.',
+        ],
+      },
+      {
+        minuto: '2:00 – 3:00',
+        titulo: 'Las señales',
+        decir: [
+          'Dolor de cabeza, malestar de estómago, dormir mal, irritarse o no poder concentrarse.',
+          'Si varias se juntan o duran, busca a un profesional de la salud.',
+          'No le pongas un diagnóstico a nadie.',
+        ],
+      },
+      {
+        minuto: '3:00 – 4:00',
+        titulo: 'Miremos la semana',
+        decir: [
+          'Con la programación a la vista, pregunta: ¿en qué momento se junta demasiado trabajo?',
+          'Elijan una mejora, quién la hace y para cuándo.',
+        ],
+      },
+      {
+        minuto: '4:00 – 5:00',
+        titulo: 'Pregunta y cierra',
+        decir: [
+          'Haz las dos preguntas de abajo y escucha antes de responder.',
+          'Recuerda dónde está el número de ayuda y lean juntos el compromiso.',
+        ],
+      },
+    ],
+    preguntas: [
+      {
+        pregunta: 'Notas a un compañero muy distinto. ¿Qué haces?',
+        respuesta:
+          'Me acerco en privado, le digo lo que noté, lo escucho sin juzgar y le ofrezco acompañarlo a pedir ayuda.',
+      },
+      {
+        pregunta: '¿Y si alguien dice que quiere hacerse daño?',
+        respuesta:
+          'Lo tomo en serio, no lo dejo solo y pido ayuda: al 106 si el peligro es inmediato, o a la Línea 113, opción 5.',
+      },
+    ],
+    parar:
+      'alguien dice que quiere hacerse daño o está tan agotado que no puede trabajar con seguridad.',
+    compromiso: 'Hoy digo a tiempo lo que me desgasta y escucho sin juzgar a quien me lo cuenta.',
+  },
+  {
+    codigo: 'HOSTIG',
+    titulo: 'El respeto no se negocia: conoce el canal de quejas',
+    idea: 'La responsabilidad es de quien hostiga. A quien lo vive se le escucha y se le protege.',
+    mostrar: [
+      'El canal y el formato de queja de la empresa',
+      'El nombre de quien recibe las quejas en Recursos Humanos',
+    ],
+    guion: [
+      {
+        minuto: '0:00 – 1:00',
+        titulo: 'Empieza con reglas claras',
+        decir: [
+          'Hablaremos con respeto y sin bromas.',
+          'No contaremos casos reales ni nombres. Quien necesite hablar puede buscarme después, a solas.',
+        ],
+      },
+      {
+        minuto: '1:00 – 2:00',
+        titulo: 'Qué es',
+        decir: [
+          'Es una conducta sexual o sexista que la persona no desea.',
+          'Una sola vez puede bastar, y no hace falta que haya dicho que no.',
+          'También cuenta en un viaje, en una celebración o por el celular.',
+        ],
+      },
+      {
+        minuto: '2:00 – 3:00',
+        titulo: 'No es excusa',
+        decir: [
+          'Decir «era una broma» o «siempre fue así» no cambia lo que pasó.',
+          'La ropa o el silencio de una persona no son un permiso.',
+        ],
+      },
+      {
+        minuto: '3:00 – 4:00',
+        titulo: 'Muestra el canal',
+        decir: [
+          'La queja va a Recursos Humanos, de palabra o por escrito. También puede presentarla un testigo.',
+          'La empresa ofrece atención en 1 día hábil y dicta medidas de protección en 3 días hábiles como máximo.',
+          'La Línea 1819 del Ministerio de Trabajo orienta gratis.',
+        ],
+      },
+      {
+        minuto: '4:00 – 5:00',
+        titulo: 'Pregunta y cierra',
+        decir: [
+          'Haz las dos preguntas de abajo, sin pedir ejemplos personales.',
+          'Lean juntos el compromiso.',
+        ],
+      },
+    ],
+    preguntas: [
+      {
+        pregunta: 'La persona no dijo nada. ¿Puede ser hostigamiento?',
+        respuesta:
+          'Sí. No hace falta un rechazo expreso. Muchas personas callan por miedo o por sorpresa.',
+      },
+      {
+        pregunta: 'Viste una conducta así. ¿Qué haces?',
+        respuesta:
+          'Me acerco en privado a la persona afectada, le ofrezco acompañarla e informo lo que vi, con reserva.',
+      },
+    ],
+    parar:
+      'alguien está siendo hostigado o se siente en riesgo: primero se protege a la persona y se avisa.',
+    compromiso: 'No celebro ni callo una falta de respeto: acompaño y aviso.',
+  },
+  {
+    codigo: 'COMITE',
+    titulo: 'Tu comité te representa: cuéntale lo que ves',
+    idea: 'El comité o el supervisor de SST puede ayudar a corregir un peligro si lo conoce y le hace seguimiento.',
+    mostrar: [
+      'Los nombres de los representantes de los trabajadores ante el comité, o del supervisor de SST',
+      'Un acuerdo o una inspección reciente, sin datos personales',
+    ],
+    guion: [
+      {
+        minuto: '0:00 – 1:00',
+        titulo: 'Empieza con una pregunta',
+        decir: [
+          '¿Quién sabe el nombre de quien nos representa en seguridad y salud?',
+          'Presenta a la persona o di su nombre y cómo encontrarla.',
+        ],
+      },
+      {
+        minuto: '1:00 – 2:00',
+        titulo: 'Qué hace',
+        decir: [
+          'Con 20 trabajadores o más, hay un comité. Con menos, un supervisor de SST.',
+          'Los trabajadores eligen a sus representantes con voto secreto.',
+          'Vigila, inspecciona y propone medidas. No está para sancionar.',
+        ],
+      },
+      {
+        minuto: '2:00 – 3:00',
+        titulo: 'De un aviso a una solución',
+        decir: [
+          'Lee un acuerdo reciente: qué se hará, quién y para cuándo.',
+          'Si ya venció la fecha, cuenta si se cumplió. Si no lo sabes, dilo y averígualo.',
+        ],
+      },
+      {
+        minuto: '3:00 – 4:00',
+        titulo: 'Miremos nuestra área',
+        decir: [
+          'Durante un minuto, cada uno mira arriba, abajo y alrededor.',
+          'Digan un hallazgo con su lugar exacto. Alguien lo anota y lo entrega hoy.',
+        ],
+      },
+      {
+        minuto: '4:00 – 5:00',
+        titulo: 'Pregunta y cierra',
+        decir: [
+          'Haz las dos preguntas de abajo y escucha antes de responder.',
+          'Lean juntos el compromiso.',
+        ],
+      },
+    ],
+    preguntas: [
+      {
+        pregunta: '¿Cuándo termina una inspección?',
+        respuesta: 'Cuando el peligro está controlado y alguien lo comprobó en el lugar.',
+      },
+      {
+        pregunta: '¿Qué debe decir un buen acuerdo?',
+        respuesta: 'Qué se hará, quién se encarga y para cuándo.',
+      },
+    ],
+    parar: 'encuentras un peligro inminente: no esperes a la reunión ni al informe.',
+    compromiso: 'Conozco a quien me representa y le aviso de los peligros que veo.',
+  },
 ];
 
 /** La charla no guarda la guía: se reconoce porque el tema es igual al título. */
