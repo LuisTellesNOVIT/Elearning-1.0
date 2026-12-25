@@ -81,6 +81,7 @@ function Peligros({ datos, ruta, onFinal }: Propiedades<'peligros'>) {
         número.
       </p>
       <div className={estilos.escena}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- dibujo propio, ya liviano */}
         <img src={ruta(datos.imagen)} alt={datos.alt} />
         {datos.puntos.map((p) => {
           const [x, y, ancho, alto] = p.caja;
@@ -236,7 +237,7 @@ function Decidir({ datos, ruta, onFinal }: Propiedades<'decidir'>) {
   const titulo = useRef<HTMLHeadingElement>(null);
   const seguir = useRef<HTMLButtonElement>(null);
   const actual = DECISIONES[n];
-  const mal = elegida !== null && elegida.correcta !== true;
+  const mal = elegida !== null && !elegida.correcta;
   const ultima = n === DECISIONES.length - 1;
   const resuelto = ultima && elegida?.correcta === true;
   useFinal(resuelto, onFinal);
@@ -265,6 +266,7 @@ function Decidir({ datos, ruta, onFinal }: Propiedades<'decidir'>) {
       </h3>
       <div className={estilos.decidir}>
         <div className={estilos.escena} data-sacude={mal || undefined}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- dibujo propio, ya liviano */}
           <img
             src={ruta(elegida ? elegida.imagen : actual.imagen)}
             alt={elegida ? elegida.titulo : actual.alt}
