@@ -13,11 +13,23 @@ import { SERVICIO_COLAS } from '../src/infraestructura/colas/servicio-colas.js';
 import type { CorreoLocal } from '../src/infraestructura/correo/correo-local.js';
 import { crearEscenario, type Escenario } from './escenario.js';
 import {
+  candadoIntegraciones,
   CABECERA_USUARIO_PRUEBA,
   configuracionDePrueba,
   tokenDesdeBase,
   correoLocalDe,
 } from './utilidades.js';
+import { clienteDuenio } from './datos-acceso.js';
+
+// El correo de la plataforma es una fila única y otro archivo la cambia (CP-NOT-24): se toma el turno
+// compartido para que sus correos no se desvíen mientras corren estas pruebas.
+let soltarIntegraciones: () => Promise<void> = () => Promise.resolve();
+beforeAll(async () => {
+  soltarIntegraciones = await candadoIntegraciones(clienteDuenio(), 'compartido');
+}, 900_000);
+afterAll(async () => {
+  await soltarIntegraciones();
+});
 
 // T-59 (#378) · P-168 (#368), aprobada por NOVIT el 16/12/2026: «Reenviar invitación» y «Copiar
 // enlace» para el admin_empresa que quedó activo con PIN y sin contraseña porque se autoactivó con

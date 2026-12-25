@@ -1,0 +1,151 @@
+{
+  "codigo": "INCID",
+  "peligros": {
+    "titulo": "Hay 4 peligros por reportar",
+    "intro": "Nadie se ha lastimado todavía. Recorre el almacén.",
+    "pista": "Mira el piso, los estantes, el equipo parado y la plataforma.",
+    "imagen": "peligros.webp",
+    "alt": "Almacén con un estante, una tubería, un montacargas, una plataforma con baranda, un panel de reportes y una trabajadora",
+    "puntos": [
+      {
+        "nombre": "Estante",
+        "caja": [10.5, 57, 18, 58],
+        "peligro": true,
+        "titulo": "Un poste del estante está doblado.",
+        "texto": "El estante puede caer con toda su carga. Aleja a las personas y avisa ya."
+      },
+      {
+        "nombre": "Tubería",
+        "caja": [26.3, 57, 12.4, 60],
+        "peligro": true,
+        "titulo": "La tubería gotea y moja el pasillo.",
+        "texto": "Alguien puede resbalar. Señaliza, avisa y pide que reparen la tubería."
+      },
+      {
+        "nombre": "Montacargas",
+        "caja": [64.4, 60, 22.5, 51],
+        "peligro": true,
+        "titulo": "Dejaron las horquillas en alto.",
+        "texto": "Alguien puede golpearse o la carga puede bajar. Se deja con las horquillas en el piso."
+      },
+      {
+        "nombre": "Plataforma",
+        "caja": [91.6, 43, 16, 34],
+        "peligro": true,
+        "titulo": "Falta un tramo de la baranda.",
+        "texto": "Alguien puede caer. Cierra el paso y repórtalo ahora."
+      },
+      {
+        "nombre": "Panel de reportes",
+        "caja": [44.2, 16, 15, 25],
+        "peligro": false,
+        "titulo": "El panel tiene formatos y un lapicero.",
+        "texto": "Está a la vista y listo para usarse. Sigue buscando."
+      },
+      {
+        "nombre": "Carla, trabajadora",
+        "caja": [43.4, 58, 14, 58],
+        "peligro": false,
+        "titulo": "Carla camina por la zona peatonal.",
+        "texto": "Usa casco, chaleco y lentes. Aquí no está el problema."
+      }
+    ]
+  },
+  "pasos": {
+    "titulo": "¿Qué va primero?",
+    "intro": "Se rompió una eslinga. Nadie salió herido. Vas a investigar.",
+    "cierre": "Así se investiga: de los hechos a una medida que funciona.",
+    "pasos": [
+      {
+        "titulo": "Conserva el lugar",
+        "texto": "Cierra el paso y que nadie mueva nada",
+        "porque": "Si alguien limpia o mueve algo, se pierden las evidencias. Cierra el lugar."
+      },
+      {
+        "titulo": "Reúne evidencias",
+        "texto": "Fotos, medidas, testigos y documentos",
+        "porque": "El lugar ya está protegido. Registra todo antes de sacar conclusiones."
+      },
+      {
+        "titulo": "Ordena los hechos",
+        "texto": "Qué pasó primero y qué pasó después",
+        "porque": "Ya tienes las evidencias. Ponlas en orden para entender qué ocurrió."
+      },
+      {
+        "titulo": "Busca las causas",
+        "texto": "Pregunta «¿por qué?» hasta llegar al fondo",
+        "porque": "Ya sabes qué pasó. Falta saber por qué, antes de proponer algo."
+      },
+      {
+        "titulo": "Define las medidas",
+        "texto": "Acción, responsable y fecha",
+        "porque": "Ya conoces la causa. Ahora decide cómo corregirla."
+      },
+      {
+        "titulo": "Comprueba",
+        "texto": "Verifica que la medida funciona y compártela",
+        "porque": "La medida ya se aplicó. Falta ver si de verdad resolvió el problema."
+      }
+    ]
+  },
+  "decidir": {
+    "decisiones": [
+      {
+        "pregunta": "Al tocar un esmeril de banco sientes un pequeño toque eléctrico. No te lastimó y nadie lo vio. ¿Qué haces?",
+        "imagen": "d1.webp",
+        "alt": "Una trabajadora retira la mano de un esmeril de banco apagado",
+        "opciones": [
+          {
+            "texto": "Uso guantes gruesos y sigo con mi trabajo",
+            "correcta": false,
+            "titulo": "El siguiente en usarlo recibió otra descarga.",
+            "porque": "Los guantes no corrigen la falla. El equipo sigue siendo un peligro para todos.",
+            "imagen": "d1-a.webp"
+          },
+          {
+            "texto": "Lo comento mañana, en la charla de seguridad",
+            "correcta": false,
+            "titulo": "Toda la tarde lo siguieron usando.",
+            "porque": "Un incidente se avisa de inmediato, aunque no te haya lastimado.",
+            "imagen": "d1-b.webp"
+          },
+          {
+            "texto": "Evito que otros lo usen y aviso ahora",
+            "correcta": true,
+            "titulo": "Nadie más lo toca y ya lo van a revisar.",
+            "porque": "Protegiste a los demás y avisaste a tiempo. Así se encuentra la falla.",
+            "imagen": "d1-c.webp"
+          }
+        ]
+      },
+      {
+        "pregunta": "Vas a escuchar a Jorge, que vio caer un andamio vacío. Está nervioso y sus compañeros quieren opinar. ¿Qué haces?",
+        "imagen": "d2.webp",
+        "alt": "Un testigo nervioso rodeado de compañeros y una persona con una libreta",
+        "opciones": [
+          {
+            "texto": "Le pregunto quién armó mal el andamio",
+            "correcta": false,
+            "titulo": "Jorge se cerró y ya no quiso hablar.",
+            "porque": "La pregunta ya acusa a alguien. Se buscan causas, no culpables.",
+            "imagen": "d2-a.webp"
+          },
+          {
+            "texto": "Hablo con él a solas y le pido que cuente qué vio",
+            "correcta": true,
+            "titulo": "Jorge recordó un detalle importante.",
+            "porque": "Con calma y una pregunta abierta contó que el piso se había hundido.",
+            "imagen": "d2-b.webp"
+          },
+          {
+            "texto": "Los escucho a todos juntos, para ahorrar tiempo",
+            "correcta": false,
+            "titulo": "Todos repitieron la misma versión.",
+            "porque": "En grupo, unos copian lo que dicen otros. Se perdió lo que vio cada uno.",
+            "imagen": "d2-c.webp"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -22,11 +22,23 @@ import { MENSAJE_FALTA_ADMIN } from '../src/organizacion/admin-inicial.js';
 import { crearCategoria, crearCurso, crearMatricula } from './cursos-apoyo.js';
 import { crearEscenario, type Escenario } from './escenario.js';
 import {
+  candadoIntegraciones,
   CABECERA_USUARIO_PRUEBA,
   configuracionDePrueba,
   tokenDesdeBase,
   correoLocalDe,
 } from './utilidades.js';
+import { clienteDuenio } from './datos-acceso.js';
+
+// El correo de la plataforma es una fila única y otro archivo la cambia (CP-NOT-24): se toma el turno
+// compartido para que sus correos no se desvíen mientras corren estas pruebas.
+let soltarIntegraciones: () => Promise<void> = () => Promise.resolve();
+beforeAll(async () => {
+  soltarIntegraciones = await candadoIntegraciones(clienteDuenio(), 'compartido');
+}, 900_000);
+afterAll(async () => {
+  await soltarIntegraciones();
+});
 
 // HU-S01 (#90): consola de clientes contra PostgreSQL, con la RLS (#52) y la API como novit_api.
 // Cubre CP-ORG-01, 02, 10, 11, 15, 16, 17 y 18, el caso propuesto CP-ORG-19 (P-160 #330),

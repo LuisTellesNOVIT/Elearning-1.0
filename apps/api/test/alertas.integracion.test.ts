@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 import { randomUUID } from 'node:crypto';
 import { Logger } from '@nestjs/common';
-import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BaseDatos } from '../src/base-datos/base-datos.js';
 import type {
   MensajeCorreo,
@@ -17,7 +17,17 @@ import {
   MonitorProgramaciones,
 } from '../src/observabilidad/monitor-programaciones.js';
 import { clienteDuenio, URL_PRUEBAS } from './datos-acceso.js';
-import { configuracionDePrueba } from './utilidades.js';
+import { candadoIntegraciones, configuracionDePrueba } from './utilidades.js';
+
+// El correo de la plataforma es una fila única y otro archivo la cambia (CP-NOT-24): se toma el turno
+// compartido para que sus correos no se desvíen mientras corren estas pruebas.
+let soltarIntegraciones: () => Promise<void> = () => Promise.resolve();
+beforeAll(async () => {
+  soltarIntegraciones = await candadoIntegraciones(clienteDuenio(), 'compartido');
+}, 900_000);
+afterAll(async () => {
+  await soltarIntegraciones();
+});
 
 // T-61 (#380) contra PostgreSQL real, con la API conectada como novit_api (#142): la cuenta de las
 // alertas y las corridas de los schedules viven en registro_auditoria (P-174 #406), así valen para

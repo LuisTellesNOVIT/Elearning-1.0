@@ -14,11 +14,23 @@ import { RELOJ_NOTIFICACIONES } from '../src/notificaciones/notificaciones.servi
 import { crearCategoria, crearCurso, crearMatricula } from './cursos-apoyo.js';
 import { crearEscenario, type Escenario } from './escenario.js';
 import {
+  candadoIntegraciones,
   CABECERA_USUARIO_PRUEBA,
   configuracionDePrueba,
   directorioTemporal,
   tokenDesdeBase,
 } from './utilidades.js';
+import { clienteDuenio } from './datos-acceso.js';
+
+// El correo de la plataforma es una fila única y otro archivo la cambia (CP-NOT-24): se toma el turno
+// compartido para que sus correos no se desvíen mientras corren estas pruebas.
+let soltarIntegraciones: () => Promise<void> = () => Promise.resolve();
+beforeAll(async () => {
+  soltarIntegraciones = await candadoIntegraciones(clienteDuenio(), 'compartido');
+}, 900_000);
+afterAll(async () => {
+  await soltarIntegraciones();
+});
 
 // HU-A09 · Certificados (admin) (#73) contra PostgreSQL real, con la RLS de #52 y la API como
 // novit_api. GET /certificados, POST /certificados/{id}/reenviar y POST /certificados/{id}/revocar,

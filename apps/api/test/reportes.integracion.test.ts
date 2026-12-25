@@ -28,11 +28,23 @@ import type {
 import { crearCategoria, crearCurso, crearMatricula, type CursoCreado } from './cursos-apoyo.js';
 import { crearEscenario, type Escenario } from './escenario.js';
 import {
+  candadoIntegraciones,
   CABECERA_USUARIO_PRUEBA,
   configuracionDePrueba,
   tokenDesdeBase,
   correoLocalDe,
 } from './utilidades.js';
+import { clienteDuenio } from './datos-acceso.js';
+
+// El correo de la plataforma es una fila única y otro archivo la cambia (CP-NOT-24): se toma el turno
+// compartido para que sus correos no se desvíen mientras corren estas pruebas.
+let soltarIntegraciones: () => Promise<void> = () => Promise.resolve();
+beforeAll(async () => {
+  soltarIntegraciones = await candadoIntegraciones(clienteDuenio(), 'compartido');
+}, 900_000);
+afterAll(async () => {
+  await soltarIntegraciones();
+});
 
 // HU-A10 · Reportes (#74) contra PostgreSQL real, con la RLS y la API como novit_api: GET
 // /reportes/avance, POST /reportes/avance/pdf y /excel, GET · POST · DELETE /reportes/programados y

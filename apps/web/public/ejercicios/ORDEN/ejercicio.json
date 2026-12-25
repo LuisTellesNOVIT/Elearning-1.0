@@ -1,0 +1,147 @@
+{
+  "codigo": "ORDEN",
+  "peligros": {
+    "titulo": "Hay 4 peligros de caída",
+    "intro": "Es la hora del despacho en el almacén.",
+    "pista": "Mira el piso, los escalones y qué tan bien ve cada persona.",
+    "imagen": "peligros.webp",
+    "alt": "Almacén con un pasillo, una escalera fija, una tubería en la pared, una zona de limpieza y un tablero de herramientas",
+    "puntos": [
+      {
+        "nombre": "Manguera",
+        "caja": [43.4, 78.1, 9.2, 42.4],
+        "peligro": true,
+        "titulo": "La manguera cruza el pasillo.",
+        "texto": "Un pie puede engancharse. Se lleva por otro lado y se enrolla al terminar."
+      },
+      {
+        "nombre": "Charco bajo la tubería",
+        "caja": [55.3, 58.3, 13.4, 61.1],
+        "peligro": true,
+        "titulo": "Hay agua en el piso y nadie avisó.",
+        "texto": "Se señaliza y se seca. Después se repara la fuga, para que no vuelva."
+      },
+      {
+        "nombre": "Escalera",
+        "caja": [10.9, 56.1, 21.2, 57.8],
+        "peligro": true,
+        "titulo": "Hay cajas en los escalones.",
+        "texto": "Obligan a esquivar y a soltar el pasamanos. La escalera siempre va libre."
+      },
+      {
+        "nombre": "Carga alta",
+        "caja": [30.1, 58.4, 13.9, 57.1],
+        "peligro": true,
+        "titulo": "La carga le tapa la vista.",
+        "texto": "No ve el piso ni a los demás. Hace dos viajes o usa una carretilla."
+      },
+      {
+        "nombre": "Piso en limpieza",
+        "caja": [75.4, 60.1, 23, 60.4],
+        "peligro": false,
+        "titulo": "Limpia por tramos y con señal.",
+        "texto": "Dejó un lado seco para pasar. Sigue buscando."
+      },
+      {
+        "nombre": "Tablero de herramientas",
+        "caja": [93.2, 25.4, 12.3, 26.9],
+        "peligro": false,
+        "titulo": "Cada herramienta está en su lugar.",
+        "texto": "Con las siluetas se nota de inmediato si falta una. Sigue buscando."
+      }
+    ]
+  },
+  "pasos": {
+    "titulo": "¿Qué haces primero?",
+    "intro": "Se volcó un balde de agua limpia en el pasillo.",
+    "cierre": "El piso está seco y el paso, libre.",
+    "parte": 1,
+    "pasos": [
+      {
+        "titulo": "Cuida el paso",
+        "texto": "Avisa a quien se acerca",
+        "porque": "Alguien puede llegar ahora mismo. Antes de ir por algo, avisa."
+      },
+      {
+        "titulo": "Señaliza",
+        "texto": "Pon la señal de piso mojado",
+        "porque": "Ya avisaste a quien venía. La señal cuida el paso mientras tú limpias."
+      },
+      {
+        "titulo": "Recoge",
+        "texto": "Junta el agua con el trapeador",
+        "porque": "La zona ya está señalizada. Ahora quita el agua: secar no sirve si el charco sigue ahí."
+      },
+      {
+        "titulo": "Seca",
+        "texto": "No dejes el piso húmedo",
+        "porque": "Ya recogiste el agua, pero el piso húmedo todavía resbala."
+      },
+      {
+        "titulo": "Retira la señal",
+        "texto": "Cuando el piso esté seco",
+        "porque": "El piso ya está seco. Si la señal se queda, la gente deja de hacerle caso."
+      }
+    ]
+  },
+  "decidir": {
+    "decisiones": [
+      {
+        "pregunta": "Debes bajar dos cajas livianas por la escalera. Juntas ocupan tus dos manos.",
+        "imagen": "d1.webp",
+        "alt": "Una trabajadora en lo alto de una escalera, con dos cajas a su lado",
+        "opciones": [
+          {
+            "texto": "Las bajo juntas, pegado a la pared",
+            "correcta": false,
+            "titulo": "No vio el último escalón.",
+            "porque": "Las cajas le tapaban los pies y no tenía de dónde sujetarse.",
+            "imagen": "d1-a.webp"
+          },
+          {
+            "texto": "Hago dos viajes, con una mano en el pasamanos",
+            "correcta": true,
+            "titulo": "Las dos cajas llegaron bien, y ella también.",
+            "porque": "Con una caja por viaje ve los escalones y puede sujetarse.",
+            "imagen": "d1-b.webp"
+          },
+          {
+            "texto": "Las dejo caer y bajo detrás de ellas",
+            "correcta": false,
+            "titulo": "Las cajas quedaron en medio del paso.",
+            "porque": "Pudieron golpear a alguien y ahora bloquean la escalera.",
+            "imagen": "d1-c.webp"
+          }
+        ]
+      },
+      {
+        "pregunta": "En el pasadizo se quemó el foco. Está oscuro y hay un desnivel. Tú ya lo conoces.",
+        "imagen": "d2.webp",
+        "alt": "Un pasadizo oscuro, con un foco apagado y un desnivel en el piso",
+        "opciones": [
+          {
+            "texto": "Paso con cuidado: ya sé dónde está",
+            "correcta": false,
+            "titulo": "Llegó alguien que no lo conocía.",
+            "porque": "Tú pasaste, pero el peligro siguió ahí. Tu compañera nueva dio un paso en falso.",
+            "imagen": "d2-a.webp"
+          },
+          {
+            "texto": "Alumbro con mi celular y sigo mi camino",
+            "correcta": false,
+            "titulo": "Te alumbraste solo a ti.",
+            "porque": "El siguiente encuentra el pasadizo igual de oscuro. Hay que avisar.",
+            "imagen": "d2-b.webp"
+          },
+          {
+            "texto": "Señalizo el desnivel y aviso para el cambio",
+            "correcta": true,
+            "titulo": "Ahora todos ven el desnivel.",
+            "porque": "La señal cuidó el paso hasta que cambiaron el foco.",
+            "imagen": "d2-c.webp"
+          }
+        ]
+      }
+    ]
+  }
+}
