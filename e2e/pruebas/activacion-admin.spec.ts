@@ -206,4 +206,43 @@ test.describe('Activación del admin de empresa (HU-A14 #78)', () => {
     expect(guardada?.lista_firmada_key).not.toBeNull();
     expect(guardada?.asistentes.map((a) => a.usuario_id)).toEqual([dni.id]);
   });
+
+  test('RN-ACT-12 · T-147: la guía de 5 minutos llena el tema, se imprime sola y sigue en la charla abierta', async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+    const { e } = await escenario();
+    // Sin el diálogo del navegador: se revisa la hoja con los estilos de impresión.
+    await page.addInitScript(() => {
+      window.print = () => undefined;
+    });
+    await iniciarSesionEnNavegador(page, e.maria);
+    await page.goto('/admin/activacion?pestana=charla');
+    const titulo = 'Bloquea, etiqueta y comprueba';
+    const nueva = page.getByRole('form', { name: 'Nueva charla' });
+    await nueva.getByLabel('Guía de 5 minutos').selectOption({ label: titulo });
+    await expect(nueva.getByLabel('Tema')).toHaveValue(titulo);
+    await expect(nueva.getByLabel('Duración (minutos)')).toHaveValue('5');
+    const guia = page.getByRole('article', { name: titulo });
+    await expect(guia.getByRole('heading', { name: 'Detén el trabajo si…' })).toBeVisible();
+    expect(await sinDesborde(page)).toBe(true);
+
+    await guia.getByRole('button', { name: 'Imprimir guía' }).click();
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.locator('[data-hoja-guia]')).toBeVisible();
+    await expect(page.getByText('Dictada por (nombre y firma)')).toBeVisible();
+    await expect(nueva).toBeHidden();
+    await page.emulateMedia({ media: 'screen' });
+    await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+    await expect(page.locator('[data-hoja-guia]')).toHaveCount(0);
+
+    await nueva.getByLabel('Capacitador').fill('María Fuentes');
+    await nueva.getByRole('button', { name: 'Empezar charla' }).click();
+    const enCurso = page.getByRole('region', { name: 'Charla en curso' });
+    await expect(enCurso.getByText('Ver guía')).toBeVisible();
+    await expect(enCurso.getByRole('article')).toBeHidden();
+    await enCurso.getByText('Ver guía').click();
+    await expect(enCurso.getByRole('article', { name: titulo })).toBeVisible();
+    expect(await sinDesborde(page)).toBe(true);
+  });
 });
