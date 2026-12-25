@@ -1,0 +1,26 @@
+[
+  {
+    "momento": 20.6,
+    "pregunta": "Trabajas en la Sierra. ¿Desde qué hora evitas el sol directo?",
+    "opciones": ["Desde las 9", "Desde el mediodía", "Desde las 2 de la tarde"],
+    "correcta": 0,
+    "bien": "En la Sierra, desde las 9 de la mañana hasta las 4 de la tarde.",
+    "mal": "En la Sierra empieza antes que en la Costa: desde las 9 de la mañana."
+  },
+  {
+    "momento": 36.4,
+    "pregunta": "Hoy está nublado. ¿Te proteges del sol?",
+    "opciones": ["No, porque el sol no se ve", "Solo si siento calor", "Sí, igual que otros días"],
+    "correcta": 2,
+    "bien": "Las nubes no detienen toda la radiación.",
+    "mal": "La radiación pasa entre las nubes, aunque no veas el sol ni sientas calor."
+  },
+  {
+    "momento": 52.2,
+    "pregunta": "¿Cada cuánto te vuelves a aplicar el bloqueador?",
+    "opciones": ["Una vez al día", "Cada dos horas", "Solo si me arde la piel"],
+    "correcta": 1,
+    "bien": "Cada dos horas, en la piel que queda descubierta.",
+    "mal": "Una sola vez no alcanza, y si ya arde es tarde. Aplícalo cada dos horas."
+  }
+]

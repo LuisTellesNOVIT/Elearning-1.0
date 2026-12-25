@@ -1,0 +1,34 @@
+[
+  {
+    "momento": 12.2,
+    "pregunta": "Trabajas con calor. ¿Cuándo tomas agua?",
+    "opciones": [
+      "Cuando ya tengo mucha sed",
+      "Seguido, aunque no tenga sed",
+      "Solo en el almuerzo"
+    ],
+    "correcta": 1,
+    "bien": "Un vaso cada 15 a 20 minutos evita que te falte agua.",
+    "mal": "La sed llega tarde. Toma un vaso cada 15 a 20 minutos."
+  },
+  {
+    "momento": 36.6,
+    "pregunta": "Te duele la cabeza y estás mareado por el calor. ¿Qué haces?",
+    "opciones": ["Sigo hasta terminar", "Me mojo la cara y sigo", "Paro, voy a la sombra y aviso"],
+    "correcta": 2,
+    "bien": "Parar a tiempo evita que empeore.",
+    "mal": "Son señales de alerta. Seguir al sol puede llevarte a una emergencia."
+  },
+  {
+    "momento": 53.3,
+    "pregunta": "Un compañero está confundido por el calor. ¿Qué haces mientras llega el 106?",
+    "opciones": [
+      "Lo enfrío con agua fría y aire",
+      "Le doy de beber bastante agua",
+      "Lo dejo dormir en la sombra"
+    ],
+    "correcta": 0,
+    "bien": "Enfriarlo de inmediato puede salvarle la vida.",
+    "mal": "Es una emergencia: enfríalo con agua fría y aire, sin darle de beber y sin dejarlo solo."
+  }
+]

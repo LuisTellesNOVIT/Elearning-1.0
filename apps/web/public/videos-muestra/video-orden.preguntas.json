@@ -1,0 +1,26 @@
+[
+  {
+    "momento": 20.0,
+    "pregunta": "¿Dónde va la caja más pesada?",
+    "opciones": ["Abajo", "Arriba", "En el pasillo"],
+    "correcta": 0,
+    "bien": "Así la pila queda más estable.",
+    "mal": "Va abajo. Arriba puede hacer caer la pila."
+  },
+  {
+    "momento": 42.3,
+    "pregunta": "¿Puedes dejar una carretilla en la salida por cinco minutos?",
+    "opciones": ["Sí, si aviso", "Sí, si está vacía", "No, ni por un momento"],
+    "correcta": 2,
+    "bien": "Una emergencia no avisa.",
+    "mal": "Una emergencia no avisa. La salida siempre está libre."
+  },
+  {
+    "momento": 51.6,
+    "pregunta": "¿Con qué recoges un vidrio roto?",
+    "opciones": ["Con la mano, despacio", "Con escoba y recogedor", "Con un trapo"],
+    "correcta": 1,
+    "bien": "Tus manos no tocan el filo.",
+    "mal": "El vidrio atraviesa el trapo y la piel. Usa escoba y recogedor."
+  }
+]

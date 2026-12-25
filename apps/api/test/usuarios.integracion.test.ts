@@ -21,11 +21,23 @@ import { generarLibroUsuarios, generarPlantilla } from '../src/usuarios/plantill
 import { crearCategoria, crearCurso, crearMatricula } from './cursos-apoyo.js';
 import { crearEscenario, type Escenario } from './escenario.js';
 import {
+  candadoIntegraciones,
   CABECERA_USUARIO_PRUEBA,
   configuracionDePrueba,
   tokenDesdeBase,
   correoLocalDe,
 } from './utilidades.js';
+import { clienteDuenio } from './datos-acceso.js';
+
+// El correo de la plataforma es una fila única y otro archivo la cambia (CP-NOT-24): se toma el turno
+// compartido para que sus correos no se desvíen mientras corren estas pruebas.
+let soltarIntegraciones: () => Promise<void> = () => Promise.resolve();
+beforeAll(async () => {
+  soltarIntegraciones = await candadoIntegraciones(clienteDuenio(), 'compartido');
+}, 900_000);
+afterAll(async () => {
+  await soltarIntegraciones();
+});
 
 // HU-A02 (#60) contra PostgreSQL real, con la RLS de #52 y tokens de acceso como los del login (#139).
 // Cubre RN-USR-01 a RN-USR-09, RN-ORG-04, RN-ORG-05, RN-SEG-08 y los casos CP-USR-01 a CP-USR-06,

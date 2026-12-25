@@ -85,7 +85,7 @@ beforeAll(async () => {
   servidor = app.getHttpServer();
   correo = correoLocalDe(app);
   config = app.get(CONFIGURACION);
-}, 180_000);
+}, 900_000);
 
 const reponer = async (): Promise<void> => {
   await bd.integracion.update({

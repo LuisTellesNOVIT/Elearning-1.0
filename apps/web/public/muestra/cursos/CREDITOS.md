@@ -22,6 +22,10 @@ Fotos de [Unsplash](https://unsplash.com), con la [licencia de Unsplash](https:/
 | `risst.jpg`  | https://images.unsplash.com/photo-1742203100287-a2bdab844414 |
 | `tcal.jpg`   | https://images.unsplash.com/photo-1504328345606-18bbc8c9d7d1 |
 | `evac.jpg`   | https://images.unsplash.com/photo-1797954011196-07b079bc78da |
+| `manos.jpg`  | https://images.unsplash.com/photo-1673870861507-d72aa6855d89 |
+| `orden.jpg`  | https://images.unsplash.com/photo-1644079446600-219068676743 |
+| `sol.jpg`    | https://images.unsplash.com/photo-1792829584887-ea17c12f03e2 |
+| `incid.jpg`  | https://images.unsplash.com/photo-1737874960921-d1205a4f55da |
 
 `evac.jpg` (T-129) es de Andreas Conrad. Se cambió el 23/12/2026 a pedido de NOVIT y se retocó para borrar los textos en turco de los chalecos y carteles.
 
@@ -40,6 +44,8 @@ Lo mismo vale para los nueve videos de T-130 (#551): `video-polvos-gases.mp4`, `
 Y para los ocho de T-131 (#553): `video-riesgos.mp4`, `video-controles.mp4`, `video-espacio-confinado.mp4`, `video-vigia-rescate.mp4`, `video-etiqueta-quimicos.mp4`, `video-derrame.mp4`, `video-inspeccion-vehiculo.mp4` y `video-manejo-defensivo.mp4`.
 
 Y para los cuatro de T-132 (#555): `video-datos-personales.mp4`, `video-phishing.mp4`, `video-reglamento.mp4` y `video-trabajo-caliente.mp4`.
+
+Y para los ocho de T-156 (#593): `video-herramientas.mp4`, `video-guardas.mp4`, `video-resbalones.mp4`, `video-orden.mp4`, `video-sol.mp4`, `video-calor.mp4`, `video-reporte-incidentes.mp4` y `video-investigacion.mp4`. Las portadas `manos.jpg` (Anton Savinov), `orden.jpg` (Lance Chang), `sol.jpg` (Abhaya Behera) e `incid.jpg` (Ana Lucia Videira) se descargaron el 25/12/2026.
 
 - Frederick Shaw: https://images.unsplash.com/photo-1755549746563-a7c0a391af36 y https://images.unsplash.com/photo-1755549746560-f56c7bd0c82f
 - Jacob Narkiewicz: https://images.unsplash.com/photo-1780570348966-051be4416237

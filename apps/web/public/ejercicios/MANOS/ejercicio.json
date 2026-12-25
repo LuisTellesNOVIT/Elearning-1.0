@@ -1,0 +1,152 @@
+{
+  "codigo": "MANOS",
+  "peligros": {
+    "titulo": "Hay 4 peligros para las manos",
+    "intro": "Es media mañana en el taller de mantenimiento.",
+    "pista": "Mira los filos, lo que gira y cómo sujetan las piezas.",
+    "imagen": "peligros.webp",
+    "alt": "Taller con una mesa de trabajo, una máquina con faja, un eje que gira, una prensa de banco y un tablero de herramientas",
+    "puntos": [
+      {
+        "nombre": "Faja y polea",
+        "caja": [10, 61.5, 17, 30],
+        "peligro": true,
+        "titulo": "La faja no tiene guarda.",
+        "texto": "Donde la faja llega a la polea puede jalar una mano. No se usa hasta que tenga su guarda."
+      },
+      {
+        "nombre": "Pieza en la palma",
+        "caja": [31.7, 55.5, 13, 17],
+        "peligro": true,
+        "titulo": "Sujeta la pieza con la palma.",
+        "texto": "Si el destornillador se zafa, va directo a su mano. La pieza va en una prensa."
+      },
+      {
+        "nombre": "Cuchilla en la mesa",
+        "caja": [44.9, 64, 13.2, 14],
+        "peligro": true,
+        "titulo": "La cuchilla quedó abierta.",
+        "texto": "Alguien puede apoyar la mano o hacerla caer. La hoja se guarda al terminar."
+      },
+      {
+        "nombre": "Manga junto al eje",
+        "caja": [84.5, 55, 14, 20],
+        "peligro": true,
+        "titulo": "La manga suelta está cerca del eje.",
+        "texto": "El eje puede engancharla y jalar el brazo. Las mangas van ajustadas."
+      },
+      {
+        "nombre": "Prensa de banco",
+        "caja": [66, 58, 15, 20],
+        "peligro": false,
+        "titulo": "La pieza está bien sujeta.",
+        "texto": "Trabaja con la pieza firme en la prensa y las manos libres. Sigue buscando."
+      },
+      {
+        "nombre": "Tablero de herramientas",
+        "caja": [46, 33.4, 17, 26.6],
+        "peligro": false,
+        "titulo": "Cada herramienta está en su lugar.",
+        "texto": "Están sanas, a la vista y con los filos cubiertos. Sigue buscando."
+      }
+    ]
+  },
+  "pasos": {
+    "titulo": "¿Qué haces primero?",
+    "intro": "Estás autorizado para cambiar el disco de una amoladora.",
+    "cierre": "El disco gira bien y la guarda te protege.",
+    "parte": 1,
+    "pasos": [
+      {
+        "titulo": "Apaga",
+        "texto": "Espera a que el disco se detenga solo",
+        "porque": "El disco todavía gira. Antes de cualquier otra cosa, apaga y espera."
+      },
+      {
+        "titulo": "Desconecta",
+        "texto": "Retira el enchufe del tomacorriente",
+        "porque": "El disco ya paró, pero un toque al interruptor lo haría girar. Corta la energía."
+      },
+      {
+        "titulo": "Cambia el disco",
+        "texto": "Pon uno sin rajaduras y con las RPM correctas",
+        "porque": "La amoladora ya no puede arrancar. Ahora sí puedes tocar el disco."
+      },
+      {
+        "titulo": "Comprueba la guarda",
+        "texto": "Debe estar firme y entre tú y el disco",
+        "porque": "El disco nuevo ya está puesto. Antes de darle energía, asegura tu protección."
+      },
+      {
+        "titulo": "Conecta",
+        "texto": "Con el interruptor en apagado",
+        "porque": "El disco y la guarda están listos. Para probarla, falta la energía."
+      },
+      {
+        "titulo": "Prueba",
+        "texto": "Enciende, fuera de la línea del disco",
+        "porque": "Ya tiene energía. Falta ver que gire bien antes de usarla."
+      }
+    ]
+  },
+  "decidir": {
+    "decisiones": [
+      {
+        "pregunta": "Aflojas pernos y la llave empieza a resbalar: su boca está gastada. Falta un solo perno.",
+        "imagen": "d1.webp",
+        "alt": "Un trabajador con una llave de boca gastada frente a una tapa con un perno",
+        "opciones": [
+          {
+            "texto": "Pongo un trapo entre la llave y el perno",
+            "correcta": false,
+            "titulo": "La llave resbaló otra vez.",
+            "porque": "El trapo no arregla la boca gastada. Tus nudillos golpearon la tapa.",
+            "imagen": "d1-a.webp"
+          },
+          {
+            "texto": "Cambio la llave por una en buen estado",
+            "correcta": true,
+            "titulo": "El perno salió sin problemas.",
+            "porque": "La llave nueva calza bien. La gastada quedó con su tarjeta de «No usar».",
+            "imagen": "d1-b.webp"
+          },
+          {
+            "texto": "Aprieto fuerte y le doy un tirón rápido",
+            "correcta": false,
+            "titulo": "La llave se zafó de golpe.",
+            "porque": "Con más fuerza, el golpe es mayor. Una llave gastada se retira de uso.",
+            "imagen": "d1-c.webp"
+          }
+        ]
+      },
+      {
+        "pregunta": "La envasadora se detiene a cada rato porque su puerta no cierra bien. Producción está apurada.",
+        "imagen": "d2.webp",
+        "alt": "Una envasadora detenida, con la puerta de protección un poco abierta",
+        "opciones": [
+          {
+            "texto": "Detengo el trabajo y aviso a mantenimiento",
+            "correcta": true,
+            "titulo": "La puerta quedó reparada.",
+            "porque": "El sensor hacía su trabajo. Con la puerta bien cerrada, la máquina no se detiene.",
+            "imagen": "d2-a.webp"
+          },
+          {
+            "texto": "Pongo un imán para que el sensor no la detenga",
+            "correcta": false,
+            "titulo": "Funciona con la puerta abierta.",
+            "porque": "Ahora nada la detiene si una mano entra. Una protección nunca se anula.",
+            "imagen": "d2-b.webp"
+          },
+          {
+            "texto": "Sujeto la puerta con la mano mientras trabaja",
+            "correcta": false,
+            "titulo": "Tu mano quedó junto al peligro.",
+            "porque": "La puerta puede abrirse de golpe, y sigue fallando. Hay que repararla.",
+            "imagen": "d2-c.webp"
+          }
+        ]
+      }
+    ]
+  }
+}

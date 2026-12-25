@@ -1,0 +1,26 @@
+[
+  {
+    "momento": 15.2,
+    "pregunta": "Una pieza salta de una máquina y no golpea a nadie. ¿Qué es?",
+    "opciones": ["Un accidente", "Un incidente", "Nada que reportar"],
+    "correcta": 1,
+    "bien": "Pudo lastimar a alguien. Se reporta.",
+    "mal": "No hubo lesión, pero pudo haberla: es un incidente y se reporta."
+  },
+  {
+    "momento": 30.3,
+    "pregunta": "¿Cuándo avisas de un incidente?",
+    "opciones": ["De inmediato", "Al terminar el turno", "Si se repite"],
+    "correcta": 0,
+    "bien": "Así se corrige antes de que alguien se lastime.",
+    "mal": "Mientras esperas, el peligro sigue ahí. Avisa de inmediato."
+  },
+  {
+    "momento": 44.5,
+    "pregunta": "¿Cuál de estas frases va en tu reporte?",
+    "opciones": ["«Fue un descuidado»", "«Seguro estaba cansado»", "«La escalera no tenía topes»"],
+    "correcta": 2,
+    "bien": "Es un hecho: se puede ver y comprobar.",
+    "mal": "Eso es una opinión. El reporte cuenta hechos que se pueden comprobar."
+  }
+]

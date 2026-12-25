@@ -1,0 +1,146 @@
+{
+  "codigo": "SOL",
+  "peligros": {
+    "titulo": "Hay 4 peligros en esta obra",
+    "intro": "Es la una de la tarde y hace mucho calor.",
+    "pista": "Mira la ropa, el agua y dónde está cada persona.",
+    "imagen": "peligros.webp",
+    "alt": "Obra al sol con cinco personas, un toldo, un bidón de agua y un cartel",
+    "puntos": [
+      {
+        "nombre": "Trabajador con la pala",
+        "caja": [14.1, 68.6, 18, 45.1],
+        "peligro": true,
+        "titulo": "Trabaja sin mangas a pleno sol.",
+        "texto": "La piel descubierta recibe toda la radiación. Va camisa de manga larga."
+      },
+      {
+        "nombre": "Bidón de agua",
+        "caja": [33.9, 63.6, 12.8, 23.3],
+        "peligro": true,
+        "titulo": "El bidón está vacío.",
+        "texto": "Con calor se toma un vaso cada 15 a 20 minutos. Hay que llenarlo ya."
+      },
+      {
+        "nombre": "Toldo cerrado",
+        "caja": [53.6, 65.2, 22.8, 52],
+        "peligro": true,
+        "titulo": "El toldo está cerrado y descansan al sol.",
+        "texto": "En la pausa el cuerpo debe enfriarse. Abran el toldo y descansen en la sombra."
+      },
+      {
+        "nombre": "Persona sentada, sola",
+        "caja": [91.1, 73.5, 16.9, 35.3],
+        "peligro": true,
+        "titulo": "Se siente mal y nadie lo acompaña.",
+        "texto": "El mareo es una señal de alerta. Llévalo a la sombra, avisa y no lo dejes solo."
+      },
+      {
+        "nombre": "Elena, trabajadora",
+        "caja": [70.8, 68.6, 10, 45.1],
+        "peligro": false,
+        "titulo": "Elena está bien cubierta.",
+        "texto": "Usa manga larga, cubrenuca en el casco y lentes oscuros. Sigue buscando."
+      },
+      {
+        "nombre": "Cartel de aviso",
+        "caja": [86.9, 22.1, 19.5, 33.3],
+        "peligro": false,
+        "titulo": "El cartel está en su lugar.",
+        "texto": "Recuerda a todos que el sol daña la salud. Sigue buscando."
+      }
+    ]
+  },
+  "pasos": {
+    "titulo": "¿Qué haces primero?",
+    "intro": "Un compañero está confundido y tiene la piel muy caliente.",
+    "cierre": "Actuaste rápido. Enfriarlo a tiempo puede salvarle la vida.",
+    "pasos": [
+      {
+        "titulo": "Pide ayuda",
+        "texto": "Que alguien llame al 106",
+        "porque": "Es una emergencia y la ayuda demora en llegar. Que alguien llame ya."
+      },
+      {
+        "titulo": "Llévalo a la sombra",
+        "texto": "O a un lugar fresco y con aire",
+        "porque": "Ya están llamando. Sácalo del sol: ahí su cuerpo se sigue calentando."
+      },
+      {
+        "titulo": "Quítale la ropa de más",
+        "texto": "Casco, chaleco, camisa y botas",
+        "porque": "Ya está en la sombra. La ropa guarda el calor: retírala antes de mojarlo."
+      },
+      {
+        "titulo": "Enfríalo",
+        "texto": "Agua fría en todo el cuerpo y aire",
+        "porque": "Ya no tiene la ropa de más. Ahora el agua fría llega a la piel."
+      },
+      {
+        "titulo": "Acompáñalo",
+        "texto": "Vigila si responde y respira, hasta que llegue la ayuda",
+        "porque": "Ya lo están enfriando. Puede empeorar: quédate con él hasta que llegue la ayuda."
+      }
+    ]
+  },
+  "decidir": {
+    "decisiones": [
+      {
+        "pregunta": "Son las 11 y el índice UV es 11. Falta pintar un muro al sol y otro bajo techo. ¿Por dónde empiezas?",
+        "imagen": "d1.webp",
+        "alt": "Un trabajador con rodillo entre un muro al sol y otro bajo techo",
+        "opciones": [
+          {
+            "texto": "Por el muro al sol, para salir de eso",
+            "correcta": false,
+            "titulo": "Pasó las peores horas al sol.",
+            "porque": "A esa hora la radiación es más fuerte. Ese muro puede esperar.",
+            "imagen": "d1-a.webp"
+          },
+          {
+            "texto": "Por el muro bajo techo; el otro, después de las 4",
+            "correcta": true,
+            "titulo": "Avanzó en la sombra y evitó lo peor.",
+            "porque": "Cambiar el orden de las tareas protege más que cualquier crema.",
+            "imagen": "d1-b.webp"
+          },
+          {
+            "texto": "Por el muro al sol, con doble bloqueador",
+            "correcta": false,
+            "titulo": "Igual se le quemó la cara.",
+            "porque": "Ningún bloqueador protege al 100 %. No sirve para quedarse más tiempo.",
+            "imagen": "d1-c.webp"
+          }
+        ]
+      },
+      {
+        "pregunta": "Hace calor y Diego dice: «No tengo sed, tomo agua cuando acabe la fila de ladrillos». Falta una hora. ¿Qué haces?",
+        "imagen": "d2.webp",
+        "alt": "Un trabajador coloca ladrillos bajo un toldo mientras una compañera sostiene un vaso",
+        "opciones": [
+          {
+            "texto": "Paramos los dos y tomamos un vaso ahora",
+            "correcta": true,
+            "titulo": "Diego sigue bien y termina la fila.",
+            "porque": "La sed llega tarde. Un vaso cada 15 a 20 minutos lo mantiene bien.",
+            "imagen": "d2-a.webp"
+          },
+          {
+            "texto": "Lo dejo: cada uno sabe cuándo tiene sed",
+            "correcta": false,
+            "titulo": "A la media hora, Diego está mareado.",
+            "porque": "Quien se enferma por calor a veces no se da cuenta. En pareja, uno cuida al otro.",
+            "imagen": "d2-b.webp"
+          },
+          {
+            "texto": "Le traigo una bebida energizante",
+            "correcta": false,
+            "titulo": "Tomó cafeína y azúcar, no lo que necesita.",
+            "porque": "Las energizantes no reemplazan el agua ni la pausa. Ofrécele agua fresca.",
+            "imagen": "d2-c.webp"
+          }
+        ]
+      }
+    ]
+  }
+}

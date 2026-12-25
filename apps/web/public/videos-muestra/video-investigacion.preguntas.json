@@ -1,0 +1,34 @@
+[
+  {
+    "momento": 12.5,
+    "pregunta": "¿Por qué conviene investigar pronto?",
+    "opciones": [
+      "Para sancionar rápido",
+      "Porque las evidencias se pierden",
+      "Para limpiar el área"
+    ],
+    "correcta": 1,
+    "bien": "Las huellas se borran y los recuerdos cambian.",
+    "mal": "No se trata de sancionar ni de limpiar: si esperas, las evidencias se pierden."
+  },
+  {
+    "momento": 27.7,
+    "pregunta": "¿Qué le preguntas a un testigo?",
+    "opciones": [
+      "«¿Verdad que fue su culpa?»",
+      "«¿Seguro que no viste nada?»",
+      "«¿Qué viste desde tu lugar?»"
+    ],
+    "correcta": 2,
+    "bien": "Es una pregunta abierta: no empuja la respuesta.",
+    "mal": "Esa pregunta presiona o sugiere la respuesta. Pide que cuente lo que vio."
+  },
+  {
+    "momento": 44.2,
+    "pregunta": "El piso se moja porque gotea una tubería. ¿Qué corrige la causa?",
+    "opciones": ["Reparar la tubería", "Poner un cartel", "Pedir más cuidado"],
+    "correcta": 0,
+    "bien": "Sin goteo, no hay charco.",
+    "mal": "El agua seguirá cayendo. Hay que reparar la tubería."
+  }
+]

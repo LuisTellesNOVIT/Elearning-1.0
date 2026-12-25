@@ -20,11 +20,23 @@ import { RELOJ_NOTIFICACIONES } from '../src/notificaciones/notificaciones.servi
 import { crearCategoria, crearCurso, type CursoCreado } from './cursos-apoyo.js';
 import { crearEscenario, type Escenario } from './escenario.js';
 import {
+  candadoIntegraciones,
   CABECERA_USUARIO_PRUEBA,
   configuracionDePrueba,
   tokenDesdeBase,
   correoLocalDe,
 } from './utilidades.js';
+import { clienteDuenio } from './datos-acceso.js';
+
+// El correo de la plataforma es una fila única y otro archivo la cambia (CP-NOT-24): se toma el turno
+// compartido para que sus correos no se desvíen mientras corren estas pruebas.
+let soltarIntegraciones: () => Promise<void> = () => Promise.resolve();
+beforeAll(async () => {
+  soltarIntegraciones = await candadoIntegraciones(clienteDuenio(), 'compartido');
+}, 900_000);
+afterAll(async () => {
+  await soltarIntegraciones();
+});
 
 // HU-A06 · Calificaciones (#72) contra PostgreSQL real, con la RLS (#52) y la API conectada como
 // novit_api (#142). RN-CER-07, RN-CER-08, RN-CER-09, RN-SEG-08 y RN-SEG-12. Casos CP-CAL-01 a 07,

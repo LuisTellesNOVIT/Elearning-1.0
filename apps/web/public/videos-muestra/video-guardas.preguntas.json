@@ -1,0 +1,30 @@
+[
+  {
+    "momento": 20.4,
+    "pregunta": "A la máquina le falta una guarda. ¿Qué haces?",
+    "opciones": ["La uso con cuidado", "La uso más lento", "No la uso y aviso"],
+    "correcta": 2,
+    "bien": "Sin guarda, nada separa tus manos del peligro.",
+    "mal": "Ir con cuidado no reemplaza a la guarda. No la uses y avisa."
+  },
+  {
+    "momento": 35.6,
+    "pregunta": "¿Cuándo mides una pieza montada en la máquina?",
+    "opciones": ["Con la máquina detenida", "Con la máquina más lenta", "Apenas la apago"],
+    "correcta": 0,
+    "bien": "Detenida por completo.",
+    "mal": "Al apagarla todavía gira. Espera a que se detenga por completo."
+  },
+  {
+    "momento": 43.1,
+    "pregunta": "¿Qué necesitas antes de meter la mano para destrabarla?",
+    "opciones": [
+      "Presionar la parada",
+      "Poner mi candado y verificar",
+      "Que alguien vigile el botón"
+    ],
+    "correcta": 1,
+    "bien": "Así nadie puede encenderla mientras trabajas.",
+    "mal": "Alguien podría encenderla. Bloquea con tu candado y verifica."
+  }
+]
