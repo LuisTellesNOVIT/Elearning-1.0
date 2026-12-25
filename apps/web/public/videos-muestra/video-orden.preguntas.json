@@ -18,7 +18,11 @@
   {
     "momento": 51.6,
     "pregunta": "¿Con qué recoges un vidrio roto?",
-    "opciones": ["Con la mano, despacio", "Con escoba y recogedor", "Con un trapo"],
+    "opciones": [
+      "Con la mano, despacio",
+      "Con escoba y recogedor",
+      "Con un trapo grueso y doblado"
+    ],
     "correcta": 1,
     "bien": "Tus manos no tocan el filo.",
     "mal": "El vidrio atraviesa el trapo y la piel. Usa escoba y recogedor."

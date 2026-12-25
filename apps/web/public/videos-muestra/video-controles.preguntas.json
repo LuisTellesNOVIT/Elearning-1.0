@@ -2,7 +2,7 @@
   {
     "momento": 10.2,
     "pregunta": "¿Qué control buscas primero?",
-    "opciones": ["Usar casco", "Eliminar el peligro", "Poner un cartel"],
+    "opciones": ["Usar casco", "Eliminar el peligro", "Poner un cartel de advertencia"],
     "correcta": 1,
     "bien": "Es el más efectivo.",
     "mal": "Primero, elimina el peligro. El casco es la última barrera."

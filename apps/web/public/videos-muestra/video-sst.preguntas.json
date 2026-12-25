@@ -2,7 +2,11 @@
   {
     "momento": 13.5,
     "pregunta": "¿Cuál de estos es un peligro?",
-    "opciones": ["Un cable pelado en el piso", "Un extintor en su lugar", "Un pasillo despejado"],
+    "opciones": [
+      "Un cable pelado en el piso",
+      "Un extintor colgado en su lugar",
+      "Un pasillo despejado"
+    ],
     "correcta": 0,
     "bien": "Un peligro es todo lo que puede causar daño.",
     "mal": "Busca lo que puede causar daño: el cable pelado."

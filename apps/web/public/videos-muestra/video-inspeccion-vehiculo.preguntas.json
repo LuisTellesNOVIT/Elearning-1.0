@@ -2,7 +2,7 @@
   {
     "momento": 12.8,
     "pregunta": "¿Qué haces antes de subir?",
-    "opciones": ["Enciendo el motor", "Doy la vuelta completa", "Pregunto si está bien"],
+    "opciones": ["Enciendo el motor", "Doy la vuelta completa", "Pregunto si ayer estaba bien"],
     "correcta": 1,
     "bien": "Ves fugas, llantas y personas cerca.",
     "mal": "Da la vuelta completa antes de subir."
@@ -10,7 +10,7 @@
   {
     "momento": 30.7,
     "pregunta": "Los frenos fallan en la revisión. ¿Qué haces?",
-    "opciones": ["Voy despacio", "Salgo si es cerca", "No salgo y lo reporto"],
+    "opciones": ["Voy despacio", "Salgo solo si es un tramo corto", "No salgo y lo reporto"],
     "correcta": 2,
     "bien": "Queda fuera de servicio.",
     "mal": "No salgas, ni despacio. Repórtalo."

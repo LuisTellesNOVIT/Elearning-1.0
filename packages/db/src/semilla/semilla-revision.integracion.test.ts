@@ -4,7 +4,10 @@ import { serializarSemilla } from '../pruebas/semilla.js';
 import { CURSOS_EN_PARTES } from './datos-partes.js';
 import { HUELLAS_ANTERIORES } from './huellas-bancos.js';
 import { cargarSemilla } from './index.js';
-import { LECCIONES_ANTERIORES } from './huellas-lecciones.js';
+import { LECCIONES_ANTERIORES, VIDEOS_REPETIDOS } from './huellas-lecciones.js';
+import { VIDEOS } from './datos-videos.js';
+import { guardarRecurso } from './semilla-videos.js';
+import { VIDEOS_PROPIOS } from './videos-propios.js';
 import { reorganizarCurso } from './semilla-partes.js';
 import { huellaPregunta, huellaTexto, revisarCurso } from './semilla-revision.js';
 
@@ -119,5 +122,47 @@ describe('Revisión de exámenes y lecciones cargados (T-145, T-148, RN-CUR-05, 
       (HUELLAS_ANTERIORES as Record<string, string>).RCP = huellasAntes ?? '';
       (LECCIONES_ANTERIORES as Record<string, string>)[clave] = leccionAntes ?? '';
     }
+  }, 150_000);
+
+  it('T-158: cambia el video repetido por el propio, solo si nadie lo editó', async () => {
+    const prueba = cliente.$transaction(
+      async (tx) => {
+        await serializarSemilla(tx);
+        await cargarSemilla(tx);
+        const inc = CURSOS_EN_PARTES.find((c) => c.codigo === 'INC');
+        const evac = VIDEOS.find((v) => v.s3_key === VIDEOS_REPETIDOS.INC?.s3_key);
+        if (!inc || !evac) throw new Error('Falta INC.');
+        await reorganizarCurso(tx, inc);
+        const propio = VIDEOS_PROPIOS.humo;
+        const leccion = await tx.leccion.findFirstOrThrow({
+          where: { titulo: propio.leccion, modulo: { curso: { codigo: 'INC', empresa_id: null } } },
+        });
+        expect((await revisarCurso(tx, 'INC')).accion).toBe('al_dia');
+
+        // Como estaba antes: el video de evacuación. Con otro título, NOVIT la editó y se respeta.
+        const recurso_id = await guardarRecurso(tx, evac);
+        const poner = (titulo: string) =>
+          tx.leccion.update({ where: { id: leccion.id }, data: { titulo, recurso_id } });
+        await poner('Video que NOVIT editó');
+        expect((await revisarCurso(tx, 'INC')).accion).toBe('al_dia');
+        await poner(VIDEOS_REPETIDOS.INC?.leccion ?? '');
+        expect(await revisarCurso(tx, 'INC')).toMatchObject({
+          accion: 'actualizado',
+          lecciones: 1,
+        });
+        const despues = await tx.leccion.findUniqueOrThrow({
+          where: { id: leccion.id },
+          include: { recurso: { include: { subtitulos: true } } },
+        });
+        expect(despues.titulo).toBe(propio.leccion);
+        expect(despues.hash_contenido).toBe(leccion.hash_contenido);
+        expect(despues.recurso?.s3_key).toBe(propio.s3_key);
+        expect(despues.recurso?.subtitulos[0]?.vtt_key).toBe(propio.vtt_key);
+        expect((await revisarCurso(tx, 'INC')).accion).toBe('al_dia');
+        throw new Deshacer();
+      },
+      { timeout: 120_000, maxWait: 30_000 },
+    );
+    await expect(prueba).rejects.toBeInstanceOf(Deshacer);
   }, 150_000);
 });

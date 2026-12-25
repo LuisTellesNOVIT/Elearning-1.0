@@ -14,7 +14,7 @@
   {
     "momento": 29.2,
     "pregunta": "¿Con qué enfrías una quemadura?",
-    "opciones": ["Con agua corriente", "Con hielo", "Con pasta dental"],
+    "opciones": ["Con agua corriente", "Con hielo sobre la piel", "Con pasta dental"],
     "correcta": 0,
     "bien": "Al menos 10 minutos, para reducir el daño.",
     "mal": "Eso daña más la piel. Usa agua corriente, al menos 10 minutos."
@@ -22,7 +22,7 @@
   {
     "momento": 43.6,
     "pregunta": "¿Qué haces ante una posible fractura?",
-    "opciones": ["La acomodo con cuidado", "Le pido que la mueva", "La inmovilizo como está"],
+    "opciones": ["La acomodo con mucho cuidado", "Le pido que la mueva", "La inmovilizo como está"],
     "correcta": 2,
     "bien": "Sin acomodarla, evitas dañar más el hueso.",
     "mal": "Moverla puede causar más daño. Inmovilízala en la posición en que está."

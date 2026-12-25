@@ -18,7 +18,11 @@
   {
     "momento": 42.3,
     "pregunta": "Sientes olor a solvente. ¿Qué haces?",
-    "opciones": ["Lo ajusto y sigo", "Respiro por la boca", "Salgo y cambio el cartucho"],
+    "opciones": [
+      "Lo ajusto más y sigo trabajando",
+      "Respiro por la boca",
+      "Salgo y cambio el cartucho"
+    ],
     "correcta": 2,
     "bien": "Puede estar saturado.",
     "mal": "Sal de la zona y cambia el cartucho."
