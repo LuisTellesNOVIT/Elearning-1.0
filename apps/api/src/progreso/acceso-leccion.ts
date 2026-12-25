@@ -60,7 +60,7 @@ export async function abrirLeccion(
   tx: TransaccionPrisma,
   lector: Lector,
   leccionId: string,
-  opciones: { vistaPrevia: boolean },
+  opciones: { vistaPrevia: boolean; tras_reinicio: boolean },
 ): Promise<LeccionAbierta> {
   const fila = await tx.leccion.findFirst({
     where: { id: leccionId },
@@ -80,7 +80,7 @@ export async function abrirLeccion(
       opciones.vistaPrevia && lector.roles.some((r) => ROLES_VISTA_PREVIA.has(r.clave));
     if (!previa) throw noEncontrado();
   } else {
-    await exigirSinPrerrequisitos(tx, lector.alcance.usuario_id, curso.id);
+    await exigirSinPrerrequisitos(tx, lector.alcance.usuario_id, curso.id, opciones);
   }
   return {
     leccion: { id: fila.id, curso_id: curso.id },

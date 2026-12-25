@@ -1,8 +1,10 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { avanceRuta, ETIQUETA_ESTADO_VISIBLE, type EstadoVisible } from '@novit/reglas';
 import { BaseDatos } from '../base-datos/base-datos.js';
+import { CONFIGURACION, type Configuracion } from '../configuracion/configuracion.js';
 import type { MatriculaRespuesta } from '../matricula/matricula.dto.js';
 import { MatriculaService } from '../matricula/matricula.service.js';
+import { permiteReinicioPrueba } from '../matricula/permite-reinicio.js';
 import type { AlcanceSolicitud } from '../seguridad/sesion.js';
 import type { CursoDeMiRutaRespuesta, ListaMisRutasRespuesta } from './mis-rutas.dto.js';
 import { bloqueosDe, cursosAprobadosDe, rutasActivasDe, SIN_BLOQUEO } from './prerrequisitos.js';
@@ -19,6 +21,7 @@ export class MisRutasService {
   constructor(
     private readonly bd: BaseDatos,
     private readonly matriculas: MatriculaService,
+    @Inject(CONFIGURACION) private readonly config: Configuracion,
   ) {}
 
   async misRutas(alcance: AlcanceSolicitud): Promise<ListaMisRutasRespuesta> {
@@ -40,7 +43,10 @@ export class MisRutasService {
         ).map((c) => [c.id, c]),
       );
       const aprobados = await cursosAprobadosDe(tx, alcance.usuario_id);
-      const bloqueos = await bloqueosDe(tx, alcance.usuario_id, cursoIds, { rutas, aprobados });
+      const bloqueos = await bloqueosDe(tx, alcance.usuario_id, cursoIds, {
+        tras_reinicio: permiteReinicioPrueba(this.config),
+        leidos: { rutas, aprobados },
+      });
 
       const datos = rutas.map((ruta) => {
         const lista: CursoDeMiRutaRespuesta[] = [];

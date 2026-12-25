@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { registrarAuditoria, type TransaccionPrisma } from '@novit/db';
 import {
   apruebaCon,
@@ -32,6 +32,8 @@ import {
   venceIntento,
 } from '@novit/reglas';
 import { BaseDatos } from '../base-datos/base-datos.js';
+import { CONFIGURACION, type Configuracion } from '../configuracion/configuracion.js';
+import { permiteReinicioPrueba } from '../matricula/permite-reinicio.js';
 import { exigirSinPrerrequisitos } from '../rutas/prerrequisitos.js';
 import { CertificadosService } from '../certificacion/certificados/certificados.service.js';
 import {
@@ -150,6 +152,7 @@ export class IntentosService {
     private readonly automatizaciones: EventosAutomatizacion,
     private readonly logros: LogrosService,
     private readonly avisos: AvisosPorHecho,
+    @Inject(CONFIGURACION) private readonly config: Configuracion,
   ) {}
 
   /**
@@ -268,7 +271,9 @@ export class IntentosService {
       return await this.conAlcance(alcance, async (tx) => {
         const m = await matriculaPropia(tx, alcance, matriculaId);
         // RN-RUT-04 (P-109, #208): con un prerrequisito de ruta pendiente no se rinde (409).
-        await exigirSinPrerrequisitos(tx, alcance.usuario_id, m.curso_id);
+        await exigirSinPrerrequisitos(tx, alcance.usuario_id, m.curso_id, {
+          tras_reinicio: permiteReinicioPrueba(this.config),
+        });
         const ahora = new Date();
         await cerrarVencidos(tx, m, ahora);
         const actual = await releerMatricula(tx, m.id);

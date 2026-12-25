@@ -11,6 +11,7 @@ import {
   VIGENCIA_URL_SEGUNDOS,
 } from '../infraestructura/archivos/almacen-archivos.js';
 import { CONFIGURACION, type Configuracion } from '../configuracion/configuracion.js';
+import { permiteReinicioPrueba } from '../matricula/permite-reinicio.js';
 import { ArchivosMuestra, urlWebDeVideo } from '../infraestructura/archivos/muestras.js';
 import { abrirLeccion } from './acceso-leccion.js';
 import type { ProgresoLeccionRespuesta, ReproducirRespuesta } from './progreso.dto.js';
@@ -58,7 +59,10 @@ export class ReproductorService {
 
   async reproducir(lector: Lector, leccionId: string): Promise<ReproducirRespuesta> {
     const datos = await this.bd.conAlcance(lector.alcance, async (tx) => {
-      const abierta = await abrirLeccion(tx, lector, leccionId, { vistaPrevia: true });
+      const abierta = await abrirLeccion(tx, lector, leccionId, {
+        vistaPrevia: true,
+        tras_reinicio: permiteReinicioPrueba(this.config),
+      });
       const l = await tx.leccion.findUniqueOrThrow({
         where: { id: abierta.leccion.id },
         select: {
