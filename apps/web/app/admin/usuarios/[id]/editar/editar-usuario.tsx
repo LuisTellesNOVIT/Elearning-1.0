@@ -11,8 +11,8 @@ import {
   type PerfilUsuario,
   type Puesto,
   type Sede,
-} from '../api';
-import estilos from './perfil-usuario.module.css';
+} from '../../api';
+import estilos from '../perfil-usuario.module.css';
 
 interface RolPedido {
   clave: string;

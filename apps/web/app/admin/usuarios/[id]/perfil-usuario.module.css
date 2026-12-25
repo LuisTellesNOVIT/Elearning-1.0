@@ -131,10 +131,6 @@
 }
 
 /* «Editar usuario» (T-138, #569). */
-.editar {
-  margin-left: auto;
-}
-
 .roles {
   display: grid;
   gap: 10px;

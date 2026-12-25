@@ -28,8 +28,8 @@ test('CP-USR-13 y CP-SEG-22: nombrar supervisor a un trabajador que sigue llevan
   await bd().matricula.update({ where: { id: r.matricula }, data: { usuario_id: rosa } });
 
   await iniciarSesionEnNavegador(page, a.maria);
-  await page.goto(`/admin/usuarios/${rosa}`);
-  await page.getByRole('button', { name: 'Editar usuario' }).click();
+  await page.goto('/admin/usuarios');
+  await page.getByRole('link', { name: 'Editar a Rosa Díaz' }).click();
   const formulario = page.getByRole('form', { name: 'Editar a Rosa Díaz' });
   await formulario.getByRole('checkbox', { name: 'Supervisor' }).check();
   expect(await contrasteMinimo(formulario)).toBeGreaterThanOrEqual(4.5);

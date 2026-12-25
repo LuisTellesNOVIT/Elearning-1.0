@@ -487,7 +487,7 @@ describe('HU-T14 · Activación completa (RN-ACT-04 a RN-ACT-08)', () => {
     });
     const vencido = await cel.post(`${base}/${d}/codigo`, { codigo: primero });
     expect(vencido.status).toBe(401);
-    expect(c(vencido).error.mensaje).toBe(MENSAJES_ACTIVACION.codigoIncorrecto);
+    expect(c(vencido).error.mensaje).toBe(MENSAJES_ACTIVACION.codigoVencido);
     await bd.activacion.update({
       where: { id: d },
       data: { otp_expira_en: new Date(Date.now() + 9 * 60_000) },

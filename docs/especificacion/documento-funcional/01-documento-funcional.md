@@ -247,7 +247,7 @@ Alta individual con documento, nombres, puesto, sede, celular y correo (opcional
 
 **Avance y «Ver perfil» (P-178 #433, punto 5; P-184 #456; T-81 #436):** la lista muestra en «Avance» el promedio del avance de los cursos de cada usuario, o «—» si no tiene. «Ver perfil» abre `/admin/usuarios/{id}`, solo lectura: sus datos y sus cursos con estado, avance, nota, fecha límite y vencimiento, los mismos de Calificaciones (RN-CER-07). El supervisor ve los de su sede; fuera del alcance responde 404 (RN-SEG-08).
 
-**«Editar usuario» (T-138 #569):** en «Ver perfil», quien tiene `usuario.gestionar` edita los datos, la sede, el área, el puesto y los roles de empresa (trabajador, supervisor y admin de empresa) con `PATCH /usuarios/{id}`. El supervisor exige una sede y correo verificado, y se le puede habilitar «Aprueba solicitudes de acceso de su sede» (RN-ACT-10). El documento no se cambia, nadie cambia su propio rol (RN-USR-08) y la empresa conserva un admin activo (RN-USR-09). El supervisor sigue viendo el perfil en solo lectura.
+**«Editar» (T-138 #569):** en cada fila de la lista, quien tiene `usuario.gestionar` abre `/admin/usuarios/{id}/editar` y edita los datos, la sede, el área, el puesto y los roles de empresa (trabajador, supervisor y admin de empresa) con `PATCH /usuarios/{id}`. El supervisor exige una sede y correo verificado, y se le puede habilitar «Aprueba solicitudes de acceso de su sede» (RN-ACT-10). El documento no se cambia, nadie cambia su propio rol (RN-USR-08) y la empresa conserva un admin activo (RN-USR-09). «Ver perfil» sigue siendo de solo lectura.
 
 ### 5.3 Cursos, editor y SCORM (HU-A03)
 
