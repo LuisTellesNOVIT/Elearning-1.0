@@ -1,0 +1,182 @@
+{
+  "codigo": "RCP",
+  "peligros": {
+    "titulo": "Hay 4 peligros en este simulacro",
+    "intro": "Practican tres casos: una quemadura en el brazo, una nariz que sangra y una caída de la escalera con golpe en la espalda.",
+    "pista": "Mira qué hacen con cada lesionado y qué hay encima de ellos.",
+    "imagen": "peligros.webp",
+    "alt": "Simulacro en un taller: tres lesionados y dos personas que ayudan, un botiquín, una persona al teléfono y una carga en alto",
+    "puntos": [
+      {
+        "nombre": "Brazo quemado",
+        "caja": [
+          15,
+          62,
+          11,
+          24
+        ],
+        "peligro": true,
+        "titulo": "Le ponen pasta dental en la quemadura.",
+        "texto": "Ni pasta, ni cremas, ni hielo. Va agua corriente al menos 10 minutos."
+      },
+      {
+        "nombre": "Nariz que sangra",
+        "caja": [
+          32,
+          58,
+          13,
+          24
+        ],
+        "peligro": true,
+        "titulo": "Tiene la cabeza hacia atrás.",
+        "texto": "Se inclina hacia adelante y se presionan las fosas nasales."
+      },
+      {
+        "nombre": "Lesionado de la caída",
+        "caja": [
+          68,
+          83,
+          18,
+          21
+        ],
+        "peligro": true,
+        "titulo": "Lo jalan después de un golpe en la espalda.",
+        "texto": "No lo muevas, salvo peligro inmediato. El traslado se hace en bloque y con camilla rígida."
+      },
+      {
+        "nombre": "Carga en alto",
+        "caja": [
+          78.5,
+          23,
+          21,
+          30
+        ],
+        "peligro": true,
+        "titulo": "Hay una carga colgada sobre ellos.",
+        "texto": "La zona no es segura. Primero protege: que aseguren la carga antes de ayudar."
+      },
+      {
+        "nombre": "Botiquín",
+        "caja": [
+          48.5,
+          60,
+          12,
+          20
+        ],
+        "peligro": false,
+        "titulo": "El botiquín está abierto y completo.",
+        "texto": "Tiene gasas, vendas y guantes a la mano. Sigue buscando."
+      },
+      {
+        "nombre": "Persona al teléfono",
+        "caja": [
+          92.5,
+          52,
+          13,
+          28
+        ],
+        "peligro": false,
+        "titulo": "Ya están avisando al 106.",
+        "texto": "Usa el altavoz y no cuelga hasta que se lo indiquen. Sigue buscando."
+      }
+    ]
+  },
+  "pasos": {
+    "titulo": "¿Qué haces primero?",
+    "intro": "Encuentras a una compañera en el suelo. No se mueve.",
+    "cierre": "No te detengas hasta que reaccione, alguien te reemplace o ya no puedas más.",
+    "parte": 1,
+    "pasos": [
+      {
+        "titulo": "Asegura la zona",
+        "texto": "Mira si puedes acercarte sin peligro",
+        "porque": "Todavía no sabes qué le pasó. Si la zona no es segura, habría dos víctimas."
+      },
+      {
+        "titulo": "Pide ayuda",
+        "texto": "Que llamen al 106 y traigan el DEA",
+        "porque": "La zona ya es segura. La ayuda demora en llegar, así que se pide cuanto antes."
+      },
+      {
+        "titulo": "Comprueba si respira",
+        "texto": "Mira si responde, en 10 segundos como máximo",
+        "porque": "La ayuda ya viene. Antes de comprimir, confirma que no respira normal."
+      },
+      {
+        "titulo": "Comprime el pecho",
+        "texto": "Fuerte y rápido, en el centro del pecho",
+        "porque": "No respira normal. Empieza ya, sin esperar a que llegue el DEA."
+      },
+      {
+        "titulo": "Usa el DEA",
+        "texto": "Enciéndelo apenas llegue y sigue su voz",
+        "porque": "Ya estás comprimiendo y llegó el equipo. Úsalo de inmediato: te dice qué hacer."
+      },
+      {
+        "titulo": "Vuelve a comprimir",
+        "texto": "Continúa después de la descarga",
+        "porque": "El DEA ya descargó. El corazón todavía necesita tu ayuda: sigue comprimiendo."
+      }
+    ]
+  },
+  "decidir": {
+    "decisiones": [
+      {
+        "pregunta": "En el comedor, una compañera se atraganta. Está de pie, se toma el cuello y no puede hablar ni toser.",
+        "imagen": "d1.webp",
+        "alt": "Una trabajadora de pie se lleva las manos al cuello junto a una mesa con comida; un compañero se acerca",
+        "opciones": [
+          {
+            "texto": "La animo a toser hasta que salga la comida",
+            "correcta": false,
+            "titulo": "No puede toser y sigue sin aire.",
+            "porque": "Animarla sirve solo si todavía puede toser. Aquí pierdes tiempo valioso.",
+            "imagen": "d1-a.webp"
+          },
+          {
+            "texto": "La echo en el suelo y empiezo a comprimir su pecho",
+            "correcta": false,
+            "titulo": "Está despierta y sigue atorada.",
+            "porque": "La RCP se inicia si deja de responder. Ahora necesita que saques la comida.",
+            "imagen": "d1-b.webp"
+          },
+          {
+            "texto": "Pido ayuda y alterno 5 golpes y 5 compresiones",
+            "correcta": true,
+            "titulo": "Salió la comida y vuelve a respirar.",
+            "porque": "Alterna 5 golpes entre los omóplatos y 5 compresiones en el abdomen. Que llamen al 106.",
+            "imagen": "d1-c.webp"
+          }
+        ]
+      },
+      {
+        "pregunta": "Una compañera cae al suelo y empieza a convulsionar. Hay una silla y una caja de herramientas a su lado.",
+        "imagen": "d2.webp",
+        "alt": "Una trabajadora en el suelo se sacude entre una silla y una caja de herramientas; un compañero la mira",
+        "opciones": [
+          {
+            "texto": "Le sujeto los brazos para que no se golpee",
+            "correcta": false,
+            "titulo": "La fuerzas y puedes lastimarla.",
+            "porque": "Sujetarla no detiene la convulsión. La silla y la caja siguen a su lado.",
+            "imagen": "d2-a.webp"
+          },
+          {
+            "texto": "Retiro los objetos y protejo su cabeza",
+            "correcta": true,
+            "titulo": "La convulsión pasa sin golpes.",
+            "porque": "Cuando termine, ponla de costado. Llama al 106 si dura más de 5 minutos.",
+            "imagen": "d2-b.webp"
+          },
+          {
+            "texto": "Le pongo una cuchara entre los dientes",
+            "correcta": false,
+            "titulo": "Puedes romperle un diente.",
+            "porque": "Nunca pongas nada en su boca: la puedes lastimar o ahogar.",
+            "imagen": "d2-c.webp"
+          }
+        ]
+      }
+    ]
+  }
+}

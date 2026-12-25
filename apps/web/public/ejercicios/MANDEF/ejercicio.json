@@ -1,0 +1,182 @@
+{
+  "codigo": "MANDEF",
+  "peligros": {
+    "titulo": "Hay 4 peligros en esta camioneta",
+    "intro": "El motor está encendido y quieren salir ya.",
+    "pista": "Mira debajo, las llantas y a cada ocupante.",
+    "imagen": "peligros.webp",
+    "alt": "Camioneta con el motor encendido, el conductor en la cabina, una persona en la tolva y el equipo de emergencia al lado",
+    "puntos": [
+      {
+        "nombre": "Tolva",
+        "caja": [
+          22.5,
+          52,
+          13,
+          19
+        ],
+        "peligro": true,
+        "titulo": "Una persona viaja en la tolva.",
+        "texto": "Ahí no hay asiento ni cinturón. Todos van sentados en la cabina, aunque el trayecto sea corto."
+      },
+      {
+        "nombre": "Llanta trasera",
+        "caja": [
+          26.5,
+          75,
+          12,
+          21
+        ],
+        "peligro": true,
+        "titulo": "La llanta tiene un corte profundo.",
+        "texto": "Puede reventar en la vía. La camioneta queda fuera de servicio hasta su reparación."
+      },
+      {
+        "nombre": "Debajo del motor",
+        "caja": [
+          47.5,
+          82,
+          15,
+          17
+        ],
+        "peligro": true,
+        "titulo": "Hay una fuga debajo.",
+        "texto": "Puede ser líquido de frenos. No se sale: se reporta y se espera la reparación."
+      },
+      {
+        "nombre": "Conductor",
+        "caja": [
+          54.5,
+          53,
+          15,
+          17
+        ],
+        "peligro": true,
+        "titulo": "El conductor mira el celular.",
+        "texto": "Con el motor encendido, su atención va en la vía. El celular no se usa al conducir."
+      },
+      {
+        "nombre": "Pértiga",
+        "caja": [
+          28.6,
+          21,
+          11,
+          16
+        ],
+        "peligro": false,
+        "titulo": "La pértiga con banderín está bien.",
+        "texto": "Ayuda a que los equipos pesados vean la camioneta. Sigue buscando."
+      },
+      {
+        "nombre": "Equipo de emergencia",
+        "caja": [
+          90,
+          80,
+          18,
+          24
+        ],
+        "peligro": false,
+        "titulo": "El equipo de emergencia está listo.",
+        "texto": "Tiene extintor, botiquín y cono. Se revisa al inicio de cada turno. Sigue buscando."
+      }
+    ]
+  },
+  "pasos": {
+    "parte": 1,
+    "titulo": "¿Qué haces primero?",
+    "intro": "Empieza tu turno y vas a salir con la camioneta.",
+    "cierre": "Tu camioneta está lista y te ven.",
+    "pasos": [
+      {
+        "titulo": "Revísate tú",
+        "texto": "¿Dormiste bien? ¿Licencia y autorización vigentes?",
+        "porque": "Antes de mirar la camioneta, confirma que tú puedes conducir hoy."
+      },
+      {
+        "titulo": "Da la vuelta de 360°",
+        "texto": "Mira llantas, luces, daños y fugas, y anótalo",
+        "porque": "Tú estás en condiciones. Antes de subir, mira la camioneta por fuera."
+      },
+      {
+        "titulo": "Sube y revisa la cabina",
+        "texto": "Frenos, bocina, alarma de retroceso y tablero",
+        "porque": "Por fuera todo está bien. Falta comprobar los controles antes de llevar a alguien."
+      },
+      {
+        "titulo": "Cinturones",
+        "texto": "Todos sentados y abrochados",
+        "porque": "Los controles funcionan. Nadie se mueve hasta que todos estén sujetos."
+      },
+      {
+        "titulo": "Avisa",
+        "texto": "Toca la bocina y verifica que nadie esté cerca",
+        "porque": "Ya están todos listos. Antes de mover el vehículo, avisa a los de afuera."
+      },
+      {
+        "titulo": "Sal",
+        "texto": "Avanza de frente, con las luces encendidas",
+        "porque": "Ya avisaste y no hay nadie cerca. Es el momento de salir."
+      }
+    ]
+  },
+  "decidir": {
+    "decisiones": [
+      {
+        "pregunta": "Un camión minero va delante y levanta mucho polvo. Casi no ves la vía. ¿Qué haces?",
+        "imagen": "d1.webp",
+        "alt": "Vista desde el volante: un camión minero adelante, entre una nube de polvo",
+        "opciones": [
+          {
+            "texto": "Me acerco al camión para no perderlo de vista",
+            "correcta": false,
+            "titulo": "El camión frenó y casi lo chocas.",
+            "porque": "Tan cerca no te da tiempo de frenar. Sin buena vista necesitas más distancia, no menos.",
+            "imagen": "d1-a.webp"
+          },
+          {
+            "texto": "Lo adelanto rápido para salir del polvo",
+            "correcta": false,
+            "titulo": "Venía otra camioneta de frente.",
+            "porque": "El polvo la tapaba. Nunca se adelanta sin visibilidad.",
+            "imagen": "d1-b.webp"
+          },
+          {
+            "texto": "Bajo la velocidad o paro en un lugar seguro",
+            "correcta": true,
+            "titulo": "Esperas a que el polvo baje.",
+            "porque": "Estás fuera de la vía, con las luces encendidas. Sigues cuando vuelves a ver bien.",
+            "imagen": "d1-c.webp"
+          }
+        ]
+      },
+      {
+        "pregunta": "Vas a 60 km/h y suena tu celular. Es tu jefe. ¿Qué haces?",
+        "imagen": "d2.webp",
+        "alt": "Vista desde el volante: la vía libre y un celular que suena sobre el tablero",
+        "opciones": [
+          {
+            "texto": "Contesto rápido: solo son dos segundos",
+            "correcta": false,
+            "titulo": "Levantas la vista y hay una roca en la vía.",
+            "porque": "A 60 km/h, 2 segundos sin mirar son más de 30 metros a ciegas.",
+            "imagen": "d2-a.webp"
+          },
+          {
+            "texto": "Me detengo en una zona autorizada y llamo",
+            "correcta": true,
+            "titulo": "Hablas tranquilo, con la camioneta detenida.",
+            "porque": "Una llamada puede esperar unos minutos. La vía, no.",
+            "imagen": "d2-b.webp"
+          },
+          {
+            "texto": "Lo pongo en altavoz mientras sigo manejando",
+            "correcta": false,
+            "titulo": "Te distraes y te vas hacia la berma.",
+            "porque": "Buscar el botón te quitó la vista de la vía. El celular no se usa al conducir.",
+            "imagen": "d2-c.webp"
+          }
+        ]
+      }
+    ]
+  }
+}

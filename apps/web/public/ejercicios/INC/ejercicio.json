@@ -1,0 +1,182 @@
+{
+  "codigo": "INC",
+  "peligros": {
+    "titulo": "Hay 4 peligros de incendio en el taller",
+    "intro": "Todo parece tranquilo, pero aquí podría empezar un incendio.",
+    "pista": "Mira el techo, la pared y el piso. Piensa también en qué te faltaría para responder.",
+    "imagen": "peligros.webp",
+    "alt": "Taller con una salida, un extintor detrás de cajas, un detector en el techo, trapos en el piso, una toma de corriente y un recipiente metálico",
+    "puntos": [
+      {
+        "nombre": "Extintor",
+        "caja": [
+          33.2,
+          67,
+          16,
+          39
+        ],
+        "peligro": true,
+        "titulo": "Las cajas tapan el extintor.",
+        "texto": "En una emergencia no llegarías a tiempo. Debe estar visible y sin obstáculos."
+      },
+      {
+        "nombre": "Detector de humo",
+        "caja": [
+          57.2,
+          14,
+          14,
+          18
+        ],
+        "peligro": true,
+        "titulo": "El detector de humo está tapado.",
+        "texto": "Así no puede dar el aviso temprano. Nunca se cubre: retira la bolsa y repórtalo."
+      },
+      {
+        "nombre": "Trapos en el piso",
+        "caja": [
+          55.5,
+          85,
+          19,
+          18
+        ],
+        "peligro": true,
+        "titulo": "Hay trapos con aceite en el piso.",
+        "texto": "Arden con facilidad. Van en un recipiente metálico con tapa."
+      },
+      {
+        "nombre": "Toma de corriente",
+        "caja": [
+          71.5,
+          42.5,
+          13,
+          32
+        ],
+        "peligro": true,
+        "titulo": "La toma está sobrecargada.",
+        "texto": "Demasiados equipos juntos la calientan. No la uses así: avisa para que la revisen."
+      },
+      {
+        "nombre": "Salida",
+        "caja": [
+          10.2,
+          45,
+          14,
+          44
+        ],
+        "peligro": false,
+        "titulo": "La salida está libre.",
+        "texto": "Tiene señal y nada bloquea el paso. Sigue buscando."
+      },
+      {
+        "nombre": "Recipiente metálico",
+        "caja": [
+          81.3,
+          80.5,
+          10,
+          21
+        ],
+        "peligro": false,
+        "titulo": "El recipiente está bien cerrado.",
+        "texto": "Es metálico y tiene tapa: ahí van los trapos con aceite. Sigue buscando."
+      }
+    ]
+  },
+  "pasos": {
+    "titulo": "¿Qué haces primero?",
+    "intro": "Empieza un fuego pequeño y tienes un extintor adecuado cerca.",
+    "cierre": "Pide la recarga del extintor y vigila que el fuego no se reavive.",
+    "parte": 1,
+    "pasos": [
+      {
+        "titulo": "Da la alarma",
+        "texto": "Activa la alarma o avisa a la brigada",
+        "porque": "Nadie sabe todavía del fuego. Avisa antes de intentar apagarlo."
+      },
+      {
+        "titulo": "Asegura tu salida",
+        "texto": "Fuego pequeño y la salida a tu espalda",
+        "porque": "La alarma ya está dada. Antes de usar el extintor, confirma que podrás salir."
+      },
+      {
+        "titulo": "Hala el pasador",
+        "texto": "Retira el seguro del extintor",
+        "porque": "Ya es seguro actuar, pero el extintor sigue trabado. Sin quitar el pasador no descarga."
+      },
+      {
+        "titulo": "Apunta a la base",
+        "texto": "Dirige la boquilla a la base del fuego",
+        "porque": "El seguro ya está fuera. Apunta antes de descargar: el agente dura pocos segundos."
+      },
+      {
+        "titulo": "Aprieta y barre",
+        "texto": "Presiona la manija y mueve de lado a lado",
+        "porque": "Ya estás apuntando a la base. Ahora toca descargar."
+      },
+      {
+        "titulo": "Retrocede mirando el fuego",
+        "texto": "Aléjate sin darle la espalda",
+        "porque": "Ya descargaste. Aléjate con cuidado, porque el fuego puede volver a encenderse."
+      }
+    ]
+  },
+  "decidir": {
+    "decisiones": [
+      {
+        "pregunta": "Se prende una bandeja con aceite. El fuego es pequeño, ya diste la alarma y la salida está detrás de ti.",
+        "imagen": "d1.webp",
+        "alt": "Un trabajador frente a una bandeja con aceite en llamas; hay un balde con agua y un extintor",
+        "opciones": [
+          {
+            "texto": "Le echo el balde de agua que tengo al lado",
+            "correcta": false,
+            "titulo": "El agua esparció el fuego.",
+            "porque": "El aceite en llamas salta con el agua. En líquidos inflamables, nunca uses agua.",
+            "imagen": "d1-a.webp"
+          },
+          {
+            "texto": "Uso el extintor de polvo y apunto a la base",
+            "correcta": true,
+            "titulo": "El fuego se apaga y tu salida sigue libre.",
+            "porque": "El polvo químico seco sirve para líquidos inflamables. Si el fuego creciera, saldrías de inmediato.",
+            "imagen": "d1-b.webp"
+          },
+          {
+            "texto": "Lo golpeo con mi casaca hasta apagarlo",
+            "correcta": false,
+            "titulo": "La casaca se prendió.",
+            "porque": "La tela también arde y mueve el aceite. Te acercaste demasiado y el fuego creció.",
+            "imagen": "d1-c.webp"
+          }
+        ]
+      },
+      {
+        "pregunta": "Estás en una oficina. El fuego llegó al pasillo y no puedes salir. El humo entra por la puerta.",
+        "imagen": "d2.webp",
+        "alt": "Una persona en una oficina mira la puerta cerrada, por donde entra humo; al otro lado hay una ventana",
+        "opciones": [
+          {
+            "texto": "Abro la puerta y cruzo el pasillo corriendo",
+            "correcta": false,
+            "titulo": "El humo llenó la oficina en segundos.",
+            "porque": "Al abrir, dejaste entrar el humo y el calor. El humo causa más muertes que las llamas.",
+            "imagen": "d2-a.webp"
+          },
+          {
+            "texto": "Me escondo bajo el escritorio y espero ayuda",
+            "correcta": false,
+            "titulo": "El humo sigue entrando y nadie te ve.",
+            "porque": "Las rendijas quedaron abiertas. Además, los bomberos no saben dónde estás.",
+            "imagen": "d2-b.webp"
+          },
+          {
+            "texto": "Tapo las rendijas y pido ayuda por la ventana",
+            "correcta": true,
+            "titulo": "Entra menos humo y ya te vieron.",
+            "porque": "Los trapos frenan el humo. En la ventana, quienes te ayudan saben dónde encontrarte.",
+            "imagen": "d2-c.webp"
+          }
+        ]
+      }
+    ]
+  }
+}

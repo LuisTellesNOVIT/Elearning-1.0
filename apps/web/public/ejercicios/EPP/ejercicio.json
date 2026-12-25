@@ -1,0 +1,181 @@
+{
+  "codigo": "EPP",
+  "peligros": {
+    "titulo": "Hay 4 peligros con el EPP de este taller",
+    "intro": "El turno ya empezó. Revisa cómo usan y cuidan su equipo.",
+    "pista": "Mira las manos, los oídos, la mesa y el piso.",
+    "imagen": "peligros.webp",
+    "alt": "Taller con un casillero, una mesa con un guante, tres trabajadores con casco, un respirador en el piso y una máquina ruidosa",
+    "puntos": [
+      {
+        "nombre": "Guante sobre la mesa",
+        "caja": [
+          38,
+          58,
+          11,
+          24
+        ],
+        "peligro": true,
+        "titulo": "El guante tiene huecos.",
+        "texto": "Un guante roto ya no protege. No lo uses: repórtalo y pide el cambio."
+      },
+      {
+        "nombre": "Manos y plancha",
+        "caja": [
+          61.2,
+          58,
+          12.6,
+          25
+        ],
+        "peligro": true,
+        "titulo": "Carga una plancha con filo sin guantes.",
+        "texto": "El borde puede cortar. Para esta tarea se usan guantes anticorte."
+      },
+      {
+        "nombre": "Respirador",
+        "caja": [
+          65.5,
+          89.5,
+          16,
+          17
+        ],
+        "peligro": true,
+        "titulo": "El respirador quedó en el piso sucio.",
+        "texto": "Sucio o deformado no protege. Se guarda en un lugar limpio, seco y designado."
+      },
+      {
+        "nombre": "Oídos del operador",
+        "caja": [
+          78,
+          50,
+          12,
+          20
+        ],
+        "peligro": true,
+        "titulo": "Lleva las orejeras en el cuello.",
+        "texto": "Junto a una máquina ruidosa deben cubrir los oídos todo el tiempo, no solo a ratos."
+      },
+      {
+        "nombre": "Casillero",
+        "caja": [
+          10.2,
+          66.5,
+          17.5,
+          48
+        ],
+        "peligro": false,
+        "titulo": "El casillero está ordenado.",
+        "texto": "El equipo está limpio, seco y en su lugar. Sigue buscando."
+      },
+      {
+        "nombre": "Supervisor",
+        "caja": [
+          26.6,
+          66.5,
+          10.5,
+          48
+        ],
+        "peligro": false,
+        "titulo": "El supervisor lleva su equipo completo.",
+        "texto": "Casco, lentes, orejeras bien puestas y chaleco. Sigue buscando."
+      }
+    ]
+  },
+  "pasos": {
+    "titulo": "¿Qué haces primero?",
+    "intro": "Te asignan una tarea que necesita equipo de protección.",
+    "cierre": "Tu equipo está listo para protegerte también mañana.",
+    "pasos": [
+      {
+        "titulo": "Conoce el peligro",
+        "texto": "Mira en el IPERC qué riesgos tiene la tarea",
+        "porque": "Todavía no sabes de qué debes protegerte. El equipo se define según el peligro."
+      },
+      {
+        "titulo": "Pide el equipo correcto",
+        "texto": "Adecuado al riesgo y de tu talla",
+        "porque": "Ya conoces el peligro. Falta tener el equipo que corresponde."
+      },
+      {
+        "titulo": "Revísalo",
+        "texto": "Busca fisuras, cortes, desgaste y fecha vencida",
+        "porque": "Ya tienes el equipo, pero no sabes si está en buen estado. Uno dañado no protege."
+      },
+      {
+        "titulo": "Póntelo y ajústalo",
+        "texto": "Firme, bien sellado y sin molestias",
+        "porque": "El equipo está en buen estado. Colócalo antes de entrar a la zona de riesgo."
+      },
+      {
+        "titulo": "Úsalo toda la tarea",
+        "texto": "No te lo quites ni por unos minutos",
+        "porque": "Ya lo llevas puesto y ajustado. Ahora toca trabajar sin quitártelo."
+      },
+      {
+        "titulo": "Límpialo y guárdalo",
+        "texto": "En un lugar limpio, seco y designado",
+        "porque": "La tarea terminó. Falta dejar el equipo listo para el próximo uso."
+      }
+    ]
+  },
+  "decidir": {
+    "decisiones": [
+      {
+        "pregunta": "Vas a pasar un líquido químico de un bidón a un balde. Puede salpicar. ¿Cómo proteges tus ojos?",
+        "imagen": "d1.webp",
+        "alt": "Una trabajadora con guantes sostiene un bidón sobre un balde",
+        "opciones": [
+          {
+            "texto": "Uso los lentes de seguridad que ya tengo puestos",
+            "correcta": false,
+            "titulo": "La salpicadura entró por el costado.",
+            "porque": "Esos lentes son para partículas. Dejan espacios por donde pasa el líquido.",
+            "imagen": "d1-a.webp"
+          },
+          {
+            "texto": "Vierto rápido y con la cara volteada",
+            "correcta": false,
+            "titulo": "Sin mirar, salpicó mucho más.",
+            "porque": "La prisa aumenta la salpicadura, y voltear la cara no cierra el paso del líquido a tus ojos.",
+            "imagen": "d1-b.webp"
+          },
+          {
+            "texto": "Pido lentes herméticos antes de empezar",
+            "correcta": true,
+            "titulo": "El líquido no llegó a tus ojos.",
+            "porque": "Los lentes herméticos sellan alrededor de los ojos. Son los indicados para salpicaduras químicas.",
+            "imagen": "d1-c.webp"
+          }
+        ]
+      },
+      {
+        "pregunta": "Hoy trabajas en una zona con mucho polvo. Tienes barba y te dan un respirador de media cara.",
+        "imagen": "d2.webp",
+        "alt": "Un trabajador con barba y respirador frente a una zona con polvo",
+        "opciones": [
+          {
+            "texto": "Ajusto más las correas y entro",
+            "correcta": false,
+            "titulo": "El polvo entra por los bordes.",
+            "porque": "La barba separa el respirador de la piel. Aunque ajustes las correas, no sella.",
+            "imagen": "d2-a.webp"
+          },
+          {
+            "texto": "Aviso y no entro hasta que selle bien",
+            "correcta": true,
+            "titulo": "Sin barba, el respirador quedó pegado al rostro.",
+            "porque": "Primero se resuelve el sello y después se entra. Así el aire pasa solo por el filtro.",
+            "imagen": "d2-b.webp"
+          },
+          {
+            "texto": "Me pongo un paño debajo del respirador",
+            "correcta": false,
+            "titulo": "Con el paño quedaron más espacios abiertos.",
+            "porque": "El paño levanta los bordes y el polvo pasa. Nada debe ir entre el respirador y tu rostro.",
+            "imagen": "d2-c.webp"
+          }
+        ]
+      }
+    ]
+  }
+}

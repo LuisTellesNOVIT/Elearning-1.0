@@ -1,0 +1,181 @@
+{
+  "codigo": "RESP",
+  "peligros": {
+    "titulo": "Hay 4 peligros en este taller",
+    "intro": "En el taller hay polvo y vapores que se pueden respirar.",
+    "pista": "Mira de dónde salen el polvo y los vapores, y cómo usa cada uno su respirador.",
+    "imagen": "peligros.webp",
+    "alt": "Taller con una lata de solvente, un trabajador frente a un espejo, otro con el respirador en el cuello, una trabajadora que corta un bloque y un extractor",
+    "puntos": [
+      {
+        "nombre": "Lata en la mesa",
+        "caja": [
+          10,
+          51,
+          16,
+          28
+        ],
+        "peligro": true,
+        "titulo": "El solvente está destapado.",
+        "texto": "Suelta vapores que respira todo el taller. Tápalo o trabaja con extracción."
+      },
+      {
+        "nombre": "Trabajador del espejo",
+        "caja": [
+          31.5,
+          40.3,
+          26,
+          39
+        ],
+        "peligro": true,
+        "titulo": "La barba no deja sellar el respirador.",
+        "texto": "El aire contaminado entra por los bordes. La cara debe estar afeitada donde sella."
+      },
+      {
+        "nombre": "Trabajador de casco azul",
+        "caja": [
+          50,
+          52,
+          9.5,
+          46
+        ],
+        "peligro": true,
+        "titulo": "Lleva el respirador en el cuello.",
+        "texto": "Hay polvo en el aire y no lo protege. Debe cubrir la nariz y el mentón."
+      },
+      {
+        "nombre": "Corte del bloque",
+        "caja": [
+          63,
+          47,
+          15.5,
+          34
+        ],
+        "peligro": true,
+        "titulo": "Cortan el bloque en seco.",
+        "texto": "El polvo de concreto daña los pulmones de todos. Humedece el corte o usa extracción."
+      },
+      {
+        "nombre": "Bolsa en la repisa",
+        "caja": [
+          10,
+          20,
+          14,
+          23
+        ],
+        "peligro": false,
+        "titulo": "Este respirador está bien guardado.",
+        "texto": "Está limpio y en una bolsa cerrada. Sigue buscando."
+      },
+      {
+        "nombre": "Extractor",
+        "caja": [
+          90.5,
+          38,
+          15,
+          48
+        ],
+        "peligro": false,
+        "titulo": "El extractor se lleva los vapores.",
+        "texto": "Los atrapa donde salen, antes de que los respires. Aquí todo está bien."
+      }
+    ]
+  },
+  "pasos": {
+    "titulo": "¿Cómo usas tu respirador?",
+    "intro": "Ya pasaste la evaluación médica y la prueba de ajuste.",
+    "cierre": "Si sientes olor o te cuesta respirar, sal de la zona.",
+    "pasos": [
+      {
+        "titulo": "Elige",
+        "texto": "Filtro o cartucho según lo que hay en el aire",
+        "porque": "Primero necesitas el correcto. Si no es para ese contaminante, lo demás no te protege."
+      },
+      {
+        "titulo": "Revisa",
+        "texto": "Mira las bandas, las válvulas y la pieza facial",
+        "porque": "Ya tienes el correcto. Antes de ponértelo, comprueba que no esté dañado."
+      },
+      {
+        "titulo": "Colócalo",
+        "texto": "Cubre la nariz y el mentón",
+        "porque": "Está en buen estado. Ponlo en su lugar antes de ajustar las bandas."
+      },
+      {
+        "titulo": "Ajusta las bandas",
+        "texto": "Que queden firmes y sin torcerse",
+        "porque": "Ya cubre la nariz y el mentón. Las bandas lo mantienen pegado a tu cara."
+      },
+      {
+        "titulo": "Verifica el sello",
+        "texto": "Inhala y exhala: no debe haber fugas",
+        "porque": "Solo puedes probar el sello con las bandas ajustadas, y siempre antes de entrar."
+      },
+      {
+        "titulo": "Entra",
+        "texto": "Empieza el trabajo con el respirador puesto",
+        "porque": "Entras al final, cuando ya sabes que no hay fugas."
+      }
+    ]
+  },
+  "decidir": {
+    "decisiones": [
+      {
+        "pregunta": "Vas a trabajar con amoniaco. Tu respirador tiene cartuchos negros, los de solventes. ¿Qué haces?",
+        "imagen": "d1.webp",
+        "alt": "Una trabajadora sostiene un respirador con cartuchos negros frente a un tambor de amoniaco",
+        "opciones": [
+          {
+            "texto": "Uso los negros: también son para gases",
+            "correcta": false,
+            "titulo": "El amoniaco pasó por los cartuchos.",
+            "porque": "El negro protege de vapores orgánicos, como los solventes. No sirve para amoniaco.",
+            "imagen": "d1-a.webp"
+          },
+          {
+            "texto": "Me pongo dos mascarillas quirúrgicas",
+            "correcta": false,
+            "titulo": "El amoniaco entró por los bordes.",
+            "porque": "Una mascarilla quirúrgica no sella ni retiene gases, aunque uses dos.",
+            "imagen": "d1-b.webp"
+          },
+          {
+            "texto": "No empiezo y pido cartuchos verdes",
+            "correcta": true,
+            "titulo": "Ahora sí tienes el cartucho correcto.",
+            "porque": "El verde protege del amoniaco. Lee la etiqueta y protege también tus ojos: el amoniaco los irrita.",
+            "imagen": "d1-c.webp"
+          }
+        ]
+      },
+      {
+        "pregunta": "Tapas la válvula, exhalas suave y sientes que sale aire por los bordes. Ya es hora de entrar.",
+        "imagen": "d2.webp",
+        "alt": "Un trabajador tapa la válvula de su respirador y el aire escapa por los costados",
+        "opciones": [
+          {
+            "texto": "Entro así: es una fuga pequeña",
+            "correcta": false,
+            "titulo": "El polvo entra por donde salía el aire.",
+            "porque": "Por una fuga pequeña también respiras el contaminante. Sin sello no hay protección.",
+            "imagen": "d2-a.webp"
+          },
+          {
+            "texto": "Lo acomodo y repito la prueba",
+            "correcta": true,
+            "titulo": "Ya no hay fugas: puedes entrar.",
+            "porque": "Si hay fugas, ajusta y repite. Si continúan, no entres y pide otro respirador.",
+            "imagen": "d2-b.webp"
+          },
+          {
+            "texto": "Pongo una tela debajo del borde",
+            "correcta": false,
+            "titulo": "Con la tela, la fuga es mayor.",
+            "porque": "Nada debe quedar entre el borde y tu piel. La tela rompe el sello.",
+            "imagen": "d2-c.webp"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,177 @@
+{
+  "codigo": "DATOS",
+  "peligros": {
+    "titulo": "Hay 4 peligros para los datos",
+    "intro": "Una oficina a la hora del almuerzo.",
+    "pista": "Mira los papeles y las pantallas.",
+    "imagen": "peligros.webp",
+    "alt": "Oficina con una impresora, dos escritorios con computadora, un tacho, una trituradora y un archivador",
+    "puntos": [
+      {
+        "nombre": "Impresora",
+        "caja": [
+          8.6,
+          70,
+          14,
+          40
+        ],
+        "peligro": true,
+        "titulo": "Hay hojas olvidadas en la impresora.",
+        "texto": "Tienen datos de personas y cualquiera puede verlas. Recógelas apenas salen."
+      },
+      {
+        "nombre": "Papel en el monitor",
+        "caja": [
+          28.5,
+          54,
+          18,
+          24
+        ],
+        "peligro": true,
+        "titulo": "La clave está pegada en el monitor.",
+        "texto": "Quien pase por ahí puede usarla. Tu clave no se escribe en un papel ni se comparte."
+      },
+      {
+        "nombre": "Escritorio vacío",
+        "caja": [
+          54.5,
+          54,
+          16,
+          24
+        ],
+        "peligro": true,
+        "titulo": "La computadora quedó abierta y sola.",
+        "texto": "La ficha de una persona está a la vista. Bloquea la pantalla cada vez que te levantas."
+      },
+      {
+        "nombre": "Tacho",
+        "caja": [
+          69.5,
+          72,
+          9.5,
+          26
+        ],
+        "peligro": true,
+        "titulo": "Botaron hojas enteras con datos.",
+        "texto": "Alguien puede sacarlas y leerlas. Los papeles con datos se destruyen antes de botarlos."
+      },
+      {
+        "nombre": "Trituradora",
+        "caja": [
+          84,
+          68,
+          9.5,
+          34
+        ],
+        "peligro": false,
+        "titulo": "La trituradora está bien usada.",
+        "texto": "Los papeles con datos se destruyen antes de ir a la basura. Sigue buscando."
+      },
+      {
+        "nombre": "Archivador",
+        "caja": [
+          94,
+          63,
+          10.5,
+          42
+        ],
+        "peligro": false,
+        "titulo": "El archivador está cerrado con candado.",
+        "texto": "Los papeles con datos se guardan bajo llave. Sigue buscando."
+      }
+    ]
+  },
+  "pasos": {
+    "titulo": "¿Qué haces primero?",
+    "intro": "Necesitas datos de tus compañeros para una actividad.",
+    "cierre": "Usaste los datos con permiso y los cuidaste hasta el final.",
+    "parte": 1,
+    "pasos": [
+      {
+        "titulo": "Define para qué",
+        "texto": "Ten claro el uso que darás a los datos",
+        "porque": "Sin un motivo claro no puedes explicar nada ni saber qué datos te hacen falta."
+      },
+      {
+        "titulo": "Pide permiso",
+        "texto": "Explica el uso y deja que la persona decida",
+        "porque": "Ya sabes para qué son. Ahora cuéntaselo a la persona, antes de pedirle sus datos."
+      },
+      {
+        "titulo": "Recoge lo necesario",
+        "texto": "Pide solo los datos que vas a usar",
+        "porque": "Ya tienes el permiso. Recoge solo lo que sirve para el uso que explicaste."
+      },
+      {
+        "titulo": "Guarda bajo llave",
+        "texto": "No dejes los papeles a la vista",
+        "porque": "Ya tienes los datos en tus manos. Desde este momento te toca cuidarlos."
+      },
+      {
+        "titulo": "Destruye el papel",
+        "texto": "Tritúralo antes de botarlo",
+        "porque": "Es lo último: se destruye cuando ya no se va a usar y toca botarlo."
+      }
+    ]
+  },
+  "decidir": {
+    "decisiones": [
+      {
+        "pregunta": "Encuentras una memoria USB en el pasillo. No sabes de quién es. ¿Qué haces?",
+        "imagen": "d1.webp",
+        "alt": "Un trabajador mira una memoria USB que está en el suelo",
+        "opciones": [
+          {
+            "texto": "La conecto para ver de quién es",
+            "correcta": false,
+            "titulo": "La computadora mostró una alerta.",
+            "porque": "Una memoria desconocida puede traer un programa dañino. No se conecta, ni para mirar.",
+            "imagen": "d1-a.webp"
+          },
+          {
+            "texto": "La llevo a Tecnología, sin conectarla",
+            "correcta": true,
+            "titulo": "Tecnología la recibe y la revisa.",
+            "porque": "Ellos saben qué hacer con ella. Tu equipo y los datos de todos siguen protegidos.",
+            "imagen": "d1-b.webp"
+          },
+          {
+            "texto": "La dejo en una mesa, por si la buscan",
+            "correcta": false,
+            "titulo": "Una compañera la encontró y la conectó.",
+            "porque": "El riesgo solo cambió de manos. Una memoria desconocida se entrega a Tecnología.",
+            "imagen": "d1-c.webp"
+          }
+        ]
+      },
+      {
+        "pregunta": "Te llaman por teléfono: «Soy de Tecnología, dime tu clave». ¿Qué haces?",
+        "imagen": "d2.webp",
+        "alt": "Una trabajadora recibe una llamada en la que le piden su clave",
+        "opciones": [
+          {
+            "texto": "Se la digo, porque es de Tecnología",
+            "correcta": false,
+            "titulo": "Un extraño entró a tu cuenta.",
+            "porque": "La llamada era un engaño. Tu clave no se le da a nadie, ni a Tecnología.",
+            "imagen": "d2-a.webp"
+          },
+          {
+            "texto": "Le pido su nombre y luego se la digo",
+            "correcta": false,
+            "titulo": "Te dio un nombre inventado.",
+            "porque": "Un nombre no prueba quién llama. Y aunque fuera cierto, tu clave es solo tuya.",
+            "imagen": "d2-b.webp"
+          },
+          {
+            "texto": "No se la doy, cuelgo y aviso a Tecnología",
+            "correcta": true,
+            "titulo": "Tecnología ya está al tanto.",
+            "porque": "Tu cuenta sigue segura y, con tu aviso, pueden alertar a los demás.",
+            "imagen": "d2-c.webp"
+          }
+        ]
+      }
+    ]
+  }
+}

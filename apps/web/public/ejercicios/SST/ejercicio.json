@@ -152,8 +152,8 @@
           {
             "texto": "Aseguro la zona y aviso a la brigada",
             "correcta": true,
-            "titulo": "La zona está segura y la ayuda ya viene.",
-            "porque": "Nadie más se acerca al estante y Rosa recibe atención. Después se investiga la causa.",
+            "titulo": "Nada más puede caer y la ayuda ya viene.",
+            "porque": "Sin otra caja por caer, la brigada puede atender a Rosa. Después se investiga la causa.",
             "imagen": "d2-a.webp"
           },
           {

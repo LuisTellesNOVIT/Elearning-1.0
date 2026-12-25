@@ -1,0 +1,182 @@
+{
+  "codigo": "CONF",
+  "peligros": {
+    "titulo": "Hay 4 peligros en este ingreso",
+    "intro": "Tomás ya está dentro de la cámara, revisando una tubería.",
+    "pista": "Mira a las personas, los equipos y lo que rodea la entrada.",
+    "imagen": "peligros.webp",
+    "alt": "Patio con un tablero eléctrico, un letrero, un vigía, un trípode sobre una cámara subterránea, un generador y equipos de rescate",
+    "puntos": [
+      {
+        "nombre": "Tablero eléctrico",
+        "caja": [
+          8.9,
+          36,
+          13,
+          41
+        ],
+        "peligro": true,
+        "titulo": "El tablero sigue encendido y sin candado.",
+        "texto": "Alguien puede activar la energía con Tomás adentro. Bloquea y etiqueta antes de entrar."
+      },
+      {
+        "nombre": "Vigía",
+        "caja": [
+          36.3,
+          36,
+          9,
+          40
+        ],
+        "peligro": true,
+        "titulo": "El vigía mira su celular.",
+        "texto": "Le da la espalda a la entrada y no vería una emergencia. Solo se dedica a vigilar."
+      },
+      {
+        "nombre": "Generador",
+        "caja": [
+          71.8,
+          42,
+          19,
+          30
+        ],
+        "peligro": true,
+        "titulo": "El humo del motor entra a la cámara.",
+        "texto": "Lleva monóxido de carbono, que no tiene color ni olor. Aleja los motores de la entrada."
+      },
+      {
+        "nombre": "Tomás, en la cámara",
+        "caja": [
+          54,
+          74.5,
+          15,
+          33
+        ],
+        "peligro": true,
+        "titulo": "Tomás no tiene arnés ni línea.",
+        "texto": "Si se desmaya, no podrán sacarlo desde afuera. Debe estar conectado al trípode."
+      },
+      {
+        "nombre": "Letrero y barrera",
+        "caja": [
+          23.7,
+          38.5,
+          16,
+          35
+        ],
+        "peligro": false,
+        "titulo": "La entrada está señalizada.",
+        "texto": "El letrero y la barrera avisan que nadie debe acercarse. Sigue buscando."
+      },
+      {
+        "nombre": "Equipo de rescate",
+        "caja": [
+          92,
+          42,
+          14,
+          30
+        ],
+        "peligro": false,
+        "titulo": "El equipo de rescate está listo.",
+        "texto": "Los equipos autónomos dan aire limpio y están a la mano. Aquí todo está bien."
+      }
+    ]
+  },
+  "pasos": {
+    "parte": 1,
+    "titulo": "¿Cómo se mide el aire?",
+    "intro": "Vas a acompañar a la persona capacitada que mide una cámara.",
+    "cierre": "Si un resultado no es bueno, nadie entra: se ventila y se vuelve a medir.",
+    "pasos": [
+      {
+        "titulo": "Prueba el detector",
+        "texto": "Comprueba que responde, como indica el fabricante",
+        "porque": "Antes de medir, hay que saber si el detector funciona. Si no responde, sus datos no sirven."
+      },
+      {
+        "titulo": "Baja la sonda",
+        "texto": "Desde afuera, sin meter la cabeza",
+        "porque": "El detector ya responde. Ahora la sonda va adentro y las personas se quedan afuera."
+      },
+      {
+        "titulo": "Espera la muestra",
+        "texto": "Unos segundos por cada metro de manguera",
+        "porque": "La sonda ya está abajo, pero el aire tarda en llegar al sensor. Espera antes de leer."
+      },
+      {
+        "titulo": "Lee el oxígeno",
+        "texto": "Debe estar entre 19.5 % y 23.5 %",
+        "porque": "El oxígeno se lee antes que los gases: si falta, la lectura de inflamables puede fallar."
+      },
+      {
+        "titulo": "Lee los gases",
+        "texto": "Primero los inflamables y luego los tóxicos",
+        "porque": "Ya sabes que hay oxígeno suficiente. Falta saber si hay gases inflamables o tóxicos."
+      },
+      {
+        "titulo": "Anota",
+        "texto": "Escribe los resultados en el permiso",
+        "porque": "Ya tienes todas las lecturas. Regístralas para decidir si se puede entrar."
+      }
+    ]
+  },
+  "decidir": {
+    "decisiones": [
+      {
+        "pregunta": "En el patio hay un buzón abierto y sin señalizar. Tu casco se cayó adentro y se ve cerca. ¿Qué haces?",
+        "imagen": "d1.webp",
+        "alt": "Una trabajadora junto a un buzón abierto; su casco está en el fondo",
+        "opciones": [
+          {
+            "texto": "Bajo un momento, lo recojo y salgo",
+            "correcta": false,
+            "titulo": "Te mareaste apenas llegaste abajo.",
+            "porque": "Había poco oxígeno. No se nota y te desmaya sin aviso, aunque entres un momento.",
+            "imagen": "d1-a.webp"
+          },
+          {
+            "texto": "Me asomo y lo saco con un gancho",
+            "correcta": false,
+            "titulo": "El gas te mareó en el borde.",
+            "porque": "Asomarte también te expone y puedes caer. No te asomes ni ingreses.",
+            "imagen": "d1-b.webp"
+          },
+          {
+            "texto": "Señalizo el buzón y aviso",
+            "correcta": true,
+            "titulo": "Nadie se acerca y ya vienen a verlo.",
+            "porque": "Un casco se reemplaza. Al buzón solo se entra con permiso, medición y vigía.",
+            "imagen": "d1-c.webp"
+          }
+        ]
+      },
+      {
+        "pregunta": "Trabajan en una cámara y suena la alarma del detector. Nadie se siente mal y solo falta ajustar un perno.",
+        "imagen": "d2.webp",
+        "alt": "Una trabajadora con arnés dentro de una cámara, un detector en alarma y el vigía afuera",
+        "opciones": [
+          {
+            "texto": "Salen de inmediato y dejan el perno así",
+            "correcta": true,
+            "titulo": "Lucía ya está afuera y a salvo.",
+            "porque": "La alarma avisa antes de que el cuerpo lo note. Se ventila y se vuelve a medir.",
+            "imagen": "d2-a.webp"
+          },
+          {
+            "texto": "Ajustan el perno rápido y luego salen",
+            "correcta": false,
+            "titulo": "Lucía se desmayó antes de terminar.",
+            "porque": "El aire cambia en minutos. El vigía tuvo que activar el rescate desde afuera.",
+            "imagen": "d2-b.webp"
+          },
+          {
+            "texto": "Apagan la alarma: ayer sonó por error",
+            "correcta": false,
+            "titulo": "El gas siguió subiendo y Lucía se marea.",
+            "porque": "Apagar la alarma no limpia el aire. Si suena, se sale siempre.",
+            "imagen": "d2-c.webp"
+          }
+        ]
+      }
+    ]
+  }
+}

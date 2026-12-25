@@ -1,0 +1,181 @@
+{
+  "codigo": "MATPEL",
+  "peligros": {
+    "titulo": "Hay 4 peligros en este almacén",
+    "intro": "Lucía revisa el almacén de productos químicos.",
+    "pista": "Fíjate en qué hay junto a cada producto y en el piso.",
+    "imagen": "peligros.webp",
+    "alt": "Almacén con un estante, una mesa con dos envases, un lavaojos, una trabajadora, un tambor, un bidón de solvente y una estufa",
+    "puntos": [
+      {
+        "nombre": "Repisa de arriba",
+        "caja": [
+          13.5,
+          41,
+          21,
+          24
+        ],
+        "peligro": true,
+        "titulo": "Hay comida junto a los químicos.",
+        "texto": "Se contamina aunque esté tapada. Los alimentos y las bebidas van en otro lugar."
+      },
+      {
+        "nombre": "Envases en la mesa",
+        "caja": [
+          34.7,
+          48,
+          17,
+          28
+        ],
+        "peligro": true,
+        "titulo": "El ácido está junto a la lejía.",
+        "texto": "Si se mezclan, sueltan gas cloro, que es tóxico. Guárdalos separados."
+      },
+      {
+        "nombre": "Tambor",
+        "caja": [
+          72.4,
+          75.5,
+          14.4,
+          30
+        ],
+        "peligro": true,
+        "titulo": "El tambor gotea y no tiene bandeja.",
+        "texto": "Es corrosivo y ya llegó al piso. Aléjate, avisa y aísla la zona."
+      },
+      {
+        "nombre": "Solvente y estufa",
+        "caja": [
+          89.8,
+          67,
+          19.5,
+          36
+        ],
+        "peligro": true,
+        "titulo": "El solvente está al lado de una estufa.",
+        "texto": "El calor puede encender sus vapores. Los inflamables van lejos de toda fuente de calor."
+      },
+      {
+        "nombre": "Lavaojos",
+        "caja": [
+          49.9,
+          52,
+          11,
+          66
+        ],
+        "peligro": false,
+        "titulo": "El lavaojos está libre y señalizado.",
+        "texto": "Se puede llegar rápido si algo salpica. Sigue buscando."
+      },
+      {
+        "nombre": "Lucía, trabajadora",
+        "caja": [
+          60.1,
+          57,
+          9.2,
+          58
+        ],
+        "peligro": false,
+        "titulo": "Lucía lleva guantes, gafas y careta.",
+        "texto": "Está bien protegida. Mira lo que la rodea."
+      }
+    ]
+  },
+  "pasos": {
+    "titulo": "Se derramó un poco de un producto conocido",
+    "intro": "Tienes el kit antiderrames y sabes usarlo. Ordena lo que haces.",
+    "cierre": "Nada va al desagüe ni al tacho común.",
+    "pasos": [
+      {
+        "titulo": "Lee la hoja",
+        "texto": "Busca qué EPP usar y cómo actuar",
+        "porque": "Primero lee la hoja de seguridad: ahí dice qué EPP necesitas para ese producto."
+      },
+      {
+        "titulo": "Protégete",
+        "texto": "Ponte el EPP que indica la hoja",
+        "porque": "Ya sabes qué EPP necesitas. Póntelo antes de acercarte al líquido."
+      },
+      {
+        "titulo": "Rodea",
+        "texto": "Contén el derrame con absorbente",
+        "porque": "Ya estás protegido. Evita que el líquido avance antes de empezar a recogerlo."
+      },
+      {
+        "titulo": "Recoge",
+        "texto": "Ponlo en la bolsa de residuos peligrosos",
+        "porque": "El líquido ya no avanza. Ahora recógelo con el absorbente."
+      },
+      {
+        "titulo": "Rotula",
+        "texto": "Cierra la bolsa y escribe qué contiene",
+        "porque": "Todo está en la bolsa. Antes de entregarla, debe decir qué lleva adentro."
+      },
+      {
+        "titulo": "Entrega",
+        "texto": "Lo recoge una empresa autorizada",
+        "porque": "La bolsa ya está cerrada y rotulada. Falta entregarla a quien puede llevársela."
+      }
+    ]
+  },
+  "decidir": {
+    "decisiones": [
+      {
+        "pregunta": "Tienes que diluir un ácido. En la mesa hay una jarra con ácido y otra con agua. ¿Cómo lo haces?",
+        "imagen": "d1.webp",
+        "alt": "Una trabajadora con careta y guantes frente a una jarra de ácido y otra de agua",
+        "opciones": [
+          {
+            "texto": "Echo el ácido al agua, poco a poco",
+            "correcta": true,
+            "titulo": "La mezcla se hace sin salpicar.",
+            "porque": "El agua absorbe el calor de a pocos. Siempre el ácido al agua, lentamente.",
+            "imagen": "d1-a.webp"
+          },
+          {
+            "texto": "Echo el agua sobre el ácido, con cuidado",
+            "correcta": false,
+            "titulo": "El ácido salpicó hacia ti.",
+            "porque": "Al caer agua sobre el ácido, se calienta de golpe y salta. Nunca al revés.",
+            "imagen": "d1-b.webp"
+          },
+          {
+            "texto": "Junto las dos jarras de una vez",
+            "correcta": false,
+            "titulo": "La mezcla se calentó y se desbordó.",
+            "porque": "Todo el calor salió junto. El ácido se agrega al agua, lentamente.",
+            "imagen": "d1-c.webp"
+          }
+        ]
+      },
+      {
+        "pregunta": "Estás trasvasando un solvente y se te rompe un guante. Falta muy poco para terminar.",
+        "imagen": "d2.webp",
+        "alt": "Una trabajadora vierte solvente; un círculo muestra su guante roto",
+        "opciones": [
+          {
+            "texto": "Termino rápido y luego me lo cambio",
+            "correcta": false,
+            "titulo": "El solvente te irritó la piel.",
+            "porque": "Entró por la rotura. Un guante roto ya no protege, aunque falte poco.",
+            "imagen": "d2-a.webp"
+          },
+          {
+            "texto": "Me pongo otro guante encima y sigo",
+            "correcta": false,
+            "titulo": "El solvente quedó atrapado adentro.",
+            "porque": "Tu piel sigue en contacto con él. Hay que quitarse el guante roto y lavarse.",
+            "imagen": "d2-b.webp"
+          },
+          {
+            "texto": "Paro, me lavo las manos y lo cambio",
+            "correcta": true,
+            "titulo": "Tus manos están limpias y protegidas.",
+            "porque": "Ahora sigues con guantes nuevos, los que indica la hoja de seguridad.",
+            "imagen": "d2-c.webp"
+          }
+        ]
+      }
+    ]
+  }
+}
