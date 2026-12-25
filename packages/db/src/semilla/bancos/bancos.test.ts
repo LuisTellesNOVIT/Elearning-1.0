@@ -1,19 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { CURSOS, EVALUACION_SEMILLA } from '../datos-etapa-1.js';
 import { CURSOS_CATALOGO } from '../datos-catalogo.js';
+import { CURSOS_NUEVOS } from '../datos-nuevos.js';
 
-// T-104 (#498): los bancos de muestra de los 18 cursos tienen 60 preguntas, para que las 3 rondas
+// T-104 (#498): los bancos de muestra de los 22 cursos tienen 60 preguntas, para que las 3 rondas
 // de 20 no repitan ninguna (RN-EVA-02 y RN-EVA-05, P-188 #496). Las preguntas cumplen RN-BAN-02 a 05.
 
 /** Comparación de RN-BAN-05: sin mayúsculas, tildes ni espacios dobles. */
 const normalizar = (t: string) =>
   t.normalize('NFD').replace(/\p{M}/gu, '').replace(/\s+/g, ' ').trim().toLowerCase();
 
-const BANCOS = [...CURSOS, ...CURSOS_CATALOGO].map((c) => [c.codigo, c.preguntas] as const);
+const BANCOS = [...CURSOS, ...CURSOS_CATALOGO, ...CURSOS_NUEVOS].map(
+  (c) => [c.codigo, c.preguntas] as const,
+);
 
 describe('Bancos de muestra de 60 preguntas (T-104, #498)', () => {
-  it('son los 18 cursos del catálogo', () => {
-    expect(BANCOS).toHaveLength(18);
+  it('son los 18 cursos del catálogo y los 4 nuevos (T-156)', () => {
+    expect(BANCOS).toHaveLength(22);
   });
 
   it.each(BANCOS)(

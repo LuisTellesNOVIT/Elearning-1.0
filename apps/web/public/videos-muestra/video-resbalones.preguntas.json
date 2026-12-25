@@ -1,0 +1,26 @@
+[
+  {
+    "momento": 22.4,
+    "pregunta": "Tu carga no te deja ver el camino. ¿Qué haces?",
+    "opciones": ["Camino más rápido", "Me guío por la pared", "Hago dos viajes"],
+    "correcta": 2,
+    "bien": "Así ves el piso en todo momento.",
+    "mal": "Debes ver el piso. Haz dos viajes o usa una carretilla."
+  },
+  {
+    "momento": 36.6,
+    "pregunta": "Hay un líquido desconocido en el piso. ¿Qué haces?",
+    "opciones": ["Me alejo, aíslo y aviso", "Lo seco con un trapo", "Lo huelo para saber qué es"],
+    "correcta": 0,
+    "bien": "Podría ser un producto peligroso.",
+    "mal": "Podría ser peligroso. Aléjate, aísla la zona y avisa."
+  },
+  {
+    "momento": 52.2,
+    "pregunta": "Un compañero cae y se golpea la espalda. ¿Qué haces?",
+    "opciones": ["Lo ayudo a pararse", "No lo muevo y llamo al 106", "Lo siento en una silla"],
+    "correcta": 1,
+    "bien": "Moverlo podría agravar la lesión.",
+    "mal": "Moverlo podría agravar la lesión. Que no se mueva y llama al 106."
+  }
+]

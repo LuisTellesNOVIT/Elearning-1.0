@@ -1,0 +1,26 @@
+[
+  {
+    "momento": 23.2,
+    "pregunta": "La boca de tu llave está gastada. ¿Qué haces?",
+    "opciones": ["La uso con más fuerza", "No la uso y aviso", "La envuelvo con un trapo"],
+    "correcta": 1,
+    "bien": "Así evitas que resbale y te golpee.",
+    "mal": "Puede resbalar y golpearte. No la uses y avisa."
+  },
+  {
+    "momento": 35.7,
+    "pregunta": "¿Hacia dónde cortas?",
+    "opciones": ["Hacia mi cuerpo", "Hacia mi otra mano", "Hacia afuera"],
+    "correcta": 2,
+    "bien": "Si la hoja resbala, no te alcanza.",
+    "mal": "Corta hacia afuera, lejos de tu cuerpo y de tu otra mano."
+  },
+  {
+    "momento": 52.3,
+    "pregunta": "Trabajas junto a un eje que gira. ¿Usas guantes?",
+    "opciones": ["No, pueden jalar mi mano", "Sí, los más gruesos", "Sí, si son de mi talla"],
+    "correcta": 0,
+    "bien": "El eje puede enganchar cualquier guante.",
+    "mal": "El eje puede enganchar el guante y jalar tu mano."
+  }
+]

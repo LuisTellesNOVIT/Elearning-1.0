@@ -1101,6 +1101,263 @@ export const GUIAS_CHARLA: readonly GuiaCharla[] = [
     parar: 'una ruta está bloqueada: despéjenla antes de seguir trabajando.',
     compromiso: 'Mantengo libre la ruta y sé quién necesita apoyo para salir.',
   },
+  {
+    codigo: 'MANOS',
+    titulo: 'Antes de meter la mano, bloquea',
+    idea: 'Ningún apuro vale un dedo: si se mueve, corta o gira, tu mano no entra.',
+    mostrar: [
+      'Una herramienta en buen estado y una dañada',
+      'Una máquina del área, apagada y con sus guardas',
+    ],
+    guion: [
+      {
+        minuto: '0:00 – 1:00',
+        titulo: 'Empieza con una pregunta',
+        decir: [
+          '¿Qué no podrías hacer mañana sin tu mano derecha?',
+          '¿Quién se golpeó o se cortó una mano este año? ¿Lo reportó?',
+        ],
+      },
+      {
+        minuto: '1:00 – 2:00',
+        titulo: 'Revisa la herramienta',
+        decir: [
+          'Pasa la herramienta dañada y pregunta: ¿qué tiene de malo?',
+          'Mango flojo, boca gastada o punta rota: tarjeta de «No usar» y aviso.',
+          'La pieza va en una prensa, nunca en la palma.',
+        ],
+      },
+      {
+        minuto: '2:00 – 3:00',
+        titulo: 'Frente a la máquina',
+        decir: [
+          'Señalen, sin tocar, dónde puede atrapar.',
+          'Guardas puestas, mangas ajustadas, sin anillos ni reloj.',
+          'Cerca de partes que giran, sin guantes.',
+        ],
+      },
+      {
+        minuto: '3:00 – 4:00',
+        titulo: 'Si se atasca',
+        decir: [
+          'El botón de parada no impide que otro la encienda.',
+          'El personal autorizado bloquea, libera la energía y verifica. Recién ahí mete la mano.',
+        ],
+      },
+      {
+        minuto: '4:00 – 5:00',
+        titulo: 'Pregunta y cierra',
+        decir: [
+          'Haz las dos preguntas de abajo y escucha antes de responder.',
+          'Lean juntos el compromiso.',
+        ],
+      },
+    ],
+    preguntas: [
+      {
+        pregunta: '¿Puedes usar guantes gruesos cerca de un eje que gira?',
+        respuesta: 'No. El eje puede jalar el guante, y tu mano con él.',
+      },
+      { pregunta: '¿Se reporta un corte pequeño?', respuesta: 'Sí. El próximo puede ser grave.' },
+    ],
+    parar: 'falta una guarda, falla un sensor o la herramienta está dañada.',
+    compromiso: 'No quito guardas y no meto la mano en una máquina sin bloquearla.',
+  },
+  {
+    codigo: 'ORDEN',
+    titulo: 'Piso libre y seco: nadie se cae',
+    idea: 'Lo que dejas en el piso «por un momento» es la caída de otro.',
+    mostrar: ['El pasillo más transitado del área', 'Una señal de piso mojado y un trapeador'],
+    guion: [
+      {
+        minuto: '0:00 – 1:00',
+        titulo: 'Empieza con una pregunta',
+        decir: [
+          '¿Quién resbaló o tropezó aquí este mes?',
+          '¿Lo reportaron? Sin lesión también se avisa.',
+        ],
+      },
+      {
+        minuto: '1:00 – 2:00',
+        titulo: 'Por qué nos caemos',
+        decir: [
+          'Resbalón: el zapato no agarra. Agua, grasa o polvo.',
+          'Tropiezo: el pie choca con algo. Cables, cajas o mangueras.',
+          'La prisa, el celular y la poca luz lo empeoran.',
+        ],
+      },
+      {
+        minuto: '2:00 – 3:00',
+        titulo: 'Qué hacemos con un líquido',
+        decir: [
+          'Si no sabes qué es: aléjate, aísla la zona y avisa.',
+          'Si es agua: cuida el paso, señaliza, recoge y seca.',
+          'Retira la señal cuando el piso esté seco.',
+        ],
+      },
+      {
+        minuto: '3:00 – 4:00',
+        titulo: 'Caminemos el pasillo',
+        decir: [
+          'Recorran juntos el pasillo y señalen lo que sobra.',
+          'Retiren ahora lo que puedan. Lo demás, con responsable y fecha.',
+        ],
+      },
+      {
+        minuto: '4:00 – 5:00',
+        titulo: 'Pregunta y cierra',
+        decir: [
+          'Haz las dos preguntas de abajo y escucha antes de responder.',
+          'Lean juntos el compromiso.',
+        ],
+      },
+    ],
+    preguntas: [
+      {
+        pregunta: '¿Basta con poner la señal de piso mojado?',
+        respuesta: 'No. La señal avisa, pero el peligro se quita secando.',
+      },
+      {
+        pregunta: '¿Puedes dejar una caja frente al extintor por cinco minutos?',
+        respuesta: 'No. Extintores y salidas están siempre libres.',
+      },
+    ],
+    parar: 'hay un líquido desconocido en el piso o una salida está bloqueada.',
+    compromiso: 'Antes de irme, dejo mi área libre, seca y ordenada.',
+  },
+  {
+    codigo: 'SOL',
+    titulo: 'Agua, sombra y descanso antes de sentirnos mal',
+    idea: 'Con sol y calor no se aguanta: se previene. El que avisa a tiempo termina bien el turno.',
+    mostrar: [
+      'El pronóstico del índice UV de hoy (página web del Senamhi)',
+      'Un vaso y el bidón de agua del área',
+      'Un casco con cubrenuca y unos lentes oscuros de seguridad',
+    ],
+    guion: [
+      {
+        minuto: '0:00 – 1:00',
+        titulo: 'Empieza con una pregunta',
+        decir: [
+          '¿Quién se ha sentido mareado trabajando al sol? ¿Qué hizo?',
+          'El sol quema antes de que arda la piel, y la sed llega tarde.',
+        ],
+      },
+      {
+        minuto: '1:00 – 2:00',
+        titulo: 'Primero, la hora y la sombra',
+        decir: [
+          'Evitamos el sol directo de 10 a 4. En la Sierra, desde las 9.',
+          'Lo que no se puede mover de hora se hace con toldo y rotando.',
+          'Las nubes no nos protegen del todo.',
+        ],
+      },
+      {
+        minuto: '2:00 – 3:00',
+        titulo: 'Agua, ropa y bloqueador',
+        decir: [
+          'Un vaso de agua cada 15 a 20 minutos, aunque no haya sed.',
+          'Manga larga, cubrenuca en el casco y lentes con filtro UV.',
+          'Bloqueador FPS 30 o más, cada 2 horas, en la piel descubierta.',
+        ],
+      },
+      {
+        minuto: '3:00 – 4:00',
+        titulo: 'Miremos nuestra área',
+        decir: [
+          'Señalen dónde está el agua, dónde está la sombra y quién es la pareja de cada uno.',
+          'Digan quién es nuevo o vuelve de vacaciones: empieza de a pocos.',
+        ],
+      },
+      {
+        minuto: '4:00 – 5:00',
+        titulo: 'Pregunta y cierra',
+        decir: [
+          'Haz las dos preguntas de abajo y escucha antes de responder.',
+          'Lean juntos el compromiso.',
+        ],
+      },
+    ],
+    preguntas: [
+      {
+        pregunta: 'Un compañero está confundido y tiene la piel muy caliente. ¿Qué hacemos?',
+        respuesta:
+          'Es un golpe de calor. Llamamos al 106 y lo enfriamos de inmediato: sombra, agua fría y aire. No le damos de beber y no lo dejamos solo.',
+      },
+      {
+        pregunta: 'Hoy está nublado. ¿Usamos la protección?',
+        respuesta: 'Sí. La radiación UV pasa entre las nubes.',
+      },
+    ],
+    parar:
+      'no hay agua fresca cerca, no hay dónde descansar en la sombra o alguien se siente mal por el calor.',
+    compromiso: 'Hoy tomo agua seguido, descanso en la sombra y cuido a mi pareja de trabajo.',
+  },
+  {
+    codigo: 'INCID',
+    titulo: 'Cuenta los hechos y busquemos la causa',
+    idea: 'Un buen reporte dice qué pasó. Una buena investigación corrige por qué pasó.',
+    mostrar: [
+      'El formato o canal de reporte de la empresa',
+      'Una foto de un incidente real ya corregido, sin nombres ni rostros',
+    ],
+    guion: [
+      {
+        minuto: '0:00 – 1:00',
+        titulo: 'Empieza con un caso',
+        decir: [
+          'Cuenta el incidente de la foto en tres frases: qué pasó, dónde y qué se hizo.',
+          'Pregunta: ¿qué habría ocurrido si nadie avisaba?',
+        ],
+      },
+      {
+        minuto: '1:00 – 2:00',
+        titulo: 'Qué hacemos apenas ocurre',
+        decir: [
+          'Protegemos la zona y ayudamos a quien lo necesite.',
+          'Avisamos de inmediato al supervisor.',
+          'No movemos nada, salvo para ayudar o evitar otro daño.',
+        ],
+      },
+      {
+        minuto: '2:00 – 3:00',
+        titulo: 'Hechos, no opiniones',
+        decir: [
+          '«El piso estaba mojado» es un hecho. «Fue un descuido» es una opinión.',
+          'Decimos qué pasó, dónde, a qué hora, quién lo vio y qué se hizo.',
+        ],
+      },
+      {
+        minuto: '3:00 – 4:00',
+        titulo: 'Practiquemos el «¿por qué?»',
+        decir: [
+          'Con el caso de la foto, el grupo pregunta «¿por qué?» hasta llegar a algo que se pueda corregir.',
+          'Digan una medida, quién la hace y para cuándo.',
+        ],
+      },
+      {
+        minuto: '4:00 – 5:00',
+        titulo: 'Pregunta y cierra',
+        decir: [
+          'Haz las dos preguntas de abajo y escucha antes de responder.',
+          'Lean juntos el compromiso.',
+        ],
+      },
+    ],
+    preguntas: [
+      {
+        pregunta: 'El informe dice «se distrajo». ¿Ya terminó la investigación?',
+        respuesta: 'No. Falta saber qué hay que corregir en el trabajo para que no se repita.',
+      },
+      {
+        pregunta: '¿Por qué hay que avisar de inmediato?',
+        respuesta:
+          'Porque el peligro sigue ahí y las evidencias se pierden. Además, si es un incidente peligroso, la empresa tiene 24 horas como máximo para notificarlo al Ministerio de Trabajo.',
+      },
+    ],
+    parar: 'ocurrió un incidente y la zona todavía no está asegurada.',
+    compromiso: 'Si algo pasó o pudo pasar, aviso en ese momento y cuento solo los hechos.',
+  },
 ];
 
 /** La charla no guarda la guía: se reconoce porque el tema es igual al título. */

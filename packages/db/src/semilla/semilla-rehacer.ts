@@ -3,6 +3,7 @@
 // editó en la consola, no toca nada. El banco, la evaluación y las matrículas se conservan.
 import type { Prisma } from '../generado/client.js';
 import { CURSOS_CATALOGO } from './datos-catalogo.js';
+import { CURSOS_NUEVOS } from './datos-nuevos.js';
 import { VIDEOS } from './datos-videos.js';
 import { huellaLeccion } from './huella-leccion.js';
 import type { CursoRehecho } from './partes.js';
@@ -22,7 +23,7 @@ const NADA = {
 
 /** Títulos de las partes y lecciones que deja la carga del catálogo, con el video que agrega T-121. */
 function estructuraOriginal(codigo: string): string | null {
-  const curso = CURSOS_CATALOGO.find((c) => c.codigo === codigo);
+  const curso = [...CURSOS_CATALOGO, ...CURSOS_NUEVOS].find((c) => c.codigo === codigo);
   if (curso === undefined) return null;
   const agregado = VIDEOS.filter((v) => v.curso === codigo && v.crearLeccion).map((v) => v.leccion);
   return JSON.stringify(
