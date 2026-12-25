@@ -1,13 +1,15 @@
 'use client';
 /**
  * Portal de administración › Usuarios › Ver perfil (T-81 #436; P-178 #433, punto 5): datos, cursos
- * y avance de una persona, solo lectura. Los cursos y su estado son los de Calificaciones
+ * y avance de una persona. Quien gestiona usuarios tiene «Editar usuario» (T-138 #569); el supervisor
+ * lo ve en solo lectura. Los cursos y su estado son los de Calificaciones
  * (RN-CER-07). Fuera del alcance la API responde 404 (RN-SEG-08).
  */
 import {
   Alerta,
   Avatar,
   BarraProgreso,
+  Boton,
   Cargando,
   Etiqueta,
   Icono,
@@ -29,6 +31,7 @@ import {
   ROLES,
 } from '../api';
 import { textoUltimoAcceso } from '../ultimo-acceso';
+import { EditarUsuario } from './editar-usuario';
 import estilos from './perfil-usuario.module.css';
 import '../../comun/tabla-adaptable.css';
 
@@ -44,14 +47,31 @@ const TONO: Record<EstadoCurso, 'exito' | 'advertencia' | 'error' | 'info' | 'ne
 export function PantallaPerfilUsuario({ usuarioId }: { usuarioId: string }) {
   return (
     <PortalConSesion portal="admin" titulo="Perfil del usuario">
-      {() => <ContenidoPerfilUsuario usuarioId={usuarioId} />}
+      {(yo) => (
+        <ContenidoPerfilUsuario
+          usuarioId={usuarioId}
+          puedeEditar={yo.permisos.includes('usuario.gestionar')}
+          esPropio={yo.id === usuarioId}
+        />
+      )}
     </PortalConSesion>
   );
 }
 
-export function ContenidoPerfilUsuario({ usuarioId }: { usuarioId: string }) {
+export function ContenidoPerfilUsuario({
+  usuarioId,
+  puedeEditar = false,
+  esPropio = false,
+}: {
+  usuarioId: string;
+  puedeEditar?: boolean;
+  esPropio?: boolean;
+}) {
   const [perfil, setPerfil] = useState<PerfilUsuario | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [editando, setEditando] = useState(false);
+  const [guardado, setGuardado] = useState(false);
+  const [version, setVersion] = useState(0);
 
   useEffect(() => {
     let vigente = true;
@@ -65,7 +85,7 @@ export function ContenidoPerfilUsuario({ usuarioId }: { usuarioId: string }) {
     return () => {
       vigente = false;
     };
-  }, [usuarioId]);
+  }, [usuarioId, version]);
 
   return (
     <div className={estilos.pantalla}>
@@ -88,7 +108,37 @@ export function ContenidoPerfilUsuario({ usuarioId }: { usuarioId: string }) {
       ) : null}
       {perfil !== null ? (
         <>
-          <Datos perfil={perfil} />
+          {guardado ? (
+            <Alerta tono="exito" role="status">
+              Cambios guardados.
+            </Alerta>
+          ) : null}
+          {editando ? (
+            <EditarUsuario
+              perfil={perfil}
+              esPropio={esPropio}
+              alGuardar={() => {
+                setEditando(false);
+                setGuardado(true);
+                setVersion((v) => v + 1);
+              }}
+              alCancelar={() => {
+                setEditando(false);
+              }}
+            />
+          ) : (
+            <Datos
+              perfil={perfil}
+              alEditar={
+                puedeEditar && perfil.estado !== 'inactivo'
+                  ? () => {
+                      setGuardado(false);
+                      setEditando(true);
+                    }
+                  : null
+              }
+            />
+          )}
           <Cursos matriculas={perfil.matriculas} />
         </>
       ) : null}
@@ -96,7 +146,7 @@ export function ContenidoPerfilUsuario({ usuarioId }: { usuarioId: string }) {
   );
 }
 
-function Datos({ perfil }: { perfil: PerfilUsuario }) {
+function Datos({ perfil, alEditar }: { perfil: PerfilUsuario; alEditar: (() => void) | null }) {
   const nombre = nombreCompleto(perfil);
   const datos: [string, string][] = [
     ['Documento', `${perfil.tipo_documento.toUpperCase()} ${perfil.nro_documento}`],
@@ -116,6 +166,11 @@ function Datos({ perfil }: { perfil: PerfilUsuario }) {
           {nombre}
         </h2>
         <Etiqueta tono={ESTADOS[perfil.estado].tono}>{ESTADOS[perfil.estado].etiqueta}</Etiqueta>
+        {alEditar !== null ? (
+          <Boton variante="secundario" className={estilos.editar} onClick={alEditar}>
+            Editar usuario
+          </Boton>
+        ) : null}
       </div>
       <dl className={estilos.datos}>
         {datos.map(([titulo, valor]) => (

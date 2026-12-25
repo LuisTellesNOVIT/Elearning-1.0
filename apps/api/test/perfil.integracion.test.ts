@@ -391,7 +391,8 @@ describe('HU-T12 · Perfil y preferencias (#89)', () => {
       where: { usuario_id: t.id, correo_nuevo: otro },
       data: { otp_expira_en: new Date(Date.now() - 1000) },
     });
-    await yo.post('/me/correo/confirmar', { codigo: codigo2 }).expect(422);
+    const vencido = await yo.post('/me/correo/confirmar', { codigo: codigo2 }).expect(422);
+    expect(JSON.stringify(vencido.body)).toContain('El código venció. Pide uno nuevo.');
     expect((await bd.usuario.findUniqueOrThrow({ where: { id: t.id } })).email).toBe(t.email);
   });
 

@@ -5,6 +5,7 @@
  * retorno del SSO (#139) lo abre directamente en el paso del código o del selector de empresa.
  */
 import { MENSAJES_ACCESO, validarIdentificadorWeb } from '@novit/reglas';
+import { InstalarIphone } from '../../../components/instalar-iphone';
 import { Alerta, Boton, CampoTexto, Casilla, Icono } from '@novit/ui';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -390,6 +391,7 @@ export function FormularioIngreso({ inicial }: { inicial?: Paso } = {}) {
         </div>
       </form>
       <PrimeraVez />
+      <InstalarIphone />
     </>
   );
 }

@@ -1,0 +1,26 @@
+/* «Instalar en tu iPhone o iPad» (T-140, #571). */
+.instalar {
+  padding: 4px 16px;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-m, 12px);
+  background: var(--color-superficie);
+}
+
+.instalar summary {
+  min-height: 44px;
+  padding: 10px 0;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.instalar p {
+  margin: 0 0 10px;
+  color: var(--color-texto-secundario);
+}
+
+.instalar ol {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding-left: 22px;
+}

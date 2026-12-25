@@ -15,7 +15,14 @@
  * blanco hasta recibir otra vez GET /me y recién entonces se pedían los datos.
  */
 import { MENSAJES_DESCARGA } from '@novit/reglas';
-import { Alerta, filtrarMenu, MarcoPortal, type Portal } from '@novit/ui';
+import {
+  Alerta,
+  filtrarMenu,
+  MarcoPortal,
+  opcionOtroPortal,
+  type Portal,
+  puedeEntrar,
+} from '@novit/ui';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
@@ -99,7 +106,7 @@ const ORDEN_ROLES = [
 /** El perfil recordado, si es de este portal y puede usarlo. */
 function perfilRecordado(portal: Portal): Perfil | null {
   const p = perfilEnMemoria() as Perfil | null;
-  return p?.portal === portal && !p.debe_cambiar_password ? p : null;
+  return p && puedeEntrar(p, portal) && !p.debe_cambiar_password ? p : null;
 }
 
 /**
@@ -109,7 +116,7 @@ function perfilRecordado(portal: Portal): Perfil | null {
 function perfilGuardado(portal: Portal): Perfil | null {
   if (hayCierrePendiente()) return null;
   const p = perfilSinConexion() as Perfil | null;
-  if (p?.portal !== portal || p.debe_cambiar_password) return null;
+  if (!p || !puedeEntrar(p, portal) || p.debe_cambiar_password) return null;
   if (haySesionEnMemoria() && usuarioDeSesion() !== p.id) return null;
   return { ...p, foto_url: null, empresa: p.empresa && { ...p.empresa, logo_url: null } };
 }
@@ -145,7 +152,7 @@ export function PortalConSesion({
     /** HU-T13: sin red, el trabajador entra con el perfil guardado para ver lo descargado. */
     const abrirSinRed = async () => {
       const guardado = perfilSinConexion() as Perfil | null;
-      if (guardado?.portal === portal && !guardado.debe_cambiar_password) {
+      if (guardado && puedeEntrar(guardado, portal) && !guardado.debe_cambiar_password) {
         // Sin red solo cuentan los 30 días (RN-PRO-07).
         await revisarVencimientos(guardado.id, null);
         if (!vigente()) return;
@@ -192,11 +199,11 @@ export function PortalConSesion({
         return;
       }
       // Cada portal es de sus roles; otro rol va a su propia entrada.
-      if (r.datos.debe_cambiar_password || r.datos.portal !== portal) {
+      if (r.datos.debe_cambiar_password || !puedeEntrar(r.datos, portal)) {
         router.replace(destinoDe(r.datos));
         return;
       }
-      if (r.datos.portal === 'trabajador') {
+      if (portal === 'trabajador') {
         await recordarPerfil(r.datos);
         // RN-PRO-07 (CP-PRO-23): al abrir con conexión se borran las descargas vencidas.
         if (cursosDescargados(r.datos.id).length > 0) {
@@ -280,7 +287,10 @@ export function PortalConSesion({
   return (
     <MarcoPortal
       portal={portal}
-      opciones={filtrarMenu(portal, perfil.permisos)}
+      opciones={[
+        ...filtrarMenu(portal, perfil.permisos, perfil.roles),
+        ...opcionOtroPortal(perfil, portal),
+      ]}
       rutaActual={ruta}
       titulo={titulo}
       usuario={{

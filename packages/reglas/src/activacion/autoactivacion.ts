@@ -27,6 +27,8 @@ export const MENSAJES_ACTIVACION = {
     'Este correo ya activó 2 cuentas. Usa tu propio correo o pide a tu supervisor el modo charla.',
   /** RN-ACT-06 (401). */
   codigoIncorrecto: 'Código incorrecto. Revisa tu correo (también Spam).',
+  /** RN-ACT-06 (401): el código pasó sus 10 minutos (T-138 #569). */
+  codigoVencido: 'El código venció. Pide uno nuevo.',
   /** RN-ACT-06 y RN-ACT-07 (429 LIMITE). */
   limiteCodigos: 'Ya pediste 3 códigos. Espera una hora.',
   /** RN-ACT-07, P-123 (#222): «Olvidé mi PIN» (202). */

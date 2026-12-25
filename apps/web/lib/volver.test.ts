@@ -66,6 +66,10 @@ describe('Volver a la página pedida al ingresar (T-136)', () => {
     expect(esDelPortal('/administracion', 'trabajador')).toBe(true);
     expect(esDelPortal('/consola/tablero', 'consola')).toBe(true);
     expect(esDelPortal('/consola/tablero', 'admin')).toBe(false);
+    // T-139 (#570): quien gestiona puede ser también trabajador.
+    expect(esDelPortal('/mis-cursos', 'admin')).toBe(true);
+    expect(esDelPortal('/inicio', 'admin')).toBe(false);
+    expect(esDelPortal('/mis-cursos', 'consola')).toBe(false);
     expect(esDelPortal('/exportaciones/1', 'admin')).toBe(true);
   });
 });

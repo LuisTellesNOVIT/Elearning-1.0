@@ -23,7 +23,11 @@ export function esDelPortal(destino: string, portal: Portal): boolean {
   if (dentroDe(ruta, '/exportaciones')) return true;
   if (dentroDe(ruta, '/admin')) return portal === 'admin';
   if (dentroDe(ruta, '/consola')) return portal === 'consola';
-  return portal === 'trabajador';
+  // El ícono instalado abre /inicio (CP-PRO-21): quien gestiona entra igual a su Tablero.
+  if (portal === 'admin' && dentroDe(ruta, '/inicio')) return false;
+  // Quien gestiona una empresa puede ser también trabajador (T-139 #570); si no lo es, el portal lo
+  // lleva a su Tablero.
+  return portal !== 'consola';
 }
 
 /** Anota la página abierta antes de mandar a Ingresar. */
