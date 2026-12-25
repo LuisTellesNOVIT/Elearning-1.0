@@ -34,6 +34,9 @@ export function pasosDelCurso(modulos: readonly { lecciones: readonly { id: stri
   return { numero: new Map(ids.map((id, i) => [id, i + 1])), evaluacion: ids.length + 1 };
 }
 
+/** Texto sin la marca interna «[MUESTRA]»; el detalle del curso lo avisa aparte. */
+export const sinMarcaMuestra = (texto: string): string => texto.replace(MUESTRA, '');
+
 /** Título sin «[MUESTRA]» ni el tipo repetido: la etiqueta ya lo dice. */
 export function tituloLimpio(titulo: string): string {
   const sinMarca = titulo.replace(MUESTRA, '');

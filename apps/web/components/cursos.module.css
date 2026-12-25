@@ -1102,6 +1102,11 @@
   .columnasDetalle {
     grid-template-columns: minmax(0, 1fr) 340px;
   }
+
+  /* T-149: sin comunidad ni habilidades, el programa usa todo el ancho. */
+  .columnasDetalle:has(> .columnaDetalle:empty) {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .columnaDetalle {
