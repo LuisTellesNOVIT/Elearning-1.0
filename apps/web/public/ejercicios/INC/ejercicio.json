@@ -98,14 +98,14 @@
         "porque": "La alarma ya está dada. Antes de usar el extintor, confirma que podrás salir."
       },
       {
-        "titulo": "Hala el pasador",
+        "titulo": "Jala el pasador",
         "texto": "Retira el seguro del extintor",
         "porque": "Ya es seguro actuar, pero el extintor sigue trabado. Sin quitar el pasador no descarga."
       },
       {
         "titulo": "Apunta a la base",
         "texto": "Dirige la boquilla a la base del fuego",
-        "porque": "El seguro ya está fuera. Apunta antes de descargar: el agente dura pocos segundos."
+        "porque": "El seguro ya está fuera. Apunta antes de descargar, para no desperdiciar el agente."
       },
       {
         "titulo": "Aprieta y barre",
@@ -122,7 +122,7 @@
   "decidir": {
     "decisiones": [
       {
-        "pregunta": "Se prende una bandeja con aceite. El fuego es pequeño, ya diste la alarma y la salida está detrás de ti.",
+        "pregunta": "Se prende una bandeja con aceite de motor. El fuego es pequeño, ya diste la alarma y la salida está detrás de ti.",
         "imagen": "d1.webp",
         "alt": "Un trabajador frente a una bandeja con aceite en llamas; hay un balde con agua y un extintor",
         "opciones": [

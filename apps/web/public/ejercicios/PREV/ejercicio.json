@@ -1,0 +1,176 @@
+{
+  "codigo": "PREV",
+  "peligros": {
+    "titulo": "Hay 4 peligros en este taller",
+    "intro": "Es tu recorrido antes de empezar. Hay riesgos de distinto tipo.",
+    "pista": "Mira las máquinas, el piso, lo que hay en la mesa y la postura de las personas.",
+    "imagen": "peligros.webp",
+    "alt": "Taller con dos máquinas de engranajes, una lata sobre una mesa, una abertura en el piso, un trabajador que levanta una caja y una supervisora",
+    "puntos": [
+      {
+        "nombre": "Máquina de la izquierda",
+        "caja": [
+          13.5,
+          65,
+          20,
+          28
+        ],
+        "peligro": true,
+        "titulo": "Los engranajes giran sin guarda.",
+        "texto": "Pueden atrapar una mano o la ropa. Es un riesgo mecánico: la guarda debe estar en su lugar."
+      },
+      {
+        "nombre": "Lata sobre la mesa",
+        "caja": [
+          35.5,
+          48,
+          10,
+          26
+        ],
+        "peligro": true,
+        "titulo": "El solvente quedó destapado.",
+        "texto": "Sus vapores se respiran aunque no los notes. Es un riesgo químico."
+      },
+      {
+        "nombre": "Abertura en el piso",
+        "caja": [
+          37.5,
+          91.5,
+          27,
+          14
+        ],
+        "peligro": true,
+        "titulo": "Hay un hueco abierto y sin aviso.",
+        "texto": "Cualquiera puede caer. Es un riesgo locativo: se tapa, se protege y se señaliza."
+      },
+      {
+        "nombre": "Trabajador con la caja",
+        "caja": [
+          64.7,
+          71,
+          18,
+          42
+        ],
+        "peligro": true,
+        "titulo": "Levanta la caja con la espalda doblada.",
+        "texto": "El esfuerzo lastima la espalda. Es un riesgo ergonómico."
+      },
+      {
+        "nombre": "Máquina de la derecha",
+        "caja": [
+          86.7,
+          66,
+          21,
+          40
+        ],
+        "peligro": false,
+        "titulo": "Esta máquina tiene su guarda.",
+        "texto": "La malla impide tocar los engranajes. Sigue buscando."
+      },
+      {
+        "nombre": "Supervisora",
+        "caja": [
+          50.4,
+          58,
+          9.6,
+          48
+        ],
+        "peligro": false,
+        "titulo": "La supervisora trabaja con cuidado.",
+        "texto": "Usa su equipo y registra lo que encuentra. Sigue buscando."
+      }
+    ]
+  },
+  "pasos": {
+    "titulo": "¿Qué control pruebas primero?",
+    "intro": "Limpian piezas con un solvente tóxico. Ordena los controles, del más efectivo al menos efectivo.",
+    "cierre": "Si uno no alcanza, combínalo con los siguientes. El EPP nunca va solo.",
+    "pasos": [
+      {
+        "titulo": "Elimina el peligro",
+        "texto": "Cambia el proceso para no usar solvente",
+        "porque": "Pregunta primero si el peligro puede desaparecer. Sin solvente, nadie se expone."
+      },
+      {
+        "titulo": "Sustituye",
+        "texto": "Usa un producto a base de agua",
+        "porque": "No se pudo eliminar la limpieza. Busca entonces algo menos peligroso."
+      },
+      {
+        "titulo": "Aplica ingeniería",
+        "texto": "Instala un extractor donde sale el vapor",
+        "porque": "El peligro sigue ahí. El extractor protege a todos, aunque alguien se distraiga."
+      },
+      {
+        "titulo": "Organiza y señaliza",
+        "texto": "Señales, capacitación y rotación de personal",
+        "porque": "El equipo ya protege. Lo que sigue depende de que las personas lo cumplan."
+      },
+      {
+        "titulo": "Usa el EPP",
+        "texto": "Respirador, guantes y lentes",
+        "porque": "Es la última barrera: no quita el peligro y cuida solo a quien lo usa bien."
+      }
+    ]
+  },
+  "decidir": {
+    "decisiones": [
+      {
+        "pregunta": "Una pieza se trabó detrás de la guarda de una máquina. Para sacarla hay que retirar la guarda.",
+        "imagen": "d1.webp",
+        "alt": "Una trabajadora frente a una máquina con guarda y una pieza trabada; al lado hay un tablero con botones",
+        "opciones": [
+          {
+            "texto": "Retiro la guarda con cuidado y saco la pieza",
+            "correcta": false,
+            "titulo": "Los engranajes atraparon tu guante.",
+            "porque": "La máquina seguía funcionando. Quitar la guarda así es un acto inseguro.",
+            "imagen": "d1-a.webp"
+          },
+          {
+            "texto": "Apago la máquina con el botón y retiro la guarda",
+            "correcta": false,
+            "titulo": "Alguien la encendió sin saberlo.",
+            "porque": "Apagar no basta: cualquiera puede volver a presionar el botón.",
+            "imagen": "d1-b.webp"
+          },
+          {
+            "texto": "Pido que la bloqueen y recién se retira la guarda",
+            "correcta": true,
+            "titulo": "Nadie la puede encender.",
+            "porque": "Una guarda se retira solo con la máquina bloqueada. Al terminar, vuelve a su lugar.",
+            "imagen": "d1-c.webp"
+          }
+        ]
+      },
+      {
+        "pregunta": "Vas a cortar metal con tu permiso firmado. Al volver del almuerzo, alguien dejó latas de solvente al lado.",
+        "imagen": "d2.webp",
+        "alt": "Un trabajador vuelve a su mesa de corte, con el permiso a la vista; al lado hay tres latas de solvente",
+        "opciones": [
+          {
+            "texto": "Me detengo y aviso para volver a evaluar",
+            "correcta": true,
+            "titulo": "Aíslan la zona y revisan el permiso.",
+            "porque": "Las condiciones cambiaron. El permiso vale para lo que se evaluó antes.",
+            "imagen": "d2-a.webp"
+          },
+          {
+            "texto": "Sigo, porque el permiso ya está firmado",
+            "correcta": false,
+            "titulo": "Una chispa encendió el solvente.",
+            "porque": "El permiso no apaga las chispas. Se firmó cuando las latas no estaban.",
+            "imagen": "d2-b.webp"
+          },
+          {
+            "texto": "Cubro las latas con una lona y sigo",
+            "correcta": false,
+            "titulo": "La lona también se prendió.",
+            "porque": "Las chispas llegan lejos y los vapores escapan. El peligro sigue ahí.",
+            "imagen": "d2-c.webp"
+          }
+        ]
+      }
+    ]
+  }
+}
