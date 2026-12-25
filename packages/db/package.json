@@ -29,6 +29,7 @@
     "semilla:catalogo": "pnpm --filter @novit/reglas run build && prisma generate && tsc -p tsconfig.build.json && node dist/semilla/ejecutar-catalogo.js",
     "semilla:videos": "pnpm --filter @novit/reglas run build && prisma generate && tsc -p tsconfig.build.json && node dist/semilla/ejecutar-videos.js",
     "semilla:partes": "pnpm --filter @novit/reglas run build && prisma generate && tsc -p tsconfig.build.json && node dist/semilla/ejecutar-partes.js",
+    "semilla:revision": "pnpm --filter @novit/reglas run build && prisma generate && tsc -p tsconfig.build.json && node dist/semilla/ejecutar-revision.js",
     "crear-superadmin": "pnpm --filter @novit/reglas run build && prisma generate && tsc -p tsconfig.build.json && node dist/superadmin/crear-superadmin.js",
     "studio": "prisma studio"
   },

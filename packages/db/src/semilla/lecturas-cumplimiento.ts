@@ -50,13 +50,17 @@ export const LECTURAS_CUMPLIMIENTO = {
         ),
       ),
       seccion(
-        '3. Los derechos ARCO',
+        '3. Los derechos ARCO y la portabilidad',
         tabla(
           ['Derecho', 'Ejemplo'],
           ['<strong>Acceso</strong>', 'Saber qué datos míos tiene la empresa'],
           ['<strong>Rectificación</strong>', 'Corregir mi dirección equivocada'],
           ['<strong>Cancelación</strong>', 'Pedir que se eliminen'],
           ['<strong>Oposición</strong>', 'Pedir que no usen mi foto en publicidad interna'],
+          [
+            '<strong>Portabilidad</strong>',
+            'Pedir mis datos en un archivo para llevarlos a otra empresa',
+          ],
         ),
       ),
       seccion(
@@ -124,6 +128,9 @@ export const LECTURAS_CUMPLIMIENTO = {
           'Avisa de inmediato a TI. Si perdiste el celular o la laptop, también a tu jefe.',
           'Cuenta qué pasó y cuándo, qué equipos o datos afecta y qué hiciste.',
           'No borres mensajes ni archivos: sirven para investigar.',
+        ),
+        parrafo(
+          'No esperes al día siguiente. Si el incidente afecta datos personales, la empresa tiene un plazo corto, de <strong>48 horas</strong>, para comunicarlo a la Autoridad (D.S. 016-2024-JUS).',
         ),
         parrafo(
           'También se reporta un error, como enviar un archivo con datos a la persona equivocada. La <strong>Ley 30096</strong> sanciona el acceso ilícito a sistemas informáticos.',
@@ -370,7 +377,7 @@ export const LECTURAS_CUMPLIMIENTO = {
         '4. Al terminar',
         lista(
           'Cierra las válvulas, enrolla las mangueras y ordena el área.',
-          'El vigía <strong>se queda</strong> el tiempo que fija el permiso: algo puede arder sin llama y encenderse después.',
+          'El vigía <strong>se queda</strong> el tiempo que fija el permiso, <strong>nunca menos de 30 minutos</strong>: algo puede arder sin llama y encenderse después. Hay empresas que piden 60.',
           'Revisa también los niveles de abajo y los alrededores, buscando brasas o humo.',
         ),
         parrafo(

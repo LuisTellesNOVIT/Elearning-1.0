@@ -32,21 +32,21 @@ const LECTURA_REANIMA = `<p>Ante una emergencia, sigue la regla <strong>PAS: pro
 <ul><li>Lo puede usar cualquier persona: enciéndelo y sigue su voz.</li><li>Seca el pecho. Pega un parche bajo la clavícula derecha y otro en el costado izquierdo, bajo la axila.</li><li>Nadie toca a la persona mientras analiza o descarga.</li><li>Después de la descarga, sigue comprimiendo.</li></ul>
 <blockquote><p><strong>No te detengas</strong> hasta que la persona reaccione, alguien te reemplace o ya no puedas más.</p></blockquote>
 <h3>Si alguien se atraganta</h3>
-<p>Si no puede hablar ni toser, haz compresiones en el abdomen (maniobra de Heimlich). En una mujer embarazada, haz las compresiones en el pecho.</p>
+<ul><li>Si puede toser, anímalo a seguir tosiendo y no le golpees la espalda.</li><li>Si no puede hablar ni toser, pide que llamen al 106. Alterna <strong>5 golpes en la espalda</strong>, entre los omóplatos, y <strong>5 compresiones en el abdomen</strong> (maniobra de Heimlich).</li><li>En un embarazo avanzado, o si no puedes rodear su abdomen, haz las compresiones en el <strong>centro del pecho</strong>.</li><li>Sigue hasta que salga el objeto. Si deja de responder, <strong>inicia la RCP</strong>.</li></ul>
 <p>Para saber más: <a href="https://www.gob.pe/minsa">Ministerio de Salud</a>.</p>`;
 
 const LECTURA_HERIDAS = `<p>Antes de ayudar, asegura la zona, ponte guantes y pide que llamen al <strong>106</strong>.</p>
 <h3>Si sangra: presiona</h3>
 <ul><li>Presiona directamente sobre la herida con una gasa limpia.</li><li>Si la gasa se moja, <strong>pon otra encima</strong>. No retires la primera.</li><li>Si hay un objeto clavado, no lo saques: fíjalo con gasas alrededor.</li><li>Si sangra la nariz, inclina la cabeza hacia adelante y presiona las fosas nasales.</li></ul>
-<p>El <strong>torniquete</strong> es solo para una hemorragia grave de brazo o pierna que no para con presión. Anota la hora y no lo aflojes.</p>
+<p>El <strong>torniquete</strong> es solo para una hemorragia grave de brazo o pierna que no para con presión. En ese caso colócalo <strong>sin demora</strong>, arriba de la herida y nunca sobre una articulación. Anota la hora y no lo aflojes.</p>
 <h3>Si es una quemadura: enfría</h3>
-<table><thead><tr><th>Sí</th><th>No</th></tr></thead><tbody><tr><td>Agua corriente al menos 10 minutos</td><td>Hielo, cremas, aceite ni pasta dental</td></tr><tr><td>Cubrir con un paño limpio, sin apretar</td><td>Reventar las ampollas</td></tr><tr><td>Dejar la ropa que está pegada y buscar atención médica</td><td>Jalar la ropa pegada</td></tr></tbody></table>
+<table><thead><tr><th>Sí</th><th>No</th></tr></thead><tbody><tr><td>Agua corriente al menos 10 minutos; si puedes, 20</td><td>Hielo, cremas, aceite ni pasta dental</td></tr><tr><td>Cubrir con un paño limpio, sin apretar</td><td>Reventar las ampollas</td></tr><tr><td>Dejar la ropa que está pegada y buscar atención médica</td><td>Jalar la ropa pegada</td></tr></tbody></table>
 <ul><li><strong>Producto químico:</strong> retira la ropa contaminada y lava con abundante agua corriente.</li><li><strong>Electricidad:</strong> primero corta la energía. No toques a la persona antes.</li></ul>
 <h3>Si puede ser una fractura: inmoviliza</h3>
 <ul><li>No la acomodes. Inmovilízala como está, incluidas las articulaciones de arriba y de abajo.</li><li>Si se ve el hueso, cubre con una gasa limpia y no lo empujes.</li><li>En un esguince: reposo, frío envuelto en un paño y la pierna en alto.</li></ul>
-<blockquote><p><strong>¿Golpe en la cabeza, el cuello o la espalda?</strong> No lo muevas, salvo peligro inmediato. El traslado se hace en bloque, entre varias personas y con camilla rígida.</p></blockquote>
+<blockquote><p><strong>¿Golpe en la cabeza, el cuello o la espalda?</strong> No lo muevas, salvo peligro inmediato, como un incendio: ahí sácalo cuanto antes. En los demás casos, el traslado se hace en bloque, entre varias personas y con camilla rígida.</p></blockquote>
 <h3>Otras señales de alarma</h3>
-<ul><li><strong>Shock:</strong> piel pálida, fría y sudorosa, pulso rápido y débil, confusión. Llama al 106, abrígalo y mantenlo echado.</li><li><strong>Convulsión:</strong> retira los objetos cercanos y protege su cabeza. No lo sujetes ni pongas nada en su boca.</li><li><strong>Golpe de calor:</strong> llévalo a la sombra y enfríalo con paños húmedos.</li></ul>
+<ul><li><strong>Shock:</strong> piel pálida, fría y sudorosa, pulso rápido y débil, confusión. Llama al 106, abrígalo y mantenlo echado.</li><li><strong>Convulsión:</strong> retira los objetos cercanos y protege su cabeza. No lo sujetes ni pongas nada en su boca. Cuando pase, ponlo de costado. Llama al 106 si dura más de 5 minutos, si es la primera vez o si se golpeó.</li><li><strong>Golpe de calor:</strong> está confundido, habla raro o se desmaya, con la piel muy caliente. <strong>Llama al 106 y enfríalo de inmediato:</strong> a la sombra, sin ropa de más, con agua fría en todo el cuerpo o hielo envuelto en el cuello, las axilas y la ingle, y dale aire. No lo dejes solo ni le des de beber si no está bien despierto.</li></ul>
 <h3>Tu botiquín</h3>
 <p>Gasas, vendas, esparadrapo y guantes. Los medicamentos los indica un profesional de salud.</p>
 <p>Para saber más: <a href="https://www.gob.pe/minsa">Ministerio de Salud</a>.</p>`;

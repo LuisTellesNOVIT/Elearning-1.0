@@ -98,7 +98,7 @@ export const LECTURAS_RIESGO = {
       seccion(
         '1. La jerarquía de controles',
         parrafo(
-          'La Ley 29783 y, en minería, el D.S. 024-2016-EM fijan este orden. El primero es el más efectivo.',
+          'Este es el orden del D.S. 024-2016-EM, de minería, y se usa en todos los sectores. La Ley 29783 sigue la misma idea: <strong>primero eliminar el peligro y al final el EPP</strong>.',
         ),
         tabla(
           ['Orden', 'Control', 'Ejemplo'],
