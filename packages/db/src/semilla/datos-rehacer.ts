@@ -10,7 +10,7 @@ import { LECTURAS_RIESGO } from './lecturas-riesgo.js';
 import { LECTURAS_SALUD } from './lecturas-salud.js';
 import type { CursoRehecho } from './partes.js';
 import { VIDEOS_CUMPLIMIENTO } from './videos-cumplimiento.js';
-import { VIDEOS_PARTES } from './videos-partes.js';
+import { VIDEOS_PROPIOS } from './videos-propios.js';
 import { VIDEOS_RIESGO } from './videos-riesgo.js';
 import { VIDEOS_SALUD } from './videos-salud.js';
 
@@ -215,7 +215,7 @@ export const CURSOS_REHECHOS: readonly CursoRehecho[] = [
       },
       {
         titulo: 'Ejerce tus derechos y reporta',
-        video: VIDEOS_PARTES.SST,
+        video: VIDEOS_PROPIOS.derechos,
         lectura: 'Derechos, comité y emergencias',
         caso: 'La caja que cayó',
       },
@@ -233,7 +233,7 @@ export const CURSOS_REHECHOS: readonly CursoRehecho[] = [
       },
       {
         titulo: 'Vigila y responde',
-        video: deLaBase('video-inc.mp4'),
+        video: VIDEOS_PROPIOS.vigiaFuego,
         lectura: 'El vigía de fuego y el cierre',
         caso: 'Eres el vigía de fuego',
       },

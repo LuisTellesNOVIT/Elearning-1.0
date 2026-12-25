@@ -191,7 +191,10 @@ export const CASOS = [
       '¿Qué debe hacer Nadia con la cuchilla?',
       [
         ['Apretar más hasta terminar', 'Con más fuerza, la hoja se puede escapar hacia su mano.'],
-        ['Rasgar las cajas con los dedos', 'Las grapas y los bordes también cortan.'],
+        [
+          'Dejar la cuchilla y rasgar las cajas con los dedos',
+          'Las grapas y los bordes también cortan.',
+        ],
         ['Cambiar la hoja antes de seguir', 'Con buen filo hace menos fuerza y controla el corte.'],
       ],
       2,
@@ -212,7 +215,10 @@ export const CASOS = [
       'Iván le pide la cuchilla desde el otro lado de la mesa. ¿Cómo se la da?',
       [
         ['Con la hoja guardada, en la mano y por el mango', 'Ninguno de los dos toca el filo.'],
-        ['La desliza sobre la mesa', 'Puede abrirse, caer o cortar a alguien.'],
+        [
+          'La desliza sobre la mesa, con el mango hacia él',
+          'Puede abrirse, caer o cortar a alguien.',
+        ],
         ['Se la lanza despacio', 'Las herramientas no se lanzan, aunque la distancia sea corta.'],
       ],
       0,
@@ -236,7 +242,10 @@ export const CASOS = [
     decision(
       '¿Cómo sujeta la plancha?',
       [
-        ['Con la mano, bien apretada', 'La broca puede hacer girar la plancha como una hélice.'],
+        [
+          'Con la mano, bien apretada contra la mesa',
+          'La broca puede hacer girar la plancha como una hélice.',
+        ],
         ['Con un alicate', 'El alicate se suelta si la plancha gira.'],
         ['Con una mordaza fija a la mesa', 'La plancha no gira y sus manos quedan lejos.'],
       ],
@@ -250,7 +259,10 @@ export const CASOS = [
           'Apaga, espera a que se detenga y usa una brocha',
           'Sin movimiento y con la brocha, sus dedos no corren peligro.',
         ],
-        ['Baja la velocidad y la retira', 'Aunque gire lento, la broca engancha igual.'],
+        [
+          'Baja la velocidad al mínimo y la retira con cuidado',
+          'Aunque gire lento, la broca engancha igual.',
+        ],
       ],
       1,
     ),

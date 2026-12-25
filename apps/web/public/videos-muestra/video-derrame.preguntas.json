@@ -10,7 +10,7 @@
   {
     "momento": 35.4,
     "pregunta": "Hay un derrame y no sabes qué es. ¿Qué haces?",
-    "opciones": ["Lo limpio rápido", "Me alejo, aviso y aíslo", "Le echo agua"],
+    "opciones": ["Lo limpio rápido", "Me alejo, aviso y aíslo", "Le echo agua para diluirlo"],
     "correcta": 1,
     "bien": "Primero protégete.",
     "mal": "No lo toques: aléjate, avisa y aísla la zona."
@@ -18,7 +18,7 @@
   {
     "momento": 51.2,
     "pregunta": "Te salpicó los ojos. ¿Cuánto tiempo los lavas?",
-    "opciones": ["Unos segundos", "Hasta que no arda", "Al menos 15 minutos"],
+    "opciones": ["Unos segundos", "Hasta que deje de arder", "Al menos 15 minutos"],
     "correcta": 2,
     "bien": "Luego pide atención médica.",
     "mal": "Lávalos al menos 15 minutos y pide atención médica."

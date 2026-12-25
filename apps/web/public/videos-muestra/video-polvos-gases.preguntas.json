@@ -10,7 +10,11 @@
   {
     "momento": 42.9,
     "pregunta": "Hay polvo al cortar concreto. ¿Qué haces primero?",
-    "opciones": ["Controlar el polvo con agua", "Repartir respiradores", "Trabajar más rápido"],
+    "opciones": [
+      "Controlar el polvo con agua",
+      "Repartir respiradores a la cuadrilla",
+      "Trabajar más rápido"
+    ],
     "correcta": 0,
     "bien": "Se controla donde nace.",
     "mal": "El respirador es la última barrera. Primero, controla el polvo."

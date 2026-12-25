@@ -24,11 +24,11 @@ export const CASOS = {
         'Ya está señalizado. ¿Cuál es el peligro y cuál es el riesgo?',
         [
           [
-            'El peligro es el aceite y el riesgo es que alguien resbale y se lesione',
+            'El peligro es el aceite y el riesgo es que alguien resbale',
             'El peligro puede causar daño; el riesgo es qué tan probable y grave es ese daño.',
           ],
           [
-            'El peligro es Carlos y el riesgo es la caja',
+            'El peligro es que alguien resbale y el riesgo es el aceite del piso',
             'El peligro es la fuente del daño: aquí, el aceite en el piso.',
           ],
           ['Son lo mismo', 'Si los confundes, no sabrás qué controlar.'],
@@ -55,9 +55,9 @@ export const CASOS = {
         'Lucía no sabe cómo hacer la tarea de forma segura. ¿Qué debe hacer?',
         [
           ['Probar despacio y aprender sola', 'Sin conocer los peligros, puede lesionarse.'],
-          ['Imitar a su compañero', 'Puede copiar un acto inseguro.'],
+          ['Imitar a su compañero, que lleva años en el puesto', 'Puede copiar un acto inseguro.'],
           [
-            'Pedir su inducción y preguntar al supervisor antes de empezar',
+            'Pedir su inducción y preguntar al supervisor',
             'Es su derecho conocer los peligros y controles de su puesto.',
           ],
         ],
@@ -71,16 +71,19 @@ export const CASOS = {
             'Pudo ser una lesión grave. Reportarlo permite corregir la causa.',
           ],
           ['No dicen nada: no pasó nada', 'La próxima vez podría perder la mano.'],
-          ['Lo comentan en el almuerzo', 'Si no se reporta, nadie corrige la causa.'],
+          [
+            'Lo comentan en el almuerzo para que todos sepan',
+            'Si no se reporta, nadie corrige la causa.',
+          ],
         ],
         0,
       ),
       decision(
         '¿Qué se busca al investigar lo ocurrido?',
         [
-          ['Sancionar a quien lo reportó', 'Nadie puede ser sancionado por reportar.'],
+          ['Encontrar y sancionar a quien lo reportó', 'Nadie puede ser sancionado por reportar.'],
           [
-            'Saber por qué la guarda estaba abierta y corregirlo',
+            'Saber por qué la guarda estaba abierta',
             'Se busca la causa de fondo, con un responsable y un plazo.',
           ],
           ['Cerrar el caso rápido', 'Sin causa ni medidas, se repetirá.'],
@@ -110,7 +113,7 @@ export const CASOS = {
         [
           ['Me pongo algodón', 'No está certificado ni reduce el ruido lo suficiente.'],
           [
-            'Me tapo solo cuando moleste',
+            'Me tapo solo cuando el ruido moleste de verdad',
             'Unos minutos sin protección reducen mucho la del turno.',
           ],
           [
@@ -127,7 +130,10 @@ export const CASOS = {
             'No los uso: pido los que indica el procedimiento',
             'Un guante holgado puede quedar atrapado en el disco.',
           ],
-          ['Los uso: peor es nada', 'Cerca de partes que giran, pueden jalar tu mano.'],
+          [
+            'Los uso: son más cómodos y protegen mejor que nada',
+            'Cerca de partes que giran, pueden jalar tu mano.',
+          ],
           ['Los ajusto con cinta', 'La cinta no evita que se enganchen.'],
         ],
         0,
@@ -140,7 +146,10 @@ export const CASOS = {
         '¿Qué haces con el casco?',
         [
           ['Lo pego con cinta y sigo', 'La cinta no le devuelve la resistencia.'],
-          ['Lo uso hoy y lo reporto mañana', 'Un EPP dañado no se usa ni un turno más.'],
+          [
+            'Lo uso solo por hoy y mañana a primera hora lo reporto',
+            'Un EPP dañado no se usa ni un turno más.',
+          ],
           [
             'Lo reporto y pido su reemplazo antes de entrar',
             'Una fisura o un golpe fuerte bastan para cambiarlo.',
@@ -165,7 +174,7 @@ export const CASOS = {
         [
           ['En la luneta del auto', 'El sol y el calor degradan el plástico.'],
           ['Limpio, en el lugar seco designado', 'Así estará en buen estado mañana.'],
-          ['Se lo presto a quien entra', 'El EPP es personal: no se presta.'],
+          ['Se lo presto a quien entra en el turno siguiente', 'El EPP es personal: no se presta.'],
         ],
         1,
       ),
@@ -183,7 +192,10 @@ export const CASOS = {
             'Una costura rota puede ceder en la caída.',
           ],
           ['Le hago un nudo y subo', 'Un nudo no reemplaza la costura y debilita la correa.'],
-          ['Lo uso: es un trabajo de cinco minutos', 'Una caída toma menos de un segundo.'],
+          [
+            'Lo uso esta vez: es un trabajo de solo cinco minutos',
+            'Una caída toma menos de un segundo.',
+          ],
         ],
         0,
       ),
@@ -210,7 +222,10 @@ export const CASOS = {
             'Engancho la segunda línea antes de soltar la primera',
             'Así estás conectado el 100 % del tiempo.',
           ],
-          ['Le pido a mi compañero que me sujete', 'Una persona no puede detener tu caída.'],
+          [
+            'Le pido a mi compañero que me sujete mientras cambio de punto',
+            'Una persona no puede detener tu caída.',
+          ],
         ],
         1,
       ),
@@ -223,7 +238,7 @@ export const CASOS = {
         [
           ['Lo usan: se ve firme', 'A simple vista no se detectan todas las fallas.'],
           ['No suben y piden que lo inspeccionen', 'Sin tarjeta de inspección, no se usa.'],
-          ['Sube solo Miguel para probarlo', 'Pones en riesgo a una persona.'],
+          ['Sube solo Miguel, con arnés, para probar si resiste', 'Pones en riesgo a una persona.'],
         ],
         1,
       ),
@@ -264,7 +279,7 @@ export const CASOS = {
         '¿Es seguro meter la mano?',
         [
           [
-            'Sí, porque la luz está apagada',
+            'Sí, porque la luz está apagada y nada se mueve',
             'El foco puede estar quemado: no demuestra que no haya energía.',
           ],
           ['Sí, porque presionó la parada', 'Apagado no es bloqueado: alguien puede encenderla.'],
@@ -279,10 +294,13 @@ export const CASOS = {
         'Además de la electricidad, ¿qué otra energía revisas en la prensa?',
         [
           [
-            'La presión hidráulica y la parte levantada, que puede caer',
+            'La presión hidráulica y la parte levantada',
             'Ambas pueden mover la prensa sin corriente.',
           ],
-          ['Ninguna: sin luz no se mueve', 'La presión y el peso siguen ahí después del corte.'],
+          [
+            'Ninguna: sin corriente, la prensa no puede moverse',
+            'La presión y el peso siguen ahí después del corte.',
+          ],
           ['Solo la temperatura', 'Es importante, pero no es lo que puede aplastarte.'],
         ],
         0,
@@ -328,7 +346,7 @@ export const CASOS = {
         'Terminó tu turno y el trabajo sigue. ¿Qué haces con tu candado?',
         [
           [
-            'Lo dejo puesto y me voy con la llave',
+            'Lo dejo puesto, me llevo la llave y regreso mañana temprano a retirarlo',
             'Nadie podría energizar el equipo cuando corresponda.',
           ],
           ['Le dejo mi llave a Elena', 'La llave es personal: no se entrega.'],
@@ -366,7 +384,10 @@ export const CASOS = {
       decision(
         'Lo usaste, pero la llama llega al techo. ¿Qué haces?',
         [
-          ['Voy por otro extintor', 'El fuego ya no es pequeño: te pone en peligro.'],
+          [
+            'Voy por otro extintor más grande y sigo',
+            'El fuego ya no es pequeño: te pone en peligro.',
+          ],
           ['Dejo todo, evacúo y llamo al 116', 'Cuando el fuego crece, tu vida es lo primero.'],
           ['Le echo agua', 'El equipo puede seguir energizado.'],
         ],
@@ -388,11 +409,11 @@ export const CASOS = {
       decision(
         'Hay más humo en el pasillo, pero ves la salida. ¿Cómo avanzas?',
         [
+          ['Agachado, por la ruta señalizada', 'Cerca del suelo hay más aire limpio.'],
           [
-            'Agachado, por la ruta señalizada hacia la escalera',
-            'Cerca del suelo hay más aire limpio.',
+            'De pie y corriendo, para salir antes',
+            'El humo caliente se acumula arriba y puedes caer.',
           ],
-          ['De pie y corriendo', 'El humo caliente se acumula arriba y puedes caer.'],
           ['Tomo el ascensor', 'Puede detenerse o abrirse frente al fuego.'],
         ],
         0,
@@ -400,7 +421,7 @@ export const CASOS = {
       decision(
         'Llegas al punto de reunión y falta Jorge. ¿Qué haces?',
         [
-          ['Regreso a buscarlo', 'Serías otra persona en peligro.'],
+          ['Regreso a buscarlo, porque conozco el camino', 'Serías otra persona en peligro.'],
           [
             'Aviso de inmediato a la brigada',
             'Ellos informan a los bomberos, que tienen el equipo para entrar.',

@@ -208,7 +208,7 @@ export const CASOS = [
       'Un compañero trae una escoba y un martillo: «Lo enderezamos y nadie se entera». ¿Qué respondes?',
       [
         [
-          'Que limpie, pero que no toque el portón',
+          'Que limpie y junte las piezas, pero que no toque el portón',
           'También se perderían las piezas que muestran qué falló.',
         ],
         ['Que lo arregle, si termina pronto', 'Nadie sabría por qué cayó, y volvería a caer.'],

@@ -2,7 +2,7 @@
   {
     "momento": 17.7,
     "pregunta": "Hiciste clic en un enlace raro. ¿Qué haces?",
-    "opciones": ["Espero", "Borro el correo", "Aviso de inmediato"],
+    "opciones": ["Espero", "Borro el correo y sigo", "Aviso de inmediato"],
     "correcta": 2,
     "bien": "Así contienen el daño.",
     "mal": "Avisa ya. Callar le da tiempo al atacante."

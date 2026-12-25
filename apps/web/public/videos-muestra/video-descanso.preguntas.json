@@ -18,7 +18,7 @@
   {
     "momento": 46.3,
     "pregunta": "Tomaste un medicamento que da sueño. ¿Qué haces?",
-    "opciones": ["Aviso antes de operar", "Lo guardo en secreto", "Tomo café y opero"],
+    "opciones": ["Aviso antes de operar", "Lo guardo en secreto", "Tomo café y opero con cuidado"],
     "correcta": 0,
     "bien": "Reportar no es una falta.",
     "mal": "Dilo antes de operar."

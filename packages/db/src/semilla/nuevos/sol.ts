@@ -228,7 +228,7 @@ export const CASOS = [
       [
         ['Que lo haga: el sombrero da más sombra', 'El sombrero no protege la cabeza de un golpe.'],
         [
-          'Que se quede sin nada y use más bloqueador',
+          'Que vaya sin casco ni sombrero, con más bloqueador',
           'Perdería la protección contra golpes y contra el sol.',
         ],
         [

@@ -5,7 +5,7 @@
     "opciones": [
       "Cuando ya tengo mucha sed",
       "Seguido, aunque no tenga sed",
-      "Solo en el almuerzo"
+      "Solo en el almuerzo y al terminar"
     ],
     "correcta": 1,
     "bien": "Un vaso cada 15 a 20 minutos evita que te falte agua.",
@@ -14,7 +14,11 @@
   {
     "momento": 36.6,
     "pregunta": "Te duele la cabeza y estás mareado por el calor. ¿Qué haces?",
-    "opciones": ["Sigo hasta terminar", "Me mojo la cara y sigo", "Paro, voy a la sombra y aviso"],
+    "opciones": [
+      "Sigo hasta terminar",
+      "Me mojo la cara y sigo con menos ritmo",
+      "Paro, voy a la sombra y aviso"
+    ],
     "correcta": 2,
     "bien": "Parar a tiempo evita que empeore.",
     "mal": "Son señales de alerta. Seguir al sol puede llevarte a una emergencia."

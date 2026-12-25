@@ -18,7 +18,7 @@
   {
     "momento": 38.4,
     "pregunta": "Quieres conversar. ¿Qué haces?",
-    "opciones": ["Salgo de la zona de ruido", "Me quito un tapón", "Grito más fuerte"],
+    "opciones": ["Salgo de la zona de ruido", "Me quito un tapón un momento", "Grito más fuerte"],
     "correcta": 0,
     "bien": "Así no te expones.",
     "mal": "Unos minutos sin protección cuentan. Sal de la zona."

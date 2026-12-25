@@ -18,7 +18,11 @@
   {
     "momento": 48.0,
     "pregunta": "Un compañero se desmaya adentro. ¿Qué haces?",
-    "opciones": ["Activo el rescate desde afuera", "Entro por él", "Entro con otro compañero"],
+    "opciones": [
+      "Activo el rescate desde afuera",
+      "Entro por él y lo saco rápido",
+      "Entro con otro compañero"
+    ],
     "correcta": 0,
     "bien": "Así no hay otra víctima.",
     "mal": "No entres: activa el rescate desde afuera."

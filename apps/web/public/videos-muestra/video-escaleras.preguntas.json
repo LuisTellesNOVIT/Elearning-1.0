@@ -10,7 +10,11 @@
   {
     "momento": 35.7,
     "pregunta": "El andamio no tiene tarjeta de inspección. ¿Subes?",
-    "opciones": ["Sí, si se ve firme", "No, pido que lo inspeccionen", "Sí, pero con arnés"],
+    "opciones": [
+      "Sí, si se ve firme",
+      "No, pido que lo inspeccionen",
+      "Sí, pero con arnés y casco puestos"
+    ],
     "correcta": 1,
     "bien": "Sin tarjeta no se usa.",
     "mal": "A simple vista no se ven todas las fallas. No subas."
