@@ -52,6 +52,8 @@ export interface OpcionMenu {
    * van en «Más» (T-92 #470).
    */
   etiquetaCorta?: string;
+  /** Además del permiso, exige uno de estos roles (T-139 #570). */
+  roles?: readonly string[];
   /** Grupo del menú lateral (solo portal del admin, T-92 #470). */
   grupo?: GrupoMenu;
 }
@@ -172,6 +174,9 @@ export const menuAdmin: readonly OpcionMenu[] = [
     ruta: '/admin/certificados',
     icono: 'certificados',
     permiso: 'certificado.ver',
+    // El trabajador también tiene certificado.ver, solo para los suyos: un supervisor que además es
+    // trabajador veía aquí una opción que responde 403 (T-139 #570).
+    roles: ['admin_empresa'],
     grupo: 'Seguimiento',
   },
   {
@@ -275,12 +280,52 @@ export const menusPorPortal: Readonly<Record<Portal, readonly OpcionMenu[]>> = {
   consola: menuConsola,
 };
 
-/** Opciones del portal que el usuario puede ver con los permisos que trae `GET /me`. */
-export function filtrarMenu(portal: Portal, permisos: Iterable<string>): OpcionMenu[] {
+/** Opciones del portal que el usuario puede ver con los permisos y los roles que trae `GET /me`. */
+export function filtrarMenu(
+  portal: Portal,
+  permisos: Iterable<string>,
+  roles?: readonly string[],
+): OpcionMenu[] {
   const tiene = new Set(permisos);
   return menusPorPortal[portal].filter(
-    (opcion) => opcion.permiso === null || tiene.has(opcion.permiso),
+    (opcion) =>
+      (opcion.permiso === null || tiene.has(opcion.permiso)) &&
+      (roles === undefined ||
+        opcion.roles === undefined ||
+        opcion.roles.some((r) => roles.includes(r))),
   );
+}
+
+/**
+ * Dos roles en una misma cuenta (CP-SEG-22, T-139 #570): `portal` es el de entrada. Quien gestiona
+ * una empresa y además es trabajador entra también al portal del trabajador.
+ */
+export function puedeEntrar(
+  usuario: { portal: Portal; roles: readonly string[] },
+  portal: Portal,
+): boolean {
+  return (
+    usuario.portal === portal ||
+    (portal === 'trabajador' && usuario.portal === 'admin' && usuario.roles.includes('trabajador'))
+  );
+}
+
+/** Enlace del menú al otro portal de la misma cuenta, o ninguno si solo tiene uno (T-139 #570). */
+export function opcionOtroPortal(
+  usuario: { portal: Portal; roles: readonly string[] },
+  actual: Portal,
+): OpcionMenu[] {
+  if (usuario.portal !== 'admin' || !puedeEntrar(usuario, 'trabajador')) return [];
+  return actual === 'trabajador'
+    ? [
+        {
+          etiqueta: 'Portal de gestión',
+          ruta: '/admin/tablero',
+          icono: 'tablero',
+          permiso: null,
+        },
+      ]
+    : [{ etiqueta: 'Mi capacitación', ruta: '/mis-cursos', icono: 'cursos', permiso: null }];
 }
 
 /** Opciones del menú inferior del celular: las que tienen etiqueta corta. */

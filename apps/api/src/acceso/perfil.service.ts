@@ -61,6 +61,11 @@ const codigoIncorrecto = (): ErrorApi =>
     { campo: 'codigo', codigo: 'RN-ACT-06', mensaje: MENSAJES_ACTIVACION.codigoIncorrecto },
   ]);
 
+const codigoVencido = (): ErrorApi =>
+  errorValidacion([
+    { campo: 'codigo', codigo: 'RN-ACT-06', mensaje: MENSAJES_ACTIVACION.codigoVencido },
+  ]);
+
 /** Semilla del hash del código: el id del pedido, como en la activación (RN-ACT-06). */
 const semilla = (id: string) => `cambio-correo:${id}`;
 
@@ -420,11 +425,8 @@ export class PerfilService {
         where: { usuario_id: cuenta.id, confirmado_en: null },
         orderBy: { creado_en: 'desc' },
       });
-      if (
-        pedido === null ||
-        pedido.otp_expira_en <= ahora ||
-        pedido.otp_intentos >= LIMITES_ACTIVACION.intentosCodigo
-      ) {
+      if (pedido !== null && pedido.otp_expira_en <= ahora) throw codigoVencido();
+      if (pedido === null || pedido.otp_intentos >= LIMITES_ACTIVACION.intentosCodigo) {
         return { ok: false as const };
       }
       const esperado = hashCodigo(this.secretos.codigos, semilla(pedido.id), codigo);

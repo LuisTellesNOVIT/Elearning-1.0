@@ -124,7 +124,9 @@ const ddmmaaaa = (iso: string): string => {
 export function descripcionMovimiento(motivo: MotivoPuntos, r: ReferenciaMovimiento = {}): string {
   switch (motivo) {
     case 'leccion':
-      return r.titulo ? `Completaste la lección «${r.titulo}»` : 'Completaste una lección';
+      return r.titulo
+        ? `Completaste la lección «${r.titulo}»`
+        : 'Completaste una lección que ya no está en el curso';
     case 'curso_aprobado':
       return r.titulo ? `Aprobaste el curso «${r.titulo}»` : 'Aprobaste un curso';
     case 'racha':

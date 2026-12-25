@@ -487,7 +487,7 @@ describe('HU-T14 · Activación completa (RN-ACT-04 a RN-ACT-08)', () => {
     });
     const vencido = await cel.post(`${base}/${d}/codigo`, { codigo: primero });
     expect(vencido.status).toBe(401);
-    expect(c(vencido).error.mensaje).toBe(MENSAJES_ACTIVACION.codigoIncorrecto);
+    expect(c(vencido).error.mensaje).toBe(MENSAJES_ACTIVACION.codigoVencido);
     await bd.activacion.update({
       where: { id: d },
       data: { otp_expira_en: new Date(Date.now() + 9 * 60_000) },
@@ -745,6 +745,17 @@ describe('RN-ACT-09 · Solicitud de acceso', () => {
     );
     expect(mal.status).toBe(401);
     expect(c(mal).error.mensaje).toBe('Código incorrecto. Revisa tu correo (también Spam).');
+    // T-138 (#569): pasados los 10 minutos el mensaje dice que venció.
+    const vence = { id: v.id };
+    const { otp_expira_en } = await bd.verificacionCorreo.findUniqueOrThrow({ where: vence });
+    await bd.verificacionCorreo.update({
+      where: vence,
+      data: { otp_expira_en: new Date(Date.now() - 1000) },
+    });
+    const vencido = await cel.post(`${base}/${e.codigo}/solicitudes`, datos(dni, e.sedeId, v));
+    expect(vencido.status).toBe(401);
+    expect(c(vencido).error.mensaje).toBe('El código venció. Pide uno nuevo.');
+    await bd.verificacionCorreo.update({ where: vence, data: { otp_expira_en } });
     const ok = await cel.post(`${base}/${e.codigo}/solicitudes`, datos(dni, e.sedeId, v));
     expect(ok.status).toBe(201);
     const s = await bd.solicitudAcceso.findUniqueOrThrow({ where: { id: c(ok).id as string } });

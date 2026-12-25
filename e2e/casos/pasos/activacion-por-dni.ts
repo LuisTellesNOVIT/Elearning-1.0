@@ -382,7 +382,7 @@ Cuando(exacto('Pide 4 reenvíos en la misma hora'), async ({ contexto }) => {
 Entonces(exacto('El código vencido se rechaza'), ({ contexto }) => {
   const r = leer(contexto, 'respuestas')[0] as RespuestaApi;
   expect(r.estado).toBe(401);
-  expect(mensajeError(r)).toBe('Código incorrecto. Revisa tu correo (también Spam).');
+  expect(mensajeError(r)).toBe('El código venció. Pide uno nuevo.');
 });
 
 Entonces(exacto('El 4.º reenvío responde 429'), ({ contexto }) => {

@@ -526,6 +526,15 @@ export function ListaUsuariosAdmin({ sedes, areas, puestos, puedeGestionar }: Pr
                         </Link>
                         {puedeGestionar ? (
                           <>
+                            {u.estado !== 'inactivo' ? (
+                              <Link
+                                href={`/admin/usuarios/${u.id}/editar`}
+                                className={estilos.enlacePerfil}
+                              >
+                                Editar
+                                <span className="usuarios-oculto"> a {nombreCompleto(u)}</span>
+                              </Link>
+                            ) : null}
                             {/* RN-USR-05 (P-168 #368): también al admin activo que solo tiene PIN. */}
                             {u.puede_reenviar_invitacion && u.email !== null ? (
                               <Boton

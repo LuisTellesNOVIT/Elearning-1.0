@@ -89,7 +89,9 @@ describe('Logros · últimos movimientos y «Cómo ganar puntos» (P-133 #254)',
       'Racha semanal · semana del 07/12/2026',
     );
     expect(descripcionMovimiento('comunidad')).toBe('Participaste en la comunidad');
-    expect(descripcionMovimiento('leccion')).toBe('Completaste una lección');
+    expect(descripcionMovimiento('leccion')).toBe(
+      'Completaste una lección que ya no está en el curso',
+    );
   });
 
   it('«Cómo ganar puntos»: +50, +200, +15 y +100', () => {

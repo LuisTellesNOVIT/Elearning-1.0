@@ -131,6 +131,8 @@ const bloqueada = (): ErrorApi =>
   error('ACTIVACION_BLOQUEADA', MENSAJES_ACTIVACION.activacionBloqueada, HttpStatus.LOCKED);
 const codigoIncorrecto = (): ErrorApi =>
   error('NO_AUTENTICADO', MENSAJES_ACTIVACION.codigoIncorrecto, HttpStatus.UNAUTHORIZED);
+const codigoVencido = (): ErrorApi =>
+  error('NO_AUTENTICADO', MENSAJES_ACTIVACION.codigoVencido, HttpStatus.UNAUTHORIZED);
 const limiteCodigos = (segundos: number): ErrorApi =>
   error('LIMITE', MENSAJES_ACTIVACION.limiteCodigos, HttpStatus.TOO_MANY_REQUESTS, segundos);
 const correoLimite = (): ErrorApi =>
@@ -811,6 +813,9 @@ export class ActivacionPublicoService {
     const ok = await this.bd.conContexto(contextoPublico(empresaId), async (tx) => {
       const a = await this.activacionDeSesion(tx, desafioId, sesion, ahora);
       if (a.paso !== 'codigo') throw fueraDeOrden();
+      if (a.otp_hash !== null && a.otp_expira_en !== null && a.otp_expira_en <= ahora) {
+        throw codigoVencido();
+      }
       if (!(await this.validarCodigoActivacion(tx, a, codigo, 'activacion', ahora))) return false;
       await tx.activacion.update({
         where: { id: a.id },
@@ -1326,11 +1331,8 @@ export class ActivacionPublicoService {
           verificado_en: null,
         },
       });
-      if (
-        v === null ||
-        v.otp_expira_en <= ahora ||
-        v.otp_intentos >= LIMITES_ACTIVACION.intentosCodigo
-      ) {
+      if (v !== null && v.otp_expira_en <= ahora) throw codigoVencido();
+      if (v === null || v.otp_intentos >= LIMITES_ACTIVACION.intentosCodigo) {
         return { ok: false as const };
       }
       if (

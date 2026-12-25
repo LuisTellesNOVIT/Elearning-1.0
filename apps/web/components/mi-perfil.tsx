@@ -42,6 +42,7 @@ import { fechaLima, type MiMatricula } from '../lib/cursos';
 import { type Logros, miles } from '../lib/logros';
 import { type CifraPerfil, DetalleResumen, type DatosResumen } from './detalle-resumen';
 import { FotoPerfil } from './foto-perfil';
+import { InstalarIphone } from './instalar-iphone';
 import estilos from './mi-perfil.module.css';
 import { type AccionesPortal, PortalConSesion } from './portal-con-sesion';
 
@@ -192,6 +193,7 @@ export function MiPerfil({
             {conNotificaciones ? <Notificaciones celular={datos.celular} /> : null}
             <Seguridad ingreso={datos.ingreso} acciones={acciones} />
           </Tarjeta>
+          <InstalarIphone />
         </div>
       </div>
     </div>

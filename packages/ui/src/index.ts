@@ -19,6 +19,8 @@ export {
   menuAdmin,
   menuConsola,
   menusPorPortal,
+  opcionOtroPortal,
+  puedeEntrar,
   menuTrabajador,
   opcionesMenuInferior,
   opcionesMenuMas,

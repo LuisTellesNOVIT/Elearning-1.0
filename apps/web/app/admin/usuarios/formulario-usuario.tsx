@@ -235,7 +235,7 @@ export function FormularioUsuario({ sedes, areas, puestos, alCrear, alCancelar }
           etiqueta="Rol"
           opciones={ROLES_ALTA}
           defaultValue="trabajador"
-          ayuda="El rol supervisor se asigna cuando el usuario verifica su correo."
+          ayuda="El rol supervisor se asigna en «Editar», cuando el usuario verifica su correo."
           error={campo('roles')}
         />
       </div>

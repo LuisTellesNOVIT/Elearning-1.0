@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   esRutaActiva,
   filtrarMenu,
+  opcionOtroPortal,
+  puedeEntrar,
   gruposMenu,
   menuAdmin,
   menuConsola,
@@ -181,6 +183,28 @@ describe('Permisos por rol en los menús (Enums y catálogos §4)', () => {
       'Comunidades',
       'Mi perfil',
     ]);
+  });
+
+  it('CP-SEG-22, T-139 (#570): supervisor y trabajador en una cuenta: sin «Certificados» de gestión y con los dos portales', () => {
+    const dual = { portal: 'admin' as const, roles: ['supervisor', 'trabajador'] };
+    const permisos = [...permisosPorRol.supervisor, 'certificado.ver'];
+    expect(etiquetas(filtrarMenu('admin', permisos, dual.roles))).not.toContain('Certificados');
+    expect(
+      etiquetas(filtrarMenu('admin', permisosPorRol.admin_empresa, ['admin_empresa'])),
+    ).toContain('Certificados');
+    expect(puedeEntrar(dual, 'trabajador')).toBe(true);
+    expect(puedeEntrar(dual, 'consola')).toBe(false);
+    expect(opcionOtroPortal(dual, 'admin').map((o) => o.ruta)).toEqual(['/mis-cursos']);
+    expect(opcionOtroPortal(dual, 'trabajador').map((o) => o.ruta)).toEqual(['/admin/tablero']);
+  });
+
+  it('T-139 (#570): con un solo rol, un solo portal', () => {
+    const supervisor = { portal: 'admin' as const, roles: ['supervisor'] };
+    const trabajador = { portal: 'trabajador' as const, roles: ['trabajador'] };
+    expect(puedeEntrar(supervisor, 'trabajador')).toBe(false);
+    expect(puedeEntrar(trabajador, 'admin')).toBe(false);
+    expect(opcionOtroPortal(supervisor, 'admin')).toEqual([]);
+    expect(opcionOtroPortal(trabajador, 'trabajador')).toEqual([]);
   });
 
   it('T-50 (#361): «Comunidades» del admin con comunidad.moderar; no la ven el admin de aseguradora ni el superadmin', () => {
