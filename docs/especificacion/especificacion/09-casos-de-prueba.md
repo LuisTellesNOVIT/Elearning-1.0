@@ -7983,7 +7983,7 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
 
 **Resultado esperado**
 
-- El superadmin recibe 56 plantillas, el admin de aseguradora solo las suyas y las de todos, y María, las del trabajador, el supervisor, las suyas y las de todos
+- El superadmin recibe 57 plantillas, el admin de aseguradora solo las suyas y las de todos, y María, las del trabajador, el supervisor, las suyas y las de todos
 - El supervisor recibe 403 SIN_PERMISO
 - Desactivar la fija responde 409 «Este correo es de seguridad y acceso: no se puede desactivar.»
 - Cambiar el asunto responde 403 SIN_PERMISO
@@ -7999,7 +7999,7 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
     Y María desactiva «Restablecer contraseña», que es fija
     Y María cambia el asunto de «Curso desaprobado»
     Y María desactiva «Curso desaprobado»
-    Entonces El superadmin recibe 56 plantillas, el admin de aseguradora solo las suyas y las de todos, y María, las del trabajador, el supervisor, las suyas y las de todos
+    Entonces El superadmin recibe 57 plantillas, el admin de aseguradora solo las suyas y las de todos, y María, las del trabajador, el supervisor, las suyas y las de todos
     Y El supervisor recibe 403 SIN_PERMISO
     Y Desactivar la fija responde 409 «Este correo es de seguridad y acceso: no se puede desactivar.»
     Y Cambiar el asunto responde 403 SIN_PERMISO
@@ -8480,7 +8480,7 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
 **Resultado esperado**
 
 - El 05/03 Rosa recibe «Tu certificado de {{curso}} venció», con la fecha 04/03 y el botón al curso
-- El 06/03 el supervisor recibe «1 certificados de tu equipo vencen pronto»
+- El 06/03 el supervisor recibe «1 certificado de tu equipo vence pronto»
 - Ninguno se repite al día siguiente
 - Si Rosa ya se recertificó, no recibe el aviso
 
@@ -8493,7 +8493,7 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
     Cuando Llegan las 08:00 del 05/03
     Y Llegan las 08:00 del 06/03
     Entonces El 05/03 Rosa recibe «Tu certificado de {{curso}} venció», con la fecha 04/03 y el botón al curso
-    Y El 06/03 el supervisor recibe «1 certificados de tu equipo vencen pronto»
+    Y El 06/03 el supervisor recibe «1 certificado de tu equipo vence pronto»
     Y Ninguno se repite al día siguiente
     Y Si Rosa ya se recertificó, no recibe el aviso
 ```

@@ -584,6 +584,24 @@ export const CATALOGO_CORREOS: readonly PlantillaCorreo[] = [
     ejemplo: {},
   },
   {
+    clave: 'importacion_fallida',
+    rol: 'admin_empresa',
+    nombre: 'Importación fallida',
+    cuando: 'Si la carga del Excel de trabajadores se detiene por un error',
+    diseno: 'archivo',
+    asunto: 'No pudimos terminar tu importación de trabajadores',
+    mensaje:
+      'La carga se detuvo antes de terminar. Es posible que algunos trabajadores sí se hayan cargado.\n\nRevisa la lista de usuarios y vuelve a subir el archivo. Los que ya están no se duplican.',
+    boton: 'Ver usuarios',
+    saludo: true,
+    fija: false,
+    inicia: true,
+    nueva: true,
+    config: null,
+    nota: null,
+    ejemplo: {},
+  },
+  {
     clave: 'poliza_por_vencer',
     rol: 'admin_empresa',
     nombre: 'Póliza SCTR por vencer',
@@ -1094,6 +1112,7 @@ export const EJEMPLO_CORREO: Readonly<Record<string, string>> = {
   correo_nuevo: 'n···@andina.test',
   exportacion: 'Calificaciones',
   activados: '41',
+  archivo: 'trabajadores-enero.xlsx',
 };
 
 const POR_CLAVE = new Map(CATALOGO_CORREOS.map((p) => [p.clave, p]));

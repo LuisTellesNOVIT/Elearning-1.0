@@ -19,6 +19,7 @@ import {
   TIPOS,
   type TipoRespuesta,
 } from './api';
+import { AdministrarCategorias } from './categorias';
 import { Escala, VistaCelular } from './escala';
 import estilos from './encuestas.module.css';
 
@@ -476,6 +477,17 @@ export function Configuracion({
               ),
             )}
 
+            <AdministrarCategorias
+              categorias={categorias}
+              enPantalla={
+                new Set(
+                  [...preguntas.map((p) => p.categoria_id), borrador?.categoria_id ?? null].filter(
+                    (id) => id !== null,
+                  ),
+                )
+              }
+              onCategorias={onCategorias}
+            />
             <button type="button" className={estilos.agregar} onClick={agregar}>
               + Agregar pregunta
             </button>

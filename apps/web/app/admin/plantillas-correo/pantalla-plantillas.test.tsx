@@ -110,11 +110,11 @@ const asunto = () => screen.getByLabelText<HTMLInputElement>('Asunto');
 const previa = () => screen.getByTitle<HTMLIFrameElement>(/^Vista previa de/);
 
 describe('Plantillas de correo · permisos por rol (RN-NOT-08, #562)', () => {
-  it('el superadmin ve los 56 correos por rol, el modo de pruebas y el historial', async () => {
+  it('el superadmin ve los 57 correos por rol, el modo de pruebas y el historial', async () => {
     await abrir('superadmin');
     const cuentas = screen.getAllByRole('tab').map((t) => t.textContent);
     expect(cuentas).toHaveLength(6);
-    expect(cuentas.reduce((n, t) => n + Number(/\((\d+)\)/.exec(t)?.[1]), 0)).toBe(56);
+    expect(cuentas.reduce((n, t) => n + Number(/\((\d+)\)/.exec(t)?.[1]), 0)).toBe(57);
     expect(screen.getByRole('switch', { name: 'Modo de pruebas' })).toBeTruthy();
     expect(boton('Historial de cambios')).toBeTruthy();
     expect(asunto().value).not.toBe('');

@@ -187,6 +187,21 @@
   border-bottom: 1px solid var(--color-borde);
 }
 
+.usuarios-estructura__acciones {
+  display: flex;
+  flex: none;
+  gap: 0;
+  align-items: center;
+}
+
+.usuarios-estructura__edicion {
+  margin: 8px 0;
+  padding: 14px;
+  border: 1px solid var(--color-borde);
+  border-radius: 14px;
+  background: var(--color-fondo-resaltado);
+}
+
 .usuarios-estructura__formulario {
   display: grid;
   gap: 10px;

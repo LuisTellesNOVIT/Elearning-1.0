@@ -49,7 +49,7 @@ export class PlantillasCorreoController {
   @RequierePermiso('plantilla.gestionar')
   @ApiOperation({
     summary:
-      'Correos del catálogo con su texto, estado y momento vigentes en el alcance de quien consulta, y el modo de pruebas. El superadmin ve los 56; el admin de aseguradora, los de su rol y los de todos; el admin de empresa, los de trabajador, supervisor y admin de empresa y los de todos (RN-NOT-08).',
+      'Correos del catálogo con su texto, estado y momento vigentes en el alcance de quien consulta, y el modo de pruebas. El superadmin ve los 57; el admin de aseguradora, los de su rol y los de todos; el admin de empresa, los de trabajador, supervisor y admin de empresa y los de todos (RN-NOT-08).',
   })
   @ApiOkResponse({ type: ListaPlantillasCorreoRespuesta })
   @ApiForbiddenResponse({ description: SIN_PERMISO })

@@ -186,11 +186,11 @@ Cuando(exacto('María desactiva «Curso desaprobado»'), async ({ mundo }) => {
 });
 Entonces(
   exacto(
-    'El superadmin recibe 56 plantillas, el admin de aseguradora solo las suyas y las de todos, y María, las del trabajador, el supervisor, las suyas y las de todos',
+    'El superadmin recibe 57 plantillas, el admin de aseguradora solo las suyas y las de todos, y María, las del trabajador, el supervisor, las suyas y las de todos',
   ),
   ({ mundo }) => {
     const e = escenario(mundo);
-    expect(plantillasDe(respuesta(e, 'superadmin'))).toHaveLength(56);
+    expect(plantillasDe(respuesta(e, 'superadmin'))).toHaveLength(57);
     expect(rolesDe(respuesta(e, 'aseguradora'))).toEqual(['admin_aseguradora', 'todos']);
     expect(rolesDe(respuesta(e, 'maria'))).toEqual([
       'admin_empresa',
