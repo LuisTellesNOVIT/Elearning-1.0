@@ -10,7 +10,7 @@
   {
     "momento": 39.0,
     "pregunta": "¿Cuándo lees la hoja de seguridad?",
-    "opciones": ["Antes de usar el producto", "Si hay un accidente", "Al terminar"],
+    "opciones": ["Antes de usar el producto", "Solo cuando hay un accidente", "Al terminar"],
     "correcta": 0,
     "bien": "Así sabes cómo protegerte.",
     "mal": "Se lee antes de usar el producto."
@@ -18,7 +18,7 @@
   {
     "momento": 51.8,
     "pregunta": "Encuentras un envase sin etiqueta. ¿Qué haces?",
-    "opciones": ["Lo huelo", "Lo aparto y lo reporto", "Lo uso con guantes"],
+    "opciones": ["Lo huelo", "Lo aparto y lo reporto", "Lo uso con guantes y lentes"],
     "correcta": 1,
     "bien": "Sin etiqueta, no se usa.",
     "mal": "Nunca lo huelas ni lo uses. Apártalo y repórtalo."

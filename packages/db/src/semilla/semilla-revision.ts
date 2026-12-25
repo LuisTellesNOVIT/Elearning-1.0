@@ -1,4 +1,5 @@
-// Actualiza en una base ya cargada los exámenes (T-145 #578) y las lecciones (T-148 #581) revisados.
+// Actualiza en una base ya cargada los exámenes (T-145 #578) y las lecciones (T-148 #581, T-158)
+// revisados, y da video propio a los cursos que repetían el de otro (T-158).
 //
 // Solo toca contenido de muestra que sigue idéntico al que cargó la semilla: la pregunta o la lección
 // que NOVIT editó o creó se queda como está. Las preguntas anteriores se retiran con borrado lógico,
@@ -9,12 +10,15 @@ import { createHash, randomUUID } from 'node:crypto';
 import type { Prisma } from '../generado/client.js';
 import type { PreguntaSemilla } from './bancos/preguntas.js';
 import { CURSOS_CATALOGO } from './datos-catalogo.js';
+import { CURSOS_NUEVOS, PARTES_NUEVAS } from './datos-nuevos.js';
 import { CURSOS } from './datos-etapa-1.js';
 import { CURSOS_EN_PARTES } from './datos-partes.js';
 import { CURSOS_REHECHOS } from './datos-rehacer.js';
 import { HUELLAS_ANTERIORES } from './huellas-bancos.js';
 import { huellaLeccion } from './huella-leccion.js';
-import { LECCIONES_ANTERIORES } from './huellas-lecciones.js';
+import { LECCIONES_ANTERIORES, VIDEOS_REPETIDOS } from './huellas-lecciones.js';
+import { guardarRecurso } from './semilla-videos.js';
+import { VIDEOS_PROPIOS } from './videos-propios.js';
 
 type Tx = Prisma.TransactionClient;
 
@@ -48,11 +52,13 @@ export const huellaPregunta = (
 const normalizar = (t: string): string =>
   t.normalize('NFD').replace(/\p{M}/gu, '').replace(/\s+/g, ' ').trim().toLowerCase();
 
-const BANCOS = new Map([...CURSOS, ...CURSOS_CATALOGO].map((c) => [c.codigo, c.preguntas]));
+const BANCOS = new Map(
+  [...CURSOS, ...CURSOS_CATALOGO, ...CURSOS_NUEVOS].map((c) => [c.codigo, c.preguntas]),
+);
 
 /** Texto vigente de cada lección con contenido, por curso y título. */
 export const LECCIONES_VIGENTES = new Map<string, string>(
-  [...CURSOS_EN_PARTES, ...CURSOS_REHECHOS].flatMap((c) =>
+  [...CURSOS_EN_PARTES, ...CURSOS_REHECHOS, ...PARTES_NUEVAS].flatMap((c) =>
     c.partes.flatMap((p) =>
       p.lecciones.flatMap((l) =>
         l.contenido_texto ? [[`${c.codigo}|${l.titulo}`, l.contenido_texto] as const] : [],
@@ -142,7 +148,7 @@ export async function revisarCurso(tx: Tx, codigo: string): Promise<ResultadoRev
 
   // 2. Lecciones.
   const todas = curso.modulos.flatMap((m) => m.lecciones);
-  const cambian = todas.flatMap((l) => {
+  const textos = todas.flatMap((l) => {
     const clave = `${codigo}|${l.titulo}`;
     const nuevo = LECCIONES_VIGENTES.get(clave);
     return nuevo !== undefined &&
@@ -151,6 +157,14 @@ export async function revisarCurso(tx: Tx, codigo: string): Promise<ResultadoRev
       ? [{ l, nuevo }]
       : [];
   });
+  const repetido = VIDEOS_REPETIDOS[codigo];
+  const propio = Object.values(VIDEOS_PROPIOS).find((v) => v.curso === codigo);
+  const videos = todas.flatMap((l) =>
+    propio && l.titulo === repetido?.leccion && l.recurso?.s3_key === repetido.s3_key
+      ? [{ l, propio }]
+      : [],
+  );
+  const cambian = [...textos, ...videos];
   const abiertas = curso.matriculas.filter((m) => ABIERTAS.some((e) => e === m.estado));
   const avances =
     cambian.length === 0
@@ -162,7 +176,7 @@ export async function revisarCurso(tx: Tx, codigo: string): Promise<ResultadoRev
           },
         });
   if (cambian.length > 0) {
-    for (const { l, nuevo } of cambian) {
+    for (const { l, nuevo } of textos) {
       const datos = {
         titulo: l.titulo,
         tipo: l.tipo,
@@ -176,6 +190,24 @@ export async function revisarCurso(tx: Tx, codigo: string): Promise<ResultadoRev
         data: {
           contenido_texto: nuevo,
           hash_contenido: huellaLeccion({ ...datos, recurso: l.recurso?.s3_key ?? null }),
+        },
+      });
+    }
+    for (const { l, propio } of videos) {
+      const datos = {
+        titulo: propio.leccion,
+        tipo: l.tipo,
+        duracion_min: l.duracion_min,
+        contenido_texto: l.contenido_texto,
+        url: l.url,
+        permite_offline: l.permite_offline,
+      };
+      await tx.leccion.update({
+        where: { id: l.id },
+        data: {
+          titulo: propio.leccion,
+          recurso_id: await guardarRecurso(tx, propio),
+          hash_contenido: huellaLeccion({ ...datos, recurso: propio.s3_key }),
         },
       });
     }

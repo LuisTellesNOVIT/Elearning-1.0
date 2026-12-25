@@ -1,4 +1,4 @@
-// Huellas de las lecciones de muestra anteriores a la revisión T-148 (#581). La actualización solo
+// Huellas de las lecciones de muestra anteriores a las revisiones T-148 (#581) y T-158 (#597). La actualización solo
 // cambia una lección si su texto sigue idéntico al que cargó la semilla.
 export const LECCIONES_ANTERIORES: Readonly<Record<string, string>> = {
   'RCP|[MUESTRA] Lectura: Protege, avisa y socorre': 'a1724407d21b',
@@ -8,4 +8,51 @@ export const LECCIONES_ANTERIORES: Readonly<Record<string, string>> = {
   'DATOS|[MUESTRA] Lectura: Qué son y cómo se usan bien': '2592bce15a64',
   'DATOS|[MUESTRA] Lectura: Reconoce el engaño y avisa': 'a74211fcc3dc',
   'TCAL|[MUESTRA] Lectura: El vigía de fuego y el cierre': '429c7426b6cd',
+  // Casos prácticos anteriores a T-158 (#597): la opción correcta solía ser la más larga.
+  'RCP|[MUESTRA] Caso práctico: Un compañero se desploma': '0384ac7ae6b0',
+  'RCP|[MUESTRA] Caso práctico: Un corte y una muñeca lastimada': 'b768d98ec962',
+  'SST|[MUESTRA] Caso práctico: Aceite en el pasillo': '247a92b6945b',
+  'SST|[MUESTRA] Caso práctico: El primer día de Lucía': '3f62fca1ecee',
+  'EPP|[MUESTRA] Caso práctico: Vas a esmerilar una pieza': 'af8fb5704c77',
+  'EPP|[MUESTRA] Caso práctico: Una fisura en el casco': '9ae0d37af0dc',
+  'ALT|[MUESTRA] Caso práctico: Una luminaria a 5 metros': 'b53671bd7d10',
+  'ALT|[MUESTRA] Caso práctico: El andamio sin tarjeta': '4816ba39f43e',
+  'LOTO|[MUESTRA] Caso práctico: La prensa atascada': '186e193ee1a9',
+  'LOTO|[MUESTRA] Caso práctico: La faja del transportador': '72f7efd1b942',
+  'INC|[MUESTRA] Caso práctico: Fuego en el comedor': '4710679722dd',
+  'INC|[MUESTRA] Caso práctico: Suena la alarma': '844b6dae5612',
+  'RESP|[MUESTRA] Caso práctico: Una nube de polvo': 'f8fa24676c3b',
+  'RESP|[MUESTRA] Caso práctico: Vas a pintar con solvente': '2318577ae24d',
+  'RUIDO|[MUESTRA] Caso práctico: La compresora nueva': 'e4d87dfa8799',
+  'RUIDO|[MUESTRA] Caso práctico: La sala de esmerilado': 'a461d6d2c556',
+  'ERGO|[MUESTRA] Caso práctico: El hormigueo de Marta': 'ad55177f2359',
+  'ERGO|[MUESTRA] Caso práctico: Una caja sin etiqueta': 'c9c70df0c2f7',
+  'FATIGA|[MUESTRA] Caso práctico: Las 3 de la mañana': 'b6f9e8f56a88',
+  'EVAC|[MUESTRA] Caso práctico: Humo en el pasillo': '190273ef98c5',
+  'EVAC|[MUESTRA] Caso práctico: Tiembla en el almacén': 'a8e14fdcacf6',
+  'PREV|[MUESTRA] Caso práctico: Tu primer recorrido': '691655f5d7b0',
+  'PREV|[MUESTRA] Caso práctico: Dos minutos en la escalera': 'a7e5d0d62d4a',
+  'CONF|[MUESTRA] Caso práctico: El tanque que no huele': '60e54e3754f1',
+  'CONF|[MUESTRA] Caso práctico: Marco está mareado': '102870b44aef',
+  'MATPEL|[MUESTRA] Caso práctico: La botella sin nombre': '6e46c712322f',
+  'MATPEL|[MUESTRA] Caso práctico: Un líquido en el piso': '05658d2a6e9d',
+  'MANDEF|[MUESTRA] Caso práctico: Todos están apurados': '2b858d883486',
+  'DATOS|[MUESTRA] Caso práctico: La lista para el seguro': '3a98f753aced',
+  'DATOS|[MUESTRA] Caso práctico: Un pago urgente': '057e3a3f4150',
+  'RISST|[MUESTRA] Caso práctico: El primer día de Diego': 'cc30389ca898',
+  'RISST|[MUESTRA] Caso práctico: La caja que cayó': '2dd6f3842716',
+  'TCAL|[MUESTRA] Caso práctico: Eres el vigía de fuego': 'c6bcf43561cb',
+  'MANOS|[MUESTRA] Caso práctico: Una cuchilla sin filo': '9b91febbe864',
+  'MANOS|[MUESTRA] Caso práctico: La broca y los guantes': '59ab1a39fa2d',
+  'ORDEN|[MUESTRA] Caso práctico: Garúa en la entrada': '6759439d9834',
+  'ORDEN|[MUESTRA] Caso práctico: Solo hasta mañana': '18841f9c9207',
+  'SOL|[MUESTRA] Caso práctico: Una zanja a mediodía': '06fa4bbac1c8',
+  'INCID|[MUESTRA] Caso práctico: El portón que cayó': 'f7e7961a3eb7',
+};
+
+/** Lecciones que repetían el video de otro curso (T-158): título y archivo anteriores. */
+export const VIDEOS_REPETIDOS: Readonly<Record<string, { leccion: string; s3_key: string }>> = {
+  RISST: { leccion: '[MUESTRA] Video: Derechos y reporte', s3_key: 'muestra/video-derechos.mp4' },
+  INC: { leccion: '[MUESTRA] Video: Evacuación y señales', s3_key: 'muestra/video-evac.mp4' },
+  TCAL: { leccion: '[MUESTRA] Video: Uso del extintor', s3_key: 'muestra/video-inc.mp4' },
 };

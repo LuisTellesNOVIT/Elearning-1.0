@@ -1,0 +1,38 @@
+[
+  {
+    "momento": 16.6,
+    "pregunta": "Suena la alarma y tu mochila está en otro ambiente. ¿Qué haces?",
+    "opciones": [
+      "La recojo rápido y salgo",
+      "Espero a ver si es un simulacro",
+      "La dejo y salgo ya"
+    ],
+    "correcta": 2,
+    "bien": "Toda alarma se atiende como real.",
+    "mal": "Pierdes tiempo y puedes quedar atrapado. Deja todo y sal."
+  },
+  {
+    "momento": 29.2,
+    "pregunta": "El pasillo tiene humo. ¿Cómo avanzas a la escalera?",
+    "opciones": [
+      "Agachado, cerca del suelo",
+      "De pie y corriendo para salir antes",
+      "De pie, con la mano en la boca"
+    ],
+    "correcta": 0,
+    "bien": "Abajo hay más aire limpio.",
+    "mal": "El humo caliente se acumula arriba. Avanza agachado."
+  },
+  {
+    "momento": 34.0,
+    "pregunta": "Se prende la manga de tu camisa. ¿Qué haces?",
+    "opciones": [
+      "Corro a buscar agua o un extintor",
+      "Me tiro al suelo y ruedo",
+      "La sacudo con fuerza"
+    ],
+    "correcta": 1,
+    "bien": "Rodar apaga la llama.",
+    "mal": "Correr o sacudirte aviva el fuego. Detente, tírate al suelo y rueda."
+  }
+]

@@ -196,7 +196,10 @@ export const CASOS = [
     decision(
       'Afuera, Rosa resbala en la rampa y se golpea la cabeza. Está despierta y quiere pararse. ¿Qué haces?',
       [
-        ['La ayudo a pararse y le doy agua', 'Moverla puede agravar una lesión que no se ve.'],
+        [
+          'La ayudo a pararse despacio y le doy un poco de agua',
+          'Moverla puede agravar una lesión que no se ve.',
+        ],
         [
           'Le pido que no se mueva y llamo al 106',
           'Con un golpe en la cabeza no se la mueve, salvo peligro inmediato.',
@@ -225,7 +228,10 @@ export const CASOS = [
       'En el piso quedaron unas tablas con clavos hacia arriba. ¿Qué hacen?',
       [
         ['Las empujan contra la pared', 'Los clavos siguen ahí y alguien puede pisarlos.'],
-        ['Les ponen un cartón encima', 'Ahora el peligro no se ve, y es peor.'],
+        [
+          'Les ponen un cartón encima para que nadie se hinque',
+          'Ahora el peligro no se ve, y es peor.',
+        ],
         ['Les quitan los clavos y las guardan', 'Sin clavos y fuera del paso, no hieren a nadie.'],
       ],
       2,

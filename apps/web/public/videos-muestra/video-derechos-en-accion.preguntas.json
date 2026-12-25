@@ -1,0 +1,38 @@
+[
+  {
+    "momento": 11.1,
+    "pregunta": "Un estante está por caer. ¿Qué haces?",
+    "opciones": [
+      "Lo sostengo hasta que llegue ayuda",
+      "Me alejo y aviso",
+      "Termino rápido y luego aviso"
+    ],
+    "correcta": 1,
+    "bien": "Ante un peligro grave, tienes derecho a parar.",
+    "mal": "Podría caerte encima. Aléjate y avisa para que nadie se acerque."
+  },
+  {
+    "momento": 17.4,
+    "pregunta": "Te dicen: «No reportes, te van a sancionar». ¿Qué haces?",
+    "opciones": [
+      "Lo reporto igual",
+      "Espero a que lo reporte otro",
+      "Lo reporto solo si alguien se lastima"
+    ],
+    "correcta": 0,
+    "bien": "Nadie puede sancionarte por avisar de un peligro.",
+    "mal": "Callar mantiene el peligro. Nadie puede sancionarte por avisar."
+  },
+  {
+    "momento": 36.1,
+    "pregunta": "Un compañero llegó ebrio a su puesto. ¿Qué haces?",
+    "opciones": [
+      "Le doy una tarea sencilla y lo cuido",
+      "Le invito un café y espero",
+      "Aviso al supervisor de inmediato"
+    ],
+    "correcta": 2,
+    "bien": "Así lo proteges a él y a los demás.",
+    "mal": "No debe hacer ninguna tarea. Avisa al supervisor."
+  }
+]

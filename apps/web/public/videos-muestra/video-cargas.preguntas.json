@@ -2,7 +2,11 @@
   {
     "momento": 19.8,
     "pregunta": "Una caja pesa 40 kg. ¿Qué haces?",
-    "opciones": ["La levanto despacio", "Pido ayuda o uso un equipo", "Me pongo una faja"],
+    "opciones": [
+      "La levanto despacio",
+      "Pido ayuda o uso un equipo",
+      "Me pongo una faja y la levanto"
+    ],
     "correcta": 1,
     "bien": "Supera el límite.",
     "mal": "Supera el límite. Pide ayuda o usa un equipo."
@@ -10,7 +14,7 @@
   {
     "momento": 31.3,
     "pregunta": "¿Con qué haces la fuerza?",
-    "opciones": ["Con la espalda", "Con los brazos", "Con las piernas"],
+    "opciones": ["Con la espalda y los brazos", "Solo con los brazos", "Con las piernas"],
     "correcta": 2,
     "bien": "Y la carga, pegada al cuerpo.",
     "mal": "La fuerza la hacen las piernas."

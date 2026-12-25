@@ -2,7 +2,7 @@
   {
     "momento": 13.9,
     "pregunta": "Tu casco recibió un golpe fuerte y se ve bien. ¿Qué haces?",
-    "opciones": ["Sigo usándolo", "Lo pinto", "Pido uno nuevo"],
+    "opciones": ["Sigo usándolo si no se nota el daño", "Lo pinto", "Pido uno nuevo"],
     "correcta": 2,
     "bien": "El daño puede no verse.",
     "mal": "Un golpe fuerte lo debilita aunque no se note: se cambia."

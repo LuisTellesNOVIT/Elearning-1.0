@@ -2,7 +2,7 @@
   {
     "momento": 21.6,
     "pregunta": "No entiendes cómo hacer una tarea. ¿Qué haces?",
-    "opciones": ["Pregunto antes de empezar", "La hago despacio", "Copio a un compañero"],
+    "opciones": ["Pregunto antes de empezar", "La hago despacio", "Hago lo mismo que un compañero"],
     "correcta": 0,
     "bien": "Preguntar a tiempo evita un accidente.",
     "mal": "Podrías lesionarte. Pregunta a tu supervisor antes de empezar."

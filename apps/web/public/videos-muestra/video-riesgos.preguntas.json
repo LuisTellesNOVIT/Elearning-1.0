@@ -2,7 +2,7 @@
   {
     "momento": 19.0,
     "pregunta": "Una máquina tiene un engranaje sin guarda. ¿Cuál es el peligro?",
-    "opciones": ["Que haga ruido", "Que me atrape la mano", "Que se ensucie"],
+    "opciones": ["Que haga ruido y me moleste", "Que me atrape la mano", "Que se ensucie"],
     "correcta": 1,
     "bien": "No la uses y avisa.",
     "mal": "Una parte en movimiento sin guarda puede atraparte."

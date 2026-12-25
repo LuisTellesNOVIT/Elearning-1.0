@@ -10,7 +10,7 @@
   {
     "momento": 35.7,
     "pregunta": "Te piden operar un equipo sin autorización. ¿Qué haces?",
-    "opciones": ["No lo opero y aviso", "Lo opero despacio", "Pruebo un momento"],
+    "opciones": ["No lo opero y aviso", "Lo opero despacio", "Pruebo un momento y decido"],
     "correcta": 0,
     "bien": "Primero, capacitación y autorización.",
     "mal": "No lo operes: avisa y pide capacitación."

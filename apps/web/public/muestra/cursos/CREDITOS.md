@@ -45,7 +45,7 @@ Y para los ocho de T-131 (#553): `video-riesgos.mp4`, `video-controles.mp4`, `vi
 
 Y para los cuatro de T-132 (#555): `video-datos-personales.mp4`, `video-phishing.mp4`, `video-reglamento.mp4` y `video-trabajo-caliente.mp4`.
 
-Y para los ocho de T-156 (#593): `video-herramientas.mp4`, `video-guardas.mp4`, `video-resbalones.mp4`, `video-orden.mp4`, `video-sol.mp4`, `video-calor.mp4`, `video-reporte-incidentes.mp4` y `video-investigacion.mp4`. Las portadas `manos.jpg` (Anton Savinov), `orden.jpg` (Lance Chang), `sol.jpg` (Abhaya Behera) e `incid.jpg` (Ana Lucia Videira) se descargaron el 25/12/2026.
+Y para los ocho de T-156 (#593): `video-herramientas.mp4`, `video-guardas.mp4`, `video-resbalones.mp4`, `video-orden.mp4`, `video-sol.mp4`, `video-calor.mp4`, `video-reporte-incidentes.mp4` y `video-investigacion.mp4`. Y para los tres de T-158: `video-derechos-en-accion.mp4`, `video-humo.mp4` y `video-vigia-fuego.mp4`. Las portadas `manos.jpg` (Anton Savinov), `orden.jpg` (Lance Chang), `sol.jpg` (Abhaya Behera) e `incid.jpg` (Ana Lucia Videira) se descargaron el 25/12/2026.
 
 - Frederick Shaw: https://images.unsplash.com/photo-1755549746563-a7c0a391af36 y https://images.unsplash.com/photo-1755549746560-f56c7bd0c82f
 - Jacob Narkiewicz: https://images.unsplash.com/photo-1780570348966-051be4416237

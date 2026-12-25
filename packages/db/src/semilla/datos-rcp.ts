@@ -56,7 +56,10 @@ const CASO_REANIMA =
   decision(
     '¿Qué haces primero?',
     [
-      ['Corro a moverlo', 'El cable puede tener corriente: serías la segunda víctima.'],
+      [
+        'Corro a moverlo: cada segundo cuenta y no puedo esperar',
+        'El cable puede tener corriente: serías la segunda víctima.',
+      ],
       [
         'Pido que corten la energía y no me acerco todavía',
         'Primero proteges. Solo puedes ayudar si tú estás a salvo.',
@@ -80,10 +83,13 @@ const CASO_REANIMA =
   decision(
     'Llega el DEA y dice «analizando». ¿Qué haces?',
     [
-      ['Sigo comprimiendo sin parar', 'El movimiento altera el análisis del equipo.'],
+      [
+        'Sigo comprimiendo para no perder ni un segundo',
+        'El movimiento altera el análisis del equipo.',
+      ],
       ['Le tomo la mano para calmarlo', 'Si descarga, la corriente también puede alcanzarte.'],
       [
-        'Aviso que nadie lo toque y espero la indicación',
+        'Aviso que nadie lo toque y espero',
         'Así el equipo analiza bien y nadie recibe la descarga.',
       ],
     ],
@@ -109,7 +115,10 @@ const CASO_HERIDAS =
     'La gasa se moja. ¿Qué haces?',
     [
       ['Pongo otra encima y sigo presionando', 'Así no arrancas el coágulo que se está formando.'],
-      ['La retiro y pongo una nueva', 'Al retirarla, la herida vuelve a sangrar.'],
+      [
+        'La retiro con cuidado y pongo una nueva y limpia',
+        'Al retirarla, la herida vuelve a sangrar.',
+      ],
       ['Dejo de presionar para revisar', 'Si sueltas, el sangrado continúa.'],
     ],
     0,

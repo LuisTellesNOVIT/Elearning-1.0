@@ -3,10 +3,11 @@
 import { CASOS } from './casos-partes.js';
 import { muestra } from './datos-etapa-1.js';
 import { PARTES_RCP } from './datos-rcp.js';
-import { VIDEOS, type VideoSemilla } from './datos-videos.js';
+import type { VideoSemilla } from './datos-videos.js';
 import { LECTURAS } from './lecturas-partes.js';
 import type { CursoEnPartes } from './partes.js';
 import { VIDEOS_PARTES } from './videos-partes.js';
+import { VIDEOS_PROPIOS } from './videos-propios.js';
 
 type Codigo = keyof typeof LECTURAS;
 
@@ -51,9 +52,6 @@ const curso = (codigo: Codigo, ...partes: [Parte, Parte]): CursoEnPartes => ({
     };
   }),
 });
-
-const evacuacion = VIDEOS.find((v) => v.s3_key === 'muestra/video-evac.mp4');
-if (evacuacion === undefined) throw new Error('Falta el video de evacuación.');
 
 export const CURSOS_EN_PARTES: readonly CursoEnPartes[] = [
   { codigo: 'RCP', partes: PARTES_RCP },
@@ -134,8 +132,7 @@ export const CURSOS_EN_PARTES: readonly CursoEnPartes[] = [
       titulo: 'Evacúa a tiempo',
       lectura: 'Cómo salir a salvo',
       caso: 'Suena la alarma',
-      // El video de la guía de evacuación (T-121) ya enseña lo mismo.
-      video: { ...evacuacion, leccion: muestra('Video: Evacuación y señales') },
+      video: VIDEOS_PROPIOS.humo,
     },
   ),
 ];

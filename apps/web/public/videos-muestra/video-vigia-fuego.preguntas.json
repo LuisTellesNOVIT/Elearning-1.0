@@ -1,0 +1,38 @@
+[
+  {
+    "momento": 11.7,
+    "pregunta": "Eres el vigía y te piden una herramienta. ¿Qué haces?",
+    "opciones": [
+      "La alcanzo rápido y vuelvo",
+      "Sigo en mi puesto",
+      "Voy, pero dejo el extintor listo"
+    ],
+    "correcta": 1,
+    "bien": "El vigía solo vigila.",
+    "mal": "Un fuego puede empezar en ese momento. No dejes tu puesto."
+  },
+  {
+    "momento": 30.4,
+    "pregunta": "El viento lleva las chispas hacia unos tambores. ¿Qué haces?",
+    "opciones": [
+      "Aviso cuando terminen el cordón",
+      "Acerco el extintor y sigo mirando",
+      "Detengo el trabajo"
+    ],
+    "correcta": 2,
+    "bien": "El vigía puede detener el trabajo.",
+    "mal": "No esperes a que arda. Detén el trabajo de inmediato."
+  },
+  {
+    "momento": 45.8,
+    "pregunta": "Terminó la soldadura y todos se van a almorzar. ¿Qué haces?",
+    "opciones": [
+      "Me quedo el tiempo del permiso",
+      "Doy una mirada rápida y voy con ellos",
+      "Dejo el extintor a la vista y me voy"
+    ],
+    "correcta": 0,
+    "bien": "Una brasa puede encenderse después.",
+    "mal": "Puede quedar una brasa. Quédate el tiempo que fija el permiso: nunca menos de 30 minutos."
+  }
+]

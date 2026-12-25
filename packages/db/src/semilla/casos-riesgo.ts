@@ -29,7 +29,10 @@ export const CASOS_RIESGO = {
         'Un compañero corta concreto y se levanta polvo. ¿Qué tipo de riesgo es?',
         [
           ['Químico: el polvo puede dañar los pulmones', 'El polvo de sílice causa silicosis.'],
-          ['Ninguno, solo ensucia', 'El polvo de sílice daña los pulmones para siempre.'],
+          [
+            'Ninguno: ensucia la ropa, pero se limpia con agua',
+            'El polvo de sílice daña los pulmones para siempre.',
+          ],
           ['Psicosocial', 'Ese riesgo viene de la organización del trabajo y las relaciones.'],
         ],
         0,
@@ -58,7 +61,10 @@ export const CASOS_RIESGO = {
             'El permiso confirma que los controles están en su lugar.',
           ],
           ['Hacerlo rápido', 'La prisa no quita el riesgo de caída.'],
-          ['Que alguien sostenga la escalera', 'Eso no reemplaza el permiso ni sus controles.'],
+          [
+            'Que alguien sostenga la escalera todo el tiempo',
+            'Eso no reemplaza el permiso ni sus controles.',
+          ],
         ],
         0,
       ),
@@ -70,7 +76,10 @@ export const CASOS_RIESGO = {
             'Detengo la tarea, señalizo y aviso',
             'Las condiciones cambiaron: se corrige y se vuelve a evaluar.',
           ],
-          ['Termino y aviso después', 'Mientras tanto, tú u otra persona pueden caer.'],
+          [
+            'Termino rápido y aviso después al supervisor',
+            'Mientras tanto, tú u otra persona pueden caer.',
+          ],
         ],
         1,
       ),
@@ -84,7 +93,7 @@ export const CASOS_RIESGO = {
         '¿Qué le respondes?',
         [
           [
-            '«Entremos, no huele a nada»',
+            '«Entremos juntos y rápido: no huele a nada»',
             'Muchos gases no huelen y la falta de oxígeno no se nota.',
           ],
           ['«Nadie entra hasta medir el aire»', 'Solo el detector dice si el aire es seguro.'],
@@ -100,7 +109,10 @@ export const CASOS_RIESGO = {
             'Unos gases suben y otros se quedan en el fondo.',
           ],
           ['Solo en la entrada', 'El fondo puede tener otro aire.'],
-          ['Entrando con el detector en la mano', 'Se expone a una atmósfera desconocida.'],
+          [
+            'Entrando despacio, con el detector en la mano',
+            'Se expone a una atmósfera desconocida.',
+          ],
         ],
         0,
       ),
@@ -131,7 +143,7 @@ export const CASOS_RIESGO = {
         [
           ['Ordeno que salga y aviso al supervisor', 'El mareo puede indicar que el aire cambió.'],
           ['Le digo que descanse adentro', 'Sigue respirando el mismo aire.'],
-          ['Espero a que suene la alarma', 'Cada segundo cuenta: que salga ya.'],
+          ['Espero a que suene la alarma para estar seguro', 'Cada segundo cuenta: que salga ya.'],
         ],
         0,
       ),
@@ -161,7 +173,10 @@ export const CASOS_RIESGO = {
             'No la uso: la aparto y la reporto',
             'Sin etiqueta no se sabe qué es, y alguien podría tomarla.',
           ],
-          ['La uso si parece agua', 'Muchos productos peligrosos son transparentes.'],
+          [
+            'La uso si es transparente y parece agua',
+            'Muchos productos peligrosos son transparentes.',
+          ],
         ],
         1,
       ),
@@ -173,7 +188,7 @@ export const CASOS_RIESGO = {
             'Rojo es inflamabilidad y 3 es un riesgo alto: lejos de chispas y calor.',
           ],
           ['Es corrosivo', 'El rojo indica inflamabilidad.'],
-          ['No se mezcla con agua', 'Eso lo indica la W tachada, en el cuadrante blanco.'],
+          ['No se debe mezclar con agua', 'Eso lo indica la W tachada, en el cuadrante blanco.'],
         ],
         0,
       ),
@@ -193,7 +208,7 @@ export const CASOS_RIESGO = {
       decision(
         '¿Qué haces primero?',
         [
-          ['Lo limpio con un trapo', 'No sabes qué es ni cómo reacciona.'],
+          ['Lo limpio con un trapo antes de que se extienda', 'No sabes qué es ni cómo reacciona.'],
           ['Le echo agua', 'Algunos productos reaccionan con el agua.'],
           ['Me alejo, aviso y aíslo la zona', 'Primero protégete. Después se identifica.'],
         ],
@@ -239,7 +254,7 @@ export const CASOS_RIESGO = {
             'Doy la vuelta de 360° y la anoto en la lista',
             'Así ves fugas, llantas dañadas o personas cerca.',
           ],
-          ['Enciendo el motor para que caliente', 'Primero, la vuelta completa.'],
+          ['Enciendo el motor para que caliente mientras reviso', 'Primero, la vuelta completa.'],
           ['Pregunto si ayer funcionaba bien', 'Se revisa al inicio de cada turno.'],
         ],
         0,
@@ -249,7 +264,10 @@ export const CASOS_RIESGO = {
         [
           ['Voy despacio', 'Puede haber una fuga y quedarte sin frenos.'],
           ['No salgo: lo reporto y pido otra', 'Si algo falla, el vehículo no sale.'],
-          ['Relleno el líquido y salgo', 'Si hay una fuga, volverá a faltar en el camino.'],
+          [
+            'Relleno el líquido, pruebo el pedal y salgo',
+            'Si hay una fuga, volverá a faltar en el camino.',
+          ],
         ],
         1,
       ),
@@ -257,7 +275,7 @@ export const CASOS_RIESGO = {
         'Llega otra camioneta, ya revisada, y solo tiene tres asientos libres. Se suma un cuarto compañero que quiere ir en la tolva. ¿Qué haces?',
         [
           ['Lo llevo, pero despacio', 'Puede caer incluso a baja velocidad.'],
-          ['Le pido que se sujete bien', 'Nadie viaja en la tolva.'],
+          ['Le pido que vaya sentado y se sujete bien', 'Nadie viaja en la tolva.'],
           ['No lo llevo así: hago otro viaje', 'Cada pasajero va en un asiento, con cinturón.'],
         ],
         2,

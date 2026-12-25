@@ -20,7 +20,10 @@ export const CASOS_CUMPLIMIENTO = {
         'Tu jefe pregunta cómo enviarás la lista. ¿Qué respondes?',
         [
           ['Por el canal autorizado de la empresa', 'Así llega solo a quien la necesita.'],
-          ['Por el grupo de WhatsApp de la obra', 'La vería gente que no la necesita.'],
+          [
+            'Por el grupo de WhatsApp de la obra, para avanzar',
+            'La vería gente que no la necesita.',
+          ],
           ['Desde mi correo personal', 'No es un canal autorizado para datos de trabajadores.'],
         ],
         0,
@@ -29,7 +32,7 @@ export const CASOS_CUMPLIMIENTO = {
         'Un compañero ve la lista y te pide el teléfono de Carla. ¿Qué haces?',
         [
           ['Se lo doy, son compañeros', 'El teléfono personal es un dato de Carla.'],
-          ['Se lo doy si es urgente', 'La urgencia no reemplaza su autorización.'],
+          ['Se lo doy solo si me dice que es urgente', 'La urgencia no reemplaza su autorización.'],
           ['No se lo doy y le consulto a Carla', 'Ella decide quién tiene su teléfono.'],
         ],
         2,
@@ -42,7 +45,7 @@ export const CASOS_CUMPLIMIENTO = {
         '¿Qué te hace dudar?',
         [
           ['Que llegó un viernes', 'El día no indica un engaño.'],
-          ['Que es corto', 'Un correo corto puede ser real.'],
+          ['Que es corto y va directo al tema', 'Un correo corto puede ser real.'],
           ['La prisa y que pide no llamar', 'Quieren que actúes sin confirmar.'],
         ],
         2,
@@ -86,7 +89,7 @@ export const CASOS_CUMPLIMIENTO = {
       decision(
         'Diego lee una parte que no entiende. ¿Qué debe hacer?',
         [
-          ['Firmar y seguir', 'Sin entenderlo, no podrá cumplirlo.'],
+          ['Firmar ahora y leerla con calma otro día', 'Sin entenderlo, no podrá cumplirlo.'],
           ['Saltarse esa parte', 'Puede ser justo la que lo proteja.'],
           ['Preguntar a su supervisor o al comité', 'Ellos se la explican.'],
         ],
@@ -118,7 +121,10 @@ export const CASOS_CUMPLIMIENTO = {
         'Un compañero le dice: «No reportes, te van a sancionar». ¿Es verdad?',
         [
           ['Sí, mejor callar', 'Callar mantiene el peligro.'],
-          ['Solo si el jefe se molesta', 'La protección no depende del ánimo del jefe.'],
+          [
+            'Solo si el jefe se molesta con el reporte',
+            'La protección no depende del ánimo del jefe.',
+          ],
           ['No: la ley protege a quien reporta', 'Reportar es tu derecho y tu deber.'],
         ],
         2,
@@ -126,7 +132,7 @@ export const CASOS_CUMPLIMIENTO = {
       decision(
         'Elena vuelve y ve que todo el estante se inclina hacia el pasillo. ¿Qué hace?',
         [
-          ['Lo sostiene hasta que llegue ayuda', 'Podría caerle encima.'],
+          ['Lo sostiene con fuerza hasta que llegue ayuda', 'Podría caerle encima.'],
           [
             'Se aleja, aleja a los demás y avisa',
             'Ante un peligro grave, puedes parar y alejarte.',
@@ -189,14 +195,20 @@ export const CASOS_CUMPLIMIENTO = {
         [
           ['Detengo el trabajo y uso el extintor', 'Un fuego se controla mejor al empezar.'],
           ['Espero a ver si se apaga', 'Puede crecer en segundos.'],
-          ['Lo piso para apagarlo', 'Puedes quemarte y esparcir las brasas.'],
+          [
+            'Lo piso varias veces hasta que deje de salir humo',
+            'Puedes quemarte y esparcir las brasas.',
+          ],
         ],
         0,
       ),
       decision(
         'La soldadura terminó y todos se van a almorzar. ¿Qué haces?',
         [
-          ['Me voy con ellos', 'Puede quedar una brasa encendida.'],
+          [
+            'Doy una mirada, veo todo apagado y me voy con ellos',
+            'Puede quedar una brasa encendida.',
+          ],
           ['Me quedo el tiempo que indica el permiso', 'Vigilas que nada se encienda después.'],
           ['Dejo el extintor y me voy', 'Nadie vería si empieza el fuego.'],
         ],

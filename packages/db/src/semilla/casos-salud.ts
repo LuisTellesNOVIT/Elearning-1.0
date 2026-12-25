@@ -10,7 +10,7 @@ export const CASOS_SALUD = {
       decision(
         '¿Qué peligro hay en ese polvo?',
         [
-          ['Ninguno, si no huele', 'El polvo más dañino no huele ni se ve.'],
+          ['Ninguno, si no tiene olor ni me hace toser', 'El polvo más dañino no huele ni se ve.'],
           [
             'Puede tener sílice y causar silicosis',
             'El polvo fino de concreto llega a lo profundo del pulmón y el daño no se cura.',
@@ -34,7 +34,7 @@ export const CASOS_SALUD = {
       decision(
         'Después deben limpiar un tanque cerrado donde el medidor indica poco oxígeno. Julio quiere entrar con su respirador con filtros. ¿Qué haces?',
         [
-          ['Lo dejo entrar unos minutos', 'Sin oxígeno puede desmayarse en segundos.'],
+          ['Lo dejo entrar, pero solo unos minutos', 'Sin oxígeno puede desmayarse en segundos.'],
           ['Le doy filtros nuevos', 'Ningún filtro agrega oxígeno.'],
           [
             'Lo detengo y aviso al supervisor',
@@ -54,7 +54,10 @@ export const CASOS_SALUD = {
             'No: necesito cartuchos para vapores orgánicos',
             'Los vapores atraviesan un filtro de partículas. El cartucho correcto es el negro.',
           ],
-          ['Sí, si están nuevos', 'Aunque sean nuevos, no retienen vapores.'],
+          [
+            'Sí, si están nuevos y los cambio al terminar la tarea',
+            'Aunque sean nuevos, no retienen vapores.',
+          ],
           ['Sí, si uso dos', 'Duplicarlos no los convierte en cartuchos químicos.'],
         ],
         0,
@@ -75,7 +78,10 @@ export const CASOS_SALUD = {
         'A media tarea sientes olor a solvente. ¿Qué haces?',
         [
           ['Termino, me falta poco', 'Ya estás respirando el vapor.'],
-          ['Me quito el respirador para ventilarme', 'Dentro de la zona te expones más.'],
+          [
+            'Me quito el respirador un momento para ventilarme',
+            'Dentro de la zona te expones más.',
+          ],
           ['Salgo de la zona y cambio los cartuchos', 'El olor indica que pueden estar saturados.'],
         ],
         2,
@@ -116,7 +122,7 @@ export const CASOS_SALUD = {
           ],
           ['Poner música para taparlo', 'Suma más ruido.'],
           [
-            'Que cada uno se tape los oídos cuando pueda',
+            'Que cada uno se tape los oídos cuando le moleste',
             'Unos minutos sin protección cuentan mucho.',
           ],
         ],
@@ -150,7 +156,10 @@ export const CASOS_SALUD = {
       decision(
         'Rosa te hace señas: quiere decirte algo. ¿Qué haces?',
         [
-          ['Me quito un tapón un momento', 'Unos minutos sin protección reducen mucho su efecto.'],
+          [
+            'Me quito un solo tapón y por un momento',
+            'Unos minutos sin protección reducen mucho su efecto.',
+          ],
           ['Salimos de la zona para conversar', 'Así nadie se expone.'],
           ['Le grito más fuerte', 'No te oirá bien y ambos siguen en el ruido.'],
         ],
@@ -178,9 +187,12 @@ export const CASOS_SALUD = {
         '¿Qué cambio ayuda más?',
         [
           ['Una faja lumbar', 'No corrige la mesa ni la muñeca.'],
-          ['Pedirle que trabaje más rápido y descanse después', 'Más ritmo es más repetición.'],
           [
-            'Subir la mesa a la altura de sus codos y darle una herramienta que deje la muñeca recta',
+            'Pedirle que trabaje más rápido para que tenga una pausa más larga',
+            'Más ritmo es más repetición.',
+          ],
+          [
+            'Subir la mesa a la altura de sus codos y cambiar la herramienta',
             'El trabajo se adapta a la persona.',
           ],
         ],
@@ -229,7 +241,10 @@ export const CASOS_SALUD = {
       decision(
         'Queda una caja de 10 kg. Debes girar para dejarla en la mesa. ¿Cómo giras?',
         [
-          ['Giro el tronco sin mover los pies', 'Girar cargado daña la espalda, aunque pese poco.'],
+          [
+            'Giro solo el tronco, porque la caja pesa poco',
+            'Girar cargado daña la espalda, aunque pese poco.',
+          ],
           [
             'Muevo los pies, con la caja pegada al cuerpo',
             'Así gira todo el cuerpo y la espalda queda recta.',
@@ -254,10 +269,7 @@ export const CASOS_SALUD = {
             'Está aburrido',
             'Una vía monótona baja la alerta, pero estas señales son de somnolencia.',
           ],
-          [
-            'Tiene señales de somnolencia y riesgo de microsueño',
-            'Además, entre las 2 y las 6 el riesgo es mayor.',
-          ],
+          ['Tiene señales de somnolencia', 'Además, entre las 2 y las 6 el riesgo es mayor.'],
           ['Es normal en el turno de noche', 'Que sea frecuente no lo hace seguro.'],
         ],
         1,
@@ -269,7 +281,7 @@ export const CASOS_SALUD = {
             'Detenerse en un lugar seguro y avisar',
             'El sueño llega aunque se esfuerce: hay que parar.',
           ],
-          ['Subir la música y abrir la ventana', 'Solo lo esconde unos minutos.'],
+          ['Subir la música, abrir la ventana y seguir', 'Solo lo esconde unos minutos.'],
           ['Acelerar para llegar antes', 'Un microsueño a mayor velocidad es peor.'],
         ],
         0,
@@ -329,7 +341,10 @@ export const CASOS_SALUD = {
       decision(
         '¿Qué haces primero?',
         [
-          ['Recojo mi laptop y mi casaca', 'Perder segundos puede atraparte.'],
+          [
+            'Recojo mi laptop y mi casaca mientras sale el resto',
+            'Perder segundos puede atraparte.',
+          ],
           [
             'Salgo de inmediato y llevo al proveedor conmigo',
             'Los visitantes no conocen las rutas.',
@@ -342,7 +357,7 @@ export const CASOS_SALUD = {
         'El humo bloquea tu ruta. ¿Por dónde sales?',
         [
           ['Por la ruta alterna señalizada en verde', 'Por eso debes conocer más de una salida.'],
-          ['Cruzo el humo corriendo', 'El humo asfixia y no deja ver.'],
+          ['Cruzo el humo corriendo y aguantando la respiración', 'El humo asfixia y no deja ver.'],
           ['Me quedo a esperar en la oficina', 'Si hay otra ruta segura, evacúa.'],
         ],
         0,
@@ -351,7 +366,7 @@ export const CASOS_SALUD = {
         'Llegan a una puerta cerrada. ¿Qué haces antes de abrirla?',
         [
           ['La empujo con fuerza', 'Puede haber fuego al otro lado.'],
-          ['Grito para ver si hay alguien', 'No te dice si hay fuego.'],
+          ['Grito para saber si hay alguien al otro lado', 'No te dice si hay fuego.'],
           ['La toco con el dorso de la mano', 'Si está caliente, no la abras y busca otra salida.'],
         ],
         2,
@@ -375,9 +390,9 @@ export const CASOS_SALUD = {
       decision(
         'Terminó el movimiento. Hay poca luz y huele a gas. ¿Qué haces?',
         [
-          ['Prendo la luz para ver mejor', 'Una chispa puede encender el gas.'],
+          ['Prendo la luz para ver mejor por dónde salgo', 'Una chispa puede encender el gas.'],
           [
-            'Salgo con calma por la ruta señalizada y aviso del olor',
+            'Salgo con calma y aviso del olor',
             'Sin llamas ni interruptores, y atento a las réplicas.',
           ],
           ['Busco la fuga con un encendedor', 'Provocarías una explosión.'],

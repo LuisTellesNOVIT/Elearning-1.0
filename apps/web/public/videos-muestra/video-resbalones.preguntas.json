@@ -18,7 +18,11 @@
   {
     "momento": 52.2,
     "pregunta": "Un compañero cae y se golpea la espalda. ¿Qué haces?",
-    "opciones": ["Lo ayudo a pararse", "No lo muevo y llamo al 106", "Lo siento en una silla"],
+    "opciones": [
+      "Lo ayudo a pararse despacio",
+      "No lo muevo y llamo al 106",
+      "Lo siento en una silla"
+    ],
     "correcta": 1,
     "bien": "Moverlo podría agravar la lesión.",
     "mal": "Moverlo podría agravar la lesión. Que no se mueva y llama al 106."

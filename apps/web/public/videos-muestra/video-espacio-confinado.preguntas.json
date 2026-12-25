@@ -2,7 +2,7 @@
   {
     "momento": 27.7,
     "pregunta": "El tanque no huele a nada. ¿Es seguro?",
-    "opciones": ["Sí, si está vacío", "Sí, si entro rápido", "No se sabe hasta medir"],
+    "opciones": ["Sí, si está vacío", "Sí, si entro y salgo rápido", "No se sabe hasta medir"],
     "correcta": 2,
     "bien": "Muchos gases no huelen.",
     "mal": "Tu nariz no detecta el peligro. Hay que medir."
