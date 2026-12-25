@@ -1,15 +1,19 @@
-// Comando de los ejercicios de LOTO (T-152 #587): `pnpm --filter @novit/db semilla:ejercicios`. Con
+// Comando de los ejercicios interactivos (T-152 #587, T-155 #592): `pnpm --filter @novit/db semilla:ejercicios`. Con
 // `-- --simular` lo hace y lo deshace. Usa DATABASE_URL (el dueño de las tablas) y exige
 // APP_ENTORNO=local o pruebas. No borra nada.
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { crearClientePrisma } from '../conexion.js';
 import { contenidoMuestraPermitido } from '../contenido-muestra.js';
-import { agregarEjercicios, type ResultadoEjercicios } from './semilla-ejercicios.js';
+import {
+  agregarEjercicios,
+  cursosConEjercicios,
+  type ResultadoEjercicios,
+} from './semilla-ejercicios.js';
 import { verificarEntornoSemilla } from './semilla.js';
 
 class Simulacion extends Error {
-  constructor(readonly resultado: ResultadoEjercicios) {
+  constructor(readonly resultado: ResultadoEjercicios[]) {
     super('Simulación: no se guardó nada.');
   }
 }
@@ -26,16 +30,18 @@ async function principal(): Promise<void> {
   try {
     const r = await cliente.$transaction(
       async (tx) => {
-        const hecho = await agregarEjercicios(tx);
+        const hecho: ResultadoEjercicios[] = [];
+        for (const c of cursosConEjercicios()) hecho.push(await agregarEjercicios(tx, c));
         if (simular) throw new Simulacion(hecho);
         return hecho;
       },
-      { timeout: 60_000, maxWait: 30_000 },
+      { timeout: 300_000, maxWait: 30_000 },
     );
-    console.log(JSON.stringify(r));
+    for (const c of r) console.log(JSON.stringify(c));
   } catch (error) {
     if (!(error instanceof Simulacion)) throw error;
-    console.log(`Simulación, no se guardó nada: ${JSON.stringify(error.resultado)}`);
+    console.log('Simulación, no se guardó nada:');
+    for (const c of error.resultado) console.log(JSON.stringify(c));
   } finally {
     await cliente.$disconnect();
   }

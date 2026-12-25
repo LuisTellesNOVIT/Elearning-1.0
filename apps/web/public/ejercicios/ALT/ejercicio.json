@@ -1,0 +1,152 @@
+{
+  "codigo": "ALT",
+  "peligros": {
+    "titulo": "Hay 4 peligros en esta obra",
+    "intro": "Hoy se trabaja en altura. Antes de seguir, revisa el lugar.",
+    "pista": "Mira arriba, a los costados y también el piso.",
+    "imagen": "peligros.webp",
+    "alt": "Obra con una escalera de mano, una abertura en el piso, un andamio con un trabajador y una supervisora",
+    "puntos": [
+      {
+        "nombre": "Escalera de mano",
+        "caja": [9.7, 50, 13, 76],
+        "peligro": true,
+        "titulo": "La escalera tiene un peldaño roto.",
+        "texto": "El pie cae en el vacío. Retírala de uso, señalízala y repórtala."
+      },
+      {
+        "nombre": "Abertura en el piso",
+        "caja": [33.2, 88.5, 16, 14],
+        "peligro": true,
+        "titulo": "La abertura del piso no tiene tapa.",
+        "texto": "Cualquiera puede caer. Se cubre con una tapa resistente y fija."
+      },
+      {
+        "nombre": "Línea del arnés",
+        "caja": [54.5, 31.5, 12, 38],
+        "peligro": true,
+        "titulo": "Tiene arnés, pero la línea está suelta.",
+        "texto": "Sin anclar, el arnés no detiene la caída. Hay que estar conectado siempre."
+      },
+      {
+        "nombre": "Plataforma del andamio",
+        "caja": [69.5, 53, 11, 22],
+        "peligro": true,
+        "titulo": "A la plataforma le falta una tabla.",
+        "texto": "La plataforma debe estar completa. No se usa hasta que la repare personal capacitado."
+      },
+      {
+        "nombre": "Zona de abajo",
+        "caja": [63.5, 86, 36, 19],
+        "peligro": false,
+        "titulo": "La zona de abajo está bien delimitada.",
+        "texto": "Los conos y la cinta alejan a la gente de lo que pueda caer. Sigue buscando."
+      },
+      {
+        "nombre": "Supervisora",
+        "caja": [92, 65, 13, 56],
+        "peligro": false,
+        "titulo": "La supervisora está bien ubicada.",
+        "texto": "Lleva casco con barbiquejo y está fuera de la zona delimitada. Sigue buscando."
+      }
+    ]
+  },
+  "pasos": {
+    "titulo": "¿Qué haces primero?",
+    "intro": "Vas a subir a trabajar a más de 1.80 m de altura.",
+    "cierre": "Siempre conectado: así se trabaja en altura.",
+    "parte": 1,
+    "pasos": [
+      {
+        "titulo": "Consigue el permiso",
+        "texto": "Fírmalo con tu supervisor y delimita la zona de abajo",
+        "porque": "Todavía no hay autorización ni zona delimitada. Sin eso no se prepara la subida."
+      },
+      {
+        "titulo": "Revisa tu arnés",
+        "texto": "Busca cortes, costuras rotas y hebillas dañadas",
+        "porque": "Antes de ponerte el arnés, comprueba que está en buen estado."
+      },
+      {
+        "titulo": "Póntelo y ajústalo",
+        "texto": "Correas sin torcer y anillo D entre los omóplatos",
+        "porque": "El arnés ya está revisado, pero aún no lo llevas puesto. Sin él no puedes conectarte."
+      },
+      {
+        "titulo": "Engancha la primera línea",
+        "texto": "A un punto resistente, por encima de ti",
+        "porque": "Ya tienes el arnés puesto. Conéctate antes de moverte en altura."
+      },
+      {
+        "titulo": "Engancha la segunda línea",
+        "texto": "En el siguiente anclaje, sin soltar la primera",
+        "porque": "Para avanzar, primero asegúrate en el siguiente anclaje. Si sueltas antes, quedas sin protección."
+      },
+      {
+        "titulo": "Suelta la primera y avanza",
+        "texto": "La segunda línea ya te protege",
+        "porque": "Ya estás conectado al siguiente anclaje. Recién ahora puedes soltar la línea de atrás."
+      }
+    ]
+  },
+  "decidir": {
+    "decisiones": [
+      {
+        "pregunta": "Hay una gotera en un techo de calamina. Tu compañero dice: «Sube, aguanta si caminas con cuidado».",
+        "imagen": "d1.webp",
+        "alt": "Dos trabajadores miran una gotera en el techo de calamina de un almacén",
+        "opciones": [
+          {
+            "texto": "Subo con arnés y camino despacio por la calamina",
+            "correcta": false,
+            "titulo": "La calamina se rompió bajo tus pies.",
+            "porque": "El arnés te sostuvo, pero el techo no. Una calamina no soporta tu peso, aunque camines con cuidado.",
+            "imagen": "d1-a.webp"
+          },
+          {
+            "texto": "Subo con arnés y avanzo a gatas, para repartir mi peso",
+            "correcta": false,
+            "titulo": "El techo se hunde y empieza a rajarse.",
+            "porque": "Ir a gatas no vuelve resistente a un techo frágil. Quedaste atrapado sobre una superficie que cede.",
+            "imagen": "d1-b.webp"
+          },
+          {
+            "texto": "No la piso: pido hacer la reparación desde abajo",
+            "correcta": true,
+            "titulo": "La gotera se reparó sin pisar el techo.",
+            "porque": "Primero se evita el peligro. Desde una plataforma, nadie depende de que la calamina resista.",
+            "imagen": "d1-c.webp"
+          }
+        ]
+      },
+      {
+        "pregunta": "Vas a subir por la escalera y necesitas el taladro arriba. Ya estás conectado a tu línea.",
+        "imagen": "d2.webp",
+        "alt": "Un trabajador con un taladro en la mano, al pie de una escalera; su compañero está junto a una caja de herramientas",
+        "opciones": [
+          {
+            "texto": "Subo con el taladro en una mano y me sujeto con la otra",
+            "correcta": false,
+            "titulo": "Perdiste el apoyo y el taladro cayó.",
+            "porque": "Con una mano ocupada no mantienes tres puntos de apoyo. Tu línea te sostuvo; al taladro, nada.",
+            "imagen": "d2-a.webp"
+          },
+          {
+            "texto": "Subo con las manos libres y las herramientas amarradas",
+            "correcta": true,
+            "titulo": "Subes de frente, con tres puntos de apoyo.",
+            "porque": "Las manos son para la escalera. Las herramientas van sujetas para que no caigan sobre nadie.",
+            "imagen": "d2-c.webp"
+          },
+          {
+            "texto": "Subo yo primero y mi compañero me sigue con la caja",
+            "correcta": false,
+            "titulo": "La escalera se mueve con dos personas.",
+            "porque": "Sube una persona a la vez. Además, lo que se te caiga le cae a quien viene detrás.",
+            "imagen": "d2-b.webp"
+          }
+        ]
+      }
+    ]
+  }
+}

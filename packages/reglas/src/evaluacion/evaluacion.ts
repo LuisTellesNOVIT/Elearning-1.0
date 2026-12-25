@@ -95,6 +95,8 @@ export function validarEvaluacion(
   entrada: EntradaEvaluacion,
   preguntasEnBanco: number,
   notaPorDefecto: number = NOTA_MINIMA_EVALUACION_POR_DEFECTO,
+  /** Solo fuera de producción (NOVIT, 25/12/2026): acepta 0, para repetir el examen sin esperar. */
+  permiteSinEspera = false,
 ): ValidacionEvaluacion {
   const L = LIMITES_EVALUACION;
   const errores: ErrorEvaluacion[] = [];
@@ -128,7 +130,9 @@ export function validarEvaluacion(
   if (intentos !== L.intentos) error('intentos_max', 'RN-EVA-05', MENSAJES_EVALUACION.intentos);
 
   const espera = entrada.espera_horas ?? L.esperaHoras;
-  if (espera !== L.esperaHoras) error('espera_horas', 'RN-EVA-05', MENSAJES_EVALUACION.espera);
+  const sinEspera = permiteSinEspera && espera === 0;
+  if (espera !== L.esperaHoras && !sinEspera)
+    error('espera_horas', 'RN-EVA-05', MENSAJES_EVALUACION.espera);
 
   const tiempo = entrada.tiempo_limite_min ?? null;
   if (
@@ -150,7 +154,7 @@ export function validarEvaluacion(
       cantidad_sorteo: sorteo as number,
       nota_minima: Math.round((nota as number) * 10) / 10,
       intentos_max: L.intentos,
-      espera_horas: L.esperaHoras,
+      espera_horas: sinEspera ? 0 : L.esperaHoras,
       tiempo_limite_min: tiempo as number | null,
       mostrar_respuestas: mostrar as boolean,
     },

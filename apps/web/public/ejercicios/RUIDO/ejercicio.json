@@ -1,0 +1,151 @@
+{
+  "codigo": "RUIDO",
+  "peligros": {
+    "titulo": "Hay 4 peligros en esta zona de ruido",
+    "intro": "La compresora está encendida y hay que gritar para conversar.",
+    "pista": "Mira los oídos de las personas, los protectores y la máquina.",
+    "imagen": "peligros.webp",
+    "alt": "Sala con un dispensador, una trabajadora con un celular, una señal azul, unas orejeras en una mesa, un trabajador y una compresora en su cabina",
+    "puntos": [
+      {
+        "nombre": "Trabajadora del celular",
+        "caja": [21, 57, 13, 62],
+        "peligro": true,
+        "titulo": "Usa audífonos de música.",
+        "texto": "No protegen del ruido y suman más sonido. Usa tapones u orejeras."
+      },
+      {
+        "nombre": "Orejeras en la mesa",
+        "caja": [37.7, 51, 16, 22.5],
+        "peligro": true,
+        "titulo": "Las orejeras están rotas.",
+        "texto": "La almohadilla y la copa están dañadas: el ruido entra. No las uses y pide el cambio."
+      },
+      {
+        "nombre": "Trabajador de casco verde",
+        "caja": [54.5, 58, 11, 56],
+        "peligro": true,
+        "titulo": "Lleva las orejeras en el cuello.",
+        "texto": "Así no lo protegen. Quitárselas unos minutos ya reduce mucho su efecto."
+      },
+      {
+        "nombre": "Cabina de la compresora",
+        "caja": [80.5, 58, 33, 58],
+        "peligro": true,
+        "titulo": "La cabina quedó abierta.",
+        "texto": "El ruido sale y llega a todos. La cabina protege solo si está cerrada."
+      },
+      {
+        "nombre": "Señal azul",
+        "caja": [37.8, 27, 14, 25],
+        "peligro": false,
+        "titulo": "La señal está visible.",
+        "texto": "El círculo azul indica que la protección auditiva es obligatoria. Sigue buscando."
+      },
+      {
+        "nombre": "Dispensador",
+        "caja": [7.5, 36, 11, 28],
+        "peligro": false,
+        "titulo": "Hay tapones nuevos a la mano.",
+        "texto": "Cualquiera puede tomar un par limpio antes de entrar. Aquí todo está bien."
+      }
+    ]
+  },
+  "pasos": {
+    "titulo": "¿Cómo te pones un tapón de espuma?",
+    "intro": "Vas a entrar a una zona de ruido. Ordena lo que haces.",
+    "cierre": "Al terminar el turno, sácalos despacio y bótalos.",
+    "pasos": [
+      {
+        "titulo": "Lávate las manos",
+        "texto": "Con agua y jabón, antes de tocar el tapón",
+        "porque": "Vas a tocar el tapón con los dedos. Si están sucios, puedes tener una infección."
+      },
+      {
+        "titulo": "Enrolla",
+        "texto": "Gira el tapón hasta que quede delgado",
+        "porque": "Con las manos limpias, enróllalo. Si está grueso, no entra bien en el oído."
+      },
+      {
+        "titulo": "Estira la oreja",
+        "texto": "Pasa el otro brazo por detrás de la cabeza",
+        "porque": "El tapón ya está delgado. Estira la oreja hacia arriba para que entre bien."
+      },
+      {
+        "titulo": "Inserta",
+        "texto": "Mételo mientras sigues estirando la oreja",
+        "porque": "Con la oreja estirada, mételo pronto: la espuma ya empezó a crecer."
+      },
+      {
+        "titulo": "Sostén",
+        "texto": "Mantén el dedo hasta que se expanda",
+        "porque": "Ya está adentro. Si lo sueltas antes de que se expanda, se sale y no sella."
+      },
+      {
+        "titulo": "Comprueba",
+        "texto": "Tu voz se oye hueca y el ruido baja",
+        "porque": "Solo puedes comprobar el sello cuando el tapón ya se expandió."
+      }
+    ]
+  },
+  "decidir": {
+    "decisiones": [
+      {
+        "pregunta": "Vas a entrar a la zona de ruido y no tienes tapones. Un compañero te ofrece los suyos, ya usados.",
+        "imagen": "d1.webp",
+        "alt": "Un trabajador ofrece dos tapones usados a una trabajadora junto a la puerta de la zona de ruido",
+        "opciones": [
+          {
+            "texto": "Los limpio con un paño y me los pongo",
+            "correcta": false,
+            "titulo": "Al día siguiente te duele el oído.",
+            "porque": "Un tapón usado puede causarte una infección. Son personales: no se prestan.",
+            "imagen": "d1-a.webp"
+          },
+          {
+            "texto": "Entro con algodón en los oídos",
+            "correcta": false,
+            "titulo": "El ruido pasó por el algodón.",
+            "porque": "El algodón no protege del ruido, aunque te tape el oído.",
+            "imagen": "d1-b.webp"
+          },
+          {
+            "texto": "Pido un par nuevo antes de entrar",
+            "correcta": true,
+            "titulo": "Entras con tapones limpios.",
+            "porque": "Son tuyos y están nuevos. Colócalos bien antes de entrar.",
+            "imagen": "d1-c.webp"
+          }
+        ]
+      },
+      {
+        "pregunta": "Una plancha de la máquina se soltó y vibra. El ruido subió, pero la máquina sigue funcionando.",
+        "imagen": "d2.webp",
+        "alt": "Una trabajadora con orejeras señala una máquina con una plancha suelta que vibra",
+        "opciones": [
+          {
+            "texto": "Me pongo tapones y orejeras, y sigo",
+            "correcta": false,
+            "titulo": "La plancha sigue suelta y el ruido no baja.",
+            "porque": "El ruido llega a todos en la zona. Primero se controla de dónde sale.",
+            "imagen": "d2-a.webp"
+          },
+          {
+            "texto": "Aviso ya para que la paren y la ajusten",
+            "correcta": true,
+            "titulo": "La pararon, la ajustaron y el ruido bajó.",
+            "porque": "Una pieza suelta hace más ruido y puede salir disparada. Primero se para la máquina.",
+            "imagen": "d2-b.webp"
+          },
+          {
+            "texto": "Espero al próximo mantenimiento",
+            "correcta": false,
+            "titulo": "La plancha se soltó más y te zumban los oídos.",
+            "porque": "Mientras esperas, el ruido daña tu audición y la pieza puede salir disparada.",
+            "imagen": "d2-c.webp"
+          }
+        ]
+      }
+    ]
+  }
+}

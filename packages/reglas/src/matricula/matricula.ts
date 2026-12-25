@@ -101,6 +101,7 @@ export function puedeRendirDesde(
   esperaHoras: number,
   intentosMax = 3,
 ): Date | null {
+  if (esperaHoras <= 0) return null;
   const consumidos = intentos.filter(consumeIntento);
   if (consumidos.length === 0 || consumidos.length >= intentosMax) return null;
   const ultimo = Math.max(...consumidos.map((i) => momentoDe(i).getTime()));

@@ -40,7 +40,8 @@ export interface Reproducir {
     /** RN-PRO-07 (HU-T13): el admin la marcó para ver sin conexión. */
     permite_offline: boolean;
   };
-  curso: { id: string; titulo: string };
+  /** Las copias descargadas antes de T-155 no traen el código. */
+  curso: { id: string; codigo?: string; titulo: string };
   matricula_id: string | null;
   progreso: ProgresoLeccion | null;
   video: {

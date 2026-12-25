@@ -1,0 +1,151 @@
+{
+  "codigo": "ERGO",
+  "peligros": {
+    "titulo": "Hay 4 peligros para el cuerpo",
+    "intro": "Un almacén y su oficina, en plena mañana.",
+    "pista": "Mira las espaldas, los brazos y el camino.",
+    "imagen": "peligros.webp",
+    "alt": "Almacén con un estante alto, una caja en el suelo, una mesa elevadora, una carretilla y una oficina con una laptop",
+    "puntos": [
+      {
+        "nombre": "Estante alto",
+        "caja": [15.8, 38, 19, 50],
+        "peligro": true,
+        "titulo": "Sube la caja por encima de los hombros.",
+        "texto": "Esa postura fuerza los hombros y la espalda. Se usa una plataforma."
+      },
+      {
+        "nombre": "Caja en el suelo",
+        "caja": [37, 62, 14.8, 32],
+        "peligro": true,
+        "titulo": "Levanta con la espalda doblada.",
+        "texto": "La zona lumbar carga con todo. Se doblan las rodillas y la fuerza la hacen las piernas."
+      },
+      {
+        "nombre": "Balde y escoba",
+        "caja": [67.5, 81, 14, 22],
+        "peligro": true,
+        "titulo": "El camino está ocupado.",
+        "texto": "Con una carga es fácil tropezar. Antes de mover algo, se revisa y se despeja el recorrido."
+      },
+      {
+        "nombre": "Puesto con laptop",
+        "caja": [88, 55, 20, 48],
+        "peligro": true,
+        "titulo": "La pantalla está muy baja.",
+        "texto": "Obliga a encorvar la espalda y el cuello. La pantalla va a la altura de los ojos."
+      },
+      {
+        "nombre": "Mesa elevadora",
+        "caja": [50, 62, 11, 34],
+        "peligro": false,
+        "titulo": "La mesa elevadora está bien.",
+        "texto": "Deja la caja a la altura de la cintura, sin agacharse. Sigue buscando."
+      },
+      {
+        "nombre": "Carretilla",
+        "caja": [63.3, 48, 15.2, 42],
+        "peligro": false,
+        "titulo": "Usa bien la carretilla.",
+        "texto": "Empuja con la espalda recta y los brazos cerca del cuerpo. Sigue buscando."
+      }
+    ]
+  },
+  "pasos": {
+    "titulo": "¿Qué haces primero?",
+    "intro": "Vas a pasar una caja del suelo a una mesa.",
+    "cierre": "La caja llegó y tu espalda está bien.",
+    "pasos": [
+      {
+        "titulo": "Planifica",
+        "texto": "Mira el peso, los puntos de agarre y el recorrido",
+        "porque": "Antes de tocar la caja, mira cuánto pesa, de dónde se agarra y por dónde irás."
+      },
+      {
+        "titulo": "Acércate",
+        "texto": "Ponte junto a la caja y separa los pies",
+        "porque": "Ya sabes qué vas a cargar. Ahora ponte cerca, con una base firme."
+      },
+      {
+        "titulo": "Baja",
+        "texto": "Dobla las rodillas, con la espalda recta",
+        "porque": "Ya estás cerca y estable. Para llegar a la caja, baja con las rodillas."
+      },
+      {
+        "titulo": "Agarra",
+        "texto": "Sujeta firme y pega la caja al cuerpo",
+        "porque": "Ya estás abajo. Asegura el agarre antes de hacer fuerza."
+      },
+      {
+        "titulo": "Levanta",
+        "texto": "Sube con las piernas, sin tirones",
+        "porque": "La caja ya está firme y pegada a ti. Ahora sí, súbela con las piernas."
+      },
+      {
+        "titulo": "Gira y deja la caja",
+        "texto": "Mueve los pies, no el tronco",
+        "porque": "Ya estás de pie con la caja. Para llevarla a la mesa, gira con los pies."
+      }
+    ]
+  },
+  "decidir": {
+    "decisiones": [
+      {
+        "pregunta": "Trabajas con una laptop sobre la mesa. Al final del día te molesta el cuello. ¿Qué haces?",
+        "imagen": "d1.webp",
+        "alt": "Una trabajadora encorvada frente a una laptop que está muy baja",
+        "opciones": [
+          {
+            "texto": "Sigo igual: el cuello ya se acostumbrará",
+            "correcta": false,
+            "titulo": "Cae la noche y la molestia es mayor.",
+            "porque": "El cuello no se acostumbra: se cansa más. El puesto se adapta a ti, no tú al puesto.",
+            "imagen": "d1-a.webp"
+          },
+          {
+            "texto": "Subo la pantalla y uso un teclado aparte",
+            "correcta": true,
+            "titulo": "La espalda queda apoyada y el cuello, recto.",
+            "porque": "La pantalla está a la altura de los ojos y los codos quedan cerca del cuerpo.",
+            "imagen": "d1-b.webp"
+          },
+          {
+            "texto": "Me siento al borde para ver más de cerca",
+            "correcta": false,
+            "titulo": "Ahora también molesta la espalda.",
+            "porque": "Al borde pierdes el respaldo y el soporte lumbar. La pantalla sigue igual de baja.",
+            "imagen": "d1-c.webp"
+          }
+        ]
+      },
+      {
+        "pregunta": "Tú y Rosa van a levantar un cajón pesado. ¿Cómo lo hacen?",
+        "imagen": "d2.webp",
+        "alt": "Dos personas agachadas, una a cada lado de un cajón pesado",
+        "opciones": [
+          {
+            "texto": "De un solo tirón, para terminar rápido",
+            "correcta": false,
+            "titulo": "El tirón lo sintió la espalda.",
+            "porque": "Con el tirón, la fuerza se va a la zona lumbar. Se sube con las piernas y sin apuro.",
+            "imagen": "d2-a.webp"
+          },
+          {
+            "texto": "Cada quien levanta cuando siente que puede",
+            "correcta": false,
+            "titulo": "El cajón se inclinó hacia un lado.",
+            "porque": "Rosa subió primero y el peso se fue hacia ti. Hay que levantar a la vez.",
+            "imagen": "d2-b.webp"
+          },
+          {
+            "texto": "Una sola persona da la voz para levantar",
+            "correcta": true,
+            "titulo": "El cajón sube parejo.",
+            "porque": "Una sola voz marca cuándo levantar, avanzar y bajar. Así el peso se reparte.",
+            "imagen": "d2-c.webp"
+          }
+        ]
+      }
+    ]
+  }
+}

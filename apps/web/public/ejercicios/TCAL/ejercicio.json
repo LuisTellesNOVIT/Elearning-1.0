@@ -1,0 +1,146 @@
+{
+  "codigo": "TCAL",
+  "peligros": {
+    "titulo": "Hay 4 peligros antes de la primera chispa",
+    "intro": "Tomás va a cortar una pieza con soplete. Nada está encendido todavía.",
+    "pista": "Revisa el equipo, el piso y lo que rodea la mesa.",
+    "imagen": "peligros.webp",
+    "alt": "Área de corte con dos cilindros, mangueras, una mesa con una pieza, una abertura en el piso, envases y dos trabajadores",
+    "puntos": [
+      {
+        "nombre": "Cilindros",
+        "caja": [9.5, 63, 18, 50],
+        "peligro": true,
+        "titulo": "Los cilindros están sueltos y uno se ladea.",
+        "texto": "Si uno cae, puede romperse la válvula. Van de pie y sujetos con cadena."
+      },
+      {
+        "nombre": "Manguera",
+        "caja": [28.5, 86, 14, 20],
+        "peligro": true,
+        "titulo": "La manguera está dañada y pierde gas.",
+        "texto": "No se repara con cinta: se reemplaza antes de empezar."
+      },
+      {
+        "nombre": "Abertura en el piso",
+        "caja": [56, 92, 20, 14],
+        "peligro": true,
+        "titulo": "La abertura del piso está destapada.",
+        "texto": "La escoria puede caer al nivel de abajo y encender algo. Tápala antes de cortar."
+      },
+      {
+        "nombre": "Envases junto a la mesa",
+        "caja": [74, 76, 16, 19],
+        "peligro": true,
+        "titulo": "Hay productos inflamables junto a la mesa.",
+        "texto": "Una chispa los puede encender. Retíralos a 11 metros."
+      },
+      {
+        "nombre": "Tomás, soldador",
+        "caja": [45.8, 57, 12, 55],
+        "peligro": false,
+        "titulo": "Tomás lleva careta, guantes y mandil de cuero.",
+        "texto": "Su equipo está completo. Sigue buscando."
+      },
+      {
+        "nombre": "Vigía de fuego",
+        "caja": [91, 64, 14, 48],
+        "peligro": false,
+        "titulo": "El vigía está atento, con su extintor.",
+        "texto": "Solo se dedica a vigilar. Aquí todo está bien."
+      }
+    ]
+  },
+  "pasos": {
+    "titulo": "Un trapo empieza a arder. ¿Qué haces?",
+    "intro": "El fuego es pequeño, tienes una salida a tu espalda y el extintor a la mano.",
+    "cierre": "Si el fuego no se controla, evacúa.",
+    "pasos": [
+      {
+        "titulo": "Detén y avisa",
+        "texto": "Para el trabajo y da la alarma",
+        "porque": "Antes de usar el extintor, para el trabajo y da la alarma. Así la ayuda ya viene en camino."
+      },
+      {
+        "titulo": "Jala",
+        "texto": "Saca el seguro del extintor",
+        "porque": "Ya diste la alarma. Con el seguro puesto, el extintor no descarga: sácalo."
+      },
+      {
+        "titulo": "Apunta",
+        "texto": "A la base del fuego, a 2 o 3 metros",
+        "porque": "El seguro ya salió. Dirige la boquilla a la base antes de descargar, o perderás el agente."
+      },
+      {
+        "titulo": "Presiona",
+        "texto": "Aprieta la manija",
+        "porque": "Ya apuntas a la base. Ahora aprieta la manija para que salga el agente."
+      },
+      {
+        "titulo": "Barre",
+        "texto": "Mueve la boquilla de lado a lado",
+        "porque": "El agente ya está saliendo. Muévelo de lado a lado para cubrir toda la base."
+      }
+    ]
+  },
+  "decidir": {
+    "decisiones": [
+      {
+        "pregunta": "Vas a usar el soplete y sientes olor a gas cerca de las mangueras. ¿Qué haces?",
+        "imagen": "d1.webp",
+        "alt": "Un soldador frente a dos cilindros; una de las mangueras deja escapar gas",
+        "opciones": [
+          {
+            "texto": "Envuelvo la manguera con cinta y sigo",
+            "correcta": false,
+            "titulo": "El gas sigue saliendo por la cinta.",
+            "porque": "Una manguera dañada se reemplaza. La cinta no resiste y el gas se acumula.",
+            "imagen": "d1-a.webp"
+          },
+          {
+            "texto": "No enciendo nada, aviso y ventilo",
+            "correcta": true,
+            "titulo": "El gas se dispersa y nadie se expone.",
+            "porque": "Si puedes sin riesgo, cierra las válvulas. Se cambia la manguera y se vuelve a evaluar el área.",
+            "imagen": "d1-b.webp"
+          },
+          {
+            "texto": "Enciendo rápido, antes de que salga más",
+            "correcta": false,
+            "titulo": "El gas se encendió de golpe.",
+            "porque": "Basta una chispa donde hay gas. Si huele a gas, detén el trabajo y avisa.",
+            "imagen": "d1-c.webp"
+          }
+        ]
+      },
+      {
+        "pregunta": "Te piden soldar el asa de un tambor que tuvo combustible. Se ve vacío. ¿Qué haces?",
+        "imagen": "d2.webp",
+        "alt": "Un soldador frente a un tambor con el símbolo de inflamable",
+        "opciones": [
+          {
+            "texto": "Le quito la tapa y sueldo con cuidado",
+            "correcta": false,
+            "titulo": "Los vapores se encendieron.",
+            "porque": "Sin tapa también quedan vapores adentro. Un tambor vacío puede explotar.",
+            "imagen": "d2-a.webp"
+          },
+          {
+            "texto": "Lo enjuago un poco con agua y sueldo",
+            "correcta": false,
+            "titulo": "El tambor reventó: aún tenía vapores.",
+            "porque": "Un enjuague rápido no asegura nada. Falta limpiarlo bien y verificar.",
+            "imagen": "d2-b.webp"
+          },
+          {
+            "texto": "No sueldo hasta que lo limpien y verifiquen",
+            "correcta": true,
+            "titulo": "El tambor queda apartado y nadie lo suelda.",
+            "porque": "Primero se limpia y se verifica que no queden vapores. Recién entonces se decide.",
+            "imagen": "d2-c.webp"
+          }
+        ]
+      }
+    ]
+  }
+}

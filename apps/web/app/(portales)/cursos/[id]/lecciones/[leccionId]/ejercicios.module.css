@@ -35,7 +35,7 @@
   border-radius: 14px;
 }
 
-.escena svg {
+.escena img {
   display: block;
   width: 100%;
   height: auto;
@@ -289,12 +289,6 @@
   .escena[data-sacude] {
     animation: sacude 0.5s;
   }
-
-  .escena :global(.gira) {
-    transform-box: fill-box;
-    transform-origin: center;
-    animation: gira 1.6s linear infinite;
-  }
 }
 
 @keyframes sacude {
@@ -304,11 +298,5 @@
 
   75% {
     transform: translateX(5px);
-  }
-}
-
-@keyframes gira {
-  to {
-    transform: rotate(360deg);
   }
 }

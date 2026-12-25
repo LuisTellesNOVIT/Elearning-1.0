@@ -1,0 +1,151 @@
+{
+  "codigo": "EVAC",
+  "peligros": {
+    "titulo": "Hay 4 peligros en la ruta de salida",
+    "intro": "Si suena la alarma o empieza a temblar, este pasillo debe estar listo.",
+    "pista": "Imagina que sales ahora mismo. ¿Qué te detendría, qué no verías y qué te podría caer encima?",
+    "imagen": "peligros.webp",
+    "alt": "Pasillo con dos puertas, un plano en la pared, una mochila de emergencia, un afiche, cajas y un estante junto a la zona segura",
+    "puntos": [
+      {
+        "nombre": "Puerta de salida",
+        "caja": [12.5, 54, 14, 24],
+        "peligro": true,
+        "titulo": "La salida está cerrada con candado.",
+        "texto": "En la emergencia nadie podría abrirla. No se cierra con llave durante la jornada."
+      },
+      {
+        "nombre": "Afiche en la pared",
+        "caja": [56.5, 21, 15.5, 30],
+        "peligro": true,
+        "titulo": "Un afiche tapa la señal de salida.",
+        "texto": "La señal te dice por dónde ir antes de pensarlo. Nunca se cubre."
+      },
+      {
+        "nombre": "Cajas",
+        "caja": [55.4, 73.3, 19, 36],
+        "peligro": true,
+        "titulo": "Las cajas bloquean la otra ruta.",
+        "texto": "Con humo o poca luz, alguien tropezaría o quedaría atrapado. La ruta siempre va libre."
+      },
+      {
+        "nombre": "Estante alto",
+        "caja": [89.8, 23, 19, 32],
+        "peligro": true,
+        "titulo": "Las cajas pueden caer en la zona segura.",
+        "texto": "En un sismo, lo que está en alto cae. La zona segura no debe tener nada que pueda caer."
+      },
+      {
+        "nombre": "Plano",
+        "caja": [35.2, 25.3, 20, 31],
+        "peligro": false,
+        "titulo": "El plano está a la vista.",
+        "texto": "Muestra dónde estás y por dónde salir. Sigue buscando."
+      },
+      {
+        "nombre": "Mochila de emergencia",
+        "caja": [34, 52.5, 12, 20],
+        "peligro": false,
+        "titulo": "La mochila está a la mano.",
+        "texto": "Está lista y no estorba el paso. Sigue buscando."
+      }
+    ]
+  },
+  "pasos": {
+    "titulo": "¿Qué haces primero?",
+    "intro": "Empieza a temblar mientras trabajas. Tienes cerca una zona segura.",
+    "cierre": "Conversa con tu equipo qué se puede mejorar para el próximo simulacro.",
+    "pasos": [
+      {
+        "titulo": "Ve a la zona segura",
+        "texto": "Camina a la señal con la S, lejos de ventanas",
+        "porque": "Está temblando. Antes de pensar en salir, protégete de lo que pueda caer."
+      },
+      {
+        "titulo": "Quédate hasta que pare",
+        "texto": "Protégete ahí y no corras a la salida",
+        "porque": "Ya estás en la zona segura. Correr mientras tiembla causa muchas lesiones."
+      },
+      {
+        "titulo": "Sal con calma",
+        "texto": "Usa la ruta señalizada, atento a las réplicas",
+        "porque": "El movimiento terminó. Ahora sí puedes usar la escalera y salir."
+      },
+      {
+        "titulo": "Llega al punto de reunión",
+        "texto": "Aléjate del edificio, de los cables y del tránsito",
+        "porque": "Ya saliste, pero junto al edificio todavía te puede caer algo."
+      },
+      {
+        "titulo": "Repórtate para el conteo",
+        "texto": "Dile a la brigada que llegaste",
+        "porque": "Ya estás en el punto de reunión. Si no te cuentan, podrían buscarte adentro."
+      },
+      {
+        "titulo": "Regresa si lo autorizan",
+        "texto": "Espera a que revisen el edificio",
+        "porque": "El conteo terminó, pero el edificio puede tener daños. Primero lo revisan."
+      }
+    ]
+  },
+  "decidir": {
+    "decisiones": [
+      {
+        "pregunta": "Empieza a temblar en la oficina. No alcanzas a llegar a la zona segura. Tienes cerca una mesa firme, una ventana y la escalera.",
+        "imagen": "d1.webp",
+        "alt": "Un trabajador en una oficina que tiembla, entre una mesa firme y una ventana",
+        "opciones": [
+          {
+            "texto": "Me meto bajo la mesa y me sujeto de ella",
+            "correcta": true,
+            "titulo": "Lo que cae no te golpea.",
+            "porque": "Agáchate, cúbrete y sujétate: así la mesa te protege aunque se mueva.",
+            "imagen": "d1-a.webp"
+          },
+          {
+            "texto": "Bajo por la escalera lo más rápido que pueda",
+            "correcta": false,
+            "titulo": "Perdiste el equilibrio en la escalera.",
+            "porque": "La escalera no es zona segura mientras tiembla. Úsala cuando termine.",
+            "imagen": "d1-b.webp"
+          },
+          {
+            "texto": "Me quedo junto a la ventana para pedir ayuda",
+            "correcta": false,
+            "titulo": "El vidrio se rompió a tu lado.",
+            "porque": "En un sismo los vidrios se quiebran. Aléjate de ventanas y estantes.",
+            "imagen": "d1-c.webp"
+          }
+        ]
+      },
+      {
+        "pregunta": "Ya pasó el sismo y estás en el punto de reunión. Recuerdas que dejaste tu celular adentro.",
+        "imagen": "d2.webp",
+        "alt": "Una trabajadora en el punto de reunión mira hacia el edificio y piensa en su celular; la brigadista revisa su lista",
+        "opciones": [
+          {
+            "texto": "Entro rápido, lo recojo y vuelvo enseguida",
+            "correcta": false,
+            "titulo": "Vino una réplica y cayeron pedazos.",
+            "porque": "Por fuera, el edificio parecía sano. Nadie entra hasta que lo revisen.",
+            "imagen": "d2-a.webp"
+          },
+          {
+            "texto": "Me voy a mi casa a llamar a mi familia",
+            "correcta": false,
+            "titulo": "La brigada cree que sigues adentro.",
+            "porque": "Te fuiste sin reportarte. Alguien podría arriesgarse a buscarte.",
+            "imagen": "d2-b.webp"
+          },
+          {
+            "texto": "Me reporto y espero a que autoricen el regreso",
+            "correcta": true,
+            "titulo": "El conteo está completo.",
+            "porque": "La brigada sabe que todos salieron. Tu celular puede esperar.",
+            "imagen": "d2-c.webp"
+          }
+        ]
+      }
+    ]
+  }
+}

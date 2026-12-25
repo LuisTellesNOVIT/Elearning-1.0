@@ -1,0 +1,147 @@
+{
+  "codigo": "SST",
+  "peligros": {
+    "titulo": "Hay 4 peligros en este taller",
+    "intro": "Inés hace una inspección antes de empezar el turno.",
+    "pista": "Mira arriba, abajo y en las paredes.",
+    "imagen": "peligros.webp",
+    "alt": "Taller con una escalera, un extintor, una abertura en el piso, un tablero eléctrico, un estante con cajas y una trabajadora",
+    "puntos": [
+      {
+        "nombre": "Escalera",
+        "caja": [10, 57, 11, 60],
+        "peligro": true,
+        "titulo": "La escalera tiene un peldaño roto.",
+        "texto": "Quien suba puede caer. Retírala del uso, señalízala y repórtala."
+      },
+      {
+        "nombre": "Abertura en el piso",
+        "caja": [34, 87.5, 26, 14],
+        "peligro": true,
+        "titulo": "El hueco está abierto y sin señalizar.",
+        "texto": "Cualquiera puede caer. Señaliza, avisa y pide que coloquen la tapa."
+      },
+      {
+        "nombre": "Cable en el piso",
+        "caja": [62.4, 80.5, 12.8, 21],
+        "peligro": true,
+        "titulo": "El cable está pelado y echa chispas.",
+        "texto": "Puede causar una descarga o un incendio. No lo toques: aísla la zona y avisa."
+      },
+      {
+        "nombre": "Cajas en lo alto",
+        "caja": [86, 29, 16, 20],
+        "peligro": true,
+        "titulo": "La caja está a punto de caer.",
+        "texto": "Puede golpear a quien pase por debajo. Aleja a las personas y avisa para que la aseguren."
+      },
+      {
+        "nombre": "Extintor",
+        "caja": [23.5, 51, 9, 34],
+        "peligro": false,
+        "titulo": "El extintor está bien.",
+        "texto": "Está en su lugar, señalizado y sin nada que lo tape. Sigue buscando."
+      },
+      {
+        "nombre": "Inés, trabajadora",
+        "caja": [73.4, 60, 9, 52],
+        "peligro": false,
+        "titulo": "Inés usa su casco, sus lentes y su chaleco.",
+        "texto": "Aquí no está el problema. Mira lo que la rodea."
+      }
+    ]
+  },
+  "pasos": {
+    "parte": 1,
+    "titulo": "¿Qué control va primero?",
+    "intro": "Encontraste un peligro. Ordena los controles, del mejor al último.",
+    "cierre": "Así se controla: primero el peligro, al final el EPP.",
+    "pasos": [
+      {
+        "titulo": "Elimina",
+        "texto": "Quita el peligro por completo",
+        "porque": "Lo mejor es que el peligro ya no exista. Pregunta primero si se puede eliminar."
+      },
+      {
+        "titulo": "Sustituye",
+        "texto": "Cámbialo por algo menos peligroso",
+        "porque": "Si no se puede eliminar, busca algo menos peligroso antes de pensar en barreras."
+      },
+      {
+        "titulo": "Aísla",
+        "texto": "Pon guardas o barreras",
+        "porque": "El peligro sigue ahí. Sepáralo de las personas antes de confiar en avisos."
+      },
+      {
+        "titulo": "Señaliza y capacita",
+        "texto": "Avisa, enseña y aplica procedimientos",
+        "porque": "Ya hay una barrera. Ahora todos deben conocer el peligro y saber qué hacer."
+      },
+      {
+        "titulo": "Usa el EPP",
+        "texto": "Protege a la persona",
+        "porque": "El EPP es la última barrera: cubre el riesgo que queda después de los demás controles."
+      }
+    ]
+  },
+  "decidir": {
+    "decisiones": [
+      {
+        "pregunta": "Una carga de ladrillos cuelga sobre tu puesto y la eslinga se está rompiendo. Te dicen: «Sigue, falta poco».",
+        "imagen": "d1.webp",
+        "alt": "Un trabajador en su mesa, con una carga de ladrillos colgada encima y la eslinga deshilachada",
+        "opciones": [
+          {
+            "texto": "Sigo trabajando, pero miro hacia arriba",
+            "correcta": false,
+            "titulo": "La carga cayó sobre tu mesa.",
+            "porque": "Mirar no detiene una carga. Ante un peligro inminente, para y aléjate.",
+            "imagen": "d1-a.webp"
+          },
+          {
+            "texto": "Me ajusto el casco y termino rápido",
+            "correcta": false,
+            "titulo": "La eslinga cedió y cayeron ladrillos.",
+            "porque": "El casco es la última barrera. No protege de una carga de ese peso.",
+            "imagen": "d1-b.webp"
+          },
+          {
+            "texto": "Paro, me alejo y aviso al supervisor",
+            "correcta": true,
+            "titulo": "Nadie queda debajo de la carga.",
+            "porque": "Ante un peligro inminente para tu vida, puedes negarte a seguir. La ley te respalda.",
+            "imagen": "d1-c.webp"
+          }
+        ]
+      },
+      {
+        "pregunta": "A Rosa le cayó una caja y le duele el tobillo. En el estante hay otra caja por caer. ¿Qué haces primero?",
+        "imagen": "d2.webp",
+        "alt": "Una trabajadora sentada en el piso junto a una caja y un estante con otra caja inclinada",
+        "opciones": [
+          {
+            "texto": "Aseguro la zona y aviso a la brigada",
+            "correcta": true,
+            "titulo": "Nada más puede caer y la ayuda ya viene.",
+            "porque": "Sin otra caja por caer, la brigada puede atender a Rosa. Después se investiga la causa.",
+            "imagen": "d2-a.webp"
+          },
+          {
+            "texto": "La levanto y la llevo caminando",
+            "correcta": false,
+            "titulo": "A Rosa le duele más y la otra caja cayó.",
+            "porque": "La apuraste sin saber qué tiene y el pasillo quedó sin asegurar. Primero asegura y avisa.",
+            "imagen": "d2-b.webp"
+          },
+          {
+            "texto": "Corro a buscar al supervisor",
+            "correcta": false,
+            "titulo": "Rosa quedó sola y la otra caja cayó.",
+            "porque": "Avisar está bien, pero la zona seguía en peligro. Asegúrala y avisa sin dejarla sola.",
+            "imagen": "d2-c.webp"
+          }
+        ]
+      }
+    ]
+  }
+}

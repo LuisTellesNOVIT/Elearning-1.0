@@ -1,16 +1,38 @@
+import { readFileSync } from 'node:fs';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { claseLeccion, ejercicioDe, tituloLimpio } from '../../../../../../lib/clase-leccion';
-import { EjercicioLoto } from './ejercicios-loto';
+import { Ejercicio } from './ejercicios';
 
 const tocar = (nombre: string | RegExp) => {
   fireEvent.click(screen.getByRole('button', { name: nombre }));
 };
 
+const abrir = async (ejercicio: 'peligros' | 'pasos' | 'decidir', onFinal: () => void) => {
+  render(<Ejercicio codigo="LOTO" ejercicio={ejercicio} html="<p>Escrito</p>" onFinal={onFinal} />);
+  await screen.findByText('Este ejercicio es de práctica: no cambia tu nota.');
+};
+
+beforeEach(() => {
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      observe = vi.fn();
+      disconnect = vi.fn();
+    },
+  );
+  vi.stubGlobal('fetch', (ruta: string) =>
+    Promise.resolve(new Response(readFileSync(`public${ruta}`, 'utf8'))),
+  );
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
 // jsdom no lo trae.
 Element.prototype.scrollIntoView = vi.fn();
 
-describe('T-152 · ejercicios de LOTO', () => {
+describe('T-152, T-155 · ejercicios interactivos', () => {
   it('la lección se reconoce por su título; con otro título se ve como lectura', () => {
     const l = { tipo: 'texto', titulo: '[MUESTRA] Ejercicio: Encuentra el peligro' };
     expect(ejercicioDe(l)).toBe('peligros');
@@ -21,9 +43,9 @@ describe('T-152 · ejercicios de LOTO', () => {
     expect(claseLeccion(otra)).toBe('lectura');
   });
 
-  it('RN-PRO-02: encontrar los 4 peligros lo completa; lo que está bien no cuenta', () => {
+  it('RN-PRO-02: encontrar los 4 peligros lo completa; lo que está bien no cuenta', async () => {
     const onFinal = vi.fn();
-    render(<EjercicioLoto ejercicio="peligros" onFinal={onFinal} />);
+    await abrir('peligros', onFinal);
     tocar('Extintor');
     expect(screen.getByRole('status').textContent).toContain('Esto no es un peligro.');
     expect(screen.queryByRole('list', { name: 'Peligros encontrados' })).toBeNull();
@@ -44,9 +66,9 @@ describe('T-152 · ejercicios de LOTO', () => {
     expect(onFinal).toHaveBeenCalledTimes(1);
   });
 
-  it('ordenar: un paso fuera de orden explica por qué y no avanza', () => {
+  it('ordenar: un paso fuera de orden explica por qué y no avanza', async () => {
     const onFinal = vi.fn();
-    render(<EjercicioLoto ejercicio="pasos" onFinal={onFinal} />);
+    await abrir('pasos', onFinal);
     tocar(/^Verifica/);
     expect(screen.getByRole('status').textContent).toContain('Primero identifica las energías');
     for (const p of [/^Prepárate/, /^Apaga/, /^Aísla/, /^Bloquea/, /^Libera/]) tocar(p);
@@ -56,9 +78,9 @@ describe('T-152 · ejercicios de LOTO', () => {
     expect(onFinal).toHaveBeenCalledTimes(1);
   });
 
-  it('decidir: muestra la consecuencia, deja volver a decidir y termina con las 2 correctas', () => {
+  it('decidir: muestra la consecuencia, deja volver a decidir y termina con las 2 correctas', async () => {
     const onFinal = vi.fn();
-    render(<EjercicioLoto ejercicio="decidir" onFinal={onFinal} />);
+    await abrir('decidir', onFinal);
     tocar(/Corto el candado/);
     expect(screen.getByRole('status').textContent).toContain('Raúl estaba detrás de la faja.');
     tocar('Volver a decidir');
@@ -68,5 +90,11 @@ describe('T-152 · ejercicios de LOTO', () => {
     tocar(/Espero a que ponga el suyo/);
     expect(screen.getByText('✓ Resolviste las 2 decisiones')).toBeTruthy();
     expect(onFinal).toHaveBeenCalledTimes(1);
+  });
+
+  it('si no hay datos del curso o no cargan, muestra el ejercicio escrito', async () => {
+    vi.stubGlobal('fetch', () => Promise.resolve(new Response('', { status: 404 })));
+    render(<Ejercicio codigo="OTRO" ejercicio="pasos" html="<p>Escrito</p>" onFinal={vi.fn()} />);
+    expect(await screen.findByText('Escrito')).toBeTruthy();
   });
 });

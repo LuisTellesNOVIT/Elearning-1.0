@@ -192,10 +192,10 @@ export const inscribirme = (cursoId: string) =>
   conToken<MiMatricula>('/me/matriculas', { metodo: 'POST', cuerpo: { curso_id: cursoId } });
 
 /** RN-PRO-11 (T-151 #586): no existe en producción. */
-export const reiniciarCurso = (cursoId: string) =>
+export const reiniciarCurso = (cursoId: string, conservarAvance = false) =>
   conToken<{ id: string }>('/me/matriculas/reinicio', {
     metodo: 'POST',
-    cuerpo: { curso_id: cursoId },
+    cuerpo: { curso_id: cursoId, ...(conservarAvance ? { conservar_avance: true } : {}) },
   });
 
 /** «2 h 30 min», «45 min». */

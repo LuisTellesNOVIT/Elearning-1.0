@@ -1,15 +1,24 @@
 'use client';
 /**
- * Ejercicios interactivos de LOTO (T-152 #587): encontrar el peligro, ordenar los pasos y decidir
+ * Ejercicios interactivos (T-152 #587, T-155 #592): encontrar el peligro, ordenar los pasos y decidir
  * viendo la consecuencia. Son de práctica: no cambian la nota. Cada uno se completa al resolverlo,
  * que es su final (RN-PRO-02).
  *
- * La lección es de texto y su título («Ejercicio: …») elige el ejercicio (lib/clase-leccion.ts). Su
- * contenido es el mismo ejercicio escrito: si NOVIT cambia el título, se ve como lectura.
+ * La lección es de texto y su título («Ejercicio: …») elige el ejercicio (lib/clase-leccion.ts). Sus
+ * datos y dibujos están en `public/ejercicios/<código del curso>/`. El contenido de la lección es el
+ * mismo ejercicio escrito: se muestra si el curso no tiene datos o no se pudieron cargar.
  */
-import { useEffect, useRef, useState } from 'react';
-import estilos from './ejercicios-loto.module.css';
-import { ESCENA_PELIGROS, escenaDecision } from './escenas-loto';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { claveEjercicio } from '../../../../../../lib/clase-leccion';
+import {
+  cargarEjercicios,
+  type EjerciciosCurso,
+  mezclar,
+  type Opcion,
+  type Punto,
+} from '../../../../../../lib/ejercicios';
+import { LeccionTexto } from './contenidos';
+import estilos from './ejercicios.module.css';
 
 type Tono = 'mal' | 'bien' | 'neutro' | undefined;
 
@@ -49,85 +58,32 @@ function useFinal(resuelto: boolean, onFinal: () => void) {
   }, [resuelto, onFinal]);
 }
 
-interface Punto {
-  nombre: string;
-  /** Centro y tamaño, en % de la escena. */
-  caja: [number, number, number, number];
-  peligro: boolean;
-  titulo: string;
-  texto: string;
+interface Propiedades<K extends 'peligros' | 'pasos' | 'decidir'> {
+  datos: EjerciciosCurso[K];
+  ruta: (archivo: string) => string;
+  onFinal: () => void;
 }
 
-const PUNTOS: readonly Punto[] = [
-  {
-    nombre: 'Tablero eléctrico',
-    caja: [12.5, 42, 19, 47],
-    peligro: true,
-    titulo: 'Hay tarjeta, pero no hay candado.',
-    texto: 'La tarjeta avisa, pero no impide que alguien suba el interruptor.',
-  },
-  {
-    nombre: 'Válvula de aire',
-    caja: [32.5, 46.5, 14, 23],
-    peligro: true,
-    titulo: 'La llave quedó puesta en el candado.',
-    texto: 'Cualquiera puede abrirlo. La llave la tiene solo quien puso el candado.',
-  },
-  {
-    nombre: 'Manómetro',
-    caja: [32.5, 17.6, 12, 20],
-    peligro: true,
-    titulo: 'Todavía hay presión en la línea.',
-    texto:
-      'Falta liberar la energía acumulada: el aire puede mover el equipo aunque no haya corriente.',
-  },
-  {
-    nombre: 'Carga levantada',
-    caja: [63, 36, 19, 29],
-    peligro: true,
-    titulo: 'La carga quedó suspendida, sin asegurar.',
-    texto: 'El peso también es energía. Hay que asegurar lo que pueda caer.',
-  },
-  {
-    nombre: 'Extintor',
-    caja: [94, 62, 9, 30],
-    peligro: false,
-    titulo: 'El extintor está bien.',
-    texto: 'Está en su lugar y a la vista. Sigue buscando.',
-  },
-  {
-    nombre: 'Elena, técnica',
-    caja: [81.5, 67, 13, 50],
-    peligro: false,
-    titulo: 'Elena usa su casco y su chaleco.',
-    texto: 'Aquí no está el problema. Mira lo que la rodea.',
-  },
-];
-const PELIGROS = PUNTOS.filter((p) => p.peligro).length;
-
-function Peligros({ onFinal }: { onFinal: () => void }) {
+function Peligros({ datos, ruta, onFinal }: Propiedades<'peligros'>) {
+  const total = datos.puntos.filter((p) => p.peligro).length;
   const [tocados, setTocados] = useState<readonly Punto[]>([]);
   const [ultimo, setUltimo] = useState<Punto | null>(null);
   const encontrados = tocados.filter((p) => p.peligro);
   const hallados = encontrados.length;
-  const resuelto = hallados === PELIGROS;
+  const resuelto = hallados === total;
   useFinal(resuelto, onFinal);
 
   return (
     <>
-      <h3>Hay 4 peligros antes de empezar el trabajo</h3>
+      <h3>{datos.titulo}</h3>
       <p>
-        Elena va a cambiar la faja del transportador. Toca en la escena lo que puede causar un
-        accidente: cada peligro que encuentres quedará en verde y con su número.
+        {datos.intro} Toca en la escena cada peligro: el que encuentres quedará en verde y con su
+        número.
       </p>
       <div className={estilos.escena}>
-        <svg
-          viewBox="0 0 800 460"
-          role="img"
-          aria-label="Taller con un tablero eléctrico, una tubería de aire, un transportador, una carga suspendida y una técnica"
-          dangerouslySetInnerHTML={{ __html: ESCENA_PELIGROS }}
-        />
-        {PUNTOS.map((p) => {
+        {/* eslint-disable-next-line @next/next/no-img-element -- dibujo propio, ya liviano */}
+        <img src={ruta(datos.imagen)} alt={datos.alt} />
+        {datos.puntos.map((p) => {
           const [x, y, ancho, alto] = p.caja;
           const visto = tocados.includes(p);
           return (
@@ -159,7 +115,7 @@ function Peligros({ onFinal }: { onFinal: () => void }) {
           texto={`${ultimo.titulo} ${ultimo.texto}`}
         />
       ) : (
-        <Aviso titulo="Mira con calma." texto="Empieza por donde entra la energía." />
+        <Aviso titulo="Mira con calma." texto={datos.pista} />
       )}
       {hallados > 0 ? (
         <ol className={estilos.lista} aria-label="Peligros encontrados">
@@ -173,7 +129,11 @@ function Peligros({ onFinal }: { onFinal: () => void }) {
         </ol>
       ) : null}
       <Pie
-        texto={resuelto ? '✓ Encontraste los 4 peligros' : `${hallados} de ${PELIGROS} peligros`}
+        texto={
+          resuelto
+            ? `✓ Encontraste los ${String(total)} peligros`
+            : `${hallados} de ${total} peligros`
+        }
         onRepetir={
           resuelto
             ? () => {
@@ -187,42 +147,9 @@ function Peligros({ onFinal }: { onFinal: () => void }) {
   );
 }
 
-const PASOS = [
-  {
-    titulo: 'Prepárate',
-    texto: 'Identifica todas las energías y avisa al equipo',
-    porque: 'Primero identifica las energías y avisa. Si no, podrías olvidar una.',
-  },
-  {
-    titulo: 'Apaga',
-    texto: 'Detén el equipo con su parada normal',
-    porque: 'Antes de cortar la energía, detén el equipo con su parada normal.',
-  },
-  {
-    titulo: 'Aísla',
-    texto: 'Corta cada fuente de energía',
-    porque: 'El candado va sobre una fuente ya cortada. Falta aislar.',
-  },
-  {
-    titulo: 'Bloquea y etiqueta',
-    texto: 'Pon tu candado y tu tarjeta',
-    porque: 'La fuente ya está aislada. Asegúrala antes de seguir, para que nadie la conecte.',
-  },
-  {
-    titulo: 'Libera',
-    texto: 'Descarga la energía acumulada',
-    porque:
-      'Todavía puede quedar presión, un resorte tenso o carga eléctrica. Libérala antes de verificar.',
-  },
-  {
-    titulo: 'Verifica',
-    texto: 'Mide e intenta arrancar, con todos lejos',
-    porque: 'Falta comprobar que el equipo no arranca.',
-  },
-] as const;
-const MEZCLA = [3, 5, 0, 4, 2, 1] as const;
-
-function Pasos({ onFinal }: { onFinal: () => void }) {
+function Pasos({ datos, onFinal }: Propiedades<'pasos'>) {
+  const PASOS = datos.pasos;
+  const orden = useMemo(() => mezclar(PASOS.length), [PASOS.length]);
   const [hechos, setHechos] = useState(0);
   const [errores, setErrores] = useState(0);
   const [aviso, setAviso] = useState<{ tono: Tono; titulo: string; texto: string } | null>(null);
@@ -231,15 +158,17 @@ function Pasos({ onFinal }: { onFinal: () => void }) {
 
   return (
     <>
-      <h3>¿Qué haces primero?</h3>
+      <h3>{datos.titulo}</h3>
       <p>
-        Toca los pasos en el orden correcto. Si te equivocas, verás por qué ese paso no va todavía.
+        {datos.intro} Toca los pasos en el orden correcto. Si te equivocas, verás por qué ese paso
+        no va todavía.
       </p>
       {aviso ? <Aviso {...aviso} /> : <Aviso titulo="Empieza." texto="Elige el primer paso." />}
       <div className={estilos.ordenar}>
         <div className={estilos.opciones}>
-          {MEZCLA.map((i) => {
+          {orden.map((i) => {
             const p = PASOS[i];
+            if (!p) return null;
             return (
               <button
                 key={p.titulo}
@@ -260,9 +189,7 @@ function Pasos({ onFinal }: { onFinal: () => void }) {
                     tono: 'bien',
                     titulo: `${p.titulo}: correcto.`,
                     texto:
-                      hechos + 1 === PASOS.length
-                        ? 'Recién ahora puedes trabajar.'
-                        : 'Sigue con el próximo paso.',
+                      hechos + 1 === PASOS.length ? datos.cierre : 'Sigue con el próximo paso.',
                   });
                 }}
               >
@@ -303,81 +230,24 @@ function Pasos({ onFinal }: { onFinal: () => void }) {
   );
 }
 
-interface Opcion {
-  texto: string;
-  correcta?: boolean;
-  /** Qué le pasa al candado en el dibujo. */
-  sinCandado?: boolean;
-  titulo: string;
-  porque: string;
-}
-
-const DECISIONES: readonly { pregunta: string; camisa: string; opciones: readonly Opcion[] }[] = [
-  {
-    pregunta:
-      'El candado de Raúl sigue puesto, pero Raúl ya se fue. Producción te pide encender la faja ahora.',
-    camisa: '#2F7FA6',
-    opciones: [
-      {
-        texto: 'Corto el candado y enciendo la faja',
-        sinCandado: true,
-        titulo: 'Raúl estaba detrás de la faja.',
-        porque:
-          'No se había ido: volvió por una herramienta. Al cortar su candado, le quitaste su única protección.',
-      },
-      {
-        texto: 'Pido que ubiquen a Raúl y aviso al supervisor',
-        correcta: true,
-        titulo: 'La faja sigue detenida y nadie queda expuesto.',
-        porque:
-          'Ubican a Raúl, revisan la zona y el supervisor autoriza el retiro especial después de verificar.',
-      },
-      {
-        texto: 'Enciendo desde otro tablero, sin tocar el candado',
-        titulo: 'La faja arranca con el candado puesto.',
-        porque:
-          'Quien confió en ese bloqueo quedó expuesto. El candado se respeta en todas las fuentes.',
-      },
-    ],
-  },
-  {
-    pregunta: 'Termina tu turno y el trabajo sigue. Llega Elena para reemplazarte.',
-    camisa: '#E9722E',
-    opciones: [
-      {
-        texto: 'Le entrego mi llave a Elena y me voy',
-        titulo: 'Elena trabaja sin candado propio.',
-        porque: 'La llave es personal. Si alguien retira tu candado, nada protege a Elena.',
-      },
-      {
-        texto: 'Retiro mi candado para que ella ponga el suyo',
-        sinCandado: true,
-        titulo: 'El equipo quedó sin bloqueo por un momento.',
-        porque: 'Alguien lo encendió justo en ese momento. Ese vacío es el que hay que evitar.',
-      },
-      {
-        texto: 'Espero a que ponga el suyo y retiro el mío',
-        correcta: true,
-        titulo: 'El equipo nunca quedó sin bloqueo.',
-        porque: 'Elena ya está protegida cuando tú retiras tu candado.',
-      },
-    ],
-  },
-];
-
-function Decidir({ onFinal }: { onFinal: () => void }) {
+function Decidir({ datos, ruta, onFinal }: Propiedades<'decidir'>) {
+  const DECISIONES = datos.decisiones;
   const [n, setN] = useState(0);
   const [elegida, setElegida] = useState<Opcion | null>(null);
   const titulo = useRef<HTMLHeadingElement>(null);
   const seguir = useRef<HTMLButtonElement>(null);
   const actual = DECISIONES[n];
-  const mal = elegida !== null && elegida.correcta !== true;
+  const mal = elegida !== null && !elegida.correcta;
   const ultima = n === DECISIONES.length - 1;
   const resuelto = ultima && elegida?.correcta === true;
   useFinal(resuelto, onFinal);
   useEffect(() => {
     if (elegida) seguir.current?.focus({ preventScroll: true });
   }, [elegida]);
+  // Las consecuencias se piden antes, para que el dibujo cambie al instante.
+  useEffect(() => {
+    for (const o of actual?.opciones ?? []) new Image().src = ruta(o.imagen);
+  }, [actual, ruta]);
   if (!actual) return null;
 
   const ir = (destino: number) => {
@@ -396,17 +266,10 @@ function Decidir({ onFinal }: { onFinal: () => void }) {
       </h3>
       <div className={estilos.decidir}>
         <div className={estilos.escena} data-sacude={mal || undefined}>
-          <svg
-            viewBox="0 0 800 460"
-            role="img"
-            aria-label={elegida ? elegida.titulo : 'La faja está detenida y bloqueada'}
-            dangerouslySetInnerHTML={{
-              __html: escenaDecision({
-                mal,
-                sinCandado: elegida?.sinCandado === true,
-                camisa: actual.camisa,
-              }),
-            }}
+          {/* eslint-disable-next-line @next/next/no-img-element -- dibujo propio, ya liviano */}
+          <img
+            src={ruta(elegida ? elegida.imagen : actual.imagen)}
+            alt={elegida ? elegida.titulo : actual.alt}
           />
         </div>
         <div className={estilos.opciones}>
@@ -429,7 +292,7 @@ function Decidir({ onFinal }: { onFinal: () => void }) {
       {elegida ? (
         <Aviso tono={mal ? 'mal' : 'bien'} titulo={elegida.titulo} texto={elegida.porque} />
       ) : (
-        <Aviso titulo="¿Qué haces?" texto="Piensa quién podría estar expuesto." />
+        <Aviso titulo="¿Qué haces?" texto="Piensa en lo que puede pasar después." />
       )}
       {elegida && !resuelto ? (
         <button
@@ -445,7 +308,7 @@ function Decidir({ onFinal }: { onFinal: () => void }) {
       ) : null}
       {resuelto ? (
         <Pie
-          texto="✓ Resolviste las 2 decisiones"
+          texto={`✓ Resolviste las ${String(DECISIONES.length)} decisiones`}
           onRepetir={() => {
             ir(0);
           }}
@@ -455,19 +318,47 @@ function Decidir({ onFinal }: { onFinal: () => void }) {
   );
 }
 
-const EJERCICIOS = { peligros: Peligros, pasos: Pasos, decidir: Decidir };
-
-export function EjercicioLoto({
+export function Ejercicio({
+  codigo,
   ejercicio,
+  html,
   onFinal,
 }: {
-  ejercicio: keyof typeof EJERCICIOS;
+  codigo: string;
+  ejercicio: claveEjercicio;
+  /** El ejercicio escrito. */
+  html: string;
   onFinal: () => void;
 }) {
-  const Componente = EJERCICIOS[ejercicio];
+  const [datos, setDatos] = useState<EjerciciosCurso | 'cargando' | null>('cargando');
+  useEffect(() => {
+    let vigente = true;
+    void cargarEjercicios(codigo).then((d) => {
+      if (vigente) setDatos(d);
+    });
+    return () => {
+      vigente = false;
+    };
+  }, [codigo]);
+  const ruta = useMemo(() => (archivo: string) => `/ejercicios/${codigo}/${archivo}`, [codigo]);
+
+  if (datos === 'cargando') {
+    return (
+      <p role="status" className={estilos.ejercicio}>
+        Cargando el ejercicio…
+      </p>
+    );
+  }
+  if (datos === null) return <LeccionTexto html={html} onFinal={onFinal} />;
   return (
     <article className={estilos.ejercicio}>
-      <Componente onFinal={onFinal} />
+      {ejercicio === 'peligros' ? (
+        <Peligros datos={datos.peligros} ruta={ruta} onFinal={onFinal} />
+      ) : ejercicio === 'pasos' ? (
+        <Pasos datos={datos.pasos} ruta={ruta} onFinal={onFinal} />
+      ) : (
+        <Decidir datos={datos.decidir} ruta={ruta} onFinal={onFinal} />
+      )}
       <p className={estilos.nota}>Este ejercicio es de práctica: no cambia tu nota.</p>
     </article>
   );

@@ -3,15 +3,15 @@ import { crearClientePrisma, type PrismaClient } from '../index.js';
 import { serializarSemilla } from '../pruebas/semilla.js';
 import { CURSOS_EN_PARTES } from './datos-partes.js';
 import { cargarSemilla } from './index.js';
-import { agregarEjercicios, EJERCICIOS_LOTO } from './semilla-ejercicios.js';
+import { agregarEjercicios, cursosConEjercicios, ejerciciosDe } from './semilla-ejercicios.js';
 import { reorganizarCurso } from './semilla-partes.js';
 import { cargarVideos } from './semilla-videos.js';
 
-// T-152 (#587): los ejercicios de LOTO, en una transacción que se deshace.
+// T-152 (#587) y T-155 (#592): los ejercicios de los cursos, en una transacción que se deshace.
 
 class Deshacer extends Error {}
 
-describe('Ejercicios interactivos de LOTO (T-152, RN-CUR-05)', () => {
+describe('Ejercicios interactivos (T-152, T-155, RN-CUR-05)', () => {
   let cliente: PrismaClient;
   beforeAll(() => {
     const url = process.env.DATABASE_URL_PRUEBAS ?? '';
@@ -20,6 +20,18 @@ describe('Ejercicios interactivos de LOTO (T-152, RN-CUR-05)', () => {
   });
   afterAll(async () => {
     await cliente.$disconnect();
+  });
+
+  it('cada curso con datos tiene sus tres ejercicios escritos', () => {
+    for (const codigo of cursosConEjercicios()) {
+      const e = ejerciciosDe(codigo);
+      expect(e.map((x) => x.contenido_texto.match(/<li>/g)?.length)).toEqual([
+        4,
+        expect.toSatisfy((n: number) => n === 5 || n === 6),
+        2,
+      ]);
+      expect(e.map((x) => x.contenido_texto).join('')).not.toMatch(/undefined|\.\.|null/);
+    }
   });
 
   it('agrega 3 lecciones en su lugar, recalcula las abiertas y no toca las terminadas', async () => {
@@ -31,7 +43,7 @@ describe('Ejercicios interactivos de LOTO (T-152, RN-CUR-05)', () => {
         const plan = CURSOS_EN_PARTES.find((c) => c.codigo === 'LOTO');
         if (!plan) throw new Error('Falta LOTO.');
         // Con 4 módulos todavía no se agregan.
-        expect((await agregarEjercicios(tx)).accion).toBe('distinto');
+        expect((await agregarEjercicios(tx, 'LOTO')).accion).toBe('distinto');
         await reorganizarCurso(tx, plan);
 
         const curso = await tx.curso.findFirstOrThrow({
@@ -67,7 +79,8 @@ describe('Ejercicios interactivos de LOTO (T-152, RN-CUR-05)', () => {
           });
         }
 
-        expect(await agregarEjercicios(tx)).toEqual({
+        expect(await agregarEjercicios(tx, 'LOTO')).toEqual({
+          codigo: 'LOTO',
           accion: 'agregado',
           lecciones: 3,
           duracion_min: curso.duracion_min + 8,
@@ -98,8 +111,7 @@ describe('Ejercicios interactivos de LOTO (T-152, RN-CUR-05)', () => {
         ).toEqual(terminadas);
 
         // Otra vez no cambia nada.
-        expect((await agregarEjercicios(tx)).accion).toBe('al_dia');
-        expect(EJERCICIOS_LOTO).toHaveLength(3);
+        expect((await agregarEjercicios(tx, 'LOTO')).accion).toBe('al_dia');
         throw new Deshacer();
       },
       { timeout: 120_000, maxWait: 30_000 },

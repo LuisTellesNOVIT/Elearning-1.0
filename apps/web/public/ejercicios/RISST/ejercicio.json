@@ -1,0 +1,146 @@
+{
+  "codigo": "RISST",
+  "peligros": {
+    "titulo": "Hay 4 peligros que tu reglamento no permite",
+    "intro": "Un taller, en pleno turno.",
+    "pista": "Mira la puerta, la máquina y a cada persona.",
+    "imagen": "peligros.webp",
+    "alt": "Taller con una puerta de salida, un cuadro en la pared, una máquina, un banco de trabajo y cuatro personas",
+    "puntos": [
+      {
+        "nombre": "Puerta de salida",
+        "caja": [8.7, 58, 15, 56],
+        "peligro": true,
+        "titulo": "Las cajas tapan la salida.",
+        "texto": "En una emergencia nadie podría salir por ahí. La ruta de evacuación va siempre libre."
+      },
+      {
+        "nombre": "Máquina",
+        "caja": [58.8, 57, 29.5, 50],
+        "peligro": true,
+        "titulo": "Quitaron la guarda de la máquina.",
+        "texto": "Los engranajes pueden atrapar una mano. Está prohibido retirar guardas: avisa al supervisor."
+      },
+      {
+        "nombre": "Banco de trabajo",
+        "caja": [79.5, 56, 11, 58],
+        "peligro": true,
+        "titulo": "Trabaja sin casco.",
+        "texto": "La señal dice que en esta zona el casco es obligatorio. Usar el EPP es tu deber."
+      },
+      {
+        "nombre": "Persona del fondo",
+        "caja": [94, 56, 11, 58],
+        "peligro": true,
+        "titulo": "Bebe alcohol en el trabajo.",
+        "texto": "Está prohibido trabajar bajo sus efectos. Avisa al supervisor: no debe hacer tareas."
+      },
+      {
+        "nombre": "Cuadro en la pared",
+        "caja": [27.2, 18.6, 16, 20],
+        "peligro": false,
+        "titulo": "La política de SST está publicada.",
+        "texto": "Está en un lugar visible, donde todos pueden leerla. Sigue buscando."
+      },
+      {
+        "nombre": "Persona que lee",
+        "caja": [26.5, 59, 13, 52],
+        "peligro": false,
+        "titulo": "Lee su reglamento.",
+        "texto": "Conocerlo es su derecho y su deber. Sigue buscando."
+      }
+    ]
+  },
+  "pasos": {
+    "titulo": "¿Qué haces primero?",
+    "intro": "Un compañero resbaló en un charco. No se lastimó.",
+    "cierre": "El incidente quedó reportado y nadie más resbalará ahí.",
+    "pasos": [
+      {
+        "titulo": "Detente",
+        "texto": "Deja tu tarea y mira de dónde viene el peligro",
+        "porque": "Antes de actuar, mira bien. Si corres hacia el charco, también puedes resbalar."
+      },
+      {
+        "titulo": "Señaliza la zona",
+        "texto": "Pon un aviso para que nadie pase",
+        "porque": "Ya viste el peligro. Evita que otra persona resbale mientras buscas ayuda."
+      },
+      {
+        "titulo": "Avisa",
+        "texto": "Díselo de inmediato a tu supervisor",
+        "porque": "La zona ya está señalizada. Ahora avisa: un incidente sin heridos también se reporta."
+      },
+      {
+        "titulo": "Completa el reporte",
+        "texto": "Lugar, hora, qué pasó y qué medidas se tomaron",
+        "porque": "Tu supervisor ya lo sabe. Con datos claros se puede buscar por qué ocurrió."
+      },
+      {
+        "titulo": "Se corrige la causa",
+        "texto": "Reparan la fuga que mojó el piso",
+        "porque": "El reporte mostró de dónde salía el agua. Si solo se seca el piso, volverá a pasar."
+      }
+    ]
+  },
+  "decidir": {
+    "decisiones": [
+      {
+        "pregunta": "Un compañero llega con olor a alcohol y va a encender la máquina. ¿Qué haces?",
+        "imagen": "d1.webp",
+        "alt": "Un trabajador con una botella en la mano se acerca a una máquina y otro lo mira",
+        "opciones": [
+          {
+            "texto": "Lo dejo: conoce bien esa máquina",
+            "correcta": false,
+            "titulo": "Perdió el equilibrio junto a la máquina.",
+            "porque": "El alcohol quita reflejos, aunque tenga experiencia. En ese estado no debe hacer tareas.",
+            "imagen": "d1-a.webp"
+          },
+          {
+            "texto": "Le invito un café y que empiece después",
+            "correcta": false,
+            "titulo": "Tomó el café, pero sigue igual.",
+            "porque": "El café no quita los efectos del alcohol. No debe operar nada en ese estado.",
+            "imagen": "d1-b.webp"
+          },
+          {
+            "texto": "Aviso al supervisor antes de que empiece",
+            "correcta": true,
+            "titulo": "El supervisor lo retiró de la tarea.",
+            "porque": "Avisar no es acusar: lo cuidas a él y a todos los que trabajan cerca.",
+            "imagen": "d1-c.webp"
+          }
+        ]
+      },
+      {
+        "pregunta": "Al empezar el turno ves que tu casco está rajado. ¿Qué haces?",
+        "imagen": "d2.webp",
+        "alt": "Un trabajador mira el casco rajado que tiene en las manos",
+        "opciones": [
+          {
+            "texto": "Pido el cambio antes de empezar",
+            "correcta": true,
+            "titulo": "Recibes un casco nuevo, sin costo.",
+            "porque": "Si tu EPP se daña, tienes derecho a pedir el cambio. Y empiezas el turno con protección.",
+            "imagen": "d2-a.webp"
+          },
+          {
+            "texto": "Le pongo cinta y sigo trabajando",
+            "correcta": false,
+            "titulo": "La cinta tapa la rajadura, no la arregla.",
+            "porque": "Un casco rajado ya no protege igual ante un golpe. El EPP dañado se cambia.",
+            "imagen": "d2-b.webp"
+          },
+          {
+            "texto": "Trabajo sin casco, solo por hoy",
+            "correcta": false,
+            "titulo": "Una caja está por caer y no llevas casco.",
+            "porque": "Basta un momento para recibir un golpe. Usar el EPP es tu deber en cada turno.",
+            "imagen": "d2-c.webp"
+          }
+        ]
+      }
+    ]
+  }
+}

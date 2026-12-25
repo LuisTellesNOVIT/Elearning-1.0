@@ -1,4 +1,4 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import type { TransaccionPrisma } from '@novit/db';
 import {
   avisoSorteo,
@@ -11,6 +11,8 @@ import {
   validarEvaluacion,
 } from '@novit/reglas';
 import { BaseDatos } from '../base-datos/base-datos.js';
+import { CONFIGURACION, type Configuracion } from '../configuracion/configuracion.js';
+import { permiteReinicioPrueba } from '../matricula/reinicio-prueba.service.js';
 import { ErrorApi } from '../comun/error-api.js';
 import { conflicto, esViolacionUnica } from '../comun/errores-negocio.js';
 import { exigirEnAlcance, noEncontrado, sinPermiso } from '../seguridad/alcance.js';
@@ -53,7 +55,10 @@ const SELECCION_CURSO = {
  */
 @Injectable()
 export class EvaluacionService {
-  constructor(private readonly bd: BaseDatos) {}
+  constructor(
+    private readonly bd: BaseDatos,
+    @Inject(CONFIGURACION) private readonly config: Configuracion,
+  ) {}
 
   /** GET: la configuración vigente o, si aún no hay, los valores por defecto (P-91 #176, punto 5). */
   async obtener(alcance: AlcanceSolicitud, cursoId: string): Promise<EvaluacionRespuesta> {
@@ -85,7 +90,12 @@ export class EvaluacionService {
           throw conflicto(MENSAJES_EVALUACION.bancoAjeno);
         }
         const preguntas = await preguntasVigentes(tx, curso.banco.id);
-        const r = validarEvaluacion(dto, preguntas, notaPorDefecto(curso));
+        const r = validarEvaluacion(
+          dto,
+          preguntas,
+          notaPorDefecto(curso),
+          permiteReinicioPrueba(this.config),
+        );
         if (!r.ok) {
           throw new ErrorApi(
             'VALIDACION',

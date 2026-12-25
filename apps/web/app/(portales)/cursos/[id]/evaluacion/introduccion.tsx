@@ -6,6 +6,7 @@
 import { tituloLimpio } from '../../../../../lib/clase-leccion';
 import { Alerta, Boton, Icono, type NombreIcono } from '@novit/ui';
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { BotonEncuestaDelCurso } from '../../../../../components/encuestas-pendientes';
 import { type CursoDetalle, rutaLeccion } from '../../../../../lib/cursos';
 import { type EvaluacionDeMatricula, formatoNota } from '../../../../../lib/evaluacion';
@@ -25,7 +26,10 @@ const ICONO_TIPO: Record<string, NombreIcono> = {
 
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 
-export type CursoDeEvaluacion = Pick<CursoDetalle, 'portada_url' | 'modulos' | 'bloqueo'>;
+export type CursoDeEvaluacion = Pick<
+  CursoDetalle,
+  'portada_url' | 'modulos' | 'bloqueo' | 'puede_reiniciar'
+>;
 
 /** Lecciones sin completar, en el orden del curso, con el módulo al que pertenecen. */
 export function leccionesPendientes(curso: Pick<CursoDetalle, 'modulos'>) {
@@ -41,12 +45,15 @@ export function Introduccion({
   curso,
   abriendo,
   aviso,
+  repetir = null,
   onAbrir,
 }: {
   estado: EvaluacionDeMatricula;
   curso: CursoDeEvaluacion;
   abriendo: boolean;
   aviso: string | null;
+  /** «Volver a rendir (solo pruebas)» (RN-PRO-11), cuando corresponde. */
+  repetir?: ReactNode;
   onAbrir: () => void;
 }) {
   const { evaluacion: ev, matricula: m, intento_en_curso: abierto } = estado;
@@ -160,6 +167,7 @@ export function Introduccion({
           ) : estado.motivo ? (
             <Alerta tono="advertencia">{estado.motivo.mensaje}</Alerta>
           ) : null}
+          {repetir}
         </div>
 
         {ev && !estado.aprobado ? (

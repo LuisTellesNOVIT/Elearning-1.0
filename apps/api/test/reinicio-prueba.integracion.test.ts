@@ -48,11 +48,11 @@ describe('T-151 · POST /me/matriculas/reinicio (RN-PRO-11)', () => {
     await bd.$disconnect();
   });
 
-  const reiniciar = (quien: string, curso_id: string) =>
+  const reiniciar = (quien: string, curso_id: string, extra: object = {}) =>
     request(servidor)
       .post('/v1/me/matriculas/reinicio')
       .set(CABECERA_USUARIO_PRUEBA, quien)
-      .send({ curso_id });
+      .send({ curso_id, ...extra });
   const detalle = async (quien: string, id: string) =>
     (await request(servidor).get(`/v1/cursos/${id}`).set(CABECERA_USUARIO_PRUEBA, quien)).body as {
       puede_reiniciar: boolean;
@@ -151,6 +151,58 @@ describe('T-151 · POST /me/matriculas/reinicio (RN-PRO-11)', () => {
     expect((await bd.intento.findUniqueOrThrow({ where: { id: intento.id } })).estado).toBe(
       'anulado',
     );
+  });
+
+  it.each(['aprobado', 'desaprobado'] as const)(
+    'T-157 · «Volver a rendir» desde %s: conserva las lecciones y habilita la evaluación',
+    async (estado) => {
+      const c = await curso({ evaluacion: {}, modulos: [2] });
+      const rosa = e.usuarios.rosaLima;
+      const anterior = await crearMatricula(bd, {
+        empresa: e.andina,
+        usuario: rosa,
+        curso: c.id,
+        estado,
+        avance: 100,
+      });
+      const lecciones = await bd.leccion.findMany({ where: { modulo: { curso_id: c.id } } });
+      expect(lecciones.length).toBeGreaterThan(0);
+      await bd.progresoLeccion.createMany({
+        data: lecciones.map((l) => ({
+          matricula_id: anterior,
+          leccion_id: l.id,
+          estado: 'completada' as const,
+          completada_en: new Date(),
+        })),
+      });
+      const r = await reiniciar(rosa, c.id, { conservar_avance: true });
+      expect(r.status).toBe(201);
+      const { id } = r.body as { id: string };
+      expect((await matricula(anterior)).estado).toBe('cerrado');
+      const nueva = await matricula(id);
+      expect(nueva).toMatchObject({ estado: 'completado', intentos_usados: 0, nota_final: null });
+      expect(Number(nueva.avance_pct)).toBe(100);
+      expect(await bd.progresoLeccion.count({ where: { matricula_id: id } })).toBe(
+        lecciones.length,
+      );
+      expect((await reiniciar(rosa, c.id, { conservar_avance: 'sí' })).status).toBe(422);
+    },
+  );
+
+  it('T-157 · con el curso a medias conserva el avance y no habilita la evaluación', async () => {
+    const c = await curso();
+    const rosa = e.usuarios.rosaLima;
+    await crearMatricula(bd, {
+      empresa: e.andina,
+      usuario: rosa,
+      curso: c.id,
+      estado: 'en_curso',
+      avance: 50,
+    });
+    const r = await reiniciar(rosa, c.id, { conservar_avance: true });
+    const nueva = await matricula((r.body as { id: string }).id);
+    expect(nueva.estado).not.toBe('completado');
+    expect(Number(nueva.avance_pct)).toBe(50);
   });
 
   it('solo lo propio: sin matrícula del curso responde 404 y no toca la de otro', async () => {

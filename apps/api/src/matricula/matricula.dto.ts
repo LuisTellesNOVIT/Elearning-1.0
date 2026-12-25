@@ -4,6 +4,7 @@ import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
+  IsBoolean,
   IsOptional,
   IsUUID,
   ValidateIf,
@@ -33,6 +34,16 @@ export class AutoinscripcionDto {
   @ApiProperty({ format: 'uuid', description: 'Curso publicado y visible para su empresa.' })
   @IsUUID('all', { message: 'Debe ser un identificador válido.' })
   curso_id: string;
+}
+
+export class ReinicioDto extends AutoinscripcionDto {
+  @ApiPropertyOptional({
+    description:
+      'Conserva las lecciones hechas: con el curso completo queda listo para rendir la evaluación.',
+  })
+  @IsOptional()
+  @IsBoolean({ message: 'Debe ser verdadero o falso.' })
+  conservar_avance?: boolean;
 }
 
 export class ReinicioRespuesta {
