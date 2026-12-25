@@ -371,6 +371,78 @@
   padding-top: 0;
 }
 
+/* Guía de 5 minutos (T-147 #580): debajo del formulario; al lado cuando hay ancho. */
+.conGuia {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 14px;
+}
+
+.guiaElegida {
+  max-width: 760px;
+  scroll-margin-top: 80px;
+}
+
+.ayudaGuia {
+  color: var(--color-texto-secundario);
+  font-weight: 400;
+}
+
+.irAGuia {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 6px;
+  min-height: 44px;
+  font-size: 0.875rem;
+}
+
+@media (min-width: 1200px) {
+  .conGuia {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+
+  .irAGuia {
+    display: none;
+  }
+}
+
+.verGuia {
+  border: 1px solid var(--color-claro);
+  border-radius: var(--radio-m, 12px);
+}
+
+.verGuia summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 10px 14px;
+  border-radius: inherit;
+  background: var(--color-velo);
+  color: var(--color-primario-oscuro);
+  font-weight: 700;
+  list-style: none;
+  cursor: pointer;
+}
+
+.verGuia summary::-webkit-details-marker {
+  display: none;
+}
+
+.verGuia summary svg:last-child {
+  margin-left: auto;
+}
+
+.verGuia[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+
+.verGuia > article {
+  padding: 16px 14px;
+}
+
 /* Cabecera fija: el curso, el contador y la acción principal siguen a la vista al bajar la lista. */
 .cabeceraCharla {
   position: sticky;

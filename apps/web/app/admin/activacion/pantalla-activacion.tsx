@@ -51,6 +51,8 @@ import {
   type TipoDocumento,
   type TrabajadorActivacion,
 } from './api';
+import { VistaGuia } from './guia-charla';
+import { GUIAS_CHARLA, guiaPorTema } from './guias-charla';
 import estilos from './activacion.module.css';
 
 export function PantallaActivacion({
@@ -774,6 +776,8 @@ const ETIQUETA_DOCUMENTO: Readonly<Record<string, string | undefined>> = {
   pasaporte: 'Pasaporte',
 };
 
+const DURACION_GUIA = '5';
+
 const SIN_SEDE = 'Elige la sede de la charla.';
 
 const etiquetaDocumento = (tipo: string) => ETIQUETA_DOCUMENTO[tipo] ?? tipo.toUpperCase();
@@ -803,6 +807,10 @@ export function PestanaCharla({
   const [capacitador, setCapacitador] = useState('');
   const [duracion, setDuracion] = useState('45');
   const [tipo, setTipo] = useState<Charla['tipo']>('induccion');
+  // T-147 (#580): guía opcional de 5 minutos. Vive solo en la pantalla: no viaja a la API.
+  const [codigoGuia, setCodigoGuia] = useState('');
+  const [antesDeGuia, setAntesDeGuia] = useState({ tema, duracion });
+  const guia = GUIAS_CHARLA.find((g) => g.codigo === codigoGuia) ?? null;
   const [ocupado, setOcupado] = useState(false);
   const [errorDni, setErrorDni] = useState<string | null>(null);
   // P-154 (#316), RN-SEG-08: el supervisor con más de una sede elige la de la charla. El admin de
@@ -849,6 +857,7 @@ export function PestanaCharla({
 
   const lista = charlas ?? [];
   const charla = lista.find((c) => c.estado === 'abierta') ?? null;
+  const guiaEnCurso = charla === null ? null : guiaPorTema(charla.tema);
   const anteriores = lista.filter((c) => c.estado !== 'abierta');
   const actualizar = (c: Charla) => {
     setCharlas((previas) => {
@@ -856,6 +865,22 @@ export function PestanaCharla({
       return [c, ...resto];
     });
   };
+
+  /**
+   * La guía llena el tema y la duración. Al cambiarla o quitarla vuelve lo que había antes, salvo lo
+   * que la persona ya editó a mano, que se respeta.
+   */
+  function elegirGuia(codigo: string) {
+    const previo = {
+      tema: guia !== null && tema === guia.titulo ? antesDeGuia.tema : tema,
+      duracion: guia !== null && duracion === DURACION_GUIA ? antesDeGuia.duracion : duracion,
+    };
+    const nueva = GUIAS_CHARLA.find((g) => g.codigo === codigo) ?? null;
+    setAntesDeGuia(previo);
+    setCodigoGuia(codigo);
+    setTema(nueva?.titulo ?? previo.tema);
+    setDuracion(nueva === null ? previo.duracion : DURACION_GUIA);
+  }
 
   async function iniciar(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -1016,108 +1041,149 @@ export function PestanaCharla({
       ) : charla === null ? (
         /* T-95 (#473): «Nueva charla» pensada primero para el celular en obra: campos en una columna
            y «Empezar charla» primario a todo el ancho. */
-        <form
-          className={`${estilos.tarjeta} ${estilos.formularioCharla}`}
-          aria-label="Nueva charla"
-          onSubmit={(e) => void iniciar(e)}
-        >
-          <h2 className={estilos.titulo}>Nueva charla</h2>
-          <label className={estilos.campo}>
-            <span>Curso de la charla</span>
-            <input
-              className="fs-campo__control"
-              value={resumen.curso_base ?? 'Sin curso base'}
-              readOnly
-            />
-          </label>
-          {eligeSede ? (
-            <div className={estilos.campo}>
-              <label htmlFor="sede-charla">Sede</label>
-              <select
-                id="sede-charla"
-                ref={campoSede}
+        <div className={guia === null ? undefined : estilos.conGuia}>
+          <form
+            className={`${estilos.tarjeta} ${estilos.formularioCharla}`}
+            aria-label="Nueva charla"
+            onSubmit={(e) => void iniciar(e)}
+          >
+            <h2 className={estilos.titulo}>Nueva charla</h2>
+            <label className={estilos.campo}>
+              <span>Curso de la charla</span>
+              <input
                 className="fs-campo__control"
-                aria-required="true"
-                aria-invalid={errorSede !== null}
-                aria-describedby={errorSede ? 'error-sede' : undefined}
-                value={sede}
+                value={resumen.curso_base ?? 'Sin curso base'}
+                readOnly
+              />
+            </label>
+            {eligeSede ? (
+              <div className={estilos.campo}>
+                <label htmlFor="sede-charla">Sede</label>
+                <select
+                  id="sede-charla"
+                  ref={campoSede}
+                  className="fs-campo__control"
+                  aria-required="true"
+                  aria-invalid={errorSede !== null}
+                  aria-describedby={errorSede ? 'error-sede' : undefined}
+                  value={sede}
+                  onChange={(e) => {
+                    setSede(e.target.value);
+                    setErrorSede(null);
+                  }}
+                >
+                  <option value="">Elige la sede</option>
+                  {sedes.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.nombre}
+                    </option>
+                  ))}
+                </select>
+                {errorSede ? (
+                  <span id="error-sede" className={estilos.error} role="alert">
+                    {errorSede}
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
+            <div className={estilos.campo}>
+              <label htmlFor="guia-charla">Guía de 5 minutos</label>
+              <select
+                id="guia-charla"
+                className="fs-campo__control"
+                aria-describedby="ayuda-guia"
+                value={codigoGuia}
                 onChange={(e) => {
-                  setSede(e.target.value);
-                  setErrorSede(null);
+                  elegirGuia(e.target.value);
                 }}
               >
-                <option value="">Elige la sede</option>
-                {sedes.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.nombre}
+                <option value="">Sin guía</option>
+                {GUIAS_CHARLA.map((g) => (
+                  <option key={g.codigo} value={g.codigo}>
+                    {g.titulo}
                   </option>
                 ))}
               </select>
-              {errorSede ? (
-                <span id="error-sede" className={estilos.error} role="alert">
-                  {errorSede}
-                </span>
-              ) : null}
+              <span id="ayuda-guia" className={estilos.ayudaGuia}>
+                {guia === null
+                  ? 'Opcional. Te da el guion y llena el tema y la duración.'
+                  : 'Llenamos el tema y la duración; puedes cambiarlos.'}
+              </span>
+              {guia === null ? null : (
+                <a className={estilos.irAGuia} href="#guia-elegida">
+                  Ir a la guía
+                  <Icono nombre="abajo" tamano={18} />
+                </a>
+              )}
             </div>
-          ) : null}
-          <label className={estilos.campo}>
-            <span>Tipo</span>
-            <select
-              className="fs-campo__control"
-              value={tipo}
-              onChange={(e) => {
-                setTipo(e.target.value as Charla['tipo']);
-              }}
+            <label className={estilos.campo}>
+              <span>Tipo</span>
+              <select
+                className="fs-campo__control"
+                value={tipo}
+                onChange={(e) => {
+                  setTipo(e.target.value as Charla['tipo']);
+                }}
+              >
+                <option value="induccion">Inducción</option>
+                <option value="capacitacion">Capacitación</option>
+                <option value="entrenamiento">Entrenamiento</option>
+                <option value="simulacro">Simulacro</option>
+              </select>
+            </label>
+            <label className={estilos.campo}>
+              <span>Tema</span>
+              <input
+                className="fs-campo__control"
+                required
+                maxLength={200}
+                value={tema}
+                onChange={(e) => {
+                  setTema(e.target.value);
+                }}
+              />
+            </label>
+            <label className={estilos.campo}>
+              <span>Capacitador</span>
+              <input
+                className="fs-campo__control"
+                required
+                maxLength={120}
+                value={capacitador}
+                onChange={(e) => {
+                  setCapacitador(e.target.value);
+                }}
+              />
+            </label>
+            <label className={estilos.campo}>
+              <span>Duración (minutos)</span>
+              <input
+                className="fs-campo__control"
+                type="number"
+                inputMode="numeric"
+                min={5}
+                max={240}
+                required
+                value={duracion}
+                onChange={(e) => {
+                  setDuracion(e.target.value);
+                }}
+              />
+            </label>
+            <Boton type="submit" bloque tamano="grande" cargando={ocupado}>
+              Empezar charla
+            </Boton>
+          </form>
+          {guia === null ? null : (
+            <section
+              id="guia-elegida"
+              className={`${estilos.tarjeta} ${estilos.guiaElegida}`}
+              aria-label="Guía elegida"
             >
-              <option value="induccion">Inducción</option>
-              <option value="capacitacion">Capacitación</option>
-              <option value="entrenamiento">Entrenamiento</option>
-              <option value="simulacro">Simulacro</option>
-            </select>
-          </label>
-          <label className={estilos.campo}>
-            <span>Tema</span>
-            <input
-              className="fs-campo__control"
-              required
-              maxLength={200}
-              value={tema}
-              onChange={(e) => {
-                setTema(e.target.value);
-              }}
-            />
-          </label>
-          <label className={estilos.campo}>
-            <span>Capacitador</span>
-            <input
-              className="fs-campo__control"
-              required
-              maxLength={120}
-              value={capacitador}
-              onChange={(e) => {
-                setCapacitador(e.target.value);
-              }}
-            />
-          </label>
-          <label className={estilos.campo}>
-            <span>Duración (minutos)</span>
-            <input
-              className="fs-campo__control"
-              type="number"
-              inputMode="numeric"
-              min={5}
-              max={240}
-              required
-              value={duracion}
-              onChange={(e) => {
-                setDuracion(e.target.value);
-              }}
-            />
-          </label>
-          <Boton type="submit" bloque tamano="grande" cargando={ocupado}>
-            Empezar charla
-          </Boton>
-        </form>
+              <VistaGuia key={guia.codigo} guia={guia} nivel={2} />
+            </section>
+          )}
+        </div>
       ) : (
         <section className={`${estilos.tarjeta} ${estilos.enCurso}`} aria-label="Charla en curso">
           {/* Cabecera fija (T-95 #473): el curso, el contador y la acción principal siempre a mano
@@ -1142,6 +1208,16 @@ export function PestanaCharla({
               Cerrar charla y guardar asistencia
             </Boton>
           </div>
+          {guiaEnCurso === null ? null : (
+            <details className={estilos.verGuia}>
+              <summary>
+                <Icono nombre="libro" />
+                Ver guía
+                <Icono nombre="abajo" />
+              </summary>
+              <VistaGuia guia={guiaEnCurso} nivel={3} />
+            </details>
+          )}
           <form className={estilos.filaDni} onSubmit={(e) => void agregar(e)}>
             <label className={estilos.campoCorto}>
               <span>Tipo de documento</span>
