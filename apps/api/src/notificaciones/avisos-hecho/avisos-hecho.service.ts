@@ -1,6 +1,12 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { TransaccionPrisma } from '@novit/db';
-import { enlaceDelCorreo, fechaCorta, plantillaCorreo, rutaDelCorreo } from '@novit/reglas';
+import {
+  concordar,
+  enlaceDelCorreo,
+  fechaCorta,
+  plantillaCorreo,
+  rutaDelCorreo,
+} from '@novit/reglas';
 import { BaseDatos } from '../../base-datos/base-datos.js';
 import { esViolacionUnica } from '../../comun/errores-negocio.js';
 import { CONFIGURACION, type Configuracion } from '../../configuracion/configuracion.js';
@@ -44,7 +50,7 @@ const nombreCompleto = (u: {
 
 /**
  * Avisos que salen por un hecho (T-135 #562, RN-NOT-08): bienvenida, ruta_asignada, curso_aprobado,
- * ruta_completada, supervisor_sin_intentos, empresa_sin_intentos e importacion_lista.
+ * ruta_completada, supervisor_sin_intentos, empresa_sin_intentos, importacion_lista e importacion_fallida.
  *
  * - Corren en la cola, con los datos del momento: si el hecho ya no vale (ruta archivada, intento
  *   extra habilitado), no avisan.
@@ -111,7 +117,7 @@ export class AvisosHechoService {
 
 /** La campana lleva el asunto del catálogo, como en las automatizaciones. */
 function tituloCampana(clave: string, variables: Readonly<Record<string, string>>): string {
-  const asunto = plantillaCorreo(clave)?.asunto ?? '';
+  const asunto = concordar(plantillaCorreo(clave)?.asunto ?? '', variables);
   const titulo = armarMensaje({ asunto, cuerpo: '' }, variables).asunto;
   return titulo.length <= 120 ? titulo : `${titulo.slice(0, 119).trimEnd()}…`;
 }
@@ -128,6 +134,8 @@ function avisosDe(tx: TransaccionPrisma, h: HechoAviso): Promise<Aviso[]> {
       return sinIntentos(tx, h.matricula_ids);
     case 'importacion_terminada':
       return importacionLista(tx, h);
+    case 'importacion_fallida':
+      return importacionFallida(tx, h);
   }
 }
 
@@ -420,6 +428,29 @@ async function importacionLista(
         correctos: String(h.correctos),
         errores: String(h.errores),
       },
+      campana: 'importacion',
+    },
+  ];
+}
+
+/** T-143 (#575): la carga se detuvo. Las filas anteriores al error ya quedaron guardadas. */
+async function importacionFallida(
+  tx: TransaccionPrisma,
+  h: Extract<HechoAviso, { hecho: 'importacion_fallida' }>,
+): Promise<Aviso[]> {
+  const u = await tx.usuario.findFirst({
+    where: { id: h.usuario_id, ...ACTIVO },
+    select: PERSONA,
+  });
+  if (u === null) return [];
+  return [
+    {
+      plantilla: 'importacion_fallida',
+      clave: `importacion_fallida:${h.importacion_id}`,
+      usuario_id: u.id,
+      empresa_id: u.empresa_id,
+      audiencia: 'administracion',
+      variables: { nombre: u.nombres, archivo: h.archivo },
       campana: 'importacion',
     },
   ];

@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { CONTEXTO_SISTEMA, registrarAuditoria, type TransaccionPrisma } from '@novit/db';
 import {
+  concordar,
   cumplimiento,
   enlaceDelCorreo,
   fechaCorta,
@@ -226,7 +227,10 @@ export class AvisosProgramadosService {
           clave_idempotencia: claveDe(p),
           campana: {
             tipo: 'aviso',
-            titulo: recortar(rellenar(contexto.asunto(p.clave), variables), 120),
+            titulo: recortar(
+              rellenar(concordar(contexto.asunto(p.clave), variables), variables),
+              120,
+            ),
             enlace: rutaDelCorreo(p.clave, p.enlace),
           },
         });

@@ -20,6 +20,12 @@ export type HechoAviso =
       usuario_id: string;
       correctos: number;
       errores: number;
+    }
+  | {
+      hecho: 'importacion_fallida';
+      importacion_id: string;
+      usuario_id: string;
+      archivo: string;
     };
 
 const enTramos = (ids: readonly string[]): string[][] => {
@@ -76,6 +82,15 @@ export class AvisosPorHecho {
     errores: number;
   }): Promise<void> {
     await this.encolar({ hecho: 'importacion_terminada', ...d });
+  }
+
+  /** `importacion_fallida` (T-143 #575): a quien subió el Excel, si la carga se detuvo por un error. */
+  async importacionFallida(d: {
+    importacion_id: string;
+    usuario_id: string;
+    archivo: string;
+  }): Promise<void> {
+    await this.encolar({ hecho: 'importacion_fallida', ...d });
   }
 
   private async encolar(carga: HechoAviso): Promise<void> {

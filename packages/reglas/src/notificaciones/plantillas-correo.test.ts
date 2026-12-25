@@ -24,7 +24,7 @@ const roles = (alcance: 'empresa' | 'aseguradora' | 'todo') =>
 
 describe('RN-NOT-08: plantillas por rol', () => {
   it('CP-NOT-19: cada alcance ve las de sus roles y las de todos', () => {
-    expect(plantillasVisibles('todo')).toHaveLength(56);
+    expect(plantillasVisibles('todo')).toHaveLength(57);
     expect(roles('empresa')).toEqual(
       new Set(['trabajador', 'supervisor', 'admin_empresa', 'todos']),
     );

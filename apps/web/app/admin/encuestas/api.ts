@@ -129,6 +129,15 @@ export const listarCategorias = () => pedir<{ datos: Categoria[] }>('/encuestas/
 export const crearCategoria = (nombre: string) =>
   pedir<Categoria>('/encuestas/categorias', { method: 'POST', body: JSON.stringify({ nombre }) });
 
+export const renombrarCategoria = (id: string, nombre: string) =>
+  pedir<Categoria>(`/encuestas/categorias/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ nombre }),
+  });
+
+export const eliminarCategoria = (id: string) =>
+  pedir<undefined>(`/encuestas/categorias/${encodeURIComponent(id)}`, { method: 'DELETE' });
+
 export const pedirInforme = (empresaId: string | null = null) =>
   pedir<ExportacionInforme>('/encuestas/informe', {
     method: 'POST',

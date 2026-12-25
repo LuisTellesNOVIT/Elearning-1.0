@@ -271,16 +271,16 @@ describe('CP-NOT-36 / RN-NOT-12: resumen semanal del supervisor y del admin de e
     ]);
     const [alAdmin] = enviados.filter((m) => m.asunto.startsWith('Empresa Andina'));
     expect(alAdmin?.texto).toContain(
-      `${String(empresa.trabajadores.al_dia)} de ${String(empresa.trabajadores.trabajadores)} trabajadores están al día`,
+      `${String(empresa.trabajadores.al_dia)} de ${String(empresa.trabajadores.trabajadores)} trabajadores está al día`,
     );
     // Solo Rosa aprobó en los 7 días anteriores (26/02).
-    expect(alAdmin?.texto).toContain('Se aprobaron 1 cursos y hay 1 trabajadores atrasados.');
+    expect(alAdmin?.texto).toContain('Se aprobó 1 curso y hay 1 trabajador atrasado.');
 
     // El supervisor solo ve Planta Lima: Rosa, atrasada.
     expect(equipo.trabajadores).toEqual({ trabajadores: 1, al_dia: 0 });
     expect(await asuntos(e.usuarios.supervisorLima)).toEqual(['Tu equipo esta semana: 0 % al día']);
     const [alSupervisor] = enviados.filter((m) => m.asunto.startsWith('Tu equipo'));
-    expect(alSupervisor?.texto).toContain('0 de 1 trabajadores de tu equipo están al día.');
+    expect(alSupervisor?.texto).toContain('0 de 1 trabajador de tu equipo está al día.');
     expect(alSupervisor?.texto).toContain('https://web.prueba.pe/admin/tablero');
   });
 
@@ -361,10 +361,10 @@ describe('CP-NOT-37 / RN-NOT-12: trabajadores atrasados, solo con casos nuevos',
     await correr('2031-03-05 08:15');
     await correr('2031-03-06 08:00');
     expect(await asuntos(e.usuarios.supervisorLima)).toEqual([
-      '1 trabajadores de tu equipo están atrasados',
+      '1 trabajador de tu equipo está atrasado',
     ]);
     expect(await asuntos(e.usuarios.adminAndina)).toEqual([
-      '1 trabajadores con cursos obligatorios vencidos',
+      '1 trabajador con cursos obligatorios vencidos',
     ]);
     const t = await tablero.tablero(
       alcance({ alcance: 'empresa', empresa_id: e.andina }),
@@ -450,7 +450,7 @@ describe('CP-NOT-38 / RN-NOT-12: certificados vencidos y del equipo por vencer',
     await correr('2031-03-06 08:00');
     await correr('2031-03-07 08:00');
     expect(await asuntos(e.usuarios.supervisorLima)).toEqual([
-      '1 certificados de tu equipo vencen pronto',
+      '1 certificado de tu equipo vence pronto',
     ]);
     const t = await tablero.tablero(
       alcance({ alcance: 'sede', empresa_id: e.andina, sedes: [e.sedes.lima] }),
@@ -493,14 +493,14 @@ describe('CP-NOT-39 / RN-NOT-12: pólizas SCTR por vencer', () => {
     expect(await asuntos(e.usuarios.adminAndina)).toEqual([
       `Tu póliza SCTR ${p.numero} vence el 05/04/2031`,
     ]);
-    expect(await asuntos(e.usuarios.adminFeSeguros)).toEqual(['1 pólizas SCTR vencen pronto']);
-    expect(await asuntos(e.usuarios.adminSur)).toEqual(['1 pólizas SCTR vencen pronto']);
+    expect(await asuntos(e.usuarios.adminFeSeguros)).toEqual(['1 póliza SCTR vence pronto']);
+    expect(await asuntos(e.usuarios.adminSur)).toEqual(['1 póliza SCTR vence pronto']);
     // El 21/03 entra la de Arequipa: la aseguradora recibe otro con las dos.
     await correr('2031-03-21 08:00');
     expect(await asuntos(e.usuarios.adminArequipa)).toHaveLength(1);
     expect(await asuntos(e.usuarios.adminAndina)).toHaveLength(1);
     expect(await asuntos(e.usuarios.adminFeSeguros)).toEqual([
-      '1 pólizas SCTR vencen pronto',
+      '1 póliza SCTR vence pronto',
       '2 pólizas SCTR vencen pronto',
     ]);
   });
@@ -555,7 +555,7 @@ describe('CP-NOT-40 / RN-NOT-12: avisos del admin de aseguradora', () => {
     const [m] = enviados.filter((x) => x.asunto.startsWith('Tus empresas'));
     // Arequipa, con 0 %, está en el umbral (60 %) o por debajo.
     expect(m?.texto).toContain('2 empresas activas, con 50 % de cumplimiento promedio.');
-    expect(m?.texto).toContain('1 empresas necesitan seguimiento.');
+    expect(m?.texto).toContain('1 empresa necesita seguimiento.');
     expect(await asuntos(e.usuarios.adminSur)).toEqual([]);
   });
 
@@ -721,7 +721,7 @@ describe('CP-NOT-42 / RN-NOT-12: avisos de la plataforma al superadmin', () => {
     // El 12 avisa del que falló el 11 a las 00:01; el 13 no hay nada: el suyo no cuenta.
     expect(await asuntos(e.usuarios.superadmin)).toEqual([
       '2 correos no llegaron ayer',
-      '1 correos no llegaron ayer',
+      '1 correo no llegó ayer',
     ]);
   });
 
@@ -747,7 +747,7 @@ describe('CP-NOT-42 / RN-NOT-12: avisos de la plataforma al superadmin', () => {
       'La plataforma esta semana: 3 trabajadores activos',
     ]);
     const [m] = enviados.filter((x) => x.asunto.startsWith('La plataforma'));
-    expect(m?.texto).toContain('3 empresas, 3 trabajadores activos y 1 cursos aprobados.');
+    expect(m?.texto).toContain('3 empresas, 3 trabajadores activos y 1 curso aprobado.');
   });
 });
 

@@ -699,6 +699,53 @@
   color: var(--color-texto-secundario);
 }
 
+.administrar {
+  padding: 12px 14px;
+  border: 1px solid var(--color-borde);
+  border-radius: 14px;
+  background: var(--color-superficie);
+}
+
+.administrar summary {
+  font-weight: 800;
+  color: var(--color-primario-oscuro);
+  cursor: pointer;
+}
+
+.administrarLista {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.administrarFila {
+  display: flex;
+  gap: 0;
+  align-items: center;
+  padding: 6px 0;
+  border-top: 1px solid var(--color-borde);
+}
+
+.administrarNombre {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.administrarFormulario {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.administrarFormulario .input {
+  flex: 1 1 240px;
+  width: auto;
+}
+
 .nuevaCategoria {
   display: flex;
   flex-wrap: wrap;

@@ -627,6 +627,56 @@ describe('HU-A08 · ejecución de las automatizaciones (P-112 #211)', () => {
     expect(await enviosDe(a, juan)).toHaveLength(1);
   });
 
+  it('T-144 (#576): el barrido no repite los cursos que contó la bienvenida; si no salió, avisa', async () => {
+    const empresa = (await crearEscenario(bd)).andina;
+    const a = await automatizacion({ evento: 'matricula_creada', dias: 0, empresa });
+    const bienvenida = await bd.plantillaMensaje.findUniqueOrThrow({
+      where: { clave_canal: { clave: 'bienvenida', canal: 'correo' } },
+    });
+    const [ana, eva, luz] = [
+      await trabajador('Ana', { empresa }),
+      await trabajador('Eva', { empresa }),
+      await trabajador('Luz', { empresa }),
+    ];
+    const [antes, despues] = [await curso(), await curso()];
+    const hace = (horas: number) => new Date(Date.now() - horas * 3_600_000);
+    const matricular = (usuario_id: string, curso_id: string, creado_en: Date) =>
+      bd.matricula.create({
+        data: {
+          empresa_id: empresa,
+          usuario_id,
+          curso_id,
+          origen: 'admin',
+          estado: 'no_iniciado',
+          nota_minima: 14,
+          version_curso: 1,
+          creado_en,
+        },
+      });
+    for (const u of [ana, eva, luz]) await matricular(u, antes.id, hace(30));
+    const saludar = (usuario_id: string, estado: 'enviado' | 'fallido') =>
+      bd.envioMensaje.create({
+        data: {
+          empresa_id: empresa,
+          usuario_id,
+          plantilla_id: bienvenida.id,
+          canal: 'correo',
+          destino: 'x@prueba.pe',
+          estado,
+          creado_en: hace(20),
+        },
+      });
+    await saludar(ana, 'enviado');
+    await saludar(eva, 'fallido');
+    const nueva = await matricular(ana, despues.id, hace(10));
+
+    await ejecucion.barrer(new Date(), [empresa]);
+    // Ana: solo el curso posterior a su bienvenida. Eva (no le llegó) y Luz (sin ella): el suyo.
+    expect((await enviosDe(a, ana)).map((x) => x.referencia_id)).toEqual([nueva.id]);
+    expect(await enviosDe(a, eva)).toHaveLength(1);
+    expect(await enviosDe(a, luz)).toHaveLength(1);
+  });
+
   it('CP-NOT-11: inactividad 7 días: Juan (7) una sola vez aunque el job corra dos días; Rosa (6) nada', async () => {
     const empresa = (await crearEscenario(bd)).andina;
     const a = await automatizacion({

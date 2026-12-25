@@ -3,6 +3,8 @@
  * en la vista previa, para que se vea lo mismo que llega. HTML con tablas y estilos en línea, que es
  * lo que respetan Gmail, Outlook y Apple Mail. Las variables siempre se escapan.
  */
+import { concordar, rotuloDeCifra } from './concordancia.js';
+
 export type RolCorreo =
   'trabajador' | 'supervisor' | 'admin_empresa' | 'admin_aseguradora' | 'superadmin' | 'todos';
 
@@ -142,7 +144,7 @@ const columnas = (xs: readonly (readonly [string | undefined, string])[], sobre:
       .filter(([a]) => a !== undefined)
       .map(
         ([a, b]) =>
-          `<td valign="top" style="${LETRA}color:inherit"><strong style="font-size:23px;line-height:28px">${escaparCorreo(a ?? '')}</strong><br>${chico(b, sobre)}</td>`,
+          `<td valign="top" style="${LETRA}color:inherit"><strong style="font-size:23px;line-height:28px">${escaparCorreo(a ?? '')}</strong><br>${chico(rotuloDeCifra(a, b), sobre)}</td>`,
       )
       .join('')}</tr>`,
   );
@@ -316,7 +318,7 @@ function bloque(c: CorreoParaArmar, base: string): { arriba: string; dentro: str
       return {
         arriba: franja(
           C.oscuro,
-          `<strong style="font-size:60px;line-height:64px;letter-spacing:-2px">${e('activos')}</strong><br><span style="font-size:16px;line-height:24px">trabajadores activos</span><div style="height:18px;line-height:18px;font-size:0">&nbsp;</div>${columnas(
+          `<strong style="font-size:60px;line-height:64px;letter-spacing:-2px">${e('activos')}</strong><br><span style="font-size:16px;line-height:24px">${rotuloDeCifra(v.activos, 'trabajadores activos')}</span><div style="height:18px;line-height:18px;font-size:0">&nbsp;</div>${columnas(
             [
               [v.total, 'empresas'],
               [v.aprobados, 'cursos aprobados'],
@@ -331,7 +333,7 @@ function bloque(c: CorreoParaArmar, base: string): { arriba: string; dentro: str
       return {
         arriba: franja(
           C.oscuro,
-          `<strong style="font-size:60px;line-height:64px;letter-spacing:-2px">${e(v.atrasados === undefined ? 'cantidad' : 'atrasados')}</strong><br><span style="font-size:16px;line-height:24px">${TITULO_CIFRA[c.clave] ?? 'certificados por vencer'}</span>`,
+          `<strong style="font-size:60px;line-height:64px;letter-spacing:-2px">${e(v.atrasados === undefined ? 'cantidad' : 'atrasados')}</strong><br><span style="font-size:16px;line-height:24px">${rotuloDeCifra(v.atrasados ?? v.cantidad, TITULO_CIFRA[c.clave] ?? 'certificados por vencer')}</span>`,
         ),
         dentro: '',
       };
@@ -371,7 +373,14 @@ function bloque(c: CorreoParaArmar, base: string): { arriba: string; dentro: str
                 ['Con errores', v.errores],
               ])
             : filas([
-                ['Archivo', c.clave === 'reporte_programado' ? 'Reporte de avance' : v.exportacion],
+                [
+                  'Archivo',
+                  c.clave === 'importacion_fallida'
+                    ? v.archivo
+                    : c.clave === 'reporte_programado'
+                      ? 'Reporte de avance'
+                      : v.exportacion,
+                ],
                 ['Periodo', v.periodo],
               ]),
       };
@@ -400,8 +409,14 @@ function bloque(c: CorreoParaArmar, base: string): { arriba: string; dentro: str
 }
 
 /** Asunto, texto y HTML de un correo. Lanza si falta una variable del asunto o del mensaje. */
-export function armarCorreo(c: CorreoParaArmar): CorreoArmado {
-  const v = c.variables;
+export function armarCorreo(correo: CorreoParaArmar): CorreoArmado {
+  const v = correo.variables;
+  // T-144 (#576): «1 curso», no «1 cursos».
+  const c: CorreoParaArmar = {
+    ...correo,
+    asunto: concordar(correo.asunto, v),
+    mensaje: concordar(correo.mensaje, v),
+  };
   const base = c.webOrigen.replace(/\/$/, '');
   const asunto = plano(c.asunto, v).replace(/\s*\n\s*/g, ' ');
   const saludo = c.saludo && (v.nombre ?? '') !== '' ? `Hola, ${v.nombre ?? ''}:` : 'Hola:';

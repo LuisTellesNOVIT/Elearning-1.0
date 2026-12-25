@@ -55,6 +55,7 @@ export const DESTINOS_CORREO: Readonly<Record<string, DestinoCorreo>> = {
   // Matriculados del curso es donde se da el intento extra.
   empresa_sin_intentos: pagina('/admin/cursos/{curso_id}/matriculados', '/admin/calificaciones'),
   importacion_lista: pagina('/admin/usuarios'),
+  importacion_fallida: pagina('/admin/usuarios'),
   // La única pantalla del admin que muestra su póliza.
   poliza_por_vencer: pagina('/admin/activacion'),
   solicitud_recibida: SOLICITUDES,
