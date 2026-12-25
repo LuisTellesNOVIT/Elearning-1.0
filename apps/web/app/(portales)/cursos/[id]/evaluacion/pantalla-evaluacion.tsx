@@ -9,7 +9,7 @@
  */
 import { Alerta, BarraProgreso, Boton, Cargando, Silueta } from '@novit/ui';
 import Link from 'next/link';
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useConexion } from '../../../../../components/conexion';
 import { BotonEncuestaDelCurso } from '../../../../../components/encuestas-pendientes';
 import { PortalConSesion } from '../../../../../components/portal-con-sesion';
@@ -27,6 +27,7 @@ import {
   reloj,
   verIntento,
 } from '../../../../../lib/evaluacion';
+import { ReinicioPrueba } from '../reinicio-prueba';
 import estilos from './evaluacion.module.css';
 import { type CursoDeEvaluacion, Introduccion } from './introduccion';
 
@@ -68,6 +69,7 @@ function EvaluacionFinal({ cursoId }: { cursoId: string }) {
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [abriendo, setAbriendo] = useState(false);
+  const [recarga, setRecarga] = useState(0);
 
   const cargarEstado = useCallback(async (id: string) => {
     const r = await evaluacionDeMatricula(id);
@@ -97,7 +99,7 @@ function EvaluacionFinal({ cursoId }: { cursoId: string }) {
     return () => {
       vigente = false;
     };
-  }, [cursoId, cargarEstado]);
+  }, [cursoId, cargarEstado, recarga]);
 
   /** «Comenzar», «Continuar» o «Nuevo intento»: retoma el abierto (RN-EVA-07) o inicia otro. */
   async function abrir() {
@@ -149,6 +151,28 @@ function EvaluacionFinal({ cursoId }: { cursoId: string }) {
       </div>
     );
   }
+  // RN-PRO-11 (T-157 #594): con las lecciones hechas y sin poder rendir (aprobada o sin intentos).
+  const repetir =
+    curso.puede_reiniciar &&
+    !curso.bloqueo.bloqueado &&
+    estado.evaluacion &&
+    estado.matricula.avance_pct >= 100 &&
+    (estado.aprobado ||
+      estado.matricula.intentos_restantes === 0 ||
+      (!estado.habilitada && estado.matricula.puede_rendir_desde !== null)) &&
+    !estado.intento_en_curso ? (
+      <ReinicioPrueba
+        cursoId={cursoId}
+        aprobado={estado.aprobado}
+        soloEvaluacion
+        onReiniciado={() => {
+          setIntento(null);
+          setEstado(null);
+          setAviso(null);
+          setRecarga((n) => n + 1);
+        }}
+      />
+    ) : null;
   if (intento?.estado === 'en_curso') {
     return (
       <div className={estilos.pantalla}>
@@ -165,6 +189,7 @@ function EvaluacionFinal({ cursoId }: { cursoId: string }) {
           cursoId={cursoId}
           abriendo={abriendo}
           aviso={aviso}
+          repetir={repetir}
           onNuevo={() => {
             setIntento(null);
             void abrir();
@@ -181,6 +206,7 @@ function EvaluacionFinal({ cursoId }: { cursoId: string }) {
         curso={curso}
         abriendo={abriendo}
         aviso={aviso}
+        repetir={repetir}
         onAbrir={() => void abrir()}
       />
     </div>
@@ -421,6 +447,7 @@ function Resultado({
   cursoId,
   abriendo,
   aviso,
+  repetir,
   onNuevo,
 }: {
   intento: Intento;
@@ -428,6 +455,7 @@ function Resultado({
   cursoId: string;
   abriendo: boolean;
   aviso: string | null;
+  repetir: ReactNode;
   onNuevo: () => void;
 }) {
   const r = intento.resultado;
@@ -498,6 +526,7 @@ function Resultado({
             Nuevo intento ({restantes} {restantes === 1 ? 'restante' : 'restantes'})
           </Boton>
         ) : null}
+        {repetir}
         <Link href={`/cursos/${cursoId}`} className="fs-boton fs-boton--secundario">
           Volver al curso
         </Link>

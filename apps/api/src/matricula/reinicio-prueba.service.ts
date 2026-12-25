@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { registrarAuditoria } from '@novit/db';
+import { registrarAuditoria, type TransaccionPrisma } from '@novit/db';
 import { BaseDatos } from '../base-datos/base-datos.js';
 import { conflicto, esViolacionUnica } from '../comun/errores-negocio.js';
 import { CONFIGURACION, type Configuracion } from '../configuracion/configuracion.js';
@@ -19,7 +19,8 @@ export const permiteReinicioPrueba = (config: Pick<Configuracion, 'APP_ENTORNO'>
  * un curso desde cero sin esperar la recertificación ni las 24 horas entre intentos.
  *
  * No borra nada: cierra sus matrículas del curso, revoca los certificados de esas matrículas y abre
- * una matrícula nueva. No avisa por correo.
+ * una matrícula nueva. Con `conservarAvance` («Volver a rendir», T-157 #594) la nueva copia las
+ * lecciones hechas y solo se repite la evaluación. No avisa por correo.
  */
 @Injectable()
 export class ReinicioPruebaService {
@@ -28,7 +29,11 @@ export class ReinicioPruebaService {
     @Inject(CONFIGURACION) private readonly config: Configuracion,
   ) {}
 
-  async reiniciar(alcance: AlcanceSolicitud, cursoId: string): Promise<{ id: string }> {
+  async reiniciar(
+    alcance: AlcanceSolicitud,
+    cursoId: string,
+    conservarAvance = false,
+  ): Promise<{ id: string }> {
     const empresaId = alcance.empresa_id;
     if (!permiteReinicioPrueba(this.config) || empresaId === null) throw noEncontrado();
     try {
@@ -58,7 +63,15 @@ export class ReinicioPruebaService {
             estado: { not: 'cerrado' },
           },
           orderBy: { creado_en: 'desc' },
-          select: { id: true, origen: true, estado: true, fecha_limite: true },
+          select: {
+            id: true,
+            origen: true,
+            estado: true,
+            fecha_limite: true,
+            avance_pct: true,
+            iniciado_en: true,
+            completado_en: true,
+          },
         });
         const ultima = anteriores[0];
         if (ultima === undefined) throw noEncontrado();
@@ -81,6 +94,9 @@ export class ReinicioPruebaService {
           origen: ultima.origen === 'recertificacion' ? 'admin' : ultima.origen,
           fecha_limite: ultima.fecha_limite,
         });
+        const estado = conservarAvance
+          ? await this.copiarAvance(tx, ultima, nueva.id)
+          : 'no_iniciado';
         await registrarAuditoria(tx, {
           usuario_id: alcance.usuario_id,
           empresa_id: empresaId,
@@ -88,7 +104,7 @@ export class ReinicioPruebaService {
           entidad: 'matricula',
           entidad_id: nueva.id,
           antes: { matriculas: anteriores.map((m) => ({ id: m.id, estado: m.estado })) },
-          despues: { estado: 'no_iniciado' },
+          despues: { estado },
         });
         return nueva;
       });
@@ -98,5 +114,44 @@ export class ReinicioPruebaService {
       }
       throw error;
     }
+  }
+
+  /** Copia las lecciones hechas; con todas, la matrícula queda `completado` (RN-PRO-03, 08). */
+  private async copiarAvance(
+    tx: TransaccionPrisma,
+    anterior: {
+      id: string;
+      avance_pct: { toNumber(): number };
+      iniciado_en: Date | null;
+      completado_en: Date | null;
+    },
+    nuevaId: string,
+  ): Promise<'no_iniciado' | 'en_curso' | 'completado'> {
+    const progresos = await tx.progresoLeccion.findMany({
+      where: { matricula_id: anterior.id },
+      select: {
+        leccion_id: true,
+        estado: true,
+        posicion_seg: true,
+        pct_visto: true,
+        completada_en: true,
+      },
+    });
+    await tx.progresoLeccion.createMany({
+      data: progresos.map((p) => ({ ...p, matricula_id: nuevaId })),
+    });
+    const avance_pct = anterior.avance_pct.toNumber();
+    const completo = avance_pct >= 100;
+    const estado = completo ? 'completado' : progresos.length > 0 ? 'en_curso' : 'no_iniciado';
+    await tx.matricula.update({
+      where: { id: nuevaId },
+      data: {
+        estado,
+        avance_pct,
+        iniciado_en: anterior.iniciado_en,
+        completado_en: completo ? (anterior.completado_en ?? new Date()) : null,
+      },
+    });
+    return estado;
   }
 }
