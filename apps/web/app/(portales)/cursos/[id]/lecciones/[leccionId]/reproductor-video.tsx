@@ -19,9 +19,11 @@ import {
   velocidadPermitida,
   VELOCIDADES,
 } from '@novit/reglas';
+import { Icono } from '@novit/ui';
 import { type RefObject, useEffect, useId, useImperativeHandle, useRef, useState } from 'react';
 import type { AvanceEnviado, Reproducir } from '../../../../../../lib/reproductor';
-import { BarraVideo, usePreguntas, VentanaPregunta } from './preguntas-video';
+import { leerVtt, type Linea, textoEn } from '../../../../../../lib/subtitulos';
+import { BarraVideo, portadaDe, reloj, usePreguntas, VentanaPregunta } from './preguntas-video';
 import estilos from './reproductor.module.css';
 
 export interface ControlVideo {
@@ -63,13 +65,16 @@ export function ReproductorVideo({
   const [idioma, setIdioma] = useState('');
   const [verTranscripcion, setVerTranscripcion] = useState(false);
   const [aviso, setAviso] = useState('');
-  const [pistas, setPistas] = useState<Record<string, string>>({});
+  const [pistas, setPistas] = useState<Record<string, { url: string; lineas: Linea[] }>>({});
+  const [subtitulo, setSubtitulo] = useState('');
   const id = useId();
   // Preguntas dentro del video (T-124): con ellas el video lleva su propia línea de tiempo.
   const preguntas = usePreguntas(video.url);
   const conPreguntas = preguntas !== null && preguntas.length > 0;
   const [respondidas, setRespondidas] = useState<ReadonlySet<number>>(new Set());
   const [abierta, setAbierta] = useState<number | null>(null);
+  const [iniciado, setIniciado] = useState(false);
+  const portada = portadaDe(video.url);
   const marco = useRef<HTMLDivElement>(null);
   const botonVer = useRef<HTMLButtonElement>(null);
 
@@ -89,24 +94,24 @@ export function ReproductorVideo({
     },
   }));
 
-  // Subtítulos: el WebVTT se descarga con su URL firmada y se usa como pista local.
+  // Subtítulos: el texto llega con la lección; una copia descargada antigua lo lee de su archivo.
   useEffect(() => {
     let vigente = true;
     const creadas: string[] = [];
     void Promise.all(
       video.subtitulos.map(async (s) => {
         try {
-          const r = await fetch(s.url);
-          if (!r.ok) return [s.idioma, s.url] as const;
-          const local = URL.createObjectURL(new Blob([await r.text()], { type: 'text/vtt' }));
-          creadas.push(local);
-          return [s.idioma, local] as const;
+          const vtt = s.vtt ?? (await fetch(s.url).then((r) => (r.ok ? r.text() : null)));
+          if (typeof vtt !== 'string' || !vigente) return null;
+          const url = URL.createObjectURL(new Blob([vtt], { type: 'text/vtt' }));
+          creadas.push(url);
+          return [s.idioma, { url, lineas: leerVtt(vtt) }] as const;
         } catch {
-          return [s.idioma, s.url] as const;
+          return null;
         }
       }),
     ).then((pares) => {
-      if (vigente) setPistas(Object.fromEntries(pares));
+      if (vigente) setPistas(Object.fromEntries(pares.filter((p) => p !== null)));
     });
     return () => {
       vigente = false;
@@ -117,9 +122,45 @@ export function ReproductorVideo({
   useEffect(() => {
     const v = ref.current;
     if (!v) return;
-    for (const pista of Array.from(v.textTracks)) {
-      pista.mode = pista.language === idioma ? 'showing' : 'disabled';
-    }
+    // La pantalla dibuja el texto. La pista del navegador solo se ve en la pantalla completa propia
+    // del iPhone, donde no se puede dibujar nada encima del video.
+    const usarPista = (visible: boolean) => {
+      for (const pista of Array.from(v.textTracks)) {
+        const elegida = pista.language === idioma;
+        pista.mode = !elegida ? 'disabled' : visible ? 'showing' : 'hidden';
+      }
+    };
+    const alEntrar = () => {
+      usarPista(true);
+    };
+    const alSalir = () => {
+      usarPista(false);
+    };
+    usarPista(false);
+    v.addEventListener('webkitbeginfullscreen', alEntrar);
+    v.addEventListener('webkitendfullscreen', alSalir);
+
+    const lineas = pistas[idioma]?.lineas ?? [];
+    const mostrar = () => {
+      setSubtitulo(textoEn(lineas, v.currentTime));
+    };
+    mostrar();
+    // `timeupdate` llega unas 4 veces por segundo: a 2× una línea corta entraría tarde.
+    const reloj =
+      lineas.length === 0
+        ? undefined
+        : window.setInterval(() => {
+            if (!v.paused) mostrar();
+          }, 100);
+    v.addEventListener('timeupdate', mostrar);
+    v.addEventListener('seeked', mostrar);
+    return () => {
+      window.clearInterval(reloj);
+      v.removeEventListener('timeupdate', mostrar);
+      v.removeEventListener('seeked', mostrar);
+      v.removeEventListener('webkitbeginfullscreen', alEntrar);
+      v.removeEventListener('webkitendfullscreen', alSalir);
+    };
   }, [idioma, pistas]);
 
   useEffect(() => {
@@ -322,7 +363,12 @@ export function ReproductorVideo({
       <div ref={marco} className={estilos.marcoVideo}>
         <video
           ref={ref}
-          src={video.url}
+          // Sin portada propia, Safari deja el recuadro vacío: con el fragmento pinta un cuadro.
+          src={portada ? video.url : `${video.url}#t=0.1`}
+          poster={portada}
+          onPlay={() => {
+            setIniciado(true);
+          }}
           controls={preguntas?.length === 0}
           playsInline
           preload="metadata"
@@ -341,11 +387,40 @@ export function ReproductorVideo({
                 kind="subtitles"
                 srcLang={s.idioma}
                 label={s.etiqueta}
-                src={pistas[s.idioma]}
+                src={pistas[s.idioma]?.url}
               />
             ) : null,
           )}
         </video>
+        {subtitulo ? (
+          <p
+            className={estilos.subtitulo}
+            lang={idioma}
+            data-testid="subtitulo"
+            data-controles={conPreguntas ? undefined : 'navegador'}
+          >
+            <span>{subtitulo}</span>
+          </p>
+        ) : null}
+        {preguntas !== null && !iniciado ? (
+          <button
+            type="button"
+            className={estilos.portada}
+            onClick={() => {
+              // El foco pasa a «Pausar»: este botón desaparece.
+              (botonVer.current ?? ref.current)?.focus();
+              void ref.current?.play().catch(() => undefined);
+            }}
+          >
+            <span className={estilos.portadaIcono} aria-hidden="true">
+              <Icono nombre="play" tamano={38} />
+            </span>
+            <span className={estilos.portadaTexto}>
+              {posicionInicial > 0 && !completada ? 'Continuar el video' : 'Ver el video'}
+              {video.duracion_seg ? ` · ${reloj(video.duracion_seg)}` : ''}
+            </span>
+          </button>
+        ) : null}
         {conPreguntas ? (
           <BarraVideo
             video={ref}

@@ -61,10 +61,10 @@
     0 0 0 6px #1f6283;
 }
 
-.escena button[data-tono='mal'] {
+.escena button[data-tono='neutro'] {
   box-shadow:
     0 0 0 3px #fff,
-    0 0 0 6px #b4303a;
+    0 0 0 5px #7d8d99;
 }
 
 .escena button[data-tono='bien'] {
@@ -82,12 +82,45 @@
   color: #fff;
   font-weight: 700;
   line-height: 26px;
-  background: #b4303a;
+  background: #0e7a56;
   border-radius: 50%;
 }
 
-.escena button[data-tono='bien'] span {
+/* Lo que ya encontró, con el mismo número que en la escena. */
+.lista {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+  counter-reset: peligro;
+}
+
+.lista li {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  line-height: 1.5;
+  border: 1px solid var(--color-borde);
+  border-radius: 12px;
+  counter-increment: peligro;
+}
+
+.lista li::before {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  color: #fff;
+  font-weight: 700;
+  line-height: 26px;
+  text-align: center;
+  content: counter(peligro);
   background: #0e7a56;
+  border-radius: 50%;
+}
+
+.lista span {
+  color: var(--color-texto-secundario);
 }
 
 .aviso {

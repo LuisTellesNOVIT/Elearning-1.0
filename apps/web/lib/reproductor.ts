@@ -48,7 +48,14 @@ export interface Reproducir {
     hls: string | null;
     duracion_seg: number | null;
     bytes: number;
-    subtitulos: { idioma: string; etiqueta: string; url: string; transcripcion: string | null }[];
+    subtitulos: {
+      idioma: string;
+      etiqueta: string;
+      url: string;
+      /** Texto del WebVTT; las copias descargadas antes de T-153 no lo traen. */
+      vtt?: string | null;
+      transcripcion: string | null;
+    }[];
   } | null;
   archivo: {
     url: string;

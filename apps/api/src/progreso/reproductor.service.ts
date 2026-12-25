@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { BaseDatos } from '../base-datos/base-datos.js';
 import {
   FIRMA_CONTENIDO_SCORM,
@@ -46,6 +46,8 @@ export function respuestaProgreso(
  */
 @Injectable()
 export class ReproductorService {
+  private readonly logger = new Logger('ReproductorService');
+
   constructor(
     private readonly bd: BaseDatos,
     @Inject(ALMACEN_ARCHIVOS) private readonly almacen: AlmacenArchivos,
@@ -139,6 +141,15 @@ export class ReproductorService {
       await this.muestras.asegurar(clave);
       return this.almacen.urlFirmada(clave, VIGENCIA_URL_SEGUNDOS);
     };
+    /** El texto viaja con la lección: el almacenamiento es otro dominio y puede no dejar leerlo (T-153). */
+    const leerVtt = async (clave: string): Promise<string | null> => {
+      try {
+        return (await this.almacen.leer(clave))?.toString('utf8') ?? null;
+      } catch (error) {
+        this.logger.warn(`No se pudo leer el subtítulo «${clave}».`, error);
+        return null;
+      }
+    };
     const vence = new Date(Date.now() + VIGENCIA_URL_SEGUNDOS * 1000);
     const r = l.recurso;
 
@@ -157,6 +168,7 @@ export class ReproductorService {
                   idioma: s.idioma,
                   etiqueta: ETIQUETA_IDIOMA[s.idioma] ?? s.idioma,
                   url: await firmar(s.vtt_key),
+                  vtt: await leerVtt(s.vtt_key),
                   transcripcion: s.transcripcion,
                 })),
             ),

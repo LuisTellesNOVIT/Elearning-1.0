@@ -23,6 +23,13 @@ export class SubtituloReproducir {
   @ApiProperty({ enum: ['es', 'qu'] }) idioma: string;
   @ApiProperty({ example: 'Español' }) etiqueta: string;
   @ApiProperty({ description: 'URL firmada del WebVTT (15 minutos).' }) url: string;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description:
+      'Contenido del WebVTT, para mostrarlo sin otra descarga (T-153 #589). Nulo si no se pudo leer.',
+  })
+  vtt: string | null;
   @ApiProperty({ type: String, nullable: true, description: 'Texto de «Ver transcripción».' })
   transcripcion: string | null;
 }

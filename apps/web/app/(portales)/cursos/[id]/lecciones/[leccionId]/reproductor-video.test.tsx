@@ -1,4 +1,6 @@
-import { act, render } from '@testing-library/react';
+import { existsSync, readdirSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { createRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type ControlVideo, ERROR_RED_VIDEO, ReproductorVideo } from './reproductor-video';
@@ -9,7 +11,7 @@ import { type ControlVideo, ERROR_RED_VIDEO, ReproductorVideo } from './reproduc
  * segundo. jsdom no reproduce medios: el estado del <video> se simula en cada prueba.
  */
 
-const VIDEO = {
+const VIDEO: Parameters<typeof ReproductorVideo>[0]['video'] = {
   url: 'https://archivos.prueba.pe/altura.wav',
   hls: null,
   duracion_seg: 600,
@@ -39,10 +41,10 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function montar(posicionInicial = 360): VideoSimulado {
+function montar(posicionInicial = 360, video = VIDEO): VideoSimulado {
   const { container } = render(
     <ReproductorVideo
-      video={VIDEO}
+      video={video}
       titulo="Línea de vida"
       posicionInicial={posicionInicial}
       completada={false}
@@ -185,5 +187,73 @@ describe('CP-PRO-18 · el video sigue al volver la conexión (RN-PRO-06)', () =>
     });
     expect(v.elemento.currentTime).toBe(360);
     expect(v.load).not.toHaveBeenCalled();
+  });
+});
+
+describe('T-153 · subtítulos sobre el video (CP-PRO-13)', () => {
+  const vtt =
+    'WEBVTT\n\n00:00:01.000 --> 00:00:03.000\nApaga y bloquea.\n\n00:00:03.000 --> 00:00:05.500\nVerifica.\n';
+  const conSubtitulos = {
+    ...VIDEO,
+    subtitulos: [{ idioma: 'es', etiqueta: 'Español', url: '/x.vtt', vtt, transcripcion: null }],
+  };
+
+  it('al elegir español muestra cada línea en su momento, sin descargar nada', async () => {
+    URL.createObjectURL = vi.fn(() => 'blob:x');
+    URL.revokeObjectURL = vi.fn();
+    const descargas = vi.spyOn(globalThis, 'fetch');
+    const v = montar(0, conSubtitulos);
+    const ir = (t: number) => {
+      act(() => {
+        v.elemento.currentTime = t;
+        v.elemento.dispatchEvent(new Event('timeupdate'));
+      });
+    };
+    ir(2);
+    expect(screen.queryByTestId('subtitulo')).toBeNull();
+    fireEvent.change(screen.getByRole('combobox', { name: 'Subtítulos' }), {
+      target: { value: 'es' },
+    });
+    expect((await screen.findByTestId('subtitulo')).textContent).toBe('Apaga y bloquea.');
+    ir(3);
+    expect(screen.getByTestId('subtitulo').textContent).toBe('Verifica.');
+    ir(6);
+    expect(screen.queryByTestId('subtitulo')).toBeNull();
+    expect(descargas.mock.calls.filter(([url]) => url === '/x.vtt')).toHaveLength(0);
+  });
+});
+
+describe('T-154 · portada del video', () => {
+  it('un video de muestra lleva su imagen; el que sube una empresa, su primer cuadro', () => {
+    const muestra = montar(0, {
+      ...VIDEO,
+      url: 'https://web.prueba/videos-muestra/video-loto.mp4',
+    });
+    expect(muestra.elemento.getAttribute('poster')).toMatch(/videos-muestra\/video-loto\.jpg$/);
+    cleanup();
+    const propio = montar(0);
+    expect(propio.elemento.getAttribute('poster')).toBeNull();
+    expect(propio.elemento.getAttribute('src')).toMatch(/#t=0\.1$/);
+    // El botón grande dice cuánto dura, reproduce y desaparece al empezar.
+    fireEvent.click(screen.getByRole('button', { name: 'Ver el video · 10:00' }));
+    expect(propio.play).toHaveBeenCalledTimes(1);
+    propio.reproducir();
+    expect(screen.queryByRole('button', { name: /Ver el video/ })).toBeNull();
+  });
+
+  it('estándar: cada video de NOVIT tiene portada, subtítulos y preguntas', () => {
+    const raiz = resolve(import.meta.dirname, '../../../../../../../..');
+    const videos = resolve(raiz, 'apps/web/public/videos-muestra');
+    const nombres = readdirSync(videos).filter((f) => f.endsWith('.mp4'));
+    expect(nombres.length).toBeGreaterThan(0);
+    const faltan = nombres.flatMap((f) => {
+      const n = f.replace('.mp4', '');
+      return [
+        resolve(videos, `${n}.jpg`),
+        resolve(videos, `${n}.preguntas.json`),
+        resolve(raiz, 'packages/db/muestras', `${n}.es.vtt`),
+      ].filter((ruta) => !existsSync(ruta));
+    });
+    expect(faltan).toEqual([]);
   });
 });

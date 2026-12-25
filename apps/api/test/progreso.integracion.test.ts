@@ -542,6 +542,8 @@ describe('HU-T05 · Reproductor de lecciones (#65)', () => {
       ]);
       const dos = await como(norma).get(`/lecciones/${leccion(c, 1)}/reproducir`);
       expect(dos.body.video.subtitulos.map((s: { idioma: string }) => s.idioma)).toEqual(['es']);
+      // T-153 (#589): el texto llega con la lección; si falta el archivo, es nulo y no falla.
+      for (const s of uno.body.video.subtitulos) expect(s).toHaveProperty('vtt');
     });
 
     it('CP-CUR-09: el PDF de apoyo aparece en Materiales y no cambia el avance', async () => {

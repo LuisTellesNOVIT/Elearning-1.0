@@ -289,7 +289,14 @@ export async function descargarCurso(
         const subtitulos = [];
         for (const s of r.video.subtitulos) {
           const clave = claveArchivo(id, `subtitulo-${s.idioma}`);
-          await guardarDesde(cache, s.url, clave);
+          if (typeof s.vtt === 'string') {
+            await cache.put(
+              clave,
+              new Response(s.vtt, { headers: { 'Content-Type': 'text/vtt; charset=utf-8' } }),
+            );
+          } else {
+            await guardarDesde(cache, s.url, clave);
+          }
           claves.push(clave);
           subtitulos.push({ ...s, url: clave });
         }
