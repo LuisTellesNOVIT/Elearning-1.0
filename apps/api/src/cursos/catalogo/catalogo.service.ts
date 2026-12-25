@@ -11,6 +11,7 @@ import {
   validarPuedeResenar,
 } from '@novit/reglas';
 import { BaseDatos } from '../../base-datos/base-datos.js';
+import { CONFIGURACION, type Configuracion } from '../../configuracion/configuracion.js';
 import {
   ALMACEN_ARCHIVOS,
   type AlmacenArchivos,
@@ -22,6 +23,7 @@ import {
   type FilaMatricula,
   resumenMatricula,
 } from '../../matricula/presentacion.js';
+import { permiteReinicioPrueba } from '../../matricula/reinicio-prueba.service.js';
 import {
   type Bloqueo,
   bloqueosDe,
@@ -101,6 +103,7 @@ export class CatalogoService {
   constructor(
     private readonly bd: BaseDatos,
     @Inject(ALMACEN_ARCHIVOS) private readonly almacen: AlmacenArchivos,
+    @Inject(CONFIGURACION) private readonly config: Configuracion,
   ) {}
 
   /**
@@ -231,6 +234,8 @@ export class CatalogoService {
           validarPuedeResenar(
             propias.matriculas.map((m) => ({ estado: m.estado, avance_pct: Number(m.avance_pct) })),
           ).ok,
+        puede_reiniciar:
+          mia !== undefined && curso.estado === 'publicado' && permiteReinicioPrueba(this.config),
         mi_resena:
           resena === null
             ? null

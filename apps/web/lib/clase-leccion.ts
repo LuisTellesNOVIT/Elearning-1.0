@@ -12,19 +12,34 @@ export const CLASES: Record<ClaseLeccion, { etiqueta: string; icono: NombreIcono
   lectura: { etiqueta: 'Lectura', icono: 'libro' },
   presentacion: { etiqueta: 'Presentación', icono: 'documento' },
   caso: { etiqueta: 'Caso práctico', icono: 'casco' },
-  interactivo: { etiqueta: 'Interactivo', icono: 'scorm' },
+  interactivo: { etiqueta: 'Interactivo', icono: 'toque' },
   enlace: { etiqueta: 'Enlace', icono: 'flecha' },
   evaluacion: { etiqueta: 'Evaluación final', icono: 'evaluacion' },
 };
 
 const MUESTRA = /^\[MUESTRA\]\s*/;
 const CASO = /^caso práctico\b/i;
+const EJERCICIO = /^ejercicio:\s*/i;
+
+/** Lecciones de ejercicio interactivo (T-152 #587), por su título sin «Ejercicio:». */
+const EJERCICIOS = {
+  'encuentra el peligro': 'peligros',
+  'ordena los pasos': 'pasos',
+  'decide y mira': 'decidir',
+} as const;
+
+export function ejercicioDe({ tipo, titulo }: { tipo: string; titulo: string }) {
+  const limpio = titulo.replace(MUESTRA, '');
+  if (tipo !== 'texto' || !EJERCICIO.test(limpio)) return null;
+  const clave = limpio.replace(EJERCICIO, '').trim().toLowerCase();
+  return clave in EJERCICIOS ? EJERCICIOS[clave as keyof typeof EJERCICIOS] : null;
+}
 
 export const esMuestra = (titulo: string): boolean => MUESTRA.test(titulo);
 
 export function claseLeccion({ tipo, titulo }: { tipo: string; titulo: string }): ClaseLeccion {
   if (tipo === 'video' || tipo === 'presentacion' || tipo === 'enlace') return tipo;
-  if (tipo === 'scorm') return 'interactivo';
+  if (tipo === 'scorm' || ejercicioDe({ tipo, titulo }) !== null) return 'interactivo';
   return CASO.test(titulo.replace(MUESTRA, '')) ? 'caso' : 'lectura';
 }
 
@@ -40,6 +55,6 @@ export const sinMarcaMuestra = (texto: string): string => texto.replace(MUESTRA,
 /** Título sin «[MUESTRA]» ni el tipo repetido: la etiqueta ya lo dice. */
 export function tituloLimpio(titulo: string): string {
   const sinMarca = titulo.replace(MUESTRA, '');
-  const corto = sinMarca.replace(/^(video|lectura|caso práctico):\s*/i, '');
+  const corto = sinMarca.replace(/^(video|lectura|caso práctico|ejercicio):\s*/i, '');
   return corto.charAt(0).toUpperCase() + corto.slice(1);
 }

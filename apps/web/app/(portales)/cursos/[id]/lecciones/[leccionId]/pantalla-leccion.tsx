@@ -15,6 +15,7 @@
  */
 import { MENSAJES_DESCARGA } from '@novit/reglas';
 import { Alerta, BarraProgreso, Cargando, Pestanas, Silueta } from '@novit/ui';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import estilos from './reproductor.module.css';
@@ -27,6 +28,7 @@ import { VisorPdf } from './visor-pdf';
 import { EtiquetaClase, FichaClase, NumeroPaso } from '../../../../../../components/clase-leccion';
 import {
   claseLeccion,
+  ejercicioDe,
   esMuestra,
   pasosDelCurso,
   tituloLimpio,
@@ -60,6 +62,11 @@ import {
   type Reproducir,
   reproducir,
 } from '../../../../../../lib/reproductor';
+
+// Se carga solo en las lecciones de ejercicio (T-152 #587): no pesa en las demás.
+const EjercicioLoto = dynamic(() => import('./ejercicios-loto').then((m) => m.EjercicioLoto), {
+  loading: () => <Silueta forma="bloque" className={estilos.siluetaVideo} />,
+});
 
 type EstadoGuardado = 'guardado' | 'pendiente' | null;
 
@@ -281,6 +288,7 @@ function Leccion({
 
   const l = datos.leccion;
   const clase = claseLeccion(l);
+  const ejercicio = ejercicioDe(l);
   const pasos = pasosDelCurso(curso?.modulos ?? []);
   const paso = pasos.numero.get(l.id);
   const descargadas = new Set(cursoDescargado(perfil.id, cursoId)?.lecciones ?? []);
@@ -407,7 +415,9 @@ function Leccion({
           />
         ) : null}
         {l.tipo === 'texto' && l.contenido_texto !== null ? (
-          clase === 'caso' ? (
+          ejercicio !== null ? (
+            <EjercicioLoto ejercicio={ejercicio} onFinal={alFinal} />
+          ) : clase === 'caso' ? (
             <CasoPractico html={l.contenido_texto} onFinal={alFinal} />
           ) : (
             <LeccionTexto html={l.contenido_texto} onFinal={alFinal} />

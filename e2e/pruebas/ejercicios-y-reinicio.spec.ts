@@ -1,0 +1,123 @@
+import { expect, type Page, test } from '@playwright/test';
+import { CLAVE_E2E, correoUnico, crearAndina, crearUsuario } from '../casos/datos.js';
+import { bd, iniciarSesionEnNavegador } from '../casos/datos-acceso.js';
+import { crearCategoria, crearCurso, crearMatricula } from '../casos/datos-cursos.js';
+
+// T-151 (#586, RN-PRO-11) y T-152 (#587, RN-PRO-02), en escritorio y en 360 px.
+
+async function escenario(d: { estado: 'en_curso' | 'aprobado'; titulos: string[] }) {
+  const { empresa } = await crearAndina();
+  const categoria = await crearCategoria('Seguridad');
+  const norma = await crearUsuario(empresa, {
+    nombres: 'Norma',
+    paterno: 'Quispe',
+    email: correoUnico('norma'),
+    verificado: true,
+    clave: CLAVE_E2E,
+    roles: [{ clave: 'trabajador' }],
+  });
+  const curso = await crearCurso({
+    titulo: `Bloqueo y etiquetado ${categoria.nombre}`,
+    categoria: categoria.id,
+    empresa,
+    lecciones: d.titulos.length,
+    conEvaluacion: true,
+  });
+  for (const [i, titulo] of d.titulos.entries()) {
+    await bd().leccion.update({ where: { id: curso.lecciones[i] ?? '' }, data: { titulo } });
+  }
+  const aprobado = d.estado === 'aprobado';
+  const matricula = await crearMatricula({
+    empresa,
+    usuario: norma,
+    curso: curso.id,
+    estado: d.estado,
+    avance: aprobado ? 100 : 0,
+    nota_final: aprobado ? 20 : null,
+  });
+  return { norma, curso, matricula };
+}
+
+async function sinDesborde(page: Page) {
+  const { ancho, visible } = await page.evaluate(() => ({
+    ancho: document.documentElement.scrollWidth,
+    visible: document.documentElement.clientWidth,
+  }));
+  expect(ancho).toBeLessThanOrEqual(visible);
+}
+
+const boton = (page: Page, nombre: string | RegExp) => page.getByRole('button', { name: nombre });
+
+test.describe('Ejercicios de LOTO y «Volver a empezar» (T-151, T-152)', () => {
+  test.skip(!process.env.DATABASE_URL, 'Necesita DATABASE_URL con la base de pruebas.');
+
+  test('RN-PRO-02: los tres ejercicios se resuelven y completan su lección', async ({ page }) => {
+    const e = await escenario({
+      estado: 'en_curso',
+      titulos: [
+        '[MUESTRA] Ejercicio: Encuentra el peligro',
+        '[MUESTRA] Ejercicio: Ordena los pasos',
+        '[MUESTRA] Ejercicio: Decide y mira',
+      ],
+    });
+    const completadas = () =>
+      bd().progresoLeccion.count({
+        where: { matricula_id: e.matricula, estado: 'completada' },
+      });
+    await iniciarSesionEnNavegador(page, e.norma);
+
+    await page.goto(`/cursos/${e.curso.id}/lecciones/${e.curso.lecciones[0]}`);
+    await expect(page.getByText('0 de 4 peligros')).toBeVisible();
+    await sinDesborde(page);
+    for (const p of ['Extintor', 'Tablero eléctrico', 'Válvula de aire', 'Manómetro']) {
+      await boton(page, p).click();
+    }
+    await expect(page.getByText('3 de 4 peligros')).toBeVisible();
+    expect(await completadas()).toBe(0);
+    await boton(page, 'Carga levantada').click();
+    await expect(page.getByText('✓ Encontraste los 4 peligros')).toBeVisible();
+    await expect.poll(completadas).toBe(1);
+
+    await page.goto(`/cursos/${e.curso.id}/lecciones/${e.curso.lecciones[1]}`);
+    await boton(page, /^Verifica/).click();
+    await expect(page.getByText('Todavía no.')).toBeVisible();
+    await sinDesborde(page);
+    for (const p of [/^Prepárate/, /^Apaga/, /^Aísla/, /^Bloquea/, /^Libera/, /^Verifica/]) {
+      await boton(page, p).click();
+    }
+    await expect(page.getByText('✓ Lo lograste con 1 error')).toBeVisible();
+    await expect.poll(completadas).toBe(2);
+
+    await page.goto(`/cursos/${e.curso.id}/lecciones/${e.curso.lecciones[2]}`);
+    await boton(page, /Corto el candado/).click();
+    await expect(page.getByText('Raúl estaba detrás de la faja.')).toBeVisible();
+    await sinDesborde(page);
+    await boton(page, 'Volver a decidir').click();
+    await boton(page, /ubiquen a Raúl/).click();
+    await boton(page, /Siguiente decisión/).click();
+    await boton(page, /Espero a que ponga el suyo/).click();
+    await expect(page.getByText('✓ Resolviste las 2 decisiones')).toBeVisible();
+    await expect.poll(completadas).toBe(3);
+  });
+
+  test('RN-PRO-11: con el curso aprobado, repasar o volver a empezar desde 0 %', async ({
+    page,
+  }) => {
+    const e = await escenario({ estado: 'aprobado', titulos: ['Lectura: Energías'] });
+    await iniciarSesionEnNavegador(page, e.norma);
+    await page.goto(`/cursos/${e.curso.id}`);
+    await expect(page.getByRole('link', { name: 'Repasar curso' })).toBeVisible();
+    await sinDesborde(page);
+    await boton(page, 'Volver a empezar (solo pruebas)').click();
+    await boton(page, /^Volver a empezar$/).click();
+    await expect(page.getByText('Listo: el curso empieza de nuevo en 0 %.')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Repasar curso' })).toHaveCount(0);
+
+    const filas = await bd().matricula.findMany({
+      where: { usuario_id: e.norma, curso_id: e.curso.id },
+      orderBy: { creado_en: 'asc' },
+    });
+    expect(filas.map((m) => m.estado)).toEqual(['cerrado', 'no_iniciado']);
+    expect(Number(filas[1]?.avance_pct)).toBe(0);
+  });
+});

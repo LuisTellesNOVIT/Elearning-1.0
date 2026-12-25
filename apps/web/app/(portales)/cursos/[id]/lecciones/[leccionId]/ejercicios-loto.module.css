@@ -1,0 +1,281 @@
+.ejercicio {
+  display: grid;
+  gap: 12px;
+  padding: 20px 22px;
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-l, 16px);
+  box-shadow: var(--sombra-suave);
+}
+
+.ejercicio > * {
+  min-width: 0;
+  margin: 0;
+}
+
+.ejercicio h3 {
+  font-size: 1.25rem;
+  line-height: 1.25;
+}
+
+.ejercicio > button {
+  justify-self: start;
+}
+
+.numero,
+.nota {
+  color: var(--color-texto-secundario);
+  font-size: 0.875rem;
+}
+
+.escena {
+  position: relative;
+  overflow: hidden;
+  background: #dfe9f0;
+  border-radius: 14px;
+}
+
+.escena svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.escena button {
+  position: absolute;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 14px;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+}
+
+.escena button:hover,
+.escena button:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 3px #fff,
+    0 0 0 6px #1f6283;
+}
+
+.escena button[data-tono='mal'] {
+  box-shadow:
+    0 0 0 3px #fff,
+    0 0 0 6px #b4303a;
+}
+
+.escena button[data-tono='bien'] {
+  box-shadow:
+    0 0 0 3px #fff,
+    0 0 0 6px #0e7a56;
+}
+
+.escena button span {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 26px;
+  height: 26px;
+  color: #fff;
+  font-weight: 700;
+  line-height: 26px;
+  background: #b4303a;
+  border-radius: 50%;
+}
+
+.escena button[data-tono='bien'] span {
+  background: #0e7a56;
+}
+
+.aviso {
+  scroll-margin: 90px 0 24px;
+  min-height: 76px;
+  padding: 14px 16px;
+  line-height: 1.5;
+  background: var(--color-fondo-resaltado);
+  border-radius: 12px;
+}
+
+.aviso strong {
+  display: block;
+}
+
+.aviso[data-tono='mal'] {
+  background: #fdecee;
+}
+
+.aviso[data-tono='bien'] {
+  background: #e3f6ef;
+}
+
+.pie {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ordenar,
+.decidir {
+  display: grid;
+  gap: 18px;
+  align-items: start;
+}
+
+.opciones {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+
+.opciones button {
+  display: grid;
+  gap: 2px;
+  min-height: 56px;
+  padding: 10px 16px;
+  color: var(--color-texto);
+  font: inherit;
+  text-align: left;
+  background: var(--color-superficie);
+  border: 2px solid var(--color-borde);
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+.opciones button:hover:enabled {
+  background: var(--color-fondo-resaltado);
+  border-color: #287da1;
+}
+
+.opciones button:disabled {
+  color: #5b6b77;
+  background: #f3f6f9;
+  cursor: default;
+}
+
+.opciones button[data-tono='mal'] {
+  color: var(--color-texto);
+  background: #fdecee;
+  border-color: #b4303a;
+}
+
+.opciones button[data-tono='bien'] {
+  color: var(--color-texto);
+  background: #e3f6ef;
+  border-color: #0e7a56;
+}
+
+.riel {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.riel li {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-height: 56px;
+  padding: 8px 14px;
+  color: var(--color-texto-secundario);
+  border: 2px dashed #aed4e6;
+  border-radius: 14px;
+}
+
+.riel li > span {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  color: #1f6283;
+  font-weight: 700;
+  background: #d6eaf3;
+  border-radius: 50%;
+}
+
+.riel li[data-hecho] {
+  color: var(--color-texto);
+  font-weight: 700;
+  background: #e3f6ef;
+  border: 2px solid #0e7a56;
+}
+
+.riel li[data-hecho] > span {
+  color: #fff;
+  background: #0e7a56;
+}
+
+/* En celular, lo ya ordenado va arriba y se ocultan los huecos y los pasos usados. */
+@media (width < 760px) {
+  .ejercicio {
+    padding: 16px;
+  }
+
+  /* La barra de la lección y el menú quedan fijos abajo. */
+  .aviso {
+    scroll-margin: 140px 0 250px;
+  }
+
+  .escena button span {
+    width: 20px;
+    height: 20px;
+    font-size: 0.8125rem;
+    line-height: 20px;
+  }
+
+  .ordenar .riel {
+    order: -1;
+    gap: 6px;
+  }
+
+  .riel li {
+    min-height: 44px;
+  }
+
+  .riel li:not([data-hecho]),
+  .ordenar .opciones button:disabled {
+    display: none;
+  }
+}
+
+@media (width >= 1200px) {
+  .ordenar,
+  .decidir {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .escena[data-sacude] {
+    animation: sacude 0.5s;
+  }
+
+  .escena :global(.gira) {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: gira 1.6s linear infinite;
+  }
+}
+
+@keyframes sacude {
+  25% {
+    transform: translateX(-5px);
+  }
+
+  75% {
+    transform: translateX(5px);
+  }
+}
+
+@keyframes gira {
+  to {
+    transform: rotate(360deg);
+  }
+}

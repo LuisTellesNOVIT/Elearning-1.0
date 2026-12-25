@@ -53,6 +53,7 @@ import {
   misComunidades,
 } from '../../../../lib/comunidades';
 import { InstructorCurso, LoQueAprenderas, PortadaCurso } from './ficha-curso';
+import { ReinicioPrueba } from './reinicio-prueba';
 import { ResumenResenas, SeccionResenas, VentanaResena } from './resenas-curso';
 
 const NIVEL: Record<string, string> = {
@@ -268,7 +269,7 @@ function DetalleCurso({
                     href={rutaLeccion(curso.id, curso.continuar_leccion_id)}
                     className="fs-boton fs-boton--primario"
                   >
-                    Continuar curso
+                    {aprobado || m.estado === 'vencido' ? 'Repasar curso' : 'Continuar curso'}
                   </Link>
                 ) : null}
                 {/* HU-T06 (#66): la evaluación final; la pantalla dice si aún no puede rendirla
@@ -303,6 +304,19 @@ function DetalleCurso({
                     <span aria-hidden="true">★</span>{' '}
                     {curso.mi_resena ? 'Editar mi reseña' : 'Dejar reseña'}
                   </Boton>
+                ) : null}
+                {curso.puede_reiniciar && !sinConexion ? (
+                  <ReinicioPrueba
+                    cursoId={curso.id}
+                    aprobado={aprobado}
+                    onReiniciado={() => {
+                      setAviso({
+                        tono: 'exito',
+                        texto: 'Listo: el curso empieza de nuevo en 0 %.',
+                      });
+                      setRecarga((n) => n + 1);
+                    }}
+                  />
                 ) : null}
               </div>
               <DescargaCurso

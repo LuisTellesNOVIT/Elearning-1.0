@@ -2,6 +2,7 @@ import { Body, Controller, Get, HttpCode, HttpStatus, Post } from '@nestjs/commo
 import {
   ApiConflictResponse,
   ApiCreatedResponse,
+  ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
   ApiTags,
@@ -13,8 +14,10 @@ import {
   AutoinscripcionDto,
   ListaMatriculasRespuesta,
   MatriculaRespuesta,
+  ReinicioRespuesta,
 } from './matricula.dto.js';
 import { MatriculaService } from './matricula.service.js';
+import { ReinicioPruebaService } from './reinicio-prueba.service.js';
 
 /**
  * Matrículas propias del trabajador (07 §6, HU-T03 #63). Solo el rol trabajador: un supervisor o
@@ -24,7 +27,10 @@ import { MatriculaService } from './matricula.service.js';
 @Controller('me/matriculas')
 @RequiereRol('trabajador')
 export class MisMatriculasController {
-  constructor(private readonly servicio: MatriculaService) {}
+  constructor(
+    private readonly servicio: MatriculaService,
+    private readonly reinicio: ReinicioPruebaService,
+  ) {}
 
   @Get()
   @ApiOperation({
@@ -50,5 +56,19 @@ export class MisMatriculasController {
   })
   inscribirme(@AlcanceActual() alcance: AlcanceSolicitud, @Body() dto: AutoinscripcionDto) {
     return this.servicio.autoinscribir(alcance, dto.curso_id);
+  }
+
+  @Post('reinicio')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({
+    summary:
+      '«Volver a empezar (solo pruebas)»: cierra mi matrícula del curso, revoca su certificado y abre una nueva en 0 %. No existe en producción (RN-PRO-11).',
+  })
+  @ApiCreatedResponse({ type: ReinicioRespuesta })
+  @ApiNotFoundResponse({
+    description: 'NO_ENCONTRADO: en producción, sin matrícula del curso o curso no visible.',
+  })
+  reiniciar(@AlcanceActual() alcance: AlcanceSolicitud, @Body() dto: AutoinscripcionDto) {
+    return this.reinicio.reiniciar(alcance, dto.curso_id);
   }
 }

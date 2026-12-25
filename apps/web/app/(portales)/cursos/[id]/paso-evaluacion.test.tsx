@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { apiConError } from '../../../../pruebas/api-falsa';
 import { CURSO, cursoDePrueba } from '../../../../pruebas/curso-falso';
@@ -14,8 +14,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function abrir(estado: string) {
-  apiConError(404, {
+async function abrir(estado: string, puede_reiniciar = false) {
+  const espia = apiConError(404, {
     [`/cursos/${CURSO}/resenas`]: {
       datos: [],
       total: 0,
@@ -26,6 +26,8 @@ async function abrir(estado: string) {
     },
     [`/cursos/${CURSO}`]: {
       ...cursoDePrueba(100, estado),
+      puede_reiniciar,
+      continuar_leccion_id: 'l1',
       descripcion: '[MUESTRA] Arnés y líneas de vida.',
       modulos: [
         {
@@ -44,9 +46,11 @@ async function abrir(estado: string) {
       ],
     },
     '/comunidades': { datos: [] },
+    '/me/matriculas/reinicio': { id: 'nueva' },
   });
   render(<PantallaCurso id={CURSO} />);
-  return (await screen.findByText('Evaluación final')).closest('li') as HTMLElement;
+  const paso = (await screen.findByText('Evaluación final')).closest('li') as HTMLElement;
+  return Object.assign(paso, { espia });
 }
 
 describe('Detalle del curso · paso de la evaluación final (T-149, HU-T04)', () => {
@@ -69,5 +73,29 @@ describe('Detalle del curso · paso de la evaluación final (T-149, HU-T04)', ()
     expect(screen.getByText('Arnés y líneas de vida.')).toBeTruthy();
     expect(screen.queryByText(/\[MUESTRA\]/)).toBeNull();
     expect(screen.getByText('Este curso tiene contenido de muestra.')).toBeTruthy();
+  });
+});
+
+describe('Detalle del curso · repasar y volver a empezar (T-151 #586, RN-PRO-11)', () => {
+  it('aprobado dice «Repasar curso»; en curso, «Continuar curso»', async () => {
+    await abrir('aprobado');
+    expect(screen.getByRole('link', { name: 'Repasar curso' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Continuar curso' })).toBeNull();
+    // Sin permiso de la API (producción) no se ofrece.
+    expect(screen.queryByRole('button', { name: /Volver a empezar/ })).toBeNull();
+  });
+
+  it('pide confirmar, avisa del certificado y reinicia', async () => {
+    const { espia } = await abrir('aprobado', true);
+    const reinicios = () =>
+      espia.mock.calls.filter(([url]) => String(url).endsWith('/me/matriculas/reinicio')).length;
+    fireEvent.click(screen.getByRole('button', { name: 'Volver a empezar (solo pruebas)' }));
+    expect(screen.getByText(/Tu certificado actual de este curso deja de valer/)).toBeTruthy();
+    expect(reinicios()).toBe(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Volver a empezar' }));
+    await waitFor(() => {
+      expect(screen.getByText('Listo: el curso empieza de nuevo en 0 %.')).toBeTruthy();
+    });
+    expect(reinicios()).toBe(1);
   });
 });

@@ -35,6 +35,10 @@ export class AutoinscripcionDto {
   curso_id: string;
 }
 
+export class ReinicioRespuesta {
+  @ApiProperty({ format: 'uuid', description: 'La matrícula nueva.' }) id: string;
+}
+
 export class CategoriaRespuesta {
   @ApiProperty({ format: 'uuid' }) id: string;
   @ApiProperty({ example: 'Seguridad' }) nombre: string;

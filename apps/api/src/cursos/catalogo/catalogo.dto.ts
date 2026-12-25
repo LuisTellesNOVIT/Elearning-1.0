@@ -165,6 +165,12 @@ export class CursoDetalleRespuesta extends CursoCatalogoRespuesta {
   puede_resenar: boolean;
 
   @ApiProperty({
+    description:
+      '«Volver a empezar (solo pruebas)»: con matrícula de un curso publicado; siempre false en producción (RN-PRO-11).',
+  })
+  puede_reiniciar: boolean;
+
+  @ApiProperty({
     type: ResenaPropiaRespuesta,
     nullable: true,
     description: 'Mi reseña del curso, para editarla (RN-PRO-09).',
