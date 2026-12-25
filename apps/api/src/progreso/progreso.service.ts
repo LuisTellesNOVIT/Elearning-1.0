@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import type { TransaccionPrisma } from '@novit/db';
 import {
   avanceDeLecciones,
@@ -13,6 +13,8 @@ import {
   transicionMatricula,
 } from '@novit/reglas';
 import { BaseDatos } from '../base-datos/base-datos.js';
+import { CONFIGURACION, type Configuracion } from '../configuracion/configuracion.js';
+import { permiteReinicioPrueba } from '../matricula/permite-reinicio.js';
 import { exigirSinPrerrequisitos } from '../rutas/prerrequisitos.js';
 import { errorDeRegla } from '../comun/errores-negocio.js';
 import { EnviosEncuestaService } from '../encuestas/envios.service.js';
@@ -39,6 +41,7 @@ export class ProgresoService {
     private readonly bd: BaseDatos,
     private readonly encuestas: EnviosEncuestaService,
     private readonly logros: LogrosService,
+    @Inject(CONFIGURACION) private readonly config: Configuracion,
   ) {}
 
   /**
@@ -99,7 +102,9 @@ export class ProgresoService {
         throw noEncontrado();
       }
       // RN-RUT-04 (P-109, #208): con un prerrequisito de ruta pendiente no se guarda avance (409).
-      await exigirSinPrerrequisitos(tx, alcance.usuario_id, m.curso_id);
+      await exigirSinPrerrequisitos(tx, alcance.usuario_id, m.curso_id, {
+        tras_reinicio: permiteReinicioPrueba(this.config),
+      });
       const leccion = await tx.leccion.findFirst({
         where: { id: leccionId, modulo: { curso_id: m.curso_id } },
         select: { id: true, tipo: true },
