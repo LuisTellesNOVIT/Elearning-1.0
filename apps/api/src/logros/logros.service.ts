@@ -10,6 +10,7 @@ import {
   INSIGNIAS_RETROACTIVAS,
   nivelPorPuntos,
   PUNTOS_POR_MOTIVO,
+  semanaDeLima,
   TIPO_AVISO_NIVEL,
 } from '@novit/reglas';
 import { BaseDatos } from '../base-datos/base-datos.js';
@@ -390,6 +391,14 @@ export class LogrosService {
       const total = await this.puntos.total(tx, usuarioId);
       const nivel = nivelPorPuntos(total);
       const racha = await rachaDe(tx, usuarioId, ahora, 520);
+      const semanaActiva =
+        (await tx.progresoLeccion.count({
+          where: {
+            estado: 'completada',
+            completada_en: { gte: new Date(`${semanaDeLima(ahora)}T05:00:00Z`), lte: ahora },
+            matricula: { usuario_id: usuarioId },
+          },
+        })) > 0;
       const obtenidas = await tx.insigniaUsuario.findMany({
         where: { usuario_id: usuarioId },
         select: { obtenida_en: true, insignia: { select: { clave: true } } },
@@ -422,6 +431,7 @@ export class LogrosService {
               },
         faltan: nivel.faltan,
         racha_semanas: racha,
+        semana_activa: semanaActiva,
         insignias: INSIGNIAS.map((i) => {
           const fecha = fechas.get(i.clave);
           return {

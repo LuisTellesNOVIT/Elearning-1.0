@@ -332,7 +332,11 @@ describe('Columna de Inicio (T-73 #418)', () => {
       asistencia: () => [409, { error: { codigo: 'CONFLICTO', mensaje: 'No quedan cupos.' } }],
     });
     render(<BloquesInicio usuarioId="u1" ahora={new Date(AHORA)} />);
-    const otros = await screen.findAllByRole('region', { name: 'Próximo evento' });
+    const otros = await vi.waitFor(() => {
+      const bloques = screen.getAllByRole('region', { name: 'Próximo evento' });
+      expect(bloques).toHaveLength(2);
+      return bloques;
+    });
     const segundo = otros[1] as HTMLElement;
     fireEvent.click(await within(segundo).findByRole('button', { name: 'Asistiré' }));
     await within(segundo).findByRole('alert');
@@ -352,7 +356,9 @@ describe('Columna de Inicio (T-73 #418)', () => {
       }),
     });
     render(<BloquesInicio usuarioId="u1" ahora={AHORA} />);
-    await screen.findByText('No hay eventos próximos en tus comunidades.');
+    await screen.findByText('Aún no hay novedades en tus comunidades.');
+    // T-159 (#598): sin evento, el bloque no aparece.
+    expect(screen.queryByRole('region', { name: 'Próximo evento' })).toBeNull();
     expect(screen.getByText('Aún no hay novedades en tus comunidades.')).toBeTruthy();
     const novedades = screen.getByRole('region', { name: 'Novedades de tus comunidades' });
     expect(

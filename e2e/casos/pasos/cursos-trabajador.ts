@@ -571,7 +571,7 @@ Entonces(
     const p = inicio(mundo);
     const continuar = p.getByRole('region', { name: 'Continúa donde lo dejaste' });
     await expect(continuar.getByRole('link', { name: curso(mundo, 'RCP').titulo })).toBeVisible();
-    await expect(continuar.getByText('Módulo 1 · Compresiones torácicas')).toBeVisible();
+    await expect(continuar.getByRole('heading', { name: 'Compresiones torácicas' })).toBeVisible();
     await expect(continuar.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '20');
     expect(await sinDesborde(p)).toBe(true);
   },

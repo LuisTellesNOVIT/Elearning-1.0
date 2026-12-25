@@ -12024,7 +12024,7 @@
       "Ingresa a Inicio"
      ],
      "esperado": [
-      "Ve «No hay eventos próximos en tus comunidades.»",
+      "No ve «Próximo evento», porque aparece solo si hay uno",
       "Ve «Aún no hay novedades en tus comunidades.» con el enlace «Ver comunidades»",
       "Ve «Nivel 1 · Aprendiz», «0 puntos · 300 pts para alcanzar el Nivel 2» y «Aún no tienes insignias.»",
       "No ve «avance general» ni «Meta semanal»",

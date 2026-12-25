@@ -111,7 +111,7 @@ test.describe('Inicio del trabajador (HU-T02 #62)', () => {
     // «Continúa donde lo dejaste»: RCP y la lección que abrió.
     const continuar = page.getByRole('region', { name: 'Continúa donde lo dejaste' });
     await expect(continuar.getByRole('link', { name: rcp.titulo })).toBeVisible();
-    await expect(continuar.getByText('Módulo 1 · Compresiones torácicas')).toBeVisible();
+    await expect(continuar.getByRole('heading', { name: 'Compresiones torácicas' })).toBeVisible();
     await expect(continuar.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '20');
     expect(await sinDesborde(page)).toBe(true);
 

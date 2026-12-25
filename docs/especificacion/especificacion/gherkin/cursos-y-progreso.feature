@@ -501,7 +501,7 @@ Característica: Cursos y progreso
   Escenario: Inicio sin comunidades ni insignias
     Dado un trabajador de Empresa Andina sin comunidades, sin puntos ni insignias
     Cuando Ingresa a Inicio
-    Entonces Ve «No hay eventos próximos en tus comunidades.»
+    Entonces No ve «Próximo evento», porque aparece solo si hay uno
     Y Ve «Aún no hay novedades en tus comunidades.» con el enlace «Ver comunidades»
     Y Ve «Nivel 1 · Aprendiz», «0 puntos · 300 pts para alcanzar el Nivel 2» y «Aún no tienes insignias.»
     Y No ve «avance general» ni «Meta semanal»

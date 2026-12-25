@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { matriculaParaContinuar, pendientesObligatorios } from './inicio.js';
+import {
+  matriculaParaContinuar,
+  pendientesObligatorios,
+  resumenDeLecciones,
+  siguienteLeccion,
+} from './inicio.js';
 
 const m = (
   id: string,
@@ -76,5 +81,29 @@ describe('Inicio del trabajador (HU-T02 #62)', () => {
         [],
       ),
     ).toBeNull();
+  });
+});
+
+describe('Tu siguiente paso (T-159 #598)', () => {
+  const l = (id: string, completada: boolean) => ({ id, completada, duracion_min: 3 });
+
+  it('sigue en la última que abrió si no la terminó; si la terminó, pasa a la siguiente pendiente', () => {
+    const curso = [l('a', true), l('b', false), l('c', true), l('d', false)];
+    expect(siguienteLeccion(curso, 'b')?.id).toBe('b');
+    expect(siguienteLeccion(curso, 'c')?.id).toBe('d');
+    // Terminó la última: vuelve a la que dejó pendiente antes.
+    expect(siguienteLeccion([l('a', false), l('b', true)], 'b')?.id).toBe('a');
+    // La lección que abrió ya no existe en el curso: la primera pendiente.
+    expect(siguienteLeccion(curso, 'borrada')?.id).toBe('b');
+    expect(siguienteLeccion([l('a', true)], 'a')?.id).toBe('a');
+    expect(siguienteLeccion([], null)).toBeNull();
+  });
+
+  it('cuenta las lecciones hechas y los minutos que faltan', () => {
+    expect(resumenDeLecciones([l('a', true), l('b', false), l('c', false)])).toEqual({
+      lecciones: 3,
+      completadas: 1,
+      minutos_faltan: 6,
+    });
   });
 });

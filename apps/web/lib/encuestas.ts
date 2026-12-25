@@ -74,10 +74,13 @@ export function responderPorEnlace(
 
 // ── Dentro de la plataforma (P-114) ──────────────────────────────────────────
 
+/** La pide también la precarga de Inicio (T-159 #598). */
+export const RUTA_ENCUESTAS_PENDIENTES = '/me/encuestas/pendientes';
+
 export async function encuestasPendientes(): Promise<Respuesta<{ datos: EncuestaPendiente[] }>> {
   const sesion = await tokenVigente();
   if (!sesion) return SIN_SESION;
-  return llamarApi('/me/encuestas/pendientes', { metodo: 'GET', token: sesion.token });
+  return llamarApi(RUTA_ENCUESTAS_PENDIENTES, { metodo: 'GET', token: sesion.token });
 }
 
 export async function abrirPropia(envioId: string): Promise<Respuesta<EncuestaParaResponder>> {

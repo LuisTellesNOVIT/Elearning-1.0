@@ -1,7 +1,7 @@
 'use client';
 /**
  * Columna de Inicio con lo de la etapa 4 (T-73 #418; DF §4.2, decisión #155; prototipo `is.inicio`):
- * «Próximo evento» con «Asistiré» o «Cancelar» (RN-COM-05), «Novedades de tus comunidades» y «Tus
+ * «Mi racha» (T-159 #598; RN-LOG-04), «Próximo evento», solo si hay uno, con «Asistiré» o «Cancelar» (RN-COM-05), «Novedades de tus comunidades» y «Tus
  * logros» (RN-LOG-05, RN-LOG-08). Cuántas novedades, qué evento y qué insignias, y los vacíos, siguen
  * la propuesta de P-175 (#425).
  *
@@ -14,11 +14,13 @@ import { useCallback, useEffect, useState } from 'react';
 import { asistir } from '../../../lib/comunidades';
 import { inicioVisto, recordarInicio } from '../../../lib/descargas';
 import {
+  consejoDeRacha,
   datosComunidadesInicio,
   extracto,
   fechaProximoEvento,
   insigniasRecientes,
   type Novedad,
+  semanasDeRacha,
   verboNovedad,
 } from '../../../lib/inicio';
 import { cuandoFue, ICONO_INSIGNIA, type Logros, miles, misLogros } from '../../../lib/logros';
@@ -98,11 +100,16 @@ export function BloquesInicio({ usuarioId, ahora }: { usuarioId: string; ahora?:
   }, [ahora, usuarioId]);
 
   return (
-    <div className={estilos.columna}>
-      <ProximoEvento estado={comunidad} recargar={cargarComunidades} />
-      <Novedades estado={comunidad} />
-      <TusLogros estado={logros} />
-    </div>
+    <>
+      <div className={estilos.columna}>
+        <MiRacha estado={logros} />
+        <ProximoEvento estado={comunidad} recargar={cargarComunidades} />
+        <TusLogros estado={logros} />
+      </div>
+      <div className={estilos.debajo}>
+        <Novedades estado={comunidad} />
+      </div>
+    </>
   );
 }
 
@@ -128,71 +135,84 @@ function ProximoEvento({
   const evento = estado.fase === 'listo' ? estado.datos.evento : null;
   const e = evento?.publicacion.evento ?? null;
   const lleno = e !== null && e.cupos !== null && e.inscritos >= e.cupos;
+  // T-159 (#598): el bloque aparece solo si hay un evento; si no carga, ya lo avisa Novedades.
+  if (evento === null || e === null) return null;
   return (
-    <section
-      className={estilos.tarjeta}
-      aria-labelledby="titulo-evento"
-      aria-busy={estado.fase === 'cargando'}
-    >
-      <h2 id="titulo-evento" className={estilos.antetitulo}>
+    <section className={estilos.tarjeta} aria-labelledby="titulo-evento">
+      <h2 id="titulo-evento" className={estilos.bloqueTitulo}>
         Próximo evento
       </h2>
-      {estado.fase === 'error' ? <p className={estilos.tarjetaTexto}>{NO_CARGO}</p> : null}
-      {estado.fase === 'listo' && (evento === null || e === null) ? (
-        <Vacio
-          className={estilos.vacioCompacto}
-          icono="calendario"
-          texto="No hay eventos próximos en tus comunidades."
-        />
-      ) : null}
-      {evento && e ? (
-        <>
-          <div className={estilos.evento}>
-            <span className={estilos.fecha} aria-hidden="true">
-              <b>{cajaFecha(e.fecha).dia}</b>
-              <small>{cajaFecha(e.fecha).mes}</small>
-            </span>
-            <div className={estilos.eventoDatos}>
-              <p className={estilos.eventoTitulo}>{extracto(evento.publicacion.texto)}</p>
-              <p className={estilos.tarjetaTexto}>
-                {fechaProximoEvento(e.fecha)}
-                {e.lugar ? ` · ${e.lugar}` : ''}
-              </p>
-              <p className={estilos.tarjetaTexto}>
-                {evento.comunidad.nombre} ·{' '}
-                {e.cupos === null
-                  ? `${String(e.inscritos)} ${e.inscritos === 1 ? 'inscrito' : 'inscritos'}`
-                  : `${String(e.inscritos)} de ${String(e.cupos)} inscritos`}
-              </p>
-            </div>
-          </div>
-          {error ? <Alerta tono="error">{error}</Alerta> : null}
-          {e.asistire ? (
-            <p className={estilos.eventoAcciones}>
-              <span className={estilos.confirmado}>✓ Asistirás</span>
-              <Boton
-                variante="texto"
-                className={estilos.eventoBoton}
-                disabled={ocupado}
-                onClick={() => void cambiar(evento.publicacion.id, false)}
-              >
-                Cancelar
-              </Boton>
-            </p>
-          ) : lleno ? (
-            <p className={estilos.tarjetaTexto}>No quedan cupos.</p>
-          ) : (
-            <Boton
-              variante="primario"
-              className={estilos.eventoBoton}
-              disabled={ocupado}
-              onClick={() => void cambiar(evento.publicacion.id, true)}
-            >
-              Asistiré
-            </Boton>
-          )}
-        </>
-      ) : null}
+      <div className={estilos.evento}>
+        <span className={estilos.fecha} aria-hidden="true">
+          <b>{cajaFecha(e.fecha).dia}</b>
+          <small>{cajaFecha(e.fecha).mes}</small>
+        </span>
+        <div className={estilos.eventoDatos}>
+          <p className={estilos.eventoTitulo}>{extracto(evento.publicacion.texto)}</p>
+          <p className={estilos.tarjetaTexto}>
+            {fechaProximoEvento(e.fecha)}
+            {e.lugar ? ` · ${e.lugar}` : ''}
+          </p>
+          <p className={estilos.tarjetaTexto}>
+            {evento.comunidad.nombre} ·{' '}
+            {e.cupos === null
+              ? `${String(e.inscritos)} ${e.inscritos === 1 ? 'inscrito' : 'inscritos'}`
+              : `${String(e.inscritos)} de ${String(e.cupos)} inscritos`}
+          </p>
+        </div>
+      </div>
+      {error ? <Alerta tono="error">{error}</Alerta> : null}
+      {e.asistire ? (
+        <p className={estilos.eventoAcciones}>
+          <span className={estilos.confirmado}>✓ Asistirás</span>
+          <Boton
+            variante="texto"
+            className={estilos.eventoBoton}
+            disabled={ocupado}
+            onClick={() => void cambiar(evento.publicacion.id, false)}
+          >
+            Cancelar
+          </Boton>
+        </p>
+      ) : lleno ? (
+        <p className={estilos.tarjetaTexto}>No quedan cupos.</p>
+      ) : (
+        <Boton
+          variante="primario"
+          className={estilos.eventoBoton}
+          disabled={ocupado}
+          onClick={() => void cambiar(evento.publicacion.id, true)}
+        >
+          Asistiré
+        </Boton>
+      )}
+    </section>
+  );
+}
+
+/** T-159 (#598): la racha de RN-LOG-04 con sus semanas y qué hacer para no perderla. */
+function MiRacha({ estado }: { estado: Estado<Logros> }) {
+  if (estado.fase !== 'listo') return null;
+  const { racha_semanas: racha } = estado.datos;
+  return (
+    <section className={estilos.tarjeta} aria-labelledby="titulo-racha">
+      <div className={estilos.bloqueCabecera}>
+        <h2 id="titulo-racha" className={estilos.bloqueTitulo}>
+          Mi racha
+        </h2>
+        <p className={estilos.tarjetaTexto}>
+          {racha} {racha === 1 ? 'semana' : 'semanas'}
+        </p>
+      </div>
+      <div className={estilos.semanas} aria-hidden="true">
+        {semanasDeRacha(estado.datos).map((s) => (
+          <span key={s.lunes} data-hecha={s.hecha ? '' : undefined}>
+            <i>{s.hecha ? '✓' : ''}</i>
+            {s.lunes}
+          </span>
+        ))}
+      </div>
+      <p className={estilos.tarjetaTexto}>{consejoDeRacha(estado.datos)}</p>
     </section>
   );
 }
@@ -205,7 +225,7 @@ function Novedades({ estado }: { estado: Estado<{ novedades: Novedad[] }> }) {
       aria-busy={estado.fase === 'cargando'}
     >
       <div className={estilos.bloqueCabecera}>
-        <h2 id="titulo-novedades" className={estilos.antetitulo}>
+        <h2 id="titulo-novedades" className={estilos.bloqueTitulo}>
           Novedades de tus comunidades
         </h2>
         {estado.fase === 'listo' && estado.datos.novedades.length > 0 ? (
@@ -261,7 +281,7 @@ function TusLogros({ estado }: { estado: Estado<Logros> }) {
       aria-busy={estado.fase === 'cargando'}
     >
       <div className={estilos.bloqueCabecera}>
-        <h2 id="titulo-logros" className={estilos.antetitulo}>
+        <h2 id="titulo-logros" className={estilos.bloqueTitulo}>
           Tus logros
         </h2>
         {datos ? (

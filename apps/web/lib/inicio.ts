@@ -11,14 +11,17 @@ import {
   rutaPublicaciones,
 } from './comunidades';
 import type { MiMatricula } from './cursos';
-import { type InsigniaLogros, RUTA_MIS_LOGROS } from './logros';
+import { RUTA_ENCUESTAS_PENDIENTES } from './encuestas';
+import { type InsigniaLogros, type Logros, RUTA_MIS_LOGROS } from './logros';
 import { type RutaPrecarga, VALOR_PRECARGA } from './precarga';
+import { cursoAprobado, type MiRuta, RUTA_MIS_RUTAS } from './rutas';
 import { llamarApi, type Respuesta, tokenVigente } from './sesion';
 
 export interface LeccionParaReanudar {
   id: string;
   titulo: string;
   tipo: string;
+  duracion_min: number;
   modulo: { titulo: string; orden: number };
 }
 
@@ -36,10 +39,22 @@ export interface DatosInicio {
   continuar: {
     matricula: MiMatricula;
     leccion: LeccionParaReanudar | null;
+    /** T-159 (#598): lo que lleva hecho del curso. */
+    resumen: { lecciones: number; completadas: number; minutos_faltan: number };
     actividad_en: string;
   } | null;
   certificados_por_vencer: CertificadoPorVencer[];
+  /** «Cómo estoy» (T-159 #598). */
+  situacion: {
+    por_terminar: string[];
+    certificados_vigentes: number;
+    proximo_vencimiento: string | null;
+  };
 }
+
+/** Lo guardado con la pantalla anterior a T-159 no trae `situacion`: no sirve para esta. */
+export const esInicioVigente = (d: unknown): d is DatosInicio =>
+  typeof d === 'object' && d !== null && 'situacion' in d;
 
 export const RUTA_INICIO = '/me/inicio';
 
@@ -83,6 +98,8 @@ export const RUTAS_COLUMNA_INICIO: RutaPrecarga[] = [
     },
   },
   { ruta: RUTA_MIS_LOGROS, prioridad: 'baja' },
+  { ruta: RUTA_MIS_RUTAS, prioridad: 'baja' },
+  { ruta: RUTA_ENCUESTAS_PENDIENTES, prioridad: 'baja' },
 ];
 
 /** Largo del extracto de cada novedad. */
@@ -215,4 +232,48 @@ export async function datosComunidadesInicio(
       ),
     },
   };
+}
+
+// ── T-159 (#598): mi ruta y mi racha ─────────────────────────────────────────
+
+/** La ruta que muestra Inicio: la que tiene más avance entre las que le faltan; si no, la primera. */
+export function rutaDeInicio(rutas: readonly MiRuta[]): MiRuta | null {
+  const conCursos = rutas.filter((r) => r.cursos.length > 0);
+  const faltan = conCursos.filter((r) => !r.cursos.every(cursoAprobado));
+  return [...faltan].sort((a, b) => b.avance_pct - a.avance_pct)[0] ?? conCursos[0] ?? null;
+}
+
+const SEMANA_MS = 7 * 24 * 3_600_000;
+/** Semanas que se dibujan, contando la actual. */
+const SEMANAS_VISIBLES = 4;
+
+/**
+ * Las semanas de la racha (RN-LOG-04), de la más antigua a la actual, con su lunes en hora de Lima.
+ * Solo las que se conocen: las de la racha y la semana en curso.
+ */
+export function semanasDeRacha(
+  {
+    racha_semanas: racha,
+    semana_activa: activa = false,
+  }: Pick<Logros, 'racha_semanas' | 'semana_activa'>,
+  ahora = new Date(),
+): { lunes: string; hecha: boolean }[] {
+  const lima = new Date(ahora.getTime() - 5 * 3_600_000);
+  const lunes = lima.getTime() - ((lima.getUTCDay() + 6) % 7) * (SEMANA_MS / 7);
+  const cuantas = Math.min(activa ? Math.max(racha, 1) : racha + 1, SEMANAS_VISIBLES);
+  const dia = new Intl.DateTimeFormat('es-PE', { timeZone: 'UTC', day: 'numeric', month: 'short' });
+  return Array.from({ length: cuantas }, (_, i) => cuantas - 1 - i).map((atras) => ({
+    lunes: dia.format(new Date(lunes - atras * SEMANA_MS)).replace('.', ''),
+    hecha: atras > 0 || activa,
+  }));
+}
+
+/** Qué hacer esta semana para no perder la racha. */
+export function consejoDeRacha({
+  racha_semanas: racha,
+  semana_activa: activa = false,
+}: Pick<Logros, 'racha_semanas' | 'semana_activa'>): string {
+  if (activa) return `Esta semana ya cumpliste. La próxima llegas a ${String(racha + 1)} semanas.`;
+  if (racha === 0) return 'Termina una lección esta semana y empieza tu racha.';
+  return `Termina una lección hasta el domingo y llegas a ${String(racha + 1)} semanas.`;
 }
