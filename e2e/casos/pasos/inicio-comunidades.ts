@@ -338,10 +338,9 @@ Dado(
   },
 );
 
-Entonces(exacto('Ve «No hay eventos próximos en tus comunidades.»'), async ({ page }) => {
-  await expect(
-    region(page, 'Próximo evento').getByText('No hay eventos próximos en tus comunidades.'),
-  ).toBeVisible();
+Entonces(exacto('No ve «Próximo evento», porque aparece solo si hay uno'), async ({ page }) => {
+  await expect(page.getByText('Aún no hay novedades en tus comunidades.')).toBeVisible();
+  await expect(region(page, 'Próximo evento')).toHaveCount(0);
 });
 
 Entonces(

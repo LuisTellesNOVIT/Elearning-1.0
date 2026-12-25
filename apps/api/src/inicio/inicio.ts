@@ -51,3 +51,44 @@ export function matriculaParaContinuar<
     [...enCurso].sort((a, b) => momento(b) - momento(a) || a.id.localeCompare(b.id))[0] ?? null
   );
 }
+
+/** Una lección del curso, en su orden, con lo que el trabajador ya hizo en ella. */
+export interface LeccionDeInicio {
+  id: string;
+  duracion_min: number;
+  completada: boolean;
+}
+
+/**
+ * Tu siguiente paso (T-159 #598): la última lección que abrió, si le falta terminarla; si ya la
+ * terminó, la siguiente pendiente después de ella o, si no hay, la primera pendiente del curso. Con
+ * todo terminado se queda en la última que abrió.
+ */
+export function siguienteLeccion<T extends LeccionDeInicio>(
+  lecciones: readonly T[],
+  ultimaId: string | null,
+): T | null {
+  const i = lecciones.findIndex((l) => l.id === ultimaId);
+  const ultima = lecciones[i];
+  if (ultima && !ultima.completada) return ultima;
+  const falta = (l: T) => !l.completada;
+  return lecciones.slice(i + 1).find(falta) ?? lecciones.find(falta) ?? ultima ?? null;
+}
+
+/** Lecciones hechas y minutos que faltan (T-159 #598), con la duración que declara cada lección. */
+export function resumenDeLecciones(lecciones: readonly LeccionDeInicio[]): {
+  lecciones: number;
+  completadas: number;
+  minutos_faltan: number;
+} {
+  const faltan = lecciones.filter((l) => !l.completada);
+  return {
+    lecciones: lecciones.length,
+    completadas: lecciones.length - faltan.length,
+    minutos_faltan: faltan.reduce((n, l) => n + l.duracion_min, 0),
+  };
+}
+
+/** Curso por terminar en «Cómo estoy» (T-159 #598): asignado o inscrito, sin aprobar ni cerrar. */
+export const porTerminar = (m: { estado: string }): boolean =>
+  m.estado !== 'aprobado' && m.estado !== 'cerrado';

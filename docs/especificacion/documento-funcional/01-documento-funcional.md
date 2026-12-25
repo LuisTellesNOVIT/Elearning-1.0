@@ -108,6 +108,16 @@ Saludo, cursos obligatorios pendientes con su fecha límite, curso en progreso p
 
 **Por etapa (decisión #155):** en la etapa 1, el saludo, «Cursos obligatorios pendientes» y «Continúa donde lo dejaste» con «▶ Reanudar»; «Certificados por vencer» llega en la etapa 2 con HU-T08, y las novedades y eventos de sus comunidades y los logros, en la etapa 4 con HU-T09 y HU-T10. No se muestran «avance general» ni «meta del trimestre»: dependen de «Mi plan», que está fuera de alcance.
 
+**Nuevo Inicio, fase 1 (pedido de NOVIT del 25/12/2026, T-159 #598):** la pantalla responde qué me toca, cómo estoy y qué me falta, con datos que ya existían. Lo que sigue en esta sección se conserva salvo lo que se indica aquí.
+
+- **Tu siguiente paso: continúa donde lo dejaste:** con la foto del curso, la lección que sigue, su tipo, sus minutos, «N de M lecciones» y los minutos que faltan para el examen. Si terminó la última lección que abrió, muestra la siguiente pendiente. Sin cursos empezados, ofrece el obligatorio más urgente, si tiene, y «Ver catálogo».
+- **Cómo estoy:** cuatro cifras que abren su detalle al tocarlas: cursos por terminar, certificados vigentes, por vencer pronto y encuestas por responder.
+- **Lo que me falta:** los cursos obligatorios pendientes con foto y duración, sin repetir el que ya está arriba.
+- **Mi ruta:** la ruta asignada con más avance entre las que le faltan, con sus cursos aprobados y el que sigue. Sin rutas, no aparece.
+- **Mi racha:** las semanas de RN-LOG-04 y qué hacer esta semana para no perderla.
+- **Próximo evento:** aparece solo si hay uno (cambia el vacío de P-175 y CP-INI-02).
+- `GET /me/inicio` suma `continuar.resumen`, `continuar.leccion.duracion_min` y `situacion`; `GET /me/logros` suma `semana_activa`. No cambia ninguna regla RN.
+
 - **Pendientes:** sus matrículas obligatorias (curso obligatorio asignado por la empresa, decisión #154) en cualquier estado salvo aprobado y cerrado: no iniciado, en curso, completado, desaprobado y vencido, cada una con su estado visible, su avance y «Fecha límite: dd/mm/aaaa» o «Sin fecha límite»; ordenadas por fecha límite (sin fecha al final) y luego por título, con el enlace «Ver mis cursos» (decisión #180).
 - **Continúa donde lo dejaste:** la matrícula en curso con la actividad más reciente en sus lecciones (o la fecha en que la inició, si no tiene avance), con el título del curso, «{módulo} · {lección}», la barra de avance y «▶ Reanudar», que abre esa lección (decisión #180).
 - **Textos (decisión #180):** «Hola, {nombres}» y «Te damos la bienvenida a la Escuela de Prevención. Aquí ves lo que tienes pendiente.»; vacíos: «No tienes cursos obligatorios pendientes.» y «Aún no empiezas ningún curso.» con «Ver catálogo».

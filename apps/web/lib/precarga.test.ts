@@ -328,6 +328,8 @@ describe('#400 precarga de la sesión y de los datos', () => {
       ...API_NORMAL,
       'GET /v1/me/inicio': () => json(200, { pendientes: [] }),
       'GET /v1/me/logros': () => json(200, {}),
+      'GET /v1/me/rutas': () => json(200, { datos: [], total: 0 }),
+      'GET /v1/me/encuestas/pendientes': () => json(200, { datos: [] }),
       'GET /v1/comunidades': () =>
         json(200, {
           datos: [
@@ -352,20 +354,22 @@ describe('#400 precarga de la sesión y de los datos', () => {
     sesion.guardarTokens(tokens);
     expect(prepararEntrada(tokens)).toBe('/inicio');
     await Promise.resolve();
-    // Los cuatro salen antes de que llegue ninguna respuesta.
+    // Los seis salen antes de que llegue ninguna respuesta (T-159, #598: la ruta y las encuestas).
     expect(llamadas(espia)).toEqual([
       'GET /v1/me',
       'GET /v1/me/inicio',
       'GET /v1/comunidades',
       'GET /v1/me/logros',
+      'GET /v1/me/rutas',
+      'GET /v1/me/encuestas/pendientes',
     ]);
     expect((await sesion.llamarApi('/me', { metodo: 'GET', token: 'token-norma' })).ok).toBe(true);
     expect((await inicio.datosInicio()).ok).toBe(true);
     expect((await inicio.datosComunidadesInicio()).ok).toBe(true);
     expect((await misLogros()).ok).toBe(true);
-    // La pantalla tomó lo adelantado: 4 pedidos y 2 por cada comunidad, ninguno repetido.
-    expect(espia).toHaveBeenCalledTimes(8);
-    expect(new Set(llamadas(espia)).size).toBe(8);
+    // La pantalla tomó lo adelantado: 6 pedidos y 2 por cada comunidad, ninguno repetido.
+    expect(espia).toHaveBeenCalledTimes(10);
+    expect(new Set(llamadas(espia)).size).toBe(10);
   });
 
   it('T-115 (#523): con la contraseña por cambiar no adelanta datos', async () => {

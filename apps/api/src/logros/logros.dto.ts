@@ -62,6 +62,10 @@ export class LogrosRespuesta {
       'Semanas activas seguidas que terminan en la semana en curso o en la anterior (RN-LOG-04).',
   })
   racha_semanas: number;
+  @ApiProperty({
+    description: 'La semana en curso ya tiene una lección completada (T-159 #598; RN-LOG-04).',
+  })
+  semana_activa: boolean;
   @ApiProperty({ type: [InsigniaDeLogrosRespuesta], description: 'Las 9 insignias (RN-LOG-06).' })
   insignias: InsigniaDeLogrosRespuesta[];
   @ApiProperty({ example: 3 }) insignias_obtenidas: number;

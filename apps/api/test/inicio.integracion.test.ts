@@ -39,8 +39,14 @@ interface Inicio {
       tipo: string;
       modulo: { titulo: string; orden: number };
     } | null;
+    resumen: { lecciones: number; completadas: number; minutos_faltan: number };
     actividad_en: string;
   } | null;
+  situacion: {
+    por_terminar: string[];
+    certificados_vigentes: number;
+    proximo_vencimiento: string | null;
+  };
 }
 
 describe('HU-T02 · Inicio del trabajador (#62)', () => {
@@ -193,7 +199,12 @@ describe('HU-T02 · Inicio del trabajador (#62)', () => {
       titulo: 'Lección 2.1',
       tipo: 'texto',
       modulo: { titulo: 'Módulo 2', orden: 2 },
+      duracion_min: expect.any(Number) as number,
     });
+    // T-159 (#598): lo hecho del curso y «Cómo estoy», solo con lo propio.
+    expect(r.continuar?.resumen).toMatchObject({ lecciones: 5, completadas: 0 });
+    expect(r.situacion.por_terminar).toHaveLength(3);
+    expect(r.situacion).toMatchObject({ certificados_vigentes: 0, proximo_vencimiento: null });
     expect(Date.now() - new Date(r.continuar?.actividad_en ?? 0).getTime()).toBeGreaterThan(
       59 * 60_000,
     );
@@ -222,6 +233,7 @@ describe('HU-T02 · Inicio del trabajador (#62)', () => {
       pendientes: [],
       continuar: null,
       certificados_por_vencer: [],
+      situacion: { por_terminar: [], certificados_vigentes: 0, proximo_vencimiento: null },
     });
   });
 

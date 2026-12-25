@@ -33,6 +33,8 @@ export interface Logros {
   siguiente_nivel: NivelLogros | null;
   faltan: number | null;
   racha_semanas: number;
+  /** La semana en curso ya cuenta (T-159 #598). */
+  semana_activa?: boolean;
   insignias: InsigniaLogros[];
   insignias_obtenidas: number;
   insignias_total: number;

@@ -6,13 +6,33 @@ export class ModuloDeLeccionRespuesta {
   @ApiProperty({ example: 2 }) orden: number;
 }
 
-/** La lección que abrió por última vez; el reproductor la reanuda donde quedó (RN-PRO-06). */
+/** Su siguiente lección (T-159 #598); el reproductor la reanuda donde quedó (RN-PRO-06). */
 export class LeccionParaReanudarRespuesta {
   @ApiProperty({ format: 'uuid' }) id: string;
   @ApiProperty({ example: 'Casco de seguridad: inspección y uso' }) titulo: string;
   @ApiProperty({ enum: ['video', 'pdf', 'presentacion', 'scorm', 'texto', 'enlace'] })
   tipo: string;
   @ApiProperty({ type: ModuloDeLeccionRespuesta }) modulo: ModuloDeLeccionRespuesta;
+  @ApiProperty({ example: 3, description: 'Minutos de la lección (T-159 #598).' })
+  duracion_min: number;
+}
+
+/** Lo que lleva hecho del curso que continúa (T-159 #598). */
+export class ResumenLeccionesRespuesta {
+  @ApiProperty({ example: 9 }) lecciones: number;
+  @ApiProperty({ example: 4 }) completadas: number;
+  @ApiProperty({ example: 5, description: 'Suma de los minutos de las lecciones que faltan.' })
+  minutos_faltan: number;
+}
+
+/** «Cómo estoy» (T-159 #598): cuenta solo lo propio. */
+export class SituacionRespuesta {
+  @ApiProperty({ type: [String], description: 'Títulos de los cursos sin aprobar.' })
+  por_terminar: string[];
+  @ApiProperty({ example: 14, description: 'Certificados vigentes, sin los que están por vencer.' })
+  certificados_vigentes: number;
+  @ApiProperty({ type: String, format: 'date', nullable: true, example: '2027-12-10' })
+  proximo_vencimiento: string | null;
 }
 
 export class ContinuarRespuesta {
@@ -23,6 +43,7 @@ export class ContinuarRespuesta {
     description: 'Null si aún no guardó avance en ninguna lección: «Reanudar» abre el curso.',
   })
   leccion: LeccionParaReanudarRespuesta | null;
+  @ApiProperty({ type: ResumenLeccionesRespuesta }) resumen: ResumenLeccionesRespuesta;
   @ApiProperty({
     type: String,
     format: 'date-time',
@@ -75,4 +96,6 @@ export class InicioRespuesta {
       'Certificados propios por vencer, del que vence antes al que vence después (P-103 #201, punto 7). Vacío: Inicio no muestra el bloque.',
   })
   certificados_por_vencer: CertificadoPorVencerRespuesta[];
+
+  @ApiProperty({ type: SituacionRespuesta }) situacion: SituacionRespuesta;
 }

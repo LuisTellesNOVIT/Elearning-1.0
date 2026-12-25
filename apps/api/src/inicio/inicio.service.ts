@@ -3,7 +3,13 @@ import { BaseDatos } from '../base-datos/base-datos.js';
 import { MatriculaService } from '../matricula/matricula.service.js';
 import type { AlcanceSolicitud } from '../seguridad/sesion.js';
 import type { InicioRespuesta } from './inicio.dto.js';
-import { matriculaParaContinuar, pendientesObligatorios } from './inicio.js';
+import {
+  matriculaParaContinuar,
+  pendientesObligatorios,
+  porTerminar,
+  resumenDeLecciones,
+  siguienteLeccion,
+} from './inicio.js';
 
 /**
  * Inicio del trabajador (HU-T02, #62) en la etapa 1, según las propuestas de #154 y #155: cursos
@@ -22,8 +28,16 @@ export class InicioService {
     const { datos } = await this.matriculas.misMatriculas(alcance);
     const pendientes = pendientesObligatorios(datos);
     const certificados_por_vencer = await this.certificadosPorVencer(alcance);
+    const base = {
+      pendientes,
+      certificados_por_vencer,
+      situacion: {
+        por_terminar: datos.filter(porTerminar).map((m) => m.curso.titulo),
+        ...(await this.certificadosVigentes(alcance)),
+      },
+    };
     const enCurso = datos.filter((m) => m.estado === 'en_curso').map((m) => m.id);
-    if (enCurso.length === 0) return { pendientes, continuar: null, certificados_por_vencer };
+    if (enCurso.length === 0) return { ...base, continuar: null };
 
     const progreso = await this.bd.conAlcance(alcance, (tx) =>
       tx.progresoLeccion.findMany({
@@ -33,29 +47,70 @@ export class InicioService {
         select: {
           matricula_id: true,
           actualizado_en: true,
-          leccion: {
-            select: {
-              id: true,
-              titulo: true,
-              tipo: true,
-              modulo: { select: { titulo: true, orden: true } },
-            },
-          },
+          leccion_id: true,
+          estado: true,
         },
       }),
     );
     const elegida = matriculaParaContinuar(datos, progreso);
-    if (elegida === null) return { pendientes, continuar: null, certificados_por_vencer };
-    const ultima = progreso.find((p) => p.matricula_id === elegida.id);
+    if (elegida === null) return { ...base, continuar: null };
+    const propio = progreso.filter((p) => p.matricula_id === elegida.id);
+    const ultima = propio[0];
+    const hechas = new Set(
+      propio.filter((p) => p.estado === 'completada').map((p) => p.leccion_id),
+    );
+    const filas = await this.bd.conAlcance(alcance, (tx) =>
+      tx.leccion.findMany({
+        where: { modulo: { curso_id: elegida.curso.id } },
+        orderBy: [{ modulo: { orden: 'asc' } }, { orden: 'asc' }],
+        select: {
+          id: true,
+          titulo: true,
+          tipo: true,
+          duracion_min: true,
+          modulo: { select: { titulo: true, orden: true } },
+        },
+      }),
+    );
+    const lecciones = filas.map((l) => ({ ...l, completada: hechas.has(l.id) }));
+    const sigue = ultima ? siguienteLeccion(lecciones, ultima.leccion_id) : null;
     return {
-      pendientes,
-      certificados_por_vencer,
+      ...base,
       continuar: {
         matricula: elegida,
-        leccion: ultima === undefined ? null : ultima.leccion,
+        leccion: sigue && {
+          id: sigue.id,
+          titulo: sigue.titulo,
+          tipo: sigue.tipo,
+          duracion_min: sigue.duracion_min,
+          modulo: sigue.modulo,
+        },
+        resumen: resumenDeLecciones(lecciones),
         actividad_en:
           ultima?.actualizado_en.toISOString() ?? elegida.iniciado_en ?? elegida.creado_en,
       },
+    };
+  }
+
+  /** Certificados vigentes propios y cuándo vence el primero (T-159 #598; RN-SEG-08). */
+  private async certificadosVigentes(
+    alcance: AlcanceSolicitud,
+  ): Promise<Pick<InicioRespuesta['situacion'], 'certificados_vigentes' | 'proximo_vencimiento'>> {
+    if (alcance.empresa_id === null) return { certificados_vigentes: 0, proximo_vencimiento: null };
+    const { _count, _min } = await this.bd.conAlcance(alcance, (tx) =>
+      tx.certificado.aggregate({
+        where: {
+          usuario_id: alcance.usuario_id,
+          empresa_id: alcance.empresa_id ?? undefined,
+          estado: 'vigente',
+        },
+        _count: true,
+        _min: { vence_en: true },
+      }),
+    );
+    return {
+      certificados_vigentes: _count,
+      proximo_vencimiento: _min.vence_en?.toISOString().slice(0, 10) ?? null,
     };
   }
 
