@@ -419,7 +419,7 @@ const claveArchivo = (id: string) => `${base(id)}/archivo.xlsx`;
 const claveResultado = (id: string) => `${base(id)}/resultado.json`;
 const claveErrores = (id: string) => `${base(id)}/errores.xlsx`;
 
-function tipoDocumento(texto: string): TipoDocumento | null {
+export function tipoDocumento(texto: string): TipoDocumento | null {
   const t = claveNombre(texto).replace(/[^a-z]/g, '');
   const equivalentes: Record<string, TipoDocumento> = {
     dni: 'dni',
