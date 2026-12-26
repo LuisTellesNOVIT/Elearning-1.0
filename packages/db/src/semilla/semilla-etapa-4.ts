@@ -21,6 +21,7 @@ import {
   PLANTILLAS_T135,
   PLANTILLAS_T143,
   PLANTILLAS_T160,
+  PLANTILLAS_T170,
   PUBLICACIONES,
   type PublicacionSemilla,
 } from './datos-etapa-4.js';
@@ -544,6 +545,7 @@ async function cargarPlantillas(tx: Tx): Promise<number> {
     ...PLANTILLAS_T135,
     ...PLANTILLAS_T143,
     ...PLANTILLAS_T160,
+    ...PLANTILLAS_T170,
   ];
   for (const p of plantillas) {
     const datos = { asunto: p.asunto, cuerpo: p.cuerpo, activa: p.activa };

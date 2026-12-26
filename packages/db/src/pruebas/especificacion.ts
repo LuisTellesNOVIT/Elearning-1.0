@@ -134,7 +134,10 @@ export const TABLAS_T135 = ['plantilla_ajuste'] as const;
 /** T-160 (#601): repaso configurable después de aprobar (4.5; RN-RPS-01 a RN-RPS-07). */
 export const TABLAS_T160 = ['repaso_config', 'repaso'] as const;
 
-/** Tablas que crean las migraciones hasta hoy (etapas 0 a 4, T-135 y T-160). */
+/** T-170 (#621): práctica en el puesto (4.5; RN-PRA-01 a RN-PRA-10). */
+export const TABLAS_T170 = ['practica_config', 'practica'] as const;
+
+/** Tablas que crean las migraciones hasta hoy (etapas 0 a 4, T-135, T-160 y T-170). */
 export const TABLAS_MIGRADAS = [
   ...TABLAS_ETAPA_0,
   ...TABLAS_ETAPA_1,
@@ -143,6 +146,7 @@ export const TABLAS_MIGRADAS = [
   ...TABLAS_ETAPA_4,
   ...TABLAS_T135,
   ...TABLAS_T160,
+  ...TABLAS_T170,
 ] as const;
 
 /**

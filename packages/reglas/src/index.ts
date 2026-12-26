@@ -47,3 +47,5 @@ export * from './logros/index.js';
 export * from './comunidades/index.js';
 export * from './leads/index.js';
 export * from './repasos/repasos.js';
+export * from './practicas/listas.js';
+export * from './practicas/practicas.js';

@@ -223,6 +223,17 @@ const FRASES: readonly Frase[] = [
     de: '{{aprobados}} cursos aprobados',
     uno: '{{aprobados}} curso aprobado',
   },
+  // supervisor_practicas y empresa_practicas
+  {
+    variable: 'cantidad',
+    de: 'Tienes {{cantidad}} prácticas en el puesto',
+    uno: 'Tienes {{cantidad}} práctica en el puesto',
+  },
+  {
+    variable: 'cantidad',
+    de: '{{cantidad}} prácticas en el puesto esperan',
+    uno: '{{cantidad}} práctica en el puesto espera',
+  },
   // Plazos
   { variable: 'dias', de: 'en los próximos {{dias}} días', uno: 'hoy o mañana' },
   { variable: 'dias', de: '{{dias}} días', uno: '{{dias}} día' },
@@ -255,6 +266,8 @@ const ROTULOS_UNO: Readonly<Record<string, string>> = {
   'pólizas por vencer': 'póliza por vencer',
   'correos sin entregar': 'correo sin entregar',
   'certificados por vencer': 'certificado por vencer',
+  'prácticas por registrar': 'práctica por registrar',
+  'prácticas por atender': 'práctica por atender',
 };
 
 export const rotuloDeCifra = (cifra: string | undefined, rotulo: string): string =>

@@ -629,6 +629,8 @@ const NUEVAS: readonly PlantillaSemilla[] = CATALOGO_CORREOS.filter((p) => p.nue
   activa: true,
 }));
 
+const CLAVES_T170 = new Set(['supervisor_practicas', 'empresa_practicas']);
+
 /**
  * T-135 (#562): los 20 correos nuevos del catálogo (CATALOGO_CORREOS de @novit/reglas), solo de canal
  * correo. El correo se arma con el catálogo y el ajuste de NOVIT (RN-NOT-08); esta fila da la clave de
@@ -636,7 +638,10 @@ const NUEVAS: readonly PlantillaSemilla[] = CATALOGO_CORREOS.filter((p) => p.nue
  * con este mismo texto (migracion-t135.test.ts).
  */
 export const PLANTILLAS_T135 = NUEVAS.filter(
-  (p) => p.clave !== 'importacion_fallida' && p.clave !== 'repaso_disponible',
+  (p) =>
+    p.clave !== 'importacion_fallida' &&
+    p.clave !== 'repaso_disponible' &&
+    !CLAVES_T170.has(p.clave),
 );
 
 /** T-143 (#575): migración 20270103000000_t143_importacion_fallida, con este mismo texto. */
@@ -644,3 +649,6 @@ export const PLANTILLAS_T143 = NUEVAS.filter((p) => p.clave === 'importacion_fal
 
 /** T-160 (#601): migración 20270104000000_t160_repasos, con este mismo texto. */
 export const PLANTILLAS_T160 = NUEVAS.filter((p) => p.clave === 'repaso_disponible');
+
+/** T-170 (#621): migración 20270105000000_t170_practicas, con este mismo texto. */
+export const PLANTILLAS_T170 = NUEVAS.filter((p) => CLAVES_T170.has(p.clave));
