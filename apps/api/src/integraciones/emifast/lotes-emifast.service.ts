@@ -64,6 +64,10 @@ export interface CargaLoteEmifast {
   lote_id: string;
   integracion_id: string;
   aseguradora_id: string;
+  /** T-167 (#614): lote de una planilla cargada por Excel (RN-INT-21). */
+  origen?: 'excel';
+  /** Lotes del mismo Excel que faltan: se procesan uno tras otro, para no crear puestos repetidos. */
+  siguientes?: string[];
 }
 
 /** Filas por transacción: un lote de 1,000 no corre en una sola. */
@@ -141,13 +145,40 @@ export class LotesEmifastService implements OnModuleInit {
   ) {}
 
   onModuleInit(): void {
-    this.colas.registrarProcesador<CargaLoteEmifast>(TEMA_LOTES_EMIFAST, (carga) =>
-      this.procesarLote(carga),
-    );
+    this.colas.registrarProcesador<CargaLoteEmifast>(TEMA_LOTES_EMIFAST, async (carga) => {
+      await this.procesarLote(carga);
+      const [siguiente, ...siguientes] = carga.siguientes ?? [];
+      if (siguiente !== undefined)
+        await this.encolarLote({ ...carga, lote_id: siguiente, siguientes });
+    });
+  }
+
+  private encolarLote(carga: CargaLoteEmifast) {
+    return this.colas.encolar(TEMA_LOTES_EMIFAST, carga, {
+      claveIdempotencia: `emifast-lote-${carga.lote_id}`,
+    });
+  }
+
+  /**
+   * T-167 (#614): encola los lotes de un Excel ya registrados, en cadena. Repetirlo no duplica nada: un
+   * lote terminado no se vuelve a procesar.
+   */
+  async encolarEnCadena(llamada: LlamadaEmifast, loteIds: readonly string[]): Promise<void> {
+    const [primero, ...siguientes] = loteIds;
+    if (primero === undefined) return;
+    await this.encolarLote({
+      lote_id: primero,
+      integracion_id: llamada.integracionId,
+      aseguradora_id: llamada.aseguradoraId,
+      origen: 'excel',
+      siguientes,
+    });
   }
 
   /** Un flujo de entrada desactivado en la consola no acepta envíos (RN-INT-01, RN-INT-04). */
   async exigirFlujo(llamada: LlamadaEmifast, clave: ClaveFlujoEmifast): Promise<void> {
+    // RN-INT-21 (T-167 #614): la carga por Excel es el respaldo de Emifast; un flujo apagado no la frena.
+    if (llamada.excel !== undefined) return;
     const i = await this.integraciones.porId(llamada.integracionId, this.reloj.ahora());
     if (i === null || i.flujos.get(clave) === false) {
       throw conflicto(MENSAJES_EMIFAST.flujoDesactivado);
@@ -281,17 +312,15 @@ export class LotesEmifastService implements OnModuleInit {
       if (otro === null) throw conflicto(MENSAJES_EMIFAST.idempotencyKeyUsada);
       return { lote_id: otro.id, recibidos };
     }
+    // Los lotes de un Excel se encolan juntos al final (encolarEnCadena).
+    if (llamada.excel !== undefined) return { lote_id: loteId, recibidos };
     await encolarTrasConfirmar(
       () =>
-        this.colas.encolar(
-          TEMA_LOTES_EMIFAST,
-          {
-            lote_id: loteId,
-            integracion_id: llamada.integracionId,
-            aseguradora_id: llamada.aseguradoraId,
-          } satisfies CargaLoteEmifast,
-          { claveIdempotencia: `emifast-lote-${loteId}` },
-        ),
+        this.encolarLote({
+          lote_id: loteId,
+          integracion_id: llamada.integracionId,
+          aseguradora_id: llamada.aseguradoraId,
+        }),
       async () => {
         await this.bd.conContexto(contexto, (tx) =>
           tx.loteEmifast.delete({ where: { id: loteId } }),
@@ -311,6 +340,7 @@ export class LotesEmifastService implements OnModuleInit {
       aseguradoraId: carga.aseguradora_id,
       idempotencyKey: null,
     };
+    const porExcel = carga.origen === 'excel';
     const contexto = contextoEmifast(llamada);
     const ahora = this.reloj.ahora();
     const lote = await this.bd.conContexto(contexto, async (tx) => {
@@ -417,19 +447,22 @@ export class LotesEmifastService implements OnModuleInit {
       contexto,
       async (tx) => {
         await recontarPlanilla(tx, c.polizaId);
-        const sincronizacion = await tx.sincronizacionEmifast.create({
-          data: {
-            integracion_id: llamada.integracionId,
-            origen: 'webhook',
-            estado: 'lista',
-            empresas: 1,
-            altas: creados,
-            errores: errores.length,
-            inicio: lote.creado_en,
-            fin: this.reloj.ahora(),
-          },
-          select: { id: true },
-        });
+        // RN-INT-21: un Excel no es una sincronización de Emifast; sus errores van en su propio Excel.
+        const sincronizacion = porExcel
+          ? null
+          : await tx.sincronizacionEmifast.create({
+              data: {
+                integracion_id: llamada.integracionId,
+                origen: 'webhook',
+                estado: 'lista',
+                empresas: 1,
+                altas: creados,
+                errores: errores.length,
+                inicio: lote.creado_en,
+                fin: this.reloj.ahora(),
+              },
+              select: { id: true },
+            });
         // RN-INT-15 (P-121 #220): un envío nuevo cierra el error anterior de ese documento.
         await this.cerrarErroresAnteriores(
           tx,
@@ -447,6 +480,10 @@ export class LotesEmifastService implements OnModuleInit {
         );
         const conId: ErrorGuardado[] = [];
         for (const e of errores) {
+          if (sincronizacion === null) {
+            conId.push(e);
+            continue;
+          }
           const fila = await tx.sincronizacionError.create({
             data: {
               sincronizacion_id: sincronizacion.id,
@@ -473,6 +510,8 @@ export class LotesEmifastService implements OnModuleInit {
       },
       { timeout: TIEMPO_TRANSACCION_MS },
     );
+    // RN-INT-21: ni requiere_revision ni lote.procesado; Emifast no envió este lote.
+    if (porExcel) return;
     if (guardados.length > 0) {
       await this.marcarRequiereRevision(llamada.integracionId, {
         tipo: 'planilla',

@@ -2,7 +2,7 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
-206 endpoints en 17 dominios. Base `/v1`, JSON, JWT con refresh; OpenAPI 3 generado desde los DTO.
+209 endpoints en 17 dominios. Base `/v1`, JSON, JWT con refresh; OpenAPI 3 generado desde los DTO.
 
 ## Roles
 
@@ -262,6 +262,9 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 | POST | `/aseguradora/empresas/{empresa_id}/kit` | Reenvía por correo el Kit de arranque (plantilla kit_arranque con el afiche y el QR, como HU-E01) a los admin_empresa activos o invitados que tienen correo. Responde 202 con el número de destinatarios y queda en la auditoría (activacion.reenviar_kit). Sin enlace de activación: 409 CONFLICTO «La empresa aún no tiene enlace de activación.». Sin admin con correo: 409 CONFLICTO «La empresa no tiene un admin con correo. Nombra uno desde Clientes.». Un doble clic no duplica el correo: dentro de los mismos 10 minutos el reenvío se registra una sola vez. Nunca por WhatsApp (P-149, #295). | AA SA | RN-ACT-16 |
 | POST | `/aseguradora/inclusiones/enviar-emifast` | Mientras no haya API de Emifast, genera el Excel de las inclusiones seleccionadas (RUC, póliza, documento, nombres, apellidos, cargo, sede y fecha de aprobación) y las marca enviada_emifast, con la fecha y quién las envió en la auditoría; con la documentación de Emifast llamará a su interfaz (P-120, #219). Recibe { ids: [...] } (1 a 500). Si alguna ya no está pendiente responde 409 TRANSICION_INVALIDA y no marca ninguna; si alguna está fuera del alcance, 404. El Excel inclusiones-emifast-AAAA-MM-DD.xlsx lleva una fila por inclusión: RUC, razón social, póliza vigente, tipo y número de documento, nombres, apellido paterno, apellido materno, cargo, sede y fecha de aprobación. La alerta lista las pendientes (con casilla para elegir) y las enviadas, con la fecha del envío (P-149, #295). | AA SA | RN-ACT-11 |
 | POST | `/aseguradora/inclusiones/{id}/descartar` | Descarta una inclusión pendiente o enviada a Emifast, con motivo (P-120, #219). El motivo es obligatorio, de 3 a 200 caracteres; si falta o es inválido responde 422 VALIDACION «Escribe el motivo del descarte (3 a 200 caracteres).». Queda en la auditoría (inclusion.descartar) con el estado anterior (P-149, #295). | AA SA | RN-ACT-11 |
+| POST | `/aseguradora/planilla-excel/revision` | Revisa el Excel del cliente y sus usuarios sin guardar ni enviar nada (T-167, #614). multipart/form-data: archivo (.xlsx, hasta 4 MB) y aseguradora_id, solo del superadmin y obligatorio si hay más de una aseguradora activa. Responde 200 con cliente (nuevo o existente, póliza y admin: se_invita, ya_tiene o sin_admin), usuarios (total, nuevos, actualizados, con_error, con_aviso, invitaciones), errores y avisos por fila (los primeros 100), puede_confirmar y motivo. | AA SA | RN-INT-21, RN-SEG-08 |
+| POST | `/aseguradora/planilla-excel` | Confirma la carga (T-167, #614): el mismo archivo y confirmacion_id (UUID, uno por revisión). Guarda el cliente y encola sus usuarios. Responde 202 con el id y el avance; repetirla con el mismo confirmacion_id responde la misma carga, y con otro archivo, 409. | AA SA | RN-INT-21, RN-SEG-08 |
+| GET | `/aseguradora/planilla-excel/{id}` | Avance y resultado de la carga: estado (procesando o terminada), total, procesados, nuevos, actualizados, con_error, con_aviso, admin_mensaje y url_errores, el Excel de errores con URL firmada de 15 minutos. La de otra aseguradora responde 404. | AA SA | RN-INT-21, RN-SEG-08 |
 
 ## 15. Leads FeSeguros
 

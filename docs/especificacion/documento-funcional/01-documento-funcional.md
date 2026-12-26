@@ -453,6 +453,13 @@ Emifast **envía el cliente y sus usuarios para que se matriculen**, servidor a 
 
 **Detalle aprobado (P-121 #220, P-122 #221):** lo enviado a Emifast se marca por certificado y se reintenta hasta recibir 2xx; reprocesar un error vuelve a aplicar la fila del lote original; los webhooks de retorno usan la `webhook_url` de la integración. Una empresa nueva llega con su admin invitado (sin correo o con CORREO_LIMITE se crea sin admin y se avisa); en una existente se ignora el admin si ya tiene uno; Emifast no reactiva empresas. El Kit de arranque sale con la primera póliza y al renovar después de un hueco.
 
+**Si Emifast no funciona (T-167 #614, aprobado por NOVIT el 26/12/2026; RN-INT-21):** el admin de aseguradora o el superadmin carga al cliente y a sus usuarios con un Excel, en Consola › Activación › «Cargar por Excel».
+
+- Son tres pasos: descargar la plantilla (o el ejemplo lleno) y elegir el archivo; revisar; confirmar y ver el resultado. Hasta confirmar no se guarda ni se envía nada.
+- El Excel tiene dos partes: la hoja Cliente (empresa, póliza y admin) y la hoja Usuarios (una persona por fila, hasta 5,000). Basta documento, nombres y apellido paterno.
+- El resultado es el mismo que con Emifast. Solo agrega o actualiza: no da de baja a nadie. Cuando Emifast vuelva, las mismas personas no se duplican.
+- Las filas con error se descargan en un Excel para corregirlas y volver a subirlas.
+
 Endpoints, ejemplos de JSON y correspondencia de campos: documento «API REST», sección 17.
 
 ### 6.6 Activación por empresa (HU-S05)
@@ -574,7 +581,7 @@ Stack definido: monorepo TypeScript sobre **Node.js 24** con **Next.js 16.5.1** 
 | Excel | Lectura y escritura .xlsx en servidor | Plantilla e importación de bancos, exportación de calificaciones |
 | Certificados | PDF en servidor + QR de verificación pública | RN-CER-01 |
 | Mensajería | Resend (en Vercel) o Amazon SES (en AWS) + Meta WhatsApp Cloud API | RN-NOT-01 a RN-NOT-05 |
-| Integración | API de entrada para Emifast + webhooks firmados | RN-INT-10 a RN-INT-20 |
+| Integración | API de entrada para Emifast + webhooks firmados | RN-INT-10 a RN-INT-21 |
 | CI/CD | GitHub Actions: lint, pruebas, build y despliegue | Ningún cambio entra sin pruebas en verde |
 
 **Estructura del repositorio**

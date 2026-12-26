@@ -1,0 +1,152 @@
+/* Consola › Activación › Cargar por Excel (RN-INT-21, T-167 #614). */
+.panel {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--color-borde);
+  border-radius: 14px;
+  background: var(--color-superficie);
+}
+
+.cabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.titulo {
+  margin: 0;
+  font-size: 1.125rem;
+  scroll-margin-top: 96px;
+}
+
+.titulo:focus {
+  outline: none;
+}
+
+.pasos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+  color: var(--color-texto-secundario);
+}
+
+.pasos li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pasos li[aria-current] {
+  font-weight: 700;
+  color: var(--color-texto);
+}
+
+.numero {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid currentcolor;
+  border-radius: 50%;
+  font-size: 0.75rem;
+}
+
+.cuerpo,
+.errores,
+.avance {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.cuerpo p,
+.cuerpo dl {
+  margin: 0;
+}
+
+.descargas,
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.errores {
+  justify-items: start;
+}
+
+.avance progress {
+  width: 100%;
+}
+
+.subtitulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 0;
+  font-size: 1rem;
+}
+
+.datos,
+.cifras {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px 20px;
+}
+
+.cifras {
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+}
+
+.datos dt,
+.cifras dt {
+  font-size: 0.75rem;
+  color: var(--color-texto-secundario);
+}
+
+.datos dd,
+.cifras dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.cifras dd {
+  font-size: 1.25rem;
+}
+
+.lista {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.filas summary {
+  min-height: 24px;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.filas ul {
+  max-height: 260px;
+  margin: 8px 0;
+  padding-left: 18px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 480px) {
+  .descargas > *,
+  .acciones > * {
+    width: 100%;
+  }
+}
