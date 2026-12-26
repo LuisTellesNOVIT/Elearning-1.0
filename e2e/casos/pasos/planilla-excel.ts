@@ -6,8 +6,7 @@
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { expect } from '@playwright/test';
-import ExcelJS from 'exceljs';
-import { api, crearCuenta, tokenDe } from '../datos-acceso.js';
+import { api, tokenDe } from '../datos-acceso.js';
 import { type CuentaAseguradora, tokenAseguradora } from '../datos-aseguradora.js';
 import {
   abrirCargaExcel,
@@ -17,13 +16,14 @@ import {
   comoArchivo,
   EJEMPLO,
   type Fila,
+  libroNuevo,
   llenarPlantilla,
   persona,
   PLANTILLA,
   revisarEnPantalla,
   subirPlanilla,
 } from '../datos-planilla-excel.js';
-import { bd } from '../datos.js';
+import { bd, CLAVE_E2E, correoUnico, crearAndina, crearUsuario } from '../datos.js';
 import { Cuando, Dado, Entonces, type Mundo } from './bdd.js';
 
 interface EstadoPlanilla {
@@ -151,7 +151,7 @@ Entonces(
   async ({ page }) => {
     const bajada = page.waitForEvent('download');
     await page.getByRole('link', { name: 'Descargar Excel de errores' }).click();
-    const libro = new ExcelJS.Workbook();
+    const libro = libroNuevo();
     await libro.xlsx.readFile(await (await bajada).path());
     const hoja = libro.getWorksheet('Usuarios');
     expect(hoja?.getCell('B2').text).toBe('4539');
@@ -179,9 +179,24 @@ Cuando(
   { tags: '@CP-EMI-24' },
   async ({ mundo }) => {
     const s = estado(mundo);
-    for (const rol of ['admin_empresa', 'supervisor', 'trabajador'] as const) {
-      const cuenta = await crearCuenta(rol);
-      const r = await subirPlanilla(await tokenDe(cuenta.id), s.archivo);
+    const { empresa, sedes, maria } = await crearAndina();
+    const cuenta = (clave: string, nombres: string) =>
+      crearUsuario(empresa, {
+        nombres,
+        paterno: 'Ramos',
+        sede: sedes.lima,
+        email: correoUnico(clave),
+        verificado: true,
+        clave: CLAVE_E2E,
+        roles: [{ clave, sede: clave === 'supervisor' ? sedes.lima : undefined }],
+      });
+    const usuarios = [
+      maria,
+      await cuenta('supervisor', 'Carlos'),
+      await cuenta('trabajador', 'Julio'),
+    ];
+    for (const id of usuarios) {
+      const r = await subirPlanilla(await tokenDe(id), s.archivo);
       s.respuestas.push({ estado: r.estado, codigo: codigoDe(r.cuerpo) });
     }
   },
@@ -245,7 +260,7 @@ Cuando(
 );
 
 Cuando('Revisa un Excel que no es la plantilla', { tags: '@CP-EMI-25' }, async ({ page }) => {
-  const libro = new ExcelJS.Workbook();
+  const libro = libroNuevo();
   libro.addWorksheet('Hoja1').addRow(['Nombres', 'DNI']);
   await revisarEnPantalla(page, comoArchivo(Buffer.from(await libro.xlsx.writeBuffer())));
 });

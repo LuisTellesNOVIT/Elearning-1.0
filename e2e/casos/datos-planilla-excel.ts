@@ -3,9 +3,10 @@
  * persona desde la consola, con una aseguradora propia y sin conexión con Emifast.
  */
 import { randomInt, randomUUID } from 'node:crypto';
+import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import type { Page } from '@playwright/test';
-import ExcelJS from 'exceljs';
+import type ExcelJS from 'exceljs';
 import { URL_API } from './datos-acceso.js';
 import {
   adminDeAseguradora,
@@ -13,6 +14,10 @@ import {
   type CuentaAseguradora,
 } from './datos-aseguradora.js';
 import { bd, crearAndina, dniAleatorio } from './datos.js';
+
+// exceljs es CommonJS: se carga con require, como en los demás pasos.
+const Excel = createRequire(import.meta.url)('exceljs') as typeof ExcelJS;
+export const libroNuevo = (): ExcelJS.Workbook => new Excel.Workbook();
 
 const PLANTILLAS = resolve(import.meta.dirname, '../../apps/web/public/plantillas');
 export const PLANTILLA = resolve(PLANTILLAS, 'plantilla-cliente-y-usuarios.xlsx');
@@ -76,7 +81,7 @@ export const persona = (nombres: string, apellido: string, correo = ''): Fila =>
 
 /** La plantilla oficial llena con el cliente, su admin y sus usuarios. */
 export async function llenarPlantilla(c: ClienteExcel, usuarios: Fila[]): Promise<Buffer> {
-  const libro = new ExcelJS.Workbook();
+  const libro = libroNuevo();
   await libro.xlsx.readFile(PLANTILLA);
   const datos: Record<string, string> = {
     RUC: c.ruc,
