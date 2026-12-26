@@ -1,0 +1,181 @@
+{
+  "codigo": "IZAJE",
+  "peligros": {
+    "titulo": "Hay 4 peligros en esta maniobra",
+    "intro": "Una grúa levanta un paquete de tubos en un patio.",
+    "pista": "Recorre la maniobra de arriba hacia abajo: la pluma, el gancho, la eslinga y el piso.",
+    "imagen": "peligros.webp",
+    "alt": "Patio con una grúa que levanta tubos, cables eléctricos, una señalera, un trabajador y barreras",
+    "puntos": [
+      {
+        "nombre": "Punta de la pluma",
+        "caja": [
+          40.6,
+          7.5,
+          14,
+          14
+        ],
+        "peligro": true,
+        "titulo": "La pluma está muy cerca de los cables.",
+        "texto": "La electricidad puede pasar a la grúa. Se detiene la maniobra y el prevencionista evalúa la zona."
+      },
+      {
+        "nombre": "Gancho",
+        "caja": [
+          40.6,
+          27.5,
+          12,
+          19
+        ],
+        "peligro": true,
+        "titulo": "Al gancho le falta el pestillo.",
+        "texto": "La eslinga puede salirse. El gancho necesita un pestillo u otro seguro que funcione."
+      },
+      {
+        "nombre": "Eslinga",
+        "caja": [
+          35.5,
+          45,
+          10.5,
+          15
+        ],
+        "peligro": true,
+        "titulo": "La eslinga tiene un corte.",
+        "texto": "Puede romperse con el peso. Se retira de inmediato y se pide otra."
+      },
+      {
+        "nombre": "Trabajador bajo los tubos",
+        "caja": [
+          42.5,
+          76,
+          13,
+          33
+        ],
+        "peligro": true,
+        "titulo": "Hay una persona debajo de la carga.",
+        "texto": "Si algo falla, no tendrá tiempo de salir. Nadie se queda ni pasa por donde la carga puede caer."
+      },
+      {
+        "nombre": "Carmen, señalera",
+        "caja": [
+          13.5,
+          75,
+          13,
+          38
+        ],
+        "peligro": false,
+        "titulo": "Carmen está a la vista del operador.",
+        "texto": "Su chaleco es de otro color y así la reconocen rápido. Sigue buscando."
+      },
+      {
+        "nombre": "Barreras",
+        "caja": [
+          85,
+          88,
+          20,
+          22
+        ],
+        "peligro": false,
+        "titulo": "Las barreras cierran el área de maniobra.",
+        "texto": "Están completas y con letrero. Aquí no está el problema."
+      }
+    ]
+  },
+  "pasos": {
+    "titulo": "¿Qué va primero en un izaje?",
+    "intro": "Tu equipo va a mover un tanque vacío con la grúa.",
+    "cierre": "El tanque está en su lugar y nadie quedó expuesto.",
+    "pasos": [
+      {
+        "titulo": "Planifica",
+        "texto": "Peso, capacidad de la grúa y permiso",
+        "porque": "Todavía no saben cuánto pesa ni qué grúa y aparejos necesitan. Empieza por planificar."
+      },
+      {
+        "titulo": "Revisa",
+        "texto": "Eslingas, grilletes, gancho y zona cerrada",
+        "porque": "Ya saben qué van a usar. Antes de enganchar, comprueba que esté en buen estado y que la zona esté cerrada."
+      },
+      {
+        "titulo": "Engancha",
+        "texto": "Con el gancho justo encima del tanque",
+        "porque": "Todo está revisado y el tanque sigue suelto en el piso. Hay que engancharlo antes de levantar."
+      },
+      {
+        "titulo": "Prueba",
+        "texto": "Levanta un poco, para y mira si está nivelado",
+        "porque": "Está enganchado, pero no sabes si quedó equilibrado. Compruébalo a poca altura."
+      },
+      {
+        "titulo": "Traslada",
+        "texto": "Con un solo señalero y sin nadie debajo",
+        "porque": "La prueba salió bien. Ahora se puede llevar el tanque hasta su lugar."
+      },
+      {
+        "titulo": "Apoya y suelta",
+        "texto": "Baja el tanque, comprueba que esté firme y suéltalo",
+        "porque": "El tanque ya llegó. Falta apoyarlo bien antes de retirar las eslingas."
+      }
+    ]
+  },
+  "decidir": {
+    "decisiones": [
+      {
+        "pregunta": "Operas la grúa y estás autorizado. El sol te da en la cara y no entiendes la señal. ¿Qué haces?",
+        "imagen": "d1.webp",
+        "alt": "Operador en la cabina de una grúa, con el sol de frente, y un señalero a lo lejos",
+        "opciones": [
+          {
+            "texto": "Sigo muy despacio hasta verlo mejor",
+            "correcta": false,
+            "titulo": "La señal era para bajar y la carga subió.",
+            "porque": "Despacio también se mueve en la dirección equivocada. La duda se toma como una parada.",
+            "imagen": "d1-a.webp"
+          },
+          {
+            "texto": "Hago lo que indicó en la maniobra anterior",
+            "correcta": false,
+            "titulo": "La carga fue hacia el lado equivocado.",
+            "porque": "Cada movimiento necesita una señal vista y entendida. Adivinar no sirve.",
+            "imagen": "d1-b.webp"
+          },
+          {
+            "texto": "Detengo la carga y pido que repita la señal",
+            "correcta": true,
+            "titulo": "El señalero cambió de lugar y repitió la señal.",
+            "porque": "La carga no se movió hasta que la señal quedó clara.",
+            "imagen": "d1-c.webp"
+          }
+        ]
+      },
+      {
+        "pregunta": "Un paquete de planchas empieza a subir y se inclina hacia un lado. Tú das las señales. ¿Qué haces?",
+        "imagen": "d2.webp",
+        "alt": "Un paquete de planchas suspendido a poca altura, inclinado hacia un lado",
+        "opciones": [
+          {
+            "texto": "Hago que la bajen y la enganchamos de nuevo",
+            "correcta": true,
+            "titulo": "Esta vez subió nivelada.",
+            "porque": "Con la carga apoyada corrigieron las eslingas sin exponer a nadie.",
+            "imagen": "d2-a.webp"
+          },
+          {
+            "texto": "Pido que un compañero la empuje para nivelarla",
+            "correcta": false,
+            "titulo": "La carga giró y casi le atrapa la mano.",
+            "porque": "Una persona no puede sostener ese peso. No se corrige con las manos.",
+            "imagen": "d2-b.webp"
+          },
+          {
+            "texto": "Sigo, porque el lugar de descarga está cerca",
+            "correcta": false,
+            "titulo": "A mitad del camino, una plancha se deslizó.",
+            "porque": "La distancia corta no corrige una carga mal enganchada. Se baja y se arregla.",
+            "imagen": "d2-c.webp"
+          }
+        ]
+      }
+    ]
+  }
+}
