@@ -496,13 +496,14 @@ export const CURSOS_CATALOGO: readonly CursoCatalogoSemilla[] = [
  * (RN-RUT-02), y eso lo decide NOVIT.
  */
 export const RUTAS_CATALOGO: readonly RutaCatalogoSemilla[] = [
+  // SST va primero (T-171 #623): al final cruzaba los prerrequisitos con «Inducción operativa».
   {
     id: '45800000-0000-4000-8000-000000000101',
     nombre: 'Seguridad en construcción',
     descripcion: muestra(
-      'Para operarios de obra y planta: EPP, trabajos en altura, riesgo eléctrico y marco legal de SST.',
+      'Para operarios de obra y planta: marco legal de SST, EPP, trabajos en altura y riesgo eléctrico.',
     ),
-    cursos: ['EPP', 'ALT', 'LOTO', 'SST'],
+    cursos: ['SST', 'EPP', 'ALT', 'LOTO'],
   },
   {
     id: '45800000-0000-4000-8000-000000000102',
