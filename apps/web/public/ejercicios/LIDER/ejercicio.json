@@ -1,0 +1,182 @@
+{
+  "codigo": "LIDER",
+  "peligros": {
+    "titulo": "Encuentra los 4 peligros que debes corregir hoy",
+    "intro": "Iris recorre el área de empaque. Ayúdala a mirar la tarea, no a buscar culpables.",
+    "pista": "Mira la salida, el pasillo, la máquina y a quien acaba de entrar.",
+    "imagen": "peligros.webp",
+    "alt": "Área de empaque con una máquina de faja, una salida, un pasillo, un tablero y varias personas",
+    "puntos": [
+      {
+        "nombre": "Salida de emergencia",
+        "caja": [
+          12.5,
+          44.3,
+          19.4,
+          63.6
+        ],
+        "peligro": true,
+        "titulo": "Las cajas tapan la salida de emergencia.",
+        "texto": "Nadie podría salir rápido. Se despeja ahora y se pregunta por qué falta espacio."
+      },
+      {
+        "nombre": "Faja de la máquina",
+        "caja": [
+          61.5,
+          50,
+          17.7,
+          19.4
+        ],
+        "peligro": true,
+        "titulo": "La máquina funciona sin su guarda.",
+        "texto": "Puede atrapar una mano. Primero se detiene. Después se averigua por qué quitaron la guarda."
+      },
+      {
+        "nombre": "Jefe que entra",
+        "caja": [
+          84.2,
+          58.8,
+          10.6,
+          44.2
+        ],
+        "peligro": true,
+        "titulo": "El jefe entra sin lentes donde todos deben usarlos.",
+        "texto": "Está expuesto y da un mal ejemplo. La regla también es para él, aunque entre un minuto."
+      },
+      {
+        "nombre": "Cable en el pasillo",
+        "caja": [
+          34,
+          90.3,
+          14.8,
+          17.8
+        ],
+        "peligro": true,
+        "titulo": "Un cable cruza el pasillo.",
+        "texto": "Alguien puede tropezar. Se retira y se busca la causa: tal vez falta un tomacorriente cerca."
+      },
+      {
+        "nombre": "Conversación aparte",
+        "caja": [
+          35.5,
+          60.7,
+          22.2,
+          37.2
+        ],
+        "peligro": false,
+        "titulo": "Conversan a solas y con la tarea en pausa.",
+        "texto": "Bien: así es más fácil contar qué está pasando. Sigue buscando."
+      },
+      {
+        "nombre": "Tablero de reportes",
+        "caja": [
+          34.9,
+          26.1,
+          19.8,
+          27.8
+        ],
+        "peligro": false,
+        "titulo": "El tablero muestra qué se hizo con cada reporte.",
+        "texto": "Bien: quien avisa recibe una respuesta. Aquí no está el problema."
+      }
+    ]
+  },
+  "pasos": {
+    "parte": 1,
+    "titulo": "¿Cómo llevas la conversación?",
+    "intro": "Ves que alguien carga sacos sobre el hombro, aunque hay una carretilla.",
+    "cierre": "Eso es observar para corregir, no para sancionar.",
+    "pasos": [
+      {
+        "titulo": "Observa la tarea",
+        "texto": "Mira el lugar, el equipo y cómo se trabaja",
+        "porque": "Todavía no sabes qué ocurre en esa tarea. Mira antes de acercarte."
+      },
+      {
+        "titulo": "Pide una pausa",
+        "texto": "Acércate sin asustar y conversen a solas",
+        "porque": "Ya viste la tarea. Para hablar con calma, falta que se detenga y puedan estar a solas."
+      },
+      {
+        "titulo": "Cuenta lo que viste",
+        "texto": "Di un hecho, sin juzgar a la persona",
+        "porque": "Ya están a solas. La otra persona necesita saber de qué quieres hablar."
+      },
+      {
+        "titulo": "Pregunta y escucha",
+        "texto": "Averigua qué hace difícil usar la carretilla",
+        "porque": "Ya sabe qué viste. Antes de buscar una solución, conoce su razón."
+      },
+      {
+        "titulo": "Acuerden un cambio",
+        "texto": "Qué se hará, quién y cuándo",
+        "porque": "Ya conoces la causa: la carretilla tiene una rueda trabada. Falta decidir qué se hará."
+      },
+      {
+        "titulo": "Vuelve a ver",
+        "texto": "Comprueba en el lugar si el cambio funciona",
+        "porque": "Ya hay un acuerdo. Falta comprobar que resolvió el problema."
+      }
+    ]
+  },
+  "decidir": {
+    "decisiones": [
+      {
+        "pregunta": "Falta una hora para el despacho. Sonia te avisa que la guarda de su selladora está suelta. ¿Qué haces?",
+        "imagen": "d1.webp",
+        "alt": "Una trabajadora le muestra a su jefa una máquina selladora con la guarda suelta",
+        "opciones": [
+          {
+            "texto": "Le agradezco, lo anoto y lo veo tras el despacho",
+            "correcta": false,
+            "titulo": "La guarda se soltó con la máquina en marcha.",
+            "porque": "Sonia avisó a tiempo, pero siguió expuesta. Agradecer no basta: hay que actuar.",
+            "imagen": "d1-a.webp"
+          },
+          {
+            "texto": "Pongo ahí a alguien con más experiencia",
+            "correcta": false,
+            "titulo": "Ahora el expuesto es otro.",
+            "porque": "La experiencia no reemplaza una guarda. Y Sonia puede pensar que la moviste por avisar.",
+            "imagen": "d1-b.webp"
+          },
+          {
+            "texto": "Paro la selladora y le digo a Sonia qué haré",
+            "correcta": true,
+            "titulo": "Repararon la guarda y Sonia supo qué pasó.",
+            "porque": "El despacho salió más tarde, pero nadie se expuso. La próxima vez, también avisará.",
+            "imagen": "d1-c.webp"
+          }
+        ]
+      },
+      {
+        "pregunta": "Vas a cruzar una zona donde se usa casco para dar un recado. El tuyo quedó en la oficina. ¿Qué haces?",
+        "imagen": "d2.webp",
+        "alt": "Un jefe sin casco frente a la entrada de una obra señalizada",
+        "opciones": [
+          {
+            "texto": "Regreso a buscar mi casco, aunque me demore",
+            "correcta": true,
+            "titulo": "El recado llegó cinco minutos después.",
+            "porque": "El equipo vio que la regla es para todos. Ese ejemplo queda.",
+            "imagen": "d2-a.webp"
+          },
+          {
+            "texto": "Le pido prestado el casco a quien está por salir",
+            "correcta": false,
+            "titulo": "Un trabajador se quedó sin casco dentro de la zona.",
+            "porque": "Le pasaste tu riesgo a otra persona. Y a un jefe es difícil decirle que no.",
+            "imagen": "d2-b.webp"
+          },
+          {
+            "texto": "Entro solo hasta el borde y hablo rápido",
+            "correcta": false,
+            "titulo": "Al día siguiente, dos personas entraron sin casco.",
+            "porque": "Dijeron: «Es solo un minuto». Aprendieron de lo que te vieron hacer.",
+            "imagen": "d2-c.webp"
+          }
+        ]
+      }
+    ]
+  }
+}
