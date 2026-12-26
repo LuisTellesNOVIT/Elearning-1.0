@@ -179,10 +179,10 @@ export async function generarLibroUsuarios(
   return Buffer.from(await libro.xlsx.writeBuffer());
 }
 
-const normalizarTitulo = (t: string): string =>
+export const normalizarTitulo = (t: string): string =>
   t.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\*/g, '').trim().toLowerCase();
 
-function textoCelda(celda: ExcelJS.Cell): string {
+export function textoCelda(celda: ExcelJS.Cell): string {
   // `text` es lo que muestra Excel: números, fórmulas, enlaces y texto enriquecido como texto.
   return celda.value === null || celda.value === undefined ? '' : celda.text.trim();
 }

@@ -8,6 +8,8 @@ import { EmpresasEmifastService } from './empresas-emifast.service.js';
 import { GuardEmifast } from './guard-emifast.js';
 import { IntegracionesEmifast } from './integracion-emifast.js';
 import { LotesEmifastService } from './lotes-emifast.service.js';
+import { PlanillaExcelController } from './planilla-excel.controller.js';
+import { PlanillaExcelService } from './planilla-excel.service.js';
 import { SincronizacionEmifastService } from './sincronizacion-emifast.service.js';
 import { CLAVE_TOKEN_EMIFAST, crearClaveTokenEmifast } from './token-emifast.js';
 
@@ -20,13 +22,14 @@ import { CLAVE_TOKEN_EMIFAST, crearClaveTokenEmifast } from './token-emifast.js'
 @Module({
   // T-40 (#290): la planilla matricula por ruta con MatriculaRutasService (HU-A07, #80).
   imports: [RutasModule],
-  controllers: [OauthEmifastController, EmifastController],
+  controllers: [OauthEmifastController, EmifastController, PlanillaExcelController],
   providers: [
     IntegracionesEmifast,
     AvisosEmifast,
     LotesEmifastService,
     EmpresasEmifastService,
     SincronizacionEmifastService,
+    PlanillaExcelService,
     GuardEmifast,
     {
       provide: CLAVE_TOKEN_EMIFAST,

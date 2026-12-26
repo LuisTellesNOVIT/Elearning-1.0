@@ -5,6 +5,7 @@ import {
   asegurarAutomatizacionesBase,
   type ContextoRls,
   CONTEXTO_SISTEMA,
+  registrarAuditoria,
   type TransaccionPrisma,
 } from '@novit/db';
 import {
@@ -31,7 +32,7 @@ import {
 } from '@novit/reglas';
 import { BaseDatos } from '../../base-datos/base-datos.js';
 import { type ErrorDeCampo, ErrorApi } from '../../comun/error-api.js';
-import { conflicto, errorValidacion } from '../../comun/errores-negocio.js';
+import { conflicto, errorValidacion, esViolacionUnica } from '../../comun/errores-negocio.js';
 import {
   ALMACEN_ARCHIVOS,
   type AlmacenArchivos,
@@ -100,7 +101,7 @@ interface AvisosEmpresa {
   sin_admin: string | null;
 }
 
-interface CuerpoEmpresa {
+export interface CuerpoEmpresa {
   razon_social: string;
   rubro: Rubro;
   emifast_id: string | null;
@@ -132,7 +133,7 @@ const MENSAJES_ADMIN = {
   deBaja: 'El admin está dado de baja en la empresa: la empresa quedó sin admin.',
 } as const;
 
-function validarCuerpoEmpresa(cuerpo: unknown): CuerpoEmpresa {
+export function validarCuerpoEmpresa(cuerpo: unknown): CuerpoEmpresa {
   const c = (typeof cuerpo === 'object' && cuerpo !== null ? cuerpo : {}) as Record<
     string,
     unknown
@@ -198,6 +199,71 @@ function validarCuerpoEmpresa(cuerpo: unknown): CuerpoEmpresa {
   };
 }
 
+type CodigoAdmin =
+  'NOMBRES_INVALIDOS' | 'CORREO_REQUERIDO' | 'CORREO_INVALIDO' | 'DOCUMENTO_INVALIDO';
+
+interface AdminValido {
+  tipo_documento: TipoDocumento;
+  nro_documento: string;
+  nombres: string;
+  apellido_paterno: string;
+  apellido_materno: string | null;
+  email: string;
+  celular: string | null;
+}
+
+/** Datos del admin inicial (RN-ORG-08). Los usan el PUT de Emifast y la revisión del Excel. */
+export function validarAdminInicial(
+  entrada: unknown,
+): { ok: true; valor: AdminValido } | { ok: false; codigo: CodigoAdmin; mensaje: string } {
+  const a = (typeof entrada === 'object' && entrada !== null ? entrada : {}) as Record<
+    string,
+    unknown
+  >;
+  const fallo = (codigo: CodigoAdmin, mensaje: string) => ({ ok: false as const, codigo, mensaje });
+  const nombres = typeof a.nombres === 'string' ? normalizarNombres(a.nombres) : null;
+  const paterno =
+    typeof a.apellido_paterno === 'string' ? normalizarApellido(a.apellido_paterno) : null;
+  const materno =
+    typeof a.apellido_materno === 'string' && a.apellido_materno.trim() !== ''
+      ? normalizarApellido(a.apellido_materno)
+      : null;
+  if (
+    nombres === null ||
+    !nombres.ok ||
+    paterno === null ||
+    !paterno.ok ||
+    (materno !== null && !materno.ok)
+  ) {
+    return fallo('NOMBRES_INVALIDOS', MENSAJES_ADMIN.nombres);
+  }
+  if (typeof a.email !== 'string' || a.email.trim() === '') {
+    return fallo('CORREO_REQUERIDO', MENSAJES_ADMIN.sinCorreo);
+  }
+  const correo = normalizarCorreo(a.email);
+  if (!correo.ok) return fallo('CORREO_INVALIDO', MENSAJES_ADMIN.correoInvalido);
+  const tipoTexto = typeof a.tipo_documento === 'string' ? a.tipo_documento.toLowerCase() : 'dni';
+  const tipo: TipoDocumento = esTipoDocumento(tipoTexto) ? tipoTexto : 'dni';
+  const nro =
+    esTipoDocumento(tipoTexto) &&
+    (typeof a.nro_documento === 'string' || typeof a.nro_documento === 'number')
+      ? normalizarDocumento(tipo, String(a.nro_documento))
+      : null;
+  if (nro === null || !nro.ok) return fallo('DOCUMENTO_INVALIDO', MENSAJES_ADMIN.documento);
+  return {
+    ok: true,
+    valor: {
+      tipo_documento: tipo,
+      nro_documento: nro.valor,
+      nombres: nombres.valor,
+      apellido_paterno: paterno.valor,
+      apellido_materno: materno?.valor ?? null,
+      email: correo.valor,
+      celular: typeof a.celular === 'string' ? celularDeEmifast(a.celular) : null,
+    },
+  };
+}
+
 /**
  * Empresas, enlace de activación y cumplimiento de la API de Emifast (RN-INT-10, RN-ORG-01,
  * RN-ORG-08, RN-ACT-02, RN-ACT-16, RN-INT-13; P-122 #221).
@@ -228,24 +294,7 @@ export class EmpresasEmifastService {
     const repetido = await this.lotes.loteRepetido(llamada, 'empresa', cuerpoCrudo, null);
     if (repetido !== null) return this.terminar(llamada, repetido.id);
 
-    // El RUC, la póliza y el emifast_id son únicos en toda la plataforma: los de otra aseguradora
-    // no se ven con la RLS de esta integración y se comprueban con el contexto del sistema.
-    await this.bd.conSistema(async (tx) => {
-      const otra = await tx.empresa.findUnique({
-        where: { ruc },
-        select: { aseguradora_id: true },
-      });
-      if (otra !== null && otra.aseguradora_id !== llamada.aseguradoraId) {
-        throw conflicto(MENSAJE_RUC_DUPLICADO);
-      }
-      const poliza = await tx.polizaSctr.findUnique({
-        where: { numero: d.poliza.numero },
-        select: { empresa: { select: { ruc: true } } },
-      });
-      if (poliza !== null && poliza.empresa.ruc !== ruc) {
-        throw conflicto('Esa póliza SCTR ya es de otra empresa.');
-      }
-    });
+    await this.exigirSinChoques(llamada.aseguradoraId, ruc, d.poliza.numero);
 
     const loteId = randomUUID();
     const payloadKey = clavePayload(llamada.integracionId, loteId);
@@ -273,9 +322,36 @@ export class EmpresasEmifastService {
       );
     } catch (e) {
       await this.almacen.eliminar(payloadKey);
-      throw e;
+      if (!esViolacionUnica(e)) throw e;
+      // Dos envíos simultáneos con la misma clave (RN-INT-17): vale el primero.
+      const otro = await this.lotes.loteRepetido(llamada, 'empresa', cuerpoCrudo, null);
+      if (otro === null) throw e;
+      return this.terminar(llamada, otro.id);
     }
     return this.terminar(llamada, loteId, invitacion);
+  }
+
+  /**
+   * El RUC, la póliza y el emifast_id son únicos en toda la plataforma: los de otra aseguradora no se
+   * ven con la RLS de esta integración y se comprueban con el contexto del sistema.
+   */
+  async exigirSinChoques(aseguradoraId: string, ruc: string, polizaNumero: string): Promise<void> {
+    await this.bd.conSistema(async (tx) => {
+      const otra = await tx.empresa.findUnique({
+        where: { ruc },
+        select: { aseguradora_id: true },
+      });
+      if (otra !== null && otra.aseguradora_id !== aseguradoraId) {
+        throw conflicto(MENSAJE_RUC_DUPLICADO);
+      }
+      const poliza = await tx.polizaSctr.findUnique({
+        where: { numero: polizaNumero },
+        select: { empresa: { select: { ruc: true } } },
+      });
+      if (poliza !== null && poliza.empresa.ruc !== ruc) {
+        throw conflicto('Esa póliza SCTR ya es de otra empresa.');
+      }
+    });
   }
 
   /** La transacción del PUT. Devuelve la invitación del admin creado, si hubo. */
@@ -449,16 +525,34 @@ export class EmpresasEmifastService {
       kit,
       sin_admin: admin?.mensaje ?? null,
     };
-    await tx.sincronizacionEmifast.create({
-      data: {
-        integracion_id: llamada.integracionId,
-        origen: 'webhook',
-        estado: 'lista',
-        empresas: 1,
-        inicio: ahora,
-        fin: this.reloj.ahora(),
-      },
-    });
+    if (llamada.excel === undefined) {
+      await tx.sincronizacionEmifast.create({
+        data: {
+          integracion_id: llamada.integracionId,
+          origen: 'webhook',
+          estado: 'lista',
+          empresas: 1,
+          inicio: ahora,
+          fin: this.reloj.ahora(),
+        },
+      });
+    } else {
+      // RN-INT-21 y RN-SEG-12: quién cargó el Excel, una sola vez aunque se repita la confirmación.
+      await registrarAuditoria(tx, {
+        usuario_id: llamada.excel.usuarioId,
+        empresa_id: empresaId,
+        accion: 'planilla.cargar_excel',
+        entidad: 'lote_emifast',
+        entidad_id: loteId,
+        despues: {
+          archivo: llamada.excel.archivo,
+          total_filas: llamada.excel.totalFilas,
+          con_error: llamada.excel.filasConError,
+          cliente_creado: existente === null,
+        },
+        ip: llamada.excel.ip,
+      });
+    }
     await tx.loteEmifast.update({
       where: { id: loteId },
       data: {
@@ -480,59 +574,13 @@ export class EmpresasEmifastService {
     entrada: unknown,
     ahora: Date,
   ): Promise<{ invitacion: InvitacionPendiente | null } | { error: AdminRespuesta }> {
-    const a = (typeof entrada === 'object' && entrada !== null ? entrada : {}) as Record<
-      string,
-      unknown
-    >;
     const fallo = (codigo: string, mensaje: string) => ({ error: { codigo, mensaje } });
-    const nombres = typeof a.nombres === 'string' ? normalizarNombres(a.nombres) : null;
-    const paterno =
-      typeof a.apellido_paterno === 'string' ? normalizarApellido(a.apellido_paterno) : null;
-    const materno =
-      typeof a.apellido_materno === 'string' && a.apellido_materno.trim() !== ''
-        ? normalizarApellido(a.apellido_materno)
-        : null;
-    if (
-      nombres === null ||
-      !nombres.ok ||
-      paterno === null ||
-      !paterno.ok ||
-      (materno !== null && !materno.ok)
-    ) {
-      return fallo('NOMBRES_INVALIDOS', MENSAJES_ADMIN.nombres);
-    }
-    if (typeof a.email !== 'string' || a.email.trim() === '') {
-      return fallo('CORREO_REQUERIDO', MENSAJES_ADMIN.sinCorreo);
-    }
-    const correo = normalizarCorreo(a.email);
-    if (!correo.ok) return fallo('CORREO_INVALIDO', MENSAJES_ADMIN.correoInvalido);
-    const tipoTexto = typeof a.tipo_documento === 'string' ? a.tipo_documento.toLowerCase() : 'dni';
-    const tipo: TipoDocumento = esTipoDocumento(tipoTexto) ? tipoTexto : 'dni';
-    const nro =
-      esTipoDocumento(tipoTexto) &&
-      (typeof a.nro_documento === 'string' || typeof a.nro_documento === 'number')
-        ? normalizarDocumento(tipo, String(a.nro_documento))
-        : null;
-    if (nro === null || !nro.ok) return fallo('DOCUMENTO_INVALIDO', MENSAJES_ADMIN.documento);
+    const v = validarAdminInicial(entrada);
+    if (!v.ok) return fallo(v.codigo, v.mensaje);
 
     // RN-ORG-08 (T-33 #262): la escritura es la misma del alta manual, de «Convertir» y de «Nombrar
     // admin» (organizacion/alta-empresa.ts).
-    const r = await asignarAdminInicial(
-      tx,
-      contexto,
-      empresaId,
-      {
-        tipo_documento: tipo,
-        nro_documento: nro.valor,
-        nombres: nombres.valor,
-        apellido_paterno: paterno.valor,
-        apellido_materno: materno?.valor ?? null,
-        email: correo.valor,
-        celular: typeof a.celular === 'string' ? celularDeEmifast(a.celular) : null,
-      },
-      'emifast',
-      ahora,
-    );
+    const r = await asignarAdminInicial(tx, contexto, empresaId, v.valor, 'emifast', ahora);
     if ('error' in r) {
       const mensaje = {
         TRABAJADOR_DE_BAJA: MENSAJES_ADMIN.deBaja,
@@ -632,7 +680,7 @@ export class EmpresasEmifastService {
         empresaId: empresa.id,
         razonSocial: empresa.razon_social,
         ruc: empresa.ruc,
-        motivo: `Emifast envió la empresa sin un admin que se pueda invitar. ${avisos.sin_admin}`,
+        motivo: `${llamada.excel === undefined ? 'Emifast envió la empresa' : 'La empresa se cargó por Excel'} sin un admin que se pueda invitar. ${avisos.sin_admin}`,
       });
     }
     await this.bd.conContexto(contexto, async (tx) => {

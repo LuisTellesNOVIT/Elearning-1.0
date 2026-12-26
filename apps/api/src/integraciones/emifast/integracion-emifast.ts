@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { ContextoRls, TransaccionPrisma } from '@novit/db';
 import { FLUJOS_EMIFAST } from '@novit/reglas';
 import { BaseDatos } from '../../base-datos/base-datos.js';
+import { esViolacionUnica } from '../../comun/errores-negocio.js';
 import { CIFRADO_SECRETOS, type CifradoSecretos } from '../../seguridad/cifrado-secretos.js';
 import { leerSecretos } from '../secretos-integracion.js';
 
@@ -11,6 +12,21 @@ export interface LlamadaEmifast {
   aseguradoraId: string;
   /** Idempotency-Key de la solicitud (UUID), si la trajo. */
   idempotencyKey: string | null;
+  /**
+   * T-167 (#614, RN-INT-21): el lote sale de una planilla cargada por Excel en la consola, no de
+   * Emifast. Sigue las mismas reglas, pero no depende de los flujos de la integración, no cuenta como
+   * sincronización, no la deja en requiere_revision ni avisa a Emifast.
+   */
+  excel?: CargaPorExcel;
+}
+
+/** Quién cargó la planilla por Excel, para la auditoría (RN-SEG-12). Sin datos de los trabajadores. */
+export interface CargaPorExcel {
+  usuarioId: string;
+  ip: string | null;
+  archivo: string;
+  totalFilas: number;
+  filasConError: number;
 }
 
 /** Datos de la integración Emifast que necesita la API (03 §4.14 integracion). */
@@ -57,6 +73,44 @@ export class IntegracionesEmifast {
     return this.bd.conSistema((tx) =>
       this.leer(tx, { config: { path: ['client_id'], equals: clientId } }, ahora),
     );
+  }
+
+  /**
+   * Id de la integración Emifast de la aseguradora. lote_emifast exige una: si la aseguradora aún no
+   * la tiene, se crea desactivada y sin credenciales, así Emifast no puede entrar con ella
+   * (T-167 #614, RN-INT-21).
+   */
+  async asegurar(aseguradoraId: string): Promise<string> {
+    const buscar = () =>
+      this.bd.conSistema((tx) =>
+        tx.integracion.findFirst({
+          where: { tipo: 'emifast', aseguradora_id: aseguradoraId },
+          select: { id: true },
+        }),
+      );
+    const existente = await buscar();
+    if (existente !== null) return existente.id;
+    try {
+      const { id } = await this.bd.conSistema((tx) =>
+        tx.integracion.create({
+          data: {
+            tipo: 'emifast',
+            aseguradora_id: aseguradoraId,
+            activa: false,
+            estado: 'desactivada',
+            config: { url_base: null, hora_retorno: '23:59' },
+            secretos_cifrados: new Uint8Array(0),
+          },
+          select: { id: true },
+        }),
+      );
+      return id;
+    } catch (e) {
+      // Doble clic: la otra solicitud la creó primero.
+      const otra = esViolacionUnica(e) ? await buscar() : null;
+      if (otra === null) throw e;
+      return otra.id;
+    }
   }
 
   /** Todas las Emifast activas (tareas programadas). */

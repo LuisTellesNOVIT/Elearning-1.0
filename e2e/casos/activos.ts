@@ -351,6 +351,11 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-EMI-19',
   'CP-EMI-20',
   'CP-EMI-21',
+  // T-167 · Cliente y usuarios por Excel (#614): pasos en casos/pasos/planilla-excel.ts. CP-EMI-23 y
+  // CP-EMI-26 se prueban en apps/api/test/planilla-excel.integracion.test.ts.
+  'CP-EMI-22',
+  'CP-EMI-24',
+  'CP-EMI-25',
   'CP-ACT-01',
   'CP-ACT-02',
   'CP-ACT-17',

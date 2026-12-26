@@ -34,6 +34,7 @@ import {
 import { CabeceraPantalla } from '../../../admin/comun/cabecera-pantalla';
 import tabla from '../../../admin/comun/tabla.module.css';
 import estilos from './activacion.module.css';
+import { CargaExcel } from './carga-excel';
 
 /**
  * Consola › Activación (HU-S05 #79; DF §6.6; prototipo: Superadmin NOVIT → Activación). Indicadores,
@@ -85,6 +86,7 @@ function ContenidoActivacion() {
   const [aviso, setAviso] = useState<Aviso | null>(null);
   const [filtro, setFiltro] = useState<Filtro>(filtroInicial);
   const [empresa, setEmpresa] = useState<string | null>(empresaInicial);
+  const [porExcel, setPorExcel] = useState(false);
 
   const cargar = useCallback(async () => {
     try {
@@ -140,7 +142,29 @@ function ContenidoActivacion() {
             hay que incluir en la póliza.
           </p>
         }
+        acciones={
+          // RN-INT-21 (T-167 #614): si Emifast no funciona, el cliente y sus usuarios entran por Excel.
+          porExcel ? undefined : (
+            <Boton
+              variante="secundario"
+              onClick={() => {
+                setPorExcel(true);
+              }}
+            >
+              Cargar por Excel
+            </Boton>
+          )
+        }
       />
+      {porExcel ? (
+        <CargaExcel
+          eligeAseguradora={consolidado}
+          alCerrar={() => {
+            setPorExcel(false);
+          }}
+          alTerminar={cargar}
+        />
+      ) : null}
       <div aria-live="polite">
         {aviso !== null ? <Alerta tono={aviso.tono}>{aviso.texto}</Alerta> : null}
       </div>

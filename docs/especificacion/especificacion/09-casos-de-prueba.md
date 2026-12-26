@@ -2,7 +2,7 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
-392 casos de aceptación con pasos, resultado esperado y Gherkin listo para Playwright / Jest.
+397 casos de aceptación con pasos, resultado esperado y Gherkin listo para Playwright / Jest.
 
 Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca un caso que NOVIT todavía no aprobó. `@reemplazado` marca un caso que otro reemplazó: conserva su código, pero la e2e no lo ejecuta ni lo cuenta, y su nota dice qué caso lo reemplaza (CP-INT-12, T-58 #377).
 
@@ -11786,6 +11786,156 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
     Entonces Las tres responden 404 y no cambian nada en la empresa de la segunda
 ```
 
+### CP-EMI-22 · Cliente y usuarios por Excel cuando Emifast no funciona
+
+**Actor:** Admin aseguradora · **Reglas:** RN-INT-21, RN-INT-18, RN-INT-19 · **Prioridad:** Crítica
+
+**Dado** un cliente que no existe y la aseguradora sin conexión con Emifast
+
+**Pasos**
+
+1. El admin de aseguradora revisa en «Cargar por Excel» un archivo con el cliente, su admin y 3 usuarios, uno con el DNI mal escrito
+2. Confirma la carga
+
+**Resultado esperado**
+
+- Antes de confirmar ve el cliente nuevo, 2 usuarios nuevos y la fila con error, y no se guarda ni se envía nada
+- El cliente queda con su póliza, su enlace de activación y su admin invitado
+- El usuario sin correo queda pre_matriculado y el que tiene correo queda invitado
+- El Excel de errores trae solo la fila del DNI mal escrito
+
+**Nota:** Lo redactó PAX en T-167 (#614), con lo aprobado por NOVIT el 26/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso.
+
+```gherkin
+  @CP-EMI-22 @crítica @propuesto
+  Escenario: Cliente y usuarios por Excel cuando Emifast no funciona
+    Dado un cliente que no existe y la aseguradora sin conexión con Emifast
+    Cuando El admin de aseguradora revisa en «Cargar por Excel» un archivo con el cliente, su admin y 3 usuarios, uno con el DNI mal escrito
+    Y Confirma la carga
+    Entonces Antes de confirmar ve el cliente nuevo, 2 usuarios nuevos y la fila con error, y no se guarda ni se envía nada
+    Y El cliente queda con su póliza, su enlace de activación y su admin invitado
+    Y El usuario sin correo queda pre_matriculado y el que tiene correo queda invitado
+    Y El Excel de errores trae solo la fila del DNI mal escrito
+```
+
+### CP-EMI-23 · El Excel no duplica ni da de baja
+
+**Actor:** Admin aseguradora y Emifast · **Reglas:** RN-INT-21, RN-INT-17 · **Prioridad:** Crítica
+
+**Dado** un cliente cargado por Excel con dos trabajadores y su admin
+
+**Pasos**
+
+1. El admin de aseguradora confirma dos veces la misma revisión
+2. Carga otro archivo del cliente con uno solo de los trabajadores y otro admin
+3. Emifast vuelve a funcionar y envía al mismo trabajador
+
+**Resultado esperado**
+
+- La carga repetida se hace una sola vez
+- El trabajador que no vino en el segundo archivo sigue en la planilla y el admin no cambia
+- El trabajador que envía Emifast sigue siendo uno solo, con una matrícula por curso
+
+**Nota:** Lo redactó PAX en T-167 (#614), con lo aprobado por NOVIT el 26/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso.
+
+```gherkin
+  @CP-EMI-23 @crítica @propuesto
+  Escenario: El Excel no duplica ni da de baja
+    Dado un cliente cargado por Excel con dos trabajadores y su admin
+    Cuando El admin de aseguradora confirma dos veces la misma revisión
+    Y Carga otro archivo del cliente con uno solo de los trabajadores y otro admin
+    Y Emifast vuelve a funcionar y envía al mismo trabajador
+    Entonces La carga repetida se hace una sola vez
+    Y El trabajador que no vino en el segundo archivo sigue en la planilla y el admin no cambia
+    Y El trabajador que envía Emifast sigue siendo uno solo, con una matrícula por curso
+```
+
+### CP-EMI-24 · Quién puede cargar por Excel
+
+**Actor:** Admin aseguradora, admin de empresa, supervisor y trabajador · **Reglas:** RN-INT-21, RN-SEG-08 · **Prioridad:** Crítica
+
+**Dado** dos aseguradoras y un cliente de la primera cargado por Excel
+
+**Pasos**
+
+1. El admin de empresa, el supervisor y el trabajador intentan revisar un archivo
+2. El admin de la segunda aseguradora revisa el archivo del cliente de la primera y pide el resultado de su carga
+
+**Resultado esperado**
+
+- Los tres reciben 403 SIN_PERMISO
+- El admin de la segunda aseguradora recibe 409 al revisar y 404 al pedir el resultado
+
+**Nota:** Lo redactó PAX en T-167 (#614), con lo aprobado por NOVIT el 26/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso.
+
+```gherkin
+  @CP-EMI-24 @crítica @propuesto
+  Escenario: Quién puede cargar por Excel
+    Dado dos aseguradoras y un cliente de la primera cargado por Excel
+    Cuando El admin de empresa, el supervisor y el trabajador intentan revisar un archivo
+    Y El admin de la segunda aseguradora revisa el archivo del cliente de la primera y pide el resultado de su carga
+    Entonces Los tres reciben 403 SIN_PERMISO
+    Y El admin de la segunda aseguradora recibe 409 al revisar y 404 al pedir el resultado
+```
+
+### CP-EMI-25 · Plantilla vacía, ejemplo y archivo que no corresponde
+
+**Actor:** Admin aseguradora · **Reglas:** RN-INT-21 · **Prioridad:** Alta
+
+**Dado** la plantilla y el ejemplo descargados de «Cargar por Excel»
+
+**Pasos**
+
+1. El admin de aseguradora revisa la plantilla vacía
+2. Revisa un Excel que no es la plantilla
+3. Revisa el ejemplo lleno
+
+**Resultado esperado**
+
+- La plantilla vacía y el otro Excel responden un mensaje claro
+- El ejemplo se revisa sin errores, con 5 usuarios, y no se puede confirmar
+- No se guarda ningún cliente
+
+**Nota:** Lo redactó PAX en T-167 (#614), con lo aprobado por NOVIT el 26/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso.
+
+```gherkin
+  @CP-EMI-25 @alta @propuesto
+  Escenario: Plantilla vacía, ejemplo y archivo que no corresponde
+    Dado la plantilla y el ejemplo descargados de «Cargar por Excel»
+    Cuando El admin de aseguradora revisa la plantilla vacía
+    Y Revisa un Excel que no es la plantilla
+    Y Revisa el ejemplo lleno
+    Entonces La plantilla vacía y el otro Excel responden un mensaje claro
+    Y El ejemplo se revisa sin errores, con 5 usuarios, y no se puede confirmar
+    Y No se guarda ningún cliente
+```
+
+### CP-EMI-26 · Quien se cargó por Excel solo con DNI se activa con el QR
+
+**Actor:** Trabajador · **Reglas:** RN-INT-21, RN-ACT-01, RN-ACT-13 · **Prioridad:** Crítica
+
+**Dado** un cliente cargado por Excel con dos trabajadores que solo tienen DNI y nombres
+
+**Pasos**
+
+1. Uno de ellos se activa con el QR de su empresa
+
+**Resultado esperado**
+
+- Queda activo con su correo y su PIN
+- La empresa pasa de 0 % a 50 % en Activación
+
+**Nota:** Lo redactó PAX en T-167 (#614), con lo aprobado por NOVIT el 26/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso.
+
+```gherkin
+  @CP-EMI-26 @crítica @propuesto
+  Escenario: Quien se cargó por Excel solo con DNI se activa con el QR
+    Dado un cliente cargado por Excel con dos trabajadores que solo tienen DNI y nombres
+    Cuando Uno de ellos se activa con el QR de su empresa
+    Entonces Queda activo con su correo y su PIN
+    Y La empresa pasa de 0 % a 50 % en Activación
+```
+
 ## Cobertura de reglas
 
 171 reglas; las 171 aparecen en al menos un caso (campo «Reglas»). RN-USR-09 tiene su primer caso en CP-EMI-19 (#225), y RN-LOG-01 a RN-LOG-08 (P-133, #254), en CP-LOG-01 a CP-LOG-07.
@@ -11836,6 +11986,8 @@ T-135 (#562) agrega RN-NOT-08 a RN-NOT-10 (plantillas de correo por rol, momento
 
 T-160 (#601) agrega RN-RPS-01 a RN-RPS-07 (repaso después de aprobar, aprobado por NOVIT el 25/12/2026) y CP-RPS-01 a CP-RPS-07 con la etiqueta `@propuesto`. Activa CP-RPS-01 a CP-RPS-05 en `e2e/casos/activos.ts`; CP-RPS-06 y CP-RPS-07 se prueban en la integración de la API: en total, 392 códigos CP; la e2e cuenta 391. CP-NOT-19 pasa a 58 plantillas.
 
+T-167 (#614) agrega RN-INT-21 (cliente y usuarios por Excel cuando Emifast no funcione, aprobado por NOVIT el 26/12/2026) y CP-EMI-22 a CP-EMI-26 con la etiqueta `@propuesto`. Activa CP-EMI-22, CP-EMI-24 y CP-EMI-25 en `e2e/casos/activos.ts`; CP-EMI-23 y CP-EMI-26 se prueban en la integración de la API: en total, 397 códigos CP.
+
 | Módulo | Reglas | Con caso | Sin caso |
 | --- | --- | --- | --- |
 | ORG · Organización y empresas | 8 | 8 | — |
@@ -11855,5 +12007,5 @@ T-160 (#601) agrega RN-RPS-01 a RN-RPS-07 (repaso después de aprobar, aprobado 
 | REP · Reportes | 4 | 4 | — |
 | LEA · Leads FeSeguros | 5 | 5 | — |
 | ACT · Activación de trabajadores (autoservicio por DNI) | 16 | 16 | — |
-| INT · Integraciones | 18 | 18 | — |
-| **Total** | **178** | **178** | **0** |
+| INT · Integraciones | 19 | 19 | — |
+| **Total** | **179** | **179** | **0** |
