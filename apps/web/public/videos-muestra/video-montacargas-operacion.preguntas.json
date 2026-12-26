@@ -1,0 +1,30 @@
+[
+  {
+    "momento": 20.2,
+    "pregunta": "La bocina no suena, pero todo lo demás funciona. ¿Qué haces?",
+    "opciones": ["Lo uso y aviso con la voz", "No lo uso y aviso", "Lo uso solo en el patio"],
+    "correcta": 1,
+    "bien": "Con un defecto, el equipo queda fuera de servicio.",
+    "mal": "Si algo falla, no se usa. Se avisa para que lo reparen."
+  },
+  {
+    "momento": 33.9,
+    "pregunta": "La carga te tapa el frente. ¿Cómo avanzas?",
+    "opciones": [
+      "En reversa, mirando hacia atrás",
+      "De frente, asomado por un lado",
+      "De frente, con la carga más alta"
+    ],
+    "correcta": 0,
+    "bien": "Así ves por dónde vas.",
+    "mal": "Asomarte o levantar la carga trae otro riesgo. Ve en reversa y mira hacia atrás."
+  },
+  {
+    "momento": 40.3,
+    "pregunta": "Vas a bajar una rampa con carga. ¿Cómo la bajas?",
+    "opciones": ["De frente, muy despacio", "De lado, para frenar mejor", "En reversa, sin girar"],
+    "correcta": 2,
+    "bien": "La carga queda del lado de arriba y no se desliza hacia delante.",
+    "mal": "La carga debe quedar del lado de arriba: se baja en reversa y sin girar."
+  }
+]

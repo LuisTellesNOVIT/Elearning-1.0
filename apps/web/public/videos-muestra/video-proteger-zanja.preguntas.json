@@ -1,0 +1,38 @@
+[
+  {
+    "momento": 19.7,
+    "pregunta": "La zanja se revisó temprano y a media mañana llovió. ¿Qué toca?",
+    "opciones": [
+      "Revisarla otra vez antes de entrar",
+      "Entrar, porque ya está aprobada",
+      "Esperar a que el fondo seque y entrar"
+    ],
+    "correcta": 0,
+    "bien": "El agua cambia el terreno y su resistencia.",
+    "mal": "La lluvia cambió el terreno. La revisión de antes ya no basta."
+  },
+  {
+    "momento": 34.0,
+    "pregunta": "¿Qué hace el asistente mientras hay alguien abajo?",
+    "opciones": [
+      "Avanza con el siguiente tramo",
+      "Baja a ayudar si falta poco",
+      "Se queda arriba, en contacto"
+    ],
+    "correcta": 2,
+    "bien": "Así ve el terreno y puede pedir ayuda.",
+    "mal": "No deja su lugar: observa, habla y pide ayuda si hace falta."
+  },
+  {
+    "momento": 48.9,
+    "pregunta": "Un compañero quedó atrapado por un derrumbe. ¿Qué haces?",
+    "opciones": [
+      "Bajo con una lampa a liberarlo",
+      "Alejo a todos y llamo al 116 y al 106",
+      "Pido que lo saque la excavadora"
+    ],
+    "correcta": 1,
+    "bien": "Puede haber otro derrumbe. El rescate es para equipos preparados.",
+    "mal": "Puede caer más tierra sobre los dos. Aleja a todos y llama."
+  }
+]

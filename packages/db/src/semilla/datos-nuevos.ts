@@ -9,6 +9,10 @@ import { PREGUNTAS as BANCO_IPERC } from './bancos/iperc.js';
 import { PREGUNTAS as BANCO_ESTRES } from './bancos/estres.js';
 import { PREGUNTAS as BANCO_HOSTIG } from './bancos/hostig.js';
 import { PREGUNTAS as BANCO_COMITE } from './bancos/comite.js';
+import { PREGUNTAS as BANCO_LIDER } from './bancos/lider.js';
+import { PREGUNTAS as BANCO_IZAJE } from './bancos/izaje.js';
+import { PREGUNTAS as BANCO_EXCAV } from './bancos/excav.js';
+import { PREGUNTAS as BANCO_MONTAC } from './bancos/montac.js';
 import type { PreguntaSemilla } from './bancos/preguntas.js';
 import type { CursoCatalogoSemilla } from './datos-catalogo.js';
 import { muestra } from './datos-etapa-1.js';
@@ -22,8 +26,13 @@ import * as IPERC from './nuevos/iperc.js';
 import * as ESTRES from './nuevos/estres.js';
 import * as HOSTIG from './nuevos/hostig.js';
 import * as COMITE from './nuevos/comite.js';
+import * as LIDER from './nuevos/lider.js';
+import * as IZAJE from './nuevos/izaje.js';
+import * as EXCAV from './nuevos/excav.js';
+import * as MONTAC from './nuevos/montac.js';
 import type { CursoRehecho } from './partes.js';
 import { VIDEOS_GESTION as C } from './videos-gestion.js';
+import { VIDEOS_CAMPO as K } from './videos-campo.js';
 import { VIDEOS_NUEVOS as V } from './videos-nuevos.js';
 
 interface Contenido {
@@ -148,6 +157,63 @@ const CURSOS = [
       C.inspeccion,
       'Del recorrido a la solución',
       'Hugo recorre la lavandería',
+    ],
+  ]),
+  // T-166 (#613): liderazgo y tareas de alto riesgo, aprobados por NOVIT el 26/12/2026.
+  curso(LIDER, BANCO_LIDER, [
+    [
+      'Observar y conversar sin sancionar',
+      K.conversar,
+      'Observa, pregunta y acuerda un cambio',
+      'El guante de Abel',
+    ],
+    [
+      'Reconocer, corregir y dar el ejemplo',
+      K.ejemplo,
+      'Ejemplo, reconocimiento y respuesta',
+      'Debajo de la camioneta',
+    ],
+  ]),
+  curso(IZAJE, BANCO_IZAJE, [
+    [
+      'Revisa antes de izar',
+      K.revisarIzaje,
+      'Peso, aparejos y zona de izaje',
+      'La bomba sin placa',
+    ],
+    [
+      'Señales claras y nadie debajo',
+      K.senales,
+      'Señales de mano y zona de caída',
+      'Las vigas del segundo piso',
+    ],
+  ]),
+  curso(EXCAV, BANCO_EXCAV, [
+    [
+      'Reconoce lo que puede fallar',
+      K.zanja,
+      'Derrumbes, redes enterradas y bordes',
+      'El tubo que nadie conocía',
+    ],
+    [
+      'Protege antes de entrar',
+      K.proteger,
+      'Protección, escalera, aire y rescate',
+      'Después del temblor',
+    ],
+  ]),
+  curso(MONTAC, BANCO_MONTAC, [
+    [
+      'Rutas, puntos ciegos y prioridad',
+      K.peatones,
+      'Camina, cruza y cede el paso',
+      'La guía de Milagros',
+    ],
+    [
+      'Inspección, carga estable y estacionamiento',
+      K.operar,
+      'Revisar, cargar, circular y estacionar',
+      'El turno de Wilmer',
     ],
   ]),
 ];

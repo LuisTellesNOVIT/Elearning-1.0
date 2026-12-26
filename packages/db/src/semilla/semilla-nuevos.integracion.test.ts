@@ -55,7 +55,7 @@ describe('Carga de los cursos nuevos (T-156 #593)', () => {
             },
           });
         const cursos = await leer();
-        expect(cursos).toHaveLength(8);
+        expect(cursos).toHaveLength(12);
         for (const c of cursos) {
           expect(c.estado).toBe('publicado');
           expect(c.evaluacion).not.toBeNull();
@@ -72,7 +72,7 @@ describe('Carga de los cursos nuevos (T-156 #593)', () => {
 
         const otra = await cargarCursosNuevos(tx);
         expect(otra.map((r) => [r.curso, r.partes, r.ejercicios])).toEqual(
-          Array(8).fill(['editado', 'al_dia', 'al_dia']),
+          Array(12).fill(['editado', 'al_dia', 'al_dia']),
         );
         expect(await leer()).toEqual(cursos);
 
@@ -87,7 +87,10 @@ describe('Carga de los cursos nuevos (T-156 #593)', () => {
             where: { nombre: { in: nombres } },
             orderBy: { id: 'asc' },
             include: {
-              cursos: { orderBy: { orden: 'asc' }, include: { curso: { select: { codigo: true } } } },
+              cursos: {
+                orderBy: { orden: 'asc' },
+                include: { curso: { select: { codigo: true } } },
+              },
             },
           });
         const rutas = await leerRutas();
