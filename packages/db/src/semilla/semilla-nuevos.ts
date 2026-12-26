@@ -3,7 +3,8 @@
 // editó uno de estos cursos en la consola, lo respeta. Debe correr dentro de una transacción.
 import type { Prisma } from '../generado/client.js';
 import { CURSOS_NUEVOS, PARTES_NUEVAS } from './datos-nuevos.js';
-import { cargarSemillaCatalogo } from './semilla-catalogo.js';
+import { RUTAS_NUEVAS } from './rutas-nuevas.js';
+import { cargarSemillaCatalogo, type ResumenSemillaCatalogo } from './semilla-catalogo.js';
 import { agregarEjercicios } from './semilla-ejercicios.js';
 import { rehacerCurso } from './semilla-rehacer.js';
 
@@ -29,4 +30,12 @@ export async function cargarCursosNuevos(tx: Prisma.TransactionClient): Promise<
     });
   }
   return resultado;
+}
+
+/** Rutas con los cursos nuevos (T-166 #613). Va después de los cursos; una ruta que ya existe no se toca. */
+export async function cargarRutasNuevas(
+  tx: Prisma.TransactionClient,
+): Promise<ResumenSemillaCatalogo['rutas']> {
+  // Los cursos ya cargados se respetan («editado»): van solo para que la ruta encuentre sus ids.
+  return (await cargarSemillaCatalogo(tx, { cursos: CURSOS_NUEVOS, rutas: RUTAS_NUEVAS })).rutas;
 }

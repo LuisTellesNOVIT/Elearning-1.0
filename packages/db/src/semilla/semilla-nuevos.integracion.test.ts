@@ -3,7 +3,8 @@ import { crearClientePrisma, type PrismaClient } from '../index.js';
 import { serializarSemilla } from '../pruebas/semilla.js';
 import { CURSOS_NUEVOS } from './datos-nuevos.js';
 import { cargarSemilla } from './index.js';
-import { cargarCursosNuevos } from './semilla-nuevos.js';
+import { RUTAS_NUEVAS } from './rutas-nuevas.js';
+import { cargarCursosNuevos, cargarRutasNuevas } from './semilla-nuevos.js';
 
 // T-156 (#593): los cursos nuevos sobre la semilla base, en una transacción que se deshace.
 
@@ -54,7 +55,7 @@ describe('Carga de los cursos nuevos (T-156 #593)', () => {
             },
           });
         const cursos = await leer();
-        expect(cursos).toHaveLength(8);
+        expect(cursos).toHaveLength(12);
         for (const c of cursos) {
           expect(c.estado).toBe('publicado');
           expect(c.evaluacion).not.toBeNull();
@@ -71,9 +72,43 @@ describe('Carga de los cursos nuevos (T-156 #593)', () => {
 
         const otra = await cargarCursosNuevos(tx);
         expect(otra.map((r) => [r.curso, r.partes, r.ejercicios])).toEqual(
-          Array(8).fill(['editado', 'al_dia', 'al_dia']),
+          Array(12).fill(['editado', 'al_dia', 'al_dia']),
         );
         expect(await leer()).toEqual(cursos);
+
+        // T-166 (#613): las rutas van activas y sin asignar, y repetir no las toca.
+        const nombres = RUTAS_NUEVAS.map((r) => r.nombre);
+        const asignadas = await tx.rutaAsignacion.count();
+        expect((await cargarRutasNuevas(tx)).map((r) => [r.nombre, r.accion])).toEqual(
+          nombres.map((n) => [n, 'creada']),
+        );
+        const leerRutas = () =>
+          tx.ruta.findMany({
+            where: { nombre: { in: nombres } },
+            orderBy: { id: 'asc' },
+            include: {
+              cursos: {
+                orderBy: { orden: 'asc' },
+                include: { curso: { select: { codigo: true } } },
+              },
+            },
+          });
+        const rutas = await leerRutas();
+        expect(rutas.map((r) => [r.estado, r.cursos.map((c) => c.curso.codigo)])).toEqual(
+          RUTAS_NUEVAS.map((r) => ['activa', r.cursos]),
+        );
+        for (const { cursos: pasos } of rutas) {
+          expect(pasos.map((c) => c.prerrequisito_curso_id)).toEqual(
+            pasos.map((_, i) => pasos[i - 1]?.curso_id ?? null),
+          );
+        }
+        expect((await cargarRutasNuevas(tx)).map((r) => r.accion)).toEqual(
+          nombres.map(() => 'existente'),
+        );
+        expect(await leerRutas()).toEqual(rutas);
+        expect(await leer()).toEqual(cursos);
+        expect(await tx.rutaAsignacion.count()).toBe(asignadas);
+        expect(await tx.matricula.count()).toBe(matriculas);
         throw new Deshacer();
       },
       { timeout: 120_000, maxWait: 30_000 },

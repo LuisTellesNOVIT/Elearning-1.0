@@ -1624,6 +1624,276 @@ export const GUIAS_CHARLA: readonly GuiaCharla[] = [
     parar: 'encuentras un peligro inminente: no esperes a la reunión ni al informe.',
     compromiso: 'Conozco a quien me representa y le aviso de los peligros que veo.',
   },
+  {
+    codigo: 'LIDER',
+    titulo: 'Primero pregunta, después corrige',
+    idea: 'Si algo se hace de forma insegura, busquemos qué lo hizo difícil y corrijamos eso.',
+    mostrar: [
+      'Una herramienta o un paso de la tarea que al grupo le cueste usar o cumplir',
+      'Un reporte del equipo que ya tenga respuesta, sin nombres',
+    ],
+    guion: [
+      {
+        minuto: '0:00 – 1:00',
+        titulo: 'Empieza por ti',
+        decir: [
+          'Cuenta una vez en que alguien te corrigió a tiempo y te sirvió.',
+          'Di: «Si me ven sin mi equipo de protección, díganmelo. Se los voy a agradecer».',
+        ],
+      },
+      {
+        minuto: '1:00 – 2:00',
+        titulo: 'Para qué observamos',
+        decir: [
+          'Observamos la tarea, no a la persona. No es para sancionar.',
+          'Miramos el lugar, las herramientas, el ritmo y el método.',
+          'Las faltas graves siguen otro camino: el reglamento interno.',
+        ],
+      },
+      {
+        minuto: '2:00 – 3:00',
+        titulo: 'Pregunta y escucha',
+        decir: [
+          'Muestra la herramienta o nombra el paso.',
+          'Pregunta: «¿Qué hace difícil trabajar seguro aquí?». Espera la respuesta.',
+          'Anota lo que digan, sin discutirlo.',
+        ],
+      },
+      {
+        minuto: '3:00 – 4:00',
+        titulo: 'Acuerden un cambio',
+        decir: [
+          'Elijan uno solo: qué se hará, quién y para cuándo.',
+          'Reconoce una acción segura que viste esta semana. Di qué viste, con permiso de esa persona.',
+        ],
+      },
+      {
+        minuto: '4:00 – 5:00',
+        titulo: 'Pregunta y cierra',
+        decir: [
+          'Haz las dos preguntas de abajo y escucha antes de responder.',
+          'Lean juntos el compromiso.',
+        ],
+      },
+    ],
+    preguntas: [
+      {
+        pregunta: 'Vemos a alguien en peligro grave. ¿Conversamos o detenemos?',
+        respuesta:
+          'Primero detenemos la tarea y alejamos a todos. Conversamos cuando estén a salvo.',
+      },
+      {
+        pregunta: '¿Qué pasa si paro la tarea por un peligro inminente?',
+        respuesta:
+          'Está bien parar: la Ley 29783 lo respalda en su artículo 63. Avisa, y no se reanuda hasta reducir o controlar el riesgo.',
+      },
+    ],
+    parar: 'alguien está en peligro grave o falta un control, aunque haya apuro.',
+    compromiso: 'Pregunto antes de juzgar, cumplo lo que acuerdo y vuelvo a ver.',
+  },
+  {
+    codigo: 'IZAJE',
+    titulo: 'Una sola guía y nadie debajo',
+    idea: 'Un izaje seguro empieza en el piso: aparejos revisados, zona cerrada y una sola persona que da las señales.',
+    mostrar: [
+      'Una eslinga y un grillete en buen estado, y uno retirado de uso',
+      'El código de señales acordado en la obra o planta',
+    ],
+    guion: [
+      {
+        minuto: '0:00 – 1:00',
+        titulo: 'Encuentren el daño',
+        decir: [
+          'Pasa la eslinga retirada, sin decir qué tiene.',
+          'Pregunta: ¿la usarían? ¿Qué daño ven?',
+        ],
+      },
+      {
+        minuto: '1:00 – 2:00',
+        titulo: 'Antes de levantar',
+        decir: [
+          'Sabemos cuánto pesa la carga y si la grúa y las eslingas la resisten.',
+          'Lo dañado se separa y se avisa. No se repara con nudos ni alambre.',
+          'Cerramos la zona. Si hay cables eléctricos, el prevencionista evalúa antes.',
+        ],
+      },
+      {
+        minuto: '2:00 – 3:00',
+        titulo: 'Durante el izaje',
+        decir: [
+          'Una sola persona autorizada da las señales, a la vista del operador.',
+          'Nadie se queda ni pasa por donde la carga puede caer.',
+          'Una duda es una parada.',
+        ],
+      },
+      {
+        minuto: '3:00 – 4:00',
+        titulo: 'Practiquemos la parada',
+        decir: [
+          'Muestra la señal de parada del código de tu obra o planta. Todos la repiten.',
+          'Recuerda: cualquiera puede darla y se obedece de inmediato.',
+        ],
+      },
+      {
+        minuto: '4:00 – 5:00',
+        titulo: 'Pregunta y cierra',
+        decir: [
+          'Haz las dos preguntas de abajo y escucha antes de responder.',
+          'Lean juntos el compromiso.',
+        ],
+      },
+    ],
+    preguntas: [
+      {
+        pregunta: '¿Quién puede dar la señal de parada?',
+        respuesta:
+          'Cualquiera que vea un peligro. El operador la obedece de inmediato. Las demás señales las da solo el señalero autorizado.',
+      },
+      {
+        pregunta: 'La carga está quieta en el aire. ¿Puedo pasar por debajo?',
+        respuesta:
+          'No. Quieta también puede caer. Se espera a que esté apoyada o se toma otro camino.',
+      },
+    ],
+    parar:
+      'hay un aparejo dañado, alguien dentro de la zona, una señal que no se entiende o viento que mueve la carga.',
+    compromiso: 'No paso bajo una carga y, si veo un peligro, doy la parada.',
+  },
+  {
+    codigo: 'EXCAV',
+    titulo: 'La tierra no avisa',
+    idea: 'Nadie entra a una zanja sin protección y sin la revisión de la persona responsable.',
+    mostrar: [
+      'El permiso de excavación y el plano de redes de hoy',
+      'La zanja de la obra, desde atrás de las barreras, o una foto',
+    ],
+    guion: [
+      {
+        minuto: '0:00 – 1:00',
+        titulo: 'Miren la zanja',
+        decir: [
+          'Desde atrás de las barreras o con la foto, pregunta: ¿qué podría hacer caer esa pared?',
+          'Comenta: un metro cúbico de tierra puede pesar tanto como un auto.',
+        ],
+      },
+      {
+        minuto: '1:00 – 2:00',
+        titulo: 'Antes de excavar',
+        decir: [
+          'Ubicamos las redes de agua, desagüe, gas y electricidad.',
+          'Si aparece una tubería o un cable, paramos todo, nos alejamos y avisamos.',
+          'La tierra y las máquinas van lejos del borde.',
+        ],
+      },
+      {
+        minuto: '2:00 – 3:00',
+        titulo: 'Antes de entrar',
+        decir: [
+          'La protección está puesta y la persona responsable revisó hoy.',
+          'La escalera está sujeta y sobresale del borde. Arriba se queda un asistente.',
+          'Nadie se queda dentro cuando trabaja la máquina o se rellena.',
+        ],
+      },
+      {
+        minuto: '3:00 – 4:00',
+        titulo: 'Practiquemos la salida',
+        decir: [
+          'Di: «Hay una grieta nueva». Cada uno explica por dónde sale y a quién avisa.',
+          'Si alguien queda atrapado: no entramos, alejamos a todos y llamamos al 116 y al 106.',
+        ],
+      },
+      {
+        minuto: '4:00 – 5:00',
+        titulo: 'Pregunta y cierra',
+        decir: [
+          'Haz las dos preguntas de abajo y escucha antes de responder.',
+          'Lean juntos el compromiso.',
+        ],
+      },
+    ],
+    preguntas: [
+      {
+        pregunta: 'Llovió después de la revisión. ¿Podemos entrar?',
+        respuesta:
+          'No todavía. La lluvia cambia el terreno. La persona responsable revisa otra vez antes de que alguien entre.',
+      },
+      {
+        pregunta: 'La zanja es baja y solo falta un minuto de trabajo. ¿Hace falta revisarla?',
+        respuesta: 'Sí. Una zanja baja también se puede derrumbar, y un minuto basta.',
+      },
+    ],
+    parar:
+      'hay grietas, agua o tierra que cae, falta la protección o aparece una red que nadie esperaba.',
+    compromiso: 'No entro a una zanja sin protección ni revisión, aunque sea por un minuto.',
+  },
+  {
+    codigo: 'MONTAC',
+    titulo: 'Si no te vio, no cruces',
+    idea: 'El peatón va primero, pero cruza solo cuando el montacargas se detuvo y le dieron el paso.',
+    mostrar: [
+      'Un plano o una foto de la planta con las rutas y los cruces',
+      'La lista de revisión del montacargas, si la empresa tiene uno',
+    ],
+    guion: [
+      {
+        minuto: '0:00 – 1:00',
+        titulo: 'Empieza con un cruce',
+        decir: [
+          'Señala en el plano el cruce más transitado.',
+          'Pregunta: ¿alguien tuvo un susto ahí? Escucha sin buscar culpables.',
+        ],
+      },
+      {
+        minuto: '1:00 – 2:00',
+        titulo: 'Si caminas',
+        decir: [
+          'Ruta marcada, sin celular ni audífonos.',
+          'En esquinas y puertas: detente y mira.',
+          'Cruza cuando el equipo se detenga y te den el paso.',
+        ],
+      },
+      {
+        minuto: '2:00 – 3:00',
+        titulo: 'Dónde nunca estar',
+        decir: [
+          'Debajo de las horquillas, aunque estén vacías.',
+          'Entre el equipo y una pared, un estante o un camión.',
+          'Subido al equipo como pasajero.',
+        ],
+      },
+      {
+        minuto: '3:00 – 4:00',
+        titulo: 'Si operas',
+        decir: [
+          'Solo con entrenamiento y autorización de la empresa. Esta charla no habilita.',
+          'Revisa antes de usar. Con un defecto, no se usa y se avisa.',
+          'Carga baja, bocina en los cruces y las personas primero.',
+          'Al dejarlo: horquillas al piso, freno, motor apagado y sin llave.',
+        ],
+      },
+      {
+        minuto: '4:00 – 5:00',
+        titulo: 'Pregunta y cierra',
+        decir: [
+          'Haz las dos preguntas de abajo y escucha antes de responder.',
+          'Elijan un punto ciego de la planta para mejorar y anoten quién lo reporta.',
+        ],
+      },
+    ],
+    preguntas: [
+      {
+        pregunta: 'El montacargas bajó la velocidad y tocó la bocina. ¿Ya puedo cruzar?',
+        respuesta: 'Todavía no. Espera a que se detenga y te den el paso.',
+      },
+      {
+        pregunta: 'La bocina no suena, pero el equipo anda bien. ¿Se usa?',
+        respuesta:
+          'No. Se avisa y queda fuera de servicio hasta que lo repare personal autorizado.',
+      },
+    ],
+    parar: 'el equipo tiene un defecto, la ruta está tapada o hay personas en la zona de maniobra.',
+    compromiso: 'Camino por la ruta marcada y no cruzo hasta que me den el paso.',
+  },
 ];
 
 /** La charla no guarda la guía: se reconoce porque el tema es igual al título. */
