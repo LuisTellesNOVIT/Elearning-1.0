@@ -144,7 +144,7 @@ describe('Tablero de la consola (T-69 #410, CP-REP-12)', () => {
       ['Usuarios activos', '12', '9 ya activaron su cuenta'],
       ['Entraron en 30 días', '6', '50 % de los activos · 1 en los últimos 7 días'],
       ['Por activar su cuenta', '3', 'aún no crean su PIN o contraseña'],
-      ['Cursos aprobados este mes', '5', '4 el mes pasado · 2.5 h de curso'],
+      ['Aprobados este mes', '5', 'cursos · 4 el mes pasado · 2.5 h de curso'],
     ]);
     expect(screen.getByText('de 3 con cursos obligatorios')).toBeTruthy();
   });

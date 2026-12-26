@@ -193,9 +193,9 @@ function Indicadores({
           <Indicador
             icono="certificados"
             tono="info"
-            titulo="Cursos aprobados este mes"
+            titulo="Aprobados este mes"
             valor={t.aprobaciones.mes}
-            nota={`${numero(t.aprobaciones.mes_anterior)} el mes pasado · ${numero(t.aprobaciones.horas_mes)} h de curso`}
+            nota={`cursos · ${numero(t.aprobaciones.mes_anterior)} el mes pasado · ${numero(t.aprobaciones.horas_mes)} h de curso`}
           />
         </ul>
       </section>
@@ -323,8 +323,8 @@ function Indicadores({
             últimos 30 días.
           </li>
           <li>
-            <strong>Cursos aprobados este mes:</strong> certificados emitidos en el mes, sin los
-            revocados, y las horas de esos cursos.
+            <strong>Aprobados este mes:</strong> certificados emitidos en el mes, sin los revocados,
+            y las horas de esos cursos.
           </li>
           <li>
             <strong>Cumplimiento general:</strong> cursos obligatorios con certificado vigente o por
