@@ -230,8 +230,8 @@ Entonces(
     // Consolidado: 2 de 3 = 67 %. De mayor a menor: Arequipa 1 de 1 y Andina 1 de 2.
     expect(e.cumplimientoTablero).toBe('67 %');
     expect(e.filasAseguradora).toEqual([
-      ['Constructora Arequipa S.A.', '100 %', '1 de 1', '1 de 1', '0', '0'],
-      ['Empresa Andina S.A.C.', '50 %', '1 de 2', '1 de 2', '1', '0'],
+      ['Constructora Arequipa S.A.', '1', '100 %', '1 de 1', '1 de 1', '0', '0'],
+      ['Empresa Andina S.A.C.', '3', '50 %', '1 de 2', '1 de 2', '1', '0'],
     ]);
   },
 );
