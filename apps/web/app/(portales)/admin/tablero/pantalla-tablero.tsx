@@ -5,9 +5,11 @@ import {
   Cargando,
   Etiqueta,
   Icono,
+  type NombreIcono,
   Silueta,
   TablaAdaptable,
   Tarjeta,
+  Ventana,
 } from '@novit/ui';
 import Link from 'next/link';
 import { type CSSProperties, type ReactNode, useEffect, useState } from 'react';
@@ -26,6 +28,7 @@ import {
 import { RUTA_IMPRIMIBLE_CONSOLIDADO, rutaImprimible } from '../../../admin/reportes/api';
 import { CabeceraPantalla } from '../../../admin/comun/cabecera-pantalla';
 import { ConEncabezado } from '../../../admin/comun/con-encabezado';
+import { type Cifra, DetalleCifra, parte, TITULOS, VerDetalle } from './detalle-cifra';
 import estilos from './tablero.module.css';
 
 /**
@@ -126,6 +129,10 @@ function Indicadores({
   empresaId: string | null;
   portal: 'admin' | 'consola';
 }) {
+  const [abierta, setAbierta] = useState<Cifra | null>(null);
+  const ver = (cifra: Cifra) => () => {
+    setAbierta(cifra);
+  };
   const sinAsignados = t.cumplimiento.asignados === 0;
   const consolidado = portal === 'consola' && empresaId === null;
   return (
@@ -154,9 +161,48 @@ function Indicadores({
         </Alerta>
       ) : null}
 
-      <section aria-labelledby="titulo-indicadores">
-        <h2 id="titulo-indicadores" className={estilos.oculto}>
-          Indicadores
+      <section aria-labelledby="titulo-usuarios" className={estilos.grupo}>
+        <h2 id="titulo-usuarios" className={estilos.grupoTitulo}>
+          Usuarios de la plataforma
+        </h2>
+        <ul className={`fs-indicadores ${estilos.kpis}`}>
+          <Indicador
+            icono="comunidades"
+            tono="info"
+            titulo="Usuarios activos"
+            valor={t.usuarios.activos}
+            nota={`${numero(t.usuarios.con_cuenta)} ya activaron su cuenta`}
+            alVer={ver('usuarios')}
+          />
+          <Indicador
+            icono="reloj"
+            tono="exito"
+            titulo="Entraron en 30 días"
+            valor={t.usuarios.ingreso_30d}
+            nota={`${porcentaje(parte(t.usuarios.ingreso_30d, t.usuarios.activos))} de los activos · ${numero(t.usuarios.ingreso_7d)} en los últimos 7 días`}
+            alVer={ver('ingresos')}
+          />
+          <Indicador
+            icono="celular"
+            tono="advertencia"
+            titulo="Por activar su cuenta"
+            valor={t.usuarios.por_activar}
+            nota="aún no crean su PIN o contraseña"
+            alVer={ver('por_activar')}
+          />
+          <Indicador
+            icono="certificados"
+            tono="info"
+            titulo="Aprobados este mes"
+            valor={t.aprobaciones.mes}
+            nota={`cursos · ${numero(t.aprobaciones.mes_anterior)} el mes pasado · ${numero(t.aprobaciones.horas_mes)} h de curso`}
+          />
+        </ul>
+      </section>
+
+      <section aria-labelledby="titulo-indicadores" className={estilos.grupo}>
+        <h2 id="titulo-indicadores" className={estilos.grupoTitulo}>
+          Cumplimiento de cursos obligatorios
         </h2>
         {/*
           Fila de 4 indicadores de la muestra aprobada (T-94 #472): el primero destacado con el
@@ -193,7 +239,7 @@ function Indicadores({
               </p>
               <span className={estilos.kpiValor}>{numero(t.trabajadores.al_dia)}</span>
               <span className={estilos.kpiNota}>
-                de {numero(t.trabajadores.trabajadores)} activos
+                de {numero(t.trabajadores.trabajadores)} con cursos obligatorios
               </span>
               {t.trabajadores.trabajadores > 0 ? (
                 <BarraProgreso
@@ -204,6 +250,7 @@ function Indicadores({
                 />
               ) : null}
             </div>
+            <VerDetalle de="Trabajadores al día" alVer={ver('al_dia')} />
           </li>
           <li className={`fs-indicador ${estilos.kpi}`}>
             <div className={estilos.kpiCuerpo}>
@@ -218,6 +265,7 @@ function Indicadores({
               </span>
               <span className={estilos.kpiNota}>requieren acción</span>
             </div>
+            <VerDetalle de="Cursos vencidos" alVer={ver('vencidos')} />
           </li>
           <li className={`fs-indicador ${estilos.kpi}`}>
             <div className={estilos.kpiCuerpo}>
@@ -232,9 +280,20 @@ function Indicadores({
               </span>
               <span className={estilos.kpiNota}>certificados por renovar</span>
             </div>
+            <VerDetalle de="Por vencer" alVer={ver('por_vencer')} />
           </li>
         </ul>
       </section>
+
+      <Ventana
+        abierta={abierta !== null}
+        titulo={abierta === null ? 'Detalle' : TITULOS[abierta]}
+        alCerrar={() => {
+          setAbierta(null);
+        }}
+      >
+        {abierta === null ? null : <DetalleCifra cifra={abierta} tablero={t} />}
+      </Ventana>
 
       {consolidado ? <TablaEmpresas empresas={t.por_empresa} /> : null}
 
@@ -255,6 +314,18 @@ function Indicadores({
       <details className={estilos.formulas}>
         <summary>¿Cómo se calculan los indicadores?</summary>
         <ul>
+          <li>
+            <strong>Usuarios activos:</strong> los que no están dados de baja, igual que en
+            Clientes. Incluye a los que aún no activan su cuenta y a los bloqueados.
+          </li>
+          <li>
+            <strong>Entraron en 30 días:</strong> usuarios activos cuyo último ingreso fue en los
+            últimos 30 días.
+          </li>
+          <li>
+            <strong>Aprobados este mes:</strong> certificados emitidos en el mes, sin los revocados,
+            y las horas de esos cursos.
+          </li>
           <li>
             <strong>Cumplimiento general:</strong> cursos obligatorios con certificado vigente o por
             vencer ÷ cursos obligatorios asignados a trabajadores activos × 100. Se cuenta una vez
@@ -278,6 +349,38 @@ function Indicadores({
   );
 }
 
+function Indicador({
+  icono,
+  tono,
+  titulo,
+  valor,
+  nota,
+  alVer,
+}: {
+  icono: NombreIcono;
+  tono: 'info' | 'exito' | 'advertencia';
+  titulo: string;
+  valor: number;
+  nota: string;
+  alVer?: () => void;
+}) {
+  return (
+    <li className={`fs-indicador ${estilos.kpi}`}>
+      <div className={estilos.kpiCuerpo}>
+        <p className={estilos.kpiEtiqueta}>
+          <i className={`fs-indicador__icono fs-indicador__icono--${tono}`}>
+            <Icono nombre={icono} />
+          </i>
+          <span className={estilos.kpiTitulo}>{titulo}</span>
+        </p>
+        <span className={estilos.kpiValor}>{numero(valor)}</span>
+        <span className={estilos.kpiNota}>{nota}</span>
+      </div>
+      {alVer ? <VerDetalle de={titulo} alVer={alVer} /> : null}
+    </li>
+  );
+}
+
 /** Cumplimiento por empresa del consolidado de la consola, con enlace al detalle de cada cliente. */
 function TablaEmpresas({ empresas }: { empresas: EmpresaTablero[] }) {
   return (
@@ -292,6 +395,7 @@ function TablaEmpresas({ empresas }: { empresas: EmpresaTablero[] }) {
           <thead>
             <tr>
               <th scope="col">Empresa</th>
+              <th scope="col">Usuarios activos</th>
               <th scope="col">Cumplimiento</th>
               <th scope="col">Cursos al día</th>
               <th scope="col">Trabajadores al día</th>
@@ -309,6 +413,9 @@ function TablaEmpresas({ empresas }: { empresas: EmpresaTablero[] }) {
                   >
                     {e.razon_social}
                   </Link>
+                </td>
+                <td data-columna="Usuarios activos" className={estilos.mono}>
+                  {numero(e.usuarios.activos)}
                 </td>
                 <td data-columna="Cumplimiento">
                   <div className={estilos.celdaBarra}>

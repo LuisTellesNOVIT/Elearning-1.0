@@ -53,6 +53,12 @@ function MisCertificados() {
       if (r.ok) {
         setAhora(Date.now());
         setDatos(r.datos.datos);
+        // T-168 (#615): «Cómo estoy» de Inicio trae directo a un certificado propio.
+        const pedido = new URLSearchParams(window.location.search).get('ver');
+        const elegido = r.datos.datos.find(
+          (c) => c.id === pedido && c.estado.codigo !== 'revocado',
+        );
+        if (elegido) setVisto(elegido);
       } else setError(r.error.mensaje);
     });
     return () => {
@@ -155,6 +161,10 @@ function MisCertificados() {
           certificado={visto}
           onCerrar={() => {
             setVisto(null);
+            // Al recargar no se vuelve a abrir solo.
+            if (window.location.search !== '') {
+              window.history.replaceState(window.history.state, '', window.location.pathname);
+            }
           }}
         />
       ) : null}

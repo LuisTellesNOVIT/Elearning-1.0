@@ -39,7 +39,12 @@ export class InicioService {
       certificados_por_vencer,
       repasos,
       situacion: {
-        por_terminar: datos.filter(porTerminar).map((m) => m.curso.titulo),
+        por_terminar: datos.filter(porTerminar).map((m) => ({
+          curso_id: m.curso.id,
+          titulo: m.curso.titulo,
+          avance_pct: m.avance_pct,
+          fecha_limite: m.fecha_limite,
+        })),
         ...(await this.certificadosVigentes(alcance)),
       },
     };

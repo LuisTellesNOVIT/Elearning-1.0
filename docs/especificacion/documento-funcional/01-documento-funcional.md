@@ -111,7 +111,7 @@ Saludo, cursos obligatorios pendientes con su fecha límite, curso en progreso p
 **Nuevo Inicio, fase 1 (pedido de NOVIT del 25/12/2026, T-159 #598):** la pantalla responde qué me toca, cómo estoy y qué me falta, con datos que ya existían. Lo que sigue en esta sección se conserva salvo lo que se indica aquí.
 
 - **Tu siguiente paso: continúa donde lo dejaste:** con la foto del curso, la lección que sigue, su tipo, sus minutos, «N de M lecciones» y los minutos que faltan para el examen. Si terminó la última lección que abrió, muestra la siguiente pendiente. Sin cursos empezados, ofrece el obligatorio más urgente, si tiene, y «Ver catálogo».
-- **Cómo estoy:** cuatro cifras que abren su detalle al tocarlas: cursos por terminar, certificados vigentes, por vencer pronto y encuestas por responder.
+- **Cómo estoy:** cuatro cifras: cursos por terminar, certificados vigentes, por vencer pronto y encuestas pendientes. Cada una abre una ventana con su detalle, y cada línea lleva a lo que corresponde: el curso, ese certificado abierto, el curso por recertificar (o su certificado si la recertificación no está abierta) o la encuesta (T-168 #615, pedido por NOVIT el 26/12/2026).
 - **Lo que me falta:** los cursos obligatorios pendientes con foto y duración, sin repetir el que ya está arriba.
 - **Mi ruta:** la ruta asignada con más avance entre las que le faltan, con sus cursos aprobados y el que sigue. Sin rutas, no aparece.
 - **¿Te acuerdas?:** los repasos por responder, debajo del siguiente paso (T-160 #601). Sin ninguno, no aparece.
@@ -256,7 +256,9 @@ Menú: Tablero, Usuarios, Cursos, Contenido SCORM, Banco de preguntas, Calificac
 
 ### 5.1 Tablero (HU-A01)
 
-Indicadores de cumplimiento, trabajadores al día, vencidos y por vencer, avance por sede y cursos críticos, con las fórmulas de RN-REP-04 (`GET /tablero`, decisión #30). Botón **⬇ PDF** que abre el reporte de avance. Muestra solo los indicadores de RN-REP-04, sin los extras del prototipo; «de N activos» cuenta a los usuarios no dados de baja (P-127, #228). En la etapa 2 lo usan el admin de empresa y, con su sede, el supervisor; el admin de aseguradora y el superadmin usan la API con `empresa_id` opcional hasta la consola de clientes (P-99, #197).
+Indicadores de cumplimiento, trabajadores al día, vencidos y por vencer, avance por sede y cursos críticos, con las fórmulas de RN-REP-04 (`GET /tablero`, decisión #30). Botón **⬇ PDF** que abre el reporte de avance. Muestra solo los indicadores de RN-REP-04, sin los extras del prototipo, salvo los de uso que NOVIT pidió después (abajo); «de N activos» cuenta a los usuarios no dados de baja (P-127, #228). En la etapa 2 lo usan el admin de empresa y, con su sede, el supervisor; el admin de aseguradora y el superadmin usan la API con `empresa_id` opcional hasta la consola de clientes (P-99, #197).
+
+**Usuarios y métricas (T-169 #617, pedido de NOVIT del 26/12/2026):** antes del cumplimiento, el Tablero muestra «Usuarios de la plataforma»: usuarios activos, los que entraron en 30 días (y en 7), los que faltan activar su cuenta y los cursos aprobados del mes. Cada cifra abre una ventana con su detalle por empresa (en la consola, con enlace a su Tablero) o por sede. «Trabajadores al día» dice «de N con cursos obligatorios», porque solo cuenta a los que tienen alguno asignado. Los 100 usuarios de muestra se cargan con `semilla:usuarios-muestra`, solo en local y en pruebas: no tienen correo ni clave.
 
 ### 5.2 Usuarios, sedes y puestos (HU-A02)
 
@@ -488,7 +490,7 @@ El primer superadmin sigue creándose por comando en el despliegue (T-46, #313).
 
 Decisión de NOVIT del 16/12/2026 (#45, opción A). «Tablero» es la primera opción del menú de la consola (permiso `tablero.ver`) y la pantalla a la que llegan el superadmin y el admin de aseguradora después del login; ya no hay una pantalla de bienvenida. Es el mismo Tablero de la sección 5.1, consolidado en el alcance (RN-SEG-08): el admin de aseguradora ve sus empresas y el superadmin todas (`GET /tablero` sin `empresa_id`, RN-REP-01).
 
-- **Indicadores:** los de RN-REP-04 (cumplimiento general, trabajadores al día, vencidos y por vencer, avance por sede con la empresa de cada sede y cursos críticos), sin agregar otros (sección 5.1, #206).
+- **Indicadores:** los de RN-REP-04 (cumplimiento general, trabajadores al día, vencidos y por vencer, avance por sede con la empresa de cada sede y cursos críticos), con los de uso de la plataforma (sección 5.1, #206 y T-169 #617).
 - **Cumplimiento por empresa:** una tabla con cada empresa del alcance, su % de cumplimiento, cursos obligatorios al día, trabajadores al día, vencidos y por vencer, de mayor a menor cumplimiento; las que no tienen cursos obligatorios asignados van al final con «—». La razón social abre el detalle del cliente (sección 6.1). Sale de `por_empresa` de `GET /tablero`.
 - **«⬇ PDF»:** abre la vista imprimible «Consolidado» del reporte de avance (`GET /reportes/avance` sin `empresa_id`, P-101 #199), que se guarda con Imprimir → Guardar como PDF. Sin Excel ni programación: esas exportaciones son por empresa (RN-REP-01, P-99 #197).
 

@@ -1,6 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import { CLAVE_E2E, correoUnico, crearAndina, crearUsuario } from '../casos/datos.js';
 import { bd, iniciarSesionEnNavegador } from '../casos/datos-acceso.js';
+import { certificarEn } from '../casos/datos-certificados.js';
 import { crearCategoria, crearCurso, crearMatricula } from '../casos/datos-cursos.js';
 import { convertirLeccion, crearVideo } from '../casos/datos-reproductor.js';
 
@@ -133,6 +134,80 @@ test.describe('Inicio del trabajador (HU-T02 #62)', () => {
     });
     expect(lineas).toBe(1);
     expect(await sinDesborde(page)).toBe(true);
+  });
+
+  test('T-168 (#615): cada cifra de «Cómo estoy» abre su ventana y lleva al detalle', async ({
+    page,
+  }) => {
+    const { empresa } = await crearAndina();
+    const { id: categoria, nombre: s } = await crearCategoria('Seguridad');
+    const norma = await trabajador(empresa, 'Norma', 'Quispe');
+    const curso = (titulo: string) => crearCurso({ titulo: `${titulo} ${s}`, categoria, empresa });
+    const epp = await curso('Uso correcto de EPP');
+    const orden = await curso('Orden y limpieza');
+    const rcp = await curso('Primeros auxilios y RCP');
+    const altura = await curso('Trabajos en altura');
+    const de = (c: { id: string }, d: Partial<Parameters<typeof crearMatricula>[0]>) =>
+      crearMatricula({ empresa, usuario: norma, curso: c.id, estado: 'aprobado', ...d });
+    await de(epp, { estado: 'en_curso', avance: 44 });
+    await de(orden, { estado: 'no_iniciado' });
+    const hoy = Date.now();
+    const dia = 24 * 3_600_000;
+    await certificarEn(await de(rcp, { avance: 100, nota_final: 18 }), {
+      estado: 'vigente',
+      emitido: new Date(hoy - 10 * dia),
+    });
+    await certificarEn(await de(altura, { avance: 100, nota_final: 16 }), {
+      estado: 'por_vencer',
+      emitido: new Date(hoy - 350 * dia),
+    });
+
+    await iniciarSesionEnNavegador(page, norma);
+    await page.goto('/inicio');
+    const ventana = page.getByRole('dialog');
+    const cifra = (nombre: string) => page.getByRole('button', { name: nombre });
+    const foto = async (nombre: string) => {
+      if (process.env.CAPTURAS) {
+        await page.screenshot({
+          path: `${process.env.CAPTURAS}/${test.info().project.name}-${nombre}.png`,
+        });
+      }
+    };
+
+    await cifra('2 cursos por terminar').click();
+    await expect(ventana.getByRole('heading', { name: 'Cursos por terminar' })).toBeVisible();
+    await expect(ventana.getByText('44 % avanzado')).toBeVisible();
+    expect(await sinDesborde(page)).toBe(true);
+    await foto('cursos');
+    // Con Escape se cierra y el foco vuelve a la cifra.
+    await page.keyboard.press('Escape');
+    await expect(ventana).toBeHidden();
+    await expect(cifra('2 cursos por terminar')).toBeFocused();
+
+    await cifra('0 encuestas pendientes').click();
+    await expect(ventana.getByText('No tienes encuestas pendientes.')).toBeVisible();
+    await foto('vacio');
+    await ventana.getByRole('button', { name: 'Cerrar' }).click();
+
+    await cifra('1 por vencer pronto').click();
+    await expect(ventana.getByRole('link', { name: altura.titulo })).toBeVisible();
+    await foto('vencer');
+    await page.keyboard.press('Escape');
+
+    // El certificado vigente se abre directamente.
+    await cifra('1 certificado vigente').click();
+    await expect(ventana.getByRole('link', { name: rcp.titulo })).toBeVisible();
+    await foto('certificados');
+    await ventana.getByRole('link', { name: rcp.titulo }).click();
+    await expect(page).toHaveURL(/\/certificados\?ver=/);
+    await expect(ventana.getByRole('heading', { name: rcp.titulo })).toBeVisible();
+    await ventana.getByRole('button', { name: 'Cerrar' }).click();
+    await expect(page).toHaveURL(/\/certificados$/);
+
+    await page.goto('/inicio');
+    await cifra('2 cursos por terminar').click();
+    await ventana.getByRole('link', { name: epp.titulo }).click();
+    await expect(page).toHaveURL(new RegExp(`/cursos/${epp.id}$`));
   });
 
   test('CP-PRO-15: Inicio sin pendientes ni cursos en progreso', async ({ page }) => {

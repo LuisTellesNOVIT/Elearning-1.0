@@ -4,9 +4,16 @@
  * propios que ya existían: cursos sin aprobar y certificados (`GET /me/inicio`), encuestas por
  * responder (`GET /me/encuestas/pendientes`) y rutas asignadas (`GET /me/rutas`). Lo segundo se pide
  * cuando lo principal ya está en pantalla (§11, P-173) y, si falla, la pantalla sigue sin ese dato.
+ * T-168 (#615): cada cifra abre una ventana y cada línea lleva a su curso, certificado o encuesta.
  */
+import { Alerta, Cargando, Ventana } from '@novit/ui';
 import Link from 'next/link';
-import { type ReactNode, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
+import {
+  type CertificadoPropio,
+  misCertificados,
+  rutaCertificado,
+} from '../../../lib/certificados';
 import { fechaCorta } from '../../../lib/cursos';
 import { inicioVisto, recordarInicio } from '../../../lib/descargas';
 import { type EncuestaPendiente, encuestasPendientes } from '../../../lib/encuestas';
@@ -35,76 +42,100 @@ export function ComoEstoy({ usuarioId, datos }: { usuarioId: string; datos: Dato
     };
   }, [usuarioId]);
 
-  const { por_terminar, certificados_vigentes, proximo_vencimiento } = datos.situacion;
+  // Los certificados se piden recién al abrir su ventana: Inicio no los necesita para la cifra.
+  const [certificados, setCertificados] = useState<CertificadoPropio[] | string | null>(null);
+  const abrir = (clave: Cifra) => {
+    setAbierta(clave);
+    if (clave !== 'vigentes' || Array.isArray(certificados)) return;
+    setCertificados(null);
+    void misCertificados().then((r) => {
+      setCertificados(
+        r.ok ? r.datos.datos.filter((c) => c.estado.codigo === 'vigente') : r.error.mensaje,
+      );
+    });
+  };
+
+  const { por_terminar, certificados_vigentes } = datos.situacion;
   const porVencer = datos.certificados_por_vencer;
-  const cifras: { clave: Cifra; valor: number | null; texto: string; detalle: ReactNode }[] = [
+  const nEncuestas = encuestas?.length ?? 0;
+  const cifras: {
+    clave: Cifra;
+    valor: number | null;
+    texto: string;
+    titulo: string;
+    vacio: string;
+    lineas: Linea[] | string | null;
+    todos?: { href: string; texto: string };
+  }[] = [
     {
       clave: 'terminar',
       valor: por_terminar.length,
       texto: plural(por_terminar.length, 'curso por terminar', 'cursos por terminar'),
-      detalle:
-        por_terminar.length === 0 ? (
-          <p>No tienes cursos por terminar.</p>
-        ) : (
-          <>
-            <ul>
-              {por_terminar.map((t) => (
-                <li key={t}>{t}</li>
-              ))}
-            </ul>
-            <Link href="/mis-cursos">Ver mis cursos</Link>
-          </>
-        ),
+      titulo: 'Cursos por terminar',
+      vacio: 'No tienes cursos por terminar.',
+      lineas: por_terminar.map((c) => ({
+        id: c.curso_id,
+        href: `/cursos/${encodeURIComponent(c.curso_id)}`,
+        titulo: c.titulo,
+        dato: [
+          c.avance_pct > 0 ? `${String(Math.round(c.avance_pct))} % avanzado` : 'Sin empezar',
+          ...(c.fecha_limite === null ? [] : [`hasta el ${fechaCorta(c.fecha_limite)}`]),
+        ].join(' · '),
+        accion: c.avance_pct > 0 ? 'Continuar' : 'Empezar',
+      })),
+      todos: { href: '/mis-cursos', texto: 'Ver todos mis cursos' },
     },
     {
       clave: 'vigentes',
       valor: certificados_vigentes,
       texto: plural(certificados_vigentes, 'certificado vigente', 'certificados vigentes'),
-      detalle:
-        proximo_vencimiento === null ? (
-          <p>Aún no tienes certificados vigentes. Obtienes uno al aprobar la evaluación final.</p>
-        ) : (
-          <>
-            <p>El próximo vence el {fechaCorta(proximo_vencimiento)}.</p>
-            <Link href="/certificados">Ver y descargar mis certificados</Link>
-          </>
-        ),
+      titulo: 'Certificados vigentes',
+      vacio: 'Aún no tienes certificados vigentes. Obtienes uno al aprobar la evaluación final.',
+      lineas:
+        certificados_vigentes === 0
+          ? []
+          : Array.isArray(certificados)
+            ? certificados.map((c) => ({
+                id: c.id,
+                href: rutaCertificado(c.id),
+                titulo: c.curso.titulo,
+                dato: c.vence_en === null ? '' : `Vence el ${fechaCorta(c.vence_en)}`,
+                accion: 'Ver certificado',
+              }))
+            : certificados,
+      todos: { href: '/certificados', texto: 'Ver todos mis certificados' },
     },
     {
       clave: 'vencer',
       valor: porVencer.length,
       texto: 'por vencer pronto',
-      detalle:
-        porVencer.length === 0 ? (
-          <p>Ningún certificado vence pronto.</p>
-        ) : (
-          <ul>
-            {porVencer.map((c) => (
-              <li key={c.id}>
-                {c.curso.titulo}, vence el {fechaCorta(c.vence_en)}
-              </li>
-            ))}
-          </ul>
-        ),
+      titulo: 'Certificados por vencer pronto',
+      vacio: 'Ningún certificado vence pronto.',
+      // Con la recertificación abierta lleva al curso; si no, a su certificado.
+      lineas: porVencer.map((c) => ({
+        id: c.id,
+        href:
+          c.recertificacion_matricula_id === null
+            ? rutaCertificado(c.id)
+            : `/cursos/${encodeURIComponent(c.curso.id)}`,
+        titulo: c.curso.titulo,
+        dato: `Vence el ${fechaCorta(c.vence_en)}`,
+        accion: c.recertificacion_matricula_id === null ? 'Ver certificado' : 'Recertificar',
+      })),
     },
     {
       clave: 'encuestas',
       valor: encuestas?.length ?? null,
-      texto: plural(encuestas?.length ?? 0, 'encuesta por responder', 'encuestas por responder'),
-      detalle:
-        encuestas === null || encuestas.length === 0 ? (
-          <p>No tienes encuestas por responder.</p>
-        ) : (
-          <ul>
-            {encuestas.map((p) => (
-              <li key={p.envio_id}>
-                <Link href={`/encuestas/${encodeURIComponent(p.envio_id)}`}>
-                  Responder la encuesta de {p.curso.titulo}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        ),
+      texto: plural(nEncuestas, 'encuesta pendiente', 'encuestas pendientes'),
+      titulo: 'Encuestas pendientes',
+      vacio: 'No tienes encuestas pendientes.',
+      lineas: (encuestas ?? []).map((p) => ({
+        id: p.envio_id,
+        href: `/encuestas/${encodeURIComponent(p.envio_id)}`,
+        titulo: p.curso.titulo,
+        dato: `${String(p.preguntas)} ${plural(p.preguntas, 'pregunta', 'preguntas')}`,
+        accion: 'Responder',
+      })),
     },
   ];
   const detalle = cifras.find((c) => c.clave === abierta);
@@ -124,20 +155,63 @@ export function ComoEstoy({ usuarioId, datos }: { usuarioId: string; datos: Dato
             className={estilos.cifra}
             data-cifra={c.clave}
             data-cero={c.valor === 0 ? '' : undefined}
-            aria-expanded={abierta === c.clave}
-            aria-controls="detalle-como-estoy"
+            aria-haspopup="dialog"
             onClick={() => {
-              setAbierta(abierta === c.clave ? null : c.clave);
+              abrir(c.clave);
             }}
           >
             <b>{c.valor ?? '–'}</b> <span>{c.texto}</span>
           </button>
         ))}
       </div>
-      <div id="detalle-como-estoy" className={estilos.detalle} hidden={!detalle} aria-live="polite">
-        {detalle?.detalle}
-      </div>
+      <Ventana
+        abierta={detalle !== undefined}
+        titulo={detalle?.titulo ?? 'Cómo estoy'}
+        alCerrar={() => {
+          setAbierta(null);
+        }}
+        acciones={
+          detalle?.todos && detalle.valor !== 0 ? (
+            <Link href={detalle.todos.href} className="fs-boton fs-boton--secundario">
+              {detalle.todos.texto}
+            </Link>
+          ) : undefined
+        }
+      >
+        {detalle ? <Lineas lineas={detalle.lineas} vacio={detalle.vacio} /> : null}
+      </Ventana>
     </section>
+  );
+}
+
+/** Una línea del detalle: toda la línea lleva a su curso, certificado o encuesta. */
+interface Linea {
+  id: string;
+  href: string;
+  titulo: string;
+  dato: string;
+  accion: string;
+}
+
+/** `null`: cargando; texto: el error. */
+function Lineas({ lineas, vacio }: { lineas: Linea[] | string | null; vacio: string }) {
+  if (lineas === null) return <Cargando texto="Cargando el detalle…" />;
+  if (typeof lineas === 'string') return <Alerta tono="error">{lineas}</Alerta>;
+  if (lineas.length === 0) return <p>{vacio}</p>;
+  return (
+    <ul className={estilos.lineas}>
+      {lineas.map((l) => (
+        <li key={l.id}>
+          <Link href={l.href} className={estilos.linea}>
+            <span>
+              <b>{l.titulo}</b>
+              {l.dato === '' ? null : <small>{l.dato}</small>}
+            </span>
+            <span className={estilos.lineaAccion}>{l.accion}</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }
 

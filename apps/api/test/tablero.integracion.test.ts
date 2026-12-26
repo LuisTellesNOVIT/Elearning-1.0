@@ -25,10 +25,20 @@ interface Cumplimiento {
   cumplen: number;
   porcentaje: number | null;
 }
+interface Uso {
+  activos: number;
+  con_cuenta: number;
+  por_activar: number;
+  bloqueados: number;
+  ingreso_7d: number;
+  ingreso_30d: number;
+}
 interface Tablero {
   fecha_corte: string;
   alcance: string;
   empresa: { id: string; razon_social: string } | null;
+  usuarios: Uso;
+  aprobaciones: { mes: number; mes_anterior: number; horas_mes: number };
   cumplimiento: Cumplimiento;
   trabajadores: { trabajadores: number; al_dia: number };
   vencimientos: { vencidos: number; por_vencer: number };
@@ -42,6 +52,7 @@ interface Tablero {
   por_empresa: ({
     empresa_id: string;
     razon_social: string;
+    usuarios: Uso;
     trabajadores: { trabajadores: number; al_dia: number };
     vencimientos: { vencidos: number; por_vencer: number };
   } & Cumplimiento)[];
@@ -245,6 +256,8 @@ describe('HU-A01 · Tablero (#71)', () => {
         asignados: 5,
         cumplen: 5,
         porcentaje: 100,
+        trabajadores: { trabajadores: 5, al_dia: 5 },
+        vencimientos: { vencidos: 0, por_vencer: 0 },
       },
       {
         sede_id: e.sedes.callao,
@@ -254,8 +267,16 @@ describe('HU-A01 · Tablero (#71)', () => {
         asignados: 5,
         cumplen: 2,
         porcentaje: 40,
+        trabajadores: { trabajadores: 5, al_dia: expect.any(Number) as number },
+        vencimientos: { vencidos: 1, por_vencer: 1 },
       },
     ]);
+    // T-169 (#617): los usuarios no dados de baja de la empresa, la misma cuenta de Clientes (P-127).
+    const activos = await bd.usuario.count({
+      where: { empresa_id: e.andina, eliminado_en: null, estado: { not: 'inactivo' } },
+    });
+    expect(t.usuarios.activos).toBe(activos);
+    expect(t.usuarios.con_cuenta + t.usuarios.por_activar + t.usuarios.bloqueados).toBe(activos);
     // Vencidos y por vencer (RN-CER-04): uno de cada uno; RCP de Rosa (no obligatorio) no suma.
     expect(t.vencimientos).toEqual({ vencidos: 1, por_vencer: 1 });
     expect(t.cursos_criticos).toEqual([
@@ -275,6 +296,12 @@ describe('HU-A01 · Tablero (#71)', () => {
     expect(t.alcance).toBe('sede');
     expect(t.cumplimiento).toEqual({ asignados: 5, cumplen: 5, porcentaje: 100 });
     expect(t.por_sede.map((s) => s.sede_id)).toEqual([e.sedes.lima]);
+    // T-169 (#617): el supervisor cuenta solo a los usuarios de sus sedes (RN-SEG-08).
+    expect(t.usuarios.activos).toBe(
+      await bd.usuario.count({
+        where: { sede_id: e.sedes.lima, eliminado_en: null, estado: { not: 'inactivo' } },
+      }),
+    );
     expect(t.vencimientos).toEqual({ vencidos: 0, por_vencer: 0 });
     // Su propia empresa por empresa_id: igual. Otra empresa: 404.
     expect(
@@ -288,6 +315,8 @@ describe('HU-A01 · Tablero (#71)', () => {
     const t = await tableroDe(e.usuarios.adminFeSeguros);
     expect(t.alcance).toBe('aseguradora');
     expect(t.empresa).toBeNull();
+    // T-169 (#617): el total de usuarios es la suma de sus empresas.
+    expect(t.usuarios.activos).toBe(t.por_empresa.reduce((s, x) => s + x.usuarios.activos, 0));
     // Andina 7 de 10 y Arequipa 0 de 1; sin Minera del Sur (otra aseguradora).
     expect(t.cumplimiento).toEqual({ asignados: 11, cumplen: 7, porcentaje: 64 });
     expect(t.vencimientos).toEqual({ vencidos: 2, por_vencer: 1 });
