@@ -9,72 +9,42 @@
     "puntos": [
       {
         "nombre": "Horquillas en alto",
-        "caja": [
-          24,
-          47,
-          15,
-          24
-        ],
+        "caja": [24, 47, 15, 24],
         "peligro": true,
         "titulo": "Lo dejaron estacionado con las horquillas arriba.",
         "texto": "Pueden bajar de golpe o golpear a quien pase. Al estacionar, van en el piso."
       },
       {
         "nombre": "Carga alta",
-        "caja": [
-          68,
-          51,
-          12,
-          40
-        ],
+        "caja": [68, 51, 12, 40],
         "peligro": true,
         "titulo": "La carga tapa la vista y el equipo va de frente.",
         "texto": "Quien maneja no ve si alguien cruza. Debe ir en reversa, mirando hacia atrás, o con un guía."
       },
       {
         "nombre": "Peatón con celular",
-        "caja": [
-          94,
-          54,
-          12,
-          44
-        ],
+        "caja": [94, 54, 12, 44],
         "peligro": true,
         "titulo": "Camina por la vía mirando el celular.",
         "texto": "No ve ni oye lo que se acerca. El celular se guarda y se camina por la ruta marcada."
       },
       {
         "nombre": "Ruta tapada",
-        "caja": [
-          33,
-          87,
-          21,
-          22
-        ],
+        "caja": [33, 87, 21, 22],
         "peligro": true,
         "titulo": "Unas parihuelas tapan la ruta de peatones.",
         "texto": "Obligan a caminar por donde pasan los equipos. La ruta se mantiene libre."
       },
       {
         "nombre": "Espejo de la esquina",
-        "caja": [
-          41,
-          14,
-          13,
-          22
-        ],
+        "caja": [41, 14, 13, 22],
         "peligro": false,
         "titulo": "El espejo está limpio y bien orientado.",
         "texto": "Ayuda a ver quién viene por el otro lado. Igual, hay que detenerse. Sigue buscando."
       },
       {
         "nombre": "Trabajadora en el cruce",
-        "caja": [
-          79.5,
-          80,
-          11,
-          38
-        ],
+        "caja": [79.5, 80, 11, 38],
         "peligro": false,
         "titulo": "Ella espera detrás de la línea.",
         "texto": "Bien: está en el cruce y busca la mirada de la operadora. Aquí no está el problema."

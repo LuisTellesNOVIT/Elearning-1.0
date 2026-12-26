@@ -9,72 +9,42 @@
     "puntos": [
       {
         "nombre": "Salida de emergencia",
-        "caja": [
-          12.5,
-          44.3,
-          19.4,
-          63.6
-        ],
+        "caja": [12.5, 44.3, 19.4, 63.6],
         "peligro": true,
         "titulo": "Las cajas tapan la salida de emergencia.",
         "texto": "Nadie podría salir rápido. Se despeja ahora y se pregunta por qué falta espacio."
       },
       {
         "nombre": "Faja de la máquina",
-        "caja": [
-          61.5,
-          50,
-          17.7,
-          19.4
-        ],
+        "caja": [61.5, 50, 17.7, 19.4],
         "peligro": true,
         "titulo": "La máquina funciona sin su guarda.",
         "texto": "Puede atrapar una mano. Primero se detiene. Después se averigua por qué quitaron la guarda."
       },
       {
         "nombre": "Jefe que entra",
-        "caja": [
-          84.2,
-          58.8,
-          10.6,
-          44.2
-        ],
+        "caja": [84.2, 58.8, 10.6, 44.2],
         "peligro": true,
         "titulo": "El jefe entra sin lentes donde todos deben usarlos.",
         "texto": "Está expuesto y da un mal ejemplo. La regla también es para él, aunque entre un minuto."
       },
       {
         "nombre": "Cable en el pasillo",
-        "caja": [
-          34,
-          90.3,
-          14.8,
-          17.8
-        ],
+        "caja": [34, 90.3, 14.8, 17.8],
         "peligro": true,
         "titulo": "Un cable cruza el pasillo.",
         "texto": "Alguien puede tropezar. Se retira y se busca la causa: tal vez falta un tomacorriente cerca."
       },
       {
         "nombre": "Conversación aparte",
-        "caja": [
-          35.5,
-          60.7,
-          22.2,
-          37.2
-        ],
+        "caja": [35.5, 60.7, 22.2, 37.2],
         "peligro": false,
         "titulo": "Conversan a solas y con la tarea en pausa.",
         "texto": "Bien: así es más fácil contar qué está pasando. Sigue buscando."
       },
       {
         "nombre": "Tablero de reportes",
-        "caja": [
-          34.9,
-          26.1,
-          19.8,
-          27.8
-        ],
+        "caja": [34.9, 26.1, 19.8, 27.8],
         "peligro": false,
         "titulo": "El tablero muestra qué se hizo con cada reporte.",
         "texto": "Bien: quien avisa recibe una respuesta. Aquí no está el problema."

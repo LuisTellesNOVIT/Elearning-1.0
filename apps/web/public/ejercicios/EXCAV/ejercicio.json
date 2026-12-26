@@ -9,72 +9,42 @@
     "puntos": [
       {
         "nombre": "Montón de tierra",
-        "caja": [
-          16.2,
-          46.1,
-          22.5,
-          26.7
-        ],
+        "caja": [16.2, 46.1, 22.5, 26.7],
         "peligro": true,
         "titulo": "La tierra excavada está en el mismo borde.",
         "texto": "Su peso empuja la pared y puede caer adentro. En construcción, se deja a 2 m o más del borde."
       },
       {
         "nombre": "Suelo junto al borde",
-        "caja": [
-          77.7,
-          62.8,
-          9.7,
-          35.6
-        ],
+        "caja": [77.7, 62.8, 9.7, 35.6],
         "peligro": true,
         "titulo": "Hay una grieta a lo largo del borde.",
         "texto": "Avisa que el terreno se está moviendo. Nadie entra y se llama a la persona responsable."
       },
       {
         "nombre": "Fondo de la zanja",
-        "caja": [
-          45.8,
-          89.7,
-          24.1,
-          16.1
-        ],
+        "caja": [45.8, 89.7, 24.1, 16.1],
         "peligro": true,
         "titulo": "El fondo está lleno de agua.",
         "texto": "El agua ablanda el terreno. Se retira como indique la persona responsable y se revisa otra vez."
       },
       {
         "nombre": "Escalera",
-        "caja": [
-          64.1,
-          81.4,
-          10,
-          31.7
-        ],
+        "caja": [64.1, 81.4, 10, 31.7],
         "peligro": true,
         "titulo": "La escalera es muy corta.",
         "texto": "No llega al borde y cuesta salir rápido. Debe sobresalir 1 m y estar sujeta."
       },
       {
         "nombre": "Entibado",
-        "caja": [
-          40.9,
-          61.3,
-          23.1,
-          15.2
-        ],
+        "caja": [40.9, 61.3, 23.1, 15.2],
         "peligro": false,
         "titulo": "Las paredes tienen entibado.",
         "texto": "Tablas y puntales están completos y firmes. Sigue buscando."
       },
       {
         "nombre": "Barreras",
-        "caja": [
-          90.9,
-          48.3,
-          15.6,
-          31.1
-        ],
+        "caja": [90.9, 48.3, 15.6, 31.1],
         "peligro": false,
         "titulo": "Las barreras avisan y cierran el paso.",
         "texto": "Están separadas del borde y tienen un letrero. Aquí no está el problema."

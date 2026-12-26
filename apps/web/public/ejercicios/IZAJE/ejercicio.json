@@ -9,72 +9,42 @@
     "puntos": [
       {
         "nombre": "Punta de la pluma",
-        "caja": [
-          40.6,
-          7.5,
-          14,
-          14
-        ],
+        "caja": [40.6, 7.5, 14, 14],
         "peligro": true,
         "titulo": "La pluma está muy cerca de los cables.",
         "texto": "La electricidad puede pasar a la grúa. Se detiene la maniobra y el prevencionista evalúa la zona."
       },
       {
         "nombre": "Gancho",
-        "caja": [
-          40.6,
-          27.5,
-          12,
-          19
-        ],
+        "caja": [40.6, 27.5, 12, 19],
         "peligro": true,
         "titulo": "Al gancho le falta el pestillo.",
         "texto": "La eslinga puede salirse. El gancho necesita un pestillo u otro seguro que funcione."
       },
       {
         "nombre": "Eslinga",
-        "caja": [
-          35.5,
-          45,
-          10.5,
-          15
-        ],
+        "caja": [35.5, 45, 10.5, 15],
         "peligro": true,
         "titulo": "La eslinga tiene un corte.",
         "texto": "Puede romperse con el peso. Se retira de inmediato y se pide otra."
       },
       {
         "nombre": "Trabajador bajo los tubos",
-        "caja": [
-          42.5,
-          76,
-          13,
-          33
-        ],
+        "caja": [42.5, 76, 13, 33],
         "peligro": true,
         "titulo": "Hay una persona debajo de la carga.",
         "texto": "Si algo falla, no tendrá tiempo de salir. Nadie se queda ni pasa por donde la carga puede caer."
       },
       {
         "nombre": "Carmen, señalera",
-        "caja": [
-          13.5,
-          75,
-          13,
-          38
-        ],
+        "caja": [13.5, 75, 13, 38],
         "peligro": false,
         "titulo": "Carmen está a la vista del operador.",
         "texto": "Su chaleco es de otro color y así la reconocen rápido. Sigue buscando."
       },
       {
         "nombre": "Barreras",
-        "caja": [
-          85,
-          88,
-          20,
-          22
-        ],
+        "caja": [85, 88, 20, 22],
         "peligro": false,
         "titulo": "Las barreras cierran el área de maniobra.",
         "texto": "Están completas y con letrero. Aquí no está el problema."
