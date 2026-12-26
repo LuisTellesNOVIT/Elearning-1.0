@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import type { TransaccionPrisma } from '@novit/db';
 import {
   calificacionTrabajadorCurso,
@@ -14,6 +14,7 @@ import {
   validarMatriculaPorEmpresa,
 } from '@novit/reglas';
 import { BaseDatos } from '../base-datos/base-datos.js';
+import { CONFIGURACION, type Configuracion } from '../configuracion/configuracion.js';
 import { EventosAutomatizacion } from '../notificaciones/automatizaciones/automatizaciones.tarea.js';
 import { conflicto, errorDeRegla, esViolacionUnica } from '../comun/errores-negocio.js';
 import { bloqueosDe, exigirSinPrerrequisitos, SIN_BLOQUEO } from '../rutas/prerrequisitos.js';
@@ -32,6 +33,7 @@ import {
   type FilaMatricula,
   resumenMatricula,
 } from './presentacion.js';
+import { permiteReinicioPrueba } from './permite-reinicio.js';
 import { MembresiaComunidades } from '../comunidades/membresia.service.js';
 
 /** RN-EVA-04: nota mínima por defecto si un curso propio aún no tiene evaluación. */
@@ -100,6 +102,7 @@ export class MatriculaService {
     private readonly automatizaciones: EventosAutomatizacion,
     // RN-COM-09 (HU-T09 #87): la matrícula mueve la membresía de las comunidades de curso.
     private readonly membresia: MembresiaComunidades,
+    @Inject(CONFIGURACION) private readonly config: Configuracion,
   ) {}
 
   /**
@@ -370,6 +373,7 @@ export class MatriculaService {
         tx,
         alcance.usuario_id,
         tarjetas.flatMap((t) => (t === null ? [] : [t.curso.id])),
+        { tras_reinicio: permiteReinicioPrueba(this.config) },
       );
       for (const t of tarjetas) if (t !== null) t.bloqueo = bloqueos.get(t.curso.id) ?? SIN_BLOQUEO;
       return tarjetas;
@@ -421,7 +425,9 @@ export class MatriculaService {
         const regla = validarAutoinscripcion(curso, existentes);
         if (!regla.ok) throw errorDeRegla(regla.error);
         // RN-PRO-10 y RN-RUT-04 (P-109, #208): un curso bloqueado responde el mismo 409.
-        await exigirSinPrerrequisitos(tx, alcance.usuario_id, curso.id);
+        await exigirSinPrerrequisitos(tx, alcance.usuario_id, curso.id, {
+          tras_reinicio: permiteReinicioPrueba(this.config),
+        });
 
         const { id } = await MatriculaService.crearEnTransaccion(tx, {
           curso,

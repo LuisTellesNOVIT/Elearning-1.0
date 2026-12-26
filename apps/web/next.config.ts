@@ -22,13 +22,13 @@ const CABECERAS_MARCO = [
 
 /**
  * El formulario de leads (HU-S03 #92, decisión #46) se inserta con un iframe en el sitio de FeSeguros
- * (confiaenfeseguros.com.pe): solo esos orígenes pueden enmarcarlo. `LEADS_MARCO_ORIGENES` los
+ * (confiaenfeseguros.com.pe y feseguros.pe): solo esos orígenes pueden enmarcarlo. `LEADS_MARCO_ORIGENES` los
  * cambia (separados por espacios). Sin `X-Frame-Options`: no admite una lista de orígenes y los
  * navegadores sin CSP nivel 2 ya no se usan.
  */
 const ORIGENES_MARCO_LEADS =
   process.env.LEADS_MARCO_ORIGENES?.trim() ||
-  'https://confiaenfeseguros.com.pe https://*.confiaenfeseguros.com.pe';
+  'https://confiaenfeseguros.com.pe https://*.confiaenfeseguros.com.pe https://feseguros.pe https://*.feseguros.pe';
 const CABECERAS_MARCO_LEADS = [
   { key: 'Content-Security-Policy', value: `frame-ancestors 'self' ${ORIGENES_MARCO_LEADS}` },
 ];

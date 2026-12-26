@@ -47,6 +47,13 @@ Y para los cuatro de T-132 (#555): `video-datos-personales.mp4`, `video-phishing
 
 Y para los ocho de T-156 (#593): `video-herramientas.mp4`, `video-guardas.mp4`, `video-resbalones.mp4`, `video-orden.mp4`, `video-sol.mp4`, `video-calor.mp4`, `video-reporte-incidentes.mp4` y `video-investigacion.mp4`. Y para los tres de T-158: `video-derechos-en-accion.mp4`, `video-humo.mp4` y `video-vigia-fuego.mp4`. Las portadas `manos.jpg` (Anton Savinov), `orden.jpg` (Lance Chang), `sol.jpg` (Abhaya Behera) e `incid.jpg` (Ana Lucia Videira) se descargaron el 25/12/2026.
 
+Y para los ocho de T-164 (#609): `video-iperc.mp4`, `video-ats.mp4`, `video-estres.mp4`, `video-apoyo-emocional.mp4`, `video-hostigamiento.mp4`, `video-queja-proteccion.mp4`, `video-comite-sst.mp4` y `video-inspeccion-interna.mp4`. Las portadas `iperc.jpg`, `estres.jpg`, `hostig.jpg` y `comite.jpg` también son fotos de Unsplash, descargadas el 25/12/2026:
+
+- `iperc.jpg`, Scott Blake (T-165 #611): https://images.unsplash.com/photo-1541888946425-d81bb19240f5
+- `estres.jpg`, Christina @ wocintechchat.com: https://images.unsplash.com/photo-1573496546038-82f9c39f6365
+- `hostig.jpg`, Vitaly Gariev: https://images.unsplash.com/photo-1758691737568-a1572060ce5a
+- `comite.jpg`, Dylan Gillis: https://images.unsplash.com/photo-1517048676732-d65bc937f952
+
 - Frederick Shaw: https://images.unsplash.com/photo-1755549746563-a7c0a391af36 y https://images.unsplash.com/photo-1755549746560-f56c7bd0c82f
 - Jacob Narkiewicz: https://images.unsplash.com/photo-1780570348966-051be4416237
 - Rhii Photography: https://images.unsplash.com/photo-1782835430497-19223e7432cc

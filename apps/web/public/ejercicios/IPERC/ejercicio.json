@@ -1,0 +1,151 @@
+{
+  "codigo": "IPERC",
+  "peligros": {
+    "titulo": "Hay 4 peligros que faltan en el ATS",
+    "intro": "Van a instalar un letrero en una fachada. Todavía nadie ha subido.",
+    "pista": "Mira la base del andamio, lo que está arriba y quién pasa por abajo.",
+    "imagen": "peligros.webp",
+    "alt": "Fachada con un andamio, cables, una vereda con peatones, un panel con el ATS y una trabajadora",
+    "puntos": [
+      {
+        "nombre": "Cables eléctricos",
+        "caja": [50, 18, 100, 23],
+        "peligro": true,
+        "titulo": "Hay cables muy cerca del andamio.",
+        "texto": "Alguien puede tocarlos con el cuerpo o con el letrero. No se sube: se avisa y se busca un control."
+      },
+      {
+        "nombre": "Ruedas del andamio",
+        "caja": [45, 87, 30.6, 19],
+        "peligro": true,
+        "titulo": "Las ruedas no tienen el freno puesto.",
+        "texto": "El andamio puede moverse con alguien arriba. Se frenan todas antes de subir."
+      },
+      {
+        "nombre": "Taladro en el borde",
+        "caja": [28.5, 43, 17.6, 21.6],
+        "peligro": true,
+        "titulo": "Dejaron un taladro al borde de la plataforma.",
+        "texto": "Puede caer sobre alguien. Las herramientas se guardan o se amarran."
+      },
+      {
+        "nombre": "Vereda abierta",
+        "caja": [77.5, 68, 23, 46],
+        "peligro": true,
+        "titulo": "La gente pasa por la zona de trabajo.",
+        "texto": "Lo que caiga de arriba puede golpearla. Se cierra el paso con barreras y se marca un desvío."
+      },
+      {
+        "nombre": "Panel con el ATS",
+        "caja": [23.3, 72.4, 12.4, 36],
+        "peligro": false,
+        "titulo": "El ATS está en el lugar de la tarea.",
+        "texto": "Bien: ahí todos pueden leerlo y corregirlo. Sigue buscando."
+      },
+      {
+        "nombre": "Rosario, técnica",
+        "caja": [7.5, 68, 13.5, 50],
+        "peligro": false,
+        "titulo": "Rosario lleva su arnés bien ajustado.",
+        "texto": "También usa casco con barbiquejo y guantes. Aquí no está el problema."
+      }
+    ]
+  },
+  "pasos": {
+    "titulo": "¿Qué va primero en tu ATS?",
+    "intro": "Vas a cambiar la bomba de agua de un edificio con tu equipo.",
+    "cierre": "Ahora sí: el equipo puede empezar.",
+    "pasos": [
+      {
+        "titulo": "Ve al lugar",
+        "texto": "Mira el cuarto de bombas con tu equipo",
+        "porque": "Todavía no han visto dónde van a trabajar. Desde lejos se escapan peligros."
+      },
+      {
+        "titulo": "Divide la tarea",
+        "texto": "Cortar la energía, retirar la bomba, poner la nueva",
+        "porque": "Ya conocen el lugar. Falta separar la tarea en pasos para analizar cada uno."
+      },
+      {
+        "titulo": "Anota los peligros",
+        "texto": "En cada paso, qué puede causar daño",
+        "porque": "Ya tienen los pasos. Antes de elegir un control, hay que saber qué puede causar daño."
+      },
+      {
+        "titulo": "Define los controles",
+        "texto": "Uno para cada peligro, con un encargado",
+        "porque": "Los peligros ya están anotados. Ahora decide cómo evitar el daño."
+      },
+      {
+        "titulo": "Comprueba los controles",
+        "texto": "Mira que estén puestos y funcionen",
+        "porque": "Están escritos, pero el papel no protege. Compruébalos en el lugar."
+      },
+      {
+        "titulo": "Firmen juntos",
+        "texto": "Todos lo entendieron y están de acuerdo",
+        "porque": "Todo está listo y comprobado. Falta que cada uno confirme que lo entendió."
+      }
+    ]
+  },
+  "decidir": {
+    "decisiones": [
+      {
+        "pregunta": "El ATS dice que llevarán el motor en una carretilla hidráulica. Al llegar, la carretilla está malograda. ¿Qué haces?",
+        "imagen": "d1.webp",
+        "alt": "Dos trabajadores junto a un motor pesado y una carretilla hidráulica malograda",
+        "opciones": [
+          {
+            "texto": "Lo cargamos entre dos, son pocos metros",
+            "correcta": false,
+            "titulo": "A mitad del camino, uno sintió un tirón.",
+            "porque": "Ese riesgo no estaba en el ATS y nadie lo controló. Cambió la forma de hacer la tarea.",
+            "imagen": "d1-a.webp"
+          },
+          {
+            "texto": "Paramos, revisamos el ATS y pedimos otra",
+            "correcta": true,
+            "titulo": "Llegó otra carretilla y nadie cargó peso.",
+            "porque": "Cambió el equipo, así que revisaron la tarea antes de seguir.",
+            "imagen": "d1-b.webp"
+          },
+          {
+            "texto": "Lo arrastramos con una soga hasta el lugar",
+            "correcta": false,
+            "titulo": "El motor se volcó en el pasillo.",
+            "porque": "La soga fue una idea del momento. Nadie pensó qué podía pasar.",
+            "imagen": "d1-c.webp"
+          }
+        ]
+      },
+      {
+        "pregunta": "A media tarea llega Joel para reemplazar a un compañero. Nadie le ha explicado el trabajo. ¿Qué haces?",
+        "imagen": "d2.webp",
+        "alt": "Un trabajador nuevo llega a una zona de trabajo cercada",
+        "opciones": [
+          {
+            "texto": "Le pido que firme el ATS y que empiece",
+            "correcta": false,
+            "titulo": "Joel firmó, pero no sabía por dónde pasa la tubería.",
+            "porque": "Una firma sin explicación no protege. Firmar significa que lo entendió.",
+            "imagen": "d2-a.webp"
+          },
+          {
+            "texto": "Le digo que mire y haga lo mismo que nosotros",
+            "correcta": false,
+            "titulo": "Joel entró por el lado que no debía.",
+            "porque": "Mirando no se conocen los peligros ni los controles. Hay que explicárselos.",
+            "imagen": "d2-b.webp"
+          },
+          {
+            "texto": "Le explico los peligros y luego firma",
+            "correcta": true,
+            "titulo": "Joel preguntó, entendió y recién empezó.",
+            "porque": "Una persona nueva es un cambio. El equipo revisó con ella los controles.",
+            "imagen": "d2-c.webp"
+          }
+        ]
+      }
+    ]
+  }
+}

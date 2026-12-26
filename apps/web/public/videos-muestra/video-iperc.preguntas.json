@@ -1,0 +1,30 @@
+[
+  {
+    "momento": 12.6,
+    "pregunta": "¿Dónde empieza un buen IPERC?",
+    "opciones": [
+      "En un formato de otra sede",
+      "En los pasos de tu tarea real",
+      "En la lista de equipos nuevos"
+    ],
+    "correcta": 1,
+    "bien": "Tu tarea, paso a paso, muestra los peligros.",
+    "mal": "Lo que sirve es mirar tu tarea como se hace de verdad."
+  },
+  {
+    "momento": 34.1,
+    "pregunta": "¿Qué riesgo atiendes primero?",
+    "opciones": ["El de nivel más alto", "El más barato de corregir", "El primero de la lista"],
+    "correcta": 0,
+    "bien": "Es el que combina más probabilidad y gravedad.",
+    "mal": "Primero va el nivel más alto: el más probable y más grave."
+  },
+  {
+    "momento": 44.2,
+    "pregunta": "¿Cuál de estos controles va al final?",
+    "opciones": ["Quitar la rampa", "Poner una barrera", "Usar guantes"],
+    "correcta": 2,
+    "bien": "El EPP es la última barrera.",
+    "mal": "Primero se elimina o se aísla el peligro. El EPP va al final."
+  }
+]

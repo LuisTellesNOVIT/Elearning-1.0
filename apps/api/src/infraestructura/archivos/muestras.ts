@@ -73,6 +73,15 @@ export class ArchivosMuestra {
     @Inject(CONFIGURACION) private readonly config: EntornoMuestras,
   ) {}
 
+  /**
+   * Texto de una muestra leído del propio despliegue, sin pasar por el almacenamiento: los subtítulos no
+   * dependen de que la copia se haya subido (T-163). Null si no es una muestra o no se permite.
+   */
+  async leer(clave: string): Promise<Buffer | null> {
+    if (!clave.startsWith(PREFIJO_MUESTRA) || !muestrasPermitidas(this.config)) return null;
+    return leerMuestra(basename(clave));
+  }
+
   async asegurar(clave: string): Promise<void> {
     if (!clave.startsWith(PREFIJO_MUESTRA) || this.listas.has(clave)) return;
     if (!muestrasPermitidas(this.config)) return;

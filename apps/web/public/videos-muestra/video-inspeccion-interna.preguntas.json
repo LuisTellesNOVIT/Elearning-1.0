@@ -1,0 +1,30 @@
+[
+  {
+    "momento": 21.3,
+    "pregunta": "Encuentras algo peligroso que no está en tu lista. ¿Qué haces?",
+    "opciones": ["Lo anoto igual", "Lo dejo para después", "Pido una lista nueva"],
+    "correcta": 0,
+    "bien": "La lista es una guía, no un límite.",
+    "mal": "La lista no prevé todo. Anótalo igual."
+  },
+  {
+    "momento": 35.5,
+    "pregunta": "¿Cuándo se detiene una tarea durante la inspección?",
+    "opciones": [
+      "Cuando falta un formato",
+      "Cuando el informe está listo",
+      "Cuando el peligro es inminente"
+    ],
+    "correcta": 2,
+    "bien": "En ese caso se actúa en el momento.",
+    "mal": "Un peligro inminente no espera al informe."
+  },
+  {
+    "momento": 48.5,
+    "pregunta": "Te dicen: «Ya lo arreglamos». ¿Qué sigue?",
+    "opciones": ["Cerrar el hallazgo", "Ir a comprobarlo", "Archivar el mensaje"],
+    "correcta": 1,
+    "bien": "Se cierra cuando ves que funciona.",
+    "mal": "Primero ve al lugar y comprueba que funciona."
+  }
+]

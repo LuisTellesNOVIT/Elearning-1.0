@@ -12,7 +12,7 @@ import {
 } from '@novit/reglas';
 import { BaseDatos } from '../base-datos/base-datos.js';
 import { CONFIGURACION, type Configuracion } from '../configuracion/configuracion.js';
-import { permiteReinicioPrueba } from '../matricula/reinicio-prueba.service.js';
+import { permiteReinicioPrueba } from '../matricula/permite-reinicio.js';
 import { ErrorApi } from '../comun/error-api.js';
 import { conflicto, esViolacionUnica } from '../comun/errores-negocio.js';
 import { exigirEnAlcance, noEncontrado, sinPermiso } from '../seguridad/alcance.js';

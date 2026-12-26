@@ -38,6 +38,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  localStorage.clear();
   vi.restoreAllMocks();
 });
 
@@ -198,7 +199,7 @@ describe('T-153 · subtítulos sobre el video (CP-PRO-13)', () => {
     subtitulos: [{ idioma: 'es', etiqueta: 'Español', url: '/x.vtt', vtt, transcripcion: null }],
   };
 
-  it('al elegir español muestra cada línea en su momento, sin descargar nada', async () => {
+  it('en español desde el inicio (T-165), cada línea en su momento, sin descargar nada', async () => {
     URL.createObjectURL = vi.fn(() => 'blob:x');
     URL.revokeObjectURL = vi.fn();
     const descargas = vi.spyOn(globalThis, 'fetch');
@@ -209,17 +210,52 @@ describe('T-153 · subtítulos sobre el video (CP-PRO-13)', () => {
         v.elemento.dispatchEvent(new Event('timeupdate'));
       });
     };
+    expect(screen.getByRole<HTMLSelectElement>('combobox', { name: 'Subtítulos' }).value).toBe(
+      'es',
+    );
+    await act(async () => Promise.resolve());
     ir(2);
+    // Antes de reproducir, la portada queda sin texto encima.
     expect(screen.queryByTestId('subtitulo')).toBeNull();
-    fireEvent.change(screen.getByRole('combobox', { name: 'Subtítulos' }), {
-      target: { value: 'es' },
-    });
+    v.reproducir();
     expect((await screen.findByTestId('subtitulo')).textContent).toBe('Apaga y bloquea.');
     ir(3);
     expect(screen.getByTestId('subtitulo').textContent).toBe('Verifica.');
     ir(6);
     expect(screen.queryByTestId('subtitulo')).toBeNull();
     expect(descargas.mock.calls.filter(([url]) => url === '/x.vtt')).toHaveLength(0);
+    expect(screen.queryByText(/No pudimos cargar los subtítulos/)).toBeNull();
+  });
+
+  it('T-163: si el archivo no llega, avisa en vez de no mostrar nada', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('', { status: 404 }));
+    montar(0, {
+      ...VIDEO,
+      subtitulos: [
+        { idioma: 'es', etiqueta: 'Español', url: '/x.vtt', vtt: null, transcripcion: null },
+      ],
+    });
+    expect(await screen.findByText(/No pudimos cargar los subtítulos/)).toBeTruthy();
+  });
+
+  it('T-165: quien los desactiva o elige quechua lo conserva en el siguiente video', () => {
+    URL.createObjectURL = vi.fn(() => 'blob:x');
+    URL.revokeObjectURL = vi.fn();
+    const es = { idioma: 'es', etiqueta: 'Español', url: '/x.vtt', vtt, transcripcion: null };
+    const qu = { ...es, idioma: 'qu', etiqueta: 'Quechua' };
+    const abrir = (subtitulos: (typeof es)[]) => {
+      cleanup();
+      montar(0, { ...VIDEO, subtitulos });
+      return screen.getByRole<HTMLSelectElement>('combobox', { name: 'Subtítulos' });
+    };
+    fireEvent.change(abrir([es, qu]), { target: { value: '' } });
+    expect(abrir([es]).value).toBe('');
+    fireEvent.change(abrir([es, qu]), { target: { value: 'qu' } });
+    expect(abrir([es, qu]).value).toBe('qu');
+    // Un video sin quechua abre en español; uno sin español, desactivado.
+    expect(abrir([es]).value).toBe('es');
+    localStorage.clear();
+    expect(abrir([qu]).value).toBe('');
   });
 });
 
