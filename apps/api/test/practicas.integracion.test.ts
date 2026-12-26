@@ -157,7 +157,7 @@ async function registroAntiguo(
       pasos: (listaPractica('LOTO')?.pasos ?? []).map((p) => ({ ...p, bien: true })),
       vigente_hasta: d.vigente_hasta === undefined ? null : masDias(HOY, d.vigente_hasta),
       proxima_en: d.proxima_en === undefined ? null : masDias(HOY, d.proxima_en),
-      registrado_en: new Date(Date.now() - d.hace * 86_400_000),
+      creado_en: new Date(Date.now() - d.hace * 86_400_000),
     },
   });
 }
@@ -165,7 +165,7 @@ async function registroAntiguo(
 // ── Pruebas ─────────────────────────────────────────────────────────────────
 
 describe('RN-PRA-04 · quién la tiene pendiente y hasta cuándo', () => {
-  it('CP-PRA-01: al aprobar queda pendiente 30 días y no bloquea nada', async () => {
+  it('CP-PRA-04: al aprobar queda pendiente 30 días y no bloquea nada', async () => {
     await activadaHaceUnAnio();
     await aprobar(e.usuarios.rosaLima, 5);
     expect(await mias(e.usuarios.rosaLima)).toMatchObject([
@@ -188,7 +188,7 @@ describe('RN-PRA-04 · quién la tiene pendiente y hasta cuándo', () => {
     ]);
   });
 
-  it('CP-PRA-02: pasado el plazo sigue pendiente, «Fuera de plazo»; sin certificado vigente no está', async () => {
+  it('CP-PRA-04: pasado el plazo sigue pendiente, «Fuera de plazo»; sin certificado vigente no está', async () => {
     await activadaHaceUnAnio();
     await aprobar(e.usuarios.rosaLima, 31);
     await aprobar(e.usuarios.elenaCallao, 400, -1);
@@ -199,7 +199,7 @@ describe('RN-PRA-04 · quién la tiene pendiente y hasta cuándo', () => {
     expect(await mias(e.usuarios.elenaCallao)).toEqual([]);
   });
 
-  it('CP-PRA-03: quien aprobó antes de activarla cuenta desde la activación', async () => {
+  it('CP-PRA-04: quien aprobó antes de activarla cuenta desde la activación', async () => {
     // Aseguradora sin fila: valores iniciales desde que se creó (hoy).
     await aprobar(e.usuarios.rosaLima, 200);
     expect(await mias(e.usuarios.rosaLima)).toMatchObject([
@@ -207,7 +207,7 @@ describe('RN-PRA-04 · quién la tiene pendiente y hasta cuándo', () => {
     ]);
   });
 
-  it('CP-PRA-04: al vencer la demostrada vuelve a pendiente; revocado el certificado, no cuenta', async () => {
+  it('CP-PRA-05: al vencer la demostrada vuelve a pendiente; revocado el certificado, no cuenta', async () => {
     await activadaHaceUnAnio();
     const c = await aprobar(e.usuarios.rosaLima, 200);
     await registroAntiguo(e.usuarios.rosaLima, c, { hace: 190, vigente_hasta: 0 });
@@ -228,7 +228,7 @@ describe('RN-PRA-04 · quién la tiene pendiente y hasta cuándo', () => {
 });
 
 describe('RN-PRA-06 a RN-PRA-08 y RN-PRA-10 · registrar', () => {
-  it('CP-PRA-05: seis pasos bien es «Demostrada» y no toca nota, certificado, matrícula ni puntos', async () => {
+  it('CP-PRA-01: seis pasos bien es «Demostrada» y no toca nota, certificado, matrícula ni puntos', async () => {
     const c = await aprobar(e.usuarios.rosaLima);
     const foto = async () => ({
       matricula: await bd.matricula.findUniqueOrThrow({ where: { id: c.matricula } }),
@@ -258,7 +258,7 @@ describe('RN-PRA-06 a RN-PRA-08 y RN-PRA-10 · registrar', () => {
     ).toBe(1);
   });
 
-  it('CP-PRA-06: un paso «A reforzar» la deja por reforzar, con nota, a los 7 días', async () => {
+  it('CP-PRA-02: un paso «A reforzar» la deja por reforzar, con nota, a los 7 días', async () => {
     await aprobar(e.usuarios.rosaLima);
     const r = await registrar(
       e.usuarios.supervisorLima,
@@ -294,7 +294,7 @@ describe('RN-PRA-06 a RN-PRA-08 y RN-PRA-10 · registrar', () => {
     expect(abierta.body.pasos).toHaveLength(6);
   });
 
-  it('CP-PRA-07: sin todos los pasos responde 422 y no guarda', async () => {
+  it('CP-PRA-03: sin todos los pasos responde 422 y no guarda', async () => {
     await aprobar(e.usuarios.rosaLima);
     const c = cuerpo(e.usuarios.rosaLima);
     const r = await registrar(e.usuarios.supervisorLima, { ...c, pasos: c.pasos.slice(1) });
@@ -306,7 +306,7 @@ describe('RN-PRA-06 a RN-PRA-08 y RN-PRA-10 · registrar', () => {
     expect(await suyas(e.usuarios.rosaLima)).toHaveLength(0);
   });
 
-  it('CP-PRA-08: doble clic o reintento guarda una sola; la misma clave con otros datos, 409', async () => {
+  it('CP-PRA-03: doble clic o reintento guarda una sola; la misma clave con otros datos, 409', async () => {
     await aprobar(e.usuarios.rosaLima);
     const c = cuerpo(e.usuarios.rosaLima);
     const [a, b] = await Promise.all([
@@ -333,7 +333,7 @@ describe('RN-PRA-06 a RN-PRA-08 y RN-PRA-10 · registrar', () => {
 });
 
 describe('RN-PRA-05 · quién registra', () => {
-  it('CP-PRA-09: el supervisor solo ve y registra sus sedes; otra empresa no existe para él', async () => {
+  it('CP-PRA-07: el supervisor solo ve y registra sus sedes; otra empresa no existe para él', async () => {
     await aprobar(e.usuarios.rosaLima);
     await aprobar(e.usuarios.elenaCallao);
     await aprobar(e.usuarios.joseArequipa, 0, 365, e.arequipa);
@@ -354,7 +354,7 @@ describe('RN-PRA-05 · quién registra', () => {
     );
   });
 
-  it('CP-PRA-10: nadie registra la suya; la de un supervisor, solo el admin de empresa', async () => {
+  it('CP-PRA-06: nadie registra la suya; la de un supervisor, solo el admin de empresa', async () => {
     await aprobar(e.usuarios.supervisorLima);
     await aprobar(e.usuarios.adminAndina);
     for (const quien of [e.usuarios.supervisorLima, e.usuarios.adminAndina]) {
@@ -377,7 +377,7 @@ describe('RN-PRA-05 · quién registra', () => {
     expect(r.mensaje).toContain(MENSAJES_PRACTICA.deSupervisor);
   });
 
-  it('CP-PRA-11: el trabajador, la aseguradora y NOVIT no registran ni ven la lista', async () => {
+  it('CP-PRA-07: el trabajador, la aseguradora y NOVIT no registran ni ven la lista', async () => {
     await aprobar(e.usuarios.rosaLima);
     for (const quien of [
       e.usuarios.elenaCallao,
@@ -391,7 +391,7 @@ describe('RN-PRA-05 · quién registra', () => {
     expect(await suyas(e.usuarios.rosaLima)).toHaveLength(0);
   });
 
-  it('CP-PRA-12: con «Solo supervisor» el admin no registra, salvo la de los supervisores', async () => {
+  it('CP-PRA-09: con «Solo supervisor» el admin no registra, salvo la de los supervisores', async () => {
     await aprobar(e.usuarios.rosaLima);
     await aprobar(e.usuarios.supervisorLima);
     await pedir(e.usuarios.adminAndina, 'put', '/practicas/configuracion', {
@@ -413,7 +413,7 @@ describe('RN-PRA-05 · quién registra', () => {
 describe('RN-PRA-01 y RN-PRA-02 · configuración', () => {
   const ruta = '/practicas/configuracion';
 
-  it('CP-PRA-13: la general rige; la de la empresa la reemplaza hasta que vuelve a la general', async () => {
+  it('CP-PRA-08: la general rige; la de la empresa la reemplaza hasta que vuelve a la general', async () => {
     await aprobar(e.usuarios.rosaLima);
     await aprobar(e.usuarios.joseArequipa, 0, 365, e.arequipa);
     const inicial = await pedir<ConfigPracticaRespuesta>(e.usuarios.adminAndina, 'get', ruta);
@@ -446,7 +446,7 @@ describe('RN-PRA-01 y RN-PRA-02 · configuración', () => {
     ).toBe(2);
   });
 
-  it('CP-PRA-13: valores fuera de lista, 422; supervisor y trabajador, 403', async () => {
+  it('CP-PRA-09: valores fuera de lista, 422; supervisor y trabajador, 403', async () => {
     const malo = await pedir(e.usuarios.adminAndina, 'put', ruta, { ...INICIAL, plazo_dias: 20 });
     expect(malo.status).toBe(422);
     expect(malo.mensaje).toContain(MENSAJES_PRACTICA.plazo);
@@ -458,7 +458,7 @@ describe('RN-PRA-01 y RN-PRA-02 · configuración', () => {
     expect((await pedir(e.usuarios.adminFeSeguros, 'delete', ruta)).status).toBe(403);
   });
 
-  it('CP-PRA-04: repetición y vigencia valen para los registros nuevos; los anteriores no cambian', async () => {
+  it('CP-PRA-05: repetición y vigencia valen para los registros nuevos; los anteriores no cambian', async () => {
     await aprobar(e.usuarios.rosaLima);
     await aprobar(e.usuarios.elenaCallao);
     await registrar(e.usuarios.adminAndina, cuerpo(e.usuarios.rosaLima));
@@ -477,7 +477,7 @@ describe('RN-PRA-01 y RN-PRA-02 · configuración', () => {
 });
 
 describe('RN-PRA-09 · reporte', () => {
-  it('CP-PRA-16: por sede, con el paso que más se refuerza; el supervisor, solo las suyas', async () => {
+  it('CP-PRA-10: por sede, con el paso que más se refuerza; el supervisor, solo las suyas', async () => {
     for (const u of [e.usuarios.rosaLima, e.usuarios.elenaCallao, e.usuarios.supervisorLima]) {
       await aprobar(u);
     }

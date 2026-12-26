@@ -44,6 +44,7 @@ import { type CifraPerfil, DetalleResumen, type DatosResumen } from './detalle-r
 import { FotoPerfil } from './foto-perfil';
 import { InstalarIphone } from './instalar-iphone';
 import estilos from './mi-perfil.module.css';
+import { MisPracticasPerfil } from './mis-practicas';
 import { type AccionesPortal, PortalConSesion } from './portal-con-sesion';
 
 /** «Mi perfil» dentro del marco de cada portal (trabajador, admin o consola). */
@@ -185,6 +186,7 @@ export function MiPerfil({
       <div className={estilos.columnas}>
         <div className={estilos.columna}>
           {logros === null ? null : <Insignias logros={logros} />}
+          {esTrabajador ? <MisPracticasPerfil /> : null}
           <MisDatosTarjeta datos={datos} />
         </div>
         <div className={estilos.columna}>

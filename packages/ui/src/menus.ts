@@ -161,6 +161,14 @@ export const menuAdmin: readonly OpcionMenu[] = [
     permiso: 'automatizacion.gestionar',
     grupo: 'Seguimiento',
   },
+  /** «Prácticas» (T-170 #621): el supervisor y el admin de empresa registran y ven los resultados. */
+  {
+    etiqueta: 'Prácticas',
+    ruta: '/admin/practicas',
+    icono: 'practicas',
+    permiso: 'reporte.ver',
+    grupo: 'Seguimiento',
+  },
   /** «Repasos» (T-160 #601): el admin de empresa configura; el supervisor ve los resultados. */
   {
     etiqueta: 'Repasos',
@@ -263,6 +271,13 @@ export const menuConsola: readonly OpcionMenu[] = [
     ruta: '/consola/integraciones',
     icono: 'integraciones',
     permiso: 'integracion.gestionar',
+  },
+  /** «Prácticas» (T-170 #621): configuración general y resultados. */
+  {
+    etiqueta: 'Prácticas',
+    ruta: '/consola/practicas',
+    icono: 'practicas',
+    permiso: 'empresa.configurar',
   },
   /** «Repasos» (T-160 #601): configuración general y resultados. */
   {

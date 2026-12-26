@@ -25,6 +25,7 @@ import { useConexion } from '../../../components/conexion';
 import { BloquesInicio } from './bloques-inicio';
 import { ComoEstoy, MiRutaInicio } from './resumen-inicio';
 import { CursosDescargados, EstadoDescargas } from '../../../components/cursos-descargados';
+import { MisPracticas } from '../../../components/mis-practicas';
 import { type Perfil, PortalConSesion } from '../../../components/portal-con-sesion';
 import {
   duracion,
@@ -132,6 +133,7 @@ function Inicio({ perfil }: { perfil: Perfil }) {
       )}
       {error ? <Alerta tono="error">{error}</Alerta> : null}
       <Repasos repasos={datos.repasos} />
+      <MisPracticas practicas={datos.practicas} />
       <ComoEstoy usuarioId={perfil.id} datos={datos} />
       <div className={estilos.cuerpo}>
         <div className={estilos.principal}>

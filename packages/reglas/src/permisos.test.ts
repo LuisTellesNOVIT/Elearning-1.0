@@ -69,7 +69,7 @@ describe('Matriz de permisos por rol (RN-SEG-08, decisión #58)', () => {
         if (fila) fila[ROLES.indexOf(r)] = null;
       }
     }
-    expect(documento.size).toBe(43);
+    expect(documento.size).toBe(44);
     const codigo = new Map(
       Object.entries(MATRIZ_PERMISOS).map(([clave, fila]) => [
         clave,

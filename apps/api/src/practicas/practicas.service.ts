@@ -172,7 +172,7 @@ export class PracticasService {
             clave: dto.clave.toLowerCase(),
             pasos: pasos.valor.map((p) => ({ ...p })),
             nota,
-            registrado_en: ahora,
+            creado_en: ahora,
             ...r,
           },
           select: { id: true },

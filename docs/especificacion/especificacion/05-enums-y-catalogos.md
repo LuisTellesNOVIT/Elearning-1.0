@@ -2,7 +2,7 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
-69 enums de PostgreSQL derivados del modelo, con la descripción de cada valor.
+72 enums de PostgreSQL derivados del modelo, con la descripción de cada valor.
 
 ## 1. Roles
 
@@ -354,6 +354,33 @@ Usado en: `repaso.estado`
 | `pendiente` | Por responder |
 | `respondido` | Respondió todas las preguntas |
 | `no_respondido` | Pasó el plazo |
+
+### `practica_quien_registra`
+
+Usado en: `practica_config.quien_registra`
+
+| Valor | Significado |
+| --- | --- |
+| `supervisor_y_admin` | El supervisor, en sus sedes, y el admin de empresa |
+| `supervisor` | Solo el supervisor; la de un supervisor la registra el admin de empresa |
+
+### `practica_vigencia`
+
+Usado en: `practica_config.vigencia`
+
+| Valor | Significado |
+| --- | --- |
+| `certificado` | Vence con el certificado del curso (1 año) |
+| `seis_meses` | Vence a los 6 meses, sin pasar del certificado |
+
+### `practica_resultado`
+
+Usado en: `practica.resultado`
+
+| Valor | Significado |
+| --- | --- |
+| `demostrada` | Hizo bien todos los pasos |
+| `por_reforzar` | Al menos un paso quedó «A reforzar» |
 
 ### `certificado_estado`
 
@@ -783,7 +810,7 @@ Matriz aprobada por NOVIT (decisión #58). Sin roles personalizados (decisión #
 | `encuesta.ver_resultados` | — | — | empresa | aseguradora (solo promedios, NPS e informe) | todo | GET /encuestas/resultados, POST /encuestas/informe | Sin comentarios ni respuestas individuales para la aseguradora. |
 | `comunidad.moderar` | comunidades que modera | sede | empresa | — | — | GET · PATCH /reportes-contenido | El supervisor modera solo en su sede (decisión #44), es decir, las comunidades de tipo sede de las sedes de sus roles (usuario_rol.sede_id; todas si tiene varias), aunque no sea miembro (P-158, #322); en las de tema y de curso es un miembro más, salvo que el admin lo nombre moderador (P-132, #253); el trabajador, solo en las comunidades donde es moderador (miembro_comunidad.rol = moderador). Nadie resuelve los reportes de su propio contenido: 403 SIN_PERMISO (decisión #113). |
 | `comunidad.gestionar` | — | — | empresa | — | — | POST · PATCH · DELETE /comunidades, GET · POST · DELETE /comunidades/{id}/miembros, GET · POST · DELETE /comunidades/{id}/moderadores | Derivada de la columna Roles de la API (método de la decisión #6); la API no da este permiso al superadmin. |
-| `reporte.ver` | — | sede | empresa | aseguradora | todo | GET /reportes/avance, GET /reportes/cursos, GET /reportes/certificados, GET /repasos/resultados |  |
+| `reporte.ver` | — | sede | empresa | aseguradora | todo | GET /reportes/avance, GET /reportes/cursos, GET /reportes/certificados, GET /repasos/resultados, GET /practicas/reporte |  |
 | `tablero.ver` | — | sede | empresa | aseguradora | todo | GET /tablero | Derivada de la columna Roles de la API (método de la decisión #6). |
 | `reporte.programar` | — | — | empresa | — | todo | GET · POST · DELETE /reportes/programados |  |
 | `lead.gestionar` | — | — | — | aseguradora | todo | GET /leads, GET /leads/{id}, PATCH /leads/{id}, POST /leads/{id}/notas, POST /leads/{id}/convertir, GET /leads/exportar.csv | GET /leads/{id}, P-137 (#258). El superadmin reasigna, pero no queda como asesor (P-137, #258). |
@@ -793,7 +820,7 @@ Matriz aprobada por NOVIT (decisión #58). Sin roles personalizados (decisión #
 | `empresa.listar` | — | — | — | aseguradora | todo | GET /empresas |  |
 | `empresa.crear` | — | — | — | aseguradora | todo | POST /empresas, POST /empresas/{id}/admin | «Nombrar admin» de una empresa sin admin_empresa activo o invitado, desde el detalle de «Clientes» (P-156, #320). |
 | `empresa.ver` | — | — | empresa | aseguradora | todo | GET /empresas/{id} |  |
-| `empresa.configurar` | — | — | empresa | aseguradora | todo | PATCH /empresas/{id}, GET · PUT · DELETE /repasos/configuracion | No edita los colores ni la marca de la aseguradora (RN-ORG-07). Incluye el logo de la empresa, con auditoría (P-117, #216). |
+| `empresa.configurar` | — | — | empresa | aseguradora | todo | PATCH /empresas/{id}, GET · PUT · DELETE /repasos/configuracion, GET · PUT · DELETE /practicas/configuracion | No edita los colores ni la marca de la aseguradora (RN-ORG-07). Incluye el logo de la empresa, con auditoría (P-117, #216). |
 | `empresa.suspender` | — | — | — | — | todo | POST /empresas/{id}/suspender | Solo el superadmin suspende o reactiva empresas. Suspender exige motivo (P-136, #257). |
 | `organizacion.gestionar` | — | — | empresa | — | todo | POST · PATCH · DELETE /sedes · /areas · /puestos | La lectura (GET) la tienen también el supervisor y el admin_aseguradora según su alcance; el supervisor ve todas las áreas y puestos de su empresa. |
 | `usuario.ver` | — | sede | empresa | aseguradora | todo | GET /usuarios |  |
@@ -802,6 +829,7 @@ Matriz aprobada por NOVIT (decisión #58). Sin roles personalizados (decisión #
 | `certificado.ver` | propio | — | empresa | — | todo | GET /certificados/{id}/pdf, GET /certificados, POST /certificados/{id}/reenviar | La lista y el reenvío del admin, sin dárselos al supervisor ni al admin_aseguradora (P-98, #196). |
 | `automatizacion.gestionar` | — | — | empresa | — | todo | GET · POST · PATCH /automatizaciones, GET /envios, POST /recordatorios | POST /recordatorios: recordatorio manual de Usuarios, Reportes y Certificados (RN-NOT-07, T-79 #434, P-180 #443). |
 | `plantilla.gestionar` | — | — | empresa | aseguradora | todo | GET · PATCH /plantillas-correo, PATCH /plantillas-correo/{clave}, POST /plantillas-correo/{clave}/prueba, POST /plantillas-correo/{clave}/restablecer, PATCH /plantillas-correo/modo-pruebas, GET /plantillas-correo/historial | Correos por rol (RN-NOT-08, T-135 #562). El texto, restablecer, el modo de pruebas y el historial, solo el superadmin. |
+| `practica.registrar` | — | sede | empresa | — | — | GET /practicas, GET /practicas/{usuario_id}/{curso}, POST /practicas | Nadie registra la suya; la de un supervisor, solo el admin de empresa (RN-PRA-05). La clave la agregó T-170 (#621) con su migración. |
 | `reporte.exportar` | — | — | empresa | aseguradora | todo | POST /reportes/avance/pdf, GET /reportes/cumplimiento-sunafil, POST /reportes/avance/excel | El supervisor no exporta (P-101, #199). Para el admin_aseguradora la exportación es de una empresa, con empresa_id (P-99, #197). |
 | `activacion.ver` | — | sede | empresa | aseguradora | todo | GET /activacion/resumen, GET /activacion/trabajadores, GET /activacion/solicitudes |  |
 | `activacion.desbloquear` | — | — | empresa | — | todo | POST /activacion/trabajadores/{usuario_id}/desbloquear |  |

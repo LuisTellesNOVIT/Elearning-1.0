@@ -391,6 +391,113 @@ describe('Row Level Security por empresa en PostgreSQL 18 (#52)', () => {
     });
   });
 
+  it('RN-PRA-01, CP-PRA-08: practica_config: la empresa lee la general y la suya, y solo cambia la suya', async () => {
+    await enTransaccion(async (tx) => {
+      await datos(tx);
+      const fila = (empresa: string | null, aseguradora: string | null, plazo = 30) => {
+        const v = (x: string | null) => (x === null ? 'NULL' : `'${x}'`);
+        return `INSERT INTO practica_config (empresa_id, aseguradora_id, activa, cursos, activaciones, plazo_dias, quien_registra, repeticion_dias, vigencia, avisar_correo)
+                VALUES (${v(empresa)}, ${v(aseguradora)}, true, '{LOTO}', '{}', ${String(plazo)}, 'supervisor', 7, 'certificado', true)`;
+      };
+      for (const f of [fila(AREQUIPA, null), fila(null, FESEGUROS), fila(null, SUR)])
+        await tx.$executeRawUnsafe(f);
+      await esperaRechazo(tx, fila(null, null), /23514|check/i);
+      await esperaRechazo(tx, fila(ANDINA, FESEGUROS), /23514|check/i);
+      await esperaRechazo(tx, fila(ANDINA, null, 20), /23514|check/i);
+
+      const visibles = () =>
+        filas(tx, `SELECT coalesce(empresa_id, aseguradora_id)::text AS id FROM practica_config`);
+      const cambiar = (donde: string) =>
+        tx.$executeRawUnsafe(`UPDATE practica_config SET plazo_dias = 7 WHERE ${donde}`);
+      await como(tx, ctxAndina, async () => {
+        expect(await visibles()).toEqual([FESEGUROS]);
+        expect(await cambiar('aseguradora_id IS NOT NULL')).toBe(0);
+        await esperaRechazo(tx, fila(AREQUIPA, null), RLS);
+        expect(await tx.$executeRawUnsafe(fila(ANDINA, null))).toBe(1);
+        expect(await cambiar(`empresa_id = '${ANDINA}'`)).toBe(1);
+      });
+      await como(tx, ctxFeSeguros, async () => {
+        expect(await visibles()).toEqual([ANDINA, AREQUIPA, FESEGUROS].sort());
+        expect(await cambiar(`empresa_id = '${ANDINA}'`)).toBe(0);
+        expect(await cambiar(`aseguradora_id = '${FESEGUROS}'`)).toBe(1);
+      });
+    });
+  });
+
+  it('RN-PRA-05 y RN-PRA-08, CP-PRA-06 y CP-PRA-07: practica: registra quien corresponde y nadie la cambia', async () => {
+    await enTransaccion(async (tx) => {
+      await datos(tx);
+      const curso = '00000000-0000-4000-8000-00000000b701';
+      await tx.$executeRawUnsafe(`
+        INSERT INTO categoria (id, nombre, orden)
+        VALUES ('00000000-0000-4000-8000-00000000b700', 'Prácticas RLS', 50)`);
+      await tx.$executeRawUnsafe(`
+        INSERT INTO curso (id, categoria_id, codigo, titulo, descripcion, portada_url, duracion_min, nivel, obligatorio, alto_riesgo, estado, version)
+        VALUES ('${curso}', '00000000-0000-4000-8000-00000000b700', 'RLSPRA', 'Curso', 'Curso', '/x.jpg', 60, 'basico', false, false, 'publicado', 1)`);
+      const personas = [
+        [ROSA, ANDINA, '1'],
+        [CARLOS, ANDINA, '2'],
+        [JOSE, AREQUIPA, '3'],
+      ] as const;
+      const id = (tipo: string, n: string) => `00000000-0000-4000-8000-00000000b${tipo}${n}`;
+      for (const [u, em, n] of personas) {
+        await tx.$executeRawUnsafe(`
+          INSERT INTO matricula (id, empresa_id, usuario_id, curso_id, origen, estado, avance_pct, nota_minima, version_curso)
+          VALUES ('${id('80', n)}', '${em}', '${u}', '${curso}', 'admin', 'aprobado', 100, 14, 1)`);
+        await tx.$executeRawUnsafe(`
+          INSERT INTO certificado (id, empresa_id, matricula_id, usuario_id, curso_id, codigo, nota, emitido_en, vence_en, estado, pdf_key, hash_verificacion)
+          VALUES ('${id('90', n)}', '${em}', '${id('80', n)}', '${u}', '${curso}', 'FS-RL-2027-0000000${n}', 17, now(), now() + interval '1 year', 'vigente', 'x/${n}.pdf', '${n.repeat(64)}')`);
+      }
+      const practica = (n: 0 | 1 | 2, por: string, fechas = `'demostrada', now(), NULL`) => {
+        const [u, em, k] = personas[n];
+        return `INSERT INTO practica (empresa_id, usuario_id, curso_id, matricula_id, certificado_id, registrado_por, clave, pasos, resultado, vigente_hasta, proxima_en)
+                VALUES ('${em}', '${u}', '${curso}', '${id('80', k)}', '${id('90', k)}', '${por}', gen_random_uuid(), '[{"id":"apaga"}]', ${fechas})`;
+      };
+      const enSede = (sede: string): ContextoRls => ({ ...ctxAndina, sedes: [sede] });
+
+      await como(tx, ctxAndina, async () => {
+        expect(await tx.$executeRawUnsafe(practica(0, CARLOS))).toBe(1);
+        // A nombre de otro, la propia y la de otra empresa.
+        await esperaRechazo(tx, practica(0, JOSE), RLS);
+        await esperaRechazo(tx, practica(1, CARLOS), RLS);
+        await esperaRechazo(tx, practica(2, CARLOS), RLS);
+        await esperaRechazo(tx, practica(0, CARLOS, `'demostrada', NULL, now()`), /23514|check/i);
+        await esperaRechazo(tx, `UPDATE practica SET nota = 'x'`, /42501|permission denied/i);
+        await esperaRechazo(tx, `DELETE FROM practica`, /42501|permission denied/i);
+      });
+      // Ni el dueño de las tablas puede guardar una práctica propia.
+      await esperaRechazo(tx, practica(1, CARLOS), /23514|check/i);
+      await como(tx, enSede(SEDE_LIMA), async () => {
+        expect(await conteo(tx, 'practica')).toBe(1);
+        expect(await tx.$executeRawUnsafe(practica(0, CARLOS))).toBe(1);
+      });
+      await como(tx, enSede(SEDE_CAYMA), async () => {
+        expect(await conteo(tx, 'practica')).toBe(0);
+        await esperaRechazo(tx, practica(0, CARLOS), RLS);
+      });
+      await como(tx, ctxFeSeguros, async () => {
+        expect(await conteo(tx, 'practica')).toBe(2);
+        await esperaRechazo(tx, practica(0, ADMIN_FESEGUROS), RLS);
+      });
+      await como(tx, { nivel: 'todo', usuarioId: SUPERADMIN }, async () => {
+        await esperaRechazo(tx, practica(0, SUPERADMIN), RLS);
+      });
+      const propio = (usuarioId: string): ContextoRls => ({
+        nivel: 'empresa',
+        empresaId: ANDINA,
+        usuarioId,
+        propio: true,
+      });
+      await como(tx, propio(ROSA), async () => {
+        expect(await conteo(tx, 'practica')).toBe(2);
+        await esperaRechazo(tx, practica(1, ROSA), RLS);
+      });
+      await como(tx, propio(CARLOS), async () => {
+        expect(await conteo(tx, 'practica')).toBe(0);
+      });
+    });
+  });
+
   it('RN-ORG-02: el admin de FeSeguros ve solo las empresas de su aseguradora y sus datos', async () => {
     await enTransaccion(async (tx) => {
       await datos(tx);

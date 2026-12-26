@@ -40,7 +40,7 @@ export class ReportePracticasService {
           empresa_id: { in: [...empresas.keys()] },
           curso_id: { in: cursos.map((c) => c.id) },
           resultado: 'por_reforzar',
-          registrado_en: { gte: new Date(ahora.getTime() - PERIODO_PASOS_DIAS * 86_400_000) },
+          creado_en: { gte: new Date(ahora.getTime() - PERIODO_PASOS_DIAS * 86_400_000) },
           ...(usuarioIds === null ? {} : { usuario_id: { in: usuarioIds } }),
         },
         select: { curso_id: true, pasos: true },

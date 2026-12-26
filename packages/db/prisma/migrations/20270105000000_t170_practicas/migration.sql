@@ -57,15 +57,16 @@ CREATE TABLE "practica" (
     "nota" VARCHAR(200),
     "vigente_hasta" DATE,
     "proxima_en" DATE,
-    "registrado_en" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "creado_en" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "actualizado_en" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "practica_pkey" PRIMARY KEY ("id")
 );
 
 -- RN-PRA-08: un doble clic o un reintento no crea otra.
 CREATE UNIQUE INDEX "practica_registrado_por_clave_key" ON "practica"("registrado_por", "clave");
-CREATE INDEX "practica_usuario_id_curso_id_registrado_en_idx" ON "practica"("usuario_id", "curso_id", "registrado_en");
-CREATE INDEX "practica_empresa_id_registrado_en_idx" ON "practica"("empresa_id", "registrado_en");
+CREATE INDEX "practica_usuario_id_curso_id_creado_en_idx" ON "practica"("usuario_id", "curso_id", "creado_en");
+CREATE INDEX "practica_empresa_id_creado_en_idx" ON "practica"("empresa_id", "creado_en");
 CREATE INDEX "practica_curso_id_idx" ON "practica"("curso_id");
 CREATE INDEX "practica_matricula_id_idx" ON "practica"("matricula_id");
 CREATE INDEX "practica_certificado_id_idx" ON "practica"("certificado_id");

@@ -3149,7 +3149,8 @@ model Practica {
   vigente_hasta  DateTime?         @db.Date
   /// Día de la próxima práctica; solo en por_reforzar.
   proxima_en     DateTime?         @db.Date
-  registrado_en  DateTime          @default(now()) @db.Timestamptz(6)
+  creado_en      DateTime          @default(now()) @db.Timestamptz(6)
+  actualizado_en DateTime          @default(now()) @updatedAt @db.Timestamptz(6)
 
   empresa     Empresa     @relation(fields: [empresa_id], references: [id], onDelete: Restrict)
   usuario     Usuario     @relation(fields: [usuario_id], references: [id], onDelete: Restrict)
@@ -3160,8 +3161,8 @@ model Practica {
   matricula   Matricula   @relation(fields: [matricula_id, empresa_id, usuario_id, curso_id], references: [id, empresa_id, usuario_id, curso_id], onDelete: Restrict, onUpdate: Restrict, map: "practica_matricula_id_empresa_id_usuario_id_curso_id_fkey")
 
   @@unique([registrado_por, clave])
-  @@index([usuario_id, curso_id, registrado_en])
-  @@index([empresa_id, registrado_en])
+  @@index([usuario_id, curso_id, creado_en])
+  @@index([empresa_id, creado_en])
   @@index([curso_id])
   @@index([matricula_id])
   @@index([certificado_id])

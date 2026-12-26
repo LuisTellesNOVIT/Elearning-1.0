@@ -1,0 +1,348 @@
+/* Prácticas en el puesto (T-170 #621), según el modelo aprobado por NOVIT el 26/12/2026. Primero el
+   celular: botones de 48 px o más y una sola columna. */
+.pantalla,
+.columna,
+.reporte {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
+}
+
+.columna {
+  max-width: 640px;
+  padding-top: 4px;
+  scroll-margin-top: 90px;
+}
+
+.pantalla p,
+.pantalla h2,
+.pantalla h3 {
+  margin: 0;
+}
+
+.titulo {
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.titulo:focus {
+  outline: none;
+}
+
+.subtitulo {
+  font-size: var(--texto-bloque, 1.0625rem);
+  font-weight: 700;
+}
+
+.apoyo {
+  color: var(--color-texto-secundario);
+  font-size: 0.875rem;
+}
+
+/* ── Lista de trabajadores ── */
+.filtros {
+  display: grid;
+  gap: 10px;
+}
+
+.grupo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.grupo button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1.5px solid var(--color-borde-control);
+  border-radius: 12px;
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  font: inherit;
+  cursor: pointer;
+}
+
+.grupo [aria-pressed='true'] {
+  border-color: var(--color-noche);
+  background: var(--color-noche);
+  color: #fff;
+}
+
+.buscar {
+  display: flex;
+  gap: 8px;
+}
+
+.buscar input {
+  flex: 1;
+  min-width: 0;
+}
+
+.personas,
+.pasos,
+.sedes,
+.lista {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.personas button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 72px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-borde);
+  border-radius: 14px;
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  font: inherit;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+}
+
+.personas button:hover:enabled {
+  border-color: var(--color-primario);
+}
+
+.personas button:disabled {
+  background: var(--color-fondo);
+  cursor: default;
+}
+
+.personas small {
+  display: block;
+  color: var(--color-texto-secundario);
+  font-size: 0.875rem;
+}
+
+.estado {
+  display: grid;
+  flex: none;
+  justify-items: end;
+  gap: 6px;
+}
+
+/* ── Lista de pasos ── */
+.ultima {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--color-velo);
+  color: var(--color-noche);
+  font-size: 0.875rem;
+}
+
+.pasos > li {
+  display: grid;
+  gap: 4px;
+  padding: 14px;
+  border: 1px solid var(--color-borde);
+  border-radius: 14px;
+  background: var(--color-superficie);
+}
+
+.pasos h3 {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.critico {
+  color: #a85400;
+  font-weight: 700;
+}
+
+.marcas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.marcas button {
+  min-height: 48px;
+  padding: 6px 10px;
+  border: 1.5px solid var(--color-primario);
+  border-radius: 12px;
+  background: var(--color-superficie);
+  color: var(--color-primario-texto, var(--color-noche));
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+/* Blanco sobre #12754a: 5.7:1; sobre #a85400: 5.6:1. */
+.marcas [aria-pressed='true'] {
+  border-color: #12754a;
+  background: #12754a;
+  color: #fff;
+}
+
+.marcas [aria-pressed='true'][data-bien='false'] {
+  border-color: #a85400;
+  background: #a85400;
+}
+
+/* #5c2d00 sobre #ffe3c2: 9.6:1. */
+.alto {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #ffe3c2;
+  color: #5c2d00;
+}
+
+.nota {
+  display: grid;
+  gap: 6px;
+}
+
+.nota textarea {
+  width: 100%;
+  padding: 10px 12px;
+  resize: vertical;
+}
+
+.resultado {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  padding: 18px;
+  border: 1px solid var(--color-borde);
+  border-radius: 16px;
+  background: var(--color-superficie);
+}
+
+/* ── Resultados ── */
+.reporte {
+  padding-top: 4px;
+}
+
+.panel {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  padding: 18px 20px;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-xl, 20px);
+  background: var(--color-superficie);
+}
+
+.cifras {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.cifras > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  padding: 12px 14px;
+  border-left: 5px solid transparent;
+  border-radius: 12px;
+  background: var(--color-velo);
+  color: var(--color-noche);
+}
+
+.cifras [data-estado='demostrada'] {
+  border-color: #12854a;
+}
+
+.cifras [data-estado='por_reforzar'] {
+  border-color: #e08a1e;
+}
+
+.cifras [data-estado='pendiente'] {
+  border-color: #b5cdd8;
+}
+
+.cifras dt {
+  font-size: 0.875rem;
+}
+
+.cifras dd {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.cifras small {
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.sedes li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 16px;
+  align-items: center;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-borde);
+}
+
+.sedes small,
+.lista small {
+  display: block;
+  color: var(--color-texto-secundario);
+  font-size: 0.875rem;
+}
+
+.barra {
+  display: flex;
+  grid-row: 2;
+  grid-column: 1 / -1;
+  height: 20px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #b5cdd8;
+}
+
+.barra [data-estado='demostrada'] {
+  background: #12854a;
+}
+
+.barra [data-estado='por_reforzar'] {
+  background: #e08a1e;
+}
+
+.porcentaje {
+  font-variant-numeric: tabular-nums;
+}
+
+.lista {
+  counter-reset: paso;
+}
+
+.lista li {
+  counter-increment: paso;
+}
+
+.lista strong::before {
+  content: counter(paso) '. ';
+}
+
+@media (width >= 700px) {
+  .cifras {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .sedes li {
+    grid-template-columns: minmax(0, 13em) minmax(0, 1fr) 9.5em;
+  }
+
+  .barra {
+    grid-row: auto;
+    grid-column: auto;
+  }
+}

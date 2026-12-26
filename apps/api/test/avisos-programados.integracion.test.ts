@@ -797,9 +797,9 @@ describe('CP-NOT-43 / RN-NOT-12: la tarea corre tarde, dos veces o falla', () =>
   });
 });
 
-// ── CP-PRA-14 y CP-PRA-15 ───────────────────────────────────────────────────
+// ── CP-PRA-11 ───────────────────────────────────────────────────────────────
 
-describe('CP-PRA-14 / RN-PRA-09: aviso de los lunes con las prácticas en el puesto', () => {
+describe('CP-PRA-11 / RN-PRA-09: aviso de los lunes con las prácticas en el puesto', () => {
   const vence = '2032-02-20';
   const configurar = (d: { activa?: boolean; avisar_correo?: boolean }) =>
     bd.practicaConfig.create({
@@ -846,7 +846,7 @@ describe('CP-PRA-14 / RN-PRA-09: aviso de los lunes con las prácticas en el pue
     ).toHaveLength(1);
   });
 
-  it('CP-PRA-15: «Solo campana» no manda correo; desactivada no avisa nada', async () => {
+  it('CP-PRA-11: «Solo campana» no manda correo; desactivada no avisa nada', async () => {
     const loto = await cursoLoto(bd);
     await certificar(e.usuarios.rosaLima, loto.id, { emitido: '2031-02-20', vence });
     const c = await configurar({ avisar_correo: false });

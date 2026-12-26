@@ -112,6 +112,7 @@ describe('Menús de los tres portales (T-09 #56)', () => {
       'Rutas',
       'Automatizaciones',
       // T-160 (#601).
+      'Prácticas',
       'Repasos',
       // T-135 (#562, RN-NOT-08).
       'Plantillas de correo',
@@ -126,7 +127,7 @@ describe('Menús de los tres portales (T-09 #56)', () => {
     ]);
   });
 
-  it('consola: Tablero (#410), Clientes, Activación (6.6), Catálogo global (#120), Leads, Integraciones, Repasos (#601), Plantillas de correo (#562), Equipo (#325) y Mi perfil (#89)', () => {
+  it('consola: Tablero (#410), Clientes, Activación (6.6), Catálogo global (#120), Leads, Integraciones, Prácticas (#621), Repasos (#601), Plantillas de correo (#562), Equipo (#325) y Mi perfil (#89)', () => {
     expect(etiquetas(menuConsola)).toEqual([
       'Tablero',
       'Clientes',
@@ -134,6 +135,7 @@ describe('Menús de los tres portales (T-09 #56)', () => {
       'Catálogo global',
       'Leads',
       'Integraciones',
+      'Prácticas',
       'Repasos',
       'Plantillas de correo',
       'Equipo',
@@ -182,6 +184,7 @@ describe('Permisos por rol en los menús (Enums y catálogos §4)', () => {
       'Activación',
       'Usuarios',
       'Calificaciones',
+      'Prácticas',
       'Repasos',
       'Reportes',
       'Comunidades',
@@ -228,6 +231,7 @@ describe('Permisos por rol en los menús (Enums y catálogos §4)', () => {
       'Clientes',
       'Activación',
       'Leads',
+      'Prácticas',
       'Repasos',
       'Plantillas de correo',
       'Mi perfil',
@@ -305,6 +309,7 @@ describe('T-92 (#470) · Menú del admin agrupado', () => {
         'Seguimiento',
         [
           'Automatizaciones',
+          'Prácticas',
           'Repasos',
           'Plantillas de correo',
           'Certificados',

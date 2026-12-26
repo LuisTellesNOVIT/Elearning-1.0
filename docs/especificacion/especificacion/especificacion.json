@@ -2357,6 +2357,181 @@
        "notas": "Solo en estado respondido."
       }
      ]
+    },
+    {
+     "nombre": "practica_config",
+     "titulo": "Configuración de la práctica en el puesto",
+     "descripcion": "Configuración general de la aseguradora o propia de una empresa (RN-PRA-01 y RN-PRA-02, T-170 #621). Sin fila rigen los valores iniciales, con la práctica activa desde que se creó la aseguradora.",
+     "columnas": [
+      {
+       "campo": "aseguradora_id",
+       "tipo": "UUID",
+       "llave": "FK, UQ",
+       "nulo": "S",
+       "notas": "Fila de la configuración general."
+      },
+      {
+       "campo": "empresa_id",
+       "tipo": "UUID",
+       "llave": "FK, UQ",
+       "nulo": "S",
+       "notas": "Fila propia de una empresa. CHECK: exactamente una de las dos."
+      },
+      {
+       "campo": "activa",
+       "tipo": "BOOLEAN",
+       "llave": "",
+       "nulo": "N",
+       "notas": ""
+      },
+      {
+       "campo": "cursos",
+       "tipo": "VARCHAR(6)[]",
+       "llave": "",
+       "nulo": "N",
+       "notas": "Códigos de los cursos con práctica; al menos uno (RN-PRA-03)."
+      },
+      {
+       "campo": "activaciones",
+       "tipo": "JSONB",
+       "llave": "",
+       "nulo": "N",
+       "notas": "{código: fecha}: desde cuándo tiene práctica cada curso, para contar el plazo (RN-PRA-04)."
+      },
+      {
+       "campo": "plazo_dias",
+       "tipo": "SMALLINT",
+       "llave": "",
+       "nulo": "N",
+       "notas": "7, 15, 30 o 60."
+      },
+      {
+       "campo": "quien_registra",
+       "tipo": "enum practica_quien_registra",
+       "llave": "",
+       "nulo": "N",
+       "notas": ""
+      },
+      {
+       "campo": "repeticion_dias",
+       "tipo": "SMALLINT",
+       "llave": "",
+       "nulo": "N",
+       "notas": "3, 7 o 15."
+      },
+      {
+       "campo": "vigencia",
+       "tipo": "enum practica_vigencia",
+       "llave": "",
+       "nulo": "N",
+       "notas": ""
+      },
+      {
+       "campo": "avisar_correo",
+       "tipo": "BOOLEAN",
+       "llave": "",
+       "nulo": "N",
+       "notas": "Falso: el aviso de los lunes sale solo en la campana."
+      },
+      {
+       "campo": "actualizado_por",
+       "tipo": "UUID",
+       "llave": "FK",
+       "nulo": "S",
+       "notas": "→ usuario que hizo el último cambio; nulo si la creó la migración."
+      }
+     ]
+    },
+    {
+     "nombre": "practica",
+     "titulo": "Práctica registrada",
+     "descripcion": "Una práctica en el puesto observada y registrada (T-170 #621). No se edita ni se borra: la aplicación solo puede leer e insertar (RN-PRA-08). «Pendiente» y «Fuera de plazo» no se guardan: se calculan al consultar (RN-PRA-04), por eso no hay máquina de estados. No cambia la nota ni el certificado (RN-PRA-10).",
+     "columnas": [
+      {
+       "campo": "empresa_id",
+       "tipo": "UUID",
+       "llave": "FK",
+       "nulo": "N",
+       "notas": "Empresa, trabajador y curso son los de la matrícula (llave compuesta)."
+      },
+      {
+       "campo": "usuario_id",
+       "tipo": "UUID",
+       "llave": "FK",
+       "nulo": "N",
+       "notas": "Trabajador observado. CHECK: distinto de registrado_por."
+      },
+      {
+       "campo": "curso_id",
+       "tipo": "UUID",
+       "llave": "FK",
+       "nulo": "N",
+       "notas": ""
+      },
+      {
+       "campo": "matricula_id",
+       "tipo": "UUID",
+       "llave": "FK",
+       "nulo": "N",
+       "notas": ""
+      },
+      {
+       "campo": "certificado_id",
+       "tipo": "UUID",
+       "llave": "FK",
+       "nulo": "N",
+       "notas": "Certificado con el que se registró; si se revoca, la práctica deja de contar."
+      },
+      {
+       "campo": "registrado_por",
+       "tipo": "UUID",
+       "llave": "FK",
+       "nulo": "N",
+       "notas": "UQ (registrado_por, clave)."
+      },
+      {
+       "campo": "clave",
+       "tipo": "UUID",
+       "llave": "",
+       "nulo": "N",
+       "notas": "La genera el celular al abrir la lista: un reintento no crea otra."
+      },
+      {
+       "campo": "resultado",
+       "tipo": "enum practica_resultado",
+       "llave": "",
+       "nulo": "N",
+       "notas": ""
+      },
+      {
+       "campo": "pasos",
+       "tipo": "JSONB",
+       "llave": "",
+       "nulo": "N",
+       "notas": "Copia de la lista: [{id, titulo, detalle, critico, bien}]."
+      },
+      {
+       "campo": "nota",
+       "tipo": "VARCHAR(200)",
+       "llave": "",
+       "nulo": "S",
+       "notas": "«¿Qué debe mejorar?»; solo por_reforzar."
+      },
+      {
+       "campo": "vigente_hasta",
+       "tipo": "DATE",
+       "llave": "",
+       "nulo": "S",
+       "notas": "Último día en que vale; solo demostrada."
+      },
+      {
+       "campo": "proxima_en",
+       "tipo": "DATE",
+       "llave": "",
+       "nulo": "S",
+       "notas": "Día de la próxima práctica; solo por_reforzar."
+      }
+     ]
     }
    ]
   },
@@ -5499,6 +5674,45 @@
     "no_respondido": "Pasó el plazo"
    }
   },
+  "practica_quien_registra": {
+   "usos": [
+    "practica_config.quien_registra"
+   ],
+   "valores": [
+    "supervisor_y_admin",
+    "supervisor"
+   ],
+   "significados": {
+    "supervisor_y_admin": "El supervisor, en sus sedes, y el admin de empresa",
+    "supervisor": "Solo el supervisor; la de un supervisor la registra el admin de empresa"
+   }
+  },
+  "practica_vigencia": {
+   "usos": [
+    "practica_config.vigencia"
+   ],
+   "valores": [
+    "certificado",
+    "seis_meses"
+   ],
+   "significados": {
+    "certificado": "Vence con el certificado del curso (1 año)",
+    "seis_meses": "Vence a los 6 meses, sin pasar del certificado"
+   }
+  },
+  "practica_resultado": {
+   "usos": [
+    "practica.resultado"
+   ],
+   "valores": [
+    "demostrada",
+    "por_reforzar"
+   ],
+   "significados": {
+    "demostrada": "Hizo bien todos los pasos",
+    "por_reforzar": "Al menos un paso quedó «A reforzar»"
+   }
+  },
   "certificado_estado": {
    "usos": [
     "certificado.estado"
@@ -6702,6 +6916,82 @@
    ]
   },
   {
+   "modulo": "PRA",
+   "titulo": "Práctica en el puesto",
+   "reglas": [
+    {
+     "codigo": "RN-PRA-01",
+     "regla": "Configuración de la práctica en el puesto (T-170 #621, aprobada por NOVIT el 26/12/2026): la general es de la aseguradora (la editan el admin de aseguradora y el superadmin) y cada empresa puede guardar la suya, que la reemplaza hasta que elija «Usar la general». Mientras nadie la cambie: activa, solo Bloqueo y etiquetado (código LOTO), 30 días para demostrar, registran el supervisor y el admin de empresa, se repite a los 7 días, vale con el certificado y avisa por correo los lunes. Todo cambio queda auditado.",
+     "mensaje": "",
+     "capa": "API",
+     "http": ""
+    },
+    {
+     "codigo": "RN-PRA-02",
+     "regla": "Valores: activa sí o no; cursos, al menos uno de los que tienen lista de pasos; plazo de 7, 15, 30 o 60 días; registran «Supervisor y admin de empresa» o «Solo supervisor»; repetición a los 3, 7 o 15 días; vigencia «1 año, con el certificado» o «6 meses»; aviso «Correo los lunes con sus pendientes» o solo campana. El plazo y quién registra valen al instante; la repetición y la vigencia, para las prácticas que se registren desde entonces. Desactivada, nadie tiene prácticas por demostrar y lo registrado se conserva.",
+     "mensaje": "«Elige al menos un curso.» · «Uno de los cursos elegidos todavía no tiene lista de pasos.» · «Elige un plazo de 7, 15, 30 o 60 días.» · «Elige 3, 7 o 15 días para repetir.»",
+     "capa": "UI · API · BD",
+     "http": "422"
+    },
+    {
+     "codigo": "RN-PRA-03",
+     "regla": "La lista de pasos es del código, por curso del catálogo general (`LISTAS_PRACTICA` de `packages/reglas`); un curso sin lista no tiene práctica. Bloqueo y etiquetado: Se prepara (identifica todas las energías y avisa al equipo), Apaga (detiene el equipo con su parada normal), Aísla (corta cada fuente de energía), Bloquea y etiqueta (pone su candado y su tarjeta), Libera (descarga la energía acumulada) y Verifica (mide e intenta arrancar, con todos lejos). Los cuatro últimos son críticos.",
+     "mensaje": "",
+     "capa": "UI · API",
+     "http": ""
+    },
+    {
+     "codigo": "RN-PRA-04",
+     "regla": "«Pendiente» se calcula al consultar, sin tarea: la tiene cada trabajador activo con el certificado vigente o por vencer en un curso con práctica activa y sin una práctica demostrada vigente. El plazo se cuenta desde la fecha más reciente entre la emisión del certificado, la activación de la práctica en ese curso y el vencimiento de la práctica anterior. Pasado el plazo sigue pendiente, marcada «Fuera de plazo», y no bloquea nada. Volver a aprobar empieza de nuevo.",
+     "mensaje": "«Este trabajador no tiene una práctica por registrar en este curso.»",
+     "capa": "API",
+     "http": "409"
+    },
+    {
+     "codigo": "RN-PRA-05",
+     "regla": "Registran el supervisor, solo a los trabajadores de sus sedes, y el admin de empresa, a los de su empresa. Con «Solo supervisor», el admin de empresa registra únicamente la de los supervisores. Nadie registra la suya. La de un supervisor la registra el admin de empresa. El admin de aseguradora y el superadmin no registran. Un trabajador de otra sede o empresa responde 404.",
+     "mensaje": "«Nadie registra su propia práctica.» · «La práctica de un supervisor la registra el admin de empresa.» · «En tu empresa, la práctica la registra el supervisor de la sede.»",
+     "capa": "UI · API · BD",
+     "http": "403 · 404"
+    },
+    {
+     "codigo": "RN-PRA-06",
+     "regla": "Cada paso se marca «Lo hizo bien» o «A reforzar», y todos se marcan antes de guardar. Un paso crítico «A reforzar» muestra al momento «Detén la tarea. Corrijan este paso antes de seguir.». Si algún paso queda «A reforzar», se puede escribir «¿Qué debe mejorar?», de hasta 200 caracteres, que el trabajador lee. Nunca se dice «desaprobado».",
+     "mensaje": "«Marca todos los pasos antes de guardar.» · «Escribe hasta 200 caracteres.»",
+     "capa": "UI · API",
+     "http": "422"
+    },
+    {
+     "codigo": "RN-PRA-07",
+     "regla": "Con todos los pasos bien, la práctica queda «Demostrada» y vence con el certificado o a los 6 meses, sin pasar del certificado; al vencer, o si ese certificado se revoca, deja de contar. Con alguno «A reforzar» queda «Por reforzar» y se repite a los días configurados; pasada esa fecha se marca «Fuera de plazo».",
+     "mensaje": "",
+     "capa": "API",
+     "http": ""
+    },
+    {
+     "codigo": "RN-PRA-08",
+     "regla": "Queda constancia de quién la registró, cuándo y qué marcó, con copia de los pasos. No se edita ni se borra: si hay un error, se registra otra y vale la más reciente. Un doble clic o un reintento con la misma clave devuelve la ya guardada. Si falla la conexión, la pantalla conserva lo marcado para volver a intentar. Esta primera versión necesita internet. Todo registro queda auditado.",
+     "mensaje": "«Esta práctica ya se guardó con otros datos. Vuelve a la lista y ábrela de nuevo.»",
+     "capa": "UI · API · BD",
+     "http": "409"
+    },
+    {
+     "codigo": "RN-PRA-09",
+     "regla": "El trabajador ve en Inicio y en Mi perfil el estado, los pasos por mejorar, la nota, la próxima fecha y el enlace a la lección para repasar. El supervisor (sus sedes), el admin de empresa, el admin de aseguradora y el superadmin ven por curso y por sede cuántas están demostradas, por reforzar y pendientes, y el paso que más se refuerza en los últimos 90 días, sin nombres. Los lunes a las 08:00 de Lima, un aviso con sus cifras: al supervisor, por los trabajadores de sus sedes (supervisor_practicas); al admin de empresa, por los de sedes sin supervisor activo y por los supervisores (empresa_practicas). Sin pendientes no sale. Sigue RN-NOT-02, RN-NOT-08 y RN-NOT-10.",
+     "mensaje": "",
+     "capa": "UI · API · JOB",
+     "http": ""
+    },
+    {
+     "codigo": "RN-PRA-10",
+     "regla": "La práctica va aparte: no cambia la nota, el certificado, la matrícula ni los puntos, y no autoriza a operar equipos. Las pantallas lo dicen siempre.",
+     "mensaje": "«Este registro no cambia tu nota ni tu certificado, y no te autoriza a operar equipos.»",
+     "capa": "UI · API",
+     "http": ""
+    }
+   ]
+  },
+  {
    "modulo": "ENC",
    "titulo": "Encuestas de satisfacción",
    "reglas": [
@@ -6984,7 +7274,7 @@
     },
     {
      "codigo": "RN-NOT-08",
-     "regla": "Plantillas de correo por rol (T-135 #562, aprobado por NOVIT el 24/12/2026): catálogo de 58 correos agrupados por quien los recibe (trabajador, supervisor, admin de empresa, admin de aseguradora, superadmin y todos), cada uno con su asunto, su mensaje, su botón y su diseño. El superadmin ve los 58 y es el único que edita el texto; el admin de aseguradora ve los suyos y los de todos, y el admin de empresa, los del trabajador, el supervisor, los suyos y los de todos (permiso plantilla.gestionar). Cada uno activa o desactiva los de su alcance: lo que decide una empresa vale solo para ella. Si NOVIT desactiva un correo, no sale en ninguna empresa. 12 son fijos, de seguridad y acceso: siempre salen, y el interruptor por mensaje de Integraciones (RN-INT-04) tampoco los detiene. Desactivar toda la integración de correo (RN-INT-04) es distinto: detiene también los fijos que son avisos, a propósito. Un correo desactivado no se envía, pero el aviso queda en la campana. El texto admite solo las variables del original y {{nombre}} si lleva saludo; asunto de 1 a 150 caracteres, mensaje de 1 a 2,000 y botón de 1 a 40, solo si el original lo tiene. «Restablecer» vuelve al texto y al momento originales. El botón de cada correo lleva a la página de su asunto, nunca al ingreso; en un correo de prueba, a la página real sin datos inventados y, si el enlace es personal, el correo lo dice y no se crea ninguno. Todo cambio y toda prueba quedan en registro_auditoria (plantilla_correo.*). El texto de WhatsApp no cambia: es el aprobado por Meta (RN-NOT-04). Una URL escrita dentro de un dato no sale como enlace activo. «Curso asignado» (automatizacion_matricula_creada) sale solo cuando la empresa matricula al trabajador: ni por autoinscripción ni por la recertificación automática. Avisos por hecho: bienvenida, al activar la cuenta (solo por correo, RN-ACT-06); ruta_asignada, al recibir una ruta; curso_aprobado, al aprobar, cuando existe el certificado; ruta_completada, al aprobar el último curso de la ruta; supervisor_sin_intentos, a los supervisores de la sede del trabajador, y empresa_sin_intentos, a los admins de su empresa, al agotar los intentos (quien tiene los dos roles recibe solo el de admin); importacion_lista, a quien subió el archivo, e importacion_fallida, si la carga se detuvo por un error (T-143 #575). «Curso asignado» no repite los cursos que la bienvenida ya contó, si esa bienvenida salió (T-144 #576). Los textos concuerdan con las cantidades 0 y 1 al armar el correo, sin cambiar la plantilla guardada ni WhatsApp (T-144 #576). Cada hecho avisa una sola vez, en cola, sin demorar ni hacer fallar la acción de la persona, y solo a personas activas. Los hechos anteriores a la puesta en marcha no avisan.",
+     "regla": "Plantillas de correo por rol (T-135 #562, aprobado por NOVIT el 24/12/2026): catálogo de 60 correos agrupados por quien los recibe (trabajador, supervisor, admin de empresa, admin de aseguradora, superadmin y todos), cada uno con su asunto, su mensaje, su botón y su diseño. El superadmin ve los 60 y es el único que edita el texto; el admin de aseguradora ve los suyos y los de todos, y el admin de empresa, los del trabajador, el supervisor, los suyos y los de todos (permiso plantilla.gestionar). Cada uno activa o desactiva los de su alcance: lo que decide una empresa vale solo para ella. Si NOVIT desactiva un correo, no sale en ninguna empresa. 12 son fijos, de seguridad y acceso: siempre salen, y el interruptor por mensaje de Integraciones (RN-INT-04) tampoco los detiene. Desactivar toda la integración de correo (RN-INT-04) es distinto: detiene también los fijos que son avisos, a propósito. Un correo desactivado no se envía, pero el aviso queda en la campana. El texto admite solo las variables del original y {{nombre}} si lleva saludo; asunto de 1 a 150 caracteres, mensaje de 1 a 2,000 y botón de 1 a 40, solo si el original lo tiene. «Restablecer» vuelve al texto y al momento originales. El botón de cada correo lleva a la página de su asunto, nunca al ingreso; en un correo de prueba, a la página real sin datos inventados y, si el enlace es personal, el correo lo dice y no se crea ninguno. Todo cambio y toda prueba quedan en registro_auditoria (plantilla_correo.*). El texto de WhatsApp no cambia: es el aprobado por Meta (RN-NOT-04). Una URL escrita dentro de un dato no sale como enlace activo. «Curso asignado» (automatizacion_matricula_creada) sale solo cuando la empresa matricula al trabajador: ni por autoinscripción ni por la recertificación automática. Avisos por hecho: bienvenida, al activar la cuenta (solo por correo, RN-ACT-06); ruta_asignada, al recibir una ruta; curso_aprobado, al aprobar, cuando existe el certificado; ruta_completada, al aprobar el último curso de la ruta; supervisor_sin_intentos, a los supervisores de la sede del trabajador, y empresa_sin_intentos, a los admins de su empresa, al agotar los intentos (quien tiene los dos roles recibe solo el de admin); importacion_lista, a quien subió el archivo, e importacion_fallida, si la carga se detuvo por un error (T-143 #575). «Curso asignado» no repite los cursos que la bienvenida ya contó, si esa bienvenida salió (T-144 #576). Los textos concuerdan con las cantidades 0 y 1 al armar el correo, sin cambiar la plantilla guardada ni WhatsApp (T-144 #576). Cada hecho avisa una sola vez, en cola, sin demorar ni hacer fallar la acción de la persona, y solo a personas activas. Los hechos anteriores a la puesta en marcha no avisan.",
      "mensaje": "409 CONFLICTO: «Este correo es de seguridad y acceso: no se puede desactivar.» / «NOVIT desactivó este correo en toda la plataforma.» · 422 VALIDACION: «El asunto lleva de 1 a 150 caracteres.» / «El mensaje lleva de 1 a 2000 caracteres.» / «El botón lleva de 1 a 40 caracteres.» / «Este correo no lleva botón.» / «{{dato}} no existe en este correo.» · 403 SIN_PERMISO: editar el texto sin ser superadmin · 404 NO_ENCONTRADO: una plantilla fuera del alcance",
      "capa": "UI+API+BD",
      "http": "403 / 404 / 409 / 422"
@@ -7005,7 +7295,7 @@
     },
     {
      "codigo": "RN-NOT-12",
-     "regla": "Avisos programados (T-135 #562, aprobado por NOVIT el 24/12/2026): 13 correos del catálogo salen solos, con su aviso en la campana. Trabajador: certificado_vencido. Supervisor, solo con los trabajadores de sus sedes (RN-SEG-08): supervisor_resumen, supervisor_atrasados y supervisor_certificados. Admin de empresa: empresa_resumen, obligatorios_vencidos y poliza_por_vencer. Admin de aseguradora, solo con sus empresas: cartera_resumen, empresa_bajo_cumplimiento y polizas_por_vencer. Superadmin: integracion_caida, correos_fallidos y plataforma_resumen. Momento: el configurado (RN-NOT-09), en hora de Lima; los que no tienen frecuencia se revisan cada día a las 08:00, e integracion_caida, cada 15 minutos. De 21:00 a 07:00 no salen (RN-NOT-02). Una vez: cada aviso sale una sola vez por destinatario y periodo, aunque la tarea corra tarde o dos veces; si estuvo detenida, envía uno solo con lo pendiente, no uno por día. La primera corrida solo deja la marca: nada de lo ocurrido antes del despliegue se avisa. Cifras: las del Tablero (RN-REP-04) en ese momento. «Atrasados» son los trabajadores que no están al día; el % del supervisor es el de trabajadores al día y el de la empresa y la cartera, el cumplimiento. Sin nada que decir no sale: empresa o equipo sin trabajadores con cursos obligatorios, 0 atrasados, 0 pólizas, 0 correos fallidos. Los de atrasados y los de certificados y pólizas por vencer salen solo cuando hay un caso nuevo y cuentan todos los vigentes. certificado_vencido sale el día en que el certificado pasa a «Vencido» (RN-CER-04), no si ya se recertificó. supervisor_certificados usa los días configurados sin pasar de empresa.alerta_vencimiento_dias, cuando el certificado pasa a «Por vencer». Una póliza renovada sin cortes no se avisa; poliza_por_vencer sale una vez por póliza. empresa_bajo_cumplimiento sale al pasar de estar sobre el umbral a estar en él o por debajo; no se repite hasta que suba y vuelva a bajar. En cartera_resumen, las empresas que necesitan seguimiento son las que están en ese umbral o por debajo. integracion_caida sale una vez por caída, cuando la integración queda en «Requiere revisión» o sus 3 últimos envíos fallaron en 2 horas; si lo que cae es el correo, el aviso queda solo en la campana. correos_fallidos no cuenta los fallos de los avisos correos_fallidos e integracion_caida, para que no se avise a sí mismo. No reciben avisos las empresas suspendidas (RN-ORG-03) ni las personas inactivas; un aviso desactivado no sale por correo y queda en la campana (RN-NOT-08).",
+     "regla": "Avisos programados (T-135 #562, aprobado por NOVIT el 24/12/2026): 13 correos del catálogo salen solos, con su aviso en la campana. T-170 (#621) suma dos, supervisor_practicas y empresa_practicas, los lunes a las 08:00 (RN-PRA-09). Trabajador: certificado_vencido. Supervisor, solo con los trabajadores de sus sedes (RN-SEG-08): supervisor_resumen, supervisor_atrasados y supervisor_certificados. Admin de empresa: empresa_resumen, obligatorios_vencidos y poliza_por_vencer. Admin de aseguradora, solo con sus empresas: cartera_resumen, empresa_bajo_cumplimiento y polizas_por_vencer. Superadmin: integracion_caida, correos_fallidos y plataforma_resumen. Momento: el configurado (RN-NOT-09), en hora de Lima; los que no tienen frecuencia se revisan cada día a las 08:00, e integracion_caida, cada 15 minutos. De 21:00 a 07:00 no salen (RN-NOT-02). Una vez: cada aviso sale una sola vez por destinatario y periodo, aunque la tarea corra tarde o dos veces; si estuvo detenida, envía uno solo con lo pendiente, no uno por día. La primera corrida solo deja la marca: nada de lo ocurrido antes del despliegue se avisa. Cifras: las del Tablero (RN-REP-04) en ese momento. «Atrasados» son los trabajadores que no están al día; el % del supervisor es el de trabajadores al día y el de la empresa y la cartera, el cumplimiento. Sin nada que decir no sale: empresa o equipo sin trabajadores con cursos obligatorios, 0 atrasados, 0 pólizas, 0 correos fallidos. Los de atrasados y los de certificados y pólizas por vencer salen solo cuando hay un caso nuevo y cuentan todos los vigentes. certificado_vencido sale el día en que el certificado pasa a «Vencido» (RN-CER-04), no si ya se recertificó. supervisor_certificados usa los días configurados sin pasar de empresa.alerta_vencimiento_dias, cuando el certificado pasa a «Por vencer». Una póliza renovada sin cortes no se avisa; poliza_por_vencer sale una vez por póliza. empresa_bajo_cumplimiento sale al pasar de estar sobre el umbral a estar en él o por debajo; no se repite hasta que suba y vuelva a bajar. En cartera_resumen, las empresas que necesitan seguimiento son las que están en ese umbral o por debajo. integracion_caida sale una vez por caída, cuando la integración queda en «Requiere revisión» o sus 3 últimos envíos fallaron en 2 horas; si lo que cae es el correo, el aviso queda solo en la campana. correos_fallidos no cuenta los fallos de los avisos correos_fallidos e integracion_caida, para que no se avise a sí mismo. No reciben avisos las empresas suspendidas (RN-ORG-03) ni las personas inactivas; un aviso desactivado no sale por correo y queda en la campana (RN-NOT-08).",
      "mensaje": "",
      "capa": "JOB",
      "http": ""
@@ -7839,7 +8129,7 @@
     {
      "metodo": "GET",
      "ruta": "/me/inicio",
-     "descripcion": "Inicio del trabajador, solo lectura y solo lo propio: pendientes (sus matrículas obligatorias en cualquier estado salvo aprobado y cerrado, con avance y estado visible, por fecha_limite ascendente, sin fecha al final, y luego por título) y continuar (la matrícula en_curso con la actividad más reciente en progreso_leccion, o su iniciado_en si no tiene avance, con la lección de esa fila y actividad_en; null si no tiene matrículas en curso). También repasos, los propios por responder (T-160 #601, RN-RPS-05). Sin el rol trabajador responde 403 SIN_PERMISO (decisiones #154, #155 y #180).",
+     "descripcion": "Inicio del trabajador, solo lectura y solo lo propio: pendientes (sus matrículas obligatorias en cualquier estado salvo aprobado y cerrado, con avance y estado visible, por fecha_limite ascendente, sin fecha al final, y luego por título) y continuar (la matrícula en_curso con la actividad más reciente en progreso_leccion, o su iniciado_en si no tiene avance, con la lección de esa fila y actividad_en; null si no tiene matrículas en curso). También repasos, los propios por responder (T-160 #601, RN-RPS-05). Y practicas, las propias en el puesto (T-170 #621, RN-PRA-09). Sin el rol trabajador responde 403 SIN_PERMISO (decisiones #154, #155 y #180).",
      "roles": "TR",
      "reglas": "RN-PRO-03, RN-CER-07, RN-SEG-08"
     },
@@ -8062,6 +8352,48 @@
      "descripcion": "Responde una pregunta: { pregunta_id, alternativas }. Devuelve el repaso con la corrección; fuera de plazo, 410 ENLACE_VENCIDO.",
      "roles": "TR",
      "reglas": "RN-RPS-04, RN-RPS-05, RN-RPS-06"
+    },
+    {
+     "metodo": "GET · PUT · DELETE",
+     "ruta": "/practicas/configuracion",
+     "descripcion": "Configuración de la práctica en el puesto (T-170 #621). GET: la vigente, de quién es (origen: empresa, aseguradora o inicial) y cursos_disponibles, los que tienen lista de pasos. PUT: { activa, cursos, plazo_dias, quien_registra, repeticion_dias, vigencia, avisar_correo }; AA y SA guardan la general y AE la de su empresa. DELETE: la empresa vuelve a la general (AA y SA, 403). Responden con la configuración vigente.",
+     "roles": "AE AA SA",
+     "reglas": "RN-PRA-01, RN-PRA-02, RN-PRA-03"
+    },
+    {
+     "metodo": "GET",
+     "ruta": "/practicas",
+     "descripcion": "Trabajadores con práctica en el alcance de quien registra, primero lo más urgente: estado, hasta, fuera_de_plazo, vigente_hasta y no_registra (por qué quien consulta no puede registrarla, o null). Filtros q, estado (por_registrar o demostradas), curso y page; 20 por página. Incluye resumen.",
+     "roles": "SU AE",
+     "reglas": "RN-PRA-04, RN-PRA-05"
+    },
+    {
+     "metodo": "GET",
+     "ruta": "/practicas/{usuario_id}/{curso}",
+     "descripcion": "La lista de pasos del curso (por su código) para registrar a ese trabajador, y su último registro. Otra sede, otra empresa o sin práctica: 404.",
+     "roles": "SU AE",
+     "reglas": "RN-PRA-03, RN-PRA-05"
+    },
+    {
+     "metodo": "POST",
+     "ruta": "/practicas",
+     "descripcion": "Registra la práctica: { usuario_id, curso, clave, pasos: [{ id, bien }], nota }. Devuelve resultado, reforzar, vigente_hasta y proxima_en. La misma clave devuelve la ya guardada.",
+     "roles": "SU AE",
+     "reglas": "RN-PRA-05, RN-PRA-06, RN-PRA-07, RN-PRA-08, RN-PRA-10"
+    },
+    {
+     "metodo": "GET",
+     "ruta": "/practicas/reporte",
+     "descripcion": "Por curso y por sede: demostradas, por reforzar, pendientes, fuera de plazo y porcentaje demostrado, y mas_reforzado de los últimos 90 días. AA y SA ven también la empresa de cada sede. Sin nombres.",
+     "roles": "SU AE AA SA",
+     "reglas": "RN-PRA-09, RN-SEG-08"
+    },
+    {
+     "metodo": "GET",
+     "ruta": "/me/practicas",
+     "descripcion": "Prácticas propias: estado, pasos por reforzar, nota, próxima fecha y leccion_id para repasar. También vienen en GET /me/inicio.",
+     "roles": "TR",
+     "reglas": "RN-PRA-04, RN-PRA-09"
     }
    ]
   },
@@ -13812,6 +14144,237 @@
    ]
   },
   {
+   "grupo": "Prácticas",
+   "casos": [
+    {
+     "id": "CP-PRA-01",
+     "titulo": "Registrar una práctica demostrada",
+     "actor": "Supervisor",
+     "reglas": "RN-PRA-03, RN-PRA-05, RN-PRA-06, RN-PRA-07, RN-PRA-10",
+     "prioridad": "Crítica",
+     "dado": "Rosa, de Lima, que aprobó Bloqueo y etiquetado, y su supervisor Pedro",
+     "pasos": [
+      "Pedro abre Prácticas y elige a Rosa",
+      "Marca «Lo hizo bien» en los seis pasos y guarda"
+     ],
+     "esperado": [
+      "Antes de marcar, el botón dice «Faltan 6 pasos» y no se puede pulsar",
+      "Al guardar ve que Rosa demostró la tarea",
+      "La nota, el certificado, la matrícula y los puntos de Rosa no cambian",
+      "Rosa ve «Demostrada» en Inicio, con el aviso de que no la autoriza a operar equipos"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-170 (#621), con las reglas aprobadas por NOVIT el 26/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-PRA-02",
+     "titulo": "Un paso crítico por reforzar",
+     "actor": "Supervisor y trabajador",
+     "reglas": "RN-PRA-06, RN-PRA-07, RN-PRA-09",
+     "prioridad": "Crítica",
+     "dado": "Rosa, de Lima, que aprobó Bloqueo y etiquetado, y su supervisor Pedro",
+     "pasos": [
+      "Pedro marca «A reforzar» en Libera y «Lo hizo bien» en los demás",
+      "Escribe qué debe mejorar y guarda",
+      "Rosa abre Inicio y Mi perfil"
+     ],
+     "esperado": [
+      "Al marcar Libera ve «Detén la tarea. Corrijan este paso antes de seguir.»",
+      "Pedro ve que Rosa debe reforzar y que la próxima práctica es en 7 días",
+      "Rosa ve en los dos lugares el paso por reforzar, la nota de Pedro, la próxima fecha y «Repasar la lección»"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-170 (#621), con las reglas aprobadas por NOVIT el 26/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-PRA-03",
+     "titulo": "Guardar una sola vez",
+     "actor": "Supervisor",
+     "reglas": "RN-PRA-06, RN-PRA-08",
+     "prioridad": "Alta",
+     "dado": "Rosa, de Lima, que aprobó Bloqueo y etiquetado, y su supervisor Pedro",
+     "pasos": [
+      "Pedro marca los seis pasos y se corta la conexión al guardar",
+      "Vuelve la conexión y guarda de nuevo",
+      "La misma práctica se envía otras dos veces a la vez",
+      "Se envía otra práctica sin un paso"
+     ],
+     "esperado": [
+      "Sin conexión, la pantalla conserva los seis pasos marcados",
+      "Queda una sola práctica registrada",
+      "La práctica incompleta responde 422 «Marca todos los pasos antes de guardar.»"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-170 (#621), con las reglas aprobadas por NOVIT el 26/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-PRA-04",
+     "titulo": "Plazo para demostrar",
+     "actor": "Trabajador",
+     "reglas": "RN-PRA-04",
+     "prioridad": "Alta",
+     "dado": "trabajadores que aprobaron en distintas fechas un curso con práctica y un plazo de 30 días",
+     "pasos": [
+      "Rosa aprobó hace 5 días",
+      "Luego se mira a quien aprobó hace 31 días",
+      "Luego se mira a quien aprobó antes de que se activara la práctica"
+     ],
+     "esperado": [
+      "Rosa tiene 25 días más",
+      "Quien aprobó hace 31 días sigue pendiente, marcada «Fuera de plazo», y puede seguir usando la plataforma",
+      "Quien aprobó antes cuenta 30 días desde la activación",
+      "Quien ya no tiene el certificado vigente no tiene práctica"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-170 (#621), con las reglas aprobadas por NOVIT el 26/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-PRA-05",
+     "titulo": "Vencimiento de una práctica demostrada",
+     "actor": "Sistema",
+     "reglas": "RN-PRA-02, RN-PRA-04, RN-PRA-07",
+     "prioridad": "Media",
+     "dado": "prácticas demostradas con vigencia de 1 año y de 6 meses",
+     "pasos": [
+      "Llega el último día de vigencia",
+      "Pasa el último día",
+      "Se revoca el certificado"
+     ],
+     "esperado": [
+      "El último día sigue demostrada",
+      "Al día siguiente vuelve a pendiente, con un plazo nuevo",
+      "Con el certificado revocado deja de contar",
+      "Cambiar la vigencia no cambia lo ya registrado"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-170 (#621), con las reglas aprobadas por NOVIT el 26/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-PRA-06",
+     "titulo": "Nadie registra la suya",
+     "actor": "Supervisor y admin de empresa",
+     "reglas": "RN-PRA-05",
+     "prioridad": "Crítica",
+     "dado": "Pedro, supervisor de Lima, y María, admin de empresa, que aprobaron Bloqueo y etiquetado",
+     "pasos": [
+      "Pedro intenta registrar la suya",
+      "María intenta registrar la suya",
+      "María registra la de Pedro"
+     ],
+     "esperado": [
+      "Pedro ve la suya sin poder abrirla y la API responde 403 «Nadie registra su propia práctica.»",
+      "María recibe el mismo 403",
+      "La de Pedro queda demostrada"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-170 (#621), con las reglas aprobadas por NOVIT el 26/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-PRA-07",
+     "titulo": "Cada uno en su alcance",
+     "actor": "Todos los roles",
+     "reglas": "RN-PRA-05, RN-SEG-08",
+     "prioridad": "Crítica",
+     "dado": "trabajadores de Lima, de Callao y de otra empresa que aprobaron Bloqueo y etiquetado",
+     "pasos": [
+      "El supervisor de Lima abre Prácticas",
+      "Intenta registrar al de Callao y al de otra empresa",
+      "Lo intentan un trabajador, el admin de aseguradora y el superadmin"
+     ],
+     "esperado": [
+      "Solo ve a los de Lima",
+      "Recibe 404 en los dos casos y no se guarda nada",
+      "Los tres reciben 403 SIN_PERMISO"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-170 (#621), con las reglas aprobadas por NOVIT el 26/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-PRA-08",
+     "titulo": "Configuración general y de la empresa",
+     "actor": "Admin aseguradora y admin de empresa",
+     "reglas": "RN-PRA-01",
+     "prioridad": "Alta",
+     "dado": "la configuración inicial de la práctica en una aseguradora con dos empresas",
+     "pasos": [
+      "El admin de aseguradora guarda la general con 60 días de plazo",
+      "María, admin de Andina, desactiva la suya",
+      "María vuelve a la general"
+     ],
+     "esperado": [
+      "Antes de guardar, las dos empresas ven 30 días y Bloqueo y etiquetado",
+      "Con la suya, los trabajadores de Andina no tienen práctica y los de la otra empresa tienen 60 días",
+      "Al volver a la general, Andina tiene 60 días",
+      "El supervisor recibe 403 SIN_PERMISO al pedir la configuración de la práctica"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-170 (#621), con las reglas aprobadas por NOVIT el 26/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-PRA-09",
+     "titulo": "Solo registra el supervisor",
+     "actor": "Admin de empresa",
+     "reglas": "RN-PRA-02, RN-PRA-05",
+     "prioridad": "Media",
+     "dado": "la configuración de Andina con «Solo supervisor»",
+     "pasos": [
+      "María intenta registrar a Rosa",
+      "María registra a Pedro, que es supervisor",
+      "María guarda la configuración sin cursos y con 20 días de plazo"
+     ],
+     "esperado": [
+      "Recibe 403 «En tu empresa, la práctica la registra el supervisor de la sede.»",
+      "La de Pedro se guarda",
+      "Responde 422 con «Elige al menos un curso.» y «Elige un plazo de 7, 15, 30 o 60 días.»"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-170 (#621), con las reglas aprobadas por NOVIT el 26/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-PRA-10",
+     "titulo": "Dónde reforzar",
+     "actor": "Admin de empresa, supervisor y admin aseguradora",
+     "reglas": "RN-PRA-09, RN-SEG-08",
+     "prioridad": "Alta",
+     "dado": "prácticas registradas en Lima y en Callao, con Libera por reforzar en Callao",
+     "pasos": [
+      "María abre los resultados de Prácticas",
+      "El supervisor de Lima abre los suyos",
+      "El admin de aseguradora pide el reporte"
+     ],
+     "esperado": [
+      "María ve las dos sedes, primero la que tiene menos demostradas, y que Libera es el paso que más se refuerza",
+      "El supervisor ve solo Lima",
+      "El admin de aseguradora ve también la empresa de cada sede y ningún nombre de trabajador"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-170 (#621), con las reglas aprobadas por NOVIT el 26/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-PRA-11",
+     "titulo": "Aviso de los lunes",
+     "actor": "Sistema",
+     "reglas": "RN-PRA-09, RN-NOT-02, RN-NOT-08",
+     "prioridad": "Alta",
+     "dado": "prácticas pendientes en Lima, con supervisor, y en Callao, sin supervisor",
+     "pasos": [
+      "Es lunes a las 08:00",
+      "La tarea vuelve a correr el mismo lunes y el martes",
+      "La empresa elige solo campana y llega otro lunes",
+      "La empresa desactiva la práctica y llega otro lunes"
+     ],
+     "esperado": [
+      "El supervisor recibe las de Lima, sin la suya",
+      "El admin de empresa recibe las de Callao y la del supervisor",
+      "Cada uno recibe un solo correo y un aviso en la campana, sin nombres",
+      "Con solo campana no sale correo, y desactivada no sale nada"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-170 (#621), con las reglas aprobadas por NOVIT el 26/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    }
+   ]
+  },
+  {
    "grupo": "Encuestas",
    "casos": [
     {
@@ -15185,7 +15748,7 @@
       "María desactiva «Curso desaprobado»"
      ],
      "esperado": [
-      "El superadmin recibe 58 plantillas, el admin de aseguradora solo las suyas y las de todos, y María, las del trabajador, el supervisor, las suyas y las de todos",
+      "El superadmin recibe 60 plantillas, el admin de aseguradora solo las suyas y las de todos, y María, las del trabajador, el supervisor, las suyas y las de todos",
       "El supervisor recibe 403 SIN_PERMISO",
       "Desactivar la fija responde 409 «Este correo es de seguridad y acceso: no se puede desactivar.»",
       "Cambiar el asunto responde 403 SIN_PERMISO",
@@ -17719,7 +18282,7 @@
    "AE": "empresa",
    "AA": "aseguradora",
    "SA": "todo",
-   "endpoints": "GET /reportes/avance, GET /reportes/cursos, GET /reportes/certificados, GET /repasos/resultados",
+   "endpoints": "GET /reportes/avance, GET /reportes/cursos, GET /reportes/certificados, GET /repasos/resultados, GET /practicas/reporte",
    "notas": ""
   },
   {
@@ -17819,7 +18382,7 @@
    "AE": "empresa",
    "AA": "aseguradora",
    "SA": "todo",
-   "endpoints": "PATCH /empresas/{id}, GET · PUT · DELETE /repasos/configuracion",
+   "endpoints": "PATCH /empresas/{id}, GET · PUT · DELETE /repasos/configuracion, GET · PUT · DELETE /practicas/configuracion",
    "notas": "No edita los colores ni la marca de la aseguradora (RN-ORG-07). Incluye el logo de la empresa, con auditoría (P-117, #216)."
   },
   {
@@ -17901,6 +18464,16 @@
    "SA": "todo",
    "endpoints": "GET · PATCH /plantillas-correo, PATCH /plantillas-correo/{clave}, POST /plantillas-correo/{clave}/prueba, POST /plantillas-correo/{clave}/restablecer, PATCH /plantillas-correo/modo-pruebas, GET /plantillas-correo/historial",
    "notas": "Correos por rol (RN-NOT-08, T-135 #562). El texto, restablecer, el modo de pruebas y el historial, solo el superadmin."
+  },
+  {
+   "clave": "practica.registrar",
+   "TR": "—",
+   "SU": "sede",
+   "AE": "empresa",
+   "AA": "—",
+   "SA": "—",
+   "endpoints": "GET /practicas, GET /practicas/{usuario_id}/{curso}, POST /practicas",
+   "notas": "Nadie registra la suya; la de un supervisor, solo el admin de empresa (RN-PRA-05). La clave la agregó T-170 (#621) con su migración."
   },
   {
    "clave": "reporte.exportar",

@@ -109,7 +109,7 @@ export async function cargarSituaciones(
   );
   const registros = await tx.practica.findMany({
     where: { usuario_id: { in: ids }, curso_id: { in: [...cursos.keys()] } },
-    orderBy: [{ registrado_en: 'desc' }, { id: 'desc' }],
+    orderBy: [{ creado_en: 'desc' }, { id: 'desc' }],
     distinct: ['usuario_id', 'curso_id'],
     select: {
       id: true,
@@ -120,7 +120,7 @@ export async function cargarSituaciones(
       nota: true,
       vigente_hasta: true,
       proxima_en: true,
-      registrado_en: true,
+      creado_en: true,
       certificado: { select: { estado: true } },
       registrador: { select: { nombres: true, apellido_paterno: true } },
     },
@@ -158,7 +158,7 @@ export async function cargarSituaciones(
                 nota: r.nota,
                 vigente_hasta: r.vigente_hasta,
                 proxima_en: r.proxima_en,
-                registrado_en: r.registrado_en,
+                registrado_en: r.creado_en,
                 registrado_por: nombreDe(r.registrador),
               },
         situacion: situacionPractica({
@@ -171,7 +171,7 @@ export async function cargarSituaciones(
               ? null
               : {
                   resultado: r.resultado,
-                  registrada: fechaDeLima(r.registrado_en),
+                  registrada: fechaDeLima(r.creado_en),
                   vigente_hasta: r.vigente_hasta,
                   proxima_en: r.proxima_en,
                   certificado_revocado: revocado,
