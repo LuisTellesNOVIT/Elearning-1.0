@@ -185,8 +185,8 @@ test('T-92 (#470): el menú del admin se agrupa en Resumen, Personas, Formación
     'Tablero',
     'Activación',
   ]);
-  // 17 del admin, con «Plantillas de correo» (T-135) y «Repasos» (T-160), y «Mi perfil».
-  await expect(menu.getByRole('link')).toHaveCount(18);
+  // 18 del admin, con «Plantillas de correo» (T-135), «Repasos» (T-160) y «Prácticas» (T-170), y «Mi perfil».
+  await expect(menu.getByRole('link')).toHaveCount(19);
   expect(await sinDesbordeHorizontal(page)).toBe(true);
 });
 

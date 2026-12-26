@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { CONTEXTO_SISTEMA, registrarAuditoria, type TransaccionPrisma } from '@novit/db';
 import {
+  cifrasPractica,
   concordar,
   cumplimiento,
   enlaceDelCorreo,
@@ -11,6 +12,8 @@ import {
 import { BaseDatos } from '../../base-datos/base-datos.js';
 import { esViolacionUnica } from '../../comun/errores-negocio.js';
 import { CONFIGURACION, type Configuracion } from '../../configuracion/configuracion.js';
+import { configuracionesDePractica } from '../../practicas/configuracion-practica.service.js';
+import { cargarSituaciones, type PersonaPractica } from '../../practicas/situaciones.js';
 import { ServicioAlertas } from '../../observabilidad/alertas.service.js';
 import type { DatosCumplimiento, ParConEmpresa } from '../../reportes/pares-cumplimiento.js';
 import { idDeClave, Notificaciones } from '../notificaciones.service.js';
@@ -23,6 +26,7 @@ import {
   mesDelResumen,
   periodoDelTurno,
   REVISION_DIARIA,
+  REVISION_LUNES,
   sumarDias,
   type Turno,
   turnoPendiente,
@@ -46,6 +50,7 @@ import {
   AVISOS_ASEGURADORA,
   AVISOS_EMPRESA,
   AVISOS_PLATAFORMA,
+  AVISOS_SIN_CIFRAS,
   type ClaveAviso,
   contarEnviados,
   contarFallidos,
@@ -106,6 +111,10 @@ class Avance {
   pedidos = 0;
   fallos = 0;
 }
+
+/** Las que revisan las prácticas en el puesto (T-170 #621). */
+const AVISOS_PRACTICA = ['supervisor_practicas', 'empresa_practicas'] as const;
+const esDePractica = (c: ClaveAviso): boolean => (AVISOS_PRACTICA as readonly string[]).includes(c);
 
 const tieneRol = (d: Destinatario, clave: string): boolean =>
   d.roles.some((r) => r.rol.clave === clave);
@@ -363,7 +372,8 @@ function turnosPendientes(c: Contexto, marca: Date, ahora: Date): TurnoDe[] {
   const turnos: TurnoDe[] = [];
   const sumar = (clave: ClaveAviso, dueno: string | null) => {
     const config = c.config(clave, dueno);
-    const f: Frecuencia = config?.tipo === 'frecuencia' ? config : REVISION_DIARIA;
+    const porDefecto = esDePractica(clave) ? REVISION_LUNES : REVISION_DIARIA;
+    const f: Frecuencia = config?.tipo === 'frecuencia' ? config : porDefecto;
     const t = turnoPendiente(f, marca, ahora);
     if (t !== null) turnos.push({ ...t, clave, dueno });
   };
@@ -460,24 +470,33 @@ class CorridaAvisos {
     const cartera = this.turno('cartera_resumen', id);
     const bajo = this.turno('empresa_bajo_cumplimiento', id);
     const conCifras = activas.filter((e) =>
-      AVISOS_EMPRESA.some((c) => c !== 'poliza_por_vencer' && this.turno(c, e.id) !== undefined),
+      AVISOS_EMPRESA.some((c) => !AVISOS_SIN_CIFRAS.has(c) && this.turno(c, e.id) !== undefined),
     );
     // El consolidado del Tablero cuenta también las suspendidas.
     const paraLeer = [cartera, bajo, semana].some((t) => t !== undefined) ? todas : conCifras;
-    const { personas, datos, polizas } = await this.servicio.leer(async (tx) => ({
-      personas: await leerDestinatarios(tx, {
-        empresas: activas.map((e) => e.id),
-        aseguradoras: [id],
+    const conPracticas = activas.filter((e) =>
+      AVISOS_PRACTICA.some((c) => this.turno(c, e.id) !== undefined),
+    );
+    const { personas, datos, polizas, practicas, configs } = await this.servicio.leer(
+      async (tx) => ({
+        personas: await leerDestinatarios(tx, {
+          empresas: activas.map((e) => e.id),
+          aseguradoras: [id],
+        }),
+        datos: await leerCumplimiento(
+          tx,
+          paraLeer.map((e) => e.id),
+        ),
+        polizas: await leerPolizas(
+          tx,
+          activas.map((e) => e.id),
+        ),
+        ...(await this.leerPracticas(
+          tx,
+          conPracticas.map((e) => e.id),
+        )),
       }),
-      datos: await leerCumplimiento(
-        tx,
-        paraLeer.map((e) => e.id),
-      ),
-      polizas: await leerPolizas(
-        tx,
-        activas.map((e) => e.id),
-      ),
-    }));
+    );
     const pares = new Map<string, ParConEmpresa[]>();
     for (const p of datos.pares) {
       const lista = pares.get(p.empresa_id);
@@ -491,6 +510,10 @@ class CorridaAvisos {
       await this.empresa(e, suyos, datos, gente);
       if (this.turno('poliza_por_vencer', e.id) !== undefined) {
         await this.polizaDeEmpresa(e, polizas.get(e.id) ?? [], gente);
+      }
+      const porRegistrar = practicas.filter((p) => p.empresa_id === e.id);
+      if (porRegistrar.length > 0) {
+        await this.practicas(e, porRegistrar, gente, configs.get(e.id)?.avisar_correo ?? true);
       }
     }
 
@@ -527,6 +550,69 @@ class CorridaAvisos {
         await this.atrasados('obligatorios_vencidos', e, pares, d);
       }
     }
+  }
+
+  private async leerPracticas(tx: TransaccionPrisma, empresas: readonly string[]) {
+    const configs = await configuracionesDePractica(tx, empresas);
+    const todas = await cargarSituaciones(tx, configs, { ahora: this.ahora });
+    return { configs, practicas: todas.filter((p) => p.situacion.estado !== 'demostrada') };
+  }
+
+  /**
+   * RN-PRA-09: al supervisor, las de sus sedes; al admin de empresa, las de los supervisores y las de
+   * las sedes sin un supervisor activo. Nadie recibe la propia. Sin correo configurado, solo la campana.
+   */
+  private async practicas(
+    e: EmpresaAviso,
+    porRegistrar: readonly PersonaPractica[],
+    gente: readonly Destinatario[],
+    conCorreo: boolean,
+  ): Promise<void> {
+    const sedesDe = (d: Destinatario) =>
+      d.roles.flatMap((r) => (r.rol.clave === 'supervisor' ? (r.sede_id ?? []) : []));
+    const cubiertas = new Set(gente.flatMap(sedesDe));
+    const delSupervisor = (p: PersonaPractica) =>
+      !p.usuario.supervisor && p.usuario.sede_id !== null && cubiertas.has(p.usuario.sede_id);
+    for (const d of gente) {
+      const sedes = new Set(sedesDe(d));
+      const ajenas = porRegistrar.filter((p) => p.usuario.id !== d.id);
+      await this.avisoDePracticas(
+        'supervisor_practicas',
+        e,
+        ajenas.filter((p) => delSupervisor(p) && sedes.has(p.usuario.sede_id ?? '')),
+        d,
+        conCorreo,
+      );
+      if (tieneRol(d, 'admin_empresa')) {
+        const suyas = ajenas.filter((p) => !delSupervisor(p));
+        await this.avisoDePracticas('empresa_practicas', e, suyas, d, conCorreo);
+      }
+    }
+  }
+
+  private async avisoDePracticas(
+    clave: (typeof AVISOS_PRACTICA)[number],
+    e: EmpresaAviso,
+    lista: readonly PersonaPractica[],
+    destinatario: Destinatario,
+    conCorreo: boolean,
+  ): Promise<void> {
+    const t = this.turno(clave, e.id);
+    if (t === undefined || lista.length === 0) return;
+    const c = cifrasPractica(lista.map((p) => p.situacion));
+    await this.pedir({
+      clave,
+      destinatario,
+      referencia: `${e.id}:${periodoDelTurno(t)}`,
+      variables: {
+        empresa: e.razon_social,
+        cantidad: String(c.total),
+        pendientes: String(c.pendientes),
+        reforzar: String(c.por_reforzar),
+        fuera: String(c.fuera_de_plazo),
+      },
+      canales: conCorreo ? ['correo'] : [],
+    });
   }
 
   private async resumen(

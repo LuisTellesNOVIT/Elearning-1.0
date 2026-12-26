@@ -14,6 +14,7 @@ import type { MiMatricula } from './cursos';
 import { RUTA_ENCUESTAS_PENDIENTES } from './encuestas';
 import { type InsigniaLogros, type Logros, RUTA_MIS_LOGROS } from './logros';
 import { type RutaPrecarga, VALOR_PRECARGA } from './precarga';
+import type { MiPractica } from './practicas';
 import type { RepasoPendiente } from './repasos';
 import { cursoAprobado, type MiRuta, RUTA_MIS_RUTAS } from './rutas';
 import { llamarApi, type Respuesta, tokenVigente } from './sesion';
@@ -61,10 +62,12 @@ export interface DatosInicio {
   };
   /** T-160 (#601): repasos por responder. */
   repasos: RepasoPendiente[];
+  /** T-170 (#621): prácticas en el puesto. */
+  practicas: MiPractica[];
 }
 
 /**
- * Lo guardado con una pantalla anterior no trae `situacion` (T-159) ni `repasos` (T-160), o trae los
+ * Lo guardado con una pantalla anterior no trae `situacion` (T-159), `repasos` (T-160) ni `practicas` (T-170), o trae los
  * cursos por terminar como texto (antes de T-168): no sirve.
  */
 export const esInicioVigente = (d: unknown): d is DatosInicio =>
@@ -72,6 +75,7 @@ export const esInicioVigente = (d: unknown): d is DatosInicio =>
   d !== null &&
   'situacion' in d &&
   'repasos' in d &&
+  'practicas' in d &&
   (d as DatosInicio).situacion.por_terminar.every((c) => typeof c === 'object');
 
 export const RUTA_INICIO = '/me/inicio';

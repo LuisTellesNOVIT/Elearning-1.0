@@ -2,7 +2,7 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
-15 módulos y 87 tablas en PostgreSQL 18 (Prisma). Cada módulo corresponde a un módulo de NestJS.
+15 módulos y 89 tablas en PostgreSQL 18 (Prisma). Cada módulo corresponde a un módulo de NestJS.
 
 ## 1. Stack
 
@@ -634,6 +634,43 @@ Un repaso enviado a un trabajador después de aprobar (T-160 #601). No cambia la
 | `avisado_en` | TIMESTAMPTZ |  | S |  |
 | `vence_en` | TIMESTAMPTZ |  | N | Fin del último día del plazo, en hora de Lima. |
 | `respondido_en` | TIMESTAMPTZ |  | S | Solo en estado respondido. |
+
+#### `practica_config` — Configuración de la práctica en el puesto
+
+Configuración general de la aseguradora o propia de una empresa (RN-PRA-01 y RN-PRA-02, T-170 #621). Sin fila rigen los valores iniciales, con la práctica activa desde que se creó la aseguradora.
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `aseguradora_id` | UUID | FK, UQ | S | Fila de la configuración general. |
+| `empresa_id` | UUID | FK, UQ | S | Fila propia de una empresa. CHECK: exactamente una de las dos. |
+| `activa` | BOOLEAN |  | N |  |
+| `cursos` | VARCHAR(6)[] |  | N | Códigos de los cursos con práctica; al menos uno (RN-PRA-03). |
+| `activaciones` | JSONB |  | N | {código: fecha}: desde cuándo tiene práctica cada curso, para contar el plazo (RN-PRA-04). |
+| `plazo_dias` | SMALLINT |  | N | 7, 15, 30 o 60. |
+| `quien_registra` | enum practica_quien_registra |  | N |  |
+| `repeticion_dias` | SMALLINT |  | N | 3, 7 o 15. |
+| `vigencia` | enum practica_vigencia |  | N |  |
+| `avisar_correo` | BOOLEAN |  | N | Falso: el aviso de los lunes sale solo en la campana. |
+| `actualizado_por` | UUID | FK | S | → usuario que hizo el último cambio; nulo si la creó la migración. |
+
+#### `practica` — Práctica registrada
+
+Una práctica en el puesto observada y registrada (T-170 #621). No se edita ni se borra: la aplicación solo puede leer e insertar (RN-PRA-08). «Pendiente» y «Fuera de plazo» no se guardan: se calculan al consultar (RN-PRA-04), por eso no hay máquina de estados. No cambia la nota ni el certificado (RN-PRA-10).
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `empresa_id` | UUID | FK | N | Empresa, trabajador y curso son los de la matrícula (llave compuesta). |
+| `usuario_id` | UUID | FK | N | Trabajador observado. CHECK: distinto de registrado_por. |
+| `curso_id` | UUID | FK | N |  |
+| `matricula_id` | UUID | FK | N |  |
+| `certificado_id` | UUID | FK | N | Certificado con el que se registró; si se revoca, la práctica deja de contar. |
+| `registrado_por` | UUID | FK | N | UQ (registrado_por, clave). |
+| `clave` | UUID |  | N | La genera el celular al abrir la lista: un reintento no crea otra. |
+| `resultado` | enum practica_resultado |  | N |  |
+| `pasos` | JSONB |  | N | Copia de la lista: [{id, titulo, detalle, critico, bien}]. |
+| `nota` | VARCHAR(200) |  | S | «¿Qué debe mejorar?»; solo por_reforzar. |
+| `vigente_hasta` | DATE |  | S | Último día en que vale; solo demostrada. |
+| `proxima_en` | DATE |  | S | Día de la próxima práctica; solo por_reforzar. |
 
 ### 4.6 Calificaciones y certificación
 

@@ -185,6 +185,8 @@ const TITULO_CIFRA: Readonly<Record<string, string>> = {
   obligatorios_vencidos: 'trabajadores con cursos vencidos',
   polizas_por_vencer: 'pólizas por vencer',
   correos_fallidos: 'correos sin entregar',
+  supervisor_practicas: 'prácticas por registrar',
+  empresa_practicas: 'prácticas por atender',
 };
 
 /** Bloque propio de cada diseño: lo que va sobre el título y lo que va bajo el saludo. */

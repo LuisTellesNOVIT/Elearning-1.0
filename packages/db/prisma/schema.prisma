@@ -233,6 +233,8 @@ model Aseguradora {
   ajustes_plantilla PlantillaAjuste[]
   // T-160 (#601)
   repaso_config     RepasoConfig?
+  // T-170 (#621)
+  practica_config   PracticaConfig?
 
   @@index([curso_base_id])
   @@map("aseguradora")
@@ -300,6 +302,9 @@ model Empresa {
   // T-160 (#601)
   repaso_config         RepasoConfig?
   repasos               Repaso[]
+  // T-170 (#621)
+  practica_config       PracticaConfig?
+  practicas             Practica[]
 
   @@index([aseguradora_id])
   @@index([nro_poliza_sctr])
@@ -475,6 +480,10 @@ model Usuario {
   // T-160 (#601)
   repasos                Repaso[]
   configs_repaso         RepasoConfig[]
+  // T-170 (#621)
+  practicas              Practica[]
+  practicas_registradas  Practica[]             @relation("PracticaRegistrador")
+  configs_practica       PracticaConfig[]
 
   // RN-USR-01: en SQL se crea con NULLS NOT DISTINCT.
   @@unique([empresa_id, tipo_documento, nro_documento])
@@ -978,6 +987,8 @@ model Curso {
   publicaciones         Publicacion[]
   // T-160 (#601)
   repasos               Repaso[]
+  // T-170 (#621)
+  practicas             Practica[]
 
   @@unique([codigo], map: "curso_codigo_key", where: raw("empresa_id IS NULL"))
   @@unique([empresa_id, codigo])
@@ -1162,6 +1173,8 @@ model Matricula {
   recertificacion Recertificacion?
   // T-160 (#601)
   repasos         Repaso[]
+  // T-170 (#621)
+  practicas       Practica[]
 
   // RN-PRO-01. Es «estado IN ('no_iniciado', 'en_curso', 'completado', 'desaprobado')» escrito como lo
   // guarda PostgreSQL, para que `migrate:verificar` no vea diferencias.
@@ -1572,6 +1585,8 @@ model Certificado {
   matricula Matricula @relation(fields: [matricula_id, empresa_id, usuario_id, curso_id], references: [id, empresa_id, usuario_id, curso_id], onDelete: Restrict, onUpdate: Restrict, map: "certificado_matricula_id_empresa_id_usuario_id_curso_id_fkey")
 
   recertificacion Recertificacion?
+  // T-170 (#621)
+  practicas       Practica[]
 
   @@index([empresa_id])
   @@index([usuario_id, curso_id])
@@ -3055,4 +3070,101 @@ model Repaso {
   @@index([curso_id])
   @@index([estado, vence_en])
   @@map("repaso")
+}
+
+// ---------------------------------------------------------------------------
+// 4.5 Práctica en el puesto (T-170 #621, RN-PRA-01 a RN-PRA-10)
+// ---------------------------------------------------------------------------
+
+enum PracticaQuienRegistra {
+  supervisor_y_admin
+  supervisor
+
+  @@map("practica_quien_registra")
+}
+
+enum PracticaVigencia {
+  certificado
+  seis_meses
+
+  @@map("practica_vigencia")
+}
+
+enum PracticaResultado {
+  demostrada
+  por_reforzar
+
+  @@map("practica_resultado")
+}
+
+/// Configuración de la práctica: la general, de la aseguradora, o la propia de una empresa (CHECK: una
+/// de las dos). Sin filas rige CONFIG_PRACTICA_INICIAL de @novit/reglas (RN-PRA-01).
+model PracticaConfig {
+  id              String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  aseguradora_id  String?               @unique @db.Uuid
+  empresa_id      String?               @unique @db.Uuid
+  activa          Boolean
+  /// Códigos de curso con lista de pasos (LISTAS_PRACTICA de @novit/reglas).
+  cursos          String[]              @db.VarChar(6)
+  /// {codigo: "AAAA-MM-DD"}: desde cuándo tiene práctica cada curso (RN-PRA-04).
+  activaciones    Json                  @db.JsonB
+  /// 7, 15, 30 o 60.
+  plazo_dias      Int                   @db.SmallInt
+  quien_registra  PracticaQuienRegistra
+  /// 3, 7 o 15.
+  repeticion_dias Int                   @db.SmallInt
+  vigencia        PracticaVigencia
+  avisar_correo   Boolean
+  /// Nulo: la creó la migración con los valores iniciales.
+  actualizado_por String?               @db.Uuid
+  creado_en       DateTime              @default(now()) @db.Timestamptz(6)
+  actualizado_en  DateTime              @default(now()) @updatedAt @db.Timestamptz(6)
+
+  aseguradora Aseguradora? @relation(fields: [aseguradora_id], references: [id], onDelete: Restrict)
+  empresa     Empresa?     @relation(fields: [empresa_id], references: [id], onDelete: Restrict)
+  usuario     Usuario?     @relation(fields: [actualizado_por], references: [id], onDelete: Restrict)
+
+  @@index([actualizado_por])
+  @@map("practica_config")
+}
+
+/// Una práctica registrada. No se edita ni se borra (RN-PRA-08): novit_app solo lee e inserta. No cambia
+/// la nota ni el certificado (RN-PRA-10).
+model Practica {
+  id             String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  empresa_id     String            @db.Uuid
+  usuario_id     String            @db.Uuid
+  curso_id       String            @db.Uuid
+  matricula_id   String            @db.Uuid
+  /// El certificado con el que se registró.
+  certificado_id String            @db.Uuid
+  registrado_por String            @db.Uuid
+  /// La genera el celular al abrir la lista de pasos: un reintento no crea otra.
+  clave          String            @db.Uuid
+  resultado      PracticaResultado
+  /// [{id, titulo, detalle, critico, bien}]: copia de la lista al registrar.
+  pasos          Json              @db.JsonB
+  nota           String?           @db.VarChar(200)
+  /// Último día en que vale; solo en demostrada.
+  vigente_hasta  DateTime?         @db.Date
+  /// Día de la próxima práctica; solo en por_reforzar.
+  proxima_en     DateTime?         @db.Date
+  creado_en      DateTime          @default(now()) @db.Timestamptz(6)
+  actualizado_en DateTime          @default(now()) @updatedAt @db.Timestamptz(6)
+
+  empresa     Empresa     @relation(fields: [empresa_id], references: [id], onDelete: Restrict)
+  usuario     Usuario     @relation(fields: [usuario_id], references: [id], onDelete: Restrict)
+  curso       Curso       @relation(fields: [curso_id], references: [id], onDelete: Restrict)
+  certificado Certificado @relation(fields: [certificado_id], references: [id], onDelete: Restrict)
+  registrador Usuario     @relation("PracticaRegistrador", fields: [registrado_por], references: [id], onDelete: Restrict)
+  /// FK compuesta: empresa, trabajador y curso son los de la matrícula.
+  matricula   Matricula   @relation(fields: [matricula_id, empresa_id, usuario_id, curso_id], references: [id, empresa_id, usuario_id, curso_id], onDelete: Restrict, onUpdate: Restrict, map: "practica_matricula_id_empresa_id_usuario_id_curso_id_fkey")
+
+  @@unique([registrado_por, clave])
+  @@index([usuario_id, curso_id, creado_en])
+  @@index([empresa_id, creado_en])
+  @@index([curso_id])
+  @@index([matricula_id])
+  @@index([certificado_id])
+  @@map("practica")
 }

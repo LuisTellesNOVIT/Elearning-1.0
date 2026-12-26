@@ -49,10 +49,12 @@ export const DESTINOS_CORREO: Readonly<Record<string, DestinoCorreo>> = {
   supervisor_atrasados: pagina('/admin/reportes'),
   // El supervisor no tiene «Certificados» (05 §4): Calificaciones le muestra los que vencen.
   supervisor_certificados: pagina('/admin/calificaciones'),
+  supervisor_practicas: pagina('/admin/practicas'),
   supervisor_sin_intentos: pagina('/admin/usuarios/{trabajador_id}', '/admin/usuarios'),
   // Admin de empresa
   empresa_resumen: pagina('/admin/tablero'),
   obligatorios_vencidos: pagina('/admin/reportes'),
+  empresa_practicas: pagina('/admin/practicas'),
   // Matriculados del curso es donde se da el intento extra.
   empresa_sin_intentos: pagina('/admin/cursos/{curso_id}/matriculados', '/admin/calificaciones'),
   importacion_lista: pagina('/admin/usuarios'),

@@ -13,7 +13,15 @@ export const AVISOS_EMPRESA = [
   'empresa_resumen',
   'obligatorios_vencidos',
   'poliza_por_vencer',
+  'supervisor_practicas',
+  'empresa_practicas',
 ] as const;
+/** Los que no necesitan las cifras de cumplimiento. */
+export const AVISOS_SIN_CIFRAS: ReadonlySet<string> = new Set([
+  'poliza_por_vencer',
+  'supervisor_practicas',
+  'empresa_practicas',
+]);
 export const AVISOS_ASEGURADORA = [
   'cartera_resumen',
   'empresa_bajo_cumplimiento',

@@ -140,6 +140,53 @@ export async function crearCurso(bd: PrismaClient, d: DatosCurso): Promise<Curso
   return { id: curso.id, codigo, titulo: d.titulo, evaluacion, lecciones };
 }
 
+/**
+ * El curso LOTO del catálogo general con la lección de su ejercicio: es el que tiene lista de pasos
+ * (T-170 #621). Su código es único en la base, así que las pruebas lo comparten y nadie lo borra.
+ */
+export async function cursoLoto(bd: PrismaClient): Promise<{ id: string; leccion: string }> {
+  const leer = () =>
+    bd.curso.findFirst({ where: { codigo: 'LOTO', empresa_id: null }, select: { id: true } });
+  let curso = await leer();
+  if (curso === null) {
+    const categoria = await crearCategoria(bd, 'Riesgos críticos');
+    try {
+      curso = await crearCurso(bd, {
+        categoria,
+        codigo: 'LOTO',
+        titulo: 'Riesgo eléctrico y bloqueo LOTO',
+      });
+    } catch {
+      // Otro archivo lo creó a la vez.
+      curso = await leer();
+    }
+  }
+  if (curso === null) throw new Error('No se pudo crear el curso LOTO.');
+  const titulo = 'Ejercicio: Ordena los pasos';
+  const hay = await bd.leccion.findFirst({
+    where: { titulo, modulo: { curso_id: curso.id } },
+    select: { id: true },
+  });
+  if (hay !== null) return { id: curso.id, leccion: hay.id };
+  const orden = 90 + (await bd.modulo.count({ where: { curso_id: curso.id } }));
+  const modulo = await bd.modulo.create({
+    data: { curso_id: curso.id, titulo: 'Procedimiento LOTO', orden },
+  });
+  const leccion = await bd.leccion.create({
+    data: {
+      modulo_id: modulo.id,
+      titulo,
+      tipo: 'texto',
+      duracion_min: 5,
+      orden: 1,
+      contenido_texto: 'Contenido de prueba.',
+      permite_offline: false,
+      hash_contenido: randomUUID().replaceAll('-', '').padEnd(64, '0'),
+    },
+  });
+  return { id: curso.id, leccion: leccion.id };
+}
+
 export async function crearMatricula(
   bd: PrismaClient,
   d: {

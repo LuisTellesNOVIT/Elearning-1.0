@@ -104,6 +104,8 @@ export const MATRIZ_PERMISOS = {
     admin_aseguradora: 'aseguradora',
     superadmin: 'todo',
   },
+  /** T-170 (#621, RN-PRA-05): práctica en el puesto. La aseguradora y NOVIT leen el reporte, no registran. */
+  'practica.registrar': { supervisor: 'sede', admin_empresa: 'empresa' },
   'reporte.exportar': {
     admin_empresa: 'empresa',
     admin_aseguradora: 'aseguradora',

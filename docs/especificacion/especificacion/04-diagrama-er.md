@@ -100,6 +100,15 @@ erDiagram
     empresa ||--o{ repaso : "empresa_id"
     matricula ||--o{ repaso : "matricula_id"
     usuario ||--o{ repaso : "usuario_id"
+    aseguradora |o--o| practica_config : "aseguradora_id"
+    empresa |o--o| practica_config : "empresa_id"
+    usuario |o--o{ practica_config : "actualizado_por"
+    certificado ||--o{ practica : "certificado_id"
+    curso ||--o{ practica : "curso_id"
+    empresa ||--o{ practica : "empresa_id"
+    matricula ||--o{ practica : "matricula_id"
+    usuario ||--o{ practica : "usuario_id"
+    usuario ||--o{ practica : "registrado_por"
 ```
 
 ## 6. Calificaciones y certificación

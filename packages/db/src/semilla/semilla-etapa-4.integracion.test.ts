@@ -17,6 +17,7 @@ import {
   PLANTILLAS_T135,
   PLANTILLAS_T143,
   PLANTILLAS_T160,
+  PLANTILLAS_T170,
 } from './datos-etapa-4.js';
 import { cargarSemillaEtapa0, type ClienteTransaccion } from './semilla.js';
 import { cargarSemillaEtapa1 } from './semilla-etapa-1.js';
@@ -137,7 +138,8 @@ describe('Carga de la semilla de la etapa 4 en PostgreSQL (#262)', { timeout: 60
               PLANTILLAS_T79.length +
               PLANTILLAS_T135.length +
               PLANTILLAS_T143.length +
-              PLANTILLAS_T160.length,
+              PLANTILLAS_T160.length +
+              PLANTILLAS_T170.length,
           });
 
           const empresa = await tx.empresa.findUniqueOrThrow({ where: { ruc: EMPRESA.ruc } });

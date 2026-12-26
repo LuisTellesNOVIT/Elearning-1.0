@@ -2,7 +2,7 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
-397 casos de aceptación con pasos, resultado esperado y Gherkin listo para Playwright / Jest.
+408 casos de aceptación con pasos, resultado esperado y Gherkin listo para Playwright / Jest.
 
 Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca un caso que NOVIT todavía no aprobó. `@reemplazado` marca un caso que otro reemplazó: conserva su código, pero la e2e no lo ejecuta ni lo cuenta, y su nota dice qué caso lo reemplaza (CP-INT-12, T-58 #377).
 
@@ -6061,6 +6061,372 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
     Y El que volvió a aprobar lo recibe a los 7 días de la fecha más reciente
 ```
 
+## Prácticas
+
+### CP-PRA-01 · Registrar una práctica demostrada
+
+**Actor:** Supervisor · **Reglas:** RN-PRA-03, RN-PRA-05, RN-PRA-06, RN-PRA-07, RN-PRA-10 · **Prioridad:** Crítica
+
+**Dado** Rosa, de Lima, que aprobó Bloqueo y etiquetado, y su supervisor Pedro
+
+**Pasos**
+
+1. Pedro abre Prácticas y elige a Rosa
+2. Marca «Lo hizo bien» en los seis pasos y guarda
+
+**Resultado esperado**
+
+- Antes de marcar, el botón dice «Faltan 6 pasos» y no se puede pulsar
+- Al guardar ve que Rosa demostró la tarea
+- La nota, el certificado, la matrícula y los puntos de Rosa no cambian
+- Rosa ve «Demostrada» en Inicio, con el aviso de que no la autoriza a operar equipos
+
+**Nota:** Lo redactó PAX en T-170 (#621), con las reglas aprobadas por NOVIT el 26/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso.
+
+```gherkin
+  @CP-PRA-01 @crítica @propuesto
+  Escenario: Registrar una práctica demostrada
+    Dado Rosa, de Lima, que aprobó Bloqueo y etiquetado, y su supervisor Pedro
+    Cuando Pedro abre Prácticas y elige a Rosa
+    Y Marca «Lo hizo bien» en los seis pasos y guarda
+    Entonces Antes de marcar, el botón dice «Faltan 6 pasos» y no se puede pulsar
+    Y Al guardar ve que Rosa demostró la tarea
+    Y La nota, el certificado, la matrícula y los puntos de Rosa no cambian
+    Y Rosa ve «Demostrada» en Inicio, con el aviso de que no la autoriza a operar equipos
+```
+
+### CP-PRA-02 · Un paso crítico por reforzar
+
+**Actor:** Supervisor y trabajador · **Reglas:** RN-PRA-06, RN-PRA-07, RN-PRA-09 · **Prioridad:** Crítica
+
+**Dado** Rosa, de Lima, que aprobó Bloqueo y etiquetado, y su supervisor Pedro
+
+**Pasos**
+
+1. Pedro marca «A reforzar» en Libera y «Lo hizo bien» en los demás
+2. Escribe qué debe mejorar y guarda
+3. Rosa abre Inicio y Mi perfil
+
+**Resultado esperado**
+
+- Al marcar Libera ve «Detén la tarea. Corrijan este paso antes de seguir.»
+- Pedro ve que Rosa debe reforzar y que la próxima práctica es en 7 días
+- Rosa ve en los dos lugares el paso por reforzar, la nota de Pedro, la próxima fecha y «Repasar la lección»
+
+**Nota:** Lo redactó PAX en T-170 (#621), con las reglas aprobadas por NOVIT el 26/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso.
+
+```gherkin
+  @CP-PRA-02 @crítica @propuesto
+  Escenario: Un paso crítico por reforzar
+    Dado Rosa, de Lima, que aprobó Bloqueo y etiquetado, y su supervisor Pedro
+    Cuando Pedro marca «A reforzar» en Libera y «Lo hizo bien» en los demás
+    Y Escribe qué debe mejorar y guarda
+    Y Rosa abre Inicio y Mi perfil
+    Entonces Al marcar Libera ve «Detén la tarea. Corrijan este paso antes de seguir.»
+    Y Pedro ve que Rosa debe reforzar y que la próxima práctica es en 7 días
+    Y Rosa ve en los dos lugares el paso por reforzar, la nota de Pedro, la próxima fecha y «Repasar la lección»
+```
+
+### CP-PRA-03 · Guardar una sola vez
+
+**Actor:** Supervisor · **Reglas:** RN-PRA-06, RN-PRA-08 · **Prioridad:** Alta
+
+**Dado** Rosa, de Lima, que aprobó Bloqueo y etiquetado, y su supervisor Pedro
+
+**Pasos**
+
+1. Pedro marca los seis pasos y se corta la conexión al guardar
+2. Vuelve la conexión y guarda de nuevo
+3. La misma práctica se envía otras dos veces a la vez
+4. Se envía otra práctica sin un paso
+
+**Resultado esperado**
+
+- Sin conexión, la pantalla conserva los seis pasos marcados
+- Queda una sola práctica registrada
+- La práctica incompleta responde 422 «Marca todos los pasos antes de guardar.»
+
+**Nota:** Lo redactó PAX en T-170 (#621), con las reglas aprobadas por NOVIT el 26/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso.
+
+```gherkin
+  @CP-PRA-03 @alta @propuesto
+  Escenario: Guardar una sola vez
+    Dado Rosa, de Lima, que aprobó Bloqueo y etiquetado, y su supervisor Pedro
+    Cuando Pedro marca los seis pasos y se corta la conexión al guardar
+    Y Vuelve la conexión y guarda de nuevo
+    Y La misma práctica se envía otras dos veces a la vez
+    Y Se envía otra práctica sin un paso
+    Entonces Sin conexión, la pantalla conserva los seis pasos marcados
+    Y Queda una sola práctica registrada
+    Y La práctica incompleta responde 422 «Marca todos los pasos antes de guardar.»
+```
+
+### CP-PRA-04 · Plazo para demostrar
+
+**Actor:** Trabajador · **Reglas:** RN-PRA-04 · **Prioridad:** Alta
+
+**Dado** trabajadores que aprobaron en distintas fechas un curso con práctica y un plazo de 30 días
+
+**Pasos**
+
+1. Rosa aprobó hace 5 días
+2. Luego se mira a quien aprobó hace 31 días
+3. Luego se mira a quien aprobó antes de que se activara la práctica
+
+**Resultado esperado**
+
+- Rosa tiene 25 días más
+- Quien aprobó hace 31 días sigue pendiente, marcada «Fuera de plazo», y puede seguir usando la plataforma
+- Quien aprobó antes cuenta 30 días desde la activación
+- Quien ya no tiene el certificado vigente no tiene práctica
+
+**Nota:** Lo redactó PAX en T-170 (#621), con las reglas aprobadas por NOVIT el 26/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso.
+
+```gherkin
+  @CP-PRA-04 @alta @propuesto
+  Escenario: Plazo para demostrar
+    Dado trabajadores que aprobaron en distintas fechas un curso con práctica y un plazo de 30 días
+    Cuando Rosa aprobó hace 5 días
+    Y Luego se mira a quien aprobó hace 31 días
+    Y Luego se mira a quien aprobó antes de que se activara la práctica
+    Entonces Rosa tiene 25 días más
+    Y Quien aprobó hace 31 días sigue pendiente, marcada «Fuera de plazo», y puede seguir usando la plataforma
+    Y Quien aprobó antes cuenta 30 días desde la activación
+    Y Quien ya no tiene el certificado vigente no tiene práctica
+```
+
+### CP-PRA-05 · Vencimiento de una práctica demostrada
+
+**Actor:** Sistema · **Reglas:** RN-PRA-02, RN-PRA-04, RN-PRA-07 · **Prioridad:** Media
+
+**Dado** prácticas demostradas con vigencia de 1 año y de 6 meses
+
+**Pasos**
+
+1. Llega el último día de vigencia
+2. Pasa el último día
+3. Se revoca el certificado
+
+**Resultado esperado**
+
+- El último día sigue demostrada
+- Al día siguiente vuelve a pendiente, con un plazo nuevo
+- Con el certificado revocado deja de contar
+- Cambiar la vigencia no cambia lo ya registrado
+
+**Nota:** Lo redactó PAX en T-170 (#621), con las reglas aprobadas por NOVIT el 26/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso.
+
+```gherkin
+  @CP-PRA-05 @media @propuesto
+  Escenario: Vencimiento de una práctica demostrada
+    Dado prácticas demostradas con vigencia de 1 año y de 6 meses
+    Cuando Llega el último día de vigencia
+    Y Pasa el último día
+    Y Se revoca el certificado
+    Entonces El último día sigue demostrada
+    Y Al día siguiente vuelve a pendiente, con un plazo nuevo
+    Y Con el certificado revocado deja de contar
+    Y Cambiar la vigencia no cambia lo ya registrado
+```
+
+### CP-PRA-06 · Nadie registra la suya
+
+**Actor:** Supervisor y admin de empresa · **Reglas:** RN-PRA-05 · **Prioridad:** Crítica
+
+**Dado** Pedro, supervisor de Lima, y María, admin de empresa, que aprobaron Bloqueo y etiquetado
+
+**Pasos**
+
+1. Pedro intenta registrar la suya
+2. María intenta registrar la suya
+3. María registra la de Pedro
+
+**Resultado esperado**
+
+- Pedro ve la suya sin poder abrirla y la API responde 403 «Nadie registra su propia práctica.»
+- María recibe el mismo 403
+- La de Pedro queda demostrada
+
+**Nota:** Lo redactó PAX en T-170 (#621), con las reglas aprobadas por NOVIT el 26/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso.
+
+```gherkin
+  @CP-PRA-06 @crítica @propuesto
+  Escenario: Nadie registra la suya
+    Dado Pedro, supervisor de Lima, y María, admin de empresa, que aprobaron Bloqueo y etiquetado
+    Cuando Pedro intenta registrar la suya
+    Y María intenta registrar la suya
+    Y María registra la de Pedro
+    Entonces Pedro ve la suya sin poder abrirla y la API responde 403 «Nadie registra su propia práctica.»
+    Y María recibe el mismo 403
+    Y La de Pedro queda demostrada
+```
+
+### CP-PRA-07 · Cada uno en su alcance
+
+**Actor:** Todos los roles · **Reglas:** RN-PRA-05, RN-SEG-08 · **Prioridad:** Crítica
+
+**Dado** trabajadores de Lima, de Callao y de otra empresa que aprobaron Bloqueo y etiquetado
+
+**Pasos**
+
+1. El supervisor de Lima abre Prácticas
+2. Intenta registrar al de Callao y al de otra empresa
+3. Lo intentan un trabajador, el admin de aseguradora y el superadmin
+
+**Resultado esperado**
+
+- Solo ve a los de Lima
+- Recibe 404 en los dos casos y no se guarda nada
+- Los tres reciben 403 SIN_PERMISO
+
+**Nota:** Lo redactó PAX en T-170 (#621), con las reglas aprobadas por NOVIT el 26/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso.
+
+```gherkin
+  @CP-PRA-07 @crítica @propuesto
+  Escenario: Cada uno en su alcance
+    Dado trabajadores de Lima, de Callao y de otra empresa que aprobaron Bloqueo y etiquetado
+    Cuando El supervisor de Lima abre Prácticas
+    Y Intenta registrar al de Callao y al de otra empresa
+    Y Lo intentan un trabajador, el admin de aseguradora y el superadmin
+    Entonces Solo ve a los de Lima
+    Y Recibe 404 en los dos casos y no se guarda nada
+    Y Los tres reciben 403 SIN_PERMISO
+```
+
+### CP-PRA-08 · Configuración general y de la empresa
+
+**Actor:** Admin aseguradora y admin de empresa · **Reglas:** RN-PRA-01 · **Prioridad:** Alta
+
+**Dado** la configuración inicial de la práctica en una aseguradora con dos empresas
+
+**Pasos**
+
+1. El admin de aseguradora guarda la general con 60 días de plazo
+2. María, admin de Andina, desactiva la suya
+3. María vuelve a la general
+
+**Resultado esperado**
+
+- Antes de guardar, las dos empresas ven 30 días y Bloqueo y etiquetado
+- Con la suya, los trabajadores de Andina no tienen práctica y los de la otra empresa tienen 60 días
+- Al volver a la general, Andina tiene 60 días
+- El supervisor recibe 403 SIN_PERMISO al pedir la configuración de la práctica
+
+**Nota:** Lo redactó PAX en T-170 (#621), con las reglas aprobadas por NOVIT el 26/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso.
+
+```gherkin
+  @CP-PRA-08 @alta @propuesto
+  Escenario: Configuración general y de la empresa
+    Dado la configuración inicial de la práctica en una aseguradora con dos empresas
+    Cuando El admin de aseguradora guarda la general con 60 días de plazo
+    Y María, admin de Andina, desactiva la suya
+    Y María vuelve a la general
+    Entonces Antes de guardar, las dos empresas ven 30 días y Bloqueo y etiquetado
+    Y Con la suya, los trabajadores de Andina no tienen práctica y los de la otra empresa tienen 60 días
+    Y Al volver a la general, Andina tiene 60 días
+    Y El supervisor recibe 403 SIN_PERMISO al pedir la configuración de la práctica
+```
+
+### CP-PRA-09 · Solo registra el supervisor
+
+**Actor:** Admin de empresa · **Reglas:** RN-PRA-02, RN-PRA-05 · **Prioridad:** Media
+
+**Dado** la configuración de Andina con «Solo supervisor»
+
+**Pasos**
+
+1. María intenta registrar a Rosa
+2. María registra a Pedro, que es supervisor
+3. María guarda la configuración sin cursos y con 20 días de plazo
+
+**Resultado esperado**
+
+- Recibe 403 «En tu empresa, la práctica la registra el supervisor de la sede.»
+- La de Pedro se guarda
+- Responde 422 con «Elige al menos un curso.» y «Elige un plazo de 7, 15, 30 o 60 días.»
+
+**Nota:** Lo redactó PAX en T-170 (#621), con las reglas aprobadas por NOVIT el 26/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso.
+
+```gherkin
+  @CP-PRA-09 @media @propuesto
+  Escenario: Solo registra el supervisor
+    Dado la configuración de Andina con «Solo supervisor»
+    Cuando María intenta registrar a Rosa
+    Y María registra a Pedro, que es supervisor
+    Y María guarda la configuración sin cursos y con 20 días de plazo
+    Entonces Recibe 403 «En tu empresa, la práctica la registra el supervisor de la sede.»
+    Y La de Pedro se guarda
+    Y Responde 422 con «Elige al menos un curso.» y «Elige un plazo de 7, 15, 30 o 60 días.»
+```
+
+### CP-PRA-10 · Dónde reforzar
+
+**Actor:** Admin de empresa, supervisor y admin aseguradora · **Reglas:** RN-PRA-09, RN-SEG-08 · **Prioridad:** Alta
+
+**Dado** prácticas registradas en Lima y en Callao, con Libera por reforzar en Callao
+
+**Pasos**
+
+1. María abre los resultados de Prácticas
+2. El supervisor de Lima abre los suyos
+3. El admin de aseguradora pide el reporte
+
+**Resultado esperado**
+
+- María ve las dos sedes, primero la que tiene menos demostradas, y que Libera es el paso que más se refuerza
+- El supervisor ve solo Lima
+- El admin de aseguradora ve también la empresa de cada sede y ningún nombre de trabajador
+
+**Nota:** Lo redactó PAX en T-170 (#621), con las reglas aprobadas por NOVIT el 26/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso.
+
+```gherkin
+  @CP-PRA-10 @alta @propuesto
+  Escenario: Dónde reforzar
+    Dado prácticas registradas en Lima y en Callao, con Libera por reforzar en Callao
+    Cuando María abre los resultados de Prácticas
+    Y El supervisor de Lima abre los suyos
+    Y El admin de aseguradora pide el reporte
+    Entonces María ve las dos sedes, primero la que tiene menos demostradas, y que Libera es el paso que más se refuerza
+    Y El supervisor ve solo Lima
+    Y El admin de aseguradora ve también la empresa de cada sede y ningún nombre de trabajador
+```
+
+### CP-PRA-11 · Aviso de los lunes
+
+**Actor:** Sistema · **Reglas:** RN-PRA-09, RN-NOT-02, RN-NOT-08 · **Prioridad:** Alta
+
+**Dado** prácticas pendientes en Lima, con supervisor, y en Callao, sin supervisor
+
+**Pasos**
+
+1. Es lunes a las 08:00
+2. La tarea vuelve a correr el mismo lunes y el martes
+3. La empresa elige solo campana y llega otro lunes
+4. La empresa desactiva la práctica y llega otro lunes
+
+**Resultado esperado**
+
+- El supervisor recibe las de Lima, sin la suya
+- El admin de empresa recibe las de Callao y la del supervisor
+- Cada uno recibe un solo correo y un aviso en la campana, sin nombres
+- Con solo campana no sale correo, y desactivada no sale nada
+
+**Nota:** Lo redactó PAX en T-170 (#621), con las reglas aprobadas por NOVIT el 26/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso.
+
+```gherkin
+  @CP-PRA-11 @alta @propuesto
+  Escenario: Aviso de los lunes
+    Dado prácticas pendientes en Lima, con supervisor, y en Callao, sin supervisor
+    Cuando Es lunes a las 08:00
+    Y La tarea vuelve a correr el mismo lunes y el martes
+    Y La empresa elige solo campana y llega otro lunes
+    Y La empresa desactiva la práctica y llega otro lunes
+    Entonces El supervisor recibe las de Lima, sin la suya
+    Y El admin de empresa recibe las de Callao y la del supervisor
+    Y Cada uno recibe un solo correo y un aviso en la campana, sin nombres
+    Y Con solo campana no sale correo, y desactivada no sale nada
+```
+
 ## Encuestas
 
 ### CP-ENC-01 · Pregunta sin categoría
@@ -8209,7 +8575,7 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
 
 **Resultado esperado**
 
-- El superadmin recibe 58 plantillas, el admin de aseguradora solo las suyas y las de todos, y María, las del trabajador, el supervisor, las suyas y las de todos
+- El superadmin recibe 60 plantillas, el admin de aseguradora solo las suyas y las de todos, y María, las del trabajador, el supervisor, las suyas y las de todos
 - El supervisor recibe 403 SIN_PERMISO
 - Desactivar la fija responde 409 «Este correo es de seguridad y acceso: no se puede desactivar.»
 - Cambiar el asunto responde 403 SIN_PERMISO
@@ -8225,7 +8591,7 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
     Y María desactiva «Restablecer contraseña», que es fija
     Y María cambia el asunto de «Curso desaprobado»
     Y María desactiva «Curso desaprobado»
-    Entonces El superadmin recibe 58 plantillas, el admin de aseguradora solo las suyas y las de todos, y María, las del trabajador, el supervisor, las suyas y las de todos
+    Entonces El superadmin recibe 60 plantillas, el admin de aseguradora solo las suyas y las de todos, y María, las del trabajador, el supervisor, las suyas y las de todos
     Y El supervisor recibe 403 SIN_PERMISO
     Y Desactivar la fija responde 409 «Este correo es de seguridad y acceso: no se puede desactivar.»
     Y Cambiar el asunto responde 403 SIN_PERMISO
@@ -11986,6 +12352,8 @@ T-135 (#562) agrega RN-NOT-08 a RN-NOT-10 (plantillas de correo por rol, momento
 
 T-160 (#601) agrega RN-RPS-01 a RN-RPS-07 (repaso después de aprobar, aprobado por NOVIT el 25/12/2026) y CP-RPS-01 a CP-RPS-07 con la etiqueta `@propuesto`. Activa CP-RPS-01 a CP-RPS-05 en `e2e/casos/activos.ts`; CP-RPS-06 y CP-RPS-07 se prueban en la integración de la API: en total, 392 códigos CP; la e2e cuenta 391. CP-NOT-19 pasa a 58 plantillas.
 
+T-170 (#621) agrega RN-PRA-01 a RN-PRA-10 (práctica en el puesto, aprobada por NOVIT el 26/12/2026) y CP-PRA-01 a CP-PRA-11 con la etiqueta `@propuesto`. Activa CP-PRA-01 a CP-PRA-03 y CP-PRA-06 a CP-PRA-10 en `e2e/casos/activos.ts`; CP-PRA-04, CP-PRA-05 y CP-PRA-11 se prueban en la integración de la API: en total, 408 códigos CP. CP-NOT-19 pasa a 60 plantillas.
+
 T-167 (#614) agrega RN-INT-21 (cliente y usuarios por Excel cuando Emifast no funcione, aprobado por NOVIT el 26/12/2026) y CP-EMI-22 a CP-EMI-26 con la etiqueta `@propuesto`. Activa CP-EMI-22, CP-EMI-24 y CP-EMI-25 en `e2e/casos/activos.ts`; CP-EMI-23 y CP-EMI-26 se prueban en la integración de la API: en total, 397 códigos CP.
 
 | Módulo | Reglas | Con caso | Sin caso |
@@ -12000,6 +12368,7 @@ T-167 (#614) agrega RN-INT-21 (cliente y usuarios por Excel cuando Emifast no fu
 | EVA · Evaluación final | 10 | 10 | — |
 | CER · Calificaciones y certificación | 9 | 9 | — |
 | RPS · Repaso después de aprobar | 7 | 7 | — |
+| PRA · Práctica en el puesto | 10 | 10 | — |
 | ENC · Encuestas de satisfacción | 12 | 12 | — |
 | COM · Comunidades | 10 | 10 | — |
 | LOG · Logros | 8 | 8 | — |
@@ -12008,4 +12377,4 @@ T-167 (#614) agrega RN-INT-21 (cliente y usuarios por Excel cuando Emifast no fu
 | LEA · Leads FeSeguros | 5 | 5 | — |
 | ACT · Activación de trabajadores (autoservicio por DNI) | 16 | 16 | — |
 | INT · Integraciones | 19 | 19 | — |
-| **Total** | **179** | **179** | **0** |
+| **Total** | **189** | **189** | **0** |

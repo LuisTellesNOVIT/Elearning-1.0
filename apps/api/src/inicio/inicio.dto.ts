@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { MatriculaRespuesta } from '../matricula/matricula.dto.js';
+import { MiPractica } from '../practicas/practicas.dto.js';
 import { RepasoPendiente } from '../repasos/repasos.dto.js';
 
 export class ModuloDeLeccionRespuesta {
@@ -114,4 +115,11 @@ export class InicioRespuesta {
       'Repasos propios por responder, del que vence antes al que vence después (T-160 #601; RN-RPS-05). Vacío: Inicio no muestra el bloque.',
   })
   repasos: RepasoPendiente[];
+
+  @ApiProperty({
+    type: [MiPractica],
+    description:
+      'Prácticas en el puesto propias, en cualquier estado (T-170 #621; RN-PRA-09). Vacío: Inicio no muestra el bloque.',
+  })
+  practicas: MiPractica[];
 }
