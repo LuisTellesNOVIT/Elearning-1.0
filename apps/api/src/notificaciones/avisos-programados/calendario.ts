@@ -15,6 +15,14 @@ export const REVISION_DIARIA: Frecuencia = {
   hora: '08:00',
 };
 
+/** Prácticas en el puesto (T-170 #621, RN-PRA-09): los lunes a las 08:00, sin configurarse. */
+export const REVISION_LUNES: Frecuencia = {
+  tipo: 'frecuencia',
+  frecuencia: 'semanal',
+  dia: 1,
+  hora: '08:00',
+};
+
 export const DIA_MS = 86_400_000;
 const LIMA_MS = 5 * 3_600_000;
 /** Turnos atrasados que se recorren como máximo (más de un año de una frecuencia diaria). */

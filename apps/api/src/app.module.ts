@@ -11,6 +11,7 @@ import { EncuestasModule } from './encuestas/encuestas.module.js';
 import { EvaluacionModule } from './evaluacion/evaluacion.module.js';
 import { GestionCursosModule } from './cursos/gestion/gestion-cursos.module.js';
 import { LeadsModule } from './leads/leads.module.js';
+import { PracticasModule } from './practicas/practicas.module.js';
 import { RepasosModule } from './repasos/repasos.module.js';
 import { LogrosModule } from './logros/logros.module.js';
 import { InicioModule } from './inicio/inicio.module.js';
@@ -81,6 +82,8 @@ export class AppModule {
         LeadsModule,
         // T-160 (#601): repaso configurable después de aprobar.
         RepasosModule,
+        // T-170 (#621): práctica en el puesto.
+        PracticasModule,
       ],
       controllers: [SaludController],
       providers: [

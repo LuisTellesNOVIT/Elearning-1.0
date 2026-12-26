@@ -24,7 +24,7 @@ import {
 } from '../src/notificaciones/notificaciones.service.js';
 import { TableroService } from '../src/reportes/tablero.service.js';
 import type { AlcanceSolicitud } from '../src/seguridad/sesion.js';
-import { crearCategoria, crearCurso, crearMatricula } from './cursos-apoyo.js';
+import { crearCategoria, crearCurso, crearMatricula, cursoLoto } from './cursos-apoyo.js';
 import { clienteDuenio, URL_PRUEBAS } from './datos-acceso.js';
 import { crearEscenario, type Escenario } from './escenario.js';
 import { candadoIntegraciones, configuracionDePrueba, directorioTemporal } from './utilidades.js';
@@ -794,5 +794,71 @@ describe('CP-NOT-43 / RN-NOT-12: la tarea corre tarde, dos veces o falla', () =>
     expect(await asuntos(e.usuarios.adminAndina)).toHaveLength(1);
     expect(await asuntos(e.usuarios.supervisorLima)).toHaveLength(1);
     expect(await correr('2031-03-03 08:30')).toMatchObject({ turnos: 0 });
+  });
+});
+
+// ── CP-PRA-14 y CP-PRA-15 ───────────────────────────────────────────────────
+
+describe('CP-PRA-14 / RN-PRA-09: aviso de los lunes con las prácticas en el puesto', () => {
+  const vence = '2032-02-20';
+  const configurar = (d: { activa?: boolean; avisar_correo?: boolean }) =>
+    bd.practicaConfig.create({
+      data: {
+        empresa_id: e.andina,
+        activa: true,
+        cursos: ['LOTO'],
+        activaciones: { LOTO: '2031-01-01' },
+        plazo_dias: 7,
+        quien_registra: 'supervisor_y_admin',
+        repeticion_dias: 7,
+        vigencia: 'certificado',
+        avisar_correo: true,
+        ...d,
+      },
+    });
+
+  it('al supervisor, las de sus sedes; al admin, las de sedes sin supervisor y las de supervisores', async () => {
+    await configurar({});
+    const loto = await cursoLoto(bd);
+    await certificar(e.usuarios.rosaLima, loto.id, { emitido: '2031-02-20', vence });
+    await certificar(e.usuarios.elenaCallao, loto.id, { emitido: '2031-02-28', vence });
+    await certificar(e.usuarios.supervisorLima, loto.id, { emitido: '2031-02-28', vence });
+
+    await correr(DOMINGO);
+    await correr(LUNES);
+    await correr('2031-03-03 08:15');
+    await correr('2031-03-04 08:00');
+
+    const deSupervisor = (await asuntos(e.usuarios.supervisorLima)).filter((a) =>
+      a.includes('en el puesto'),
+    );
+    const deAdmin = (await asuntos(e.usuarios.adminAndina)).filter((a) =>
+      a.includes('en el puesto'),
+    );
+    // El supervisor no recibe la suya.
+    expect(deSupervisor).toEqual(['Tienes 1 práctica en el puesto por registrar']);
+    expect(deAdmin).toEqual(['2 prácticas en el puesto esperan tu atención']);
+    const texto = enviados.find((m) => m.asunto === deSupervisor[0])?.texto ?? '';
+    expect(texto).toContain('Pendientes: 1. Por reforzar: 0. Fuera de plazo: 1.');
+    expect(texto).not.toContain('Quispe');
+    expect(
+      (await campana(e.usuarios.supervisorLima)).filter((c) => c.enlace === '/admin/practicas'),
+    ).toHaveLength(1);
+  });
+
+  it('CP-PRA-15: «Solo campana» no manda correo; desactivada no avisa nada', async () => {
+    const loto = await cursoLoto(bd);
+    await certificar(e.usuarios.rosaLima, loto.id, { emitido: '2031-02-20', vence });
+    const c = await configurar({ avisar_correo: false });
+    await correr(DOMINGO);
+    await correr(LUNES);
+    const suyas = async () =>
+      (await campana(e.usuarios.supervisorLima)).filter((x) => x.enlace === '/admin/practicas');
+    expect(await suyas()).toHaveLength(1);
+    expect((await asuntos(e.usuarios.supervisorLima)).join()).not.toContain('en el puesto');
+
+    await bd.practicaConfig.update({ where: { id: c.id }, data: { activa: false } });
+    await correr('2031-03-10 08:00');
+    expect(await suyas()).toHaveLength(1);
   });
 });
