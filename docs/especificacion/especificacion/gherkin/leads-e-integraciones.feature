@@ -382,3 +382,48 @@ Característica: Leads e integraciones
     Dado dos aseguradoras con su propia integración Emifast y una empresa de cada una
     Cuando Emifast de la primera envía trabajadores, bajas y pide el QR de la empresa de la segunda
     Entonces Las tres responden 404 y no cambian nada en la empresa de la segunda
+
+  @CP-EMI-22 @crítica @propuesto
+  Escenario: Cliente y usuarios por Excel cuando Emifast no funciona
+    Dado un cliente que no existe y la aseguradora sin conexión con Emifast
+    Cuando El admin de aseguradora revisa en «Cargar por Excel» un archivo con el cliente, su admin y 3 usuarios, uno con el DNI mal escrito
+    Y Confirma la carga
+    Entonces Antes de confirmar ve el cliente nuevo, 2 usuarios nuevos y la fila con error, y no se guarda ni se envía nada
+    Y El cliente queda con su póliza, su enlace de activación y su admin invitado
+    Y El usuario sin correo queda pre_matriculado y el que tiene correo queda invitado
+    Y El Excel de errores trae solo la fila del DNI mal escrito
+
+  @CP-EMI-23 @crítica @propuesto
+  Escenario: El Excel no duplica ni da de baja
+    Dado un cliente cargado por Excel con dos trabajadores y su admin
+    Cuando El admin de aseguradora confirma dos veces la misma revisión
+    Y Carga otro archivo del cliente con uno solo de los trabajadores y otro admin
+    Y Emifast vuelve a funcionar y envía al mismo trabajador
+    Entonces La carga repetida se hace una sola vez
+    Y El trabajador que no vino en el segundo archivo sigue en la planilla y el admin no cambia
+    Y El trabajador que envía Emifast sigue siendo uno solo, con una matrícula por curso
+
+  @CP-EMI-24 @crítica @propuesto
+  Escenario: Quién puede cargar por Excel
+    Dado dos aseguradoras y un cliente de la primera cargado por Excel
+    Cuando El admin de empresa, el supervisor y el trabajador intentan revisar un archivo
+    Y El admin de la segunda aseguradora revisa el archivo del cliente de la primera y pide el resultado de su carga
+    Entonces Los tres reciben 403 SIN_PERMISO
+    Y El admin de la segunda aseguradora recibe 409 al revisar y 404 al pedir el resultado
+
+  @CP-EMI-25 @alta @propuesto
+  Escenario: Plantilla vacía, ejemplo y archivo que no corresponde
+    Dado la plantilla y el ejemplo descargados de «Cargar por Excel»
+    Cuando El admin de aseguradora revisa la plantilla vacía
+    Y Revisa un Excel que no es la plantilla
+    Y Revisa el ejemplo lleno
+    Entonces La plantilla vacía y el otro Excel responden un mensaje claro
+    Y El ejemplo se revisa sin errores, con 5 usuarios, y no se puede confirmar
+    Y No se guarda ningún cliente
+
+  @CP-EMI-26 @crítica @propuesto
+  Escenario: Quien se cargó por Excel solo con DNI se activa con el QR
+    Dado un cliente cargado por Excel con dos trabajadores que solo tienen DNI y nombres
+    Cuando Uno de ellos se activa con el QR de su empresa
+    Entonces Queda activo con su correo y su PIN
+    Y La empresa pasa de 0 % a 50 % en Activación
