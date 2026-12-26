@@ -4,14 +4,14 @@ import { type EjerciciosCurso, mezclar } from './ejercicios';
 
 const CARPETA = 'public/ejercicios';
 const CODIGOS = [
-  'ALT COMITE CONF DATOS EPP ERGO ESTRES EVAC FATIGA HOSTIG INC INCID IPERC LOTO',
-  'MANDEF MANOS MATPEL ORDEN PREV RCP RESP RISST RUIDO SOL SST TCAL',
+  'ALT COMITE CONF DATOS EPP ERGO ESTRES EVAC EXCAV FATIGA HOSTIG INC INCID IPERC IZAJE LIDER LOTO',
+  'MANDEF MANOS MATPEL MONTAC ORDEN PREV RCP RESP RISST RUIDO SOL SST TCAL',
 ]
   .join(' ')
   .split(' ');
 
 describe('T-155 #592 · datos de los ejercicios interactivos', () => {
-  it('los 26 cursos tienen ejercicios', () => {
+  it('los 30 cursos tienen ejercicios', () => {
     expect(readdirSync(CARPETA).sort()).toEqual(CODIGOS);
   });
 

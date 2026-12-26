@@ -1,0 +1,34 @@
+[
+  {
+    "momento": 24.1,
+    "pregunta": "¿Qué reconocimiento enseña más?",
+    "opciones": [
+      "«Apagaste el equipo antes de limpiarlo»",
+      "«Excelente actitud, como todos los días»",
+      "«Felicitaciones a todos por el esfuerzo»"
+    ],
+    "correcta": 0,
+    "bien": "Dice qué se hizo bien. Así se puede repetir.",
+    "mal": "Suena bien, pero no dice qué acción se debe repetir."
+  },
+  {
+    "momento": 30.9,
+    "pregunta": "Ves a alguien a punto de lastimarse. ¿Qué va primero?",
+    "opciones": ["Preguntarle por qué lo hace", "Anotarlo en tu registro", "Detener la tarea"],
+    "correcta": 2,
+    "bien": "Primero, todos a salvo. Después se conversa.",
+    "mal": "Eso puede esperar. Primero se detiene la tarea."
+  },
+  {
+    "momento": 45.9,
+    "pregunta": "Varios se saltan el mismo paso. ¿Por dónde empiezas?",
+    "opciones": [
+      "Por repetir la charla de inicio",
+      "Por ver qué lo hace difícil",
+      "Por cambiar a esas personas"
+    ],
+    "correcta": 1,
+    "bien": "Si les pasa a varios, hay algo en la tarea que corregir.",
+    "mal": "La causa seguiría ahí. Busca qué hace difícil ese paso."
+  }
+]

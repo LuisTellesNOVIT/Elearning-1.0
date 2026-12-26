@@ -1,0 +1,38 @@
+[
+  {
+    "momento": 19.1,
+    "pregunta": "No oyes ningún motor cerca. ¿Qué significa?",
+    "opciones": [
+      "Que la vía está libre",
+      "Que están lejos o apagados",
+      "Que igual puede venir uno"
+    ],
+    "correcta": 2,
+    "bien": "Algunos casi no suenan. Siempre hay que mirar.",
+    "mal": "Algunos montacargas casi no hacen ruido. Mira antes de avanzar."
+  },
+  {
+    "momento": 32.6,
+    "pregunta": "El montacargas viene despacio. ¿Cuándo cruzas?",
+    "opciones": [
+      "Cuando se detiene y me da el paso",
+      "Cuando calculo que alcanzo a pasar",
+      "Cuando oigo que toca la bocina"
+    ],
+    "correcta": 0,
+    "bien": "Ahí sabes que te vio y que va a esperar.",
+    "mal": "Eso no confirma que te vio. Espera a que se detenga y te dé el paso."
+  },
+  {
+    "momento": 39.3,
+    "pregunta": "Las horquillas están arriba y sin carga. ¿Por dónde pasas?",
+    "opciones": [
+      "Por debajo, si el equipo está apagado",
+      "Por otro lado, lejos de las horquillas",
+      "Por debajo, si el operador me avisa"
+    ],
+    "correcta": 1,
+    "bien": "Pueden bajar aunque estén vacías. Nadie pasa por debajo.",
+    "mal": "Nadie pasa por debajo, ni con el equipo apagado ni con permiso."
+  }
+]

@@ -1,0 +1,38 @@
+[
+  {
+    "momento": 14.8,
+    "pregunta": "¿Dónde se ubica el señalero?",
+    "opciones": [
+      "Junto a la carga, para tocarla",
+      "Donde el operador siempre lo vea",
+      "Detrás de la grúa, para no estorbar"
+    ],
+    "correcta": 1,
+    "bien": "Si el operador no lo ve, no hay señal.",
+    "mal": "Debe estar a la vista del operador y lejos de la carga."
+  },
+  {
+    "momento": 35.5,
+    "pregunta": "Tu herramienta quedó al otro lado y la carga pasa por ahí. ¿Qué haces?",
+    "opciones": [
+      "Espero a que la carga esté apoyada",
+      "Cruzo rápido, mientras está quieta",
+      "Cruzo cuando el operador me vea"
+    ],
+    "correcta": 0,
+    "bien": "Quieta o en movimiento, una carga suspendida puede caer.",
+    "mal": "Aunque esté quieta, puede caer. Espera a que esté apoyada."
+  },
+  {
+    "momento": 41.6,
+    "pregunta": "No eres el señalero y ves que la carga se inclina. ¿Qué haces?",
+    "opciones": [
+      "Se lo cuento después al supervisor",
+      "Me acerco para enderezarla",
+      "Doy la señal de parada"
+    ],
+    "correcta": 2,
+    "bien": "Cualquiera puede dar la parada.",
+    "mal": "Da la parada de inmediato. Cualquiera puede hacerlo."
+  }
+]

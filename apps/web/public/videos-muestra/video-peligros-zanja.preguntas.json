@@ -1,0 +1,38 @@
+[
+  {
+    "momento": 12.9,
+    "pregunta": "Una zanja baja no tiene protección ni revisión. ¿Entras?",
+    "opciones": [
+      "Sí, si es solo por un momento",
+      "No, hasta que esté revisada y protegida",
+      "Sí, si un compañero me vigila desde arriba"
+    ],
+    "correcta": 1,
+    "bien": "Una zanja baja también se puede derrumbar.",
+    "mal": "Un momento basta para un derrumbe. Primero se revisa y se protege."
+  },
+  {
+    "momento": 28.3,
+    "pregunta": "Al excavar aparece un cable que no estaba en el plano. ¿Qué haces?",
+    "opciones": [
+      "Lo muevo con un palo de madera",
+      "Sigo a mano, alrededor del cable",
+      "Paro todo, me alejo y aviso"
+    ],
+    "correcta": 2,
+    "bien": "Puede tener corriente, aunque parezca viejo.",
+    "mal": "Puede tener corriente. Se para todo, te alejas y avisas."
+  },
+  {
+    "momento": 35.6,
+    "pregunta": "¿Por qué se aleja la tierra excavada del borde?",
+    "opciones": [
+      "Porque su peso empuja la pared",
+      "Porque se seca más rápido",
+      "Porque tapa los letreros"
+    ],
+    "correcta": 0,
+    "bien": "También evita que caiga sobre quien está abajo.",
+    "mal": "Su peso empuja la pared y puede causar un derrumbe."
+  }
+]

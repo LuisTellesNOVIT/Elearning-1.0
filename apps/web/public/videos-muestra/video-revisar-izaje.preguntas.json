@@ -1,0 +1,38 @@
+[
+  {
+    "momento": 21.1,
+    "pregunta": "La eslinga se ve bien, pero no se lee su etiqueta. ¿Qué haces?",
+    "opciones": [
+      "La uso con una carga liviana",
+      "Le pregunto a otro cuánto aguanta",
+      "La separo y pido una con etiqueta"
+    ],
+    "correcta": 2,
+    "bien": "La etiqueta dice cuánto puede cargar.",
+    "mal": "Sin la etiqueta no sabes cuánto puede cargar. No se usa."
+  },
+  {
+    "momento": 28.7,
+    "pregunta": "¿Cómo debe quedar el pasador del grillete?",
+    "opciones": [
+      "Roscado hasta el fondo",
+      "A media rosca, para sacarlo rápido",
+      "Flojo, para que gire con la carga"
+    ],
+    "correcta": 0,
+    "bien": "Así no se sale durante la maniobra.",
+    "mal": "Si queda flojo, puede salirse. Va roscado hasta el fondo."
+  },
+  {
+    "momento": 41.6,
+    "pregunta": "Hay cables eléctricos cerca de la maniobra. ¿Qué sigue?",
+    "opciones": [
+      "Izar despacio, lejos de ellos",
+      "Que el prevencionista los evalúe",
+      "Poner a alguien a mirarlos"
+    ],
+    "correcta": 1,
+    "bien": "Se evalúa antes de empezar, no durante la maniobra.",
+    "mal": "Primero evalúa el prevencionista. Después se decide cómo izar."
+  }
+]
