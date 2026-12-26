@@ -73,6 +73,7 @@ beforeEach(async () => {
 
 // ── Ayudas ──────────────────────────────────────────────────────────────────
 
+// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- quien llama dice qué espera
 async function pedir<T>(
   usuario: string,
   metodo: 'get' | 'post' | 'put' | 'delete',

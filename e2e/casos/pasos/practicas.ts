@@ -515,7 +515,7 @@ Cuando(exacto('María, admin de Andina, desactiva la suya'), async ({ mundo, pag
   await abrirPracticas(page, e.andina.maria);
   await page.getByRole('tab', { name: 'Configuración' }).click();
   await expect(page.getByText('Tu empresa sigue la configuración general.')).toBeVisible();
-  await page.getByRole('checkbox', { name: 'Práctica activada' }).click();
+  await page.getByRole('switch', { name: 'Práctica activada' }).click();
   await page.getByRole('button', { name: 'Guardar cambios' }).click();
   await expect(page.getByRole('button', { name: 'Usar la general' })).toBeVisible();
   await leerConfiguracion(e, 'propia');

@@ -150,8 +150,7 @@ export function RegistrarPracticas({ deEmpresa }: { deEmpresa: boolean }) {
                 type="button"
                 aria-pressed={filtro.estado === o.valor}
                 onClick={() => {
-                  const { estado: _, ...resto } = filtro;
-                  setFiltro(o.valor === undefined ? resto : { ...resto, estado: o.valor });
+                  setFiltro({ ...filtro, estado: o.valor });
                 }}
               >
                 {o.texto}

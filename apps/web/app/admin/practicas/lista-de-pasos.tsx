@@ -41,7 +41,7 @@ export function ListaDePasos({
   // Al abrir y al terminar, el foco va al título: quien usa lector de pantalla sabe dónde está.
   useEffect(() => {
     titulo.current?.focus({ preventScroll: true });
-    window.scrollTo?.({ top: 0 });
+    window.scrollTo({ top: 0 });
   }, [listo]);
 
   if (hecha !== null) return <Resultado p={hecha} titulo={titulo} alVolver={alVolver} />;
