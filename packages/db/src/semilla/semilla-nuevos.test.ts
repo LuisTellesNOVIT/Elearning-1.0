@@ -4,10 +4,11 @@ import { describe, expect, it } from 'vitest';
 import { CATEGORIAS, CURSOS } from './datos-etapa-1.js';
 import { CURSOS_CATALOGO, RUTAS_CATALOGO } from './datos-catalogo.js';
 import { CURSOS_NUEVOS, PARTES_NUEVAS } from './datos-nuevos.js';
+import { VIDEOS_CAMPO } from './videos-campo.js';
 import { VIDEOS_GESTION } from './videos-gestion.js';
 import { VIDEOS_NUEVOS } from './videos-nuevos.js';
 
-// T-156 (#593): los ocho cursos nuevos (también los de T-164, #609) cumplen el mismo estándar que los 18 del catálogo.
+// T-156 (#593): los doce cursos nuevos (también los de T-164, #609, y T-166, #613) cumplen el mismo estándar que los 18 del catálogo.
 
 const raiz = resolve(import.meta.dirname, '../../../..');
 const publico = (ruta: string) => resolve(raiz, 'apps/web/public', `.${ruta}`);
@@ -17,10 +18,10 @@ const TODOS = [...CURSOS, ...CURSOS_CATALOGO, ...CURSOS_NUEVOS];
 describe('Cursos nuevos (T-156 #593)', () => {
   it('códigos (RN-CUR-08), títulos (RN-CUR-01) e ids no chocan con los del catálogo', () => {
     expect(CURSOS_NUEVOS.map((c) => c.codigo)).toEqual(
-      'MANOS ORDEN SOL INCID IPERC ESTRES HOSTIG COMITE'.split(' '),
+      'MANOS ORDEN SOL INCID IPERC ESTRES HOSTIG COMITE LIDER IZAJE EXCAV MONTAC'.split(' '),
     );
-    expect(new Set(TODOS.map((c) => c.codigo)).size).toBe(26);
-    expect(new Set(TODOS.map((c) => c.titulo.toLowerCase())).size).toBe(26);
+    expect(new Set(TODOS.map((c) => c.codigo)).size).toBe(30);
+    expect(new Set(TODOS.map((c) => c.titulo.toLowerCase())).size).toBe(30);
     const ids = [...CURSOS_CATALOGO, ...RUTAS_CATALOGO, ...CURSOS_NUEVOS].map((x) => x.id);
     expect(new Set(ids).size).toBe(ids.length);
   });
@@ -62,7 +63,9 @@ describe('Cursos nuevos (T-156 #593)', () => {
   );
 
   it.each(
-    Object.values({ ...VIDEOS_NUEVOS, ...VIDEOS_GESTION }).map((v) => [v.s3_key, v] as const),
+    Object.values({ ...VIDEOS_NUEVOS, ...VIDEOS_GESTION, ...VIDEOS_CAMPO }).map(
+      (v) => [v.s3_key, v] as const,
+    ),
   )('%s: archivo, portada, subtítulos y tres preguntas', (_clave, v) => {
     const base = v.s3_key.replace('muestra/', '/videos-muestra/').replace('.mp4', '');
     expect(BigInt(readFileSync(publico(`${base}.mp4`)).length)).toBe(v.bytes);

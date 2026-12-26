@@ -152,13 +152,14 @@ APP_ENTORNO=pruebas DATABASE_URL='<URL directa del dueño>' pnpm --filter @novit
 - Los datos están en `datos-catalogo.ts` y `datos-catalogo-preguntas.ts`; las portadas, ilustraciones
   propias en SVG, en `apps/web/public/muestra/cursos/`.
 
-### Cursos nuevos (#593, #609)
+### Cursos nuevos (#593, #609, #613)
 
 `pnpm --filter @novit/db semilla:nuevos` (con `-- --simular` no guarda nada) agrega a una base ya cargada los
-ocho cursos que no están en el prototipo (MANOS, ORDEN, SOL, INCID, IPERC, ESTRES, HOSTIG y COMITE), con sus
-2 partes, sus ejercicios, su banco de 60 preguntas y su evaluación, sin asignar a nadie. Se puede repetir y
-respeta lo que se edite en la consola. Los datos están en `datos-nuevos.ts`, `nuevos/`, `bancos/`,
-`videos-nuevos.ts` y `videos-gestion.ts`.
+doce cursos que no están en el prototipo (MANOS, ORDEN, SOL, INCID, IPERC, ESTRES, HOSTIG, COMITE, LIDER, IZAJE,
+EXCAV y MONTAC), con sus 2 partes, sus ejercicios, su banco de 60 preguntas y su evaluación, y las cuatro rutas de
+`rutas-nuevas.ts` en Empresa Andina, sin asignar a nadie. Se puede repetir y respeta lo que se edite en la consola:
+una ruta que ya existe no se toca. Los datos están en `datos-nuevos.ts`, `nuevos/`, `bancos/`, `videos-nuevos.ts`,
+`videos-gestion.ts` y `videos-campo.ts`.
 
 ### Videos de muestra de los cursos (#519, #532)
 

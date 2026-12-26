@@ -1,0 +1,38 @@
+[
+  {
+    "momento": 19.9,
+    "pregunta": "¿Dónde conviene conversar sobre lo que viste?",
+    "opciones": [
+      "En la charla, con todo el equipo",
+      "Aparte, con la tarea en pausa",
+      "Ahí mismo, mientras sigue lijando"
+    ],
+    "correcta": 1,
+    "bien": "A solas y en pausa, se habla con más confianza.",
+    "mal": "Primero se pide una pausa y se conversa a solas."
+  },
+  {
+    "momento": 27.6,
+    "pregunta": "¿Qué frase cuenta lo que viste?",
+    "opciones": [
+      "«Siempre trabajas apurado»",
+      "«No te importa tu seguridad»",
+      "«Vi la escalera sin sujetar»"
+    ],
+    "correcta": 2,
+    "bien": "Es un hecho: los dos pueden comprobarlo.",
+    "mal": "Esa frase juzga a la persona. Cuenta solo lo que viste."
+  },
+  {
+    "momento": 48.6,
+    "pregunta": "Ya acordaron un cambio. ¿Qué falta?",
+    "opciones": [
+      "Volver para ver si funciona",
+      "Anotar el nombre en un cartel",
+      "Esperar a la próxima charla"
+    ],
+    "correcta": 0,
+    "bien": "Así sabes si resolvió el problema o si falta otra medida.",
+    "mal": "El acuerdo se comprueba en el lugar. Hay que volver a ver."
+  }
+]

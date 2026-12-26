@@ -1,0 +1,151 @@
+{
+  "codigo": "EXCAV",
+  "peligros": {
+    "titulo": "Hay 4 peligros en esta zanja",
+    "intro": "Es una zanja de casi dos metros. Nadie ha entrado todavía.",
+    "pista": "Mira el borde, el fondo y la forma de entrar.",
+    "imagen": "peligros.webp",
+    "alt": "Corte de una zanja entibada en una calle, con tierra, agua, una escalera, barreras y una grieta",
+    "puntos": [
+      {
+        "nombre": "Montón de tierra",
+        "caja": [16.2, 46.1, 22.5, 26.7],
+        "peligro": true,
+        "titulo": "La tierra excavada está en el mismo borde.",
+        "texto": "Su peso empuja la pared y puede caer adentro. En construcción, se deja a 2 m o más del borde."
+      },
+      {
+        "nombre": "Suelo junto al borde",
+        "caja": [77.7, 62.8, 9.7, 35.6],
+        "peligro": true,
+        "titulo": "Hay una grieta a lo largo del borde.",
+        "texto": "Avisa que el terreno se está moviendo. Nadie entra y se llama a la persona responsable."
+      },
+      {
+        "nombre": "Fondo de la zanja",
+        "caja": [45.8, 89.7, 24.1, 16.1],
+        "peligro": true,
+        "titulo": "El fondo está lleno de agua.",
+        "texto": "El agua ablanda el terreno. Se retira como indique la persona responsable y se revisa otra vez."
+      },
+      {
+        "nombre": "Escalera",
+        "caja": [64.1, 81.4, 10, 31.7],
+        "peligro": true,
+        "titulo": "La escalera es muy corta.",
+        "texto": "No llega al borde y cuesta salir rápido. Debe sobresalir 1 m y estar sujeta."
+      },
+      {
+        "nombre": "Entibado",
+        "caja": [40.9, 61.3, 23.1, 15.2],
+        "peligro": false,
+        "titulo": "Las paredes tienen entibado.",
+        "texto": "Tablas y puntales están completos y firmes. Sigue buscando."
+      },
+      {
+        "nombre": "Barreras",
+        "caja": [90.9, 48.3, 15.6, 31.1],
+        "peligro": false,
+        "titulo": "Las barreras avisan y cierran el paso.",
+        "texto": "Están separadas del borde y tienen un letrero. Aquí no está el problema."
+      }
+    ]
+  },
+  "pasos": {
+    "titulo": "¿Qué va primero en una zanja?",
+    "intro": "Tu cuadrilla va a colocar un tubo de desagüe.",
+    "cierre": "El tubo quedó instalado y todos salieron bien.",
+    "pasos": [
+      {
+        "titulo": "Ubica las redes",
+        "texto": "Revisa planos y permiso de excavación",
+        "porque": "Todavía no saben qué hay enterrado. Hay que averiguarlo antes de preparar la obra."
+      },
+      {
+        "titulo": "Cierra la zona",
+        "texto": "Pon barreras y señales, y despeja el borde",
+        "porque": "Las redes ya están ubicadas. Antes de abrir el suelo, evita que alguien se acerque o caiga."
+      },
+      {
+        "titulo": "Excava y protege",
+        "texto": "Talud, entibado o caja, como indica el plan",
+        "porque": "La zona está cerrada, pero la zanja aún no está abierta ni protegida. No hay nada que revisar."
+      },
+      {
+        "titulo": "Espera la revisión",
+        "texto": "La persona responsable mira paredes, agua y aire",
+        "porque": "La protección está puesta. Falta que la persona responsable confirme que se puede entrar."
+      },
+      {
+        "titulo": "Entra y coloca el tubo",
+        "texto": "Baja por la escalera, con un asistente arriba",
+        "porque": "La revisión salió bien. Ahora sí se puede bajar, y el tubo se coloca antes de rellenar."
+      },
+      {
+        "titulo": "Sal antes del relleno",
+        "texto": "Comprueba que no quede nadie adentro",
+        "porque": "El tubo ya está puesto. La máquina no rellena hasta que todos estén afuera."
+      }
+    ]
+  },
+  "decidir": {
+    "decisiones": [
+      {
+        "pregunta": "Se te cayó una llave al fondo de una zanja sin protección. La necesitas para terminar. ¿Qué haces?",
+        "imagen": "d1.webp",
+        "alt": "Una llave de tuercas en el fondo de una zanja sin protección y un trabajador detrás de las barreras",
+        "opciones": [
+          {
+            "texto": "Bajo rápido mientras un compañero vigila",
+            "correcta": false,
+            "titulo": "La pared cedió justo cuando salía.",
+            "porque": "Quien vigila no puede detener la tierra. Sin protección, no se entra.",
+            "imagen": "d1-a.webp"
+          },
+          {
+            "texto": "La dejo ahí y pido otra a mi supervisor",
+            "correcta": true,
+            "titulo": "Terminaste con otra llave y nadie bajó.",
+            "porque": "Una herramienta se reemplaza. La zanja se protege antes de que alguien entre.",
+            "imagen": "d1-b.webp"
+          },
+          {
+            "texto": "Me echo en el borde y la saco con un gancho",
+            "correcta": false,
+            "titulo": "El borde se hundió con su peso.",
+            "porque": "El borde de una zanja sin protección también puede caer. Mantente detrás de las barreras.",
+            "imagen": "d1-c.webp"
+          }
+        ]
+      },
+      {
+        "pregunta": "Estás en una zanja entibada, limpiando el fondo. La excavadora va a seguir en la otra punta. ¿Qué haces?",
+        "imagen": "d2.webp",
+        "alt": "Trabajadora dentro de una zanja entibada y una excavadora en el otro extremo",
+        "opciones": [
+          {
+            "texto": "Salgo por la escalera antes de que empiece",
+            "correcta": true,
+            "titulo": "La máquina trabajó con la zanja vacía.",
+            "porque": "Mientras trabaja la máquina, nadie se queda dentro.",
+            "imagen": "d2-a.webp"
+          },
+          {
+            "texto": "Me quedo en mi lado, lejos de la cuchara",
+            "correcta": false,
+            "titulo": "La vibración soltó tierra a su lado.",
+            "porque": "La distancia a la cuchara no evita un derrumbe. Hay que salir de la zanja.",
+            "imagen": "d2-b.webp"
+          },
+          {
+            "texto": "Le aviso al operador que sigo aquí y continúo",
+            "correcta": false,
+            "titulo": "El operador la perdió de vista.",
+            "porque": "Desde la cabina no siempre se ve el fondo. Avisar no reemplaza salir.",
+            "imagen": "d2-c.webp"
+          }
+        ]
+      }
+    ]
+  }
+}

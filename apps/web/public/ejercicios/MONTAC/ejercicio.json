@@ -1,0 +1,152 @@
+{
+  "codigo": "MONTAC",
+  "peligros": {
+    "titulo": "Hay 4 peligros en este almacén",
+    "intro": "Hay montacargas y personas a pie en el mismo pasillo.",
+    "pista": "Mira las horquillas, las cargas, el camino pintado y lo que lleva la gente en las manos.",
+    "imagen": "peligros.webp",
+    "alt": "Almacén con dos montacargas, una ruta peatonal pintada, un cruce, un espejo y dos personas a pie",
+    "puntos": [
+      {
+        "nombre": "Horquillas en alto",
+        "caja": [24, 47, 15, 24],
+        "peligro": true,
+        "titulo": "Lo dejaron estacionado con las horquillas arriba.",
+        "texto": "Pueden bajar de golpe o golpear a quien pase. Al estacionar, van en el piso."
+      },
+      {
+        "nombre": "Carga alta",
+        "caja": [68, 51, 12, 40],
+        "peligro": true,
+        "titulo": "La carga tapa la vista y el equipo va de frente.",
+        "texto": "Quien maneja no ve si alguien cruza. Debe ir en reversa, mirando hacia atrás, o con un guía."
+      },
+      {
+        "nombre": "Peatón con celular",
+        "caja": [94, 54, 12, 44],
+        "peligro": true,
+        "titulo": "Camina por la vía mirando el celular.",
+        "texto": "No ve ni oye lo que se acerca. El celular se guarda y se camina por la ruta marcada."
+      },
+      {
+        "nombre": "Ruta tapada",
+        "caja": [33, 87, 21, 22],
+        "peligro": true,
+        "titulo": "Unas parihuelas tapan la ruta de peatones.",
+        "texto": "Obligan a caminar por donde pasan los equipos. La ruta se mantiene libre."
+      },
+      {
+        "nombre": "Espejo de la esquina",
+        "caja": [41, 14, 13, 22],
+        "peligro": false,
+        "titulo": "El espejo está limpio y bien orientado.",
+        "texto": "Ayuda a ver quién viene por el otro lado. Igual, hay que detenerse. Sigue buscando."
+      },
+      {
+        "nombre": "Trabajadora en el cruce",
+        "caja": [79.5, 80, 11, 38],
+        "peligro": false,
+        "titulo": "Ella espera detrás de la línea.",
+        "texto": "Bien: está en el cruce y busca la mirada de la operadora. Aquí no está el problema."
+      }
+    ]
+  },
+  "pasos": {
+    "parte": 1,
+    "titulo": "¿Cómo cruzas la vía?",
+    "intro": "Vas a pie y debes cruzar una vía por donde pasan montacargas.",
+    "cierre": "Cruzaste cuando ya te habían visto. Así se hace siempre.",
+    "pasos": [
+      {
+        "titulo": "Guarda el celular",
+        "texto": "También los audífonos, antes de caminar",
+        "porque": "Todavía llevas algo que te distrae. Antes de caminar, deja libres la vista y los oídos."
+      },
+      {
+        "titulo": "Ve al cruce señalizado",
+        "texto": "Sigue la ruta marcada, sin tomar atajos",
+        "porque": "Ya estás atento. Falta llegar al lugar donde el operador espera ver peatones."
+      },
+      {
+        "titulo": "Detente en la línea",
+        "texto": "Quédate detrás, fuera de la vía",
+        "porque": "Llegaste al cruce. No entres a la vía sin haberte detenido."
+      },
+      {
+        "titulo": "Mira a ambos lados",
+        "texto": "Usa también el espejo, si hay uno",
+        "porque": "Ya te detuviste. Ahora averigua si viene un equipo."
+      },
+      {
+        "titulo": "Busca la mirada",
+        "texto": "Espera a que se detenga y te dé el paso",
+        "porque": "Viste que viene un montacargas. Falta saber si quien maneja te vio."
+      },
+      {
+        "titulo": "Cruza sin correr",
+        "texto": "Sigue atento hasta llegar al otro lado",
+        "porque": "Ya te vio, se detuvo y te dio el paso. No falta nada más para cruzar."
+      }
+    ]
+  },
+  "decidir": {
+    "decisiones": [
+      {
+        "pregunta": "Al revisar tu montacargas, el pedal del freno se siente muy suave. Hay un camión esperando. ¿Qué haces?",
+        "imagen": "d1.webp",
+        "alt": "Un operador revisa el pedal de freno de un montacargas mientras un camión espera",
+        "opciones": [
+          {
+            "texto": "Lo uso despacio y solo con cargas livianas",
+            "correcta": false,
+            "titulo": "No frenó a tiempo y chocó contra una columna.",
+            "porque": "Ir despacio no repara un freno. Un equipo con un defecto no se usa.",
+            "imagen": "d1-a.webp"
+          },
+          {
+            "texto": "Descargo este camión y luego aviso",
+            "correcta": false,
+            "titulo": "El freno falló a mitad de la descarga.",
+            "porque": "Alguien tuvo que apartarse. El aviso va antes de usarlo, no después.",
+            "imagen": "d1-b.webp"
+          },
+          {
+            "texto": "Aviso, no lo uso y pido otro equipo",
+            "correcta": true,
+            "titulo": "El camión esperó un poco y nadie se expuso.",
+            "porque": "El equipo quedó fuera de servicio hasta su reparación. Así se hace con cualquier defecto.",
+            "imagen": "d1-c.webp"
+          }
+        ]
+      },
+      {
+        "pregunta": "Operas un montacargas con asiento y con el cinturón puesto. En una curva, empieza a volcarse. ¿Qué haces?",
+        "imagen": "d2.webp",
+        "alt": "Un montacargas con asiento se inclina en una curva",
+        "opciones": [
+          {
+            "texto": "Me suelto el cinturón y salto hacia el lado libre",
+            "correcta": false,
+            "titulo": "El techo del equipo cayó justo donde iba a saltar.",
+            "porque": "Al saltar, el equipo puede atraparte. Es más seguro quedarse dentro.",
+            "imagen": "d2-a.webp"
+          },
+          {
+            "texto": "Me quedo, me sujeto y me inclino al lado contrario",
+            "correcta": true,
+            "titulo": "El equipo cayó, pero ella quedó protegida.",
+            "porque": "El asiento, el cinturón y el techo la mantuvieron dentro. Después avisó para que investiguen.",
+            "imagen": "d2-b.webp"
+          },
+          {
+            "texto": "Saco la pierna para apoyarme en el piso",
+            "correcta": false,
+            "titulo": "El pie quedó justo del lado que cae.",
+            "porque": "Nadie puede sostener ese peso. Los pies y los brazos van dentro del equipo.",
+            "imagen": "d2-c.webp"
+          }
+        ]
+      }
+    ]
+  }
+}
