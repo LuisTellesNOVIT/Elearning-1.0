@@ -42,3 +42,31 @@ export const textoEn = (lineas: readonly Linea[], t: number): string =>
     .filter((l) => l.desde <= t && t < l.hasta)
     .map((l) => l.texto)
     .join('\n');
+
+// ── Idioma elegido (T-165) ────────────────────────────────────────────────────
+
+/** Lo último que la persona eligió en este navegador: un idioma, o '' si los desactivó. */
+const CLAVE_IDIOMA = 'novit-subtitulos';
+
+/**
+ * Idioma con que abre un video: el que la persona eligió antes o, si no eligió o este video no lo
+ * tiene, español. Con '' los dejó desactivados y así siguen en todos los cursos.
+ */
+export function idiomaInicial(disponibles: readonly string[]): string {
+  let elegido: string | null = null;
+  try {
+    elegido = window.localStorage.getItem(CLAVE_IDIOMA);
+  } catch {
+    // Sin almacenamiento: abre en español.
+  }
+  if (elegido === '' || (elegido !== null && disponibles.includes(elegido))) return elegido;
+  return disponibles.includes('es') ? 'es' : '';
+}
+
+export function recordarIdioma(idioma: string): void {
+  try {
+    window.localStorage.setItem(CLAVE_IDIOMA, idioma);
+  } catch {
+    // Sin almacenamiento: la elección vale solo para este video.
+  }
+}

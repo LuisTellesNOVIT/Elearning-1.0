@@ -531,6 +531,8 @@ Cuando(exacto('Abre el menú de subtítulos en las dos lecciones'), async ({ pag
   for (const [i, titulo] of TITULOS_VIDEO.entries()) {
     await abrir(page, mundo, i, titulo);
     await expect(subtitulos(page)).toBeVisible();
+    // Abren en español en todos los cursos (T-165).
+    await expect(subtitulos(page)).toHaveValue('es');
     leer(mundo, 'opciones').push(await subtitulos(page).locator('option').allTextContents());
   }
 });

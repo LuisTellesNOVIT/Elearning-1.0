@@ -3,7 +3,7 @@
  * Video de la lección (HU-T05, #65). RN-PRO-04: no se adelanta más allá del punto máximo visto la
  * primera vez (sí se retrocede) y las velocidades van de 0.75× a 2×. RN-PRO-02: se completa al 90 %.
  * RN-PRO-06: el avance se guarda cada 10 segundos, al pausar y al salir. Subtítulos en español y
- * quechua (decisión #47) y transcripción. La lista HLS de RN-CUR-07 espera a #161: usa el MP4.
+ * quechua (decisión #47), en español desde el inicio (T-165), y transcripción. La lista HLS de RN-CUR-07 espera a #161: usa el MP4.
  *
  * Sin señal, el navegador sigue con lo que ya descargó, pero tras unos 30 s de reintentos deja el
  * video con error de red y no vuelve a pedirlo; el error puede aparecer recién al buscar otro punto,
@@ -22,7 +22,13 @@ import {
 import { Icono } from '@novit/ui';
 import { type RefObject, useEffect, useId, useImperativeHandle, useRef, useState } from 'react';
 import type { AvanceEnviado, Reproducir } from '../../../../../../lib/reproductor';
-import { leerVtt, type Linea, textoEn } from '../../../../../../lib/subtitulos';
+import {
+  idiomaInicial,
+  leerVtt,
+  type Linea,
+  recordarIdioma,
+  textoEn,
+} from '../../../../../../lib/subtitulos';
 import { BarraVideo, portadaDe, reloj, usePreguntas, VentanaPregunta } from './preguntas-video';
 import estilos from './reproductor.module.css';
 
@@ -62,7 +68,10 @@ export function ReproductorVideo({
   const avanceRef = useRef(onAvance);
   const tiempoRef = useRef(onTiempo);
   const [velocidad, setVelocidad] = useState(1);
-  const [idioma, setIdioma] = useState('');
+  // Los subtítulos abren en español; quien los apaga o cambia de idioma lo conserva (T-165).
+  const [idioma, setIdioma] = useState(() => idiomaInicial(video.subtitulos.map((s) => s.idioma)));
+  /** Eligió idioma en este video: ve el texto aunque aún no lo reproduzca. */
+  const [eligioIdioma, setEligioIdioma] = useState(false);
   const [verTranscripcion, setVerTranscripcion] = useState(false);
   const [aviso, setAviso] = useState('');
   const [pistas, setPistas] = useState<Record<string, { url: string; lineas: Linea[] }>>({});
@@ -396,7 +405,8 @@ export function ReproductorVideo({
             ) : null,
           )}
         </video>
-        {subtitulo ? (
+        {/* Antes de empezar se ve la portada limpia, sin texto encima. */}
+        {subtitulo && (iniciado || eligioIdioma) ? (
           <p
             className={estilos.subtitulo}
             lang={idioma}
@@ -491,6 +501,8 @@ export function ReproductorVideo({
               value={idioma}
               onChange={(e) => {
                 setIdioma(e.target.value);
+                setEligioIdioma(true);
+                recordarIdioma(e.target.value);
               }}
             >
               <option value="">Desactivados</option>
