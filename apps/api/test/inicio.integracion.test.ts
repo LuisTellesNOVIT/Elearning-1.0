@@ -234,6 +234,7 @@ describe('HU-T02 · Inicio del trabajador (#62)', () => {
       continuar: null,
       certificados_por_vencer: [],
       situacion: { por_terminar: [], certificados_vigentes: 0, proximo_vencimiento: null },
+      repasos: [],
     });
   });
 

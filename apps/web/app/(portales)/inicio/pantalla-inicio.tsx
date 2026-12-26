@@ -40,6 +40,8 @@ import {
   datosInicio,
   esInicioVigente,
 } from '../../../lib/inicio';
+import { hastaElDia, type RepasoPendiente } from '../../../lib/repasos';
+import { preguntasTexto } from '../../../lib/encuestas';
 import estilos from './inicio.module.css';
 
 export function PantallaInicio() {
@@ -129,6 +131,7 @@ function Inicio({ perfil }: { perfil: Perfil }) {
         />
       )}
       {error ? <Alerta tono="error">{error}</Alerta> : null}
+      <Repasos repasos={datos.repasos} />
       <ComoEstoy usuarioId={perfil.id} datos={datos} />
       <div className={estilos.cuerpo}>
         <div className={estilos.principal}>
@@ -255,6 +258,40 @@ function PrimerPaso({
           <img src={pendiente.curso.portada_url} alt="" />
         </div>
       ) : null}
+    </section>
+  );
+}
+
+/** Repasos por responder (T-160 #601; RN-RPS-05); sin ninguno, no se muestra. */
+function Repasos({ repasos }: { repasos: RepasoPendiente[] }) {
+  if (repasos.length === 0) return null;
+  return (
+    <section className={estilos.repasos} aria-labelledby="titulo-repasos">
+      <h2 id="titulo-repasos" className={estilos.bloqueTitulo}>
+        ¿Te acuerdas?
+      </h2>
+      <ul className={estilos.lista}>
+        {repasos.map((r) => (
+          <li key={r.id} className={estilos.repaso}>
+            <div className={estilos.repasoDatos}>
+              <h3 className={estilos.repasoTitulo}>Repaso de {r.curso.titulo}</h3>
+              <p>
+                {r.respondidas > 0
+                  ? `Te faltan ${String(r.preguntas - r.respondidas)} de ${preguntasTexto(r.preguntas)}`
+                  : preguntasTexto(r.preguntas)}
+                , hasta el {hastaElDia(r.vence_en)}. No cambia tu nota.
+              </p>
+            </div>
+            <Link
+              href={`/repasos/${r.id}`}
+              className="fs-boton fs-boton--primario"
+              aria-label={`Responder el repaso de ${r.curso.titulo}`}
+            >
+              Responder
+            </Link>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

@@ -394,7 +394,7 @@ describe('MarcoPortal', () => {
       within(nav)
         .getAllByRole('link')
         .map((e) => e.textContent),
-    ).toEqual(['Tablero', 'Usuarios', 'Reportes', 'Mi perfil']);
+    ).toEqual(['Tablero', 'Usuarios', 'Repasos', 'Reportes', 'Mi perfil']);
   });
 
   it('la consola no tiene menú inferior y muestra solo las opciones permitidas', () => {

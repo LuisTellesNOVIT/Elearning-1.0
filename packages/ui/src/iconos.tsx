@@ -52,6 +52,8 @@ const trazos = {
   rutasAdmin: `${circulo(6, 19, 2)} ${circulo(18, 5, 2)} M8 19h8a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h8`,
   automatizaciones: 'M13 2 4 14h7l-1 8 9-12h-7z',
   reportes: 'M4 20V10 M10 20V4 M16 20v-7 M22 20H2',
+  /** «Repasos» (T-160 #601): volver a ver lo aprendido. */
+  repasos: 'M3 12a9 9 0 1 0 3-6.7L3 8 M3 3v5h5 M12 7v5l3 2',
   encuestas: 'M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z',
   integracionesAdmin: 'M9 2v6 M15 2v6 M6 8h12v4a6 6 0 0 1-12 0z M12 18v4',
   personalizacion:

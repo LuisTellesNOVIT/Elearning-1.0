@@ -114,7 +114,7 @@ describe('Plantillas de correo · permisos por rol (RN-NOT-08, #562)', () => {
     await abrir('superadmin');
     const cuentas = screen.getAllByRole('tab').map((t) => t.textContent);
     expect(cuentas).toHaveLength(6);
-    expect(cuentas.reduce((n, t) => n + Number(/\((\d+)\)/.exec(t)?.[1]), 0)).toBe(57);
+    expect(cuentas.reduce((n, t) => n + Number(/\((\d+)\)/.exec(t)?.[1]), 0)).toBe(58);
     expect(screen.getByRole('switch', { name: 'Modo de pruebas' })).toBeTruthy();
     expect(boton('Historial de cambios')).toBeTruthy();
     expect(asunto().value).not.toBe('');

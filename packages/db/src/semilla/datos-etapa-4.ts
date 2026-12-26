@@ -635,7 +635,12 @@ const NUEVAS: readonly PlantillaSemilla[] = CATALOGO_CORREOS.filter((p) => p.nue
  * envio_mensaje y un texto de respaldo. La migración 20270102000000_t135_plantillas_correo las inserta
  * con este mismo texto (migracion-t135.test.ts).
  */
-export const PLANTILLAS_T135 = NUEVAS.filter((p) => p.clave !== 'importacion_fallida');
+export const PLANTILLAS_T135 = NUEVAS.filter(
+  (p) => p.clave !== 'importacion_fallida' && p.clave !== 'repaso_disponible',
+);
 
 /** T-143 (#575): migración 20270103000000_t143_importacion_fallida, con este mismo texto. */
 export const PLANTILLAS_T143 = NUEVAS.filter((p) => p.clave === 'importacion_fallida');
+
+/** T-160 (#601): migración 20270104000000_t160_repasos, con este mismo texto. */
+export const PLANTILLAS_T160 = NUEVAS.filter((p) => p.clave === 'repaso_disponible');

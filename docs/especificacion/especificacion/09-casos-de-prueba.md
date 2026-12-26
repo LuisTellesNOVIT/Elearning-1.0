@@ -2,7 +2,7 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
-385 casos de aceptación con pasos, resultado esperado y Gherkin listo para Playwright / Jest.
+392 casos de aceptación con pasos, resultado esperado y Gherkin listo para Playwright / Jest.
 
 Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca un caso que NOVIT todavía no aprobó. `@reemplazado` marca un caso que otro reemplazó: conserva su código, pero la e2e no lo ejecuta ni lo cuenta, y su nota dice qué caso lo reemplaza (CP-INT-12, T-58 #377).
 
@@ -5835,6 +5835,232 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
     Y El promedio general es 14.1
 ```
 
+## Repasos
+
+### CP-RPS-01 · Configuración general y de la empresa
+
+**Actor:** Admin aseguradora y admin de empresa · **Reglas:** RN-RPS-01 · **Prioridad:** Alta
+
+**Dado** la configuración inicial del repaso en una aseguradora con dos empresas
+
+**Pasos**
+
+1. El admin de aseguradora guarda la general con 10 y 45 días y 2 preguntas
+2. María, admin de Andina, guarda la suya con 5 preguntas
+3. María elige «Usar la general»
+
+**Resultado esperado**
+
+- Antes de guardar, las dos empresas ven 7, 30 y 90 días y 3 preguntas
+- Con la suya, Andina ve 5 preguntas y la otra empresa sigue la general
+- Al volver a la general, Andina ve 10 y 45 días y 2 preguntas
+- El supervisor recibe 403 SIN_PERMISO al pedir la configuración
+
+**Nota:** Lo redactó PAX en T-160 (#601), con las reglas aprobadas por NOVIT el 25/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso.
+
+```gherkin
+  @CP-RPS-01 @alta @propuesto
+  Escenario: Configuración general y de la empresa
+    Dado la configuración inicial del repaso en una aseguradora con dos empresas
+    Cuando El admin de aseguradora guarda la general con 10 y 45 días y 2 preguntas
+    Y María, admin de Andina, guarda la suya con 5 preguntas
+    Y María elige «Usar la general»
+    Entonces Antes de guardar, las dos empresas ven 7, 30 y 90 días y 3 preguntas
+    Y Con la suya, Andina ve 5 preguntas y la otra empresa sigue la general
+    Y Al volver a la general, Andina ve 10 y 45 días y 2 preguntas
+    Y El supervisor recibe 403 SIN_PERMISO al pedir la configuración
+```
+
+### CP-RPS-02 · Valores que no se aceptan
+
+**Actor:** Admin de empresa · **Reglas:** RN-RPS-02 · **Prioridad:** Media
+
+**Dado** la pantalla Repasos de María
+
+**Pasos**
+
+1. Agrega el día 366
+2. Agrega el día 7, que ya está
+3. Quita los días hasta dejar uno e intenta quitar ese
+4. Elige «Los que elija» sin marcar ningún curso y guarda
+
+**Resultado esperado**
+
+- Muestra «Escribe un número de 1 a 365.»
+- Muestra «Ese día ya está en la lista.»
+- Muestra «Debe quedar al menos un repaso. Para no enviar ninguno, desactívalo arriba.»
+- Muestra «Elige al menos un curso.» y no se guarda nada
+
+**Nota:** Lo redactó PAX en T-160 (#601), con las reglas aprobadas por NOVIT el 25/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso.
+
+```gherkin
+  @CP-RPS-02 @media @propuesto
+  Escenario: Valores que no se aceptan
+    Dado la pantalla Repasos de María
+    Cuando Agrega el día 366
+    Y Agrega el día 7, que ya está
+    Y Quita los días hasta dejar uno e intenta quitar ese
+    Y Elige «Los que elija» sin marcar ningún curso y guarda
+    Entonces Muestra «Escribe un número de 1 a 365.»
+    Y Muestra «Ese día ya está en la lista.»
+    Y Muestra «Debe quedar al menos un repaso. Para no enviar ninguno, desactívalo arriba.»
+    Y Muestra «Elige al menos un curso.» y no se guarda nada
+```
+
+### CP-RPS-03 · Responder el repaso
+
+**Actor:** Trabajador · **Reglas:** RN-RPS-05, RN-RPS-06 · **Prioridad:** Crítica
+
+**Dado** Norma con un repaso de 2 preguntas por responder
+
+**Pasos**
+
+1. Ingresa a Inicio y pulsa «Responder» en su repaso
+2. Falla la primera pregunta
+3. Acierta la segunda y termina
+
+**Resultado esperado**
+
+- Al fallar ve la respuesta correcta, la explicación y el enlace a la lectura
+- Al terminar ve «Recordaste 1 de 2»
+- Inicio ya no muestra el repaso
+- Su nota, su certificado y sus puntos no cambian
+
+**Nota:** Lo redactó PAX en T-160 (#601), con las reglas aprobadas por NOVIT el 25/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso.
+
+```gherkin
+  @CP-RPS-03 @crítica @propuesto
+  Escenario: Responder el repaso
+    Dado Norma con un repaso de 2 preguntas por responder
+    Cuando Ingresa a Inicio y pulsa «Responder» en su repaso
+    Y Falla la primera pregunta
+    Y Acierta la segunda y termina
+    Entonces Al fallar ve la respuesta correcta, la explicación y el enlace a la lectura
+    Y Al terminar ve «Recordaste 1 de 2»
+    Y Inicio ya no muestra el repaso
+    Y Su nota, su certificado y sus puntos no cambian
+```
+
+### CP-RPS-04 · Repaso vencido o de otra persona
+
+**Actor:** Trabajador · **Reglas:** RN-RPS-04, RN-SEG-08 · **Prioridad:** Alta
+
+**Dado** Norma con un repaso cuyo plazo terminó ayer
+
+**Pasos**
+
+1. Norma responde una pregunta de ese repaso
+2. Carlos abre el repaso de Norma
+
+**Resultado esperado**
+
+- Responde 410 «El plazo para responder este repaso terminó.»
+- Carlos recibe 404 NO_ENCONTRADO
+
+**Nota:** Lo redactó PAX en T-160 (#601), con las reglas aprobadas por NOVIT el 25/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso.
+
+```gherkin
+  @CP-RPS-04 @alta @propuesto
+  Escenario: Repaso vencido o de otra persona
+    Dado Norma con un repaso cuyo plazo terminó ayer
+    Cuando Norma responde una pregunta de ese repaso
+    Y Carlos abre el repaso de Norma
+    Entonces Responde 410 «El plazo para responder este repaso terminó.»
+    Y Carlos recibe 404 NO_ENCONTRADO
+```
+
+### CP-RPS-05 · El supervisor ve qué reforzar
+
+**Actor:** Supervisor · **Reglas:** RN-RPS-07, RN-SEG-08 · **Prioridad:** Alta
+
+**Dado** dos trabajadores de Lima y uno de Callao que respondieron su repaso
+
+**Pasos**
+
+1. El supervisor de Lima abre Repasos
+
+**Resultado esperado**
+
+- Ve «2 de 2» respondidos, sin contar el de Callao
+- Ve primero la pregunta que más fallaron, con su explicación
+- No ve la configuración ni nombres de trabajadores
+
+**Nota:** Lo redactó PAX en T-160 (#601), con las reglas aprobadas por NOVIT el 25/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso.
+
+```gherkin
+  @CP-RPS-05 @alta @propuesto
+  Escenario: El supervisor ve qué reforzar
+    Dado dos trabajadores de Lima y uno de Callao que respondieron su repaso
+    Cuando El supervisor de Lima abre Repasos
+    Entonces Ve «2 de 2» respondidos, sin contar el de Callao
+    Y Ve primero la pregunta que más fallaron, con su explicación
+    Y No ve la configuración ni nombres de trabajadores
+```
+
+### CP-RPS-06 · El repaso llega a los días configurados
+
+**Actor:** Sistema · **Reglas:** RN-RPS-03, RN-NOT-02, RN-NOT-08 · **Prioridad:** Crítica
+
+**Dado** Rosa aprobó hace 7 días y Elena hace 60
+
+**Pasos**
+
+1. La tarea corre a las 10:00
+2. La tarea vuelve a correr ese día y el siguiente
+3. La tarea corre a las 22:00 con otro repaso por crear
+
+**Resultado esperado**
+
+- Rosa recibe un repaso, un correo y un aviso en la campana, una sola vez
+- Elena no recibe repasos atrasados
+- A las 22:00 no se crea ni se avisa nada
+
+**Nota:** Lo redactó PAX en T-160 (#601), con las reglas aprobadas por NOVIT el 25/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso.
+
+```gherkin
+  @CP-RPS-06 @crítica @propuesto
+  Escenario: El repaso llega a los días configurados
+    Dado Rosa aprobó hace 7 días y Elena hace 60
+    Cuando La tarea corre a las 10:00
+    Y La tarea vuelve a correr ese día y el siguiente
+    Y La tarea corre a las 22:00 con otro repaso por crear
+    Entonces Rosa recibe un repaso, un correo y un aviso en la campana, una sola vez
+    Y Elena no recibe repasos atrasados
+    Y A las 22:00 no se crea ni se avisa nada
+```
+
+### CP-RPS-07 · Cuándo no hay repaso
+
+**Actor:** Sistema · **Reglas:** RN-RPS-01, RN-RPS-02, RN-RPS-03 · **Prioridad:** Alta
+
+**Dado** trabajadores que aprobaron hace 7 días
+
+**Pasos**
+
+1. El repaso está desactivado
+2. El curso no está entre los elegidos
+3. El certificado fue revocado
+4. El trabajador volvió a aprobar hace 2 días
+
+**Resultado esperado**
+
+- En ninguno de los cuatro casos se crea un repaso
+- El que volvió a aprobar lo recibe a los 7 días de la fecha más reciente
+
+**Nota:** Lo redactó PAX en T-160 (#601), con las reglas aprobadas por NOVIT el 25/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso.
+
+```gherkin
+  @CP-RPS-07 @alta @propuesto
+  Escenario: Cuándo no hay repaso
+    Dado trabajadores que aprobaron hace 7 días
+    Cuando El repaso está desactivado
+    Y El curso no está entre los elegidos
+    Y El certificado fue revocado
+    Y El trabajador volvió a aprobar hace 2 días
+    Entonces En ninguno de los cuatro casos se crea un repaso
+    Y El que volvió a aprobar lo recibe a los 7 días de la fecha más reciente
+```
+
 ## Encuestas
 
 ### CP-ENC-01 · Pregunta sin categoría
@@ -7983,7 +8209,7 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
 
 **Resultado esperado**
 
-- El superadmin recibe 57 plantillas, el admin de aseguradora solo las suyas y las de todos, y María, las del trabajador, el supervisor, las suyas y las de todos
+- El superadmin recibe 58 plantillas, el admin de aseguradora solo las suyas y las de todos, y María, las del trabajador, el supervisor, las suyas y las de todos
 - El supervisor recibe 403 SIN_PERMISO
 - Desactivar la fija responde 409 «Este correo es de seguridad y acceso: no se puede desactivar.»
 - Cambiar el asunto responde 403 SIN_PERMISO
@@ -7999,7 +8225,7 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
     Y María desactiva «Restablecer contraseña», que es fija
     Y María cambia el asunto de «Curso desaprobado»
     Y María desactiva «Curso desaprobado»
-    Entonces El superadmin recibe 57 plantillas, el admin de aseguradora solo las suyas y las de todos, y María, las del trabajador, el supervisor, las suyas y las de todos
+    Entonces El superadmin recibe 58 plantillas, el admin de aseguradora solo las suyas y las de todos, y María, las del trabajador, el supervisor, las suyas y las de todos
     Y El supervisor recibe 403 SIN_PERMISO
     Y Desactivar la fija responde 409 «Este correo es de seguridad y acceso: no se puede desactivar.»
     Y Cambiar el asunto responde 403 SIN_PERMISO
@@ -11608,6 +11834,8 @@ NOVIT aprobó el 22/12/2026, para la puerta de la etapa 5 (#386), los 24 casos q
 
 T-135 (#562) agrega RN-NOT-08 a RN-NOT-10 (plantillas de correo por rol, momento de envío y modo de pruebas, aprobado por NOVIT el 24/12/2026) y CP-NOT-19 a CP-NOT-33 con la etiqueta `@propuesto`, y los activa en `e2e/casos/activos.ts`: 377 códigos CP; la e2e cuenta 376. Cambia el último resultado de CP-CER-12 (ya sale el correo de curso aprobado). Ajusta RN-CER-01, RN-ENC-07, RN-NOT-06, RN-RUT-02 y RN-USR-07. Agrega también RN-NOT-12 (avisos programados) y CP-NOT-36 a CP-NOT-43 con `@propuesto`, que se prueban en la integración de la API y no se activan en la e2e: en total, 385 códigos CP; la e2e cuenta 384 y ejecuta 376.
 
+T-160 (#601) agrega RN-RPS-01 a RN-RPS-07 (repaso después de aprobar, aprobado por NOVIT el 25/12/2026) y CP-RPS-01 a CP-RPS-07 con la etiqueta `@propuesto`. Activa CP-RPS-01 a CP-RPS-05 en `e2e/casos/activos.ts`; CP-RPS-06 y CP-RPS-07 se prueban en la integración de la API: en total, 392 códigos CP; la e2e cuenta 391. CP-NOT-19 pasa a 58 plantillas.
+
 | Módulo | Reglas | Con caso | Sin caso |
 | --- | --- | --- | --- |
 | ORG · Organización y empresas | 8 | 8 | — |
@@ -11619,6 +11847,7 @@ T-135 (#562) agrega RN-NOT-08 a RN-NOT-10 (plantillas de correo por rol, momento
 | BAN · Banco de preguntas | 11 | 11 | — |
 | EVA · Evaluación final | 10 | 10 | — |
 | CER · Calificaciones y certificación | 9 | 9 | — |
+| RPS · Repaso después de aprobar | 7 | 7 | — |
 | ENC · Encuestas de satisfacción | 12 | 12 | — |
 | COM · Comunidades | 10 | 10 | — |
 | LOG · Logros | 8 | 8 | — |
@@ -11627,4 +11856,4 @@ T-135 (#562) agrega RN-NOT-08 a RN-NOT-10 (plantillas de correo por rol, momento
 | LEA · Leads FeSeguros | 5 | 5 | — |
 | ACT · Activación de trabajadores (autoservicio por DNI) | 16 | 16 | — |
 | INT · Integraciones | 18 | 18 | — |
-| **Total** | **171** | **171** | **0** |
+| **Total** | **178** | **178** | **0** |

@@ -35,6 +35,7 @@ import {
   TEMA_TRANSCODIFICACION,
 } from '../src/cursos/gestion/recursos.service.js';
 import { TEMA_IMPORTACION } from '../src/usuarios/importaciones.service.js';
+import { TEMA_REPASOS } from '../src/repasos/repasos.tarea.js';
 import { TEMA_ENVIO } from '../src/notificaciones/notificaciones.service.js';
 import { ENTREGAS_REPORTES, TEMA_REPORTES } from '../src/reportes/exportaciones-reporte.service.js';
 import { TEMA_MATRICULA_RUTAS } from '../src/rutas/matricula-rutas.service.js';
@@ -100,6 +101,7 @@ describe('Vercel Queues: todo tema registrado tiene ruta de entrega (#141)', () 
         TEMA_LOGROS_DIARIA,
         TEMA_COTIZACION_LEADS,
         TEMA_AVISOS,
+        TEMA_REPASOS,
       ].sort(),
     );
     // Sin consumidores huérfanos: cada consumidor declarado tiene un procesador en la API.

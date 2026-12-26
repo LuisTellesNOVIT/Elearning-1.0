@@ -10,9 +10,9 @@ const armar = (clave: string, cambios: Partial<Parameters<typeof armarCorreo>[0]
 };
 
 describe('Plantillas de correo por rol (RN-NOT-08, T-135)', () => {
-  it('son 57, sin repetir, 21 nuevas y 12 fijas', () => {
-    expect(new Set(CATALOGO_CORREOS.map((p) => p.clave)).size).toBe(57);
-    expect(CATALOGO_CORREOS.filter((p) => p.nueva)).toHaveLength(21);
+  it('son 58, sin repetir, 22 nuevas y 12 fijas', () => {
+    expect(new Set(CATALOGO_CORREOS.map((p) => p.clave)).size).toBe(58);
+    expect(CATALOGO_CORREOS.filter((p) => p.nueva)).toHaveLength(22);
     expect(CATALOGO_CORREOS.filter((p) => p.fija)).toHaveLength(12);
   });
 

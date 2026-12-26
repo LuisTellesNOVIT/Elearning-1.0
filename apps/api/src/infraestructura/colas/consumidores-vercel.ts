@@ -141,6 +141,9 @@ export const CONSUMIDORES_VERCEL: readonly ConsumidorVercel[] = [
   // RN-NOT-12 (T-135 #562): avisos programados. Sin programación propia: los encola evaluacion-cierre,
   // que corre cada 15 minutos. Idempotente: cada aviso lleva su clave por destinatario y periodo.
   consumidor('avisos-programados', 'r300'),
+  // RN-RPS-03 (T-160 #601): repasos del día. Sin programación propia, como avisos-programados.
+  // Idempotente: uno por matrícula y día, y un aviso por repaso.
+  consumidor('repasos', 'r300'),
 ];
 
 /**

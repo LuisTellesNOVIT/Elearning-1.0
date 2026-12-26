@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { MatriculaRespuesta } from '../matricula/matricula.dto.js';
+import { RepasoPendiente } from '../repasos/repasos.dto.js';
 
 export class ModuloDeLeccionRespuesta {
   @ApiProperty({ example: 'Módulo 2' }) titulo: string;
@@ -98,4 +99,11 @@ export class InicioRespuesta {
   certificados_por_vencer: CertificadoPorVencerRespuesta[];
 
   @ApiProperty({ type: SituacionRespuesta }) situacion: SituacionRespuesta;
+
+  @ApiProperty({
+    type: [RepasoPendiente],
+    description:
+      'Repasos propios por responder, del que vence antes al que vence después (T-160 #601; RN-RPS-05). Vacío: Inicio no muestra el bloque.',
+  })
+  repasos: RepasoPendiente[];
 }
