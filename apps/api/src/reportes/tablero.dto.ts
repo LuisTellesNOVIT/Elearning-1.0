@@ -47,6 +47,30 @@ export class VencimientosRespuesta {
   por_vencer: number;
 }
 
+/** Usuarios de las empresas del alcance (T-169 #617; la definición de «activo» de P-127). */
+export class UsuariosTableroRespuesta {
+  @ApiProperty({ example: 165, description: 'No dados de baja, como en Clientes (P-127).' })
+  activos: number;
+  @ApiProperty({ example: 140, description: 'De ellos, los que ya activaron su cuenta.' })
+  con_cuenta: number;
+  @ApiProperty({ example: 22, description: 'De ellos, pre-matriculados e invitados.' })
+  por_activar: number;
+  @ApiProperty({ example: 3 }) bloqueados: number;
+  @ApiProperty({ example: 60, description: 'De ellos, los que ingresaron en los últimos 7 días.' })
+  ingreso_7d: number;
+  @ApiProperty({ example: 98, description: 'De ellos, los que ingresaron en los últimos 30 días.' })
+  ingreso_30d: number;
+}
+
+/** Cursos aprobados en el mes de la fecha de corte y en el anterior (T-169 #617). */
+export class AprobacionesTableroRespuesta {
+  @ApiProperty({ example: 34, description: 'Certificados emitidos en el mes, sin los revocados.' })
+  mes: number;
+  @ApiProperty({ example: 21 }) mes_anterior: number;
+  @ApiProperty({ example: 12.5, description: 'Horas de los cursos aprobados en el mes.' })
+  horas_mes: number;
+}
+
 export class EmpresaTableroRespuesta {
   @ApiProperty({ format: 'uuid' }) id: string;
   @ApiProperty({ example: 'Empresa Andina S.A.C.' }) razon_social: string;
@@ -61,6 +85,8 @@ export class SedeTableroRespuesta extends CumplimientoRespuesta {
   empresa_id: string | null;
   @ApiProperty({ type: String, nullable: true, example: 'Empresa Andina S.A.C.' })
   empresa: string | null;
+  @ApiProperty({ type: TrabajadoresAlDiaRespuesta }) trabajadores: TrabajadoresAlDiaRespuesta;
+  @ApiProperty({ type: VencimientosRespuesta }) vencimientos: VencimientosRespuesta;
 }
 
 export class CursoCriticoRespuesta extends CumplimientoRespuesta {
@@ -75,6 +101,7 @@ export class EmpresaCumplimientoRespuesta extends CumplimientoRespuesta {
   @ApiProperty({ example: 'Empresa Andina S.A.C.' }) razon_social: string;
   @ApiProperty({ type: TrabajadoresAlDiaRespuesta }) trabajadores: TrabajadoresAlDiaRespuesta;
   @ApiProperty({ type: VencimientosRespuesta }) vencimientos: VencimientosRespuesta;
+  @ApiProperty({ type: UsuariosTableroRespuesta }) usuarios: UsuariosTableroRespuesta;
 }
 
 /** GET /tablero (HU-A01, #71): indicadores de RN-REP-04 en el alcance del usuario. */
@@ -98,6 +125,8 @@ export class TableroRespuesta {
   })
   empresa: EmpresaTableroRespuesta | null;
 
+  @ApiProperty({ type: UsuariosTableroRespuesta }) usuarios: UsuariosTableroRespuesta;
+  @ApiProperty({ type: AprobacionesTableroRespuesta }) aprobaciones: AprobacionesTableroRespuesta;
   @ApiProperty({ type: CumplimientoRespuesta }) cumplimiento: CumplimientoRespuesta;
   @ApiProperty({ type: TrabajadoresAlDiaRespuesta }) trabajadores: TrabajadoresAlDiaRespuesta;
   @ApiProperty({ type: VencimientosRespuesta }) vencimientos: VencimientosRespuesta;
