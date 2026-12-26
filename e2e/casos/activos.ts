@@ -499,4 +499,14 @@ export const CASOS_ACTIVOS: readonly string[] = [
   'CP-RPS-03',
   'CP-RPS-04',
   'CP-RPS-05',
+  // T-170 · Práctica en el puesto (#621): pasos en casos/pasos/practicas.ts. CP-PRA-04, CP-PRA-05 y
+  // CP-PRA-11 se prueban con el reloj fijo en la integración de la API.
+  'CP-PRA-01',
+  'CP-PRA-02',
+  'CP-PRA-03',
+  'CP-PRA-06',
+  'CP-PRA-07',
+  'CP-PRA-08',
+  'CP-PRA-09',
+  'CP-PRA-10',
 ];
