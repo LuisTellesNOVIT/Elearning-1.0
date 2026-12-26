@@ -133,7 +133,37 @@ export function porcentajeEntero(parte: number, total: number): number | null {
 }
 
 /** ¿El último acceso cae dentro de los últimos 30 días (P-136)? */
-export function ingresoReciente(ultimoAcceso: Date | null, ahora: Date): boolean {
+export function ingresoReciente(ultimoAcceso: Date | null, ahora: Date, dias = DIAS_USO): boolean {
   if (ultimoAcceso === null) return false;
-  return ahora.getTime() - ultimoAcceso.getTime() <= DIAS_USO * 24 * 60 * 60 * 1000;
+  return ahora.getTime() - ultimoAcceso.getTime() <= dias * 24 * 60 * 60 * 1000;
+}
+
+/** Uso de la plataforma (T-169 #617). «Activo» es el de P-127: no dado de baja. */
+export interface UsoUsuarios {
+  activos: number;
+  con_cuenta: number;
+  por_activar: number;
+  bloqueados: number;
+  ingreso_7d: number;
+  ingreso_30d: number;
+}
+
+/**
+ * Cuenta los usuarios de RN-ORG-02 (P-127, P-136): los inactivos quedan fuera; pre-matriculados e
+ * invitados están «por activar», y los ingresos son por su último acceso.
+ */
+export function usoDeUsuarios(
+  usuarios: readonly { estado: string; ultimo_acceso: Date | null }[],
+  ahora: Date,
+): UsoUsuarios {
+  const activos = usuarios.filter((u) => u.estado !== 'inactivo');
+  const cuenta = (si: (u: (typeof activos)[number]) => boolean) => activos.filter(si).length;
+  return {
+    activos: activos.length,
+    con_cuenta: cuenta((u) => u.estado === 'activo'),
+    por_activar: cuenta((u) => u.estado === 'pre_matriculado' || u.estado === 'invitado'),
+    bloqueados: cuenta((u) => u.estado === 'bloqueado'),
+    ingreso_7d: cuenta((u) => ingresoReciente(u.ultimo_acceso, ahora, 7)),
+    ingreso_30d: cuenta((u) => ingresoReciente(u.ultimo_acceso, ahora)),
+  };
 }

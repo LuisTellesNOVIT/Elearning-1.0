@@ -266,14 +266,14 @@ Cuando('Abre el Tablero', async ({ page, mundo }) => {
   const e = estado(mundo);
   await medirTablero(page, mundo);
   e.alDia = await valorIndicador(page, 'Trabajadores al día');
-  e.trabajadores = await page.getByText(/^de \d+ activos$/).innerText();
+  e.trabajadores = await page.getByText(/^de \d+ con cursos obligatorios$/).innerText();
   e.criticos = await barras(page, 'Cursos críticos');
 });
 
 Entonces('Hay 2 al día: el aprobado y el que aún está en plazo', ({ mundo }) => {
   const e = estado(mundo);
   expect(e.alDia).toBe('2');
-  expect(e.trabajadores).toBe('de 4 activos');
+  expect(e.trabajadores).toBe('de 4 con cursos obligatorios');
 });
 
 Entonces('Muestra los 5 cursos con menor cumplimiento', ({ mundo }) => {

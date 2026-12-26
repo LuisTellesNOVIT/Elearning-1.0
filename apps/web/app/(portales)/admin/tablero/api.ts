@@ -13,7 +13,22 @@ export interface Cumplimiento {
   porcentaje: number | null;
 }
 
-export interface SedeTablero extends Cumplimiento {
+interface AlDia {
+  trabajadores: { trabajadores: number; al_dia: number };
+  vencimientos: { vencidos: number; por_vencer: number };
+}
+
+/** Usuarios de las empresas del alcance (T-169 #617); «activos» es el de Clientes (P-127). */
+export interface UsuariosTablero {
+  activos: number;
+  con_cuenta: number;
+  por_activar: number;
+  bloqueados: number;
+  ingreso_7d: number;
+  ingreso_30d: number;
+}
+
+export interface SedeTablero extends Cumplimiento, AlDia {
   sede_id: string | null;
   nombre: string;
   empresa_id: string | null;
@@ -27,20 +42,19 @@ export interface CursoCritico extends Cumplimiento {
 }
 
 /** Cumplimiento de una empresa del consolidado (T-69 #410): la tabla del Tablero de la consola. */
-export interface EmpresaTablero extends Cumplimiento {
+export interface EmpresaTablero extends Cumplimiento, AlDia {
   empresa_id: string;
   razon_social: string;
-  trabajadores: { trabajadores: number; al_dia: number };
-  vencimientos: { vencidos: number; por_vencer: number };
+  usuarios: UsuariosTablero;
 }
 
-export interface Tablero {
+export interface Tablero extends AlDia {
   fecha_corte: string;
   alcance: 'sede' | 'empresa' | 'aseguradora' | 'todo';
   empresa: { id: string; razon_social: string } | null;
+  usuarios: UsuariosTablero;
+  aprobaciones: { mes: number; mes_anterior: number; horas_mes: number };
   cumplimiento: Cumplimiento;
-  trabajadores: { trabajadores: number; al_dia: number };
-  vencimientos: { vencidos: number; por_vencer: number };
   por_sede: SedeTablero[];
   cursos_criticos: CursoCritico[];
   /** Solo en el consolidado (AA o SA sin empresa_id); vacío en los demás. */
