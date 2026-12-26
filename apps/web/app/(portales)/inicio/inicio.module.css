@@ -165,29 +165,54 @@
   background: var(--color-advertencia-fondo);
 }
 
-.cifra:hover,
-.cifra[aria-expanded='true'] {
+.cifra:hover {
   border-color: var(--color-primario);
 }
 
-.detalle {
-  padding: 12px 14px;
-  border-radius: var(--radio-m, 12px);
-  background: var(--color-fondo);
-  font-size: 0.875rem;
-  line-height: 1.5;
-}
-
-.detalle p,
-.detalle ul {
+.lineas {
+  display: grid;
+  gap: 8px;
   margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.detalle ul {
-  padding-left: 18px;
+.linea {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  padding: 10px 14px;
+  border: 1px solid var(--color-borde);
+  border-radius: 12px;
+  color: var(--color-noche);
+  text-decoration: none;
 }
 
-.detalle a,
+.linea:hover {
+  border-color: var(--color-primario);
+  background: var(--color-velo);
+}
+
+.linea > span:first-child {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.linea small {
+  color: var(--color-texto-secundario);
+  font-size: 0.8125rem;
+}
+
+.lineaAccion {
+  flex: none;
+  color: var(--color-primario-oscuro);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
 .tarjetaTexto a {
   color: var(--color-primario-oscuro);
 }

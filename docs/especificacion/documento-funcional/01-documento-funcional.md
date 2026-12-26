@@ -111,7 +111,7 @@ Saludo, cursos obligatorios pendientes con su fecha límite, curso en progreso p
 **Nuevo Inicio, fase 1 (pedido de NOVIT del 25/12/2026, T-159 #598):** la pantalla responde qué me toca, cómo estoy y qué me falta, con datos que ya existían. Lo que sigue en esta sección se conserva salvo lo que se indica aquí.
 
 - **Tu siguiente paso: continúa donde lo dejaste:** con la foto del curso, la lección que sigue, su tipo, sus minutos, «N de M lecciones» y los minutos que faltan para el examen. Si terminó la última lección que abrió, muestra la siguiente pendiente. Sin cursos empezados, ofrece el obligatorio más urgente, si tiene, y «Ver catálogo».
-- **Cómo estoy:** cuatro cifras que abren su detalle al tocarlas: cursos por terminar, certificados vigentes, por vencer pronto y encuestas por responder.
+- **Cómo estoy:** cuatro cifras: cursos por terminar, certificados vigentes, por vencer pronto y encuestas pendientes. Cada una abre una ventana con su detalle, y cada línea lleva a lo que corresponde: el curso, ese certificado abierto, el curso por recertificar (o su certificado si la recertificación no está abierta) o la encuesta (T-168 #615, pedido por NOVIT el 26/12/2026).
 - **Lo que me falta:** los cursos obligatorios pendientes con foto y duración, sin repetir el que ya está arriba.
 - **Mi ruta:** la ruta asignada con más avance entre las que le faltan, con sus cursos aprobados y el que sigue. Sin rutas, no aparece.
 - **¿Te acuerdas?:** los repasos por responder, debajo del siguiente paso (T-160 #601). Sin ninguno, no aparece.
