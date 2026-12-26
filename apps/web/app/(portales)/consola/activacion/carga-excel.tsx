@@ -358,12 +358,12 @@ function Revision({ r }: { r: RevisionPlanilla }) {
         </Alerta>
       ) : null}
       <Filas
-        titulo={`${plural(usuarios.con_error, 'fila con error', 'filas con error')}: no se cargan`}
+        titulo={`Filas con error (${numero(usuarios.con_error)}): no se cargan`}
         filas={r.errores}
         total={usuarios.con_error}
       />
       <Filas
-        titulo={`${plural(usuarios.con_aviso, 'fila con aviso', 'filas con aviso')}: se cargan sin ese dato`}
+        titulo={`Filas con aviso (${numero(usuarios.con_aviso)}): se cargan sin ese dato`}
         filas={r.avisos}
         total={r.avisos.length}
       />
