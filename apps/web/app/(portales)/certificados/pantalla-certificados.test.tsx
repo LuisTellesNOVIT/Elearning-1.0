@@ -82,6 +82,15 @@ const tarjeta = (codigo: string) => {
 };
 
 describe('Mis certificados · «Ver certificado» (T-76 #421)', () => {
+  it('con ?ver=… abre ese certificado, y al cerrar limpia la dirección (T-168 #615)', async () => {
+    window.history.replaceState(null, '', '/certificados?ver=FS-SST-2026-00000123');
+    render(<PantallaCertificados />);
+    const visor = await screen.findByRole('dialog', { name: 'Seguridad y Salud en el Trabajo' });
+    fireEvent.click(within(visor).getByRole('button', { name: 'Cerrar' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(window.location.search).toBe('');
+  });
+
   it('«Ver certificado» muestra el PDF emitido y permite exportarlo', async () => {
     render(<PantallaCertificados />);
     await screen.findByRole('list', { name: 'Mis certificados' });

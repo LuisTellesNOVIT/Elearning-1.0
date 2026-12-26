@@ -34,6 +34,10 @@ const SIN_SESION = {
   error: { codigo: 'NO_AUTENTICADO', mensaje: 'Debes iniciar sesión.' },
 };
 
+/** Mis certificados con ese certificado abierto (T-168 #615). */
+export const rutaCertificado = (id: string): string =>
+  `/certificados?ver=${encodeURIComponent(id)}`;
+
 export async function misCertificados(): Promise<Respuesta<{ datos: CertificadoPropio[] }>> {
   const sesion = await tokenVigente();
   if (!sesion) return SIN_SESION;

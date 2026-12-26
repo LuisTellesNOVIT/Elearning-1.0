@@ -26,10 +26,18 @@ export class ResumenLeccionesRespuesta {
   minutos_faltan: number;
 }
 
+/** Curso por terminar en la ventana de «Cómo estoy» (T-168 #615). */
+export class CursoPorTerminar {
+  @ApiProperty({ format: 'uuid' }) curso_id: string;
+  @ApiProperty() titulo: string;
+  @ApiProperty({ example: 44 }) avance_pct: number;
+  @ApiProperty({ type: String, format: 'date', nullable: true }) fecha_limite: string | null;
+}
+
 /** «Cómo estoy» (T-159 #598): cuenta solo lo propio. */
 export class SituacionRespuesta {
-  @ApiProperty({ type: [String], description: 'Títulos de los cursos sin aprobar.' })
-  por_terminar: string[];
+  @ApiProperty({ type: [CursoPorTerminar], description: 'Cursos sin aprobar.' })
+  por_terminar: CursoPorTerminar[];
   @ApiProperty({ example: 14, description: 'Certificados vigentes, sin los que están por vencer.' })
   certificados_vigentes: number;
   @ApiProperty({ type: String, format: 'date', nullable: true, example: '2027-12-10' })
