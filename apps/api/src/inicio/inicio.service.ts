@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { BaseDatos } from '../base-datos/base-datos.js';
 import { MatriculaService } from '../matricula/matricula.service.js';
+import { MisRepasosService } from '../repasos/mis-repasos.service.js';
 import type { AlcanceSolicitud } from '../seguridad/sesion.js';
 import type { InicioRespuesta } from './inicio.dto.js';
 import {
@@ -22,17 +23,28 @@ export class InicioService {
   constructor(
     private readonly bd: BaseDatos,
     private readonly matriculas: MatriculaService,
+    private readonly repasos: MisRepasosService,
   ) {}
 
   async inicio(alcance: AlcanceSolicitud): Promise<InicioRespuesta> {
     const { datos } = await this.matriculas.misMatriculas(alcance);
     const pendientes = pendientesObligatorios(datos);
-    const certificados_por_vencer = await this.certificadosPorVencer(alcance);
+    // T-160 (#601): los repasos vienen aquí para que Inicio no haga otra solicitud.
+    const [certificados_por_vencer, repasos] = await Promise.all([
+      this.certificadosPorVencer(alcance),
+      this.repasos.pendientes(alcance),
+    ]);
     const base = {
       pendientes,
       certificados_por_vencer,
+      repasos,
       situacion: {
-        por_terminar: datos.filter(porTerminar).map((m) => m.curso.titulo),
+        por_terminar: datos.filter(porTerminar).map((m) => ({
+          curso_id: m.curso.id,
+          titulo: m.curso.titulo,
+          avance_pct: m.avance_pct,
+          fecha_limite: m.fecha_limite,
+        })),
         ...(await this.certificadosVigentes(alcance)),
       },
     };

@@ -2,7 +2,7 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
-15 módulos y 85 tablas en PostgreSQL 18 (Prisma). Cada módulo corresponde a un módulo de NestJS.
+15 módulos y 87 tablas en PostgreSQL 18 (Prisma). Cada módulo corresponde a un módulo de NestJS.
 
 ## 1. Stack
 
@@ -598,6 +598,42 @@ Respuesta a una pregunta del intento.
 | `pregunta_id` | UUID | FK | N |  |
 | `alternativas_marcadas` | UUID[] |  | N |  |
 | `correcta` | BOOLEAN |  | N | Múltiple: correcta solo si marca exactamente las correctas (RN-EVA-03). |
+
+#### `repaso_config` — Configuración del repaso
+
+Configuración general de la aseguradora o propia de una empresa (RN-RPS-01 y RN-RPS-02, T-160 #601). Sin fila rigen los valores iniciales.
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `aseguradora_id` | UUID | FK, UQ | S | Fila de la configuración general. |
+| `empresa_id` | UUID | FK, UQ | S | Fila propia de una empresa. CHECK: exactamente una de las dos. |
+| `activo` | BOOLEAN |  | N |  |
+| `dias` | SMALLINT[] |  | N | Días después de aprobar: 1 a 5 valores de 1 a 365. |
+| `preguntas` | SMALLINT |  | N | 1, 2, 3 o 5. |
+| `alcance` | enum repaso_alcance |  | N |  |
+| `curso_ids` | UUID[] |  | N | Solo con alcance elegidos. |
+| `plazo_dias` | SMALLINT |  | N | 3, 7 o 15. |
+| `avisar_correo` | BOOLEAN |  | N |  |
+| `actualizado_por` | UUID | FK | N | → usuario que hizo el último cambio. |
+
+#### `repaso` — Repaso
+
+Un repaso enviado a un trabajador después de aprobar (T-160 #601). No cambia la nota ni el certificado (RN-RPS-06).
+
+| Campo | Tipo | Llave | Nulo | Notas |
+| --- | --- | --- | --- | --- |
+| `empresa_id` | UUID | FK | N | Empresa, trabajador y curso son los de la matrícula (llave compuesta). |
+| `usuario_id` | UUID | FK | N |  |
+| `curso_id` | UUID | FK | N |  |
+| `matricula_id` | UUID | FK | N | UQ (matricula_id, dia). |
+| `dia` | SMALLINT |  | N | Día configurado: 7 = a los 7 días de aprobar. |
+| `preguntas` | JSONB |  | N | Copia al crearlo, con la forma de intento.preguntas_sorteadas. |
+| `respuestas` | JSONB |  | N | [{pregunta_id, marcadas, correcta}]. |
+| `estado` | enum repaso_estado |  | N |  |
+| `avisar_correo` | BOOLEAN |  | N | Copia de la configuración al crearlo. |
+| `avisado_en` | TIMESTAMPTZ |  | S |  |
+| `vence_en` | TIMESTAMPTZ |  | N | Fin del último día del plazo, en hora de Lima. |
+| `respondido_en` | TIMESTAMPTZ |  | S | Solo en estado respondido. |
 
 ### 4.6 Calificaciones y certificación
 

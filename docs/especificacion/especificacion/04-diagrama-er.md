@@ -93,6 +93,13 @@ erDiagram
     pregunta ||--o{ alternativa : "pregunta_id"
     pregunta ||--o{ respuesta_intento : "pregunta_id"
     usuario ||--o{ importacion_banco : "usuario_id"
+    aseguradora |o--o| repaso_config : "aseguradora_id"
+    empresa |o--o| repaso_config : "empresa_id"
+    usuario ||--o{ repaso_config : "actualizado_por"
+    curso ||--o{ repaso : "curso_id"
+    empresa ||--o{ repaso : "empresa_id"
+    matricula ||--o{ repaso : "matricula_id"
+    usuario ||--o{ repaso : "usuario_id"
 ```
 
 ## 6. Calificaciones y certificación

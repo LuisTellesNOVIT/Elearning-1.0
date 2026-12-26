@@ -14,6 +14,7 @@ import type { MiMatricula } from './cursos';
 import { RUTA_ENCUESTAS_PENDIENTES } from './encuestas';
 import { type InsigniaLogros, type Logros, RUTA_MIS_LOGROS } from './logros';
 import { type RutaPrecarga, VALOR_PRECARGA } from './precarga';
+import type { RepasoPendiente } from './repasos';
 import { cursoAprobado, type MiRuta, RUTA_MIS_RUTAS } from './rutas';
 import { llamarApi, type Respuesta, tokenVigente } from './sesion';
 
@@ -34,6 +35,14 @@ export interface CertificadoPorVencer {
   recertificacion_matricula_id: string | null;
 }
 
+/** Curso por terminar en la ventana de «Cómo estoy» (T-168 #615). */
+export interface CursoPorTerminar {
+  curso_id: string;
+  titulo: string;
+  avance_pct: number;
+  fecha_limite: string | null;
+}
+
 export interface DatosInicio {
   pendientes: MiMatricula[];
   continuar: {
@@ -46,15 +55,24 @@ export interface DatosInicio {
   certificados_por_vencer: CertificadoPorVencer[];
   /** «Cómo estoy» (T-159 #598). */
   situacion: {
-    por_terminar: string[];
+    por_terminar: CursoPorTerminar[];
     certificados_vigentes: number;
     proximo_vencimiento: string | null;
   };
+  /** T-160 (#601): repasos por responder. */
+  repasos: RepasoPendiente[];
 }
 
-/** Lo guardado con la pantalla anterior a T-159 no trae `situacion`: no sirve para esta. */
+/**
+ * Lo guardado con una pantalla anterior no trae `situacion` (T-159) ni `repasos` (T-160), o trae los
+ * cursos por terminar como texto (antes de T-168): no sirve.
+ */
 export const esInicioVigente = (d: unknown): d is DatosInicio =>
-  typeof d === 'object' && d !== null && 'situacion' in d;
+  typeof d === 'object' &&
+  d !== null &&
+  'situacion' in d &&
+  'repasos' in d &&
+  (d as DatosInicio).situacion.por_terminar.every((c) => typeof c === 'object');
 
 export const RUTA_INICIO = '/me/inicio';
 

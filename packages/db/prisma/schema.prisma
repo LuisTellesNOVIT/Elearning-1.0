@@ -231,6 +231,8 @@ model Aseguradora {
   leads             Lead[]
   // T-135 (#562)
   ajustes_plantilla PlantillaAjuste[]
+  // T-160 (#601)
+  repaso_config     RepasoConfig?
 
   @@index([curso_base_id])
   @@map("aseguradora")
@@ -295,6 +297,9 @@ model Empresa {
   leads_existentes      Lead[]                @relation("LeadEmpresaExistente")
   // T-135 (#562)
   ajustes_plantilla     PlantillaAjuste[]
+  // T-160 (#601)
+  repaso_config         RepasoConfig?
+  repasos               Repaso[]
 
   @@index([aseguradora_id])
   @@index([nro_poliza_sctr])
@@ -467,6 +472,9 @@ model Usuario {
   cambios_correo         CambioCorreo[]
   // T-135 (#562)
   ajustes_plantilla      PlantillaAjuste[]
+  // T-160 (#601)
+  repasos                Repaso[]
+  configs_repaso         RepasoConfig[]
 
   // RN-USR-01: en SQL se crea con NULLS NOT DISTINCT.
   @@unique([empresa_id, tipo_documento, nro_documento])
@@ -968,6 +976,8 @@ model Curso {
   // Etapa 4 (T-33, #262)
   comunidades           Comunidad[]
   publicaciones         Publicacion[]
+  // T-160 (#601)
+  repasos               Repaso[]
 
   @@unique([codigo], map: "curso_codigo_key", where: raw("empresa_id IS NULL"))
   @@unique([empresa_id, codigo])
@@ -1150,6 +1160,8 @@ model Matricula {
   /// Uno por matrícula (único certificado_matricula_id_key, «UQ por emisión»).
   certificados    Certificado[]
   recertificacion Recertificacion?
+  // T-160 (#601)
+  repasos         Repaso[]
 
   // RN-PRO-01. Es «estado IN ('no_iniciado', 'en_curso', 'completado', 'desaprobado')» escrito como lo
   // guarda PostgreSQL, para que `migrate:verificar` no vea diferencias.
@@ -2958,4 +2970,89 @@ model CambioCorreo {
   @@index([usuario_id, creado_en])
   @@index([creado_en])
   @@map("cambio_correo")
+}
+
+// ---------------------------------------------------------------------------
+// 4.5 Repaso después de aprobar (T-160 #601, RN-RPS-01 a RN-RPS-07)
+// ---------------------------------------------------------------------------
+
+enum RepasoAlcance {
+  todos
+  alto_riesgo
+  elegidos
+
+  @@map("repaso_alcance")
+}
+
+enum RepasoEstado {
+  pendiente
+  respondido
+  no_respondido
+
+  @@map("repaso_estado")
+}
+
+/// Configuración del repaso: la general, de la aseguradora, o la propia de una empresa (CHECK: una de
+/// las dos). Sin filas rige CONFIG_REPASO_INICIAL de @novit/reglas (RN-RPS-01).
+model RepasoConfig {
+  id              String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  aseguradora_id  String?       @unique @db.Uuid
+  empresa_id      String?       @unique @db.Uuid
+  activo          Boolean
+  /// Días después de aprobar: 1 a 5 valores de 1 a 365.
+  dias            Int[]         @db.SmallInt
+  /// 1, 2, 3 o 5.
+  preguntas       Int           @db.SmallInt
+  alcance         RepasoAlcance
+  /// Solo con alcance elegidos.
+  curso_ids       String[]      @default([]) @db.Uuid
+  /// 3, 7 o 15.
+  plazo_dias      Int           @db.SmallInt
+  avisar_correo   Boolean
+  actualizado_por String        @db.Uuid
+  creado_en       DateTime      @default(now()) @db.Timestamptz(6)
+  actualizado_en  DateTime      @default(now()) @updatedAt @db.Timestamptz(6)
+
+  aseguradora Aseguradora? @relation(fields: [aseguradora_id], references: [id], onDelete: Restrict)
+  empresa     Empresa?     @relation(fields: [empresa_id], references: [id], onDelete: Restrict)
+  usuario     Usuario      @relation(fields: [actualizado_por], references: [id], onDelete: Restrict)
+
+  @@index([actualizado_por])
+  @@map("repaso_config")
+}
+
+/// Un repaso enviado a un trabajador. No cambia la nota ni el certificado (RN-RPS-06).
+model Repaso {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  empresa_id     String       @db.Uuid
+  usuario_id     String       @db.Uuid
+  curso_id       String       @db.Uuid
+  matricula_id   String       @db.Uuid
+  /// Día configurado: 7 = a los 7 días de aprobar.
+  dia            Int          @db.SmallInt
+  /// Copia al crearlo, con la forma de intento.preguntas_sorteadas (RN-BAN-06).
+  preguntas      Json         @db.JsonB
+  /// [{pregunta_id, marcadas, correcta}]
+  respuestas     Json         @default("[]") @db.JsonB
+  estado         RepasoEstado @default(pendiente)
+  /// Copia de la configuración al crearlo (RN-RPS-01).
+  avisar_correo  Boolean
+  avisado_en     DateTime?    @db.Timestamptz(6)
+  vence_en       DateTime     @db.Timestamptz(6)
+  respondido_en  DateTime?    @db.Timestamptz(6)
+  creado_en      DateTime     @default(now()) @db.Timestamptz(6)
+  actualizado_en DateTime     @default(now()) @updatedAt @db.Timestamptz(6)
+
+  empresa   Empresa   @relation(fields: [empresa_id], references: [id], onDelete: Restrict)
+  usuario   Usuario   @relation(fields: [usuario_id], references: [id], onDelete: Restrict)
+  curso     Curso     @relation(fields: [curso_id], references: [id], onDelete: Restrict)
+  /// FK compuesta: empresa, trabajador y curso son los de la matrícula.
+  matricula Matricula @relation(fields: [matricula_id, empresa_id, usuario_id, curso_id], references: [id, empresa_id, usuario_id, curso_id], onDelete: Restrict, onUpdate: Restrict, map: "repaso_matricula_id_empresa_id_usuario_id_curso_id_fkey")
+
+  @@unique([matricula_id, dia])
+  @@index([usuario_id, curso_id])
+  @@index([empresa_id, creado_en])
+  @@index([curso_id])
+  @@index([estado, vence_en])
+  @@map("repaso")
 }

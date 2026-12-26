@@ -43,7 +43,7 @@ interface Inicio {
     actividad_en: string;
   } | null;
   situacion: {
-    por_terminar: string[];
+    por_terminar: { curso_id: string; titulo: string; avance_pct: number }[];
     certificados_vigentes: number;
     proximo_vencimiento: string | null;
   };
@@ -204,6 +204,10 @@ describe('HU-T02 · Inicio del trabajador (#62)', () => {
     // T-159 (#598): lo hecho del curso y «Cómo estoy», solo con lo propio.
     expect(r.continuar?.resumen).toMatchObject({ lecciones: 5, completadas: 0 });
     expect(r.situacion.por_terminar).toHaveLength(3);
+    // T-168 (#615): cada curso trae su id para abrirlo desde la ventana.
+    expect(r.situacion.por_terminar.map((c) => c.curso_id)).toContain(
+      r.continuar?.matricula.curso.id,
+    );
     expect(r.situacion).toMatchObject({ certificados_vigentes: 0, proximo_vencimiento: null });
     expect(Date.now() - new Date(r.continuar?.actividad_en ?? 0).getTime()).toBeGreaterThan(
       59 * 60_000,
@@ -234,6 +238,7 @@ describe('HU-T02 · Inicio del trabajador (#62)', () => {
       continuar: null,
       certificados_por_vencer: [],
       situacion: { por_terminar: [], certificados_vigentes: 0, proximo_vencimiento: null },
+      repasos: [],
     });
   });
 

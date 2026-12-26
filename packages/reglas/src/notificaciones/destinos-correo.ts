@@ -40,6 +40,7 @@ export const DESTINOS_CORREO: Readonly<Record<string, DestinoCorreo>> = {
   encuesta_satisfaccion: PERSONAL,
   // Dentro de la plataforma: el token del primer mensaje no se repite (P-146 #284).
   encuesta_recordatorio: pagina('/encuestas/{envio_id}', '/certificados'),
+  repaso_disponible: pagina('/repasos/{repaso_id}', '/inicio'),
   activacion_enlace: PERSONAL,
   solicitud_aprobada: PERSONAL,
   solicitud_reenvio_enlace: PERSONAL,

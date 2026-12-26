@@ -77,7 +77,7 @@ export async function pedir<T>(ruta: string, opciones: RequestInit = {}): Promis
   return cuerpo as T;
 }
 
-export const enviarJson = (metodo: 'POST' | 'PATCH', cuerpo: unknown): RequestInit => ({
+export const enviarJson = (metodo: 'POST' | 'PATCH' | 'PUT', cuerpo: unknown): RequestInit => ({
   method: metodo,
   body: JSON.stringify(cuerpo),
 });

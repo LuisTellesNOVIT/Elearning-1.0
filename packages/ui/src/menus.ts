@@ -161,6 +161,14 @@ export const menuAdmin: readonly OpcionMenu[] = [
     permiso: 'automatizacion.gestionar',
     grupo: 'Seguimiento',
   },
+  /** «Repasos» (T-160 #601): el admin de empresa configura; el supervisor ve los resultados. */
+  {
+    etiqueta: 'Repasos',
+    ruta: '/admin/repasos',
+    icono: 'repasos',
+    permiso: 'reporte.ver',
+    grupo: 'Seguimiento',
+  },
   /** «Plantillas de correo» (T-135 #562, RN-NOT-08): el admin de empresa activa y ajusta los días. */
   {
     etiqueta: 'Plantillas de correo',
@@ -255,6 +263,13 @@ export const menuConsola: readonly OpcionMenu[] = [
     ruta: '/consola/integraciones',
     icono: 'integraciones',
     permiso: 'integracion.gestionar',
+  },
+  /** «Repasos» (T-160 #601): configuración general y resultados. */
+  {
+    etiqueta: 'Repasos',
+    ruta: '/consola/repasos',
+    icono: 'repasos',
+    permiso: 'empresa.configurar',
   },
   /** «Plantillas de correo» (T-135 #562, RN-NOT-08): admin de aseguradora y superadmin. */
   {

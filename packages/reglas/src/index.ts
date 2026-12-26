@@ -46,3 +46,4 @@ export * from './empresa/consola.js';
 export * from './logros/index.js';
 export * from './comunidades/index.js';
 export * from './leads/index.js';
+export * from './repasos/repasos.js';

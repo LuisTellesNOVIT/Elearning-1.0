@@ -35,12 +35,36 @@ const responder = (cuerpo: unknown) =>
 const datos: DatosInicio = {
   pendientes: [],
   continuar: null,
-  certificados_por_vencer: [],
+  certificados_por_vencer: [
+    {
+      id: 'v1',
+      codigo: 'V1',
+      curso: { id: 'rcp', titulo: 'RCP' },
+      vence_en: '2027-01-10',
+      recertificacion_matricula_id: 'm1',
+    },
+    {
+      id: 'v2',
+      codigo: 'V2',
+      curso: { id: 'inc', titulo: 'Incendios' },
+      vence_en: '2027-01-12',
+      recertificacion_matricula_id: null,
+    },
+  ],
   situacion: {
-    por_terminar: ['Uso correcto de EPP', 'Orden y limpieza'],
+    por_terminar: [
+      {
+        curso_id: 'epp',
+        titulo: 'Uso correcto de EPP',
+        avance_pct: 44,
+        fecha_limite: '2027-01-15',
+      },
+      { curso_id: 'orden', titulo: 'Orden y limpieza', avance_pct: 0, fecha_limite: null },
+    ],
     certificados_vigentes: 1,
     proximo_vencimiento: '2027-03-12',
   },
+  repasos: [],
 };
 
 const curso = (id: string, codigo: string, avance = 0) =>
@@ -63,34 +87,81 @@ const ruta = (nombre: string, avance: number, cursos: MiRuta['cursos']): MiRuta 
 });
 
 describe('Cómo estoy (T-159 #598)', () => {
-  it('muestra las cuatro cifras y abre un solo detalle al tocar', async () => {
-    responder({
-      datos: [{ envio_id: 'e1', curso: { id: 'c', titulo: 'Trabajos en altura' }, preguntas: 3 }],
-    });
-    render(<ComoEstoy usuarioId="u" datos={datos} />);
-    const cursos = screen.getByRole('button', { name: '2 cursos por terminar' });
-    screen.getByRole('button', { name: '1 certificado vigente' });
-    screen.getByRole('button', { name: '0 por vencer pronto' });
-    const encuesta = await screen.findByRole('button', { name: '1 encuesta por responder' });
+  const enlaces = () =>
+    within(screen.getByRole('dialog'))
+      .getAllByRole('link')
+      .map((a) => [a.textContent, a.getAttribute('href')]);
+  const cerrar = () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
+  };
 
-    fireEvent.click(cursos);
-    expect(cursos.getAttribute('aria-expanded')).toBe('true');
-    screen.getByText('Uso correcto de EPP');
-    fireEvent.click(encuesta);
-    expect(cursos.getAttribute('aria-expanded')).toBe('false');
-    expect(screen.queryByText('Uso correcto de EPP')).toBeNull();
-    expect(
-      screen
-        .getByRole('link', { name: 'Responder la encuesta de Trabajos en altura' })
-        .getAttribute('href'),
-    ).toBe('/encuestas/e1');
-    fireEvent.click(encuesta);
-    expect(encuesta.getAttribute('aria-expanded')).toBe('false');
+  it('cada cifra abre su ventana y cada línea lleva a lo suyo (T-168 #615)', async () => {
+    const vigente = (id: string, codigo: string) => ({
+      id,
+      estado: { codigo, etiqueta: codigo },
+      curso: { id: 'c', titulo: `Certificado ${id}` },
+      vence_en: '2027-12-10',
+    });
+    vi.stubGlobal('fetch', (url: string) =>
+      Promise.resolve(
+        new Response(
+          JSON.stringify({
+            datos: url.includes('certificados')
+              ? [vigente('c1', 'vigente'), vigente('c2', 'por_vencer')]
+              : [{ envio_id: 'e1', curso: { id: 'c', titulo: 'Altura' }, preguntas: 3 }],
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        ),
+      ),
+    );
+    render(<ComoEstoy usuarioId="u" datos={datos} />);
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: '2 cursos por terminar' }));
+    screen.getByRole('dialog', { name: 'Cursos por terminar' });
+    expect(enlaces()).toEqual([
+      ['Uso correcto de EPP44 % avanzado · hasta el 15/01/2027Continuar', '/cursos/epp'],
+      ['Orden y limpiezaSin empezarEmpezar', '/cursos/orden'],
+      ['Ver todos mis cursos', '/mis-cursos'],
+    ]);
+    cerrar();
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: '1 certificado vigente' }));
+    await screen.findByText('Certificado c1');
+    expect(enlaces()).toEqual([
+      ['Certificado c1Vence el 10/12/2027Ver certificado', '/certificados?ver=c1'],
+      ['Ver todos mis certificados', '/certificados'],
+    ]);
+    cerrar();
+
+    fireEvent.click(screen.getByRole('button', { name: '2 por vencer pronto' }));
+    expect(enlaces()).toEqual([
+      ['RCPVence el 10/01/2027Recertificar', '/cursos/rcp'],
+      ['IncendiosVence el 12/01/2027Ver certificado', '/certificados?ver=v2'],
+    ]);
+    cerrar();
+
+    fireEvent.click(await screen.findByRole('button', { name: '1 encuesta pendiente' }));
+    expect(enlaces()).toEqual([['Altura3 preguntasResponder', '/encuestas/e1']]);
+  });
+
+  it('una cifra en cero lo dice en su ventana, y un error al pedir los certificados también', async () => {
+    vi.stubGlobal('fetch', () => Promise.reject(new Error('sin red')));
+    const { rerender } = render(<ComoEstoy usuarioId="v" datos={datos} />);
+    fireEvent.click(screen.getByRole('button', { name: '1 certificado vigente' }));
+    await within(screen.getByRole('dialog')).findByRole('alert');
+    cerrar();
+    rerender(<ComoEstoy usuarioId="v" datos={{ ...datos, certificados_por_vencer: [] }} />);
+    fireEvent.click(screen.getByRole('button', { name: '0 por vencer pronto' }));
+    within(screen.getByRole('dialog')).getByText('Ningún certificado vence pronto.');
   });
 
   it('lo guardado con la pantalla anterior no se usa', () => {
     expect(esInicioVigente({ pendientes: [], continuar: null })).toBe(false);
     expect(esInicioVigente(null)).toBe(false);
+    const antes = { ...datos, situacion: { ...datos.situacion, por_terminar: ['EPP'] } };
+    expect(esInicioVigente(antes)).toBe(false);
     expect(esInicioVigente(datos)).toBe(true);
   });
 });

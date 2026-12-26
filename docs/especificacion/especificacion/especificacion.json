@@ -2189,6 +2189,174 @@
        "notas": "Múltiple: correcta solo si marca exactamente las correctas (RN-EVA-03)."
       }
      ]
+    },
+    {
+     "nombre": "repaso_config",
+     "titulo": "Configuración del repaso",
+     "descripcion": "Configuración general de la aseguradora o propia de una empresa (RN-RPS-01 y RN-RPS-02, T-160 #601). Sin fila rigen los valores iniciales.",
+     "columnas": [
+      {
+       "campo": "aseguradora_id",
+       "tipo": "UUID",
+       "llave": "FK, UQ",
+       "nulo": "S",
+       "notas": "Fila de la configuración general."
+      },
+      {
+       "campo": "empresa_id",
+       "tipo": "UUID",
+       "llave": "FK, UQ",
+       "nulo": "S",
+       "notas": "Fila propia de una empresa. CHECK: exactamente una de las dos."
+      },
+      {
+       "campo": "activo",
+       "tipo": "BOOLEAN",
+       "llave": "",
+       "nulo": "N",
+       "notas": ""
+      },
+      {
+       "campo": "dias",
+       "tipo": "SMALLINT[]",
+       "llave": "",
+       "nulo": "N",
+       "notas": "Días después de aprobar: 1 a 5 valores de 1 a 365."
+      },
+      {
+       "campo": "preguntas",
+       "tipo": "SMALLINT",
+       "llave": "",
+       "nulo": "N",
+       "notas": "1, 2, 3 o 5."
+      },
+      {
+       "campo": "alcance",
+       "tipo": "enum repaso_alcance",
+       "llave": "",
+       "nulo": "N",
+       "notas": ""
+      },
+      {
+       "campo": "curso_ids",
+       "tipo": "UUID[]",
+       "llave": "",
+       "nulo": "N",
+       "notas": "Solo con alcance elegidos."
+      },
+      {
+       "campo": "plazo_dias",
+       "tipo": "SMALLINT",
+       "llave": "",
+       "nulo": "N",
+       "notas": "3, 7 o 15."
+      },
+      {
+       "campo": "avisar_correo",
+       "tipo": "BOOLEAN",
+       "llave": "",
+       "nulo": "N",
+       "notas": ""
+      },
+      {
+       "campo": "actualizado_por",
+       "tipo": "UUID",
+       "llave": "FK",
+       "nulo": "N",
+       "notas": "→ usuario que hizo el último cambio."
+      }
+     ]
+    },
+    {
+     "nombre": "repaso",
+     "titulo": "Repaso",
+     "descripcion": "Un repaso enviado a un trabajador después de aprobar (T-160 #601). No cambia la nota ni el certificado (RN-RPS-06).",
+     "columnas": [
+      {
+       "campo": "empresa_id",
+       "tipo": "UUID",
+       "llave": "FK",
+       "nulo": "N",
+       "notas": "Empresa, trabajador y curso son los de la matrícula (llave compuesta)."
+      },
+      {
+       "campo": "usuario_id",
+       "tipo": "UUID",
+       "llave": "FK",
+       "nulo": "N",
+       "notas": ""
+      },
+      {
+       "campo": "curso_id",
+       "tipo": "UUID",
+       "llave": "FK",
+       "nulo": "N",
+       "notas": ""
+      },
+      {
+       "campo": "matricula_id",
+       "tipo": "UUID",
+       "llave": "FK",
+       "nulo": "N",
+       "notas": "UQ (matricula_id, dia)."
+      },
+      {
+       "campo": "dia",
+       "tipo": "SMALLINT",
+       "llave": "",
+       "nulo": "N",
+       "notas": "Día configurado: 7 = a los 7 días de aprobar."
+      },
+      {
+       "campo": "preguntas",
+       "tipo": "JSONB",
+       "llave": "",
+       "nulo": "N",
+       "notas": "Copia al crearlo, con la forma de intento.preguntas_sorteadas."
+      },
+      {
+       "campo": "respuestas",
+       "tipo": "JSONB",
+       "llave": "",
+       "nulo": "N",
+       "notas": "[{pregunta_id, marcadas, correcta}]."
+      },
+      {
+       "campo": "estado",
+       "tipo": "enum repaso_estado",
+       "llave": "",
+       "nulo": "N",
+       "notas": ""
+      },
+      {
+       "campo": "avisar_correo",
+       "tipo": "BOOLEAN",
+       "llave": "",
+       "nulo": "N",
+       "notas": "Copia de la configuración al crearlo."
+      },
+      {
+       "campo": "avisado_en",
+       "tipo": "TIMESTAMPTZ",
+       "llave": "",
+       "nulo": "S",
+       "notas": ""
+      },
+      {
+       "campo": "vence_en",
+       "tipo": "TIMESTAMPTZ",
+       "llave": "",
+       "nulo": "N",
+       "notas": "Fin del último día del plazo, en hora de Lima."
+      },
+      {
+       "campo": "respondido_en",
+       "tipo": "TIMESTAMPTZ",
+       "llave": "",
+       "nulo": "S",
+       "notas": "Solo en estado respondido."
+      }
+     ]
     }
    ]
   },
@@ -5301,6 +5469,36 @@
     "anulado": "Anulado por un admin con motivo; no consume intento (decisión #22)"
    }
   },
+  "repaso_alcance": {
+   "usos": [
+    "repaso_config.alcance"
+   ],
+   "valores": [
+    "todos",
+    "alto_riesgo",
+    "elegidos"
+   ],
+   "significados": {
+    "todos": "Todos los cursos publicados",
+    "alto_riesgo": "Solo los cursos marcados como de alto riesgo",
+    "elegidos": "Los de curso_ids"
+   }
+  },
+  "repaso_estado": {
+   "usos": [
+    "repaso.estado"
+   ],
+   "valores": [
+    "pendiente",
+    "respondido",
+    "no_respondido"
+   ],
+   "significados": {
+    "pendiente": "Por responder",
+    "respondido": "Respondió todas las preguntas",
+    "no_respondido": "Pasó el plazo"
+   }
+  },
   "certificado_estado": {
    "usos": [
     "certificado.estado"
@@ -6449,6 +6647,61 @@
    ]
   },
   {
+   "modulo": "RPS",
+   "titulo": "Repaso después de aprobar",
+   "reglas": [
+    {
+     "codigo": "RN-RPS-01",
+     "regla": "Configuración del repaso (T-160 #601, aprobada por NOVIT el 25/12/2026): la general es de la aseguradora (la editan el admin de aseguradora y el superadmin) y cada empresa puede guardar la suya, que la reemplaza hasta que elija «Usar la general». Mientras nadie la cambie: activo, a los 7, 30 y 90 días, 3 preguntas, todos los cursos, 7 días de plazo y aviso por correo. Un cambio vale para los repasos que aún no se crean; los ya enviados siguen como estaban. Todo cambio queda auditado.",
+     "mensaje": "",
+     "capa": "API",
+     "http": ""
+    },
+    {
+     "codigo": "RN-RPS-02",
+     "regla": "Valores: de 1 a 5 días distintos, cada uno de 1 a 365; 1, 2, 3 o 5 preguntas; cursos: todos, solo alto riesgo o los que elija (al menos uno, publicado y visible para quien configura); plazo de 3, 7 o 15 días. Desactivado, no se crean repasos nuevos.",
+     "mensaje": "«Escribe entre 1 y 5 repasos, cada uno con un número de 1 a 365 días.» · «Ese día ya está en la lista.» · «Elige 1, 2, 3 o 5 preguntas.» · «Elige un plazo de 3, 7 o 15 días.» · «Elige al menos un curso.» · «Uno de los cursos elegidos ya no está disponible.»",
+     "capa": "UI · API · BD",
+     "http": "422"
+    },
+    {
+     "codigo": "RN-RPS-03",
+     "regla": "El repaso se crea el día configurado, contado en fecha de Lima desde la emisión del certificado, solo a trabajadores activos con el certificado vigente o por vencer. Si volvió a aprobar, se cuenta desde la fecha más reciente. Uno por matrícula y día; si dos días coinciden, sale el mayor. La tarea corre cada hora, de 07:00 a 21:00 (RN-NOT-02), y recupera hasta 2 días de atraso: los cursos aprobados hace más tiempo no reciben de golpe los repasos pasados. Las preguntas salen del banco del curso y no se repiten entre repasos mientras el banco alcance. Avisa en la campana y, si está configurado, con el correo repaso_disponible (RN-NOT-08), que sigue el modo de pruebas (RN-NOT-10).",
+     "mensaje": "",
+     "capa": "JOB",
+     "http": ""
+    },
+    {
+     "codigo": "RN-RPS-04",
+     "regla": "El plazo termina a las 23:59 de Lima del último día. Pasado, el repaso queda en no_respondido y no se puede responder.",
+     "mensaje": "«El plazo para responder este repaso terminó.»",
+     "capa": "API · JOB",
+     "http": "410"
+    },
+    {
+     "codigo": "RN-RPS-05",
+     "regla": "El trabajador responde de una en una y ve al momento si acertó, la explicación y, si falló, el enlace a las lecturas del curso. Las respuestas correctas solo se envían después de responder. Cada pregunta se responde una vez; puede dejarlo a medias y seguir. Con la última queda respondido.",
+     "mensaje": "«Ya respondiste esta pregunta.» · «Marca tu respuesta.» · «Marca una sola alternativa en esta pregunta.»",
+     "capa": "UI · API",
+     "http": "409 · 422"
+    },
+    {
+     "codigo": "RN-RPS-06",
+     "regla": "El repaso no cambia la nota, el certificado, la matrícula ni los puntos: solo cuenta la evaluación final (RN-EVA-08).",
+     "mensaje": "",
+     "capa": "API",
+     "http": ""
+    },
+    {
+     "codigo": "RN-RPS-07",
+     "regla": "Resultados de los últimos 90 días: enviados, respondidos, por responder, no respondidos y porcentaje de aciertos, por curso, y las 5 preguntas que más se fallan con su explicación, para reforzarlas en la charla. El supervisor ve solo sus sedes; el admin de empresa, su empresa; el admin de aseguradora, sus empresas; el superadmin, todas. Sin nombres ni respuestas de cada persona.",
+     "mensaje": "",
+     "capa": "API",
+     "http": ""
+    }
+   ]
+  },
+  {
    "modulo": "ENC",
    "titulo": "Encuestas de satisfacción",
    "reglas": [
@@ -6731,7 +6984,7 @@
     },
     {
      "codigo": "RN-NOT-08",
-     "regla": "Plantillas de correo por rol (T-135 #562, aprobado por NOVIT el 24/12/2026): catálogo de 57 correos agrupados por quien los recibe (trabajador, supervisor, admin de empresa, admin de aseguradora, superadmin y todos), cada uno con su asunto, su mensaje, su botón y su diseño. El superadmin ve los 57 y es el único que edita el texto; el admin de aseguradora ve los suyos y los de todos, y el admin de empresa, los del trabajador, el supervisor, los suyos y los de todos (permiso plantilla.gestionar). Cada uno activa o desactiva los de su alcance: lo que decide una empresa vale solo para ella. Si NOVIT desactiva un correo, no sale en ninguna empresa. 12 son fijos, de seguridad y acceso: siempre salen, y el interruptor por mensaje de Integraciones (RN-INT-04) tampoco los detiene. Desactivar toda la integración de correo (RN-INT-04) es distinto: detiene también los fijos que son avisos, a propósito. Un correo desactivado no se envía, pero el aviso queda en la campana. El texto admite solo las variables del original y {{nombre}} si lleva saludo; asunto de 1 a 150 caracteres, mensaje de 1 a 2,000 y botón de 1 a 40, solo si el original lo tiene. «Restablecer» vuelve al texto y al momento originales. El botón de cada correo lleva a la página de su asunto, nunca al ingreso; en un correo de prueba, a la página real sin datos inventados y, si el enlace es personal, el correo lo dice y no se crea ninguno. Todo cambio y toda prueba quedan en registro_auditoria (plantilla_correo.*). El texto de WhatsApp no cambia: es el aprobado por Meta (RN-NOT-04). Una URL escrita dentro de un dato no sale como enlace activo. «Curso asignado» (automatizacion_matricula_creada) sale solo cuando la empresa matricula al trabajador: ni por autoinscripción ni por la recertificación automática. Avisos por hecho: bienvenida, al activar la cuenta (solo por correo, RN-ACT-06); ruta_asignada, al recibir una ruta; curso_aprobado, al aprobar, cuando existe el certificado; ruta_completada, al aprobar el último curso de la ruta; supervisor_sin_intentos, a los supervisores de la sede del trabajador, y empresa_sin_intentos, a los admins de su empresa, al agotar los intentos (quien tiene los dos roles recibe solo el de admin); importacion_lista, a quien subió el archivo, e importacion_fallida, si la carga se detuvo por un error (T-143 #575). «Curso asignado» no repite los cursos que la bienvenida ya contó, si esa bienvenida salió (T-144 #576). Los textos concuerdan con las cantidades 0 y 1 al armar el correo, sin cambiar la plantilla guardada ni WhatsApp (T-144 #576). Cada hecho avisa una sola vez, en cola, sin demorar ni hacer fallar la acción de la persona, y solo a personas activas. Los hechos anteriores a la puesta en marcha no avisan.",
+     "regla": "Plantillas de correo por rol (T-135 #562, aprobado por NOVIT el 24/12/2026): catálogo de 58 correos agrupados por quien los recibe (trabajador, supervisor, admin de empresa, admin de aseguradora, superadmin y todos), cada uno con su asunto, su mensaje, su botón y su diseño. El superadmin ve los 58 y es el único que edita el texto; el admin de aseguradora ve los suyos y los de todos, y el admin de empresa, los del trabajador, el supervisor, los suyos y los de todos (permiso plantilla.gestionar). Cada uno activa o desactiva los de su alcance: lo que decide una empresa vale solo para ella. Si NOVIT desactiva un correo, no sale en ninguna empresa. 12 son fijos, de seguridad y acceso: siempre salen, y el interruptor por mensaje de Integraciones (RN-INT-04) tampoco los detiene. Desactivar toda la integración de correo (RN-INT-04) es distinto: detiene también los fijos que son avisos, a propósito. Un correo desactivado no se envía, pero el aviso queda en la campana. El texto admite solo las variables del original y {{nombre}} si lleva saludo; asunto de 1 a 150 caracteres, mensaje de 1 a 2,000 y botón de 1 a 40, solo si el original lo tiene. «Restablecer» vuelve al texto y al momento originales. El botón de cada correo lleva a la página de su asunto, nunca al ingreso; en un correo de prueba, a la página real sin datos inventados y, si el enlace es personal, el correo lo dice y no se crea ninguno. Todo cambio y toda prueba quedan en registro_auditoria (plantilla_correo.*). El texto de WhatsApp no cambia: es el aprobado por Meta (RN-NOT-04). Una URL escrita dentro de un dato no sale como enlace activo. «Curso asignado» (automatizacion_matricula_creada) sale solo cuando la empresa matricula al trabajador: ni por autoinscripción ni por la recertificación automática. Avisos por hecho: bienvenida, al activar la cuenta (solo por correo, RN-ACT-06); ruta_asignada, al recibir una ruta; curso_aprobado, al aprobar, cuando existe el certificado; ruta_completada, al aprobar el último curso de la ruta; supervisor_sin_intentos, a los supervisores de la sede del trabajador, y empresa_sin_intentos, a los admins de su empresa, al agotar los intentos (quien tiene los dos roles recibe solo el de admin); importacion_lista, a quien subió el archivo, e importacion_fallida, si la carga se detuvo por un error (T-143 #575). «Curso asignado» no repite los cursos que la bienvenida ya contó, si esa bienvenida salió (T-144 #576). Los textos concuerdan con las cantidades 0 y 1 al armar el correo, sin cambiar la plantilla guardada ni WhatsApp (T-144 #576). Cada hecho avisa una sola vez, en cola, sin demorar ni hacer fallar la acción de la persona, y solo a personas activas. Los hechos anteriores a la puesta en marcha no avisan.",
      "mensaje": "409 CONFLICTO: «Este correo es de seguridad y acceso: no se puede desactivar.» / «NOVIT desactivó este correo en toda la plataforma.» · 422 VALIDACION: «El asunto lleva de 1 a 150 caracteres.» / «El mensaje lleva de 1 a 2000 caracteres.» / «El botón lleva de 1 a 40 caracteres.» / «Este correo no lleva botón.» / «{{dato}} no existe en este correo.» · 403 SIN_PERMISO: editar el texto sin ser superadmin · 404 NO_ENCONTRADO: una plantilla fuera del alcance",
      "capa": "UI+API+BD",
      "http": "403 / 404 / 409 / 422"
@@ -7579,7 +7832,7 @@
     {
      "metodo": "GET",
      "ruta": "/me/inicio",
-     "descripcion": "Inicio del trabajador, solo lectura y solo lo propio: pendientes (sus matrículas obligatorias en cualquier estado salvo aprobado y cerrado, con avance y estado visible, por fecha_limite ascendente, sin fecha al final, y luego por título) y continuar (la matrícula en_curso con la actividad más reciente en progreso_leccion, o su iniciado_en si no tiene avance, con la lección de esa fila y actividad_en; null si no tiene matrículas en curso). Sin el rol trabajador responde 403 SIN_PERMISO (decisiones #154, #155 y #180).",
+     "descripcion": "Inicio del trabajador, solo lectura y solo lo propio: pendientes (sus matrículas obligatorias en cualquier estado salvo aprobado y cerrado, con avance y estado visible, por fecha_limite ascendente, sin fecha al final, y luego por título) y continuar (la matrícula en_curso con la actividad más reciente en progreso_leccion, o su iniciado_en si no tiene avance, con la lección de esa fila y actividad_en; null si no tiene matrículas en curso). También repasos, los propios por responder (T-160 #601, RN-RPS-05). Sin el rol trabajador responde 403 SIN_PERMISO (decisiones #154, #155 y #180).",
      "roles": "TR",
      "reglas": "RN-PRO-03, RN-CER-07, RN-SEG-08"
     },
@@ -7774,6 +8027,34 @@
      "descripcion": "Matriculados del curso para la pantalla Admin › Cursos › Matriculados, desde donde se habilita el intento extra y se anula un intento en curso: estado, avance, intentos, nota y el intento en curso. 50 por página, búsqueda por nombre o DNI; el admin_empresa ve solo los de su empresa (decisión #182). Devuelve también el estado del curso y su empresa (nula en el catálogo general): en un curso publicado la pantalla ofrece «Matricular trabajadores» (decisión #160).",
      "roles": "AE SA",
      "reglas": "RN-SEG-08, RN-EVA-05, RN-EVA-10"
+    },
+    {
+     "metodo": "GET · PUT · DELETE",
+     "ruta": "/repasos/configuracion",
+     "descripcion": "Configuración del repaso (T-160 #601). GET: la vigente, de quién es (origen: empresa, aseguradora o inicial) y los cursos que se pueden elegir. PUT: { activo, dias, preguntas, alcance, curso_ids, plazo_dias, avisar_correo }; AA y SA guardan la general y AE la de su empresa. DELETE: la empresa vuelve a la general (AA y SA, 403). Responden con la configuración vigente.",
+     "roles": "AE AA SA",
+     "reglas": "RN-RPS-01, RN-RPS-02"
+    },
+    {
+     "metodo": "GET",
+     "ruta": "/repasos/resultados",
+     "descripcion": "Repasos de los últimos 90 días en el alcance: resumen, cursos y mas_falladas.",
+     "roles": "SU AE AA SA",
+     "reglas": "RN-RPS-07, RN-SEG-08"
+    },
+    {
+     "metodo": "GET",
+     "ruta": "/me/repasos/{id}",
+     "descripcion": "Repaso propio con sus preguntas y las lecturas del curso. La corrección viene solo en las respondidas; lo ajeno responde 404. Los pendientes vienen en GET /me/inicio.",
+     "roles": "TR",
+     "reglas": "RN-RPS-05"
+    },
+    {
+     "metodo": "POST",
+     "ruta": "/me/repasos/{id}/respuestas",
+     "descripcion": "Responde una pregunta: { pregunta_id, alternativas }. Devuelve el repaso con la corrección; fuera de plazo, 410 ENLACE_VENCIDO.",
+     "roles": "TR",
+     "reglas": "RN-RPS-04, RN-RPS-05, RN-RPS-06"
     }
    ]
   },
@@ -8929,6 +9210,37 @@
      "de": "por_vencer",
      "a": "revocado",
      "cuando": "superadmin revoca con motivo; la matrícula sigue en aprobado (P-97, #195)"
+    }
+   ]
+  },
+  {
+   "entidad": "Repaso",
+   "campo": "repaso.estado",
+   "descripcion": "Repaso después de aprobar (RN-RPS-03 a RN-RPS-05).",
+   "estados": [
+    {
+     "estado": "pendiente",
+     "tipo": "inicial"
+    },
+    {
+     "estado": "respondido",
+     "tipo": "ok"
+    },
+    {
+     "estado": "no_respondido",
+     "tipo": "bad"
+    }
+   ],
+   "transiciones": [
+    {
+     "de": "pendiente",
+     "a": "respondido",
+     "cuando": "responde la última pregunta"
+    },
+    {
+     "de": "pendiente",
+     "a": "no_respondido",
+     "cuando": "pasa el plazo"
     }
    ]
   },
@@ -13327,6 +13639,151 @@
    ]
   },
   {
+   "grupo": "Repasos",
+   "casos": [
+    {
+     "id": "CP-RPS-01",
+     "titulo": "Configuración general y de la empresa",
+     "actor": "Admin aseguradora y admin de empresa",
+     "reglas": "RN-RPS-01",
+     "prioridad": "Alta",
+     "dado": "la configuración inicial del repaso en una aseguradora con dos empresas",
+     "pasos": [
+      "El admin de aseguradora guarda la general con 10 y 45 días y 2 preguntas",
+      "María, admin de Andina, guarda la suya con 5 preguntas",
+      "María elige «Usar la general»"
+     ],
+     "esperado": [
+      "Antes de guardar, las dos empresas ven 7, 30 y 90 días y 3 preguntas",
+      "Con la suya, Andina ve 5 preguntas y la otra empresa sigue la general",
+      "Al volver a la general, Andina ve 10 y 45 días y 2 preguntas",
+      "El supervisor recibe 403 SIN_PERMISO al pedir la configuración"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-160 (#601), con las reglas aprobadas por NOVIT el 25/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-RPS-02",
+     "titulo": "Valores que no se aceptan",
+     "actor": "Admin de empresa",
+     "reglas": "RN-RPS-02",
+     "prioridad": "Media",
+     "dado": "la pantalla Repasos de María",
+     "pasos": [
+      "Agrega el día 366",
+      "Agrega el día 7, que ya está",
+      "Quita los días hasta dejar uno e intenta quitar ese",
+      "Elige «Los que elija» sin marcar ningún curso y guarda"
+     ],
+     "esperado": [
+      "Muestra «Escribe un número de 1 a 365.»",
+      "Muestra «Ese día ya está en la lista.»",
+      "Muestra «Debe quedar al menos un repaso. Para no enviar ninguno, desactívalo arriba.»",
+      "Muestra «Elige al menos un curso.» y no se guarda nada"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-160 (#601), con las reglas aprobadas por NOVIT el 25/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-RPS-03",
+     "titulo": "Responder el repaso",
+     "actor": "Trabajador",
+     "reglas": "RN-RPS-05, RN-RPS-06",
+     "prioridad": "Crítica",
+     "dado": "Norma con un repaso de 2 preguntas por responder",
+     "pasos": [
+      "Ingresa a Inicio y pulsa «Responder» en su repaso",
+      "Falla la primera pregunta",
+      "Acierta la segunda y termina"
+     ],
+     "esperado": [
+      "Al fallar ve la respuesta correcta, la explicación y el enlace a la lectura",
+      "Al terminar ve «Recordaste 1 de 2»",
+      "Inicio ya no muestra el repaso",
+      "Su nota, su certificado y sus puntos no cambian"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-160 (#601), con las reglas aprobadas por NOVIT el 25/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-RPS-04",
+     "titulo": "Repaso vencido o de otra persona",
+     "actor": "Trabajador",
+     "reglas": "RN-RPS-04, RN-SEG-08",
+     "prioridad": "Alta",
+     "dado": "Norma con un repaso cuyo plazo terminó ayer",
+     "pasos": [
+      "Norma responde una pregunta de ese repaso",
+      "Carlos abre el repaso de Norma"
+     ],
+     "esperado": [
+      "Responde 410 «El plazo para responder este repaso terminó.»",
+      "Carlos recibe 404 NO_ENCONTRADO"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-160 (#601), con las reglas aprobadas por NOVIT el 25/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-RPS-05",
+     "titulo": "El supervisor ve qué reforzar",
+     "actor": "Supervisor",
+     "reglas": "RN-RPS-07, RN-SEG-08",
+     "prioridad": "Alta",
+     "dado": "dos trabajadores de Lima y uno de Callao que respondieron su repaso",
+     "pasos": [
+      "El supervisor de Lima abre Repasos"
+     ],
+     "esperado": [
+      "Ve «2 de 2» respondidos, sin contar el de Callao",
+      "Ve primero la pregunta que más fallaron, con su explicación",
+      "No ve la configuración ni nombres de trabajadores"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-160 (#601), con las reglas aprobadas por NOVIT el 25/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-RPS-06",
+     "titulo": "El repaso llega a los días configurados",
+     "actor": "Sistema",
+     "reglas": "RN-RPS-03, RN-NOT-02, RN-NOT-08",
+     "prioridad": "Crítica",
+     "dado": "Rosa aprobó hace 7 días y Elena hace 60",
+     "pasos": [
+      "La tarea corre a las 10:00",
+      "La tarea vuelve a correr ese día y el siguiente",
+      "La tarea corre a las 22:00 con otro repaso por crear"
+     ],
+     "esperado": [
+      "Rosa recibe un repaso, un correo y un aviso en la campana, una sola vez",
+      "Elena no recibe repasos atrasados",
+      "A las 22:00 no se crea ni se avisa nada"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-160 (#601), con las reglas aprobadas por NOVIT el 25/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    },
+    {
+     "id": "CP-RPS-07",
+     "titulo": "Cuándo no hay repaso",
+     "actor": "Sistema",
+     "reglas": "RN-RPS-01, RN-RPS-02, RN-RPS-03",
+     "prioridad": "Alta",
+     "dado": "trabajadores que aprobaron hace 7 días",
+     "pasos": [
+      "El repaso está desactivado",
+      "El curso no está entre los elegidos",
+      "El certificado fue revocado",
+      "El trabajador volvió a aprobar hace 2 días"
+     ],
+     "esperado": [
+      "En ninguno de los cuatro casos se crea un repaso",
+      "El que volvió a aprobar lo recibe a los 7 días de la fecha más reciente"
+     ],
+     "datos": "",
+     "nota": "Lo redactó PAX en T-160 (#601), con las reglas aprobadas por NOVIT el 25/12/2026. Propuesto: falta que NOVIT apruebe el texto del caso."
+    }
+   ]
+  },
+  {
    "grupo": "Encuestas",
    "casos": [
     {
@@ -14700,7 +15157,7 @@
       "María desactiva «Curso desaprobado»"
      ],
      "esperado": [
-      "El superadmin recibe 57 plantillas, el admin de aseguradora solo las suyas y las de todos, y María, las del trabajador, el supervisor, las suyas y las de todos",
+      "El superadmin recibe 58 plantillas, el admin de aseguradora solo las suyas y las de todos, y María, las del trabajador, el supervisor, las suyas y las de todos",
       "El supervisor recibe 403 SIN_PERMISO",
       "Desactivar la fija responde 409 «Este correo es de seguridad y acceso: no se puede desactivar.»",
       "Cambiar el asunto responde 403 SIN_PERMISO",
@@ -17139,7 +17596,7 @@
    "AE": "empresa",
    "AA": "aseguradora",
    "SA": "todo",
-   "endpoints": "GET /reportes/avance, GET /reportes/cursos, GET /reportes/certificados",
+   "endpoints": "GET /reportes/avance, GET /reportes/cursos, GET /reportes/certificados, GET /repasos/resultados",
    "notas": ""
   },
   {
@@ -17239,7 +17696,7 @@
    "AE": "empresa",
    "AA": "aseguradora",
    "SA": "todo",
-   "endpoints": "PATCH /empresas/{id}",
+   "endpoints": "PATCH /empresas/{id}, GET · PUT · DELETE /repasos/configuracion",
    "notas": "No edita los colores ni la marca de la aseguradora (RN-ORG-07). Incluye el logo de la empresa, con auditoría (P-117, #216)."
   },
   {

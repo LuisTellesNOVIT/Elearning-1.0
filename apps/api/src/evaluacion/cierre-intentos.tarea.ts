@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger, type OnModuleInit, Optional } from '@nestjs
 import { MonitorProgramaciones, vigilar } from '../observabilidad/monitor-programaciones.js';
 import { SERVICIO_COLAS, type ServicioColas } from '../infraestructura/colas/servicio-colas.js';
 import { AvisosProgramadosTarea } from '../notificaciones/avisos-programados/avisos-programados.tarea.js';
+import { RepasosTarea } from '../repasos/repasos.tarea.js';
 import { IntentosService } from './intentos.service.js';
 
 /** Tema de la cola del job que cierra los intentos vencidos (RN-EVA-06, HU-T06 #66). */
@@ -41,6 +42,8 @@ export class CierreIntentosTarea implements OnModuleInit {
     @Optional() private readonly monitor?: MonitorProgramaciones,
     // T-135 (#562): los avisos programados se revisan con la misma programación de 15 minutos.
     @Optional() private readonly avisos?: AvisosProgramadosTarea,
+    // T-160 (#601): los repasos del día, una vez por hora, con la misma programación.
+    @Optional() private readonly repasos?: RepasosTarea,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -52,6 +55,7 @@ export class CierreIntentosTarea implements OnModuleInit {
 
   async procesar(carga: CargaCierreIntentos): Promise<number> {
     await this.avisos?.alCorrer();
+    await this.repasos?.alCorrer();
     if (this.colas.tareasPeriodicasEnPlataforma)
       return vigilar(this.monitor, 'evaluacion-cierre', () =>
         this.intentos.cerrarIntentosVencidos(),

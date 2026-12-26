@@ -358,6 +358,39 @@ describe('Row Level Security por empresa en PostgreSQL 18 (#52)', () => {
     });
   });
 
+  it('RN-RPS-01, CP-RPS-01: repaso_config: la empresa lee la general y la suya, y solo cambia la suya', async () => {
+    await enTransaccion(async (tx) => {
+      await datos(tx);
+      const fila = (empresa: string | null, aseguradora: string | null, extra = '') => {
+        const v = (x: string | null) => (x === null ? 'NULL' : `'${x}'`);
+        return `INSERT INTO repaso_config (empresa_id, aseguradora_id, activo, dias, preguntas, alcance, plazo_dias, avisar_correo, actualizado_por)
+                VALUES (${v(empresa)}, ${v(aseguradora)}, true, ${extra === '' ? "'{7}'" : extra}, 3, 'todos', 7, true, '${CARLOS}')`;
+      };
+      for (const f of [fila(AREQUIPA, null), fila(null, FESEGUROS), fila(null, SUR)])
+        await tx.$executeRawUnsafe(f);
+      await esperaRechazo(tx, fila(null, null), /23514|check/i);
+      await esperaRechazo(tx, fila(ANDINA, FESEGUROS), /23514|check/i);
+      await esperaRechazo(tx, fila(ANDINA, null, "'{366}'"), /23514|check/i);
+
+      const visibles = () =>
+        filas(tx, `SELECT coalesce(empresa_id, aseguradora_id)::text AS id FROM repaso_config`);
+      const cambiar = (donde: string) =>
+        tx.$executeRawUnsafe(`UPDATE repaso_config SET preguntas = 5 WHERE ${donde}`);
+      await como(tx, ctxAndina, async () => {
+        expect(await visibles()).toEqual([FESEGUROS]);
+        expect(await cambiar('aseguradora_id IS NOT NULL')).toBe(0);
+        await esperaRechazo(tx, fila(AREQUIPA, null), RLS);
+        expect(await tx.$executeRawUnsafe(fila(ANDINA, null))).toBe(1);
+        expect(await cambiar(`empresa_id = '${ANDINA}'`)).toBe(1);
+      });
+      await como(tx, ctxFeSeguros, async () => {
+        expect(await visibles()).toEqual([ANDINA, AREQUIPA, FESEGUROS].sort());
+        expect(await cambiar(`empresa_id = '${ANDINA}'`)).toBe(0);
+        expect(await cambiar(`aseguradora_id = '${FESEGUROS}'`)).toBe(1);
+      });
+    });
+  });
+
   it('RN-ORG-02: el admin de FeSeguros ve solo las empresas de su aseguradora y sus datos', async () => {
     await enTransaccion(async (tx) => {
       await datos(tx);

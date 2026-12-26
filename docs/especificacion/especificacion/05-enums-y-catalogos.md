@@ -2,7 +2,7 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
-67 enums de PostgreSQL derivados del modelo, con la descripción de cada valor.
+69 enums de PostgreSQL derivados del modelo, con la descripción de cada valor.
 
 ## 1. Roles
 
@@ -334,6 +334,26 @@ Usado en: `intento.estado`
 | `enviado` |  |
 | `expirado` | Cerrado por tiempo límite o a las 24 h sin límite; consume intento (decisión #22) |
 | `anulado` | Anulado por un admin con motivo; no consume intento (decisión #22) |
+
+### `repaso_alcance`
+
+Usado en: `repaso_config.alcance`
+
+| Valor | Significado |
+| --- | --- |
+| `todos` | Todos los cursos publicados |
+| `alto_riesgo` | Solo los cursos marcados como de alto riesgo |
+| `elegidos` | Los de curso_ids |
+
+### `repaso_estado`
+
+Usado en: `repaso.estado`
+
+| Valor | Significado |
+| --- | --- |
+| `pendiente` | Por responder |
+| `respondido` | Respondió todas las preguntas |
+| `no_respondido` | Pasó el plazo |
 
 ### `certificado_estado`
 
@@ -763,7 +783,7 @@ Matriz aprobada por NOVIT (decisión #58). Sin roles personalizados (decisión #
 | `encuesta.ver_resultados` | — | — | empresa | aseguradora (solo promedios, NPS e informe) | todo | GET /encuestas/resultados, POST /encuestas/informe | Sin comentarios ni respuestas individuales para la aseguradora. |
 | `comunidad.moderar` | comunidades que modera | sede | empresa | — | — | GET · PATCH /reportes-contenido | El supervisor modera solo en su sede (decisión #44), es decir, las comunidades de tipo sede de las sedes de sus roles (usuario_rol.sede_id; todas si tiene varias), aunque no sea miembro (P-158, #322); en las de tema y de curso es un miembro más, salvo que el admin lo nombre moderador (P-132, #253); el trabajador, solo en las comunidades donde es moderador (miembro_comunidad.rol = moderador). Nadie resuelve los reportes de su propio contenido: 403 SIN_PERMISO (decisión #113). |
 | `comunidad.gestionar` | — | — | empresa | — | — | POST · PATCH · DELETE /comunidades, GET · POST · DELETE /comunidades/{id}/miembros, GET · POST · DELETE /comunidades/{id}/moderadores | Derivada de la columna Roles de la API (método de la decisión #6); la API no da este permiso al superadmin. |
-| `reporte.ver` | — | sede | empresa | aseguradora | todo | GET /reportes/avance, GET /reportes/cursos, GET /reportes/certificados |  |
+| `reporte.ver` | — | sede | empresa | aseguradora | todo | GET /reportes/avance, GET /reportes/cursos, GET /reportes/certificados, GET /repasos/resultados |  |
 | `tablero.ver` | — | sede | empresa | aseguradora | todo | GET /tablero | Derivada de la columna Roles de la API (método de la decisión #6). |
 | `reporte.programar` | — | — | empresa | — | todo | GET · POST · DELETE /reportes/programados |  |
 | `lead.gestionar` | — | — | — | aseguradora | todo | GET /leads, GET /leads/{id}, PATCH /leads/{id}, POST /leads/{id}/notas, POST /leads/{id}/convertir, GET /leads/exportar.csv | GET /leads/{id}, P-137 (#258). El superadmin reasigna, pero no queda como asesor (P-137, #258). |
@@ -773,7 +793,7 @@ Matriz aprobada por NOVIT (decisión #58). Sin roles personalizados (decisión #
 | `empresa.listar` | — | — | — | aseguradora | todo | GET /empresas |  |
 | `empresa.crear` | — | — | — | aseguradora | todo | POST /empresas, POST /empresas/{id}/admin | «Nombrar admin» de una empresa sin admin_empresa activo o invitado, desde el detalle de «Clientes» (P-156, #320). |
 | `empresa.ver` | — | — | empresa | aseguradora | todo | GET /empresas/{id} |  |
-| `empresa.configurar` | — | — | empresa | aseguradora | todo | PATCH /empresas/{id} | No edita los colores ni la marca de la aseguradora (RN-ORG-07). Incluye el logo de la empresa, con auditoría (P-117, #216). |
+| `empresa.configurar` | — | — | empresa | aseguradora | todo | PATCH /empresas/{id}, GET · PUT · DELETE /repasos/configuracion | No edita los colores ni la marca de la aseguradora (RN-ORG-07). Incluye el logo de la empresa, con auditoría (P-117, #216). |
 | `empresa.suspender` | — | — | — | — | todo | POST /empresas/{id}/suspender | Solo el superadmin suspende o reactiva empresas. Suspender exige motivo (P-136, #257). |
 | `organizacion.gestionar` | — | — | empresa | — | todo | POST · PATCH · DELETE /sedes · /areas · /puestos | La lectura (GET) la tienen también el supervisor y el admin_aseguradora según su alcance; el supervisor ve todas las áreas y puestos de su empresa. |
 | `usuario.ver` | — | sede | empresa | aseguradora | todo | GET /usuarios |  |

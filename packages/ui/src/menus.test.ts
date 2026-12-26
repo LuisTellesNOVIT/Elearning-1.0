@@ -111,6 +111,8 @@ describe('Menús de los tres portales (T-09 #56)', () => {
       'Calificaciones',
       'Rutas',
       'Automatizaciones',
+      // T-160 (#601).
+      'Repasos',
       // T-135 (#562, RN-NOT-08).
       'Plantillas de correo',
       'Certificados',
@@ -124,7 +126,7 @@ describe('Menús de los tres portales (T-09 #56)', () => {
     ]);
   });
 
-  it('consola: Tablero (#410), Clientes, Activación (6.6), Catálogo global (#120), Leads, Integraciones, Plantillas de correo (#562), Equipo (#325) y Mi perfil (#89)', () => {
+  it('consola: Tablero (#410), Clientes, Activación (6.6), Catálogo global (#120), Leads, Integraciones, Repasos (#601), Plantillas de correo (#562), Equipo (#325) y Mi perfil (#89)', () => {
     expect(etiquetas(menuConsola)).toEqual([
       'Tablero',
       'Clientes',
@@ -132,6 +134,7 @@ describe('Menús de los tres portales (T-09 #56)', () => {
       'Catálogo global',
       'Leads',
       'Integraciones',
+      'Repasos',
       'Plantillas de correo',
       'Equipo',
       'Mi perfil',
@@ -179,6 +182,7 @@ describe('Permisos por rol en los menús (Enums y catálogos §4)', () => {
       'Activación',
       'Usuarios',
       'Calificaciones',
+      'Repasos',
       'Reportes',
       'Comunidades',
       'Mi perfil',
@@ -224,6 +228,7 @@ describe('Permisos por rol en los menús (Enums y catálogos §4)', () => {
       'Clientes',
       'Activación',
       'Leads',
+      'Repasos',
       'Plantillas de correo',
       'Mi perfil',
     ]);
@@ -298,7 +303,14 @@ describe('T-92 (#470) · Menú del admin agrupado', () => {
       ['Formación', ['Cursos', 'Contenido SCORM', 'Banco de preguntas', 'Calificaciones', 'Rutas']],
       [
         'Seguimiento',
-        ['Automatizaciones', 'Plantillas de correo', 'Certificados', 'Reportes', 'Encuestas'],
+        [
+          'Automatizaciones',
+          'Repasos',
+          'Plantillas de correo',
+          'Certificados',
+          'Reportes',
+          'Encuestas',
+        ],
       ],
       ['Empresa', ['Integraciones', 'Personalización']],
       [null, ['Mi perfil']],
