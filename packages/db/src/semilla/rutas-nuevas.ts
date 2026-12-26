@@ -33,8 +33,8 @@ export const RUTAS_NUEVAS: readonly RutaCatalogoSemilla[] = [
     id: '45800000-0000-4000-8000-000000000110',
     nombre: 'Líderes y comité de SST',
     descripcion: muestra(
-      'Para jefes, supervisores y miembros del comité: funciones, IPERC, investigación y liderazgo.',
+      'Para jefes, supervisores y miembros del comité: IPERC, funciones, investigación y liderazgo.',
     ),
-    cursos: ['COMITE', 'IPERC', 'INCID', 'LIDER'],
+    cursos: ['IPERC', 'COMITE', 'INCID', 'LIDER'],
   },
 ];

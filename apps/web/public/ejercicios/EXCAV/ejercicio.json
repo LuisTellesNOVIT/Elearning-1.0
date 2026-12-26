@@ -23,7 +23,7 @@
       },
       {
         "nombre": "Fondo de la zanja",
-        "caja": [45.8, 89.7, 24.1, 16.1],
+        "caja": [45.8, 84.4, 24.1, 26.7],
         "peligro": true,
         "titulo": "El fondo está lleno de agua.",
         "texto": "El agua ablanda el terreno. Se retira como indique la persona responsable y se revisa otra vez."
