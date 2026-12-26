@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { ContextoRls, TransaccionPrisma } from '@novit/db';
 import { FLUJOS_EMIFAST } from '@novit/reglas';
 import { BaseDatos } from '../../base-datos/base-datos.js';
+import { esViolacionUnica } from '../../comun/errores-negocio.js';
 import { CIFRADO_SECRETOS, type CifradoSecretos } from '../../seguridad/cifrado-secretos.js';
 import { leerSecretos } from '../secretos-integracion.js';
 
@@ -80,22 +81,36 @@ export class IntegracionesEmifast {
    * (T-167 #614, RN-INT-21).
    */
   async asegurar(aseguradoraId: string): Promise<string> {
-    const i = await this.bd.conSistema((tx) =>
-      tx.integracion.upsert({
-        where: { tipo_aseguradora_id: { tipo: 'emifast', aseguradora_id: aseguradoraId } },
-        create: {
-          tipo: 'emifast',
-          aseguradora_id: aseguradoraId,
-          activa: false,
-          estado: 'desactivada',
-          config: { url_base: null, hora_retorno: '23:59' },
-          secretos_cifrados: new Uint8Array(0),
-        },
-        update: {},
-        select: { id: true },
-      }),
-    );
-    return i.id;
+    const buscar = () =>
+      this.bd.conSistema((tx) =>
+        tx.integracion.findFirst({
+          where: { tipo: 'emifast', aseguradora_id: aseguradoraId },
+          select: { id: true },
+        }),
+      );
+    const existente = await buscar();
+    if (existente !== null) return existente.id;
+    try {
+      const { id } = await this.bd.conSistema((tx) =>
+        tx.integracion.create({
+          data: {
+            tipo: 'emifast',
+            aseguradora_id: aseguradoraId,
+            activa: false,
+            estado: 'desactivada',
+            config: { url_base: null, hora_retorno: '23:59' },
+            secretos_cifrados: new Uint8Array(0),
+          },
+          select: { id: true },
+        }),
+      );
+      return id;
+    } catch (e) {
+      // Doble clic: la otra solicitud la creó primero.
+      const otra = esViolacionUnica(e) ? await buscar() : null;
+      if (otra === null) throw e;
+      return otra.id;
+    }
   }
 
   /** Todas las Emifast activas (tareas programadas). */
