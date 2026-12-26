@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { claseLeccion, ejercicioDe, tituloLimpio } from '../../../../../../lib/clase-leccion';
 import { Ejercicio } from './ejercicios';
@@ -26,6 +26,8 @@ beforeEach(() => {
   );
 });
 afterEach(() => {
+  // Se desmonta antes de quitar IntersectionObserver: un efecto tardío lo buscaba y fallaba.
+  cleanup();
   vi.unstubAllGlobals();
 });
 

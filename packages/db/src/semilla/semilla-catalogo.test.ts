@@ -121,7 +121,7 @@ describe('Cursos del catálogo del prototipo (#458)', () => {
 describe('Rutas del catálogo (#458)', () => {
   it('son seis, en el orden del pedido, con cursos que existen y sin repetir (RN-RUT-01, T-103 #497)', () => {
     expect(RUTAS_CATALOGO.map((r) => [r.nombre, r.cursos])).toEqual([
-      ['Seguridad en construcción', ['EPP', 'ALT', 'LOTO', 'SST']],
+      ['Seguridad en construcción', ['SST', 'EPP', 'ALT', 'LOTO']],
       ['Respuesta ante emergencias', ['RCP', 'INC', 'EVAC']],
       ['Salud ocupacional', ['ERGO', 'RESP', 'RUIDO', 'FATIGA']],
       [

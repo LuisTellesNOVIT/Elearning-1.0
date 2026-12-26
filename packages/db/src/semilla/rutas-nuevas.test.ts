@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { RUTAS_CATALOGO } from './datos-catalogo.js';
+import { RUTA } from './datos-etapa-3.js';
 import { CURSOS_NUEVOS } from './datos-nuevos.js';
 import { RUTAS_NUEVAS } from './rutas-nuevas.js';
 
@@ -15,9 +16,11 @@ describe('Rutas de los cursos nuevos (T-166 #613)', () => {
     for (const c of CURSOS_NUEVOS) for (const r of todas) expect(r.id).not.toBe(c.id);
   });
 
-  it('los prerrequisitos no forman un círculo entre todas las rutas (RN-RUT-04)', () => {
+  // Incluye la ruta de la semilla base: sin ella no se vio el cruce de T-171 (#623).
+  it('los prerrequisitos no forman un círculo entre todas las rutas, la base incluida (RN-RUT-04)', () => {
     const antes = new Map<string, Set<string>>();
-    for (const { cursos } of [...RUTAS_CATALOGO, ...RUTAS_NUEVAS]) {
+    const base = { cursos: RUTA.cursos.map((c) => c.codigo) };
+    for (const { cursos } of [base, ...RUTAS_CATALOGO, ...RUTAS_NUEVAS]) {
       expect(new Set(cursos).size).toBe(cursos.length);
       cursos.forEach((c, i) => {
         antes.set(c, (antes.get(c) ?? new Set<string>()).add(cursos[i - 1] ?? ''));
