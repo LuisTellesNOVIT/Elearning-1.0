@@ -54,6 +54,13 @@ Y para los ocho de T-164 (#609): `video-iperc.mp4`, `video-ats.mp4`, `video-estr
 - `hostig.jpg`, Vitaly Gariev: https://images.unsplash.com/photo-1758691737568-a1572060ce5a
 - `comite.jpg`, Dylan Gillis: https://images.unsplash.com/photo-1517048676732-d65bc937f952
 
+Las portadas de T-166 (#613) también son fotos de Unsplash, descargadas el 26/12/2026:
+
+- `lider.jpg`, ThisisEngineering: https://images.unsplash.com/photo-1581094480465-4e6c25fb4a52
+- `izaje.jpg`, Tao Yuan: https://images.unsplash.com/photo-1660884121477-2be490bc2a08
+- `excav.jpg`, John Kakuk: https://images.unsplash.com/photo-1652303518372-79ad122e3181
+- `montac.jpg`, Homa Appliances: https://images.unsplash.com/photo-1716191299984-a54043cac633
+
 - Frederick Shaw: https://images.unsplash.com/photo-1755549746563-a7c0a391af36 y https://images.unsplash.com/photo-1755549746560-f56c7bd0c82f
 - Jacob Narkiewicz: https://images.unsplash.com/photo-1780570348966-051be4416237
 - Rhii Photography: https://images.unsplash.com/photo-1782835430497-19223e7432cc
