@@ -98,7 +98,7 @@ test.describe('Tablero (HU-A01 #71)', () => {
       '3 de 5 cursos obligatorios al día',
     );
     expect(await valorIndicador(page, 'Trabajadores al día')).toBe('4');
-    await expect(indicador(page, 'Trabajadores al día')).toContainText('de 5 activos');
+    await expect(indicador(page, 'Trabajadores al día')).toContainText('de 5 con cursos obligatorios');
     expect(await valorIndicador(page, 'Cursos vencidos')).toBe('1');
     expect(await valorIndicador(page, 'Por vencer')).toBe('1');
     expect(await barras(page, 'Avance por sede')).toEqual([

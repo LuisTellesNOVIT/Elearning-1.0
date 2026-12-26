@@ -24,6 +24,18 @@
   white-space: nowrap;
 }
 
+/* ── Grupos de indicadores (T-169 #617) ─────────────────────────────── */
+.grupo {
+  display: grid;
+  gap: 10px;
+}
+
+.grupoTitulo {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
 /* ── Carga: silueta de los 4 indicadores y de los 2 paneles ─────────── */
 .cargando {
   display: grid;
@@ -50,7 +62,61 @@
 }
 
 .kpi {
+  position: relative;
   min-width: 0;
+}
+
+/* Cubre la tarjeta: toda la cifra abre su detalle. */
+.verDetalle {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  cursor: pointer;
+}
+
+.detalle {
+  display: grid;
+  gap: 12px;
+}
+
+.detalleTitulo {
+  margin: 0;
+  color: var(--color-texto-secundario);
+  font-size: 0.8125rem;
+}
+
+.detalleLista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.detalleLista li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 44px;
+  border-bottom: 1px solid var(--color-borde);
+}
+
+.detalleLista li:last-child {
+  border-bottom: 0;
+}
+
+.detalleLista strong {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.detalleLista a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--color-primario-oscuro);
+  font-weight: 600;
 }
 
 .kpiCuerpo {
@@ -102,7 +168,7 @@
  * Destacado: el anillo es la propia cifra (un solo <span>), con el nombre arriba y la nota abajo a
  * su derecha. El fondo y el texto blanco vienen de .fs-indicador--destacado.
  */
-.kpi:first-child .kpiCuerpo {
+.kpi:global(.fs-indicador--destacado) .kpiCuerpo {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   grid-template-areas:
@@ -113,13 +179,13 @@
   row-gap: 4px;
 }
 
-.kpi:first-child .kpiTitulo {
+.kpi:global(.fs-indicador--destacado) .kpiTitulo {
   grid-area: titulo;
   align-self: end;
   color: var(--color-claro);
 }
 
-.kpi:first-child .kpiNota {
+.kpi:global(.fs-indicador--destacado) .kpiNota {
   grid-area: nota;
   align-self: start;
   color: var(--color-claro);

@@ -9,6 +9,7 @@ import {
   validarRazonSocial,
   validarRubro,
   validarRuc,
+  usoDeUsuarios,
 } from './consola.js';
 
 describe('Consola de clientes (HU-S01 #90)', () => {
@@ -72,5 +73,32 @@ describe('Consola de clientes (HU-S01 #90)', () => {
     expect(ingresoReciente(new Date('2026-11-15T12:00:00Z'), ahora)).toBe(true);
     expect(ingresoReciente(new Date('2026-11-15T11:59:59Z'), ahora)).toBe(false);
     expect(ingresoReciente(null, ahora)).toBe(false);
+  });
+
+  it('T-169 (#617): el uso cuenta a los no dados de baja, por estado de cuenta e ingreso (P-127)', () => {
+    const ahora = new Date('2026-12-26T12:00:00Z');
+    const hace = (dias: number) => new Date(ahora.getTime() - dias * 86_400_000);
+    const u = (estado: string, ultimo_acceso: Date | null = null) => ({ estado, ultimo_acceso });
+    expect(
+      usoDeUsuarios(
+        [
+          u('activo', hace(1)),
+          u('activo', hace(20)),
+          u('activo', hace(40)),
+          u('pre_matriculado'),
+          u('invitado'),
+          u('bloqueado', hace(3)),
+          u('inactivo', hace(2)),
+        ],
+        ahora,
+      ),
+    ).toEqual({
+      activos: 6,
+      con_cuenta: 3,
+      por_activar: 2,
+      bloqueados: 1,
+      ingreso_7d: 2,
+      ingreso_30d: 3,
+    });
   });
 });
