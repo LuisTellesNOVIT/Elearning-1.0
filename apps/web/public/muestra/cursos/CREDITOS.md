@@ -49,7 +49,7 @@ Y para los ocho de T-156 (#593): `video-herramientas.mp4`, `video-guardas.mp4`, 
 
 Y para los ocho de T-164 (#609): `video-iperc.mp4`, `video-ats.mp4`, `video-estres.mp4`, `video-apoyo-emocional.mp4`, `video-hostigamiento.mp4`, `video-queja-proteccion.mp4`, `video-comite-sst.mp4` y `video-inspeccion-interna.mp4`. Las portadas `iperc.jpg`, `estres.jpg`, `hostig.jpg` y `comite.jpg` también son fotos de Unsplash, descargadas el 25/12/2026:
 
-- `iperc.jpg`, RONNAKORN TRIRAGANON: https://images.unsplash.com/photo-1742112125701-6b684d5bc98f
+- `iperc.jpg`, Scott Blake (T-165 #611): https://images.unsplash.com/photo-1541888946425-d81bb19240f5
 - `estres.jpg`, Christina @ wocintechchat.com: https://images.unsplash.com/photo-1573496546038-82f9c39f6365
 - `hostig.jpg`, Vitaly Gariev: https://images.unsplash.com/photo-1758691737568-a1572060ce5a
 - `comite.jpg`, Dylan Gillis: https://images.unsplash.com/photo-1517048676732-d65bc937f952
