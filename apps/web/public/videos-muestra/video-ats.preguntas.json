@@ -1,0 +1,38 @@
+[
+  {
+    "momento": 14.6,
+    "pregunta": "¿Dónde se llena mejor un ATS?",
+    "opciones": [
+      "En la oficina, con calma",
+      "En la camioneta, al llegar",
+      "En el lugar de la tarea"
+    ],
+    "correcta": 2,
+    "bien": "Ahí se ven los peligros de hoy.",
+    "mal": "Desde lejos se escapan peligros. Se llena en el lugar."
+  },
+  {
+    "momento": 34.0,
+    "pregunta": "¿Qué control se puede comprobar?",
+    "opciones": [
+      "«Estar siempre atentos»",
+      "«Poner barreras en la vía»",
+      "«Trabajar de forma segura»"
+    ],
+    "correcta": 1,
+    "bien": "Se puede mirar y decir si está puesto.",
+    "mal": "Eso es un consejo. Un control se puede ver y verificar."
+  },
+  {
+    "momento": 50.2,
+    "pregunta": "Empieza un viento fuerte. ¿Qué haces con la tarea?",
+    "opciones": [
+      "La paro y revisamos el ATS",
+      "La sigo, con más cuidado",
+      "La apuro antes de que empeore"
+    ],
+    "correcta": 0,
+    "bien": "Cambió una condición: se revisa antes de seguir.",
+    "mal": "El viento cambió los peligros. Se para y se revisa el análisis."
+  }
+]

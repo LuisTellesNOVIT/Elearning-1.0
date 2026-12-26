@@ -1,0 +1,30 @@
+[
+  {
+    "momento": 11.3,
+    "pregunta": "Un compañero vive hostigamiento. ¿Qué le dices?",
+    "opciones": [
+      "«No es tu culpa, te acompaño»",
+      "«Mejor no hagas problemas ahora»",
+      "«¿Qué hiciste para eso?»"
+    ],
+    "correcta": 0,
+    "bien": "Apoyo sin juzgar: eso necesita.",
+    "mal": "Esa frase lo culpa o lo hace callar. Dile que no es su culpa y acompáñalo."
+  },
+  {
+    "momento": 24.5,
+    "pregunta": "¿Cómo se puede presentar la queja?",
+    "opciones": ["Solo por escrito y con firma", "Solo con pruebas", "De palabra o por escrito"],
+    "correcta": 2,
+    "bien": "Las dos formas valen. Y otra persona también puede hacerlo.",
+    "mal": "Puede ser de palabra o por escrito, aunque no tengas pruebas."
+  },
+  {
+    "momento": 38.7,
+    "pregunta": "¿Cuándo se cambia de puesto a la víctima?",
+    "opciones": ["Cuando el jefe lo decide", "Solo si ella lo pide", "Siempre que hay una queja"],
+    "correcta": 1,
+    "bien": "Protegerla no es castigarla.",
+    "mal": "No se la mueve si no lo pide. La medida puede recaer en la persona señalada."
+  }
+]
