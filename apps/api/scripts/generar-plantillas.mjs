@@ -11,4 +11,7 @@ await writeFile(
   new URL('plantilla-cliente-y-usuarios.xlsx', destino),
   await generarPlantillaPlanilla(),
 );
-await writeFile(new URL('ejemplo-cliente-y-usuarios.xlsx', destino), await generarEjemploPlanilla());
+await writeFile(
+  new URL('ejemplo-cliente-y-usuarios.xlsx', destino),
+  await generarEjemploPlanilla(),
+);

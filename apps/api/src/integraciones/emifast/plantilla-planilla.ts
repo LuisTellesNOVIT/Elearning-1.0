@@ -461,6 +461,10 @@ export async function leerPlanilla(
 export function fechaDePlanilla(texto: string): string | null {
   const t = texto.trim();
   if (fechaIsoValida(t)) return t;
+  // Una fecha pegada en una celda con formato de texto llega como su número de serie de Excel.
+  if (/^\d{5}$/.test(t)) {
+    return new Date(Date.UTC(1899, 11, 30) + Number(t) * 86_400_000).toISOString().slice(0, 10);
+  }
   const m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(t);
   if (m === null) return null;
   const iso = `${m[3] ?? ''}-${(m[2] ?? '').padStart(2, '0')}-${(m[1] ?? '').padStart(2, '0')}`;

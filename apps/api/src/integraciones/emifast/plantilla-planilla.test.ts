@@ -23,9 +23,7 @@ import {
 // T-167 (#614) · RN-INT-21: la plantilla «cliente y usuarios», su ejemplo y su lectura.
 
 const publicado = (nombre: string) =>
-  readFile(
-    fileURLToPath(new URL(`../../../../web/public/plantillas/${nombre}`, import.meta.url)),
-  );
+  readFile(fileURLToPath(new URL(`../../../../web/public/plantillas/${nombre}`, import.meta.url)));
 const libroDe = async (contenido: Uint8Array) => {
   const libro = new ExcelJS.Workbook();
   await libro.xlsx.load(new Uint8Array(contenido).buffer);
@@ -87,7 +85,13 @@ describe('RN-INT-21 · plantilla de cliente y usuarios (T-167 #614)', () => {
     expect(f.rechazadas).toEqual([]);
     expect(f.avisos).toEqual([]);
     expect(f.validas).toHaveLength(5);
-    expect(f.validas.map((v) => v.tipo_documento)).toEqual(['dni', 'dni', 'ce', 'dni', 'pasaporte']);
+    expect(f.validas.map((v) => v.tipo_documento)).toEqual([
+      'dni',
+      'dni',
+      'ce',
+      'dni',
+      'pasaporte',
+    ]);
     // Solo DNI y nombres; con correo; con sede y puesto.
     expect(f.validas[0]?.cuerpo).toEqual({
       tipo_documento: 'dni',
@@ -95,7 +99,10 @@ describe('RN-INT-21 · plantilla de cliente y usuarios (T-167 #614)', () => {
       nombres: 'Rosa',
       apellido_paterno: 'Prueba',
     });
-    for (const u of [...r.planilla.usuarios.map((x) => x.correo), r.planilla.datosCliente.admin_correo]) {
+    for (const u of [
+      ...r.planilla.usuarios.map((x) => x.correo),
+      r.planilla.datosCliente.admin_correo,
+    ]) {
       if (u !== '') expect(u).toMatch(/@example\.com$/);
     }
   });
@@ -154,11 +161,16 @@ describe('RN-INT-21 · plantilla de cliente y usuarios (T-167 #614)', () => {
   });
 
   it('RN-INT-21 el documento guardado como número y las fechas de Excel se leen como en la plantilla de usuarios', async () => {
-    const libro = await libroDe(await generarPlanilla({ datosCliente: {}, usuarios: [persona(1)] }));
+    const libro = await libroDe(
+      await generarPlanilla({ datosCliente: {}, usuarios: [persona(1)] }),
+    );
     const hoja = libro.getWorksheet(HOJAS_PLANILLA.usuarios);
     if (hoja === undefined) throw new Error('Falta la hoja.');
     hoja.getCell('B2').value = 45392423;
     hoja.getCell('K2').value = new Date('2027-01-15T00:00:00Z');
+    hoja.addRow(['DNI', '00000002', 'Luz', 'Prueba']);
+    hoja.getCell('K3').value = new Date('2027-02-01T00:00:00Z');
+    hoja.getCell('K3').numFmt = 'dd/mm/yyyy';
     // Excel perdió el cero a la izquierda: la fila queda con error, no se adivina.
     hoja.addRow(['DNI', 1234567, 'Ana', 'Prueba']);
     const r = await leerPlanilla(Buffer.from(await libro.xlsx.writeBuffer()));
@@ -168,8 +180,9 @@ describe('RN-INT-21 · plantilla de cliente y usuarios (T-167 #614)', () => {
       nro_documento: '45392423',
       fecha_alta: '2027-01-15',
     });
+    expect(f.validas[1]?.cuerpo).toMatchObject({ fecha_alta: '2027-02-01' });
     expect(f.rechazadas).toEqual([
-      { fila: 3, nro_documento: '1234567', mensaje: 'El DNI debe tener 8 dígitos.' },
+      { fila: 4, nro_documento: '1234567', mensaje: 'El DNI debe tener 8 dígitos.' },
     ]);
   });
 
