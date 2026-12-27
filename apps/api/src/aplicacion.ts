@@ -22,7 +22,9 @@ export const PREFIJO_API = 'v1';
 export function crearDocumentoOpenApi(app: INestApplication): OpenAPIObject {
   const config = new DocumentBuilder()
     .setTitle('NOVIT Learning · API REST v1')
-    .setDescription('Escuela de Prevención FeSeguros. Contrato en docs: 07-api-rest.md.')
+    .setDescription(
+      'Escuela de Prevención FeSeguros. Contrato en docs: 07-api-rest.md. Cabecera X-Marca (solo superadmin): clave de la compañía con la que trabaja; con varias activas, los listados y totales la exigen (422).',
+    )
     .setVersion(VERSION_API)
     .addBearerAuth()
     .build();
@@ -93,6 +95,11 @@ export function configurarAplicacion(app: NestExpressApplication, config: Config
       },
     );
   }
+  // T-173 (#626): la respuesta cambia con la compañía elegida; ningún caché guarda la de otra.
+  app.use((_req: unknown, res: { vary(campo: string): void }, next: () => void) => {
+    res.vary('X-Marca');
+    next();
+  });
   app.setGlobalPrefix(PREFIJO_API);
   // T-61 (#380): cada 5xx avisa por correo al equipo NOVIT con su request_id.
   app.useGlobalFilters(new FiltroErrores(obtenerOpcional(app, ServicioAlertas)));

@@ -28,7 +28,7 @@ import {
   tokenDesdeBase,
   correoLocalDe,
 } from './utilidades.js';
-import { clienteDuenio } from './datos-acceso.js';
+import { claveDeMarca, clienteDuenio } from './datos-acceso.js';
 
 // El correo de la plataforma es una fila única y otro archivo la cambia (CP-NOT-24): se toma el turno
 // compartido para que sus correos no se desvíen mientras corren estas pruebas.
@@ -327,16 +327,20 @@ describe('HU-S01 · Consola de clientes (#90)', () => {
     expect(c(ae).error.codigo).toBe('SIN_PERMISO');
     expect((await como(e.usuarios.adminAndina).post('/empresas', alta())).status).toBe(403);
 
-    for (const id of [e.andina, e.mineraSur]) {
-      const r = await como(e.usuarios.superadmin).get(
-        `/empresas?q=${encodeURIComponent(e.sufijo)}`,
-      );
+    // T-173 (#626): el superadmin ve las dos, de una en una.
+    for (const [id, aseguradora] of [
+      [e.andina, e.feseguros],
+      [e.mineraSur, e.otraAseguradora],
+    ] as const) {
+      const r = await como(e.usuarios.superadmin)
+        .get(`/empresas?q=${encodeURIComponent(e.sufijo)}`)
+        .set('X-Marca', await claveDeMarca(bd, aseguradora));
       expect(r.status).toBe(200);
       expect((await como(e.usuarios.superadmin).get(`/empresas/${id}`)).status).toBe(200);
     }
-    const sa = await como(e.usuarios.superadmin).get(
-      '/empresas?por_pagina=100&q=minera%20del%20sur',
-    );
+    const sa = await como(e.usuarios.superadmin)
+      .get('/empresas?por_pagina=100&q=minera%20del%20sur')
+      .set('X-Marca', await claveDeMarca(bd, e.otraAseguradora));
     expect((sa.body as { datos: { id: string }[] }).datos.map((d) => d.id)).toContain(e.mineraSur);
   });
 
@@ -391,6 +395,7 @@ describe('HU-S01 · Consola de clientes (#90)', () => {
 
     const r = await como(e.usuarios.superadmin)
       .get(`/empresas?origen=emifast&q=${encodeURIComponent('andina ' + e.sufijo)}`)
+      .set('X-Marca', await claveDeMarca(bd, e.feseguros))
       .expect(200);
     const cuerpo = r.body as {
       indicadores: Record<string, unknown>;
@@ -421,6 +426,7 @@ describe('HU-S01 · Consola de clientes (#90)', () => {
     // El filtro y la búsqueda traen solo lo que corresponde.
     const todas = await como(e.usuarios.superadmin)
       .get('/empresas?origen=emifast&q=ANDINA&por_pagina=100')
+      .set('X-Marca', await claveDeMarca(bd, e.feseguros))
       .expect(200);
     for (const d of (todas.body as typeof cuerpo).datos) {
       expect(d.origen).toBe('emifast');
@@ -428,6 +434,7 @@ describe('HU-S01 · Consola de clientes (#90)', () => {
     }
     const manual = await como(e.usuarios.superadmin)
       .get(`/empresas?origen=manual&q=${encodeURIComponent(e.sufijo)}`)
+      .set('X-Marca', await claveDeMarca(bd, e.feseguros))
       .expect(200);
     expect((manual.body as typeof cuerpo).datos.map((d) => d.id)).not.toContain(andina);
 

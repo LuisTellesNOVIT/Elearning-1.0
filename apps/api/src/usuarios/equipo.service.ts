@@ -204,7 +204,7 @@ export class EquipoService {
     const aseguradoraId =
       dto.rol === 'admin_aseguradora'
         ? await this.bd.conAlcance(alcance, (tx) =>
-            aseguradoraDelAlta(tx, dto.aseguradora_id ?? null),
+            aseguradoraDelAlta(tx, dto.aseguradora_id ?? alcance.marca?.id ?? null),
           )
         : null;
     const errores = [...v.errores];

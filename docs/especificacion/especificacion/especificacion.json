@@ -7759,6 +7759,13 @@
      "reglas": "RN-ORG-09"
     },
     {
+     "metodo": "GET",
+     "ruta": "/marcas/registro/{id}",
+     "descripcion": "Compañía a la que pertenece un registro de la consola (empresa, usuario, curso, certificado, ruta o lead): { clave } o null si es de todas. Sirve para que un enlace a un registro de otra compañía cambie a ella (T-173, #626).",
+     "roles": "SA",
+     "reglas": "RN-ORG-02"
+    },
+    {
      "metodo": "POST",
      "ruta": "/auth/login",
      "descripcion": "Login con correo o documento (DNI, CE o pasaporte, decisión #39) + contraseña o PIN. Responde tokens o {requiere_2fa:true, canal, desafio_id}. Si el documento o el correo y la clave coinciden en más de una empresa, pide elegir la empresa después de validar la clave (decisiones #4 y #116). El selector responde 200 {requiere_empresa:true, empresas:[{id, nombre}]} sin tokens y la web repite el login con empresa_id; con una sola aseguradora, el documento se busca en todas sus empresas (decisión #130). En el primer ingreso entrega los tokens con debe_cambiar_password:true (decisión #130). Empresa suspendida o dada de baja: RN-ORG-03 (decisión #146). Acepta de 9 a 12 dígitos como CE o pasaporte; con 7 dígitos o menos sigue siendo un DNI mal escrito (CP-SEG-02) (P-144, #278). marca (opcional): la clave de la ruta /{clave}/ingresar; solo busca cuentas de esa aseguradora (T-172 #625).",
@@ -7899,7 +7906,7 @@
     {
      "metodo": "GET",
      "ruta": "/empresas",
-     "descripcion": "Lista empresas del alcance (AA sus empresas, SA todas); filtros estado, rubro, origen y búsqueda por razón social o RUC (sin mayúsculas ni tildes). Orden por razón social; paginación de 50, hasta 100. Indicadores del alcance: clientes activos (empresa.estado = activa), usuarios activos totales (P-127: no dados de baja), usuarios que ingresaron en los últimos 30 días (ultimo_acceso), en número y en % de los activos (el indicador de «uso»), y cumplimiento consolidado (RN-REP-04). Columnas: razón social y RUC, origen, estado, usuarios activos, % que ingresó en 30 días, % de cumplimiento y fecha de alta. Sin planes, pagos, almacenamiento ni «Entrar como soporte» (decisión #45) (P-136, #257). «Usuarios activos» (P-163, #344): cuenta todas las cuentas no dadas de baja (pre_matriculado, invitado, activo y bloqueado); el % de ingreso en 30 días es quienes tienen ultimo_acceso en los últimos 30 días sobre ese total, redondeado al entero (30 de 48 → 63 %, CP-ORG-16).",
+     "descripcion": "Lista empresas del alcance (AA sus empresas, SA las de la compañía elegida, X-Marca); filtros estado, tipo (cliente o plan_salud, T-173 #626), rubro, origen y búsqueda por razón social o RUC (sin mayúsculas ni tildes). Orden por razón social; paginación de 50, hasta 100. Indicadores del alcance: clientes activos (empresa.estado = activa), usuarios activos totales (P-127: no dados de baja), usuarios que ingresaron en los últimos 30 días (ultimo_acceso), en número y en % de los activos (el indicador de «uso»), y cumplimiento consolidado (RN-REP-04). Columnas: razón social y RUC, origen, estado, usuarios activos, % que ingresó en 30 días, % de cumplimiento y fecha de alta. Sin planes, pagos, almacenamiento ni «Entrar como soporte» (decisión #45) (P-136, #257). «Usuarios activos» (P-163, #344): cuenta todas las cuentas no dadas de baja (pre_matriculado, invitado, activo y bloqueado); el % de ingreso en 30 días es quienes tienen ultimo_acceso en los últimos 30 días sobre ese total, redondeado al entero (30 de 48 → 63 %, CP-ORG-16).",
      "roles": "AA SA",
      "reglas": "RN-ORG-02, RN-REP-04"
     },

@@ -9,7 +9,7 @@
  * - La API (`/v1/*`) nunca se guarda aquí: los archivos de las lecciones los baja la web con las URL
  *   firmadas y los guarda en su propio caché, que se borra al cerrar sesión (CP-PRO-24).
  */
-const CACHE_ESTATICOS = 'novit-estaticos-v2';
+const CACHE_ESTATICOS = 'novit-estaticos-v1';
 const CACHE_PAGINAS = 'novit-paginas';
 const PAGINA_SIN_CONEXION = '/sin-conexion.html';
 const PUBLICOS = [

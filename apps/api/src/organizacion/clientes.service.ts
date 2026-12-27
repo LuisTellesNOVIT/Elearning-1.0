@@ -372,7 +372,7 @@ export class ClientesService {
       alcance.alcance === 'aseguradora'
         ? alcance.aseguradora_id
         : await this.bd.conAlcance(alcance, (tx) =>
-            aseguradoraDelAlta(tx, dto.aseguradora_id ?? alcance.marca?.id ?? null),
+            aseguradoraDelAlta(tx, alcance.marca?.id ?? dto.aseguradora_id ?? null),
           );
     const datos = validarAltaEmpresa(dto, aseguradoraId ?? null);
     return this.darDeAlta(alcance, { ...datos, origen: 'manual' }, ip);

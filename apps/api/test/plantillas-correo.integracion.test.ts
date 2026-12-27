@@ -19,7 +19,7 @@ import {
   momentosDelCorreo,
 } from '../src/notificaciones/plantillas/momento-correo.js';
 import { crearCategoria, crearCurso, crearMatricula } from './cursos-apoyo.js';
-import { clienteDuenio, URL_PRUEBAS } from './datos-acceso.js';
+import { claveDeMarca, clienteDuenio, URL_PRUEBAS } from './datos-acceso.js';
 import { crearEscenario, type Escenario } from './escenario.js';
 import {
   CABECERA_USUARIO_PRUEBA,
@@ -127,7 +127,8 @@ const pedir = (
   return cuerpo === undefined ? r : r.send(cuerpo);
 };
 const lista = async (quien: string): Promise<Plantilla[]> => {
-  const r = await pedir(quien, 'get', '');
+  // Solo cuenta para el superadmin (T-173 #626).
+  const r = await pedir(quien, 'get', '').set('X-Marca', await claveDeMarca(bd, e.feseguros));
   expect(r.status).toBe(200);
   return (r.body as { plantillas: Plantilla[] }).plantillas;
 };

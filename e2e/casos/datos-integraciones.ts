@@ -6,7 +6,7 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
-import { crearCuenta, type Cuenta } from './datos-acceso.js';
+import { conCompania, crearCuenta, type Cuenta } from './datos-acceso.js';
 import { bd } from './datos.js';
 import { ARCHIVO_DNS } from './rutas.js';
 
@@ -44,8 +44,10 @@ export interface Superadmin extends Cuenta {
  * Superadmin con su app autenticadora registrada y una sesión abierta en el navegador SIN 2FA en
  * los últimos 10 minutos (RN-SEG-11): la sesión se crea en la base con su cookie de refresh, como
  * la que dejó un ingreso anterior. La pantalla pide el token con POST /auth/refresh al cargar.
+ * T-173 (#626): entra con una compañía ya elegida, la de `compania` (id de una empresa o aseguradora)
+ * o, si falta, la de la semilla. Un enlace a un registro de otra cambia a esa.
  */
-export async function superadminEnNavegador(page: Page): Promise<Superadmin> {
+export async function superadminEnNavegador(page: Page, compania?: string): Promise<Superadmin> {
   const cuenta = await crearCuenta('superadmin', { nombres: 'Soporte', apellido: 'NOVIT' });
   const totp = Array.from(randomBytes(32), (b) =>
     'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.charAt(b % 32),
@@ -72,6 +74,16 @@ export async function superadminEnNavegador(page: Page): Promise<Superadmin> {
       sameSite: 'Lax',
     },
   ]);
+  const id =
+    compania ??
+    (await emifastSemilla()).aseguradora_id ??
+    (await bd().aseguradora.findFirstOrThrow({ orderBy: { creado_en: 'asc' } })).id;
+  const marca = (await conCompania(id))['X-Marca'];
+  await page.addInitScript((clave) => {
+    if (window.sessionStorage.getItem('novit-compania') === null) {
+      window.sessionStorage.setItem('novit-compania', clave);
+    }
+  }, marca);
   return { ...cuenta, totp };
 }
 
@@ -112,6 +124,7 @@ export async function guardarSecretosDe(
 
 export interface FilaIntegracion {
   id: string;
+  aseguradora_id: string | null;
   activa: boolean;
   estado: string;
   config: unknown;

@@ -317,7 +317,7 @@ Cuando(
   async ({ page, mundo }) => {
     const e = estado(mundo);
     await page.context().clearCookies();
-    await superadminEnNavegador(page);
+    await superadminEnNavegador(page, exigir(e.andina, 'Empresa Andina').empresa);
     await page.goto(`/consola/clientes/${exigir(e.andina, 'Empresa Andina').empresa}/reportes`);
     exigir(e.lecturas, 'las lecturas').superadmin = await leerPestanas(
       page,

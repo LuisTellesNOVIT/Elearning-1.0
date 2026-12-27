@@ -10,7 +10,7 @@ import { resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { hash } from '@node-rs/argon2';
 import { expect, type Page } from '@playwright/test';
-import { api, cantidadCodigos2fa, ultimoCodigo2fa } from './datos-acceso.js';
+import { api, conCompania, cantidadCodigos2fa, ultimoCodigo2fa } from './datos-acceso.js';
 import { crearEmpresaConEnlace, type EmpresaActivacion } from './datos-activacion.js';
 import { momentoDeDia } from './datos-automatizaciones.js';
 import { entornoTareas } from './datos-certificados.js';
@@ -219,8 +219,15 @@ export interface ResumenAseguradora {
 }
 
 /** GET /aseguradora/activacion con el token dado. */
-export async function resumenAseguradora(token: string): Promise<ResumenAseguradora> {
-  const r = await api('GET', '/aseguradora/activacion', { token });
+export async function resumenAseguradora(
+  token: string,
+  /** El superadmin elige la compañía (T-173 #626). */
+  compania?: string,
+): Promise<ResumenAseguradora> {
+  const r = await api('GET', '/aseguradora/activacion', {
+    token,
+    ...(compania === undefined ? {} : { cabeceras: await conCompania(compania) }),
+  });
   expect(r.estado, JSON.stringify(r.cuerpo)).toBe(200);
   return r.cuerpo as unknown as ResumenAseguradora;
 }

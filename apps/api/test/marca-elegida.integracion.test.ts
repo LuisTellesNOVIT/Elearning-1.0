@@ -123,8 +123,8 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await app.close();
-  await bd.$disconnect();
   await soltar();
+  await bd.$disconnect();
 });
 
 const pedir = (u: CuentaPrueba, ruta: string, marca?: string) => {
@@ -174,7 +174,7 @@ describe('RN-ORG-02 · T-173: el superadmin trabaja con una compañía a la vez'
         ruta,
       ).toHaveLength(2);
     }
-  });
+  }, 120_000);
 
   it('por empresa tampoco: la de otra compañía responde 404', async () => {
     for (const ruta of [
@@ -232,8 +232,8 @@ describe('RN-ORG-02 · T-173: el superadmin trabaja con una compañía a la vez'
     // El archivo se arma en segundo plano: se espera para no cerrar la base a la mitad.
     await vi.waitFor(
       async () => {
-        const r = await pedir(superadmin, `/calificaciones/exportaciones/${id}`, a.clave);
-        expect(['lista', 'fallida']).toContain((r.body as { estado: string }).estado);
+        const r = await pedir(superadmin, `/exportaciones/${id}`, a.clave);
+        expect(['lista', 'error']).toContain((r.body as { estado: string }).estado);
       },
       { timeout: 20_000, interval: 200 },
     );

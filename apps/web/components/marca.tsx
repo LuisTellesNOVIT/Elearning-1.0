@@ -2,14 +2,13 @@
 /** Marca de la aseguradora en las pantallas (T-173 #626, RN-ORG-07). La resolución está en lib/marca.ts. */
 import { appDe } from '../lib/app-instalada';
 import {
-  CLAVE_MARCA_PREDETERMINADA,
   conVocabulario,
   marcaPorClave,
   MARCAS,
   type MarcaPortal,
 } from '@novit/reglas';
 import { companiaElegida } from '../lib/compania';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useLayoutEffect, useSyncExternalStore } from 'react';
 import {
   claveDeRuta,
@@ -20,7 +19,6 @@ import {
   suscribirMarca,
   textoEnPantalla,
 } from '../lib/marca';
-import { llamarApi } from '../lib/sesion';
 
 const useEfectoPrevio = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
@@ -64,9 +62,9 @@ export function tituloConMarca(titulo: string, m: MarcaPortal): string {
   }
   // En una IAFAS los clientes de la consola son los planes.
   if (m.tipo === 'iafas') {
-    sinMarca = conVocabulario(
-      sinMarca.replace(/\bClientes\b/, 'Planes y empresas').replace(/\bdel cliente\b/, 'del plan'),
-      m.tipo,
+    sinMarca = conVocabulario(sinMarca.replace(/\bdel cliente\b/, 'del plan'), m.tipo).replace(
+      /\bClientes\b/,
+      'Planes y empresas',
     );
   }
   if (sinMarca !== '' && !sinMarca.includes(' · ')) return `${sinMarca} · ${m.nombrePortal}`;
@@ -112,22 +110,5 @@ export function MarcaDocumento() {
     };
   }, [m]);
 
-  return null;
-}
-
-/**
- * `/ingresar` sin marca: si la base tiene una sola aseguradora activa, usa su login (en producción
- * existe una sola). Con varias, o si la API no responde, queda FeSeguros.
- */
-export function MarcaUnica() {
-  const router = useRouter();
-  useEffect(() => {
-    void llamarApi<{ clave: string }[]>('/marcas', { metodo: 'GET' }).then((r) => {
-      const unica = r.ok && Array.isArray(r.datos) && r.datos.length === 1 ? r.datos[0] : null;
-      if (unica && unica.clave !== CLAVE_MARCA_PREDETERMINADA && claveDeRuta(`/${unica.clave}`)) {
-        router.replace(`/${unica.clave}/ingresar`);
-      }
-    });
-  }, [router]);
   return null;
 }
