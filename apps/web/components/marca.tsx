@@ -82,7 +82,7 @@ export function tituloConMarca(titulo: string, m: MarcaPortal): string {
 
 /** En la consola manda la compañía de esta pestaña: otra pestaña puede estar en otra (lib/compania.ts). */
 const marcaRecordada = (ruta: string): string | null =>
-  (ruta.startsWith('/consola') ? companiaElegida() : null) ?? marcaGuardada();
+  (/^\/(consola|admin)\//.test(ruta) ? companiaElegida() : null) ?? marcaGuardada();
 
 /** Va una vez en la página: aplica la marca al navegar sin recarga, el título y el color del navegador. */
 export function MarcaDocumento() {
