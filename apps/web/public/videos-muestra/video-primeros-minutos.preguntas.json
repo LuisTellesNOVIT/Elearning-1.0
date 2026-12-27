@@ -1,0 +1,38 @@
+[
+  {
+    "momento": 19.3,
+    "pregunta": "¿Qué hora anotas?",
+    "opciones": [
+      "La hora en que empezó todo",
+      "La hora en que llegó la ambulancia",
+      "La hora de su última comida"
+    ],
+    "correcta": 0,
+    "bien": "De esa hora depende qué tratamiento le pueden dar.",
+    "mal": "Anota a qué hora empezaron las señales."
+  },
+  {
+    "momento": 31.5,
+    "pregunta": "Carmen pide un vaso de agua. ¿Qué haces?",
+    "opciones": [
+      "Se lo doy a sorbos pequeños",
+      "Le doy una infusión tibia",
+      "Le explico que debe esperar"
+    ],
+    "correcta": 2,
+    "bien": "En un derrame puede fallar la forma de tragar.",
+    "mal": "No le des nada por la boca: puede atorarse."
+  },
+  {
+    "momento": 38.2,
+    "pregunta": "Don Lucho quiere ir manejando al hospital. ¿Qué le dices?",
+    "opciones": [
+      "«Anda despacio y con las luces prendidas»",
+      "«Tú no manejas: ya llamé al 106»",
+      "«Espera a que se te pase y luego vas»"
+    ],
+    "correcta": 1,
+    "bien": "Puede desmayarse en el camino. La ayuda va hacia él.",
+    "mal": "Quien tiene señales no maneja. Llama al 106."
+  }
+]

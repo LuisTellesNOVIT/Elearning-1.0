@@ -1,0 +1,153 @@
+{
+  "codigo": "INFART",
+  "peligros": {
+    "titulo": "Encuentra los 4 peligros para la salud",
+    "intro": "A Carmen se le cayó un lado de la cara mientras veía televisión. Su familia quiere ayudar, pero comete errores.",
+    "pista": "Mira qué le ofrecen, qué tiene en la mano él y quién quiere manejar.",
+    "imagen": "peligros.webp",
+    "alt": "Una señora sentada en su sala con un lado de la cara caído; su familia la rodea con un vaso, unas pastillas, unas llaves y un teléfono",
+    "puntos": [
+      {
+        "nombre": "Vaso y plato",
+        "peligro": true,
+        "titulo": "Le ofrecen comida y agua.",
+        "texto": "En un derrame puede costar tragar. Si come o bebe, se puede atorar.",
+        "caja": [42.5, 68, 14, 18]
+      },
+      {
+        "nombre": "Pastillas",
+        "peligro": true,
+        "titulo": "Le quieren dar pastillas por su cuenta.",
+        "texto": "Algunas pueden empeorar un derrame. Solo se dan si lo indica el personal de salud.",
+        "caja": [62.5, 46, 9.4, 16]
+      },
+      {
+        "nombre": "Llaves del auto",
+        "peligro": true,
+        "titulo": "Quieren que ella misma maneje.",
+        "texto": "Puede desmayarse en el camino. Se llama al 106 y se espera la ayuda.",
+        "caja": [91, 66.5, 11, 16]
+      },
+      {
+        "nombre": "Cama lista",
+        "peligro": true,
+        "titulo": "Le preparan la cama para que se le pase.",
+        "texto": "Dormir hace perder minutos valiosos. Ante una señal, se pide ayuda de inmediato.",
+        "caja": [13, 72, 22, 28]
+      },
+      {
+        "nombre": "Llamada",
+        "peligro": false,
+        "titulo": "El nieto está llamando al 106.",
+        "texto": "Bien: es lo primero que hay que hacer. Sigue buscando.",
+        "caja": [79.2, 40, 9.6, 17]
+      },
+      {
+        "nombre": "Hora anotada",
+        "peligro": false,
+        "titulo": "Anotaron a qué hora empezó.",
+        "texto": "Bien: ese dato ayuda a elegir el tratamiento. Aquí no está el problema.",
+        "caja": [53, 24, 12, 18]
+      }
+    ]
+  },
+  "pasos": {
+    "parte": 2,
+    "titulo": "¿Qué haces en los primeros minutos?",
+    "intro": "Tu tío siente un peso en el pecho y suda frío. Está despierto y sentado contigo en la sala.",
+    "cierre": "Cada minuto que ganas protege su corazón.",
+    "pasos": [
+      {
+        "titulo": "Reconoce la señal",
+        "texto": "Peso en el pecho y sudor frío: es una emergencia",
+        "porque": "Primero hay que aceptar que es grave. Si no, nadie pide ayuda."
+      },
+      {
+        "titulo": "Llama al 106",
+        "texto": "Di qué pasa, la dirección y una referencia",
+        "porque": "Ya sabes que es una emergencia. La ayuda tarda en llegar, así que se pide antes que nada."
+      },
+      {
+        "titulo": "Anota la hora",
+        "texto": "A qué hora empezó la molestia",
+        "porque": "La ayuda está en camino. Ese dato se olvida rápido, escríbelo ahora."
+      },
+      {
+        "titulo": "Haz que descanse",
+        "texto": "Sentado, con la ropa floja y sin comer nada",
+        "porque": "Ya tienes la hora. Mientras esperan, su corazón necesita reposo."
+      },
+      {
+        "titulo": "Ten todo listo",
+        "texto": "DNI, recetas y la puerta abierta",
+        "porque": "Él ya está descansando. Falta preparar lo que pedirá la ambulancia."
+      },
+      {
+        "titulo": "Entrega los datos",
+        "texto": "Cuenta al equipo qué viste y desde qué hora",
+        "porque": "Esto va cuando llega la ambulancia. Antes hay que tener todo preparado."
+      }
+    ]
+  },
+  "decidir": {
+    "intro": "Dos decisiones para cuidarte y cuidar a tu familia:",
+    "decisiones": [
+      {
+        "pregunta": "Tu mamá tiene náuseas, dolor de espalda y un cansancio enorme que empezó de golpe. Dice que le cayó mal el ceviche. ¿Qué haces?",
+        "imagen": "d1.webp",
+        "alt": "Una señora sentada en la cocina con la mano en la espalda y cara de malestar",
+        "opciones": [
+          {
+            "texto": "Le preparo una manzanilla y espero a que le pase",
+            "correcta": false,
+            "titulo": "Pasó una hora y se sintió peor.",
+            "porque": "En las mujeres, un infarto puede parecer malestar del estómago. Esperar quita tiempo.",
+            "imagen": "d1-a.webp"
+          },
+          {
+            "texto": "La llevo a recostarse y apago la luz del cuarto",
+            "correcta": false,
+            "titulo": "Se quedó sola y nadie notó que empeoraba.",
+            "porque": "Con estas señales no se deja sola a la persona ni se espera a que duerma.",
+            "imagen": "d1-b.webp"
+          },
+          {
+            "texto": "Llamo al 106 y me quedo con ella mientras llega",
+            "correcta": true,
+            "titulo": "La revisaron a tiempo.",
+            "porque": "Si no era el corazón, fue solo un susto. Si lo era, ganaste minutos valiosos.",
+            "imagen": "d1-c.webp"
+          }
+        ]
+      },
+      {
+        "pregunta": "Tu vecino habla enredado y se le cae un brazo. Su esposa dice que empezó hace diez minutos. ¿Qué haces?",
+        "imagen": "d2.webp",
+        "alt": "Un vecino apoyado en su puerta con un brazo caído y su esposa a su lado",
+        "opciones": [
+          {
+            "texto": "Le froto el brazo con alcohol para que reaccione",
+            "correcta": false,
+            "titulo": "El brazo siguió igual y pasaron más minutos.",
+            "porque": "El problema está en el cerebro, no en el brazo. Frotarlo solo quita tiempo.",
+            "imagen": "d2-a.webp"
+          },
+          {
+            "texto": "Llamo al 106 y anoto la hora en que empezó",
+            "correcta": true,
+            "titulo": "En el hospital supieron qué tratamiento dar.",
+            "porque": "La hora de inicio es clave para decidir el tratamiento de un derrame.",
+            "imagen": "d2-b.webp"
+          },
+          {
+            "texto": "Le doy una aspirina y lo siento a descansar",
+            "correcta": false,
+            "titulo": "La pastilla podía empeorar un sangrado.",
+            "porque": "Sin exámenes no se sabe qué tipo de derrame es. No des medicinas por tu cuenta.",
+            "imagen": "d2-c.webp"
+          }
+        ]
+      }
+    ]
+  }
+}
