@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppModule } from '../src/app.module.js';
 import { configurarAplicacion } from '../src/aplicacion.js';
 import { crearCategoria, crearCurso, crearMatricula, type CursoCreado } from './cursos-apoyo.js';
+import { claveDeMarca } from './datos-acceso.js';
 import { crearEscenario, type Escenario } from './escenario.js';
 import { CABECERA_USUARIO_PRUEBA, configuracionDePrueba, tokenDesdeBase } from './utilidades.js';
 
@@ -59,10 +60,14 @@ describe('HU-T04 · Detalle del curso y reseña (#64)', () => {
   /** Supervisor de Planta Lima sin el rol trabajador. */
   let supervisorSolo: string;
 
+  /** T-173 (#626): el superadmin trabaja con una compañía a la vez. */
+  let marca: string;
+
   beforeAll(async () => {
     if (url === '') throw new Error('Falta DATABASE_URL_PRUEBAS con un PostgreSQL de prueba.');
     bd = crearClientePrisma(url);
     e = await crearEscenario(bd);
+    marca = await claveDeMarca(bd, e.feseguros);
     categoria = await crearCategoria(bd, 'Seguridad');
     const rolDe = async (clave: string) =>
       (await bd.rol.findUniqueOrThrow({ where: { clave } })).id;
@@ -118,7 +123,12 @@ describe('HU-T04 · Detalle del curso y reseña (#64)', () => {
 
   const como = (usuarioId: string | null) => {
     const conSesion = (r: request.Test) =>
-      usuarioId === null ? r : r.set(CABECERA_USUARIO_PRUEBA, usuarioId);
+      usuarioId === null
+        ? r
+        : r.set({
+            [CABECERA_USUARIO_PRUEBA]: usuarioId,
+            ...(usuarioId === e.usuarios.superadmin ? { 'X-Marca': marca } : {}),
+          });
     return {
       get: (ruta: string) => conSesion(request(servidor).get(`/v1${ruta}`)),
       put: (ruta: string, cuerpo?: object) =>

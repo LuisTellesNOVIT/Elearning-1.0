@@ -12,6 +12,7 @@ import type { ColasMemoria } from '../src/infraestructura/colas/colas-memoria.js
 import { SERVICIO_COLAS } from '../src/infraestructura/colas/servicio-colas.js';
 import { crearCategoria, crearCurso, crearMatricula, type CursoCreado } from './cursos-apoyo.js';
 import {
+  claveDeMarca,
   clienteDuenio,
   crearCuenta,
   crearEmpresa,
@@ -52,6 +53,7 @@ let comun: CursoCreado;
 let deSeguros: CursoCreado;
 let administradora: CuentaPrueba;
 let superadmin: CuentaPrueba;
+let marcaSalud: string;
 let plan: Grupo;
 let cliente: Grupo;
 let seguros: Grupo;
@@ -254,6 +256,7 @@ beforeAll(async () => {
     rol: 'admin_aseguradora',
   });
   superadmin = await crearCuenta(bd, { empresaId: null, rol: 'superadmin' });
+  marcaSalud = await claveDeMarca(bd, c.aseguradoraId);
 
   const configuracion = configuracionDePrueba({ DATABASE_URL: URL_PRUEBAS });
   const modulo = await Test.createTestingModule({
@@ -273,7 +276,13 @@ afterAll(async () => {
 });
 
 const como = (u: CuentaPrueba, metodo: 'get' | 'post' | 'patch', ruta: string) =>
-  request(servidor)[metodo](`/v1${ruta}`).set(CABECERA_USUARIO_PRUEBA, u.id);
+  request(servidor)
+    [metodo](`/v1${ruta}`)
+    .set({
+      [CABECERA_USUARIO_PRUEBA]: u.id,
+      // El superadmin trabaja con una compañía a la vez (T-173 #626).
+      ...(u === superadmin ? { 'X-Marca': marcaSalud } : {}),
+    });
 
 /** Todo lo que puede leer un gestor o un asesor y podría asociar una persona con un curso. */
 const SALIDAS = (g: Grupo, u: CuentaPrueba, curso: string): string[] => [

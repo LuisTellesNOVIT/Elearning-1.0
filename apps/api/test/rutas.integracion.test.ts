@@ -15,6 +15,7 @@ import {
   TEMA_MATRICULA_RUTAS,
 } from '../src/rutas/matricula-rutas.service.js';
 import { crearCategoria, crearCurso, crearMatricula, type CursoCreado } from './cursos-apoyo.js';
+import { claveDeMarca } from './datos-acceso.js';
 import { crearEscenario, type Escenario } from './escenario.js';
 import { CABECERA_USUARIO_PRUEBA, configuracionDePrueba, tokenDesdeBase } from './utilidades.js';
 
@@ -54,10 +55,14 @@ describe('HU-A07 · Rutas de aprendizaje (#80)', () => {
   let rolTrabajador: string;
   let n = 0;
 
+  /** T-173 (#626): el superadmin trabaja con una compañía a la vez. */
+  let marca: string;
+
   beforeAll(async () => {
     if (url === '') throw new Error('Falta DATABASE_URL_PRUEBAS con un PostgreSQL de prueba.');
     bd = crearClientePrisma(url);
     e = await crearEscenario(bd);
+    marca = await claveDeMarca(bd, e.feseguros);
     categoria = await crearCategoria(bd, 'Seguridad');
     rolTrabajador = (await bd.rol.findUniqueOrThrow({ where: { clave: 'trabajador' } })).id;
     const config = configuracionDePrueba({ DATABASE_URL: url });
@@ -78,7 +83,13 @@ describe('HU-A07 · Rutas de aprendizaje (#80)', () => {
   });
 
   const como = (quien: string | null) => {
-    const con = (r: request.Test) => (quien === null ? r : r.set(CABECERA_USUARIO_PRUEBA, quien));
+    const con = (r: request.Test) =>
+      quien === null
+        ? r
+        : r.set({
+            [CABECERA_USUARIO_PRUEBA]: quien,
+            ...(quien === e.usuarios.superadmin ? { 'X-Marca': marca } : {}),
+          });
     return {
       get: (ruta: string) => con(request(servidor).get(`/v1${ruta}`)),
       post: (ruta: string, cuerpo: object = {}) =>
