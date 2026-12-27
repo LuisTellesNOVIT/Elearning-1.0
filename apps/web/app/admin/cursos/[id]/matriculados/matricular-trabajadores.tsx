@@ -88,7 +88,7 @@ export function MatricularTrabajadores({
     } else if (!abierto && d.open) {
       d.close();
     }
-  }, [abierto, empresaId]);
+  }, [abierto, empresaId, tx]);
 
   useEffect(() => {
     if (!abierto) return;
@@ -111,7 +111,7 @@ export function MatricularTrabajadores({
     return () => {
       window.clearTimeout(t);
     };
-  }, [abierto, filtro]);
+  }, [abierto, filtro, tx]);
 
   async function verMas() {
     setCargando(true);

@@ -89,7 +89,7 @@ function ContenidoClientes({ perfil }: { perfil: Perfil }) {
     return () => {
       vigente = false;
     };
-  }, [filtros, permitido, recarga]);
+  }, [filtros, permitido, recarga, tx]);
 
   if (!permitido) {
     return <Alerta tono="error">No tienes permiso para ver esta sección.</Alerta>;

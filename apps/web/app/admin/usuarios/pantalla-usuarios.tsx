@@ -29,6 +29,7 @@ export function PantallaUsuarios() {
 }
 
 function ContenidoUsuarios({ perfil }: { perfil: Perfil }) {
+  const tx = useTexto();
   const [catalogos, setCatalogos] = useState<Catalogos>({ sedes: [], areas: [], puestos: [] });
   const [error, setError] = useState<string | null>(null);
 
@@ -43,14 +44,13 @@ function ContenidoUsuarios({ perfil }: { perfil: Perfil }) {
             e instanceof ErrorApi ? e.message : tx('No pudimos cargar las sedes y puestos.'),
           );
         }),
-    [],
+    [tx],
   );
 
   useEffect(() => {
     void cargarCatalogos();
   }, [cargarCatalogos]);
 
-  const tx = useTexto();
   const puedeGestionar = perfil.roles.some((c) => GESTIONAN.has(c));
 
   return (

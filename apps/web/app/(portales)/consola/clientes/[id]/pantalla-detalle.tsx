@@ -75,7 +75,7 @@ function ContenidoDetalle({ id, perfil }: { id: string; perfil: Perfil }) {
     } catch (e) {
       setError(e instanceof ErrorApi ? e.message : tx('No pudimos cargar la empresa.'));
     }
-  }, [id]);
+  }, [id, tx]);
 
   // RN-USR-05 (P-168 #368): enlace nuevo de 7 días; el anterior queda anulado. Uno por hora.
   async function reenviar(a: AdminEmpresa, canal: 'correo' | 'copiar') {
@@ -106,7 +106,7 @@ function ContenidoDetalle({ id, perfil }: { id: string; perfil: Perfil }) {
     return () => {
       vigente = false;
     };
-  }, [id]);
+  }, [id, tx]);
 
   const volver = (
     <Link className={estilos.volver} href="/consola/clientes">
