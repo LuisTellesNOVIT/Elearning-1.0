@@ -6328,7 +6328,7 @@
     },
     {
      "codigo": "RN-ORG-02",
-     "regla": "Toda empresa pertenece a una aseguradora. Un admin_aseguradora solo ve empresas de su aseguradora. Una empresa fuera de su alcance responde 404 NO_ENCONTRADO, sin revelar que existe (decisión #9).",
+     "regla": "Toda empresa pertenece a una aseguradora. Un admin_aseguradora solo ve empresas de su aseguradora. Una empresa fuera de su alcance responde 404 NO_ENCONTRADO, sin revelar que existe (decisión #9). El superadmin ve todas las aseguradoras, pero elige una y trabaja solo con esa: lo que lee, crea y modifica es de ella, y un registro de otra responde 404. Las cuentas de NOVIT, los cursos generales y los textos base son comunes (T-173, #626).",
      "mensaje": "Guard de alcance + RLS por aseguradora_id.",
      "capa": "API+BD",
      "http": "404"
@@ -8064,14 +8064,14 @@
     {
      "metodo": "GET",
      "ruta": "/consola/usuarios",
-     "descripcion": "Menú «Equipo» de la consola (P-157, #321): lista los usuarios con rol admin_aseguradora o superadmin, con nombre, documento, correo, rol, aseguradora (para admin_aseguradora) y estado (invitado, activo, inactivo). No trae trabajadores, supervisores ni admins de empresa.",
+     "descripcion": "Menú «Equipo» de la consola (P-157, #321): lista los usuarios con rol admin_aseguradora o superadmin, con nombre, documento, correo, rol, aseguradora (para admin_aseguradora) y estado (invitado, activo, inactivo). No trae trabajadores, supervisores ni admins de empresa. Con una compañía elegida (X-Marca) trae los superadmin y solo los admin_aseguradora de esa; con varias activas y sin elegir, 422 (T-173, #626).",
      "roles": "SA",
      "reglas": "RN-SEG-08, RN-USR-08"
     },
     {
      "metodo": "POST",
      "ruta": "/consola/usuarios",
-     "descripcion": "«+ Agregar» en «Equipo» (P-157, #321): tipo y número de documento, nombres, apellido paterno, apellido materno opcional, correo (obligatorio, porque la invitación sale por correo), celular opcional, rol (admin_aseguradora o superadmin) y, para admin_aseguradora, la aseguradora (sin selector mientras haya una sola). La cuenta nace invitada, sin empresa, con el enlace de 7 días por correo (RN-USR-05), y se activa con POST /auth/activar y el 2FA de su rol (RN-SEG-04). Queda auditado.",
+     "descripcion": "«+ Agregar» en «Equipo» (P-157, #321): tipo y número de documento, nombres, apellido paterno, apellido materno opcional, correo (obligatorio, porque la invitación sale por correo), celular opcional, rol (admin_aseguradora o superadmin) y, para admin_aseguradora, la aseguradora elegida en X-Marca, sin selector; otra distinta, 422 (T-173, #626). La cuenta nace invitada, sin empresa, con el enlace de 7 días por correo (RN-USR-05), y se activa con POST /auth/activar y el 2FA de su rol (RN-SEG-04). Queda auditado.",
      "roles": "SA",
      "reglas": "RN-USR-01..05, RN-USR-08, RN-SEG-04, RN-SEG-12"
     },

@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 import 'reflect-metadata';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
@@ -132,6 +132,13 @@ const pedir = (u: CuentaPrueba, ruta: string, marca?: string) => {
   return marca === undefined ? r : r.set('X-Marca', marca);
 };
 
+const escribir = (metodo: 'post' | 'patch', ruta: string, marca: string, cuerpo: object) =>
+  request(servidor)
+    [metodo](`/v1${ruta}`)
+    .set(CABECERA_USUARIO_PRUEBA, superadmin.id)
+    .set('X-Marca', marca)
+    .send(cuerpo);
+
 /** Todos los GET sin parámetros de ruta que la API publica. */
 const listados = () =>
   Object.entries(crearDocumentoOpenApi(app).paths)
@@ -152,9 +159,13 @@ describe('RN-ORG-02 · T-173: el superadmin trabaja con una compañía a la vez'
       ] as const) {
         const r = await pedir(superadmin, ruta, propia.clave);
         expect(r.status, `${ruta}: ${r.text.slice(0, 200)}`).toBeLessThan(500);
-        // Equipo es de NOVIT: junta a los administradores de todas las compañías.
-        if (ruta === '/consola/usuarios') continue;
-        for (const dato of [ajena.sello, ajena.empresaId, ajena.cursoId, ajena.usuario.id]) {
+        for (const dato of [
+          ajena.sello,
+          ajena.empresaId,
+          ajena.cursoId,
+          ajena.usuario.id,
+          ajena.admin.id,
+        ]) {
           expect(r.text.includes(dato), `${ruta} de ${propia.clave} trae ${dato}`).toBe(false);
         }
         if (r.text.includes(propia.sello)) conDatos.push(ruta);
@@ -243,7 +254,7 @@ describe('RN-ORG-02 · T-173: el superadmin trabaja con una compañía a la vez'
   });
 
   it('sin compañía, un listado con varias activas responde 422 y no una mezcla', async () => {
-    for (const ruta of ['/empresas', '/tablero', '/usuarios', '/leads']) {
+    for (const ruta of ['/empresas', '/tablero', '/usuarios', '/leads', '/consola/usuarios']) {
       const r = await pedir(superadmin, ruta).expect(422);
       expect(r.body).toMatchObject({
         error: { fields: [{ campo: 'marca', mensaje: MENSAJE_ELEGIR_MARCA }] },
@@ -296,6 +307,89 @@ describe('RN-ORG-02 · T-173: el superadmin trabaja con una compañía a la vez'
       }
     } finally {
       await bd.envioMensaje.deleteMany({ where: { id: { in: ids } } });
+    }
+  });
+
+  it('Equipo: las cuentas de NOVIT y solo los administradores de la compañía elegida', async () => {
+    for (const [propia, ajena] of [
+      [a, b],
+      [b, a],
+    ] as const) {
+      const r = await pedir(superadmin, '/consola/usuarios', propia.clave).expect(200);
+      const { datos, aseguradoras } = r.body as {
+        datos: { id: string; aseguradora: { id: string } | null }[];
+        aseguradoras: { id: string }[];
+      };
+      const ids = datos.map((d) => d.id);
+      expect(ids).toEqual(expect.arrayContaining([superadmin.id, propia.admin.id]));
+      expect(ids).not.toContain(ajena.admin.id);
+      expect(new Set(datos.flatMap((d) => d.aseguradora?.id ?? []))).toEqual(
+        new Set([propia.aseguradoraId]),
+      );
+      expect(aseguradoras.map((x) => x.id)).toEqual([propia.aseguradoraId]);
+      const alta = (aseguradora_id?: string) =>
+        escribir('post', '/consola/usuarios', propia.clave, {
+          tipo_documento: 'dni',
+          nro_documento: String(randomInt(10_000_000, 99_999_999)),
+          nombres: 'Carla',
+          apellido_paterno: 'Rojas',
+          email: `${randomUUID()}@prueba.pe`,
+          rol: 'admin_aseguradora',
+          aseguradora_id,
+        });
+      const nueva = await alta().expect(201);
+      expect(nueva.body).toMatchObject({ usuario: { aseguradora: { id: propia.aseguradoraId } } });
+      await alta(ajena.aseguradoraId).expect(422);
+    }
+  });
+
+  it('no modifica por id un registro de otra compañía: 404 y nada cambia', async () => {
+    const sede = await bd.sede.findFirstOrThrow({ where: { empresa_id: b.empresaId } });
+    const matricula = await bd.matricula.findFirstOrThrow({ where: { usuario_id: b.usuario.id } });
+    const modulo = await bd.modulo.findFirstOrThrow({ where: { curso_id: b.cursoId } });
+    const leccion = await bd.leccion.findFirstOrThrow({ where: { modulo_id: modulo.id } });
+    const casos = [
+      ['patch', `/empresas/${b.empresaId}`, { razon_social: 'Cambiada S.A.C.' }],
+      ['post', `/empresas/${b.empresaId}/suspender`, {}],
+      ['patch', `/usuarios/${b.usuario.id}`, { nombres: 'Cambiado' }],
+      ['post', `/usuarios/${b.usuario.id}/desactivar`, {}],
+      ['post', `/consola/usuarios/${b.admin.id}/desactivar`, {}],
+      ['patch', `/cursos/${b.cursoId}`, { titulo: 'Cambiado' }],
+      ['patch', `/modulos/${modulo.id}`, { titulo: 'Cambiado' }],
+      ['patch', `/lecciones/${leccion.id}`, { titulo: 'Cambiada' }],
+      ['patch', `/leads/${b.leadId}`, { estado: 'contactado' }],
+      ['patch', `/sedes/${sede.id}`, { nombre: 'Cambiada' }],
+      ['post', '/sedes', { empresa_id: b.empresaId, nombre: 'Nueva' }],
+      ['post', `/matriculas/${matricula.id}/intento-extra`, { motivo: 'Prueba' }],
+      ['post', `/cursos/${cursoComun}/matriculas`, { usuario_ids: [b.usuario.id] }],
+    ] as const;
+    const foto = async () =>
+      JSON.stringify([
+        await bd.empresa.findUnique({ where: { id: b.empresaId } }),
+        await bd.usuario.findMany({ where: { id: { in: [b.usuario.id, b.admin.id] } } }),
+        await bd.curso.findUnique({ where: { id: b.cursoId } }),
+        await bd.lead.findUnique({ where: { id: b.leadId } }),
+        await bd.sede.findMany({ where: { empresa_id: b.empresaId } }),
+        await bd.modulo.findUnique({ where: { id: modulo.id } }),
+        await bd.leccion.findUnique({ where: { id: leccion.id } }),
+      ]);
+    const antes = await foto();
+    for (const [metodo, ruta, cuerpo] of casos) {
+      const r = await escribir(metodo, ruta, a.clave, cuerpo);
+      expect(r.status, `${metodo} ${ruta}: ${r.text}`).toBe(404);
+      expect(r.body, ruta).toMatchObject({ error: { codigo: 'NO_ENCONTRADO' } });
+    }
+    expect(await foto()).toBe(antes);
+    // La propia y lo común sí se modifican.
+    const propia = await escribir('patch', `/sedes/${sede.id}`, b.clave, {
+      nombre: `Sede de ${b.sello}`,
+    });
+    expect(propia.status, propia.text).toBe(200);
+    for (const marca of [a, b]) {
+      const r = await escribir('patch', `/cursos/${cursoComun}`, marca.clave, {
+        descripcion: `Curso general ${marca.sello}.`,
+      });
+      expect(r.status, r.text).toBe(200);
     }
   });
 

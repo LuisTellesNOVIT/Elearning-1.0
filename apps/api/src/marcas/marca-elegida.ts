@@ -10,7 +10,7 @@ import type { MarcaElegida, SolicitudConSesion } from '../seguridad/sesion.js';
 export const CABECERA_MARCA = 'x-marca';
 export const MENSAJE_ELEGIR_MARCA = 'Elige la compañía con la que vas a trabajar.';
 
-const elegirMarca = (codigo: string): ErrorApi =>
+export const elegirMarca = (codigo: string): ErrorApi =>
   new ErrorApi('VALIDACION', MENSAJE_ELEGIR_MARCA, HttpStatus.UNPROCESSABLE_ENTITY, [
     { campo: 'marca', codigo, mensaje: MENSAJE_ELEGIR_MARCA },
   ]);

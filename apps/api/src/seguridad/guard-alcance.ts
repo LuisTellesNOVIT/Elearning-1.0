@@ -11,7 +11,8 @@ import {
 import { BaseDatos } from '../base-datos/base-datos.js';
 import { ErrorApi } from '../comun/error-api.js';
 import { marcaDeSolicitud } from '../marcas/marca-elegida.js';
-import { sinPermiso } from './alcance.js';
+import { nombraRegistroAjeno } from '../marcas/registro-ajeno.js';
+import { noEncontrado, sinPermiso } from './alcance.js';
 import {
   META_CAMBIO_PENDIENTE,
   META_PERMISO,
@@ -89,6 +90,13 @@ export class GuardAlcance implements CanActivate {
       const marca = await marcaDeSolicitud(this.bd, solicitud, { comun, soloLee });
       const lee = !comun && (solicitud.method === 'GET' || soloLee);
       if (marca !== undefined) {
+        // RN-ORG-02: no escribe en un registro de otra compañía; responde como si no existiera.
+        if (
+          solicitud.method !== 'GET' &&
+          !lee &&
+          (await nombraRegistroAjeno(this.bd, solicitud, marca.id))
+        )
+          throw noEncontrado();
         solicitud.alcance = { ...solicitud.alcance, marca, ...(lee ? { solo_marca: true } : {}) };
       }
     }
