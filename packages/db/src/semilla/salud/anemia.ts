@@ -114,9 +114,15 @@ export const LECTURAS = [
       tabla(
         ['Qué ves', 'Qué haces'],
         ['Caca oscura', 'Es esperable. Sigue igual'],
-        ['Estreñimiento, náuseas o rechazo', 'No lo dejes. Consulta: pueden ajustar la forma de darlo'],
+        [
+          'Estreñimiento, náuseas o rechazo',
+          'No lo dejes. Consulta: pueden ajustar la forma de darlo',
+        ],
         ['Vómitos repetidos o mucho decaimiento', 'Busca atención pronto'],
-        ['Tomó más de lo indicado', '<strong>Ve a emergencias de inmediato</strong> y lleva el frasco'],
+        [
+          'Tomó más de lo indicado',
+          '<strong>Ve a emergencias de inmediato</strong> y lleva el frasco',
+        ],
       ),
       parrafo('Los olvidos no se compensan con doble cantidad.'),
     ),
@@ -153,16 +159,28 @@ export const CASOS = [
     decision(
       'Hoy hay sopa de res con papa y zapallo. ¿Cómo le sirve a Luana?',
       [
-        ['Solo el caldo, que ahí queda todo lo bueno', 'El caldo tiene poco hierro. Lo que alimenta está en lo sólido.'],
-        ['La carne bien picada con el zapallo aplastado', 'Queda espeso y lleva hierro de origen animal.'],
-        ['La papa entera, para que la agarre ella misma', 'No lleva hierro y un trozo grande la puede atorar.'],
+        [
+          'Solo el caldo, que ahí queda todo lo bueno',
+          'El caldo tiene poco hierro. Lo que alimenta está en lo sólido.',
+        ],
+        [
+          'La carne bien picada con el zapallo aplastado',
+          'Queda espeso y lleva hierro de origen animal.',
+        ],
+        [
+          'La papa entera, para que la agarre ella misma',
+          'No lleva hierro y un trozo grande la puede atorar.',
+        ],
       ],
       1,
     ),
     decision(
       'Al terminar, Luana mira la taza de té de su abuela. ¿Qué le ofrece Maribel?',
       [
-        ['Un poquito de té con bastante agua', 'Aunque sea poco, estorba al hierro que acaba de comer.'],
+        [
+          'Un poquito de té con bastante agua',
+          'Aunque sea poco, estorba al hierro que acaba de comer.',
+        ],
         ['Una galleta dulce remojada en leche', 'Le quita el hambre y casi no tiene hierro.'],
         ['Unos trocitos de papaya bien madura', 'Es suave y su vitamina C ayuda.'],
       ],
@@ -172,8 +190,14 @@ export const CASOS = [
       'Una vecina dice: «Luana está gordita, ella no puede tener anemia». ¿Qué piensa Maribel?',
       [
         ['Igual hay que medirle la hemoglobina', 'El peso no muestra cuánto hierro tiene.'],
-        ['Tiene razón, con ese peso ya no hace falta', 'Un niño con buen peso también puede tener anemia.'],
-        ['Mejor darle extracto de betarraga, por si acaso', 'La betarraga no la previene. Hay que hacer el análisis.'],
+        [
+          'Tiene razón, con ese peso ya no hace falta',
+          'Un niño con buen peso también puede tener anemia.',
+        ],
+        [
+          'Mejor darle extracto de betarraga, por si acaso',
+          'La betarraga no la previene. Hay que hacer el análisis.',
+        ],
       ],
       0,
     ),
@@ -184,16 +208,25 @@ export const CASOS = [
     decision(
       'Rubén no recuerda si Katy ya se lo dio hoy. No logra ubicarla. ¿Qué hace?',
       [
-        ['Se lo da igual, para no perder el día', 'Podría recibir el doble. De más, el hierro es peligroso.'],
+        [
+          'Se lo da igual, para no perder el día',
+          'Podría recibir el doble. De más, el hierro es peligroso.',
+        ],
         ['Le da solo la mitad, por si acaso', 'Sigue siendo una cantidad que nadie indicó.'],
-        ['Espera a confirmar, y desde hoy lo anotan', 'Un día sin tomarlo es menos riesgoso que tomarlo dos veces.'],
+        [
+          'Espera a confirmar, y desde hoy lo anotan',
+          'Un día sin tomarlo es menos riesgoso que tomarlo dos veces.',
+        ],
       ],
       2,
     ),
     decision(
       'Ian está estreñido desde hace unos días. ¿Qué hacen?',
       [
-        ['Consultan sin dejar pasar más días', 'Pueden ajustar la forma de darlo y orientarlos con la comida.'],
+        [
+          'Consultan sin dejar pasar más días',
+          'Pueden ajustar la forma de darlo y orientarlos con la comida.',
+        ],
         ['Dejan el hierro hasta que se le pase', 'Suspenderlo sin avisar retrasa su mejoría.'],
         ['Le dan un laxante que tienen en casa', 'Las medicinas de adultos pueden hacerle daño.'],
       ],
@@ -202,7 +235,10 @@ export const CASOS = [
     decision(
       'Al mes, Ian corre por toda la casa. El control es mañana, pero coincide con un cumpleaños. ¿Qué hacen?',
       [
-        ['No van, porque se nota que ya está curado', 'Verse bien no confirma que la hemoglobina subió.'],
+        [
+          'No van, porque se nota que ya está curado',
+          'Verse bien no confirma que la hemoglobina subió.',
+        ],
         ['Van temprano y luego al cumpleaños', 'El control muestra si el tratamiento funciona.'],
         ['Lo dejan para cuando se acabe el frasco', 'Si algo no va bien, se enterarían tarde.'],
       ],

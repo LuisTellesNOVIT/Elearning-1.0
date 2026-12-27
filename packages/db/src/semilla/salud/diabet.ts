@@ -35,9 +35,18 @@ export const LECTURAS = [
       '1. No todas son iguales',
       tabla(
         ['Tipo', 'Qué debes saber'],
-        ['<strong>Tipo 1</strong>', 'El cuerpo casi no produce insulina. Suele aparecer en niños y jóvenes, y avanza rápido'],
-        ['<strong>Tipo 2</strong>', 'Es la más común. Puede pasar años sin dar señales. Muchas veces se previene o se retrasa'],
-        ['<strong>Gestacional</strong>', 'Aparece en el embarazo. Se cuida con controles para proteger a la mamá y al bebé'],
+        [
+          '<strong>Tipo 1</strong>',
+          'El cuerpo casi no produce insulina. Suele aparecer en niños y jóvenes, y avanza rápido',
+        ],
+        [
+          '<strong>Tipo 2</strong>',
+          'Es la más común. Puede pasar años sin dar señales. Muchas veces se previene o se retrasa',
+        ],
+        [
+          '<strong>Gestacional</strong>',
+          'Aparece en el embarazo. Se cuida con controles para proteger a la mamá y al bebé',
+        ],
       ),
     ),
     seccion(
@@ -60,7 +69,9 @@ export const LECTURAS = [
         'Quien tiene la presión o el colesterol altos.',
         'Quien tuvo diabetes en el embarazo.',
       ),
-      parrafo('Pregunta a tu médico cuándo te toca el análisis de glucosa. No esperes a sentirte mal.'),
+      parrafo(
+        'Pregunta a tu médico cuándo te toca el análisis de glucosa. No esperes a sentirte mal.',
+      ),
     ),
     seccion(
       '4. Tu plato en tres partes',
@@ -68,7 +79,11 @@ export const LECTURAS = [
         ['Cuánto', 'Qué', 'Ejemplos'],
         ['<strong>La mitad</strong>', 'Verduras', 'Ensalada, caigua, zapallito, brócoli, vainita'],
         ['<strong>Un cuarto</strong>', 'Proteína', 'Pollo, pescado, huevo, lentejas'],
-        ['<strong>Un cuarto</strong>', 'Harinas', 'Arroz, papa, camote, choclo o fideos: elige uno'],
+        [
+          '<strong>Un cuarto</strong>',
+          'Harinas',
+          'Arroz, papa, camote, choclo o fideos: elige uno',
+        ],
       ),
       parrafo('Arroz con papa y yuca en el mismo plato son tres harinas juntas. Quédate con una.'),
     ),
@@ -111,7 +126,9 @@ export const LECTURAS = [
           '<strong>Es una emergencia: 106</strong>',
         ],
       ),
-      parrafo('Si estás con gripe u otra infección, el azúcar puede subir. Pregunta qué hacer con tu tratamiento.'),
+      parrafo(
+        'Si estás con gripe u otra infección, el azúcar puede subir. Pregunta qué hacer con tu tratamiento.',
+      ),
     ),
     seccion(
       '3. Tus pies, todos los días',
@@ -138,7 +155,13 @@ export const LECTURAS = [
     ),
     seccion(
       '5. Controles que se olvidan',
-      lista('Los ojos.', 'Los riñones.', 'Los pies.', 'La presión y el colesterol.', 'Los dientes y las encías.'),
+      lista(
+        'Los ojos.',
+        'Los riñones.',
+        'Los pies.',
+        'La presión y el colesterol.',
+        'Los dientes y las encías.',
+      ),
       parrafo('Pregunta en tu consulta cuándo te toca cada uno.'),
     ),
     aviso(
@@ -154,8 +177,14 @@ export const CASOS = [
     decision(
       'Hace un mes tiene más sed y se levanta tres veces a orinar. ¿Qué hace?',
       [
-        ['Toma menos agua para no levantarse', 'La sed avisa que algo pasa. Tomar menos agua no lo arregla.'],
-        ['Saca una cita y pide que lo evalúen', 'Tiene señales y un familiar con diabetes: toca revisarlo.'],
+        [
+          'Toma menos agua para no levantarse',
+          'La sed avisa que algo pasa. Tomar menos agua no lo arregla.',
+        ],
+        [
+          'Saca una cita y pide que lo evalúen',
+          'Tiene señales y un familiar con diabetes: toca revisarlo.',
+        ],
         ['Cambia a una gaseosa más pequeña', 'Ayuda un poco, pero sigue sin saber qué tiene.'],
       ],
       1,
@@ -163,18 +192,33 @@ export const CASOS = [
     decision(
       'En el menú hay tallarines con papa a la huancaína, estofado de pollo con arroz, y arroz chaufa con wantán. ¿Qué elige?',
       [
-        ['Los tallarines, porque la papa va de entrada', 'Son dos harinas juntas y casi ninguna verdura.'],
-        ['El chaufa, porque trae cebollita china', 'Es arroz con masa frita. La verdura es muy poca.'],
-        ['El estofado, con la mitad de arroz y ensalada', 'Tiene proteína, una sola harina y suma verduras.'],
+        [
+          'Los tallarines, porque la papa va de entrada',
+          'Son dos harinas juntas y casi ninguna verdura.',
+        ],
+        [
+          'El chaufa, porque trae cebollita china',
+          'Es arroz con masa frita. La verdura es muy poca.',
+        ],
+        [
+          'El estofado, con la mitad de arroz y ensalada',
+          'Tiene proteína, una sola harina y suma verduras.',
+        ],
       ],
       2,
     ),
     decision(
       'Le dicen que su azúcar está «un poco alta» y que debe moverse más. ¿Por dónde empieza?',
       [
-        ['Camina diez minutos antes de cada turno', 'Es posible en su rutina, y puede aumentar de a pocos.'],
+        [
+          'Camina diez minutos antes de cada turno',
+          'Es posible en su rutina, y puede aumentar de a pocos.',
+        ],
         ['Promete ir al gimnasio cuando tenga tiempo', 'Ese día puede no llegar nunca.'],
-        ['Corre una hora el domingo hasta cansarse', 'Una vez a la semana es poco, y empezar tan fuerte lo puede lesionar.'],
+        [
+          'Corre una hora el domingo hasta cansarse',
+          'Una vez a la semana es poco, y empezar tan fuerte lo puede lesionar.',
+        ],
       ],
       0,
     ),
@@ -185,8 +229,14 @@ export const CASOS = [
     decision(
       'Salieron a pasear y el almuerzo se atrasó. Amparo suda frío y tiembla, pero conversa. ¿Qué hace Joel?',
       [
-        ['Le da el jugo con azúcar que lleva en la mochila', 'Está despierta y puede tragar. Necesita azúcar rápida.'],
-        ['La apura para llegar pronto al restaurante', 'Caminar más puede bajarle todavía más el azúcar.'],
+        [
+          'Le da el jugo con azúcar que lleva en la mochila',
+          'Está despierta y puede tragar. Necesita azúcar rápida.',
+        ],
+        [
+          'La apura para llegar pronto al restaurante',
+          'Caminar más puede bajarle todavía más el azúcar.',
+        ],
         ['Le da agua y un caramelo sin azúcar', 'Ninguno de los dos sube la glucosa.'],
       ],
       0,
@@ -204,8 +254,14 @@ export const CASOS = [
       'Al quitarse los zapatos, Joel ve una ampolla en su talón. A ella no le duele. ¿Qué hacen?',
       [
         ['La revientan y le ponen talco', 'Abrirla deja entrar gérmenes.'],
-        ['La cubren limpia y consultan al día siguiente', 'Una herida pequeña se cuida mejor cuando se ve temprano.'],
-        ['Esperan a que Amparo vuelva a su ciudad', 'Que no duela no significa que no sea importante.'],
+        [
+          'La cubren limpia y consultan al día siguiente',
+          'Una herida pequeña se cuida mejor cuando se ve temprano.',
+        ],
+        [
+          'Esperan a que Amparo vuelva a su ciudad',
+          'Que no duela no significa que no sea importante.',
+        ],
       ],
       1,
     ),

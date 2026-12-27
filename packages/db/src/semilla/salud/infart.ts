@@ -8,7 +8,7 @@ export const FICHA: FichaSalud = {
   id: '46270000-0000-4000-8000-000000000003',
   codigo: 'INFART',
   titulo: 'Infarto y derrame cerebral: actúa a tiempo',
-  categoria: 'Salud',
+  categoria: 'Emergencias',
   nivel: 'basico',
   obligatorio: false,
   alto_riesgo: false,
@@ -38,7 +38,9 @@ export const LECTURAS = [
         'Molestia que pasa a los brazos, la espalda, el cuello, la mandíbula o la boca del estómago.',
         'Falta de aire, sudor frío, náuseas, palidez o mareo.',
       ),
-      parrafo('No siempre es un dolor fuerte ni como en las películas. A veces es solo un malestar raro.'),
+      parrafo(
+        'No siempre es un dolor fuerte ni como en las películas. A veces es solo un malestar raro.',
+      ),
     ),
     seccion(
       '2. En las mujeres puede ser distinto',
@@ -53,7 +55,11 @@ export const LECTURAS = [
         ['Revisa', 'Pídele', 'Alerta si…'],
         ['<strong>Cara</strong>', '«Sonríe»', 'Un lado se queda caído'],
         ['<strong>Brazo</strong>', '«Levanta los dos brazos»', 'Uno se cae o no sube'],
-        ['<strong>Habla</strong>', '«Repite: el cielo es azul»', 'Se enreda, no le sale o no entiende'],
+        [
+          '<strong>Habla</strong>',
+          '«Repite: el cielo es azul»',
+          'Se enreda, no le sale o no entiende',
+        ],
       ),
       parrafo(
         'También alertan, si aparecen <strong>de golpe</strong>: perder la vista, no poder caminar, perder el equilibrio o un dolor de cabeza muy fuerte, distinto a otros.',
@@ -152,9 +158,18 @@ export const CASOS = [
     decision(
       'Irma dice: «Me cayó mal el ají de gallina». ¿Qué piensa Bruno?',
       [
-        ['Que es indigestión, porque no le duele el pecho', 'En las mujeres puede faltar el dolor de pecho.'],
-        ['Que puede ser el corazón y no debe esperar', 'Falta de aire, náuseas y dolor de mandíbula juntos son una alerta.'],
-        ['Que es una muela y conviene un calmante', 'Una muela no quita el aire. Y no se dan pastillas por cuenta propia.'],
+        [
+          'Que es indigestión, porque no le duele el pecho',
+          'En las mujeres puede faltar el dolor de pecho.',
+        ],
+        [
+          'Que puede ser el corazón y no debe esperar',
+          'Falta de aire, náuseas y dolor de mandíbula juntos son una alerta.',
+        ],
+        [
+          'Que es una muela y conviene un calmante',
+          'Una muela no quita el aire. Y no se dan pastillas por cuenta propia.',
+        ],
       ],
       1,
     ),
@@ -170,9 +185,18 @@ export const CASOS = [
     decision(
       'Cinco minutos después, Irma dice que ya se siente mejor y quiere cancelar. ¿Qué hace?',
       [
-        ['Cancela y la acompaña a dormir la siesta', 'El malestar puede volver con más fuerza, y ella estaría dormida.'],
-        ['Cancela, pero deja el celular a la mano', 'Es mejor que nada, pero igual pierde tiempo si vuelve.'],
-        ['Mantiene el pedido para que la revisen', 'El infarto puede ir y venir. Solo un examen lo descarta.'],
+        [
+          'Cancela y la acompaña a dormir la siesta',
+          'El malestar puede volver con más fuerza, y ella estaría dormida.',
+        ],
+        [
+          'Cancela, pero deja el celular a la mano',
+          'Es mejor que nada, pero igual pierde tiempo si vuelve.',
+        ],
+        [
+          'Mantiene el pedido para que la revisen',
+          'El infarto puede ir y venir. Solo un examen lo descarta.',
+        ],
       ],
       2,
     ),
@@ -192,17 +216,29 @@ export const CASOS = [
     decision(
       'Un señor trae un vaso de agua con azúcar «para el susto». ¿Qué le dice Yesenia?',
       [
-        ['«Gracias, pero no le demos nada: se puede atorar»', 'Después de un derrame puede ser difícil tragar.'],
+        [
+          '«Gracias, pero no le demos nada: se puede atorar»',
+          'Después de un derrame puede ser difícil tragar.',
+        ],
         ['«Que tome solo un sorbito, para la garganta»', 'Un sorbo basta para atorarse.'],
-        ['«Mejor denle emoliente, que está calientito»', 'No se le da nada por la boca, tampoco algo tibio.'],
+        [
+          '«Mejor denle emoliente, que está calientito»',
+          'No se le da nada por la boca, tampoco algo tibio.',
+        ],
       ],
       0,
     ),
     decision(
       'La ambulancia no encuentra la feria. ¿Qué hace?',
       [
-        ['Sube a Nicanor a un mototaxi y va a buscarla', 'Pueden cruzarse en el camino y él se queda sin apoyo.'],
-        ['Pide a dos personas que la guíen desde la avenida', 'La ayuda llega más rápido y Nicanor no se queda solo.'],
+        [
+          'Sube a Nicanor a un mototaxi y va a buscarla',
+          'Pueden cruzarse en el camino y él se queda sin apoyo.',
+        ],
+        [
+          'Pide a dos personas que la guíen desde la avenida',
+          'La ayuda llega más rápido y Nicanor no se queda solo.',
+        ],
         ['Deja a Nicanor sentado y corre a la esquina', 'No hay que dejarlo solo ni un momento.'],
       ],
       1,

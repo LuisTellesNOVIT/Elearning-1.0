@@ -23,7 +23,11 @@ export const FICHA: FichaSalud = {
     'Preparar tu consulta con preguntas, papeles y tu lista de medicinas',
     'Usar tus resultados para saber qué sigue',
   ],
-  habilidades: ['Preparar una consulta', 'Hacer preguntas claras', 'Dar seguimiento a tus controles'],
+  habilidades: [
+    'Preparar una consulta',
+    'Hacer preguntas claras',
+    'Dar seguimiento a tus controles',
+  ],
 };
 
 export const LECTURAS = [
@@ -46,13 +50,34 @@ export const LECTURAS = [
       '2. Preguntas para llevar, según tu edad',
       tabla(
         ['Etapa', 'Pregunta a tu médico'],
-        ['<strong>Niños</strong>', '¿Está creciendo bien? ¿Qué vacunas le faltan? ¿Le toca control de hemoglobina?'],
-        ['<strong>Adolescentes</strong>', '¿Ya tiene la vacuna del papiloma? ¿Puede conversar a solas sobre sus dudas?'],
-        ['<strong>20 a 29</strong>', '¿Cada cuánto me mido la presión? ¿Qué métodos anticonceptivos me convienen? ¿Necesito alguna prueba?'],
-        ['<strong>30 a 39</strong>', 'Mujeres: ¿me toca el despistaje de cuello uterino? Todos: ¿me toca glucosa o colesterol?'],
-        ['<strong>40 a 49</strong>', 'Mujeres: ¿cuándo empiezo con la mamografía? Todos: ¿cómo está mi riesgo del corazón?'],
-        ['<strong>50 a 64</strong>', '¿Me toca el despistaje de colon? Varones: ¿me conviene el de próstata? ¿Cuáles son sus límites?'],
-        ['<strong>65 a más</strong>', '¿Cómo evito caídas? ¿Reviso mi memoria, vista y huesos? ¿Todas mis medicinas siguen siendo necesarias?'],
+        [
+          '<strong>Niños</strong>',
+          '¿Está creciendo bien? ¿Qué vacunas le faltan? ¿Le toca control de hemoglobina?',
+        ],
+        [
+          '<strong>Adolescentes</strong>',
+          '¿Ya tiene la vacuna del papiloma? ¿Puede conversar a solas sobre sus dudas?',
+        ],
+        [
+          '<strong>20 a 29</strong>',
+          '¿Cada cuánto me mido la presión? ¿Qué métodos anticonceptivos me convienen? ¿Necesito alguna prueba?',
+        ],
+        [
+          '<strong>30 a 39</strong>',
+          'Mujeres: ¿me toca el despistaje de cuello uterino? Todos: ¿me toca glucosa o colesterol?',
+        ],
+        [
+          '<strong>40 a 49</strong>',
+          'Mujeres: ¿cuándo empiezo con la mamografía? Todos: ¿cómo está mi riesgo del corazón?',
+        ],
+        [
+          '<strong>50 a 64</strong>',
+          '¿Me toca el despistaje de colon? Varones: ¿me conviene el de próstata? ¿Cuáles son sus límites?',
+        ],
+        [
+          '<strong>65 a más</strong>',
+          '¿Cómo evito caídas? ¿Reviso mi memoria, vista y huesos? ¿Todas mis medicinas siguen siendo necesarias?',
+        ],
       ),
       parrafo(
         'Las edades son una <strong>guía para conversar</strong>. Tu médico puede adelantar, repetir o no recomendar un examen, según tu caso.',
@@ -77,7 +102,9 @@ export const LECTURAS = [
         'Un lunar que cambia, crece o sangra.',
         'Sangrado vaginal fuera de la regla o después de la menopausia.',
       ),
-      parrafo('No siempre es algo grave, pero <strong>se consulta pronto</strong>, a cualquier edad.'),
+      parrafo(
+        'No siempre es algo grave, pero <strong>se consulta pronto</strong>, a cualquier edad.',
+      ),
     ),
     aviso(
       '<strong>Más no siempre es mejor.</strong> Un examen que no necesitas puede dar una falsa alarma. Pregunta siempre: «¿Para qué me sirve a mí?».',
@@ -150,7 +177,10 @@ export const CASOS = [
     decision(
       'Raúl se siente fuerte y nunca se hizo un examen de colon. ¿Qué le conviene?',
       [
-        ['Esperar a tener alguna molestia', 'Al inicio, los problemas del colon pueden no dar señales.'],
+        [
+          'Esperar a tener alguna molestia',
+          'Al inicio, los problemas del colon pueden no dar señales.',
+        ],
         ['Preguntar a su médico cuál le toca', 'A su edad ya es momento de conversarlo.'],
         ['Tomar algo para limpiar el colon', 'No reemplaza un examen y puede hacerle daño.'],
       ],
@@ -159,8 +189,14 @@ export const CASOS = [
     decision(
       'Jenny cuenta que su hermana tuvo cáncer de mama a los 39 años. ¿Qué hace con ese dato?',
       [
-        ['Se lo cuenta a su médico en una cita pronta', 'Un familiar directo joven puede cambiar su plan.'],
-        ['Lo guarda para no preocupar a la familia', 'Sin ese dato, su médico no puede calcular bien su riesgo.'],
+        [
+          'Se lo cuenta a su médico en una cita pronta',
+          'Un familiar directo joven puede cambiar su plan.',
+        ],
+        [
+          'Lo guarda para no preocupar a la familia',
+          'Sin ese dato, su médico no puede calcular bien su riesgo.',
+        ],
         ['Lo deja para cuando cumpla 50', 'Tal vez sus controles deban empezar antes.'],
       ],
       0,
@@ -170,7 +206,10 @@ export const CASOS = [
       [
         ['«A tu edad no, tú estás en crecimiento»', 'Justamente por eso tiene controles.'],
         ['«Sí, los mismos exámenes que tu papá»', 'Cada edad necesita cosas distintas.'],
-        ['«Sí, revisemos tus vacunas y tu control»', 'A los 12 años se revisan sus vacunas, también la del papiloma.'],
+        [
+          '«Sí, revisemos tus vacunas y tu control»',
+          'A los 12 años se revisan sus vacunas, también la del papiloma.',
+        ],
       ],
       2,
     ),
@@ -181,16 +220,25 @@ export const CASOS = [
     decision(
       'No sabe si debe ir en ayunas. Ya son las nueve de la noche. ¿Qué hace?',
       [
-        ['Revisa la orden y llama para preguntar', 'Así sabe cuántas horas necesita y qué hacer con su medicina.'],
+        [
+          'Revisa la orden y llama para preguntar',
+          'Así sabe cuántas horas necesita y qué hacer con su medicina.',
+        ],
         ['No come ni toma agua, por si acaso', 'Muchos exámenes permiten agua. Mejor confirmar.'],
-        ['Cena normal, porque un día no cambia nada', 'Algunos resultados sí cambian después de comer.'],
+        [
+          'Cena normal, porque un día no cambia nada',
+          'Algunos resultados sí cambian después de comer.',
+        ],
       ],
       0,
     ),
     decision(
       'El médico le pregunta si toma algo. Fermín toma uña de gato y, a veces, pastillas para dormir de su esposa. ¿Qué dice?',
       [
-        ['Solo que toma algo natural, sin detalles', 'Falta un dato importante, y una medicina que no es suya.'],
+        [
+          'Solo que toma algo natural, sin detalles',
+          'Falta un dato importante, y una medicina que no es suya.',
+        ],
         ['Que no toma ninguna medicina', 'El médico podría indicar algo que choque con eso.'],
         ['Las dos cosas y cada cuánto las toma', 'Con todo el dato, puede cuidarlo mejor.'],
       ],
@@ -199,9 +247,18 @@ export const CASOS = [
     decision(
       'Una semana después, su colesterol sale alto. Un compañero le ofrece sus pastillas. ¿Qué hace?',
       [
-        ['Las acepta hasta conseguir una cita', 'La medicina de otra persona puede no servirle o hacerle daño.'],
-        ['Lleva el resultado a su médico y pregunta', 'Él ve el resultado junto con su historia y le indica qué sigue.'],
-        ['Deja el huevo y se olvida del tema', 'Puede que no baste. Hay que saber su riesgo completo.'],
+        [
+          'Las acepta hasta conseguir una cita',
+          'La medicina de otra persona puede no servirle o hacerle daño.',
+        ],
+        [
+          'Lleva el resultado a su médico y pregunta',
+          'Él ve el resultado junto con su historia y le indica qué sigue.',
+        ],
+        [
+          'Deja el huevo y se olvida del tema',
+          'Puede que no baste. Hay que saber su riesgo completo.',
+        ],
       ],
       1,
     ),

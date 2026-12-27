@@ -40,11 +40,25 @@ export const LECTURAS = [
       '1. Tres cosas que se confunden',
       tabla(
         ['Qué es', 'Cómo se siente', 'Qué la distingue'],
-        ['<strong>Estrés</strong>', 'Tensión, apuro, mal genio', 'Tiene una causa clara y suele bajar cuando pasa'],
-        ['<strong>Ansiedad</strong>', 'Preocupación que no se apaga, corazón acelerado, sueño ligero', 'Puede seguir aunque el problema ya no esté'],
-        ['<strong>Depresión</strong>', 'Tristeza, vacío, desgano o irritación', 'Casi todo el día, por dos semanas o más'],
+        [
+          '<strong>Estrés</strong>',
+          'Tensión, apuro, mal genio',
+          'Tiene una causa clara y suele bajar cuando pasa',
+        ],
+        [
+          '<strong>Ansiedad</strong>',
+          'Preocupación que no se apaga, corazón acelerado, sueño ligero',
+          'Puede seguir aunque el problema ya no esté',
+        ],
+        [
+          '<strong>Depresión</strong>',
+          'Tristeza, vacío, desgano o irritación',
+          'Casi todo el día, por dos semanas o más',
+        ],
       ),
-      parrafo('Pueden aparecer juntas. Quien lo define es un profesional, no una prueba de internet.'),
+      parrafo(
+        'Pueden aparecer juntas. Quien lo define es un profesional, no una prueba de internet.',
+      ),
     ),
     seccion(
       '2. Mira los cambios',
@@ -56,7 +70,9 @@ export const LECTURAS = [
         'Te alejas de tu familia y tus amigos.',
         'Tomas más alcohol para sentirte mejor.',
       ),
-      parrafo('En niños y adolescentes, mira también las notas, el mal humor y los dolores sin explicación.'),
+      parrafo(
+        'En niños y adolescentes, mira también las notas, el mal humor y los dolores sin explicación.',
+      ),
     ),
     seccion(
       '3. Cuando la angustia sube de golpe',
@@ -75,7 +91,9 @@ export const LECTURAS = [
         'Pon un horario corto para las noticias y las redes.',
         'Conversa con una persona de confianza.',
       ),
-      parrafo('Estos hábitos apoyan, pero <strong>no reemplazan</strong> la terapia ni la medicina que te indiquen.'),
+      parrafo(
+        'Estos hábitos apoyan, pero <strong>no reemplazan</strong> la terapia ni la medicina que te indiquen.',
+      ),
     ),
     seccion(
       '5. Cuándo pedir ayuda',
@@ -150,16 +168,28 @@ export const CASOS = [
     decision(
       'En el bus, el corazón se le acelera y siente que se ahoga. Ya le pasó antes, la evaluaron y no era el corazón. ¿Qué hace?',
       [
-        ['Se sienta, apoya los pies y suelta el aire despacio', 'Ayuda al cuerpo a calmarse. Suele pasar en unos minutos.'],
-        ['Baja y corre hasta su casa para que se le quite', 'Correr acelera más el corazón y puede aumentar el susto.'],
-        ['Respira profundo y muy rápido varias veces', 'Respirar rápido puede marearla y empeorar la sensación.'],
+        [
+          'Se sienta, apoya los pies y suelta el aire despacio',
+          'Ayuda al cuerpo a calmarse. Suele pasar en unos minutos.',
+        ],
+        [
+          'Baja y corre hasta su casa para que se le quite',
+          'Correr acelera más el corazón y puede aumentar el susto.',
+        ],
+        [
+          'Respira profundo y muy rápido varias veces',
+          'Respirar rápido puede marearla y empeorar la sensación.',
+        ],
       ],
       0,
     ),
     decision(
       'Una compañera le ofrece «unas pastillas que relajan». ¿Qué hace?',
       [
-        ['Toma una sola, para probar cómo le va', 'La medicina de otra persona puede causar daño o dependencia.'],
+        [
+          'Toma una sola, para probar cómo le va',
+          'La medicina de otra persona puede causar daño o dependencia.',
+        ],
         ['Las guarda para el día del examen', 'Sigue siendo una medicina que nadie le indicó.'],
         ['Le agradece y saca una cita', 'Un profesional puede decirle qué necesita en su caso.'],
       ],
@@ -169,8 +199,14 @@ export const CASOS = [
       'En la consulta le preguntan cómo está. ¿Qué responde?',
       [
         ['«Bien, solo un poco cansada»', 'Así no pueden saber qué le pasa.'],
-        ['«Duermo poco y vivo asustada desde hace un mes»', 'Dice qué siente y desde cuándo. Es un buen comienzo.'],
-        ['«Creo que tengo lo que vi en un video»', 'Contar sus señales ayuda más que llevar un diagnóstico.'],
+        [
+          '«Duermo poco y vivo asustada desde hace un mes»',
+          'Dice qué siente y desde cuándo. Es un buen comienzo.',
+        ],
+        [
+          '«Creo que tengo lo que vi en un video»',
+          'Contar sus señales ayuda más que llevar un diagnóstico.',
+        ],
       ],
       1,
     ),
@@ -181,8 +217,14 @@ export const CASOS = [
     decision(
       '¿Qué hace Beto?',
       [
-        ['Le cuenta de un trabajo para que se anime', 'Un trabajo puede servir después. Ahora hay que saber si está en peligro.'],
-        ['Le pregunta con calma si ha pensado en suicidarse', 'Preguntar directo no le da la idea y le permite hablar.'],
+        [
+          'Le cuenta de un trabajo para que se anime',
+          'Un trabajo puede servir después. Ahora hay que saber si está en peligro.',
+        ],
+        [
+          'Le pregunta con calma si ha pensado en suicidarse',
+          'Preguntar directo no le da la idea y le permite hablar.',
+        ],
         ['Le dice que piense en sus hijos', 'Puede hacer que se sienta más culpable.'],
       ],
       1,
@@ -191,8 +233,14 @@ export const CASOS = [
       'Aldo responde que sí, y le pide: «No se lo digas a mi esposa». ¿Qué le dice Beto?',
       [
         ['«Tranquilo, de mi boca no sale»', 'Con ese secreto, Aldo se queda solo con el peligro.'],
-        ['«La voy a llamar ahora, aunque te molestes»', 'Hay que pedir ayuda, pero hacerlo así puede romper su confianza.'],
-        ['«Me importas. Vamos a pedir ayuda juntos»', 'No promete el secreto y le muestra que no está solo.'],
+        [
+          '«La voy a llamar ahora, aunque te molestes»',
+          'Hay que pedir ayuda, pero hacerlo así puede romper su confianza.',
+        ],
+        [
+          '«Me importas. Vamos a pedir ayuda juntos»',
+          'No promete el secreto y le muestra que no está solo.',
+        ],
       ],
       2,
     ),
@@ -200,8 +248,14 @@ export const CASOS = [
       'Llaman a la Línea 113, opción 5. Los orientan y le dan una cita para el lunes. ¿Qué hace Beto esa noche?',
       [
         ['Se queda con él y coordina con su familia', 'Hasta que lo atiendan, no debe estar solo.'],
-        ['Lo deja descansar y lo llama el lunes', 'La noche a solas puede ser el momento más difícil.'],
-        ['Lo invita a tomar unas cervezas para distraerlo', 'El alcohol baja el ánimo y aumenta el riesgo.'],
+        [
+          'Lo deja descansar y lo llama el lunes',
+          'La noche a solas puede ser el momento más difícil.',
+        ],
+        [
+          'Lo invita a tomar unas cervezas para distraerlo',
+          'El alcohol baja el ánimo y aumenta el riesgo.',
+        ],
       ],
       0,
     ),

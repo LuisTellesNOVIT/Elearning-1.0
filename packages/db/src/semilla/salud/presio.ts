@@ -138,7 +138,10 @@ export const LECTURAS = [
           'Con <strong>dolor de pecho, falta de aire, confusión, debilidad de un lado, problemas para ver o hablar, o dolor de cabeza muy fuerte</strong>',
           'Llama al <strong>106 de inmediato</strong>',
         ],
-        ['Sin molestias, pero el número se repite', 'Busca atención <strong>ese mismo día</strong>'],
+        [
+          'Sin molestias, pero el número se repite',
+          'Busca atención <strong>ese mismo día</strong>',
+        ],
       ),
       parrafo(
         'En el <strong>embarazo</strong>, un resultado de 140/90 o más necesita atención ese mismo día, aunque te sientas bien.',
@@ -157,12 +160,18 @@ export const CASOS = [
     decision(
       'Don Eusebio recién llega de comprar el pan y ya desayunó con café. ¿Qué hace Gladys?',
       [
-        ['Lo mide de una vez y anota «con café»', 'El número saldría más alto, y la nota no lo corrige.'],
+        [
+          'Lo mide de una vez y anota «con café»',
+          'El número saldría más alto, y la nota no lo corrige.',
+        ],
         [
           'Espera media hora y lo hace descansar sentado',
           'Así pasa el efecto del café y de la caminata.',
         ],
-        ['Lo mide parado, para comparar después', 'La medición de rutina se hace sentado y descansado.'],
+        [
+          'Lo mide parado, para comparar después',
+          'La medición de rutina se hace sentado y descansado.',
+        ],
       ],
       1,
     ),
@@ -188,7 +197,10 @@ export const CASOS = [
           'Le dan una pastilla de la mamá de Gladys',
           'La medicina de otra persona puede hacerle daño.',
         ],
-        ['Lo dejan ahí, porque no le duele nada', 'La presión alta casi nunca duele. Igual hay que verla.'],
+        [
+          'Lo dejan ahí, porque no le duele nada',
+          'La presión alta casi nunca duele. Igual hay que verla.',
+        ],
         [
           'Lo anotan, repiten otros días y sacan una cita',
           'No es una emergencia, pero el médico debe revisarlo.',
@@ -203,14 +215,8 @@ export const CASOS = [
     decision(
       'Quiere que su arroz con pollo tenga sabor con menos sal. ¿Qué hace?',
       [
-        [
-          'Usa más culantro, ajo y ají amarillo',
-          'Dan mucho sabor y casi no suman sal.',
-        ],
-        [
-          'Cambia la sal por dos cubitos de gallina',
-          'Los cubitos son, sobre todo, sal.',
-        ],
+        ['Usa más culantro, ajo y ají amarillo', 'Dan mucho sabor y casi no suman sal.'],
+        ['Cambia la sal por dos cubitos de gallina', 'Los cubitos son, sobre todo, sal.'],
         [
           'Cocina normal y ella se sirve la mitad',
           'Come menos, pero toda la familia sigue con mucha sal.',
@@ -225,7 +231,10 @@ export const CASOS = [
           'Toma media pastilla para que alcance',
           'Tomar menos de lo indicado deja la presión sin control.',
         ],
-        ['Espera al miércoles, porque son pocos días', 'En pocos días la presión puede volver a subir.'],
+        [
+          'Espera al miércoles, porque son pocos días',
+          'En pocos días la presión puede volver a subir.',
+        ],
         [
           'Llama hoy para que le digan cómo conseguirla',
           'Pedir ayuda antes evita quedarse sin tratamiento.',
@@ -241,7 +250,10 @@ export const CASOS = [
           'Llama al 106 y se queda a su lado',
           'Un número tan alto con falta de aire es una emergencia.',
         ],
-        ['Le da otra pastilla y un vaso de agua', 'Una dosis extra puede hacer daño y retrasa la ayuda.'],
+        [
+          'Le da otra pastilla y un vaso de agua',
+          'Una dosis extra puede hacer daño y retrasa la ayuda.',
+        ],
       ],
       1,
     ),
