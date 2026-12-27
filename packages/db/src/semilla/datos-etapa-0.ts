@@ -22,6 +22,8 @@ export const CLAVE_PRUEBAS = 'Planta2026';
 export const DOMINIO_CORREO_ANDINA = 'andina.test';
 
 export const ASEGURADORA = {
+  /** Marca predeterminada (T-172 #625). */
+  clave: 'feseguros',
   razon_social: 'FeSeguros S.A.',
   /** Ficticio y válido en módulo 11 (RN-ORG-01). Decisión #123. */
   ruc: '20111111112',

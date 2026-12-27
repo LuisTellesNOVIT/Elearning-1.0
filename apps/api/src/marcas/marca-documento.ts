@@ -58,11 +58,11 @@ export function libroDeMarca(libro: Workbook, clave: string | null | undefined):
     hoja.eachRow((fila) => {
       fila.eachCell((celda) => {
         if (typeof celda.value === 'string') celda.value = textoDeMarca(celda.value, m);
-        if (celda.font?.color !== undefined) {
-          celda.font = { ...celda.font, color: color(celda.font.color) };
-        }
-        if (celda.fill?.type === 'pattern' && celda.fill.fgColor !== undefined) {
-          celda.fill = { ...celda.fill, fgColor: color(celda.fill.fgColor) };
+        // Sin estilo, exceljs los deja sin definir aunque sus tipos digan otra cosa.
+        const { font, fill } = celda.style;
+        if (font?.color !== undefined) celda.font = { ...font, color: color(font.color) };
+        if (fill?.type === 'pattern' && fill.fgColor !== undefined) {
+          celda.fill = { ...fill, fgColor: color(fill.fgColor) };
         }
       });
     });

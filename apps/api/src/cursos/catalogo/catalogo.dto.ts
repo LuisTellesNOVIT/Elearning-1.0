@@ -29,7 +29,7 @@ export class FiltroCatalogoDto {
   @ApiPropertyOptional({
     enum: ESTADOS_CURSO,
     description:
-      'Por defecto, publicado. Borradores y archivados solo para quien tiene curso.gestionar; el AE ve los propios de su empresa (pregunta #168, P-87).',
+      'Por defecto, publicados y anunciados («Próximamente»). Borradores y archivados solo para quien tiene curso.gestionar; el AE ve los propios de su empresa (pregunta #168, P-87).',
   })
   @IsOptional()
   @IsIn(ESTADOS_CURSO, { message: 'Elige un estado válido.' })
