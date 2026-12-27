@@ -66,6 +66,8 @@ export interface ResumenDemoMarcas {
   cuentas_creadas: number;
   cursos_de_la_predeterminada: number;
   cursos_de_la_marca: number;
+  /** Los que siguen sin marca y se ven en todas. Debe ser 0 en una base con solo estas dos. */
+  cursos_de_todas: number;
   correos_apagados: number;
   matriculas: number;
   certificados: number;
@@ -92,6 +94,7 @@ export async function cargarDemoMarcas(
     cuentas_creadas: 0,
     cursos_de_la_predeterminada: 0,
     cursos_de_la_marca: 0,
+    cursos_de_todas: 0,
     correos_apagados: 0,
     matriculas: 0,
     certificados: 0,
@@ -128,12 +131,23 @@ export async function cargarDemoMarcas(
       data: { aseguradora_id: marca.id },
     })
   ).count;
+  // Los que ya usa una tercera aseguradora siguen siendo de todas (`curso_marca_sin_uso_ajeno`).
+  const ajena = { aseguradora_id: { not: predeterminada.id } };
+  const enRutaAjena = { none: { ruta: { empresa: ajena } } };
   r.cursos_de_la_predeterminada = (
     await tx.curso.updateMany({
-      where: { ...sinMarca, codigo: { notIn: [...CODIGOS_MARCA_DEMO] } },
+      where: {
+        ...sinMarca,
+        codigo: { notIn: [...CODIGOS_MARCA_DEMO] },
+        matriculas: { none: { empresa: ajena } },
+        en_rutas: enRutaAjena,
+        prerrequisito_de: enRutaAjena,
+        aseguradoras_con_base: { none: { id: { not: predeterminada.id } } },
+      },
       data: { aseguradora_id: predeterminada.id },
     })
   ).count;
+  r.cursos_de_todas = await tx.curso.count({ where: sinMarca });
 
   const planes = new Map<string, PlanCargado>();
   for (const def of PLANES_DEMO) {
