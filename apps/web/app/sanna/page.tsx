@@ -3,7 +3,7 @@ import { LogoAseguradora, PieOperador } from '@novit/ui';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { metadatosDeMarca } from '../../lib/app-instalada';
-import { aseguradoraDe, rutaIngresar } from '../../lib/marca';
+import { aseguradoraDe, cssSinGuion, rutaIngresar } from '../../lib/marca';
 import { Contacto } from './contacto';
 import { CURSOS, PASOS, PREGUNTAS } from './datos';
 import estilos from './landing.module.css';
@@ -34,6 +34,9 @@ export default function PaginaSanna() {
   const proximos = CURSOS.filter((c) => !c.disponible);
   return (
     <div className={estilos.pagina}>
+      <noscript>
+        <style>{cssSinGuion(MARCA)}</style>
+      </noscript>
       <a className={estilos.saltar} href="#contenido">
         Ir al contenido
       </a>

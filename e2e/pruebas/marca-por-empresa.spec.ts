@@ -160,6 +160,18 @@ for (const marca of ['sanna', 'feseguros'] as const) {
   });
 }
 
+test('RN-ORG-07 · T-173: la landing de salud se ve entera y en verde sin JavaScript', async ({
+  browser,
+}) => {
+  const contexto = await browser.newContext({ javaScriptEnabled: false });
+  const page = await contexto.newPage();
+  await page.goto('/sanna');
+  const boton = page.getByRole('link', { name: 'Ingresar a mis cursos' });
+  await expect(boton).toHaveCSS('background-color', 'rgb(0, 122, 65)');
+  await expect(page.locator('img[src*="vista-computadora"]')).toBeVisible();
+  await contexto.close();
+});
+
 test.describe('RN-ORG-07 · T-173: la marca es la de la cuenta', () => {
   test('T-173: una cuenta de SANNA que entra por /ingresar no llega a ver el menú azul', async ({
     page,

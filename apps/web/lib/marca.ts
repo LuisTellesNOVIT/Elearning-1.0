@@ -61,6 +61,10 @@ const LOGOS: Readonly<Record<string, LogoMarca>> = {
 const conocida = (clave: string | null | undefined): clave is string =>
   clave != null && CLAVES_MARCA.includes(clave);
 
+/** Colores de una página propia de la marca cuando el navegador no ejecuta JavaScript. */
+export const cssSinGuion = (m: MarcaPortal): string =>
+  `html:root {\n${variablesDeColor(m.colores)}\n--color-acento: ${m.acento};\n${EXTRAS[m.clave] ?? ''}\n}`;
+
 /** Colores de cada marca distinta de la predeterminada, que va en `:root`. */
 export const CSS_MARCAS = Object.values(MARCAS)
   .filter((m) => m.clave !== CLAVE_MARCA_PREDETERMINADA)
