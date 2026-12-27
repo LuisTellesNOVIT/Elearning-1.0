@@ -14,9 +14,7 @@ export async function rutaMarcaUnica(conocidas: readonly string[]): Promise<stri
     if (!r.ok) return null;
     const marcas = (await r.json()) as { clave: string }[];
     const clave = marcas.length === 1 ? marcas[0]?.clave : undefined;
-    return clave !== undefined &&
-      clave !== CLAVE_MARCA_PREDETERMINADA &&
-      conocidas.includes(clave)
+    return clave !== undefined && clave !== CLAVE_MARCA_PREDETERMINADA && conocidas.includes(clave)
       ? `/${clave}/ingresar`
       : null;
   } catch {
