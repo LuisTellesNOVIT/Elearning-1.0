@@ -90,6 +90,7 @@ describe('T-173: palabras de una IAFAS', () => {
     ['Avance por sede', 'Avance por grupo'],
     ['Todas las sedes', 'Todos los grupos'],
     ['Sedes, áreas y puestos', 'Grupos, áreas y perfiles'],
+    ['← Volver al cliente', '← Volver al plan'],
     ['Haz clic en una sede para filtrar', 'Haz clic en un grupo para filtrar'],
     ['Admin empresa', 'Gestor del plan'],
     ['Supervisor', 'Asesor de salud'],

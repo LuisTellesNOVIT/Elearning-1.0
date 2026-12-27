@@ -215,6 +215,8 @@ const EN_IAFAS: readonly (readonly [RegExp, Reemplazo])[] = [
   [/\b([Tt])odas las empresas\b/g, '$1odos los planes'],
   [/\btu administrador\b/g, 'tu gestor del plan'],
   [/\b([Tt])odas las sedes\b/g, '$1odos los grupos'],
+  [/\bal cliente\b/g, 'al plan'],
+  [/\bdel cliente\b/g, 'del plan'],
   [/\buna sede\b/g, 'un grupo'],
   [/\bde la sede\b/g, 'del grupo'],
   [/\b([Ll])a sede\b/g, (_: string, l: string) => (l === 'L' ? 'El grupo' : 'el grupo')],
