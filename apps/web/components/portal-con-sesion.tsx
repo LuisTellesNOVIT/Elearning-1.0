@@ -75,6 +75,8 @@ export interface Perfil {
   empresa: {
     id: string;
     razon_social: string;
+    /** `cliente` o `plan_salud` (RN-ORG-10); un perfil guardado puede no traerlo. */
+    tipo?: string;
     nombre_portal: string | null;
     /** URL firmada de 15 minutos (P-117, #216). */
     logo_url: string | null;
@@ -125,7 +127,10 @@ const NOMBRE_ROL: Record<string, string> = {
 function nombreDelRol(rol: string, marca: MarcaPortal): string {
   if (marca.tipo !== 'iafas') return NOMBRE_ROL[rol] ?? '';
   if (rol === 'admin_aseguradora') return `Administrador ${marca.nombre}`;
-  const roles: Readonly<Record<string, string | undefined>> = vocabularioDe(marca.tipo).roles;
+  const roles: Readonly<Record<string, string | undefined>> = vocabularioDe(
+    marca.tipo,
+    marca.empresaCliente,
+  ).roles;
   return roles[rol] ?? '';
 }
 
@@ -186,10 +191,11 @@ export function PortalConSesion({
 
   // T-173 (#626): los colores, el nombre y las palabras son los de la aseguradora de la persona.
   const aseguradoraPerfil = perfil?.aseguradora;
+  const tipoEmpresa = perfil?.empresa?.tipo;
   // Antes de pintar: quien entra por `/ingresar` no llega a ver los colores de otra marca.
   useLayoutEffect(() => {
-    marcaDelPerfil(aseguradoraPerfil);
-  }, [aseguradoraPerfil]);
+    marcaDelPerfil(aseguradoraPerfil, tipoEmpresa === undefined ? null : { tipo: tipoEmpresa });
+  }, [aseguradoraPerfil, tipoEmpresa]);
 
   useEffect(() => {
     // Si el componente se desmonta antes de la respuesta, no se actualiza el estado.
@@ -384,7 +390,7 @@ export function PortalConSesion({
         ) : (
           children(perfil, {
             actualizarEmpresa: (empresa) => {
-              actualizarPerfil({ empresa });
+              actualizarPerfil({ empresa: { ...perfil.empresa, ...empresa } });
             },
             cerrarSesion: () => void salir(),
             actualizarFoto: (foto_url) => {

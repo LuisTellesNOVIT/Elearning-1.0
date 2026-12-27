@@ -17,6 +17,13 @@ import {
 import { BaseDatos } from '../base-datos/base-datos.js';
 import { errorValidacion } from '../comun/errores-negocio.js';
 import { resolverAlcanceReporte } from '../reportes/alcance-reporte.js';
+import {
+  conMinimoDePersonas,
+  type Privacidad,
+  privacidadDe,
+  sinOcultos,
+  soloTitulares,
+} from '../privacidad/privacidad.js';
 import type { AlcanceSolicitud } from '../seguridad/sesion.js';
 import type { FiltroResultadosDto, ResultadosRespuesta } from './encuestas.dto.js';
 
@@ -60,7 +67,8 @@ export async function calcularResultados(
   alcance: AlcanceSolicitud,
   filtro: FiltroResultados,
   ahora: Date,
-  opciones: { conComentarios?: boolean } = {},
+  /** `sinRestriccion`: el informe que pidió la administradora o NOVIT (RN-SEG-15). */
+  opciones: { conComentarios?: boolean; sinRestriccion?: boolean } = {},
 ): Promise<ResultadosRespuesta> {
   const desde = filtro.desde ?? null;
   const hasta = filtro.hasta ?? null;
@@ -75,7 +83,17 @@ export async function calcularResultados(
   }
   const ambito = await resolverAlcanceReporte(tx, alcance, filtro.empresa_id);
   // Decisión #58: el admin de aseguradora ve promedios, NPS e informe, sin comentarios.
-  const conComentarios = opciones.conComentarios ?? alcance.alcance !== 'aseguradora';
+  // RN-SEG-15: un comentario lleva nombre y curso; una empresa cliente no los ve.
+  const privacidad: Privacidad =
+    opciones.sinRestriccion === true
+      ? { nivel: 'detalle', ocultos: [] }
+      : await privacidadDe(tx, alcance);
+  // Contar a los familiares permitiría deducir cuántos hay restando.
+  const titulares =
+    privacidad.nivel === 'cantidades' ? { usuario: soloTitulares(privacidad.nivel) } : {};
+  const soloCantidades = privacidad.nivel === 'cantidades';
+  const conComentarios =
+    !soloCantidades && (opciones.conComentarios ?? alcance.alcance !== 'aseguradora');
   const rango = {
     ...(desde === null ? {} : { gte: inicioDelDia(desde) }),
     ...(hasta === null ? {} : { lt: new Date(inicioDelDia(hasta).getTime() + DIA_MS) }),
@@ -88,13 +106,18 @@ export async function calcularResultados(
   });
   const encuestaIds = encuestas.map((e) => e.id);
 
-  const envios = await tx.envioEncuesta.findMany({
-    where: { encuesta_id: { in: encuestaIds }, ...(conRango ? { creado_en: rango } : {}) },
-    select: { estado: true },
-  });
-  const respuestas = await tx.respuestaEncuesta.findMany({
+  const enviosLeidos = await tx.envioEncuesta.findMany({
     where: {
-      envio: { encuesta_id: { in: encuestaIds } },
+      encuesta_id: { in: encuestaIds },
+      ...sinOcultos(privacidad),
+      ...titulares,
+      ...(conRango ? { creado_en: rango } : {}),
+    },
+    select: { estado: true, curso_id: true },
+  });
+  const respuestasLeidas = await tx.respuestaEncuesta.findMany({
+    where: {
+      envio: { encuesta_id: { in: encuestaIds }, ...sinOcultos(privacidad), ...titulares },
       ...(conRango ? { respondido_en: rango } : {}),
     },
     orderBy: { respondido_en: 'desc' },
@@ -106,6 +129,7 @@ export async function calcularResultados(
       envio: {
         select: {
           curso_id: true,
+          usuario_id: true,
           curso: { select: { titulo: true } },
           // El nombre corto solo sale con los comentarios (RN-ENC-11, decisión #58).
           usuario: { select: { nombres: true, apellido_paterno: true } },
@@ -125,6 +149,13 @@ export async function calcularResultados(
       },
     },
   });
+
+  // En una empresa cliente, solo los cursos que respondieron 5 personas o más.
+  const conDatos = soloCantidades
+    ? new Set(conMinimoDePersonas(respuestasLeidas.map((r) => r.envio)).map((e) => e.curso_id))
+    : null;
+  const respuestas = respuestasLeidas.filter((r) => conDatos?.has(r.envio.curso_id) ?? true);
+  const envios = enviosLeidos.filter((e) => conDatos?.has(e.curso_id) ?? true);
 
   const valoresDe = (r: (typeof respuestas)[number]): ValorRespondido[] =>
     r.items.map((i) => ({

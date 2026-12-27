@@ -14,6 +14,7 @@ import {
   Silueta,
   Vacio,
 } from '@novit/ui';
+import { MENSAJES_PRIVACIDAD } from '@novit/reglas';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { PortalConSesion } from '../../../../components/portal-con-sesion';
@@ -90,7 +91,26 @@ export function ContenidoPerfilUsuario({ usuarioId }: { usuarioId: string }) {
       {perfil !== null ? (
         <>
           <Datos perfil={perfil} />
-          <Cursos matriculas={perfil.matriculas} />
+          {perfil.cursos_asignados === undefined ? (
+            <Cursos matriculas={perfil.matriculas} />
+          ) : (
+            <section className={estilos.tarjeta} aria-labelledby="cursos-usuario">
+              <h2 id="cursos-usuario" className={estilos.titulo}>
+                Cursos
+              </h2>
+              <Alerta tono="info">{MENSAJES_PRIVACIDAD.todos}</Alerta>
+              <dl className={estilos.datos}>
+                <div>
+                  <dt>Asignados</dt>
+                  <dd>{perfil.cursos_asignados}</dd>
+                </div>
+                <div>
+                  <dt>Terminados</dt>
+                  <dd>{perfil.cursos_terminados ?? 0}</dd>
+                </div>
+              </dl>
+            </section>
+          )}
         </>
       ) : null}
     </div>

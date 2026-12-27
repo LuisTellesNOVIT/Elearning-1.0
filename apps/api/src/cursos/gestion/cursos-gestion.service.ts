@@ -40,6 +40,7 @@ import {
   type AlmacenArchivos,
 } from '../../infraestructura/archivos/almacen-archivos.js';
 import { noEncontrado, sinPermiso } from '../../seguridad/alcance.js';
+import { cursoReservado, politicaDe } from '../../privacidad/privacidad.js';
 import type { AlcanceSolicitud } from '../../seguridad/sesion.js';
 import {
   claveDePortada,
@@ -147,6 +148,7 @@ export class CursosGestionService {
     );
     // Columnas MATRICULADOS y FINALIZACIÓN del prototipo: matrículas visibles (RLS: las de la
     // empresa del usuario) y el porcentaje que ya aprobó (propuesto en la pregunta de HU-A03).
+    const politica = await this.bd.conAlcance(alcance, (tx) => politicaDe(tx, alcance));
     const porEstado = await this.bd.conAlcance(alcance, (tx) =>
       tx.matricula.groupBy({
         by: ['curso_id', 'estado', 'empresa_id'],
@@ -155,6 +157,10 @@ export class CursosGestionService {
       }),
     );
     const conteo = (cursoId: string) => {
+      // RN-SEG-15: esas cantidades salen, con su mínimo, en GET /reportes/cursos-privados.
+      if (cursoReservado(politica, cursoId)) {
+        return { matriculados: null, finalizacion_pct: null, empresas_con_matriculas: 0 };
+      }
       const filasCurso = porEstado.filter((g) => g.curso_id === cursoId);
       const total = filasCurso.reduce((n, g) => n + g._count._all, 0);
       const aprobadas = filasCurso
@@ -182,7 +188,7 @@ export class CursosGestionService {
         alto_riesgo: c.alto_riesgo,
         duracion_min: c.duracion_min,
         portada: await this.urlPortada(c.portada_url),
-        matriculas_activas: c._count.matriculas,
+        matriculas_activas: cursoReservado(politica, c.id) ? null : c._count.matriculas,
         editable: c.empresa_id !== null || alcance.alcance === 'todo',
         publicado_en: c.publicado_en?.toISOString() ?? null,
       })),
@@ -243,7 +249,9 @@ export class CursosGestionService {
       duracion_min: c.duracion_min,
       portada: await this.urlPortada(c.portada_url),
       portada_url: c.portada_url,
-      matriculas_activas: c._count.matriculas,
+      matriculas_activas: cursoReservado(await politicaDe(tx, alcance), c.id)
+        ? null
+        : c._count.matriculas,
       editable,
       publicado_en: c.publicado_en?.toISOString() ?? null,
       descripcion: c.descripcion,

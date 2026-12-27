@@ -96,3 +96,6 @@ export const CURSOS_SALUD = CURSOS.map(({ catalogo }) => ({
   preguntas: catalogo.preguntas.map((p) => ({ ...p, enunciado: sinMarca(p.enunciado) })),
 }));
 export const PARTES_SALUD = CURSOS.map((c) => c.partes);
+
+/** Cursos sensibles (RN-SEG-15): aprobado por NOVIT el 27/12/2026 solo para «Cuida tu ánimo». */
+export const CURSOS_SENSIBLES = ['ANIMO'] as const;

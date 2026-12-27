@@ -73,6 +73,7 @@ Empresa asegurada que capacita a sus trabajadores. Unidad de aislamiento de dato
 | --- | --- | --- | --- | --- |
 | `aseguradora_id` | UUID | FK | N | → aseguradora. |
 | `tipo` | enum empresa_tipo |  | N | cliente · plan_salud. Default cliente. Un plan de salud no tiene RUC ni rubro (CHECK empresa_ruc_y_rubro_segun_tipo) (RN-ORG-09, T-172 #625). |
+| `plan_id` | UUID | FK | S | → empresa de tipo plan_salud que contrató una empresa cliente de una IAFAS. Nulo en seguros y en los planes (CHECK empresa_plan_solo_cliente). FK compuesta con aseguradora_id: no cruza marcas; el trigger empresa_plan_coherente exige que lo contratado sea un plan (RN-ORG-10, T-172 #625). |
 | `razon_social` | VARCHAR(150) |  | N |  |
 | `ruc` | CHAR(11) | UQ | S | Único en toda la plataforma (RN-ORG-01). Obligatorio en una empresa cliente y nulo en un plan de salud (T-172 #625). |
 | `rubro` | enum empresa_rubro |  | S | mineria · construccion · industria · servicios · otro. Obligatorio en una empresa cliente y nulo en un plan de salud (T-172 #625). |
@@ -288,6 +289,7 @@ Unidad de capacitación con evaluación final y certificado. · borrado lógico
 | --- | --- | --- | --- | --- |
 | `empresa_id` | UUID | FK | S | Nulo = curso del catálogo general (visible para todas las empresas de su marca; ver aseguradora_id). |
 | `aseguradora_id` | UUID | FK | S | → aseguradora a la que se reserva un curso general. Nulo = todas, o curso propio de una empresa (CHECK curso_marca_solo_general). No se reserva si otra aseguradora ya lo usa (trigger curso_marca_sin_uso_ajeno) (RN-ORG-09, T-172 #625). |
+| `sensible` | BOOLEAN |  | N | Default false. El gestor del plan y el asesor ven de este curso solo cantidades. Solo en un curso reservado a una marca (CHECK curso_sensible_de_una_marca) (RN-SEG-15, T-172 #625). |
 | `categoria_id` | UUID | FK | N |  |
 | `codigo` | VARCHAR(6) | UQ | N | 2 a 6 caracteres A-Z0-9 en mayúsculas (SST, EPP, ALT, LOTO, INC, RCP). Único entre el catálogo general y los cursos de cada empresa: índice único parcial (codigo) WHERE empresa_id IS NULL, índice único (empresa_id, codigo) y la API rechaza en una empresa un código del catálogo general. No cambia una vez publicado (RN-CUR-08, decisión #15). No se libera: un curso archivado o eliminado lo conserva (decisión #171). |
 | `titulo` | VARCHAR(120) |  | N | Único por empresa (RN-CUR-01). |
@@ -1382,3 +1384,4 @@ Solo inserción. Se borra al cumplir 2 años con la depuración diaria de las 03
 | empresa | 1—N | sello_cumplimiento | Uno por póliza. |
 | usuario | 1—N | usuario | Titular y sus familiares (usuario.titular_id, T-172 #625). |
 | aseguradora | 1—N | curso | Cursos generales reservados a una marca (curso.aseguradora_id, T-172 #625). |
+| empresa | 1—N | empresa | Plan de salud y las empresas cliente que lo contrataron (empresa.plan_id, T-172 #625). |

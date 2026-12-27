@@ -4,6 +4,7 @@ import { MENSAJES_COMUNIDAD, TIPOS_PUBLICACION, puedePublicarTipo } from '@novit
 import { ErrorApi } from '../comun/error-api.js';
 import { conflicto } from '../comun/errores-negocio.js';
 import { noEncontrado } from '../seguridad/alcance.js';
+import { cursoReservado, politicaDe } from '../privacidad/privacidad.js';
 import type { AlcanceSolicitud } from '../seguridad/sesion.js';
 
 export const SELECCION_COMUNIDAD = {
@@ -76,6 +77,20 @@ export async function accesoA(
     },
     select: { rol: true },
   });
+  // RN-SEG-15: quién participa en la comunidad de un curso reservado dice quién lo lleva.
+  if (
+    comunidad.curso_id !== null &&
+    cursoReservado(await politicaDe(tx, alcance), comunidad.curso_id)
+  ) {
+    return {
+      comunidad,
+      esAdmin: false,
+      supervisa: false,
+      rolMiembro: null,
+      modera: false,
+      participa: false,
+    };
+  }
   const esAdmin = esAdminEmpresa(alcance) && comunidad.empresa_id === alcance.empresa_id;
   const supervisa = supervisaComunidad(alcance, comunidad);
   const rolMiembro = miembro?.rol ?? null;
@@ -126,3 +141,29 @@ export const nombreDe = (u: { nombres: string; apellido_paterno: string }): stri
 
 export const inicialesDe = (u: { nombres: string; apellido_paterno: string }): string =>
   `${u.nombres.trim().charAt(0)}${u.apellido_paterno.trim().charAt(0)}`.toUpperCase();
+
+/** Cómo se nombra a un familiar ante la empresa cliente del titular (RN-SEG-15). */
+export const FAMILIAR = 'Familiar de un trabajador';
+
+/** De estas personas, las que quien consulta no puede ver con nombre. */
+export async function sinNombre(
+  tx: TransaccionPrisma,
+  alcance: AlcanceSolicitud,
+  ids: readonly string[],
+): Promise<Set<string>> {
+  if (ids.length === 0 || (await politicaDe(tx, alcance)).nivel !== 'cantidades') return new Set();
+  const filas = await tx.usuario.findMany({
+    where: { id: { in: [...ids], not: alcance.usuario_id }, titular_id: { not: null } },
+    select: { id: true },
+  });
+  return new Set(filas.map((u) => u.id));
+}
+
+/** Autor con su nombre o, si no se puede mostrar, sin nombre, iniciales ni foto. */
+export const autorVisible = <
+  T extends { id: string; nombre: string; iniciales: string; foto_url: string | null },
+>(
+  autor: T,
+  ocultos: ReadonlySet<string>,
+): T =>
+  ocultos.has(autor.id) ? { ...autor, nombre: FAMILIAR, iniciales: 'F', foto_url: null } : autor;

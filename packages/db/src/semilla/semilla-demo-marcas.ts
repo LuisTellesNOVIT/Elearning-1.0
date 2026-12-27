@@ -25,9 +25,10 @@ import {
   CODIGOS_MARCA_DEMO,
   correoAfiliado,
   CURSOS_COMPLETOS,
+  EMPRESAS_DEMO,
+  ESTADOS_DEMO,
   GESTION_DEMO,
   MARCA_DEMO,
-  PLANES_DEMO,
   type PlanDemo,
 } from './datos-demo-marcas.js';
 import { cargarComunidadesDemo } from './semilla-demo-comunidades.js';
@@ -63,7 +64,7 @@ function clavesValidas(c: ClavesDemo): { clave: string; pin: string } {
   }
   const { clave = '', pin = '' } = c;
   if (!validarPassword(clave).ok) throw new Error(`${VARIABLE_CLAVE} no cumple RN-SEG-02.`);
-  const documentos = PLANES_DEMO.flatMap((x) => x.familias.flat()).map((a) => a.dni);
+  const documentos = EMPRESAS_DEMO.flatMap((x) => x.familias.flat()).map((a) => a.dni);
   if (documentos.some((dni) => !validarPin(pin, dni).ok)) {
     throw new Error(`${VARIABLE_PIN} no cumple RN-ACT-07 para algún afiliado.`);
   }
@@ -90,6 +91,7 @@ export interface ResumenDemoMarcas {
   publicaciones: number;
   encuestas_enviadas: number;
   encuestas_respondidas: number;
+  resenas: number;
 }
 
 /** Número fijo de 0 a 99 para cada dato: la demostración sale igual en cada carga. */
@@ -128,6 +130,7 @@ export async function cargarDemoMarcas(
     publicaciones: 0,
     encuestas_enviadas: 0,
     encuestas_respondidas: 0,
+    resenas: 0,
   };
 
   const predeterminada = await tx.aseguradora.findUnique({
@@ -181,8 +184,8 @@ export async function cargarDemoMarcas(
   r.cursos_de_todas = await tx.curso.count({ where: sinMarca });
 
   const planes = new Map<string, PlanCargado>();
-  for (const def of PLANES_DEMO) {
-    const { plan, creado } = await cargarPlan(tx, marca.id, def.razon_social, def.sedes);
+  for (const def of EMPRESAS_DEMO) {
+    const { plan, creado } = await cargarPlan(tx, marca.id, def, planes);
     planes.set(def.razon_social, plan);
     if (creado) r.planes_creados += 1;
   }
@@ -194,13 +197,14 @@ export async function cargarDemoMarcas(
   r.correos_apagados = await apagarCorreos(tx, marca.id, [...planes.values()]);
   await cargarAvances(tx, planes, hoy, r);
   r.semanas_de_racha = await cargarRachas(tx, [...planes.values()], hoy);
-  for (const def of PLANES_DEMO) {
+  for (const def of EMPRESAS_DEMO) {
     const hecho = await cargarComunidadesDemo(tx, planDe(planes, def.razon_social).id, def, hoy);
     r.comunidades += hecho.comunidades;
     r.publicaciones += hecho.publicaciones;
     const encuesta = await cargarEncuestaDemo(tx, planDe(planes, def.razon_social).id, hoy);
     r.encuestas_enviadas += encuesta.envios;
     r.encuestas_respondidas += encuesta.respuestas;
+    r.resenas += await cargarResenas(tx, planDe(planes, def.razon_social).id);
   }
   return r;
 }
@@ -215,29 +219,36 @@ interface PlanCargado {
 async function cargarPlan(
   tx: ClienteTransaccion,
   aseguradoraId: string,
-  razonSocial: string,
-  nombresSede: readonly string[],
+  def: PlanDemo,
+  planes: ReadonlyMap<string, PlanCargado>,
 ): Promise<{ plan: PlanCargado; creado: boolean }> {
   const seleccion = { id: true, nota_minima: true } as const;
   const existente = await tx.empresa.findFirst({
-    where: { aseguradora_id: aseguradoraId, razon_social: razonSocial },
+    where: { aseguradora_id: aseguradoraId, razon_social: def.razon_social },
     select: seleccion,
   });
-  // Un plan no tiene RUC, rubro ni póliza SCTR.
+  // Un plan no tiene RUC, rubro ni póliza SCTR. La empresa cliente sí tiene RUC y rubro.
   const e =
     existente ??
     (await tx.empresa.create({
       data: {
         aseguradora_id: aseguradoraId,
-        tipo: 'plan_salud',
-        razon_social: razonSocial,
+        ...(def.cliente === undefined
+          ? { tipo: 'plan_salud' as const }
+          : {
+              tipo: 'cliente' as const,
+              ruc: def.cliente.ruc,
+              rubro: def.cliente.rubro,
+              plan_id: planDe(planes, def.cliente.plan).id,
+            }),
+        razon_social: def.razon_social,
         origen: 'manual',
         estado: 'activa',
       },
       select: seleccion,
     }));
   const sedes: string[] = [];
-  for (const nombre of nombresSede) {
+  for (const nombre of def.sedes) {
     const s =
       (await tx.sede.findFirst({ where: { empresa_id: e.id, nombre }, select: { id: true } })) ??
       (await tx.sede.create({ data: { empresa_id: e.id, nombre }, select: { id: true } }));
@@ -255,7 +266,10 @@ async function cargarPlan(
     plan: {
       ...e,
       sedes,
-      puestos: { titular: await puesto('Titular'), familiar: await puesto('Familiar') },
+      puestos: {
+        titular: await puesto(def.cliente === undefined ? 'Titular' : 'Colaborador'),
+        familiar: await puesto('Familiar'),
+      },
     },
     creado: existente === null,
   };
@@ -276,7 +290,7 @@ async function cargarCuentas(
 ): Promise<number> {
   const documentos = [
     ...GESTION_DEMO.map((g) => g.dni),
-    ...PLANES_DEMO.flatMap((x) => x.familias.flat()).map((a) => a.dni),
+    ...EMPRESAS_DEMO.flatMap((x) => x.familias.flat()).map((a) => a.dni),
   ];
   const filas = await tx.usuario.findMany({
     where: { nro_documento: { in: documentos } },
@@ -337,7 +351,7 @@ async function cargarCuentas(
     creadas += 1;
   }
 
-  for (const def of PLANES_DEMO) {
+  for (const def of EMPRESAS_DEMO) {
     const plan = planDe(planes, def.razon_social);
     for (const familia of def.familias) {
       const titularDni = familia[0]?.dni ?? '';
@@ -356,8 +370,18 @@ async function cargarCuentas(
             apellido_paterno: a.paterno,
             apellido_materno: a.materno,
             email: correoAfiliado(a),
-            pin_hash: await hashClave(pin),
-            ultimo_acceso: new Date(hoy.getTime() - diasSinEntrar(a.dni) * DIA),
+            ...(ESTADOS_DEMO[a.dni] === 'pre_matriculado'
+              ? // Está en la lista y aún no activa su cuenta: sin correo, PIN ni ingresos.
+                { email: null, correo_verificado_en: null, privacidad_aceptada_en: null }
+              : {
+                  pin_hash: await hashClave(pin),
+                  ultimo_acceso: new Date(hoy.getTime() - diasSinEntrar(a.dni) * DIA),
+                }),
+            estado: ESTADOS_DEMO[a.dni] ?? 'activo',
+            // Un bloqueo se levanta solo al vencer (RN-SEG-03): dura toda la semana de la demostración.
+            ...(ESTADOS_DEMO[a.dni] === 'bloqueado'
+              ? { bloqueado_hasta: new Date(hoy.getTime() + 15 * DIA) }
+              : {}),
             ...(a.parentesco === null
               ? {}
               : { titular_id: ids.get(titularDni) ?? '', parentesco: a.parentesco }),
@@ -496,6 +520,12 @@ export function situacionDemo(
   const fijos = FIJOS[dni];
   if (fijos !== undefined) return fijos[curso] ?? (en_ruta ? 'no_iniciado' : null);
   const n = azar(`${dni}|${curso}`);
+  if (ESTADOS_DEMO[dni] === 'pre_matriculado') return en_ruta ? 'no_iniciado' : null;
+  // Dos de cada cinco lo terminaron y dos lo llevan: con menos de 5 no se vería ninguna cifra (RN-SEG-15).
+  if (curso === CURSO_SENSIBLE) {
+    const turno = Number(dni) % 5;
+    return turno < 2 ? 'aprobado' : turno < 4 ? 'en_curso' : en_ruta ? 'no_iniciado' : null;
+  }
   if (!en_ruta) return n < 22 ? 'aprobado' : n < 34 ? 'en_curso' : null;
   // Hay quien avanza con todo y quien deja casi todo para después.
   const constancia = azar(`${dni}|constancia`);
@@ -599,7 +629,7 @@ async function cargarAvances(
   r: ResumenDemoMarcas,
 ): Promise<void> {
   const cursos = await leerCursos(tx);
-  for (const def of PLANES_DEMO) {
+  for (const def of EMPRESAS_DEMO) {
     const plan = planDe(planes, def.razon_social);
     const rutas = await tx.ruta.findMany({
       where: { empresa_id: plan.id, estado: 'activa' },
@@ -677,10 +707,18 @@ async function matricular(
   const fijo = FIJOS[a.dni] !== undefined;
   // La mayoría de este mes y el anterior; unos pocos del año pasado, con el certificado por vencer.
   const porVencer = situacion === 'aprobado' && !fijo && n('antiguo') < 5;
-  const fin = porVencer
-    ? 340 + (n('fin') % 20)
-    : (curso.codigo === CURSO_SENSIBLE ? DIAS_CURSO_SENSIBLE : 2) +
-      Math.floor((n('fin') / 100) ** 1.4 * (fijo ? 30 : 80));
+  // Otros pocos ya vencieron y les toca repetirlo.
+  const vencido =
+    situacion === 'aprobado' &&
+    !fijo &&
+    !porVencer &&
+    n('antiguo') < 9 &&
+    curso.codigo !== CURSO_SENSIBLE;
+  const fin =
+    porVencer || vencido
+      ? (vencido ? 375 : 340) + (n('fin') % 20)
+      : (curso.codigo === CURSO_SENSIBLE ? DIAS_CURSO_SENSIBLE : 2) +
+        Math.floor((n('fin') / 100) ** 1.4 * (fijo ? 30 : 80));
   // Días entre una lección y la siguiente.
   const paso = fijo ? 5 : 1 + (n('paso') % 3);
   const total = curso.lecciones.length;
@@ -710,7 +748,7 @@ async function matricular(
       usuario_id: usuarioId,
       curso_id: curso.id,
       origen: enRuta ? 'ruta' : 'autoinscripcion',
-      estado: situacion,
+      estado: vencido ? 'vencido' : situacion,
       avance_pct: Math.round((hechas * 100) / total),
       nota_minima: plan.nota_minima.toString(),
       version_curso: curso.version,
@@ -770,7 +808,7 @@ async function matricular(
       nota,
       emitido_en: new Date(`${emitido}T00:00:00Z`),
       vence_en: new Date(`${vence}T00:00:00Z`),
-      estado: porVencer ? 'por_vencer' : 'vigente',
+      estado: vencido ? 'vencido' : porVencer ? 'por_vencer' : 'vigente',
       pdf_key: `certificados/semilla/${codigo}.pdf`,
       hash_verificacion: createHash('sha256')
         .update(`${codigo}|${a.dni}|${curso.codigo}|${nota}|${emitido}|${vence}`)
@@ -809,4 +847,48 @@ async function cargarRachas(
       })),
   );
   return (await tx.registroPuntos.createMany({ data, skipDuplicates: true })).count;
+}
+
+/** Hablan del curso, no de la salud de quien escribe. */
+const RESENAS: readonly string[] = [
+  'Claro y corto. Lo terminé en dos ratos libres.',
+  'Los ejemplos son de la vida diaria, por eso se entiende.',
+  'Buen curso. Me gustaría que tenga un resumen para imprimir.',
+  'Las preguntas del final ayudan a repasar.',
+  'Lo recomendé en casa y ya lo están llevando.',
+];
+
+/** Una de cada tres personas que aprobaron deja su reseña; ninguna del curso sensible. */
+async function cargarResenas(tx: ClienteTransaccion, empresaId: string): Promise<number> {
+  const aprobados = await tx.matricula.findMany({
+    where: {
+      empresa_id: empresaId,
+      estado: 'aprobado',
+      curso: { codigo: { in: CURSOS_COMPLETOS.filter((c) => c !== CURSO_SENSIBLE) } },
+    },
+    select: {
+      usuario_id: true,
+      curso_id: true,
+      completado_en: true,
+      curso: { select: { codigo: true } },
+      usuario: { select: { nro_documento: true } },
+    },
+  });
+  const datos = aprobados.flatMap((m) => {
+    const n = (dato: string) => azar(`${m.usuario.nro_documento}|${m.curso.codigo}|resena|${dato}`);
+    if (m.completado_en === null || n('escribe') >= 35) return [];
+    const creado_en = new Date(m.completado_en.getTime() + DIA);
+    return [
+      {
+        usuario_id: m.usuario_id,
+        curso_id: m.curso_id,
+        estrellas: n('estrellas') < 60 ? 5 : n('estrellas') < 92 ? 4 : 3,
+        comentario: RESENAS[n('texto') % 8] ?? null,
+        estado: 'publicada' as const,
+        creado_en,
+        actualizado_en: creado_en,
+      },
+    ];
+  });
+  return (await tx.resenaCurso.createMany({ data: datos, skipDuplicates: true })).count;
 }

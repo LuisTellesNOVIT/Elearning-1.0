@@ -6,7 +6,7 @@ import { type SubmitEvent, useCallback, useEffect, useState } from 'react';
 import { PortalConSesion } from '../../../components/portal-con-sesion';
 import {
   type Categoria,
-  type CursoLista,
+  type CursoDeEmpresa,
   enviarJson,
   ErrorApi,
   ESTADOS,
@@ -37,7 +37,7 @@ export function PantallaCursos() {
 function ListaCursos() {
   const deSalud = useMarca().tipo === 'iafas';
   const [filtros, setFiltros] = useState({ q: '', estado: '' });
-  const [cursos, setCursos] = useState<CursoLista[] | null>(null);
+  const [cursos, setCursos] = useState<CursoDeEmpresa[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [creando, setCreando] = useState(false);
 
@@ -46,7 +46,7 @@ function ListaCursos() {
     if (filtros.q.trim() !== '') parametros.set('q', filtros.q.trim());
     if (filtros.estado !== '') parametros.set('estado', filtros.estado);
     try {
-      setCursos(await pedir<CursoLista[]>(`/gestion/cursos?${parametros.toString()}`));
+      setCursos(await pedir<CursoDeEmpresa[]>(`/gestion/cursos?${parametros.toString()}`));
       setError(null);
     } catch (e) {
       setError(e instanceof ErrorApi ? e.message : 'No pudimos cargar los cursos.');
@@ -147,7 +147,9 @@ function ListaCursos() {
                   </td>
                   <td data-etiqueta="Categoría">{c.categoria.nombre}</td>
                   <td data-etiqueta="Matriculados">
-                    {c.matriculados === 0 ? '—' : c.matriculados.toLocaleString('es-PE')}
+                    {c.matriculados === null || c.matriculados === 0
+                      ? '—'
+                      : c.matriculados.toLocaleString('es-PE')}
                   </td>
                   <td data-etiqueta="Finalización">
                     {c.finalizacion_pct === null ? '—' : `${String(c.finalizacion_pct)}%`}

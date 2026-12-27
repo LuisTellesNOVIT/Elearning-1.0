@@ -2,7 +2,7 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
-408 casos de aceptación con pasos, resultado esperado y Gherkin listo para Playwright / Jest.
+420 casos de aceptación con pasos, resultado esperado y Gherkin listo para Playwright / Jest.
 
 Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca un caso que NOVIT todavía no aprobó. `@reemplazado` marca un caso que otro reemplazó: conserva su código, pero la e2e no lo ejecuta ni lo cuenta, y su nota dice qué caso lo reemplaza (CP-INT-12, T-58 #377).
 
@@ -1269,6 +1269,306 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
     Entonces Rosa ve a los trabajadores de Planta Lima
     Y Rosa ve sus propios cursos
     Y El supervisor sin rol trabajador recibe 403
+```
+
+### CP-SEG-23 · Nivel de privacidad según el rol y la empresa
+
+**Actor:** Admin empresa, supervisor · **Reglas:** RN-SEG-15, RN-ORG-10 · **Prioridad:** Alta
+
+**Dado** una aseguradora de seguros y una IAFAS con un plan y una empresa cliente
+
+**Pasos**
+
+1. Consulta la API con cada rol
+
+**Resultado esperado**
+
+- En seguros todos ven el detalle
+- En un plan, el admin y el supervisor ven solo cantidades de los cursos sensibles
+- En una empresa cliente ven solo cantidades de todos los cursos
+
+```gherkin
+  @CP-SEG-23 @alta
+  Escenario: Nivel de privacidad según el rol y la empresa
+    Dado una aseguradora de seguros y una IAFAS con un plan y una empresa cliente
+    Cuando Consulta la API con cada rol
+    Entonces En seguros todos ven el detalle
+    Y En un plan, el admin y el supervisor ven solo cantidades de los cursos sensibles
+    Y En una empresa cliente ven solo cantidades de todos los cursos
+```
+
+### CP-SEG-24 · En un plan solo se reservan los cursos sensibles
+
+**Actor:** Admin empresa · **Reglas:** RN-SEG-15 · **Prioridad:** Alta
+
+**Dado** un plan con un curso sensible y uno corriente
+
+**Pasos**
+
+1. Consulta los cursos del plan
+
+**Resultado esperado**
+
+- El corriente sale con su detalle
+- Del sensible salen solo las cifras
+
+```gherkin
+  @CP-SEG-24 @alta
+  Escenario: En un plan solo se reservan los cursos sensibles
+    Dado un plan con un curso sensible y uno corriente
+    Cuando Consulta los cursos del plan
+    Entonces El corriente sale con su detalle
+    Y Del sensible salen solo las cifras
+```
+
+### CP-SEG-25 · Con menos de 5 personas no hay número
+
+**Actor:** Admin empresa, supervisor · **Reglas:** RN-SEG-15 · **Prioridad:** Alta
+
+**Dado** un curso sensible con 4 personas y otro con 12, de las que faltan 3
+
+**Pasos**
+
+1. Consulta sus cifras
+
+**Resultado esperado**
+
+- En el primero dice «Menos de 5 personas»
+- En el segundo dice cuántas lo llevan y, en cuántas terminaron, «No se muestra por privacidad»
+
+```gherkin
+  @CP-SEG-25 @alta
+  Escenario: Con menos de 5 personas no hay número
+    Dado un curso sensible con 4 personas y otro con 12, de las que faltan 3
+    Cuando Consulta sus cifras
+    Entonces En el primero dice «Menos de 5 personas»
+    Y En el segundo dice cuántas lo llevan y, en cuántas terminaron, «No se muestra por privacidad»
+```
+
+### CP-SEG-26 · Las cifras de una empresa cliente no se deducen
+
+**Actor:** Admin empresa · **Reglas:** RN-SEG-15, RN-ORG-10 · **Prioridad:** Alta
+
+**Dado** una empresa cliente con familiares y un curso con menos de 5 personas
+
+**Pasos**
+
+1. Suma y resta las cifras de sus cursos y sus totales
+
+**Resultado esperado**
+
+- Los familiares no entran a las cifras de los cursos
+- El curso con menos de 5 no entra a ningún total
+- Si un solo curso queda sin dato, también se reserva el siguiente más pequeño
+
+```gherkin
+  @CP-SEG-26 @alta
+  Escenario: Las cifras de una empresa cliente no se deducen
+    Dado una empresa cliente con familiares y un curso con menos de 5 personas
+    Cuando Suma y resta las cifras de sus cursos y sus totales
+    Entonces Los familiares no entran a las cifras de los cursos
+    Y El curso con menos de 5 no entra a ningún total
+    Y Si un solo curso queda sin dato, también se reserva el siguiente más pequeño
+```
+
+### CP-SEG-27 · El curso sensible no aparece en ninguna salida
+
+**Actor:** Admin empresa, supervisor · **Reglas:** RN-SEG-15 · **Prioridad:** Alta
+
+**Dado** un plan de salud con 13 afiliados en un curso sensible (7 lo terminaron) y en uno corriente
+
+**Pasos**
+
+1. Consulta calificaciones, certificados, perfil, tablero, reportes, rutas, encuestas, repasos, prácticas, reseñas, envíos y comunidades
+
+**Resultado esperado**
+
+- Ninguna respuesta nombra el curso sensible ni a quien lo lleva
+- El curso corriente sale con sus 13 personas
+
+```gherkin
+  @CP-SEG-27 @alta
+  Escenario: El curso sensible no aparece en ninguna salida
+    Dado un plan de salud con 13 afiliados en un curso sensible (7 lo terminaron) y en uno corriente
+    Cuando Consulta calificaciones, certificados, perfil, tablero, reportes, rutas, encuestas, repasos, prácticas, reseñas, envíos y comunidades
+    Entonces Ninguna respuesta nombra el curso sensible ni a quien lo lleva
+    Y El curso corriente sale con sus 13 personas
+```
+
+### CP-SEG-28 · Cantidades del curso sensible
+
+**Actor:** Admin empresa, supervisor · **Reglas:** RN-SEG-15 · **Prioridad:** Alta
+
+**Dado** un plan de salud con 13 afiliados en un curso sensible (7 lo terminaron) y en uno corriente
+
+**Pasos**
+
+1. Consulta GET /v1/reportes/cursos-privados
+
+**Resultado esperado**
+
+- Dice que 13 personas lo llevan y 7 lo terminaron
+- El mensaje es «Por privacidad, este curso muestra solo cantidades.»
+
+```gherkin
+  @CP-SEG-28 @alta
+  Escenario: Cantidades del curso sensible
+    Dado un plan de salud con 13 afiliados en un curso sensible (7 lo terminaron) y en uno corriente
+    Cuando Consulta GET /v1/reportes/cursos-privados
+    Entonces Dice que 13 personas lo llevan y 7 lo terminaron
+    Y El mensaje es «Por privacidad, este curso muestra solo cantidades.»
+```
+
+### CP-SEG-29 · Registros reservados de otra persona
+
+**Actor:** Admin empresa · **Reglas:** RN-SEG-15 · **Prioridad:** Alta
+
+**Dado** un plan de salud con 13 afiliados en un curso sensible (7 lo terminaron) y en uno corriente
+
+**Pasos**
+
+1. Pide el PDF y el reenvío de un certificado del curso sensible
+2. Da un intento extra en una matrícula de ese curso
+3. Abre la comunidad de ese curso
+
+**Resultado esperado**
+
+- Todo responde 404
+
+```gherkin
+  @CP-SEG-29 @alta
+  Escenario: Registros reservados de otra persona
+    Dado un plan de salud con 13 afiliados en un curso sensible (7 lo terminaron) y en uno corriente
+    Cuando Pide el PDF y el reenvío de un certificado del curso sensible
+    Y Da un intento extra en una matrícula de ese curso
+    Y Abre la comunidad de ese curso
+    Entonces Todo responde 404
+```
+
+### CP-SEG-30 · El afiliado ve todo lo suyo
+
+**Actor:** Trabajador · **Reglas:** RN-SEG-15 · **Prioridad:** Alta
+
+**Dado** un plan de salud con 13 afiliados en un curso sensible (7 lo terminaron) y en uno corriente
+
+**Pasos**
+
+1. Consulta GET /v1/me/matriculas
+2. Consulta GET /v1/me/certificados
+
+**Resultado esperado**
+
+- Ve el curso sensible, su avance y su certificado
+
+```gherkin
+  @CP-SEG-30 @alta
+  Escenario: El afiliado ve todo lo suyo
+    Dado un plan de salud con 13 afiliados en un curso sensible (7 lo terminaron) y en uno corriente
+    Cuando Consulta GET /v1/me/matriculas
+    Y Consulta GET /v1/me/certificados
+    Entonces Ve el curso sensible, su avance y su certificado
+```
+
+### CP-SEG-31 · La administradora de la IAFAS y NOVIT conservan el detalle
+
+**Actor:** Admin aseguradora, superadmin · **Reglas:** RN-SEG-15 · **Prioridad:** Alta
+
+**Dado** un plan de salud con 13 afiliados en un curso sensible (7 lo terminaron) y en uno corriente
+
+**Pasos**
+
+1. Consulta las calificaciones del curso sensible
+
+**Resultado esperado**
+
+- Ve a cada persona con su nota
+
+```gherkin
+  @CP-SEG-31 @alta
+  Escenario: La administradora de la IAFAS y NOVIT conservan el detalle
+    Dado un plan de salud con 13 afiliados en un curso sensible (7 lo terminaron) y en uno corriente
+    Cuando Consulta las calificaciones del curso sensible
+    Entonces Ve a cada persona con su nota
+```
+
+### CP-SEG-32 · La empresa cliente no ve cursos, notas ni familiares
+
+**Actor:** Admin empresa, supervisor · **Reglas:** RN-SEG-15, RN-ORG-10 · **Prioridad:** Alta
+
+**Dado** una empresa cliente con 12 titulares en dos cursos, 6 los terminaron, y un familiar
+
+**Pasos**
+
+1. Consulta las mismas salidas de CP-SEG-27
+2. Abre la ficha del familiar
+
+**Resultado esperado**
+
+- Ninguna respuesta nombra un curso junto a una persona ni al familiar
+- La ficha del familiar responde 404
+
+```gherkin
+  @CP-SEG-32 @alta
+  Escenario: La empresa cliente no ve cursos, notas ni familiares
+    Dado una empresa cliente con 12 titulares en dos cursos, 6 los terminaron, y un familiar
+    Cuando Consulta las mismas salidas de CP-SEG-27
+    Y Abre la ficha del familiar
+    Entonces Ninguna respuesta nombra un curso junto a una persona ni al familiar
+    Y La ficha del familiar responde 404
+```
+
+### CP-SEG-33 · La empresa cliente ve cantidades
+
+**Actor:** Admin empresa · **Reglas:** RN-SEG-15, RN-ORG-10 · **Prioridad:** Alta
+
+**Dado** una empresa cliente con 12 titulares en dos cursos, 6 los terminaron, y un familiar
+
+**Pasos**
+
+1. Abre la ficha de un titular
+2. Consulta GET /v1/reportes/cursos-privados y los resultados de la encuesta
+3. Matricula a una persona y pide el Excel de calificaciones
+
+**Resultado esperado**
+
+- Por persona ve cuántos cursos tiene y cuántos terminó
+- Por curso ve 12 personas y 6 que terminaron, y de los familiares «Menos de 5 personas»
+- La encuesta no muestra comentarios
+- Matricular y exportar responden 403
+
+```gherkin
+  @CP-SEG-33 @alta
+  Escenario: La empresa cliente ve cantidades
+    Dado una empresa cliente con 12 titulares en dos cursos, 6 los terminaron, y un familiar
+    Cuando Abre la ficha de un titular
+    Y Consulta GET /v1/reportes/cursos-privados y los resultados de la encuesta
+    Y Matricula a una persona y pide el Excel de calificaciones
+    Entonces Por persona ve cuántos cursos tiene y cuántos terminó
+    Y Por curso ve 12 personas y 6 que terminaron, y de los familiares «Menos de 5 personas»
+    Y La encuesta no muestra comentarios
+    Y Matricular y exportar responden 403
+```
+
+### CP-SEG-34 · En seguros no cambia nada
+
+**Actor:** Admin empresa · **Reglas:** RN-SEG-15, RN-ORG-09 · **Prioridad:** Alta
+
+**Dado** una empresa cliente de una aseguradora de seguros con 13 trabajadores en un curso
+
+**Pasos**
+
+1. Consulta calificaciones, perfil, avance, certificados y matriculados
+
+**Resultado esperado**
+
+- Ve a cada persona con su curso, su nota y su certificado
+
+```gherkin
+  @CP-SEG-34 @alta
+  Escenario: En seguros no cambia nada
+    Dado una empresa cliente de una aseguradora de seguros con 13 trabajadores en un curso
+    Cuando Consulta calificaciones, perfil, avance, certificados y matriculados
+    Entonces Ve a cada persona con su curso, su nota y su certificado
 ```
 
 ## Usuarios
@@ -12358,9 +12658,9 @@ T-167 (#614) agrega RN-INT-21 (cliente y usuarios por Excel cuando Emifast no fu
 
 | Módulo | Reglas | Con caso | Sin caso |
 | --- | --- | --- | --- |
-| ORG · Organización y empresas | 8 | 8 | — |
+| ORG · Organización y empresas | 10 | 10 | — |
 | USR · Usuarios | 9 | 9 | — |
-| SEG · Acceso y seguridad | 14 | 14 | — |
+| SEG · Acceso y seguridad | 15 | 15 | — |
 | CUR · Cursos y contenido | 11 | 11 | — |
 | RUT · Rutas de aprendizaje | 5 | 5 | — |
 | PRO · Matrícula y progreso | 10 | 10 | — |
@@ -12377,4 +12677,4 @@ T-167 (#614) agrega RN-INT-21 (cliente y usuarios por Excel cuando Emifast no fu
 | LEA · Leads FeSeguros | 5 | 5 | — |
 | ACT · Activación de trabajadores (autoservicio por DNI) | 16 | 16 | — |
 | INT · Integraciones | 19 | 19 | — |
-| **Total** | **189** | **189** | **0** |
+| **Total** | **192** | **192** | **0** |

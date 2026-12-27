@@ -215,4 +215,32 @@ describe('Más de una aseguradora en la misma base (T-172 #625)', () => {
       await tx.$executeRawUnsafe(familiar(PLAN, TITULAR));
     });
   });
+
+  it('RN-ORG-10: una empresa cliente contrata un plan de su marca, y nada más', async () => {
+    await enTransaccion(async (tx) => {
+      const EMPRESA = id(22);
+      await tx.$executeRawUnsafe(`INSERT INTO empresa
+        (id, aseguradora_id, tipo, razon_social, ruc, rubro, plan_id, origen, estado)
+        VALUES ('${EMPRESA}', '${SALUD}', 'cliente', 'Empresa con plan', '20017200004', 'industria', '${PLAN}', 'manual', 'activa')`);
+      const pone = (empresa: string, plan: string) =>
+        `UPDATE empresa SET plan_id = '${plan}' WHERE id = '${empresa}'`;
+      await rechaza(tx, pone(CLIENTE, PLAN), /empresa_plan_id_aseguradora_id_fkey/);
+      await rechaza(tx, pone(OTRO_PLAN, PLAN), /empresa_plan_solo_cliente/);
+      await rechaza(tx, pone(EMPRESA, EMPRESA), /RN-ORG-10|empresa_plan_solo_cliente/);
+      await rechaza(
+        tx,
+        `UPDATE empresa SET tipo = 'cliente', ruc = '20017200005', rubro = 'otro' WHERE id = '${PLAN}'`,
+        /RN-ORG-10/,
+      );
+      await tx.$executeRawUnsafe(pone(EMPRESA, OTRO_PLAN));
+    });
+  });
+
+  it('RN-SEG-15: solo un curso reservado a una marca puede ser sensible', async () => {
+    await enTransaccion(async (tx) => {
+      const marca = (curso: string) => `UPDATE curso SET sensible = true WHERE id = '${curso}'`;
+      await rechaza(tx, marca(DE_TODAS), /curso_sensible_de_una_marca/);
+      await tx.$executeRawUnsafe(marca(DE_SALUD));
+    });
+  });
 });

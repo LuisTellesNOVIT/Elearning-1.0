@@ -86,6 +86,8 @@ La especificación técnica vive en el proyecto de diseño «Plataforma de curso
 | admin\_aseguradora | Equipo FeSeguros | Superadmin (limitado a FeSeguros) | Sus empresas, leads y reportes consolidados |
 | superadmin | Equipo NOVIT | Superadmin NOVIT | Toda la plataforma e integraciones |
 
+En una IAFAS (T-172 #625), el admin\_empresa administra un plan de salud o una empresa cliente que contrató un plan (RN-ORG-10), y de los cursos de salud ve solo lo que permite RN-SEG-15.
+
 Los permisos finos están en «Enums y catálogos» §4. El alcance lo aplica la API y, como segunda barrera, la base de datos con seguridad por fila (RN-SEG-08).
 
 ## 4. Portal del trabajador

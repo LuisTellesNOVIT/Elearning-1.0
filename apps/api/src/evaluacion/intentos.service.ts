@@ -51,6 +51,7 @@ import { LogrosService } from '../logros/logros.service.js';
 import { AvisosPorHecho } from '../notificaciones/avisos-hecho/avisos-hecho.tarea.js';
 import { EventosAutomatizacion } from '../notificaciones/automatizaciones/automatizaciones.tarea.js';
 import { filtroDeAlcance, noEncontrado } from '../seguridad/alcance.js';
+import { cursoReservado, politicaDe } from '../privacidad/privacidad.js';
 import type { AlcanceSolicitud } from '../seguridad/sesion.js';
 import type {
   EstadoEvaluacionMatricula,
@@ -582,8 +583,15 @@ export class IntentosService {
       ) {
         throw noEncontrado();
       }
+      // RN-SEG-15: sin personas ni total; las cantidades van en GET /reportes/cursos-privados.
+      const reservado = cursoReservado(await politicaDe(tx, alcance), curso.id);
       const filas = await tx.matricula.findMany({
-        where: { curso_id: curso.id, estado: { not: 'cerrado' }, ...filtroDeAlcance(alcance) },
+        where: {
+          curso_id: curso.id,
+          estado: { not: 'cerrado' },
+          ...filtroDeAlcance(alcance),
+          ...(reservado ? { id: { in: [] } } : {}),
+        },
         orderBy: [{ usuario: { apellido_paterno: 'asc' } }, { usuario: { nombres: 'asc' } }],
         select: {
           id: true,
@@ -760,7 +768,8 @@ async function matriculaEnAlcance(
     where: { id: matriculaId, ...filtroDeAlcance(alcance) },
     select: SELECCION_MATRICULA,
   });
-  if (m === null) throw noEncontrado();
+  // RN-SEG-15: lo de un curso reservado no se abre ni se cambia persona por persona.
+  if (m === null || cursoReservado(await politicaDe(tx, alcance), m.curso.id)) throw noEncontrado();
   return m;
 }
 
@@ -810,7 +819,9 @@ async function intentoVisible(
   const admin =
     alcance.alcance === 'todo' ||
     (alcance.alcance === 'empresa' && matricula.empresa_id === alcance.empresa_id);
-  if (!admin) throw noEncontrado();
+  if (!admin || cursoReservado(await politicaDe(tx, alcance), matricula.curso.id)) {
+    throw noEncontrado();
+  }
   return { intento, matricula, vista: 'admin' };
 }
 

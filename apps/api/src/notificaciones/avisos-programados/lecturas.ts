@@ -1,5 +1,11 @@
 import type { TransaccionPrisma } from '@novit/db';
-import { type ConfigCorreo, configDelCorreo, plantillaCorreo, textoDelCorreo } from '@novit/reglas';
+import {
+  type ConfigCorreo,
+  configDelCorreo,
+  plantillaCorreo,
+  textoDelCorreo,
+  type TipoAseguradora,
+} from '@novit/reglas';
 import { cargarCumplimiento, type DatosCumplimiento } from '../../reportes/pares-cumplimiento.js';
 import type { PolizaAviso } from './cifras.js';
 import { ajustesDePlataforma, ajustesPropios } from '../plantillas/momento-correo.js';
@@ -52,6 +58,8 @@ export interface EmpresaAviso {
   razon_social: string;
   estado: string;
   alerta_vencimiento_dias: number;
+  tipo: 'cliente' | 'plan_salud';
+  aseguradora: { tipo: TipoAseguradora };
 }
 
 export interface Destinatario {
@@ -93,6 +101,8 @@ export async function leerContexto(
       razon_social: true,
       estado: true,
       alerta_vencimiento_dias: true,
+      tipo: true,
+      aseguradora: { select: { tipo: true } },
     },
     orderBy: [{ razon_social: 'asc' }, { id: 'asc' }],
   });

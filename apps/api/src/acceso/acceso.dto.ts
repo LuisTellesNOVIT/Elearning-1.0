@@ -238,6 +238,11 @@ export class MensajeRespuesta {
 export class EmpresaPerfil {
   @ApiProperty({ format: 'uuid' }) id: string;
   @ApiProperty() razon_social: string;
+  @ApiProperty({
+    enum: ['cliente', 'plan_salud'],
+    description: 'Con la marca, decide los nombres del portal (RN-ORG-10).',
+  })
+  tipo: string;
   @ApiProperty({ nullable: true, type: String }) nombre_portal: string | null;
   @ApiProperty({ nullable: true, type: String }) logo_url: string | null;
 }
