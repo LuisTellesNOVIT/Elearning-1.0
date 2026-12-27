@@ -2,7 +2,7 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
-72 enums de PostgreSQL derivados del modelo, con la descripción de cada valor.
+75 enums de PostgreSQL derivados del modelo, con la descripción de cada valor.
 
 ## 1. Roles
 
@@ -26,6 +26,35 @@ Usado en: `aseguradora.estado`
 | --- | --- |
 | `activa` |  |
 | `suspendida` |  |
+
+### `aseguradora_tipo`
+
+Usado en: `aseguradora.tipo`
+
+| Valor | Significado |
+| --- | --- |
+| `seguros` | Compañía de seguros: empresas, trabajadores, supervisores y SCTR |
+| `iafas` | Institución de aseguramiento en salud: planes, afiliados y asesores de salud. Sin SCTR ni Emifast (T-172 #625) |
+
+### `empresa_tipo`
+
+Usado en: `empresa.tipo`
+
+| Valor | Significado |
+| --- | --- |
+| `cliente` | Empresa asegurada, con RUC y rubro |
+| `plan_salud` | Plan de una IAFAS, sin RUC, rubro ni póliza SCTR (T-172 #625) |
+
+### `parentesco`
+
+Usado en: `usuario.parentesco`
+
+| Valor | Significado |
+| --- | --- |
+| `conyuge` | Cónyuge o conviviente |
+| `hijo` | Hijo o hija mayor de edad |
+| `padre_madre` | Padre o madre |
+| `otro` |  |
 
 ### `empresa_rubro`
 
@@ -150,6 +179,7 @@ Usado en: `curso.estado`
 | Valor | Significado |
 | --- | --- |
 | `borrador` | En edición; no aparece en el catálogo y se puede eliminar (decisión #157) |
+| `anunciado` | «Próximamente»: se ve en el catálogo y en su ficha; no admite matrículas ni abre lecciones, y no exige los requisitos de publicación (RN-CUR-04, T-172 #625) |
 | `publicado` | En el catálogo y admite matrículas; los cambios de contenido de sus lecciones crean versión (decisiones #157 y #158) |
 | `archivado` | No admite matrículas nuevas y mantiene las existentes; se puede volver a publicar (RN-CUR-04, decisión #157) |
 

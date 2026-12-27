@@ -72,6 +72,20 @@
        "notas": ""
       },
       {
+       "campo": "clave",
+       "tipo": "VARCHAR(30)",
+       "llave": "UQ",
+       "nulo": "N",
+       "notas": "Marca en la ruta /{clave}/ingresar y en el registro de marcas (@novit/reglas). Minúsculas, números y guion (CHECK). La predeterminada es feseguros (RN-ORG-09, T-172 #625)."
+      },
+      {
+       "campo": "tipo",
+       "tipo": "enum aseguradora_tipo",
+       "llave": "",
+       "nulo": "N",
+       "notas": "seguros · iafas. Default seguros. Decide las palabras de la interfaz, los correos y los documentos (RN-ORG-09, T-172 #625)."
+      },
+      {
        "campo": "razon_social",
        "tipo": "VARCHAR(150)",
        "llave": "",
@@ -149,6 +163,13 @@
        "notas": "→ aseguradora."
       },
       {
+       "campo": "tipo",
+       "tipo": "enum empresa_tipo",
+       "llave": "",
+       "nulo": "N",
+       "notas": "cliente · plan_salud. Default cliente. Un plan de salud no tiene RUC ni rubro (CHECK empresa_ruc_y_rubro_segun_tipo) (RN-ORG-09, T-172 #625)."
+      },
+      {
        "campo": "razon_social",
        "tipo": "VARCHAR(150)",
        "llave": "",
@@ -159,15 +180,15 @@
        "campo": "ruc",
        "tipo": "CHAR(11)",
        "llave": "UQ",
-       "nulo": "N",
-       "notas": "Único en toda la plataforma (RN-ORG-01)."
+       "nulo": "S",
+       "notas": "Único en toda la plataforma (RN-ORG-01). Obligatorio en una empresa cliente y nulo en un plan de salud (T-172 #625)."
       },
       {
        "campo": "rubro",
        "tipo": "enum empresa_rubro",
        "llave": "",
-       "nulo": "N",
-       "notas": "mineria · construccion · industria · servicios · otro."
+       "nulo": "S",
+       "notas": "mineria · construccion · industria · servicios · otro. Obligatorio en una empresa cliente y nulo en un plan de salud (T-172 #625)."
       },
       {
        "campo": "nro_poliza_sctr",
@@ -371,6 +392,20 @@
        "llave": "FK",
        "nulo": "S",
        "notas": "→ puesto."
+      },
+      {
+       "campo": "titular_id",
+       "tipo": "UUID",
+       "llave": "FK",
+       "nulo": "S",
+       "notas": "→ usuario titular de la familia, de la misma empresa (FK compuesta con empresa_id). Nulo en el titular y en quien no tiene familia registrada. Un solo nivel (trigger usuario_titular_coherente) (RN-ORG-09, T-172 #625)."
+      },
+      {
+       "campo": "parentesco",
+       "tipo": "enum parentesco",
+       "llave": "",
+       "nulo": "S",
+       "notas": "conyuge · hijo · padre_madre · otro. Va junto con titular_id: los dos o ninguno (CHECK usuario_familia_completa)."
       },
       {
        "campo": "tipo_documento",
@@ -978,7 +1013,14 @@
        "tipo": "UUID",
        "llave": "FK",
        "nulo": "S",
-       "notas": "Nulo = curso del catálogo general (visible para todas las empresas)."
+       "notas": "Nulo = curso del catálogo general (visible para todas las empresas de su marca; ver aseguradora_id)."
+      },
+      {
+       "campo": "aseguradora_id",
+       "tipo": "UUID",
+       "llave": "FK",
+       "nulo": "S",
+       "notas": "→ aseguradora a la que se reserva un curso general. Nulo = todas, o curso propio de una empresa (CHECK curso_marca_solo_general). No se reserva si otra aseguradora ya lo usa (trigger curso_marca_sin_uso_ajeno) (RN-ORG-09, T-172 #625)."
       },
       {
        "campo": "categoria_id",
@@ -1048,7 +1090,7 @@
        "tipo": "enum curso_estado",
        "llave": "IX",
        "nulo": "N",
-       "notas": "borrador · publicado · archivado. Transiciones en 08-maquinas-de-estado.md; no vuelve a borrador (decisión #157)."
+       "notas": "borrador · anunciado · publicado · archivado. Transiciones en 08-maquinas-de-estado.md; no vuelve a borrador (decisión #157)."
       },
       {
        "campo": "version",
@@ -5247,6 +5289,18 @@
    "cardinalidad": "1—N",
    "destino": "sello_cumplimiento",
    "significado": "Uno por póliza."
+  },
+  {
+   "origen": "usuario",
+   "cardinalidad": "1—N",
+   "destino": "usuario",
+   "significado": "Titular y sus familiares (usuario.titular_id, T-172 #625)."
+  },
+  {
+   "origen": "aseguradora",
+   "cardinalidad": "1—N",
+   "destino": "curso",
+   "significado": "Cursos generales reservados a una marca (curso.aseguradora_id, T-172 #625)."
   }
  ],
  "enums": {
@@ -5259,6 +5313,48 @@
     "suspendida"
    ],
    "significados": {}
+  },
+  "aseguradora_tipo": {
+   "usos": [
+    "aseguradora.tipo"
+   ],
+   "valores": [
+    "seguros",
+    "iafas"
+   ],
+   "significados": {
+    "seguros": "Compañía de seguros: empresas, trabajadores, supervisores y SCTR",
+    "iafas": "Institución de aseguramiento en salud: planes, afiliados y asesores de salud. Sin SCTR ni Emifast (T-172 #625)"
+   }
+  },
+  "empresa_tipo": {
+   "usos": [
+    "empresa.tipo"
+   ],
+   "valores": [
+    "cliente",
+    "plan_salud"
+   ],
+   "significados": {
+    "cliente": "Empresa asegurada, con RUC y rubro",
+    "plan_salud": "Plan de una IAFAS, sin RUC, rubro ni póliza SCTR (T-172 #625)"
+   }
+  },
+  "parentesco": {
+   "usos": [
+    "usuario.parentesco"
+   ],
+   "valores": [
+    "conyuge",
+    "hijo",
+    "padre_madre",
+    "otro"
+   ],
+   "significados": {
+    "conyuge": "Cónyuge o conviviente",
+    "hijo": "Hijo o hija mayor de edad",
+    "padre_madre": "Padre o madre"
+   }
   },
   "empresa_rubro": {
    "usos": [
@@ -5407,11 +5503,13 @@
    ],
    "valores": [
     "borrador",
+    "anunciado",
     "publicado",
     "archivado"
    ],
    "significados": {
     "borrador": "En edición; no aparece en el catálogo y se puede eliminar (decisión #157)",
+    "anunciado": "«Próximamente»: se ve en el catálogo y en su ficha; no admite matrículas ni abre lecciones, y no exige los requisitos de publicación (RN-CUR-04, T-172 #625)",
     "publicado": "En el catálogo y admite matrículas; los cambios de contenido de sus lecciones crean versión (decisiones #157 y #158)",
     "archivado": "No admite matrículas nuevas y mantiene las existentes; se puede volver a publicar (RN-CUR-04, decisión #157)"
    }
@@ -6203,7 +6301,7 @@
    "reglas": [
     {
      "codigo": "RN-ORG-01",
-     "regla": "El RUC tiene 11 dígitos, empieza con 10 o 20 y su dígito verificador es válido (módulo 11 SUNAT). Es único en la plataforma.",
+     "regla": "El RUC tiene 11 dígitos, empieza con 10 o 20 y su dígito verificador es válido (módulo 11 SUNAT). Es único en la plataforma. Un plan de salud no lleva RUC (RN-ORG-09).",
      "mensaje": "Mensaje: «El RUC no es válido.» / «Ya existe una empresa con ese RUC.»",
      "capa": "API+BD",
      "http": "422 / 409"
@@ -6256,6 +6354,13 @@
      "mensaje": "Empresa que ya tiene admin → CONFLICTO: «La empresa ya tiene un admin.» (P-156, #320) Textos (P-163, #344): alta sin el bloque del admin inicial → 422 VALIDACION «Ingresa los datos del admin inicial.» / Rubro vacío o fuera del catálogo → 422 «Elige el rubro.» / Razón social vacía o de más de 150 caracteres → 422 «Indica la razón social (hasta 150 caracteres).» / Superadmin con más de una aseguradora activa sin elegirla → 422 «Elige la aseguradora.» / «Nombrar admin» a una persona dada de baja (inactivo) en la empresa → 409 CONFLICTO «Esta persona está dada de baja en la empresa.»",
      "capa": "API",
      "http": "422 / 409 / 404"
+    },
+    {
+     "codigo": "RN-ORG-09",
+     "regla": "Más de una aseguradora en la misma base (T-172 #625). Cada una es una marca con su clave, su tipo, sus colores y sus palabras: en seguros, empresa, trabajador y supervisor; en una IAFAS, plan, afiliado y asesor de salud. Los roles, los permisos y las rutas son los mismos. La marca de una pantalla, un correo, un PDF o un Excel sale siempre de la aseguradora del dato (la empresa del certificado, del reporte o del envío), nunca de quien lo pide. Un curso general puede reservarse a una marca (curso.aseguradora_id): las demás no lo ven en el catálogo, las rutas, las matrículas ni los bancos. Un plan de salud es una empresa de tipo plan_salud, sin RUC, rubro ni SCTR. Sus afiliados pueden formar una familia: un titular y sus familiares adultos, cada uno con su cuenta y en el mismo plan; el titular ve los avances de su familia y cada familiar solo los suyos. El kit y el afiche de activación, el reporte de cumplimiento SUNAFIL, las inclusiones y la carga de Emifast son del SCTR: no se abren en una IAFAS. Con una sola aseguradora todo funciona como antes.",
+     "mensaje": "Función del SCTR pedida para un plan de salud → 409 CONFLICTO «Esta función es del seguro SCTR y no aplica a los planes de salud.» / Marca inexistente o suspendida en GET /marcas/{clave} → 404 NO_ENCONTRADO.",
+     "capa": "API+BD",
+     "http": "409 / 404"
     }
    ]
   },
@@ -6334,7 +6439,7 @@
    "reglas": [
     {
      "codigo": "RN-SEG-01",
-     "regla": "Login con correo o número de documento + contraseña, o con DNI + PIN para trabajadores autoactivados (RN-ACT-07). Si el identificador tiene solo dígitos (8), se busca por DNI dentro del dominio del portal; con una sola aseguradora (FeSeguros), en todas sus empresas (decisión #130). Si el documento y la clave coinciden en cuentas de más de una empresa, después de validar la clave se muestra un selector de empresa; cada cuenta es separada (decisión #4). Lo mismo vale para el correo: si el correo y la contraseña coinciden en cuentas de más de una empresa, se muestra el mismo selector (decisión #116). El trabajador autoactivado al que se nombra supervisor o admin_empresa sigue ingresando con DNI + PIN y, por su rol, se le pide el código 2FA por correo (RN-SEG-04, decisión #110). El selector responde 200 con requiere_empresa: true y la lista empresas [{id, nombre}], sin tokens, y la web repite el login con empresa_id (decisión #130). Las cuentas de empresas suspendidas o dadas de baja siguen RN-ORG-03 (decisión #146). La API acepta de 9 a 12 dígitos como CE o pasaporte; con 7 dígitos o menos sigue siendo un DNI mal escrito (CP-SEG-02). La pantalla de ingreso no cambia en HU-T14: CP-ACT-21 prueba el ingreso con CE contra la API (P-144, #278).",
+     "regla": "Login con correo o número de documento + contraseña, o con DNI + PIN para trabajadores autoactivados (RN-ACT-07). Si el identificador tiene solo dígitos (8), se busca por DNI dentro del dominio del portal; con una sola aseguradora (FeSeguros), en todas sus empresas (decisión #130). Si el documento y la clave coinciden en cuentas de más de una empresa, después de validar la clave se muestra un selector de empresa; cada cuenta es separada (decisión #4). Lo mismo vale para el correo: si el correo y la contraseña coinciden en cuentas de más de una empresa, se muestra el mismo selector (decisión #116). El trabajador autoactivado al que se nombra supervisor o admin_empresa sigue ingresando con DNI + PIN y, por su rol, se le pide el código 2FA por correo (RN-SEG-04, decisión #110). El selector responde 200 con requiere_empresa: true y la lista empresas [{id, nombre}], sin tokens, y la web repite el login con empresa_id (decisión #130). Las cuentas de empresas suspendidas o dadas de baja siguen RN-ORG-03 (decisión #146). La API acepta de 9 a 12 dígitos como CE o pasaporte; con 7 dígitos o menos sigue siendo un DNI mal escrito (CP-SEG-02). La pantalla de ingreso no cambia en HU-T14: CP-ACT-21 prueba el ingreso con CE contra la API (P-144, #278). Con más de una aseguradora, la pantalla /{clave}/ingresar envía marca y solo se buscan las cuentas de esa aseguradora; la cuenta de otra recibe el mismo error genérico y el superadmin entra por cualquiera (RN-ORG-09, T-172 #625).",
      "mensaje": "Mensaje genérico ante error: «Usuario o contraseña incorrectos.» (no revelar cuál falló).",
      "capa": "API",
      "http": "401"
@@ -6459,8 +6564,8 @@
     },
     {
      "codigo": "RN-CUR-04",
-     "regla": "Un curso publicado con matrículas activas no puede eliminarse; solo archivarse. Archivar impide nuevas matrículas y mantiene las existentes. DELETE /cursos/{id} hace borrado lógico y se permite en borrador y en cualquier curso sin matrículas activas (no_iniciado, en_curso, completado o desaprobado). Un curso archivado se puede publicar de nuevo con POST /cursos/{id}/publicar; no vuelve a borrador (decisión #157). El detalle de un curso archivado lo ven quienes tienen una matrícula de ese curso que no está cerrada y quien lo gestiona; para los demás responde 404 (decisión #168). El curso base de una aseguradora (aseguradora.curso_base_id) no se archiva ni se elimina (P-139, #260).",
-     "mensaje": "Mensajes: «El curso tiene matrículas activas. Archívalo en lugar de eliminarlo.» (409 CONFLICTO, decisión #157) / «Este curso está archivado y no admite matrículas nuevas.» (409 CONFLICTO, autoinscripción, decisión #168) / «Publica el curso antes de matricular.» (409 CONFLICTO, POST /matriculas con el curso en borrador; con el curso archivado, el mensaje anterior; en los dos casos no se crea nada, P-129, #235). «Es el curso base de FeSeguros. Elige otro curso base antes de archivarlo.» (409 CONFLICTO, al archivar o eliminar el curso base, P-139 #260).",
+     "regla": "Un curso publicado con matrículas activas no puede eliminarse; solo archivarse. Archivar impide nuevas matrículas y mantiene las existentes. DELETE /cursos/{id} hace borrado lógico y se permite en borrador y en cualquier curso sin matrículas activas (no_iniciado, en_curso, completado o desaprobado). Un curso archivado se puede publicar de nuevo con POST /cursos/{id}/publicar; no vuelve a borrador (decisión #157). El detalle de un curso archivado lo ven quienes tienen una matrícula de ese curso que no está cerrada y quien lo gestiona; para los demás responde 404 (decisión #168). El curso base de una aseguradora (aseguradora.curso_base_id) no se archiva ni se elimina (P-139, #260). Un curso anunciado («Próximamente») aparece en el catálogo y en su ficha para quien ve su marca, sin inscripción ni lecciones (T-172 #625).",
+     "mensaje": "Mensajes: «El curso tiene matrículas activas. Archívalo en lugar de eliminarlo.» (409 CONFLICTO, decisión #157) / «Este curso está archivado y no admite matrículas nuevas.» (409 CONFLICTO, autoinscripción, decisión #168) / «Publica el curso antes de matricular.» (409 CONFLICTO, POST /matriculas con el curso en borrador; con el curso archivado, el mensaje anterior; en los dos casos no se crea nada, P-129, #235). «Es el curso base de FeSeguros. Elige otro curso base antes de archivarlo.» (409 CONFLICTO, al archivar o eliminar el curso base, P-139 #260). / «Este curso estará disponible próximamente. Todavía no admite inscripciones.» (409 CONFLICTO, autoinscripción o POST /matriculas en un curso anunciado, T-172 #625).",
      "capa": "API",
      "http": "409"
     },
@@ -6797,7 +6902,7 @@
    "reglas": [
     {
      "codigo": "RN-CER-01",
-     "regla": "Al aprobar se emite el certificado en PDF con código único y QR de verificación pública (muestra nombre, curso, fecha y vigencia; no muestra documento completo). Diseño: A4 horizontal con la marca FeSeguros (#287DA1, Roboto) y el logo de la empresa; nombre completo, documento parcialmente oculto, curso, horas (duracion_min), nota, emisión, vencimiento y código; QR a /verificar/{codigo} en el dominio del portal; firma escaneada y cargo del firmante que define FeSeguros (decisión #28; firmante y logos pendientes de FeSeguros). El certificado se crea en la misma transacción que aprueba la matrícula (POST /intentos/{id}/enviar o el cierre de un intento expirado), con el código de RN-CER-03 (se genera otro si choca), emitido_en = fecha de aprobación en hora de Lima, vence_en = emitido_en + empresa.vigencia_certificado_meses, estado vigente y hash_verificacion = SHA-256 de código, documento, curso, nota, emisión y vencimiento. pdf_key es una ruta fija (certificados/{id}.pdf); el PDF se genera en cola y, si alguien lo pide antes, GET /certificados/{id}/pdf lo genera en ese momento. Al aprobar, la pantalla de resultado muestra «Ver mi certificado» (#156) y la campana «Ya tienes tu certificado de {curso}», y sale el correo curso_aprobado «¡Aprobaste {curso}!» si está activo (RN-NOT-08; T-135 #562). Si el certificado se emite después de aprobar, el correo sale al emitirlo; no sale por cursos aprobados antes de que existiera este correo. Las matrículas aprobado o vencido sin certificado al desplegar la etapa 2 reciben uno con una tarea única: emitido_en = fecha del intento aprobado, el estado que corresponda a hoy y, si queda por vencer o vencido, su matrícula de recertificación, sin avisos (P-103, #201). Mis certificados (GET /me/certificados) lista estado, código, curso, emisión y vencimiento, con «Descargar PDF» y «Copiar enlace de verificación»; no se construyen «Enviar por WhatsApp» ni «Compartir en LinkedIn» del prototipo (P-103, #201). Certificados del admin (HU-A09): GET /certificados para AE (su empresa) y SA, y POST /certificados/{id}/reenviar, que envía «Tu certificado de {curso}» con el PDF adjunto y el enlace de verificación por el canal de RN-NOT-01 y queda en la bitácora de envíos (P-98, #196).",
+     "regla": "Al aprobar se emite el certificado en PDF con código único y QR de verificación pública (muestra nombre, curso, fecha y vigencia; no muestra documento completo). Diseño: A4 horizontal con la marca FeSeguros (#287DA1, Roboto) y el logo de la empresa; nombre completo, documento parcialmente oculto, curso, horas (duracion_min), nota, emisión, vencimiento y código; QR a /verificar/{codigo} en el dominio del portal; firma escaneada y cargo del firmante que define FeSeguros (decisión #28; firmante y logos pendientes de FeSeguros). El certificado se crea en la misma transacción que aprueba la matrícula (POST /intentos/{id}/enviar o el cierre de un intento expirado), con el código de RN-CER-03 (se genera otro si choca), emitido_en = fecha de aprobación en hora de Lima, vence_en = emitido_en + empresa.vigencia_certificado_meses, estado vigente y hash_verificacion = SHA-256 de código, documento, curso, nota, emisión y vencimiento. pdf_key es una ruta fija (certificados/{id}.pdf); el PDF se genera en cola y, si alguien lo pide antes, GET /certificados/{id}/pdf lo genera en ese momento. Al aprobar, la pantalla de resultado muestra «Ver mi certificado» (#156) y la campana «Ya tienes tu certificado de {curso}», y sale el correo curso_aprobado «¡Aprobaste {curso}!» si está activo (RN-NOT-08; T-135 #562). Si el certificado se emite después de aprobar, el correo sale al emitirlo; no sale por cursos aprobados antes de que existiera este correo. Las matrículas aprobado o vencido sin certificado al desplegar la etapa 2 reciben uno con una tarea única: emitido_en = fecha del intento aprobado, el estado que corresponda a hoy y, si queda por vencer o vencido, su matrícula de recertificación, sin avisos (P-103, #201). Mis certificados (GET /me/certificados) lista estado, código, curso, emisión y vencimiento, con «Descargar PDF» y «Copiar enlace de verificación»; no se construyen «Enviar por WhatsApp» ni «Compartir en LinkedIn» del prototipo (P-103, #201). Certificados del admin (HU-A09): GET /certificados para AE (su empresa) y SA, y POST /certificados/{id}/reenviar, que envía «Tu certificado de {curso}» con el PDF adjunto y el enlace de verificación por el canal de RN-NOT-01 y queda en la bitácora de envíos (P-98, #196). El logo, los colores, el nombre del portal y el cargo del firmante son los de la aseguradora de la empresa del certificado (RN-ORG-09, T-172 #625).",
      "mensaje": "Reenvío (P-98, #196): sin correo ni WhatsApp → 409 CONFLICTO «El trabajador no tiene correo ni WhatsApp registrado.» / revocado → 409 «El certificado fue revocado.» / más de 3 reenvíos del mismo certificado en un día → 429 LIMITE",
      "capa": "API+JOB",
      "http": "409 / 429"
@@ -7488,7 +7593,7 @@
     },
     {
      "codigo": "RN-ACT-16",
-     "regla": "Kit de arranque: al emitirse la póliza el admin de la empresa recibe por correo el mensaje para compartir con su equipo (puede reenviarlo desde su propio WhatsApp sin costo para la plataforma) con el enlace corto, el afiche A4 con QR y un enlace a su panel. Es el único contacto que se necesita para arrancar. Ninguna notificación automática de la activación sale por WhatsApp. Con Emifast el Kit se envía por correo al admin de la empresa al crear la primera póliza de la empresa (se crea el enlace) y al renovar después de un hueco (el enlace vuelve a activar cuentas); en una renovación continua no se reenvía, porque el enlace y el QR no cambian (decisión #35). Si la empresa aún no tiene admin, se envía cuando el admin acepte su invitación (P-122, #221). El Kit sale también al admin que llega en un PUT posterior a una empresa que ya tenía enlace; el Kit al aceptar la invitación queda para HU-A14 (P-145, #281). Reenviar kit (P-149, #295): POST /aseguradora/empresas/{empresa_id}/kit (AA SA, permiso activacion.aseguradora) reenvía por correo el Kit de arranque (plantilla kit_arranque con el afiche y el QR, como HU-E01) a los admin_empresa activos o invitados que tienen correo. Responde 202 con el número de destinatarios y queda en la auditoría (activacion.reenviar_kit). Un doble clic no duplica el correo: dentro de los mismos 10 minutos el reenvío se registra una sola vez. Nunca por WhatsApp. Kit en el panel (P-150, #303): GET /activacion/kit?formato=json | afiche | qr devuelve el mensaje, el afiche en PDF (afiche y guía) y el QR del enlace de la empresa en PNG. La «Constancia SCTR con QR» del kit es ese PNG, para pegarlo en la constancia de Emifast: la constancia la emite Emifast y la plataforma no la genera.",
+     "regla": "Kit de arranque: al emitirse la póliza el admin de la empresa recibe por correo el mensaje para compartir con su equipo (puede reenviarlo desde su propio WhatsApp sin costo para la plataforma) con el enlace corto, el afiche A4 con QR y un enlace a su panel. Es el único contacto que se necesita para arrancar. Ninguna notificación automática de la activación sale por WhatsApp. Con Emifast el Kit se envía por correo al admin de la empresa al crear la primera póliza de la empresa (se crea el enlace) y al renovar después de un hueco (el enlace vuelve a activar cuentas); en una renovación continua no se reenvía, porque el enlace y el QR no cambian (decisión #35). Si la empresa aún no tiene admin, se envía cuando el admin acepte su invitación (P-122, #221). El Kit sale también al admin que llega en un PUT posterior a una empresa que ya tenía enlace; el Kit al aceptar la invitación queda para HU-A14 (P-145, #281). Reenviar kit (P-149, #295): POST /aseguradora/empresas/{empresa_id}/kit (AA SA, permiso activacion.aseguradora) reenvía por correo el Kit de arranque (plantilla kit_arranque con el afiche y el QR, como HU-E01) a los admin_empresa activos o invitados que tienen correo. Responde 202 con el número de destinatarios y queda en la auditoría (activacion.reenviar_kit). Un doble clic no duplica el correo: dentro de los mismos 10 minutos el reenvío se registra una sola vez. Nunca por WhatsApp. Kit en el panel (P-150, #303): GET /activacion/kit?formato=json | afiche | qr devuelve el mensaje, el afiche en PDF (afiche y guía) y el QR del enlace de la empresa en PNG. La «Constancia SCTR con QR» del kit es ese PNG, para pegarlo en la constancia de Emifast: la constancia la emite Emifast y la plataforma no la genera. No aplica a un plan de salud: responde 409 CONFLICTO (RN-ORG-09).",
      "mensaje": "Sin enlace de activación → 409 CONFLICTO «La empresa aún no tiene enlace de activación.» / Sin admin con correo → 409 CONFLICTO «La empresa no tiene un admin con correo. Nombra uno desde Clientes.» (P-149, #295)",
      "capa": "API+JOB",
      "http": "409"
@@ -7640,9 +7745,23 @@
    "dominio": "Autenticación y 2FA",
    "endpoints": [
     {
+     "metodo": "GET",
+     "ruta": "/marcas",
+     "descripcion": "Aseguradoras activas, para la página de ingreso: [{ clave, razon_social, nombre_portal }] (T-172 #625).",
+     "roles": "PUB",
+     "reglas": "RN-ORG-09"
+    },
+    {
+     "metodo": "GET",
+     "ruta": "/marcas/{clave}",
+     "descripcion": "Una aseguradora activa: { clave, tipo, razon_social, nombre_portal, whatsapp_soporte }. 404 si no existe o no está activa (T-172 #625).",
+     "roles": "PUB",
+     "reglas": "RN-ORG-09"
+    },
+    {
      "metodo": "POST",
      "ruta": "/auth/login",
-     "descripcion": "Login con correo o documento (DNI, CE o pasaporte, decisión #39) + contraseña o PIN. Responde tokens o {requiere_2fa:true, canal, desafio_id}. Si el documento o el correo y la clave coinciden en más de una empresa, pide elegir la empresa después de validar la clave (decisiones #4 y #116). El selector responde 200 {requiere_empresa:true, empresas:[{id, nombre}]} sin tokens y la web repite el login con empresa_id; con una sola aseguradora, el documento se busca en todas sus empresas (decisión #130). En el primer ingreso entrega los tokens con debe_cambiar_password:true (decisión #130). Empresa suspendida o dada de baja: RN-ORG-03 (decisión #146). Acepta de 9 a 12 dígitos como CE o pasaporte; con 7 dígitos o menos sigue siendo un DNI mal escrito (CP-SEG-02) (P-144, #278).",
+     "descripcion": "Login con correo o documento (DNI, CE o pasaporte, decisión #39) + contraseña o PIN. Responde tokens o {requiere_2fa:true, canal, desafio_id}. Si el documento o el correo y la clave coinciden en más de una empresa, pide elegir la empresa después de validar la clave (decisiones #4 y #116). El selector responde 200 {requiere_empresa:true, empresas:[{id, nombre}]} sin tokens y la web repite el login con empresa_id; con una sola aseguradora, el documento se busca en todas sus empresas (decisión #130). En el primer ingreso entrega los tokens con debe_cambiar_password:true (decisión #130). Empresa suspendida o dada de baja: RN-ORG-03 (decisión #146). Acepta de 9 a 12 dígitos como CE o pasaporte; con 7 dígitos o menos sigue siendo un DNI mal escrito (CP-SEG-02) (P-144, #278). marca (opcional): la clave de la ruta /{clave}/ingresar; solo busca cuentas de esa aseguradora (T-172 #625).",
      "roles": "PUB",
      "reglas": "RN-SEG-01..03, RN-ORG-03"
     },
@@ -7684,7 +7803,7 @@
     {
      "metodo": "POST",
      "ruta": "/auth/recuperar",
-     "descripcion": "Envía el enlace de recuperación (token_acceso de tipo recuperacion, vence en 1 hora) por correo o WhatsApp. En la etapa 0 solo por correo; WhatsApp desde la etapa 2 (decisión #3). Responde siempre 202, en tiempo constante, exista o no la cuenta; hasta 3 por hora por cuenta. Si el correo está en cuentas de más de una empresa, envía un enlace por empresa (decisiones #115 y #116).",
+     "descripcion": "Envía el enlace de recuperación (token_acceso de tipo recuperacion, vence en 1 hora) por correo o WhatsApp. En la etapa 0 solo por correo; WhatsApp desde la etapa 2 (decisión #3). Responde siempre 202, en tiempo constante, exista o no la cuenta; hasta 3 por hora por cuenta. Si el correo está en cuentas de más de una empresa, envía un enlace por empresa (decisiones #115 y #116). marca (opcional): limita la búsqueda a esa aseguradora, y el enlace la conserva (T-172 #625).",
      "roles": "PUB",
      "reglas": "RN-SEG-14, RN-SEG-13"
     },
@@ -7719,7 +7838,7 @@
     {
      "metodo": "GET",
      "ruta": "/me",
-     "descripcion": "Perfil, roles, alcance y marca del portal. Trae la URL firmada de 15 minutos del logo de la empresa (P-117, #216) y `foto_url`, la foto de perfil con URL firmada de 15 minutos o null sin foto (P-185, #464).",
+     "descripcion": "Perfil, roles, alcance y marca del portal. Trae la URL firmada de 15 minutos del logo de la empresa (P-117, #216) y `foto_url`, la foto de perfil con URL firmada de 15 minutos o null sin foto (P-185, #464). aseguradora: { clave, tipo, razon_social, nombre_portal } o null. familia: { titular, integrantes: [{ id, nombre, parentesco, cursos_aprobados, cursos_en_curso }] } o null; el titular ve a todos y los demás, a sí mismos (T-172 #625).",
      "roles": "TR SU AE AA SA",
      "reglas": ""
     },
@@ -7937,14 +8056,14 @@
     {
      "metodo": "GET",
      "ruta": "/cursos",
-     "descripcion": "Catálogo visible para el usuario (general + propios de la empresa). Por defecto solo los publicados, para los 5 roles; búsqueda q (título y código, sin mayúsculas ni tildes) y filtro categoria_id, sin paginar. Quien tiene curso.gestionar (AE, SA) puede pedir ?estado=borrador|archivado: el admin_empresa ve así solo los propios de su empresa y el superadmin todos; para los demás roles ese filtro responde 403 SIN_PERMISO (decisión #168). Trae recomendados: los id de datos que están en rutas activas asignadas al puesto del trabajador, en el orden de esas rutas (RN-RUT-05, T-85 #440). El buscador de la cabecera del trabajador abre el catálogo con este q y busca solo cursos (P-178 #433, punto 9).",
+     "descripcion": "Catálogo visible para el usuario (general + propios de la empresa). Por defecto los publicados y los anunciados («Próximamente», T-172 #625), para los 5 roles; búsqueda q (título y código, sin mayúsculas ni tildes) y filtro categoria_id, sin paginar. Quien tiene curso.gestionar (AE, SA) puede pedir ?estado=borrador|archivado: el admin_empresa ve así solo los propios de su empresa y el superadmin todos; para los demás roles ese filtro responde 403 SIN_PERMISO (decisión #168). Trae recomendados: los id de datos que están en rutas activas asignadas al puesto del trabajador, en el orden de esas rutas (RN-RUT-05, T-85 #440). El buscador de la cabecera del trabajador abre el catálogo con este q y busca solo cursos (P-178 #433, punto 9).",
      "roles": "TR SU AE AA SA",
      "reglas": "RN-SEG-08, RN-PRO-10, RN-CUR-04, RN-RUT-05"
     },
     {
      "metodo": "POST",
      "ruta": "/cursos",
-     "descripcion": "Crea curso en borrador con su código (decisión #15).",
+     "descripcion": "Crea curso en borrador con su código (decisión #15). El superadmin puede reservar un curso general a una marca con aseguradora_id (RN-ORG-09, T-172 #625).",
      "roles": "AE SA",
      "reglas": "RN-CUR-01, RN-CUR-08"
     },
@@ -8459,7 +8578,7 @@
     {
      "metodo": "GET",
      "ruta": "/verificar/{codigo}",
-     "descripcion": "Verificación pública (QR). Máximo 30 consultas por minuto por IP (decisión #27).",
+     "descripcion": "Verificación pública (QR). Máximo 30 consultas por minuto por IP (decisión #27). Devuelve también marca, la clave de la aseguradora, para el logo y los colores de la página (T-172 #625).",
      "roles": "PUB",
      "reglas": "RN-CER-01, RN-CER-03"
     },
@@ -8925,7 +9044,7 @@
     {
      "metodo": "GET",
      "ruta": "/activacion/kit",
-     "descripcion": "Mensaje para compartir con el equipo, enlace, QR y afiche A4 (PDF). ?formato=json | afiche | qr: json devuelve el mensaje, afiche el PDF (afiche y guía) y qr el QR del enlace de la empresa en PNG, que es la «Constancia SCTR con QR» del kit para pegarla en la constancia de Emifast; la plataforma no genera la constancia. AA y SA pasan ?empresa_id=; sin ese parámetro, 422 VALIDACION «Elige la empresa.». AE usa la suya (P-150, #303).",
+     "descripcion": "Mensaje para compartir con el equipo, enlace, QR y afiche A4 (PDF). ?formato=json | afiche | qr: json devuelve el mensaje, afiche el PDF (afiche y guía) y qr el QR del enlace de la empresa en PNG, que es la «Constancia SCTR con QR» del kit para pegarla en la constancia de Emifast; la plataforma no genera la constancia. AA y SA pasan ?empresa_id=; sin ese parámetro, 422 VALIDACION «Elige la empresa.». AE usa la suya (P-150, #303). En un plan de salud, 409 (RN-ORG-09).",
      "roles": "AE AA SA",
      "reglas": "RN-ACT-16"
     },
@@ -8995,7 +9114,7 @@
     {
      "metodo": "GET",
      "ruta": "/reportes/cumplimiento-sunafil",
-     "descripcion": "Reporte con registro de capacitaciones y sello (?formato=pdf | xlsx). Cada charla con tipo, tema, fecha, horas, capacitador, responsable y asistentes; las que no tienen lista firmada, marcadas «Sin lista firmada» (P-119, #218).",
+     "descripcion": "Reporte con registro de capacitaciones y sello (?formato=pdf | xlsx). Cada charla con tipo, tema, fecha, horas, capacitador, responsable y asistentes; las que no tienen lista firmada, marcadas «Sin lista firmada» (P-119, #218). En un plan de salud, 409 (RN-ORG-09).",
      "roles": "AE AA SA",
      "reglas": "RN-ACT-14, RN-REP-03"
     },
@@ -9056,7 +9175,7 @@
     {
      "metodo": "POST",
      "ruta": "/public/leads",
-     "descripcion": "Formulario para insertar en el sitio de FeSeguros (captcha y casilla de privacidad). También lo usa la landing /feseguros (decisión #46, T-161 #603). El formulario es la página pública /formulario-leads, con la marca de FeSeguros, para insertar con un iframe solo desde los dominios de la aseguradora (frame-ancestors). Campos de RN-LEA-01, más cargo, RUC y mensaje opcionales y los utm de la URL. Al enviar: «¡Gracias! Un asesor de FeSeguros te contactará pronto.». El sexto envío de la misma IP en la hora responde 429 LIMITE «Ya enviaste varias solicitudes. Inténtalo en una hora.». El captcha va detrás de una interfaz (en local y en CI, uno de prueba). Si el RUC ya es cliente se llena lead.empresa_existente_id. Con el flujo «Leads → cotización SCTR» activado, un lead con RUC válido que no es cliente se encola hacia CotizacionEmifast (RN-INT-16) (P-137 #258, P-138 #259). Detalles (P-167, #355): captcha Cloudflare Turnstile (CAPTCHA_DRIVER=turnstile); en Vercel y en producción no se admite el de prueba. Captcha inválido: 422 «Confirma que no eres un robot.»; sin aseguradora activa: 422 «Este formulario no está disponible. Inténtalo más tarde.». El límite cuenta solo los leads creados, por IP y aseguradora. Orígenes permitidos: https://confiaenfeseguros.com.pe y sus subdominios (LEADS_MARCO_ORIGENES).",
+     "descripcion": "Formulario para insertar en el sitio de FeSeguros (captcha y casilla de privacidad). También lo usa la landing /feseguros (decisión #46, T-161 #603). El formulario es la página pública /formulario-leads, con la marca de FeSeguros, para insertar con un iframe solo desde los dominios de la aseguradora (frame-ancestors). Campos de RN-LEA-01, más cargo, RUC y mensaje opcionales y los utm de la URL. Al enviar: «¡Gracias! Un asesor de FeSeguros te contactará pronto.». El sexto envío de la misma IP en la hora responde 429 LIMITE «Ya enviaste varias solicitudes. Inténtalo en una hora.». El captcha va detrás de una interfaz (en local y en CI, uno de prueba). Si el RUC ya es cliente se llena lead.empresa_existente_id. Con el flujo «Leads → cotización SCTR» activado, un lead con RUC válido que no es cliente se encola hacia CotizacionEmifast (RN-INT-16) (P-137 #258, P-138 #259). Detalles (P-167, #355): captcha Cloudflare Turnstile (CAPTCHA_DRIVER=turnstile); en Vercel y en producción no se admite el de prueba. Captcha inválido: 422 «Confirma que no eres un robot.»; sin aseguradora activa: 422 «Este formulario no está disponible. Inténtalo más tarde.». El límite cuenta solo los leads creados, por IP y aseguradora. Orígenes permitidos: https://confiaenfeseguros.com.pe y sus subdominios (LEADS_MARCO_ORIGENES). marca (opcional): la clave de la aseguradora de la página; sin ella y con varias activas, la predeterminada (T-172 #625).",
      "roles": "PUB",
      "reglas": "RN-LEA-01, RN-LEA-02, RN-INT-16"
     },
@@ -9332,11 +9451,15 @@
   {
    "entidad": "Curso",
    "campo": "curso.estado",
-   "descripcion": "Ciclo de vida del curso (RN-CUR-02, RN-CUR-04, RN-BAN-07, decisión #157). No vuelve a borrador: las ediciones de un curso publicado crean una versión nueva (RN-CUR-05, decisión #158). DELETE /cursos/{id} hace borrado lógico (eliminado_en) sin cambiar el estado, en borrador o sin matrículas activas; con matrículas activas responde 409 CONFLICTO (decisión #157).",
+   "descripcion": "Ciclo de vida del curso (RN-CUR-02, RN-CUR-04, RN-BAN-07, decisión #157). No vuelve a borrador: las ediciones de un curso publicado crean una versión nueva (RN-CUR-05, decisión #158). DELETE /cursos/{id} hace borrado lógico (eliminado_en) sin cambiar el estado, en borrador o sin matrículas activas; con matrículas activas responde 409 CONFLICTO (decisión #157). Un curso puede nacer anunciado con la carga de contenido, sin lecciones; no hay endpoint para anunciarlo (T-172 #625).",
    "estados": [
     {
      "estado": "borrador",
      "tipo": "inicial"
+    },
+    {
+     "estado": "anunciado",
+     "tipo": "proceso"
     },
     {
      "estado": "publicado",
@@ -9362,6 +9485,16 @@
      "de": "archivado",
      "a": "publicado",
      "cuando": "POST /cursos/{id}/publicar otra vez; vuelve a validar RN-CUR-02 y RN-BAN-07 (decisión #157)"
+    },
+    {
+     "de": "anunciado",
+     "a": "publicado",
+     "cuando": "POST /cursos/{id}/publicar, si cumple RN-CUR-02 y RN-BAN-07 (T-172 #625)"
+    },
+    {
+     "de": "anunciado",
+     "a": "archivado",
+     "cuando": "POST /cursos/{id}/archivar (T-172 #625)"
     }
    ]
   },
