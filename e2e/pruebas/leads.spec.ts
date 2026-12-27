@@ -13,7 +13,7 @@ test.describe('Leads (HU-S03 #92)', () => {
 
   test('el superadmin abre la bandeja y el detalle de un lead', async ({ page }) => {
     const lead = await bd().lead.findFirst({ orderBy: { creado_en: 'desc' } });
-    await superadminEnNavegador(page);
+    await superadminEnNavegador(page, lead?.aseguradora_id);
     await page.goto('/consola/leads');
     await expect(page.getByRole('heading', { level: 1, name: 'Leads' })).toBeVisible({
       timeout: 30_000,

@@ -221,11 +221,17 @@ function ContenidoDetalle({ id, perfil }: { id: string; perfil: Perfil }) {
       </section>
 
       <div className={estilos.paneles}>
-        <Tarjeta titulo={tx('Admins de la empresa')} nivelTitulo={3} variante="panel">
+        <Tarjeta
+          titulo={deSalud && d.ruc !== null ? 'Admins de la empresa' : tx('Admins de la empresa')}
+          nivelTitulo={3}
+          variante="panel"
+        >
           {d.admins.length === 0 ? (
             <Vacio
               texto={
-                deSalud ? 'El plan aún no tiene gestor.' : tx('La empresa aún no tiene admin.')
+                deSalud && d.ruc === null
+                  ? 'El plan aún no tiene gestor.'
+                  : 'La empresa aún no tiene admin.'
               }
               icono="perfil"
             />
