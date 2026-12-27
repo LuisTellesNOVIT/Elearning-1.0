@@ -142,6 +142,11 @@ export function useCompania(aplica: boolean | null, ruta: string): EstadoCompani
       setElegida(null);
       return;
     }
+    // Una sección que esta compañía no tiene (Leads, con una de salud) lleva al Tablero.
+    if (rutaAlCambiar(ruta, marcaPorClave(recordada)) !== rutaSinRegistro(ruta)) {
+      abrirCon(recordada, RUTA_INICIAL);
+      return;
+    }
     ponerMarca(recordada, true);
     setElegida(recordada);
     const url = conCompania(window.location.href, recordada);

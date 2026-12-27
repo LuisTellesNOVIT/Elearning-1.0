@@ -1,12 +1,7 @@
 'use client';
 /** Marca de la aseguradora en las pantallas (T-173 #626, RN-ORG-07). La resolución está en lib/marca.ts. */
 import { appDe } from '../lib/app-instalada';
-import {
-  conVocabulario,
-  marcaPorClave,
-  MARCAS,
-  type MarcaPortal,
-} from '@novit/reglas';
+import { conVocabulario, marcaPorClave, MARCAS, type MarcaPortal } from '@novit/reglas';
 import { companiaElegida } from '../lib/compania';
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useLayoutEffect, useSyncExternalStore } from 'react';
@@ -73,7 +68,7 @@ export function tituloConMarca(titulo: string, m: MarcaPortal): string {
 
 /** En la consola manda la compañía de esta pestaña: otra pestaña puede estar en otra (lib/compania.ts). */
 const marcaRecordada = (ruta: string): string | null =>
-  (ruta.startsWith('/consola') ? companiaElegida() : null) ?? marcaGuardada();
+  (/^\/(consola|admin)\//.test(ruta) ? companiaElegida() : null) ?? marcaGuardada();
 
 /** Va una vez en la página: aplica la marca al navegar sin recarga, el título y el color del navegador. */
 export function MarcaDocumento() {

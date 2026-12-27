@@ -125,7 +125,7 @@ export const GUION_MARCA = `(function () {
     } else if (/^\\/ingresar\\/?$/.test(location.pathname)) {
       localStorage.removeItem(guardada);
     } else {
-      if (partes[1] === 'consola') clave = sessionStorage.getItem('novit-compania');
+      if (partes[1] === 'consola' || partes[1] === 'admin') clave = sessionStorage.getItem('novit-compania');
       if (!vale(clave)) clave = localStorage.getItem(guardada);
     }
   } catch (e) {}

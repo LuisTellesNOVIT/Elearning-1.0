@@ -269,6 +269,36 @@ describe('RN-ORG-02 · T-173: el superadmin trabaja con una compañía a la vez'
     }
   });
 
+  it('Integraciones es común, pero los mensajes recientes son de la compañía elegida', async () => {
+    const plantilla = await bd.plantillaMensaje.findFirstOrThrow({ where: { canal: 'correo' } });
+    const ids: string[] = [];
+    for (const x of [a, b]) {
+      const envio = await bd.envioMensaje.create({
+        data: {
+          canal: 'correo',
+          plantilla_id: plantilla.id,
+          empresa_id: x.empresaId,
+          usuario_id: x.usuario.id,
+          destino: `${x.sello.slice(-6)}@${x.clave}.test`,
+          estado: 'enviado',
+        },
+      });
+      ids.push(envio.id);
+    }
+    try {
+      for (const [propia, ajena] of [
+        [a, b],
+        [b, a],
+      ] as const) {
+        const r = await pedir(superadmin, '/integraciones', propia.clave).expect(200);
+        expect(r.text).toContain(`@${propia.clave}.test`);
+        expect(r.text).not.toContain(`@${ajena.clave}.test`);
+      }
+    } finally {
+      await bd.envioMensaje.deleteMany({ where: { id: { in: ids } } });
+    }
+  });
+
   it('dice de qué compañía es un registro, para que un enlace cambie a ella', async () => {
     for (const id of [b.empresaId, b.usuario.id, b.cursoId, b.leadId, b.admin.id]) {
       const r = await pedir(superadmin, `/marcas/registro/${id}`, a.clave).expect(200);

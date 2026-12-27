@@ -72,6 +72,24 @@ export const ERROR_INTEGRACION_DESACTIVADA = 'La integración está desactivada.
 
 const DIA_MS = 24 * 60 * 60 * 1000;
 
+/** Personas de una compañía y las de NOVIT, que no son de ninguna (T-173 #626). */
+const usuariosDe = (marca: string) => [
+  { aseguradora_id: marca },
+  { empresa: { aseguradora_id: marca } },
+  { aseguradora_id: null, empresa_id: null },
+];
+
+/** El correo y WhatsApp son comunes, pero sus mensajes se cuentan y se ven por compañía. */
+const enviosDe = (marca: string | undefined) =>
+  marca === undefined
+    ? {}
+    : {
+        OR: [
+          { empresa: { aseguradora_id: marca } },
+          { empresa_id: null, usuario: { OR: usuariosDe(marca) } },
+        ],
+      };
+
 const CAMPOS_FILA = {
   id: true,
   tipo: true,
@@ -245,7 +263,7 @@ export class IntegracionesService {
       const orden: TipoIntegracion[] = ['correo', 'whatsapp', 'emifast', 'token_2fa'];
       filas.sort((a, b) => orden.indexOf(a.tipo) - orden.indexOf(b.tipo));
       const salida: IntegracionDto[] = [];
-      for (const f of filas) salida.push(await this.aDto(tx, f, ahora));
+      for (const f of filas) salida.push(await this.aDto(tx, f, ahora, alcance.marca?.id));
       return salida;
     });
   }
@@ -286,7 +304,12 @@ export class IntegracionesService {
     }
   }
 
-  private async aDto(tx: TransaccionPrisma, f: Fila, ahora: Date): Promise<IntegracionDto> {
+  private async aDto(
+    tx: TransaccionPrisma,
+    f: Fila,
+    ahora: Date,
+    marca: string | undefined,
+  ): Promise<IntegracionDto> {
     const definicion = DEFINICIONES[f.tipo];
     const config = configCompleta(f.tipo, f.config);
     const secretos = this.secretos(f);
@@ -330,8 +353,8 @@ export class IntegracionesService {
       verificaciones: this.verificaciones(f.tipo, config, f.ultima_prueba_ok),
       titulo_flujos: definicion.tituloFlujos,
       flujos: await this.flujos(tx, f),
-      indicadores: await this.indicadores(tx, f, config, ahora),
-      actividad: await this.actividad(tx, f),
+      indicadores: await this.indicadores(tx, f, config, ahora, marca),
+      actividad: await this.actividad(tx, f, marca),
       puede_probar: f.tipo !== 'token_2fa',
       // HU-E01 (#76): «Sincronizar ahora» con la integración activa (RN-INT-14).
       puede_sincronizar: f.tipo === 'emifast' && f.activa,
@@ -457,12 +480,13 @@ export class IntegracionesService {
     f: Fila,
     config: Record<string, unknown>,
     ahora: Date,
+    marca: string | undefined,
   ): Promise<IndicadorIntegracionDto[]> {
     const desde = new Date(ahora.getTime() - 30 * DIA_MS);
     if (f.tipo === 'correo' || f.tipo === 'whatsapp') {
       const grupos = await tx.envioMensaje.groupBy({
         by: ['estado'],
-        where: { canal: f.tipo, creado_en: { gte: desde } },
+        where: { canal: f.tipo, creado_en: { gte: desde }, ...enviosDe(marca) },
         _count: { _all: true },
       });
       const n = (e: string) => grupos.find((g) => g.estado === e)?._count._all ?? 0;
@@ -487,10 +511,18 @@ export class IntegracionesService {
     }
     if (f.tipo === 'token_2fa') {
       const codigos = await tx.envioMensaje.count({
-        where: { plantilla: { clave: 'codigo_2fa' }, creado_en: { gte: desde } },
+        where: {
+          plantilla: { clave: 'codigo_2fa' },
+          creado_en: { gte: desde },
+          ...enviosDe(marca),
+        },
       });
       const bloqueos = await tx.codigoVerificacion.count({
-        where: { intentos: { gte: 3 }, creado_en: { gte: desde } },
+        where: {
+          intentos: { gte: 3 },
+          creado_en: { gte: desde },
+          ...(marca === undefined ? {} : { usuario: { OR: usuariosDe(marca) } }),
+        },
       });
       return [
         { titulo: 'Códigos enviados (30 días)', valor: NUMERO.format(codigos) },
@@ -543,7 +575,11 @@ export class IntegracionesService {
     ];
   }
 
-  private async actividad(tx: TransaccionPrisma, f: Fila): Promise<ActividadIntegracionDto[]> {
+  private async actividad(
+    tx: TransaccionPrisma,
+    f: Fila,
+    marca: string | undefined,
+  ): Promise<ActividadIntegracionDto[]> {
     const auditoria = await tx.registroAuditoria.findMany({
       where: { entidad: 'integracion', entidad_id: f.id },
       orderBy: { creado_en: 'desc' },
@@ -587,7 +623,7 @@ export class IntegracionesService {
     if (f.tipo === 'correo' || f.tipo === 'whatsapp') {
       // Bitácora de envíos (CP-INT-07): estado de cada envío reciente, con el destino enmascarado.
       const envios = await tx.envioMensaje.findMany({
-        where: { canal: f.tipo },
+        where: { canal: f.tipo, ...enviosDe(marca) },
         orderBy: { actualizado_en: 'desc' },
         take: 10,
         select: {
@@ -804,7 +840,7 @@ export class IntegracionesService {
   ): Promise<IntegracionDto> {
     const ahora = this.reloj.ahora();
     return this.bd.conAlcance(alcance, async (tx) =>
-      this.aDto(tx, await this.fila(tx, tipo, aseguradoraId), ahora),
+      this.aDto(tx, await this.fila(tx, tipo, aseguradoraId), ahora, alcance.marca?.id),
     );
   }
 
