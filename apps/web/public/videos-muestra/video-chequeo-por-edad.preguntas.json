@@ -1,0 +1,34 @@
+[
+  {
+    "momento": 6.0,
+    "pregunta": "¿Para qué sirve un chequeo si te sientes bien?",
+    "opciones": [
+      "Para encontrar algo a tiempo",
+      "Para conseguir más medicinas",
+      "Para no volver al médico nunca"
+    ],
+    "correcta": 0,
+    "bien": "Muchas enfermedades empiezan sin dar molestias.",
+    "mal": "Sirve para encontrar a tiempo lo que aún no se siente."
+  },
+  {
+    "momento": 27.4,
+    "pregunta": "Rocío tiene 32 años. ¿Por qué despistaje pregunta?",
+    "opciones": ["El de próstata", "El de osteoporosis avanzada", "El de cuello uterino"],
+    "correcta": 2,
+    "bien": "Alrededor de los 30 es momento de conversarlo.",
+    "mal": "A su edad, pregunta por el de cuello uterino."
+  },
+  {
+    "momento": 47.8,
+    "pregunta": "Tu mamá tuvo cáncer de mama a los 42. ¿Qué haces?",
+    "opciones": [
+      "Espero a cumplir 42 también",
+      "Se lo cuento a mi médico ahora",
+      "Me hago todos los exámenes sola"
+    ],
+    "correcta": 1,
+    "bien": "Tal vez te toque empezar los controles antes.",
+    "mal": "Cuéntaselo ahora a tu médico: puede cambiar tu plan."
+  }
+]
