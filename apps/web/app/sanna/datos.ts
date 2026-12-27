@@ -107,7 +107,12 @@ export const CURSOS: readonly CursoSanna[] = [
     'mente',
     true,
   ),
-  curso('COMER', 'Comer bien y cuidar tu peso', 'Un plato saludable con comida peruana.', 'corazon'),
+  curso(
+    'COMER',
+    'Comer bien y cuidar tu peso',
+    'Un plato saludable con comida peruana.',
+    'corazon',
+  ),
   curso(
     'MAMA',
     'Cáncer de mama: detectarlo a tiempo',
@@ -179,7 +184,10 @@ export const CURSOS: readonly CursoSanna[] = [
 ];
 
 export const PASOS = [
-  ['Ingresa con tu DNI', 'Usa el PIN que creaste al activar tu cuenta. No tienes que instalar nada.'],
+  [
+    'Ingresa con tu DNI',
+    'Usa el PIN que creaste al activar tu cuenta. No tienes que instalar nada.',
+  ],
   [
     'Aprende a tu ritmo',
     'Videos y lecciones cortas, desde el celular o la computadora. Tu avance se guarda solo.',

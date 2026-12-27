@@ -27,7 +27,12 @@
 .cabecera::after {
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, var(--color-noche) 43%, rgb(var(--rgb-noche) / 45%) 64%, rgb(var(--rgb-noche) / 0%) 88%);
+  background: linear-gradient(
+    90deg,
+    var(--color-noche) 43%,
+    rgb(var(--rgb-noche) / 45%) 64%,
+    rgb(var(--rgb-noche) / 0%) 88%
+  );
   content: '';
 }
 

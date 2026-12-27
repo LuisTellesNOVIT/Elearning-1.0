@@ -7,6 +7,7 @@ import { FormularioIngreso } from './formulario-ingreso';
 // muestra aprobada (docs/diseno/muestra-renovacion.html, sección 3).
 
 vi.mock('next/navigation', () => ({
+  usePathname: () => '/ingresar',
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),
 }));
 

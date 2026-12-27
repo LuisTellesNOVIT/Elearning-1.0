@@ -126,11 +126,11 @@ function Indicadores({
   empresaId,
   portal,
 }: {
-  const tx = useTexto();
   tablero: Tablero;
   empresaId: string | null;
   portal: 'admin' | 'consola';
 }) {
+  const tx = useTexto();
   const [abierta, setAbierta] = useState<Cifra | null>(null);
   const ver = (cifra: Cifra) => () => {
     setAbierta(cifra);

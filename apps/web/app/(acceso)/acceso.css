@@ -196,7 +196,11 @@
 .acceso__form .fs-boton--primario,
 .acceso__formulario > .fs-boton--primario {
   min-height: 50px;
-  background-image: linear-gradient(90deg, var(--primario-degradado, #1b6f93), var(--color-primario));
+  background-image: linear-gradient(
+    90deg,
+    var(--primario-degradado, #1b6f93),
+    var(--color-primario)
+  );
   font-size: 1rem;
 }
 
