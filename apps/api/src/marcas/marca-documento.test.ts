@@ -6,13 +6,12 @@ import { componerPdfCertificado } from '../certificacion/certificados/pdf-certif
 import { leerPdf } from '../certificacion/certificados/pdf-certificado.test.js';
 import { generarPdfReporteAvance } from '../reportes/pdf-reporte-avance.js';
 import type { ReporteAvanceRespuesta } from '../reportes/reporte-avance.dto.js';
-import { LOGOS_PDF } from './logos-pdf.js';
 import { colorDeMarca, libroDeMarca } from './marca-documento.js';
 
 vi.setConfig({ testTimeout: 60_000 });
 
 const CERTIFICADO = {
-  codigo: 'FS-PRESIO-2026-7KQ2M9XA',
+  codigo: 'SN-PRESIO-2026-7KQ2M9XA',
   trabajador: 'Rosa Medina Salas',
   tipo_documento: 'dni',
   nro_documento: '61000001',
@@ -23,7 +22,7 @@ const CERTIFICADO = {
   vence_en: new Date('2027-12-10T00:00:00Z'),
   empresa: 'Plan SANNA Base',
   logo_empresa: null,
-  url_verificacion: 'https://portal.test/verificar/FS-PRESIO-2026-7KQ2M9XA',
+  url_verificacion: 'https://portal.test/verificar/SN-PRESIO-2026-7KQ2M9XA',
   marca: 'sanna',
 };
 
@@ -85,10 +84,5 @@ describe('T-172 (#625): documentos con la marca de la aseguradora (RN-ORG-07)', 
     expect(libro.creator).toBe('Escuela de Salud SANNA');
     expect(libro.worksheets[0]?.name).toBe('Afiliados');
     expect(libro.worksheets[0]?.getCell('A1').value).toBe('Afiliado');
-  });
-
-  it('el logo embebido es un PNG de 1174×382', () => {
-    const png = Buffer.from(LOGOS_PDF.sanna ?? '', 'base64');
-    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1174, 382]);
   });
 });

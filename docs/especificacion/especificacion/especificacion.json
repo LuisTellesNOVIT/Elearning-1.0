@@ -2612,7 +2612,7 @@
        "tipo": "VARCHAR(32)",
        "llave": "UQ",
        "nulo": "N",
-       "notas": "Formato FS-<CÓDIGO CURSO>-<AÑO>-<8 caracteres aleatorios>, p. ej. FS-SST-2026-7KQ2M9XA (RN-CER-03, decisiones #15 y #27)."
+       "notas": "Formato <PREFIJO DE LA MARCA>-<CÓDIGO CURSO>-<AÑO>-<8 caracteres aleatorios>, p. ej. FS-SST-2026-7KQ2M9XA; prefijos FS y SN (CHECK certificado_codigo_formato, T-172 #625) (RN-CER-03, decisiones #15 y #27)."
       },
       {
        "campo": "nota",
@@ -6357,7 +6357,7 @@
     },
     {
      "codigo": "RN-ORG-09",
-     "regla": "Más de una aseguradora en la misma base (T-172 #625). Cada una es una marca con su clave, su tipo, sus colores y sus palabras: en seguros, empresa, trabajador y supervisor; en una IAFAS, plan, afiliado y asesor de salud. Los roles, los permisos y las rutas son los mismos. La marca de una pantalla, un correo, un PDF o un Excel sale siempre de la aseguradora del dato (la empresa del certificado, del reporte o del envío), nunca de quien lo pide. Un curso general puede reservarse a una marca (curso.aseguradora_id): las demás no lo ven en el catálogo, las rutas, las matrículas ni los bancos. Un plan de salud es una empresa de tipo plan_salud, sin RUC, rubro ni SCTR. Sus afiliados pueden formar una familia: un titular y sus familiares adultos, cada uno con su cuenta y en el mismo plan; el titular ve los avances de su familia y cada familiar solo los suyos. El kit y el afiche de activación, el reporte de cumplimiento SUNAFIL, las inclusiones y la carga de Emifast son del SCTR: no se abren en una IAFAS. Con una sola aseguradora todo funciona como antes.",
+     "regla": "Más de una aseguradora en la misma base (T-172 #625). Cada una es una marca con su clave, su tipo, sus colores y sus palabras: en seguros, empresa, trabajador y supervisor; en una IAFAS, plan, afiliado y asesor de salud. Los roles, los permisos y las rutas son los mismos. La marca de una pantalla, un correo, un PDF o un Excel sale siempre de la aseguradora del dato (la empresa del certificado, del reporte o del envío), nunca de quien lo pide. Los enlaces de sus correos abren el portal de esa marca (?marca=). Un curso general puede reservarse a una marca (curso.aseguradora_id): las demás no lo ven en el catálogo, las rutas, las matrículas ni los bancos. Un plan de salud es una empresa de tipo plan_salud, sin RUC, rubro ni SCTR. Sus afiliados pueden formar una familia: un titular y sus familiares adultos, cada uno con su cuenta y en el mismo plan; el titular ve los avances de su familia y cada familiar solo los suyos. El kit y el afiche de activación, el reporte de cumplimiento SUNAFIL, las inclusiones y la carga de Emifast son del SCTR: no se abren en una IAFAS. Con una sola aseguradora todo funciona como antes.",
      "mensaje": "Función del SCTR pedida para un plan de salud → 409 CONFLICTO «Esta función es del seguro SCTR y no aplica a los planes de salud.» / Marca inexistente o suspendida en GET /marcas/{clave} → 404 NO_ENCONTRADO.",
      "capa": "API+BD",
      "http": "409 / 404"
@@ -6916,7 +6916,7 @@
     },
     {
      "codigo": "RN-CER-03",
-     "regla": "Código del certificado: FS-<CÓDIGO CURSO>-<AÑO>-<8 caracteres aleatorios>, único. El sufijo usa el alfabeto Crockford base32 (sin I, L, O ni U); p. ej. FS-SST-2026-7KQ2M9XA. GET /verificar/{codigo} admite 30 consultas por minuto por IP (decisión #27).",
+     "regla": "Código del certificado: <PREFIJO>-<CÓDIGO CURSO>-<AÑO>-<8 caracteres aleatorios>, único. El prefijo son dos letras de la marca (aseguradora) que lo emite: FS en FeSeguros y SN en la segunda marca (RN-ORG-09, T-172 #625). La base solo admite prefijos de marcas conocidas; los códigos FS ya emitidos siguen valiendo. El sufijo usa el alfabeto Crockford base32 (sin I, L, O ni U); p. ej. FS-SST-2026-7KQ2M9XA. GET /verificar/{codigo} admite 30 consultas por minuto por IP (decisión #27).",
      "mensaje": "Exceso → LIMITE.",
      "capa": "BD+API",
      "http": "429"

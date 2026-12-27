@@ -3,6 +3,7 @@ import {
   conArticulo,
   contar,
   conVocabulario,
+  enlaceConMarca,
   esClaveMarca,
   marcaPorClave,
   MARCAS,
@@ -85,6 +86,21 @@ describe('T-172 (#625) registro de marcas', () => {
     for (const clave of [undefined, null, 'otra', 'constructor', 'toString']) {
       expect(marcaPorClave(clave).clave).toBe('feseguros');
     }
+  });
+});
+
+describe('T-172 (#625) enlaces de los correos con su marca', () => {
+  const web = 'https://portal.test';
+  const con = (enlace: string, clave: string) => enlaceConMarca(enlace, web, marcaPorClave(clave));
+
+  it('agrega la marca antes del ancla y una sola vez; los de FeSeguros y los ajenos no cambian', () => {
+    expect(con(`${web}/mis-cursos`, 'sanna')).toBe(`${web}/mis-cursos?marca=sanna`);
+    expect(con(`${web}/rutas#ruta-1`, 'sanna')).toBe(`${web}/rutas?marca=sanna#ruta-1`);
+    const recuperar = `${web}/restablecer?token=x&marca=sanna`;
+    expect(con(recuperar, 'sanna')).toBe(recuperar);
+    expect(con(`${web}/admin/activacion?pestana=charla`, 'sanna')).toMatch(/charla&marca=sanna$/);
+    expect(con(`${web}/mis-cursos`, 'feseguros')).toBe(`${web}/mis-cursos`);
+    expect(con('https://otro.test/x', 'sanna')).toBe('https://otro.test/x');
   });
 });
 

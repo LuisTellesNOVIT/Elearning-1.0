@@ -62,6 +62,12 @@ export interface MarcaPortal {
   /** `aseguradora.clave`. */
   clave: string;
   tipo: TipoAseguradora;
+  /**
+   * Inicio del código de sus certificados (RN-CER-03), dos letras y único. La base solo admite los de
+   * este registro: una marca nueva lo agrega también a certificado_codigo_formato y a
+   * verificar_certificado.
+   */
+  prefijoCertificado: string;
   /** Nombre comercial que se muestra. */
   nombre: string;
   nombrePortal: string;
@@ -93,6 +99,7 @@ const AVISOS = {
 const feseguros: MarcaPortal = {
   clave: 'feseguros',
   tipo: 'seguros',
+  prefijoCertificado: 'FS',
   nombre: 'FeSeguros',
   nombrePortal: 'Escuela de Prevención',
   lema: 'Aprende a trabajar seguro y vuelve bien a casa.',
@@ -143,6 +150,7 @@ const feseguros: MarcaPortal = {
 const sanna: MarcaPortal = {
   clave: 'sanna',
   tipo: 'iafas',
+  prefijoCertificado: 'SN',
   nombre: 'SANNA',
   nombrePortal: 'Escuela de Salud',
   lema: 'Aprende a cuidarte y a cuidar a los tuyos.',
@@ -218,4 +226,17 @@ export function textoDeMarca(texto: string, m: MarcaPortal): string {
     texto.replaceAll(feseguros.nombrePortal, m.nombrePortal).replaceAll(feseguros.nombre, m.nombre),
     m.tipo,
   );
+}
+
+/**
+ * Enlace de un correo con su marca: quien lo abre sin sesión ve el ingreso de su portal. Los de la
+ * predeterminada no cambian.
+ */
+export function enlaceConMarca(enlace: string, webOrigen: string, m: MarcaPortal): string {
+  const base = webOrigen.replace(/\/$/, '');
+  if (m.clave === CLAVE_MARCA_PREDETERMINADA || !enlace.startsWith(`${base}/`)) return enlace;
+  if (/[?&]marca=/.test(enlace)) return enlace;
+  const [ruta = '', ancla] = enlace.split('#', 2);
+  const conMarca = `${ruta}${ruta.includes('?') ? '&' : '?'}marca=${m.clave}`;
+  return ancla === undefined ? conMarca : `${conMarca}#${ancla}`;
 }

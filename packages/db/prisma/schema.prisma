@@ -1607,7 +1607,7 @@ model Certificado {
   matricula_id       String            @unique @db.Uuid
   usuario_id         String            @db.Uuid
   curso_id           String            @db.Uuid
-  /// FS-<CÓDIGO CURSO>-<AÑO>-<8 Crockford base32> (RN-CER-03, decisiones #15 y #27; CHECK en SQL).
+  /// <PREFIJO DE LA MARCA>-<CÓDIGO CURSO>-<AÑO>-<8 Crockford base32> (RN-CER-03, decisiones #15 y #27; CHECK en SQL).
   codigo             String            @unique @db.VarChar(32)
   /// 0–20.
   nota               Decimal           @db.Decimal(4, 1)

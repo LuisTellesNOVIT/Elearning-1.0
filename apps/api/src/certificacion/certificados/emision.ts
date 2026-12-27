@@ -74,7 +74,12 @@ export async function emitirCertificado(
       usuario: { select: { tipo_documento: true, nro_documento: true } },
       curso: { select: { codigo: true, titulo: true } },
       empresa: {
-        select: { vigencia_certificado_meses: true, alerta_vencimiento_dias: true, estado: true },
+        select: {
+          vigencia_certificado_meses: true,
+          alerta_vencimiento_dias: true,
+          estado: true,
+          aseguradora: { select: { clave: true } },
+        },
       },
     },
   });
@@ -90,7 +95,12 @@ export async function emitirCertificado(
       ? []
       : transicionesDelDia('vigente', vence_en, o.hoy, m.empresa.alerta_vencimiento_dias);
   const estado: EstadoCertificado = pasos.at(-1) ?? 'vigente';
-  const codigo = await codigoLibre(tx, m.curso.codigo, emitido_en.getUTCFullYear());
+  const codigo = await codigoLibre(
+    tx,
+    m.curso.codigo,
+    emitido_en.getUTCFullYear(),
+    m.empresa.aseguradora.clave,
+  );
   const id = randomUUID();
   const documento = `${m.usuario.tipo_documento}:${m.usuario.nro_documento}`;
 
@@ -146,9 +156,14 @@ export async function emitirCertificado(
  * verificar_certificado (SECURITY DEFINER), porque la RLS de quien emite solo ve su empresa. El índice
  * único certificado_codigo_key sigue siendo la garantía final (CP-CER-04).
  */
-async function codigoLibre(tx: TransaccionPrisma, curso: string, anio: number): Promise<string> {
+async function codigoLibre(
+  tx: TransaccionPrisma,
+  curso: string,
+  anio: number,
+  marca: string,
+): Promise<string> {
   for (let i = 0; i < INTENTOS_CODIGO; i++) {
-    const codigo = generarCodigoCertificado(curso, anio);
+    const codigo = generarCodigoCertificado(curso, anio, marca);
     const usado = await tx.$queryRaw<{ codigo: string }[]>`
       SELECT codigo FROM verificar_certificado(${codigo})`;
     if (usado.length === 0) return codigo;

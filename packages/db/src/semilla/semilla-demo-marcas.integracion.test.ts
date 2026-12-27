@@ -138,6 +138,7 @@ describe('Carga de la segunda marca (T-172 #625)', () => {
         expect(matriculas.every((m) => m.fecha_limite === null)).toBe(true);
         for (const m of matriculas) {
           expect(m.certificados).toHaveLength(m.estado === 'aprobado' ? 1 : 0);
+          for (const c of m.certificados) expect(c.codigo).toMatch(/^SN-/);
           expect(Number(m.nota_final ?? 20)).toBeGreaterThanOrEqual(Number(m.nota_minima));
         }
         const cuarta = await cargarDemoMarcas(tx, hoy, { clave: undefined, pin: undefined });

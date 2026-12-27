@@ -5,6 +5,7 @@ import { Test } from '@nestjs/testing';
 import type { PrismaClient } from '@novit/db';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { emitirCertificado } from '../src/certificacion/certificados/emision.js';
 import { AppModule } from '../src/app.module.js';
 import { configurarAplicacion } from '../src/aplicacion.js';
 import type { ColasMemoria } from '../src/infraestructura/colas/colas-memoria.js';
@@ -284,6 +285,30 @@ describe('Perfil, familia y administración por marca (T-172 #625)', () => {
         .nombre;
     expect(await nivelDe(titular)).toBe('Referente de salud');
     expect(await nivelDe(trabajador)).toBe('Referente SST');
+  });
+
+  it('RN-CER-03: el certificado sale con el prefijo de la marca de su plan', async () => {
+    class Deshacer extends Error {}
+    const codigos: (string | undefined)[] = [];
+    const matricula = await bd.matricula.findFirstOrThrow({
+      where: { usuario_id: conyuge.id, estado: 'aprobado' },
+    });
+    // La clave de la marca es única en la base: se pone solo dentro de la transacción.
+    await expect(
+      bd.$transaction(async (tx) => {
+        await tx.matricula.update({ where: { id: matricula.id }, data: { nota_final: 18 } });
+        for (const clave of ['sanna', 'feseguros']) {
+          await tx.aseguradora.updateMany({ where: { clave }, data: { clave: `otra-${clave}` } });
+          await tx.aseguradora.update({ where: { id: salud.aseguradoraId }, data: { clave } });
+          const c = await emitirCertificado(tx, matricula.id, { aprobado_en: new Date() });
+          codigos.push(c?.codigo);
+          await tx.certificado.deleteMany({ where: { matricula_id: matricula.id } });
+        }
+        throw new Deshacer();
+      }),
+    ).rejects.toBeInstanceOf(Deshacer);
+    expect(codigos[0]).toMatch(/^SN-/);
+    expect(codigos[1]).toMatch(/^FS-/);
   });
 
   it('RN-ORG-02: el administrador de la marca ve sus planes sin RUC y no las empresas de otra', async () => {

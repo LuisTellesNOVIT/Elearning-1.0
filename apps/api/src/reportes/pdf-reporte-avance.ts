@@ -12,7 +12,7 @@ import {
   textoPeriodo,
 } from '@novit/reglas';
 import { type PDFFont, type PDFPage, PDFDocument, rgb, StandardFonts } from 'pdf-lib';
-import { LOGOS_PDF } from '../marcas/logos-pdf.js';
+import { logoDePdf } from '../marcas/logos-pdf.js';
 import { colorDeMarca } from '../marcas/marca-documento.js';
 import { LOGO_FESEGUROS_PNG_BASE64 } from './marca-pdf.js';
 import type { ReporteAvanceRespuesta } from './reporte-avance.dto.js';
@@ -217,10 +217,6 @@ export class Lienzo {
 const colorEstado = (codigo: string) =>
   codigo === 'al_dia' ? VERDE : codigo === 'vencido' ? ROJO : AMBAR;
 
-/** Logo a color de la marca, para embeberlo. */
-export const logoDeMarca = (marca: string | null | undefined): Buffer =>
-  Buffer.from(LOGOS_PDF[marcaPorClave(marca).clave] ?? LOGO_FESEGUROS_PNG_BASE64, 'base64');
-
 /** Arma el PDF del reporte de una empresa (P-101: siempre de una empresa). */
 export async function generarPdfReporteAvance(
   r: ReporteAvanceRespuesta,
@@ -233,13 +229,13 @@ export async function generarPdfReporteAvance(
   doc.setCreator(textoDeMarca('Escuela de Prevención FeSeguros', marcaPorClave(marca)));
   const normal = await doc.embedFont(StandardFonts.Helvetica);
   const negrita = await doc.embedFont(StandardFonts.HelveticaBold);
-  const logo = await doc.embedPng(logoDeMarca(marca));
+  const logo = await logoDePdf(doc, marca, LOGO_FESEGUROS_PNG_BASE64);
   const l = new Lienzo(doc, normal, negrita, marca);
 
   // ── Encabezado con la marca FeSeguros ──────────────────────────────────────
   const logoAlto = 26;
   const logoAncho = (logo.width / logo.height) * logoAlto;
-  l.pagina.drawImage(logo, { x: MARGEN, y: l.y - logoAlto, width: logoAncho, height: logoAlto });
+  logo.dibujar(l.pagina, { x: MARGEN, y: l.y - logoAlto, width: logoAncho, height: logoAlto });
   l.textos.push(l.marca.nombre);
   const derecha = 'Escuela de Prevención';
   l.escribir(derecha, ANCHO - MARGEN - l.ancho(derecha, 10, true), l.y - 12, {

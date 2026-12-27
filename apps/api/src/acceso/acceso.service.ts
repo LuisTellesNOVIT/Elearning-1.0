@@ -10,6 +10,8 @@ import {
   alcanceParaPermiso,
   type Canal2fa,
   CLAVE_MARCA_PREDETERMINADA,
+  marcaPorClave,
+  textoDeMarca,
   canal2faRequerido,
   clasificarIdentificador,
   esClavePermiso,
@@ -103,8 +105,8 @@ interface EnlaceRecuperacion {
   empresaId: string | null;
   empresa: string;
   token: string;
-  /** T-172: `&marca=` del enlace, vacío en la marca predeterminada. */
-  marca: string;
+  /** T-172: `aseguradora.clave` de la cuenta. */
+  marca: string | undefined;
 }
 
 /**
@@ -1023,7 +1025,7 @@ export class AccesoService {
             ? c.empresa.nombre_portal?.trim() || c.empresa.razon_social
             : 'Administración de la plataforma',
           token,
-          marca: marcaDelEnlace(c.empresa?.aseguradora.clave ?? c.aseguradora?.clave ?? marca),
+          marca: c.empresa?.aseguradora.clave ?? c.aseguradora?.clave ?? marca,
         });
       }
       return lista;
@@ -1057,7 +1059,7 @@ export class AccesoService {
     const base = this.config.WEB_ORIGEN.replace(/\/$/, '');
     const lineas = enlaces.map(
       (e) =>
-        `${enlaces.length > 1 ? `${e.empresa}: ` : ''}${base}/restablecer?token=${e.token}${e.marca}`,
+        `${enlaces.length > 1 ? `${e.empresa}: ` : ''}${base}/restablecer?token=${e.token}${marcaDelEnlace(e.marca)}`,
     );
     await this.notificaciones.enviar({
       plantilla: 'recuperacion_password',
@@ -1065,10 +1067,12 @@ export class AccesoService {
       empresa_id: primera.empresaId,
       origen: 'solicitud',
       variables: {
-        indicacion:
+        indicacion: textoDeMarca(
           enlaces.length > 1
             ? 'Tienes cuentas en más de una empresa. Usa el enlace de la empresa que quieras:'
             : 'Usa este enlace para crear una contraseña nueva:',
+          marcaPorClave(primera.marca),
+        ),
         enlace: lineas.join('\n'),
       },
     });

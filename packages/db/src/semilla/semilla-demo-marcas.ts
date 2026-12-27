@@ -10,6 +10,7 @@ import {
   CATALOGO_CORREOS,
   CLAVE_MARCA_PREDETERMINADA,
   duenoDelAjuste,
+  marcaPorClave,
   validarPassword,
   validarPin,
 } from '@novit/reglas';
@@ -571,7 +572,12 @@ async function matricular(
   if (!aprobado) return false;
   const emitido = iso(hace(fin));
   const vence = sumarMeses(emitido, 12);
-  const codigo = codigoSemilla(a.dni, curso.codigo, emitido.slice(0, 4));
+  const codigo = codigoSemilla(
+    a.dni,
+    curso.codigo,
+    emitido.slice(0, 4),
+    marcaPorClave(MARCA_DEMO.clave).prefijoCertificado,
+  );
   await tx.certificado.create({
     data: {
       empresa_id: plan.id,

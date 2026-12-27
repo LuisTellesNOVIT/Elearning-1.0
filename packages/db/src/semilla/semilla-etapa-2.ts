@@ -70,11 +70,11 @@ export function estadoACorte(vence: string): Exclude<CertificadoEstado, 'revocad
  * los 8 caracteres salen del SHA-256 del trabajador y el curso, para que la segunda carga no cambie
  * nada.
  */
-export function codigoSemilla(dni: string, curso: string, anio: string): string {
+export function codigoSemilla(dni: string, curso: string, anio: string, prefijo = 'FS'): string {
   const huella = createHash('sha256').update(`semilla-etapa-2|${dni}|${curso}`).digest();
   let sufijo = '';
   for (let i = 0; i < 8; i++) sufijo += CROCKFORD.charAt((huella[i] as number) & 31);
-  return `FS-${curso}-${anio}-${sufijo}`;
+  return `${prefijo}-${curso}-${anio}-${sufijo}`;
 }
 
 /** Los 168 certificados del Excel: filas Aprobado, Por vencer y Vencido. */

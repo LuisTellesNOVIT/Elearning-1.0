@@ -1,3 +1,4 @@
+import { type MarcaPortal, marcaPorClave } from '../marcas/registro.js';
 import { rutaDeMuestra } from './destinos-correo.js';
 import type { RolCorreo, DisenoCorreo } from './correo-html.js';
 
@@ -1175,9 +1176,15 @@ export function plantillaCorreo(clave: string): PlantillaCorreo | undefined {
   return POR_CLAVE.get(clave);
 }
 
-/** Variables de ejemplo de una plantilla. */
-export function ejemploCorreo(p: PlantillaCorreo): Record<string, string> {
+/** Variables de ejemplo de una plantilla, con el nombre y el código de certificado de la marca. */
+export function ejemploCorreo(
+  p: PlantillaCorreo,
+  marca: MarcaPortal = marcaPorClave(null),
+): Record<string, string> {
   // Un enlace personal (con token) no se inventa: la muestra lleva una dirección que lo dice.
   const enlace = `https://ejemplo.test${rutaDeMuestra(p.clave) ?? '/enlace-personal'}`;
-  return { ...EJEMPLO_CORREO, enlace, ...p.ejemplo };
+  const ejemplo = { ...EJEMPLO_CORREO, portal: marca.nombre, enlace, ...p.ejemplo };
+  return Object.fromEntries(
+    Object.entries(ejemplo).map(([k, v]) => [k, v.replace(/^FS-/, `${marca.prefijoCertificado}-`)]),
+  );
 }

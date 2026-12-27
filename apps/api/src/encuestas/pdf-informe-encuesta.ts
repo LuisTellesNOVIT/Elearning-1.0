@@ -1,3 +1,5 @@
+import { logoDePdf } from '../marcas/logos-pdf.js';
+import { LOGO_FESEGUROS_PNG_BASE64 } from '../reportes/marca-pdf.js';
 import {
   fechaReporte,
   marcaPorClave,
@@ -15,7 +17,6 @@ import {
   GRIS,
   Lienzo,
   LINEA,
-  logoDeMarca,
   MARGEN,
   type PdfReporte,
   ROJO,
@@ -61,13 +62,13 @@ export async function generarPdfInformeEncuesta(
   doc.setCreator(textoDeMarca('Escuela de Prevención FeSeguros', marcaPorClave(marca)));
   const normal = await doc.embedFont(StandardFonts.Helvetica);
   const negrita = await doc.embedFont(StandardFonts.HelveticaBold);
-  const logo = await doc.embedPng(logoDeMarca(marca));
+  const logo = await logoDePdf(doc, marca, LOGO_FESEGUROS_PNG_BASE64);
   const l = new Lienzo(doc, normal, negrita, marca);
 
   // ── Encabezado con la marca FeSeguros ──────────────────────────────────────
   const logoAlto = 26;
   const logoAncho = (logo.width / logo.height) * logoAlto;
-  l.pagina.drawImage(logo, { x: MARGEN, y: l.y - logoAlto, width: logoAncho, height: logoAlto });
+  logo.dibujar(l.pagina, { x: MARGEN, y: l.y - logoAlto, width: logoAncho, height: logoAlto });
   l.textos.push(l.marca.nombre);
   const derecha = 'Escuela de Prevención';
   l.escribir(derecha, ANCHO - MARGEN - l.ancho(derecha, 10, true), l.y - 12, {

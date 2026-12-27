@@ -673,7 +673,7 @@ async function leer(
       activa: correoActivo(p, novit, propio),
       config: configDelCorreo(p, novit, propio),
       variables: variablesDePlantilla(p),
-      ejemplo: { ...ejemploCorreo(p), portal: marca.nombre },
+      ejemplo: ejemploCorreo(p, marca),
       puede: puedeConPlantilla(p, alcance.alcance),
     };
   });
