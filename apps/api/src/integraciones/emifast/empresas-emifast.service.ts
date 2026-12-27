@@ -54,6 +54,7 @@ import {
   LotesEmifastService,
 } from './lotes-emifast.service.js';
 import { celularDeEmifast } from './planilla-emifast.js';
+import { exigirSeguros } from '../../marcas/solo-seguros.js';
 
 const RUBROS = ['mineria', 'construccion', 'industria', 'servicios', 'otro'] as const;
 type Rubro = (typeof RUBROS)[number];
@@ -336,6 +337,7 @@ export class EmpresasEmifastService {
    * ven con la RLS de esta integración y se comprueban con el contexto del sistema.
    */
   async exigirSinChoques(aseguradoraId: string, ruc: string, polizaNumero: string): Promise<void> {
+    await this.bd.conSistema((tx) => exigirSeguros(tx, { aseguradoraId }));
     await this.bd.conSistema(async (tx) => {
       const otra = await tx.empresa.findUnique({
         where: { ruc },

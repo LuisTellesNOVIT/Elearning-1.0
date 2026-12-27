@@ -51,6 +51,7 @@ import { ActivacionEmpresaService } from './activacion-empresa.service.js';
 import { datosCumplimiento, excelCumplimiento, pdfCumplimiento } from './cumplimiento.js';
 import { resolverAlcancePanel } from './panel-activacion.js';
 import { pdfKitArranque } from './pdf-kit.js';
+import { exigirSeguros } from '../../marcas/solo-seguros.js';
 
 const archivo = (
   res: Response,
@@ -264,6 +265,7 @@ export class CumplimientoController {
     const formato = q.formato ?? 'pdf';
     const d = await this.bd.conAlcance(alcance, async (tx) => {
       const panel = await resolverAlcancePanel(tx, alcance, q.empresa_id);
+      await exigirSeguros(tx, { empresas: [panel.empresaId] });
       const datos = await datosCumplimiento(tx, panel, alcance.usuario_id, ahora);
       await registrarAuditoria(tx, {
         accion: 'reporte.cumplimiento',

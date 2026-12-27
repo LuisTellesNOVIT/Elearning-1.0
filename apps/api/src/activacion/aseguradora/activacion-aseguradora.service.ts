@@ -39,6 +39,7 @@ import {
   type CotizacionInclusiones,
   type ResultadoCotizacion,
 } from './cotizacion-inclusiones.js';
+import { exigirSeguros } from '../../marcas/solo-seguros.js';
 
 /** Lecturas de toda la cartera de una aseguradora: más que los 5 s por defecto. */
 const TIEMPO_LECTURA_MS = 60_000;
@@ -204,6 +205,7 @@ export class ActivacionAseguradoraService {
     return this.bd.conAlcance(
       alcance,
       async (tx) => {
+        if (aseguradoraId !== undefined) await exigirSeguros(tx, { aseguradoraId });
         const filas = await tx.solicitudAcceso.findMany({
           where: {
             id: { in: [...ids] },
@@ -243,6 +245,7 @@ export class ActivacionAseguradoraService {
             },
           },
         });
+        await exigirSeguros(tx, { empresas: filas.map((f) => f.empresa_id) });
         // RN-SEG-08: una inclusión que no existe o es de otra aseguradora responde 404.
         if (filas.length !== ids.length) throw noEncontrado();
         // 08 · Inclusión SCTR: solo una pendiente pasa a enviada_emifast; si no, ninguna se marca.
@@ -382,6 +385,7 @@ export class ActivacionAseguradoraService {
         },
       });
       if (empresa === null) throw noEncontrado();
+      await exigirSeguros(tx, { empresas: [empresa.id] });
       if (empresa.enlace_activacion === null) {
         throw conflicto('La empresa aún no tiene enlace de activación.');
       }
