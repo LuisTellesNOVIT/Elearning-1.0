@@ -308,7 +308,7 @@ export class MatriculaRutasService implements OnModuleInit {
       titulo: string;
       empresa_id: string | null;
       version: number;
-      estado: 'borrador' | 'publicado' | 'archivado';
+      estado: 'borrador' | 'anunciado' | 'publicado' | 'archivado';
       obligatorio: boolean;
       eliminado_en: Date | null;
       evaluacion: { nota_minima: { toString(): string } } | null;

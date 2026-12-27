@@ -35,6 +35,7 @@ import type {
   CrearCharlaDto,
 } from './charlas.dto.js';
 import { pdfListaAsistencia } from './pdf-lista-asistencia.js';
+import { cursosDeLaEmpresa } from '../../cursos/alcance-marca.js';
 
 const transicionInvalida = (mensaje: string): ErrorApi =>
   new ErrorApi('TRANSICION_INVALIDA', mensaje, HttpStatus.CONFLICT);
@@ -269,7 +270,7 @@ export class CharlasService {
         where: {
           id: dto.curso_id,
           estado: 'publicado',
-          OR: [{ empresa_id: null }, { empresa_id: empresaId }],
+          ...cursosDeLaEmpresa(empresaId),
         },
         select: { id: true },
       });
@@ -509,14 +510,15 @@ export class CharlasService {
       const c = await this.leer(tx, alcance, id);
       const empresa = await tx.empresa.findUniqueOrThrow({
         where: { id: c.empresa_id },
-        select: { razon_social: true, ruc: true },
+        select: { razon_social: true, ruc: true, aseguradora: { select: { clave: true } } },
       });
       return { c, empresa };
     });
     const r = this.respuesta(datos.c);
     const contenido = await pdfListaAsistencia({
       empresa: datos.empresa.razon_social,
-      ruc: datos.empresa.ruc,
+      ruc: datos.empresa.ruc ?? '',
+      marca: datos.empresa.aseguradora.clave,
       charla: r,
       asistentes: datos.c.asistentes.map((a) => ({
         nombre: nombreCompleto(a.usuario),

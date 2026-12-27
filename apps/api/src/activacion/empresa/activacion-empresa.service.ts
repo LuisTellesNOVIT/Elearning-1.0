@@ -124,7 +124,7 @@ export async function datosEmpresa(
     id: e.id,
     nombre: e.nombre_portal?.trim() || e.razon_social,
     razon_social: e.razon_social,
-    ruc: e.ruc,
+    ruc: e.ruc ?? '',
     aseguradora_id: e.aseguradora_id,
     curso_base_id: e.aseguradora.curso_base?.id ?? null,
     curso_base: e.aseguradora.curso_base?.titulo ?? null,

@@ -1,11 +1,14 @@
 import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import { rangoTrabajadoresBase } from '@novit/db';
 import {
+  CLAVE_MARCA_PREDETERMINADA,
   enlaceDelCorreo,
   ETIQUETAS_RANGO_TRABAJADORES,
   MENSAJE_CAPTCHA_LEAD,
   MENSAJE_LEAD_RECIBIDO,
   MENSAJE_PRIVACIDAD_LEAD,
+  marcaPorClave,
+  textoDeMarca,
   validarLeadPublico,
 } from '@novit/reglas';
 import { BaseDatos } from '../base-datos/base-datos.js';
@@ -55,7 +58,10 @@ export class LeadsPublicoService {
   ) {}
 
   async crear(dto: CrearLeadPublicoDto, ip: string | null): Promise<LeadRecibidoRespuesta> {
-    const aseguradoraId = await this.aseguradora(dto.aseguradora_id ?? null);
+    const { id: aseguradoraId, clave } = await this.aseguradora(
+      dto.aseguradora_id ?? null,
+      dto.marca ?? null,
+    );
     // La cuenta es por IP y aseguradora: con una sola aseguradora (FeSeguros) es la de RN-LEA-01.
     // Primero una consulta sin bloqueo, para no gastar el captcha de una IP que ya llegó al tope; la
     // reserva que vale es la de la transacción que inserta (#358).
@@ -106,27 +112,39 @@ export class LeadsPublicoService {
         error instanceof Error ? error.stack : String(error),
       );
     }
-    return { mensaje: MENSAJE_LEAD_RECIBIDO };
+    return { mensaje: textoDeMarca(MENSAJE_LEAD_RECIBIDO, marcaPorClave(clave)) };
   }
 
-  /** La aseguradora del formulario o, sin ella, la única activa (FeSeguros). Si no, 422. */
-  private async aseguradora(pedida: string | null): Promise<string> {
+  /**
+   * La aseguradora del formulario, por su identificador o su marca. Sin ellos, la única activa; si hay
+   * varias (T-172 #625), la predeterminada, que es la del formulario de siempre. Si no, 422.
+   */
+  private async aseguradora(
+    pedida: string | null,
+    marca: string | null,
+  ): Promise<{ id: string; clave: string }> {
     const activas = await this.bd.conSistema((tx) =>
       tx.aseguradora.findMany({
-        where: { estado: 'activa', ...(pedida === null ? {} : { id: pedida }) },
-        select: { id: true },
-        take: 2,
+        where: {
+          estado: 'activa',
+          ...(pedida === null ? {} : { id: pedida }),
+          ...(marca === null ? {} : { clave: marca }),
+        },
+        select: { id: true, clave: true },
       }),
     );
-    const [unica] = activas;
-    if (activas.length !== 1 || unica === undefined) {
+    const unica =
+      activas.length === 1
+        ? activas[0]
+        : activas.find((a) => a.clave === CLAVE_MARCA_PREDETERMINADA);
+    if (unica === undefined) {
       throw new ErrorApi(
         'VALIDACION',
         MENSAJE_FORMULARIO_NO_DISPONIBLE,
         HttpStatus.UNPROCESSABLE_ENTITY,
       );
     }
-    return unica.id;
+    return unica;
   }
 
   /**

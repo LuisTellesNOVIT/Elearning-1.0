@@ -176,7 +176,7 @@ export class ActivacionAseguradoraService {
       estado: f.inclusion_sctr,
       empresa_id: f.empresa.id,
       empresa: f.empresa.razon_social,
-      ruc: f.empresa.ruc,
+      ruc: f.empresa.ruc ?? '',
       aseguradora: { id: f.empresa.aseguradora.id, nombre: f.empresa.aseguradora.razon_social },
       tipo_documento: f.tipo_documento,
       nro_documento: f.nro_documento,
@@ -281,7 +281,7 @@ export class ActivacionAseguradoraService {
         );
         return this.cotizacion.enviar(
           orden.map((f) => ({
-            ruc: f.empresa.ruc,
+            ruc: f.empresa.ruc ?? '',
             razon_social: f.empresa.razon_social,
             poliza: polizaVigente(f.empresa.polizas, hoy)?.numero ?? null,
             tipo_documento: f.tipo_documento,

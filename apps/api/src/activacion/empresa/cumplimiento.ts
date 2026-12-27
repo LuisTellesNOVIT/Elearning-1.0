@@ -254,7 +254,7 @@ export async function datosCumplimiento(
     aprobadas.length * (cursoBase?.duracion_min ?? 0) +
     recientes.reduce((s, c) => s + c.duracion_min * c.asistentes.length, 0);
   return {
-    empresa: { razon_social: empresa.razon_social, ruc: empresa.ruc },
+    empresa: { razon_social: empresa.razon_social, ruc: empresa.ruc ?? '' },
     poliza:
       poliza === null
         ? null

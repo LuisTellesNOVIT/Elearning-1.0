@@ -223,10 +223,11 @@ export class LotesEmifastService implements OnModuleInit {
     tx: TransaccionPrisma,
     ruc: string,
   ): Promise<{ id: string; aseguradora_id: string; razon_social: string; ruc: string } | null> {
-    return tx.empresa.findFirst({
+    const e = await tx.empresa.findFirst({
       where: { ruc, eliminado_en: null },
-      select: { id: true, aseguradora_id: true, razon_social: true, ruc: true },
+      select: { id: true, aseguradora_id: true, razon_social: true },
     });
+    return e === null ? null : { ...e, ruc };
   }
 
   // ── POST /emifast/empresas/{ruc}/trabajadores (RN-INT-11, RN-INT-18, RN-INT-20) ──

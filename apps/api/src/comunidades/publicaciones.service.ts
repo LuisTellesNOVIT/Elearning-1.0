@@ -55,6 +55,7 @@ import type {
 } from './comunidades.dto.js';
 import { ComunidadesService, prefijoImagenes } from './comunidades.service.js';
 import { ArchivosMuestra } from '../infraestructura/archivos/muestras.js';
+import { cursosDeLaEmpresa } from '../cursos/alcance-marca.js';
 
 const TIPO_AVISO = 'comunidad';
 const ENLACE = (comunidadId: string, publicacionId: string) =>
@@ -449,7 +450,7 @@ export class PublicacionesService {
           where: {
             id: dto.curso_id,
             eliminado_en: null,
-            OR: [{ empresa_id: null }, { empresa_id: acceso.comunidad.empresa_id }],
+            ...cursosDeLaEmpresa(acceso.comunidad.empresa_id),
           },
           select: { id: true },
         });

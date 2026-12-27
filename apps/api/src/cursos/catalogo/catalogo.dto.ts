@@ -7,7 +7,7 @@ import {
 } from '../../matricula/matricula.dto.js';
 import { ResenaPropiaRespuesta } from '../../resenas/resenas.dto.js';
 
-export const ESTADOS_CURSO = ['borrador', 'publicado', 'archivado'] as const;
+export const ESTADOS_CURSO = ['borrador', 'anunciado', 'publicado', 'archivado'] as const;
 export type EstadoCursoFiltro = (typeof ESTADOS_CURSO)[number];
 
 export class FiltroCatalogoDto {

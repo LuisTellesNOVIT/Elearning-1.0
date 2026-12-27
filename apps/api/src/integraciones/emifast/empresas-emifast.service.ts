@@ -679,7 +679,7 @@ export class EmpresasEmifastService {
         aseguradoraId: llamada.aseguradoraId,
         empresaId: empresa.id,
         razonSocial: empresa.razon_social,
-        ruc: empresa.ruc,
+        ruc: empresa.ruc ?? '',
         motivo: `${llamada.excel === undefined ? 'Emifast envió la empresa' : 'La empresa se cargó por Excel'} sin un admin que se pueda invitar. ${avisos.sin_admin}`,
       });
     }
@@ -783,11 +783,12 @@ export class EmpresasEmifastService {
     return this.bd.conContexto(
       contexto,
       async (tx) => {
-        const empresa = await tx.empresa.findFirst({
+        const fila = await tx.empresa.findFirst({
           where: { ...donde, eliminado_en: null },
           select: { id: true, razon_social: true, ruc: true },
         });
-        if (empresa === null) return null;
+        if (fila === null) return null;
+        const empresa = { ...fila, ruc: fila.ruc ?? '' };
         const { pares } = await cargarCumplimiento(tx, {
           empresa,
           empresaIds: [empresa.id],

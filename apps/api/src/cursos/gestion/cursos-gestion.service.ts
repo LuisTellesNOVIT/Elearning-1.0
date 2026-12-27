@@ -116,7 +116,7 @@ export class CursosGestionService {
             : {
                 OR: [
                   { empresa_id: alcance.empresa_id ?? '' },
-                  { empresa_id: null, estado: { in: ['publicado', 'archivado'] } },
+                  { empresa_id: null, estado: { in: ['anunciado', 'publicado', 'archivado'] } },
                 ],
               }),
           ...(filtro.q === undefined || filtro.q.trim() === ''
@@ -165,6 +165,7 @@ export class CursosGestionService {
         ...conteo(c.id),
         id: c.id,
         empresa_id: c.empresa_id,
+        aseguradora_id: c.aseguradora_id,
         codigo: c.codigo,
         titulo: c.titulo,
         categoria: c.categoria,
@@ -224,6 +225,7 @@ export class CursosGestionService {
     return {
       id: c.id,
       empresa_id: c.empresa_id,
+      aseguradora_id: c.aseguradora_id,
       codigo: c.codigo,
       titulo: c.titulo,
       categoria: c.categoria,
@@ -305,14 +307,18 @@ export class CursosGestionService {
     const titulo = valor(normalizarTituloCurso(dto.titulo), 'titulo');
     const codigo = valor(validarCodigoCurso(dto.codigo), 'codigo');
     const empresaId = this.empresaDelCurso(alcance, dto.empresa_id);
+    // T-172 (#625): solo NOVIT destina un curso general a una aseguradora.
+    const aseguradoraId = alcance.alcance === 'todo' ? (dto.aseguradora_id ?? null) : null;
     return this.escribir(alcance, async (tx) => {
       if (empresaId !== null) await exigirEmpresa(tx, empresaId);
+      if (aseguradoraId !== null) await this.exigirAseguradora(tx, aseguradoraId, empresaId);
       await this.exigirCategoria(tx, dto.categoria_id);
       await this.exigirTituloLibre(tx, empresaId, titulo);
       await this.exigirCodigoLibre(tx, empresaId, codigo);
       const curso = await tx.curso.create({
         data: {
           empresa_id: empresaId,
+          aseguradora_id: aseguradoraId,
           categoria_id: dto.categoria_id,
           codigo,
           titulo,
@@ -335,7 +341,12 @@ export class CursosGestionService {
         accion: 'curso.crear',
         entidad: 'curso',
         entidad_id: curso.id,
-        despues: { codigo, titulo, estado: 'borrador' },
+        despues: {
+          codigo,
+          titulo,
+          estado: 'borrador',
+          ...(aseguradoraId === null ? {} : { aseguradora_id: aseguradoraId }),
+        },
         ip,
       });
       return this.leer(tx, alcance, curso.id);
@@ -726,6 +737,33 @@ export class CursosGestionService {
       return alcance.empresa_id;
     }
     throw sinPermiso();
+  }
+
+  /** T-172 (#625): la aseguradora del curso general existe y está activa; un curso propio no lleva. */
+  private async exigirAseguradora(
+    tx: TransaccionPrisma,
+    id: string,
+    empresaId: string | null,
+  ): Promise<void> {
+    const campo = 'aseguradora_id';
+    if (empresaId !== null) {
+      throw errorValidacion([
+        {
+          campo,
+          codigo: 'solo_general',
+          mensaje: 'Un curso propio de una empresa no lleva aseguradora.',
+        },
+      ]);
+    }
+    const a = await tx.aseguradora.findFirst({
+      where: { id, estado: 'activa' },
+      select: { id: true },
+    });
+    if (a === null) {
+      throw errorValidacion([
+        { campo, codigo: 'existe', mensaje: 'Elige una aseguradora activa.' },
+      ]);
+    }
   }
 
   private async exigirCategoria(tx: TransaccionPrisma, id: string): Promise<void> {

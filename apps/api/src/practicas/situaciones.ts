@@ -59,7 +59,7 @@ export async function cargarSituaciones(
   if (activas.length === 0 || o.usuarioIds?.length === 0) return [];
   const hoy = fechaDeLima(o.ahora);
   const cursos = new Map(
-    (await cursosDisponibles(tx))
+    (await cursosDisponibles(tx, null))
       .filter((c) => o.codigo === undefined || c.codigo === o.codigo)
       .map((c) => [c.id, c]),
   );

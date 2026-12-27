@@ -13,6 +13,7 @@ import { GestionCursosModule } from './cursos/gestion/gestion-cursos.module.js';
 import { LeadsModule } from './leads/leads.module.js';
 import { PracticasModule } from './practicas/practicas.module.js';
 import { RepasosModule } from './repasos/repasos.module.js';
+import { MarcasModule } from './marcas/marcas.module.js';
 import { LogrosModule } from './logros/logros.module.js';
 import { InicioModule } from './inicio/inicio.module.js';
 import { InfraestructuraModule } from './infraestructura/infraestructura.module.js';
@@ -84,6 +85,8 @@ export class AppModule {
         RepasosModule,
         // T-170 (#621): práctica en el puesto.
         PracticasModule,
+        // T-172 (#625): marcas de la página de ingreso.
+        MarcasModule,
       ],
       controllers: [SaludController],
       providers: [
