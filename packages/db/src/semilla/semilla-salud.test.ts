@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { CATEGORIAS, CURSOS } from './datos-etapa-1.js';
+import { CATEGORIAS_SALUD, CURSOS } from './datos-etapa-1.js';
 import { CURSOS_CATALOGO } from './datos-catalogo.js';
 import { CURSOS_NUEVOS } from './datos-nuevos.js';
 import { CURSOS_ANUNCIADOS, CURSOS_SALUD, PARTES_SALUD } from './datos-salud.js';
@@ -31,7 +31,9 @@ describe('Cursos de salud (T-174 #627)', () => {
     '%s: ficha (RN-CUR-02, RN-CUR-11) con «Contenido de demostración» y su portada',
     (codigo, c) => {
       expect(codigo).toMatch(/^[A-Z0-9]{2,6}$/);
-      expect(CATEGORIAS.map((x) => x.nombre as string)).toContain(c.categoria);
+      // La categoría es la ruta en la que va, o en la que irá al publicarse.
+      const ruta = RUTAS_SALUD.find((r) => r.nombre === c.categoria);
+      expect([...(ruta?.cursos ?? []), ...(ruta?.proximos ?? [])]).toContain(codigo);
       expect(c.descripcion).toMatch(/^\[MUESTRA\] .{30,}/);
       expect(c.descripcion).toContain('Contenido de demostración');
       expect(c.aprendizajes?.length).toBeGreaterThanOrEqual(3);
@@ -42,6 +44,14 @@ describe('Cursos de salud (T-174 #627)', () => {
       expect(creditos).toContain(`\`${c.portada.split('/').pop() ?? ''}\``);
     },
   );
+
+  it('hay una categoría por ruta y los enunciados van sin «[MUESTRA]» (decisión #24)', () => {
+    expect(CATEGORIAS_SALUD).toEqual(RUTAS_SALUD.map((r) => r.nombre));
+    for (const c of CURSOS_SALUD) {
+      expect(c.preguntas).toHaveLength(60);
+      for (const p of c.preguntas) expect(p.enunciado).toMatch(/^(?!.*MUESTRA).{10,}$/);
+    }
+  });
 
   it.each(PARTES_SALUD.map((c) => [c.codigo, c] as const))(
     '%s: 2 partes con video, lectura y caso; toda lectura remite al médico y al 106',

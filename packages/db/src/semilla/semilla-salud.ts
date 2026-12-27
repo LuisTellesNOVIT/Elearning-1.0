@@ -3,6 +3,7 @@
 // Aditivo: no toca otros cursos, rutas ni matrículas, no asigna nada y no genera avisos. Si alguien editó
 // uno de estos cursos o rutas en la consola, lo respeta. Debe correr dentro de una transacción.
 import type { Prisma } from '../generado/client.js';
+import { CATEGORIAS_SALUD } from './datos-etapa-1.js';
 import { CURSOS_ANUNCIADOS, CURSOS_SALUD, PARTES_SALUD } from './datos-salud.js';
 import { RUTAS_SALUD } from './rutas-salud.js';
 import { cargarSemillaCatalogo } from './semilla-catalogo.js';
@@ -23,9 +24,12 @@ export interface ResultadoRutaSalud {
   accion: 'creada' | 'existente';
 }
 
-/** La marca de salud de esta base. Sin ella los cursos se verían en todas las marcas: no se carga nada. */
-async function marcaDeSalud(tx: Tx): Promise<string> {
-  const marcas = await tx.aseguradora.findMany({ where: { tipo: 'iafas' }, select: { id: true } });
+/** La marca indicada o la única de salud de esta base. Sin ella los cursos se verían en todas las marcas: no se carga nada. */
+async function marcaDeSalud(tx: Tx, clave?: string): Promise<string> {
+  const marcas = await tx.aseguradora.findMany({
+    where: { tipo: 'iafas', clave },
+    select: { id: true },
+  });
   const [marca] = marcas;
   if (marca === undefined || marcas.length > 1) {
     throw new Error(
@@ -35,8 +39,16 @@ async function marcaDeSalud(tx: Tx): Promise<string> {
   return marca.id;
 }
 
-export async function cargarCursosSalud(tx: Tx): Promise<(ResultadoNuevo | ResultadoAnunciado)[]> {
-  const aseguradora_id = await marcaDeSalud(tx);
+export async function cargarCursosSalud(
+  tx: Tx,
+  clave?: string,
+): Promise<(ResultadoNuevo | ResultadoAnunciado)[]> {
+  const aseguradora_id = await marcaDeSalud(tx, clave);
+  // Una categoría por ruta. Van después de las de siempre y solo las ve la marca que tiene sus cursos.
+  await tx.categoria.createMany({
+    data: CATEGORIAS_SALUD.map((nombre, i) => ({ nombre, orden: 11 + i })),
+    skipDuplicates: true,
+  });
   const { cursos } = await cargarSemillaCatalogo(tx, { cursos: CURSOS_SALUD, rutas: [] });
   const resultado: (ResultadoNuevo | ResultadoAnunciado)[] = [];
   for (const partes of PARTES_SALUD) {
@@ -86,8 +98,8 @@ export async function cargarCursosSalud(tx: Tx): Promise<(ResultadoNuevo | Resul
 }
 
 /** Las rutas en cada plan de salud de la marca. Va después de los cursos; una ruta que ya existe no se toca. */
-export async function cargarRutasSalud(tx: Tx): Promise<ResultadoRutaSalud[]> {
-  const aseguradora_id = await marcaDeSalud(tx);
+export async function cargarRutasSalud(tx: Tx, clave?: string): Promise<ResultadoRutaSalud[]> {
+  const aseguradora_id = await marcaDeSalud(tx, clave);
   const planes = await tx.empresa.findMany({
     where: { aseguradora_id, tipo: 'plan_salud', eliminado_en: null },
     orderBy: { razon_social: 'asc' },

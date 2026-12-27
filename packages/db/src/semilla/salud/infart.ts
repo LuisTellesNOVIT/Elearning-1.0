@@ -8,7 +8,7 @@ export const FICHA: FichaSalud = {
   id: '46270000-0000-4000-8000-000000000003',
   codigo: 'INFART',
   titulo: 'Infarto y derrame cerebral: actúa a tiempo',
-  categoria: 'Emergencias',
+  categoria: 'Corazón sano',
   nivel: 'basico',
   obligatorio: false,
   alto_riesgo: false,

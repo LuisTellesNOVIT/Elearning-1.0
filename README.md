@@ -164,14 +164,15 @@ una ruta que ya existe no se toca. Los datos están en `datos-nuevos.ts`, `nuevo
 ### Segunda marca para demostraciones (#625)
 
 `pnpm --filter @novit/db semilla:demo-marcas` (con `-- --simular` no guarda nada) agrega a una base ya cargada una
-segunda aseguradora, de tipo IAFAS, con 3 planes, 6 cuentas de gestión y 30 afiliados ficticios en 12 familias, para
-mostrar dos marcas en la misma plataforma (RN-ORG-09). Los cursos generales que ya estaban quedan reservados a la
-marca predeterminada. Solo agrega, se puede repetir y no genera ningún envío: deja apagados los correos de esa marca.
+segunda aseguradora, de tipo IAFAS, para mostrar dos marcas en la misma plataforma (RN-ORG-09): 3 planes, 6 cuentas
+de gestión y 30 afiliados ficticios en 12 familias; los cursos y rutas de salud; avances, evaluaciones y certificados;
+puntos, insignias y rachas; y comunidades. Va todo en una transacción, solo agrega, se puede repetir y no genera ningún
+envío: deja apagados los correos de esa marca. De la marca predeterminada solo cambia una cosa: sus cursos generales
+quedan reservados a ella.
 
 - Pide dos variables de entorno, que no van en el repositorio: `DEMO_MARCAS_CLAVE` (contraseña del equipo) y
   `DEMO_MARCAS_PIN` (PIN de 6 dígitos de los afiliados). Solo hacen falta la primera vez.
-- Los cursos de salud van en otra carga. Después de ella se corre esta otra vez, para crear rutas asignadas,
-  avances y certificados.
+- `semilla:salud` carga solo los cursos y las rutas, en una base que ya tiene la aseguradora de salud y sus planes.
 - Los datos están en `datos-demo-marcas.ts`. En producción cada base tiene una sola aseguradora.
 
 ### Videos de muestra de los cursos (#519, #532)

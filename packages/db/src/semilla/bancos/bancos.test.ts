@@ -49,10 +49,11 @@ describe('Bancos de muestra de 60 preguntas (T-104, #498)', () => {
   );
 
   it.each(BANCOS)(
-    '%s: RN-BAN-02 y RN-BAN-03 en cada pregunta, todas «[MUESTRA]» (decisión #24)',
-    (_codigo, preguntas) => {
+    '%s: RN-BAN-02 y RN-BAN-03 en cada pregunta, con «[MUESTRA]» salvo en salud (decisión #24)',
+    (codigo, preguntas) => {
+      const deSalud = CURSOS_SALUD.some((c) => c.codigo === codigo);
       for (const p of preguntas) {
-        expect(p.enunciado).toMatch(/^\[MUESTRA\] \S/);
+        expect(p.enunciado).toMatch(deSalud ? /^(?!\[MUESTRA\])\S/ : /^\[MUESTRA\] \S/);
         expect(p.enunciado.length).toBeGreaterThanOrEqual(10);
         expect(p.enunciado.length).toBeLessThanOrEqual(500);
         expect(p.retroalimentacion.trim().length).toBeGreaterThan(0);

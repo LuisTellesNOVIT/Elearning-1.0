@@ -152,6 +152,8 @@ export class SedePublica {
 export class EnlacePublicoRespuesta {
   @ApiProperty({ example: 'ANDINA' }) codigo: string;
   @ApiProperty({ example: 'Empresa Andina S.A.C.' }) empresa: string;
+  @ApiProperty({ example: 'feseguros', description: 'Marca con la que se muestra (RN-ORG-07).' })
+  marca: string;
   @ApiProperty({ nullable: true, type: String, description: 'Nombre visible de la empresa.' })
   nombre_portal: string | null;
   @ApiProperty({

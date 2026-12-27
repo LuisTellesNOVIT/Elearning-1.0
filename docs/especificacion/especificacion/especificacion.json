@@ -7296,7 +7296,7 @@
     },
     {
      "codigo": "RN-LOG-05",
-     "regla": "Nivel por puntos acumulados: N1 «Aprendiz» 0, N2 «Observador» 300, N3 «Practicante» 700, N4 «Prevencionista» 1,200, N5 «Líder en prevención» 1,600 y N6 «Referente SST» 2,500. Se muestran los puntos que faltan para el siguiente nivel (P-133, #254).",
+     "regla": "Nivel por puntos acumulados: N1 «Aprendiz» 0, N2 «Observador» 300, N3 «Practicante» 700, N4 «Prevencionista» 1,200, N5 «Líder en prevención» 1,600 y N6 «Referente SST» 2,500. Se muestran los puntos que faltan para el siguiente nivel (P-133, #254). En una aseguradora de tipo iafas los mismos niveles se leen «Aprendiz», «Explorador», «Constante», «Promotor de bienestar», «Líder en bienestar» y «Referente de salud», y la insignia «Colaborador destacado», «Participante destacado» (T-172, #625).",
      "mensaje": "",
      "capa": "API",
      "http": ""
@@ -8175,7 +8175,7 @@
     {
      "metodo": "GET",
      "ruta": "/gestion/categorias",
-     "descripcion": "Categorías para el selector del editor (decisión #171).",
+     "descripcion": "Categorías para el selector del editor (decisión #171). Fuera del superadmin, solo las que tienen algún curso a su alcance; si ninguna tiene, todas (T-172, #625).",
      "roles": "AE SA",
      "reglas": ""
     },
@@ -8618,7 +8618,7 @@
     {
      "metodo": "GET",
      "ruta": "/e/{token}",
-     "descripcion": "Abre la encuesta pública por enlace personal. 30 peticiones por minuto por IP; desde la 31, 429 LIMITE con Retry-After. Token inexistente, con formato inválido o de otra persona: 404 NO_ENCONTRADO, y la pantalla dice «No encontramos esta encuesta. Revisa que el enlace esté completo.». Ya respondida: 410 ENLACE_VENCIDO «Esta encuesta ya fue respondida.»; vencida: 410 ENLACE_VENCIDO «Este enlace venció.» (P-148, #294).",
+     "descripcion": "Abre la encuesta pública por enlace personal. Devuelve marca = aseguradora.clave, con la que se muestra (T-172, #625). 30 peticiones por minuto por IP; desde la 31, 429 LIMITE con Retry-After. Token inexistente, con formato inválido o de otra persona: 404 NO_ENCONTRADO, y la pantalla dice «No encontramos esta encuesta. Revisa que el enlace esté completo.». Ya respondida: 410 ENLACE_VENCIDO «Esta encuesta ya fue respondida.»; vencida: 410 ENLACE_VENCIDO «Este enlace venció.» (P-148, #294).",
      "roles": "PUB",
      "reglas": "RN-ENC-06"
     },
@@ -8918,7 +8918,7 @@
     {
      "metodo": "GET",
      "ruta": "/public/activacion/{codigo}",
-     "descripcion": "Datos del enlace: empresa, póliza vigente y marca del portal. Sin token. El enlace es permanente por empresa (decisión #35). Deja la cookie del dispositivo (novit_activacion_equipo) que usa el límite de búsquedas de RN-ACT-03. (P-144, #278). Con la empresa suspendida responde 410 ENLACE_VENCIDO, igual que con la póliza no vigente (P-151, #307).",
+     "descripcion": "Datos del enlace: empresa, póliza vigente y marca del portal (marca = aseguradora.clave, T-172, #625). Sin token. El enlace es permanente por empresa (decisión #35). Deja la cookie del dispositivo (novit_activacion_equipo) que usa el límite de búsquedas de RN-ACT-03. (P-144, #278). Con la empresa suspendida responde 410 ENLACE_VENCIDO, igual que con la póliza no vigente (P-151, #307).",
      "roles": "PUB",
      "reglas": "RN-ACT-02"
     },

@@ -84,14 +84,20 @@ export class CursosGestionService {
 
   // ── Lectura del editor ─────────────────────────────────────────────────────
 
-  /** Categorías del catálogo para el editor (catálogo común, 03 §4.2). */
+  /**
+   * Categorías del catálogo para el editor (catálogo común, 03 §4.2). Cada marca ve las que tienen
+   * algún curso a su alcance (T-172 #625): las de salud no salen en FeSeguros, ni al revés.
+   */
   categorias(alcance: AlcanceSolicitud): Promise<CategoriaRespuesta[]> {
-    return this.bd.conAlcance(alcance, (tx) =>
-      tx.categoria.findMany({
+    return this.bd.conAlcance(alcance, async (tx) => {
+      const todas = await tx.categoria.findMany({
         orderBy: [{ orden: 'asc' }, { nombre: 'asc' }],
-        select: { id: true, nombre: true },
-      }),
-    );
+        select: { id: true, nombre: true, cursos: { take: 1, select: { id: true } } },
+      });
+      const conCursos = todas.filter((c) => c.cursos.length > 0);
+      const visibles = alcance.alcance === 'todo' || conCursos.length === 0 ? todas : conCursos;
+      return visibles.map(({ id, nombre }) => ({ id, nombre }));
+    });
   }
 
   /**

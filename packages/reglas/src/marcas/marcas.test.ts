@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { INSIGNIAS, NIVELES } from '../logros/logros.js';
 import {
   conArticulo,
   contar,
@@ -120,5 +121,23 @@ describe('T-172 (#625) vocabulario por tipo', () => {
       'Tu plan te inscribió. {{empresa}} avisa al plan y a los afiliados.',
     );
     expect(conVocabulario('Nivel 6 · Referente SST', 'iafas')).toBe('Nivel 6 · Referente de salud');
+  });
+
+  it('RN-LOG-05 y RN-LOG-06: niveles e insignias con palabras de salud; en seguros no cambian', () => {
+    const nombres = NIVELES.map((n) => n.nombre);
+    expect(nombres.map((n) => conVocabulario(n, 'seguros'))).toEqual(nombres);
+    expect(nombres.map((n) => conVocabulario(n, 'iafas'))).toEqual([
+      'Aprendiz',
+      'Explorador',
+      'Constante',
+      'Promotor de bienestar',
+      'Líder en bienestar',
+      'Referente de salud',
+    ]);
+    const textos = INSIGNIAS.flatMap((i) => [i.nombre, i.descripcion]);
+    expect(textos.map((x) => conVocabulario(x, 'seguros'))).toEqual(textos);
+    for (const x of textos) {
+      expect(conVocabulario(x, 'iafas')).not.toMatch(/colaborador|empresa|trabaj|prevenci|SST/i);
+    }
   });
 });

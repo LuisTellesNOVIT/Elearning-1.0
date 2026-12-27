@@ -8,7 +8,7 @@ export const FICHA: FichaSalud = {
   id: '46270000-0000-4000-8000-000000000016',
   codigo: 'ANIMO',
   titulo: 'Ansiedad, estrés y depresión: pedir ayuda',
-  categoria: 'Salud',
+  categoria: 'Mente y descanso',
   nivel: 'basico',
   obligatorio: false,
   alto_riesgo: false,

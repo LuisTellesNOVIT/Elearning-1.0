@@ -332,7 +332,7 @@ async function cargarPublicacion(
 }
 
 /** RN-LOG-02: +15 por publicación o comentario propio (no del admin de la empresa). */
-async function puntosDeComunidad(
+export async function puntosDeComunidad(
   tx: Tx,
   usuarioId: string,
   referenciaId: string,

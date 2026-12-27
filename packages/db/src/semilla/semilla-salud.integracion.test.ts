@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { crearClientePrisma, type PrismaClient } from '../index.js';
 import { serializarSemilla } from '../pruebas/semilla.js';
+import { CATEGORIAS_SALUD } from './datos-etapa-1.js';
 import { CURSOS_ANUNCIADOS, CURSOS_SALUD } from './datos-salud.js';
 import { cargarSemilla } from './index.js';
 import { RUTAS_SALUD } from './rutas-salud.js';
@@ -91,6 +92,7 @@ describe('Carga de los cursos de salud (T-174 #627)', () => {
           where: { codigo: { in: codigos } },
           orderBy: { codigo: 'asc' },
           include: {
+            categoria: { select: { nombre: true } },
             evaluacion: true,
             banco: { include: { _count: { select: { preguntas: true } } } },
             modulos: {
@@ -104,6 +106,7 @@ describe('Carga de los cursos de salud (T-174 #627)', () => {
       for (const c of cursos) {
         expect(c.aseguradora_id).toBe(marca.id);
         expect(c.duracion_min).toBe(26);
+        expect(CATEGORIAS_SALUD).toContain(c.categoria.nombre);
         if (c.estado === 'anunciado') {
           expect([c.modulos.length, c.banco, c.evaluacion]).toEqual([0, null, null]);
           continue;

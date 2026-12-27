@@ -245,20 +245,31 @@ export class ActivacionPublicoService {
    */
   async enlace(codigo: string, o: string | undefined): Promise<EnlacePublicoRespuesta> {
     const fila = await this.enlaceActivo(codigo);
-    const sedes = await this.bd.conContexto(contextoPublico(fila.empresa_id), async (tx) => {
-      await tx.enlaceActivacion.update({
-        where: { id: fila.enlace_id },
-        data: { escaneos: { increment: 1 } },
-      });
-      return tx.sede.findMany({
-        where: { empresa_id: fila.empresa_id, activa: true, eliminado_en: null },
-        select: { id: true, nombre: true },
-        orderBy: { nombre: 'asc' },
-      });
-    });
+    const { sedes, marca } = await this.bd.conContexto(
+      contextoPublico(fila.empresa_id),
+      async (tx) => {
+        await tx.enlaceActivacion.update({
+          where: { id: fila.enlace_id },
+          data: { escaneos: { increment: 1 } },
+        });
+        const { aseguradora } = await tx.empresa.findUniqueOrThrow({
+          where: { id: fila.empresa_id },
+          select: { aseguradora: { select: { clave: true } } },
+        });
+        return {
+          marca: aseguradora.clave,
+          sedes: await tx.sede.findMany({
+            where: { empresa_id: fila.empresa_id, activa: true, eliminado_en: null },
+            select: { id: true, nombre: true },
+            orderBy: { nombre: 'asc' },
+          }),
+        };
+      },
+    );
     return {
       codigo: fila.codigo,
       empresa: fila.empresa,
+      marca,
       nombre_portal: fila.nombre_portal,
       logo_url: await urlLogoEmpresa(this.archivos, fila.logo_url, this.logger),
       poliza_numero: fila.poliza_numero ?? '',

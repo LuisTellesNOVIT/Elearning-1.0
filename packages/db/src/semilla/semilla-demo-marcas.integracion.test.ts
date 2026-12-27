@@ -2,7 +2,7 @@ import { CATALOGO_CORREOS, CLAVE_MARCA_PREDETERMINADA, duenoDelAjuste } from '@n
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { crearClientePrisma, type PrismaClient } from '../index.js';
 import { serializarSemilla } from '../pruebas/semilla.js';
-import { CURSOS_COMPLETOS, MARCA_DEMO } from './datos-demo-marcas.js';
+import { MARCA_DEMO, PLANES_DEMO } from './datos-demo-marcas.js';
 import { cargarSemilla } from './index.js';
 import { cargarDemoMarcas } from './semilla-demo-marcas.js';
 
@@ -24,7 +24,7 @@ describe('Carga de la segunda marca (T-172 #625)', () => {
     await cliente.$disconnect();
   });
 
-  it('crea la marca sin envíos, exige las claves, repetir no cambia nada y completa los cursos después', async () => {
+  it('una sola corrida deja la demostración lista, sin envíos ni cambios en la otra marca, y repetir no cambia nada', async () => {
     const prueba = cliente.$transaction(
       async (tx) => {
         await serializarSemilla(tx);
@@ -33,6 +33,22 @@ describe('Carga de la segunda marca (T-172 #625)', () => {
         const envios = () =>
           Promise.all([tx.envioMensaje.count(), tx.notificacion.count(), tx.envioEncuesta.count()]);
         const antes = await envios();
+        // Lo de la primera marca, fila por fila (los cursos, aparte: quedan reservados a ella).
+        const deLaOtra = () =>
+          tx.$queryRaw<{ t: string; n: bigint; h: string | null }[]>`
+            WITH e AS (SELECT e.id FROM empresa e JOIN aseguradora a ON a.id = e.aseguradora_id
+                       WHERE a.clave <> ${MARCA_DEMO.clave}),
+                 u AS (SELECT id FROM usuario WHERE empresa_id IN (SELECT id FROM e))
+            SELECT 'usuario' t, count(*) n, md5(string_agg(x::text, '' ORDER BY id)) h FROM usuario x WHERE id IN (SELECT id FROM u)
+            UNION ALL SELECT 'matricula', count(*), md5(string_agg(x::text, '' ORDER BY id)) FROM matricula x WHERE empresa_id IN (SELECT id FROM e)
+            UNION ALL SELECT 'certificado', count(*), md5(string_agg(x::text, '' ORDER BY id)) FROM certificado x WHERE empresa_id IN (SELECT id FROM e)
+            UNION ALL SELECT 'puntos', count(*), md5(string_agg(x::text, '' ORDER BY id)) FROM registro_puntos x WHERE usuario_id IN (SELECT id FROM u)
+            UNION ALL SELECT 'comunidad', count(*), md5(string_agg(x::text, '' ORDER BY id)) FROM comunidad x WHERE empresa_id IN (SELECT id FROM e)
+            UNION ALL SELECT 'ruta', count(*), md5(string_agg(x::text, '' ORDER BY id)) FROM ruta x WHERE empresa_id IN (SELECT id FROM e)
+            UNION ALL SELECT 'curso', count(*), md5(string_agg((to_jsonb(x) - 'aseguradora_id' - 'actualizado_en')::text, '' ORDER BY id))
+              FROM curso x WHERE codigo IN ('SST', 'RCP', 'EPP', 'ALT', 'LOTO', 'INC')
+            ORDER BY 1`;
+        const otraMarca = await deLaOtra();
 
         await expect(
           cargarDemoMarcas(tx, hoy, { clave: undefined, pin: undefined }),
@@ -40,8 +56,9 @@ describe('Carga de la segunda marca (T-172 #625)', () => {
 
         const primera = await cargarDemoMarcas(tx, hoy, SECRETOS);
         expect(primera.cuentas_creadas).toBe(36);
-        expect(primera.cursos_pendientes).toEqual([...CURSOS_COMPLETOS]);
-        expect(primera.matriculas).toBe(0);
+        expect(primera).toMatchObject({
+          comunidades: PLANES_DEMO.reduce((n, x) => n + x.comunidades.length, 0),
+        });
 
         const marca = await tx.aseguradora.findUniqueOrThrow({
           where: { clave: MARCA_DEMO.clave },
@@ -80,6 +97,9 @@ describe('Carga de la segunda marca (T-172 #625)', () => {
         ).reduce((n, c) => n + { empresa: 3, aseguradora: 1, plataforma: 0 }[duenoDelAjuste(c)], 0);
         expect(ajustes).toHaveLength(esperados);
 
+        expect(await tx.curso.count({ where: { aseguradora_id: marca.id } })).toBe(20);
+        expect(await tx.ruta.count({ where: { empresa_id: { in: planes } } })).toBe(15);
+
         // Segunda corrida sin claves: no hay cuentas por crear.
         const segunda = await cargarDemoMarcas(tx, hoy, { clave: undefined, pin: undefined });
         expect(segunda).toMatchObject({
@@ -87,63 +107,46 @@ describe('Carga de la segunda marca (T-172 #625)', () => {
           planes_creados: 0,
           cuentas_creadas: 0,
           correos_apagados: 0,
+          matriculas: 0,
+          certificados: 0,
+          semanas_de_racha: 0,
+          comunidades: 0,
+          publicaciones: 0,
         });
 
-        // Llegan los cursos de salud: la siguiente corrida arma los avances, una sola vez.
-        const { categoria_id } = sst;
-        for (const codigo of CURSOS_COMPLETOS) {
-          const curso = await tx.curso.create({
-            data: {
-              aseguradora_id: marca.id,
-              categoria_id,
-              codigo,
-              titulo: `Curso ${codigo} de prueba T-172`,
-              descripcion: 'Curso de prueba.',
-              portada_url: '/p.jpg',
-              duracion_min: 20,
-              nivel: 'basico',
-              obligatorio: false,
-              alto_riesgo: false,
-              estado: 'publicado',
-            },
-          });
-          await tx.modulo.create({
-            data: {
-              curso_id: curso.id,
-              titulo: 'Módulo',
-              orden: 1,
-              lecciones: {
-                create: [1, 2, 3].map((orden) => ({
-                  titulo: `Lección ${String(orden)}`,
-                  tipo: 'texto' as const,
-                  duracion_min: 5,
-                  orden,
-                  contenido_texto: '<p>Prueba</p>',
-                  permite_offline: false,
-                  hash_contenido: 'b'.repeat(64),
-                })),
-              },
-            },
-          });
-        }
-        const tercera = await cargarDemoMarcas(tx, hoy, { clave: undefined, pin: undefined });
-        expect(tercera.cursos_pendientes).toEqual([]);
-        expect(tercera.matriculas).toBeGreaterThan(60);
-        expect(tercera.certificados).toBeGreaterThan(20);
         const matriculas = await tx.matricula.findMany({
           where: { empresa_id: { in: planes } },
-          include: { certificados: true },
+          include: { certificados: true, curso: true, intentos: true, usuario: true },
         });
-        // Sin fecha límite y sin certificados por vencer: ningún aviso programado las alcanza.
-        expect(matriculas.every((m) => m.fecha_limite === null)).toBe(true);
         for (const m of matriculas) {
           expect(m.certificados).toHaveLength(m.estado === 'aprobado' ? 1 : 0);
           for (const c of m.certificados) expect(c.codigo).toMatch(/^SN-/);
-          expect(Number(m.nota_final ?? 20)).toBeGreaterThanOrEqual(Number(m.nota_minima));
+          const evaluado = m.estado === 'aprobado' || m.estado === 'desaprobado';
+          expect(m.intentos).toHaveLength(evaluado ? m.intentos_usados : 0);
+          expect(Number(m.nota_final ?? 0) >= Number(m.nota_minima)).toBe(m.estado === 'aprobado');
+          // RN-RUT-02: la ruta pone la fecha límite. RN-PRO-10: lo obligatorio no se autoinscribe.
+          expect(m.fecha_limite === null).toBe(m.origen === 'autoinscripcion');
+          if (m.curso.obligatorio) expect(m.origen).toBe('ruta');
         }
-        const cuarta = await cargarDemoMarcas(tx, hoy, { clave: undefined, pin: undefined });
-        expect(cuarta).toMatchObject({ matriculas: 0, certificados: 0, correos_apagados: 0 });
+        // RN-REP-04: en cada plan hay obligatorios cumplidos y por cumplir, nunca todo ni nada.
+        for (const plan of planes) {
+          const suyas = matriculas.filter((m) => m.empresa_id === plan && m.curso.obligatorio);
+          const cumplen = suyas.filter((m) => m.estado === 'aprobado').length / suyas.length;
+          expect(cumplen).toBeGreaterThan(0.2);
+          expect(cumplen).toBeLessThan(0.9);
+        }
+        // «Mamá y bebé» solo para las familias con niños en casa.
+        const conNinos = PLANES_DEMO.flatMap((x) =>
+          x.familias.filter((f) => x.con_ninos.includes(f[0]?.dni ?? '')).flat(),
+        ).map((a) => a.dni);
+        expect(
+          matriculas
+            .filter((m) => m.curso.codigo === 'ANEMIA')
+            .map((m) => m.usuario.nro_documento)
+            .sort(),
+        ).toEqual(conNinos.sort());
 
+        expect(await deLaOtra()).toEqual(otraMarca);
         expect(await envios()).toEqual(antes);
         throw new Deshacer();
       },

@@ -13,7 +13,7 @@ const LISTA: readonly Anunciado[] = [
     n: 4,
     codigo: 'COMER',
     titulo: 'Comer bien y cuidar tu peso',
-    categoria: 'Salud',
+    categoria: 'Corazón sano',
     resumen: 'Platos peruanos ricos y equilibrados, sin dietas extremas ni culpas.',
     aprendizajes: [
       'Armar un plato equilibrado con comida de casa',
@@ -25,7 +25,7 @@ const LISTA: readonly Anunciado[] = [
     n: 6,
     codigo: 'MAMA',
     titulo: 'Cáncer de mama: detectarlo a tiempo',
-    categoria: 'Salud',
+    categoria: 'Detección temprana',
     resumen:
       'Conoce tu cuerpo, reconoce los cambios que se consultan y conversa sobre tu mamografía.',
     aprendizajes: [
@@ -38,7 +38,7 @@ const LISTA: readonly Anunciado[] = [
     n: 7,
     codigo: 'VPH',
     titulo: 'Cáncer de cuello uterino y VPH',
-    categoria: 'Salud',
+    categoria: 'Detección temprana',
     resumen: 'La vacuna y el despistaje a tiempo previenen la mayoría de los casos.',
     aprendizajes: [
       'Entender qué es el virus del papiloma humano',
@@ -50,7 +50,7 @@ const LISTA: readonly Anunciado[] = [
     n: 8,
     codigo: 'PROEST',
     titulo: 'Próstata y estómago: conversa con tu médico',
-    categoria: 'Salud',
+    categoria: 'Detección temprana',
     resumen: 'Dos temas que se evitan y que conviene conversar antes de tener molestias.',
     aprendizajes: [
       'Saber cuándo conversar sobre tu próstata',
@@ -62,7 +62,7 @@ const LISTA: readonly Anunciado[] = [
     n: 9,
     codigo: 'PIEL',
     titulo: 'Protege tu piel del sol',
-    categoria: 'Salud',
+    categoria: 'Detección temprana',
     resumen: 'Cuida tu piel y la de tus hijos en la playa, la sierra y la ciudad.',
     aprendizajes: [
       'Protegerte del sol en la costa, la sierra y la selva',
@@ -74,7 +74,7 @@ const LISTA: readonly Anunciado[] = [
     n: 11,
     codigo: 'EMBARA',
     titulo: 'Embarazo saludable',
-    categoria: 'Salud',
+    categoria: 'Mamá y bebé',
     resumen: 'Tus controles, tu alimentación y las señales que no esperan.',
     aprendizajes: [
       'Llevar al día los controles del embarazo',
@@ -86,7 +86,7 @@ const LISTA: readonly Anunciado[] = [
     n: 12,
     codigo: 'LACTAN',
     titulo: 'Lactancia y primeros meses',
-    categoria: 'Salud',
+    categoria: 'Mamá y bebé',
     resumen: 'Apoyo para amamantar, cuidar al recién nacido y cuidarte tú también.',
     aprendizajes: [
       'Lograr una postura cómoda y un buen agarre',
@@ -98,7 +98,7 @@ const LISTA: readonly Anunciado[] = [
     n: 13,
     codigo: 'VACUNA',
     titulo: 'Vacunas al día en toda la familia',
-    categoria: 'Salud',
+    categoria: 'Mamá y bebé',
     resumen: 'Qué revisar en cada carné, desde el recién nacido hasta los abuelos.',
     aprendizajes: [
       'Revisar el carné de vacunas de cada integrante',
@@ -110,7 +110,7 @@ const LISTA: readonly Anunciado[] = [
     n: 14,
     codigo: 'NINOS',
     titulo: 'Emergencias en niños',
-    categoria: 'Emergencias',
+    categoria: 'Mamá y bebé',
     resumen: 'Qué hacer ante un atoro, una fiebre alta, una caída o una intoxicación.',
     aprendizajes: [
       'Reconocer cuándo un niño necesita ayuda inmediata',
@@ -122,7 +122,7 @@ const LISTA: readonly Anunciado[] = [
     n: 15,
     codigo: 'DIENTE',
     titulo: 'Dientes sanos desde pequeños',
-    categoria: 'Salud',
+    categoria: 'Mamá y bebé',
     resumen: 'Del primer diente a la adolescencia: cepillado, comida y visitas al dentista.',
     aprendizajes: [
       'Limpiar la boca de tu hijo según su edad',
@@ -134,7 +134,7 @@ const LISTA: readonly Anunciado[] = [
     n: 17,
     codigo: 'DORMIR',
     titulo: 'Dormir bien',
-    categoria: 'Salud',
+    categoria: 'Mente y descanso',
     resumen: 'Ordena tus noches y reconoce cuándo un mal sueño necesita consulta.',
     aprendizajes: [
       'Preparar tu cuarto y tu rutina para dormir',
@@ -146,7 +146,7 @@ const LISTA: readonly Anunciado[] = [
     n: 18,
     codigo: 'DENGUE',
     titulo: 'Dengue: casa sin zancudos',
-    categoria: 'Salud',
+    categoria: 'Adulto mayor',
     resumen: 'Elimina los criaderos de tu casa y reconoce a tiempo las señales de alarma.',
     aprendizajes: [
       'Encontrar y eliminar los criaderos en tu casa',
@@ -158,7 +158,7 @@ const LISTA: readonly Anunciado[] = [
     n: 19,
     codigo: 'MEDIC',
     titulo: 'Medicinas y antibióticos sin riesgos',
-    categoria: 'Salud',
+    categoria: 'Adulto mayor',
     resumen: 'Toma tus medicinas como te las indicaron y guárdalas sin peligro.',
     aprendizajes: [
       'Entender tu receta y hacer las preguntas correctas',
@@ -170,7 +170,7 @@ const LISTA: readonly Anunciado[] = [
     n: 20,
     codigo: 'MAYOR',
     titulo: 'Adulto mayor activo y sin caídas',
-    categoria: 'Salud',
+    categoria: 'Adulto mayor',
     resumen: 'Fuerza, equilibrio y una casa segura para seguir haciendo lo que te gusta.',
     aprendizajes: [
       'Practicar ejercicios simples de fuerza y equilibrio',

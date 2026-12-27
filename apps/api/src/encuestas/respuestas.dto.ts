@@ -69,6 +69,8 @@ export class EncuestaParaResponder {
   @ApiProperty({ description: 'Primer nombre del trabajador, para el saludo.' }) nombre: string;
   @ApiProperty({ type: CursoDeEncuesta }) curso: CursoDeEncuesta;
   @ApiProperty({ type: EmpresaDeEncuesta }) empresa: EmpresaDeEncuesta;
+  @ApiProperty({ example: 'feseguros', description: 'Marca con la que se muestra (RN-ORG-07).' })
+  marca: string;
   @ApiProperty({ format: 'date-time' }) expira_en: string;
   @ApiProperty({ type: [PreguntaParaResponder] }) preguntas: PreguntaParaResponder[];
 }

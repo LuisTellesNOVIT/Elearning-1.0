@@ -1,7 +1,7 @@
 // Segunda marca en la misma base para las demostraciones (T-172 #625): la aseguradora de salud, sus
-// planes, su equipo y sus afiliados. Solo agrega: lo que ya existe no se toca, así que se puede repetir.
-// Los avances y las rutas necesitan los cursos de salud (T-174): si aún no están, los omite y otra corrida
-// los completa.
+// planes, sus cursos y rutas (T-174), su equipo, sus afiliados con avances creíbles y sus comunidades.
+// Solo agrega: lo que ya existe no se toca, así que se puede repetir. Los puntos y las insignias los pone
+// el servicio de logros de la API en la misma transacción (apps/api/src/semilla-demo-marcas.ts).
 //
 // No genera ningún envío. Escribe directo en las tablas, sin pasar por los servicios que avisan, y deja
 // apagados con `plantilla_ajuste`, `automatizacion`, `repaso_config` y `practica_config` los correos que
@@ -11,6 +11,10 @@ import {
   CLAVE_MARCA_PREDETERMINADA,
   duenoDelAjuste,
   marcaPorClave,
+  PUNTOS_POR_MOTIVO,
+  RACHA_MINIMA_PAGADA,
+  semanaDeLima,
+  semanasSeguidas,
   validarPassword,
   validarPin,
 } from '@novit/reglas';
@@ -24,7 +28,11 @@ import {
   GESTION_DEMO,
   MARCA_DEMO,
   PLANES_DEMO,
+  type PlanDemo,
 } from './datos-demo-marcas.js';
+import { cargarComunidadesDemo } from './semilla-demo-comunidades.js';
+import { armarIntentos, notasDeIntentos, type PreguntaCargada } from './semilla-etapa-1.js';
+import { cargarCursosSalud, cargarRutasSalud } from './semilla-salud.js';
 import { type ClienteTransaccion, hashClave } from './semilla.js';
 import { codigoSemilla, sumarMeses } from './semilla-etapa-2.js';
 
@@ -73,13 +81,23 @@ export interface ResumenDemoMarcas {
   matriculas: number;
   certificados: number;
   rutas_asignadas: number;
-  /** Cursos completos que aún no están en la base: cárguelos y repita. */
-  cursos_pendientes: string[];
+  /** Los de salud creados en esta corrida, completos y anunciados. */
+  cursos_creados: number;
+  rutas_creadas: number;
+  semanas_de_racha: number;
+  comunidades: number;
+  publicaciones: number;
 }
 
 /** Número fijo de 0 a 99 para cada dato: la demostración sale igual en cada carga. */
 const azar = (clave: string): number =>
   createHash('sha256').update(`demo-marcas|${clave}`).digest().readUInt16BE(0) % 100;
+
+/** Casi todos entraron en los últimos días; uno de cada diez, hace más de un mes. */
+const diasSinEntrar = (dni: string): number => {
+  const n = azar(`${dni}|ingreso`);
+  return dni > '61100003' && n < 10 ? 35 + n : n % 12;
+};
 
 const iso = (f: Date): string => f.toISOString().slice(0, 10);
 
@@ -100,7 +118,11 @@ export async function cargarDemoMarcas(
     matriculas: 0,
     certificados: 0,
     rutas_asignadas: 0,
-    cursos_pendientes: [],
+    cursos_creados: 0,
+    rutas_creadas: 0,
+    semanas_de_racha: 0,
+    comunidades: 0,
+    publicaciones: 0,
   };
 
   const predeterminada = await tx.aseguradora.findUnique({
@@ -123,6 +145,9 @@ export async function cargarDemoMarcas(
     });
     r.marca = 'creada';
   }
+
+  const cursos = await cargarCursosSalud(tx, MARCA_DEMO.clave);
+  r.cursos_creados = cursos.filter((c) => c.curso === 'creado' || c.curso === 'anunciado').length;
 
   // Cada curso general queda en su marca: si no, los de una se verían en la otra.
   const sinMarca = { empresa_id: null, aseguradora_id: null };
@@ -157,9 +182,18 @@ export async function cargarDemoMarcas(
     if (creado) r.planes_creados += 1;
   }
 
+  r.rutas_creadas = (await cargarRutasSalud(tx, MARCA_DEMO.clave)).filter(
+    (x) => x.accion === 'creada',
+  ).length;
   r.cuentas_creadas = await cargarCuentas(tx, marca.id, planes, secretos, hoy);
   r.correos_apagados = await apagarCorreos(tx, marca.id, [...planes.values()]);
   await cargarAvances(tx, planes, hoy, r);
+  r.semanas_de_racha = await cargarRachas(tx, [...planes.values()], hoy);
+  for (const def of PLANES_DEMO) {
+    const hecho = await cargarComunidadesDemo(tx, planDe(planes, def.razon_social).id, def, hoy);
+    r.comunidades += hecho.comunidades;
+    r.publicaciones += hecho.publicaciones;
+  }
   return r;
 }
 
@@ -315,7 +349,7 @@ async function cargarCuentas(
             apellido_materno: a.materno,
             email: correoAfiliado(a),
             pin_hash: await hashClave(pin),
-            ultimo_acceso: new Date(hoy.getTime() - (azar(`${a.dni}|ingreso`) % 12) * DIA),
+            ultimo_acceso: new Date(hoy.getTime() - diasSinEntrar(a.dni) * DIA),
             ...(a.parentesco === null
               ? {}
               : { titular_id: ids.get(titularDni) ?? '', parentesco: a.parentesco }),
@@ -426,22 +460,128 @@ async function apagarCorreos(
   return apagados;
 }
 
-type Situacion = 'aprobado' | 'en_curso' | 'no_iniciado' | null;
+type Situacion = 'aprobado' | 'en_curso' | 'desaprobado' | 'no_iniciado';
 
-/**
- * Cómo va cada afiliado en cada curso. Los tres primeros son fijos porque se muestran en vivo: la titular
- * con dos aprobados y uno a medias, su esposo a medias y su hija por empezar. Nulo = no inscrito.
- */
-export function situacionDemo(dni: string, curso: string): Situacion {
-  const fijos: Record<string, Partial<Record<string, Situacion>>> = {
-    '61100001': { PRESIO: 'aprobado', CHEQ: 'aprobado', DIABET: 'en_curso', INFART: 'no_iniciado' },
-    '61100002': { PRESIO: 'en_curso', DIABET: 'no_iniciado' },
-    '61100003': { ANIMO: 'aprobado', PRESIO: 'no_iniciado' },
-  };
-  const fijo = fijos[dni];
-  if (fijo !== undefined) return fijo[curso] ?? null;
+/** Tres personas fijas, porque se muestran en vivo: la titular, su esposo y su hija. */
+const FIJOS: Readonly<Record<string, Readonly<Partial<Record<string, Situacion>>>>> = {
+  '61100001': {
+    PRESIO: 'aprobado',
+    INFART: 'aprobado',
+    CHEQ: 'en_curso',
+    DIABET: 'no_iniciado',
+  },
+  '61100002': {
+    PRESIO: 'aprobado',
+    INFART: 'en_curso',
+    DIABET: 'no_iniciado',
+    CHEQ: 'no_iniciado',
+  },
+  '61100003': { ANIMO: 'en_curso', PRESIO: 'aprobado', INFART: 'no_iniciado' },
+};
+
+/** Cómo va cada afiliado en cada curso. Nulo = no inscrito, solo fuera de sus rutas. */
+export function situacionDemo(
+  dni: string,
+  curso: string,
+  { avance, en_ruta }: { avance: PlanDemo['avance']; en_ruta: boolean },
+): Situacion | null {
+  const fijos = FIJOS[dni];
+  if (fijos !== undefined) return fijos[curso] ?? (en_ruta ? 'no_iniciado' : null);
   const n = azar(`${dni}|${curso}`);
-  return n < 34 ? 'aprobado' : n < 54 ? 'en_curso' : n < 68 ? 'no_iniciado' : null;
+  if (!en_ruta) return n < 22 ? 'aprobado' : n < 34 ? 'en_curso' : null;
+  // Hay quien avanza con todo y quien deja casi todo para después.
+  const constancia = azar(`${dni}|constancia`);
+  const aprobado = avance.aprobado + (constancia < 25 ? -40 : constancia < 50 ? -5 : 15);
+  if (n < aprobado) return 'aprobado';
+  if (n < aprobado + avance.en_curso) return 'en_curso';
+  if (n < aprobado + avance.en_curso + avance.desaprobado) return 'desaprobado';
+  return 'no_iniciado';
+}
+
+interface CursoDemo {
+  id: string;
+  codigo: string;
+  version: number;
+  obligatorio: boolean;
+  evaluacion_id: string;
+  lecciones: string[];
+  preguntas: PreguntaCargada[];
+}
+
+async function leerCursos(tx: ClienteTransaccion): Promise<CursoDemo[]> {
+  const cursos = await tx.curso.findMany({
+    where: {
+      empresa_id: null,
+      codigo: { in: [...CURSOS_COMPLETOS] },
+      estado: 'publicado',
+      eliminado_en: null,
+    },
+    orderBy: { codigo: 'asc' },
+    select: {
+      id: true,
+      codigo: true,
+      version: true,
+      obligatorio: true,
+      evaluacion: { select: { id: true } },
+      modulos: {
+        orderBy: { orden: 'asc' },
+        select: { lecciones: { orderBy: { orden: 'asc' }, select: { id: true } } },
+      },
+      banco: {
+        select: {
+          preguntas: {
+            where: { eliminado_en: null },
+            orderBy: [{ enunciado: 'asc' }, { id: 'asc' }],
+            select: {
+              id: true,
+              tipo: true,
+              enunciado: true,
+              retroalimentacion: true,
+              alternativas: {
+                orderBy: { letra: 'asc' },
+                select: { id: true, letra: true, texto: true, es_correcta: true },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+  const faltan = CURSOS_COMPLETOS.filter((c) => !cursos.some((x) => x.codigo === c));
+  if (faltan.length > 0) throw new Error(`No están publicados: ${faltan.join(', ')}.`);
+  return cursos.map(({ evaluacion, modulos, banco, ...c }) => {
+    if (evaluacion === null) throw new Error(`${c.codigo} no tiene evaluación final.`);
+    return {
+      ...c,
+      evaluacion_id: evaluacion.id,
+      lecciones: modulos.flatMap((m) => m.lecciones.map((l) => l.id)),
+      preguntas: (banco?.preguntas ?? []).map(({ alternativas, ...p }) => ({
+        ...p,
+        alternativas: alternativas.map((a) => a.id),
+        correctas: alternativas.filter((a) => a.es_correcta).map((a) => a.id),
+        copia: alternativas,
+      })),
+    };
+  });
+}
+
+/** RN-RUT-02: plazo de las rutas, y con él la fecha límite de cada matrícula. */
+const PLAZO_DIAS = 60;
+
+async function asignarRuta(
+  tx: ClienteTransaccion,
+  rutaId: string,
+  tipo: 'puesto' | 'usuario',
+  objetivos: readonly string[],
+): Promise<number> {
+  let nuevas = 0;
+  for (const objetivo_id of objetivos) {
+    const donde = { ruta_id: rutaId, tipo, objetivo_id };
+    if ((await tx.rutaAsignacion.count({ where: donde })) > 0) continue;
+    await tx.rutaAsignacion.create({ data: { ...donde, plazo_dias: PLAZO_DIAS } });
+    nuevas += 1;
+  }
+  return nuevas;
 }
 
 async function cargarAvances(
@@ -450,93 +590,107 @@ async function cargarAvances(
   hoy: Date,
   r: ResumenDemoMarcas,
 ): Promise<void> {
-  const cursos = await tx.curso.findMany({
-    where: {
-      empresa_id: null,
-      codigo: { in: [...CURSOS_COMPLETOS] },
-      estado: 'publicado',
-      eliminado_en: null,
-    },
-    select: {
-      id: true,
-      codigo: true,
-      version: true,
-      modulos: {
-        orderBy: { orden: 'asc' },
-        select: { lecciones: { orderBy: { orden: 'asc' }, select: { id: true } } },
-      },
-    },
-  });
-  r.cursos_pendientes = CURSOS_COMPLETOS.filter((c) => !cursos.some((x) => x.codigo === c));
-  if (cursos.length === 0) return;
-
+  const cursos = await leerCursos(tx);
   for (const def of PLANES_DEMO) {
     const plan = planDe(planes, def.razon_social);
     const rutas = await tx.ruta.findMany({
-      where: { empresa_id: plan.id, nombre: { in: [...def.rutas] }, estado: 'activa' },
-      select: { id: true, cursos: { select: { curso_id: true } } },
+      where: { empresa_id: plan.id, estado: 'activa' },
+      select: { id: true, nombre: true, cursos: { select: { curso_id: true } } },
     });
-    for (const ruta of rutas) {
-      for (const objetivo_id of Object.values(plan.puestos)) {
-        const donde = { ruta_id: ruta.id, tipo: 'puesto', objetivo_id } as const;
-        if ((await tx.rutaAsignacion.count({ where: donde })) > 0) continue;
-        await tx.rutaAsignacion.create({ data: donde });
-        r.rutas_asignadas += 1;
-      }
-    }
-    const deRuta = new Set(rutas.flatMap((x) => x.cursos.map((c) => c.curso_id)));
-    const afiliados = def.familias.flat();
     const usuarios = await tx.usuario.findMany({
-      where: { empresa_id: plan.id, nro_documento: { in: afiliados.map((a) => a.dni) } },
+      where: { empresa_id: plan.id, nro_documento: { in: def.familias.flat().map((a) => a.dni) } },
       select: { id: true, nro_documento: true, matriculas: { select: { curso_id: true } } },
     });
-    for (const a of afiliados) {
-      const u = usuarios.find((x) => x.nro_documento === a.dni);
-      if (u === undefined) continue;
-      for (const curso of cursos) {
-        if (u.matriculas.some((m) => m.curso_id === curso.id)) continue;
-        const enRuta = deRuta.has(curso.id);
-        // Quien tiene la ruta tiene todos sus cursos (RN-RUT-02).
-        const s = situacionDemo(a.dni, curso.codigo) ?? (enRuta ? 'no_iniciado' : null);
-        if (s === null) continue;
-        const certificado = await matricular(tx, plan, u.id, a, curso, s, enRuta, hoy);
-        r.matriculas += 1;
-        if (certificado) r.certificados += 1;
+    const usuarioDe = new Map(usuarios.map((u) => [u.nro_documento, u]));
+    const cursosDe = (nombres: readonly string[]) =>
+      new Set(
+        rutas
+          .filter((x) => nombres.includes(x.nombre))
+          .flatMap((x) => x.cursos.map((c) => c.curso_id)),
+      );
+    const deTodos = cursosDe(def.rutas);
+    const deFamilia = cursosDe([...def.rutas, RUTA_CON_NINOS]);
+
+    for (const ruta of rutas) {
+      if (def.rutas.includes(ruta.nombre)) {
+        r.rutas_asignadas += await asignarRuta(tx, ruta.id, 'puesto', Object.values(plan.puestos));
+      }
+    }
+    for (const familia of def.familias) {
+      const conNinos = def.con_ninos.includes(familia[0]?.dni ?? '');
+      const ids = familia.flatMap((a) => usuarioDe.get(a.dni)?.id ?? []);
+      const ruta = rutas.find((x) => x.nombre === RUTA_CON_NINOS);
+      if (conNinos && ruta !== undefined) {
+        r.rutas_asignadas += await asignarRuta(tx, ruta.id, 'usuario', ids);
+      }
+      for (const a of familia) {
+        const u = usuarioDe.get(a.dni);
+        if (u === undefined) continue;
+        for (const curso of cursos) {
+          if (u.matriculas.some((m) => m.curso_id === curso.id)) continue;
+          const en_ruta = (conNinos ? deFamilia : deTodos).has(curso.id);
+          // Uno obligatorio no admite autoinscripción (RN-PRO-10).
+          if (!en_ruta && curso.obligatorio) continue;
+          const s = situacionDemo(a.dni, curso.codigo, { avance: def.avance, en_ruta });
+          if (s === null) continue;
+          await matricular(tx, plan, u.id, a, curso, s, en_ruta, hoy);
+          r.matriculas += 1;
+          if (s === 'aprobado') r.certificados += 1;
+        }
       }
     }
   }
 }
 
-/** Matrícula sin fecha límite (no hay aviso de vencimiento) y con lo que ya avanzó. */
+const RUTA_CON_NINOS = 'Mamá y bebé';
+
+/** Matrícula con sus lecciones repartidas en varias semanas, su evaluación y su certificado. */
 async function matricular(
   tx: ClienteTransaccion,
   plan: PlanCargado,
   usuarioId: string,
   a: AfiliadoDemo,
-  curso: {
-    id: string;
-    codigo: string;
-    version: number;
-    modulos: { lecciones: { id: string }[] }[];
-  },
-  situacion: Exclude<Situacion, null>,
+  curso: CursoDemo,
+  situacion: Situacion,
   enRuta: boolean,
   hoy: Date,
-): Promise<boolean> {
+): Promise<void> {
   const clave = `${a.dni}|${curso.codigo}`;
-  const hace = (dias: number) => new Date(hoy.getTime() - dias * DIA);
-  // Emitidos en los últimos 60 días: ninguno está por vencer.
-  const fin = 3 + (azar(`${clave}|fin`) % 57);
-  const nota = 15 + (azar(`${clave}|nota`) % 6);
-  const lecciones = curso.modulos.flatMap((m) => m.lecciones);
-  const hechas =
-    situacion === 'aprobado'
-      ? lecciones.length
-      : situacion === 'en_curso'
-        ? Math.max(1, Math.floor(lecciones.length * (0.3 + (azar(`${clave}|avance`) % 50) / 100)))
-        : 0;
-  const inicio = situacion === 'aprobado' ? fin + 4 : 2 + (azar(`${clave}|inicio`) % 6);
-  const aprobado = situacion === 'aprobado';
+  const n = (dato: string) => azar(`${clave}|${dato}`);
+  /** Hace `dias`, entre las 7 y las 21 h de Lima. */
+  const hace = (dias: number, dato = 'hora') =>
+    new Date(Date.parse(`${iso(hoy)}T12:00:00Z`) - dias * DIA + ((n(dato) % 14) * 60 + 7) * 60_000);
+
+  const evaluado = situacion === 'aprobado' || situacion === 'desaprobado';
+  const fijo = FIJOS[a.dni] !== undefined;
+  // La mayoría de este mes y el anterior; unos pocos del año pasado, con el certificado por vencer.
+  const porVencer = situacion === 'aprobado' && !fijo && n('antiguo') < 5;
+  const fin = porVencer
+    ? 340 + (n('fin') % 20)
+    : 2 + Math.floor((n('fin') / 100) ** 1.4 * (fijo ? 30 : 80));
+  // Días entre una lección y la siguiente.
+  const paso = fijo ? 5 : 1 + (n('paso') % 3);
+  const total = curso.lecciones.length;
+  const hechas = evaluado
+    ? total
+    : situacion === 'en_curso'
+      ? Math.max(1, Math.floor(total * (0.3 + (n('avance') % 50) / 100)))
+      : 0;
+  const ultima = evaluado ? fin + 1 : 1 + (n('inicio') % 9);
+  const inicio = ultima + paso * Math.max(0, hechas - 1);
+  const creado =
+    situacion === 'no_iniciado'
+      ? 4 + (n('creado') % (fijo ? 30 : 74))
+      : inicio + 1 + (n('creado') % 6);
+  const creado_en = hace(creado);
+
+  const minima = Number(plan.nota_minima.toString());
+  const intentosUsados = situacion === 'desaprobado' ? 3 : evaluado && n('intentos') < 25 ? 2 : 1;
+  const nota =
+    situacion === 'desaprobado'
+      ? minima - 1 - (n('nota') % 3)
+      : Math.min(20, minima + 1 + (n('nota') % (21 - minima)));
+
   const m = await tx.matricula.create({
     data: {
       empresa_id: plan.id,
@@ -544,32 +698,47 @@ async function matricular(
       curso_id: curso.id,
       origen: enRuta ? 'ruta' : 'autoinscripcion',
       estado: situacion,
-      avance_pct:
-        lecciones.length === 0
-          ? aprobado
-            ? 100
-            : 0
-          : Math.round((hechas * 100) / lecciones.length),
+      avance_pct: Math.round((hechas * 100) / total),
       nota_minima: plan.nota_minima.toString(),
       version_curso: curso.version,
-      creado_en: hace(inicio + 1),
-      ...(situacion === 'no_iniciado' ? {} : { iniciado_en: hace(inicio) }),
-      ...(aprobado ? { completado_en: hace(fin), nota_final: nota, intentos_usados: 1 } : {}),
+      creado_en,
+      ...(enRuta
+        ? {
+            fecha_limite: new Date(
+              `${iso(new Date(creado_en.getTime() + PLAZO_DIAS * DIA))}T00:00:00Z`,
+            ),
+          }
+        : {}),
+      ...(hechas === 0 ? {} : { iniciado_en: hace(inicio) }),
+      ...(evaluado
+        ? { completado_en: hace(ultima), nota_final: nota, intentos_usados: intentosUsados }
+        : {}),
     },
     select: { id: true },
   });
-  if (hechas > 0) {
-    await tx.progresoLeccion.createMany({
-      data: lecciones.slice(0, hechas).map((l) => ({
-        matricula_id: m.id,
-        leccion_id: l.id,
-        estado: 'completada' as const,
-        pct_visto: 100,
-        completada_en: hace(aprobado ? fin : 1),
-      })),
-    });
-  }
-  if (!aprobado) return false;
+  await tx.progresoLeccion.createMany({
+    data: curso.lecciones.slice(0, hechas).map((leccion_id, i) => ({
+      matricula_id: m.id,
+      leccion_id,
+      estado: 'completada' as const,
+      pct_visto: 100,
+      completada_en: hace(ultima + paso * (hechas - 1 - i)),
+    })),
+  });
+  if (!evaluado) return;
+  const { intentos, respuestas } = armarIntentos({
+    clave,
+    preguntas: curso.preguntas,
+    evaluacion_id: curso.evaluacion_id,
+    matricula_id: m.id,
+    notas: notasDeIntentos(nota, intentosUsados),
+    nota_minima: minima,
+    evaluado: hace(fin),
+  });
+  await tx.intento.createMany({ data: intentos });
+  await tx.respuestaIntento.createMany({ data: respuestas });
+  if (situacion !== 'aprobado') return;
+
   const emitido = iso(hace(fin));
   const vence = sumarMeses(emitido, 12);
   const codigo = codigoSemilla(
@@ -588,12 +757,43 @@ async function matricular(
       nota,
       emitido_en: new Date(`${emitido}T00:00:00Z`),
       vence_en: new Date(`${vence}T00:00:00Z`),
-      estado: 'vigente',
+      estado: porVencer ? 'por_vencer' : 'vigente',
       pdf_key: `certificados/semilla/${codigo}.pdf`,
       hash_verificacion: createHash('sha256')
         .update(`${codigo}|${a.dni}|${curso.codigo}|${nota}|${emitido}|${vence}`)
         .digest('hex'),
     },
   });
-  return true;
+}
+
+/** RN-LOG-04: los puntos que el trabajo de los lunes habría dado por cada semana seguida ya cerrada. */
+async function cargarRachas(
+  tx: ClienteTransaccion,
+  planes: readonly PlanCargado[],
+  hoy: Date,
+): Promise<number> {
+  const hechas = await tx.progresoLeccion.findMany({
+    where: { estado: 'completada', matricula: { empresa_id: { in: planes.map((x) => x.id) } } },
+    select: { completada_en: true, matricula: { select: { usuario_id: true } } },
+  });
+  const semanas = new Map<string, Set<string>>();
+  for (const h of hechas) {
+    if (h.completada_en === null) continue;
+    const suyas = semanas.get(h.matricula.usuario_id) ?? new Set<string>();
+    semanas.set(h.matricula.usuario_id, suyas.add(semanaDeLima(h.completada_en)));
+  }
+  const enCurso = semanaDeLima(hoy);
+  const data = [...semanas].flatMap(([usuario_id, activas]) =>
+    [...activas]
+      .filter((s) => s < enCurso && semanasSeguidas(activas, s) >= RACHA_MINIMA_PAGADA)
+      .map((s) => ({
+        usuario_id,
+        puntos: PUNTOS_POR_MOTIVO.racha,
+        motivo: 'racha' as const,
+        semana: new Date(`${s}T00:00:00Z`),
+        // El lunes siguiente a las 00:15 de Lima.
+        creado_en: new Date(Date.parse(`${s}T05:15:00Z`) + 7 * DIA),
+      })),
+  );
+  return (await tx.registroPuntos.createMany({ data, skipDuplicates: true })).count;
 }

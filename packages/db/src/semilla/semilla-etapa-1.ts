@@ -46,7 +46,7 @@ const CORTE = new Date('2026-12-04T15:00:00Z');
 const DIA = 24 * 60 * 60 * 1000;
 const HORA = 60 * 60 * 1000;
 
-interface PreguntaCargada {
+export interface PreguntaCargada {
   id: string;
   tipo: 'unica' | 'multiple' | 'verdadero_falso';
   enunciado: string;
@@ -413,6 +413,89 @@ export function notasDeIntentos(nota: number, intentos: number): number[] {
   );
 }
 
+/** Datos de los intentos enviados de una matrícula; `evaluado` es el momento del último. */
+export interface DatosIntentos {
+  /** Fija el sorteo: la misma clave da los mismos intentos. */
+  clave: string;
+  preguntas: readonly PreguntaCargada[];
+  evaluacion_id: string;
+  matricula_id: string;
+  notas: readonly number[];
+  nota_minima: number;
+  evaluado: Date;
+}
+
+/** Intentos enviados con sus respuestas, tal como los guarda la API (RN-EVA-02, RN-BAN-06). */
+export function armarIntentos(d: DatosIntentos): {
+  intentos: Prisma.IntentoCreateManyInput[];
+  respuestas: Prisma.RespuestaIntentoCreateManyInput[];
+} {
+  const intentos: Prisma.IntentoCreateManyInput[] = [];
+  const respuestas: Prisma.RespuestaIntentoCreateManyInput[] = [];
+  const n = d.notas.length;
+  const sorteo = EVALUACION_SEMILLA.cantidad_sorteo;
+  const orden = barajar(d.preguntas, aleatorio(d.clave));
+  for (const [k, notaIntento] of d.notas.entries()) {
+    const azar = aleatorio(`${d.clave}|${k + 1}`);
+    const enviado_en = new Date(d.evaluado.getTime() - (n - 1 - k) * 3 * DIA);
+    const iniciado = new Date(enviado_en.getTime() - HORA / 3);
+    const delIntento = orden.slice(k * sorteo, (k + 1) * sorteo);
+    if (delIntento.length !== sorteo) {
+      throw new Error(
+        `El banco de ${d.clave} no alcanza para ${String(k + 1)} intentos sin repetir.`,
+      );
+    }
+    const sorteadas = barajar(delIntento, azar).map((p) => ({
+      pregunta: p,
+      alternativas: p.tipo === 'verdadero_falso' ? p.alternativas : barajar(p.alternativas, azar),
+    }));
+    const intentoId = randomUUID();
+    intentos.push({
+      id: intentoId,
+      evaluacion_id: d.evaluacion_id,
+      matricula_id: d.matricula_id,
+      nro: k + 1,
+      // Copia de lo sorteado (RN-BAN-06): el formato que escribe la API al iniciar (HU-T06, #66).
+      preguntas_sorteadas: sorteadas.map((s) => ({
+        pregunta_id: s.pregunta.id,
+        tipo: s.pregunta.tipo,
+        enunciado: s.pregunta.enunciado,
+        retroalimentacion: s.pregunta.retroalimentacion,
+        alternativas: s.alternativas.map((id) => {
+          const a = s.pregunta.copia.find((c) => c.id === id);
+          if (a === undefined) throw new Error(`Alternativa ${id} sin copia.`);
+          return a;
+        }),
+      })),
+      estado: 'enviado',
+      iniciado_en: iniciado,
+      enviado_en,
+      nota: notaIntento,
+      aprobado: notaIntento >= d.nota_minima,
+      creado_en: iniciado,
+      actualizado_en: enviado_en,
+    });
+    for (const [posicion, s] of sorteadas.entries()) {
+      const correcta = posicion < notaIntento;
+      const incorrectas = s.pregunta.alternativas.filter((a) => !s.pregunta.correctas.includes(a));
+      const marcadas = correcta
+        ? s.pregunta.correctas
+        : s.pregunta.tipo === 'multiple'
+          ? s.pregunta.correctas.slice(0, 1)
+          : incorrectas.slice(0, 1);
+      respuestas.push({
+        intento_id: intentoId,
+        pregunta_id: s.pregunta.id,
+        alternativas_marcadas: marcadas,
+        correcta,
+        creado_en: enviado_en,
+        actualizado_en: enviado_en,
+      });
+    }
+  }
+  return { intentos, respuestas };
+}
+
 async function cargarMatriculas(
   tx: Tx,
   cursos: Map<string, CursoCargado>,
@@ -544,69 +627,17 @@ async function cargarMatriculas(
     // barajadas y sin repetir las de los intentos anteriores de la matrícula (RN-EVA-02, P-188 #496),
     // y la nota es el número de correctas (20 preguntas, RN-EVA-03).
     if (nota !== null && evaluado !== null) {
-      const sorteo = EVALUACION_SEMILLA.cantidad_sorteo;
-      const orden = barajar(curso.preguntas, aleatorio(`${dni}|${codigo}`));
-      for (const [k, notaIntento] of notasDeIntentos(nota, n).entries()) {
-        const azar = aleatorio(`${dni}|${codigo}|${k + 1}`);
-        const enviado_en = new Date(evaluado.getTime() - (n - 1 - k) * 3 * DIA);
-        const iniciado = new Date(enviado_en.getTime() - HORA / 3);
-        const delIntento = orden.slice(k * sorteo, (k + 1) * sorteo);
-        if (delIntento.length !== sorteo) {
-          throw new Error(
-            `El banco de ${codigo} no alcanza para ${String(k + 1)} intentos sin repetir.`,
-          );
-        }
-        const sorteadas = barajar(delIntento, azar).map((p) => ({
-          pregunta: p,
-          alternativas:
-            p.tipo === 'verdadero_falso' ? p.alternativas : barajar(p.alternativas, azar),
-        }));
-        const intentoId = randomUUID();
-        intentos.push({
-          id: intentoId,
-          evaluacion_id: curso.evaluacion_id,
-          matricula_id: matriculaId,
-          nro: k + 1,
-          // Copia de lo sorteado (RN-BAN-06): el formato que escribe la API al iniciar (HU-T06, #66).
-          preguntas_sorteadas: sorteadas.map((s) => ({
-            pregunta_id: s.pregunta.id,
-            tipo: s.pregunta.tipo,
-            enunciado: s.pregunta.enunciado,
-            retroalimentacion: s.pregunta.retroalimentacion,
-            alternativas: s.alternativas.map((id) => {
-              const a = s.pregunta.copia.find((c) => c.id === id);
-              if (a === undefined) throw new Error(`Alternativa ${id} sin copia.`);
-              return a;
-            }),
-          })),
-          estado: 'enviado',
-          iniciado_en: iniciado,
-          enviado_en,
-          nota: notaIntento,
-          aprobado: notaIntento >= Number(empresa.nota_minima),
-          creado_en: iniciado,
-          actualizado_en: enviado_en,
-        });
-        for (const [posicion, s] of sorteadas.entries()) {
-          const correcta = posicion < notaIntento;
-          const incorrectas = s.pregunta.alternativas.filter(
-            (a) => !s.pregunta.correctas.includes(a),
-          );
-          const marcadas = correcta
-            ? s.pregunta.correctas
-            : s.pregunta.tipo === 'multiple'
-              ? s.pregunta.correctas.slice(0, 1)
-              : incorrectas.slice(0, 1);
-          respuestas.push({
-            intento_id: intentoId,
-            pregunta_id: s.pregunta.id,
-            alternativas_marcadas: marcadas,
-            correcta,
-            creado_en: enviado_en,
-            actualizado_en: enviado_en,
-          });
-        }
-      }
+      const hechos = armarIntentos({
+        clave: `${dni}|${codigo}`,
+        preguntas: curso.preguntas,
+        evaluacion_id: curso.evaluacion_id,
+        matricula_id: matriculaId,
+        notas: notasDeIntentos(nota, n),
+        nota_minima: Number(empresa.nota_minima),
+        evaluado,
+      });
+      intentos.push(...hechos.intentos);
+      respuestas.push(...hechos.respuestas);
     }
   }
 

@@ -129,7 +129,13 @@ const A_IAFAS: readonly Par[] = [
   [/\bSupervisores\b/g, 'Asesores de salud'],
   [/\bsupervisor\b/g, 'asesor de salud'],
   [/\bSupervisor\b/g, 'Asesor de salud'],
-  // Nivel 6 de los logros (RN-LOG-05).
+  // Niveles (RN-LOG-05) e insignias (RN-LOG-06) de los logros.
+  [/\bObservador\b/g, 'Explorador'],
+  [/\bPracticante\b/g, 'Constante'],
+  [/\bPrevencionista\b/g, 'Promotor de bienestar'],
+  [/\bLíder en prevención\b/g, 'Líder en bienestar'],
+  [/\bColaborador destacado\b/g, 'Participante destacado'],
+  [/\bcolaboradores\b/g, 'participantes'],
   [/\bReferente SST\b/g, 'Referente de salud'],
 ];
 

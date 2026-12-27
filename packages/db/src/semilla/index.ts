@@ -11,6 +11,7 @@ import { cargarSemillaEtapa4, type ResumenSemillaEtapa4 } from './semilla-etapa-
 
 export { avisoSuperadminSemilla, verificarEntornoSemilla } from './semilla.js';
 export { DNI } from './datos-etapa-4.js';
+export { ejecutarDemoMarcas } from './ejecutar-demo-marcas.js';
 export { EMPRESA } from './datos-etapa-0.js';
 
 export interface ResumenSemillaCompleta {

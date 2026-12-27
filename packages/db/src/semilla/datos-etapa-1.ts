@@ -36,6 +36,15 @@ export const CATEGORIAS = [
 
 export type NombreCategoria = (typeof CATEGORIAS)[number]['nombre'];
 
+/** Categorías de los cursos de salud, una por ruta (T-174 #627). Las crea `semilla-salud.ts`. */
+export const CATEGORIAS_SALUD = [
+  'Corazón sano',
+  'Mamá y bebé',
+  'Detección temprana',
+  'Mente y descanso',
+  'Adulto mayor',
+] as const;
+
 /**
  * Archivos de muestra del almacenamiento (recurso.s3_key). El PDF y los subtítulos están en
  * `packages/db/muestras/`; subirlos al almacenamiento de cada ambiente es parte de HU-T05 (reproductor).
@@ -74,7 +83,7 @@ export interface CursoSemilla {
   codigo: string;
   /** Título del Excel de calificaciones, tal cual. */
   titulo: string;
-  categoria: NombreCategoria;
+  categoria: NombreCategoria | (typeof CATEGORIAS_SALUD)[number];
   nivel: CursoNivel;
   obligatorio: boolean;
   alto_riesgo: boolean;

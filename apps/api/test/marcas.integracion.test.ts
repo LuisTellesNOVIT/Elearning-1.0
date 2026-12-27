@@ -4,7 +4,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import type { PrismaClient } from '@novit/db';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { emitirCertificado } from '../src/certificacion/certificados/emision.js';
 import { AppModule } from '../src/app.module.js';
 import { configurarAplicacion } from '../src/aplicacion.js';
@@ -199,8 +199,16 @@ describe('Marcas en la página de ingreso (T-172 #625)', () => {
       return correo.enviados.filter((m) => m.para.includes(titular.email ?? ''));
     };
     expect(await pedir(seguros.clave)).toHaveLength(0);
-    const [mensaje] = await pedir(salud.clave);
-    expect(mensaje?.texto).toContain(`&marca=${salud.clave}`);
+    await pedir(salud.clave);
+    // El envío va después de responder: con carga puede tardar más que la espera de arriba.
+    await vi.waitFor(
+      () => {
+        const suyos = correo.enviados.filter((m) => m.para.includes(titular.email ?? ''));
+        expect(suyos).toHaveLength(1);
+        expect(suyos[0]?.texto).toContain(`&marca=${salud.clave}`);
+      },
+      { timeout: 10_000, interval: 100 },
+    );
   });
 });
 
@@ -268,6 +276,57 @@ describe('Perfil, familia y administración por marca (T-172 #625)', () => {
 
     const otro = await como(trabajador, 'get', '/me').expect(200);
     expect(otro.body).toMatchObject({ aseguradora: { clave: seguros.clave }, familia: null });
+  });
+
+  it('RN-SEG-08: el titular ve cuántos cursos llevan los suyos, nunca cuáles', async () => {
+    // Un curso de salud mental, por ejemplo, es un dato sensible de otro adulto.
+    const delConyuge = await bd.matricula.findMany({
+      where: { usuario_id: conyuge.id },
+      include: { curso: { select: { titulo: true } } },
+    });
+    expect(delConyuge.length).toBeGreaterThan(0);
+    const mio = await como(titular, 'get', '/me').expect(200);
+    const { integrantes } = (mio.body as { familia: { integrantes: object[] } }).familia;
+    for (const i of integrantes) {
+      expect(Object.keys(i).sort()).toEqual(
+        ['cursos_aprobados', 'cursos_en_curso', 'id', 'nombre', 'parentesco'].sort(),
+      );
+    }
+    for (const m of delConyuge) {
+      expect(mio.text).not.toContain(m.curso.titulo);
+      expect(mio.text).not.toContain(m.curso_id);
+      // Tampoco por otra puerta: ni su ficha, ni sus matrículas, ni sus certificados.
+      const rutas = [
+        `/usuarios/${conyuge.id}`,
+        `/matriculas?usuario_id=${conyuge.id}`,
+        `/matriculas/${m.id}`,
+        `/calificaciones?usuario_id=${conyuge.id}`,
+        `/me/certificados?usuario_id=${conyuge.id}`,
+      ];
+      for (const ruta of rutas) {
+        const r = await como(titular, 'get', ruta);
+        if (ruta.startsWith('/me/')) expect(r.status, ruta).toBeLessThan(500);
+        else expect([403, 404], `${ruta}: ${String(r.status)}`).toContain(r.status);
+        expect(r.text, ruta).not.toContain(m.id);
+      }
+    }
+  });
+
+  it('T-172: cada marca elige entre las categorías que tienen sus cursos', async () => {
+    const propia = await crearCategoria(bd, 'Solo salud');
+    const c = await crearCurso(bd, {
+      categoria: propia,
+      titulo: `De salud ${titular.dni}`,
+      modulos: [1],
+    });
+    await bd.curso.update({ where: { id: c.id }, data: { aseguradora_id: salud.aseguradoraId } });
+    const deSeguros = await crearCuenta(bd, { empresaId: seguros.empresaId, rol: 'admin_empresa' });
+    const ids = async (u: CuentaPrueba) =>
+      ((await como(u, 'get', '/gestion/categorias').expect(200)).body as { id: string }[]).map(
+        (x) => x.id,
+      );
+    expect(await ids(gestorPlan)).toContain(propia);
+    expect(await ids(deSeguros)).not.toContain(propia);
   });
 
   it('RN-LOG-05: el nivel más alto se nombra con las palabras de cada marca', async () => {

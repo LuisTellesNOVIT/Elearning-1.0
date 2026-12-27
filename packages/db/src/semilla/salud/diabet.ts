@@ -8,7 +8,7 @@ export const FICHA: FichaSalud = {
   id: '46270000-0000-4000-8000-000000000002',
   codigo: 'DIABET',
   titulo: 'Diabetes: prevenir y vivir bien',
-  categoria: 'Salud',
+  categoria: 'Corazón sano',
   nivel: 'basico',
   obligatorio: false,
   alto_riesgo: false,

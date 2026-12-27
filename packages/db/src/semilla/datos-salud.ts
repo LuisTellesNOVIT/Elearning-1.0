@@ -1,5 +1,6 @@
 // Cursos de salud para afiliados y sus familias (T-174 #627), aprobados por NOVIT el 27/12/2026 para la
 // demostración: 6 completos y 14 «Próximamente». Son de una sola aseguradora (semilla-salud.ts).
+import { MARCA_MUESTRA } from '../contenido-muestra.js';
 import { PREGUNTAS as BANCO_ANEMIA } from './bancos/anemia.js';
 import { PREGUNTAS as BANCO_ANIMO } from './bancos/animo.js';
 import { PREGUNTAS as BANCO_CHEQ } from './bancos/cheq.js';
@@ -84,5 +85,14 @@ const CURSOS = [
   ]),
 ];
 
-export const CURSOS_SALUD = CURSOS.map((c) => c.catalogo);
+/**
+ * Los enunciados van sin «[MUESTRA]»: la persona los lee al rendir la evaluación. La ficha, las partes y
+ * las lecturas la conservan, así que el curso sigue sin poder publicarse en producción (decisión #24).
+ */
+const sinMarca = (enunciado: string): string => enunciado.replace(`${MARCA_MUESTRA} `, '');
+
+export const CURSOS_SALUD = CURSOS.map(({ catalogo }) => ({
+  ...catalogo,
+  preguntas: catalogo.preguntas.map((p) => ({ ...p, enunciado: sinMarca(p.enunciado) })),
+}));
 export const PARTES_SALUD = CURSOS.map((c) => c.partes);

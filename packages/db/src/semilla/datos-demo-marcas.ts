@@ -38,6 +38,12 @@ export interface PlanDemo {
   sedes: readonly string[];
   /** Rutas de T-174 que lleva todo el plan. */
   rutas: readonly string[];
+  /** Titulares con niños en casa: su familia lleva además «Mamá y bebé». */
+  con_ninos: readonly string[];
+  /** De cada 100 inscripciones de la ruta: aprobadas, en curso y desaprobadas; el resto, sin empezar. */
+  avance: { aprobado: number; en_curso: number; desaprobado: number };
+  /** Nombres de `COMUNIDADES_DEMO`. */
+  comunidades: readonly string[];
   /** Una familia por elemento: primero el titular. */
   familias: readonly (readonly AfiliadoDemo[])[];
 }
@@ -55,7 +61,10 @@ export const PLANES_DEMO: readonly PlanDemo[] = [
     // De 0 a 64 años. Solo los adultos tienen cuenta.
     razon_social: 'Plan SANNA Base',
     sedes: ['Lima', 'Arequipa'],
-    rutas: ['Corazón sano'],
+    rutas: ['Corazón sano', 'Detección temprana'],
+    con_ninos: ['61100004'],
+    avance: { aprobado: 58, en_curso: 20, desaprobado: 5 },
+    comunidades: ['Corazón sano', 'Mamás y papás', 'Bienestar emocional', 'Mayores en marcha'],
     familias: [
       [
         p(1, 'Rosa Elena', 'Medina', 'Salas'), // 44
@@ -86,7 +95,10 @@ export const PLANES_DEMO: readonly PlanDemo[] = [
     // De 0 a 64 años.
     razon_social: 'Plan SANNA Total',
     sedes: ['Lima', 'Trujillo'],
-    rutas: ['Corazón sano', 'Mamá y bebé'],
+    rutas: ['Corazón sano', 'Detección temprana'],
+    con_ninos: ['61100014', '61100020'],
+    avance: { aprobado: 74, en_curso: 14, desaprobado: 3 },
+    comunidades: ['Corazón sano', 'Mamás y papás', 'Bienestar emocional'],
     familias: [
       [
         p(14, 'Paola', 'Rivero', 'Castañeda'), // 35
@@ -114,6 +126,9 @@ export const PLANES_DEMO: readonly PlanDemo[] = [
     razon_social: 'Plan SANNA 65+',
     sedes: ['Lima'],
     rutas: ['Adulto mayor'],
+    con_ninos: [],
+    avance: { aprobado: 58, en_curso: 22, desaprobado: 6 },
+    comunidades: ['Corazón sano', 'Bienestar emocional', 'Mayores en marcha'],
     familias: [
       [
         p(25, 'Hortensia', 'Alarcón', 'Vidal'), // 71
