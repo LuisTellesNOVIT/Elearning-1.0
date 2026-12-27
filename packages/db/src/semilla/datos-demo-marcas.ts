@@ -251,6 +251,8 @@ export interface CuentaGestionDemo {
   rol: 'admin_aseguradora' | 'admin_empresa' | 'supervisor';
   /** Razón social del plan o de la empresa cliente; nulo en el administrador de la marca. */
   plan: string | null;
+  /** Solo un supervisor: su sede. Sin ella, la primera del plan. */
+  sede?: string;
 }
 
 const DOMINIO = 'escuela-salud.test';
@@ -318,6 +320,7 @@ export const GESTION_DEMO: readonly CuentaGestionDemo[] = [
     email: `asesor.total@${DOMINIO}`,
     rol: 'supervisor',
     plan: 'Plan SANNA Total',
+    sede: 'Trujillo',
   },
   {
     dni: '61100098',

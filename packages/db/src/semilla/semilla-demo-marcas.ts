@@ -332,7 +332,9 @@ async function cargarCuentas(
   for (const g of GESTION_DEMO) {
     if (ids.has(g.dni)) continue;
     const plan = g.plan === null ? null : planDe(planes, g.plan);
-    const sede = g.rol === 'supervisor' ? (plan?.sedes[0] ?? null) : null;
+    const suya =
+      EMPRESAS_DEMO.find((x) => x.razon_social === g.plan)?.sedes.indexOf(g.sede ?? '') ?? 0;
+    const sede = g.rol === 'supervisor' ? (plan?.sedes[Math.max(0, suya)] ?? null) : null;
     await tx.usuario.create({
       data: {
         ...comun,
