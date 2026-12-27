@@ -1,0 +1,107 @@
+import { describe, expect, it } from 'vitest';
+import {
+  conArticulo,
+  contar,
+  conVocabulario,
+  esClaveMarca,
+  marcaPorClave,
+  MARCAS,
+  vocabularioDe,
+  type PaletaMarca,
+} from './index.js';
+
+function luminancia(hex: string): number {
+  const n = Number.parseInt(hex.slice(1), 16);
+  const canal = (v: number): number => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * canal((n >> 16) & 255) + 0.7152 * canal((n >> 8) & 255) + 0.0722 * canal(n & 255);
+}
+const contraste = (x: string, y: string): number => {
+  const [a, b] = [luminancia(x), luminancia(y)];
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+};
+
+type Par = readonly [keyof PaletaMarca, keyof PaletaMarca];
+const TEXTO: readonly Par[] = [
+  ['texto', 'superficie'],
+  ['texto', 'velo'],
+  ['texto', 'fondo'],
+  ['textoSecundario', 'superficie'],
+  ['textoSecundario', 'velo'],
+  ['textoSecundario', 'fondo'],
+  ['superficie', 'noche'],
+  ['superficie', 'profundo'],
+  ['superficie', 'primario'],
+  ['superficie', 'primarioOscuro'],
+  ['superficie', 'menuFicha'],
+  ['superficie', 'errorTexto'],
+  ['claro', 'noche'],
+  ['claro', 'profundo'],
+  ['menuTexto', 'noche'],
+  ['menuGrupo', 'noche'],
+  ['menuApoyo', 'menuFicha'],
+  ['primarioOscuro', 'superficie'],
+  ['primarioOscuro', 'velo'],
+  ['primarioOscuro', 'fondo'],
+  ['exitoTexto', 'exitoFondo'],
+  ['advertenciaTexto', 'advertenciaFondo'],
+  ['errorTexto', 'errorFondo'],
+];
+const NO_TEXTO: readonly Par[] = [
+  ['bordeControl', 'superficie'],
+  ['bordeControl', 'fondo'],
+  ['bordeControl', 'velo'],
+  ['foco', 'superficie'],
+  ['foco', 'fondo'],
+  ['primario', 'superficie'],
+  ['primario', 'velo'],
+  ['exito', 'superficie'],
+];
+
+describe('T-172 (#625) registro de marcas', () => {
+  it.each(Object.values(MARCAS))('$clave cumple el contraste AA de WCAG 2.1', (m) => {
+    for (const [a, b] of TEXTO) {
+      expect(contraste(m.colores[a], m.colores[b]), `${a}/${b}`).toBeGreaterThanOrEqual(4.5);
+    }
+    for (const [a, b] of NO_TEXTO) {
+      expect(contraste(m.colores[a], m.colores[b]), `${a}/${b}`).toBeGreaterThanOrEqual(3);
+    }
+    expect(contraste(m.correo.apoyoOscuro, m.colores.primarioOscuro)).toBeGreaterThanOrEqual(4.5);
+    expect(contraste(m.correo.pie, m.colores.noche)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('la clave del registro es la de la marca y tiene el formato de la base', () => {
+    for (const [clave, m] of Object.entries(MARCAS)) {
+      expect(m.clave).toBe(clave);
+      expect(esClaveMarca(clave)).toBe(true);
+    }
+    expect(esClaveMarca('../x')).toBe(false);
+    expect(esClaveMarca('FeSeguros')).toBe(false);
+  });
+
+  it('sin clave, con una desconocida o con una propiedad heredada usa la predeterminada', () => {
+    for (const clave of [undefined, null, 'otra', 'constructor', 'toString']) {
+      expect(marcaPorClave(clave).clave).toBe('feseguros');
+    }
+  });
+});
+
+describe('T-172 (#625) vocabulario por tipo', () => {
+  it('nombra a cada quien según el tipo, con artículo y número', () => {
+    expect(conArticulo(vocabularioDe('seguros').empresa)).toBe('la empresa');
+    expect(conArticulo(vocabularioDe('iafas').empresa)).toBe('el plan');
+    expect(conArticulo(vocabularioDe('iafas').trabajador, true)).toBe('los afiliados');
+    expect(contar(1, vocabularioDe('iafas').trabajador)).toBe('1 afiliado');
+    expect(vocabularioDe(null)).toBe(vocabularioDe('seguros'));
+  });
+
+  it('en seguros el texto no cambia; en IAFAS cambian las palabras y no las variables', () => {
+    const texto = 'Tu empresa te inscribió. {{empresa}} avisa a la empresa y a los trabajadores.';
+    expect(conVocabulario(texto, 'seguros')).toBe(texto);
+    expect(conVocabulario(texto, 'iafas')).toBe(
+      'Tu plan te inscribió. {{empresa}} avisa al plan y a los afiliados.',
+    );
+  });
+});

@@ -49,3 +49,4 @@ export * from './leads/index.js';
 export * from './repasos/repasos.js';
 export * from './practicas/listas.js';
 export * from './practicas/practicas.js';
+export * from './marcas/index.js';
