@@ -1,6 +1,6 @@
 /**
  * Menú de cada portal según el tipo de aseguradora (T-173 #626). Una IAFAS no tiene pólizas SCTR,
- * planillas Emifast, charlas en obra, prácticas en el puesto ni leads de SCTR: esas opciones no se
+ * planillas Emifast (Integraciones), charlas en obra, prácticas en el puesto ni leads de SCTR: esas opciones no se
  * muestran. Es solo comodidad, como `filtrarMenu`: los permisos los decide la API.
  */
 import type { MarcaPortal } from '@novit/reglas';
@@ -12,12 +12,11 @@ const SOLO_SEGUROS = new Set([
   '/consola/activacion',
   '/consola/practicas',
   '/consola/leads',
+  '/consola/integraciones',
 ]);
 
 const ETIQUETAS_IAFAS: Readonly<Record<string, string>> = {
-  '/admin/usuarios': 'Afiliados',
   '/consola/clientes': 'Planes',
-  '/mis-cursos': 'Mis cursos',
 };
 
 export function opcionesDeMarca(

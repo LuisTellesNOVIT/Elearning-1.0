@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { PantallaEncuestas } from './pantalla-encuestas';
 
 export const metadata: Metadata = {
-  title: 'Encuestas · Escuela de Prevención',
+  title: 'Encuestas',
   robots: { index: false, follow: false },
 };
 

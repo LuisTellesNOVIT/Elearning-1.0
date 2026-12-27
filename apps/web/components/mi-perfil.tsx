@@ -503,7 +503,7 @@ function MisDatosTarjeta({ datos }: { datos: MisDatos }) {
         </dl>
         {datos.empresa !== null ? (
           <p className={estilos.nota}>
-            Si alguno de estos datos no es correcto, pide a tu administrador que lo corrija.
+            {t('Si alguno de estos datos no es correcto, pide a tu administrador que lo corrija.')}
           </p>
         ) : null}
       </div>

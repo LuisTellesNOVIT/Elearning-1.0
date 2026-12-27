@@ -4,6 +4,7 @@
  * sin documento ni otros datos. El revocado se muestra «Revocado», sin vigencia (P-97 #195).
  */
 import { Alerta, Etiqueta, LogoAseguradora, PieOperador } from '@novit/ui';
+import { CLAVE_MARCA_PREDETERMINADA } from '@novit/reglas';
 import { useEffect, useState } from 'react';
 import { useMarca, useMarcaDe, useTexto } from '../../../components/marca';
 import { tonoCertificado, type Verificacion, verificar } from '../../../lib/certificados';
@@ -19,8 +20,8 @@ type Estado =
 export function VerificacionCertificado({ codigo }: { codigo: string }) {
   const [estado, setEstado] = useState<Estado>({ tipo: 'cargando' });
 
-  // T-173 (#626): el certificado se ve con la marca que lo emitió.
-  useMarcaDe(estado.tipo === 'ok' ? estado.datos.aseguradora?.clave : undefined);
+  // T-173 (#626): la marca es la que emitió el certificado, no la que recuerda el navegador.
+  useMarcaDe(estado.tipo === 'ok' ? (estado.datos.marca ?? CLAVE_MARCA_PREDETERMINADA) : undefined);
   const m = useMarca();
   const t = useTexto();
 
@@ -39,10 +40,13 @@ export function VerificacionCertificado({ codigo }: { codigo: string }) {
   return (
     <div className={estilos.fondo}>
       <main className={estilos.panel} id="contenido">
-        <LogoAseguradora alto={44} aseguradora={aseguradoraDe(m)} />
-        <p className={estilos.antetitulo}>
-          {m.nombrePortal.toLocaleUpperCase('es-PE')} · VERIFICACIÓN DE CERTIFICADO
-        </p>
+        {/* Mientras no se sabe quién lo emitió, su lugar queda vacío. */}
+        <div style={{ visibility: estado.tipo === 'cargando' ? 'hidden' : undefined }}>
+          <LogoAseguradora alto={44} aseguradora={aseguradoraDe(m)} />
+          <p className={estilos.antetitulo}>
+            {m.nombrePortal.toLocaleUpperCase('es-PE')} · VERIFICACIÓN DE CERTIFICADO
+          </p>
+        </div>
         <h1 className={estilos.titulo}>Verificación de certificado</h1>
         <p className={estilos.codigo}>
           Código <strong>{codigo}</strong>

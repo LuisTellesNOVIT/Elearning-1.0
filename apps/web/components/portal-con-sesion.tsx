@@ -25,7 +25,7 @@ import {
 } from '@novit/ui';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { type ReactNode, useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { misMatriculas } from '../lib/cursos';
 import {
   anotarCierrePendiente,
@@ -181,7 +181,8 @@ export function PortalConSesion({
 
   // T-173 (#626): los colores, el nombre y las palabras son los de la aseguradora de la persona.
   const aseguradoraPerfil = perfil?.aseguradora;
-  useEffect(() => {
+  // Antes de pintar: quien entra por `/ingresar` no llega a ver los colores de otra marca.
+  useLayoutEffect(() => {
     marcaDelPerfil(aseguradoraPerfil);
   }, [aseguradoraPerfil]);
 
@@ -299,7 +300,6 @@ export function PortalConSesion({
     if (sinRed()) {
       anotarCierrePendiente();
       // Sin red el router no puede pedir la página: navegación completa (la sirve el service worker).
-      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- sin red.
       window.location.assign(rutaIngresar());
       return;
     }
@@ -335,7 +335,7 @@ export function PortalConSesion({
         marca,
       )}
       rutaActual={ruta}
-      titulo={titulo}
+      titulo={marca.tipo === 'iafas' && titulo === 'Clientes' ? 'Planes' : titulo}
       usuario={{
         nombre: `${perfil.nombres} ${perfil.apellido_paterno}`,
         detalle: nombreDelRol(rolPrincipal, marca),

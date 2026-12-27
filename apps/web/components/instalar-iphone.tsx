@@ -27,12 +27,11 @@ const sinCambios = () => () => undefined;
 export function InstalarIphone() {
   const visible = useSyncExternalStore(sinCambios, puedeInstalarEnIphone, () => false);
   const marca = useMarca();
-  // El ícono instalable es el de la marca predeterminada (T-173 #626).
-  if (!visible || marca.tipo === 'iafas') return null;
+  if (!visible) return null;
   return (
     <details className={estilos.instalar}>
       <summary>Instalar en tu iPhone o iPad</summary>
-      <p>Tendrás el ícono de la Escuela de Prevención en tu pantalla de inicio.</p>
+      <p>Tendrás el ícono de la {marca.nombrePortal} en tu pantalla de inicio.</p>
       <ol>
         <li>Abre esta página en Safari.</li>
         <li>

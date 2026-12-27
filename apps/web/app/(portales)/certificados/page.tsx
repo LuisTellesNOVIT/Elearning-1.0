@@ -3,7 +3,7 @@ import { PantallaCertificados } from './pantalla-certificados';
 import { PrecargaApi } from '../../../components/precarga-api';
 
 export const metadata: Metadata = {
-  title: 'Mis certificados · Escuela de Prevención',
+  title: 'Mis certificados',
   robots: { index: false, follow: false },
 };
 

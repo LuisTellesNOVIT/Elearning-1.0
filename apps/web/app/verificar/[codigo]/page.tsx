@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { VerificacionCertificado } from './verificacion-certificado';
 
 export const metadata: Metadata = {
-  title: 'Verificar certificado · Escuela de Prevención',
+  title: 'Verificar certificado',
   robots: { index: false, follow: false },
 };
 

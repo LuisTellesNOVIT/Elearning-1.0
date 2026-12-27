@@ -474,8 +474,14 @@
     height: 56px;
   }
 
+  /* El mismo margen izquierdo que el logo. */
   .acceso__portada--sanna .acceso__mensaje {
     display: block;
+    align-self: flex-start;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
   }
 
   .acceso__portada--sanna .acceso__lema {
@@ -498,11 +504,13 @@
 
   .acceso__portada--sanna .acceso__novit {
     position: absolute;
-    bottom: 20px;
-    left: 56px;
+    /* Arriba, a la altura del logo: abajo está la ilustración. */
+    top: 62px;
+    right: 56px;
+    bottom: auto;
     display: block;
-    max-width: 16ch;
     margin: 0;
+    padding: 0;
     color: #4a4436;
   }
 }

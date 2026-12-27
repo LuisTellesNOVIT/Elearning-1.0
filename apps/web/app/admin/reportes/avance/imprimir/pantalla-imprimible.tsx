@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useMarca, useTexto } from '../../../../../components/marca';
-import { aseguradoraDe, rutaIngresar } from '../../../../../lib/marca';
+import { aplicarMarcaDeSesion, aseguradoraDe, rutaIngresar } from '../../../../../lib/marca';
 import { tokenVigente } from '../../../../../lib/sesion';
 import {
   ErrorApi,
@@ -40,13 +40,18 @@ export function PantallaImprimible({
   useEffect(() => {
     const montado = { valor: true };
     void (async () => {
-      if ((await tokenVigente()) === null) {
+      const sesion = await tokenVigente();
+      if (sesion === null) {
         recordarDestino();
         router.replace(rutaIngresar());
         return;
       }
       try {
-        const r = await obtenerReporte(empresaId);
+        // La marca llega antes que el reporte: nunca se imprime con la de otra aseguradora.
+        const [r] = await Promise.all([
+          obtenerReporte(empresaId),
+          aplicarMarcaDeSesion(sesion.token),
+        ]);
         if (montado.valor) setReporte(r);
       } catch (e) {
         if (!montado.valor) return;

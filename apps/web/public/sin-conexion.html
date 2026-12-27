@@ -50,5 +50,25 @@
       </p>
       <a href="/mis-cursos">Ver mis cursos descargados</a>
     </main>
+    <script>
+      // T-173 (#626): la marca del login o la última usada, como lib/marca.ts.
+      (function () {
+        var clave = location.pathname.split('/')[1];
+        try {
+          if (clave !== 'sanna' && clave !== 'feseguros')
+            clave = localStorage.getItem('novit-marca');
+        } catch (e) {}
+        if (clave !== 'sanna') return;
+        document.title = 'Sin conexión · Escuela de Salud';
+        document.body.style.background = '#f7f6f9';
+        document.body.style.color = '#1c1c1c';
+        var logo = document.querySelector('img');
+        logo.src = '/marca/sanna-logo.svg';
+        logo.alt = 'SANNA · Escuela de Salud';
+        var enlace = document.querySelector('a');
+        enlace.style.background = '#007a41';
+        enlace.style.borderRadius = '999px';
+      })();
+    </script>
   </body>
 </html>

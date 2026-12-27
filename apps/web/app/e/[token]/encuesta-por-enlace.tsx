@@ -26,7 +26,7 @@ export function EncuestaPorEnlace({ token }: { token: string }) {
   const [estado, setEstado] = useState<Estado>({ tipo: 'cargando' });
 
   // T-173 (#626): con la marca de la aseguradora del curso.
-  useMarcaDe(estado.tipo === 'ok' ? estado.encuesta.aseguradora?.clave : undefined);
+  useMarcaDe(estado.tipo === 'ok' ? estado.encuesta.marca : undefined);
   const m = useMarca();
 
   useEffect(() => {

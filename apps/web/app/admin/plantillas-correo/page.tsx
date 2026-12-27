@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { PantallaPlantillasCorreo } from './pantalla-plantillas';
 
 export const metadata: Metadata = {
-  title: 'Plantillas de correo · Escuela de Prevención',
+  title: 'Plantillas de correo',
   robots: { index: false, follow: false },
 };
 

@@ -4,7 +4,7 @@ import { PrecargaApi } from '../../../components/precarga-api';
 import { RUTA_MI_RENDIMIENTO } from '../../../lib/logros';
 
 export const metadata: Metadata = {
-  title: 'Mi rendimiento · Escuela de Prevención',
+  title: 'Mi rendimiento',
   robots: { index: false, follow: false },
 };
 

@@ -35,6 +35,7 @@ export function SelectorMarca() {
   if (marcas.length < 2) return null;
   return (
     <CampoSeleccion
+      className="selector-marca"
       etiqueta="Marca en pantalla"
       ayuda="Cambia el nombre, los colores y las palabras. Los datos son los mismos."
       opciones={marcas.map((m) => ({ valor: m.clave, etiqueta: m.razon_social }))}

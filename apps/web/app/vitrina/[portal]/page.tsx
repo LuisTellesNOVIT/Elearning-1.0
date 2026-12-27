@@ -47,7 +47,7 @@ const portales: Record<Portal, { titulo: string; usuario: { nombre: string; deta
 const empresa = { razon_social: 'Empresa Andina S.A.C.', nombre_portal: null, logo_url: null };
 
 export const metadata: Metadata = {
-  title: 'Vitrina de componentes · Escuela de Prevención',
+  title: 'Vitrina de componentes',
   robots: { index: false, follow: false },
 };
 

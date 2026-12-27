@@ -9,7 +9,7 @@
  * - La API (`/v1/*`) nunca se guarda aquí: los archivos de las lecciones los baja la web con las URL
  *   firmadas y los guarda en su propio caché, que se borra al cerrar sesión (CP-PRO-24).
  */
-const CACHE_ESTATICOS = 'novit-estaticos-v1';
+const CACHE_ESTATICOS = 'novit-estaticos-v2';
 const CACHE_PAGINAS = 'novit-paginas';
 const PAGINA_SIN_CONEXION = '/sin-conexion.html';
 const PUBLICOS = [
@@ -17,6 +17,9 @@ const PUBLICOS = [
   '/iconos/icono-192.png',
   // El logo que muestran las pantallas (bug #400: copia para pantalla del original de la marca).
   '/marca/feseguros-logo-pantalla.png',
+  // T-173 (#626): sin señal, cada marca ve su logo.
+  '/marca/sanna-logo.svg',
+  '/marca/sanna-logo-blanco.svg',
 ];
 
 self.addEventListener('install', (evento) => {

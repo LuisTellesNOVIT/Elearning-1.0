@@ -195,6 +195,12 @@
   color: #fff;
 }
 
+/* La foto es de una obra: en un plan de salud va el color de la marca (T-173 #626). */
+:global(html[data-marca='sanna']) .cabecera {
+  background-color: var(--color-profundo);
+  background-image: linear-gradient(100deg, var(--color-profundo) 30%, var(--color-primario) 100%);
+}
+
 .foto {
   display: grid;
   gap: 4px;

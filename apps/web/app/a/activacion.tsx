@@ -38,7 +38,8 @@ interface Enlace {
   logo_url: string | null;
   /** Nulo en un plan de salud (T-172 #625). */
   poliza_numero: string | null;
-  aseguradora?: { clave: string } | null;
+  /** Marca de la empresa o del plan (T-173 #626). */
+  marca?: string;
   canal_origen: string;
   sedes: { id: string; nombre: string }[];
 }
@@ -88,6 +89,13 @@ const TEXTO_PRIVACIDAD =
   'cancelación de tus datos escribiendo a ' +
   AYUDA +
   '. Este texto es un borrador y será reemplazado por el que entregue NOVIT.';
+
+/** El mismo borrador, para los afiliados de un plan de salud (T-173 #626). */
+const privacidadDeSalud = (portal: string, nombre: string) =>
+  `[BORRADOR] Política de privacidad de la ${portal}. ${nombre} y NOVIT Learning tratan tu documento, ` +
+  'nombres, correo y avance en los cursos solo para darte los cursos de salud de tu plan y emitir tus ' +
+  'certificados, según la Ley 29733. No se guardan diagnósticos ni resultados médicos. Este texto es un ' +
+  'borrador y será reemplazado por el que entregue NOVIT.';
 
 const MENSAJE_BLOQUEO =
   'Superaste los 3 intentos para confirmar tu identidad. Por seguridad, bloqueamos la activación de este documento por 30 minutos.';
@@ -449,7 +457,7 @@ export function Activacion({ codigo, origen, token }: PropsActivacion) {
   }
 
   // T-173 (#626): la activación se ve con la marca del plan o de la empresa del enlace.
-  useMarcaDe(enlace?.aseguradora?.clave);
+  useMarcaDe(enlace?.marca);
 
   const progreso = PROGRESO[paso];
   const empresaVisible = enlace ? enlace.nombre_portal?.trim() || enlace.empresa : '';
@@ -771,7 +779,8 @@ export function Activacion({ codigo, origen, token }: PropsActivacion) {
                 }}
               />
               <div className={estilos.privacidad} tabIndex={0} aria-label="Política de privacidad">
-                {TEXTO_PRIVACIDAD} (versión {POLITICA_PRIVACIDAD.version})
+                {deSalud ? privacidadDeSalud(marca.nombrePortal, marca.nombre) : TEXTO_PRIVACIDAD}{' '}
+                (versión {POLITICA_PRIVACIDAD.version})
               </div>
               <Casilla
                 etiqueta="Acepto la política de privacidad"

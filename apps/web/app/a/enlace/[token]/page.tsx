@@ -4,7 +4,7 @@ import { Activacion } from '../../activacion';
 import { rutaEnlacePersonal } from '../../rutas-activacion';
 
 export const metadata: Metadata = {
-  title: 'Crea tu PIN · Escuela de Prevención',
+  title: 'Crea tu PIN',
   robots: { index: false, follow: false },
 };
 

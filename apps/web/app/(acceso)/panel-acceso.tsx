@@ -112,7 +112,7 @@ function AyudaDeMarca({ clave }: { clave: string }) {
     void llamarApi<{ whatsapp_soporte?: string | null }>(`/marcas/${clave}`, {
       metodo: 'GET',
     }).then((r) => {
-      if (montado && r.ok) setWhatsapp(r.datos?.whatsapp_soporte ?? null);
+      if (montado && r.ok) setWhatsapp(r.datos.whatsapp_soporte ?? null);
     });
     return () => {
       montado = false;

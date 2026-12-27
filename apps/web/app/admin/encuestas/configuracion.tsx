@@ -19,6 +19,7 @@ import {
   TIPOS,
   type TipoRespuesta,
 } from './api';
+import { useMarca } from '../../../components/marca';
 import { AdministrarCategorias } from './categorias';
 import { Escala, VistaCelular } from './escala';
 import estilos from './encuestas.module.css';
@@ -77,6 +78,9 @@ export function Configuracion({
   onCategorias: (c: Categoria[]) => void;
   onGuardada: (e: Encuesta) => void;
 }) {
+  const marca = useMarca();
+  const cursoEjemplo =
+    marca.tipo === 'iafas' ? 'Presión alta: mídela y contrólala' : 'Uso correcto de EPP';
   const [sub, setSub] = useState<Subpestana>('preguntas');
   const [preguntas, setPreguntas] = useState<PreguntaLocal[]>(() => aLocal(encuesta));
   const [activa, setActiva] = useState(encuesta.activa);
@@ -646,15 +650,15 @@ export function Configuracion({
             {vista === 'correo' ? (
               <div className={estilos.previaCorreo}>
                 <p className={estilos.previaCabecera}>
-                  <strong>De:</strong> Escuela de Prevención &lt;notificaciones@novitlearning.pe&gt;
+                  <strong>De:</strong> {marca.nombrePortal} &lt;notificaciones@novitlearning.pe&gt;
                   <br />
-                  <strong>Asunto:</strong> Carlos, ¿qué te pareció «Uso correcto de EPP»? (1 min)
+                  <strong>Asunto:</strong> Carlos, ¿qué te pareció «{cursoEjemplo}»? (1 min)
                 </p>
                 <p>
                   Hola Carlos <span aria-hidden="true">👋</span>
                   <br />
-                  Terminaste el curso <strong>Uso correcto de EPP</strong>. Cuéntanos en 1 minuto
-                  cómo te fue: tus respuestas son privadas y nos ayudan a mejorar los cursos.
+                  Terminaste el curso <strong>{cursoEjemplo}</strong>. Cuéntanos en 1 minuto cómo te
+                  fue: tus respuestas son privadas y nos ayudan a mejorar los cursos.
                 </p>
                 <p>
                   <span className={estilos.previaBoton}>Responder encuesta</span>

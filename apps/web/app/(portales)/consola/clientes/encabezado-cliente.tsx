@@ -3,6 +3,7 @@ import { Etiqueta, NavegacionPildoras, type Pildora } from '@novit/ui';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { type ReactNode, useEffect, useState } from 'react';
+import { useMarca, useTexto } from '../../../../components/marca';
 import { EnlaceMenu } from '../../../../components/enlace-menu';
 import { apiClientes, type EstadoEmpresa, ETIQUETAS_ESTADO_EMPRESA, tonoEstado } from './api';
 import estilos from './clientes.module.css';
@@ -48,6 +49,9 @@ export function CabeceraCliente({
   conCertificados: boolean;
 }) {
   const ruta = usePathname();
+  const tx = useTexto();
+  // El panel de activación es de la planilla SCTR (T-173 #626).
+  const deSalud = useMarca().tipo === 'iafas';
   return (
     <div className={estilos.encabezadoCliente}>
       <Link className={estilos.volver} href={volver.ruta}>
@@ -58,7 +62,7 @@ export function CabeceraCliente({
           <div className={estilos.tituloConEstado}>
             <h2 className={estilos.titulo}>{razonSocial}</h2>
             {estado !== null ? (
-              <Etiqueta tono={tonoEstado(estado)}>{ETIQUETAS_ESTADO_EMPRESA[estado]}</Etiqueta>
+              <Etiqueta tono={tonoEstado(estado)}>{tx(ETIQUETAS_ESTADO_EMPRESA[estado])}</Etiqueta>
             ) : null}
           </div>
           {detalle ? <p className={estilos.secundario}>{detalle}</p> : null}
@@ -67,7 +71,9 @@ export function CabeceraCliente({
       </div>
       <NavegacionPildoras
         etiqueta={`Ver más de ${razonSocial}`}
-        opciones={seccionesCliente(id, conCertificados)}
+        opciones={seccionesCliente(id, conCertificados).filter(
+          (s) => !deSalud || !s.ruta.endsWith('/activacion'),
+        )}
         rutaActual={ruta}
         Enlace={EnlaceMenu}
       />

@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { PantallaRutas } from './pantalla-rutas';
 
 export const metadata: Metadata = {
-  title: 'Rutas · Escuela de Prevención',
+  title: 'Rutas',
   robots: { index: false, follow: false },
 };
 

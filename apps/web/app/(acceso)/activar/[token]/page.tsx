@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { FormularioActivar } from './formulario-activar';
 
 export const metadata: Metadata = {
-  title: 'Activa tu cuenta · Escuela de Prevención',
+  title: 'Activa tu cuenta',
   // El enlace lleva un token de un solo uso: no se indexa ni se envía como referer (RN-SEG-13).
   robots: { index: false, follow: false },
   referrer: 'no-referrer',

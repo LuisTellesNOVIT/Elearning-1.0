@@ -371,7 +371,7 @@ function Fila({ e }: { e: FilaCliente }) {
       </td>
       <td data-columna="Origen">{ETIQUETAS_ORIGEN[e.origen]}</td>
       <td data-columna="Estado">
-        <Etiqueta tono={tonoEstado(e.estado)}>{ETIQUETAS_ESTADO_EMPRESA[e.estado]}</Etiqueta>
+        <Etiqueta tono={tonoEstado(e.estado)}>{tx(ETIQUETAS_ESTADO_EMPRESA[e.estado])}</Etiqueta>
       </td>
       <td data-columna="Usuarios activos" className={estilos.mono}>
         {numero(e.usuarios_activos)}

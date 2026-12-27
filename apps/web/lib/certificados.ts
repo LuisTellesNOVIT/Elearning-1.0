@@ -27,7 +27,7 @@ export interface Verificacion {
   emitido_en: string;
   vence_en: string | null;
   /** Marca que lo emitió (T-172 #625). */
-  aseguradora?: { clave: string } | null;
+  marca?: string;
 }
 
 const SIN_SESION = {

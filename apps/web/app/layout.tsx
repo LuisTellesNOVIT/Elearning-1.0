@@ -12,6 +12,7 @@ import { CSS_MARCAS, GUION_MARCA } from '../lib/marca';
 
 export const metadata: Metadata = {
   title: 'Escuela de Prevención · NOVIT Learning',
+  // Las demás marcas se ponen al abrir (MarcaDocumento, T-173 #626).
   description: 'Plataforma de capacitación en seguridad y salud en el trabajo de FeSeguros.',
   // PWA instalable (HU-T13 #86): el manifiesto lo genera app/manifest.ts.
   applicationName: 'Escuela de Prevención',

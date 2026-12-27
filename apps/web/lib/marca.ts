@@ -19,6 +19,7 @@ import {
   type MarcaPortal,
   textoDeMarca,
 } from '@novit/reglas';
+import { llamarApi } from './sesion';
 import type { MarcaAseguradora } from '@novit/ui';
 import { variablesDeColor } from '@novit/ui';
 
@@ -175,6 +176,18 @@ export function marcaDelPerfil(aseguradora: { clave: string } | null | undefined
   ponerMarca(aseguradora.clave, true);
 }
 
+/**
+ * Marca de la cuenta en las páginas sin portal (impresos, descargas, cambio de contraseña), que se
+ * pueden abrir directo de un correo. Si no se puede consultar, queda la que recuerda el navegador.
+ */
+export async function aplicarMarcaDeSesion(token: string): Promise<void> {
+  const r = await llamarApi<{ aseguradora?: { clave: string } | null }>('/me', {
+    metodo: 'GET',
+    token,
+  });
+  if (r.ok) marcaDelPerfil(r.datos.aseguradora);
+}
+
 /** Login al que se vuelve al cerrar sesión o cuando esta vence. */
 export function rutaIngresar(clave: string | null = marcaEnUso()): string {
   return conocida(clave) ? `/${clave}/ingresar` : '/ingresar';
@@ -195,12 +208,16 @@ const EN_IAFAS: readonly (readonly [RegExp, Reemplazo])[] = [
   [/\bAdmin(?:istrador)? de empresa\b|\bAdmin empresa\b/g, 'Gestor del plan'],
   [/\bAdmins de la empresa\b/g, 'Gestores del plan'],
   [/\bAdmin de la empresa\b/g, 'Gestor del plan'],
+  [/\b([Tt])odas las empresas\b/g, '$1odos los planes'],
+  [/\btu administrador\b/g, 'tu gestor del plan'],
   [/\b([Tt])odas las sedes\b/g, '$1odos los grupos'],
   [/\bde la sede\b/g, 'del grupo'],
   [/\b([Ll])a sede\b/g, (_: string, l: string) => (l === 'L' ? 'El grupo' : 'el grupo')],
   [/\b([Ll])as sedes\b/g, '$1os grupos'],
   [/\b([Ss])ede(s?)\b/g, (_: string, s: string, p: string) => (s === 'S' ? 'Grupo' : 'grupo') + p],
   [/\b[Pp]anel de empresa\b/g, 'panel del plan'],
+  [/^Activa$/, 'Activo'],
+  [/^Suspendida$/, 'Suspendido'],
   [/\bPuestos\b/g, 'Perfiles'],
   [/\bpuestos\b/g, 'perfiles'],
   [/\bPuesto\b/g, 'Perfil'],

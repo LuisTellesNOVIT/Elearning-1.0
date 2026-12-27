@@ -4,7 +4,7 @@ import { PrecargaApi } from '../../../../components/precarga-api';
 import { rutaCurso, rutaResenas } from '../../../../lib/cursos';
 
 export const metadata: Metadata = {
-  title: 'Curso · Escuela de Prevención',
+  title: 'Curso',
   robots: { index: false, follow: false },
 };
 

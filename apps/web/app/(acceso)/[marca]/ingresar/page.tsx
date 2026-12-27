@@ -1,5 +1,6 @@
 import { MARCAS, marcaPorClave } from '@novit/reglas';
 import type { Metadata } from 'next';
+import { metadatosDeMarca } from '../../../../lib/app-instalada';
 import { FormularioIngreso } from '../../ingresar/formulario-ingreso';
 
 interface Props {
@@ -11,7 +12,8 @@ export const dynamicParams = false;
 export const generateStaticParams = () => Object.keys(MARCAS).map((marca) => ({ marca }));
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  return { title: `Ingresar · ${marcaPorClave((await params).marca).nombrePortal}` };
+  const m = marcaPorClave((await params).marca);
+  return { ...metadatosDeMarca(m), title: `Ingresar · ${m.nombrePortal}` };
 }
 
 export default function PaginaIngresarMarca() {

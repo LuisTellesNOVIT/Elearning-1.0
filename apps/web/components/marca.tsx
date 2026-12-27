@@ -1,5 +1,6 @@
 'use client';
 /** Marca de la aseguradora en las pantallas (T-173 #626, RN-ORG-07). La resolución está en lib/marca.ts. */
+import { appDe } from '../lib/app-instalada';
 import { CLAVE_MARCA_PREDETERMINADA, marcaPorClave, MARCAS, type MarcaPortal } from '@novit/reglas';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useLayoutEffect, useSyncExternalStore } from 'react';
@@ -13,6 +14,8 @@ import {
   textoEnPantalla,
 } from '../lib/marca';
 import { llamarApi } from '../lib/sesion';
+
+const useEfectoPrevio = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
 /** Clave elegida (null: la predeterminada sin elegir). La de la ruta también vale en el servidor. */
 export function useClaveMarca(): string | null {
@@ -36,23 +39,25 @@ export function useTexto(): (texto: string) => string {
 
 /** Marca que viene en un dato público (certificado, encuesta, activación); no se recuerda. */
 export function useMarcaDe(clave: string | undefined): void {
-  useEffect(() => {
+  useEfectoPrevio(() => {
     if (clave !== undefined) ponerMarca(clave);
   }, [clave]);
 }
 
 const PREDETERMINADA = marcaPorClave(null);
 
-/** Título de la pestaña con el nombre del portal de la marca. */
+/**
+ * Título de la pestaña con el nombre del portal de la marca. Las páginas solo declaran el suyo
+ * («Inicio»): el sufijo se pone aquí, y así ninguna trae en el HTML el nombre de otra marca.
+ */
 export function tituloConMarca(titulo: string, m: MarcaPortal): string {
   let sinMarca = titulo;
   for (const otra of Object.values(MARCAS)) {
     sinMarca = sinMarca.replace(otra.nombrePortal, PREDETERMINADA.nombrePortal);
   }
+  if (sinMarca !== '' && !sinMarca.includes(' · ')) return `${sinMarca} · ${m.nombrePortal}`;
   return sinMarca.replace(PREDETERMINADA.nombrePortal, m.nombrePortal);
 }
-
-const useEfectoPrevio = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
 /** Va una vez en la página: aplica la marca al navegar sin recarga, el título y el color del navegador. */
 export function MarcaDocumento() {
@@ -69,9 +74,17 @@ export function MarcaDocumento() {
     const ajustar = () => {
       const titulo = tituloConMarca(document.title, m);
       if (titulo !== document.title) document.title = titulo;
-      document
-        .querySelector('meta[name="theme-color"]')
-        ?.setAttribute('content', m.colores.primario);
+      const app = appDe(m.clave);
+      const poner = (selector: string, atributo: string, valor: string) => {
+        const e = document.querySelector(selector);
+        if (e && e.getAttribute(atributo) !== valor) e.setAttribute(atributo, valor);
+      };
+      poner('meta[name="theme-color"]', 'content', m.colores.primario);
+      poner('meta[name="application-name"]', 'content', m.nombrePortal);
+      poner('meta[name="apple-mobile-web-app-title"]', 'content', m.nombrePortal);
+      poner('link[rel="manifest"]', 'href', app.manifiesto);
+      poner('link[rel="icon"]', 'href', app.icono);
+      poner('link[rel="apple-touch-icon"]', 'href', app.iconoApple);
     };
     ajustar();
     const observador = new MutationObserver(ajustar);

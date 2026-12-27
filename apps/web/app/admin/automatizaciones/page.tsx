@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { PantallaAutomatizaciones } from './pantalla-automatizaciones';
 
 export const metadata: Metadata = {
-  title: 'Automatizaciones · Escuela de Prevención',
+  title: 'Automatizaciones',
   robots: { index: false, follow: false },
 };
 

@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { PantallaPracticas } from './pantalla-practicas';
 
 export const metadata: Metadata = {
-  title: 'Prácticas · Escuela de Prevención',
+  title: 'Prácticas',
   robots: { index: false, follow: false },
 };
 

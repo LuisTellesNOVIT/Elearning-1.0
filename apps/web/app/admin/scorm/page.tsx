@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { PantallaContenidoScorm } from './pantalla-scorm';
 
 export const metadata: Metadata = {
-  title: 'Contenido SCORM · Escuela de Prevención',
+  title: 'Contenido SCORM',
   robots: { index: false, follow: false },
 };
 

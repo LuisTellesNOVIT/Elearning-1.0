@@ -3,7 +3,7 @@ import { Alerta, Tarjeta } from '@novit/ui';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { rutaIngresar } from '../../../lib/marca';
+import { aplicarMarcaDeSesion, rutaIngresar } from '../../../lib/marca';
 import { tokenVigente } from '../../../lib/sesion';
 import { ErrorApi, type Exportacion, obtenerExportacion } from '../../admin/calificaciones/api';
 import { recordarDestino } from '../../../lib/volver';
@@ -17,13 +17,14 @@ export function PantallaExportacion({ id }: { id: string }) {
     // Si el componente se desmonta antes de la respuesta, no se actualiza el estado.
     const montado = { valor: true };
     void (async () => {
-      if ((await tokenVigente()) === null) {
+      const sesion = await tokenVigente();
+      if (sesion === null) {
         recordarDestino();
         router.replace(rutaIngresar());
         return;
       }
       try {
-        const e = await obtenerExportacion(id);
+        const [e] = await Promise.all([obtenerExportacion(id), aplicarMarcaDeSesion(sesion.token)]);
         if (montado.valor) setExportacion(e);
       } catch (e) {
         if (!montado.valor) return;

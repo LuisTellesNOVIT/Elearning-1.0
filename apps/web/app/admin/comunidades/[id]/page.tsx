@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { PantallaDetalleComunidad } from './detalle-comunidad';
 
 export const metadata: Metadata = {
-  title: 'Comunidad · Escuela de Prevención',
+  title: 'Comunidad',
   robots: { index: false, follow: false },
 };
 
