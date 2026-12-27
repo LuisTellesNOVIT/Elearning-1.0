@@ -14,8 +14,8 @@ import {
   crearMatricula,
   type CursoCreado,
 } from './cursos-apoyo.js';
-import { crearEscenario, type Escenario } from './escenario.js';
-import { CABECERA_USUARIO_PRUEBA, configuracionDePrueba, tokenDesdeBase } from './utilidades.js';
+import { cabecerasDe, crearEscenario, type Escenario } from './escenario.js';
+import { configuracionDePrueba, tokenDesdeBase } from './utilidades.js';
 
 // HU-T03 (#63) contra PostgreSQL real, con la RLS de #52 y la API conectada como novit_api (#142).
 // Cubre RN-PRO-01, RN-PRO-03, RN-PRO-10, RN-RUT-03, RN-CER-07, RN-CUR-04, RN-EVA-04, RN-CUR-05 y
@@ -181,7 +181,7 @@ describe('HU-T03 · Mis cursos y catálogo (#63)', () => {
 
   const como = (usuarioId: string | null) => {
     const conSesion = (r: request.Test) =>
-      usuarioId === null ? r : r.set(CABECERA_USUARIO_PRUEBA, usuarioId);
+      usuarioId === null ? r : r.set(cabecerasDe(e, usuarioId));
     return {
       get: (ruta: string) => conSesion(request(servidor).get(`/v1${ruta}`)),
       post: (ruta: string, cuerpo?: object) =>

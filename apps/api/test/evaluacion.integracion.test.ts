@@ -9,8 +9,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppModule } from '../src/app.module.js';
 import { configurarAplicacion } from '../src/aplicacion.js';
 import { type CursoConBanco, crearCursoConBanco, preguntasNumeradas } from './banco-datos.js';
-import { crearEscenario, type Escenario } from './escenario.js';
-import { CABECERA_USUARIO_PRUEBA, configuracionDePrueba, tokenDesdeBase } from './utilidades.js';
+import { cabecerasDe, crearEscenario, type Escenario } from './escenario.js';
+import { configuracionDePrueba, tokenDesdeBase } from './utilidades.js';
 
 // HU-A05 (#69) contra PostgreSQL real, con la RLS (#52) y la API conectada como novit_api (#142).
 // Cubre RN-EVA-01, RN-EVA-04 a RN-EVA-06, RN-EVA-09, RN-BAN-01 y RN-BAN-07 y los casos CP-EVA-09,
@@ -94,12 +94,11 @@ describe('HU-A05 · Evaluación final (configurar) (#69)', () => {
   });
 
   const como = (usuarioId: string) => ({
-    get: (ruta: string) =>
-      request(servidor).get(`/v1${ruta}`).set(CABECERA_USUARIO_PRUEBA, usuarioId),
+    get: (ruta: string) => request(servidor).get(`/v1${ruta}`).set(cabecerasDe(e, usuarioId)),
     put: (ruta: string, cuerpo: object) =>
-      request(servidor).put(`/v1${ruta}`).set(CABECERA_USUARIO_PRUEBA, usuarioId).send(cuerpo),
+      request(servidor).put(`/v1${ruta}`).set(cabecerasDe(e, usuarioId)).send(cuerpo),
     post: (ruta: string, cuerpo: object) =>
-      request(servidor).post(`/v1${ruta}`).set(CABECERA_USUARIO_PRUEBA, usuarioId).send(cuerpo),
+      request(servidor).post(`/v1${ruta}`).set(cabecerasDe(e, usuarioId)).send(cuerpo),
   });
   const admin = () => como(e.usuarios.adminAndina);
   const superadmin = () => como(e.usuarios.superadmin);

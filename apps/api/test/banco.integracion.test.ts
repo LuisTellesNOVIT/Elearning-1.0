@@ -13,8 +13,8 @@ import { abrirLibro, libroConFilas, plantillaOficial } from '../src/evaluacion/p
 import type { ColasMemoria } from '../src/infraestructura/colas/colas-memoria.js';
 import { SERVICIO_COLAS } from '../src/infraestructura/colas/servicio-colas.js';
 import { type CursoConBanco, crearCursoConBanco, preguntasNumeradas } from './banco-datos.js';
-import { crearEscenario, type Escenario } from './escenario.js';
-import { CABECERA_USUARIO_PRUEBA, configuracionDePrueba, tokenDesdeBase } from './utilidades.js';
+import { cabecerasDe, crearEscenario, type Escenario } from './escenario.js';
+import { configuracionDePrueba, tokenDesdeBase } from './utilidades.js';
 
 // HU-A04 (#68) contra PostgreSQL real, con la RLS (#52) y la API conectada como novit_api (#142).
 // Cubre RN-BAN-01 a RN-BAN-11, la máquina de estados de la importación (08) y los casos CP-BAN-01
@@ -105,7 +105,7 @@ describe('HU-A04 · Banco de preguntas (#68)', () => {
   });
 
   const como = (usuarioId: string) => {
-    const s = (r: request.Test) => r.set(CABECERA_USUARIO_PRUEBA, usuarioId);
+    const s = (r: request.Test) => r.set(cabecerasDe(e, usuarioId));
     return {
       get: (ruta: string) => s(request(servidor).get(`/v1${ruta}`)),
       post: (ruta: string, cuerpo?: object) => s(request(servidor).post(`/v1${ruta}`)).send(cuerpo),

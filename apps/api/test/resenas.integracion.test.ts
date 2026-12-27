@@ -7,9 +7,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AppModule } from '../src/app.module.js';
 import { configurarAplicacion } from '../src/aplicacion.js';
 import { crearCategoria, crearCurso, crearMatricula, type CursoCreado } from './cursos-apoyo.js';
-import { claveDeMarca } from './datos-acceso.js';
-import { crearEscenario, type Escenario } from './escenario.js';
-import { CABECERA_USUARIO_PRUEBA, configuracionDePrueba, tokenDesdeBase } from './utilidades.js';
+import { cabecerasDe, crearEscenario, type Escenario } from './escenario.js';
+import { configuracionDePrueba, tokenDesdeBase } from './utilidades.js';
 
 // HU-T04 (#64) contra PostgreSQL real, con la RLS de #52 y la API conectada como novit_api (#142).
 // Cubre RN-PRO-09, RN-SEG-08 y RN-CUR-04 en el detalle y las reseñas; los casos CP-PRO-05 y CP-PRO-06
@@ -60,14 +59,10 @@ describe('HU-T04 · Detalle del curso y reseña (#64)', () => {
   /** Supervisor de Planta Lima sin el rol trabajador. */
   let supervisorSolo: string;
 
-  /** T-173 (#626): el superadmin trabaja con una compañía a la vez. */
-  let marca: string;
-
   beforeAll(async () => {
     if (url === '') throw new Error('Falta DATABASE_URL_PRUEBAS con un PostgreSQL de prueba.');
     bd = crearClientePrisma(url);
     e = await crearEscenario(bd);
-    marca = await claveDeMarca(bd, e.feseguros);
     categoria = await crearCategoria(bd, 'Seguridad');
     const rolDe = async (clave: string) =>
       (await bd.rol.findUniqueOrThrow({ where: { clave } })).id;
@@ -123,12 +118,7 @@ describe('HU-T04 · Detalle del curso y reseña (#64)', () => {
 
   const como = (usuarioId: string | null) => {
     const conSesion = (r: request.Test) =>
-      usuarioId === null
-        ? r
-        : r.set({
-            [CABECERA_USUARIO_PRUEBA]: usuarioId,
-            ...(usuarioId === e.usuarios.superadmin ? { 'X-Marca': marca } : {}),
-          });
+      usuarioId === null ? r : r.set(cabecerasDe(e, usuarioId));
     return {
       get: (ruta: string) => conSesion(request(servidor).get(`/v1${ruta}`)),
       put: (ruta: string, cuerpo?: object) =>

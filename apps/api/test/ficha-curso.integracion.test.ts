@@ -9,8 +9,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { configurarAplicacion } from '../src/aplicacion.js';
 import { AppModule } from '../src/app.module.js';
 import { ENTORNO_MUESTRA } from '../src/cursos/gestion/cursos-gestion.service.js';
-import { crearEscenario, type Escenario } from './escenario.js';
-import { CABECERA_USUARIO_PRUEBA, configuracionDePrueba, tokenDesdeBase } from './utilidades.js';
+import { cabecerasDe, crearEscenario, type Escenario } from './escenario.js';
+import { configuracionDePrueba, tokenDesdeBase } from './utilidades.js';
 
 // T-80 (#435; P-178 #433, puntos 2 y 12) contra PostgreSQL real, con la RLS de #52: la ficha del
 // curso (RN-CUR-11, CP-CUR-19) en PATCH /cursos/{id}, GET /gestion/cursos/{id} y GET /cursos/{id}, y
@@ -55,7 +55,7 @@ describe('T-80 · Ficha del curso e historial de versiones (#435)', () => {
   });
 
   const como = (usuarioId: string) => {
-    const conSesion = (r: request.Test) => r.set(CABECERA_USUARIO_PRUEBA, usuarioId);
+    const conSesion = (r: request.Test) => r.set(cabecerasDe(e, usuarioId));
     return {
       get: (ruta: string) => conSesion(request(servidor).get(`/v1${ruta}`)),
       post: (ruta: string, cuerpo?: object) =>
@@ -389,7 +389,7 @@ describe('T-80 · Ficha del curso e historial de versiones (#435)', () => {
     try {
       const r = await request(produccion.getHttpServer())
         .post(`/v1/cursos/${curso.id}/publicar`)
-        .set(CABECERA_USUARIO_PRUEBA, e.usuarios.adminAndina);
+        .set(cabecerasDe(e, e.usuarios.adminAndina));
       expect(r.status).toBe(422);
       expect(r.body.error.mensaje).toBe(MENSAJE_CONTENIDO_MUESTRA);
     } finally {
