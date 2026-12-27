@@ -10,37 +10,118 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 
 const TINTA = '#3A2A22';
 const ELENCO = {
-  mama: { piel: '#D99A70', sombra: '#C07F57', pelo: '#2E1D18', ropa: '#F2694D', oscura: '#D44F35', peinado: 'largo', cuello: 'v', aretes: '#FFC233' },
-  papa: { piel: '#C68558', sombra: '#A96C43', pelo: '#221714', ropa: '#F7FBF8', oscura: '#D3E5DA', peinado: 'corto', cuello: 'camisa', barba: true },
-  abuela: { piel: '#DBA27C', sombra: '#C0855F', pelo: '#D8D5DC', ropa: '#7A63C9', oscura: '#5B45B0', peinado: 'mono', cuello: 'redondo', lentes: true, aretes: '#FFFFFF' },
-  abuelo: { piel: '#CC9068', sombra: '#B0754E', pelo: '#BDBCC4', ropa: '#1B7F94', oscura: '#12606F', peinado: 'canas', cuello: 'camisa', bigote: true },
-  hija: { piel: '#D3936A', sombra: '#B97850', pelo: '#33201A', ropa: '#5FC6D6', oscura: '#2E98AA', peinado: 'coletas', cuello: 'redondo' },
-  hijo: { piel: '#C98A5F', sombra: '#AD7048', pelo: '#261A16', ropa: '#35AD55', oscura: '#007A41', peinado: 'rulos', cuello: 'redondo' },
-  joven: { piel: '#E0A982', sombra: '#C58D66', pelo: '#4A2B20', ropa: '#8F7AE0', oscura: '#6C55C4', peinado: 'media', cuello: 'redondo', cerrados: true },
-  bebe: { piel: '#DDA27A', sombra: '#C4875F', pelo: '#3A241C', ropa: '#FFFFFF', oscura: '#E3EFE8', peinado: 'pelusa', cuello: 'redondo', cerrados: true },
+  mama: {
+    piel: '#D99A70',
+    sombra: '#C07F57',
+    pelo: '#2E1D18',
+    ropa: '#F2694D',
+    oscura: '#D44F35',
+    peinado: 'largo',
+    cuello: 'v',
+    aretes: '#FFC233',
+  },
+  papa: {
+    piel: '#C68558',
+    sombra: '#A96C43',
+    pelo: '#221714',
+    ropa: '#F7FBF8',
+    oscura: '#D3E5DA',
+    peinado: 'corto',
+    cuello: 'camisa',
+    barba: true,
+  },
+  abuela: {
+    piel: '#DBA27C',
+    sombra: '#C0855F',
+    pelo: '#D8D5DC',
+    ropa: '#7A63C9',
+    oscura: '#5B45B0',
+    peinado: 'mono',
+    cuello: 'redondo',
+    lentes: true,
+    aretes: '#FFFFFF',
+  },
+  abuelo: {
+    piel: '#CC9068',
+    sombra: '#B0754E',
+    pelo: '#BDBCC4',
+    ropa: '#1B7F94',
+    oscura: '#12606F',
+    peinado: 'canas',
+    cuello: 'camisa',
+    bigote: true,
+  },
+  hija: {
+    piel: '#D3936A',
+    sombra: '#B97850',
+    pelo: '#33201A',
+    ropa: '#5FC6D6',
+    oscura: '#2E98AA',
+    peinado: 'coletas',
+    cuello: 'redondo',
+  },
+  hijo: {
+    piel: '#C98A5F',
+    sombra: '#AD7048',
+    pelo: '#261A16',
+    ropa: '#35AD55',
+    oscura: '#007A41',
+    peinado: 'rulos',
+    cuello: 'redondo',
+  },
+  joven: {
+    piel: '#E0A982',
+    sombra: '#C58D66',
+    pelo: '#4A2B20',
+    ropa: '#8F7AE0',
+    oscura: '#6C55C4',
+    peinado: 'media',
+    cuello: 'redondo',
+    cerrados: true,
+  },
+  bebe: {
+    piel: '#DDA27A',
+    sombra: '#C4875F',
+    pelo: '#3A241C',
+    ropa: '#FFFFFF',
+    oscura: '#E3EFE8',
+    peinado: 'pelusa',
+    cuello: 'redondo',
+    cerrados: true,
+  },
 };
 
 const atras = {
-  largo: (c) => `<path fill="${c}" d="M0-58c-34 0-50 24-49 58 1 30-8 48-16 70 18 14 42 12 65 12s47 2 65-12C57 48 48 30 49 0 50-34 34-58 0-58z"/>`,
-  media: (c) => `<path fill="${c}" d="M0-58c-34 0-50 23-50 54 0 22-4 36-2 50 12 10 30 8 52 8s40 2 52-8c2-14-2-28-2-50 0-31-16-54-50-54z"/>`,
-  mono: (c) => `<g fill="${c}"><circle cy="-62" r="20"/><path d="M0-55c-32 0-46 20-46 48 0 14 4 26 10 34h72c6-8 10-20 10-34 0-28-14-48-46-48z"/></g>`,
-  coletas: (c) => `<g fill="${c}"><path d="M-38-24c-26-6-40 14-34 38 4 16 0 24-6 32 20 6 36-10 34-32z"/><path d="M38-24c26-6 40 14 34 38-4 16 0 24 6 32-20 6-36-10-34-32z"/><circle cy="-8" r="47"/></g><circle cx="-42" cy="-22" r="6" fill="#F2694D"/><circle cx="42" cy="-22" r="6" fill="#F2694D"/>`,
-  rulos: (c) => `<g fill="${c}"><circle cx="-34" cy="-22" r="20"/><circle cx="-14" cy="-40" r="20"/><circle cx="14" cy="-40" r="20"/><circle cx="34" cy="-22" r="20"/><circle cx="-40" cy="-2" r="13"/><circle cx="40" cy="-2" r="13"/></g>`,
+  largo: (c) =>
+    `<path fill="${c}" d="M0-58c-34 0-50 24-49 58 1 30-8 48-16 70 18 14 42 12 65 12s47 2 65-12C57 48 48 30 49 0 50-34 34-58 0-58z"/>`,
+  media: (c) =>
+    `<path fill="${c}" d="M0-58c-34 0-50 23-50 54 0 22-4 36-2 50 12 10 30 8 52 8s40 2 52-8c2-14-2-28-2-50 0-31-16-54-50-54z"/>`,
+  mono: (c) =>
+    `<g fill="${c}"><circle cy="-62" r="20"/><path d="M0-55c-32 0-46 20-46 48 0 14 4 26 10 34h72c6-8 10-20 10-34 0-28-14-48-46-48z"/></g>`,
+  coletas: (c) =>
+    `<g fill="${c}"><path d="M-38-24c-26-6-40 14-34 38 4 16 0 24-6 32 20 6 36-10 34-32z"/><path d="M38-24c26-6 40 14 34 38-4 16 0 24 6 32-20 6-36-10-34-32z"/><circle cy="-8" r="47"/></g><circle cx="-42" cy="-22" r="6" fill="#F2694D"/><circle cx="42" cy="-22" r="6" fill="#F2694D"/>`,
+  rulos: (c) =>
+    `<g fill="${c}"><circle cx="-34" cy="-22" r="20"/><circle cx="-14" cy="-40" r="20"/><circle cx="14" cy="-40" r="20"/><circle cx="34" cy="-22" r="20"/><circle cx="-40" cy="-2" r="13"/><circle cx="40" cy="-2" r="13"/></g>`,
 };
 const delante = {
   largo: 'M-41 4c-3-34 10-54 41-54s44 20 41 54c-6-14-14-24-24-32-14 8-34 14-46 14-6 5-10 11-12 18z',
   media: 'M-41 4c-3-34 10-54 41-54s44 20 41 54c-6-14-14-24-24-32-14 8-34 14-46 14-6 5-10 11-12 18z',
   mono: 'M-40 0c-3-30 10-49 40-49S43-30 40 0c-5-14-15-25-40-27-25 2-35 13-40 27z',
   coletas: 'M-40-2c-2-30 12-47 40-47S42-32 40-2c-8-8-16-18-20-26-4 8-32 16-44 14-7 2-12 6-16 12z',
-  corto: 'M-41-2c-6-36 12-54 38-54 10-6 40 0 42 24 5 8 5 20 2 30-3-10-7-18-12-24-20 2-42 0-52-6-8 6-14 16-18 30z',
-  canas: 'M-42 6c-8-24-3-46 16-53 14-9 38-9 52 0 19 7 24 29 16 53-2-12-6-21-11-28-14-8-48-8-62 0-5 7-9 16-11 28z',
-  rulos: 'M-41-2c-2-28 12-46 41-46S43-30 41-2c-4-10-9-17-15-22-8 5-16 3-22-3-8 6-18 6-25 1-9 4-16 12-20 24z',
+  corto:
+    'M-41-2c-6-36 12-54 38-54 10-6 40 0 42 24 5 8 5 20 2 30-3-10-7-18-12-24-20 2-42 0-52-6-8 6-14 16-18 30z',
+  canas:
+    'M-42 6c-8-24-3-46 16-53 14-9 38-9 52 0 19 7 24 29 16 53-2-12-6-21-11-28-14-8-48-8-62 0-5 7-9 16-11 28z',
+  rulos:
+    'M-41-2c-2-28 12-46 41-46S43-30 41-2c-4-10-9-17-15-22-8 5-16 3-22-3-8 6-18 6-25 1-9 4-16 12-20 24z',
   pelusa: 'M-30-32c6-16 44-20 58-2-10-4-18-4-24 0 0-6-6-8-10-6-8 0-16 2-24 8z',
 };
 const cuello = {
   v: (r) => `<path fill="${r.piel}" d="M-24 60 0 100 24 60c-8 6-40 6-48 0z"/>`,
-  camisa: (r) => `<path fill="${r.piel}" d="M-17 56 0 84l17-28z"/><path fill="${r.oscura}" d="m-20 55-15 17 18 25L0 81zM20 55l15 17-18 25L0 81z"/><path stroke="${r.oscura}" stroke-width="3" d="M0 86v140"/>`,
-  redondo: (r) => `<path fill="none" stroke="${r.oscura}" stroke-width="7" stroke-linecap="round" d="M-26 64c10 18 42 18 52 0"/>`,
+  camisa: (r) =>
+    `<path fill="${r.piel}" d="M-17 56 0 84l17-28z"/><path fill="${r.oscura}" d="m-20 55-15 17 18 25L0 81zM20 55l15 17-18 25L0 81z"/><path stroke="${r.oscura}" stroke-width="3" d="M0 86v140"/>`,
+  redondo: (r) =>
+    `<path fill="none" stroke="${r.oscura}" stroke-width="7" stroke-linecap="round" d="M-26 64c10 18 42 18 52 0"/>`,
 };
 
 function persona(quien, x, y, escala = 1, inclinar = 0, serio = false) {
@@ -163,4 +244,5 @@ const TITULOS = {
   diabetes: 'Una mujer mayor revisa su azúcar en casa',
   infarto: 'Una mujer llama por teléfono para pedir ayuda para un hombre mayor',
 };
-for (const [tema, cuerpo] of Object.entries(escenas)) guardar(tema, svg(520, 420, TITULOS[tema], cuerpo));
+for (const [tema, cuerpo] of Object.entries(escenas))
+  guardar(tema, svg(520, 420, TITULOS[tema], cuerpo));
