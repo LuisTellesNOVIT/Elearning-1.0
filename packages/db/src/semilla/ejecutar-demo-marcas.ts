@@ -53,7 +53,8 @@ export async function ejecutarDemoMarcas<T>(
         if (simular) throw new Simulacion(hecho);
         return hecho;
       },
-      { timeout: 600_000, maxWait: 30_000 },
+      // Unas 9,100 consultas seguidas: con 100 ms de ida y vuelta a la base son 15 minutos.
+      { timeout: 3_600_000, maxWait: 30_000 },
     );
   } catch (error) {
     if (error instanceof Simulacion) {
