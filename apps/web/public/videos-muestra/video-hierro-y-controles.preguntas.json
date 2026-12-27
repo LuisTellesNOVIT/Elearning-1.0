@@ -1,0 +1,38 @@
+[
+  {
+    "momento": 21.2,
+    "pregunta": "Tu sobrino toma hierro y sobró medio frasco. ¿Se lo das a tu hija?",
+    "opciones": [
+      "Sí, porque tienen casi la misma edad",
+      "Solo la mitad, para probar cómo le cae",
+      "No, primero la llevo a su control"
+    ],
+    "correcta": 2,
+    "bien": "A cada niño le indican lo suyo, según su peso y su análisis.",
+    "mal": "El hierro se da solo como lo indicó el personal de salud."
+  },
+  {
+    "momento": 35.8,
+    "pregunta": "Su caca salió oscura, pero está contento. ¿Qué haces?",
+    "opciones": [
+      "Le quito el hierro unos días",
+      "Sigo igual y lo cuento en el control",
+      "Le doy una infusión para limpiarlo"
+    ],
+    "correcta": 1,
+    "bien": "Es un efecto esperable del hierro.",
+    "mal": "El hierro oscurece la caca. No lo dejes: cuéntalo en el control."
+  },
+  {
+    "momento": 43.1,
+    "pregunta": "¿Dónde guardas el frasco?",
+    "opciones": [
+      "En un lugar alto y cerrado",
+      "En la mesa, para no olvidarlo",
+      "En su cajita de juguetes"
+    ],
+    "correcta": 0,
+    "bien": "Tomar hierro de más es peligroso para un niño.",
+    "mal": "Va en alto y cerrado. De más, el hierro es peligroso."
+  }
+]

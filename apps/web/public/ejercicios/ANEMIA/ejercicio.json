@@ -1,0 +1,153 @@
+{
+  "codigo": "ANEMIA",
+  "peligros": {
+    "titulo": "Encuentra los 4 peligros para la salud",
+    "intro": "Es la hora del almuerzo de Valentina, que tiene diez meses. Ayuda a su familia a cuidar su hierro.",
+    "pista": "Mira su plato, lo que le sirvieron para tomar, el banquito y a su hermano.",
+    "imagen": "peligros.webp",
+    "alt": "Una cocina con una bebé en su silla alta, un plato, una taza, un frasco de hierro, su hermano, un plato de sangrecita y fruta",
+    "puntos": [
+      {
+        "nombre": "Sopa aguada",
+        "peligro": true,
+        "titulo": "Su plato es casi pura agua.",
+        "texto": "Llena su barriga, pero alimenta poco. Mejor, espeso y con un alimento con hierro.",
+        "caja": [56, 59, 11, 14]
+      },
+      {
+        "nombre": "Taza de té",
+        "peligro": true,
+        "titulo": "Le sirvieron té con el almuerzo.",
+        "texto": "El té hace que se aproveche menos el hierro. Con la comida, ofrécele agua o fruta.",
+        "caja": [35.7, 58, 9.5, 16]
+      },
+      {
+        "nombre": "Frasco abierto",
+        "peligro": true,
+        "titulo": "El frasco de hierro está abierto y al alcance.",
+        "texto": "Tomar de más es peligroso. Se guarda cerrado, en alto y lejos de los niños.",
+        "caja": [87.5, 63, 13, 15]
+      },
+      {
+        "nombre": "Golosinas",
+        "peligro": true,
+        "titulo": "Su hermano le ofrece golosinas antes de comer.",
+        "texto": "Le quitan el hambre y casi no tienen hierro. Primero va el almuerzo, y de postre, fruta.",
+        "caja": [71.3, 48, 9.6, 13.5]
+      },
+      {
+        "nombre": "Sangrecita",
+        "peligro": false,
+        "titulo": "Hay sangrecita bien cocida.",
+        "texto": "Bien: tiene mucho hierro y se aprovecha fácil. Sigue buscando.",
+        "caja": [45.5, 60.5, 9.6, 13.5]
+      },
+      {
+        "nombre": "Mandarinas",
+        "peligro": false,
+        "titulo": "Hay mandarinas para el postre.",
+        "texto": "Bien: su vitamina C ayuda a aprovechar el hierro de las menestras.",
+        "caja": [9, 64, 14, 15]
+      }
+    ]
+  },
+  "pasos": {
+    "parte": 1,
+    "titulo": "¿Cómo preparas su plato con hierro?",
+    "intro": "Vas a preparar puré de papa con sangrecita para tu bebé de ocho meses.",
+    "cierre": "Un plato espeso, seguro y con mucho hierro.",
+    "pasos": [
+      {
+        "titulo": "Lávate las manos",
+        "texto": "Con agua y jabón, y limpia la mesa",
+        "porque": "Todavía no toques la comida. Las manos sucias pueden enfermarlo."
+      },
+      {
+        "titulo": "Cocina bien",
+        "texto": "La sangrecita y la papa, hasta que estén cocidas",
+        "porque": "Ya tienes las manos limpias. Los alimentos crudos no se pueden mezclar."
+      },
+      {
+        "titulo": "Pica y aplasta",
+        "texto": "La sangrecita picadita y la papa con tenedor",
+        "porque": "Ya está cocido. Así entero, tu bebé se podría atorar."
+      },
+      {
+        "titulo": "Mezcla espeso",
+        "texto": "Que no se caiga de la cuchara",
+        "porque": "Ya está picado. Falta unir todo sin echarle mucho caldo."
+      },
+      {
+        "titulo": "Prueba que esté tibio",
+        "texto": "Un poquito en tu muñeca",
+        "porque": "La mezcla está lista, pero puede quemar. Revísala antes de darla."
+      },
+      {
+        "titulo": "Dale con paciencia",
+        "texto": "Sentado, mirándolo y sin apurarlo",
+        "porque": "Es lo último. Antes hay que tener el plato tibio y espeso."
+      }
+    ]
+  },
+  "decidir": {
+    "intro": "Dos decisiones para cuidarte y cuidar a tu familia:",
+    "decisiones": [
+      {
+        "pregunta": "Tu hijo de un año lleva dos meses con hierro. Ya corre y come mejor. Aún le falta tiempo de tratamiento. ¿Qué haces?",
+        "imagen": "d1.webp",
+        "alt": "Un papá con un frasco de hierro en la mano mira a su hijo que juega",
+        "opciones": [
+          {
+            "texto": "Lo dejo ahora y guardo lo que sobra para después",
+            "correcta": false,
+            "titulo": "En su control, la hemoglobina volvió a bajar.",
+            "porque": "Verse mejor no significa que ya terminó. Al cuerpo le falta llenar sus reservas.",
+            "imagen": "d1-a.webp"
+          },
+          {
+            "texto": "Se lo doy un día sí y otro no, hasta que se acabe",
+            "correcta": false,
+            "titulo": "Recibió la mitad y mejoró muy poco.",
+            "porque": "Saltar días es dar menos de lo indicado. Solo el personal de salud cambia la forma de darlo.",
+            "imagen": "d1-b.webp"
+          },
+          {
+            "texto": "Sigo hasta completar el tiempo y voy al control",
+            "correcta": true,
+            "titulo": "Terminó y su análisis salió bien.",
+            "porque": "Completar el tratamiento ayuda a que la anemia no regrese pronto.",
+            "imagen": "d1-c.webp"
+          }
+        ]
+      },
+      {
+        "pregunta": "Tu bebé de siete meses escupe el hígado que le preparaste. ¿Qué haces?",
+        "imagen": "d2.webp",
+        "alt": "Un bebé en su silla alta voltea la cara frente a una cuchara",
+        "opciones": [
+          {
+            "texto": "Le doy otro alimento con hierro y pruebo otro día",
+            "correcta": true,
+            "titulo": "Al cuarto intento, abrió la boca solo.",
+            "porque": "Los bebés necesitan probar varias veces un sabor nuevo. Sin presión, lo aceptan mejor.",
+            "imagen": "d2-a.webp"
+          },
+          {
+            "texto": "Le tapo la nariz con cuidado para que se lo trague",
+            "correcta": false,
+            "titulo": "Lloró, se atoró y ahora teme a la cuchara.",
+            "porque": "Obligarlo es peligroso y hace que rechace la comida.",
+            "imagen": "d2-b.webp"
+          },
+          {
+            "texto": "Lo cambio por caldito, que ese siempre lo toma",
+            "correcta": false,
+            "titulo": "Se llenó, pero no recibió hierro.",
+            "porque": "El caldo es casi pura agua. Mejor, busca otro alimento con hierro: bazo, pescado o carne.",
+            "imagen": "d2-c.webp"
+          }
+        ]
+      }
+    ]
+  }
+}
