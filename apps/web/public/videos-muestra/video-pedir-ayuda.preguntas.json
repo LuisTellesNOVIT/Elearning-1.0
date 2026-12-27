@@ -1,0 +1,34 @@
+[
+  {
+    "momento": 11.8,
+    "pregunta": "¿Qué frase ayuda más a Diego?",
+    "opciones": [
+      "«Échale ganas, ya pasará»",
+      "«Hay gente que está peor»",
+      "«Estoy aquí, te escucho»"
+    ],
+    "correcta": 2,
+    "bien": "Sentirse escuchado ya es una ayuda.",
+    "mal": "Esas frases cierran la conversación. Mejor: «Te escucho»."
+  },
+  {
+    "momento": 24.9,
+    "pregunta": "Te pide guardar el secreto. ¿Qué le dices?",
+    "opciones": [
+      "«Me importas: buscaré ayuda contigo»",
+      "«Te lo prometo, no se lo diré a nadie»",
+      "«Entonces mejor no me cuentes»"
+    ],
+    "correcta": 0,
+    "bien": "Su vida va primero. Puedes ser discreto y pedir ayuda.",
+    "mal": "No prometas ese secreto: su vida va primero."
+  },
+  {
+    "momento": 32.2,
+    "pregunta": "¿A dónde llamas para recibir orientación en salud mental?",
+    "opciones": ["Al 105", "A la Línea 113, opción 5", "Al 103"],
+    "correcta": 1,
+    "bien": "Es gratuita y atiende las 24 horas.",
+    "mal": "Es la Línea 113, opción 5: gratuita y todo el día."
+  }
+]
