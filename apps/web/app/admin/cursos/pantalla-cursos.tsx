@@ -10,7 +10,7 @@ import {
   enviarJson,
   ErrorApi,
   ESTADOS,
-  type EstadoCurso,
+  opcionesDeEstado,
   NIVELES,
   type NivelCurso,
   pedir,
@@ -18,12 +18,7 @@ import {
 import estilos from './cursos.module.css';
 import tabla from '../comun/tabla.module.css';
 import { useRutasEditor } from './rutas-editor';
-import { useTexto } from '../../../components/marca';
-
-const OPCIONES_ESTADO = (Object.keys(ESTADOS) as EstadoCurso[]).map((e) => ({
-  valor: e,
-  etiqueta: ESTADOS[e].etiqueta,
-}));
+import { useMarca, useTexto } from '../../../components/marca';
 
 const OPCIONES_NIVEL = (Object.keys(NIVELES) as NivelCurso[]).map((n) => ({
   valor: n,
@@ -40,6 +35,7 @@ export function PantallaCursos() {
 }
 
 function ListaCursos() {
+  const deSalud = useMarca().tipo === 'iafas';
   const [filtros, setFiltros] = useState({ q: '', estado: '' });
   const [cursos, setCursos] = useState<CursoLista[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -91,7 +87,7 @@ function ListaCursos() {
         <CampoSeleccion
           etiqueta="Estado"
           marcador="Todos los estados"
-          opciones={OPCIONES_ESTADO}
+          opciones={opcionesDeEstado(deSalud)}
           value={filtros.estado}
           onChange={(evento) => {
             setFiltros((f) => ({ ...f, estado: evento.target.value }));

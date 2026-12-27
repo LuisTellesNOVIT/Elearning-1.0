@@ -164,7 +164,7 @@ function Documento({ r }: { r: ReporteAvance }) {
           <p className={estilos.linea}>
             Periodo: {fechaLarga(r.periodo.desde)} – {fechaLarga(r.periodo.hasta)} · Emitido:{' '}
             {fechaLarga(r.fecha_corte)}
-            {ruc !== null ? ` · RUC ${ruc}` : ''}
+            {ruc ? ` · RUC ${ruc}` : ''}
           </p>
         </div>
         <div className={estilos.bandaCifras}>

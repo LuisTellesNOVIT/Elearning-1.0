@@ -190,7 +190,7 @@ function ContenidoClientes({ perfil }: { perfil: Perfil }) {
             className={estilos.filtro}
             etiqueta="Origen"
             marcador="Todos"
-            opciones={ORIGENES}
+            opciones={deSalud ? ORIGENES.filter((o) => o.valor !== 'emifast') : ORIGENES}
             value={filtros.origen ?? ''}
             onChange={(evento) => {
               filtrar({ origen: evento.target.value });
@@ -280,6 +280,7 @@ function TablaClientes({
   lista: ListaClientes;
   irAPagina: (page: number) => void;
 }) {
+  const deSalud = useMarca().tipo === 'iafas';
   const tx = useTexto();
   const paginas = Math.max(1, Math.ceil(lista.total / lista.por_pagina));
   return (
@@ -293,7 +294,7 @@ function TablaClientes({
       ) : (
         <div className={`fs-tabla-contenedor ${tabla.tarjeta}`}>
           <table className={`fs-tabla ${estilos.empresas}`}>
-            <caption className={estilos.oculto}>{tx('Empresas clientes')}</caption>
+            <caption className={estilos.oculto}>{deSalud ? 'Planes' : 'Empresas clientes'}</caption>
             <thead>
               <tr>
                 <th scope="col">{tx('Empresa')}</th>

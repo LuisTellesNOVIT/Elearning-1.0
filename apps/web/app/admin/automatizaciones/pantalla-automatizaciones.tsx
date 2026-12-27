@@ -30,7 +30,7 @@ import {
 } from './api';
 import estilos from './automatizaciones.module.css';
 import tabla from '../comun/tabla.module.css';
-import { useTexto } from '../../../components/marca';
+import { useMarca, useTexto } from '../../../components/marca';
 
 export function PantallaAutomatizaciones() {
   return (
@@ -181,8 +181,8 @@ function ContenidoAutomatizaciones() {
                     <td data-etiqueta="Regla">
                       <strong>{a.nombre}</strong>
                       <span className={estilos.secundario}>
-                        <b>Cuando</b> {textoCuando(a.evento, a.dias)} <b>→</b> enviar «
-                        {a.mensaje.asunto}»
+                        <b>Cuando</b> {tx(textoCuando(a.evento, a.dias))} <b>→</b> enviar «
+                        {tx(a.mensaje.asunto)}»
                       </span>
                     </td>
                     <td data-etiqueta="Estado">
@@ -360,7 +360,7 @@ function Editor({
             className={estilos.campoMensaje}
             value={mensaje?.plantilla_id ?? ''}
             error={errores.plantilla_id ?? null}
-            opciones={mensajes.map((m) => ({ valor: m.plantilla_id, etiqueta: m.asunto }))}
+            opciones={mensajes.map((m) => ({ valor: m.plantilla_id, etiqueta: tx(m.asunto) }))}
             onChange={(e) => {
               cambiar({ plantilla_id: e.target.value });
             }}
@@ -370,7 +370,8 @@ function Editor({
         <p className={estilos.previa}>
           Vista previa:{' '}
           <b>
-            Cuando {textoCuando(formulario.evento, diasValidos)} → enviar «{mensaje?.asunto ?? '—'}
+            Cuando {tx(textoCuando(formulario.evento, diasValidos))} → enviar «
+            {tx(mensaje?.asunto ?? '—')}
             ».
           </b>
         </p>
@@ -398,12 +399,15 @@ function Editor({
 
 /** Vista previa del mensaje en correo y en WhatsApp (P-113): los textos los define NOVIT. */
 function VistaMensaje({ mensaje, dias }: { mensaje: Mensaje; dias: number | null }) {
+  const tx = useTexto();
+  const deSalud = useMarca().tipo === 'iafas';
+  const ver = (texto: string) => vistaPrevia(tx(texto), dias, deSalud);
   return (
     <div className={estilos.vistas}>
       <figure className={estilos.vista} aria-label="Vista previa del correo">
         <figcaption className={estilos.vistaTitulo}>Correo</figcaption>
-        <p className={estilos.asunto}>{vistaPrevia(mensaje.asunto, dias)}</p>
-        <p className={estilos.cuerpo}>{vistaPrevia(mensaje.cuerpo_correo, dias)}</p>
+        <p className={estilos.asunto}>{ver(mensaje.asunto)}</p>
+        <p className={estilos.cuerpo}>{ver(mensaje.cuerpo_correo)}</p>
       </figure>
       <figure className={estilos.vista} aria-label="Vista previa del WhatsApp">
         <figcaption className={estilos.vistaTitulo}>WhatsApp</figcaption>
@@ -411,9 +415,7 @@ function VistaMensaje({ mensaje, dias }: { mensaje: Mensaje; dias: number | null
           <p className={estilos.cuerpo}>Este mensaje no tiene versión de WhatsApp.</p>
         ) : (
           <>
-            <p className={`${estilos.cuerpo} ${estilos.burbuja}`}>
-              {vistaPrevia(mensaje.cuerpo_whatsapp, dias)}
-            </p>
+            <p className={`${estilos.cuerpo} ${estilos.burbuja}`}>{ver(mensaje.cuerpo_whatsapp)}</p>
             {mensaje.whatsapp_aprobado ? null : (
               <p className={estilos.secundario}>
                 Aún sin aprobar por Meta: mientras tanto sale por correo.

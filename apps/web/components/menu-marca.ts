@@ -9,6 +9,7 @@ import type { OpcionMenu } from '@novit/ui';
 const SOLO_SEGUROS = new Set([
   '/admin/activacion',
   '/admin/practicas',
+  '/admin/integraciones',
   '/consola/activacion',
   '/consola/practicas',
   '/consola/leads',

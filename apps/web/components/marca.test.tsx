@@ -3,6 +3,7 @@ import { menuAdmin, menuConsola } from '@novit/ui';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FormularioIngreso } from '../app/(acceso)/ingresar/formulario-ingreso';
+import { ESTADOS, opcionesDeEstado } from '../app/admin/cursos/api';
 import { ponerMarca } from '../lib/marca';
 import { tituloConMarca } from './marca';
 import { opcionesDeMarca } from './menu-marca';
@@ -60,6 +61,16 @@ describe('RN-ORG-07 · T-173: portal con la marca', () => {
     const sanna = tituloConMarca('Inicio · Escuela de Prevención', marcaPorClave('sanna'));
     expect(sanna).toBe('Inicio · Escuela de Salud');
     expect(tituloConMarca(sanna, marcaPorClave(null))).toBe('Inicio · Escuela de Prevención');
+  });
+
+  it('RN-CUR-04 · T-173: un curso anunciado tiene su etiqueta y solo la aseguradora de salud lo filtra', () => {
+    expect(ESTADOS.anunciado.etiqueta).toBe('Próximamente');
+    expect(opcionesDeEstado(true).map((o) => o.valor)).toContain('anunciado');
+    expect(opcionesDeEstado(false).map((o) => o.valor)).toEqual([
+      'borrador',
+      'publicado',
+      'archivado',
+    ]);
   });
 
   it('T-173: las páginas declaran su título y el nombre del portal se añade según la marca', () => {

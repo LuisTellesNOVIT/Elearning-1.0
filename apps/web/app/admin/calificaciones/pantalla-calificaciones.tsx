@@ -26,7 +26,7 @@ import {
   type TrabajadorCalificaciones,
 } from './api';
 import estilos from './calificaciones.module.css';
-import { useTexto } from '../../../components/marca';
+import { useMarca, useTexto } from '../../../components/marca';
 
 /**
  * `empresaId`: la empresa que abre la consola de clientes (T-70 #411, decisión de #45 y P-99 #197);
@@ -106,6 +106,7 @@ function ContenidoCalificaciones({
   encabezado: ReactNode;
 }) {
   const tx = useTexto();
+  const deSalud = useMarca().tipo === 'iafas';
   const puedeExportar = perfil.permisos.includes('calificacion.exportar');
   // «Matriculados» del curso es del portal admin: la consola no enlaza ahí.
   const puedeMatricular = empresaId === null && perfil.permisos.includes('matricula.gestionar');
@@ -319,7 +320,7 @@ function ContenidoCalificaciones({
                       setVista('trabajador');
                     }}
                   >
-                    <span aria-hidden="true">👷 </span>
+                    <span aria-hidden="true">{deSalud ? '👤' : '👷'} </span>
                     {tx('Por trabajador')}
                   </button>
                   <button
@@ -638,7 +639,7 @@ function VistaTrabajadores({
     <>
       <div className={estilos.barraLista}>
         <span>
-          {lista.total} {lista.total === 1 ? 'trabajador' : 'trabajadores'} · primero los que
+          {lista.total} {tx(lista.total === 1 ? 'trabajador' : 'trabajadores')} · primero los que
           requieren acción
         </span>
         <span>

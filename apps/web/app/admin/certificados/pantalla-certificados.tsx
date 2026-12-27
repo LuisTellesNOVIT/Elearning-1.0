@@ -47,7 +47,7 @@ import {
 import estilos from './certificados.module.css';
 import { ConEncabezado } from '../comun/con-encabezado';
 import tabla from '../comun/tabla.module.css';
-import { useTexto } from '../../../components/marca';
+import { useMarca, useTexto } from '../../../components/marca';
 
 export function PantallaCertificadosAdmin({
   empresaId = null,
@@ -582,7 +582,8 @@ function RevocarCertificado({
 
 /** «Verificar un código»: abre la verificación pública en otra pestaña (RN-CER-01, P-98). */
 function VerificarCodigo() {
-  const tx = useTexto();
+  const { prefijoCertificado, tipo } = useMarca();
+  const ejemploCodigo = `${prefijoCertificado}-${tipo === 'iafas' ? 'PRESIO' : 'SST'}-2026-7KQ2M9XA`;
   const [codigo, setCodigo] = useState('');
   function enviar(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -599,7 +600,7 @@ function VerificarCodigo() {
         <input
           id="verificar-codigo"
           className={`fs-campo__control ${estilos.campoVerificar}`}
-          placeholder={tx('FS-SST-2026-7KQ2M9XA')}
+          placeholder={ejemploCodigo}
           autoComplete="off"
           spellCheck={false}
           maxLength={32}

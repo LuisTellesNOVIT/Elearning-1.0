@@ -113,7 +113,7 @@ export function fechaHoraLima(iso: string): string {
 }
 
 /** Vista previa de un mensaje con valores de ejemplo en vez de sus {{variables}}. */
-export function vistaPrevia(texto: string, dias: number | null): string {
+export function vistaPrevia(texto: string, dias: number | null, deSalud = false): string {
   const ejemplo: Record<string, string> = {
     nombre: 'Juan',
     curso: 'Uso correcto de EPP',
@@ -121,6 +121,13 @@ export function vistaPrevia(texto: string, dias: number | null): string {
     fecha_limite: '15/01/2027',
     vence_en: '15/01/2027',
     dias: String(dias ?? 0),
+    ...(deSalud
+      ? {
+          nombre: 'Rosa',
+          curso: 'Presión alta: mídela y contrólala',
+          enlace: 'https://…/cursos/…',
+        }
+      : {}),
   };
   return texto.replace(/\{\{\s*(\w+)\s*\}\}/g, (todo, v: string) => ejemplo[v] ?? todo);
 }

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { claseLeccion, ejercicioDe, tituloLimpio } from '../../../../../../lib/clase-leccion';
+import { ponerMarca } from '../../../../../../lib/marca';
 import { Ejercicio } from './ejercicios';
 
 const tocar = (nombre: string | RegExp) => {
@@ -28,6 +29,7 @@ beforeEach(() => {
 afterEach(() => {
   // Se desmonta antes de quitar IntersectionObserver: un efecto tardío lo buscaba y fallaba.
   cleanup();
+  ponerMarca(null);
   vi.unstubAllGlobals();
 });
 
@@ -43,6 +45,20 @@ describe('T-152, T-155 · ejercicios interactivos', () => {
     const otra = { tipo: 'texto', titulo: 'Ejercicio: Otro' };
     expect(ejercicioDe(otra)).toBeNull();
     expect(claseLeccion(otra)).toBe('lectura');
+  });
+
+  it('T-173: en la aseguradora de salud se busca un riesgo para la salud, no un peligro', async () => {
+    ponerMarca('sanna');
+    render(
+      <Ejercicio codigo="PRESIO" ejercicio="peligros" html="<p>Escrito</p>" onFinal={vi.fn()} />,
+    );
+    expect(
+      await screen.findByRole('heading', { name: 'Encuentra los 4 riesgos para la salud' }),
+    ).toBeTruthy();
+    tocar('Libreta');
+    expect(screen.getByRole('status').textContent).toContain('Esto no es un riesgo.');
+    expect(document.body.textContent).not.toMatch(/peligro/i);
+    expect(tituloLimpio('[MUESTRA] Ejercicio: Encuentra el peligro')).toBe('Encuentra el riesgo');
   });
 
   it('RN-PRO-02: encontrar los 4 peligros lo completa; lo que está bien no cuenta', async () => {

@@ -10,9 +10,10 @@
  */
 import { LIMITES_EMPRESA, LIMITES_LOGO } from '@novit/reglas';
 import { Alerta, Boton, CampoTexto, Cargando, MarcaPortal, Silueta, Tarjeta } from '@novit/ui';
-import { useTexto } from '../../../components/marca';
+import { useMarca, useTexto } from '../../../components/marca';
 import { type ReactNode, useEffect, useId, useState } from 'react';
 import { type AccionesPortal, PortalConSesion } from '../../../components/portal-con-sesion';
+import { aseguradoraDe } from '../../../lib/marca';
 import {
   type CambiosEmpresa,
   type EmpresaConfiguracion,
@@ -93,6 +94,7 @@ function ContenidoPersonalizacion({
   acciones: AccionesPortal;
 }) {
   const tx = useTexto();
+  const aseguradora = aseguradoraDe(useMarca());
   const [empresa, setEmpresa] = useState<EmpresaConfiguracion | null>(null);
   const [formulario, setFormulario] = useState<Formulario | null>(null);
   const [logo, setLogo] = useState<Logo>({ tipo: 'actual' });
@@ -365,7 +367,7 @@ function ContenidoPersonalizacion({
           Vista previa
         </h2>
         <div className={estilos.vistaMarco} data-testid="vista-previa-marca">
-          <MarcaPortal portal="admin" empresa={vistaPrevia} />
+          <MarcaPortal portal="admin" empresa={vistaPrevia} aseguradora={aseguradora} />
         </div>
         <p className={estilos.vistaNota}>
           {enConsola

@@ -55,7 +55,7 @@ import {
   type ResultadoRecordatorios,
 } from '../recordatorios';
 import { CertificadosYVencimientos, PorCurso } from './pestanas-reportes';
-import { useTexto } from '../../../components/marca';
+import { useMarca, useTexto } from '../../../components/marca';
 import estilos from './reportes.module.css';
 import { CabeceraPantalla } from '../comun/cabecera-pantalla';
 import { ConEncabezado } from '../comun/con-encabezado';
@@ -92,7 +92,7 @@ interface EstadoExportacion {
 }
 
 function ContenidoReportes({ perfil, empresaId }: { perfil: Perfil; empresaId: string | null }) {
-  const tx = useTexto();
+  const deSalud = useMarca().tipo === 'iafas';
   const puedeExportar = perfil.permisos.includes('reporte.exportar');
   const puedeProgramar = perfil.permisos.includes('reporte.programar');
   const [reporte, setReporte] = useState<ReporteAvance | null>(null);
@@ -177,9 +177,9 @@ function ContenidoReportes({ perfil, empresaId }: { perfil: Perfil; empresaId: s
           <>
             <h2 className={estilos.tituloSeccion}>Tableros y reportes de avance</h2>
             <p className={estilos.intro}>
-              {tx(
-                'Control del avance de capacitación de tus trabajadores. Emite reportes para tu cliente y para auditorías SUNAFIL.',
-              )}
+              {deSalud
+                ? 'Cómo avanzan los afiliados de tu plan en sus cursos. Descarga el reporte en PDF o en Excel.'
+                : 'Control del avance de capacitación de tus trabajadores. Emite reportes para tu cliente y para auditorías SUNAFIL.'}
             </p>
           </>
         }
@@ -629,7 +629,7 @@ function Reporte({
         {r.empresa ? (
           <>
             <strong>{r.empresa.razon_social}</strong>
-            {r.empresa.ruc === null ? null : ` · RUC ${r.empresa.ruc}`} ·{' '}
+            {r.empresa.ruc ? ` · RUC ${r.empresa.ruc}` : null} ·{' '}
           </>
         ) : null}
         Periodo: {fechaLarga(r.periodo.desde)} – {fechaLarga(r.periodo.hasta)} · Emitido:{' '}

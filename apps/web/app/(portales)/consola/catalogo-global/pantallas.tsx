@@ -26,7 +26,7 @@ import {
   type CursoLista,
   ErrorApi,
   ESTADOS,
-  type EstadoCurso,
+  opcionesDeEstado,
   pedir,
 } from '../../../admin/cursos/api';
 import { CabeceraPantalla } from '../../../admin/comun/cabecera-pantalla';
@@ -35,17 +35,12 @@ import estilos from '../../../admin/cursos/cursos.module.css';
 import { FormularioCurso } from '../../../admin/cursos/pantalla-cursos';
 import { ProveedorRutasEditor, RUTAS_CONSOLA } from '../../../admin/cursos/rutas-editor';
 import { CantidadPreguntas } from './cantidad-preguntas';
-import { useTexto } from '../../../../components/marca';
+import { useMarca, useTexto } from '../../../../components/marca';
 
 /** Fila de «Catálogo global»: GET /gestion/cursos?catalogo=general. */
 export interface CursoGlobal extends CursoLista {
   empresas_con_matriculas: number;
 }
-
-const OPCIONES_ESTADO = (Object.keys(ESTADOS) as EstadoCurso[]).map((e) => ({
-  valor: e,
-  etiqueta: ESTADOS[e].etiqueta,
-}));
 
 const numero = (n: number) => (n === 0 ? '—' : n.toLocaleString('es-PE'));
 
@@ -90,6 +85,7 @@ export function PantallaEvaluacionGlobal({ cursoId }: { cursoId: string }) {
 }
 
 function ListaCatalogoGlobal() {
+  const deSalud = useMarca().tipo === 'iafas';
   const tx = useTexto();
   const [filtros, setFiltros] = useState({ q: '', estado: '' });
   const [cursos, setCursos] = useState<CursoGlobal[] | null>(null);
@@ -163,7 +159,7 @@ function ListaCatalogoGlobal() {
         <CampoSeleccion
           etiqueta="Estado"
           marcador="Todos los estados"
-          opciones={OPCIONES_ESTADO}
+          opciones={opcionesDeEstado(deSalud)}
           value={filtros.estado}
           onChange={(evento) => {
             setFiltros((f) => ({ ...f, estado: evento.target.value }));

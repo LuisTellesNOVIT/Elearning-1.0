@@ -14,7 +14,7 @@ import { enviarJson, ErrorApi, pedir } from '../usuarios/api';
 
 export { enviarJson, ErrorApi, pedir };
 
-export type EstadoCurso = 'borrador' | 'publicado' | 'archivado';
+export type EstadoCurso = 'borrador' | 'anunciado' | 'publicado' | 'archivado';
 export type NivelCurso = 'basico' | 'intermedio' | 'avanzado';
 export type TipoLeccion = 'video' | 'pdf' | 'presentacion' | 'texto' | 'enlace' | 'scorm';
 
@@ -149,9 +149,16 @@ export const ESTADOS: Record<
   { etiqueta: string; tono: 'exito' | 'info' | 'advertencia' | 'neutro' }
 > = {
   borrador: { etiqueta: 'Borrador', tono: 'neutro' },
+  anunciado: { etiqueta: 'Próximamente', tono: 'info' },
   publicado: { etiqueta: 'Publicado', tono: 'exito' },
   archivado: { etiqueta: 'Archivado', tono: 'advertencia' },
 };
+
+/** Estados del filtro. «Próximamente» solo se usa en la aseguradora de salud (T-173 #626). */
+export const opcionesDeEstado = (deSalud: boolean) =>
+  (Object.keys(ESTADOS) as EstadoCurso[])
+    .filter((e) => deSalud || e !== 'anunciado')
+    .map((e) => ({ valor: e, etiqueta: ESTADOS[e].etiqueta }));
 
 export const NIVELES: Record<NivelCurso, string> = {
   basico: 'Básico',
