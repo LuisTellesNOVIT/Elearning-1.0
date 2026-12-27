@@ -41,11 +41,13 @@ import type { CertificadoPropio } from '../lib/certificados';
 import { fechaLima, type MiMatricula } from '../lib/cursos';
 import { type Logros, miles } from '../lib/logros';
 import { type CifraPerfil, DetalleResumen, type DatosResumen } from './detalle-resumen';
+import { useMarca, useTexto } from './marca';
+import { MiFamilia } from './mi-familia';
 import { FotoPerfil } from './foto-perfil';
 import { InstalarIphone } from './instalar-iphone';
 import estilos from './mi-perfil.module.css';
 import { MisPracticasPerfil } from './mis-practicas';
-import { type AccionesPortal, PortalConSesion } from './portal-con-sesion';
+import { type AccionesPortal, type Familia, PortalConSesion } from './portal-con-sesion';
 
 /** «Mi perfil» dentro del marco de cada portal (trabajador, admin o consola). */
 export function PantallaMiPerfil({ portal }: { portal: Portal }) {
@@ -67,6 +69,8 @@ function datosCompletos(perfil: object): MisDatos | null {
 
 /** GET /me con los datos de «Mis datos». */
 export interface MisDatos {
+  /** Titular de un plan de salud y su familia (T-172 #625). */
+  familia?: Familia | null;
   nombres: string;
   apellido_paterno: string;
   apellido_materno: string | null;
@@ -141,6 +145,8 @@ export function MiPerfil({
     };
   }, [yaCargado]);
 
+  const marca = useMarca();
+
   if (datos === null) {
     return error !== null ? (
       <Alerta tono="error">{error}</Alerta>
@@ -186,7 +192,8 @@ export function MiPerfil({
       <div className={estilos.columnas}>
         <div className={estilos.columna}>
           {logros === null ? null : <Insignias logros={logros} />}
-          {esTrabajador ? <MisPracticasPerfil /> : null}
+          <MiFamilia familia={datos.familia} />
+          {esTrabajador && marca.tipo !== 'iafas' ? <MisPracticasPerfil /> : null}
           <MisDatosTarjeta datos={datos} />
         </div>
         <div className={estilos.columna}>
@@ -465,6 +472,7 @@ export function ResumenTrabajador({
 
 function MisDatosTarjeta({ datos }: { datos: MisDatos }) {
   const apellidos = [datos.apellido_paterno, datos.apellido_materno].filter(Boolean).join(' ');
+  const t = useTexto();
   const filas: [string, string | null][] = [
     ['Nombres', datos.nombres],
     ['Apellidos', apellidos],
@@ -488,7 +496,7 @@ function MisDatosTarjeta({ datos }: { datos: MisDatos }) {
             .filter(([, valor]) => valor !== null)
             .map(([etiqueta, valor]) => (
               <div key={etiqueta} className={estilos.dato}>
-                <dt>{etiqueta}</dt>
+                <dt>{t(etiqueta)}</dt>
                 <dd>{valor}</dd>
               </div>
             ))}

@@ -39,6 +39,8 @@ import {
 import { CamposAdmin, leerAdmin } from './campos-admin';
 import { CabeceraPantalla } from '../../../admin/comun/cabecera-pantalla';
 import tabla from '../../../admin/comun/tabla.module.css';
+import { useMarca, useTexto } from '../../../../components/marca';
+import { SelectorMarca } from '../../../../components/selector-marca';
 import estilos from './clientes.module.css';
 
 /**
@@ -64,6 +66,7 @@ function ContenidoClientes({ perfil }: { perfil: Perfil }) {
   const [busqueda, setBusqueda] = useState('');
   const [lista, setLista] = useState<ListaClientes | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const deSalud = useMarca().tipo === 'iafas';
   const [creando, setCreando] = useState(false);
   const [recarga, setRecarga] = useState(0);
 
@@ -115,12 +118,14 @@ function ContenidoClientes({ perfil }: { perfil: Perfil }) {
       <CabeceraPantalla
         descripcion={
           <p>
-            Empresas clientes con su uso de la plataforma y su cumplimiento de los cursos
-            obligatorios.
+            {deSalud
+              ? 'Planes de salud con su uso de la plataforma y su cumplimiento de los cursos obligatorios.'
+              : 'Empresas clientes con su uso de la plataforma y su cumplimiento de los cursos obligatorios.'}
           </p>
         }
         acciones={
-          puedeCrear ? (
+          // El alta pide RUC y rubro, que un plan de salud no tiene (T-172 #625).
+          puedeCrear && !deSalud ? (
             <Boton
               onClick={() => {
                 setCreando(true);
@@ -132,11 +137,12 @@ function ContenidoClientes({ perfil }: { perfil: Perfil }) {
         }
       />
       {error !== null ? <Alerta tono="error">{error}</Alerta> : null}
+      {perfil.roles.includes('superadmin') ? <SelectorMarca /> : null}
       {lista !== null ? <Indicadores lista={lista} /> : null}
 
       <form
         role="search"
-        aria-label="Buscar clientes"
+        aria-label={deSalud ? 'Buscar planes' : 'Buscar clientes'}
         onSubmit={(evento) => {
           evento.preventDefault();
           filtrar({ q: busqueda.trim() });
@@ -148,7 +154,7 @@ function ContenidoClientes({ perfil }: { perfil: Perfil }) {
             etiqueta="Buscar"
             name="q"
             type="search"
-            placeholder="Razón social o RUC"
+            placeholder={deSalud ? 'Nombre del plan' : 'Razón social o RUC'}
             value={busqueda}
             onChange={(evento) => {
               setBusqueda(evento.target.value);
@@ -164,16 +170,18 @@ function ContenidoClientes({ perfil }: { perfil: Perfil }) {
               filtrar({ estado: evento.target.value });
             }}
           />
-          <CampoSeleccion
-            className={estilos.filtro}
-            etiqueta="Rubro"
-            marcador="Todos"
-            opciones={RUBROS}
-            value={filtros.rubro ?? ''}
-            onChange={(evento) => {
-              filtrar({ rubro: evento.target.value });
-            }}
-          />
+          {deSalud ? null : (
+            <CampoSeleccion
+              className={estilos.filtro}
+              etiqueta="Rubro"
+              marcador="Todos"
+              opciones={RUBROS}
+              value={filtros.rubro ?? ''}
+              onChange={(evento) => {
+                filtrar({ rubro: evento.target.value });
+              }}
+            />
+          )}
           <CampoSeleccion
             className={estilos.filtro}
             etiqueta="Origen"
@@ -210,12 +218,13 @@ function ContenidoClientes({ perfil }: { perfil: Perfil }) {
 }
 
 function Indicadores({ lista }: { lista: ListaClientes }) {
+  const deSalud = useMarca().tipo === 'iafas';
   const i = lista.indicadores;
   const kpis: { titulo: string; valor: string; nota: string; icono: NombreIcono }[] = [
     {
-      titulo: 'Clientes activos',
+      titulo: deSalud ? 'Planes activos' : 'Clientes activos',
       valor: numero(i.clientes_activos),
-      nota: 'empresas activas',
+      nota: deSalud ? 'con acceso a la plataforma' : 'empresas activas',
       icono: 'clientes',
     },
     {
@@ -266,22 +275,23 @@ function TablaClientes({
   lista: ListaClientes;
   irAPagina: (page: number) => void;
 }) {
+  const tx = useTexto();
   const paginas = Math.max(1, Math.ceil(lista.total / lista.por_pagina));
   return (
     <div className={estilos.tabla}>
       {lista.datos.length === 0 ? (
         <Vacio
-          texto="No hay empresas que coincidan con la búsqueda."
+          texto={tx('No hay empresas que coincidan con la búsqueda.')}
           detalle="Prueba con otra razón social, otro RUC o quita filtros."
           icono="lupa"
         />
       ) : (
         <div className={`fs-tabla-contenedor ${tabla.tarjeta}`}>
           <table className={`fs-tabla ${estilos.empresas}`}>
-            <caption className={estilos.oculto}>Empresas clientes</caption>
+            <caption className={estilos.oculto}>{tx('Empresas clientes')}</caption>
             <thead>
               <tr>
-                <th scope="col">Empresa</th>
+                <th scope="col">{tx('Empresa')}</th>
                 <th scope="col">Origen</th>
                 <th scope="col">Estado</th>
                 <th scope="col">Usuarios activos</th>
@@ -301,7 +311,7 @@ function TablaClientes({
       )}
       <Paginacion
         etiqueta="Páginas de clientes"
-        texto={`${numero(lista.total)} empresa${lista.total === 1 ? '' : 's'} · página ${String(lista.pagina)} de ${String(paginas)}`}
+        texto={`${numero(lista.total)} ${tx(lista.total === 1 ? 'empresa' : 'empresas')} · página ${String(lista.pagina)} de ${String(paginas)}`}
         hayAnterior={lista.pagina > 1}
         haySiguiente={lista.pagina < paginas}
         alAnterior={() => {
@@ -345,16 +355,17 @@ function AccesosCliente({ e }: { e: FilaCliente }) {
 }
 
 function Fila({ e }: { e: FilaCliente }) {
+  const tx = useTexto();
   return (
     <tr>
-      <td data-columna="Empresa">
+      <td data-columna={tx('Empresa')}>
         <div className={estilos.celdaEmpresa}>
           <Avatar nombre={e.razon_social} className={estilos.logo} />
           <span className={estilos.textosEmpresa}>
             <Link className={estilos.empresa} href={`/consola/clientes/${e.id}`}>
               {e.razon_social}
             </Link>
-            <span className={estilos.secundario}>RUC {e.ruc}</span>
+            {e.ruc === null ? null : <span className={estilos.secundario}>RUC {e.ruc}</span>}
           </span>
         </div>
       </td>

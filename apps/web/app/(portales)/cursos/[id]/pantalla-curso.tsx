@@ -25,6 +25,7 @@ import { useEffect, useState } from 'react';
 import estilos from '../../../../components/cursos.module.css';
 import { NecesitasConexion, useConexion } from '../../../../components/conexion';
 import { EtiquetaClase, FichaClase, NumeroPaso } from '../../../../components/clase-leccion';
+import { useTexto } from '../../../../components/marca';
 import { DescargaCurso } from '../../../../components/descarga-curso';
 import { PortalConSesion } from '../../../../components/portal-con-sesion';
 import {
@@ -82,6 +83,7 @@ function DetalleCurso({
   abrirResena: boolean;
 }) {
   const { sinConexion, soloDescargas } = useConexion();
+  const t = useTexto();
   const [curso, setCurso] = useState<CursoDetalle | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<{ tono: 'exito' | 'error'; texto: string } | null>(null);
@@ -198,6 +200,8 @@ function DetalleCurso({
   }
 
   const m = curso.mi_matricula;
+  // T-173 (#626): anunciado, sin módulos ni evaluación; no se puede iniciar.
+  const anunciado = curso.estado === 'anunciado';
   // T-149: con la evaluación aprobada, el último paso también se ve terminado.
   const aprobado = m?.estado === 'aprobado';
   const descargado = cursoDescargado(usuarioId, curso.id);
@@ -218,6 +222,7 @@ function DetalleCurso({
           marcas={
             <div className={estilos.marcas}>
               <span className={estilos.marcaCategoria}>{curso.categoria.nombre}</span>
+              {anunciado ? <span className={estilos.marcaProximamente}>Próximamente</span> : null}
               {curso.obligatorio ? (
                 <span className={estilos.marcaObligatorio}>Obligatorio</span>
               ) : null}
@@ -229,20 +234,34 @@ function DetalleCurso({
           <p className={estilos.meta}>
             {[
               duracion(curso.duracion_min),
-              plural(curso.modulos.length, 'módulo', 'módulos'),
-              plural(lecciones, 'lección', 'lecciones'),
+              ...(anunciado
+                ? []
+                : [
+                    plural(curso.modulos.length, 'módulo', 'módulos'),
+                    plural(lecciones, 'lección', 'lecciones'),
+                  ]),
               `Nivel ${NIVEL[curso.nivel] ?? curso.nivel}`,
               ...(curso.estado === 'archivado' ? ['Curso archivado'] : []),
             ].join(' · ')}
           </p>
           <InstructorCurso instructor={curso.instructor} />
-          <ResumenResenas lista={resenas} />
+          {anunciado ? null : <ResumenResenas lista={resenas} />}
           {aviso ? (
             <div role="status">
               <Alerta tono={aviso.tono}>{aviso.texto}</Alerta>
             </div>
           ) : null}
-          {m ? (
+          {anunciado ? (
+            <div className={estilos.anunciado}>
+              <p>
+                <strong>Estamos preparando este curso.</strong> Todavía no se puede llevar: cuando
+                se publique, aparecerá en tu catálogo con el botón «Inscribirme».
+              </p>
+              <Link href="/catalogo" className="fs-boton fs-boton--primario">
+                Ver los cursos disponibles
+              </Link>
+            </div>
+          ) : m ? (
             <div className={estilos.avanceCurso}>
               <BarraProgreso valor={m.avance_pct} etiqueta={`Avance de ${curso.titulo}`} />
               <div className={estilos.pieFila}>
@@ -346,7 +365,7 @@ function DetalleCurso({
               </Boton>
             </div>
           ) : curso.obligatorio ? (
-            <p className={estilos.meta}>Este curso lo asigna tu empresa.</p>
+            <p className={estilos.meta}>{t('Este curso lo asigna tu empresa.')}</p>
           ) : null}
           <p className={estilos.descripcion}>{sinMarcaMuestra(curso.descripcion)}</p>
         </div>
@@ -355,84 +374,90 @@ function DetalleCurso({
       {/* T-93 (#471): dos columnas en escritorio (programa y reseñas; comunidad y habilidades). */}
       <div className={estilos.columnasDetalle}>
         <div className={estilos.columnaDetalle}>
-          <Tarjeta titulo="Programa del curso">
-            {curso.modulos.length === 0 ? (
-              <p className={estilos.meta}>El curso aún no tiene módulos.</p>
-            ) : (
-              <>
-                <p className={estilos.meta}>
-                  Sigue los pasos del 1 al {pasos.evaluacion}, en orden.
-                </p>
-                <ol className={estilos.temario}>
-                  {curso.modulos.map((mod) => (
-                    <li key={mod.id} className={estilos.modulo}>
-                      <h3>{tituloLimpio(mod.titulo)}</h3>
-                      <ol className={estilos.lecciones}>
-                        {mod.lecciones.map((l) => (
-                          <li
-                            key={l.id}
-                            className={
-                              l.mi_progreso === 'completada' ? estilos.leccionCompletada : undefined
-                            }
-                          >
-                            <NumeroPaso
-                              numero={pasos.numero.get(l.id) ?? 0}
-                              hecho={l.mi_progreso === 'completada'}
-                            />
-                            <FichaClase clase={claseLeccion(l)} />
-                            <span className={estilos.leccionNombre}>
-                              {sinConexion && descargado?.lecciones.includes(l.id) ? (
-                                <Link href={rutaLeccion(curso.id, l.id)}>
-                                  {tituloLimpio(l.titulo)}
-                                </Link>
-                              ) : (
-                                tituloLimpio(l.titulo)
-                              )}
-                              <span className={estilos.leccionDatos}>
-                                <EtiquetaClase clase={claseLeccion(l)} /> {duracion(l.duracion_min)}
+          {anunciado ? null : (
+            <Tarjeta titulo="Programa del curso">
+              {curso.modulos.length === 0 ? (
+                <p className={estilos.meta}>El curso aún no tiene módulos.</p>
+              ) : (
+                <>
+                  <p className={estilos.meta}>
+                    Sigue los pasos del 1 al {pasos.evaluacion}, en orden.
+                  </p>
+                  <ol className={estilos.temario}>
+                    {curso.modulos.map((mod) => (
+                      <li key={mod.id} className={estilos.modulo}>
+                        <h3>{tituloLimpio(mod.titulo)}</h3>
+                        <ol className={estilos.lecciones}>
+                          {mod.lecciones.map((l) => (
+                            <li
+                              key={l.id}
+                              className={
+                                l.mi_progreso === 'completada'
+                                  ? estilos.leccionCompletada
+                                  : undefined
+                              }
+                            >
+                              <NumeroPaso
+                                numero={pasos.numero.get(l.id) ?? 0}
+                                hecho={l.mi_progreso === 'completada'}
+                              />
+                              <FichaClase clase={claseLeccion(l)} />
+                              <span className={estilos.leccionNombre}>
+                                {sinConexion && descargado?.lecciones.includes(l.id) ? (
+                                  <Link href={rutaLeccion(curso.id, l.id)}>
+                                    {tituloLimpio(l.titulo)}
+                                  </Link>
+                                ) : (
+                                  tituloLimpio(l.titulo)
+                                )}
+                                <span className={estilos.leccionDatos}>
+                                  <EtiquetaClase clase={claseLeccion(l)} />{' '}
+                                  {duracion(l.duracion_min)}
+                                </span>
                               </span>
-                            </span>
-                            {sinConexion && !descargado?.lecciones.includes(l.id) ? (
-                              <NecesitasConexion />
-                            ) : null}
-                            {l.mi_progreso === 'completada' ? (
-                              <span className={estilos.marcaCompletada}>
-                                <span aria-hidden="true">✓</span> Completada
-                              </span>
-                            ) : l.mi_progreso === 'en_curso' ? (
-                              <span className={estilos.marcaEnCurso}>En curso</span>
-                            ) : null}
-                          </li>
-                        ))}
-                      </ol>
+                              {sinConexion && !descargado?.lecciones.includes(l.id) ? (
+                                <NecesitasConexion />
+                              ) : null}
+                              {l.mi_progreso === 'completada' ? (
+                                <span className={estilos.marcaCompletada}>
+                                  <span aria-hidden="true">✓</span> Completada
+                                </span>
+                              ) : l.mi_progreso === 'en_curso' ? (
+                                <span className={estilos.marcaEnCurso}>En curso</span>
+                              ) : null}
+                            </li>
+                          ))}
+                        </ol>
+                      </li>
+                    ))}
+                    <li className={`${estilos.modulo} ${estilos.moduloEvaluacion}`}>
+                      <NumeroPaso numero={pasos.evaluacion} hecho={aprobado} />
+                      <FichaClase clase="evaluacion" />
+                      <span className={estilos.leccionNombre}>
+                        <strong>Evaluación final</strong>
+                        <span className={estilos.leccionDatos}>
+                          {aprobado
+                            ? 'Es la única que cuenta para tu nota.'
+                            : 'Se habilita al completar las lecciones. Es la única que cuenta para tu nota.'}
+                        </span>
+                      </span>
+                      {aprobado ? (
+                        <span className={estilos.marcaCompletada}>
+                          <span aria-hidden="true">✓</span> Aprobada
+                        </span>
+                      ) : null}
                     </li>
-                  ))}
-                  <li className={`${estilos.modulo} ${estilos.moduloEvaluacion}`}>
-                    <NumeroPaso numero={pasos.evaluacion} hecho={aprobado} />
-                    <FichaClase clase="evaluacion" />
-                    <span className={estilos.leccionNombre}>
-                      <strong>Evaluación final</strong>
-                      <span className={estilos.leccionDatos}>
-                        {aprobado
-                          ? 'Es la única que cuenta para tu nota.'
-                          : 'Se habilita al completar las lecciones. Es la única que cuenta para tu nota.'}
-                      </span>
-                    </span>
-                    {aprobado ? (
-                      <span className={estilos.marcaCompletada}>
-                        <span aria-hidden="true">✓</span> Aprobada
-                      </span>
-                    ) : null}
-                  </li>
-                </ol>
-              </>
-            )}
-            {esMuestra(curso.descripcion) || curso.modulos.some((mod) => esMuestra(mod.titulo)) ? (
-              <p className={estilos.meta}>Este curso tiene contenido de muestra.</p>
-            ) : null}
-          </Tarjeta>
+                  </ol>
+                </>
+              )}
+              {esMuestra(curso.descripcion) ||
+              curso.modulos.some((mod) => esMuestra(mod.titulo)) ? (
+                <p className={estilos.meta}>Este curso tiene contenido de muestra.</p>
+              ) : null}
+            </Tarjeta>
+          )}
 
-          {sinConexion ? null : (
+          {sinConexion || anunciado ? null : (
             <SeccionResenas
               lista={resenas}
               error={errorResenas}

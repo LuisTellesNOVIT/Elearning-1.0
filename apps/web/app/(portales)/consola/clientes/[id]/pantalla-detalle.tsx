@@ -37,6 +37,7 @@ import {
 } from '../api';
 import { CamposAdmin, leerAdmin } from '../campos-admin';
 import { CabeceraCliente } from '../encabezado-cliente';
+import { useMarca, useTexto } from '../../../../../components/marca';
 import estilos from '../clientes.module.css';
 
 /**
@@ -58,6 +59,8 @@ const nombreDe = (a: Pick<AdminEmpresa, 'nombres' | 'apellido_paterno' | 'apelli
   [a.nombres, a.apellido_paterno, a.apellido_materno].filter(Boolean).join(' ');
 
 function ContenidoDetalle({ id, perfil }: { id: string; perfil: Perfil }) {
+  const tx = useTexto();
+  const deSalud = useMarca().tipo === 'iafas';
   const [detalle, setDetalle] = useState<DetalleCliente | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -136,11 +139,15 @@ function ContenidoDetalle({ id, perfil }: { id: string; perfil: Perfil }) {
         id={d.id}
         razonSocial={d.razon_social}
         estado={d.estado}
-        volver={{ ruta: '/consola/clientes', texto: '← Volver a Clientes' }}
+        volver={{
+          ruta: '/consola/clientes',
+          texto: deSalud ? '← Volver a Planes' : '← Volver a Clientes',
+        }}
         detalle={
           <>
-            RUC {d.ruc} · {ETIQUETAS_RUBRO[d.rubro]} · {ETIQUETAS_ORIGEN[d.origen]} · alta el{' '}
-            {fechaCorta(d.creado_en)}
+            {d.ruc === null ? null : `RUC ${d.ruc} · `}
+            {d.rubro === null ? null : `${ETIQUETAS_RUBRO[d.rubro]} · `}{' '}
+            {ETIQUETAS_ORIGEN[d.origen]} · alta el {fechaCorta(d.creado_en)}
           </>
         }
         acciones={
@@ -196,21 +203,28 @@ function ContenidoDetalle({ id, perfil }: { id: string; perfil: Perfil }) {
             icono="escudo"
             tono="exito"
           />
-          <Indicador
-            role="listitem"
-            etiqueta="Planilla SCTR"
-            valor={d.poliza_vigente === null ? '—' : numero(d.poliza_vigente.trabajadores_planilla)}
-            pie="trabajadores en la póliza vigente"
-            icono="documento"
-            tono="neutro"
-          />
+          {deSalud ? null : (
+            <Indicador
+              role="listitem"
+              etiqueta="Planilla SCTR"
+              valor={
+                d.poliza_vigente === null ? '—' : numero(d.poliza_vigente.trabajadores_planilla)
+              }
+              pie="trabajadores en la póliza vigente"
+              icono="documento"
+              tono="neutro"
+            />
+          )}
         </CuadriculaIndicadores>
       </section>
 
       <div className={estilos.paneles}>
-        <Tarjeta titulo="Admins de la empresa" nivelTitulo={3} variante="panel">
+        <Tarjeta titulo={tx('Admins de la empresa')} nivelTitulo={3} variante="panel">
           {d.admins.length === 0 ? (
-            <Vacio texto="La empresa aún no tiene admin." icono="perfil" />
+            <Vacio
+              texto={deSalud ? 'El plan aún no tiene gestor.' : 'La empresa aún no tiene admin.'}
+              icono="perfil"
+            />
           ) : (
             <ul className={estilos.lista}>
               {d.admins.map((a) => (
@@ -255,28 +269,30 @@ function ContenidoDetalle({ id, perfil }: { id: string; perfil: Perfil }) {
             </ul>
           )}
         </Tarjeta>
-        <Tarjeta titulo="Póliza SCTR vigente" nivelTitulo={3} variante="panel">
-          {d.poliza_vigente === null ? (
-            <Vacio texto="La empresa no tiene póliza vigente." icono="documento" />
-          ) : (
-            <dl className={estilos.datos}>
-              <div>
-                <dt>Número</dt>
-                <dd>{d.poliza_vigente.numero}</dd>
-              </div>
-              <div>
-                <dt>Vigencia</dt>
-                <dd>
-                  {dia(d.poliza_vigente.vigencia_desde)} al {dia(d.poliza_vigente.vigencia_hasta)}
-                </dd>
-              </div>
-              <div>
-                <dt>Trabajadores en planilla</dt>
-                <dd>{numero(d.poliza_vigente.trabajadores_planilla)}</dd>
-              </div>
-            </dl>
-          )}
-        </Tarjeta>
+        {deSalud ? null : (
+          <Tarjeta titulo="Póliza SCTR vigente" nivelTitulo={3} variante="panel">
+            {d.poliza_vigente === null ? (
+              <Vacio texto="La empresa no tiene póliza vigente." icono="documento" />
+            ) : (
+              <dl className={estilos.datos}>
+                <div>
+                  <dt>Número</dt>
+                  <dd>{d.poliza_vigente.numero}</dd>
+                </div>
+                <div>
+                  <dt>Vigencia</dt>
+                  <dd>
+                    {dia(d.poliza_vigente.vigencia_desde)} al {dia(d.poliza_vigente.vigencia_hasta)}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Trabajadores en planilla</dt>
+                  <dd>{numero(d.poliza_vigente.trabajadores_planilla)}</dd>
+                </div>
+              </dl>
+            )}
+          </Tarjeta>
+        )}
       </div>
 
       {d.puede_nombrar_admin ? (

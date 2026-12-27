@@ -14,7 +14,11 @@
  */
 import {
   CLAVE_MARCA_PREDETERMINADA,
-  conVocabulario, type LogoMarca, marcaPorClave, MARCAS, type MarcaPortal } from '@novit/reglas';
+  type LogoMarca,
+  MARCAS,
+  type MarcaPortal,
+  textoDeMarca,
+} from '@novit/reglas';
 import type { MarcaAseguradora } from '@novit/ui';
 import { variablesDeColor } from '@novit/ui';
 
@@ -31,7 +35,6 @@ export const CLAVES_MARCA = Object.keys(MARCAS);
  */
 const EXTRAS: Readonly<Record<string, string>> = {
   sanna: [
-    '--color-acento: #35AD55;',
     '--tinte-suave: #E6F5EC;',
     '--tinte-medio: #CFEBDB;',
     '--primario-degradado: #007A41;',
@@ -44,7 +47,7 @@ const EXTRAS: Readonly<Record<string, string>> = {
 const CSS_LETRA =
   "@font-face {\nfont-family: 'Geist';\nsrc: url('/fuentes/geist-latin.woff2') format('woff2');\nfont-weight: 100 900;\nfont-display: swap;\n}";
 
-/** Logos que el registro de `@novit/reglas` aún no trae (SANNA: enviado por NOVIT el 27/12/2026). */
+/** En pantalla, el logo de SANNA va en SVG; el registro trae el PNG de los correos. */
 const LOGOS: Readonly<Record<string, LogoMarca>> = {
   sanna: {
     color: '/marca/sanna-logo.svg',
@@ -62,7 +65,7 @@ export const CSS_MARCAS = Object.values(MARCAS)
   .filter((m) => m.clave !== CLAVE_MARCA_PREDETERMINADA)
   .map(
     (m) =>
-      `html[data-marca='${m.clave}'] {\n${variablesDeColor(m.colores)}\n${EXTRAS[m.clave] ?? ''}\n}\n` +
+      `html[data-marca='${m.clave}'] {\n${variablesDeColor(m.colores)}\n--color-acento: ${m.acento};\n${EXTRAS[m.clave] ?? ''}\n}\n` +
       // Lo que el HTML trae escrito con otra marca no se ve hasta que la pantalla responde.
       `html[data-marca='${m.clave}'] [data-marca-html]:not([data-marca-html='${m.clave}']) {\nvisibility: hidden;\n}`,
   )
@@ -131,8 +134,7 @@ export function suscribirMarca(oyente: () => void): () => void {
 }
 
 /** Marca puesta en <html>; null si es la predeterminada sin elegir. */
-export const marcaPuesta = (): string | null =>
-  document.documentElement.getAttribute('data-marca');
+export const marcaPuesta = (): string | null => document.documentElement.getAttribute('data-marca');
 
 export function marcaGuardada(): string | null {
   try {
@@ -187,7 +189,7 @@ function marcaEnUso(): string | null {
   return typeof document === 'undefined' ? null : marcaPuesta();
 }
 
-/** Palabras que `conVocabulario` no cubre y que se leen en las pantallas de una IAFAS. */
+/** Palabras que `textoDeMarca` no cubre y que se leen en las pantallas de una IAFAS. */
 type Reemplazo = string | ((coincidencia: string, ...grupos: string[]) => string);
 const EN_IAFAS: readonly (readonly [RegExp, Reemplazo])[] = [
   [/\bAdmin(?:istrador)? de empresa\b|\bAdmin empresa\b/g, 'Gestor del plan'],
@@ -198,6 +200,7 @@ const EN_IAFAS: readonly (readonly [RegExp, Reemplazo])[] = [
   [/\b([Ll])a sede\b/g, (_: string, l: string) => (l === 'L' ? 'El grupo' : 'el grupo')],
   [/\b([Ll])as sedes\b/g, '$1os grupos'],
   [/\b([Ss])ede(s?)\b/g, (_: string, s: string, p: string) => (s === 'S' ? 'Grupo' : 'grupo') + p],
+  [/\b[Pp]anel de empresa\b/g, 'panel del plan'],
   [/\bPuestos\b/g, 'Perfiles'],
   [/\bpuestos\b/g, 'perfiles'],
   [/\bPuesto\b/g, 'Perfil'],
@@ -206,20 +209,18 @@ const EN_IAFAS: readonly (readonly [RegExp, Reemplazo])[] = [
 ];
 
 /** Texto escrito para FeSeguros, dicho con las palabras y los nombres de la marca. */
-export function textoDeMarca(texto: string, m: MarcaPortal): string {
-  if (m.clave === CLAVE_MARCA_PREDETERMINADA) return texto;
-  const base = marcaPorClave(null);
-  let dicho = texto.replaceAll(base.nombrePortal, m.nombrePortal).replaceAll(base.nombre, m.nombre);
-  if (m.tipo !== 'iafas') return dicho;
+export function textoEnPantalla(texto: string, m: MarcaPortal): string {
+  if (m.tipo !== 'iafas') return textoDeMarca(texto, m);
+  let dicho = texto;
   for (const [de, a] of EN_IAFAS) {
     dicho = typeof a === 'string' ? dicho.replace(de, a) : dicho.replace(de, a);
   }
-  return conVocabulario(dicho, m.tipo);
+  return textoDeMarca(dicho, m);
 }
 
 /** La marca como la esperan los componentes de `@novit/ui`. */
 export function aseguradoraDe(m: MarcaPortal): MarcaAseguradora {
-  const logo = m.logo ?? LOGOS[m.clave] ?? null;
+  const logo = LOGOS[m.clave] ?? m.logo;
   return {
     razon_social: m.nombre,
     nombre_portal: m.nombrePortal,

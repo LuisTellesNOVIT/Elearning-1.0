@@ -3,6 +3,7 @@ import { Alerta, Tarjeta } from '@novit/ui';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { rutaIngresar } from '../../../lib/marca';
 import { tokenVigente } from '../../../lib/sesion';
 import { ErrorApi, type Exportacion, obtenerExportacion } from '../../admin/calificaciones/api';
 import { recordarDestino } from '../../../lib/volver';

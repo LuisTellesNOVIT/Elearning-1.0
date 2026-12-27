@@ -52,7 +52,7 @@ export interface ReporteAvance {
   fecha_corte: string;
   periodo: { desde: string; hasta: string };
   alcance: 'sede' | 'empresa' | 'aseguradora' | 'todo';
-  empresa: { id: string; razon_social: string; ruc: string } | null;
+  empresa: { id: string; razon_social: string; ruc: string | null } | null;
   indicadores: {
     cumplimiento: Cumplimiento;
     trabajadores: { trabajadores: number; al_dia: number };

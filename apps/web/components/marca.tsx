@@ -1,11 +1,6 @@
 'use client';
 /** Marca de la aseguradora en las pantallas (T-173 #626, RN-ORG-07). La resolución está en lib/marca.ts. */
-import {
-  CLAVE_MARCA_PREDETERMINADA,
-  marcaPorClave,
-  MARCAS,
-  type MarcaPortal,
-} from '@novit/reglas';
+import { CLAVE_MARCA_PREDETERMINADA, marcaPorClave, MARCAS, type MarcaPortal } from '@novit/reglas';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useLayoutEffect, useSyncExternalStore } from 'react';
 import {
@@ -15,7 +10,7 @@ import {
   ponerMarca,
   resolverMarca,
   suscribirMarca,
-  textoDeMarca,
+  textoEnPantalla,
 } from '../lib/marca';
 import { llamarApi } from '../lib/sesion';
 
@@ -36,7 +31,14 @@ export function useMarca(): MarcaPortal {
  */
 export function useTexto(): (texto: string) => string {
   const m = useMarca();
-  return useCallback((texto: string) => textoDeMarca(texto, m), [m]);
+  return useCallback((texto: string) => textoEnPantalla(texto, m), [m]);
+}
+
+/** Marca que viene en un dato público (certificado, encuesta, activación); no se recuerda. */
+export function useMarcaDe(clave: string | undefined): void {
+  useEffect(() => {
+    if (clave !== undefined) ponerMarca(clave);
+  }, [clave]);
 }
 
 const PREDETERMINADA = marcaPorClave(null);

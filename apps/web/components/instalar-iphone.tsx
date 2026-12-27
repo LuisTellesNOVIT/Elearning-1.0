@@ -1,5 +1,6 @@
 'use client';
 import { useSyncExternalStore } from 'react';
+import { useMarca } from './marca';
 import estilos from './instalar-iphone.module.css';
 
 /**
@@ -25,7 +26,9 @@ const sinCambios = () => () => undefined;
  */
 export function InstalarIphone() {
   const visible = useSyncExternalStore(sinCambios, puedeInstalarEnIphone, () => false);
-  if (!visible) return null;
+  const marca = useMarca();
+  // El ícono instalable es el de la marca predeterminada (T-173 #626).
+  if (!visible || marca.tipo === 'iafas') return null;
   return (
     <details className={estilos.instalar}>
       <summary>Instalar en tu iPhone o iPad</summary>

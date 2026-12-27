@@ -44,6 +44,7 @@ import { FormularioUsuario } from './formulario-usuario';
 import { ImportarUsuarios } from './importar-usuarios';
 import { textoUltimoAcceso } from './ultimo-acceso';
 import { CabeceraPantalla } from '../comun/cabecera-pantalla';
+import { useTexto } from '../../../components/marca';
 import estilos from './usuarios.module.css';
 import '../comun/tabla-adaptable.css';
 
@@ -106,6 +107,7 @@ const textoBaja = (n: number) =>
  * «Avance» y «Ver perfil» (T-81 #436; P-178 #433, punto 5).
  */
 export function ListaUsuariosAdmin({ sedes, areas, puestos, puedeGestionar }: Props) {
+  const tx = useTexto();
   const [panel, setPanel] = useState<Panel>('lista');
   const [filtros, setFiltros] = useState({ q: '', sede_id: '', area_id: '', estado: '' });
   const [pagina, setPagina] = useState(1);
@@ -301,8 +303,8 @@ export function ListaUsuariosAdmin({ sedes, areas, puestos, puedeGestionar }: Pr
           }}
         />
         <CampoSeleccion
-          etiqueta="Sede"
-          marcador="Todas las sedes"
+          etiqueta={tx('Sede')}
+          marcador={tx('Todas las sedes')}
           opciones={sedes.map((s) => ({ valor: s.id, etiqueta: s.nombre }))}
           value={filtros.sede_id}
           onChange={(evento) => {
@@ -445,7 +447,7 @@ export function ListaUsuariosAdmin({ sedes, areas, puestos, puedeGestionar }: Pr
                     </th>
                   ) : null}
                   <th scope="col">Usuario</th>
-                  <th scope="col">Sede / Puesto</th>
+                  <th scope="col">{tx('Sede / Puesto')}</th>
                   <th scope="col">Rol</th>
                   <th scope="col">Último acceso</th>
                   <th scope="col">Avance</th>
@@ -487,16 +489,16 @@ export function ListaUsuariosAdmin({ sedes, areas, puestos, puedeGestionar }: Pr
                         </div>
                       </div>
                     </td>
-                    <td data-titulo="Sede / Puesto" data-columna="Sede / Puesto">
+                    <td data-titulo={tx('Sede / Puesto')} data-columna={tx('Sede / Puesto')}>
                       <div>
-                        {u.sede?.nombre ?? 'Sin sede'}
+                        {u.sede?.nombre ?? tx('Sin sede')}
                         <div className="usuarios-persona__detalle">
-                          {u.puesto?.nombre ?? 'Sin puesto'}
+                          {u.puesto?.nombre ?? tx('Sin puesto')}
                         </div>
                       </div>
                     </td>
                     <td data-titulo="Rol" data-columna="Rol">
-                      {u.roles.map((r) => ROLES[r.clave] ?? r.clave).join(', ')}
+                      {u.roles.map((r) => tx(ROLES[r.clave] ?? r.clave)).join(', ')}
                     </td>
                     <td data-titulo="Último acceso" data-columna="Último acceso">
                       {textoUltimoAcceso(u.ultimo_acceso)}

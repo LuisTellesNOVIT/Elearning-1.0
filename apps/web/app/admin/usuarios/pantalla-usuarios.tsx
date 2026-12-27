@@ -1,4 +1,5 @@
 'use client';
+import { useTexto } from '../../../components/marca';
 import { Alerta, Pestanas } from '@novit/ui';
 import { useCallback, useEffect, useState } from 'react';
 import { type Perfil, PortalConSesion } from '../../../components/portal-con-sesion';
@@ -47,6 +48,7 @@ function ContenidoUsuarios({ perfil }: { perfil: Perfil }) {
     void cargarCatalogos();
   }, [cargarCatalogos]);
 
+  const tx = useTexto();
   const puedeGestionar = perfil.roles.some((c) => GESTIONAN.has(c));
 
   return (
@@ -61,7 +63,7 @@ function ContenidoUsuarios({ perfil }: { perfil: Perfil }) {
         pestanas={[
           {
             id: 'usuarios',
-            etiqueta: 'Usuarios',
+            etiqueta: tx('Usuarios'),
             contenido: (
               <ListaUsuariosAdmin
                 sedes={catalogos.sedes}
@@ -73,7 +75,7 @@ function ContenidoUsuarios({ perfil }: { perfil: Perfil }) {
           },
           {
             id: 'estructura',
-            etiqueta: 'Sedes, áreas y puestos',
+            etiqueta: tx('Sedes, áreas y puestos'),
             contenido: (
               <Estructura
                 sedes={catalogos.sedes}

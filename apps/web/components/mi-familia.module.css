@@ -1,0 +1,52 @@
+/* «Mi familia» en Inicio y en Mi perfil del titular (T-173 #626). */
+.familia {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio-l, 16px);
+  background: var(--color-superficie);
+  box-shadow: var(--sombra-suave);
+}
+
+.familia p {
+  margin: 0;
+}
+
+.titulo {
+  margin: 0;
+  font-size: var(--texto-bloque, 1.0625rem);
+  font-weight: 700;
+}
+
+.ayuda,
+.detalle {
+  color: var(--color-texto-suave);
+  font-size: 0.875rem;
+}
+
+.lista {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lista li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.datos {
+  display: grid;
+  min-width: 0;
+}
+
+.nombre {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}

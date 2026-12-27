@@ -37,8 +37,9 @@ export interface IndicadoresCliente {
 export interface FilaCliente {
   id: string;
   razon_social: string;
-  ruc: string;
-  rubro: RubroEmpresa;
+  /** Nulos en un plan de salud (T-172 #625). */
+  ruc: string | null;
+  rubro: RubroEmpresa | null;
   origen: OrigenEmpresa;
   estado: EstadoEmpresa;
   usuarios_activos: number;
@@ -79,8 +80,9 @@ export interface AdminEmpresa {
 export interface DetalleCliente {
   id: string;
   razon_social: string;
-  ruc: string;
-  rubro: RubroEmpresa;
+  /** Nulos en un plan de salud (T-172 #625). */
+  ruc: string | null;
+  rubro: RubroEmpresa | null;
   origen: OrigenEmpresa;
   estado: EstadoEmpresa;
   creado_en: string;

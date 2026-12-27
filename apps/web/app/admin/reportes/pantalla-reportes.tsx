@@ -55,6 +55,7 @@ import {
   type ResultadoRecordatorios,
 } from '../recordatorios';
 import { CertificadosYVencimientos, PorCurso } from './pestanas-reportes';
+import { useTexto } from '../../../components/marca';
 import estilos from './reportes.module.css';
 import { CabeceraPantalla } from '../comun/cabecera-pantalla';
 import { ConEncabezado } from '../comun/con-encabezado';
@@ -532,6 +533,7 @@ function Reporte({
   puedeRecordar?: boolean;
 }) {
   const i = r.indicadores;
+  const tx = useTexto();
   const [recordando, setRecordando] = useState<string | null>(null);
   const [recordatorio, setRecordatorio] = useState<ResultadoRecordatorios | null>(null);
   const [errorRecordatorio, setErrorRecordatorio] = useState<string | null>(null);
@@ -540,12 +542,12 @@ function Reporte({
   const idSede = useId();
   const idEstado = useId();
   const sedes = useMemo(
-    () => [...new Set(r.trabajadores.map((t) => t.sede ?? 'Sin sede'))].sort(),
-    [r.trabajadores],
+    () => [...new Set(r.trabajadores.map((t) => t.sede ?? tx('Sin sede')))].sort(),
+    [r.trabajadores, tx],
   );
   const filtrados = r.trabajadores.filter(
     (t) =>
-      (sede === '' || (t.sede ?? 'Sin sede') === sede) &&
+      (sede === '' || (t.sede ?? tx('Sin sede')) === sede) &&
       (estado === '' || t.estado.codigo === estado),
   );
   const atrasados = filtrados.filter((t) => REQUIEREN_RECORDATORIO.has(t.estado.codigo));
@@ -555,7 +557,7 @@ function Reporte({
     setRecordatorio(null);
     setErrorRecordatorio(null);
     if (ids.length === 0) {
-      setErrorRecordatorio('No hay trabajadores atrasados o vencidos con estos filtros.');
+      setErrorRecordatorio(tx('No hay trabajadores atrasados o vencidos con estos filtros.'));
       return;
     }
     if (!window.confirm(pregunta)) return;
@@ -621,7 +623,8 @@ function Reporte({
       <p className={estilos.periodo}>
         {r.empresa ? (
           <>
-            <strong>{r.empresa.razon_social}</strong> · RUC {r.empresa.ruc} ·{' '}
+            <strong>{r.empresa.razon_social}</strong>
+            {r.empresa.ruc === null ? null : ` · RUC ${r.empresa.ruc}`} ·{' '}
           </>
         ) : null}
         Periodo: {fechaLarga(r.periodo.desde)} – {fechaLarga(r.periodo.hasta)} · Emitido:{' '}
@@ -634,9 +637,9 @@ function Reporte({
         <ul className={estilos.kpis}>
           {kpis.map((k) => (
             <li key={k.titulo} className={`${estilos.kpi} ${k.clase ?? ''}`}>
-              <span className={estilos.kpiTitulo}>{k.titulo}</span>
+              <span className={estilos.kpiTitulo}>{tx(k.titulo)}</span>
               <span className={estilos.kpiValor}>{k.valor}</span>
-              <span className={estilos.kpiNota}>{k.nota}</span>
+              <span className={estilos.kpiNota}>{tx(k.nota)}</span>
             </li>
           ))}
         </ul>
@@ -646,7 +649,7 @@ function Reporte({
         <Tarjeta titulo="Cumplimiento por área">
           <ListaGrupos grupos={r.por_area} ranking={false} />
         </Tarjeta>
-        <Tarjeta titulo="Ranking de sedes">
+        <Tarjeta titulo={tx('Ranking de sedes')}>
           <ListaGrupos grupos={r.por_sede} ranking />
         </Tarjeta>
       </div>
@@ -688,9 +691,9 @@ function Reporte({
         )}
       </Tarjeta>
 
-      <Tarjeta titulo={`Avance por trabajador (${numero(r.trabajadores.length)})`}>
+      <Tarjeta titulo={`${tx('Avance por trabajador')} (${numero(r.trabajadores.length)})`}>
         <div className={estilos.filtros}>
-          <label htmlFor={idSede}>Sede</label>
+          <label htmlFor={idSede}>{tx('Sede')}</label>
           <select
             id={idSede}
             value={sede}
@@ -698,7 +701,7 @@ function Reporte({
               setSede(e.target.value);
             }}
           >
-            <option value="">Todas las sedes</option>
+            <option value="">{tx('Todas las sedes')}</option>
             {sedes.map((s) => (
               <option key={s} value={s}>
                 {s}
@@ -744,14 +747,14 @@ function Reporte({
           {errorRecordatorio !== null ? <Alerta tono="error">{errorRecordatorio}</Alerta> : null}
         </div>
         {filtrados.length === 0 ? (
-          <p className={estilos.vacio}>Ningún trabajador con estos filtros.</p>
+          <p className={estilos.vacio}>{tx('Ningún trabajador con estos filtros.')}</p>
         ) : (
           <div className={`fs-tabla-contenedor ${estilos.tablaDesplazable}`}>
             <table className={`fs-tabla ${estilos.tabla}`}>
               <thead>
                 <tr>
-                  <th scope="col">Trabajador</th>
-                  <th scope="col">Sede</th>
+                  <th scope="col">{tx('Trabajador')}</th>
+                  <th scope="col">{tx('Sede')}</th>
                   <th scope="col">Avance</th>
                   <th scope="col">Venc.</th>
                   <th scope="col">Nota</th>
@@ -770,7 +773,7 @@ function Reporte({
                       <span className={estilos.nombre}>{t.nombre}</span>
                       <span className={estilos.cargo}>{t.cargo ?? 'Sin cargo'}</span>
                     </th>
-                    <td data-columna="Sede">{t.sede ?? 'Sin sede'}</td>
+                    <td data-columna={tx('Sede')}>{t.sede ?? tx('Sin sede')}</td>
                     <td data-columna="Avance">
                       {t.avance.cumplen}/{t.avance.asignados} · {porcentaje(t.avance.porcentaje)}
                     </td>

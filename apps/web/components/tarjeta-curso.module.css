@@ -282,3 +282,16 @@
     transform: none;
   }
 }
+
+/* Curso anunciado, sin contenido todavía (T-173 #626). */
+.proximamente {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--color-profundo);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+}

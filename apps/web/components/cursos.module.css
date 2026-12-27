@@ -1191,3 +1191,26 @@
   height: 200px;
   border-radius: 0;
 }
+
+/* Curso anunciado, sin contenido todavía (T-173 #626). */
+.marcaProximamente {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--color-texto);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.anunciado {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: var(--radio-m, 12px);
+  background: var(--color-fondo-resaltado);
+}
+
+.anunciado p {
+  margin: 0;
+}

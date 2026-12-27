@@ -14,7 +14,7 @@
  * T-110 (#517): al cambiar de pantalla el marco usa el perfil recordado en memoria; antes quedaba en
  * blanco hasta recibir otra vez GET /me y recién entonces se pedían los datos.
  */
-import { MENSAJES_DESCARGA } from '@novit/reglas';
+import { MENSAJES_DESCARGA, type MarcaPortal, vocabularioDe } from '@novit/reglas';
 import {
   Alerta,
   filtrarMenu,
@@ -38,6 +38,7 @@ import {
   sinRed,
 } from '../lib/descargas';
 import { enviarPendientes, hayPendientes } from '../lib/reproductor';
+import { aseguradoraDe, marcaDelPerfil, rutaIngresar } from '../lib/marca';
 import {
   cerrarSesion,
   destinoDe,
@@ -55,6 +56,8 @@ import { CampanaConSesion } from './campana-con-sesion';
 import { EnlaceMenu } from './enlace-menu';
 import { completarCierrePendiente } from './cierre-pendiente';
 import { ContextoConexion } from './conexion';
+import { useMarca } from './marca';
+import { opcionesDeMarca } from './menu-marca';
 
 export interface Perfil {
   id: string;
@@ -75,6 +78,28 @@ export interface Perfil {
     /** URL firmada de 15 minutos (P-117, #216). */
     logo_url: string | null;
   } | null;
+  /** Marca del usuario (T-172 #625); el superadmin no tiene, y un perfil guardado puede no traerla. */
+  aseguradora?: AseguradoraPerfil | null;
+  /** Titular y su familia (T-172 #625), solo en planes de salud. */
+  familia?: Familia | null;
+}
+
+export interface AseguradoraPerfil {
+  clave: string;
+  tipo: 'seguros' | 'iafas';
+  razon_social: string;
+  nombre_portal: string;
+}
+
+export interface Familia {
+  titular: boolean;
+  integrantes: {
+    id: string;
+    nombre: string;
+    parentesco: 'conyuge' | 'hijo' | 'padre_madre' | 'otro' | null;
+    cursos_aprobados: number;
+    cursos_en_curso: number;
+  }[];
 }
 
 /** Acciones del marco que una pantalla puede usar (p. ej. Personalización, HU-A13 #83). */
@@ -94,6 +119,14 @@ const NOMBRE_ROL: Record<string, string> = {
   supervisor: 'Supervisor',
   trabajador: 'Trabajador',
 };
+
+/** En una IAFAS el rol se lee como en su plan: «Afiliado», «Gestor del plan» (T-173 #626). */
+function nombreDelRol(rol: string, marca: MarcaPortal): string {
+  if (marca.tipo !== 'iafas') return NOMBRE_ROL[rol] ?? '';
+  if (rol === 'admin_aseguradora') return `Administrador ${marca.nombre}`;
+  const roles: Readonly<Record<string, string | undefined>> = vocabularioDe(marca.tipo).roles;
+  return roles[rol] ?? '';
+}
 
 const ORDEN_ROLES = [
   'superadmin',
@@ -138,12 +171,19 @@ export function PortalConSesion({
 }) {
   const router = useRouter();
   const ruta = usePathname();
+  const marca = useMarca();
   const [perfil, setPerfil] = useState<Perfil | null>(() => perfilRecordado(portal));
   const [fresco, setFresco] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Abrió sin comprobar la sesión (sin red) o el navegador perdió la conexión después.
   const [abrioSinRed, setAbrioSinRed] = useState(false);
   const [redCaida, setRedCaida] = useState(false);
+
+  // T-173 (#626): los colores, el nombre y las palabras son los de la aseguradora de la persona.
+  const aseguradoraPerfil = perfil?.aseguradora;
+  useEffect(() => {
+    marcaDelPerfil(aseguradoraPerfil);
+  }, [aseguradoraPerfil]);
 
   useEffect(() => {
     // Si el componente se desmonta antes de la respuesta, no se actualiza el estado.
@@ -287,19 +327,23 @@ export function PortalConSesion({
   return (
     <MarcoPortal
       portal={portal}
-      opciones={[
-        ...filtrarMenu(portal, perfil.permisos, perfil.roles),
-        ...opcionOtroPortal(perfil, portal),
-      ]}
+      opciones={opcionesDeMarca(
+        [
+          ...filtrarMenu(portal, perfil.permisos, perfil.roles),
+          ...opcionOtroPortal(perfil, portal),
+        ],
+        marca,
+      )}
       rutaActual={ruta}
       titulo={titulo}
       usuario={{
         nombre: `${perfil.nombres} ${perfil.apellido_paterno}`,
-        detalle: NOMBRE_ROL[rolPrincipal] ?? '',
+        detalle: nombreDelRol(rolPrincipal, marca),
         // Sin red la URL firmada ya venció: se ven las iniciales.
         foto: sinConexion ? null : (perfil.foto_url ?? null),
       }}
       empresa={portal === 'consola' ? null : perfil.empresa}
+      aseguradora={aseguradoraDe(marca)}
       // T-100 (#489): en la consola, la ficha del admin de aseguradora muestra la aseguradora.
       consola={perfil.roles.includes('superadmin') ? 'novit' : 'aseguradora'}
       Enlace={EnlaceMenu}

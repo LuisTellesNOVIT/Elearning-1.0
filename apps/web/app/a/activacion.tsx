@@ -23,6 +23,8 @@ import {
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type SubmitEvent, useEffect, useState } from 'react';
+import { useClaveMarca, useMarca, useMarcaDe, useTexto } from '../../components/marca';
+import { aseguradoraDe, conMarca, rutaIngresar } from '../../lib/marca';
 import { guardarTokens, llamarApi, mensajeDe, type ErrorApi, type Tokens } from '../../lib/sesion';
 import { rutaEnlaceEmpresa, rutaEnlacePersonal } from './rutas-activacion';
 import estilos from './activacion.module.css';
@@ -34,7 +36,9 @@ interface Enlace {
   empresa: string;
   nombre_portal: string | null;
   logo_url: string | null;
-  poliza_numero: string;
+  /** Nulo en un plan de salud (T-172 #625). */
+  poliza_numero: string | null;
+  aseguradora?: { clave: string } | null;
   canal_origen: string;
   sedes: { id: string; nombre: string }[];
 }
@@ -115,6 +119,11 @@ interface PropsActivacion {
 
 export function Activacion({ codigo, origen, token }: PropsActivacion) {
   const router = useRouter();
+  const t = useTexto();
+  const marca = useMarca();
+  const claveMarca = useClaveMarca();
+  const ingresar = rutaIngresar(claveMarca);
+  const deSalud = marca.tipo === 'iafas';
   const [paso, setPaso] = useState<Paso>('cargando');
   const [enlace, setEnlace] = useState<Enlace | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -439,6 +448,9 @@ export function Activacion({ codigo, origen, token }: PropsActivacion) {
     ir('enviada');
   }
 
+  // T-173 (#626): la activación se ve con la marca del plan o de la empresa del enlace.
+  useMarcaDe(enlace?.aseguradora?.clave);
+
   const progreso = PROGRESO[paso];
   const empresaVisible = enlace ? enlace.nombre_portal?.trim() || enlace.empresa : '';
   const documento = documentoVisible(tipo, numero);
@@ -449,7 +461,7 @@ export function Activacion({ codigo, origen, token }: PropsActivacion) {
       <main className={estilos.pantalla} id="contenido">
         {/* T-93 (#471): encabezado azul noche con el logo blanco y la barra de 5 pasos (DF 4.14). */}
         <header className={estilos.cabecera}>
-          <LogoAseguradora variante="blanco" alto={24} />
+          <LogoAseguradora variante="blanco" alto={24} aseguradora={aseguradoraDe(marca)} />
           {enlace?.logo_url ? (
             // La placa blanca va en un contenedor: el logo sigue más pequeño que el de FeSeguros (P-117).
             <span className={estilos.placaLogo}>
@@ -464,8 +476,12 @@ export function Activacion({ codigo, origen, token }: PropsActivacion) {
           {enlace ? (
             <p className={estilos.empresa}>
               {empresaVisible}
-              <br />
-              Póliza SCTR {enlace.poliza_numero}
+              {enlace.poliza_numero !== null && !deSalud ? (
+                <>
+                  <br />
+                  Póliza SCTR {enlace.poliza_numero}
+                </>
+              ) : null}
             </p>
           ) : null}
         </header>
@@ -511,11 +527,13 @@ export function Activacion({ codigo, origen, token }: PropsActivacion) {
               <div className={estilos.bienvenida}>
                 <p className={estilos.antetitulo}>BIENVENIDO</p>
                 <h1 className={estilos.tituloBienvenida}>
-                  Activa tu cuenta y lleva tus cursos de seguridad
+                  {deSalud
+                    ? 'Activa tu cuenta y lleva tus cursos de salud'
+                    : 'Activa tu cuenta y lleva tus cursos de seguridad'}
                 </h1>
                 <p>
-                  Tu empresa ya te inscribió con tu SCTR. Solo necesitas tu documento y un correo
-                  electrónico. Toma menos de un minuto.
+                  {deSalud ? 'Tu plan ya te inscribió.' : 'Tu empresa ya te inscribió con tu SCTR.'}{' '}
+                  Solo necesitas tu documento y un correo electrónico. Toma menos de un minuto.
                 </p>
               </div>
               {error ? <Alerta tono="error">{error}</Alerta> : null}
@@ -545,9 +563,13 @@ export function Activacion({ codigo, origen, token }: PropsActivacion) {
                 {cargando ? 'Buscando…' : 'Continuar'}
               </Boton>
               <p className={estilos.pie}>
-                ¿Ya activaste tu cuenta? <Link href="/ingresar">Ingresa con DNI + PIN</Link>
-                <br />
-                ¿Ayuda? <b>{AYUDA}</b>
+                ¿Ya activaste tu cuenta? <Link href={ingresar}>Ingresa con DNI + PIN</Link>
+                {deSalud ? null : (
+                  <>
+                    <br />
+                    ¿Ayuda? <b>{AYUDA}</b>
+                  </>
+                )}
               </p>
             </form>
           ) : null}
@@ -556,7 +578,9 @@ export function Activacion({ codigo, origen, token }: PropsActivacion) {
             <>
               <h1 className={estilos.titulo}>¿Eres tú?</h1>
               <p className={estilos.texto}>
-                Encontramos este documento en la planilla SCTR de {empresaVisible}.
+                {deSalud
+                  ? `Encontramos este documento en ${empresaVisible}.`
+                  : `Encontramos este documento en la planilla SCTR de ${empresaVisible}.`}
               </p>
               <div className={estilos.tarjetaNombre}>
                 <span className={estilos.iniciales} aria-hidden="true">
@@ -653,8 +677,14 @@ export function Activacion({ codigo, origen, token }: PropsActivacion) {
                 {cargando ? 'Enviando…' : 'Enviarme el código'}
               </Boton>
               <p className={estilos.aviso}>
-                ¿No tienes correo? Puedes crear uno gratis en Gmail u Outlook desde tu celular, o
-                pedir a tu supervisor que registre tu capacitación en <b>modo charla</b>.
+                ¿No tienes correo? Puedes crear uno gratis en Gmail u Outlook desde tu celular
+                {deSalud ? (
+                  '.'
+                ) : (
+                  <>
+                    , o pedir a tu supervisor que registre tu capacitación en <b>modo charla</b>.
+                  </>
+                )}
               </p>
             </form>
           ) : null}
@@ -795,12 +825,12 @@ export function Activacion({ codigo, origen, token }: PropsActivacion) {
               <p className={estilos.texto}>
                 El documento {documento} ya fue activado. Ingresa con tu documento y tu PIN.
               </p>
-              <Link className="fs-boton fs-boton--primario fs-boton--bloque" href="/ingresar">
+              <Link className="fs-boton fs-boton--primario fs-boton--bloque" href={ingresar}>
                 Ingresar con DNI + PIN
               </Link>
               <Link
                 className="fs-boton fs-boton--secundario fs-boton--bloque"
-                href="/olvide-mi-pin"
+                href={conMarca('/olvide-mi-pin', claveMarca)}
               >
                 Olvidé mi PIN
               </Link>
@@ -812,7 +842,7 @@ export function Activacion({ codigo, origen, token }: PropsActivacion) {
 
           {paso === 'aprobado' ? (
             <>
-              <h1 className={estilos.titulo}>Tu empresa aprobó tu acceso</h1>
+              <h1 className={estilos.titulo}>{t('Tu empresa aprobó tu acceso')}</h1>
               <p className={estilos.texto}>
                 {nombre}: te enviamos un enlace personal a tu correo para crear tu PIN. Si no lo
                 encuentras o ya venció, pide uno nuevo.
@@ -826,10 +856,13 @@ export function Activacion({ codigo, origen, token }: PropsActivacion) {
 
           {paso === 'fuera' ? (
             <form className={estilos.formulario} onSubmit={(e) => void pedirAcceso(e)} noValidate>
-              <h1 className={estilos.titulo}>No te encontramos en la planilla</h1>
+              <h1 className={estilos.titulo}>
+                {deSalud ? 'No te encontramos en el plan' : 'No te encontramos en la planilla'}
+              </h1>
               <p className={estilos.texto}>
-                El documento {numero} no está en la planilla SCTR de {empresaVisible}. Pide acceso:
-                tu empresa lo revisa y te avisamos por correo.
+                {deSalud
+                  ? `El documento ${numero} no está en ${empresaVisible}. Pide acceso: tu plan lo revisa y te avisamos por correo.`
+                  : `El documento ${numero} no está en la planilla SCTR de ${empresaVisible}. Pide acceso: tu empresa lo revisa y te avisamos por correo.`}
               </p>
               {error ? <Alerta tono="error">{error}</Alerta> : null}
               <CampoTexto
@@ -940,7 +973,9 @@ export function Activacion({ codigo, origen, token }: PropsActivacion) {
                 enviaremos un correo para que termines de activar tu cuenta.
               </p>
               <p className={estilos.nota}>
-                Si no recibes respuesta en 48 horas, te avisaremos y recordaremos a tu empresa.
+                {t(
+                  'Si no recibes respuesta en 48 horas, te avisaremos y recordaremos a tu empresa.',
+                )}
               </p>
             </>
           ) : null}
@@ -953,8 +988,17 @@ export function Activacion({ codigo, origen, token }: PropsActivacion) {
               <h1 className={`${estilos.titulo} ${estilos.centro}`}>Activación bloqueada</h1>
               <p className={estilos.texto}>{bloqueo}</p>
               <p className={estilos.nota}>
-                Avisamos a la responsable de tu empresa. Si eres tú, pídele ayuda a tu supervisor o
-                escríbenos a <b>{AYUDA}</b>.
+                {t(
+                  'Avisamos a la responsable de tu empresa. Si eres tú, pídele ayuda a tu supervisor',
+                )}
+                {deSalud ? (
+                  '.'
+                ) : (
+                  <>
+                    {' '}
+                    o escríbenos a <b>{AYUDA}</b>.
+                  </>
+                )}
               </p>
             </>
           ) : null}
