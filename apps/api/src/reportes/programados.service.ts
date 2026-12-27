@@ -11,6 +11,7 @@ import {
   transicionExportacion,
   validarDestinatarios,
 } from '@novit/reglas';
+import { marcaDeEmpresa } from '../marcas/marca-documento.js';
 import { BaseDatos } from '../base-datos/base-datos.js';
 import { exigirEmpresaEnAlcance } from '../certificacion/calificaciones/calificaciones.service.js';
 import { encolarTrasConfirmar } from '../comun/encolar-tras-confirmar.js';
@@ -349,9 +350,10 @@ export class ProgramadosService {
       const reporte = await this.reporte.deEmpresa(p.empresa_id, null, ahora, p.frecuencia);
       const formatos: ('pdf' | 'xlsx')[] =
         p.formato === 'pdf' ? ['pdf'] : p.formato === 'excel' ? ['xlsx'] : ['pdf', 'xlsx'];
+      const marca = await this.bd.conSistema((tx) => marcaDeEmpresa(tx, p.empresa_id));
       const adjuntos: ArchivoCorrida[] = [];
       for (const f of formatos) {
-        const archivo = await archivoReporte(f, reporte);
+        const archivo = await archivoReporte(f, reporte, marca);
         const clave = `reportes-programados/${p.empresa_id}/${id}/${archivo.nombre}`;
         await this.archivos.guardar(clave, archivo.contenido, archivo.tipo);
         adjuntos.push({

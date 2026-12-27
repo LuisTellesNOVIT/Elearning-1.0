@@ -7,7 +7,7 @@ import {
   type TipoDocumento,
   validarPin,
 } from '@novit/reglas';
-import { AccesoService } from '../../acceso/acceso.service.js';
+import { AccesoService, cuentasDeMarca } from '../../acceso/acceso.service.js';
 import {
   codigoSeisDigitos,
   hashArgon2,
@@ -59,7 +59,7 @@ export class RecuperacionPinService {
   }
 
   /** Cuentas con PIN y correo verificado del documento, en cualquier empresa (decisión #130). */
-  private cuentas(tx: TransaccionPrisma, tipo: TipoDocumento, documento: string) {
+  private cuentas(tx: TransaccionPrisma, tipo: TipoDocumento, documento: string, marca?: string) {
     return tx.usuario.findMany({
       where: {
         tipo_documento: tipo,
@@ -70,6 +70,7 @@ export class RecuperacionPinService {
         estado: { in: ['activo', 'bloqueado'] },
         eliminado_en: null,
         activacion: { is: { paso: 'completada' } },
+        ...cuentasDeMarca(marca),
       },
       select: {
         id: true,
@@ -91,12 +92,12 @@ export class RecuperacionPinService {
   }
 
   /** POST /auth/pin/recuperar: siempre 202 en tiempo constante; el cuarto pedido en una hora, 429. */
-  async recuperar(tipo: TipoDocumento, numero: string): Promise<void> {
+  async recuperar(tipo: TipoDocumento, numero: string, marca?: string): Promise<void> {
     const documento = this.documento(tipo, numero);
     const inicio = Date.now();
     try {
       const memoria = this.pedidos.registrar(`${tipo}|${documento}`);
-      const espera = await this.emitir(tipo, documento);
+      const espera = await this.emitir(tipo, documento, marca);
       if (espera !== null || !memoria.admitido) {
         const segundos = espera ?? (memoria.admitido ? 1 : memoria.esperaSegundos);
         throw new ErrorApi(
@@ -118,10 +119,14 @@ export class RecuperacionPinService {
     }
   }
 
-  private async emitir(tipo: TipoDocumento, documento: string): Promise<number | null> {
+  private async emitir(
+    tipo: TipoDocumento,
+    documento: string,
+    marca: string | undefined,
+  ): Promise<number | null> {
     const ahora = new Date();
     const envios = await this.bd.conContexto(CONTEXTO_SISTEMA, async (tx) => {
-      const cuentas = await this.cuentas(tx, tipo, documento);
+      const cuentas = await this.cuentas(tx, tipo, documento, marca);
       const salida: {
         usuarioId: string;
         empresaId: string | null;

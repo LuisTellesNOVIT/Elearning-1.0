@@ -8,6 +8,7 @@ import {
   transicionExportacion,
   VIGENCIA_EXPORTACION_HORAS,
 } from '@novit/reglas';
+import { marcaDeEmpresa } from '../marcas/marca-documento.js';
 import { BaseDatos } from '../base-datos/base-datos.js';
 import { exigirEmpresaEnAlcance } from '../certificacion/calificaciones/calificaciones.service.js';
 import type { ExportacionRespuesta } from '../certificacion/calificaciones/calificaciones.dto.js';
@@ -171,7 +172,10 @@ export class InformeEncuestaService {
         ),
       );
       const corte = fechaDeLima(ahora).toISOString().slice(0, 10);
-      const pdf = await generarPdfInformeEncuesta(resultados, corte);
+      const marca = await this.bd.conContexto(contexto, (tx) =>
+        marcaDeEmpresa(tx, actual.empresa_id),
+      );
+      const pdf = await generarPdfInformeEncuesta(resultados, corte, marca);
       const nombre = nombreArchivoInforme(resultados.empresa?.razon_social ?? 'empresa', corte);
       const clave = `exportaciones/${actual.empresa_id}/${actual.id}/${nombre}`;
       await this.archivos.guardar(clave, pdf.contenido, TIPO_PDF);

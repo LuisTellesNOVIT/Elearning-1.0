@@ -184,8 +184,9 @@ export class IndicadoresConsolaRespuesta extends IndicadoresClienteRespuesta {
 export class ClienteFilaRespuesta {
   @ApiProperty({ format: 'uuid' }) id: string;
   @ApiProperty() razon_social: string;
-  @ApiProperty() ruc: string;
-  @ApiProperty({ enum: RUBROS_EMPRESA }) rubro: string;
+  @ApiProperty({ type: String, nullable: true, description: 'Nulo en un plan de salud (T-172).' })
+  ruc: string | null;
+  @ApiProperty({ enum: RUBROS_EMPRESA, nullable: true }) rubro: string | null;
   @ApiProperty({ enum: ORIGENES_EMPRESA }) origen: string;
   @ApiProperty({ enum: ESTADOS_EMPRESA }) estado: string;
   @ApiProperty() usuarios_activos: number;

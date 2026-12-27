@@ -7,9 +7,9 @@ NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de dici
 
 ## Curso · `curso.estado`
 
-Ciclo de vida del curso (RN-CUR-02, RN-CUR-04, RN-BAN-07, decisión #157). No vuelve a borrador: las ediciones de un curso publicado crean una versión nueva (RN-CUR-05, decisión #158). DELETE /cursos/{id} hace borrado lógico (eliminado_en) sin cambiar el estado, en borrador o sin matrículas activas; con matrículas activas responde 409 CONFLICTO (decisión #157).
+Ciclo de vida del curso (RN-CUR-02, RN-CUR-04, RN-BAN-07, decisión #157). No vuelve a borrador: las ediciones de un curso publicado crean una versión nueva (RN-CUR-05, decisión #158). DELETE /cursos/{id} hace borrado lógico (eliminado_en) sin cambiar el estado, en borrador o sin matrículas activas; con matrículas activas responde 409 CONFLICTO (decisión #157). Un curso puede nacer anunciado con la carga de contenido, sin lecciones; no hay endpoint para anunciarlo (T-172 #625).
 
-Estados: `borrador` (inicial), `publicado` (ok), `archivado` (alerta)
+Estados: `borrador` (inicial), `anunciado` (proceso), `publicado` (ok), `archivado` (alerta)
 
 ```mermaid
 stateDiagram-v2
@@ -17,6 +17,8 @@ stateDiagram-v2
     borrador --> publicado : POST /cursos/{id}/publicar, si cumple RN-CUR-02 y RN-BAN-07 (decisión #157)
     publicado --> archivado : POST /cursos/{id}/archivar (RN-CUR-04, decisión #157)
     archivado --> publicado : POST /cursos/{id}/publicar otra vez; vuelve a validar RN-CUR-02 y RN-BAN-07 (decisión #157)
+    anunciado --> publicado : POST /cursos/{id}/publicar, si cumple RN-CUR-02 y RN-BAN-07 (T-172 #625)
+    anunciado --> archivado : POST /cursos/{id}/archivar (T-172 #625)
 ```
 
 | De | A | Cuándo |
@@ -24,6 +26,8 @@ stateDiagram-v2
 | `borrador` | `publicado` | POST /cursos/{id}/publicar, si cumple RN-CUR-02 y RN-BAN-07 (decisión #157) |
 | `publicado` | `archivado` | POST /cursos/{id}/archivar (RN-CUR-04, decisión #157) |
 | `archivado` | `publicado` | POST /cursos/{id}/publicar otra vez; vuelve a validar RN-CUR-02 y RN-BAN-07 (decisión #157) |
+| `anunciado` | `publicado` | POST /cursos/{id}/publicar, si cumple RN-CUR-02 y RN-BAN-07 (T-172 #625) |
+| `anunciado` | `archivado` | POST /cursos/{id}/archivar (T-172 #625) |
 
 ## Ruta · `ruta.estado`
 

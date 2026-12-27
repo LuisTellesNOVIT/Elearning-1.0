@@ -1,0 +1,70 @@
+import type { TransaccionPrisma } from '@novit/db';
+import { CLAVE_MARCA_PREDETERMINADA, marcaPorClave, textoDeMarca } from '@novit/reglas';
+import type { Workbook } from 'exceljs';
+import { type RGB, rgb } from 'pdf-lib';
+
+/**
+ * Marca de los PDF y Excel (T-172 #625, RN-ORG-07). Los documentos se escriben con los textos y los
+ * colores de FeSeguros; en otra marca se cambian al dibujarlos. En FeSeguros no cambia ningún byte.
+ */
+
+/** Clave de la marca de una empresa. */
+export async function marcaDeEmpresa(tx: TransaccionPrisma, empresaId: string): Promise<string> {
+  const e = await tx.empresa.findUniqueOrThrow({
+    where: { id: empresaId },
+    select: { aseguradora: { select: { clave: true } } },
+  });
+  return e.aseguradora.clave;
+}
+
+const hex = (color: string): RGB => {
+  const n = Number.parseInt(color.slice(1), 16);
+  return rgb((n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255);
+};
+
+/** Colores fijos de los documentos de FeSeguros y el de la paleta que los reemplaza. */
+const EQUIVALENCIAS = [
+  ['#287DA1', 'primario'],
+  ['#1B3A4B', 'texto'],
+  ['#5A7184', 'textoSecundario'],
+  ['#E6F3FB', 'velo'],
+  ['#F6F8FB', 'fondoResaltado'],
+  ['#E4EAF2', 'borde'],
+] as const;
+
+/** Títulos y encabezados de los Excel. */
+const AZUL_LIBRO = 'FF1B3A4B';
+
+const mismo = (a: RGB, b: RGB): boolean =>
+  Math.abs(a.red - b.red) + Math.abs(a.green - b.green) + Math.abs(a.blue - b.blue) < 0.002;
+
+/** El color del documento en la marca; los de estado (rojo, ámbar, verde) y el blanco no cambian. */
+export function colorDeMarca(color: RGB, clave: string | null | undefined): RGB {
+  const m = marcaPorClave(clave);
+  if (m.clave === CLAVE_MARCA_PREDETERMINADA) return color;
+  const par = EQUIVALENCIAS.find(([de]) => mismo(color, hex(de)));
+  return par === undefined ? color : hex(m.colores[par[1]]);
+}
+
+/** Pasa a la marca los textos, los colores y los nombres de las hojas de un libro ya armado. */
+export function libroDeMarca(libro: Workbook, clave: string | null | undefined): void {
+  const m = marcaPorClave(clave);
+  if (m.clave === CLAVE_MARCA_PREDETERMINADA) return;
+  const color = <T extends { argb?: string }>(c: T): T =>
+    c.argb === AZUL_LIBRO ? { ...c, argb: `FF${m.colores.primarioOscuro.slice(1)}` } : c;
+  libro.creator = textoDeMarca(libro.creator, m);
+  for (const hoja of libro.worksheets) {
+    hoja.name = textoDeMarca(hoja.name, m);
+    hoja.eachRow((fila) => {
+      fila.eachCell((celda) => {
+        if (typeof celda.value === 'string') celda.value = textoDeMarca(celda.value, m);
+        // Sin estilo, exceljs los deja sin definir aunque sus tipos digan otra cosa.
+        const { font, fill } = celda.style;
+        if (font?.color !== undefined) celda.font = { ...font, color: color(font.color) };
+        if (fill?.type === 'pattern' && fill.fgColor !== undefined) {
+          celda.fill = { ...fill, fgColor: color(fill.fgColor) };
+        }
+      });
+    });
+  }
+}

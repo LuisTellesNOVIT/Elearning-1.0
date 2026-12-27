@@ -1,14 +1,19 @@
 import {
   fechaReporte,
+  marcaPorClave,
+  type MarcaPortal,
   MENSAJES_REPORTE,
   MUESTRA_PDF,
   NOTA_CUMPLIMIENTO_LEY,
   PIE_NOVIT,
   textoAvance,
+  textoDeMarca,
   textoNota,
   textoPeriodo,
 } from '@novit/reglas';
 import { type PDFFont, type PDFPage, PDFDocument, rgb, StandardFonts } from 'pdf-lib';
+import { LOGOS_PDF } from '../marcas/logos-pdf.js';
+import { colorDeMarca } from '../marcas/marca-documento.js';
 import { LOGO_FESEGUROS_PNG_BASE64 } from './marca-pdf.js';
 import type { ReporteAvanceRespuesta } from './reporte-avance.dto.js';
 
@@ -60,20 +65,29 @@ export class Lienzo {
   pagina!: PDFPage;
   y = 0;
   readonly textos: string[] = [];
+  readonly marca: MarcaPortal;
   private readonly caracteres: Set<number>;
 
   constructor(
     private readonly doc: PDFDocument,
     private readonly normal: PDFFont,
     readonly negrita: PDFFont,
+    /** `aseguradora.clave` (T-172 #625); sin ella, FeSeguros. */
+    marca?: string | null,
   ) {
+    this.marca = marcaPorClave(marca);
     this.caracteres = new Set(normal.getCharacterSet());
     this.nuevaPagina();
   }
 
-  /** Reemplaza lo que Helvetica (WinAnsi) no puede escribir. */
+  /** El color del documento en su marca. */
+  color(c: ReturnType<typeof rgb>): ReturnType<typeof rgb> {
+    return colorDeMarca(c, this.marca.clave);
+  }
+
+  /** En las palabras de la marca y sin lo que Helvetica (WinAnsi) no puede escribir. */
   seguro(texto: string): string {
-    return Array.from(texto)
+    return Array.from(textoDeMarca(texto, this.marca))
       .map((c) => (this.caracteres.has(c.codePointAt(0) ?? 0) ? c : '?'))
       .join('');
   }
@@ -109,7 +123,13 @@ export class Lienzo {
       }
     }
     this.textos.push(limpio);
-    this.pagina.drawText(limpio, { x, y, size: tam, font: fuente, color: opciones.color ?? TINTA });
+    this.pagina.drawText(limpio, {
+      x,
+      y,
+      size: tam,
+      font: fuente,
+      color: this.color(opciones.color ?? TINTA),
+    });
   }
 
   ancho(texto: string, tam: number, negrita = false): number {
@@ -155,11 +175,11 @@ export class Lienzo {
         y: this.y - alto + 4,
         width: UTIL,
         height: alto,
-        color: FONDO,
+        color: this.color(FONDO),
       });
       let x = MARGEN + 6;
       for (const c of columnas) {
-        const t = c.titulo.toUpperCase();
+        const t = textoDeMarca(c.titulo, this.marca).toUpperCase();
         const tx = c.alinear === 'derecha' ? x + c.ancho - 12 - this.ancho(t, 7, true) : x;
         this.escribir(t, tx, this.y - 7, { tam: 7, negrita: true, color: GRIS });
         x += c.ancho;
@@ -187,7 +207,7 @@ export class Lienzo {
         start: { x: MARGEN, y: this.y - alto + 4 },
         end: { x: MARGEN + UTIL, y: this.y - alto + 4 },
         thickness: 0.5,
-        color: LINEA,
+        color: this.color(LINEA),
       });
       this.y -= alto;
     }
@@ -197,23 +217,30 @@ export class Lienzo {
 const colorEstado = (codigo: string) =>
   codigo === 'al_dia' ? VERDE : codigo === 'vencido' ? ROJO : AMBAR;
 
+/** Logo a color de la marca, para embeberlo. */
+export const logoDeMarca = (marca: string | null | undefined): Buffer =>
+  Buffer.from(LOGOS_PDF[marcaPorClave(marca).clave] ?? LOGO_FESEGUROS_PNG_BASE64, 'base64');
+
 /** Arma el PDF del reporte de una empresa (P-101: siempre de una empresa). */
-export async function generarPdfReporteAvance(r: ReporteAvanceRespuesta): Promise<PdfReporte> {
+export async function generarPdfReporteAvance(
+  r: ReporteAvanceRespuesta,
+  marca?: string | null,
+): Promise<PdfReporte> {
   const doc = await PDFDocument.create();
   doc.setTitle(`Reporte de avance de capacitación · ${r.empresa?.razon_social ?? ''}`);
   doc.setAuthor('NOVIT Learning');
   doc.setProducer('NOVIT Learning');
-  doc.setCreator('Escuela de Prevención FeSeguros');
+  doc.setCreator(textoDeMarca('Escuela de Prevención FeSeguros', marcaPorClave(marca)));
   const normal = await doc.embedFont(StandardFonts.Helvetica);
   const negrita = await doc.embedFont(StandardFonts.HelveticaBold);
-  const logo = await doc.embedPng(Buffer.from(LOGO_FESEGUROS_PNG_BASE64, 'base64'));
-  const l = new Lienzo(doc, normal, negrita);
+  const logo = await doc.embedPng(logoDeMarca(marca));
+  const l = new Lienzo(doc, normal, negrita, marca);
 
   // ── Encabezado con la marca FeSeguros ──────────────────────────────────────
   const logoAlto = 26;
   const logoAncho = (logo.width / logo.height) * logoAlto;
   l.pagina.drawImage(logo, { x: MARGEN, y: l.y - logoAlto, width: logoAncho, height: logoAlto });
-  l.textos.push('FeSeguros');
+  l.textos.push(l.marca.nombre);
   const derecha = 'Escuela de Prevención';
   l.escribir(derecha, ANCHO - MARGEN - l.ancho(derecha, 10, true), l.y - 12, {
     tam: 10,
@@ -223,7 +250,13 @@ export async function generarPdfReporteAvance(r: ReporteAvanceRespuesta): Promis
   l.y -= logoAlto + 14;
 
   const banda = 92;
-  l.pagina.drawRectangle({ x: MARGEN, y: l.y - banda, width: UTIL, height: banda, color: AZUL });
+  l.pagina.drawRectangle({
+    x: MARGEN,
+    y: l.y - banda,
+    width: UTIL,
+    height: banda,
+    color: l.color(AZUL),
+  });
   const trabajadores = r.indicadores.trabajadores.trabajadores;
   const sedes = r.por_sede.map((s) => s.nombre);
   l.escribir('REPORTE DE AVANCE DE CAPACITACIÓN', MARGEN + 16, l.y - 22, {
@@ -238,7 +271,7 @@ export async function generarPdfReporteAvance(r: ReporteAvanceRespuesta): Promis
     ancho: UTIL - 150,
   });
   const linea = `Periodo: ${textoPeriodo(r.periodo)} · Emitido: ${fechaReporte(r.fecha_corte)}${
-    r.empresa === null ? '' : ` · RUC ${r.empresa.ruc}`
+    r.empresa === null || r.empresa.ruc === '' ? '' : ` · RUC ${r.empresa.ruc}`
   }`;
   l.escribir(linea, MARGEN + 16, l.y - 64, { tam: 8.5, color: BLANCO, ancho: UTIL - 150 });
   const xDer = MARGEN + UTIL - 16;
@@ -309,8 +342,8 @@ export async function generarPdfReporteAvance(r: ReporteAvanceRespuesta): Promis
         y: l.y - altoKpi,
         width: anchoKpi,
         height: altoKpi,
-        color: fila === 0 && col === 0 ? rgb(0xe6 / 255, 0xf3 / 255, 0xfb / 255) : BLANCO,
-        borderColor: LINEA,
+        color: fila === 0 && col === 0 ? l.color(rgb(0xe6 / 255, 0xf3 / 255, 0xfb / 255)) : BLANCO,
+        borderColor: l.color(LINEA),
         borderWidth: 1,
       });
       l.escribir(titulo, x + 8, l.y - 14, {
@@ -424,20 +457,23 @@ export async function generarPdfReporteAvance(r: ReporteAvanceRespuesta): Promis
   l.y -= 18;
 
   // ── Nota de cumplimiento (Ley 29783) ───────────────────────────────────────
-  l.reservar(60);
-  const inicio = l.y;
-  l.y -= 14;
-  l.escribir('Nota de cumplimiento.', MARGEN + 10, l.y, { tam: 8.5, negrita: true });
-  l.y -= 12;
-  l.parrafo(NOTA_CUMPLIMIENTO_LEY, MARGEN + 10, UTIL - 20, 8, TINTA);
-  l.pagina.drawRectangle({
-    x: MARGEN,
-    y: l.y - 4,
-    width: UTIL,
-    height: inicio - l.y + 4,
-    borderColor: AZUL,
-    borderWidth: 1,
-  });
+  // Es de seguridad en el trabajo: no va en un plan de salud (T-172 #625).
+  if (l.marca.tipo === 'seguros') {
+    l.reservar(60);
+    const inicio = l.y;
+    l.y -= 14;
+    l.escribir('Nota de cumplimiento.', MARGEN + 10, l.y, { tam: 8.5, negrita: true });
+    l.y -= 12;
+    l.parrafo(NOTA_CUMPLIMIENTO_LEY, MARGEN + 10, UTIL - 20, 8, TINTA);
+    l.pagina.drawRectangle({
+      x: MARGEN,
+      y: l.y - 4,
+      width: UTIL,
+      height: inicio - l.y + 4,
+      borderColor: l.color(AZUL),
+      borderWidth: 1,
+    });
+  }
 
   // ── Pie en todas las páginas (RN-REP-03) ───────────────────────────────────
   const paginas = doc.getPages();
@@ -447,7 +483,7 @@ export async function generarPdfReporteAvance(r: ReporteAvanceRespuesta): Promis
       start: { x: MARGEN, y: MARGEN + 26 },
       end: { x: ANCHO - MARGEN, y: MARGEN + 26 },
       thickness: 0.5,
-      color: LINEA,
+      color: l.color(LINEA),
     });
     l.escribir(
       'Documento generado automáticamente por NOVIT Learning · Confidencial',
@@ -455,17 +491,22 @@ export async function generarPdfReporteAvance(r: ReporteAvanceRespuesta): Promis
       MARGEN + 14,
       { tam: 7, color: GRIS },
     );
-    l.escribir(
-      'Válido como evidencia para el Sistema de Gestión SST · SUNAFIL',
-      MARGEN,
-      MARGEN + 4,
-      {
-        tam: 7,
-        color: GRIS,
-      },
-    );
-    const marca = 'FeSeguros · Escuela de Prevención';
-    l.escribir(marca, ANCHO - MARGEN - l.ancho(marca, 7), MARGEN + 14, { tam: 7, color: GRIS });
+    if (l.marca.tipo === 'seguros') {
+      l.escribir(
+        'Válido como evidencia para el Sistema de Gestión SST · SUNAFIL',
+        MARGEN,
+        MARGEN + 4,
+        {
+          tam: 7,
+          color: GRIS,
+        },
+      );
+    }
+    const pieMarca = 'FeSeguros · Escuela de Prevención';
+    l.escribir(pieMarca, ANCHO - MARGEN - l.ancho(pieMarca, 7), MARGEN + 14, {
+      tam: 7,
+      color: GRIS,
+    });
     const pie = `${PIE_NOVIT} · Página ${k + 1} de ${paginas.length}`;
     l.escribir(pie, ANCHO - MARGEN - l.ancho(pie, 7, true), MARGEN + 4, {
       tam: 7,

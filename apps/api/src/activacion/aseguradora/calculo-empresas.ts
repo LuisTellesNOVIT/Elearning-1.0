@@ -155,7 +155,7 @@ export async function calcularActivacionEmpresas(
     return {
       empresa_id: e.id,
       razon_social: e.razon_social,
-      ruc: e.ruc,
+      ruc: e.ruc ?? '',
       aseguradora: { id: e.aseguradora.id, nombre: e.aseguradora.razon_social },
       poliza: {
         id: poliza.id,

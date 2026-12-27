@@ -18,6 +18,7 @@ import type {
 } from '../../rutas/matricula-rutas.service.js';
 import { correoEnLimiteEnTransaccion, emitirInvitacion } from '../../usuarios/alta.js';
 import type { InvitacionPendiente } from './avisos-emifast.js';
+import { cursosDeLaEmpresa } from '../../cursos/alcance-marca.js';
 
 /**
  * Una fila de la planilla de Emifast (RN-ACT-01, RN-INT-11, RN-INT-18, RN-INT-19, RN-RUT-02,
@@ -41,7 +42,7 @@ export interface CursoEmifast {
   id: string;
   empresa_id: string | null;
   version: number;
-  estado: 'borrador' | 'publicado' | 'archivado';
+  estado: 'borrador' | 'anunciado' | 'publicado' | 'archivado';
   obligatorio: boolean;
   evaluacion: { nota_minima: { toString(): string } } | null;
 }
@@ -175,7 +176,7 @@ async function cursoPorCodigo(
       codigo,
       eliminado_en: null,
       estado: 'publicado',
-      OR: [{ empresa_id: null }, { empresa_id: c.empresaId }],
+      ...cursosDeLaEmpresa(c.empresaId),
     },
     orderBy: { empresa_id: { sort: 'asc', nulls: 'last' } },
     select: SELECCION_CURSO,

@@ -34,6 +34,7 @@ import type {
   RankingRespuesta,
 } from './comunidades.dto.js';
 import { MembresiaComunidades } from './membresia.service.js';
+import { cursosDeLaEmpresa } from '../cursos/alcance-marca.js';
 
 const TRANSICION_INVALIDA = (mensaje: string) => conflicto(mensaje, 'TRANSICION_INVALIDA');
 
@@ -190,7 +191,7 @@ export class ComunidadesService {
                   id: dto.curso_id,
                   estado: 'publicado',
                   eliminado_en: null,
-                  OR: [{ empresa_id: null }, { empresa_id: empresaId }],
+                  ...cursosDeLaEmpresa(empresaId),
                 },
                 select: { id: true },
               });

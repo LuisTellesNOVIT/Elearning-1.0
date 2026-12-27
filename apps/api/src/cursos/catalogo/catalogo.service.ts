@@ -107,24 +107,26 @@ export class CatalogoService {
   ) {}
 
   /**
-   * GET /cursos: publicados visibles para el usuario, con búsqueda y filtro por categoría. Con el rol
+   * GET /cursos: publicados y anunciados visibles para el usuario, con búsqueda y filtro por categoría. Con el rol
    * trabajador, cada curso trae su matrícula y si puede inscribirse (RN-PRO-10).
    */
   async listar(lector: Lector, f: FiltroCatalogoDto): Promise<ListaCatalogoRespuesta> {
     const { alcance, roles } = lector;
-    const estado = f.estado ?? 'publicado';
+    // Un anunciado («Próximamente», T-172 #625) lo ve cualquiera, como un publicado (RN-CUR-04).
+    const estados: EstadoCursoFiltro[] = f.estado ? [f.estado] : ['publicado', 'anunciado'];
+    const abierto = f.estado !== 'borrador' && f.estado !== 'archivado';
     const gestion = alcanceParaPermiso(roles, 'curso.gestionar');
     // Borradores y archivados: solo quien gestiona cursos (pregunta #168, P-87, punto 2).
-    if (estado !== 'publicado' && gestion === null) throw sinPermiso();
+    if (!abierto && gestion === null) throw sinPermiso();
 
     return this.bd.conAlcance(alcance, async (tx) => {
       const filas = (await tx.curso.findMany({
         where: {
           AND: [
             filtroVisibilidad(alcance),
-            { eliminado_en: null, estado },
+            { eliminado_en: null, estado: { in: estados } },
             // El AE no ve los borradores ni los archivados del catálogo general ni de otra empresa.
-            estado !== 'publicado' && gestion !== 'todo' ? { empresa_id: alcance.empresa_id } : {},
+            !abierto && gestion !== 'todo' ? { empresa_id: alcance.empresa_id } : {},
           ],
         },
         select: SELECCION,

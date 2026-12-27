@@ -247,7 +247,7 @@ export class AccesoController {
   })
   @ApiAcceptedResponse({ type: MensajeRespuesta })
   async recuperar(@Body() dto: RecuperarDto): Promise<MensajeRespuesta> {
-    await this.acceso.recuperar(dto.correo);
+    await this.acceso.recuperar(dto.correo, dto.marca);
     return { mensaje: MENSAJES_ACCESO.recuperacionEnviada };
   }
 

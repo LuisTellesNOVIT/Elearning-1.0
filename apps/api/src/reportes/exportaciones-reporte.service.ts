@@ -8,6 +8,7 @@ import {
   transicionExportacion,
   VIGENCIA_EXPORTACION_HORAS,
 } from '@novit/reglas';
+import { marcaDeEmpresa } from '../marcas/marca-documento.js';
 import { BaseDatos } from '../base-datos/base-datos.js';
 import { exigirEmpresaEnAlcance } from '../certificacion/calificaciones/calificaciones.service.js';
 import type { ExportacionRespuesta } from '../certificacion/calificaciones/calificaciones.dto.js';
@@ -96,6 +97,8 @@ export const nombreArchivoReporte = (
 export async function archivoReporte(
   formato: 'pdf' | 'xlsx',
   reporte: ReporteAvanceRespuesta,
+  /** `aseguradora.clave` (T-172 #625). */
+  marca: string | null,
 ): Promise<{ contenido: Buffer; tipo: string; nombre: string }> {
   const nombre = nombreArchivoReporte(
     formato,
@@ -104,12 +107,12 @@ export async function archivoReporte(
   );
   if (formato === 'pdf') {
     return {
-      contenido: (await generarPdfReporteAvance(reporte)).contenido,
+      contenido: (await generarPdfReporteAvance(reporte, marca)).contenido,
       tipo: TIPO_PDF,
       nombre,
     };
   }
-  return { contenido: await generarExcelReporteAvance(reporte), tipo: TIPO_XLSX, nombre };
+  return { contenido: await generarExcelReporteAvance(reporte, marca), tipo: TIPO_XLSX, nombre };
 }
 
 /**
@@ -205,6 +208,7 @@ export class ExportacionesReporteService {
       const archivo = await archivoReporte(
         actual.tipo === 'reporte_avance_pdf' ? 'pdf' : 'xlsx',
         reporte,
+        await this.bd.conContexto(contexto, (tx) => marcaDeEmpresa(tx, actual.empresa_id)),
       );
       const clave = `exportaciones/${actual.empresa_id}/${actual.id}/${archivo.nombre}`;
       await this.archivos.guardar(clave, archivo.contenido, archivo.tipo);

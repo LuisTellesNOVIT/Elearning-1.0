@@ -1,12 +1,13 @@
 import {
   fechaReporte,
+  marcaPorClave,
   PIE_NOVIT,
+  textoDeMarca,
   textoNps,
   textoPeriodoEncuesta,
   textoSobre5,
 } from '@novit/reglas';
 import { PDFDocument, rgb, StandardFonts } from 'pdf-lib';
-import { LOGO_FESEGUROS_PNG_BASE64 } from '../reportes/marca-pdf.js';
 import {
   ANCHO,
   AZUL,
@@ -14,6 +15,7 @@ import {
   GRIS,
   Lienzo,
   LINEA,
+  logoDeMarca,
   MARGEN,
   type PdfReporte,
   ROJO,
@@ -49,23 +51,24 @@ const etiquetaNps = (nps: number | null): string =>
 export async function generarPdfInformeEncuesta(
   r: ResultadosRespuesta,
   corte: string,
+  marca?: string | null,
 ): Promise<PdfReporte> {
   const doc = await PDFDocument.create();
   const empresa = r.empresa?.razon_social ?? 'Consolidado';
   doc.setTitle(`Informe de encuesta de satisfacción · ${empresa}`);
   doc.setAuthor('NOVIT Learning');
   doc.setProducer('NOVIT Learning');
-  doc.setCreator('Escuela de Prevención FeSeguros');
+  doc.setCreator(textoDeMarca('Escuela de Prevención FeSeguros', marcaPorClave(marca)));
   const normal = await doc.embedFont(StandardFonts.Helvetica);
   const negrita = await doc.embedFont(StandardFonts.HelveticaBold);
-  const logo = await doc.embedPng(Buffer.from(LOGO_FESEGUROS_PNG_BASE64, 'base64'));
-  const l = new Lienzo(doc, normal, negrita);
+  const logo = await doc.embedPng(logoDeMarca(marca));
+  const l = new Lienzo(doc, normal, negrita, marca);
 
   // ── Encabezado con la marca FeSeguros ──────────────────────────────────────
   const logoAlto = 26;
   const logoAncho = (logo.width / logo.height) * logoAlto;
   l.pagina.drawImage(logo, { x: MARGEN, y: l.y - logoAlto, width: logoAncho, height: logoAlto });
-  l.textos.push('FeSeguros');
+  l.textos.push(l.marca.nombre);
   const derecha = 'Escuela de Prevención';
   l.escribir(derecha, ANCHO - MARGEN - l.ancho(derecha, 10, true), l.y - 12, {
     tam: 10,
@@ -75,7 +78,13 @@ export async function generarPdfInformeEncuesta(
   l.y -= logoAlto + 14;
 
   const banda = 84;
-  l.pagina.drawRectangle({ x: MARGEN, y: l.y - banda, width: UTIL, height: banda, color: AZUL });
+  l.pagina.drawRectangle({
+    x: MARGEN,
+    y: l.y - banda,
+    width: UTIL,
+    height: banda,
+    color: l.color(AZUL),
+  });
   l.escribir(TEXTOS_INFORME.titulo, MARGEN + 16, l.y - 22, {
     tam: 9,
     negrita: true,
@@ -88,7 +97,7 @@ export async function generarPdfInformeEncuesta(
     ancho: UTIL - 170,
   });
   const linea = `Periodo: ${textoPeriodoEncuesta(r.periodo, corte)} · Emitido: ${fechaReporte(corte)}${
-    r.empresa === null ? '' : ` · RUC ${r.empresa.ruc}`
+    r.empresa === null || r.empresa.ruc === '' ? '' : ` · RUC ${r.empresa.ruc}`
   }`;
   l.escribir(linea, MARGEN + 16, l.y - 64, { tam: 8.5, color: BLANCO, ancho: UTIL - 170 });
   const xDer = MARGEN + UTIL - 16;
@@ -133,8 +142,8 @@ export async function generarPdfInformeEncuesta(
       y: l.y - altoKpi,
       width: anchoKpi,
       height: altoKpi,
-      color: col === 0 ? rgb(0xe6 / 255, 0xf3 / 255, 0xfb / 255) : BLANCO,
-      borderColor: LINEA,
+      color: col === 0 ? l.color(rgb(0xe6 / 255, 0xf3 / 255, 0xfb / 255)) : BLANCO,
+      borderColor: l.color(LINEA),
       borderWidth: 1,
     });
     l.escribir(titulo, x + 8, l.y - 14, {
@@ -158,7 +167,13 @@ export async function generarPdfInformeEncuesta(
     [r.nps.detractores, ROJO],
   ];
   let x = MARGEN;
-  l.pagina.drawRectangle({ x: MARGEN, y: l.y - 14, width: UTIL, height: 12, color: LINEA });
+  l.pagina.drawRectangle({
+    x: MARGEN,
+    y: l.y - 14,
+    width: UTIL,
+    height: 12,
+    color: l.color(LINEA),
+  });
   if (total > 0) {
     for (const [n, color] of tramos) {
       const ancho = (n / total) * UTIL;
@@ -247,7 +262,7 @@ export async function generarPdfInformeEncuesta(
       start: { x: MARGEN, y: MARGEN + 26 },
       end: { x: ANCHO - MARGEN, y: MARGEN + 26 },
       thickness: 0.5,
-      color: LINEA,
+      color: l.color(LINEA),
     });
     l.escribir(
       'Documento generado automáticamente por NOVIT Learning · Confidencial',
@@ -256,8 +271,11 @@ export async function generarPdfInformeEncuesta(
       { tam: 7, color: GRIS },
     );
     l.escribir(`${empresa} · ${fechaReporte(corte)}`, MARGEN, MARGEN + 4, { tam: 7, color: GRIS });
-    const marca = 'FeSeguros · Escuela de Prevención';
-    l.escribir(marca, ANCHO - MARGEN - l.ancho(marca, 7), MARGEN + 14, { tam: 7, color: GRIS });
+    const pieMarca = 'FeSeguros · Escuela de Prevención';
+    l.escribir(pieMarca, ANCHO - MARGEN - l.ancho(pieMarca, 7), MARGEN + 14, {
+      tam: 7,
+      color: GRIS,
+    });
     const pie = `${PIE_NOVIT} · Página ${k + 1} de ${paginas.length}`;
     l.escribir(pie, ANCHO - MARGEN - l.ancho(pie, 7, true), MARGEN + 4, {
       tam: 7,

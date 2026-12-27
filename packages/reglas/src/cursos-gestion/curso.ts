@@ -62,17 +62,21 @@ export const MENSAJE_TRANSICION_CURSO = 'El curso no puede pasar a ese estado.';
 
 /**
  * Transiciones del curso (propuesta de P-79, #157): borrador → publicado, publicado → archivado y
- * archivado → publicado (vuelve a validar RN-CUR-02 y RN-BAN-07). Toda otra responde 409
- * TRANSICION_INVALIDA.
+ * archivado → publicado (vuelve a validar RN-CUR-02 y RN-BAN-07). Un curso anunciado (T-172, #625) se
+ * publica con las mismas exigencias o se archiva. Toda otra responde 409 TRANSICION_INVALIDA.
  */
 export const TRANSICIONES_CURSO: Readonly<
   Record<AccionCurso, readonly { de: EstadoCurso; a: EstadoCurso }[]>
 > = {
   publicar: [
     { de: 'borrador', a: 'publicado' },
+    { de: 'anunciado', a: 'publicado' },
     { de: 'archivado', a: 'publicado' },
   ],
-  archivar: [{ de: 'publicado', a: 'archivado' }],
+  archivar: [
+    { de: 'publicado', a: 'archivado' },
+    { de: 'anunciado', a: 'archivado' },
+  ],
 };
 
 export function transicionCurso(estado: EstadoCurso, accion: AccionCurso): Resultado<EstadoCurso> {

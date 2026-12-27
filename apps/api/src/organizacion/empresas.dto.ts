@@ -69,9 +69,13 @@ export class EmpresaConfiguracionRespuesta {
   @ApiProperty({ format: 'uuid' }) id: string;
   @ApiProperty({ format: 'uuid' }) aseguradora_id: string;
   @ApiProperty() razon_social: string;
-  @ApiProperty() ruc: string;
-  @ApiProperty({ enum: ['mineria', 'construccion', 'industria', 'servicios', 'otro'] })
-  rubro: string;
+  @ApiProperty({ type: String, nullable: true, description: 'Nulo en un plan de salud (T-172).' })
+  ruc: string | null;
+  @ApiProperty({
+    enum: ['mineria', 'construccion', 'industria', 'servicios', 'otro'],
+    nullable: true,
+  })
+  rubro: string | null;
   @ApiProperty({ enum: ['activa', 'suspendida', 'baja'] }) estado: string;
   @ApiProperty({ nullable: true, type: String }) nombre_portal: string | null;
   @ApiProperty({ description: 'nombre_portal o, si está vacío, la razón social (RN-ORG-07).' })

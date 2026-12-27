@@ -41,6 +41,15 @@ export class CrearCursoDto {
   @IsUUID('all', UUID_VALIDO)
   empresa_id?: string;
 
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description:
+      'Solo superadmin y sin `empresa_id`: aseguradora a la que se destina el curso general. Sin ella, el curso es de todas (T-172).',
+  })
+  @IsOptional()
+  @IsUUID('all', UUID_VALIDO)
+  aseguradora_id?: string;
+
   @ApiProperty({ example: 'ALT2', description: '2 a 6 caracteres A-Z0-9 (RN-CUR-08).' })
   @IsString(TEXTO)
   codigo: string;
@@ -188,10 +197,10 @@ export class EditarCursoDto {
 }
 
 export class FiltroCursosGestionDto {
-  @ApiPropertyOptional({ enum: ['borrador', 'publicado', 'archivado'] })
+  @ApiPropertyOptional({ enum: ['borrador', 'anunciado', 'publicado', 'archivado'] })
   @IsOptional()
-  @IsIn(['borrador', 'publicado', 'archivado'], { message: 'Elige un estado válido.' })
-  estado?: 'borrador' | 'publicado' | 'archivado';
+  @IsIn(['borrador', 'anunciado', 'publicado', 'archivado'], { message: 'Elige un estado válido.' })
+  estado?: 'borrador' | 'anunciado' | 'publicado' | 'archivado';
 
   @ApiPropertyOptional({ description: 'Busca en el título y el código.' })
   @IsOptional()
@@ -288,10 +297,17 @@ export class CursoResumenRespuesta {
     description: 'Nulo = catálogo general.',
   })
   empresa_id: string | null;
+  @ApiProperty({
+    format: 'uuid',
+    nullable: true,
+    type: String,
+    description: 'Aseguradora del curso general; nulo = de todas (T-172).',
+  })
+  aseguradora_id: string | null;
   @ApiProperty() codigo: string;
   @ApiProperty() titulo: string;
   @ApiProperty({ type: CategoriaRespuesta }) categoria: CategoriaRespuesta;
-  @ApiProperty({ enum: ['borrador', 'publicado', 'archivado'] }) estado: string;
+  @ApiProperty({ enum: ['borrador', 'anunciado', 'publicado', 'archivado'] }) estado: string;
   @ApiProperty() version: number;
   @ApiProperty({ enum: NIVELES }) nivel: string;
   @ApiProperty() obligatorio: boolean;

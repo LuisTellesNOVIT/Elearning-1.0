@@ -46,7 +46,7 @@ async function empresaVisible(
     select: SELECCION_EMPRESA,
   });
   if (empresa === null) throw noEncontrado();
-  return empresa;
+  return { ...empresa, ruc: empresa.ruc ?? '' };
 }
 
 export async function resolverAlcanceReporte(

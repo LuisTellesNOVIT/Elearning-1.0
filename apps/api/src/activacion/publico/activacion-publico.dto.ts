@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   CANALES_ACTIVACION,
+  CLAVE_MARCA_REGEX,
   MENSAJE_APELLIDO_INVALIDO,
   MENSAJE_CORREO_INVALIDO,
   MENSAJE_NOMBRE_INVALIDO,
@@ -36,6 +37,17 @@ export class DocumentoDto {
   @MinLength(1, { message: OBLIGATORIO })
   @MaxLength(20, { message: OBLIGATORIO })
   nro_documento: string;
+}
+
+export class RecuperarPinDto extends DocumentoDto {
+  @ApiPropertyOptional({
+    example: 'feseguros',
+    description:
+      'Clave de la marca de la ruta `/{marca}/ingresar` (T-172): solo busca cuentas de esa aseguradora. El superadmin vale en cualquiera.',
+  })
+  @IsOptional()
+  @Matches(CLAVE_MARCA_REGEX, { message: 'La marca no es válida.' })
+  marca?: string;
 }
 
 export class IdentidadDto {

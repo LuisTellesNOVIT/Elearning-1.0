@@ -54,6 +54,7 @@ import {
   LotesEmifastService,
 } from './lotes-emifast.service.js';
 import { celularDeEmifast } from './planilla-emifast.js';
+import { exigirSeguros } from '../../marcas/solo-seguros.js';
 
 const RUBROS = ['mineria', 'construccion', 'industria', 'servicios', 'otro'] as const;
 type Rubro = (typeof RUBROS)[number];
@@ -336,6 +337,7 @@ export class EmpresasEmifastService {
    * ven con la RLS de esta integración y se comprueban con el contexto del sistema.
    */
   async exigirSinChoques(aseguradoraId: string, ruc: string, polizaNumero: string): Promise<void> {
+    await this.bd.conSistema((tx) => exigirSeguros(tx, { aseguradoraId }));
     await this.bd.conSistema(async (tx) => {
       const otra = await tx.empresa.findUnique({
         where: { ruc },
@@ -679,7 +681,7 @@ export class EmpresasEmifastService {
         aseguradoraId: llamada.aseguradoraId,
         empresaId: empresa.id,
         razonSocial: empresa.razon_social,
-        ruc: empresa.ruc,
+        ruc: empresa.ruc ?? '',
         motivo: `${llamada.excel === undefined ? 'Emifast envió la empresa' : 'La empresa se cargó por Excel'} sin un admin que se pueda invitar. ${avisos.sin_admin}`,
       });
     }
@@ -783,11 +785,12 @@ export class EmpresasEmifastService {
     return this.bd.conContexto(
       contexto,
       async (tx) => {
-        const empresa = await tx.empresa.findFirst({
+        const fila = await tx.empresa.findFirst({
           where: { ...donde, eliminado_en: null },
           select: { id: true, razon_social: true, ruc: true },
         });
-        if (empresa === null) return null;
+        if (fila === null) return null;
+        const empresa = { ...fila, ruc: fila.ruc ?? '' };
         const { pares } = await cargarCumplimiento(tx, {
           empresa,
           empresaIds: [empresa.id],
