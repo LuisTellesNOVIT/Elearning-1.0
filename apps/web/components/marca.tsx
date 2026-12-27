@@ -3,6 +3,7 @@
 import { appDe } from '../lib/app-instalada';
 import {
   CLAVE_MARCA_PREDETERMINADA,
+  claveDeEmpresa,
   conVocabulario,
   marcaPorClave,
   MARCAS,
@@ -12,6 +13,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useLayoutEffect, useSyncExternalStore } from 'react';
 import {
   claveDeRuta,
+  empresaClientePuesta,
   marcaGuardada,
   marcaPuesta,
   ponerMarca,
@@ -31,7 +33,14 @@ export function useClaveMarca(): string | null {
 }
 
 export function useMarca(): MarcaPortal {
-  return marcaPorClave(useClaveMarca());
+  const clave = useClaveMarca();
+  const cliente = useSyncExternalStore(suscribirMarca, empresaClientePuesta, () => false);
+  const marca = marcaPorClave(clave);
+  return cliente && marca.tipo === 'iafas'
+    ? marcaPorClave(
+        claveDeEmpresa({ tipo: 'cliente', aseguradora: { clave: marca.clave, tipo: marca.tipo } }),
+      )
+    : marca;
 }
 
 /**

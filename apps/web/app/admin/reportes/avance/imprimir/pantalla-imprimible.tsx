@@ -16,6 +16,7 @@ import {
   porcentaje,
   type ReporteAvance,
 } from '../../api';
+import { TablaPrivacidad } from '../../../comun/aviso-privacidad';
 import { recordarDestino } from '../../../../../lib/volver';
 import estilos from './imprimible.module.css';
 
@@ -107,6 +108,7 @@ function Documento({ r }: { r: ReporteAvance }) {
   const marca = useMarca();
   const tx = useTexto();
   const deSalud = marca.tipo === 'iafas';
+  const soloCantidades = r.privacidad?.nivel === 'cantidades';
   const ruc = r.empresa?.ruc ?? null;
   const sedes = r.por_sede.map((s) => s.nombre);
   const muestra = r.trabajadores.slice(0, MUESTRA_PDF);
@@ -233,17 +235,20 @@ function Documento({ r }: { r: ReporteAvance }) {
 
       <section aria-labelledby="s4">
         <h2 id="s4" className={estilos.seccion}>
-          4. Cursos más críticos
+          {soloCantidades ? '4. Cursos de salud' : '4. Cursos más críticos'}
         </h2>
-        <Tabla
-          columnas={['Curso', 'Inscritos', 'Completado', 'Nota']}
-          filas={r.cursos_criticos.map((c) => [
-            c.titulo,
-            numero(c.inscritos),
-            porcentaje(c.porcentaje),
-            nota(c.nota_promedio),
-          ])}
-        />
+        {r.privacidad ? <TablaPrivacidad datos={r.privacidad} /> : null}
+        {soloCantidades ? null : (
+          <Tabla
+            columnas={['Curso', 'Inscritos', 'Completado', 'Nota']}
+            filas={r.cursos_criticos.map((c) => [
+              c.titulo,
+              numero(c.inscritos),
+              porcentaje(c.porcentaje),
+              nota(c.nota_promedio),
+            ])}
+          />
+        )}
       </section>
 
       <section aria-labelledby="s5">
@@ -257,7 +262,7 @@ function Documento({ r }: { r: ReporteAvance }) {
             t.cargo ?? '—',
             t.sede ?? tx('Sin sede'),
             `${t.avance.cumplen}/${t.avance.asignados} · ${porcentaje(t.avance.porcentaje)}`,
-            String(t.por_vencer),
+            t.por_vencer === null ? '—' : String(t.por_vencer),
             nota(t.nota_promedio),
             t.estado.etiqueta,
           ])}

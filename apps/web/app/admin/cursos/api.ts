@@ -91,7 +91,8 @@ export interface CursoResumen {
   alto_riesgo: boolean;
   duracion_min: number;
   portada: string | null;
-  matriculas_activas: number;
+  /** Nulo si el curso muestra solo cantidades (RN-SEG-15). */
+  matriculas_activas: number | null;
   editable: boolean;
   publicado_en: string | null;
 }
@@ -100,6 +101,9 @@ export interface CursoLista extends CursoResumen {
   matriculados: number;
   finalizacion_pct: number | null;
 }
+
+/** En el portal de administración: nulo si el curso muestra solo cantidades (RN-SEG-15). */
+export type CursoDeEmpresa = Omit<CursoLista, 'matriculados'> & { matriculados: number | null };
 
 export interface Curso extends CursoResumen {
   descripcion: string;

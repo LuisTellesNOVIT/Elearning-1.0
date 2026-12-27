@@ -2,6 +2,7 @@
  * Cliente de Reportes (HU-A10, #74): GET /reportes/avance, POST /reportes/avance/pdf y /excel y los
  * envíos programados (07-api-rest.md §13; RN-REP-01 a RN-REP-04; propuestas de P-99 a P-102).
  */
+import type { CifrasPrivadas } from '../comun/aviso-privacidad';
 import { ErrorApi, pedir } from '../usuarios/api';
 
 export { ErrorApi };
@@ -42,7 +43,8 @@ export interface TrabajadorReporte {
   area: string | null;
   empresa: string | null;
   avance: Cumplimiento;
-  por_vencer: number;
+  /** Nulo para una empresa cliente de una IAFAS (RN-SEG-15). */
+  por_vencer: number | null;
   nota_promedio: number | null;
   estado: { codigo: CodigoEstadoTrabajador; etiqueta: string };
 }
@@ -67,6 +69,8 @@ export interface ReporteAvance {
   por_sede: GrupoReporte[];
   cursos_criticos: CursoReporte[];
   trabajadores: TrabajadorReporte[];
+  /** Cursos que muestran solo cantidades (RN-SEG-15); no viene en FeSeguros. */
+  privacidad?: CifrasPrivadas;
 }
 
 export interface ExportacionReporte {

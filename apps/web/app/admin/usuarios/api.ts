@@ -142,6 +142,9 @@ export interface PerfilUsuario extends UsuarioConAvance {
   /** Foto de perfil con URL firmada (P-185 #464); null sin foto. */
   foto_url?: string | null;
   matriculas: MatriculaDeUsuario[];
+  /** Solo para una empresa cliente de una IAFAS, sin los cursos (RN-SEG-15). */
+  cursos_asignados?: number;
+  cursos_terminados?: number;
 }
 
 export interface ListaUsuarios {

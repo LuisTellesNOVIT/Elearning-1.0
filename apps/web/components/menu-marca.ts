@@ -16,21 +16,42 @@ const SOLO_SEGUROS = new Set([
   '/consola/integraciones',
 ]);
 
+/**
+ * RN-SEG-15: una empresa cliente de la IAFAS ve cantidades; no tiene las pantallas que van persona por
+ * persona en cada curso.
+ */
+const DE_EMPRESA_CLIENTE = new Set([
+  '/admin/tablero',
+  '/admin/usuarios',
+  '/admin/rutas',
+  '/admin/reportes',
+  '/admin/personalizacion',
+  '/admin/perfil',
+]);
+
 const ETIQUETAS_IAFAS: Readonly<Record<string, string>> = {
   '/consola/clientes': 'Planes',
 };
 
 export function opcionesDeMarca(
   opciones: readonly OpcionMenu[],
-  m: Pick<MarcaPortal, 'tipo'>,
+  m: Pick<MarcaPortal, 'tipo' | 'empresaCliente'>,
 ): OpcionMenu[] {
   if (m.tipo !== 'iafas') return [...opciones];
   return opciones
     .filter((o) => !SOLO_SEGUROS.has(o.ruta))
+    .filter(
+      (o) =>
+        m.empresaCliente !== true ||
+        !o.ruta.startsWith('/admin/') ||
+        DE_EMPRESA_CLIENTE.has(o.ruta),
+    )
     .map((o) => ({
       ...o,
       etiqueta: ETIQUETAS_IAFAS[o.ruta] ?? o.etiqueta,
       // En el menú del plan, el grupo «Empresa» se llama como lo demás.
-      ...(o.grupo === 'Empresa' ? { grupo: 'Seguimiento' as const } : {}),
+      ...(o.grupo === 'Empresa' && m.empresaCliente !== true
+        ? { grupo: 'Seguimiento' as const }
+        : {}),
     }));
 }
