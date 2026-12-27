@@ -19,8 +19,8 @@ Plataforma de capacitación SST «Escuela de Prevención» que FeSeguros ofrece 
 | 1 | `documento-funcional/01-documento-funcional.md` (también `.docx` y `.pdf`) | **Fuente de verdad.** Alcance, roles, historias de usuario con criterios de aceptación, flujos, stack, fases y no funcionales |
 | 2 | `especificacion/03-modelo-de-datos.md` | Stack, convenciones, 15 módulos y 89 tablas con campos, tipos y llaves |
 | 3 | `especificacion/04-diagrama-er.md` | Diagrama entidad-relación por módulo (Mermaid) |
-| 4 | `especificacion/05-enums-y-catalogos.md` | Roles, 72 enums con el significado de cada valor y la matriz de permisos por rol (decisión #58) |
-| 5 | `especificacion/06-reglas-de-negocio-y-validacion.md` | 189 reglas RN-MÓDULO-NN con mensaje, capa y código HTTP |
+| 4 | `especificacion/05-enums-y-catalogos.md` | Roles, 75 enums con el significado de cada valor y la matriz de permisos por rol (decisión #58) |
+| 5 | `especificacion/06-reglas-de-negocio-y-validacion.md` | 190 reglas RN-MÓDULO-NN con mensaje, capa y código HTTP |
 | 6 | `especificacion/07-api-rest.md` | 215 endpoints en 17 dominios, integración Emifast con ejemplos y códigos de error |
 | 7 | `especificacion/08-maquinas-de-estado.md` | 20 entidades con estados y transiciones permitidas (Mermaid) |
 | 8 | `especificacion/09-casos-de-prueba.md` | 408 casos de aceptación con pasos, resultado esperado y Gherkin, y la cobertura de las reglas |

@@ -2,6 +2,7 @@ import type { TransaccionPrisma } from '@novit/db';
 import { type Alcance, alcanceParaPermiso, type RolAsignado } from '@novit/reglas';
 import { noEncontrado } from '../../seguridad/alcance.js';
 import type { AlcanceSolicitud } from '../../seguridad/sesion.js';
+import { cursosGeneralesDe } from '../alcance-marca.js';
 
 /**
  * Qué cursos ve cada usuario (RN-SEG-08, RN-CUR-04, P-87 #168). Lo comparten el detalle del curso
@@ -24,7 +25,10 @@ export function filtroVisibilidad(alcance: AlcanceSolicitud): Record<string, unk
       return {};
     case 'aseguradora':
       return {
-        OR: [{ empresa_id: null }, { empresa: { aseguradora_id: alcance.aseguradora_id } }],
+        OR: [
+          cursosGeneralesDe(alcance.aseguradora_id ?? ''),
+          { empresa: { aseguradora_id: alcance.aseguradora_id } },
+        ],
       };
     case 'empresa':
     case 'sede':
@@ -72,7 +76,8 @@ export async function exigirCursoVisible<T extends CursoVisible>(
     select: { ...select, id: true, empresa_id: true, estado: true },
   })) as T | null;
   if (curso === null) throw noEncontrado();
-  if (curso.estado === 'publicado') return curso;
+  // T-172 (#625): un curso anunciado se ve en el catálogo y en su ficha, pero no se abre.
+  if (curso.estado === 'publicado' || curso.estado === 'anunciado') return curso;
   if (gestiona(alcanceParaPermiso(roles, 'curso.gestionar'), alcance, curso)) return curso;
   if (curso.estado === 'archivado' && esTrabajador(roles) && alcance.empresa_id !== null) {
     const matriculas = await tx.matricula.count({

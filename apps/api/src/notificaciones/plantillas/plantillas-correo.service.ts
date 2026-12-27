@@ -8,6 +8,8 @@ import {
 import {
   type AjustePlataforma,
   armarMuestraCorreo,
+  marcaPorClave,
+  textoDeMarca,
   type CambiosTexto,
   type ConfigCorreo,
   configDelCorreo,
@@ -44,7 +46,7 @@ import {
 import { noEncontrado, sinPermiso } from '../../seguridad/alcance.js';
 import type { AlcanceSolicitud } from '../../seguridad/sesion.js';
 import { CanalesPlataforma } from '../canales-plataforma.js';
-import { NOMBRE_REMITENTE, REMITENTE_ADMINISTRACION } from '../reglas-envio.js';
+import { REMITENTE_ADMINISTRACION } from '../reglas-envio.js';
 import {
   type AjustePropio,
   ajustesDePlataforma,
@@ -61,6 +63,7 @@ import type {
   PlantillaCorreoRespuesta,
   PruebaPlantillaRespuesta,
 } from './plantillas-correo.dto.js';
+import { marcaDeEmpresa } from '../../marcas/marca-documento.js';
 
 /** Acciones de registro_auditoria: el historial son las que empiezan así. */
 const PREFIJO_ACCION = 'plantilla_correo.';
@@ -217,7 +220,7 @@ export class PlantillasCorreoService {
   ): Promise<PruebaPlantillaRespuesta> {
     const p = visible(alcance, clave);
     const modo = await this.modoPruebas();
-    const { email, ajuste, estado } = await this.bd.conSistema(async (tx) => ({
+    const { email, ajuste, estado, marca } = await this.bd.conSistema(async (tx) => ({
       email:
         (
           await tx.usuario.findUnique({
@@ -226,6 +229,7 @@ export class PlantillasCorreoService {
           })
         )?.email ?? null,
       ajuste: (await ajustesDePlataforma(tx, [p.clave])).get(p.clave) ?? null,
+      marca: await marcaDelAlcance(tx, alcance),
       estado: await this.canales.correo(tx),
     }));
     if (email === null) {
@@ -236,9 +240,9 @@ export class PlantillasCorreoService {
         para: [email],
         de:
           estado.remitenteAdministrador === null
-            ? REMITENTE_ADMINISTRACION
-            : `${NOMBRE_REMITENTE} <${estado.remitenteAdministrador}>`,
-        ...armarMuestraCorreo(p, ajuste, this.config.WEB_ORIGEN),
+            ? textoDeMarca(REMITENTE_ADMINISTRACION, marcaPorClave(marca))
+            : `${marcaPorClave(marca).nombrePortal} <${estado.remitenteAdministrador}>`,
+        ...armarMuestraCorreo(p, ajuste, this.config.WEB_ORIGEN, marca),
         ...(estado.credencial !== undefined ? { credencial: estado.credencial } : {}),
       });
     } catch (error) {
@@ -570,6 +574,20 @@ function accionDe(momento: CambiosMomento, cambios: number): string {
   return momento.activa ? 'activar' : 'desactivar';
 }
 
+/** T-172 (#625): marca de quien mira o prueba la plantilla; NOVIT, la predeterminada. */
+async function marcaDelAlcance(
+  tx: TransaccionPrisma,
+  alcance: AlcanceSolicitud,
+): Promise<string | null> {
+  if (alcance.empresa_id !== null) return marcaDeEmpresa(tx, alcance.empresa_id);
+  if (alcance.aseguradora_id === null) return null;
+  const a = await tx.aseguradora.findUnique({
+    where: { id: alcance.aseguradora_id },
+    select: { clave: true },
+  });
+  return a?.clave ?? null;
+}
+
 // ── Lecturas ────────────────────────────────────────────────────────────────
 
 async function idDePlantilla(tx: TransaccionPrisma, p: PlantillaCorreo): Promise<string> {
@@ -622,6 +640,16 @@ async function leer(
       ? new Map()
       : ((await ajustesPropios(tx, ambito.dueno, [ambito.id], plantillas)).get(ambito.id) ??
         new Map());
+  // Quien no es de NOVIT solo lee los textos: los ve como le llegan a su gente.
+  const marca = marcaPorClave(await marcaDelAlcance(tx, alcance));
+  const enMarca = <T extends { asunto: string; mensaje: string; boton: string | null }>(
+    t: T,
+  ): T => ({
+    ...t,
+    asunto: textoDeMarca(t.asunto, marca),
+    mensaje: textoDeMarca(t.mensaje, marca),
+    boton: t.boton === null ? null : textoDeMarca(t.boton, marca),
+  });
   return plantillas.map((p) => {
     const novit = plataforma.get(p.clave) ?? null;
     const propio = duenoDelAjuste(p) === ambito.dueno ? (propios.get(p.clave) ?? null) : null;
@@ -629,18 +657,23 @@ async function leer(
       clave: p.clave,
       rol: p.rol,
       nombre: p.nombre,
-      cuando: p.cuando,
+      cuando: textoDeMarca(p.cuando, marca),
       diseno: p.diseno,
       saludo: p.saludo,
       fija: p.fija,
       nueva: p.nueva,
-      nota: p.nota,
-      ...textoDelCorreo(p, novit),
-      original: { asunto: p.asunto, mensaje: p.mensaje, boton: p.boton, config: p.config },
+      nota: p.nota === null ? null : textoDeMarca(p.nota, marca),
+      ...enMarca(textoDelCorreo(p, novit)),
+      original: enMarca({
+        asunto: p.asunto,
+        mensaje: p.mensaje,
+        boton: p.boton,
+        config: p.config,
+      }),
       activa: correoActivo(p, novit, propio),
       config: configDelCorreo(p, novit, propio),
       variables: variablesDePlantilla(p),
-      ejemplo: { ...ejemploCorreo(p) },
+      ejemplo: { ...ejemploCorreo(p), portal: marca.nombre },
       puede: puedeConPlantilla(p, alcance.alcance),
     };
   });

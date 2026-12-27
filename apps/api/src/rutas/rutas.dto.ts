@@ -144,7 +144,7 @@ export class CursoDeRutaResumen {
   @ApiProperty({ example: 'SST' }) codigo: string;
   @ApiProperty() titulo: string;
   @ApiProperty({ description: 'Minutos.' }) duracion_min: number;
-  @ApiProperty({ enum: ['borrador', 'publicado', 'archivado'] }) estado: string;
+  @ApiProperty({ enum: ['borrador', 'anunciado', 'publicado', 'archivado'] }) estado: string;
   @ApiProperty({ description: 'Curso propio de la empresa (no del catálogo general).' })
   propio: boolean;
 }

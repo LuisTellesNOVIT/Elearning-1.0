@@ -106,7 +106,7 @@ export class CursoDeEvaluacionRespuesta {
   @ApiProperty({ format: 'uuid' }) id: string;
   @ApiProperty({ example: 'Riesgo eléctrico y bloqueo LOTO' }) titulo: string;
   @ApiProperty({ example: 'LOTO' }) codigo: string;
-  @ApiProperty({ enum: ['borrador', 'publicado', 'archivado'] }) estado: string;
+  @ApiProperty({ enum: ['borrador', 'anunciado', 'publicado', 'archivado'] }) estado: string;
   @ApiProperty({
     format: 'uuid',
     nullable: true,

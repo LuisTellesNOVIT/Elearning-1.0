@@ -55,6 +55,7 @@ import {
   type SelloCalculado,
   type TrabajadorPanel,
 } from './panel-activacion.js';
+import { exigirSeguros } from '../../marcas/solo-seguros.js';
 
 const ETIQUETAS_CANAL: Readonly<Record<string, string>> = {
   qr_constancia: 'QR de la constancia SCTR',
@@ -124,7 +125,7 @@ export async function datosEmpresa(
     id: e.id,
     nombre: e.nombre_portal?.trim() || e.razon_social,
     razon_social: e.razon_social,
-    ruc: e.ruc,
+    ruc: e.ruc ?? '',
     aseguradora_id: e.aseguradora_id,
     curso_base_id: e.aseguradora.curso_base?.id ?? null,
     curso_base: e.aseguradora.curso_base?.titulo ?? null,
@@ -831,6 +832,7 @@ export class ActivacionEmpresaService {
     const ahora = new Date();
     const d = await this.bd.conAlcance(alcance, async (tx) => {
       const panel: AlcancePanel = await resolverAlcancePanel(tx, alcance, empresaId);
+      await exigirSeguros(tx, { empresas: [panel.empresaId] });
       const empresa = await datosEmpresa(tx, panel.empresaId);
       const poliza = await polizaVigenteDe(tx, panel.empresaId, ahora);
       const trabajadores =

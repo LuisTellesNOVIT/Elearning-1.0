@@ -6,6 +6,7 @@ import {
   textoEstado,
 } from '@novit/reglas';
 import ExcelJS from 'exceljs';
+import { libroDeMarca } from '../../marcas/marca-documento.js';
 
 /**
  * Excel de todas las calificaciones (RN-CER-08, CP-CAL-04) con el formato de
@@ -26,6 +27,8 @@ export interface DatosExcelCalificaciones {
   notaMinima: number;
   vigenciaMeses: number;
   alertaDias: number;
+  /** `aseguradora.clave` (T-172 #625). */
+  marca?: string | null;
   filas: readonly FilaCalificaciones[];
 }
 
@@ -128,5 +131,6 @@ export async function generarExcelCalificaciones(d: DatosExcelCalificaciones): P
 
   const ultima = FILA_ENCABEZADO + Math.max(1, d.filas.length);
   hoja.autoFilter = { from: { row: FILA_ENCABEZADO, column: 1 }, to: { row: ultima, column: 14 } };
+  libroDeMarca(libro, d.marca);
   return Buffer.from(await libro.xlsx.writeBuffer());
 }

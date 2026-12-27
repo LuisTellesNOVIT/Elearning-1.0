@@ -297,6 +297,7 @@ export class ExportacionesService implements OnModuleInit {
               nota_minima: true,
               vigencia_certificado_meses: true,
               alerta_vencimiento_dias: true,
+              aseguradora: { select: { clave: true } },
             },
           });
           // El alcance de la empresa: quien exporta ya pasó por el alcance al pedirla.
@@ -329,6 +330,7 @@ export class ExportacionesService implements OnModuleInit {
               notaMinima: Number(datos.empresa.nota_minima),
               vigenciaMeses: datos.empresa.vigencia_certificado_meses,
               alertaDias: datos.empresa.alerta_vencimiento_dias,
+              marca: datos.empresa.aseguradora.clave,
               filas,
             });
       await this.archivos.guardar(

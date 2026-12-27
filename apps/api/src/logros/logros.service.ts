@@ -3,6 +3,7 @@ import { registrarAuditoria, type TransaccionPrisma } from '@novit/db';
 import {
   avisoDeNivel,
   type ClaveInsignia,
+  conVocabulario,
   descripcionMovimiento,
   esColaboradorDestacado,
   estaAlDia,
@@ -390,6 +391,12 @@ export class LogrosService {
     return this.bd.conAlcance(alcance, async (tx) => {
       const total = await this.puntos.total(tx, usuarioId);
       const nivel = nivelPorPuntos(total);
+      const persona = await tx.usuario.findUnique({
+        where: { id: usuarioId },
+        select: { empresa: { select: { aseguradora: { select: { tipo: true } } } } },
+      });
+      // T-172 (#625): «Referente SST» no va en un plan de salud.
+      const decir = (texto: string) => conVocabulario(texto, persona?.empresa?.aseguradora.tipo);
       const racha = await rachaDe(tx, usuarioId, ahora, 520);
       const semanaActiva =
         (await tx.progresoLeccion.count({
@@ -420,13 +427,17 @@ export class LogrosService {
       const titulos = await titulosDeReferencias(tx, movimientos);
       return {
         puntos: total,
-        nivel: { numero: nivel.nivel.numero, nombre: nivel.nivel.nombre, desde: nivel.nivel.desde },
+        nivel: {
+          numero: nivel.nivel.numero,
+          nombre: decir(nivel.nivel.nombre),
+          desde: nivel.nivel.desde,
+        },
         siguiente_nivel:
           nivel.siguiente === null
             ? null
             : {
                 numero: nivel.siguiente.numero,
-                nombre: nivel.siguiente.nombre,
+                nombre: decir(nivel.siguiente.nombre),
                 desde: nivel.siguiente.desde,
               },
         faltan: nivel.faltan,
@@ -437,7 +448,7 @@ export class LogrosService {
           return {
             clave: i.clave,
             nombre: i.nombre,
-            descripcion: i.descripcion,
+            descripcion: decir(i.descripcion),
             obtenida: fecha !== undefined,
             obtenida_en: fecha?.toISOString() ?? null,
           };

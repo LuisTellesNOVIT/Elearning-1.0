@@ -31,6 +31,7 @@ import type {
   ListaRutasRespuesta,
   RutaRespuesta,
 } from './rutas.dto.js';
+import { cursosDeLaEmpresa } from '../cursos/alcance-marca.js';
 
 const SELECCION_RUTA = {
   id: true,
@@ -445,7 +446,7 @@ async function validarCursos(
     where: {
       id: { in: cursos.map((c) => c.curso_id) },
       eliminado_en: null,
-      OR: [{ empresa_id: null }, { empresa_id: empresaId }],
+      ...cursosDeLaEmpresa(empresaId),
     },
     select: { id: true, estado: true },
   });

@@ -11,6 +11,8 @@ import { errorValidacion } from '../comun/errores-negocio.js';
 import { sinPermiso } from '../seguridad/alcance.js';
 import type { AlcanceSolicitud } from '../seguridad/sesion.js';
 import type { ConfigRepasoRespuesta, GuardarConfigRepasoDto } from './repasos.dto.js';
+import { cursosDeLaEmpresa, cursosGeneralesDe } from '../cursos/alcance-marca.js';
+import { aseguradoraDeNovit } from '../organizacion/aseguradora-de-novit.js';
 
 type Dueno = { empresa_id: string } | { aseguradora_id: string };
 
@@ -125,13 +127,7 @@ async function duenoDe(tx: TransaccionPrisma, alcance: AlcanceSolicitud): Promis
     return { aseguradora_id: alcance.aseguradora_id };
   }
   if (alcance.alcance !== 'todo') throw sinPermiso();
-  // NOVIT opera la plataforma para una aseguradora: la primera creada.
-  const a = await tx.aseguradora.findFirst({
-    orderBy: [{ creado_en: 'asc' }, { id: 'asc' }],
-    select: { id: true },
-  });
-  if (a === null) throw sinPermiso();
-  return { aseguradora_id: a.id };
+  return { aseguradora_id: await aseguradoraDeNovit(tx) };
 }
 
 /** Cursos publicados que se pueden elegir: el catálogo general y, para una empresa, los suyos. */
@@ -140,10 +136,9 @@ function cursosDe(tx: TransaccionPrisma, dueno: Dueno) {
     where: {
       estado: 'publicado',
       eliminado_en: null,
-      OR: [
-        { empresa_id: null },
-        ...('empresa_id' in dueno ? [{ empresa_id: dueno.empresa_id }] : []),
-      ],
+      ...('empresa_id' in dueno
+        ? cursosDeLaEmpresa(dueno.empresa_id)
+        : cursosGeneralesDe(dueno.aseguradora_id)),
     },
     orderBy: { titulo: 'asc' },
     select: { id: true, titulo: true, alto_riesgo: true },

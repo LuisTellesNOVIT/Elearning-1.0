@@ -16,7 +16,7 @@ import type {
 export interface CursoEnEdicion {
   id: string;
   empresa_id: string | null;
-  estado: 'borrador' | 'publicado' | 'archivado';
+  estado: 'borrador' | 'anunciado' | 'publicado' | 'archivado';
   version: number;
   publicado_en: Date | null;
   titulo: string;

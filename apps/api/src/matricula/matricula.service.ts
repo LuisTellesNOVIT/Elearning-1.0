@@ -220,6 +220,7 @@ export class MatriculaService {
           select: {
             id: true,
             empresa_id: true,
+            aseguradora_id: true,
             version: true,
             estado: true,
             obligatorio: true,
@@ -245,6 +246,10 @@ export class MatriculaService {
                 id: { in: ids },
                 eliminado_en: null,
                 empresa_id: curso.empresa_id ?? { not: null },
+                // T-172 (#625): un curso de una aseguradora solo admite a los suyos.
+                ...(curso.aseguradora_id === null
+                  ? {}
+                  : { empresa: { aseguradora_id: curso.aseguradora_id } }),
               },
               filtroDeAlcance(alcance, { campoUsuario: 'id' }),
             ],

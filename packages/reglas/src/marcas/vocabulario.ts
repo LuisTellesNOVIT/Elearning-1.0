@@ -129,6 +129,8 @@ const A_IAFAS: readonly Par[] = [
   [/\bSupervisores\b/g, 'Asesores de salud'],
   [/\bsupervisor\b/g, 'asesor de salud'],
   [/\bSupervisor\b/g, 'Asesor de salud'],
+  // Nivel 6 de los logros (RN-LOG-05).
+  [/\bReferente SST\b/g, 'Referente de salud'],
 ];
 
 /** Texto de la plataforma con el vocabulario del tipo. En `seguros` devuelve el mismo texto. */

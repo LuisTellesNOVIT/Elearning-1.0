@@ -1,3 +1,4 @@
+import { marcaPorClave } from '../marcas/index.js';
 import type { Alcance } from '../permisos.js';
 import { eventoDeClave, type EventoAutomatizacion } from './automatizaciones.js';
 import {
@@ -307,6 +308,7 @@ export function armarMuestraCorreo(
   const texto = textoDelCorreo(p, plataforma);
   const variables = ejemploCorreo(p);
   delete variables.enlace;
+  if (variables.portal !== undefined) variables.portal = marcaPorClave(marca).nombre;
   const ruta = rutaDeMuestra(p.clave);
   if (ruta !== null) variables.enlace = `${webOrigen.replace(/\/$/, '')}${ruta}`;
   const personal = texto.boton !== null && ruta === null;

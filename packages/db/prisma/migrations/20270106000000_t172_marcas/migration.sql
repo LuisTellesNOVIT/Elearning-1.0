@@ -341,25 +341,3 @@ CREATE FUNCTION "public"."verificar_certificado"(p_codigo text)
     $$;
 REVOKE ALL ON FUNCTION "public"."verificar_certificado"(text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION "public"."verificar_certificado"(text) TO novit_app;
-
--- RN-LEA-02: «Ya es cliente» solo si el RUC es de una empresa de la misma aseguradora.
-CREATE OR REPLACE FUNCTION "public"."lead_publico_crear"(
-    p_aseguradora_id uuid, p_empresa_nombre text, p_ruc text, p_contacto_nombre text, p_cargo text,
-    p_email text, p_celular text, p_rango_trabajadores "public"."rango_trabajadores", p_mensaje text,
-    p_acepta_privacidad boolean, p_utm jsonb) RETURNS uuid
-    LANGUAGE sql VOLATILE SECURITY DEFINER
-    SET search_path = pg_catalog, pg_temp
-    AS $$
-    INSERT INTO "public"."lead" (
-        "aseguradora_id", "empresa_nombre", "ruc", "contacto_nombre", "cargo", "email", "celular",
-        "rango_trabajadores", "mensaje", "acepta_privacidad", "estado", "empresa_existente_id", "utm")
-    SELECT a."id", btrim(p_empresa_nombre), nullif(btrim(p_ruc), ''), btrim(p_contacto_nombre),
-           nullif(btrim(p_cargo), ''), lower(btrim(p_email)), btrim(p_celular), p_rango_trabajadores,
-           nullif(btrim(p_mensaje), ''), p_acepta_privacidad, 'nuevo',
-           (SELECT e."id" FROM "public"."empresa" e
-            WHERE e."ruc" = nullif(btrim(p_ruc), '') AND e."aseguradora_id" = a."id"),
-           p_utm
-    FROM "public"."aseguradora" a
-    WHERE a."id" = p_aseguradora_id AND a."estado" = 'activa'
-    RETURNING "id"
-    $$;

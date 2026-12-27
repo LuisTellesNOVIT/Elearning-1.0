@@ -39,7 +39,7 @@ export interface CargaPdfCertificado {
  * llama a verificar_certificado, que corre como su dueño y devuelve los campos públicos de un código
  * exacto (T-23 #192, RN-CER-01). Así la ruta pública nunca abre la tabla certificado.
  */
-const CONTEXTO_PUBLICO: ContextoRls = Object.freeze({
+export const CONTEXTO_PUBLICO: ContextoRls = Object.freeze({
   nivel: 'empresa',
   empresaId: '00000000-0000-0000-0000-000000000000',
 });
@@ -155,8 +155,9 @@ export class CertificadosService implements OnModuleInit {
           curso: string;
           emitido_en: Date;
           vence_en: Date;
+          marca: string;
         }[]
-      >`SELECT codigo, estado, trabajador, curso, emitido_en, vence_en
+      >`SELECT codigo, estado, trabajador, curso, emitido_en, vence_en, marca
         FROM verificar_certificado(${limpio})`,
     );
     if (fila === undefined) throw noEncontrado();
@@ -168,6 +169,7 @@ export class CertificadosService implements OnModuleInit {
       curso: fila.curso,
       emitido_en: dia(fila.emitido_en),
       vence_en: revocado ? null : dia(fila.vence_en),
+      marca: fila.marca,
     };
   }
 
@@ -302,7 +304,14 @@ async function datosDelPdf(tx: TransaccionPrisma, id: string) {
         },
       },
       curso: { select: { titulo: true, duracion_min: true } },
-      empresa: { select: { razon_social: true, nombre_portal: true, logo_url: true } },
+      empresa: {
+        select: {
+          razon_social: true,
+          nombre_portal: true,
+          logo_url: true,
+          aseguradora: { select: { clave: true } },
+        },
+      },
     },
   });
   if (c === null) throw noEncontrado();
@@ -321,6 +330,7 @@ async function datosDelPdf(tx: TransaccionPrisma, id: string) {
       emitido_en: c.emitido_en,
       vence_en: c.vence_en,
       empresa: c.empresa.razon_social,
+      marca: c.empresa.aseguradora.clave,
     },
   };
 }
