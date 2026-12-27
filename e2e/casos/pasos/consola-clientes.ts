@@ -599,7 +599,8 @@ Entonces(
     const e = estado(mundo);
     const { token } = await superadmin(mundo);
     const empresa = exigir(e.empresa, 'la empresa');
-    const { ruc } = await bd().empresa.findUniqueOrThrow({ where: { id: empresa } });
+    const datos = await bd().empresa.findUniqueOrThrow({ where: { id: empresa } });
+    const ruc = exigir(datos.ruc ?? undefined, 'el RUC');
     const lista = await api('GET', `/empresas?q=${ruc}`, { token });
     const fila = (lista.cuerpo.datos as Record<string, unknown>[])[0];
     expect(fila).toMatchObject({ id: empresa, usuarios_activos: 48, porcentaje_ingreso_30d: 63 });
