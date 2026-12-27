@@ -1,0 +1,30 @@
+[
+  {
+    "momento": 15.0,
+    "pregunta": "Tu bebé cumplió seis meses. ¿Qué plato lo alimenta mejor?",
+    "opciones": [
+      "Caldo colado en su biberón",
+      "Puré espeso y aplastado",
+      "Agüita de verduras con galleta"
+    ],
+    "correcta": 1,
+    "bien": "Lo espeso lleva más comida en cada cucharadita.",
+    "mal": "Lo aguado llena su barriga, pero alimenta poco. Mejor, espeso."
+  },
+  {
+    "momento": 21.8,
+    "pregunta": "¿Cuál de estos tiene más hierro que se aprovecha?",
+    "opciones": ["La sangrecita", "La espinaca", "La betarraga"],
+    "correcta": 0,
+    "bien": "El hierro de origen animal se aprovecha mejor.",
+    "mal": "La betarraga es roja, pero tiene poco hierro. La sangrecita tiene mucho."
+  },
+  {
+    "momento": 41.8,
+    "pregunta": "¿Qué le ofreces con su almuerzo de lentejas?",
+    "opciones": ["Un poco de té tibio", "Una infusión de anís", "Unas mandarinas"],
+    "correcta": 2,
+    "bien": "La vitamina C ayuda a aprovechar el hierro de las lentejas.",
+    "mal": "El té y las infusiones estorban. Mejor, una fruta con vitamina C."
+  }
+]

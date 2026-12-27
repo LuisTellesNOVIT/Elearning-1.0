@@ -1,0 +1,153 @@
+{
+  "codigo": "CHEQ",
+  "peligros": {
+    "titulo": "Encuentra los 4 peligros para la salud",
+    "intro": "Hugo tiene 52 años y mañana le toca su chequeo. Así está su mesa la noche anterior.",
+    "pista": "Mira el sobre, su cena, el celular y lo que hizo con la cita.",
+    "imagen": "peligros.webp",
+    "alt": "Un señor en su mesa de noche con un sobre cerrado, comida, un celular, un calendario, una lista y un carné",
+    "puntos": [
+      {
+        "nombre": "Sobre cerrado",
+        "peligro": true,
+        "titulo": "Sus resultados del año pasado siguen sin abrir.",
+        "texto": "Un análisis sin revisar no sirve. Los resultados se recogen y se conversan con el médico.",
+        "caja": [15.5, 66, 13, 14]
+      },
+      {
+        "nombre": "Cena",
+        "peligro": true,
+        "titulo": "Está cenando tarde, y le pidieron ayunas.",
+        "texto": "Comer puede cambiar el resultado. Pregunta antes cuántas horas necesitas.",
+        "caja": [55.6, 64.5, 12.5, 19]
+      },
+      {
+        "nombre": "Celular",
+        "peligro": true,
+        "titulo": "Se diagnostica solo en internet.",
+        "texto": "Una búsqueda no conoce tu historia. Mejor, anota tus dudas y llévalas.",
+        "caja": [66.9, 62.8, 9.4, 23]
+      },
+      {
+        "nombre": "Calendario",
+        "peligro": true,
+        "titulo": "Lleva tres citas tachadas.",
+        "texto": "Aplazar el chequeo hace que un problema se encuentre tarde. Si no puedes ir, reprograma.",
+        "caja": [80, 29, 20, 38]
+      },
+      {
+        "nombre": "Lista de preguntas",
+        "peligro": false,
+        "titulo": "Escribió sus preguntas.",
+        "texto": "Bien: así no se le olvida nada en la consulta. Sigue buscando.",
+        "caja": [76.8, 64, 9.6, 20]
+      },
+      {
+        "nombre": "Carné de vacunas",
+        "peligro": false,
+        "titulo": "Tiene listo su carné de vacunas.",
+        "texto": "Bien: también los adultos necesitan vacunas. Aquí no está el problema.",
+        "caja": [91, 65.5, 13, 16]
+      }
+    ]
+  },
+  "pasos": {
+    "parte": 2,
+    "titulo": "¿Cómo aprovechas tu consulta?",
+    "intro": "Tienes una cita de chequeo la próxima semana. Quieres que rinda al máximo.",
+    "cierre": "Así sales sabiendo qué tienes que hacer.",
+    "pasos": [
+      {
+        "titulo": "Anota tus dudas",
+        "texto": "Tres preguntas, la más importante primero",
+        "porque": "Todavía falta una semana. Empieza por saber qué quieres preguntar."
+      },
+      {
+        "titulo": "Junta tus papeles",
+        "texto": "Análisis, carné y lista de lo que tomas",
+        "porque": "Ya tienes tus preguntas. Ahora reúne los datos que te van a pedir."
+      },
+      {
+        "titulo": "Confirma cómo ir",
+        "texto": "Si vas en ayunas y qué hacer con tus medicinas",
+        "porque": "Tus papeles están listos. Un día antes, falta saber cómo prepararte."
+      },
+      {
+        "titulo": "Cuenta todo",
+        "texto": "Lo que sientes, sin vergüenza",
+        "porque": "Ya estás en la consulta. El médico necesita tus datos antes de indicarte algo."
+      },
+      {
+        "titulo": "Repite lo que entendiste",
+        "texto": "Con tus palabras, antes de salir",
+        "porque": "Ya te dieron las indicaciones. Comprueba que quedaron claras."
+      },
+      {
+        "titulo": "Vuelve con resultados",
+        "texto": "Y pregunta cuándo es el próximo control",
+        "porque": "Es el cierre. Primero te tienen que pedir los exámenes."
+      }
+    ]
+  },
+  "decidir": {
+    "intro": "Dos decisiones para cuidarte y cuidar a tu familia:",
+    "decisiones": [
+      {
+        "pregunta": "Tu papá tiene 55 años. Dice que no va al médico porque «el que busca, encuentra». ¿Qué le dices?",
+        "imagen": "d1.webp",
+        "alt": "Un señor sentado en su sillón con los brazos cruzados y su hija de pie a su lado",
+        "opciones": [
+          {
+            "texto": "«Vamos juntos, y tú preguntas lo que te preocupa»",
+            "correcta": true,
+            "titulo": "Fue acompañado y salió más tranquilo.",
+            "porque": "Muchas veces hay miedo detrás. Ir acompañado ayuda, y encontrar algo temprano da más opciones.",
+            "imagen": "d1-a.webp"
+          },
+          {
+            "texto": "«Está bien, si no te duele nada no hace falta»",
+            "correcta": false,
+            "titulo": "Pasaron tres años sin un control.",
+            "porque": "Muchas enfermedades no duelen al inicio. Esperar una señal es llegar tarde.",
+            "imagen": "d1-b.webp"
+          },
+          {
+            "texto": "«Si no vas, no cuentes conmigo cuando te enfermes»",
+            "correcta": false,
+            "titulo": "Se molestó y dejó de hablar del tema.",
+            "porque": "Asustar o amenazar cierra la conversación. Acompañar funciona mejor.",
+            "imagen": "d1-c.webp"
+          }
+        ]
+      },
+      {
+        "pregunta": "Ves un aviso: «Paquete de 60 exámenes para todas las edades». ¿Qué haces?",
+        "imagen": "d2.webp",
+        "alt": "Una joven mira en la calle un cartel con muchos tubos de ensayo",
+        "opciones": [
+          {
+            "texto": "Lo compro: mientras más exámenes, mejor",
+            "correcta": false,
+            "titulo": "Un resultado dudoso la asustó sin motivo.",
+            "porque": "Los exámenes que no necesitas pueden dar falsas alarmas y llevar a más pruebas.",
+            "imagen": "d2-a.webp"
+          },
+          {
+            "texto": "Le pregunto a mi médico cuáles me tocan",
+            "correcta": true,
+            "titulo": "Se hizo solo tres, los que necesitaba.",
+            "porque": "Los exámenes útiles dependen de tu edad, tu sexo y tu historia familiar.",
+            "imagen": "d2-b.webp"
+          },
+          {
+            "texto": "Lo comparto con mi abuelo y mi sobrino",
+            "correcta": false,
+            "titulo": "Ninguno de los dos necesitaba lo mismo.",
+            "porque": "Lo que le sirve a un adulto mayor no es lo que necesita un niño.",
+            "imagen": "d2-c.webp"
+          }
+        ]
+      }
+    ]
+  }
+}

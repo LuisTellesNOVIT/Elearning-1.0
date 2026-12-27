@@ -1,0 +1,153 @@
+{
+  "codigo": "ANIMO",
+  "peligros": {
+    "titulo": "Encuentra los 4 peligros para la salud",
+    "intro": "Son las dos de la mañana y Karen no puede dormir. ¿Qué cosas de su cuarto empeoran su ansiedad?",
+    "pista": "Mira su cama, su mesa de noche, el escritorio y sus mensajes.",
+    "imagen": "peligros.webp",
+    "alt": "Un cuarto de noche con una joven despierta en su cama, un celular, una botella, tazas de café, mensajes sin responder y unas zapatillas",
+    "puntos": [
+      {
+        "nombre": "Celular en la cama",
+        "peligro": true,
+        "titulo": "Ve noticias en el celular a las dos de la mañana.",
+        "texto": "La mantiene alerta y le quita el sueño. Es mejor dejarlo lejos de la cama.",
+        "caja": [51, 60, 9.5, 17]
+      },
+      {
+        "nombre": "Botella de licor",
+        "peligro": true,
+        "titulo": "Toma alcohol para poder dormir.",
+        "texto": "Parece que relaja, pero el sueño es peor y al día siguiente aumenta la ansiedad.",
+        "caja": [8.6, 54.5, 9.5, 25]
+      },
+      {
+        "nombre": "Tazas de café",
+        "peligro": true,
+        "titulo": "Tomó tres cafés en la noche.",
+        "texto": "La cafeína acelera el corazón y quita el sueño. En la tarde, mejor evitarla.",
+        "caja": [75.5, 60, 14, 13]
+      },
+      {
+        "nombre": "Mensajes sin responder",
+        "peligro": true,
+        "titulo": "Hace días no responde a sus amigas.",
+        "texto": "Aislarse puede empeorar el ánimo. Un mensaje corto a alguien de confianza ayuda.",
+        "caja": [91.5, 52, 12, 27]
+      },
+      {
+        "nombre": "Zapatillas",
+        "peligro": false,
+        "titulo": "Tiene listas sus zapatillas para caminar.",
+        "texto": "Bien: moverse mejora el ánimo y el sueño. Sigue buscando.",
+        "caja": [60, 88, 15, 13]
+      },
+      {
+        "nombre": "Cita anotada",
+        "peligro": false,
+        "titulo": "Anotó una cita con la psicóloga.",
+        "texto": "Bien: pedir ayuda es un gran paso. Aquí no está el problema.",
+        "caja": [77.5, 25, 14, 30]
+      }
+    ]
+  },
+  "pasos": {
+    "parte": 2,
+    "titulo": "¿Cómo acompañas a alguien que no puede más?",
+    "intro": "Un amigo te escribe: «Ya no le veo sentido a nada». Vas a verlo a su casa.",
+    "cierre": "No tienes que resolverlo solo. Tu compañía abre la puerta a la ayuda.",
+    "pasos": [
+      {
+        "titulo": "Acércate",
+        "texto": "Busca un lugar tranquilo, sin apuro",
+        "porque": "Acaban de verse. Antes de hablar, necesita sentirse seguro."
+      },
+      {
+        "titulo": "Escucha",
+        "texto": "Sin juzgar ni dar soluciones rápidas",
+        "porque": "Ya están tranquilos. Deja que te cuente antes de preguntar más."
+      },
+      {
+        "titulo": "Pregunta directo",
+        "texto": "Con calma, si ha pensado en suicidarse",
+        "porque": "Ya te contó cómo se siente. Ahora necesitas saber si su vida está en peligro."
+      },
+      {
+        "titulo": "No lo dejes solo",
+        "texto": "Quédate o pide que alguien venga",
+        "porque": "Te dijo que sí lo ha pensado. Antes de buscar ayuda, asegura que esté acompañado."
+      },
+      {
+        "titulo": "Llamen juntos",
+        "texto": "Línea 113, opción 5. Si es urgente, 106",
+        "porque": "Ya está acompañado. Ahora hace falta alguien preparado para atenderlo."
+      },
+      {
+        "titulo": "Sigue presente",
+        "texto": "Acompáñalo a su cita y pregunta cómo va",
+        "porque": "Ya recibió ayuda. Los días siguientes también necesita apoyo."
+      }
+    ]
+  },
+  "decidir": {
+    "intro": "Dos decisiones para cuidarte y cuidar a tu familia:",
+    "decisiones": [
+      {
+        "pregunta": "Tu mamá llora seguido desde hace un mes, casi no come y dejó de ir al mercado. Dice que es la edad. ¿Qué haces?",
+        "imagen": "d1.webp",
+        "alt": "Una señora sentada junto a la ventana, con la mirada baja, y su hijo de pie",
+        "opciones": [
+          {
+            "texto": "La inscribo en un viaje para que se distraiga",
+            "correcta": false,
+            "titulo": "No tuvo fuerzas para ir y se sintió culpable.",
+            "porque": "La intención es buena, pero si hay depresión, distraerse no basta. Necesita una evaluación.",
+            "imagen": "d1-a.webp"
+          },
+          {
+            "texto": "Le digo que la noto distinta y vamos a consulta",
+            "correcta": true,
+            "titulo": "Aceptó ir acompañada y empezó a mejorar.",
+            "porque": "La tristeza de varias semanas no es cosa de la edad. Tiene tratamiento.",
+            "imagen": "d1-b.webp"
+          },
+          {
+            "texto": "La dejo tranquila hasta que se le pase sola",
+            "correcta": false,
+            "titulo": "Pasaron dos meses y dejó de salir.",
+            "porque": "Cuando dura semanas y cambia su vida, esperar la deja sola con lo que siente.",
+            "imagen": "d1-c.webp"
+          }
+        ]
+      },
+      {
+        "pregunta": "Tu primo te cuenta que ha pensado en quitarse la vida y te pide que no se lo digas a nadie. ¿Qué haces?",
+        "imagen": "d2.webp",
+        "alt": "Dos jóvenes sentados en una banca del parque; uno mira al piso",
+        "opciones": [
+          {
+            "texto": "Le prometo el secreto y le escribo mañana",
+            "correcta": false,
+            "titulo": "Pasó la noche solo.",
+            "porque": "Un secreto así puede costar su vida. No lo dejes solo: busca ayuda en ese momento.",
+            "imagen": "d2-a.webp"
+          },
+          {
+            "texto": "Le explico todo lo bueno que tiene en su vida",
+            "correcta": false,
+            "titulo": "Sintió que no lo entendías y se calló.",
+            "porque": "Quiere que lo escuchen. Darle razones puede hacer que se sienta juzgado.",
+            "imagen": "d2-b.webp"
+          },
+          {
+            "texto": "Me quedo con él y llamamos al 113, opción 5",
+            "correcta": true,
+            "titulo": "Lo orientaron y no estuvo solo.",
+            "porque": "Escuchar, quedarse y llamar juntos es lo que más protege.",
+            "imagen": "d2-c.webp"
+          }
+        ]
+      }
+    ]
+  }
+}

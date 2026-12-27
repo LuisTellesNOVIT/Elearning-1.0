@@ -35,15 +35,16 @@ import { VIDEOS_GESTION as C } from './videos-gestion.js';
 import { VIDEOS_CAMPO as K } from './videos-campo.js';
 import { VIDEOS_NUEVOS as V } from './videos-nuevos.js';
 
-interface Contenido {
+export interface Contenido {
   FICHA: FichaCurso;
   LECTURAS: readonly (readonly string[])[];
   CASOS: readonly (readonly string[])[];
 }
 
-type Parte = [titulo: string, video: VideoSemilla, lectura: string, caso: string];
+export type Parte = [titulo: string, video: VideoSemilla, lectura: string, caso: string];
 
-const curso = (
+/** Arma un curso en 2 partes; también lo usan los de salud (T-174 #627). */
+export const curso = (
   { FICHA, LECTURAS, CASOS }: Contenido,
   preguntas: readonly PreguntaSemilla[],
   partes: [Parte, Parte],

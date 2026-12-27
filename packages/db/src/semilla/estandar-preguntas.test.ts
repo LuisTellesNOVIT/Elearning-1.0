@@ -4,13 +4,14 @@ import { describe, expect, it } from 'vitest';
 import { CURSOS_EN_PARTES } from './datos-partes.js';
 import { CURSOS_REHECHOS } from './datos-rehacer.js';
 import { PARTES_NUEVAS } from './datos-nuevos.js';
+import { PARTES_SALUD } from './datos-salud.js';
 import { VIDEOS } from './datos-videos.js';
 
 // T-158 (#597): estándar de todos los cursos, también los que vengan. El largo de la opción no debe
 // delatar la respuesta: con tres opciones, el azar da 33 %.
 
 const videosWeb = resolve(import.meta.dirname, '../../../../apps/web/public/videos-muestra');
-const CURSOS = [...CURSOS_EN_PARTES, ...CURSOS_REHECHOS, ...PARTES_NUEVAS];
+const CURSOS = [...CURSOS_EN_PARTES, ...CURSOS_REHECHOS, ...PARTES_NUEVAS, ...PARTES_SALUD];
 const lecciones = CURSOS.flatMap((c) =>
   c.partes.flatMap((p) => p.lecciones.map((l) => ({ codigo: c.codigo, ...l }))),
 );
