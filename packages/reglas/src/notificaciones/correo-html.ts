@@ -6,6 +6,7 @@
 import {
   CLAVE_MARCA_PREDETERMINADA,
   type MarcaPortal,
+  enlaceConMarca,
   marcaPorClave,
   textoDeMarca,
 } from '../marcas/index.js';
@@ -431,13 +432,23 @@ function piezas(m: MarcaPortal) {
 
 /** Asunto, texto y HTML de un correo. Lanza si falta una variable del asunto o del mensaje. */
 export function armarCorreo(correo: CorreoParaArmar): CorreoArmado {
-  const v = correo.variables;
   const m = marcaPorClave(correo.marca);
+  const v =
+    correo.variables.enlace === undefined
+      ? correo.variables
+      : {
+          ...correo.variables,
+          enlace: correo.variables.enlace
+            .split('\n')
+            .map((l) => enlaceConMarca(l, correo.webOrigen, m))
+            .join('\n'),
+        };
   const { C, enriquecido, tabla, chico, bloque } = piezas(m);
   const propia = m.clave === CLAVE_MARCA_PREDETERMINADA;
   // T-144 (#576): «1 curso», no «1 cursos».
   const c: CorreoParaArmar = {
     ...correo,
+    variables: v,
     asunto: textoDeMarca(concordar(correo.asunto, v), m),
     mensaje: textoDeMarca(concordar(correo.mensaje, v), m),
     boton: correo.boton === null ? null : textoDeMarca(correo.boton, m),

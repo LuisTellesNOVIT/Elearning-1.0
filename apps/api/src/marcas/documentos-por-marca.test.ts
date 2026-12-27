@@ -31,18 +31,18 @@ const MARCA = {
   feseguros: {
     empresa: 'Empresa Andina S.A.C.',
     propio: /FeSeguros/,
-    ajeno: /SANNA|Escuela de Salud|afiliad/i,
+    ajeno: /SANNA|Escuela de Salud|afiliad|\bSN-/i,
     color: '#287DA1',
     coloresAjenos: ['#007A41', '#005C31', '#35AD55', '#003D22'],
-    logoAjeno: '1174×382',
+    logoVectorial: false,
   },
   sanna: {
     empresa: 'Plan SANNA Base',
     propio: /SANNA/,
-    ajeno: /FeSeguros|Prevenci[oó]n|trabajador|SCTR|SUNAFIL|29783/i,
+    ajeno: /FeSeguros|Prevenci[oó]n|trabajador|SCTR|SUNAFIL|29783|\bFS-/i,
     color: '#007A41',
     coloresAjenos: ['#287DA1', '#0B2A3A', '#1F6283', '#1B3A4B'],
-    logoAjeno: null,
+    logoVectorial: true,
   },
 } as const;
 type Clave = keyof typeof MARCA;
@@ -192,7 +192,7 @@ function encuesta(clave: Clave): ResultadosRespuesta {
 
 const fecha = new Date('2026-12-10T00:00:00Z');
 const certificado = (clave: Clave) => ({
-  codigo: clave === 'sanna' ? 'FS-PRESIO-2026-7KQ2M9XA' : 'FS-EPP-2026-7KQ2M9XA',
+  codigo: clave === 'sanna' ? 'SN-PRESIO-2026-7KQ2M9XA' : 'FS-EPP-2026-7KQ2M9XA',
   trabajador: 'Rosa Medina Salas',
   tipo_documento: 'dni',
   nro_documento: '61100001',
@@ -203,7 +203,7 @@ const certificado = (clave: Clave) => ({
   vence_en: new Date('2027-12-10T00:00:00Z'),
   empresa: MARCA[clave].empresa,
   logo_empresa: null,
-  url_verificacion: 'https://portal.test/verificar/FS-2026',
+  url_verificacion: `https://portal.test/verificar/${clave === 'sanna' ? 'SN' : 'FS'}-2026`,
   marca: clave,
 });
 
@@ -269,9 +269,9 @@ describe.each(Object.keys(MARCA) as Clave[])(
       for (const ajeno of m.coloresAjenos) expect([...colores]).not.toContain(ajeno);
       if (esPdf) {
         expect([...colores]).toContain(m.color);
-        expect(imagenes.length).toBeGreaterThan(0);
-        if (m.logoAjeno === null) expect(imagenes).toContain('1174×382');
-        else expect(imagenes).not.toContain(m.logoAjeno);
+        // El logo de SANNA va en trazos con su verde; el de FeSeguros, en su PNG de siempre.
+        if (m.logoVectorial) expect([...colores]).toContain('#35AD55');
+        expect(imagenes.length > 0).toBe(!m.logoVectorial);
       }
     });
 
@@ -280,10 +280,15 @@ describe.each(Object.keys(MARCA) as Clave[])(
         const r = armarMuestraCorreo(p, null, 'https://portal.test', clave);
         const todo = `${r.asunto}\n${r.texto}\n${r.html}`;
         // Los propios del SCTR y de la consola de NOVIT hablan de trabajadores: aquí, solo la marca.
-        const ajeno = clave === 'sanna' ? /FeSeguros|Escuela de Prevenci/i : m.ajeno;
+        const ajeno = clave === 'sanna' ? /FeSeguros|Escuela de Prevenci|\bFS-/i : m.ajeno;
         expect(todo, p.clave).not.toMatch(ajeno);
         for (const c of m.coloresAjenos) expect(todo.toUpperCase(), p.clave).not.toContain(c);
         expect(todo, p.clave).toContain(`/marca/${clave}-logo`);
+        // Los enlaces a la plataforma abren el portal de la marca; los de FeSeguros no cambian.
+        for (const [enlace] of r.html.matchAll(/https:\/\/portal\.test\/(?!marca\/)[^"<\s]*/g)) {
+          if (clave === 'sanna') expect(enlace, p.clave).toMatch(/\/sanna\/|[?;]marca=sanna/);
+          else expect(enlace, p.clave).not.toContain('marca=');
+        }
       }
     });
   },

@@ -289,6 +289,12 @@ CREATE POLICY "recurso_lectura" ON "recurso" FOR SELECT TO novit_app
                 OR (SELECT "public"."rls_nivel"()) = 'todo'
                 OR NOT "public"."rls_recurso_de_otra_marca"("id")));
 
+-- RN-CER-03: el código empieza con el prefijo de una marca del registro de @novit/reglas (FS, SN). Una
+-- marca nueva agrega aquí el suyo; los códigos FS existentes siguen valiendo.
+ALTER TABLE "certificado" DROP CONSTRAINT "certificado_codigo_formato";
+ALTER TABLE "certificado" ADD CONSTRAINT "certificado_codigo_formato"
+    CHECK ("codigo" ~ '^(FS|SN)-[A-Z0-9]{2,6}-[0-9]{4}-[0-9A-HJKMNP-TV-Z]{8}$');
+
 -- ===========================================================================
 -- 6. Caminos públicos
 -- ===========================================================================
@@ -336,7 +342,7 @@ CREATE FUNCTION "public"."verificar_certificado"(p_codigo text)
     JOIN "public"."curso" cu ON cu."id" = c."curso_id"
     JOIN "public"."empresa" e ON e."id" = c."empresa_id"
     JOIN "public"."aseguradora" a ON a."id" = e."aseguradora_id"
-    WHERE upper(btrim(p_codigo)) ~ '^FS-[A-Z0-9]{2,6}-[0-9]{4}-[0-9A-HJKMNP-TV-Z]{8}$'
+    WHERE upper(btrim(p_codigo)) ~ '^(FS|SN)-[A-Z0-9]{2,6}-[0-9]{4}-[0-9A-HJKMNP-TV-Z]{8}$'
       AND c."codigo" = upper(btrim(p_codigo))
     $$;
 REVOKE ALL ON FUNCTION "public"."verificar_certificado"(text) FROM PUBLIC;

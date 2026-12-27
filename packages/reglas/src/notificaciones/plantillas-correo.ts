@@ -306,9 +306,8 @@ export function armarMuestraCorreo(
   marca: string | null = null,
 ): CorreoArmado {
   const texto = textoDelCorreo(p, plataforma);
-  const variables = ejemploCorreo(p);
+  const variables = ejemploCorreo(p, marcaPorClave(marca));
   delete variables.enlace;
-  if (variables.portal !== undefined) variables.portal = marcaPorClave(marca).nombre;
   const ruta = rutaDeMuestra(p.clave);
   if (ruta !== null) variables.enlace = `${webOrigen.replace(/\/$/, '')}${ruta}`;
   const personal = texto.boton !== null && ruta === null;

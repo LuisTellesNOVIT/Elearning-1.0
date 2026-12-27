@@ -2,7 +2,7 @@ import fontkit from '@pdf-lib/fontkit';
 import { documentoOculto, fechaCorta, marcaPorClave, textoDeMarca } from '@novit/reglas';
 import { type PDFFont, type PDFImage, type PDFPage, PDFDocument, rgb } from 'pdf-lib';
 import QRCode from 'qrcode';
-import { LOGOS_PDF } from '../../marcas/logos-pdf.js';
+import { logoDePdf } from '../../marcas/logos-pdf.js';
 import { colorDeMarca } from '../../marcas/marca-documento.js';
 import { LOGO_FESEGUROS_BASE64, ROBOTO_400_BASE64, ROBOTO_700_BASE64 } from './recursos-pdf.js';
 
@@ -90,7 +90,7 @@ export async function componerPdfCertificado(d: DatosPdfCertificado): Promise<Ui
   doc.registerFontkit(fontkit);
   const normal = await doc.embedFont(desdeBase64(ROBOTO_400_BASE64), { subset: true });
   const negrita = await doc.embedFont(desdeBase64(ROBOTO_700_BASE64), { subset: true });
-  const logoFe = await doc.embedPng(desdeBase64(LOGOS_PDF[marca.clave] ?? LOGO_FESEGUROS_BASE64));
+  const logoFe = await logoDePdf(doc, marca.clave, LOGO_FESEGUROS_BASE64);
   const logoEmpresa = await incrustarLogo(doc, d.logo_empresa);
 
   doc.setTitle(`Certificado ${d.codigo}`);
@@ -117,7 +117,7 @@ export async function componerPdfCertificado(d: DatosPdfCertificado): Promise<Ui
   // Logos: la aseguradora a la izquierda y la empresa a la derecha (o su nombre si no tiene logo).
   const altoLogo = 42;
   const escalaFe = altoLogo / logoFe.height;
-  p.drawImage(logoFe, {
+  logoFe.dibujar(p, {
     x: 52,
     y: alto - 96,
     width: logoFe.width * escalaFe,

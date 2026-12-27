@@ -1,3 +1,4 @@
+import { MARCAS, marcaPorClave } from '../marcas/registro.js';
 import { exito, fallo, type Resultado } from '../resultado.js';
 
 /**
@@ -17,10 +18,14 @@ export const ALFABETO_CROCKFORD = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 export const LARGO_SUFIJO_CODIGO = 8;
 
 /**
- * FS-<CÓDIGO CURSO>-<AÑO>-<8 caracteres Crockford base32>. Es el mismo patrón del CHECK
- * certificado_codigo_formato de la migración de la etapa 2.
+ * <PREFIJO>-<CÓDIGO CURSO>-<AÑO>-<8 caracteres Crockford base32>. El prefijo es el de una marca del
+ * registro: FS, SN (T-172 #625). Es el mismo patrón del CHECK certificado_codigo_formato.
  */
-export const PATRON_CODIGO_CERTIFICADO = /^FS-[A-Z0-9]{2,6}-[0-9]{4}-[0-9A-HJKMNP-TV-Z]{8}$/;
+export const PATRON_CODIGO_CERTIFICADO = new RegExp(
+  `^(${Object.values(MARCAS)
+    .map((m) => m.prefijoCertificado)
+    .join('|')})-[A-Z0-9]{2,6}-[0-9]{4}-[0-9A-HJKMNP-TV-Z]{8}$`,
+);
 
 export const esCodigoCertificado = (codigo: string): boolean =>
   PATRON_CODIGO_CERTIFICADO.test(codigo);
@@ -31,7 +36,8 @@ function bytesSeguros(cantidad: number): Uint8Array {
 }
 
 /**
- * RN-CER-03: genera el código del certificado, p. ej. FS-SST-2026-7KQ2M9XA. Cada carácter del sufijo
+ * RN-CER-03: genera el código del certificado, p. ej. FS-SST-2026-7KQ2M9XA, con el prefijo de la
+ * marca (`aseguradora.clave`) de la empresa que lo emite. Cada carácter del sufijo
  * sale de 5 bits de un byte aleatorio (256 es múltiplo de 32: sin sesgo). Los códigos no son
  * consecutivos (CP-CER-04); la unicidad la garantiza el índice certificado_codigo_key y, ante un
  * choque, la API genera otro.
@@ -41,6 +47,7 @@ function bytesSeguros(cantidad: number): Uint8Array {
 export function generarCodigoCertificado(
   codigoCurso: string,
   anio: number,
+  marca: string | null,
   bytes: (cantidad: number) => Uint8Array = bytesSeguros,
 ): string {
   if (!/^[A-Z0-9]{2,6}$/.test(codigoCurso)) {
@@ -55,7 +62,7 @@ export function generarCodigoCertificado(
   for (let i = 0; i < LARGO_SUFIJO_CODIGO; i++) {
     sufijo += ALFABETO_CROCKFORD.charAt((azar[i] as number) & 31);
   }
-  return `FS-${codigoCurso}-${anio}-${sufijo}`;
+  return `${marcaPorClave(marca).prefijoCertificado}-${codigoCurso}-${anio}-${sufijo}`;
 }
 
 // ── Fechas ────────────────────────────────────────────────────────────────────

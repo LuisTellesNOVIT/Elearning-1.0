@@ -691,7 +691,7 @@ Constancia verificable por código y QR.
 | `matricula_id` | UUID | FK | N | UQ por emisión. |
 | `usuario_id` | UUID | FK | N |  |
 | `curso_id` | UUID | FK | N |  |
-| `codigo` | VARCHAR(32) | UQ | N | Formato FS-<CÓDIGO CURSO>-<AÑO>-<8 caracteres aleatorios>, p. ej. FS-SST-2026-7KQ2M9XA (RN-CER-03, decisiones #15 y #27). |
+| `codigo` | VARCHAR(32) | UQ | N | Formato <PREFIJO DE LA MARCA>-<CÓDIGO CURSO>-<AÑO>-<8 caracteres aleatorios>, p. ej. FS-SST-2026-7KQ2M9XA; prefijos FS y SN (CHECK certificado_codigo_formato, T-172 #625) (RN-CER-03, decisiones #15 y #27). |
 | `nota` | NUMERIC(4,1) |  | N |  |
 | `emitido_en` | DATE |  | N | Fecha de aprobación, en hora de Lima (P-103, #201). |
 | `vence_en` | DATE | IX | N | emitido_en + vigencia (12 meses) (RN-CER-02). En una recertificación, el nuevo vale desde su propia emisión (decisión #25). |
