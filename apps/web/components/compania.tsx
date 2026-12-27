@@ -96,7 +96,10 @@ export type EstadoCompania =
 /** `aplica`: el perfil es del superadmin y está en la consola; null mientras no se sabe quién es. */
 export function useCompania(aplica: boolean | null, ruta: string): EstadoCompania {
   const [companias, setCompanias] = useState(conocidas);
-  const [elegida, setElegida] = useState<string | null>(null);
+  const [recordadaAqui, setElegida] = useState<string | null>(null);
+  const unica = companias?.length === 1 ? (companias[0]?.clave ?? null) : null;
+  const elegida =
+    unica ?? (recordadaAqui !== null && companiaElegida() !== null ? recordadaAqui : null);
   const [comprobado, setComprobado] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [error, setError] = useState(false);
@@ -129,17 +132,14 @@ export function useCompania(aplica: boolean | null, ruta: string): EstadoCompani
   // En cada pantalla: la compañía recordada, sus colores y la dirección para compartirla.
   useEffect(() => {
     if (aplica !== true || companias === null) return;
-    const unica = companias.length === 1 ? companias[0] : undefined;
-    if (unica !== undefined) {
+    if (unica !== null) {
       olvidarCompania();
-      ponerMarca(unica.clave, true);
-      setElegida(unica.clave);
+      ponerMarca(unica, true);
       return;
     }
     const recordada = companiaElegida();
     if (recordada === null || !companias.some((c) => c.clave === recordada)) {
       olvidarCompania();
-      setElegida(null);
       return;
     }
     // Una sección que esta compañía no tiene (Leads, con una de salud) lleva al Tablero.
@@ -148,6 +148,8 @@ export function useCompania(aplica: boolean | null, ruta: string): EstadoCompani
       return;
     }
     ponerMarca(recordada, true);
+    // La compañía vive en sessionStorage y solo se conoce en el navegador, después de pintar.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setElegida(recordada);
     const url = conCompania(window.location.href, recordada);
     if (url !== `${window.location.pathname}${window.location.search}${window.location.hash}`) {
@@ -158,20 +160,20 @@ export function useCompania(aplica: boolean | null, ruta: string): EstadoCompani
       setAviso(pendiente);
       dejarAviso(null);
     }
-  }, [aplica, companias, ruta]);
+  }, [aplica, companias, unica, ruta]);
 
   // Un enlace a un registro de otra compañía cambia a esa antes de mostrar nada.
   const varias = companias !== null && companias.length > 1;
   useEffect(() => {
     if (aplica !== true || !varias || registro === null || comprobados.has(registro)) return;
-    let vigente = true;
+    const vigente = { valor: true };
     void (async () => {
       const token = (await tokenVigente())?.token;
       const r = await llamarApi<{ clave: string | null }>(`/marcas/registro/${registro}`, {
         metodo: 'GET',
         ...(token === undefined ? {} : { token }),
       });
-      if (!vigente) return;
+      if (!vigente.valor) return;
       const clave = r.ok ? r.datos.clave : null;
       const otra = companias.find((c) => c.clave === clave);
       if (otra !== undefined && otra.clave !== companiaElegida()) {
@@ -183,7 +185,7 @@ export function useCompania(aplica: boolean | null, ruta: string): EstadoCompani
       setComprobado(registro);
     })();
     return () => {
-      vigente = false;
+      vigente.valor = false;
     };
   }, [aplica, varias, companias, registro, ruta]);
 
@@ -224,7 +226,8 @@ export function useCompania(aplica: boolean | null, ruta: string): EstadoCompani
   }
   if (elegida === null) {
     // Aún no corre el efecto que lee la recordada.
-    if (!varias || companiaElegida() !== null) return { fase: 'cargando' };
+    const recordada = companiaElegida();
+    if (companias.some((c) => c.clave === recordada)) return { fase: 'cargando' };
     return { fase: 'elegir', companias, elegir: cambiar };
   }
   return { fase: 'lista', companias, actual: elegida, aviso, cambiar };
