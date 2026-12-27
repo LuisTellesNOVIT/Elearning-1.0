@@ -113,7 +113,8 @@ export function cursosOcultos(
  * Cifras por curso que sí se muestran: de los sensibles o, en una empresa cliente, de todos. Un grupo
  * de menos de 5 no se cuenta. Tampoco se da cuántos terminaron si los que faltan son menos de 5: la
  * resta los delataría. En una empresa cliente, donde se conoce el total de cursos terminados, si un
- * solo curso quedara sin dato se reserva también el siguiente más pequeño.
+ * solo curso quedara sin dato se reserva también el siguiente más pequeño. Del curso sensible tampoco se
+ * dice cuántas personas lo llevan si en el grupo faltan menos de 5: se sabría que lo lleva casi cualquiera.
  */
 export function cifrasPorCurso(
   pares: readonly ParPrivado[],
@@ -124,6 +125,11 @@ export function cifrasPorCurso(
   const conteos = [...contarPorCurso(paresDelNivel(pares, nivel))].filter(
     ([id]) => nivel === 'cantidades' || sensibles.has(id),
   );
+  const grupo = new Set(
+    paresDelNivel(pares, nivel)
+      .filter((p) => p.usuario_activo && p.estado !== null)
+      .map((p) => p.usuario_id),
+  ).size;
   const filas = conteos.map(([curso_id, c]) => {
     const total = c.personas.size;
     const hechos = c.terminaron.size;
@@ -133,7 +139,9 @@ export function cifrasPorCurso(
         : total - hechos < MINIMO_PERSONAS
           ? RESERVADO
           : cifra(hechos);
-    return { curso_id, hechos, personas: cifraPrivada(total), terminaron };
+    const casiTodos = sensibles.has(curso_id) && grupo - total < MINIMO_PERSONAS;
+    const personas = casiTodos && total >= MINIMO_PERSONAS ? RESERVADO : cifraPrivada(total);
+    return { curso_id, hechos, personas, terminaron };
   });
   if (nivel === 'cantidades') {
     const enTotales = filas.filter((f) => f.personas.valor !== null && !sensibles.has(f.curso_id));

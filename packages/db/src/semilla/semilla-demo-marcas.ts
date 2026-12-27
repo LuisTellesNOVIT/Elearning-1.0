@@ -523,10 +523,10 @@ export function situacionDemo(
   if (fijos !== undefined) return fijos[curso] ?? (en_ruta ? 'no_iniciado' : null);
   const n = azar(`${dni}|${curso}`);
   if (ESTADOS_DEMO[dni] === 'pre_matriculado') return en_ruta ? 'no_iniciado' : null;
-  // Dos de cada cinco lo terminaron y dos lo llevan: con menos de 5 no se vería ninguna cifra (RN-SEG-15).
+  // Un tercio lo terminó, un tercio lo lleva y otro no: con menos de 5 no se vería ninguna cifra (RN-SEG-15).
   if (curso === CURSO_SENSIBLE) {
-    const turno = Number(dni) % 5;
-    return turno < 2 ? 'aprobado' : turno < 4 ? 'en_curso' : en_ruta ? 'no_iniciado' : null;
+    const turno = Number(dni) % 3;
+    return turno === 0 ? 'aprobado' : turno === 1 ? 'en_curso' : en_ruta ? 'no_iniciado' : null;
   }
   if (!en_ruta) return n < 22 ? 'aprobado' : n < 34 ? 'en_curso' : null;
   // Hay quien avanza con todo y quien deja casi todo para después.

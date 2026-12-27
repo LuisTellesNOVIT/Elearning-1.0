@@ -1325,7 +1325,7 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
 
 **Actor:** Admin empresa, supervisor · **Reglas:** RN-SEG-15 · **Prioridad:** Alta
 
-**Dado** un curso sensible con 4 personas y otro con 12, de las que faltan 3
+**Dado** un grupo de 30 con un curso sensible de 4 personas y otro de 12, de las que faltan 3, y un grupo de 12 en que todos llevan el sensible
 
 **Pasos**
 
@@ -1334,15 +1334,15 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
 **Resultado esperado**
 
 - En el primero dice «Menos de 5 personas»
-- En el segundo dice cuántas lo llevan y, en cuántas terminaron, «No se muestra por privacidad»
+- En el segundo dice cuántas lo llevan y, en cuántas terminaron, «No se muestra por privacidad»; en el tercero no dice cuántas lo llevan
 
 ```gherkin
   @CP-SEG-25 @alta
   Escenario: Con menos de 5 personas no hay número
-    Dado un curso sensible con 4 personas y otro con 12, de las que faltan 3
+    Dado un grupo de 30 con un curso sensible de 4 personas y otro de 12, de las que faltan 3, y un grupo de 12 en que todos llevan el sensible
     Cuando Consulta sus cifras
     Entonces En el primero dice «Menos de 5 personas»
-    Y En el segundo dice cuántas lo llevan y, en cuántas terminaron, «No se muestra por privacidad»
+    Y En el segundo dice cuántas lo llevan y, en cuántas terminaron, «No se muestra por privacidad»; en el tercero no dice cuántas lo llevan
 ```
 
 ### CP-SEG-26 · Las cifras de una empresa cliente no se deducen
@@ -1407,7 +1407,7 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
 
 **Resultado esperado**
 
-- Dice que 13 personas lo llevan y 7 lo terminaron
+- Dice que 7 lo terminaron y no cuántas lo llevan, porque son todas las del plan
 - El mensaje es «Por privacidad, este curso muestra solo cantidades.»
 
 ```gherkin
@@ -1415,7 +1415,7 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
   Escenario: Cantidades del curso sensible
     Dado un plan de salud con 13 afiliados en un curso sensible (7 lo terminaron) y en uno corriente
     Cuando Consulta GET /v1/reportes/cursos-privados
-    Entonces Dice que 13 personas lo llevan y 7 lo terminaron
+    Entonces Dice que 7 lo terminaron y no cuántas lo llevan, porque son todas las del plan
     Y El mensaje es «Por privacidad, este curso muestra solo cantidades.»
 ```
 
@@ -1532,7 +1532,7 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
 **Resultado esperado**
 
 - Por persona ve cuántos cursos tiene y cuántos terminó
-- Por curso ve 12 personas y 6 que terminaron, y de los familiares «Menos de 5 personas»
+- En el curso corriente ve 12 personas y 6 que terminaron; en el sensible, solo las 6; y de los familiares «Menos de 5 personas»
 - La encuesta no muestra comentarios
 - Matricular y exportar responden 403
 
@@ -1544,7 +1544,7 @@ Cada escenario lleva su código (`@CP-…`) y su prioridad. `@propuesto` marca u
     Y Consulta GET /v1/reportes/cursos-privados y los resultados de la encuesta
     Y Matricula a una persona y pide el Excel de calificaciones
     Entonces Por persona ve cuántos cursos tiene y cuántos terminó
-    Y Por curso ve 12 personas y 6 que terminaron, y de los familiares «Menos de 5 personas»
+    Y En el curso corriente ve 12 personas y 6 que terminaron; en el sensible, solo las 6; y de los familiares «Menos de 5 personas»
     Y La encuesta no muestra comentarios
     Y Matricular y exportar responden 403
 ```

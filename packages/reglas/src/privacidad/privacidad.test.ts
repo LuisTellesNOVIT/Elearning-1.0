@@ -38,7 +38,7 @@ describe('RN-SEG-15 (T-172 #625): privacidad de los cursos de salud', () => {
   });
 
   it('CP-SEG-24: en un plan solo se ocultan los sensibles y se dan sus cifras', () => {
-    const pares = [...curso('animo', 12, 6), ...curso('presion', 3, 1)];
+    const pares = [...curso('animo', 12, 6), ...curso('presion', 17, 1)];
     expect([...cursosOcultos(pares, 'sensibles', SENSIBLES)]).toEqual(['animo']);
     expect(cifrasPorCurso(pares, 'sensibles', SENSIBLES)).toEqual([
       {
@@ -52,8 +52,12 @@ describe('RN-SEG-15 (T-172 #625): privacidad de los cursos de salud', () => {
   });
 
   it('CP-SEG-25: con menos de 5 no hay número, tampoco si se deduce de los que faltan', () => {
-    const textos = (total: number, hechos: number) => {
-      const [f] = cifrasPorCurso(curso('animo', total, hechos), 'sensibles', SENSIBLES);
+    const textos = (total: number, hechos: number, grupo = 30) => {
+      const [f] = cifrasPorCurso(
+        [...curso('animo', total, hechos), ...curso('presion', grupo, 1)],
+        'sensibles',
+        SENSIBLES,
+      );
       return [f?.personas.texto, f?.terminaron.texto];
     };
     expect(textos(4, 4)).toEqual([pocas, pocas]);
@@ -61,6 +65,10 @@ describe('RN-SEG-15 (T-172 #625): privacidad de los cursos de salud', () => {
     expect(textos(12, 4)).toEqual(['12', pocas]);
     expect(textos(12, 9)).toEqual(['12', reservado]);
     expect(textos(12, 12)).toEqual(['12', reservado]);
+    // Si en el grupo casi todos lo llevan, el número diría que lo lleva cualquiera de ellos.
+    expect(textos(12, 6, 12)).toEqual([reservado, '6']);
+    expect(textos(12, 6, 16)).toEqual([reservado, '6']);
+    expect(textos(12, 6, 17)).toEqual(['12', '6']);
   });
 
   it('CP-SEG-26: una empresa cliente no ve familiares ni cursos con menos de 5, y nada sale por resta', () => {

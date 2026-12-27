@@ -353,7 +353,13 @@ describe('RN-SEG-15: gestor y asesor de un plan de salud', () => {
       expect(r.body).toMatchObject({
         nivel: 'sensibles',
         mensaje: MENSAJES_PRIVACIDAD.curso,
-        cursos: [{ titulo: sensible.titulo, personas: { valor: 13 }, terminaron: { valor: 7 } }],
+        cursos: [
+          {
+            titulo: sensible.titulo,
+            personas: { valor: null, texto: MENSAJES_PRIVACIDAD.reservado },
+            terminaron: { valor: 7 },
+          },
+        ],
         familiares: null,
       });
       expect(r.body.cursos).toHaveLength(1);
@@ -444,7 +450,9 @@ describe('RN-ORG-10: empresa cliente de una IAFAS', () => {
     });
     // 12 titulares, 6 terminaron: el familiar no se cuenta con ellos.
     for (const c of r.body.cursos) {
-      expect(c).toMatchObject({ personas: { valor: 12 }, terminaron: { valor: 6 } });
+      // Los 12 llevan el sensible: decirlo sería decir quiénes.
+      const personas = c.curso_id === sensible.id ? null : 12;
+      expect(c).toMatchObject({ personas: { valor: personas }, terminaron: { valor: 6 } });
     }
     expect(r.body.cursos).toHaveLength(2);
     await como(cliente.admin, 'post', '/matriculas')

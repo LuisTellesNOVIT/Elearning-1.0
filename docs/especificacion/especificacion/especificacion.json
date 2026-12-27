@@ -6564,7 +6564,7 @@
     },
     {
      "codigo": "RN-SEG-15",
-     "regla": "Privacidad de los cursos de salud (T-172 #625; NOVIT, 27/12/2026). Solo en una IAFAS; en seguros no cambia nada. (1) Curso sensible (curso.sensible; hoy, solo ANIMO): el admin y el supervisor de un plan ven solo cantidades. (2) Empresa cliente (RN-ORG-10): como es el empleador, su admin y sus supervisores ven de cada persona solo cuántos cursos tiene asignados y cuántos terminó, sin el nombre del curso ni la nota, en ningún curso; por curso ven solo cifras; de los familiares, solo cuántos participan, sin nombre. Lo que no se puede ver se excluye de toda lista, filtro, búsqueda, total, Excel, PDF, aviso y correo, sin decir que falta algo: calificaciones, matriculados, certificados y sus PDF, perfil, tablero, reportes, envíos programados, rutas, recordatorios, envíos, prácticas, repasos, encuestas, reseñas y comunidades del curso. Las cifras van aparte (GET /reportes/cursos-privados). Con menos de 5 personas no se da el número, y tampoco cuántas terminaron si las que faltan son menos de 5. En una empresa cliente el curso sensible no entra ni al total de la persona. Cada persona ve todo lo suyo y el titular, los avances de su familia. El admin_aseguradora y el superadmin conservan el detalle.",
+     "regla": "Privacidad de los cursos de salud (T-172 #625; NOVIT, 27/12/2026). Solo en una IAFAS; en seguros no cambia nada. (1) Curso sensible (curso.sensible; hoy, solo ANIMO): el admin y el supervisor de un plan ven solo cantidades. (2) Empresa cliente (RN-ORG-10): como es el empleador, su admin y sus supervisores ven de cada persona solo cuántos cursos tiene asignados y cuántos terminó, sin el nombre del curso ni la nota, en ningún curso; por curso ven solo cifras; de los familiares, solo cuántos participan, sin nombre. Lo que no se puede ver se excluye de toda lista, filtro, búsqueda, total, Excel, PDF, aviso y correo, sin decir que falta algo: calificaciones, matriculados, certificados y sus PDF, perfil, tablero, reportes, envíos programados, rutas, recordatorios, envíos, prácticas, repasos, encuestas, reseñas y comunidades del curso. Las cifras van aparte (GET /reportes/cursos-privados). Con menos de 5 personas no se da el número, y tampoco cuántas terminaron si las que faltan son menos de 5. Del curso sensible tampoco se dice cuántas personas lo llevan si en el grupo faltan menos de 5: se sabría que lo lleva casi cualquiera. En una empresa cliente el curso sensible no entra ni al total de la persona. Cada persona ve todo lo suyo y el titular, los avances de su familia. El admin_aseguradora y el superadmin conservan el detalle.",
      "mensaje": "«Por privacidad, este curso muestra solo cantidades.» / Empresa cliente: «Por privacidad, los cursos de salud muestran solo cantidades.» / «Menos de 5 personas» / «No se muestra por privacidad» / Función que una empresa cliente no usa → 403 SIN_PERMISO. Un registro reservado → 404 NO_ENCONTRADO.",
      "capa": "API+UI",
      "http": "403 / 404"
@@ -11309,13 +11309,13 @@
      "actor": "Admin empresa, supervisor",
      "reglas": "RN-SEG-15",
      "prioridad": "Alta",
-     "dado": "un curso sensible con 4 personas y otro con 12, de las que faltan 3",
+     "dado": "un grupo de 30 con un curso sensible de 4 personas y otro de 12, de las que faltan 3, y un grupo de 12 en que todos llevan el sensible",
      "pasos": [
       "Consulta sus cifras"
      ],
      "esperado": [
       "En el primero dice «Menos de 5 personas»",
-      "En el segundo dice cuántas lo llevan y, en cuántas terminaron, «No se muestra por privacidad»"
+      "En el segundo dice cuántas lo llevan y, en cuántas terminaron, «No se muestra por privacidad»; en el tercero no dice cuántas lo llevan"
      ],
      "datos": "",
      "nota": ""
@@ -11366,7 +11366,7 @@
       "Consulta GET /v1/reportes/cursos-privados"
      ],
      "esperado": [
-      "Dice que 13 personas lo llevan y 7 lo terminaron",
+      "Dice que 7 lo terminaron y no cuántas lo llevan, porque son todas las del plan",
       "El mensaje es «Por privacidad, este curso muestra solo cantidades.»"
      ],
      "datos": "",
@@ -11455,7 +11455,7 @@
      ],
      "esperado": [
       "Por persona ve cuántos cursos tiene y cuántos terminó",
-      "Por curso ve 12 personas y 6 que terminaron, y de los familiares «Menos de 5 personas»",
+      "En el curso corriente ve 12 personas y 6 que terminaron; en el sensible, solo las 6; y de los familiares «Menos de 5 personas»",
       "La encuesta no muestra comentarios",
       "Matricular y exportar responden 403"
      ],
