@@ -41,7 +41,12 @@ export function VerificacionCertificado({ codigo }: { codigo: string }) {
     <div className={estilos.fondo}>
       <main className={estilos.panel} id="contenido">
         {/* Mientras no se sabe quién lo emitió, su lugar queda vacío. */}
-        <div style={{ visibility: estado.tipo === 'cargando' ? 'hidden' : undefined }}>
+        <div
+          style={{
+            display: 'contents',
+            visibility: estado.tipo === 'cargando' ? 'hidden' : undefined,
+          }}
+        >
           <LogoAseguradora alto={44} aseguradora={aseguradoraDe(m)} />
           <p className={estilos.antetitulo}>
             {m.nombrePortal.toLocaleUpperCase('es-PE')} · VERIFICACIÓN DE CERTIFICADO

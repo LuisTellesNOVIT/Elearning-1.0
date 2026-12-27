@@ -94,9 +94,9 @@ function PortadaSanna() {
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         className="acceso__familia"
-        src="/marca/sanna/familia.svg"
+        src="/marca/sanna/familia.svg#svgView(viewBox(-40,0,780,580))"
         alt=""
-        width={700}
+        width={780}
         height={580}
       />
       <p className="acceso__novit">Plataforma operada por NOVIT Learning</p>

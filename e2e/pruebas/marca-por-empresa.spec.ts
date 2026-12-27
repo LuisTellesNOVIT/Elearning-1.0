@@ -41,6 +41,10 @@ const PANTALLAS: [string, RolSimulado | null][] = [
   ['/admin/usuarios', 'admin_empresa'],
   ['/admin/reportes', 'admin_empresa'],
   ['/admin/reportes/avance/imprimir', 'admin_empresa'],
+  ['/admin/calificaciones', 'admin_empresa'],
+  ['/admin/certificados', 'admin_empresa'],
+  ['/admin/encuestas', 'admin_empresa'],
+  ['/admin/comunidades', 'admin_empresa'],
   ['/admin/personalizacion', 'admin_empresa'],
   ['/consola/tablero', 'admin_aseguradora'],
   ['/consola/clientes', 'admin_aseguradora'],
@@ -80,6 +84,8 @@ const loQueSeVe = (page: Page) =>
 
 async function soloSuMarca(page: Page, marca: ClaveMarca, donde: string) {
   const { colores, textos } = await loQueSeVe(page);
+  // Sin título ni texto, la página se cayó: no probaría nada.
+  expect.soft(textos, `${donde}: la página se ve`).not.toMatch(/^\n|couldn.t load/);
   const otra = OTRA[marca];
   const lineas = textos.split('\n').filter((l) => otra.textos.test(l));
   expect.soft(lineas, `${donde}: textos de la otra marca`).toEqual([]);
@@ -188,6 +194,23 @@ test.describe('RN-ORG-07 · T-173: la marca es la de la cuenta', () => {
       await page.waitForURL(`**/${marca}/ingresar`);
     }
   });
+
+  for (const marca of ['sanna', 'feseguros'] as const) {
+    test(`T-173: la página sin conexión y la aplicación instalada son de ${marca}`, async ({
+      page,
+    }) => {
+      await simularApi(page, { marca, rol: null });
+      await page.goto(`/${marca}/ingresar`);
+      await page.waitForLoadState('networkidle');
+      const manifiesto = await page.evaluate(async () => {
+        const href = document.querySelector<HTMLLinkElement>('link[rel="manifest"]')?.href ?? '';
+        return (await fetch(href)).text();
+      });
+      expect(manifiesto).not.toMatch(OTRA[marca].textos);
+      await page.goto('/sin-conexion.html');
+      await soloSuMarca(page, marca, 'sin conexión');
+    });
+  }
 
   for (const marca of ['sanna', 'feseguros'] as const) {
     test(`T-173: el certificado de ${marca} se verifica con su marca aunque el navegador recuerde otra`, async ({

@@ -260,6 +260,116 @@ function reporte(marca: ClaveMarca) {
   };
 }
 
+/** Calificaciones y certificados del panel: una persona aprobada y otra que debe rendir de nuevo. */
+function calificaciones(marca: ClaveMarca) {
+  const t = TEXTOS[marca];
+  const empresa = { id: 'e0', razon_social: t.empresas[0] };
+  const fila = (i: number, nombre: string, aprobado: boolean) => ({
+    matricula_id: `m${String(i)}`,
+    usuario: {
+      id: `u${String(i)}`,
+      nombre,
+      nro_documento: `4000010${String(i)}`,
+      cargo: t.puesto,
+      sede: { id: 's0', nombre: t.sedes[0] },
+    },
+    empresa,
+    curso: { id: 'c0', titulo: t.cursos[0]?.[1] },
+    obligatorio: true,
+    avance_pct: 100,
+    nota_final: aprobado ? 18 : 12,
+    nota_minima: 14,
+    intentos: 1,
+    estado: aprobado
+      ? { codigo: 'aprobado', etiqueta: 'Aprobado' }
+      : { codigo: 'desaprobado', etiqueta: 'Desaprobado' },
+    requiere_accion: !aprobado,
+    texto_puede_rendir: null,
+    fecha_evaluacion: '2026-12-10',
+    vence_en: aprobado ? '2027-12-10' : null,
+    dias_para_vencer: null,
+    certificado: aprobado ? { id: 'c1', codigo: 'X-2026-ABCDEFGH', revocado: false } : null,
+    recertificacion: null,
+  });
+  const filas = [fila(1, 'María Salas Díaz', true), fila(2, 'Carlos Vega Ruiz', false)];
+  const grupo = (nombre: string | undefined) => ({
+    id: nombre,
+    nombre,
+    evaluaciones: 2,
+    aprobacion_pct: 50,
+    promedio: 15,
+  });
+  return {
+    resumen: {
+      indicadores: {
+        promedio: 15,
+        evaluaciones: 2,
+        aprobados: 1,
+        aprobacion_pct: 50,
+        desaprobados: 1,
+        recertificacion: { total: 0, vencidos: 0, por_vencer: 0 },
+        pendientes: { total: 0, en_curso: 0, no_iniciado: 0 },
+      },
+      distribucion: [],
+      por_curso: [grupo(t.cursos[0]?.[1])],
+      por_sede: [grupo(t.sedes[0])],
+      estados: [{ estado: 'todos', etiqueta: 'Todos', cantidad: 2 }],
+      filas_filtradas: 2,
+      filas_total: 2,
+      hay_filtros: false,
+    },
+    lista: {
+      datos: filas.map((f) => ({
+        usuario: { ...f.usuario, sede: t.sedes[0] },
+        empresa,
+        estado: f.estado,
+        requiere_accion: f.requiere_accion,
+        promedio: f.nota_final,
+        cursos_al_dia: f.requiere_accion ? 0 : 1,
+        cursos_total: 1,
+        cursos: [f],
+      })),
+      total: 2,
+      page: 1,
+      por_pagina: 50,
+    },
+  };
+}
+
+function certificados(marca: ClaveMarca) {
+  const t = TEXTOS[marca];
+  const curso = t.cursos[0];
+  return {
+    datos: [
+      {
+        id: 'c1',
+        codigo: 'X-2026-ABCDEFGH',
+        estado: { codigo: 'vigente', etiqueta: 'Vigente' },
+        trabajador: {
+          id: 'u1',
+          nombre: 'María Salas Díaz',
+          tipo_documento: 'dni',
+          nro_documento: '40000101',
+        },
+        sede: { id: 's0', nombre: t.sedes[0] },
+        empresa: { id: 'e0', nombre: t.empresas[0] },
+        curso: { id: 'c0', codigo: curso?.[0], titulo: curso?.[1] },
+        nota: 18,
+        emitido_en: '2026-12-10',
+        vence_en: '2027-12-10',
+        descargable: true,
+        enlace_verificacion: '/verificar/X-2026-ABCDEFGH',
+      },
+    ],
+    total: 1,
+    page: 1,
+    por_pagina: 20,
+    estados: [{ estado: 'todos', etiqueta: 'Todos', cantidad: 1 }],
+    cursos: [],
+    sedes: [],
+  };
+}
+
 const portalDe = (rol: RolSimulado) =>
   rol === 'trabajador'
     ? 'trabajador'
@@ -511,6 +621,9 @@ export function respuesta(p: string, { marca, rol }: Sesion): unknown {
   }
   if (p === '/tablero') return tablero(marca, portalDe(rol) === 'consola');
   if (p === '/reportes/avance') return reporte(marca);
+  if (p === '/calificaciones/resumen') return calificaciones(marca).resumen;
+  if (p === '/calificaciones') return calificaciones(marca).lista;
+  if (p === '/certificados') return certificados(marca);
   if (p === '/usuarios') return usuarios(marca);
   if (p === '/empresas' || p === '/clientes') return clientes(marca);
   if (/^\/(sedes|areas|puestos|roles|permisos)$/.test(p)) return [];
