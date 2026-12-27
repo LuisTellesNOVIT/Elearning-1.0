@@ -1,0 +1,53 @@
+/* Cifras de los cursos con privacidad (RN-SEG-15, T-172 #625). Solo se usa en una marca de salud. */
+.contenido {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.contenido p {
+  margin: 0;
+}
+
+.tabla th,
+.tabla td {
+  vertical-align: middle;
+}
+
+.tabla tbody th {
+  padding: 12px 10px;
+  color: var(--color-texto);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.tabla th:first-child {
+  padding-left: 0;
+}
+
+.tabla tbody tr:last-child th {
+  border-bottom: 0;
+}
+
+.tabla tbody tr:hover th {
+  background: var(--color-velo);
+}
+
+@media (min-width: 768px) {
+  .tabla .cifra {
+    text-align: right;
+  }
+}
+
+@media (max-width: 767px) {
+  .tabla tbody th {
+    display: block;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--color-borde);
+    font-weight: 700;
+  }
+
+  .tabla tbody tr:last-child th {
+    border-bottom: 1px solid var(--color-borde);
+  }
+}

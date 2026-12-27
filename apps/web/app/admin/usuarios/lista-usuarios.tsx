@@ -490,7 +490,11 @@ export function ListaUsuariosAdmin({ sedes, areas, puestos, puedeGestionar }: Pr
                         </div>
                       </div>
                     </td>
-                    <td data-titulo={tx('Sede / Puesto')} data-columna={tx('Sede / Puesto')}>
+                    <td
+                      className={estilos.sede}
+                      data-titulo={tx('Sede / Puesto')}
+                      data-columna={tx('Sede / Puesto')}
+                    >
                       <div>
                         {u.sede?.nombre ?? tx('Sin sede')}
                         <div className="usuarios-persona__detalle">

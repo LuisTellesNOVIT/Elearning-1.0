@@ -8,6 +8,7 @@ import { Alerta, Tarjeta } from '@novit/ui';
 import { useEffect, useState } from 'react';
 import { useMarca } from '../../../components/marca';
 import { pedir } from '../usuarios/api';
+import estilos from './aviso-privacidad.module.css';
 
 interface Cifra {
   valor: number | null;
@@ -53,34 +54,44 @@ export function TablaPrivacidad({
   if (cursos.length === 0 && (cursoId !== undefined || datos.nivel !== 'cantidades')) return null;
   return (
     <Tarjeta titulo={datos.nivel === 'cantidades' ? 'Cursos de salud' : 'Cursos con privacidad'}>
-      <Alerta tono="info">{datos.mensaje}</Alerta>
-      {cursos.length > 0 ? (
-        <div className="fs-tabla-contenedor">
-          <table className="fs-tabla">
-            <thead>
-              <tr>
-                <th scope="col">Curso</th>
-                <th scope="col">Personas</th>
-                <th scope="col">Terminaron</th>
-              </tr>
-            </thead>
-            <tbody>
-              {cursos.map((c) => (
-                <tr key={c.curso_id}>
-                  <th scope="row">{c.titulo}</th>
-                  <td data-columna="Personas">{c.personas.texto}</td>
-                  <td data-columna="Terminaron">{c.terminaron.texto}</td>
+      <div className={estilos.contenido}>
+        <Alerta tono="info">{datos.mensaje}</Alerta>
+        {cursos.length > 0 ? (
+          <div className="fs-tabla-contenedor">
+            <table className={`fs-tabla ${estilos.tabla}`}>
+              <thead>
+                <tr>
+                  <th scope="col">Curso</th>
+                  <th scope="col" className={estilos.cifra}>
+                    Personas
+                  </th>
+                  <th scope="col" className={estilos.cifra}>
+                    Terminaron
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : null}
-      {datos.familiares !== null && cursoId === undefined ? (
-        <p>
-          Familiares que participan: <strong>{datos.familiares.texto}</strong>
-        </p>
-      ) : null}
+              </thead>
+              <tbody>
+                {cursos.map((c) => (
+                  <tr key={c.curso_id}>
+                    <th scope="row">{c.titulo}</th>
+                    <td className={estilos.cifra} data-columna="Personas">
+                      {c.personas.texto}
+                    </td>
+                    <td className={estilos.cifra} data-columna="Terminaron">
+                      {c.terminaron.texto}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : null}
+        {datos.familiares !== null && cursoId === undefined ? (
+          <p>
+            Familiares que participan: <strong>{datos.familiares.texto}</strong>
+          </p>
+        ) : null}
+      </div>
     </Tarjeta>
   );
 }

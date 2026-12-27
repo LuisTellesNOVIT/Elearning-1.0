@@ -93,7 +93,8 @@ interface EstadoExportacion {
 }
 
 function ContenidoReportes({ perfil, empresaId }: { perfil: Perfil; empresaId: string | null }) {
-  const deSalud = useMarca().tipo === 'iafas';
+  const marca = useMarca();
+  const deSalud = marca.tipo === 'iafas';
   const puedeExportar = perfil.permisos.includes('reporte.exportar');
   const puedeProgramar = perfil.permisos.includes('reporte.programar');
   const [reporte, setReporte] = useState<ReporteAvance | null>(null);
@@ -180,7 +181,7 @@ function ContenidoReportes({ perfil, empresaId }: { perfil: Perfil; empresaId: s
             <h2 className={estilos.tituloSeccion}>Tableros y reportes de avance</h2>
             <p className={estilos.intro}>
               {deSalud
-                ? 'Cómo avanzan los afiliados de tu plan en sus cursos. Descarga el reporte en PDF o en Excel.'
+                ? `Cómo avanzan los afiliados de tu ${marca.empresaCliente === true ? 'empresa' : 'plan'} en sus cursos. Descarga el reporte en PDF o en Excel.`
                 : 'Control del avance de capacitación de tus trabajadores. Emite reportes para tu cliente y para auditorías SUNAFIL.'}
             </p>
           </>
