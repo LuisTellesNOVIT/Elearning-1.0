@@ -235,6 +235,10 @@ export class IntegracionesService {
     return this.bd.conAlcance(alcance, async (tx) => {
       // Orden estable: por tipo y, dentro de Emifast, de la aseguradora más antigua a la más nueva.
       const filas = (await tx.integracion.findMany({
+        // T-173 (#626): correo, WhatsApp y el token son de la plataforma; Emifast, de una compañía.
+        ...(alcance.marca === undefined
+          ? {}
+          : { where: { OR: [{ aseguradora_id: null }, { aseguradora_id: alcance.marca.id }] } }),
         select: CAMPOS_FILA,
         orderBy: [{ creado_en: 'asc' }, { id: 'asc' }],
       })) as Fila[];

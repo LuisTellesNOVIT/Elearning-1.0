@@ -4,6 +4,7 @@
  * #295). Usa el mismo `pedir` de la administración: `/v1` en el mismo dominio con el token del
  * inicio de sesión.
  */
+import { cabeceraCompania } from '../../../../lib/compania';
 import { tokenVigente } from '../../../../lib/sesion';
 import { ErrorApi, pedir } from '../../../admin/usuarios/api';
 
@@ -98,6 +99,7 @@ export async function enviarAEmifast(ids: readonly string[]): Promise<string> {
       headers: {
         'content-type': 'application/json',
         ...(sesion === null ? {} : { authorization: `Bearer ${sesion.token}` }),
+        ...cabeceraCompania(),
       },
       body: JSON.stringify({ ids }),
       credentials: 'same-origin',

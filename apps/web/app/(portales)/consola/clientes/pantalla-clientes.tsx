@@ -40,7 +40,6 @@ import { CamposAdmin, leerAdmin } from './campos-admin';
 import { CabeceraPantalla } from '../../../admin/comun/cabecera-pantalla';
 import tabla from '../../../admin/comun/tabla.module.css';
 import { useMarca, useTexto } from '../../../../components/marca';
-import { SelectorMarca } from '../../../../components/selector-marca';
 import estilos from './clientes.module.css';
 
 /**
@@ -57,6 +56,11 @@ export function PantallaClientes() {
     </PortalConSesion>
   );
 }
+
+const TIPOS_SALUD = [
+  { valor: 'plan_salud', etiqueta: 'Planes' },
+  { valor: 'cliente', etiqueta: 'Empresas cliente' },
+];
 
 const mensajeDe = (e: unknown, defecto: string) => (e instanceof ErrorApi ? e.message : defecto);
 
@@ -121,32 +125,31 @@ function ContenidoClientes({ perfil }: { perfil: Perfil }) {
         descripcion={
           <p>
             {deSalud
-              ? 'Planes de salud con su uso de la plataforma y su cumplimiento de los cursos obligatorios.'
+              ? 'Planes de salud y empresas cliente con su uso de la plataforma y su cumplimiento de los cursos obligatorios.'
               : tx(
                   'Empresas clientes con su uso de la plataforma y su cumplimiento de los cursos obligatorios.',
                 )}
           </p>
         }
         acciones={
-          // El alta pide RUC y rubro, que un plan de salud no tiene (T-172 #625).
-          puedeCrear && !deSalud ? (
+          puedeCrear ? (
             <Boton
               onClick={() => {
                 setCreando(true);
               }}
             >
-              {tx('+ Crear cliente')}
+              {/* Los planes de salud los carga NOVIT; aquí se crean las empresas, con RUC. */}
+              {deSalud ? '+ Crear empresa cliente' : tx('+ Crear cliente')}
             </Boton>
           ) : null
         }
       />
       {error !== null ? <Alerta tono="error">{error}</Alerta> : null}
-      {perfil.roles.includes('superadmin') ? <SelectorMarca /> : null}
       {lista !== null ? <Indicadores lista={lista} /> : null}
 
       <form
         role="search"
-        aria-label={deSalud ? 'Buscar planes' : tx('Buscar clientes')}
+        aria-label={deSalud ? 'Buscar planes y empresas' : tx('Buscar clientes')}
         onSubmit={(evento) => {
           evento.preventDefault();
           filtrar({ q: busqueda.trim() });
@@ -158,12 +161,24 @@ function ContenidoClientes({ perfil }: { perfil: Perfil }) {
             etiqueta="Buscar"
             name="q"
             type="search"
-            placeholder={deSalud ? 'Nombre del plan' : 'Razón social o RUC'}
+            placeholder={deSalud ? 'Nombre o RUC' : 'Razón social o RUC'}
             value={busqueda}
             onChange={(evento) => {
               setBusqueda(evento.target.value);
             }}
           />
+          {deSalud ? (
+            <CampoSeleccion
+              className={estilos.filtro}
+              etiqueta="Tipo"
+              marcador="Todos"
+              opciones={TIPOS_SALUD}
+              value={filtros.tipo ?? ''}
+              onChange={(evento) => {
+                filtrar({ tipo: evento.target.value });
+              }}
+            />
+          ) : null}
           <CampoSeleccion
             className={estilos.filtro}
             etiqueta="Estado"
@@ -227,7 +242,7 @@ function Indicadores({ lista }: { lista: ListaClientes }) {
   const i = lista.indicadores;
   const kpis: { titulo: string; valor: string; nota: string; icono: NombreIcono }[] = [
     {
-      titulo: deSalud ? 'Planes activos' : tx('Clientes activos'),
+      titulo: deSalud ? 'Planes y empresas activos' : tx('Clientes activos'),
       valor: numero(i.clientes_activos),
       nota: deSalud ? 'con acceso a la plataforma' : tx('empresas activas'),
       icono: 'clientes',
@@ -287,17 +302,23 @@ function TablaClientes({
     <div className={estilos.tabla}>
       {lista.datos.length === 0 ? (
         <Vacio
-          texto={tx('No hay empresas que coincidan con la búsqueda.')}
+          texto={
+            deSalud
+              ? 'No hay planes ni empresas que coincidan con la búsqueda.'
+              : 'No hay empresas que coincidan con la búsqueda.'
+          }
           detalle="Prueba con otra razón social, otro RUC o quita filtros."
           icono="lupa"
         />
       ) : (
         <div className={`fs-tabla-contenedor ${tabla.tarjeta}`}>
           <table className={`fs-tabla ${estilos.empresas}`}>
-            <caption className={estilos.oculto}>{deSalud ? 'Planes' : 'Empresas clientes'}</caption>
+            <caption className={estilos.oculto}>
+              {deSalud ? 'Planes y empresas cliente' : 'Empresas clientes'}
+            </caption>
             <thead>
               <tr>
-                <th scope="col">{tx('Empresa')}</th>
+                <th scope="col">{deSalud ? 'Plan o empresa' : 'Empresa'}</th>
                 <th scope="col">Origen</th>
                 <th scope="col">Estado</th>
                 <th scope="col">Usuarios activos</th>
@@ -317,7 +338,7 @@ function TablaClientes({
       )}
       <Paginacion
         etiqueta={tx('Páginas de clientes')}
-        texto={`${numero(lista.total)} ${tx(lista.total === 1 ? 'empresa' : 'empresas')} · página ${String(lista.pagina)} de ${String(paginas)}`}
+        texto={`${numero(lista.total)} ${deSalud ? 'en total' : lista.total === 1 ? 'empresa' : 'empresas'} · página ${String(lista.pagina)} de ${String(paginas)}`}
         hayAnterior={lista.pagina > 1}
         haySiguiente={lista.pagina < paginas}
         alAnterior={() => {
@@ -362,15 +383,21 @@ function AccesosCliente({ e }: { e: FilaCliente }) {
 
 function Fila({ e }: { e: FilaCliente }) {
   const tx = useTexto();
+  const deSalud = useMarca().tipo === 'iafas';
   return (
     <tr>
-      <td data-columna={tx('Empresa')}>
+      <td data-columna={deSalud ? 'Plan o empresa' : 'Empresa'}>
         <div className={estilos.celdaEmpresa}>
           <Avatar nombre={e.razon_social} className={estilos.logo} />
           <span className={estilos.textosEmpresa}>
             <Link className={estilos.empresa} href={`/consola/clientes/${e.id}`}>
               {e.razon_social}
             </Link>
+            {deSalud ? (
+              <span className={estilos.secundario}>
+                {e.tipo === 'cliente' ? 'Empresa cliente' : 'Plan'}
+              </span>
+            ) : null}
             {e.ruc === null ? null : <span className={estilos.secundario}>RUC {e.ruc}</span>}
           </span>
         </div>
@@ -425,6 +452,7 @@ function FormularioCliente({
   const [error, setError] = useState<ErrorApi | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [creado, setCreado] = useState<{ empresa: FilaCliente; email: string } | null>(null);
+  const deSalud = useMarca().tipo === 'iafas';
   const eligeAseguradora = aseguradoras.length > 1;
 
   async function guardar(evento: SubmitEvent<HTMLFormElement>) {
@@ -453,7 +481,7 @@ function FormularioCliente({
   if (creado !== null) {
     return (
       <div className={`usuarios-formulario ${estilos.formularioTarjeta}`} aria-live="polite">
-        <Alerta tono="exito" titulo={tx('Cliente creado')}>
+        <Alerta tono="exito" titulo={deSalud ? 'Empresa cliente creada' : tx('Cliente creado')}>
           {creado.empresa.razon_social} quedó activa. Enviamos a {creado.email} el enlace para
           activar la cuenta de su admin; vence en 7 días.
         </Alerta>
@@ -462,7 +490,7 @@ function FormularioCliente({
             Ver el detalle
           </Link>
           <Boton variante="secundario" onClick={alVolver}>
-            {tx('Volver a Clientes')}
+            {deSalud ? 'Volver a Planes y empresas' : tx('Volver a Clientes')}
           </Boton>
         </div>
       </div>
@@ -482,7 +510,7 @@ function FormularioCliente({
       }}
     >
       <h2 id="titulo-crear-cliente" className="usuarios-subtitulo">
-        {tx('Crear cliente')}
+        {deSalud ? 'Crear empresa cliente' : tx('Crear cliente')}
       </h2>
       {errorGeneral !== null ? (
         <Alerta tono="error" role="alert">
@@ -542,7 +570,7 @@ function FormularioCliente({
       <CamposAdmin error={error} prefijo="admin_" campoApi="admin." />
       <div className="usuarios-acciones">
         <Boton type="submit" cargando={guardando}>
-          {tx('Crear cliente')}
+          {deSalud ? 'Crear empresa cliente' : tx('Crear cliente')}
         </Boton>
         <Boton variante="secundario" onClick={alVolver}>
           Cancelar

@@ -3,6 +3,7 @@
  * relativas (next.config.ts y vercel.json), con el token de acceso del inicio de sesión (HU-T01,
  * #59; #139).
  */
+import { cabeceraCompania } from '../../../lib/compania';
 import { tokenVigente } from '../../../lib/sesion';
 
 export type ProveedorSso = 'microsoft' | 'google';
@@ -42,6 +43,7 @@ async function pedir<T>(ruta: string, init: RequestInit = {}): Promise<Respuesta
         accept: 'application/json',
         'content-type': 'application/json',
         ...(sesion !== null ? { authorization: `Bearer ${sesion.token}` } : {}),
+        ...cabeceraCompania(),
       },
     });
   } catch {

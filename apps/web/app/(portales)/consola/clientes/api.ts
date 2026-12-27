@@ -36,6 +36,7 @@ export interface IndicadoresCliente {
 
 export interface FilaCliente {
   id: string;
+  tipo?: TipoEmpresa;
   razon_social: string;
   /** Nulos en un plan de salud (T-172 #625). */
   ruc: string | null;
@@ -57,7 +58,11 @@ export interface ListaClientes {
   aseguradoras: { id: string; razon_social: string }[];
 }
 
+/** RN-ORG-02 (T-172 #625): una compañía de salud tiene planes y también empresas cliente. */
+export type TipoEmpresa = 'cliente' | 'plan_salud';
+
 export interface FiltrosClientes {
+  tipo?: string;
   estado?: string;
   rubro?: string;
   origen?: string;

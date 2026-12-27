@@ -26,6 +26,27 @@ export class MarcasService {
     return marca;
   }
 
+  /** Solo para el superadmin, que ve todas: el guard ya lo comprobó. */
+  deRegistro(id: string): Promise<{ clave: string | null }> {
+    const de = { select: { aseguradora: { select: { clave: true } } } } as const;
+    return this.bd.conSistema(async (tx) => {
+      const where = { id };
+      const marca =
+        (await tx.empresa.findUnique({ where, ...de })) ??
+        (await tx.curso.findFirst({ where: { id, aseguradora_id: { not: null } }, ...de })) ??
+        (await tx.usuario.findFirst({ where: { id, aseguradora_id: { not: null } }, ...de })) ??
+        (await tx.lead.findUnique({ where, ...de }));
+      if (marca != null) return { clave: marca.aseguradora?.clave ?? null };
+      const deEmpresa = { select: { empresa: de } } as const;
+      const propio =
+        (await tx.usuario.findUnique({ where, ...deEmpresa })) ??
+        (await tx.curso.findUnique({ where, ...deEmpresa })) ??
+        (await tx.certificado.findUnique({ where, ...deEmpresa })) ??
+        (await tx.ruta.findUnique({ where, ...deEmpresa }));
+      return { clave: propio?.empresa?.aseguradora.clave ?? null };
+    });
+  }
+
   private activas(): Promise<MarcaRespuesta[]> {
     return this.bd.conContexto(
       CONTEXTO_PUBLICO,

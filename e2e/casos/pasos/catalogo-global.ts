@@ -1,13 +1,13 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { expect, type Page } from '@playwright/test';
 import { bd, CLAVE_E2E, correoUnico, crearAndina, crearUsuario } from '../datos.js';
-import { api, type RespuestaApi, tokenDe, tokenSuperadmin } from '../datos-acceso.js';
+import { api, conCompania, type RespuestaApi, tokenDe, tokenSuperadmin } from '../datos-acceso.js';
 import {
   adminDeAseguradora,
   aseguradoraEnNavegador,
   tokenAseguradora,
 } from '../datos-aseguradora.js';
-import { superadminEnNavegador } from '../datos-integraciones.js';
+import { emifastSemilla, superadminEnNavegador } from '../datos-integraciones.js';
 import { Cuando, Dado, Entonces, type Mundo } from './bdd.js';
 
 // HU-S02 · Catálogo global de cursos (#91; P-139 #260): CP-CUR-15, CP-CUR-16 y CP-CUR-17 de
@@ -194,15 +194,15 @@ Cuando(
     }
 
     // Alta en la pantalla de la consola: sin empresa, queda en el catálogo general.
-    await superadminEnNavegador(page);
+    await superadminEnNavegador(page, exigir(e.aseguradora, 'FeSeguros'));
     await abrirCatalogoGlobal(page);
     await page.getByRole('button', { name: '+ Crear curso' }).click();
     await page.getByLabel('Título').fill('Orden y limpieza');
     await page.getByLabel('Código').fill('OYL');
     await page.getByLabel('Categoría').selectOption({ index: 1 });
     await page.getByRole('button', { name: 'Crear curso', exact: true }).click();
-    await page.waitForURL(/\/consola\/catalogo-global\/[0-9a-f-]{36}$/, { timeout: 30_000 });
-    const id = exigir(page.url().split('/').pop(), 'el id del curso');
+    await page.waitForURL(/\/consola\/catalogo-global\/[0-9a-f-]{36}(\?|$)/, { timeout: 30_000 });
+    const id = exigir(new URL(page.url()).pathname.split('/').pop(), 'el id del curso');
     await expect(page.getByRole('link', { name: '← Catálogo global' })).toBeVisible();
     e.oyl = id;
     const curso = await bd().curso.findUniqueOrThrow({
@@ -381,7 +381,10 @@ Cuando('El superadmin abre Catálogo global', async ({ page, mundo }) => {
   const e = estado(mundo);
   await superadminEnNavegador(page);
   await abrirCatalogoGlobal(page);
-  const r = await llamar(await tokenSuperadmin(), 'GET', '/gestion/cursos?catalogo=general');
+  const r = await api('GET', '/gestion/cursos?catalogo=general', {
+    token: await tokenSuperadmin(),
+    cabeceras: await conCompania((await emifastSemilla()).aseguradora_id ?? ''),
+  });
   expect(r.estado).toBe(200);
   e.listaSa = r.cuerpo as unknown as CursoGlobal[];
 });

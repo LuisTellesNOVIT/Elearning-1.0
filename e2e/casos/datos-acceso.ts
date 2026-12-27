@@ -249,6 +249,16 @@ export interface RespuestaApi {
 /** Cookies del navegador simulado: refresh y dispositivo recordado (path /v1/auth). */
 export type Galleta = Record<string, string>;
 
+/**
+ * Cabecera con la compañía de una empresa o aseguradora (T-173 #626): el superadmin lista una a la vez.
+ */
+export async function conCompania(id: string): Promise<{ 'X-Marca': string }> {
+  const { clave } = await bd().aseguradora.findFirstOrThrow({
+    where: { OR: [{ id }, { empresas: { some: { id } } }] },
+  });
+  return { 'X-Marca': clave };
+}
+
 export async function api(
   metodo: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   ruta: string,

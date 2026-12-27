@@ -20,7 +20,7 @@ import {
   directorioTemporal,
   tokenDesdeBase,
 } from './utilidades.js';
-import { clienteDuenio } from './datos-acceso.js';
+import { claveDeMarca, clienteDuenio } from './datos-acceso.js';
 
 // El correo de la plataforma es una fila única y otro archivo la cambia (CP-NOT-24): se toma el turno
 // compartido para que sus correos no se desvíen mientras corren estas pruebas.
@@ -297,8 +297,11 @@ describe('HU-A09 · Certificados (admin) (#73)', () => {
       expect(sedeAjena.status).toBe(404);
       const deAqp = (await como(e.usuarios.adminArequipa).get('/certificados')).body as ListaAdmin;
       expect(deAqp.datos.map((f) => f.id)).toEqual([deArequipa.id]);
-      const sa = (await como(e.usuarios.superadmin).get(`/certificados?q=${dniNorma}`))
-        .body as ListaAdmin;
+      const sa = (
+        await como(e.usuarios.superadmin)
+          .get(`/certificados?q=${dniNorma}`)
+          .set('X-Marca', await claveDeMarca(bd, e.feseguros))
+      ).body as ListaAdmin;
       expect(sa.total).toBe(2);
     });
 
@@ -364,8 +367,11 @@ describe('HU-A09 · Certificados (admin) (#73)', () => {
         });
       }
       const sa = como(e.usuarios.superadmin);
-      const uno = (await sa.get(`/certificados?q=${dniRosa}`)).body as ListaAdmin;
-      const dos = (await sa.get(`/certificados?q=${dniRosa}&page=2`)).body as ListaAdmin;
+      const marca = await claveDeMarca(bd, e.feseguros);
+      const uno = (await sa.get(`/certificados?q=${dniRosa}`).set('X-Marca', marca))
+        .body as ListaAdmin;
+      const dos = (await sa.get(`/certificados?q=${dniRosa}&page=2`).set('X-Marca', marca))
+        .body as ListaAdmin;
       expect([uno.total, uno.datos.length, dos.total, dos.datos.length]).toEqual([55, 50, 55, 5]);
       expect(dos.page).toBe(2);
       const todas = [...uno.datos, ...dos.datos];
@@ -380,11 +386,13 @@ describe('HU-A09 · Certificados (admin) (#73)', () => {
         revocado: 0,
       });
       // Con estado: total y página del chip; el nombre con tilde se busca sin ella.
-      const vencidos = (await sa.get(`/certificados?q=nahui&estado=vencido`)).body as ListaAdmin;
+      const vencidos = (await sa.get(`/certificados?q=nahui&estado=vencido`).set('X-Marca', marca))
+        .body as ListaAdmin;
       expect(vencidos.total).toBeGreaterThanOrEqual(3);
       expect(vencidos.datos.filter((f) => f.trabajador.id === rosa)).toHaveLength(3);
       // Una página fuera del rango responde vacía, con el total.
-      const fuera = (await sa.get(`/certificados?q=${dniRosa}&page=9`)).body as ListaAdmin;
+      const fuera = (await sa.get(`/certificados?q=${dniRosa}&page=9`).set('X-Marca', marca))
+        .body as ListaAdmin;
       expect([fuera.total, fuera.datos.length]).toEqual([55, 0]);
     });
 

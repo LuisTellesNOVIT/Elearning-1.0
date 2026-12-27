@@ -78,7 +78,7 @@ describe('RN-ORG-07 · T-173: portal con la marca', () => {
     expect(tituloConMarca('Inicio', marcaPorClave(null))).toBe('Inicio · Escuela de Prevención');
     const consola = ['Clientes · NOVIT Learning', 'Detalle del cliente · NOVIT Learning'];
     expect(consola.map((t) => tituloConMarca(t, marcaPorClave('sanna')))).toEqual([
-      'Planes · NOVIT Learning',
+      'Planes y empresas · NOVIT Learning',
       'Detalle del plan · NOVIT Learning',
     ]);
     expect(consola.map((t) => tituloConMarca(t, marcaPorClave(null)))).toEqual(consola);
@@ -88,7 +88,7 @@ describe('RN-ORG-07 · T-173: portal con la marca', () => {
     const rutas = opcionesDeMarca([...menuAdmin, ...menuConsola], { tipo: 'iafas' });
     const delSctr = /activacion|practicas|leads|consola\/integraciones/;
     expect(rutas.filter((o) => delSctr.test(o.ruta))).toEqual([]);
-    expect(rutas.find((o) => o.ruta === '/consola/clientes')?.etiqueta).toBe('Planes');
+    expect(rutas.find((o) => o.ruta === '/consola/clientes')?.etiqueta).toBe('Planes y empresas');
     expect(opcionesDeMarca(menuAdmin, { tipo: 'seguros' })).toEqual(menuAdmin);
   });
 

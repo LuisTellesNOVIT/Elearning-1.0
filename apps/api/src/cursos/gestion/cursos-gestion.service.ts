@@ -322,7 +322,10 @@ export class CursosGestionService {
     const codigo = valor(validarCodigoCurso(dto.codigo), 'codigo');
     const empresaId = this.empresaDelCurso(alcance, dto.empresa_id);
     // T-172 (#625): solo NOVIT destina un curso general a una aseguradora.
-    const aseguradoraId = alcance.alcance === 'todo' ? (dto.aseguradora_id ?? null) : null;
+    const aseguradoraId =
+      alcance.alcance === 'todo'
+        ? (dto.aseguradora_id ?? (empresaId === null ? (alcance.marca?.id ?? null) : null))
+        : null;
     return this.escribir(alcance, async (tx) => {
       if (empresaId !== null) await exigirEmpresa(tx, empresaId);
       if (aseguradoraId !== null) await this.exigirAseguradora(tx, aseguradoraId, empresaId);

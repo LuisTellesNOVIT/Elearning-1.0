@@ -1,3 +1,4 @@
+import { claveDeMarca } from './datos-acceso.js';
 import 'reflect-metadata';
 import { randomInt, randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -1202,6 +1203,7 @@ describe('HU-A03 · Cursos, editor y SCORM (#67)', () => {
 
   it('HU-S02 · CP-CUR-17 · RN-SEG-08: catalogo=general lista solo los cursos generales en todo estado, con empresas con matrículas, matriculados y % aprobado', async () => {
     const sa = como(e.usuarios.superadmin);
+    const marca = await claveDeMarca(bd, e.feseguros);
     const borrador = await crearCurso(e.usuarios.superadmin, { codigo: codigoAleatorio('G') });
     const publicado = await cursoPublicado(e.usuarios.superadmin, 2);
     const propio = await crearCurso(e.usuarios.adminAndina, { codigo: codigoAleatorio('A') });
@@ -1210,7 +1212,7 @@ describe('HU-A03 · Cursos, editor y SCORM (#67)', () => {
     await matricular(e.arequipa, publicado.id, 'en_curso', 10);
     await matricular(e.mineraSur, publicado.id, 'aprobado', 100);
 
-    const r = await sa.get('/gestion/cursos?catalogo=general');
+    const r = await sa.get('/gestion/cursos?catalogo=general').set('X-Marca', marca);
     expect(r.status, JSON.stringify(r.body)).toBe(200);
     const lista = r.body as {
       id: string;
@@ -1232,20 +1234,25 @@ describe('HU-A03 · Cursos, editor y SCORM (#67)', () => {
       matriculados: 0,
       finalizacion_pct: null,
     });
-    // Tres empresas de dos aseguradoras: el curso general llega a todas (CP-CUR-15).
+    // El curso general llega a todas (CP-CUR-15), pero se cuentan las dos empresas de la compañía
+    // elegida; la tercera es de la otra aseguradora (T-173 #626).
     expect(lista.find((c) => c.id === publicado.id)).toMatchObject({
       codigo: publicado.codigo,
       estado: 'publicado',
       version: 1,
-      empresas_con_matriculas: 3,
-      matriculados: 4,
-      finalizacion_pct: 50,
+      empresas_con_matriculas: 2,
+      matriculados: 3,
+      finalizacion_pct: 33,
     });
     // Con estado y búsqueda, igual que la lista del editor.
-    const soloBorradores = await sa.get('/gestion/cursos?catalogo=general&estado=borrador');
+    const soloBorradores = await sa
+      .get('/gestion/cursos?catalogo=general&estado=borrador')
+      .set('X-Marca', marca);
     expect(soloBorradores.body.some((c: { id: string }) => c.id === publicado.id)).toBe(false);
     expect(soloBorradores.body.some((c: { id: string }) => c.id === borrador.id)).toBe(true);
-    const busqueda = await sa.get(`/gestion/cursos?catalogo=general&q=${borrador.codigo}`);
+    const busqueda = await sa
+      .get(`/gestion/cursos?catalogo=general&q=${borrador.codigo}`)
+      .set('X-Marca', marca);
     expect(busqueda.body.map((c: { id: string }) => c.id)).toEqual([borrador.id]);
 
     // Solo el superadmin: el admin_empresa (tiene curso.gestionar) recibe 403; los demás también.
@@ -1254,7 +1261,9 @@ describe('HU-A03 · Cursos, editor y SCORM (#67)', () => {
       expect(prohibido.status).toBe(403);
       expect(prohibido.body.error.codigo).toBe('SIN_PERMISO');
     }
-    expect((await sa.get('/gestion/cursos?catalogo=propio')).status).toBe(422);
+    expect((await sa.get('/gestion/cursos?catalogo=propio').set('X-Marca', marca)).status).toBe(
+      422,
+    );
 
     // La lista del admin de Andina no cambia: cuenta solo las matrículas de su empresa.
     const deAndina = await como(e.usuarios.adminAndina).get('/gestion/cursos');

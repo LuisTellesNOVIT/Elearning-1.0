@@ -2,6 +2,7 @@
  * Cliente del panel «Activación» de la empresa (HU-A14, #78; 07 §14): resumen, planilla,
  * solicitudes de acceso, modo charla, Kit de arranque y reporte de cumplimiento.
  */
+import { cabeceraCompania } from '../../../lib/compania';
 import { tokenVigente } from '../../../lib/sesion';
 import { enviarJson, ErrorApi, pedir, type Sede } from '../usuarios/api';
 
@@ -240,7 +241,7 @@ export async function descargar(ruta: string, nombre: string): Promise<string | 
   try {
     const r = await fetch(`/v1${ruta}`, {
       credentials: 'same-origin',
-      headers: { Authorization: `Bearer ${sesion.token}` },
+      headers: { Authorization: `Bearer ${sesion.token}`, ...cabeceraCompania() },
     });
     if (!r.ok) {
       const cuerpo = (await r.json().catch(() => null)) as { error?: { mensaje?: string } } | null;

@@ -288,7 +288,9 @@ export class PlanillaExcelService {
       return aseguradoraId;
     }
     if (alcance.alcance !== 'todo') throw sinPermiso();
-    const id = await this.bd.conAlcance(alcance, (tx) => aseguradoraDelAlta(tx, pedida ?? null));
+    const id = await this.bd.conAlcance(alcance, (tx) =>
+      aseguradoraDelAlta(tx, alcance.marca?.id ?? pedida ?? null),
+    );
     if (id === undefined) {
       throw errorValidacion([
         { campo: 'aseguradora_id', codigo: REGLA, mensaje: MENSAJE_ELIGE_ASEGURADORA },

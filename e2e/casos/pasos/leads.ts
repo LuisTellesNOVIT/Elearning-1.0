@@ -1005,7 +1005,7 @@ Dado('la integración Emifast recién configurada', async ({ page, mundo, integr
     select: { aseguradora_id: true },
   });
   e.aseguradora = exigir(fila.aseguradora_id ?? undefined, 'la aseguradora de Emifast');
-  await superadminEnNavegador(page);
+  await superadminEnNavegador(page, e.aseguradora);
   await page.goto('/consola/integraciones');
   const lista = page.getByRole('navigation', { name: 'Integraciones' });
   await lista

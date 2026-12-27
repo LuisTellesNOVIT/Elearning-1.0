@@ -27,7 +27,7 @@ import { ipDeSolicitud } from '../auditoria/auditoria.service.js';
 import { ExportacionRespuesta } from '../certificacion/calificaciones/calificaciones.dto.js';
 import { IdPipe } from '../comun/id-pipe.js';
 import { CifrasPrivadasRespuesta } from '../privacidad/privacidad.dto.js';
-import { AlcanceActual, RequierePermiso } from '../seguridad/decoradores.js';
+import { AlcanceActual, RequierePermiso, SoloMarca } from '../seguridad/decoradores.js';
 import type { AlcanceSolicitud } from '../seguridad/sesion.js';
 import { ExportacionesReporteService } from './exportaciones-reporte.service.js';
 import { ProgramadosService } from './programados.service.js';
@@ -110,6 +110,7 @@ export class ReportesController {
     return this.cursos.certificados(alcance, filtro.empresa_id);
   }
 
+  @SoloMarca()
   @Post('avance/pdf')
   @HttpCode(HttpStatus.ACCEPTED)
   @RequierePermiso('reporte.exportar')
@@ -132,6 +133,7 @@ export class ReportesController {
     );
   }
 
+  @SoloMarca()
   @Post('avance/excel')
   @HttpCode(HttpStatus.ACCEPTED)
   @RequierePermiso('reporte.exportar')

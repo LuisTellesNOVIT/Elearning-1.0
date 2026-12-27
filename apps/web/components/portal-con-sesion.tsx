@@ -53,6 +53,7 @@ import {
 import { olvidarDestino, recordarDestino } from '../lib/volver';
 import { BuscadorCabecera } from './buscador-cabecera';
 import { CampanaConSesion } from './campana-con-sesion';
+import { PasoCompania, SelectorCompania, useCompania } from './compania';
 import { EnlaceMenu } from './enlace-menu';
 import { completarCierrePendiente } from './cierre-pendiente';
 import { ContextoConexion } from './conexion';
@@ -183,6 +184,10 @@ export function PortalConSesion({
   // Abrió sin comprobar la sesión (sin red) o el navegador perdió la conexión después.
   const [abrioSinRed, setAbrioSinRed] = useState(false);
   const [redCaida, setRedCaida] = useState(false);
+
+  // T-173 (#626): el superadmin trabaja con una compañía a la vez.
+  const superadmin = perfil?.roles.includes('superadmin') === true;
+  const compania = useCompania(perfil === null ? null : superadmin && portal === 'consola', ruta);
 
   // T-173 (#626): los colores, el nombre y las palabras son los de la aseguradora de la persona.
   const aseguradoraPerfil = perfil?.aseguradora;
@@ -329,6 +334,10 @@ export function PortalConSesion({
     );
   }
 
+  if (compania.fase !== 'lista' && compania.fase !== 'no-aplica') {
+    return <PasoCompania estado={compania} alCerrarSesion={() => void salir()} />;
+  }
+
   const rolPrincipal = ORDEN_ROLES.find((r) => perfil.roles.includes(r)) ?? 'trabajador';
   return (
     <MarcoPortal
@@ -339,9 +348,10 @@ export function PortalConSesion({
           ...opcionOtroPortal(perfil, portal),
         ],
         marca,
+        superadmin,
       )}
       rutaActual={ruta}
-      titulo={marca.tipo === 'iafas' && titulo === 'Clientes' ? 'Planes' : titulo}
+      titulo={marca.tipo === 'iafas' && titulo === 'Clientes' ? 'Planes y empresas' : titulo}
       usuario={{
         nombre: `${perfil.nombres} ${perfil.apellido_paterno}`,
         detalle: nombreDelRol(rolPrincipal, marca),
@@ -355,7 +365,12 @@ export function PortalConSesion({
       Enlace={EnlaceMenu}
       // T-85 (#440; P-178 #433, punto 9): el buscador es del trabajador y necesita conexión.
       buscador={portal === 'trabajador' && !sinConexion ? <BuscadorCabecera /> : null}
-      acciones={sinConexion ? null : <CampanaConSesion />}
+      acciones={
+        <>
+          {compania.fase === 'lista' ? <SelectorCompania {...compania} /> : null}
+          {sinConexion ? null : <CampanaConSesion />}
+        </>
+      }
       alCerrarSesion={() => void salir()}
     >
       {sinConexion ? (
@@ -363,6 +378,9 @@ export function PortalConSesion({
           <strong>{MENSAJES_DESCARGA.sinConexion}.</strong> Puedes ver tus cursos descargados; tu
           avance se sincroniza cuando vuelva la señal.
         </p>
+      ) : null}
+      {compania.fase === 'lista' && compania.aviso !== null ? (
+        <Alerta tono="info">{compania.aviso}</Alerta>
       ) : null}
       <ContextoConexion.Provider value={conexion}>
         {esperarPerfil && !fresco ? (

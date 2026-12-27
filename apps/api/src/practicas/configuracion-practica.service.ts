@@ -157,7 +157,7 @@ async function duenoDe(tx: TransaccionPrisma, alcance: AlcanceSolicitud): Promis
     return { aseguradora_id: alcance.aseguradora_id };
   }
   if (alcance.alcance !== 'todo') throw sinPermiso();
-  return { aseguradora_id: await aseguradoraDeNovit(tx) };
+  return { aseguradora_id: alcance.marca?.id ?? (await aseguradoraDeNovit(tx)) };
 }
 
 /** Cursos publicados del catálogo general que ya tienen lista de pasos (RN-PRA-03). */

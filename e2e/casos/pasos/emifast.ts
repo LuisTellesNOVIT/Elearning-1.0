@@ -639,7 +639,7 @@ Dado(
     expect(integraciones).toBe('bloqueadas');
     const s = await iniciarConEmpresa(mundo);
     await conErrorCorregidoYRetornoPendiente(s);
-    await superadminEnNavegador(page);
+    await superadminEnNavegador(page, s.e.aseguradora);
     await page.goto(`/consola/integraciones#${s.e.integracion}`);
     await expect(page.getByRole('button', { name: '⟳ Sincronizar ahora' })).toBeEnabled();
   },

@@ -2,6 +2,7 @@
  * Cliente de la API del banco de preguntas (HU-A04, #68; 07 §7). Usa el mismo `pedir` que la
  * administración de usuarios: `/v1` en el mismo dominio con el token del inicio de sesión (#59).
  */
+import { cabeceraCompania } from '../../../lib/compania';
 import type { DificultadPregunta, TipoPregunta } from '@novit/reglas';
 import { tokenVigente } from '../../../lib/sesion';
 import { ErrorApi, pedir } from '../usuarios/api';
@@ -96,7 +97,10 @@ export async function descargar(ruta: string, nombre: string): Promise<void> {
   let respuesta: Response;
   try {
     respuesta = await fetch(`/v1${ruta}`, {
-      headers: sesion === null ? {} : { authorization: `Bearer ${sesion.token}` },
+      headers: {
+        ...(sesion === null ? {} : { authorization: `Bearer ${sesion.token}` }),
+        ...cabeceraCompania(),
+      },
       credentials: 'same-origin',
     });
   } catch {

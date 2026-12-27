@@ -1,3 +1,4 @@
+import { claveDeMarca } from './datos-acceso.js';
 import 'reflect-metadata';
 import { createHash, randomInt } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -406,7 +407,7 @@ describe('HU-A01 · Tablero (#71)', () => {
     expect(arequipa.cumplimiento).toEqual({ asignados: 1, cumplen: 0, porcentaje: 0 });
   });
 
-  it('RN-SEG-08: el superadmin consolida todo y elige cualquier empresa', async () => {
+  it('RN-SEG-08: el superadmin consolida la compañía elegida y elige cualquier empresa', async () => {
     const sur = await tableroDe(e.usuarios.superadmin, `?empresa_id=${e.mineraSur}`);
     expect(sur.cumplimiento).toEqual({ asignados: 1, cumplen: 1, porcentaje: 100 });
     // Su trabajador no tiene sede: «Sin sede», de su empresa.
@@ -417,9 +418,15 @@ describe('HU-A01 · Tablero (#71)', () => {
         empresa: 'Minera del Sur S.A.',
       }),
     ]);
-    const todo = await tableroDe(e.usuarios.superadmin);
+    const r = await pedir(e.usuarios.superadmin).set(
+      'X-Marca',
+      await claveDeMarca(bd, e.feseguros),
+    );
+    const todo = r.body as Tablero;
     expect(todo.alcance).toBe('todo');
-    expect(todo.cumplimiento.asignados).toBeGreaterThanOrEqual(12);
+    expect(todo.cumplimiento.asignados).toBe(11);
+    // La fila de la otra aseguradora no entra (antes de T-173 #626 sumaba 12).
+    expect(JSON.stringify(todo)).not.toContain('Minera del Sur');
   });
 
   it('CP-REP-06 (propuesto) y RN-SEG-08: el trabajador recibe 403 SIN_PERMISO; sin sesión, 401', async () => {

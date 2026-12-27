@@ -2,6 +2,7 @@
  * Cliente de certificados (HU-T08, #70): Mis certificados (GET /me/certificados), descarga del PDF
  * (GET /certificados/{id}/pdf) y verificación pública (GET /verificar/{codigo}, sin sesión).
  */
+import { cabeceraCompania } from './compania';
 import { llamarApi, type Respuesta, tokenVigente } from './sesion';
 
 export type EstadoCertificado = 'vigente' | 'por_vencer' | 'vencido' | 'revocado';
@@ -60,7 +61,7 @@ export async function obtenerPdf(
   try {
     const r = await fetch(`/v1/certificados/${c.id}/pdf`, {
       credentials: 'same-origin',
-      headers: { Authorization: `Bearer ${sesion.token}` },
+      headers: { Authorization: `Bearer ${sesion.token}`, ...cabeceraCompania() },
     });
     if (!r.ok) {
       const cuerpo = (await r.json().catch(() => null)) as { error?: { mensaje?: string } } | null;
