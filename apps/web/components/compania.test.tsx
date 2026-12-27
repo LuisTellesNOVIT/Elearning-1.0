@@ -148,6 +148,22 @@ describe('Compañía del superadmin (T-173 #626)', () => {
     screen.getByText('Este registro es de SANNA. Ahora trabajas con esa compañía.');
   });
 
+  it('una compañía recordada que ya no existe pide elegir de nuevo', async () => {
+    recordarCompania('otra');
+    api([FESEGUROS, SANNA], cuenta());
+    await abrir('/consola/clientes');
+    expect(screen.getByText('¿Con qué compañía vas a trabajar?')).not.toBeNull();
+    expect(screen.queryByText('Datos de la compañía')).toBeNull();
+  });
+
+  it('una sección que la compañía no tiene lleva a su Tablero', async () => {
+    recordarCompania('sanna');
+    api([FESEGUROS, SANNA], cuenta());
+    await abrir('/consola/leads');
+    expect(screen.queryByText('Datos de la compañía')).toBeNull();
+    expect(navegar.a).toHaveBeenCalledWith('/consola/tablero?marca=sanna');
+  });
+
   it('con una sola compañía no aparece ni la pantalla ni el selector', async () => {
     api([SANNA], cuenta());
     await abrir();
