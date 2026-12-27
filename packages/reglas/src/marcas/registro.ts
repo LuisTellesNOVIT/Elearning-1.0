@@ -62,6 +62,8 @@ export interface MarcaPortal {
   /** `aseguradora.clave`. */
   clave: string;
   tipo: TipoAseguradora;
+  /** RN-ORG-10: la lee una empresa cliente de la IAFAS; cambia el vocabulario. */
+  empresaCliente?: boolean;
   /**
    * Inicio del código de sus certificados (RN-CER-03), dos letras y único. La base solo admite los de
    * este registro: una marca nueva lo agrega también a certificado_codigo_formato y a
@@ -211,8 +213,28 @@ export function esClaveMarca(clave: unknown): clave is string {
   return typeof clave === 'string' && CLAVE_MARCA_REGEX.test(clave);
 }
 
+const SUFIJO_CLIENTE = ':cliente';
+const DE_CLIENTE: Readonly<Record<string, MarcaPortal>> = Object.fromEntries(
+  Object.entries(MARCAS)
+    .filter(([, m]) => m.tipo === 'iafas')
+    .map(([clave, m]) => [`${clave}${SUFIJO_CLIENTE}`, { ...m, empresaCliente: true }]),
+);
+
+/**
+ * Clave con la que se arma lo que lee una empresa (RN-ORG-10): en una empresa cliente de una IAFAS
+ * cambian las palabras, no la marca. No se guarda ni va en una dirección.
+ */
+export const claveDeEmpresa = (e: {
+  tipo: 'cliente' | 'plan_salud';
+  aseguradora: { clave: string; tipo: TipoAseguradora };
+}): string =>
+  e.tipo === 'cliente' && e.aseguradora.tipo === 'iafas'
+    ? `${e.aseguradora.clave}${SUFIJO_CLIENTE}`
+    : e.aseguradora.clave;
+
 /** Marca por clave; sin clave o sin paleta propia, la predeterminada. */
 export function marcaPorClave(clave: string | null | undefined): MarcaPortal {
+  if (clave != null && Object.hasOwn(DE_CLIENTE, clave)) return DE_CLIENTE[clave] ?? feseguros;
   return (clave != null && Object.hasOwn(MARCAS, clave) ? MARCAS[clave] : undefined) ?? feseguros;
 }
 
@@ -225,6 +247,7 @@ export function textoDeMarca(texto: string, m: MarcaPortal): string {
   return conVocabulario(
     texto.replaceAll(feseguros.nombrePortal, m.nombrePortal).replaceAll(feseguros.nombre, m.nombre),
     m.tipo,
+    m.empresaCliente,
   );
 }
 

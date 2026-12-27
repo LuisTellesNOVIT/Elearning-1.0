@@ -35,6 +35,7 @@ export * from './evaluacion/intento.js';
 export * from './progreso/index.js';
 export * from './certificacion/index.js';
 export * from './reportes/index.js';
+export * from './privacidad/index.js';
 export * from './integraciones/integraciones.js';
 export * from './integraciones/emifast.js';
 export * from './activacion/index.js';
