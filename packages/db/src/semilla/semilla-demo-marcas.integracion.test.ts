@@ -31,7 +31,14 @@ describe('Carga de la segunda marca (T-172 #625)', () => {
         await cargarSemilla(tx);
         const hoy = new Date();
         const envios = () =>
-          Promise.all([tx.envioMensaje.count(), tx.notificacion.count(), tx.envioEncuesta.count()]);
+          Promise.all([
+            tx.envioMensaje.count(),
+            tx.notificacion.count(),
+            // Las de la demostración ya están respondidas o vencidas: ninguna espera un recordatorio.
+            tx.envioEncuesta.count({
+              where: { estado: { in: ['programado', 'enviado', 'abierto'] } },
+            }),
+          ]);
         const antes = await envios();
         // Lo de la primera marca, fila por fila (los cursos, aparte: quedan reservados a ella).
         const deLaOtra = () =>
@@ -112,6 +119,7 @@ describe('Carga de la segunda marca (T-172 #625)', () => {
           semanas_de_racha: 0,
           comunidades: 0,
           publicaciones: 0,
+          encuestas_enviadas: 0,
         });
 
         const matriculas = await tx.matricula.findMany({
@@ -134,6 +142,20 @@ describe('Carga de la segunda marca (T-172 #625)', () => {
           const cumplen = suyas.filter((m) => m.estado === 'aprobado').length / suyas.length;
           expect(cumplen).toBeGreaterThan(0.2);
           expect(cumplen).toBeLessThan(0.9);
+        }
+        for (const plan of planes) {
+          // La lista del gestor empieza por el último emitido: no por el curso sensible.
+          const ultimo = await tx.certificado.findFirstOrThrow({
+            where: { empresa_id: plan },
+            orderBy: [{ emitido_en: 'desc' }, { codigo: 'asc' }],
+            include: { curso: true },
+          });
+          expect(ultimo.curso.codigo).not.toBe('ANIMO');
+          expect(
+            await tx.respuestaEncuesta.count({
+              where: { envio: { usuario: { empresa_id: plan } } },
+            }),
+          ).toBeGreaterThan(4);
         }
         // «Mamá y bebé» solo para las familias con niños en casa.
         const conNinos = PLANES_DEMO.flatMap((x) =>

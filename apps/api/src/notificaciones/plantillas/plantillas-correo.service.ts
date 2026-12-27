@@ -26,6 +26,7 @@ import {
   plantillasVisibles,
   puedeConPlantilla,
   textoDelCorreo,
+  type TipoAseguradora,
   validarConfigCorreo,
   validarTextosCorreo,
   variablesDePlantilla,
@@ -102,20 +103,35 @@ export class PlantillasCorreoService {
   /** GET /plantillas-correo. */
   async listar(alcance: AlcanceSolicitud): Promise<ListaPlantillasCorreoRespuesta> {
     const modo = await this.modoPruebas();
+    const tipo = await this.tipoDe(alcance);
     const plantillas = await this.bd.conAlcance(alcance, (tx) =>
-      leer(tx, alcance, plantillasVisibles(alcance.alcance)),
+      leer(tx, alcance, plantillasVisibles(alcance.alcance, tipo)),
     );
     return { modo_pruebas: this.respuestaModo(alcance, modo), plantillas };
   }
 
+  /** T-172 (#625): en un plan de salud no salen las plantillas del SCTR. NOVIT las ve todas. */
+  private async tipoDe(alcance: AlcanceSolicitud): Promise<TipoAseguradora> {
+    if (alcance.alcance === 'todo') return 'seguros';
+    const de = alcance.empresa_id ?? alcance.aseguradora_id;
+    if (de === null) return 'seguros';
+    const a = await this.bd.conSistema((tx) =>
+      tx.aseguradora.findFirst({
+        where: alcance.empresa_id === null ? { id: de } : { empresas: { some: { id: de } } },
+        select: { tipo: true },
+      }),
+    );
+    return a?.tipo ?? 'seguros';
+  }
+
   /** PATCH /plantillas-correo/{clave}. */
-  actualizar(
+  async actualizar(
     alcance: AlcanceSolicitud,
     clave: string,
     dto: ActualizarPlantillaCorreoDto,
     ip: string | null,
   ): Promise<PlantillaCorreoRespuesta> {
-    const p = visible(alcance, clave);
+    const p = visible(alcance, clave, await this.tipoDe(alcance));
     const puede = puedeConPlantilla(p, alcance.alcance);
     const textos = normalizarTextos({
       ...(dto.asunto != null ? { asunto: dto.asunto } : {}),
@@ -158,7 +174,9 @@ export class PlantillasCorreoService {
     dto: ActualizarRolPlantillasDto,
     ip: string | null,
   ): Promise<ListaPlantillasCorreoRespuesta> {
-    const delRol = plantillasVisibles(alcance.alcance).filter((p) => p.rol === dto.rol);
+    const delRol = plantillasVisibles(alcance.alcance, await this.tipoDe(alcance)).filter(
+      (p) => p.rol === dto.rol,
+    );
     if (delRol.length === 0) throw sinPermiso();
     const suyas = delRol.filter((p) => puedeConPlantilla(p, alcance.alcance).activar);
     if (suyas.length === 0) throw conflicto(MENSAJES_PLANTILLA.fija);
@@ -174,13 +192,13 @@ export class PlantillasCorreoService {
   }
 
   /** POST /plantillas-correo/{clave}/restablecer: texto y momento originales de la plataforma. */
-  restablecer(
+  async restablecer(
     alcance: AlcanceSolicitud,
     clave: string,
     ip: string | null,
   ): Promise<PlantillaCorreoRespuesta> {
     exigirNovit(alcance);
-    const p = visible(alcance, clave);
+    const p = visible(alcance, clave, await this.tipoDe(alcance));
     return this.bd.conAlcance(alcance, async (tx) => {
       const plantillaId = await idDePlantilla(tx, p);
       const fila = await filaDe(tx, plantillaId, { dueno: 'plataforma' });
@@ -218,7 +236,7 @@ export class PlantillasCorreoService {
     clave: string,
     ip: string | null,
   ): Promise<PruebaPlantillaRespuesta> {
-    const p = visible(alcance, clave);
+    const p = visible(alcance, clave, await this.tipoDe(alcance));
     const modo = await this.modoPruebas();
     const { email, ajuste, estado, marca } = await this.bd.conSistema(async (tx) => ({
       email:
@@ -559,8 +577,8 @@ function exigirNovit(alcance: AlcanceSolicitud): void {
 }
 
 /** La plantilla si está en el alcance; si no, 404 como cualquier registro ajeno (RN-SEG-08). */
-function visible(alcance: AlcanceSolicitud, clave: string): PlantillaCorreo {
-  const p = plantillasVisibles(alcance.alcance).find((x) => x.clave === clave);
+function visible(alcance: AlcanceSolicitud, clave: string, tipo: TipoAseguradora): PlantillaCorreo {
+  const p = plantillasVisibles(alcance.alcance, tipo).find((x) => x.clave === clave);
   if (p === undefined) throw noEncontrado();
   return p;
 }

@@ -67,6 +67,9 @@ export const textoDeRuta = (texto: string): string =>
 export const tituloEjercicio = (texto: string): string =>
   esDeSalud() ? texto.replace('Encuentra el peligro', 'Encuentra el riesgo') : texto;
 
+/** Título en el editor: completo en FeSeguros; en una IAFAS, sin la marca interna «[MUESTRA]». */
+export const tituloEnEditor = (titulo: string): string => tituloEjercicio(textoDeRuta(titulo));
+
 /** Título sin «[MUESTRA]» ni el tipo repetido: la etiqueta ya lo dice. */
 export function tituloLimpio(titulo: string): string {
   const sinMarca = titulo.replace(MUESTRA, '');

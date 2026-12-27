@@ -17,7 +17,7 @@ import { type Banco, DIFICULTADES, ErrorApi, pedir, type Pregunta, TIPOS } from 
 import estilos from './banco.module.css';
 import { FormularioPregunta } from './formulario-pregunta';
 import { ImportarBanco } from './importar-banco';
-import { useTexto } from '../../../components/marca';
+import { useMarca, useTexto } from '../../../components/marca';
 
 export function PantallaBanco() {
   return (
@@ -41,6 +41,7 @@ const usadoEn = (b: Banco) =>
  */
 export function ContenidoBanco({ cursoInicial = null }: { cursoInicial?: string | null }) {
   const tx = useTexto();
+  const deSalud = useMarca().tipo === 'iafas';
   const rutas = useRutasEditor();
   const [bancos, setBancos] = useState<Banco[] | null>(null);
   const [elegido, setElegido] = useState<string | null>(null);
@@ -139,9 +140,11 @@ export function ContenidoBanco({ cursoInicial = null }: { cursoInicial?: string 
           texto={
             catalogoGlobal
               ? 'Aún no hay bancos del catálogo general. Cada curso tiene su banco: se crea al crear el curso.'
-              : tx(
-                  'Aún no hay bancos. Cada curso de tu empresa tiene su banco: se crea al crear el curso.',
-                )
+              : deSalud
+                ? 'Aquí salen los bancos de los cursos que crea tu plan, y aún no creas ninguno. Los de los cursos de la Escuela de Salud los administra NOVIT.'
+                : tx(
+                    'Aún no hay bancos. Cada curso de tu empresa tiene su banco: se crea al crear el curso.',
+                  )
           }
         />
       ) : null}

@@ -53,6 +53,8 @@ import {
 } from './api';
 import { VistaGuia } from './guia-charla';
 import { GUIAS_CHARLA, guiaPorTema } from './guias-charla';
+import { useMarca } from '../../../components/marca';
+import { ConEncabezado } from '../comun/con-encabezado';
 import estilos from './activacion.module.css';
 
 export function PantallaActivacion({
@@ -68,11 +70,21 @@ export function PantallaActivacion({
   /** Encabezado de la consola (volver al cliente y su razón social). */
   encabezado?: ReactNode;
 } = {}) {
+  const deSalud = useMarca().tipo === 'iafas';
   return (
     <PortalConSesion portal={empresaId === null ? 'admin' : 'consola'} titulo="Activación">
-      {(perfil) => (
-        <ContenidoActivacion perfil={perfil} empresaId={empresaId} encabezado={encabezado} />
-      )}
+      {(perfil) =>
+        deSalud ? (
+          <ConEncabezado encabezado={encabezado}>
+            <Vacio
+              icono="activacion"
+              texto="Los planes de salud no usan esta pantalla: el gestor crea las cuentas de sus afiliados en Usuarios."
+            />
+          </ConEncabezado>
+        ) : (
+          <ContenidoActivacion perfil={perfil} empresaId={empresaId} encabezado={encabezado} />
+        )
+      }
     </PortalConSesion>
   );
 }

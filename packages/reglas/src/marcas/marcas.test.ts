@@ -106,6 +106,17 @@ describe('T-172 (#625) enlaces de los correos con su marca', () => {
 });
 
 describe('T-172 (#625) vocabulario por tipo', () => {
+  it('sede y cargo: el encabezado cambia y un nombre propio no', () => {
+    expect(conVocabulario('Cargo', 'iafas')).toBe('Perfil');
+    expect(conVocabulario('Sede', 'iafas')).toBe('Grupo');
+    expect(conVocabulario('Ranking de sedes', 'iafas')).toBe('Ranking de grupos');
+    expect(conVocabulario('ver por sede, curso o estado', 'iafas')).toBe(
+      'ver por grupo, curso o estado',
+    );
+    expect(conVocabulario('Sede Norte', 'iafas')).toBe('Sede Norte');
+    expect(conVocabulario('Cargo', 'seguros')).toBe('Cargo');
+  });
+
   it('nombra a cada quien según el tipo, con artículo y número', () => {
     expect(conArticulo(vocabularioDe('seguros').empresa)).toBe('la empresa');
     expect(conArticulo(vocabularioDe('iafas').empresa)).toBe('el plan');

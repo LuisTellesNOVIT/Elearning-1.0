@@ -1,9 +1,10 @@
-import { marcaPorClave } from '../marcas/index.js';
+import { marcaPorClave, type TipoAseguradora } from '../marcas/index.js';
 import type { Alcance } from '../permisos.js';
 import { eventoDeClave, type EventoAutomatizacion } from './automatizaciones.js';
 import {
   CATALOGO_CORREOS,
   type ConfigCorreo,
+  correoAplica,
   ejemploCorreo,
   type PlantillaCorreo,
 } from './catalogo-correos.js';
@@ -78,11 +79,16 @@ export function eventoDelCorreo(p: Pick<PlantillaCorreo, 'clave'>): EventoAutoma
   return eventoDeClave(p.clave);
 }
 
-/** RN-NOT-08: plantillas que ve cada alcance del permiso plantilla.gestionar. */
-export function plantillasVisibles(alcance: Alcance): PlantillaCorreo[] {
+/** RN-NOT-08: plantillas que ve cada alcance del permiso plantilla.gestionar, solo las que aplican. */
+export function plantillasVisibles(
+  alcance: Alcance,
+  tipo: TipoAseguradora = 'seguros',
+): PlantillaCorreo[] {
   if (alcance === 'todo') return [...CATALOGO_CORREOS];
   if (alcance !== 'empresa' && alcance !== 'aseguradora') return [];
-  return CATALOGO_CORREOS.filter((p) => p.rol === 'todos' || duenoDelAjuste(p) === alcance);
+  return CATALOGO_CORREOS.filter(
+    (p) => correoAplica(p.clave, tipo) && (p.rol === 'todos' || duenoDelAjuste(p) === alcance),
+  );
 }
 
 /**

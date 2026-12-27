@@ -1,4 +1,5 @@
 import { type MarcaPortal, marcaPorClave } from '../marcas/registro.js';
+import type { TipoAseguradora } from '../marcas/vocabulario.js';
 import { rutaDeMuestra } from './destinos-correo.js';
 import type { RolCorreo, DisenoCorreo } from './correo-html.js';
 
@@ -1170,6 +1171,54 @@ export const EJEMPLO_CORREO: Readonly<Record<string, string>> = {
   archivo: 'trabajadores-enero.xlsx',
 };
 
+/** Lo mismo para un plan de salud (T-172 #625). */
+const EJEMPLO_IAFAS: Readonly<Record<string, string>> = {
+  nombre: 'Rosa',
+  curso: 'Presión alta: mídela y contrólala',
+  ruta: 'Corazón sano',
+  duracion: '26',
+  trabajador: 'Luis Medina',
+  cargo: 'Titular',
+  mensaje: 'Reenvía el enlace de tu plan a los afiliados pendientes.',
+  correo_nuevo: 'r···@ejemplo.test',
+  archivo: 'afiliados-enero.xlsx',
+};
+
+/** Valores propios de una plantilla que en un plan de salud son otros. */
+const EJEMPLO_IAFAS_POR_CLAVE: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  ruta_asignada: { curso: 'Infarto y derrame cerebral: actúa a tiempo' },
+  cartera_resumen: { total: '3', atrasados: '1' },
+};
+
+/**
+ * Correos que no salen en un plan de salud: la activación por planilla y la póliza son del SCTR, los
+ * leads son del formulario comercial de seguros y las prácticas en el puesto, del trabajo.
+ */
+const SOLO_SEGUROS: ReadonlySet<string> = new Set([
+  'activacion_enlace',
+  'activacion_codigo',
+  'solicitud_codigo',
+  'solicitud_aprobada',
+  'solicitud_reenvio_enlace',
+  'solicitud_rechazada',
+  'supervisor_practicas',
+  'empresa_practicas',
+  'poliza_por_vencer',
+  'solicitud_recibida',
+  'solicitud_recordatorio',
+  'activacion_seguimiento',
+  'kit_arranque',
+  'activacion_alerta_identidad',
+  'activacion_correo_limite',
+  'polizas_por_vencer',
+  'activacion_sin_arranque',
+  'lead_nuevo',
+  'lead_nuevo_cliente',
+]);
+
+export const correoAplica = (clave: string, tipo: TipoAseguradora): boolean =>
+  tipo === 'seguros' || !SOLO_SEGUROS.has(clave);
+
 const POR_CLAVE = new Map(CATALOGO_CORREOS.map((p) => [p.clave, p]));
 
 export function plantillaCorreo(clave: string): PlantillaCorreo | undefined {
@@ -1183,7 +1232,15 @@ export function ejemploCorreo(
 ): Record<string, string> {
   // Un enlace personal (con token) no se inventa: la muestra lleva una dirección que lo dice.
   const enlace = `https://ejemplo.test${rutaDeMuestra(p.clave) ?? '/enlace-personal'}`;
-  const ejemplo = { ...EJEMPLO_CORREO, portal: marca.nombre, enlace, ...p.ejemplo };
+  const deSalud = marca.tipo === 'iafas';
+  const ejemplo = {
+    ...EJEMPLO_CORREO,
+    ...(deSalud ? { ...EJEMPLO_IAFAS, empresa: `Plan ${marca.nombre} Total` } : {}),
+    portal: marca.nombre,
+    enlace,
+    ...p.ejemplo,
+    ...(deSalud ? EJEMPLO_IAFAS_POR_CLAVE[p.clave] : {}),
+  };
   return Object.fromEntries(
     Object.entries(ejemplo).map(([k, v]) => [k, v.replace(/^FS-/, `${marca.prefijoCertificado}-`)]),
   );

@@ -8,6 +8,8 @@ import {
   filtrarCalificaciones,
   type FiltrosCalificaciones,
   generarCsvCalificaciones,
+  marcaPorClave,
+  textoDeMarca,
   MENSAJES_EXPORTACION,
   ordenarFilas,
   transicionExportacion,
@@ -322,7 +324,12 @@ export class ExportacionesService implements OnModuleInit {
       const clave = `exportaciones/${actual.empresa_id}/${actual.id}/${nombre}`;
       const contenido =
         actual.tipo === 'calificaciones_csv'
-          ? Buffer.from(generarCsvCalificaciones(filas), 'utf8')
+          ? Buffer.from(
+              generarCsvCalificaciones(filas, (c) =>
+                textoDeMarca(c, marcaPorClave(datos.empresa.aseguradora.clave)),
+              ),
+              'utf8',
+            )
           : await generarExcelCalificaciones({
               empresa: datos.empresa.razon_social,
               corte: hoy,

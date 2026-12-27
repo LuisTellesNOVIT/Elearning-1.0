@@ -32,6 +32,7 @@ import {
 } from './datos-demo-marcas.js';
 import { cargarComunidadesDemo } from './semilla-demo-comunidades.js';
 import { armarIntentos, notasDeIntentos, type PreguntaCargada } from './semilla-etapa-1.js';
+import { cargarEncuestaDemo } from './semilla-demo-encuestas.js';
 import { cargarCursosSalud, cargarRutasSalud } from './semilla-salud.js';
 import { type ClienteTransaccion, hashClave } from './semilla.js';
 import { codigoSemilla, sumarMeses } from './semilla-etapa-2.js';
@@ -87,6 +88,8 @@ export interface ResumenDemoMarcas {
   semanas_de_racha: number;
   comunidades: number;
   publicaciones: number;
+  encuestas_enviadas: number;
+  encuestas_respondidas: number;
 }
 
 /** Número fijo de 0 a 99 para cada dato: la demostración sale igual en cada carga. */
@@ -123,6 +126,8 @@ export async function cargarDemoMarcas(
     semanas_de_racha: 0,
     comunidades: 0,
     publicaciones: 0,
+    encuestas_enviadas: 0,
+    encuestas_respondidas: 0,
   };
 
   const predeterminada = await tx.aseguradora.findUnique({
@@ -193,6 +198,9 @@ export async function cargarDemoMarcas(
     const hecho = await cargarComunidadesDemo(tx, planDe(planes, def.razon_social).id, def, hoy);
     r.comunidades += hecho.comunidades;
     r.publicaciones += hecho.publicaciones;
+    const encuesta = await cargarEncuestaDemo(tx, planDe(planes, def.razon_social).id, hoy);
+    r.encuestas_enviadas += encuesta.envios;
+    r.encuestas_respondidas += encuesta.respuestas;
   }
   return r;
 }
@@ -644,6 +652,10 @@ async function cargarAvances(
 
 const RUTA_CON_NINOS = 'Mamá y bebé';
 
+/** El de salud mental no se aprueba en los últimos días: no encabeza las listas que se muestran en vivo. */
+const CURSO_SENSIBLE = 'ANIMO';
+const DIAS_CURSO_SENSIBLE = 12;
+
 /** Matrícula con sus lecciones repartidas en varias semanas, su evaluación y su certificado. */
 async function matricular(
   tx: ClienteTransaccion,
@@ -667,7 +679,8 @@ async function matricular(
   const porVencer = situacion === 'aprobado' && !fijo && n('antiguo') < 5;
   const fin = porVencer
     ? 340 + (n('fin') % 20)
-    : 2 + Math.floor((n('fin') / 100) ** 1.4 * (fijo ? 30 : 80));
+    : (curso.codigo === CURSO_SENSIBLE ? DIAS_CURSO_SENSIBLE : 2) +
+      Math.floor((n('fin') / 100) ** 1.4 * (fijo ? 30 : 80));
   // Días entre una lección y la siguiente.
   const paso = fijo ? 5 : 1 + (n('paso') % 3);
   const total = curso.lecciones.length;

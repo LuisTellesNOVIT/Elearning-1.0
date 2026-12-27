@@ -31,6 +31,7 @@ import { FichaCurso } from './ficha-editor';
 import { HistorialVersiones } from './historial-versiones';
 import { SelectorArchivo } from './selector-archivo';
 import { useMarca, useTexto } from '../../../../components/marca';
+import { textoDeRuta } from '../../../../lib/clase-leccion';
 
 export type Aviso = { tono: 'exito' | 'error' | 'info'; texto: string } | null;
 
@@ -358,7 +359,7 @@ function InformacionGeneral({
             rows={4}
             maxLength={2000}
             disabled={!editable}
-            value={datos.descripcion}
+            value={editable ? datos.descripcion : textoDeRuta(datos.descripcion)}
             onChange={(e) => {
               setDatos({ ...datos, descripcion: e.target.value });
             }}

@@ -15,7 +15,7 @@ import {
   MOTIVO_REVOCACION_MIN,
   validarMotivoRevocacion,
 } from '@novit/reglas';
-import { Alerta, Boton, Cargando, Etiqueta, Icono, Silueta } from '@novit/ui';
+import { Alerta, Boton, Cargando, Etiqueta, Icono, Silueta, Vacio } from '@novit/ui';
 import Link from 'next/link';
 import {
   type ReactNode,
@@ -61,15 +61,23 @@ export function PantallaCertificadosAdmin({
    */
   encabezado?: ReactNode;
 } = {}) {
+  const deSalud = useMarca().tipo === 'iafas';
   return (
     <PortalConSesion portal={empresaId === null ? 'admin' : 'consola'} titulo="Certificados">
       {(perfil) => (
         <ConEncabezado encabezado={encabezado}>
-          <ContenidoCertificados
-            perfil={perfil}
-            empresaId={empresaId}
-            conEncabezado={encabezado !== null}
-          />
+          {deSalud && empresaId !== null && !perfil.roles.includes('superadmin') ? (
+            <Vacio
+              icono="certificados"
+              texto="La lista de certificados la ve el gestor de cada plan. Aquí tienes sus cifras en Tablero y Reportes."
+            />
+          ) : (
+            <ContenidoCertificados
+              perfil={perfil}
+              empresaId={empresaId}
+              conEncabezado={encabezado !== null}
+            />
+          )}
         </ConEncabezado>
       )}
     </PortalConSesion>
