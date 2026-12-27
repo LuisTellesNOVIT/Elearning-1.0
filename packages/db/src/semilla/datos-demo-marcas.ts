@@ -80,7 +80,7 @@ const en = (lista: readonly string[], n: number): string => lista[n % lista.leng
  */
 function familias(desde: number, tamanos: string): (readonly AfiliadoDemo[])[] {
   let dni = desde;
-  return [...tamanos].map((tamano, i) => {
+  return tamanos.split('').map((tamano, i) => {
     const k = desde * 3 + i;
     const ella = i % 2 === 0;
     const paterno = en(APELLIDOS, k * 5);
