@@ -9,8 +9,8 @@ import { AppModule } from '../src/app.module.js';
 import { configurarAplicacion } from '../src/aplicacion.js';
 import { avancePorRuta, type RutaParaAvance } from '../src/rutas/avance-rutas.js';
 import { crearCategoria, crearCurso, crearMatricula, type CursoCreado } from './cursos-apoyo.js';
-import { crearEscenario, type Escenario } from './escenario.js';
-import { CABECERA_USUARIO_PRUEBA, configuracionDePrueba, tokenDesdeBase } from './utilidades.js';
+import { cabecerasDe, crearEscenario, type Escenario } from './escenario.js';
+import { configuracionDePrueba, tokenDesdeBase } from './utilidades.js';
 
 // T-82 (#437; P-178 #433, punto 3; P-181 #449): avance_pct de GET /rutas, el promedio del avance de
 // «Mis rutas» (P-147 #293) de los trabajadores activos asignados. Contra PostgreSQL real, con la RLS
@@ -53,7 +53,7 @@ describe('T-82 · Avance por ruta en la lista del admin (#437)', () => {
   });
 
   const pedir = (ruta: string, quien: string) =>
-    request(servidor).get(`/v1${ruta}`).set(CABECERA_USUARIO_PRUEBA, quien);
+    request(servidor).get(`/v1${ruta}`).set(cabecerasDe(e, quien));
 
   /** avance_pct de cada ruta que lista GET /rutas, por id. */
   const avances = async (quien = e.usuarios.adminAndina) => {

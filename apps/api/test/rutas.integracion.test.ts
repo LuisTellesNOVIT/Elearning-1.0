@@ -15,9 +15,8 @@ import {
   TEMA_MATRICULA_RUTAS,
 } from '../src/rutas/matricula-rutas.service.js';
 import { crearCategoria, crearCurso, crearMatricula, type CursoCreado } from './cursos-apoyo.js';
-import { claveDeMarca } from './datos-acceso.js';
-import { crearEscenario, type Escenario } from './escenario.js';
-import { CABECERA_USUARIO_PRUEBA, configuracionDePrueba, tokenDesdeBase } from './utilidades.js';
+import { cabecerasDe, crearEscenario, type Escenario } from './escenario.js';
+import { configuracionDePrueba, tokenDesdeBase } from './utilidades.js';
 
 // HU-A07 (#80): rutas de aprendizaje del lado admin contra PostgreSQL real, con la RLS de #52 y la
 // API como novit_api (#142). Cubre RN-RUT-01 a RN-RUT-04, RN-PRO-01, RN-PRO-10 y los casos
@@ -55,14 +54,10 @@ describe('HU-A07 · Rutas de aprendizaje (#80)', () => {
   let rolTrabajador: string;
   let n = 0;
 
-  /** T-173 (#626): el superadmin trabaja con una compañía a la vez. */
-  let marca: string;
-
   beforeAll(async () => {
     if (url === '') throw new Error('Falta DATABASE_URL_PRUEBAS con un PostgreSQL de prueba.');
     bd = crearClientePrisma(url);
     e = await crearEscenario(bd);
-    marca = await claveDeMarca(bd, e.feseguros);
     categoria = await crearCategoria(bd, 'Seguridad');
     rolTrabajador = (await bd.rol.findUniqueOrThrow({ where: { clave: 'trabajador' } })).id;
     const config = configuracionDePrueba({ DATABASE_URL: url });
@@ -83,13 +78,7 @@ describe('HU-A07 · Rutas de aprendizaje (#80)', () => {
   });
 
   const como = (quien: string | null) => {
-    const con = (r: request.Test) =>
-      quien === null
-        ? r
-        : r.set({
-            [CABECERA_USUARIO_PRUEBA]: quien,
-            ...(quien === e.usuarios.superadmin ? { 'X-Marca': marca } : {}),
-          });
+    const con = (r: request.Test) => (quien === null ? r : r.set(cabecerasDe(e, quien)));
     return {
       get: (ruta: string) => con(request(servidor).get(`/v1${ruta}`)),
       post: (ruta: string, cuerpo: object = {}) =>
