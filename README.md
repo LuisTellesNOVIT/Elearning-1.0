@@ -164,9 +164,11 @@ una ruta que ya existe no se toca. Los datos están en `datos-nuevos.ts`, `nuevo
 ### Segunda marca para demostraciones (#625)
 
 `pnpm --filter @novit/db semilla:demo-marcas` (con `-- --simular` no guarda nada) agrega a una base ya cargada una
-segunda aseguradora, de tipo IAFAS, para mostrar dos marcas en la misma plataforma (RN-ORG-09): 3 planes, 6 cuentas
-de gestión y 30 afiliados ficticios en 12 familias; los cursos y rutas de salud; avances, evaluaciones y certificados;
-puntos, insignias y rachas; y comunidades. Va todo en una transacción, solo agrega, se puede repetir y no genera ningún
+segunda aseguradora, de tipo IAFAS, para mostrar dos marcas en la misma plataforma (RN-ORG-09): 3 planes con 100
+afiliados ficticios en 42 familias, 2 empresas cliente con 40 titulares y 9 familiares (RN-ORG-10) y 9 cuentas de
+gestión; los cursos y rutas de salud; avances, evaluaciones, certificados (también por vencer y vencidos), reseñas y
+encuestas respondidas; puntos, insignias y rachas; y comunidades. Unas pocas cuentas quedan por activar, inactivas o
+bloqueadas. Va todo en una transacción, solo agrega, se puede repetir y no genera ningún
 envío: deja apagados los correos de esa marca. De la marca predeterminada solo cambia una cosa: sus cursos generales
 quedan reservados a ella.
 

@@ -1,8 +1,20 @@
-import { CATALOGO_CORREOS, CLAVE_MARCA_PREDETERMINADA, duenoDelAjuste } from '@novit/reglas';
+import {
+  CATALOGO_CORREOS,
+  CLAVE_MARCA_PREDETERMINADA,
+  duenoDelAjuste,
+  validarRuc,
+} from '@novit/reglas';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { crearClientePrisma, type PrismaClient } from '../index.js';
 import { serializarSemilla } from '../pruebas/semilla.js';
-import { MARCA_DEMO, PLANES_DEMO } from './datos-demo-marcas.js';
+import {
+  CLIENTES_DEMO,
+  EMPRESAS_DEMO,
+  ESTADOS_DEMO,
+  GESTION_DEMO,
+  MARCA_DEMO,
+  PLANES_DEMO,
+} from './datos-demo-marcas.js';
 import { cargarSemilla } from './index.js';
 import { cargarDemoMarcas } from './semilla-demo-marcas.js';
 
@@ -12,6 +24,8 @@ class Deshacer extends Error {}
 
 /** Solo de esta prueba, en una transacción que no se guarda. */
 const SECRETOS = { clave: 'SoloPrueba172', pin: '749306' };
+
+const personasDemo = EMPRESAS_DEMO.reduce((n, x) => n + x.familias.flat().length, 0);
 
 describe('Carga de la segunda marca (T-172 #625)', () => {
   let cliente: PrismaClient;
@@ -62,16 +76,23 @@ describe('Carga de la segunda marca (T-172 #625)', () => {
         ).rejects.toThrow(/DEMO_MARCAS_CLAVE.*DEMO_MARCAS_PIN/);
 
         const primera = await cargarDemoMarcas(tx, hoy, SECRETOS);
-        expect(primera.cuentas_creadas).toBe(36);
+        expect(primera.cuentas_creadas).toBe(personasDemo + GESTION_DEMO.length);
         expect(primera).toMatchObject({
-          comunidades: PLANES_DEMO.reduce((n, x) => n + x.comunidades.length, 0),
+          comunidades: EMPRESAS_DEMO.reduce((n, x) => n + x.comunidades.length, 0),
         });
 
         const marca = await tx.aseguradora.findUniqueOrThrow({
           where: { clave: MARCA_DEMO.clave },
           include: { empresas: { include: { automatizaciones: true } } },
         });
-        expect(marca.empresas).toHaveLength(3);
+        expect(marca.empresas).toHaveLength(EMPRESAS_DEMO.length);
+        // RN-ORG-10: cada empresa cliente con su RUC y el plan que contrató.
+        const clientes = marca.empresas.filter((e) => e.tipo === 'cliente');
+        expect(clientes).toHaveLength(CLIENTES_DEMO.length);
+        for (const e of clientes) {
+          expect(validarRuc(e.ruc).ok).toBe(true);
+          expect(marca.empresas.find((x) => x.id === e.plan_id)?.tipo).toBe('plan_salud');
+        }
         // Los cursos de siempre siguen en su marca.
         const sst = await tx.curso.findFirstOrThrow({
           where: { codigo: 'SST', empresa_id: null },
@@ -84,9 +105,21 @@ describe('Carga de la segunda marca (T-172 #625)', () => {
         const personas = await tx.usuario.findMany({
           where: { empresa: { aseguradora_id: marca.id }, puesto_id: { not: null } },
         });
-        expect(personas).toHaveLength(30);
-        expect(personas.filter((p) => p.titular_id === null)).toHaveLength(12);
-        expect(personas.every((p) => p.email?.endsWith('.test') && p.celular === null)).toBe(true);
+        expect(personas).toHaveLength(personasDemo);
+        expect(personas.filter((p) => p.titular_id === null)).toHaveLength(
+          EMPRESAS_DEMO.reduce((n, x) => n + x.familias.length, 0),
+        );
+        const nombres = personas.map((p) =>
+          [p.nombres, p.apellido_paterno, p.apellido_materno].join(' '),
+        );
+        expect(new Set(nombres).size).toBe(nombres.length);
+        for (const p of personas) {
+          const estado = ESTADOS_DEMO[p.nro_documento] ?? 'activo';
+          expect(p).toMatchObject({ estado, celular: null });
+          if (estado === 'pre_matriculado')
+            expect(p).toMatchObject({ email: null, pin_hash: null });
+          else expect(p.email).toMatch(/\.test$/);
+        }
 
         // RN-NOT-08: apagado todo correo que no sea fijo ni de la plataforma.
         const planes = marca.empresas.map((e) => e.id);
@@ -101,11 +134,17 @@ describe('Carga de la segunda marca (T-172 #625)', () => {
         expect(ajustes.some((a) => a.activa !== false)).toBe(false);
         const esperados = CATALOGO_CORREOS.filter(
           (c) => !c.fija && !c.clave.startsWith('automatizacion_'),
-        ).reduce((n, c) => n + { empresa: 3, aseguradora: 1, plataforma: 0 }[duenoDelAjuste(c)], 0);
+        ).reduce(
+          (n, c) =>
+            n + { empresa: EMPRESAS_DEMO.length, aseguradora: 1, plataforma: 0 }[duenoDelAjuste(c)],
+          0,
+        );
         expect(ajustes).toHaveLength(esperados);
 
         expect(await tx.curso.count({ where: { aseguradora_id: marca.id } })).toBe(20);
-        expect(await tx.ruta.count({ where: { empresa_id: { in: planes } } })).toBe(15);
+        expect(await tx.ruta.count({ where: { empresa_id: { in: planes } } })).toBe(
+          5 * EMPRESAS_DEMO.length,
+        );
 
         // Segunda corrida sin claves: no hay cuentas por crear.
         const segunda = await cargarDemoMarcas(tx, hoy, { clave: undefined, pin: undefined });
@@ -120,18 +159,35 @@ describe('Carga de la segunda marca (T-172 #625)', () => {
           comunidades: 0,
           publicaciones: 0,
           encuestas_enviadas: 0,
+          resenas: 0,
         });
 
         const matriculas = await tx.matricula.findMany({
           where: { empresa_id: { in: planes } },
           include: { certificados: true, curso: true, intentos: true, usuario: true },
         });
+        const aprobo = (m: { estado: string }) => m.estado === 'aprobado' || m.estado === 'vencido';
+        for (const estado of ['no_iniciado', 'en_curso', 'aprobado', 'desaprobado', 'vencido']) {
+          expect(matriculas.some((m) => m.estado === estado)).toBe(true);
+        }
+        expect(matriculas.some((m) => m.certificados.some((c) => c.estado === 'por_vencer'))).toBe(
+          true,
+        );
+        // RN-SEG-15: en los planes, quien gestiona ve cifras del curso sensible y no «Menos de 5».
+        for (const e of marca.empresas.filter((x) => x.tipo === 'plan_salud')) {
+          const suyas = matriculas.filter(
+            (m) => m.empresa_id === e.id && m.curso.sensible && m.usuario.estado !== 'inactivo',
+          );
+          const terminaron = suyas.filter((m) => m.estado === 'aprobado').length;
+          expect(terminaron).toBeGreaterThanOrEqual(5);
+          expect(suyas.length - terminaron).toBeGreaterThanOrEqual(5);
+        }
         for (const m of matriculas) {
-          expect(m.certificados).toHaveLength(m.estado === 'aprobado' ? 1 : 0);
+          expect(m.certificados).toHaveLength(aprobo(m) ? 1 : 0);
           for (const c of m.certificados) expect(c.codigo).toMatch(/^SN-/);
-          const evaluado = m.estado === 'aprobado' || m.estado === 'desaprobado';
+          const evaluado = aprobo(m) || m.estado === 'desaprobado';
           expect(m.intentos).toHaveLength(evaluado ? m.intentos_usados : 0);
-          expect(Number(m.nota_final ?? 0) >= Number(m.nota_minima)).toBe(m.estado === 'aprobado');
+          expect(Number(m.nota_final ?? 0) >= Number(m.nota_minima)).toBe(aprobo(m));
           // RN-RUT-02: la ruta pone la fecha límite. RN-PRO-10: lo obligatorio no se autoinscribe.
           expect(m.fecha_limite === null).toBe(m.origen === 'autoinscripcion');
           if (m.curso.obligatorio) expect(m.origen).toBe('ruta');
@@ -172,8 +228,8 @@ describe('Carga de la segunda marca (T-172 #625)', () => {
         expect(await envios()).toEqual(antes);
         throw new Deshacer();
       },
-      { timeout: 120_000, maxWait: 60_000 },
+      { timeout: 280_000, maxWait: 60_000 },
     );
     await expect(prueba).rejects.toThrow(Deshacer);
-  }, 150_000);
+  }, 330_000);
 });
