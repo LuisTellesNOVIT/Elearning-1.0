@@ -21,15 +21,8 @@ export const metadata: Metadata = {
 
 const INGRESAR = rutaIngresar(MARCA.clave);
 
-/** Escena de cada curso disponible. */
-const ESCENA: Readonly<Record<string, string>> = {
-  PRESIO: 'corazon',
-  DIABET: 'diabetes',
-  INFART: 'infarto',
-  CHEQ: 'deteccion',
-  ANEMIA: 'hijos',
-  ANIMO: 'mente',
-};
+/** La misma portada que el curso lleva en el catálogo (T-174 #627). */
+const portadaDe = (codigo: string) => `/muestra/cursos/${codigo.toLowerCase()}.jpg`;
 
 /**
  * Landing de la Escuela de Salud (T-173 #626): para los afiliados y sus familias. No publica cifras,
@@ -155,11 +148,7 @@ export default function PaginaSanna() {
                 <div className={estilos.cursoEscena}>
                   {/* Decorativa: el título ya nombra el curso. */}
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={`/marca/sanna/${ESCENA[c.codigo] ?? c.tema}.svg`}
-                    alt=""
-                    loading="lazy"
-                  />
+                  <img src={portadaDe(c.codigo)} alt="" width={1024} height={576} loading="lazy" />
                 </div>
                 <h3>{c.titulo}</h3>
                 <p>{c.resumen}</p>
@@ -174,8 +163,12 @@ export default function PaginaSanna() {
             <ul>
               {proximos.map((c) => (
                 <li key={c.codigo}>
-                  <strong>{c.titulo}</strong>
-                  <span>{c.resumen}</span>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={portadaDe(c.codigo)} alt="" width={1024} height={576} loading="lazy" />
+                  <div>
+                    <strong>{c.titulo}</strong>
+                    <span>{c.resumen}</span>
+                  </div>
                 </li>
               ))}
             </ul>

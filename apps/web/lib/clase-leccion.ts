@@ -2,7 +2,9 @@
  * Clase de una lección para reconocerla de un vistazo (T-125, plan aprobado por NOVIT el 23/12/2026):
  * ícono, color y etiqueta. Sale del tipo; el caso práctico es una lectura cuyo título empieza así.
  */
+import { marcaPorClave } from '@novit/reglas';
 import type { NombreIcono } from '@novit/ui';
+import { marcaPuesta } from './marca';
 
 export type ClaseLeccion =
   'video' | 'lectura' | 'presentacion' | 'caso' | 'interactivo' | 'enlace' | 'evaluacion';
@@ -54,9 +56,14 @@ export function pasosDelCurso(modulos: readonly { lecciones: readonly { id: stri
 /** Texto sin la marca interna «[MUESTRA]»; el detalle del curso lo avisa aparte. */
 export const sinMarcaMuestra = (texto: string): string => texto.replace(MUESTRA, '');
 
+const esDeSalud = (): boolean =>
+  typeof document !== 'undefined' && marcaPorClave(marcaPuesta()).tipo === 'iafas';
+
 /** Título sin «[MUESTRA]» ni el tipo repetido: la etiqueta ya lo dice. */
 export function tituloLimpio(titulo: string): string {
   const sinMarca = titulo.replace(MUESTRA, '');
   const corto = sinMarca.replace(/^(video|lectura|caso práctico|ejercicio):\s*/i, '');
+  // En una IAFAS lo que se busca es un riesgo para la salud (T-173 #626).
+  if (/^encuentra el peligro$/i.test(corto) && esDeSalud()) return 'Encuentra el riesgo';
   return corto.charAt(0).toUpperCase() + corto.slice(1);
 }

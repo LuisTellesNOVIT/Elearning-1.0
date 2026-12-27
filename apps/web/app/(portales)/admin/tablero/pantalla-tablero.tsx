@@ -289,7 +289,7 @@ function Indicadores({
 
       <Ventana
         abierta={abierta !== null}
-        titulo={abierta === null ? 'Detalle' : TITULOS[abierta]}
+        titulo={abierta === null ? 'Detalle' : tx(TITULOS[abierta])}
         alCerrar={() => {
           setAbierta(null);
         }}

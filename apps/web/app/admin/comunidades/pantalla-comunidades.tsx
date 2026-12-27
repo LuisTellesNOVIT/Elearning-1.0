@@ -372,7 +372,7 @@ function FormularioNueva({ alCancelar }: { alCancelar: () => void }) {
         <CampoSeleccion
           etiqueta="Tipo"
           required
-          opciones={TIPOS}
+          opciones={TIPOS.map((x) => ({ ...x, etiqueta: tx(x.etiqueta) }))}
           value={tipo}
           ayuda={
             tipo === 'tema'

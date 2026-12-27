@@ -271,8 +271,8 @@ export function EditarUsuario({
             {ROLES_DE_EMPRESA.map((r) => (
               <Casilla
                 key={r.clave}
-                etiqueta={r.etiqueta}
-                ayuda={r.ayuda}
+                etiqueta={tx(r.etiqueta)}
+                ayuda={tx(r.ayuda)}
                 checked={claves.has(r.clave)}
                 onChange={(evento) => {
                   const nuevas = new Set(claves);

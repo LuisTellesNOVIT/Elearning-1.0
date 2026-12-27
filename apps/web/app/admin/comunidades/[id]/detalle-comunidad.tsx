@@ -389,8 +389,8 @@ function Miembros({
             Miembros y moderadores
           </h2>
           <p className={estilos.secundario}>
-            {reglaMiembros(comunidad)} Los moderadores ({moderadores}) publican anuncios y eventos y
-            revisan los reportes.
+            {tx(reglaMiembros(comunidad))} Los moderadores ({moderadores}) publican anuncios y
+            eventos y revisan los reportes.
           </p>
         </div>
       </div>

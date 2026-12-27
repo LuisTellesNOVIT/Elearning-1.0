@@ -6,6 +6,7 @@
 import { NOTA_MAXIMO, reloj, validarNota } from '@novit/reglas';
 import { Boton } from '@novit/ui';
 import { useEffect, useId, useState } from 'react';
+import { useMarca } from '../../../../../../components/marca';
 import { borrarNota, crearNota, type Nota, notasDe } from '../../../../../../lib/reproductor';
 import estilos from './reproductor.module.css';
 
@@ -23,6 +24,7 @@ export function NotasLeccion({
 }) {
   const id = useId();
   const [notas, setNotas] = useState<Nota[] | null>(null);
+  const deSalud = useMarca().tipo === 'iafas';
   const [anclada, setAnclada] = useState('');
   const [general, setGeneral] = useState('');
   const [errores, setErrores] = useState<{ anclada?: string; general?: string; lista?: string }>(
@@ -148,7 +150,9 @@ export function NotasLeccion({
             'Nota en el minuto actual del video',
             anclada,
             setAnclada,
-            'Ej.: aquí explican la inspección del casco…',
+            deSalud
+              ? 'Ej.: aquí explican cómo poner el brazalete…'
+              : 'Ej.: aquí explican la inspección del casco…',
           )
         : null}
       {campo(

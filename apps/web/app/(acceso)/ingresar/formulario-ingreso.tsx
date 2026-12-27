@@ -416,7 +416,7 @@ export function FormularioIngreso({ inicial }: { inicial?: Paso } = {}) {
  * empresa (`/a/{codigo}`, RN-ACT-03), por eso aquí no se lleva a ninguna pantalla.
  */
 export function PrimeraVez() {
-  const t = useTexto();
+  const deSalud = useMarca().tipo === 'iafas';
   return (
     <section className="acceso__primera-vez" aria-labelledby="acceso-primera-vez">
       <h2 className="acceso__separador" id="acceso-primera-vez">
@@ -424,10 +424,12 @@ export function PrimeraVez() {
       </h2>
       <p className="acceso__activar">
         <span className="acceso__activar-icono">
-          <Icono nombre="activacion" tamano={20} />
+          <Icono nombre={deSalud ? 'correo' : 'activacion'} tamano={20} />
         </span>
         <span>
-          {t('Escanea el QR de tu empresa o abre su enlace para activar tu cuenta con tu DNI.')}
+          {deSalud
+            ? 'Abre el correo de tu plan para activar tu cuenta y crear tu clave.'
+            : 'Escanea el QR de tu empresa o abre su enlace para activar tu cuenta con tu DNI.'}
         </span>
       </p>
     </section>

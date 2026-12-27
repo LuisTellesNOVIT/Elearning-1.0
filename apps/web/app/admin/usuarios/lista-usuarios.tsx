@@ -231,7 +231,7 @@ export function ListaUsuariosAdmin({ sedes, areas, puestos, puedeGestionar }: Pr
   /** «Enviar recordatorio» (RN-NOT-07, T-79 #434): mensaje fijo, uno al día por trabajador. */
   async function recordarElegidos() {
     limpiarAvisos();
-    if (!window.confirm(preguntaRecordatorio(elegidos.size))) return;
+    if (!window.confirm(tx(preguntaRecordatorio(elegidos.size)))) return;
     setRecordando(true);
     try {
       setRecordatorio(await enviarRecordatorios([...elegidos.keys()]));

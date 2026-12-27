@@ -46,7 +46,7 @@ export function MiFamilia({ familia }: { familia?: Familia | null | undefined })
                 <div className={estilos.datos}>
                   <span className={estilos.nombre}>{i.nombre}</span>
                   <span className={estilos.detalle}>
-                    {i.parentesco === null ? null : `${PARENTESCO[i.parentesco] ?? 'Familiar'} · `}
+                    {i.parentesco === null ? 'Tú' : (PARENTESCO[i.parentesco] ?? 'Familiar')} ·{' '}
                     {avanceFamiliar(i.cursos_aprobados, i.cursos_en_curso)}
                   </span>
                 </div>

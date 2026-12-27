@@ -8,6 +8,7 @@
  * WhatsApp. Más de 500 personas se envían en tandas de 500.
  */
 import { enTandas } from '@novit/reglas';
+import { useTexto } from '../../components/marca';
 import { Alerta } from '@novit/ui';
 import { pedir } from './usuarios/api';
 
@@ -60,11 +61,12 @@ export function tituloRecordatorio(r: ResultadoRecordatorios): string {
 
 /** Aviso con lo enviado y, si hubo, a quién no se envió y por qué. */
 export function AvisoRecordatorio({ resultado }: { resultado: ResultadoRecordatorios }) {
+  const tx = useTexto();
   const { omitidos } = resultado;
   return (
     <Alerta
       tono={resultado.enviados === 0 || omitidos.length > 0 ? 'advertencia' : 'exito'}
-      titulo={tituloRecordatorio(resultado)}
+      titulo={tx(tituloRecordatorio(resultado))}
     >
       {omitidos.length > 0 ? (
         <>

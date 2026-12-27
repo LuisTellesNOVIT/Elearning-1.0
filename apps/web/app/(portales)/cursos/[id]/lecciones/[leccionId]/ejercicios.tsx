@@ -17,6 +17,7 @@ import {
   type Opcion,
   type Punto,
 } from '../../../../../../lib/ejercicios';
+import { useMarca } from '../../../../../../components/marca';
 import { LeccionTexto } from './contenidos';
 import estilos from './ejercicios.module.css';
 
@@ -64,7 +65,17 @@ interface Propiedades<K extends 'peligros' | 'pasos' | 'decidir'> {
   onFinal: () => void;
 }
 
+/** En una IAFAS lo que se busca es un riesgo para la salud (T-173 #626). */
+function useRiesgo(): (texto: string) => string {
+  const { tipo } = useMarca();
+  return (texto) =>
+    tipo === 'iafas'
+      ? texto.replaceAll('peligro', 'riesgo').replaceAll('Peligro', 'Riesgo')
+      : texto;
+}
+
 function Peligros({ datos, ruta, onFinal }: Propiedades<'peligros'>) {
+  const riesgo = useRiesgo();
   const total = datos.puntos.filter((p) => p.peligro).length;
   const [tocados, setTocados] = useState<readonly Punto[]>([]);
   const [ultimo, setUltimo] = useState<Punto | null>(null);
@@ -75,10 +86,12 @@ function Peligros({ datos, ruta, onFinal }: Propiedades<'peligros'>) {
 
   return (
     <>
-      <h3>{datos.titulo}</h3>
+      <h3>{riesgo(datos.titulo)}</h3>
       <p>
-        {datos.intro} Toca en la escena cada peligro: el que encuentres quedará en verde y con su
-        número.
+        {datos.intro}{' '}
+        {riesgo(
+          'Toca en la escena cada peligro: el que encuentres quedará en verde y con su número.',
+        )}
       </p>
       <div className={estilos.escena}>
         {/* eslint-disable-next-line @next/next/no-img-element -- dibujo propio, ya liviano */}
@@ -110,7 +123,9 @@ function Peligros({ datos, ruta, onFinal }: Propiedades<'peligros'>) {
         <Aviso
           tono={ultimo.peligro ? 'bien' : 'neutro'}
           titulo={
-            ultimo.peligro ? `✓ Peligro encontrado: ${ultimo.nombre}.` : 'Esto no es un peligro.'
+            ultimo.peligro
+              ? `${riesgo('✓ Peligro encontrado')}: ${ultimo.nombre}.`
+              : riesgo('Esto no es un peligro.')
           }
           texto={`${ultimo.titulo} ${ultimo.texto}`}
         />
@@ -118,7 +133,7 @@ function Peligros({ datos, ruta, onFinal }: Propiedades<'peligros'>) {
         <Aviso titulo="Mira con calma." texto={datos.pista} />
       )}
       {hallados > 0 ? (
-        <ol className={estilos.lista} aria-label="Peligros encontrados">
+        <ol className={estilos.lista} aria-label={riesgo('Peligros encontrados')}>
           {encontrados.map((p) => (
             <li key={p.nombre}>
               <div>
@@ -131,8 +146,8 @@ function Peligros({ datos, ruta, onFinal }: Propiedades<'peligros'>) {
       <Pie
         texto={
           resuelto
-            ? `✓ Encontraste los ${String(total)} peligros`
-            : `${hallados} de ${total} peligros`
+            ? riesgo(`✓ Encontraste los ${String(total)} peligros`)
+            : riesgo(`${hallados} de ${total} peligros`)
         }
         onRepetir={
           resuelto

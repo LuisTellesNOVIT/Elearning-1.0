@@ -273,7 +273,7 @@ function ContenidoMatriculados({
           }}
           onHecho={(r) => {
             setMatriculando(false);
-            setExito(textoResultado(r));
+            setExito(tx(textoResultado(r)));
             setOmitidas(r.omitidas);
             void cargar(busqueda, pagina);
           }}

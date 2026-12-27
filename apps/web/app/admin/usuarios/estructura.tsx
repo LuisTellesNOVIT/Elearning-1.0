@@ -126,7 +126,7 @@ function Bloque({
     try {
       await pedir(`/${tipo}`, enviarJson('POST', cuerpo));
       formulario.reset();
-      setAviso(agregado);
+      setAviso(tx(agregado));
       alCambiar();
     } catch (e) {
       setError(e instanceof ErrorApi ? e : null);
@@ -150,7 +150,7 @@ function Bloque({
   }
 
   return (
-    <Tarjeta titulo={titulo} nivelTitulo={2}>
+    <Tarjeta titulo={tx(titulo)} nivelTitulo={2}>
       <div aria-live="polite">
         {error !== null && error.campos.length === 0 ? (
           <Alerta tono="error" role="alert">
@@ -230,7 +230,7 @@ function Bloque({
         >
           <CampoTexto
             name="nombre"
-            etiqueta={campo}
+            etiqueta={tx(campo)}
             maxLength={80}
             required
             error={error?.campo('nombre') ?? null}
@@ -327,7 +327,7 @@ function EditarFila({
       ) : null}
       <CampoTexto
         name="nombre"
-        etiqueta={TITULOS[tipo].campo}
+        etiqueta={tx(TITULOS[tipo].campo)}
         defaultValue={fila.nombre}
         maxLength={80}
         required
