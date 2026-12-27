@@ -11,3 +11,7 @@ export class MarcaRespuesta extends MarcaResumenRespuesta {
   @ApiProperty({ enum: TIPOS_ASEGURADORA }) tipo: string;
   @ApiProperty({ nullable: true, type: String }) whatsapp_soporte: string | null;
 }
+
+export class MarcaDeRegistroRespuesta {
+  @ApiProperty({ nullable: true, type: String, example: 'feseguros' }) clave: string | null;
+}

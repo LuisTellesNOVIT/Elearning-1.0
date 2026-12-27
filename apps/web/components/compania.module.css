@@ -1,0 +1,133 @@
+/* T-173 (#626): elección de compañía del superadmin. */
+.pantalla {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  background: #f4f6f9;
+}
+
+.caja {
+  width: 100%;
+  max-width: 760px;
+  display: grid;
+  gap: 16px;
+  justify-items: center;
+  text-align: center;
+}
+
+.titulo {
+  margin: 0;
+  font-size: 1.6rem;
+  line-height: 1.25;
+}
+
+.detalle {
+  margin: 0;
+  color: #4a5568;
+}
+
+.tarjetas {
+  width: 100%;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+}
+
+.tarjeta {
+  width: 100%;
+  height: 100%;
+  min-height: 210px;
+  display: grid;
+  gap: 12px;
+  align-content: space-between;
+  justify-items: center;
+  padding: 28px 20px 20px;
+  border: 1px solid #d5dce6;
+  border-top: 6px solid var(--color-tarjeta);
+  border-radius: 14px;
+  background: #fff;
+  color: #1f2937;
+  font: inherit;
+  cursor: pointer;
+  transition: box-shadow 0.15s ease;
+}
+
+.tarjeta:hover {
+  box-shadow: 0 8px 24px rgb(15 23 42 / 14%);
+}
+
+.tarjeta:focus-visible {
+  outline: 3px solid var(--color-tarjeta);
+  outline-offset: 3px;
+}
+
+.logo {
+  display: grid;
+  place-items: center;
+  min-height: 64px;
+}
+
+.portal {
+  font-weight: 600;
+}
+
+.entrar {
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 8px;
+  background: var(--color-tarjeta);
+  color: #fff;
+  font-weight: 600;
+}
+
+.selector {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.selector select {
+  min-height: 44px;
+  max-width: 200px;
+  padding: 0 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  color: #1f2937;
+  font: inherit;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.selector select:focus-visible {
+  outline: 3px solid var(--color-primario);
+  outline-offset: 2px;
+}
+
+.etiqueta {
+  color: #4a5568;
+  font-size: 0.85rem;
+}
+
+@media (max-width: 1023px) {
+  .etiqueta {
+    display: none;
+  }
+
+  .selector select {
+    max-width: 112px;
+    padding: 0 6px;
+    font-size: 0.85rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tarjeta {
+    transition: none;
+  }
+}

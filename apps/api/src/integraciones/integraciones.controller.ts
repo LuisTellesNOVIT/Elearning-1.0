@@ -30,10 +30,11 @@ import {
 } from '@novit/reglas';
 import type { Request } from 'express';
 import {
-  type AlcanceSolicitud,
   AlcanceActual,
+  type AlcanceSolicitud,
   noEncontrado,
   RequierePermiso,
+  SinMarca,
 } from '../seguridad/index.js';
 import {
   ActualizarIntegracionDto,
@@ -68,6 +69,7 @@ const PARAM_TIPO = {
 @ApiTags('integraciones')
 @RequierePermiso('integracion.gestionar')
 @ApiForbiddenResponse({ description: 'SIN_PERMISO: solo el superadmin (RN-INT-01).' })
+@SinMarca()
 @Controller('integraciones')
 export class IntegracionesController {
   constructor(private readonly servicio: IntegracionesService) {}

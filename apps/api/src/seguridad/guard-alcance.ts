@@ -8,9 +8,18 @@ import {
   type RolSistema,
   sedesParaPermiso,
 } from '@novit/reglas';
+import { BaseDatos } from '../base-datos/base-datos.js';
 import { ErrorApi } from '../comun/error-api.js';
+import { marcaDeSolicitud } from '../marcas/marca-elegida.js';
 import { sinPermiso } from './alcance.js';
-import { META_CAMBIO_PENDIENTE, META_PERMISO, META_PUBLICO, META_ROLES } from './decoradores.js';
+import {
+  META_CAMBIO_PENDIENTE,
+  META_PERMISO,
+  META_PUBLICO,
+  META_ROLES,
+  META_SIN_MARCA,
+  META_SOLO_MARCA,
+} from './decoradores.js';
 import type { AlcanceSolicitud, SesionUsuario, SolicitudConSesion } from './sesion.js';
 
 /**
@@ -20,13 +29,17 @@ import type { AlcanceSolicitud, SesionUsuario, SolicitudConSesion } from './sesi
  * - @RequierePermiso(clave): el alcance es el mayor que dan los roles con esa clave;
  * - @RequiereRol(...roles): el alcance propio del rol permitido;
  * - sin permiso, sin rol permitido o sin declarar nada: 403 SIN_PERMISO.
+ * T-173 (#626): el superadmin trabaja con una compañía a la vez (`marcaDeSolicitud`).
  * El alcance queda en `request.alcance`; los registros fuera de él responden 404 en los servicios.
  */
 @Injectable()
 export class GuardAlcance implements CanActivate {
-  constructor(private readonly reflector: Reflector) {}
+  constructor(
+    private readonly reflector: Reflector,
+    private readonly bd: BaseDatos,
+  ) {}
 
-  canActivate(contexto: ExecutionContext): boolean {
+  async canActivate(contexto: ExecutionContext): Promise<boolean> {
     const destinos = [contexto.getHandler(), contexto.getClass()];
     if (this.reflector.getAllAndOverride<boolean | undefined>(META_PUBLICO, destinos) === true)
       return true;
@@ -67,6 +80,18 @@ export class GuardAlcance implements CanActivate {
     if (alcance === null) throw sinPermiso();
 
     solicitud.alcance = construirAlcance(sesion, alcance, sedes);
+    // Solo el superadmin elige compañía; para los demás la cabecera no cambia nada.
+    if (alcance === 'todo') {
+      const comun =
+        this.reflector.getAllAndOverride<boolean | undefined>(META_SIN_MARCA, destinos) === true;
+      const soloLee =
+        this.reflector.getAllAndOverride<boolean | undefined>(META_SOLO_MARCA, destinos) === true;
+      const marca = await marcaDeSolicitud(this.bd, solicitud, { comun, soloLee });
+      const lee = !comun && (solicitud.method === 'GET' || soloLee);
+      if (marca !== undefined) {
+        solicitud.alcance = { ...solicitud.alcance, marca, ...(lee ? { solo_marca: true } : {}) };
+      }
+    }
     return true;
   }
 }

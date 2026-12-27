@@ -23,7 +23,7 @@ import {
 import type { Request } from 'express';
 import { ipDeSolicitud } from '../../auditoria/auditoria.service.js';
 import { IdPipe } from '../../comun/id-pipe.js';
-import { AlcanceActual, RequierePermiso } from '../../seguridad/decoradores.js';
+import { AlcanceActual, RequierePermiso, SoloMarca } from '../../seguridad/decoradores.js';
 import type { AlcanceSolicitud } from '../../seguridad/sesion.js';
 import {
   ConsultaCalificacionesDto,
@@ -67,6 +67,7 @@ export class CalificacionesController {
     return this.calificaciones.listar(alcance, consulta);
   }
 
+  @SoloMarca()
   @Post('exportaciones')
   @HttpCode(HttpStatus.ACCEPTED)
   @RequierePermiso('calificacion.exportar')

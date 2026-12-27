@@ -112,7 +112,7 @@ export class PlantillasCorreoService {
 
   /** T-172 (#625): en un plan de salud no salen las plantillas del SCTR. NOVIT las ve todas. */
   private async tipoDe(alcance: AlcanceSolicitud): Promise<TipoAseguradora> {
-    if (alcance.alcance === 'todo') return 'seguros';
+    if (alcance.alcance === 'todo') return alcance.marca?.tipo ?? 'seguros';
     const de = alcance.empresa_id ?? alcance.aseguradora_id;
     if (de === null) return 'seguros';
     const a = await this.bd.conSistema((tx) =>
@@ -597,6 +597,7 @@ async function marcaDelAlcance(
   tx: TransaccionPrisma,
   alcance: AlcanceSolicitud,
 ): Promise<string | null> {
+  if (alcance.marca !== undefined) return alcance.marca.clave;
   if (alcance.empresa_id !== null) return marcaDeEmpresa(tx, alcance.empresa_id);
   if (alcance.aseguradora_id === null) return null;
   const a = await tx.aseguradora.findUnique({

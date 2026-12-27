@@ -26,6 +26,11 @@ export class BaseDatos {
     return new BaseDatos(config.DATABASE_URL);
   }
 
+  /** ¿Hay base? Sin DATABASE_URL la API arranca, pero no puede consultar. */
+  get configurada(): boolean {
+    return this.url !== undefined;
+  }
+
   /**
    * Privado (#142): fuera de esta clase nadie consulta sin pasar por `ejecutarConAlcance`. La regla
    * de lint de eslint.config.mjs prohíbe además `.cliente` y el SQL armado con texto en la API.

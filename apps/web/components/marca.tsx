@@ -8,6 +8,7 @@ import {
   MARCAS,
   type MarcaPortal,
 } from '@novit/reglas';
+import { companiaElegida } from '../lib/compania';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useLayoutEffect, useSyncExternalStore } from 'react';
 import {
@@ -64,7 +65,7 @@ export function tituloConMarca(titulo: string, m: MarcaPortal): string {
   // En una IAFAS los clientes de la consola son los planes.
   if (m.tipo === 'iafas') {
     sinMarca = conVocabulario(
-      sinMarca.replace(/\bClientes\b/, 'Planes').replace(/\bdel cliente\b/, 'del plan'),
+      sinMarca.replace(/\bClientes\b/, 'Planes y empresas').replace(/\bdel cliente\b/, 'del plan'),
       m.tipo,
     );
   }
@@ -72,13 +73,17 @@ export function tituloConMarca(titulo: string, m: MarcaPortal): string {
   return sinMarca.replace(PREDETERMINADA.nombrePortal, m.nombrePortal);
 }
 
+/** En la consola manda la compañía de esta pestaña: otra pestaña puede estar en otra (lib/compania.ts). */
+const marcaRecordada = (ruta: string): string | null =>
+  (ruta.startsWith('/consola') ? companiaElegida() : null) ?? marcaGuardada();
+
 /** Va una vez en la página: aplica la marca al navegar sin recarga, el título y el color del navegador. */
 export function MarcaDocumento() {
   const ruta = usePathname();
   const m = useMarca();
 
   useEfectoPrevio(() => {
-    const r = resolverMarca(ruta, window.location.search, marcaGuardada());
+    const r = resolverMarca(ruta, window.location.search, marcaRecordada(ruta));
     ponerMarca(r.clave, r.guardar !== 'no');
   }, [ruta]);
 

@@ -119,11 +119,14 @@ export const GUION_MARCA = `(function () {
       if (partes[2] === 'ingresar') localStorage.setItem(guardada, clave);
     } else if (vale(pedida)) {
       clave = pedida;
+      // El superadmin abre un enlace con la compañía puesta (lib/compania.ts).
+      if (partes[1] === 'consola') sessionStorage.setItem('novit-compania', clave);
       localStorage.setItem(guardada, clave);
     } else if (/^\\/ingresar\\/?$/.test(location.pathname)) {
       localStorage.removeItem(guardada);
     } else {
-      clave = localStorage.getItem(guardada);
+      if (partes[1] === 'consola') clave = sessionStorage.getItem('novit-compania');
+      if (!vale(clave)) clave = localStorage.getItem(guardada);
     }
   } catch (e) {}
   if (vale(clave)) document.documentElement.setAttribute('data-marca', clave);

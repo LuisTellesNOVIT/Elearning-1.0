@@ -143,7 +143,7 @@ function ContenidoDetalle({ id, perfil }: { id: string; perfil: Perfil }) {
         estado={d.estado}
         volver={{
           ruta: '/consola/clientes',
-          texto: deSalud ? '← Volver a Planes' : tx('← Volver a Clientes'),
+          texto: deSalud ? '← Volver a Planes y empresas' : tx('← Volver a Clientes'),
         }}
         detalle={
           <>

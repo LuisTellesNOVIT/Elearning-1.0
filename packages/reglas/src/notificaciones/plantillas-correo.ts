@@ -84,7 +84,8 @@ export function plantillasVisibles(
   alcance: Alcance,
   tipo: TipoAseguradora = 'seguros',
 ): PlantillaCorreo[] {
-  if (alcance === 'todo') return [...CATALOGO_CORREOS];
+  // T-173 (#626): con una compañía de salud elegida, el superadmin no ve los correos del SCTR.
+  if (alcance === 'todo') return CATALOGO_CORREOS.filter((p) => correoAplica(p.clave, tipo));
   if (alcance !== 'empresa' && alcance !== 'aseguradora') return [];
   return CATALOGO_CORREOS.filter(
     (p) => correoAplica(p.clave, tipo) && (p.rol === 'todos' || duenoDelAjuste(p) === alcance),

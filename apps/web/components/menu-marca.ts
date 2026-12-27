@@ -17,16 +17,18 @@ const SOLO_SEGUROS = new Set([
 ]);
 
 const ETIQUETAS_IAFAS: Readonly<Record<string, string>> = {
-  '/consola/clientes': 'Planes',
+  '/consola/clientes': 'Planes y empresas',
 };
 
 export function opcionesDeMarca(
   opciones: readonly OpcionMenu[],
   m: Pick<MarcaPortal, 'tipo'>,
+  /** El superadmin administra también las integraciones de la plataforma (correo, WhatsApp). */
+  deNovit = false,
 ): OpcionMenu[] {
   if (m.tipo !== 'iafas') return [...opciones];
   return opciones
-    .filter((o) => !SOLO_SEGUROS.has(o.ruta))
+    .filter((o) => !SOLO_SEGUROS.has(o.ruta) || (deNovit && o.ruta === '/consola/integraciones'))
     .map((o) => ({
       ...o,
       etiqueta: ETIQUETAS_IAFAS[o.ruta] ?? o.etiqueta,

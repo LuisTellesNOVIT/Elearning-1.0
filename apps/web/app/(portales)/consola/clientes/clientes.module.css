@@ -347,8 +347,3 @@
     width: 100%;
   }
 }
-
-/* T-173 (#626): el selector de marca no ocupa todo el ancho. */
-.pantalla > :global(.selector-marca) {
-  max-width: 420px;
-}

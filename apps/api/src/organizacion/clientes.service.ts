@@ -82,6 +82,7 @@ export const PLANTILLA_ADMIN_NOMBRADO = 'admin_nombrado';
 
 const SELECCION_EMPRESA = {
   id: true,
+  tipo: true,
   aseguradora_id: true,
   razon_social: true,
   ruc: true,
@@ -93,6 +94,7 @@ const SELECCION_EMPRESA = {
 
 interface FilaEmpresa {
   id: string;
+  tipo: string;
   aseguradora_id: string;
   razon_social: string;
   ruc: string | null;
@@ -234,6 +236,7 @@ export class ClientesService {
         const filtradas = empresas
           .filter(
             (e) =>
+              (consulta.tipo === undefined || e.tipo === consulta.tipo) &&
               (consulta.estado === undefined || e.estado === consulta.estado) &&
               (consulta.rubro === undefined || e.rubro === consulta.rubro) &&
               (consulta.origen === undefined || e.origen === consulta.origen) &&
@@ -364,12 +367,12 @@ export class ClientesService {
     dto: CrearClienteDto,
     ip: string | null,
   ): Promise<ClienteCreadoRespuesta> {
-    // RN-ORG-08: la del admin_aseguradora; el superadmin, la única activa o la que elija.
+    // RN-ORG-08: la del admin_aseguradora; el superadmin, la compañía con la que trabaja (T-173).
     const aseguradoraId =
       alcance.alcance === 'aseguradora'
         ? alcance.aseguradora_id
         : await this.bd.conAlcance(alcance, (tx) =>
-            aseguradoraDelAlta(tx, dto.aseguradora_id ?? null),
+            aseguradoraDelAlta(tx, dto.aseguradora_id ?? alcance.marca?.id ?? null),
           );
     const datos = validarAltaEmpresa(dto, aseguradoraId ?? null);
     return this.darDeAlta(alcance, { ...datos, origen: 'manual' }, ip);
@@ -786,6 +789,7 @@ function fila(
   const activos = uso?.activos ?? 0;
   return {
     id: e.id,
+    tipo: e.tipo,
     razon_social: e.razon_social,
     ruc: e.ruc,
     rubro: e.rubro,
