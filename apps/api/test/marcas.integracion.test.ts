@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import 'reflect-metadata';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
@@ -266,6 +267,23 @@ describe('Perfil, familia y administración por marca (T-172 #625)', () => {
 
     const otro = await como(trabajador, 'get', '/me').expect(200);
     expect(otro.body).toMatchObject({ aseguradora: { clave: seguros.clave }, familia: null });
+  });
+
+  it('RN-LOG-05: el nivel más alto se nombra con las palabras de cada marca', async () => {
+    const usuarios = [titular.id, trabajador.id];
+    await bd.registroPuntos.createMany({
+      data: usuarios.map((usuario_id) => ({
+        usuario_id,
+        puntos: 2600,
+        motivo: 'comunidad' as const,
+        referencia_id: randomUUID(),
+      })),
+    });
+    const nivelDe = async (u: CuentaPrueba) =>
+      ((await como(u, 'get', '/me/logros').expect(200)).body as { nivel: { nombre: string } }).nivel
+        .nombre;
+    expect(await nivelDe(titular)).toBe('Referente de salud');
+    expect(await nivelDe(trabajador)).toBe('Referente SST');
   });
 
   it('RN-ORG-02: el administrador de la marca ve sus planes sin RUC y no las empresas de otra', async () => {

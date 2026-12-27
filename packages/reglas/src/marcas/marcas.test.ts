@@ -103,5 +103,6 @@ describe('T-172 (#625) vocabulario por tipo', () => {
     expect(conVocabulario(texto, 'iafas')).toBe(
       'Tu plan te inscribió. {{empresa}} avisa al plan y a los afiliados.',
     );
+    expect(conVocabulario('Nivel 6 · Referente SST', 'iafas')).toBe('Nivel 6 · Referente de salud');
   });
 });

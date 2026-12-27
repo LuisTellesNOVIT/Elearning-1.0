@@ -179,9 +179,9 @@ Usado en: `curso.estado`
 | Valor | Significado |
 | --- | --- |
 | `borrador` | En edición; no aparece en el catálogo y se puede eliminar (decisión #157) |
-| `anunciado` | «Próximamente»: se ve en el catálogo y en su ficha; no admite matrículas ni abre lecciones, y no exige los requisitos de publicación (RN-CUR-04, T-172 #625) |
 | `publicado` | En el catálogo y admite matrículas; los cambios de contenido de sus lecciones crean versión (decisiones #157 y #158) |
 | `archivado` | No admite matrículas nuevas y mantiene las existentes; se puede volver a publicar (RN-CUR-04, decisión #157) |
+| `anunciado` | «Próximamente»: se ve en el catálogo y en su ficha; no admite matrículas ni abre lecciones, y no exige los requisitos de publicación (RN-CUR-04, T-172 #625) |
 
 ### `leccion_tipo`
 
