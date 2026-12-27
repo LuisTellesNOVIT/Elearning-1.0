@@ -85,3 +85,43 @@ describe('Plantillas de correo por rol (RN-NOT-08, T-135)', () => {
     expect(variablesDeCorreo('{{a}} {{b}} {{a}}')).toEqual(['a', 'b']);
   });
 });
+
+describe('T-172 (#625): correo con la marca de quien lo recibe', () => {
+  const sanna = (clave: string) => armar(clave, { marca: 'sanna' });
+
+  it.each(CATALOGO_CORREOS.map((p) => [p.clave] as const))(
+    '%s no menciona a la otra marca',
+    (clave) => {
+      const p = plantillaCorreo(clave);
+      // Los datos de ejemplo hablan de FeSeguros: aquí se mira solo lo que pone la plantilla.
+      const variables = Object.fromEntries(
+        Object.entries(p ? ejemploCorreo(p) : {}).map(([k, v]) => [
+          k,
+          /[a-z]{4}/i.test(v) ? 'X' : v,
+        ]),
+      );
+      const r = armar(clave, { marca: 'sanna', variables });
+      const visible = r.html.replace(/<[^>]*>/g, ' ');
+      for (const t of [r.asunto, r.texto, visible]) {
+        expect(t).not.toMatch(/FeSeguros|Prevención|trabajador|empresa|supervisor/i);
+      }
+      expect(r.html).not.toMatch(/feseguros|#287DA1|#0B2A3A|#1F6283/i);
+      expect(r.html).toContain('https://portal.test/sanna/ingresar');
+    },
+  );
+
+  it('sin marca o con la predeterminada sale el mismo correo de siempre', () => {
+    for (const p of CATALOGO_CORREOS) {
+      expect(armar(p.clave, { marca: 'feseguros' })).toEqual(armar(p.clave));
+      expect(armar(p.clave, { marca: null })).toEqual(armar(p.clave));
+    }
+    expect(armar('bienvenida').html).not.toContain('/ingresar');
+  });
+
+  it('lleva su logo, su portal y su verde', () => {
+    const r = sanna('bienvenida');
+    expect(r.asunto).toContain('Escuela de Salud');
+    expect(r.html).toContain('/marca/sanna-logo-pantalla.png');
+    expect(r.html).toContain('#007A41');
+  });
+});
