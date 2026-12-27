@@ -35,13 +35,28 @@ export function LogoAseguradora({
   aseguradora = aseguradoraFeSeguros,
   diferido = false,
 }: LogoAseguradoraProps) {
-  const ancho = Math.round((alto * logosFeSeguros.ancho) / logosFeSeguros.alto);
+  const archivo = variante === 'blanco' ? aseguradora.logo_blanco_url : aseguradora.logo_url;
+  // T-173 (#626): sin archivo de logo, el nombre en texto con el color de la marca.
+  if (archivo === null) {
+    return (
+      <span
+        className={`fs-logo fs-logo--texto${variante === 'blanco' ? ' fs-logo--blanco' : ''}`}
+        style={{ fontSize: Math.round(alto * 0.86), lineHeight: `${String(alto)}px` }}
+      >
+        {aseguradora.razon_social}
+      </span>
+    );
+  }
+  const proporcion =
+    aseguradora.logo_ancho !== undefined && aseguradora.logo_alto !== undefined
+      ? aseguradora.logo_ancho / aseguradora.logo_alto
+      : logosFeSeguros.ancho / logosFeSeguros.alto;
   return (
     <img
       className="fs-logo"
-      src={variante === 'blanco' ? aseguradora.logo_blanco_url : aseguradora.logo_url}
+      src={archivo}
       alt={aseguradora.razon_social}
-      width={ancho}
+      width={Math.round(alto * proporcion)}
       height={alto}
       {...(diferido ? { loading: 'lazy' as const } : {})}
     />

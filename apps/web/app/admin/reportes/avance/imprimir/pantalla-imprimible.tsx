@@ -40,7 +40,7 @@ export function PantallaImprimible({
     void (async () => {
       if ((await tokenVigente()) === null) {
         recordarDestino();
-        router.replace('/ingresar');
+        router.replace(rutaIngresar());
         return;
       }
       try {
@@ -50,7 +50,7 @@ export function PantallaImprimible({
         if (!montado.valor) return;
         if (e instanceof ErrorApi && e.estado === 401) {
           recordarDestino();
-          router.replace('/ingresar');
+          router.replace(rutaIngresar());
         } else setError(e instanceof ErrorApi ? e.message : 'No pudimos cargar el reporte.');
       }
     })();

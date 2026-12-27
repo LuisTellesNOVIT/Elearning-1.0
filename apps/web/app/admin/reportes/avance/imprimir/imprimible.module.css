@@ -136,7 +136,7 @@
 }
 
 .kpiPrimero {
-  background: #e6f3fb;
+  background: var(--tinte-suave, #e6f3fb);
 }
 
 .kpiTitulo {

@@ -157,7 +157,7 @@
 }
 
 .azul {
-  --tono-fondo: #e4f1f7;
+  --tono-fondo: var(--tinte-suave, #e4f1f7);
   --tono-texto: var(--color-primario-oscuro);
 }
 
@@ -235,7 +235,7 @@
 }
 
 .botonCamara:hover {
-  background: #e4f1f7;
+  background: var(--tinte-suave, #e4f1f7);
 }
 
 .botonFoto {
@@ -375,7 +375,7 @@
   color: var(--tono-texto);
   font: inherit;
   text-align: left;
-  box-shadow: 0 8px 22px rgb(11 42 58 / 16%);
+  box-shadow: 0 8px 22px rgb(var(--rgb-noche) / 16%);
   cursor: pointer;
   transition:
     box-shadow 0.15s,
@@ -383,7 +383,7 @@
 }
 
 .cifra:hover {
-  box-shadow: 0 14px 30px rgb(11 42 58 / 24%);
+  box-shadow: 0 14px 30px rgb(var(--rgb-noche) / 24%);
   transform: translateY(-3px);
 }
 
@@ -622,11 +622,11 @@
   padding: 0;
   border: 0;
   border-radius: 20px;
-  box-shadow: 0 24px 60px rgb(11 42 58 / 30%);
+  box-shadow: 0 24px 60px rgb(var(--rgb-noche) / 30%);
 }
 
 .ventana::backdrop {
-  background: rgb(11 42 58 / 55%);
+  background: rgb(var(--rgb-noche) / 55%);
 }
 
 .ventanaContenido {

@@ -7,6 +7,8 @@ import { normalizarDocumento, validarPin } from '@novit/reglas';
 import { Alerta, Boton, CampoSeleccion, CampoTexto } from '@novit/ui';
 import Link from 'next/link';
 import { type SubmitEvent, useState } from 'react';
+import { useClaveMarca } from '../../../components/marca';
+import { rutaIngresar } from '../../../lib/marca';
 import { llamarApi, mensajeDe } from '../../../lib/sesion';
 
 type TipoDocumento = 'dni' | 'ce' | 'pasaporte';
@@ -18,6 +20,7 @@ const TIPOS: { valor: TipoDocumento; etiqueta: string }[] = [
 ];
 
 export function FormularioOlvidePin() {
+  const marca = useClaveMarca();
   const [tipo, setTipo] = useState<TipoDocumento>('dni');
   const [numero, setNumero] = useState('');
   const [codigo, setCodigo] = useState('');
@@ -46,7 +49,7 @@ export function FormularioOlvidePin() {
     setError(null);
     setCargando(true);
     const r = await llamarApi<{ mensaje: string }>('/auth/pin/recuperar', {
-      cuerpo: { tipo_documento: tipo, nro_documento: nro },
+      cuerpo: { tipo_documento: tipo, nro_documento: nro, ...(marca !== null ? { marca } : {}) },
     });
     setCargando(false);
     if (r.ok) setEnviado(r.datos.mensaje);
@@ -74,7 +77,13 @@ export function FormularioOlvidePin() {
     setError(null);
     setCargando(true);
     const r = await llamarApi<null>('/auth/pin/restablecer', {
-      cuerpo: { tipo_documento: tipo, nro_documento: nro, codigo, pin },
+      cuerpo: {
+        tipo_documento: tipo,
+        nro_documento: nro,
+        codigo,
+        pin,
+        ...(marca !== null ? { marca } : {}),
+      },
     });
     setCargando(false);
     if (r.ok) {
@@ -93,7 +102,7 @@ export function FormularioOlvidePin() {
       <>
         <h1 className="acceso__titulo">Listo, tu PIN cambió</h1>
         <Alerta tono="exito">Ya puedes ingresar con tu documento y tu PIN nuevo.</Alerta>
-        <Link className="fs-boton fs-boton--primario fs-boton--bloque" href="/ingresar">
+        <Link className="fs-boton fs-boton--primario fs-boton--bloque" href={rutaIngresar(marca)}>
           Ingresar
         </Link>
       </>
@@ -182,7 +191,7 @@ export function FormularioOlvidePin() {
           </Boton>
         </form>
       )}
-      <Link href="/ingresar">Volver a ingresar</Link>
+      <Link href={rutaIngresar(marca)}>Volver a ingresar</Link>
     </>
   );
 }

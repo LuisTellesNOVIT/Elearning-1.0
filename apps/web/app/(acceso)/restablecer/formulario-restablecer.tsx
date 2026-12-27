@@ -5,10 +5,13 @@ import { Alerta, Boton, CampoTexto } from '@novit/ui';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { type SubmitEvent, useState } from 'react';
+import { useClaveMarca } from '../../../components/marca';
+import { conMarca, rutaIngresar } from '../../../lib/marca';
 import { llamarApi, mensajeDe } from '../../../lib/sesion';
 
 export function FormularioRestablecer() {
   const token = useSearchParams().get('token') ?? '';
+  const marca = useClaveMarca();
   const [password, setPassword] = useState('');
   const [confirmacion, setConfirmacion] = useState('');
   const [errorPassword, setErrorPassword] = useState<string | null>(null);
@@ -40,7 +43,7 @@ export function FormularioRestablecer() {
       <>
         <h1 className="acceso__titulo">Listo, ya tienes una contraseña nueva</h1>
         <Alerta tono="exito">Ingresa con tu correo y tu contraseña nueva.</Alerta>
-        <Link href="/ingresar">Ir a ingresar</Link>
+        <Link href={rutaIngresar(marca)}>Ir a ingresar</Link>
       </>
     );
   }
@@ -53,7 +56,7 @@ export function FormularioRestablecer() {
       </p>
       {error ? (
         <Alerta tono="error">
-          {error} <Link href="/recuperar">Pedir un enlace nuevo</Link>
+          {error} <Link href={conMarca('/recuperar', marca)}>Pedir un enlace nuevo</Link>
         </Alerta>
       ) : null}
       <form className="acceso__form" onSubmit={(e) => void enviar(e)} noValidate>

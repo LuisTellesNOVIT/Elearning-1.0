@@ -75,9 +75,9 @@ export const marca = {
   radios: { s: '10px', m: '12px', l: '16px', xl: '20px' },
   /** Sombras suaves con el azul noche. */
   sombras: {
-    suave: '0 1px 2px rgb(11 42 58 / 6%), 0 6px 20px rgb(11 42 58 / 6%)',
-    alta: '0 2px 4px rgb(11 42 58 / 8%), 0 16px 40px rgb(11 42 58 / 12%)',
-    primario: '0 4px 12px rgb(40 125 161 / 28%)',
+    suave: '0 1px 2px rgb(var(--rgb-noche) / 6%), 0 6px 20px rgb(var(--rgb-noche) / 6%)',
+    alta: '0 2px 4px rgb(var(--rgb-noche) / 8%), 0 16px 40px rgb(var(--rgb-noche) / 12%)',
+    primario: '0 4px 12px rgb(var(--rgb-primario) / 28%)',
   },
   /** Espaciado en pasos de 4 y 8 px. */
   espacios: { 1: '4px', 2: '8px', 3: '12px', 4: '16px', 5: '20px', 6: '24px', 8: '32px' },
@@ -88,13 +88,17 @@ export type ColorMarca = keyof Marca['colores'];
 
 /**
  * Datos de marca de la aseguradora, con los nombres de la tabla `aseguradora`
- * (03-modelo-de-datos.md). Por defecto, FeSeguros.
+ * (03-modelo-de-datos.md). Por defecto, FeSeguros. Sin archivo de logo se muestra su nombre en texto
+ * (T-173 #626).
  */
 export interface MarcaAseguradora {
   razon_social: string;
   nombre_portal: string;
-  logo_url: string;
-  logo_blanco_url: string;
+  logo_url: string | null;
+  logo_blanco_url: string | null;
+  /** Tamaño real del archivo del logo, para reservar su espacio. Por defecto, el de FeSeguros. */
+  logo_ancho?: number;
+  logo_alto?: number;
   color_primario: string;
 }
 
@@ -175,6 +179,21 @@ function aKebab(nombre: string): string {
   return nombre.replace(/[A-Z]/g, (letra) => `-${letra.toLowerCase()}`);
 }
 
+/** «#287DA1» → «40 125 161», para usar el color con transparencia: `rgb(var(--rgb-primario) / 18%)`. */
+function canales(hex: string): string {
+  const n = Number.parseInt(hex.slice(1), 16);
+  return `${String((n >> 16) & 255)} ${String((n >> 8) & 255)} ${String(n & 255)}`;
+}
+
+/** Solo los colores de una marca: lo que cambia de una aseguradora a otra (T-173 #626). */
+export function variablesDeColor(colores: Readonly<Record<ColorMarca, string>>): string {
+  return [
+    ...Object.entries(colores).map(([nombre, valor]) => `--color-${aKebab(nombre)}: ${valor};`),
+    `--rgb-noche: ${canales(colores.noche)};`,
+    `--rgb-primario: ${canales(colores.primario)};`,
+  ].join('\n');
+}
+
 /**
  * Variables CSS de la marca para inyectarlas en `:root`: `--color-…`, `--fuente-base` y, desde la
  * renovación visual (T-92 #470), `--texto-…` (tamaños), `--radio-…`, `--sombra-…` y `--espacio-…`.
@@ -183,7 +202,7 @@ export function variablesCss(m: Marca = marca): string {
   const grupo = (prefijo: string, valores: Record<string, string>) =>
     Object.entries(valores).map(([nombre, valor]) => `--${prefijo}-${aKebab(nombre)}: ${valor};`);
   return [
-    ...grupo('color', m.colores),
+    variablesDeColor(m.colores),
     `--fuente-base: ${m.tipografia.familia};`,
     ...grupo('texto', m.tipografia.tamanos),
     ...grupo('radio', m.radios),

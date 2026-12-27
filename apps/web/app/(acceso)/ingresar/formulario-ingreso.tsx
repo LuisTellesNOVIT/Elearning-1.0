@@ -5,6 +5,7 @@
  * retorno del SSO (#139) lo abre directamente en el paso del código o del selector de empresa.
  */
 import { MENSAJES_ACCESO, validarIdentificadorWeb } from '@novit/reglas';
+import { useClaveMarca, useMarca, useTexto } from '../../../components/marca';
 import { InstalarIphone } from '../../../components/instalar-iphone';
 import { Alerta, Boton, CampoTexto, Casilla, Icono } from '@novit/ui';
 import Link from 'next/link';
@@ -12,6 +13,7 @@ import { useRouter } from 'next/navigation';
 import { type SubmitEvent, useEffect, useRef, useState } from 'react';
 import { completarCierrePendiente } from '../../../components/cierre-pendiente';
 import { despertarApi, prepararEntrada } from '../../../lib/entrada';
+import { conMarca } from '../../../lib/marca';
 import { guardarTokens, llamarApi, mensajeDe, type Tokens } from '../../../lib/sesion';
 
 export interface EmpresaOpcion {
@@ -51,8 +53,17 @@ export type Paso =
 
 const ESPERA_REENVIO = 60;
 
+const SALUDO_BASE = { titulo: 'Ingresar', subtitulo: 'Escribe tus datos para continuar.' };
+/** Saludo de cada marca (T-173 #626); sin uno propio, el de siempre. */
+const SALUDO: Readonly<Record<string, typeof SALUDO_BASE | undefined>> = {
+  sanna: { titulo: 'Hola, qué bueno verte', subtitulo: 'Ingresa para seguir cuidando tu salud.' },
+};
+
 export function FormularioIngreso({ inicial }: { inicial?: Paso } = {}) {
   const router = useRouter();
+  const claveMarca = useClaveMarca();
+  const saludo = SALUDO[useMarca().clave] ?? SALUDO_BASE;
+  const t = useTexto();
   const [paso, setPaso] = useState<Paso>(inicial ?? { tipo: 'credenciales' });
   const [identificador, setIdentificador] = useState('');
   const [clave, setClave] = useState('');
@@ -134,6 +145,8 @@ export function FormularioIngreso({ inicial }: { inicial?: Paso } = {}) {
       cuerpo: {
         identificador: identificador.trim(),
         clave,
+        // T-173 (#626): el login de una marca solo busca cuentas de esa aseguradora.
+        ...(claveMarca !== null ? { marca: claveMarca } : {}),
         ...(empresaId !== undefined ? { empresa_id: empresaId } : {}),
       },
     });
@@ -196,9 +209,9 @@ export function FormularioIngreso({ inicial }: { inicial?: Paso } = {}) {
   if (paso.tipo === 'empresa') {
     return (
       <>
-        <h1 className="acceso__titulo">Elige la empresa</h1>
+        <h1 className="acceso__titulo">{t('Elige la empresa')}</h1>
         <p className="acceso__subtitulo">
-          Tus datos están registrados en más de una empresa. ¿A cuál quieres ingresar?
+          {t('Tus datos están registrados en más de una empresa. ¿A cuál quieres ingresar?')}
         </p>
         {error ? <Alerta tono="error">{error}</Alerta> : null}
         <ul className="acceso__empresas">
@@ -345,8 +358,8 @@ export function FormularioIngreso({ inicial }: { inicial?: Paso } = {}) {
   return (
     <>
       {/* T-102 (#494): título, subtítulo, campos con ícono y botón con flecha de la muestra. */}
-      <h1 className="acceso__titulo">Ingresar</h1>
-      <p className="acceso__subtitulo">Escribe tus datos para continuar.</p>
+      <h1 className="acceso__titulo">{saludo.titulo}</h1>
+      <p className="acceso__subtitulo">{saludo.subtitulo}</p>
       {error ? <Alerta tono="error">{error}</Alerta> : null}
       <form className="acceso__form" onSubmit={(e) => void ingresar(e)} noValidate>
         <CampoTexto
@@ -386,8 +399,8 @@ export function FormularioIngreso({ inicial }: { inicial?: Paso } = {}) {
         </Boton>
         <div className="acceso__fila">
           {/* RN-ACT-07 (HU-T14 #77): el trabajador autoactivado recupera su PIN con su documento. */}
-          <Link href="/olvide-mi-pin">Olvidé mi PIN</Link>
-          <Link href="/recuperar">¿Olvidaste tu contraseña?</Link>
+          <Link href={conMarca('/olvide-mi-pin', claveMarca)}>Olvidé mi PIN</Link>
+          <Link href={conMarca('/recuperar', claveMarca)}>¿Olvidaste tu contraseña?</Link>
         </div>
       </form>
       <PrimeraVez />
@@ -403,6 +416,7 @@ export function FormularioIngreso({ inicial }: { inicial?: Paso } = {}) {
  * empresa (`/a/{codigo}`, RN-ACT-03), por eso aquí no se lleva a ninguna pantalla.
  */
 export function PrimeraVez() {
+  const t = useTexto();
   return (
     <section className="acceso__primera-vez" aria-labelledby="acceso-primera-vez">
       <h2 className="acceso__separador" id="acceso-primera-vez">
@@ -412,7 +426,9 @@ export function PrimeraVez() {
         <span className="acceso__activar-icono">
           <Icono nombre="activacion" tamano={20} />
         </span>
-        <span>Escanea el QR de tu empresa o abre su enlace para activar tu cuenta con tu DNI.</span>
+        <span>
+          {t('Escanea el QR de tu empresa o abre su enlace para activar tu cuenta con tu DNI.')}
+        </span>
       </p>
     </section>
   );

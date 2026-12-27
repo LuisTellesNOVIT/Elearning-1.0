@@ -4,9 +4,11 @@ import type { ReactNode } from 'react';
 import '@novit/ui/estilos.css';
 import './globals.css';
 import { CargaFuentes } from '../components/carga-fuentes';
+import { MarcaDocumento } from '../components/marca';
 import { GuionPrecarga } from '../components/precarga-api';
 import { RegistroPwa } from '../components/registro-pwa';
 import { CSS_FUENTES, GUION_FUENTES } from '../lib/fuentes';
+import { CSS_MARCAS, GUION_MARCA } from '../lib/marca';
 
 export const metadata: Metadata = {
   title: 'Escuela de Prevención · NOVIT Learning',
@@ -31,7 +33,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     // La clase de las fuentes la pone un guion antes de hidratar (lib/fuentes.ts, bug #400).
     <html lang="es-PE" suppressHydrationWarning>
       <head>
-        <style>{`:root {\n${variablesCss()}\n}\n${CSS_FUENTES}`}</style>
+        <style>{`:root {\n${variablesCss()}\n}\n${CSS_MARCAS}\n${CSS_FUENTES}`}</style>
+        {/* T-173 (#626): la marca se elige antes de pintar (lib/marca.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: GUION_MARCA }} />
         {/* Bug #400: en 3G, Roboto se pide recién cuando la pantalla responde (lib/fuentes.ts). */}
         <script dangerouslySetInnerHTML={{ __html: GUION_FUENTES }} />
         {/* Bug #400: precarga de la sesión y de los datos iniciales (lib/precarga.ts). */}
@@ -39,6 +43,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       </head>
       <body>
         {children}
+        <MarcaDocumento />
         <RegistroPwa />
         <CargaFuentes />
       </body>

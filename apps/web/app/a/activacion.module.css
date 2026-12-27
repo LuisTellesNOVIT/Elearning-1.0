@@ -119,7 +119,7 @@
 .formulario :global(.fs-campo__control:focus),
 .formulario :global(.fs-campo__control:focus-visible) {
   border-color: var(--color-primario);
-  box-shadow: 0 0 0 4px rgb(40 125 161 / 18%);
+  box-shadow: 0 0 0 4px rgb(var(--rgb-primario) / 18%);
 }
 
 .formulario :global(.fs-boton--primario),
@@ -141,7 +141,7 @@
   margin: 6px 0 0;
   font-size: 0.8125rem;
   line-height: 1.45;
-  color: #e6f3fb;
+  color: var(--tinte-suave, #e6f3fb);
 }
 
 .antetitulo {
@@ -149,7 +149,7 @@
   font-size: 0.6875rem;
   font-weight: 700;
   letter-spacing: 1.2px;
-  color: #d3eaf5;
+  color: var(--tinte-medio, #d3eaf5);
 }
 
 .bienvenida .antetitulo {

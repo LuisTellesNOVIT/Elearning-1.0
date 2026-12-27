@@ -139,7 +139,7 @@
 .tarjeta {
   composes: caja from '../../../components/caja-viva.module.css';
   --acento: var(--color-primario);
-  --papel: #eef7fb;
+  --papel: var(--tinte-suave, #eef7fb);
   display: flex;
   flex-direction: column;
   background: var(--color-superficie);

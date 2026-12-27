@@ -172,7 +172,7 @@ export function PortalConSesion({
       abrirConGuardado();
       // CP-PRO-24: un cierre de sesión hecho sin red se completa al volver la señal.
       if (await completarCierrePendiente()) {
-        router.replace('/ingresar');
+        router.replace(rutaIngresar());
         return;
       }
       const sesion = await tokenVigente();
@@ -185,7 +185,7 @@ export function PortalConSesion({
         // La sesión terminó: lo descargado en este celular ya no es de nadie (CP-PRO-24).
         await borrarDatosSinConexion();
         recordarDestino();
-        router.replace('/ingresar');
+        router.replace(rutaIngresar());
         return;
       }
       const r = await llamarApi<Perfil>('/me', { metodo: 'GET', token: sesion.token });
@@ -194,7 +194,7 @@ export function PortalConSesion({
         if (r.estado === 0) await abrirSinRed();
         else if (r.estado === 401) {
           recordarDestino();
-          router.replace('/ingresar');
+          router.replace(rutaIngresar());
         } else setError(r.error.mensaje);
         return;
       }
@@ -260,18 +260,18 @@ export function PortalConSesion({
       anotarCierrePendiente();
       // Sin red el router no puede pedir la página: navegación completa (la sirve el service worker).
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- sin red.
-      window.location.assign('/ingresar');
+      window.location.assign(rutaIngresar());
       return;
     }
     await cerrarSesion();
-    router.replace('/ingresar');
+    router.replace(rutaIngresar());
   }
 
   if (error) {
     return (
       <main className="contenedor">
         <Alerta tono="error">{error}</Alerta>
-        <Link href="/ingresar">Volver a ingresar</Link>
+        <Link href={rutaIngresar()}>Volver a ingresar</Link>
       </main>
     );
   }

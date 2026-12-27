@@ -94,7 +94,7 @@
 .insignia {
   composes: caja from '../../../components/caja-viva.module.css';
   --acento: var(--color-primario);
-  --medalla: #d9eef8;
+  --medalla: var(--tinte-medio, #d9eef8);
   display: flex;
   flex-direction: column;
   align-items: center;

@@ -23,6 +23,8 @@ describe('Marca FeSeguros (T-09 #56)', () => {
     expect(css).toContain("--fuente-base: 'Roboto'");
     const total =
       Object.keys(marca.colores).length +
+      // Los canales de noche y primario, para usarlos con transparencia (T-173).
+      2 +
       1 +
       Object.keys(marca.tipografia.tamanos).length +
       Object.keys(marca.radios).length +
@@ -60,6 +62,13 @@ describe('Marca FeSeguros (T-09 #56)', () => {
     const otra = { ...marca, colores: { ...marca.colores, primario: '#005B96' } };
     const css = variablesCss(otra as unknown as typeof marca);
     expect(css).toContain('--color-primario: #005B96;');
+    expect(css).toContain('--rgb-primario: 0 91 150;');
+  });
+
+  it('T-173 (#626): los canales de FeSeguros son los que estaban fijos en el CSS', () => {
+    const css = variablesCss();
+    expect(css).toContain('--rgb-noche: 11 42 58;');
+    expect(css).toContain('--rgb-primario: 40 125 161;');
   });
 });
 

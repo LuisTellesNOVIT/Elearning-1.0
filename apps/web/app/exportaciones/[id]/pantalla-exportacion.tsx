@@ -18,7 +18,7 @@ export function PantallaExportacion({ id }: { id: string }) {
     void (async () => {
       if ((await tokenVigente()) === null) {
         recordarDestino();
-        router.replace('/ingresar');
+        router.replace(rutaIngresar());
         return;
       }
       try {
@@ -28,7 +28,7 @@ export function PantallaExportacion({ id }: { id: string }) {
         if (!montado.valor) return;
         if (e instanceof ErrorApi && e.estado === 401) {
           recordarDestino();
-          router.replace('/ingresar');
+          router.replace(rutaIngresar());
         } else setError(e instanceof ErrorApi ? e.message : 'No pudimos abrir la exportación.');
       }
     })();

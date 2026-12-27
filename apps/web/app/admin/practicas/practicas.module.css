@@ -262,7 +262,7 @@
 }
 
 .cifras [data-estado='pendiente'] {
-  border-color: #b5cdd8;
+  border-color: var(--tinte-medio, #b5cdd8);
 }
 
 .cifras dt {
@@ -305,7 +305,7 @@
   height: 20px;
   overflow: hidden;
   border-radius: 4px;
-  background: #b5cdd8;
+  background: var(--tinte-medio, #b5cdd8);
 }
 
 .barra [data-estado='demostrada'] {

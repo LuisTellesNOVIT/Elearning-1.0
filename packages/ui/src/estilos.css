@@ -81,7 +81,7 @@ a:hover {
   min-height: 44px; /* objetivo táctil cómodo en el celular */
   padding: 10px 18px;
   border: 1px solid transparent;
-  border-radius: var(--radio-m, 12px);
+  border-radius: var(--radio-boton, var(--radio-m, 12px));
   font: inherit;
   font-size: 0.9375rem;
   font-weight: 500;
@@ -192,7 +192,7 @@ a:hover {
   border-color: var(--color-primario);
   outline: 2px solid var(--color-foco);
   outline-offset: 1px;
-  box-shadow: 0 0 0 4px rgb(40 125 161 / 18%);
+  box-shadow: 0 0 0 4px rgb(var(--rgb-primario) / 18%);
 }
 
 /* Campo grande de 50 px (Ingresar, activación por DNI). */
@@ -618,6 +618,18 @@ a:hover {
   display: block;
   max-width: 100%;
   height: auto;
+}
+
+/* Nombre de la aseguradora en texto mientras no hay archivo de logo (T-173 #626). */
+.fs-logo--texto {
+  color: var(--color-primario);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.fs-logo--blanco {
+  color: var(--color-superficie);
 }
 
 .fs-marca {
@@ -1217,7 +1229,7 @@ a:hover {
     position: fixed;
     inset: 0;
     z-index: 30;
-    background: rgb(11 42 58 / 45%);
+    background: rgb(var(--rgb-noche) / 45%);
   }
 
   .fs-marco__boton-menu,
@@ -1329,7 +1341,7 @@ a:hover {
     padding: 6px 4px max(10px, env(safe-area-inset-bottom, 0px));
     border-top: 1px solid var(--color-borde);
     background: var(--color-superficie);
-    box-shadow: 0 -4px 16px rgb(11 42 58 / 6%);
+    box-shadow: 0 -4px 16px rgb(var(--rgb-noche) / 6%);
   }
 
   .fs-menu-inferior__lista {
@@ -2192,7 +2204,7 @@ a:hover {
 }
 
 .fs-ventana::backdrop {
-  background: rgb(11 42 58 / 45%);
+  background: rgb(var(--rgb-noche) / 45%);
 }
 
 .fs-ventana__cabecera {

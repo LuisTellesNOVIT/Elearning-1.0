@@ -10,6 +10,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type SubmitEvent, useState } from 'react';
 import { prepararEntrada } from '../../../../lib/entrada';
+import { useClaveMarca, useTexto } from '../../../../components/marca';
+import { rutaIngresar } from '../../../../lib/marca';
 import { guardarTokens, llamarApi, mensajeDe, type Tokens } from '../../../../lib/sesion';
 import { FormularioIngreso, type Paso } from '../../ingresar/formulario-ingreso';
 
@@ -25,6 +27,8 @@ interface RespuestaActivar extends Partial<Tokens> {
 
 export function FormularioActivar({ token }: { token: string }) {
   const router = useRouter();
+  const marca = useClaveMarca();
+  const t = useTexto();
   const [password, setPassword] = useState('');
   const [confirmacion, setConfirmacion] = useState('');
   const [errorPassword, setErrorPassword] = useState<string | null>(null);
@@ -70,7 +74,7 @@ export function FormularioActivar({ token }: { token: string }) {
       router.push(prepararEntrada(d as Tokens));
     } else {
       setCargando(false);
-      router.push('/ingresar');
+      router.push(rutaIngresar(marca));
     }
   }
 
@@ -93,7 +97,7 @@ export function FormularioActivar({ token }: { token: string }) {
         <p className="acceso__subtitulo">
           Si ya activaste tu cuenta, ingresa con tu correo o tu DNI.
         </p>
-        <Link href="/ingresar">Ir a ingresar</Link>
+        <Link href={rutaIngresar(marca)}>Ir a ingresar</Link>
       </>
     );
   }
@@ -102,8 +106,9 @@ export function FormularioActivar({ token }: { token: string }) {
     <>
       <h1 className="acceso__titulo">Activa tu cuenta</h1>
       <p className="acceso__subtitulo">
-        Crea tu contraseña para ingresar a la Escuela de Prevención. Usa al menos 8 caracteres, con
-        letras y números, y distinta de tu número de documento.
+        {t(
+          'Crea tu contraseña para ingresar a la Escuela de Prevención. Usa al menos 8 caracteres, con letras y números, y distinta de tu número de documento.',
+        )}
       </p>
       {error ? <Alerta tono="error">{error}</Alerta> : null}
       <form className="acceso__form" onSubmit={(e) => void enviar(e)} noValidate>
@@ -136,7 +141,7 @@ export function FormularioActivar({ token }: { token: string }) {
         </Boton>
       </form>
       <p className="acceso__subtitulo">
-        ¿Ya tienes cuenta? <Link href="/ingresar">Ingresa aquí</Link>
+        ¿Ya tienes cuenta? <Link href={rutaIngresar(marca)}>Ingresa aquí</Link>
       </p>
     </>
   );

@@ -31,7 +31,7 @@
 .escena {
   position: relative;
   overflow: hidden;
-  background: #dfe9f0;
+  background: var(--tinte-medio, #dfe9f0);
   border-radius: 14px;
 }
 
@@ -58,7 +58,7 @@
   outline: none;
   box-shadow:
     0 0 0 3px #fff,
-    0 0 0 6px #1f6283;
+    0 0 0 6px var(--color-primario-oscuro);
 }
 
 .escena button[data-tono='neutro'] {
@@ -181,7 +181,7 @@
 
 .opciones button:hover:enabled {
   background: var(--color-fondo-resaltado);
-  border-color: #287da1;
+  border-color: var(--color-primario);
 }
 
 .opciones button:disabled {
@@ -217,7 +217,7 @@
   min-height: 56px;
   padding: 8px 14px;
   color: var(--color-texto-secundario);
-  border: 2px dashed #aed4e6;
+  border: 2px dashed var(--color-claro);
   border-radius: 14px;
 }
 
@@ -227,9 +227,9 @@
   place-items: center;
   width: 30px;
   height: 30px;
-  color: #1f6283;
+  color: var(--color-primario-oscuro);
   font-weight: 700;
-  background: #d6eaf3;
+  background: var(--tinte-medio, #d6eaf3);
   border-radius: 50%;
 }
 
