@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { cifrasPractica, leerPasos, pasoMasReforzado } from '@novit/reglas';
 import { BaseDatos } from '../base-datos/base-datos.js';
 import { resolverAlcanceReporte } from '../reportes/alcance-reporte.js';
+import { cursoReservado, politicaDe } from '../privacidad/privacidad.js';
 import type { AlcanceSolicitud } from '../seguridad/sesion.js';
 import { configuracionesDePractica } from './configuracion-practica.service.js';
 import type { ReportePracticasRespuesta } from './practicas.dto.js';
@@ -21,11 +22,13 @@ export class ReportePracticasService {
   obtener(alcance: AlcanceSolicitud, ahora = new Date()): Promise<ReportePracticasRespuesta> {
     return this.bd.conAlcance(alcance, async (tx) => {
       const { empresaIds, usuarioIds } = await resolverAlcanceReporte(tx, alcance, undefined);
-      const personas = await cargarSituaciones(
-        tx,
-        await configuracionesDePractica(tx, empresaIds),
-        { ahora, usuarioIds },
-      );
+      const politica = await politicaDe(tx, alcance);
+      const personas = (
+        await cargarSituaciones(tx, await configuracionesDePractica(tx, empresaIds), {
+          ahora,
+          usuarioIds,
+        })
+      ).filter((p) => !cursoReservado(politica, p.curso.id));
       const cursos = [...new Map(personas.map((p) => [p.curso.id, p.curso])).values()];
       const empresas = new Map(
         (

@@ -15,6 +15,7 @@ import { BaseDatos } from '../base-datos/base-datos.js';
 import { errorValidacion } from '../comun/errores-negocio.js';
 import { CONFIGURACION, type Configuracion } from '../configuracion/configuracion.js';
 import { filtroDeAlcance, noEncontrado, sinPermiso } from '../seguridad/alcance.js';
+import { privacidadDe, sinOcultos } from '../privacidad/privacidad.js';
 import type { AlcanceSolicitud } from '../seguridad/sesion.js';
 import {
   Notificaciones,
@@ -110,10 +111,16 @@ export class RecordatoriosService {
       const ordenados = [...ids].sort();
       await tx.$queryRaw`SELECT id FROM usuario WHERE id = ANY(${ordenados}::uuid[]) ORDER BY id FOR UPDATE`;
 
+      // RN-SEG-15: que se envíe o se omita no revela un curso reservado pendiente.
+      const privados = sinOcultos(await privacidadDe(tx, alcance));
       const [pendientes, recordadosHoy] = await Promise.all([
         tx.matricula.groupBy({
           by: ['usuario_id'],
-          where: { usuario_id: { in: ids }, estado: { in: [...ESTADOS_MATRICULA_PENDIENTE] } },
+          where: {
+            usuario_id: { in: ids },
+            estado: { in: [...ESTADOS_MATRICULA_PENDIENTE] },
+            ...privados,
+          },
           _count: { _all: true },
         }),
         tx.registroAuditoria.findMany({

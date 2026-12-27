@@ -26,6 +26,7 @@ import type { Request } from 'express';
 import { ipDeSolicitud } from '../auditoria/auditoria.service.js';
 import { ExportacionRespuesta } from '../certificacion/calificaciones/calificaciones.dto.js';
 import { IdPipe } from '../comun/id-pipe.js';
+import { CifrasPrivadasRespuesta } from '../privacidad/privacidad.dto.js';
 import { AlcanceActual, RequierePermiso } from '../seguridad/decoradores.js';
 import type { AlcanceSolicitud } from '../seguridad/sesion.js';
 import { ExportacionesReporteService } from './exportaciones-reporte.service.js';
@@ -82,6 +83,18 @@ export class ReportesController {
   @ApiNotFoundResponse({ description: 'NO_ENCONTRADO: empresa fuera del alcance.' })
   porCurso(@AlcanceActual() alcance: AlcanceSolicitud, @Query() filtro: FiltroReporteDto) {
     return this.cursos.porCurso(alcance, filtro.empresa_id);
+  }
+
+  @Get('cursos-privados')
+  @RequierePermiso('reporte.ver')
+  @ApiOperation({
+    summary:
+      'Cantidades de los cursos que no muestran personas (RN-SEG-15): los sensibles, para el gestor y el asesor de un plan de salud; todos, para una empresa cliente. Con menos de 5 personas, «Menos de 5 personas». A los demás les responde nivel «detalle» y sin cursos.',
+  })
+  @ApiOkResponse({ type: CifrasPrivadasRespuesta })
+  @ApiForbiddenResponse({ description: 'SIN_PERMISO: sin reporte.ver.' })
+  cursosPrivados(@AlcanceActual() alcance: AlcanceSolicitud) {
+    return this.cursos.privados(alcance);
   }
 
   @Get('certificados')

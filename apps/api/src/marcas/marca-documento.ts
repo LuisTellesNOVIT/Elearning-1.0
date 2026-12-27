@@ -1,5 +1,10 @@
 import type { TransaccionPrisma } from '@novit/db';
-import { CLAVE_MARCA_PREDETERMINADA, marcaPorClave, textoDeMarca } from '@novit/reglas';
+import {
+  claveDeEmpresa,
+  CLAVE_MARCA_PREDETERMINADA,
+  marcaPorClave,
+  textoDeMarca,
+} from '@novit/reglas';
 import type { Workbook } from 'exceljs';
 import { type RGB, rgb } from 'pdf-lib';
 
@@ -8,13 +13,13 @@ import { type RGB, rgb } from 'pdf-lib';
  * colores de FeSeguros; en otra marca se cambian al dibujarlos. En FeSeguros no cambia ningún byte.
  */
 
-/** Clave de la marca de una empresa. */
+/** Clave de la marca con la que se escribe a una empresa (RN-ORG-10: con sus palabras). */
 export async function marcaDeEmpresa(tx: TransaccionPrisma, empresaId: string): Promise<string> {
   const e = await tx.empresa.findUniqueOrThrow({
     where: { id: empresaId },
-    select: { aseguradora: { select: { clave: true } } },
+    select: { tipo: true, aseguradora: { select: { clave: true, tipo: true } } },
   });
-  return e.aseguradora.clave;
+  return claveDeEmpresa(e);
 }
 
 const hex = (color: string): RGB => {

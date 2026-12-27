@@ -1,6 +1,13 @@
 import { Injectable } from '@nestjs/common';
-import { fechaDeLima, reporteCertificados, reportePorCurso } from '@novit/reglas';
+import {
+  fechaDeLima,
+  type NivelPrivacidad,
+  reporteCertificados,
+  reportePorCurso,
+} from '@novit/reglas';
 import { BaseDatos } from '../base-datos/base-datos.js';
+import { cifrasPrivadas, politicaDe, restringir } from '../privacidad/privacidad.js';
+import type { CifrasPrivadasRespuesta } from '../privacidad/privacidad.dto.js';
 import type { AlcanceSolicitud } from '../seguridad/sesion.js';
 import { resolverAlcanceReporte } from './alcance-reporte.js';
 import { cargarCumplimiento, type DatosCumplimiento } from './pares-cumplimiento.js';
@@ -28,6 +35,8 @@ export class ReporteCursosService {
         ? []
         : [{ curso_id, titulo: c.titulo, obligatorio: c.obligatorio, alto_riesgo: c.alto_riesgo }];
     });
+    // RN-SEG-15: una empresa cliente ve las cifras por curso en GET /reportes/cursos-privados.
+    if (datos.nivel === 'cantidades') return { fecha_corte: diaIso(ahora), cursos: [] };
     return { fecha_corte: diaIso(ahora), cursos: reportePorCurso(datos.pares, cursos) };
   }
 
@@ -43,13 +52,39 @@ export class ReporteCursosService {
     };
   }
 
+  /** GET /reportes/cursos-privados (RN-SEG-15): cantidades de los cursos que no muestran personas. */
+  privados(alcance: AlcanceSolicitud): Promise<CifrasPrivadasRespuesta> {
+    return this.bd.conAlcance(
+      alcance,
+      async (tx) => {
+        const politica = await politicaDe(tx, alcance);
+        if (politica.nivel === 'detalle') {
+          return { nivel: 'detalle', mensaje: '', cursos: [], familiares: null };
+        }
+        const datos = await cargarCumplimiento(
+          tx,
+          await resolverAlcanceReporte(tx, alcance, undefined),
+        );
+        return cifrasPrivadas(datos, politica) as CifrasPrivadasRespuesta;
+      },
+      { timeout: TIEMPO_LECTURA_REPORTES_MS },
+    );
+  }
+
   private leer(
     alcance: AlcanceSolicitud,
     empresaId: string | undefined,
-  ): Promise<DatosCumplimiento> {
+  ): Promise<DatosCumplimiento & { nivel: NivelPrivacidad }> {
     return this.bd.conAlcance(
       alcance,
-      async (tx) => cargarCumplimiento(tx, await resolverAlcanceReporte(tx, alcance, empresaId)),
+      async (tx) => {
+        const politica = await politicaDe(tx, alcance);
+        const datos = await cargarCumplimiento(
+          tx,
+          await resolverAlcanceReporte(tx, alcance, empresaId),
+        );
+        return { ...restringir(datos, politica), nivel: politica.nivel };
+      },
       { timeout: TIEMPO_LECTURA_REPORTES_MS },
     );
   }

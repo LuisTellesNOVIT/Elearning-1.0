@@ -315,18 +315,25 @@ export class CursoResumenRespuesta {
   @ApiProperty() duracion_min: number;
   @ApiProperty({ nullable: true, type: String, description: 'URL para mostrar la portada.' })
   portada: string | null;
-  @ApiProperty({ description: 'Matrículas no_iniciado, en_curso, completado o desaprobado.' })
-  matriculas_activas: number;
+  @ApiProperty({
+    nullable: true,
+    type: Number,
+    description:
+      'Matrículas no_iniciado, en_curso, completado o desaprobado. Nulo si el curso muestra solo cantidades (RN-SEG-15).',
+  })
+  matriculas_activas: number | null;
   @ApiProperty({ description: 'El usuario puede editarlo (decisión #21).' }) editable: boolean;
   @ApiProperty({ nullable: true, type: String }) publicado_en: string | null;
 }
 
 export class CursoListaRespuesta extends CursoResumenRespuesta {
   @ApiProperty({
+    nullable: true,
+    type: Number,
     description:
-      'Matrículas del curso que el usuario ve: las de su empresa (admin) o las de todas (superadmin).',
+      'Matrículas del curso que el usuario ve: las de su empresa (admin) o las de todas (superadmin). Nulo si el curso muestra solo cantidades (RN-SEG-15).',
   })
-  matriculados: number;
+  matriculados: number | null;
   @ApiProperty({ nullable: true, type: Number, description: 'Porcentaje de matrículas aprobadas.' })
   finalizacion_pct: number | null;
   @ApiProperty({

@@ -215,7 +215,13 @@ export class Lienzo {
 }
 
 const colorEstado = (codigo: string) =>
-  codigo === 'al_dia' ? VERDE : codigo === 'vencido' ? ROJO : AMBAR;
+  codigo === 'sin_detalle'
+    ? GRIS
+    : codigo === 'al_dia'
+      ? VERDE
+      : codigo === 'vencido'
+        ? ROJO
+        : AMBAR;
 
 /** Arma el PDF del reporte de una empresa (P-101: siempre de una empresa). */
 export async function generarPdfReporteAvance(
@@ -411,6 +417,26 @@ export async function generarPdfReporteAvance(
     })),
   );
 
+  // RN-SEG-15: los cursos que no muestran personas, con sus cantidades.
+  if (r.privacidad !== undefined) {
+    l.seccion(r.privacidad.mensaje);
+    l.tabla(
+      [
+        { titulo: 'Curso', ancho: 215 },
+        { titulo: 'Personas', ancho: 140, alinear: 'derecha' },
+        { titulo: 'Terminaron', ancho: UTIL - 355, alinear: 'derecha' },
+      ],
+      [
+        ...r.privacidad.cursos.map((c) => ({
+          celdas: [c.titulo, c.personas.texto, c.terminaron.texto],
+        })),
+        ...(r.privacidad.familiares === null
+          ? []
+          : [{ celdas: ['Familiares que participan', r.privacidad.familiares.texto, ''] }]),
+      ],
+    );
+  }
+
   // ── 5. Detalle por trabajador (muestra) ────────────────────────────────────
   l.seccion('5. Detalle por trabajador (muestra)');
   l.tabla(
@@ -429,7 +455,7 @@ export async function generarPdfReporteAvance(
         t.cargo ?? '—',
         t.sede ?? '—',
         textoAvance(t.avance),
-        numero(t.por_vencer),
+        t.por_vencer === null ? '—' : numero(t.por_vencer),
         t.nota_promedio === null ? '—' : t.nota_promedio.toFixed(1),
         t.estado.etiqueta,
       ],
