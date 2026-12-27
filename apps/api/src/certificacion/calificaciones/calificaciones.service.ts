@@ -23,6 +23,7 @@ import {
   type TrabajadorCalificaciones,
 } from '@novit/reglas';
 import { BaseDatos } from '../../base-datos/base-datos.js';
+import { politicaDe, privacidadDe, sinOcultos } from '../../privacidad/privacidad.js';
 import { estaEnAlcance, noEncontrado } from '../../seguridad/alcance.js';
 import type { AlcanceSolicitud } from '../../seguridad/sesion.js';
 import type {
@@ -135,6 +136,8 @@ export class CalificacionesService {
       await exigirEmpresaEnAlcance(tx, alcance, consulta.empresa_id);
     }
     if (consulta.sede_id !== undefined) await exigirSedeEnAlcance(tx, alcance, consulta.sede_id);
+    // RN-SEG-15: aquí cada fila es una persona con su curso y su nota. Una empresa cliente no ve ninguna.
+    if ((await politicaDe(tx, alcance)).nivel === 'cantidades') return [];
     return this.filas(tx, alcance, consulta.empresa_id);
   }
 
@@ -142,6 +145,8 @@ export class CalificacionesService {
    * Todas las filas trabajador–curso del alcance (y de la empresa, si se indica). Sin matrículas
    * `cerrado` ni trabajadores eliminados. `hoy` es el día de Lima para «Días para vencer». Con
    * `soloUsuarios`, solo las de esas personas, siempre dentro del alcance (Usuarios, T-81 #436).
+   * Sin los cursos que no se muestran a quien consulta (RN-SEG-15); `sinRestriccion` es para lo que
+   * pidió la administradora o NOVIT.
    */
   async filas(
     tx: TransaccionPrisma,
@@ -149,8 +154,10 @@ export class CalificacionesService {
     empresaId?: string,
     hoy: Date = fechaDeLima(new Date()),
     soloUsuarios?: readonly string[],
+    sinRestriccion = false,
   ): Promise<FilaCalificaciones[]> {
     if (soloUsuarios?.length === 0) return [];
+    const privados = sinRestriccion ? {} : sinOcultos(await privacidadDe(tx, alcance));
     // RN-SEG-08 sin filtros por relación (usuario, empresa): con tablas recién cargadas, el plan de
     // PostgreSQL con la RLS por fila se vuelve muy lento. Primero las empresas y, para el supervisor,
     // los trabajadores de su sede (usuario.sede_id; decisión #58, P-107 punto 11).
@@ -176,6 +183,7 @@ export class CalificacionesService {
       where: {
         ...(delAlcance !== null ? { empresa_id: { in: delAlcance } } : {}),
         ...(personas !== null ? { usuario_id: { in: personas } } : {}),
+        ...privados,
       },
       select: {
         id: true,

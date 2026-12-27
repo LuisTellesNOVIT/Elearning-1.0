@@ -14,6 +14,14 @@ import {
   type TrabajadorDelReporte,
 } from '@novit/reglas';
 import { BaseDatos } from '../base-datos/base-datos.js';
+import {
+  cifrasPrivadas,
+  esDePlataforma,
+  politicaDe,
+  type PoliticaPrivacidad,
+  restringir,
+  SIN_RESTRICCION,
+} from '../privacidad/privacidad.js';
 import type { AlcanceSolicitud } from '../seguridad/sesion.js';
 import { type AlcanceReporte, resolverAlcanceReporte } from './alcance-reporte.js';
 import { cargarCumplimiento } from './pares-cumplimiento.js';
@@ -62,6 +70,8 @@ export class ReporteAvanceService {
           await resolverAlcanceReporte(tx, alcance, empresaId),
           alcance.alcance,
           ahora,
+          undefined,
+          await politicaDe(tx, alcance),
         ),
       { timeout: TIEMPO_LECTURA_REPORTES_MS },
     );
@@ -72,12 +82,16 @@ export class ReporteAvanceService {
    * con el contexto RLS de esa empresa. Quien lo pidió ya pasó por el alcance de la API; un envío
    * programado es de la empresa (P-102, punto 6). `frecuencia` da el periodo del envío programado.
    */
-  deEmpresa(
+  async deEmpresa(
     empresaId: string,
     usuarioId: string | null,
     ahora: Date,
     frecuencia?: FrecuenciaReporte,
   ): Promise<ReporteAvanceRespuesta> {
+    // RN-SEG-15: sin restricción solo si lo pidió la administradora o NOVIT. Un envío programado no
+    // tiene quien lo pida: va como lo ve la empresa.
+    const deLaEmpresa =
+      usuarioId === null || !(await this.bd.conSistema((tx) => esDePlataforma(tx, usuarioId)));
     const alcance: AlcanceSolicitud = {
       alcance: 'empresa',
       usuario_id: usuarioId ?? '',
@@ -94,6 +108,7 @@ export class ReporteAvanceService {
           'empresa',
           ahora,
           frecuencia,
+          deLaEmpresa ? await politicaDe(tx, alcance) : SIN_RESTRICCION,
         ),
       { timeout: TIEMPO_LECTURA_REPORTES_MS },
     );
@@ -104,9 +119,15 @@ export class ReporteAvanceService {
     alcanceReporte: AlcanceReporte,
     alcance: string,
     ahora: Date,
-    frecuencia?: FrecuenciaReporte,
+    frecuencia: FrecuenciaReporte | undefined,
+    politica: PoliticaPrivacidad,
   ): Promise<ReporteAvanceRespuesta> {
-    const datos = await cargarCumplimiento(tx, alcanceReporte);
+    const todo = await cargarCumplimiento(tx, alcanceReporte);
+    const datos = restringir(todo, politica);
+    const privados = cifrasPrivadas(todo, politica);
+    // A una empresa cliente, por persona solo cantidades: ni notas ni estado.
+    const soloCantidades = politica.nivel === 'cantidades';
+    const nota = (n: number | null) => (soloCantidades ? null : n);
     const hoy = fechaDeLima(ahora);
     const periodo = periodoReporte(ahora, frecuencia);
     const pares = datos.pares;
@@ -167,6 +188,7 @@ export class ReporteAvanceService {
         const empresaId = sede?.empresa_id ?? alcanceReporte.empresa?.id ?? null;
         return {
           ...g,
+          nota_promedio: nota(g.nota_promedio),
           nombre: sede?.nombre ?? SIN_SEDE,
           empresa_id: empresaId,
           empresa: empresaId === null ? null : (empresaPorId.get(empresaId) ?? null),
@@ -176,6 +198,7 @@ export class ReporteAvanceService {
     const porArea: GrupoReporteRespuesta[] = porGrupo(pares, 'area_id')
       .map((g) => ({
         ...g,
+        nota_promedio: nota(g.nota_promedio),
         nombre: g.id === null ? SIN_AREA : (areaPorId.get(g.id) ?? SIN_AREA),
         empresa_id: alcanceReporte.empresa?.id ?? null,
         empresa: alcanceReporte.empresa?.razon_social ?? null,
@@ -184,7 +207,7 @@ export class ReporteAvanceService {
 
     const criticos = indicadoresCumplimiento(pares, hoy).cursos_criticos;
     const notasCurso = notasPorCurso(pares);
-    const cursosCriticos: CursoReporteRespuesta[] = criticos.map((c) => ({
+    const cursosCriticos: CursoReporteRespuesta[] = (soloCantidades ? [] : criticos).map((c) => ({
       curso_id: c.curso_id,
       titulo: c.curso_titulo ?? datos.cursos.get(c.curso_id)?.titulo ?? '',
       alto_riesgo: c.alto_riesgo,
@@ -211,9 +234,11 @@ export class ReporteAvanceService {
         empresa:
           consolidado && empresaId !== undefined ? (empresaPorId.get(empresaId) ?? null) : null,
         avance: f.avance,
-        por_vencer: f.por_vencer,
-        nota_promedio: f.nota_promedio,
-        estado: { codigo: f.estado, etiqueta: ETIQUETA_ESTADO_REPORTE[f.estado] },
+        por_vencer: soloCantidades ? null : f.por_vencer,
+        nota_promedio: nota(f.nota_promedio),
+        estado: soloCantidades
+          ? { codigo: 'sin_detalle', etiqueta: '—' }
+          : { codigo: f.estado, etiqueta: ETIQUETA_ESTADO_REPORTE[f.estado] },
       };
     });
 
@@ -223,11 +248,12 @@ export class ReporteAvanceService {
       periodo,
       alcance,
       empresa: alcanceReporte.empresa,
-      indicadores,
+      indicadores: { ...indicadores, nota_promedio: nota(indicadores.nota_promedio) },
       por_area: porArea,
       por_sede: porSede,
       cursos_criticos: cursosCriticos,
       trabajadores: detalle,
+      ...(privados === undefined ? {} : { privacidad: privados }),
     };
   }
 }

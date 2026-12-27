@@ -49,6 +49,8 @@ const par = (f: { usuario_id: string; curso_id: string }): string =>
 export async function avancePorRuta(
   tx: TransaccionPrisma,
   rutas: readonly RutaParaAvance[],
+  /** Con menos asignados no se da el promedio (RN-SEG-15). */
+  minimo = 1,
 ): Promise<Map<string, number>> {
   const resultado = new Map<string, number>();
   if (rutas.length === 0) return resultado;
@@ -122,6 +124,7 @@ export async function avancePorRuta(
         destinos.has(`${tipo}|${u[campo] ?? ''}`),
       ),
     );
+    if (asignados.length < minimo) continue;
     const promedio = promedioAvanceRuta(
       asignados.map(
         (u) =>

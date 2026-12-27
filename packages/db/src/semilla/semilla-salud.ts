@@ -4,7 +4,7 @@
 // uno de estos cursos o rutas en la consola, lo respeta. Debe correr dentro de una transacción.
 import type { Prisma } from '../generado/client.js';
 import { CATEGORIAS_SALUD } from './datos-etapa-1.js';
-import { CURSOS_ANUNCIADOS, CURSOS_SALUD, PARTES_SALUD } from './datos-salud.js';
+import { CURSOS_ANUNCIADOS, CURSOS_SALUD, CURSOS_SENSIBLES, PARTES_SALUD } from './datos-salud.js';
 import { RUTAS_SALUD } from './rutas-salud.js';
 import { cargarSemillaCatalogo } from './semilla-catalogo.js';
 import { agregarEjercicios } from './semilla-ejercicios.js';
@@ -65,6 +65,11 @@ export async function cargarCursosSalud(
     where: { id: { in: CURSOS_SALUD.map((c) => c.id) }, aseguradora_id: null },
     data: { aseguradora_id },
   });
+  // RN-SEG-15: el gestor del plan y el asesor ven solo cantidades de estos cursos.
+  await tx.curso.updateMany({
+    where: { aseguradora_id, codigo: { in: [...CURSOS_SENSIBLES] }, sensible: false },
+    data: { sensible: true },
+  });
 
   for (const { categoria, portada, aprendizajes, habilidades, ...ficha } of CURSOS_ANUNCIADOS) {
     // RN-CUR-01 y RN-CUR-08: si el código o el título ya existen, no se toca.
@@ -101,7 +106,12 @@ export async function cargarCursosSalud(
 export async function cargarRutasSalud(tx: Tx, clave?: string): Promise<ResultadoRutaSalud[]> {
   const aseguradora_id = await marcaDeSalud(tx, clave);
   const planes = await tx.empresa.findMany({
-    where: { aseguradora_id, tipo: 'plan_salud', eliminado_en: null },
+    where: {
+      aseguradora_id,
+      eliminado_en: null,
+      // Y las empresas cliente que contrataron un plan (RN-ORG-10).
+      OR: [{ tipo: 'plan_salud' }, { plan_id: { not: null } }],
+    },
     orderBy: { razon_social: 'asc' },
     select: { id: true, razon_social: true },
   });

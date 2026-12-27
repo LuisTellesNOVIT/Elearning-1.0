@@ -8,6 +8,7 @@ import {
   IsUUID,
   MaxLength,
 } from 'class-validator';
+import { CifrasPrivadasRespuesta } from '../privacidad/privacidad.dto.js';
 import { CumplimientoRespuesta } from './tablero.dto.js';
 
 // HU-A10 (#74): DTO del reporte de avance (07 §13, P-100 #198, P-101 #199) y de los envíos
@@ -96,8 +97,8 @@ export class CursoReporteRespuesta extends CumplimientoRespuesta {
 }
 
 export class EstadoTrabajadorRespuesta {
-  @ApiProperty({ enum: ['al_dia', 'atrasado', 'vencido'] }) codigo!: string;
-  @ApiProperty({ enum: ['Al día', 'Atrasado', 'Vencido'] }) etiqueta!: string;
+  @ApiProperty({ enum: ['al_dia', 'atrasado', 'vencido', 'sin_detalle'] }) codigo!: string;
+  @ApiProperty({ enum: ['Al día', 'Atrasado', 'Vencido', '—'] }) etiqueta!: string;
 }
 
 export class TrabajadorReporteRespuesta {
@@ -110,7 +111,12 @@ export class TrabajadorReporteRespuesta {
   @ApiProperty({ nullable: true, type: String }) empresa!: string | null;
   @ApiProperty({ type: CumplimientoRespuesta, description: 'Cursos obligatorios que cumple.' })
   avance!: CumplimientoRespuesta;
-  @ApiProperty({ description: 'Sus certificados por vencer.' }) por_vencer!: number;
+  @ApiProperty({
+    nullable: true,
+    type: Number,
+    description: 'Sus certificados por vencer; nulo para una empresa cliente (RN-SEG-15).',
+  })
+  por_vencer!: number | null;
   @ApiProperty({ nullable: true, type: Number }) nota_promedio!: number | null;
   @ApiProperty({ type: EstadoTrabajadorRespuesta }) estado!: EstadoTrabajadorRespuesta;
 }
@@ -136,6 +142,11 @@ export class ReporteAvanceRespuesta {
     description: 'Todos, de menor a mayor cumplimiento (el PDF muestra los 10 primeros).',
   })
   trabajadores!: TrabajadorReporteRespuesta[];
+  @ApiPropertyOptional({
+    type: CifrasPrivadasRespuesta,
+    description: 'Solo si a quien consulta se le ocultan personas en algún curso (RN-SEG-15).',
+  })
+  privacidad?: CifrasPrivadasRespuesta;
 }
 
 // ── «Por curso» y «Certificados y vencimientos» (T-83 #438, P-178 #433) ───────

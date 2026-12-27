@@ -9,6 +9,7 @@ import {
 import { BaseDatos } from '../base-datos/base-datos.js';
 import { errorDeRegla, esViolacionUnica } from '../comun/errores-negocio.js';
 import { exigirCursoVisible, type Lector } from '../cursos/catalogo/visibilidad.js';
+import { cursoReservado, politicaDe } from '../privacidad/privacidad.js';
 import type { AlcanceSolicitud } from '../seguridad/sesion.js';
 import type {
   FiltroResenasDto,
@@ -146,7 +147,15 @@ export class ResenasService {
     const porPagina = f.por_pagina ?? POR_PAGINA;
     return this.bd.conAlcance(alcance, async (tx) => {
       const curso = await exigirCursoVisible(tx, lector, cursoId, {});
-      const where = { curso_id: curso.id, estado: 'publicada' as const, ...filtroAutores(alcance) };
+      const where = {
+        curso_id: curso.id,
+        estado: 'publicada' as const,
+        ...filtroAutores(alcance),
+        // RN-SEG-15: cada reseña lleva el nombre de quien hizo el curso; la propia sí se ve.
+        ...(cursoReservado(await politicaDe(tx, alcance), curso.id)
+          ? { usuario_id: alcance.usuario_id }
+          : {}),
+      };
       const conteo = await tx.resenaCurso.groupBy({
         by: ['estrellas'],
         where,

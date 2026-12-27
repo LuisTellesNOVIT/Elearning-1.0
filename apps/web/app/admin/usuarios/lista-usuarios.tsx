@@ -44,7 +44,7 @@ import { FormularioUsuario } from './formulario-usuario';
 import { ImportarUsuarios } from './importar-usuarios';
 import { textoUltimoAcceso } from './ultimo-acceso';
 import { CabeceraPantalla } from '../comun/cabecera-pantalla';
-import { useTexto } from '../../../components/marca';
+import { useMarca, useTexto } from '../../../components/marca';
 import estilos from './usuarios.module.css';
 import '../comun/tabla-adaptable.css';
 
@@ -108,6 +108,7 @@ const textoBaja = (n: number) =>
  */
 export function ListaUsuariosAdmin({ sedes, areas, puestos, puedeGestionar }: Props) {
   const tx = useTexto();
+  const empresaCliente = useMarca().empresaCliente === true;
   const [panel, setPanel] = useState<Panel>('lista');
   const [filtros, setFiltros] = useState({ q: '', sede_id: '', area_id: '', estado: '' });
   const [pagina, setPagina] = useState(1);
@@ -590,14 +591,17 @@ export function ListaUsuariosAdmin({ sedes, areas, puestos, puedeGestionar }: Pr
               ? '1 usuario seleccionado'
               : `${elegidos.size.toLocaleString('es-PE')} usuarios seleccionados`}
           </p>
-          <Boton
-            onClick={() => {
-              limpiarAvisos();
-              setAsignando(true);
-            }}
-          >
-            Asignar cursos
-          </Boton>
+          {/* RN-SEG-15: una empresa cliente de una IAFAS asigna con rutas, no persona por persona. */}
+          {empresaCliente ? null : (
+            <Boton
+              onClick={() => {
+                limpiarAvisos();
+                setAsignando(true);
+              }}
+            >
+              Asignar cursos
+            </Boton>
+          )}
           <Boton
             variante="secundario"
             cargando={recordando}

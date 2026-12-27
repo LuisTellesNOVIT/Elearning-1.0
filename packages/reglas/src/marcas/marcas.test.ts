@@ -1,15 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { INSIGNIAS, NIVELES } from '../logros/logros.js';
 import {
+  MARCAS,
+  claveDeEmpresa,
   conArticulo,
-  contar,
   conVocabulario,
+  contar,
   enlaceConMarca,
   esClaveMarca,
   marcaPorClave,
-  MARCAS,
-  vocabularioDe,
+  textoDeMarca,
   type PaletaMarca,
+  vocabularioDe,
 } from './index.js';
 
 function luminancia(hex: string): number {
@@ -150,5 +152,29 @@ describe('T-172 (#625) vocabulario por tipo', () => {
     for (const x of textos) {
       expect(conVocabulario(x, 'iafas')).not.toMatch(/colaborador|empresa|trabaj|prevenci|SST/i);
     }
+  });
+});
+
+describe('RN-ORG-10 (T-172 #625): empresa cliente de una IAFAS', () => {
+  const empresa = (tipo: 'cliente' | 'plan_salud', clave: string, deSalud: boolean) =>
+    marcaPorClave(
+      claveDeEmpresa({ tipo, aseguradora: { clave, tipo: deSalud ? 'iafas' : 'seguros' } }),
+    );
+
+  it('misma marca y otras palabras: sigue siendo una empresa, con afiliados', () => {
+    const m = empresa('cliente', 'sanna', true);
+    expect(m).toMatchObject({ clave: 'sanna', empresaCliente: true, prefijoCertificado: 'SN' });
+    expect(textoDeMarca('Los trabajadores de la empresa, por sede', m)).toBe(
+      'Los afiliados de la empresa, por sede',
+    );
+    expect(vocabularioDe(m.tipo, m.empresaCliente).roles.admin_empresa).toBe(
+      'Administrador de la empresa cliente',
+    );
+  });
+
+  it('un plan y las empresas de la primera marca no cambian', () => {
+    expect(empresa('plan_salud', 'sanna', true)).toBe(marcaPorClave('sanna'));
+    expect(empresa('cliente', 'feseguros', false)).toBe(marcaPorClave('feseguros'));
+    expect(vocabularioDe('iafas').roles.admin_empresa).toBe('Gestor del plan');
   });
 });

@@ -1404,6 +1404,7 @@ export class AccesoService {
               select: {
                 id: true,
                 razon_social: true,
+                tipo: true,
                 nombre_portal: true,
                 logo_url: true,
                 aseguradora: { select: SELECCION_ASEGURADORA },
@@ -1456,6 +1457,7 @@ export class AccesoService {
           : {
               id: cuenta.empresa.id,
               razon_social: cuenta.empresa.razon_social,
+              tipo: cuenta.empresa.tipo,
               nombre_portal: cuenta.empresa.nombre_portal,
               logo_url: await urlLogoEmpresa(this.almacen, cuenta.empresa.logo_url, this.logger),
             },

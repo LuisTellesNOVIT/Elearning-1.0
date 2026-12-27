@@ -21,6 +21,7 @@ import {
   type ResultadoMatricula,
 } from './api';
 import { MatricularTrabajadores, textoResultado } from './matricular-trabajadores';
+import { AvisoPrivacidad } from '../../../comun/aviso-privacidad';
 import estilos from './matriculados.module.css';
 import tabla from '../../../comun/tabla.module.css';
 import { useTexto } from '../../../../../components/marca';
@@ -153,6 +154,7 @@ function ContenidoMatriculados({
         </Alerta>
       ) : null}
       {error ? <Alerta tono="error">{error}</Alerta> : null}
+      <AvisoPrivacidad cursoId={cursoId} />
       {/* #343: si la primera carga falla, queda solo la alerta, sin «Cargando…» sin fin. */}
       {!lista && !error ? (
         <Cargando texto="Cargando matriculados…">

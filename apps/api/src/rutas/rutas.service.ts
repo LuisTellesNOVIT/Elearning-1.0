@@ -4,6 +4,7 @@ import {
   type CursoDeRuta,
   type EstadoRuta,
   MENSAJES_RUTA,
+  MINIMO_PERSONAS,
   type TipoAsignacion,
   transicionRuta,
   validarCursosRuta,
@@ -13,6 +14,12 @@ import { BaseDatos } from '../base-datos/base-datos.js';
 import { empresaDestino, exigirEmpresa } from '../comun/empresa-destino.js';
 import { conflicto, errorDeRegla, errorValidacion } from '../comun/errores-negocio.js';
 import { noEncontrado } from '../seguridad/alcance.js';
+import {
+  cursoReservado,
+  politicaDe,
+  type PoliticaPrivacidad,
+  privacidadDe,
+} from '../privacidad/privacidad.js';
 import type { AlcanceSolicitud } from '../seguridad/sesion.js';
 import { avancePorRuta } from './avance-rutas.js';
 import {
@@ -120,6 +127,7 @@ export class RutasService {
           orderBy: [{ actualizado_en: 'desc' }, { id: 'asc' }],
           select: SELECCION_RUTA,
         });
+        const privacidad = await privacidadDe(tx, alcance);
         const avances = await avancePorRuta(
           tx,
           filas
@@ -128,9 +136,13 @@ export class RutasService {
               id: f.id,
               empresa_id: f.empresa_id,
               curso_ids: f.cursos
-                .filter((c) => c.curso.eliminado_en === null)
+                .filter(
+                  (c) => c.curso.eliminado_en === null && !privacidad.ocultos.includes(c.curso_id),
+                )
                 .map((c) => c.curso_id),
-            })),
+            }))
+            .filter((r) => privacidad.nivel === 'detalle' || r.curso_ids.length > 0),
+          privacidad.nivel === 'cantidades' ? MINIMO_PERSONAS : 1,
         );
         return { filas, avances };
       },
@@ -334,6 +346,7 @@ export class RutasService {
         orderBy: { creado_en: 'asc' },
         select: { entidad_id: true, despues: true },
       });
+      const politica = await politicaDe(tx, alcance);
       const datos: AsignacionRespuesta[] = [];
       for (const f of filas) {
         const objetivo = (await objetivoDe(tx, ruta.empresa_id, f.tipo, f.objetivo_id)) ?? {
@@ -344,7 +357,9 @@ export class RutasService {
           asignacionRespuesta(
             f,
             objetivo,
-            corridas.filter((c) => c.entidad_id === f.id).map((c) => leerCorrida(c.despues)),
+            corridas
+              .filter((c) => c.entidad_id === f.id)
+              .map((c) => sinReservados(leerCorrida(c.despues), politica)),
           ),
         );
       }
@@ -532,6 +547,12 @@ function leerCorrida(despues: unknown): Corrida {
     omitidas: typeof d.omitidas === 'number' ? d.omitidas : 0,
     omitidos: Array.isArray(d.omitidos) ? d.omitidos : [],
   };
+}
+
+/** RN-SEG-15: los omitidos dicen a quién y en qué curso; no salen los de un curso reservado. */
+function sinReservados(c: Corrida, politica: PoliticaPrivacidad): Corrida {
+  const omitidos = c.omitidos.filter((o) => !cursoReservado(politica, o.curso_id));
+  return { ...c, omitidos, omitidas: c.omitidas - (c.omitidos.length - omitidos.length) };
 }
 
 function asignacionRespuesta(

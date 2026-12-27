@@ -51,6 +51,7 @@ import {
   noEncontrado,
   sinPermiso,
 } from '../seguridad/alcance.js';
+import { politicaDe, soloTitulares } from '../privacidad/privacidad.js';
 import type { AlcanceSolicitud } from '../seguridad/sesion.js';
 import {
   type AltaValidada,
@@ -97,6 +98,7 @@ interface UsuarioCompleto {
   id: string;
   empresa_id: string | null;
   sede_id: string | null;
+  titular_id: string | null;
   tipo_documento: string;
   nro_documento: string;
   nombres: string;
@@ -169,31 +171,32 @@ export class UsuariosService {
     const page = f.page ?? 1;
     const porPagina = f.por_pagina ?? 20;
     const q = f.q?.trim() ?? '';
-    const where = {
-      AND: [
-        filtroDeAlcance(alcance, { campoUsuario: 'id' }),
-        { eliminado_en: null },
-        f.empresa_id === undefined ? {} : { empresa_id: f.empresa_id },
-        f.sede_id === undefined ? {} : { sede_id: f.sede_id },
-        f.area_id === undefined ? {} : { area_id: f.area_id },
-        f.puesto_id === undefined ? {} : { puesto_id: f.puesto_id },
-        f.estado === undefined ? {} : { estado: f.estado },
-        f.rol === undefined ? {} : { roles: { some: { rol: { clave: f.rol } } } },
-        q === ''
-          ? {}
-          : {
-              OR: [
-                { nombres: { contains: q, mode: 'insensitive' as const } },
-                { apellido_paterno: { contains: q, mode: 'insensitive' as const } },
-                { apellido_materno: { contains: q, mode: 'insensitive' as const } },
-                { nro_documento: { startsWith: q.toUpperCase() } },
-                { email: { contains: q.toLowerCase() } },
-              ],
-            },
-      ],
-    };
+    const filtros = [
+      filtroDeAlcance(alcance, { campoUsuario: 'id' }),
+      { eliminado_en: null },
+      f.empresa_id === undefined ? {} : { empresa_id: f.empresa_id },
+      f.sede_id === undefined ? {} : { sede_id: f.sede_id },
+      f.area_id === undefined ? {} : { area_id: f.area_id },
+      f.puesto_id === undefined ? {} : { puesto_id: f.puesto_id },
+      f.estado === undefined ? {} : { estado: f.estado },
+      f.rol === undefined ? {} : { roles: { some: { rol: { clave: f.rol } } } },
+      q === ''
+        ? {}
+        : {
+            OR: [
+              { nombres: { contains: q, mode: 'insensitive' as const } },
+              { apellido_paterno: { contains: q, mode: 'insensitive' as const } },
+              { apellido_materno: { contains: q, mode: 'insensitive' as const } },
+              { nro_documento: { startsWith: q.toUpperCase() } },
+              { email: { contains: q.toLowerCase() } },
+            ],
+          },
+    ];
     // Las consultas de una transacción van una tras otra: comparten la conexión.
     return this.bd.conAlcance(alcance, async (tx) => {
+      // RN-SEG-15: una empresa cliente no ve a los familiares de sus trabajadores.
+      const { nivel } = await politicaDe(tx, alcance);
+      const where = { AND: [...filtros, soloTitulares(nivel)] };
       const total = await tx.usuario.count({ where });
       const filas = await tx.usuario.findMany({
         where,
@@ -240,7 +243,14 @@ export class UsuariosService {
       ]);
       return Object.assign(usuario, {
         avance_pct: avanceDeUsuario(filas.map((f) => f.avance_pct)),
-        matriculas: ordenarFilas(filas).map(aMatricula),
+        // RN-SEG-15: a una empresa cliente, cuántos cursos tiene y cuántos terminó, sin decir cuáles.
+        ...((await politicaDe(tx, alcance)).nivel === 'cantidades'
+          ? {
+              matriculas: [],
+              cursos_asignados: filas.length,
+              cursos_terminados: filas.filter((f) => CUMPLE.has(f.estado)).length,
+            }
+          : { matriculas: ordenarFilas(filas).map(aMatricula) }),
         // P-185 (#464): la foto la ven la misma empresa y quienes la administran (RN-SEG-08).
         foto_url: await urlFotoUsuario(this.almacen, fila.foto_url, this.logger),
       });
@@ -918,6 +928,13 @@ export class UsuariosService {
       include: INCLUIR,
     })) as unknown as UsuarioCompleto | null;
     if (fila === null) throw noEncontrado();
+    if (
+      fila.titular_id !== null &&
+      fila.id !== alcance.usuario_id &&
+      (await politicaDe(tx, alcance)).nivel === 'cantidades'
+    ) {
+      throw noEncontrado();
+    }
     exigirEnAlcance(alcance, {
       empresa_id: fila.empresa_id,
       aseguradora_id: fila.empresa?.aseguradora_id ?? null,
@@ -1075,6 +1092,9 @@ function aRespuesta(u: UsuarioCompleto): UsuarioRespuesta {
     puede_reenviar_invitacion: admiteReenvio(u),
   };
 }
+
+/** Cursos terminados y vigentes, como en RN-REP-04. */
+const CUMPLE: ReadonlySet<EstadoVisible> = new Set(['aprobado', 'por_vencer']);
 
 const fechaIso = (d: Date | null): string | null => d?.toISOString().slice(0, 10) ?? null;
 

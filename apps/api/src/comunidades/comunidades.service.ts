@@ -1,7 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { registrarAuditoria, type TransaccionPrisma } from '@novit/db';
-import { ESTADOS_MIEMBRO, MENSAJES_COMUNIDAD, validarImagen } from '@novit/reglas';
+import {
+  ESTADOS_MIEMBRO,
+  MENSAJES_COMUNIDAD,
+  MENSAJES_PRIVACIDAD,
+  validarImagen,
+} from '@novit/reglas';
 import { urlsFotos } from '../acceso/foto-perfil.js';
 import { BaseDatos } from '../base-datos/base-datos.js';
 import { errorValidacion, conflicto } from '../comun/errores-negocio.js';
@@ -11,6 +16,7 @@ import {
   VIGENCIA_URL_SEGUNDOS,
 } from '../infraestructura/archivos/almacen-archivos.js';
 import { noEncontrado } from '../seguridad/alcance.js';
+import { cursoReservado, politicaDe, reservadoALaEmpresa } from '../privacidad/privacidad.js';
 import type { AlcanceSolicitud } from '../seguridad/sesion.js';
 import {
   type AccesoComunidad,
@@ -18,9 +24,11 @@ import {
   comunidadVisible,
   esAdminEmpresa,
   exigirActiva,
+  FAMILIAR,
   type FilaComunidad,
   nombreDe,
   SELECCION_COMUNIDAD,
+  sinNombre,
   tiposPermitidos,
 } from './acceso-comunidad.js';
 import type {
@@ -74,14 +82,18 @@ export class ComunidadesService {
       for (const c of filas) {
         const acceso = await accesoA(tx, alcance, c);
         if (!acceso.participa) continue;
-        datos.push(await this.respuesta(tx, acceso));
+        datos.push(await this.respuesta(tx, acceso, alcance));
       }
       return { datos };
     });
   }
 
   /** Respuesta de una comunidad con sus conteos y lo que la persona puede hacer en ella. */
-  async respuesta(tx: TransaccionPrisma, acceso: AccesoComunidad): Promise<ComunidadRespuesta> {
+  async respuesta(
+    tx: TransaccionPrisma,
+    acceso: AccesoComunidad,
+    alcance: AlcanceSolicitud,
+  ): Promise<ComunidadRespuesta> {
     const c = acceso.comunidad;
     const [miembros, sinResponder, moderadores] = await Promise.all([
       tx.miembroComunidad.count({ where: { comunidad_id: c.id } }),
@@ -91,9 +103,14 @@ export class ComunidadesService {
       // «Moderan: …» (P-178 #433, T-84 #439): los moderadores nombrados, por nombre.
       tx.miembroComunidad.findMany({
         where: { comunidad_id: c.id, rol: 'moderador' },
-        select: { usuario: { select: { nombres: true, apellido_paterno: true } } },
+        select: { usuario: { select: { id: true, nombres: true, apellido_paterno: true } } },
       }),
     ]);
+    const ocultos = await sinNombre(
+      tx,
+      alcance,
+      moderadores.map((m) => m.usuario.id),
+    );
     return {
       id: c.id,
       nombre: c.nombre,
@@ -109,6 +126,7 @@ export class ComunidadesService {
       soy_miembro: acceso.rolMiembro !== null,
       modero: acceso.modera,
       moderadores: moderadores
+        .filter((m) => !ocultos.has(m.usuario.id))
         .map((m) => nombreDe(m.usuario))
         .sort((a, b) => a.localeCompare(b, 'es')),
       tipos_permitidos: tiposPermitidos(acceso),
@@ -145,14 +163,19 @@ export class ComunidadesService {
         select: { id: true, foto_url: true },
       });
       const fotos = await urlsFotos(this.almacen, conFoto);
+      const ocultos = await sinNombre(
+        tx,
+        alcance,
+        filas.map((f) => f.usuario_id),
+      );
       return {
         datos: filas.map((f) => ({
           posicion: f.posicion,
-          nombre: nombreDe(f),
+          nombre: ocultos.has(f.usuario_id) ? FAMILIAR : nombreDe(f),
           sede: f.sede,
           puntos: f.puntos,
           soy_yo: f.usuario_id === alcance.usuario_id,
-          foto_url: fotos.get(f.usuario_id) ?? null,
+          foto_url: ocultos.has(f.usuario_id) ? null : (fotos.get(f.usuario_id) ?? null),
         })),
       };
     });
@@ -204,6 +227,10 @@ export class ComunidadesService {
             },
           ]);
         }
+        // RN-SEG-15: su lista de miembros diría quién lleva el curso.
+        if (cursoReservado(await politicaDe(tx, alcance), curso.id)) {
+          throw reservadoALaEmpresa(MENSAJES_PRIVACIDAD.comunidad);
+        }
         cursoId = curso.id;
       }
       // P-132: «abierta» solo vale para el tipo tema; en sede y curso se ignora.
@@ -235,7 +262,7 @@ export class ComunidadesService {
           abierta,
         },
       });
-      return this.respuesta(tx, await this.gestionable(tx, alcance, creada.id));
+      return this.respuesta(tx, await this.gestionable(tx, alcance, creada.id), alcance);
     });
   }
 
@@ -289,7 +316,7 @@ export class ComunidadesService {
         },
         despues: data,
       });
-      return this.respuesta(tx, await this.gestionable(tx, alcance, c.id));
+      return this.respuesta(tx, await this.gestionable(tx, alcance, c.id), alcance);
     });
   }
 
@@ -313,7 +340,7 @@ export class ComunidadesService {
         antes: { estado: c.estado },
         despues: { estado: 'archivada', archivada_en },
       });
-      return this.respuesta(tx, await this.gestionable(tx, alcance, c.id));
+      return this.respuesta(tx, await this.gestionable(tx, alcance, c.id), alcance);
     });
   }
 
@@ -339,7 +366,13 @@ export class ComunidadesService {
           },
         },
       });
+      const ocultos = await sinNombre(
+        tx,
+        alcance,
+        filas.map((m) => m.usuario.id),
+      );
       const datos = filas
+        .filter((m) => !ocultos.has(m.usuario.id))
         .map((m) => ({
           usuario_id: m.usuario.id,
           nombre: `${m.usuario.nombres} ${m.usuario.apellido_paterno}`,
@@ -514,7 +547,9 @@ export class ComunidadesService {
   ): Promise<AccesoComunidad> {
     const c = await tx.comunidad.findUnique({ where: { id }, select: SELECCION_COMUNIDAD });
     if (c === null || c.empresa_id !== alcance.empresa_id) throw noEncontrado();
-    return accesoA(tx, alcance, c);
+    const acceso = await accesoA(tx, alcance, c);
+    if (!acceso.participa) throw noEncontrado();
+    return acceso;
   }
 
   private exigirCerradaDeTema(c: FilaComunidad): void {

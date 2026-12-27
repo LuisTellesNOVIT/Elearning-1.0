@@ -29,7 +29,8 @@ import { RUTA_IMPRIMIBLE_CONSOLIDADO, rutaImprimible } from '../../../admin/repo
 import { CabeceraPantalla } from '../../../admin/comun/cabecera-pantalla';
 import { ConEncabezado } from '../../../admin/comun/con-encabezado';
 import { type Cifra, DetalleCifra, parte, TITULOS, VerDetalle } from './detalle-cifra';
-import { useTexto } from '../../../../components/marca';
+import { useMarca, useTexto } from '../../../../components/marca';
+import { AvisoPrivacidad } from '../../../admin/comun/aviso-privacidad';
 import estilos from './tablero.module.css';
 
 /**
@@ -131,6 +132,7 @@ function Indicadores({
   portal: 'admin' | 'consola';
 }) {
   const tx = useTexto();
+  const empresaCliente = useMarca().empresaCliente === true;
   const [abierta, setAbierta] = useState<Cifra | null>(null);
   const ver = (cifra: Cifra) => () => {
     setAbierta(cifra);
@@ -306,13 +308,17 @@ function Indicadores({
           </p>
           <ListaSedes sedes={t.por_sede} consolidado={t.empresa === null} />
         </Tarjeta>
-        <Tarjeta titulo="Cursos críticos" variante="panel">
-          <p className={estilos.ayuda}>
-            Los 5 cursos obligatorios con menor cumplimiento; ante empate, primero los de alto
-            riesgo
-          </p>
-          <ListaCursos cursos={t.cursos_criticos} />
-        </Tarjeta>
+        {empresaCliente ? (
+          <AvisoPrivacidad />
+        ) : (
+          <Tarjeta titulo="Cursos críticos" variante="panel">
+            <p className={estilos.ayuda}>
+              Los 5 cursos obligatorios con menor cumplimiento; ante empate, primero los de alto
+              riesgo
+            </p>
+            <ListaCursos cursos={t.cursos_criticos} />
+          </Tarjeta>
+        )}
       </div>
 
       <details className={estilos.formulas}>

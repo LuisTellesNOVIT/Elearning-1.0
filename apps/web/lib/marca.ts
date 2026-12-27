@@ -153,6 +153,17 @@ export function marcaGuardada(): string | null {
   }
 }
 
+/** RN-ORG-10: quien usa la página es de una empresa cliente de la IAFAS; cambian las palabras. */
+export const empresaClientePuesta = (): boolean =>
+  document.documentElement.getAttribute('data-empresa') === 'cliente';
+
+function ponerEmpresaCliente(es: boolean): void {
+  if (es === empresaClientePuesta()) return;
+  if (es) document.documentElement.setAttribute('data-empresa', 'cliente');
+  else document.documentElement.removeAttribute('data-empresa');
+  for (const oyente of oyentes) oyente();
+}
+
 /** Cambia la marca de la página. Con `guardar`, también la de las próximas visitas. */
 export function ponerMarca(clave: string | null | undefined, guardar = false): void {
   const nueva = conocida(clave) ? clave : null;
@@ -174,8 +185,12 @@ export function ponerMarca(clave: string | null | undefined, guardar = false): v
  * Marca del usuario según GET /me. FeSeguros solo se anota si antes se eligió una marca: quien entra por
  * `/ingresar` vuelve a `/ingresar`. El superadmin no tiene aseguradora y conserva la elegida.
  */
-export function marcaDelPerfil(aseguradora: { clave: string } | null | undefined): void {
+export function marcaDelPerfil(
+  aseguradora: { clave: string } | null | undefined,
+  empresa?: { tipo?: string } | null,
+): void {
   if (!aseguradora) return;
+  ponerEmpresaCliente(empresa?.tipo === 'cliente' && MARCAS[aseguradora.clave]?.tipo === 'iafas');
   if (aseguradora.clave === CLAVE_MARCA_PREDETERMINADA && marcaGuardada() === null) {
     ponerMarca(null);
     return;
@@ -188,11 +203,14 @@ export function marcaDelPerfil(aseguradora: { clave: string } | null | undefined
  * pueden abrir directo de un correo. Si no se puede consultar, queda la que recuerda el navegador.
  */
 export async function aplicarMarcaDeSesion(token: string): Promise<void> {
-  const r = await llamarApi<{ aseguradora?: { clave: string } | null }>('/me', {
+  const r = await llamarApi<{
+    aseguradora?: { clave: string } | null;
+    empresa?: { tipo?: string } | null;
+  }>('/me', {
     metodo: 'GET',
     token,
   });
-  if (r.ok) marcaDelPerfil(r.datos.aseguradora);
+  if (r.ok) marcaDelPerfil(r.datos.aseguradora, r.datos.empresa);
 }
 
 /** Login al que se vuelve al cerrar sesión o cuando esta vence. */
@@ -235,11 +253,17 @@ const EN_IAFAS: readonly (readonly [RegExp, Reemplazo])[] = [
   [/\bseguridad y salud en el trabajo\b/g, 'salud'],
 ];
 
+/** En una empresa cliente de la IAFAS, la empresa y sus sedes se llaman así (RN-ORG-10). */
+const EN_EMPRESA_CLIENTE: readonly (readonly [RegExp, Reemplazo])[] = [
+  [/\bAdmin(?:istrador)? de empresa\b|\bAdmin empresa\b/g, 'Administrador de la empresa cliente'],
+  [/\bseguridad y salud en el trabajo\b/g, 'salud'],
+];
+
 /** Texto escrito para FeSeguros, dicho con las palabras y los nombres de la marca. */
 export function textoEnPantalla(texto: string, m: MarcaPortal): string {
   if (m.tipo !== 'iafas') return textoDeMarca(texto, m);
   let dicho = texto;
-  for (const [de, a] of EN_IAFAS) {
+  for (const [de, a] of m.empresaCliente === true ? EN_EMPRESA_CLIENTE : EN_IAFAS) {
     dicho = typeof a === 'string' ? dicho.replace(de, a) : dicho.replace(de, a);
   }
   return textoDeMarca(dicho, m);

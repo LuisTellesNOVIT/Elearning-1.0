@@ -3,10 +3,12 @@ import type { TransaccionPrisma } from '@novit/db';
 import {
   fechaDeLima,
   indicadoresCumplimiento,
+  type NivelPrivacidad,
   type UsoUsuarios,
   usoDeUsuarios,
 } from '@novit/reglas';
 import { BaseDatos } from '../base-datos/base-datos.js';
+import { politicaDe, restringir, soloTitulares } from '../privacidad/privacidad.js';
 import type { AlcanceSolicitud } from '../seguridad/sesion.js';
 import { type AlcanceReporte, resolverAlcanceReporte } from './alcance-reporte.js';
 import { cargarCumplimiento, type ParConEmpresa } from './pares-cumplimiento.js';
@@ -70,11 +72,13 @@ async function usoDelAlcance(
   tx: TransaccionPrisma,
   alcance: AlcanceReporte,
   ahora: Date,
+  nivel: NivelPrivacidad,
 ): Promise<{ total: UsoUsuarios; porEmpresa: Map<string, UsoUsuarios> }> {
   const usuarios = await tx.usuario.findMany({
     where: {
       empresa_id: { in: alcance.empresaIds },
       eliminado_en: null,
+      ...soloTitulares(nivel),
       ...(alcance.usuarioIds === null ? {} : { id: { in: alcance.usuarioIds } }),
     },
     select: { empresa_id: true, estado: true, ultimo_acceso: true },
@@ -127,8 +131,13 @@ export class TableroService {
       alcance,
       async (tx) => {
         const alcanceReporte = await resolverAlcanceReporte(tx, alcance, empresaId);
-        const { pares, aprobaciones } = await cargarCumplimiento(tx, alcanceReporte);
-        const uso = await usoDelAlcance(tx, alcanceReporte, ahora);
+        // RN-SEG-15: nada de lo que no se muestra entra a los totales.
+        const politica = await politicaDe(tx, alcance);
+        const { pares, aprobaciones } = restringir(
+          await cargarCumplimiento(tx, alcanceReporte),
+          politica,
+        );
+        const uso = await usoDelAlcance(tx, alcanceReporte, ahora, politica.nivel);
         const empresa =
           alcanceReporte.empresa === null
             ? null
@@ -195,14 +204,17 @@ export class TableroService {
           vencimientos: indicadores.vencimientos,
           por_sede: porSede,
           por_empresa: porEmpresa,
-          cursos_criticos: indicadores.cursos_criticos.map((c) => ({
-            curso_id: c.curso_id,
-            titulo: c.curso_titulo ?? '',
-            alto_riesgo: c.alto_riesgo,
-            asignados: c.asignados,
-            cumplen: c.cumplen,
-            porcentaje: c.porcentaje,
-          })),
+          // Una empresa cliente los ve con su mínimo de personas en GET /reportes/cursos-privados.
+          cursos_criticos: (politica.nivel === 'cantidades' ? [] : indicadores.cursos_criticos).map(
+            (c) => ({
+              curso_id: c.curso_id,
+              titulo: c.curso_titulo ?? '',
+              alto_riesgo: c.alto_riesgo,
+              asignados: c.asignados,
+              cumplen: c.cumplen,
+              porcentaje: c.porcentaje,
+            }),
+          ),
         };
       },
       { timeout: TIEMPO_LECTURA_REPORTES_MS },

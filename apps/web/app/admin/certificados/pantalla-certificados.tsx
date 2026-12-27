@@ -45,6 +45,7 @@ import {
   type ResultadoRecordatorios,
 } from '../recordatorios';
 import estilos from './certificados.module.css';
+import { AvisoPrivacidad } from '../comun/aviso-privacidad';
 import { ConEncabezado } from '../comun/con-encabezado';
 import tabla from '../comun/tabla.module.css';
 import { useMarca, useTexto } from '../../../components/marca';
@@ -254,6 +255,7 @@ function ContenidoCertificados({
         {recordatorio !== null ? <AvisoRecordatorio resultado={recordatorio} /> : null}
       </div>
       {error ? <Alerta tono="error">{error}</Alerta> : null}
+      <AvisoPrivacidad activo={empresaId === null} />
 
       {revocando !== null ? (
         <RevocarCertificado

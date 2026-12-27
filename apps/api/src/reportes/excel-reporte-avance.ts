@@ -153,6 +153,22 @@ export async function generarExcelReporteAvance(
     );
   }
 
+  // RN-SEG-15: los cursos que no muestran personas, con sus cantidades.
+  if (r.privacidad !== undefined) {
+    n += 1;
+    titulo(r.privacidad.mensaje, ['Curso', 'Personas', 'Terminaron']);
+    for (const c of r.privacidad.cursos) {
+      fila([
+        c.titulo,
+        c.personas.valor ?? c.personas.texto,
+        c.terminaron.valor ?? c.terminaron.texto,
+      ]);
+    }
+    if (r.privacidad.familiares !== null) {
+      fila(['Familiares que participan', r.privacidad.familiares.texto]);
+    }
+  }
+
   // ── Trabajadores ───────────────────────────────────────────────────────────
   const t = libro.addWorksheet(HOJA_TRABAJADORES, {
     views: [{ state: 'frozen', xSplit: 2, ySplit: 1 }],
@@ -180,7 +196,14 @@ export async function generarExcelReporteAvance(
     f.getCell(11).font = {
       bold: x.estado.codigo !== 'al_dia',
       color: {
-        argb: x.estado.codigo === 'al_dia' ? VERDE : x.estado.codigo === 'vencido' ? ROJO : AMBAR,
+        argb:
+          x.estado.codigo === 'sin_detalle'
+            ? AZUL_MARCA
+            : x.estado.codigo === 'al_dia'
+              ? VERDE
+              : x.estado.codigo === 'vencido'
+                ? ROJO
+                : AMBAR,
       },
     };
   });

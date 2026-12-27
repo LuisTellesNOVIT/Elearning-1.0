@@ -25,6 +25,7 @@ import {
   type Resumen,
   type TrabajadorCalificaciones,
 } from './api';
+import { AvisoPrivacidad } from '../comun/aviso-privacidad';
 import estilos from './calificaciones.module.css';
 import { useMarca, useTexto } from '../../../components/marca';
 
@@ -260,6 +261,7 @@ function ContenidoCalificaciones({
             />
           </div>
 
+          <AvisoPrivacidad activo={empresaId === null} />
           <section className={estilos.tarjeta} aria-label="Calificaciones">
             <div className={estilos.filtros}>
               <div className={estilos.filaFiltros}>

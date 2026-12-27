@@ -277,6 +277,8 @@ model Empresa {
   aseguradora_id             String        @db.Uuid
   razon_social               String        @db.VarChar(150)
   tipo                       EmpresaTipo   @default(cliente)
+  /// RN-ORG-10 (T-172 #625): plan de salud que contrató una empresa cliente de una IAFAS.
+  plan_id                    String?       @db.Uuid
   /// RN-ORG-01: único en toda la plataforma. Nulo solo en un plan de salud (CHECK, T-172 #625).
   ruc                        String?       @unique @db.Char(11)
   /// Nulo solo en un plan de salud.
@@ -298,6 +300,9 @@ model Empresa {
   eliminado_en               DateTime?     @db.Timestamptz(6)
 
   aseguradora           Aseguradora           @relation(fields: [aseguradora_id], references: [id], onDelete: Restrict)
+  /// La FK lleva la aseguradora: un plan de otra marca no entra. Que sea un plan lo cuida un trigger.
+  plan                  Empresa?              @relation("PlanContratado", fields: [plan_id, aseguradora_id], references: [id, aseguradora_id], onDelete: Restrict, onUpdate: NoAction)
+  empresas_cliente      Empresa[]             @relation("PlanContratado")
   sedes                 Sede[]
   areas                 Area[]
   puestos               Puesto[]
@@ -339,7 +344,9 @@ model Empresa {
   practica_config       PracticaConfig?
   practicas             Practica[]
 
+  @@unique([id, aseguradora_id])
   @@index([aseguradora_id])
+  @@index([plan_id, aseguradora_id])
   @@index([nro_poliza_sctr])
   @@index([estado])
   @@map("empresa")
@@ -991,6 +998,8 @@ model Curso {
   nivel                         CursoNivel
   obligatorio                   Boolean
   alto_riesgo                   Boolean
+  /// RN-SEG-15 (T-172 #625): el gestor del plan y el asesor ven solo cantidades. Solo con marca (CHECK).
+  sensible                      Boolean     @default(false)
   estado                        CursoEstado
   /// RN-CUR-05, decisión #23.
   version                       Int         @default(1) @db.SmallInt

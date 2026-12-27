@@ -35,6 +35,7 @@ import type {
   CrearCharlaDto,
 } from './charlas.dto.js';
 import { pdfListaAsistencia } from './pdf-lista-asistencia.js';
+import { exigirSeguros } from '../../marcas/solo-seguros.js';
 import { cursosDeLaEmpresa } from '../../cursos/alcance-marca.js';
 
 const transicionInvalida = (mensaje: string): ErrorApi =>
@@ -249,6 +250,8 @@ export class CharlasService {
       ]);
     }
     return this.bd.conAlcance(alcance, async (tx) => {
+      // RN-ORG-09: los asistentes salen de la planilla SCTR, que no existe en un plan de salud.
+      await exigirSeguros(tx, { empresas: [empresaId] });
       let sedeId = dto.sede_id?.toLowerCase() ?? null;
       if (alcance.alcance === 'sede') {
         if (sedeId === null && alcance.sedes.length === 1) sedeId = alcance.sedes[0] ?? null;

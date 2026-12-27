@@ -230,7 +230,7 @@ export function EditorCurso({ id }: { id: string }) {
             <dt>Duración</dt>
             <dd>{curso.duracion_min} min</dd>
             <dt>Matrículas activas</dt>
-            <dd>{curso.matriculas_activas}</dd>
+            <dd>{curso.matriculas_activas ?? '—'}</dd>
             <dt>Banco de preguntas</dt>
             <dd>
               {curso.preguntas_en_banco} preguntas

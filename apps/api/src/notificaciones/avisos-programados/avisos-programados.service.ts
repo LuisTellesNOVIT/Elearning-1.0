@@ -8,12 +8,20 @@ import {
   fechaCorta,
   fechaDeLima,
   rutaDelCorreo,
+  nivelPrivacidad,
 } from '@novit/reglas';
 import { BaseDatos } from '../../base-datos/base-datos.js';
 import { esViolacionUnica } from '../../comun/errores-negocio.js';
 import { CONFIGURACION, type Configuracion } from '../../configuracion/configuracion.js';
 import { configuracionesDePractica } from '../../practicas/configuracion-practica.service.js';
 import { cargarSituaciones, type PersonaPractica } from '../../practicas/situaciones.js';
+import {
+  cursoReservado,
+  cursosSensibles,
+  type PoliticaPrivacidad,
+  restringir,
+  SIN_RESTRICCION,
+} from '../../privacidad/privacidad.js';
 import { ServicioAlertas } from '../../observabilidad/alertas.service.js';
 import type { DatosCumplimiento, ParConEmpresa } from '../../reportes/pares-cumplimiento.js';
 import { idDeClave, Notificaciones } from '../notificaciones.service.js';
@@ -394,6 +402,8 @@ class CorridaAvisos {
   private readonly activas: EmpresaAviso[];
   private readonly porDueno = new Map<string, TurnoDe>();
   private readonly cumplimientos: Record<string, number> = {};
+  /** Cursos sensibles (RN-SEG-15); se leen con cada aseguradora. */
+  private sensibles: ReadonlySet<string> = new Set();
 
   constructor(
     private readonly servicio: AvisosProgramadosService,
@@ -477,8 +487,9 @@ class CorridaAvisos {
     const conPracticas = activas.filter((e) =>
       AVISOS_PRACTICA.some((c) => this.turno(c, e.id) !== undefined),
     );
-    const { personas, datos, polizas, practicas, configs } = await this.servicio.leer(
+    const { personas, datos, polizas, practicas, configs, sensibles } = await this.servicio.leer(
       async (tx) => ({
+        sensibles: await cursosSensibles(tx),
         personas: await leerDestinatarios(tx, {
           empresas: activas.map((e) => e.id),
           aseguradoras: [id],
@@ -497,6 +508,7 @@ class CorridaAvisos {
         )),
       }),
     );
+    this.sensibles = sensibles;
     const pares = new Map<string, ParConEmpresa[]>();
     for (const p of datos.pares) {
       const lista = pares.get(p.empresa_id);
@@ -511,7 +523,10 @@ class CorridaAvisos {
       if (this.turno('poliza_por_vencer', e.id) !== undefined) {
         await this.polizaDeEmpresa(e, polizas.get(e.id) ?? [], gente);
       }
-      const porRegistrar = practicas.filter((p) => p.empresa_id === e.id);
+      const politica = this.politica(e);
+      const porRegistrar = practicas.filter(
+        (p) => p.empresa_id === e.id && !cursoReservado(politica, p.curso.id),
+      );
       if (porRegistrar.length > 0) {
         await this.practicas(e, porRegistrar, gente, configs.get(e.id)?.avisar_correo ?? true);
       }
@@ -532,24 +547,38 @@ class CorridaAvisos {
   private async empresa(
     e: EmpresaAviso,
     pares: readonly ParConEmpresa[],
-    datos: DatosCumplimiento,
+    todos: DatosCumplimiento,
     gente: readonly Destinatario[],
   ): Promise<void> {
+    // RN-SEG-15: ninguna cifra del aviso cuenta un curso que esa persona no ve.
+    const visibles = (suyos: readonly ParConEmpresa[]): DatosCumplimiento =>
+      restringir({ ...todos, pares: [...suyos] }, this.politica(e));
     for (const d of gente) {
       if (tieneRol(d, 'supervisor')) {
         const sedes = new Set(
           d.roles.filter((r) => r.rol.clave === 'supervisor').map((r) => r.sede_id),
         );
-        const equipo = pares.filter((p) => p.sede_id !== null && sedes.has(p.sede_id));
+        const datos = visibles(pares.filter((p) => p.sede_id !== null && sedes.has(p.sede_id)));
+        const equipo = datos.pares;
         await this.resumen('supervisor_resumen', e, equipo, datos, d);
         await this.atrasados('supervisor_atrasados', e, equipo, d);
         await this.certificadosDelEquipo(e, equipo, d);
       }
       if (tieneRol(d, 'admin_empresa')) {
-        await this.resumen('empresa_resumen', e, pares, datos, d);
-        await this.atrasados('obligatorios_vencidos', e, pares, d);
+        const datos = visibles(pares);
+        await this.resumen('empresa_resumen', e, datos.pares, datos, d);
+        await this.atrasados('obligatorios_vencidos', e, datos.pares, d);
       }
     }
+  }
+
+  private politica(e: EmpresaAviso): PoliticaPrivacidad {
+    const nivel = nivelPrivacidad({
+      alcance: 'empresa',
+      tipo_aseguradora: e.aseguradora.tipo,
+      tipo_empresa: e.tipo,
+    });
+    return nivel === 'detalle' ? SIN_RESTRICCION : { nivel, sensibles: this.sensibles };
   }
 
   private async leerPracticas(tx: TransaccionPrisma, empresas: readonly string[]) {

@@ -80,7 +80,33 @@ export const VOCABULARIOS: Readonly<Record<TipoAseguradora, Vocabulario>> = {
   },
 };
 
-export function vocabularioDe(tipo: TipoAseguradora | null | undefined): Vocabulario {
+/**
+ * RN-ORG-10: en una empresa cliente de una IAFAS las personas son afiliados, pero la empresa, sus
+ * sedes, sus puestos y sus supervisores se llaman como en cualquier empresa.
+ */
+const EMPRESA_CLIENTE: Vocabulario = {
+  ...VOCABULARIOS.seguros,
+  trabajador: VOCABULARIOS.iafas.trabajador,
+  aseguradora: VOCABULARIOS.iafas.aseguradora,
+  adminAseguradora: VOCABULARIOS.iafas.adminAseguradora,
+  adminEmpresa: t(
+    'administrador de la empresa cliente',
+    'administradores de la empresa cliente',
+    'm',
+  ),
+  roles: {
+    ...VOCABULARIOS.seguros.roles,
+    trabajador: 'Afiliado',
+    admin_empresa: 'Administrador de la empresa cliente',
+    admin_aseguradora: 'Administrador',
+  },
+};
+
+export function vocabularioDe(
+  tipo: TipoAseguradora | null | undefined,
+  empresaCliente = false,
+): Vocabulario {
+  if (tipo === 'iafas' && empresaCliente) return EMPRESA_CLIENTE;
   return VOCABULARIOS[tipo ?? 'seguros'];
 }
 
@@ -152,14 +178,24 @@ const A_IAFAS: readonly Par[] = [
   [/\bReferente SST\b/g, 'Referente de salud'],
 ];
 
+/** Los de una empresa cliente: sigue siendo «empresa», con sedes, puestos y supervisores. */
+const A_EMPRESA_CLIENTE = A_IAFAS.filter(
+  ([de]) => !/empresa|supervisor|sede|cargo/i.test(de.source),
+);
+
 /** Texto de la plataforma con el vocabulario del tipo. En `seguros` devuelve el mismo texto. */
-export function conVocabulario(texto: string, tipo: TipoAseguradora | null | undefined): string {
+export function conVocabulario(
+  texto: string,
+  tipo: TipoAseguradora | null | undefined,
+  empresaCliente = false,
+): string {
   if ((tipo ?? 'seguros') === 'seguros') return texto;
+  const pares = empresaCliente ? A_EMPRESA_CLIENTE : A_IAFAS;
   // Las variables {{empresa}}, {{trabajador}}… no se tocan.
   return texto
     .split(/(\{\{\w+\}\})/)
     .map((parte, i) =>
-      i % 2 === 1 ? parte : A_IAFAS.reduce((x, [de, a]) => x.replace(de, a), parte),
+      i % 2 === 1 ? parte : pares.reduce((x, [de, a]) => x.replace(de, a), parte),
     )
     .join('');
 }

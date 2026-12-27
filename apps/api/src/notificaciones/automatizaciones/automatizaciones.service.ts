@@ -17,6 +17,7 @@ import {
 import { BaseDatos } from '../../base-datos/base-datos.js';
 import { errorValidacion } from '../../comun/errores-negocio.js';
 import { noEncontrado } from '../../seguridad/alcance.js';
+import { politicaDe } from '../../privacidad/privacidad.js';
 import type { AlcanceSolicitud } from '../../seguridad/sesion.js';
 import { ajustesDePlataforma, automatizacionesVigentes } from '../plantillas/momento-correo.js';
 import type {
@@ -240,6 +241,8 @@ export class AutomatizacionesService {
   envios(alcance: AlcanceSolicitud, consulta: ConsultaEnviosDto): Promise<ListaEnviosRespuesta> {
     return this.bd.conAlcance(alcance, async (tx) => {
       const empresaId = await empresaDelFiltro(tx, alcance, consulta.empresa_id);
+      // RN-SEG-15: «curso aprobado» o «sin intentos» junto a un nombre es un resultado de esa persona.
+      const anonimo = (await politicaDe(tx, alcance)).nivel === 'cantidades';
       const page = consulta.page ?? 1;
       const where = {
         empresa_id: empresaId ?? { not: null },
@@ -277,10 +280,10 @@ export class AutomatizacionesService {
           creado_en: f.creado_en.toISOString(),
           actualizado_en: f.actualizado_en.toISOString(),
           destinatario:
-            f.usuario === null
+            f.usuario === null || anonimo
               ? null
               : [f.usuario.nombres, f.usuario.apellido_paterno].filter(Boolean).join(' '),
-          destino: f.destino === '' ? '—' : enmascararDestino(f.canal, f.destino),
+          destino: f.destino === '' || anonimo ? '—' : enmascararDestino(f.canal, f.destino),
           canal: f.canal,
           plantilla: f.plantilla.clave,
           estado: f.estado,

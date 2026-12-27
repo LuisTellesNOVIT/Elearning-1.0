@@ -1,12 +1,19 @@
 'use client';
 /** Marca de la aseguradora en las pantallas (T-173 #626, RN-ORG-07). La resolución está en lib/marca.ts. */
 import { appDe } from '../lib/app-instalada';
-import { conVocabulario, marcaPorClave, MARCAS, type MarcaPortal } from '@novit/reglas';
+import {
+  claveDeEmpresa,
+  conVocabulario,
+  marcaPorClave,
+  MARCAS,
+  type MarcaPortal,
+} from '@novit/reglas';
 import { companiaElegida } from '../lib/compania';
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useLayoutEffect, useSyncExternalStore } from 'react';
 import {
   claveDeRuta,
+  empresaClientePuesta,
   marcaGuardada,
   marcaPuesta,
   ponerMarca,
@@ -25,7 +32,14 @@ export function useClaveMarca(): string | null {
 }
 
 export function useMarca(): MarcaPortal {
-  return marcaPorClave(useClaveMarca());
+  const clave = useClaveMarca();
+  const cliente = useSyncExternalStore(suscribirMarca, empresaClientePuesta, () => false);
+  const marca = marcaPorClave(clave);
+  return cliente && marca.tipo === 'iafas'
+    ? marcaPorClave(
+        claveDeEmpresa({ tipo: 'cliente', aseguradora: { clave: marca.clave, tipo: marca.tipo } }),
+      )
+    : marca;
 }
 
 /**

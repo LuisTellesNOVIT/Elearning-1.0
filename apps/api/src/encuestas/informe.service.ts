@@ -26,6 +26,7 @@ import {
 import { empresaDeLaExportacion, slugEmpresa } from '../reportes/exportaciones-reporte.service.js';
 import { TIPO_PDF } from '../reportes/pdf-reporte-avance.js';
 import { noEncontrado } from '../seguridad/alcance.js';
+import { esDePlataforma } from '../privacidad/privacidad.js';
 import type { AlcanceSolicitud } from '../seguridad/sesion.js';
 import type { InformeEncuestaDto } from './encuestas.dto.js';
 import { type CargaEncuestas, ENTREGAS_ENCUESTAS, TEMA_ENCUESTAS } from './envios.service.js';
@@ -159,6 +160,9 @@ export class InformeEncuestaService {
         aseguradora_id: null,
         sedes: [],
       };
+      const sinRestriccion = await this.bd.conSistema((tx) =>
+        esDePlataforma(tx, actual.usuario_id),
+      );
       const resultados = await this.bd.conContexto(contexto, (tx) =>
         calcularResultados(
           tx,
@@ -168,7 +172,7 @@ export class InformeEncuestaService {
             ...(f.hasta ? { hasta: f.hasta } : {}),
           },
           ahora,
-          { conComentarios: f.con_comentarios === true },
+          { conComentarios: f.con_comentarios === true, sinRestriccion },
         ),
       );
       const corte = fechaDeLima(ahora).toISOString().slice(0, 10);

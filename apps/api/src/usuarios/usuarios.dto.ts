@@ -367,6 +367,13 @@ export class MatriculaDeUsuarioRespuesta {
 export class PerfilUsuarioRespuesta extends UsuarioConAvanceRespuesta {
   @ApiProperty({ type: [MatriculaDeUsuarioRespuesta] })
   matriculas: MatriculaDeUsuarioRespuesta[];
+  @ApiPropertyOptional({
+    description:
+      'Solo para una empresa cliente de una IAFAS, que no ve los cursos de cada persona (RN-SEG-15).',
+  })
+  cursos_asignados?: number;
+  @ApiPropertyOptional({ description: 'De los asignados, terminados y vigentes.' })
+  cursos_terminados?: number;
   @ApiProperty({
     nullable: true,
     type: String,
