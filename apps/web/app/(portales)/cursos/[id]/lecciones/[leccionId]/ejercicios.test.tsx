@@ -47,6 +47,18 @@ describe('T-152, T-155 · ejercicios interactivos', () => {
     expect(claseLeccion(otra)).toBe('lectura');
   });
 
+  it('T-173: el número de cada peligro va encima de todas las zonas y no las tapa al tocar', async () => {
+    const { container } = render(
+      <Ejercicio codigo="DIABET" ejercicio="peligros" html="<p>Escrito</p>" onFinal={vi.fn()} />,
+    );
+    await screen.findByText('Este ejercicio es de práctica: no cambia tu nota.');
+    tocar('Pies descalzos');
+    tocar('Bolsa de agua caliente');
+    const zonas = [...container.querySelectorAll('img ~ *')];
+    expect(zonas.map((z) => z.tagName)).toEqual([...Array<string>(6).fill('BUTTON'), 'DIV', 'DIV']);
+    expect(zonas.slice(6).map((z) => z.textContent)).toEqual(['1', '2']);
+  });
+
   it('T-173: en la aseguradora de salud se busca un riesgo para la salud, no un peligro', async () => {
     ponerMarca('sanna');
     render(
@@ -76,7 +88,8 @@ describe('T-152, T-155 · ejercicios interactivos', () => {
     expect(screen.getByText('✓ Encontraste los 4 peligros')).toBeTruthy();
     // Los encontrados van en verde y numerados, con su explicación; lo que está bien, en gris.
     expect(screen.getAllByRole('listitem')).toHaveLength(4);
-    expect(screen.getByRole('button', { name: 'Manómetro' }).textContent).toBe('3');
+    expect(document.querySelectorAll('img ~ div')[2]?.textContent).toBe('3');
+    expect(screen.getByRole('button', { name: 'Manómetro' }).dataset.tono).toBe('bien');
     expect(screen.getByRole('button', { name: 'Extintor' }).dataset.tono).toBe('neutro');
     expect(onFinal).toHaveBeenCalledTimes(1);
     tocar('Repetir el ejercicio');

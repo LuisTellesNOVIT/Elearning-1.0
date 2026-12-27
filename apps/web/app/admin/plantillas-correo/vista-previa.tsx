@@ -45,8 +45,8 @@ export function VistaPrevia({
   const pantalla = useRef<HTMLDivElement>(null);
   const marco = useRef<HTMLIFrameElement>(null);
   const correo = useMemo(
-    () => correoDeMuestra(plantilla, borrador, window.location.origin),
-    [plantilla, borrador],
+    () => correoDeMuestra(plantilla, borrador, window.location.origin, marca.clave),
+    [plantilla, borrador, marca.clave],
   );
   const html = usePausado(correo.html, 180);
 

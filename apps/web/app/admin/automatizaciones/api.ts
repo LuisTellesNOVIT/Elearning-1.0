@@ -121,6 +121,7 @@ export function vistaPrevia(texto: string, dias: number | null, deSalud = false)
     fecha_limite: '15/01/2027',
     vence_en: '15/01/2027',
     dias: String(dias ?? 0),
+    duracion: '26',
     ...(deSalud
       ? {
           nombre: 'Rosa',

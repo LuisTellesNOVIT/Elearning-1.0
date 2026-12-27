@@ -76,9 +76,12 @@ describe('RN-ORG-07 · T-173: portal con la marca', () => {
   it('T-173: las páginas declaran su título y el nombre del portal se añade según la marca', () => {
     expect(tituloConMarca('Inicio', marcaPorClave('sanna'))).toBe('Inicio · Escuela de Salud');
     expect(tituloConMarca('Inicio', marcaPorClave(null))).toBe('Inicio · Escuela de Prevención');
-    expect(tituloConMarca('Clientes · NOVIT Learning', marcaPorClave('sanna'))).toBe(
-      'Clientes · NOVIT Learning',
-    );
+    const consola = ['Clientes · NOVIT Learning', 'Detalle del cliente · NOVIT Learning'];
+    expect(consola.map((t) => tituloConMarca(t, marcaPorClave('sanna')))).toEqual([
+      'Planes · NOVIT Learning',
+      'Detalle del plan · NOVIT Learning',
+    ]);
+    expect(consola.map((t) => tituloConMarca(t, marcaPorClave(null)))).toEqual(consola);
   });
 
   it('T-173: el menú de una IAFAS no ofrece lo que es del SCTR; el de FeSeguros no cambia', () => {

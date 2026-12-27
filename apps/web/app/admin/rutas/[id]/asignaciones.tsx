@@ -131,7 +131,7 @@ export function Asignaciones({ ruta }: { ruta: Ruta }) {
             <li key={a.id} className={estilos.asignacion} data-asignacion={a.objetivo.nombre}>
               <div className={estilos.pasoCuerpo}>
                 <span className={estilos.filaTitulo}>
-                  {TIPOS_ASIGNACION[a.tipo]}: {a.objetivo.nombre}
+                  {tx(TIPOS_ASIGNACION[a.tipo])}: {a.objetivo.nombre}
                 </span>
                 <span className={estilos.secundario}>
                   {a.plazo_dias === null
@@ -291,7 +291,7 @@ function FormularioAsignacion({
     >
       <CampoSeleccion
         etiqueta="Asignar a"
-        opciones={OPCIONES_TIPO}
+        opciones={OPCIONES_TIPO.map((o) => ({ ...o, etiqueta: tx(o.etiqueta) }))}
         value={tipo}
         onChange={(e) => {
           cambiarTipo(e.target.value as TipoAsignacion);
@@ -309,7 +309,7 @@ function FormularioAsignacion({
         />
       ) : null}
       <CampoSeleccion
-        etiqueta={tipo === 'usuario' ? tx('Trabajador') : TIPOS_ASIGNACION[tipo]}
+        etiqueta={tipo === 'usuario' ? tx('Trabajador') : tx(TIPOS_ASIGNACION[tipo])}
         marcador={opciones === null ? 'Cargando…' : 'Elige una opción'}
         opciones={(opciones ?? []).map((o) => ({ valor: o.id, etiqueta: o.nombre }))}
         value={objetivo}

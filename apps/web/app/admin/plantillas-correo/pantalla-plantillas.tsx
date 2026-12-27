@@ -21,6 +21,7 @@ import {
   Ventana,
 } from '@novit/ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useMarca, useTexto } from '../../../components/marca';
 import { PortalConSesion } from '../../../components/portal-con-sesion';
 import { CabeceraPantalla } from '../comun/cabecera-pantalla';
 import {
@@ -42,6 +43,7 @@ import {
   cambiosDe,
   type ErroresPlantilla,
   esOriginal,
+  nombreDeRol,
   ROLES,
   sinTildes,
   tieneCambios,
@@ -117,7 +119,18 @@ export function ContenidoPlantillas({ esNovit }: { esNovit: boolean }) {
     };
   }, [aviso]);
 
-  const plantillas = useMemo(() => datos?.plantillas ?? [], [datos]);
+  const marca = useMarca();
+  const tx = useTexto();
+  const plantillas = useMemo(
+    () =>
+      (datos?.plantillas ?? []).map((p) => ({
+        ...p,
+        nombre: tx(p.nombre),
+        cuando: tx(p.cuando),
+        nota: p.nota === null ? null : tx(p.nota),
+      })),
+    [datos, tx],
+  );
   const sinGuardar = useMemo(
     () =>
       new Set(
@@ -179,6 +192,7 @@ export function ContenidoPlantillas({ esNovit }: { esNovit: boolean }) {
   }
   const roles = ROLES.map((r) => ({
     ...r,
+    nombre: nombreDeRol(r.rol, r.nombre, marca.tipo),
     plantillas: plantillas.filter((p) => p.rol === r.rol),
   })).filter((r) => r.plantillas.length > 0);
   const actual = plantillas.find((p) => p.clave === clave) ?? roles[0]?.plantillas[0];

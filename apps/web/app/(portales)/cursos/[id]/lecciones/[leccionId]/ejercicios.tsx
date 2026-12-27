@@ -111,11 +111,21 @@ function Peligros({ datos, ruta, onFinal }: Propiedades<'peligros'>) {
                 setUltimo(p);
                 if (!visto) setTocados([...tocados, p]);
               }}
+            />
+          );
+        })}
+        {/* Los números van encima de todas las zonas: en 360 px dos zonas vecinas se pisan. */}
+        {encontrados.map((p, i) => {
+          const [x, y, ancho, alto] = p.caja;
+          return (
+            <div
+              key={p.nombre}
+              className={estilos.marca}
+              aria-hidden="true"
+              style={{ left: `${x}%`, top: `${y}%`, width: `${ancho}%`, height: `${alto}%` }}
             >
-              {visto && p.peligro ? (
-                <span aria-hidden="true">{encontrados.indexOf(p) + 1}</span>
-              ) : null}
-            </button>
+              <span>{i + 1}</span>
+            </div>
           );
         })}
       </div>

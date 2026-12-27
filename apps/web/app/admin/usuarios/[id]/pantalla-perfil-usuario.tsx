@@ -107,7 +107,7 @@ function Datos({ perfil }: { perfil: PerfilUsuario }) {
     [tx('Sede'), perfil.sede?.nombre ?? tx('Sin sede')],
     ['Área', perfil.area?.nombre ?? 'Sin área'],
     [tx('Puesto'), perfil.puesto?.nombre ?? tx('Sin puesto')],
-    ['Rol', perfil.roles.map((r) => ROLES[r.clave] ?? r.clave).join(', ')],
+    ['Rol', perfil.roles.map((r) => tx(ROLES[r.clave] ?? r.clave)).join(', ')],
     ['Último acceso', textoUltimoAcceso(perfil.ultimo_acceso)],
   ];
   return (

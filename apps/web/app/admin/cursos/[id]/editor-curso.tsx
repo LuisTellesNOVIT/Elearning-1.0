@@ -30,7 +30,7 @@ import { EditorModulos } from './editor-modulos';
 import { FichaCurso } from './ficha-editor';
 import { HistorialVersiones } from './historial-versiones';
 import { SelectorArchivo } from './selector-archivo';
-import { useTexto } from '../../../../components/marca';
+import { useMarca, useTexto } from '../../../../components/marca';
 
 export type Aviso = { tono: 'exito' | 'error' | 'info'; texto: string } | null;
 
@@ -50,6 +50,7 @@ export function PantallaEditorCurso({ id }: { id: string }) {
 export function EditorCurso({ id }: { id: string }) {
   const router = useRouter();
   const rutas = useRutasEditor();
+  const deSalud = useMarca().tipo === 'iafas';
   const [curso, setCurso] = useState<Curso | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<Aviso>(null);
@@ -116,6 +117,8 @@ export function EditorCurso({ id }: { id: string }) {
 
   const estado = ESTADOS[curso.estado];
   const editable = curso.editable;
+  // En un curso del catálogo general la API responde 403 a la evaluación: el gestor del plan no ve el enlace.
+  const verEvaluacion = editable || !deSalud;
   const publicadoAlgunaVez = curso.publicado_en !== null || curso.estado !== 'borrador';
 
   return (
@@ -237,10 +240,14 @@ export function EditorCurso({ id }: { id: string }) {
                 <Link href={rutas.banco(curso.id)}>Editar banco de preguntas →</Link>
               </dd>
             ) : null}
-            <dt>Evaluación</dt>
-            <dd>
-              <Link href={rutas.evaluacion(curso.id)}>Configurar evaluación →</Link>
-            </dd>
+            {verEvaluacion ? (
+              <>
+                <dt>Evaluación</dt>
+                <dd>
+                  <Link href={rutas.evaluacion(curso.id)}>Configurar evaluación →</Link>
+                </dd>
+              </>
+            ) : null}
             {rutas.matriculados !== null ? (
               <>
                 <dt>Matriculados</dt>

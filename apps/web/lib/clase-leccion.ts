@@ -59,6 +59,14 @@ export const sinMarcaMuestra = (texto: string): string => texto.replace(MUESTRA,
 const esDeSalud = (): boolean =>
   typeof document !== 'undefined' && marcaPorClave(marcaPuesta()).tipo === 'iafas';
 
+/** Descripción de una ruta. En una IAFAS, sin la marca interna «[MUESTRA]» (T-173 #626). */
+export const textoDeRuta = (texto: string): string =>
+  esDeSalud() ? sinMarcaMuestra(texto) : texto;
+
+/** Texto que cita el ejercicio «Encuentra el peligro», con el nombre que tiene en una IAFAS. */
+export const tituloEjercicio = (texto: string): string =>
+  esDeSalud() ? texto.replace('Encuentra el peligro', 'Encuentra el riesgo') : texto;
+
 /** Título sin «[MUESTRA]» ni el tipo repetido: la etiqueta ya lo dice. */
 export function tituloLimpio(titulo: string): string {
   const sinMarca = titulo.replace(MUESTRA, '');

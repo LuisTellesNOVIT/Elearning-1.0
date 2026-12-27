@@ -41,16 +41,24 @@
   height: auto;
 }
 
-.escena button {
+.escena button,
+.marca {
   position: absolute;
   min-width: 44px;
   min-height: 44px;
+  transform: translate(-50%, -50%);
+}
+
+.escena button {
   padding: 0;
   background: transparent;
   border: 0;
   border-radius: 14px;
-  transform: translate(-50%, -50%);
   cursor: pointer;
+}
+
+.marca {
+  pointer-events: none;
 }
 
 .escena button:hover,
@@ -73,7 +81,7 @@
     0 0 0 6px #0e7a56;
 }
 
-.escena button span {
+.marca span {
   position: absolute;
   top: 4px;
   right: 4px;
@@ -81,7 +89,9 @@
   height: 26px;
   color: #fff;
   font-weight: 700;
+  font-size: 13.3333px;
   line-height: 26px;
+  text-align: center;
   background: #0e7a56;
   border-radius: 50%;
 }
@@ -112,7 +122,9 @@
   height: 26px;
   color: #fff;
   font-weight: 700;
+  font-size: 13.3333px;
   line-height: 26px;
+  text-align: center;
   text-align: center;
   content: counter(peligro);
   background: #0e7a56;
@@ -256,7 +268,7 @@
     scroll-margin: 140px 0 250px;
   }
 
-  .escena button span {
+  .marca span {
     width: 20px;
     height: 20px;
     font-size: 0.8125rem;

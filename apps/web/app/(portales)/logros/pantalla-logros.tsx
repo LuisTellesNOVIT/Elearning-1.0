@@ -10,6 +10,7 @@ import { Alerta, Anillo, BarraProgreso, Cargando, Silueta, Vacio } from '@novit/
 import { useEffect, useState } from 'react';
 import { PortalConSesion } from '../../../components/portal-con-sesion';
 import { fechaLima } from '../../../lib/cursos';
+import { tituloEjercicio } from '../../../lib/clase-leccion';
 import { cuandoFue, ICONO_INSIGNIA, type Logros, miles, misLogros } from '../../../lib/logros';
 import estilos from './logros.module.css';
 
@@ -146,7 +147,7 @@ function MisLogros() {
               {datos.movimientos.map((m) => (
                 <li key={m.id} className={estilos.movimiento}>
                   <div>
-                    <p className={estilos.movimientoTexto}>{m.descripcion}</p>
+                    <p className={estilos.movimientoTexto}>{tituloEjercicio(m.descripcion)}</p>
                     <p className={estilos.movimientoFecha}>{cuandoFue(m.creado_en)}</p>
                   </div>
                   <span className={estilos.movimientoPuntos}>+{m.puntos} pts</span>

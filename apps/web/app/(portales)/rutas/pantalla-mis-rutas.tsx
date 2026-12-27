@@ -14,6 +14,7 @@ import { useEffect, useState } from 'react';
 import cursos from '../../../components/cursos.module.css';
 import { useTexto } from '../../../components/marca';
 import { PortalConSesion } from '../../../components/portal-con-sesion';
+import { textoDeRuta } from '../../../lib/clase-leccion';
 import { duracion, etiquetaTarjeta, fechaCorta, tonoEstado } from '../../../lib/cursos';
 import {
   accionRuta,
@@ -111,7 +112,9 @@ function TarjetaRuta({ ruta }: { ruta: MiRuta }) {
         </p>
       </header>
       <div className={estilos.cuerpo}>
-        {ruta.descripcion ? <p className={estilos.descripcion}>{ruta.descripcion}</p> : null}
+        {ruta.descripcion ? (
+          <p className={estilos.descripcion}>{textoDeRuta(ruta.descripcion)}</p>
+        ) : null}
         <Recorrido cursos={ruta.cursos} />
         <div>
           <p className={estilos.avance}>

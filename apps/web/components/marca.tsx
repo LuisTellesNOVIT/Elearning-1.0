@@ -1,7 +1,13 @@
 'use client';
 /** Marca de la aseguradora en las pantallas (T-173 #626, RN-ORG-07). La resolución está en lib/marca.ts. */
 import { appDe } from '../lib/app-instalada';
-import { CLAVE_MARCA_PREDETERMINADA, marcaPorClave, MARCAS, type MarcaPortal } from '@novit/reglas';
+import {
+  CLAVE_MARCA_PREDETERMINADA,
+  conVocabulario,
+  marcaPorClave,
+  MARCAS,
+  type MarcaPortal,
+} from '@novit/reglas';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useLayoutEffect, useSyncExternalStore } from 'react';
 import {
@@ -54,6 +60,13 @@ export function tituloConMarca(titulo: string, m: MarcaPortal): string {
   let sinMarca = titulo;
   for (const otra of Object.values(MARCAS)) {
     sinMarca = sinMarca.replace(otra.nombrePortal, PREDETERMINADA.nombrePortal);
+  }
+  // En una IAFAS los clientes de la consola son los planes.
+  if (m.tipo === 'iafas') {
+    sinMarca = conVocabulario(
+      sinMarca.replace(/\bClientes\b/, 'Planes').replace(/\bdel cliente\b/, 'del plan'),
+      m.tipo,
+    );
   }
   if (sinMarca !== '' && !sinMarca.includes(' · ')) return `${sinMarca} · ${m.nombrePortal}`;
   return sinMarca.replace(PREDETERMINADA.nombrePortal, m.nombrePortal);

@@ -22,6 +22,7 @@ import estilos from './rutas.module.css';
 import '../comun/tabla-adaptable.css';
 import tabla from '../comun/tabla.module.css';
 import { useTexto } from '../../../components/marca';
+import { textoDeRuta } from '../../../lib/clase-leccion';
 
 export function PantallaRutas() {
   return (
@@ -102,7 +103,7 @@ function ListaRutas() {
                     <td data-etiqueta="Ruta">
                       <span className={estilos.rutaNombre}>{r.nombre}</span>
                       {r.descripcion ? (
-                        <span className={estilos.secundario}>{r.descripcion}</span>
+                        <span className={estilos.secundario}>{textoDeRuta(r.descripcion)}</span>
                       ) : null}
                     </td>
                     <td data-etiqueta="Contenido">

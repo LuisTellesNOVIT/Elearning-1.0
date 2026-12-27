@@ -36,6 +36,10 @@
   stroke: #3aa5d5;
 }
 
+:global(html[data-marca='sanna']) .anilloValor {
+  stroke: #fff;
+}
+
 .anilloTexto {
   position: absolute;
   inset: 0;

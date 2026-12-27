@@ -682,8 +682,7 @@ export function Configuracion({
               <div className={estilos.previaWhatsapp}>
                 <div className={estilos.burbuja}>
                   Hola Carlos <span aria-hidden="true">👋</span> Terminaste{' '}
-                  <strong>{tx('Uso correcto de EPP')}</strong>. ¿Nos cuentas en 1 minuto qué te
-                  pareció?
+                  <strong>{cursoEjemplo}</strong>. ¿Nos cuentas en 1 minuto qué te pareció?
                   <span className={estilos.burbujaEnlace}>
                     <span aria-hidden="true">🔗 </span>Responder encuesta
                   </span>
