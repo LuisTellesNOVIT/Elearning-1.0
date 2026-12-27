@@ -170,6 +170,13 @@
        "notas": "cliente · plan_salud. Default cliente. Un plan de salud no tiene RUC ni rubro (CHECK empresa_ruc_y_rubro_segun_tipo) (RN-ORG-09, T-172 #625)."
       },
       {
+       "campo": "plan_id",
+       "tipo": "UUID",
+       "llave": "FK",
+       "nulo": "S",
+       "notas": "→ empresa de tipo plan_salud que contrató una empresa cliente de una IAFAS. Nulo en seguros y en los planes (CHECK empresa_plan_solo_cliente). FK compuesta con aseguradora_id: no cruza marcas; el trigger empresa_plan_coherente exige que lo contratado sea un plan (RN-ORG-10, T-172 #625)."
+      },
+      {
        "campo": "razon_social",
        "tipo": "VARCHAR(150)",
        "llave": "",
@@ -1021,6 +1028,13 @@
        "llave": "FK",
        "nulo": "S",
        "notas": "→ aseguradora a la que se reserva un curso general. Nulo = todas, o curso propio de una empresa (CHECK curso_marca_solo_general). No se reserva si otra aseguradora ya lo usa (trigger curso_marca_sin_uso_ajeno) (RN-ORG-09, T-172 #625)."
+      },
+      {
+       "campo": "sensible",
+       "tipo": "BOOLEAN",
+       "llave": "",
+       "nulo": "N",
+       "notas": "Default false. El gestor del plan y el asesor ven de este curso solo cantidades. Solo en un curso reservado a una marca (CHECK curso_sensible_de_una_marca) (RN-SEG-15, T-172 #625)."
       },
       {
        "campo": "categoria_id",
@@ -5301,6 +5315,12 @@
    "cardinalidad": "1—N",
    "destino": "curso",
    "significado": "Cursos generales reservados a una marca (curso.aseguradora_id, T-172 #625)."
+  },
+  {
+   "origen": "empresa",
+   "cardinalidad": "1—N",
+   "destino": "empresa",
+   "significado": "Plan de salud y las empresas cliente que lo contrataron (empresa.plan_id, T-172 #625)."
   }
  ],
  "enums": {
@@ -6357,10 +6377,17 @@
     },
     {
      "codigo": "RN-ORG-09",
-     "regla": "Más de una aseguradora en la misma base (T-172 #625). Cada una es una marca con su clave, su tipo, sus colores y sus palabras: en seguros, empresa, trabajador y supervisor; en una IAFAS, plan, afiliado y asesor de salud. Los roles, los permisos y las rutas son los mismos. La marca de una pantalla, un correo, un PDF o un Excel sale siempre de la aseguradora del dato (la empresa del certificado, del reporte o del envío), nunca de quien lo pide. Los enlaces de sus correos abren el portal de esa marca (?marca=). Un curso general puede reservarse a una marca (curso.aseguradora_id): las demás no lo ven en el catálogo, las rutas, las matrículas ni los bancos. Un plan de salud es una empresa de tipo plan_salud, sin RUC, rubro ni SCTR. Sus afiliados pueden formar una familia: un titular y sus familiares adultos, cada uno con su cuenta y en el mismo plan; el titular ve los avances de su familia y cada familiar solo los suyos. El kit y el afiche de activación, el reporte de cumplimiento SUNAFIL, las inclusiones y la carga de Emifast son del SCTR: no se abren en una IAFAS. Con una sola aseguradora todo funciona como antes.",
+     "regla": "Más de una aseguradora en la misma base (T-172 #625). Cada una es una marca con su clave, su tipo, sus colores y sus palabras: en seguros, empresa, trabajador y supervisor; en una IAFAS, plan, afiliado y asesor de salud. Los roles, los permisos y las rutas son los mismos; RN-SEG-15 acota lo que se ve de los cursos de salud. La marca de una pantalla, un correo, un PDF o un Excel sale siempre de la aseguradora del dato (la empresa del certificado, del reporte o del envío), nunca de quien lo pide. Los enlaces de sus correos abren el portal de esa marca (?marca=). Un curso general puede reservarse a una marca (curso.aseguradora_id): las demás no lo ven en el catálogo, las rutas, las matrículas ni los bancos. Un plan de salud es una empresa de tipo plan_salud, sin RUC, rubro ni SCTR. Sus afiliados pueden formar una familia: un titular y sus familiares adultos, cada uno con su cuenta y en el mismo plan; el titular ve los avances de su familia y cada familiar solo los suyos. El kit y el afiche de activación, el reporte de cumplimiento SUNAFIL, las inclusiones y la carga de Emifast son del SCTR: no se abren en una IAFAS. Con una sola aseguradora todo funciona como antes.",
      "mensaje": "Función del SCTR pedida para un plan de salud → 409 CONFLICTO «Esta función es del seguro SCTR y no aplica a los planes de salud.» / Marca inexistente o suspendida en GET /marcas/{clave} → 404 NO_ENCONTRADO.",
      "capa": "API+BD",
      "http": "409 / 404"
+    },
+    {
+     "codigo": "RN-ORG-10",
+     "regla": "Empresa cliente de una IAFAS (T-172 #625): una empresa de tipo cliente, con RUC y rubro, bajo la marca de salud, junto a los planes. empresa.plan_id dice qué plan contrató, de la misma aseguradora. Sus trabajadores son titulares y pueden tener familiares. La administra el rol admin_empresa, que en pantalla se llama «Administrador de la empresa cliente»; en un plan, «Gestor del plan». Ve solo su empresa: usuarios, tablero, rutas y reportes, con la privacidad de RN-SEG-15, que acota los permisos de su rol. Asigna cursos con rutas, no persona por persona. Lo propio del SCTR sigue sin aplicar (RN-ORG-09).",
+     "mensaje": "Plan de otra aseguradora, o una empresa que no es un plan → la base lo rechaza (CHECK 23514 o FK 23503). Matricular persona por persona → 403 SIN_PERMISO «Por privacidad, asigna los cursos con una ruta, no persona por persona.»",
+     "capa": "API+BD",
+     "http": "403"
     }
    ]
   },
@@ -6534,6 +6561,13 @@
      "mensaje": "Mensaje: «Si los datos son correctos, te enviamos un enlace a tu correo. Revisa también Spam.»",
      "capa": "API",
      "http": "202"
+    },
+    {
+     "codigo": "RN-SEG-15",
+     "regla": "Privacidad de los cursos de salud (T-172 #625; NOVIT, 27/12/2026). Solo en una IAFAS; en seguros no cambia nada. (1) Curso sensible (curso.sensible; hoy, solo ANIMO): el admin y el supervisor de un plan ven solo cantidades. (2) Empresa cliente (RN-ORG-10): como es el empleador, su admin y sus supervisores ven de cada persona solo cuántos cursos tiene asignados y cuántos terminó, sin el nombre del curso ni la nota, en ningún curso; por curso ven solo cifras; de los familiares, solo cuántos participan, sin nombre. Lo que no se puede ver se excluye de toda lista, filtro, búsqueda, total, Excel, PDF, aviso y correo, sin decir que falta algo: calificaciones, matriculados, certificados y sus PDF, perfil, tablero, reportes, envíos programados, rutas, recordatorios, envíos, prácticas, repasos, encuestas, reseñas y comunidades del curso. Las cifras van aparte (GET /reportes/cursos-privados). Con menos de 5 personas no se da el número, y tampoco cuántas terminaron si las que faltan son menos de 5. En una empresa cliente el curso sensible no entra ni al total de la persona. Cada persona ve todo lo suyo y el titular, los avances de su familia. El admin_aseguradora y el superadmin conservan el detalle.",
+     "mensaje": "«Por privacidad, este curso muestra solo cantidades.» / Empresa cliente: «Por privacidad, los cursos de salud muestran solo cantidades.» / «Menos de 5 personas» / «No se muestra por privacidad» / Función que una empresa cliente no usa → 403 SIN_PERMISO. Un registro reservado → 404 NO_ENCONTRADO.",
+     "capa": "API+UI",
+     "http": "403 / 404"
     }
    ]
   },
@@ -8883,6 +8917,13 @@
      "reglas": "RN-REP-01, RN-REP-04, RN-CER-04, RN-CER-07"
     },
     {
+     "metodo": "GET",
+     "ruta": "/reportes/cursos-privados",
+     "descripcion": "Cifras de los cursos de los que quien consulta solo ve cantidades: nivel (detalle, sensibles o cantidades), mensaje, cursos con personas y terminaron (valor o nulo, y su texto) y, en una empresa cliente, familiares. Con el detalle completo, cursos vacío (T-172 #625).",
+     "roles": "SU AE AA SA",
+     "reglas": "RN-SEG-15, RN-ORG-10"
+    },
+    {
      "metodo": "POST",
      "ruta": "/reportes/avance/pdf",
      "descripcion": "Genera el PDF en el servidor, con el diseño de la vista imprimible: crea una exportacion reporte_avance_pdf y responde 202; se consulta con GET /exportaciones/{id}. Lo usan los envíos programados y la API. Para AA y SA empresa_id es obligatorio (P-99 #197, P-101 #199).",
@@ -11219,6 +11260,216 @@
      ],
      "datos": "",
      "nota": "decisión #58: los permisos se suman."
+    },
+    {
+     "id": "CP-SEG-23",
+     "titulo": "Nivel de privacidad según el rol y la empresa",
+     "actor": "Admin empresa, supervisor",
+     "reglas": "RN-SEG-15, RN-ORG-10",
+     "prioridad": "Alta",
+     "dado": "una aseguradora de seguros y una IAFAS con un plan y una empresa cliente",
+     "pasos": [
+      "Consulta la API con cada rol"
+     ],
+     "esperado": [
+      "En seguros todos ven el detalle",
+      "En un plan, el admin y el supervisor ven solo cantidades de los cursos sensibles",
+      "En una empresa cliente ven solo cantidades de todos los cursos"
+     ],
+     "datos": "",
+     "nota": ""
+    },
+    {
+     "id": "CP-SEG-24",
+     "titulo": "En un plan solo se reservan los cursos sensibles",
+     "actor": "Admin empresa",
+     "reglas": "RN-SEG-15",
+     "prioridad": "Alta",
+     "dado": "un plan con un curso sensible y uno corriente",
+     "pasos": [
+      "Consulta los cursos del plan"
+     ],
+     "esperado": [
+      "El corriente sale con su detalle",
+      "Del sensible salen solo las cifras"
+     ],
+     "datos": "",
+     "nota": ""
+    },
+    {
+     "id": "CP-SEG-25",
+     "titulo": "Con menos de 5 personas no hay número",
+     "actor": "Admin empresa, supervisor",
+     "reglas": "RN-SEG-15",
+     "prioridad": "Alta",
+     "dado": "un curso sensible con 4 personas y otro con 12, de las que faltan 3",
+     "pasos": [
+      "Consulta sus cifras"
+     ],
+     "esperado": [
+      "En el primero dice «Menos de 5 personas»",
+      "En el segundo dice cuántas lo llevan y, en cuántas terminaron, «No se muestra por privacidad»"
+     ],
+     "datos": "",
+     "nota": ""
+    },
+    {
+     "id": "CP-SEG-26",
+     "titulo": "Las cifras de una empresa cliente no se deducen",
+     "actor": "Admin empresa",
+     "reglas": "RN-SEG-15, RN-ORG-10",
+     "prioridad": "Alta",
+     "dado": "una empresa cliente con familiares y un curso con menos de 5 personas",
+     "pasos": [
+      "Suma y resta las cifras de sus cursos y sus totales"
+     ],
+     "esperado": [
+      "Los familiares no entran a las cifras de los cursos",
+      "El curso con menos de 5 no entra a ningún total",
+      "Si un solo curso queda sin dato, también se reserva el siguiente más pequeño"
+     ],
+     "datos": "",
+     "nota": ""
+    },
+    {
+     "id": "CP-SEG-27",
+     "titulo": "El curso sensible no aparece en ninguna salida",
+     "actor": "Admin empresa, supervisor",
+     "reglas": "RN-SEG-15",
+     "prioridad": "Alta",
+     "dado": "un plan de salud con 13 afiliados en un curso sensible (7 lo terminaron) y en uno corriente",
+     "pasos": [
+      "Consulta calificaciones, certificados, perfil, tablero, reportes, rutas, encuestas, repasos, prácticas, reseñas, envíos y comunidades"
+     ],
+     "esperado": [
+      "Ninguna respuesta nombra el curso sensible ni a quien lo lleva",
+      "El curso corriente sale con sus 13 personas"
+     ],
+     "datos": "",
+     "nota": ""
+    },
+    {
+     "id": "CP-SEG-28",
+     "titulo": "Cantidades del curso sensible",
+     "actor": "Admin empresa, supervisor",
+     "reglas": "RN-SEG-15",
+     "prioridad": "Alta",
+     "dado": "un plan de salud con 13 afiliados en un curso sensible (7 lo terminaron) y en uno corriente",
+     "pasos": [
+      "Consulta GET /v1/reportes/cursos-privados"
+     ],
+     "esperado": [
+      "Dice que 13 personas lo llevan y 7 lo terminaron",
+      "El mensaje es «Por privacidad, este curso muestra solo cantidades.»"
+     ],
+     "datos": "",
+     "nota": ""
+    },
+    {
+     "id": "CP-SEG-29",
+     "titulo": "Registros reservados de otra persona",
+     "actor": "Admin empresa",
+     "reglas": "RN-SEG-15",
+     "prioridad": "Alta",
+     "dado": "un plan de salud con 13 afiliados en un curso sensible (7 lo terminaron) y en uno corriente",
+     "pasos": [
+      "Pide el PDF y el reenvío de un certificado del curso sensible",
+      "Da un intento extra en una matrícula de ese curso",
+      "Abre la comunidad de ese curso"
+     ],
+     "esperado": [
+      "Todo responde 404"
+     ],
+     "datos": "",
+     "nota": ""
+    },
+    {
+     "id": "CP-SEG-30",
+     "titulo": "El afiliado ve todo lo suyo",
+     "actor": "Trabajador",
+     "reglas": "RN-SEG-15",
+     "prioridad": "Alta",
+     "dado": "un plan de salud con 13 afiliados en un curso sensible (7 lo terminaron) y en uno corriente",
+     "pasos": [
+      "Consulta GET /v1/me/matriculas",
+      "Consulta GET /v1/me/certificados"
+     ],
+     "esperado": [
+      "Ve el curso sensible, su avance y su certificado"
+     ],
+     "datos": "",
+     "nota": ""
+    },
+    {
+     "id": "CP-SEG-31",
+     "titulo": "La administradora de la IAFAS y NOVIT conservan el detalle",
+     "actor": "Admin aseguradora, superadmin",
+     "reglas": "RN-SEG-15",
+     "prioridad": "Alta",
+     "dado": "un plan de salud con 13 afiliados en un curso sensible (7 lo terminaron) y en uno corriente",
+     "pasos": [
+      "Consulta las calificaciones del curso sensible"
+     ],
+     "esperado": [
+      "Ve a cada persona con su nota"
+     ],
+     "datos": "",
+     "nota": ""
+    },
+    {
+     "id": "CP-SEG-32",
+     "titulo": "La empresa cliente no ve cursos, notas ni familiares",
+     "actor": "Admin empresa, supervisor",
+     "reglas": "RN-SEG-15, RN-ORG-10",
+     "prioridad": "Alta",
+     "dado": "una empresa cliente con 12 titulares en dos cursos, 6 los terminaron, y un familiar",
+     "pasos": [
+      "Consulta las mismas salidas de CP-SEG-27",
+      "Abre la ficha del familiar"
+     ],
+     "esperado": [
+      "Ninguna respuesta nombra un curso junto a una persona ni al familiar",
+      "La ficha del familiar responde 404"
+     ],
+     "datos": "",
+     "nota": ""
+    },
+    {
+     "id": "CP-SEG-33",
+     "titulo": "La empresa cliente ve cantidades",
+     "actor": "Admin empresa",
+     "reglas": "RN-SEG-15, RN-ORG-10",
+     "prioridad": "Alta",
+     "dado": "una empresa cliente con 12 titulares en dos cursos, 6 los terminaron, y un familiar",
+     "pasos": [
+      "Abre la ficha de un titular",
+      "Consulta GET /v1/reportes/cursos-privados y los resultados de la encuesta",
+      "Matricula a una persona y pide el Excel de calificaciones"
+     ],
+     "esperado": [
+      "Por persona ve cuántos cursos tiene y cuántos terminó",
+      "Por curso ve 12 personas y 6 que terminaron, y de los familiares «Menos de 5 personas»",
+      "La encuesta no muestra comentarios",
+      "Matricular y exportar responden 403"
+     ],
+     "datos": "",
+     "nota": ""
+    },
+    {
+     "id": "CP-SEG-34",
+     "titulo": "En seguros no cambia nada",
+     "actor": "Admin empresa",
+     "reglas": "RN-SEG-15, RN-ORG-09",
+     "prioridad": "Alta",
+     "dado": "una empresa cliente de una aseguradora de seguros con 13 trabajadores en un curso",
+     "pasos": [
+      "Consulta calificaciones, perfil, avance, certificados y matriculados"
+     ],
+     "esperado": [
+      "Ve a cada persona con su curso, su nota y su certificado"
+     ],
+     "datos": "",
+     "nota": ""
     }
    ]
   },
@@ -18356,7 +18607,7 @@
    "AA": "aseguradora",
    "SA": "todo",
    "endpoints": "GET /calificaciones/resumen, GET /calificaciones",
-   "notas": ""
+   "notas": "En una IAFAS, RN-SEG-15 limita lo que ven el admin de empresa y el supervisor (T-172 #625)."
   },
   {
    "clave": "calificacion.exportar",
@@ -18366,7 +18617,7 @@
    "AA": "aseguradora",
    "SA": "todo",
    "endpoints": "POST /calificaciones/exportaciones, GET /exportaciones/{id}",
-   "notas": "Para el admin_aseguradora y el superadmin la exportación es de una empresa, con empresa_id; solo quien la pidió ve GET /exportaciones/{id} (P-99 #197, P-128 #231)."
+   "notas": "Para el admin_aseguradora y el superadmin la exportación es de una empresa, con empresa_id; solo quien la pidió ve GET /exportaciones/{id} (P-99 #197, P-128 #231). En una IAFAS, RN-SEG-15 limita lo que ven el admin de empresa y el supervisor (T-172 #625)."
   },
   {
    "clave": "encuesta.configurar",
@@ -18386,7 +18637,7 @@
    "AA": "aseguradora (solo promedios, NPS e informe)",
    "SA": "todo",
    "endpoints": "GET /encuestas/resultados, POST /encuestas/informe",
-   "notas": "Sin comentarios ni respuestas individuales para la aseguradora."
+   "notas": "Sin comentarios ni respuestas individuales para la aseguradora. En una IAFAS, RN-SEG-15 limita lo que ven el admin de empresa y el supervisor (T-172 #625)."
   },
   {
    "clave": "comunidad.moderar",
@@ -18416,7 +18667,7 @@
    "AA": "aseguradora",
    "SA": "todo",
    "endpoints": "GET /reportes/avance, GET /reportes/cursos, GET /reportes/certificados, GET /repasos/resultados, GET /practicas/reporte",
-   "notas": ""
+   "notas": "En una IAFAS, RN-SEG-15 limita lo que ven el admin de empresa y el supervisor (T-172 #625)."
   },
   {
    "clave": "tablero.ver",
@@ -18426,7 +18677,7 @@
    "AA": "aseguradora",
    "SA": "todo",
    "endpoints": "GET /tablero",
-   "notas": "Derivada de la columna Roles de la API (método de la decisión #6)."
+   "notas": "Derivada de la columna Roles de la API (método de la decisión #6). En una IAFAS, RN-SEG-15 limita lo que ven el admin de empresa y el supervisor (T-172 #625)."
   },
   {
    "clave": "reporte.programar",
@@ -18546,7 +18797,7 @@
    "AA": "aseguradora",
    "SA": "todo",
    "endpoints": "GET /usuarios",
-   "notas": ""
+   "notas": "En una IAFAS, RN-SEG-15 limita lo que ven el admin de empresa y el supervisor (T-172 #625)."
   },
   {
    "clave": "ruta.gestionar",
@@ -18566,7 +18817,7 @@
    "AA": "—",
    "SA": "todo",
    "endpoints": "POST /matriculas, GET /cursos/{id}/matriculas",
-   "notas": "GET /cursos/{id}/matriculas, decisión #182."
+   "notas": "GET /cursos/{id}/matriculas, decisión #182. En una IAFAS, RN-SEG-15 limita lo que ven el admin de empresa y el supervisor (T-172 #625)."
   },
   {
    "clave": "certificado.ver",
@@ -18576,7 +18827,7 @@
    "AA": "—",
    "SA": "todo",
    "endpoints": "GET /certificados/{id}/pdf, GET /certificados, POST /certificados/{id}/reenviar",
-   "notas": "La lista y el reenvío del admin, sin dárselos al supervisor ni al admin_aseguradora (P-98, #196)."
+   "notas": "La lista y el reenvío del admin, sin dárselos al supervisor ni al admin_aseguradora (P-98, #196). En una IAFAS, RN-SEG-15 limita lo que ven el admin de empresa y el supervisor (T-172 #625)."
   },
   {
    "clave": "automatizacion.gestionar",
@@ -18616,7 +18867,7 @@
    "AA": "aseguradora",
    "SA": "todo",
    "endpoints": "POST /reportes/avance/pdf, GET /reportes/cumplimiento-sunafil, POST /reportes/avance/excel",
-   "notas": "El supervisor no exporta (P-101, #199). Para el admin_aseguradora la exportación es de una empresa, con empresa_id (P-99, #197)."
+   "notas": "El supervisor no exporta (P-101, #199). Para el admin_aseguradora la exportación es de una empresa, con empresa_id (P-99, #197). En una IAFAS, RN-SEG-15 limita lo que ven el admin de empresa y el supervisor (T-172 #625)."
   },
   {
    "clave": "activacion.ver",
