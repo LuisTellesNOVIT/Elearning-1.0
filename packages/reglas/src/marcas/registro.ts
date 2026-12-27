@@ -1,0 +1,196 @@
+/**
+ * T-172 (#625): marcas del portal, por `aseguradora.clave`. Es la fuente única de paleta, lema y
+ * nombre: la usan la web y la API (correos y PDF). RN-ORG-07: la marca la define la aseguradora, nunca
+ * la empresa.
+ */
+import type { TipoAseguradora } from './vocabulario.js';
+
+/** Mismas claves que `marca.colores` de `@novit/ui`. */
+export interface PaletaMarca {
+  primario: string;
+  primarioOscuro: string;
+  noche: string;
+  profundo: string;
+  claro: string;
+  velo: string;
+  texto: string;
+  textoSecundario: string;
+  menuTexto: string;
+  menuGrupo: string;
+  menuApoyo: string;
+  menuFicha: string;
+  borde: string;
+  bordeControl: string;
+  superficie: string;
+  fondo: string;
+  fondoResaltado: string;
+  exito: string;
+  exitoTexto: string;
+  exitoFondo: string;
+  advertencia: string;
+  advertenciaTexto: string;
+  advertenciaFondo: string;
+  errorTexto: string;
+  errorFondo: string;
+  foco: string;
+}
+
+/** Tonos que solo usan los correos. */
+export interface PaletaCorreo {
+  borde: string;
+  /** Fondo alrededor de la tarjeta. */
+  fondo: string;
+  /** Pista de una barra de avance sobre el velo. */
+  pista: string;
+  /** Pista de una barra sobre la franja oscura. */
+  pistaOscura: string;
+  /** Texto de apoyo sobre la franja oscura. */
+  apoyoOscuro: string;
+  /** Texto del pie. */
+  pie: string;
+}
+
+export interface LogoMarca {
+  /** Ruta pública de la web, versión a color. */
+  color: string;
+  blanco: string;
+  ancho: number;
+  alto: number;
+}
+
+export interface MarcaPortal {
+  /** `aseguradora.clave`. */
+  clave: string;
+  tipo: TipoAseguradora;
+  /** Nombre comercial que se muestra. */
+  nombre: string;
+  nombrePortal: string;
+  lema: string;
+  /** Pie de correos y documentos. */
+  pie: string;
+  operador: string;
+  colores: PaletaMarca;
+  correo: PaletaCorreo;
+  /** Nulo: se muestra el nombre en texto. */
+  logo: LogoMarca | null;
+}
+
+const OPERADOR = 'NOVIT Learning';
+
+/** Estados: iguales en todas las marcas, para que el rojo y el ámbar signifiquen lo mismo. */
+const AVISOS = {
+  advertencia: '#F59E0B',
+  advertenciaTexto: '#9A4A07',
+  advertenciaFondo: '#FFF3E0',
+  errorTexto: '#B4303A',
+  errorFondo: '#FDECEE',
+} as const;
+
+const feseguros: MarcaPortal = {
+  clave: 'feseguros',
+  tipo: 'seguros',
+  nombre: 'FeSeguros',
+  nombrePortal: 'Escuela de Prevención',
+  lema: 'Aprende a trabajar seguro y vuelve bien a casa.',
+  pie: 'Escuela de Prevención FeSeguros · Plataforma operada por NOVIT Learning',
+  operador: OPERADOR,
+  colores: {
+    primario: '#287DA1',
+    primarioOscuro: '#1F6283',
+    noche: '#0B2A3A',
+    profundo: '#123F55',
+    claro: '#AED4E6',
+    velo: '#EEF6FA',
+    texto: '#132F3E',
+    textoSecundario: '#52697B',
+    menuTexto: '#C9DEEA',
+    menuGrupo: '#7FA3B8',
+    menuApoyo: '#8FB3C7',
+    menuFicha: '#1A3746',
+    borde: '#E3EAF1',
+    bordeControl: '#7A8FA3',
+    superficie: '#FFFFFF',
+    fondo: '#F3F6F9',
+    fondoResaltado: '#EEF6FA',
+    exito: '#16A673',
+    exitoTexto: '#0E7A56',
+    exitoFondo: '#E3F6EF',
+    ...AVISOS,
+    foco: '#1F6283',
+  },
+  correo: {
+    borde: '#DCE5EC',
+    fondo: '#E9EFF4',
+    pista: '#D7E7EF',
+    pistaOscura: '#4C819C',
+    apoyoOscuro: '#DCEBF3',
+    pie: '#C9DEEA',
+  },
+  logo: {
+    color: '/marca/feseguros-logo-pantalla.png',
+    blanco: '/marca/feseguros-logo-blanco-pantalla.png',
+    ancho: 607,
+    alto: 138,
+  },
+};
+
+const sanna: MarcaPortal = {
+  clave: 'sanna',
+  tipo: 'iafas',
+  nombre: 'SANNA',
+  nombrePortal: 'Escuela de Salud',
+  lema: 'Aprende a cuidarte y a cuidar a los tuyos.',
+  pie: 'Escuela de Salud SANNA · Plataforma operada por NOVIT Learning',
+  operador: OPERADOR,
+  colores: {
+    primario: '#007A41',
+    primarioOscuro: '#005C31',
+    noche: '#003D22',
+    profundo: '#00512D',
+    claro: '#A9E0C2',
+    velo: '#EDF8F2',
+    texto: '#1C1C1C',
+    textoSecundario: '#4F6358',
+    menuTexto: '#CDEBDB',
+    menuGrupo: '#86BFA2',
+    menuApoyo: '#98CDB1',
+    menuFicha: '#0F492F',
+    borde: '#DFEBE4',
+    bordeControl: '#728C7E',
+    superficie: '#FFFFFF',
+    fondo: '#F4F8F6',
+    fondoResaltado: '#EDF8F2',
+    exito: '#01A355',
+    exitoTexto: '#00703C',
+    exitoFondo: '#E0F5EA',
+    ...AVISOS,
+    foco: '#005C31',
+  },
+  correo: {
+    borde: '#D8E8DF',
+    fondo: '#E8F1EC',
+    pista: '#D2EADD',
+    pistaOscura: '#3D8562',
+    apoyoOscuro: '#DAF0E4',
+    pie: '#CDEBDB',
+  },
+  // Mientras no llegue el archivo oficial se muestra el nombre en texto.
+  logo: null,
+};
+
+/** Marca de siempre: la que se usa si una base trae una clave que aún no tiene paleta. */
+export const CLAVE_MARCA_PREDETERMINADA = 'feseguros';
+
+export const MARCAS: Readonly<Record<string, MarcaPortal>> = { feseguros, sanna };
+
+/** Formato de `aseguradora.clave` y de la ruta `/<clave>/ingresar`. */
+export const CLAVE_MARCA_REGEX = /^[a-z][a-z0-9-]{1,29}$/;
+
+export function esClaveMarca(clave: unknown): clave is string {
+  return typeof clave === 'string' && CLAVE_MARCA_REGEX.test(clave);
+}
+
+/** Marca por clave; sin clave o sin paleta propia, la predeterminada. */
+export function marcaPorClave(clave: string | null | undefined): MarcaPortal {
+  return (clave != null && Object.hasOwn(MARCAS, clave) ? MARCAS[clave] : undefined) ?? feseguros;
+}
