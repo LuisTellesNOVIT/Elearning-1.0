@@ -279,7 +279,7 @@ function sinFrasesAusentes(t: TextoCorreo, v: Readonly<Record<string, string>>):
 export function armarCorreoDePlantilla(
   p: PlantillaCorreo,
   plataforma: Pick<AjustePlataforma, 'asunto' | 'mensaje' | 'boton'> | null,
-  datos: Pick<CorreoParaArmar, 'variables' | 'webOrigen'>,
+  datos: Pick<CorreoParaArmar, 'variables' | 'webOrigen' | 'marca'>,
 ): CorreoArmado {
   const editado = textoDelCorreo(p, plataforma);
   const completo = variablesDeCorreo(
@@ -302,6 +302,7 @@ export function armarMuestraCorreo(
   p: PlantillaCorreo,
   plataforma: Pick<AjustePlataforma, 'asunto' | 'mensaje' | 'boton'> | null,
   webOrigen: string,
+  marca: string | null = null,
 ): CorreoArmado {
   const texto = textoDelCorreo(p, plataforma);
   const variables = ejemploCorreo(p);
@@ -320,6 +321,7 @@ export function armarMuestraCorreo(
     boton: personal ? null : texto.boton,
     variables,
     webOrigen,
+    marca,
   });
 }
 

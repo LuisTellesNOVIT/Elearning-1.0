@@ -3,7 +3,7 @@
  * nombre: la usan la web y la API (correos y PDF). RN-ORG-07: la marca la define la aseguradora, nunca
  * la empresa.
  */
-import type { TipoAseguradora } from './vocabulario.js';
+import { conVocabulario, type TipoAseguradora } from './vocabulario.js';
 
 /** Mismas claves que `marca.colores` de `@novit/ui`. */
 export interface PaletaMarca {
@@ -69,8 +69,12 @@ export interface MarcaPortal {
   /** Pie de correos y documentos. */
   pie: string;
   operador: string;
+  /** Color del logo. Decorativo: no se usa en texto ni en controles, porque puede no dar contraste. */
+  acento: string;
   colores: PaletaMarca;
   correo: PaletaCorreo;
+  /** Foto de los correos que no traen la de un curso; nula = sin foto. */
+  fotoCorreo: string | null;
   /** Nulo: se muestra el nombre en texto. */
   logo: LogoMarca | null;
 }
@@ -94,6 +98,7 @@ const feseguros: MarcaPortal = {
   lema: 'Aprende a trabajar seguro y vuelve bien a casa.',
   pie: 'Escuela de Prevención FeSeguros · Plataforma operada por NOVIT Learning',
   operador: OPERADOR,
+  acento: '#287DA1',
   colores: {
     primario: '#287DA1',
     primarioOscuro: '#1F6283',
@@ -126,6 +131,7 @@ const feseguros: MarcaPortal = {
     apoyoOscuro: '#DCEBF3',
     pie: '#C9DEEA',
   },
+  fotoCorreo: '/marca/obra.jpg',
   logo: {
     color: '/marca/feseguros-logo-pantalla.png',
     blanco: '/marca/feseguros-logo-blanco-pantalla.png',
@@ -142,6 +148,7 @@ const sanna: MarcaPortal = {
   lema: 'Aprende a cuidarte y a cuidar a los tuyos.',
   pie: 'Escuela de Salud SANNA · Plataforma operada por NOVIT Learning',
   operador: OPERADOR,
+  acento: '#35AD55',
   colores: {
     primario: '#007A41',
     primarioOscuro: '#005C31',
@@ -158,9 +165,10 @@ const sanna: MarcaPortal = {
     borde: '#DFEBE4',
     bordeControl: '#728C7E',
     superficie: '#FFFFFF',
-    fondo: '#F4F8F6',
+    fondo: '#F7F6F9',
     fondoResaltado: '#EDF8F2',
-    exito: '#01A355',
+    // El verde del logo (#35AD55) da 2.89:1 sobre blanco; las barras piden 3:1.
+    exito: '#2E9F4D',
     exitoTexto: '#00703C',
     exitoFondo: '#E0F5EA',
     ...AVISOS,
@@ -174,8 +182,13 @@ const sanna: MarcaPortal = {
     apoyoOscuro: '#DAF0E4',
     pie: '#CDEBDB',
   },
-  // Mientras no llegue el archivo oficial se muestra el nombre en texto.
-  logo: null,
+  fotoCorreo: null,
+  logo: {
+    color: '/marca/sanna-logo-pantalla.png',
+    blanco: '/marca/sanna-logo-blanco-pantalla.png',
+    ancho: 587,
+    alto: 191,
+  },
 };
 
 /** Marca de siempre: la que se usa si una base trae una clave que aún no tiene paleta. */
@@ -193,4 +206,16 @@ export function esClaveMarca(clave: unknown): clave is string {
 /** Marca por clave; sin clave o sin paleta propia, la predeterminada. */
 export function marcaPorClave(clave: string | null | undefined): MarcaPortal {
   return (clave != null && Object.hasOwn(MARCAS, clave) ? MARCAS[clave] : undefined) ?? feseguros;
+}
+
+/**
+ * Texto escrito para la marca predeterminada, dicho por otra: su portal, su nombre y su vocabulario. En
+ * la predeterminada devuelve el mismo texto.
+ */
+export function textoDeMarca(texto: string, m: MarcaPortal): string {
+  if (m.clave === CLAVE_MARCA_PREDETERMINADA) return texto;
+  return conVocabulario(
+    texto.replaceAll(feseguros.nombrePortal, m.nombrePortal).replaceAll(feseguros.nombre, m.nombre),
+    m.tipo,
+  );
 }
