@@ -3,12 +3,14 @@ import { Alerta, Cargando, Silueta, Tarjeta } from '@novit/ui';
 import { useEffect, useState } from 'react';
 import { ErrorApi, pedir, type PermisoCatalogo, type RolCatalogo } from './api';
 import estilos from './usuarios.module.css';
+import { useTexto } from '../../../components/marca';
 
 /**
  * Roles del sistema y sus permisos (decisiones #6 y #58). Solo lectura: no hay roles
  * personalizados; los roles de cada usuario se asignan desde la lista de usuarios.
  */
 export function RolesPermisos() {
+  const tx = useTexto();
   const [roles, setRoles] = useState<RolCatalogo[] | null>(null);
   const [permisos, setPermisos] = useState<Map<string, string>>(new Map());
   const [error, setError] = useState<string | null>(null);
@@ -35,8 +37,9 @@ export function RolesPermisos() {
   return (
     <div className="usuarios-roles">
       <p className="fs-campo__ayuda">
-        Los roles son fijos. Un usuario puede tener varios; el supervisor ve solo los datos de su
-        sede.
+        {tx(
+          'Los roles son fijos. Un usuario puede tener varios; el supervisor ve solo los datos de su sede.',
+        )}
       </p>
       <div className={estilos.roles}>
         {roles.map((rol) => (

@@ -18,6 +18,7 @@ import {
 import estilos from './cursos.module.css';
 import tabla from '../comun/tabla.module.css';
 import { useRutasEditor } from './rutas-editor';
+import { useTexto } from '../../../components/marca';
 
 const OPCIONES_ESTADO = (Object.keys(ESTADOS) as EstadoCurso[]).map((e) => ({
   valor: e,
@@ -179,6 +180,7 @@ function ListaCursos() {
  * crea sin empresa: queda en el catálogo general (HU-S02, #91).
  */
 export function FormularioCurso({ alCancelar }: { alCancelar: () => void }) {
+  const tx = useTexto();
   const router = useRouter();
   const rutas = useRutasEditor();
   const [categorias, setCategorias] = useState<Categoria[]>([]);
@@ -278,7 +280,7 @@ export function FormularioCurso({ alCancelar }: { alCancelar: () => void }) {
         }}
       />
       <Casilla
-        etiqueta="Para puestos de alto riesgo"
+        etiqueta={tx('Para puestos de alto riesgo')}
         checked={datos.alto_riesgo}
         onChange={(e) => {
           setDatos({ ...datos, alto_riesgo: e.target.checked });

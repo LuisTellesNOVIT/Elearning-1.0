@@ -10,6 +10,7 @@ import { type SubmitEvent, useId, useState } from 'react';
 import { type Curso, enviarJson, ErrorApi, pedir } from '../api';
 import estilos from '../cursos.module.css';
 import { SelectorArchivo } from './selector-archivo';
+import { useTexto } from '../../../../components/marca';
 
 /** Un punto por línea. */
 const lineas = (texto: string): string[] =>
@@ -34,6 +35,7 @@ export function FichaCurso({
   editable: boolean;
   alGuardar: (curso: Curso, texto: string) => void;
 }) {
+  const tx = useTexto();
   const idAprendizajes = useId();
   const [datos, setDatos] = useState({
     instructor_nombre: curso.instructor_nombre ?? '',
@@ -98,7 +100,7 @@ export function FichaCurso({
   return (
     <Tarjeta titulo="Ficha del curso" nivelTitulo={2}>
       <p className={estilos.ayuda}>
-        Opcional. Lo que dejes vacío no se muestra al trabajador en el detalle del curso.
+        {tx('Opcional. Lo que dejes vacío no se muestra al trabajador en el detalle del curso.')}
       </p>
       <form className={estilos.formulario} onSubmit={(e) => void guardar(e)} noValidate>
         {general !== null ? (
@@ -122,7 +124,7 @@ export function FichaCurso({
             etiqueta="Cargo o especialidad del instructor"
             maxLength={LIMITES_FICHA.instructor}
             disabled={!editable}
-            placeholder="Instructora · Especialista SST"
+            placeholder={tx('Instructora · Especialista SST')}
             value={datos.instructor_cargo}
             error={error?.campo('instructor_cargo')}
             onChange={(e) => {

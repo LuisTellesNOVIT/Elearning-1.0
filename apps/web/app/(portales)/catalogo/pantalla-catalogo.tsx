@@ -57,6 +57,7 @@ const NIVEL: Record<string, string> = {
 const PAUSA_BUSQUEDA_MS = 300;
 
 function Catalogo({ puesto }: { puesto: string | null }) {
+  const tx = useTexto();
   // Búsqueda de la cabecera (T-85 #440): llega en `?q=`.
   const qUrl = (useSearchParams().get('q') ?? '').trim().slice(0, MAXIMO_BUSQUEDA);
   const [qVista, setQVista] = useState(qUrl);
@@ -162,7 +163,7 @@ function Catalogo({ puesto }: { puesto: string | null }) {
       datos={[
         `${duracion(c.duracion_min)} · Nivel ${NIVEL[c.nivel] ?? c.nivel}`,
         // En un plan de salud todos los cursos son de su aseguradora: no se distingue.
-        ...(deSalud ? [] : [c.propio ? 'Curso de tu empresa' : 'Catálogo general']),
+        ...(deSalud ? [] : [c.propio ? tx('Curso de tu empresa') : 'Catálogo general']),
       ]}
       proximamente={c.estado === 'anunciado'}
       avance={c.mi_matricula?.avance_pct}
@@ -190,7 +191,7 @@ function Catalogo({ puesto }: { puesto: string | null }) {
       <p className={estilos.introduccion}>
         {deSalud
           ? 'Cursos para ti y tu familia. Inscríbete en los que te interesen.'
-          : 'Cursos disponibles para tu empresa. Inscríbete en los que te interesen.'}
+          : tx('Cursos disponibles para tu empresa. Inscríbete en los que te interesen.')}
       </p>
 
       <div className={filtros.barra} role="search">
@@ -224,7 +225,7 @@ function Catalogo({ puesto }: { puesto: string | null }) {
               onChange={(e) => {
                 alEscribir(e.target.value);
               }}
-              placeholder={deSalud ? 'Busca: presión, fiebre…' : 'Curso o código (EPP, RCP…)'}
+              placeholder={deSalud ? 'Busca: presión, fiebre…' : tx('Curso o código (EPP, RCP…)')}
             />
           </div>
           <label htmlFor={idDuracion} className={filtros.oculto}>
@@ -279,17 +280,18 @@ function Catalogo({ puesto }: { puesto: string | null }) {
             <section className={estilos.recomendados} aria-labelledby={idRecomendados}>
               <div>
                 <h2 id={idRecomendados} className={estilos.recomendadosTitulo}>
-                  {deSalud ? 'Recomendados para ti' : 'Recomendados para tu puesto'}
+                  {deSalud ? 'Recomendados para ti' : tx('Recomendados para tu puesto')}
                 </h2>
                 {puesto && !deSalud ? (
                   <p className={estilos.introduccion}>
-                    Cursos de las rutas de tu puesto: <strong>{puesto}</strong>.
+                    {tx('Cursos de las rutas de tu puesto: ')}
+                    <strong>{puesto}</strong>.
                   </p>
                 ) : null}
               </div>
               <ul
                 className={tarjetas.grilla}
-                aria-label={deSalud ? 'Recomendados para ti' : 'Recomendados para tu puesto'}
+                aria-label={deSalud ? 'Recomendados para ti' : tx('Recomendados para tu puesto')}
               >
                 {delPuesto.map((c) => (
                   <li key={c.id}>{tarjeta(c, 3)}</li>

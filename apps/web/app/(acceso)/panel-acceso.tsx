@@ -6,7 +6,7 @@
  */
 import { LogoAseguradora, PieOperador } from '@novit/ui';
 import { type ReactNode, useEffect, useState } from 'react';
-import { useMarca } from '../../components/marca';
+import { useTexto, useMarca } from '../../components/marca';
 import { aseguradoraDe } from '../../lib/marca';
 import { llamarApi } from '../../lib/sesion';
 
@@ -49,15 +49,18 @@ function VistaPlataforma() {
 }
 
 function PortadaFeSeguros() {
+  const tx = useTexto();
   return (
-    <section className="acceso__portada" aria-label="Escuela de Prevención FeSeguros">
+    <section className="acceso__portada" aria-label={tx('Escuela de Prevención FeSeguros')}>
       {/* En el celular la portada está oculta: el logo blanco no se descarga (bug #400). */}
       <LogoAseguradora variante="blanco" alto={44} diferido />
       <VistaPlataforma />
       <div className="acceso__mensaje">
         <p className="acceso__lema">Capacitación que te protege a ti y a tu familia</p>
         <p className="acceso__descripcion">
-          Escuela de Prevención: tus cursos de seguridad y salud en el trabajo, desde tu celular.
+          {tx(
+            'Escuela de Prevención: tus cursos de seguridad y salud en el trabajo, desde tu celular.',
+          )}
         </p>
         <p className="acceso__novit">
           Plataforma operada por

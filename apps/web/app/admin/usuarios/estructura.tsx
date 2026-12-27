@@ -11,6 +11,7 @@ import {
   type Puesto,
   type Sede,
 } from './api';
+import { useTexto } from '../../../components/marca';
 
 type Tipo = 'sedes' | 'areas' | 'puestos';
 
@@ -103,6 +104,7 @@ function Bloque({
   puedeGestionar: boolean;
   alCambiar: () => void;
 }) {
+  const tx = useTexto();
   const { titulo, campo, agregado } = TITULOS[tipo];
   const [error, setError] = useState<ErrorApi | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -243,7 +245,7 @@ function Bloque({
                 required
                 error={error?.campo('nivel') ?? null}
               />
-              <Casilla name="alto_riesgo" value="si" etiqueta="Puesto de alto riesgo" />
+              <Casilla name="alto_riesgo" value="si" etiqueta={tx('Puesto de alto riesgo')} />
             </>
           ) : null}
           <Boton type="submit" variante="secundario" cargando={guardando}>
@@ -270,6 +272,7 @@ function EditarFila({
   alCancelar: () => void;
   alGuardar: (nombre: string) => void;
 }) {
+  const tx = useTexto();
   const [error, setError] = useState<ErrorApi | null>(null);
   const [guardando, setGuardando] = useState(false);
   const formulario = useRef<HTMLFormElement>(null);
@@ -361,7 +364,7 @@ function EditarFila({
           <Casilla
             name="alto_riesgo"
             value="si"
-            etiqueta="Puesto de alto riesgo"
+            etiqueta={tx('Puesto de alto riesgo')}
             defaultChecked={fila.alto_riesgo}
           />
         </>

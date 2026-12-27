@@ -59,6 +59,7 @@ import {
 import { cuandoFue, miles } from '../../../lib/logros';
 import type { Respuesta } from '../../../lib/sesion';
 import estilos from './comunidades.module.css';
+import { useTexto } from '../../../components/marca';
 
 const ETIQUETA_TIPO: Readonly<Record<TipoPublicacion, { icono: NombreIcono; nombre: string }>> = {
   pregunta: { icono: 'banco', nombre: 'Pregunta' },
@@ -91,6 +92,7 @@ export function PantallaComunidades() {
 }
 
 function Comunidades() {
+  const tx = useTexto();
   const [lista, setLista] = useState<Comunidad[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [actual, setActual] = useState<string | null>(null);
@@ -142,7 +144,9 @@ function Comunidades() {
     <div className={estilos.pantalla}>
       {lista.length === 0 ? (
         <Alerta tono="info">
-          Aún no perteneces a ninguna comunidad. Tu empresa te agrega a las de tu sede y tus cursos.
+          {tx(
+            'Aún no perteneces a ninguna comunidad. Tu empresa te agrega a las de tu sede y tus cursos.',
+          )}
         </Alerta>
       ) : (
         <nav aria-label="Tus comunidades" className={estilos.navChips}>
@@ -390,6 +394,7 @@ function clasePuesto(r: PosicionRanking, indice: number): string {
 }
 
 function Ranking({ puestos }: { puestos: PosicionRanking[] | null }) {
+  const tx = useTexto();
   const [completo, setCompleto] = useState(false);
   const todos = (puestos ?? []).slice(0, 10);
   const visibles = completo ? todos : todos.filter((r, i) => i < PUESTOS_VISIBLES || r.soy_yo);
@@ -441,8 +446,9 @@ function Ranking({ puestos }: { puestos: PosicionRanking[] | null }) {
       <details className={estilos.detalle}>
         <summary>¿Cómo se suman los puntos?</summary>
         <p className={estilos.nota}>
-          Puntos de comunidad de los últimos 30 días en tu empresa: +15 por publicar o responder,
-          hasta 5 aportes al día.
+          {tx(
+            'Puntos de comunidad de los últimos 30 días en tu empresa: +15 por publicar o responder, hasta 5 aportes al día.',
+          )}
         </p>
       </details>
     </section>

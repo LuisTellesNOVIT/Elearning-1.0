@@ -14,6 +14,7 @@ import {
 } from './api';
 import { CalendarioRepasos, CelularRepaso } from './vista-repaso';
 import estilos from './repasos.module.css';
+import { useTexto } from '../../../components/marca';
 
 const ALCANCES: readonly { valor: AlcanceRepaso; texto: string }[] = [
   { valor: 'todos', texto: 'Todos' },
@@ -43,6 +44,7 @@ const mensajeDe = (e: unknown) =>
     : 'No pudimos guardar los cambios. Inténtalo de nuevo.';
 
 export function ConfiguracionRepasos({ inicial }: { inicial: ConfiguracionRepaso }) {
+  const tx = useTexto();
   const [guardada, setGuardada] = useState(inicial);
   const [v, setV] = useState<ValoresRepaso>(() => valoresDe(inicial));
   const [aviso, setAviso] = useState<{ tono: 'exito' | 'error'; texto: string } | null>(null);
@@ -195,7 +197,9 @@ export function ConfiguracionRepasos({ inicial }: { inicial: ConfiguracionRepaso
       <Ventana
         abierta={preguntando}
         titulo="¿Volver a la configuración general?"
-        descripcion="Tu empresa dejará la suya y seguirá la de tu aseguradora, también cuando cambie."
+        descripcion={tx(
+          'Tu empresa dejará la suya y seguirá la de tu aseguradora, también cuando cambie.',
+        )}
         alCerrar={() => {
           setPreguntando(false);
         }}
@@ -211,7 +215,9 @@ export function ConfiguracionRepasos({ inicial }: { inicial: ConfiguracionRepaso
             </Boton>
             <Boton
               cargando={ocupado}
-              onClick={() => void enviar(usarGeneral, 'Tu empresa sigue la configuración general.')}
+              onClick={() =>
+                void enviar(usarGeneral, tx('Tu empresa sigue la configuración general.'))
+              }
             >
               Usar la general
             </Boton>
@@ -224,13 +230,15 @@ export function ConfiguracionRepasos({ inicial }: { inicial: ConfiguracionRepaso
 
 /** De quién es lo que se ve (RN-RPS-01). */
 function Origen({ c, alVolver }: { c: ConfiguracionRepaso; alVolver: () => void }) {
+  const tx = useTexto();
   if (c.general) {
     const n = c.empresas_con_propia;
     return (
       <p className={estilos.origen}>
         <Icono nombre="info" tamano={20} />
         <span>
-          <strong>Configuración general.</strong> Vale para todas las empresas
+          <strong>Configuración general.</strong>
+          {tx(' Vale para todas las empresas')}
           {n === 0
             ? '. Cada una puede ajustar la suya.'
             : `, menos ${n === 1 ? '1 que tiene' : `${String(n)} que tienen`} la suya.`}
@@ -242,7 +250,7 @@ function Origen({ c, alVolver }: { c: ConfiguracionRepaso; alVolver: () => void 
     <p className={estilos.origen}>
       <Icono nombre="info" tamano={20} />
       <span>
-        <strong>Tu empresa tiene su propia configuración.</strong>
+        <strong>{tx('Tu empresa tiene su propia configuración.')}</strong>
       </span>
       <Boton variante="secundario" onClick={alVolver}>
         Usar la general
@@ -252,8 +260,8 @@ function Origen({ c, alVolver }: { c: ConfiguracionRepaso; alVolver: () => void 
     <p className={estilos.origen}>
       <Icono nombre="info" tamano={20} />
       <span>
-        <strong>Tu empresa sigue la configuración general.</strong> Si la cambias aquí, tu empresa
-        tendrá la suya.
+        <strong>{tx('Tu empresa sigue la configuración general.')}</strong>
+        {tx(' Si la cambias aquí, tu empresa tendrá la suya.')}
       </span>
     </p>
   );

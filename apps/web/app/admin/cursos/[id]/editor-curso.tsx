@@ -30,6 +30,7 @@ import { EditorModulos } from './editor-modulos';
 import { FichaCurso } from './ficha-editor';
 import { HistorialVersiones } from './historial-versiones';
 import { SelectorArchivo } from './selector-archivo';
+import { useTexto } from '../../../../components/marca';
 
 export type Aviso = { tono: 'exito' | 'error' | 'info'; texto: string } | null;
 
@@ -266,6 +267,7 @@ function InformacionGeneral({
   codigoFijo: boolean;
   alGuardar: (curso: Curso) => void;
 }) {
+  const tx = useTexto();
   const idDescripcion = useId();
   const [categorias, setCategorias] = useState<Categoria[]>([curso.categoria]);
   const [datos, setDatos] = useState({
@@ -402,7 +404,7 @@ function InformacionGeneral({
           }}
         />
         <Casilla
-          etiqueta="Para puestos de alto riesgo"
+          etiqueta={tx('Para puestos de alto riesgo')}
           disabled={!editable}
           checked={datos.alto_riesgo}
           onChange={(e) => {

@@ -30,6 +30,7 @@ import {
 } from './api';
 import estilos from './automatizaciones.module.css';
 import tabla from '../comun/tabla.module.css';
+import { useTexto } from '../../../components/marca';
 
 export function PantallaAutomatizaciones() {
   return (
@@ -62,6 +63,7 @@ interface Aviso {
 }
 
 function ContenidoAutomatizaciones() {
+  const tx = useTexto();
   const [datos, setDatos] = useState<Automatizacion[] | null>(null);
   const [catalogo, setCatalogo] = useState<CatalogoEvento[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -146,7 +148,7 @@ function ContenidoAutomatizaciones() {
 
       <section className={estilos.tarjeta} aria-labelledby="titulo-reglas">
         <h2 id="titulo-reglas" className={estilos.oculto}>
-          Automatizaciones de la empresa
+          {tx('Automatizaciones de la empresa')}
         </h2>
         {/* #343: si la primera carga falla, queda solo la alerta, sin «Cargando…» sin fin. */}
         {datos === null && error === null ? (
@@ -228,10 +230,12 @@ function ContenidoAutomatizaciones() {
       </section>
 
       <p className={estilos.nota}>
-        <span aria-hidden="true">💬 </span>Cada mensaje sale por <b>WhatsApp</b> si el trabajador
-        aceptó recibirlo y la plantilla está aprobada por Meta; si no, por <b>correo</b>, y si no
-        tiene ninguno, queda en la campana de la app. Cada regla avisa una sola vez por curso o
-        certificado, y nada sale de 21:00 a 07:00.
+        <span aria-hidden="true">💬 </span>Cada mensaje sale por <b>WhatsApp</b>
+        {tx(
+          ' si el trabajador aceptó recibirlo y la plantilla está aprobada por Meta; si no, por ',
+        )}
+        <b>correo</b>, y si no tiene ninguno, queda en la campana de la app. Cada regla avisa una
+        sola vez por curso o certificado, y nada sale de 21:00 a 07:00.
       </p>
 
       <Bitacora automatizaciones={datos ?? []} recarga={recargaEnvios} />
@@ -252,6 +256,7 @@ function Editor({
   setFormulario: (f: Formulario) => void;
   alGuardar: (a: Automatizacion, nueva: boolean) => void;
 }) {
+  const tx = useTexto();
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
@@ -302,7 +307,7 @@ function Editor({
         {editando ? 'Editar regla' : 'Crear nueva regla'}
       </h2>
       <p className={estilos.intro}>
-        Cuando ocurra un evento, enviar un mensaje al trabajador — sin escribir código.
+        {tx('Cuando ocurra un evento, enviar un mensaje al trabajador — sin escribir código.')}
       </p>
       <form className={estilos.formulario} onSubmit={(e) => void guardar(e)} noValidate>
         <CampoTexto

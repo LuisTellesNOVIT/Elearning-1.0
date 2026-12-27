@@ -319,8 +319,10 @@ function Indicadores({
         <summary>¿Cómo se calculan los indicadores?</summary>
         <ul>
           <li>
-            <strong>Usuarios activos:</strong> los que no están dados de baja, igual que en
-            Clientes. Incluye a los que aún no activan su cuenta y a los bloqueados.
+            <strong>Usuarios activos:</strong>
+            {tx(
+              ' los que no están dados de baja, igual que en Clientes. Incluye a los que aún no activan su cuenta y a los bloqueados.',
+            )}
           </li>
           <li>
             <strong>Entraron en 30 días:</strong> usuarios activos cuyo último ingreso fue en los

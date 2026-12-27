@@ -50,8 +50,9 @@ import estilos from './clientes.module.css';
  * (RN-ORG-02). Sin planes, pagos, almacenamiento ni «Entrar como soporte» (decisión #45).
  */
 export function PantallaClientes() {
+  const tx = useTexto();
   return (
-    <PortalConSesion portal="consola" titulo="Clientes">
+    <PortalConSesion portal="consola" titulo={tx('Clientes')}>
       {(perfil) => <ContenidoClientes perfil={perfil} />}
     </PortalConSesion>
   );
@@ -60,6 +61,7 @@ export function PantallaClientes() {
 const mensajeDe = (e: unknown, defecto: string) => (e instanceof ErrorApi ? e.message : defecto);
 
 function ContenidoClientes({ perfil }: { perfil: Perfil }) {
+  const tx = useTexto();
   const permitido = perfil.permisos.includes('empresa.listar');
   const puedeCrear = perfil.permisos.includes('empresa.crear');
   const [filtros, setFiltros] = useState<FiltrosClientes>({ page: 1 });
@@ -81,7 +83,7 @@ function ContenidoClientes({ perfil }: { perfil: Perfil }) {
         }
       },
       (e: unknown) => {
-        if (vigente) setError(mensajeDe(e, 'No pudimos cargar los clientes.'));
+        if (vigente) setError(mensajeDe(e, tx('No pudimos cargar los clientes.')));
       },
     );
     return () => {
@@ -120,7 +122,9 @@ function ContenidoClientes({ perfil }: { perfil: Perfil }) {
           <p>
             {deSalud
               ? 'Planes de salud con su uso de la plataforma y su cumplimiento de los cursos obligatorios.'
-              : 'Empresas clientes con su uso de la plataforma y su cumplimiento de los cursos obligatorios.'}
+              : tx(
+                  'Empresas clientes con su uso de la plataforma y su cumplimiento de los cursos obligatorios.',
+                )}
           </p>
         }
         acciones={
@@ -131,7 +135,7 @@ function ContenidoClientes({ perfil }: { perfil: Perfil }) {
                 setCreando(true);
               }}
             >
-              + Crear cliente
+              {tx('+ Crear cliente')}
             </Boton>
           ) : null
         }
@@ -142,7 +146,7 @@ function ContenidoClientes({ perfil }: { perfil: Perfil }) {
 
       <form
         role="search"
-        aria-label={deSalud ? 'Buscar planes' : 'Buscar clientes'}
+        aria-label={deSalud ? 'Buscar planes' : tx('Buscar clientes')}
         onSubmit={(evento) => {
           evento.preventDefault();
           filtrar({ q: busqueda.trim() });
@@ -200,7 +204,7 @@ function ContenidoClientes({ perfil }: { perfil: Perfil }) {
       </form>
 
       {lista === null && error === null ? (
-        <Cargando texto="Cargando clientes…">
+        <Cargando texto={tx('Cargando clientes…')}>
           <Silueta forma="tarjeta" alto={56} />
           <Silueta lineas={5} />
         </Cargando>
@@ -218,13 +222,14 @@ function ContenidoClientes({ perfil }: { perfil: Perfil }) {
 }
 
 function Indicadores({ lista }: { lista: ListaClientes }) {
+  const tx = useTexto();
   const deSalud = useMarca().tipo === 'iafas';
   const i = lista.indicadores;
   const kpis: { titulo: string; valor: string; nota: string; icono: NombreIcono }[] = [
     {
-      titulo: deSalud ? 'Planes activos' : 'Clientes activos',
+      titulo: deSalud ? 'Planes activos' : tx('Clientes activos'),
       valor: numero(i.clientes_activos),
-      nota: deSalud ? 'con acceso a la plataforma' : 'empresas activas',
+      nota: deSalud ? 'con acceso a la plataforma' : tx('empresas activas'),
       icono: 'clientes',
     },
     {
@@ -310,7 +315,7 @@ function TablaClientes({
         </div>
       )}
       <Paginacion
-        etiqueta="Páginas de clientes"
+        etiqueta={tx('Páginas de clientes')}
         texto={`${numero(lista.total)} ${tx(lista.total === 1 ? 'empresa' : 'empresas')} · página ${String(lista.pagina)} de ${String(paginas)}`}
         hayAnterior={lista.pagina > 1}
         haySiguiente={lista.pagina < paginas}
@@ -415,6 +420,7 @@ function FormularioCliente({
   alCrear: () => void;
   alVolver: () => void;
 }) {
+  const tx = useTexto();
   const [error, setError] = useState<ErrorApi | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [creado, setCreado] = useState<{ empresa: FilaCliente; email: string } | null>(null);
@@ -446,7 +452,7 @@ function FormularioCliente({
   if (creado !== null) {
     return (
       <div className={`usuarios-formulario ${estilos.formularioTarjeta}`} aria-live="polite">
-        <Alerta tono="exito" titulo="Cliente creado">
+        <Alerta tono="exito" titulo={tx('Cliente creado')}>
           {creado.empresa.razon_social} quedó activa. Enviamos a {creado.email} el enlace para
           activar la cuenta de su admin; vence en 7 días.
         </Alerta>
@@ -455,7 +461,7 @@ function FormularioCliente({
             Ver el detalle
           </Link>
           <Boton variante="secundario" onClick={alVolver}>
-            Volver a Clientes
+            {tx('Volver a Clientes')}
           </Boton>
         </div>
       </div>
@@ -475,7 +481,7 @@ function FormularioCliente({
       }}
     >
       <h2 id="titulo-crear-cliente" className="usuarios-subtitulo">
-        Crear cliente
+        {tx('Crear cliente')}
       </h2>
       {errorGeneral !== null ? (
         <Alerta tono="error" role="alert">
@@ -535,7 +541,7 @@ function FormularioCliente({
       <CamposAdmin error={error} prefijo="admin_" campoApi="admin." />
       <div className="usuarios-acciones">
         <Boton type="submit" cargando={guardando}>
-          Crear cliente
+          {tx('Crear cliente')}
         </Boton>
         <Boton variante="secundario" onClick={alVolver}>
           Cancelar

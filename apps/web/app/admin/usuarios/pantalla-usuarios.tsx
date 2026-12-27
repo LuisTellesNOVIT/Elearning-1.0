@@ -39,7 +39,9 @@ function ContenidoUsuarios({ perfil }: { perfil: Perfil }) {
           setCatalogos({ sedes, areas, puestos });
         })
         .catch((e: unknown) => {
-          setError(e instanceof ErrorApi ? e.message : 'No pudimos cargar las sedes y puestos.');
+          setError(
+            e instanceof ErrorApi ? e.message : tx('No pudimos cargar las sedes y puestos.'),
+          );
         }),
     [],
   );

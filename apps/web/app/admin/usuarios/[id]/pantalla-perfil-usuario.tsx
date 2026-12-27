@@ -31,6 +31,7 @@ import {
 import { textoUltimoAcceso } from '../ultimo-acceso';
 import estilos from './perfil-usuario.module.css';
 import '../../comun/tabla-adaptable.css';
+import { useTexto } from '../../../../components/marca';
 
 const TONO: Record<EstadoCurso, 'exito' | 'advertencia' | 'error' | 'info' | 'neutro'> = {
   aprobado: 'exito',
@@ -97,14 +98,15 @@ export function ContenidoPerfilUsuario({ usuarioId }: { usuarioId: string }) {
 }
 
 function Datos({ perfil }: { perfil: PerfilUsuario }) {
+  const tx = useTexto();
   const nombre = nombreCompleto(perfil);
   const datos: [string, string][] = [
     ['Documento', `${perfil.tipo_documento.toUpperCase()} ${perfil.nro_documento}`],
     ['Correo', perfil.email ?? 'Sin correo'],
     ['Celular', perfil.celular ?? 'Sin celular'],
-    ['Sede', perfil.sede?.nombre ?? 'Sin sede'],
+    [tx('Sede'), perfil.sede?.nombre ?? tx('Sin sede')],
     ['Área', perfil.area?.nombre ?? 'Sin área'],
-    ['Puesto', perfil.puesto?.nombre ?? 'Sin puesto'],
+    [tx('Puesto'), perfil.puesto?.nombre ?? tx('Sin puesto')],
     ['Rol', perfil.roles.map((r) => ROLES[r.clave] ?? r.clave).join(', ')],
     ['Último acceso', textoUltimoAcceso(perfil.ultimo_acceso)],
   ];

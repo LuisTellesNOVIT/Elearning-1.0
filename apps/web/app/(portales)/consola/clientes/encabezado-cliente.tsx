@@ -88,6 +88,7 @@ export function CabeceraCliente({
  * el enlace: la pantalla muestra su propio error.
  */
 export function EncabezadoCliente({ id }: { id: string }) {
+  const tx = useTexto();
   const [empresa, setEmpresa] = useState<{ razon: string; estado: EstadoEmpresa } | null>(null);
   const [superadmin, setSuperadmin] = useState(false);
 
@@ -110,7 +111,7 @@ export function EncabezadoCliente({ id }: { id: string }) {
     };
   }, [id]);
 
-  const volver = { ruta: `/consola/clientes/${id}`, texto: '← Volver al cliente' };
+  const volver = { ruta: `/consola/clientes/${id}`, texto: tx('← Volver al cliente') };
   if (empresa === null) {
     return (
       <div className={estilos.encabezadoCliente}>

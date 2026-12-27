@@ -8,6 +8,7 @@ import { Alerta, Boton, Ventana } from '@novit/ui';
 import { useEffect, useState } from 'react';
 import { ErrorApi, pedir } from '../../../admin/cursos/api';
 import estilos from './cantidad-preguntas.module.css';
+import { useTexto } from '../../../../components/marca';
 
 interface Cantidad {
   cursos: number;
@@ -18,6 +19,7 @@ interface Cantidad {
 const RUTA = '/evaluaciones/cantidad-preguntas';
 
 export function CantidadPreguntas() {
+  const tx = useTexto();
   const [actual, setActual] = useState<Cantidad | null>(null);
   const [elegida, setElegida] = useState<number | null>(null);
   const [guardando, setGuardando] = useState(false);
@@ -107,7 +109,9 @@ export function CantidadPreguntas() {
       <Ventana
         abierta={elegida !== null}
         titulo={`¿Poner ${String(elegida ?? '')} preguntas en todos los cursos?`}
-        descripcion="Cambia la evaluación de los cursos generales para todas las empresas. Vale para los próximos intentos: quien ya empezó uno conserva sus preguntas."
+        descripcion={tx(
+          'Cambia la evaluación de los cursos generales para todas las empresas. Vale para los próximos intentos: quien ya empezó uno conserva sus preguntas.',
+        )}
         alCerrar={() => {
           setElegida(null);
         }}

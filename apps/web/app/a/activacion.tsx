@@ -421,7 +421,7 @@ export function Activacion({ codigo, origen, token }: PropsActivacion) {
     if (!sol.nombres.trim()) faltan.nombres = 'Escribe tus nombres.';
     if (!sol.paterno.trim()) faltan.apellido_paterno = 'Escribe tu primer apellido.';
     if (!sol.cargo) faltan.cargo = 'Elige tu cargo.';
-    if (!sol.sede) faltan.sede_id = 'Elige tu sede.';
+    if (!sol.sede) faltan.sede_id = t('Elige tu sede.');
     if (!verificacion) faltan.correo = 'Verifica tu correo con el código.';
     if (Object.keys(faltan).length > 0) {
       setErrorCampo(faltan);
@@ -487,7 +487,8 @@ export function Activacion({ codigo, origen, token }: PropsActivacion) {
               {enlace.poliza_numero !== null && !deSalud ? (
                 <>
                   <br />
-                  Póliza SCTR {enlace.poliza_numero}
+                  {t('Póliza SCTR ')}
+                  {enlace.poliza_numero}
                 </>
               ) : null}
             </p>
@@ -540,7 +541,9 @@ export function Activacion({ codigo, origen, token }: PropsActivacion) {
                     : 'Activa tu cuenta y lleva tus cursos de seguridad'}
                 </h1>
                 <p>
-                  {deSalud ? 'Tu plan ya te inscribió.' : 'Tu empresa ya te inscribió con tu SCTR.'}{' '}
+                  {deSalud
+                    ? 'Tu plan ya te inscribió.'
+                    : t('Tu empresa ya te inscribió con tu SCTR.')}{' '}
                   Solo necesitas tu documento y un correo electrónico. Toma menos de un minuto.
                 </p>
               </div>
@@ -588,7 +591,7 @@ export function Activacion({ codigo, origen, token }: PropsActivacion) {
               <p className={estilos.texto}>
                 {deSalud
                   ? `Encontramos este documento en ${empresaVisible}.`
-                  : `Encontramos este documento en la planilla SCTR de ${empresaVisible}.`}
+                  : t(`Encontramos este documento en la planilla SCTR de ${empresaVisible}.`)}
               </p>
               <div className={estilos.tarjetaNombre}>
                 <span className={estilos.iniciales} aria-hidden="true">
@@ -690,7 +693,8 @@ export function Activacion({ codigo, origen, token }: PropsActivacion) {
                   '.'
                 ) : (
                   <>
-                    , o pedir a tu supervisor que registre tu capacitación en <b>modo charla</b>.
+                    {t(', o pedir a tu supervisor que registre tu capacitación en ')}
+                    <b>modo charla</b>.
                   </>
                 )}
               </p>
@@ -871,7 +875,9 @@ export function Activacion({ codigo, origen, token }: PropsActivacion) {
               <p className={estilos.texto}>
                 {deSalud
                   ? `El documento ${numero} no está en ${empresaVisible}. Pide acceso: tu plan lo revisa y te avisamos por correo.`
-                  : `El documento ${numero} no está en la planilla SCTR de ${empresaVisible}. Pide acceso: tu empresa lo revisa y te avisamos por correo.`}
+                  : t(
+                      `El documento ${numero} no está en la planilla SCTR de ${empresaVisible}. Pide acceso: tu empresa lo revisa y te avisamos por correo.`,
+                    )}
               </p>
               {error ? <Alerta tono="error">{error}</Alerta> : null}
               <CampoTexto
@@ -912,7 +918,7 @@ export function Activacion({ codigo, origen, token }: PropsActivacion) {
                 }}
               />
               <CampoSeleccion
-                etiqueta="Sede"
+                etiqueta={t('Sede')}
                 marcador="Selecciona…"
                 value={sol.sede}
                 opciones={(enlace?.sedes ?? []).map((s) => ({ valor: s.id, etiqueta: s.nombre }))}

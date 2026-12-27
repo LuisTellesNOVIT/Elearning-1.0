@@ -48,8 +48,9 @@ import estilos from '../clientes.module.css';
  * enlace» para el admin invitado o activo sin contraseña (RN-USR-05, P-168 #368).
  */
 export function PantallaDetalleCliente({ id }: { id: string }) {
+  const tx = useTexto();
   return (
-    <PortalConSesion portal="consola" titulo="Clientes">
+    <PortalConSesion portal="consola" titulo={tx('Clientes')}>
       {(perfil) => <ContenidoDetalle id={id} perfil={perfil} />}
     </PortalConSesion>
   );
@@ -72,7 +73,7 @@ function ContenidoDetalle({ id, perfil }: { id: string; perfil: Perfil }) {
       setDetalle(await apiClientes.detalle(id));
       setError(null);
     } catch (e) {
-      setError(e instanceof ErrorApi ? e.message : 'No pudimos cargar la empresa.');
+      setError(e instanceof ErrorApi ? e.message : tx('No pudimos cargar la empresa.'));
     }
   }, [id]);
 
@@ -98,7 +99,8 @@ function ContenidoDetalle({ id, perfil }: { id: string; perfil: Perfil }) {
         if (vigente) setDetalle(d);
       },
       (e: unknown) => {
-        if (vigente) setError(e instanceof ErrorApi ? e.message : 'No pudimos cargar la empresa.');
+        if (vigente)
+          setError(e instanceof ErrorApi ? e.message : tx('No pudimos cargar la empresa.'));
       },
     );
     return () => {
@@ -108,7 +110,7 @@ function ContenidoDetalle({ id, perfil }: { id: string; perfil: Perfil }) {
 
   const volver = (
     <Link className={estilos.volver} href="/consola/clientes">
-      ← Volver a Clientes
+      {tx('← Volver a Clientes')}
     </Link>
   );
 
@@ -119,7 +121,7 @@ function ContenidoDetalle({ id, perfil }: { id: string; perfil: Perfil }) {
         {error !== null ? (
           <Alerta tono="error">{error}</Alerta>
         ) : (
-          <Cargando texto="Cargando la empresa…">
+          <Cargando texto={tx('Cargando la empresa…')}>
             <Silueta forma="linea" ancho="40%" alto={28} />
             <Silueta forma="tarjeta" alto={96} />
             <Silueta lineas={4} />
@@ -141,7 +143,7 @@ function ContenidoDetalle({ id, perfil }: { id: string; perfil: Perfil }) {
         estado={d.estado}
         volver={{
           ruta: '/consola/clientes',
-          texto: deSalud ? '← Volver a Planes' : '← Volver a Clientes',
+          texto: deSalud ? '← Volver a Planes' : tx('← Volver a Clientes'),
         }}
         detalle={
           <>
@@ -206,11 +208,11 @@ function ContenidoDetalle({ id, perfil }: { id: string; perfil: Perfil }) {
           {deSalud ? null : (
             <Indicador
               role="listitem"
-              etiqueta="Planilla SCTR"
+              etiqueta={tx('Planilla SCTR')}
               valor={
                 d.poliza_vigente === null ? '—' : numero(d.poliza_vigente.trabajadores_planilla)
               }
-              pie="trabajadores en la póliza vigente"
+              pie={tx('trabajadores en la póliza vigente')}
               icono="documento"
               tono="neutro"
             />
@@ -222,7 +224,9 @@ function ContenidoDetalle({ id, perfil }: { id: string; perfil: Perfil }) {
         <Tarjeta titulo={tx('Admins de la empresa')} nivelTitulo={3} variante="panel">
           {d.admins.length === 0 ? (
             <Vacio
-              texto={deSalud ? 'El plan aún no tiene gestor.' : 'La empresa aún no tiene admin.'}
+              texto={
+                deSalud ? 'El plan aún no tiene gestor.' : tx('La empresa aún no tiene admin.')
+              }
               icono="perfil"
             />
           ) : (
@@ -270,9 +274,9 @@ function ContenidoDetalle({ id, perfil }: { id: string; perfil: Perfil }) {
           )}
         </Tarjeta>
         {deSalud ? null : (
-          <Tarjeta titulo="Póliza SCTR vigente" nivelTitulo={3} variante="panel">
+          <Tarjeta titulo={tx('Póliza SCTR vigente')} nivelTitulo={3} variante="panel">
             {d.poliza_vigente === null ? (
-              <Vacio texto="La empresa no tiene póliza vigente." icono="documento" />
+              <Vacio texto={tx('La empresa no tiene póliza vigente.')} icono="documento" />
             ) : (
               <dl className={estilos.datos}>
                 <div>
@@ -286,7 +290,7 @@ function ContenidoDetalle({ id, perfil }: { id: string; perfil: Perfil }) {
                   </dd>
                 </div>
                 <div>
-                  <dt>Trabajadores en planilla</dt>
+                  <dt>{tx('Trabajadores en planilla')}</dt>
                   <dd>{numero(d.poliza_vigente.trabajadores_planilla)}</dd>
                 </div>
               </dl>
@@ -320,6 +324,7 @@ function NombrarAdmin({
   empresaId: string;
   alNombrar: (r: AdminNombrado) => void;
 }) {
+  const tx = useTexto();
   const [abierto, setAbierto] = useState(false);
   const [error, setError] = useState<ErrorApi | null>(null);
   const [guardando, setGuardando] = useState(false);
@@ -342,10 +347,11 @@ function NombrarAdmin({
 
   if (!abierto) {
     return (
-      <Tarjeta titulo="Admin de la empresa" nivelTitulo={3}>
+      <Tarjeta titulo={tx('Admin de la empresa')} nivelTitulo={3}>
         <p className={estilos.vacio}>
-          La empresa no tiene admin activo ni invitado. Nombra uno para que gestione a sus
-          trabajadores.
+          {tx(
+            'La empresa no tiene admin activo ni invitado. Nombra uno para que gestione a sus trabajadores.',
+          )}
         </p>
         <div className={estilos.acciones}>
           <Boton
@@ -374,7 +380,9 @@ function NombrarAdmin({
         Nombrar admin
       </h3>
       <p className="usuarios-persona__detalle">
-        Si la persona ya tiene cuenta en la empresa, recibe el rol de admin en su misma cuenta.
+        {tx(
+          'Si la persona ya tiene cuenta en la empresa, recibe el rol de admin en su misma cuenta.',
+        )}
       </p>
       {errorGeneral !== null ? (
         <Alerta tono="error" role="alert">

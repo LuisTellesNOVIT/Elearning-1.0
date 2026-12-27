@@ -5,8 +5,10 @@ import { useEffect, useState } from 'react';
 import { ErrorApi } from '../usuarios/api';
 import { type Cifras, leerResultados, type ResultadosRepaso } from './api';
 import estilos from './repasos.module.css';
+import { useTexto } from '../../../components/marca';
 
 export function ResultadosRepasos() {
+  const tx = useTexto();
   const [datos, setDatos] = useState<ResultadosRepaso | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -40,7 +42,9 @@ export function ResultadosRepasos() {
     return (
       <Vacio
         icono="reloj"
-        texto="Todavía no hay repasos. El primero llega unos días después de que un trabajador apruebe un curso."
+        texto={tx(
+          'Todavía no hay repasos. El primero llega unos días después de que un trabajador apruebe un curso.',
+        )}
       />
     );
   }

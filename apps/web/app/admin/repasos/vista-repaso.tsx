@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import type { ValoresRepaso } from './api';
 import estilos from './repasos.module.css';
+import { useTexto } from '../../../components/marca';
 
 const DIA_MS = 86_400_000;
 const fecha = (hoy: Date, dias: number) =>
@@ -20,10 +21,11 @@ export function CalendarioRepasos({
   valores: ValoresRepaso;
   hoy?: Date;
 }) {
+  const tx = useTexto();
   return (
     <section aria-labelledby="calendario-repasos">
       <h2 id="calendario-repasos" className={estilos.subtitulo}>
-        Si un trabajador aprueba hoy
+        {tx('Si un trabajador aprueba hoy')}
       </h2>
       <ol className={estilos.calendario} aria-live="polite">
         {v.activo ? (
@@ -44,7 +46,7 @@ export function CalendarioRepasos({
         ) : (
           <li>
             <strong>Sin repasos</strong>
-            El trabajador conserva su certificado y no recibe preguntas
+            {tx('El trabajador conserva su certificado y no recibe preguntas')}
           </li>
         )}
       </ol>
@@ -60,10 +62,11 @@ const EJEMPLO = [
 
 /** Lo que vería el trabajador, con una pregunta de ejemplo que se puede tocar. */
 export function CelularRepaso({ valores: v }: { valores: ValoresRepaso }) {
+  const tx = useTexto();
   const [tocada, setTocada] = useState<number | null>(null);
   const elegida = tocada === null ? null : EJEMPLO[tocada];
   return (
-    <section className={estilos.celular} aria-label="Ejemplo de lo que ve el trabajador">
+    <section className={estilos.celular} aria-label={tx('Ejemplo de lo que ve el trabajador')}>
       {v.activo ? (
         <>
           <span className={estilos.paso}>Repaso · 1 de {v.preguntas}</span>
@@ -97,7 +100,7 @@ export function CelularRepaso({ valores: v }: { valores: ValoresRepaso }) {
               ? null
               : elegida.buena
                 ? '¡Correcto! El vigía solo vigila.'
-                : 'Un fuego puede empezar en ese momento. No dejes tu puesto.'}
+                : tx('Un fuego puede empezar en ese momento. No dejes tu puesto.')}
           </p>
           <p className={estilos.apoyo}>Trabajos en Caliente · no cambia tu nota</p>
           <p className={estilos.apoyo}>

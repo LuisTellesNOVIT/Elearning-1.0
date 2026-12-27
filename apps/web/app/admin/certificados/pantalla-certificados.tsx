@@ -47,6 +47,7 @@ import {
 import estilos from './certificados.module.css';
 import { ConEncabezado } from '../comun/con-encabezado';
 import tabla from '../comun/tabla.module.css';
+import { useTexto } from '../../../components/marca';
 
 export function PantallaCertificadosAdmin({
   empresaId = null,
@@ -102,6 +103,7 @@ function ContenidoCertificados({
   empresaId: string | null;
   conEncabezado: boolean;
 }) {
+  const tx = useTexto();
   // En la consola la lista es de una sola empresa: no se repite su nombre en cada fila.
   const verEmpresa = empresaId === null && perfil.roles.includes('superadmin');
   const puedeRevocar = empresaId !== null && perfil.permisos.includes('certificado.revocar');
@@ -226,12 +228,14 @@ function ContenidoCertificados({
           className={estilos.volver}
           href={`/consola/clientes/${encodeURIComponent(empresaId)}`}
         >
-          ← Volver al cliente
+          {tx('← Volver al cliente')}
         </Link>
       ) : null}
       <div className={estilos.cabecera}>
         <p className={estilos.intro}>
-          {empresaId === null ? 'Certificados de tus trabajadores.' : 'Certificados de la empresa.'}{' '}
+          {empresaId === null
+            ? tx('Certificados de tus trabajadores.')
+            : tx('Certificados de la empresa.')}{' '}
           Cada uno vence <strong>al año</strong> y se puede verificar con su código o su QR.
         </p>
         <VerificarCodigo />
@@ -294,7 +298,7 @@ function ContenidoCertificados({
               ))}
             </select>
             <label className={estilos.oculto} htmlFor="filtro-sede-certificado">
-              Sede
+              {tx('Sede')}
             </label>
             <select
               id="filtro-sede-certificado"
@@ -304,7 +308,7 @@ function ContenidoCertificados({
                 cambiar({ sede_id: e.target.value });
               }}
             >
-              <option value="">Todas las sedes</option>
+              <option value="">{tx('Todas las sedes')}</option>
               {lista?.sedes.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.nombre}
@@ -369,8 +373,8 @@ function ContenidoCertificados({
               </caption>
               <thead>
                 <tr>
-                  <th scope="col">Trabajador</th>
-                  <th scope="col">Sede</th>
+                  <th scope="col">{tx('Trabajador')}</th>
+                  <th scope="col">{tx('Sede')}</th>
                   <th scope="col">Curso</th>
                   <th scope="col">Nota</th>
                   <th scope="col">Emisión / vence</th>
@@ -383,7 +387,7 @@ function ContenidoCertificados({
               <tbody>
                 {lista.datos.map((c) => (
                   <tr key={c.id} data-certificado={c.codigo}>
-                    <td data-etiqueta="Trabajador">
+                    <td data-etiqueta={tx('Trabajador')}>
                       <strong>{c.trabajador.nombre}</strong>
                       <span className={estilos.secundario}>
                         {DOCUMENTO[c.trabajador.tipo_documento] ?? 'Documento'}{' '}
@@ -391,7 +395,7 @@ function ContenidoCertificados({
                         {verEmpresa ? ` · ${c.empresa.nombre}` : ''}
                       </span>
                     </td>
-                    <td data-etiqueta="Sede">{c.sede?.nombre ?? '—'}</td>
+                    <td data-etiqueta={tx('Sede')}>{c.sede?.nombre ?? '—'}</td>
                     <td data-etiqueta="Curso">
                       {c.curso.titulo}
                       <span className={estilos.secundario}>Código {c.codigo}</span>
@@ -489,6 +493,7 @@ function RevocarCertificado({
   alCancelar: () => void;
   alRevocar: (codigo: string) => void;
 }) {
+  const tx = useTexto();
   const idMotivo = useId();
   const [motivo, setMotivo] = useState('');
   const [errorMotivo, setErrorMotivo] = useState<string | null>(null);
@@ -529,8 +534,10 @@ function RevocarCertificado({
         Revocar el certificado {c.codigo}
       </h2>
       <Alerta tono="advertencia" titulo={`¿Revocar el certificado de ${c.trabajador.nombre}?`}>
-        {c.curso.titulo}. La verificación pública mostrará «Revocado» y el certificado ya no se
-        podrá descargar ni reenviar. La matrícula sigue aprobada y no se avisa al trabajador.
+        {c.curso.titulo}
+        {tx(
+          '. La verificación pública mostrará «Revocado» y el certificado ya no se podrá descargar ni reenviar. La matrícula sigue aprobada y no se avisa al trabajador.',
+        )}
       </Alerta>
       <label htmlFor={idMotivo} className={estilos.etiquetaCampo}>
         Motivo *
@@ -575,6 +582,7 @@ function RevocarCertificado({
 
 /** «Verificar un código»: abre la verificación pública en otra pestaña (RN-CER-01, P-98). */
 function VerificarCodigo() {
+  const tx = useTexto();
   const [codigo, setCodigo] = useState('');
   function enviar(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -591,7 +599,7 @@ function VerificarCodigo() {
         <input
           id="verificar-codigo"
           className={`fs-campo__control ${estilos.campoVerificar}`}
-          placeholder="FS-SST-2026-7KQ2M9XA"
+          placeholder={tx('FS-SST-2026-7KQ2M9XA')}
           autoComplete="off"
           spellCheck={false}
           maxLength={32}

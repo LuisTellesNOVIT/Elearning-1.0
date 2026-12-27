@@ -35,6 +35,7 @@ import estilos from '../../../admin/cursos/cursos.module.css';
 import { FormularioCurso } from '../../../admin/cursos/pantalla-cursos';
 import { ProveedorRutasEditor, RUTAS_CONSOLA } from '../../../admin/cursos/rutas-editor';
 import { CantidadPreguntas } from './cantidad-preguntas';
+import { useTexto } from '../../../../components/marca';
 
 /** Fila de «Catálogo global»: GET /gestion/cursos?catalogo=general. */
 export interface CursoGlobal extends CursoLista {
@@ -89,6 +90,7 @@ export function PantallaEvaluacionGlobal({ cursoId }: { cursoId: string }) {
 }
 
 function ListaCatalogoGlobal() {
+  const tx = useTexto();
   const [filtros, setFiltros] = useState({ q: '', estado: '' });
   const [cursos, setCursos] = useState<CursoGlobal[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -132,8 +134,9 @@ function ListaCatalogoGlobal() {
       <CabeceraPantalla
         descripcion={
           <p>
-            Cursos de NOVIT para todas las empresas. Un curso publicado aparece en el catálogo de
-            todas; su banco de preguntas y su evaluación los edita solo NOVIT.
+            {tx(
+              'Cursos de NOVIT para todas las empresas. Un curso publicado aparece en el catálogo de todas; su banco de preguntas y su evaluación los edita solo NOVIT.',
+            )}
           </p>
         }
         acciones={
@@ -193,7 +196,7 @@ function ListaCatalogoGlobal() {
                 <th scope="col">Curso</th>
                 <th scope="col">Estado</th>
                 <th scope="col">Versión</th>
-                <th scope="col">Empresas con matrículas</th>
+                <th scope="col">{tx('Empresas con matrículas')}</th>
                 <th scope="col">Matriculados</th>
                 <th scope="col">% aprobado</th>
                 <th scope="col">
@@ -214,7 +217,7 @@ function ListaCatalogoGlobal() {
                     <Etiqueta tono={ESTADOS[c.estado].tono}>{ESTADOS[c.estado].etiqueta}</Etiqueta>
                   </td>
                   <td data-etiqueta="Versión">{c.version}</td>
-                  <td data-etiqueta="Empresas con matrículas">
+                  <td data-etiqueta={tx('Empresas con matrículas')}>
                     {numero(c.empresas_con_matriculas)}
                   </td>
                   <td data-etiqueta="Matriculados">{numero(c.matriculados)}</td>

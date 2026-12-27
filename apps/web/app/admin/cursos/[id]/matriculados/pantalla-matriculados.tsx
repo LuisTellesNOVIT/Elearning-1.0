@@ -23,6 +23,7 @@ import {
 import { MatricularTrabajadores, textoResultado } from './matricular-trabajadores';
 import estilos from './matriculados.module.css';
 import tabla from '../../../comun/tabla.module.css';
+import { useTexto } from '../../../../../components/marca';
 
 export function PantallaMatriculados({
   cursoId,
@@ -58,6 +59,7 @@ function ContenidoMatriculados({
   cursoId: string;
   busquedaInicial: string;
 }) {
+  const tx = useTexto();
   const [lista, setLista] = useState<ListaMatriculados | null>(null);
   const [busqueda, setBusqueda] = useState(busquedaInicial);
   const [pagina, setPagina] = useState(1);
@@ -112,7 +114,7 @@ function ContenidoMatriculados({
               setMatriculando(true);
             }}
           >
-            Matricular trabajadores
+            {tx('Matricular trabajadores')}
           </Boton>
         ) : null}
       </div>
@@ -137,8 +139,8 @@ function ContenidoMatriculados({
           tono="advertencia"
           titulo={
             omitidas.length === 1
-              ? 'Se omitió a 1 trabajador:'
-              : `Se omitió a ${omitidas.length} trabajadores:`
+              ? tx('Se omitió a 1 trabajador:')
+              : tx(`Se omitió a ${omitidas.length} trabajadores:`)
           }
         >
           <ul className={estilos.omitidas}>
@@ -165,7 +167,7 @@ function ContenidoMatriculados({
             <caption className={estilos.oculto}>Matriculados del curso ({lista.total})</caption>
             <thead>
               <tr>
-                <th scope="col">Trabajador</th>
+                <th scope="col">{tx('Trabajador')}</th>
                 <th scope="col">Estado</th>
                 <th scope="col">Avance</th>
                 <th scope="col">Nota</th>
@@ -178,7 +180,7 @@ function ContenidoMatriculados({
             <tbody>
               {lista.datos.map((m) => (
                 <tr key={m.id}>
-                  <td data-etiqueta="Trabajador">
+                  <td data-etiqueta={tx('Trabajador')}>
                     <span className={estilos.persona}>
                       <strong>{m.usuario.nombre}</strong>
                       <span className={estilos.secundario}>

@@ -117,7 +117,7 @@ function Documento({ r }: { r: ReporteAvance }) {
       `${numero(i.cumplimiento.cumplen)} de ${numero(i.cumplimiento.asignados)} cursos obligatorios`,
     ],
     [
-      'Trabajadores al día',
+      tx('Trabajadores al día'),
       numero(i.trabajadores.al_dia),
       `de ${numero(i.trabajadores.trabajadores)}`,
     ],
@@ -127,8 +127,8 @@ function Documento({ r }: { r: ReporteAvance }) {
       'Horas de capacitación',
       `${numero(i.horas.total)} h`,
       i.horas.por_trabajador === null
-        ? 'sin trabajadores activos'
-        : `${numero(i.horas.por_trabajador)} h por trabajador`,
+        ? tx('sin trabajadores activos')
+        : tx(`${numero(i.horas.por_trabajador)} h por trabajador`),
     ],
     ['Nota promedio', nota(i.nota_promedio), 'promedio de calificaciones'],
     [
@@ -204,7 +204,7 @@ function Documento({ r }: { r: ReporteAvance }) {
           2. Cumplimiento por área
         </h2>
         <Tabla
-          columnas={['Área', 'Trabajadores', 'Cumplimiento', 'Vencidos', 'Nota prom.']}
+          columnas={['Área', tx('Trabajadores'), 'Cumplimiento', 'Vencidos', 'Nota prom.']}
           filas={r.por_area.map((a) => [
             a.nombre,
             numero(a.trabajadores),
@@ -220,7 +220,7 @@ function Documento({ r }: { r: ReporteAvance }) {
           {tx('3. Ranking de sedes')}
         </h2>
         <Tabla
-          columnas={['#', 'Sede', 'Trabajadores', 'Cumplimiento', 'Nota prom.']}
+          columnas={['#', tx('Sede'), tx('Trabajadores'), 'Cumplimiento', 'Nota prom.']}
           filas={r.por_sede.map((s, n) => [
             String(n + 1),
             s.nombre,
@@ -251,7 +251,7 @@ function Documento({ r }: { r: ReporteAvance }) {
           {tx('5. Detalle por trabajador (muestra)')}
         </h2>
         <Tabla
-          columnas={['Trabajador', 'Cargo', 'Sede', 'Avance', 'Venc.', 'Nota', 'Estado']}
+          columnas={[tx('Trabajador'), 'Cargo', tx('Sede'), 'Avance', 'Venc.', 'Nota', 'Estado']}
           filas={muestra.map((t) => [
             t.nombre,
             t.cargo ?? '—',
@@ -275,7 +275,9 @@ function Documento({ r }: { r: ReporteAvance }) {
       <footer className={estilos.pie}>
         <div>
           <p>Documento generado automáticamente por NOVIT Learning · Confidencial</p>
-          {deSalud ? null : <p>Válido como evidencia para el Sistema de Gestión SST · SUNAFIL</p>}
+          {deSalud ? null : (
+            <p>{tx('Válido como evidencia para el Sistema de Gestión SST · SUNAFIL')}</p>
+          )}
         </div>
         <div className={estilos.pieDerecha}>
           <p>

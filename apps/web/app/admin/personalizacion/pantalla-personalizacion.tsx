@@ -122,7 +122,7 @@ function ContenidoPersonalizacion({
   }, [empresaId]);
 
   if (empresaId === null) {
-    return <Alerta tono="error">Tu cuenta no pertenece a una empresa.</Alerta>;
+    return <Alerta tono="error">{tx('Tu cuenta no pertenece a una empresa.')}</Alerta>;
   }
   if (errorCarga !== null) return <Alerta tono="error">{errorCarga}</Alerta>;
   if (empresa === null || formulario === null) {
@@ -246,7 +246,7 @@ function ContenidoPersonalizacion({
 
             <div className={estilos.logo}>
               <span className="fs-campo__etiqueta" id={`${idLogo}-etiqueta`}>
-                Logo de la empresa
+                {tx('Logo de la empresa')}
               </span>
               <div className={estilos.logoFila}>
                 <div className={estilos.logoMarco}>
@@ -369,8 +369,8 @@ function ContenidoPersonalizacion({
         </div>
         <p className={estilos.vistaNota}>
           {enConsola
-            ? 'Así se verá la cabecera del portal de la empresa.'
-            : 'Así se verá la cabecera del portal de tu empresa.'}
+            ? tx('Así se verá la cabecera del portal de la empresa.')
+            : tx('Así se verá la cabecera del portal de tu empresa.')}
         </p>
       </aside>
     </form>

@@ -480,10 +480,10 @@ function MisDatosTarjeta({ datos }: { datos: MisDatos }) {
       'Documento',
       `${DOCUMENTO[datos.tipo_documento] ?? datos.tipo_documento} ${datos.nro_documento}`,
     ],
-    ['Empresa', datos.empresa?.razon_social ?? null],
-    ['Sede', datos.sede],
+    [t('Empresa'), datos.empresa?.razon_social ?? null],
+    [t('Sede'), datos.sede],
     ['Área', datos.area],
-    ['Puesto', datos.puesto],
+    [t('Puesto'), datos.puesto],
   ];
   return (
     <Tarjeta

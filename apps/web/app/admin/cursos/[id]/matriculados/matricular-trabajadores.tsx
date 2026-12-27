@@ -21,6 +21,7 @@ import {
   type Usuario,
 } from './api';
 import estilos from './matriculados.module.css';
+import { useTexto } from '../../../../../components/marca';
 
 const nombreDe = (u: Usuario) =>
   [u.nombres, u.apellido_paterno, u.apellido_materno].filter(Boolean).join(' ');
@@ -44,6 +45,7 @@ export function MatricularTrabajadores({
   onCerrar: () => void;
   onHecho: (resultado: ResultadoMatricula) => void;
 }) {
+  const tx = useTexto();
   const dialogo = useRef<HTMLDialogElement>(null);
   const id = useId();
   const [sedes, setSedes] = useState<Sede[]>([]);
@@ -81,7 +83,7 @@ export function MatricularTrabajadores({
           setPuestos(p);
         })
         .catch(() => {
-          setError('No pudimos cargar las sedes y los puestos.');
+          setError(tx('No pudimos cargar las sedes y los puestos.'));
         });
     } else if (!abierto && d.open) {
       d.close();
@@ -100,7 +102,7 @@ export function MatricularTrabajadores({
           setPaginas(Math.max(1, Math.ceil(r.total / r.por_pagina)));
         })
         .catch((e: unknown) => {
-          setError(e instanceof ErrorApi ? e.message : 'No pudimos cargar los trabajadores.');
+          setError(e instanceof ErrorApi ? e.message : tx('No pudimos cargar los trabajadores.'));
         })
         .finally(() => {
           setCargando(false);
@@ -118,7 +120,7 @@ export function MatricularTrabajadores({
       setLista((l) => [...(l ?? []), ...r.datos.filter(matriculable)]);
       setPagina(pagina + 1);
     } catch (e) {
-      setError(e instanceof ErrorApi ? e.message : 'No pudimos cargar los trabajadores.');
+      setError(e instanceof ErrorApi ? e.message : tx('No pudimos cargar los trabajadores.'));
     } finally {
       setCargando(false);
     }
@@ -140,7 +142,7 @@ export function MatricularTrabajadores({
         return nuevo;
       });
     } catch (e) {
-      setError(e instanceof ErrorApi ? e.message : 'No pudimos cargar los trabajadores.');
+      setError(e instanceof ErrorApi ? e.message : tx('No pudimos cargar los trabajadores.'));
     } finally {
       setCargando(false);
     }
@@ -193,16 +195,17 @@ export function MatricularTrabajadores({
       onClose={onCerrar}
     >
       <form onSubmit={(e) => void alConfirmar(e)} noValidate>
-        <h2 id={`${id}-titulo`}>Matricular trabajadores</h2>
+        <h2 id={`${id}-titulo`}>{tx('Matricular trabajadores')}</h2>
         <p className={estilos.ayuda}>
-          Elige por sede o puesto, o márcalos uno a uno. Quien ya tiene el curso abierto o aprobado
-          se omite. Hasta 1,000 por envío.
+          {tx(
+            'Elige por sede o puesto, o márcalos uno a uno. Quien ya tiene el curso abierto o aprobado se omite. Hasta 1,000 por envío.',
+          )}
         </p>
         {error ? <Alerta tono="error">{error}</Alerta> : null}
         <div className={estilos.filtros}>
           <CampoSeleccion
-            etiqueta="Sede"
-            marcador="Todas las sedes"
+            etiqueta={tx('Sede')}
+            marcador={tx('Todas las sedes')}
             opciones={sedes.map((s) => ({ valor: s.id, etiqueta: s.nombre }))}
             value={filtro.sedeId}
             onChange={(e) => {
@@ -210,8 +213,8 @@ export function MatricularTrabajadores({
             }}
           />
           <CampoSeleccion
-            etiqueta="Puesto"
-            marcador="Todos los puestos"
+            etiqueta={tx('Puesto')}
+            marcador={tx('Todos los puestos')}
             opciones={puestos.map((p) => ({ valor: p.id, etiqueta: p.nombre }))}
             value={filtro.puestoId}
             onChange={(e) => {
@@ -229,7 +232,7 @@ export function MatricularTrabajadores({
         </div>
         <div className={estilos.barraEleccion}>
           <p role="status">
-            {cantidad === 1 ? '1 trabajador elegido' : `${cantidad} trabajadores elegidos`}
+            {cantidad === 1 ? tx('1 trabajador elegido') : tx(`${cantidad} trabajadores elegidos`)}
           </p>
           <div className={estilos.dialogoAcciones}>
             <Boton
@@ -252,12 +255,12 @@ export function MatricularTrabajadores({
           </div>
         </div>
         <fieldset className={estilos.listaTrabajadores} aria-busy={cargando || undefined}>
-          <legend className={estilos.oculto}>Trabajadores</legend>
+          <legend className={estilos.oculto}>{tx('Trabajadores')}</legend>
           {/* #343: si la primera carga falla, queda solo la alerta, sin «Cargando…» sin fin. */}
           {lista === null && error === null ? (
-            <p>Cargando trabajadores…</p>
+            <p>{tx('Cargando trabajadores…')}</p>
           ) : lista === null ? null : lista.length === 0 ? (
-            <p className={estilos.ayuda}>No hay trabajadores que coincidan.</p>
+            <p className={estilos.ayuda}>{tx('No hay trabajadores que coincidan.')}</p>
           ) : (
             <ul>
               {lista.map((u) => (

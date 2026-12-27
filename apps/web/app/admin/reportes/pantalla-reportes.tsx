@@ -92,6 +92,7 @@ interface EstadoExportacion {
 }
 
 function ContenidoReportes({ perfil, empresaId }: { perfil: Perfil; empresaId: string | null }) {
+  const tx = useTexto();
   const puedeExportar = perfil.permisos.includes('reporte.exportar');
   const puedeProgramar = perfil.permisos.includes('reporte.programar');
   const [reporte, setReporte] = useState<ReporteAvance | null>(null);
@@ -176,8 +177,9 @@ function ContenidoReportes({ perfil, empresaId }: { perfil: Perfil; empresaId: s
           <>
             <h2 className={estilos.tituloSeccion}>Tableros y reportes de avance</h2>
             <p className={estilos.intro}>
-              Control del avance de capacitación de tus trabajadores. Emite reportes para tu cliente
-              y para auditorías SUNAFIL.
+              {tx(
+                'Control del avance de capacitación de tus trabajadores. Emite reportes para tu cliente y para auditorías SUNAFIL.',
+              )}
             </p>
           </>
         }
@@ -306,6 +308,7 @@ function ContenidoReportes({ perfil, empresaId }: { perfil: Perfil; empresaId: s
 }
 
 function AvisoExportacion({ estado }: { estado: EstadoExportacion | null }) {
+  const tx = useTexto();
   let contenido: React.ReactNode = null;
   let tono: 'info' | 'exito' | 'error' = 'info';
   if (estado !== null) {
@@ -319,7 +322,8 @@ function AvisoExportacion({ estado }: { estado: EstadoExportacion | null }) {
       tono = 'exito';
       contenido = (
         <>
-          Tu Excel está listo ({numero(e.filas)} trabajadores). El enlace vence en 24 horas.{' '}
+          Tu Excel está listo ({numero(e.filas)}
+          {tx(' trabajadores). El enlace vence en 24 horas.')}{' '}
           <a href={e.url} download={e.archivo ?? undefined}>
             Descargar {e.archivo}
           </a>
@@ -350,6 +354,7 @@ function DialogoProgramar({
   onCerrar: () => void;
   onGuardado: () => void;
 }) {
+  const tx = useTexto();
   const id = useId();
   const dialogo = useRef<HTMLDialogElement>(null);
   const [frecuencia, setFrecuencia] = useState<Frecuencia>('semanal');
@@ -458,7 +463,7 @@ function DialogoProgramar({
           <span id={`${id}-ayuda`} className={estilos.ayuda}>
             {canal === 'correo'
               ? 'Hasta 10 correos, separados por comas.'
-              : 'Hasta 10 celulares de trabajadores que aceptaron recibir WhatsApp.'}
+              : tx('Hasta 10 celulares de trabajadores que aceptaron recibir WhatsApp.')}
           </span>
           <span id={`${id}-error`} className={estilos.error} role="alert">
             {error}
@@ -581,7 +586,7 @@ function Reporte({
       clase: estilos.kpiDestacado,
     },
     {
-      titulo: 'Trabajadores al día',
+      titulo: tx('Trabajadores al día'),
       valor: numero(i.trabajadores.al_dia),
       nota: `de ${numero(i.trabajadores.trabajadores)}`,
     },
@@ -602,8 +607,8 @@ function Reporte({
       valor: `${numero(i.horas.total)} h`,
       nota:
         i.horas.por_trabajador === null
-          ? 'sin trabajadores activos'
-          : `${numero(i.horas.por_trabajador)} h por trabajador`,
+          ? tx('sin trabajadores activos')
+          : tx(`${numero(i.horas.por_trabajador)} h por trabajador`),
     },
     { titulo: 'Nota promedio', valor: nota(i.nota_promedio), nota: 'promedio de calificaciones' },
     {
@@ -814,6 +819,7 @@ function Reporte({
 }
 
 function ListaGrupos({ grupos, ranking }: { grupos: GrupoReporte[]; ranking: boolean }) {
+  const tx = useTexto();
   if (grupos.length === 0)
     return <p className={estilos.vacio}>Sin cursos obligatorios asignados.</p>;
   return (
@@ -836,8 +842,9 @@ function ListaGrupos({ grupos, ranking }: { grupos: GrupoReporte[]; ranking: boo
               mostrarValor={false}
             />
             <span className={estilos.cargo}>
-              {numero(g.trabajadores)} trabajadores · {numero(g.vencidos)} vencidos · nota{' '}
-              {nota(g.nota_promedio)}
+              {numero(g.trabajadores)}
+              {tx(' trabajadores · ')}
+              {numero(g.vencidos)} vencidos · nota {nota(g.nota_promedio)}
             </span>
           </div>
         </li>
