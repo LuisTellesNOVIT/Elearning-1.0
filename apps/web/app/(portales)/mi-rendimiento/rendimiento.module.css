@@ -29,7 +29,7 @@
 }
 
 .anilloPista {
-  stroke: rgb(255 255 255 / 15%);
+  stroke: var(--pista-sobre-marca, rgb(255 255 255 / 15%));
 }
 
 .anilloValor {
@@ -56,7 +56,7 @@
 
 .anilloEtiqueta {
   font-size: 0.75rem;
-  opacity: 0.9;
+  opacity: var(--apoyo-sobre-marca, 0.9);
 }
 
 .cabeceraTexto {
@@ -72,7 +72,7 @@
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  opacity: 0.9;
+  opacity: var(--apoyo-sobre-marca, 0.9);
 }
 
 .cabeceraTitulo {
@@ -85,7 +85,7 @@
 .cabeceraDetalle {
   margin: 0;
   font-size: 0.85rem;
-  opacity: 0.92;
+  opacity: var(--apoyo-sobre-marca, 0.92);
 }
 
 .cabeceraDetalle a {

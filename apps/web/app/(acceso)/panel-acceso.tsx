@@ -2,7 +2,7 @@
 /**
  * Panel de la marca y marco del formulario de las pantallas de acceso (HU-T01 #59, T-108 #513). Desde
  * T-173 (#626) cada aseguradora tiene el suyo: FeSeguros conserva la opción A aprobada por NOVIT el
- * 22/12/2026 y SANNA usa su ilustración de la familia sobre fondo claro.
+ * 22/12/2026 y SANNA usa su verde liso con el logo blanco y su ilustración de la familia.
  */
 import { LogoAseguradora, PieOperador } from '@novit/ui';
 import { type ReactNode, useEffect, useState } from 'react';
@@ -86,7 +86,7 @@ function PortadaSanna() {
       className="acceso__portada acceso__portada--sanna"
       aria-label={`${aseguradora.nombre_portal} ${aseguradora.razon_social}`}
     >
-      <LogoAseguradora alto={56} aseguradora={aseguradora} />
+      <LogoAseguradora variante="blanco" alto={56} aseguradora={aseguradora} />
       <div className="acceso__mensaje">
         <p className="acceso__lema">Cuidarte también es algo que se aprende</p>
         <p className="acceso__descripcion">

@@ -86,7 +86,7 @@
 }
 
 .heroe :global(.fs-progreso__pista) {
-  background: rgb(255 255 255 / 20%);
+  background: var(--pista-sobre-marca, rgb(255 255 255 / 20%));
 }
 
 .heroe :global(.fs-progreso__barra) {
@@ -98,12 +98,12 @@
   justify-self: start;
   border-color: #ffb52e;
   background: #ffb52e;
-  color: var(--color-noche);
+  color: var(--sobre-ambar, var(--color-noche));
 }
 
 .reanudar:hover {
   background: #ffc65c;
-  color: var(--color-noche);
+  color: var(--sobre-ambar, var(--color-noche));
 }
 
 .heroe a:focus-visible {
@@ -117,7 +117,7 @@
 }
 
 .heroeSecundario {
-  border: 1px solid var(--color-claro);
+  border: 1px solid var(--borde-claro, var(--color-claro));
   background: transparent;
   color: #fff;
 }

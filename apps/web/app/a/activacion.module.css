@@ -79,7 +79,7 @@
   flex: 1;
   height: 6px;
   border-radius: 999px;
-  background: rgb(255 255 255 / 22%);
+  background: var(--pista-sobre-marca, rgb(255 255 255 / 22%));
 }
 
 .segmentoHecho {
@@ -200,7 +200,7 @@
   align-items: center;
   gap: 14px;
   padding: 18px 16px;
-  border: 1px solid var(--color-claro);
+  border: 1px solid var(--borde-claro, var(--color-claro));
   border-radius: var(--radio-l, 16px);
   background: var(--color-velo);
 }

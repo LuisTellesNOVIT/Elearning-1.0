@@ -409,7 +409,7 @@
 }
 
 .verGuia {
-  border: 1px solid var(--color-claro);
+  border: 1px solid var(--borde-claro, var(--color-claro));
   border-radius: var(--radio-m, 12px);
 }
 

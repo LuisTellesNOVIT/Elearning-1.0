@@ -56,7 +56,7 @@ export function libroDeMarca(libro: Workbook, clave: string | null | undefined):
   const m = marcaPorClave(clave);
   if (m.clave === CLAVE_MARCA_PREDETERMINADA) return;
   const color = <T extends { argb?: string }>(c: T): T =>
-    c.argb === AZUL_LIBRO ? { ...c, argb: `FF${m.colores.primarioOscuro.slice(1)}` } : c;
+    c.argb === AZUL_LIBRO ? { ...c, argb: `FF${m.colores.primario.slice(1)}` } : c;
   libro.creator = textoDeMarca(libro.creator, m);
   for (const hoja of libro.worksheets) {
     hoja.name = textoDeMarca(hoja.name, m);

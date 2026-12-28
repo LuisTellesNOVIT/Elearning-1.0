@@ -20,9 +20,9 @@ const OTRA: Record<ClaveMarca, { textos: RegExp; colores: string[]; menu: string
   },
   feseguros: {
     textos: /SANNA|Escuela de Salud/i,
-    // #007A41, #005C31, #00512D, #003D22 y #35AD55.
-    colores: ['0, 122, 65', '0, 92, 49', '0, 81, 45', '0, 61, 34', '53, 173, 85'],
-    menu: '0, 61, 34',
+    // #2A7B40, #216534 y #35AD55.
+    colores: ['42, 123, 64', '33, 101, 52', '53, 173, 85'],
+    menu: '42, 123, 64',
   },
 };
 const contraria = (marca: ClaveMarca): ClaveMarca => (marca === 'sanna' ? 'feseguros' : 'sanna');
@@ -167,7 +167,7 @@ test('RN-ORG-07 · T-173: la landing de salud se ve entera y en verde sin JavaSc
   const page = await contexto.newPage();
   await page.goto('/sanna');
   const boton = page.getByRole('link', { name: 'Ingresar a mis cursos' });
-  await expect(boton).toHaveCSS('background-color', 'rgb(0, 122, 65)');
+  await expect(boton).toHaveCSS('background-color', 'rgb(42, 123, 64)');
   await expect(page.locator('img[src*="vista-computadora"]')).toBeVisible();
   await contexto.close();
 });

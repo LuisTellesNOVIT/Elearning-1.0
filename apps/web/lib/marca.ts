@@ -36,9 +36,24 @@ export const CLAVES_MARCA = Object.keys(MARCAS);
  */
 const EXTRAS: Readonly<Record<string, string>> = {
   sanna: [
-    '--tinte-suave: #E6F5EC;',
-    '--tinte-medio: #CFEBDB;',
-    '--primario-degradado: #007A41;',
+    '--tinte-suave: #E3F3E8;',
+    '--tinte-medio: #D2E8D8;',
+    '--primario-degradado: #2A7B40;',
+    // El menú y las franjas son del mismo verde que los botones: lo que se marca encima va en blanco o
+    // en un verde más oscuro, y los bordes claros sobre blanco necesitan más tono que el texto claro.
+    '--menu-activo-fondo: #FFFFFF;',
+    '--menu-activo-texto: #216534;',
+    '--menu-encima: #216534;',
+    '--menu-globo: #216534;',
+    '--pista-sobre-marca: rgb(0 0 0 / 30%);',
+    '--apoyo-sobre-marca: 1;',
+    '--sobre-ambar: #12301C;',
+    '--borde-claro: #A9D3B5;',
+    '--texto-sobre-marca: #F0F8F2;',
+    '--etiqueta-sobre-foto: #2A7B40;',
+    '--impreso-apoyo: #4F6355;',
+    '--impreso-texto: #1C1C1C;',
+    '--impreso-enlace: #216534;',
     '--radio-boton: 999px;',
     "--fuente-titulos: 'Geist', 'Avenir Next', 'Century Gothic', Arial, sans-serif;",
   ].join('\n'),

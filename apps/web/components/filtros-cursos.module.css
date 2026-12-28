@@ -64,7 +64,7 @@
 }
 
 .pestana:hover {
-  border-bottom-color: var(--color-claro);
+  border-bottom-color: var(--borde-claro, var(--color-claro));
   color: var(--color-primario-oscuro);
 }
 

@@ -214,7 +214,10 @@
   height: 156px;
   padding: 7px;
   border-radius: 50%;
-  background: conic-gradient(#f5b91e var(--avance), rgb(255 255 255 / 28%) 0);
+  background: conic-gradient(
+    #f5b91e var(--avance),
+    var(--pista-sobre-marca, rgb(255 255 255 / 28%)) 0
+  );
 }
 
 .anillo .avatarGrande {
@@ -323,7 +326,7 @@
 
 .detalle {
   margin: 0;
-  color: #d6e6ee;
+  color: var(--texto-sobre-marca, #d6e6ee);
   font-size: 0.9375rem;
   overflow-wrap: anywhere;
 }

@@ -118,7 +118,7 @@
 }
 
 .marcaCategoria {
-  background: rgb(var(--rgb-noche) / 82%);
+  background: var(--etiqueta-sobre-foto, rgb(var(--rgb-noche) / 82%));
   color: #fff;
 }
 
@@ -976,7 +976,7 @@
   gap: 12px;
   width: min(440px, 100%);
   padding: 16px 20px;
-  border: 1px solid var(--color-claro);
+  border: 1px solid var(--borde-claro, var(--color-claro));
   border-radius: var(--radio-l, 16px);
   background: var(--color-velo);
   box-shadow: 0 18px 44px rgb(var(--rgb-noche) / 20%);

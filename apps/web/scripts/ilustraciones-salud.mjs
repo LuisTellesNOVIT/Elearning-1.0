@@ -65,7 +65,7 @@ const ELENCO = {
     sombra: '#AD7048',
     pelo: '#261A16',
     ropa: '#35AD55',
-    oscura: '#007A41',
+    oscura: '#2A7B40',
     peinado: 'rulos',
     cuello: 'redondo',
   },
@@ -172,7 +172,7 @@ const svg = (ancho, alto, titulo, cuerpo) =>
 const familia = () => `
 <circle cx="350" cy="306" r="250" fill="#FFC233"/>
 <circle cx="350" cy="306" r="275" fill="none" stroke="#FFC233" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 20"/>
-${hoja(104, 470, -24, '#007A41', 1.7)}${hoja(78, 520, -52, '#35AD55', 1.3)}${hoja(600, 470, 24, '#007A41', 1.8)}${hoja(626, 520, 52, '#35AD55', 1.3)}
+${hoja(104, 470, -24, '#8CCB9B', 1.7)}${hoja(78, 520, -52, '#B9E0C2', 1.3)}${hoja(600, 470, 24, '#8CCB9B', 1.8)}${hoja(626, 520, 52, '#B9E0C2', 1.3)}
 ${persona('abuelo', 166, 236, 1.1, 5)}${persona('abuela', 546, 250, 1.06, -6)}
 ${persona('papa', 288, 172, 1.22, 5)}${persona('mama', 424, 194, 1.18, -6)}
 ${brazo('abuelo', 'M98 372c6 62 36 96 96 104', [206, 476], 44)}${brazo('abuela', 'M612 384c-6 58-32 86-86 94', [514, 478], 42)}
@@ -180,7 +180,7 @@ ${persona('hijo', 276, 396, 0.98, 5)}${persona('hija', 430, 408, 0.94, -5)}
 `;
 
 const planta = (x, y, s = 1) =>
-  `<g transform="translate(${x} ${y}) scale(${s})">${hoja(0, 0, -34, '#35AD55', 0.8)}${hoja(0, 0, 34, '#35AD55', 0.8)}${hoja(0, 4, 0, '#007A41', 0.95)}<path fill="#fff" d="M-34-4h68l-8 58h-52z"/><path fill="#1C1C1C" opacity=".07" d="M-34-4h68l-2 13h-64z"/></g>`;
+  `<g transform="translate(${x} ${y}) scale(${s})">${hoja(0, 0, -34, '#35AD55', 0.8)}${hoja(0, 0, 34, '#35AD55', 0.8)}${hoja(0, 4, 0, '#2A7B40', 0.95)}<path fill="#fff" d="M-34-4h68l-8 58h-52z"/><path fill="#1C1C1C" opacity=".07" d="M-34-4h68l-2 13h-64z"/></g>`;
 
 const escenas = {
   // Papá se mide la presión en la mesa.
@@ -189,7 +189,7 @@ ${corazon(112, 104, 1.3, '#F2694D')}${corazon(420, 92, 0.9, '#F7977F')}${persona
 <path fill="#A5431F" d="M0 372h520v48H0z"/><path fill="#8A3517" d="M0 372h520v10H0z"/>
 ${brazo('papa', 'M138 308c-14 34 0 48 44 46h74', [276, 353], 42)}
 <path fill="#2F6F8F" d="M196 330h46v46h-46z"/><path fill="none" stroke="#24566F" stroke-width="5" stroke-linecap="round" d="M242 362c34 14 50 14 76 0"/>
-<rect x="312" y="292" width="124" height="82" rx="14" fill="#fff"/><rect x="326" y="306" width="68" height="42" rx="7" fill="#DDF3E6"/><path fill="none" stroke="#007A41" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M333 330h12l7-14 9 22 7-12h18"/>${corazon(415, 326, 0.42, '#F2694D')}<rect x="326" y="356" width="44" height="7" rx="3.5" fill="#D9E5DE"/>`,
+<rect x="312" y="292" width="124" height="82" rx="14" fill="#fff"/><rect x="326" y="306" width="68" height="42" rx="7" fill="#E3F3E8"/><path fill="none" stroke="#2A7B40" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M333 330h12l7-14 9 22 7-12h18"/>${corazon(415, 326, 0.42, '#F2694D')}<rect x="326" y="356" width="44" height="7" rx="3.5" fill="#D9E5DE"/>`,
   // Mamá con su bebé y su hija.
   hijos: `<path fill="#FFE49B" d="M36 236C30 110 130 30 270 38s226 92 208 220-104 142-226 142S42 352 36 236z"/>
 <circle cx="426" cy="104" r="34" fill="#FFC233"/><g stroke="#FFC233" stroke-width="7" stroke-linecap="round"><path d="M426 50v-12M480 104h12M464 66l9-9M388 66l-9-9"/></g>
@@ -212,14 +212,14 @@ ${brazo('abuelo', 'M82 316c-4 56 30 76 104 70', [196, 385], 44)}${brazo('abuela'
   deteccion: `<path fill="#FBCFE0" d="M40 240C30 108 126 32 266 38s230 92 212 216-94 146-222 146S50 362 40 240z"/>
 ${persona('mama', 176, 176, 1.22, 5)}
 <g transform="rotate(5 366 250)"><rect x="282" y="138" width="176" height="196" rx="18" fill="#fff"/><path fill="#B02A66" d="M282 156a18 18 0 0 1 18-18h140a18 18 0 0 1 18 18v24H282z"/><g stroke="#7E1947" stroke-width="8" stroke-linecap="round"><path d="M322 128v22M418 128v22"/></g>
-${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((i) => `<rect x="${300 + (i % 4) * 37}" y="${198 + Math.floor(i / 4) * 42}" width="28" height="30" rx="7" fill="${[1, 6].includes(i) ? '#DDF3E6' : i === 11 ? '#FFC233' : '#F6EEF2'}"/>`).join('')}
-<path fill="none" stroke="#007A41" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="m344 213 5 6 9-11M381 255l5 6 9-11"/></g>
+${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((i) => `<rect x="${300 + (i % 4) * 37}" y="${198 + Math.floor(i / 4) * 42}" width="28" height="30" rx="7" fill="${[1, 6].includes(i) ? '#E3F3E8' : i === 11 ? '#FFC233' : '#F6EEF2'}"/>`).join('')}
+<path fill="none" stroke="#2A7B40" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="m344 213 5 6 9-11M381 255l5 6 9-11"/></g>
 ${brazo('mama', 'M72 322c-6 56 60 74 178 24', [262, 339], 42)}`,
   // La abuela revisa su azúcar junto a la fruta.
   diabetes: `<path fill="#FFE0B8" d="M42 246C22 114 124 36 264 40s232 86 214 214-98 146-220 146S56 366 42 246z"/>
 ${persona('abuela', 220, 186, 1.2, 4)}<path fill="#1B7F94" d="M0 372h520v48H0z"/><path fill="#12606F" d="M0 372h520v10H0z"/>
 ${brazo('abuela', 'M118 322c-10 36 20 44 104 34', [240, 353], 42)}
-<rect x="262" y="286" width="66" height="92" rx="16" fill="#fff"/><rect x="273" y="298" width="44" height="32" rx="6" fill="#DDF3E6"/><path fill="#F2694D" d="M295 304c7 9 9 12 9 16a9 9 0 0 1-18 0c0-4 2-7 9-16z"/><circle cx="295" cy="350" r="9" fill="#D9E5DE"/>
+<rect x="262" y="286" width="66" height="92" rx="16" fill="#fff"/><rect x="273" y="298" width="44" height="32" rx="6" fill="#E3F3E8"/><path fill="#F2694D" d="M295 304c7 9 9 12 9 16a9 9 0 0 1-18 0c0-4 2-7 9-16z"/><circle cx="295" cy="350" r="9" fill="#D9E5DE"/>
 <path fill="#F2694D" d="M404 304c24-14 46 4 42 32-3 22-20 38-42 32-22 6-39-10-42-32-4-28 18-46 42-32z"/><path fill="none" stroke="#6B3A1E" stroke-width="6" stroke-linecap="round" d="M404 306c0-10 3-18 9-24"/><path fill="#35AD55" d="M412 288c8-14 24-16 32-10-4 12-20 18-32 10z"/>`,
   // Reconocer la señal y llamar.
   infarto: `<path fill="#FFD0CC" d="M38 244C26 112 126 34 266 38s230 90 214 216-96 146-222 146S50 364 38 244z"/>

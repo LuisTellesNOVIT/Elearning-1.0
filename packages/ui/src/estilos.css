@@ -114,7 +114,7 @@ a:hover {
 
 .fs-boton--secundario {
   background: var(--color-superficie);
-  border-color: var(--color-claro);
+  border-color: var(--borde-claro, var(--color-claro));
   color: var(--color-primario-oscuro);
 }
 
@@ -583,7 +583,7 @@ a:hover {
 
 .fs-pestanas--pildora .fs-pestanas__pestana:hover,
 .fs-pildora:hover {
-  border-color: var(--color-claro);
+  border-color: var(--borde-claro, var(--color-claro));
   background: var(--color-velo);
 }
 
@@ -705,7 +705,7 @@ a:hover {
 
 /* Marca sobre el menú lateral azul noche (T-92 #470), como en la muestra (T-100 #489). */
 .fs-marca--oscuro .fs-marca__ficha {
-  background: rgb(255 255 255 / 6%);
+  background: var(--menu-encima, rgb(255 255 255 / 6%));
 }
 
 .fs-marca--oscuro .fs-marca__titulo {
@@ -766,7 +766,7 @@ a:hover {
 }
 
 .fs-menu__opcion:hover {
-  background: rgb(255 255 255 / 6%);
+  background: var(--menu-encima, rgb(255 255 255 / 6%));
   color: var(--color-superficie);
 }
 
@@ -779,8 +779,8 @@ a:hover {
 
 /* Opción actual: el azul FeSeguros con texto blanco (4.63:1), como en la muestra aprobada. */
 .fs-menu__opcion[aria-current='page'] {
-  background: var(--color-primario);
-  color: var(--color-superficie);
+  background: var(--menu-activo-fondo, var(--color-primario));
+  color: var(--menu-activo-texto, var(--color-superficie));
   font-weight: 500;
   box-shadow: 0 4px 12px rgb(0 0 0 / 20%);
 }
@@ -927,7 +927,7 @@ a:hover {
     z-index: 50;
     padding: 6px 10px;
     border-radius: 8px;
-    background: var(--color-noche);
+    background: var(--menu-globo, var(--color-noche));
     box-shadow: var(--sombra-alta);
     color: var(--color-superficie);
     font-size: 0.8125rem;
@@ -1821,7 +1821,7 @@ a:hover {
 
 .fs-anillo--oscuro {
   --fs-anillo-color: var(--color-superficie);
-  --fs-anillo-pista: rgb(255 255 255 / 20%);
+  --fs-anillo-pista: var(--pista-sobre-marca, rgb(255 255 255 / 20%));
   --fs-anillo-fondo: var(--color-profundo);
 }
 

@@ -229,7 +229,7 @@
   min-height: 56px;
   padding: 8px 14px;
   color: var(--color-texto-secundario);
-  border: 2px dashed var(--color-claro);
+  border: 2px dashed var(--borde-claro, var(--color-claro));
   border-radius: 14px;
 }
 

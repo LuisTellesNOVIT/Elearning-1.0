@@ -419,8 +419,8 @@
   gap: 0;
   height: 132px;
   padding: 0 0 0 20px;
-  background: #fff3d4;
-  color: var(--color-texto);
+  background: var(--color-primario);
+  color: #fff;
 }
 
 .acceso__portada--sanna .fs-logo {
@@ -466,7 +466,6 @@
     height: auto;
     min-height: 100vh;
     padding: 44px 56px 0;
-    background: #fff3d4;
   }
 
   .acceso__portada--sanna .fs-logo {
@@ -491,7 +490,7 @@
 
   .acceso__portada--sanna .acceso__descripcion {
     max-width: 38ch;
-    color: #4a4436;
+    color: #fff;
   }
 
   .acceso__familia {
@@ -511,7 +510,7 @@
     display: block;
     margin: 0;
     padding: 0;
-    color: #4a4436;
+    color: #fff;
   }
 }
 

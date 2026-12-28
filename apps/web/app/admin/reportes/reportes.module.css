@@ -208,7 +208,7 @@
 /* «Envíos automáticos activos» como alerta informativa con chips que se pueden cancelar (T-94 #472). */
 .programados {
   padding: 14px 18px;
-  border: 1px solid var(--color-claro);
+  border: 1px solid var(--borde-claro, var(--color-claro));
   border-radius: var(--radio-l, 16px);
   background: var(--color-velo);
 }
@@ -240,7 +240,7 @@
   min-width: 0;
   max-width: 100%;
   padding: 4px 4px 4px 14px;
-  border: 1px solid var(--color-claro);
+  border: 1px solid var(--borde-claro, var(--color-claro));
   border-radius: 999px;
   background: var(--color-superficie);
   font-size: 0.8125rem;
