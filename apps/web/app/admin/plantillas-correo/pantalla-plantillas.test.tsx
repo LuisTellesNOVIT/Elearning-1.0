@@ -158,6 +158,13 @@ describe('Plantillas de correo · permisos por rol (RN-NOT-08, #562)', () => {
     expect(previa).not.toMatch(/FeSeguros|Escuela de Prevención/);
   });
 
+  it('T-177: en SANNA el aviso al activar dice «planes», no «empresas»', async () => {
+    ponerMarca('sanna');
+    await abrir('admin_aseguradora');
+    fireEvent.click(screen.getByRole('switch', { name: 'Enviar «Resumen mensual de planes»' }));
+    await screen.findByText(/^«Resumen mensual de planes» está (activa|desactivada)/);
+  });
+
   it('el admin de aseguradora ve los correos de su rol y los de todos; estos no los cambia', async () => {
     await abrir('admin_aseguradora');
     expect(screen.getAllByRole('tab').map((t) => t.textContent.replace(/ \(.*/, ''))).toEqual([
