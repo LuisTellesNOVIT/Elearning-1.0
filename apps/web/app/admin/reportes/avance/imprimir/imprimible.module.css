@@ -60,7 +60,7 @@
   gap: 12px 24px;
   padding: 18px 20px;
   border-radius: 10px;
-  background: #1f6584;
+  background: var(--impreso-banda, #1f6584);
   color: #fff;
 }
 
@@ -188,7 +188,7 @@
 
 .ley {
   padding: 12px 14px;
-  border-left: 4px solid #1f6584;
+  border-left: 4px solid var(--impreso-banda, #1f6584);
   border-radius: 6px;
   background: #f3f7fa;
   font-size: 0.8125rem;
