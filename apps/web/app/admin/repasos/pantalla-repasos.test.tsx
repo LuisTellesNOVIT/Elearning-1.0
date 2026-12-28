@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ponerMarca } from '../../../lib/marca';
 import type { ConfiguracionRepaso, ResultadosRepaso } from './api';
 import { ContenidoRepasos } from './pantalla-repasos';
 import { CalendarioRepasos } from './vista-repaso';
@@ -148,6 +149,18 @@ describe('Repasos (T-160 #601)', () => {
     expect(await screen.findByText(/menos 1 que tiene la suya/)).toBeTruthy();
     fireEvent.click(screen.getByRole('switch', { name: 'Repaso activado' }));
     expect(screen.getByText('Sin repasos')).toBeTruthy();
+  });
+
+  it('T-177: la general concuerda con «empresas» y, en SANNA, con «planes»', async () => {
+    const general = { ...INICIAL, general: true, empresas_con_propia: 0 };
+    api(general);
+    const { unmount } = render(<ContenidoRepasos configura />);
+    expect(await screen.findByText(/todas las empresas. Cada una puede ajustar/)).toBeTruthy();
+    unmount();
+    ponerMarca('sanna');
+    render(<ContenidoRepasos configura />);
+    expect(await screen.findByText(/todos los planes. Cada uno puede ajustar/)).toBeTruthy();
+    ponerMarca(null);
   });
 
   it('RN-RPS-07: el supervisor ve solo los resultados y qué reforzar en la charla', async () => {

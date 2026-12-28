@@ -1,3 +1,5 @@
+import { type MarcaPortal, textoDeMarca } from '../marcas/registro.js';
+
 /**
  * Concordancia de los correos con las cantidades 0 y 1 (T-144 #576): «Tienes 1 curso esperándote», no
  * «1 cursos». Trabaja sobre el texto de la plantilla, antes de poner los datos: nunca cambia lo que
@@ -240,13 +242,24 @@ const FRASES: readonly Frase[] = [
   { variable: 'minutos', de: '{{minutos}} minutos', uno: '{{minutos}} minuto' },
 ];
 
-/** El texto de una plantilla con sus frases en singular o en cero, según las cantidades. */
-export function concordar(texto: string, variables: Readonly<Record<string, string>>): string {
+/**
+ * El texto de una plantilla con sus frases en singular o en cero, según las cantidades. La pantalla de
+ * plantillas recibe el texto ya dicho con las palabras de la marca: con `marca` también lo reconoce.
+ */
+export function concordar(
+  texto: string,
+  variables: Readonly<Record<string, string>>,
+  marca?: MarcaPortal,
+): string {
   let r = texto;
   for (const f of FRASES) {
     const n = variables[f.variable];
     const nueva = n === '1' ? f.uno : n === '0' ? f.cero : undefined;
-    if (nueva !== undefined) r = r.replaceAll(f.de, () => nueva);
+    if (nueva === undefined) continue;
+    r = r.replaceAll(f.de, () => nueva);
+    if (marca !== undefined) {
+      r = r.replaceAll(textoDeMarca(f.de, marca), () => textoDeMarca(nueva, marca));
+    }
   }
   return r;
 }
