@@ -54,6 +54,7 @@ const EXTRAS: Readonly<Record<string, string>> = {
     '--impreso-apoyo: #4F6355;',
     '--impreso-texto: #1C1C1C;',
     '--impreso-enlace: #216534;',
+    '--impreso-banda: #2A7B40;',
     '--radio-boton: 999px;',
     "--fuente-titulos: 'Geist', 'Avenir Next', 'Century Gothic', Arial, sans-serif;",
   ].join('\n'),

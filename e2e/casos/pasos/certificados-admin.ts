@@ -182,10 +182,12 @@ Cuando(exacto('El superadmin lo revoca sin escribir el motivo'), async ({ page, 
     cuerpo: {},
   });
   // T-71 (#412): Consola › Clientes › detalle › «Certificados» › «Revocar».
-  await superadminEnNavegador(page);
-  await page.goto(`/consola/clientes/${(await andina(mundo)).empresa}`);
+  // Entra ya con la compañía de Andina: si la consola la cambia sola, recarga y pierde el clic.
+  const { empresa } = await andina(mundo);
+  await superadminEnNavegador(page, empresa);
+  await page.goto(`/consola/clientes/${empresa}`);
   await page.getByRole('link', { name: 'Certificados', exact: true }).click();
-  await expect(page).toHaveURL(/\/consola\/clientes\/[^/]+\/certificados$/);
+  await expect(page).toHaveURL(/\/consola\/clientes\/[^/]+\/certificados(\?|$)/);
   const fila = filaCertificado(page, cert.codigo);
   await fila
     .getByRole('button', { name: `Revocar el certificado ${cert.codigo}`, exact: false })

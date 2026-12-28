@@ -21,7 +21,7 @@ async function abrirDesdeDetalle(page: Page, empresa: string, enlace: string, ru
     .getByRole('navigation', { name: /^Ver más de / })
     .getByRole('link', { name: enlace, exact: true })
     .click();
-  await expect(page).toHaveURL(new RegExp(`/consola/clientes/${empresa}/${ruta}$`));
+  await expect(page).toHaveURL(new RegExp(`/consola/clientes/${empresa}/${ruta}(\\?|$)`));
 }
 
 test.describe('Consola › Clientes › Personalización y Activación (T-72 #413)', () => {

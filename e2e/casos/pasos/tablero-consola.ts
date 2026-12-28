@@ -66,7 +66,7 @@ async function ingresarConCodigo(
 
 /** Espera el Tablero de la consola con sus indicadores. */
 async function esperarTablero(page: Page): Promise<void> {
-  await expect(page).toHaveURL(/\/consola\/tablero$/, { timeout: 30_000 });
+  await expect(page).toHaveURL(/\/consola\/tablero(\?|$)/, { timeout: 30_000 });
   await expect(page.getByRole('heading', { name: 'Tablero de control', level: 1 })).toBeVisible();
   await expect(indicador(page, 'Cumplimiento general')).toBeVisible({ timeout: 30_000 });
 }
@@ -159,7 +159,7 @@ Cuando(
   async ({ page, mundo }) => {
     const e = estado(mundo);
     await tablaEmpresas(page).getByRole('link', { name: 'Empresa Andina S.A.C.' }).click();
-    await expect(page).toHaveURL(/\/consola\/clientes\/[0-9a-f-]+$/);
+    await expect(page).toHaveURL(/\/consola\/clientes\/[0-9a-f-]+(\?|$)/);
     await expect(page.getByRole('heading', { name: 'Empresa Andina S.A.C.' })).toBeVisible({
       timeout: 20_000,
     });

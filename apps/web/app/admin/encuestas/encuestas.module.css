@@ -771,7 +771,7 @@
   gap: 10px;
   min-width: 0;
   padding: 14px;
-  border: 8px solid #1b3a4b;
+  border: 8px solid var(--color-texto, #1b3a4b);
   border-radius: 28px;
   background: var(--color-superficie);
 }
@@ -909,7 +909,7 @@
   padding: 10px 12px;
   border-radius: 10px;
   background: #fff;
-  color: #1b3a4b;
+  color: var(--color-texto, #1b3a4b);
   font-size: 0.875rem;
   overflow-wrap: anywhere;
 }

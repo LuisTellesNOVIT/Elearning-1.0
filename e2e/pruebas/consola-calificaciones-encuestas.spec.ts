@@ -165,7 +165,9 @@ test.describe('Consola › Clientes › Calificaciones y Encuestas (T-70 #411)',
       .getByRole('navigation', { name: /^Ver más de / })
       .getByRole('link', { name: 'Calificaciones' })
       .click();
-    await expect(page).toHaveURL(new RegExp(`/consola/clientes/${andina.id}/calificaciones$`));
+    await expect(page).toHaveURL(
+      new RegExp(`/consola/clientes/${andina.id}/calificaciones(\\?|$)`),
+    );
     await expect(page.getByRole('heading', { name: 'Calificaciones', level: 1 })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Empresa Andina S.A.C.' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Distribución de notas' })).toBeVisible({
@@ -257,7 +259,7 @@ test.describe('Consola › Clientes › Calificaciones y Encuestas (T-70 #411)',
       .getByRole('navigation', { name: /^Ver más de / })
       .getByRole('link', { name: 'Encuestas' })
       .click();
-    await expect(page).toHaveURL(new RegExp(`/consola/clientes/${a.empresa}/encuestas$`));
+    await expect(page).toHaveURL(new RegExp(`/consola/clientes/${a.empresa}/encuestas(\\?|$)`));
     await expect(page.getByRole('heading', { name: 'Encuestas', level: 1 })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Empresa Andina S.A.C.' })).toBeVisible();
 
