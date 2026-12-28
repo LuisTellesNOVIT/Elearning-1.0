@@ -561,7 +561,7 @@
 
 .marcoCelular {
   max-width: 366px;
-  border: 8px solid #04161f;
+  border: 8px solid var(--marco-celular, #04161f);
   border-radius: 36px;
 }
 

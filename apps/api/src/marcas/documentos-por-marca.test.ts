@@ -89,6 +89,8 @@ async function leerExcel(bytes: Buffer): Promise<Leido> {
   for (const hoja of libro.worksheets) {
     partes.push(hoja.name, JSON.stringify(hoja.headerFooter), JSON.stringify(hoja.model.merges));
     hoja.eachRow((fila) => {
+      // La letra de la fila se guarda aunque no se vea (T-177 #632).
+      color((fila.font as Partial<ExcelJS.Font> | undefined)?.color?.argb);
       fila.eachCell((celda) => {
         partes.push(celda.text);
         const { font, fill } = celda.style;

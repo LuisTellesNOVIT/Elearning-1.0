@@ -5,6 +5,7 @@
  */
 import type { MarcaPortal } from '@novit/reglas';
 import type { OpcionMenu } from '@novit/ui';
+import { rutaSinRegistro } from '../lib/compania';
 
 const SOLO_SEGUROS = new Set([
   '/admin/activacion',
@@ -32,6 +33,13 @@ const DE_EMPRESA_CLIENTE = new Set([
 const ETIQUETAS_IAFAS: Readonly<Record<string, string>> = {
   '/consola/clientes': 'Planes y empresas',
 };
+
+/**
+ * La sección de la consola no existe en la aseguradora de la persona: se llega escribiendo la dirección
+ * o por un enlace guardado (T-177 #632). El superadmin lo resuelve al elegir compañía (compania.tsx).
+ */
+export const fueraDeMarca = (ruta: string, tipo: MarcaPortal['tipo'] | undefined): boolean =>
+  tipo === 'iafas' && ruta.startsWith('/consola/') && SOLO_SEGUROS.has(rutaSinRegistro(ruta));
 
 export function opcionesDeMarca(
   opciones: readonly OpcionMenu[],

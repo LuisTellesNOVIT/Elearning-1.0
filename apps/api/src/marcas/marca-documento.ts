@@ -5,7 +5,7 @@ import {
   marcaPorClave,
   textoDeMarca,
 } from '@novit/reglas';
-import type { Workbook } from 'exceljs';
+import type { Font, Workbook } from 'exceljs';
 import { type RGB, rgb } from 'pdf-lib';
 
 /**
@@ -61,6 +61,10 @@ export function libroDeMarca(libro: Workbook, clave: string | null | undefined):
   for (const hoja of libro.worksheets) {
     hoja.name = textoDeMarca(hoja.name, m);
     hoja.eachRow((fila) => {
+      // La fila guarda su propia letra, aparte de la de sus celdas (T-177 #632). Se cambia en el sitio:
+      // asignar `fila.font` la copiaría a todas las celdas.
+      const letra = fila.font as Partial<Font> | undefined;
+      if (letra?.color !== undefined) letra.color = color(letra.color);
       fila.eachCell((celda) => {
         if (typeof celda.value === 'string') celda.value = textoDeMarca(celda.value, m);
         // Sin estilo, exceljs los deja sin definir aunque sus tipos digan otra cosa.

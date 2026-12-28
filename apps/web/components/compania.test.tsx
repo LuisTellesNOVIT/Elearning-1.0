@@ -42,6 +42,17 @@ const cuenta = (cambio: Partial<Perfil> = {}): Perfil => ({
   ...cambio,
 });
 
+const administra = (clave: 'feseguros' | 'sanna'): Perfil =>
+  cuenta({
+    roles: ['admin_aseguradora'],
+    aseguradora: {
+      clave,
+      tipo: clave === 'sanna' ? 'iafas' : 'seguros',
+      razon_social: clave === 'sanna' ? 'SANNA' : 'FeSeguros',
+      nombre_portal: clave === 'sanna' ? 'Escuela de Salud' : 'Escuela de Prevención',
+    },
+  });
+
 let pedidos: { ruta: string; marca: string | null }[] = [];
 
 function api(marcas: unknown[], quien: Perfil, registro: string | null = null) {
@@ -77,6 +88,7 @@ const abrir = async (ruta = '/consola/tablero') => {
 
 beforeEach(() => {
   pedidos = [];
+  pagina.router.replace.mockClear();
   reiniciarCompanias();
   window.sessionStorage.clear();
   window.localStorage.clear();
@@ -190,6 +202,26 @@ describe('Compañía del superadmin (T-173 #626)', () => {
     screen.getByText('Datos de la compañía');
     expect(screen.queryByRole('combobox', { name: 'Compañía' })).toBeNull();
     expect(companiaElegida()).toBeNull();
+  });
+
+  it.each([
+    '/consola/activacion',
+    '/consola/leads',
+    `/consola/leads/${ID}`,
+    '/consola/practicas',
+    '/consola/integraciones',
+  ])('T-177: la administradora de SANNA no abre %s, va a su Tablero', async (ruta) => {
+    api([FESEGUROS, SANNA], administra('sanna'));
+    await abrir(ruta);
+    expect(screen.queryByText('Datos de la compañía')).toBeNull();
+    expect(pagina.router.replace).toHaveBeenCalledWith('/consola/tablero');
+  });
+
+  it('T-177: el administrador de FeSeguros sigue entrando a Activación y Leads', async () => {
+    api([FESEGUROS, SANNA], administra('feseguros'));
+    await abrir('/consola/leads');
+    screen.getByText('Datos de la compañía');
+    expect(pagina.router.replace).not.toHaveBeenCalled();
   });
 
   it('al cerrar sesión se olvida', async () => {

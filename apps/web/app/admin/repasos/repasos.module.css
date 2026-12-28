@@ -219,7 +219,7 @@
   min-height: 460px;
   justify-self: center;
   padding: 22px 18px;
-  border: 8px solid #04141c;
+  border: 8px solid var(--marco-celular, #04141c);
   border-radius: 36px;
   background: var(--color-fondo);
 }
