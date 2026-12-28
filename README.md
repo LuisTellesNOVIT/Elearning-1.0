@@ -161,6 +161,22 @@ EXCAV y MONTAC), con sus 2 partes, sus ejercicios, su banco de 60 preguntas y su
 una ruta que ya existe no se toca. Los datos están en `datos-nuevos.ts`, `nuevos/`, `bancos/`, `videos-nuevos.ts`,
 `videos-gestion.ts` y `videos-campo.ts`.
 
+### Segunda marca para demostraciones (#625)
+
+`pnpm --filter @novit/db semilla:demo-marcas` (con `-- --simular` no guarda nada) agrega a una base ya cargada una
+segunda aseguradora, de tipo IAFAS, para mostrar dos marcas en la misma plataforma (RN-ORG-09): 3 planes con 100
+afiliados ficticios en 42 familias, 2 empresas cliente con 40 titulares y 9 familiares (RN-ORG-10) y 9 cuentas de
+gestión; los cursos y rutas de salud; avances, evaluaciones, certificados (también por vencer y vencidos), reseñas y
+encuestas respondidas; puntos, insignias y rachas; y comunidades. Unas pocas cuentas quedan por activar, inactivas o
+bloqueadas. Va todo en una transacción, solo agrega, se puede repetir y no genera ningún
+envío: deja apagados los correos de esa marca. De la marca predeterminada solo cambia una cosa: sus cursos generales
+quedan reservados a ella.
+
+- Pide dos variables de entorno, que no van en el repositorio: `DEMO_MARCAS_CLAVE` (contraseña del equipo) y
+  `DEMO_MARCAS_PIN` (PIN de 6 dígitos de los afiliados). Solo hacen falta la primera vez.
+- `semilla:salud` carga solo los cursos y las rutas, en una base que ya tiene la aseguradora de salud y sus planes.
+- Los datos están en `datos-demo-marcas.ts`. En producción cada base tiene una sola aseguradora.
+
 ### Videos de muestra de los cursos (#519, #532)
 
 `pnpm --filter @novit/db semilla:videos` (con `--simular` no guarda nada) pone el video corto de cada curso

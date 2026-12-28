@@ -40,7 +40,7 @@ import {
 } from '../src/leads/cotizacion-emifast.js';
 import { CanalesPlataforma } from '../src/notificaciones/canales-plataforma.js';
 import { RELOJ_NOTIFICACIONES, TEMA_ENVIO } from '../src/notificaciones/notificaciones.service.js';
-import { clienteDuenio, URL_PRUEBAS } from './datos-acceso.js';
+import { claveDeMarca, clienteDuenio, URL_PRUEBAS } from './datos-acceso.js';
 import { crearEscenario, type Escenario } from './escenario.js';
 import {
   CABECERA_USUARIO_PRUEBA,
@@ -906,10 +906,18 @@ describe('CP-LEA-11 · cada aseguradora ve solo sus leads', () => {
     expect(c(vista).ya_es_cliente).toEqual({ id: null, razon_social: null, en_alcance: false });
     expect(JSON.stringify(vista.body)).not.toContain('Cliente del Sur');
 
-    // El superadmin ve los dos.
-    const sa = await como(e.usuarios.superadmin).get('/leads?q=lead');
-    const todos = (c(sa).datos as { id: string }[]).map((l) => l.id);
-    expect(todos).toEqual(expect.arrayContaining([propio.id, ajeno.id]));
+    // El superadmin ve los dos, cada uno con su compañía (T-173 #626).
+    for (const [aseguradora, suyo, otro] of [
+      [e.feseguros, propio.id, ajeno.id],
+      [e.otraAseguradora, ajeno.id, propio.id],
+    ] as const) {
+      const sa = await como(e.usuarios.superadmin)
+        .get('/leads?q=lead')
+        .set('X-Marca', await claveDeMarca(bd, aseguradora));
+      const ids = (c(sa).datos as { id: string }[]).map((l) => l.id);
+      expect(ids).toContain(suyo);
+      expect(ids).not.toContain(otro);
+    }
   });
 });
 

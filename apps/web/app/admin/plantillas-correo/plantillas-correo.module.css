@@ -116,7 +116,7 @@
   height: 20px;
   border-radius: 50%;
   background: var(--color-superficie);
-  box-shadow: 0 1px 3px rgb(11 42 58 / 35%);
+  box-shadow: 0 1px 3px rgb(var(--rgb-noche) / 35%);
   content: '';
   transition: transform 0.18s ease;
 }
@@ -134,7 +134,7 @@
 }
 
 .interruptor:hover:not([aria-disabled]) > span {
-  box-shadow: 0 0 0 5px rgb(40 125 161 / 16%);
+  box-shadow: 0 0 0 5px rgb(var(--rgb-primario) / 16%);
 }
 
 .interruptor[aria-disabled] {
@@ -556,7 +556,7 @@
   border: 1px solid #9db3c2;
   border-radius: 14px;
   background: #e9eff4;
-  box-shadow: 0 14px 34px rgb(11 42 58 / 18%);
+  box-shadow: 0 14px 34px rgb(var(--rgb-noche) / 18%);
 }
 
 .marcoCelular {
@@ -647,7 +647,7 @@
 
 .historial li {
   padding: 10px 12px;
-  border-left: 3px solid var(--color-claro);
+  border-left: 3px solid var(--borde-claro, var(--color-claro));
   border-radius: 0 10px 10px 0;
   overflow-wrap: anywhere;
   transition: background 0.15s ease;

@@ -5,6 +5,7 @@ import { Alerta, Boton, CampoTexto } from '@novit/ui';
 import { useRouter } from 'next/navigation';
 import { type SubmitEvent, useEffect, useState } from 'react';
 import { prepararEntrada } from '../../../lib/entrada';
+import { aplicarMarcaDeSesion, rutaIngresar } from '../../../lib/marca';
 import { llamarApi, refrescar, tokenVigente } from '../../../lib/sesion';
 
 export function FormularioCambio() {
@@ -18,7 +19,12 @@ export function FormularioCambio() {
 
   useEffect(() => {
     void tokenVigente().then((v) => {
-      if (!v) router.replace('/ingresar');
+      if (!v) {
+        router.replace(rutaIngresar());
+        return;
+      }
+      // T-173 (#626): quien entró por `/ingresar` ve aquí la marca de su cuenta.
+      void aplicarMarcaDeSesion(v.token);
     });
   }, [router]);
 
@@ -35,7 +41,7 @@ export function FormularioCambio() {
     if (Object.values(nuevos).some(Boolean)) return;
     const vigente = await tokenVigente();
     if (!vigente) {
-      router.replace('/ingresar');
+      router.replace(rutaIngresar());
       return;
     }
     setCargando(true);
@@ -51,7 +57,7 @@ export function FormularioCambio() {
       return;
     }
     const tokens = await refrescar();
-    router.push(tokens ? prepararEntrada(tokens) : '/ingresar');
+    router.push(tokens ? prepararEntrada(tokens) : rutaIngresar());
   }
 
   return (

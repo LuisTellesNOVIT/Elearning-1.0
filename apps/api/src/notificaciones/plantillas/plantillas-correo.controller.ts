@@ -20,7 +20,7 @@ import {
 } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { ipDeSolicitud } from '../../auditoria/auditoria.service.js';
-import { AlcanceActual, RequierePermiso } from '../../seguridad/decoradores.js';
+import { AlcanceActual, RequierePermiso, SinMarca } from '../../seguridad/decoradores.js';
 import type { AlcanceSolicitud } from '../../seguridad/sesion.js';
 import {
   ActualizarModoPruebasDto,
@@ -99,6 +99,7 @@ export class PlantillasCorreoController {
     return this.plantillas.cambiarModo(alcance, dto, ipDeSolicitud(req));
   }
 
+  @SinMarca()
   @Get('historial')
   @RequierePermiso('plantilla.gestionar')
   @ApiOperation({

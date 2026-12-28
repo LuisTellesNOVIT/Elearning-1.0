@@ -6,7 +6,7 @@ import { rutaEvaluacionDeMatricula } from '../../../../../lib/evaluacion';
 import { VALOR_PRECARGA } from '../../../../../lib/precarga';
 
 export const metadata: Metadata = {
-  title: 'Evaluación final · Escuela de Prevención',
+  title: 'Evaluación final',
   robots: { index: false, follow: false },
 };
 

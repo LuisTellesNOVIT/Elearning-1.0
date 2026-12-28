@@ -38,6 +38,7 @@ export interface FilaMatriculaCumplimiento {
     eliminado_en: Date | null;
     sede_id: string | null;
     area_id?: string | null;
+    titular_id?: string | null;
   };
   curso: { titulo: string; obligatorio: boolean; alto_riesgo: boolean };
   certificados: {
@@ -58,6 +59,8 @@ export interface FilaMatriculaCumplimiento {
 /** Par de RN-REP-04 con la empresa del trabajador (consolidado del admin de aseguradora, P-99). */
 export interface ParConEmpresa extends ParReporteCurso {
   empresa_id: string;
+  /** Depende de un titular (RN-SEG-15). */
+  familiar?: boolean;
 }
 
 /**
@@ -124,6 +127,7 @@ export function paresDesdeMatriculas(filas: readonly FilaMatriculaCumplimiento[]
       estado: calificacion?.estado ?? null,
       fecha_limite: deLaFila?.fecha_limite ?? null,
       area_id: primera.usuario.area_id ?? null,
+      ...(primera.usuario.titular_id ? { familiar: true } : {}),
       eliminado: primera.usuario.eliminado_en !== null,
       nota_minima: numero((deLaFila ?? primera).nota_minima),
       vence_en: certificados.find((c) => c.id === calificacion?.certificado_id)?.vence_en ?? null,
@@ -156,9 +160,16 @@ export interface DatosCumplimiento {
     { id: string; titulo: string; obligatorio: boolean; alto_riesgo: boolean; duracion_min: number }
   >;
   /** Matrículas con certificado (no revocado): horas de capacitación del periodo (P-100). */
-  aprobaciones: { usuario_id: string; emitido_en: Date; duracion_min: number }[];
+  aprobaciones: {
+    usuario_id: string;
+    curso_id: string;
+    emitido_en: Date;
+    duracion_min: number;
+  }[];
   /** Cursos con al menos una matrícula no cerrada (P-100, «Cursos activos»). */
   cursosActivos: { curso_id: string; obligatorio: boolean }[];
+  /** Usuarios que dependen de un titular (RN-SEG-15). */
+  familiares: Set<string>;
 }
 
 /**
@@ -179,6 +190,7 @@ export async function cargarCumplimiento(
     cursos: new Map(),
     aprobaciones: [],
     cursosActivos: [],
+    familiares: new Set(),
   };
   if (alcance.empresaIds.length === 0) return vacio;
   if (alcance.usuarioIds !== null && alcance.usuarioIds.length === 0) return vacio;
@@ -223,6 +235,7 @@ export async function cargarCumplimiento(
       apellido_paterno: true,
       apellido_materno: true,
       nro_documento: true,
+      titular_id: true,
     },
   });
   const cursos = await tx.curso.findMany({
@@ -263,6 +276,7 @@ export async function cargarCumplimiento(
       if (c.estado === 'revocado') continue;
       aprobaciones.push({
         usuario_id: m.usuario_id,
+        curso_id: m.curso_id,
         emitido_en: c.emitido_en,
         duracion_min: curso.duracion_min,
       });
@@ -277,5 +291,6 @@ export async function cargarCumplimiento(
       curso_id,
       obligatorio,
     })),
+    familiares: new Set(usuarios.filter((u) => u.titular_id !== null).map((u) => u.id)),
   };
 }

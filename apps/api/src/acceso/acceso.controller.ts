@@ -47,6 +47,7 @@ import {
   PermiteCambioPendiente,
   Publico,
   RequiereRol,
+  SinMarca,
 } from '../seguridad/decoradores.js';
 import type { AlcanceSolicitud, SolicitudConSesion } from '../seguridad/sesion.js';
 import {
@@ -247,7 +248,7 @@ export class AccesoController {
   })
   @ApiAcceptedResponse({ type: MensajeRespuesta })
   async recuperar(@Body() dto: RecuperarDto): Promise<MensajeRespuesta> {
-    await this.acceso.recuperar(dto.correo);
+    await this.acceso.recuperar(dto.correo, dto.marca);
     return { mensaje: MENSAJES_ACCESO.recuperacionEnviada };
   }
 
@@ -298,6 +299,7 @@ export class AccesoController {
 
 /** Perfil propio (07-api-rest.md, sección 1). */
 @ApiTags('me')
+@SinMarca()
 @Controller('me')
 @RequiereRol(...TODOS)
 @PermiteCambioPendiente()
@@ -338,6 +340,7 @@ export class PerfilController {
  * con la contraseña por cambiar solo valen GET /me y POST /me/password (decisión #130).
  */
 @ApiTags('me')
+@SinMarca()
 @Controller('me')
 @RequiereRol(...TODOS)
 export class MiPerfilController {

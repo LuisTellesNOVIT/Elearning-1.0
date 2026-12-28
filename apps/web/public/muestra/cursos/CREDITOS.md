@@ -64,3 +64,30 @@ Las portadas de T-166 (#613) también son fotos de Unsplash, descargadas el 26/1
 - Frederick Shaw: https://images.unsplash.com/photo-1755549746563-a7c0a391af36 y https://images.unsplash.com/photo-1755549746560-f56c7bd0c82f
 - Jacob Narkiewicz: https://images.unsplash.com/photo-1780570348966-051be4416237
 - Rhii Photography: https://images.unsplash.com/photo-1782835430497-19223e7432cc
+
+## Cursos de salud para afiliados y sus familias (T-174)
+
+Ilustraciones propias de NOVIT, dibujadas con el mismo estilo de los videos: no usan fotos, marcas ni logotipos de terceros. Son de muestra. La última columna propone la foto real que convendría si NOVIT decide reemplazarlas.
+
+| Archivo      | Foto real que convendría                                             |
+| ------------ | -------------------------------------------------------------------- |
+| `presio.jpg` | Señora sentada que se mide la presión en su casa                     |
+| `infart.jpg` | Familiar que llama por teléfono junto a un adulto mayor con malestar |
+| `anemia.jpg` | Bebé en su silla de comer mientras su mamá le da una cucharada       |
+| `diabet.jpg` | Señor que mira su medidor de glucosa con su hija                     |
+| `cheq.jpg`   | Familia de tres generaciones en un consultorio                       |
+| `animo.jpg`  | Dos jóvenes que conversan en la banca de un parque                   |
+| `comer.jpg`  | Plato peruano visto de arriba, con mitad de verduras                 |
+| `mama.jpg`   | Dos mujeres de distintas edades que sonríen, con lazo rosado         |
+| `vph.jpg`    | Escolares, niña y niño, el día de su vacuna                          |
+| `proest.jpg` | Señor de unos 55 años que conversa con su médico                     |
+| `piel.jpg`   | Mamá e hijo con sombrero y bloqueador en la playa                    |
+| `embara.jpg` | Pareja en un control de embarazo                                     |
+| `lactan.jpg` | Mamá con su recién nacido en brazos, en su casa                      |
+| `vacuna.jpg` | Enfermera que vacuna a una niña acompañada de su familia             |
+| `ninos.jpg`  | Mamá que atiende a su hijo mientras llama por teléfono               |
+| `diente.jpg` | Papá e hija que se cepillan los dientes frente al espejo             |
+| `dormir.jpg` | Persona que duerme en un cuarto oscuro y ordenado                    |
+| `dengue.jpg` | Persona que vacía un balde con agua en su patio                      |
+| `medic.jpg`  | Adulta mayor con su pastillero semanal                               |
+| `mayor.jpg`  | Pareja de adultos mayores que camina en un parque                    |

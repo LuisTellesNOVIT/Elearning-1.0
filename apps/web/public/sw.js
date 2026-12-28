@@ -17,6 +17,9 @@ const PUBLICOS = [
   '/iconos/icono-192.png',
   // El logo que muestran las pantallas (bug #400: copia para pantalla del original de la marca).
   '/marca/feseguros-logo-pantalla.png',
+  // T-173 (#626): sin señal, cada marca ve su logo.
+  '/marca/sanna-logo.svg',
+  '/marca/sanna-logo-blanco.svg',
 ];
 
 self.addEventListener('install', (evento) => {

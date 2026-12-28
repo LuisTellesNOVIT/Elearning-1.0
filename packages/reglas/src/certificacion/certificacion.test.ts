@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { IntentoResumen } from '../matricula/matricula.js';
 import { calificacionTrabajadorCurso, requiereAccion } from './calificacion.js';
+import { MARCAS } from '../marcas/registro.js';
 import {
   ALFABETO_CROCKFORD,
   calcularVenceEn,
@@ -18,7 +19,7 @@ const dia = (iso: string) => new Date(`${iso}T00:00:00Z`);
 describe('RN-CER-03 · código del certificado (decisión #27)', () => {
   it('CP-CER-04: cumple FS-SST-2026-<8 caracteres> sin I, L, O ni U', () => {
     for (let i = 0; i < 200; i++) {
-      const codigo = generarCodigoCertificado('SST', 2026);
+      const codigo = generarCodigoCertificado('SST', 2026, null);
       expect(codigo).toMatch(/^FS-SST-2026-[0-9A-HJKMNP-TV-Z]{8}$/);
       expect(codigo.slice(12)).not.toMatch(/[ILOU]/);
       expect(esCodigoCertificado(codigo)).toBe(true);
@@ -27,10 +28,13 @@ describe('RN-CER-03 · código del certificado (decisión #27)', () => {
 
   it('CP-CER-04: dos códigos seguidos son distintos y no consecutivos', () => {
     const codigos = new Set(
-      Array.from({ length: 500 }, () => generarCodigoCertificado('SST', 2026)),
+      Array.from({ length: 500 }, () => generarCodigoCertificado('SST', 2026, null)),
     );
     expect(codigos.size).toBe(500);
-    const [a, b] = [generarCodigoCertificado('SST', 2026), generarCodigoCertificado('SST', 2026)];
+    const [a, b] = [
+      generarCodigoCertificado('SST', 2026, null),
+      generarCodigoCertificado('SST', 2026, null),
+    ];
     const valor = (c: string) =>
       Array.from(c.slice(12)).reduce((n, ch) => n * 32 + ALFABETO_CROCKFORD.indexOf(ch), 0);
     expect(Math.abs(valor(a) - valor(b))).toBeGreaterThan(1);
@@ -44,16 +48,29 @@ describe('RN-CER-03 · código del certificado (decisión #27)', () => {
 
   it('RN-CER-03: con bytes fijos el código es reproducible (semilla)', () => {
     const bytes = () => Uint8Array.from([0, 1, 2, 31, 32, 63, 200, 255]);
-    expect(generarCodigoCertificado('LOTO', 2025, bytes)).toBe('FS-LOTO-2025-012Z0Z8Z');
+    expect(generarCodigoCertificado('LOTO', 2025, 'feseguros', bytes)).toBe(
+      'FS-LOTO-2025-012Z0Z8Z',
+    );
   });
 
   it('RN-CUR-08: rechaza un código de curso o un año inválidos', () => {
-    expect(() => generarCodigoCertificado('s', 2026)).toThrow();
-    expect(() => generarCodigoCertificado('SSTSST1', 2026)).toThrow();
-    expect(() => generarCodigoCertificado('SST', 26)).toThrow();
+    expect(() => generarCodigoCertificado('s', 2026, null)).toThrow();
+    expect(() => generarCodigoCertificado('SSTSST1', 2026, null)).toThrow();
+    expect(() => generarCodigoCertificado('SST', 26, null)).toThrow();
     expect(esCodigoCertificado('FS-RCP-2025-2041')).toBe(false);
     expect(esCodigoCertificado('FS-SST-2026-7KQ2M9XI')).toBe(false);
     expect(esCodigoCertificado('FS-SST-2026-7KQ2M9XA')).toBe(true);
+  });
+
+  it('RN-CER-03 (T-172 #625): el prefijo es el de la marca y ninguna otra sigla vale', () => {
+    expect(generarCodigoCertificado('PRESIO', 2026, 'sanna')).toMatch(/^SN-PRESIO-2026-/);
+    expect(generarCodigoCertificado('SST', 2026, 'feseguros')).toMatch(/^FS-SST-2026-/);
+    // Una aseguradora sin paleta propia se ve como la predeterminada, también en el código.
+    expect(generarCodigoCertificado('SST', 2026, 'marca-9')).toMatch(/^FS-/);
+    expect(esCodigoCertificado('SN-PRESIO-2026-7KQ2M9XA')).toBe(true);
+    expect(esCodigoCertificado('XX-SST-2026-7KQ2M9XA')).toBe(false);
+    const prefijos = Object.values(MARCAS).map((m) => m.prefijoCertificado);
+    expect(new Set(prefijos).size).toBe(prefijos.length);
   });
 });
 

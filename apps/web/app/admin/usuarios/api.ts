@@ -3,6 +3,7 @@
  * en el mismo dominio (next.config.ts y vercel.json), con el token de acceso del inicio de sesión
  * (HU-T01, #59; #139). Sin sesión, la API responde 401.
  */
+import { cabeceraCompania } from '../../../lib/compania';
 import { tomarPrecarga } from '../../../lib/precarga';
 import { tokenVigente } from '../../../lib/sesion';
 
@@ -35,6 +36,7 @@ export async function pedir<T>(ruta: string, opciones: RequestInit = {}): Promis
   const encabezados = new Headers(opciones.headers);
   const sesion = await tokenVigente();
   if (sesion !== null) encabezados.set('authorization', `Bearer ${sesion.token}`);
+  for (const [n, v] of Object.entries(cabeceraCompania())) encabezados.set(n, v);
   if (opciones.body !== undefined && !(opciones.body instanceof FormData)) {
     encabezados.set('content-type', 'application/json');
   }
@@ -142,6 +144,9 @@ export interface PerfilUsuario extends UsuarioConAvance {
   /** Foto de perfil con URL firmada (P-185 #464); null sin foto. */
   foto_url?: string | null;
   matriculas: MatriculaDeUsuario[];
+  /** Solo para una empresa cliente de una IAFAS, sin los cursos (RN-SEG-15). */
+  cursos_asignados?: number;
+  cursos_terminados?: number;
 }
 
 export interface ListaUsuarios {

@@ -51,6 +51,7 @@ import {
   type PlanillaLeida,
   RUC_EJEMPLO,
 } from './plantilla-planilla.js';
+import { exigirSeguros } from '../../marcas/solo-seguros.js';
 
 const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 /** Filas que se muestran en la revisión; todas van en el Excel de errores. */
@@ -282,15 +283,20 @@ export class PlanillaExcelService {
     pedida: string | undefined,
   ): Promise<string> {
     if (alcance.alcance === 'aseguradora' && alcance.aseguradora_id !== null) {
-      return alcance.aseguradora_id;
+      const aseguradoraId = alcance.aseguradora_id;
+      await this.bd.conAlcance(alcance, (tx) => exigirSeguros(tx, { aseguradoraId }));
+      return aseguradoraId;
     }
     if (alcance.alcance !== 'todo') throw sinPermiso();
-    const id = await this.bd.conAlcance(alcance, (tx) => aseguradoraDelAlta(tx, pedida ?? null));
+    const id = await this.bd.conAlcance(alcance, (tx) =>
+      aseguradoraDelAlta(tx, alcance.marca?.id ?? pedida ?? null),
+    );
     if (id === undefined) {
       throw errorValidacion([
         { campo: 'aseguradora_id', codigo: REGLA, mensaje: MENSAJE_ELIGE_ASEGURADORA },
       ]);
     }
+    await this.bd.conAlcance(alcance, (tx) => exigirSeguros(tx, { aseguradoraId: id }));
     return id;
   }
 

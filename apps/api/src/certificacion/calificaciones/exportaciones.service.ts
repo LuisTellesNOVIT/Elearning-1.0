@@ -2,12 +2,15 @@ import { randomUUID } from 'node:crypto';
 import { HttpStatus, Inject, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 import { type ContextoRls, registrarAuditoria, type TransaccionPrisma } from '@novit/db';
 import {
+  claveDeEmpresa,
   type EstadoTrabajo,
   exportacionPorCorreo,
   fechaDeLima,
   filtrarCalificaciones,
   type FiltrosCalificaciones,
   generarCsvCalificaciones,
+  marcaPorClave,
+  textoDeMarca,
   MENSAJES_EXPORTACION,
   ordenarFilas,
   transicionExportacion,
@@ -32,6 +35,7 @@ import {
   SERVICIO_COLAS,
   type ServicioColas,
 } from '../../infraestructura/colas/servicio-colas.js';
+import { esDePlataforma, politicaDe, reservadoALaEmpresa } from '../../privacidad/privacidad.js';
 import { noEncontrado } from '../../seguridad/alcance.js';
 import type { AlcanceSolicitud } from '../../seguridad/sesion.js';
 import { AvisoExportacion } from './aviso-exportacion.js';
@@ -189,6 +193,8 @@ export class ExportacionesService implements OnModuleInit {
             }
           }
           await exigirEmpresaEnAlcance(tx, alcance, empresaId);
+          // RN-SEG-15: el archivo es persona por persona; una empresa cliente usa el de Reportes.
+          if ((await politicaDe(tx, alcance)).nivel === 'cantidades') throw reservadoALaEmpresa();
           if (filtros?.sede_id !== undefined)
             await exigirSedeEnAlcance(tx, alcance, filtros.sede_id);
           const todas = await this.calificaciones.filas(tx, alcance, empresaId);
@@ -276,6 +282,8 @@ export class ExportacionesService implements OnModuleInit {
   ): Promise<void> {
     const leida = await this.bd.conSistema((tx) => this.leer(tx, id));
     if (leida === null || leida.estado === 'lista' || leida.estado === 'fallida') return;
+    // RN-SEG-15: sin restricción solo si la pidió la administradora o NOVIT.
+    const sinRestriccion = await this.bd.conSistema((tx) => esDePlataforma(tx, leida.usuario_id));
     const contexto: ContextoRls = {
       nivel: 'empresa',
       empresaId: leida.empresa_id,
@@ -297,6 +305,8 @@ export class ExportacionesService implements OnModuleInit {
               nota_minima: true,
               vigencia_certificado_meses: true,
               alerta_vencimiento_dias: true,
+              tipo: true,
+              aseguradora: { select: { clave: true, tipo: true } },
             },
           });
           // El alcance de la empresa: quien exporta ya pasó por el alcance al pedirla.
@@ -307,7 +317,14 @@ export class ExportacionesService implements OnModuleInit {
             aseguradora_id: null,
             sedes: [],
           };
-          const todas = await this.calificaciones.filas(tx, alcanceEmpresa, actual.empresa_id, hoy);
+          const todas = await this.calificaciones.filas(
+            tx,
+            alcanceEmpresa,
+            actual.empresa_id,
+            hoy,
+            undefined,
+            sinRestriccion,
+          );
           return { empresa, todas };
         },
         { timeout: TIEMPO_LECTURA_MS * 2 },
@@ -321,7 +338,12 @@ export class ExportacionesService implements OnModuleInit {
       const clave = `exportaciones/${actual.empresa_id}/${actual.id}/${nombre}`;
       const contenido =
         actual.tipo === 'calificaciones_csv'
-          ? Buffer.from(generarCsvCalificaciones(filas), 'utf8')
+          ? Buffer.from(
+              generarCsvCalificaciones(filas, (c) =>
+                textoDeMarca(c, marcaPorClave(claveDeEmpresa(datos.empresa))),
+              ),
+              'utf8',
+            )
           : await generarExcelCalificaciones({
               empresa: datos.empresa.razon_social,
               corte: hoy,
@@ -329,6 +351,7 @@ export class ExportacionesService implements OnModuleInit {
               notaMinima: Number(datos.empresa.nota_minima),
               vigenciaMeses: datos.empresa.vigencia_certificado_meses,
               alertaDias: datos.empresa.alerta_vencimiento_dias,
+              marca: claveDeEmpresa(datos.empresa),
               filas,
             });
       await this.archivos.guardar(

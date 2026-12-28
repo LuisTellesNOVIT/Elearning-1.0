@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { PantallaPersonalizacion } from './pantalla-personalizacion';
 
 export const metadata: Metadata = {
-  title: 'Personalización del portal · Escuela de Prevención',
+  title: 'Personalización del portal',
   robots: { index: false, follow: false },
 };
 

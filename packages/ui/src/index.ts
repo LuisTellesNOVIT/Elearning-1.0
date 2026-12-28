@@ -9,6 +9,7 @@ export {
   inicialesEmpresa,
   nombreVisibleEmpresa,
   variablesCss,
+  variablesDeColor,
 } from './marca.js';
 export type { ColorMarca, EmpresaMarca, Marca, MarcaAseguradora } from './marca.js';
 

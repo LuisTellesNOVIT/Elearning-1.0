@@ -507,6 +507,8 @@ describe('HU-T08 · Certificados (trabajador) (#70)', () => {
         curso: expect.stringMatching(/^SST /) as unknown,
         emitido_en: '2026-06-10',
         vence_en: '2027-06-10',
+        // T-172 (#625): la clave de la aseguradora, para el logo de la página.
+        marca: expect.stringMatching(/^[a-z][a-z0-9-]+$/) as unknown,
       });
       const u = await bd.usuario.findUniqueOrThrow({ where: { id: norma } });
       expect(JSON.stringify(r.body)).not.toContain(u.nro_documento);

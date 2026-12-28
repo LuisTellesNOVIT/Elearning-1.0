@@ -12,7 +12,7 @@ export type OrigenMatricula = 'ruta' | 'admin' | 'autoinscripcion' | 'emifast' |
 
 export type EstadoIntento = 'en_curso' | 'enviado' | 'expirado' | 'anulado';
 
-export type EstadoCurso = 'borrador' | 'publicado' | 'archivado';
+export type EstadoCurso = 'borrador' | 'anunciado' | 'publicado' | 'archivado';
 
 /**
  * RN-PRO-01 (decisiones #10 y #25): estados de una matrícula «abierta». Como máximo una por
@@ -174,6 +174,8 @@ export const MENSAJES_MATRICULA = {
   yaAprobado: 'Ya aprobaste este curso y sigue vigente.',
   obligatorio: 'Este curso es obligatorio: lo asigna tu empresa.',
   archivado: 'Este curso está archivado y no admite matrículas nuevas.',
+  /** T-172 (#625): curso anunciado («Próximamente»). */
+  anunciado: 'Este curso estará disponible próximamente. Todavía no admite inscripciones.',
 } as const;
 
 /** RN-RUT-04 (etapa 3): texto del candado. */
@@ -226,7 +228,8 @@ export function validarNuevaMatricula(
     return fallo({
       regla: 'RN-CUR-04',
       codigo: 'CONFLICTO',
-      mensaje: MENSAJES_MATRICULA.archivado,
+      mensaje:
+        curso.estado === 'anunciado' ? MENSAJES_MATRICULA.anunciado : MENSAJES_MATRICULA.archivado,
     });
   }
   return exito(true);
@@ -267,6 +270,7 @@ export const MENSAJES_MATRICULA_EMPRESA = {
   inactivo: 'Está dado de baja.',
   sinRolTrabajador: 'No tiene el rol de trabajador.',
   archivado: MENSAJES_MATRICULA.archivado,
+  anunciado: MENSAJES_MATRICULA.anunciado,
   noPublicado: 'Publica el curso antes de matricular.',
   maximoLote: 'Puedes matricular hasta 1,000 trabajadores por envío.',
   sinTrabajadores: 'Elige al menos un trabajador.',
@@ -294,7 +298,10 @@ export function validarCursoParaMatricular(curso: { estado: EstadoCurso }): Resu
     return fallo({
       regla: 'RN-CUR-04',
       codigo: 'CONFLICTO',
-      mensaje: MENSAJES_MATRICULA_EMPRESA.noPublicado,
+      mensaje:
+        curso.estado === 'anunciado'
+          ? MENSAJES_MATRICULA_EMPRESA.anunciado
+          : MENSAJES_MATRICULA_EMPRESA.noPublicado,
     });
   }
   return exito(true);

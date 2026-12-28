@@ -24,6 +24,7 @@ import {
   type TipoAsignacion,
 } from '../api';
 import estilos from '../rutas.module.css';
+import { useTexto } from '../../../../components/marca';
 
 const OPCIONES_TIPO = (Object.keys(TIPOS_ASIGNACION) as TipoAsignacion[]).map((t) => ({
   valor: t,
@@ -34,6 +35,7 @@ const OPCIONES_TIPO = (Object.keys(TIPOS_ASIGNACION) as TipoAsignacion[]).map((t
 const ESPERA_COLA_MS = 1500;
 
 export function Asignaciones({ ruta }: { ruta: Ruta }) {
+  const tx = useTexto();
   const [lista, setLista] = useState<Asignacion[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -99,7 +101,9 @@ export function Asignaciones({ ruta }: { ruta: Ruta }) {
           ruta={ruta}
           alAsignar={(a) => {
             setAviso(
-              `Ruta asignada a ${a.objetivo.nombre}. Matriculamos a sus trabajadores en unos momentos.`,
+              tx(
+                `Ruta asignada a ${a.objetivo.nombre}. Matriculamos a sus trabajadores en unos momentos.`,
+              ),
             );
             setError(null);
             void cargar();
@@ -127,7 +131,7 @@ export function Asignaciones({ ruta }: { ruta: Ruta }) {
             <li key={a.id} className={estilos.asignacion} data-asignacion={a.objetivo.nombre}>
               <div className={estilos.pasoCuerpo}>
                 <span className={estilos.filaTitulo}>
-                  {TIPOS_ASIGNACION[a.tipo]}: {a.objetivo.nombre}
+                  {tx(TIPOS_ASIGNACION[a.tipo])}: {a.objetivo.nombre}
                 </span>
                 <span className={estilos.secundario}>
                   {a.plazo_dias === null
@@ -186,6 +190,7 @@ function FormularioAsignacion({
   ruta: Ruta;
   alAsignar: (a: Asignacion) => void;
 }) {
+  const tx = useTexto();
   const [tipo, setTipo] = useState<TipoAsignacion>('puesto');
   const [opciones, setOpciones] = useState<Referencia[] | null>(null);
   const [objetivo, setObjetivo] = useState('');
@@ -286,7 +291,7 @@ function FormularioAsignacion({
     >
       <CampoSeleccion
         etiqueta="Asignar a"
-        opciones={OPCIONES_TIPO}
+        opciones={OPCIONES_TIPO.map((o) => ({ ...o, etiqueta: tx(o.etiqueta) }))}
         value={tipo}
         onChange={(e) => {
           cambiarTipo(e.target.value as TipoAsignacion);
@@ -295,7 +300,7 @@ function FormularioAsignacion({
       {tipo === 'usuario' ? (
         <CampoTexto
           type="search"
-          etiqueta="Buscar trabajador"
+          etiqueta={tx('Buscar trabajador')}
           placeholder="Nombre o documento"
           value={buscar}
           onChange={(e) => {
@@ -304,7 +309,7 @@ function FormularioAsignacion({
         />
       ) : null}
       <CampoSeleccion
-        etiqueta={tipo === 'usuario' ? 'Trabajador' : TIPOS_ASIGNACION[tipo]}
+        etiqueta={tipo === 'usuario' ? tx('Trabajador') : tx(TIPOS_ASIGNACION[tipo])}
         marcador={opciones === null ? 'Cargando…' : 'Elige una opción'}
         opciones={(opciones ?? []).map((o) => ({ valor: o.id, etiqueta: o.nombre }))}
         value={objetivo}

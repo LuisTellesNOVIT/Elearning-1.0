@@ -13,10 +13,12 @@ import type { AlcanceSolicitud } from '../seguridad/sesion.js';
 import {
   type AccesoComunidad,
   accesoA,
+  autorVisible,
   exigirActiva,
   inicialesDe,
   nombreDe,
   SELECCION_COMUNIDAD,
+  sinNombre,
   sinPermisoComunidad,
 } from './acceso-comunidad.js';
 import type {
@@ -98,13 +100,16 @@ export class ModeracionService {
           publicacion_id: contenido.publicacion_id,
           comunidad_id: contenido.comunidad_id,
           comunidad: acceso.comunidad.nombre,
-          autor: {
-            id: contenido.autor.id,
-            nombre: nombreDe(contenido.autor),
-            iniciales: inicialesDe(contenido.autor),
-            distintivo: null,
-            foto_url: await urlFotoUsuario(this.almacen, contenido.autor.foto_url),
-          },
+          autor: autorVisible(
+            {
+              id: contenido.autor.id,
+              nombre: nombreDe(contenido.autor),
+              iniciales: inicialesDe(contenido.autor),
+              distintivo: null,
+              foto_url: await urlFotoUsuario(this.almacen, contenido.autor.foto_url),
+            },
+            await sinNombre(tx, alcance, [contenido.autor.id]),
+          ),
           texto: contenido.texto,
           estado: contenido.estado,
           reportes_abiertos: g.abiertos,

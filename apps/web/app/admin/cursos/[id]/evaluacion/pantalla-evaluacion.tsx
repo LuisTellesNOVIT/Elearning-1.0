@@ -15,6 +15,7 @@ import { AVISO_CATALOGO_GLOBAL, useRutasEditor } from '../../rutas-editor';
 import { type CuerpoEvaluacion, ErrorApi, type Evaluacion, pedir } from './api';
 import estilos from './evaluacion.module.css';
 import { SelectorPreguntas } from './selector-preguntas';
+import { useTexto } from '../../../../../components/marca';
 
 export function PantallaEvaluacion({ cursoId }: { cursoId: string }) {
   return (
@@ -61,6 +62,7 @@ const nota = (n: number) => n.toFixed(1);
  * advierte al guardar que el cambio aplica a todas las empresas (RN-CUR-05, P-139 #260).
  */
 export function ContenidoEvaluacion({ cursoId }: { cursoId: string }) {
+  const tx = useTexto();
   const rutas = useRutasEditor();
   const [evaluacion, setEvaluacion] = useState<Evaluacion | null>(null);
   const [formulario, setFormulario] = useState<Formulario | null>(null);
@@ -185,8 +187,9 @@ export function ContenidoEvaluacion({ cursoId }: { cursoId: string }) {
               <b>{banco.nombre}</b> · {banco.preguntas} preguntas
             </p>
             <p className={estilos.nota}>
-              La evaluación final solo usa el banco de su curso. Cada intento sortea preguntas al
-              azar, así cada trabajador recibe un examen distinto.{' '}
+              {tx(
+                'La evaluación final solo usa el banco de su curso. Cada intento sortea preguntas al azar, así cada trabajador recibe un examen distinto.',
+              )}{' '}
               <Link href={rutas.banco(curso.id)}>Ver banco de preguntas</Link>
             </p>
           </>
@@ -247,7 +250,7 @@ export function ContenidoEvaluacion({ cursoId }: { cursoId: string }) {
 
           <dl className={estilos.fijos}>
             <div>
-              <dt>Intentos por trabajador</dt>
+              <dt>{tx('Intentos por trabajador')}</dt>
               <dd>{evaluacion.intentos_max}</dd>
             </div>
             <div>
@@ -291,7 +294,7 @@ export function ContenidoEvaluacion({ cursoId }: { cursoId: string }) {
 
           <Casilla
             etiqueta="Mostrar las respuestas correctas y la retroalimentación al terminar"
-            ayuda="Si no la marcas, el trabajador solo ve su nota y si aprobó."
+            ayuda={tx('Si no la marcas, el trabajador solo ve su nota y si aprobó.')}
             checked={formulario.mostrar}
             error={errorDe('mostrar_respuestas')}
             onChange={(e) => {

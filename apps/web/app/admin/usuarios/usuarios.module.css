@@ -288,3 +288,15 @@
   gap: 16px;
   align-items: start;
 }
+
+/* Marca de salud (T-172 #625): «Colaborador» entra entero y los filtros van a la misma altura. */
+@media (min-width: 1200px) {
+  :global(html[data-marca='sanna']) .sede {
+    min-width: 108px;
+    overflow-wrap: normal;
+  }
+}
+
+:global(html[data-marca='sanna']) .filtros :global(.fs-campo__control) {
+  height: 46px;
+}

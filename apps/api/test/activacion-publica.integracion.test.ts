@@ -250,6 +250,12 @@ describe('RN-ACT-02 · Enlace de la empresa', () => {
       sedes: [{ id: e.sedeId, nombre: 'Planta Lima' }],
     });
     expect(String(c(r).poliza_numero)).toMatch(/^SCTR-PR-/);
+    // RN-ORG-07: la pantalla se pinta con la marca de la aseguradora.
+    const { aseguradora } = await bd.empresa.findUniqueOrThrow({
+      where: { id: e.empresaId },
+      select: { aseguradora: { select: { clave: true } } },
+    });
+    expect(c(r).marca).toBe(aseguradora.clave);
     expect((await cel.get(`${base}/NO-EXISTE-${letras(4)}`)).status).toBe(404);
 
     await bd.polizaSctr.update({ where: { id: e.polizaId }, data: { vigencia_hasta: dias(-3) } });

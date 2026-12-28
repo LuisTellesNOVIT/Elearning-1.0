@@ -1,0 +1,34 @@
+[
+  {
+    "momento": 22.0,
+    "pregunta": "Óscar tiembla y está despierto. ¿Qué le das?",
+    "opciones": ["Jugo con azúcar", "Gaseosa sin azúcar", "Un vaso de agua"],
+    "correcta": 0,
+    "bien": "Necesita azúcar que haga efecto rápido.",
+    "mal": "El agua y la gaseosa sin azúcar no suben la glucosa."
+  },
+  {
+    "momento": 28.5,
+    "pregunta": "No despierta. ¿Qué haces?",
+    "opciones": [
+      "Le pongo miel en la boca",
+      "Le echo agua en la cara",
+      "Lo pongo de costado y llamo al 106"
+    ],
+    "correcta": 2,
+    "bien": "Si no puede tragar, cualquier cosa lo puede atorar.",
+    "mal": "Nada por la boca. De costado y al 106."
+  },
+  {
+    "momento": 43.7,
+    "pregunta": "Encontraste una ampolla en tu pie. ¿Qué haces?",
+    "opciones": [
+      "La reviento para que seque",
+      "Consulto pronto en mi centro",
+      "Espero, porque no me duele"
+    ],
+    "correcta": 1,
+    "bien": "Con diabetes, una herida pequeña puede complicarse sin doler.",
+    "mal": "Aunque no duela, puede complicarse. Consulta pronto."
+  }
+]

@@ -12,6 +12,7 @@ import Link from 'next/link';
 import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useConexion } from '../../../../../components/conexion';
 import { BotonEncuestaDelCurso } from '../../../../../components/encuestas-pendientes';
+import { useMarca } from '../../../../../components/marca';
 import { PortalConSesion } from '../../../../../components/portal-con-sesion';
 import { detalleCurso } from '../../../../../lib/cursos';
 import {
@@ -25,6 +26,7 @@ import {
   type Intento,
   type PreguntaIntento,
   reloj,
+  textoDeRespuesta,
   verIntento,
 } from '../../../../../lib/evaluacion';
 import { ReinicioPrueba } from '../reinicio-prueba';
@@ -458,6 +460,7 @@ function Resultado({
   repetir: ReactNode;
   onNuevo: () => void;
 }) {
+  const deSalud = useMarca().tipo === 'iafas';
   const r = intento.resultado;
   if (!r) {
     return (
@@ -495,7 +498,6 @@ function Resultado({
       {r.mostrar_respuestas ? (
         <ol className={estilos.retro} aria-label="Respuestas">
           {intento.preguntas.map((p) => {
-            const correctas = p.alternativas.filter((a) => a.es_correcta).map((a) => a.texto);
             return (
               <li key={p.pregunta_id} className={p.correcta ? estilos.bien : estilos.mal}>
                 <p className={estilos.retroPregunta}>
@@ -505,7 +507,7 @@ function Resultado({
                   </span>
                   {p.enunciado}
                 </p>
-                <p>{p.correcta ? 'Correcto.' : `Respuesta correcta: ${correctas.join(', ')}`}</p>
+                <p>{textoDeRespuesta(p, deSalud)}</p>
                 {p.retroalimentacion ? <p>{p.retroalimentacion}</p> : null}
               </li>
             );

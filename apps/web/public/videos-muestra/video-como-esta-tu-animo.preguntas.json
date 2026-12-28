@@ -1,0 +1,38 @@
+[
+  {
+    "momento": 26.5,
+    "pregunta": "¿Qué frase describe mejor la depresión?",
+    "opciones": [
+      "Un mal día por un problema",
+      "Desgano casi diario, por semanas",
+      "Falta de voluntad para levantarse"
+    ],
+    "correcta": 1,
+    "bien": "Dura semanas y cambia tu vida diaria. No es flojera.",
+    "mal": "No es un mal día ni falta de voluntad: dura dos semanas o más."
+  },
+  {
+    "momento": 41.5,
+    "pregunta": "La angustia sube de golpe. ¿Qué pruebas primero?",
+    "opciones": [
+      "Sentarme y soltar el aire despacio",
+      "Tomar un trago para calmarme",
+      "Respirar lo más rápido posible"
+    ],
+    "correcta": 0,
+    "bien": "Botar el aire lento le avisa a tu cuerpo que puede calmarse.",
+    "mal": "Prueba sentarte y botar el aire despacio."
+  },
+  {
+    "momento": 48.9,
+    "pregunta": "¿Cuál de estos hábitos cuida tu ánimo?",
+    "opciones": [
+      "Tomar alcohol para dormir",
+      "Quedarme a solas en casa hasta que pase",
+      "Dormir y levantarme a la misma hora"
+    ],
+    "correcta": 2,
+    "bien": "El sueño ordenado ayuda mucho a tu ánimo.",
+    "mal": "El alcohol y aislarte empeoran las cosas. Ordena tu sueño."
+  }
+]

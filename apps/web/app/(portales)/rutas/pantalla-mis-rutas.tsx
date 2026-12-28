@@ -12,7 +12,9 @@ import { Alerta, BarraProgreso, Cargando, Etiqueta, Silueta, Vacio } from '@novi
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import cursos from '../../../components/cursos.module.css';
+import { useTexto } from '../../../components/marca';
 import { PortalConSesion } from '../../../components/portal-con-sesion';
+import { textoDeRuta } from '../../../lib/clase-leccion';
 import { duracion, etiquetaTarjeta, fechaCorta, tonoEstado } from '../../../lib/cursos';
 import {
   accionRuta,
@@ -32,6 +34,7 @@ export function PantallaMisRutas() {
 }
 
 function MisRutas() {
+  const t = useTexto();
   const [datos, setDatos] = useState<MiRuta[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -77,7 +80,7 @@ function MisRutas() {
     <div className={cursos.pantalla}>
       <div className={estilos.encabezado}>
         <p className={cursos.introduccion}>
-          Recorridos de cursos en orden que te asignó tu empresa.
+          {t('Recorridos de cursos en orden que te asignó tu empresa.')}
         </p>
         <Link className={estilos.enlaceCatalogo} href="/catalogo">
           Ver catálogo →
@@ -109,7 +112,9 @@ function TarjetaRuta({ ruta }: { ruta: MiRuta }) {
         </p>
       </header>
       <div className={estilos.cuerpo}>
-        {ruta.descripcion ? <p className={estilos.descripcion}>{ruta.descripcion}</p> : null}
+        {ruta.descripcion ? (
+          <p className={estilos.descripcion}>{textoDeRuta(ruta.descripcion)}</p>
+        ) : null}
         <Recorrido cursos={ruta.cursos} />
         <div>
           <p className={estilos.avance}>

@@ -207,7 +207,7 @@
     ),
     conic-gradient(
       var(--color-superficie) 0 var(--anillo-valor),
-      rgb(255 255 255 / 20%) var(--anillo-valor) 100%
+      var(--pista-sobre-marca, rgb(255 255 255 / 20%)) var(--anillo-valor) 100%
     );
   color: var(--color-superficie);
   font-size: 1.25rem;

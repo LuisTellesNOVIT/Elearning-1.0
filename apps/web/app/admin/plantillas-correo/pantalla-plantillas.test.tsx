@@ -2,12 +2,14 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { apiConError, MENSAJE_SIN_PERMISO } from '../../../pruebas/api-falsa';
 import { listaFalsa, type RolQueConsulta } from '../../../pruebas/plantillas-falsas';
+import { ponerMarca } from '../../../lib/marca';
 import type { CambiosPlantilla, ListaPlantillas, ModoPruebas } from './api';
 import { ContenidoPlantillas } from './pantalla-plantillas';
 
 vi.mock('../../../components/portal-con-sesion', () => import('../../../pruebas/api-falsa'));
 
 afterEach(() => {
+  ponerMarca(null);
   vi.unstubAllGlobals();
 });
 
@@ -143,6 +145,17 @@ describe('Plantillas de correo · permisos por rol (RN-NOT-08, #562)', () => {
         cuerpo: { config: { tipo: 'dias', valor: 5 } },
       },
     ]);
+  });
+
+  it('T-173: en la marca de salud los roles y los nombres usan su vocabulario', async () => {
+    ponerMarca('sanna');
+    await abrir('admin_empresa');
+    const roles = screen.getAllByRole('tab').map((t) => t.textContent.replace(/ \(.*/, ''));
+    expect(roles).toEqual(['Afiliado', 'Asesor de salud', 'Gestor del plan', 'Todos los roles']);
+    expect(document.body.textContent).not.toMatch(/Recordatorio de la empresa|Admin de empresa/);
+    const previa = screen.getByTitle(/^Vista previa de/).getAttribute('srcdoc');
+    expect(previa).toContain('SANNA');
+    expect(previa).not.toMatch(/FeSeguros|Escuela de Prevención/);
   });
 
   it('el admin de aseguradora ve los correos de su rol y los de todos; estos no los cambia', async () => {

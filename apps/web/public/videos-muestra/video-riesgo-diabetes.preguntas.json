@@ -1,0 +1,30 @@
+[
+  {
+    "momento": 12.3,
+    "pregunta": "¿Qué señales pueden avisar azúcar alta?",
+    "opciones": ["Hipo y estornudos", "Mucha sed y orinar seguido", "Picazón en las orejas"],
+    "correcta": 1,
+    "bien": "También el cansancio, la vista borrosa o bajar de peso.",
+    "mal": "Las más conocidas son mucha sed y orinar seguido."
+  },
+  {
+    "momento": 26.2,
+    "pregunta": "¿Qué va en la mitad de tu plato?",
+    "opciones": ["Las verduras", "El arroz con papa", "La carne"],
+    "correcta": 0,
+    "bien": "Llenan, alimentan y suben poco el azúcar.",
+    "mal": "La mitad es de verduras. El arroz o la papa, un cuarto."
+  },
+  {
+    "momento": 38.4,
+    "pregunta": "¿Qué ejercicio te sirve para prevenir?",
+    "opciones": [
+      "Solo el del gimnasio",
+      "Solo correr largas distancias",
+      "El que puedas hacer seguido"
+    ],
+    "correcta": 2,
+    "bien": "Caminar, bailar o subir escaleras: todo suma.",
+    "mal": "Sirve cualquiera que hagas varios días por semana."
+  }
+]

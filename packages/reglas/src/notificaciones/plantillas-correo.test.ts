@@ -25,6 +25,7 @@ const roles = (alcance: 'empresa' | 'aseguradora' | 'todo') =>
 describe('RN-NOT-08: plantillas por rol', () => {
   it('CP-NOT-19: cada alcance ve las de sus roles y las de todos', () => {
     expect(plantillasVisibles('todo')).toHaveLength(60);
+    expect(plantillasVisibles('empresa', 'seguros')).toEqual(plantillasVisibles('empresa'));
     expect(roles('empresa')).toEqual(
       new Set(['trabajador', 'supervisor', 'admin_empresa', 'todos']),
     );
@@ -178,5 +179,36 @@ describe('T-135 (#562): armado y enlaces', () => {
     const r = armarCorreoDePlantilla(x, null, { variables: viejas, webOrigen: WEB });
     expect(r.texto).toContain(queda);
     expect(`${r.asunto}${r.texto}${r.html}`).not.toMatch(/\{\{|undefined|Toma |Ya llevas/);
+  });
+});
+
+describe('T-172 (#625): plantillas de un plan de salud', () => {
+  const salud = [
+    ...plantillasVisibles('empresa', 'iafas'),
+    ...plantillasVisibles('aseguradora', 'iafas'),
+  ];
+
+  it('no salen las del SCTR, los leads ni las prácticas en el puesto; las fijas de ingreso, sí', () => {
+    const claves = salud.map((x) => x.clave);
+    expect(claves.filter((c) => /poliza|lead|activacion|solicitud|practicas|kit/.test(c))).toEqual(
+      [],
+    );
+    expect(claves).toEqual(
+      expect.arrayContaining([
+        'codigo_2fa',
+        'recuperacion_password',
+        'pin_recuperacion',
+        'curso_aprobado',
+      ]),
+    );
+  });
+
+  it('los ejemplos son de salud y la prueba no nombra el seguro ni a otra empresa', () => {
+    for (const x of salud) {
+      const { asunto, texto } = armarMuestraCorreo(x, null, WEB, 'sanna');
+      expect(`${asunto} ${texto}`, x.clave).not.toMatch(
+        /SCTR|Andina|FeSeguros|Prevención|altura|RCP|\bsedes?\b|trabajador|empresa/i,
+      );
+    }
   });
 });

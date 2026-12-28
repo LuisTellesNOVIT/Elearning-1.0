@@ -4,6 +4,7 @@ import { type TipoPregunta, TEXTOS_VERDADERO_FALSO, validarPregunta } from '@nov
 import { type SubmitEvent, useId, useState } from 'react';
 import { type CuerpoPregunta, DIFICULTADES, ErrorApi, pedir, type Pregunta, TIPOS } from './api';
 import estilos from './banco.module.css';
+import { useTexto } from '../../../components/marca';
 
 const LETRAS = ['A', 'B', 'C', 'D'] as const;
 
@@ -73,6 +74,7 @@ export function FormularioPregunta({
   alGuardar: (p: Pregunta) => void;
   alCancelar: () => void;
 }) {
+  const tx = useTexto();
   const id = useId();
   const [estado, setEstado] = useState<Estado>(() => inicial(pregunta));
   const [errores, setErrores] = useState<Errores>({});
@@ -282,7 +284,7 @@ export function FormularioPregunta({
 
       <div className="fs-campo">
         <label htmlFor={`${id}-retro`} className="fs-campo__etiqueta">
-          Retroalimentación (se muestra al trabajador después de enviar el examen)
+          {tx('Retroalimentación (se muestra al trabajador después de enviar el examen)')}
         </label>
         <input
           id={`${id}-retro`}

@@ -1,8 +1,9 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Perfil } from '../../../../components/portal-con-sesion';
 import { apiConError, supervisor } from '../../../../pruebas/api-falsa';
+import { ponerMarca } from '../../../../lib/marca';
 import type { ListaClientes } from './api';
 import { PantallaClientes } from './pantalla-clientes';
 
@@ -10,7 +11,7 @@ const superadmin: Perfil = {
   ...supervisor,
   nombres: 'Soporte',
   roles: ['superadmin'],
-  permisos: ['empresa.listar', 'tablero.ver', 'reporte.ver', 'calificacion.ver'],
+  permisos: ['empresa.listar', 'empresa.crear', 'tablero.ver', 'reporte.ver', 'calificacion.ver'],
   portal: 'consola',
   empresa: null,
 };
@@ -68,5 +69,47 @@ describe('Clientes · accesos por fila (T-69 #410)', () => {
     // El nombre de la empresa sigue identificando un solo enlace: el de su detalle.
     expect(screen.getAllByRole('link', { name: /Empresa Andina S\.A\.C\./ })).toHaveLength(1);
     expect(screen.getByRole('columnheader', { name: 'Accesos' })).toBeTruthy();
+  });
+});
+
+describe('Clientes de una compañía de salud (T-173 #626)', () => {
+  afterEach(() => {
+    act(() => {
+      ponerMarca(null);
+    });
+  });
+
+  it('filtra Planes o Empresas cliente, los distingue y crea una empresa con RUC', async () => {
+    ponerMarca('sanna');
+    const plan = { ...lista.datos[0], id: 'p', razon_social: 'Plan Oro', ruc: null, rubro: null };
+    const api = apiConError(403, {
+      '/empresas': {
+        ...lista,
+        datos: [
+          { ...plan, tipo: 'plan_salud' },
+          { ...lista.datos[0], tipo: 'cliente' },
+        ],
+      },
+    });
+    render(<PantallaClientes />);
+    const tabla = await screen.findByRole('table');
+    within(tabla).getByText('Plan');
+    within(tabla).getByText('Empresa cliente');
+    const tipo = screen.getByRole<HTMLSelectElement>('combobox', { name: 'Tipo' });
+    expect([...tipo.options].map((o) => o.text)).toEqual(['Todos', 'Planes', 'Empresas cliente']);
+    fireEvent.change(tipo, { target: { value: 'cliente' } });
+    await vi.waitFor(() => {
+      expect(JSON.stringify(api.mock.calls)).toContain('tipo=cliente');
+    });
+    fireEvent.click(await screen.findByRole('button', { name: '+ Crear empresa cliente' }));
+    screen.getByRole('textbox', { name: /RUC/ });
+  });
+
+  it('en FeSeguros no hay filtro de tipo', async () => {
+    apiConError(403, { '/empresas': lista });
+    render(<PantallaClientes />);
+    await screen.findByRole('table');
+    expect(screen.queryByRole('combobox', { name: 'Tipo' })).toBeNull();
+    screen.getByRole('button', { name: '+ Crear cliente' });
   });
 });

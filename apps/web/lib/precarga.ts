@@ -89,6 +89,10 @@ export const GUION_PRECARGA = `(function () {
   function pedirApi(metodo, ruta, token, baja) {
     var cabeceras = {};
     if (token) cabeceras.Authorization = 'Bearer ' + token;
+    try {
+      var compania = w.sessionStorage.getItem('novit-compania');
+      if (compania) cabeceras['X-Marca'] = compania;
+    } catch (e) {}
     var opciones = { method: metodo, credentials: 'same-origin', headers: cabeceras };
     if (baja) opciones.priority = 'low';
     return fetch('/v1' + ruta, opciones)

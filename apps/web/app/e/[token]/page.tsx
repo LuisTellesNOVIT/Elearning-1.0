@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { EncuestaPorEnlace } from './encuesta-por-enlace';
 
 export const metadata: Metadata = {
-  title: 'Encuesta del curso · Escuela de Prevención',
+  title: 'Encuesta del curso',
   robots: { index: false, follow: false },
   // El token del enlace no debe salir en el Referer de otros sitios (RN-ENC-06).
   referrer: 'no-referrer',

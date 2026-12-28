@@ -26,7 +26,7 @@ import {
   type CursoLista,
   ErrorApi,
   ESTADOS,
-  type EstadoCurso,
+  opcionesDeEstado,
   pedir,
 } from '../../../admin/cursos/api';
 import { CabeceraPantalla } from '../../../admin/comun/cabecera-pantalla';
@@ -35,16 +35,12 @@ import estilos from '../../../admin/cursos/cursos.module.css';
 import { FormularioCurso } from '../../../admin/cursos/pantalla-cursos';
 import { ProveedorRutasEditor, RUTAS_CONSOLA } from '../../../admin/cursos/rutas-editor';
 import { CantidadPreguntas } from './cantidad-preguntas';
+import { useMarca, useTexto } from '../../../../components/marca';
 
 /** Fila de «Catálogo global»: GET /gestion/cursos?catalogo=general. */
 export interface CursoGlobal extends CursoLista {
   empresas_con_matriculas: number;
 }
-
-const OPCIONES_ESTADO = (Object.keys(ESTADOS) as EstadoCurso[]).map((e) => ({
-  valor: e,
-  etiqueta: ESTADOS[e].etiqueta,
-}));
 
 const numero = (n: number) => (n === 0 ? '—' : n.toLocaleString('es-PE'));
 
@@ -89,6 +85,8 @@ export function PantallaEvaluacionGlobal({ cursoId }: { cursoId: string }) {
 }
 
 function ListaCatalogoGlobal() {
+  const deSalud = useMarca().tipo === 'iafas';
+  const tx = useTexto();
   const [filtros, setFiltros] = useState({ q: '', estado: '' });
   const [cursos, setCursos] = useState<CursoGlobal[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -132,8 +130,9 @@ function ListaCatalogoGlobal() {
       <CabeceraPantalla
         descripcion={
           <p>
-            Cursos de NOVIT para todas las empresas. Un curso publicado aparece en el catálogo de
-            todas; su banco de preguntas y su evaluación los edita solo NOVIT.
+            {tx(
+              'Cursos de NOVIT para todas las empresas. Un curso publicado aparece en el catálogo de todas; su banco de preguntas y su evaluación los edita solo NOVIT.',
+            )}
           </p>
         }
         acciones={
@@ -160,7 +159,7 @@ function ListaCatalogoGlobal() {
         <CampoSeleccion
           etiqueta="Estado"
           marcador="Todos los estados"
-          opciones={OPCIONES_ESTADO}
+          opciones={opcionesDeEstado(deSalud)}
           value={filtros.estado}
           onChange={(evento) => {
             setFiltros((f) => ({ ...f, estado: evento.target.value }));
@@ -193,7 +192,7 @@ function ListaCatalogoGlobal() {
                 <th scope="col">Curso</th>
                 <th scope="col">Estado</th>
                 <th scope="col">Versión</th>
-                <th scope="col">Empresas con matrículas</th>
+                <th scope="col">{tx('Empresas con matrículas')}</th>
                 <th scope="col">Matriculados</th>
                 <th scope="col">% aprobado</th>
                 <th scope="col">
@@ -214,7 +213,7 @@ function ListaCatalogoGlobal() {
                     <Etiqueta tono={ESTADOS[c.estado].tono}>{ESTADOS[c.estado].etiqueta}</Etiqueta>
                   </td>
                   <td data-etiqueta="Versión">{c.version}</td>
-                  <td data-etiqueta="Empresas con matrículas">
+                  <td data-etiqueta={tx('Empresas con matrículas')}>
                     {numero(c.empresas_con_matriculas)}
                   </td>
                   <td data-etiqueta="Matriculados">{numero(c.matriculados)}</td>

@@ -70,4 +70,5 @@ export class VerificacionRespuesta {
     description: 'Null si está revocado: se muestra «Revocado» sin vigencia (P-97).',
   })
   vence_en: string | null;
+  @ApiProperty({ example: 'feseguros', description: 'Marca que lo emitió (T-172).' }) marca: string;
 }

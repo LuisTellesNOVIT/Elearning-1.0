@@ -4,6 +4,7 @@ import {
   type ClaveInsignia,
   ENLACE_LOGROS,
   enUniverso,
+  conVocabulario,
   cumpleCurso,
   type HechosInsignias,
   INSIGNIAS,
@@ -226,14 +227,17 @@ export async function avisar(
   if (avisos.length === 0) return;
   const u = await tx.usuario.findUnique({
     where: { id: usuarioId },
-    select: { empresa: { select: { estado: true } } },
+    select: {
+      empresa: { select: { estado: true, aseguradora: { select: { tipo: true } } } },
+    },
   });
-  if (u?.empresa?.estado !== 'activa') return;
+  const empresa = u?.empresa;
+  if (empresa?.estado !== 'activa') return;
   await tx.notificacion.createMany({
     data: avisos.map((a) => ({
       usuario_id: usuarioId,
       tipo: a.tipo,
-      titulo: a.titulo,
+      titulo: conVocabulario(a.titulo, empresa.aseguradora.tipo),
       enlace: ENLACE_LOGROS,
     })),
   });

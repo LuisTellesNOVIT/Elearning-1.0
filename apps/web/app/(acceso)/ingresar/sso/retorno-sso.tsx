@@ -14,6 +14,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { prepararEntrada } from '../../../../lib/entrada';
+import { useClaveMarca } from '../../../../components/marca';
+import { rutaIngresar } from '../../../../lib/marca';
 import { refrescar } from '../../../../lib/sesion';
 import { type EmpresaOpcion, FormularioIngreso, type Paso } from '../formulario-ingreso';
 
@@ -82,6 +84,7 @@ function vistaDe(datos: URLSearchParams): Vista | null {
 
 export function RetornoSso() {
   const router = useRouter();
+  const marca = useClaveMarca();
   const [vista, setVista] = useState<Vista>({ tipo: 'cargando' });
   // En desarrollo React monta dos veces: el fragmento se lee una sola vez.
   const leido = useRef<Vista | null | undefined>(undefined);
@@ -112,7 +115,7 @@ export function RetornoSso() {
         <h1 className="acceso__titulo">No pudimos iniciar tu sesión</h1>
         <Alerta tono="error">{vista.mensaje}</Alerta>
         <p className="acceso__subtitulo">
-          <Link href="/ingresar">Volver a ingresar</Link>
+          <Link href={rutaIngresar(marca)}>Volver a ingresar</Link>
         </p>
       </>
     );

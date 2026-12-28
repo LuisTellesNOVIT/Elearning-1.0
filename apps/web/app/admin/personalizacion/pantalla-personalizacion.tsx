@@ -10,8 +10,10 @@
  */
 import { LIMITES_EMPRESA, LIMITES_LOGO } from '@novit/reglas';
 import { Alerta, Boton, CampoTexto, Cargando, MarcaPortal, Silueta, Tarjeta } from '@novit/ui';
+import { useMarca, useTexto } from '../../../components/marca';
 import { type ReactNode, useEffect, useId, useState } from 'react';
 import { type AccionesPortal, PortalConSesion } from '../../../components/portal-con-sesion';
+import { aseguradoraDe } from '../../../lib/marca';
 import {
   type CambiosEmpresa,
   type EmpresaConfiguracion,
@@ -91,6 +93,8 @@ function ContenidoPersonalizacion({
   enConsola: boolean;
   acciones: AccionesPortal;
 }) {
+  const tx = useTexto();
+  const aseguradora = aseguradoraDe(useMarca());
   const [empresa, setEmpresa] = useState<EmpresaConfiguracion | null>(null);
   const [formulario, setFormulario] = useState<Formulario | null>(null);
   const [logo, setLogo] = useState<Logo>({ tipo: 'actual' });
@@ -120,7 +124,7 @@ function ContenidoPersonalizacion({
   }, [empresaId]);
 
   if (empresaId === null) {
-    return <Alerta tono="error">Tu cuenta no pertenece a una empresa.</Alerta>;
+    return <Alerta tono="error">{tx('Tu cuenta no pertenece a una empresa.')}</Alerta>;
   }
   if (errorCarga !== null) return <Alerta tono="error">{errorCarga}</Alerta>;
   if (empresa === null || formulario === null) {
@@ -235,7 +239,7 @@ function ContenidoPersonalizacion({
               etiqueta="Nombre visible del portal"
               value={formulario.nombre_portal}
               maxLength={LIMITES_EMPRESA.nombrePortalMaximo}
-              ayuda={`Hasta ${LIMITES_EMPRESA.nombrePortalMaximo} caracteres. Se muestra bajo «Escuela de Prevención». Si lo dejas vacío, se muestra la razón social.`}
+              ayuda={`Hasta ${LIMITES_EMPRESA.nombrePortalMaximo} caracteres. Se muestra bajo «${tx('Escuela de Prevención')}». Si lo dejas vacío, se muestra la razón social.`}
               error={errores.nombre_portal}
               onChange={(e) => {
                 cambiar('nombre_portal', e.target.value);
@@ -244,7 +248,7 @@ function ContenidoPersonalizacion({
 
             <div className={estilos.logo}>
               <span className="fs-campo__etiqueta" id={`${idLogo}-etiqueta`}>
-                Logo de la empresa
+                {tx('Logo de la empresa')}
               </span>
               <div className={estilos.logoFila}>
                 <div className={estilos.logoMarco}>
@@ -294,12 +298,12 @@ function ContenidoPersonalizacion({
               </div>
               <p id={`${idLogo}-ayuda`} className="fs-campo__ayuda">
                 {enConsola ? (
-                  'El logo lo sube la empresa desde su portal. Aquí solo se puede quitar.'
+                  tx('El logo lo sube la empresa desde su portal. Aquí solo se puede quitar.')
                 ) : (
                   <>
                     PNG, JPG o WebP de hasta {LIMITES_LOGO.bytes / 1024 / 1024} MB y de{' '}
                     {LIMITES_LOGO.ladoMinimo} a {LIMITES_LOGO.ladoMaximo.toLocaleString('en-US')}{' '}
-                    píxeles por lado. Se muestra a la derecha del logo de FeSeguros.
+                    píxeles por lado. {tx('Se muestra a la derecha del logo de FeSeguros.')}
                   </>
                 )}
               </p>
@@ -311,8 +315,9 @@ function ContenidoPersonalizacion({
             </div>
 
             <p className={estilos.nota}>
-              Los colores, el logo y el nombre «Escuela de Prevención» los define FeSeguros y no se
-              cambian desde aquí.
+              {tx(
+                'Los colores, el logo y el nombre «Escuela de Prevención» los define FeSeguros y no se cambian desde aquí.',
+              )}
             </p>
           </div>
         </Tarjeta>
@@ -362,12 +367,12 @@ function ContenidoPersonalizacion({
           Vista previa
         </h2>
         <div className={estilos.vistaMarco} data-testid="vista-previa-marca">
-          <MarcaPortal portal="admin" empresa={vistaPrevia} />
+          <MarcaPortal portal="admin" empresa={vistaPrevia} aseguradora={aseguradora} />
         </div>
         <p className={estilos.vistaNota}>
           {enConsola
-            ? 'Así se verá la cabecera del portal de la empresa.'
-            : 'Así se verá la cabecera del portal de tu empresa.'}
+            ? tx('Así se verá la cabecera del portal de la empresa.')
+            : tx('Así se verá la cabecera del portal de tu empresa.')}
         </p>
       </aside>
     </form>

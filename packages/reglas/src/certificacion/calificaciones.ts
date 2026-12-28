@@ -443,9 +443,13 @@ const celdaCsv = (v: string): string => `"${neutralizarFormula(v).replace(/"/g, 
 /**
  * CSV filtrado (CP-CAL-05; P-107, punto 8): las columnas del Excel, separador «;», UTF-8 con BOM
  * (para que Excel lea las tildes) y saltos CRLF.
+ * `titulo` dice cada encabezado con las palabras de la marca (T-172 #625).
  */
-export function generarCsvCalificaciones(filas: readonly FilaCalificaciones[]): string {
-  const lineas = [COLUMNAS_CALIFICACIONES.map(celdaCsv).join(';')];
+export function generarCsvCalificaciones(
+  filas: readonly FilaCalificaciones[],
+  titulo: (columna: string) => string = (c) => c,
+): string {
+  const lineas = [COLUMNAS_CALIFICACIONES.map((c) => celdaCsv(titulo(c))).join(';')];
   for (const f of filas) lineas.push(valoresCsv(f).map(celdaCsv).join(';'));
   return `\uFEFF${lineas.join('\r\n')}\r\n`;
 }

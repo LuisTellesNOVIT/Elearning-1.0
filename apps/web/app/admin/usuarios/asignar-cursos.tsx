@@ -12,6 +12,7 @@ import { type SubmitEvent, useEffect, useId, useMemo, useRef, useState } from 'r
 import type { CursoCatalogo } from '../../../lib/cursos';
 import { ErrorApi, pedir } from './api';
 import estilos from './usuarios.module.css';
+import { useTexto } from '../../../components/marca';
 
 export interface ResultadoCurso {
   curso: string;
@@ -82,6 +83,7 @@ export function AsignarCursos({
   onCerrar: () => void;
   onHecho: (resultados: ResultadoCurso[]) => void;
 }) {
+  const tx = useTexto();
   const dialogo = useRef<HTMLDialogElement>(null);
   const id = useId();
   const [cursos, setCursos] = useState<CursoCatalogo[] | null>(null);
@@ -176,8 +178,9 @@ export function AsignarCursos({
           {nPersonas === 1
             ? 'Matricula a 1 usuario seleccionado.'
             : `Matricula a los ${nPersonas} usuarios seleccionados.`}{' '}
-          Quien ya tiene el curso abierto o aprobado y vigente, está de baja o no tiene el rol de
-          trabajador se omite con su motivo.
+          {tx(
+            'Quien ya tiene el curso abierto o aprobado y vigente, está de baja o no tiene el rol de trabajador se omite con su motivo.',
+          )}
         </p>
         {error ? (
           <Alerta tono="error" role="alert">
@@ -215,7 +218,7 @@ export function AsignarCursos({
                     <strong>{c.titulo}</strong>
                     <span className={estilos.secundario}>
                       {c.codigo}
-                      {c.propio ? ' · Curso de la empresa' : ' · Catálogo general'}
+                      {c.propio ? tx(' · Curso de la empresa') : ' · Catálogo general'}
                     </span>
                   </label>
                 </li>

@@ -6,12 +6,15 @@ const CARPETA = 'public/ejercicios';
 const CODIGOS = [
   'ALT COMITE CONF DATOS EPP ERGO ESTRES EVAC EXCAV FATIGA HOSTIG INC INCID IPERC IZAJE LIDER LOTO',
   'MANDEF MANOS MATPEL MONTAC ORDEN PREV RCP RESP RISST RUIDO SOL SST TCAL',
+  // Salud para afiliados y sus familias (T-174).
+  'ANEMIA ANIMO CHEQ DIABET INFART PRESIO',
 ]
   .join(' ')
-  .split(' ');
+  .split(' ')
+  .sort();
 
 describe('T-155 #592 · datos de los ejercicios interactivos', () => {
-  it('los 30 cursos tienen ejercicios', () => {
+  it('los 36 cursos completos tienen ejercicios', () => {
     expect(readdirSync(CARPETA).sort()).toEqual(CODIGOS);
   });
 

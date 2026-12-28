@@ -16,6 +16,7 @@ import { Alerta, Boton, Cargando, Etiqueta, Icono, Silueta, Vacio } from '@novit
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { AvisosEncuesta } from '../../../components/encuestas-pendientes';
+import { useMarca } from '../../../components/marca';
 import { PortalConSesion } from '../../../components/portal-con-sesion';
 import {
   type CertificadoPropio,
@@ -37,6 +38,7 @@ export function PantallaCertificados() {
 }
 
 function MisCertificados() {
+  const deSalud = useMarca().tipo === 'iafas';
   const [datos, setDatos] = useState<CertificadoPropio[] | null>(null);
   /** Certificado abierto con «Ver certificado». */
   const [visto, setVisto] = useState<CertificadoPropio | null>(null);
@@ -114,7 +116,10 @@ function MisCertificados() {
               Recertificación anual
             </h2>
             <p>
-              Las certificaciones de seguridad vencen cada 12 meses. Tienes{' '}
+              {deSalud
+                ? 'Tus certificados vencen cada 12 meses.'
+                : 'Las certificaciones de seguridad vencen cada 12 meses.'}{' '}
+              Tienes{' '}
               <strong>
                 {porVencer === 1
                   ? '1 certificado por vencer'

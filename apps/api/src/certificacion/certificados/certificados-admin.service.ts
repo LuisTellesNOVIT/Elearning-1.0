@@ -26,6 +26,7 @@ import {
 } from '../../infraestructura/archivos/almacen-archivos.js';
 import { Notificaciones } from '../../notificaciones/notificaciones.service.js';
 import { filtroDeAlcance, noEncontrado, sinPermiso } from '../../seguridad/alcance.js';
+import { cursoReservado, politicaDe } from '../../privacidad/privacidad.js';
 import type { AlcanceSolicitud } from '../../seguridad/sesion.js';
 import type {
   CertificadoAdminRespuesta,
@@ -116,6 +117,11 @@ export class CertificadosAdminService {
     const filas = await this.bd.conAlcance(
       alcance,
       async (tx) => {
+        // RN-SEG-15: ni en la lista, ni en los conteos, ni en los filtros. Una empresa cliente no ve
+        // certificados: cada uno dice quién hizo qué curso y con qué nota.
+        const { nivel, sensibles } = await politicaDe(tx, alcance);
+        const nadie = nivel === 'cantidades';
+        const ocultos = [...sensibles];
         // Una empresa fuera del alcance (otra para el admin de empresa) o inexistente: 404.
         if (consulta.empresa_id !== undefined) {
           await exigirEmpresaEnAlcance(tx, alcance, consulta.empresa_id);
@@ -131,7 +137,8 @@ export class CertificadosAdminService {
         const conteos = await tx.$queryRaw<{ estado: EstadoCertificado; n: number }[]>`
           SELECT c.estado::text AS estado, count(*)::int AS n
           FROM certificado c
-          WHERE (${empresa}::uuid IS NULL OR c.empresa_id = ${empresa}::uuid)
+          WHERE NOT ${nadie}::boolean AND c.curso_id <> ALL(${ocultos}::uuid[])
+            AND (${empresa}::uuid IS NULL OR c.empresa_id = ${empresa}::uuid)
             AND (${curso}::uuid IS NULL OR c.curso_id = ${curso}::uuid)
             AND (${sedeId}::uuid IS NULL OR c.usuario_id IN (
               SELECT u.id FROM usuario u WHERE u.sede_id = ${sedeId}::uuid))
@@ -145,7 +152,8 @@ export class CertificadosAdminService {
         const pagina = await tx.$queryRaw<{ id: string }[]>`
           SELECT c.id
           FROM certificado c
-          WHERE (${empresa}::uuid IS NULL OR c.empresa_id = ${empresa}::uuid)
+          WHERE NOT ${nadie}::boolean AND c.curso_id <> ALL(${ocultos}::uuid[])
+            AND (${empresa}::uuid IS NULL OR c.empresa_id = ${empresa}::uuid)
             AND (${curso}::uuid IS NULL OR c.curso_id = ${curso}::uuid)
             AND (${estado}::text IS NULL OR c.estado::text = ${estado}::text)
             AND (${sedeId}::uuid IS NULL OR c.usuario_id IN (
@@ -163,14 +171,16 @@ export class CertificadosAdminService {
         const cursoIds = await tx.$queryRaw<{ id: string }[]>`
           SELECT DISTINCT c.curso_id AS id
           FROM certificado c
-          WHERE (${empresa}::uuid IS NULL OR c.empresa_id = ${empresa}::uuid)
+          WHERE NOT ${nadie}::boolean AND c.curso_id <> ALL(${ocultos}::uuid[])
+            AND (${empresa}::uuid IS NULL OR c.empresa_id = ${empresa}::uuid)
             AND (${curso}::uuid IS NULL OR c.curso_id = ${curso}::uuid)`;
         const sedeIds = await tx.$queryRaw<{ id: string }[]>`
           SELECT DISTINCT u.sede_id AS id
           FROM usuario u
           WHERE u.sede_id IS NOT NULL AND u.id IN (
             SELECT c.usuario_id FROM certificado c
-            WHERE (${empresa}::uuid IS NULL OR c.empresa_id = ${empresa}::uuid)
+            WHERE NOT ${nadie}::boolean AND c.curso_id <> ALL(${ocultos}::uuid[])
+              AND (${empresa}::uuid IS NULL OR c.empresa_id = ${empresa}::uuid)
               AND (${curso}::uuid IS NULL OR c.curso_id = ${curso}::uuid))`;
 
         const certificados =
@@ -294,8 +304,9 @@ export class CertificadosAdminService {
     ahora: Date = new Date(),
   ): Promise<ReenvioCertificadoRespuesta> {
     exigirAdmin(alcance);
-    const c = await this.bd.conAlcance(alcance, (tx) =>
-      tx.certificado.findFirst({
+    const c = await this.bd.conAlcance(alcance, async (tx) => {
+      const politica = await politicaDe(tx, alcance);
+      const fila = await tx.certificado.findFirst({
         where: { id, ...filtroDeAlcance(alcance) },
         select: {
           id: true,
@@ -306,10 +317,13 @@ export class CertificadosAdminService {
           vence_en: true,
           nota: true,
           pdf_key: true,
+          curso_id: true,
           curso: { select: { titulo: true } },
         },
-      }),
-    );
+      });
+      // RN-SEG-15: no revela que existe.
+      return fila !== null && cursoReservado(politica, fila.curso_id) ? null : fila;
+    });
     if (c === null) throw noEncontrado();
     if (!esDescargable(c.estado)) throw conflicto(MENSAJES_CERTIFICADO.revocado);
     const u = await this.bd.conAlcance(alcance, (tx) =>

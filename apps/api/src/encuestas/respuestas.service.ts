@@ -41,7 +41,14 @@ const SELECCION = {
   curso: { select: { id: true, titulo: true } },
   encuesta: {
     select: {
-      empresa: { select: { razon_social: true, nombre_portal: true, logo_url: true } },
+      empresa: {
+        select: {
+          razon_social: true,
+          nombre_portal: true,
+          logo_url: true,
+          aseguradora: { select: { clave: true } },
+        },
+      },
       // Los envíos se responden con la versión con la que se crearon (P-115 #214).
       preguntas: {
         orderBy: { orden: 'asc' },
@@ -288,6 +295,7 @@ export class RespuestasEncuestaService {
     return {
       envio_id: envio.id,
       nombre: envio.usuario.nombres.trim().split(/\s+/)[0] ?? envio.usuario.nombres,
+      marca: empresa.aseguradora.clave,
       curso: envio.curso,
       empresa: {
         razon_social: empresa.razon_social,

@@ -13,6 +13,8 @@ export {
   Publico,
   RequierePermiso,
   RequiereRol,
+  SinMarca,
+  SoloMarca,
 } from './decoradores.js';
 export { GuardAlcance } from './guard-alcance.js';
 export type { AlcanceSolicitud, SesionUsuario, SolicitudConSesion } from './sesion.js';

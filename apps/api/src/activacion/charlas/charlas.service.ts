@@ -35,6 +35,8 @@ import type {
   CrearCharlaDto,
 } from './charlas.dto.js';
 import { pdfListaAsistencia } from './pdf-lista-asistencia.js';
+import { exigirSeguros } from '../../marcas/solo-seguros.js';
+import { cursosDeLaEmpresa } from '../../cursos/alcance-marca.js';
 
 const transicionInvalida = (mensaje: string): ErrorApi =>
   new ErrorApi('TRANSICION_INVALIDA', mensaje, HttpStatus.CONFLICT);
@@ -248,6 +250,8 @@ export class CharlasService {
       ]);
     }
     return this.bd.conAlcance(alcance, async (tx) => {
+      // RN-ORG-09: los asistentes salen de la planilla SCTR, que no existe en un plan de salud.
+      await exigirSeguros(tx, { empresas: [empresaId] });
       let sedeId = dto.sede_id?.toLowerCase() ?? null;
       if (alcance.alcance === 'sede') {
         if (sedeId === null && alcance.sedes.length === 1) sedeId = alcance.sedes[0] ?? null;
@@ -269,7 +273,7 @@ export class CharlasService {
         where: {
           id: dto.curso_id,
           estado: 'publicado',
-          OR: [{ empresa_id: null }, { empresa_id: empresaId }],
+          ...cursosDeLaEmpresa(empresaId),
         },
         select: { id: true },
       });
@@ -509,14 +513,15 @@ export class CharlasService {
       const c = await this.leer(tx, alcance, id);
       const empresa = await tx.empresa.findUniqueOrThrow({
         where: { id: c.empresa_id },
-        select: { razon_social: true, ruc: true },
+        select: { razon_social: true, ruc: true, aseguradora: { select: { clave: true } } },
       });
       return { c, empresa };
     });
     const r = this.respuesta(datos.c);
     const contenido = await pdfListaAsistencia({
       empresa: datos.empresa.razon_social,
-      ruc: datos.empresa.ruc,
+      ruc: datos.empresa.ruc ?? '',
+      marca: datos.empresa.aseguradora.clave,
       charla: r,
       asistentes: datos.c.asistentes.map((a) => ({
         nombre: nombreCompleto(a.usuario),

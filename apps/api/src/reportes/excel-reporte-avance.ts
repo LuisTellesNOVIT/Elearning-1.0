@@ -1,5 +1,6 @@
 import { fechaReporte, PIE_NOVIT, textoPeriodo } from '@novit/reglas';
 import ExcelJS from 'exceljs';
+import { libroDeMarca } from '../marcas/marca-documento.js';
 import type { ReporteAvanceRespuesta } from './reporte-avance.dto.js';
 
 /**
@@ -42,7 +43,10 @@ function encabezado(fila: ExcelJS.Row): void {
 
 const porcentaje = (p: number | null): number | null => (p === null ? null : p / 100);
 
-export async function generarExcelReporteAvance(r: ReporteAvanceRespuesta): Promise<Buffer> {
+export async function generarExcelReporteAvance(
+  r: ReporteAvanceRespuesta,
+  marca?: string | null,
+): Promise<Buffer> {
   const libro = new ExcelJS.Workbook();
   libro.creator = 'Escuela de Prevención FeSeguros';
   libro.created = new Date(r.emitido_en);
@@ -53,7 +57,7 @@ export async function generarExcelReporteAvance(r: ReporteAvanceRespuesta): Prom
   h.getCell('A1').value = `Reporte de avance de capacitación · ${r.empresa?.razon_social ?? ''}`;
   h.getCell('A1').font = { bold: true, size: 14, color: { argb: AZUL_MARCA } };
   h.getCell('A2').value =
-    `RUC ${r.empresa?.ruc ?? '—'} · Periodo: ${textoPeriodo(r.periodo)} · ` +
+    `${r.empresa?.ruc === '' ? '' : `RUC ${r.empresa?.ruc ?? '—'} · `}Periodo: ${textoPeriodo(r.periodo)} · ` +
     `Emitido: ${fechaReporte(r.fecha_corte)} · Escuela de Prevención FeSeguros · ${PIE_NOVIT}`;
   h.getCell('A2').font = { size: 10, color: { argb: 'FF4D6178' } };
 
@@ -149,6 +153,22 @@ export async function generarExcelReporteAvance(r: ReporteAvanceRespuesta): Prom
     );
   }
 
+  // RN-SEG-15: los cursos que no muestran personas, con sus cantidades.
+  if (r.privacidad !== undefined) {
+    n += 1;
+    titulo(r.privacidad.mensaje, ['Curso', 'Personas', 'Terminaron']);
+    for (const c of r.privacidad.cursos) {
+      fila([
+        c.titulo,
+        c.personas.valor ?? c.personas.texto,
+        c.terminaron.valor ?? c.terminaron.texto,
+      ]);
+    }
+    if (r.privacidad.familiares !== null) {
+      fila(['Familiares que participan', r.privacidad.familiares.texto]);
+    }
+  }
+
   // ── Trabajadores ───────────────────────────────────────────────────────────
   const t = libro.addWorksheet(HOJA_TRABAJADORES, {
     views: [{ state: 'frozen', xSplit: 2, ySplit: 1 }],
@@ -176,7 +196,14 @@ export async function generarExcelReporteAvance(r: ReporteAvanceRespuesta): Prom
     f.getCell(11).font = {
       bold: x.estado.codigo !== 'al_dia',
       color: {
-        argb: x.estado.codigo === 'al_dia' ? VERDE : x.estado.codigo === 'vencido' ? ROJO : AMBAR,
+        argb:
+          x.estado.codigo === 'sin_detalle'
+            ? AZUL_MARCA
+            : x.estado.codigo === 'al_dia'
+              ? VERDE
+              : x.estado.codigo === 'vencido'
+                ? ROJO
+                : AMBAR,
       },
     };
   });
@@ -184,5 +211,6 @@ export async function generarExcelReporteAvance(r: ReporteAvanceRespuesta): Prom
     from: { row: 1, column: 1 },
     to: { row: Math.max(2, r.trabajadores.length + 1), column: COLUMNAS_TRABAJADORES.length },
   };
+  libroDeMarca(libro, marca);
   return Buffer.from(await libro.xlsx.writeBuffer());
 }

@@ -15,7 +15,7 @@ import {
   MOTIVO_REVOCACION_MIN,
   validarMotivoRevocacion,
 } from '@novit/reglas';
-import { Alerta, Boton, Cargando, Etiqueta, Icono, Silueta } from '@novit/ui';
+import { Alerta, Boton, Cargando, Etiqueta, Icono, Silueta, Vacio } from '@novit/ui';
 import Link from 'next/link';
 import {
   type ReactNode,
@@ -45,8 +45,10 @@ import {
   type ResultadoRecordatorios,
 } from '../recordatorios';
 import estilos from './certificados.module.css';
+import { AvisoPrivacidad } from '../comun/aviso-privacidad';
 import { ConEncabezado } from '../comun/con-encabezado';
 import tabla from '../comun/tabla.module.css';
+import { useMarca, useTexto } from '../../../components/marca';
 
 export function PantallaCertificadosAdmin({
   empresaId = null,
@@ -60,15 +62,23 @@ export function PantallaCertificadosAdmin({
    */
   encabezado?: ReactNode;
 } = {}) {
+  const deSalud = useMarca().tipo === 'iafas';
   return (
     <PortalConSesion portal={empresaId === null ? 'admin' : 'consola'} titulo="Certificados">
       {(perfil) => (
         <ConEncabezado encabezado={encabezado}>
-          <ContenidoCertificados
-            perfil={perfil}
-            empresaId={empresaId}
-            conEncabezado={encabezado !== null}
-          />
+          {deSalud && empresaId !== null && !perfil.roles.includes('superadmin') ? (
+            <Vacio
+              icono="certificados"
+              texto="La lista de certificados la ve el gestor de cada plan. Aquí tienes sus cifras en Tablero y Reportes."
+            />
+          ) : (
+            <ContenidoCertificados
+              perfil={perfil}
+              empresaId={empresaId}
+              conEncabezado={encabezado !== null}
+            />
+          )}
         </ConEncabezado>
       )}
     </PortalConSesion>
@@ -102,6 +112,7 @@ function ContenidoCertificados({
   empresaId: string | null;
   conEncabezado: boolean;
 }) {
+  const tx = useTexto();
   // En la consola la lista es de una sola empresa: no se repite su nombre en cada fila.
   const verEmpresa = empresaId === null && perfil.roles.includes('superadmin');
   const puedeRevocar = empresaId !== null && perfil.permisos.includes('certificado.revocar');
@@ -226,12 +237,14 @@ function ContenidoCertificados({
           className={estilos.volver}
           href={`/consola/clientes/${encodeURIComponent(empresaId)}`}
         >
-          ← Volver al cliente
+          {tx('← Volver al cliente')}
         </Link>
       ) : null}
       <div className={estilos.cabecera}>
         <p className={estilos.intro}>
-          {empresaId === null ? 'Certificados de tus trabajadores.' : 'Certificados de la empresa.'}{' '}
+          {empresaId === null
+            ? tx('Certificados de tus trabajadores.')
+            : tx('Certificados de la empresa.')}{' '}
           Cada uno vence <strong>al año</strong> y se puede verificar con su código o su QR.
         </p>
         <VerificarCodigo />
@@ -242,6 +255,7 @@ function ContenidoCertificados({
         {recordatorio !== null ? <AvisoRecordatorio resultado={recordatorio} /> : null}
       </div>
       {error ? <Alerta tono="error">{error}</Alerta> : null}
+      <AvisoPrivacidad activo={empresaId === null} />
 
       {revocando !== null ? (
         <RevocarCertificado
@@ -294,7 +308,7 @@ function ContenidoCertificados({
               ))}
             </select>
             <label className={estilos.oculto} htmlFor="filtro-sede-certificado">
-              Sede
+              {tx('Sede')}
             </label>
             <select
               id="filtro-sede-certificado"
@@ -304,7 +318,7 @@ function ContenidoCertificados({
                 cambiar({ sede_id: e.target.value });
               }}
             >
-              <option value="">Todas las sedes</option>
+              <option value="">{tx('Todas las sedes')}</option>
               {lista?.sedes.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.nombre}
@@ -369,8 +383,8 @@ function ContenidoCertificados({
               </caption>
               <thead>
                 <tr>
-                  <th scope="col">Trabajador</th>
-                  <th scope="col">Sede</th>
+                  <th scope="col">{tx('Trabajador')}</th>
+                  <th scope="col">{tx('Sede')}</th>
                   <th scope="col">Curso</th>
                   <th scope="col">Nota</th>
                   <th scope="col">Emisión / vence</th>
@@ -383,7 +397,7 @@ function ContenidoCertificados({
               <tbody>
                 {lista.datos.map((c) => (
                   <tr key={c.id} data-certificado={c.codigo}>
-                    <td data-etiqueta="Trabajador">
+                    <td data-etiqueta={tx('Trabajador')}>
                       <strong>{c.trabajador.nombre}</strong>
                       <span className={estilos.secundario}>
                         {DOCUMENTO[c.trabajador.tipo_documento] ?? 'Documento'}{' '}
@@ -391,7 +405,7 @@ function ContenidoCertificados({
                         {verEmpresa ? ` · ${c.empresa.nombre}` : ''}
                       </span>
                     </td>
-                    <td data-etiqueta="Sede">{c.sede?.nombre ?? '—'}</td>
+                    <td data-etiqueta={tx('Sede')}>{c.sede?.nombre ?? '—'}</td>
                     <td data-etiqueta="Curso">
                       {c.curso.titulo}
                       <span className={estilos.secundario}>Código {c.codigo}</span>
@@ -489,11 +503,17 @@ function RevocarCertificado({
   alCancelar: () => void;
   alRevocar: (codigo: string) => void;
 }) {
+  const tx = useTexto();
   const idMotivo = useId();
   const [motivo, setMotivo] = useState('');
   const [errorMotivo, setErrorMotivo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
+  const formulario = useRef<HTMLFormElement>(null);
+  // El foco solo acerca el campo: aquí se muestra el formulario entero, con sus botones.
+  useEffect(() => {
+    formulario.current?.scrollIntoView({ block: 'nearest' });
+  }, []);
   async function confirmar(evento: SubmitEvent<HTMLFormElement>) {
     evento.preventDefault();
     setError(null);
@@ -518,6 +538,7 @@ function RevocarCertificado({
   const largo = motivo.trim().length;
   return (
     <form
+      ref={formulario}
       className={estilos.revocar}
       aria-labelledby={`${idMotivo}-titulo`}
       noValidate
@@ -529,8 +550,10 @@ function RevocarCertificado({
         Revocar el certificado {c.codigo}
       </h2>
       <Alerta tono="advertencia" titulo={`¿Revocar el certificado de ${c.trabajador.nombre}?`}>
-        {c.curso.titulo}. La verificación pública mostrará «Revocado» y el certificado ya no se
-        podrá descargar ni reenviar. La matrícula sigue aprobada y no se avisa al trabajador.
+        {c.curso.titulo}
+        {tx(
+          '. La verificación pública mostrará «Revocado» y el certificado ya no se podrá descargar ni reenviar. La matrícula sigue aprobada y no se avisa al trabajador.',
+        )}
       </Alerta>
       <label htmlFor={idMotivo} className={estilos.etiquetaCampo}>
         Motivo *
@@ -575,6 +598,8 @@ function RevocarCertificado({
 
 /** «Verificar un código»: abre la verificación pública en otra pestaña (RN-CER-01, P-98). */
 function VerificarCodigo() {
+  const { prefijoCertificado, tipo } = useMarca();
+  const ejemploCodigo = `${prefijoCertificado}-${tipo === 'iafas' ? 'PRESIO' : 'SST'}-2026-7KQ2M9XA`;
   const [codigo, setCodigo] = useState('');
   function enviar(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -591,7 +616,7 @@ function VerificarCodigo() {
         <input
           id="verificar-codigo"
           className={`fs-campo__control ${estilos.campoVerificar}`}
-          placeholder="FS-SST-2026-7KQ2M9XA"
+          placeholder={ejemploCodigo}
           autoComplete="off"
           spellCheck={false}
           maxLength={32}

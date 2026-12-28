@@ -5,6 +5,7 @@
  * `allow-same-origin` solo sirve para medir su alto desde aquí.
  */
 import { Icono } from '@novit/ui';
+import { useMarca } from '../../../components/marca';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ModoPruebas, Plantilla } from './api';
 import { type Borrador, correoDeMuestra } from './borrador';
@@ -37,14 +38,15 @@ export function VistaPrevia({
   borrador: Borrador;
   modo: ModoPruebas;
 }) {
+  const marca = useMarca();
   const [equipo, setEquipo] = useState<Equipo>('celular');
   const [ancho, setAncho] = useState(0);
   const [alto, setAlto] = useState(640);
   const pantalla = useRef<HTMLDivElement>(null);
   const marco = useRef<HTMLIFrameElement>(null);
   const correo = useMemo(
-    () => correoDeMuestra(plantilla, borrador, window.location.origin),
-    [plantilla, borrador],
+    () => correoDeMuestra(plantilla, borrador, window.location.origin, marca.clave),
+    [plantilla, borrador, marca.clave],
   );
   const html = usePausado(correo.html, 180);
 
@@ -97,7 +99,7 @@ export function VistaPrevia({
         }`}
       >
         <div className={estilos.bandeja}>
-          <span>Escuela de Prevención</span>
+          <span>{marca.nombrePortal}</span>
           <strong>{correo.asunto}</strong>
           <small className={modo.activo ? estilos.paraPrueba : estilos.paraUsuario}>
             Para: {para}

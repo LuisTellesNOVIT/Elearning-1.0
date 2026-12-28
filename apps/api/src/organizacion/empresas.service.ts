@@ -43,8 +43,8 @@ interface FilaEmpresa {
   id: string;
   aseguradora_id: string;
   razon_social: string;
-  ruc: string;
-  rubro: string;
+  ruc: string | null;
+  rubro: string | null;
   estado: string;
   nombre_portal: string | null;
   logo_url: string | null;

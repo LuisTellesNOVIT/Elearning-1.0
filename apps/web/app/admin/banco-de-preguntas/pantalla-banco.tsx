@@ -17,6 +17,7 @@ import { type Banco, DIFICULTADES, ErrorApi, pedir, type Pregunta, TIPOS } from 
 import estilos from './banco.module.css';
 import { FormularioPregunta } from './formulario-pregunta';
 import { ImportarBanco } from './importar-banco';
+import { useMarca, useTexto } from '../../../components/marca';
 
 export function PantallaBanco() {
   return (
@@ -39,6 +40,8 @@ const usadoEn = (b: Banco) =>
  * (RN-CUR-05, P-139 #260).
  */
 export function ContenidoBanco({ cursoInicial = null }: { cursoInicial?: string | null }) {
+  const tx = useTexto();
+  const deSalud = useMarca().tipo === 'iafas';
   const rutas = useRutasEditor();
   const [bancos, setBancos] = useState<Banco[] | null>(null);
   const [elegido, setElegido] = useState<string | null>(null);
@@ -93,9 +96,10 @@ export function ContenidoBanco({ cursoInicial = null }: { cursoInicial?: string 
       <div className={estilos.cabecera}>
         <p className={estilos.introduccion}>
           Cada curso tiene su <b>banco de preguntas</b>. La evaluación final del curso{' '}
-          <b>sortea al azar</b> una cantidad de preguntas de su banco, así cada trabajador recibe un
-          examen distinto. Corregir una pregunta aquí la corrige en todas las evaluaciones que usan
-          el banco.
+          <b>sortea al azar</b>
+          {tx(
+            ' una cantidad de preguntas de su banco, así cada trabajador recibe un examen distinto. Corregir una pregunta aquí la corrige en todas las evaluaciones que usan el banco.',
+          )}
         </p>
         {banco !== null ? (
           <div className={estilos.acciones}>
@@ -136,7 +140,11 @@ export function ContenidoBanco({ cursoInicial = null }: { cursoInicial?: string 
           texto={
             catalogoGlobal
               ? 'Aún no hay bancos del catálogo general. Cada curso tiene su banco: se crea al crear el curso.'
-              : 'Aún no hay bancos. Cada curso de tu empresa tiene su banco: se crea al crear el curso.'
+              : deSalud
+                ? 'Aquí salen los bancos de los cursos que crea tu plan, y aún no creas ninguno. Los de los cursos de la Escuela de Salud los administra NOVIT.'
+                : tx(
+                    'Aún no hay bancos. Cada curso de tu empresa tiene su banco: se crea al crear el curso.',
+                  )
           }
         />
       ) : null}

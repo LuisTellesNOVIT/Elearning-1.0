@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { PantallaEvaluacion } from './pantalla-evaluacion';
 
 export const metadata: Metadata = {
-  title: 'Evaluación final · Escuela de Prevención',
+  title: 'Evaluación final',
   robots: { index: false, follow: false },
 };
 

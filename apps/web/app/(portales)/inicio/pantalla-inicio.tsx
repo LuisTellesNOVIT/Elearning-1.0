@@ -25,6 +25,8 @@ import { useConexion } from '../../../components/conexion';
 import { BloquesInicio } from './bloques-inicio';
 import { ComoEstoy, MiRutaInicio } from './resumen-inicio';
 import { CursosDescargados, EstadoDescargas } from '../../../components/cursos-descargados';
+import { useMarca } from '../../../components/marca';
+import { MiFamilia } from '../../../components/mi-familia';
 import { MisPracticas } from '../../../components/mis-practicas';
 import { type Perfil, PortalConSesion } from '../../../components/portal-con-sesion';
 import {
@@ -71,6 +73,7 @@ function InicioSegunConexion({ perfil }: { perfil: Perfil }) {
 }
 
 function Inicio({ perfil }: { perfil: Perfil }) {
+  const marca = useMarca();
   // T-116 (#525): lo último que vio, al instante; se reemplaza apenas responde la API.
   const [datos, setDatos] = useState<DatosInicio | null>(() => {
     const visto = inicioVisto(perfil.id, 'principal');
@@ -133,13 +136,15 @@ function Inicio({ perfil }: { perfil: Perfil }) {
       )}
       {error ? <Alerta tono="error">{error}</Alerta> : null}
       <Repasos repasos={datos.repasos} />
-      <MisPracticas practicas={datos.practicas} />
+      {/* La práctica en el puesto es de seguridad en el trabajo: no va en un plan de salud. */}
+      {marca.tipo === 'iafas' ? null : <MisPracticas practicas={datos.practicas} />}
       <ComoEstoy usuarioId={perfil.id} datos={datos} />
       <div className={estilos.cuerpo}>
         <div className={estilos.principal}>
           <EstadoDescargas cursos={cursosDescargados(perfil.id)} />
           <PorVencer certificados={datos.certificados_por_vencer} />
           <Pendientes pendientes={datos.pendientes} arriba={continuar?.matricula.id ?? null} />
+          <MiFamilia familia={perfil.familia} />
           <MiRutaInicio usuarioId={perfil.id} />
         </div>
         {/* §11 (P-173): la columna se pide cuando lo principal ya está en pantalla. */}

@@ -18,6 +18,7 @@ import {
   tokenAseguradora,
 } from '../datos-aseguradora.js';
 import {
+  conCompania,
   api,
   codigoTotp,
   correosDe,
@@ -118,7 +119,7 @@ async function superadmin(mundo: Mundo, page?: Page): Promise<{ id: string; toke
   if (e.superadmin !== undefined) return e.superadmin;
   let cuenta: { id: string; email: string; password: string; totp?: string };
   if (page !== undefined) {
-    cuenta = await superadminEnNavegador(page);
+    cuenta = await superadminEnNavegador(page, e.empresa);
   } else {
     cuenta = await crearCuenta('superadmin', { nombres: 'Soporte', apellido: 'NOVIT' });
   }
@@ -512,7 +513,10 @@ Entonces('El superadmin ve las dos empresas', async ({ mundo }) => {
   const { token } = await superadmin(mundo);
   for (const id of [exigir(e.empresa, 'Andina'), exigir(e.otraEmpresa, 'la otra')]) {
     const { ruc } = await bd().empresa.findUniqueOrThrow({ where: { id }, select: { ruc: true } });
-    const r = await api('GET', `/empresas?q=${ruc}`, { token });
+    const r = await api('GET', `/empresas?q=${ruc}`, {
+      token,
+      cabeceras: await conCompania(id),
+    });
     expect(r.estado).toBe(200);
     expect((r.cuerpo.datos as { id: string }[]).map((d) => d.id)).toEqual([id]);
   }
@@ -599,8 +603,12 @@ Entonces(
     const e = estado(mundo);
     const { token } = await superadmin(mundo);
     const empresa = exigir(e.empresa, 'la empresa');
-    const { ruc } = await bd().empresa.findUniqueOrThrow({ where: { id: empresa } });
-    const lista = await api('GET', `/empresas?q=${ruc}`, { token });
+    const datos = await bd().empresa.findUniqueOrThrow({ where: { id: empresa } });
+    const ruc = exigir(datos.ruc ?? undefined, 'el RUC');
+    const lista = await api('GET', `/empresas?q=${ruc}`, {
+      token,
+      cabeceras: await conCompania(empresa),
+    });
     const fila = (lista.cuerpo.datos as Record<string, unknown>[])[0];
     expect(fila).toMatchObject({ id: empresa, usuarios_activos: 48, porcentaje_ingreso_30d: 63 });
     const tablero = await api('GET', `/tablero?empresa_id=${empresa}`, { token });

@@ -2,21 +2,22 @@ import { describe, expect, it } from 'vitest';
 import { CURSOS, EVALUACION_SEMILLA } from '../datos-etapa-1.js';
 import { CURSOS_CATALOGO } from '../datos-catalogo.js';
 import { CURSOS_NUEVOS } from '../datos-nuevos.js';
+import { CURSOS_SALUD } from '../datos-salud.js';
 
-// T-104 (#498): los bancos de muestra de los 30 cursos tienen 60 preguntas, para que las 3 rondas
+// T-104 (#498): los bancos de muestra de los 36 cursos tienen 60 preguntas, para que las 3 rondas
 // de 20 no repitan ninguna (RN-EVA-02 y RN-EVA-05, P-188 #496). Las preguntas cumplen RN-BAN-02 a 05.
 
 /** Comparación de RN-BAN-05: sin mayúsculas, tildes ni espacios dobles. */
 const normalizar = (t: string) =>
   t.normalize('NFD').replace(/\p{M}/gu, '').replace(/\s+/g, ' ').trim().toLowerCase();
 
-const BANCOS = [...CURSOS, ...CURSOS_CATALOGO, ...CURSOS_NUEVOS].map(
+const BANCOS = [...CURSOS, ...CURSOS_CATALOGO, ...CURSOS_NUEVOS, ...CURSOS_SALUD].map(
   (c) => [c.codigo, c.preguntas] as const,
 );
 
 describe('Bancos de muestra de 60 preguntas (T-104, #498)', () => {
-  it('son los 18 cursos del catálogo y los 12 nuevos (T-156, T-164, T-166)', () => {
-    expect(BANCOS).toHaveLength(30);
+  it('son los 18 cursos del catálogo, los 12 nuevos (T-156, T-164, T-166) y los 6 de salud (T-174)', () => {
+    expect(BANCOS).toHaveLength(36);
   });
 
   it.each(BANCOS)(
@@ -48,10 +49,11 @@ describe('Bancos de muestra de 60 preguntas (T-104, #498)', () => {
   );
 
   it.each(BANCOS)(
-    '%s: RN-BAN-02 y RN-BAN-03 en cada pregunta, todas «[MUESTRA]» (decisión #24)',
-    (_codigo, preguntas) => {
+    '%s: RN-BAN-02 y RN-BAN-03 en cada pregunta, con «[MUESTRA]» salvo en salud (decisión #24)',
+    (codigo, preguntas) => {
+      const deSalud = CURSOS_SALUD.some((c) => c.codigo === codigo);
       for (const p of preguntas) {
-        expect(p.enunciado).toMatch(/^\[MUESTRA\] \S/);
+        expect(p.enunciado).toMatch(deSalud ? /^(?!\[MUESTRA\])\S/ : /^\[MUESTRA\] \S/);
         expect(p.enunciado.length).toBeGreaterThanOrEqual(10);
         expect(p.enunciado.length).toBeLessThanOrEqual(500);
         expect(p.retroalimentacion.trim().length).toBeGreaterThan(0);

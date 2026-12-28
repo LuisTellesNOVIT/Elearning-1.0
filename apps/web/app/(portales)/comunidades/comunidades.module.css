@@ -65,7 +65,7 @@
 }
 
 .chip:hover {
-  border-color: var(--color-claro);
+  border-color: var(--borde-claro, var(--color-claro));
   background: var(--color-velo);
 }
 
@@ -627,7 +627,7 @@
 }
 
 .accion:hover:not(:disabled) {
-  border-color: var(--color-claro);
+  border-color: var(--borde-claro, var(--color-claro));
   background: var(--color-velo);
 }
 

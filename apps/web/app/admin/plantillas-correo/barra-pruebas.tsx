@@ -8,6 +8,7 @@ import { type SubmitEvent, useId, useState } from 'react';
 import { cambiarModoPruebas, mensajeDeError, type ModoPruebas } from './api';
 import { Interruptor } from './interruptor';
 import estilos from './plantillas-correo.module.css';
+import { useTexto } from '../../../components/marca';
 
 const CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -20,6 +21,7 @@ export function BarraPruebas({
   alCambiar: (m: ModoPruebas) => void;
   avisar: (tono: 'exito' | 'error', texto: string) => void;
 }) {
+  const tx = useTexto();
   const id = useId();
   const [correo, setCorreo] = useState(modo.correo ?? '');
   const [error, setError] = useState<string | null>(null);
@@ -126,7 +128,9 @@ export function BarraPruebas({
       <Ventana
         abierta={preguntando}
         titulo="¿Enviar los correos a los usuarios?"
-        descripcion="Desde ese momento, trabajadores, supervisores y admins recibirán los avisos activos."
+        descripcion={tx(
+          'Desde ese momento, trabajadores, supervisores y admins recibirán los avisos activos.',
+        )}
         alCerrar={() => {
           setPreguntando(false);
         }}

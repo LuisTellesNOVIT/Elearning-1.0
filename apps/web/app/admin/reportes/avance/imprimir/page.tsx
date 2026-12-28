@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { PantallaImprimible } from './pantalla-imprimible';
 
 export const metadata: Metadata = {
-  title: 'Reporte de avance de capacitación · Escuela de Prevención',
+  title: 'Reporte de avance de capacitación',
   robots: { index: false, follow: false },
 };
 

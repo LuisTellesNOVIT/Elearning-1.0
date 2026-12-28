@@ -100,3 +100,9 @@ export async function crearCuenta(
   });
   return { id: usuario.id, dni, email, password };
 }
+
+/** T-173 (#626): clave de la aseguradora, para la cabecera X-Marca con la que trabaja el superadmin. */
+export async function claveDeMarca(bd: PrismaClient, aseguradoraId: string): Promise<string> {
+  const { clave } = await bd.aseguradora.findUniqueOrThrow({ where: { id: aseguradoraId } });
+  return clave;
+}

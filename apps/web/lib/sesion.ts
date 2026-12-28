@@ -8,6 +8,7 @@
 // servicio «api» y en local la reenvía el rewrite de next.config.ts. Así las cookies del refresh
 // quedan en el mismo sitio y no hace falta CORS.
 
+import { cabeceraCompania, olvidarCompania } from './compania';
 import {
   descartarPrecargas,
   type ResultadoPrecarga,
@@ -111,6 +112,7 @@ export async function llamarApi<T>(
       headers: {
         ...(opciones.cuerpo !== undefined ? { 'Content-Type': 'application/json' } : {}),
         ...(opciones.token ? { Authorization: `Bearer ${opciones.token}` } : {}),
+        ...cabeceraCompania(),
       },
       body: opciones.cuerpo !== undefined ? JSON.stringify(opciones.cuerpo) : undefined,
     });
@@ -203,6 +205,7 @@ export async function cerrarSesion(): Promise<void> {
   perfilDeSesion = null;
   // #400: nada de lo precargado para esta sesión queda para la siguiente.
   descartarPrecargas();
+  olvidarCompania();
 }
 
 /** Pantalla de entrada de cada portal (documento funcional, sección 1). */

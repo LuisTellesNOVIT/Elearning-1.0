@@ -53,6 +53,8 @@ Partner que distribuye la plataforma a sus asegurados. Hoy: FeSeguros. Define la
 | Campo | Tipo | Llave | Nulo | Notas |
 | --- | --- | --- | --- | --- |
 | `id` | UUID | PK | N |  |
+| `clave` | VARCHAR(30) | UQ | N | Marca en la ruta /{clave}/ingresar y en el registro de marcas (@novit/reglas). Minúsculas, números y guion (CHECK). La predeterminada es feseguros (RN-ORG-09, T-172 #625). |
+| `tipo` | enum aseguradora_tipo |  | N | seguros · iafas. Default seguros. Decide las palabras de la interfaz, los correos y los documentos (RN-ORG-09, T-172 #625). |
 | `razon_social` | VARCHAR(150) |  | N | p. ej. FeSeguros S.A. |
 | `ruc` | CHAR(11) | UQ | N | RUC de 11 dígitos (RN-ORG-01). |
 | `nombre_portal` | VARCHAR(80) |  | N | Nombre visible: «Escuela de Prevención». |
@@ -70,9 +72,11 @@ Empresa asegurada que capacita a sus trabajadores. Unidad de aislamiento de dato
 | Campo | Tipo | Llave | Nulo | Notas |
 | --- | --- | --- | --- | --- |
 | `aseguradora_id` | UUID | FK | N | → aseguradora. |
+| `tipo` | enum empresa_tipo |  | N | cliente · plan_salud. Default cliente. Un plan de salud no tiene RUC ni rubro (CHECK empresa_ruc_y_rubro_segun_tipo) (RN-ORG-09, T-172 #625). |
+| `plan_id` | UUID | FK | S | → empresa de tipo plan_salud que contrató una empresa cliente de una IAFAS. Nulo en seguros y en los planes (CHECK empresa_plan_solo_cliente). FK compuesta con aseguradora_id: no cruza marcas; el trigger empresa_plan_coherente exige que lo contratado sea un plan (RN-ORG-10, T-172 #625). |
 | `razon_social` | VARCHAR(150) |  | N |  |
-| `ruc` | CHAR(11) | UQ | N | Único en toda la plataforma (RN-ORG-01). |
-| `rubro` | enum empresa_rubro |  | N | mineria · construccion · industria · servicios · otro. |
+| `ruc` | CHAR(11) | UQ | S | Único en toda la plataforma (RN-ORG-01). Obligatorio en una empresa cliente y nulo en un plan de salud (T-172 #625). |
+| `rubro` | enum empresa_rubro |  | S | mineria · construccion · industria · servicios · otro. Obligatorio en una empresa cliente y nulo en un plan de salud (T-172 #625). |
 | `nro_poliza_sctr` | VARCHAR(30) | IX | S | Póliza SCTR vigente traída de Emifast. |
 | `origen` | enum empresa_origen |  | N | manual · emifast · lead (RN-INT-12). |
 | `emifast_id` | VARCHAR(40) | UQ | S | Id de la empresa en Emifast. |
@@ -126,6 +130,8 @@ Toda persona con acceso: trabajador de cualquier nivel (operario, jefe, gerente)
 | `sede_id` | UUID | FK | S | → sede. |
 | `area_id` | UUID | FK | S | → area. |
 | `puesto_id` | UUID | FK | S | → puesto. |
+| `titular_id` | UUID | FK | S | → usuario titular de la familia, de la misma empresa (FK compuesta con empresa_id). Nulo en el titular y en quien no tiene familia registrada. Un solo nivel (trigger usuario_titular_coherente) (RN-ORG-09, T-172 #625). |
+| `parentesco` | enum parentesco |  | S | conyuge · hijo · padre_madre · otro. Va junto con titular_id: los dos o ninguno (CHECK usuario_familia_completa). |
 | `tipo_documento` | enum tipo_documento |  | N | dni · ce · pasaporte. |
 | `nro_documento` | VARCHAR(12) | UQ | N | UQ (empresa_id, tipo_documento, nro_documento): único por empresa y tipo de documento, no en toda la plataforma; la misma persona puede tener una cuenta separada en cada empresa (RN-USR-01, decisión #4). NULLS NOT DISTINCT: entre las cuentas sin empresa (superadmin y admin_aseguradora) cada documento es único (decisión #118). DNI = 8 dígitos. |
 | `nombres` | VARCHAR(80) |  | N |  |
@@ -281,7 +287,9 @@ Unidad de capacitación con evaluación final y certificado. · borrado lógico
 
 | Campo | Tipo | Llave | Nulo | Notas |
 | --- | --- | --- | --- | --- |
-| `empresa_id` | UUID | FK | S | Nulo = curso del catálogo general (visible para todas las empresas). |
+| `empresa_id` | UUID | FK | S | Nulo = curso del catálogo general (visible para todas las empresas de su marca; ver aseguradora_id). |
+| `aseguradora_id` | UUID | FK | S | → aseguradora a la que se reserva un curso general. Nulo = todas, o curso propio de una empresa (CHECK curso_marca_solo_general). No se reserva si otra aseguradora ya lo usa (trigger curso_marca_sin_uso_ajeno) (RN-ORG-09, T-172 #625). |
+| `sensible` | BOOLEAN |  | N | Default false. El gestor del plan y el asesor ven de este curso solo cantidades. Solo en un curso reservado a una marca (CHECK curso_sensible_de_una_marca) (RN-SEG-15, T-172 #625). |
 | `categoria_id` | UUID | FK | N |  |
 | `codigo` | VARCHAR(6) | UQ | N | 2 a 6 caracteres A-Z0-9 en mayúsculas (SST, EPP, ALT, LOTO, INC, RCP). Único entre el catálogo general y los cursos de cada empresa: índice único parcial (codigo) WHERE empresa_id IS NULL, índice único (empresa_id, codigo) y la API rechaza en una empresa un código del catálogo general. No cambia una vez publicado (RN-CUR-08, decisión #15). No se libera: un curso archivado o eliminado lo conserva (decisión #171). |
 | `titulo` | VARCHAR(120) |  | N | Único por empresa (RN-CUR-01). |
@@ -291,7 +299,7 @@ Unidad de capacitación con evaluación final y certificado. · borrado lógico
 | `nivel` | enum curso_nivel |  | N | basico · intermedio · avanzado. |
 | `obligatorio` | BOOLEAN |  | N | Obligatorio para un trabajador cuando además su matrícula la asignó la empresa (origen ruta, admin, emifast o recertificacion); la autoinscripción solo se ofrece en cursos con obligatorio = false (RN-PRO-10, decisión #154). |
 | `alto_riesgo` | BOOLEAN |  | N | Trabajos en altura, LOTO, espacios confinados… |
-| `estado` | enum curso_estado | IX | N | borrador · publicado · archivado. Transiciones en 08-maquinas-de-estado.md; no vuelve a borrador (decisión #157). |
+| `estado` | enum curso_estado | IX | N | borrador · anunciado · publicado · archivado. Transiciones en 08-maquinas-de-estado.md; no vuelve a borrador (decisión #157). |
 | `version` | SMALLINT |  | N | Se incrementa en cada operación que cambia el contenido de una lección de un curso publicado; título, descripción, portada y materiales no la cambian (decisión #158). Cada matrícula guarda la suya en matricula.version_curso (RN-CUR-05, decisión #23). |
 | `publicado_en` | TIMESTAMPTZ |  | S |  |
 | `instructor_nombre` | VARCHAR(120) |  | S | Ficha del curso: instructor que muestra el detalle del curso, por ejemplo «Ing. Lucía Paredes». Sin dato no se muestra (RN-CUR-11; P-178 #433, punto 2; T-80 #435). |
@@ -685,7 +693,7 @@ Constancia verificable por código y QR.
 | `matricula_id` | UUID | FK | N | UQ por emisión. |
 | `usuario_id` | UUID | FK | N |  |
 | `curso_id` | UUID | FK | N |  |
-| `codigo` | VARCHAR(32) | UQ | N | Formato FS-<CÓDIGO CURSO>-<AÑO>-<8 caracteres aleatorios>, p. ej. FS-SST-2026-7KQ2M9XA (RN-CER-03, decisiones #15 y #27). |
+| `codigo` | VARCHAR(32) | UQ | N | Formato <PREFIJO DE LA MARCA>-<CÓDIGO CURSO>-<AÑO>-<8 caracteres aleatorios>, p. ej. FS-SST-2026-7KQ2M9XA; prefijos FS y SN (CHECK certificado_codigo_formato, T-172 #625) (RN-CER-03, decisiones #15 y #27). |
 | `nota` | NUMERIC(4,1) |  | N |  |
 | `emitido_en` | DATE |  | N | Fecha de aprobación, en hora de Lima (P-103, #201). |
 | `vence_en` | DATE | IX | N | emitido_en + vigencia (12 meses) (RN-CER-02). En una recertificación, el nuevo vale desde su propia emisión (decisión #25). |
@@ -1374,3 +1382,6 @@ Solo inserción. Se borra al cumplir 2 años con la depuración diaria de las 03
 | empresa | 1—N | solicitud_acceso | Pedidos de personas fuera de planilla. |
 | charla | 1—N | charla_asistente | Asistencia registrada por DNI. |
 | empresa | 1—N | sello_cumplimiento | Uno por póliza. |
+| usuario | 1—N | usuario | Titular y sus familiares (usuario.titular_id, T-172 #625). |
+| aseguradora | 1—N | curso | Cursos generales reservados a una marca (curso.aseguradora_id, T-172 #625). |
+| empresa | 1—N | empresa | Plan de salud y las empresas cliente que lo contrataron (empresa.plan_id, T-172 #625). |

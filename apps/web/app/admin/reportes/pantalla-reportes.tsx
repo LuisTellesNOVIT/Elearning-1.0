@@ -55,8 +55,10 @@ import {
   type ResultadoRecordatorios,
 } from '../recordatorios';
 import { CertificadosYVencimientos, PorCurso } from './pestanas-reportes';
+import { useMarca, useTexto } from '../../../components/marca';
 import estilos from './reportes.module.css';
 import { CabeceraPantalla } from '../comun/cabecera-pantalla';
+import { TablaPrivacidad } from '../comun/aviso-privacidad';
 import { ConEncabezado } from '../comun/con-encabezado';
 
 /**
@@ -91,6 +93,8 @@ interface EstadoExportacion {
 }
 
 function ContenidoReportes({ perfil, empresaId }: { perfil: Perfil; empresaId: string | null }) {
+  const marca = useMarca();
+  const deSalud = marca.tipo === 'iafas';
   const puedeExportar = perfil.permisos.includes('reporte.exportar');
   const puedeProgramar = perfil.permisos.includes('reporte.programar');
   const [reporte, setReporte] = useState<ReporteAvance | null>(null);
@@ -161,6 +165,7 @@ function ContenidoReportes({ perfil, empresaId }: { perfil: Perfil; empresaId: s
     }
   }
 
+  const soloCantidades = reporte?.privacidad?.nivel === 'cantidades';
   const preparando =
     exportacion !== null &&
     exportacion.error === null &&
@@ -175,8 +180,9 @@ function ContenidoReportes({ perfil, empresaId }: { perfil: Perfil; empresaId: s
           <>
             <h2 className={estilos.tituloSeccion}>Tableros y reportes de avance</h2>
             <p className={estilos.intro}>
-              Control del avance de capacitación de tus trabajadores. Emite reportes para tu cliente
-              y para auditorías SUNAFIL.
+              {deSalud
+                ? `Cómo avanzan los afiliados de tu ${marca.empresaCliente === true ? 'empresa' : 'plan'} en sus cursos. Descarga el reporte en PDF o en Excel.`
+                : 'Control del avance de capacitación de tus trabajadores. Emite reportes para tu cliente y para auditorías SUNAFIL.'}
             </p>
           </>
         }
@@ -289,7 +295,13 @@ function ContenidoReportes({ perfil, empresaId }: { perfil: Perfil; empresaId: s
           {
             id: 'cursos',
             etiqueta: 'Por curso',
-            contenido: visitadas.has('cursos') ? <PorCurso empresaId={empresaId} /> : null,
+            contenido: visitadas.has('cursos') ? (
+              soloCantidades && reporte.privacidad ? (
+                <TablaPrivacidad datos={reporte.privacidad} />
+              ) : (
+                <PorCurso empresaId={empresaId} />
+              )
+            ) : null,
           },
           {
             id: 'certificados',
@@ -305,6 +317,7 @@ function ContenidoReportes({ perfil, empresaId }: { perfil: Perfil; empresaId: s
 }
 
 function AvisoExportacion({ estado }: { estado: EstadoExportacion | null }) {
+  const tx = useTexto();
   let contenido: React.ReactNode = null;
   let tono: 'info' | 'exito' | 'error' = 'info';
   if (estado !== null) {
@@ -318,7 +331,8 @@ function AvisoExportacion({ estado }: { estado: EstadoExportacion | null }) {
       tono = 'exito';
       contenido = (
         <>
-          Tu Excel está listo ({numero(e.filas)} trabajadores). El enlace vence en 24 horas.{' '}
+          Tu Excel está listo ({numero(e.filas)}
+          {tx(' trabajadores). El enlace vence en 24 horas.')}{' '}
           <a href={e.url} download={e.archivo ?? undefined}>
             Descargar {e.archivo}
           </a>
@@ -349,6 +363,7 @@ function DialogoProgramar({
   onCerrar: () => void;
   onGuardado: () => void;
 }) {
+  const tx = useTexto();
   const id = useId();
   const dialogo = useRef<HTMLDialogElement>(null);
   const [frecuencia, setFrecuencia] = useState<Frecuencia>('semanal');
@@ -457,7 +472,7 @@ function DialogoProgramar({
           <span id={`${id}-ayuda`} className={estilos.ayuda}>
             {canal === 'correo'
               ? 'Hasta 10 correos, separados por comas.'
-              : 'Hasta 10 celulares de trabajadores que aceptaron recibir WhatsApp.'}
+              : tx('Hasta 10 celulares de trabajadores que aceptaron recibir WhatsApp.')}
           </span>
           <span id={`${id}-error`} className={estilos.error} role="alert">
             {error}
@@ -532,6 +547,7 @@ function Reporte({
   puedeRecordar?: boolean;
 }) {
   const i = r.indicadores;
+  const tx = useTexto();
   const [recordando, setRecordando] = useState<string | null>(null);
   const [recordatorio, setRecordatorio] = useState<ResultadoRecordatorios | null>(null);
   const [errorRecordatorio, setErrorRecordatorio] = useState<string | null>(null);
@@ -540,12 +556,12 @@ function Reporte({
   const idSede = useId();
   const idEstado = useId();
   const sedes = useMemo(
-    () => [...new Set(r.trabajadores.map((t) => t.sede ?? 'Sin sede'))].sort(),
-    [r.trabajadores],
+    () => [...new Set(r.trabajadores.map((t) => t.sede ?? tx('Sin sede')))].sort(),
+    [r.trabajadores, tx],
   );
   const filtrados = r.trabajadores.filter(
     (t) =>
-      (sede === '' || (t.sede ?? 'Sin sede') === sede) &&
+      (sede === '' || (t.sede ?? tx('Sin sede')) === sede) &&
       (estado === '' || t.estado.codigo === estado),
   );
   const atrasados = filtrados.filter((t) => REQUIEREN_RECORDATORIO.has(t.estado.codigo));
@@ -555,7 +571,7 @@ function Reporte({
     setRecordatorio(null);
     setErrorRecordatorio(null);
     if (ids.length === 0) {
-      setErrorRecordatorio('No hay trabajadores atrasados o vencidos con estos filtros.');
+      setErrorRecordatorio(tx('No hay trabajadores atrasados o vencidos con estos filtros.'));
       return;
     }
     if (!window.confirm(pregunta)) return;
@@ -571,6 +587,8 @@ function Reporte({
     }
   }
 
+  // RN-SEG-15: una empresa cliente ve cantidades, sin notas ni estados por persona.
+  const soloCantidades = r.privacidad?.nivel === 'cantidades';
   const kpis: { titulo: string; valor: string; nota: string; clase?: string | undefined }[] = [
     {
       titulo: 'Cumplimiento general',
@@ -579,7 +597,7 @@ function Reporte({
       clase: estilos.kpiDestacado,
     },
     {
-      titulo: 'Trabajadores al día',
+      titulo: tx('Trabajadores al día'),
       valor: numero(i.trabajadores.al_dia),
       nota: `de ${numero(i.trabajadores.trabajadores)}`,
     },
@@ -600,10 +618,18 @@ function Reporte({
       valor: `${numero(i.horas.total)} h`,
       nota:
         i.horas.por_trabajador === null
-          ? 'sin trabajadores activos'
-          : `${numero(i.horas.por_trabajador)} h por trabajador`,
+          ? tx('sin trabajadores activos')
+          : tx(`${numero(i.horas.por_trabajador)} h por trabajador`),
     },
-    { titulo: 'Nota promedio', valor: nota(i.nota_promedio), nota: 'promedio de calificaciones' },
+    ...(soloCantidades
+      ? []
+      : [
+          {
+            titulo: 'Nota promedio',
+            valor: nota(i.nota_promedio),
+            nota: 'promedio de calificaciones',
+          },
+        ]),
     {
       titulo: 'Cursos activos',
       valor: numero(i.cursos_activos.total),
@@ -621,7 +647,8 @@ function Reporte({
       <p className={estilos.periodo}>
         {r.empresa ? (
           <>
-            <strong>{r.empresa.razon_social}</strong> · RUC {r.empresa.ruc} ·{' '}
+            <strong>{r.empresa.razon_social}</strong>
+            {r.empresa.ruc ? ` · RUC ${r.empresa.ruc}` : null} ·{' '}
           </>
         ) : null}
         Periodo: {fechaLarga(r.periodo.desde)} – {fechaLarga(r.periodo.hasta)} · Emitido:{' '}
@@ -634,9 +661,9 @@ function Reporte({
         <ul className={estilos.kpis}>
           {kpis.map((k) => (
             <li key={k.titulo} className={`${estilos.kpi} ${k.clase ?? ''}`}>
-              <span className={estilos.kpiTitulo}>{k.titulo}</span>
+              <span className={estilos.kpiTitulo}>{tx(k.titulo)}</span>
               <span className={estilos.kpiValor}>{k.valor}</span>
-              <span className={estilos.kpiNota}>{k.nota}</span>
+              <span className={estilos.kpiNota}>{tx(k.nota)}</span>
             </li>
           ))}
         </ul>
@@ -646,51 +673,54 @@ function Reporte({
         <Tarjeta titulo="Cumplimiento por área">
           <ListaGrupos grupos={r.por_area} ranking={false} />
         </Tarjeta>
-        <Tarjeta titulo="Ranking de sedes">
+        <Tarjeta titulo={tx('Ranking de sedes')}>
           <ListaGrupos grupos={r.por_sede} ranking />
         </Tarjeta>
       </div>
 
-      <Tarjeta titulo="Cursos más críticos">
-        {r.cursos_criticos.length === 0 ? (
-          <p className={estilos.vacio}>Sin cursos obligatorios asignados.</p>
-        ) : (
-          <div className={`fs-tabla-contenedor ${estilos.tablaDesplazable}`}>
-            <table className={`fs-tabla ${estilos.tabla}`}>
-              <thead>
-                <tr>
-                  <th scope="col">Curso</th>
-                  <th scope="col">Inscritos</th>
-                  <th scope="col">Cumplimiento</th>
-                  <th scope="col">Nota promedio</th>
-                </tr>
-              </thead>
-              <tbody>
-                {r.cursos_criticos.map((c) => (
-                  <tr key={c.curso_id}>
-                    <th scope="row">
-                      {c.titulo}
-                      {c.alto_riesgo ? (
-                        <>
-                          {' '}
-                          <Etiqueta tono="advertencia">Alto riesgo</Etiqueta>
-                        </>
-                      ) : null}
-                    </th>
-                    <td data-columna="Inscritos">{numero(c.inscritos)}</td>
-                    <td data-columna="Cumplimiento">{porcentaje(c.porcentaje)}</td>
-                    <td data-columna="Nota promedio">{nota(c.nota_promedio)}</td>
+      {r.privacidad ? <TablaPrivacidad datos={r.privacidad} /> : null}
+      {soloCantidades ? null : (
+        <Tarjeta titulo="Cursos más críticos">
+          {r.cursos_criticos.length === 0 ? (
+            <p className={estilos.vacio}>Sin cursos obligatorios asignados.</p>
+          ) : (
+            <div className={`fs-tabla-contenedor ${estilos.tablaDesplazable}`}>
+              <table className={`fs-tabla ${estilos.tabla}`}>
+                <thead>
+                  <tr>
+                    <th scope="col">Curso</th>
+                    <th scope="col">Inscritos</th>
+                    <th scope="col">Cumplimiento</th>
+                    <th scope="col">Nota promedio</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Tarjeta>
+                </thead>
+                <tbody>
+                  {r.cursos_criticos.map((c) => (
+                    <tr key={c.curso_id}>
+                      <th scope="row">
+                        {c.titulo}
+                        {c.alto_riesgo ? (
+                          <>
+                            {' '}
+                            <Etiqueta tono="advertencia">Alto riesgo</Etiqueta>
+                          </>
+                        ) : null}
+                      </th>
+                      <td data-columna="Inscritos">{numero(c.inscritos)}</td>
+                      <td data-columna="Cumplimiento">{porcentaje(c.porcentaje)}</td>
+                      <td data-columna="Nota promedio">{nota(c.nota_promedio)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Tarjeta>
+      )}
 
-      <Tarjeta titulo={`Avance por trabajador (${numero(r.trabajadores.length)})`}>
+      <Tarjeta titulo={`${tx('Avance por trabajador')} (${numero(r.trabajadores.length)})`}>
         <div className={estilos.filtros}>
-          <label htmlFor={idSede}>Sede</label>
+          <label htmlFor={idSede}>{tx('Sede')}</label>
           <select
             id={idSede}
             value={sede}
@@ -698,27 +728,31 @@ function Reporte({
               setSede(e.target.value);
             }}
           >
-            <option value="">Todas las sedes</option>
+            <option value="">{tx('Todas las sedes')}</option>
             {sedes.map((s) => (
               <option key={s} value={s}>
                 {s}
               </option>
             ))}
           </select>
-          <label htmlFor={idEstado}>Estado</label>
-          <select
-            id={idEstado}
-            value={estado}
-            onChange={(e) => {
-              setEstado(e.target.value as '' | CodigoEstadoTrabajador);
-            }}
-          >
-            <option value="">Todos</option>
-            <option value="al_dia">Al día</option>
-            <option value="atrasado">Atrasado</option>
-            <option value="vencido">Vencido</option>
-          </select>
-          {puedeRecordar ? (
+          {soloCantidades ? null : (
+            <>
+              <label htmlFor={idEstado}>Estado</label>
+              <select
+                id={idEstado}
+                value={estado}
+                onChange={(e) => {
+                  setEstado(e.target.value as '' | CodigoEstadoTrabajador);
+                }}
+              >
+                <option value="">Todos</option>
+                <option value="al_dia">Al día</option>
+                <option value="atrasado">Atrasado</option>
+                <option value="vencido">Vencido</option>
+              </select>
+            </>
+          )}
+          {puedeRecordar && !soloCantidades ? (
             <Boton
               variante="secundario"
               className={estilos.recordarTodos}
@@ -744,18 +778,22 @@ function Reporte({
           {errorRecordatorio !== null ? <Alerta tono="error">{errorRecordatorio}</Alerta> : null}
         </div>
         {filtrados.length === 0 ? (
-          <p className={estilos.vacio}>Ningún trabajador con estos filtros.</p>
+          <p className={estilos.vacio}>{tx('Ningún trabajador con estos filtros.')}</p>
         ) : (
           <div className={`fs-tabla-contenedor ${estilos.tablaDesplazable}`}>
             <table className={`fs-tabla ${estilos.tabla}`}>
               <thead>
                 <tr>
-                  <th scope="col">Trabajador</th>
-                  <th scope="col">Sede</th>
+                  <th scope="col">{tx('Trabajador')}</th>
+                  <th scope="col">{tx('Sede')}</th>
                   <th scope="col">Avance</th>
-                  <th scope="col">Venc.</th>
-                  <th scope="col">Nota</th>
-                  <th scope="col">Estado</th>
+                  {soloCantidades ? null : (
+                    <>
+                      <th scope="col">Venc.</th>
+                      <th scope="col">Nota</th>
+                      <th scope="col">Estado</th>
+                    </>
+                  )}
                   {puedeRecordar ? (
                     <th scope="col">
                       <span className={estilos.oculto}>Recordar</span>
@@ -770,15 +808,21 @@ function Reporte({
                       <span className={estilos.nombre}>{t.nombre}</span>
                       <span className={estilos.cargo}>{t.cargo ?? 'Sin cargo'}</span>
                     </th>
-                    <td data-columna="Sede">{t.sede ?? 'Sin sede'}</td>
+                    <td data-columna={tx('Sede')}>{t.sede ?? tx('Sin sede')}</td>
                     <td data-columna="Avance">
                       {t.avance.cumplen}/{t.avance.asignados} · {porcentaje(t.avance.porcentaje)}
                     </td>
-                    <td data-columna="Venc.">{t.por_vencer}</td>
-                    <td data-columna="Nota">{nota(t.nota_promedio)}</td>
-                    <td data-columna="Estado">
-                      <Etiqueta tono={TONO_ESTADO[t.estado.codigo]}>{t.estado.etiqueta}</Etiqueta>
-                    </td>
+                    {soloCantidades ? null : (
+                      <>
+                        <td data-columna="Venc.">{t.por_vencer}</td>
+                        <td data-columna="Nota">{nota(t.nota_promedio)}</td>
+                        <td data-columna="Estado">
+                          <Etiqueta tono={TONO_ESTADO[t.estado.codigo]}>
+                            {t.estado.etiqueta}
+                          </Etiqueta>
+                        </td>
+                      </>
+                    )}
                     {puedeRecordar ? (
                       <td>
                         <button
@@ -811,6 +855,8 @@ function Reporte({
 }
 
 function ListaGrupos({ grupos, ranking }: { grupos: GrupoReporte[]; ranking: boolean }) {
+  const deSalud = useMarca().tipo === 'iafas';
+  const tx = useTexto();
   if (grupos.length === 0)
     return <p className={estilos.vacio}>Sin cursos obligatorios asignados.</p>;
   return (
@@ -833,8 +879,10 @@ function ListaGrupos({ grupos, ranking }: { grupos: GrupoReporte[]; ranking: boo
               mostrarValor={false}
             />
             <span className={estilos.cargo}>
-              {numero(g.trabajadores)} trabajadores · {numero(g.vencidos)} vencidos · nota{' '}
-              {nota(g.nota_promedio)}
+              {numero(g.trabajadores)}
+              {tx(' trabajadores · ')}
+              {numero(g.vencidos)} vencidos
+              {g.nota_promedio === null && deSalud ? null : <> · nota {nota(g.nota_promedio)}</>}
             </span>
           </div>
         </li>

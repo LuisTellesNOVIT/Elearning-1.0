@@ -13,6 +13,7 @@ import { AppModule } from '../src/app.module.js';
 import type { ColasMemoria } from '../src/infraestructura/colas/colas-memoria.js';
 import { SERVICIO_COLAS } from '../src/infraestructura/colas/servicio-colas.js';
 import {
+  claveDeMarca,
   clienteDuenio,
   crearCuenta,
   crearEmpresa,
@@ -283,8 +284,9 @@ async function inclusion(
 const superadmin = async () =>
   (await crearCuenta(bd, { empresaId: null, rol: 'superadmin', nombres: 'Nora' })).id;
 
-async function resumen(usuario: string, consulta = ''): Promise<Resumen> {
-  const r = await como(usuario).get(`/aseguradora/activacion${consulta}`);
+async function resumen(usuario: string, consulta = '', marca?: string): Promise<Resumen> {
+  const pedido = como(usuario).get(`/aseguradora/activacion${consulta}`);
+  const r = await (marca === undefined ? pedido : pedido.set('X-Marca', marca));
   expect(r.status, JSON.stringify(r.body)).toBe(200);
   return r.body as Resumen;
 }
@@ -400,11 +402,16 @@ describe('GET /aseguradora/activacion (RN-ACT-13, RN-SEG-08)', () => {
     );
     expect(p403.status).toBe(403);
 
-    // El superadmin ve las dos aseguradoras.
-    const sa = await resumen(await superadmin());
+    // El superadmin ve las dos aseguradoras, de una en una (T-173 #626).
+    const nora = await superadmin();
+    const deFe = await resumen(nora, '', await claveDeMarca(bd, fe.id));
+    expect(deFe.empresas.map((e) => e.empresa_id)).toContain(andina.id);
+    expect(deFe.empresas.map((e) => e.empresa_id)).not.toContain(ajena.id);
+    const sa = await resumen(nora, '', await claveDeMarca(bd, otra.id));
     expect(sa.alcance).toBe('todo');
     const ids = sa.empresas.map((e) => e.empresa_id);
-    expect(ids).toEqual(expect.arrayContaining([andina.id, ajena.id]));
+    expect(ids).toContain(ajena.id);
+    expect(ids).not.toContain(andina.id);
     expect(sa.inclusiones.map((i) => i.id)).toContain(incAjena.id);
     expect(sa.empresas.find((e) => e.empresa_id === ajena.id)?.aseguradora.id).toBe(otra.id);
   });

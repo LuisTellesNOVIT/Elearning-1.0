@@ -58,7 +58,6 @@ interface Estado {
   aa?: { id: string; email: string };
   altas?: { email: string; cuerpo: Record<string, unknown> }[];
   selectorVisible?: boolean;
-  aseguradorasActivas?: number;
   sinCorreo?: { estado: number; cuerpo: Record<string, unknown> };
   activaciones?: Record<string, { r: RespuestaApi; codigosAntes: number }>;
   propio?: RespuestaApi;
@@ -114,8 +113,9 @@ async function superadminConToken(nombres = 'Diego'): Promise<{ cuenta: Cuenta; 
 async function superadminEnEquipo(
   page: Page,
   mundo: Mundo,
+  compania?: string,
 ): Promise<{ id: string; token: string }> {
-  const sa = await superadminEnNavegador(page);
+  const sa = await superadminEnNavegador(page, compania ?? (await aseguradoraFeSeguros()));
   const token = await tokenConTotp(sa.email, sa.password, sa.totp);
   estado(mundo).superadmin = { id: sa.id, token };
   return estado(mundo).superadmin as { id: string; token: string };
@@ -320,7 +320,11 @@ Cuando(
 
 Cuando('El superadmin abre «Equipo»', async ({ page, mundo }) => {
   await page.context().clearCookies();
-  await superadminEnEquipo(page, mundo);
+  const aa = await bd().usuario.findUniqueOrThrow({
+    where: { id: exigir(estado(mundo).aa, 'el admin de FeSeguros').id },
+    select: { aseguradora_id: true },
+  });
+  await superadminEnEquipo(page, mundo, aa.aseguradora_id ?? undefined);
   const r = await abrirEquipo(page);
   expect(r.status()).toBe(200);
   estado(mundo).lista = (await r.json()) as Estado['lista'];
@@ -409,9 +413,7 @@ async function agregar(
   await campo('email').fill(d.email ?? '');
   await campo('rol').selectOption(d.rol);
   if (d.rol === 'admin_aseguradora') {
-    e.aseguradorasActivas = await bd().aseguradora.count({ where: { estado: 'activa' } });
     e.selectorVisible = (await campo('aseguradora_id').count()) > 0;
-    if (e.selectorVisible) await campo('aseguradora_id').selectOption(await aseguradoraFeSeguros());
   }
   const [respuesta] = await Promise.all([
     page.waitForResponse(
@@ -512,9 +514,8 @@ Entonces('Carla queda con la aseguradora FeSeguros, sin selector', async ({ mund
   });
   expect(u.roles.map((r) => r.rol.clave)).toEqual(['admin_aseguradora']);
   expect(u.aseguradora?.razon_social).toMatch(/^FeSeguros/);
-  // P-157: sin selector mientras haya una sola aseguradora activa. La base compartida de la e2e
-  // puede tener varias (cada escenario crea la suya): entonces el selector sí debe aparecer.
-  expect(e.selectorVisible).toBe(exigir(e.aseguradorasActivas, 'las aseguradoras') > 1);
+  // P-157 y T-173 (#626): nace en la compañía elegida, aunque haya varias activas.
+  expect(e.selectorVisible).toBe(false);
 });
 
 Entonces('Sin correo responde 422 VALIDACION en correo', ({ mundo }) => {

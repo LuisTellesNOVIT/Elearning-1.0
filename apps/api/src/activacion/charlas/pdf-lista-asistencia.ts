@@ -1,6 +1,7 @@
+import { logoDePdf } from '../../marcas/logos-pdf.js';
+import { LOGO_FESEGUROS_PNG_BASE64 } from '../../reportes/marca-pdf.js';
 import { ETIQUETAS_TIPO_CHARLA } from '@novit/reglas';
 import { PDFDocument, StandardFonts } from 'pdf-lib';
-import { LOGO_FESEGUROS_PNG_BASE64 } from '../../reportes/marca-pdf.js';
 import { AZUL, GRIS, Lienzo, MARGEN, UTIL } from '../../reportes/pdf-reporte-avance.js';
 import type { CharlaRespuesta } from './charlas.dto.js';
 
@@ -21,6 +22,8 @@ const fecha = (iso: string): string =>
 export async function pdfListaAsistencia(d: {
   empresa: string;
   ruc: string;
+  /** `aseguradora.clave` (T-172 #625). */
+  marca?: string | null;
   charla: CharlaRespuesta;
   asistentes: { nombre: string; documento: string; cargo: string | null }[];
 }): Promise<Buffer> {
@@ -30,10 +33,10 @@ export async function pdfListaAsistencia(d: {
   doc.setAuthor('NOVIT Learning');
   const normal = await doc.embedFont(StandardFonts.Helvetica);
   const negrita = await doc.embedFont(StandardFonts.HelveticaBold);
-  const logo = await doc.embedPng(Buffer.from(LOGO_FESEGUROS_PNG_BASE64, 'base64'));
-  const l = new Lienzo(doc, normal, negrita);
+  const logo = await logoDePdf(doc, d.marca, LOGO_FESEGUROS_PNG_BASE64);
+  const l = new Lienzo(doc, normal, negrita, d.marca);
   const logoAlto = 24;
-  l.pagina.drawImage(logo, {
+  logo.dibujar(l.pagina, {
     x: MARGEN,
     y: l.y - logoAlto,
     width: (logo.width / logo.height) * logoAlto,
@@ -54,7 +57,7 @@ export async function pdfListaAsistencia(d: {
   l.y -= 18;
   const c = d.charla;
   const datos: [string, string][] = [
-    ['Razón social', `${d.empresa} · RUC ${d.ruc}`],
+    ['Razón social', d.ruc === '' ? d.empresa : `${d.empresa} · RUC ${d.ruc}`],
     ['Tipo', ETIQUETAS_TIPO_CHARLA[c.tipo]],
     ['Tema', c.tema],
     ['Curso', c.curso],
@@ -93,7 +96,7 @@ export async function pdfListaAsistencia(d: {
     start: { x: MARGEN, y: l.y },
     end: { x: MARGEN + 200, y: l.y },
     thickness: 0.6,
-    color: GRIS,
+    color: l.color(GRIS),
   });
   l.y -= 12;
   l.escribir(`Firma del responsable: ${c.responsable}`, MARGEN, l.y, { tam: 8.5, color: GRIS });

@@ -1,7 +1,9 @@
 import fontkit from '@pdf-lib/fontkit';
-import { documentoOculto, fechaCorta } from '@novit/reglas';
+import { documentoOculto, fechaCorta, marcaPorClave, textoDeMarca } from '@novit/reglas';
 import { type PDFFont, type PDFImage, type PDFPage, PDFDocument, rgb } from 'pdf-lib';
 import QRCode from 'qrcode';
+import { logoDePdf } from '../../marcas/logos-pdf.js';
+import { colorDeMarca } from '../../marcas/marca-documento.js';
 import { LOGO_FESEGUROS_BASE64, ROBOTO_400_BASE64, ROBOTO_700_BASE64 } from './recursos-pdf.js';
 
 /**
@@ -31,6 +33,8 @@ export interface DatosPdfCertificado {
   logo_empresa: LogoEmpresa | null;
   /** URL completa de la verificación pública: {portal}/verificar/{codigo}. */
   url_verificacion: string;
+  /** `aseguradora.clave` (T-172 #625); sin ella, FeSeguros. */
+  marca?: string | null;
 }
 
 /** A4 horizontal en puntos. */
@@ -48,9 +52,9 @@ export const TEXTOS_PDF = {
   verificacion: 'Verifica este certificado en',
 } as const;
 
-const AZUL = rgb(0x28 / 255, 0x7d / 255, 0xa1 / 255);
-const TINTA = rgb(0x1b / 255, 0x3a / 255, 0x4b / 255);
-const GRIS = rgb(0x5a / 255, 0x71 / 255, 0x84 / 255);
+const AZUL_FE = rgb(0x28 / 255, 0x7d / 255, 0xa1 / 255);
+const TINTA_FE = rgb(0x1b / 255, 0x3a / 255, 0x4b / 255);
+const GRIS_FE = rgb(0x5a / 255, 0x71 / 255, 0x84 / 255);
 const TIPO_DOCUMENTO: Readonly<Record<string, string>> = {
   dni: 'DNI',
   ce: 'CE',
@@ -77,16 +81,21 @@ export function lineasDeDatos(d: DatosPdfCertificado): string[] {
 }
 
 export async function componerPdfCertificado(d: DatosPdfCertificado): Promise<Uint8Array> {
+  const marca = marcaPorClave(d.marca);
+  const t = (x: string): string => textoDeMarca(x, marca);
+  const AZUL = colorDeMarca(AZUL_FE, marca.clave);
+  const TINTA = colorDeMarca(TINTA_FE, marca.clave);
+  const GRIS = colorDeMarca(GRIS_FE, marca.clave);
   const doc = await PDFDocument.create();
   doc.registerFontkit(fontkit);
   const normal = await doc.embedFont(desdeBase64(ROBOTO_400_BASE64), { subset: true });
   const negrita = await doc.embedFont(desdeBase64(ROBOTO_700_BASE64), { subset: true });
-  const logoFe = await doc.embedPng(desdeBase64(LOGO_FESEGUROS_BASE64));
+  const logoFe = await logoDePdf(doc, marca.clave, LOGO_FESEGUROS_BASE64);
   const logoEmpresa = await incrustarLogo(doc, d.logo_empresa);
 
   doc.setTitle(`Certificado ${d.codigo}`);
   doc.setSubject(`${d.curso} · ${d.trabajador}`);
-  doc.setAuthor('FeSeguros · Escuela de Prevención');
+  doc.setAuthor(t('FeSeguros · Escuela de Prevención'));
   doc.setCreator('NOVIT Learning');
   doc.setProducer('NOVIT Learning');
   doc.setLanguage('es-PE');
@@ -105,10 +114,10 @@ export async function componerPdfCertificado(d: DatosPdfCertificado): Promise<Ui
     borderWidth: 1.5,
   });
 
-  // Logos: FeSeguros a la izquierda y la empresa a la derecha (o su nombre si no tiene logo).
+  // Logos: la aseguradora a la izquierda y la empresa a la derecha (o su nombre si no tiene logo).
   const altoLogo = 42;
   const escalaFe = altoLogo / logoFe.height;
-  p.drawImage(logoFe, {
+  logoFe.dibujar(p, {
     x: 52,
     y: alto - 96,
     width: logoFe.width * escalaFe,
@@ -128,7 +137,7 @@ export async function componerPdfCertificado(d: DatosPdfCertificado): Promise<Ui
   }
 
   centrado(p, TEXTOS_PDF.titulo, negrita, 34, AZUL, alto - 150);
-  centrado(p, TEXTOS_PDF.subtitulo, normal, 13, GRIS, alto - 172);
+  centrado(p, t(TEXTOS_PDF.subtitulo), normal, 13, GRIS, alto - 172);
   centrado(p, TEXTOS_PDF.otorga, normal, 13, TINTA, alto - 210);
   centrado(
     p,
@@ -154,11 +163,11 @@ export async function componerPdfCertificado(d: DatosPdfCertificado): Promise<Ui
   });
   p.drawLine({ start: { x: 70, y: 100 }, end: { x: 270, y: 100 }, thickness: 0.8, color: GRIS });
   texto(p, TEXTOS_PDF.firmaMuestra, negrita, 10, TINTA, { x: 70, y: 86 });
-  texto(p, TEXTOS_PDF.cargoMuestra, normal, 9, GRIS, { x: 70, y: 72 });
+  texto(p, t(TEXTOS_PDF.cargoMuestra), normal, 9, GRIS, { x: 70, y: 72 });
 
   // QR de la verificación pública (RN-CER-01).
   const lado = 92;
-  await dibujarQr(p, d.url_verificacion, ancho - 70 - lado, 62, lado);
+  await dibujarQr(p, d.url_verificacion, ancho - 70 - lado, 62, lado, TINTA);
   texto(p, TEXTOS_PDF.verificacion, normal, 8, GRIS, { derecha: ancho - 70, y: 50 });
   texto(p, d.url_verificacion, normal, 8, TINTA, { derecha: ancho - 70, y: 40 });
 
@@ -210,7 +219,14 @@ function texto(
 }
 
 /** QR vectorial: un cuadrado por módulo oscuro, con 2 módulos de margen blanco. */
-async function dibujarQr(p: PDFPage, url: string, x: number, y: number, lado: number) {
+async function dibujarQr(
+  p: PDFPage,
+  url: string,
+  x: number,
+  y: number,
+  lado: number,
+  color: ReturnType<typeof rgb>,
+) {
   const qr = await Promise.resolve(QRCode.create(url, { errorCorrectionLevel: 'M' }));
   const n = qr.modules.size;
   const modulo = lado / (n + 4);
@@ -223,7 +239,7 @@ async function dibujarQr(p: PDFPage, url: string, x: number, y: number, lado: nu
         y: y + lado - (fila + 3) * modulo,
         width: modulo,
         height: modulo,
-        color: TINTA,
+        color,
       });
     }
   }

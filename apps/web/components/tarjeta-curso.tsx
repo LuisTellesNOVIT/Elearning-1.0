@@ -24,6 +24,8 @@ export interface TarjetaCursoProps {
   paso?: number | null;
   /** Código del estado visible, para el color de acento al pasar el mouse (T-90 #466). */
   estado?: string;
+  /** Curso anunciado, todavía sin contenido (T-173 #626). */
+  proximamente?: boolean;
   /** Avisos debajo de los datos: prerrequisito, fecha para volver a rendir. */
   avisos?: ReactNode;
   /** Fila del pie: estado a la izquierda y acción a la derecha. */
@@ -41,6 +43,7 @@ export function TarjetaCurso({
   nivelTitulo = 2,
   paso = null,
   estado,
+  proximamente = false,
   avisos,
   children,
 }: TarjetaCursoProps) {
@@ -51,6 +54,7 @@ export function TarjetaCurso({
         {/* La portada es decorativa: el título ya nombra el curso. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={portada} alt="" loading="lazy" />
+        {proximamente ? <span className={estilos.proximamente}>Próximamente</span> : null}
         {/* Decorativo: la lista numerada ya dice el lugar. */}
         {paso === null ? null : (
           <span className={estilos.paso} aria-hidden="true">

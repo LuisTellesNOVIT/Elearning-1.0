@@ -2,7 +2,13 @@
  * Lo que se está editando de una plantilla de correo (T-135 #562): funciones puras de la pantalla.
  * Los mensajes son los de la API (RN-NOT-08 y RN-NOT-09), que vuelve a validar todo.
  */
-import { armarCorreo, type RolCorreo, variablesDeCorreo } from '@novit/reglas';
+import {
+  armarCorreo,
+  type RolCorreo,
+  type TipoAseguradora,
+  variablesDeCorreo,
+  vocabularioDe,
+} from '@novit/reglas';
 import type { CambiosPlantilla, Config, Frecuencia, Plantilla } from './api';
 
 export interface Borrador {
@@ -28,6 +34,11 @@ export const ROLES: readonly { rol: RolCorreo; nombre: string }[] = [
   { rol: 'superadmin', nombre: 'Superadmin NOVIT' },
   { rol: 'todos', nombre: 'Todos los roles' },
 ];
+
+/** El rol con el nombre que tiene en la marca: en una IAFAS, «Afiliado» o «Gestor del plan». */
+export function nombreDeRol(rol: RolCorreo, nombre: string, tipo: TipoAseguradora): string {
+  return tipo === 'seguros' || rol === 'todos' ? nombre : vocabularioDe(tipo).roles[rol];
+}
 
 export const FRECUENCIAS: readonly { valor: Frecuencia; etiqueta: string }[] = [
   { valor: 'diaria', etiqueta: 'Diaria' },
@@ -166,7 +177,7 @@ const NOMBRE_DATO: Readonly<Record<string, string>> = {
 export const nombreDato = (v: string): string => NOMBRE_DATO[v] ?? v.replaceAll('_', ' ');
 
 /** El correo como llegará, con los datos de ejemplo. Un dato que no existe queda a la vista. */
-export function correoDeMuestra(p: Plantilla, b: Borrador, webOrigen: string) {
+export function correoDeMuestra(p: Plantilla, b: Borrador, webOrigen: string, marca: string) {
   const variables: Record<string, string> = { ...p.ejemplo };
   if (p.config?.tipo === 'dias' && 'dias' in variables && b.valor !== '') variables.dias = b.valor;
   for (const v of variablesDeCorreo(`${b.asunto}\n${b.mensaje}\n${b.boton}`)) {
@@ -181,6 +192,7 @@ export function correoDeMuestra(p: Plantilla, b: Borrador, webOrigen: string) {
     boton: b.boton === '' ? null : b.boton,
     variables,
     webOrigen,
+    marca,
   });
   // En la vista previa los enlaces no llevan a ninguna parte y se desplaza el marco, no el correo.
   const html = correo.html

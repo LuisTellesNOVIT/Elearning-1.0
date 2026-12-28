@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { PantallaMatriculados } from './pantalla-matriculados';
 
 export const metadata: Metadata = {
-  title: 'Matriculados · Escuela de Prevención',
+  title: 'Matriculados',
   robots: { index: false, follow: false },
 };
 

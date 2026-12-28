@@ -18,6 +18,7 @@ import {
 } from '../../infraestructura/archivos/almacen-archivos.js';
 import { SERVICIO_COLAS, type ServicioColas } from '../../infraestructura/colas/servicio-colas.js';
 import { filtroDeAlcance, noEncontrado } from '../../seguridad/alcance.js';
+import { cursoReservado, politicaDe } from '../../privacidad/privacidad.js';
 import type { AlcanceSolicitud } from '../../seguridad/sesion.js';
 import type {
   CertificadoPropioRespuesta,
@@ -39,7 +40,7 @@ export interface CargaPdfCertificado {
  * llama a verificar_certificado, que corre como su dueño y devuelve los campos públicos de un código
  * exacto (T-23 #192, RN-CER-01). Así la ruta pública nunca abre la tabla certificado.
  */
-const CONTEXTO_PUBLICO: ContextoRls = Object.freeze({
+export const CONTEXTO_PUBLICO: ContextoRls = Object.freeze({
   nivel: 'empresa',
   empresaId: '00000000-0000-0000-0000-000000000000',
 });
@@ -125,12 +126,22 @@ export class CertificadosService implements OnModuleInit {
    * responde 409 «El certificado fue revocado.» (P-97, punto 6).
    */
   async pdf(alcance: AlcanceSolicitud, id: string): Promise<{ nombre: string; bytes: Buffer }> {
-    const c = await this.bd.conAlcance(alcance, (tx) =>
-      tx.certificado.findFirst({
+    const c = await this.bd.conAlcance(alcance, async (tx) => {
+      const fila = await tx.certificado.findFirst({
         where: { id, ...filtroDeAlcance(alcance) },
-        select: { id: true, codigo: true, estado: true, pdf_key: true },
-      }),
-    );
+        select: {
+          id: true,
+          codigo: true,
+          estado: true,
+          pdf_key: true,
+          curso_id: true,
+          usuario_id: true,
+        },
+      });
+      // RN-SEG-15: el de otra persona en un curso reservado responde 404. El propio, siempre.
+      if (fila === null || fila.usuario_id === alcance.usuario_id) return fila;
+      return cursoReservado(await politicaDe(tx, alcance), fila.curso_id) ? null : fila;
+    });
     if (c === null) throw noEncontrado();
     if (!esDescargable(c.estado)) throw conflicto(MENSAJES_CERTIFICADO.revocado);
     const guardado = await this.archivos.leer(c.pdf_key);
@@ -155,8 +166,9 @@ export class CertificadosService implements OnModuleInit {
           curso: string;
           emitido_en: Date;
           vence_en: Date;
+          marca: string;
         }[]
-      >`SELECT codigo, estado, trabajador, curso, emitido_en, vence_en
+      >`SELECT codigo, estado, trabajador, curso, emitido_en, vence_en, marca
         FROM verificar_certificado(${limpio})`,
     );
     if (fila === undefined) throw noEncontrado();
@@ -168,6 +180,7 @@ export class CertificadosService implements OnModuleInit {
       curso: fila.curso,
       emitido_en: dia(fila.emitido_en),
       vence_en: revocado ? null : dia(fila.vence_en),
+      marca: fila.marca,
     };
   }
 
@@ -302,7 +315,14 @@ async function datosDelPdf(tx: TransaccionPrisma, id: string) {
         },
       },
       curso: { select: { titulo: true, duracion_min: true } },
-      empresa: { select: { razon_social: true, nombre_portal: true, logo_url: true } },
+      empresa: {
+        select: {
+          razon_social: true,
+          nombre_portal: true,
+          logo_url: true,
+          aseguradora: { select: { clave: true } },
+        },
+      },
     },
   });
   if (c === null) throw noEncontrado();
@@ -321,6 +341,7 @@ async function datosDelPdf(tx: TransaccionPrisma, id: string) {
       emitido_en: c.emitido_en,
       vence_en: c.vence_en,
       empresa: c.empresa.razon_social,
+      marca: c.empresa.aseguradora.clave,
     },
   };
 }

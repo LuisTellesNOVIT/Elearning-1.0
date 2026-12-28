@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { PantallaEditorCurso } from './editor-curso';
 
 export const metadata: Metadata = {
-  title: 'Editor de curso · Escuela de Prevención',
+  title: 'Editor de curso',
   robots: { index: false, follow: false },
 };
 

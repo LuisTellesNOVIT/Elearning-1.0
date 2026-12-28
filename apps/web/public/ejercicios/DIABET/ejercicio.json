@@ -1,0 +1,153 @@
+{
+  "codigo": "DIABET",
+  "peligros": {
+    "titulo": "Encuentra los 4 peligros para la salud",
+    "intro": "Doña Teresa tiene diabetes y descansa en su sala. Ayúdala a cuidarse mejor.",
+    "pista": "Mira sus pies, lo que toma, su sillón y la mesita.",
+    "imagen": "peligros.webp",
+    "alt": "Una señora mayor en su sala, con los pies descalzos, una botella de gaseosa, un medidor de glucosa y unas zapatillas",
+    "puntos": [
+      {
+        "nombre": "Pies descalzos",
+        "peligro": true,
+        "titulo": "Anda descalza y hay un clavo en el piso.",
+        "texto": "Con diabetes se puede perder sensibilidad: una herida quizá no duela. Mejor, siempre con calzado.",
+        "caja": [55, 83, 11.5, 14]
+      },
+      {
+        "nombre": "Gaseosa grande",
+        "peligro": true,
+        "titulo": "Toma gaseosa con azúcar todo el día.",
+        "texto": "Sube rápido el azúcar. Para la sed, agua. El jugo o la gaseosa son solo para el azúcar baja.",
+        "caja": [69, 56, 9.5, 23]
+      },
+      {
+        "nombre": "Bolsa de agua caliente",
+        "peligro": true,
+        "titulo": "Tiene una bolsa muy caliente junto a los pies.",
+        "texto": "Puede quemarse sin sentirlo. Para el frío, usa medias gruesas y sin costuras que aprieten.",
+        "caja": [66.1, 80.5, 9.4, 17]
+      },
+      {
+        "nombre": "Frasco de hierbas",
+        "peligro": true,
+        "titulo": "Cambió su medicina por unas hierbas.",
+        "texto": "Ninguna hierba reemplaza el tratamiento. Si tomas alguna, cuéntaselo a tu médico.",
+        "caja": [88.4, 60.5, 9.5, 17]
+      },
+      {
+        "nombre": "Medidor de glucosa",
+        "peligro": false,
+        "titulo": "Tiene su medidor y su libreta.",
+        "texto": "Bien: así conoce sus valores y los lleva a la consulta. Sigue buscando.",
+        "caja": [13, 61.5, 16, 16]
+      },
+      {
+        "nombre": "Zapatillas",
+        "peligro": false,
+        "titulo": "Tiene zapatillas cerradas y cómodas.",
+        "texto": "Bien: protegen sus pies. Solo falta que se las ponga.",
+        "caja": [13, 86.5, 15, 13]
+      }
+    ]
+  },
+  "pasos": {
+    "parte": 2,
+    "titulo": "¿Cómo ayudas si le baja el azúcar?",
+    "intro": "Tu papá tiene diabetes. Está temblando y suda frío, pero te responde y puede tragar.",
+    "cierre": "Actuar rápido y con calma evita una emergencia.",
+    "pasos": [
+      {
+        "titulo": "Siéntalo",
+        "texto": "En un lugar seguro, para que no se caiga",
+        "porque": "Está temblando. Antes de ir a buscar algo, evita que se golpee."
+      },
+      {
+        "titulo": "Mídele el azúcar",
+        "texto": "Solo si el medidor está a la mano",
+        "porque": "Ya está sentado y seguro. Medir confirma lo que pasa, pero sin perder tiempo."
+      },
+      {
+        "titulo": "Dale algo con azúcar",
+        "texto": "Un poco de jugo o gaseosa normal",
+        "porque": "Ya sabes que es azúcar baja. Necesita azúcar que haga efecto rápido."
+      },
+      {
+        "titulo": "Espera quince minutos",
+        "texto": "Acompáñalo, sin dejarlo solo",
+        "porque": "Ya tomó el azúcar. Su cuerpo necesita un rato para mejorar."
+      },
+      {
+        "titulo": "Vuelve a medir",
+        "texto": "Si sigue baja o se siente mal, repite",
+        "porque": "Ya pasó el tiempo. Ahora toca comprobar si funcionó."
+      },
+      {
+        "titulo": "Dale su comida",
+        "texto": "O una merienda, y anota lo que pasó",
+        "porque": "Ya está mejor. Sin comida, el azúcar puede volver a bajar."
+      }
+    ]
+  },
+  "decidir": {
+    "intro": "Dos decisiones para cuidarte y cuidar a tu familia:",
+    "decisiones": [
+      {
+        "pregunta": "Tu tío tiene diabetes. Está con mucho sueño, vomitó y respira agitado. Hace dos días no se pone su insulina. ¿Qué haces?",
+        "imagen": "d1.webp",
+        "alt": "Un señor recostado en su cama, decaído, y su sobrina a su lado",
+        "opciones": [
+          {
+            "texto": "Le pongo yo la insulina de los dos días juntos",
+            "correcta": false,
+            "titulo": "El azúcar cayó de golpe y empeoró.",
+            "porque": "Juntar lo que faltó es muy peligroso. Solo el personal de salud decide la cantidad.",
+            "imagen": "d1-a.webp"
+          },
+          {
+            "texto": "Lo dejo dormir y le doy agua cuando despierte",
+            "correcta": false,
+            "titulo": "Horas después ya no respondía.",
+            "porque": "Azúcar muy alta con vómitos y sueño es una emergencia. Dormir oculta que empeora.",
+            "imagen": "d1-b.webp"
+          },
+          {
+            "texto": "Llamo al 106 y les digo que dejó la insulina",
+            "correcta": true,
+            "titulo": "Lo trataron a tiempo en el hospital.",
+            "porque": "Ese dato ayuda a que sepan qué pasa y lo atiendan más rápido.",
+            "imagen": "d1-c.webp"
+          }
+        ]
+      },
+      {
+        "pregunta": "Es el cumpleaños de tu mamá, que tiene diabetes. Hay torta y ella quiere probarla. ¿Qué haces?",
+        "imagen": "d2.webp",
+        "alt": "Una señora frente a una torta de cumpleaños con su familia",
+        "opciones": [
+          {
+            "texto": "Comparte una porción chica después de almorzar bien",
+            "correcta": true,
+            "titulo": "Celebró con todos y su azúcar no se disparó.",
+            "porque": "Una porción pequeña, de vez en cuando, puede entrar en su plan. Su médico la orienta.",
+            "imagen": "d2-a.webp"
+          },
+          {
+            "texto": "No almuerza, para poder comer toda la torta",
+            "correcta": false,
+            "titulo": "Primero le bajó y luego le subió mucho.",
+            "porque": "Saltarse comidas desordena el azúcar, sobre todo si toma medicinas o usa insulina.",
+            "imagen": "d2-b.webp"
+          },
+          {
+            "texto": "Come lo que quiera y toma doble pastilla luego",
+            "correcta": false,
+            "titulo": "Terminó mareada y en emergencias.",
+            "porque": "Una dosis extra no arregla la torta y puede bajar demasiado el azúcar.",
+            "imagen": "d2-c.webp"
+          }
+        ]
+      }
+    ]
+  }
+}

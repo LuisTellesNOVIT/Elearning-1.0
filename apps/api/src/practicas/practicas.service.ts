@@ -17,6 +17,7 @@ import { ErrorApi } from '../comun/error-api.js';
 import { conflicto, errorDeRegla, esViolacionUnica } from '../comun/errores-negocio.js';
 import { resolverAlcanceReporte } from '../reportes/alcance-reporte.js';
 import { noEncontrado, sinPermiso } from '../seguridad/alcance.js';
+import { cursoReservado, politicaDe } from '../privacidad/privacidad.js';
 import type { AlcanceSolicitud } from '../seguridad/sesion.js';
 import { configuracionesDePractica } from './configuracion-practica.service.js';
 import type {
@@ -56,7 +57,10 @@ export class PracticasService {
       const { empresaIds, usuarioIds } = await resolverAlcanceReporte(tx, alcance, undefined);
       const configs = await configuracionesDePractica(tx, empresaIds);
       const quien = await quienDe(tx, alcance);
-      const todas = await cargarSituaciones(tx, configs, { ahora, usuarioIds });
+      const politica = await politicaDe(tx, alcance);
+      const todas = (await cargarSituaciones(tx, configs, { ahora, usuarioIds })).filter(
+        (p) => !cursoReservado(politica, p.curso.id),
+      );
       const cursos = [...new Map(todas.map((p) => [p.curso.codigo, p.curso])).values()];
       const busca = sinTildes(f.q?.trim() ?? '');
       const delCurso = todas.filter(
@@ -273,6 +277,10 @@ export class PracticasService {
     if (u === null) throw noEncontrado();
     const configs = await configuracionesDePractica(tx, [alcance.empresa_id]);
     const [persona] = await cargarSituaciones(tx, configs, { ahora, usuarioIds: [id], codigo });
+    // RN-SEG-15: la ficha y el registro son de una persona en un curso.
+    if (persona !== undefined && cursoReservado(await politicaDe(tx, alcance), persona.curso.id)) {
+      throw noEncontrado();
+    }
     const impide = propia
       ? MENSAJES_PRACTICA.propia
       : persona === undefined

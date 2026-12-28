@@ -64,7 +64,7 @@
 }
 
 .pestana:hover {
-  border-bottom-color: var(--color-claro);
+  border-bottom-color: var(--borde-claro, var(--color-claro));
   color: var(--color-primario-oscuro);
 }
 
@@ -129,7 +129,7 @@
 
 .busqueda:focus-within {
   border-color: var(--color-primario);
-  box-shadow: 0 0 0 3px rgb(40 125 161 / 18%);
+  box-shadow: 0 0 0 3px rgb(var(--rgb-primario) / 18%);
   outline: 3px solid transparent;
 }
 

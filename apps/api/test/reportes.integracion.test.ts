@@ -34,7 +34,7 @@ import {
   tokenDesdeBase,
   correoLocalDe,
 } from './utilidades.js';
-import { clienteDuenio } from './datos-acceso.js';
+import { claveDeMarca, clienteDuenio } from './datos-acceso.js';
 
 // El correo de la plataforma es una fila única y otro archivo la cambia (CP-NOT-24): se toma el turno
 // compartido para que sus correos no se desvíen mientras corren estas pruebas.
@@ -194,12 +194,15 @@ describe('HU-A10 · Reportes (#74)', () => {
     return m;
   };
 
+  /** Compañía del superadmin en los consolidados (T-173 #626); a los demás no les cambia nada. */
+  let marca = '';
   beforeAll(async () => {
     if (url === '') throw new Error('Falta DATABASE_URL_PRUEBAS con un PostgreSQL de prueba.');
     bd = crearClientePrisma(url);
     rolTrabajador = (await bd.rol.findUniqueOrThrow({ where: { clave: 'trabajador' } })).id;
     categoria = await crearCategoria(bd, 'Reportes');
     [e, e5] = [await crearEscenario(bd), await crearEscenario(bd)];
+    marca = await claveDeMarca(bd, e.feseguros);
     sst = await crearCurso(bd, { categoria, titulo: `SST ${e.sufijo}`, obligatorio: true });
     rcp = await crearCurso(bd, { categoria, titulo: `RCP ${e.sufijo}`, obligatorio: false });
     sst5 = await crearCurso(bd, { categoria, titulo: `SST ${e5.sufijo}`, obligatorio: true });
@@ -317,12 +320,14 @@ describe('HU-A10 · Reportes (#74)', () => {
       request(servidor).delete(`/v1${ruta}`).set(CABECERA_USUARIO_PRUEBA, usuario),
   });
   const reporteDe = async (usuario: string, consulta = '') => {
-    const r = await como(usuario).get(`/reportes/avance${consulta}`);
+    const pedido = como(usuario).get(`/reportes/avance${consulta}`);
+    const r = await (consulta === '' ? pedido.set('X-Marca', marca) : pedido);
     expect(r.status, JSON.stringify(r.body)).toBe(200);
     return r.body as ReporteAvanceRespuesta;
   };
   const tableroDe = async (usuario: string, consulta = '') => {
-    const r = await como(usuario).get(`/tablero${consulta}`);
+    const pedido = como(usuario).get(`/tablero${consulta}`);
+    const r = await (consulta === '' ? pedido.set('X-Marca', marca) : pedido);
     expect(r.status, JSON.stringify(r.body)).toBe(200);
     return r.body as Tablero;
   };
@@ -447,12 +452,14 @@ describe('HU-A10 · Reportes (#74)', () => {
   // ── T-83 (#438) · «Por curso» y «Certificados y vencimientos» (P-178, P-183) ──
 
   const cursosDe = async (usuario: string, consulta = '') => {
-    const r = await como(usuario).get(`/reportes/cursos${consulta}`);
+    const pedido = como(usuario).get(`/reportes/cursos${consulta}`);
+    const r = await (consulta === '' ? pedido.set('X-Marca', marca) : pedido);
     expect(r.status, JSON.stringify(r.body)).toBe(200);
     return r.body as ReporteCursosRespuesta;
   };
   const certificadosDe = async (usuario: string, consulta = '') => {
-    const r = await como(usuario).get(`/reportes/certificados${consulta}`);
+    const pedido = como(usuario).get(`/reportes/certificados${consulta}`);
+    const r = await (consulta === '' ? pedido.set('X-Marca', marca) : pedido);
     expect(r.status, JSON.stringify(r.body)).toBe(200);
     return r.body as ReporteCertificadosRespuesta;
   };
@@ -1078,6 +1085,8 @@ describe('HU-A10 · Reportes (#74)', () => {
       }
       await bd.$executeRawUnsafe('ANALYZE matricula, certificado, usuario');
       const sa = e.usuarios.superadmin;
+      const { aseguradora_id } = await bd.empresa.findUniqueOrThrow({ where: { id: empresa } });
+      marca = await claveDeMarca(bd, aseguradora_id);
 
       // El consolidado cuenta toda la base, que las otras pruebas en paralelo cambian entre una
       // solicitud y la siguiente (T-42 #297): aquí se mide su tiempo y que incluya las 36,000
@@ -1121,6 +1130,7 @@ describe('HU-A10 · Reportes (#74)', () => {
       expect(msReporte).toBeLessThan(5000);
       expect(msEmpresa).toBeLessThan(5000);
     } finally {
+      marca = await claveDeMarca(bd, e.feseguros);
       // Las 36,000 filas no se quedan: los consolidados de otras pruebas las leerían.
       await bd.certificado.deleteMany({ where: { empresa_id: empresa } });
       await bd.matricula.deleteMany({ where: { empresa_id: empresa } });

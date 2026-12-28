@@ -157,7 +157,7 @@
 }
 
 .azul {
-  --tono-fondo: #e4f1f7;
+  --tono-fondo: var(--tinte-suave, #e4f1f7);
   --tono-texto: var(--color-primario-oscuro);
 }
 
@@ -195,6 +195,12 @@
   color: #fff;
 }
 
+/* La foto es de una obra: en un plan de salud va el color de la marca (T-173 #626). */
+:global(html[data-marca='sanna']) .cabecera {
+  background-color: var(--color-profundo);
+  background-image: linear-gradient(100deg, var(--color-profundo) 30%, var(--color-primario) 100%);
+}
+
 .foto {
   display: grid;
   gap: 4px;
@@ -208,7 +214,10 @@
   height: 156px;
   padding: 7px;
   border-radius: 50%;
-  background: conic-gradient(#f5b91e var(--avance), rgb(255 255 255 / 28%) 0);
+  background: conic-gradient(
+    #f5b91e var(--avance),
+    var(--pista-sobre-marca, rgb(255 255 255 / 28%)) 0
+  );
 }
 
 .anillo .avatarGrande {
@@ -235,7 +244,7 @@
 }
 
 .botonCamara:hover {
-  background: #e4f1f7;
+  background: var(--tinte-suave, #e4f1f7);
 }
 
 .botonFoto {
@@ -317,7 +326,7 @@
 
 .detalle {
   margin: 0;
-  color: #d6e6ee;
+  color: var(--texto-sobre-marca, #d6e6ee);
   font-size: 0.9375rem;
   overflow-wrap: anywhere;
 }
@@ -375,7 +384,7 @@
   color: var(--tono-texto);
   font: inherit;
   text-align: left;
-  box-shadow: 0 8px 22px rgb(11 42 58 / 16%);
+  box-shadow: 0 8px 22px rgb(var(--rgb-noche) / 16%);
   cursor: pointer;
   transition:
     box-shadow 0.15s,
@@ -383,7 +392,7 @@
 }
 
 .cifra:hover {
-  box-shadow: 0 14px 30px rgb(11 42 58 / 24%);
+  box-shadow: 0 14px 30px rgb(var(--rgb-noche) / 24%);
   transform: translateY(-3px);
 }
 
@@ -622,11 +631,11 @@
   padding: 0;
   border: 0;
   border-radius: 20px;
-  box-shadow: 0 24px 60px rgb(11 42 58 / 30%);
+  box-shadow: 0 24px 60px rgb(var(--rgb-noche) / 30%);
 }
 
 .ventana::backdrop {
-  background: rgb(11 42 58 / 55%);
+  background: rgb(var(--rgb-noche) / 55%);
 }
 
 .ventanaContenido {

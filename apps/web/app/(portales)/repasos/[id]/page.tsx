@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { PantallaRepaso } from './pantalla-repaso';
 
 export const metadata: Metadata = {
-  title: 'Repaso · Escuela de Prevención',
+  title: 'Repaso',
   robots: { index: false, follow: false },
 };
 

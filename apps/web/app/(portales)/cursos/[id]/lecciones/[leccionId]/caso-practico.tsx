@@ -7,6 +7,7 @@
  */
 import { Icono } from '@novit/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMarca } from '../../../../../../components/marca';
 import { LeccionTexto } from './contenidos';
 import estilos from './caso-practico.module.css';
 
@@ -57,6 +58,7 @@ export function CasoPractico({ html, onFinal }: { html: string; onFinal: () => v
 
 function Resolver({ caso, onFinal }: { caso: Caso; onFinal: () => void }) {
   const total = caso.decisiones.length;
+  const deSalud = useMarca().tipo === 'iafas';
   const [paso, setPaso] = useState(0);
   const [elegida, setElegida] = useState<number | null>(null);
   const titulo = useRef<HTMLHeadingElement>(null);
@@ -84,7 +86,7 @@ function Resolver({ caso, onFinal }: { caso: Caso; onFinal: () => void }) {
     <article className={estilos.caso}>
       <div className={estilos.situacion}>
         <span className={estilos.icono} aria-hidden="true">
-          <Icono nombre="casco" tamano={26} />
+          <Icono nombre={deSalud ? 'perfil' : 'casco'} tamano={26} />
         </span>
         <div>
           <h3>La situación</h3>

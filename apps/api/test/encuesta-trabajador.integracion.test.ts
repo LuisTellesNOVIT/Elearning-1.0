@@ -227,6 +227,12 @@ describe('HU-T07 · Encuesta de satisfacción, lado trabajador (#84)', () => {
     expect(abierta.status, JSON.stringify(abierta.body)).toBe(200);
     const enc = abierta.body as EncuestaParaResponder;
     expect(enc).toMatchObject({ envio_id: id, nombre: 'Juan', empresa: { logo_url: null } });
+    // RN-ORG-07: la pantalla se pinta con la marca de la aseguradora.
+    const fila = await bd.envioEncuesta.findUniqueOrThrow({
+      where: { id },
+      select: { usuario: { select: { empresa: { select: { aseguradora: true } } } } },
+    });
+    expect(enc).toMatchObject({ marca: fila.usuario.empresa?.aseguradora.clave });
     expect(enc.preguntas.map((p) => p.tipo_respuesta)).toEqual(['estrellas', 'caritas', 'nps']);
     expect(enc.preguntas.map((p) => p.categoria)).toEqual([
       'Contenido',

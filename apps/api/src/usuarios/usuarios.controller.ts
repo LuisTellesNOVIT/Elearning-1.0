@@ -28,7 +28,7 @@ import {
 } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { IdPipe } from '../comun/id-pipe.js';
-import { AlcanceActual, RequierePermiso, RequiereRol } from '../seguridad/decoradores.js';
+import { AlcanceActual, RequierePermiso, RequiereRol, SinMarca } from '../seguridad/decoradores.js';
 import type { AlcanceSolicitud } from '../seguridad/sesion.js';
 import { ImportacionesService } from './importaciones.service.js';
 import {
@@ -221,6 +221,7 @@ export class UsuariosController {
 export class CatalogoAccesoController {
   constructor(private readonly servicio: UsuariosService) {}
 
+  @SinMarca()
   @Get('roles')
   @RequierePermiso('usuario.gestionar')
   @ApiOperation({
@@ -231,6 +232,7 @@ export class CatalogoAccesoController {
     return this.servicio.roles(alcance);
   }
 
+  @SinMarca()
   @Get('permisos')
   @RequierePermiso('usuario.gestionar')
   @ApiOperation({ summary: 'Catálogo de permisos (05, sección 4).' })

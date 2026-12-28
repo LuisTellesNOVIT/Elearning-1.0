@@ -6,6 +6,8 @@
  */
 import { Alerta, LogoAseguradora, nombreVisibleEmpresa, PieOperador } from '@novit/ui';
 import { useEffect, useState } from 'react';
+import { useMarca, useMarcaDe } from '../../../components/marca';
+import { aseguradoraDe } from '../../../lib/marca';
 import { EncuestaCerrada, FormularioEncuesta } from '../../../components/encuesta';
 import {
   abrirPorEnlace,
@@ -22,6 +24,10 @@ type Estado =
 
 export function EncuestaPorEnlace({ token }: { token: string }) {
   const [estado, setEstado] = useState<Estado>({ tipo: 'cargando' });
+
+  // T-173 (#626): con la marca de la aseguradora del curso.
+  useMarcaDe(estado.tipo === 'ok' ? estado.encuesta.marca : undefined);
+  const m = useMarca();
 
   useEffect(() => {
     let vigente = true;
@@ -42,7 +48,7 @@ export function EncuestaPorEnlace({ token }: { token: string }) {
     <div className={estilos.fondo}>
       <main className={estilos.columna} id="contenido">
         <div className={estilos.marca}>
-          <LogoAseguradora alto={40} />
+          <LogoAseguradora alto={40} aseguradora={aseguradoraDe(m)} />
           {empresa?.logo_url ? (
             // URL firmada de 15 minutos del almacenamiento privado (P-117): sin optimizador de imágenes.
             // eslint-disable-next-line @next/next/no-img-element

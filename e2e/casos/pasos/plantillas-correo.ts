@@ -9,7 +9,14 @@
 import { expect } from '@playwright/test';
 import { type Andina, bd, correosPara, correoUnico, crearAndina, crearUsuario } from '../datos.js';
 import type { ApiControlada } from '../api-controlada.js';
-import { api, mensajeError, type RespuestaApi, tokenDe, tokenSuperadmin } from '../datos-acceso.js';
+import {
+  api,
+  conCompania,
+  mensajeError,
+  type RespuestaApi,
+  tokenDe,
+  tokenSuperadmin,
+} from '../datos-acceso.js';
 import { adminDeAseguradora, tokenAseguradora } from '../datos-aseguradora.js';
 import {
   correrAutomatizaciones,
@@ -165,7 +172,9 @@ Cuando(
       supervisor: await tokenDe(supervisor),
     };
     for (const [quien, token] of Object.entries(tokens)) {
-      e.respuestas[quien] = await api('GET', '/plantillas-correo', { token });
+      // Solo cuenta para el superadmin (T-173 #626).
+      const cabeceras = await conCompania(aseguradora_id);
+      e.respuestas[quien] = await api('GET', '/plantillas-correo', { token, cabeceras });
     }
   },
 );
@@ -546,7 +555,11 @@ Cuando(exacto('El superadmin intenta apagar el modo de pruebas'), async ({ mundo
     token,
     cuerpo: { activo: false },
   });
-  e.respuestas.lista = await api('GET', '/plantillas-correo', { base, token });
+  e.respuestas.lista = await api('GET', '/plantillas-correo', {
+    base,
+    token,
+    cabeceras: await conCompania(e.andina.empresa),
+  });
 });
 Entonces(
   exacto(

@@ -29,15 +29,18 @@ import { PuntosService } from '../logros/puntos.service.js';
 import { urlsFotos } from '../acceso/foto-perfil.js';
 import { ErrorApi } from '../comun/error-api.js';
 import { noEncontrado } from '../seguridad/alcance.js';
+import { cursoReservado, politicaDe } from '../privacidad/privacidad.js';
 import type { AlcanceSolicitud } from '../seguridad/sesion.js';
 import {
   type AccesoComunidad,
   accesoA,
+  autorVisible,
   comunidadVisible,
   exigirActiva,
   inicialesDe,
   nombreDe,
   SELECCION_COMUNIDAD,
+  sinNombre,
   sinPermisoComunidad,
   supervisaComunidad,
 } from './acceso-comunidad.js';
@@ -55,6 +58,7 @@ import type {
 } from './comunidades.dto.js';
 import { ComunidadesService, prefijoImagenes } from './comunidades.service.js';
 import { ArchivosMuestra } from '../infraestructura/archivos/muestras.js';
+import { cursosDeLaEmpresa } from '../cursos/alcance-marca.js';
 
 const TIPO_AVISO = 'comunidad';
 const ENLACE = (comunidadId: string, publicacionId: string) =>
@@ -151,9 +155,14 @@ export class PublicacionesService {
         filtro.curso_id === undefined || (c.tipo === 'curso' && c.curso_id === filtro.curso_id)
           ? {}
           : { curso_id: filtro.curso_id };
+      // RN-SEG-15: filtrar por un curso reservado diría quién escribe sobre él.
+      const reservado =
+        filtro.curso_id !== undefined &&
+        cursoReservado(await politicaDe(tx, alcance), filtro.curso_id);
       const visibles = {
         comunidad_id: comunidadId,
         ...delCurso,
+        ...(reservado ? { id: { in: [] } } : {}),
         ...(filtro.autor === 'yo' ? { autor_id: alcance.usuario_id } : {}),
         OR: [
           { estado: 'publicada' as const },
@@ -181,7 +190,7 @@ export class PublicacionesService {
       const datos: PublicacionRespuesta[] = [];
       for (const f of filas) datos.push(await this.respuesta(tx, alcance, acceso, f.id, ahora));
       return {
-        comunidad: await this.comunidades.respuesta(tx, acceso),
+        comunidad: await this.comunidades.respuesta(tx, acceso, alcance),
         datos,
         total,
         page,
@@ -269,13 +278,22 @@ export class PublicacionesService {
       [p.autor, ...comentarios.map((c) => c.autor)],
       this.logger,
     );
-    const autor = (a: FilaAutor): AutorRespuesta => ({
-      id: a.id,
-      nombre: nombreDe(a),
-      iniciales: inicialesDe(a),
-      distintivo: distintivo(a, acceso, idsModeradores),
-      foto_url: fotos.get(a.id) ?? null,
-    });
+    const politica = await politicaDe(tx, alcance);
+    const ocultos = await sinNombre(tx, alcance, [
+      p.autor.id,
+      ...comentarios.map((c) => c.autor.id),
+    ]);
+    const autor = (a: FilaAutor): AutorRespuesta =>
+      autorVisible(
+        {
+          id: a.id,
+          nombre: nombreDe(a),
+          iniciales: inicialesDe(a),
+          distintivo: distintivo(a, acceso, idsModeradores),
+          foto_url: fotos.get(a.id) ?? null,
+        },
+        ocultos,
+      );
     const misReportes = new Set(
       (
         await tx.reporteContenido.findMany({
@@ -319,7 +337,7 @@ export class PublicacionesService {
       estado: p.estado,
       creado_en: p.creado_en.toISOString(),
       imagen_url: oculta ? null : await this.urlImagen(p.imagen_key),
-      curso: p.curso,
+      curso: cursoReservado(politica, p.curso?.id ?? null) ? null : p.curso,
       resuelta: p.resuelta,
       mejor_respuesta_id: p.mejor_respuesta_id,
       utiles: p._count.reacciones,
@@ -449,7 +467,7 @@ export class PublicacionesService {
           where: {
             id: dto.curso_id,
             eliminado_en: null,
-            OR: [{ empresa_id: null }, { empresa_id: acceso.comunidad.empresa_id }],
+            ...cursosDeLaEmpresa(acceso.comunidad.empresa_id),
           },
           select: { id: true },
         });

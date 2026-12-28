@@ -442,8 +442,10 @@ describe('Row Level Security de la etapa 2 (#192)', () => {
           ` ${CODIGO_ROSA.toLowerCase()} `,
         );
         expect(filas, rol).toHaveLength(1);
-        const [fila] = filas;
-        expect(Object.keys(fila ?? {}).sort()).toEqual(
+        // T-172 (#625): la marca es pública (elige el logo de la página) y al azar en esta prueba.
+        const { marca, ...fila } = filas[0] ?? {};
+        expect(marca, rol).toMatch(/^[a-z][a-z0-9-]+$/);
+        expect(Object.keys(fila).sort()).toEqual(
           ['codigo', 'curso', 'emitido_en', 'estado', 'trabajador', 'vence_en'].sort(),
         );
         expect(fila).toMatchObject({

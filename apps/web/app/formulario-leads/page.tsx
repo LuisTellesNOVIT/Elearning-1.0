@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { FormularioLeads } from './formulario-leads';
 
 export const metadata: Metadata = {
-  title: 'Solicita información · Escuela de Prevención',
+  title: 'Solicita información',
   robots: { index: false, follow: false },
 };
 

@@ -22,6 +22,13 @@ export interface SesionUsuario {
   debe_cambiar_password?: boolean;
 }
 
+/** Compañía (aseguradora activa) que eligió el superadmin en la consola. */
+export interface MarcaElegida {
+  id: string;
+  clave: string;
+  tipo: 'seguros' | 'iafas';
+}
+
 /**
  * Alcance con el que el usuario ejerce el permiso de la ruta (RN-SEG-08). Lo calcula el guard y
  * los servicios lo usan para filtrar (`filtroDeAlcance`), comprobar un registro (`estaEnAlcance`)
@@ -34,6 +41,10 @@ export interface AlcanceSolicitud {
   aseguradora_id: string | null;
   /** Sedes del supervisor cuando el alcance es «sede» (CP-SEG-10); vacío en los demás. */
   sedes: string[];
+  /** T-173 (#626): compañía con la que trabaja el superadmin (alcance «todo»); los demás no la tienen. */
+  marca?: MarcaElegida;
+  /** T-173 (#626): la solicitud solo lee; la RLS la limita a `marca` como si fuera de su aseguradora. */
+  solo_marca?: boolean;
 }
 
 export interface SolicitudConSesion extends Request {

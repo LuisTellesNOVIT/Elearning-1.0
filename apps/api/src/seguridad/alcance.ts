@@ -28,7 +28,13 @@ export interface RegistroConAlcance {
 export function estaEnAlcance(alcance: AlcanceSolicitud, registro: RegistroConAlcance): boolean {
   switch (alcance.alcance) {
     case 'todo':
-      return true;
+      // T-173 (#626): con una compañía elegida, un registro de otra es ajeno. Si el registro no trae su
+      // aseguradora, la RLS ya la comprobó.
+      return (
+        alcance.solo_marca !== true ||
+        registro.aseguradora_id == null ||
+        registro.aseguradora_id === alcance.marca?.id
+      );
     case 'aseguradora':
       return (
         registro.aseguradora_id !== undefined &&
@@ -103,7 +109,10 @@ export function contextoRls(alcance: AlcanceSolicitud): ContextoRls {
   const base = { usuarioId: alcance.usuario_id };
   switch (alcance.alcance) {
     case 'todo':
-      return { ...base, nivel: 'todo' };
+      // T-173 (#626): lo que lee el superadmin es de una sola compañía; lo garantiza la base.
+      return alcance.solo_marca === true && alcance.marca !== undefined
+        ? { ...base, nivel: 'aseguradora', aseguradoraId: alcance.marca.id }
+        : { ...base, nivel: 'todo' };
     case 'aseguradora':
       return { ...base, nivel: 'aseguradora', aseguradoraId: alcance.aseguradora_id };
     case 'empresa':

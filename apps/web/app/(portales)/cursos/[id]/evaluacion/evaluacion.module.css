@@ -143,7 +143,7 @@
 .opcionMarcada {
   border: 2px solid var(--color-primario);
   background: var(--color-velo);
-  box-shadow: 0 0 0 4px rgb(40 125 161 / 12%);
+  box-shadow: 0 0 0 4px rgb(var(--rgb-primario) / 12%);
 }
 
 .opcion input,

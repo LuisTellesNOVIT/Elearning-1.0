@@ -5,7 +5,7 @@ import { RUTA_COMUNIDADES, RUTA_RANKING, rutaPublicaciones } from '../../../lib/
 import { VALOR_PRECARGA } from '../../../lib/precarga';
 
 export const metadata: Metadata = {
-  title: 'Comunidades · Escuela de Prevención',
+  title: 'Comunidades',
   robots: { index: false, follow: false },
 };
 

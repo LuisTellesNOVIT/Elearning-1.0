@@ -47,6 +47,7 @@ import estilos from '../comunidades.module.css';
 import '../../comun/tabla-adaptable.css';
 import tabla from '../../comun/tabla.module.css';
 import { fechaHora, plural } from '../formato';
+import { useTexto } from '../../../../components/marca';
 
 export function PantallaDetalleComunidad({ id }: { id: string }) {
   return (
@@ -64,6 +65,7 @@ interface Aviso {
 const mensajeDe = (e: unknown, alterno: string) => (e instanceof ErrorApi ? e.message : alterno);
 
 function Detalle({ id }: { id: string }) {
+  const tx = useTexto();
   const [comunidad, setComunidad] = useState<Comunidad | null>(null);
   const [anuncios, setAnuncios] = useState<Publicacion[]>([]);
   const [miembros, setMiembros] = useState<Miembro[] | null>(null);
@@ -136,7 +138,9 @@ function Detalle({ id }: { id: string }) {
   const archivar = () => {
     if (
       !window.confirm(
-        `¿Archivar «${comunidad.nombre}»? Desaparece para trabajadores y supervisores y su contenido queda solo de lectura. Puedes reactivarla después.`,
+        tx(
+          `¿Archivar «${comunidad.nombre}»? Desaparece para trabajadores y supervisores y su contenido queda solo de lectura. Puedes reactivarla después.`,
+        ),
       )
     ) {
       return;
@@ -144,7 +148,7 @@ function Detalle({ id }: { id: string }) {
     void ejecutar(
       'archivar',
       () => archivarComunidad(comunidad.id),
-      'Comunidad archivada: ya no la ven los trabajadores ni los supervisores.',
+      tx('Comunidad archivada: ya no la ven los trabajadores ni los supervisores.'),
     );
   };
 
@@ -215,8 +219,9 @@ function Detalle({ id }: { id: string }) {
         {comunidad.descripcion ? <p className={estilos.texto}>{comunidad.descripcion}</p> : null}
         {activa ? null : (
           <Alerta tono="info">
-            Esta comunidad está archivada: no aparece para trabajadores ni supervisores y su
-            contenido queda solo de lectura.
+            {tx(
+              'Esta comunidad está archivada: no aparece para trabajadores ni supervisores y su contenido queda solo de lectura.',
+            )}
           </Alerta>
         )}
       </section>
@@ -259,6 +264,7 @@ function FormularioEditar({
   comunidad: Comunidad;
   alTerminar: (c: Comunidad | null) => void;
 }) {
+  const tx = useTexto();
   const [nombre, setNombre] = useState(comunidad.nombre);
   const [descripcion, setDescripcion] = useState(comunidad.descripcion ?? '');
   const [abierta, setAbierta] = useState(comunidad.abierta);
@@ -324,7 +330,7 @@ function FormularioEditar({
         </div>
         {comunidad.tipo === 'tema' ? (
           <Casilla
-            etiqueta="Abierta: todos los usuarios activos de la empresa son miembros"
+            etiqueta={tx('Abierta: todos los usuarios activos de la empresa son miembros')}
             checked={abierta}
             onChange={(e) => {
               setAbierta(e.target.checked);
@@ -371,6 +377,7 @@ function Miembros({
   ocupado: string | null;
   ejecutar: (clave: string, accion: () => Promise<unknown>, exito: string) => Promise<void>;
 }) {
+  const tx = useTexto();
   const activa = comunidad.estado === 'activa';
   const elige = eligeMiembros(comunidad) && activa;
   const moderadores = (miembros ?? []).filter((m) => m.rol === 'moderador').length;
@@ -382,8 +389,8 @@ function Miembros({
             Miembros y moderadores
           </h2>
           <p className={estilos.secundario}>
-            {reglaMiembros(comunidad)} Los moderadores ({moderadores}) publican anuncios y eventos y
-            revisan los reportes.
+            {tx(reglaMiembros(comunidad))} Los moderadores ({moderadores}) publican anuncios y
+            eventos y revisan los reportes.
           </p>
         </div>
       </div>
@@ -409,7 +416,7 @@ function Miembros({
             <thead>
               <tr>
                 <th scope="col">Nombre</th>
-                <th scope="col">Sede</th>
+                <th scope="col">{tx('Sede')}</th>
                 <th scope="col">Rol</th>
                 <th scope="col">
                   <span className={estilos.oculto}>Acciones</span>
@@ -424,7 +431,7 @@ function Miembros({
                     <td data-etiqueta="Nombre">
                       <strong>{m.nombre}</strong>
                     </td>
-                    <td data-etiqueta="Sede">{m.sede ?? '—'}</td>
+                    <td data-etiqueta={tx('Sede')}>{m.sede ?? '—'}</td>
                     <td data-etiqueta="Rol">
                       {modera ? <Etiqueta tono="info">Moderador</Etiqueta> : 'Miembro'}
                     </td>

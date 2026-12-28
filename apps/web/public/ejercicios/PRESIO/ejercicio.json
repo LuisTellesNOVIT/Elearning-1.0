@@ -1,0 +1,153 @@
+{
+  "codigo": "PRESIO",
+  "peligros": {
+    "titulo": "Encuentra los 4 peligros para la salud",
+    "intro": "Don Víctor quiere medirse la presión en su comedor. Así como está, el número saldrá equivocado.",
+    "pista": "Mira su brazo, sus piernas, su taza y lo que dejó en la mesita.",
+    "imagen": "peligros.webp",
+    "alt": "Un señor sentado en su comedor con un tensiómetro, una taza, una mesita, un frutero y una libreta",
+    "puntos": [
+      {
+        "nombre": "Brazalete",
+        "peligro": true,
+        "titulo": "El brazalete está encima de la chompa.",
+        "texto": "La ropa gruesa cambia el resultado. Va sobre la piel, con el brazo descubierto y apoyado.",
+        "caja": [41, 56, 10, 14.5]
+      },
+      {
+        "nombre": "Piernas",
+        "peligro": true,
+        "titulo": "Tiene las piernas cruzadas.",
+        "texto": "Eso puede subir el número. Los dos pies van apoyados en el piso y la espalda, en la silla.",
+        "caja": [47, 82, 13, 19]
+      },
+      {
+        "nombre": "Café",
+        "peligro": true,
+        "titulo": "Está tomando café justo antes de medirse.",
+        "texto": "El café puede subir la presión por un rato. Espera media hora antes de medirte.",
+        "caja": [55.2, 55.5, 9.4, 15]
+      },
+      {
+        "nombre": "Cigarro",
+        "peligro": true,
+        "titulo": "Hay un cigarro encendido.",
+        "texto": "Fumar sube la presión y daña el corazón. Tampoco se fuma en la media hora anterior.",
+        "caja": [19.3, 64, 12, 17]
+      },
+      {
+        "nombre": "Libreta",
+        "peligro": false,
+        "titulo": "Tiene una libreta con sus mediciones.",
+        "texto": "Bien: así su médico puede ver cómo va su presión. Sigue buscando.",
+        "caja": [78.7, 55, 9.6, 17]
+      },
+      {
+        "nombre": "Frutero",
+        "peligro": false,
+        "titulo": "Hay fruta fresca a la mano.",
+        "texto": "Bien: la fruta ayuda a cuidar el corazón. Aquí no está el problema.",
+        "caja": [90, 57, 11.5, 15]
+      }
+    ]
+  },
+  "pasos": {
+    "parte": 1,
+    "titulo": "¿Cómo te mides la presión?",
+    "intro": "Es domingo y vas a medirte la presión en casa. Tu tensiómetro es de brazo.",
+    "cierre": "Así el resultado se acerca más a tu presión de verdad.",
+    "pasos": [
+      {
+        "titulo": "Prepárate",
+        "texto": "Sin café ni cigarro media hora, y ve al baño",
+        "porque": "Todavía no te sientes. Hay cosas que cambian el número antes de empezar."
+      },
+      {
+        "titulo": "Siéntate y descansa",
+        "texto": "Cinco minutos, con espalda y pies apoyados",
+        "porque": "Ya estás listo. Tu cuerpo necesita calmarse antes de ponerte el brazalete."
+      },
+      {
+        "titulo": "Ponte el brazalete",
+        "texto": "Sobre la piel, con el brazo apoyado en la mesa",
+        "porque": "Ya descansaste. Sin el brazalete puesto, el equipo no puede medir."
+      },
+      {
+        "titulo": "Mide en silencio",
+        "texto": "Sin hablar ni moverte hasta que termine",
+        "porque": "El brazalete ya está en su sitio. Ahora toca encender y quedarse quieto."
+      },
+      {
+        "titulo": "Espera y repite",
+        "texto": "Un minuto después, mide otra vez",
+        "porque": "Ya tienes un resultado. Un segundo número confirma si se parece al primero."
+      },
+      {
+        "titulo": "Anota todo",
+        "texto": "Los dos números, la fecha y la hora",
+        "porque": "Ya mediste las dos veces. Si no lo escribes, tu médico no podrá verlo."
+      }
+    ]
+  },
+  "decidir": {
+    "intro": "Dos decisiones para cuidarte y cuidar a tu familia:",
+    "decisiones": [
+      {
+        "pregunta": "Tu mamá toma pastillas para la presión. Hoy le marcó 118/76 y se siente muy bien. ¿Qué le dices?",
+        "imagen": "d1.webp",
+        "alt": "Una señora con su pastillero y un tensiómetro sobre la mesa",
+        "opciones": [
+          {
+            "texto": "«Ya estás curada, descansa unos días de la pastilla»",
+            "correcta": false,
+            "titulo": "A las dos semanas, su presión subió otra vez.",
+            "porque": "Está bien porque toma su medicina. Al dejarla, la presión vuelve a subir sin avisar.",
+            "imagen": "d1-a.webp"
+          },
+          {
+            "texto": "«Vas muy bien. Sigue igual y cuéntaselo a tu médico»",
+            "correcta": true,
+            "titulo": "Siguió bien, y su médico decidió los cambios.",
+            "porque": "Un buen número muestra que el tratamiento funciona. Solo el médico lo cambia.",
+            "imagen": "d1-b.webp"
+          },
+          {
+            "texto": "«Toma la mitad, así te dura más la caja del mes»",
+            "correcta": false,
+            "titulo": "Tomó menos de lo indicado y perdió el control.",
+            "porque": "La cantidad la decide el médico. Si el costo preocupa, hay que conversarlo con él.",
+            "imagen": "d1-c.webp"
+          }
+        ]
+      },
+      {
+        "pregunta": "Es almuerzo familiar. Tu papá tiene la presión alta y pide más sal para su lomo saltado. ¿Qué haces?",
+        "imagen": "d2.webp",
+        "alt": "Una familia almorzando lomo saltado; el papá estira la mano para pedir la sal",
+        "opciones": [
+          {
+            "texto": "Le acerco limón y ají, y dejo el salero en la cocina",
+            "correcta": true,
+            "titulo": "Le gustó, y nadie extrañó el salero.",
+            "porque": "El sabor puede venir del limón, el ajo y las hierbas. Y toda la familia baja la sal.",
+            "imagen": "d2-a.webp"
+          },
+          {
+            "texto": "Le doy el sillao, que no es lo mismo que la sal",
+            "correcta": false,
+            "titulo": "Comió más sal de la que quería evitar.",
+            "porque": "El sillao tiene muchísima sal. También los cubitos y los sazonadores.",
+            "imagen": "d2-b.webp"
+          },
+          {
+            "texto": "Le paso el salero, total es solo por el domingo",
+            "correcta": false,
+            "titulo": "El «solo por hoy» se repitió toda la semana.",
+            "porque": "Casi siempre hay una ocasión especial. Ayuda más que la sal no esté en la mesa.",
+            "imagen": "d2-c.webp"
+          }
+        ]
+      }
+    ]
+  }
+}

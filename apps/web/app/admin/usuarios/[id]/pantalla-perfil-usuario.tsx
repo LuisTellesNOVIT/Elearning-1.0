@@ -14,6 +14,7 @@ import {
   Silueta,
   Vacio,
 } from '@novit/ui';
+import { MENSAJES_PRIVACIDAD } from '@novit/reglas';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { PortalConSesion } from '../../../../components/portal-con-sesion';
@@ -31,6 +32,7 @@ import {
 import { textoUltimoAcceso } from '../ultimo-acceso';
 import estilos from './perfil-usuario.module.css';
 import '../../comun/tabla-adaptable.css';
+import { useTexto } from '../../../../components/marca';
 
 const TONO: Record<EstadoCurso, 'exito' | 'advertencia' | 'error' | 'info' | 'neutro'> = {
   aprobado: 'exito',
@@ -89,7 +91,26 @@ export function ContenidoPerfilUsuario({ usuarioId }: { usuarioId: string }) {
       {perfil !== null ? (
         <>
           <Datos perfil={perfil} />
-          <Cursos matriculas={perfil.matriculas} />
+          {perfil.cursos_asignados === undefined ? (
+            <Cursos matriculas={perfil.matriculas} />
+          ) : (
+            <section className={estilos.tarjeta} aria-labelledby="cursos-usuario">
+              <h2 id="cursos-usuario" className={estilos.titulo}>
+                Cursos
+              </h2>
+              <Alerta tono="info">{MENSAJES_PRIVACIDAD.todos}</Alerta>
+              <dl className={estilos.datos}>
+                <div>
+                  <dt>Asignados</dt>
+                  <dd>{perfil.cursos_asignados}</dd>
+                </div>
+                <div>
+                  <dt>Terminados</dt>
+                  <dd>{perfil.cursos_terminados ?? 0}</dd>
+                </div>
+              </dl>
+            </section>
+          )}
         </>
       ) : null}
     </div>
@@ -97,15 +118,16 @@ export function ContenidoPerfilUsuario({ usuarioId }: { usuarioId: string }) {
 }
 
 function Datos({ perfil }: { perfil: PerfilUsuario }) {
+  const tx = useTexto();
   const nombre = nombreCompleto(perfil);
   const datos: [string, string][] = [
     ['Documento', `${perfil.tipo_documento.toUpperCase()} ${perfil.nro_documento}`],
     ['Correo', perfil.email ?? 'Sin correo'],
     ['Celular', perfil.celular ?? 'Sin celular'],
-    ['Sede', perfil.sede?.nombre ?? 'Sin sede'],
+    [tx('Sede'), perfil.sede?.nombre ?? tx('Sin sede')],
     ['Área', perfil.area?.nombre ?? 'Sin área'],
-    ['Puesto', perfil.puesto?.nombre ?? 'Sin puesto'],
-    ['Rol', perfil.roles.map((r) => ROLES[r.clave] ?? r.clave).join(', ')],
+    [tx('Puesto'), perfil.puesto?.nombre ?? tx('Sin puesto')],
+    ['Rol', perfil.roles.map((r) => tx(ROLES[r.clave] ?? r.clave)).join(', ')],
     ['Último acceso', textoUltimoAcceso(perfil.ultimo_acceso)],
   ];
   return (

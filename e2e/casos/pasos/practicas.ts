@@ -15,6 +15,7 @@ import {
 } from '../datos-acceso.js';
 import { adminDeAseguradora, tokenAseguradora } from '../datos-aseguradora.js';
 import { certificarEn, matriculaAprobada } from '../datos-certificados.js';
+import { enDias } from '../datos-reportes.js';
 import { type Andina, bd, CLAVE_E2E, correoUnico, crearAndina, crearUsuario } from '../datos.js';
 import { Cuando, Dado, Entonces, type Mundo } from './bdd.js';
 
@@ -113,7 +114,8 @@ async function aprobar(empresa: string, usuario: string, haceDias = 0): Promise<
   const matricula = await matriculaAprobada({ empresa, usuario, curso: await cursoLoto() });
   await certificarEn(matricula, {
     estado: 'vigente',
-    emitido: new Date(Date.now() - haceDias * DIA_MS),
+    // Día de Lima, como la API (P-103): con el día UTC fallaba de 19:00 a 24:00.
+    emitido: enDias(-haceDias),
   });
 }
 

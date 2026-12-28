@@ -19,6 +19,8 @@ export interface EncuestaParaResponder {
   nombre: string;
   curso: { id: string; titulo: string };
   empresa: { razon_social: string; nombre_portal: string | null; logo_url: string | null };
+  /** Marca de la empresa (T-172 #625). */
+  marca?: string;
   expira_en: string;
   preguntas: PreguntaEncuesta[];
 }

@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { PantallaUsuarios } from './pantalla-usuarios';
 
 export const metadata: Metadata = {
-  title: 'Usuarios · Escuela de Prevención',
+  title: 'Usuarios',
   robots: { index: false, follow: false },
 };
 

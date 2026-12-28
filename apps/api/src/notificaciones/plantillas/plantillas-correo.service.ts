@@ -8,6 +8,8 @@ import {
 import {
   type AjustePlataforma,
   armarMuestraCorreo,
+  marcaPorClave,
+  textoDeMarca,
   type CambiosTexto,
   type ConfigCorreo,
   configDelCorreo,
@@ -24,6 +26,7 @@ import {
   plantillasVisibles,
   puedeConPlantilla,
   textoDelCorreo,
+  type TipoAseguradora,
   validarConfigCorreo,
   validarTextosCorreo,
   variablesDePlantilla,
@@ -44,7 +47,7 @@ import {
 import { noEncontrado, sinPermiso } from '../../seguridad/alcance.js';
 import type { AlcanceSolicitud } from '../../seguridad/sesion.js';
 import { CanalesPlataforma } from '../canales-plataforma.js';
-import { NOMBRE_REMITENTE, REMITENTE_ADMINISTRACION } from '../reglas-envio.js';
+import { REMITENTE_ADMINISTRACION } from '../reglas-envio.js';
 import {
   type AjustePropio,
   ajustesDePlataforma,
@@ -61,6 +64,7 @@ import type {
   PlantillaCorreoRespuesta,
   PruebaPlantillaRespuesta,
 } from './plantillas-correo.dto.js';
+import { marcaDeEmpresa } from '../../marcas/marca-documento.js';
 
 /** Acciones de registro_auditoria: el historial son las que empiezan así. */
 const PREFIJO_ACCION = 'plantilla_correo.';
@@ -99,20 +103,35 @@ export class PlantillasCorreoService {
   /** GET /plantillas-correo. */
   async listar(alcance: AlcanceSolicitud): Promise<ListaPlantillasCorreoRespuesta> {
     const modo = await this.modoPruebas();
+    const tipo = await this.tipoDe(alcance);
     const plantillas = await this.bd.conAlcance(alcance, (tx) =>
-      leer(tx, alcance, plantillasVisibles(alcance.alcance)),
+      leer(tx, alcance, plantillasVisibles(alcance.alcance, tipo)),
     );
     return { modo_pruebas: this.respuestaModo(alcance, modo), plantillas };
   }
 
+  /** T-172 (#625): en un plan de salud no salen las plantillas del SCTR. NOVIT las ve todas. */
+  private async tipoDe(alcance: AlcanceSolicitud): Promise<TipoAseguradora> {
+    if (alcance.alcance === 'todo') return alcance.marca?.tipo ?? 'seguros';
+    const de = alcance.empresa_id ?? alcance.aseguradora_id;
+    if (de === null) return 'seguros';
+    const a = await this.bd.conSistema((tx) =>
+      tx.aseguradora.findFirst({
+        where: alcance.empresa_id === null ? { id: de } : { empresas: { some: { id: de } } },
+        select: { tipo: true },
+      }),
+    );
+    return a?.tipo ?? 'seguros';
+  }
+
   /** PATCH /plantillas-correo/{clave}. */
-  actualizar(
+  async actualizar(
     alcance: AlcanceSolicitud,
     clave: string,
     dto: ActualizarPlantillaCorreoDto,
     ip: string | null,
   ): Promise<PlantillaCorreoRespuesta> {
-    const p = visible(alcance, clave);
+    const p = visible(alcance, clave, await this.tipoDe(alcance));
     const puede = puedeConPlantilla(p, alcance.alcance);
     const textos = normalizarTextos({
       ...(dto.asunto != null ? { asunto: dto.asunto } : {}),
@@ -155,7 +174,9 @@ export class PlantillasCorreoService {
     dto: ActualizarRolPlantillasDto,
     ip: string | null,
   ): Promise<ListaPlantillasCorreoRespuesta> {
-    const delRol = plantillasVisibles(alcance.alcance).filter((p) => p.rol === dto.rol);
+    const delRol = plantillasVisibles(alcance.alcance, await this.tipoDe(alcance)).filter(
+      (p) => p.rol === dto.rol,
+    );
     if (delRol.length === 0) throw sinPermiso();
     const suyas = delRol.filter((p) => puedeConPlantilla(p, alcance.alcance).activar);
     if (suyas.length === 0) throw conflicto(MENSAJES_PLANTILLA.fija);
@@ -171,13 +192,13 @@ export class PlantillasCorreoService {
   }
 
   /** POST /plantillas-correo/{clave}/restablecer: texto y momento originales de la plataforma. */
-  restablecer(
+  async restablecer(
     alcance: AlcanceSolicitud,
     clave: string,
     ip: string | null,
   ): Promise<PlantillaCorreoRespuesta> {
     exigirNovit(alcance);
-    const p = visible(alcance, clave);
+    const p = visible(alcance, clave, await this.tipoDe(alcance));
     return this.bd.conAlcance(alcance, async (tx) => {
       const plantillaId = await idDePlantilla(tx, p);
       const fila = await filaDe(tx, plantillaId, { dueno: 'plataforma' });
@@ -215,9 +236,9 @@ export class PlantillasCorreoService {
     clave: string,
     ip: string | null,
   ): Promise<PruebaPlantillaRespuesta> {
-    const p = visible(alcance, clave);
+    const p = visible(alcance, clave, await this.tipoDe(alcance));
     const modo = await this.modoPruebas();
-    const { email, ajuste, estado } = await this.bd.conSistema(async (tx) => ({
+    const { email, ajuste, estado, marca } = await this.bd.conSistema(async (tx) => ({
       email:
         (
           await tx.usuario.findUnique({
@@ -226,6 +247,7 @@ export class PlantillasCorreoService {
           })
         )?.email ?? null,
       ajuste: (await ajustesDePlataforma(tx, [p.clave])).get(p.clave) ?? null,
+      marca: await marcaDelAlcance(tx, alcance),
       estado: await this.canales.correo(tx),
     }));
     if (email === null) {
@@ -236,9 +258,9 @@ export class PlantillasCorreoService {
         para: [email],
         de:
           estado.remitenteAdministrador === null
-            ? REMITENTE_ADMINISTRACION
-            : `${NOMBRE_REMITENTE} <${estado.remitenteAdministrador}>`,
-        ...armarMuestraCorreo(p, ajuste, this.config.WEB_ORIGEN),
+            ? textoDeMarca(REMITENTE_ADMINISTRACION, marcaPorClave(marca))
+            : `${marcaPorClave(marca).nombrePortal} <${estado.remitenteAdministrador}>`,
+        ...armarMuestraCorreo(p, ajuste, this.config.WEB_ORIGEN, marca),
         ...(estado.credencial !== undefined ? { credencial: estado.credencial } : {}),
       });
     } catch (error) {
@@ -555,8 +577,8 @@ function exigirNovit(alcance: AlcanceSolicitud): void {
 }
 
 /** La plantilla si está en el alcance; si no, 404 como cualquier registro ajeno (RN-SEG-08). */
-function visible(alcance: AlcanceSolicitud, clave: string): PlantillaCorreo {
-  const p = plantillasVisibles(alcance.alcance).find((x) => x.clave === clave);
+function visible(alcance: AlcanceSolicitud, clave: string, tipo: TipoAseguradora): PlantillaCorreo {
+  const p = plantillasVisibles(alcance.alcance, tipo).find((x) => x.clave === clave);
   if (p === undefined) throw noEncontrado();
   return p;
 }
@@ -568,6 +590,21 @@ const invalido = (campo: string, mensaje: string, codigo = 'RN-NOT-08') =>
 function accionDe(momento: CambiosMomento, cambios: number): string {
   if (momento.activa === undefined || cambios !== 1) return 'editar';
   return momento.activa ? 'activar' : 'desactivar';
+}
+
+/** T-172 (#625): marca de quien mira o prueba la plantilla; NOVIT, la predeterminada. */
+async function marcaDelAlcance(
+  tx: TransaccionPrisma,
+  alcance: AlcanceSolicitud,
+): Promise<string | null> {
+  if (alcance.marca !== undefined) return alcance.marca.clave;
+  if (alcance.empresa_id !== null) return marcaDeEmpresa(tx, alcance.empresa_id);
+  if (alcance.aseguradora_id === null) return null;
+  const a = await tx.aseguradora.findUnique({
+    where: { id: alcance.aseguradora_id },
+    select: { clave: true },
+  });
+  return a?.clave ?? null;
 }
 
 // ── Lecturas ────────────────────────────────────────────────────────────────
@@ -622,6 +659,16 @@ async function leer(
       ? new Map()
       : ((await ajustesPropios(tx, ambito.dueno, [ambito.id], plantillas)).get(ambito.id) ??
         new Map());
+  // Quien no es de NOVIT solo lee los textos: los ve como le llegan a su gente.
+  const marca = marcaPorClave(await marcaDelAlcance(tx, alcance));
+  const enMarca = <T extends { asunto: string; mensaje: string; boton: string | null }>(
+    t: T,
+  ): T => ({
+    ...t,
+    asunto: textoDeMarca(t.asunto, marca),
+    mensaje: textoDeMarca(t.mensaje, marca),
+    boton: t.boton === null ? null : textoDeMarca(t.boton, marca),
+  });
   return plantillas.map((p) => {
     const novit = plataforma.get(p.clave) ?? null;
     const propio = duenoDelAjuste(p) === ambito.dueno ? (propios.get(p.clave) ?? null) : null;
@@ -629,18 +676,23 @@ async function leer(
       clave: p.clave,
       rol: p.rol,
       nombre: p.nombre,
-      cuando: p.cuando,
+      cuando: textoDeMarca(p.cuando, marca),
       diseno: p.diseno,
       saludo: p.saludo,
       fija: p.fija,
       nueva: p.nueva,
-      nota: p.nota,
-      ...textoDelCorreo(p, novit),
-      original: { asunto: p.asunto, mensaje: p.mensaje, boton: p.boton, config: p.config },
+      nota: p.nota === null ? null : textoDeMarca(p.nota, marca),
+      ...enMarca(textoDelCorreo(p, novit)),
+      original: enMarca({
+        asunto: p.asunto,
+        mensaje: p.mensaje,
+        boton: p.boton,
+        config: p.config,
+      }),
       activa: correoActivo(p, novit, propio),
       config: configDelCorreo(p, novit, propio),
       variables: variablesDePlantilla(p),
-      ejemplo: { ...ejemploCorreo(p) },
+      ejemplo: ejemploCorreo(p, marca),
       puede: puedeConPlantilla(p, alcance.alcance),
     };
   });

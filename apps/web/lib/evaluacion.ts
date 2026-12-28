@@ -133,3 +133,18 @@ export function reloj(ms: number): string {
   const seg = total % 60;
   return `${String(min).padStart(2, '0')}:${String(seg).padStart(2, '0')}`;
 }
+
+/**
+ * Lo que dice cada pregunta ya calificada. En salud, el verdadero o falso acertado nombra la respuesta:
+ * «Quien habla de suicidarse solo quiere llamar la atención · Correcto.» se leería al revés (T-173 #626).
+ */
+export function textoDeRespuesta(
+  p: Pick<PreguntaIntento, 'correcta' | 'tipo' | 'alternativas'>,
+  deSalud: boolean,
+): string {
+  const correctas = p.alternativas.filter((a) => a.es_correcta).map((a) => a.texto);
+  if (!p.correcta) return `Respuesta correcta: ${correctas.join(', ')}`;
+  return deSalud && p.tipo === 'verdadero_falso'
+    ? `Correcto: es ${correctas.join('').toLowerCase()}.`
+    : 'Correcto.';
+}

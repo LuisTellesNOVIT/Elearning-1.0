@@ -29,7 +29,7 @@ import {
   tokenDesdeBase,
   correoLocalDe,
 } from './utilidades.js';
-import { clienteDuenio } from './datos-acceso.js';
+import { claveDeMarca, clienteDuenio } from './datos-acceso.js';
 
 // El correo de la plataforma es una fila única y otro archivo la cambia (CP-NOT-24): se toma el turno
 // compartido para que sus correos no se desvíen mientras corren estas pruebas.
@@ -187,7 +187,10 @@ describe('HU-S06 · Equipo de la consola (#325)', () => {
   });
 
   it('CP-USR-22: el superadmin ve solo a los admin de aseguradora y a los superadmin, con su rol y su estado', async () => {
-    const r = await como(e.usuarios.superadmin).get('/consola/usuarios').expect(200);
+    const r = await como(e.usuarios.superadmin)
+      .get('/consola/usuarios')
+      .set('X-Marca', await claveDeMarca(bd, e.feseguros))
+      .expect(200);
     const datos = c(r).datos as {
       id: string;
       rol: string;

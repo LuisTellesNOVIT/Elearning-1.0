@@ -5,6 +5,7 @@
  */
 import Link from 'next/link';
 import { type EmpresaTablero, numero, porcentaje, type SedeTablero, type Tablero } from './api';
+import { useTexto } from '../../../../components/marca';
 import estilos from './tablero.module.css';
 
 export type Cifra = 'usuarios' | 'ingresos' | 'por_activar' | 'al_dia' | 'vencidos' | 'por_vencer';
@@ -43,6 +44,7 @@ interface Fila {
 }
 
 export function DetalleCifra({ cifra, tablero: t }: { cifra: Cifra; tablero: Tablero }) {
+  const tx = useTexto();
   const u = t.usuarios;
   const resumen: Fila[] =
     cifra === 'usuarios'
@@ -102,7 +104,7 @@ export function DetalleCifra({ cifra, tablero: t }: { cifra: Cifra; tablero: Tab
       {resumen.length > 0 ? <Filas filas={resumen} /> : null}
       {filas.length > 0 ? (
         <>
-          <h3 className={estilos.detalleTitulo}>{consolidado ? 'Por empresa' : 'Por sede'}</h3>
+          <h3 className={estilos.detalleTitulo}>{tx(consolidado ? 'Por empresa' : 'Por sede')}</h3>
           <Filas filas={filas} />
         </>
       ) : resumen.length === 0 ? (

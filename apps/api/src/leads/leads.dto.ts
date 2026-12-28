@@ -1,5 +1,10 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { ESTADOS_LEAD, RANGOS_TRABAJADORES, RUBROS_EMPRESA } from '@novit/reglas';
+import {
+  CLAVE_MARCA_REGEX,
+  ESTADOS_LEAD,
+  RANGOS_TRABAJADORES,
+  RUBROS_EMPRESA,
+} from '@novit/reglas';
 import { Type } from 'class-transformer';
 import {
   Allow,
@@ -87,11 +92,19 @@ export class CrearLeadPublicoDto {
   @ApiPropertyOptional({
     format: 'uuid',
     description:
-      'Aseguradora del formulario. Sin él, la única aseguradora activa (FeSeguros); pregunta funcional de HU-S03.',
+      'Aseguradora del formulario. Sin él ni `marca`, la única activa o, si hay varias, la predeterminada (FeSeguros).',
   })
   @IsOptional()
   @IsUUID('all', { message: 'El formulario no es válido.' })
   aseguradora_id?: string;
+
+  @ApiPropertyOptional({
+    example: 'feseguros',
+    description: 'Clave de la marca de la página (T-172), en lugar de `aseguradora_id`.',
+  })
+  @IsOptional()
+  @Matches(CLAVE_MARCA_REGEX, { message: 'La marca no es válida.' })
+  marca?: string;
 }
 
 export class LeadRecibidoRespuesta {

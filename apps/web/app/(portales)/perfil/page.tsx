@@ -3,7 +3,7 @@ import { PantallaMiPerfil } from '../../../components/mi-perfil';
 import { PrecargaApi } from '../../../components/precarga-api';
 
 export const metadata: Metadata = {
-  title: 'Mi perfil · Escuela de Prevención',
+  title: 'Mi perfil',
   robots: { index: false, follow: false },
 };
 

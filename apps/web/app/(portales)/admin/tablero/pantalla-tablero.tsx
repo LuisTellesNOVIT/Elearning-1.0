@@ -29,6 +29,8 @@ import { RUTA_IMPRIMIBLE_CONSOLIDADO, rutaImprimible } from '../../../admin/repo
 import { CabeceraPantalla } from '../../../admin/comun/cabecera-pantalla';
 import { ConEncabezado } from '../../../admin/comun/con-encabezado';
 import { type Cifra, DetalleCifra, parte, TITULOS, VerDetalle } from './detalle-cifra';
+import { useMarca, useTexto } from '../../../../components/marca';
+import { AvisoPrivacidad } from '../../../admin/comun/aviso-privacidad';
 import estilos from './tablero.module.css';
 
 /**
@@ -110,12 +112,12 @@ function ContenidoTablero({
   return <Indicadores tablero={tablero} empresaId={empresaId} portal={portal} />;
 }
 
-function alcanceTexto(t: Tablero): string {
+function alcanceTexto(t: Tablero, tx: (texto: string) => string): string {
   const empresa =
-    t.empresa?.razon_social ?? (t.alcance === 'todo' ? 'todas las empresas' : 'tus empresas');
+    t.empresa?.razon_social ?? tx(t.alcance === 'todo' ? 'todas las empresas' : 'tus empresas');
   if (t.alcance === 'sede') {
     const sedes = t.por_sede.map((s) => s.nombre).join(', ');
-    return sedes === '' ? `tu sede de ${empresa}` : `${sedes} · ${empresa}`;
+    return sedes === '' ? `${tx('tu sede')} de ${empresa}` : `${sedes} · ${empresa}`;
   }
   return empresa;
 }
@@ -129,6 +131,8 @@ function Indicadores({
   empresaId: string | null;
   portal: 'admin' | 'consola';
 }) {
+  const tx = useTexto();
+  const empresaCliente = useMarca().empresaCliente === true;
   const [abierta, setAbierta] = useState<Cifra | null>(null);
   const ver = (cifra: Cifra) => () => {
     setAbierta(cifra);
@@ -140,8 +144,8 @@ function Indicadores({
       <CabeceraPantalla
         descripcion={
           <p className={estilos.intro}>
-            Visión centralizada del avance de capacitación de <strong>{alcanceTexto(t)}</strong>,
-            con indicadores al {fechaCorta(t.fecha_corte)}.
+            Visión centralizada del avance de capacitación de <strong>{alcanceTexto(t, tx)}</strong>
+            , con indicadores al {fechaCorta(t.fecha_corte)}.
           </p>
         }
         acciones={
@@ -157,7 +161,7 @@ function Indicadores({
 
       {sinAsignados ? (
         <Alerta tono="info">
-          Aún no hay cursos obligatorios asignados a trabajadores activos.
+          {tx('Aún no hay cursos obligatorios asignados a trabajadores activos.')}
         </Alerta>
       ) : null}
 
@@ -235,7 +239,7 @@ function Indicadores({
                 <i className="fs-indicador__icono fs-indicador__icono--exito">
                   <Icono nombre="check" />
                 </i>
-                <span className={estilos.kpiTitulo}>Trabajadores al día</span>
+                <span className={estilos.kpiTitulo}>{tx('Trabajadores al día')}</span>
               </p>
               <span className={estilos.kpiValor}>{numero(t.trabajadores.al_dia)}</span>
               <span className={estilos.kpiNota}>
@@ -244,13 +248,13 @@ function Indicadores({
               {t.trabajadores.trabajadores > 0 ? (
                 <BarraProgreso
                   valor={Math.round((t.trabajadores.al_dia / t.trabajadores.trabajadores) * 100)}
-                  etiqueta="Trabajadores al día"
+                  etiqueta={tx('Trabajadores al día')}
                   tono="exito"
                   mostrarValor={false}
                 />
               ) : null}
             </div>
-            <VerDetalle de="Trabajadores al día" alVer={ver('al_dia')} />
+            <VerDetalle de={tx('Trabajadores al día')} alVer={ver('al_dia')} />
           </li>
           <li className={`fs-indicador ${estilos.kpi}`}>
             <div className={estilos.kpiCuerpo}>
@@ -287,7 +291,7 @@ function Indicadores({
 
       <Ventana
         abierta={abierta !== null}
-        titulo={abierta === null ? 'Detalle' : TITULOS[abierta]}
+        titulo={abierta === null ? 'Detalle' : tx(TITULOS[abierta])}
         alCerrar={() => {
           setAbierta(null);
         }}
@@ -298,25 +302,33 @@ function Indicadores({
       {consolidado ? <TablaEmpresas empresas={t.por_empresa} /> : null}
 
       <div className={estilos.paneles}>
-        <Tarjeta titulo="Avance por sede" variante="panel">
-          <p className={estilos.ayuda}>Cumplimiento de los cursos obligatorios en cada sede</p>
+        <Tarjeta titulo={tx('Avance por sede')} variante="panel">
+          <p className={estilos.ayuda}>
+            {tx('Cumplimiento de los cursos obligatorios en cada sede')}
+          </p>
           <ListaSedes sedes={t.por_sede} consolidado={t.empresa === null} />
         </Tarjeta>
-        <Tarjeta titulo="Cursos críticos" variante="panel">
-          <p className={estilos.ayuda}>
-            Los 5 cursos obligatorios con menor cumplimiento; ante empate, primero los de alto
-            riesgo
-          </p>
-          <ListaCursos cursos={t.cursos_criticos} />
-        </Tarjeta>
+        {empresaCliente ? (
+          <AvisoPrivacidad />
+        ) : (
+          <Tarjeta titulo="Cursos críticos" variante="panel">
+            <p className={estilos.ayuda}>
+              Los 5 cursos obligatorios con menor cumplimiento; ante empate, primero los de alto
+              riesgo
+            </p>
+            <ListaCursos cursos={t.cursos_criticos} />
+          </Tarjeta>
+        )}
       </div>
 
       <details className={estilos.formulas}>
         <summary>¿Cómo se calculan los indicadores?</summary>
         <ul>
           <li>
-            <strong>Usuarios activos:</strong> los que no están dados de baja, igual que en
-            Clientes. Incluye a los que aún no activan su cuenta y a los bloqueados.
+            <strong>Usuarios activos:</strong>
+            {tx(
+              ' los que no están dados de baja, igual que en Clientes. Incluye a los que aún no activan su cuenta y a los bloqueados.',
+            )}
           </li>
           <li>
             <strong>Entraron en 30 días:</strong> usuarios activos cuyo último ingreso fue en los
@@ -328,20 +340,21 @@ function Indicadores({
           </li>
           <li>
             <strong>Cumplimiento general:</strong> cursos obligatorios con certificado vigente o por
-            vencer ÷ cursos obligatorios asignados a trabajadores activos × 100. Se cuenta una vez
-            por trabajador y curso, aunque tenga la recertificación en curso.
+            vencer ÷ cursos obligatorios asignados a {tx('trabajadores')} activos × 100. Se cuenta
+            una vez por {tx('trabajador')} y curso, aunque tenga la recertificación en curso.
           </li>
           <li>
-            <strong>Trabajadores al día:</strong> sin cursos obligatorios vencidos o desaprobados y
-            sin fechas límite pasadas sin aprobar.
+            <strong>{tx('Trabajadores al día')}:</strong> sin cursos obligatorios vencidos o
+            desaprobados y sin fechas límite pasadas sin aprobar.
           </li>
           <li>
-            <strong>Cursos vencidos y por vencer:</strong> trabajadores y cursos cuyo certificado
-            más reciente está vencido o por vencer.
+            <strong>Cursos vencidos y por vencer:</strong> {tx('trabajadores')} y cursos cuyo
+            certificado más reciente está vencido o por vencer.
           </li>
           <li>
-            <strong>Avance por sede y cursos críticos:</strong> el mismo cumplimiento, agrupado por
-            la sede del trabajador o por curso.
+            <strong>{tx('Avance por sede y cursos críticos')}:</strong> el mismo cumplimiento,
+            agrupado por
+            {tx('la sede del trabajador')} o por curso.
           </li>
         </ul>
       </details>
@@ -383,22 +396,23 @@ function Indicador({
 
 /** Cumplimiento por empresa del consolidado de la consola, con enlace al detalle de cada cliente. */
 function TablaEmpresas({ empresas }: { empresas: EmpresaTablero[] }) {
+  const tx = useTexto();
   return (
-    <Tarjeta titulo="Cumplimiento por empresa" variante="panel">
+    <Tarjeta titulo={tx('Cumplimiento por empresa')} variante="panel">
       <p className={estilos.ayuda}>
-        Cursos obligatorios al día en cada empresa, de mayor a menor cumplimiento
+        {tx('Cursos obligatorios al día en cada empresa, de mayor a menor cumplimiento')}
       </p>
       {empresas.length === 0 ? (
-        <p className={estilos.vacio}>Aún no hay empresas en tu alcance.</p>
+        <p className={estilos.vacio}>{tx('Aún no hay empresas en tu alcance.')}</p>
       ) : (
-        <TablaAdaptable titulo="Cumplimiento por empresa" ocultarTitulo>
+        <TablaAdaptable titulo={tx('Cumplimiento por empresa')} ocultarTitulo>
           <thead>
             <tr>
-              <th scope="col">Empresa</th>
+              <th scope="col">{tx('Empresa')}</th>
               <th scope="col">Usuarios activos</th>
               <th scope="col">Cumplimiento</th>
               <th scope="col">Cursos al día</th>
-              <th scope="col">Trabajadores al día</th>
+              <th scope="col">{tx('Trabajadores al día')}</th>
               <th scope="col">Vencidos</th>
               <th scope="col">Por vencer</th>
             </tr>
@@ -406,7 +420,7 @@ function TablaEmpresas({ empresas }: { empresas: EmpresaTablero[] }) {
           <tbody>
             {empresas.map((e) => (
               <tr key={e.empresa_id}>
-                <td data-columna="Empresa">
+                <td data-columna={tx('Empresa')}>
                   <Link
                     className={estilos.nombreEmpresa}
                     href={`/consola/clientes/${encodeURIComponent(e.empresa_id)}`}
@@ -432,7 +446,7 @@ function TablaEmpresas({ empresas }: { empresas: EmpresaTablero[] }) {
                 <td data-columna="Cursos al día" className={estilos.mono}>
                   {numero(e.cumplen)} de {numero(e.asignados)}
                 </td>
-                <td data-columna="Trabajadores al día" className={estilos.mono}>
+                <td data-columna={tx('Trabajadores al día')} className={estilos.mono}>
                   {numero(e.trabajadores.al_dia)} de {numero(e.trabajadores.trabajadores)}
                 </td>
                 <td data-columna="Vencidos" className={estilos.mono}>

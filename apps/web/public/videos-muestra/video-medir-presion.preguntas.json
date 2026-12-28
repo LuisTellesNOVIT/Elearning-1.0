@@ -1,0 +1,38 @@
+[
+  {
+    "momento": 12.9,
+    "pregunta": "Acabas de tomar café. ¿Cuándo te mides la presión?",
+    "opciones": [
+      "Ahora, para no olvidarme",
+      "En media hora, ya con calma",
+      "Apenas me lave la taza"
+    ],
+    "correcta": 1,
+    "bien": "El café puede subir el resultado por un rato.",
+    "mal": "Espera media hora: el café puede subir el resultado."
+  },
+  {
+    "momento": 31.6,
+    "pregunta": "¿Dónde va el brazo durante la medición?",
+    "opciones": [
+      "Colgando, al lado de la silla",
+      "Levantado, sin apoyarlo en nada",
+      "Apoyado, a la altura del corazón"
+    ],
+    "correcta": 2,
+    "bien": "Así el número se acerca más a tu presión real.",
+    "mal": "Va apoyado y a la altura del corazón."
+  },
+  {
+    "momento": 44.8,
+    "pregunta": "Ya te mediste dos veces. ¿Qué anotas?",
+    "opciones": [
+      "Los dos números, con fecha y hora",
+      "Solo el número que salió más bajo",
+      "Si me sentía bien o me sentía mal"
+    ],
+    "correcta": 0,
+    "bien": "Con esos datos, tu médico ve cómo va tu presión.",
+    "mal": "Anota los dos resultados, con la fecha y la hora."
+  }
+]

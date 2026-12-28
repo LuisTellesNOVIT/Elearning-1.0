@@ -39,6 +39,7 @@ import {
 import { CamposAdmin, leerAdmin } from './campos-admin';
 import { CabeceraPantalla } from '../../../admin/comun/cabecera-pantalla';
 import tabla from '../../../admin/comun/tabla.module.css';
+import { useMarca, useTexto } from '../../../../components/marca';
 import estilos from './clientes.module.css';
 
 /**
@@ -48,22 +49,30 @@ import estilos from './clientes.module.css';
  * (RN-ORG-02). Sin planes, pagos, almacenamiento ni «Entrar como soporte» (decisión #45).
  */
 export function PantallaClientes() {
+  const tx = useTexto();
   return (
-    <PortalConSesion portal="consola" titulo="Clientes">
+    <PortalConSesion portal="consola" titulo={tx('Clientes')}>
       {(perfil) => <ContenidoClientes perfil={perfil} />}
     </PortalConSesion>
   );
 }
 
+const TIPOS_SALUD = [
+  { valor: 'plan_salud', etiqueta: 'Planes' },
+  { valor: 'cliente', etiqueta: 'Empresas cliente' },
+];
+
 const mensajeDe = (e: unknown, defecto: string) => (e instanceof ErrorApi ? e.message : defecto);
 
 function ContenidoClientes({ perfil }: { perfil: Perfil }) {
+  const tx = useTexto();
   const permitido = perfil.permisos.includes('empresa.listar');
   const puedeCrear = perfil.permisos.includes('empresa.crear');
   const [filtros, setFiltros] = useState<FiltrosClientes>({ page: 1 });
   const [busqueda, setBusqueda] = useState('');
   const [lista, setLista] = useState<ListaClientes | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const deSalud = useMarca().tipo === 'iafas';
   const [creando, setCreando] = useState(false);
   const [recarga, setRecarga] = useState(0);
 
@@ -78,13 +87,13 @@ function ContenidoClientes({ perfil }: { perfil: Perfil }) {
         }
       },
       (e: unknown) => {
-        if (vigente) setError(mensajeDe(e, 'No pudimos cargar los clientes.'));
+        if (vigente) setError(mensajeDe(e, tx('No pudimos cargar los clientes.')));
       },
     );
     return () => {
       vigente = false;
     };
-  }, [filtros, permitido, recarga]);
+  }, [filtros, permitido, recarga, tx]);
 
   if (!permitido) {
     return <Alerta tono="error">No tienes permiso para ver esta sección.</Alerta>;
@@ -115,8 +124,11 @@ function ContenidoClientes({ perfil }: { perfil: Perfil }) {
       <CabeceraPantalla
         descripcion={
           <p>
-            Empresas clientes con su uso de la plataforma y su cumplimiento de los cursos
-            obligatorios.
+            {deSalud
+              ? 'Planes de salud y empresas cliente con su uso de la plataforma y su cumplimiento de los cursos obligatorios.'
+              : tx(
+                  'Empresas clientes con su uso de la plataforma y su cumplimiento de los cursos obligatorios.',
+                )}
           </p>
         }
         acciones={
@@ -126,7 +138,8 @@ function ContenidoClientes({ perfil }: { perfil: Perfil }) {
                 setCreando(true);
               }}
             >
-              + Crear cliente
+              {/* Los planes de salud los carga NOVIT; aquí se crean las empresas, con RUC. */}
+              {deSalud ? '+ Crear empresa cliente' : tx('+ Crear cliente')}
             </Boton>
           ) : null
         }
@@ -136,7 +149,7 @@ function ContenidoClientes({ perfil }: { perfil: Perfil }) {
 
       <form
         role="search"
-        aria-label="Buscar clientes"
+        aria-label={deSalud ? 'Buscar planes y empresas' : tx('Buscar clientes')}
         onSubmit={(evento) => {
           evento.preventDefault();
           filtrar({ q: busqueda.trim() });
@@ -148,12 +161,24 @@ function ContenidoClientes({ perfil }: { perfil: Perfil }) {
             etiqueta="Buscar"
             name="q"
             type="search"
-            placeholder="Razón social o RUC"
+            placeholder={deSalud ? 'Nombre o RUC' : 'Razón social o RUC'}
             value={busqueda}
             onChange={(evento) => {
               setBusqueda(evento.target.value);
             }}
           />
+          {deSalud ? (
+            <CampoSeleccion
+              className={estilos.filtro}
+              etiqueta="Tipo"
+              marcador="Todos"
+              opciones={TIPOS_SALUD}
+              value={filtros.tipo ?? ''}
+              onChange={(evento) => {
+                filtrar({ tipo: evento.target.value });
+              }}
+            />
+          ) : null}
           <CampoSeleccion
             className={estilos.filtro}
             etiqueta="Estado"
@@ -164,21 +189,23 @@ function ContenidoClientes({ perfil }: { perfil: Perfil }) {
               filtrar({ estado: evento.target.value });
             }}
           />
-          <CampoSeleccion
-            className={estilos.filtro}
-            etiqueta="Rubro"
-            marcador="Todos"
-            opciones={RUBROS}
-            value={filtros.rubro ?? ''}
-            onChange={(evento) => {
-              filtrar({ rubro: evento.target.value });
-            }}
-          />
+          {deSalud ? null : (
+            <CampoSeleccion
+              className={estilos.filtro}
+              etiqueta="Rubro"
+              marcador="Todos"
+              opciones={RUBROS}
+              value={filtros.rubro ?? ''}
+              onChange={(evento) => {
+                filtrar({ rubro: evento.target.value });
+              }}
+            />
+          )}
           <CampoSeleccion
             className={estilos.filtro}
             etiqueta="Origen"
             marcador="Todos"
-            opciones={ORIGENES}
+            opciones={deSalud ? ORIGENES.filter((o) => o.valor !== 'emifast') : ORIGENES}
             value={filtros.origen ?? ''}
             onChange={(evento) => {
               filtrar({ origen: evento.target.value });
@@ -192,7 +219,7 @@ function ContenidoClientes({ perfil }: { perfil: Perfil }) {
       </form>
 
       {lista === null && error === null ? (
-        <Cargando texto="Cargando clientes…">
+        <Cargando texto={tx('Cargando clientes…')}>
           <Silueta forma="tarjeta" alto={56} />
           <Silueta lineas={5} />
         </Cargando>
@@ -210,12 +237,14 @@ function ContenidoClientes({ perfil }: { perfil: Perfil }) {
 }
 
 function Indicadores({ lista }: { lista: ListaClientes }) {
+  const tx = useTexto();
+  const deSalud = useMarca().tipo === 'iafas';
   const i = lista.indicadores;
   const kpis: { titulo: string; valor: string; nota: string; icono: NombreIcono }[] = [
     {
-      titulo: 'Clientes activos',
+      titulo: deSalud ? 'Planes y empresas activos' : tx('Clientes activos'),
       valor: numero(i.clientes_activos),
-      nota: 'empresas activas',
+      nota: deSalud ? 'con acceso a la plataforma' : tx('empresas activas'),
       icono: 'clientes',
     },
     {
@@ -266,22 +295,30 @@ function TablaClientes({
   lista: ListaClientes;
   irAPagina: (page: number) => void;
 }) {
+  const deSalud = useMarca().tipo === 'iafas';
+  const tx = useTexto();
   const paginas = Math.max(1, Math.ceil(lista.total / lista.por_pagina));
   return (
     <div className={estilos.tabla}>
       {lista.datos.length === 0 ? (
         <Vacio
-          texto="No hay empresas que coincidan con la búsqueda."
+          texto={
+            deSalud
+              ? 'No hay planes ni empresas que coincidan con la búsqueda.'
+              : 'No hay empresas que coincidan con la búsqueda.'
+          }
           detalle="Prueba con otra razón social, otro RUC o quita filtros."
           icono="lupa"
         />
       ) : (
         <div className={`fs-tabla-contenedor ${tabla.tarjeta}`}>
           <table className={`fs-tabla ${estilos.empresas}`}>
-            <caption className={estilos.oculto}>Empresas clientes</caption>
+            <caption className={estilos.oculto}>
+              {deSalud ? 'Planes y empresas cliente' : 'Empresas clientes'}
+            </caption>
             <thead>
               <tr>
-                <th scope="col">Empresa</th>
+                <th scope="col">{deSalud ? 'Plan o empresa' : 'Empresa'}</th>
                 <th scope="col">Origen</th>
                 <th scope="col">Estado</th>
                 <th scope="col">Usuarios activos</th>
@@ -300,8 +337,8 @@ function TablaClientes({
         </div>
       )}
       <Paginacion
-        etiqueta="Páginas de clientes"
-        texto={`${numero(lista.total)} empresa${lista.total === 1 ? '' : 's'} · página ${String(lista.pagina)} de ${String(paginas)}`}
+        etiqueta={tx('Páginas de clientes')}
+        texto={`${numero(lista.total)} ${deSalud ? 'en total' : lista.total === 1 ? 'empresa' : 'empresas'} · página ${String(lista.pagina)} de ${String(paginas)}`}
         hayAnterior={lista.pagina > 1}
         haySiguiente={lista.pagina < paginas}
         alAnterior={() => {
@@ -345,22 +382,29 @@ function AccesosCliente({ e }: { e: FilaCliente }) {
 }
 
 function Fila({ e }: { e: FilaCliente }) {
+  const tx = useTexto();
+  const deSalud = useMarca().tipo === 'iafas';
   return (
     <tr>
-      <td data-columna="Empresa">
+      <td data-columna={deSalud ? 'Plan o empresa' : 'Empresa'}>
         <div className={estilos.celdaEmpresa}>
           <Avatar nombre={e.razon_social} className={estilos.logo} />
           <span className={estilos.textosEmpresa}>
             <Link className={estilos.empresa} href={`/consola/clientes/${e.id}`}>
               {e.razon_social}
             </Link>
-            <span className={estilos.secundario}>RUC {e.ruc}</span>
+            {deSalud ? (
+              <span className={estilos.secundario}>
+                {e.tipo === 'cliente' ? 'Empresa cliente' : 'Plan'}
+              </span>
+            ) : null}
+            {e.ruc === null ? null : <span className={estilos.secundario}>RUC {e.ruc}</span>}
           </span>
         </div>
       </td>
       <td data-columna="Origen">{ETIQUETAS_ORIGEN[e.origen]}</td>
       <td data-columna="Estado">
-        <Etiqueta tono={tonoEstado(e.estado)}>{ETIQUETAS_ESTADO_EMPRESA[e.estado]}</Etiqueta>
+        <Etiqueta tono={tonoEstado(e.estado)}>{tx(ETIQUETAS_ESTADO_EMPRESA[e.estado])}</Etiqueta>
       </td>
       <td data-columna="Usuarios activos" className={estilos.mono}>
         {numero(e.usuarios_activos)}
@@ -404,9 +448,11 @@ function FormularioCliente({
   alCrear: () => void;
   alVolver: () => void;
 }) {
+  const tx = useTexto();
   const [error, setError] = useState<ErrorApi | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [creado, setCreado] = useState<{ empresa: FilaCliente; email: string } | null>(null);
+  const deSalud = useMarca().tipo === 'iafas';
   const eligeAseguradora = aseguradoras.length > 1;
 
   async function guardar(evento: SubmitEvent<HTMLFormElement>) {
@@ -435,7 +481,7 @@ function FormularioCliente({
   if (creado !== null) {
     return (
       <div className={`usuarios-formulario ${estilos.formularioTarjeta}`} aria-live="polite">
-        <Alerta tono="exito" titulo="Cliente creado">
+        <Alerta tono="exito" titulo={deSalud ? 'Empresa cliente creada' : tx('Cliente creado')}>
           {creado.empresa.razon_social} quedó activa. Enviamos a {creado.email} el enlace para
           activar la cuenta de su admin; vence en 7 días.
         </Alerta>
@@ -444,7 +490,7 @@ function FormularioCliente({
             Ver el detalle
           </Link>
           <Boton variante="secundario" onClick={alVolver}>
-            Volver a Clientes
+            {deSalud ? 'Volver a Planes y empresas' : tx('Volver a Clientes')}
           </Boton>
         </div>
       </div>
@@ -464,7 +510,7 @@ function FormularioCliente({
       }}
     >
       <h2 id="titulo-crear-cliente" className="usuarios-subtitulo">
-        Crear cliente
+        {deSalud ? 'Crear empresa cliente' : tx('Crear cliente')}
       </h2>
       {errorGeneral !== null ? (
         <Alerta tono="error" role="alert">
@@ -524,7 +570,7 @@ function FormularioCliente({
       <CamposAdmin error={error} prefijo="admin_" campoApi="admin." />
       <div className="usuarios-acciones">
         <Boton type="submit" cargando={guardando}>
-          Crear cliente
+          {deSalud ? 'Crear empresa cliente' : tx('Crear cliente')}
         </Boton>
         <Boton variante="secundario" onClick={alVolver}>
           Cancelar

@@ -1,5 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ponerMarca } from '../../../../lib/marca';
 import { ListaUsuariosAdmin } from '../lista-usuarios';
 import { ContenidoPerfilUsuario } from './pantalla-perfil-usuario';
 
@@ -55,6 +56,7 @@ const responder = (estado: number, cuerpo: unknown) => {
 };
 
 afterEach(() => {
+  ponerMarca(null);
   vi.unstubAllGlobals();
 });
 
@@ -76,6 +78,14 @@ describe('Ver perfil (T-81 #436)', () => {
     }
     expect(within(fila).getByText(/Recertificación: En curso · 20 %/)).toBeTruthy();
     expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('T-173: en la marca de salud el rol se lee «Afiliado», no «Trabajador»', async () => {
+    ponerMarca('sanna');
+    responder(200, { ...rosa, matriculas: [] });
+    render(<ContenidoPerfilUsuario usuarioId="u1" />);
+    expect(await screen.findByText('Afiliado')).toBeTruthy();
+    expect(screen.queryByText('Trabajador')).toBeNull();
   });
 
   it('CP-USR-26: sin cursos muestra «—» y el mensaje', async () => {

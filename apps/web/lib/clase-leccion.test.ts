@@ -1,5 +1,17 @@
-import { describe, expect, it } from 'vitest';
-import { claseLeccion, esMuestra, pasosDelCurso, tituloLimpio } from './clase-leccion';
+import { afterEach, describe, expect, it } from 'vitest';
+import {
+  claseLeccion,
+  esMuestra,
+  pasosDelCurso,
+  textoDeRuta,
+  tituloEjercicio,
+  tituloLimpio,
+} from './clase-leccion';
+import { ponerMarca } from './marca';
+
+afterEach(() => {
+  ponerMarca(null);
+});
 
 describe('T-125 · clase de cada lección', () => {
   it('sale del tipo; el caso práctico, del título', () => {
@@ -18,6 +30,19 @@ describe('T-125 · clase de cada lección', () => {
     expect(tituloLimpio('[MUESTRA] Puntos clave: RCP')).toBe('Puntos clave: RCP');
     expect(esMuestra('[MUESTRA] X')).toBe(true);
     expect(esMuestra('X')).toBe(false);
+  });
+});
+
+describe('T-173 · textos en la marca de salud', () => {
+  it('la ruta va sin «[MUESTRA]» y el ejercicio busca un riesgo; en FeSeguros no cambian', () => {
+    const [ruta, puntos] = [
+      '[MUESTRA] Cuida tu ánimo',
+      'Lección «Ejercicio: Encuentra el peligro»',
+    ];
+    expect([textoDeRuta(ruta), tituloEjercicio(puntos)]).toEqual([ruta, puntos]);
+    ponerMarca('sanna');
+    expect(textoDeRuta(ruta)).toBe('Cuida tu ánimo');
+    expect(tituloEjercicio(puntos)).toBe('Lección «Ejercicio: Encuentra el riesgo»');
   });
 });
 

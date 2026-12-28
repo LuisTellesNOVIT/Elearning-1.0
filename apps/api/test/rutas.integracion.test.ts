@@ -15,8 +15,8 @@ import {
   TEMA_MATRICULA_RUTAS,
 } from '../src/rutas/matricula-rutas.service.js';
 import { crearCategoria, crearCurso, crearMatricula, type CursoCreado } from './cursos-apoyo.js';
-import { crearEscenario, type Escenario } from './escenario.js';
-import { CABECERA_USUARIO_PRUEBA, configuracionDePrueba, tokenDesdeBase } from './utilidades.js';
+import { cabecerasDe, crearEscenario, type Escenario } from './escenario.js';
+import { configuracionDePrueba, tokenDesdeBase } from './utilidades.js';
 
 // HU-A07 (#80): rutas de aprendizaje del lado admin contra PostgreSQL real, con la RLS de #52 y la
 // API como novit_api (#142). Cubre RN-RUT-01 a RN-RUT-04, RN-PRO-01, RN-PRO-10 y los casos
@@ -78,7 +78,7 @@ describe('HU-A07 · Rutas de aprendizaje (#80)', () => {
   });
 
   const como = (quien: string | null) => {
-    const con = (r: request.Test) => (quien === null ? r : r.set(CABECERA_USUARIO_PRUEBA, quien));
+    const con = (r: request.Test) => (quien === null ? r : r.set(cabecerasDe(e, quien)));
     return {
       get: (ruta: string) => con(request(servidor).get(`/v1${ruta}`)),
       post: (ruta: string, cuerpo: object = {}) =>

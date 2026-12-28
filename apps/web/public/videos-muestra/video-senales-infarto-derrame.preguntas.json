@@ -1,0 +1,34 @@
+[
+  {
+    "momento": 11.7,
+    "pregunta": "¿Cómo suele sentirse un infarto?",
+    "opciones": [
+      "Como una punzada en el dedo",
+      "Como un peso en el pecho",
+      "Como picazón en la espalda"
+    ],
+    "correcta": 1,
+    "bien": "Puede ser presión, ardor o dolor, y no siempre es fuerte.",
+    "mal": "Suele sentirse como presión o peso en el centro del pecho."
+  },
+  {
+    "momento": 31.6,
+    "pregunta": "Le pides que sonría. ¿Qué te preocupa?",
+    "opciones": ["Que un lado no se mueva", "Que se ponga colorado", "Que se ría muy bajito"],
+    "correcta": 0,
+    "bien": "La cara caída de un lado es señal de derrame.",
+    "mal": "Mira si un lado de la cara se queda caído."
+  },
+  {
+    "momento": 44.3,
+    "pregunta": "Habló enredado, pero ya se le pasó. ¿Qué haces?",
+    "opciones": [
+      "Espero a ver si le repite",
+      "Lo mando a dormir una siesta",
+      "Llamo al 106 de todos modos"
+    ],
+    "correcta": 2,
+    "bien": "Puede ser un aviso de un derrame más grande.",
+    "mal": "Aunque se pase, es una emergencia: llama al 106."
+  }
+]

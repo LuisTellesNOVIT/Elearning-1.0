@@ -21,6 +21,8 @@ import {
 import estilos from './rutas.module.css';
 import '../comun/tabla-adaptable.css';
 import tabla from '../comun/tabla.module.css';
+import { useTexto } from '../../../components/marca';
+import { textoDeRuta } from '../../../lib/clase-leccion';
 
 export function PantallaRutas() {
   return (
@@ -31,6 +33,7 @@ export function PantallaRutas() {
 }
 
 function ListaRutas() {
+  const tx = useTexto();
   const [rutas, setRutas] = useState<RutaDeLista[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -48,8 +51,9 @@ function ListaRutas() {
     <div className={estilos.pantalla}>
       <div className={estilos.cabecera}>
         <p className={estilos.intro}>
-          Arma recorridos obligatorios por puesto, área, sede o persona, con prerrequisitos y
-          plazos. Al asignar una ruta activa, sus trabajadores quedan matriculados.
+          {tx(
+            'Arma recorridos obligatorios por puesto, área, sede o persona, con prerrequisitos y plazos. Al asignar una ruta activa, sus trabajadores quedan matriculados.',
+          )}
         </p>
         <Link href="/admin/rutas/nueva" className="fs-boton fs-boton--primario">
           + Nueva ruta
@@ -80,7 +84,7 @@ function ListaRutas() {
         {rutas !== null && rutas.length > 0 ? (
           <div className={`fs-tabla-contenedor ${tabla.interior}`}>
             <table className={`fs-tabla ${estilos.tabla}`}>
-              <caption className={estilos.oculto}>Rutas de la empresa</caption>
+              <caption className={estilos.oculto}>{tx('Rutas de la empresa')}</caption>
               <thead>
                 <tr>
                   <th scope="col">Ruta</th>
@@ -99,7 +103,7 @@ function ListaRutas() {
                     <td data-etiqueta="Ruta">
                       <span className={estilos.rutaNombre}>{r.nombre}</span>
                       {r.descripcion ? (
-                        <span className={estilos.secundario}>{r.descripcion}</span>
+                        <span className={estilos.secundario}>{textoDeRuta(r.descripcion)}</span>
                       ) : null}
                     </td>
                     <td data-etiqueta="Contenido">
@@ -110,7 +114,9 @@ function ListaRutas() {
                       {r.avance_pct === null ? (
                         <>
                           <span aria-hidden="true">—</span>
-                          <span className={estilos.oculto}>Sin trabajadores activos asignados</span>
+                          <span className={estilos.oculto}>
+                            {tx('Sin trabajadores activos asignados')}
+                          </span>
                         </>
                       ) : (
                         <BarraProgreso

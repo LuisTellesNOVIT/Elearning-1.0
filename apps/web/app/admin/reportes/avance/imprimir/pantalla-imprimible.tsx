@@ -4,6 +4,8 @@ import { Alerta, Boton } from '@novit/ui';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { useMarca, useTexto } from '../../../../../components/marca';
+import { aplicarMarcaDeSesion, aseguradoraDe, rutaIngresar } from '../../../../../lib/marca';
 import { tokenVigente } from '../../../../../lib/sesion';
 import {
   ErrorApi,
@@ -14,6 +16,7 @@ import {
   porcentaje,
   type ReporteAvance,
 } from '../../api';
+import { TablaPrivacidad } from '../../../comun/aviso-privacidad';
 import { recordarDestino } from '../../../../../lib/volver';
 import estilos from './imprimible.module.css';
 
@@ -38,19 +41,24 @@ export function PantallaImprimible({
   useEffect(() => {
     const montado = { valor: true };
     void (async () => {
-      if ((await tokenVigente()) === null) {
+      const sesion = await tokenVigente();
+      if (sesion === null) {
         recordarDestino();
-        router.replace('/ingresar');
+        router.replace(rutaIngresar());
         return;
       }
       try {
-        const r = await obtenerReporte(empresaId);
+        // La marca llega antes que el reporte: nunca se imprime con la de otra aseguradora.
+        const [r] = await Promise.all([
+          obtenerReporte(empresaId),
+          aplicarMarcaDeSesion(sesion.token),
+        ]);
         if (montado.valor) setReporte(r);
       } catch (e) {
         if (!montado.valor) return;
         if (e instanceof ErrorApi && e.estado === 401) {
           recordarDestino();
-          router.replace('/ingresar');
+          router.replace(rutaIngresar());
         } else setError(e instanceof ErrorApi ? e.message : 'No pudimos cargar el reporte.');
       }
     })();
@@ -97,6 +105,11 @@ export function PantallaImprimible({
 
 function Documento({ r }: { r: ReporteAvance }) {
   const i = r.indicadores;
+  const marca = useMarca();
+  const tx = useTexto();
+  const deSalud = marca.tipo === 'iafas';
+  const soloCantidades = r.privacidad?.nivel === 'cantidades';
+  const ruc = r.empresa?.ruc ?? null;
   const sedes = r.por_sede.map((s) => s.nombre);
   const muestra = r.trabajadores.slice(0, MUESTRA_PDF);
   const kpis: [string, string, string][] = [
@@ -106,7 +119,7 @@ function Documento({ r }: { r: ReporteAvance }) {
       `${numero(i.cumplimiento.cumplen)} de ${numero(i.cumplimiento.asignados)} cursos obligatorios`,
     ],
     [
-      'Trabajadores al día',
+      tx('Trabajadores al día'),
       numero(i.trabajadores.al_dia),
       `de ${numero(i.trabajadores.trabajadores)}`,
     ],
@@ -116,8 +129,8 @@ function Documento({ r }: { r: ReporteAvance }) {
       'Horas de capacitación',
       `${numero(i.horas.total)} h`,
       i.horas.por_trabajador === null
-        ? 'sin trabajadores activos'
-        : `${numero(i.horas.por_trabajador)} h por trabajador`,
+        ? tx('sin trabajadores activos')
+        : tx(`${numero(i.horas.por_trabajador)} h por trabajador`),
     ],
     ['Nota promedio', nota(i.nota_promedio), 'promedio de calificaciones'],
     [
@@ -132,8 +145,16 @@ function Documento({ r }: { r: ReporteAvance }) {
     <article className={estilos.documento} aria-labelledby="titulo-reporte">
       <header className={estilos.encabezado}>
         {/* eslint-disable-next-line @next/next/no-img-element -- se imprime tal cual */}
-        <img src="/marca/feseguros-logo.png" alt="FeSeguros" className={estilos.logo} />
-        <span className={estilos.escuela}>Escuela de Prevención</span>
+        <img
+          src={
+            deSalud
+              ? (aseguradoraDe(marca).logo_url ?? '/marca/feseguros-logo.png')
+              : '/marca/feseguros-logo.png'
+          }
+          alt={marca.nombre}
+          className={estilos.logo}
+        />
+        <span className={estilos.escuela}>{marca.nombrePortal}</span>
       </header>
 
       <div className={estilos.banda}>
@@ -145,17 +166,17 @@ function Documento({ r }: { r: ReporteAvance }) {
           <p className={estilos.linea}>
             Periodo: {fechaLarga(r.periodo.desde)} – {fechaLarga(r.periodo.hasta)} · Emitido:{' '}
             {fechaLarga(r.fecha_corte)}
-            {r.empresa ? ` · RUC ${r.empresa.ruc}` : ''}
+            {ruc ? ` · RUC ${ruc}` : ''}
           </p>
         </div>
         <div className={estilos.bandaCifras}>
           <p>
             <strong className={estilos.cifraGrande}>{numero(i.trabajadores.trabajadores)}</strong>{' '}
-            trabajadores
+            {tx('trabajadores')}
           </p>
           <p>
             <strong>
-              {sedes.length} {sedes.length === 1 ? 'sede' : 'sedes'}
+              {sedes.length} {tx(sedes.length === 1 ? 'sede' : 'sedes')}
             </strong>
             <span className={estilos.nombresSedes}>{sedes.slice(0, 4).join(' · ')}</span>
           </p>
@@ -172,9 +193,9 @@ function Documento({ r }: { r: ReporteAvance }) {
               key={titulo}
               className={n === 0 ? `${estilos.kpi} ${estilos.kpiPrimero}` : estilos.kpi}
             >
-              <span className={estilos.kpiTitulo}>{titulo}</span>
+              <span className={estilos.kpiTitulo}>{tx(titulo)}</span>
               <span className={estilos.kpiValor}>{valor}</span>
-              <span className={estilos.kpiNota}>{detalle}</span>
+              <span className={estilos.kpiNota}>{tx(detalle)}</span>
             </li>
           ))}
         </ul>
@@ -185,7 +206,7 @@ function Documento({ r }: { r: ReporteAvance }) {
           2. Cumplimiento por área
         </h2>
         <Tabla
-          columnas={['Área', 'Trabajadores', 'Cumplimiento', 'Vencidos', 'Nota prom.']}
+          columnas={['Área', tx('Trabajadores'), 'Cumplimiento', 'Vencidos', 'Nota prom.']}
           filas={r.por_area.map((a) => [
             a.nombre,
             numero(a.trabajadores),
@@ -198,10 +219,10 @@ function Documento({ r }: { r: ReporteAvance }) {
 
       <section aria-labelledby="s3">
         <h2 id="s3" className={estilos.seccion}>
-          3. Ranking de sedes
+          {tx('3. Ranking de sedes')}
         </h2>
         <Tabla
-          columnas={['#', 'Sede', 'Trabajadores', 'Cumplimiento', 'Nota prom.']}
+          columnas={['#', tx('Sede'), tx('Trabajadores'), 'Cumplimiento', 'Nota prom.']}
           filas={r.por_sede.map((s, n) => [
             String(n + 1),
             s.nombre,
@@ -214,49 +235,59 @@ function Documento({ r }: { r: ReporteAvance }) {
 
       <section aria-labelledby="s4">
         <h2 id="s4" className={estilos.seccion}>
-          4. Cursos más críticos
+          {soloCantidades ? '4. Cursos de salud' : '4. Cursos más críticos'}
         </h2>
-        <Tabla
-          columnas={['Curso', 'Inscritos', 'Completado', 'Nota']}
-          filas={r.cursos_criticos.map((c) => [
-            c.titulo,
-            numero(c.inscritos),
-            porcentaje(c.porcentaje),
-            nota(c.nota_promedio),
-          ])}
-        />
+        {r.privacidad ? <TablaPrivacidad datos={r.privacidad} /> : null}
+        {soloCantidades ? null : (
+          <Tabla
+            columnas={['Curso', 'Inscritos', 'Completado', 'Nota']}
+            filas={r.cursos_criticos.map((c) => [
+              c.titulo,
+              numero(c.inscritos),
+              porcentaje(c.porcentaje),
+              nota(c.nota_promedio),
+            ])}
+          />
+        )}
       </section>
 
       <section aria-labelledby="s5">
         <h2 id="s5" className={estilos.seccion}>
-          5. Detalle por trabajador (muestra)
+          {tx('5. Detalle por trabajador (muestra)')}
         </h2>
         <Tabla
-          columnas={['Trabajador', 'Cargo', 'Sede', 'Avance', 'Venc.', 'Nota', 'Estado']}
+          columnas={[tx('Trabajador'), 'Cargo', tx('Sede'), 'Avance', 'Venc.', 'Nota', 'Estado']}
           filas={muestra.map((t) => [
             t.nombre,
             t.cargo ?? '—',
-            t.sede ?? 'Sin sede',
+            t.sede ?? tx('Sin sede'),
             `${t.avance.cumplen}/${t.avance.asignados} · ${porcentaje(t.avance.porcentaje)}`,
-            String(t.por_vencer),
+            t.por_vencer === null ? '—' : String(t.por_vencer),
             nota(t.nota_promedio),
             t.estado.etiqueta,
           ])}
         />
-        <p className={estilos.muestra}>{MENSAJES_REPORTE.muestra(r.trabajadores.length)}</p>
+        <p className={estilos.muestra}>{tx(MENSAJES_REPORTE.muestra(r.trabajadores.length))}</p>
       </section>
 
-      <aside className={estilos.ley}>
-        <strong>Nota de cumplimiento.</strong> {NOTA_CUMPLIMIENTO_LEY}
-      </aside>
+      {/* La Ley 29783 y SUNAFIL son de seguridad en el trabajo: no aplican a un plan de salud. */}
+      {deSalud ? null : (
+        <aside className={estilos.ley}>
+          <strong>Nota de cumplimiento.</strong> {NOTA_CUMPLIMIENTO_LEY}
+        </aside>
+      )}
 
       <footer className={estilos.pie}>
         <div>
           <p>Documento generado automáticamente por NOVIT Learning · Confidencial</p>
-          <p>Válido como evidencia para el Sistema de Gestión SST · SUNAFIL</p>
+          {deSalud ? null : (
+            <p>{tx('Válido como evidencia para el Sistema de Gestión SST · SUNAFIL')}</p>
+          )}
         </div>
         <div className={estilos.pieDerecha}>
-          <p>FeSeguros · Escuela de Prevención</p>
+          <p>
+            {marca.nombre} · {marca.nombrePortal}
+          </p>
           <p>
             <strong>{PIE_NOVIT}</strong>
           </p>
@@ -267,6 +298,7 @@ function Documento({ r }: { r: ReporteAvance }) {
 }
 
 function Tabla({ columnas, filas }: { columnas: string[]; filas: string[][] }) {
+  const tx = useTexto();
   if (filas.length === 0)
     return <p className={estilos.vacio}>Sin cursos obligatorios asignados.</p>;
   return (
@@ -276,7 +308,7 @@ function Tabla({ columnas, filas }: { columnas: string[]; filas: string[][] }) {
           <tr>
             {columnas.map((c) => (
               <th key={c} scope="col">
-                {c}
+                {tx(c)}
               </th>
             ))}
           </tr>

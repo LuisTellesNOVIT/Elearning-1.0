@@ -47,7 +47,7 @@
 .acceso__descripcion {
   margin: 18px 0 0;
   max-width: 620px;
-  color: #e3f0f6;
+  color: var(--tinte-suave, #e3f0f6);
   font-size: clamp(1rem, 1.3vw, 1.1875rem);
   line-height: 1.45;
 }
@@ -57,7 +57,7 @@
   align-items: center;
   gap: 12px;
   margin: 32px 0 0;
-  color: #e3f0f6;
+  color: var(--tinte-suave, #e3f0f6);
   font-size: 0.8125rem;
 }
 
@@ -105,7 +105,7 @@
   height: 8px;
   margin-top: 8px;
   border-radius: 999px;
-  background: linear-gradient(90deg, var(--color-primario) 80%, #dbeaf1 80%);
+  background: linear-gradient(90deg, var(--color-primario) 80%, var(--tinte-medio, #dbeaf1) 80%);
 }
 
 .acceso__panel {
@@ -160,7 +160,7 @@
 .acceso__form .fs-campo__control:focus,
 .acceso__form .fs-campo__control:focus-visible {
   border-color: var(--color-primario);
-  box-shadow: 0 0 0 4px rgb(40 125 161 / 18%);
+  box-shadow: 0 0 0 4px rgb(var(--rgb-primario) / 18%);
 }
 
 /*
@@ -196,7 +196,11 @@
 .acceso__form .fs-boton--primario,
 .acceso__formulario > .fs-boton--primario {
   min-height: 50px;
-  background-image: linear-gradient(90deg, #1b6f93, var(--color-primario));
+  background-image: linear-gradient(
+    90deg,
+    var(--primario-degradado, #1b6f93),
+    var(--color-primario)
+  );
   font-size: 1rem;
 }
 
@@ -344,12 +348,12 @@
     background-image:
       linear-gradient(
         180deg,
-        rgb(11 42 58 / 94%) 0,
-        rgb(11 42 58 / 70%) 12%,
-        rgb(11 42 58 / 12%) 34%,
-        rgb(11 42 58 / 74%) 62%,
-        rgb(11 42 58 / 90%) 80%,
-        rgb(11 42 58 / 96%)
+        rgb(var(--rgb-noche) / 94%) 0,
+        rgb(var(--rgb-noche) / 70%) 12%,
+        rgb(var(--rgb-noche) / 12%) 34%,
+        rgb(var(--rgb-noche) / 74%) 62%,
+        rgb(var(--rgb-noche) / 90%) 80%,
+        rgb(var(--rgb-noche) / 96%)
       ),
       url('/marca/ingresar.jpg');
     background-position:
@@ -395,5 +399,132 @@
 @media (min-width: 1200px) and (min-height: 800px) {
   .acceso__vista {
     display: grid;
+  }
+}
+
+/*
+ * SANNA (T-173 #626): panel claro con la familia ilustrada al pie, títulos geométricos y mucho aire,
+ * como su página. En el celular queda una franja con el logo y la familia encima del formulario.
+ */
+.acceso--sanna .acceso__titulo,
+.acceso--sanna .acceso__lema {
+  font-family: var(--fuente-titulos, var(--fuente-base));
+  font-weight: 500;
+}
+
+.acceso__portada--sanna {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0;
+  height: 132px;
+  padding: 0 0 0 20px;
+  background: var(--color-primario);
+  color: #fff;
+}
+
+.acceso__portada--sanna .fs-logo {
+  align-self: center;
+  height: 46px;
+}
+
+.acceso__portada--sanna .acceso__mensaje,
+.acceso__portada--sanna .acceso__novit {
+  display: none;
+}
+
+.acceso__familia {
+  justify-self: end;
+  align-self: start;
+  width: 190px;
+  height: auto;
+  margin: 8px 4px 0 0;
+}
+
+.acceso--sanna {
+  grid-template-rows: auto 1fr;
+}
+
+.acceso--sanna .acceso__panel {
+  align-items: start;
+}
+
+@media (min-width: 768px) {
+  .acceso--sanna {
+    grid-template-rows: none;
+  }
+
+  .acceso--sanna .acceso__panel {
+    align-items: center;
+  }
+
+  .acceso__portada--sanna {
+    position: relative;
+    display: flex;
+    justify-content: flex-start;
+    gap: clamp(28px, 6vh, 64px);
+    height: auto;
+    min-height: 100vh;
+    padding: 44px 56px 0;
+  }
+
+  .acceso__portada--sanna .fs-logo {
+    align-self: flex-start;
+    height: 56px;
+  }
+
+  /* El mismo margen izquierdo que el logo. */
+  .acceso__portada--sanna .acceso__mensaje {
+    display: block;
+    align-self: flex-start;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .acceso__portada--sanna .acceso__lema {
+    max-width: 15ch;
+    font-size: clamp(2rem, 4vw, 3.5rem);
+  }
+
+  .acceso__portada--sanna .acceso__descripcion {
+    max-width: 38ch;
+    color: #fff;
+  }
+
+  .acceso__familia {
+    align-self: flex-end;
+    width: auto;
+    max-width: 100%;
+    height: min(56vh, 580px);
+    margin: auto 0 0;
+  }
+
+  .acceso__portada--sanna .acceso__novit {
+    position: absolute;
+    /* Arriba, a la altura del logo: abajo está la ilustración. */
+    top: 62px;
+    right: 56px;
+    bottom: auto;
+    display: block;
+    margin: 0;
+    padding: 0;
+    color: #fff;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .acceso__portada--sanna {
+    padding: 36px 28px 0;
+  }
+
+  .acceso__portada--sanna .acceso__novit {
+    display: none;
+  }
+
+  .acceso__familia {
+    height: auto;
+    width: 100%;
   }
 }

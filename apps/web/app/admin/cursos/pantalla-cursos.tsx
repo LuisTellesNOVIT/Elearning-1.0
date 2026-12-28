@@ -6,11 +6,11 @@ import { type SubmitEvent, useCallback, useEffect, useState } from 'react';
 import { PortalConSesion } from '../../../components/portal-con-sesion';
 import {
   type Categoria,
-  type CursoLista,
+  type CursoDeEmpresa,
   enviarJson,
   ErrorApi,
   ESTADOS,
-  type EstadoCurso,
+  opcionesDeEstado,
   NIVELES,
   type NivelCurso,
   pedir,
@@ -18,11 +18,7 @@ import {
 import estilos from './cursos.module.css';
 import tabla from '../comun/tabla.module.css';
 import { useRutasEditor } from './rutas-editor';
-
-const OPCIONES_ESTADO = (Object.keys(ESTADOS) as EstadoCurso[]).map((e) => ({
-  valor: e,
-  etiqueta: ESTADOS[e].etiqueta,
-}));
+import { useMarca, useTexto } from '../../../components/marca';
 
 const OPCIONES_NIVEL = (Object.keys(NIVELES) as NivelCurso[]).map((n) => ({
   valor: n,
@@ -39,8 +35,9 @@ export function PantallaCursos() {
 }
 
 function ListaCursos() {
+  const deSalud = useMarca().tipo === 'iafas';
   const [filtros, setFiltros] = useState({ q: '', estado: '' });
-  const [cursos, setCursos] = useState<CursoLista[] | null>(null);
+  const [cursos, setCursos] = useState<CursoDeEmpresa[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [creando, setCreando] = useState(false);
 
@@ -49,7 +46,7 @@ function ListaCursos() {
     if (filtros.q.trim() !== '') parametros.set('q', filtros.q.trim());
     if (filtros.estado !== '') parametros.set('estado', filtros.estado);
     try {
-      setCursos(await pedir<CursoLista[]>(`/gestion/cursos?${parametros.toString()}`));
+      setCursos(await pedir<CursoDeEmpresa[]>(`/gestion/cursos?${parametros.toString()}`));
       setError(null);
     } catch (e) {
       setError(e instanceof ErrorApi ? e.message : 'No pudimos cargar los cursos.');
@@ -90,7 +87,7 @@ function ListaCursos() {
         <CampoSeleccion
           etiqueta="Estado"
           marcador="Todos los estados"
-          opciones={OPCIONES_ESTADO}
+          opciones={opcionesDeEstado(deSalud)}
           value={filtros.estado}
           onChange={(evento) => {
             setFiltros((f) => ({ ...f, estado: evento.target.value }));
@@ -150,7 +147,9 @@ function ListaCursos() {
                   </td>
                   <td data-etiqueta="Categoría">{c.categoria.nombre}</td>
                   <td data-etiqueta="Matriculados">
-                    {c.matriculados === 0 ? '—' : c.matriculados.toLocaleString('es-PE')}
+                    {c.matriculados === null || c.matriculados === 0
+                      ? '—'
+                      : c.matriculados.toLocaleString('es-PE')}
                   </td>
                   <td data-etiqueta="Finalización">
                     {c.finalizacion_pct === null ? '—' : `${String(c.finalizacion_pct)}%`}
@@ -179,6 +178,7 @@ function ListaCursos() {
  * crea sin empresa: queda en el catálogo general (HU-S02, #91).
  */
 export function FormularioCurso({ alCancelar }: { alCancelar: () => void }) {
+  const tx = useTexto();
   const router = useRouter();
   const rutas = useRutasEditor();
   const [categorias, setCategorias] = useState<Categoria[]>([]);
@@ -278,7 +278,7 @@ export function FormularioCurso({ alCancelar }: { alCancelar: () => void }) {
         }}
       />
       <Casilla
-        etiqueta="Para puestos de alto riesgo"
+        etiqueta={tx('Para puestos de alto riesgo')}
         checked={datos.alto_riesgo}
         onChange={(e) => {
           setDatos({ ...datos, alto_riesgo: e.target.checked });

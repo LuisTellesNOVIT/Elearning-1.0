@@ -8,6 +8,12 @@ import {
 } from '@novit/reglas';
 import { BaseDatos } from '../base-datos/base-datos.js';
 import { resolverAlcanceReporte } from '../reportes/alcance-reporte.js';
+import {
+  conMinimoDePersonas,
+  privacidadDe,
+  sinOcultos,
+  soloTitulares,
+} from '../privacidad/privacidad.js';
 import type { AlcanceSolicitud } from '../seguridad/sesion.js';
 import type { ResultadosRepasoRespuesta } from './repasos.dto.js';
 
@@ -25,13 +31,21 @@ export class ResultadosRepasoService {
   obtener(alcance: AlcanceSolicitud, ahora = new Date()): Promise<ResultadosRepasoRespuesta> {
     return this.bd.conAlcance(alcance, async (tx) => {
       const { empresaIds, usuarioIds } = await resolverAlcanceReporte(tx, alcance, undefined);
-      const filas = await tx.repaso.findMany({
+      // RN-SEG-15: ni las cifras ni los totales incluyen un curso reservado o, en una empresa
+      // cliente, uno con menos de 5 personas.
+      const privacidad = await privacidadDe(tx, alcance);
+      const todas = await tx.repaso.findMany({
         where: {
+          ...sinOcultos(privacidad),
           empresa_id: { in: empresaIds },
+          ...(privacidad.nivel === 'cantidades'
+            ? { usuario: soloTitulares(privacidad.nivel) }
+            : {}),
           ...(usuarioIds === null ? {} : { usuario_id: { in: usuarioIds } }),
           creado_en: { gte: new Date(ahora.getTime() - PERIODO_RESULTADOS_DIAS * 86_400_000) },
         },
         select: {
+          usuario_id: true,
           curso_id: true,
           estado: true,
           vence_en: true,
@@ -39,6 +53,7 @@ export class ResultadosRepasoService {
           respuestas: true,
         },
       });
+      const filas = privacidad.nivel === 'cantidades' ? conMinimoDePersonas(todas) : todas;
       const lista: RepasoParaResultados[] = filas.map((f) => ({
         curso_id: f.curso_id,
         estado: f.estado === 'pendiente' && f.vence_en < ahora ? 'no_respondido' : f.estado,

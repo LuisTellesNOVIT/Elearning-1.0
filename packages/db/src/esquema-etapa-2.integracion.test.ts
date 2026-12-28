@@ -1,3 +1,4 @@
+import { MARCAS } from '@novit/reglas';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { crearClientePrisma, type PrismaClient, type TransaccionPrisma as Tx } from './index.js';
 import { PLANTILLAS } from './semilla/datos-etapa-2.js';
@@ -174,6 +175,18 @@ describe('Esquema de la etapa 2 en PostgreSQL (#192)', () => {
         certificado(null, M_JOSE, JOSE, SST, 'FS-TQS-2026-0123ABCD', AREQUIPA),
       );
     });
+  });
+
+  it('RN-CER-03 (T-172 #625): la base acepta y verifica el prefijo de cada marca del registro', async () => {
+    for (const { prefijoCertificado: prefijo } of Object.values(MARCAS)) {
+      await enTransaccion(async (tx) => {
+        const codigo = `${prefijo}-TQS-2026-0123ABCE`;
+        await tx.$executeRawUnsafe(certificado(null, M_JOSE, JOSE, SST, codigo, AREQUIPA));
+        expect(
+          await tx.$queryRawUnsafe(`SELECT codigo FROM verificar_certificado('${codigo}')`),
+        ).toEqual([{ codigo }]);
+      });
+    }
   });
 
   it('«UQ por emisión»: un segundo certificado de la misma matrícula se rechaza', async () => {

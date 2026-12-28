@@ -18,6 +18,7 @@ import { Configuracion } from './configuracion';
 import { Dashboard } from './dashboard';
 import { VistaCelular } from './escala';
 import estilos from './encuestas.module.css';
+import { useMarca, useTexto } from '../../../components/marca';
 
 /**
  * Portal de administración › Encuestas (HU-A11, #82; prototipo «Encuestas de satisfacción»):
@@ -286,6 +287,8 @@ function AvisoInforme({ estado }: { estado: EstadoInforme | null }) {
 
 /** «👁 Previsualizar»: la encuesta como la ve el trabajador. */
 function DialogoPrevia({ encuesta, onCerrar }: { encuesta: Encuesta; onCerrar: () => void }) {
+  const tx = useTexto();
+  const deSalud = useMarca().tipo === 'iafas';
   const ref = useRef<HTMLDialogElement>(null);
   const titulo = useId();
   useEffect(() => {
@@ -299,7 +302,7 @@ function DialogoPrevia({ encuesta, onCerrar }: { encuesta: Encuesta; onCerrar: (
     <dialog ref={ref} className={estilos.dialogo} aria-labelledby={titulo} onClose={onCerrar}>
       <div className={estilos.dialogoCabecera}>
         <h2 id={titulo} className={estilos.dialogoTitulo}>
-          Así ve la encuesta el trabajador
+          {tx('Así ve la encuesta el trabajador')}
         </h2>
         <button
           type="button"
@@ -310,7 +313,10 @@ function DialogoPrevia({ encuesta, onCerrar }: { encuesta: Encuesta; onCerrar: (
           ✕
         </button>
       </div>
-      <VistaCelular preguntas={preguntas} />
+      <VistaCelular
+        preguntas={preguntas}
+        {...(deSalud ? { curso: 'Presión alta: mídela y contrólala' } : {})}
+      />
     </dialog>
   );
 }

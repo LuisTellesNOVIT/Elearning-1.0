@@ -30,6 +30,7 @@ import {
 } from './api';
 import estilos from './automatizaciones.module.css';
 import tabla from '../comun/tabla.module.css';
+import { useMarca, useTexto } from '../../../components/marca';
 
 export function PantallaAutomatizaciones() {
   return (
@@ -62,6 +63,7 @@ interface Aviso {
 }
 
 function ContenidoAutomatizaciones() {
+  const tx = useTexto();
   const [datos, setDatos] = useState<Automatizacion[] | null>(null);
   const [catalogo, setCatalogo] = useState<CatalogoEvento[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -146,7 +148,7 @@ function ContenidoAutomatizaciones() {
 
       <section className={estilos.tarjeta} aria-labelledby="titulo-reglas">
         <h2 id="titulo-reglas" className={estilos.oculto}>
-          Automatizaciones de la empresa
+          {tx('Automatizaciones de la empresa')}
         </h2>
         {/* #343: si la primera carga falla, queda solo la alerta, sin «Cargando…» sin fin. */}
         {datos === null && error === null ? (
@@ -179,8 +181,8 @@ function ContenidoAutomatizaciones() {
                     <td data-etiqueta="Regla">
                       <strong>{a.nombre}</strong>
                       <span className={estilos.secundario}>
-                        <b>Cuando</b> {textoCuando(a.evento, a.dias)} <b>→</b> enviar «
-                        {a.mensaje.asunto}»
+                        <b>Cuando</b> {tx(textoCuando(a.evento, a.dias))} <b>→</b> enviar «
+                        {tx(a.mensaje.asunto)}»
                       </span>
                     </td>
                     <td data-etiqueta="Estado">
@@ -228,10 +230,12 @@ function ContenidoAutomatizaciones() {
       </section>
 
       <p className={estilos.nota}>
-        <span aria-hidden="true">💬 </span>Cada mensaje sale por <b>WhatsApp</b> si el trabajador
-        aceptó recibirlo y la plantilla está aprobada por Meta; si no, por <b>correo</b>, y si no
-        tiene ninguno, queda en la campana de la app. Cada regla avisa una sola vez por curso o
-        certificado, y nada sale de 21:00 a 07:00.
+        <span aria-hidden="true">💬 </span>Cada mensaje sale por <b>WhatsApp</b>
+        {tx(
+          ' si el trabajador aceptó recibirlo y la plantilla está aprobada por Meta; si no, por ',
+        )}
+        <b>correo</b>, y si no tiene ninguno, queda en la campana de la app. Cada regla avisa una
+        sola vez por curso o certificado, y nada sale de 21:00 a 07:00.
       </p>
 
       <Bitacora automatizaciones={datos ?? []} recarga={recargaEnvios} />
@@ -252,6 +256,7 @@ function Editor({
   setFormulario: (f: Formulario) => void;
   alGuardar: (a: Automatizacion, nueva: boolean) => void;
 }) {
+  const tx = useTexto();
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
@@ -302,7 +307,7 @@ function Editor({
         {editando ? 'Editar regla' : 'Crear nueva regla'}
       </h2>
       <p className={estilos.intro}>
-        Cuando ocurra un evento, enviar un mensaje al trabajador — sin escribir código.
+        {tx('Cuando ocurra un evento, enviar un mensaje al trabajador — sin escribir código.')}
       </p>
       <form className={estilos.formulario} onSubmit={(e) => void guardar(e)} noValidate>
         <CampoTexto
@@ -355,7 +360,7 @@ function Editor({
             className={estilos.campoMensaje}
             value={mensaje?.plantilla_id ?? ''}
             error={errores.plantilla_id ?? null}
-            opciones={mensajes.map((m) => ({ valor: m.plantilla_id, etiqueta: m.asunto }))}
+            opciones={mensajes.map((m) => ({ valor: m.plantilla_id, etiqueta: tx(m.asunto) }))}
             onChange={(e) => {
               cambiar({ plantilla_id: e.target.value });
             }}
@@ -365,7 +370,8 @@ function Editor({
         <p className={estilos.previa}>
           Vista previa:{' '}
           <b>
-            Cuando {textoCuando(formulario.evento, diasValidos)} → enviar «{mensaje?.asunto ?? '—'}
+            Cuando {tx(textoCuando(formulario.evento, diasValidos))} → enviar «
+            {tx(mensaje?.asunto ?? '—')}
             ».
           </b>
         </p>
@@ -393,12 +399,15 @@ function Editor({
 
 /** Vista previa del mensaje en correo y en WhatsApp (P-113): los textos los define NOVIT. */
 function VistaMensaje({ mensaje, dias }: { mensaje: Mensaje; dias: number | null }) {
+  const tx = useTexto();
+  const deSalud = useMarca().tipo === 'iafas';
+  const ver = (texto: string) => vistaPrevia(tx(texto), dias, deSalud);
   return (
     <div className={estilos.vistas}>
       <figure className={estilos.vista} aria-label="Vista previa del correo">
         <figcaption className={estilos.vistaTitulo}>Correo</figcaption>
-        <p className={estilos.asunto}>{vistaPrevia(mensaje.asunto, dias)}</p>
-        <p className={estilos.cuerpo}>{vistaPrevia(mensaje.cuerpo_correo, dias)}</p>
+        <p className={estilos.asunto}>{ver(mensaje.asunto)}</p>
+        <p className={estilos.cuerpo}>{ver(mensaje.cuerpo_correo)}</p>
       </figure>
       <figure className={estilos.vista} aria-label="Vista previa del WhatsApp">
         <figcaption className={estilos.vistaTitulo}>WhatsApp</figcaption>
@@ -406,9 +415,7 @@ function VistaMensaje({ mensaje, dias }: { mensaje: Mensaje; dias: number | null
           <p className={estilos.cuerpo}>Este mensaje no tiene versión de WhatsApp.</p>
         ) : (
           <>
-            <p className={`${estilos.cuerpo} ${estilos.burbuja}`}>
-              {vistaPrevia(mensaje.cuerpo_whatsapp, dias)}
-            </p>
+            <p className={`${estilos.cuerpo} ${estilos.burbuja}`}>{ver(mensaje.cuerpo_whatsapp)}</p>
             {mensaje.whatsapp_aprobado ? null : (
               <p className={estilos.secundario}>
                 Aún sin aprobar por Meta: mientras tanto sale por correo.

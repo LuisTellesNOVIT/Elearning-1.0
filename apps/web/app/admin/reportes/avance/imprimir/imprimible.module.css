@@ -27,7 +27,7 @@
   border: 1px solid #dfe6ec;
   border-radius: 12px;
   background: #fff;
-  color: #1b3a4b;
+  color: var(--impreso-texto, #1b3a4b);
 }
 
 .documento > *,
@@ -50,7 +50,7 @@
 
 .escuela {
   font-weight: 800;
-  color: #1f6584;
+  color: var(--impreso-enlace, #1f6584);
 }
 
 .banda {
@@ -114,7 +114,7 @@
 .seccion {
   margin: 6px 0 8px;
   font-size: 1rem;
-  color: #1f6584;
+  color: var(--impreso-enlace, #1f6584);
 }
 
 .kpis {
@@ -136,13 +136,13 @@
 }
 
 .kpiPrimero {
-  background: #e6f3fb;
+  background: var(--tinte-suave, #e6f3fb);
 }
 
 .kpiTitulo {
   font-size: 0.6875rem;
   font-weight: 800;
-  color: #5a7184;
+  color: var(--impreso-apoyo, #5a7184);
 }
 
 .kpiValor {
@@ -152,7 +152,7 @@
 
 .kpiNota {
   font-size: 0.6875rem;
-  color: #5a7184;
+  color: var(--impreso-apoyo, #5a7184);
 }
 
 .desplazable {
@@ -176,14 +176,14 @@
   background: #f3f7fa;
   font-size: 0.6875rem;
   font-weight: 800;
-  color: #5a7184;
+  color: var(--impreso-apoyo, #5a7184);
 }
 
 .muestra,
 .vacio {
   margin: 6px 0 0;
   font-size: 0.75rem;
-  color: #5a7184;
+  color: var(--impreso-apoyo, #5a7184);
 }
 
 .ley {
@@ -202,7 +202,7 @@
   padding-top: 10px;
   border-top: 1px solid #dfe6ec;
   font-size: 0.6875rem;
-  color: #5a7184;
+  color: var(--impreso-apoyo, #5a7184);
 }
 
 .pie p {

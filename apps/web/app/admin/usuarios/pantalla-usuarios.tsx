@@ -1,4 +1,5 @@
 'use client';
+import { useTexto } from '../../../components/marca';
 import { Alerta, Pestanas } from '@novit/ui';
 import { useCallback, useEffect, useState } from 'react';
 import { type Perfil, PortalConSesion } from '../../../components/portal-con-sesion';
@@ -28,6 +29,7 @@ export function PantallaUsuarios() {
 }
 
 function ContenidoUsuarios({ perfil }: { perfil: Perfil }) {
+  const tx = useTexto();
   const [catalogos, setCatalogos] = useState<Catalogos>({ sedes: [], areas: [], puestos: [] });
   const [error, setError] = useState<string | null>(null);
 
@@ -38,9 +40,11 @@ function ContenidoUsuarios({ perfil }: { perfil: Perfil }) {
           setCatalogos({ sedes, areas, puestos });
         })
         .catch((e: unknown) => {
-          setError(e instanceof ErrorApi ? e.message : 'No pudimos cargar las sedes y puestos.');
+          setError(
+            e instanceof ErrorApi ? e.message : tx('No pudimos cargar las sedes y puestos.'),
+          );
         }),
-    [],
+    [tx],
   );
 
   useEffect(() => {
@@ -61,7 +65,7 @@ function ContenidoUsuarios({ perfil }: { perfil: Perfil }) {
         pestanas={[
           {
             id: 'usuarios',
-            etiqueta: 'Usuarios',
+            etiqueta: tx('Usuarios'),
             contenido: (
               <ListaUsuariosAdmin
                 sedes={catalogos.sedes}
@@ -73,7 +77,7 @@ function ContenidoUsuarios({ perfil }: { perfil: Perfil }) {
           },
           {
             id: 'estructura',
-            etiqueta: 'Sedes, áreas y puestos',
+            etiqueta: tx('Sedes, áreas y puestos'),
             contenido: (
               <Estructura
                 sedes={catalogos.sedes}

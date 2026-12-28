@@ -14,6 +14,7 @@ import {
   type ReporteCursos,
 } from './api';
 import estilos from './reportes.module.css';
+import { useTexto } from '../../../components/marca';
 
 /**
  * Pestañas «Por curso» y «Certificados y vencimientos» de Reportes (T-83 #438; P-178 #433, punto 4;
@@ -70,14 +71,16 @@ export const CertificadosYVencimientos = ({ empresaId }: { empresaId: string | n
 );
 
 function TablaCursos({ reporte: r }: { reporte: ReporteCursos }) {
+  const tx = useTexto();
   return (
     <Tarjeta titulo={`Avance y aprobación por curso (${numero(r.cursos.length)})`}>
       <p className={estilos.ayuda}>
-        Avance: trabajadores con el certificado vigente entre los que tienen el curso como
-        obligatorio. Aprobación: evaluaciones con nota aprobatoria entre las rendidas.
+        {tx(
+          'Avance: trabajadores con el certificado vigente entre los que tienen el curso como obligatorio. Aprobación: evaluaciones con nota aprobatoria entre las rendidas.',
+        )}
       </p>
       {r.cursos.length === 0 ? (
-        <p className={estilos.vacio}>Sin cursos con trabajadores matriculados.</p>
+        <p className={estilos.vacio}>{tx('Sin cursos con trabajadores matriculados.')}</p>
       ) : (
         <table className={`fs-tabla ${estilos.tabla ?? ''} ${estilos.tablaCursos ?? ''}`}>
           <thead>
@@ -130,6 +133,7 @@ const certificados = (n: number): string =>
   `${numero(n)} ${n === 1 ? 'certificado' : 'certificados'}`;
 
 function Certificados({ reporte: r }: { reporte: ReporteCertificados }) {
+  const tx = useTexto();
   const maximo = Math.max(1, ...r.por_mes.map((m) => m.cantidad));
   const ultimo = r.por_mes.at(-1)?.mes ?? '';
   return (
@@ -142,7 +146,7 @@ function Certificados({ reporte: r }: { reporte: ReporteCertificados }) {
           </li>
           <li className={estilos.porVencer}>
             <strong>{numero(r.por_vencer)}</strong> <span>Por vencer</span>
-            <small>en el plazo de alerta de la empresa</small>
+            <small>{tx('en el plazo de alerta de la empresa')}</small>
           </li>
           <li className={estilos.vencidos}>
             <strong>{numero(r.vencidos)}</strong> <span>Vencidos</span>

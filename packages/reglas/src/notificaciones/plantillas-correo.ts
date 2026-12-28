@@ -1,8 +1,10 @@
+import { marcaPorClave, type TipoAseguradora } from '../marcas/index.js';
 import type { Alcance } from '../permisos.js';
 import { eventoDeClave, type EventoAutomatizacion } from './automatizaciones.js';
 import {
   CATALOGO_CORREOS,
   type ConfigCorreo,
+  correoAplica,
   ejemploCorreo,
   type PlantillaCorreo,
 } from './catalogo-correos.js';
@@ -77,11 +79,17 @@ export function eventoDelCorreo(p: Pick<PlantillaCorreo, 'clave'>): EventoAutoma
   return eventoDeClave(p.clave);
 }
 
-/** RN-NOT-08: plantillas que ve cada alcance del permiso plantilla.gestionar. */
-export function plantillasVisibles(alcance: Alcance): PlantillaCorreo[] {
-  if (alcance === 'todo') return [...CATALOGO_CORREOS];
+/** RN-NOT-08: plantillas que ve cada alcance del permiso plantilla.gestionar, solo las que aplican. */
+export function plantillasVisibles(
+  alcance: Alcance,
+  tipo: TipoAseguradora = 'seguros',
+): PlantillaCorreo[] {
+  // T-173 (#626): con una compañía de salud elegida, el superadmin no ve los correos del SCTR.
+  if (alcance === 'todo') return CATALOGO_CORREOS.filter((p) => correoAplica(p.clave, tipo));
   if (alcance !== 'empresa' && alcance !== 'aseguradora') return [];
-  return CATALOGO_CORREOS.filter((p) => p.rol === 'todos' || duenoDelAjuste(p) === alcance);
+  return CATALOGO_CORREOS.filter(
+    (p) => correoAplica(p.clave, tipo) && (p.rol === 'todos' || duenoDelAjuste(p) === alcance),
+  );
 }
 
 /**
@@ -279,7 +287,7 @@ function sinFrasesAusentes(t: TextoCorreo, v: Readonly<Record<string, string>>):
 export function armarCorreoDePlantilla(
   p: PlantillaCorreo,
   plataforma: Pick<AjustePlataforma, 'asunto' | 'mensaje' | 'boton'> | null,
-  datos: Pick<CorreoParaArmar, 'variables' | 'webOrigen'>,
+  datos: Pick<CorreoParaArmar, 'variables' | 'webOrigen' | 'marca'>,
 ): CorreoArmado {
   const editado = textoDelCorreo(p, plataforma);
   const completo = variablesDeCorreo(
@@ -302,9 +310,10 @@ export function armarMuestraCorreo(
   p: PlantillaCorreo,
   plataforma: Pick<AjustePlataforma, 'asunto' | 'mensaje' | 'boton'> | null,
   webOrigen: string,
+  marca: string | null = null,
 ): CorreoArmado {
   const texto = textoDelCorreo(p, plataforma);
-  const variables = ejemploCorreo(p);
+  const variables = ejemploCorreo(p, marcaPorClave(marca));
   delete variables.enlace;
   const ruta = rutaDeMuestra(p.clave);
   if (ruta !== null) variables.enlace = `${webOrigen.replace(/\/$/, '')}${ruta}`;
@@ -320,6 +329,7 @@ export function armarMuestraCorreo(
     boton: personal ? null : texto.boton,
     variables,
     webOrigen,
+    marca,
   });
 }
 

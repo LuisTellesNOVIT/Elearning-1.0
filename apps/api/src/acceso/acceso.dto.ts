@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { MENSAJES_ACCESO } from '@novit/reglas';
+import { CLAVE_MARCA_REGEX, MENSAJES_ACCESO, TIPOS_ASEGURADORA } from '@novit/reglas';
 import {
   IsBoolean,
   IsEmail,
@@ -44,6 +44,15 @@ export class LoginDto {
   @ValidateIf((o: LoginDto) => o.empresa_id !== null)
   @IsUUID('all', { message: 'La empresa no es válida.' })
   empresa_id?: string | null;
+
+  @ApiPropertyOptional({
+    example: 'feseguros',
+    description:
+      'Clave de la marca de la ruta `/{marca}/ingresar` (T-172): solo busca cuentas de esa aseguradora. El superadmin vale en cualquiera.',
+  })
+  @IsOptional()
+  @Matches(CLAVE_MARCA_REGEX, { message: 'La marca no es válida.' })
+  marca?: string;
 }
 
 export class Verificar2faDto {
@@ -79,6 +88,15 @@ export class RecuperarDto {
   @IsEmail({}, { message: 'Ingresa un correo válido.' })
   @MaxLength(120, { message: 'Ingresa un correo válido.' })
   correo: string;
+
+  @ApiPropertyOptional({
+    example: 'feseguros',
+    description:
+      'Clave de la marca de la ruta `/{marca}/ingresar` (T-172): solo busca cuentas de esa aseguradora. El superadmin vale en cualquiera.',
+  })
+  @IsOptional()
+  @Matches(CLAVE_MARCA_REGEX, { message: 'La marca no es válida.' })
+  marca?: string;
 }
 
 export class RestablecerDto {
@@ -220,8 +238,43 @@ export class MensajeRespuesta {
 export class EmpresaPerfil {
   @ApiProperty({ format: 'uuid' }) id: string;
   @ApiProperty() razon_social: string;
+  @ApiProperty({
+    enum: ['cliente', 'plan_salud'],
+    description: 'Con la marca, decide los nombres del portal (RN-ORG-10).',
+  })
+  tipo: string;
   @ApiProperty({ nullable: true, type: String }) nombre_portal: string | null;
   @ApiProperty({ nullable: true, type: String }) logo_url: string | null;
+}
+
+/** T-172 (#625): la marca con la que trabaja la cuenta. */
+export class AseguradoraPerfil {
+  @ApiProperty({ example: 'feseguros' }) clave: string;
+  @ApiProperty({ enum: TIPOS_ASEGURADORA }) tipo: string;
+  @ApiProperty() razon_social: string;
+  @ApiProperty() nombre_portal: string;
+}
+
+export class IntegranteFamilia {
+  @ApiProperty({ format: 'uuid' }) id: string;
+  @ApiProperty() nombre: string;
+  @ApiProperty({
+    enum: ['conyuge', 'hijo', 'padre_madre', 'otro'],
+    nullable: true,
+    description: 'Nulo en el titular.',
+  })
+  parentesco: string | null;
+  @ApiProperty() cursos_aprobados: number;
+  @ApiProperty() cursos_en_curso: number;
+}
+
+export class FamiliaPerfil {
+  @ApiProperty() titular: boolean;
+  @ApiProperty({
+    type: [IntegranteFamilia],
+    description: 'El titular se ve a sí mismo y a su familia; los demás, solo a sí mismos.',
+  })
+  integrantes: IntegranteFamilia[];
 }
 
 export class PerfilRespuesta {
@@ -241,6 +294,14 @@ export class PerfilRespuesta {
   permisos: string[];
   @ApiProperty({ enum: ['trabajador', 'admin', 'consola'] }) portal: string;
   @ApiProperty({ type: EmpresaPerfil, nullable: true }) empresa: EmpresaPerfil | null;
+  @ApiProperty({ type: AseguradoraPerfil, nullable: true, description: 'Nulo en el superadmin.' })
+  aseguradora: AseguradoraPerfil | null;
+  @ApiProperty({
+    type: FamiliaPerfil,
+    nullable: true,
+    description: 'Solo si la cuenta es de una familia (T-172); si no, nulo.',
+  })
+  familia: FamiliaPerfil | null;
   @ApiProperty() debe_cambiar_password: boolean;
   // «Perfil › Mis datos» (HU-T12 #89, P-135 #256): sin editar salvo el correo y el celular.
   @ApiProperty({ nullable: true, type: String, description: '+519XXXXXXXX (RN-USR-04).' })

@@ -1,8 +1,9 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { registrarAuditoria, type TransaccionPrisma } from '@novit/db';
+import { MARCA_MUESTRA, registrarAuditoria, type TransaccionPrisma } from '@novit/db';
 import {
   avisoDeNivel,
   type ClaveInsignia,
+  conVocabulario,
   descripcionMovimiento,
   esColaboradorDestacado,
   estaAlDia,
@@ -274,12 +275,13 @@ export class LogrosService {
    * terminar de cargar para que las insignias de lo ya hecho se vean sin esperar al job de las 00:30.
    * Mismo proceso, sin avisos; deja la marca de registro_auditoria si aún no está, así el job no lo
    * repite. Correrlo otra vez no duplica nada (únicos de registro_puntos e insignia_usuario).
-   * `empresas` limita a esas empresas (pruebas).
+   * `empresas` limita a esas empresas; sin `dejarMarca` las demás siguen pendientes del job (T-172).
    */
   async retroactivoEnTransaccion(
     tx: TransaccionPrisma,
     ahora: Date,
     empresas?: readonly string[],
+    dejarMarca = true,
   ): Promise<ResumenRetroactivo> {
     const porEmpresa = empresas === undefined ? {} : { empresa_id: { in: [...empresas] } };
     const usuarios = await tx.usuario.findMany({
@@ -294,7 +296,10 @@ export class LogrosService {
       resumen.puntos += r.puntos;
       resumen.insignias += r.insignias;
     }
-    if ((await tx.registroAuditoria.count({ where: { accion: ACCION_RETROACTIVO } })) === 0) {
+    if (
+      dejarMarca &&
+      (await tx.registroAuditoria.count({ where: { accion: ACCION_RETROACTIVO } })) === 0
+    ) {
       await registrarAuditoria(tx, {
         accion: ACCION_RETROACTIVO,
         entidad: 'insignia',
@@ -390,6 +395,12 @@ export class LogrosService {
     return this.bd.conAlcance(alcance, async (tx) => {
       const total = await this.puntos.total(tx, usuarioId);
       const nivel = nivelPorPuntos(total);
+      const persona = await tx.usuario.findUnique({
+        where: { id: usuarioId },
+        select: { empresa: { select: { aseguradora: { select: { tipo: true } } } } },
+      });
+      // T-172 (#625): «Líder en prevención» o «Referente SST» no van en un plan de salud.
+      const decir = (texto: string) => conVocabulario(texto, persona?.empresa?.aseguradora.tipo);
       const racha = await rachaDe(tx, usuarioId, ahora, 520);
       const semanaActiva =
         (await tx.progresoLeccion.count({
@@ -418,15 +429,26 @@ export class LogrosService {
         },
       });
       const titulos = await titulosDeReferencias(tx, movimientos);
+      const titulo = (id: string | null): string | null => {
+        const leido = id === null ? null : (titulos.get(id) ?? null);
+        // En un plan de salud la ficha ya dice «Contenido de demostración».
+        return persona?.empresa?.aseguradora.tipo === 'iafas'
+          ? (leido?.replace(`${MARCA_MUESTRA} `, '') ?? null)
+          : leido;
+      };
       return {
         puntos: total,
-        nivel: { numero: nivel.nivel.numero, nombre: nivel.nivel.nombre, desde: nivel.nivel.desde },
+        nivel: {
+          numero: nivel.nivel.numero,
+          nombre: decir(nivel.nivel.nombre),
+          desde: nivel.nivel.desde,
+        },
         siguiente_nivel:
           nivel.siguiente === null
             ? null
             : {
                 numero: nivel.siguiente.numero,
-                nombre: nivel.siguiente.nombre,
+                nombre: decir(nivel.siguiente.nombre),
                 desde: nivel.siguiente.desde,
               },
         faltan: nivel.faltan,
@@ -436,8 +458,8 @@ export class LogrosService {
           const fecha = fechas.get(i.clave);
           return {
             clave: i.clave,
-            nombre: i.nombre,
-            descripcion: i.descripcion,
+            nombre: decir(i.nombre),
+            descripcion: decir(i.descripcion),
             obtenida: fecha !== undefined,
             obtenida_en: fecha?.toISOString() ?? null,
           };
@@ -449,7 +471,7 @@ export class LogrosService {
           motivo: m.motivo,
           puntos: m.puntos,
           descripcion: descripcionMovimiento(m.motivo, {
-            titulo: m.referencia_id === null ? null : (titulos.get(m.referencia_id) ?? null),
+            titulo: titulo(m.referencia_id),
             semana: m.semana?.toISOString().slice(0, 10) ?? null,
           }),
           creado_en: m.creado_en.toISOString(),

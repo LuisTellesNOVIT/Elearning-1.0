@@ -5,7 +5,7 @@ import { rutaCurso } from '../../../../../../lib/cursos';
 import { rutaReproducir } from '../../../../../../lib/reproductor';
 
 export const metadata: Metadata = {
-  title: 'Lección · Escuela de Prevención',
+  title: 'Lección',
   robots: { index: false, follow: false },
 };
 

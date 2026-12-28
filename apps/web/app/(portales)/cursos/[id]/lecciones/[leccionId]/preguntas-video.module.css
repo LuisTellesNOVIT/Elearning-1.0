@@ -94,7 +94,7 @@
   width: 26px;
   height: 26px;
   padding: 0;
-  color: #0b2a3a;
+  color: var(--color-noche);
   font-size: 0.875rem;
   font-weight: 800;
   line-height: 1;
@@ -120,7 +120,7 @@
   grid-area: video;
   place-items: center;
   padding: 16px;
-  background: rgb(11 42 58 / 62%);
+  background: rgb(var(--rgb-noche) / 62%);
 }
 
 .ventana {

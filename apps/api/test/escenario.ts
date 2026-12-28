@@ -1,5 +1,7 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import type { PrismaClient } from '@novit/db';
+import { claveDeMarca } from './datos-acceso.js';
+import { CABECERA_USUARIO_PRUEBA } from './utilidades.js';
 
 /**
  * Datos de prueba de HU-A02 (#60), creados como dueño de las tablas (sin RLS) con identificadores
@@ -8,6 +10,8 @@ import type { PrismaClient } from '@novit/db';
 export interface Escenario {
   sufijo: string;
   feseguros: string;
+  /** Clave de FeSeguros, para `X-Marca`. */
+  marca: string;
   otraAseguradora: string;
   andina: string;
   arequipa: string;
@@ -219,6 +223,7 @@ export async function crearEscenario(bd: PrismaClient): Promise<Escenario> {
   return {
     sufijo,
     feseguros,
+    marca: await claveDeMarca(bd, feseguros),
     otraAseguradora,
     andina,
     arequipa,
@@ -230,3 +235,9 @@ export async function crearEscenario(bd: PrismaClient): Promise<Escenario> {
     correo,
   };
 }
+
+/** Cabeceras de quien consulta. El superadmin trabaja con una compañía a la vez (T-173 #626). */
+export const cabecerasDe = (e: Escenario, usuarioId: string): Record<string, string> => ({
+  [CABECERA_USUARIO_PRUEBA]: usuarioId,
+  ...(usuarioId === e.usuarios.superadmin ? { 'X-Marca': e.marca } : {}),
+});

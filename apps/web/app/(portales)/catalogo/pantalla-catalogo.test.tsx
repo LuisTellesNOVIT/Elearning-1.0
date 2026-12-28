@@ -11,7 +11,10 @@ vi.mock('../../../components/portal-con-sesion', () => import('../../../pruebas/
 
 // T-85 (#440): la búsqueda de la cabecera llega en `?q=`.
 const url = vi.hoisted(() => ({ busqueda: '' }));
-vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(url.busqueda) }));
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/catalogo',
+  useSearchParams: () => new URLSearchParams(url.busqueda),
+}));
 
 const categoria = { id: 'c1', nombre: 'Seguridad' };
 const curso = (id: string, titulo: string, duracion_min: number, obligatorio: boolean) =>

@@ -2,6 +2,7 @@
 import { Alerta, Boton } from '@novit/ui';
 import { type SubmitEvent, useId, useState } from 'react';
 import { ErrorApi, type Importacion, pedir } from './api';
+import { useMarca, useTexto } from '../../../components/marca';
 
 const ESPERA_MS = 1500;
 const MAXIMO_CONSULTAS = 200;
@@ -16,6 +17,8 @@ const esperar = (ms: number) =>
  * filas. Las filas se validan en cola; al terminar se muestra el resultado y el Excel de errores.
  */
 export function ImportarUsuarios({ alTerminar }: { alTerminar: () => void }) {
+  const tx = useTexto();
+  const marca = useMarca();
   const idArchivo = useId();
   const [subiendo, setSubiendo] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -58,12 +61,13 @@ export function ImportarUsuarios({ alTerminar }: { alTerminar: () => void }) {
         Importar usuarios
       </h2>
       <p className="fs-campo__ayuda">
-        Completa una fila por trabajador en la hoja Usuarios. Solo se acepta la plantilla oficial
-        .xlsx, hasta 5,000 filas por carga. Las filas con error no se importan.
+        {tx(
+          'Completa una fila por trabajador en la hoja Usuarios. Solo se acepta la plantilla oficial .xlsx, hasta 5,000 filas por carga. Las filas con error no se importan.',
+        )}
       </p>
       <a
         className="fs-boton fs-boton--secundario"
-        href="/plantillas/plantilla-usuarios.xlsx"
+        href={`/plantillas/plantilla-usuarios${marca.tipo === 'iafas' ? `-${marca.clave}` : ''}.xlsx`}
         download
       >
         Descargar plantilla

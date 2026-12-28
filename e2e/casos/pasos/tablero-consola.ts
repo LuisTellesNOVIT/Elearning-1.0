@@ -180,7 +180,7 @@ Cuando(
       cumplimiento: await valorIndicador(page, 'Cumplimiento general'),
     };
     // Superadmin con su app autenticadora registrada; entra con el login real, no con la cookie.
-    const sa = await superadminEnNavegador(page);
+    const sa = await superadminEnNavegador(page, exigir(e.andina, 'Empresa Andina'));
     e.superadmin = sa;
     await ingresarConCodigo(page, sa.email, sa.password, () =>
       Promise.resolve(codigoTotp(sa.totp)),
@@ -261,8 +261,8 @@ Entonces(
     const llegada = exigir(estado(mundo).llegadaSuperadmin, 'la llegada del superadmin');
     expect(llegada.url).toBe('/consola/tablero');
     expect(llegada.intro).toContain('todas las empresas');
-    // Ve las empresas de las dos aseguradoras.
+    // T-173 (#626): las de la compañía elegida; Minera del Sur es de la otra y no se mezcla.
     expect(llegada.andina).toBe(1);
-    expect(llegada.minera).toBe(1);
+    expect(llegada.minera).toBe(0);
   },
 );

@@ -2,7 +2,7 @@
 
 NOVIT Learning · Escuela de Prevención FeSeguros · versión 2.3 · 12 de diciembre de 2026
 
-72 enums de PostgreSQL derivados del modelo, con la descripción de cada valor.
+75 enums de PostgreSQL derivados del modelo, con la descripción de cada valor.
 
 ## 1. Roles
 
@@ -26,6 +26,35 @@ Usado en: `aseguradora.estado`
 | --- | --- |
 | `activa` |  |
 | `suspendida` |  |
+
+### `aseguradora_tipo`
+
+Usado en: `aseguradora.tipo`
+
+| Valor | Significado |
+| --- | --- |
+| `seguros` | Compañía de seguros: empresas, trabajadores, supervisores y SCTR |
+| `iafas` | Institución de aseguramiento en salud: planes, afiliados y asesores de salud. Sin SCTR ni Emifast (T-172 #625) |
+
+### `empresa_tipo`
+
+Usado en: `empresa.tipo`
+
+| Valor | Significado |
+| --- | --- |
+| `cliente` | Empresa asegurada, con RUC y rubro |
+| `plan_salud` | Plan de una IAFAS, sin RUC, rubro ni póliza SCTR (T-172 #625) |
+
+### `parentesco`
+
+Usado en: `usuario.parentesco`
+
+| Valor | Significado |
+| --- | --- |
+| `conyuge` | Cónyuge o conviviente |
+| `hijo` | Hijo o hija mayor de edad |
+| `padre_madre` | Padre o madre |
+| `otro` |  |
 
 ### `empresa_rubro`
 
@@ -152,6 +181,7 @@ Usado en: `curso.estado`
 | `borrador` | En edición; no aparece en el catálogo y se puede eliminar (decisión #157) |
 | `publicado` | En el catálogo y admite matrículas; los cambios de contenido de sus lecciones crean versión (decisiones #157 y #158) |
 | `archivado` | No admite matrículas nuevas y mantiene las existentes; se puede volver a publicar (RN-CUR-04, decisión #157) |
+| `anunciado` | «Próximamente»: se ve en el catálogo y en su ficha; no admite matrículas ni abre lecciones, y no exige los requisitos de publicación (RN-CUR-04, T-172 #625) |
 
 ### `leccion_tipo`
 
@@ -804,14 +834,14 @@ Matriz aprobada por NOVIT (decisión #58). Sin roles personalizados (decisión #
 | `evaluacion.configurar` | — | — | empresa | — | todo | GET · PUT /cursos/{id}/evaluacion | Igual que banco.gestionar: en cursos del catálogo general, 403 SIN_PERMISO al admin_empresa (decisión #176). |
 | `evaluacion.intento_extra` | — | — | empresa | — | todo | POST /matriculas/{id}/intento-extra |  |
 | `evaluacion.anular_intento` | — | — | empresa | — | todo | POST /intentos/{id}/anular | Derivada de la columna Roles de la API (método de la decisión #6). |
-| `calificacion.ver` | — | sede | empresa | aseguradora | todo | GET /calificaciones/resumen, GET /calificaciones |  |
-| `calificacion.exportar` | — | — | empresa | aseguradora | todo | POST /calificaciones/exportaciones, GET /exportaciones/{id} | Para el admin_aseguradora y el superadmin la exportación es de una empresa, con empresa_id; solo quien la pidió ve GET /exportaciones/{id} (P-99 #197, P-128 #231). |
+| `calificacion.ver` | — | sede | empresa | aseguradora | todo | GET /calificaciones/resumen, GET /calificaciones | En una IAFAS, RN-SEG-15 limita lo que ven el admin de empresa y el supervisor (T-172 #625). |
+| `calificacion.exportar` | — | — | empresa | aseguradora | todo | POST /calificaciones/exportaciones, GET /exportaciones/{id} | Para el admin_aseguradora y el superadmin la exportación es de una empresa, con empresa_id; solo quien la pidió ve GET /exportaciones/{id} (P-99 #197, P-128 #231). En una IAFAS, RN-SEG-15 limita lo que ven el admin de empresa y el supervisor (T-172 #625). |
 | `encuesta.configurar` | — | — | empresa | — | todo | GET · PUT /encuestas/actual, GET · POST · PATCH · DELETE /encuestas/categorias |  |
-| `encuesta.ver_resultados` | — | — | empresa | aseguradora (solo promedios, NPS e informe) | todo | GET /encuestas/resultados, POST /encuestas/informe | Sin comentarios ni respuestas individuales para la aseguradora. |
+| `encuesta.ver_resultados` | — | — | empresa | aseguradora (solo promedios, NPS e informe) | todo | GET /encuestas/resultados, POST /encuestas/informe | Sin comentarios ni respuestas individuales para la aseguradora. En una IAFAS, RN-SEG-15 limita lo que ven el admin de empresa y el supervisor (T-172 #625). |
 | `comunidad.moderar` | comunidades que modera | sede | empresa | — | — | GET · PATCH /reportes-contenido | El supervisor modera solo en su sede (decisión #44), es decir, las comunidades de tipo sede de las sedes de sus roles (usuario_rol.sede_id; todas si tiene varias), aunque no sea miembro (P-158, #322); en las de tema y de curso es un miembro más, salvo que el admin lo nombre moderador (P-132, #253); el trabajador, solo en las comunidades donde es moderador (miembro_comunidad.rol = moderador). Nadie resuelve los reportes de su propio contenido: 403 SIN_PERMISO (decisión #113). |
 | `comunidad.gestionar` | — | — | empresa | — | — | POST · PATCH · DELETE /comunidades, GET · POST · DELETE /comunidades/{id}/miembros, GET · POST · DELETE /comunidades/{id}/moderadores | Derivada de la columna Roles de la API (método de la decisión #6); la API no da este permiso al superadmin. |
-| `reporte.ver` | — | sede | empresa | aseguradora | todo | GET /reportes/avance, GET /reportes/cursos, GET /reportes/certificados, GET /repasos/resultados, GET /practicas/reporte |  |
-| `tablero.ver` | — | sede | empresa | aseguradora | todo | GET /tablero | Derivada de la columna Roles de la API (método de la decisión #6). |
+| `reporte.ver` | — | sede | empresa | aseguradora | todo | GET /reportes/avance, GET /reportes/cursos, GET /reportes/certificados, GET /repasos/resultados, GET /practicas/reporte | En una IAFAS, RN-SEG-15 limita lo que ven el admin de empresa y el supervisor (T-172 #625). |
+| `tablero.ver` | — | sede | empresa | aseguradora | todo | GET /tablero | Derivada de la columna Roles de la API (método de la decisión #6). En una IAFAS, RN-SEG-15 limita lo que ven el admin de empresa y el supervisor (T-172 #625). |
 | `reporte.programar` | — | — | empresa | — | todo | GET · POST · DELETE /reportes/programados |  |
 | `lead.gestionar` | — | — | — | aseguradora | todo | GET /leads, GET /leads/{id}, PATCH /leads/{id}, POST /leads/{id}/notas, POST /leads/{id}/convertir, GET /leads/exportar.csv | GET /leads/{id}, P-137 (#258). El superadmin reasigna, pero no queda como asesor (P-137, #258). |
 | `integracion.gestionar` | — | — | — | — | todo | GET /integraciones, PATCH /integraciones/{tipo}, POST /integraciones/{tipo}/probar · /rotar · /revelar, POST /integraciones/emifast/sincronizar, GET /integraciones/emifast/sincronizaciones | «Mostrar» exige además 2FA de menos de 10 minutos (RN-SEG-11). |
@@ -823,14 +853,14 @@ Matriz aprobada por NOVIT (decisión #58). Sin roles personalizados (decisión #
 | `empresa.configurar` | — | — | empresa | aseguradora | todo | PATCH /empresas/{id}, GET · PUT · DELETE /repasos/configuracion, GET · PUT · DELETE /practicas/configuracion | No edita los colores ni la marca de la aseguradora (RN-ORG-07). Incluye el logo de la empresa, con auditoría (P-117, #216). |
 | `empresa.suspender` | — | — | — | — | todo | POST /empresas/{id}/suspender | Solo el superadmin suspende o reactiva empresas. Suspender exige motivo (P-136, #257). |
 | `organizacion.gestionar` | — | — | empresa | — | todo | POST · PATCH · DELETE /sedes · /areas · /puestos | La lectura (GET) la tienen también el supervisor y el admin_aseguradora según su alcance; el supervisor ve todas las áreas y puestos de su empresa. |
-| `usuario.ver` | — | sede | empresa | aseguradora | todo | GET /usuarios |  |
+| `usuario.ver` | — | sede | empresa | aseguradora | todo | GET /usuarios | En una IAFAS, RN-SEG-15 limita lo que ven el admin de empresa y el supervisor (T-172 #625). |
 | `ruta.gestionar` | — | — | empresa | — | todo | GET · POST · PATCH /rutas, POST /rutas/{id}/asignaciones, GET /rutas/{id}/asignaciones, DELETE /rutas/{id}/asignaciones/{asignacion_id} | P-111 (#210). |
-| `matricula.gestionar` | — | — | empresa | — | todo | POST /matriculas, GET /cursos/{id}/matriculas | GET /cursos/{id}/matriculas, decisión #182. |
-| `certificado.ver` | propio | — | empresa | — | todo | GET /certificados/{id}/pdf, GET /certificados, POST /certificados/{id}/reenviar | La lista y el reenvío del admin, sin dárselos al supervisor ni al admin_aseguradora (P-98, #196). |
+| `matricula.gestionar` | — | — | empresa | — | todo | POST /matriculas, GET /cursos/{id}/matriculas | GET /cursos/{id}/matriculas, decisión #182. En una IAFAS, RN-SEG-15 limita lo que ven el admin de empresa y el supervisor (T-172 #625). |
+| `certificado.ver` | propio | — | empresa | — | todo | GET /certificados/{id}/pdf, GET /certificados, POST /certificados/{id}/reenviar | La lista y el reenvío del admin, sin dárselos al supervisor ni al admin_aseguradora (P-98, #196). En una IAFAS, RN-SEG-15 limita lo que ven el admin de empresa y el supervisor (T-172 #625). |
 | `automatizacion.gestionar` | — | — | empresa | — | todo | GET · POST · PATCH /automatizaciones, GET /envios, POST /recordatorios | POST /recordatorios: recordatorio manual de Usuarios, Reportes y Certificados (RN-NOT-07, T-79 #434, P-180 #443). |
 | `plantilla.gestionar` | — | — | empresa | aseguradora | todo | GET · PATCH /plantillas-correo, PATCH /plantillas-correo/{clave}, POST /plantillas-correo/{clave}/prueba, POST /plantillas-correo/{clave}/restablecer, PATCH /plantillas-correo/modo-pruebas, GET /plantillas-correo/historial | Correos por rol (RN-NOT-08, T-135 #562). El texto, restablecer, el modo de pruebas y el historial, solo el superadmin. |
 | `practica.registrar` | — | sede | empresa | — | — | GET /practicas, GET /practicas/{usuario_id}/{curso}, POST /practicas | Nadie registra la suya; la de un supervisor, solo el admin de empresa (RN-PRA-05). La clave la agregó T-170 (#621) con su migración. |
-| `reporte.exportar` | — | — | empresa | aseguradora | todo | POST /reportes/avance/pdf, GET /reportes/cumplimiento-sunafil, POST /reportes/avance/excel | El supervisor no exporta (P-101, #199). Para el admin_aseguradora la exportación es de una empresa, con empresa_id (P-99, #197). |
+| `reporte.exportar` | — | — | empresa | aseguradora | todo | POST /reportes/avance/pdf, GET /reportes/cumplimiento-sunafil, POST /reportes/avance/excel | El supervisor no exporta (P-101, #199). Para el admin_aseguradora la exportación es de una empresa, con empresa_id (P-99, #197). En una IAFAS, RN-SEG-15 limita lo que ven el admin de empresa y el supervisor (T-172 #625). |
 | `activacion.ver` | — | sede | empresa | aseguradora | todo | GET /activacion/resumen, GET /activacion/trabajadores, GET /activacion/solicitudes |  |
 | `activacion.desbloquear` | — | — | empresa | — | todo | POST /activacion/trabajadores/{usuario_id}/desbloquear |  |
 | `activacion.reenviar_enlace` | — | sede | empresa | — | — | POST /activacion/trabajadores/{usuario_id}/reenviar-enlace |  |

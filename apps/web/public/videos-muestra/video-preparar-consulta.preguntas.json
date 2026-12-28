@@ -1,0 +1,38 @@
+[
+  {
+    "momento": 17.9,
+    "pregunta": "Tomas cápsulas de maca. ¿Las pones en tu lista?",
+    "opciones": [
+      "No, porque son naturales",
+      "Sí, igual que las medicinas",
+      "Solo si me las recetaron"
+    ],
+    "correcta": 1,
+    "bien": "Vitaminas y hierbas también pueden chocar con una medicina.",
+    "mal": "Sí van: lo natural también puede chocar con una medicina."
+  },
+  {
+    "momento": 37.4,
+    "pregunta": "No entendiste lo que te explicó el médico. ¿Qué haces?",
+    "opciones": [
+      "Le pido que me lo explique otra vez",
+      "Digo que sí y lo busco al llegar a casa",
+      "Le pregunto a la persona de la caja"
+    ],
+    "correcta": 0,
+    "bien": "Repetirlo con tus palabras confirma que quedó claro.",
+    "mal": "Pregunta ahí mismo. Es tu derecho entender."
+  },
+  {
+    "momento": 44.1,
+    "pregunta": "Tu resultado tiene un número marcado. ¿Qué haces?",
+    "opciones": [
+      "Lo busco en internet y decido",
+      "Lo guardo si me siento bien",
+      "Lo llevo a mi médico"
+    ],
+    "correcta": 2,
+    "bien": "Un número solo se entiende junto con tu historia.",
+    "mal": "Llévalo a tu médico: él conoce tu historia."
+  }
+]

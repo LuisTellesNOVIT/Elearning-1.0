@@ -3,7 +3,7 @@ import { PantallaCatalogo } from './pantalla-catalogo';
 import { PrecargaApi } from '../../../components/precarga-api';
 
 export const metadata: Metadata = {
-  title: 'Catálogo · Escuela de Prevención',
+  title: 'Catálogo',
   robots: { index: false, follow: false },
 };
 

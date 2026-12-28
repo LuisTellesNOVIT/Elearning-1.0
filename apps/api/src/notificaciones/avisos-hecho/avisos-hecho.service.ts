@@ -4,6 +4,7 @@ import {
   concordar,
   enlaceDelCorreo,
   fechaCorta,
+  nivelPrivacidad,
   plantillaCorreo,
   rutaDelCorreo,
 } from '@novit/reglas';
@@ -351,7 +352,7 @@ async function sinIntentos(
   tx: TransaccionPrisma,
   matriculaIds: readonly string[],
 ): Promise<Aviso[]> {
-  const matriculas = await tx.matricula.findMany({
+  const leidas = await tx.matricula.findMany({
     where: { id: { in: [...matriculaIds] }, estado: 'desaprobado', usuario: ACTIVO },
     select: {
       id: true,
@@ -359,8 +360,18 @@ async function sinIntentos(
       curso_id: true,
       intentos_usados: true,
       usuario: { select: PERSONA },
-      curso: { select: { titulo: true } },
+      curso: { select: { titulo: true, sensible: true } },
+      empresa: { select: { tipo: true, aseguradora: { select: { tipo: true } } } },
     },
+  });
+  // RN-SEG-15: el aviso dice quién no aprobó y qué curso; de uno reservado no sale.
+  const matriculas = leidas.filter((m) => {
+    const nivel = nivelPrivacidad({
+      alcance: 'empresa',
+      tipo_aseguradora: m.empresa.aseguradora.tipo,
+      tipo_empresa: m.empresa.tipo,
+    });
+    return nivel === 'detalle' || (nivel === 'sensibles' && !m.curso.sensible);
   });
   if (matriculas.length === 0) return [];
   const responsables = await tx.usuario.findMany({

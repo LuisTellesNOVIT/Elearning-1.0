@@ -8,8 +8,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { configurarAplicacion } from '../src/aplicacion.js';
 import { AppModule } from '../src/app.module.js';
 import { crearCategoria, crearCurso } from './cursos-apoyo.js';
-import { crearEscenario, type Escenario } from './escenario.js';
-import { CABECERA_USUARIO_PRUEBA, configuracionDePrueba, tokenDesdeBase } from './utilidades.js';
+import { cabecerasDe, crearEscenario, type Escenario } from './escenario.js';
+import { configuracionDePrueba, tokenDesdeBase } from './utilidades.js';
 
 // T-49 (#340, P-161 #339): GET /gestion/scorm contra PostgreSQL, con la RLS (#52) y la API conectada
 // como novit_api. Cubre CP-CUR-18, RN-CUR-10 y RN-SEG-08 (aislamiento entre empresas y permisos).
@@ -189,7 +189,7 @@ describe('T-49 · Contenido SCORM del admin (#340, P-161)', () => {
   });
 
   const como = (usuarioId: string) => (ruta: string) =>
-    request(servidor).get(`/v1${ruta}`).set(CABECERA_USUARIO_PRUEBA, usuarioId);
+    request(servidor).get(`/v1${ruta}`).set(cabecerasDe(e, usuarioId));
 
   it('CP-CUR-18: el admin ve los paquetes de su empresa con curso, lección, versión, tamaño, fecha y estado', async () => {
     const r = await como(e.usuarios.adminAndina)('/gestion/scorm');

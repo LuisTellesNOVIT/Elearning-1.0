@@ -192,3 +192,93 @@ Característica: Acceso y seguridad
     Entonces Rosa ve a los trabajadores de Planta Lima
     Y Rosa ve sus propios cursos
     Y El supervisor sin rol trabajador recibe 403
+
+  @CP-SEG-23 @alta
+  Escenario: Nivel de privacidad según el rol y la empresa
+    Dado una aseguradora de seguros y una IAFAS con un plan y una empresa cliente
+    Cuando Consulta la API con cada rol
+    Entonces En seguros todos ven el detalle
+    Y En un plan, el admin y el supervisor ven solo cantidades de los cursos sensibles
+    Y En una empresa cliente ven solo cantidades de todos los cursos
+
+  @CP-SEG-24 @alta
+  Escenario: En un plan solo se reservan los cursos sensibles
+    Dado un plan con un curso sensible y uno corriente
+    Cuando Consulta los cursos del plan
+    Entonces El corriente sale con su detalle
+    Y Del sensible salen solo las cifras
+
+  @CP-SEG-25 @alta
+  Escenario: Con menos de 5 personas no hay número
+    Dado un grupo de 30 con un curso sensible de 4 personas y otro de 12, de las que faltan 3, y un grupo de 12 en que todos llevan el sensible
+    Cuando Consulta sus cifras
+    Entonces En el primero dice «Menos de 5 personas»
+    Y En el segundo dice cuántas lo llevan y, en cuántas terminaron, «No se muestra por privacidad»; en el tercero no dice cuántas lo llevan
+
+  @CP-SEG-26 @alta
+  Escenario: Las cifras de una empresa cliente no se deducen
+    Dado una empresa cliente con familiares y un curso con menos de 5 personas
+    Cuando Suma y resta las cifras de sus cursos y sus totales
+    Entonces Los familiares no entran a las cifras de los cursos
+    Y El curso con menos de 5 no entra a ningún total
+    Y Si un solo curso queda sin dato, también se reserva el siguiente más pequeño
+
+  @CP-SEG-27 @alta
+  Escenario: El curso sensible no aparece en ninguna salida
+    Dado un plan de salud con 13 afiliados en un curso sensible (7 lo terminaron) y en uno corriente
+    Cuando Consulta calificaciones, certificados, perfil, tablero, reportes, rutas, encuestas, repasos, prácticas, reseñas, envíos y comunidades
+    Entonces Ninguna respuesta nombra el curso sensible ni a quien lo lleva
+    Y El curso corriente sale con sus 13 personas
+
+  @CP-SEG-28 @alta
+  Escenario: Cantidades del curso sensible
+    Dado un plan de salud con 13 afiliados en un curso sensible (7 lo terminaron) y en uno corriente
+    Cuando Consulta GET /v1/reportes/cursos-privados
+    Entonces Dice que 7 lo terminaron y no cuántas lo llevan, porque son todas las del plan
+    Y El mensaje es «Por privacidad, este curso muestra solo cantidades.»
+
+  @CP-SEG-29 @alta
+  Escenario: Registros reservados de otra persona
+    Dado un plan de salud con 13 afiliados en un curso sensible (7 lo terminaron) y en uno corriente
+    Cuando Pide el PDF y el reenvío de un certificado del curso sensible
+    Y Da un intento extra en una matrícula de ese curso
+    Y Abre la comunidad de ese curso
+    Entonces Todo responde 404
+
+  @CP-SEG-30 @alta
+  Escenario: El afiliado ve todo lo suyo
+    Dado un plan de salud con 13 afiliados en un curso sensible (7 lo terminaron) y en uno corriente
+    Cuando Consulta GET /v1/me/matriculas
+    Y Consulta GET /v1/me/certificados
+    Entonces Ve el curso sensible, su avance y su certificado
+
+  @CP-SEG-31 @alta
+  Escenario: La administradora de la IAFAS y NOVIT conservan el detalle
+    Dado un plan de salud con 13 afiliados en un curso sensible (7 lo terminaron) y en uno corriente
+    Cuando Consulta las calificaciones del curso sensible
+    Entonces Ve a cada persona con su nota
+
+  @CP-SEG-32 @alta
+  Escenario: La empresa cliente no ve cursos, notas ni familiares
+    Dado una empresa cliente con 12 titulares en dos cursos, 6 los terminaron, y un familiar
+    Cuando Consulta las mismas salidas de CP-SEG-27
+    Y Abre la ficha del familiar
+    Entonces Ninguna respuesta nombra un curso junto a una persona ni al familiar
+    Y La ficha del familiar responde 404
+
+  @CP-SEG-33 @alta
+  Escenario: La empresa cliente ve cantidades
+    Dado una empresa cliente con 12 titulares en dos cursos, 6 los terminaron, y un familiar
+    Cuando Abre la ficha de un titular
+    Y Consulta GET /v1/reportes/cursos-privados y los resultados de la encuesta
+    Y Matricula a una persona y pide el Excel de calificaciones
+    Entonces Por persona ve cuántos cursos tiene y cuántos terminó
+    Y En el curso corriente ve 12 personas y 6 que terminaron; en el sensible, solo las 6; y de los familiares «Menos de 5 personas»
+    Y La encuesta no muestra comentarios
+    Y Matricular y exportar responden 403
+
+  @CP-SEG-34 @alta
+  Escenario: En seguros no cambia nada
+    Dado una empresa cliente de una aseguradora de seguros con 13 trabajadores en un curso
+    Cuando Consulta calificaciones, perfil, avance, certificados y matriculados
+    Entonces Ve a cada persona con su curso, su nota y su certificado

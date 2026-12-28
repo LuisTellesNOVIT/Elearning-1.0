@@ -17,8 +17,8 @@ import type { ColasMemoria } from '../src/infraestructura/colas/colas-memoria.js
 import { SERVICIO_COLAS } from '../src/infraestructura/colas/servicio-colas.js';
 import { RELOJ_NOTIFICACIONES } from '../src/notificaciones/notificaciones.service.js';
 import { crearCategoria, crearCurso, type CursoCreado } from './cursos-apoyo.js';
-import { crearEscenario, type Escenario } from './escenario.js';
-import { CABECERA_USUARIO_PRUEBA, configuracionDePrueba, tokenDesdeBase } from './utilidades.js';
+import { cabecerasDe, crearEscenario, type Escenario } from './escenario.js';
+import { configuracionDePrueba, tokenDesdeBase } from './utilidades.js';
 
 // HU-A11 · Encuestas, lado admin (#82) contra PostgreSQL real, con la RLS y la API como novit_api:
 // GET · PUT /encuestas/actual, /encuestas/categorias, GET /encuestas/resultados, POST
@@ -141,16 +141,14 @@ describe('HU-A11 · Encuestas, lado admin (#82)', () => {
   });
 
   const como = (usuario: string) => ({
-    get: (ruta: string) =>
-      request(servidor).get(`/v1${ruta}`).set(CABECERA_USUARIO_PRUEBA, usuario),
+    get: (ruta: string) => request(servidor).get(`/v1${ruta}`).set(cabecerasDe(e, usuario)),
     post: (ruta: string, cuerpo: object = {}) =>
-      request(servidor).post(`/v1${ruta}`).set(CABECERA_USUARIO_PRUEBA, usuario).send(cuerpo),
+      request(servidor).post(`/v1${ruta}`).set(cabecerasDe(e, usuario)).send(cuerpo),
     put: (ruta: string, cuerpo: object = {}) =>
-      request(servidor).put(`/v1${ruta}`).set(CABECERA_USUARIO_PRUEBA, usuario).send(cuerpo),
+      request(servidor).put(`/v1${ruta}`).set(cabecerasDe(e, usuario)).send(cuerpo),
     patch: (ruta: string, cuerpo: object = {}) =>
-      request(servidor).patch(`/v1${ruta}`).set(CABECERA_USUARIO_PRUEBA, usuario).send(cuerpo),
-    delete: (ruta: string) =>
-      request(servidor).delete(`/v1${ruta}`).set(CABECERA_USUARIO_PRUEBA, usuario),
+      request(servidor).patch(`/v1${ruta}`).set(cabecerasDe(e, usuario)).send(cuerpo),
+    delete: (ruta: string) => request(servidor).delete(`/v1${ruta}`).set(cabecerasDe(e, usuario)),
   });
   const error = (r: request.Response) => (r.body as CuerpoError).error;
   const maria = () => como(e.usuarios.adminAndina);

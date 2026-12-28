@@ -31,6 +31,8 @@ interface Datos {
   };
   pasos: { parte?: 1 | 2; intro: string; pasos: { titulo: string; texto: string }[] };
   decidir: {
+    /** Frase de entrada; los cursos de salud hablan de la familia (T-174 #627). */
+    intro?: string;
     decisiones: {
       pregunta: string;
       opciones: { texto: string; correcta: boolean; porque: string }[];
@@ -72,7 +74,7 @@ export function ejerciciosDe(codigo: string): Ejercicio[] {
       titulo: muestra('Ejercicio: Decide y mira'),
       duracion_min: 3,
       contenido_texto: [
-        '<p>Dos decisiones que te protegen a ti y a tu equipo:</p>',
+        `<p>${d.decidir.intro ?? 'Dos decisiones que te protegen a ti y a tu equipo:'}</p>`,
         lista(
           d.decidir.decisiones.map(({ pregunta, opciones }) => {
             const bien = opciones.find((o) => o.correcta);

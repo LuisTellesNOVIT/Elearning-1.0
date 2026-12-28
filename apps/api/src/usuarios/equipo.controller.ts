@@ -10,7 +10,7 @@ import {
 } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { IdPipe } from '../comun/id-pipe.js';
-import { AlcanceActual, RequierePermiso } from '../seguridad/decoradores.js';
+import { AlcanceActual, RequierePermiso, SinMarca } from '../seguridad/decoradores.js';
 import type { AlcanceSolicitud } from '../seguridad/sesion.js';
 import {
   AltaMiembroEquipoRespuesta,
@@ -29,6 +29,7 @@ const ip = (req: Request): string | null => req.ip ?? null;
  * admin_aseguradora ni superadmin responde 404 NO_ENCONTRADO.
  */
 @ApiTags('usuarios')
+@SinMarca()
 @Controller('consola/usuarios')
 export class EquipoController {
   constructor(private readonly servicio: EquipoService) {}

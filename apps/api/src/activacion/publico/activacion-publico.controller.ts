@@ -48,6 +48,7 @@ import {
   IdentidadRespuesta,
   MensajePublico,
   PinDto,
+  RecuperarPinDto,
   RestablecerPinDto,
   SolicitudCreadaRespuesta,
   SolicitudDto,
@@ -370,8 +371,8 @@ export class RecuperacionPinController {
   })
   @ApiAcceptedResponse({ type: MensajePublico })
   @ApiTooManyRequestsResponse({ description: `LIMITE: «${MENSAJES_ACTIVACION.limiteCodigos}»` })
-  async recuperar(@Body() dto: DocumentoDto): Promise<MensajePublico> {
-    await this.servicio.recuperar(dto.tipo_documento, dto.nro_documento);
+  async recuperar(@Body() dto: RecuperarPinDto): Promise<MensajePublico> {
+    await this.servicio.recuperar(dto.tipo_documento, dto.nro_documento, dto.marca);
     return { mensaje: MENSAJES_ACTIVACION.codigoPinEnviado };
   }
 

@@ -16,6 +16,8 @@ import { errorValidacion } from '../comun/errores-negocio.js';
 import { sinPermiso } from '../seguridad/alcance.js';
 import type { AlcanceSolicitud } from '../seguridad/sesion.js';
 import type { ConfigPracticaRespuesta, GuardarConfigPracticaDto } from './practicas.dto.js';
+import { cursosDeLaEmpresa, cursosGeneralesDe } from '../cursos/alcance-marca.js';
+import { aseguradoraDeNovit } from '../organizacion/aseguradora-de-novit.js';
 
 type Dueno = { empresa_id: string } | { aseguradora_id: string };
 
@@ -62,7 +64,7 @@ export class ConfiguracionPracticaService {
     const { valor } = r;
     return this.bd.conAlcance(alcance, async (tx) => {
       const dueno = await duenoDe(tx, alcance);
-      const disponibles = new Set((await cursosDisponibles(tx)).map((c) => c.codigo));
+      const disponibles = new Set((await cursosDisponibles(tx, dueno)).map((c) => c.codigo));
       if (valor.cursos.some((c) => !disponibles.has(c))) {
         throw errorValidacion([
           { campo: 'cursos', codigo: 'RN-PRA-02', mensaje: MENSAJES_PRACTICA.cursoSinLista },
@@ -155,22 +157,23 @@ async function duenoDe(tx: TransaccionPrisma, alcance: AlcanceSolicitud): Promis
     return { aseguradora_id: alcance.aseguradora_id };
   }
   if (alcance.alcance !== 'todo') throw sinPermiso();
-  // NOVIT opera la plataforma para una aseguradora: la primera creada (como en el repaso).
-  const a = await tx.aseguradora.findFirst({
-    orderBy: [{ creado_en: 'asc' }, { id: 'asc' }],
-    select: { id: true },
-  });
-  if (a === null) throw sinPermiso();
-  return { aseguradora_id: a.id };
+  return { aseguradora_id: alcance.marca?.id ?? (await aseguradoraDeNovit(tx)) };
 }
 
 /** Cursos publicados del catálogo general que ya tienen lista de pasos (RN-PRA-03). */
 export async function cursosDisponibles(
   tx: TransaccionPrisma,
+  dueno: Dueno | null,
 ): Promise<{ id: string; codigo: string; titulo: string }[]> {
   return tx.curso.findMany({
     where: {
       empresa_id: null,
+      // T-172 (#625): los que ve su dueño; sin dueño (tareas del sistema), todos.
+      ...(dueno === null
+        ? {}
+        : 'empresa_id' in dueno
+          ? cursosDeLaEmpresa(dueno.empresa_id)
+          : cursosGeneralesDe(dueno.aseguradora_id)),
       codigo: { in: [...CURSOS_CON_LISTA] },
       estado: 'publicado',
       eliminado_en: null,
@@ -219,7 +222,7 @@ async function vigenteDe(tx: TransaccionPrisma, dueno: Dueno) {
 async function leer(tx: TransaccionPrisma, dueno: Dueno): Promise<ConfigPracticaRespuesta> {
   const { vigente, fila, origen, aseguradoraId } = await vigenteDe(tx, dueno);
   const general = 'aseguradora_id' in dueno;
-  const cursos = await cursosDisponibles(tx);
+  const cursos = await cursosDisponibles(tx, dueno);
   return {
     ...valores(vigente),
     origen,

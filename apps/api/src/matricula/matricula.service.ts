@@ -8,6 +8,7 @@ import {
   leccionDescargable,
   MENSAJES_MATRICULA,
   MENSAJES_MATRICULA_EMPRESA,
+  MENSAJES_PRIVACIDAD,
   type OrigenMatricula,
   validarAutoinscripcion,
   validarCursoParaMatricular,
@@ -19,6 +20,7 @@ import { EventosAutomatizacion } from '../notificaciones/automatizaciones/automa
 import { conflicto, errorDeRegla, esViolacionUnica } from '../comun/errores-negocio.js';
 import { bloqueosDe, exigirSinPrerrequisitos, SIN_BLOQUEO } from '../rutas/prerrequisitos.js';
 import { filtroDeAlcance, noEncontrado } from '../seguridad/alcance.js';
+import { politicaDe, reservadoALaEmpresa } from '../privacidad/privacidad.js';
 import type { AlcanceSolicitud } from '../seguridad/sesion.js';
 import type {
   ListaMatriculasRespuesta,
@@ -215,11 +217,16 @@ export class MatriculaService {
         : new Date(`${dto.fecha_limite}T00:00:00Z`);
     try {
       const resultado = await this.bd.conAlcance(alcance, async (tx) => {
+        // RN-SEG-15: la respuesta diría quién tiene o aprobó el curso.
+        if ((await politicaDe(tx, alcance)).nivel === 'cantidades') {
+          throw reservadoALaEmpresa(MENSAJES_PRIVACIDAD.matricular);
+        }
         const curso = await tx.curso.findFirst({
           where: { id: dto.curso_id, eliminado_en: null },
           select: {
             id: true,
             empresa_id: true,
+            aseguradora_id: true,
             version: true,
             estado: true,
             obligatorio: true,
@@ -245,6 +252,10 @@ export class MatriculaService {
                 id: { in: ids },
                 eliminado_en: null,
                 empresa_id: curso.empresa_id ?? { not: null },
+                // T-172 (#625): un curso de una aseguradora solo admite a los suyos.
+                ...(curso.aseguradora_id === null
+                  ? {}
+                  : { empresa: { aseguradora_id: curso.aseguradora_id } }),
               },
               filtroDeAlcance(alcance, { campoUsuario: 'id' }),
             ],

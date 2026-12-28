@@ -68,7 +68,7 @@ export class CursoDeMatriculaRespuesta {
   @ApiProperty() titulo: string;
   @ApiProperty() portada_url: string;
   @ApiProperty({ description: 'Minutos.' }) duracion_min: number;
-  @ApiProperty({ enum: ['borrador', 'publicado', 'archivado'] }) estado: string;
+  @ApiProperty({ enum: ['borrador', 'anunciado', 'publicado', 'archivado'] }) estado: string;
   @ApiProperty({ type: CategoriaRespuesta }) categoria: CategoriaRespuesta;
   @ApiProperty({ description: 'Lecciones del curso (HU-T13).', example: 5 })
   lecciones_total: number;

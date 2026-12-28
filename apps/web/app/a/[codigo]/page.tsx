@@ -4,7 +4,7 @@ import { Activacion } from '../activacion';
 import { rutaEnlaceEmpresa } from '../rutas-activacion';
 
 export const metadata: Metadata = {
-  title: 'Activa tu cuenta · Escuela de Prevención',
+  title: 'Activa tu cuenta',
   robots: { index: false, follow: false },
 };
 

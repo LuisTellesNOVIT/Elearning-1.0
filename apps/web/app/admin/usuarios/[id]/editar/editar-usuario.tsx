@@ -13,6 +13,7 @@ import {
   type Sede,
 } from '../../api';
 import estilos from '../perfil-usuario.module.css';
+import { useTexto } from '../../../../../components/marca';
 
 interface RolPedido {
   clave: string;
@@ -57,6 +58,7 @@ export function EditarUsuario({
   alGuardar: () => void;
   alCancelar: () => void;
 }) {
+  const tx = useTexto();
   const [catalogos, setCatalogos] = useState<{
     sedes: Sede[];
     areas: Area[];
@@ -215,7 +217,7 @@ export function EditarUsuario({
           <>
             <CampoSeleccion
               name="sede_id"
-              etiqueta="Sede"
+              etiqueta={tx('Sede')}
               marcador="Seleccionar"
               opciones={catalogos.sedes.map((s) => ({ valor: s.id, etiqueta: s.nombre }))}
               defaultValue={perfil.sede?.id ?? ''}
@@ -232,14 +234,16 @@ export function EditarUsuario({
             />
             <CampoSeleccion
               name="puesto_id"
-              etiqueta="Puesto"
+              etiqueta={tx('Puesto')}
               marcador="Seleccionar"
               opciones={catalogos.puestos.map((p) => ({
                 valor: p.id,
                 etiqueta: `${p.nombre} (${NIVELES[p.nivel].toLowerCase()})`,
               }))}
               defaultValue={perfil.puesto?.id ?? ''}
-              ayuda="Al cambiar la sede, el área o el puesto se asignan las rutas que le correspondan."
+              ayuda={tx(
+                'Al cambiar la sede, el área o el puesto se asignan las rutas que le correspondan.',
+              )}
               required
               error={campo('puesto_id')}
             />
@@ -249,7 +253,7 @@ export function EditarUsuario({
       <Casilla
         name="acepta_whatsapp"
         value="si"
-        etiqueta="El trabajador aceptó recibir WhatsApp"
+        etiqueta={tx('El trabajador aceptó recibir WhatsApp')}
         defaultChecked={perfil.acepta_whatsapp}
         error={campo('acepta_whatsapp')}
       />
@@ -259,15 +263,16 @@ export function EditarUsuario({
           <p className={estilos.secundario}>No puedes cambiar tu propio acceso.</p>
         ) : variasSedes ? (
           <p className={estilos.secundario}>
-            Supervisa {supervisiones.length} sedes. Sus roles se conservan como están.
+            Supervisa {supervisiones.length}
+            {tx(' sedes. Sus roles se conservan como están.')}
           </p>
         ) : (
           <>
             {ROLES_DE_EMPRESA.map((r) => (
               <Casilla
                 key={r.clave}
-                etiqueta={r.etiqueta}
-                ayuda={r.ayuda}
+                etiqueta={tx(r.etiqueta)}
+                ayuda={tx(r.ayuda)}
                 checked={claves.has(r.clave)}
                 onChange={(evento) => {
                   const nuevas = new Set(claves);
@@ -281,7 +286,7 @@ export function EditarUsuario({
               <div className={estilos.supervisor}>
                 <CampoSeleccion
                   name="sede_supervisor"
-                  etiqueta="Sede que supervisa"
+                  etiqueta={tx('Sede que supervisa')}
                   marcador="Seleccionar"
                   opciones={catalogos.sedes.map((s) => ({ valor: s.id, etiqueta: s.nombre }))}
                   defaultValue={supervisiones[0]?.sede_id ?? ''}
@@ -290,7 +295,7 @@ export function EditarUsuario({
                 <Casilla
                   name="aprueba_activacion"
                   value="si"
-                  etiqueta="Aprueba solicitudes de acceso de su sede"
+                  etiqueta={tx('Aprueba solicitudes de acceso de su sede')}
                   defaultChecked={supervisiones[0]?.aprueba_activacion ?? false}
                 />
               </div>

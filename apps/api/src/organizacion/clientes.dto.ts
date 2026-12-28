@@ -27,7 +27,17 @@ const TEXTO = { message: 'Debe ser un texto.' };
 const LARGO = { message: 'El texto es demasiado largo.' };
 
 /** GET /empresas: filtros, búsqueda y paginación (P-136). */
+const TIPOS_EMPRESA = ['cliente', 'plan_salud'] as const;
+
 export class ConsultaClientesDto {
+  @ApiPropertyOptional({
+    enum: TIPOS_EMPRESA,
+    description: 'T-173 (#626): en una marca de salud, sus planes o sus empresas cliente.',
+  })
+  @IsOptional()
+  @IsIn(TIPOS_EMPRESA, { message: 'Elige planes o empresas cliente.' })
+  tipo?: (typeof TIPOS_EMPRESA)[number];
+
   @ApiPropertyOptional({ enum: ESTADOS_EMPRESA })
   @IsOptional()
   @IsIn(ESTADOS_EMPRESA, { message: 'Elige un estado válido.' })
@@ -183,9 +193,11 @@ export class IndicadoresConsolaRespuesta extends IndicadoresClienteRespuesta {
 
 export class ClienteFilaRespuesta {
   @ApiProperty({ format: 'uuid' }) id: string;
+  @ApiProperty({ enum: TIPOS_EMPRESA }) tipo: string;
   @ApiProperty() razon_social: string;
-  @ApiProperty() ruc: string;
-  @ApiProperty({ enum: RUBROS_EMPRESA }) rubro: string;
+  @ApiProperty({ type: String, nullable: true, description: 'Nulo en un plan de salud (T-172).' })
+  ruc: string | null;
+  @ApiProperty({ enum: RUBROS_EMPRESA, nullable: true }) rubro: string | null;
   @ApiProperty({ enum: ORIGENES_EMPRESA }) origen: string;
   @ApiProperty({ enum: ESTADOS_EMPRESA }) estado: string;
   @ApiProperty() usuarios_activos: number;

@@ -3,11 +3,15 @@
 import { Alerta, Boton, CampoTexto } from '@novit/ui';
 import Link from 'next/link';
 import { type SubmitEvent, useState } from 'react';
+import { useClaveMarca, useTexto } from '../../../components/marca';
+import { rutaIngresar } from '../../../lib/marca';
 import { llamarApi, mensajeDe } from '../../../lib/sesion';
 
 const CORREO = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 export function FormularioRecuperar() {
+  const marca = useClaveMarca();
+  const t = useTexto();
   const [correo, setCorreo] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [enviado, setEnviado] = useState<string | null>(null);
@@ -22,7 +26,7 @@ export function FormularioRecuperar() {
     setError(null);
     setCargando(true);
     const r = await llamarApi<{ mensaje: string }>('/auth/recuperar', {
-      cuerpo: { correo: correo.trim() },
+      cuerpo: { correo: correo.trim(), ...(marca !== null ? { marca } : {}) },
     });
     setCargando(false);
     if (r.ok) setEnviado(r.datos.mensaje);
@@ -33,8 +37,9 @@ export function FormularioRecuperar() {
     <>
       <h1 className="acceso__titulo">Recupera tu contraseña</h1>
       <p className="acceso__subtitulo">
-        Escribe el correo con el que ingresas y te enviaremos un enlace para crear una contraseña
-        nueva. Si ingresas con tu DNI y PIN, pide ayuda a tu supervisor.
+        {t(
+          'Escribe el correo con el que ingresas y te enviaremos un enlace para crear una contraseña nueva. Si ingresas con tu DNI y PIN, pide ayuda a tu supervisor.',
+        )}
       </p>
       {enviado ? (
         <Alerta tono="exito">{enviado}</Alerta>
@@ -57,7 +62,7 @@ export function FormularioRecuperar() {
           </Boton>
         </form>
       )}
-      <Link href="/ingresar">Volver a ingresar</Link>
+      <Link href={rutaIngresar(marca)}>Volver a ingresar</Link>
     </>
   );
 }

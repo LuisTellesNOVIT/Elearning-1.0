@@ -19,6 +19,7 @@ import {
   TIPOS,
   type TipoRespuesta,
 } from './api';
+import { useTexto, useMarca } from '../../../components/marca';
 import { AdministrarCategorias } from './categorias';
 import { Escala, VistaCelular } from './escala';
 import estilos from './encuestas.module.css';
@@ -77,6 +78,10 @@ export function Configuracion({
   onCategorias: (c: Categoria[]) => void;
   onGuardada: (e: Encuesta) => void;
 }) {
+  const tx = useTexto();
+  const marca = useMarca();
+  const cursoEjemplo =
+    marca.tipo === 'iafas' ? 'Presión alta: mídela y contrólala' : tx('Uso correcto de EPP');
   const [sub, setSub] = useState<Subpestana>('preguntas');
   const [preguntas, setPreguntas] = useState<PreguntaLocal[]>(() => aLocal(encuesta));
   const [activa, setActiva] = useState(encuesta.activa);
@@ -322,7 +327,7 @@ export function Configuracion({
           </label>
           <span className={estilos.ayuda}>
             {activa
-              ? 'Se envía a los trabajadores con los disparadores elegidos.'
+              ? tx('Se envía a los trabajadores con los disparadores elegidos.')
               : 'Inactiva: no se envía a nadie hasta que la actives.'}
           </span>
         </div>
@@ -379,7 +384,7 @@ export function Configuracion({
               ))}
             </p>
             <p className={estilos.ayuda}>
-              Así verá el trabajador cada pregunta. Cada pregunta pertenece a una{' '}
+              {tx('Así verá el trabajador cada pregunta. Cada pregunta pertenece a una')}{' '}
               <strong>categoría de evaluación</strong>; el reporte muestra el promedio por
               categoría. Haz clic en <strong>✏️ Editar</strong> para cambiar el texto o el tipo de
               respuesta. Al final siempre se incluye un espacio para comentarios.
@@ -493,8 +498,10 @@ export function Configuracion({
             </button>
             {preguntas.length > RECOMENDADAS ? (
               <Alerta tono="advertencia">
-                Tienes {preguntas.length} preguntas. Se recomiendan 6 como máximo: con más, menos
-                trabajadores terminan la encuesta.
+                Tienes {preguntas.length}
+                {tx(
+                  ' preguntas. Se recomiendan 6 como máximo: con más, menos trabajadores terminan la encuesta.',
+                )}
               </Alerta>
             ) : null}
             {ideas.length > 0 ? (
@@ -516,8 +523,11 @@ export function Configuracion({
               </div>
             ) : null}
           </div>
-          <aside className={estilos.columnaCelular} aria-label="Vista en el celular del trabajador">
-            <p className={estilos.resumenTitulo}>VISTA EN EL CELULAR DEL TRABAJADOR</p>
+          <aside
+            className={estilos.columnaCelular}
+            aria-label={tx('Vista en el celular del trabajador')}
+          >
+            <p className={estilos.resumenTitulo}>{tx('VISTA EN EL CELULAR DEL TRABAJADOR')}</p>
             <VistaCelular
               preguntas={preguntas.map((p, i) =>
                 borrador !== null && borrador.indice === i
@@ -534,8 +544,9 @@ export function Configuracion({
               ¿Cuándo se envía?
             </h3>
             <p className={estilos.ayuda}>
-              Disparadores automáticos. Se envía una sola vez por trabajador y curso, con el primer
-              disparador que ocurra.
+              {tx(
+                'Disparadores automáticos. Se envía una sola vez por trabajador y curso, con el primer disparador que ocurra.',
+              )}
             </p>
             {errorDe('disparadores') ? (
               <p className={estilos.errorCampo}>{errorDe('disparadores')}</p>
@@ -559,8 +570,9 @@ export function Configuracion({
               Canal de envío
             </h3>
             <p className={estilos.ayuda}>
-              El trabajador recibe un enlace personal a la encuesta (página web, sin iniciar
-              sesión). Además la ve dentro de la plataforma.
+              {tx(
+                'El trabajador recibe un enlace personal a la encuesta (página web, sin iniciar sesión). Además la ve dentro de la plataforma.',
+              )}
             </p>
             {errorDe('canales') ? <p className={estilos.errorCampo}>{errorDe('canales')}</p> : null}
             <ul className={estilos.interruptores}>
@@ -582,7 +594,9 @@ export function Configuracion({
                   onCambio={() => {
                     setCanales((a) => alternar(a, 'whatsapp'));
                   }}
-                  ayuda="Solo a trabajadores que aceptaron recibir WhatsApp, con la plantilla aprobada por Meta «encuesta_satisfaccion»."
+                  ayuda={tx(
+                    'Solo a trabajadores que aceptaron recibir WhatsApp, con la plantilla aprobada por Meta «encuesta_satisfaccion».',
+                  )}
                 />
               </li>
             </ul>
@@ -619,7 +633,7 @@ export function Configuracion({
           </section>
           <section className={estilos.panel} aria-labelledby="titulo-llega">
             <h3 id="titulo-llega" className={estilos.panelTitulo}>
-              Así le llega al trabajador
+              {tx('Así le llega al trabajador')}
             </h3>
             <div className={estilos.vistas}>
               {(
@@ -646,15 +660,15 @@ export function Configuracion({
             {vista === 'correo' ? (
               <div className={estilos.previaCorreo}>
                 <p className={estilos.previaCabecera}>
-                  <strong>De:</strong> Escuela de Prevención &lt;notificaciones@novitlearning.pe&gt;
+                  <strong>De:</strong> {marca.nombrePortal} &lt;notificaciones@novitlearning.pe&gt;
                   <br />
-                  <strong>Asunto:</strong> Carlos, ¿qué te pareció «Uso correcto de EPP»? (1 min)
+                  <strong>Asunto:</strong> Carlos, ¿qué te pareció «{cursoEjemplo}»? (1 min)
                 </p>
                 <p>
                   Hola Carlos <span aria-hidden="true">👋</span>
                   <br />
-                  Terminaste el curso <strong>Uso correcto de EPP</strong>. Cuéntanos en 1 minuto
-                  cómo te fue: tus respuestas son privadas y nos ayudan a mejorar los cursos.
+                  Terminaste el curso <strong>{cursoEjemplo}</strong>. Cuéntanos en 1 minuto cómo te
+                  fue: tus respuestas son privadas y nos ayudan a mejorar los cursos.
                 </p>
                 <p>
                   <span className={estilos.previaBoton}>Responder encuesta</span>
@@ -668,14 +682,15 @@ export function Configuracion({
               <div className={estilos.previaWhatsapp}>
                 <div className={estilos.burbuja}>
                   Hola Carlos <span aria-hidden="true">👋</span> Terminaste{' '}
-                  <strong>Uso correcto de EPP</strong>. ¿Nos cuentas en 1 minuto qué te pareció?
+                  <strong>{cursoEjemplo}</strong>. ¿Nos cuentas en 1 minuto qué te pareció?
                   <span className={estilos.burbujaEnlace}>
                     <span aria-hidden="true">🔗 </span>Responder encuesta
                   </span>
                 </div>
                 <p className={estilos.ayuda}>
-                  Plantilla aprobada por Meta «encuesta_satisfaccion». Solo a trabajadores que
-                  aceptaron recibir WhatsApp.
+                  {tx(
+                    'Plantilla aprobada por Meta «encuesta_satisfaccion». Solo a trabajadores que aceptaron recibir WhatsApp.',
+                  )}
                 </p>
               </div>
             ) : (
@@ -751,6 +766,7 @@ function EditorPregunta({
   onGuardar: () => void;
   onCrearCategoria: () => void;
 }) {
+  const tx = useTexto();
   const base = useId();
   return (
     <article className={`${estilos.tarjetaPregunta} ${estilos.tarjetaEditando}`}>
@@ -771,7 +787,7 @@ function EditorPregunta({
           }}
         />
         <fieldset className={estilos.grupo}>
-          <legend className={estilos.etiquetaSelect}>¿Cómo responde el trabajador?</legend>
+          <legend className={estilos.etiquetaSelect}>{tx('¿Cómo responde el trabajador?')}</legend>
           <div className={estilos.tipos}>
             {TIPOS.map((t) => (
               <button

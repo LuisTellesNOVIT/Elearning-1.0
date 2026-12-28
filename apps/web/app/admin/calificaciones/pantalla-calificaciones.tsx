@@ -25,7 +25,9 @@ import {
   type Resumen,
   type TrabajadorCalificaciones,
 } from './api';
+import { AvisoPrivacidad } from '../comun/aviso-privacidad';
 import estilos from './calificaciones.module.css';
+import { useMarca, useTexto } from '../../../components/marca';
 
 /**
  * `empresaId`: la empresa que abre la consola de clientes (T-70 #411, decisión de #45 y P-99 #197);
@@ -104,6 +106,8 @@ function ContenidoCalificaciones({
   empresaId: string | null;
   encabezado: ReactNode;
 }) {
+  const tx = useTexto();
+  const deSalud = useMarca().tipo === 'iafas';
   const puedeExportar = perfil.permisos.includes('calificacion.exportar');
   // «Matriculados» del curso es del portal admin: la consola no enlaza ahí.
   const puedeMatricular = empresaId === null && perfil.permisos.includes('matricula.gestionar');
@@ -207,8 +211,8 @@ function ContenidoCalificaciones({
       <div className={estilos.cabecera}>
         <p className={estilos.intro}>
           {empresaId === null
-            ? 'Notas de todos tus trabajadores en todos los cursos.'
-            : 'Notas de todos los trabajadores de la empresa en todos los cursos.'}{' '}
+            ? tx('Notas de todos tus trabajadores en todos los cursos.')
+            : tx('Notas de todos los trabajadores de la empresa en todos los cursos.')}{' '}
           La nota final es la de la <strong>evaluación final</strong> (0–20, aprueba con 14) y el
           certificado vence al año.
         </p>
@@ -247,8 +251,8 @@ function ContenidoCalificaciones({
               }}
             />
             <AprobacionPor
-              titulo="Aprobación por sede"
-              ayuda="Haz clic en una sede para filtrar"
+              titulo={tx('Aprobación por sede')}
+              ayuda={tx('Haz clic en una sede para filtrar')}
               grupos={resumen.por_sede}
               elegido={filtros.sede_id}
               alElegir={(id) => {
@@ -257,6 +261,7 @@ function ContenidoCalificaciones({
             />
           </div>
 
+          <AvisoPrivacidad activo={empresaId === null} />
           <section className={estilos.tarjeta} aria-label="Calificaciones">
             <div className={estilos.filtros}>
               <div className={estilos.filaFiltros}>
@@ -292,7 +297,7 @@ function ContenidoCalificaciones({
                   ))}
                 </select>
                 <label className={estilos.oculto} htmlFor="filtro-sede">
-                  Sede
+                  {tx('Sede')}
                 </label>
                 <select
                   id="filtro-sede"
@@ -302,7 +307,7 @@ function ContenidoCalificaciones({
                     cambiar({ sede_id: e.target.value });
                   }}
                 >
-                  <option value="">Todas las sedes</option>
+                  <option value="">{tx('Todas las sedes')}</option>
                   {resumen.por_sede.map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.nombre}
@@ -317,7 +322,8 @@ function ContenidoCalificaciones({
                       setVista('trabajador');
                     }}
                   >
-                    <span aria-hidden="true">👷 </span>Por trabajador
+                    <span aria-hidden="true">{deSalud ? '👤' : '👷'} </span>
+                    {tx('Por trabajador')}
                   </button>
                   <button
                     type="button"
@@ -395,7 +401,7 @@ function ContenidoCalificaciones({
                 onClick={() => void verMas()}
               >
                 {vista === 'trabajador'
-                  ? `Ver más trabajadores (${lista.datos.length} de ${lista.total})`
+                  ? tx(`Ver más trabajadores (${lista.datos.length} de ${lista.total})`)
                   : `Ver más calificaciones (${lista.datos.length} de ${lista.total})`}
               </button>
             ) : null}
@@ -624,6 +630,7 @@ function VistaTrabajadores({
   setAbiertos: (s: ReadonlySet<string>) => void;
   puedeMatricular: boolean;
 }) {
+  const tx = useTexto();
   const alternar = (id: string) => {
     const s = new Set(abiertos);
     if (s.has(id)) s.delete(id);
@@ -634,7 +641,7 @@ function VistaTrabajadores({
     <>
       <div className={estilos.barraLista}>
         <span>
-          {lista.total} {lista.total === 1 ? 'trabajador' : 'trabajadores'} · primero los que
+          {lista.total} {tx(lista.total === 1 ? 'trabajador' : 'trabajadores')} · primero los que
           requieren acción
         </span>
         <span>
@@ -659,7 +666,7 @@ function VistaTrabajadores({
           </button>
         </span>
       </div>
-      <ul className={estilos.trabajadores} aria-label="Trabajadores">
+      <ul className={estilos.trabajadores} aria-label={tx('Trabajadores')}>
         {lista.datos.map((t) => {
           const abierto = abiertos.has(t.usuario.id);
           const panel = `cursos-${t.usuario.id}`;
@@ -771,14 +778,15 @@ function VistaDetalle({
   lista: Lista<FilaCalificacion>;
   puedeMatricular: boolean;
 }) {
+  const tx = useTexto();
   return (
     <div className={`fs-tabla-contenedor ${estilos.tablaContenedor}`}>
       <table className={`fs-tabla ${estilos.tablaDetalle}`}>
         <caption className={estilos.oculto}>Calificaciones ({lista.total})</caption>
         <thead>
           <tr>
-            <th scope="col">Trabajador</th>
-            <th scope="col">Sede</th>
+            <th scope="col">{tx('Trabajador')}</th>
+            <th scope="col">{tx('Sede')}</th>
             <th scope="col">Curso</th>
             <th scope="col">Nota</th>
             <th scope="col">Intentos</th>
@@ -790,11 +798,11 @@ function VistaDetalle({
         <tbody>
           {lista.datos.map((f) => (
             <tr key={f.matricula_id}>
-              <td data-etiqueta="Trabajador">
+              <td data-etiqueta={tx('Trabajador')}>
                 <strong>{f.usuario.nombre}</strong>
                 <span className={estilos.secundario}>DNI {f.usuario.nro_documento}</span>
               </td>
-              <td data-etiqueta="Sede">{f.usuario.sede?.nombre ?? '—'}</td>
+              <td data-etiqueta={tx('Sede')}>{f.usuario.sede?.nombre ?? '—'}</td>
               <td data-etiqueta="Curso">{f.curso.titulo}</td>
               <td data-etiqueta="Nota" className={claseNota(f)}>
                 {nota(f.nota_final)}

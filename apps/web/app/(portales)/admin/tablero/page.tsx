@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { PantallaTablero } from './pantalla-tablero';
 
 export const metadata: Metadata = {
-  title: 'Tablero de control · Escuela de Prevención',
+  title: 'Tablero de control',
   robots: { index: false, follow: false },
 };
 

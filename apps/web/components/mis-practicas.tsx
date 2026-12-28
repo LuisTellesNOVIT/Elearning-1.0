@@ -16,13 +16,15 @@ import {
   misPracticas,
 } from '../lib/practicas';
 import estilos from './mis-practicas.module.css';
+import { useTexto } from './marca';
 
 export function MisPracticas({ practicas }: { practicas: MiPractica[] }) {
+  const tx = useTexto();
   if (practicas.length === 0) return null;
   return (
     <section className={estilos.practicas} aria-labelledby="titulo-practicas">
       <h2 id="titulo-practicas" className={estilos.titulo}>
-        {practicas.length === 1 ? 'Tu práctica en el puesto' : 'Tus prácticas en el puesto'}
+        {practicas.length === 1 ? tx('Tu práctica en el puesto') : tx('Tus prácticas en el puesto')}
       </h2>
       <ul>
         {practicas.map((p) => (

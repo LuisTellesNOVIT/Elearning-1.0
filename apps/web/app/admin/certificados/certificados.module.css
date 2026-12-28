@@ -197,6 +197,7 @@
 }
 
 .revocar {
+  scroll-margin: 12px;
   display: grid;
   gap: 10px;
   padding: 16px 18px;

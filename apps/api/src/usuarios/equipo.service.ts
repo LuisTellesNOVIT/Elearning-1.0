@@ -34,6 +34,7 @@ import {
   errorValidacion,
   esViolacionUnica,
 } from '../comun/errores-negocio.js';
+import { elegirMarca } from '../marcas/marca-elegida.js';
 import { contextoRls, noEncontrado } from '../seguridad/alcance.js';
 import type { AlcanceSolicitud } from '../seguridad/sesion.js';
 import { correoEnLimiteEnTransaccion } from './alta.js';
@@ -179,14 +180,20 @@ export class EquipoService {
 
   async listar(alcance: AlcanceSolicitud): Promise<ListaEquipoRespuesta> {
     return this.bd.conAlcance(alcance, async (tx) => {
+      const aseguradoras = await aseguradorasActivas(tx, alcance.marca?.id);
+      // Con varias activas hay que elegir una: nunca se listan los admins de dos (T-173 #626).
+      if (aseguradoras.length > 1) throw elegirMarca('requerido');
       const filas = (await tx.usuario.findMany({
-        where: ES_DEL_EQUIPO,
+        where: {
+          ...ES_DEL_EQUIPO,
+          OR: [{ aseguradora_id: null }, { aseguradora_id: { in: aseguradoras.map((a) => a.id) } }],
+        },
         include: INCLUIR,
         orderBy: [{ apellido_paterno: 'asc' }, { nombres: 'asc' }, { creado_en: 'asc' }],
       })) as unknown as Miembro[];
       return {
         datos: filas.map((f) => aRespuesta(f, alcance.usuario_id)),
-        aseguradoras: await aseguradorasActivas(tx),
+        aseguradoras,
       };
     });
   }
@@ -204,7 +211,7 @@ export class EquipoService {
     const aseguradoraId =
       dto.rol === 'admin_aseguradora'
         ? await this.bd.conAlcance(alcance, (tx) =>
-            aseguradoraDelAlta(tx, dto.aseguradora_id ?? null),
+            aseguradoraDelAlta(tx, dto.aseguradora_id ?? null, alcance.marca?.id),
           )
         : null;
     const errores = [...v.errores];
@@ -425,9 +432,12 @@ export class EquipoService {
   }
 }
 
-async function aseguradorasActivas(tx: TransaccionPrisma): Promise<AseguradoraEquipo[]> {
+async function aseguradorasActivas(
+  tx: TransaccionPrisma,
+  marca: string | undefined,
+): Promise<AseguradoraEquipo[]> {
   return tx.aseguradora.findMany({
-    where: { estado: 'activa' },
+    where: { estado: 'activa', ...(marca === undefined ? {} : { id: marca }) },
     select: { id: true, razon_social: true },
     orderBy: [{ razon_social: 'asc' }, { creado_en: 'asc' }],
   });
@@ -440,7 +450,10 @@ async function aseguradorasActivas(tx: TransaccionPrisma): Promise<AseguradoraEq
 export async function aseguradoraDelAlta(
   tx: TransaccionPrisma,
   pedida: string | null,
+  marca?: string,
 ): Promise<string | undefined> {
+  // Con una compañía elegida, el admin es de esa; otra distinta no vale (T-173 #626).
+  if (marca !== undefined) return pedida === null || pedida === marca ? marca : undefined;
   if (pedida !== null) {
     const a = await tx.aseguradora.findFirst({
       where: { id: pedida, estado: 'activa' },

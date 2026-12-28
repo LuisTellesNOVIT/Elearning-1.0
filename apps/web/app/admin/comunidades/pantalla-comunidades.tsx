@@ -42,6 +42,7 @@ import { ColaModeracion } from './cola-moderacion';
 import estilos from './comunidades.module.css';
 import tabla from '../comun/tabla.module.css';
 import { plural } from './formato';
+import { useTexto } from '../../../components/marca';
 
 export function PantallaComunidadesAdmin() {
   return (
@@ -52,12 +53,13 @@ export function PantallaComunidadesAdmin() {
 }
 
 function ContenidoComunidades({ perfil }: { perfil: Perfil }) {
+  const tx = useTexto();
   const gestiona = perfil.permisos.includes('comunidad.gestionar');
   if (!gestiona) {
     return (
       <div className={estilos.pantalla}>
         <p className={estilos.intro}>
-          Revisa el contenido reportado en las comunidades de las sedes que supervisas.
+          {tx('Revisa el contenido reportado en las comunidades de las sedes que supervisas.')}
         </p>
         <ColaModeracion />
       </div>
@@ -66,8 +68,9 @@ function ContenidoComunidades({ perfil }: { perfil: Perfil }) {
   return (
     <div className={estilos.pantalla}>
       <p className={estilos.intro}>
-        Crea las comunidades de tu empresa, elige quién participa en las cerradas, nombra a sus
-        moderadores y revisa lo que los trabajadores reportan.
+        {tx(
+          'Crea las comunidades de tu empresa, elige quién participa en las cerradas, nombra a sus moderadores y revisa lo que los trabajadores reportan.',
+        )}
       </p>
       <Pestanas
         etiqueta="Secciones de comunidades"
@@ -83,6 +86,7 @@ function ContenidoComunidades({ perfil }: { perfil: Perfil }) {
 type Lectura = { porcentaje: number; lecturas: number; miembros: number } | null;
 
 function ListaComunidades() {
+  const tx = useTexto();
   const [estado, setEstado] = useState<EstadoComunidad>('activa');
   const [lista, setLista] = useState<Comunidad[] | null>(null);
   const [lecturas, setLecturas] = useState<Record<string, Lectura>>({});
@@ -142,7 +146,7 @@ function ListaComunidades() {
         />
       ) : null}
       {error ? <Alerta tono="error">{error}</Alerta> : null}
-      <section className={estilos.tarjetaTabla} aria-label="Comunidades de la empresa">
+      <section className={estilos.tarjetaTabla} aria-label={tx('Comunidades de la empresa')}>
         <div className={estilos.barraTabla}>
           <div className={estilos.chips} role="group" aria-label="Estado de las comunidades">
             {(['activa', 'archivada'] as const).map((e) => (
@@ -270,6 +274,7 @@ const ID_NOMBRE_NUEVA = 'nombre-nueva-comunidad';
  * Al abrirse, el foco pasa al campo «Nombre» (WCAG 2.4.3, T-52 #366).
  */
 function FormularioNueva({ alCancelar }: { alCancelar: () => void }) {
+  const tx = useTexto();
   const router = useRouter();
   const [nombre, setNombre] = useState('');
   const [descripcion, setDescripcion] = useState('');
@@ -367,13 +372,17 @@ function FormularioNueva({ alCancelar }: { alCancelar: () => void }) {
         <CampoSeleccion
           etiqueta="Tipo"
           required
-          opciones={TIPOS}
+          opciones={TIPOS.map((x) => ({ ...x, etiqueta: tx(x.etiqueta) }))}
           value={tipo}
           ayuda={
             tipo === 'tema'
-              ? 'Comunidad por tema: abierta a toda la empresa o cerrada con los miembros que elijas.'
+              ? tx(
+                  'Comunidad por tema: abierta a toda la empresa o cerrada con los miembros que elijas.',
+                )
               : tipo === 'sede'
-                ? 'Sus miembros son los usuarios activos de la sede; el supervisor de la sede la modera.'
+                ? tx(
+                    'Sus miembros son los usuarios activos de la sede; el supervisor de la sede la modera.',
+                  )
                 : 'Sus miembros son quienes tienen una matrícula no cerrada en el curso.'
           }
           error={error?.campo('tipo') ?? undefined}
@@ -383,7 +392,7 @@ function FormularioNueva({ alCancelar }: { alCancelar: () => void }) {
         />
         {tipo === 'tema' ? (
           <Casilla
-            etiqueta="Abierta: todos los usuarios activos de la empresa son miembros"
+            etiqueta={tx('Abierta: todos los usuarios activos de la empresa son miembros')}
             checked={abierta}
             onChange={(e) => {
               setAbierta(e.target.checked);
@@ -392,9 +401,9 @@ function FormularioNueva({ alCancelar }: { alCancelar: () => void }) {
         ) : null}
         {tipo === 'sede' ? (
           <CampoSeleccion
-            etiqueta="Sede"
+            etiqueta={tx('Sede')}
             required
-            marcador={sedes === null ? 'Cargando sedes…' : 'Elige una sede'}
+            marcador={sedes === null ? tx('Cargando sedes…') : tx('Elige una sede')}
             opciones={(sedes ?? []).map((s) => ({ valor: s.id, etiqueta: s.nombre }))}
             value={sedeId}
             error={error?.campo('sede_id') ?? undefined}

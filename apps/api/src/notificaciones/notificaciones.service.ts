@@ -8,9 +8,11 @@ import {
   claveVarianteWhatsapp,
   duenoDelAjuste,
   elegirCanal,
+  marcaPorClave,
   type MotivoSinWhatsapp,
   type PlantillaCorreo,
   plantillaCorreo,
+  textoDeMarca,
   variablesObligatorias,
 } from '@novit/reglas';
 import { BaseDatos } from '../base-datos/base-datos.js';
@@ -45,7 +47,6 @@ import {
   esHorarioNocturno,
   esperaHastaApertura,
   PLANTILLAS_DE_SOLICITUD,
-  NOMBRE_REMITENTE,
   REMITENTE_ADMINISTRACION,
   remitente,
   textoDeError,
@@ -648,10 +649,16 @@ export class Notificaciones implements OnModuleInit {
               estado: true,
               eliminado_en: true,
               aseguradora_id: true,
-              aseguradora: { select: { dominio: true, nombre_portal: true } },
+              aseguradora: { select: { clave: true, dominio: true, nombre_portal: true } },
             },
           },
-          usuario: { select: { correo_invalido_en: true, aseguradora_id: true } },
+          usuario: {
+            select: {
+              correo_invalido_en: true,
+              aseguradora_id: true,
+              aseguradora: { select: { clave: true } },
+            },
+          },
         },
       });
       if (envio === null || envio.estado !== 'en_cola') return null;
@@ -740,18 +747,26 @@ export class Notificaciones implements OnModuleInit {
         const documento = carga.documento === true ? carga.adjuntos[0] : undefined;
         id = (await this.enviarWhatsapp(envio, whatsapp, carga.variables, documento)).id;
       } else {
+        // T-172 (#625): la marca de quien lo recibe; sin aseguradora (NOVIT), la predeterminada.
+        const marca = envio.empresa?.aseguradora.clave ?? envio.usuario?.aseguradora?.clave ?? null;
         const mensaje =
           catalogo === undefined
             ? armarMensaje(envio.plantilla, carga.variables)
             : armarCorreoDePlantilla(catalogo, ajuste, {
                 variables: carga.variables,
                 webOrigen: this.config.WEB_ORIGEN,
+                marca,
               });
         const adjuntos = await this.leerAdjuntos(carga.adjuntos);
         id = (
           await this.correo.enviar({
             para: [envio.destino],
-            de: this.remitenteDe(carga.audiencia, envio.empresa?.aseguradora ?? null, correo),
+            de: this.remitenteDe(
+              carga.audiencia,
+              envio.empresa?.aseguradora ?? null,
+              correo,
+              marca,
+            ),
             ...mensaje,
             ...(adjuntos.length > 0 ? { adjuntos } : {}),
             claveIdempotencia: `envio-${envio.id}-${intento}`,
@@ -809,6 +824,7 @@ export class Notificaciones implements OnModuleInit {
     audiencia: AudienciaEnvio,
     portal: { dominio: string; nombre_portal: string } | null,
     correo: EstadoCorreo | null,
+    marca: string | null,
   ): string {
     if (audiencia === 'trabajador' && portal !== null && correo?.remitenteTrabajador) {
       const nombre = portal.nombre_portal.replace(/[<>"\r\n]/g, '').trim();
@@ -816,8 +832,8 @@ export class Notificaciones implements OnModuleInit {
     }
     if (audiencia === 'administracion' || portal === null) {
       return correo?.remitenteAdministrador
-        ? `${NOMBRE_REMITENTE} <${correo.remitenteAdministrador}>`
-        : REMITENTE_ADMINISTRACION;
+        ? `${marcaPorClave(marca).nombrePortal} <${correo.remitenteAdministrador}>`
+        : textoDeMarca(REMITENTE_ADMINISTRACION, marcaPorClave(marca));
     }
     return remitente(audiencia, portal);
   }

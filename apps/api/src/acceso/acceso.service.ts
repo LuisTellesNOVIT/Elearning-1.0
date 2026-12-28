@@ -9,6 +9,9 @@ import {
 import {
   alcanceParaPermiso,
   type Canal2fa,
+  CLAVE_MARCA_PREDETERMINADA,
+  marcaPorClave,
+  textoDeMarca,
   canal2faRequerido,
   clasificarIdentificador,
   esClavePermiso,
@@ -49,6 +52,7 @@ import type {
   ActivarInvitacionDto,
   CambiarPasswordDto,
   EmpresaOpcion,
+  FamiliaPerfil,
   LoginDto,
   LoginRespuesta,
   PerfilRespuesta,
@@ -101,6 +105,8 @@ interface EnlaceRecuperacion {
   empresaId: string | null;
   empresa: string;
   token: string;
+  /** T-172: `aseguradora.clave` de la cuenta. */
+  marca: string | undefined;
 }
 
 /**
@@ -116,6 +122,37 @@ const INCLUIR_CUENTA = {
   roles: { include: { rol: { select: { clave: true } } } },
   empresa: { select: { id: true, razon_social: true, nombre_portal: true, estado: true } },
 } as const;
+
+/** T-172 (#625): la marca de la cuenta, por su empresa o, sin empresa, por su aseguradora. */
+const INCLUIR_MARCA = {
+  aseguradora: { select: { clave: true } },
+  empresa: {
+    select: { ...INCLUIR_CUENTA.empresa.select, aseguradora: { select: { clave: true } } },
+  },
+} as const;
+
+/**
+ * T-172 (#625): con la marca de la ruta solo se buscan las cuentas de esa aseguradora; una de otra
+ * marca recibe el mismo 401 que una que no existe (RN-SEG-01). El superadmin entra por cualquiera.
+ */
+export function cuentasDeMarca(marca: string | undefined) {
+  if (marca === undefined) return {};
+  return {
+    AND: [
+      {
+        OR: [
+          { empresa: { aseguradora: { clave: marca } } },
+          { empresa_id: null, aseguradora: { clave: marca } },
+          { roles: { some: { rol: { clave: 'superadmin' as const } } } },
+        ],
+      },
+    ],
+  };
+}
+
+/** La marca predeterminada no va en el enlace: sale el mismo de siempre. */
+const marcaDelEnlace = (clave: string | undefined): string =>
+  clave === undefined || clave === CLAVE_MARCA_PREDETERMINADA ? '' : `&marca=${clave}`;
 
 type Cuenta = NonNullable<Awaited<ReturnType<typeof buscarCuenta>>>;
 
@@ -242,6 +279,7 @@ export class AccesoService {
             { empresa: { estado: { in: ['activa', 'suspendida'] }, eliminado_en: null } },
           ],
           ...(porEmpresa ? { empresa_id: dto.empresa_id ?? null } : {}),
+          ...cuentasDeMarca(dto.marca),
           ...(identificador.tipo === 'correo'
             ? // El correo solo sirve a las cuentas con contraseña (decisiones #5 y #116).
               { email: identificador.valor, pin_hash: null, password_hash: { not: null } }
@@ -908,10 +946,10 @@ export class AccesoService {
    * El correo se encola (#143, B6): la respuesta ya no depende de lo que tarde el proveedor.
    * En la etapa 0 el enlace sale solo por correo (decisión #3).
    */
-  async recuperar(correo: string): Promise<void> {
+  async recuperar(correo: string, marca?: string): Promise<void> {
     const inicio = Date.now();
     try {
-      await this.enviarRecuperacion(correo.trim().toLowerCase());
+      await this.enviarRecuperacion(correo.trim().toLowerCase(), marca);
     } catch (error) {
       this.logger.error(
         'No se pudo enviar el enlace de recuperación.',
@@ -928,7 +966,7 @@ export class AccesoService {
    * deshace lo emitido (#149): los enlaces anteriores vuelven a valer y el pedido no cuenta para el
    * límite por hora.
    */
-  async enviarRecuperacion(correo: string): Promise<void> {
+  async enviarRecuperacion(correo: string, marca?: string): Promise<void> {
     const ahora = new Date();
     const haceUnaHora = new Date(ahora.getTime() - 60 * 60_000);
     const emitidos: string[] = [];
@@ -942,8 +980,9 @@ export class AccesoService {
           eliminado_en: null,
           estado: { in: [...ESTADOS_CON_ACCESO] },
           OR: [{ empresa_id: null }, { empresa: { estado: 'activa', eliminado_en: null } }],
+          ...cuentasDeMarca(marca),
         },
-        include: INCLUIR_CUENTA,
+        include: { ...INCLUIR_CUENTA, ...INCLUIR_MARCA },
         orderBy: { creado_en: 'asc' },
       });
       const lista: EnlaceRecuperacion[] = [];
@@ -986,6 +1025,7 @@ export class AccesoService {
             ? c.empresa.nombre_portal?.trim() || c.empresa.razon_social
             : 'Administración de la plataforma',
           token,
+          marca: c.empresa?.aseguradora.clave ?? c.aseguradora?.clave ?? marca,
         });
       }
       return lista;
@@ -1018,7 +1058,8 @@ export class AccesoService {
     if (primera === undefined) return;
     const base = this.config.WEB_ORIGEN.replace(/\/$/, '');
     const lineas = enlaces.map(
-      (e) => `${enlaces.length > 1 ? `${e.empresa}: ` : ''}${base}/restablecer?token=${e.token}`,
+      (e) =>
+        `${enlaces.length > 1 ? `${e.empresa}: ` : ''}${base}/restablecer?token=${e.token}${marcaDelEnlace(e.marca)}`,
     );
     await this.notificaciones.enviar({
       plantilla: 'recuperacion_password',
@@ -1026,10 +1067,12 @@ export class AccesoService {
       empresa_id: primera.empresaId,
       origen: 'solicitud',
       variables: {
-        indicacion:
+        indicacion: textoDeMarca(
           enlaces.length > 1
             ? 'Tienes cuentas en más de una empresa. Usa el enlace de la empresa que quieras:'
             : 'Usa este enlace para crear una contraseña nueva:',
+          marcaPorClave(primera.marca),
+        ),
         enlace: lineas.join('\n'),
       },
     });
@@ -1349,26 +1392,38 @@ export class AccesoService {
 
   /** GET /me: perfil, roles, alcance y marca del portal. */
   async perfil(sesion: SesionUsuario, alcance: string): Promise<PerfilRespuesta> {
-    const cuenta = await this.bd.conContexto(this.contextoPropio(sesion), (tx) =>
-      tx.usuario.findFirst({
-        where: { id: sesion.usuario_id, eliminado_en: null },
-        include: {
-          ...INCLUIR_CUENTA,
-          empresa: {
-            select: { id: true, razon_social: true, nombre_portal: true, logo_url: true },
+    const { cuenta, familia } = await this.bd.conContexto(
+      this.contextoPropio(sesion),
+      async (tx) => {
+        const cuenta = await tx.usuario.findFirst({
+          where: { id: sesion.usuario_id, eliminado_en: null },
+          include: {
+            ...INCLUIR_CUENTA,
+            aseguradora: { select: SELECCION_ASEGURADORA },
+            empresa: {
+              select: {
+                id: true,
+                razon_social: true,
+                tipo: true,
+                nombre_portal: true,
+                logo_url: true,
+                aseguradora: { select: SELECCION_ASEGURADORA },
+              },
+            },
+            sede: { select: { nombre: true } },
+            area: { select: { nombre: true } },
+            puesto: { select: { nombre: true } },
+            // P-155 (#319): solo vale el último pedido sin confirmar, mientras su código siga vigente.
+            cambios_correo: {
+              where: { confirmado_en: null },
+              orderBy: { creado_en: 'desc' },
+              take: 1,
+              select: { correo_nuevo: true, otp_expira_en: true, otp_intentos: true },
+            },
           },
-          sede: { select: { nombre: true } },
-          area: { select: { nombre: true } },
-          puesto: { select: { nombre: true } },
-          // P-155 (#319): solo vale el último pedido sin confirmar, mientras su código siga vigente.
-          cambios_correo: {
-            where: { confirmado_en: null },
-            orderBy: { creado_en: 'desc' },
-            take: 1,
-            select: { correo_nuevo: true, otp_expira_en: true, otp_intentos: true },
-          },
-        },
-      }),
+        });
+        return { cuenta, familia: cuenta === null ? null : await familiaDe(tx, cuenta) };
+      },
     );
     if (cuenta === null) throw noAutenticado();
     const ahora = new Date();
@@ -1400,9 +1455,14 @@ export class AccesoService {
         cuenta.empresa === null
           ? null
           : {
-              ...cuenta.empresa,
+              id: cuenta.empresa.id,
+              razon_social: cuenta.empresa.razon_social,
+              tipo: cuenta.empresa.tipo,
+              nombre_portal: cuenta.empresa.nombre_portal,
               logo_url: await urlLogoEmpresa(this.almacen, cuenta.empresa.logo_url, this.logger),
             },
+      aseguradora: cuenta.empresa?.aseguradora ?? cuenta.aseguradora,
+      familia,
       debe_cambiar_password: cuenta.debe_cambiar_password,
       celular: cuenta.celular,
       sede: cuenta.sede?.nombre ?? null,
@@ -1431,4 +1491,61 @@ export function contextoPropio(sesion: SesionUsuario): ContextoRls {
     return { nivel: 'aseguradora', aseguradoraId: sesion.aseguradora_id, usuarioId };
   }
   return { nivel: 'todo', usuarioId };
+}
+
+const SELECCION_ASEGURADORA = {
+  clave: true,
+  tipo: true,
+  razon_social: true,
+  nombre_portal: true,
+} as const;
+
+/**
+ * Familia del plan de salud (T-172 #625): el titular se ve a sí mismo y a sus familiares; un familiar,
+ * solo a sí mismo. Sin titular ni familiares no hay familia: null, como en las empresas clientes.
+ */
+async function familiaDe(
+  tx: TransaccionPrisma,
+  cuenta: { id: string; empresa_id: string | null; titular_id: string | null },
+): Promise<FamiliaPerfil | null> {
+  if (cuenta.empresa_id === null) return null;
+  const titular = cuenta.titular_id === null;
+  const personas = await tx.usuario.findMany({
+    where: {
+      empresa_id: cuenta.empresa_id,
+      eliminado_en: null,
+      estado: { not: 'inactivo' },
+      OR: [{ id: cuenta.id }, ...(titular ? [{ titular_id: cuenta.id }] : [])],
+    },
+    select: {
+      id: true,
+      nombres: true,
+      apellido_paterno: true,
+      apellido_materno: true,
+      parentesco: true,
+    },
+    orderBy: [{ titular_id: { sort: 'asc', nulls: 'first' } }, { creado_en: 'asc' }, { id: 'asc' }],
+  });
+  if (titular && personas.length < 2) return null;
+  // Un curso repetido (certificado renovado) cuenta una vez.
+  const cursos = await tx.matricula.findMany({
+    where: {
+      usuario_id: { in: personas.map((p) => p.id) },
+      estado: { in: ['aprobado', 'en_curso'] },
+    },
+    distinct: ['usuario_id', 'curso_id', 'estado'],
+    select: { usuario_id: true, estado: true },
+  });
+  const cuantos = (id: string, estado: string) =>
+    cursos.filter((c) => c.usuario_id === id && c.estado === estado).length;
+  return {
+    titular,
+    integrantes: personas.map((p) => ({
+      id: p.id,
+      nombre: [p.nombres, p.apellido_paterno, p.apellido_materno].filter(Boolean).join(' '),
+      parentesco: p.parentesco,
+      cursos_aprobados: cuantos(p.id, 'aprobado'),
+      cursos_en_curso: cuantos(p.id, 'en_curso'),
+    })),
+  };
 }

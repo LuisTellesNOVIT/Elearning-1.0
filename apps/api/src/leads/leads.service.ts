@@ -543,7 +543,7 @@ async function asesoresDisponibles(
         roles: { some: { rol: { clave: 'admin_aseguradora' } } },
         ...(alcance.alcance === 'aseguradora'
           ? { aseguradora_id: alcance.aseguradora_id ?? '' }
-          : { aseguradora_id: { not: null } }),
+          : { aseguradora_id: alcance.marca?.id ?? { not: null } }),
       },
       select: { id: true, nombres: true, apellido_paterno: true, aseguradora_id: true },
       orderBy: [{ nombres: 'asc' }, { apellido_paterno: 'asc' }],

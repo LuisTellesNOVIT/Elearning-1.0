@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { PantallaCertificadosAdmin } from './pantalla-certificados';
 
 export const metadata: Metadata = {
-  title: 'Certificados · Escuela de Prevención',
+  title: 'Certificados',
   robots: { index: false, follow: false },
 };
 

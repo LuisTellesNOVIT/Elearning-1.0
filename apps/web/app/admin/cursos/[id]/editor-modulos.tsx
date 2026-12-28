@@ -15,6 +15,7 @@ import {
   TIPOS_LECCION,
   type TipoLeccion,
 } from '../api';
+import { tituloEnEditor } from '../../../../lib/clase-leccion';
 import { VisorScorm } from '../../../../components/visor-scorm';
 import estilos from '../cursos.module.css';
 import type { Aviso } from './editor-curso';
@@ -221,7 +222,7 @@ function ModuloEditable({
             <span className={estilos.leccionTipo}>
               {l.tipo === 'sesion_vivo' ? 'Sesión en vivo' : TIPOS_LECCION[l.tipo]}
             </span>
-            <span className={estilos.leccionTitulo}>{l.titulo}</span>
+            <span className={estilos.leccionTitulo}>{tituloEnEditor(l.titulo)}</span>
             <span className={estilos.detalle}>{l.duracion_min} min</span>
             {l.materiales.length > 0 ? (
               <span className={estilos.detalle}>
@@ -236,10 +237,10 @@ function ModuloEditable({
                     setLeccionAbierta(l);
                   }}
                 >
-                  Editar<span className={estilos.oculto}> {l.titulo}</span>
+                  Editar<span className={estilos.oculto}> {tituloEnEditor(l.titulo)}</span>
                 </Boton>
                 <Boton variante="secundario" onClick={() => void eliminarLeccion(l)}>
-                  Eliminar<span className={estilos.oculto}> {l.titulo}</span>
+                  Eliminar<span className={estilos.oculto}> {tituloEnEditor(l.titulo)}</span>
                 </Boton>
               </span>
             ) : null}

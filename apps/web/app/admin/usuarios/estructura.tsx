@@ -11,6 +11,7 @@ import {
   type Puesto,
   type Sede,
 } from './api';
+import { useTexto } from '../../../components/marca';
 
 type Tipo = 'sedes' | 'areas' | 'puestos';
 
@@ -103,6 +104,7 @@ function Bloque({
   puedeGestionar: boolean;
   alCambiar: () => void;
 }) {
+  const tx = useTexto();
   const { titulo, campo, agregado } = TITULOS[tipo];
   const [error, setError] = useState<ErrorApi | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -124,7 +126,7 @@ function Bloque({
     try {
       await pedir(`/${tipo}`, enviarJson('POST', cuerpo));
       formulario.reset();
-      setAviso(agregado);
+      setAviso(tx(agregado));
       alCambiar();
     } catch (e) {
       setError(e instanceof ErrorApi ? e : null);
@@ -148,7 +150,7 @@ function Bloque({
   }
 
   return (
-    <Tarjeta titulo={titulo} nivelTitulo={2}>
+    <Tarjeta titulo={tx(titulo)} nivelTitulo={2}>
       <div aria-live="polite">
         {error !== null && error.campos.length === 0 ? (
           <Alerta tono="error" role="alert">
@@ -228,7 +230,7 @@ function Bloque({
         >
           <CampoTexto
             name="nombre"
-            etiqueta={campo}
+            etiqueta={tx(campo)}
             maxLength={80}
             required
             error={error?.campo('nombre') ?? null}
@@ -243,7 +245,7 @@ function Bloque({
                 required
                 error={error?.campo('nivel') ?? null}
               />
-              <Casilla name="alto_riesgo" value="si" etiqueta="Puesto de alto riesgo" />
+              <Casilla name="alto_riesgo" value="si" etiqueta={tx('Puesto de alto riesgo')} />
             </>
           ) : null}
           <Boton type="submit" variante="secundario" cargando={guardando}>
@@ -270,6 +272,7 @@ function EditarFila({
   alCancelar: () => void;
   alGuardar: (nombre: string) => void;
 }) {
+  const tx = useTexto();
   const [error, setError] = useState<ErrorApi | null>(null);
   const [guardando, setGuardando] = useState(false);
   const formulario = useRef<HTMLFormElement>(null);
@@ -324,7 +327,7 @@ function EditarFila({
       ) : null}
       <CampoTexto
         name="nombre"
-        etiqueta={TITULOS[tipo].campo}
+        etiqueta={tx(TITULOS[tipo].campo)}
         defaultValue={fila.nombre}
         maxLength={80}
         required
@@ -361,7 +364,7 @@ function EditarFila({
           <Casilla
             name="alto_riesgo"
             value="si"
-            etiqueta="Puesto de alto riesgo"
+            etiqueta={tx('Puesto de alto riesgo')}
             defaultChecked={fila.alto_riesgo}
           />
         </>

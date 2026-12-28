@@ -14,7 +14,7 @@ import { enviarJson, ErrorApi, pedir } from '../usuarios/api';
 
 export { enviarJson, ErrorApi, pedir };
 
-export type EstadoCurso = 'borrador' | 'publicado' | 'archivado';
+export type EstadoCurso = 'borrador' | 'anunciado' | 'publicado' | 'archivado';
 export type NivelCurso = 'basico' | 'intermedio' | 'avanzado';
 export type TipoLeccion = 'video' | 'pdf' | 'presentacion' | 'texto' | 'enlace' | 'scorm';
 
@@ -91,7 +91,8 @@ export interface CursoResumen {
   alto_riesgo: boolean;
   duracion_min: number;
   portada: string | null;
-  matriculas_activas: number;
+  /** Nulo si el curso muestra solo cantidades (RN-SEG-15). */
+  matriculas_activas: number | null;
   editable: boolean;
   publicado_en: string | null;
 }
@@ -100,6 +101,9 @@ export interface CursoLista extends CursoResumen {
   matriculados: number;
   finalizacion_pct: number | null;
 }
+
+/** En el portal de administración: nulo si el curso muestra solo cantidades (RN-SEG-15). */
+export type CursoDeEmpresa = Omit<CursoLista, 'matriculados'> & { matriculados: number | null };
 
 export interface Curso extends CursoResumen {
   descripcion: string;
@@ -149,9 +153,16 @@ export const ESTADOS: Record<
   { etiqueta: string; tono: 'exito' | 'info' | 'advertencia' | 'neutro' }
 > = {
   borrador: { etiqueta: 'Borrador', tono: 'neutro' },
+  anunciado: { etiqueta: 'Próximamente', tono: 'info' },
   publicado: { etiqueta: 'Publicado', tono: 'exito' },
   archivado: { etiqueta: 'Archivado', tono: 'advertencia' },
 };
+
+/** Estados del filtro. «Próximamente» solo se usa en la aseguradora de salud (T-173 #626). */
+export const opcionesDeEstado = (deSalud: boolean) =>
+  (Object.keys(ESTADOS) as EstadoCurso[])
+    .filter((e) => deSalud || e !== 'anunciado')
+    .map((e) => ({ valor: e, etiqueta: ESTADOS[e].etiqueta }));
 
 export const NIVELES: Record<NivelCurso, string> = {
   basico: 'Básico',

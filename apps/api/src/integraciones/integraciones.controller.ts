@@ -30,10 +30,11 @@ import {
 } from '@novit/reglas';
 import type { Request } from 'express';
 import {
-  type AlcanceSolicitud,
   AlcanceActual,
+  type AlcanceSolicitud,
   noEncontrado,
   RequierePermiso,
+  SinMarca,
 } from '../seguridad/index.js';
 import {
   ActualizarIntegracionDto,
@@ -65,9 +66,14 @@ const PARAM_TIPO = {
  * `/integraciones` (07-api-rest.md §16; HU-S04 #75): solo el superadmin, con el permiso
  * integracion.gestionar (RN-INT-01, RN-SEG-08). Los demás roles reciben 403 SIN_PERMISO.
  */
+/** T-173 (#626): con una compañía elegida, Emifast es siempre el de esa. */
+const aseguradoraPedida = (alcance: AlcanceSolicitud, q: AseguradoraQuery): string | undefined =>
+  alcance.marca?.id ?? q.aseguradora_id;
+
 @ApiTags('integraciones')
 @RequierePermiso('integracion.gestionar')
 @ApiForbiddenResponse({ description: 'SIN_PERMISO: solo el superadmin (RN-INT-01).' })
+@SinMarca()
 @Controller('integraciones')
 export class IntegracionesController {
   constructor(private readonly servicio: IntegracionesService) {}
@@ -94,8 +100,11 @@ export class IntegracionesController {
     status: HttpStatus.TOO_MANY_REQUESTS,
     description: `LIMITE: «${MENSAJES_EMIFAST.sincronizarLimite}», con Retry-After.`,
   })
-  sincronizar(@Query() q: AseguradoraQuery): Promise<SincronizacionManualDto> {
-    return this.servicio.sincronizar(q.aseguradora_id);
+  sincronizar(
+    @AlcanceActual() alcance: AlcanceSolicitud,
+    @Query() q: AseguradoraQuery,
+  ): Promise<SincronizacionManualDto> {
+    return this.servicio.sincronizar(aseguradoraPedida(alcance, q));
   }
 
   @Get('emifast/sincronizaciones')
@@ -103,8 +112,11 @@ export class IntegracionesController {
     summary: 'Historial de las últimas 20 sincronizaciones con sus errores (RN-INT-15).',
   })
   @ApiOkResponse({ type: SincronizacionHistorialDto, isArray: true })
-  sincronizaciones(@Query() q: AseguradoraQuery): Promise<SincronizacionHistorialDto[]> {
-    return this.servicio.sincronizaciones(q.aseguradora_id);
+  sincronizaciones(
+    @AlcanceActual() alcance: AlcanceSolicitud,
+    @Query() q: AseguradoraQuery,
+  ): Promise<SincronizacionHistorialDto[]> {
+    return this.servicio.sincronizaciones(aseguradoraPedida(alcance, q));
   }
 
   @Patch(':tipo')
@@ -128,7 +140,7 @@ export class IntegracionesController {
     @Body() dto: ActualizarIntegracionDto,
     @Req() req: Request,
   ): Promise<IntegracionDto> {
-    return this.servicio.actualizar(alcance, tipo, q.aseguradora_id, dto, req.ip);
+    return this.servicio.actualizar(alcance, tipo, aseguradoraPedida(alcance, q), dto, req.ip);
   }
 
   @Post(':tipo/probar')
@@ -148,7 +160,7 @@ export class IntegracionesController {
     @Query() q: AseguradoraQuery,
     @Req() req: Request,
   ): Promise<ResultadoPruebaDto> {
-    return this.servicio.probar(alcance, tipo, q.aseguradora_id, req.ip);
+    return this.servicio.probar(alcance, tipo, aseguradoraPedida(alcance, q), req.ip);
   }
 
   @Post(':tipo/rotar')
@@ -169,7 +181,7 @@ export class IntegracionesController {
     @Body() dto: RotarSecretoDto,
     @Req() req: Request,
   ): Promise<ResultadoRotarDto> {
-    return this.servicio.rotar(alcance, tipo, q.aseguradora_id, dto, req.ip);
+    return this.servicio.rotar(alcance, tipo, aseguradoraPedida(alcance, q), dto, req.ip);
   }
 
   @Post(':tipo/revelar')
@@ -198,6 +210,6 @@ export class IntegracionesController {
     @Body() dto: RevelarSecretoDto,
     @Req() req: Request,
   ): Promise<SecretoReveladoDto> {
-    return this.servicio.revelar(alcance, tipo, q.aseguradora_id, dto, req.ip);
+    return this.servicio.revelar(alcance, tipo, aseguradoraPedida(alcance, q), dto, req.ip);
   }
 }

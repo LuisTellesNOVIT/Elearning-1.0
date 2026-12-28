@@ -15,6 +15,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useId, useMemo, useState } from 'react';
 import estilos from '../../../components/cursos.module.css';
+import { useMarca, useTexto } from '../../../components/marca';
 import filtros from '../../../components/filtros-cursos.module.css';
 import { PortalConSesion } from '../../../components/portal-con-sesion';
 import { IconoBuscar, SiluetaTarjetas, TarjetaCurso } from '../../../components/tarjeta-curso';
@@ -56,6 +57,7 @@ const NIVEL: Record<string, string> = {
 const PAUSA_BUSQUEDA_MS = 300;
 
 function Catalogo({ puesto }: { puesto: string | null }) {
+  const tx = useTexto();
   // Búsqueda de la cabecera (T-85 #440): llega en `?q=`.
   const qUrl = (useSearchParams().get('q') ?? '').trim().slice(0, MAXIMO_BUSQUEDA);
   const [qVista, setQVista] = useState(qUrl);
@@ -70,6 +72,7 @@ function Catalogo({ puesto }: { puesto: string | null }) {
   const [inscribiendo, setInscribiendo] = useState<string | null>(null);
   const [duracionFiltro, setDuracionFiltro] = useState<FiltroDuracion>('');
   const [orden, setOrden] = useState<OrdenCatalogo>('relevancia');
+  const deSalud = useMarca().tipo === 'iafas';
   const idBusqueda = useId();
   const idRecomendados = useId();
   const idDuracion = useId();
@@ -159,8 +162,10 @@ function Catalogo({ puesto }: { puesto: string | null }) {
       obligatorio={c.obligatorio}
       datos={[
         `${duracion(c.duracion_min)} · Nivel ${NIVEL[c.nivel] ?? c.nivel}`,
-        c.propio ? 'Curso de tu empresa' : 'Catálogo general',
+        // En un plan de salud todos los cursos son de su aseguradora: no se distingue.
+        ...(deSalud ? [] : [c.propio ? tx('Curso de tu empresa') : 'Catálogo general']),
       ]}
+      proximamente={c.estado === 'anunciado'}
       avance={c.mi_matricula?.avance_pct}
       estado={c.mi_matricula?.estado_visible.codigo}
       nivelTitulo={nivelTitulo}
@@ -184,7 +189,9 @@ function Catalogo({ puesto }: { puesto: string | null }) {
   return (
     <div className={filtros.pantalla}>
       <p className={estilos.introduccion}>
-        Cursos disponibles para tu empresa. Inscríbete en los que te interesen.
+        {deSalud
+          ? 'Cursos para ti y tu familia. Inscríbete en los que te interesen.'
+          : tx('Cursos disponibles para tu empresa. Inscríbete en los que te interesen.')}
       </p>
 
       <div className={filtros.barra} role="search">
@@ -218,7 +225,7 @@ function Catalogo({ puesto }: { puesto: string | null }) {
               onChange={(e) => {
                 alEscribir(e.target.value);
               }}
-              placeholder="Curso o código (EPP, RCP…)"
+              placeholder={deSalud ? 'Busca: presión, fiebre…' : tx('Curso o código (EPP, RCP…)')}
             />
           </div>
           <label htmlFor={idDuracion} className={filtros.oculto}>
@@ -273,15 +280,19 @@ function Catalogo({ puesto }: { puesto: string | null }) {
             <section className={estilos.recomendados} aria-labelledby={idRecomendados}>
               <div>
                 <h2 id={idRecomendados} className={estilos.recomendadosTitulo}>
-                  Recomendados para tu puesto
+                  {deSalud ? 'Recomendados para ti' : tx('Recomendados para tu puesto')}
                 </h2>
-                {puesto ? (
+                {puesto && !deSalud ? (
                   <p className={estilos.introduccion}>
-                    Cursos de las rutas de tu puesto: <strong>{puesto}</strong>.
+                    {tx('Cursos de las rutas de tu puesto: ')}
+                    <strong>{puesto}</strong>.
                   </p>
                 ) : null}
               </div>
-              <ul className={tarjetas.grilla} aria-label="Recomendados para tu puesto">
+              <ul
+                className={tarjetas.grilla}
+                aria-label={deSalud ? 'Recomendados para ti' : tx('Recomendados para tu puesto')}
+              >
                 {delPuesto.map((c) => (
                   <li key={c.id}>{tarjeta(c, 3)}</li>
                 ))}
@@ -320,7 +331,20 @@ function AccionCurso({
   inscribiendo: boolean;
   onInscribirme: () => void;
 }) {
+  const t = useTexto();
   const m = curso.mi_matricula;
+  // T-173 (#626): anunciado, sin contenido todavía; la ficha lo explica.
+  if (curso.estado === 'anunciado') {
+    return (
+      <Link
+        className={tarjetas.accion}
+        href={`/cursos/${curso.id}`}
+        aria-label={`Ver de qué trata: ${curso.titulo}`}
+      >
+        Ver de qué trata →
+      </Link>
+    );
+  }
   if (curso.bloqueo.bloqueado && curso.bloqueo.mensaje) return null;
   if (m) {
     return (
@@ -350,7 +374,9 @@ function AccionCurso({
   }
   return (
     <>
-      {curso.obligatorio ? <span className={tarjetas.dato}>Lo asigna tu empresa</span> : null}
+      {curso.obligatorio ? (
+        <span className={tarjetas.dato}>{t('Lo asigna tu empresa')}</span>
+      ) : null}
       <Link
         className={tarjetas.accion}
         href={`/cursos/${curso.id}`}

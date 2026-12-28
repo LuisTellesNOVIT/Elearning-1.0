@@ -1,4 +1,5 @@
 'use client';
+import { useTexto } from '../../../components/marca';
 import { Alerta, Boton, CampoSeleccion, CampoTexto, Casilla } from '@novit/ui';
 import { type SubmitEvent, useState } from 'react';
 import {
@@ -44,6 +45,7 @@ const vacioANulo = (valor: FormDataEntryValue | null): string | null => {
  * después, cuando el usuario tiene correo verificado (decisiones #38 y #58).
  */
 export function FormularioUsuario({ sedes, areas, puestos, alCrear, alCancelar }: Props) {
+  const tx = useTexto();
   const [error, setError] = useState<ErrorApi | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [creado, setCreado] = useState<{ usuario: Usuario; invitacion: Invitacion } | null>(null);
@@ -180,7 +182,7 @@ export function FormularioUsuario({ sedes, areas, puestos, alCrear, alCancelar }
         />
         <CampoSeleccion
           name="puesto_id"
-          etiqueta="Puesto"
+          etiqueta={tx('Puesto')}
           marcador="Seleccionar"
           opciones={puestos.map((p) => ({
             valor: p.id,
@@ -202,7 +204,7 @@ export function FormularioUsuario({ sedes, areas, puestos, alCrear, alCancelar }
           ayuda={
             correoObligatorio
               ? 'Obligatorio para supervisión, jefatura y gerencia.'
-              : 'Opcional para puestos operativos.'
+              : tx('Opcional para puestos operativos.')
           }
           error={campo('email')}
         />
@@ -217,7 +219,7 @@ export function FormularioUsuario({ sedes, areas, puestos, alCrear, alCancelar }
         />
         <CampoSeleccion
           name="sede_id"
-          etiqueta="Sede"
+          etiqueta={tx('Sede')}
           marcador="Seleccionar"
           opciones={sedes.map((s) => ({ valor: s.id, etiqueta: s.nombre }))}
           required
@@ -233,16 +235,18 @@ export function FormularioUsuario({ sedes, areas, puestos, alCrear, alCancelar }
         <CampoSeleccion
           name="rol"
           etiqueta="Rol"
-          opciones={ROLES_ALTA}
+          opciones={ROLES_ALTA.map((r) => ({ ...r, etiqueta: tx(r.etiqueta) }))}
           defaultValue="trabajador"
-          ayuda="El rol supervisor se asigna en «Editar», cuando el usuario verifica su correo."
+          ayuda={tx(
+            'El rol supervisor se asigna en «Editar», cuando el usuario verifica su correo.',
+          )}
           error={campo('roles')}
         />
       </div>
       <Casilla
         name="acepta_whatsapp"
         value="si"
-        etiqueta="El trabajador aceptó recibir WhatsApp"
+        etiqueta={tx('El trabajador aceptó recibir WhatsApp')}
         error={campo('acepta_whatsapp')}
       />
       <div className="usuarios-acciones">

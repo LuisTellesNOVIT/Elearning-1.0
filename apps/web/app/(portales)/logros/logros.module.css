@@ -54,7 +54,7 @@
 .nivelPuntos {
   margin: 0;
   font-size: 0.875rem;
-  opacity: 0.92;
+  opacity: var(--apoyo-sobre-marca, 0.92);
 }
 
 .racha {
@@ -62,7 +62,7 @@
   justify-items: center;
   padding: 10px 16px;
   border-radius: 12px;
-  background: rgb(255 255 255 / 12%);
+  background: var(--menu-encima, rgb(255 255 255 / 12%));
 }
 
 .rachaValor {
@@ -72,7 +72,7 @@
 
 .rachaEtiqueta {
   font-size: 0.75rem;
-  opacity: 0.92;
+  opacity: var(--apoyo-sobre-marca, 0.92);
 }
 
 .subtitulo {
@@ -94,7 +94,7 @@
 .insignia {
   composes: caja from '../../../components/caja-viva.module.css';
   --acento: var(--color-primario);
-  --medalla: #d9eef8;
+  --medalla: var(--tinte-medio, #d9eef8);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -371,4 +371,13 @@
   .nivel {
     padding: 18px;
   }
+}
+
+/* SANNA: la cabecera es del mismo verde que la barra, así que esta va en blanco (T-173 #626). */
+:global(html[data-marca='sanna']) .nivelTexto :global(.fs-progreso__pista) {
+  background: var(--pista-sobre-marca);
+}
+
+:global(html[data-marca='sanna']) .nivelTexto :global(.fs-progreso__barra) {
+  background: #fff;
 }

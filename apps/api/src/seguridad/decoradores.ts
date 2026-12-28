@@ -18,6 +18,15 @@ export const META_PERMISO = 'novit:permiso';
 export const META_ROLES = 'novit:roles';
 export const META_CAMBIO_PENDIENTE = 'novit:cambio-pendiente';
 
+export const META_SIN_MARCA = 'novit:sin-marca';
+export const META_SOLO_MARCA = 'novit:solo-marca';
+
+/** T-173 (#626): lo propio de NOVIT o de la cuenta, que no es de ninguna compañía. */
+export const SinMarca = (): MethodDecorator & ClassDecorator => SetMetadata(META_SIN_MARCA, true);
+
+/** T-173 (#626): un POST que solo lee (exportar): el superadmin exporta una sola compañía. */
+export const SoloMarca = (): MethodDecorator => SetMetadata(META_SOLO_MARCA, true);
+
 /** Ruta sin sesión (salud, activación, enlaces firmados…). Todo lo demás exige sesión. */
 export const Publico = (): MethodDecorator & ClassDecorator => SetMetadata(META_PUBLICO, true);
 

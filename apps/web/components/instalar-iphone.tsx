@@ -1,5 +1,6 @@
 'use client';
 import { useSyncExternalStore } from 'react';
+import { useMarca } from './marca';
 import estilos from './instalar-iphone.module.css';
 
 /**
@@ -25,11 +26,12 @@ const sinCambios = () => () => undefined;
  */
 export function InstalarIphone() {
   const visible = useSyncExternalStore(sinCambios, puedeInstalarEnIphone, () => false);
+  const marca = useMarca();
   if (!visible) return null;
   return (
     <details className={estilos.instalar}>
       <summary>Instalar en tu iPhone o iPad</summary>
-      <p>Tendrás el ícono de la Escuela de Prevención en tu pantalla de inicio.</p>
+      <p>Tendrás el ícono de la {marca.nombrePortal} en tu pantalla de inicio.</p>
       <ol>
         <li>Abre esta página en Safari.</li>
         <li>

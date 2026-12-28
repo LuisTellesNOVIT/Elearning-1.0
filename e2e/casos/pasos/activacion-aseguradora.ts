@@ -439,16 +439,18 @@ Entonces(
   async ({ mundo }) => {
     const s = estado(mundo);
     const otra = exigir(s.otra, 'la otra aseguradora');
-    const r = await resumenAseguradora(await tokenSuperadmin());
-    const aseguradoras = new Set(
-      r.empresas
-        .filter((e) => [primeraEmpresa(s).empresa, otra.empresa].includes(e.empresa_id))
-        .map((e) => e.aseguradora.id),
+    // T-173 (#626): ve las dos, de una en una y sin mezclarlas.
+    const token = await tokenSuperadmin();
+    const suyas = await resumenAseguradora(token, s.aseguradora);
+    const ajenas = await resumenAseguradora(token, otra.aseguradora);
+    const empresas = (r: ResumenAseguradora) => r.empresas.map((e) => e.empresa_id);
+    expect(empresas(suyas)).toContain(primeraEmpresa(s).empresa);
+    expect(empresas(suyas)).not.toContain(otra.empresa);
+    expect(empresas(ajenas)).toEqual([otra.empresa]);
+    expect(suyas.inclusiones.map((i) => i.id)).toEqual(
+      expect.arrayContaining(s.inclusiones.map((i) => i.id)),
     );
-    expect([...aseguradoras].sort()).toEqual([s.aseguradora, otra.aseguradora].sort());
-    expect(r.inclusiones.map((i) => i.id)).toEqual(
-      expect.arrayContaining([...s.inclusiones.map((i) => i.id), otra.inclusion.id]),
-    );
+    expect(ajenas.inclusiones.map((i) => i.id)).toEqual([otra.inclusion.id]);
   },
 );
 

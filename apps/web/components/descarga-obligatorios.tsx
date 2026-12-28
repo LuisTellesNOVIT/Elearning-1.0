@@ -19,6 +19,7 @@ import {
   prepararCursos,
 } from '../lib/descargas';
 import estilos from './cursos.module.css';
+import { useTexto } from './marca';
 
 type Paso =
   | { tipo: 'inicio' }
@@ -42,6 +43,7 @@ export function DescargaObligatorios({
   onEnMarcha?: (enMarcha: boolean) => void;
   onCambio: () => void;
 }) {
+  const tx = useTexto();
   const [paso, setPaso] = useState<Paso>({ tipo: 'inicio' });
   const [error, setError] = useState<string | null>(null);
   const [abierto, setAbierto] = useState(false);
@@ -143,7 +145,7 @@ export function DescargaObligatorios({
         <div className={estilos.offlineFila}>
           <div>
             <h2 id={idTitulo} className={estilos.offlineTitulo}>
-              Modo offline para obra y mina
+              {tx('Modo offline para obra y mina')}
             </h2>
             <p>
               Descarga tus cursos y estúdialos sin señal. {descargados.length}{' '}

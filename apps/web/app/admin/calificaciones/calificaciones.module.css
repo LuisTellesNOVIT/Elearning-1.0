@@ -184,6 +184,10 @@
   background: #2b87b5;
 }
 
+:global(html[data-marca='sanna']) .rango2 {
+  background: #6bb36b;
+}
+
 .rango3 {
   background: #12855d;
 }
@@ -264,6 +268,10 @@
   background: #2b87b5;
 }
 
+:global(html[data-marca='sanna']) .barraMedia {
+  background: #6bb36b;
+}
+
 .barraBaja {
   background: #b7791f;
 }
@@ -283,6 +291,16 @@
   gap: 10px;
   padding: 14px 18px;
   border-bottom: 1px solid var(--color-borde);
+}
+
+/* En el celular un curso de nombre largo ensanchaba los filtros y los cortaba. */
+:global(html[data-marca='sanna']) .filtros {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+:global(html[data-marca='sanna']) .filaFiltros > * {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .filaFiltros {
