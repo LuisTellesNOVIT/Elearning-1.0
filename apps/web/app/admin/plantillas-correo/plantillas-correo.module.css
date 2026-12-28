@@ -315,7 +315,7 @@
 }
 
 .azul {
-  background: #dcebf3;
+  background: var(--tinte-medio, #dcebf3);
   color: var(--color-primario-oscuro);
 }
 
@@ -450,7 +450,7 @@
   padding: 0 11px 0 8px;
   border: 1px solid transparent;
   border-radius: 10px;
-  background: #dcebf3;
+  background: var(--tinte-medio, #dcebf3);
   color: var(--color-primario-oscuro);
   font: inherit;
   font-size: 0.875rem;
@@ -509,7 +509,11 @@
 .vista {
   min-width: 0;
   padding: 18px 16px 22px;
-  background: linear-gradient(180deg, #dfe8ee, #e9eff4);
+  background: linear-gradient(
+    180deg,
+    var(--vista-fondo, #dfe8ee),
+    var(--vista-fondo-claro, #e9eff4)
+  );
 }
 
 .equipos {
@@ -525,7 +529,7 @@
   gap: 6px;
   min-height: 44px;
   padding: 0 14px;
-  border: 1px solid #9db3c2;
+  border: 1px solid var(--vista-borde, #9db3c2);
   border-radius: 12px;
   background: var(--color-superficie);
   color: var(--color-texto);
@@ -553,15 +557,15 @@
   max-width: 660px;
   margin: 0 auto;
   overflow: hidden;
-  border: 1px solid #9db3c2;
+  border: 1px solid var(--vista-borde, #9db3c2);
   border-radius: 14px;
-  background: #e9eff4;
+  background: var(--vista-fondo-claro, #e9eff4);
   box-shadow: 0 14px 34px rgb(var(--rgb-noche) / 18%);
 }
 
 .marcoCelular {
   max-width: 366px;
-  border: 8px solid #04161f;
+  border: 8px solid var(--marco-celular, #04161f);
   border-radius: 36px;
 }
 

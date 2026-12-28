@@ -128,6 +128,9 @@ type Par = readonly [RegExp, string];
  * que cambia el género («tu empresa te inscribió» → «tu plan te inscribió»); después las palabras.
  */
 const A_IAFAS: readonly Par[] = [
+  [/\bempresas activas\b/g, 'planes activos'],
+  [/\bempresa activa\b/g, 'plan activo'],
+  [/\bNinguna empresa\b/g, 'Ningún plan'],
   [/\bla misma empresa\b/g, 'el mismo plan'],
   [/\bla empresa suspendida\b/g, 'el plan suspendido'],
   [/\bempresa suspendida\b/g, 'plan suspendido'],

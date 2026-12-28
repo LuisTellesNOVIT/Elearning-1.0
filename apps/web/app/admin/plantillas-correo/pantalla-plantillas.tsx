@@ -230,7 +230,7 @@ export function ContenidoPlantillas({ esNovit }: { esNovit: boolean }) {
       reemplazar(r);
       avisar(
         'exito',
-        r.activa ? `«${r.nombre}» está activa.` : `«${r.nombre}» está desactivada: ya no se envía.`,
+        r.activa ? `«${p.nombre}» está activa.` : `«${p.nombre}» está desactivada: ya no se envía.`,
       );
     } catch (e) {
       avisar('error', mensajeDeError(e, 'No pudimos cambiar la plantilla.'));

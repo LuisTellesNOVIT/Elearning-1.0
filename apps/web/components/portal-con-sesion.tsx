@@ -58,7 +58,7 @@ import { EnlaceMenu } from './enlace-menu';
 import { completarCierrePendiente } from './cierre-pendiente';
 import { ContextoConexion } from './conexion';
 import { useMarca } from './marca';
-import { opcionesDeMarca } from './menu-marca';
+import { fueraDeMarca, opcionesDeMarca } from './menu-marca';
 
 export interface Perfil {
   id: string;
@@ -192,6 +192,11 @@ export function PortalConSesion({
   // T-173 (#626): los colores, el nombre y las palabras son los de la aseguradora de la persona.
   const aseguradoraPerfil = perfil?.aseguradora;
   const tipoEmpresa = perfil?.empresa?.tipo;
+  // T-177 (#632): una sección que su compañía no tiene lleva a su Tablero, sin mostrarla.
+  const fuera = perfil !== null && !superadmin && fueraDeMarca(ruta, aseguradoraPerfil?.tipo);
+  useEffect(() => {
+    if (fuera) router.replace('/consola/tablero');
+  }, [fuera, router]);
   // Antes de pintar: quien entra por `/ingresar` no llega a ver los colores de otra marca.
   useLayoutEffect(() => {
     marcaDelPerfil(aseguradoraPerfil, tipoEmpresa === undefined ? null : { tipo: tipoEmpresa });
@@ -326,7 +331,7 @@ export function PortalConSesion({
       </main>
     );
   }
-  if (!perfil) {
+  if (!perfil || fuera) {
     return (
       <main className="contenedor" aria-busy="true">
         <p role="status">Cargando…</p>

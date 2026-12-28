@@ -2,6 +2,7 @@
 /** Quién cambió qué y cuándo en las plantillas de correo (T-135 #562): solo NOVIT. */
 import { Alerta, Cargando, Silueta, Vacio, Ventana } from '@novit/ui';
 import { useEffect, useState } from 'react';
+import { useTexto } from '../../../components/marca';
 import { fechaHoraLima } from '../automatizaciones/api';
 import { type CambioHistorial, type Config, historialPlantillas, mensajeDeError } from './api';
 import { textoMomento } from './borrador';
@@ -65,6 +66,7 @@ export function Historial({ abierto, alCerrar }: { abierto: boolean; alCerrar: (
 }
 
 function Lista() {
+  const tx = useTexto();
   const [cambios, setCambios] = useState<CambioHistorial[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -101,7 +103,7 @@ function Lista() {
             <p>
               <strong>{c.usuario ?? 'NOVIT Learning'}</strong>{' '}
               {(ACCIONES[accion] ?? 'Cambió').toLocaleLowerCase('es-PE')}
-              {c.nombre === null ? null : ` «${c.nombre}»`}
+              {c.nombre === null ? null : ` «${tx(c.nombre)}»`}
             </p>
             <small>
               {fechaHoraLima(c.creado_en)}

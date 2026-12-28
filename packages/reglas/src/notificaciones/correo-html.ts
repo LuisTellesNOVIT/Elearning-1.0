@@ -449,8 +449,8 @@ export function armarCorreo(correo: CorreoParaArmar): CorreoArmado {
   const c: CorreoParaArmar = {
     ...correo,
     variables: v,
-    asunto: textoDeMarca(concordar(correo.asunto, v), m),
-    mensaje: textoDeMarca(concordar(correo.mensaje, v), m),
+    asunto: textoDeMarca(concordar(correo.asunto, v, m), m),
+    mensaje: textoDeMarca(concordar(correo.mensaje, v, m), m),
     boton: correo.boton === null ? null : textoDeMarca(correo.boton, m),
   };
   const base = c.webOrigen.replace(/\/$/, '');

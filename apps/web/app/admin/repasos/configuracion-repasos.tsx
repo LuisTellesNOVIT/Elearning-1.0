@@ -14,7 +14,7 @@ import {
 } from './api';
 import { CalendarioRepasos, CelularRepaso } from './vista-repaso';
 import estilos from './repasos.module.css';
-import { useTexto } from '../../../components/marca';
+import { useMarca, useTexto } from '../../../components/marca';
 
 const ALCANCES: readonly { valor: AlcanceRepaso; texto: string }[] = [
   { valor: 'todos', texto: 'Todos' },
@@ -231,6 +231,7 @@ export function ConfiguracionRepasos({ inicial }: { inicial: ConfiguracionRepaso
 /** De quién es lo que se ve (RN-RPS-01). */
 function Origen({ c, alVolver }: { c: ConfiguracionRepaso; alVolver: () => void }) {
   const tx = useTexto();
+  const deSalud = useMarca().tipo === 'iafas';
   if (c.general) {
     const n = c.empresas_con_propia;
     return (
@@ -240,7 +241,7 @@ function Origen({ c, alVolver }: { c: ConfiguracionRepaso; alVolver: () => void 
           <strong>Configuración general.</strong>
           {tx(' Vale para todas las empresas')}
           {n === 0
-            ? '. Cada una puede ajustar la suya.'
+            ? `. ${deSalud ? 'Cada uno' : 'Cada una'} puede ajustar la suya.`
             : `, menos ${n === 1 ? '1 que tiene' : `${String(n)} que tienen`} la suya.`}
         </span>
       </p>
