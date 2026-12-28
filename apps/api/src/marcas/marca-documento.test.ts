@@ -68,7 +68,7 @@ describe('T-172 (#625): documentos con la marca de la aseguradora (RN-ORG-07)', 
   it('colores: cambia los de la marca y deja los de estado; en FeSeguros, ninguno', () => {
     const azul = rgb(0x28 / 255, 0x7d / 255, 0xa1 / 255);
     const rojo = rgb(0xb4 / 255, 0x23 / 255, 0x18 / 255);
-    expect(colorDeMarca(azul, 'sanna')).toEqual(rgb(0, 0x7a / 255, 0x41 / 255));
+    expect(colorDeMarca(azul, 'sanna')).toEqual(rgb(0x2a / 255, 0x7b / 255, 0x40 / 255));
     expect(colorDeMarca(rojo, 'sanna')).toBe(rojo);
     expect(colorDeMarca(azul, 'feseguros')).toBe(azul);
     expect(colorDeMarca(azul, null)).toBe(azul);

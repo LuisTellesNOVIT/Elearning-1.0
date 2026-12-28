@@ -621,6 +621,22 @@ export function respuesta(p: string, { marca, rol }: Sesion): unknown {
   }
   if (p === '/tablero') return tablero(marca, portalDe(rol) === 'consola');
   if (p === '/reportes/avance') return reporte(marca);
+  // RN-SEG-15 (#625): solo la pide una marca de salud.
+  if (p === '/reportes/cursos-privados') {
+    return {
+      nivel: 'sensibles',
+      mensaje: 'De estos cursos solo se ven cantidades.',
+      cursos: [
+        {
+          curso_id: uuid(100),
+          titulo: 'Ansiedad, estrés y depresión',
+          personas: { valor: 12, texto: '12' },
+          terminaron: { valor: null, texto: 'Menos de 5' },
+        },
+      ],
+      familiares: null,
+    };
+  }
   if (p === '/calificaciones/resumen') return calificaciones(marca).resumen;
   if (p === '/calificaciones') return calificaciones(marca).lista;
   if (p === '/certificados') return certificados(marca);

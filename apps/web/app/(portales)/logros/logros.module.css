@@ -372,3 +372,12 @@
     padding: 18px;
   }
 }
+
+/* SANNA: la cabecera es del mismo verde que la barra, así que esta va en blanco (T-173 #626). */
+:global(html[data-marca='sanna']) .nivelTexto :global(.fs-progreso__pista) {
+  background: var(--pista-sobre-marca);
+}
+
+:global(html[data-marca='sanna']) .nivelTexto :global(.fs-progreso__barra) {
+  background: #fff;
+}
